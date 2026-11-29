@@ -26,7 +26,7 @@ test('provisionDays: the cold opening, the drought days and the cap', () => {
   assert.ok(wait > 0);
   assert.equal(provisionDays({ climate: cold }), Math.min(K.maxDays, wait));
   assert.equal(provisionDays({ climate: { mean: 26, amp: 17, rain: 0, season: 0 } }), K.droughtDays, 'a drought adds its days');
-  assert.equal(provisionDays({ climate: { mean: -20, amp: 5, rain: 10, season: 0 } }), K.maxDays, 'never past maxDays');
+  assert.equal(provisionDays({ climate: { mean: -20, amp: 5, rain: 10, season: 2 } }), K.maxDays, 'never past maxDays');
 });
 
 test('a cold region hold carries the provisions; a warm one and a realm-less hold do not', () => {
@@ -46,4 +46,22 @@ test('a cold region hold carries the provisions; a warm one and a realm-less hol
   assert.equal(hearthroot(sw), base, `warm region ${warm}`);
   assert.equal(hearthroot(foundColony({ seed: 7, d: 20 })), base, 'a realm-less fortress');
   assert.equal(hearthroot(foundColony({ seed: 7 })), base, 'a realm-less legacy hold');
+});
+
+test('a region hold has iron within REGION_GUARANTEE.ironNear of the Hearth', async () => {
+  const { REGION_GUARANTEE } = await import('../../js/data/realm/params.js');
+  const { depositId } = await import('../../js/game/world/defs.js');
+  const G = REGION_GUARANTEE.ironNear, iron = depositId('iron'), realm = buildRealm({ seed: 5 }, { history: false });
+  let n = 0;
+  for (let ry = 1; ry < realm.n && n < 6; ry += 7) for (let rx = 1; rx < realm.n && n < 6; rx += 7) {
+    if (!isEmbarkable(realm, idx(realm, rx, ry))) continue;
+    const s = foundColony({ realm, rx, ry }), h = s.bld[s.colony.hearth.id], P = s.w * s.h;
+    let ok = false;
+    for (let z = s.zS + G.levels[0]; z <= s.zS + G.levels[1] && !ok; z++) for (let c = 0; c < P && !ok; c++) {
+      if (s.L.ore[z * P + c] === iron && Math.max(Math.abs((c % s.w) - (h.x + 1)), Math.abs(((c / s.w) | 0) - (h.y + 1))) <= G.r + 1) ok = true;
+    }
+    assert.ok(ok, `region ${rx},${ry} (${s.realm.embark.biome})`);
+    n++;
+  }
+  assert.ok(n >= 4);
 });

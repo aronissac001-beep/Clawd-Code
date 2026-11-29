@@ -39,7 +39,7 @@ import { drain } from '../../js/game/core/events.js';
 import { W, H, idx as gidx, inB, TER, TER_MINEABLE, TER_BUILDABLE, TER_WATER, TER_PASSABLE, DESIG } from '../../js/game/core/grid.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MIN, hourOf } from '../../js/game/core/time.js';
 import { all, def, structDef, sizeOf } from '../../js/game/core/content.js';
-import { supported } from '../../js/game/world/terrain.js';
+import { supported, compOf as compOfT } from '../../js/game/world/terrain.js';
 import { planUnsupported, mineAllowed } from '../../js/game/world/support.js';
 import { getItem, categoryOf, inStockpile } from '../../js/game/work/items.js';
 import { needsHaul } from '../../js/game/work/stockpiles.js';
@@ -443,7 +443,11 @@ export function makePlayer(s, stage = '1b', opts = {}) {
     if (!id) return null;
     const hit = typeof id === 'function' ? id : (i) => s.L.ore[i] === id;
     const n = s.L.terrain.length, prev = new Int32Array(n).fill(-2), dist = new Uint8Array(n), q = [];
-    for (let i = 0; i < n; i++) if (TER_PASSABLE[s.L.terrain[i]] && !TER_WATER[s.L.terrain[i]] && (s.L.fog[i >> 3] & (1 << (i & 7)))) { prev[i] = -1; q.push(i); }
+    // (BIOME) a realm hold starts only from ground its colonists can walk to: a tunnel begun from an explored tile
+    // nobody can reach (over a river, a cavern seen from above) was designated and never dug, and its tiles, still
+    // designated, hid every other vein from the next search (realm 3:22,63: no iron in 45 days, a vein 3 tiles away)
+    const comps = s.realm ? new Set(s.col.filter((c) => !c.hp.dead).map((c) => compOfT(s, gidx(c.x >> 5, c.y >> 5, c.z | 0), 0))) : null;
+    for (let i = 0; i < n; i++) if (TER_PASSABLE[s.L.terrain[i]] && !TER_WATER[s.L.terrain[i]] && (s.L.fog[i >> 3] & (1 << (i & 7))) && (!comps || comps.has(compOfT(s, i, 0)))) { prev[i] = -1; q.push(i); }
     for (let k = 0; k < q.length; k++) {
       const i = q[k];
       if (prev[i] >= 0 && hit(i)) {

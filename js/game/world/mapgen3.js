@@ -50,7 +50,7 @@ import { spawn as spawnItem } from '../work/items.js';
 import { buildPristine, attachPristine, setRegenerator } from '../save/pristine.js';
 import { WORLD_KIND } from '../save/codec.js';
 import { climateTable } from './weather.js';
-import { EMBARK_KIT } from '../../data/realm/params.js';
+import { EMBARK_KIT, REGION_GUARANTEE } from '../../data/realm/params.js';
 import { DATA as START_DATA } from '../../data/starts.js';
 
 /** The plane index of (x, y). */
@@ -1413,6 +1413,33 @@ function veinPass3(L, seed, n, depth2, baseMask, belowOnly) {
   }
   return { written, stats };
 }
+/** A REGION_GUARANTEE iron row G: 0 when a vein is already near, else the voxels of the vein written (-1: no rock found). */
+function ironNear(L, seed, ctx, G, step) {
+  const iron = depositId('iron'), M = mats();
+  const z0 = Math.max(0, zS + G.levels[0]), z1 = Math.min(D - 1, zS + G.levels[1]);
+  const near = (c) => Math.max(Math.abs((c % W) - ctx.hx), Math.abs(((c / W) | 0) - ctx.hy));
+  for (let z = z0; z <= z1; z++) for (let c = 0; c < PLANE; c++) if (L.ore[z * PLANE + c] === iron && near(c) <= G.r) return 0;
+  const R = gen(st(seed, step)), ok = (i) => L.terrain[i] === TER.ROCK && !L.ore[i] && !M.noOre.has(L.mat[i]);
+  for (let k = 0; k < 2000; k++) {
+    const z = ri(R, z0, z1), x = ctx.hx + ri(R, -G.r, G.r), y = ctx.hy + ri(R, -G.r, G.r);
+    if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2 || Math.max(Math.abs(x - ctx.hx), Math.abs(y - ctx.hy)) < G.minR) continue;
+    let cur = idx(x, y, z);
+    if (!ok(cur)) continue;
+    L.ore[cur] = iron;
+    let got = 1;
+    for (let step = 0; step < G.len * 6 && got < G.len; step++) {
+      const d = ri(R, 0, 3), cx = cur % W, cy = ((cur % PLANE) / W) | 0;
+      const nx = cx + (d === 1 ? 1 : d === 3 ? -1 : 0), ny = cy + (d === 2 ? 1 : d === 0 ? -1 : 0);
+      if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue;
+      const j = idx(nx, ny, z);
+      if (L.ore[j] === iron) { cur = j; continue; }
+      if (!ok(j)) continue;
+      L.ore[j] = iron; cur = j; got++;
+    }
+    return got;
+  }
+  return -1;
+}
 /** The ore guarantees (2.2): coal and copper within 3 levels and 40 tiles of the start; iron above z 8. */
 function oreFails(L, ctx) {
   const G = GEN3.guarantee, coal = depositId('coal'), copper = depositId('copper'), iron = depositId('iron');
@@ -1589,6 +1616,8 @@ export function generateBelow(L, baseMask, seed, ctx = {}) {
     if (n === G.rerolls) info.fails.push(...f);
   }
   info.veins = vr.stats;
+  // 5b. a region hold: iron within reach of the Hearth (js/data/realm/params.js REGION_GUARANTEE.ironNear)
+  if (RG && ctx.hx !== undefined) info.ironNear = [ironNear(L, seed, ctx, REGION_GUARANTEE.ironNear, 'ironNear'), ironNear(L, seed, ctx, REGION_GUARANTEE.ironOutcrop, 'ironOutcrop')];
   // 6. vaults, the Seal and the Sleep, the seeps
   info.vaults = vaults(L, seed, prot, rows, bld, loot);
   let seal = null;

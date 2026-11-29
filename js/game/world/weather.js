@@ -70,7 +70,10 @@ function buildTable(c) {
   let natural = 0;
   for (let d = 0; d < Y; d++) if (grows(day[d])) natural++;
   const sk = c ? c.season | 0 : 0;
-  const target = sk > 0 ? Math.min(Y, sk) : sk < 0 ? natural - Math.round((natural * Math.min(100, -sk)) / 100) : -1;
+  // (BIOME) a region with no season knob grows at least CL.seasonMin days a year: a frigid Hollowed Reach or Frostpine
+  // had 2 to 4 (realm 5:6,4 and 4:28,7), where no band can farm; tundra keeps its own 15 (its `season` knob)
+  const floor = c ? CL.seasonMin | 0 : 0;
+  const target = sk > 0 ? Math.min(Y, sk) : sk < 0 ? natural - Math.round((natural * Math.min(100, -sk)) / 100) : natural < floor ? floor : -1;
   if (target >= 0) {
     const first = Math.floor((3 * P) / 2) - (target >> 1);
     for (let d = 0; d < Y; d++) {

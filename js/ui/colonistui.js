@@ -147,7 +147,7 @@ export function profession(c) {
 export function colonistHeader(ctx, c, nav) {
   const mood = Math.round(c.mood / FIX);
   // the medallion: the colonist's own pixel figure in a brass ring (its colour the mood), the role ribbon under the name
-  const por = ctx.portrait(c, 64), fig = colonistThumb(c, 64);
+  const por = ctx.portrait(c, 64), fig = colonistThumb(c, 64, { s: ctx.s });
   if (fig) { por.classList.add('has-fig'); por.append(fig); }
   const head = h('div.ec-chead', { 'aria-label': `${c.name}, swipe for the next colonist` },
     h('span.ec-medal', null, por),

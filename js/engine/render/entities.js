@@ -423,7 +423,7 @@ export class EntityLayer {
           if (!m.walk && tool) { const w = WEAPONS[wk] || WEAPONS.fists, ph = (s.tick + 7 * e.id) % w.every; if (foeNear(s, e, w.reach * 1.25)) frame = ph < 4 ? 4 : ph >= w.every - 6 ? 3 : 0; }
         } else if (carry) frame = m.walk ? CARRY_CYCLE[step] : 5;
         else if (tool) frame = ((ctx.time * 3 + e.id * 0.37) | 0) % 2 ? 3 : 4;
-        else frame = m.walk ? WALK_CYCLE[step] : 0;
+        else frame = m.walk ? WALK_CYCLE[step] : (K.restFrame ? K.restFrame(e, ctx.time) : 0);
         sp = K.colonistSprite(e, frame, flip, ctx.scale, tool);
       }
       const sel = ctx.select;

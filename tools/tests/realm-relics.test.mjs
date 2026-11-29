@@ -54,10 +54,11 @@ const rowsOf = (info, kind) => info.meta.dormant.filter((r) => r[0] === kind);
 const itemAt = (s, v) => s.items.filter((it) => it && ((it.z | 0) * PLANE + it.y * W + it.x) === v);
 
 test('no region, and a region with empty history lists: hashes identical to W0 and W2', () => {
-  // W0 (mapgen3-region.test.mjs) for v1; W2 (8775b90, before W3.5) for regions of a history-less realm (seed 7)
+  // W0 (mapgen3-region.test.mjs) for v1; W2 (8775b90, before W3.5) for regions of a history-less realm (seed 7),
+  // re-pinned by the BIOME step (region holds get embark provisions and REGION_GUARANTEE iron: the ore layer and items)
   const V1 = { 1: '8d84ba99.e490f356.39a9c379.f6e830b1.4573b056.1be6f48a.4f50c0de|84|12|8d58b0f6', 2: 'f4f7716f.3006c7d7.8c2256f3.8e9b537.70272506.8f03490c.fd6cc1cd|64|9|38b74d61' };
   for (const seed of [1, 2]) { const s = fresh(seed), info = generateWorld3(s); assert.equal(hashS(s, info), V1[seed], `v1 seed ${seed}`); }
-  const R2 = { '8,12': '97fa17d6.f498e930.e4ac2450.5658e72e.48f814ec.5961afbd.10c3bc1f|56|9|d9483c46', '41,13': 'ddf81a22.3c5cfb77.4089b649.c4125d52.844692c0.cf0f92d1.1372982b|57|9|689ccaf' };
+  const R2 = { '8,12': '97fa17d6.f498e930.57d85261.5658e72e.48f814ec.5961afbd.10c3bc1f|56|12|d9483c46', '41,13': 'ddf81a22.3c5cfb77.c5806261.c4125d52.844692c0.cf0f92d1.1372982b|57|12|689ccaf' };
   const r = buildRealm({ seed: 7 });
   for (const [k, h] of Object.entries(R2)) {
     const [rx, ry] = k.split(',').map(Number), { s, info } = hold(regionOpts(r, rx, ry));

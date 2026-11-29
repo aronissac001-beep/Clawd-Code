@@ -102,7 +102,11 @@ export function makeDeep(s, base) {
   const T = s.L.terrain;
   // open: no rock left that may be mined (a tile the support rule keeps, F20, stays as a natural pillar)
   const open = (r) => { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const i = idx(x, y, r.z); if (TER_MINEABLE[T[i]] && mineAllowed(s, i)) return false; } return true; };
-  const allRock = (r, m = 1) => { for (let y = r.y0 - m; y <= r.y1 + m; y++) for (let x = r.x0 - m; x <= r.x1 + m; x++) { if (!inB(x, y)) return false; if (!TER_MINEABLE[T[idx(x, y, r.z)]]) return false; } return true; };
+  // (BIOME) a realm hold's rooms and shaft also keep a tile clear of water: a stair dug beside the wet-sand aquifer
+  // flooded on -3 and nothing below it was ever dug (realm 1:25,40, fen: no store, no iron, no Hamlet in 60 days)
+  let dry = !!s.realm;   // (planShaft: false once no dry site was found, the legacy rule)
+  const wet = (i) => !!(dry && s.L.fluid && s.L.fluid[i]);
+  const allRock = (r, m = 1) => { for (let y = r.y0 - m; y <= r.y1 + m; y++) for (let x = r.x0 - m; x <= r.x1 + m; x++) { if (!inB(x, y)) return false; if (!TER_MINEABLE[T[idx(x, y, r.z)]] || wet(idx(x, y, r.z))) return false; } return true; };
   const reached = (z) => D3.shaft && isStair(T[idx(D3.shaft.x0 + 1, D3.shaft.y0, z)]) && TER_UP[T[idx(D3.shaft.x0 + 1, D3.shaft.y0, z)]] === 1;
 
   // the shaft: a 3 x 1 strip of open buildable ground near the Hearth whose columns are rock for 7 levels below and
@@ -118,6 +122,7 @@ export function makeDeep(s, base) {
         const i = idx(x, y0, zS), t = T[i];
         if (!TER_BUILDABLE[t] || !TER_PASSABLE[t] || s.rt.occ[i] >= 0 || s.L.zone[i] || s.L.plant[i] || s.L.desig[i]) ok = false;
         for (let z = zS - SHAFT_LEVELS + 1; z < zS && ok; z++) if (!TER_MINEABLE[T[idx(x, y0, z)]] || (s.L.fluid && s.L.fluid[idx(x, y0, z)])) ok = false;   // fluid (an aquifer) stops a stair stack
+        if (dry) for (let z = zS - SHAFT_LEVELS + 1; z < zS && ok; z++) for (let yy = y0 - 1; yy <= y0 + 1 && ok; yy++) for (let xx = x - 1; xx <= x + 1 && ok; xx++) if (inB(xx, yy) && wet(idx(xx, yy, z))) ok = false;
       }
       if (!ok) continue;
       // the rooms below: rock with a margin
@@ -206,7 +211,8 @@ export function makeDeep(s, base) {
     const cmds = [];
     const day = Math.floor((s.tick - START_TICK) / TICKS_PER_DAY) + 1;
     if (!D3.shaft && day >= SHAFT_DAY && s.tick % TICKS_PER_HOUR === 0 && !D3.noShaft && handsFor(day) && foodDays(s) >= 3) {
-      const sh = planShaft();
+      let sh = planShaft();
+      if (!sh && dry) { dry = false; sh = planShaft(); }   // (BIOME) no dry site: the legacy rule, aquifer or not
       if (!sh) { D3.noShaft = true; note('no site for the stair shaft'); return cmds; }
       D3.shaft = sh;
       cmds.push({ t: 'designate', kind: 'stairs', rect: { ...sh }, levels: SHAFT_LEVELS, dir: 'down', add: true });
