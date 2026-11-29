@@ -6,10 +6,11 @@
 //   openCreate(ctx)         the Create world sheet (1.5 fields), then the animated generation with Cancel
 //   quickStart(ctx)         a Standard world from a random seed, stored, then quickPick's region, founded at once
 //   The map screen          js/ui/worldmap.js with a selection strip and Settle here (disabled with a reason on sea,
-//                           a peak or a region a hold of this world already uses), then the band sheet's Start
-//                           segment: the starts.js presets with a fit word, and Found now (the preset's defaults).
+//                           a peak or a region a hold of this world already uses), then the band sheet
+//                           (js/ui/partyui.js, W4.6: Liege, Start, Party, Supplies), with Found now (the preset's
+//                           defaults, no record) and Found the hold (the preparation record, setup.js normPrep).
 //   ctx (front.js):         { api, root, status, busy(on), show(view), refresh(), pick: { difficulty, storyteller } }
-//   Founding calls api.newColony({ seed: <hold seed G2>, name, start, difficulty, storyteller, realm, wid, rx, ry })
+//   Founding calls api.newColony({ seed: <hold seed G2>, name, start, difficulty, storyteller, realm, wid, rx, ry, prep })
 //   then notes the hold in the world index (noteHold) and api.enter(s). W2.8 makes foundColony read realm/rx/ry.
 // Render-side only: generation reads no state and never touches s.rng (the realm is its own seeded generator).
 // Strings: the 'embark.*' rows of strings-en.js.
@@ -17,6 +18,8 @@ import { h, clear, onTap } from './kit.js';
 import { t } from './strings.js';
 import { createWorldMap } from './worldmap.js';
 import { createRegionPanel } from './regioncard.js';
+import { openBand, peopleWhy } from './partyui.js';
+import { startPeopleBlock } from '../game/core/setup.js';
 import { PAL } from '../engine/art/palette.js';
 import { biomeArt } from '../engine/art/atlas.js';
 import { randomSeedText } from '../engine/rng.js';
@@ -66,7 +69,10 @@ export function settleBlock(realm, rx, ry, used = []) {
   return null;
 }
 const NEED = { relief: 'embark.need.thick', deepSoil: 'embark.need.soil', water: 'embark.need.water', biomes: 'embark.need.biomes', civ: 'embark.need.civ' };
-/** The Start segment rows (3.5 item 2): every starts.js preset with its fit word; fitting ones first. */
+/**
+ * The Start segment rows (3.5 item 2): every starts.js preset with its fit word; fitting ones first. A preset of a
+ * people with no civ in this world (a world made before W4), or none within 12 days, is off with that reason (W4.6).
+ */
 export function startRows(realm, rx, ry) {
   let starts = [];
   try { starts = all('start'); } catch (_) { starts = []; }
@@ -75,8 +81,9 @@ export function startRows(realm, rx, ry) {
     const need = Object.keys(START_FIT[st.id] || {}).filter((x) => x !== 'civ');   // the civ part waits for W3
     const fits = START_FIT[st.id] ? startFits(realm, i, st.id) : true;
     const why = need.map((x) => t(NEED[x])).join(', ');
-    return { id: st.id, name: st.name, text: st.text || '', hard: !!st.hard, def: !!st.default, k, fits,
-      word: !fits ? t('embark.fit.not', { why }) : need.length ? t('embark.fit.good', { why }) : t('embark.fit.any') };
+    const pb = startPeopleBlock(realm, rx, ry, st.id);
+    return { id: st.id, name: st.name, text: st.text || '', hard: !!st.hard, hardWord: t('embark.hard'), def: !!st.default, k, fits: fits && !pb, people: pb,
+      word: pb ? peopleWhy(pb) : !fits ? t('embark.fit.not', { why }) : need.length ? t('embark.fit.good', { why }) : t('embark.fit.any') };
   });
   return rows.sort((a, b) => (b.fits - a.fits) || (b.def - a.def) || (a.hard - b.hard) || (a.k - b.k));
 }
@@ -129,7 +136,7 @@ function openOverlay(ctx, kind) {
   return overlay;
 }
 /** Tests: the open overlay's screen, map handle and realm (UI memory only). */
-export const embarkDebug = () => (overlay ? { screen: overlay.kind, map: overlay.map || null, realm: overlay.realm || null, panel: overlay.panel || null } : null);
+export const embarkDebug = () => (overlay ? { screen: overlay.kind, map: overlay.map || null, realm: overlay.realm || null, panel: overlay.panel || null, band: overlay.band || null } : null);
 /** Close the embark overlay (the map, the sheet or the generation screen). */
 export function closeOverlay() {
   if (!overlay) return;
@@ -384,49 +391,32 @@ function openMap(ctx, realm, row) {
   const map = createWorldMap(host, realm, { chipsInto: isLand ? top : null, settings, onSelect: (rx, ry) => { sel = { rx, ry }; strip(); } });
   o.destroy.push(() => map.destroy());
   o.map = map; o.realm = realm;
-  const para = (text, extra = {}) => h('p', { text, style: { margin: '0', fontSize: 'var(--fs-2, 15px)', color: 'var(--dim, #d3c3a3)', lineHeight: '1.35', ...extra } });
-  // the panel: a scrolling part and a footer that always shows its action (the band's Found now on a 335 pt screen)
-  const scroller = () => h('div.ec-embark-scroll', { style: { flex: '0 1 auto', minHeight: '0', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '8px' } });
   // the region card and the site finder (W2.7b, js/ui/regioncard.js)
-  const rp = createRegionPanel(panel, realm, { map, used, onSettle: () => bandSheet(), onSelect: (rx, ry) => { sel = { rx, ry }; } });
+  const rp = createRegionPanel(panel, realm, { map, used, onSettle: (rx, ry) => { if (Number.isInteger(rx) && Number.isInteger(ry)) sel = { rx, ry }; bandSheet(); }, onSelect: (rx, ry) => { sel = { rx, ry }; } });
   o.destroy.push(() => rp.destroy());
   o.panel = rp;
   function strip() { if (!sel) rp.hint(); else rp.show(sel.rx, sel.ry); }
   function bandSheet() {
-    clear(panel);
-    const rows = startRows(realm, sel.rx, sel.ry);
-    let pick = (rows.find((x) => x.def && x.fits) || rows.find((x) => x.fits) || rows[0] || {}).id || null;
-    const head = h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flex: 'none' } },
-      ibtn('band-back', '<', t('embark.back'), () => strip()),
-      h('span', { text: t('embark.band'), style: { fontSize: 'var(--fs-3, 16px)', fontWeight: '650', flex: '1 1 auto' } }),
-      h('div.ec-seg', { role: 'tablist', style: { margin: '0', flex: '0 0 auto' } }, h('button.ec-seg-b.on', { type: 'button', role: 'tab', 'aria-selected': 'true', 'data-act': 'seg-start', text: t('embark.seg.start'), style: { padding: '0 14px' } })));
-    const listEl = h('div', { role: 'radiogroup', 'aria-label': t('embark.startH'), style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
-    const paint = () => { for (const b of listEl.children) { const on = b.dataset.id === pick; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.style.borderColor = on ? 'var(--brass-hi, #f0c86a)' : ''; } };
-    for (const r of rows) {
-      const b = h('button.ec-btn.ec-start-row', { type: 'button', role: 'radio', 'data-act': 'start-' + r.id, dataset: { id: r.id }, style: { textAlign: 'left' } },
-        h('span.ec-btn-label', { text: r.name + (r.hard ? ' · ' + t('embark.hard') : '') }),
-        h('span.ec-btn-sub', { text: r.word, style: { color: r.fits ? 'var(--dim, #d3c3a3)' : 'var(--faint, #b1a48e)' } }));
-      if (!r.fits) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
-      onTap(b, () => { pick = r.id; paint(); });
-      listEl.append(b);
-    }
-    paint();
-    const go = btn('.primary.ec-found-now', 'found-now', t('embark.foundNow'), t('embark.foundSub'), () => { go.disabled = true; found(ctx, realm, row, sel.rx, sel.ry, pick); });
-    Object.assign(go.style, { flex: 'none' });
-    const sc = scroller(); sc.append(listEl);
-    panel.append(head, sc, go);
+    // the band sheet takes more of a portrait screen than the card (its cards and steppers); the map keeps the rest
+    const was = panel.style.maxHeight;
+    if (!isLand) panel.style.maxHeight = '76%';
+    const band = openBand(panel, { realm, rx: sel.rx, ry: sel.ry, starts: startRows(realm, sel.rx, sel.ry), difficulty: (ctx.pick || {}).difficulty || null,
+      onBack: () => { o.band = null; panel.style.maxHeight = was; strip(); },
+      onFoundNow: (start) => found(ctx, realm, row, sel.rx, sel.ry, start),
+      onFound: (prep, start) => found(ctx, realm, row, sel.rx, sel.ry, start, prep) });
+    o.band = band;
   }
   strip();
 }
 
 // ---- founding --------------------------------------------------------------------------------------------
-/** Found the hold in region (rx, ry) with start `start`, note it in the world index and enter it. */
-function found(ctx, realm, row, rx, ry, start) {
+/** Found the hold in region (rx, ry) with start `start` (and the band sheet's record `prep`), note it in the world index and enter it. */
+function found(ctx, realm, row, rx, ry, start, prep = null) {
   const room = ctx.api.colonyRoom ? ctx.api.colonyRoom() : null;
   if (room) { closeOverlay(); ctx.busy(false); ctx.status.textContent = room; return; }
   ctx.status.textContent = t('embark.ph.carving');
   const pick = ctx.pick || {};
-  const opts = { seed: String(holdSeed(realm, rx, ry)), name: pick.name || undefined, start, difficulty: pick.difficulty || null, storyteller: pick.storyteller || null, realm, wid: realm.wid, rx, ry };
+  const opts = { seed: String(holdSeed(realm, rx, ry)), name: pick.name || undefined, start, difficulty: pick.difficulty || null, storyteller: pick.storyteller || null, realm, wid: realm.wid, rx, ry, prep: prep || null };
   // paint "Carving the hold" before mapgen3 runs (two frames)
   raf(() => raf(async () => {
     try {

@@ -121,7 +121,7 @@ export const TABLES = Object.freeze({
   roomAdj: ['Ashen', 'Golden', 'Quiet', 'Deep', 'Ember', 'Silver', 'Bright', 'Long', 'Iron', 'Glowing', 'Grey', 'High', 'Warm', 'Starlit', 'Marble', 'Patient'],
   roomNoun: ['Light', 'Stone', 'Fires', 'Song', 'Lamps', 'Hours', 'Kings', 'Echoes', 'Rest', 'Embers', 'Mornings', 'Waters', 'Hammers', 'Roots', 'Banners', 'Memory'],
   // the hold's legend event types: a record stores 1 + the index (APPEND-ONLY)
-  eventTypes: ['founded', 'raid', 'siege', 'collapse', 'flood', 'death', 'office', 'prestige', 'birth', 'petition', 'tier', 'artifact', 'slain', 'level', 'beast', 'crime', 'sentence', 'arrived', 'renown'],
+  eventTypes: ['founded', 'raid', 'siege', 'collapse', 'flood', 'death', 'office', 'prestige', 'birth', 'petition', 'tier', 'artifact', 'slain', 'level', 'beast', 'crime', 'sentence', 'arrived', 'renown', 'oath'],
 });
 
 /** Screen and export words for the Annals (I's screen, js/ui/annals.js). */

@@ -21,7 +21,8 @@ import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../game/core/time.js';
 import { pendingLetters, letterById } from '../game/threat/letters.js';
 import { fullName, nemesisById } from '../game/threat/nemesis.js';
 import { demandCard } from '../game/people/embertouch.js';
-import { buyPrice, sellPrice, colonyCoins, visitFaction } from '../game/colony/trade.js';
+import { buyPrice, sellPrice, colonyCoins, visitFaction, checkTrade } from '../game/colony/trade.js';
+import { refusedRows } from '../game/colony/diplomacy.js';
 import { nemesisRow } from './worldui.js';
 import { W, PLANE, D, TER, DESIG } from '../game/core/grid.js';
 import { stoneId } from '../game/world/defs.js';
@@ -270,6 +271,9 @@ export function openTrade(ctx, visitId) {
       h('div.ec-fact', null, h('span', { text: 'Your coins' }), h('b', { text: String(coins) })),
       h('div.ec-fact', null, h('span', { text: 'Their coins' }), h('b', { text: String(v.coins | 0) })),
       h('div.ec-fact', null, h('span', { text: 'Leaves in' }), h('b', { text: `${hoursLeft(s, v.until)} h` }))));
+    const basketCmd = () => ({ t: 'trade', visitId: v.id, buy: [...basket.buy.values()].map((x) => ({ k: x.g.k, m: x.g.m || null, q: x.g.q || 0, n: x.n })), sell: [...basket.sell.values()].map((x) => ({ k: x.g.k, m: x.g.m || null, n: x.n })) });
+    let refused = new Set();   // W4.5: goods in the basket this civ will not take
+    try { const chk = checkTrade(s, basketCmd()); refused = new Set((chk.refused || []).map((x) => x.k + '|' + (x.m || ''))); } catch (_) { /* no check: no marks */ }
     const row = (side, g, have) => {
       const k = key(g), cur = basket[side].get(k), n = cur ? cur.n : 0, step = have >= 50 ? 10 : 1;
       const p1 = price(side, g, 1), each = p1 % 10 ? (p1 / 10).toFixed(1) : String(p1 / 10);
@@ -278,21 +282,24 @@ export function openTrade(ctx, visitId) {
       onTap(minus, () => { const m = Math.max(0, n - step); if (m) basket[side].set(k, { g, n: m }); else basket[side].delete(k); ctx.refreshSheet(); });
       onTap(plus, () => { basket[side].set(k, { g, n: Math.min(have, n + step) }); ctx.refreshSheet(); });
       const mat = g.m ? (def('material', g.m) || { name: g.m }).name + ' ' : '';
-      return h('div.ec-trade-row', null, h('span.ec-trade-n', null, h('b', { text: `${mat}${ITEM(g.k)}`.replace(/^./, (x) => x.toUpperCase()) }), h('span', { text: `${have} ${side === 'buy' ? 'for sale' : 'in store'} · ${each} coins each` })), minus, h('b.ec-bill-n', { text: String(n) }), plus);
+      return h('div.ec-trade-row', null, h('span.ec-trade-n', null, h('b', { text: `${mat}${ITEM(g.k)}`.replace(/^./, (x) => x.toUpperCase()) }), h('span', { text: `${have} ${side === 'buy' ? 'for sale' : 'in store'} · ${each} coins each${side === 'sell' && refused.has(g.k + '|' + (g.m || '')) ? ' · they will not take this' : ''}` })), minus, h('b.ec-bill-n', { text: String(n) }), plus);
     };
     el.append(h('h3.ec-sub', { text: 'Buy' }));
     const stock = (v.stock || []).filter((g) => g.n > 0);
     if (!stock.length) el.append(h('p.ec-note', { text: 'Sold out.' }));
     for (const g of stock) el.append(row('buy', g, g.n));
     el.append(h('h3.ec-sub', { text: 'Sell' }));
+    let wont = [];
+    try { wont = refusedRows(s, visitFaction(s, v)); } catch (_) { wont = []; }
+    if (wont.length) el.append(h('p.ec-note', { text: `Will not take: ${wont.map((x) => x.name).join(', ')}. Pressing these on them gives offence.` }));
     const sell = sellables(s, tr);
     if (!sell.length) el.append(h('p.ec-note', { text: `They buy ${(tr.buys || []).map((c) => (all('itemCat').find((x) => x.id === c) || { name: c }).name.toLowerCase()).join(', ') || 'nothing'}; none is in your stores.` }));
     for (const g of sell) el.append(row('sell', g, g.n));
     const deal = h('button.ec-act.primary.ec-wide', { type: 'button', 'data-act': 'trade-deal', text: net >= 0 ? `Deal: you get ${net} coins` : `Deal: you pay ${-net} coins`, disabled: !basket.buy.size && !basket.sell.size });
     onTap(deal, () => {
-      const cmd = { t: 'trade', visitId: v.id, buy: [...basket.buy.values()].map((x) => ({ k: x.g.k, m: x.g.m || null, q: x.g.q || 0, n: x.n })), sell: [...basket.sell.values()].map((x) => ({ k: x.g.k, m: x.g.m || null, n: x.n })) };
-      const r = ctx.send(cmd, 'Traded. The goods land by the trade post or the Hearth.');
-      if (r && r.ok) { basket.buy.clear(); basket.sell.clear(); ctx.refreshSheet(); }
+      const r = ctx.send(basketCmd());
+      if (r && r.ok && r.refused) { const why = String(r.reason || 'the trader refuses'); ctx.toast(why.charAt(0).toUpperCase() + why.slice(1) + (/[.!?]$/.test(why) ? '' : '.')); ctx.closeSheet(); return; }
+      if (r && r.ok) { ctx.toast('Traded. The goods land by the trade post or the Hearth.'); basket.buy.clear(); basket.sell.clear(); ctx.refreshSheet(); }
     });
     el.append(deal, h('p.ec-note', { text: `${tr.text || ''} Goodwill with their faction lowers prices; an envoy with Social bargains better.`.trim() }));
   }, { back: true });

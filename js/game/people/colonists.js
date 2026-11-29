@@ -157,7 +157,7 @@ export function startingBand(s, startId) {
  * secondary.
  * No RNG: a function of the generated band, so the band is still a function of the seed.
  */
-function coverBandRoles(s, band) {
+export function coverBandRoles(s, band) {
   for (const [role, skill, work] of [['miner', 'mining', 'mine'], ['builder', 'construction', 'build'], ['crafter', 'woodcraft', 'craft']]) {
     if (!def('role', role) || band.some((c) => c.role.includes(role))) continue;
     const si = SKILL_IDS.indexOf(skill);

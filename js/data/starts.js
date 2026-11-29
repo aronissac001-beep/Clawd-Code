@@ -9,7 +9,7 @@ const P2 = 'PEOPLES2';
 export const DATA = {
   start: [
     { id: 'hearthwatch', name: 'Hearthwatch Remnant', default: true,
-      band: [{ anc: 'human', req: { skill: 'construction', min: 6 } }, { anc: 'human' }, { anc: 'human' }],
+      band: [{ anc: 'human', liege: true, req: { skill: 'construction', min: 6 } }, { anc: 'human', liege: true }, { anc: 'human', liege: true }],
       items: { wood: 300, meal: 12, 'ingot:steel': 20, hearthroot: 120 }, map: { biome: 'greenvale', mountainD: 6 },
       story: { firstMajorD: 3 }, text: 'Three survivors of the old watch. A balanced start, and the tutorial.' },
     { id: 'deepforge', name: 'Deepforge Delve',

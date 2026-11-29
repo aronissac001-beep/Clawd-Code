@@ -46,6 +46,7 @@ import { W, H, D, zS, PLANE } from '../core/grid.js';
 import { GEN3 } from '../../data/worldgen.js';
 import { pristineOf } from '../save/pristine.js';
 import { civGoodwill } from '../colony/factions.js';
+import { siegeCivs } from '../colony/diplomacy.js';
 
 export const CAUSE_KINDS = Object.freeze(DATA.cause.map((c) => c.id));
 const ROW = Object.freeze(Object.fromEntries(DATA.cause.map((c) => [c.id, c])));
@@ -273,15 +274,16 @@ export function holdRel(s, R, id, sites = realmSites(s, R), roles_ = roleMap(s, 
   }
   return civGoodwill(s, id);
 }
-/** The civs that may raid the hold now, heaviest first: [{ id, war, rel, kind }] (at war with the liege, or rel < -40). */
+/** The civs that may raid the hold now, heaviest first: [{ id, war, rel, kind }] (at war with the liege, a W4.5 siege cause, or rel < -40). */
 export function hostileCivs(s, R = realmRecord(s)) {
   if (!R) return [];
-  const sites = realmSites(s, R), L = liegeOf(s, R, sites), wars = realmWars(s, R), roles = roleMap(s, R, sites), out = [];
+  const sites = realmSites(s, R), L = liegeOf(s, R, sites), wars = realmWars(s, R), roles = roleMap(s, R, sites), sieges = siegeCivs(s), out = [];
   for (const c of R.tables.civs) {
     if (c.id === L || !liveCiv(R, sites, c.id)) continue;
     const war = L !== null && wars.some((w) => (w.a === c.id && w.b === L) || (w.b === c.id && w.a === L));
     const rel = holdRel(s, R, c.id, sites, roles);
-    if (war || rel < REALM_RAID.hostileRel) out.push({ id: c.id, war, rel, kind: KIND_ID[kindIdx(c)] });
+    const siege = sieges.includes(c.id);
+    if (war || siege || rel < REALM_RAID.hostileRel) out.push({ id: c.id, war, rel, kind: KIND_ID[kindIdx(c)] });
   }
   const score = (h) => (h.war ? REALM_RAID.warScore : 0) - h.rel;
   out.sort((a, b) => score(b) - score(a) || a.id - b.id);

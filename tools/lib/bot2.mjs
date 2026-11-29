@@ -72,6 +72,8 @@ import { totals, totalsMat, liveCount } from '../../js/game/work/items.js';
 import { depositId } from '../../js/game/world/defs.js';
 import { pendingLetters } from '../../js/game/threat/letters.js';
 import { checkTrade, colonyCoins } from '../../js/game/colony/trade.js';
+import { dipRec } from '../../js/game/colony/diplomacy.js';
+import { goodwill as civGw, factionOfCiv } from '../../js/game/colony/factions.js';
 import { incidentDef, isHostile } from '../../js/game/threat/incidents.js';
 import { hasTech, canResearch } from '../../js/game/colony/research.js';
 import { computeWealth } from '../../js/game/colony/wealth.js';
@@ -311,6 +313,11 @@ export function makePolicy(s) {
         ch = ok ? 0 : 1;
       } else if (k === 'captive') ch = Q.n < (Q.popCap || POP_CAP) ? 0 : l.choices.length - 1;
       else if (k === 'heirloom') ch = totals(s, 'coins') >= ((l.data && l.data.price) || 0) + 100 ? 0 : 1;
+      else if (k === 'oathOffer' || k === 'levy') {   // W4.5: swear / send while that civ's goodwill is not negative
+        const dm = k === 'levy' && dipRec(s) ? dipRec(s).open.find((d) => d.id === l.data.dem) : null;
+        const civ = k === 'levy' ? (dm ? dm.civ : null) : l.data.civ;
+        ch = Number.isInteger(civ) && civGw(s, factionOfCiv(s, civ) || 'c' + civ) >= 0 ? 0 : 1;
+      }
       if (ch === null) continue;
       Q.answered.add(l.id);
       cmds.push({ t: 'letter', id: l.id, choice: ch });
@@ -368,7 +375,8 @@ export function makePolicy(s) {
         if (m > 0) buy.push({ k: w.k, m: w.m, n: m });
       }
       if (!sell.length && !buy.length) continue;
-      if (checkTrade(s, { visitId: v.id, buy, sell }).why) continue;
+      const chk = checkTrade(s, { visitId: v.id, buy, sell });
+      if (chk.why || (chk.refused && chk.refused.length)) continue;   // W4.5: never press refused goods
       cmds.push({ t: 'trade', visitId: v.id, buy, sell });
       note(`trade with ${v.trader}: sell ${sell.map((g) => `${g.n} ${g.k}`).join(', ') || '-'}; buy ${buy.map((g) => `${g.n} ${g.k}`).join(', ') || '-'}`);
     }

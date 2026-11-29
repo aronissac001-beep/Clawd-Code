@@ -28,6 +28,11 @@
 // role deals through when it has one; its stock leans to the goods of the site's people and biome, x1.5 by barge.
 // The visit records { site, fac, barge }: prices and goodwill go to `fac` (the bound role key, or the civ's 'c<n>').
 // A realm-less hold (or a lost record, 9.2) runs the legacy schedule above, draw for draw.
+//
+// W4.5 (EMBERCROWN-WORLD.md 4.4): in a hold where diplomacy.js is live (a realm record, PEOPLES2 or its saved record),
+// checkTrade lists the sold goods the visit's civ refuses (`refused`: [{ k, m, row, name }]); a trade command that sells
+// any of them anyway is refused as a whole and is an offence (diplomacy.js offend: the caravan leaves now, then an
+// ambush, then a siege cause): it returns { ok: true, refused: true, step, reason }. tradeSystem runs diplomacyHour last.
 
 import { noteTradeOut } from './offices.js';
 import { registerApplier } from '../core/commands.js';
@@ -47,6 +52,8 @@ import { catChain } from '../work/stockpiles.js';
 import { level } from '../people/skills.js';
 import { didDeed } from '../people/coldeeds.js';
 import { idx } from '../core/grid.js';
+import { refusalOf, offend, diplomacyHour, installDiplomacy } from './diplomacy.js';
+import { REFUSE } from '../../data/realm/ethics.js';
 
 export const VISIT = Object.freeze({ campD: 12, hamletD: 8, stayD: 1, firstD: 4, kinds: [5, 8], coins: [300, 900], envoyD: 6, gutterkinCost: 200 });
 
@@ -201,6 +208,10 @@ function dropSpot(s) {
   return hb ? [hb.x + 1, hb.y + 3] : [s.w >> 1, s.h >> 1];
 }
 export const colonyCoins = (s) => haveN(s, { k: 'coins' });
+/** Stockpiled, non-forbidden count of { k, m?, q? } (diplomacy.js demands). */
+export const stockCount = (s, g) => haveN(s, g);
+/** Take up to n of { k, m?, q? } from the stockpiles; returns how many were taken (diplomacy.js demands). */
+export const takeStock = (s, g, n) => takeGoods(s, g, n);
 
 /** Check a trade (no change): null or the reason, plus the coin totals. */
 export function checkTrade(s, c) {
@@ -208,6 +219,7 @@ export function checkTrade(s, c) {
   if (!v || s.tick >= v.until) return { why: 'no trader is visiting' };
   const t = def('trader', v.trader), fac = visitFaction(s, v);
   let pay = 0, get = 0;
+  const refused = [];
   for (const g of c.buy || []) {
     const have = v.stock.filter((x) => x.k === g.k && (g.m === undefined || g.m === null || x.m === g.m)).reduce((n, x) => n + x.n, 0);
     if (have < g.n) return { why: `the ${t.name} has only ${have} of that` };
@@ -217,17 +229,23 @@ export function checkTrade(s, c) {
     if (!dealsIn(t.buys, g.k)) return { why: `the ${t.name} does not buy that` };
     if (haveN(s, g) < g.n) return { why: 'not enough of that in the stockpiles' };
     get += sellPrice(s, t.id, g.k, g.n, fac);
+    const r = refusalOf(s, fac, g);   // W4.5: -1 unless diplomacy is live
+    if (r >= 0) refused.push({ k: g.k, m: g.m ?? null, row: r, name: REFUSE[r].name });
   }
   const payC = Math.ceil(pay / 10), getC = Math.floor(get / 10);
   if (payC > getC && colonyCoins(s) < payC - getC) return { why: 'not enough coins' };
   if (getC > payC && v.coins < getC - payC) return { why: `the ${t.name} cannot pay that much` };
-  return { why: null, payC, getC };
+  return { why: null, payC, getC, refused };
 }
 /** The trade command applier. */
 export function tradeCmd(s, c) {
   const chk = checkTrade(s, c);
   if (chk.why) return { ok: false, reason: chk.why };
   const v = visitById(s, c.visitId), t = def('trader', v.trader);
+  if (chk.refused.length) {   // W4.5: refused goods pressed on the caravan: no deal, and an offence
+    const o = offend(s, v, visitFaction(s, v), chk.refused[0].row);
+    return { ok: true, refused: true, step: o ? o.step : 0, reason: o ? o.why : 'the trader refuses' };
+  }
   const [x, y] = dropSpot(s);
   for (const g of c.sell || []) { takeGoods(s, g, g.n); noteTradeOut(s, g.k, g.m ?? null, g.n); /* Z2: a Keep mandate broken */ const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null)); if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n }); }
   for (const g of c.buy || []) {
@@ -312,7 +330,8 @@ export function tradeSystem(s) {
       }
     }
   }
+  diplomacyHour(s);   // W4.5: demands, levies and oaths (a no-op unless diplomacy is live)
 }
 
-export function installTradeCommands() { registerApplier('trade', tradeCmd); }
+export function installTradeCommands() { registerApplier('trade', tradeCmd); installDiplomacy(); }
 void forEachItem;
