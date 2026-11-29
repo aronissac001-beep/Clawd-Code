@@ -182,18 +182,20 @@ function paint(realm, G, px, def, glyphs) {
     seg(ax, ay, mx | 0, my | 0, wid[cls]); seg(mx | 0, my | 0, bx, by, wid[cls]);
   }
   // civ borders (W3): dotted tinctures just inside the owner's edge where the neighbour is someone else
-  const own = f.owner;
+  const own = f.owner, tinct = TINCTURES.map(u32);
   for (let i = 0; i < n * n; i++) {
     const o = own[i]; if (!o) continue;
-    const x = i % n, y = (i - x) / n, c = u32(TINCTURES[(o - 1) % TINCTURES.length]);
-    const other = (X, Y) => X < 0 || Y < 0 || X >= n || Y >= n || own[Y * n + X] !== o;
-    const X0 = x * ppr, Y0 = y * ppr;
-    for (let k = 0; k < ppr; k++) {
-      if (!((k + x + y) & 1)) continue;
-      if (other(x, y - 1)) px[Y0 * W + X0 + k] = c;
-      if (other(x, y + 1)) px[(Y0 + ppr - 1) * W + X0 + k] = c;
-      if (other(x - 1, y)) px[(Y0 + k) * W + X0] = c;
-      if (other(x + 1, y)) px[(Y0 + k) * W + X0 + ppr - 1] = c;
+    const x = i % n, y = (i - x) / n;
+    // the four edges are tested once per region (same pixels as testing them per pixel)
+    const up = y === 0 || own[i - n] !== o, dn = y === n - 1 || own[i + n] !== o;
+    const lf = x === 0 || own[i - 1] !== o, rt = x === n - 1 || own[i + 1] !== o;
+    if (!(up || dn || lf || rt)) continue;
+    const c = tinct[(o - 1) % tinct.length], X0 = x * ppr, Y0 = y * ppr;
+    for (let k = (x + y + 1) & 1; k < ppr; k += 2) {
+      if (up) px[Y0 * W + X0 + k] = c;
+      if (dn) px[(Y0 + ppr - 1) * W + X0 + k] = c;
+      if (lf) px[(Y0 + k) * W + X0] = c;
+      if (rt) px[(Y0 + k) * W + X0 + ppr - 1] = c;
     }
   }
 }
