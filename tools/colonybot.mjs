@@ -5,6 +5,7 @@
 //   node tools/colonybot.mjs --report [--from=FILE,FILE] [--jobs=4] [--out=FILE]  (balance report, 14.4)
 //   node tools/colonybot.mjs --realm=<seed>:<rx>,<ry> | --biomes=all [--seeds=5] [--days=60] | --realm-det  (Stage W2, see "Stage W2" below)
 //   node tools/colonybot.mjs --w3-soak [--seeds=1-5] [--days=120] [--jobs=3] | --w3-fixtures  (Stage W3, see "Stage W3" below)
+//   node tools/colonybot.mjs --w4 [--starts=all|<id,id>] [--seeds=5] [--days=60] [--jobs=3] | --w4-fixtures  (Stage W4, see "Stage W4" below)
 //   node tools/colonybot.mjs --bot=v3 [--seeds=1-5] [--days=30] [--jobs=3] [--twice] [--out=FILE]  (Stage Z1, EMBERCROWN-FORTRESS.md 8.3 E12)
 // Bot v3 (tools/lib/bot3.mjs): v2's policy on the surface of a 128 x 128 x 20 fortress plus the deep plan (a stair
 // shaft to -6, bedrooms on -2, a workshop hall on -3, a store at the shaft foot). Exit 0 when every seed meets the
@@ -26,7 +27,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync, unlinkSync } from '
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawn } from 'node:child_process';
-import { runBot, TARGETS_1A, TARGETS_1B } from './lib/bot.mjs';
+import { runBot, TARGETS_1A, TARGETS_1B, findOpenSite } from './lib/bot.mjs';
 import { runBot2, summarise2, judgeSoak, balanceReport, TARGETS_2, SOAK } from './lib/bot2.mjs';
 export * from './lib/bot.mjs';
 
@@ -237,6 +238,13 @@ export const W2_MILD = Object.freeze(['greenvale', 'elderwood', 'shore', 'fen', 
 export const W2_HARSH = Object.freeze(['tundra', 'saltflat', 'ashlands', 'ruins', 'highcrag', 'redscar', 'taiga']);
 export const W2_ROWS = Object.freeze({ mild: 0.9, harsh: 0.7, days: 60, seeds: 5 });
 const W2_CHECK_DAYS = [1, 2, 5, 10, 20, 30, 60, 90, 120];
+/** The legacy-hash baseline the realm-less reference runs must equal (12.1): baseline-w4.json once the PEOPLES2 gate is
+ *  open (js/game/core/flags.js, or this process's ?peoples=1; W4.8 re-baselined there), else baseline-w0.json. */
+export function legacyBaseline() {
+  const open = peoplesOpen() || flagOn('PEOPLES2');
+  for (const n of open ? ['baseline-w4.json'] : ['baseline-w0.json']) { try { return { ...JSON.parse(readFileSync(join(HERE, 'out', n), 'utf8')), file: n }; } catch (_) { /* none */ } }
+  return null;
+}
 let realmCache = null;
 /** The world of seed `wseed`: history true (built with history), 'none' (built without it: the W2 world, whatever the
  *  HISTORY flag says; the W3.10 reference), else the shipped default (js/game/core/flags.js HISTORY). */
@@ -249,12 +257,15 @@ async function realmOf(wseed, history = false) {
 }
 /** The founding of a realm hold for the bot: foundColony in the region, then the bot's two speed rows (bot3 foundFortress).
  *  `record` (W3.3a): the world is built with history and its decoded record sits in s.rt.realm (9.3 step 5). */
-async function realmFounder(wseed, rx, ry, record = false, nohist = false) {
-  const [{ installSim, foundColony }, { coverRebuild, skyZRebuild }] = await Promise.all([import('../js/game/core/setup.js'), import('../js/game/world/vertical.js')]);
+async function realmFounder(wseed, rx, ry, record = false, nohist = false, start = null) {
+  const [{ installSim, foundColony, newPrep }, { coverRebuild, skyZRebuild }] = await Promise.all([import('../js/game/core/setup.js'), import('../js/game/world/vertical.js')]);
   const realm = await realmOf(wseed, record ? true : nohist ? 'none' : false);
   return (_sd, { storyteller = null, difficulty = null } = {}) => {
     installSim({ stage: '2' });
-    const s = foundColony({ name: `Bot Hold ${wseed}:${rx},${ry}`, realm, rx, ry, d: 20, storyteller, difficulty });
+    // W4.8: a start preset, founded as "Ready the band" founds it with the sheet's defaults (setup.js newPrep: the
+    // default liege, the preset's peoples and supplies)
+    const prep = start ? newPrep(realm, rx, ry, start, difficulty) : null;
+    const s = foundColony({ name: `Bot Hold ${wseed}:${rx},${ry}`, realm, rx, ry, d: 20, storyteller, difficulty, ...(start ? { start, prep } : {}) });
     if (!s.rt.cover) s.rt.cover = coverRebuild(s);
     if (!s.rt.skyZ) s.rt.skyZ = skyZRebuild(s);
     if (record) s.rt.realm = realm;
@@ -262,9 +273,11 @@ async function realmFounder(wseed, rx, ry, record = false, nohist = false) {
   };
 }
 /** bot v4 (tools/lib/bot4.mjs runBot4) on a realm hold: the same composition, founded by realmFounder. */
-async function runBot4Realm({ wseed, rx, ry, days = W2_ROWS.days, onDay = null, record = false, nohist = false, onTick = null } = {}) {
+export async function runBot4Realm({ wseed, rx, ry, days = W2_ROWS.days, onDay = null, record = false, nohist = false, onTick = null, start = null } = {}) {
   const [{ runBot2 }, b3, b4, { setBotLevel }] = await Promise.all([import('./lib/bot2.mjs'), import('./lib/bot3.mjs'), import('./lib/bot4.mjs'), import('./lib/bot.mjs')]);
-  const found = await realmFounder(wseed, rx, ry, record, nohist);
+  const found = await realmFounder(wseed, rx, ry, record, nohist, start);
+  const P4 = start ? await peoplesPolicyMaker() : null;
+  if (start) await breakAttrib();
   const R = record ? await realmOf(wseed, true) : null;
   let deep = null, X3 = null, z2 = null;
   const X4 = b4.makeMeter4();
@@ -272,7 +285,7 @@ async function runBot4Realm({ wseed, rx, ry, days = W2_ROWS.days, onDay = null, 
     seed: wseed, days, difficulty: b4.DIFFICULTY4,
     onDay: (s, d, row) => { X4.onDay(s, d); if (onDay) onDay(s, d, row); },
     found,
-    wrap: (s, base) => { deep = b3.makeDeep(s, base); X3 = b3.makeMeter3(s); z2 = b4.makeZ2(s, deep, base); return z2; },
+    wrap: (s, base) => { deep = b3.makeDeep(s, base); X3 = b3.makeMeter3(s); z2 = b4.makeZ2(s, deep, base); return P4 ? P4(s, z2, base) : z2; },
     onTick: (s) => { if (R && s.rt.realm !== R) s.rt.realm = R; X3.onTick(s); if (onTick) onTick(s); },
   });
   r.z1 = b3.evaluate3(r.s, r, X3.X, deep, days);
@@ -287,14 +300,17 @@ async function w2Run(spec, days) {
   const [{ stateHash }] = await Promise.all([import('../js/game/core/state.js')]);
   const marks = new Set(W2_CHECK_DAYS.filter((d) => d <= days).concat([days]));
   const hashes = {};
-  const onDay = (s, d) => { if (marks.has(d)) hashes[d] = stateHash(s); };
+  let onDay = (s, d) => { if (marks.has(d)) hashes[d] = stateHash(s); };
   let r;
   // W3.3a (spec.record): the realm caravans seen, by visit id: [tick, site, fac, barge]
   const arrivals = [], seenV = new Set();
   const caravans = spec.record ? (s) => { const t = s.colony.trade; if (t && t.visits.length) for (const v of t.visits) if (!seenV.has(v.id)) { seenV.add(v.id); arrivals.push([s.tick, Number.isInteger(v.site) ? v.site : null, v.fac || null, v.barge === true]); } } : null;
   // W3.10 (spec.soak): the season tick's own cost (its registered system timed in place; the sim is unchanged)
   const season = spec.soak ? await seasonTimer() : null;
-  const onTick = caravans || season ? (s) => { if (season) season.arm(); if (caravans) caravans(s); } : null;
+  // W4.8 (spec.start): the clashes of custom and the colonist-days (w4Meter)
+  const W4 = spec.start ? w4Meter() : null;
+  if (W4) { const od = onDay; onDay = (s, d) => { od(s, d); W4.onDay(s, d); }; }
+  const onTick = caravans || season || W4 ? (s) => { if (season) season.arm(); if (caravans) caravans(s); if (W4) W4.onTick(s); } : null;
   if (spec.legacy !== undefined) { const { runBot4 } = await import('./lib/bot4.mjs'); r = await runBot4({ seed: spec.legacy, days, onDay }); }
   else r = await runBot4Realm({ ...spec, days, onDay, onTick });
   const m = r.metrics;
@@ -306,6 +322,7 @@ async function w2Run(spec, days) {
     hamletDay: m.hamletDay ?? null, tickP95: Math.max(0, ...(m.series || []).map((x) => x.tickP95 || 0)), commands: r.log.length, refused: r.refused.length,
     ...(spec.record ? { w3: await w3Caravans(s, arrivals, spec.wseed) } : {}),
     ...(spec.soak ? { soak: await w3SoakExtras(r, season, spec) } : {}),
+    ...(W4 ? { w4: W4.result(s) } : {}),
   };
 }
 /**
@@ -358,7 +375,7 @@ async function w2Pool(specs, days, jobs) {
   let next = 0;
   const one = (k) => new Promise((resolve) => {
     const file = join(OUT_DIR, `.w2-${process.pid}-${k}.json`);
-    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), '--w2-one', `--spec=${JSON.stringify(specs[k])}`, `--days=${days}`, `--out=${file}`], { stdio: ['ignore', 'ignore', 'inherit'] });
+    const p = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), '--w2-one', `--spec=${JSON.stringify(specs[k])}`, `--days=${days}`, `--out=${file}`], { stdio: ['ignore', 'ignore', 'inherit'] });
     p.on('exit', (code) => { try { results[k] = JSON.parse(readFileSync(file, 'utf8')); unlinkSync(file); } catch (e) { results[k] = { ...specs[k], days, failed: `child exit ${code}: ${e.message}` }; } resolve(); });
   });
   const worker = async () => { while (next < specs.length) { const k = next++; await one(k); if (has('--progress')) process.stderr.write(`  [w2] ${k + 1}/${specs.length} ${JSON.stringify(specs[k])}\n`); } };
@@ -380,7 +397,7 @@ async function w2Biomes() {
   const res = await w2Pool(specs, days, jobs);
   const ref = res.filter((r) => r.legacy !== undefined), holds = res.filter((r) => r.legacy === undefined);
   // the reference is W0 itself: its checkpoint hashes equal baseline-w0.json (12.1)
-  let base = null; try { base = JSON.parse(readFileSync(join(HERE, 'out', 'baseline-w0.json'), 'utf8')); } catch (_) { base = null; }
+  const base = legacyBaseline();
   const refBad = [];
   for (const r of ref) {
     if (r.failed) { refBad.push(`seed ${r.legacy}: ${r.failed}`); continue; }
@@ -399,7 +416,7 @@ async function w2Biomes() {
   const json = { what: 'W2.9: bot v4 in world regions against the W0 reference (EMBERCROWN-WORLD.md 12.4)', days, per, rows: W2_ROWS, w0: { seeds: ref.map((r) => r.legacy), alive: ref.map((r) => r.alive), aliveMean: w0Alive, hashesMatchBaseline: !refBad.length, problems: refBad }, biomes: rows, pass, ms: Date.now() - t0, results: res };
   if (arg('out', null)) save(arg('out', null), json);
   console.log(`W0 reference (bot v4, realm-less seeds 1-5, ${days} days): alive ${ref.map((r) => r.alive).join(', ')} (mean ${w0Alive}); hashes ${refBad.length ? 'DIFFER from baseline-w0.json: ' + refBad.slice(0, 3).join('; ') : 'identical to baseline-w0.json'}`);
-  for (const x of rows) console.log(`  ${x.ok ? 'ok  ' : 'FAIL'} ${x.biome.padEnd(9)} ${x.kind.padEnd(5)} alive ${String(x.alive).padStart(5)} = ${x.ratio === null ? '?' : (x.ratio * 100).toFixed(0) + ' %'} of W0 (needs >= ${x.need * 100} %), ${x.standing}/${x.of} standing, tick p95 ${x.tickP95} ms, holds ${x.holds.join(' ')}${Object.keys(x.deaths).length ? ', deaths ' + JSON.stringify(x.deaths) : ''}${x.problems.length ? ', ' + x.problems.join('; ') : ''}${!x.clean ? ' (not clean)' : ''}`);
+  for (const x of rows) console.log(`  ${x.ok ? 'ok  ' : 'FAIL'} ${x.biome.padEnd(9)} ${x.kind.padEnd(5)} alive ${String(x.alive).padStart(5)} = ${x.ratio === null ? '?' : (x.ratio * 100).toFixed(0) + ' %'} of W0 (needs >= ${x.need * 100} %), ${x.standing}/${x.of} standing, tick p95 ${x.tickP95} ms, holds ${x.holds.join(' ')}${x.noCiv ? ` (${x.noCiv} in worlds with no civ of its people: founded past the band sheet's check)` : ''}${Object.keys(x.deaths).length ? ', deaths ' + JSON.stringify(x.deaths) : ''}${x.problems.length ? ', ' + x.problems.join('; ') : ''}${!x.clean ? ' (not clean)' : ''}`);
   const low = rows.filter((x) => x.clean && !x.ok);
   if (low.length) console.log(`  balance request to G (12.4 W2.9): ${low.map((x) => `${x.biome} at ${(x.ratio * 100).toFixed(0)} %`).join(', ')}`);
   console.log(`colonybot w2 [${biomes.length} biomes x ${per} holds x ${days} days, ${((Date.now() - t0) / 60000).toFixed(1)} min]: ${rows.filter((x) => x.ok).length}/${rows.length} biome rows hold${pass ? ' - PASS' : ' - FAIL'}`);
@@ -420,7 +437,7 @@ async function w3Auto(wseed) {
   const specs = seeds.map((k) => ({ legacy: k }));
   for (const k of seeds) if (picks[k - 1]) specs.push({ wseed, rx: picks[k - 1].rx, ry: picks[k - 1].ry, record: true, k });
   const res = await w2Pool(specs, days, jobs);
-  let base = null; try { base = JSON.parse(readFileSync(join(HERE, 'out', 'baseline-w0.json'), 'utf8')); } catch (_) { base = null; }
+  const base = legacyBaseline();
   const refBad = [];
   let refChecked = 0;
   for (const r of res.filter((x) => x.legacy !== undefined)) {
@@ -670,11 +687,360 @@ async function w2Det() {
     while (s2.tick < end) tick(s2);
     if (stateHash(s2) !== stateHash(x.r.s)) bad.push('save and reload then 1 day: hashes differ'); else lines.push(`save (${(blob.length / 1024).toFixed(1)} KB) and reload, then 1 day: identical (${stateHash(s2)})`);
   }
-  let base = null; try { base = JSON.parse(readFileSync(join(HERE, 'out', 'baseline-w0.json'), 'utf8')); } catch (_) { base = null; }
+  const base = legacyBaseline();
   if (base) { const r = await w2Run({ legacy: 1 }, 1); if (r.hashes[1] !== base.bot[1][1]) bad.push(`realm-less seed 1 day 1: ${r.hashes[1]} (baseline-w0 ${base.bot[1][1]})`); else lines.push(`realm-less seed 1 day 1 hashes as baseline-w0 (${r.hashes[1]})`); }
   for (const l of lines) console.log('  ok   ' + l);
   for (const l of bad) console.log('  FAIL ' + l);
   console.log(`colonybot realm determinism [${((Date.now() - t0) / 1000).toFixed(0)} s]: ${bad.length ? 'FAIL' : 'PASS'}`);
+  process.exit(bad.length ? 1 : 0);
+}
+
+// ---- Stage W4 (EMBERCROWN-WORLD.md 12.6, step W4.8, the w4 gate) -------------------------------------------------
+//   node tools/colonybot.mjs --w4 [--starts=all|<id,id>] [--seeds=5] [--days=60] [--jobs=3] [--out=FILE]
+//   node tools/colonybot.mjs --w4-fixtures [--days=10]
+// Both run with the PEOPLES2 gate open: js/game/core/flags.js once A flips it, and until then this process re-runs
+// itself with the gate's debug URL (?peoples=1) set before any module loads (ensurePeoples), so every row reads the
+// data, needs and senders of the ten peoples.
+// --w4, the start rows: each of the 8 start presets (js/data/starts.js) in its best-fit biome (W4_STARTS: the region
+// biome its people's homeBiomes weight highest, a mild one on ties; any-people bands in greenvale), 5 holds each: in
+// the first worlds (seed 1 up, built with history) that have an embarkable region of that biome from which the preset
+// can be founded (setup.js startPeopleBlock is null: a living civ of its people, or for Crown Charter a kingdom, in
+// reach), the region first in hash32(seed, rx, ry, 'w4bot:<start>') order. Each is founded as "Ready the band" with
+// the sheet's defaults (setup.js newPrep) and played 60 days by bot v4 plus the peoples policies (peoplesPolicy: coal
+// for mineral eaters, damp for Tarnfolk, sky for the sky peoples, a lit fire for the dormant). Oracle (12.6 W4.8):
+// each start survives 60 days (colonists alive, not fallen) in >= 4 of its 5 holds; mixed-band social fights (the
+// clashes of custom, social.js) <= 1 per 10 colonist-days over the days a hold's living band held more than one
+// people; every run clean. Also reported: breaks, and the breaks a new-people thought caused alone.
+// --w4-fixtures, peoples on old holds (9.4): the three W0 fixtures, loaded and given their world as the game does on
+// Continue (migrate5.js migrateHold), continued 10 game days under PEOPLES2 with no commands; no colonist may break
+// from a new-people thought alone: at each break's first tick, the colonist's mood with the new-people thoughts
+// (thoughts.js, the block from sky_longing to oath_broken) taken back out must still be at or under the minor
+// threshold. Also: the extra needs start full (one game hour in, every Thornwake has Sky at 97 or more) and the run is clean.
+export const W4_STARTS = Object.freeze({
+  hearthwatch: 'greenvale', deepforge: 'highcrag', lone_ember: 'greenvale', murrow_warren: 'greenvale',
+  tarn_shore: 'shore', wendrel_drovers: 'moor', refugees: 'greenvale', crown_charter: 'greenvale',
+});
+export const W4_ROWS = Object.freeze({ seeds: 5, days: 60, survive: 4, fightsPer10: 1, fixtureDays: 10, worlds: 40 });
+const PEOPLES_IMPORT = 'data:text/javascript,globalThis.location={search:"?peoples=1"}';
+/** Is the PEOPLES2 gate's debug URL set in this process? */
+export function peoplesOpen() { return !!(globalThis.location && /[?&]peoples=1(&|$)/.test(String(globalThis.location.search || ''))); }
+/** A js/game/core/flags.js module flag, read as text (this tool must not import the game before the gate is set). */
+export function flagOn(name) {
+  try { const m = readFileSync(join(HERE, '..', 'js/game/core/flags.js'), 'utf8').match(new RegExp(`^export const ${name} = (true|false);`, 'm')); return !!m && m[1] === 'true'; } catch (_) { return false; }
+}
+/** Re-run this process with the PEOPLES2 gate open unless it already is (the data registry is built at import). */
+async function ensurePeoples() {
+  if (peoplesOpen() || flagOn('PEOPLES2')) return;
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, ['--import', PEOPLES_IMPORT, ...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit' });
+  process.exit(r.status === null ? 1 : r.status);
+}
+let NEWT = null;
+/** The new-people thought ids (thoughts.js, sky_longing ... oath_broken). */
+async function newThoughts() {
+  if (NEWT) return NEWT;
+  const { registry } = await import('../js/game/core/content.js');
+  const ids = registry().every('thought').map((d) => d.id), a = ids.indexOf('sky_longing'), b = ids.indexOf('oath_broken');
+  NEWT = new Set(a >= 0 && b >= a ? ids.slice(a, b + 1) : []);
+  return NEWT;
+}
+let BRK = null, FOODDAYS = null, W4_LAST = null;
+/** Did a new-people thought alone take this colonist into the break range? (mood minus their value still above minor) */
+async function breakAttrib() {
+  if (BRK) return BRK;
+  const [{ thoughtValueFor }, { thresholds }, { traitPct }, NT, { foodDays }] = await Promise.all([import('../js/game/people/mood.js'), import('../js/game/people/breaks.js'), import('../js/game/people/defs.js'), newThoughts(), import('../js/game/work/givers/animals.js')]);
+  FOODDAYS = foodDays;
+  BRK = (s, col) => {
+    let sum = 0;
+    const ids = [];
+    for (const t of col.thoughts) if (NT.has(t[0])) { const v = thoughtValueFor(s, col, t); if (v < 0) { sum += v; ids.push(t[0]); } }
+    const sc = traitPct(col, 'mood.scale'), d = sc === 100 ? sum : Math.trunc((sum * sc) / 100);
+    return { alone: ids.length > 0 && col.mood - d > thresholds(col).minor, ids, mood: col.mood, without: col.mood - d };
+  };
+  return BRK;
+}
+/** W4 meters for one run: clashes of custom (from the clash thought, once a colonist a day), colonist-days, breaks. */
+function w4Meter() {
+  const seen = new Set(), brk = new Map(), F = TICKS_W4.day, full = 24 * TICKS_W4.hour;
+  const X = { inv: 0, colDays: 0, mixedColDays: 0, mixedDays: 0, breaks: 0, newAlone: [], maxPeoples: 1, series: [] };
+  return {
+    onTick(s) {
+      for (const c of s.col) {
+        if (c.hp.dead) continue;
+        if (c.breakState && brk.get(c.id) !== c.breakState) { brk.set(c.id, c.breakState); X.breaks++; if (BRK) { const a = BRK(s, c); if (a.alone) X.newAlone.push({ day: Math.floor(s.tick / F), col: c.id, anc: c.anc, ...a }); } }
+        else if (!c.breakState && brk.has(c.id)) brk.delete(c.id);
+      }
+      if (s.tick % F > 2) return;
+      for (const c of s.col) {
+        if (c.hp.dead) continue;
+        for (const t of c.thoughts) if (t[0] === 'clash_of_custom' && t[1] >= full - 61) { const k = `${c.id}:${Math.floor(s.tick / F)}`; if (!seen.has(k)) { seen.add(k); X.inv++; } }
+      }
+    },
+    onDay(s) {
+      const L = s.col.filter((c) => !c.hp.dead), P = new Set(L.map((c) => c.anc));
+      X.colDays += L.length;
+      if (P.size > 1) { X.mixedDays++; X.mixedColDays += L.length; }
+      X.maxPeoples = Math.max(X.maxPeoples, P.size);
+      if (FOODDAYS) X.series.push([L.length, +FOODDAYS(s).toFixed(1), s.anim ? s.anim.filter((a) => a && a.tame && !(a.hp && a.hp.dead)).length : 0]);
+    },
+    result(s) {
+      const fights = Math.ceil(X.inv / 2), peoples = {};
+      for (const c of s.col) if (!c.hp.dead) peoples[c.anc] = (peoples[c.anc] || 0) + 1;
+      return { fights, colDays: X.colDays, mixedColDays: X.mixedColDays, mixedDays: X.mixedDays, maxPeoples: X.maxPeoples, per10: X.mixedColDays ? +((fights * 10) / X.mixedColDays).toFixed(3) : 0, breaks: X.breaks, newAlone: X.newAlone.slice(0, 6), newAloneN: X.newAlone.length, peoples, start: s.colony.starts, series: X.series, policy: W4_LAST ? { sent: W4_LAST.sent, coal: W4_LAST.coal, culls: W4_LAST.culls, notes: W4_LAST.notes.slice(-8) } : null };
+    },
+  };
+}
+const TICKS_W4 = { day: 14400, hour: 600 };
+/** The peoples policies on bot v4 (see peoplesPolicy). Returns (s, z2, base) => the wrapped player. */
+async function peoplesPolicyMaker() {
+  const [N, G, { skyOpen }, { def }, { level }] = await Promise.all([import('../js/game/people/needs.js'), import('../js/game/core/grid.js'), import('../js/game/world/weather.js'), import('../js/game/core/content.js'), import('../js/game/people/skills.js')]);
+  return (s, z2, base) => peoplesPolicy(s, z2, base, { N, G, skyOpen, def, level });
+}
+/**
+ * The W4 policies, layered on bot v4's player (z2): what a player does for the peoples' drawbacks (4.2).
+ *   coal      mineral eaters (Kilnfolk) in the hold: the charcoal bill grows by 18 a mineral eater (6 days of coal
+ *             each) over v2's 40, and v2's coal rule still opens a vein under 12 coal
+ *   damp      a Tarnfolk whose Damp is under 30 (and no foe is about) is drafted and walked to the nearest dry tile
+ *             beside water on the Hearth's level, held there until Damp is back to 90 (at most 4 hours), then released
+ *   sky       the same for a sky people (Thornwake, Wendrel) under 30 Sky: the nearest open-sky tile to the Hearth
+ *   heat      and for a heat people (Kilnfolk) under 30 Heat: a tile within 2 of the lit Hearth
+ *   dormancy  (Kilnfolk) v2's fuel policy keeps the Hearth lit, which is where their sleep job goes dormant
+ *   larder    (Wendrel Drovers: a big appetite and a herd, little food) see larder() and herder()
+ * At most a third of the band (at least one) is sent at a time; a foe on the map releases every sent colonist (the
+ * v2 defence drafts as it needs). A spot the colonist did not reach in 4 hours is not used again.
+ */
+function peoplesPolicy(s, z2, base, { N, G, skyOpen, def, level }) {
+  const FIX = 100, HOUR = TICKS_W4.hour, sent = new Map(), bad = new Set(), W4 = { notes: [], sent: { sky: 0, damp: 0, heat: 0 }, coal: 0, culls: 0, cullAt: 0 };
+  const T = s.L.terrain, live = () => s.col.filter((c) => !c.hp.dead);
+  W4_LAST = W4;
+  const day = () => Math.floor(s.tick / TICKS_W4.day);
+  const note = (t) => { if (W4.notes.length < 40) W4.notes.push(`d${day()} ${t}`); };
+  const hearth = () => { const h = s.colony.hearth; return h && h.id !== null && h.id !== undefined ? s.bld[h.id] : null; };
+  const dry = (i) => G.TER_PASSABLE[T[i]] === 1 && G.TER_WATER[T[i]] !== 1 && !(s.L.fluid && s.L.fluid[i]) && !bad.has(i);
+  const wet = (i) => G.TER_WATER[T[i]] === 1 || !!(s.L.fluid && s.L.fluid[i] > 0);
+  const near = (i) => { const x = G.tx(i), y = G.ty(i); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < G.W && ny < G.H && wet(i + dy * G.W + dx)) return true; } return false; };
+  const ok = { sky: (i) => dry(i) && skyOpen(s, i), damp: (i) => dry(i) && near(i), heat: (i) => dry(i) && !!N.heatNear(s, i, 2) };
+  /** The nearest tile to the Hearth on its level where need `id` refills (rings out to 48 tiles), or -1. */
+  function spot(id) {
+    const hb = hearth();
+    if (!hb) return -1;
+    const z = hb.z | 0, R = id === 'heat' ? 4 : 48;
+    for (let r = 1; r <= R; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = hb.x + dx, y = hb.y + dy;
+      if (x < 0 || y < 0 || x >= G.W || y >= G.H) continue;
+      const i = G.idx(x, y, z);
+      if (ok[id](i)) return i;
+    }
+    return -1;
+  }
+  const foes = () => s.foes.some((f) => f && !(f.hp && (f.hp.dead || f.hp.hp <= 0)) && !f.gone);
+  function needs() {
+    const cmds = [];
+    if (foes()) { if (sent.size) { cmds.push({ t: 'draft', colIds: [...sent.keys()], on: false }); sent.clear(); } return cmds; }
+    for (const [id, e] of sent) {
+      const c = s.col.find((x) => x.id === id);
+      const v = c && !c.hp.dead ? N.xneedOf(c, e.need) : null;
+      if (c && !c.hp.dead && v !== null && v < 90 * FIX && s.tick < e.until && c.drafted) continue;
+      if (c && !c.hp.dead && v !== null && v <= e.v0 && s.tick >= e.until) { bad.add(e.at); note(`${e.need} spot ${e.at} not reached by colonist ${id}`); }
+      if (c && c.drafted && !c.hp.dead) cmds.push({ t: 'draft', colIds: [id], on: false });
+      sent.delete(id);
+    }
+    const L = live(), cap = Math.max(1, Math.floor(L.length / 3));
+    for (const c of L) {
+      if (sent.size >= cap) break;
+      if (sent.has(c.id) || c.drafted || c.breakState || c.hp.down || N.asleep(c)) continue;
+      for (const id of N.extraNeeds(c)) {
+        const v = N.xneedOf(c, id);
+        if (v === null || v >= 30 * FIX || !ok[id]) continue;
+        const i = spot(id);
+        if (i < 0) continue;
+        cmds.push({ t: 'draft', colIds: [c.id], on: true }, { t: 'order', colIds: [c.id], kind: 'move', target: { x: G.tx(i), y: G.ty(i), z: (i / G.PLANE) | 0 } });
+        sent.set(c.id, { need: id, until: s.tick + 4 * HOUR, at: i, v0: v });
+        W4.sent[id]++;
+        break;
+      }
+    }
+    return cmds;
+  }
+  /** Coal for the mineral eaters: the charcoal bill (v2 keeps 40) plus 18 a mineral eater; v2's own edits of it are dropped. */
+  function coal(cmds) {
+    const k = live().filter((c) => N.mineralEater(c)).length;
+    if (!k) return cmds;
+    const want = 40 + 18 * k, out = [];
+    for (const c of cmds) if (!(c.t === 'bill' && ((c.op === 'add' && c.bill && c.bill.recipe === 'make_charcoal') || (c.op === 'edit' && s.bld[c.bId] && (s.bld[c.bId].bills || [])[c.bill.i] && s.bld[c.bId].bills[c.bill.i].recipe === 'make_charcoal')))) out.push(c);
+    for (const b of s.bld) {
+      if (!b || b.st !== 'done' || !Array.isArray(b.bills)) continue;
+      const i = b.bills.findIndex((x) => x.recipe === 'make_charcoal');
+      if (i >= 0 && b.bills[i].mode === 'until' && b.bills[i].n !== want) { out.push({ t: 'bill', op: 'edit', bId: b.id, bill: { i, n: want } }); W4.coal = want; }
+      else if (i < 0 && def('structure', b.def) && b.def === 'charkiln' && b.bills.length < 10) { out.push({ t: 'bill', op: 'add', bId: b.id, bill: { recipe: 'make_charcoal', mode: 'until', n: want } }); W4.coal = want; }
+    }
+    return out;
+  }
+  /** The larder: with 3+ tame beasts, a pen by the Hearth (if none); under 3 days of food it is shrunk by rows until
+   *  it holds one size unit too few, so the slaughter giver culls its youngest grown beast (animals.js). Every 6 h. */
+  const size = (a) => { const d = def('animal', a.kind); return d ? d.size | 0 || 1 : 1; };
+  function larder() {
+    if (!FOODDAYS || s.tick < W4.cullAt || foes()) return [];
+    const tame = s.anim.filter((a) => a && a.tame && a.hp && a.hp.hp > 0);
+    if (tame.length < 3) return [];
+    const pens = s.zones.filter((z) => z.type === 'pen'), hb = hearth();
+    if (!pens.length) {   // a herd from the start (Wendrel Drovers): its pen on day 1, not v2's day 5
+      W4.cullAt = s.tick + HOUR;
+      const r = hb ? findOpenSite(s, hb.x - 12, hb.y + 4, 7, 7, []) : null;
+      if (!r) return [];
+      r.z = hb.z | 0;
+      note(`a pen for the larder ${JSON.stringify(r)}`);
+      return [{ t: 'zone', op: 'new', type: 'pen', rect: r }];
+    }
+    if (FOODDAYS(s) >= 3) return [];
+    W4.cullAt = s.tick + 6 * HOUR;
+    for (const z of pens) {
+      const used = tame.filter((a) => a.pen === z.id).reduce((n, a) => n + size(a), 0);
+      if (used < 4) continue;   // two beasts stay
+      const tiles = [];
+      for (let i = 0; i < s.L.zone.length; i++) if (s.L.zone[i] === z.id) tiles.push(i);
+      if (Math.floor(tiles.length / 2) < used) return [];   // a cull is due already
+      const keep = 2 * used - 1, zz = (tiles[0] / G.PLANE) | 0, ys = [...new Set(tiles.map((i) => G.ty(i)))].sort((a, b) => b - a);
+      let n = tiles.length, cut = null;
+      for (const y of ys) { if (n <= keep) break; n -= tiles.filter((i) => G.ty(i) === y).length; cut = y; }
+      if (cut === null) continue;
+      const xs = tiles.map((i) => G.tx(i));
+      W4.culls++;
+      note(`larder: pen ${z.id} shrunk to ${n} tiles for ${used} size of beasts`);
+      return [{ t: 'zone', op: 'shrink', zoneId: z.id, rect: { x0: Math.min(...xs), y0: cut, x1: Math.max(...xs), y1: ys[0], z: zz } }];
+    }
+    return [];
+  }
+  /** A herd of 3+ tame beasts: the best hand with beasts carries the Herder role as their second (v2 ranks the herder
+   *  8th, so a band of 3 never had one: nobody milked, sheared or culled). v2's role commands for them are rewritten. */
+  function herder(cmds) {
+    const L = live(), tame = s.anim.filter((a) => a && a.tame && a.hp && a.hp.hp > 0).length;
+    if (tame < 3 || !L.length) return cmds;
+    const h = L.filter((c) => !c.hp.down).sort((a, b) => level(b, 'animals') - level(a, 'animals') || a.id - b.id)[0];
+    if (!h) return cmds;
+    // work goes strictly by priority: under 3 days of food the herder is their first role (a builder's second role
+    // never reached the pen), else their second
+    const lean = FOODDAYS && FOODDAYS(s) < 3, out = [];
+    const want = (p, q) => (lean ? (p === 'herder' ? [p, q] : ['herder', p]) : p === 'herder' || q === 'herder' ? [p, q] : [p, 'herder']);
+    let mine = false;
+    for (const c of cmds) {
+      if (c.t !== 'role' || c.colId !== h.id) { out.push(c); continue; }
+      mine = true;
+      const [p, q] = want(c.primary, c.secondary || null);
+      if (h.role[0] === p && h.role[1] === q) continue;
+      out.push({ t: 'role', colId: h.id, primary: p, ...(q ? { secondary: q } : {}) });
+    }
+    if (!mine) { const [p, q] = want(h.role[0], h.role[1]); if (h.role[0] !== p || h.role[1] !== q) out.push({ t: 'role', colId: h.id, primary: p, ...(q ? { secondary: q } : {}) }); }
+    return out;
+  }
+  return {
+    notes: z2.notes, D3: z2.D3, Z: z2.Z, W4,
+    step() {
+      const cmds = herder(coal(z2.step()));
+      return s.tick % (HOUR / 4) === 0 ? cmds.concat(needs(), larder()) : cmds;
+    },
+  };
+}
+/** The 5 holds of each start (see the header): { start, biome, wseed, rx, ry }. */
+async function w4Picks(starts, per) {
+  const [{ idx, isEmbarkable }, { regionOpts }, { hash32 }, { startPeopleBlock, checkRegion }] = await Promise.all([import('../js/game/realm/query.js'), import('../js/game/realm/region.js'), import('../js/game/core/rand.js'), import('../js/game/core/setup.js')]);
+  const want = new Map(starts.map((st) => [st, []]));
+  for (let wseed = 1; wseed <= W4_ROWS.worlds && [...want.values()].some((a) => a.length < per); wseed++) {
+    const realm = await realmOf(wseed), cand = new Map();
+    for (let ry = 0; ry < realm.n; ry++) for (let rx = 0; rx < realm.n; rx++) {
+      if (!isEmbarkable(realm, idx(realm, rx, ry))) continue;
+      const b = regionOpts(realm, rx, ry).biome;
+      for (const st of starts) if (W4_STARTS[st] === b && want.get(st).length < per) (cand.get(st) || cand.set(st, []).get(st)).push({ k: hash32(wseed, rx, ry, `w4bot:${st}`) >>> 0, rx, ry });
+    }
+    for (const [st, list] of cand) {
+      list.sort((a, b) => a.k - b.k || a.ry - b.ry || a.rx - b.rx);
+      let first = null, none = true, got = false;
+      for (const o of list) {
+        try { checkRegion(realm, o.rx, o.ry); } catch (_) { continue; }
+        const blk = startPeopleBlock(realm, o.rx, o.ry, st);
+        if (!first) first = o;
+        if (blk) { if (blk.why !== 'none') none = false; continue; }
+        want.get(st).push({ start: st, biome: W4_STARTS[st], wseed, rx: o.rx, ry: o.ry });
+        got = true;
+        break;
+      }
+      // a world with no living civ of the start's people (history.js founds civs of the four older peoples only:
+      // request to G and L): the first region of the biome all the same, founded past the band sheet's check and
+      // marked noCiv, so the row still measures the people in its biome
+      if (!got && first && none) want.get(st).push({ start: st, biome: W4_STARTS[st], wseed, rx: first.rx, ry: first.ry, noCiv: true });
+    }
+  }
+  return want;
+}
+/** --w4: the W4 gate's start rows (8 starts x 5 holds x 60 days). */
+async function w4Starts() {
+  await ensurePeoples();
+  const { all } = await import('../js/game/core/content.js');
+  const ids = all('start').map((x) => x.id), a = arg('starts', 'all'), starts = a === 'all' ? Object.keys(W4_STARTS) : a.split(',').filter(Boolean);
+  for (const st of starts) if (!W4_STARTS[st] || !ids.includes(st)) { console.error(`colonybot: unknown or closed start ${st} (${ids.join(', ')})`); process.exit(2); }
+  const per = +arg('seeds', W4_ROWS.seeds), days = +arg('days', W4_ROWS.days), jobs = +arg('jobs', 3), t0 = Date.now();
+  const picks = await w4Picks(starts, per), specs = [];
+  for (const st of starts) specs.push(...picks.get(st));
+  const res = await w2Pool(specs, days, jobs);
+  const rows = [];
+  let fights = 0, mixedCD = 0, colDays = 0, alone = 0;
+  for (const st of starts) {
+    const R = res.filter((r) => r.start === st), ok = R.filter((r) => !r.failed);
+    const clean = R.length === per && ok.length === per && ok.every((r) => !r.errors.length && r.realm && r.realm.biome === W4_STARTS[st] && r.w4 && r.w4.start === st);
+    const standing = ok.filter((r) => r.alive > 0 && !r.fallen).length;
+    for (const r of ok) { fights += r.w4.fights; mixedCD += r.w4.mixedColDays; colDays += r.w4.colDays; alone += r.w4.newAloneN; }
+    const need = Math.ceil((W4_ROWS.survive * per) / W4_ROWS.seeds);
+    rows.push({ start: st, biome: W4_STARTS[st], holds: R.map((r) => `${r.wseed}:${r.rx},${r.ry}`), standing, of: R.length, need, noCiv: R.filter((r) => r.noCiv).length, clean, ok: clean && standing >= need,
+      alive: ok.map((r) => r.alive), fights: ok.reduce((n, r) => n + r.w4.fights, 0), mixedColDays: ok.reduce((n, r) => n + r.w4.mixedColDays, 0), breaks: ok.reduce((n, r) => n + r.w4.breaks, 0), newAlone: ok.reduce((n, r) => n + r.w4.newAloneN, 0),
+      deaths: ok.reduce((m, r) => { for (const [c, n] of Object.entries(r.deathCauses || {})) m[c] = (m[c] || 0) + n; return m; }, {}), tickP95: Math.max(0, ...ok.map((r) => r.tickP95 || 0)), problems: R.flatMap((r) => (r.failed ? [r.failed] : r.errors)).slice(0, 4) });
+  }
+  const per10 = mixedCD ? +((fights * 10) / mixedCD).toFixed(3) : 0;
+  const pass = rows.every((x) => x.ok) && per10 <= W4_ROWS.fightsPer10;
+  const json = { what: 'W4.8: 8 starts x 5 holds x 60 days in their best-fit biomes under PEOPLES2 (EMBERCROWN-WORLD.md 12.6)', days, per, rows: W4_ROWS, starts: rows, social: { fights, mixedColDays: mixedCD, colDays, per10 }, newAlone: alone, pass, ms: Date.now() - t0, results: res };
+  if (arg('out', null)) save(arg('out', null), json);
+  for (const x of rows) console.log(`  ${x.ok ? 'ok  ' : 'FAIL'} ${x.start.padEnd(15)} ${x.biome.padEnd(9)} ${x.standing}/${x.of} standing (needs ${x.need}), alive ${x.alive.join(' ')}, ${x.fights} clashes in ${x.mixedColDays} mixed colonist-days, ${x.breaks} breaks (${x.newAlone} from new-people thoughts alone), tick p95 ${x.tickP95} ms, holds ${x.holds.join(' ')}${x.noCiv ? ` (${x.noCiv} in worlds with no civ of its people: founded past the band sheet's check)` : ''}${Object.keys(x.deaths).length ? ', deaths ' + JSON.stringify(x.deaths) : ''}${x.problems.length ? ', ' + x.problems.join('; ') : ''}${!x.clean ? ' (not clean)' : ''}`);
+  console.log(`  ${per10 <= W4_ROWS.fightsPer10 ? 'ok  ' : 'FAIL'} mixed-band social fights: ${fights} in ${mixedCD} mixed colonist-days = ${per10} per 10 (needs <= ${W4_ROWS.fightsPer10}; ${colDays} colonist-days in all)`);
+  console.log(`colonybot w4 [${starts.length} starts x ${per} holds x ${days} days, PEOPLES2 ${flagOn('PEOPLES2') ? 'on (flags.js)' : 'open (?peoples=1)'}, ${((Date.now() - t0) / 60000).toFixed(1)} min]: ${rows.filter((x) => x.ok).length}/${rows.length} start rows hold${pass ? ' - PASS' : ' - FAIL'}`);
+  process.exit(pass ? 0 : 1);
+}
+/** --w4-fixtures: peoples on old holds (see the header). */
+async function w4Fixtures() {
+  await ensurePeoples();
+  const t0 = Date.now(), bad = [], lines = [], days = +arg('days', W4_ROWS.fixtureDays);
+  const [{ loadBlob }, ST, { tick }, M5, { installSim }, { xneedOf }] = await Promise.all([import('../js/game/save/colonysave.js'), import('../js/game/core/state.js'), import('../js/game/core/sim.js'), import('../js/game/core/migrate5.js'), import('../js/game/core/setup.js'), import('../js/game/people/needs.js')]);
+  installSim({ stage: '2' });
+  await breakAttrib();
+  const rows = [];
+  for (const name of W3_FIXTURES) {
+    const f = join(HERE, 'fixtures', `${name}.ecsave`);
+    if (!existsSync(f)) { bad.push(`${name}: fixture missing`); continue; }
+    const tf = Date.now(), s = await loadBlob(new Uint8Array(readFileSync(f)));
+    if (M5.needsWorld(s, { on: true })) await M5.migrateHold(s);
+    const fb = [];
+    const W = w4Meter(), t1 = s.tick, end = t1 + days * TICKS_W4.day;
+    let err = null, sky = null;
+    try {
+      while (s.tick < end) {
+        tick(s); W.onTick(s); if (s.tick % TICKS_W4.day === 0) W.onDay(s);
+        // the new needs start full (9.4): one game hour in, every living Thornwake has Sky, at 97 or more (2 an hour)
+        if (sky === null && s.tick >= t1 + TICKS_W4.hour) { sky = s.col.filter((c) => !c.hp.dead && c.anc === 'sylvari').map((c) => xneedOf(c, 'sky')); if (sky.some((v) => v === null || v < 97 * 100)) fb.push(`a Thornwake's Sky an hour in: ${sky.join(', ')} (not given, or not full)`); }
+      }
+    } catch (e) { err = String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e); }
+    if (err) fb.push(`exception: ${err}`);
+    const r = W.result(s), errs = ST.checkState(s);
+    if (errs.length) fb.push(`state: ${errs.slice(0, 2).join('; ')}`);
+    for (const a of r.newAlone) fb.push(`colonist ${a.col} (${a.anc}) broke on day ${a.day} from ${a.ids.join(', ')} alone (mood ${(a.mood / 100).toFixed(1)}, ${(a.without / 100).toFixed(1)} without them)`);
+    const anc = {};
+    for (const c of s.col) if (!c.hp.dead) anc[c.anc] = (anc[c.anc] || 0) + 1;
+    rows.push({ name, days, breaks: r.breaks, newAlone: r.newAloneN, fights: r.fights, sky0: sky, alive: s.col.filter((c) => !c.hp.dead).length, peoples: anc, hash: ST.stateHash(s) });
+    for (const x of fb) bad.push(`${name}: ${x}`);
+    if (!fb.length) lines.push(`${name}: ${days} days under PEOPLES2, Thornwake Sky ${(sky || []).map((v) => v / 100).join(', ') || 'none'} at the start, ${r.breaks} breaks, none from a new-people thought alone; ${rows[rows.length - 1].alive} alive ${JSON.stringify(anc)}, ${r.fights} clashes [${((Date.now() - tf) / 1000).toFixed(0)} s]`);
+  }
+  for (const l of lines) console.log('  ok   ' + l);
+  for (const l of bad) console.log('  FAIL ' + l);
+  if (arg('out', null)) save(arg('out', null), { what: 'W4.8: the W0 fixtures continued under PEOPLES2 (EMBERCROWN-WORLD.md 9.4)', rows, problems: bad });
+  console.log(`colonybot w4 fixtures [${W3_FIXTURES.length} v4 holds x ${days} days under PEOPLES2, ${((Date.now() - t0) / 1000).toFixed(0)} s]: ${bad.length ? 'FAIL' : 'PASS'}`);
   process.exit(bad.length ? 1 : 0);
 }
 
@@ -685,13 +1051,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const out = arg('out', null);
   const storyteller = arg('storyteller', null);
   // Stage W2 (W2.9): realm holds, the biome rows and the realm determinism scene (see "Stage W2" above)
-  if (has('--w2-one')) { save(out, await w2Run(JSON.parse(arg('spec', '{}')), +arg('days', W2_ROWS.days))); process.exit(0); }
+  if (has('--w2-one')) { if (JSON.parse(arg('spec', '{}')).start) await breakAttrib(); save(out, await w2Run(JSON.parse(arg('spec', '{}')), +arg('days', W2_ROWS.days))); process.exit(0); }
   if (arg('realm', null) !== null) await w2One();
   if (arg('biomes', null) !== null) await w2Biomes();
   if (has('--realm-det')) await w2Det();
   // Stage W3 (W3.10): the realm soak and the migrated fixtures (see "Stage W3" above)
   if (has('--w3-soak')) await w3Soak();
   if (has('--w3-fixtures')) await w3Fixtures();
+  // Stage W4 (W4.8): the start rows and peoples on old holds (see "Stage W4" above)
+  if (has('--w4')) await w4Starts();
+  if (has('--w4-fixtures')) await w4Fixtures();
   if (has('--one')) {
     // a child of --jobs: one v2 seed, written to --out
     const seed = parseSeeds(arg('seeds', '1'))[0];

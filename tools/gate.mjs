@@ -10,6 +10,10 @@
 //     tools/out/w0.json with --report-only --out=tools/out/w0.json on HEAD (--report-only: no baseline read or written).
 //   Stage w2 adds the realm rows (W2.9): the realm determinism scene and bot v4 in 12 biomes x 5 world regions x 60 days
 //     (colonybot.mjs --biomes=all, its "Stage W2" header), written to tools/out/colonybot/w2.json.
+//   Stage w4 adds the peoples rows (W4.8): PEOPLES2 on, the rig and band sheet checks, the W0 fixtures continued 10 days
+//     under PEOPLES2 (colonybot.mjs --w4-fixtures) and the start rows (--w4: 8 starts x 5 holds x 60 days in their
+//     best-fit biomes), written to tools/out/colonybot/w4.json; from w4 the legacy run plays under PEOPLES2 and holds to
+//     tools/out/baseline-w4.json (the W4.8 re-baseline).
 //   Stage w3 adds the history rows (W3.10): HISTORY on, the season-tick bench, the Annals and World phone flows, the three
 //     v4 fixtures migrated into a world (colonybot.mjs --w3-fixtures) and the realm soak (--w3-soak: 5 world seeds x 120
 //     days with history against the same regions without it), written to tools/out/colonybot/w3.json.
@@ -144,7 +148,28 @@ const CHECKS = [
   // p95 < 1.2 ms (colonybot.mjs "Stage W3"). It starts once the legacy row is read, so its tick p95 shares the CPU with
   // nothing but its own 3 jobs (as the Z3 soak's does); about 45 min (--quick: 2 worlds x 30 days)
   { name: `Realm soak w3 (bot v4, ${quick ? 2 : 5} worlds x ${quick ? 30 : 120} days, history against W2)`, starts: 'w3', file: 'tools/colonybot.mjs', args: ['--w3-soak', `--seeds=${quick ? '1-2' : '1-5'}`, `--days=${quick ? 30 : 120}`, '--jobs=3', `--out=${OUT}/w3.json`], bg: true, startAfter: 'Legacy hashes (bot v4 seeds 1-5, W0 fixtures)', timeout: 7200000 },
+  // Stage W4 (EMBERCROWN-WORLD.md 12.6, W4.8): the ten peoples are in play (js/game/core/flags.js PEOPLES2; the W4 unit
+  // tests, peoples, swim, pathing3d, diplomacy, prep and raiders, run in the Unit tests row). The rig and portraits
+  // contact sheet (W4.4), the band sheet flow (W4.6), the three W0 fixtures continued 10 days under PEOPLES2 with no
+  // break from a new-people thought alone (9.4), and the start rows: 8 starts x 5 holds x 60 days, each in its best-fit
+  // biome (colonybot.mjs --w4: each start standing in >= 4 of 5; mixed-band social fights <= 1 per 10 colonist-days).
+  // W4.8 re-baselines the legacy hashes: from w4 the legacy row runs with PEOPLES2 open and holds to baseline-w4.json
+  // (written by `node tools/gate.mjs --legacy --stage=w4 --write-baseline`)
+  { name: 'PEOPLES2 on (W4.8)', starts: 'w4', fn: () => flagRow('PEOPLES2', 'the ten peoples: new rows, needs, senders and the band sheet', 'A flips it in W4.8') },
+  { name: 'Render (rig and portraits, W4.4)', starts: 'w4', file: 'tools/render-check.mjs', args: ['--scene=art,people', `--browser=${browser}`], browser: true },
+  { name: 'Phone UI (band sheet, W4.6)', starts: 'w4', file: 'tools/ui-phone.mjs', args: ['--flows=prepare', `--browser=${browser}`], browser: true },
+  { name: 'Peoples on old holds (three W0 fixtures x 10 days, W4.8)', starts: 'w4', file: 'tools/colonybot.mjs', args: ['--w4-fixtures', `--days=${quick ? 2 : 10}`, `--out=${OUT}/w4-fixtures.json`], timeout: 3600000 },
+  // the start rows begin once the realm soak is read (they must not share its CPU; about 30 min on 3 cores; --quick: 2
+  // holds a start x 20 days, with the row scaled to 2 of 2)
+  { name: `Colony bot w4 (8 starts x ${quick ? 2 : 5} holds x ${quick ? 20 : 60} days)`, starts: 'w4', file: 'tools/colonybot.mjs', args: ['--w4', `--seeds=${quick ? 2 : 5}`, `--days=${quick ? 20 : 60}`, '--jobs=3', `--out=${OUT}/w4.json`], bg: true, startAfter: `Realm soak w3 (bot v4, ${quick ? 2 : 5} worlds x ${quick ? 30 : 120} days, history against W2)`, timeout: 7200000 },
 ];
+
+/** A js/game/core/flags.js flag that must be on from its stage (read as text: the gate imports no game module). */
+function flagRow(name, what, who) {
+  const m = readFileSync(join(ROOT, 'js/game/core/flags.js'), 'utf8').match(new RegExp(`^export const ${name} = (true|false);`, 'm'));
+  const on = !!m && m[1] === 'true';
+  return { ok: on, detail: on ? `js/game/core/flags.js ${name} = true: ${what}` : `js/game/core/flags.js ${name} = ${m ? m[1] : 'missing'} (${who})` };
+}
 
 /** W3.10: the HISTORY flag is on from the w3 gate (js/game/core/flags.js, owner A; read as text: the gate imports no game module). */
 function historyOn() {
@@ -230,7 +255,13 @@ async function legacySeed(seed, days) {
     tickP95: ser.length ? ser[ser.length - 1].tickP95 : null, tickP95Worst: Math.max(0, ...ser.map((x) => x.tickP95 || 0)),
   };
 }
+// W4.8 (the PEOPLES2 re-baseline): from w4 the legacy run plays with the PEOPLES2 gate open, as the game does once A
+// flips js/game/core/flags.js; until then its processes open it through the gate's debug URL (?peoples=1), set before
+// any game module loads (the data registry is built at import): the seed children by --import, the fixtures here.
+const PEOPLES_URL = '?peoples=1';
+const PEOPLES_ARGV = () => (atLeast('w4') ? ['--import', `data:text/javascript,globalThis.location={search:${JSON.stringify(PEOPLES_URL)}}`] : []);
 async function legacyMain() {
+  if (atLeast('w4') && !globalThis.location) globalThis.location = { search: PEOPLES_URL };
   const one = arg('legacy-seed', null);
   if (one !== null) { console.log(JSON.stringify(await legacySeed(+one, +arg('days', '120')))); return; }
   const write = has('--write-baseline'), reportOnly = has('--report-only');
@@ -246,7 +277,7 @@ async function legacyMain() {
   const results = new Array(seeds.length);
   let next = 0;
   const worker = async () => { while (next < seeds.length) { const k = next++; results[k] = await new Promise((res) => {
-    const ch = spawn(process.execPath, [fileURLToPath(import.meta.url), `--legacy-seed=${seeds[k]}`, `--days=${days}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    const ch = spawn(process.execPath, [...PEOPLES_ARGV(), fileURLToPath(import.meta.url), `--legacy-seed=${seeds[k]}`, `--days=${days}`, `--stage=${stage}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', errt = ''; ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { errt += d; });
     ch.on('exit', (code) => { try { res(JSON.parse(out.trim().split('\n').pop())); } catch (_) { res({ seed: seeds[k], days, failed: `exit ${code}: ${errt.slice(-400)}` }); } });
   }); } };
@@ -270,7 +301,7 @@ async function legacyMain() {
     tickP95Ms: { lastDayMax: Math.max(0, ...results.map((r) => r.tickP95 || 0)), worstDayMax: Math.max(0, ...results.map((r) => r.tickP95Worst || 0)), note: `seeds run ${jobs} at a time` },
   };
   let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
-  const report = { what: 'bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0 fixtures continued 2 days', commit, stage, date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
+  const report = { what: 'bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0 fixtures continued 2 days', commit, stage, peoples2: atLeast('w4'), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
   const outF = resolve(ROOT, arg('out', 'tools/out/gate/legacy.json'));
   mkdirSync(dirname(outF), { recursive: true });
   writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
@@ -279,7 +310,7 @@ async function legacyMain() {
   for (const [n, f] of Object.entries(fixtures)) if (f.missing) bad.push(`${n}: fixture missing`); else if (!f.reloadSame) bad.push(`${n}: a reload at +1 h changes the 2-day hash`);
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
-    const b = { stage, commit, date: report.date, seeds, days, checkDays: report.checkDays, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
+    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), seeds, days, checkDays: report.checkDays, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
     writeFileSync(baselineFile(stage), JSON.stringify(b, null, 1) + '\n');
     console.log(`legacy hashes: wrote tools/out/baseline-${stage}.json (${commit}; ${seeds.length} seeds x ${b.checkDays.length} checkpoints, ${Object.keys(b.fixtures).length} fixtures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
     return;
