@@ -233,6 +233,8 @@ for (const [k, b, l, st] of [['foe.husk', 'unit.husk', 'Husk', '1b'], ['foe.houn
 for (const [k, l] of [['swift_husk', 'Swift Husk'], ['shade', 'Shade'], ['knight', 'Hollow Knight'], ['rift', 'Hollow Rift'], ['thief', 'Gutterkin thief'],
   ['reaver', 'Reaver'], ['reaver_spear', 'Reaver spearman'], ['reaver_bow', 'Reaver archer'], ['reaver_xbow', 'Reaver crossbowman'], ['captain', 'Reaver captain'],
   ['wolf', 'Wolf (hostile)'], ['boar', 'Wild boar (hostile)'], ['spider', 'Cave spider (hostile)'], ['great_spider', 'Great spider']]) add(`foe.${k}`, { kind: 'foe', base: 'unit', stage: '2', label: l });
+for (const [k, l] of [['wendrel_outrider', 'Wendrel outrider'], ['rootwarden_archer', 'Rootwarden archer'], ['rootwarden_warden', 'Rootwarden'], ['slagguard', 'Slagguard'],
+  ['netcaster', 'Tarn netcaster'], ['crown_levy', 'Crown levy'], ['crown_knight', 'Crown knight'], ['ash_zealot', 'Ash zealot']]) add(`foe.${k}`, { kind: 'foe', base: 'unit', stage: '2', label: l });
 // Stage 2 crops (one shared part, 'crop', draws beings.js cropSprite by key; 4 growth stages)
 for (const [k, l] of [['grain', 'Grain'], ['greens', 'Greens'], ['flax', 'Flax'], ['herb', 'Healing herb'], ['glowcap', 'Glowcap'], ['apple', 'Apple tree']]) add(`plant.${k}`, { kind: 'plant', base: 'crop', stage: '2', label: l });
 

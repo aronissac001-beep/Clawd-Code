@@ -10,7 +10,15 @@
 //     dig?: [tile, ticks] (a delver digging rock), down?: true (a downed reaver: capturable, it does
 //     not move or fight), by?: [[colId, dmg]] and wk?: [[woundKind, dmg]] (who hurt it and how: the
 //     nemesis grudge and scar), born?: tick (beasts wander off a day after),
-//     fig?: figure id and civ?: civ id (W3.4: the named world figure leading a civ's raid) }.
+//     fig?: figure id and civ?: civ id (W3.4: the named world figure leading a civ's raid),
+//     net?: [colId, untilTick, x, y, z] and nt?: tick (W4.7: a netcaster's cast net and its next cast) }.
+// W4.7 (EMBERCROWN-WORLD.md 4.5): the raiders of the new civs. A water raider (WATER_RAIDERS: the Tarnfolk netcaster)
+// enters at the shore nearest its raid's entry tile (waterEntry: a standing tile on or beside water within
+// NET.shoreTiles; the plain edge tile when there is none). A netcaster casts its net at its target within NET.range
+// tiles in line of sight, every NET.every ticks, hitting on NET.hitPct ('combat' stream): the netted colonist is held
+// where it stood for NET.holdTicks (foeMoveSystem puts it back after the walkers moved, so it neither walks nor is
+// carried off; it can still strike). The net falls away when the caster is down, dead or gone, or the colonist is down.
+// Nothing here runs unless such a raider is on the map (they come only with a civ's raid: raidplan PEOPLE_RAIDERS).
 // Movement (foeMoveSystem, slot 'movement' after B's movers), in s.foes order:
 //   - a downed foe and the Rift (stats `still`) do not move;
 //   - a retreating raid, or a fleeing foe, walks the 'edge' field and leaves the map on an edge tile
@@ -35,12 +43,13 @@ import { nextU32 } from '../core/rand.js';
 import { BUS, each, product } from '../core/bus.js';
 import { emit } from '../core/events.js';
 import { stepCost, SIDE } from '../world/pass.js';
-import { losClear } from '../systems/pathing.js';
+import { losClear, swimWater } from '../systems/pathing.js';
+import { skyZAt } from '../world/vertical.js';
 import { spawn as spawnItem, stackAt, take, put } from '../work/items.js';
 import { stage2 } from '../people/defs.js';
 import { def, bal } from './defs.js';
 import { incidentDef, logicOf } from './incidents.js';
-import { planRaid } from './raidplan.js';
+import { planRaid, surfaceVoxel } from './raidplan.js';
 import { fieldFor, flowStep, fieldGoalOf, onEdge, smashable, FLOW_UNREACHED, hfield, hfStep, hfReach } from './flow.js';
 import { rollAftermath } from './aftermath.js';
 import { foeStats, foeSpeed, affixPct, COMBAT } from './stats.js';
@@ -99,10 +108,76 @@ export function spawnRaid(s, entry) {
   setStage(s, r, 'active');
   return r;
 }
+// ---- W4.7: raiders from the water, and the netcaster's net ----------------------------------------------------
+/** Raider ids that enter from the water. */
+export const WATER_RAIDERS = Object.freeze(['netcaster']);
+/** Raider ids that cast nets. range and shoreTiles in tiles; every and holdTicks in ticks (20 = 1 s); hitPct percent. */
+export const NET_CASTERS = Object.freeze(['netcaster']);
+export const NET = Object.freeze({ range: 4, every: 200, holdTicks: 100, hitPct: 70, shoreTiles: 40 });
+/** The voxel at the top of column c (a walker's stand, or the water surface), or -1. */
+const topVoxel = (s, c) => (D > 1 ? Math.min(D - 1, skyZAt(s, c)) * PLANE + c : c);
+const wetAt = (s, v) => v >= 0 && (swimWater(s, v) || s.L.terrain[v] === TER.DEEP);
+const shoreCache = new WeakMap();
+/**
+ * The entry of a water raider: [x, y, z] of the standing tile on or beside water nearest the plan's entry tile
+ * (Chebyshev, ties by lower column), within NET.shoreTiles; null when the map has none there (pure; cached per plan).
+ */
+export function waterEntry(s, plan) {
+  if (!plan || !plan.edge || !(plan.edge.i >= 0)) return null;
+  if (shoreCache.has(plan)) return shoreCache.get(plan);
+  const p = plan.edge.i % PLANE, ex = p % W, ey = (p / W) | 0, R = NET.shoreTiles;
+  let best = null, bd = Infinity;
+  for (let y = Math.max(0, ey - R); y <= Math.min(H - 1, ey + R); y++) {
+    for (let x = Math.max(0, ex - R); x <= Math.min(W - 1, ex + R); x++) {
+      const dd = Math.max(Math.abs(x - ex), Math.abs(y - ey));
+      if (dd >= bd) continue;
+      const c = y * W + x, v = D > 1 ? surfaceVoxel(s, c) : (s.rt.walkCost[c] !== 0 ? c : -1);
+      if (v < 0) continue;
+      let wet = wetAt(s, v);
+      for (let d = 0; d < 8 && !wet; d += 2) {
+        const nx = x + DX8[d], ny = y + DY8[d];
+        if (nx >= 0 && ny >= 0 && nx < W && ny < H) wet = wetAt(s, topVoxel(s, ny * W + nx));
+      }
+      if (wet) { best = [x, y, (v / PLANE) | 0]; bd = dd; }
+    }
+  }
+  shoreCache.set(plan, best);
+  return best;
+}
+/** Member k of a water raid: a free standing tile around the shore entry (spiral, as a deep entry spreads). */
+function waterSpot(s, at, k) {
+  const base = at[2] * PLANE, open = (x, y) => x >= 0 && y >= 0 && x < W && y < H && s.rt.walkCost[base + y * W + x] !== 0;
+  for (let r = 0; r < 4; r++) for (let d = 0; d < 8; d++) { const x = at[0] + DX8[(d + k) & 7] * r, y = at[1] + DY8[(d + k) & 7] * r; if (open(x, y) && (r > 0 || k === 0)) return [x, y, at[2]]; }
+  return at.slice();
+}
+/** A netcaster's turn (before it moves): cast at its target colonist c when ready, in range and in sight. */
+function castNet(s, f, c) {
+  if (!c || !NET_CASTERS.includes(f.kind) || f.st.net || s.tick < (f.st.nt | 0)) return;
+  const r = NET.range * 32;
+  if (d2(f, c) > r * r || (f.z | 0) !== (c.z | 0) || !losClear(s, f.x, f.y, c.x, c.y, SIDE.HOS, 0, f.z | 0)) return;
+  f.st.nt = s.tick + NET.every;
+  if (nextU32(s, 'combat') % 100 >= NET.hitPct) return;
+  f.st.net = [c.id, s.tick + NET.holdTicks, c.x, c.y, c.z | 0];
+}
+/** Hold every netted colonist where the net caught it (after the walkers moved this tick); drop spent nets. */
+function holdNets(s) {
+  for (const f of s.foes) {
+    const n = f.st && f.st.net;
+    if (!n) continue;
+    const c = colById(s, n[0]);
+    if (s.tick >= n[1] || f.st.down || !f.hp || f.hp.hp <= 0 || !c || c.hp.dead || c.hp.down) { delete f.st.net; continue; }
+    c.x = n[2]; c.y = n[3]; if (D > 1) c.z = n[4];
+  }
+}
+/** True when colonist colId is held by a net now. */
+export const netted = (s, colId) => s.foes.some((f) => f.st && f.st.net && f.st.net[0] === colId && s.tick < f.st.net[1]);
+
 /** One more member of raid r at its spawn spot k (Rift spawns use it too). Returns the foe. */
 export function addMember(s, r, plan, rid, k = 0, nem = null, at = null) {
   const d = def('raider', rid);
-  const [x, y] = at || spawnSpot(s, plan, k);
+  const wat = !at && WATER_RAIDERS.includes(rid) ? waterEntry(s, plan) : null;
+  const spot = wat ? waterSpot(s, wat, k) : null;
+  const [x, y] = at || spot || spawnSpot(s, plan, k);
   const st = { prey: null, bt: null };
   const lead = plan.lead === k && !at;
   if (lead) { st.lead = true; if (plan.aff && plan.aff.length) st.aff = plan.aff.slice(); }
@@ -110,7 +185,7 @@ export function addMember(s, r, plan, rid, k = 0, nem = null, at = null) {
   if (Number.isInteger(plan.fig) && !at && k === (Number.isInteger(plan.lead) ? plan.lead : 0)) { st.fig = plan.fig; st.civ = plan.civ; }   // W3.4: the named leader
   if (stage2()) st.born = s.tick;
   const init = { raid: r.id, x: ctrW(x), y: ctrW(y), hp: { hp: 1, max: 1 }, nem: nem ? nem.id : null, st };
-  if (D > 1) init.z = at && at.length > 2 ? at[2] : (plan.edge.i / PLANE) | 0;   // 2.10: the entry's level
+  if (D > 1) init.z = spot ? spot[2] : at && at.length > 2 ? at[2] : (plan.edge.i / PLANE) | 0;   // 2.10: the entry's level (W4.7: the shore's)
   const f = newFoe(nextId(s, 'foe'), rid, init);
   const hp = Math.max(1, Math.floor(((d ? d.hp : 40) * affixPct(f, 'hpPct')) / 100));
   f.hp = { hp, max: hp };
@@ -391,8 +466,9 @@ function moveTo(s, f, i, j, sp) {
 
 /** Tick system (slot 'movement', after B's movers): every foe of an active or retreating raid moves. */
 export function foeMoveSystem(s) {
-  let gone = null;
+  let gone = null, nets = false;
   for (const f of s.foes) {
+    if (f.st && f.st.net) nets = true;
     const r = raidById(s, f.raid);
     if (!f.st) f.st = { prey: null, bt: null };
     if (f.st.down) continue;
@@ -408,6 +484,7 @@ export function foeMoveSystem(s) {
       continue;
     }
     const c = foeTarget(s, f);
+    if (c && NET_CASTERS.includes(f.kind)) { castNet(s, f, c); if (f.st.net) nets = true; }
     if (c) {
       f.st.bt = null;
       const reach = st.reach;
@@ -433,6 +510,7 @@ export function foeMoveSystem(s) {
     else steer(s, f, ctrW(j % W), ctrW((j / W) | 0), sp);
   }
   if (gone) for (const f of gone) escapeFoe(s, f);   // fled over the edge: no death, no kill
+  if (nets) holdNets(s);
 }
 
 export { fullName };

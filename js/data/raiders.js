@@ -3,6 +3,7 @@
 // Combat numbers (speed, damage, reach, cadence, aggro, the tier a raider first appears at, ranged and
 // digging) live in js/game/threat/stats.js until the C11 raider schema (G) takes those fields.
 // art: a foe key in D's registry (js/engine/art/keys.js).
+const P2 = 'PEOPLES2';
 export const DATA = {
   raider: [
     // ---- the Hollow (hordes, Rifts, the breach from the deep) ----
@@ -27,6 +28,18 @@ export const DATA = {
     { id: 'boar', name: 'Wild boar', kind: 'beast', pts: 30, hp: 80, tags: ['beast'], art: 'foe.boar' },
     { id: 'cave_spider', name: 'Cave spider', kind: 'beast', pts: 35, hp: 50, tags: ['beast'], art: 'foe.spider' },
     { id: 'great_spider', name: 'Great spider', kind: 'beast', pts: 140, hp: 220, tags: ['beast'], art: 'foe.great_spider' },
+    // ---- W4.7 (EMBERCROWN-WORLD.md 4.5): the raiders of the new civs. Gated on PEOPLES2 and untagged, so no legacy
+    // incident's pool (raidplan.raiderPool) ever lists them: they come only with a raid whose cause is a civ of their
+    // people (raidplan.js PEOPLE_RAIDERS; the civ is at war with the liege or hates the hold, causes.js). kind
+    // 'reaver': armed people (they do not flee, they can be downed and taken, their gear drops).
+    { id: 'wendrel_outrider', name: 'Wendrel outrider', kind: 'reaver', pts: 50, hp: 70, art: 'foe.wendrel_outrider', gate: P2 },
+    { id: 'rootwarden_archer', name: 'Rootwarden archer', kind: 'reaver', pts: 55, hp: 50, art: 'foe.rootwarden_archer', gate: P2 },
+    { id: 'rootwarden_warden', name: 'Rootwarden', kind: 'reaver', pts: 60, hp: 75, art: 'foe.rootwarden_warden', gate: P2 },
+    { id: 'slagguard', name: 'Slagguard', kind: 'reaver', pts: 95, hp: 150, art: 'foe.slagguard', gate: P2 },
+    { id: 'netcaster', name: 'Tarn netcaster', kind: 'reaver', pts: 50, hp: 55, art: 'foe.netcaster', gate: P2 },
+    { id: 'crown_levy', name: 'Crown levy', kind: 'reaver', pts: 40, hp: 60, art: 'foe.crown_levy', gate: P2 },
+    { id: 'crown_knight', name: 'Crown knight', kind: 'reaver', pts: 110, hp: 120, art: 'foe.crown_knight', gate: P2 },
+    { id: 'ash_zealot', name: 'Ash zealot', kind: 'reaver', pts: 45, hp: 55, art: 'foe.ash_zealot', gate: P2 },
   ],
   // The three legends (3.12): unique bodies under the same sim rules as the generated beasts (Z3). A
   // beast is never summoned and gates nothing; it comes when its cause holds in the world (2.10).

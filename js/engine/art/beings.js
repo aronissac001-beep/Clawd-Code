@@ -23,12 +23,19 @@ const PALLID = [P.slate1, P.slate2, P.slate3];
 
 // ---- Foes ------------------------------------------------------------------------------------------
 const FOE_N = { husk: 0, hound: 1, delver: 2, wyrm: 3, colossus: 4, swift: 5, shade: 6, knight: 7, rift: 8, thief: 9, reaver: 10, reaver_spear: 11, reaver_bow: 12,
-  reaver_xbow: 13, captain: 14, wolf: 15, boar: 16, spider: 17, great_spider: 18 };
+  reaver_xbow: 13, captain: 14, wolf: 15, boar: 16, spider: 17, great_spider: 18,
+  // W4.7 (EMBERCROWN-WORLD.md 4.5): the raiders of the new civs (appended: cache slots stay as they were)
+  outrider: 19, rw_archer: 20, rw_warden: 21, slagguard: 22, netcaster: 23, levy: 24, crown_knight: 25, zealot: 26 };
 const FOE_ALIAS = { gloom_hound: 'hound', hound: 'hound', husk: 'husk', delver: 'delver', gloomwyrm: 'wyrm', colossus: 'colossus',
   // Stage 2: raider ids and art key names
   swift_husk: 'swift', shade: 'shade', hollow_knight: 'knight', knight: 'knight', rift: 'rift', gutter_thief: 'thief', thief: 'thief',
   reaver_club: 'reaver', reaver: 'reaver', reaver_spear: 'reaver_spear', reaver_bow: 'reaver_bow', reaver_xbow: 'reaver_xbow', reaver_captain: 'captain', captain: 'captain',
-  wolf: 'wolf', boar: 'boar', cave_spider: 'spider', spider: 'spider', great_spider: 'great_spider' };
+  wolf: 'wolf', boar: 'boar', cave_spider: 'spider', spider: 'spider', great_spider: 'great_spider',
+  // W4.7: raider ids of the new civs (the foe.<id> art keys use the same names)
+  wendrel_outrider: 'outrider', rootwarden_archer: 'rw_archer', rootwarden_warden: 'rw_warden', slagguard: 'slagguard', netcaster: 'netcaster',
+  crown_levy: 'levy', crown_knight: 'crown_knight', ash_zealot: 'zealot' };
+/** True when a foe kind (raider id or art name) has its own sprite (an unknown kind draws the husk). */
+export const foeDrawn = (kind) => Object.prototype.hasOwnProperty.call(FOE_ALIAS, kind) && typeof FOES[FOE_ALIAS[kind]] === 'function';
 /** Foe kinds drawn on a 32 px canvas. */
 const BIG = new Set(['wyrm', 'colossus', 'great_spider', 'rift']);
 /** A foe sprite (cached). */
@@ -65,6 +72,18 @@ function raiderRig(p, f, o) {
     case 'xbow': p.hl(hx - 2, hy, 7, RAMP.darkwood[1]); p.vl(hx + 4, hy - 3, 7, P.slate2); if (atk) p.px(hx + 6, hy, P.mist); break;
     case 'sword': if (atk) p.line(hx, hy, hx + 7, hy - 7, P.mist); else p.vl(hx + 1, hy - 1, 8, P.mist); p.hl(hx - 1, atk ? hy : hy - 1, 3, P.gold); break;
     case 'sack': p.rect(x - 9, 7 + y0, 5, 6, RAMP.sandy[1]); p.hl(x - 9, 7 + y0, 5, RAMP.sandy[2]); p.px(x - 7, 6 + y0, RAMP.sandy[0]); break;
+    case 'net': // a weighted net: folded on the hip, thrown wide in the strike frame
+      if (atk) { for (let k = 0; k < 4; k++) { p.line(hx + 1 + k * 2, hy - 6, hx + 1 + k * 2, hy + 2, P.bone); p.line(hx, hy - 5 + k * 2, hx + 8, hy - 5 + k * 2, P.bone); } p.px(hx, hy - 6, P.slate1); p.px(hx + 8, hy + 2, P.slate1); }
+      else { p.rect(hx - 1, hy, 3, 4, P.bone); p.px(hx, hy + 1, P.tan); p.px(hx - 1, hy + 3, P.slate1); p.px(hx + 1, hy + 3, P.slate1); }
+      break;
+    case 'sickle': // a curved ash-blackened blade on a short haft
+      if (atk) { p.line(hx, hy, hx + 5, hy - 5, RAMP.wood[1]); p.hl(hx + 4, hy - 7, 4, P.mist); p.px(hx + 8, hy - 6, P.mist); }
+      else { p.vl(hx + 1, hy, 5, RAMP.wood[1]); p.hl(hx + 1, hy - 1, 3, P.mist); p.px(hx + 4, hy, P.mist); }
+      break;
+    case 'maul': // a basalt maul, two-handed
+      if (atk) { p.line(hx - 2, hy, hx + 5, hy - 7, RAMP.darkwood[1]); p.rect(hx + 4, hy - 10, 4, 4, RAMP.granite[1]); p.hl(hx + 4, hy - 10, 4, RAMP.granite[2]); }
+      else { p.vl(hx + 1, hy - 3, 10, RAMP.darkwood[1]); p.rect(hx - 1, hy + 6, 5, 3, RAMP.granite[1]); p.hl(hx - 1, hy + 6, 5, RAMP.granite[2]); }
+      break;
     default: break;
   }
 }
@@ -109,6 +128,50 @@ const FOES2 = {
   captain(p, f) { // the captain: a red cloak, a plumed helm, a sword
     p.rect(6, 8, 3, 9, P.ember1); p.vl(6, 8, 9, P.ember0);
     raiderRig(p, f, { ...REAVER, cloth: RAMP.iron, arm: 'sword', helm: true, plume: P.gold, trim: P.gold });
+  },
+  // ---- W4.7: raiders of the new civs (4.5), on the shared rig with their people's marks (4.3 looks) ----
+  outrider(p, f) { // a Wendrel outrider: tallest, a shaggy peat mantle, curled horns, hoof boots, a long spear
+    raiderRig(p, f, { cloth: RAMP.peat, legs: P.umber0, skin: RAMP.earth, trim: RAMP.heather[1], arm: 'spear' });
+    p.hl(7, 8, 10, RAMP.heather[2]); p.hl(8, 9, 8, RAMP.heather[1]);           // mantle over the shoulders
+    p.px(8, 2, P.bone); p.px(7, 3, P.bone); p.px(7, 4, P.tan); p.px(15, 2, P.bone); p.px(16, 3, P.bone); p.px(16, 4, P.tan);   // horns
+    p.vl(8, 4, 4, RAMP.peat[0]);                                                // mane behind the long face
+    p.hl(8, 19, 3, P.ink); p.hl(13, 19, 3, P.ink);                             // hooves
+  },
+  rw_archer(p, f) { // a Rootwarden archer (Thornwake hardliners): leaf-green hood and cloak, a long bow
+    raiderRig(p, f, { cloth: RAMP.pine, legs: RAMP.darkwood[0], skin: RAMP.skin, trim: P.leaf, hood: P.moss1, arm: 'bow' });
+    p.px(9, 1, P.leaf); p.px(14, 1, P.leaf); p.px(12, 0, P.moss2);              // leaf-tips on the hood
+  },
+  rw_warden(p, f) { // a Rootwarden: bark-plated, a thorn crown, a heavy cudgel
+    raiderRig(p, f, { cloth: RAMP.darkwood, legs: P.umber0, skin: RAMP.skin, trim: P.moss1, arm: 'club' });
+    p.hl(9, 2, 6, P.moss0); p.px(9, 1, P.leaf); p.px(12, 1, P.leaf); p.px(14, 1, P.leaf);   // thorn crown
+    p.px(9, 10, P.moss2); p.px(14, 12, P.moss2);                                // moss on the bark plates
+  },
+  slagguard(p, f) { // a Kilnfolk slagguard: broad basalt body, orange cracks that pulse, a shard crown, a maul
+    raiderRig(p, f, { cloth: RAMP.granite, legs: RAMP.granite[0], skin: RAMP.granite, arm: 'maul' });
+    p.vl(7, 8, 6, RAMP.granite[0]); p.vl(16, 8, 6, RAMP.granite[0]);            // broad shoulders
+    const hot = f & 1 ? P.flame : P.orange;
+    p.px(10, 10, hot); p.px(11, 11, hot); p.px(13, 9, hot); p.px(12, 12, P.ember1); p.px(10, 5, P.ember1);   // cracks and the ember core
+    p.px(9, 2, P.stone1); p.px(11, 1, P.stone1); p.px(13, 1, P.stone1); p.px(14, 2, P.stone1);              // shard crown
+    p.px(10, 5, P.orange); p.px(13, 5, P.orange);                               // eyes like coals
+  },
+  netcaster(p, f) { // a Tarnfolk netcaster: grey-green skin, a dark dorsal stripe, gill frills, a weighted net
+    raiderRig(p, f, { cloth: RAMP.water, legs: P.slate0, skin: [P.moss0, P.slate2, P.moss1], trim: P.teal, arm: 'net' });
+    p.vl(12, 3, 5, P.moss0);                                                    // dorsal stripe over the crown
+    p.px(8, 5, P.rose); p.px(8, 6, P.teal); p.px(15, 5, P.rose); p.px(15, 6, P.teal);   // gill frills
+    p.px(7, 13, P.water); p.px(16, 15, P.water);                                // wet drips
+  },
+  levy(p, f) { // a Crown levy: a blue tabard with a gold band, a kettle helm, a spear
+    raiderRig(p, f, { cloth: RAMP.water, legs: P.umber1, skin: RAMP.skin, trim: P.gold, helm: true, plume: P.gold, arm: 'spear' });
+  },
+  crown_knight(p, f) { // a Crown knight: steel plate, a blue cloak, a gold-plumed helm, a sword
+    p.rect(6, 8, 3, 9, RAMP.water[1]); p.vl(6, 8, 9, RAMP.water[0]);
+    raiderRig(p, f, { cloth: RAMP.steel, legs: RAMP.steel[0], skin: RAMP.skin, trim: P.gold, helm: true, plume: P.gold, arm: 'sword' });
+    p.hl(9, 4, 6, P.ink);                                                       // visor slit
+  },
+  zealot(p, f) { // an Ash zealot (Greyborn): a ragged grey wrap streaked with ash, violet eyes, a sickle
+    raiderRig(p, f, { cloth: RAMP.warmgrey, legs: P.slate1, skin: RAMP.pale, trim: P.stone0, hood: P.slate1, arm: 'sickle' });
+    p.px(10, 5, P.violet); p.px(13, 5, P.violet);                               // the faint violet eyes
+    p.px(9, 15, P.slate1); p.px(14, 16, P.slate1); p.px(11, 14, P.stone0);      // ragged hem
   },
   wolf(p, f) { ANIMALS.wolf(p, f); p.px(19, 9, P.danger); },
   boar(p, f) { ANIMALS.boar(p, f); p.px(18, 11, P.danger); },
