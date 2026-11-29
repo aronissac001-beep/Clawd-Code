@@ -56,7 +56,7 @@ import { hurt } from './health.js';
 import { joyJob, wantsJoy, lowJoy } from './joy.js';
 import { roomThoughtsAfterSleep, roomThoughtsAfterMeal } from './surround.js';
 import { emberJob } from './embertouch.js';
-import { tempAt } from '../world/terrain.js';
+import { tempAt, compOf } from '../world/terrain.js';
 import { canBurn, ignite, burning } from '../world/fire.js';
 import { removeBuilding } from '../core/apply.js';
 import { addOpinion } from './social.js';
@@ -186,13 +186,16 @@ const litTile = (s, i) => s.rt.light[i] >= 2 && TER_PASSABLE[s.L.terrain[i]] ===
 export function nearestLit(s, col) {
   if (!s.rt.light) return -1;
   const c = colTile(col), cx = tx(c), cy = ty(c), R = L_().seekR || 40;
+  // the ring of radius r in row order (dy, then dx), as the full square filtered to the ring visited it (PERF2)
+  const z = col.z | 0, comp = compOf(s, c, 0);
+  if (comp === 0) return -1;
+  const ok = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return -1; const i = idx(x, y, z); return litTile(s, i) && compOf(s, i, 0) === comp ? i : -1; };
   for (let r = 0; r <= R; r++) {
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-      const x = cx + dx, y = cy + dy;
-      if (x < 0 || y < 0 || x >= W || y >= H) continue;
-      const i = idx(x, y, col.z | 0);
-      if (litTile(s, i) && reachableFrom(s, col, i)) return i;
+    for (let dy = -r; dy <= r; dy++) {
+      const y = cy + dy;
+      if (y < 0 || y >= H) continue;
+      if (dy === -r || dy === r) { for (let dx = -r; dx <= r; dx++) { const i = ok(cx + dx, y); if (i >= 0) return i; } }
+      else { let i = ok(cx - r, y); if (i >= 0) return i; if (r > 0) { i = ok(cx + r, y); if (i >= 0) return i; } }
     }
   }
   return -1;
@@ -499,13 +502,17 @@ registerToil('setFire', (s, col, job, toil) => {
 /** The nearest reachable tile at seekTemp or warmer (ring scan up to seekR), or -1. */
 export function nearestWarm(s, col) {
   const Wm = PEOPLE.warmth, c = colTile(col), cx = tx(c), cy = ty(c);
+  // the ring of radius r in row order (dy, then dx), as the full square filtered to the ring visited it; the
+  // component test (cheap) before the temperature (PERF2: the same tile is found)
+  const z = col.z | 0, comp = compOf(s, c, 0), T = Wm.seekTemp;
+  if (comp === 0) return -1;
+  const ok = (x, y) => { if (!inB(x, y)) return -1; const i = idx(x, y, z); return passTile(s, i) && s.rt.occ[i] < 0 && compOf(s, i, 0) === comp && tempAt(s, i) >= T ? i : -1; };
   for (let r = 0; r <= Wm.seekR; r++) {
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-      const x = cx + dx, y = cy + dy;
-      if (!inB(x, y)) continue;
-      const i = idx(x, y, col.z | 0);
-      if (passTile(s, i) && s.rt.occ[i] < 0 && tempAt(s, i) >= Wm.seekTemp && reachableFrom(s, col, i)) return i;
+    for (let dy = -r; dy <= r; dy++) {
+      const y = cy + dy;
+      if (y < 0 || y >= H) continue;
+      if (dy === -r || dy === r) { for (let dx = -r; dx <= r; dx++) { const i = ok(cx + dx, y); if (i >= 0) return i; } }
+      else { let i = ok(cx - r, y); if (i >= 0) return i; if (r > 0) { i = ok(cx + r, y); if (i >= 0) return i; } }
     }
   }
   return -1;

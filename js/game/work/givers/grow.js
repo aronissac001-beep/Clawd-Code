@@ -33,6 +33,16 @@ export function growNeed(s, i) {
   const code = cropCode(s, i);
   return code && canSow(s, i, code) === null ? 'sow' : null;
 }
+/** growNeed with the crop of each zone looked up once per scan (`crops`: zone id -> plant code; PERF2: the zones
+ *  do not change during one giver's scan, and each tile's zone was found by a walk over s.zones). */
+function growNeedIn(s, i, crops) {
+  if (s.L.desig[i] & DESIG.FORBID) return null;
+  if (s.L.plant[i]) return isRipe(s, i) ? 'harvest' : null;
+  const id = s.L.zone[i];
+  let code = id ? crops.get(id) : 0;
+  if (code === undefined) { code = cropCode(s, i); crops.set(id, code); }
+  return code && canSow(s, i, code) === null ? 'sow' : null;
+}
 const target = (s, col, i, what) => {
   if (!what || !openTarget(s, col, keyTile(i))) return null;
   const st = standSpot(s, col, [i], { onTarget: true });
@@ -46,7 +56,7 @@ function growJob(s, col, t) {
 
 export const GROW_GIVER = Object.freeze({
   id: 'grow', work: 'grow', order: 0,
-  candidates(s, col, k) { const p = s.rt.idx.plants; return collect(s, col, (c) => p[c], (i) => target(s, col, i, growNeed(s, i)), k); },
+  candidates(s, col, k) { const p = s.rt.idx.plants, crops = new Map(); return collect(s, col, p, (i) => target(s, col, i, growNeedIn(s, i, crops)), k); },
   valid(s, col, t) { return !!target(s, col, t.i, growNeed(s, t.i)) && growNeed(s, t.i) === t.what; },
   make(s, col, t) { return growJob(s, col, t); },
   keyOf: (t) => t.key,
@@ -58,7 +68,7 @@ const wildRipe = (s, i) => !!(s.L.desig[i] & DESIG.HARVEST) && !(s.L.desig[i] & 
 /** Harvest designations (wild berries): the Grow work type, after the zones. */
 export const HARVEST_GIVER = Object.freeze({
   id: 'harvest', work: 'grow', order: 10,
-  candidates(s, col, k) { const d = s.rt.idx.desig.harvest; return collect(s, col, (c) => d[c], (i) => (wildRipe(s, i) ? target(s, col, i, 'harvest') : null), k); },
+  candidates(s, col, k) { const d = s.rt.idx.desig.harvest; return collect(s, col, d, (i) => (wildRipe(s, i) ? target(s, col, i, 'harvest') : null), k); },
   valid(s, col, t) { return wildRipe(s, t.i) && !!target(s, col, t.i, 'harvest'); },
   make(s, col, t) { return growJob(s, col, t); },
   keyOf: (t) => t.key,

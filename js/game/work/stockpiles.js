@@ -132,13 +132,29 @@ export function ownRule(s, b) {
 /** Does the storage building's own category list (if any) let stack `it` onto its tiles? */
 const storeCatsOk = (b, it) => { const st = structDef(b.def).store; return !st.cats || !st.cats.length || inCats(st.cats, it); };
 
+/**
+ * zoneById without the walk over s.zones (PERF2: curPri runs for every stack a haul scan meets): zone id -> its index
+ * in s.zones, checked on every use (the zone at that index still has the id; ids are unique), rebuilt on a miss or a
+ * stale index, so the answer is always zoneById's.
+ */
+const zoneIx = new WeakMap();
+function zoneOf(s, id) {
+  const Z = s.zones;
+  let m = zoneIx.get(Z);
+  if (m) { const k = m.get(id); if (k !== undefined && Z[k] && Z[k].id === id) return Z[k]; }
+  m = new Map();
+  for (let k = 0; k < Z.length; k++) if (Z[k] && !m.has(Z[k].id)) m.set(Z[k].id, k);
+  zoneIx.set(Z, m);
+  const k = m.get(id);
+  return k === undefined ? null : Z[k];
+}
 /** Priority stack `it` has where it lies (a storage zone or storage building that accepts it), else -1. */
 export function curPri(s, it) {
   const i = idx(it.x, it.y, it.z | 0);
   const b = s.rt.occ[i] >= 0 ? storeBldAt(s, i) : null;
   const zid = s.L.zone[i];
   if (zid) {
-    const z = zoneById(s, zid);
+    const z = zoneOf(s, zid);
     if (isStorage(z)) return zoneAccepts(z, it) && (!b || storeCatsOk(b, it)) ? z.pri : -1;
   }
   if (b) { const r = ownRule(s, b); return r.ok(it) ? r.pri : -1; }

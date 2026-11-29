@@ -444,6 +444,14 @@ export function candidates(s, filter, from, region = null, k = WORK.candidatesK)
   return res;
 }
 
+/** Is there any stack candidates(s, filter, from, region) would list? (PERF2: the same test, without ranking) */
+export function anyCandidate(s, filter, region = null) {
+  const a = bucketFor(s, filter);
+  if (!a) return false;
+  for (let j = 0; j < a.length; j++) if (matches(s, s.items[a[j]], filter, region)) return true;
+  return false;
+}
+
 // ---- Rebuilds (C13: initRuntime at load; the gate's check (e)) -------------------------------
 export function rebuildItemAt(s) {
   const a = new Int32Array(N).fill(-1);

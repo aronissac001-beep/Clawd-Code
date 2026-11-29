@@ -201,6 +201,11 @@ export function colCluster(col) { const c = clusterOf(colTile(col)), per = CW * 
  * must not make every think scan thousands of interior tiles (the face clusters come first).
  */
 export function collect(s, col, lists, accept, k = WORK.candidatesK) {
+  if (Array.isArray(lists)) {
+    if (lists.length === CLUSTERS) return collectIn(s, col, lists, accept, k);
+    const a = lists;
+    lists = (c) => a[c];
+  }
   const out = [];
   const [cx, cy, cz] = colCluster(col);
   let seen = 0, capped = false;
@@ -214,6 +219,42 @@ export function collect(s, col, lists, accept, k = WORK.candidatesK) {
     }
     return out.length >= k || capped;
   }, Math.max(CW, CH, D), cz);
+  out.sort((p, q) => p.d - q.d || p.key - q.key);
+  if (out.length > k) out.length = k;
+  return out;
+}
+
+/**
+ * collect over an index of CLUSTERS sorted lists (PERF2): the same visit as clusterRings with only the clusters that
+ * hold entries (an empty cluster adds nothing, and the stop test can only turn true at a cluster that added some), in
+ * the same order, ring by ring and within a ring by cluster index (level, then row, then column): the same
+ * candidates, without a call per empty cluster of a 20-level map (most thinks found nothing on most levels).
+ */
+function collectIn(s, col, lists, accept, k) {
+  const out = [];
+  const [cx, cy, cz] = colCluster(col), per = CW * CH;
+  // (ring << 16 | cluster) of every cluster with entries, ascending: ring order, then cluster index order
+  const keys = [];
+  for (let c = 0; c < CLUSTERS; c++) {
+    const a = lists[c];
+    if (!a || !a.length) continue;
+    const p = c % per, x = p % CW, y = (p - x) / CW, z = (c - p) / per;
+    const dx = x > cx ? x - cx : cx - x, dy = y > cy ? y - cy : cy - y, dz = z > cz ? z - cz : cz - z;
+    const r = dx > dy ? (dx > dz ? dx : dz) : dy > dz ? dy : dz;
+    keys.push(r * 65536 + c);
+  }
+  if (keys.length > 1) keys.sort((p, q) => p - q);
+  let seen = 0, capped = false, stopAt = -1;
+  for (let j = 0; j < keys.length; j++) {
+    const r = Math.floor(keys[j] / 65536);
+    if (stopAt >= 0 && r > stopAt) break;
+    if (capped) continue;
+    const a = lists[keys[j] - r * 65536];
+    for (let m = 0; m < a.length; m++) { const v = accept(a[m]); if (v && v.d !== Infinity) out.push(v); }
+    seen += a.length;
+    if (seen >= WORK.scanMax) capped = true;
+    if ((out.length >= k || capped) && stopAt < 0) stopAt = r;
+  }
   out.sort((p, q) => p.d - q.d || p.key - q.key);
   if (out.length > k) out.length = k;
   return out;

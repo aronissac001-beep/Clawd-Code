@@ -3,7 +3,7 @@
 // 'always'; otherwise bills and frames fetch it themselves).
 
 import { idx, inB } from '../../core/grid.js';
-import { getItem, stackAt, stacksInCluster } from '../items.js';
+import { getItem, stackAt } from '../items.js';
 import { collect } from '../windex.js';
 import { haulable, haulCandidate, haulJob, staleHauls, scanHauls, URGENT_H } from '../haul.js';
 
@@ -12,7 +12,7 @@ function haulScan(s, col, k) {
   // Stage 2: stacks that waited STALE_H hours come first, oldest first (haul.js)
   const stale = [];
   for (const id of staleHauls(s)) { const t = haulCandidate(s, col, id); if (t) stale.push(t); if (stale.length >= 4) break; }
-  const near = collect(s, col, (c) => stacksInCluster(s, c), (id) => haulCandidate(s, col, id), k);
+  const near = collect(s, col, s.rt.idx.itemsC, (id) => haulCandidate(s, col, id), k);
   if (!stale.length) return near;
   return stale.concat(near.filter((t) => !stale.some((x) => x.id === t.id))).slice(0, k);
 }

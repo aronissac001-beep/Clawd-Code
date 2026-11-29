@@ -1,6 +1,7 @@
-// Backstories (doc 4.1). OWNER F. 16 childhood + 16 adult. skills: level offsets (about +8 in sum);
+// Backstories (doc 4.1). OWNER F (data: G since W4.1). 16 childhood + 16 adult. skills: level offsets (about +8 in sum);
 // disables: 0-2 work types the colonist will never do; trait: a trait the story grants (Stage 1a
 // grants only the slice traits). title: the short label on the colonist card.
+const P2 = 'PEOPLES2';
 export const DATA = {
   backstory: [
     // ---- Childhood ----
@@ -69,5 +70,49 @@ export const DATA = {
       text: 'Waited years for an inheritance that the Hollow ate first.' },
     { id: 'road_builder', name: 'Road Builder', slot: 'adult', title: 'Roadwright', skills: { construction: 4, masonry: 2, mining: 2 },
       text: 'Laid the crown roads, stone by stone, until the crown ran out of money.' },
+    // ---- the new peoples (EMBERCROWN-WORLD.md 5 row 7, W4.1): 3 each, rolled only by that people (anc) and only
+    // while PEOPLES2 is on (gated: all('backstory') leaves them out until then, so the seeded rolls hold).
+    // Murrow
+    { id: 'warren_runt', name: 'Warren Runt', slot: 'child', title: 'Runt', anc: 'murrow', gate: P2, skills: { growing: 3, mining: 3, cooking: 2 },
+      text: 'Smallest of a big litter; learned to dig for the last turnip.' },
+    { id: 'seed_keeper', name: 'Seed Keeper', slot: 'adult', title: 'Seed Keeper', anc: 'murrow', gate: P2, skills: { growing: 5, cooking: 2, lore: 1 },
+      text: 'Kept the warren seed jars dry through three floods and a famine.' },
+    { id: 'sett_digger', name: 'Sett Digger', slot: 'adult', title: 'Sett Digger', anc: 'murrow', gate: P2, skills: { mining: 4, construction: 3, masonry: 1 },
+      text: 'Shaped round rooms in the loam for families who paid in bread.' },
+    // Tarnfolk
+    { id: 'reed_child', name: 'Reed Child', slot: 'child', title: 'Reed Child', anc: 'tarnfolk', gate: P2, skills: { cooking: 3, tailoring: 3, animals: 2 },
+      text: 'Wove mats and set fish traps among the stilts before they could walk far.' },
+    { id: 'pearl_diver', name: 'Pearl Diver', slot: 'adult', title: 'Diver', anc: 'tarnfolk', gate: P2, skills: { cooking: 3, art: 3, social: 2 },
+      text: 'Went down into cold water for shell and pearl, and came up with stories.' },
+    { id: 'mere_tender', name: 'Mere Tender', slot: 'adult', title: 'Tender', anc: 'tarnfolk', gate: P2, skills: { medicine: 4, cooking: 2, lore: 2 },
+      text: 'Watched over the still pools of the court and those who fell ill beside them.' },
+    // Wendrel
+    { id: 'drove_child', name: 'Drove Child', slot: 'child', title: 'Herd Child', anc: 'wendrel', gate: P2, skills: { animals: 4, melee: 2, construction: 2 },
+      text: 'Grew up walking beside the herds from the spring grass to the winter folds.' },
+    { id: 'herd_guard', name: 'Herd Guard', slot: 'adult', title: 'Herd Guard', anc: 'wendrel', gate: P2, skills: { melee: 4, animals: 3, archery: 1 },
+      text: 'Kept wolves and worse from the drove with a long spear.' },
+    { id: 'felt_maker', name: 'Felt Maker', slot: 'adult', title: 'Feltwright', anc: 'wendrel', gate: P2, skills: { tailoring: 4, animals: 2, social: 2 },
+      text: 'Beat wool into felt for tents, boots and the long halls.' },
+    // Lamplost
+    { id: 'gallery_born', name: 'Gallery Born', slot: 'child', title: 'Gallery Child', anc: 'lamplost', gate: P2, skills: { mining: 3, animals: 3, cooking: 2 },
+      text: 'Never saw the sun as a child; learned the caves by the sound of dripping water.' },
+    { id: 'lamp_trimmer', name: 'Lamp Trimmer', slot: 'child', title: 'Trimmer', anc: 'lamplost', gate: P2, skills: { woodcraft: 2, art: 3, lore: 3 },
+      text: 'Tended the lichen lamps of the old galleries and read the marks left beside them.' },
+    { id: 'cave_fisher', name: 'Cave Fisher', slot: 'adult', title: 'Cave Fisher', anc: 'lamplost', gate: P2, skills: { cooking: 4, animals: 2, mining: 2 },
+      text: 'Fished blind white fish from the dark pools and traded them at the cavern mouth.' },
+    // Kilnfolk
+    { id: 'first_kindled', name: 'First Kindled', slot: 'child', title: 'Kindling', anc: 'kilnfolk', gate: P2, skills: { smithing: 3, masonry: 3, construction: 2 },
+      text: 'Woke in the kindling rite beside a kiln that had burned for a century.' },
+    { id: 'slag_tender', name: 'Slag Tender', slot: 'adult', title: 'Slag Tender', anc: 'kilnfolk', gate: P2, skills: { smithing: 5, mining: 2, masonry: 1 },
+      text: 'Drew slag from the synod furnaces and judged ore by its colour in the fire.' },
+    { id: 'hearth_mason', name: 'Hearth Mason', slot: 'adult', title: 'Hearth Mason', anc: 'kilnfolk', gate: P2, skills: { masonry: 4, construction: 3, medicine: 1 },
+      text: 'Built hearth-niches, and mended cracked kin with mortar and patience.' },
+    // Greyborn
+    { id: 'grey_foundling', name: 'Grey Foundling', slot: 'child', title: 'Foundling', anc: 'greyborn', gate: P2, skills: { lore: 3, medicine: 3, social: 1, art: 1 },
+      text: 'Found wandering at the edge of the Grey, with no memory and no fear.' },
+    { id: 'path_walker', name: 'Path Walker', slot: 'adult', title: 'Walker', anc: 'greyborn', gate: P2, skills: { lore: 4, melee: 2, medicine: 2 },
+      text: 'Walked the Grey Path from shrine to shrine, counting the days in silence.' },
+    { id: 'shroud_sewer', name: 'Shroud Sewer', slot: 'adult', title: 'Shrouder', anc: 'greyborn', gate: P2, skills: { medicine: 3, tailoring: 3, lore: 2 },
+      text: 'Washed and wrapped the dead of the pilgrim roads.' },
   ],
 };

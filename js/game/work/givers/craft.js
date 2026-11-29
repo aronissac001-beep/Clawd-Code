@@ -10,26 +10,31 @@ import { WORK, RUN, NEXT, END, T, keyBld, makeJob, registerToil, myClaim, workHo
 import { TICKS_PER_MIN } from '../../core/time.js';
 import { standSpot, openTarget } from '../windex.js';
 import { footprint } from '../construct.js';
-import { workableBill, craftJob, batchLoaded } from '../bills.js';
+import { workableBill, billMaybe, craftJob, batchLoaded } from '../bills.js';
 import { usesFuel, isBurning } from '../../world/fuel.js';
 
 /** A bench-bill work giver for work type `work` (benches whose def has workbench.workType === work). */
 export function benchGiver(work, id = work) {
-  const target = (s, col, b) => {
-    if (!b || b.st !== 'done' || !b.bills || !b.bills.length) return null;
+  const open = (s, col, b) => {
+    if (!b || b.st !== 'done' || !b.bills || !b.bills.length) return false;
     const d = structDef(b.def);
-    if (!d || !d.workbench || (d.workbench.workType || 'craft') !== work) return null;
-    if (usesFuel(s, b) && !isBurning(s, b)) return null;    // a cold campfire cooks nothing (Stage 1b fuel rules)
-    if (batchLoaded(b)) return null;                         // a cask or kiln works its batch unattended (waitH)
-    if (!openTarget(s, col, keyBld(b.id))) return null;
-    const st = standSpot(s, col, footprint(s, b));
-    return st.i < 0 ? null : { key: keyBld(b.id), id: b.id, d: st.d, plan: null };
+    if (!d || !d.workbench || (d.workbench.workType || 'craft') !== work) return false;
+    if (usesFuel(s, b) && !isBurning(s, b)) return false;    // a cold campfire cooks nothing (Stage 1b fuel rules)
+    if (batchLoaded(b)) return false;                         // a cask or kiln works its batch unattended (waitH)
+    return openTarget(s, col, keyBld(b.id));
   };
+  const spot = (s, col, b) => { const st = standSpot(s, col, footprint(s, b)); return st.i < 0 ? null : { key: keyBld(b.id), id: b.id, d: st.d, plan: null }; };
+  const target = (s, col, b) => (open(s, col, b) ? spot(s, col, b) : null);
   return Object.freeze({
     id, work, order: 0,
     candidates(s, col, k = WORK.candidatesK) {
-      const out = [];
-      for (const bid of s.rt.idx.bills) { const t = target(s, col, bldById(s, bid)); if (t) out.push(t); }
+      const benches = [];
+      for (const bid of s.rt.idx.bills) { const b = bldById(s, bid); if (open(s, col, b)) benches.push(b); }
+      // (PERF2) when every open bench is a candidate (no more than k), a bench with no bill this colonist could take
+      // up now (billMaybe: wanted, skill, add-on) can only fail valid (workableBill finds none), so its standing spot
+      // is not looked for: the same job starts. With more than k, the nearest k are kept as before.
+      const all = benches.length <= k, out = [];
+      for (const b of benches) { if (all && !billMaybe(s, col, b)) continue; const t = spot(s, col, b); if (t) out.push(t); }
       out.sort((p, q) => p.d - q.d || p.key - q.key);
       return out.slice(0, k);
     },

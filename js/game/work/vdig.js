@@ -202,7 +202,7 @@ export const VDIG_GIVER = Object.freeze({
   candidates(s, col, k) {
     if (!listOf(s)) return [];
     const d = s.rt.idx.vdig;
-    return collect(s, col, (c) => d[c], (i) => target(s, col, i, true), k);
+    return collect(s, col, d, (i) => target(s, col, i, true), k);
   },
   valid(s, col, t) {
     const r = target(s, col, t.i, true);
@@ -242,7 +242,7 @@ export const VBUILD_GIVER = Object.freeze({
   candidates(s, col, k) {
     if (!listOf(s)) return [];
     const d = s.rt.idx.vdig;
-    return collect(s, col, (c) => d[c], (i) => target(s, col, i, false), k);
+    return collect(s, col, d, (i) => target(s, col, i, false), k);
   },
   valid(s, col, t) {
     if (!target(s, col, t.i, false)) return false;
