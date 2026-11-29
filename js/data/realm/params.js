@@ -67,3 +67,14 @@ export const START_FIT = Object.freeze({
   refugees: {},
   crown_charter: { civ: 'realm' },
 });
+
+/**
+ * Embark provisions (BIOME step; read by js/game/world/mapgen3.js generateWorld3 on a region hold). The start
+ * presets' stock feeds a band for about 6 days, which reaches the first harvest only where the year opens in the
+ * growing season (greenvale, a realm-less hold). A region whose year opens cold, or that lies under drought, adds
+ * `item` for the days it must wait: the days from day 0 to the first growing day (weather.js climateTable, daytime
+ * base under growMin), plus droughtDays when the region's rain is under droughtRain, at most maxDays. Units =
+ * ceil(days x band x nutrDay / perUnit), band = the start preset's band size (`band` when unknown); perUnit is the
+ * item's nutrition (items.js hearthroot nutr 4). A region that opens in its growing season gets nothing.
+ */
+export const EMBARK_KIT = Object.freeze({ item: 'hearthroot', perUnit: 4, nutrDay: 32, maxDays: 16, droughtRain: 30, droughtDays: 5, band: 3 });

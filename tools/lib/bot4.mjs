@@ -29,7 +29,11 @@ import { structDef, sizeOf, def, all } from '../../js/game/core/content.js';
 import { SKILL_IDS, WORK_IDS, FIX } from '../../js/game/core/schema.js';
 import { runBot2 } from './bot2.mjs';
 import { foundFortress, makeDeep, makeMeter3, evaluate3, TARGETS_Z1 } from './bot3.mjs';
-import { setBotLevel, oreRect } from './bot.mjs';
+import { setBotLevel, oreRect, hearthOf } from './bot.mjs';
+import { passable } from '../../js/game/world/terrain.js';
+import { climateTable, climateOf } from '../../js/game/world/weather.js';
+import { WORLD } from '../../js/data/worldgen.js';
+import { dayOf, DAYS_PER_YEAR } from '../../js/game/core/time.js';
 import { totals, totalsMat } from '../../js/game/work/items.js';
 import { depositId, stoneId } from '../../js/game/world/defs.js';
 import { pendingLetters } from '../../js/game/threat/letters.js';
@@ -177,6 +181,35 @@ export function makeZ2(s, deep, base = null, opts = {}) {
     return cmds;
   }
 
+  // (BIOME) would a winch on surface tile (x, y) cut the shaft's stair head off from the Hearth? A shaft dug from inside
+  // a massif face reaches the open ground through a dug neck, and the first column beside it can be that neck (realm
+  // 5:9,10, taiga: the winch sealed the stair head on day 35 and the hold starved by its full deep store on day 46).
+  // A walk over the surface level from the stair head with and without the tile; a head that does not reach the
+  // Hearth either way is not this column's doing.
+  function sealsShaft(x, y) {
+    const sh = deep.D3.shaft, h = hearthOf(s);
+    if (!sh || !h.b) return false;
+    const skip = idx(x, y, zS);
+    const reach = (block) => {
+      const start = idx(sh.x0, sh.y0, zS), seen = new Uint8Array(W * s.h), st = [start];
+      seen[start - zS * W * s.h] = 1;
+      while (st.length) {
+        const i = st.pop(), c = i - zS * W * s.h, cx = c % W, cy = (c / W) | 0;
+        if (Math.max(Math.abs(cx - h.x), Math.abs(cy - h.y)) <= 3) return true;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx, ny = cy + dy;
+          if (!inB(nx, ny)) continue;
+          const j = idx(nx, ny, zS), k = j - zS * W * s.h;
+          if (seen[k] || (block && j === skip)) continue;
+          seen[k] = 1;
+          if (passable(s, j, 0)) st.push(j);
+        }
+      }
+      return false;
+    };
+    return reach(false) && !reach(true);
+  }
+
   // the winch column: (x0 + 3, y0) beside the shaft, from -1 down to -5, the winch on the surface over it
   function winchStep() {
     const w = Z.winch, sh = deep.D3.shaft;
@@ -206,7 +239,7 @@ export function makeZ2(s, deep, base = null, opts = {}) {
         if (!inB(x, y) || !inB(x + 1, y)) return false;
         for (let z = zS - 6; z <= zS - 1; z++) { const i = idx(x, y, z); if (!TER_MINEABLE[T[i]] || (s.L.fluid && s.L.fluid[i]) || s.L.desig[i]) return false; }
         for (const xx of [x, x + 1]) { const i = idx(xx, y, zS); if (s.rt.occ[i] >= 0 || s.L.zone[i] || TER_MINEABLE[T[i]] || TER_UP[T[i]] || TER_DOWN[T[i]]) return false; }
-        return true;
+        return !sealsShaft(x, y);
       };
       const cand = [[sh.x0 + 3, sh.y0], [sh.x0 - 2, sh.y0], [sh.x0 + 4, sh.y0], [sh.x0 - 3, sh.y0], [sh.x0 + 5, sh.y0], [sh.x0 - 4, sh.y0]];
       // (W0.5: a column given up, below, is not tried again)
@@ -250,6 +283,7 @@ export function makeZ2(s, deep, base = null, opts = {}) {
       const LX = [0, -1, 0, 1], LY = [1, 0, -1, 0];
       const rot = [3, 1, 0, 2].find((r) => freeAt(x + LX[r], y + LY[r]));
       if (!freeAt(x, y) || rot === undefined) return giveUp('its tile on the surface was built over');
+      if (sealsShaft(x, y)) return giveUp('a winch there would cut the stairs off from the Hearth');
       return [{ t: 'place', def: 'winch', x, y, z: zS, rot }];
     }
     return [];
@@ -444,12 +478,24 @@ export function makeZ2(s, deep, base = null, opts = {}) {
     return [];
   }
 
+  // (BIOME) the larder a realm hold wants before it takes more mouths: 12 days, or, out of the growing season, the
+  // days to the next harvest (the next growing day and a crop's 6 days), at most 30. A realm-less hold keeps 12
+  // (its winter is greenvale's). Realm 2:2,23 (moor) took 8 joiners on day 31 with 32 days for 5, and the 13 ate
+  // the stores dry 6 days before the thaw (5 starved).
+  function larderDays() {
+    if (!s.realm) return 12;
+    const t = climateTable(climateOf(s)), gm = WORLD.weather.climate.growMin, d0 = dayOf(s.tick);
+    let k = 0;
+    while (k < DAYS_PER_YEAR && t.day[(d0 + k) % DAYS_PER_YEAR] < gm) k++;
+    return k === 0 ? 12 : Math.min(30, Math.max(12, k + 6));
+  }
+
   // petitions: yes while there is room and food
   function petitions() {
     const cmds = [];
     for (const l of pendingLetters(s)) {
       if (!l.data || l.data.k !== 'petition' || Z.held.has(l.id)) continue;
-      const ok = live(s).length < POP_CAP4 && foodDays(s) >= 12;   // (Z3b: was 6; the joiners' larder rule, 12 days)
+      const ok = live(s).length < POP_CAP4 && foodDays(s) >= larderDays();   // (Z3b: was 6; the joiners' larder rule, 12 days; BIOME: a realm winter's)
       Z.held.set(l.id, ok);
       Z.petitions[ok ? 0 : 1]++;
       cmds.push({ t: 'petition', visitorId: l.data.visitorId, accept: ok });
@@ -466,7 +512,7 @@ export function makeZ2(s, deep, base = null, opts = {}) {
       if (s.tick % TICKS_PER_HOUR !== 0) return cmds.concat(petitions());
       // joiners only while the larder holds (a fortress winters on its stores: seed 1 took 8 joiners in autumn and
       // starved 5 in the winter)
-      if (base) base.Q.popCap = foodDays(s) >= 12 ? POP_CAP4 : Math.min(POP_CAP4, live(s).length);
+      if (base) base.Q.popCap = foodDays(s) >= larderDays() ? POP_CAP4 : Math.min(POP_CAP4, live(s).length);
       // (Z3b) the larder sliding under 10 days widens the fields (x2.2: v2's 460-tile cap bit at 18+ colonists, and
       // seed 2's hold of 20 ate its stores down from 22 days to none by day 200 and starved); back to x1.6 over 20 days
       if (base) { const fd = foodDays(s); if (fd < 10) base.Q.growMul = 2.2; else if (fd >= 20) base.Q.growMul = 1.6; }

@@ -49,6 +49,9 @@ import { seedBlight } from './blight.js';
 import { spawn as spawnItem } from '../work/items.js';
 import { buildPristine, attachPristine, setRegenerator } from '../save/pristine.js';
 import { WORLD_KIND } from '../save/codec.js';
+import { climateTable } from './weather.js';
+import { EMBARK_KIT } from '../../data/realm/params.js';
+import { DATA as START_DATA } from '../../data/starts.js';
 
 /** The plane index of (x, y). */
 const ix = (x, y) => y * W + x;
@@ -1782,6 +1785,26 @@ export function startSpots3(s, n = 3) {
 }
 
 /**
+ * Embark provisions of a region hold (js/data/realm/params.js EMBARK_KIT): the days the band must wait for its first
+ * harvest (a year that opens out of the growing season, a drought) in extra food, west of the Hearth. Returns the
+ * units placed (0 for a region that opens in its growing season).
+ */
+export function provisionDays(region) {
+  const K = EMBARK_KIT, c = (region && region.climate) || null, t = climateTable(c), gm = WORLD.weather.climate.growMin;
+  let wait = 0;
+  while (wait < t.day.length && t.day[wait] < gm) wait++;
+  return Math.min(K.maxDays, wait + (c && (c.rain | 0) < K.droughtRain ? K.droughtDays : 0));
+}
+function provisions(s, region, h) {
+  const K = EMBARK_KIT, days = provisionDays(region);
+  if (days <= 0) return 0;
+  const st = START_DATA.start.find((x) => x.id === s.colony.starts), band = st && st.band ? st.band.length : K.band;
+  const n = Math.ceil((days * band * K.nutrDay) / K.perUnit);
+  spawnItem(s, K.item, null, 0, n, h.cx - 4, h.cy + 2, { z: zS });
+  return n;
+}
+
+/**
  * The new-fortress world (what the founding flow calls after createColony(seed, { d: 20, zS: 14 })): generate3, the
  * pristine world built from it and attached, the Hearth (s.colony.hearth), initRuntime, the loot stacks and the
  * opening reveal around the Hearth. Returns the generation info (plus spawn voxels and the pristine world).
@@ -1798,6 +1821,7 @@ export function generateWorld3(s, opts = {}) {
   }
   initRuntime(s);
   for (const [k, m, n, x, y, name, z] of info.loot) spawnItem(s, k, m, 0, n, x, y, name ? { name, z } : { z });
+  if (opts.region) info.provisions = provisions(s, opts.region, h);
   revealAround(s, idx(h.cx, h.cy, zS), Math.round(GEN.site.revealR * Math.max(Math.min(W, H) / 128, 0.5)), true);
   s.rt.dirty.light = true;
   info.spawn = startSpots3(s, 3);

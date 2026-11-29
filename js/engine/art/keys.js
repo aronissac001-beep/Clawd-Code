@@ -4,7 +4,8 @@
 // and the stage that first needs it. The drawing lives in the sibling modules:
 //   ground.js  rock faces (16 autotile masks per stone), mined floor, ore glints, built floors, pile marks
 //   kit.js     structures and furniture (wood and stone families), benches and tool props, items
-//   people.js  colonists (body, skin, 4 hair styles x 6 palettes, beards, 6 clothes palettes, looks, tools)
+//   people.js  colonists (the data-driven rig of 10 peoples, skin, 4 hair styles x 6 palettes, beards, 6 clothes palettes, looks, tools)
+//   portrait.js  32 x 32 portrait busts (W4.4)
 //   marks.js   designation marks, zone tints, strategic pips
 //   index.js   drawArt / artSprite / installKit (registers the structure kit with the renderer, C9)
 //   sheet.js   the contact sheet (?debug=1&scene=art)
@@ -191,6 +192,13 @@ add('colonist.human', { kind: 'colonist', base: 'body.human', props: ['hair', 'b
 add('colonist.sylvari', { kind: 'colonist', base: 'body.sylvari', props: ['hair', 'clothes'], tint: 'look', label: 'Thornwake', stage: '2' });
 add('colonist.deepforge', { kind: 'colonist', base: 'body.deepforge', props: ['hair', 'beard', 'clothes'], tint: 'look', label: 'Deepforge', stage: '2' });
 add('colonist.emberkin', { kind: 'colonist', base: 'body.emberkin', props: ['hair', 'beard', 'clothes'], tint: 'look', label: 'Emberkin', stage: '2' });
+// W4 peoples (EMBERCROWN-WORLD.md 4.3, 7.2 item 5): the data-driven rig of people.js (rig parts from js/data/ancestries.js).
+add('colonist.murrow', { kind: 'colonist', base: 'body.murrow', props: ['clothes'], tint: 'look', label: 'Murrow', stage: '2' });
+add('colonist.tarnfolk', { kind: 'colonist', base: 'body.tarnfolk', props: ['clothes'], tint: 'look', label: 'Tarnfolk', stage: '2' });
+add('colonist.wendrel', { kind: 'colonist', base: 'body.wendrel', props: ['hair', 'beard', 'clothes'], tint: 'look', label: 'Wendrel', stage: '2' });
+add('colonist.lamplost', { kind: 'colonist', base: 'body.lamplost', props: ['hair', 'clothes'], tint: 'look', label: 'Lamplost', stage: '2' });
+add('colonist.kilnfolk', { kind: 'colonist', base: 'body.kilnfolk', props: ['clothes'], tint: 'look', label: 'Kilnfolk', stage: '2' });
+add('colonist.greyborn', { kind: 'colonist', base: 'body.greyborn', props: ['hair', 'beard', 'clothes'], tint: 'look', label: 'Greyborn', stage: '2' });
 for (const [k, l] of [['miner', 'Miner'], ['cleric', 'Cleric'], ['runesmith', 'Runesmith']]) add(`look.${k}`, { kind: 'look', base: `outfit.${k}`, tint: 'look', label: `${l} look`, stage: '2' });
 /** Hair styles (look.hair 0-3) and their keys; beards (look.beard 0-4); clothes palettes (look.cloth 0-5). */
 export const HAIR_STYLES = Object.freeze(['cropped', 'braid', 'mane', 'topknot']);
