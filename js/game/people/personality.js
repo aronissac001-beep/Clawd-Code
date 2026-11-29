@@ -27,6 +27,9 @@
 // lasting) and a Chronicle line; never met by age 70: "A life unfinished" (-3, lasting).
 // Memories: the 12 strong event thoughts of MEMORY_OF leave one; once a season each rolls its recurrence thought
 // at half value (the stack of a value-1 thought), then fades by 1 and drops at 0.
+// W4.2 (EMBERCROWN-WORLD.md 4.1): a people's `values` bias the rolled values (craft, kin, order, valour) and the
+// Reverence facet (`reverence`), clamped; Sweltering and Heatstroke move with the comfort band's top (comfortC[1]
+// against 25 C: Emberkin 10 degrees later, Tarnfolk 3 sooner). Both read needs.js ancOf (neutral on legacy rows).
 
 import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_SEASON, seasonOf, yearOf, dayOf } from '../core/time.js';
 import { W, H, TER, tx, ty, tz, zS } from '../core/grid.js';
@@ -42,6 +45,8 @@ import { ensurePeople, peopleRec, getKey, putKey, hash3 } from './peoplerec.js';
 import { kindOf, opinion, FRIEND_OP } from './social.js';
 import { deedCount } from './coldeeds.js';
 import { isEmberproof } from '../work/addons.js';
+import { ancOf, comfortOf } from './needs.js';
+import { ANCESTRY_DEFAULTS } from '../../data/schema.js';
 import {
   FACETS, VALUES, FACET_TEXT, VALUE_TEXT, FACET_RULES, FACET_TAGS, VALUE_TAGS, PREF_POOLS, PREF_BY_ANC, PREF_SLOTS,
   PREF_RULES, GOALS, GOAL_RULES, MEMORY_OF, MEMORY_RULES, HEAT,
@@ -83,6 +88,9 @@ export function genPsy(s, col) {
   const seed = (s.seed >>> 0) || 1, id = col.id | 0;
   const f = FACETS.map((k, i) => bell3(hash3(seed, id, 0x5100 + i)));
   const v = VALUES.map((k, i) => bell2(hash3(seed, id, 0x5200 + i)));
+  const av = ancOf(col, 'values');
+  for (let i = 0; i < VALUES.length; i++) if (av[VALUES[i]]) v[i] = Math.max(-2, Math.min(2, v[i] + av[VALUES[i]]));
+  if (av.reverence) f[FI.reverence] = Math.max(-3, Math.min(3, f[FI.reverence] + av.reverence));
   const p = [];
   for (let k = 0; k < PREF_SLOTS.length; k++) {
     const kinds = PREF_SLOTS[k], h = hash3(seed, id, 0x5300 + k);
@@ -364,6 +372,7 @@ export function personalityDay(s) {
  * cool, an hour for an hour). `t` is the colonist's temperature, `dt` the ticks since the last call.
  */
 export function heatConditions(s, col, t, dt) {
+  t -= comfortOf(col)[1] - ANCESTRY_DEFAULTS.comfortC[1];   // W4.2: the people's comfort band
   // Z2.4: ember-proof gear keeps off Sweltering and Heatstroke
   const sl = col.gear && col.gear.slots;
   if (sl && Object.values(sl).some((p) => p && isEmberproof(typeof p === 'object' ? p.k : p))) t = Math.min(t, HEAT.hot);

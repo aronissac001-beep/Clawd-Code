@@ -29,7 +29,7 @@ import { candidates as itemCandidates, carried, freeCount } from '../items.js';
 import { def } from '../../core/content.js';
 import { benchGiver } from './craft.js';
 import { bedFor, startBedrest } from '../../people/needjobs.js';
-import { inBed, needsTending, tend, medPct, bleedRate } from '../../people/health.js';
+import { inBed, needsTending, tend, bleedRate, healOf, medPctFor } from '../../people/health.js';
 import { addThought } from '../../people/mood.js';
 import { talkDown } from '../../people/breaks.js';
 import { satisfy } from '../../people/needs.js';
@@ -127,12 +127,12 @@ function patients(s, col, k, want) {
   return out.slice(0, k);
 }
 /** Medicine to fetch: the stack with the best tending value within reach (ties: nearest, then id). */
-function bestMedicine(s, col) {
+function bestMedicine(s, col, p) {
   const from = colTile(col);
   let best = null, bv = -1, bd = Infinity;
-  for (const f of [{ cat: 'medicine' }, { cat: 'herbs' }]) {
+  for (const f of healOf(p).items) {
     for (const it of itemCandidates(s, { ...f, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i), 6)) {
-      const v = medPct(it.k), d = distTo(s, col, idx(it.x, it.y, it.z | 0));
+      const v = medPctFor(p, it.k), d = distTo(s, col, idx(it.x, it.y, it.z | 0));
       if (v > bv || (v === bv && d < bd)) { bv = v; bd = d; best = it; }
     }
   }
@@ -140,10 +140,10 @@ function bestMedicine(s, col) {
 }
 const wantsTend = (s, col, p) => bedridden(p) && needsTending(p) && (!p.job || p.job.type === 'bedrest');
 function tendJob(s, col, p) {
-  const med = bestMedicine(s, col);
+  const med = bestMedicine(s, col, p);
   const toils = [], claims = [[keyCol(p.id), 0]];
   if (med) { toils.push(T.goto(idx(med.x, med.y, med.z | 0)), T.pickup(med.id, 1)); claims.push([keyItem(med.id), 1]); }
-  toils.push(T.goto(colTile(p), true), { t: 'tend', c: p.id, n: TEND_MIN * TICKS_PER_MIN, sk: 'medicine' });
+  toils.push(T.goto(colTile(p), true), { t: 'tend', c: p.id, n: TEND_MIN * TICKS_PER_MIN, sk: healOf(p).skill });
   return { job: makeJob('tend', keyCol(p.id), toils), claims };
 }
 export const TEND_GIVER = Object.freeze({
@@ -182,7 +182,7 @@ registerToil('tend', (s, col, job, toil) => {
   const h = workHooks();
   const sp = h.speed(s, col, toil) | 0;
   if (sp > 0) job.work += sp;
-  if (h.xp) h.xp(s, col, 'medicine', 1);
+  if (h.xp) h.xp(s, col, toil.sk || 'medicine', 1);
   if (job.work < toil.n * 100) return RUN;
   const c = carried(col);
   const med = c && def('item', c.k) ? c.k : null;

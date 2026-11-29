@@ -30,6 +30,10 @@
 //              tunnels), insult spree (cruel words to 1-3 colonists), Hollow-whispered (walk to the Grey
 //              Edge: taint when they reach it), catatonic (lie in bed), firestarter (Pyromaniacs set
 //              1-3 fires). Each is a plain saved job; the break state counts what is done.
+// W4.2 (EMBERCROWN-WORLD.md 4.2): a mineral eater (Kilnfolk, diet 'mineral') eats coal or charcoal, one unit for a
+// simple meal's food, never meals or raw food, with no table and no meal thoughts. A people with dormantH (Kilnfolk:
+// sleepH 0) never sleeps: the sleep job goes dormant beside the nearest lit forge, furnace, kiln or the Hearth (the
+// hearth-niche), restoring Rest in dormantH hours instead of 8 (where they stand when no fire is in reach).
 // Every job here carries `need: true` (or `brk: true` for break behaviour) so the interrupt hook
 // leaves it alone. The makers are pure: nothing changes until beginJob claims and the toils run.
 
@@ -50,7 +54,8 @@ import { colTile, beginJob, endJob } from '../work/reserve.js';
 import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
 import { bal, def, traitFlag, PEOPLE, stage2 } from './defs.js';
-import { NEED, NEED_MAX, needActive, satisfy, urgent } from './needs.js';
+import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, MINERAL_FOOD, HEAT_DEFS, warmBelow } from './needs.js';
+import { isBurning } from '../world/fuel.js';
 import { addThought } from './mood.js';
 import { hurt } from './health.js';
 import { joyJob, wantsJoy, lowJoy } from './joy.js';
@@ -77,12 +82,18 @@ const nutrOf = (k) => { const d = itemDef(k); return d && d.food ? d.food.nutr |
 /** The food stack col would eat now: the nearest reachable meal, else the nearest raw food. */
 export function foodFor(s, col) {
   const from = colTile(col);
+  if (mineralEater(col)) {
+    for (const k of MINERAL_FOOD) { const cs = itemCandidates(s, { k, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i)); if (cs.length) return cs[0]; }
+    return null;
+  }
   for (const cat of ['meals', 'rawfood']) {
     const cs = itemCandidates(s, { cat, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i));
     for (const it of cs) if (nutrOf(it.k) > 0) return it;
   }
   return null;
 }
+/** Food points one unit of coal or charcoal gives a mineral eater (a simple meal's). */
+const mineralNutr = () => nutrOf('meal') || 20;
 /** A finished table within tableR tiles of tile (x, y) the colonist can stand by: its stand tile, or -1. */
 function tableSpot(s, col, x, y) {
   const R = E_().tableR || 12;
@@ -99,16 +110,16 @@ function tableSpot(s, col, x, y) {
 export function eatJob(s, col, { binge = false } = {}) {
   const it = foodFor(s, col);
   if (!it) return null;
-  const e = E_(), nutr = nutrOf(it.k);
+  const e = E_(), min = mineralEater(col) && MINERAL_FOOD.includes(it.k), nutr = min ? mineralNutr() : nutrOf(it.k);
   const want = binge ? (e.bingeMeals || 2) : Math.max(1, Math.round(((e.eatTo || 90) * FIX - col.need[NEED.food]) / (nutr * FIX)));
   const n = Math.min(want, freeCount(s, it.id, col.id));
   if (n <= 0) return null;
-  const meal = itemDef(it.k).food.kind !== 'raw';
+  const meal = min || itemDef(it.k).food.kind !== 'raw';
   const work = n * (meal ? e.eatMinMeal || 10 : e.eatMinRaw || 2) * TICKS_PER_MIN;
   const toils = [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, n)];
-  const table = tableSpot(s, col, it.x, it.y);
+  const table = min ? -1 : tableSpot(s, col, it.x, it.y);
   if (table >= 0) toils.push(T.goto(table));
-  toils.push({ t: 'eat', n: work, table: table >= 0 ? 1 : 0 });
+  toils.push(min ? { t: 'eat', n: work, table: 0, min: 1 } : { t: 'eat', n: work, table: table >= 0 ? 1 : 0 });
   const job = makeJob('eat', keyItem(it.id), toils, { need: true, ...(binge ? { brk: true } : {}) });
   return { job, claims: [[keyItem(it.id), n]] };
 }
@@ -116,6 +127,12 @@ registerToil('eat', (s, col, job, toil) => {
   if (++job.work < toil.n) return RUN;
   const b = job.carry;
   if (!b || !b.n) return 'noFood';
+  if (toil.min) {   // W4.2: coal for the Kilnfolk
+    satisfy(col, 'food', mineralNutr() * FIX * b.n);
+    job.carry = null;
+    emit(s, 'ate', { colId: col.id, k: b.k });
+    return NEXT;
+  }
   const d = itemDef(b.k), nutr = d && d.food ? d.food.nutr | 0 : 0;
   satisfy(col, 'food', nutr * FIX * b.n);
   const raw = d && d.food && d.food.kind === 'raw';
@@ -154,9 +171,28 @@ export function ownBed(s, col, b) {
 }
 /** The sleep job: to a bed when one is free, else on the ground where they stand (collapse: always there). */
 export function sleepJob(s, col, { collapse = false } = {}) {
+  if (ancOf(col, 'dormantH') > 0) return dormantJob(s, col, collapse);
   const b = collapse ? null : bedFor(s, col);
   if (b) return { job: makeJob('sleep', keyBld(b.id), [T.goto(idx(b.x, b.y, b.z | 0)), { t: 'sleep', g: 0 }], { need: true, bed: b.id }), claims: [[keyBld(b.id), 0]] };
   return makeJob('sleep', -1, [{ t: 'sleep', g: 1 }], { need: true, bed: -1, ...(collapse ? { collapse: 1 } : {}) });
+}
+/** The nearest lit heat structure col can stand beside (the hearth-niche; lowest distance, then id), or null. */
+export function heatSpot(s, col) {
+  const c = colTile(col), cx = tx(c), cy = ty(c), z = col.z | 0, R = S_().bedSearchR || 60;
+  const list = [];
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done' || (b.z | 0) !== z || !HEAT_DEFS.includes(b.def) || !isBurning(s, b)) continue;
+    const d = Math.max(Math.abs(b.x - cx), Math.abs(b.y - cy));
+    if (d <= R) list.push([d, b.id, b]);
+  }
+  list.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  for (const [, , b] of list) { const st = standSpot(s, col, footprint(s, b)); if (st.i >= 0) return st.i; }
+  return -1;
+}
+/** Dormancy (Kilnfolk, 4.2): beside a fire when one is in reach, else where they stand. */
+export function dormantJob(s, col, here = false) {
+  const i = here ? -1 : heatSpot(s, col);
+  return makeJob('sleep', -1, i >= 0 ? [T.goto(i), { t: 'sleep', g: 0, dorm: 1 }] : [{ t: 'sleep', g: 1, dorm: 1 }], { need: true, bed: -1, dorm: 1 });
 }
 const sleepHour = (s, col) => col.sched[hourOf(s.tick)] === SCHED.SLEEP;
 registerToil('sleep', (s, col, job, toil) => {
@@ -166,7 +202,8 @@ registerToil('sleep', (s, col, job, toil) => {
     ownBed(s, col, b);
   }
   const sp = S_();
-  const rate = Math.floor(((sp.perHour || 13) * FIX * (toil.g ? sp.groundPct || 60 : 100)) / 100);   // per game hour
+  let rate = Math.floor(((sp.perHour || 13) * FIX * (toil.g ? sp.groundPct || 60 : 100)) / 100);   // per game hour
+  if (toil.dorm) rate = Math.floor((rate * 8) / Math.max(1, ancOf(col, 'dormantH') || 8));   // dormancy: dormantH hours, not 8
   const w = job.work++;
   satisfy(col, 'rest', Math.floor((rate * (w + 1)) / TICKS_PER_HOUR) - Math.floor((rate * w) / TICKS_PER_HOUR));
   const rest = col.need[NEED.rest];
@@ -175,7 +212,7 @@ registerToil('sleep', (s, col, job, toil) => {
     || (rest >= (sp.wakeAt || 90) * FIX && !sleepHour(s, col))
     || (needActive('food') && urgent(col, 'food') && rest >= (u.rest || 15) * FIX && !!foodFor(s, col));
   if (!wake) return RUN;
-  if (job.work >= TICKS_PER_HOUR) { addThought(s, col, toil.g ? 'slept_ground' : 'slept_bed'); if (!toil.g && job.bed >= 0) roomThoughtsAfterSleep(s, col, job.bed); }
+  if (job.work >= TICKS_PER_HOUR && !toil.dorm) { addThought(s, col, toil.g ? 'slept_ground' : 'slept_bed'); if (!toil.g && job.bed >= 0) roomThoughtsAfterSleep(s, col, job.bed); }
   emit(s, 'slept', { colId: col.id, bed: job.bed });
   return NEXT;
 });
@@ -500,11 +537,13 @@ registerToil('setFire', (s, col, job, toil) => {
 
 // ---- Warmth (Stage 2) ----------------------------------------------------------------------------------------
 /** The nearest reachable tile at seekTemp or warmer (ring scan up to seekR), or -1. */
+/** The temperature a cold colonist looks for: seekTemp (14 C), moved with the people's comfort band (4.2). */
+export const seekTempOf = (col) => PEOPLE.warmth.seekTemp + (warmBelow(col) - PEOPLE.warmth.below);
 export function nearestWarm(s, col) {
   const Wm = PEOPLE.warmth, c = colTile(col), cx = tx(c), cy = ty(c);
   // the ring of radius r in row order (dy, then dx), as the full square filtered to the ring visited it; the
   // component test (cheap) before the temperature (PERF2: the same tile is found)
-  const z = col.z | 0, comp = compOf(s, c, 0), T = Wm.seekTemp;
+  const z = col.z | 0, comp = compOf(s, c, 0), T = seekTempOf(col);
   if (comp === 0) return -1;
   const ok = (x, y) => { if (!inB(x, y)) return -1; const i = idx(x, y, z); return passTile(s, i) && s.rt.occ[i] < 0 && compOf(s, i, 0) === comp && tempAt(s, i) >= T ? i : -1; };
   for (let r = 0; r <= Wm.seekR; r++) {
@@ -548,7 +587,7 @@ export function urgentHook(s, col) {
   // is tended where they stand; X 2.7 soak: sending every scratched survivor to bed after a beast
   // fight left the downed to bleed out with nobody up to carry them.
   if (stage2() && needsBed(col) && !col.drafted) { const j = bedrestJob(s, col); return j || groundRestJob(s, col); }
-  if (needActive('warmth') && below(col, 'warmth', PEOPLE.warmth.seekBelow) && tempAt(s, colTile(col)) < PEOPLE.warmth.seekTemp) { const j = seekWarmthJob(s, col); if (j) return j; }
+  if (needActive('warmth') && below(col, 'warmth', PEOPLE.warmth.seekBelow) && tempAt(s, colTile(col)) < seekTempOf(col)) { const j = seekWarmthJob(s, col); if (j) return j; }
   return null;
 }
 export function scheduleHook(s, col) {

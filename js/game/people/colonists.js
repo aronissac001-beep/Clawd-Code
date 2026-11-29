@@ -11,6 +11,11 @@
 // trait is added on top, at most 3 in all), a suggested role from the best passion skill, and the
 // computed priorities. opts.req { skill, min } raises that skill to at least min (a start's slot).
 // Every roll uses the colony's RNG streams in a fixed order, so the band is a function of the seed.
+// W4.2 (EMBERCROWN-WORLD.md 4.1-4.3): the ages roll within the people's lifespan ([adult, old + 10]: Human
+// 18-70 as before); a backstory with `anc` is rolled only by that people; a founding band (startingBand) never
+// rolls a semi-playable people (playable 'semi': Lamplost, Kilnfolk, Greyborn join later, G11); a colonist whose
+// people have extra needs (sky, damp, heat) starts them at 80, as the other needs. Every one of these reads the
+// ancestry through needs.js ancOf, so a legacy roll (PEOPLES2 off, the four old peoples) is the same roll.
 
 import { newColonist, SKILL_IDS, PASSION } from '../core/schema.js';
 import { nextId } from '../core/state.js';
@@ -20,6 +25,8 @@ import { requestThink } from '../work/jobs.js';
 import { all, def, stage2 } from './defs.js';
 import { applyRoles, suggestRole, WORK, schedulePreset } from './roles.js';
 import { STAGE1_TRAITS } from '../../data/traits.js';
+import { FIX } from '../core/schema.js';
+import { ancOf, ensureXNeeds } from './needs.js';
 
 export const AGE = Object.freeze([18, 70]);
 export const ATTR_SUM = Object.freeze([8, 10]);
@@ -87,16 +94,17 @@ export function grantTrait(traits, id) {
 /**
  * A new colonist (not yet in the colony).
  * @param {object} s
- * @param {{ anc?: string, req?: { skill: string, min: number }, name?: string, id?: number }} [opts]
+ * @param {{ anc?: string, req?: { skill: string, min: number }, name?: string, id?: number, found?: boolean }} [opts] found: a founding band (no semi-playable people)
  */
 export function generateColonist(s, opts = {}) {
-  const ancs = all('ancestry');
+  const ancs = opts.found ? all('ancestry').filter((a) => ancOf({ anc: a.id }, 'playable') !== 'semi') : all('ancestry');
   const anc = opts.anc || (ancs.length ? pick(s, 'main', ancs).id : 'human');
   const nt = def('names', anc) || def('names', 'human');
   const name = opts.name || (nt ? `${pick(s, 'names', nt.first)} ${pick(s, 'names', nt.family)}` : 'Wanderer');
   const look = {}, lr = lookRanges(anc);
   for (const k of LOOK_PARTS) look[k] = nextU32(s, 'names') % lr[k];
-  const bsChild = all('backstory').filter((b) => b.slot === 'child'), bsAdult = all('backstory').filter((b) => b.slot === 'adult');
+  const bsOk = (b) => !b.anc || b.anc === anc;
+  const bsChild = all('backstory').filter((b) => b.slot === 'child' && bsOk(b)), bsAdult = all('backstory').filter((b) => b.slot === 'adult' && bsOk(b));
   const bs = [bsChild.length ? pick(s, 'main', bsChild).id : null, bsAdult.length ? pick(s, 'main', bsAdult).id : null];
 
   const sk = SKILL_IDS.map(() => [int(s, 'main', 0, 3), 0, PASSION.NONE, 0]);
@@ -110,9 +118,11 @@ export function generateColonist(s, opts = {}) {
   const order = SKILL_IDS.map((_, i) => [i, sk[i][0] * 1000 + (nextU32(s, 'main') % 1000)]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   for (let k = 0; k < nPass && k < order.length; k++) sk[order[k][0]][2] = nextU32(s, 'main') % 4 === 0 ? PASSION.BURNING : PASSION.KEEN;
 
-  const age = int(s, 'main', AGE[0], AGE[1]), at = rollAttributes(s), traits = rollTraits(s);
+  const life = ancOf({ anc }, 'lifespan');
+  const age = int(s, 'main', life[0], life[1] + (AGE[1] - 60)), at = rollAttributes(s), traits = rollTraits(s);
   for (const b of bs) { const d = def('backstory', b); if (d && d.trait) grantTrait(traits, d.trait); }
   const col = newColonist(opts.id !== undefined ? opts.id : nextId(s, 'col'), { name, anc, age, look, bs, at, sk, traits });
+  ensureXNeeds(col, 80 * FIX);
   col.role = [suggestRole(col, all('role'), passionOrder(sk).map((i) => SKILL_IDS[i])), null];
   applyRoles(s, col);
   if (stage2() && traits.includes('night_owl')) col.sched = schedulePreset('night');   // Night Owls keep the night watch (5.2)
@@ -134,7 +144,7 @@ export function spawnColonist(s, col, tx, ty, tz = null) {
 export function startingBand(s, startId) {
   const st = def('start', startId) || all('start').find((x) => x.default);
   if (!st) return [];
-  const band = st.band.map((slot) => generateColonist(s, { anc: slot.any ? undefined : slot.anc, req: slot.req }));
+  const band = st.band.map((slot) => generateColonist(s, { anc: slot.any ? undefined : slot.anc, req: slot.req, found: true }));
   coverBandRoles(s, band);
   return band;
 }

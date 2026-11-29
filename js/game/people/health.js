@@ -37,6 +37,10 @@
 //             [part], each -scarWorkPct work speed (skills.workSpeed), a `scarred` event for the log.
 //   Ageing    (on by default; setAgeing) +1 year every PEOPLE.age.daysPerYear days at midnight; from 65
 //             a birthday may bring frailty (hp.frail, -10% work each), from 80 death of old age.
+//             W4.2: both ages move with the people's lifespan [adult, old, max] (Human [18, 60, 90]: 65 and 80).
+//   Stone mending (W4.2, 4.2) a people with heal 'mason' (Kilnfolk) is tended with Masonry, not Medicine, and
+//             with stone blocks (as good as a poultice), not herbs or salves (healOf; E's Care giver fetches
+//             healOf(patient).items, on request). They are never ill (infect refuses).
 
 import { PART_IDS, PART_HP, FIX } from '../core/schema.js';
 import { W as W_, H as H_ } from '../core/grid.js';
@@ -49,6 +53,7 @@ import { traitPct, traitFlag, bal, def, PEOPLE, stage2 } from './defs.js';
 import { addThought } from './mood.js';
 import { ensurePeople, getKey, putKey, hash3, emitIf } from './peoplerec.js';
 import { roomInfoAt } from '../world/rooms.js';
+import { ancOf } from './needs.js';
 import { isBurning } from '../world/fuel.js';
 import { bldById, colById } from '../core/state.js';
 import { level, speedPct } from './skills.js';
@@ -233,9 +238,9 @@ function birthdays(s) {
   for (const col of s.col) {
     if (col.hp.dead) continue;
     col.age = (col.age | 0) + 1;
-    const h = hash3(col.id, s.tick, 0xa9e) % 100;
-    if (col.age >= A.oldFrom && h < A.oldDeathPctPerYear * (col.age - A.oldFrom + 1)) { kill(s, col, 'old_age', null); continue; }
-    if (col.age >= A.frailFrom && hash3(col.id, s.tick, 0xf4a) % 100 < A.frailPct) col.hp.frail = (col.hp.frail | 0) + 1;
+    const h = hash3(col.id, s.tick, 0xa9e) % 100, dOld = ancOf(col, 'lifespan')[1] - 60, oldFrom = A.oldFrom + dOld;
+    if (col.age >= oldFrom && h < A.oldDeathPctPerYear * (col.age - oldFrom + 1)) { kill(s, col, 'old_age', null); continue; }
+    if (col.age >= A.frailFrom + dOld && hash3(col.id, s.tick, 0xf4a) % 100 < A.frailPct) col.hp.frail = (col.hp.frail | 0) + 1;
   }
 }
 export { bodyPct } from './skills.js';
@@ -246,9 +251,16 @@ const INFECTS = new Set(['cut', 'stab', 'bite', 'burn']);
 const MED_PCT = Object.freeze({ none: 50, bandage: 75, poultice: 100, salve: 130 });
 /** Medicine percent of an item kind (its def's med field, else the table, else none). */
 export function medPct(k) { if (!k) return MED_PCT.none; const d = def('item', k); return d && d.med ? d.med : MED_PCT[k] || MED_PCT.none; }
+/** How the patient is mended (4.2): the skill a doctor uses and the item filters of the medicine. */
+const HEAL_MASON = Object.freeze({ skill: 'masonry', items: Object.freeze([Object.freeze({ k: 'block' })]), pct: Object.freeze({ block: 100 }) });
+const HEAL_MEDICINE = Object.freeze({ skill: 'medicine', items: Object.freeze([Object.freeze({ cat: 'medicine' }), Object.freeze({ cat: 'herbs' })]), pct: null });
+export const healOf = (patient) => (ancOf(patient, 'heal') === 'mason' ? HEAL_MASON : HEAL_MEDICINE);
+/** Medicine percent of item kind k for this patient (stone blocks for the stone-mended, nothing else helps them). */
+export function medPctFor(patient, k) { const h = healOf(patient); return h.pct ? (k && h.pct[k]) || MED_PCT.none : medPct(k); }
 /** Tend quality 1-100 a doctor gives with medicine kind `med` (null: none) to a patient (where they lie). */
 export function tendQuality(s, doctor, patient, med = null) {
-  let q = Math.floor((speedPct(doctor ? level(doctor, 'medicine') : 0) * medPct(med)) / 100);
+  const h = healOf(patient);
+  let q = Math.floor((speedPct(doctor ? level(doctor, h.skill) : 0) * medPctFor(patient, med)) / 100);
   const info = roomInfoAt(s, colTileOf(patient));
   if (info && info.role === 'infirmary') q += 15 + 2 * info.tierIdx;
   return Math.max(1, Math.min(100, q));
@@ -285,7 +297,7 @@ export const needsTending = (col) => !col.hp.dead && (col.hp.wounds.some((w) => 
 /** Start an illness (incidents: Grey Cough, Rot Fever; E's food poisoning). false when already ill or immune. */
 export function infect(s, col, id) {
   const d = (PEOPLE.illness || []).find((x) => x.id === id);
-  if (!d || col.hp.dead || col.hp.illness) return false;
+  if (!d || col.hp.dead || col.hp.illness || ancOf(col, 'heal') === 'mason') return false;
   if (id === 'food_poisoning' && traitFlag(col, 'need.rawOk')) return false;
   col.hp.illness = { id, sev: 1, imm: 0 };
   return true;

@@ -33,6 +33,7 @@ import { FL, setFluid } from './pass.js';
 import { worldRec, ensureWorld, getKey } from './worldrec.js';
 import { structDef, hasFlag, stoneId } from './defs.js';
 import { setTerrain, onTileWrite, passable } from './terrain.js';
+import { canSwim } from '../systems/pathing.js';
 
 export const FLOW = Object.freeze({ water: 4, ember: 16, perStep: 2048, maxActive: 4096, idle: 8, maxQueue: 65536, alertDepth: 4 });
 
@@ -254,6 +255,7 @@ export function wadeOut(s) {
     // entombed: the voxel turned solid under them (cinderstone where water met ember, a cave-in); they step out to the
     // nearest walkable voxel of the level (v4 soak seed 3: a colonist stood in rock for days and starved there)
     if (SOLID_T[s.L.terrain[i]]) { const j = nearestWalkable(s, i); if (j >= 0) { c.x = (j % W) * TILE + TILE / 2; c.y = (((j % PLANE) / W) | 0) * TILE + TILE / 2; c.path = null; } continue; }
+    if (canSwim(c)) continue;   // W4.3: swimmers cross deep water on their own
     if (!(fl[i] & FL.DEPTH) || (fl[i] & FL.EMBER) || passable(s, i, 0)) continue;
     const j = wadeStep(s, i);
     if (j < 0) continue;
