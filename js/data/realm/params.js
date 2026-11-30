@@ -89,9 +89,12 @@ export const EMBARK_KIT = Object.freeze({ item: 'hearthroot', perUnit: 4, nutrDa
  * the nearest vein was often 30-40 tiles out or below -6, so no Banked Hearth (20 iron) and no Hamlet. When the veins
  * hold none, one vein of `len` voxels is written into plain rock there (its own stream, 'ironNear').
  */
+// (BIOME2) len 16, was 10: the two guaranteed veins gave about 20 iron ore, 16 ingots once smelted (10 ore make 8), under
+// the Banked Hearth's 20, so a hold whose only iron they were never banked its Hearth nor reached Hamlet (realm 2:23,22,
+// fen: 16 ingots and 4 ore from day 15 to day 60, 9 colonists).
 // ironOutcrop: the same on the surface level (massif rock), for a hold whose bot or player has no stair shaft yet (a
 // thin massif over the aquifer: realm 2:23,22, fen, bought its first iron on day 40).
 export const REGION_GUARANTEE = Object.freeze({
-  ironNear: Object.freeze({ r: 16, levels: Object.freeze([-6, -2]), len: 10, minR: 5 }),
+  ironNear: Object.freeze({ r: 16, levels: Object.freeze([-6, -2]), len: 16, minR: 5 }),
   ironOutcrop: Object.freeze({ r: 20, levels: Object.freeze([0, 0]), len: 6, minR: 6 }),
 });
