@@ -31,6 +31,8 @@ export const TOP2 = {
   pump: 14, sluice: 6,
   // W0.3: the raising bridge (lowered deck; raised it stands 14 px)
   liftbridge: 14,
+  // W6.2a: the chain workshops (CHAIN_ARTS)
+  chainshop: 14,
 };
 
 // ---- Shared pieces ----------------------------------------------------------------------------------
@@ -558,7 +560,48 @@ export const PARTS2 = {
       p.line(1, 2, 4, -6, ir[1]); p.line(W - 2, 2, W - 5, -6, ir[1]);
     }
   },
+  // W6.2a: the four chain workshops, one base drawn by key (CHAIN_ARTS below). dyer: three dye vats (blue, red,
+  // yellow) on a plank stand, wrung cloth over a pole; apiary: straw skeps on a bench, a frame rack and bees;
+  // chandler: a dipping frame of hanging candles over a tallow pot; soapworks: a brick hearth with a copper, soap
+  // cakes drying on a board and an ash tub.
+  chainshop(p, o) {
+    const W = o.W, Hh = o.H, k = k_(o), w = RAMP.wood, dw = RAMP.darkwood, cu = RAMP.copper;
+    if (k === 'dyer') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      const vat = (x, y, c, cd) => { p.ellipse(x + 4, y + 6, 5, 4, dw[1]); p.rect(x, y, 9, 6, dw[1]); p.vl(x, y, 6, dw[2]); p.vl(x + 8, y, 6, dw[0]); p.hl(x, y + 2, 9, P.slate1);
+        p.ellipse(x + 4, y, 4, 2, c); p.px(x + 3, y - 1, cd); p.px(x + 5, y, cd); };
+      vat(2, Hh - 16, P.water, P.deep); vat((W >> 1) - 4, Hh - 20, P.danger, P.plum0); vat(W - 11, Hh - 16, P.gold, P.orange);
+      p.hl(1, -8, W - 2, w[0]); p.vl(1, -8, 10, w[1]); p.vl(W - 2, -8, 10, w[1]);
+      p.rect(4, -7, 5, 8, P.water); p.vl(4, -7, 8, P.deep); p.rect(W - 9, -7, 5, 7, P.danger); p.vl(W - 5, -7, 7, P.plum0);
+      p.px(6, 2, P.water); p.px(W - 7, 1, P.danger);
+      return;
+    }
+    if (k === 'apiary') {
+      board(p, 1, Hh - 10, W - 2, 3, w); p.vl(3, Hh - 7, 5, w[0]); p.vl(W - 4, Hh - 7, 5, w[0]);
+      const skep = (x, y) => { p.ellipse(x + 4, y + 4, 5, 6, RAMP.sandy[1]); for (let r = 0; r < 4; r++) p.hl(x, y + 1 + r * 2, 9, RAMP.sandy[r & 1 ? 0 : 2]); p.px(x + 4, y + 8, P.ink); p.px(x + 4, y - 2, RAMP.sandy[3]); };
+      skep(3, Hh - 21); skep(W - 13, Hh - 21);
+      p.rect((W >> 1) - 3, -6, 6, Hh - 10, w[1]); for (let y = -4; y < Hh - 18; y += 3) p.hl((W >> 1) - 2, y, 4, P.gold);
+      for (const [x, y] of [[6, -8], [W - 8, -10], [(W >> 1) + 5, -12], [9, -14]]) { p.px(x, y, P.ink); p.px(x + 1, y, P.gold); }
+      return;
+    }
+    if (k === 'chandler') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      p.ellipse(6, Hh - 8, 5, 3, RAMP.iron[1]); p.hl(2, Hh - 10, 9, RAMP.iron[2]); p.ellipse(6, Hh - 10, 4, 1, P.bone);
+      p.hl(12, -10, W - 14, w[0]); p.vl(12, -10, Hh + 2, w[1]); p.vl(W - 3, -10, Hh + 2, w[1]);
+      for (let x = 14; x < W - 4; x += 3) { p.vl(x, -9, 1, P.slate2); p.rect(x, -8, 2, 9 + ((x >> 1) & 3), P.bone); p.px(x, -8, P.mist); }
+      p.vl(4, -6, 4, P.bone); p.px(4, -7, P.flame); p.px(4, -8, P.gold);
+      return;
+    }
+    // soapworks: a brick hearth under a copper, soap cakes on a board, an ash tub
+    block(p, 2, Hh - 16, 12, 14, RAMP.granite); p.rect(5, Hh - 7, 6, 4, P.night); p.px(7, Hh - 5, P.flame); p.px(8, Hh - 6, P.orange);
+    p.ellipse(8, Hh - 17, 6, 3, cu[1]); p.hl(3, Hh - 18, 11, cu[2]); p.ellipse(8, Hh - 18, 5, 1, P.tan); p.px(6, Hh - 22, P.mist); p.px(9, Hh - 25, P.slate3);
+    board(p, 16, Hh - 12, W - 18, 3, w); for (let x = 17; x < W - 3; x += 4) { p.rect(x, Hh - 15, 3, 3, P.bone); p.px(x, Hh - 15, P.mist); }
+    p.ellipse(W - 6, Hh - 4, 4, 3, dw[1]); p.ellipse(W - 6, Hh - 6, 3, 1, P.slate2);
+  },
 };
+/** W6.2a: the chain workshops' art keys, [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
+export const CHAIN_ARTS = Object.freeze([['dyer', 'chainshop', 'wood', 2, 2], ['apiary', 'chainshop', 'wood', 2, 2], ['chandler', 'chainshop', 'wood', 2, 1],
+  ['soapworks', 'chainshop', 'stone', 2, 2]]);
 
 /** Live flames on Stage 2 kits: [x, y, r] in world units from the footprint's top-left (kit.FLAME_AT form). */
 export const FLAME_AT2 = {

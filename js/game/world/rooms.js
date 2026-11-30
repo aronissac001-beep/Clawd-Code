@@ -238,6 +238,7 @@ export function installRooms() {
 }
 
 // ---- Roles, stats and tiers (Stage 2; doc 7.11) -----------------------------------------------------
+// W6.3: roles `bath` and `music` come from structures/civic.js DATA.room (see bathAt below).
 // roomInfo(s, id) is a pure function of the saved state and the end-of-tick caches (rt.room, rt.light,
 // rt.itemAt), computed on demand and never stored, so it can never go stale (C13). Callers: F's room
 // thoughts (once a game hour per colonist), E's tend and quality rolls, I's room card, C's outlines.
@@ -363,6 +364,36 @@ export function roomInfo(s, id) {
 function zoneTypeAt(s, zid) { for (const z of s.zones) if (z.id === zid) return z.type; return null; }
 /** roomInfo of the room at tile i (null outdoors). */
 export const roomInfoAt = (s, i) => (s.rt.room[i] ? roomInfo(s, s.rt.room[i]) : null);
+// ---- W6.3: bathhouses and music halls (EMBERCROWN-WORLD.md 5 row 14) --------------------------------------
+// The roles `bath` (a bathing pool) and `music` (a music stand) are data rows (structures/civic.js DATA.room) that
+// roleOf matches like any other. bathAt is the damp need's bath source (F needs.js sourceOf): a colonist standing on
+// or beside (Chebyshev 1, same level) a finished structure with the 'bath' flag. Pure; reads rt.occ only.
+/** Is voxel i on or beside a finished bathing pool (flag 'bath')? */
+export function bathAt(s, i) {
+  const occ = s.rt && s.rt.occ;
+  if (!occ || i < 0) return false;
+  const z = (i / PLANE) | 0, r = i - z * PLANE, x = r % W, y = (r / W) | 0, b0 = z * PLANE;
+  for (let dy = -1; dy <= 1; dy++) {
+    const ny = y + dy;
+    if (ny < 0 || ny >= H) continue;
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx;
+      if (nx < 0 || nx >= W) continue;
+      const id = occ[b0 + ny * W + nx];
+      if (id < 0) continue;
+      const b = s.bld[id];
+      if (b && b.st === 'done' && hasFlag(structDef(b.def), 'bath')) return true;
+    }
+  }
+  return false;
+}
+/** Ids of the rooms whose role is `role` (e.g. 'bath', 'music'), in id order (I's room list, K's festival venue). */
+export function roomsWithRole(s, role) {
+  const out = [], rooms = s.rt.rooms || [];
+  for (let id = 1; id < rooms.length; id++) { if (!rooms[id]) continue; const info = roomInfo(s, id); if (info && info.role === role) out.push(id); }
+  return out;
+}
+
 /** The tier thought value of a role (rooms.js `thoughts`, Squalid..Majestic), or 0. */
 export function tierThought(role, tierIdx) {
   for (const r of roomRoles()) if (r.id === role) return r.thoughts ? r.thoughts[tierIdx] | 0 : 0;

@@ -165,6 +165,11 @@ const BENCHES = [
   ['sculptor', (Q) => Q.tech('sculpture') && Q.n >= 17 && Q.stock('block') >= 40, 'sculptor3'],
   // (2.9b) the soldiers' yard: they spar in their joy hours (Melee and Archery XP)
   ['trainingyard', (Q) => Q.tier >= 2 && Q.n >= 8 && Q.stock('wood') >= 120],
+  // (W6.2a) the four craft chains, on realm holds only (legacy realm-less hashes stay the same)
+  ['dyer', (Q) => Q.realm && Q.tech('weaving') && Q.stock('block') >= 10],
+  ['apiary', (Q) => Q.realm && Q.tech('husbandry')],
+  ['chandler', (Q) => Q.realm && Q.tech('herbalism') && Q.n >= 6],
+  ['soapworks', (Q) => Q.realm && Q.tech('herbalism') && Q.stock('block') >= 30],
 ];
 // the work sink (a careful player keeps idle hands busy): trade goods and art whose targets grow with
 // the days, so there is always something worth making once the needs are met
@@ -212,6 +217,9 @@ const BILLS = {
   fletcher: [['make_shortbow', (Q) => Math.ceil(Q.n / 4)]],
   sculptor: [['carve_statue', (Q) => 2 + lux(Q, 0.1, 8)], ['carve_figurine', (Q) => lux(Q, 0.2, 30)]],
   blastfurnace: [['make_steel', () => 40]],
+  dyer: [['boil_bark', () => 4], ['steep_heather', () => 4]],
+  chandler: [['make_splints', () => 12], ['roll_tapers', () => 4]],
+  soapworks: [['burn_ash', () => 10], ['leach_lye', () => 6], ['boil_soapwort', () => 4], ['calcine_potash', () => 4]],
 };
 // recipes that eat wood (paused under WOOD_RESERVE + 20 a colonist)
 // (shields are not: they are the line's armour, 20 wood each)
@@ -292,6 +300,7 @@ export function makePolicy(s) {
       else if (share < 0.03 && Q.busy > (big ? 2 : 1)) Q.busy--;
       Q.idleW = [0, 0]; Q.idleDay = d;
     }
+    Q.realm = !!s.realm;
     Q.n = L.length; Q.day = Math.floor(s.tick / TICKS_PER_DAY); Q.tier = s.colony.tier | 0; Q.hearthLvl = s.colony.hearth.lvl | 0;
     Q.push = Q.tier === 1 && Q.n >= 9 && Q.day >= 40;
     Q.pens = s.zones.filter((z) => z.type === 'pen').length;

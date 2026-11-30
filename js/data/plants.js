@@ -32,8 +32,8 @@ export const DATA = {
     { id: 'dimroot', name: 'Dimroot', kind: 'crop', days: 8, yield: { dimroot: 10 }, minTemp: 2, sow: true, underground: true },
     // W6.1 (EMBERCROWN-WORLD.md 5 P2 row 10; append only): the plants of the region biomes. Trees and wild plants are
     // placed once on a region hold by js/game/world/plants.js seedBiomeFlora from BIOME_FLORA below; realm-less holds
-    // never get them from the map (their sowable crops show in the grow list like any crop). The dye and brewing crops
-    // (woad, madder, hops) yield herbs until W6.2's dyer and brewer items exist.
+    // never get them from the map (their sowable crops show in the grow list like any crop). The dye crops (woad, madder)
+    // feed W6.2a's dyer; hops yield herbs until W6.2b's brewer items exist.
     { id: 'birch', name: 'Birch', kind: 'tree', days: 22, yield: { wood: 16 }, minTemp: -12, sow: false },
     { id: 'yew', name: 'Yew', kind: 'tree', days: 40, yield: { wood: 26 }, minTemp: -4, sow: false },
     { id: 'willow', name: 'Willow', kind: 'tree', days: 20, yield: { wood: 18 }, minTemp: -2, sow: false },
@@ -51,8 +51,8 @@ export const DATA = {
     { id: 'bellcap', name: 'Bellcap', kind: 'tree', days: 28, yield: { wood: 20 }, minTemp: 2, sow: false, underground: true },
     { id: 'barley', name: 'Barley', kind: 'crop', days: 9, yield: { grain: 11 }, minTemp: 1, sow: true },
     { id: 'turnip', name: 'Turnip', kind: 'crop', days: 7, yield: { greens: 9 }, minTemp: -2, sow: true },
-    { id: 'woad', name: 'Woad', kind: 'crop', days: 11, yield: { herbs: 4 }, minTemp: 2, sow: true },
-    { id: 'madder', name: 'Madder', kind: 'crop', days: 12, yield: { herbs: 4 }, minTemp: 6, sow: true },
+    { id: 'woad', name: 'Woad', kind: 'crop', days: 11, yield: { woad: 4 }, minTemp: 2, sow: true },
+    { id: 'madder', name: 'Madder', kind: 'crop', days: 12, yield: { madder: 4 }, minTemp: 6, sow: true },
     { id: 'hops', name: 'Hops', kind: 'crop', days: 10, yield: { herbs: 4 }, minTemp: 4, sow: true },
   ],
 };

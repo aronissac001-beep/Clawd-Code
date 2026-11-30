@@ -41,5 +41,26 @@ export const DATA = {
       flags: ['shell'], mods: [{ key: 'heat.room', op: 'add', value: 4 }], art: 'house', stage: '2', text: 'Stone walls and a slate roof: it does not burn, and it stays 4 C warmer.' },
     { id: 'cradle', name: 'Cradle', cat: 'housing', kind: 'furniture', size: [1, 1], band: 'village', comfort: 50, flags: ['flammable'], art: 'bed', stage: '2',
       text: 'For the children of the hold, when births are on (a later setting).' },
+    // ---- W6.3 (EMBERCROWN-WORLD.md 5 P2 row 14): furniture. Built in place (constructs), so no item or recipe is needed.
+    // The bathing pool (flag 'bath') refills the damp need of whoever stands in or beside it (B rooms.js bathAt), and a
+    // room with one is a Bathhouse (role 'bath', civic.js). An icon stands in as art until D registers struct.<id>. ----
+    { id: 'bathpool', name: 'Bathing pool', cat: 'housing', kind: 'construct', size: [2, 2], cost: { block: 40 }, work: 240, hp: 800, band: 'hamlet', tech: 'masonry',
+      beauty: 2, flags: ['bath'], art: 'wx.drizzle', stage: '2',
+      text: 'A stone basin of warm water. Standing in or beside it keeps damp skin wet; a room with one is a bathhouse.' },
+    { id: 'hammock', name: 'Hammock', cat: 'housing', kind: 'construct', size: [1, 2], cost: { cloth: 10, wood: 4 }, work: 40, hp: 60, band: 'camp', comfort: 50,
+      roomRole: 'bedroom', cap: 1, flags: ['bed', 'flammable'], mods: [{ key: 'need.rest.restore', op: 'pct', value: -15 }], art: 'bed', stage: '2',
+      text: 'Cloth slung between two posts: rest at 85% speed, and cheap to hang.' },
+    { id: 'nookbed', name: 'Nook bed', cat: 'housing', kind: 'construct', size: [1, 2], cost: { block: 20, cloth: 4 }, work: 120, hp: 400, band: 'hamlet', comfort: 70,
+      needs: ['wallAdjacent'], roomRole: 'bedroom', cap: 1, beauty: 1, flags: ['bed'], art: 'bed', stage: '2',
+      text: 'A bed cut into the wall with a curtain across: snug, and it does not burn.' },
+    { id: 'hearthniche', name: 'Hearth niche', cat: 'housing', kind: 'construct', size: [1, 1], cost: { block: 20 }, work: 90, hp: 500, band: 'camp', needs: ['wallAdjacent'],
+      light: { lvl: 1, r: 2, fuel: { k: 'wood', perDay: 2 } }, heat: 60, beauty: 1, flags: ['light'], art: 'flame', stage: '2',
+      text: 'A small fire set into a wall: it warms and lights a bedroom on 2 wood a day. It smokes like any fire.' },
+    { id: 'feltrug', name: 'Felt rug', cat: 'housing', kind: 'construct', size: [2, 1], cost: { cloth: 12 }, work: 30, hp: 40, band: 'hamlet', beauty: 3, comfort: 20,
+      flags: ['flammable'], art: 'floor', stage: '2', text: 'Pressed wool on a cold floor: beauty and comfort.' },
+    { id: 'reedscreen', name: 'Reed screen', cat: 'housing', kind: 'construct', size: [1, 1], cost: { wood: 8 }, work: 20, hp: 40, band: 'camp', beauty: 1,
+      flags: ['flammable'], art: 'wall', stage: '2', text: 'A woven screen that gives a corner some privacy.' },
+    { id: 'shellbasin', name: 'Shell basin', cat: 'housing', kind: 'construct', size: [1, 1], cost: { block: 10, shell: 4 }, work: 60, hp: 200, band: 'village', beauty: 3,
+      art: 'relic', stage: '2', text: 'A washstand inlaid with polished shell plates.' },
   ],
 };

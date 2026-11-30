@@ -27,6 +27,8 @@ import { STONES, DEPOSITS } from '../../data/worldgen.js';
 import { DATA as MATERIALS } from '../../data/materials.js';
 import { PAL, STONE_RAMP, ORE_PX, rampOf } from './palette.js';
 import { TRACK_ARTS } from './vertical.js';
+import { CHAIN_ARTS } from './kit2.js';
+import { W6_ARTS } from './kit.js';
 
 /** L.mat order (index = layer value); '' is no stone. */
 export const STONE_IDS = STONES;
@@ -154,6 +156,9 @@ STAGEZ2.push(['pump', 'pump', 'stone', 1, 1], ['floodgate', 'sluice', 'stone', 1
 for (const [id, base, tint, w, h] of STAGEZ2) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 // W6.6 mine-cart line (vertical.js TRACK_PARTS)
 for (const [id, base, tint, w, h] of TRACK_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+// W6.2a chain workshops (kit2.js) and W6.3 furniture and air structures (kit.js)
+for (const [id, base, tint, w, h] of CHAIN_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+for (const [id, base, tint, w, h] of W6_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 /** Stage 2 floors (the floor layer): road, bridge, tiled and carpet floors (ground.js paints them). */
 for (const [id, base, tint, label] of [['road', 'cobbles', 'stone', 'Road'], ['bridge', 'deck', 'wood', 'Bridge'], ['f_brick', 'bricks', 'stone', 'Tiled floor'], ['f_carpet', 'carpet', 'wood', 'Carpet']]) {
   add(`struct.${id}`, { kind: 'floor', base, tint, stage: '2', label });

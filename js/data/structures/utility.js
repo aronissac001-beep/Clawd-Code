@@ -60,5 +60,25 @@ export const DATA = {
       flags: ['pump', 'lockable'], art: 'struct.pump', stage: '2',
       text: 'Lifts water one level: it draws from the water under it and pours out on the side it faces. A hauler works it; a water wheel within 6 tiles turns it alone. A lever can lock it.' },
     ...WINCH_ROWS,
+    // ---- W6.3 (EMBERCROWN-WORLD.md 5 P2 row 15, 6.3): air structures. The air sim (B js/game/world/air.js) reads the
+    // flags: 'chimney' (no bench smoke in its 16 x 16 cell), 'vent' (-12 smoke, foul air and firedamp a step from its cell),
+    // 'fan' (pushes its cell's air through open links). 'damplamp' is a sealed lamp: it lights, never ignites firedamp
+    // (no heat and no fuel, so air.js counts no flame) and marks its cell for the firedamp readout (I). 'rod': a
+    // lightning rod (B js/game/world/weather.js strikeCell). ----
+    { id: 'chimney', name: 'Chimney', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 20 }, work: 90, hp: 500, band: 'camp', tech: 'masonry',
+      needs: ['wallAdjacent'], flags: ['chimney'], art: 'tower', stage: '2',
+      text: 'A flue against a workshop wall: the smoke of every forge, kiln and stove in its 16-tile block goes up it to the sky.' },
+    { id: 'ventshaft', name: 'Vent shaft', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 10, wood: 10 }, work: 180, hp: 400, band: 'hamlet', tech: 'supports',
+      flags: ['vent'], art: 'up', stage: '2',
+      text: 'A lined channel to the sky: it draws smoke, foul air and firedamp out of its 16-tile block.' },
+    { id: 'bellowsfan', name: 'Bellows fan', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 20, leather: 8, 'ingot:iron': 4 }, work: 120, hp: 150, band: 'village',
+      tech: 'mechanisms', flags: ['fan', 'flammable'], art: 'wind', stage: '2',
+      text: 'A great crank-worked bellows: it pushes the air of its block through open doors and passages into the next.' },
+    { id: 'damplamp', name: 'Damp lamp', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 4, glass: 2 }, work: 60, hp: 100, band: 'hamlet', tech: 'supports',
+      light: { lvl: 1, r: 2 }, flags: ['damplamp', 'light'], art: 'eye', stage: '2',
+      text: 'A sealed safety lamp: its flame never touches the air, so firedamp cannot catch from it, and it burns red when firedamp gathers.' },
+    { id: 'lightningrod', name: 'Lightning rod', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 10, block: 4 }, work: 90, hp: 300, band: 'hamlet',
+      tech: 'smithing', needs: ['openSky'], flags: ['rod'], art: 'wx.storm', stage: '2',
+      text: 'A tall iron rod grounded in the rock: lightning within 8 tiles strikes it, and nothing burns.' },
   ],
 };

@@ -54,6 +54,9 @@ export const DATA = {
     { id: 'fibre', name: 'Fibre', parent: 'raw' },
     { id: 'herbs', name: 'Herbs', parent: 'raw' },
     { id: 'parts', name: 'Components', parent: 'materials' },
+    // ---- W6.2a (append): the dyer's plants and dyes (no trader sells these leaves: a new leaf never enters a stock roll)
+    { id: 'dyestuff', name: 'Dye plants', parent: 'raw' },
+    { id: 'dyes', name: 'Dyes', parent: 'materials' },
   ],
   item: [
     // ---- Raw (Stage 1a: wood, rough stone as stone piles, ore and coal) ----
@@ -263,6 +266,31 @@ export const DATA = {
       text: 'Shell plates sealed with ember salts: its wearer ignores Sweltering and ember splash.' },
     { id: 'emberhood', name: 'Emberward hood', cat: 'armour', stack: 1, mass: 2, value: 600, mat: 'hide', slot: 'head', wear: { armour: 10, insul: 0 }, tags: ['unique', 'deep'], art: 'shield',
       text: 'The coat\'s hood: the face kept from the ember\'s breath.' },
+    // ---- W6.2a (EMBERCROWN-WORLD.md 5 P2 row 13, append only): the dyer, the apiary, the chandler and the soapworks ----
+    // Every new kind sits in a leaf no trader sells (dyestuff, dyes, parts, meals, goods), so a hold that never builds the
+    // four workshops rolls the same trader stock as before (the legacy-hash rule, 12.1).
+    // The dyer: woad, madder, heather tops and bark steep into four dyes; dye colours cloth ("Dyed", material dye)
+    { id: 'woad', name: 'Woad', cat: 'dyestuff', stack: 75, mass: 1, value: 4, shelfD: 30, art: 'farm', text: 'Woad leaves from the field. A dyer steeps them into blue dye.' },
+    { id: 'madder', name: 'Madder', cat: 'dyestuff', stack: 75, mass: 1, value: 5, shelfD: 40, art: 'farm', text: 'Madder root, dug after its season. A dyer steeps it into red dye.' },
+    { id: 'bluedye', name: 'Blue dye', cat: 'dyes', stack: 50, mass: 1, value: 18, art: 'eye', text: 'Woad blue. One crock colours eight lengths of cloth.' },
+    { id: 'reddye', name: 'Red dye', cat: 'dyes', stack: 50, mass: 1, value: 20, art: 'eye', text: 'Madder red. One crock colours eight lengths of cloth.' },
+    { id: 'yellowdye', name: 'Yellow dye', cat: 'dyes', stack: 50, mass: 1, value: 14, art: 'eye', text: 'Steeped from heather tops and yellowing herbs.' },
+    { id: 'browndye', name: 'Brown dye', cat: 'dyes', stack: 50, mass: 1, value: 10, art: 'eye', text: 'Bark boiled down: the plain brown any hold can make.' },
+    // The apiary: comb frames go out to the hives and come back full; the press parts honey from wax
+    { id: 'hiveframe', name: 'Comb frame', cat: 'parts', stack: 25, mass: 2, value: 12, tags: ['component'], art: 'farm', text: 'A wooden frame for the bees to build comb on.' },
+    { id: 'honeycomb', name: 'Honeycomb', cat: 'parts', stack: 25, mass: 1, value: 20, shelfD: 60, tags: ['component'], art: 'food', text: 'Full comb from the hives. Pressed, it gives honey and beeswax.' },
+    { id: 'honeycake', name: 'Honey cake', cat: 'meals', stack: 10, mass: 1, value: 40, shelfD: 12, food: { kind: 'meal', nutr: 16, joy: 4 }, art: 'food',
+      text: 'Flour and honey baked at the stove: a treat that keeps.' },
+    { id: 'waxtablet', name: 'Wax tablet', cat: 'goods', stack: 10, mass: 1, value: 50, art: 'book', text: 'A wooden frame poured with beeswax: scribes write on it and traders pay for it.' },
+    // The chandler: candles from tallow or wax, rushlights, tapers for the shrines and a hand lamp
+    { id: 'rushlight', name: 'Rushlights', cat: 'parts', stack: 50, mass: 1, value: 3, tags: ['component', 'fuel'], fuel: 20, art: 'flame',
+      text: 'Pith or pine splints dipped in fat: a poor, cheap light.' },
+    { id: 'taper', name: 'Tapers', cat: 'parts', stack: 50, mass: 1, value: 12, tags: ['component'], art: 'flame', text: 'Slim beeswax tapers that burn clean: shrines and rites take them.' },
+    { id: 'scentcandle', name: 'Herb candles', cat: 'parts', stack: 25, mass: 1, value: 20, tags: ['component'], art: 'flame', text: 'Beeswax with herbs worked in: the room it burns in smells of summer.' },
+    { id: 'handlamp', name: 'Hand lamp', cat: 'parts', stack: 10, mass: 1, value: 90, tags: ['component'], art: 'beacon', text: 'A metal lamp with a candle inside, carried by its ring: a light that goes where you go.' },
+    // The soapworks: ash, lye and fat; potash for the glassworks; herb soap for the infirmary
+    { id: 'potash', name: 'Potash', cat: 'parts', stack: 50, mass: 1, value: 8, tags: ['component'], art: 'flame', text: 'Ash boiled down and baked white. Glass melts sooner with it.' },
+    { id: 'herbsoap', name: 'Herb soap', cat: 'parts', stack: 25, mass: 1, value: 16, tags: ['component'], art: 'heart', text: 'Soap with herbs boiled in: the cleanest wash an infirmary can have.' },
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,

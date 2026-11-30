@@ -30,7 +30,7 @@ export const BUILD_TABS = Object.freeze([
   { id: 'defence', label: 'Defence', icon: 'shield', pick: (d) => d.cat === 'defence' && !hasFlag(d, 'light'), help: 'Traps, towers, barricades and the ballista. Hostiles break walls; towers warn earlier.' },
   { id: 'light', label: 'Light', icon: 'flame', pick: (d) => hasFlag(d, 'light') && d.cat !== 'workshops' && !hasFlag(d, 'start'), help: 'The Hollow hate light. Sconces, braziers and lanterns keep dread away and cleanse blight.' },
   { id: 'utility', label: 'Utility', icon: 'gear', pick: (d) => d.cat === 'utility' && notZone(d) && !hasFlag(d, 'start') && !hasFlag(d, 'light'), help: 'Wells, graves, levers, plates and the Waystone. A lever locks the gates and deadfalls linked to it.' },
-  { id: 'civic', label: 'Civic', icon: 'house', pick: (d) => d.cat === 'civic' && d.kind !== 'furniture' && notZone(d), help: 'Shrines, taverns, the trade post and the temple: joy, faith and trade.' },
+  { id: 'civic', label: 'Civic', icon: 'house', pick: (d) => d.cat === 'civic' && d.kind !== 'furniture' && notZone(d) && !hasFlag(d, 'light'), help: 'Shrines, taverns, the trade post and the temple: joy, faith and trade.' },
 ]);
 /** Card icons by def id or flag (icons.js and kit.js glyphs). */
 const DEF_ICON = { wall: 'wall', door: 'door', f_planks: 'floor', f_flag: 'floor', f_brick: 'floor', f_carpet: 'floor', road: 'floor', bridge: 'floor', prop: 'prop', pillar: 'pillar', bed: 'bed', table: 'table', chair: 'chair',
