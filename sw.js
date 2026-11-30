@@ -367,6 +367,7 @@ const FILES = [
   './js/ui/menu.js',
   './js/ui/military.js',
   './js/ui/officesui.js',
+  './js/ui/overlays.js',
   './js/ui/partyui.js',
   './js/ui/peek.js',
   './js/ui/peoplesui.js',

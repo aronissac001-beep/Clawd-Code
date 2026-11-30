@@ -1,5 +1,5 @@
 // Gate check "Phone UI" (doc 14.4, enforced from Stage 1a; owner J; the flows are I's 14.6 acceptance).
-//   node tools/ui-phone.mjs [--browser=webkit|chromium] [--vp=name,...] [--flows=title|sheets|ia-people|ia|cards,settings|front|coach|a11y|w1|worldmap|worlds|embark|prepare|annals|world|all] [--a11y] [--json]
+//   node tools/ui-phone.mjs [--browser=webkit|chromium] [--vp=name,...] [--flows=title|sheets|ia-people|ia|cards,settings|front|coach|a11y|w1|worldmap|worlds|embark|prepare|annals|world|overlays,forecast|all] [--a11y] [--json]
 // W1.10 (EMBERCROWN-WORLD.md 12.3): the new shell is on (flags.js SHELL2). --flows=w1 runs every W1 group (the gate's
 // w1 row); the W1 groups and the Stage 1a/1b flows run at the eight W1 viewports (W1_VPS: the six below plus
 // landscape-left and -right, ?safe=); in the new shell the 1a/1b flows tap Build, Mark (Orders, Zones), People, Hold, World.
@@ -108,6 +108,12 @@ if (flowsArg === 'annals') {
 if (flowsArg === 'world') {
   const { runWorldFlows } = await import('./ui-phone-world.mjs');
   process.exit(await runWorldFlows({ which, only, viewports: VIEWPORTS }));
+}
+// --flows=overlays,forecast (W5.8): the overlay picker and legends, the sky chip, the Sky sheet and the air and storm
+// letters (tools/ui-phone-overlays.mjs); either group alone runs too
+if (['overlays', 'forecast', 'overlays,forecast', 'forecast,overlays'].includes(flowsArg)) {
+  const { runOverlayFlows } = await import('./ui-phone-overlays.mjs');
+  process.exit(await runOverlayFlows({ which, only, viewports: VIEWPORTS, groups: flowsArg.split(',') }));
 }
 const browser = await launch(which);
 if (!browser) { console.log(`ui-phone [${which}]: UNAVAILABLE - Playwright ${which} is not installed; try --browser=chromium`); process.exit(UNAVAILABLE); }
