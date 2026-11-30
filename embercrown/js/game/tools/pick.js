@@ -68,3 +68,11 @@ export function pickAt(s, wx, wy, zoom, prev = null, opt = PICK, z = null) {
   if (z !== null) out.z = z;
   return out;
 }
+
+/** The tile bounds of a selection's highlight: (x, y) widened over `tiles`, a building's footprint (VOXEL indexes; the
+ *  row is (i % PLANE) / W: read as i / W, a bench on level z ran z * H rows down the map). */
+export function footRect(x, y, tiles) {
+  let x0 = x, y0 = y, x1 = x, y1 = y;
+  if (tiles) for (const i of tiles) { const p = i % PLANE, tx = p % W, ty = (p / W) | 0; if (tx < x0) x0 = tx; if (tx > x1) x1 = tx; if (ty < y0) y0 = ty; if (ty > y1) y1 = ty; }
+  return { x0, y0, x1, y1 };
+}

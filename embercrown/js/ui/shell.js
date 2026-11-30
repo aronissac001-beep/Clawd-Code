@@ -40,7 +40,7 @@ import { RES_COLORS } from './icons.js';
 import { SIZES, isLandscape, measureWorld, plannedWorld, safeInsets, sheetCover, keepVisible, centreFor } from './layout.js';
 import { SpeedButton } from './speed.js';
 import { Loupe } from './loupe.js';
-import { TILE, W, H, D, zS, PLANE } from '../game/core/grid.js';
+import { TILE, W, H, D, zS, PLANE, idx } from '../game/core/grid.js';
 import { mountLevels, levelWord } from './levels.js';
 import { levelText } from '../game/tools/levels.js';
 import { dayOf, seasonOf, clockText, SEASONS, SEASON_NAMES, TPS } from '../game/core/time.js';
@@ -48,7 +48,7 @@ import { step } from '../game/core/sim.js';
 import { dispatch, on as onEvent } from '../game/core/events.js';
 import { BUS } from '../game/core/bus.js';
 import { FIX } from '../game/core/schema.js';
-import { pickAt } from '../game/tools/pick.js';
+import { pickAt, footRect } from '../game/tools/pick.js';
 import { tileAt } from '../game/tools/rect.js';
 import { roomAt } from '../game/tools/copy.js';
 import { footprint } from '../game/world/pass.js';
@@ -445,7 +445,7 @@ export function mountShell(root, api) {
     else if (t.building !== undefined && s.bld[t.building]) { const b = s.bld[t.building]; centerOn((b.x + 1) * TILE, (b.y + 1) * TILE); select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
     else if (t.threat) { const v = chipView(s); if (v) { jumpToEdge(ctx, v.view); select({ kind: 'raid', id: v.view.id }); } }
     else if (t.animal !== undefined) { const a = s.anim.find((x) => x.id === t.animal); if (a) { centerOn(a.x, a.y); select({ kind: 'animal', id: a.id }); } }
-    else if (t.zone !== undefined) { const z = s.zones.find((x) => x.id === t.zone); if (z) { for (let i = 0; i < s.L.zone.length; i++) if (s.L.zone[i] === z.id) { centerOn(((i % W) + 0.5) * TILE, (((i / W) | 0) + 0.5) * TILE); break; } select({ kind: 'zone', id: z.id }); } }
+    else if (t.zone !== undefined) { const z = s.zones.find((x) => x.id === t.zone); if (z) { for (let i = 0; i < s.L.zone.length; i++) if (s.L.zone[i] === z.id) { const p = i % PLANE; setZ((i / PLANE) | 0, 'alert'); centerOn(((p % W) + 0.5) * TILE, (((p / W) | 0) + 0.5) * TILE); break; } select({ kind: 'zone', id: z.id }); } }
     else if (t.open) openTarget(t);
     else if (t.tile) {
       // a tile subject (a fire, a rumbling roof, an unburied body): centre on it and show its card
@@ -612,15 +612,16 @@ export function mountShell(root, api) {
     const sel = ui.sel;
     if (sel && sel.kind !== 'colonist' && sel.x !== undefined) {
       // a building's highlight covers its whole footprint (a 2-tile bench, not just its anchor)
-      let x0 = sel.x, y0 = sel.y, x1 = sel.x, y1 = sel.y;
+      // (footprints are voxels: footRect folds them onto the plane; the rect carries its level so it draws only there)
       const b = sel.kind === 'building' && sel.id !== undefined ? s.bld[sel.id] : null;
-      if (b) for (const i of footprint(s, b)) { const tx0 = i % W, ty0 = (i / W) | 0; if (tx0 < x0) x0 = tx0; if (tx0 > x1) x1 = tx0; if (ty0 < y0) y0 = ty0; if (ty0 > y1) y1 = ty0; }
-      r.setOverlay('preview', { rect: { x0, y0, x1, y1 }, ok: true });
+      const rect = footRect(sel.x, sel.y, b ? footprint(s, b) : null);
+      if (deep) rect.z = b ? b.z | 0 : sel.z !== undefined ? sel.z : sel.tile !== undefined ? (sel.tile / PLANE) | 0 : viewZ();
+      r.setOverlay('preview', { rect, ok: true, sel: true });
     }
     else r.setOverlay('preview', null);
     r.setOverlay('zones', ui.panel === 'zones' || (ui.panel === 'mark' && ui.markSeg === 'zones') || (ui.tool && ui.tool.overlay === 'zones') ? true : sel && sel.kind === 'zone' ? sel.id : false);
     // room outlines (Stage 2, by role): every room while building; the selected room, brighter, otherwise
-    const selRoom = sel && sel.tile !== undefined ? roomAt(s, sel.tile) : sel && sel.kind === 'building' && s.bld[sel.id] ? roomAt(s, s.bld[sel.id].y * W + s.bld[sel.id].x) : 0;
+    const selRoom = sel && sel.tile !== undefined ? roomAt(s, sel.tile) : sel && sel.kind === 'building' && s.bld[sel.id] ? roomAt(s, idx(s.bld[sel.id].x, s.bld[sel.id].y, s.bld[sel.id].z | 0)) : 0;
     const building = ui.panel === 'build' || (ui.tool && (ui.tool.kind === 'stamp' || ui.tool.kind === 'paste' || ui.tool.kind === 'place'));
     r.setOverlay('rooms', building ? (selRoom || true) : selRoom || (ov && ov.roomsOn()));
   }

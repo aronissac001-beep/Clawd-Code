@@ -375,7 +375,7 @@ export class Renderer {
     ctx.lowDetail = lod.calm;
     this.weather.update(s, this.time);
     this.weather.drawFire(g, s, view, ctx);
-    this.weather.fireFlames(this.entities.flames);
+    this.weather.fireFlames(this.entities.flames, s);
     if (!lod.calm) this.particles.draw(g, false, view);
     // 3. light texture (fog, roof darkness, ambient, rt.light), flicker, rims
     this.light.flames = this.entities.flames;
