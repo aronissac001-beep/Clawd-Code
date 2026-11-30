@@ -45,6 +45,7 @@ export const EVENTS = Object.freeze({
   // Stage W6.4a (EMBERCROWN-WORLD.md P2 row 16; emitted by people/creed.js)
   rite: ['creed', 'n', 'kept'],                 // a creed's yearly rite was held; n = faithful present
   creedTalk: ['a', 'b', 'creed', 'converted'],  // two colonists talked creed; converted = b took a's creed
+  festival: ['fest', 'q', 'n'],                 // W6.4b: a festival was held; q quality 0-100, n participants
 });
 export const EVENT_NAMES = Object.freeze(Object.keys(EVENTS));
 

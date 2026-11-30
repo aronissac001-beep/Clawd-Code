@@ -147,6 +147,7 @@ const FILES = [
   './js/game/colony/diplomacy.js',
   './js/game/colony/factions.js',
   './js/game/colony/fall.js',
+  './js/game/colony/festivals.js',
   './js/game/colony/index.js',
   './js/game/colony/justice.js',
   './js/game/colony/ledger.js',

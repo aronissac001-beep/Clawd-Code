@@ -65,7 +65,7 @@ test('Z2.1 data: every preference, goal, memory and seizure id names real conten
   for (const g of GOALS) if (g.test.deed) assert.ok(COL_DEEDS.some((d) => d.id === g.test.deed), g.id);
   const tid = new Set(THOUGHTS.thought.map((t) => t.id));
   for (const [a, b] of Object.entries(MEMORY_OF)) { assert.ok(tid.has(a), a); assert.ok(tid.has(b), b); }
-  assert.equal(Object.keys(MEMORY_OF).length, 12, 'the 12 strongest event thoughts leave memories');
+  assert.equal(Object.keys(MEMORY_OF).length, 14, 'the 12 strongest event thoughts leave memories, plus the W6.4b fine and grand festivals');
   for (const id of ['admired_material', 'admired_material_fine', 'sweltering', 'sweltering2', 'heatstroke', 'brooding', 'melancholy', 'memorial_raised', 'goal_met', 'life_unfinished', 'overworked'])
     assert.ok(tid.has(id), id);
   for (const tbl of Object.values(BROODING_DEMAND)) for (const key of Object.keys(tbl)) { const [k, m] = key.split(':'); assert.ok(CONTENT.get('item', k), key); if (m) assert.ok(CONTENT.get('material', m), key); }

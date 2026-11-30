@@ -51,7 +51,7 @@ const stopAll = (s) => { for (const c of s.col) { c.custom = true; c.prio = new 
 // ---- data counts ---------------------------------------------------------------------------------------------
 test('F data: 5 needs, the 24 trait rows (29 traits in pairs), 33 perks, 13 roles, 15 professions, every break', () => {
   assert.deepEqual(CONTENT.all('need').map((n) => n.id), NEED_IDS.slice());
-  assert.equal(CONTENT.all('trait').length, 29, 'the 24 rows of the 4.3 table: 5 rows are pairs (Hardworking / Lazy ...)');
+  assert.equal(CONTENT.all('trait').length, 39, 'the 24 rows of the 4.3 table (5 rows are pairs: Hardworking / Lazy ...) plus the 10 W6.5 realm traits');
   for (const [a, b] of [['hardworking', 'lazy'], ['quick_learner', 'slow'], ['steady', 'volatile'], ['cheerful', 'gloomy'], ['brave', 'craven']]) assert.equal(CONTENT.get('trait', a).excl, b);
   const perkList = CONTENT.all('perk');
   assert.equal(perkList.length, 33);

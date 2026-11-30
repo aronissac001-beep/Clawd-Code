@@ -212,5 +212,45 @@ export const DATA = {
     // festivals (W6 rows; the thoughts land now)
     { id: 'festival_fine', label: 'A fine festival', value: 6, durationH: 72, tags: ['event', 'joy'] },
     { id: 'festival_grand', label: 'A festival to remember', value: 10, durationH: 120, tags: ['event', 'joy'] },
+    // ---- W6.5 (EMBERCROWN-WORLD.md 5 P3 row 22): weather, air and the world's incidents. Felt only in a hold of a world:
+    // the incident ones are given by js/game/threat/incidents.js; the condition ones (durationH 0) by F's hourly
+    // surroundings once its W6.5 request lands (6.2 wet, fog, snow, wind; 6.3 smoke and foul air).
+    // weather (condition)
+    { id: 'soaked', label: 'Soaked', value: -3, durationH: 0, tags: ['weather', 'environment'], text: 'Working out in the rain with nothing to keep it off.' },
+    { id: 'soaked_shy', label: 'Soaked to the bone', value: -6, durationH: 0, tags: ['weather', 'trait'], text: 'Water-shy: rain on the skin is misery.' },
+    { id: 'storm_fear', label: 'Afraid of the storm', value: -5, durationH: 0, tags: ['weather', 'trait'], text: 'Storm-fearful: every thunderclap goes through them.' },
+    { id: 'storm_outside', label: 'Caught in the storm', value: -4, durationH: 0, tags: ['weather', 'environment'] },
+    { id: 'rain_on_roof', label: 'Rain on the roof', value: 1, durationH: 0, tags: ['weather', 'comfort'], text: 'Dry indoors while it pours outside.' },
+    { id: 'warm_in_blizzard', label: 'Warm by the fire in a blizzard', value: 4, durationH: 0, tags: ['weather', 'comfort'] },
+    { id: 'wind_bitter', label: 'A bitter wind', value: -2, durationH: 0, tags: ['weather', 'environment'] },
+    { id: 'mud_trudge', label: 'Trudging through mud', value: -1, durationH: 0, tags: ['weather', 'environment'] },
+    { id: 'fog_bound', label: 'Lost in the fog', value: -2, durationH: 12, tags: ['weather', 'environment'] },
+    { id: 'fog_comfort', label: 'The fog is like home', value: 3, durationH: 12, tags: ['weather', 'trait'], text: 'Fog-born: mist is a blanket.' },
+    { id: 'heat_wilt', label: 'Wilting in the heat', value: -3, durationH: 0, tags: ['weather', 'environment'] },
+    { id: 'cool_cellar', label: 'Cool under the rock', value: 2, durationH: 0, tags: ['weather', 'comfort'], text: 'Underground in a heat wave.' },
+    { id: 'sky_sick_open', label: 'Too much sky', value: -3, durationH: 0, tags: ['trait', 'environment'], text: 'Sky-sick: open ground with nothing overhead.' },
+    // weather (timed)
+    { id: 'first_snow', label: 'The first snow', value: 3, durationH: 24, tags: ['weather', 'joy'] },
+    { id: 'golden_hour', label: 'A golden evening', value: 2, durationH: 4, tags: ['weather', 'beauty'], text: 'Low sun over the land after a clear day.' },
+    { id: 'clear_stars', label: 'A sky full of stars', value: 1, durationH: 8, tags: ['weather', 'beauty'] },
+    { id: 'ash_on_the_wind', label: 'Ash on the wind', value: -2, durationH: 12, tags: ['weather', 'environment'] },
+    { id: 'hail_on_the_fields', label: 'Hail took the crop', value: -3, durationH: 48, tags: ['weather', 'event'] },
+    // air (condition, 6.3)
+    { id: 'smoky_air', label: 'Smoky air', value: -2, durationH: 0, tags: ['air', 'environment'] },
+    { id: 'choking_smoke', label: 'Choking on smoke', value: -6, durationH: 0, tags: ['air', 'environment'], text: 'Thick smoke: get a chimney or a vent in.' },
+    { id: 'foul_air', label: 'Foul air', value: -4, durationH: 0, tags: ['air', 'environment'] },
+    { id: 'fresh_air', label: 'Fresh air at last', value: 3, durationH: 6, tags: ['air', 'environment'], text: 'Out of the smoke and into clean air.' },
+    { id: 'gas_smelled', label: 'Smelled the bad air in time', value: 2, durationH: 24, tags: ['air', 'trait'] },
+    // the world's incidents (timed)
+    { id: 'aurora_awe', label: 'The sky was on fire', value: 5, durationH: 48, tags: ['weather', 'beauty', 'joy'] },
+    { id: 'comet_sign', label: 'The comet is a good sign', value: 4, durationH: 72, tags: ['event', 'reverence'] },
+    { id: 'comet_dread', label: 'The comet bodes ill', value: -3, durationH: 72, tags: ['event'] },
+    { id: 'herd_passed', label: 'The great herd went by', value: 3, durationH: 24, tags: ['event', 'beauty'] },
+    { id: 'tremors', label: 'The ground will not keep still', value: -3, durationH: 24, tags: ['event', 'environment'] },
+    { id: 'locusts', label: 'The locusts took the fields', value: -4, durationH: 72, tags: ['event'] },
+    { id: 'cavern_mist', label: 'Mist from the deep', value: -2, durationH: 12, tags: ['environment', 'dark'] },
+    { id: 'minstrels', label: 'Music and players in the hall', value: 5, durationH: 48, tags: ['event', 'joy'] },
+    { id: 'tithe_paid', label: 'The tithe was taken', value: -1, durationH: 48, tags: ['event', 'v_order'] },
+    { id: 'envoys_quarrel', label: 'Envoys quarrelled under our roof', value: -2, durationH: 24, tags: ['event', 'social'] },
   ],
 };
