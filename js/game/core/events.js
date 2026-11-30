@@ -42,6 +42,9 @@ export const EVENTS = Object.freeze({
   forecast: ['k', 'arrive', 'leave', 'from'], // a storm or blizzard front is forecast (24 h ahead of its arrival)
   lightning: ['i', 'rod'],                    // a strike at tile i; rod = true when a lightning rod took it
   firedamp: ['i', 'cell', 'gas'],             // W5.2 (6.3): a firedamp blast at voxel i in air cell `cell`
+  // Stage W6.4a (EMBERCROWN-WORLD.md P2 row 16; emitted by people/creed.js)
+  rite: ['creed', 'n', 'kept'],                 // a creed's yearly rite was held; n = faithful present
+  creedTalk: ['a', 'b', 'creed', 'converted'],  // two colonists talked creed; converted = b took a's creed
 });
 export const EVENT_NAMES = Object.freeze(Object.keys(EVENTS));
 

@@ -57,6 +57,8 @@ export const DATA = {
     // ---- W6.2a (append): the dyer's plants and dyes (no trader sells these leaves: a new leaf never enters a stock roll)
     { id: 'dyestuff', name: 'Dye plants', parent: 'raw' },
     { id: 'dyes', name: 'Dyes', parent: 'materials' },
+    // ---- W6.2b (append): salted food (no trader sells these leaves: a new leaf never enters a stock roll)
+    { id: 'cured', name: 'Salted', parent: 'food' },
   ],
   item: [
     // ---- Raw (Stage 1a: wood, rough stone as stone piles, ore and coal) ----
@@ -291,6 +293,34 @@ export const DATA = {
     // The soapworks: ash, lye and fat; potash for the glassworks; herb soap for the infirmary
     { id: 'potash', name: 'Potash', cat: 'parts', stack: 50, mass: 1, value: 8, tags: ['component'], art: 'flame', text: 'Ash boiled down and baked white. Glass melts sooner with it.' },
     { id: 'herbsoap', name: 'Herb soap', cat: 'parts', stack: 25, mass: 1, value: 16, tags: ['component'], art: 'heart', text: 'Soap with herbs boiled in: the cleanest wash an infirmary can have.' },
+    // ---- W6.2b (EMBERCROWN-WORLD.md 5 P2 row 13, append only): the papermill, the saltworks, the cooper and the
+    // instrument maker. As in W6.2a every new kind sits in a leaf no trader sells (parts, goods, cured); the
+    // instruments are trade goods listed in INSTRUMENT_KINDS below (K's festivals count them).
+    // The papermill: wood, reed fibre or old cloth beaten to pulp, pulp couched into sheets; ink for the scriptorium
+    { id: 'pulp', name: 'Paper pulp', cat: 'parts', stack: 50, mass: 1, value: 2, tags: ['component'], art: 'crate', text: 'Wood, reed or rags beaten to a wet mash. The papermill couches it into sheets.' },
+    { id: 'paper', name: 'Paper', cat: 'parts', stack: 75, mass: 1, value: 6, tags: ['component'], art: 'book', text: 'Pressed sheets. A scriptorium copies books on paper with less work than on linen.' },
+    { id: 'ink', name: 'Ink', cat: 'parts', stack: 50, mass: 1, value: 5, tags: ['component'], art: 'eye', text: 'Soot or charcoal ground with gum and herbs: the scribe\'s black.' },
+    { id: 'ledger', name: 'Bound ledger', cat: 'goods', stack: 10, mass: 1, value: 160, tags: ['trade'], art: 'book', text: 'Blank pages bound in leather: every trading house wants more of them.' },
+    { id: 'chart', name: 'Drawn chart', cat: 'goods', stack: 1, mass: 1, value: 240, tags: ['unique', 'trade'], art: 'map', text: 'The hold\'s valleys and passes on one sheet: travellers pay well for a good one.' },
+    // The saltworks: brine boiled to salt; salt keeps meat and fish through the winter
+    { id: 'salt', name: 'Salt', cat: 'parts', stack: 75, mass: 1, value: 5, tags: ['component'], art: 'stone', text: 'Brine boiled dry in iron pans. Meat and fish packed in it keep for months.' },
+    { id: 'saltmeat', name: 'Salt meat', cat: 'cured', stack: 75, mass: 1, value: 9, shelfD: 90, food: { kind: 'preserved', nutr: 4 }, art: 'item.meat',
+      text: 'Packed in salt: keeps fifteen times as long as fresh meat.' },
+    { id: 'saltfish', name: 'Salt fish', cat: 'cured', stack: 75, mass: 1, value: 10, shelfD: 75, food: { kind: 'preserved', nutr: 4 }, art: 'food',
+      text: 'Split, salted and dried: a winter store from a summer catch.' },
+    // The cooper: staves and hoops raise barrels; a barrel in the cask stretches one wort to nine drinks, and a
+    // barrel store holds the drink
+    { id: 'stave', name: 'Staves', cat: 'parts', stack: 50, mass: 1, value: 3, tags: ['component'], art: 'lumber', text: 'Riven and shaved boards, curved to stand in a ring.' },
+    { id: 'hoop', name: 'Hoops', cat: 'parts', stack: 50, mass: 1, value: 4, tags: ['component'], art: 'wheel', text: 'Bent withies or iron bands that hold the staves tight.' },
+    { id: 'barrel', name: 'Barrel', cat: 'parts', stack: 10, mass: 4, value: 40, tags: ['component'], art: 'crate', text: 'A tight barrel. In a fermenting cask it holds a larger brew; a barrel store holds drink.' },
+    // The instrument maker: strings, drums, flutes, pipes, harps, fiddles and horns for the music hall and the festivals
+    { id: 'strings', name: 'Strings', cat: 'parts', stack: 50, mass: 1, value: 6, tags: ['component'], art: 'gear', text: 'Twisted flax or dried gut, wound for an instrument.' },
+    { id: 'handdrum', name: 'Hand drum', cat: 'goods', stack: 1, mass: 2, value: 120, tags: ['unique', 'trade'], art: 'trophy', text: 'A hide stretched over a bent wooden frame: it keeps the dance.' },
+    { id: 'boneflute', name: 'Bone flute', cat: 'goods', stack: 1, mass: 1, value: 90, tags: ['unique', 'trade'], art: 'trophy', text: 'A long bone bored with six holes: thin and clear.' },
+    { id: 'reedpipes', name: 'Pipes', cat: 'goods', stack: 1, mass: 1, value: 60, tags: ['unique', 'trade'], art: 'trophy', text: 'A row of wooden pipes bound side by side: any hand can make them.' },
+    { id: 'lapharp', name: 'Lap harp', cat: 'goods', stack: 1, mass: 3, value: 320, tags: ['unique', 'trade'], art: 'trophy', text: 'A small harp held on the knee: the instrument of the feast hall.' },
+    { id: 'fiddle', name: 'Fiddle', cat: 'goods', stack: 1, mass: 2, value: 260, tags: ['unique', 'trade'], art: 'trophy', text: 'Played with a bow: it can lead a whole festival.' },
+    { id: 'brasshorn', name: 'Horn', cat: 'goods', stack: 1, mass: 3, value: 380, tags: ['unique', 'trade'], art: 'trophy', text: 'A coiled metal horn: heard from the far side of the valley.' },
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,
@@ -314,3 +344,5 @@ export const DATA = {
 // Stage Z2.4 items once STAGED: moved into DATA.item above at the Z2 switch (the export stays, empty, for old readers).
 export const STAGED = { item: [] };
 
+/** W6.2b: the instrument maker's goods (all cat 'goods', stack 1, quality-bearing); festival quality counts them. */
+export const INSTRUMENT_KINDS = Object.freeze(['reedpipes', 'handdrum', 'boneflute', 'fiddle', 'lapharp', 'brasshorn']);

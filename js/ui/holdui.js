@@ -13,6 +13,8 @@
 //   openColony(ctx, tab)       the old entry point: with the new shell People, Work, Schedule and Military land
 //                              on the People sheet and the rest here; without it the 8-tab Colony sheet below
 // Strings: the 'hold.*' rows of strings-en.js (G25); the code moved from colonyui.js keeps its words until W7.7.
+// W6.4a: a fifth tab, Creeds, on holds that keep creeds (realm holds: js/game/people/creed.js creedsView): the creeds
+// the hold keeps, their faithful, tenets, shrine and yearly rite, and how many conversion talks there have been.
 // t-keys: hold.tab.* hold.intro.* hold.seg.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
@@ -42,11 +44,15 @@ import { openDead } from './burialui.js';
 import { chipView, jumpToEdge } from './threatui.js';
 import { factionsBlock } from './worldui.js';
 import { STAGE } from './stage.js';
+import { creedRec, creedsView } from '../game/people/creed.js';
 
 const S2 = STAGE !== '1a' && STAGE !== '1b';
 export const HOLD_KEYS = Object.freeze(['overview', 'stock', 'research', 'offices']);
 /** Old Colony tab names (links, the ledger, the coach, the stock chip) to the Hold tab that carries them. */
-const OLD_TO_KEY = { Overview: 'overview', Hold: 'overview', Chronicle: 'overview', Stock: 'stock', Research: 'research', Offices: 'offices', Justice: 'offices', Halls: 'overview' };
+/** The Creeds tab (W6.4a): shown only on a hold that keeps creeds. */
+export const CREEDS_KEY = 'creeds';
+const keysOf = (s) => (creedRec(s) ? [...HOLD_KEYS, CREEDS_KEY] : HOLD_KEYS);
+const OLD_TO_KEY = { Creeds: 'creeds', Overview: 'overview', Hold: 'overview', Chronicle: 'overview', Stock: 'stock', Research: 'research', Offices: 'offices', Justice: 'offices', Halls: 'overview' };
 const PEOPLE_TABS = { People: 'List', Work: 'List', Schedule: 'Schedule', Military: 'List' };
 /** UI memory (never saved): the Offices tab's segment. */
 const mem = { seg: 'offices' };
@@ -54,14 +60,16 @@ const tabLabel = (k) => t('hold.tab.' + k);
 
 /** The Hold sheet. tab: a HOLD_KEYS key or an old Colony tab name. */
 export function openHold(ctx, tab = 'overview', opts = {}) {
-  const want = HOLD_KEYS.includes(tab) ? tab : OLD_TO_KEY[tab] || 'overview';
+  const keys = keysOf(ctx.s);
+  let want = keys.includes(tab) ? tab : OLD_TO_KEY[tab] || 'overview';
+  if (!keys.includes(want)) want = 'overview';
   if (tab === 'Justice' || tab === 'justice') mem.seg = 'justice';
   else if (tab === 'Offices') mem.seg = 'offices';
   // Research and Stock open with their cards first: their paragraph waits behind "?" (11 item 28)
   // (sheet.js seenBefore's record, written here: importing sheet.js would close an import cycle at load)
   if (want === 'research' || want === 'stock') { try { localStorage.setItem('ec2.seen.hold', '1'); } catch (_) { /* private mode */ } }
-  const labels = HOLD_KEYS.map(tabLabel);
-  const keyOf = (lab) => HOLD_KEYS[Math.max(0, labels.indexOf(lab))];
+  const labels = keys.map(tabLabel);
+  const keyOf = (lab) => keys[Math.max(0, labels.indexOf(lab))];
   const ost = { pick: null }, jst = { pick: false };
   // the paragraph of the tab on show: behind "?" after the first visit (G21; 11 item 28)
   const intro = { key: 'hold', get text() { let lab = null; try { lab = ctx.sheets && ctx.sheets.tab(); } catch (_) { lab = null; } return t('hold.intro.' + keyOf(lab || labels[0])); } };
@@ -70,6 +78,7 @@ export function openHold(ctx, tab = 'overview', opts = {}) {
     if (k === 'stock') stockTab(el, ctx);
     else if (k === 'research') researchTab(el, ctx);
     else if (k === 'offices') officesTab(el, ctx, ost, jst);
+    else if (k === CREEDS_KEY) creedsTab(el, ctx);
     else overviewTab(el, ctx);
   }, { tabs: labels, tab: tabLabel(want), crumb: () => t('hold.title'), intro, detent: opts.detent });
   if (tab === 'Chronicle' || tab === 'chronicle') openChronicle(ctx);
@@ -128,6 +137,32 @@ function overviewTab(el, ctx) {
   el.append(line(deeds.length ? t('hold.ov.chronicle', { n: (s.colony.deeds || []).length, m: deeds.length }) : t('hold.chronicle'), 'hold-chronicle', () => openChronicle(ctx)));
   tierBlock(el, ctx);
   seasonBlock(el, ctx, false);
+}
+
+// ---- Creeds (W6.4a; EMBERCROWN-WORLD.md 5 row 16) ---------------------------------------------------------------
+const cap1 = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : '');
+const signed = (n) => (n > 0 ? '+' + n : String(n));
+function creedsTab(el, ctx) {
+  let v = null;
+  try { v = creedsView(ctx.s); } catch (_) { v = null; }
+  if (!v || !v.on) { el.append(h('p.ec-note', { text: t('hold.creeds.none') })); return; }
+  // a fifth tab can sit past the strip's edge (landscape): bring the one on show into view
+  requestAnimationFrame(() => { const on = el.closest('.ec-sheet') && el.closest('.ec-sheet').querySelector('[data-act=sheet-tab].on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  const kept = v.rows.filter((r) => r.faithful.length);
+  el.append(line(t('hold.creeds.summary', { n: kept.length })), line(t('hold.creeds.talks', { n: v.talks, m: v.conv }), 'creed-talks'));
+  if (v.none) el.append(line(t('hold.creeds.unsworn', { n: v.none })));
+  for (const r of v.rows) {
+    const box = h('div.ec-creed', { 'data-creed': r.id });
+    box.append(banner(r.id === 'hearth' ? 'flame' : 'book', cap1(r.name) + (r.liege ? ' ' + t('hold.creeds.liegeMark') : '')),
+      h('p.ec-bio-d', { text: r.text }));
+    const facts = h('div.ec-facts');
+    facts.append(h('div.ec-fact', null, h('span', { text: t('hold.creeds.faithful') }), h('b', { text: r.faithful.length ? r.faithful.join(', ') : t('hold.creeds.nobody') })),
+      h('div.ec-fact', null, h('span', { text: t('hold.creeds.shrine') }), h('b', { text: r.shrine ? r.shrineName : t('hold.creeds.noShrine', { name: r.shrineName }) })),
+      h('div.ec-fact', null, h('span', { text: t('hold.creeds.rite') }), h('b', { text: t('hold.creeds.riteOn', { name: r.rite.name, day: r.day }) })));
+    for (const tn of r.tenets) facts.append(h('div.ec-fact', { title: tn.label }, h('span', { text: tn.text }), h('b', { text: t('hold.creeds.mood', { v: signed(tn.value) }) })));
+    box.append(facts);
+    el.append(box);
+  }
 }
 
 /** The tier and the next one; the Hearth and its upgrade; wealth (the old Hold tab's blocks). */

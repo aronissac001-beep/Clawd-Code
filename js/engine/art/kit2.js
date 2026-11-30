@@ -592,6 +592,48 @@ export const PARTS2 = {
       p.vl(4, -6, 4, P.bone); p.px(4, -7, P.flame); p.px(4, -8, P.gold);
       return;
     }
+    // W6.2b. papermill: a pulp vat with a mould screen, a screw press, sheets drying on a line; saltworks: a brick
+    // hearth under a wide iron pan heaped white, a brine pump post, salt cones; cooper: hooped barrels on a bench,
+    // staves leaning; luthier: a harp and a drum on the bench, a fiddle and pipes on wall pegs.
+    if (k === 'papermill') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      p.ellipse(8, Hh - 12, 7, 5, dw[1]); p.rect(1, Hh - 14, 15, 6, dw[1]); p.hl(1, Hh - 14, 15, dw[2]); p.hl(1, Hh - 11, 15, P.slate1);
+      p.ellipse(8, Hh - 14, 6, 2, P.tan); p.px(6, Hh - 15, P.bone); p.px(10, Hh - 14, P.sand);
+      p.rect(4, Hh - 21, 8, 5, w[0]); p.rect(5, Hh - 20, 6, 3, P.mist);
+      const px0 = W - 14; p.vl(px0, Hh - 24, 18, w[1]); p.vl(px0 + 10, Hh - 24, 18, w[1]); p.hl(px0, Hh - 24, 11, w[2]);
+      p.vl(px0 + 5, Hh - 23, 8, RAMP.iron[2]); p.hl(px0 + 2, Hh - 23, 7, RAMP.iron[1]); p.rect(px0 + 1, Hh - 14, 9, 6, P.bone); p.hl(px0 + 1, Hh - 11, 9, P.mist);
+      p.hl(1, -8, W - 2, w[0]);
+      for (let x = 3; x < W - 4; x += 6) { p.rect(x, -7, 4, 6, P.bone); p.hl(x, -7, 4, P.mist); p.px(x + 1, -7, P.slate2); }
+      return;
+    }
+    if (k === 'saltworks') {
+      block(p, 1, Hh - 12, W - 12, 10, RAMP.granite); p.rect(4, Hh - 6, 5, 3, P.night); p.px(6, Hh - 5, P.flame); p.px(13, Hh - 5, P.orange); p.rect(11, Hh - 6, 5, 3, P.night); p.px(13, Hh - 4, P.flame);
+      p.rect(0, Hh - 15, W - 10, 3, RAMP.iron[1]); p.hl(0, Hh - 15, W - 10, RAMP.iron[2]);
+      p.ellipse(8, Hh - 16, 5, 2, P.mist); p.ellipse(15, Hh - 16, 3, 1, P.bone); p.px(7, Hh - 18, P.bone); p.px(5, Hh - 21, P.slate3); p.px(12, Hh - 24, P.mist);
+      const ux = W - 7; p.vl(ux, Hh - 26, 22, w[1]); p.vl(ux + 1, Hh - 26, 22, w[0]); p.line(ux - 4, Hh - 28, ux + 5, Hh - 24, RAMP.iron[2]);
+      p.rect(ux - 2, Hh - 5, 6, 3, w[0]); p.hl(ux - 2, Hh - 5, 6, P.water);
+      for (const [x, y] of [[3, Hh - 3], [W - 13, Hh - 3]]) { p.hl(x, y, 5, P.bone); p.hl(x + 1, y - 1, 3, P.mist); p.px(x + 2, y - 2, P.mist); }
+      return;
+    }
+    if (k === 'cooper') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      const barrel = (x, y, h) => { p.rect(x, y, 8, h, w[1]); p.vl(x, y, h, w[0]); p.vl(x + 7, y, h, w[0]); p.vl(x + 3, y, h, w[2]);
+        p.hl(x, y + 1, 8, RAMP.iron[1]); p.hl(x, y + h - 2, 8, RAMP.iron[1]); p.ellipse(x + 3, y, 3, 1, dw[1]); };
+      barrel(3, Hh - 17, 11); barrel(13, Hh - 15, 9);
+      for (let i = 0; i < 4; i++) p.line(W - 9 + i * 2, Hh - 6, W - 7 + i * 2, -6 + i, w[i & 1 ? 1 : 2]);
+      p.ellipse(W - 4, -2, 3, 3, RAMP.iron[1]); p.ellipse(W - 4, -2, 2, 2, P.night);
+      return;
+    }
+    if (k === 'luthier') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      p.line(4, Hh - 7, 4, -6, dw[1]); p.line(4, -6, 12, -2, dw[1]); p.line(12, -2, 10, Hh - 7, w[2]); p.hl(4, Hh - 7, 7, dw[1]);
+      for (let x = 6; x < 11; x += 2) p.vl(x, -3 + ((x - 4) >> 1), Hh - 4 - ((x - 4) >> 1), P.bone);
+      p.ellipse(19, Hh - 10, 4, 2, P.tan); p.rect(15, Hh - 10, 9, 4, w[1]); p.hl(15, Hh - 7, 9, P.danger); p.ellipse(19, Hh - 10, 4, 1, P.sand);
+      p.hl(W - 8, -9, 6, w[0]); p.px(W - 6, -8, P.slate2);
+      p.ellipse(W - 5, 0, 2, 3, w[2]); p.ellipse(W - 5, -4, 2, 2, w[2]); p.vl(W - 5, -9, 6, dw[1]); p.vl(W - 5, -3, 3, P.ink);
+      for (let i = 0; i < 4; i++) p.vl(W - 14 + i, -6, 5 - i, P.gold);
+      return;
+    }
     // soapworks: a brick hearth under a copper, soap cakes on a board, an ash tub
     block(p, 2, Hh - 16, 12, 14, RAMP.granite); p.rect(5, Hh - 7, 6, 4, P.night); p.px(7, Hh - 5, P.flame); p.px(8, Hh - 6, P.orange);
     p.ellipse(8, Hh - 17, 6, 3, cu[1]); p.hl(3, Hh - 18, 11, cu[2]); p.ellipse(8, Hh - 18, 5, 1, P.tan); p.px(6, Hh - 22, P.mist); p.px(9, Hh - 25, P.slate3);
@@ -599,9 +641,11 @@ export const PARTS2 = {
     p.ellipse(W - 6, Hh - 4, 4, 3, dw[1]); p.ellipse(W - 6, Hh - 6, 3, 1, P.slate2);
   },
 };
-/** W6.2a: the chain workshops' art keys, [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
+/** W6.2a and W6.2b: the chain workshops' art keys, [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
 export const CHAIN_ARTS = Object.freeze([['dyer', 'chainshop', 'wood', 2, 2], ['apiary', 'chainshop', 'wood', 2, 2], ['chandler', 'chainshop', 'wood', 2, 1],
-  ['soapworks', 'chainshop', 'stone', 2, 2]]);
+  ['soapworks', 'chainshop', 'stone', 2, 2],
+  // W6.2b
+  ['papermill', 'chainshop', 'wood', 2, 2], ['saltworks', 'chainshop', 'stone', 2, 2], ['cooper', 'chainshop', 'wood', 2, 1], ['luthier', 'chainshop', 'wood', 2, 1]]);
 
 /** Live flames on Stage 2 kits: [x, y, r] in world units from the footprint's top-left (kit.FLAME_AT form). */
 export const FLAME_AT2 = {

@@ -194,6 +194,7 @@ const FILES = [
   './js/game/people/breaks.js',
   './js/game/people/coldeeds.js',
   './js/game/people/colonists.js',
+  './js/game/people/creed.js',
   './js/game/people/death.js',
   './js/game/people/defs.js',
   './js/game/people/draft.js',
