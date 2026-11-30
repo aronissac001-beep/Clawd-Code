@@ -269,7 +269,9 @@ export class TerrainLayer {
     if (se === this.season) return false;
     this.season = se; SEASON = se;
     if (this.s && this.ph) {
-      if (this.d3) { for (const [z, l] of this.lvls) if (l.ph) this.buildPlaceholder(z); }
+      if (this.d3) { // a snapshot of the levels: buildPlaceholder re-inserts each one (LRU touch), so walking the live
+        // Map would revisit them forever (the day-10 season-change freeze)
+        for (const z of [...this.lvls.keys()]) { const l = this.lvls.get(z); if (l && l.ph) this.buildPlaceholder(z); } }
       else this.buildPlaceholder();
     }
     return true;
