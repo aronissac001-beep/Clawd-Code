@@ -77,10 +77,10 @@ export const START_FIT = Object.freeze({
  * ceil(days x band x nutrDay / perUnit), band = the start preset's band size (`band` when unknown); perUnit is the
  * item's nutrition (items.js hearthroot nutr 4). A region that opens in its growing season gets nothing.
  * (BIOME2) harvestDays: the first growing day is a sowing day, not a meal; the first hearthroot is ripe 6 days later
- * (plants.js hearthroot days), so a cold region's kit also covers those days (read by provisionDays once B adds it:
- * `wait + (wait > 0 ? K.harvestDays | 0 : 0)`); maxDays rises to 22 so a frigid region keeps the whole wait.
+ * (plants.js hearthroot days), so a cold region's kit also covers those days (read by provisionDays once B adds it, with maxDays 22:
+ * `wait + (wait > 0 ? K.harvestDays | 0 : 0)`).
  */
-export const EMBARK_KIT = Object.freeze({ item: 'hearthroot', perUnit: 4, nutrDay: 32, maxDays: 22, harvestDays: 6, droughtRain: 30, droughtDays: 5, band: 3 });
+export const EMBARK_KIT = Object.freeze({ item: 'hearthroot', perUnit: 4, nutrDay: 32, maxDays: 16, harvestDays: 6, droughtRain: 30, droughtDays: 5, band: 3 });
 
 /**
  * Region-hold guarantees beyond GEN3's (BIOME step; read by js/game/world/mapgen3.js generateBelow on a region hold
@@ -91,10 +91,11 @@ export const EMBARK_KIT = Object.freeze({ item: 'hearthroot', perUnit: 4, nutrDa
  */
 // (BIOME2) len 16, was 10: the two guaranteed veins gave about 20 iron ore, 16 ingots once smelted (10 ore make 8), under
 // the Banked Hearth's 20, so a hold whose only iron they were never banked its Hearth nor reached Hamlet (realm 2:23,22,
-// fen: 16 ingots and 4 ore from day 15 to day 60, 9 colonists).
+// fen: 16 ingots and 4 ore from day 15 to day 60, 9 colonists). ironOutcrop len 10, was 6: a waterlogged fen digs no
+// stair (the aquifer floods it), so the surface vein is all the iron it can reach without a trader.
 // ironOutcrop: the same on the surface level (massif rock), for a hold whose bot or player has no stair shaft yet (a
 // thin massif over the aquifer: realm 2:23,22, fen, bought its first iron on day 40).
 export const REGION_GUARANTEE = Object.freeze({
   ironNear: Object.freeze({ r: 16, levels: Object.freeze([-6, -2]), len: 16, minR: 5 }),
-  ironOutcrop: Object.freeze({ r: 20, levels: Object.freeze([0, 0]), len: 6, minR: 6 }),
+  ironOutcrop: Object.freeze({ r: 20, levels: Object.freeze([0, 0]), len: 10, minR: 6 }),
 });
