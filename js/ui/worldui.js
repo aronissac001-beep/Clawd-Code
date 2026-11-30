@@ -81,7 +81,7 @@ function mapTab(el, ctx, showSite) {
   const s = ctx.s, R = holdRealm(s, rerender(ctx, 'map'));
   if (R.status !== 'ready') { realmNote(el, R); return; }
   const realm = R.realm, n = realm.n, T = realm.tables || {};
-  const host = h('div.ec-world-map', { style: { position: 'relative', height: 'clamp(240px, 58vh, 480px)', minHeight: '240px', margin: '0 -4px' } });
+  const host = h('div.ec-world-map', { style: { position: 'relative', height: 'clamp(240px, 58vh, 480px)', minHeight: '240px' } });
   const peek = h('div.ec-world-peek', { 'aria-live': 'polite', style: { display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '8px' } });
   el.append(host, peek);
   const home = { rx: s.realm.rx | 0, ry: s.realm.ry | 0 };

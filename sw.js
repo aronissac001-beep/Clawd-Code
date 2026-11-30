@@ -278,6 +278,7 @@ const FILES = [
   './js/game/tools/stamp.js',
   './js/game/work/addons.js',
   './js/game/work/bills.js',
+  './js/game/work/carts.js',
   './js/game/work/construct.js',
   './js/game/work/filth.js',
   './js/game/work/givers/animals.js',

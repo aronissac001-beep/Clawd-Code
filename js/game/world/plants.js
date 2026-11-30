@@ -62,6 +62,16 @@
 //                         lichen and dimroot in the Mere), a pure function of the seed and the world, written once by
 //                         js/game/animals/caverns.js (its herd record keeps the flag). Returns the count planted.
 //   plantYield            also carries the plant's material (greyshank: shankwood) as `mat`.
+//
+// Biome flora (W6.1; EMBERCROWN-WORLD.md 5 P2 row 10; data js/data/plants.js BIOME_FLORA):
+//   holdBiome(s)          the region biome id of a hold founded in the world (s.realm.embark.biome, an id or a realm
+//                         biome index), or null: realm-less holds and migrated holds (embark.pinned, G27: their map is
+//                         the old one) have none, and nothing here touches them (the legacy-hash rule).
+//   seedBiomeFlora(s)     once per region hold (js/game/animals/spawn.js keeps the flag on its first animal tick): the
+//                         surface trees mapgen3 planted are drawn again from the biome's tree weights, the biome's wild
+//                         plants take free ground of their habitat, and the caverns get REGION_CAVE_FLORA (bellcap on
+//                         cave moss, emberbloom beside lava and ember). Pure: hashes of (voxel, seed), never s.rng.
+//                         Returns the count of plants placed or redrawn.
 
 import { W, H, N, D, PLANE, CW, CH, CLUSTER, CLUSTERS, TER, TER_FERTILE, ROOF, zS } from '../core/grid.js';
 import { seedOf } from '../core/rand.js';
@@ -76,6 +86,8 @@ import { worldStage2 } from './worldrec.js';
 import { growthPct, growingSeasonOf, seasonBase, weatherV2 } from './weather.js';
 import { WORLD, GEN3 } from '../../data/worldgen.js';
 import { installSeeps } from './seeps.js';
+import { BIOME_FLORA, REGION_CAVE_FLORA, FLORA_CLEAR } from '../../data/plants.js';
+import { REALM_BIOMES } from '../../data/realm/biomes.js';
 
 /** W5.1 (EMBERCROWN-WORLD.md 6.2): growth a crop loses per day of frost (tile under its minTemp) in Thaw or Highsun. */
 export const FROST = Object.freeze({ perDay: 64 });
@@ -88,7 +100,7 @@ export const GROW = Object.freeze({ seedPermille: 2, chopWork: 30, minChopWork: 
 export const CAVE = Object.freeze({
   spreadPermille: 2, clusterMax: 16,
   spread: Object.freeze({ glowcap: 'moss', greyshank: 'moss', merereed: 'shore', lichen: 'cliff' }),
-  mat: Object.freeze({ greyshank: 'shankwood' }),
+  mat: Object.freeze({ greyshank: 'shankwood', bellcap: 'shankwood' }),
   flora: Object.freeze({
     hollows: Object.freeze([['greyshank', 'moss', 25]]),
     mere: Object.freeze([['merereed', 'shore', 300], ['lichen', 'cliff', 60], ['dimroot', 'floor', 25]]),
@@ -351,3 +363,78 @@ export function installPlants() {
 export const growingSeason = (s) => growingSeasonOf(s);
 /** True on a day of the hold's growing season (daytime base >= WORLD.weather.climate.growMin). */
 export const inGrowingSeason = (s, tick = s.tick) => seasonBase(s, tick) >= WORLD.weather.climate.growMin;
+
+// ---- Biome flora (W6.1) -------------------------------------------------------------------------------------
+/** The hold's region biome id, or null (realm-less, or a migrated hold pinned to a region: G27). */
+export function holdBiome(s) {
+  const e = s && s.realm && s.realm.embark;
+  if (!e || e.pinned) return null;
+  const b = e.biome;
+  if (typeof b === 'number') { const row = REALM_BIOMES[b]; return row ? row.id : null; }
+  return typeof b === 'string' && BIOME_FLORA[b] ? b : null;
+}
+const isWaterT = (t) => t === TER.SHALLOW || t === TER.DEEP;
+const GROUND = new Set([TER.GRASS, TER.MEADOW, TER.DIRT, TER.SAND, TER.RICH, TER.MARSH, TER.MOSS, TER.ROUGH]);
+/** Does voxel j (plane x, y) touch (4 sides, same level) a voxel for which pred(k) holds? */
+function touches(x, y, j, pred) {
+  return (x > 0 && pred(j - 1)) || (x < W - 1 && pred(j + 1)) || (y > 0 && pred(j - W)) || (y < H - 1 && pred(j + W));
+}
+/** Is free voxel j ground of a flora habitat (js/data/plants.js BIOME_FLORA)? `open` is its open sky. */
+function floraHabitat(s, j, hab, x, y, open) {
+  const L = s.L, t = L.terrain[j];
+  if (!GROUND.has(t) || waterAt(s, j)) return false;
+  if (hab === 'heat') return touches(x, y, j, (k) => L.terrain[k] === TER.LAVA || (!!L.fluid && (L.fluid[k] & FL.EMBER) !== 0 && (L.fluid[k] & FL.DEPTH) !== 0));
+  if (hab === 'moss') return !open && t === TER.MOSS;
+  if (!open) return false;
+  switch (hab) {
+    case 'grass': return t === TER.GRASS || t === TER.MEADOW;
+    case 'dry': return t === TER.DIRT || t === TER.SAND || t === TER.GRASS;
+    case 'sand': return t === TER.SAND;
+    case 'marsh': return t === TER.MARSH;
+    case 'wet': return t === TER.MARSH || (t !== TER.MOSS && t !== TER.ROUGH && touches(x, y, j, (k) => isWaterT(L.terrain[k]) || waterAt(s, k)));
+    default: return false;
+  }
+}
+/** A [id, weight] list's pick for hash h (null for an empty list). */
+function pickWeighted(rows, h) {
+  let tot = 0;
+  for (const [, w] of rows) tot += w;
+  if (!tot) return null;
+  let r = h % tot;
+  for (const [id, w] of rows) { r -= w; if (r < 0) return id; }
+  return rows[0][0];
+}
+/** The biome flora of a region hold, once (see the header). Returns the count of plants placed or redrawn. */
+export function seedBiomeFlora(s) {
+  const b = holdBiome(s), F = b ? BIOME_FLORA[b] : null;
+  if (!F) return 0;
+  const L = s.L, sd = seedOf(s.seed) ^ 0x1f83d9ab, oak = plantCode('oak'), pine = plantCode('pine');
+  const trees = F.trees && F.trees.length ? F.trees.map(([id, w]) => [plantCode(id), w]).filter(([c]) => c > 0) : null;
+  const wild = [...F.wild, ...REGION_CAVE_FLORA].map(([id, hab, pm]) => [plantCode(id), hab, pm]).filter(([c]) => c > 0);
+  const hb = s.colony && s.colony.hearth && s.colony.hearth.id !== null && s.bld ? s.bld[s.colony.hearth.id] : null;
+  const hx = hb ? hb.x + 1 : -999, hy = hb ? hb.y + 1 : -999;
+  let n = 0;
+  for (let z = 0; z < D; z++) {
+    const base = z * PLANE;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = base + y * W + x, code = L.plant[i];
+      const open = D > 1 ? coverAt(s, i) === 0 : L.roof[i] === ROOF.OPEN;
+      if (code) {
+        if (trees && open && (code === oak || code === pine)) {
+          const k = pickWeighted(trees, hashT(i, sd));
+          if (k && k !== code) { setPlant(s, i, k, L.growth[i]); n++; }
+        }
+        continue;
+      }
+      if (!wild.length || Math.abs(x - hx) <= FLORA_CLEAR && Math.abs(y - hy) <= FLORA_CLEAR) continue;
+      if (L.floor[i] || L.zone[i] || L.desig[i] || s.rt.occ[i] >= 0 || s.rt.itemAt[i] >= 0) continue;
+      let r = hashT(i, sd ^ 0x5be0cd19) % 1000;
+      for (const [c, hab, pm] of wild) {
+        if (r >= pm) { r -= pm; continue; }
+        if (floraHabitat(s, i, hab, x, y, open)) { const h = hashT(i, sd ^ 0x510e527f); setPlant(s, i, c, h & 1 ? 255 : 128 + ((h >>> 1) & 127)); n++; }
+        break;
+      }
+    }
+  }
+  return n;
+}

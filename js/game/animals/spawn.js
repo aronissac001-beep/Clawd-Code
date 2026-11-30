@@ -16,6 +16,11 @@
 //   - K's saved record s.colony.herd = { seeded, born } (created on the first Stage 2 animal tick); Z2.7 adds
 //     herd.cav = { seeded, flora } for cavern life (caverns.js). The surface wildMax counts herd animals only.
 // Tuning lives here until G moves it into js/data/balance.js (an open issue for G).
+//
+// W6.1 (EMBERCROWN-WORLD.md 5 P2 rows 10-11): a hold founded in a world region (plants.holdBiome) draws its wild groups
+// from its biome's row of js/data/animals.js BIOME_FAUNA (its first herds too), and its first animal tick also plants
+// the biome flora (plants.seedBiomeFlora; herd.bio keeps the count). Realm-less and migrated holds keep ANIMALS.weights
+// and draw exactly as before (the legacy-hash rule); so does a greenvale region, whose row is today's table.
 
 import { newAnimal } from '../core/schema.js';
 import { nextId } from '../core/state.js';
@@ -28,12 +33,22 @@ import { endJobsOn } from '../work/reserve.js';
 import { keyAnim } from '../work/jobs.js';
 import { cancelPath } from '../systems/pathing.js';
 import { isCaveDweller } from './caverns.js';
+import { holdBiome, seedBiomeFlora } from '../world/plants.js';
+import { BIOME_FAUNA } from '../../data/animals.js';
 
 export const ANIMALS = Object.freeze({
   wildMax: 16, spawnHour: 8, spawnEveryD: 2,
   weights: [['deer', 26], ['hare', 18], ['goat', 18], ['hen', 12], ['sheep', 12], ['boar', 8], ['wolf', 6]],
-  group: { deer: [2, 4], hare: [1, 2], goat: [2, 3], hen: [2, 4], sheep: [2, 3], boar: [1, 1], wolf: [2, 2] },
+  group: { deer: [2, 4], hare: [1, 2], goat: [2, 3], hen: [2, 4], sheep: [2, 3], boar: [1, 1], wolf: [2, 2],
+    // W6.1 kinds (appended)
+    heron: [1, 2], fen_toad: [2, 4], mere_eel: [1, 3], marsh_boar: [1, 2], moor_grouse: [2, 4], steppe_pony: [2, 4], rock_goat: [2, 3],
+    hawk: [1, 1], tundra_elk: [2, 3], pack_wolf: [3, 4], salt_lizard: [1, 3], ash_beetle: [2, 3], longhorn: [2, 3], mule: [1, 2],
+    dog: [1, 2], cat: [1, 1] },
 });
+/** The wild-group weights of a hold: its region biome's row (W6.1), else today's ANIMALS.weights. */
+export const spawnWeights = (s) => { const b = holdBiome(s), F = b && BIOME_FAUNA[b]; return F ? F.wild : ANIMALS.weights; };
+/** The kinds of a hold's first herds (W6.1: the biome row's `first`; today goat then deer). */
+export const firstHerds = (s) => { const b = holdBiome(s), F = b && BIOME_FAUNA[b]; return F && F.first ? F.first : ['goat', 'deer']; };
 
 export const animalById = (s, id) => { for (const a of s.anim) if (a.id === id) return a; return null; };
 export const animalCap = () => bal('caps').animals || 60;
@@ -111,7 +126,7 @@ export function edgeTile(s) {
   return -1;
 }
 function pickKind(s) {
-  const ws = ANIMALS.weights.filter(([k]) => def('animal', k));
+  const ws = spawnWeights(s).filter(([k]) => def('animal', k));
   let tot = 0; for (const [, w] of ws) tot += w;
   if (!tot) return null;
   let r = nextU32(s, 'main') % tot;
@@ -135,7 +150,13 @@ export function wildGroup(s, kind = null) {
 /** Tick system (slot 'animals'): the first herds, then a group every ANIMALS.spawnEveryD days. */
 export function wildSpawnSystem(s) {
   const h = herdRec(s);
-  if (!h.seeded) { h.seeded = 1; wildGroup(s, 'goat'); wildGroup(s, 'deer'); wildGroup(s); return; }
+  if (!h.seeded) {
+    h.seeded = 1;
+    if (holdBiome(s)) h.bio = seedBiomeFlora(s) || 1;   // W6.1: a region hold's biome flora, once
+    for (const k of firstHerds(s)) wildGroup(s, k);
+    wildGroup(s);
+    return;
+  }
   if (s.tick % TICKS_PER_DAY !== ANIMALS.spawnHour * TICKS_PER_HOUR) return;
   if (Math.floor(s.tick / TICKS_PER_DAY) % ANIMALS.spawnEveryD !== 0) return;
   if (herdAnimals(s).length >= ANIMALS.wildMax || atCap(s)) return;

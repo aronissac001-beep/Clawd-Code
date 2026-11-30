@@ -154,3 +154,62 @@ export function voidPattern(g, band, air = false) {
   PATS.set(k, p);
   return p;
 }
+
+// ---- Mine-cart lines (W6.6; EMBERCROWN-WORLD.md 5 P2 row 18): rails, the ramp track, the stop and the cart ----
+// Kit part drawers in native 16 px (p: pixel.js Px; o.mask: N 1, E 2, S 4, W 8 of the line pieces beside it, from
+// js/game/work/carts.js trackMask; o.n > 0: the cart is loaded). Rails run from the middle to each joined side;
+// a lone piece lies north-south. Two iron rails on wooden sleepers; the stop adds a bumper post with a gold
+// plate; the cart is an iron-banded tub on four wheels. Our own art (no reference sprite).
+const RAIL = PAL.slate3, RAIL_D = PAL.slate1, TIE = PAL.umber2, TIE_D = PAL.umber1;
+function rails(p, mask) {
+  const m = mask & 15, ns = m & 5, ew = m & 10;
+  const vRail = (x, y0, y1) => { p.vl(x, y0, y1 - y0, RAIL); p.vl(x + 1, y0, y1 - y0, RAIL_D); };
+  const hRail = (y, x0, x1) => { p.hl(x0, y, x1 - x0, RAIL); p.hl(x0, y + 1, x1 - x0, RAIL_D); };
+  const vTies = (y0, y1) => { for (let y = y0; y < y1; y += 3) { p.hl(2, y, 12, TIE); p.hl(2, y + 1, 12, TIE_D); } };
+  const hTies = (x0, x1) => { for (let x = x0; x < x1; x += 3) { p.vl(x, 2, 12, TIE); p.vl(x + 1, 2, 12, TIE_D); } };
+  const bits = (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3) & 1);
+  if (bits === 2 && ns && ew) {
+    // a turn: two concentric L rails from the vertical side to the horizontal side
+    const n = !!(m & 1), e = !!(m & 2);
+    const yE = n ? 0 : 8, yE1 = n ? 8 : 16, xE = e ? 8 : 0, xE1 = e ? 16 : 8;
+    vTies(yE, yE1); hTies(xE, xE1);
+    const xa = e ? 4 : 10, xb = e ? 10 : 4, yFar = n ? 10 : 4, yNear = n ? 4 : 10;
+    vRail(xa, n ? 0 : yFar, n ? yFar + 2 : 16); hRail(yFar, e ? xa : 0, e ? 16 : xa + 2);
+    vRail(xb, n ? 0 : yNear, n ? yNear + 2 : 16); hRail(yNear, e ? xb : 0, e ? 16 : xb + 2);
+    return;
+  }
+  const doNS = ns || !ew, doEW = !!ew;
+  if (doNS) { vTies(0, 16); }
+  if (doEW) { hTies(0, 16); }
+  if (doNS) { vRail(4, 0, 16); vRail(10, 0, 16); }
+  if (doEW) { hRail(4, 0, 16); hRail(10, 0, 16); }
+  if (doNS && doEW) p.rect(6, 6, 4, 4, TIE_D);   // a junction plate
+}
+export const TRACK_PARTS = Object.freeze({
+  track(p, o) { rails(p, o.mask | 0); },
+  ramptrack(p, o) { rails(p, o.mask | 0); chevron(p, 7, 5, true, MARKS.chevron); },
+  cartstop(p, o) {
+    rails(p, o.mask | 0);
+    p.rect(5, 1, 6, 5, PAL.ink); p.rect(6, 2, 4, 3, PAL.umber3); p.hl(6, 2, 4, PAL.tan);   // the bumper post
+    p.rect(6, 7, 4, 2, PAL.gold); p.px(6, 7, PAL.flame);                                   // its plate
+  },
+  minecart(p, o) {
+    rails(p, o.mask | 0);
+    cartBody(p, (o.n | 0) > 0);
+  },
+});
+function cartBody(p, full) {
+  p.rect(2, 3, 12, 10, PAL.ink);                       // outline
+  p.rect(3, 4, 10, 8, PAL.slate1); p.hl(3, 4, 10, PAL.slate2);
+  p.hl(3, 7, 10, PAL.slate0); p.hl(3, 10, 10, PAL.slate0); // iron bands
+  if (full) { p.rect(4, 4, 8, 3, PAL.stone1); p.px(5, 4, PAL.slate3); p.px(9, 5, PAL.gold); }
+  for (const [x, y] of [[1, 4], [13, 4], [1, 10], [13, 10]]) { p.rect(x, y, 2, 2, PAL.ink); p.px(x, y, RAIL); }   // wheels
+}
+/** The rows D's keys.js registers for the line (id, part, tint, w, h), as its Stage 2 table does. */
+export const TRACK_ARTS = Object.freeze([['track', 'track', 'wood', 1, 1], ['ramptrack', 'ramptrack', 'wood', 1, 1],
+  ['cartstop', 'cartstop', 'wood', 1, 1], ['minecart', 'minecart', 'iron', 1, 1]]);
+/** A cart running on its line (render: between tiles, from carts.js cartAt), drawn at world position (x, y). */
+export function paintCart(g, x, y, full) {
+  const c = tileCanvas(full ? 'v:cart:1' : 'v:cart:0', (p) => cartBody(p, full));
+  g.drawImage(c, Math.round(x), Math.round(y), T, T);
+}

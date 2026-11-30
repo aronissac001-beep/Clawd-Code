@@ -353,7 +353,11 @@ body.land .ec-top-flex { flex: none; }
 body.land .ec-rail { position: static; flex: 1; height: var(--top); padding: 0; background: none; border: 0; }
 body.land .ec-stockstrip { right: calc(var(--sa-r) + var(--side)); }
 body.land .ec-alerts { top: calc(var(--sa-t) + var(--top) + 8px); right: calc(var(--sa-r) + var(--side) + 8px); }
-body.land.has-peek .ec-alerts, body.land.has-panel .ec-alerts { right: calc(var(--sa-r) + var(--side) + var(--panelw) + 8px); }
+body.land.has-panel .ec-alerts { right: calc(var(--sa-r) + var(--side) + var(--panelw) + 8px); }
+/* UIFIX: the landscape peek is a compact card at the bottom right, so with it the stack stays at the right edge, two rows
+   high above the card, and grows leftwards; it never stands mid-map where alertGo and Locate centre their target */
+body.land.has-peek:not(.has-panel) .ec-alerts { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 6px; direction: rtl; }
+body.land.has-peek:not(.has-panel) .ec-alerts > * { direction: ltr; }
 body.land .ec-mapbtn { bottom: calc(var(--sa-b) + 8px); }
 body.land .ec-minimap { bottom: calc(var(--sa-b) + 60px); }
 body.land .ec-hint { top: calc(var(--sa-t) + var(--top) + 8px); left: calc(var(--sa-l) + (100% - var(--sa-l) - var(--sa-r) - var(--side)) / 2); }
@@ -711,7 +715,7 @@ body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger
 .ec-bill-name b { overflow-wrap: anywhere; }
 /* left-handed (A's data-ec-hand): the speed button and the alert stack move to the left */
 :root[data-ec-hand="left"] body:not(.land) .ec-bottom { flex-direction: row-reverse; }
-:root[data-ec-hand="left"] .ec-alerts { right: auto; left: calc(var(--sa-l) + 8px); }
+:root[data-ec-hand="left"] body:not(.land) .ec-alerts { right: auto; left: calc(var(--sa-l) + 8px); }   /* landscape: the bar and the stack stay right (the capsule is left) */
 :root[data-ec-hand="left"] body:not(.land) .ec-mapbtn { left: auto; right: calc(var(--sa-r) + 8px); }
 :root[data-ec-hand="left"] body:not(.land) .ec-minimap { left: auto; right: calc(var(--sa-r) + 8px); }
 /* reduced motion */
@@ -855,7 +859,8 @@ body.has-levels:not(.land) .ec-mapbtn { left: auto; right: calc(var(--sa-r) + 8p
 body.has-levels:not(.land) .ec-minimap { left: auto; right: calc(var(--sa-r) + 8px); bottom: auto; top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }
 body.has-levels.land .ec-mapbtn { left: auto; right: calc(var(--sa-r) + var(--side) + 8px); bottom: calc(var(--sa-b) + 8px); }
 body.has-levels.land .ec-minimap { left: auto; right: calc(var(--sa-r) + var(--side) + 8px); bottom: calc(var(--sa-b) + 60px); }
-body.has-levels.land.has-peek .ec-mapbtn, body.has-levels.land.has-panel .ec-mapbtn, body.has-levels.land.has-peek .ec-minimap, body.has-levels.land.has-panel .ec-minimap { right: calc(var(--sa-r) + var(--side) + var(--panelw) + 8px); }
+body.has-levels.land.has-panel .ec-mapbtn, body.has-levels.land.has-panel .ec-minimap { right: calc(var(--sa-r) + var(--side) + var(--panelw) + 8px); }
+body.has-levels.land.has-peek:not(.has-panel) .ec-mapbtn, body.has-levels.land.has-peek:not(.has-panel) .ec-minimap { right: calc(var(--sa-r) + var(--side) + 280px + 16px); }   /* beside the 280 pt card */
 body.has-levels .ec-minimap { display: flex; gap: 4px; align-items: flex-start; }
 body.has-levels .ec-minimap[hidden] { display: none; }
 .ec-zstrip-cv { width: 16px; height: 80px; display: block; border-radius: 3px; image-rendering: pixelated; }
@@ -1327,3 +1332,18 @@ body.land.has-peek .ec-ov-legend, body.land.has-panel .ec-ov-legend { right: cal
 .ec-ov-x .ic { width: 18px; height: 18px; }
 .ec-sky-sheet p { margin: 0 0 var(--sp-2); font-size: var(--fs-3); line-height: 1.4; }
 .ec-sky-sheet .ec-sky-tip { color: var(--dim); }
+/* UIFIX: the World sheet (worldui.js). Portrait: its five tabs share one row (content-sized, not the 80 pt grid that
+   pushed "The dead" to a second row) at 100 % text, and at 115 % from 390 pt; at 130 % the grid stays (three and two).
+   The map's legend wraps instead of running past the right edge; the layer chips fade at the right edge when they scroll. */
+:root:not([data-ec-text]) body:not(.land) .ec-strip:has(+ .ec-sheet-body > .ec-world-box),
+:root[data-ec-text="100"] body:not(.land) .ec-strip:has(+ .ec-sheet-body > .ec-world-box) { display: flex; flex-wrap: nowrap; }
+:root:not([data-ec-text]) body:not(.land) .ec-strip:has(+ .ec-sheet-body > .ec-world-box) > .ec-strip-tab,
+:root[data-ec-text="100"] body:not(.land) .ec-strip:has(+ .ec-sheet-body > .ec-world-box) > .ec-strip-tab { flex: 1 1 auto; min-width: 44px; padding: 0 4px; }
+@media (min-width: 389px) {
+  :root[data-ec-text="115"] body:not(.land) .ec-strip:has(+ .ec-sheet-body > .ec-world-box) { display: flex; flex-wrap: nowrap; }
+  :root[data-ec-text="115"] body:not(.land) .ec-strip:has(+ .ec-sheet-body > .ec-world-box) > .ec-strip-tab { flex: 1 1 auto; min-width: 44px; padding: 0 4px; }
+}
+.ec-world-map .ec-wmap-legend { flex-wrap: wrap !important; row-gap: 4px; line-height: 1.3; max-height: calc(2.6em + 8px); overflow-x: hidden !important; overflow-y: auto !important;
+  overscroll-behavior: contain; touch-action: pan-y; white-space: normal !important; }   /* two rows at most: a long list (Peoples) scrolls down, never off the right */
+.ec-world-map .ec-wmap-cat { white-space: nowrap; }
+.ec-world-map .ec-wmap-chips { padding-right: 28px !important; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }

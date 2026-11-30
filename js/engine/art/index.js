@@ -27,10 +27,12 @@ import { TILE, TER, W, H } from '../../game/core/grid.js';
 import { CONTENT } from '../../data/index.js';
 import { buildWork } from '../../game/work/construct.js';
 import { bridgeRaised } from '../../game/world/fluids.js';
+import { trackMask, LINE } from '../../game/work/carts.js';
 import * as SP from '../sprites.js';
 import { fireCold } from '../render/kit.js';
 import { PAL, RAMP, rampOf } from './palette.js';
 import { bake, Px, NPX, pixelRim, peek } from './pixel.js';
+import { TRACK_PARTS } from './vertical.js';
 import { ART, KIT_PARTS, artMeta, tintOf, familyOf, STONE_IDS, STONE_LOOK, ORE_LOOK } from './keys.js';
 import { PARTS, TOP, WH, WHP, FLAME_AT as FLAME_AT1, flame, flameSprite, bucketOf } from './kit.js';
 import { PARTS2, TOP2, FLAME_AT2 } from './kit2.js';
@@ -72,7 +74,7 @@ const PLACE_PARTS = {
   crop: (p, o) => stamp(p, cropSprite((o.key || 'plant.grain').slice(6), 3), 8, 13),
 };
 /** Every part drawer by name: drawer(p, o) in native px (pixel.js Px). */
-export const ALL_PARTS = Object.freeze({ ...PARTS, ...PARTS2, ...PEOPLE_PARTS, ...MARK_PARTS, ...GROUND_PARTS, ...PLACE_PARTS });
+export const ALL_PARTS = Object.freeze({ ...PARTS, ...PARTS2, ...PEOPLE_PARTS, ...MARK_PARTS, ...GROUND_PARTS, ...PLACE_PARTS, ...TRACK_PARTS });
 export function missingParts() { return KIT_PARTS.filter((p) => typeof ALL_PARTS[p] !== 'function'); }
 
 // ---- Tints -----------------------------------------------------------------------------------------
@@ -136,6 +138,7 @@ export function kitSprite(key, scale, o = {}) {
   return sp;
 }
 
+const LINE_SET = new Set(LINE);   // W6.6 mine-cart line pieces (rails joined by mask)
 const WALLISH = new Set(['wall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'gate', 'fence', 'fencegate']);
 const DOORISH = new Set(['door', 'stonedoor', 'gate', 'fencegate']);
 /** Neighbour mask of a wall or door: N 1, E 2, S 4, W 8 when that side is a wall, a door or natural rock. */
@@ -204,7 +207,7 @@ export function entryFor(defId, key, getState) {
         return;
       }
       o.mat = b.mat; o.rot = b.rot | 0; o.open = DOORISH.has(b.def) ? doorOpen(st, b) : b.def === 'liftbridge' && !!st && bridgeRaised(st, b); o.v = variantOf(b);
-      o.mask = WALLISH.has(b.def) ? wallMask(st, b) : 0;
+      o.mask = WALLISH.has(b.def) ? wallMask(st, b) : LINE_SET.has(b.def) ? trackMask(st, b) : 0;
       // a fire that is out (no fuel, or the ruin of a fallen hold) shows ash and no flame
       o.cold = !!flameAt && b.st === 'done' && fireCold(st, b);
       const sp = kitSprite(key, ctx.scale, o);

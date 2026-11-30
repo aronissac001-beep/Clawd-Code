@@ -55,6 +55,7 @@ const WALL = Object.freeze({ walk: 0, support: 1, opaque: 1 });
 const DOOR = Object.freeze({ walk: WALK_DOOR, support: 1, opaque: 1 });
 const POST = Object.freeze({ walk: 0, support: 1, opaque: 0 });
 const FURN = Object.freeze({ walk: -1, support: 0, opaque: 0 });
+const CART_LINE = new Set(['track', 'ramptrack', 'cartstop', 'minecart']);   // W6.6
 export const PASS_PRESETS = Object.freeze({ OPEN, WALL, DOOR, POST, FURN, BLOCK: Object.freeze({ walk: 0, support: 0, opaque: 0 }) });
 
 // Data-driven (structure defs from G through world/defs.js): flags 'door' > DOOR, 'wall' > WALL,
@@ -79,6 +80,7 @@ function defaultPass(s, b) {
     if (hasFlag(d, 'wall')) return WALL;
     if (hasFlag(d, 'support')) return POST;
     if (hasFlag(d, 'floor') || d.kind === 'zone' || d.kind === 'designation') return OPEN;
+    if (CART_LINE.has(d.id)) return FURN;   // W6.6: line pieces are walked over
     // storage buildings (granary, barrel and armoury racks, strongbox, ice house) are walked into like
     // shelves (X 2.7: blocking, their inner slots were unreachable and every stack in them was out
     // of reach for eating, cooking and crafting: a hold starved beside a full granary)

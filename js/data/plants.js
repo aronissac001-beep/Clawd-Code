@@ -30,8 +30,60 @@ export const DATA = {
     { id: 'lichen', name: 'Shore lichen', kind: 'wild', days: 12, yield: { herbs: 1 }, minTemp: 0, sow: false, underground: true, perennial: true },
     // Z2 switch (append only): dimroot, the Mere's brewing tuber, a cave crop
     { id: 'dimroot', name: 'Dimroot', kind: 'crop', days: 8, yield: { dimroot: 10 }, minTemp: 2, sow: true, underground: true },
+    // W6.1 (EMBERCROWN-WORLD.md 5 P2 row 10; append only): the plants of the region biomes. Trees and wild plants are
+    // placed once on a region hold by js/game/world/plants.js seedBiomeFlora from BIOME_FLORA below; realm-less holds
+    // never get them from the map (their sowable crops show in the grow list like any crop). The dye and brewing crops
+    // (woad, madder, hops) yield herbs until W6.2's dyer and brewer items exist.
+    { id: 'birch', name: 'Birch', kind: 'tree', days: 22, yield: { wood: 16 }, minTemp: -12, sow: false },
+    { id: 'yew', name: 'Yew', kind: 'tree', days: 40, yield: { wood: 26 }, minTemp: -4, sow: false },
+    { id: 'willow', name: 'Willow', kind: 'tree', days: 20, yield: { wood: 18 }, minTemp: -2, sow: false },
+    { id: 'cedar', name: 'Cedar', kind: 'tree', days: 34, yield: { wood: 24 }, minTemp: 2, sow: false },
+    { id: 'alder', name: 'Alder', kind: 'tree', days: 24, yield: { wood: 18 }, minTemp: -6, sow: false },
+    { id: 'thornbush', name: 'Thornbush', kind: 'wild', days: 10, yield: { berries: 5 }, minTemp: -2, sow: false, perennial: true },
+    { id: 'saltgrass', name: 'Saltgrass', kind: 'wild', days: 6, yield: { hay: 4 }, minTemp: 0, sow: false, perennial: true },
+    { id: 'sedge', name: 'Sedge', kind: 'wild', days: 7, yield: { flax: 3 }, minTemp: -4, sow: false, perennial: true },
+    { id: 'heather', name: 'Heather', kind: 'wild', days: 9, yield: { herbs: 2 }, minTemp: -6, sow: false, perennial: true },
+    { id: 'reedmace', name: 'Reedmace', kind: 'wild', days: 8, yield: { flax: 5 }, minTemp: 0, sow: true, perennial: true },
+    { id: 'cloudberry', name: 'Cloudberry', kind: 'wild', days: 9, yield: { berries: 4 }, minTemp: -8, sow: false, perennial: true },
+    { id: 'seakale', name: 'Sea kale', kind: 'wild', days: 7, yield: { greens: 5 }, minTemp: 0, sow: true, perennial: true },
+    { id: 'cinderweed', name: 'Cinderweed', kind: 'wild', days: 8, yield: { herbs: 2 }, minTemp: 6, sow: false, perennial: true },
+    { id: 'emberbloom', name: 'Emberbloom', kind: 'wild', days: 12, yield: { herbs: 3 }, minTemp: 12, sow: false, underground: true, perennial: true },
+    { id: 'bellcap', name: 'Bellcap', kind: 'tree', days: 28, yield: { wood: 20 }, minTemp: 2, sow: false, underground: true },
+    { id: 'barley', name: 'Barley', kind: 'crop', days: 9, yield: { grain: 11 }, minTemp: 1, sow: true },
+    { id: 'turnip', name: 'Turnip', kind: 'crop', days: 7, yield: { greens: 9 }, minTemp: -2, sow: true },
+    { id: 'woad', name: 'Woad', kind: 'crop', days: 11, yield: { herbs: 4 }, minTemp: 2, sow: true },
+    { id: 'madder', name: 'Madder', kind: 'crop', days: 12, yield: { herbs: 4 }, minTemp: 6, sow: true },
+    { id: 'hops', name: 'Hops', kind: 'crop', days: 10, yield: { herbs: 4 }, minTemp: 4, sow: true },
   ],
 };
+
+/**
+ * W6.1: the flora of each region biome (js/data/realm/biomes.js ids), read by js/game/world/plants.js seedBiomeFlora.
+ *   own    the biome's own plants (the region card and the test read it; every id is a DATA.plant row)
+ *   trees  [id, weight]: the surface trees mapgen3 planted are drawn again from these weights, by a hash of the tile
+ *          (null keeps mapgen3's oaks and pines, as in greenvale: today's reference row)
+ *   wild   [id, habitat, permille]: a free open-sky tile of the habitat gets the plant at that chance. Habitats:
+ *          'grass' (grass, meadow), 'dry' (dirt, sand, grass), 'sand', 'marsh', 'wet' (marsh, or ground beside water),
+ *          'heat' (ground beside lava or ember fluid, at any level)
+ * No plant lands within FLORA_CLEAR tiles of the Hearth, in a zone, on a designation, a floor, a building or an item.
+ */
+export const FLORA_CLEAR = 8;
+export const BIOME_FLORA = Object.freeze({
+  greenvale: { own: ['oak', 'pine', 'berry'], trees: null, wild: [] },
+  elderwood: { own: ['oak', 'yew', 'birch', 'thornbush'], trees: [['oak', 50], ['yew', 25], ['birch', 15], ['pine', 10]], wild: [['thornbush', 'grass', 6], ['herb', 'grass', 3]] },
+  ruins: { own: ['birch', 'yew', 'thornbush', 'cinderweed'], trees: [['oak', 45], ['birch', 35], ['yew', 20]], wild: [['thornbush', 'dry', 8], ['cinderweed', 'dry', 3]] },
+  ashlands: { own: ['cedar', 'cinderweed', 'emberbloom', 'thornbush'], trees: [['pine', 55], ['cedar', 45]], wild: [['cinderweed', 'dry', 12], ['thornbush', 'dry', 3], ['emberbloom', 'heat', 120]] },
+  fen: { own: ['willow', 'alder', 'sedge', 'reedmace'], trees: [['willow', 50], ['alder', 50]], wild: [['reedmace', 'wet', 40], ['sedge', 'grass', 12]] },
+  moor: { own: ['birch', 'heather', 'thornbush'], trees: [['birch', 60], ['pine', 40]], wild: [['heather', 'grass', 30], ['thornbush', 'dry', 4]] },
+  taiga: { own: ['pine', 'birch', 'cloudberry', 'heather'], trees: [['pine', 80], ['birch', 20]], wild: [['cloudberry', 'grass', 6], ['heather', 'grass', 3]] },
+  tundra: { own: ['birch', 'cloudberry', 'sedge'], trees: [['birch', 100]], wild: [['cloudberry', 'grass', 10], ['sedge', 'wet', 12]] },
+  saltflat: { own: ['cedar', 'saltgrass', 'thornbush'], trees: [['cedar', 100]], wild: [['saltgrass', 'dry', 25], ['thornbush', 'dry', 4]] },
+  redscar: { own: ['cedar', 'thornbush', 'cinderweed'], trees: [['cedar', 60], ['pine', 40]], wild: [['thornbush', 'dry', 10], ['cinderweed', 'dry', 6]] },
+  shore: { own: ['willow', 'saltgrass', 'seakale', 'reedmace'], trees: [['pine', 50], ['willow', 30], ['oak', 20]], wild: [['saltgrass', 'sand', 20], ['seakale', 'sand', 8], ['reedmace', 'marsh', 20]] },
+  highcrag: { own: ['pine', 'yew', 'heather', 'cloudberry'], trees: [['pine', 60], ['yew', 20], ['birch', 20]], wild: [['heather', 'grass', 12], ['cloudberry', 'grass', 4]] },
+});
+/** W6.1: the cavern flora every region hold gets once (not biome-bound): [id, habitat, permille]; 'moss' is cave moss. */
+export const REGION_CAVE_FLORA = Object.freeze([['bellcap', 'moss', 10], ['emberbloom', 'heat', 120]]);
 
 // Stage Z2.7 rows once STAGED: in DATA.plant since the Z2 switch (the export stays, empty, for old readers).
 export const STAGED = { plant: [] };

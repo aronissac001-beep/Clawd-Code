@@ -25,5 +25,49 @@ export const DATA = {
     { id: 'blindfish', name: 'Blindfish', kind: 'cave', hp: 8, speed: 90, size: 1, butcher: { fish: 3 } },
     { id: 'mire_leech', name: 'Mire leech', kind: 'cave', hp: 20, speed: 70, size: 1, hostile: true, pts: 10, butcher: { meat: 2 } },
     { id: 'shellback', name: 'Shellback', kind: 'cave', hp: 110, speed: 70, size: 2, tame: 9, pts: 40, butcher: { meat: 20, bone: 4, shell: 4 } },
+    // ---- W6.1 (EMBERCROWN-WORLD.md 5 P2 row 11; append only): stock and the wild life of the region biomes. Wild
+    // groups come in by BIOME_FAUNA below (js/game/animals/spawn.js); realm-less holds keep the Greenvale weights.
+    // Farm kinds come with starts, traders and migrants; the beehive and the cave cricket swarm never walk in from the
+    // edge (a hive is bought or built; the swarm belongs to the caverns).
+    { id: 'longhorn', name: 'Longhorn', kind: 'farm', hp: 130, speed: 80, size: 3, tame: 5, products: [{ k: 'milk', n: 10, everyD: 1 }], butcher: { meat: 85, hide: 2, bone: 10, tallow: 6 } },
+    { id: 'mule', name: 'Mule', kind: 'farm', hp: 90, speed: 100, size: 3, tame: 4, butcher: { meat: 50, hide: 1, bone: 6, tallow: 2 } },
+    { id: 'dog', name: 'Dog', kind: 'farm', hp: 40, speed: 140, size: 1, tame: 3, butcher: { meat: 8, hide: 1, bone: 2 } },
+    { id: 'cat', name: 'Cat', kind: 'farm', hp: 15, speed: 130, size: 1, tame: 2, butcher: { meat: 2, bone: 1 } },
+    { id: 'beehive', name: 'Bee hive', kind: 'farm', hp: 20, speed: 10, size: 1, tame: 3, products: [{ k: 'honey', n: 4, everyD: 5 }, { k: 'beeswax', n: 2, everyD: 10 }], butcher: { honey: 3, beeswax: 2 } },
+    { id: 'heron', name: 'Heron', kind: 'wild', hp: 12, speed: 140, size: 1, butcher: { meat: 4, bone: 1 } },
+    { id: 'ash_beetle', name: 'Ash beetle', kind: 'wild', hp: 30, speed: 70, size: 1, tame: 5, butcher: { meat: 6, shell: 1 } },
+    { id: 'tundra_elk', name: 'Tundra elk', kind: 'wild', hp: 110, speed: 120, size: 3, tame: 9, butcher: { meat: 70, pelt: 2, bone: 8, tallow: 4 } },
+    { id: 'steppe_pony', name: 'Steppe pony', kind: 'wild', hp: 70, speed: 150, size: 2, tame: 5, butcher: { meat: 40, hide: 1, bone: 5, tallow: 2 } },
+    { id: 'mere_eel', name: 'Mere eel', kind: 'wild', hp: 10, speed: 80, size: 1, butcher: { fish: 3 } },
+    { id: 'moor_grouse', name: 'Moor grouse', kind: 'wild', hp: 8, speed: 120, size: 1, butcher: { meat: 3, bone: 1 } },
+    { id: 'fen_toad', name: 'Fen toad', kind: 'wild', hp: 6, speed: 70, size: 1, butcher: { meat: 1 } },
+    { id: 'cave_cricket', name: 'Cave cricket swarm', kind: 'cave', hp: 20, speed: 110, size: 1, butcher: { meat: 2 } },
+    { id: 'salt_lizard', name: 'Salt lizard', kind: 'wild', hp: 18, speed: 110, size: 1, butcher: { meat: 4, hide: 1 } },
+    { id: 'rock_goat', name: 'Rock goat', kind: 'wild', hp: 50, speed: 120, size: 2, tame: 4, products: [{ k: 'milk', n: 6, everyD: 1 }], butcher: { meat: 28, hide: 1, bone: 4, tallow: 2 } },
+    { id: 'pack_wolf', name: 'Pack wolf', kind: 'beast', hp: 65, speed: 135, size: 2, tame: 9, hostile: true, pts: 25, butcher: { meat: 25, pelt: 1, bone: 4 } },
+    { id: 'marsh_boar', name: 'Marsh boar', kind: 'wild', hp: 90, speed: 105, size: 2, tame: 10, pts: 22, butcher: { meat: 50, pelt: 1, bone: 5, tallow: 4 } },
+    { id: 'hawk', name: 'Hawk', kind: 'wild', hp: 10, speed: 160, size: 1, tame: 6, butcher: { meat: 2, bone: 1 } },
   ],
 };
+
+/**
+ * W6.1: the wild life of each region biome (js/data/realm/biomes.js ids), read by js/game/animals/spawn.js.
+ *   own    the biome's own animals (the region card and the test read it; every id is a DATA.animal row)
+ *   first  the kinds of the first herds on the hold's first animal tick (a random group follows)
+ *   wild   [id, weight]: the kind of each later group from the edge
+ * Greenvale is today's table exactly, so a greenvale region spawns as a realm-less hold does.
+ */
+export const BIOME_FAUNA = Object.freeze({
+  greenvale: { own: ['deer', 'hare', 'boar'], first: ['goat', 'deer'], wild: [['deer', 26], ['hare', 18], ['goat', 18], ['hen', 12], ['sheep', 12], ['boar', 8], ['wolf', 6]] },
+  elderwood: { own: ['deer', 'marsh_boar', 'hawk', 'boar'], first: ['goat', 'deer'], wild: [['deer', 24], ['hare', 14], ['boar', 12], ['goat', 10], ['hen', 8], ['marsh_boar', 6], ['hawk', 6], ['sheep', 6], ['wolf', 6]] },
+  ruins: { own: ['hare', 'wolf', 'hawk'], first: ['goat', 'deer'], wild: [['hare', 18], ['deer', 16], ['goat', 14], ['boar', 10], ['wolf', 10], ['hen', 8], ['hawk', 6]] },
+  ashlands: { own: ['ash_beetle', 'salt_lizard', 'hawk'], first: ['goat', 'ash_beetle'], wild: [['ash_beetle', 22], ['goat', 16], ['salt_lizard', 14], ['hare', 12], ['deer', 10], ['hen', 8], ['boar', 6], ['hawk', 6]] },
+  fen: { own: ['heron', 'fen_toad', 'mere_eel', 'marsh_boar'], first: ['goat', 'deer'], wild: [['deer', 16], ['heron', 14], ['fen_toad', 12], ['mere_eel', 12], ['marsh_boar', 10], ['hare', 10], ['goat', 10], ['hen', 8], ['wolf', 4]] },
+  moor: { own: ['moor_grouse', 'steppe_pony', 'rock_goat'], first: ['sheep', 'steppe_pony'], wild: [['moor_grouse', 18], ['sheep', 16], ['hare', 14], ['steppe_pony', 12], ['deer', 12], ['rock_goat', 10], ['hawk', 6], ['wolf', 6]] },
+  taiga: { own: ['tundra_elk', 'pack_wolf', 'hare'], first: ['goat', 'tundra_elk'], wild: [['deer', 18], ['hare', 18], ['tundra_elk', 16], ['goat', 10], ['boar', 8], ['pack_wolf', 6], ['hen', 6], ['wolf', 4]] },
+  tundra: { own: ['tundra_elk', 'pack_wolf', 'rock_goat'], first: ['goat', 'tundra_elk'], wild: [['tundra_elk', 24], ['hare', 22], ['goat', 10], ['sheep', 10], ['rock_goat', 10], ['pack_wolf', 6]] },
+  saltflat: { own: ['salt_lizard', 'steppe_pony', 'hawk'], first: ['goat', 'steppe_pony'], wild: [['salt_lizard', 22], ['goat', 16], ['hare', 16], ['steppe_pony', 14], ['hawk', 8], ['hen', 8], ['ash_beetle', 6]] },
+  redscar: { own: ['rock_goat', 'salt_lizard', 'ash_beetle'], first: ['goat', 'rock_goat'], wild: [['rock_goat', 20], ['salt_lizard', 16], ['hare', 14], ['goat', 12], ['deer', 10], ['ash_beetle', 8], ['hawk', 8], ['boar', 6]] },
+  shore: { own: ['heron', 'mere_eel', 'hen'], first: ['goat', 'deer'], wild: [['heron', 18], ['mere_eel', 14], ['hare', 14], ['goat', 14], ['hen', 12], ['deer', 12], ['sheep', 10]] },
+  highcrag: { own: ['rock_goat', 'hawk', 'moor_grouse', 'tundra_elk'], first: ['goat', 'rock_goat'], wild: [['rock_goat', 24], ['moor_grouse', 14], ['hare', 14], ['goat', 12], ['hawk', 10], ['tundra_elk', 10], ['wolf', 6]] },
+});

@@ -19,6 +19,7 @@ import { thinkTick, prioritiseHook } from './think.js';
 import { installIndexHooks, clearDesig } from './windex.js';
 import { installStockpiles } from './stockpiles.js';
 import { installBills } from './bills.js';
+import { installCarts } from './carts.js';
 import './construct.js';
 import './haul.js';
 import { HAUL_GIVER } from './givers/haul.js';
@@ -140,6 +141,7 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   // lists them; every other kind goes to A's slice applier as before
   if (VERT_KINDS_LIVE()) { registerApplier('designate', designateWithLevels); registerApplier('cancelRect', cancelWithLevels); }
   reg('colony', 'stock-recompute', (s) => { if (s.tick % WORK.stockRecompute === 0) recomputeStock(s); });
+  installCarts();   // W6.6: mine-cart lines (quiet until a cart is built)
   if (stubMove) { setMover(straightMover); reg('movement', 'stub-move', stubMovementSystem); }
   if (!checks) return () => {};
   const offs = [addTickCheck(checkReservations), addTickCheck(checkItems)];

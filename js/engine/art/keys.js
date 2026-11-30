@@ -26,6 +26,7 @@ import { ICON_NAMES } from '../../ui/icons.js';
 import { STONES, DEPOSITS } from '../../data/worldgen.js';
 import { DATA as MATERIALS } from '../../data/materials.js';
 import { PAL, STONE_RAMP, ORE_PX, rampOf } from './palette.js';
+import { TRACK_ARTS } from './vertical.js';
 
 /** L.mat order (index = layer value); '' is no stone. */
 export const STONE_IDS = STONES;
@@ -151,6 +152,8 @@ const STAGEZ2 = [
 // Stage Z4 (kit2.js, Z4_PARTS): water engineering, the hand pump and the floodgate.
 STAGEZ2.push(['pump', 'pump', 'stone', 1, 1], ['floodgate', 'sluice', 'stone', 1, 1], ['liftbridge', 'liftbridge', 'wood', 1, 3]);
 for (const [id, base, tint, w, h] of STAGEZ2) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+// W6.6 mine-cart line (vertical.js TRACK_PARTS)
+for (const [id, base, tint, w, h] of TRACK_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 /** Stage 2 floors (the floor layer): road, bridge, tiled and carpet floors (ground.js paints them). */
 for (const [id, base, tint, label] of [['road', 'cobbles', 'stone', 'Road'], ['bridge', 'deck', 'wood', 'Bridge'], ['f_brick', 'bricks', 'stone', 'Tiled floor'], ['f_carpet', 'carpet', 'wood', 'Carpet']]) {
   add(`struct.${id}`, { kind: 'floor', base, tint, stage: '2', label });

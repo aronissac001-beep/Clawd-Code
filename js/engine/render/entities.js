@@ -268,7 +268,7 @@ export class EntityLayer {
     const K = ctx.kit;
     if (K && K.treeSprite) { // D's pixel kit: growth stages instead of scaling (pixels stay whole)
       const st = K.stageOf(gr), id = pd ? pd.id : '';
-      const sp = kind === 'tree' ? K.treeSprite(id === 'pine' || p === PLANT.PINE ? 'pine' : 'oak', v, st)
+      const sp = kind === 'tree' ? K.treeSprite(id || (p === PLANT.PINE ? 'pine' : 'oak'), v, st)
         : kind === 'bush' || id === 'berry' ? K.bushSprite(v, gr >= 230) : K.cropSprite(id || 'hearthroot', st);
       const by = kind === 'tree' ? y + 8 : y + 10;
       // a colonist or foe under the canopy (its tile or the row above it): the tree fades, so a fight in
