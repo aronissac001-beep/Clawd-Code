@@ -20,7 +20,7 @@ export const BUILD_GIVER = Object.freeze({
   id: 'build', work: 'build', order: 0,
   candidates(s, col, k) {
     const fr = s.rt.idx.frames;
-    const out = collect(s, col, (c) => fr[c], (id) => target(s, col, bldById(s, id)), k);
+    const out = collect(s, col, fr, (id) => target(s, col, bldById(s, id)), k);
     // deconstruction: finished buildings marked dcon (few; scanned in id order)
     // and finished buildings being upgraded (Stage 2)
     for (const b of s.bld) if (b && b.st === 'done' && (b.dcon || upgrading(b))) { const t = target(s, col, b); if (t && t.d !== Infinity) out.push(t); }

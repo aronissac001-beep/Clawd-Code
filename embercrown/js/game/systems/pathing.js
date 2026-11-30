@@ -35,12 +35,31 @@
 // per-voxel heuristic is cached per search (generation-stamped). pathSystem starts searches for at most
 // PATH.GOALS (6) distinct goals per tick, counted by requests (never by cache misses); requests for other
 // goals wait in the saved FIFO in order (D > 1 only; a D = 1 queue is unchanged).
+// Swimming (EMBERCROWN-WORLD.md 4.2, step W4.3): two cost classes. A swimmer (a colonist whose ancestry has
+// `swim`, js/data/ancestries.js) enters water voxels (terrain SHALLOW or DEEP, or `fluid` depth 1-7 over walkable
+// terrain; never ember) at SWIM10 (1x) unless a building there blocks it; everything else costs what it costs a
+// walker. Walkers are untouched (rt.walkCost: wading x2 / x3, deep water blocked), and the regions and link graph
+// stay the walker's. findPath(..., { swim: true }): when the walker graph says the goal is reachable the search
+// runs as usual (link heuristic) on swim costs; when it says unreachable, a plain 3D A* runs instead of the
+// rejection, with the usual cap. No unsaved cache sits in front of that fallback (C13: a sim decision may not
+// depend on a warm cache); a failed fallback marks the target unreachable in the colonist's saved `unreach` list
+// (E's goto toil, WORK.unreachTicks = 600 ticks = 30 s), so a swimmer retries a failed search at most once per
+// 30 s per target, which keeps the doc's "at most once per 10 game seconds".
+// Drowning (R3 Z4): a non-swimmer on a deep-water voxel (DEEP terrain, or fluid too deep to walk) counts ticks in
+// col.hp.drown (present only while > 0); from DROWN.grace ticks (30 s at 1x) on it takes DROWN.dmg suffocation
+// damage to the torso every DROWN.every ticks. Live only while the PEOPLES2 gate is open (the W4.8 re-baseline),
+// so legacy hashes hold.
 
-import { W, H, N, D, PLANE, TILE, idx, DX8, DY8, TER_UP, TER_DOWN } from '../core/grid.js';
+import { W, H, N, D, PLANE, TILE, TER, TER_WALK10, idx, DX8, DY8, TER_UP, TER_DOWN } from '../core/grid.js';
 import { newPath } from '../core/schema.js';
-import { stepCost, passW, sideOf, SIDE } from '../world/pass.js';
+import { stepCost, passW, sideOf, SIDE, FL, WALK_DOOR, structPass } from '../world/pass.js';
+import { FLUID } from '../../data/levels.js';
+import { ancField, gateOpen } from '../../data/schema.js';
+import { def } from '../core/content.js';
+import { damage } from '../people/health.js';
 import { compOf, linkRow, linkHAt } from '../world/regions.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
+import { moveSpeedPct } from '../world/weather.js';
 
 /** Tuning (moves to balance.js PATH, owner G). */
 export const PATH = Object.freeze({ BUDGET: 8000, VERT: 200, GOALS: 6 });
@@ -66,6 +85,36 @@ function buffers() {
 function growHeap() {
   const a = new Float64Array(hk.length * 2); a.set(hk); hk = a;
   const b = new Int32Array(hv.length * 2); b.set(hv); hv = b;
+}
+
+// ---- Swim cost class (W4.3) ------------------------------------------------------------------------------
+/** Walk cost x10 of a water voxel for a swimmer (1x). */
+export const SWIM10 = 10;
+/** Drowning (R3 Z4): ticks in deep water before the first hurt (30 s at 1x), then every `every` ticks `dmg` to the torso. */
+export const DROWN = Object.freeze({ grace: 600, every: 60, dmg: 2, part: 'torso', kind: 'drowning' });
+/** Can this mover swim? A colonist whose ancestry row has `swim` (W4.1 data). Animals and foes walk. */
+export function canSwim(e) {
+  if (!e || typeof e.anc !== 'string') return false;
+  return ancField(def('ancestry', e.anc), 'swim') === true;
+}
+/** Water a swimmer swims in: SHALLOW or DEEP terrain, or fluid over walkable terrain (never ember). */
+export function swimWater(s, i) {
+  const t = s.L.terrain[i], fl = s.L.fluid, v = fl ? fl[i] : 0;
+  if ((v & FL.EMBER) && (v & FL.DEPTH)) return false;
+  return t === TER.DEEP || t === TER.SHALLOW || ((v & FL.DEPTH) !== 0 && TER_WALK10[t] !== 0);
+}
+/** Deep water (a walker cannot stand in it): DEEP terrain, or fluid too deep to walk (not ember). */
+export function deepWater(s, i) {
+  if (s.L.terrain[i] === TER.DEEP) return true;
+  const fl = s.L.fluid, v = fl ? fl[i] : 0, dep = v & FL.DEPTH;
+  return dep !== 0 && !(v & FL.EMBER) && !FLUID.walkPct[dep];
+}
+/** The walkCost code a swimmer sees on voxel i (same codes as rt.walkCost: 0 blocked, WALK_DOOR a door). */
+export function swimWalk(s, i) {
+  if (!swimWater(s, i)) return s.rt.walkCost[i];
+  const id = s.rt.occ[i], b = id >= 0 ? s.bld[id] : null;
+  if (b) { const p = structPass(s, b); if (p.walk === 0 || p.walk === WALK_DOOR) return p.walk; }
+  return SWIM10;
 }
 
 const KEY_SHIFT = 1048576; // 2^20 > the largest heuristic (100 x 256 + 40 x 256 + 200 x 32)
@@ -113,7 +162,13 @@ export function goalReachable(s, from, goal, mode = GOAL.TILE, side = 0) {
 export function findPath(s, from, goal, mode = GOAL.TILE, side = SIDE.COL, cap = searchCap(), opts = {}) {
   side = sideOf(side);
   if (goalTest(from, goal, mode)) return { status: 'here', tiles: new Uint32Array(0), expanded: 0, cost: 0 };
-  if (!opts.noRegionCheck && !goalReachable(s, from, goal, mode, side)) return { status: 'unreachable', tiles: null, expanded: 0, cost: 0 };
+  // a swimmer (colonist side only): swim costs; a goal the walker graph rejects gets a plain A* (W4.3)
+  const swim = side === SIDE.COL && !!opts.swim;
+  let plain = opts.heur === 'plain';
+  if (!opts.noRegionCheck && !goalReachable(s, from, goal, mode, side)) {
+    if (!swim) return { status: 'unreachable', tiles: null, expanded: 0, cost: 0 };
+    plain = true;
+  }
   buffers();
   if (++gen >= 0xffffffff) { open.fill(0); closed.fill(0); gen = 1; }
   const walk = s.rt.walkCost, ter = s.L.terrain, VERT20 = PATH.VERT / 10, deep = D > 1;
@@ -121,7 +176,7 @@ export function findPath(s, from, goal, mode = GOAL.TILE, side = SIDE.COL, cap =
   const slack = mode === GOAL.TILE ? 0 : mode === GOAL.ADJ4 ? 100 : 140;
   const plainH = (x, y, z) => { const v = oct100(Math.abs(x - gx), Math.abs(y - gy)) + (z === gz ? 0 : PATH.VERT * Math.abs(z - gz)) - slack; return v > 0 ? v : 0; };
   let hOf = plainH;
-  if (deep && opts.heur !== 'plain') {
+  if (deep && !plain) {
     // the link heuristic (E3): per-voxel values cached for this search; clamped below 2^20 (the key's h part)
     const row = linkRow(s, goal, mode, slack, side), lab = side === 1 ? s.rt.regionH : s.rt.region;
     if (!hc) { hc = new Int32Array(N); hgen = new Uint32Array(N); }
@@ -170,7 +225,7 @@ export function findPath(s, from, goal, mode = GOAL.TILE, side = SIDE.COL, cap =
     const cur = pop();
     if (closed[cur] === gen) continue;
     closed[cur] = gen;
-    if (goalTest(cur, goal, mode) && (passW(walk[cur], side))) return done(cur, from, expanded, g[cur]);
+    if (goalTest(cur, goal, mode) && (passW(swim ? swimWalk(s, cur) : walk[cur], side))) return done(cur, from, expanded, g[cur]);
     if (expanded >= cap) return { status: 'trunc', tiles: null, expanded, cost: 0 };
     expanded++;
     const cz = zOf(cur), base = cz * PLANE, cx = cur % W, cy = ((cur - base) / W) | 0, gc = g[cur];
@@ -179,12 +234,13 @@ export function findPath(s, from, goal, mode = GOAL.TILE, side = SIDE.COL, cap =
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const ni = base + ny * W + nx;
       if (closed[ni] === gen) continue;
-      const c = stepCost(walk[ni], side);
+      const c = stepCost(swim ? swimWalk(s, ni) : walk[ni], side);
       if (c === 0) continue;
       let step;
       if (d < 4) step = c * 10;
       else {
-        if (!passW(walk[base + cy * W + nx], side) || !passW(walk[base + ny * W + cx], side)) continue; // no corner cutting
+        if (swim) { if (!passW(swimWalk(s, base + cy * W + nx), side) || !passW(swimWalk(s, base + ny * W + cx), side)) continue; }
+        else if (!passW(walk[base + cy * W + nx], side) || !passW(walk[base + ny * W + cx], side)) continue; // no corner cutting
         step = c * 14;
       }
       const ng = gc + step;
@@ -202,7 +258,7 @@ export function findPath(s, from, goal, mode = GOAL.TILE, side = SIDE.COL, cap =
       if (v === 0) { if (cz >= D - 1 || TER_UP[tc] !== 1 || TER_DOWN[ter[cur + PLANE]] !== 1) continue; ni = cur + PLANE; }
       else { if (cz === 0 || TER_DOWN[tc] !== 1 || TER_UP[ter[cur - PLANE]] !== 1) continue; ni = cur - PLANE; }
       if (closed[ni] === gen) continue;
-      const c = stepCost(walk[ni], side);
+      const c = stepCost(swim ? swimWalk(s, ni) : walk[ni], side);
       if (c === 0) continue;
       const ng = gc + c * VERT20;
       if (open[ni] !== gen || ng < g[ni]) {
@@ -258,6 +314,8 @@ export const failedPath = () => newPath([], -1);
 export const pathFailed = (p) => !!p && p.i === -1;
 export const pathReady = (p) => !!p && p.i >= 0;
 
+const SWIM_OPTS = Object.freeze({ swim: true });
+
 /** Non-sim statistics (benches and the debug hook; the sim never reads them). */
 export const pathStats = { ticks: 0, searches: 0, spentLast: 0, spentMax: 0, startedAtMax: 0, searchMax: 0, truncated: 0, unreachable: 0, failed: 0, goalWaits: 0 };
 export function resetPathStats() { for (const k of Object.keys(pathStats)) pathStats[k] = 0; }
@@ -279,7 +337,7 @@ export function pathSystem(s) {
       }
     }
     if (spent > pathStats.startedAtMax) pathStats.startedAtMax = spent;
-    const r = findPath(s, tileOfMover(e), goal, mode, sideOfKind(kind));
+    const r = kind === 'c' && canSwim(e) ? findPath(s, tileOfMover(e), goal, mode, SIDE.COL, searchCap(), SWIM_OPTS) : findPath(s, tileOfMover(e), goal, mode, sideOfKind(kind));
     spent += r.expanded;
     pathStats.searches++;
     if (r.expanded > pathStats.searchMax) pathStats.searchMax = r.expanded;
@@ -304,7 +362,8 @@ export function pathSystem(s) {
 export const pathMover = Object.freeze({
   request(s, col, goal, adj) {
     const mode = adj ? GOAL.ADJ4 : GOAL.TILE;
-    if (!goalReachable(s, tileOfMover(col), goal, mode, SIDE.COL)) return false;
+    // a swimmer asks even when the walker graph says no: pathSystem tries the water (W4.3)
+    if (!goalReachable(s, tileOfMover(col), goal, mode, SIDE.COL) && !canSwim(col)) return false;
     col.path = null;
     requestPath(s, 'c', col.id, goal, mode);
     return true;
@@ -348,13 +407,16 @@ export function followPath(s, e, side = SIDE.COL) {
   const p = e.path;
   if (!p || p.i < 0) return false;
   if (p.i >= p.tiles.length) { e.path = null; return false; }
-  const walk = s.rt.walkCost;
-  const spd = speedHook ? Math.max(10, speedHook(s, e) | 0) : 100;
+  const walk = s.rt.walkCost, swim = side === SIDE.COL && canSwim(e);
+  let spd = speedHook ? Math.max(10, speedHook(s, e) | 0) : 100;
+  // W5.1 (6.2): snow and mud slow outdoor walking; a speed factor here, never a path cost (the caches stay pure, F25)
+  const wp = moveSpeedPct(s, tileOfMover(e));
+  if (wp !== 100) spd = Math.max(10, ((spd * wp) / 100) | 0);
   let left = MOVE.base * spd;                       // budget x100 units
   let x = e.x | 0, y = e.y | 0;
   for (let guard = 0; guard < 4 && left > 0 && p.i < p.tiles.length; guard++) {
     const t = p.tiles[p.i];
-    const c = stepCost(walk[t], side);
+    const c = stepCost(swim ? swimWalk(s, t) : walk[t], side);   // a swimmer swims water at 1x (W4.3)
     if (c === 0) { e.path = null; e.x = x; e.y = y; return false; }
     const tz = (t / PLANE) | 0, vert = tz !== (e.z | 0);
     const cxw = (t % W) * TILE + (TILE >> 1), cyw = (((t % PLANE) / W) | 0) * TILE + (TILE >> 1);
@@ -380,10 +442,20 @@ export function followPath(s, e, side = SIDE.COL) {
   return true;
 }
 
-/** The 'movement' tick slot system: colonists, then animals, walk their paths. */
+/** The 'movement' tick slot system: colonists, then animals, walk their paths; then drowning (W4.3, PEOPLES2). */
 export function movementSystem(s) {
   for (const c of s.col) if (c && c.path && c.path.i >= 0) followPath(s, c, SIDE.COL);
   for (const a of s.anim) if (a && a.path && a.path.i >= 0) followPath(s, a, SIDE.COL);
+  if (gateOpen('PEOPLES2')) for (const c of s.col) if (c && c.hp) drownStep(s, c);
+}
+
+/** Drowning (R3 Z4): one tick of a colonist's time in deep water (see the header). */
+export function drownStep(s, c) {
+  const hp = c.hp;
+  if (hp.dead || canSwim(c) || !deepWater(s, tileOfMover(c))) { if (hp.drown !== undefined) delete hp.drown; return; }
+  const t = (hp.drown | 0) + 1;
+  hp.drown = t;
+  if (t >= DROWN.grace && (t - DROWN.grace) % DROWN.every === 0) damage(s, c, DROWN.part, DROWN.kind, DROWN.dmg);
 }
 
 /**

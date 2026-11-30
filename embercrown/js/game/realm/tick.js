@@ -103,8 +103,8 @@ function warsNow(s, R) {
 }
 
 /** A tick context: the draws, the sites now, the civs alive, the hold's reach. */
-function context(s, R) {
-  const sr = s.realm, n = R.n, sc = n / 64, Y = sr.year | 0, q = Math.floor(dayOf(s.tick) / DAYS_PER_SEASON) % SEASONS.length;
+function context(s, R, T = s.tick, sr = s.realm) {
+  const n = R.n, sc = n / 64, Y = sr.year | 0, q = Math.floor(dayOf(T) / DAYS_PER_SEASON) % SEASONS.length;
   const sites = sitesNow(s, R), civs = R.tables.civs, C = civs.length;
   const tf = travelField(R, sr.rx, sr.ry, TICK.news), hold = { x: sr.rx, y: sr.ry };
   const liveN = new Int32Array(C), near = new Uint8Array(C), reach = new Uint8Array(C);
@@ -115,7 +115,7 @@ function context(s, R) {
     if (tf[x.y * n + x.x] <= TICK.news) reach[x.civ] = 1;
   }
   const alive = (c) => civs[c] && civs[c].fell === null && liveN[c] > 0;
-  return { s, R, sr, n, sc, Y, q, day: dayOf(s.tick), seed: sr.seed >>> 0, sites, civs, C, tf, liveN, near, reach, alive, ...warsNow(s, R), out: { rumours: 0, deeds: 0 } };
+  return { s, R, sr, n, sc, Y, q, day: dayOf(T), seed: sr.seed >>> 0, sites, civs, C, tf, liveN, near, reach, alive, ...warsNow(s, R), out: { rumours: 0, deeds: 0 } };
 }
 const roll = (X, ...k) => hash32(X.seed, X.Y, X.q, ...k) >>> 0;
 const pm = (X, ...k) => roll(X, ...k) % 1000;
@@ -149,10 +149,11 @@ function endWar(X, w, rumour = true) {
 /** The living site of `c` nearest a living site of `o`: [site of c, site of o] (ties by ids), or null. */
 function front(X, c, o) {
   let best = null, bd = 0;
+  const T = [];
+  for (const t of X.sites) if (t.civ === o) T.push(t);
   for (const p of X.sites) {
     if (p.civ !== c) continue;
-    for (const t of X.sites) {
-      if (t.civ !== o) continue;
+    for (const t of T) {
       const d = cheb(p, t);
       if (best === null || d < bd) { best = [p, t]; bd = d; }
     }
@@ -191,24 +192,39 @@ function battle(X, w) {
 }
 
 // ---- the steps ------------------------------------------------------------------------------------------------
-/** Contact gaps between living civs (2.3 step 2: claim edges within G.contact regions, scaled). */
+/**
+ * Contact gaps between living civs (2.3 step 2: claim edges within G.contact regions, scaled), on demand: the
+ * living sites at the start of the step (with their claim radii) by civ, and gap(a, b) the least Chebyshev distance
+ * minus both radii over the site pairs of a and b (1 << 20 without one). The same numbers as a table of every pair,
+ * but only the pairs that pass the cheaper tests are measured (PERF2).
+ */
 function gaps(X) {
-  const C = X.C, gap = new Int32Array(C * C).fill(1 << 20);
-  const S = X.sites.filter((p) => p.civ !== null && X.alive(p.civ));
-  for (let i = 0; i < S.length; i++) {
-    const p = S[i], rp = rad(X, p.size);
-    for (let j = i + 1; j < S.length; j++) {
-      const t = S[j];
-      if (t.civ === p.civ) continue;
-      const g = cheb(p, t) - rp - rad(X, t.size), k = p.civ < t.civ ? p.civ * C + t.civ : t.civ * C + p.civ;
-      if (g < gap[k]) gap[k] = g;
-    }
+  const by = new Map();
+  for (const p of X.sites) {
+    if (p.civ === null || !X.alive(p.civ)) continue;
+    let L = by.get(p.civ);
+    if (!L) by.set(p.civ, (L = []));
+    L.push(p.x, p.y, rad(X, p.size));
   }
-  return gap;
+  return (a, b) => {
+    const A = by.get(a), B = by.get(b);
+    let g = 1 << 20;
+    if (!A || !B) return g;
+    for (let i = 0; i < A.length; i += 3) {
+      const px = A[i], py = A[i + 1], rp = A[i + 2];
+      for (let j = 0; j < B.length; j += 3) {
+        const dx = px > B[j] ? px - B[j] : B[j] - px, dy = py > B[j + 1] ? py - B[j + 1] : B[j + 1] - py;
+        const d = (dx > dy ? dx : dy) - rp - B[j + 2];
+        if (d < g) g = d;
+      }
+    }
+    return g;
+  };
 }
-function warsStep(X) {
-  const { C, civs } = X, gap = gaps(X), cr = Math.round(G.contact * X.sc);
-  for (let a = 0; a < C; a++) {
+/** The war and peace step over the civs a in [lo, hi) (the whole step: 0..C; the gaps are measured once, at the start). */
+function warsStep(X, lo = 0, hi = X.C) {
+  const { C, civs } = X, gap = X.gap || (X.gap = gaps(X)), cr = Math.round(G.contact * X.sc);
+  for (let a = lo; a < hi && a < C; a++) {
     if (!X.alive(a)) continue;
     for (let b = a + 1; b < C; b++) {
       if (!X.alive(a)) break;
@@ -221,10 +237,12 @@ function warsStep(X) {
         if (pm(X, 'battle', a, b) < (full ? TICK.battle : TICK.battleYear)) battle(X, w);
         continue;
       }
-      if (gap[a * C + b] > cr || X.open.size >= G.caps.wars) continue;
+      // pure tests, the cheapest first (the gap is measured last; the order does not change the outcome)
+      if (X.open.size >= G.caps.wars) continue;
       if (X.last.has(key) && X.Y - X.last.get(key) < G.war.cooldown) continue;
       const rel = relStatic(X.R, a, b) + TICK.amity;
       if (rel >= 0) continue;
+      if (gap(a, b) > cr) continue;
       const ka = (AGGR[civs[a].kind] | 0) + (AGGR[civs[b].kind] | 0);
       // history's yearly chance (-rel / perRel) * (1 + ka / 2), in permille; a quarter of it a season
       const yearly = Math.floor((-rel * 1000 * (2 + ka)) / (2 * G.war.perRel));
@@ -323,18 +341,69 @@ export function seasonStep(s, R) {
   return X.out;
 }
 
+// ---- The step spread over ticks (PERF2) --------------------------------------------------------------------
+// The wars and the deaths of a season read only the record, s.realm's sites, wars, dead and year, and the season's
+// draws, and only the season step writes those; so they are worked out over the PREP_TICKS ticks before the season
+// starts, on copies (plans: a WeakMap by hold, never saved), and written into s.realm at the season's first tick,
+// where the deeds, the renown and the caps run as before. That tick checks that s.realm's sites, wars, dead and year
+// are what the plan started from (sigOf); a hold loaded mid-way, or anything else, has no plan and runs the whole
+// step there. The same writes land at the same tick either way, so this is only scheduling: no save, hash or
+// result moves, and no tick carries the whole step (2.8: "split over the first ticks of the season ... the result is
+// the same"; the ticks before the season serve here, so the systems that read s.realm later in the season's first
+// tick still see the whole step).
+export const PREP_TICKS = 8;
+const plans = new WeakMap();
+const sigOf = (sr) => JSON.stringify([sr.sites, sr.wars, sr.dead, sr.year | 0, sr.wid, sr.rx, sr.ry, sr.seed, sr.embarkYear]);
+const copyRows = (a) => (Array.isArray(a) ? a.map((r) => (Array.isArray(r) ? r.slice() : r)) : []);
+const replaceAll = (to, from) => { to.length = 0; for (const x of from) to.push(x); };
+/** Prep stage k (0 .. PREP_TICKS - 1) of the step that runs at tick T0. */
+function prepStage(s, R, T0, k) {
+  let P = plans.get(s);
+  if (k === 0) {
+    const sr = s.realm, y = yearAt(sr, T0);
+    const sh = { wid: sr.wid, seed: sr.seed, rx: sr.rx, ry: sr.ry, embarkYear: sr.embarkYear, year: y > (sr.year | 0) ? y : sr.year | 0, sites: copyRows(sr.sites), wars: copyRows(sr.wars), dead: Array.isArray(sr.dead) ? sr.dead.slice() : [], ev: [] };
+    P = { T0, R, sig: sigOf(sr), X: context(s, R, T0, sh), next: 1 };
+    plans.set(s, P);
+    return;
+  }
+  if (!P || P.T0 !== T0 || P.R !== R || P.next !== k) { plans.delete(s); return; }
+  P.next = k + 1;
+  const X = P.X, W = PREP_TICKS - 3;   // stages 1 .. W: the wars (the civs in W even runs); W + 1: the deaths
+  if (k <= W) warsStep(X, Math.floor(((k - 1) * X.C) / W), Math.floor((k * X.C) / W));
+  else if (k === W + 1) { deathsStep(X); P.ready = true; }
+}
+
 /**
  * The tick system (slot 'colony'): at each season's first tick, the year, then the world step when the record is
- * loaded. Returns the step's counts, or null when nothing ran. A realm-less hold returns at once.
+ * loaded (its wars and deaths worked out over the PREP_TICKS ticks before, see above). Returns the step's counts, or
+ * null when nothing ran (every other tick). A realm-less hold returns at once.
  */
 export function realmTickSystem(s) {
-  if (!s.realm || s.tick <= 0 || s.tick % SEASON_TICKS !== 0) return null;
-  const sr = s.realm;
+  if (!s.realm || s.tick <= 0) return null;
+  const left = SEASON_TICKS - (s.tick % SEASON_TICKS);
+  if (left <= PREP_TICKS && left !== SEASON_TICKS) {
+    const R = realmRec(s);
+    if (R) prepStage(s, R, s.tick + left, PREP_TICKS - left);
+    return null;
+  }
+  if (s.tick % SEASON_TICKS !== 0) return null;
+  const sr = s.realm, P = plans.get(s);
+  plans.delete(s);
+  const ok = !!P && P.ready === true && P.T0 === s.tick && P.sig === sigOf(sr);
   for (const k of ['sites', 'wars', 'dead', 'ev']) if (!Array.isArray(sr[k])) sr[k] = [];
   const y = yearAt(sr, s.tick);
   if (y > (sr.year | 0)) sr.year = y;
   const R = realmRec(s);
-  return R ? seasonStep(s, R) : null;
+  if (!R) return null;
+  if (!ok || P.R !== R) return seasonStep(s, R);
+  const X = P.X, sh = X.sr;
+  replaceAll(sr.sites, sh.sites); replaceAll(sr.wars, sh.wars); replaceAll(sr.dead, sh.dead);
+  for (const r of sh.ev) sr.ev.push(r);
+  X.s = s; X.sr = sr;
+  deedsStep(X);
+  renownStep(X);
+  capDeltas(sr);
+  return X.out;
 }
 
 /** Register the season tick (idempotent). colony/index.js calls it (W3.8 request to K) with the Z2 systems. */

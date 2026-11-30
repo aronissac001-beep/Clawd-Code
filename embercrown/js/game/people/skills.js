@@ -19,6 +19,7 @@ import { FIX, WORK_IDS } from '../core/schema.js';
 import { TICKS_PER_HOUR, phaseOf } from '../core/time.js';
 import { ensurePeople, putKey } from './peoplerec.js';
 import { PROFESSION_RULES } from '../../data/professions.js';
+import { ancWorkPct } from './mood.js';
 
 export const MAX_LVL = 20;
 export const XP_FIX = 100;
@@ -78,6 +79,7 @@ export function workSpeed(s, col, toil) {
   if (col.inspo && col.inspo.id === 'fervour' && s.tick < col.inspo.until) v = (v * PEOPLE.inspo.fervourPct) / 100;
   if (col.hp && col.hp.illness) { const d = PEOPLE.illness.find((x) => x.id === col.hp.illness.id); if (d) v = (v * d.workPct) / 100; }
   if (col.hp && (col.hp.scars || col.hp.frail)) v = (v * bodyPct(col)) / 100;
+  v = (v * ancWorkPct(s, col)) / 100;   // W4.2: sun glare, Deepforge dark work, the Lamplost lantern (100 with PEOPLES2 off)
   return Math.max(1, Math.floor(v));
 }
 

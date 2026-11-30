@@ -37,14 +37,16 @@ export function haulable(s, col, it) {
   // needs none anywhere (see scanHauls): the scan's 1,500 unstorable ground stacks of a full hold stop here
   const m = scanMemo ? memoGet(it) : undefined;
   if (m === false) return false;
+  // (W0.5) a stack already in storage moves on to a better store on the hourly audit's word (it is on the wait list):
+  // the haul giver's scan of up to WORK.scanMax stacks per think tested every stored stack against every store (the
+  // granary's footprint walk for each stack of food in a stockpile), and those thinks were the tick p95 spikes.
+  // (PERF2) Each test here only reads and any failing one answers false, so the stored stack off the wait list (most
+  // of a hold's stacks) is turned away first, before its claims and reach are looked up: the same answers.
+  const cur = curPri(s, it);
+  if (worldStage2() && cur >= 0 && !onWaitList(s, it)) return false;
   if (freeCount(s, it.id, col.id) <= 0) return false;
   const i = idx(it.x, it.y, it.z | 0);
   if (isUnreachable(s, col, keyItem(it.id)) || !reachableFrom(s, col, i)) return false;
-  // (W0.5) a stack already in storage moves on to a better store on the hourly audit's word (it is on the wait list):
-  // the haul giver's scan of up to WORK.scanMax stacks per think tested every stored stack against every store (the
-  // granary's footprint walk for each stack of food in a stockpile), and those thinks were the tick p95 spikes
-  const cur = curPri(s, it);
-  if (worldStage2() && cur >= 0 && !onWaitList(s, it)) return false;
   if (!scanMemo || cur >= 0) return quickAt(s, it, cur);
   if (m !== undefined) return m;
   const v = quickAt(s, it, cur);

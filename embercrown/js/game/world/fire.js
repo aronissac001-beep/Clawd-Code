@@ -16,6 +16,9 @@
 //       spreadPct (rain 30, drought 200) x heat / 100, decided by a hash of (tile, neighbour, tick), so
 //       no RNG stream moves and a saved fire continues identically;
 //     - rain and snow put outdoor flames out (weather fireOutPermille);
+//     - W5.1 (EMBERCROWN-WORLD.md 6.2), on a v2 weather record only: open-sky spread is weighted by the wind
+//       (weather.windSpreadPct: up to 220 % downwind, down to 30 % upwind, scaled by the wind speed), and wet
+//       ground (weather.fireWet: wet > 128) puts every open-sky flame out;
 //     - a flame whose fuel is spent burns its tile away: the plant goes, a flammable floor goes, the
 //       stack goes (E's item API destroy), and it goes out.
 //   Fires give light (light.js reads fireTiles) and set the light flag when they start or go out.
@@ -38,7 +41,7 @@ import { registerSystem, tickSystems } from '../core/bus.js';
 import { WORLD } from '../../data/worldgen.js';
 import { worldRec, ensureWorld, worldStage2, findKey, putKey, hash3 } from './worldrec.js';
 import { structDef, hasFlag, plantDef, floorDefById, materialDef, itemDefOf } from './defs.js';
-import { spreadPct, fireOutPermille } from './weather.js';
+import { spreadPct, fireOutPermille, weatherV2, windSpreadPct, fireWet } from './weather.js';
 import { removeBuilding } from '../core/apply.js';
 import { destroy as destroyStack } from '../work/items.js';
 
@@ -146,7 +149,7 @@ function burnAway(s, i) {
 export function fireSystem(s) {
   const w = s.colony.world;
   if (!w || !w.fire.length || s.tick % FIRE.every !== 0) return;
-  const spread = spreadPct(s), out = fireOutPermille(s);
+  const spread = spreadPct(s), out = fireOutPermille(s), v2 = !!weatherV2(s), soaked = v2 && fireWet(s);
   const list = w.fire.map((e) => e.slice());
   for (const [i, heat] of list) {
     const k = findKey(w.fire, i);
@@ -157,6 +160,7 @@ export function fireSystem(s) {
     const sky = D > 1 ? cov === 0 : roof === ROOF.OPEN;
     // rain on open sky
     if (out && sky && hash3(i, s.tick, 0x51) % 1000 < out) { goOut(s, w, i); continue; }
+    if (soaked && sky) { goOut(s, w, i); continue; }        // W5.1: wet ground (wet > 128) puts outdoor flames out
     // burn what stands here
     const f = fuelAt(s, i);
     if (!f.plant && !f.bld && !f.floor && !f.item) { goOut(s, w, i); continue; }
@@ -183,14 +187,16 @@ export function fireSystem(s) {
       if (D > 1) {
         const cj = coverAt(s, j);
         if (cj >= 3 && cov < 3) continue;                                   // deep halls never catch from outside
-        const p = Math.floor((FIRE.spreadPermille * (cj === 0 ? spread : 100) * heat) / 10000);
+        let p = Math.floor((FIRE.spreadPermille * (cj === 0 ? spread : 100) * heat) / 10000);
+        if (v2 && cj === 0 && d < 8) p = Math.floor((p * windSpreadPct(s, DX[d], DY[d])) / 100);   // W5.1: downwind
         if (p <= 0 || hash3(i, j, s.tick) % 1000 >= p) continue;
         if (!canBurn(s, j)) continue;
         ignite(s, j, Math.max(10, heat >> 1));
         continue;
       }
       if (s.L.roof[j] === ROOF.MOUNTAIN && roof !== ROOF.MOUNTAIN) continue;   // a tunnel never catches from outside
-      const p = Math.floor((FIRE.spreadPermille * (s.L.roof[j] === ROOF.OPEN ? spread : 100) * heat) / 10000);
+      let p = Math.floor((FIRE.spreadPermille * (s.L.roof[j] === ROOF.OPEN ? spread : 100) * heat) / 10000);
+      if (v2 && s.L.roof[j] === ROOF.OPEN) p = Math.floor((p * windSpreadPct(s, DX[d], DY[d])) / 100);
       if (p <= 0 || hash3(i, j, s.tick) % 1000 >= p) continue;
       if (!canBurn(s, j)) continue;
       ignite(s, j, Math.max(10, heat >> 1));

@@ -35,7 +35,7 @@ const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 const NEED_HINT = { food: 'Eats meals or raw food from a stockpile. Starving drains health.', rest: 'Sleeps at night, best in a bed.', light: 'Darkness brings dread. Torches, braziers and the Hearth keep it away.',
   joy: 'Rises in joy hours: chats, ale, games, a fine room. Low joy breaks sooner.', warmth: 'Falls in the cold: a fire, a roof and walls, warm clothes.' };
 const PART_NAME = { head: 'Head', torso: 'Torso', larm: 'Left arm', rarm: 'Right arm', lleg: 'Left leg', rleg: 'Right leg' };
-const WOUND_NAME = { cut: 'Cut', stab: 'Stab wound', blunt: 'Bruise', burn: 'Burn', bite: 'Bite', frost: 'Frostbite', taint: 'Taint' };
+const WOUND_NAME = { cut: 'Cut', stab: 'Stab wound', blunt: 'Bruise', burn: 'Burn', bite: 'Bite', frost: 'Frostbite', taint: 'Taint', drowning: 'Near drowning' };
 
 /** Needs (10.5): one bar per need active in this build, then the top 6 thoughts with value and time left. */
 function needsTab(el, ctx, c) {
@@ -147,7 +147,7 @@ export function profession(c) {
 export function colonistHeader(ctx, c, nav) {
   const mood = Math.round(c.mood / FIX);
   // the medallion: the colonist's own pixel figure in a brass ring (its colour the mood), the role ribbon under the name
-  const por = ctx.portrait(c, 64), fig = colonistThumb(c, 64);
+  const por = ctx.portrait(c, 64), fig = colonistThumb(c, 64, { s: ctx.s });
   if (fig) { por.classList.add('has-fig'); por.append(fig); }
   const head = h('div.ec-chead', { 'aria-label': `${c.name}, swipe for the next colonist` },
     h('span.ec-medal', null, por),

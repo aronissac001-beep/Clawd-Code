@@ -33,6 +33,14 @@ export const FOE_STATS = Object.freeze({
   boar: R({ speed: 3, dmg: 7, kind: 'stab', every: 28, reach: 28, aggro: 6, leash: 5, hit: 60 }),
   cave_spider: R({ speed: 3, dmg: 5, kind: 'bite', every: 24, reach: 26, aggro: 6, leash: 5, hit: 60, tier: 1 }),
   great_spider: R({ speed: 3, dmg: 12, kind: 'bite', every: 30, reach: 32, aggro: 8, leash: 6, hit: 65, tier: 2, elite: true, compose: false }),
+  wendrel_outrider: R({ speed: 4, dmg: 8, kind: 'stab', every: 24, reach: 46, aggro: 8, leash: 6, hit: 65, tier: 1, gear: 'spear' }),
+  rootwarden_archer: R({ speed: 3, dmg: 7, kind: 'stab', every: 30, reach: 240, aggro: 10, leash: 4, hit: 60, ranged: true, tier: 1, gear: 'longbow' }),
+  rootwarden_warden: R({ speed: 3, dmg: 8, kind: 'blunt', every: 26, reach: 30, aggro: 7, leash: 5, hit: 65, smash: true, tier: 1, gear: 'club' }),
+  slagguard: R({ speed: 2, dmg: 13, kind: 'blunt', every: 38, reach: 32, aggro: 6, leash: 4, hit: 65, smash: true, tier: 2, gear: 'hammer' }),
+  netcaster: R({ speed: 3, dmg: 3, kind: 'blunt', every: 30, reach: 30, aggro: 9, leash: 5, hit: 60, tier: 1 }),
+  crown_levy: R({ speed: 3, dmg: 7, kind: 'stab', every: 26, reach: 46, aggro: 7, leash: 5, hit: 60, smash: true, tier: 1, gear: 'spear' }),
+  crown_knight: R({ speed: 3, dmg: 11, kind: 'cut', every: 26, reach: 32, aggro: 8, leash: 6, hit: 70, smash: true, tier: 2, gear: 'sword' }),
+  ash_zealot: R({ speed: 3, dmg: 7, kind: 'cut', every: 22, reach: 28, aggro: 9, leash: 6, hit: 60, smash: true, tier: 1 }),
 });
 export const foeStats = (kind) => FOE_STATS[kind] || FOE_STATS.husk;
 

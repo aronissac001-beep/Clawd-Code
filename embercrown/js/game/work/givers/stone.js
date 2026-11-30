@@ -43,7 +43,7 @@ const target = (s, col, i, ok) => {
 function giver({ id, work, desig, ok, min, sk, fx }) {
   return Object.freeze({
     id, work, order: 8,
-    candidates(s, col, k) { const d = s.rt.idx.desig[desig]; if (!d) return []; return collect(s, col, (c) => d[c], (i) => target(s, col, i, ok), k); },
+    candidates(s, col, k) { const d = s.rt.idx.desig[desig]; if (!d) return []; return collect(s, col, d, (i) => target(s, col, i, ok), k); },
     valid(s, col, t) { return !!target(s, col, t.i, ok); },
     make(s, col, t) { const key = keyTile(t.i); return { job: makeJob(id, key, [T.goto(t.i), T.work(min * TICKS_PER_MIN, { sk, fx, key })]), claims: [[key, 0]] }; },
     keyOf: (t) => t.key,

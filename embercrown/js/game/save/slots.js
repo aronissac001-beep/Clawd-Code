@@ -550,6 +550,7 @@ export async function ensurePristineStored(s) {
   if (!isDeep(s)) return false;
   const p = pristineOf(s);
   if (!p) throw new Error('This hold has no world record to save against.');
+  if (p.amended) { await writePristine(s.id, p); delete p.amended; return true; }   // amended at load (W5.2): same id, new rows
   if (pristineStored(s.id, p)) return true;
   const have = await readPristineBytes(s.id);
   if (have) { try { if (readPristineHeader(have).id === p.id && (await decodePristine(have)).id === p.id) { storedPristine.set(s.id, p.id); return true; } } catch (_) { /* rewrite below */ } }

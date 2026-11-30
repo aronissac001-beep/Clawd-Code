@@ -11,6 +11,12 @@
 //   'stripes' [i...] | null (support plan: orange stripes on tiles whose mining would leave a roof unsupported)
 //   'path'    [i...] | null (order line / route preview)
 //   'chunks'  true | false (debug: chunk borders of the active band)
+//   'field'   null | { kind, fill(real, z, out), every } (W5.8, EMBERCROWN-WORLD.md 8.6 G24: the Heat, Air, Light, Water,
+//             Beauty and Danger overlays; I's js/ui/overlays.js). fill writes one class per tile of level z into out
+//             (Uint8Array(PLANE), 0 = no tint) from the colony (never the level view); the layer bakes the classes
+//             into a W x H pixel canvas through FIELD_RGBA[kind] and draws it under the designations with one
+//             drawImage, scaled. It re-fills only when the kind or the level changes, or the tick moved and `every`
+//             seconds (default 0.25) have passed: a paused game re-fills nothing, and no frame allocates.
 // On a D > 1 map (Stage Z1 E6) s is the view level's level view (levelview.js): zones, designations and rooms
 // are that level's; the index lists ('preview' tiles, 'stripes', 'path') hold VOXEL indexes (C3 v3) and only
 // those on the view level draw; a preview rect with a `z` draws only on its level; blueprints filter by b.z.
@@ -25,6 +31,19 @@ export const ROOM_COLOUR = Object.freeze({ bedroom: PAL.moss3, barracks: PAL.mos
   storeroom: PAL.sand, infirmary: PAL.teal, temple: PAL.violet, tavern: PAL.peach, tomb: PAL.slate3, hall: PAL.bone });
 
 const T = TILE;
+/** The field overlays' tints (W5.8): [r, g, b, alpha] per class, class 0 unused. I's legend swatches read these, so the
+ *  map and the legend always agree. */
+export const FIELD_RGBA = Object.freeze({
+  heat: [null, [70, 120, 235, 0.46], [120, 190, 240, 0.34], [120, 200, 120, 0.16], [240, 160, 60, 0.38], [235, 70, 50, 0.5]],
+  air: [null, [110, 200, 190, 0.14], [150, 150, 158, 0.4], [104, 104, 112, 0.6], [150, 170, 60, 0.42], [128, 150, 30, 0.6], [240, 110, 60, 0.44], [250, 60, 40, 0.62]],
+  light: [null, [16, 12, 36, 0.6], [80, 70, 130, 0.36], [240, 210, 120, 0.16], [255, 240, 170, 0.34]],
+  water: [null, [110, 180, 240, 0.32], [70, 130, 230, 0.48], [40, 80, 210, 0.62], [250, 120, 30, 0.62]],
+  beauty: [null, [190, 80, 70, 0.42], [170, 160, 140, 0.22], [150, 210, 120, 0.34], [240, 200, 90, 0.44]],
+  danger: [null, [240, 210, 70, 0.32], [245, 140, 50, 0.46], [240, 50, 40, 0.6]],
+});
+/** The packed RGBA words of each kind's classes (little-endian ImageData order), made once. */
+const FIELD_WORD = {};
+for (const k of Object.keys(FIELD_RGBA)) FIELD_WORD[k] = Uint32Array.from(FIELD_RGBA[k], (c) => (c ? ((Math.round(c[3] * 255) << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0 : 0));
 const ZONE_TINT = ['rgba(240,200,90,0.28)', 'rgba(110,190,240,0.28)', 'rgba(150,220,120,0.28)', 'rgba(220,130,220,0.28)', 'rgba(240,140,90,0.28)'];
 const DESIG_STYLE = [
   [DESIG.MINE, 'rgba(255,214,120,1)'], [DESIG.CHOP, 'rgba(150,230,120,1)'], [DESIG.HARVEST, 'rgba(240,200,90,1)'],
@@ -52,7 +71,9 @@ function drawMark(g) {
 
 export class OverlayLayer {
   constructor() {
-    this.state = { zones: false, rooms: false, preview: null, stripes: null, path: null, chunks: false };
+    this.state = { zones: false, rooms: false, preview: null, stripes: null, path: null, chunks: false, field: null };
+    // the field overlay's bake (W5.8): classes of the view level, a W x H canvas and its pixels (made on first use)
+    this.fld = { cls: null, cv: null, g: null, img: null, px: null, spec: null, z: -1, tick: -1, at: -1e9, fills: 0, lit: 0 };
     this.stripeC = null;
     this.roomRole = []; this.roomRef = null; this.roomAt = -1e9;
   }
@@ -71,7 +92,30 @@ export class OverlayLayer {
     }
     return out;
   }
-  set(name, v) { this.state[name] = v; }
+  set(name, v) { this.state[name] = v; if (name === 'field') this.fld.spec = null; }
+  /** Re-fill and bake the field when stale; returns false when there is nothing to draw. */
+  bakeField(s, time) {
+    const f = this.state.field, F = this.fld;
+    if (!f || !FIELD_WORD[f.kind] || typeof f.fill !== 'function') return false;
+    const real = s.__lvl !== undefined ? Object.getPrototypeOf(s) : s, z = s.__lvl === undefined ? 0 : s.__lvl;
+    const every = f.every > 0 ? f.every : 0.25;
+    if (F.spec === f && F.z === z && (F.tick === real.tick || time - F.at < every)) return true;
+    if (!F.cls || F.cls.length !== PLANE) {   // first use, or a hold of another size (live W, H)
+      F.cls = new Uint8Array(PLANE);
+      F.cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
+      F.g = F.cv.getContext('2d'); F.img = F.g.createImageData(W, H); F.px = new Uint32Array(F.img.data.buffer);
+    }
+    F.cls.fill(0);
+    try { f.fill(real, z, F.cls); } catch (_) { F.cls.fill(0); }
+    const word = FIELD_WORD[f.kind], px = F.px, cls = F.cls, top = word.length - 1;
+    let lit = 0;
+    for (let i = 0; i < PLANE; i++) { const c = cls[i]; px[i] = c > 0 && c <= top ? word[c] : 0; if (c) lit++; }
+    F.g.putImageData(F.img, 0, 0);
+    F.spec = f; F.z = z; F.tick = real.tick; F.at = time; F.fills++; F.lit = lit;
+    return true;
+  }
+  /** Test and gate probe: the field's kind, fills so far and tinted tiles of the last fill. */
+  fieldStats() { const f = this.state.field; return { kind: f ? f.kind : null, fills: this.fld.fills, lit: f ? this.fld.lit : 0, z: this.fld.z }; }
   get(name) { return this.state[name]; }
 
   draw(g, s, view, ctx) {
@@ -81,6 +125,13 @@ export class OverlayLayer {
     const tx0 = Math.max(0, Math.floor(view.x0 / T)), tx1 = Math.min(W - 1, Math.floor(view.x1 / T));
     const ty0 = Math.max(0, Math.floor(view.y0 / T)), ty1 = Math.min(H - 1, Math.floor(view.y1 / T));
     const k = 1 / view.z;
+    // W5.8 field overlay: one scaled drawImage of the baked level (pixel edges, no smoothing)
+    if (st.field && this.bakeField(s, ctx.time || 0)) {
+      const sm = g.imageSmoothingEnabled;
+      g.imageSmoothingEnabled = false;
+      g.drawImage(this.fld.cv, 0, 0, W * T, H * T);
+      g.imageSmoothingEnabled = sm;
+    }
     // Zones.
     const K = ctx.kit;
     if (st.zones) {

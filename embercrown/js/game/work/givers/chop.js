@@ -20,7 +20,7 @@ const target = (s, col, i) => {
 
 export const CHOP_GIVER = Object.freeze({
   id: 'chop', work: 'chop', order: 0,
-  candidates(s, col, k) { const d = s.rt.idx.desig.chop; return collect(s, col, (c) => d[c], (i) => target(s, col, i), k); },
+  candidates(s, col, k) { const d = s.rt.idx.desig.chop; return collect(s, col, d, (i) => target(s, col, i), k); },
   valid(s, col, t) { return !!target(s, col, t.i); },
   make(s, col, t) {
     const key = keyTile(t.i);

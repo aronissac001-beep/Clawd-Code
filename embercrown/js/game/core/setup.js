@@ -9,6 +9,13 @@
 //                      With { realm, rx, ry } (EMBERCROWN-WORLD.md G2, 3.6, 9.1; step W2.8) the hold is founded in
 //                      region (rx, ry) of a world: its seed is the region's hold seed, mapgen3 reads opts.region and
 //                      the state carries s.realm (realmField). Without a realm the hold is the legacy one, unchanged.
+//                      With { prep } as well (EMBERCROWN-WORLD.md 3.5; step W4.6, "Ready the band") the band and the
+//                      stock come from the preparation record instead of the preset: the liege civ, per card a
+//                      reroll count, an ancestry and a name, and the supply counts (normPrep). Found now passes none.
+//   prepParty(...)     the band a preparation record gives, on a scratch state (the band sheet's cards; the same
+//                      colonists foundColony makes from it). Card n, reroll k rolls on its own streams, seeded
+//                      hash32(holdSeed, 'party', n, k), never on s.rng.
+//   supplyRows(...)    the Supplies rows (price, step, group) and the budget; defaultSupplies the preset's list.
 //
 // Both are deterministic: the colony depends only on (seed, opts), never on wall-clock time.
 
@@ -16,9 +23,9 @@ import { createColony, initRuntime } from './state.js';
 import { resetBus } from './bus.js';
 import { resetAppliers } from './commands.js';
 import { TER, TER_BUILDABLE, TER_PASSABLE, TER_WATER, W, H, N, PLANE, zS, idx, inB, getBit } from './grid.js';
-import { nextU32 } from './rand.js';
-import { START_TICK } from './time.js';
-import { DIFFICULTIES, REALM_FIELD_V } from './schema.js';
+import { nextU32, hash32, initStreams } from './rand.js';
+import { START_TICK, TICKS_PER_DAY } from './time.js';
+import { DIFFICULTIES, REALM_FIELD_V, newIdCounters, newColonyRecord } from './schema.js';
 import { installContent, def, all, structDef, sizeOf } from './content.js';
 import { installCommands, addBuilding } from './apply.js';
 import { installWorld, setExplored } from '../world/terrain.js';
@@ -28,13 +35,18 @@ import { buildStubMap } from '../world/stubmap.js';
 import { generateWorld3 } from '../world/mapgen3.js';
 import { regionOpts, holdSeed } from '../realm/region.js';
 import { inside, idx as ridx, isEmbarkable } from '../realm/query.js';
+import { reachOf } from '../realm/finder.js';
+import { relStatic } from '../colony/factions.js';
+import { START_PEOPLE, CIVKINDS } from '../../data/realm/civkinds.js';
 import { recordParts } from '../realm/record.js';
 import { installMovement } from '../systems/pathing.js';
 import { installWork } from '../work/index.js';
 import { setMover } from '../work/jobs.js';
 import { spawn as spawnItem } from '../work/items.js';
 import { installPeople } from '../people/index.js';
-import { startingBand, spawnColonist } from '../people/colonists.js';
+import { startingBand, spawnColonist, generateColonist, coverBandRoles } from '../people/colonists.js';
+import { spawnAnimal } from '../animals/spawn.js';
+import { BREED } from '../animals/breeding.js';
 import { installThreat } from '../threat/index.js';
 import { installDefence } from '../defence/index.js';
 import { installColony } from '../colony/index.js';
@@ -198,6 +210,251 @@ export function realmField(realm, rx, ry, { embark = null, prep = null } = {}) {
   };
 }
 
+// ---- Preparation: "Ready the band" (EMBERCROWN-WORLD.md 3.5; step W4.6) ----------------------------------------
+// The record kept in s.realm.prep (about 120 bytes): { v, start, liege, rr, anc, nm, sup }
+//   start   the preset id; liege the parent civ id (null: none, or an unsettled world)
+//   rr[n]   card n's reroll count k; anc[n] its chosen ancestry or null (the default roll); nm[n] its name or null
+//   sup     supply counts { key: n }: an item key ('wood', 'ingot:steel') or '@' + an animal kind ('@sheep')
+// Every part is checked again at founding (normPrep): unknown keys go, counts are whole and >= 0, and a list over the
+// budget is cut from its dearest row first, so the spent crowns never pass the budget. Leftover crowns become coins.
+export const PREP_V = 1;
+/** Crowns to spend on supplies (3.5): 1,000, Hard 800; a preset with a yearly tithe (Crown Charter) has twice that. */
+export const SUPPLY_BUDGET = Object.freeze({ base: 1000, hard: 800 });
+export const SUPPLY_GROUPS = Object.freeze(['food', 'materials', 'tools', 'animals', 'seeds']);
+/** The Supplies rows (3.5): [key, group, step]. A preset's own keys are added to these (in their group by item cat). */
+export const SUPPLY_ROWS = Object.freeze([
+  ['meal', 'food', 4], ['hearthroot', 'food', 20], ['fish', 'food', 10], ['smokedmeat', 'food', 10], ['cheese', 'food', 5], ['ration', 'food', 4],
+  ['wood', 'materials', 25], ['stone:granite', 'materials', 20], ['ingot:iron', 'materials', 5], ['ingot:steel', 'materials', 5], ['ingot:copper', 'materials', 5],
+  ['cloth', 'materials', 10], ['leather', 'materials', 5], ['coal', 'materials', 20],
+  ['pick', 'tools', 1], ['fellingaxe', 'tools', 1], ['hammer', 'tools', 1], ['sickle', 'tools', 1], ['bandage', 'tools', 5], ['bedroll', 'tools', 1],
+  ['@hen', 'animals', 1], ['@goat', 'animals', 1], ['@sheep', 'animals', 1], ['@ox', 'animals', 1],
+  ['grain', 'seeds', 20], ['flax', 'seeds', 20], ['herbs', 'seeds', 10],
+]);
+const GROUP_OF_CAT = { rawfood: 'food', meals: 'food', preserved: 'food', drink: 'food', fibre: 'seeds', herbs: 'seeds', tools: 'tools', weapons: 'tools', medicine: 'tools', furniture: 'tools', apparel: 'tools' };
+const matPctOf = (m) => { const d = m ? def('material', m) : null; return d ? d.value : 100; };
+/** Tenths of a crown for one head of a farm animal: the worth of what butchering it gives (items.js value). */
+export function animalValue(kind) {
+  const a = def('animal', kind);
+  if (!a || a.kind !== 'farm') return 0;
+  let v = 0;
+  for (const [k, n] of Object.entries(a.butcher || {})) { const d = def('item', k); if (d) v += d.value * n; }
+  return v;
+}
+/** Tenths of a crown for n of supply key `key` (items.js value x the material's value percent; animals by animalValue). */
+export function supplyCost(key, n) {
+  if (!(n > 0)) return 0;
+  if (key[0] === '@') return animalValue(key.slice(1)) * n;
+  const [k, m] = key.split(':'), d = def('item', k);
+  return d ? Math.floor((d.value * n * (m ? matPctOf(m) : 100)) / 100) : 0;
+}
+const supplyKnown = (key) => (key[0] === '@' ? animalValue(key.slice(1)) > 0 : !!def('item', key.split(':')[0]) && key.split(':')[0] !== 'coins');
+/** Tenths of a crown for a whole supply list. */
+export const suppliesCost = (sup) => Object.keys(sup || {}).reduce((a, k) => a + supplyCost(k, sup[k] | 0), 0);
+/** The budget in crowns for a preset and a difficulty. */
+export function supplyBudget(startId, difficulty = null) {
+  const st = def('start', startId);
+  return (difficulty === 'hard' ? SUPPLY_BUDGET.hard : SUPPLY_BUDGET.base) * (st && st.tithePct ? 2 : 1);
+}
+/**
+ * Cut a list to `budget` crowns: one step off the dearest row (ties by the lower key) until it fits. A row that alone
+ * costs more than the budget is first cut, in whole steps, to the most that fits. Returns a new object (sorted keys).
+ */
+function fitBudget(sup, budget, stepOf) {
+  const out = {}, cost = {}, cap = budget * 10;
+  for (const k of Object.keys(sup).sort()) {
+    let n = sup[k] | 0;
+    if (n <= 0) continue;
+    if (supplyCost(k, n) > cap) { const st = stepOf(k), one = Math.max(1, supplyCost(k, st)); n = Math.max(0, n - st * Math.ceil((supplyCost(k, n) - cap) / one)); while (n > 0 && supplyCost(k, n) > cap) n = Math.max(0, n - st); }
+    if (n > 0) { out[k] = n; cost[k] = supplyCost(k, n); }
+  }
+  let total = Object.values(cost).reduce((a, b) => a + b, 0);
+  while (total > cap) {
+    let worst = null;
+    for (const k of Object.keys(out)) if (worst === null || cost[k] > cost[worst]) worst = k;
+    if (worst === null) break;
+    const n = Math.max(0, out[worst] - stepOf(worst)), c = supplyCost(worst, n);
+    total += c - cost[worst];
+    if (n) { out[worst] = n; cost[worst] = c; } else { delete out[worst]; delete cost[worst]; }
+  }
+  return out;
+}
+/** The preset's own list as supply keys (its items and its animals), before the budget. */
+function presetSupplies(st) {
+  const out = {};
+  if (!st) return out;
+  for (const k of Object.keys(st.items || {})) if (supplyKnown(k)) out[k] = st.items[k] | 0;
+  for (const k of Object.keys(st.animals || {})) if (supplyKnown('@' + k)) out['@' + k] = st.animals[k] | 0;
+  return out;
+}
+/**
+ * The Supplies sheet's model for a preset: { budget (crowns), rows: [{ key, group, step, unit (tenths per one), name }] }.
+ * The rows are SUPPLY_ROWS plus the preset's own keys, in group order.
+ */
+export function supplyRows(startId, difficulty = null) {
+  const st = def('start', startId), rows = [], seen = new Set();
+  const add = (key, group, step) => {
+    if (seen.has(key) || !supplyKnown(key)) return;
+    seen.add(key);
+    const [k, m] = key.split(':'), d = key[0] === '@' ? def('animal', key.slice(1)) : def('item', k), md = m ? def('material', m) : null;
+    rows.push({ key, group, step, unit: supplyCost(key, 1) || 1, name: d ? (md ? `${md.name} ${String(d.name).toLowerCase()}` : d.name) : key });
+  };
+  for (const [key, group, step] of SUPPLY_ROWS) add(key, group, step);
+  for (const key of Object.keys(presetSupplies(st))) {
+    const d = key[0] === '@' ? null : def('item', key.split(':')[0]);
+    add(key, key[0] === '@' ? 'animals' : GROUP_OF_CAT[d && d.cat] || 'materials', 5);
+  }
+  rows.sort((a, b) => SUPPLY_GROUPS.indexOf(a.group) - SUPPLY_GROUPS.indexOf(b.group));
+  return { budget: supplyBudget(startId, difficulty), rows };
+}
+const stepFn = (startId) => { const m = new Map(supplyRows(startId).rows.map((r) => [r.key, r.step])); return (k) => m.get(k) || 1; };
+/** The preset's default list (3.5: pre-filled, and what Reset restores), cut to the budget. */
+export function defaultSupplies(startId, difficulty = null) {
+  return fitBudget(presetSupplies(def('start', startId)), supplyBudget(startId, difficulty), stepFn(startId));
+}
+
+const living = (c) => !!c && (c.fell === null || c.fell === undefined);
+const startPeople = () => all('ancestry').filter((a) => (a.playable || 'start') === 'start').map((a) => a.id);
+/**
+ * The parent civs a hold at (rx, ry) may choose (3.5 item 1): the living civs within 12 travel days, nearest first.
+ * [{ id, civ, days }]; [] for an unsettled world.
+ */
+export function liegeChoices(realm, rx, ry) {
+  if (!realm || !realm.tables || !Array.isArray(realm.tables.civs) || !realm.tables.civs.length) return [];
+  return reachOf(realm, rx, ry).civs.filter((r) => living(r.civ));
+}
+/** The default liege: the nearest human kingdom in reach, else the nearest kingdom, else the nearest civ (null: none). */
+export function defaultLiege(realm, rx, ry) {
+  const L = liegeChoices(realm, rx, ry), kind = (c) => (typeof c.kind === 'number' ? (CIVKINDS[c.kind] || {}).id : c.kind);
+  const pickBy = (ok) => { const r = L.find((x) => ok(x.civ)); return r ? r.id : null; };
+  const a = pickBy((c) => kind(c) === 'realm' && c.people === 'human');
+  if (a !== null) return a;
+  const b = pickBy((c) => kind(c) === 'realm');
+  return b !== null ? b : L.length ? L[0].id : null;
+}
+/**
+ * The peoples a band may roll (3.5 item 1): the liege's people, then the peoples of friendly civs (static rel > 0 to
+ * the liege) within 12 days; only peoples that can found (playable 'start') and are in play (all('ancestry')).
+ * An unsettled world or no liege: every founding people. { liegePeople, friends, list }.
+ */
+export function bandPeoples(realm, rx, ry, liege) {
+  const ok = new Set(startPeople());
+  const L = liegeChoices(realm, rx, ry), lc = L.find((r) => r.id === liege);
+  if (!lc) {
+    const list = [...ok];
+    return { liegePeople: null, friends: list, list };
+  }
+  const liegePeople = ok.has(lc.civ.people) ? lc.civ.people : null, friends = [];
+  for (const r of L) {
+    if (r.id === liege || !ok.has(r.civ.people) || r.civ.people === liegePeople || friends.includes(r.civ.people)) continue;
+    if (relStatic(realm, r.id, liege) > 0) friends.push(r.civ.people);
+  }
+  const list = [...ok].filter((p) => p === liegePeople || friends.includes(p));
+  return { liegePeople, friends, list };
+}
+/** The peoples card n may be set to: the band's peoples plus the slot's own people. */
+export function cardPeoples(slot, P) {
+  const ok = new Set(startPeople()), out = P.list.slice();
+  if (slot && slot.anc && !slot.any && ok.has(slot.anc) && !out.includes(slot.anc)) out.push(slot.anc);
+  return out;
+}
+/** Card n's default people: a liege slot the liege's; a fixed slot its own; an open slot the liege's at 70 %, else a friend's. */
+export function cardDefaultPeople(slot, seed, P) {
+  if (slot.liege && P.liegePeople) return P.liegePeople;
+  if (!slot.any) return slot.anc || 'human';
+  const pool = P.friends.length ? P.friends : P.list;
+  if (P.liegePeople && (seed % 100 < 70 || !pool.length)) return P.liegePeople;
+  return pool.length ? pool[(seed >>> 8) % pool.length] : P.liegePeople || 'human';
+}
+/** The seed of card n's k-th roll (3.5 item 3): hash32(holdSeed, 'party', n, k). */
+export const cardSeed = (hs, n, k) => hash32(hs >>> 0, 'party', n, k);
+/**
+ * Clean a preparation record for preset st at (rx, ry) of realm (the founding check): a fresh record whose every
+ * part is valid; null when there is none to clean.
+ */
+export function normPrep(prep, { realm = null, rx = 0, ry = 0, start = null, difficulty = null } = {}) {
+  if (!prep || typeof prep !== 'object') return null;
+  const st = def('start', start || prep.start) || all('start').find((x) => x.default);
+  if (!st) return null;
+  const choices = realm ? liegeChoices(realm, rx, ry) : [];
+  const liege = Number.isInteger(prep.liege) && choices.some((r) => r.id === prep.liege) ? prep.liege : realm ? defaultLiege(realm, rx, ry) : null;
+  const P = realm ? bandPeoples(realm, rx, ry, liege) : { liegePeople: null, friends: startPeople(), list: startPeople() };
+  const n = st.band.length, rr = [], anc = [], nm = [];
+  for (let k = 0; k < n; k++) {
+    const r = Array.isArray(prep.rr) ? prep.rr[k] : 0;
+    rr.push(Number.isInteger(r) && r > 0 ? Math.min(r, 9999) : 0);
+    const a = Array.isArray(prep.anc) ? prep.anc[k] : null;
+    anc.push(typeof a === 'string' && cardPeoples(st.band[k], P).includes(a) ? a : null);
+    const w = Array.isArray(prep.nm) ? prep.nm[k] : null;
+    const name = typeof w === 'string' ? w.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24) : '';
+    nm.push(name || null);
+  }
+  const raw = {};
+  const known = new Set(supplyRows(st.id, difficulty).rows.map((r) => r.key));
+  const src = prep.sup && typeof prep.sup === 'object' && !Array.isArray(prep.sup) ? prep.sup : defaultSupplies(st.id, difficulty);
+  for (const k of Object.keys(src)) { const v = src[k]; if (known.has(k) && Number.isInteger(v) && v > 0) raw[k] = Math.min(v, 99999); }
+  const sup = fitBudget(raw, supplyBudget(st.id, difficulty), stepFn(st.id));
+  return { v: PREP_V, start: st.id, liege, rr, anc, nm, sup };
+}
+/** A fresh preparation record: the preset's defaults (no rerolls, default peoples, the preset's supplies). */
+export function newPrep(realm, rx, ry, start, difficulty = null) {
+  return normPrep({ start, liege: realm ? defaultLiege(realm, rx, ry) : null, rr: [], anc: [], nm: [], sup: null }, { realm, rx, ry, start, difficulty });
+}
+
+/**
+ * Roll card n of a band on its own streams (3.5 item 3): s.rng is set aside for the roll and put back after, so the
+ * hold's streams never move. Ids come from s.next as usual.
+ */
+function rollCard(s, hs, slot, n, k, anc, P) {
+  const seed = cardSeed(hs, n, k);
+  const a = anc || cardDefaultPeople(slot, seed, P);
+  const keep = s.rng;
+  s.rng = initStreams(seed);
+  let col;
+  try { col = generateColonist(s, { anc: a, req: slot.req, found: true }); } finally { s.rng = keep; }
+  return col;
+}
+/** The band of a clean preparation record, generated into s (not spawned). */
+function bandOf(s, hs, st, prep, P) {
+  const band = st.band.map((slot, n) => rollCard(s, hs, slot, n, prep.rr[n] | 0, prep.anc[n], P));
+  band.forEach((c, n) => { if (prep.nm[n]) c.name = prep.nm[n]; });
+  coverBandRoles(s, band);
+  return band;
+}
+/** A throwaway state with only what colonist generation reads (the band sheet's cards). */
+function scratchState() {
+  return { rng: initStreams(0), next: newIdCounters(), col: [], bld: [], colony: newColonyRecord() };
+}
+/**
+ * The band a preparation record gives at (rx, ry) of realm (the band sheet's cards): the same colonists, names and
+ * rolls as foundColony makes from it. Returns { prep (clean), band, peoples: per card the peoples it may be set to,
+ * P (bandPeoples), slots }.
+ */
+export function prepParty(realm, rx, ry, prep, { difficulty = null } = {}) {
+  const p = normPrep(prep, { realm, rx, ry, difficulty });
+  const st = def('start', p.start), hs = realm ? holdSeed(realm, rx, ry) >>> 0 : 0;
+  const P = realm ? bandPeoples(realm, rx, ry, p.liege) : { liegePeople: null, friends: startPeople(), list: startPeople() };
+  const s = scratchState();
+  const band = bandOf(s, hs, st, p, P);
+  return { prep: p, band, peoples: st.band.map((slot) => cardPeoples(slot, P)), P, slots: st.band };
+}
+/**
+ * Why preset `startId` cannot be founded from this world (3.5 item 2; W4.6 oracle): its people has no living civ in the
+ * world ('none', a world made before W4), or none within 12 days of (rx, ry) ('far'); a preset that needs a civ of a
+ * kind (Crown Charter: a kingdom) has none in reach ('kind'); null when it can.
+ */
+export function startPeopleBlock(realm, rx, ry, startId) {
+  const need = START_PEOPLE[startId];
+  if (!need || !realm || !realm.tables || !Array.isArray(realm.tables.civs) || !realm.tables.civs.length) return null;
+  if (need.kind && !need.people) {   // a civ of a kind in reach (Crown Charter: a kingdom grants the charter)
+    const kind = (c) => (typeof c.kind === 'number' ? (CIVKINDS[c.kind] || {}).id : c.kind);
+    return liegeChoices(realm, rx, ry).some((r) => kind(r.civ) === need.kind) ? null : { why: 'kind', kind: need.kind };
+  }
+  if (!need.people) return null;
+  if (!realm.tables.civs.some((c) => living(c) && c.people === need.people)) return { why: 'none', people: need.people };
+  if (!liegeChoices(realm, rx, ry).some((r) => r.civ.people === need.people)) return { why: 'far', people: need.people };
+  return null;
+}
+
 export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id, reveal = 24, world = null, difficulty = null, storyteller = null, d = 1, realm = null, rx = 0, ry = 0, prep = null } = {}) {
   // a hold in a world (W2.8): always a fortress; its seed is the region's hold seed (G2), whatever `seed` says
   let region = null;
@@ -210,7 +467,11 @@ export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id
   // d > 1: a fortress (Stage Z1): the world is mapgen3's and the band and stock stand on the surface level
   const deep = d > 1;
   const s = createColony(seed, deep ? { w, name, id, d, zS: FORTRESS_ZS } : { w, name, id });
-  if (realm) s.realm = realmField(realm, rx, ry, { embark: region, prep });
+  // the preparation record (3.5), cleaned against this world, region, preset and difficulty; none for Found now
+  const pr = realm && prep ? normPrep(prep, { realm, rx, ry, start, difficulty }) : null;
+  if (pr) start = pr.start;
+  if (realm) s.realm = realmField(realm, rx, ry, { embark: region, prep: pr });
+  if (pr && Number.isInteger(pr.liege)) s.realm.civ = pr.liege;   // the liege (bindRoles gives it the Hearthwatch role)
   s.tick = START_TICK;   // day 1, 06:00 (10.9)
   if (difficulty !== null && difficulty !== undefined) {
     if (!DIFFICULTIES.includes(difficulty)) throw new Error(`foundColony: unknown difficulty ${difficulty}`);
@@ -252,18 +513,34 @@ export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id
     }
   }
   // the band: the generator's start spots first, then free tiles below the Hearth
-  const band = st ? startingBand(s, st.id) : [];
+  const band = !st ? [] : pr ? bandOf(s, seed >>> 0, st, pr, bandPeoples(realm, rx, ry, pr.liege)) : startingBand(s, st.id);
   const lz = deep ? zS : 0;
-  const spots = (site.spawn || []).map((i) => [i % W, ((i % PLANE) / W) | 0]).concat(freeTilesAround(s, cx, cy + (hh >> 1) + 1, band.length + 40, lz));
+  const spots = (site.spawn || []).map((i) => [i % W, ((i % PLANE) / W) | 0]).concat(freeTilesAround(s, cx, cy + (hh >> 1) + 1, band.length + (pr ? 80 : 40), lz));
   band.forEach((c, k) => { const p = spots[k] || [cx, cy]; spawnColonist(s, c, p[0], p[1]); if (deep) c.z = lz; });
   // the start stock, west of the Hearth (unknown kinds are skipped until G's items exist)
-  if (st && st.items) {
-    let k = band.length + 2;
-    for (const key of Object.keys(st.items).sort()) {
+  // with a preparation record: its supply counts, and the crowns left over as coins (3.5 item 4)
+  const items = pr ? {} : (st && st.items) || null, herd = pr ? {} : (st && st.animals) || null;
+  if (pr) {
+    for (const key of Object.keys(pr.sup)) { if (key[0] === '@') herd[key.slice(1)] = pr.sup[key]; else items[key] = pr.sup[key]; }
+    const left = Math.floor((supplyBudget(pr.start, s.colony.difficulty) * 10 - suppliesCost(pr.sup)) / 10);
+    if (left > 0 && def('item', 'coins')) items.coins = left;
+  }
+  let k = band.length + 2;
+  if (items) {
+    for (const key of Object.keys(items).sort()) {
       const [kind, mat] = key.split(':');
-      if (!def('item', kind)) continue;
+      if (!def('item', kind) || !(items[key] > 0)) continue;
       const p = spots[k++] || [cx - 3, cy];
-      spawnItem(s, kind, mat || null, 1, st.items[key], p[0], p[1], deep ? { z: lz } : {});
+      spawnItem(s, kind, mat || null, 1, items[key], p[0], p[1], deep ? { z: lz } : {});
+    }
+  }
+  // the preset's animals (3.8: Wendrel Drovers; no older preset has any), tame, by the band. They come grown (one day
+  // past breeding.js BREED.adultD), as a drover's herd does: they give milk and wool, breed, and can be culled from day 1
+  if (herd) {
+    const grownAge = (BREED.adultD + 1) * TICKS_PER_DAY;
+    for (const kind of Object.keys(herd).sort()) {
+      if (!def('animal', kind)) continue;
+      for (let j = 0; j < (herd[kind] | 0); j++) { const p = spots[k++] || [cx + 2, cy]; spawnAnimal(s, kind, p[0], p[1], { tame: true, age: grownAge, ...(deep ? { z: lz } : {}) }); }
     }
   }
   return s;

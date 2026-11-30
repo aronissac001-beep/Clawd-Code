@@ -1,4 +1,4 @@
-// Needs, in the fixed core order NEED_IDS (doc 4.4). OWNER F.
+// Needs, in the fixed core order NEED_IDS (doc 4.4). OWNER F (data: G since W4.1).
 // fallPerDay: points (0-100) lost per game day: food always, rest while awake, joy always (Stage 2),
 // light ("dread") while the colonist stands in darkness (rt.light 0; dim light 1 falls at
 // NEEDS.light.dimPct of it, lit tiles restore it). Warmth falls only below PEOPLE.warmth.below C, by
@@ -20,6 +20,20 @@ export const DATA = {
     { id: 'light', name: 'Light', fallPerDay: 180, stage: '1b',
       thoughts: [{ below: 40, thought: 'uneasy' }, { below: 20, thought: 'dread' }, { below: 5, thought: 'terror' }],
       text: 'Dread: falls in darkness and faster near the Hollow; lit tiles and the Hearth restore it.' },
+  ],
+  // Per-ancestry needs (EMBERCROWN-WORLD.md 4.2, W4.1): only a colonist whose ancestry lists the need has it
+  // (ancestry.needs), so they are not in the positional `need` table above (the saved need array keeps NEED_IDS).
+  // Read by the people code only while PEOPLES2 is on. fallPerDay and refillPerH are points (0-100).
+  extraNeed: [
+    { id: 'sky', name: 'Sky', fallPerDay: 48, refillPerH: 25, sources: ['sky', 'skylight', 'shaft'],
+      thoughts: [{ below: 30, thought: 'sky_longing' }, { below: 1, thought: 'sky_starved' }],
+      text: 'Falls 2 an hour under a roof. Standing under the open sky, a skylight or a light shaft refills it.' },
+    { id: 'damp', name: 'Damp', fallPerDay: 48, refillPerH: 40, sources: ['pool', 'bath', 'rain'], outsidePct: 200,
+      thoughts: [{ below: 30, thought: 'drying_out' }, { below: 1, thought: 'parched_skin' }],
+      text: 'Falls 2 an hour, twice as fast above ground in Highsun. A pool, a bathing room or rain refills it.' },
+    { id: 'heat', name: 'Heat', fallPerDay: 48, refillPerH: 30, sources: ['forge', 'furnace', 'kiln', 'hearth', 'ember'], r: 3,
+      thoughts: [{ below: 30, thought: 'core_cooling' }, { below: 1, thought: 'ember_guttering' }],
+      text: 'Falls 2 an hour. Within 3 tiles of a lit forge, furnace, kiln or the Hearth, or on the ember layer, it refills.' },
   ],
 };
 

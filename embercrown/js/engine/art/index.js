@@ -34,13 +34,13 @@ import { bake, Px, NPX, pixelRim, peek } from './pixel.js';
 import { ART, KIT_PARTS, artMeta, tintOf, familyOf, STONE_IDS, STONE_LOOK, ORE_LOOK } from './keys.js';
 import { PARTS, TOP, WH, WHP, FLAME_AT as FLAME_AT1, flame, flameSprite, bucketOf } from './kit.js';
 import { PARTS2, TOP2, FLAME_AT2 } from './kit2.js';
-import { PEOPLE_PARTS, colonistSprite, downedSprite, drawColonist, toolOfJob, carryOf, selectRing, CW, CH, CAX, CAY } from './people.js';
+import { PEOPLE_PARTS, colonistSprite, downedSprite, drawColonist, toolOfJob, carryOf, selectRing, restFrame, FRAME, CW, CH, CAX, CAY } from './people.js';
 import { foeSprite, animalSprite, treeSprite, bushSprite, cropSprite, stageOf } from './beings.js';
 import { MARK_PARTS, markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSprite, pixelPath, drawDesigMark, drawZoneTile, zoneTint, drawPip, drawRaidBlob, edgeMarker, PATH_ROUTE, DESIG_MARKS } from './marks.js';
 import { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, paintShadowN, paintBlight, paintShimmer, rockColour, floorColour, terrainColour } from './ground.js';
 
 export { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, rockColour, floorColour, terrainColour };
-export { colonistSprite, downedSprite, drawColonist, toolOfJob, carryOf, selectRing, foeSprite, animalSprite, treeSprite, bushSprite, cropSprite, stageOf };
+export { colonistSprite, downedSprite, drawColonist, toolOfJob, carryOf, selectRing, restFrame, FRAME, foeSprite, animalSprite, treeSprite, bushSprite, cropSprite, stageOf };
 export { markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSprite, pixelPath, drawDesigMark, drawZoneTile, zoneTint, drawPip, drawRaidBlob, edgeMarker, PATH_ROUTE, DESIG_MARKS, flame, flameSprite, bucketOf, pixelRim };
 
 const T = TILE;
@@ -226,6 +226,45 @@ export function entryFor(defId, key, getState) {
     },
   };
 }
+// ---- smoke anchors (W5.6, EMBERCROWN-WORLD.md 6.5 "Chimney smoke"): where a lit flue lets its smoke out, beside
+// FLAME_AT. A row [fx, fy, dx, dy] puts the flue at (fx * W + dx, fy * H + dy) world units from the footprint's
+// top-left (W, H: the footprint after rotation); the sprite top sits above the footprint, so a flue above the roof
+// line has a negative y. Plain numbers, so a lookup allocates nothing. Render only.
+export const SMOKE_AT = Object.freeze({
+  'struct.hearth': Object.freeze([0.5, 0.5, 0, -12]),
+  'struct.campfire': Object.freeze([0, 0, 16, 10]),
+  'struct.bloomery': Object.freeze([0, 0, 32, -34]),
+  'struct.forge': Object.freeze([0, 0, 14, -4]),
+  'struct.kiln': Object.freeze([0.5, 0, 0, -14]),
+  'struct.smelter': Object.freeze([0.5, 0, 0, -14]),
+  'struct.smokehouse': Object.freeze([0.5, 0, 0, -12]),
+  'struct.glassworks': Object.freeze([1, 0, -14, -12]),
+  'struct.stove': Object.freeze([1, 0, -12, -6]),
+  'struct.chimney': Object.freeze([0.5, 0, 0, -22]),
+});
+const SMOKE_KEY = new Map(); // def id -> the art key with a SMOKE_AT row, or null
+/** The art key of a structure def that has a smoke anchor, else null (memoised; no allocation on a repeat call). */
+export function smokeKeyOf(defId) {
+  let k = SMOKE_KEY.get(defId);
+  if (k !== undefined) return k;
+  const d = CONTENT.get('structure', defId);
+  k = null;
+  if (d) { const a = d.art && SMOKE_AT[d.art] ? d.art : `struct.${d.id}`; if (SMOKE_AT[a]) k = a; }
+  SMOKE_KEY.set(defId, k);
+  return k;
+}
+/** The world position of building b's flue into out[0], out[1] (a Float32Array(2) or an array). False when b has none. */
+export function smokeAt(b, out) {
+  const key = b && smokeKeyOf(b.def);
+  if (!key) return false;
+  const m = ART[key], sz = (m && m.size) || null, r = (b.rot | 0) & 1, a = SMOKE_AT[key];
+  const w = (sz ? (r ? sz[1] : sz[0]) : 1) * T, h = (sz ? (r ? sz[0] : sz[1]) : 1) * T;
+  out[0] = b.x * T + a[0] * w + a[2]; out[1] = b.y * T + a[1] * h + a[3];
+  return true;
+}
+/** True when b's flame is lit (done, fuelled, the hold standing): its flue smokes. */
+export const flueLit = (s, b) => !!b && b.st === 'done' && !fireCold(s, b);
+
 function progressOf(b) {
   let need = 1;
   try { need = Math.max(1, buildWork(b)); } catch (_) { need = 1; }

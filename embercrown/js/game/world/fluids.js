@@ -25,6 +25,8 @@
 //   them where they stood (no region, so no path to food or bed: a seed-2 digger starved in a flooded room).
 //   Every water step a colonist on such a voxel swims one tile toward the nearest walkable voxel of the level,
 //   through wet voxels, within WADE_R steps.
+//
+//   River surge (W5.1, EMBERCROWN-WORLD.md 6.2): surgeStep below (the floodgate hook).
 
 import { W, H, N, D, PLANE, zS, TER, TILE, DX4, DY4 } from '../core/grid.js';
 import { EVENTS, emit } from '../core/events.js';
@@ -33,6 +35,9 @@ import { FL, setFluid } from './pass.js';
 import { worldRec, ensureWorld, getKey } from './worldrec.js';
 import { structDef, hasFlag, stoneId } from './defs.js';
 import { setTerrain, onTileWrite, passable } from './terrain.js';
+import { canSwim } from '../systems/pathing.js';
+import { weatherV2, surgeOn, surgeEnd, skyOpen } from './weather.js';
+import { TICKS_PER_HOUR } from '../core/time.js';
 
 export const FLOW = Object.freeze({ water: 4, ember: 16, perStep: 2048, maxActive: 4096, idle: 8, maxQueue: 65536, alertDepth: 4 });
 
@@ -254,6 +259,7 @@ export function wadeOut(s) {
     // entombed: the voxel turned solid under them (cinderstone where water met ember, a cave-in); they step out to the
     // nearest walkable voxel of the level (v4 soak seed 3: a colonist stood in rock for days and starved there)
     if (SOLID_T[s.L.terrain[i]]) { const j = nearestWalkable(s, i); if (j >= 0) { c.x = (j % W) * TILE + TILE / 2; c.y = (((j % PLANE) / W) | 0) * TILE + TILE / 2; c.path = null; } continue; }
+    if (canSwim(c)) continue;   // W4.3: swimmers cross deep water on their own
     if (!(fl[i] & FL.DEPTH) || (fl[i] & FL.EMBER) || passable(s, i, 0)) continue;
     const j = wadeStep(s, i);
     if (j < 0) continue;
@@ -261,9 +267,51 @@ export function wadeOut(s) {
   }
 }
 
+// ---- River surge (W5.1; EMBERCROWN-WORLD.md 6.2) -------------------------------------------------------------------
+// A storm or a Thaw melt (weather.surgeOn, a v2 weather record) at a region with a river (s.realm.embark.river.in, the
+// inflow side) holds the open-sky river voxels of the inflow edge at depth 7 every water step for 6-24 h; the water
+// spreads from there like any flood (the fluid caps above hold). For SURGE.drainH hours after the surge ends, every
+// SURGE.every ticks each open-sky voxel of the edge band (SURGE.band tiles deep) loses 1 depth: the river carries it off.
+export const SURGE = Object.freeze({ band: 12, every: 60, drainH: 24 });
+const riverIn = (s) => { const e = s.realm && s.realm.embark, r = e && e.river; return r && 'nesw'.includes(r.in) && r.in.length === 1 ? r.in : null; };
+/** The voxel at depth `t` (0 = the edge) and position `u` along side `side` on level z. */
+const edgeVox = (side, t, u, z) => z * PLANE + (side === 'n' ? t * W + u : side === 's' ? (H - 1 - t) * W + u : side === 'w' ? u * W + t : u * W + (W - 1 - t));
+/** The open-sky river voxels on the inflow edge (sorted). */
+export function surgeEdge(s, side = riverIn(s)) {
+  const out = [];
+  if (!side) return out;
+  const len = side === 'n' || side === 's' ? W : H;
+  for (let z = 0; z < D; z++) for (let u = 0; u < len; u++) {
+    const i = edgeVox(side, 0, u, z);
+    if (SURF_T[s.L.terrain[i]] === 1 && s.L.terrain[i] !== TER.MARSH && skyOpen(s, i)) out.push(i);
+  }
+  return out.sort((a, b) => a - b);
+}
+/** One surge beat: fill the edge during a surge, drain the band after it. Returns voxels written. */
+export function surgeStep(s) {
+  const side = riverIn(s);
+  if (!side || !weatherV2(s)) return 0;
+  let n = 0;
+  if (surgeOn(s)) {
+    if (s.tick % FLOW.water !== 0) return 0;
+    for (const i of surgeEdge(s, side)) { const v = s.L.fluid[i]; if ((v & FL.DEPTH) < 7 && !(v & FL.EMBER)) { setFluid(s, i, (v & FL.SOURCE) | 7); activate(s, i); n++; } }
+    return n;
+  }
+  const end = surgeEnd(s);
+  if (!end || s.tick % SURGE.every !== 0 || s.tick >= end + SURGE.drainH * TICKS_PER_HOUR) return 0;
+  const len = side === 'n' || side === 's' ? W : H, deep = Math.min(SURGE.band, side === 'n' || side === 's' ? H : W);
+  for (let z = 0; z < D; z++) for (let t = 0; t < deep; t++) for (let u = 0; u < len; u++) {
+    const i = edgeVox(side, t, u, z), v = s.L.fluid[i], dep = v & FL.DEPTH;
+    if (!dep || (v & (FL.EMBER | FL.SOURCE)) || !skyOpen(s, i)) continue;
+    setFluid(s, i, dep - 1 ? (v & ~FL.DEPTH) | (dep - 1) : 0); activateAround(s, i); n++;
+  }
+  return n;
+}
+
 export function fluidSystem(s) {
   if (D <= 1 || !s.L.fluid) return;
   if (s.tick % FLOW.water === 0) wadeOut(s);
+  if (s.realm) surgeStep(s);
   const r = fluidRec(s);
   if (!r || (!r.act.length && !r.q.length)) return;
   const t = s.tick;

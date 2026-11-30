@@ -19,8 +19,30 @@
 // that need other workstreams' code registries.
 
 import { SKILL_IDS, WORK_IDS, NEED_IDS, ATTR_IDS, PART_IDS } from '../game/core/schema.js';
+import * as FLAGS from '../game/core/flags.js';
+import { REALM_BIOMES } from './realm/biomes.js';
+import { LEVELS } from './levels.js';
 
 export const SCHEMA_VERSION = 1;
+
+// ---- Gated rows (EMBERCROWN-WORLD.md 12.1 dark merges, W4.1) -------------------------------
+// A def may carry `gate: '<FLAG>'` (a js/game/core/flags.js module flag). The registry always indexes it
+// (get / has: a gated ancestry, backstory or start can be named explicitly by code and tests), but all(kind)
+// lists it only while the flag is on, so every seeded pick over all(kind) (generateColonist's ancestry and
+// backstory rolls, the start lists) is exactly what it was before the rows existed: legacy hashes hold with
+// the flag off. every(kind) lists every row (validation checks gated rows whatever the flags say).
+// A debug URL (?peoples=1) opens a gate for that page only (tests and the bench), never in a save.
+export const GATES = Object.freeze(['PEOPLES2']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples' });
+/** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
+export function gateOpen(g, flags = FLAGS) {
+  if (!g) return true;
+  if (flags && flags[g] === true) return true;
+  try {
+    const q = typeof globalThis !== 'undefined' && globalThis.location && globalThis.location.search;
+    return !!(q && GATE_URL[g] && new URLSearchParams(q).get(GATE_URL[g]) === '1');
+  } catch { return false; }
+}
 export const DATA_ID_RE = /^[a-z][a-z0-9_]{0,31}$/;
 
 // ---- Data files (the content registry manifest; doc 13.4) ---------------------------------
@@ -132,8 +154,33 @@ export const RULE_IDS = Object.freeze([
 ]);
 /** Modifier engine (13.3, A's core/mods.js): { key, op, value, when? }. Keys are dotted, from these roots. */
 export const MOD_ROOTS = Object.freeze(['work', 'learn', 'quality', 'need', 'mood', 'thought', 'break', 'dmg', 'armour', 'move',
-  'carry', 'light', 'heat', 'beauty', 'comfort', 'yield', 'price', 'research', 'threat', 'hp', 'rot', 'tend', 'warn', 'claim', 'fire', 'cold']);
+  'carry', 'light', 'heat', 'beauty', 'glare', 'comfort', 'yield', 'price', 'research', 'threat', 'hp', 'rot', 'tend', 'warn', 'claim', 'fire', 'cold']);
 export const MOD_OPS = Object.freeze(['add', 'pct', 'set', 'flag']);
+// ---- Peoples (EMBERCROWN-WORLD.md 4.1-4.3, W4.1) ---------------------------------------------
+export const DIETS = Object.freeze(['omni', 'herb', 'mineral']);
+/** Settlement styles (4.1; js/data/realm/civkinds.js SETTLE_KINDS). */
+export const SETTLE_STYLES = Object.freeze(['town', 'hold', 'grove', 'nomad', 'stilt', 'warren', 'kiln']);
+/** Value keys an ancestry may bias: the personality values (js/data/personality.js VALUES) plus coin, thrift, hospitality and reverence. */
+export const VALUE_KEYS = Object.freeze(['craft', 'kin', 'order', 'valour', 'coin', 'thrift', 'hospitality', 'reverence']);
+/** The five faction role keys (G7). */
+export const ROLE_KEYS = Object.freeze(['league', 'hearthwatch', 'gutterkin', 'ashfang', 'pilgrims']);
+export const REALM_BIOME_IDS = Object.freeze(REALM_BIOMES.map((b) => b.id));
+export const LEVEL_IDS = Object.freeze(LEVELS.map((b) => b.id));
+/** Where an extra need refills (4.2). */
+export const NEED_SOURCES = Object.freeze(['sky', 'skylight', 'shaft', 'pool', 'bath', 'rain', 'forge', 'furnace', 'kiln', 'hearth', 'ember']);
+/** Rig (7.2 item 5): head shapes and part slots the data-driven people rig draws. */
+export const RIG_HEADS = Object.freeze(['oval', 'round', 'long', 'broad', 'thin']);
+export const RIG_PARTS = Object.freeze(['ears', 'horns', 'tusks', 'frills', 'tail', 'snout', 'mantle', 'ridge', 'stripe', 'lantern', 'core', 'crown', 'wrap', 'hands', 'hooves', 'cracks']);
+/** The neutral values of the optional ancestry fields (4.1): a row that leaves a field out plays as this. */
+export const ANCESTRY_DEFAULTS = Object.freeze({
+  playable: 'start', hunger: 100, diet: 'omni', needs: Object.freeze([]), comfortC: Object.freeze([10, 25]), band: null, swim: false, carry: 100,
+  sleepH: 8, dormantH: 0, lifespan: Object.freeze([18, 60, 90]), values: Object.freeze({}), ethic: Object.freeze([0, 0, 0, 0, 0, 0, 0, 0]), build: null,
+  relations: Object.freeze({}), roleRel: Object.freeze({}), homeBiomes: Object.freeze({ greenvale: 1 }), settle: 'town', water: false, open: false,
+  relief: 0, guard: 0, under: false, heal: 'medicine', births: 'normal', light: 0, trade: 100, mods2: Object.freeze([]), thoughts: Object.freeze({}),
+  rig: Object.freeze({ h: 15, w: 0, head: 'oval', parts: Object.freeze([]) }),
+});
+/** One ancestry field with its neutral default (4.1). Callers on the pre-W4 rows read it only while PEOPLES2 is on. */
+export const ancField = (a, k) => (a && a[k] !== undefined ? a[k] : ANCESTRY_DEFAULTS[k]);
 const MOD_KEY_RE = /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9_]+){0,3}$/;
 const WHEN_RE = /^[a-z][a-zA-Z0-9]*(:[a-z0-9_]+)?$/;
 const SEASONS_RE = /^[TBAD]{1,4}$/;            // Thaw, Bright (Highsun), Ashfall, Deepcold
@@ -282,7 +329,9 @@ export const SCHEMAS = {
     check(d, c) { const a = d.adds || {}; if (!(a.recipes || []).length && !(a.toils || []).length && !(a.structures || []).length && !(a.rules || []).length) c.err('adds', 'an add-on must add a verb (3.7: recipes, toils, structures or rules)'); } },
   // starts.js (8.5)
   start: { fields: { id: id(), name: str(), default: opt(bool()), hard: opt(bool()),
-    band: list(obj({ anc: opt(ref('ancestry')), any: opt(bool()), req: opt(obj({ skill: ref('skill'), min: int(0, 20) })) }), 1, 3),
+    band: list(obj({ anc: opt(ref('ancestry')), any: opt(bool()), liege: opt(bool()), worn: opt(bool()), hurt: opt(bool()),
+      req: opt(obj({ skill: ref('skill'), min: int(0, 20) })) }), 1, 7),
+    tithePct: opt(pct(1, 50)), reach: opt(oneOf(['in', 'out'])),
     items: stock(), animals: opt(map(ref('animal'), int(1, 20))),
     map: obj({ biome: str(), mountainD: opt(int(0, 64)), cavernD: opt(int(0, 64)), edge: opt(str()) }),
     story: opt(obj({ firstMajorD: opt(int(0, 40)), wandererD: opt(int(0, 40)) })), text: text() },
@@ -320,11 +369,39 @@ export const SCHEMAS = {
     text: opt(text()) } },
   // break.stage: the stage whose sim has this break's behaviour (job); later ones are skipped.
   break: { fields: { id: id(), name: str(), sev: oneOf(BREAK_SEV), hours: range(1, 48), trait: opt(ref('trait')), job: opt(id()), stage: opt(oneOf(STAGES)), text: text() } },
+  // ancestry (EMBERCROWN-WORLD.md 4.1, 4.3): every field after `text` is optional and its absence is the neutral
+  // (human-like) default of ANCESTRY_DEFAULTS. On the four rows that predate W4 the new fields (and mods2, the
+  // modifiers they gain) are read only while PEOPLES2 is on; the six new rows are gated (gate: 'PEOPLES2').
   ancestry: { fields: { id: id(), name: str(), learn: opt(map(ref('skill'), pct(10, 400))), mods: mods(), art: opt(str()),
-    passions: opt(int(0, 3)), look: opt(obj({ skin: int(1, 16), hair: int(1, 16), hairC: int(1, 16), beard: int(1, 16), cloth: int(1, 16) })), text: text() } },
-  names: { fields: { id: id(), first: list(str(12), 2), family: list(str(12), 2) } },
+    passions: opt(int(0, 3)), look: opt(obj({ skin: int(1, 16), hair: int(1, 16), hairC: int(1, 16), beard: int(1, 16), cloth: int(1, 16) })), text: text(),
+    playable: opt(oneOf(['start', 'semi'])), quirk: opt(text(160)), hunger: opt(pct(25, 300)), diet: opt(oneOf(DIETS)),
+    needs: opt(refs('extraNeed', 0, 3)), comfortC: opt(range(-20, 50)), band: opt(oneOf(LEVEL_IDS)), swim: opt(bool()), carry: opt(pct(25, 300)),
+    sleepH: opt(int(0, 16)), dormantH: opt(int(1, 12)), lifespan: opt(list(int(1, 600), 3, 3)), values: opt(map(oneOf(VALUE_KEYS), int(-2, 2))),
+    ethic: opt(list(int(-2, 2), 8, 8)), build: opt(obj({ mats: opt(refs('material', 0, 6)), roomTag: opt(id()), thought: ref('thought') })),
+    relations: opt(map(ref('ancestry'), int(-2, 2))), roleRel: opt(map(oneOf(ROLE_KEYS), int(-2, 2))),
+    homeBiomes: opt(map(oneOf(REALM_BIOME_IDS), int(0, 3))), settle: opt(oneOf(SETTLE_STYLES)), water: opt(bool()), open: opt(bool()),
+    relief: opt(int(0, 3)), guard: opt(int(0, 5)), under: opt(bool()), heal: opt(oneOf(['medicine', 'mason'])), births: opt(oneOf(['normal', 'none', 'rite'])),
+    light: opt(int(1, 4)), trade: opt(pct(50, 150)), mods2: opt(mods()), thoughts: opt(map(id(), ref('thought'))),
+    rig: opt(obj({ h: int(10, 18), w: int(-2, 3), head: oneOf(RIG_HEADS), parts: opt(list(oneOf(RIG_PARTS), 0, 6)), hairless: opt(bool()) })) },
+    check(d, c) {
+      const L = d.lifespan; if (Array.isArray(L) && !(L[0] < L[1] && L[1] < L[2])) c.err('lifespan', 'must be [adult, old, max] rising');
+      if (d.relations && d.relations[d.id] !== undefined) c.err('relations', 'a people has no relation offset with itself');
+      if (d.dormantH && d.sleepH !== 0) c.err('dormantH', 'dormancy replaces sleep: set sleepH 0');
+      if (d.playable === 'semi' && d.gate === undefined) c.err('playable', 'a semi-playable people is new content: gate it');
+    } },
+  // names (4.6): first and family lists (a colonist is `first family`, or `first<join>family`); titles are figure
+  // title templates over {first}, {family} and {place} (world figures, "Old Brask of the Long Halls").
+  names: { fields: { id: id(), first: list(str(16), 2), family: list(str(24), 2), join: opt(oneOf([' ', '-'])), titles: opt(list(str(48), 1, 8)) },
+    check(d, c) { for (const [i, t] of (d.titles || []).entries()) for (const m of String(t).matchAll(PLACEHOLDER_RE)) if (!['first', 'family', 'place'].includes(m[1])) c.err(`titles[${i}]`, `unknown placeholder {${m[1]}}`); } },
+  // backstory.anc: the people this story belongs to (only they roll it, W4.2); none = anyone.
   backstory: { fields: { id: id(), name: str(), slot: oneOf(['child', 'adult']), title: str(), skills: map(ref('skill'), int(-6, 8)),
-    disables: opt(refs('work', 0, 2)), trait: opt(ref('trait')), text: opt(text()) } },
+    disables: opt(refs('work', 0, 2)), trait: opt(ref('trait')), anc: opt(ref('ancestry')), text: opt(text()) } },
+  // extraNeed (4.2; needs.js): the per-ancestry needs sky, damp and heat. Not positional (the saved need array keeps
+  // NEED_IDS); only a colonist whose ancestry lists one has it. fallPerDay and refillPerH in points (0-100);
+  // `outsidePct`: the fall above ground in Highsun; `r`: the reach of a source in tiles.
+  extraNeed: { fields: { id: id(), name: str(), fallPerDay: int(0, 1000), refillPerH: int(1, 100), sources: list(oneOf(NEED_SOURCES), 1, 8),
+    thoughts: list(obj({ below: int(0, 100), thought: ref('thought') }), 0, 4), outsidePct: opt(pct(100, 400)), r: opt(int(1, 12)),
+    stage: opt(oneOf(STAGES)), text: opt(text()) } },
   perk: { fields: { id: id(), skill: ref('skill'), lvl: oneOf([10, 15, 20]), name: str(), text: text(),
     grants: obj({ toil: opt(id()), recipe: opt(ref('recipe')), rule: opt(oneOf(RULE_IDS)) }), mods: mods() },
     check(d, c) { const g = d.grants || {}; if (((g.toil ? 1 : 0) + (g.recipe ? 1 : 0) + (g.rule ? 1 : 0)) > 1) c.err('grants', 'a perk grants at most one hook (8.1)'); } },
@@ -454,8 +531,9 @@ export function checkValue(d, v, path, c) {
  * @param {Array<{path:string, owner?:string, group?:string, reuse?:boolean, mod:object|null}>} entries in DATA_FILES order
  * @returns registry: has(kind, id), get(kind, id), all(kind) (file order), srcOf(kind, id), kinds(), errors[]
  */
-export function buildRegistry(entries) {
-  const by = new Map(), lists = new Map(), src = new Map(), errors = [];
+export function buildRegistry(entries, { flags = FLAGS } = {}) {
+  const by = new Map(), lists = new Map(), every = new Map(), src = new Map(), errors = [];
+  const open = new Map(GATES.map((g) => [g, gateOpen(g, flags)]));
   for (const en of entries) {
     if (en.reuse) continue;
     const mod = en.mod;
@@ -466,13 +544,14 @@ export function buildRegistry(entries) {
       if (!SCHEMAS[kind]) { errors.push(`${en.path}: unknown kind '${kind}'`); continue; }
       const arr = data[kind];
       if (!Array.isArray(arr)) { errors.push(`${en.path}: DATA.${kind} must be an array`); continue; }
-      if (!by.has(kind)) { by.set(kind, new Map()); lists.set(kind, []); }
+      if (!by.has(kind)) { by.set(kind, new Map()); lists.set(kind, []); every.set(kind, []); }
       const m = by.get(kind);
       arr.forEach((def, i) => {
         const did = def && def.id;
         if (typeof did !== 'string') { errors.push(`${en.path}: ${kind}[${i}] has no string id`); return; }
         if (m.has(did)) { errors.push(`${en.path}: duplicate ${kind} id '${did}' (first in ${src.get(`${kind}:${did}`)})`); return; }
-        m.set(did, def); lists.get(kind).push(def); src.set(`${kind}:${did}`, en.path);
+        m.set(did, def); every.get(kind).push(def); src.set(`${kind}:${did}`, en.path);
+        if (!def.gate || open.get(def.gate) === true) lists.get(kind).push(def);
       });
     }
   }
@@ -481,6 +560,10 @@ export function buildRegistry(entries) {
     has, errors,
     get: (kind, x) => (by.get(kind) && by.get(kind).get(x)) || null,
     all: (kind) => lists.get(kind) || [],
+    /** Every row of a kind, gated ones included (validation, tools). */
+    every: (kind) => every.get(kind) || [],
+    /** True when the row exists but its gate is closed (all() leaves it out). */
+    gated: (kind, x) => { const d = by.get(kind) && by.get(kind).get(x); return !!(d && d.gate && open.get(d.gate) !== true); },
     srcOf: (kind, x) => src.get(`${kind}:${x}`) || null,
     kinds: () => [...by.keys()],
   };
@@ -503,7 +586,9 @@ export const balanceOf = (reg, sectionId) => { const b = reg.get('balance', sect
  * Validate every def and every cross reference.
  * @returns {{ errors: string[], warnings: string[], defs: number }}
  */
-export function validate(reg, entries) {
+export function validate(registry, entries) {
+  // Gated rows are checked whatever the flags say: the view lists every row.
+  const reg = registry.every ? { ...registry, all: registry.every } : registry;
   const errors = [...reg.errors], warnings = [];
   const refs = [];
   let defs = 0;
@@ -514,7 +599,9 @@ export function validate(reg, entries) {
       defs++;
       const where = `${reg.srcOf(kind, def.id)}: ${kind} '${def.id}'`;
       const c = { group: groupOf.get(reg.srcOf(kind, def.id)), err: (p, m) => errors.push(`${where}${p ? ` .${p.replace(/^\./, '')}` : ''}: ${m}`), ref: (k, x, p) => refs.push([k, x, where, p]) };
-      checkValue({ t: 'obj', fields: sch.fields }, def, '', c);
+      let body = def;
+      if (def && 'gate' in def) { const { gate, ...rest } = def; body = rest; if (!GATES.includes(gate)) c.err('gate', `must be one of ${GATES.join(', ')}`); }
+      checkValue({ t: 'obj', fields: sch.fields }, body, '', c);
       if (sch.check) sch.check(def, c);
     }
   }

@@ -1286,3 +1286,40 @@ body.land.has-peek:not(.has-panel):not(.has-sheet) .ec-paused-frame { right: cal
 /* W1.3a: the People sheet's pinned alert row and the rail's "+N" chip */
 .ec-people-mil { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 4px 0 6px; background: var(--surface); }
 .ec-rail-more { background: var(--raised); border: 1px solid var(--line); color: var(--brass-hi); font-size: var(--fs-2); font-weight: 700; }
+
+/* ---- overlays.js: overlay picker, legend strip, sky chip and Sky sheet (W5.8) ---- */
+.ec-sky-box { position: fixed; z-index: 12; top: calc(var(--sa-t) + var(--top)); right: max(var(--sp-2), var(--sa-r)); height: var(--rail); padding-top: 6px; display: flex; align-items: center; gap: var(--sp-1); }
+body.rail-hidden:not(.land) .ec-sky-box, body.ec-ruin .ec-sky-box { display: none; }
+body.land .ec-sky-box { position: static; height: auto; padding: 0; flex: none; }
+.ec-sky { max-width: 190px; }
+.ec-sky .ec-chip-t { overflow: hidden; text-overflow: ellipsis; }
+.ec-sky.warn { color: var(--warn); border-color: var(--warn); }
+.ec-ov-btn { width: 44px; height: 44px; border-radius: var(--r-pill); display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line-soft); box-shadow: var(--bevel); color: var(--text); }
+.ec-ov-btn.on { background: var(--sel); border-color: var(--brass-hi); color: var(--brass-hi); }
+.ec-ov-btn .ic { width: 22px; height: 22px; }
+.ec-ov-pick { position: fixed; z-index: 14; top: calc(var(--sa-t) + var(--top) + var(--rail) + 4px); left: max(var(--sp-2), var(--sa-l)); right: max(var(--sp-2), var(--sa-r));
+  display: flex; flex-wrap: wrap; gap: 6px; padding: var(--sp-2); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-2); }
+body.land .ec-ov-pick { top: calc(var(--sa-t) + var(--top) + 4px); left: auto; right: calc(var(--sa-r) + var(--side) + 8px); max-width: 470px; }
+.ec-ov-pick button { height: 44px; min-width: 44px; padding: 0 12px 0 8px; border-radius: var(--r-pill); display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-2); font-weight: 600; color: var(--text); background: var(--raised); border: 1px solid var(--line-soft); }
+.ec-ov-pick button .ic { width: 20px; height: 20px; }
+.ec-ov-pick button.on { background: var(--sel); border-color: var(--brass-hi); color: var(--brass-hi); }
+.ec-ov-legend { position: fixed; z-index: 10; left: max(var(--sp-2), var(--sa-l)); right: max(var(--sp-2), var(--sa-r)); bottom: calc(var(--sa-b) + var(--bar) + 8px);
+  display: flex; align-items: center; gap: var(--sp-2); padding: 6px 2px 6px 10px; background: var(--glass); border: 1px solid var(--line-soft); border-radius: var(--r-lg); box-shadow: var(--sh-1); font-size: var(--fs-1); color: var(--text); pointer-events: auto; }
+body.has-levels:not(.land) .ec-ov-legend { right: calc(max(var(--sp-2), var(--sa-r)) + 100px); }
+body:not(.has-levels):not(.land) .ec-ov-legend { bottom: calc(var(--sa-b) + var(--bar) + 60px); }
+body.has-peek:not(.land) .ec-ov-legend { bottom: calc(var(--sa-b) + var(--bar) + var(--peek) + 8px); }
+body.has-sheet .ec-ov-legend, body.has-panel:not(.land) .ec-ov-legend, body.tooling .ec-ov-legend, body.ec-ruin .ec-ov-legend { display: none; }
+body.land .ec-ov-legend { left: calc(var(--sa-l) + 124px); right: calc(var(--sa-r) + var(--side) + 64px); bottom: calc(var(--sa-b) + 8px); }
+body.ec-ovlg:not(.land):not(.has-peek):not(.has-panel) .ec-paused-tag { bottom: auto; top: calc(var(--rail) + 8px); }
+body.ec-ovlg.land .ec-paused-tag { bottom: auto; top: 10px; }
+body.land.has-peek .ec-ov-legend, body.land.has-panel .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + var(--panelw) + 8px); }
+.ec-ov-lg-body { flex: 1; min-width: 0; }
+.ec-ov-lg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.ec-ov-lg-t { font-weight: 700; color: var(--brass-hi); }
+.ec-ov-sw { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ec-ov-sw i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.55); flex: none; }
+.ec-ov-lg-sum { margin: 2px 0 0; color: var(--dim); font-size: var(--fs-1); }
+.ec-ov-x { width: 44px; height: 44px; flex: none; display: grid; place-items: center; color: var(--dim); }
+.ec-ov-x .ic { width: 18px; height: 18px; }
+.ec-sky-sheet p { margin: 0 0 var(--sp-2); font-size: var(--fs-3); line-height: 1.4; }
+.ec-sky-sheet .ec-sky-tip { color: var(--dim); }

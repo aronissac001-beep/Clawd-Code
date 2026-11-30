@@ -7,7 +7,7 @@
 // Hurt hook (spawn.setHurtHook): a beast with a threat cost (boar, wolf, spider) turns on whoever hurt
 // it; anything else flees.
 
-import { W, cheb } from '../core/grid.js';
+import { W, PLANE, cheb } from '../core/grid.js';
 import { colById } from '../core/state.js';
 import { def } from '../colony/defs.js';
 import { requestPath, GOAL } from '../systems/pathing.js';
@@ -31,7 +31,7 @@ function nearestCol(s, a) {
   let best = null, bd = Infinity;
   for (const c of s.col) {
     if (!ableCol(c)) continue;
-    const ci = colTile(c), d = cheb(ax, ay, ci % W, (ci / W) | 0);
+    const ci = colTile(c) % PLANE, d = cheb(ax, ay, ci % W, (ci / W) | 0);   // colTile is a voxel: its plane part (W4)
     if (d < bd) { bd = d; best = c; }
   }
   return best;
@@ -52,8 +52,8 @@ export function manhunterSystem(s) {
     let c = st.target !== null ? colById(s, st.target) : null;
     if (!ableCol(c)) { c = nearestCol(s, a); st.target = c ? c.id : null; }
     if (!c) continue;
-    const at = animTile(a), ci = colTile(c);
-    if (cheb(at % W, (at / W) | 0, ci % W, (ci / W) | 0) <= 1) {
+    const at = animTile(a), ci = colTile(c), cp = ci % PLANE;
+    if ((c.z | 0) === (a.z | 0) && cheb(at % W, (at / W) | 0, cp % W, (cp / W) | 0) <= 1) {   // beside on its level (W4: was never true at D > 1)
       a.path = null;
       if (s.tick - (st.bite | 0) >= BITE_EVERY) {
         st.bite = s.tick;

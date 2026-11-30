@@ -32,7 +32,9 @@
 //   first day at or under freezeMax and thaws on the first day above it. A realm-less hold runs today's code.
 
 import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_YEAR, DAYS_PER_SEASON, dayOf, hourOf, seasonOf } from '../core/time.js';
-import { N, D, PLANE, TER, ROOF } from '../core/grid.js';
+import { W, H, N, D, PLANE, TER, ROOF } from '../core/grid.js';
+import * as FLAGS from '../core/flags.js';
+import { structDef, hasFlag } from './defs.js';
 import { skyZAt } from './vertical.js';
 
 // Levels (Stage Z1 E4; EMBERCROWN-FORTRESS.md 2.9): at D > 1 weather touches open-sky voxels only (z >= skyZ
@@ -44,8 +46,18 @@ import { WORLD } from '../../data/worldgen.js';
 import { worldRec, ensureWorld, worldStage2, hash3, emitIf } from './worldrec.js';
 
 const WX = WORLD.weather;
-export const WEATHER_KINDS = Object.freeze(Object.keys(WX.kinds));
-export const WEATHER_NAMES = Object.freeze({ clear: 'Clear', rain: 'Rain', snow: 'Snow', coldsnap: 'Cold snap', drought: 'Drought' });
+// W5.1: the front kinds that only a v2 record brings (6.2). offset, growthPct, light, fireOut and spreadPct as WX.kinds.
+// (G: these rows belong in js/data/worldgen.js WORLD.weather.kinds; until they move they live here.)
+const KINDS2 = Object.freeze({
+  storm: { offset: -3, growthPct: 125, light: 1, fireOut: 450, spreadPct: 20 },
+  blizzard: { offset: -10, growthPct: 100, light: 1, fireOut: 300, spreadPct: 20 },
+  fog: { offset: -1, growthPct: 100, light: 2, fireOut: 0, spreadPct: 80 },
+  heatwave: { offset: 8, growthPct: 80, light: 3, fireOut: 0, spreadPct: 160 },
+  ashfall: { offset: -1, growthPct: 80, light: 2, fireOut: 0, spreadPct: 100 },
+});
+const KINDS = Object.freeze({ ...WX.kinds, ...KINDS2 });
+export const WEATHER_KINDS = Object.freeze(Object.keys(KINDS));
+export const WEATHER_NAMES = Object.freeze({ clear: 'Clear', rain: 'Rain', snow: 'Snow', coldsnap: 'Cold snap', drought: 'Drought', storm: 'Storm', blizzard: 'Blizzard', fog: 'Fog', heatwave: 'Heat wave', ashfall: 'Ash fall' });
 const ROLL_HOUR = 6;
 
 // ---- Regional climate (6.2, W2.4) ----------------------------------------------------------------------------
@@ -70,7 +82,10 @@ function buildTable(c) {
   let natural = 0;
   for (let d = 0; d < Y; d++) if (grows(day[d])) natural++;
   const sk = c ? c.season | 0 : 0;
-  const target = sk > 0 ? Math.min(Y, sk) : sk < 0 ? natural - Math.round((natural * Math.min(100, -sk)) / 100) : -1;
+  // (BIOME) a region with no season knob grows at least CL.seasonMin days a year: a frigid Hollowed Reach or Frostpine
+  // had 2 to 4 (realm 5:6,4 and 4:28,7), where no band can farm; tundra keeps its own 15 (its `season` knob)
+  const floor = c ? CL.seasonMin | 0 : 0;
+  const target = sk > 0 ? Math.min(Y, sk) : sk < 0 ? natural - Math.round((natural * Math.min(100, -sk)) / 100) : natural < floor ? floor : -1;
   if (target >= 0) {
     const first = Math.floor((3 * P) / 2) - (target >> 1);
     for (let d = 0; d < Y; d++) {
@@ -104,10 +119,18 @@ export function weatherKind(s, tick = s.tick) {
   const w = worldRec(s).weather;
   return w.kind !== 'clear' && tick < w.until ? w.kind : 'clear';
 }
-const kindDef = (s) => WX.kinds[weatherKind(s)] || WX.kinds.clear;
-export const weatherOffset = (s, tick = s.tick) => (WX.kinds[weatherKind(s, tick)] || WX.kinds.clear).offset | 0;
+const kindDef = (s) => KINDS[weatherKind(s)] || KINDS.clear;
+export const weatherOffset = (s, tick = s.tick) => (KINDS[weatherKind(s, tick)] || KINDS.clear).offset | 0;
 export const growthPct = (s) => kindDef(s).growthPct;
-export const skyCap = (s) => kindDef(s).light;
+/** The daylight cap: the kind's row on a v1 record; on a v2 record it follows `cloud` (overcast 2, storm 1) and thick fog. */
+export function skyCap(s) {
+  const w = weatherV2(s);
+  if (!w) return kindDef(s).light;
+  let cap = 3;
+  for (const [lvl, c] of FR.sky) if (w.cloud >= lvl) { cap = c; break; }
+  if (w.fog >= FR.fogSky[0] && cap > FR.fogSky[1]) cap = FR.fogSky[1];
+  return cap;
+}
 export const fireOutPermille = (s) => kindDef(s).fireOut;
 export const spreadPct = (s) => kindDef(s).spreadPct;
 export const raining = (s) => { const k = weatherKind(s); return k === 'rain' || k === 'snow'; };
@@ -127,7 +150,7 @@ export function weatherText(s) {
  * @returns {object} the weather record
  */
 export function setWeather(s, kind, hours) {
-  if (!(kind in WX.kinds)) throw new Error(`weather: unknown kind ${kind}`);
+  if (!(kind in KINDS)) throw new Error(`weather: unknown kind ${kind}`);
   const w = ensureWorld(s).weather;
   const before = weatherKind(s);
   w.kind = kind; w.since = s.tick; w.until = kind === 'clear' ? s.tick : s.tick + Math.max(1, hours | 0) * TICKS_PER_HOUR;
@@ -157,11 +180,14 @@ export function rollWeather(seed, day, climate = null) {
 export function weatherSystem(s) {
   if (!worldStage2()) return;
   const w = ensureWorld(s);
+  // W5.1: the v1 -> v2 step is an entry point behind CLIMATE2 (G31); a v2 record is read whatever the flag says
+  if (w.weather.v !== WEATHER_V && climate2On()) w.weather = weatherToV2(w.weather);
   const wx = w.weather;
   // a spell ending this tick changes the temperature and the daylight
   if (wx.kind !== 'clear' && s.tick === wx.until) { s.rt.dirty.temperature = true; s.rt.dirty.light = true; }
   const day = dayOf(s.tick);
-  if (hourOf(s.tick) === ROLL_HOUR && s.tick % TICKS_PER_HOUR === 0 && wx.day !== day) {
+  if (wx.v === WEATHER_V) { if (s.tick % TICKS_PER_HOUR === 0 && s.tick > wx.hourAt) hourStep(s, wx); }
+  else if (hourOf(s.tick) === ROLL_HOUR && s.tick % TICKS_PER_HOUR === 0 && wx.day !== day) {
     wx.day = day;
     const cur = weatherKind(s);
     if (cur !== 'coldsnap' && cur !== 'drought') {
@@ -222,4 +248,241 @@ export function freezeWater(s) {
 
 export function installWeather() {
   if (!tickSystems().some((x) => x.slot === 'weather' && x.name === 'weather')) registerSystem('weather', 'weather', weatherSystem, -10);
+}
+
+// ---- Weather record v2: fronts, wind, cloud, fog, wet and snow (EMBERCROWN-WORLD.md 6.2, W5.1) ---------------------
+//
+//   s.colony.world.weather = { v: 2, kind, since, until, day, front: { k, from, arrive, peak, leave, pow } | null,
+//                              wind: [dir 0-7, speed 0-255], cloud, fog, wet, snow, hourAt, surge? }
+//   kind / since / until keep their v1 meaning (the spell in force), so every v1 reader (weatherKind, the offsets,
+//   H's setWeather disasters) works on both records. A v2 record has no daily roll: the next front is made when the
+//   previous one leaves (the first one at 06:00 of the next morning after a migration or a founding), its kind drawn
+//   from the season's front weights and the region's climate words with hash3(seed, day, salt): no RNG stream moves.
+//   It arrives 12-36 h after it is made and is forecast from max(made, arrive - 24 h), so it is always known at least
+//   12 h ahead (G17). A cold snap or drought in force (a disaster) is never replaced: a front arriving under one is let
+//   pass. Every hour the scalars step toward the targets of the kind in force (the coming front's from 3 h before it
+//   arrives), with a few integer operations; wet and snow fill and dry by the rates of FR. Compass: 0 N, 1 NE ... 7 NW;
+//   wind[0] is the side the wind blows from. All fronts, arrivals and steps fall on whole hours.
+//   Effects (the owners read these): skyCap (cloud), windChill (temperature.js), windSpreadPct and fireWet (fire.js),
+//   moveSpeedPct (pathing.js followPath, a speed factor, never a path cost), frost (plants.js), surgeOn (fluids.js),
+//   fogThick (H fight.js), sheltering (E think.js), lightning in storms (a rod within 8 tiles takes the strike).
+//   `surge` (a tick, absent or 0 when none) is the end of a river surge: a storm's arrival or the first hour of a
+//   Thaw melt of deep snow sets it 6-24 h ahead.
+
+export const WEATHER_V = 2;
+// (G: data rows that belong in js/data/worldgen.js WORLD.weather.fronts; they live here until that request lands.)
+export const FR = Object.freeze({
+  gapH: [12, 36], showH: 24, buildH: 3,
+  order: Object.freeze(['clear', 'rain', 'storm', 'fog', 'coldsnap', 'drought', 'heatwave', 'ashfall']),
+  hours: Object.freeze({ clear: [24, 96], rain: [4, 14], storm: [3, 8], fog: [6, 14], coldsnap: [48, 96], drought: [72, 144], heatwave: [36, 72], ashfall: [6, 18] }),
+  // per season [Thaw, Highsun, Ashfall, Deepcold]
+  w: Object.freeze({ clear: [50, 52, 50, 46], rain: [26, 12, 22, 14], storm: [6, 10, 6, 0], fog: [8, 3, 10, 6], coldsnap: [0, 0, 6, 12], drought: [0, 8, 0, 0], heatwave: [0, 6, 0, 0], ashfall: [0, 0, 0, 0] }),
+  // a climate word (region.js climate.fronts) adds weight to a kind in these seasons
+  words: Object.freeze({ fog: ['fog', [8, 8, 8, 8]], snow: ['rain', [0, 0, 8, 10]], ashfall: ['ashfall', [10, 10, 10, 10]], drought: ['drought', [0, 10, 6, 0]] }),
+  heatMin: 16,          // a heat wave only on a day whose base is at least this
+  // targets [cloud, fog, wind speed] of the kind in force
+  target: Object.freeze({ clear: [30, 0, 50], rain: [170, 30, 110], snow: [180, 40, 90], storm: [240, 10, 190], blizzard: [235, 60, 200], fog: [110, 230, 10], coldsnap: [40, 0, 120], drought: [0, 0, 70], heatwave: [10, 0, 40], ashfall: [200, 40, 60] }),
+  step: Object.freeze({ cloud: 30, fog: 40, wind: 30 }),
+  wet: Object.freeze({ rain: 20, storm: 40, fog: 4, dry: -6, dryCold: -2, drought: -16, heatwave: -16 }),
+  snow: Object.freeze({ snow: 16, blizzard: 28 }), melt: 6,
+  chill: Object.freeze({ wind: 160, deg: -3 }),
+  sky: Object.freeze([[224, 1], [140, 2]]), fogSky: Object.freeze([200, 2]),
+  slow: Object.freeze([[192, 75], [96, 90]]), mud: Object.freeze([160, 90]),
+  fireWet: 128, fogThick: 128,
+  surgeH: Object.freeze([6, 24]), surgeSnow: 96,
+  strike: Object.freeze({ pct: 50, rod: 8, cell: 16 }),
+});
+const TPH = TICKS_PER_HOUR;
+
+// CLIMATE2 (A's flags.js, G31): the migration entry. setClimate2 is the debug switch (?climate=1, tests, the bench).
+let CLIMATE2_DEBUG = null; // true or false overrides the flag (tests of the legacy path set false since W5.9 turned it on); null: the flag
+export function setClimate2(on) { CLIMATE2_DEBUG = on === null || on === undefined ? null : !!on; }
+export const climate2On = () => (CLIMATE2_DEBUG === null ? FLAGS.CLIMATE2 === true : CLIMATE2_DEBUG);
+
+/** A weather record v1 -> v2 (the 6.2 migration: kind kept, calm, wet 0, snow 0, no front); same as core/migrate5.js weatherToV2. */
+export function weatherToV2(w) {
+  if (w && typeof w === 'object' && w.v === WEATHER_V) return w;
+  const o = w && typeof w === 'object' ? w : {};
+  const int = (v, d) => (Number.isInteger(v) ? v : d);
+  return {
+    v: WEATHER_V, kind: typeof o.kind === 'string' ? o.kind : 'clear', since: int(o.since, 0), until: int(o.until, 0), day: int(o.day, -1),
+    front: null, wind: [0, 0], cloud: 0, fog: 0, wet: 0, snow: 0, hourAt: int(o.since, 0),
+  };
+}
+/** The v2 weather record, or null (a v1 record, no world yet, before Stage 2). */
+export function weatherV2(s) {
+  if (!worldStage2()) return null;
+  const w = s && s.colony && s.colony.world && s.colony.world.weather;
+  return w && w.v === WEATHER_V ? w : null;
+}
+
+const span = (r, h) => r[0] + (h % (r[1] - r[0] + 1));
+const clamp8 = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+const toward = (v, t, st) => (v < t ? Math.min(t, v + st) : Math.max(t, v - st));
+/** Rain falls as snow on this day (realm: the day's base at most snowMax; realm-less: Deepcold, as rollWeather). */
+const snowDay = (day, c) => (c ? climateTable(c).day[day % DAYS_PER_YEAR] <= CL.snowMax : Math.floor(day / DAYS_PER_SEASON) % 4 === 3);
+
+/** The front weights on a day ({ kind: weight } in FR.order), from the season, the climate and its words. */
+export function frontWeights(day, c = null) {
+  const season = Math.floor(day / DAYS_PER_SEASON) % 4, out = {};
+  const wet = c ? Math.max(0, Math.min(2 * CL.rainRef, c.rain | 0)) : CL.rainRef;
+  for (const k of FR.order) out[k] = FR.w[k][season];
+  out.rain = Math.floor((out.rain * wet) / CL.rainRef);
+  out.storm = Math.floor((out.storm * wet) / CL.rainRef);
+  out.drought = Math.floor((out.drought * (2 * CL.rainRef - wet)) / CL.rainRef);
+  if (c && Array.isArray(c.fronts)) for (const word of c.fronts) { const r = FR.words[word]; if (r) out[r[0]] += r[1][season]; }
+  if (climateTable(c).day[day % DAYS_PER_YEAR] < FR.heatMin) out.heatwave = 0;
+  return out;
+}
+
+/** The front made at tick T (a whole hour): a pure function of the seed, T and the climate. */
+export function makeFront(seed, T, c = null) {
+  const day = dayOf(T), salt = 0x400 + hourOf(T) * 16, h = (k) => hash3(seed, day, salt + k);
+  const arrive = T + span(FR.gapH, h(1)) * TPH, aday = dayOf(arrive);
+  const wts = frontWeights(aday, c);
+  let total = 0;
+  for (const k of FR.order) total += wts[k];
+  let r = total > 0 ? h(2) % total : 0, k = 'clear';
+  for (const q of FR.order) { if (r < wts[q]) { k = q; break; } r -= wts[q]; }
+  const hours = span(FR.hours[k], h(3));
+  if (snowDay(aday, c)) { if (k === 'rain') k = 'snow'; else if (k === 'storm') k = 'blizzard'; }
+  // fronts come from the west half more often (a prevailing wind), else from any side
+  const hd = h(4), from = hd & 1 ? 5 + ((hd >>> 1) % 3) : (hd >>> 1) % 8;
+  return { k, from, arrive, peak: arrive + (hours >> 1) * TPH, leave: arrive + hours * TPH, pow: 1 + (h(5) % 255) };
+}
+
+/** The forecast: the next or current front once tick >= arrive - 24 h ({ k, name, arrive, leave, from, pow, hours, now }), else null. */
+export function forecast(s) {
+  const w = weatherV2(s), f = w && w.front;
+  if (!f || s.tick < f.arrive - FR.showH * TPH || s.tick >= f.leave) return null;
+  return { k: f.k, name: WEATHER_NAMES[f.k], arrive: f.arrive, leave: f.leave, from: f.from, pow: f.pow, hours: Math.max(0, Math.ceil((f.arrive - s.tick) / TPH)), now: s.tick >= f.arrive };
+}
+const LETTER = new Set(['storm', 'blizzard']);
+function announce(s, f) { if (LETTER.has(f.k)) emitIf(s, 'forecast', { k: f.k, arrive: f.arrive, leave: f.leave, from: f.from }); }
+
+/** Wind [dir, speed] ([0, 0] on a v1 record). */
+export const windOf = (s) => { const w = weatherV2(s); return w ? w.wind : [0, 0]; };
+/** Degrees the wind takes off the outdoor base (wind chill above FR.chill.wind; 0 on a v1 record). */
+export const windChill = (s) => { const w = weatherV2(s); return w && w.wind[1] > FR.chill.wind ? FR.chill.deg : 0; };
+/** Outdoor flames go out (wet ground above FR.fireWet). */
+export const fireWet = (s) => { const w = weatherV2(s); return !!w && w.wet > FR.fireWet; };
+/** Thick fog (H: outdoor sight 6, ranged -25 %, the route preview hidden beyond 12; C: overlay). */
+export const fogThick = (s) => { const w = weatherV2(s); return !!w && w.fog > FR.fogThick; };
+/** A storm is in force (E: non-urgent outdoor jobs under priority 3 wait, "sheltering from the storm"; H: ranged -15 %). */
+export const sheltering = (s) => !!weatherV2(s) && weatherKind(s) === 'storm';
+/** A river surge is running (fluids.js adds water at the river inflow edge). */
+export const surgeOn = (s) => { const w = weatherV2(s); return !!w && (w.surge | 0) > s.tick; };
+/** The end tick of the last surge (0 none). */
+export const surgeEnd = (s) => { const w = weatherV2(s); return w ? w.surge | 0 : 0; };
+/** The snow depth and wetness (0-255; 0 on a v1 record). */
+export const snowLevel = (s) => { const w = weatherV2(s); return w ? w.snow : 0; };
+export const wetLevel = (s) => { const w = weatherV2(s); return w ? w.wet : 0; };
+
+/**
+ * Outdoor move speed (percent) on voxel i: snow above 96 -10 %, above 192 -25 %, mud (wet above 160 with no deep
+ * snow) -10 %; 100 indoors and on a v1 record. A speed factor of followPath, never a path cost (F25).
+ */
+export function moveSpeedPct(s, i) {
+  const w = weatherV2(s);
+  if (!w || (w.snow <= FR.slow[1][0] && w.wet <= FR.mud[0]) || i < 0 || i >= N || !skyOpen(s, i)) return 100;
+  for (const [lvl, pct] of FR.slow) if (w.snow > lvl) return pct;
+  return w.wet > FR.mud[0] ? FR.mud[1] : 100;
+}
+
+/** Fire spread weight (percent) toward the neighbour at (dx, dy) on open sky: downwind up to 220, upwind down to 30. */
+// the compass index of a step (dx, dy) in -1..1 (index (dy + 1) * 3 + dx + 1; the centre is -1)
+const COMPASS = [7, 0, 1, 6, -1, 2, 5, 4, 3];
+const TURN_W = [220, 170, 100, 55, 30];   // by the turn (in 45 degree steps) between the step and downwind
+export function windSpreadPct(s, dx, dy) {
+  const w = weatherV2(s);
+  if (!w || !w.wind[1]) return 100;
+  const c = COMPASS[(Math.sign(dy) + 1) * 3 + Math.sign(dx) + 1];
+  if (c < 0) return 100;
+  const down = ((w.wind[0] & 7) + 4) & 7, turn = Math.min((c - down + 8) & 7, (down - c + 8) & 7);   // downwind: opposite the side it blows from
+  return 100 + Math.trunc(((TURN_W[turn] - 100) * w.wind[1]) / 255);
+}
+
+function setKind(s, w, kind, until) {
+  const before = weatherKind(s);
+  w.kind = kind; w.since = s.tick; w.until = kind === 'clear' ? s.tick : until;
+  if (before !== weatherKind(s)) { s.rt.dirty.temperature = true; s.rt.dirty.light = true; }
+}
+
+/** The hourly step of a v2 record (see the header). */
+function hourStep(s, w) {
+  w.hourAt = s.tick;
+  const cap0 = skyCap(s), chill0 = windChill(s), seed = s.seed >>> 0, c = climateOf(s), hr = (s.tick / TPH) | 0;
+  // 1. fronts: the next one when the last leaves; the first at 06:00
+  let f = w.front, made = false;
+  if ((f && s.tick >= f.leave) || (!f && hourOf(s.tick) === ROLL_HOUR)) { f = w.front = makeFront(seed, s.tick, c); made = true; if (f.arrive - FR.showH * TPH <= s.tick) announce(s, f); }
+  if (f && !made && s.tick === f.arrive - FR.showH * TPH) announce(s, f);
+  if (f && s.tick === f.arrive) {
+    const cur = weatherKind(s);
+    if (cur !== 'coldsnap' && cur !== 'drought') {
+      setKind(s, w, f.k, f.leave);
+      if (f.k === 'storm') w.surge = Math.max(w.surge | 0, s.tick + (FR.surgeH[0] + Math.floor(((FR.surgeH[1] - FR.surgeH[0]) * f.pow) / 255)) * TPH);
+    }
+  }
+  // 2. scalars toward the kind in force (the coming front's from buildH hours before it)
+  const k = weatherKind(s);
+  let tk = k;
+  if (k === 'clear' && f && s.tick < f.arrive && f.arrive - s.tick <= FR.buildH * TPH) tk = f.k;
+  const tg = FR.target[tk] || FR.target.clear;
+  let wind = tg[2] + (c ? c.wind | 0 : 0);
+  if ((tk === 'storm' || tk === 'blizzard') && f) wind += f.pow >> 3;
+  w.cloud = toward(w.cloud, tg[0], FR.step.cloud);
+  w.fog = toward(w.fog, tg[1], FR.step.fog);
+  w.wind[1] = toward(w.wind[1], clamp8(wind), FR.step.wind);
+  if (f && tk === f.k && tk !== 'clear') w.wind[0] = f.from;
+  // 3. snow and wet
+  const base = seasonBase(s), snow0 = w.snow;
+  if (FR.snow[k]) w.snow = clamp8(w.snow + FR.snow[k]);
+  else if (w.snow > 0 && base > 0) {
+    const m = Math.min(w.snow, FR.melt + (base >> 1));
+    w.snow -= m; w.wet = clamp8(w.wet + m);
+    if (seasonOf(s.tick) === 0 && snow0 >= FR.surgeSnow && (w.surge | 0) <= s.tick) w.surge = s.tick + span(FR.surgeH, hash3(seed, hr, 0x5e)) * TPH;
+  }
+  const dw = FR.wet[k] !== undefined ? FR.wet[k] : (k === 'snow' || k === 'blizzard' ? 0 : base <= 0 ? FR.wet.dryCold : FR.wet.dry);
+  w.wet = clamp8(w.wet + dw);
+  // 4. caches follow the record (C13): the daylight cap and the wind chill
+  if (skyCap(s) !== cap0) s.rt.dirty.light = true;
+  if (windChill(s) !== chill0) s.rt.dirty.temperature = true;
+  // 5. lightning in a storm: a hashed chance each hour
+  if (k === 'storm' && lightningFn && hash3(seed, hr, 0x77) % 100 < FR.strike.pct) {
+    const cw = Math.max(1, Math.ceil(W / FR.strike.cell)), ch = Math.max(1, Math.ceil(H / FR.strike.cell)), hc = hash3(seed, hr, 0x78) % (cw * ch);
+    const hit = strikeCell(s, hc % cw, (hc / cw) | 0);
+    if (hit) emitIf(s, 'lightning', hit);
+  }
+}
+
+/** The structure at voxel i, if finished. */
+const bldAt = (s, i) => { const id = s.rt && s.rt.occ ? s.rt.occ[i] : -1; const b = id >= 0 ? s.bld[id] : null; return b && b.st === 'done' ? b : null; };
+/**
+ * Lightning in the 16 x 16 cell (cx, cy): it hits the tallest sky-exposed mature plant or structure (the highest z;
+ * then a structure; then the lowest index). A finished lightning rod (structure flag 'rod') within 8 tiles takes the
+ * strike instead (grounded: nothing burns). Returns { i, rod } (rod: the rod's id or -1), or null when nothing stands.
+ */
+export function strikeCell(s, cx, cy) {
+  if (!s.L || !s.L.plant) return null;
+  const S = FR.strike.cell, x0 = cx * S, y0 = cy * S, x1 = Math.min(W, x0 + S), y1 = Math.min(H, y0 + S);
+  let best = -1, bz = -1, bb = false;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    for (let z = D - 1; z >= 0; z--) {
+      const i = z * PLANE + y * W + x;
+      const b = bldAt(s, i), p = s.L.plant[i] && s.L.growth[i] === 255;
+      if (!b && !p) continue;
+      if (!skyOpen(s, i)) break;
+      if (z > bz || (z === bz && b && !bb)) { best = i; bz = z; bb = !!b; }
+      break;
+    }
+  }
+  if (best < 0) return null;
+  const bx = best % W, by = ((best % PLANE) / W) | 0;
+  let rod = -1;
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done' || !hasFlag(structDef(b.def), 'rod')) continue;
+    if (Math.max(Math.abs(b.x - bx), Math.abs(b.y - by)) <= FR.strike.rod && (rod < 0 || b.id < rod)) rod = b.id;
+  }
+  if (rod < 0 && lightningFn) lightningFn(s, best);
+  return { i: best, rod };
 }

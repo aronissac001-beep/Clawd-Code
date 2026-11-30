@@ -25,7 +25,7 @@ const te = new TextEncoder(), td = new TextDecoder();
 export function encodeRuntime(s, raidLive, ver = RT_VERSION) {
   const wide = ver === RT_VERSION3, tb = wide ? 4 : 2, cb = wide ? 4 : 2;
   const blobs = [];
-  const json = JSON.stringify(Object.fromEntries(savedKeys(raidLive).map((k) => [k, s.rt[k]])), (k, v) => {
+  const json = JSON.stringify(Object.fromEntries(savedKeys(raidLive).filter((k) => s.rt[k] !== null).map((k) => [k, s.rt[k]])), (k, v) => {
     if (ArrayBuffer.isView(v)) { blobs.push(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)); return { $t: v.constructor.name, $b: blobs.length - 1 }; }
     if (v instanceof Map) return { $map: [...v] };
     return v;

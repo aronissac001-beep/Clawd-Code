@@ -49,6 +49,11 @@ import { seedBlight } from './blight.js';
 import { spawn as spawnItem } from '../work/items.js';
 import { buildPristine, attachPristine, setRegenerator } from '../save/pristine.js';
 import { WORLD_KIND } from '../save/codec.js';
+import { climateTable } from './weather.js';
+import { EMBARK_KIT, REGION_GUARANTEE } from '../../data/realm/params.js';
+import { DATA as START_DATA } from '../../data/starts.js';
+import { gasRows } from './amend/1.js';
+import { allAmendments } from './amend/index.js';
 
 /** The plane index of (x, y). */
 const ix = (x, y) => y * W + x;
@@ -1410,6 +1415,33 @@ function veinPass3(L, seed, n, depth2, baseMask, belowOnly) {
   }
   return { written, stats };
 }
+/** A REGION_GUARANTEE iron row G: 0 when a vein is already near, else the voxels of the vein written (-1: no rock found). */
+function ironNear(L, seed, ctx, G, step) {
+  const iron = depositId('iron'), M = mats();
+  const z0 = Math.max(0, zS + G.levels[0]), z1 = Math.min(D - 1, zS + G.levels[1]);
+  const near = (c) => Math.max(Math.abs((c % W) - ctx.hx), Math.abs(((c / W) | 0) - ctx.hy));
+  for (let z = z0; z <= z1; z++) for (let c = 0; c < PLANE; c++) if (L.ore[z * PLANE + c] === iron && near(c) <= G.r) return 0;
+  const R = gen(st(seed, step)), ok = (i) => L.terrain[i] === TER.ROCK && !L.ore[i] && !M.noOre.has(L.mat[i]);
+  for (let k = 0; k < 2000; k++) {
+    const z = ri(R, z0, z1), x = ctx.hx + ri(R, -G.r, G.r), y = ctx.hy + ri(R, -G.r, G.r);
+    if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2 || Math.max(Math.abs(x - ctx.hx), Math.abs(y - ctx.hy)) < G.minR) continue;
+    let cur = idx(x, y, z);
+    if (!ok(cur)) continue;
+    L.ore[cur] = iron;
+    let got = 1;
+    for (let step = 0; step < G.len * 6 && got < G.len; step++) {
+      const d = ri(R, 0, 3), cx = cur % W, cy = ((cur % PLANE) / W) | 0;
+      const nx = cx + (d === 1 ? 1 : d === 3 ? -1 : 0), ny = cy + (d === 2 ? 1 : d === 0 ? -1 : 0);
+      if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue;
+      const j = idx(nx, ny, z);
+      if (L.ore[j] === iron) { cur = j; continue; }
+      if (!ok(j)) continue;
+      L.ore[j] = iron; cur = j; got++;
+    }
+    return got;
+  }
+  return -1;
+}
 /** The ore guarantees (2.2): coal and copper within 3 levels and 40 tiles of the start; iron above z 8. */
 function oreFails(L, ctx) {
   const G = GEN3.guarantee, coal = depositId('coal'), copper = depositId('copper'), iron = depositId('iron');
@@ -1586,6 +1618,8 @@ export function generateBelow(L, baseMask, seed, ctx = {}) {
     if (n === G.rerolls) info.fails.push(...f);
   }
   info.veins = vr.stats;
+  // 5b. a region hold: iron within reach of the Hearth (js/data/realm/params.js REGION_GUARANTEE.ironNear)
+  if (RG && ctx.hx !== undefined) info.ironNear = [ironNear(L, seed, ctx, REGION_GUARANTEE.ironNear, 'ironNear'), ironNear(L, seed, ctx, REGION_GUARANTEE.ironOutcrop, 'ironOutcrop')];
   // 6. vaults, the Seal and the Sleep, the seeps
   info.vaults = vaults(L, seed, prot, rows, bld, loot);
   let seal = null;
@@ -1702,13 +1736,16 @@ function generateIn(s, opts) {
     for (const c of sf.ravines.ends) L.terrain[b + c] = TER.RAMP;
   }
   const hist = RG ? regionRows(L, seed, sf, below.rows, below.loot) : null;
+  // W5.2 (EMBERCROWN-WORLD.md 6.3): firedamp pockets in coal seams and over the ember layer, GEN3 v2 only (a v1 world
+  // gets them from world amendment 1 at load, amend/1.js); a v2 world lists every amendment as applied
+  if (RG) for (const r of gasRows(L, seed)) below.rows.push(r);
   for (const [def, x, y, mat, init] of sf.bld) s.bld.push(newBuilding(s.bld.length, def, x, y, 0, mat, { ...init, st: 'done', z: zS }));
   for (const [def, x, y, mat, init, z] of below.bld) s.bld.push(newBuilding(s.bld.length, def, x, y, 0, mat, { ...init, st: 'done', z }));
   const loot = sf.loot.map(([k, m, n, x, y, name]) => [k, m, n, x, y, name, zS]).concat(below.loot);
   const info = {
     seed, side: sf.side, site: sf.site, hearth: sf.hearth, edges: sf.edges, ramps: sf.ramps.length, rerolls: { surface: surfRerolls, ...below.info.rerolls },
     massifRerolls: sf.rerolls, ruins: sf.ruins.length, blight: sf.blight, trees: sf.trees, lake: sf.lake, river: sf.river, hills: sf.hills, riverDist: sf.riverDist,
-    below: below.info, loot, meta: { dormant: below.rows, amendments: [] }, baseMask,
+    below: below.info, loot, meta: { dormant: below.rows, amendments: RG ? allAmendments() : [] }, baseMask,
     genVersion: RG ? GEN3.version : GEN3.legacyVersion,
   };
   if (RG) {
@@ -1782,6 +1819,26 @@ export function startSpots3(s, n = 3) {
 }
 
 /**
+ * Embark provisions of a region hold (js/data/realm/params.js EMBARK_KIT): the days the band must wait for its first
+ * harvest (a year that opens out of the growing season, a drought) in extra food, west of the Hearth. Returns the
+ * units placed (0 for a region that opens in its growing season).
+ */
+export function provisionDays(region) {
+  const K = EMBARK_KIT, c = (region && region.climate) || null, t = climateTable(c), gm = WORLD.weather.climate.growMin;
+  let wait = 0;
+  while (wait < t.day.length && t.day[wait] < gm) wait++;
+  return Math.min(K.maxDays, wait + (c && (c.rain | 0) < K.droughtRain ? K.droughtDays : 0));
+}
+function provisions(s, region, h) {
+  const K = EMBARK_KIT, days = provisionDays(region);
+  if (days <= 0) return 0;
+  const st = START_DATA.start.find((x) => x.id === s.colony.starts), band = st && st.band ? st.band.length : K.band;
+  const n = Math.ceil((days * band * K.nutrDay) / K.perUnit);
+  spawnItem(s, K.item, null, 0, n, h.cx - 4, h.cy + 2, { z: zS });
+  return n;
+}
+
+/**
  * The new-fortress world (what the founding flow calls after createColony(seed, { d: 20, zS: 14 })): generate3, the
  * pristine world built from it and attached, the Hearth (s.colony.hearth), initRuntime, the loot stacks and the
  * opening reveal around the Hearth. Returns the generation info (plus spawn voxels and the pristine world).
@@ -1798,6 +1855,7 @@ export function generateWorld3(s, opts = {}) {
   }
   initRuntime(s);
   for (const [k, m, n, x, y, name, z] of info.loot) spawnItem(s, k, m, 0, n, x, y, name ? { name, z } : { z });
+  if (opts.region) info.provisions = provisions(s, opts.region, h);
   revealAround(s, idx(h.cx, h.cy, zS), Math.round(GEN.site.revealR * Math.max(Math.min(W, H) / 128, 0.5)), true);
   s.rt.dirty.light = true;
   info.spawn = startSpots3(s, 3);

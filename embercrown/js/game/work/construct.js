@@ -27,6 +27,7 @@ import {
 } from './jobs.js';
 import { itemDef, categoryOf, take, put, putAt, carried, spawn, freeCount, stackAt, stacksOn, countOn, capAt, withZoneEdit } from './items.js';
 import { release, colTile } from './reserve.js';
+import { carryPct } from '../people/needs.js';
 import { refreshBuildingIndex, standSpot, distTo, reachableFrom } from './windex.js';
 export { footprint };
 
@@ -128,7 +129,7 @@ export function buildWork(b) {
 /** Carry capacity in units of kind k for a colonist (5.6: 35 mass x Might factor). */
 export function capUnits(col, k) {
   const might = col.at ? col.at[0] | 0 : 2;
-  const massCap = Math.floor((WORK.carryMass * (100 + WORK.carryMightPct * (might - 2))) / 100);
+  const massCap = Math.floor((Math.floor((WORK.carryMass * (100 + WORK.carryMightPct * (might - 2))) / 100) * carryPct(col)) / 100);   // W4.2: the people's carry
   const m = itemDef(k).mass;
   if (!(m > 0)) return 1 << 20;
   return Math.max(1, Math.floor(massCap / m));

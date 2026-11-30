@@ -126,6 +126,11 @@ export function gatherIngredients(s, col, bench, bill) {
   return out;
 }
 
+/** Could colonist col work some bill of bench b now, ingredients aside? (workableBill's first tests; false: it is null) */
+export function billMaybe(s, col, b) {
+  for (const bill of b.bills) if (billWanted(s, bill) && billSkillOk(col, bill) && addonOpen(s, b, recipeOf(bill))) return true;
+  return false;
+}
 /** The first bill of bench b colonist col can work now, with its ingredients: { bi, picks } or null. */
 export function workableBill(s, col, b) {
   for (let bi = 0; bi < b.bills.length; bi++) {

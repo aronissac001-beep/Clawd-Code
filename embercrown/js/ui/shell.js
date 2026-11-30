@@ -82,6 +82,7 @@ import { checkFall } from '../main.js';
 import { hearthColdView, annalsView, playDefeat, prepareRuinExport, shareRuinExport, exportedText, fellLine, RUIN_TEXT } from './ruin.js';
 import { weatherText } from '../game/world/weather.js';
 import { outdoorTemp } from '../game/world/temperature.js';
+import { mountOverlays } from './overlays.js';
 
 const OLD_TABS = [
   { id: 'build', label: 'Build', icon: 'build' },
@@ -89,6 +90,8 @@ const OLD_TABS = [
   { id: 'zones', label: 'Zones', icon: 'zones' },
   { id: 'colony', label: 'Colony', icon: 'colony' },
 ];
+// W5.8 (EMBERCROWN-WORLD.md 8.4, 8.6, G17, G24): the sky chip and the overlay button at the rail's right end (in the top
+// bar in landscape), the overlay picker and its legend strip, and the air and storm letters (overlays.js).
 // W1.3a (EMBERCROWN-WORLD.md 8.1, G20): the bar by activity, Build | Mark | People | Hold | World, with the speed
 // button; Mark is Orders and Zones as two segments of one panel; People, Hold and World open their sheets
 const NEW_TABS = [
@@ -213,6 +216,7 @@ export function mountShell(root, api) {
     return true;
   }
   const flags = { covered: false, saver: false, paused: false, combat: false, moving: true, fast: false };
+  let ov = null;   // W5.8 overlays (mounted with the letters, below)
   let lastMinute = -1, dirtyChrome = true, peekT = 0;
   // Settings that reach the renderer and the loop (A's save/settings.js; the CSS reads data-ec-*)
   // Z4 sound: the colony's effects and the depth and season ambience (audio/ambience.js). The AudioContext is made
@@ -225,7 +229,7 @@ export function mountShell(root, api) {
     const v = Math.max(0, Math.min(100, st.volume === undefined ? 80 : st.volume)) / 100;
     audio.setVolumes(st.music !== false ? v : 0, st.sound !== false ? v : 0);
     audio.setMuted(st.sound === false && st.music === false);
-    amb.setLevel(v); amb.setEnabled(st.music !== false && !st.batterySaver && v > 0);
+    amb.setLevel(v); amb.setSaver(!!st.batterySaver); amb.setEnabled(st.music !== false && v > 0);
   };
   const unlockAudio = () => { if (audio.ready) return; try { const fresh = !audio.ctx; audio.unlock(); if (fresh && snd.st) applyAudio(snd.st); } catch (_) { /* no Web Audio */ } };
   for (const ev of ['pointerdown', 'touchend', 'click']) window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
@@ -254,6 +258,7 @@ export function mountShell(root, api) {
       if (dirtyChrome) { dirtyChrome = false; renderRail(); renderStock(); renderThreat(); renderAlerts(); if (SHELL2_ON) renderRail(); }
       if (ui.map) drawMini();
       if (levels) levels.frame();
+      if (ov) ov.frame();
       amb.tick(ambKind(), seasonOf(s.tick));
       peekT += dt;
       if (peekT > 1 && ui.peek && !ui.sheet) { peekT = 0; renderPeek(true); }
@@ -288,6 +293,7 @@ export function mountShell(root, api) {
     body.classList.toggle('land', ui.landscape);
     body.classList.toggle('narrow', ui.narrow);
     if (ui.landscape) top.insertBefore(rail, stock.nextSibling); else root.insertBefore(rail, strip);
+    if (ov) ov.layout(ui.landscape);   // W5.8: the sky chip and the overlay button follow the rail
     const rc = canvas.getBoundingClientRect();
     const dpr = Math.min(r.cfg.dprCap || 2, devicePixelRatio || 1);
     r.resize(rc.width, rc.height, dpr); cam.resize(rc.width, rc.height, dpr);
@@ -370,7 +376,9 @@ export function mountShell(root, api) {
   function railFit() {
     const cs = getComputedStyle(rail), gap = parseFloat(cs.columnGap || cs.gap) || 4;
     const w = (rail.clientWidth || (ui.landscape ? 0 : innerWidth)) - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);   // hidden under a sheet: the portrait rail is full width
-    return w > 0 ? Math.max(1, Math.floor((w + gap) / (44 + gap))) : 0;
+    // a rail on screen always fits at least the "+N" button (its right padding, the sky box's room, can eat it all)
+    if (w <= 0) return rail.clientWidth > 0 ? 1 : 0;
+    return Math.max(1, Math.floor((w + gap) / (44 + gap)));
   }
   // the rail's width moves with the threat chip, a turned phone and the top row's other chips: re-fit it then
   const railRO = SHELL2_ON && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { dirtyChrome = true; if (loop) loop.poke(); }) : null;
@@ -614,7 +622,7 @@ export function mountShell(root, api) {
     // room outlines (Stage 2, by role): every room while building; the selected room, brighter, otherwise
     const selRoom = sel && sel.tile !== undefined ? roomAt(s, sel.tile) : sel && sel.kind === 'building' && s.bld[sel.id] ? roomAt(s, s.bld[sel.id].y * W + s.bld[sel.id].x) : 0;
     const building = ui.panel === 'build' || (ui.tool && (ui.tool.kind === 'stamp' || ui.tool.kind === 'paste' || ui.tool.kind === 'place'));
-    r.setOverlay('rooms', building ? (selRoom || true) : selRoom || false);
+    r.setOverlay('rooms', building ? (selRoom || true) : selRoom || (ov && ov.roomsOn()));
   }
   let peekKey = '', peekDown = false;
   peek.addEventListener('pointerdown', () => { peekDown = true; }, true);
@@ -653,7 +661,7 @@ export function mountShell(root, api) {
   function closePeek(sync = true) {
     if (!ui.peek && !ui.sel) return;
     ui.peek = null; ui.sel = null; peek.hidden = true;
-    r.setOverlay('preview', null); r.setOverlay('rooms', false);
+    r.setOverlay('preview', null); r.setOverlay('rooms', !!(ov && ov.roomsOn()));
     if (!ui.panel && !(ui.tool && ui.tool.overlay)) r.setOverlay('zones', false);
     dirtyChrome = true;
     if (sync) syncChrome();
@@ -953,6 +961,7 @@ export function mountShell(root, api) {
     openTrade: (id) => openTrade(ctx, id),
     openDemand: () => openDemand(ctx, letterHooks),
     get letters() { return letters; },
+    get overlays() { return ov; },
   };
 
   // ---- the level controls (4.1-4.5; D > 1 only) ----------------------------------------------------------
@@ -985,6 +994,12 @@ export function mountShell(root, api) {
     },
   };
   const letters = mountLetters(ctx, letterHooks);
+  // W5.8 (EMBERCROWN-WORLD.md 8.4, 8.6): the sky chip, the overlay picker and legend, the air and storm letters
+  ov = mountOverlays({
+    root, top, rail, ctx, setOverlay: (k, v) => r.setOverlay(k, v), poke: () => loop.poke(),
+    roomsBusy: () => !!(ui.sel || ui.panel === 'build' || (ui.tool && (ui.tool.kind === 'stamp' || ui.tool.kind === 'paste' || ui.tool.kind === 'place'))),
+  });
+  layout();
   const openLetterNow = (l) => openChoice(ctx, l, letterHooks);
   // downed: pause with the setting on (10.9 auto-pause rules); the C8 'downed' event
   const offDowned = onEvent('downed', () => { const st = api.readSettings ? api.readSettings() : {}; if (st.autoPauseDowned && ui.speed > 0) { setSpeed(0); speed.render(); toast.show('Someone is down: paused.', 'bad'); } });
@@ -1138,7 +1153,7 @@ export function mountShell(root, api) {
   else if (api.resumed) onResume();
 
   const shell = {
-    state: s, renderer: r, camera: cam, loop, ui, speed, loupe, toast, ctx, guide, ledger, prompts, alerts: tracker, letters, ambience: amb,
+    state: s, renderer: r, camera: cam, loop, ui, speed, loupe, toast, ctx, guide, ledger, prompts, alerts: tracker, letters, ambience: amb, overlays: ov,
     get levels() { return levels; }, viewZ, setLevel: (z) => setZ(z, 'test'),
     alertGo: (id) => { const a = tracker.list().find((x) => x.id === id); if (a) alertGo(a); return !!a; },
     get ruin() { return ruin.on; }, showEnd: () => showEnd(), openAnnals: () => openAnnals(false),
@@ -1152,7 +1167,7 @@ export function mountShell(root, api) {
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
       loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
-      letters.destroy(); offDowned(); window.removeEventListener('ec2:settings', onSettings);
+      letters.destroy(); if (ov) ov.destroy(); offDowned(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }

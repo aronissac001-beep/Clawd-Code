@@ -110,6 +110,7 @@ export const WORLD = Object.freeze({
       realm: { tilt: [0, 0, 0, 0], ease: 1 },
       limits: [-30, 36],
       growMin: 4,
+      seasonMin: 12,   // (BIOME) a region hold's shortest growing season (days) when its biome sets none (weather.js)
       rainRef: 120, rainMax: 60, snowMax: 0, freezeMax: 0,
     },
   },

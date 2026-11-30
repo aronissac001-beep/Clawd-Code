@@ -13,6 +13,8 @@ import { satisfy } from './needs.js';
 import { addThought } from './mood.js';
 import { roomInfo } from '../world/rooms.js';
 import { chatPct } from './personality.js';
+import { p2Of, ancOf } from './needs.js';
+import { ETHIC_AXES } from '../../data/realm/ethics.js';
 
 export const REL_KINDS = Object.freeze(['kin', 'friend', 'rival', 'lover', 'spouse']);
 export const FRIEND_OP = 40, RIVAL_OP = -40, PAIR_SPAN = 1024;
@@ -66,15 +68,56 @@ export function forget(s, colId) {
 // joy (twice for friends; Loners get none) and "A good talk" when it went well; both chat times are
 // saved (s.colony.people.chat) for "Lonely" (3 days without one, mood.js). Once a day at midnight a
 // pair at opinion >= loverOp, neither with a lover, may fall in love (loverPermille).
+// W4.2 (EMBERCROWN-WORLD.md 4.2 "Mixed holds"): the peoples' `relations` offsets add to every chat (each side's
+// offset toward the other's people); once a day, a pair whose peoples' ethics differ by CLASH_GAP or more on an axis
+// has a CLASH_PCT % chance (hashed) of a clash of custom when an act offends on that axis (either carries the
+// offend_<axis> thought): both take "A clash of custom", the opinion falls CLASH_OP, and a 'clash' event goes out.
 
 const SO = PEOPLE.social;
 const social = (col) => !!col.job && (col.job.type === 'joy' || col.job.type === 'eat') && !col.hp.dead && !col.hp.down;
+/** The peoples' opinion offset of a pair (each side's `relations` toward the other's people; 4.3). */
+export function relOffset(a, b) {
+  let d = 0;
+  if (p2Of(a)) d += ancOf(a, 'relations')[b.anc] | 0;
+  if (p2Of(b)) d += ancOf(b, 'relations')[a.anc] | 0;
+  return d;
+}
+export const CLASH_GAP = 3, CLASH_PCT = 5, CLASH_OP = -10;
+/** The first ethic axis on which a and b's peoples differ by CLASH_GAP+ and an act offends now, or -1. */
+export function clashAxis(a, b) {
+  if (!p2Of(a) || !p2Of(b)) return -1;
+  const ea = ancOf(a, 'ethic'), eb = ancOf(b, 'ethic');
+  for (let k = 0; k < ETHIC_AXES.length; k++) {
+    if (Math.abs((ea[k] | 0) - (eb[k] | 0)) < CLASH_GAP) continue;
+    const t = 'offend_' + ETHIC_AXES[k];
+    if (a.thoughts.some((x) => x[0] === t) || b.thoughts.some((x) => x[0] === t)) return k;
+  }
+  return -1;
+}
+/** Once a day: the clashes of custom of a mixed hold. Returns how many. */
+export function clashes(s) {
+  let n = 0;
+  for (const a of s.col) {
+    if (a.hp.dead || !p2Of(a)) continue;
+    for (const b of s.col) {
+      if (b.id <= a.id || b.hp.dead) continue;
+      const k = clashAxis(a, b);
+      if (k < 0 || hash3(a.id, b.id, s.tick ^ 0xc1a5) % 100 >= CLASH_PCT) continue;
+      addOpinion(s, a.id, b.id, CLASH_OP);
+      addThought(s, a, 'clash_of_custom'); addThought(s, b, 'clash_of_custom');
+      emitIf(s, 'clash', { a: a.id, b: b.id, axis: ETHIC_AXES[k] });
+      n++;
+    }
+  }
+  return n;
+}
 /** One chat between colonists a and b. Returns the opinion change. */
 export function chat(s, a, b) {
   const h = hash3(Math.min(a.id, b.id), Math.max(a.id, b.id), s.tick);
   let d = SO.opMin + (h % (SO.opMax - SO.opMin + 1));
   if (traitFlag(a, 'mood.kind') || traitFlag(b, 'mood.kind')) d = Math.floor((d * SO.kindPct) / 100);
   if (a.anc === b.anc) d += SO.sameAnc;
+  d += relOffset(a, b);
   for (let i = 0; i < a.sk.length; i++) if (a.sk[i][2] > 0 && b.sk[i][2] > 0) { d += SO.samePassion; break; }
   // an Abrasive tongue: the talk never helps, and each Abrasive one costs SO.abrasive (-5)
   const abr = (traitFlag(a, 'mood.abrasive') ? 1 : 0) + (traitFlag(b, 'mood.abrasive') ? 1 : 0);
@@ -117,6 +160,7 @@ export function socialSystem(s) {
       break;
     }
   }
+  clashes(s);
   weddings(s);
 }
 

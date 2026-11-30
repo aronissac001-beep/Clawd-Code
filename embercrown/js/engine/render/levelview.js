@@ -9,12 +9,15 @@
 //   view.rt.<array>    N-sized runtime arrays sliced the same way (light, occ, room, walkCost, ...); the rest
 //                      of rt (rooms, dirty, ...) is inherited
 //   view.__lvl, __base the level and its first voxel; everything else (col, bld, items, tick ...) is inherited
+//   view.__open, __nOpen  W5.6 light shafts (EMBERCROWN-WORLD.md 6.5): below the surface, the plane indexes of the
+//                      level's sky-open standing tiles (derived roof OPEN: no rock or floor anywhere above; not rock,
+//                      not open air), in index order; recomputed with the derived roof (no work per frame)
 // Entities are NOT filtered here (bld is indexed by id): the entity layer filters by e.z === __lvl.
 // A view is rebuilt when an array it slices was replaced (load, initRuntime) and its derived roof is
 // recomputed when the renderer's write version moved (a terrain or roof write anywhere; 16k bytes, about
 // 20 us). Render only: never written, never read by js/game/.
 
-import { N, PLANE, ROOF } from '../../game/core/grid.js';
+import { N, PLANE, ROOF, TER, zS } from '../../game/core/grid.js';
 import { coverRebuild, columnScan } from '../../game/world/vertical.js';
 
 const COVERED = 3;
@@ -63,8 +66,23 @@ export class LevelViews {
     if (s.rt) for (const k of Object.keys(s.rt)) slice(s.rt, k, rt);
     const v = Object.create(s);
     v.L = L; v.rt = rt; v.__lvl = z; v.__base = base; v.__src = src; v.__L = s.L; v.__rt = s.rt; v.__nk = s.rt ? Object.keys(s.rt).length : 0; v.__ver = -1;
+    v.__open = old && old.__open ? old.__open : null; v.__nOpen = 0;
     this.builds++;
     return v;
+  }
+  /** W5.6: the sky-open standing tiles of a level below the surface into v.__open (grown only when it must). */
+  openOf(v) {
+    v.__nOpen = 0;
+    if (v.__lvl >= zS) return;
+    const out = v.L.roof, ter = this.s.L.terrain, base = v.__base;
+    let n = 0;
+    for (let p = 0; p < PLANE; p++) if (out[p] === ROOF.OPEN) { const t = ter[base + p]; if (t !== TER.ROCK && t !== TER.AIR && t !== TER.VOID) n++; }
+    if (!n) return;
+    if (!v.__open || v.__open.length < n) v.__open = new Int32Array(Math.max(64, n));
+    const o = v.__open;
+    n = 0;
+    for (let p = 0; p < PLANE; p++) if (out[p] === ROOF.OPEN) { const t = ter[base + p]; if (t !== TER.ROCK && t !== TER.AIR && t !== TER.VOID) o[n++] = p; }
+    v.__nOpen = n;
   }
   derive(v) {
     const roof = this.s.L.roof, cov = this.coverOf(), out = v.L.roof, base = v.__base;
@@ -73,5 +91,6 @@ export class LevelViews {
       out[p] = r !== ROOF.OPEN ? r : cov[base + p] ? COVERED : ROOF.OPEN;
     }
     v.__ver = this.ver;
+    this.openOf(v);
   }
 }

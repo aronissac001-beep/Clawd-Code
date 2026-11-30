@@ -54,6 +54,7 @@ import { EntityLayer } from './entities.js';
 import { OverlayLayer } from './overlays.js';
 import { ThreatLayer } from './threat.js';
 import { WeatherLayer } from './weather.js';
+import { ATMOS } from './atmos.js';
 import { seasonOf } from '../../game/core/time.js';
 import { installColonySounds } from '../audio.js';
 
@@ -145,6 +146,7 @@ export class Renderer {
     this.g = canvas.getContext('2d', { alpha: false });
     this.terrain = new TerrainLayer(this.cfg);
     this.light = new LightLayer(this.cfg);
+    this.skyTick = -1; this.skyAmb = 3; // ambientOf cached once per tick (no boxed return per frame)
     this.entities = new EntityLayer(this.cfg);
     this.overlays = new OverlayLayer();
     this.threat = new ThreatLayer(this.cfg);
@@ -176,6 +178,7 @@ export class Renderer {
 
   setState(s, opts = {}) {
     this.state = s; kitState = s;
+    ATMOS.reset();
     this.pal = BIOMES[opts.biome || s.biome || 'greenvale'] || BIOMES.greenvale;
     her = opts.heraldry || s.heraldry || DEFAULT_HER;
     oldEntries.clear(); FOOT.clear();
@@ -199,7 +202,7 @@ export class Renderer {
     this.unsub = onRenderDirty(this.d3 ? (i) => this.markVoxel(i) : (i) => this.markDirty(i % W, (i / W) | 0));
     this.lod = null;
   }
-  dispose() { if (this.unsub) this.unsub(); this.unsub = null; kitUsers.delete(this); }
+  dispose() { if (this.unsub) this.unsub(); this.unsub = null; kitUsers.delete(this); this.weather.dispose(); }
   /** New art installed: held chunks rebake with it (the placeholder covers them meanwhile). */
   onArt() { this.terrain.rebakeAll(); }
 
@@ -333,7 +336,11 @@ export class Renderer {
     ctx.scale = SP.scaleBucket(z * dpr); ctx.dpr = dpr; ctx.alpha = alpha; ctx.time = this.time; ctx.reduceMotion = this.settings.reduceMotion;
     SP.spriteFrame();
     SP.EMIS.length = 0;
-    const sky = this.light.ambOverride !== null ? this.light.ambOverride : ambientOf(s.tick);
+    if (s.tick !== this.skyTick) { this.skyTick = s.tick; this.skyAmb = ambientOf(s.tick); }
+    const sky = this.light.ambOverride !== null ? this.light.ambOverride : this.skyAmb;
+    // The atmosphere director (EMBERCROWN-WORLD.md 6.4): one update per frame from the colony (not the level view); W5.4-W5.7 read ctx.atmos.
+    ATMOS.update(this.state || s, this.time, this.d3 ? this.viewZ - zS : 0, z, this.settings);
+    ctx.atmos = ATMOS.out;
     ctx.carve = sky < 2.9;
     this.particles.reduced = !!this.settings.reduceMotion;
     if (!lod.calm) this.particles.update(dt);
@@ -358,6 +365,7 @@ export class Renderer {
     this.terrain.setSeason(seasonOf(s.tick));
     this.bakes0 = this.terrain.st.bakes;
     this.terrain.draw(g, view, z, cam.x, cam.y);
+    this.weather.drawGround(g, s, view, ctx);   // W5.4 puddles, snow cover, footprints (under the entities)
     g.imageSmoothingEnabled = !this.pixelPerfect;
     ctx.chunkSize = cfg.bands[this.terrain.band].chunk * T;
     // 2. entities, y-sorted
@@ -378,6 +386,7 @@ export class Renderer {
     g.imageSmoothingEnabled = !this.pixelPerfect;
     if (!lod.strategic) this.entities.drawOverDark(g, this.levelOf);
     this.light.drawEmissive(g, view, sky);
+    if (this.glow) this.glow.drawOver(g, real, s, view, ctx);
     this.weather.drawSky(g, s, view, ctx);
     this.weather.drawRumble(g, s, view, ctx);
     // 4. above the darkness: pips, overlays, plug-ins
