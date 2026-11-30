@@ -73,10 +73,10 @@ export const AIR = Object.freeze({
 });
 
 // ---- the switch (G31) -------------------------------------------------------------------------------------------------
-let AIR_DEBUG = false;
-/** Debug switch (?air=1, tests, the bench): new fortress holds get an air record. */
-export function setAir(on) { AIR_DEBUG = !!on; }
-export const airOn = () => FLAGS.AIR === true || AIR_DEBUG;
+let AIR_DEBUG = null;
+/** Debug switch (?air=1, tests, the bench): true or false overrides the flag (tests of the legacy path set false since W5.9 turned AIR on); null returns to the flag. */
+export function setAir(on) { AIR_DEBUG = on === null || on === undefined ? null : !!on; }
+export const airOn = () => (AIR_DEBUG === null ? FLAGS.AIR === true : AIR_DEBUG);
 
 // ---- the record ----------------------------------------------------------------------------------------------------
 export const airCells = () => CW * CH * D;

@@ -108,7 +108,7 @@ export class LightLayer {
     this.dirty = [];           // tiles to refresh
     this.dirtyMark = null;     // Uint8Array(PLANE) de-dupe
     this.flames = [];          // tile indexes of flames (set by the entity layer each frame)
-    this.flickerNext = 0; this.flickerOn = [];
+    this.flickerNext = 0; this.flickerOn = new Int32Array(0); this.flickerOnN = 0; this.flickerBlkN = 0;
     this.st = { full: 0, tiles: 0, lastMs: 0, fullMs: 0, drawn: 0 };
     this.curA = 0;
     this.cold = false;         // the ruin: rt.light is ignored (every fire is out)
@@ -129,7 +129,7 @@ export class LightLayer {
     this.fon = new Uint8Array(PLANE); this.fseen = new Uint32Array(PLANE); this.flist = []; this.fgen = 0; // known flames (firelight falloff)
     this.prev = { light: new Uint8Array(PLANE), roof: new Uint8Array(PLANE), ter: new Uint8Array(PLANE), fog: new Uint8Array(s.L.fog.length), op: new Uint8Array(PLANE), tick: -1 };
     this.amb = -1; this.look = -1;
-    this.flickerOn.length = 0;
+    this.flickerOnN = 0; this.flickerBlkN = 0;
   }
   /** Force the ambient sky level (debug scenes); null returns to the clock. */
   setAmbient(v) { this.ambOverride = v; this.amb = -1; }
@@ -365,8 +365,8 @@ export class LightLayer {
   }
   flickRestore() {
     const blk = this.flickerBlk;
-    for (let k = 0; k < blk.length; k++) this.flickBlock(blk[k], 0);
-    blk.length = 0; this.flickerOn.length = 0;
+    for (let k = 0; k < this.flickerBlkN; k++) this.flickBlock(blk[k], 0);
+    this.flickerBlkN = 0; this.flickerOnN = 0;
   }
   /** The cfg.flickerFlames flames nearest the camera tile (ctx, cty) into this.nearBuf (nearest first, ties by index); returns the count. No allocation. */
   nearestFlames(ctx, cty) {
@@ -386,9 +386,9 @@ export class LightLayer {
   /** Flame flicker: alpha modulation of the tiles of the nearest flames (render time only; no allocation). */
   flicker(time, camX, camY, reduceMotion) {
     if (!this.img) return;
-    if (!this.flickerBlk) { this.flickerBlk = []; this.nearBuf = new Int32Array(Math.max(1, this.cfg.flickerFlames | 0)); this.nearD = new Float64Array(this.nearBuf.length); }
+    if (!this.flickerBlk) { const fn = Math.max(1, this.cfg.flickerFlames | 0); this.flickerBlk = new Int32Array(fn); this.flickerOn = new Int32Array(9 * fn); this.nearBuf = new Int32Array(fn); this.nearD = new Float64Array(this.nearBuf.length); }
     const blk = this.flickerBlk;
-    if (reduceMotion || !this.flames.length) { if (blk.length) this.flickRestore(); return; }
+    if (reduceMotion || !this.flames.length) { if (this.flickerBlkN) this.flickRestore(); return; }
     if (time < this.flickerNext) return;
     this.flickerNext = time + 1 / this.cfg.flickerHz;
     this.flickRestore();
@@ -397,8 +397,8 @@ export class LightLayer {
       const c = buf[k], cx = c % W, cy = (c / W) | 0;
       const f = 0.88 + 0.12 * Math.sin(time * 11 + cx * 1.7) * Math.sin(time * 7.3 + cy);
       this.flickBlock(c, (1 - f) * 0.6);
-      blk.push(c);
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = cx + dx, y = cy + dy; if (x >= 0 && y >= 0 && x < W && y < H) on.push(y * W + x); }
+      blk[this.flickerBlkN++] = c;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = cx + dx, y = cy + dy; if (x >= 0 && y >= 0 && x < W && y < H) on[this.flickerOnN++] = y * W + x; }
     }
   }
 
@@ -426,7 +426,7 @@ export class LightLayer {
       by1 = y;
     }
     const fo = this.flickerOn;
-    for (let k = 0; k < fo.length; k++) { const i = fo[k], x = i % W, y = (i / W) | 0; if (x < tx0 || x >= tx1 || y < ty0 || y >= ty1) continue; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+    for (let k = 0, fn = this.flickerOnN; k < fn; k++) { const i = fo[k], x = i % W, y = (i / W) | 0; if (x < tx0 || x >= tx1 || y < ty0 || y >= ty1) continue; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
     this.st.drawn = bx1 >= 0 ? 1 : 0;
     if (bx1 < 0) return;
     const x0 = Math.max(0, bx0 - 1), y0 = Math.max(0, by0 - 1), x1 = Math.min(W, bx1 + 2), y1 = Math.min(H, by1 + 2);

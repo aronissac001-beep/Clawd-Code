@@ -15,10 +15,14 @@ import { logicOf } from '../../js/game/threat/incidents.js';
 import { activeCount } from '../../js/game/world/fluids.js';
 import * as GB from '../../js/game/threat/beasts/index.js';
 import { holdBeasts } from '../../js/game/threat/beasts/gen.js';
+import { pristineOf, attachPristine } from '../../js/game/save/pristine.js';
 
 function dropClone(s) {
   const { rt, ...rest } = s;
   const c = structuredClone(rest);
+  // the pristine block is kept beside the state (a WeakMap), not in it: a cache drop in the game keeps it, so the
+  // clone does too (since W5.9 the air sim reads its gas pockets and seeps from it)
+  const p = pristineOf(s); if (p) attachPristine(c, p);
   initRuntime(c);
   for (const k of savedKeys(raidLive(s))) c.rt[k] = structuredClone(rt[k]);
   return c;

@@ -195,13 +195,13 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "63d3259",
+  "commit": "23d2ce7",
   "dirty": true,
-  "date": "2026-11-29",
-  "note": "",
+  "date": "2026-11-30",
+  "note": "W5.9: CLIMATE2 and AIR on",
   "hour": {
    "tick": 868200,
-   "hash": "1d19a41229d96230",
+   "hash": "64cc8bab653e1a05",
    "moods": [
     {
      "id": 1,
@@ -327,7 +327,7 @@
   },
   "day": {
    "tick": 882000,
-   "hash": "3295a623b9ef65f5"
+   "hash": "def5d9adeb4a070b"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

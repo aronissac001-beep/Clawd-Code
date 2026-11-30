@@ -1,12 +1,14 @@
 // Gate check "Render memory and battery" (doc 14.4, enforced from Stage 1a). Owner J; written by
 // C, who owns what it measures.
-//   node tools/render-check.mjs [--browser=webkit|chromium] [--vp=430x740] [--quick] [--scene=bot|slice|art|atlas,biomes|art,people]
+//   node tools/render-check.mjs [--browser=webkit|chromium] [--vp=430x740] [--quick] [--scene=bot|slice|art|atlas,biomes|art,people|atmos-dawn,atmos-dusk|atmos|atmos-life|atmos-deep|atmos-total]
 // (--scene=art runs tools/render-check-art.mjs: the contact sheet and the UI frames' integer scaling, W1.5;
 // --scene=atlas,biomes runs tools/render-check-atlas.mjs: the world map atlas and the biome ground sets, W2.5;
 // --scene=atmos-dawn,atmos-dusk runs tools/render-check-atmos-grade.mjs: the atmosphere director and the grade, W5.3;
 // --scene=atmos runs tools/render-check-atmos.mjs: the sky effects, W5.4;
 // --scene=atmos-life runs tools/render-check-atmos-life.mjs: sway, debris and critters, W5.5;
-// --scene=atmos-deep runs tools/render-check-atmos-deep.mjs: smoke, steam, breath, shafts, windows, aurora and glow, W5.6)
+// --scene=atmos-deep runs tools/render-check-atmos-deep.mjs: smoke, steam, breath, shafts, windows, aurora and glow, W5.6;
+// --scene=atmos-total runs tools/render-check-atmos-total.mjs: the 6.8 scene set (storm at dusk on a busy surface, a
+// blizzard, fog at dawn, a cavern with spores): the whole atmosphere <= 1.5 ms p95, render p95 <= 8 ms, 0 bytes a frame, W5.9)
 // On the real game page (index.html?debug=1) with a day-5 colony: by default the colony bot's (tools/lib/
 // bot.mjs botColony(1, 5): the real founding and five days of a scripted player); --scene=slice uses
 // A's stand-in (tools/tests/slice-scene.mjs day5Colony):
@@ -30,6 +32,7 @@ if (process.argv.some((a) => /^--scene=atmos-(dawn|dusk)/.test(a))) { await impo
 if (process.argv.includes('--scene=atmos')) { await import('./render-check-atmos.mjs'); } // W5.4 sky effects (exits there)
 if (process.argv.includes('--scene=atmos-life')) { await import('./render-check-atmos-life.mjs'); } // W5.5 sway, debris and critters (exits there)
 if (process.argv.includes('--scene=atmos-deep')) { await import('./render-check-atmos-deep.mjs'); } // W5.6 smoke, steam, breath, shafts, windows, aurora, glow (exits there)
+if (process.argv.includes('--scene=atmos-total')) { await import('./render-check-atmos-total.mjs'); } // W5.9 the atmosphere total in the worst weather (exits there)
 
 const OUT = join(ROOT, 'tools', 'out', 'render');
 mkdirSync(OUT, { recursive: true });

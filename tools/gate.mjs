@@ -14,6 +14,12 @@
 //     under PEOPLES2 (colonybot.mjs --w4-fixtures) and the start rows (--w4: 8 starts x 5 holds x 60 days in their
 //     best-fit biomes), written to tools/out/colonybot/w4.json; from w4 the legacy run plays under PEOPLES2 and holds to
 //     tools/out/baseline-w4.json (the W4.8 re-baseline).
+//   Stage w5 adds the atmosphere rows (W5.9): CLIMATE2 and AIR on, the 6.8 budgets (bench --scene=climate,air,atmosframe:
+//     the climate step per tick, the air step, the director per frame and its 0 allocations; render-check atmos-dawn,
+//     atmos-dusk, atmos, atmos-life, atmos-deep and atmos-total: each layer's rows, and the whole atmosphere <= 1.5 ms p95
+//     in the worst weather inside the 8 ms render p95 with 0 bytes a frame), the overlays and forecast phone flows, and
+//     survival within 10 % of W4 (the legacy bot under CLIMATE2 and AIR against W4_REF); from w5 the legacy run plays with
+//     the climate and the air open and holds to tools/out/baseline-w5.json (the W5.9 re-baseline).
 //   Stage w3 adds the history rows (W3.10): HISTORY on, the season-tick bench, the Annals and World phone flows, the three
 //     v4 fixtures migrated into a world (colonybot.mjs --w3-fixtures) and the realm soak (--w3-soak: 5 world seeds x 120
 //     days with history against the same regions without it), written to tools/out/colonybot/w3.json.
@@ -68,6 +74,14 @@ const CHECKS = [
   { name: 'Phone UI', starts: '1a', file: 'tools/ui-phone.mjs', args: [`--browser=${browser}`, ...(atLeast('1a') ? [] : ['--flows=title'])], browser: true, infoBefore: true },
   // Stage 2: every Stage 2 screen at every gate viewport and at 100% and 130% text (14.8 row I)
   { name: 'Phone UI (Stage 2 screens)', starts: '2', file: 'tools/ui-phone2.mjs', args: [`--browser=${browser}`, '--quick'], browser: true },
+  // Stage W5 (EMBERCROWN-WORLD.md 12.7, W5.9; 6.8 and 10): the timed atmosphere rows run here, before the Bench, so they
+  // share the CPU with nothing but the 300-day soak (the Z3 soak and the rows after it start once the Bench has run)
+  { name: 'Bench (climate step, air step, director, W5.9)', starts: 'w5', file: 'tools/bench.mjs', args: ['--scene=climate,air,atmosframe', '--enforce'] },
+  { name: 'Render (director and grade, W5.3)', starts: 'w5', file: 'tools/render-check.mjs', args: ['--scene=atmos-dawn,atmos-dusk', `--browser=${browser}`], browser: true },
+  { name: 'Render (sky effects, W5.4)', starts: 'w5', file: 'tools/render-check.mjs', args: ['--scene=atmos', `--browser=${browser}`], browser: true },
+  { name: 'Render (sway, debris and critters, W5.5)', starts: 'w5', file: 'tools/render-check.mjs', args: ['--scene=atmos-life', `--browser=${browser}`], browser: true },
+  { name: 'Render (smoke, steam, shafts, windows, aurora, glow, W5.6)', starts: 'w5', file: 'tools/render-check.mjs', args: ['--scene=atmos-deep', `--browser=${browser}`], browser: true },
+  { name: 'Render (atmosphere total, worst weather, W5.9)', starts: 'w5', file: 'tools/render-check.mjs', args: ['--scene=atmos-total', `--browser=${browser}`], browser: true },
   { name: 'Bench', starts: '1a', file: 'tools/bench.mjs', args: atLeast('1a') ? ['--enforce', `--stage=${simStage}`] : [], infoBefore: true },
   { name: atLeast('2') ? 'Colony bot v1 (1b rules)' : 'Colony bot', starts: '1a', file: 'tools/colonybot.mjs', args: ['--seeds=1-5', `--days=${botDays}`, `--stage=${atLeast('1b') ? '1b' : '1a'}`] },
   { name: `Colony bot v2 (${v2Days} days)`, starts: '2', file: 'tools/colonybot.mjs', args: ['--stage=2', '--seeds=1-5', `--days=${v2Days}`, `--jobs=${quick ? 4 : 3}`, `--out=${OUT}/stage2.json`] },
@@ -162,7 +176,36 @@ const CHECKS = [
   // the start rows begin once the realm soak is read (they must not share its CPU; about 30 min on 3 cores; --quick: 2
   // holds a start x 20 days, with the row scaled to 2 of 2)
   { name: `Colony bot w4 (8 starts x ${quick ? 2 : 5} holds x ${quick ? 20 : 60} days)`, starts: 'w4', file: 'tools/colonybot.mjs', args: ['--w4', `--seeds=${quick ? 2 : 5}`, `--days=${quick ? 20 : 60}`, '--jobs=3', `--out=${OUT}/w4.json`], bg: true, startAfter: `Realm soak w3 (bot v4, ${quick ? 2 : 5} worlds x ${quick ? 30 : 120} days, history against W2)`, timeout: 7200000 },
+  // Stage W5 (EMBERCROWN-WORLD.md 12.7, W5.9): the atmosphere is in play (js/game/core/flags.js CLIMATE2 and AIR; the W5
+  // unit tests climate, fronts, air, amend-idempotent, cache-drop and audio-graph run in the Unit tests row, the timed
+  // rows before the Bench). The forecast chip, overlays and legends (W5.8), and the W5.9 oracle: survival within 10 % of
+  // W4, read from the legacy run of this gate (bot v4 on realm-less seeds 1-5 x 120 days, every system, with CLIMATE2
+  // and AIR) against W4_REF. W5.9 re-baselines the legacy hashes: from w5 the legacy row runs with the climate and the
+  // air open and holds to baseline-w5.json (written by `node tools/gate.mjs --legacy --stage=w5 --write-baseline`)
+  { name: 'CLIMATE2 on (W5.9)', starts: 'w5', fn: () => flagRow('CLIMATE2', 'weather fronts, forecast and climate effects', 'A flips it in W5.9') },
+  { name: 'AIR on (W5.9)', starts: 'w5', fn: () => flagRow('AIR', 'the air sim: smoke, foul air and firedamp', 'A flips it in W5.9') },
+  { name: 'Phone UI (overlays and forecast, W5.8)', starts: 'w5', file: 'tools/ui-phone.mjs', args: ['--flows=overlays,forecast', `--browser=${browser}`], browser: true },
+  { name: 'Survival against W4 (legacy bot under CLIMATE2 and AIR, W5.9)', starts: 'w5', fn: () => survivalVsW4(), skip: quick ? '--quick' : null },
 ];
+
+// W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
+// days, PEOPLES2 open) on the W5.8 tree 23d2ce7 with CLIMATE2 and AIR off, i.e. the W4 game: `node tools/gate.mjs --legacy
+// --stage=w4` (its hashes identical to baseline-w4, so W5.1-W5.8 changed nothing while dark). The w5 legacy row plays the
+// same seeds with the climate and the air open; alive at day 120 (mean over the seeds) may be no more than 10 % worse.
+const W4_REF = Object.freeze({ commit: '23d2ce7', seeds: [1, 2, 3, 4, 5], days: 120, aliveMean: 18.4, seedsAlive: 5, peakMean: 19.4, alive: [15, 17, 20, 20, 20] });
+function survivalVsW4() {
+  const f = join(ROOT, 'tools/out/gate/legacy.json');
+  if (!existsSync(f)) return { ok: false, detail: 'no tools/out/gate/legacy.json (the legacy row writes it)' };
+  const r = JSON.parse(readFileSync(f, 'utf8'));
+  if (r.stage !== stage || r.climate2 !== true || r.air !== true) return { ok: false, detail: `tools/out/gate/legacy.json is stage ${r.stage} (climate ${!!r.climate2}, air ${!!r.air}); the w5 legacy row writes it` };
+  if (r.days !== W4_REF.days || (r.seeds || []).join() !== W4_REF.seeds.join()) return { ok: false, detail: `ran seeds ${r.seeds} x ${r.days} days; W4_REF is seeds ${W4_REF.seeds} x ${W4_REF.days}` };
+  const v = r.summary.survival, d = (v.aliveMean - W4_REF.aliveMean) / W4_REF.aliveMean;
+  const ok = d >= -0.10;
+  const deaths = {};
+  for (const x of r.results || []) for (const [k, n] of Object.entries(x.deathCauses || {})) deaths[k] = (deaths[k] || 0) + n;
+  return { ok, detail: `alive ${v.aliveMean} vs W4 ${W4_REF.aliveMean} (${d >= 0 ? '+' : ''}${(d * 100).toFixed(1)} %), seeds standing ${v.seedsAlive}/${v.of} vs ${W4_REF.seedsAlive}/5, peak ${v.peakMean} vs ${W4_REF.peakMean}; deaths ${Object.entries(deaths).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}; tick p95 ${r.summary.tickP95Ms.lastDayMax} ms (${r.commit})`,
+    lines: ok ? [] : [`FAIL survival ${(d * 100).toFixed(1)} % against W4 (no worse than -10 %)`] };
+}
 
 /** A js/game/core/flags.js flag that must be on from its stage (read as text: the gate imports no game module). */
 function flagRow(name, what, who) {
@@ -238,8 +281,18 @@ function latestBaseline() {
   for (let k = STAGES.indexOf(stage); k >= STAGES.indexOf('w0'); k--) { const f = baselineFile(STAGES[k]); if (existsSync(f)) return { st: STAGES[k], file: f, b: JSON.parse(readFileSync(f, 'utf8')) }; }
   return null;
 }
+// W5.9 (the CLIMATE2 + AIR re-baseline): from w5 the legacy run plays with the climate and the air open, as the game does
+// once A flips both flags; until then through the modules' debug switches (weather.js setClimate2, air.js setAir: read at
+// tick time, so each process sets them before it plays; the same switches as ?climate=1 and ?air=1)
+const W5_OPEN = () => atLeast('w5');
+async function openW5() {
+  if (!W5_OPEN()) return;
+  const [WX, AIRM] = await Promise.all([import('../js/game/world/weather.js'), import('../js/game/world/air.js')]);
+  WX.setClimate2(true); AIRM.setAir(true);
+}
 /** One seed in this process: bot v4 (every Z3 system, as the Z3 soak plays it) with its hash at each checkpoint. */
 async function legacySeed(seed, days) {
+  await openW5();
   const [{ runBot4 }, { stateHash }] = await Promise.all([import('./lib/bot4.mjs'), import('../js/game/core/state.js')]);
   const marks = new Set(CHECK_DAYS.filter((d) => d <= days).concat([days]));
   const hashes = {};
@@ -283,6 +336,7 @@ async function legacyMain() {
   }); } };
   const pool = Promise.all(Array.from({ length: Math.min(jobs, seeds.length) }, worker));
   const fixtures = {};
+  await openW5();
   const { continueBlob } = await import('./capture-fixture.mjs');
   for (const n of W0_FIXTURES) {
     const f = join(ROOT, 'tools/fixtures', `${n}.ecsave`);
@@ -301,7 +355,7 @@ async function legacyMain() {
     tickP95Ms: { lastDayMax: Math.max(0, ...results.map((r) => r.tickP95 || 0)), worstDayMax: Math.max(0, ...results.map((r) => r.tickP95Worst || 0)), note: `seeds run ${jobs} at a time` },
   };
   let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
-  const report = { what: 'bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0 fixtures continued 2 days', commit, stage, peoples2: atLeast('w4'), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
+  const report = { what: 'bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0 fixtures continued 2 days', commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
   const outF = resolve(ROOT, arg('out', 'tools/out/gate/legacy.json'));
   mkdirSync(dirname(outF), { recursive: true });
   writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
@@ -310,7 +364,7 @@ async function legacyMain() {
   for (const [n, f] of Object.entries(fixtures)) if (f.missing) bad.push(`${n}: fixture missing`); else if (!f.reloadSame) bad.push(`${n}: a reload at +1 h changes the 2-day hash`);
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
-    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), seeds, days, checkDays: report.checkDays, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
+    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
     writeFileSync(baselineFile(stage), JSON.stringify(b, null, 1) + '\n');
     console.log(`legacy hashes: wrote tools/out/baseline-${stage}.json (${commit}; ${seeds.length} seeds x ${b.checkDays.length} checkpoints, ${Object.keys(b.fixtures).length} fixtures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
     return;

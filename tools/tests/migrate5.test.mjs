@@ -54,7 +54,12 @@ for (const name of NAMES) {
     const after = migrate(ent, 4);
     assert.equal(after.realm, null);
     delete after.realm; if (after.meta) delete after.meta.migratedFrom; if (before.meta) delete before.meta.migratedFrom;
-    assert.deepEqual(after, before, 'ENTITIES unchanged but for realm and meta.migratedFrom');
+    // since W5.9 (CLIMATE2 on) the v1 weather record becomes v2 on load, as designed (G31): checked, then set aside
+    if (FLAGS.CLIMATE2 === true && before.colony?.world?.weather) {
+      assert.deepEqual(after.colony.world.weather, weatherToV2(before.colony.world.weather), 'the weather record moved to v2');
+      after.colony.world.weather = before.colony.world.weather;
+    }
+    assert.deepEqual(after, before, 'ENTITIES unchanged but for realm, meta.migratedFrom and (CLIMATE2) the weather record');
     // the layers and the pristine block are not read by an ENTITIES migration; the loaded state hashes as saved
     const { payload } = await decodeAny(bytes);
     const sec = unframePayload3(payload, (header.flags & FLAG_PRISTINE) !== 0);
@@ -62,7 +67,8 @@ for (const name of NAMES) {
     const s = await loadBlob(bytes);
     assert.equal(s.v, 5);
     assert.ok(!s.realm, 'a realm-less hold');
-    assert.equal(stateHash(s), meta.hashAtSave, 'the v5 state hashes as the v4 build saved it');
+    if (FLAGS.CLIMATE2 !== true) assert.equal(stateHash(s), meta.hashAtSave, 'the v5 state hashes as the v4 build saved it');
+    else assert.equal(s.colony.world.weather.v, 2, 'CLIMATE2: the loaded hold carries a v2 weather record');
   });
 }
 

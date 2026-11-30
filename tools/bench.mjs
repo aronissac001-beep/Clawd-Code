@@ -32,6 +32,16 @@
 //   air     (W5.2; tools/lib/bench-air.mjs) the air step (js/game/world/air.js) on a region hold with 40 lit forges and
 //           3 open gas pockets: per step, the median 50-step batch < 0.02 ms desktop (10) and the batch p95 < 0.05 ms
 //           (the A15 budget, a spike guard on a shared host); only when named
+//   climate (W5.9; EMBERCROWN-WORLD.md 6.8, 10) the sim climate (js/game/world/weather.js weatherSystem, record v2 with
+//           CLIMATE2 open: fronts, forecast, scalars, snow and wet, surges, frost) on two 128 x 128 x 20 region holds (world
+//           seed 11: the embarkable region of median temperature, and the coldest one), every tick of 60 game days after a warm-up day:
+//           the mean per tick < 0.01 ms (the 6.8 / 10 budget "<= 0.01 ms per tick on average", met on the desktop as is),
+//           and at least 3 fronts; the hourly step's p95 and max and the forecast lead are reported; only when named
+//   atmosframe (W5.9; 6.8 "Director < 0.02 ms per frame", "Zero allocations per frame") the atmosphere director
+//           (js/engine/render/atmos.js ATMOS.update) on the climate hold at 60 frames/s through a storm, a blizzard and
+//           a fog front: per frame p95 of 100-frame batches < 0.02 ms, and 0 bytes of heap growth per frame over 6,000
+//           frames (gc then process.memoryUsage diff, net of the empty loop; under 4 B net a frame; the cleanest of up
+//           to 5 rounds); only when named
 //   Scenes may also be named with --scene=a,b.
 // Default: save tick trunc bot, plus maze from Stage 1b.
 import { syntheticColony } from './lib/synthetic.mjs';
@@ -235,6 +245,93 @@ if (scenes.includes('air')) {   // W5.2 (6.8, 10): the air step, 40 lit forges a
   if (!(r.stepP50Ms < 0.02)) fail(`air: step ${r.stepP50Ms} ms (median of 50-step batches) >= 0.02 ms (desktop gate of 10)`);
   if (!(r.stepP95Ms < 0.05)) fail(`air: step p95 ${r.stepP95Ms} ms >= 0.05 ms (the A15 budget of 6.8, as a spike guard)`);
   if (r.forges !== 40 || r.pockets !== 3) fail(`air: the scene has ${r.forges} forges and ${r.pockets} open pockets (want 40 and 3)`);
+}
+
+// W5.9: a region hold for the climate scenes (CLIMATE2 open through weather.js setClimate2, as the flag does)
+async function climateHold(pick) {
+  const [{ installSim, foundColony }, { buildRealm }, { isEmbarkable, biomeOf }, WX, WR] = await Promise.all([
+    import('../js/game/core/setup.js'), import('../js/game/realm/gen.js'), import('../js/game/realm/query.js'), import('../js/game/world/weather.js'), import('../js/game/world/worldrec.js')]);
+  installSim({ stage: '2', reset: true, checks: false }); WX.setClimate2(true);
+  const realm = buildRealm({ seed: 11 }, { history: false });
+  const ok = []; for (let i = 0; i < realm.n * realm.n; i++) if (isEmbarkable(realm, i)) ok.push(i);
+  // 'mild': the embarkable region nearest the median temperature; 'cold': the coldest (blizzards, snow cover, frost)
+  const byT = ok.slice().sort((a, b) => realm.fields.temp[a] - realm.fields.temp[b] || a - b);
+  const i = pick === 'cold' ? byT[0] : byT[byT.length >> 1];
+  const s = foundColony({ seed: `BENCH-CLIMATE:${pick}`, name: 'Bench Hold', realm, rx: i % realm.n, ry: (i / realm.n) | 0, start: null, d: 20 });
+  const b = biomeOf(realm, i);
+  return { s, WX, WR, biome: b ? b.id || b : null, tempField: realm.fields.temp[i], region: [i % realm.n, (i / realm.n) | 0] };
+}
+if (scenes.includes('climate')) {   // W5.9 (6.8, 10): the climate step, every tick for 60 days
+  const { TICKS_PER_DAY, TICKS_PER_HOUR } = await import('../js/game/core/time.js');
+  const rows = [];
+  for (const pick of ['mild', 'cold']) {
+    const { s, WX, WR, biome, region, tempField } = await climateHold(pick);
+    for (let k = 0; k < TICKS_PER_DAY; k++) { s.tick++; WX.weatherSystem(s); }   // warm-up day: v1 -> v2 and the JIT
+    const days = 60, hours = [], steps = [];
+    let fronts = 0, lastFront = null, leadMin = Infinity, kinds = new Set();
+    const t00 = performance.now();
+    for (let h = 0; h < days * 24; h++) {
+      const t0 = performance.now();
+      s.tick++; WX.weatherSystem(s);                       // the hour's first tick runs the hourly step
+      const t1 = performance.now();
+      for (let k = 1; k < TICKS_PER_HOUR; k++) { s.tick++; WX.weatherSystem(s); }
+      const t2 = performance.now();
+      steps.push(t1 - t0); hours.push((t2 - t0) / TICKS_PER_HOUR);
+      const w = WR.ensureWorld(s).weather, f = w.front;
+      if (f && f !== lastFront) { lastFront = f; fronts++; kinds.add(f.k); const lead = (f.arrive - s.tick) / TICKS_PER_HOUR; if (lead < leadMin) leadMin = lead; }
+    }
+    const total = performance.now() - t00, w = WR.ensureWorld(s).weather;
+    steps.sort((a, b) => a - b); hours.sort((a, b) => a - b);
+    rows.push({ pick, biome, region, tempField, v: w.v, days, ticks: days * TICKS_PER_DAY, meanPerTickMs: +(total / (days * TICKS_PER_DAY)).toFixed(5),
+      hourP95PerTickMs: +hours[Math.floor(hours.length * 0.95)].toFixed(5), hourlyStepP95Ms: +steps[Math.floor(steps.length * 0.95)].toFixed(4), hourlyStepMaxMs: +steps[steps.length - 1].toFixed(4),
+      fronts, kinds: [...kinds].sort(), forecastLeadMinH: leadMin === Infinity ? null : +leadMin.toFixed(1) });
+  }
+  out.scenes.climate = rows;
+  for (const r of rows) {
+    if (r.v !== 2) fail(`climate: ${r.pick} hold's weather record is v${r.v} (want v2 with CLIMATE2 open)`);
+    if (!(r.meanPerTickMs < 0.01)) fail(`climate: ${r.pick} (${r.biome}) ${r.meanPerTickMs} ms per tick on average >= 0.01 ms (6.8, 10)`);
+    if (r.fronts < 3) fail(`climate: ${r.pick} (${r.biome}) only ${r.fronts} fronts in ${r.days} days`);
+  }
+}
+if (scenes.includes('atmosframe')) {   // W5.9 (6.8): the director per frame, and 0 allocations per frame
+  const v8 = await import('node:v8'), vm = await import('node:vm');
+  v8.setFlagsFromString('--expose-gc');
+  const gc = vm.runInNewContext('gc');
+  const { s, WR } = await climateHold('cold');
+  const { ATMOS } = await import('../js/engine/render/atmos.js');
+  const w = WR.ensureWorld(s).weather;
+  const settings = { reduceMotion: false, batterySaver: false };
+  const SC = [['storm', 20, { cloud: 240, wet: 230, wind: [6, 200] }], ['blizzard', 13, { cloud: 235, snow: 240, wind: [2, 230] }], ['fog', 6, { cloud: 120, fog: 230, wind: [0, 10] }]];
+  let t = 0;
+  const per = [], rows = {};
+  const setScene = ([kind, h, sc]) => {
+    const t0k = 6 * 14400 + h * 600;
+    s.tick = t0k; w.kind = kind; w.since = t0k - 3000; w.until = t0k + 6000; Object.assign(w, { cloud: 0, fog: 0, wet: 0, snow: 0 }, sc);
+    ATMOS.reset();
+  };
+  const frame = () => { t += 1 / 60; if (((t * 60) | 0) % 6 === 0) s.tick++; ATMOS.update(s, t, 0, 1.25, settings); };
+  const empty = () => { t += 0; };
+  for (const sc of SC) { setScene(sc); for (let k = 0; k < 3000; k++) frame(); }   // warm-up of every scene (the JIT)
+  for (const sc of SC) {
+    const kind = sc[0];
+    setScene(sc);
+    for (let k = 0; k < 3000; k++) frame();                // the eased scalars settle
+    const bt = [];
+    for (let b = 0; b < 60; b++) { const t0 = performance.now(); for (let k = 0; k < 100; k++) frame(); bt.push((performance.now() - t0) / 100); }
+    bt.sort((a, b) => a - b);
+    const measure = (fn, N) => { gc(); gc(); const h0 = process.memoryUsage().heapUsed; for (let i = 0; i < N; i++) fn(); return (process.memoryUsage().heapUsed - h0) / N; };
+    // the cleanest of up to 5 rounds (a per-frame allocation shows in every round; a late sweep of an earlier scene's
+    // garbage, here the air bench's, shows in one)
+    const N = 6000, nets = [];
+    for (let k = 0; k < 5 && !(nets.length && nets[nets.length - 1] < 4); k++) { const base = measure(empty, N); nets.push(measure(frame, N) - base); }
+    rows[kind] = { p95Ms: +bt[Math.floor(bt.length * 0.95)].toFixed(5), p50Ms: +bt[bt.length >> 1].toFixed(5), bytesPerFrame: +Math.min(...nets).toFixed(2), rounds: nets.map((x) => +x.toFixed(1)), out: { rain: +ATMOS.out.rain.toFixed(2), snowFall: +ATMOS.out.snowFall.toFixed(2), fog: +ATMOS.out.fog.toFixed(2), cloud: +ATMOS.out.cloud.toFixed(2), wind: +ATMOS.out.wind.toFixed(2) } };
+    per.push(rows[kind].p95Ms);
+  }
+  out.scenes.atmosframe = rows;
+  for (const [k, r] of Object.entries(rows)) {
+    if (!(r.p95Ms < 0.02)) fail(`atmosframe: ${k}: director ${r.p95Ms} ms per frame (p95 of 100-frame batches) >= 0.02 ms (6.8)`);
+    if (!(r.bytesPerFrame < 4)) fail(`atmosframe: ${k}: ${r.bytesPerFrame} bytes per frame allocated by ATMOS.update (6.8: zero allocations per frame)`);
+  }
 }
 
 let hardFail = false;

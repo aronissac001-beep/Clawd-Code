@@ -295,9 +295,9 @@ export const FR = Object.freeze({
 const TPH = TICKS_PER_HOUR;
 
 // CLIMATE2 (A's flags.js, G31): the migration entry. setClimate2 is the debug switch (?climate=1, tests, the bench).
-let CLIMATE2_DEBUG = false;
-export function setClimate2(on) { CLIMATE2_DEBUG = !!on; }
-export const climate2On = () => FLAGS.CLIMATE2 === true || CLIMATE2_DEBUG;
+let CLIMATE2_DEBUG = null; // true or false overrides the flag (tests of the legacy path set false since W5.9 turned it on); null: the flag
+export function setClimate2(on) { CLIMATE2_DEBUG = on === null || on === undefined ? null : !!on; }
+export const climate2On = () => (CLIMATE2_DEBUG === null ? FLAGS.CLIMATE2 === true : CLIMATE2_DEBUG);
 
 /** A weather record v1 -> v2 (the 6.2 migration: kind kept, calm, wet 0, snow 0, no front); same as core/migrate5.js weatherToV2. */
 export function weatherToV2(w) {

@@ -146,6 +146,7 @@ export class Renderer {
     this.g = canvas.getContext('2d', { alpha: false });
     this.terrain = new TerrainLayer(this.cfg);
     this.light = new LightLayer(this.cfg);
+    this.skyTick = -1; this.skyAmb = 3; // ambientOf cached once per tick (no boxed return per frame)
     this.entities = new EntityLayer(this.cfg);
     this.overlays = new OverlayLayer();
     this.threat = new ThreatLayer(this.cfg);
@@ -335,7 +336,8 @@ export class Renderer {
     ctx.scale = SP.scaleBucket(z * dpr); ctx.dpr = dpr; ctx.alpha = alpha; ctx.time = this.time; ctx.reduceMotion = this.settings.reduceMotion;
     SP.spriteFrame();
     SP.EMIS.length = 0;
-    const sky = this.light.ambOverride !== null ? this.light.ambOverride : ambientOf(s.tick);
+    if (s.tick !== this.skyTick) { this.skyTick = s.tick; this.skyAmb = ambientOf(s.tick); }
+    const sky = this.light.ambOverride !== null ? this.light.ambOverride : this.skyAmb;
     // The atmosphere director (EMBERCROWN-WORLD.md 6.4): one update per frame from the colony (not the level view); W5.4-W5.7 read ctx.atmos.
     ATMOS.update(this.state || s, this.time, this.d3 ? this.viewZ - zS : 0, z, this.settings);
     ctx.atmos = ATMOS.out;
