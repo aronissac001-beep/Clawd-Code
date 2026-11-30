@@ -288,7 +288,7 @@ function stockTab(el, ctx) {
     el.append(h('h3.ec-sub', { text: `${c ? c.name : g} (${list.reduce((n, [k]) => n + tot.get(k), 0)})` }));
     for (const [k, d] of list) {
       const row = h('button.ec-row', { type: 'button', 'data-act': 'stock-' + k }, h('span.ec-row-n', { text: d.name }), h('b.ec-row-v', { text: String(tot.get(k)) }));
-      onTap(row, () => { const it = s.items.find((x) => x && x.k === k); if (it) { ctx.closeSheet(); if (ctx.setLevel && it.z !== undefined) ctx.setLevel(it.z | 0); ctx.centerOn((it.x + 0.5) * 32, (it.y + 0.5) * 32); ctx.select({ kind: 'item', id: it.id, tile: it.y * s.w + it.x, x: it.x, y: it.y }); } });
+      onTap(row, () => { const it = s.items.find((x) => x && x.k === k); if (it) { ctx.closeSheet(); if (ctx.setLevel && it.z !== undefined) ctx.setLevel(it.z | 0); ctx.centerOn((it.x + 0.5) * 32, (it.y + 0.5) * 32); ctx.select({ kind: 'item', id: it.id, tile: it.y * s.w + it.x + (it.z | 0) * s.w * s.h, x: it.x, y: it.y }); } });
       el.append(row);
     }
   }

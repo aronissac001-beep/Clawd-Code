@@ -1146,6 +1146,8 @@ body.land .ec-guide:not(.small):not(.ec-intro) .ec-guide-go { grid-column: 2; gr
 body.land.has-guide .ec-lv-plate { display: none; }
 body.land.has-guide .ec-levels { z-index: 8; }
 body.land.has-panel .ec-guide:not(.small):not(.ec-intro) { width: min(460px, calc(100% - var(--sa-l) - var(--sa-r) - var(--side) - var(--panelw) - 84px)); }
+/* v0.4.9: an intro card (What is new) beside an open panel stops short of it, as the guide card does (it ran under the panel) */
+body.land.has-panel .ec-intro { width: min(540px, calc(100% - var(--sa-l) - var(--sa-r) - var(--side) - var(--panelw) - 84px)); }
 /* the card's own hide rules win over its landscape grid */
 body.tooling .ec-guide, body.has-sheet .ec-guide, body.land.has-peek .ec-guide, body.has-ledger .ec-guide, body.has-prompt .ec-guide,
 body.has-intro .ec-guide:not(.ec-intro), body.rail-hidden:not(.land) .ec-guide,
@@ -1283,6 +1285,8 @@ body .ec-setjump .ec-strip-tab { flex: none; min-width: 0; padding: 0 12px; colo
 body.land .ec-peek .ec-peek-open { min-width: 44px; padding: 0; }
 body.land .ec-peek .ec-peek-open-t { display: none; }
 body.land.has-peek:not(.has-panel):not(.has-sheet) .ec-paused-frame { right: calc(var(--sa-r) + var(--side)); }
+/* v0.4.9: the frame stays full width, but its tag centres in the strip left of the card's button column (the map button) */
+body.land.has-peek:not(.has-panel):not(.has-sheet) .ec-paused-tag { left: calc((100% - var(--panelw)) / 2); }
 /* W1.3a: the People sheet's pinned alert row and the rail's "+N" chip */
 .ec-people-mil { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 4px 0 6px; background: var(--surface); }
 .ec-rail-more { background: var(--raised); border: 1px solid var(--line); color: var(--brass-hi); font-size: var(--fs-2); font-weight: 700; }

@@ -7,7 +7,8 @@
 //   'zones'   true | false | zoneId (highlight one)
 //   'rooms'   true | false | roomId (outline every room from s.rt.room in its role's colour, or one room
 //             brighter and the rest faint; Stage 2 roles from B's roomInfo, cached for 2 s)
-//   'preview' { tiles: [i...], ok: [bool...] } | { rect: {x0,y0,x1,y1}, ok } | null (stamp, carve, place)
+//   'preview' { tiles: [i...], ok: [bool...] } | { rect: {x0,y0,x1,y1}, ok } | null (stamp, carve, place); a rect with
+//             sel: true is the selection's frame (one outline round the footprint, the object left visible)
 //   'stripes' [i...] | null (support plan: orange stripes on tiles whose mining would leave a roof unsupported)
 //   'path'    [i...] | null (order line / route preview)
 //   'chunks'  true | false (debug: chunk borders of the active band)
@@ -227,7 +228,13 @@ export class OverlayLayer {
         g.strokeStyle = ok ? 'rgba(160,255,160,0.9)' : 'rgba(255,120,110,0.9)'; g.lineWidth = 1.5 * k; g.strokeRect(x + 1, y + 1, T - 2, T - 2);
       };
       if (pv.tiles) for (let j = 0; j < pv.tiles.length; j++) { const i = pv.tiles[j]; if (s.__lvl === undefined) tile(i, pv.ok ? pv.ok[j] !== false : true); else if (onLv(i)) tile(i % PLANE, pv.ok ? pv.ok[j] !== false : true); }
-      else if (pv.rect) for (let y = pv.rect.y0; y <= pv.rect.y1; y++) for (let x = pv.rect.x0; x <= pv.rect.x1; x++) tile(y * W + x, pv.ok !== false);
+      else if (pv.rect && pv.sel) {
+        // a selection (v0.4.9): one frame round the footprint (no fill: it draws over the darkness), the bench left visible
+        const r = pv.rect, x = Math.max(0, r.x0) * T, y = Math.max(0, r.y0) * T, w = (Math.min(W - 1, r.x1) + 1) * T - x, h = (Math.min(H - 1, r.y1) + 1) * T - y;
+        const lw = Math.max(2, Math.round(k) * 2);
+        g.fillStyle = PAL.flame; g.fillRect(x, y, w, lw); g.fillRect(x, y + h - lw, w, lw); g.fillRect(x, y, lw, h); g.fillRect(x + w - lw, y, lw, h);
+      }
+      else if (pv.rect) for (let y = Math.max(0, pv.rect.y0); y <= Math.min(H - 1, pv.rect.y1); y++) for (let x = Math.max(0, pv.rect.x0); x <= Math.min(W - 1, pv.rect.x1); x++) tile(y * W + x, pv.ok !== false);
     }
     // Route / order line.
     const path = lvList(st.path);

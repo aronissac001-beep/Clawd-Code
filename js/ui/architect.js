@@ -118,7 +118,7 @@ export function buildPanel(el, ctx, state) {
   for (const tb of BUILD_TABS) {
     if (tb.pick && !tabDefs(tb.id).length) continue;
     const b = h('button.ec-strip-tab', { type: 'button', role: 'tab', 'data-tab': tb.id, 'data-act': 'build-tab-' + tb.id }, h('span', { html: icon(tb.icon) }), h('span', { text: tb.label }));
-    onTap(b, () => { show(tb.id); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    onTap(b, () => { show(tb.id); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
     strip.append(b);
   }
   el.append(strip, grid);

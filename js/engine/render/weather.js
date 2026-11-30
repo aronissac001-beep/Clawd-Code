@@ -30,7 +30,7 @@
 // Costs: one drawImage per burning tile plus 3 smoke puffs; precipitation draws a sparse hashed set
 // of open-sky tiles (1 in 3 for rain, 1 in 4 for snow); the cast is one drawImage of a W x H mask.
 // No per-frame allocation once warm.
-import { TILE, W, H, TER, ROOF } from '../../game/core/grid.js';
+import { TILE, W, H, PLANE, TER, ROOF } from '../../game/core/grid.js';
 import { seasonOf } from '../../game/core/time.js';
 import { TICKS_PER_DAY, TICKS_PER_MIN } from '../../game/core/time.js';
 import { on as onEvent } from '../../game/core/events.js';
@@ -322,7 +322,8 @@ export class WeatherLayer {
     this.time = time;
   }
   /** Tile indexes of burning tiles (for the flicker list). */
-  fireFlames(out) { if (this.fire) for (const e of this.fire) out.push(e[0]); }
+  /** The flames on the view level, as plane indexes (the fire list holds voxels; s.__lvl is the level a view shows). */
+  fireFlames(out, s) { const lvl = s && s.__lvl; if (this.fire) for (const e of this.fire) { const i = e[0]; if (lvl === undefined) out.push(i); else if (((i / PLANE) | 0) === lvl) out.push(i % PLANE); } }
 
   /** Flames, scorch and smoke over burning tiles in view (world transform); then the sky's shade (before the darkness). */
   drawFire(g, s, view, ctx) {
@@ -337,8 +338,11 @@ export class WeatherLayer {
     const tx0 = Math.floor(view.x0 / T) - 1, tx1 = Math.floor(view.x1 / T) + 1, ty0 = Math.floor(view.y0 / T) - 1, ty1 = Math.floor(view.y1 / T) + 2;
     const sm = g.imageSmoothingEnabled;
     g.imageSmoothingEnabled = false;
+    const lvl = s.__lvl;   // a level view: the fire list holds voxels, only this level's burn here
     for (let k = 0; k < F.length; k++) {
-      const i = F[k][0], x = i % W, y = (i / W) | 0;
+      const v = F[k][0];
+      if (lvl !== undefined && ((v / PLANE) | 0) !== lvl) continue;
+      const i = lvl === undefined ? v : v % PLANE, x = i % W, y = (i / W) | 0;
       if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue;
       this.st.fires++;
       const heat = F[k][1] | 0, hv = hash(i);
@@ -661,8 +665,11 @@ WeatherLayer.prototype.drawRumble = function drawRumble(g, s, view, ctx) {
   if (!q || !q.length) return;
   const t = ctx.time || 0, shake = ctx.reduceMotion ? 0 : (((t * 18) | 0) & 1) * 2 - 1;
   const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  const lvl = s.__lvl;   // caveQ holds voxels: crack only this level's rumbling tiles, at their plane position
   for (const e of q) {
-    const i = e[0], x = i % W, y = (i / W) | 0;
+    const v = e[0];
+    if (lvl !== undefined && ((v / PLANE) | 0) !== lvl) continue;
+    const i = lvl === undefined ? v : v % PLANE, x = i % W, y = (i / W) | 0;
     if ((x + 1) * T < view.x0 || x * T > view.x1 || (y + 1) * T < view.y0 || y * T > view.y1) continue;
     g.drawImage(crackTile(hash(i)), x * T + shake * 2, y * T, T, T);
   }
