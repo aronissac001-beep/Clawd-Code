@@ -10,6 +10,7 @@ import { setTerrain } from '../../js/game/world/terrain.js';
 import { newRaid } from '../../js/game/core/schema.js';
 import { stateHash } from '../../js/game/core/state.js';
 import { CONTENT } from '../../js/data/index.js';
+import { gateOpen } from '../../js/data/schema.js';
 import { CIV_TRADER } from '../../js/data/traders.js';
 import { VISITOR_KINDS, CIV_VISITOR_KINDS, VISITOR_CAUSES } from '../../js/data/visitors.js';
 import { CIVKINDS } from '../../js/data/realm/civkinds.js';
@@ -42,7 +43,8 @@ test('raiders: 8 rows (4.5), gated, art drawn, a civ cause each, never in a lega
     assert.ok(CIVKINDS.some((k) => peoplesOfKind(k).includes(ppl[0])), `${id}: a civ kind of ${ppl[0]} exists`);
   }
   // flag off: no seeded draw over all('raider') sees them; and even with every row listed they match no incident
-  assert.ok(!CONTENT.all('raider').some((r) => NEW_RAIDERS.includes(r.id)));
+  // flag off: all('raider') hides them; flag on (W4 gate): raiderPool skips gated rows (raidplan.js)
+  if (!gateOpen('PEOPLES2')) assert.ok(!CONTENT.all('raider').some((r) => NEW_RAIDERS.includes(r.id)));
   for (const inc of incidentList()) assert.ok(!raiderPool(inc).some((r) => NEW_RAIDERS.includes(r.id)), inc.id);
   for (const inc of incidentList().filter((i) => i.tags && i.tags.length)) {
     assert.ok(!CONTENT.every('raider').filter((r) => (r.tags || []).some((t) => inc.tags.includes(t))).some((r) => NEW_RAIDERS.includes(r.id)), inc.id);
@@ -68,7 +70,9 @@ test('traders: one per new civ kind, gated, with goods, art and a cause', () => 
     assert.ok(hasArtKey(row.art) && row.art === `colonist.${row.people}`, `${t.id} art ${row.art}`);
     assert.ok(typeof row.cause === 'string' && row.cause.length > 20, `${t.id} cause`);
   }
-  assert.ok(!CONTENT.all('trader').some((t) => Object.values(CIV_TRADER).some((r) => r.trader === t.id)), 'legacy caravan rolls never see them');
+  // flag off: all('trader') hides them; on: tradersNow and tradersFrom skip gated rows (trade.js), so no roll sees them
+  if (!gateOpen('PEOPLES2')) assert.ok(!CONTENT.all('trader').some((t) => Object.values(CIV_TRADER).some((r) => r.trader === t.id)), 'legacy caravan rolls never see them');
+  else assert.ok(Object.values(CIV_TRADER).every((r) => CONTENT.get('trader', r.trader).gate === 'PEOPLES2'), 'gated, so the caravan rolls skip them');
 });
 
 test('visitors: the 8 of section 5 row 9, each from civ kinds, with a live cause and art', () => {

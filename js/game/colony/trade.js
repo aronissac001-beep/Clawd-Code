@@ -119,7 +119,7 @@ const hasWater = (s) => { let v = waterCache.get(s.rt); if (v === undefined) { v
 const dealsIn = (cats, k) => catChain(categoryOf(k)).some((c) => cats.includes(c));
 /** Trader types that may come now. */
 export function tradersNow(s) {
-  return all('trader').filter((t) => atLeast(s, t.tier) && (!t.river || hasWater(s)) && (tierIndex('hamlet') > s.colony.tier ? t.tier === 'camp' : true));
+  return all('trader').filter((t) => !t.gate && atLeast(s, t.tier) && (!t.river || hasWater(s)) && (tierIndex('hamlet') > s.colony.tier ? t.tier === 'camp' : true));
 }
 /**
  * A trader's goods: kinds from its `sells` categories, a stack's worth each (fewer of the dear ones). A realm caravan
@@ -161,7 +161,8 @@ export function arrive(s, traderId, src = null) {
 // ---- Realm caravans (W3.3a) ----------------------------------------------------------------------------------
 /** The trader types a realm source may send now: the tier's (a barge only from a great river), its role's when it has any. */
 export function tradersFrom(s, src) {
-  const ts = all('trader').filter((t) => atLeast(s, t.tier) && (!t.river || src.barge) && (tierIndex('hamlet') > s.colony.tier ? t.tier === 'camp' : true));
+  // a gated row (W4.7: a new civ's own caravan, gate PEOPLES2) is never in these rolls; its civ sends it by name
+  const ts = all('trader').filter((t) => !t.gate && atLeast(s, t.tier) && (!t.river || src.barge) && (tierIndex('hamlet') > s.colony.tier ? t.tier === 'camp' : true));
   const own = ts.filter((t) => t.faction === src.fac);
   return own.length ? own : ts;
 }

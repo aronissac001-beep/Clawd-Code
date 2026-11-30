@@ -112,7 +112,7 @@ for (const vp of VPS) {
       screens.push(screen);
       if (shotsOn && (!quick || /game|build-rooms|colony-work-grid|letter|trade|demand/.test(screen))) await page.screenshot({ path: `${OUT}${vp.name}-${ts}-${screen}.png` });
     };
-    const tapSel = async (sel) => { const loc = page.locator(sel).first(); await loc.scrollIntoViewIfNeeded().catch(() => {}); await loc.evaluate((e) => e.scrollIntoView({ block: 'nearest', inline: 'center' }), null, { timeout: 5000 }).catch(() => {}); const bb = await loc.boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) throw new Error('not found: ' + sel); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(160); };
+    const tapSel = async (sel) => { const loc = page.locator(sel).first(); await loc.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {}); await loc.scrollIntoViewIfNeeded().catch(() => {}); await loc.evaluate((e) => e.scrollIntoView({ block: 'nearest', inline: 'center' }), null, { timeout: 5000 }).catch(() => {}); const bb = await loc.boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) throw new Error('not found: ' + sel); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(160); };
     const flows = {};
     try {
       await page.goto(base + '?debug=1');

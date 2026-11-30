@@ -168,13 +168,13 @@
  },
  "ms": 218462,
  "rebaselined": {
-  "commit": "bff98d5",
+  "commit": "63d3259",
   "dirty": true,
-  "date": "2026-11-27",
-  "note": "W0.5 haul: landing only when it can take the stack, top-ups of 6 within 5 tiles (re-baseline allowed by 12.1)",
+  "date": "2026-11-29",
+  "note": "",
   "hour": {
    "tick": 565877,
-   "hash": "9c0d6457a49d7dbd",
+   "hash": "cd54c9b3b6c37b99",
    "moods": [
     {
      "id": 1,
@@ -209,7 +209,7 @@
     {
      "id": 9,
      "name": "Saelor Willowmere",
-     "mood": 5663,
+     "mood": 5724,
      "dead": false
     },
     {
@@ -221,7 +221,7 @@
     {
      "id": 11,
      "name": "Lirra Ashbough",
-     "mood": 6401,
+     "mood": 6470,
      "dead": false
     },
     {
@@ -258,11 +258,11 @@
   },
   "day": {
    "tick": 579677,
-   "hash": "68141f2558c7a0e3"
+   "hash": "5c4c4f89b110f6f7"
   },
   "day2": {
    "tick": 594077,
-   "hash": "2c098ce7aecad849"
+   "hash": "fdc2e9d68b9d8d88"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

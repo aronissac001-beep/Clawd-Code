@@ -24,7 +24,7 @@ import { resetBus } from './bus.js';
 import { resetAppliers } from './commands.js';
 import { TER, TER_BUILDABLE, TER_PASSABLE, TER_WATER, W, H, N, PLANE, zS, idx, inB, getBit } from './grid.js';
 import { nextU32, hash32, initStreams } from './rand.js';
-import { START_TICK } from './time.js';
+import { START_TICK, TICKS_PER_DAY } from './time.js';
 import { DIFFICULTIES, REALM_FIELD_V, newIdCounters, newColonyRecord } from './schema.js';
 import { installContent, def, all, structDef, sizeOf } from './content.js';
 import { installCommands, addBuilding } from './apply.js';
@@ -46,6 +46,7 @@ import { spawn as spawnItem } from '../work/items.js';
 import { installPeople } from '../people/index.js';
 import { startingBand, spawnColonist, generateColonist, coverBandRoles } from '../people/colonists.js';
 import { spawnAnimal } from '../animals/spawn.js';
+import { BREED } from '../animals/breeding.js';
 import { installThreat } from '../threat/index.js';
 import { installDefence } from '../defence/index.js';
 import { installColony } from '../colony/index.js';
@@ -533,11 +534,13 @@ export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id
       spawnItem(s, kind, mat || null, 1, items[key], p[0], p[1], deep ? { z: lz } : {});
     }
   }
-  // the preset's animals (3.8: Wendrel Drovers; no older preset has any), tame, by the band
+  // the preset's animals (3.8: Wendrel Drovers; no older preset has any), tame, by the band. They come grown (one day
+  // past breeding.js BREED.adultD), as a drover's herd does: they give milk and wool, breed, and can be culled from day 1
   if (herd) {
+    const grownAge = (BREED.adultD + 1) * TICKS_PER_DAY;
     for (const kind of Object.keys(herd).sort()) {
       if (!def('animal', kind)) continue;
-      for (let j = 0; j < (herd[kind] | 0); j++) { const p = spots[k++] || [cx + 2, cy]; spawnAnimal(s, kind, p[0], p[1], { tame: true, ...(deep ? { z: lz } : {}) }); }
+      for (let j = 0; j < (herd[kind] | 0); j++) { const p = spots[k++] || [cx + 2, cy]; spawnAnimal(s, kind, p[0], p[1], { tame: true, age: grownAge, ...(deep ? { z: lz } : {}) }); }
     }
   }
   return s;

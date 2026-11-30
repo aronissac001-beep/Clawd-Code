@@ -83,7 +83,9 @@ export function threatPoints(s, over = {}) {
 export function raiderPool(inc, s = null) {
   const tags = inc && inc.tags ? inc.tags : [];
   const tier = s ? s.colony.tier | 0 : 99;
-  return all('raider').filter((r) => (!tags.length || (r.tags || []).some((t) => tags.includes(t)))
+  // a gated row (W4.7: the new civs' raiders, gate PEOPLES2) is never in an incident's pool: it comes only with its
+  // civ's raid (PEOPLE_RAIDERS, drawn by id below), whatever the flag says
+  return all('raider').filter((r) => !r.gate && (!tags.length || (r.tags || []).some((t) => tags.includes(t)))
     && (!s || (foeStats(r.id).compose !== false && foeStats(r.id).tier <= tier)));
 }
 

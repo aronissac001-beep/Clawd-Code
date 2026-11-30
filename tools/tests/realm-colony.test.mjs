@@ -119,7 +119,13 @@ test('caravans come from friendly towns within 12 travel days, on their cadence 
       assert.equal(c.days, travelDays(R, rx, ry, R.tables.sites[c.site].x, R.tables.sites[c.site].y, 12));
       assert.ok(F.goodwill(s, c.fac) > -15);
     }
-    const got = runTrade(s, 120);
+    // W4.5 (on once PEOPLES2 is): a met or failed demand moves goodwill, so a town can become a source during the run.
+    // An arrival must come from a town that was a source on the day it came (the first day's list is checked above)
+    const got = [], joined = new Map();
+    for (let d = 0; d < 120; d++) {
+      for (const c of CV.caravanSources(s)) if (!src.has(c.site)) { src.set(c.site, c); joined.set(c.site, s.tick); }
+      got.push(...runTrade(s, 1));
+    }
     if (!src.size) { assert.equal(got.length, 0); continue; }
     holdsWith++;
     const by = new Map();
@@ -133,7 +139,7 @@ test('caravans come from friendly towns within 12 travel days, on their cadence 
     }
     for (const [site, ticks] of by) {
       const c = src.get(site), first = Math.max(4, Math.ceil(c.days));
-      const e0 = Math.abs((ticks[0] - t0) / D1 - first);
+      const e0 = Math.abs((ticks[0] - (joined.get(site) ?? t0)) / D1 - first);   // a late source: from the day it joined
       assert.ok(e0 <= 1, `site ${site}: first arrival day ${((ticks[0] - t0) / D1).toFixed(2)} vs ${first}`);
       worst = Math.max(worst, e0);
       for (let k = 1; k < ticks.length; k++) {

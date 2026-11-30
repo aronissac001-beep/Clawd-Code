@@ -18,7 +18,7 @@
 // A job's animal is 'held' (wild.js) from its first toil; the hold ends with the job (registerJobType).
 // Train and feed (troughs are filled by haulers through their store filter) wait for Stage 3.
 
-import { W, cheb } from '../../core/grid.js';
+import { W, PLANE, cheb } from '../../core/grid.js';
 import { bldById } from '../../core/state.js';
 import { FIX } from '../../core/schema.js';
 import { TICKS_PER_MIN } from '../../core/time.js';
@@ -28,7 +28,7 @@ import { colTile } from '../reserve.js';
 import { openTarget, distTo, reachableFrom } from '../windex.js';
 import { def } from '../../colony/defs.js';
 import { level } from '../../people/skills.js';
-import { animalById, animTile, hurtAnimal, killAnimal } from '../../animals/spawn.js';
+import { animalById, animTile, animVoxel, hurtAnimal, killAnimal } from '../../animals/spawn.js';
 import { canTame, tryTame, wary } from '../../animals/tame.js';
 import { penRoomFor, penOf, penRoom } from '../../animals/pens.js';
 import { productReady, takeProduct, grown } from '../../animals/breeding.js';
@@ -48,9 +48,11 @@ export function foodDays(s) {
   let n = 0; for (const c of s.col) if (!c.hp.dead) n++;
   return n ? Math.floor(nutr / (n * 32)) : 99;
 }
+// reach, distance and the walk goal use the animal's voxel (its level): at D > 1 animTile is the level-0 tile, so no
+// colonist could reach a beast and nothing was ever tamed, milked, shorn, culled or hunted in a fortress hold (fixed at W4)
 function cand(s, col, a) {
   if (!a || !openTarget(s, col, keyAnim(a.id))) return null;
-  const i = animTile(a);
+  const i = animVoxel(a);
   if (!reachableFrom(s, col, i)) return null;
   const d = distTo(s, col, i);
   return d === Infinity ? null : { key: keyAnim(a.id), id: a.id, d };
@@ -120,7 +122,8 @@ export const ANIMALS_GIVER = TAME_GIVER;
 
 // ---- toils ----------------------------------------------------------------------------------------------
 const mine = (s, col, a) => !!a && myClaim(s, keyAnim(a.id), col.id) >= 0;
-const beside = (col, a) => { const c = colTile(col), i = animTile(a); return cheb(c % W, (c / W) | 0, i % W, (i / W) | 0) <= 1; };
+// (colTile is a voxel index: its plane part gives x and y at every D)
+const beside = (col, a) => { const c = colTile(col) % PLANE, i = animTile(a); return cheb(c % W, (c / W) | 0, i % W, (i / W) | 0) <= 1; };
 registerToil('holdAnim', (s, col, job, toil) => {
   const a = animalById(s, toil.a);
   if (!mine(s, col, a)) return END.TARGET_GONE;
@@ -135,7 +138,7 @@ registerToil('nearAnim', (s, col, job, toil) => {
   if (++job.work > CHASE_TICKS) return 'lostAnimal';
   const m = getMover();
   if (!m) return 'noMover';
-  const goal = animTile(a);
+  const goal = animVoxel(a);
   const st = m.status(s, col, goal, true);
   if (st === 'pending' || st === 'moving') { if (job.work % 60 === 0) m.request(s, col, goal, true); return RUN; }
   return m.request(s, col, goal, true) ? RUN : END.UNREACHABLE;
@@ -175,7 +178,7 @@ registerToil('strikeAnim', (s, col, job, toil) => {
   const a = animalById(s, toil.a);
   if (!a) return NEXT;                       // it died
   if (myClaim(s, keyAnim(a.id), col.id) < 0) return END.TARGET_GONE;
-  if (!beside(col, a)) { const m = getMover(); if (m && ++job.work % 30 === 0) m.request(s, col, animTile(a), true); return job.work > CHASE_TICKS * 100 ? 'lostAnimal' : RUN; }
+  if (!beside(col, a)) { const m = getMover(); if (m && ++job.work % 30 === 0) m.request(s, col, animVoxel(a), true); return job.work > CHASE_TICKS * 100 ? 'lostAnimal' : RUN; }
   job.ts = job.ts || { n: 0 };
   if (++job.ts.n % STRIKE_EVERY !== 0) return RUN;
   const h = workHooks();

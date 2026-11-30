@@ -148,13 +148,13 @@
  },
  "ms": 33664,
  "rebaselined": {
-  "commit": "bff98d5",
+  "commit": "63d3259",
   "dirty": true,
-  "date": "2026-11-27",
-  "note": "W0.5 haul: landing only when it can take the stack, top-ups of 6 within 5 tiles (re-baseline allowed by 12.1)",
+  "date": "2026-11-29",
+  "note": "",
   "hour": {
    "tick": 417133,
-   "hash": "2a1a9a74e429d8ee",
+   "hash": "58601c055fe599cf",
    "moods": [
     {
      "id": 1,
@@ -183,19 +183,19 @@
     {
      "id": 5,
      "name": "Ruk Charmark",
-     "mood": 4068,
+     "mood": 4445,
      "dead": false
     },
     {
      "id": 6,
      "name": "Seren Briarleaf",
-     "mood": 5160,
+     "mood": 5346,
      "dead": false
     },
     {
      "id": 7,
      "name": "Thrain Hammerfall",
-     "mood": 4058,
+     "mood": 3795,
      "dead": false
     },
     {
@@ -213,32 +213,32 @@
     {
      "id": 10,
      "name": "Muro Charmark",
-     "mood": 3813,
+     "mood": 4191,
      "dead": false
     },
     {
      "id": 11,
      "name": "Gisla Deepmantle",
-     "mood": 3736,
+     "mood": 3654,
      "dead": false
     },
     {
      "id": 12,
      "name": "Vekka Kilnheart",
-     "mood": 4438,
+     "mood": 4816,
      "dead": false
     },
     {
      "id": 13,
      "name": "Nyssa Dewmantle",
-     "mood": 4492,
+     "mood": 4623,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 430933,
-   "hash": "a9168326425067d4"
+   "hash": "a503e514235fcf86"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

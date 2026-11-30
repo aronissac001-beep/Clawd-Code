@@ -14,6 +14,7 @@ import { installContent } from '../../js/game/core/content.js';
 import { installWorld } from '../../js/game/world/terrain.js';
 import { buildStubMap } from '../../js/game/world/stubmap.js';
 import { stepCost, passW } from '../../js/game/world/pass.js';
+import { PEOPLES2 as PEOPLES2_ON } from '../../js/game/core/flags.js';
 import {
   findPath, installMovement, requestPath, pathSystem, pathMover, movementSystem, GOAL, PATH, DROWN, canSwim, searchCap,
 } from '../../js/game/systems/pathing.js';
@@ -214,10 +215,12 @@ test('drowning: a non-swimmer in deep water is hurt at 30 game seconds (600 tick
   s.col.push(hum, tarn);
   const prev = globalThis.location;
   try {
-    // gate closed (legacy hashes): nothing
-    globalThis.location = undefined;
-    for (let t = 0; t < 700; t++) movementSystem(s);
-    assert.equal(hum.hp.drown, undefined); assert.equal(hum.hp.wounds.length, 0);
+    // gate closed (legacy hashes): nothing. Only while flags.js PEOPLES2 is off (it is on from the W4 gate)
+    if (!PEOPLES2_ON) {
+      globalThis.location = undefined;
+      for (let t = 0; t < 700; t++) movementSystem(s);
+      assert.equal(hum.hp.drown, undefined); assert.equal(hum.hp.wounds.length, 0);
+    }
     globalThis.location = { search: '?peoples=1' };
     for (let t = 0; t < DROWN.grace - 1; t++) movementSystem(s);
     assert.equal(hum.hp.drown, DROWN.grace - 1); assert.equal(hum.hp.wounds.length, 0, 'no harm before 30 s');

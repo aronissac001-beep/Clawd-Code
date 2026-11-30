@@ -91,13 +91,13 @@
  },
  "ms": 13430,
  "rebaselined": {
-  "commit": "bff98d5",
+  "commit": "63d3259",
   "dirty": true,
-  "date": "2026-11-27",
-  "note": "W0.5 haul: landing only when it can take the stack, top-ups of 6 within 5 tiles (re-baseline allowed by 12.1)",
+  "date": "2026-11-29",
+  "note": "",
   "hour": {
    "tick": 121214,
-   "hash": "7adbcd818b02529b",
+   "hash": "1bbd9d5487200fba",
    "moods": [
     {
      "id": 1,
@@ -127,7 +127,7 @@
   },
   "day": {
    "tick": 135014,
-   "hash": "38989b844dffd14e"
+   "hash": "6a2eff57a42e4335"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

@@ -178,13 +178,13 @@
  },
  "ms": 270037,
  "rebaselined": {
-  "commit": "c941464",
+  "commit": "63d3259",
   "dirty": true,
-  "date": "2026-11-27",
-  "note": "W0 gate: a rescue across levels carries the patient's level (care.js follow and layDown set z); re-baselined before baseline-w0",
+  "date": "2026-11-29",
+  "note": "",
   "hour": {
    "tick": 676229,
-   "hash": "04811167b54a2b4d",
+   "hash": "09e920fab09905d4",
    "moods": [
     {
      "id": 1,
@@ -219,7 +219,7 @@
     {
      "id": 9,
      "name": "Saelor Willowmere",
-     "mood": 5218,
+     "mood": 5446,
      "dead": false
     },
     {
@@ -231,7 +231,7 @@
     {
      "id": 11,
      "name": "Lirra Ashbough",
-     "mood": 5500,
+     "mood": 5553,
      "dead": false
     },
     {
@@ -255,7 +255,7 @@
     {
      "id": 16,
      "name": "Szara Smokeborn",
-     "mood": 4700,
+     "mood": 5080,
      "dead": false
     },
     {
@@ -267,18 +267,18 @@
     {
      "id": 21,
      "name": "Szara Ashfang",
-     "mood": 4900,
+     "mood": 5280,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 690029,
-   "hash": "6b2426846f4d6dfa"
+   "hash": "09832865ffd8c98b"
   },
   "day2": {
    "tick": 704429,
-   "hash": "7ddbbd71925dd31f"
+   "hash": "3e7de100167bf72a"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

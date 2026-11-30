@@ -27,3 +27,10 @@ export const REALM = true;
 // HISTORY: the years of world history (EMBERCROWN-WORLD.md 2.3, Stage W3): js/game/realm/gen.js createRealm runs
 // js/game/realm/history.js after the land. Off until W3's last step; tools pass createRealm(p, { history: true }).
 export const HISTORY = true;
+
+// PEOPLES2: the ten peoples (EMBERCROWN-WORLD.md G11, G12, 4, Stage W4): the gated rows of js/data (js/data/schema.js
+// gateOpen: the six new peoples, their backstories, names, thoughts and starts, the new civs' raiders, caravans and
+// visitors), the new values of the four old peoples, their needs and drawbacks, swimming and drowning, the band sheet
+// and civ ethics. Entry points only: a hold that carries the data reads its save, whatever this says (G31). On since
+// W4.8 (the w4 gate, which re-baselined the legacy hashes to tools/out/baseline-w4.json); before it ?peoples=1.
+export const PEOPLES2 = true;
