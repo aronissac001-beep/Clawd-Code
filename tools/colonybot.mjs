@@ -239,10 +239,13 @@ export const W2_HARSH = Object.freeze(['tundra', 'saltflat', 'ashlands', 'ruins'
 export const W2_ROWS = Object.freeze({ mild: 0.9, harsh: 0.7, days: 60, seeds: 5 });
 const W2_CHECK_DAYS = [1, 2, 5, 10, 20, 30, 60, 90, 120];
 /** The legacy-hash baseline the realm-less reference runs must equal (12.1): baseline-w4.json once the PEOPLES2 gate is
- *  open (js/game/core/flags.js, or this process's ?peoples=1; W4.8 re-baselined there), else baseline-w0.json. */
+ *  open (js/game/core/flags.js, or this process's ?peoples=1; W4.8 re-baselined there), baseline-w5.json once CLIMATE2
+ *  or AIR is on too (W5.9), else baseline-w0.json. */
 export function legacyBaseline() {
   const open = peoplesOpen() || flagOn('PEOPLES2');
-  for (const n of open ? ['baseline-w4.json'] : ['baseline-w0.json']) { try { return { ...JSON.parse(readFileSync(join(HERE, 'out', n), 'utf8')), file: n }; } catch (_) { /* none */ } }
+  // W5.9 re-baselined under CLIMATE2 and AIR (tools/out/baseline-w5.json)
+  const w5 = open && (flagOn('CLIMATE2') || flagOn('AIR'));
+  for (const n of w5 ? ['baseline-w5.json'] : open ? ['baseline-w4.json'] : ['baseline-w0.json']) { try { return { ...JSON.parse(readFileSync(join(HERE, 'out', n), 'utf8')), file: n }; } catch (_) { /* none */ } }
   return null;
 }
 let realmCache = null;

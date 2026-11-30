@@ -321,9 +321,13 @@ if (scenes.includes('atmosframe')) {   // W5.9 (6.8): the director per frame, an
     bt.sort((a, b) => a - b);
     const measure = (fn, N) => { gc(); gc(); const h0 = process.memoryUsage().heapUsed; for (let i = 0; i < N; i++) fn(); return (process.memoryUsage().heapUsed - h0) / N; };
     // the cleanest of up to 5 rounds (a per-frame allocation shows in every round; a late sweep of an earlier scene's
-    // garbage, here the air bench's, shows in one)
     const N = 6000, nets = [];
-    for (let k = 0; k < 5 && !(nets.length && nets[nets.length - 1] < 4); k++) { const base = measure(empty, N); nets.push(measure(frame, N) - base); }
+    // garbage, here the air bench's, shows in one). A round is ~2 ms of frames, so a scene change's deopt can still be
+    // waiting on the concurrent compiler (unoptimized code boxes every double); before a retry, more frames and a pause
+    for (let k = 0; k < 5 && !(nets.length && nets[nets.length - 1] < 4); k++) {
+      if (k) { for (let j = 0; j < 20000; j++) frame(); await new Promise((r) => setTimeout(r, 100)); }
+      const base = measure(empty, N); nets.push(measure(frame, N) - base);
+    }
     rows[kind] = { p95Ms: +bt[Math.floor(bt.length * 0.95)].toFixed(5), p50Ms: +bt[bt.length >> 1].toFixed(5), bytesPerFrame: +Math.min(...nets).toFixed(2), rounds: nets.map((x) => +x.toFixed(1)), out: { rain: +ATMOS.out.rain.toFixed(2), snowFall: +ATMOS.out.snowFall.toFixed(2), fog: +ATMOS.out.fog.toFixed(2), cloud: +ATMOS.out.cloud.toFixed(2), wind: +ATMOS.out.wind.toFixed(2) } };
     per.push(rows[kind].p95Ms);
   }

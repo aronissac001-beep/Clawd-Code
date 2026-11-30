@@ -124,7 +124,15 @@ for (const vp of VPS) {
       await tapSel('[data-act=title-back]');
       await tapSel('[data-act=title-settings]'); await shot('title-settings');
       await tapSel('[data-act=title-back]');
-      await tapSel('[data-act=new]');
+      // the settings page's Back can land while the page is still settling: tap it again when the title has not returned
+      if (!(await page.locator('[data-act=new]').first().isVisible().catch(() => false)) && await page.locator('[data-act=title-back]').first().isVisible().catch(() => false)) await tapSel('[data-act=title-back]');
+      // (W5 gate) a long run at l932x380 once found no box for the title's New button while it was on screen: retry
+      // on the visible one, saying what was there
+      try { await tapSel('[data-act=new]'); } catch (e) {
+        const seen = await ev(() => [...document.querySelectorAll('[data-act=new]')].map((b) => { const r = b.getBoundingClientRect(); return `${r.width}x${r.height}${b.offsetParent ? '' : ' hidden'}`; }).join(', '));
+        warns.push(`title: New retried (${seen || 'none'})`);
+        await tapSel('[data-act=new] >> visible=true');
+      }
       await page.waitForTimeout(150); if (await page.locator('[data-act=quick]').count()) await tapSel('[data-act=quick]');   // W2: New hold > Quick start
       await page.waitForFunction(() => window.__ecUI && window.__ecUI.shell, null, { timeout: 15000 });
       await page.waitForTimeout(300);
@@ -339,7 +347,7 @@ for (const vp of VPS) {
       flows.recoverAsk = await page.locator('[data-act=recover-load]').count();
       await tapSel('[data-act=recover-cancel]');
       await tapSel('[data-act=title-back]');
-    } catch (e) { problems.push('flow error: ' + e.message.split('\n')[0]); }
+    } catch (e) { problems.push('flow error: ' + e.message.split('\n')[0]); await page.screenshot({ path: `${OUT}${vp.name}-${ts}-flow-error.png` }).catch(() => {}); }
     results.push({ vp: vp.name, text: ts, screens: screens.length, flows, problems: [...errs, ...problems], warns });
     await ctx.close();
   }

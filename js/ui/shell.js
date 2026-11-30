@@ -376,7 +376,9 @@ export function mountShell(root, api) {
   function railFit() {
     const cs = getComputedStyle(rail), gap = parseFloat(cs.columnGap || cs.gap) || 4;
     const w = (rail.clientWidth || (ui.landscape ? 0 : innerWidth)) - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);   // hidden under a sheet: the portrait rail is full width
-    return w > 0 ? Math.max(1, Math.floor((w + gap) / (44 + gap))) : 0;
+    // a rail on screen always fits at least the "+N" button (its right padding, the sky box's room, can eat it all)
+    if (w <= 0) return rail.clientWidth > 0 ? 1 : 0;
+    return Math.max(1, Math.floor((w + gap) / (44 + gap)));
   }
   // the rail's width moves with the threat chip, a turned phone and the top row's other chips: re-fit it then
   const railRO = SHELL2_ON && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { dirtyChrome = true; if (loop) loop.poke(); }) : null;

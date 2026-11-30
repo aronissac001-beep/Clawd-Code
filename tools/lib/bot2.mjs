@@ -789,6 +789,12 @@ function stateSizes(s) {
   for (const k of Object.keys(s.st).sort()) out[`st.${k}`] = sz(s.st[k]);
   return out;
 }
+/** Each dead colonist's record size by id (W5 gate: a record frozen at death is no leak, whatever its size). */
+function deadRecs(s) {
+  const out = {};
+  for (const c of s.col) if (c.hp.dead) { try { out[c.id] = JSON.stringify(c).length; } catch (_) { out[c.id] = -1; } }
+  return out;
+}
 /** Collection lengths with a known cap (C2, 12.1, the owners' caps). */
 function capCounts(s) {
   const L = s.col;
@@ -861,7 +867,7 @@ function makeMeter2(s, opts = {}) {
     const row = { day, alive: L.length, total: s.col.length, stacks: liveCount(s), bld: s.bld.filter(Boolean).length, zones: s.zones.length, anim: s.anim.length, tame: s.anim.filter((a) => a && a.tame).length,
       wealth: computeWealth(s).total, tier: s.colony.tier | 0, hearth: s.colony.hearth.lvl | 0, mood: moodDay.length ? +(moodDay.reduce((a, b) => a + b, 0) / moodDay.length).toFixed(1) : null,
       food: foodDays(s), maxSkill, tickP95: ms.length ? +p95(ms).toFixed(3) : null, tickMean: ms.length ? +(ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(3) : null, techs: X.researched.length };
-    if (blobFn && opts.blobEvery && day % opts.blobEvery === 0) { const b = await blobFn(s); row.blobKB = +(b.length / 1024).toFixed(1); row.sizes = stateSizes(s); row.caps = capCounts(s); }
+    if (blobFn && opts.blobEvery && day % opts.blobEvery === 0) { const b = await blobFn(s); row.blobKB = +(b.length / 1024).toFixed(1); row.sizes = stateSizes(s); row.caps = capCounts(s); row.deadRec = deadRecs(s); }
     X.series.push(row);
   };
   M.X = X;
@@ -1061,6 +1067,10 @@ export function judgeSoak(r) {
       if (k === 'col.dead' && last.caps && mid.caps && last.caps.dead > 0) {
         const per0 = mid.caps.dead ? a / mid.caps.dead : 0, per1 = v / last.caps.dead;
         if (!per0 || per1 <= per0 * (1 + S.growthPct / 100)) continue;
+        // (W5 gate) with few deaths the mean swings with one record's size (a long life leaves a longer record):
+        // the key passes when every record of the mid row is unchanged at the last (the dead are frozen)
+        const r0 = mid.deadRec, r1 = last.deadRec;
+        if (r0 && r1 && Object.entries(r0).every(([id, b]) => r1[id] === b)) continue;
       }
       if (v - a > S.growthMinB && v > a * (1 + S.growthPct / 100)) grow.push(`${k} ${a} -> ${v} B (day ${mid.day} -> ${last.day}; ${ownerOfKey(k)})`);
     }

@@ -735,7 +735,9 @@ async function runViewport(vp) {
     // (Stage 2 maps have caverns and ruins: passable pockets the colonist cannot walk to)
     const cands = await page.evaluate(async (id) => {
       const { reachable } = await import(new URL('js/game/world/regions.js', document.baseURI).href);
-      const s = window.__ec.state, c = s.col.find((x) => x.id === id), W = s.w, out = [], o = (s.zS | 0) * W * s.h;
+      // on the colonist's own level (a colonist on the Heights stands off the surface plane); the view follows it
+      const s = window.__ec.state, c = s.col.find((x) => x.id === id), W = s.w, out = [], o = (c.z | 0) * W * s.h;
+      const sh = window.__ecUI.shell; if (sh.setLevel) { sh.setLevel(c.z | 0); sh.loop.poke(); }
       const cx = Math.floor(c.x / 32), cy = Math.floor(c.y / 32);
       for (let r = 3; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -1420,10 +1422,18 @@ async function runIaPeople(vp) {
   const natural = await ev(() => { const r = document.querySelector('.ec-rail'); return { sw: r.scrollWidth, cw: r.clientWidth, more: !!r.querySelector('[data-act=rail-more]') }; });
   const narrow = await ev(async () => {
     const r = document.querySelector('.ec-rail'), sh = window.__ecUI.shell, n = sh.state.col.length;
-    const width = 44 * 2 + 4 * 2 + 16 + 4;   // room for 2 portraits and a third slot squeezed out
-    r.style.maxWidth = width + 'px'; r.style.flex = '0 0 ' + width + 'px';
-    window.dispatchEvent(new Event('resize'));
-    await new Promise((f) => setTimeout(f, 400));
+    // room for 2 portraits and a third slot squeezed out, beside the room the rail keeps for the sky chip and the
+    // overlay button at its right end (W5.8 overlays.js fitRail: padding-right)
+    // (the sky chip can change its words, and so that room, on the resize: narrow again until the room holds still)
+    for (let k = 0, pr = -1; k < 4; k++) {
+      const pr1 = parseFloat(getComputedStyle(r).paddingRight) || 0;
+      if (pr1 === pr) break;
+      pr = pr1;
+      const width = 44 * 2 + 4 * 2 + 16 + 4 + pr;
+      r.style.maxWidth = width + 'px'; r.style.flex = '0 0 ' + width + 'px';
+      window.dispatchEvent(new Event('resize'));
+      await new Promise((f) => setTimeout(f, 400));
+    }
     const ports = r.querySelectorAll('[data-act=colonist]').length, more = r.querySelector('[data-act=rail-more]');
     return { n, ports, more: more ? more.textContent : null, sw: r.scrollWidth, cw: r.clientWidth };
   });
