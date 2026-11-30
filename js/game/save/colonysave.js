@@ -27,6 +27,7 @@ import {
 } from './codec.js';
 import { fieldLists, rowsOf, entitiesOf, packItems, unpackItems, PATH_KINDS } from './fields.js';
 import { encodeRuntime, decodeRuntime, RT_VERSION3 } from './rtsave.js';
+import { applyAmendments } from '../world/amend/index.js';
 import { pristineOf, attachPristine, pristineMatches, decodePristine, decodePristineSync, encodePristine, encodePristineSync, MISSING_TEXT } from './pristine.js';
 
 /** Does this state save as EC3 (a world with depth)? */
@@ -149,6 +150,8 @@ function restore3(header, sec, ent, p) {
   const s = build(ent, L, sec.runtimeBytes, 2);
   s.d = header.d; s.zS = header.zS;
   attachPristine(s, p);
+  const am = applyAmendments(s, p);   // R3 5.6 amendments (W5.2: gas pockets for old holds)
+  if (am.changed) p.amended = am.applied;
   return finish(s);
 }
 

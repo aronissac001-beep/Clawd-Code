@@ -201,7 +201,7 @@ export class Renderer {
     this.unsub = onRenderDirty(this.d3 ? (i) => this.markVoxel(i) : (i) => this.markDirty(i % W, (i / W) | 0));
     this.lod = null;
   }
-  dispose() { if (this.unsub) this.unsub(); this.unsub = null; kitUsers.delete(this); }
+  dispose() { if (this.unsub) this.unsub(); this.unsub = null; kitUsers.delete(this); this.weather.dispose(); }
   /** New art installed: held chunks rebake with it (the placeholder covers them meanwhile). */
   onArt() { this.terrain.rebakeAll(); }
 
@@ -363,6 +363,7 @@ export class Renderer {
     this.terrain.setSeason(seasonOf(s.tick));
     this.bakes0 = this.terrain.st.bakes;
     this.terrain.draw(g, view, z, cam.x, cam.y);
+    this.weather.drawGround(g, s, view, ctx);   // W5.4 puddles, snow cover, footprints (under the entities)
     g.imageSmoothingEnabled = !this.pixelPerfect;
     ctx.chunkSize = cfg.bands[this.terrain.band].chunk * T;
     // 2. entities, y-sorted

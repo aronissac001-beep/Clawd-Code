@@ -46,6 +46,7 @@ import { installFuel, setFuelRules } from './fuel.js';
 import { setWorldStage, worldStage2, ensureWorld } from './worldrec.js';
 import { installWeather, bindWeatherTerrain, bindLightning } from './weather.js';
 import { installFire, bindFireTerrain, ignite } from './fire.js';
+import { installAir } from './air.js';
 import { installMechanisms, bindMechTerrain } from './mechanisms.js';
 import { installBlight, bindBlightTerrain } from './blight.js';
 import { waystoneVeto } from './claims.js';
@@ -428,6 +429,7 @@ export function installWorld(opts = {}) {
   bindLightning(ignite);
   installWeather();
   installFire();
+  installAir();
   installMechanisms();
   installBlight();
   if (!BUS.canPlace.includes(waystoneVeto)) BUS.canPlace.push(waystoneVeto);

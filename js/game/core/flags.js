@@ -40,3 +40,7 @@ export const PEOPLES2 = true;
 // Off until W5.9 (the w5 gate, which re-baselines the legacy hashes); before it the debug URL ?climate=1
 // (js/main.js boot -> weather.js setClimate2). A hold whose weather record is v2 keeps it, whatever this says.
 export const CLIMATE2 = false;
+
+// AIR: the air sim (EMBERCROWN-WORLD.md 6.3, Stage W5): js/game/world/air.js (smoke, foul air, firedamp). Off until
+// W5.9; before it the debug URL ?air=1 (js/main.js boot -> air.js setAir). A hold that carries s.rt.air steps it.
+export const AIR = false;

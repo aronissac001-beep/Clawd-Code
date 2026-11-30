@@ -79,6 +79,7 @@ export const RT_KEYS = Object.freeze({
   // movement (B)
   spatial: { cls: RT.PER_TICK, owner: 'B', rule: 'spatial hashes rebuilt at the start of each tick in id order', alloc: () => ({}) },
   pathQ: { cls: RT.SAVED, owner: 'B', rule: 'path request FIFO (RUNTIME section)', alloc: () => [] },
+  air: { cls: RT.SAVED, owner: 'B', rule: 'air cells (6.3); null with no air sim', alloc: () => null },
   // threats (H)
   flow: { cls: RT.RAID_SAVED, owner: 'H', rule: 'flow fields with build ticks and input stamps; saved while a raid is live', alloc: () => [] },
   // control and output (A)

@@ -36,8 +36,8 @@ test('every key has a known class, an owner and a rule', () => {
 
 test('the 13.3 table is covered', () => {
   for (const k of ['region', 'regionH', 'regionGraph', 'room', 'rooms', 'roomTemp', 'heat', 'light', 'lit', 'occ', 'itemAt', 'support', 'depth', 'walkCost', 'idx', 'zoneField', 'zoneFree', 'spatial', 'res', 'itemFree', 'stock', 'wealth', 'thinkQ', 'pathQ', 'flow']) assert.ok(k in RT_KEYS, k);
-  assert.deepEqual(savedKeys(false).sort(), ['pathQ', 'thinkQ']);
-  assert.deepEqual(savedKeys(true).sort(), ['flow', 'pathQ', 'thinkQ']);
+  assert.deepEqual(savedKeys(false).sort(), ['air', 'pathQ', 'thinkQ']);   // air: W5.2 (6.3), null with no air sim
+  assert.deepEqual(savedKeys(true).sort(), ['air', 'flow', 'pathQ', 'thinkQ']);
   assert.deepEqual(keysOfClass(RT.DERIVED_EXACT), ['res']);
 });
 

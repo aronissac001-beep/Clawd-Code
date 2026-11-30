@@ -29,6 +29,9 @@
 //   realmtick (W3.8; EMBERCROWN-WORLD.md 2.8) the season tick (js/game/realm/tick.js seasonStep) on 3 worlds with
 //           history x 4 of their busiest regions x 30 seasons (300 days), after one warm-up season: p95 < 2 ms
 //           desktop (2.8's < 5 ms on an A15) and the four delta arrays <= 16 KB at the end; only when named
+//   air     (W5.2; tools/lib/bench-air.mjs) the air step (js/game/world/air.js) on a region hold with 40 lit forges and
+//           3 open gas pockets: per step, the median 50-step batch < 0.02 ms desktop (10) and the batch p95 < 0.05 ms
+//           (the A15 budget, a spike guard on a shared host); only when named
 //   Scenes may also be named with --scene=a,b.
 // Default: save tick trunc bot, plus maze from Stage 1b.
 import { syntheticColony } from './lib/synthetic.mjs';
@@ -223,6 +226,15 @@ if (scenes.includes('realmtick')) {
   out.scenes.realmtick = r;
   if (!(r.p95ms < 2)) fail(`realmtick: season tick p95 ${r.p95ms} ms >= 2 ms`);
   if (worstBytes > REALM_DELTA_CAP) fail(`realmtick: deltas ${worstBytes} B > ${REALM_DELTA_CAP} B after 300 days`);
+}
+
+if (scenes.includes('air')) {   // W5.2 (6.8, 10): the air step, 40 lit forges and 3 gas pockets; only when named
+  const { runAirBench } = await import('./lib/bench-air.mjs');
+  const r = runAirBench();
+  out.scenes.air = r;
+  if (!(r.stepP50Ms < 0.02)) fail(`air: step ${r.stepP50Ms} ms (median of 50-step batches) >= 0.02 ms (desktop gate of 10)`);
+  if (!(r.stepP95Ms < 0.05)) fail(`air: step p95 ${r.stepP95Ms} ms >= 0.05 ms (the A15 budget of 6.8, as a spike guard)`);
+  if (r.forges !== 40 || r.pockets !== 3) fail(`air: the scene has ${r.forges} forges and ${r.pockets} open pockets (want 40 and 3)`);
 }
 
 let hardFail = false;

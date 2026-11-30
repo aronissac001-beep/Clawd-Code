@@ -22,7 +22,7 @@ import { holdBeasts, beastHistory } from '../../js/game/threat/beasts/gen.js';
 installSim({ stage: '3' });
 const fresh = (seed) => createColony(seed, { d: 20, zS: 14, terrain: TER.AIR });
 const hashS = (s, info) => PRISTINE_LAYERS.map((k) => crc32(s.L[k]).toString(16)).join('.') + '|' + s.bld.length + '|' + s.items.length + '|'
-  + crc32(new TextEncoder().encode(JSON.stringify(info.meta.dormant))).toString(16);
+  + crc32(new TextEncoder().encode(JSON.stringify(info.meta.dormant.filter((r) => r[0] !== 'gas')))).toString(16);
 const cheb = (a, x, y) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y));
 /** The history lists in the form requested of js/game/realm/region.js (W3.5 request): world keys, sites, names, seeds. */
 function richRegion(realm, rx, ry) {

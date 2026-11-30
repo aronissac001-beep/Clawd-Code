@@ -288,7 +288,7 @@ export function entitiesJSON(s) {
     rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st),
     col: col('col', 'col'), items: col('items', 'items'), bld: col('bld', 'bld'), zones: col('zones', 'zones'),
     anim: col('anim', 'anim'), foes: col('foes', 'foes'), raids: col('raids', 'raids'), rel: s.rel, chron: s.chron,
-    rt: Object.fromEntries(savedKeys(raidLive(s)).map((k) => [k, s.rt[k]])),
+    rt: Object.fromEntries(savedKeys(raidLive(s)).filter((k) => s.rt[k] !== null).map((k) => [k, s.rt[k]])),
     ...(typeof s.legend === 'string' && s.legend ? { legend: s.legend } : {}),
     ...(s.realm ? { realm: s.realm } : {}),   // state v5: only while non-null
   });

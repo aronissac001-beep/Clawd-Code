@@ -3,7 +3,8 @@
 //   node tools/render-check.mjs [--browser=webkit|chromium] [--vp=430x740] [--quick] [--scene=bot|slice|art|atlas,biomes|art,people]
 // (--scene=art runs tools/render-check-art.mjs: the contact sheet and the UI frames' integer scaling, W1.5;
 // --scene=atlas,biomes runs tools/render-check-atlas.mjs: the world map atlas and the biome ground sets, W2.5;
-// --scene=atmos-dawn,atmos-dusk runs tools/render-check-atmos-grade.mjs: the atmosphere director and the grade, W5.3)
+// --scene=atmos-dawn,atmos-dusk runs tools/render-check-atmos-grade.mjs: the atmosphere director and the grade, W5.3;
+// --scene=atmos runs tools/render-check-atmos.mjs: the sky effects, W5.4)
 // On the real game page (index.html?debug=1) with a day-5 colony: by default the colony bot's (tools/lib/
 // bot.mjs botColony(1, 5): the real founding and five days of a scripted player); --scene=slice uses
 // A's stand-in (tools/tests/slice-scene.mjs day5Colony):
@@ -24,6 +25,7 @@ if (process.argv.includes('--scene=art')) { await import('./render-check-art.mjs
 if (process.argv.includes('--scene=art,people') || process.argv.includes('--scene=people')) { await import('./render-check-people.mjs'); } // W4.4 rig and portraits (exits there)
 if (process.argv.some((a) => /^--scene=(atlas|biomes)/.test(a))) { await import('./render-check-atlas.mjs'); } // W2.5 world map atlas, biome ground sets (exits there)
 if (process.argv.some((a) => /^--scene=atmos-(dawn|dusk)/.test(a))) { await import('./render-check-atmos-grade.mjs'); } // W5.3 director and colour grade (exits there)
+if (process.argv.includes('--scene=atmos')) { await import('./render-check-atmos.mjs'); } // W5.4 sky effects (exits there)
 
 const OUT = join(ROOT, 'tools', 'out', 'render');
 mkdirSync(OUT, { recursive: true });

@@ -52,6 +52,8 @@ import { WORLD_KIND } from '../save/codec.js';
 import { climateTable } from './weather.js';
 import { EMBARK_KIT, REGION_GUARANTEE } from '../../data/realm/params.js';
 import { DATA as START_DATA } from '../../data/starts.js';
+import { gasRows } from './amend/1.js';
+import { allAmendments } from './amend/index.js';
 
 /** The plane index of (x, y). */
 const ix = (x, y) => y * W + x;
@@ -1734,13 +1736,16 @@ function generateIn(s, opts) {
     for (const c of sf.ravines.ends) L.terrain[b + c] = TER.RAMP;
   }
   const hist = RG ? regionRows(L, seed, sf, below.rows, below.loot) : null;
+  // W5.2 (EMBERCROWN-WORLD.md 6.3): firedamp pockets in coal seams and over the ember layer, GEN3 v2 only (a v1 world
+  // gets them from world amendment 1 at load, amend/1.js); a v2 world lists every amendment as applied
+  if (RG) for (const r of gasRows(L, seed)) below.rows.push(r);
   for (const [def, x, y, mat, init] of sf.bld) s.bld.push(newBuilding(s.bld.length, def, x, y, 0, mat, { ...init, st: 'done', z: zS }));
   for (const [def, x, y, mat, init, z] of below.bld) s.bld.push(newBuilding(s.bld.length, def, x, y, 0, mat, { ...init, st: 'done', z }));
   const loot = sf.loot.map(([k, m, n, x, y, name]) => [k, m, n, x, y, name, zS]).concat(below.loot);
   const info = {
     seed, side: sf.side, site: sf.site, hearth: sf.hearth, edges: sf.edges, ramps: sf.ramps.length, rerolls: { surface: surfRerolls, ...below.info.rerolls },
     massifRerolls: sf.rerolls, ruins: sf.ruins.length, blight: sf.blight, trees: sf.trees, lake: sf.lake, river: sf.river, hills: sf.hills, riverDist: sf.riverDist,
-    below: below.info, loot, meta: { dormant: below.rows, amendments: [] }, baseMask,
+    below: below.info, loot, meta: { dormant: below.rows, amendments: RG ? allAmendments() : [] }, baseMask,
     genVersion: RG ? GEN3.version : GEN3.legacyVersion,
   };
   if (RG) {

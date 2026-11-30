@@ -19,6 +19,17 @@
 //   fxText(text, id, m)  a cached canvas of a floating number in glyph frames (48 strings per tint and m)
 //   fxMemory()           bytes held by the baked sheets
 //   fxArtSamples(doc)    contact-sheet figures (every frame in four tints at 4x, the glyph strip)
+// Sky frames (W5.4; EMBERCROWN-WORLD.md 6.5), pure level grids that js/engine/render/weather.js bakes once
+// per colour set with bakeLevels (levels 1-3 map to the colours given; 0 is clear):
+//   noiseField(w, h, cell, seed)     tileable two-octave value noise (Uint8Array 0-255): cloud shadows, fog
+//   cloudSheet(field, w, h, cover)   shadow mask (1) over about `cover` of the tile, Bayer 4 at the edges
+//   fogSheet(field, w, h, density)   mist (1) and bone (2) sheet, density 0-2
+//   rainSheet(slant, heavy, snow)    a 64 x 64 tileable precipitation grid: streaks slanted -1/0/+1 (rain:
+//                                    1 body, 2 head) or flakes (snow: 1 mist, 2 bone); heavy = twice as many
+//   puddleGrid(shape, size)          puddle decals (3 shapes x 2 sizes): 1 rim, 2 water, 3 the sky glint
+//   snowGrid(stage, v)               16 x 16 snow on a tile: stage 1 dusting, 2 cover (1 mist, 2 bone)
+//   driftGrid(side, v)               16 x 16 drift heaped on one edge (0 N, 1 E, 2 S, 3 W): 1 mist, 2 bone
+//   bakeLevels(grid, cols, rep)      (browser) a canvas of the grid in cols[1..3], repeated rep x rep
 import { PAL, RAMP, BAYER4, rgbOf } from './palette.js';
 
 const L = { S: 1, B: 2, H: 3, K: 4 };
@@ -308,6 +319,133 @@ export function fxText(text, id, m = 1) {
 }
 /** Bytes held by the baked sheets (native and scaled) and cached strings. */
 export const fxMemory = () => bytes + scaledBytes;
+
+// ---- sky frames (W5.4) --------------------------------------------------------------------------------
+const hashI = (x) => { let h = Math.imul((x | 0) ^ 0x9e3779b9, 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
+const smooth = (t) => t * t * (3 - 2 * t);
+/** One octave of tileable value noise on a wrapped gx x gy lattice, added into acc with weight wt. */
+function octave(acc, w, h, gx, gy, seed, wt) {
+  const lat = (i, j) => hashI(((((j % gy) + gy) % gy) * gx + (((i % gx) + gx) % gx)) * 7919 + seed * 104729) & 255;
+  for (let y = 0; y < h; y++) {
+    const fy = (y * gy) / h, j = Math.floor(fy), ty = smooth(fy - j);
+    for (let x = 0; x < w; x++) {
+      const fx = (x * gx) / w, i = Math.floor(fx), tx = smooth(fx - i);
+      const a = lat(i, j) + (lat(i + 1, j) - lat(i, j)) * tx, b = lat(i, j + 1) + (lat(i + 1, j + 1) - lat(i, j + 1)) * tx;
+      acc[y * w + x] += (a + (b - a) * ty) * wt;
+    }
+  }
+}
+/** Tileable value noise, w x h, lattice cell about `cell` px plus a half-size octave; 0-255. */
+export function noiseField(w, h, cell, seed = 1) {
+  const acc = new Float32Array(w * h);
+  const gx = Math.max(1, Math.round(w / cell)), gy = Math.max(1, Math.round(h / cell));
+  octave(acc, w, h, gx, gy, seed, 2 / 3);
+  octave(acc, w, h, gx * 2, gy * 2, seed + 17, 1 / 3);
+  // stretch to the full 0-255 range (posterising thresholds then mean the same on every field)
+  let lo = 255, hi = 0;
+  for (const v of acc) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  const out = new Uint8Array(w * h), k = hi > lo ? 255 / (hi - lo) : 0;
+  for (let i = 0; i < acc.length; i++) out[i] = Math.round((acc[i] - lo) * k);
+  return out;
+}
+/** The field value above which about `frac` of the pixels lie. */
+function quantile(field, frac) {
+  const hist = new Uint32Array(256);
+  for (const v of field) hist[v]++;
+  let n = 0;
+  const want = field.length * (1 - frac);
+  for (let v = 0; v < 256; v++) { n += hist[v]; if (n >= want) return v; }
+  return 255;
+}
+const bias = (x, y) => (BAYER4[((y & 3) << 2) | (x & 3)] - 7.5) * 3; // Bayer 4 posterising offset (+-22)
+/** Cloud shadow mask: level 1 over about `cover` (0-1) of the tile, the edges broken by Bayer 4. */
+export function cloudSheet(field, w, h, cover) {
+  const g = grid(w, h), thr = quantile(field, cover);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (field[y * w + x] + bias(x, y) > thr) g.px[y * w + x] = 1;
+  return g;
+}
+/** A fog sheet at density 0-2: mist (1) where the field is mid, bone (2) at its cores, both dithered. */
+export function fogSheet(field, w, h, density) {
+  const g = grid(w, h), d = density < 0 ? 0 : density > 2 ? 2 : density | 0;
+  const edge = quantile(field, [0.45, 0.6, 0.8][d]), core = quantile(field, [0.12, 0.22, 0.38][d]);
+  const lvE = [4, 6, 8][d], lvC = [8, 10, 12][d];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = field[y * w + x] + bias(x, y) * 0.5;
+    if (v > core && dith(x, y, lvC)) g.px[y * w + x] = 2;
+    else if (v > edge && dith(x + 2, y + 1, lvE)) g.px[y * w + x] = 1;
+  }
+  return g;
+}
+/**
+ * A 64 x 64 tileable precipitation grid. Rain: `heavy ? 40 : 20` streaks of 4 px, slanted one pixel across
+ * every two rows by `slant` (-1, 0, +1), level 2 at the head. Snow: `heavy ? 36 : 18` flakes (a bone pixel
+ * and a mist one), drawn the same in every slant (the sheet's scroll carries the wind).
+ */
+export function rainSheet(slant, heavy, snow) {
+  const S = 64, g = grid(S, S), n = (snow ? 18 : 20) * (heavy ? 2 : 1), sl = slant < 0 ? -1 : slant > 0 ? 1 : 0;
+  const wrap = (v) => ((v % S) + S) % S;
+  for (let k = 0; k < n; k++) {
+    const q = hashI(k * 7919 + (snow ? 2 : 1) * 131 + (heavy ? 977 : 0)), x = q & 63, y = (q >> 8) & 63;
+    if (snow) { g.px[wrap(y) * S + wrap(x)] = 2; g.px[wrap(y + 1) * S + wrap(x + 1)] = 1; if ((q >> 16) & 1) g.px[wrap(y) * S + wrap(x + 1)] = 1; continue; }
+    for (let j = 0; j < 4; j++) g.px[wrap(y + j) * S + wrap(x + Math.floor((j * sl) / 2))] = j === 3 ? 2 : 1;
+  }
+  return g;
+}
+// puddle shapes: [rx, ry] ellipses (a round pool, a bean of two, a long rut); size 1 is half again as big
+const PUD = [[[4, 2]], [[3, 2], [3, 2, 3, 1]], [[6, 1]]];
+/** A puddle decal: rim (1) on the lower edge, water (2), a 1-2 px glint (3) at the top left. */
+export function puddleGrid(shape, size) {
+  const parts = PUD[((shape % 3) + 3) % 3], k = size ? 1.5 : 1;
+  let w = 0, h = 0;
+  for (const [rx, ry, ox = 0, oy = 0] of parts) { w = Math.max(w, Math.ceil((ox + rx * 2) * k)); h = Math.max(h, Math.ceil((oy + ry * 2) * k) + 1); }
+  const g = grid(w, h);
+  const inside = (x, y) => parts.some(([rx, ry, ox = 0, oy = 0]) => { const dx = (x + 0.5 - (ox + rx) * k) / (rx * k), dy = (y + 0.5 - (oy + ry) * k) / (ry * k); return dx * dx + dy * dy <= 1; });
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inside(x, y)) g.px[y * w + x] = 2;
+  for (let y = h - 1; y > 0; y--) for (let x = 0; x < w; x++) if (!g.px[y * w + x] && g.px[(y - 1) * w + x] === 2) g.px[y * w + x] = 1; // rim under the water
+  let glint = size ? 2 : 1;
+  for (let y = 0; y < h && glint; y++) for (let x = 0; x < w && glint; x++) if (g.px[y * w + x] === 2 && x > 0 && g.px[y * w + x - 1] === 2) { g.px[y * w + x] = 3; glint--; x++; }
+  return g;
+}
+/** Snow on a 16 x 16 tile: stage 1 a dusting of specks (about 20 %), stage 2 a cover with a few hollows. */
+export function snowGrid(stage, v) {
+  const g = grid(16, 16);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const n = hashI(x * 131 + y * 7 + v * 4099 + 70001) & 255;
+    if (stage <= 1) { if (n < 34) g.px[y * 16 + x] = n < 12 ? 1 : 2; continue; }
+    if (n < 14) continue;                              // the ground shows through
+    g.px[y * 16 + x] = n < 44 ? 1 : 2;
+  }
+  return g;
+}
+/** A drift heaped against one edge of a tile (side 0 N, 1 E, 2 S, 3 W): bone, its inner rim in mist. */
+export function driftGrid(side, v) {
+  const g = grid(16, 16);
+  for (let a = 0; a < 16; a++) {
+    const depth = 4 + ((hashI(a * 31 + v * 977 + side * 13) & 3) === 0 ? 1 : 0) + (a > 2 && a < 13 ? 1 : 0);
+    for (let d = 0; d < depth; d++) {
+      const x = side === 1 ? 15 - d : side === 3 ? d : a, y = side === 0 ? d : side === 2 ? 15 - d : a;
+      g.px[y * 16 + x] = d === depth - 1 ? 1 : 2;
+    }
+  }
+  return g;
+}
+/** Bake a level grid into a canvas: level k in cols[k] (k 1-3), repeated rep x rep (tileable sheets). */
+export function bakeLevels(gr, cols, rep = 1) {
+  const c = newCanvas(gr.w * rep, gr.h * rep), g = c.getContext('2d');
+  if (!g) return c;
+  g.imageSmoothingEnabled = false;
+  for (let v = 1; v <= 3; v++) {
+    if (!cols[v]) continue;
+    g.fillStyle = cols[v];
+    for (let y = 0; y < gr.h; y++) for (let x = 0; x < gr.w; x++) {
+      if (gr.px[y * gr.w + x] !== v) continue;
+      let e = x; while (e + 1 < gr.w && gr.px[y * gr.w + e + 1] === v) e++;
+      for (let ry = 0; ry < rep; ry++) for (let rx = 0; rx < rep; rx++) g.fillRect(rx * gr.w + x, ry * gr.h + y, e - x + 1, 1);
+      x = e;
+    }
+  }
+  return c;
+}
 
 /** Contact-sheet figures: every frame in four tints at 4x, and a floating number. */
 export function fxArtSamples(doc = document) {
