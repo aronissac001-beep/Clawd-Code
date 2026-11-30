@@ -384,6 +384,7 @@ export class Renderer {
     g.imageSmoothingEnabled = !this.pixelPerfect;
     if (!lod.strategic) this.entities.drawOverDark(g, this.levelOf);
     this.light.drawEmissive(g, view, sky);
+    if (this.glow) this.glow.drawOver(g, real, s, view, ctx);
     this.weather.drawSky(g, s, view, ctx);
     this.weather.drawRumble(g, s, view, ctx);
     // 4. above the darkness: pips, overlays, plug-ins

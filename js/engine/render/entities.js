@@ -11,6 +11,11 @@
 // Level of detail: zoom < strategicZoom draws colonists as constant-size pips (after the darkness)
 // with the role glyph, a mood ring and job and draft badges, a 44 pt hit area (pipAt), and item
 // stacks as 4 px dots.
+// W5.5 life (EMBERCROWN-WORLD.md 6.5): plants sway in the wind on the near band (2 baked frames, the canopy top
+// 1 art px downwind; frame ((time * gust * rate + phase) | 0) & 1, no state), still animals take an idle pose
+// (graze), and critters.js adds the critters (shadows under the entities, bodies over them, the emissive kinds
+// after the darkness) and the debris. All off at the strategic zoom; sway and idle off under Reduce motion and
+// Battery saver (6.7).
 
 import { TILE, W, H, PLANE, TER } from '../../game/core/grid.js';
 import { structDef } from '../../game/core/content.js';
@@ -25,6 +30,8 @@ import { drawBeast } from '../art/beasts.js';
 import * as SP from '../sprites.js';
 import { PAL } from '../art/palette.js';
 import { kitSprite, drawScaffold, drawItem, itemDot, fireCold } from './kit.js';
+import { CritterLayer } from './critters.js';
+import { swayFrame, idleFrame } from '../art/critters.js';
 
 const T = TILE;
 const TAU = Math.PI * 2;
@@ -78,9 +85,11 @@ export class EntityLayer {
     this.bars = [];                      // health bars drawn over the darkness: [x, y, fraction, kind 0 foe / 1 colonist] x n
     this.blobN = 0;                      // raid blobs drawn last frame (strategic view)
     this.clu = []; this.cluN = 0;        // strategic clustering scratch (reused)
-    this.st = { drawn: 0 };
+    this.st = { drawn: 0, sway: 0 };
+    this.critters = new CritterLayer();  // W5.5 critters and debris
+    this.swayOn = false; this.swayT = 0; this.swayDir = 1; this.idleOn = false;
   }
-  setState(s) { this.s = s; this.motion.clear(); this.colAt = new Uint8Array(PLANE); }
+  setState(s) { this.s = s; this.motion.clear(); this.colAt = new Uint8Array(PLANE); this.critters.reset(); }
 
   /** A visitor's drawable stand-in (cached by id): their saved colonist row at the centre of their tile. */
   visitorEnt(v, T) {
@@ -206,6 +215,15 @@ export class EntityLayer {
   draw(g, s, view, ctx) {
     this.gather(s, view, ctx);
     this.lit.length = 0; this.bars.length = 0;
+    // W5.5: sway on the near band in wind; the critters' step and their shadows under everything
+    const A = ctx.atmos, calm = !A || A.strategic || A.reduce || A.battery || view.z < this.cfg.strategicZoom;
+    this.swayOn = !calm && A.surface === 1 && A.wind > 0.12 && view.z >= (this.cfg.bands ? this.cfg.bands[0].minZoom : 0.75);
+    if (this.swayOn) { this.swayT = ctx.time * A.gust * (0.6 + 1.8 * A.wind); this.swayDir = A.windX < 0 ? -1 : 1; }
+    this.idleOn = !calm;
+    this.st.sway = 0;
+    const C = this.critters;
+    C.update(s, view, ctx, this.flames);
+    C.drawShadows(g);
     const L = this.list, n = L.length;
     if (this.ry.length < n) this.ry = new Float64Array(n * 2);
     const ry = this.ry, ord = this.ord;
@@ -224,6 +242,8 @@ export class EntityLayer {
         default: break;
       }
     }
+    C.draw(g);
+    C.drawDebris(g, view, ctx);
     // clear the colonist tile marks
     for (const c of s.col) { const tx = Math.floor(c.x / T), ty = Math.floor(c.y / T); if (tx >= 0 && ty >= 0 && tx < W && ty < H) this.colAt[ty * W + tx] = 0; }
     for (const f of s.foes) { const tx = Math.floor(f.x / T), ty = Math.floor(f.y / T); if (tx >= 0 && ty >= 0 && tx < W && ty < H) this.colAt[ty * W + tx] = 0; }
@@ -255,7 +275,9 @@ export class EntityLayer {
       // the woods stays readable (1b play-test: drafted colonists vanished behind the trees)
       const under = kind === 'tree' && this.underCanopy(tx, ty);
       if (under) g.globalAlpha = 0.45;
-      g.drawImage(sp.c, x - sp.ax, by - sp.ay, sp.w, sp.h);
+      let spd = sp;
+      if (this.swayOn && st > 0 && ((this.swayT + ((tx * 7 + ty * 13) & 7) * 0.125) | 0) & 1) { spd = swayFrame(sp, this.swayDir); this.st.sway++; }
+      g.drawImage(spd.c, x - sp.ax, by - sp.ay, sp.w, sp.h);
       if (under) g.globalAlpha = 1;
       if (kind === 'tree' && ctx.carve && SP.EMIS.length) ctx.occlude(x - sp.w * 0.4, by - sp.ay, x + sp.w * 0.4, y - 4);
       return;
@@ -441,6 +463,8 @@ export class EntityLayer {
     } else {
       frame = m.walk ? WALK_CYCLE[step] : 0;
       sp = K.animalSprite(e.kind, frame, flip);
+      // W5.5 idle pose (7.2 item 8): a still animal grazes about a third of the time (render time, hashed by id)
+      if (!m.walk && this.idleOn && !(e.st && e.st.mode === 'manhunt')) { const ph = ctx.time * 0.23 + e.id * 0.618; if (ph - Math.floor(ph) < 0.35) sp = idleFrame(sp, flip); }
     }
     const dx = snap(x) - sp.ax, dy = snap(y) - sp.ay;
     // colonists and foes are drawn again over the darkness at partial alpha (drawOverDark): a fight in
@@ -460,6 +484,7 @@ export class EntityLayer {
    * unlit tunnel. levelOf(i) is the light layer's level for tile i (or < 0 for fog and rock).
    */
   drawOverDark(g, levelOf) {
+    this.critters.drawEmissive(g);   // W5.5 fireflies, spores and sparks (added light, after the darkness)
     const L = this.lit;
     for (let k = 0; k < L.length; k += 4) {
       const i = L[k + 3];
