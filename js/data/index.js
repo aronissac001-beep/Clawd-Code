@@ -48,6 +48,8 @@ import * as m_raiders from './raiders.js';
 import * as m_factions from './factions.js';
 import * as m_traders from './traders.js';
 import * as m_deeds from './deeds.js';
+import * as m_creeds from './creeds.js';
+import * as m_festivals from './festivals.js';
 import * as m_text_letters from './text/letters.js';
 import * as m_text_thoughts from './text/thoughts.js';
 import * as m_text_chronicle from './text/chronicle.js';
@@ -101,6 +103,8 @@ export const MODULES = Object.freeze({
   'factions.js': m_factions,
   'traders.js': m_traders,
   'deeds.js': m_deeds,
+  'creeds.js': m_creeds,
+  'festivals.js': m_festivals,
   'text/letters.js': m_text_letters,
   'text/thoughts.js': m_text_thoughts,
   'text/chronicle.js': m_text_chronicle,

@@ -233,7 +233,10 @@ function roleSlots(Q) {
   const add = (r, min, cond = true) => { if (n >= min && cond) out.push(r); };
   // short of food (under 3 days, or ripe crops waiting): a grower comes right after the builder (a
   // grower as a second role never harvests while the first role has work: mining always has)
-  if (Q.food < 3) { add('builder', 1); add('grower', 2); if (Q.food < 1 && n >= 4) add('grower', 4); add('cook', 3); }
+  // (BIOME2, Q.sowNow: bot v4 on a realm hold with a short growing season, while it lasts) the grower is the second
+  // hand whatever the larder says: a band of three with 3+ days of food had no grower slot at all, and realm 4:24,6
+  // (tundra) sowed 105 of its 350 field tiles in a 15-day season and wintered at 3 colonists
+  if (Q.food < 3 || Q.sowNow) { add('builder', 1); add('grower', 2); if (Q.food < 1 && n >= 4) add('grower', 4); add('cook', 3); }
   else { add('builder', 1); add('cook', 2); }
   if (Q.haulEarly) add('hauler', 3);   // bot v3's haul hand (bot3.mjs): never set by v2
   // the first iron (the Hearth's Banked upgrade wants 20 ingots, Hamlet wants Banked): a smith before the
@@ -293,7 +296,9 @@ export function makePolicy(s) {
     Q.push = Q.tier === 1 && Q.n >= 9 && Q.day >= 40;
     Q.pens = s.zones.filter((z) => z.type === 'pen').length;
     Q.food = foodDays(s);
-    P.zoneMax = 6 + Math.floor(Q.n / 2);
+    // (BIOME2) a realm hold may paint four more stockpiles: a short season's harvest and a winter's logs come in at once
+    // (realm 5:9,10, taiga: 7 stockpiles full by day 12, 2,100 hearthroot left in the field)
+    P.zoneMax = 6 + Math.floor(Q.n / 2) + (s.realm ? 4 : 0);
   }
 
   // letters: accept people while there is room and food

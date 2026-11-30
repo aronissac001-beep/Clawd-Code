@@ -22,6 +22,8 @@ import { SKILL_IDS, WORK_IDS, NEED_IDS, ATTR_IDS, PART_IDS } from '../game/core/
 import * as FLAGS from '../game/core/flags.js';
 import { REALM_BIOMES } from './realm/biomes.js';
 import { LEVELS } from './levels.js';
+import { SEASONS, DAYS_PER_SEASON } from '../game/core/time.js';
+import { CIVKINDS } from './realm/civkinds.js';
 
 export const SCHEMA_VERSION = 1;
 
@@ -93,6 +95,8 @@ export const DATA_FILES = Object.freeze([
   { path: 'factions.js', owner: 'G' },
   { path: 'traders.js', owner: 'G' },
   { path: 'deeds.js', owner: 'G' },
+  { path: 'creeds.js', owner: 'G' },        // W6.0 registered (empty); rows and tenet thoughts W6.4a
+  { path: 'festivals.js', owner: 'G' },     // W6.0 registered (empty); rows W6.4b
   { path: 'heraldry.js', owner: 'G', reuse: true },
   { path: 'realm/biomes.js', owner: 'G', reuse: true },
   { path: 'realm/params.js', owner: 'G', reuse: true },
@@ -166,6 +170,13 @@ export const VALUE_KEYS = Object.freeze(['craft', 'kin', 'order', 'valour', 'coi
 export const ROLE_KEYS = Object.freeze(['league', 'hearthwatch', 'gutterkin', 'ashfang', 'pilgrims']);
 export const REALM_BIOME_IDS = Object.freeze(REALM_BIOMES.map((b) => b.id));
 export const LEVEL_IDS = Object.freeze(LEVELS.map((b) => b.id));
+// ---- Creeds and festivals (EMBERCROWN-WORLD.md 5 rows 16-17; registered by W6.0) ----------------
+/** Civ kinds (js/data/realm/civkinds.js): a creed's `civs` are the kinds whose lieges hold it. */
+export const CIVKIND_IDS = Object.freeze(CIVKINDS.map((k) => k.id));
+/** When a festival falls: a fixed calendar `day`, the hold's founding day (the Annals), or its creed's day. */
+export const FESTIVAL_ON = Object.freeze(['date', 'founding', 'creed']);
+/** The festival quality inputs (5 row 17); `weights` is a percent per input and sums to 100. */
+export const FESTIVAL_INPUTS = Object.freeze(['food', 'drink', 'music', 'room']);
 /** Where an extra need refills (4.2). */
 export const NEED_SOURCES = Object.freeze(['sky', 'skylight', 'shaft', 'pool', 'bath', 'rain', 'forge', 'furnace', 'kiln', 'hearth', 'ember']);
 /** Rig (7.2 item 5): head shapes and part slots the data-driven people rig draws. */
@@ -409,6 +420,36 @@ export const SCHEMAS = {
   role: { fields: { id: id(), name: str(), icon: str(24), prio: map(ref('work'), int(1, 4)), soldier: bool(), all: opt(int(1, 4)), stage: opt(oneOf(STAGES)) },
     check(d, c) { if (!d.all && !Object.keys(d.prio || {}).length) c.err('prio', 'a role needs key work or all'); } },
   emberDemand: { fields: { id: id(), skill: ref('skill'), tier: ref('tier'), mats: stock(), deep: stock() } },
+  // ---- Creeds (creeds.js, W6.4a; logic F js/game/people/creed.js) -------------------------------
+  // tenets: what the faithful react to; `act` is an act key F's creed.js matches (a felled tree, a fire let
+  // out, a burial), `thought` the reaction (its sign says approve or offend; tenet thoughts live in creeds.js).
+  // shrine: the structure id of the creed's shrine or altar (W6.3 rows; checked once structures exist).
+  // rite: the yearly observance on `day`. peoples / civs: whose creed it is (a colonist takes their
+  // people's or liege's creed at 70 %, 5 row 16). ethic: the creed's lean on the 8 axes (G13), for matching.
+  creed: { fields: { id: id(), name: str(), text: text(), tenets: list(obj({ act: id(), thought: ref('thought'), text: opt(text(160)) }), 1, 6),
+    shrine: id(), rite: obj({ name: str(), hours: int(1, 24), text: opt(text(160)) }),
+    day: obj({ season: oneOf(SEASONS), day: int(1, DAYS_PER_SEASON) }),
+    peoples: opt(refs('ancestry', 0, 10)), civs: opt(list(oneOf(CIVKIND_IDS), 0, 12)), ethic: opt(list(int(-2, 2), 8, 8)), art: opt(str()) },
+    check(d, c) {
+      const acts = (d.tenets || []).map((t) => t && t.act);
+      if (new Set(acts).size !== acts.length) c.err('tenets', 'each tenet names a different act');
+    } },
+  // ---- Festivals (festivals.js, W6.4b; logic K js/game/colony/festivals.js) ------------------------
+  // on: 'date' needs `day`; 'creed' needs `creed` (the festival falls on the creed's day); 'founding' needs
+  // neither. weights: percent of quality from each input (FESTIVAL_INPUTS), summing to 100. thoughts: by
+  // quality (0-100), the highest `min` reached wins; `min` rises. renown: points to a renown measure (a deed).
+  festival: { fields: { id: id(), name: str(), text: text(), on: oneOf(FESTIVAL_ON),
+    day: opt(obj({ season: oneOf(SEASONS), day: int(1, DAYS_PER_SEASON) })), creed: opt(ref('creed')), hours: opt(int(1, 24)),
+    weights: obj({ food: int(0, 100), drink: int(0, 100), music: int(0, 100), room: int(0, 100) }),
+    thoughts: list(obj({ min: int(0, 100), thought: ref('thought') }), 1, 4),
+    renown: opt(obj({ measure: id(), pts: int(1, 1000) })), art: opt(str()) },
+    check(d, c) {
+      if ((d.on === 'date') !== !!d.day) c.err('day', "a 'date' festival needs day; others have none");
+      if ((d.on === 'creed') !== !!d.creed) c.err('creed', "a 'creed' festival needs creed; others have none");
+      const w = d.weights || {};
+      if (FESTIVAL_INPUTS.reduce((a, k) => a + (w[k] | 0), 0) !== 100) c.err('weights', 'must sum to 100');
+      (d.thoughts || []).forEach((t, i, a) => { if (i && t && a[i - 1] && t.min <= a[i - 1].min) c.err(`thoughts[${i}].min`, 'must rise'); });
+    } },
   // ---- H's files (threats, 9.x) ---------------------------------------------------------------
   storyteller: { fields: { id: id(), name: str(), majorD: range(1, 40), warnH: range(0, 36), minors: range(0, 20), boons: range(0, 20),
     ptsPct: pct(1, 1000), floorPct: pct(1, 1000), default: opt(bool()), text: text() } },
@@ -690,6 +731,17 @@ function crossCheck(reg, errors, warnings) {
   if (roles.length && !roles.some((r) => r.all)) for (const w of WORK_IDS) if (!roles.some((r) => r.prio && r.prio[w] === 1)) warnings.push(`role: no role has work type '${w}' at priority 1`);
   // Every kind a command validator names has content.
   for (const [ck, rk] of Object.entries(COMMAND_KINDS)) if (!reg.all(rk).length) warnings.push(`command kind '${ck}' (${rk}) has no content yet`);
+  // Creeds and festivals (W6.0): a creed's shrine is a structure once structures exist (W6.3 adds the altars
+  // in parallel, so a missing one is a warning); at most one festival per creed; renown measures exist.
+  const structs = reg.all('structure');
+  if (structs.length) for (const k of reg.all('creed')) if (!reg.has('structure', k.shrine)) warnings.push(`creed '${k.id}': shrine '${k.shrine}' is not a structure yet`);
+  const perCreed = new Map();
+  for (const f of reg.all('festival')) if (f.creed) {
+    if (perCreed.has(f.creed)) errors.push(`festival '${f.id}': creed '${f.creed}' already has festival '${perCreed.get(f.creed)}'`);
+    else perCreed.set(f.creed, f.id);
+  }
+  const measures = new Set(reg.all('renown').flatMap((r) => r.measures || []));
+  for (const f of reg.all('festival')) if (f.renown && !measures.has(f.renown.measure)) errors.push(`festival '${f.id}': renown.measure '${f.renown.measure}' is in no renown row`);
 }
 
 /**

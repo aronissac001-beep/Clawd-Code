@@ -563,8 +563,10 @@ export function makePlayer(s, stage = '1b', opts = {}) {
       P.hallFurnished = true;
     }
     // more wood: widen the chop square when the trees inside it are gone and stock is low
+    // (BIOME2: a realm hold widens it to the whole map: Windmoor and Rimefell have a quarter of greenvale's trees, and
+    // realm 4:28,12, moor, had felled every tree within 42 tiles by day 29 and let the Hearth go cold all winter)
     // (policy mode widens sooner: wood is the Hearth's fuel and every bench's first input)
-    if (s.tick >= P.chopAt && (pol ? woodStock() < 400 && chopsLeft() < 12 : woodStock() < 150 && chopsLeft() === 0) && looseWood() < 50 && P.chopR < 40) {
+    if (s.tick >= P.chopAt && (pol ? woodStock() < 400 && chopsLeft() < 12 : woodStock() < 150 && chopsLeft() === 0) && looseWood() < 50 && P.chopR < (s.realm ? 64 : 40)) {
       P.chopR += 6; P.chopAt = s.tick + TICKS_PER_HOUR;
       cmds.push({ t: 'designate', kind: 'chop', rect: clampR(hx - P.chopR, hy - P.chopR, hx + P.chopR, hy + P.chopR), add: true });
       note(`chop radius ${P.chopR}`);

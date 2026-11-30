@@ -33,7 +33,7 @@ import { setBotLevel, oreRect, hearthOf } from './bot.mjs';
 import { passable } from '../../js/game/world/terrain.js';
 import { climateTable, climateOf } from '../../js/game/world/weather.js';
 import { WORLD } from '../../js/data/worldgen.js';
-import { dayOf, DAYS_PER_YEAR } from '../../js/game/core/time.js';
+import { dayOf, DAYS_PER_YEAR, hourOf } from '../../js/game/core/time.js';
 import { totals, totalsMat } from '../../js/game/work/items.js';
 import { depositId, stoneId } from '../../js/game/world/defs.js';
 import { pendingLetters } from '../../js/game/threat/letters.js';
@@ -49,6 +49,8 @@ import { disabledWork } from '../../js/game/people/roles.js';
 import { foodDays } from '../../js/game/work/givers/animals.js';
 import { legendRecords } from '../../js/game/colony/legends.js';
 import { MINE_GIVER } from '../../js/game/work/givers/mine.js';
+import { CHOP_GIVER } from '../../js/game/work/givers/chop.js';
+import { hearthFuelDays } from '../../js/game/world/fuel.js';
 
 export const POP_CAP4 = 20;          // v2 keeps 16; v4 makes room for petitioners and children (Thane at 15, Lord at 20)
 // The 200-day run plays Warden, as the soak does (the difficulty a careful player should never lose on): at Steadfast
@@ -70,7 +72,13 @@ export function makeZ2(s, deep, base = null, opts = {}) {
   const zS = s.zS, T = s.L.terrain;
   const Z = { notes: [], planned: false, rooms: [], furnished: new Set(), winch: { st: 'wait', x: 0, y: 0 }, held: new Map(), alert: 'peace', slabs: 0, addon: false, stock: false, petitions: [0, 0] };
   const day = () => Math.floor((s.tick - START_TICK) / TICKS_PER_DAY) + 1;
-  if (base) { base.Q.popCap = POP_CAP4; base.Q.growMul = 1.6; }   // v2's letters take joiners up to v4's cap; larger fields for the winter
+  // (BIOME2) a realm hold's short growing season: a player sows wider fields while it lasts and winters on the harvest.
+  // The fields scale by the legacy year's growing days (greenvale: 30 of 40) over the region's, x1 to x2.2 (Frostpine,
+  // Rimefell and Windmoor grow 14 to 16 days: realm 1:20,9, taiga, had 3 colonists' fields, ate its larder to 2 days
+  // each winter and turned every joiner away). A realm-less hold keeps x1.
+  const seasonK = (() => { if (!s.realm) return 1; const g = climateTable(climateOf(s)).grow.days | 0; return g <= 0 ? 2.2 : Math.min(2.2, Math.max(1, 30 / g)); })();
+  const setGrow = (m) => { base.Q.growMul = seasonK === 1 ? m : Math.min(2.8, Math.round(m * seasonK * 10) / 10); };
+  if (base) { base.Q.popCap = POP_CAP4; setGrow(1.6); }   // v2's letters take joiners up to v4's cap; larger fields for the winter
   const note = (t) => { Z.notes.push(`d${day()} ${t}`); deep.notes.notes.push(`[v4] ${t}`); };
   const allRock = (r, m = 1) => { for (let y = r.y0 - m; y <= r.y1 + m; y++) for (let x = r.x0 - m; x <= r.x1 + m; x++) { if (!inB(x, y)) return false; const i = idx(x, y, r.z); if (!TER_MINEABLE[T[i]] || (s.L.fluid && s.L.fluid[i])) return false; } return true; };
 
@@ -482,6 +490,16 @@ export function makeZ2(s, deep, base = null, opts = {}) {
   // days to the next harvest (the next growing day and a crop's 6 days), at most 30. A realm-less hold keeps 12
   // (its winter is greenvale's). Realm 2:2,23 (moor) took 8 joiners on day 31 with 32 days for 5, and the 13 ate
   // the stores dry 6 days before the thaw (5 starved).
+  // (BIOME2) the food a realm hold has: every unforbidden food stack on the map, stored or not (a player counts the
+  // harvest lying in the field; foodDays reads the stockpiles only, and with the stockpiles full of logs realm 5:9,10,
+  // taiga, read 0 days beside 2,100 hearthroot and turned every joiner away). A realm-less hold reads foodDays.
+  function larderNow() {
+    if (!s.realm) return foodDays(s);
+    let nutr = 0;
+    for (const it of s.items) { if (!it || it.f) continue; const d = def('item', it.k); if (d && d.food) nutr += (d.food.nutr | 0) * it.n; }
+    const n = live(s).length;
+    return n ? Math.floor(nutr / (n * 32)) : 99;
+  }
   function larderDays() {
     if (!s.realm) return 12;
     const t = climateTable(climateOf(s)), gm = WORLD.weather.climate.growMin, d0 = dayOf(s.tick);
@@ -490,12 +508,37 @@ export function makeZ2(s, deep, base = null, opts = {}) {
     return k === 0 ? 12 : Math.min(30, Math.max(12, k + 6));
   }
 
+  // (BIOME2) wood before the Hearth goes cold (a realm hold): every game hour while the wood on hand is under a day of
+  // the Hearth's and lights' burn and its fuel is under a day, up to two fit colonists on their work
+  // hours who are not felling are set on the nearest marked trees. A player sends hands to the axe when the fire is
+  // low; the role slots leave Chop at priority 2 to 4, and with wide winter fields the growers sowed and harvested
+  // while 104 marked pines stood (realm 4:28,7, taiga: no wood from day 20, a cold Hearth all winter, 7 of 9 dead).
+  const CHOP_W = WORK_IDS.indexOf('chop');
+  function woodcut() {
+    if (!s.realm || !base || s.tick % TICKS_PER_HOUR !== 0 || s.raids.some((r) => r.stage === 'active')) return [];
+    const burn = s.bld.reduce((a, b) => { const d = b && b.st === 'done' && b.fuel !== undefined && structDef(b.def); return a + (d && d.light && d.light.fuel ? d.light.fuel.perDay | 0 : 0); }, 10);
+    if (base.api.woodStock() >= burn || hearthFuelDays(s) >= 1) return [];
+    const cmds = [], taken = new Set();
+    let n = s.col.filter((c) => !c.hp.dead && c.job && c.job.type === 'chop').length;
+    for (const c of s.col) {
+      if (n >= 2) break;
+      if (c.hp.dead || c.hp.down || c.drafted || c.breakState || disabledWork(c).includes(CHOP_W) || c.sched[hourOf(s.tick)] !== 1) continue;
+      if (c.job && /^(chop|eat|refuel|haul|tend|rescue)$/.test(c.job.type)) continue;
+      const t = CHOP_GIVER.candidates(s, c, 4).find((q) => !taken.has(q.i));
+      if (!t) break;
+      taken.add(t.i); n++;
+      cmds.push({ t: 'prioritise', colId: c.id, target: { x: t.i % W, y: ((t.i % (W * s.h)) / W) | 0, z: (t.i / (W * s.h)) | 0 }, work: 'chop' });
+    }
+    if (cmds.length && !Z.woodNote) { Z.woodNote = true; note('wood low: hands sent to fell trees'); }
+    return cmds;
+  }
+
   // petitions: yes while there is room and food
   function petitions() {
     const cmds = [];
     for (const l of pendingLetters(s)) {
       if (!l.data || l.data.k !== 'petition' || Z.held.has(l.id)) continue;
-      const ok = live(s).length < POP_CAP4 && foodDays(s) >= larderDays();   // (Z3b: was 6; the joiners' larder rule, 12 days; BIOME: a realm winter's)
+      const ok = live(s).length < POP_CAP4 && larderNow() >= larderDays();   // (Z3b: was 6; the joiners' larder rule, 12 days; BIOME: a realm winter's)
       Z.held.set(l.id, ok);
       Z.petitions[ok ? 0 : 1]++;
       cmds.push({ t: 'petition', visitorId: l.data.visitorId, accept: ok });
@@ -512,13 +555,15 @@ export function makeZ2(s, deep, base = null, opts = {}) {
       if (s.tick % TICKS_PER_HOUR !== 0) return cmds.concat(petitions());
       // joiners only while the larder holds (a fortress winters on its stores: seed 1 took 8 joiners in autumn and
       // starved 5 in the winter)
-      if (base) base.Q.popCap = foodDays(s) >= larderDays() ? POP_CAP4 : Math.min(POP_CAP4, live(s).length);
+      if (base) base.Q.popCap = larderNow() >= larderDays() ? POP_CAP4 : Math.min(POP_CAP4, live(s).length);
       // (Z3b) the larder sliding under 10 days widens the fields (x2.2: v2's 460-tile cap bit at 18+ colonists, and
       // seed 2's hold of 20 ate its stores down from 22 days to none by day 200 and starved); back to x1.6 over 20 days
-      if (base) { const fd = foodDays(s); if (fd < 10) base.Q.growMul = 2.2; else if (fd >= 20) base.Q.growMul = 1.6; }
+      if (base) { const fd = foodDays(s); if (fd < 10) setGrow(2.2); else if (fd >= 20) setGrow(1.6); }
+      // (BIOME2) a short season (seasonK > 1): the grower role while the season lasts (bot2 roleSlots, Q.sowNow)
+      if (base && seasonK > 1) base.Q.sowNow = climateTable(climateOf(s)).day[dayOf(s.tick) % DAYS_PER_YEAR] >= WORLD.weather.climate.growMin;
       if (deep.D3.shaft && !Z.planned && day() >= HALL_DAY) { Z.planned = true; planHalls(); }
       if (base && Z.furnished.size && !base.Q.drinkWant) { base.Q.drinkWant = 15; note('the tavern wants drink: buy it from traders'); }
-      cmds.push(...dorms(), ...demandHand(), ...demandDigger(), ...brew(), ...coupleRoom(), ...furnish(), ...winchStep(), ...offices(), ...(opts.squads === false ? [] : squads()), ...slabs(), ...addons(), ...petitions());
+      cmds.push(...dorms(), ...demandHand(), ...demandDigger(), ...brew(), ...coupleRoom(), ...furnish(), ...winchStep(), ...offices(), ...(opts.squads === false ? [] : squads()), ...slabs(), ...addons(), ...woodcut(), ...petitions());
       return cmds;
     },
   };

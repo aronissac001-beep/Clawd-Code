@@ -76,8 +76,11 @@ export const START_FIT = Object.freeze({
  * base under growMin), plus droughtDays when the region's rain is under droughtRain, at most maxDays. Units =
  * ceil(days x band x nutrDay / perUnit), band = the start preset's band size (`band` when unknown); perUnit is the
  * item's nutrition (items.js hearthroot nutr 4). A region that opens in its growing season gets nothing.
+ * (BIOME2) harvestDays: the first growing day is a sowing day, not a meal; the first hearthroot is ripe 6 days later
+ * (plants.js hearthroot days), so a cold region's kit also covers those days (read by provisionDays once B adds it:
+ * `wait + (wait > 0 ? K.harvestDays | 0 : 0)`); maxDays rises to 22 so a frigid region keeps the whole wait.
  */
-export const EMBARK_KIT = Object.freeze({ item: 'hearthroot', perUnit: 4, nutrDay: 32, maxDays: 16, droughtRain: 30, droughtDays: 5, band: 3 });
+export const EMBARK_KIT = Object.freeze({ item: 'hearthroot', perUnit: 4, nutrDay: 32, maxDays: 22, harvestDays: 6, droughtRain: 30, droughtDays: 5, band: 3 });
 
 /**
  * Region-hold guarantees beyond GEN3's (BIOME step; read by js/game/world/mapgen3.js generateBelow on a region hold
