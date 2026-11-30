@@ -16,6 +16,8 @@
 //   BAYER4              the 4 x 4 ordered-dither threshold matrix (values 0-15)
 //   dith(x, y, level)   true when pixel (x, y) is on at dither level 0-16 (0 none, 16 all)
 //   rgbOf(hex)          [r, g, b] (cached)
+//   GRADE_LOOKS         the day colour grade (W5.3; EMBERCROWN-WORLD.md 6.5): the open-sky looks of the
+//                       darkness texture, mixed from the palette toward ink (render/atmos.js picks one)
 
 export const PAL = Object.freeze({
   // cool neutrals: outlines, night, rock, the Hollow
@@ -121,3 +123,22 @@ export function rgbOf(hex) {
 }
 /** 'rgba(...)' of a palette colour at alpha a (cached by the caller where it matters). */
 export function rgba(hex, a) { const [r, g, b] = rgbOf(hex); return `rgba(${r},${g},${b},${a})`; }
+
+// ---- The colour grade (W5.3; EMBERCROWN-WORLD.md 6.5) ----------------------------------------------------
+// The open-sky colour of the darkness texture (render/light.js) through the day. A look is
+// { id, rgb, amb, floor }: rgb the darkness colour over open sky (a palette colour mixed toward ink, so
+// the tint never lifts the shadows), amb the sky level 0-3 it stands for (alpha from light.js DARK_ALPHA),
+// floor the least darkness alpha over open sky (a band value of light.js LIGHT_BANDS, so the tint is flat,
+// not dithered). render/atmos.js gradeOf picks the look from the hour, the season and the cloud; the look
+// index is the light texture's rebuild key, so the grade costs nothing per frame.
+const mixInk = (hex, k) => { const a = rgbOf(hex), b = rgbOf(P.ink); return Object.freeze([0, 1, 2].map((j) => Math.round(a[j] * (1 - k) + b[j] * k))); };
+export const GRADE_LOOKS = Object.freeze([
+  Object.freeze({ id: 'night', rgb: Object.freeze([10, 12, 34]), amb: 0.85, floor: 0 }),   // night blue (the darkness colour before W5.3)
+  Object.freeze({ id: 'predawn', rgb: mixInk(P.plum0, 0.35), amb: 1.25, floor: 0 }),        // pre-dawn violet
+  Object.freeze({ id: 'dawn', rgb: mixInk(P.rose, 0.45), amb: 2, floor: 0 }),               // dawn rose
+  Object.freeze({ id: 'day', rgb: Object.freeze([10, 12, 34]), amb: 3, floor: 0 }),         // morning and noon: no darkness
+  Object.freeze({ id: 'golden', rgb: mixInk(P.orange, 0.2), amb: 3, floor: 50 }),           // golden hour (amber)
+  Object.freeze({ id: 'dusk', rgb: mixInk(P.plum1, 0.45), amb: 2, floor: 0 }),              // dusk plum
+  Object.freeze({ id: 'overcast', rgb: mixInk(P.slate1, 0.3), amb: 3, floor: 50 }),         // overcast day: slate
+  Object.freeze({ id: 'gloom', rgb: mixInk(P.slate1, 0.45), amb: 2, floor: 0 }),            // dawn and dusk under cloud
+]);

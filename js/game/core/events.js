@@ -38,6 +38,9 @@ export const EVENTS = Object.freeze({
   tamed: ['colId', 'animId'],        // an animal was tamed (K's animals)
   gemFound: ['i', 'gem'],            // a gem vein was uncovered (B's terrain, like oreFound)
   researched: ['tech'],              // a tech was learned (K's research)
+  // Stage W5 (EMBERCROWN-WORLD.md 6.2; emitted by world/weather.js only while CLIMATE2 is on)
+  forecast: ['k', 'arrive', 'leave', 'from'], // a storm or blizzard front is forecast (24 h ahead of its arrival)
+  lightning: ['i', 'rod'],                    // a strike at tile i; rod = true when a lightning rod took it
 });
 export const EVENT_NAMES = Object.freeze(Object.keys(EVENTS));
 

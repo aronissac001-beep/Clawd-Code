@@ -34,3 +34,9 @@ export const HISTORY = true;
 // and civ ethics. Entry points only: a hold that carries the data reads its save, whatever this says (G31). On since
 // W4.8 (the w4 gate, which re-baselined the legacy hashes to tools/out/baseline-w4.json); before it ?peoples=1.
 export const PEOPLES2 = true;
+
+// CLIMATE2: weather fronts and climate effects (EMBERCROWN-WORLD.md 6.2, Stage W5): js/game/world/weather.js record v2
+// (fronts, forecast, storms, blizzards, fog, heat waves, ash fall, lightning, surges, wind-driven fire, snow speed).
+// Off until W5.9 (the w5 gate, which re-baselines the legacy hashes); before it the debug URL ?climate=1
+// (js/main.js boot -> weather.js setClimate2). A hold whose weather record is v2 keeps it, whatever this says.
+export const CLIMATE2 = false;

@@ -109,6 +109,7 @@ const FILES = [
   './js/engine/loop.js',
   './js/engine/particles.js',
   './js/engine/render/atlas.js',
+  './js/engine/render/atmos.js',
   './js/engine/render/config.js',
   './js/engine/render/entities.js',
   './js/engine/render/fluids.js',

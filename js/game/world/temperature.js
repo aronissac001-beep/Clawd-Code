@@ -24,6 +24,9 @@
 //   the outdoor base changes (the hour a night starts or ends and the season turn: always a multiple
 //   of 600 ticks). So both caches always equal tempRebuild(s) of the saved state.
 //   Read it through terrain.tempAt(s, i).
+//   W5.1 (EMBERCROWN-WORLD.md 6.2): the front kinds bring their offsets through weatherOffset (blizzard -10, heat wave
+//   +8; cold snap -15 as before), and a v2 weather record adds the wind chill (weather.windChill: -3 above wind 160).
+//   The chill is a function of the saved record only; weather.js sets the temperature flag on the hour it changes.
 //
 // Levels (Stage Z1 E4; EMBERCROWN-FORTRESS.md 2.6). At D > 1 the base of a voxel reads its cover and its
 // band (js/data/levels.js): cover 0 (open sky) is outdoor; cover 1 / 2 / 3+ blends outdoor toward the band's
@@ -46,7 +49,7 @@ import { structDef, sizeOf } from './defs.js';
 import { occRebuild, walkRebuild, depthRebuild } from './pass.js';
 import { roomsBuild } from './rooms.js';
 import { isBurning } from './fuel.js';
-import { weatherOffset, seasonBase } from './weather.js';
+import { weatherOffset, seasonBase, windChill } from './weather.js';
 import { TEMP as BAL } from '../../data/balance.js';
 
 /** Tuning: read from js/data/balance.js TEMP (G's numbers), with the doc values as the fallback. */
@@ -64,7 +67,7 @@ export const ICE = Object.freeze({ def: 'icehouse', depth: 8, under: -2, stocked
  * greenvale row, which is TEMP.SEASON exactly), the night, and with the colony state `s` the weather offset too.
  */
 export function outdoorTemp(tick, s = null) {
-  return seasonBase(s, tick) + (phaseOf(tick) === 'night' ? TEMP.NIGHT : 0) + (s ? weatherOffset(s, tick) : 0);
+  return seasonBase(s, tick) + (phaseOf(tick) === 'night' ? TEMP.NIGHT : 0) + (s ? weatherOffset(s, tick) + windChill(s) : 0);
 }
 /** The band row of level z (C5 v3 levelBand). */
 export const levelBand = (z) => bandOfRel(z - zS);

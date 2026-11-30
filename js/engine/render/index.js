@@ -54,6 +54,7 @@ import { EntityLayer } from './entities.js';
 import { OverlayLayer } from './overlays.js';
 import { ThreatLayer } from './threat.js';
 import { WeatherLayer } from './weather.js';
+import { ATMOS } from './atmos.js';
 import { seasonOf } from '../../game/core/time.js';
 import { installColonySounds } from '../audio.js';
 
@@ -176,6 +177,7 @@ export class Renderer {
 
   setState(s, opts = {}) {
     this.state = s; kitState = s;
+    ATMOS.reset();
     this.pal = BIOMES[opts.biome || s.biome || 'greenvale'] || BIOMES.greenvale;
     her = opts.heraldry || s.heraldry || DEFAULT_HER;
     oldEntries.clear(); FOOT.clear();
@@ -334,6 +336,9 @@ export class Renderer {
     SP.spriteFrame();
     SP.EMIS.length = 0;
     const sky = this.light.ambOverride !== null ? this.light.ambOverride : ambientOf(s.tick);
+    // The atmosphere director (EMBERCROWN-WORLD.md 6.4): one update per frame from the colony (not the level view); W5.4-W5.7 read ctx.atmos.
+    ATMOS.update(this.state || s, this.time, this.d3 ? this.viewZ - zS : 0, z, this.settings);
+    ctx.atmos = ATMOS.out;
     ctx.carve = sky < 2.9;
     this.particles.reduced = !!this.settings.reduceMotion;
     if (!lod.calm) this.particles.update(dt);

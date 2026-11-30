@@ -59,6 +59,7 @@ import { def } from '../core/content.js';
 import { damage } from '../people/health.js';
 import { compOf, linkRow, linkHAt } from '../world/regions.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
+import { moveSpeedPct } from '../world/weather.js';
 
 /** Tuning (moves to balance.js PATH, owner G). */
 export const PATH = Object.freeze({ BUDGET: 8000, VERT: 200, GOALS: 6 });
@@ -407,7 +408,10 @@ export function followPath(s, e, side = SIDE.COL) {
   if (!p || p.i < 0) return false;
   if (p.i >= p.tiles.length) { e.path = null; return false; }
   const walk = s.rt.walkCost, swim = side === SIDE.COL && canSwim(e);
-  const spd = speedHook ? Math.max(10, speedHook(s, e) | 0) : 100;
+  let spd = speedHook ? Math.max(10, speedHook(s, e) | 0) : 100;
+  // W5.1 (6.2): snow and mud slow outdoor walking; a speed factor here, never a path cost (the caches stay pure, F25)
+  const wp = moveSpeedPct(s, tileOfMover(e));
+  if (wp !== 100) spd = Math.max(10, ((spd * wp) / 100) | 0);
   let left = MOVE.base * spd;                       // budget x100 units
   let x = e.x | 0, y = e.y | 0;
   for (let guard = 0; guard < 4 && left > 0 && p.i < p.tiles.length; guard++) {

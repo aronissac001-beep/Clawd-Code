@@ -87,6 +87,7 @@ import { settingsAttrs, SETTINGS } from './game/save/settings.js';
 import { textToBlob, WORLD_KIND } from './game/save/codec.js';
 import { backupDue, dawnIndex, seasonKey, PERSIST_TEXT, MOVE_STEPS, MOVED_TEXT, promptOn, canTurnOffPrompt } from './game/save/backups.js';
 import { randomSeedText } from './engine/rng.js';
+import { setClimate2 } from './game/world/weather.js';
 
 export { onStorageAlert, readSettings, PERSIST_TEXT, MOVE_STEPS, MOVED_TEXT, promptOn, canTurnOffPrompt, colonyRoom, SETTINGS };
 
@@ -524,6 +525,7 @@ function installDebugHook() {
 function boot() {
   const params = new URLSearchParams(location.search);
   app.debug = params.has('debug');
+  if (params.get('climate') === '1') setClimate2(true); // CLIMATE2 debug URL (EMBERCROWN-WORLD.md 12.1)
   if (app.debug) installDebugHook();
   applySettings();
   onStorageAlert((kind, text) => {

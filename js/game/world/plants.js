@@ -34,7 +34,8 @@
 //   drought 40%); blighted tiles (L.blight >= 64) neither grow nor can be sown; an annual crop dies of
 //   frost when its tile is WORLD.weather.frostKillBelow degrees under its minTemp (a Deepcold field
 //   is lost unless it is harvested or roofed and warmed); `dark` plants (glowcaps) grow only on unlit
-//   tiles (rt.light 0).
+//   tiles (rt.light 0). W5.1: with a v2 weather record, a crop whose tile falls under its minTemp in Thaw or Highsun
+//   (a late frost: a cold snap or blizzard front) is set back FROST.perDay growth per day of frost.
 //   All writes go through terrain.js (setPlant / setGrowth).
 //   Regional climate (W2.4; EMBERCROWN-WORLD.md 6.2): growth keeps reading tempAt, which now follows the hold's
 //   climate, so the growing season is the days whose daytime base reaches WORLD.weather.climate.growMin:
@@ -66,16 +67,18 @@ import { W, H, N, D, PLANE, CW, CH, CLUSTER, CLUSTERS, TER, TER_FERTILE, ROOF, z
 import { seedOf } from '../core/rand.js';
 import { coverAt } from './vertical.js';
 import { onTileWrite } from './terrain.js';
-import { TICKS_PER_DAY } from '../core/time.js';
+import { TICKS_PER_DAY, seasonOf } from '../core/time.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
 import { plantDef, isTreeCode, plantCode, stoneId } from './defs.js';
 import { FL } from './pass.js';
 import { setPlant, setGrowth, tempAt } from './terrain.js';
 import { worldStage2 } from './worldrec.js';
-import { growthPct, growingSeasonOf, seasonBase } from './weather.js';
+import { growthPct, growingSeasonOf, seasonBase, weatherV2 } from './weather.js';
 import { WORLD, GEN3 } from '../../data/worldgen.js';
 import { installSeeps } from './seeps.js';
 
+/** W5.1 (EMBERCROWN-WORLD.md 6.2): growth a crop loses per day of frost (tile under its minTemp) in Thaw or Highsun. */
+export const FROST = Object.freeze({ perDay: 64 });
 /** Tuning (moves to balance.js WORLD with G). */
 export const GROW = Object.freeze({ seedPermille: 2, chopWork: 30, minChopWork: 10, halfGrown: 128, harvestWork: 12, sowWork: 8, regrowFrom: 0, darkMax: 1 });
 /**
@@ -215,6 +218,9 @@ export function plantsSystem(s) {
   const x0 = (c % CW) * CLUSTER, y0 = ((c / CW) | 0) * CLUSTER;
   const x1 = Math.min(W, x0 + CLUSTER), y1 = Math.min(H, y0 + CLUSTER);
   const L = s.L, st2 = worldStage2(), wPct = st2 ? growthPct(s) : 100, frost = WORLD.weather.frostKillBelow;
+  // W5.1: a frost after Thaw sets back tender crops (v2 weather only): FROST.perDay growth a day of frost, per visit
+  // a visit comes every n ticks, so it takes FROST.perDay * n / TICKS_PER_DAY on average (the remainder by a hash)
+  const late = st2 && seasonOf(s.tick) <= 1 && !!weatherV2(s), backN = late ? FROST.perDay * n : 0;
   const openSky = (i) => (D > 1 ? coverAt(s, i) === 0 : L.roof[i] === ROOF.OPEN);
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
@@ -228,6 +234,10 @@ export function plantsSystem(s) {
           const t = tempAt(s, i);
           if (t < d.minTemp) {
             if (st2 && d.kind === 'crop' && t < d.minTemp - frost) setPlant(s, i, 0, 0);   // killed by frost
+            else if (backN && d.kind === 'crop' && g > 0) {                                     // set back (W5.1)
+              const back = Math.floor((backN + (hashT(i, s.tick ^ 0x2f1e7a5b) % TICKS_PER_DAY)) / TICKS_PER_DAY);
+              if (back) setGrowth(s, i, g > back ? g - back : 0);
+            }
             continue;
           }
         }
