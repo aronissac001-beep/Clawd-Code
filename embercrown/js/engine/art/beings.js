@@ -6,8 +6,9 @@
 //   foeSprite(kind, frame, flip)      kind: raider id ('husk', 'gloom_hound', 'delver', 'gloomwyrm', 'colossus')
 //                                     or the old unit names ('husk', 'hound', 'shade', 'knight'); frame 0 idle,
 //                                     1-2 walk, 3 strike. 24 x 24 px (bosses 32 x 32), anchor at the feet.
-//   animalSprite(kind, frame, flip)   'hen' | 'goat' | 'wolf' (others: a generic beast)
-//   treeSprite(kind, v, stage)        'oak' | 'pine'; v 0-2 (shape variant); stage 0 sapling, 1 young, 2 grown
+//   animalSprite(kind, frame, flip)   'hen' | 'goat' | 'wolf' ... (W6.1: the 17 biome and stock kinds; others: the wolf)
+//   treeSprite(kind, v, stage)        TREE_KINDS: 'oak' | 'pine' | W6.1 'birch' | 'yew' | 'willow' | 'cedar' | 'alder' |
+//                                     'bellcap' (others: oak); v 0-2 (shape variant); stage 0 sapling, 1 young, 2 grown
 //   bushSprite(v, ripe)               a berry bush (berries when ripe)
 //   cropSprite(kind, stage)           'hearthroot' (others: a generic leafy crop); stage 0-2
 //   stageOf(growth)                   growth (0-255) -> stage 0-2
@@ -270,8 +271,12 @@ export function animalSprite(kind, frame = 0, flip = false) {
     if (flip) { p.g.translate(24, 0); p.g.scale(-1, 1); }
     ANIMALS[k](p, f);
     if (flip) p.g.setTransform(1, 0, 0, 1, 0, 0);
-  }, { after: (p) => p.shadow(12, 21, k === 'hen' || k === 'hare' || k === 'beetle' ? 3 : k === 'ox' ? 8 : 5, 1.2, 8) });
+  }, { after: (p) => p.shadow(12, 21, SMALL.has(k) ? 3 : k === 'ox' || k === 'longhorn' || k === 'tundra_elk' || k === 'mule' ? 8 : 5, 1.2, 8) });
 }
+/** Kinds with a small contact shadow. */
+const SMALL = new Set(['hen', 'hare', 'beetle', 'heron', 'ash_beetle', 'mere_eel', 'moor_grouse', 'fen_toad', 'cave_cricket', 'salt_lizard', 'hawk', 'cat', 'beehive']);
+/** True when an animal kind has its own sprite (an unknown kind draws the wolf). */
+export const animalDrawn = (kind) => Object.prototype.hasOwnProperty.call(ANIMALS, kind);
 const ANIMALS = {
   hen(p, f) {
     const st = f === 1 || f === 2;
@@ -344,6 +349,125 @@ const ANIMALS = {
     p.ellipse(12, 15, 4.5, 4, P.night); p.vl(12, 11, 8, P.ink); p.px(10, 13, P.teal); p.px(14, 13, P.teal); p.px(11, 12, P.slate2);
     p.rect(11, 9, 3, 2, P.night); p.px(10, 8, P.slate1); p.px(14, 8, P.slate1);
   },
+  // ---- W6.1: stock and the wild life of the region biomes (EMBERCROWN-WORLD.md 5 P2 row 11) ----
+  longhorn(p, f) { // a rangy red-brown steer with long pale horns swept out sideways
+    const st = f === 1 ? 1 : f === 2 ? -1 : 0, r = RAMP.wood;
+    for (const x of [4 + st, 7 - st, 15 + st, 18 - st]) p.rect(x, 16, 2, 4, r[0]);
+    p.rect(3, 10, 18, 7, r[1]); p.hl(3, 10, 18, r[2]); p.hl(3, 16, 18, r[0]); p.dither(5, 11, 6, 4, P.bone, 5);
+    p.rect(19, 9, 4, 5, r[1]); p.hl(19, 9, 4, r[2]); p.px(21, 11, P.ink); p.rect(22, 12, 2, 2, P.peach);
+    p.hl(13, 7, 6, P.bone); p.px(12, 6, P.bone); p.hl(22, 7, 2, P.bone); p.px(24, 6, P.mist); p.line(2, 11, 1, 15, r[0]);
+  },
+  mule(p, f) { // a grey-brown mule: long ears, a dark mane and a pale muzzle
+    const st = f === 1 ? 1 : f === 2 ? -1 : 0;
+    for (const x of [5 + st, 8 - st, 15 + st, 17 - st]) p.rect(x, 15, 2, 5, P.stone0);
+    p.rect(4, 9, 15, 7, P.stone1); p.hl(4, 9, 15, P.mist); p.hl(4, 15, 15, P.stone0);
+    p.rect(18, 5, 4, 6, P.stone1); p.rect(20, 9, 3, 3, P.mist); p.px(20, 7, P.ink); p.vl(18, 1, 4, P.stone1); p.vl(20, 1, 4, P.stone0);
+    p.hl(13, 8, 6, P.umber0); p.line(3, 10, 2, 15, P.umber0);
+  },
+  dog(p, f) { // a lean tan hound with a dark saddle and a raised tail
+    const st = f === 1 ? 1 : f === 2 ? -1 : 0;
+    for (const x of [7 + st, 9 - st, 14 + st, 16 - st]) p.rect(x, 16, 1, 4, P.umber2);
+    p.rect(7, 12, 11, 4, P.tan); p.hl(7, 12, 11, P.sand); p.rect(9, 12, 6, 2, P.umber1);
+    p.rect(17, 9, 4, 4, P.tan); p.hl(17, 9, 4, P.sand); p.px(19, 10, P.ink); p.rect(21, 11, 2, 2, P.tan); p.px(22, 11, P.ink);
+    p.px(17, 8, P.umber1); p.vl(17, 9, 2, P.umber1); p.line(6, 12, 4, 9, P.tan);
+  },
+  cat(p, f) { // a small grey tabby: stripes, pointed ears, a curled tail
+    const st = f === 1 || f === 2;
+    p.rect(9, 17, 1, 3, P.slate1); p.rect(14 - (st ? 1 : 0), 17, 1, 3, P.slate1);
+    p.ellipse(12, 15.5, 4.5, 2.5, P.slate2); for (const x of [10, 12, 14]) p.vl(x, 14, 2, P.slate1);
+    p.rect(15, 11, 4, 4, P.slate2); p.px(15, 10, P.slate2); p.px(18, 10, P.slate2); p.px(16, 12, P.gold); p.px(18, 12, P.gold);
+    p.line(8, 15, 6, 12, P.slate2); p.px(7, 11, P.slate1);
+  },
+  beehive(p, f) { // a straw skep on a stand, a few bees about it
+    p.rect(8, 18, 8, 2, P.umber1); p.vl(9, 18, 2, P.umber0); p.vl(14, 18, 2, P.umber0);
+    p.ellipse(12, 13, 5, 5, P.tan); for (let y = 9; y < 18; y += 2) p.hl(7 + (y > 11 ? 0 : 1), y, y > 11 ? 10 : 8, P.umber3); p.hl(9, 9, 5, P.sand);
+    p.rect(11, 16, 3, 2, P.umber0);
+    for (const [x, y] of [[5 + (f & 1), 9], [18, 7 + (f & 1)], [16 - (f & 1), 4]]) { p.px(x, y, P.gold); p.px(x + 1, y, P.ink); }
+  },
+  heron(p, f) { // a tall grey wader: long legs and neck, a dagger bill
+    const st = f === 1 || f === 2;
+    p.vl(11, 14, 6, P.slate1); p.vl(13 + (st ? 1 : 0), 14, 6, P.slate1);
+    p.ellipse(11, 12, 4.5, 2.5, P.slate3); p.hl(8, 11, 6, P.mist); p.hl(7, 13, 3, P.slate2);
+    p.vl(14, 6, 5, P.mist); p.px(15, 10, P.mist); p.rect(14, 5, 2, 2, P.mist); p.px(15, 5, P.ink); p.hl(16, 6, 3, P.gold); p.hl(13, 4, 2, P.ink);
+  },
+  ash_beetle(p, f) { // a squat cinder beetle: ash-grey shell with ember seams
+    const st = f & 1;
+    for (let k = 0; k < 3; k++) { p.line(9, 15 + k * 2, 6, 17 + k * 2 + st, P.ink); p.line(15, 15 + k * 2, 18, 17 + k * 2 + (st ^ 1), P.ink); }
+    p.ellipse(12, 16, 5, 3.5, P.slate1); p.vl(12, 13, 7, P.ember1); p.px(10, 14, P.slate2); p.px(14, 15, P.ember0); p.px(10, 17, P.orange);
+    p.rect(11, 11, 3, 2, P.slate0); p.px(10, 10, P.slate2); p.px(14, 10, P.slate2);
+  },
+  tundra_elk(p, f) { // a heavy shaggy elk: pale mane, broad palmed antlers
+    const st = f === 1 ? 1 : f === 2 ? -1 : 0;
+    for (const x of [5 + st, 8 - st, 15 + st, 17 - st]) p.rect(x, 15, 2, 5, P.umber1);
+    p.rect(4, 9, 15, 7, P.umber2); p.hl(4, 9, 15, P.umber3); p.hl(4, 15, 15, P.umber1); p.rect(14, 9, 5, 7, P.tan); p.dither(14, 13, 5, 3, P.mist, 6);
+    p.rect(18, 6, 4, 6, P.umber2); p.px(20, 8, P.ink); p.rect(21, 10, 2, 2, P.umber1);
+    p.hl(15, 3, 4, P.bone); p.vl(15, 1, 2, P.bone); p.vl(17, 2, 1, P.bone); p.hl(20, 3, 4, P.bone); p.vl(23, 1, 2, P.bone); p.vl(21, 2, 1, P.bone);
+    p.vl(18, 4, 2, P.bone); p.vl(21, 4, 2, P.bone);
+  },
+  steppe_pony(p, f) { // a stocky dun pony: dark mane and tail, a dorsal stripe
+    const st = f === 1 ? 1 : f === 2 ? -1 : 0;
+    for (const x of [6 + st, 8 - st, 15 + st, 17 - st]) p.rect(x, 15, 2, 5, P.umber1);
+    p.rect(5, 10, 14, 6, P.tan); p.hl(5, 10, 14, P.sand); p.hl(5, 15, 14, P.umber3); p.hl(6, 10, 12, P.umber2);
+    p.rect(17, 5, 4, 7, P.tan); p.rect(20, 8, 3, 3, P.tan); p.px(19, 7, P.ink); p.px(22, 10, P.umber1);
+    p.vl(16, 5, 6, P.umber0); p.px(17, 4, P.umber0); p.line(4, 11, 2, 16, P.umber0); p.vl(3, 12, 4, P.umber1);
+  },
+  mere_eel(p, f) { // a dark slick eel in an S on the mud
+    const w = f & 1;
+    p.line(4, 17 - w, 8, 15 + w, P.slate0); p.line(8, 15 + w, 13, 17 - w, P.slate0); p.line(13, 17 - w, 18, 15 + w, P.slate0);
+    p.line(4, 16 - w, 8, 14 + w, P.leaf); p.line(8, 14 + w, 13, 16 - w, P.leaf); p.line(13, 16 - w, 18, 14 + w, P.leaf);
+    p.rect(18, 14 + w, 3, 2, P.leaf); p.px(20, 14 + w, P.gold); p.px(3, 17 - w, P.slate1);
+  },
+  moor_grouse(p, f) { // a plump speckled russet bird with a red brow
+    const st = f === 1 || f === 2;
+    p.vl(11, 18, 2, P.umber2); p.vl(13, 18 - (st ? 1 : 0), 2, P.umber2);
+    p.ellipse(12, 15, 5, 3.5, P.umber2); p.hl(9, 12, 6, P.umber3); for (const [x, y] of [[9, 15], [12, 14], [14, 16], [11, 17]]) p.px(x, y, P.bone);
+    p.rect(15, 11, 3, 3, P.umber2); p.px(16, 11, P.danger); p.px(17, 12, P.ink); p.px(18, 13, P.slate1); p.rect(6, 13, 2, 3, P.umber0);
+  },
+  fen_toad(p, f) { // a squat warty mud-green toad, gold eyes
+    const j = f === 1 ? 1 : 0;
+    p.ellipse(12, 17 - j, 5, 3, P.moss1); p.hl(8, 15 - j, 8, P.moss2); p.px(9, 16 - j, P.umber2); p.px(13, 17 - j, P.umber2); p.px(15, 16 - j, P.umber2);
+    p.rect(7, 18, 3, 2, P.moss0); p.rect(14, 18, 3, 2, P.moss0); p.px(10, 14 - j, P.gold); p.px(14, 14 - j, P.gold); p.hl(10, 19 - j, 4, P.tan);
+  },
+  cave_cricket(p, f) { // a knot of pale long-legged crickets
+    const o = f & 1;
+    for (const [x, y] of [[7, 16], [12, 14 + o], [16, 17 - o], [10, 19]]) {
+      p.rect(x, y, 3, 2, P.stone1); p.px(x + 2, y, P.mist); p.line(x, y + 1, x - 2, y - 2 + o, P.stone0); p.line(x + 1, y + 1, x + 3, y - 1, P.stone0); p.px(x + 3, y + 1, P.ink);
+    }
+  },
+  salt_lizard(p, f) { // a pale sand lizard, splayed legs and a long tail
+    const st = f & 1;
+    p.line(3, 18, 8, 16, P.sand); p.ellipse(12, 16, 4.5, 1.8, P.sand); p.hl(9, 15, 6, P.bone); p.px(11, 16, P.tan); p.px(13, 16, P.tan);
+    p.rect(16, 15, 3, 2, P.sand); p.px(18, 15, P.ink);
+    p.line(10, 17, 8 - st, 19, P.tan); p.line(14, 17, 16 + st, 19, P.tan); p.line(10, 15, 8 + st, 13, P.tan); p.line(14, 15, 16 - st, 13, P.tan);
+  },
+  rock_goat(p, f) { // a sure-footed grey goat: a dark beard and thick ridged horns curled back
+    const st = f === 1 ? 1 : f === 2 ? -1 : 0;
+    p.rect(7 + st, 16, 2, 4, P.slate1); p.rect(10 - st, 16, 2, 4, P.slate2); p.rect(14 + st, 16, 2, 4, P.slate1); p.rect(16 - st, 16, 2, 4, P.slate2);
+    p.rect(6, 11, 13, 6, P.slate3); p.hl(6, 11, 13, P.mist); p.hl(6, 16, 13, P.slate2); p.dither(7, 12, 8, 4, P.slate2, 5);
+    p.rect(17, 7, 4, 5, P.slate3); p.px(19, 9, P.ink); p.vl(20, 12, 3, P.slate0);
+    p.line(17, 6, 14, 5, P.stone0); p.line(14, 5, 13, 8, P.stone0); p.line(19, 6, 16, 4, P.stone1); p.px(15, 5, P.stone1);
+  },
+  pack_wolf(p, f) { // a rangy dark wolf of the pine country: a frosted ruff, low head
+    const st = f === 1 ? 1 : f === 2 ? -1 : 0, r = RAMP.cold;
+    p.rect(6 + st, 16, 2, 4, r[0]); p.rect(9 - st, 16, 2, 4, r[1]); p.rect(14 + st, 16, 2, 4, r[0]); p.rect(16 - st, 16, 2, 4, r[1]);
+    p.rect(5, 11, 13, 6, r[1]); p.hl(5, 11, 13, r[2]); p.hl(5, 16, 13, r[0]); p.rect(14, 10, 4, 6, P.slate3); p.dither(14, 10, 4, 6, P.frost, 6);
+    p.rect(17, 10, 5, 4, r[1]); p.hl(17, 10, 5, r[3]); p.rect(21, 12, 2, 2, r[1]); p.px(19, 11, P.gold); p.px(22, 13, P.ink);
+    p.px(18, 9, r[1]); p.px(20, 9, r[1]); p.line(4, 12, 1, 16, r[1]); p.px(1, 16, P.frost);
+  },
+  marsh_boar(p, f) { // a mud-caked boar: dark bristles, a pale mud line, long tusks
+    const st = f === 1 ? 1 : f === 2 ? -1 : 0, r = RAMP.darkwood;
+    for (const x of [6 + st, 9 - st, 14 + st, 16 - st]) p.rect(x, 16, 2, 4, P.umber3);
+    p.ellipse(11, 12.5, 7.5, 4, r[0]); for (let x = 5; x < 16; x += 2) p.px(x, 8 + ((x >> 1) & 1), P.moss0); p.hl(6, 10, 9, r[1]);
+    p.dither(5, 14, 12, 3, P.umber3, 7); p.rect(17, 10, 5, 5, r[0]); p.rect(21, 12, 2, 2, P.umber3); p.px(19, 11, P.danger);
+    p.vl(22, 13, 3, P.bone); p.px(23, 13, P.bone); p.line(4, 11, 3, 13, r[0]);
+  },
+  hawk(p, f) { // a hawk on the wing (walk frames flap): barred brown wings, a hooked gold beak
+    const up = f === 1 || f === 3;
+    p.ellipse(12, 12, 2.5, 4, P.umber2); p.vl(12, 9, 6, P.umber3); p.rect(11, 16, 3, 3, P.umber1); p.hl(11, 18, 3, P.tan);
+    if (up) { p.line(10, 11, 3, 6, P.umber1); p.line(14, 11, 21, 6, P.umber1); p.line(10, 12, 4, 8, P.umber2); p.line(14, 12, 20, 8, P.umber2); }
+    else { p.line(10, 12, 2, 13, P.umber1); p.line(14, 12, 22, 13, P.umber1); p.hl(4, 12, 6, P.umber2); p.hl(15, 12, 6, P.umber2); p.px(5, 13, P.tan); p.px(19, 13, P.tan); }
+    p.rect(11, 6, 3, 3, P.umber2); p.px(13, 7, P.ink); p.px(14, 8, P.gold);
+  },
 };
 
 // ---- Plants -------------------------------------------------------------------------------------------
@@ -373,10 +497,16 @@ function clusters(p, list, r) {
 const LEAF = [P.moss0, P.moss1, P.moss2, P.moss3];
 const NEEDLE = [P.moss0, P.moss0, P.moss1, P.moss2];
 /** A tree (cached). Grown oak: 28 x 32 px, the trunk base at the anchor (the tile centre, a little low). */
+/** The tree looks, in cache-slot order (oak and pine keep their slots). */
+export const TREE_KINDS = Object.freeze(['oak', 'pine', 'birch', 'yew', 'willow', 'cedar', 'alder', 'bellcap']);
+const YEW = [P.night, P.moss0, P.leaf, P.moss1];
+const ALDER = [P.moss0, P.moss1, P.leaf, P.moss2];
+const BIRCH = [P.moss1, P.moss2, P.moss3, P.moss3];
 export function treeSprite(kind = 'oak', v = 0, stage = 2) {
-  const pine = kind === 'pine', vv = v % 3, st = Math.max(0, Math.min(2, stage | 0));
-  const key = skey('tree', (pine ? 9 : 0) + vv * 3 + st), hit = peek(key);
+  const ki = Math.max(0, TREE_KINDS.indexOf(kind)), pine = ki === 1, vv = v % 3, st = Math.max(0, Math.min(2, stage | 0));
+  const key = skey('tree', ki * 9 + vv * 3 + st), hit = peek(key);
   if (hit) return hit;
+  if (ki >= 2) return bake(key, 28, 34, 14, 31, (p) => TREES2[TREE_KINDS[ki]](p, vv, st, [0.45, 0.72, 1][st]));
   return bake(key, 28, 34, 14, 31, (p) => {
     const s = [0.45, 0.72, 1][st];
     const tr = RAMP.darkwood;
@@ -408,6 +538,55 @@ export function treeSprite(kind = 'oak', v = 0, stage = 2) {
     clusters(p, shapes[vv].map(([x, y, r]) => [x, y, Math.max(2, r)]), LEAF);
   });
 }
+/** W6.1 tree looks (EMBERCROWN-WORLD.md 5 P2 row 10): (p, v, stage, scale); the trunk base at (14, 31). */
+const TREES2 = {
+  birch(p, vv, st, s) { // a slender white trunk with dark marks, a light airy crown
+    const th = Math.round(12 * s) + 3, top = 31 - th;
+    p.rect(13, top, 2, th, P.mist); p.vl(13, top, th, P.bone);
+    for (let y = top + 2; y < 31; y += 3) p.px(13 + ((y >> 1) & 1), y, P.ink);
+    const R = (a) => Math.max(2, a * s);
+    clusters(p, [[14, top - R(3), R(5)], [10 - vv, top - R(6), R(4)], [18 + (vv & 1), top - R(7), R(4)], [14, top - R(10), R(4)]], BIRCH);
+  },
+  yew(p, vv, st, s) { // a short thick trunk under a dense, dark, rounded crown
+    const tr = RAMP.darkwood, th = Math.round(5 * s) + 2, top = 31 - th;
+    p.rect(12, top, 4, th, tr[1]); p.vl(12, top, th, tr[2]); p.vl(15, top, th, tr[0]);
+    const R = (a) => Math.max(2, a * s);
+    clusters(p, [[14, top - R(5), R(9)], [9 + vv, top - R(9), R(6)], [19 - vv, top - R(9), R(6)], [14, top - R(13), R(6)]], YEW);
+    if (st === 2) for (const [x, y] of [[9, top - 6], [17, top - 4], [13, top - 11]]) p.px(x + vv, y, P.danger);   // red arils
+  },
+  willow(p, vv, st, s) { // a leaning trunk and long drooping strands to the ground
+    const tr = RAMP.darkwood, th = Math.round(8 * s) + 2, top = 31 - th;
+    p.rect(13, top, 3, th, tr[1]); p.vl(13, top, th, tr[2]);
+    const R = (a) => Math.max(2, a * s);
+    clusters(p, [[14, top - R(5), R(8)], [9, top - R(4), R(5)], [19, top - R(4), R(5)]], LEAF);
+    const n = st === 2 ? 9 : st === 1 ? 6 : 3, w = Math.round(9 * s);
+    for (let k = 0; k < n; k++) { const x = 14 - w + Math.round((k * 2 * w) / Math.max(1, n - 1)), y0 = top - Math.round(6 * s), len = Math.round((8 + ((k + vv) % 3) * 2) * s); p.vl(x, y0, len, k & 1 ? P.moss2 : P.moss3); }
+  },
+  cedar(p, vv, st, s) { // a tall reddish trunk with flat layered tiers of blue-green
+    const th = Math.round(8 * s) + 3, top = 31 - th;
+    p.rect(13, top, 3, th, P.umber2); p.vl(13, top, th, P.umber3); p.vl(15, top, th, P.umber1);
+    const tiers = st + 2;
+    for (let k = 0; k < tiers; k++) {
+      const y = top - k * Math.round(5 * s + 1), w = Math.round((12 - k * 2.5) * s) + 2 + (k === 1 ? vv - 1 : 0);
+      p.rect(14 - w, y - 2, w * 2, 3, P.leaf); p.hl(14 - w, y - 2, w * 2, P.moss2); p.hl(14 - w + 1, y, w * 2 - 2, P.moss0);
+      p.px(14 - w - 1, y - 1, P.leaf); p.px(14 + w, y - 1, P.moss0);
+    }
+  },
+  alder(p, vv, st, s) { // a dark-barked tree with a narrow, dark green oval crown
+    const tr = RAMP.darkwood, th = Math.round(8 * s) + 2, top = 31 - th;
+    p.rect(13, top, 3, th, tr[0]); p.vl(13, top, th, tr[1]);
+    const R = (a) => Math.max(2, a * s);
+    clusters(p, [[14, top - R(5), R(6)], [11 + vv, top - R(10), R(5)], [17 - (vv & 1), top - R(11), R(5)], [14, top - R(15), R(4)]], ALDER);
+    if (st === 2) for (const [x, y] of [[10, top - 5], [18, top - 8]]) { p.px(x, y, P.umber1); p.px(x, y + 1, P.umber0); }   // catkins
+  },
+  bellcap(p, vv, st, s) { // a giant cavern fungus: a pale ribbed stalk under a wide bell of a cap
+    const th = Math.round(12 * s) + 3, top = 31 - th, w = Math.round(9 * s) + 2;
+    p.rect(13, top, 3, th, P.mist); p.vl(13, top, th, P.bone); p.vl(15, top, th, P.slate2); p.hl(12, 30, 5, P.slate3);
+    for (let j = 0; j < Math.round(6 * s) + 2; j++) { const hw = Math.max(2, w - Math.round(((Math.round(6 * s) + 1 - j) * w) / (Math.round(6 * s) + 3))); p.hl(14 - hw, top - j, hw * 2, j === 0 ? P.slate1 : j & 1 ? P.plum1 : P.plum0); }
+    p.hl(14 - w, top, w * 2, P.slate1); for (let x = 14 - w + 1; x < 14 + w; x += 2) p.px(x, top + 1, P.teal);
+    p.px(11 + vv, top - 3, P.violet); p.px(16, top - 2, P.violet);
+  },
+};
 /** A berry bush (cached): a low cluster with red berries when ripe. */
 export function bushSprite(v = 0, ripe = true) {
   const key = skey('bush', (v % 3) * 2 + (ripe ? 1 : 0)), hit = peek(key);
@@ -424,7 +603,9 @@ export function bushSprite(v = 0, ripe = true) {
  * herb (a bushy clump, white flowers), glowcap (teal caps that glow, on cave moss), berry (a bush
  * with red berries), apple (a young fruit tree with red apples); other ids: a generic leafy crop.
  */
-export const CROP_KINDS = Object.freeze(['hearthroot', 'grain', 'greens', 'flax', 'herb', 'glowcap', 'berry', 'apple']);
+export const CROP_KINDS = Object.freeze(['hearthroot', 'grain', 'greens', 'flax', 'herb', 'glowcap', 'berry', 'apple',
+  // W6.1 (append only): the biome plants and the five new crops
+  'thornbush', 'saltgrass', 'sedge', 'heather', 'reedmace', 'cloudberry', 'seakale', 'cinderweed', 'emberbloom', 'barley', 'turnip', 'woad', 'madder', 'hops']);
 export function cropSprite(kind = 'hearthroot', stage = 2) {
   const st = Math.max(0, Math.min(3, stage | 0));
   const kn = CROP_KINDS.includes(kind) ? kind : 'generic';
@@ -435,6 +616,7 @@ export function cropSprite(kind = 'hearthroot', stage = 2) {
     const leaf = (x, y, dx, hgt, c, tip) => { for (let k = 0; k < hgt; k++) p.px(x + Math.round((dx * k) / hgt), y - k, k === hgt - 1 && tip ? tip : c); };
     // the mound (cave moss for glowcaps)
     if (kn === 'glowcap') { p.rect(3, 12 + Y, 10, 2, P.moss0); p.hl(4, 11 + Y, 8, P.moss1); }
+    else if (kn === 'emberbloom' || kn === 'cinderweed') { p.rect(3, 12 + Y, 10, 2, P.slate0); p.hl(4, 11 + Y, 8, P.slate1); p.px(6, 12 + Y, P.ember0); }
     else { p.rect(3, 12 + Y, 10, 2, P.umber1); p.hl(4, 11 + Y, 8, P.umber2); p.px(5, 11 + Y, P.umber3); p.px(10, 13 + Y, P.umber0); }
     const b = 11 + Y;
     if (st === 0) { // sprouts (glowcap: pinhead caps)
@@ -484,7 +666,7 @@ export function cropSprite(kind = 'hearthroot', stage = 2) {
         if (ripe) { p.px(6, b - 1, P.danger); }
         return;
       }
-      default: break;
+      default: if (CROPS2[kn]) { CROPS2[kn](p, st, b, h, ripe, leaf); return; } break;
     }
     // hearthroot and the generic leafy crop
     const ember = kind === 'hearthroot' && st >= 2 ? P.orange : null;
@@ -497,6 +679,70 @@ export function cropSprite(kind = 'hearthroot', stage = 2) {
     if (kn === 'generic' && st >= 2) { p.px(4, b - 7, ripe ? P.gold : P.moss3); p.px(12, b - 7, ripe ? P.gold : P.moss3); p.px(8, b - 9, ripe ? P.gold : P.moss3); }
   });
 }
+
+/** W6.1 crop and wild-plant looks: (p, stage 1-3, base y, height, ripe, leaf(x, y, dx, h, c, tip)). */
+const CROPS2 = {
+  thornbush(p, st, b, h, ripe) { // a tangle of dark thorny stems, blue-black sloes when ripe
+    const r = st === 1 ? 3 : 5;
+    p.ellipse(8, b - r, r + 1, r, P.moss0); p.dither(8 - r, b - 2 * r, 2 * r + 1, 2 * r, P.moss1, 7);
+    for (const [x, y] of [[4, b - 3], [11, b - 5], [7, b - 2 * r + 1], [12, b - 2]]) p.px(x, y, P.umber2);
+    if (st >= 2) for (const [x, y] of [[5, b - 5], [9, b - 7], [11, b - 3]]) { p.px(x, y, ripe ? P.deep : P.moss3); if (ripe) p.px(x, y - 1, P.slate2); }
+  },
+  saltgrass(p, st, b, h, ripe) { // stiff grey-green blades, pale salt-tipped
+    for (const x of [4, 6, 8, 10, 12]) { const hh = h - (x % 4); p.vl(x, b - hh, hh, P.moss2); p.px(x, b - hh, ripe ? P.frost : P.moss3); }
+  },
+  sedge(p, st, b, h, ripe, leaf) { // arching dark blades, brown seed heads
+    for (const [x, dx] of [[5, -2], [7, -1], [9, 1], [11, 2]]) leaf(x, b, dx, h, P.moss1, P.moss2);
+    if (st >= 2) for (const x of [6, 10]) { p.vl(x, b - h - 2, 2, ripe ? P.umber2 : P.moss2); }
+  },
+  heather(p, st, b, h, ripe) { // a low rounded mound of purple bloom
+    const r = st === 1 ? 3 : 5;
+    p.ellipse(8, b - r + 1, r + 1, r - 1, P.moss1); p.dither(8 - r, b - 2 * r + 1, 2 * r + 2, 2 * r - 1, ripe ? P.rose : P.plum1, ripe ? 10 : 6);
+    if (st >= 2) { p.px(6, b - r, P.rose); p.px(10, b - r - 1, P.rose); }
+  },
+  reedmace(p, st, b, h, ripe, leaf) { // tall reeds with a brown velvet head
+    for (const [x, dx] of [[5, -1], [10, 1], [12, 2]]) leaf(x, b, dx, h + 2, P.moss2);
+    p.vl(8, b - h - 3, h + 3, P.moss2);
+    if (st >= 2) { p.rect(7, b - h - 6, 3, 4, ripe ? P.umber1 : P.moss1); p.px(7, b - h - 6, ripe ? P.umber2 : P.moss2); p.px(8, b - h - 7, P.moss3); }
+  },
+  cloudberry(p, st, b, h, ripe) { // a few broad leaves, amber berries when ripe
+    p.ellipse(6, b - 2, 3, 2, P.moss2); p.ellipse(11, b - 2, 3, 2, P.moss2); p.px(6, b - 3, P.moss3); p.px(11, b - 3, P.moss3);
+    if (st >= 2) { p.vl(8, b - 5, 4, P.moss1); p.rect(7, b - 7, 3, 2, ripe ? P.orange : P.bone); if (ripe) p.px(7, b - 7, P.gold); }
+  },
+  seakale(p, st, b, h, ripe) { // a sea-grey cabbage of crinkled leaves, white flowers
+    const w = st === 1 ? 3 : 5;
+    p.ellipse(8, b - 2, w, Math.max(2, w - 2), P.slate2); p.ellipse(8, b - 3, w - 1, Math.max(1, w - 3), P.slate3); p.px(6, b - 3, P.mist);
+    if (ripe) for (const [x, y] of [[6, b - 6], [9, b - 7], [11, b - 5]]) p.px(x, y, P.bone);
+  },
+  cinderweed(p, st, b, h, ripe, leaf) { // wiry grey stems with ember-orange tips
+    for (const [x, dx] of [[5, -2], [7, 0], [9, 1], [11, 3]]) leaf(x, b, dx, h, P.slate2, st >= 2 ? (ripe ? P.orange : P.ember1) : null);
+  },
+  emberbloom(p, st, b, h, ripe) { // a dark rosette lifting a glowing ember-red cup
+    p.ellipse(8, b - 1, 4, 2, P.moss0); p.vl(8, b - h, h, P.moss1);
+    if (st >= 2) { p.rect(6, b - h - 2, 5, 3, ripe ? P.ember1 : P.ember0); p.hl(7, b - h - 3, 3, ripe ? P.orange : P.ember1); if (ripe) p.px(8, b - h - 2, P.flame); }
+  },
+  barley(p, st, b, h, ripe) { // bearded ears that nod as they ripen
+    const c = ripe ? P.sand : st === 2 ? P.moss3 : P.moss2;
+    for (const x of [4, 7, 10, 13]) { p.vl(x, b - h, h, ripe ? P.tan : P.moss2); if (st >= 2) { p.rect(x, b - h - 3, 2, 3, c); p.line(x + 2, b - h - 3, x + 3, b - h - 5, ripe ? P.bone : P.moss3); } }
+  },
+  turnip(p, st, b, h, ripe, leaf) { // a leafy top over a white and purple root
+    leaf(7, b, -2, h - 1, P.moss2); leaf(9, b, 2, h - 1, P.moss2); leaf(8, b, 0, h, P.moss3);
+    if (st >= 2) { p.rect(6, b - 1, 5, 3, P.bone); p.hl(6, b - 1, 5, P.plum1); if (ripe) p.px(7, b, P.mist); }
+  },
+  woad(p, st, b, h, ripe, leaf) { // blue-green leaves under a spray of small yellow flowers
+    for (const [x, dx] of [[6, -2], [8, 0], [10, 2]]) leaf(x, b, dx, h, P.leaf, P.moss2);
+    if (st >= 2) for (const [x, y] of [[5, b - h - 1], [8, b - h - 2], [11, b - h - 1], [7, b - h]]) p.px(x, y, ripe ? P.gold : P.moss3);
+  },
+  madder(p, st, b, h, ripe, leaf) { // whorled scrambling stems; the red root shows at the soil when ripe
+    for (const [x, dx] of [[5, -3], [8, 0], [11, 3]]) leaf(x, b, dx, h, P.moss1, P.moss3);
+    p.hl(5, b - 3, 7, P.moss2);
+    if (ripe) { p.hl(5, b + 1, 4, P.ember1); p.px(9, b, P.danger); }
+  },
+  hops(p, st, b, h, ripe) { // a bine up a pole with pale green cones
+    p.vl(8, b - h - 3, h + 3, P.umber2); p.line(6, b, 9, b - h - 2, P.moss1); p.line(10, b, 7, b - h, P.moss1);
+    if (st >= 2) for (const [x, y] of [[6, b - 4], [10, b - 6], [7, b - h + 1]]) { p.rect(x, y, 2, 2, ripe ? P.moss3 : P.moss2); if (ripe) p.px(x, y, P.sand); }
+  },
+};
 
 // Stage 2 foes join the table once both FOES and ANIMALS exist (module order).
 Object.assign(FOES, FOES2);

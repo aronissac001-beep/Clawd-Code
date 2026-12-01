@@ -4,7 +4,9 @@
 // generates the levels below a Stage 2 plane from the seed and its baseMask only. No Math.random, no inexact
 // Math (check-mapgen.mjs): + - * / on integers and floats, the Bhaskara sinX and table lookups only.
 //
-// World: W x H x D voxels, the valley floor at zS (128 x 128 x 20, zS = 14). Steps (2.2):
+// World: W x H x D voxels, the valley floor at zS (128 x 128 x 20, zS = 14; the Small hold, W7.6, is 96 x 96 x 16 with
+// the same zS: every band below, and one level above, so the massif's heights clamp to 1). Every size-dependent count
+// and distance scales with the plane (sc, area) and the guarantees are absolute, so both shapes pass them. Steps (2.2):
 //   1. the surface plane (the Stage 2 surface passes, ported: massif, river, lake, hills, soils, forests, berries,
 //      the start site, ruins, the surface blight) and the heightmap: a massif column of planar depth d rises
 //      ceil(d / 6) levels (1..5); auto ramps on one-level steps facing open ground (1 in 3)
@@ -1768,7 +1770,8 @@ const PK = Object.freeze(Object.fromEntries(PREVIEW_KEYS.map((k, i) => [k, i])))
 /**
  * The surface of the hold that generate3(s with s.seed = seed, opts) would make, without the levels below: step 1 with
  * its re-rolls, then the zS plane as writeSurface writes it (terrain, plant, growth, blight; massif columns ROCK) and a
- * W x H colour-index plane (PREVIEW_KEYS). Cosmetic and never saved; the map size must be the hold's (128 x 128 x 20).
+ * W x H colour-index plane (PREVIEW_KEYS). Cosmetic and never saved; the map size must be the hold's (128 x 128 x 20, or
+ * 96 x 96 x 16 for a Small hold).
  * Returns { w, h, side, colour, terrain, plant, growth, blight, hgt, hearth, site }.
  */
 export function previewSurface(seed, opts = {}) {

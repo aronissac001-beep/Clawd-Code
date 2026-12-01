@@ -3,6 +3,7 @@
 // Stage 1a: stone and wood; 1b: metals. Stage 2 (Camp to Village, 14.8): bronze, silver and gold,
 // cloth (linen, wool), hide (leather, fur), the six gems, brick, and the two cavern and old-tree woods.
 // Lumensteel comes with the Underdeep (Z3). Stage Z2.4: shankwood, spidersilk, shell, electrum, embersteel.
+// W6.2a: chalk, gneiss, obsidian, jade, pearl, salt, birch, yew, felt, wax, paper and dye (5 P2 row 12).
 export const DATA = {
   material: [
     { id: 'wood', name: 'Wood', group: 'wood', hp: 100, work: 100, beauty: 1, value: 100, tags: ['flammable', 'fuel'], tint: '#9a6b3f' },
@@ -45,5 +46,27 @@ export const DATA = {
     { id: 'electrum', name: 'Electrum', group: 'metal', hp: 90, work: 100, beauty: 5, value: 1500, tags: ['hollowbane'], vsHollow: 120, tint: '#d9c27a' },
     // embersteel: steel and ember salts, made only at an ember forge (built beside an ember pool)
     { id: 'embersteel', name: 'Embersteel', group: 'metal', hp: 260, work: 160, beauty: 3, value: 1400, tags: ['glows'], tint: '#c4553a' },
+    // ---- W6.2a (EMBERCROWN-WORLD.md 5 P2 row 12, appended): the world's stones, woods and the chains' materials ----
+    // Stones of the region provinces (B's STONES and DEPOSITS grow append-only when mapgen3 places them): chalk is the
+    // soft white of the downs, gneiss the banded rock of the old massifs, obsidian the glass of the ember layer
+    { id: 'chalk', name: 'Chalk', group: 'stone', hp: 80, work: 70, beauty: 1, value: 80, tags: ['soft'], tint: '#e6e1d2' },
+    { id: 'gneiss', name: 'Gneiss', group: 'stone', hp: 175, work: 150, beauty: 2, value: 140, tint: '#7d7670' },
+    { id: 'obsidian', name: 'Obsidian', group: 'stone', hp: 110, work: 170, beauty: 5, value: 400, tint: '#231d2b' },
+    // gems: jade from the crags' seams, pearl from mere and shore shells (rough gem stacks carry them as m)
+    { id: 'jade', name: 'Jade', group: 'gem', hp: 100, work: 100, beauty: 10, value: 4000, tint: '#4f9a72' },
+    { id: 'pearl', name: 'Pearl', group: 'gem', hp: 100, work: 100, beauty: 9, value: 3500, tint: '#e9e2d4' },
+    // salt: the saltworks' product (W6.2b), a mineral that keeps food
+    { id: 'salt', name: 'Salt', group: 'mineral', hp: 40, work: 60, beauty: 0, value: 120, tint: '#e4e0da' },
+    // the moor's and elderwood's own woods (W6.1's birch and yew trees)
+    { id: 'birch', name: 'Birch', group: 'wood', hp: 90, work: 90, beauty: 2, value: 110, tags: ['flammable', 'fuel'], tint: '#cdb892' },
+    { id: 'yew', name: 'Yew', group: 'wood', hp: 130, work: 120, beauty: 2, value: 180, tags: ['flammable', 'fuel'], tint: '#8a4f2e' },
+    // felt: raw wool fulled with soap at the dyer's vats (warmer than woven wool)
+    { id: 'felt', name: 'Felt', group: 'cloth', hp: 120, work: 100, beauty: 1, value: 160, tags: ['flammable', 'warm'], insul: 170, tint: '#8f7d66' },
+    // wax: beeswax as a material (the chandler's wax figurines; a figurine takes stone or mineral)
+    { id: 'wax', name: 'Wax', group: 'mineral', hp: 30, work: 70, beauty: 2, value: 150, tags: ['flammable', 'soft'], tint: '#e0c46a' },
+    // paper: the papermill's sheets (W6.2b), a cloth-group material for screens and books
+    { id: 'paper', name: 'Paper', group: 'cloth', hp: 30, work: 80, beauty: 1, value: 120, tags: ['flammable'], insul: 20, tint: '#efe6cf' },
+    // dye as a quality tag: cloth the dyer has coloured ("Dyed cloth", "Dyed tunic") is worth more and is finer to look at
+    { id: 'dye', name: 'Dyed', group: 'cloth', hp: 100, work: 100, beauty: 3, value: 220, tags: ['flammable'], insul: 110, tint: '#7a3f6e' },
   ],
 };

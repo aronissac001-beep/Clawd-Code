@@ -27,28 +27,29 @@ import { readSlots, exportBlob } from '../game/save/slots.js';
 import { loadBlob } from '../game/save/colonysave.js';
 import { audio } from '../engine/audio.js';
 import { STAGE } from './stage.js';
+import { t } from './strings.js';
 
 export const RUIN_TEXT = Object.freeze({
-  title: 'The Hearth goes cold',
-  banner: 'Fallen',
-  view: 'View the ruin', viewSub: 'The map as it was left. Nothing moves.',
-  annals: 'Annals', annalsSub: 'The hold\'s story, start to end',
-  export: 'Export', exportSub: 'The save and the Annals as text',
-  del: 'Delete', delSure: 'Delete for good', delSub: 'This cannot be undone',
-  leave: 'Back to the title',
-  readOnly: 'This hold has fallen: the ruin can be read, not changed.',
-  never: 'A fallen hold stays fallen. A new colony is always a new map.',
+  title: t('ruin.theHearthGoesCold'),
+  banner: t('ruin.fallen'),
+  view: t('ruin.viewTheRuin'), viewSub: t('ruin.theMapAsIt'),
+  annals: t('ruin.annals'), annalsSub: t('ruin.theHoldSStory'),
+  export: t('ruin.export'), exportSub: t('ruin.theSaveAndThe'),
+  del: 'Delete', delSure: t('ruin.deleteForGood'), delSub: t('ruin.thisCannotBeUndone'),
+  leave: t('ruin.backToTheTitle'),
+  readOnly: t('ruin.thisHoldHasFallen'),
+  never: t('ruin.aFallenHoldStays'),
 });
 
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 /** "Fell in Year 3, Ashfall day 4" (the card and the final screen). */
-export const fellLine = (fellAt) => (Number.isInteger(fellAt) ? `Fell in ${dateText(fellAt)}` : 'Fallen');
+export const fellLine = (fellAt) => (Number.isInteger(fellAt) ? t('ruin.fellIn', { v1: dateText(fellAt) }) : t('ruin.fallen'));
 /** "3 years and 12 days" or "40 days". */
 export function livedText(days) {
   const y = Math.floor(days / DAYS_PER_YEAR), d = days % DAYS_PER_YEAR;
-  if (!y && !d) return 'less than a day';
+  if (!y && !d) return t('ruin.lessThanADay');
   if (!y) return plural(d, 'day');
-  return d ? `${plural(y, 'year')} and ${plural(d, 'day')}` : plural(y, 'year');
+  return d ? t('ruin.and', { v1: plural(y, 'year'), v2: plural(d, 'day') }) : plural(y, 'year');
 }
 
 /** The defeat stinger (1.3): plays once when a hold falls. Silent where audio is locked or missing. */
@@ -63,8 +64,8 @@ export function hearthColdView(el, summary, acts = []) {
   const sm = summary || {};
   el.classList.add('ec-cold');
   el.append(h('div.ec-cold-head', null, h('span.ec-cold-ic', { html: icon('flame') }),
-    h('div', null, h('p.ec-cold-name', { text: sm.name || 'The hold' }), h('p.ec-cold-when', { text: `${fellLine(sm.fellAt)}, after ${livedText(sm.daysLived | 0)}.` }))));
-  el.append(h('p.ec-note', { text: 'No one was left to tend the Hearth. The hold is a ruin now: its story can be read, and it will not change again.' }));
+    h('div', null, h('p.ec-cold-name', { text: sm.name || t('ruin.theHold') }), h('p.ec-cold-when', { text: t('ruin.after', { v1: fellLine(sm.fellAt), v2: livedText(sm.daysLived | 0) }) }))));
+  el.append(h('p.ec-note', { text: t('ruin.noOneWasLeft') }));
   const sec = (title, rows, empty) => {
     el.append(h('h3.ec-sub', { text: title }));
     if (!rows.length) { el.append(h('p.ec-bio-d', { text: empty })); return; }
@@ -73,13 +74,13 @@ export function hearthColdView(el, summary, acts = []) {
     el.append(list);
   };
   const dead = (sm.dead || []).slice().sort((a, b) => (a.tick || 0) - (b.tick || 0));
-  sec(dead.length ? `The dead (${dead.length})` : 'The dead', dead.map((d) => `${d.name}: ${d.cause}${Number.isInteger(d.tick) ? `, ${dateText(d.tick)}` : ''}`), 'No one died before the end.');
-  sec('Deeds', (sm.deeds || []).map((d) => deedName(d)), 'No deeds were done.');
-  el.append(h('h3.ec-sub', { text: 'The deep' }), h('p.ec-bio-d', { text: sm.deepest > 0 ? `Deepest under the rock: ${plural(sm.deepest, 'tile')} from open sky.` : 'The hold never went under the mountain.' }));
-  sec('Named works', (sm.artifacts || []).map((a) => (a.maker ? `${a.name}, made by ${a.maker}` : a.name)), 'No named work was made.');
-  sec('Great beasts slain', sm.beasts || [], 'None.');
+  sec(dead.length ? t('ruin.theDead', { length: dead.length }) : t('ruin.theDead2'), dead.map((d) => `${d.name}: ${d.cause}${Number.isInteger(d.tick) ? `, ${dateText(d.tick)}` : ''}`), t('ruin.noOneDiedBefore'));
+  sec(t('ruin.deeds'), (sm.deeds || []).map((d) => deedName(d)), t('ruin.noDeedsWereDone'));
+  el.append(h('h3.ec-sub', { text: t('ruin.theDeep') }), h('p.ec-bio-d', { text: sm.deepest > 0 ? t('ruin.deepestUnderTheRock', { v1: plural(sm.deepest, 'tile') }) : t('ruin.theHoldNeverWent') }));
+  sec(t('ruin.namedWorks'), (sm.artifacts || []).map((a) => (a.maker ? t('ruin.madeBy', { name: a.name, maker: a.maker }) : a.name)), t('ruin.noNamedWorkWas'));
+  sec(t('ruin.greatBeastsSlain'), sm.beasts || [], t('ruin.none'));
   const page = (sm.lastPage || []).filter((e) => e && e[1] !== 'year');
-  sec('The last page', page.map((e) => `${dateText(e[0])}: ${chronLine(e)}`), 'The Chronicle is empty.');
+  sec(t('ruin.theLastPage'), page.map((e) => `${dateText(e[0])}: ${chronLine(e)}`), t('ruin.theChronicleIsEmpty'));
   if (acts.length) {
     const box = h('div.ec-cold-acts');
     for (const a of acts) {
@@ -107,27 +108,27 @@ export function annalsEntries(s) {
 }
 /** The Annals as plain text, for the Export (a .txt beside the save). */
 export function annalsText(s) {
-  const out = [`${s.name}: the Annals`, ''];
+  const out = [t('ruin.theAnnals', { name: s.name }), ''];
   const sm = fallSummary(s);
-  if (sm.fallen) out.push(`${fellLine(sm.fellAt)}, after ${livedText(sm.daysLived)}.`, '');
+  if (sm.fallen) out.push(t('ruin.after', { v1: fellLine(sm.fellAt), v2: livedText(sm.daysLived) }), '');
   let year = null;
   for (const e of annalsEntries(s)) {
-    if (e.year !== year) { year = e.year; out.push('', `Year ${year}`); }
+    if (e.year !== year) { year = e.year; out.push('', t('ruin.year', { year })); }
     out.push(e.kind === 'year' ? `  ${e.text}` : `  ${e.date}: ${e.text}`);
   }
-  if (sm.dead.length) { out.push('', 'The dead'); for (const d of sm.dead) out.push(`  ${d.name}: ${d.cause}`); }
+  if (sm.dead.length) { out.push('', t('ruin.theDead2')); for (const d of sm.dead) out.push(`  ${d.name}: ${d.cause}`); }
   return out.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
 }
 /** The Annals, read-only: year headings, then each line with its date. */
 export function annalsView(el, s) {
   el.classList.add('ec-annals');
   const sm = fallSummary(s);
-  el.append(h('p.ec-note', { text: sm.fallen ? `${s.name}. ${fellLine(sm.fellAt)}, after ${livedText(sm.daysLived)}.` : `${s.name}: the story so far.` }));
+  el.append(h('p.ec-note', { text: sm.fallen ? t('ruin.after2', { name: s.name, v1: fellLine(sm.fellAt), v2: livedText(sm.daysLived) }) : t('ruin.theStorySoFar', { name: s.name }) }));
   const all = annalsEntries(s);
-  if (!all.length) { el.append(h('p.ec-bio-d', { text: 'The Annals are empty.' })); return el; }
+  if (!all.length) { el.append(h('p.ec-bio-d', { text: t('ruin.theAnnalsAreEmpty') })); return el; }
   let year = null, list = null;
   for (const e of all) {
-    if (e.year !== year) { year = e.year; el.append(h('h3.ec-sub', { text: `Year ${year}` })); list = h('ul.ec-cold-list'); el.append(list); }
+    if (e.year !== year) { year = e.year; el.append(h('h3.ec-sub', { text: t('ruin.year', { year }) })); list = h('ul.ec-cold-list'); el.append(list); }
     list.append(h('li', null, e.kind === 'year' ? null : h('span.ec-annals-d', { text: e.date.replace(/^Year \d+, /, '') + ': ' }), e.text));
   }
   return el;
@@ -139,7 +140,7 @@ export function annalsView(el, s) {
  * on: { annals(card), view(card), export(card), del(card) }. Delete asks once more on the card itself.
  */
 export function fallenCard(card, on = {}) {
-  const el = h('section.ec-fallen', { 'aria-label': `${card.name}, fallen`, 'data-colony': card.id },
+  const el = h('section.ec-fallen', { 'aria-label': t('ruin.fallen2', { name: card.name }), 'data-colony': card.id },
     h('div.ec-fallen-banner', null, h('span.ec-fallen-ic', { html: icon('ruin') }), h('span.ec-fallen-tag', { text: RUIN_TEXT.banner })),
     h('p.ec-fallen-name', { text: card.name }),
     h('p.ec-fallen-when', { text: fellLine(card.fallenAt) }));
@@ -210,4 +211,4 @@ function download(bytes, name, type) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 /** The toast after an export. */
-export const exportedText = (r) => (!r || !r.ok ? (r && r.reason === 'cancelled' ? '' : 'The export failed.') : r.via === 'share' ? 'Exported: the save and the Annals.' : `Saved to your downloads: ${r.names.join(' and ')}.`);
+export const exportedText = (r) => (!r || !r.ok ? (r && r.reason === 'cancelled' ? '' : t('ruin.theExportFailed')) : r.via === 'share' ? t('ruin.exportedTheSaveAnd') : t('ruin.savedToYourDownloads', { v1: r.names.join(' and ') }));

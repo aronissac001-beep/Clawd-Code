@@ -19,7 +19,8 @@
 // and walks the biome's 4-step ramp with a Bayer dither between steps; region edges are ragged (a 2 px hashed
 // warp) so biomes and coasts read as land, not squares; coasts get a dithered shallow band and a foam line;
 // rivers are 1-3 px lines by class from region centre to the downstream centre with a hashed bend; glyphs
-// are 8 x 8; civ borders are dotted tinctures; site icons are drawn per frame at a whole-pixel scale.
+// are 8 x 8; civ borders are dotted tinctures; site icons are drawn per frame at a whole-pixel scale, in rank
+// order on a coarse grid so they never pile up at fit zoom (W7.5).
 import { PAL, BAYER4, rgbOf } from '../art/palette.js';
 import { ATLAS_BIOME, GLYPHS, TINCTURES, ATLAS_LAYERS, layerDef, siteIcon, cloudTile, CLOUD_ALPHA } from '../art/atlas.js';
 import { REALM_BIOMES } from '../../data/realm/biomes.js';
@@ -262,15 +263,41 @@ export function drawAtlas(g, at, view, opt = {}) {
   return now() - t0;
 }
 
-/** Site icons at a whole-pixel scale: 1 icon px per CSS px (rounded to device px) at fit zoom, up to 2 zoomed in. */
+/** Site classes by rank: the first drawn wins a crowded spot, so towns and holds stay readable at fit zoom. */
+const SITE_RANK = Object.freeze({ pin: 0, city: 1, hold: 2, town: 3, tower: 4, village: 5, lair: 6, ruin: 7, hamlet: 8, grove: 9, camp: 10, battlefield: 11 });
+const rankOf = (st) => { const r = SITE_RANK[st.razed ? 'ruin' : st.kind || 'hamlet']; return r === undefined ? 8 : r; };
+/** The sites' draw order (by rank, then index), cached per sites array and length (the season tick may add sites). */
+function siteOrder(at, sites) {
+  if (at.siteOrder && at.siteOrderOf === sites && at.siteOrder.length === sites.length) return at.siteOrder;
+  const ord = new Int32Array(sites.length);
+  for (let i = 0; i < ord.length; i++) ord[i] = i;
+  ord.sort((a, b) => (sites[a] ? rankOf(sites[a]) : 99) - (sites[b] ? rankOf(sites[b]) : 99) || a - b);
+  at.siteOrder = ord; at.siteOrderOf = sites;
+  return ord;
+}
+let TAKEN = null;   // the icon grid, made on first draw (no allocation at import)
+/**
+ * Site icons at a whole-pixel scale: 1 icon px per CSS px (rounded to device px) at fit zoom, up to 2 zoomed in.
+ * W7.5 polish: icons never pile up. They are drawn in rank order (the player's pin, cities, holds, towns ...) on
+ * a coarse grid of icon-sized cells; an icon whose cell is already taken is left out
+ * until the zoom gives it room. No allocation per frame (the order is cached; the grid is reused).
+ */
 function drawSites(g, at, view) {
   const sites = at.realm.tables && at.realm.tables.sites;
   if (!sites || !sites.length) return;
   const d = view.dpr || 1, s = Math.max(1, Math.min(2 * Math.round(d), Math.round(d * Math.max(1, view.scale / 12)))), civs = at.realm.tables.civs || [];
-  for (const st of sites) {
+  const cell = 14 * s, gw = Math.ceil((view.w * d + 80) / cell) + 1, gh = Math.ceil((view.h * d + 80) / cell) + 1;
+  if (!TAKEN || gw * gh > TAKEN.length) TAKEN = new Uint8Array(Math.max(4096, gw * gh * 2));
+  TAKEN.fill(0, 0, gw * gh);
+  const ord = siteOrder(at, sites);
+  for (let n = 0; n < ord.length; n++) {
+    const st = sites[ord[n]];
     if (!st || st.x === undefined) continue;
     const cx = (view.ox + (st.x + 0.5) * view.scale) * d, cy = (view.oy + (st.y + 0.5) * view.scale) * d;
     if (cx < -40 || cy < -40 || cx > view.w * d + 40 || cy > view.h * d + 40) continue;
+    const gx = Math.floor((cx + 40) / cell), gy = Math.floor((cy + 40) / cell), gi = gy * gw + gx;
+    if (TAKEN[gi] && st.kind !== 'pin') continue;
+    TAKEN[gi] = 1;
     const civ = st.civ !== undefined && st.civ !== null ? civs[st.civ] : null;
     const tint = st.razed ? PAL.slate2 : civ ? TINCTURES[(civ.id !== undefined ? civ.id : st.civ) % TINCTURES.length] : PAL.bone;
     const ic = siteIcon(st.razed ? 'ruin' : st.kind || 'hamlet', tint);

@@ -7,6 +7,7 @@
 //   people.js  colonists (the data-driven rig of 10 peoples, skin, 4 hair styles x 6 palettes, beards, 6 clothes palettes, looks, tools)
 //   portrait.js  32 x 32 portrait busts (W4.4)
 //   marks.js   designation marks, zone tints, strategic pips
+//   trees.js   W7.1 trees with seasons and sway, stumps, logs and biome tufts (kind 'tree')
 //   index.js   drawArt / artSprite / installKit (registers the structure kit with the renderer, C9)
 //   sheet.js   the contact sheet (?debug=1&scene=art)
 //
@@ -26,6 +27,10 @@ import { ICON_NAMES } from '../../ui/icons.js';
 import { STONES, DEPOSITS } from '../../data/worldgen.js';
 import { DATA as MATERIALS } from '../../data/materials.js';
 import { PAL, STONE_RAMP, ORE_PX, rampOf } from './palette.js';
+import { TRACK_ARTS } from './vertical.js';
+import { CHAIN_ARTS, MONUMENT_ARTS } from './kit2.js';
+import { W6_ARTS } from './kit.js';
+import { TREE_ARTS } from './trees.js';
 
 /** L.mat order (index = layer value); '' is no stone. */
 export const STONE_IDS = STONES;
@@ -94,7 +99,6 @@ add('struct.campfire', { kind: 'struct', base: 'campfire', props: ['flame'], tin
 add('struct.brazier', { kind: 'struct', base: 'brazier', props: ['flame'], tint: 'stone', label: 'Brazier', stage: '1b' });
 add('struct.bloomery', { kind: 'struct', base: 'bloomery', props: ['flame'], tint: 'stone', size: [2, 2], label: 'Bloomery', stage: '1b' });
 add('struct.forge', { kind: 'struct', base: 'forgebed', props: ['flame'], tint: 'stone', size: [2, 2], label: 'Forge and anvil', stage: '1b' });
-const LATER = { bastion: [5, 5], cathedral: [5, 5], greatanvil: [2, 2], keep: [5, 5], worldforge: [4, 4] };
 
 // Stage 2 (14.8 row D): every Camp, Hamlet and Village buildable from the Stage 2 kit (kit2.js; the
 // existing kit for beds, tables, benches, walls and doors). [id, base, props, tint, w, h]; a def whose
@@ -151,11 +155,17 @@ const STAGEZ2 = [
 // Stage Z4 (kit2.js, Z4_PARTS): water engineering, the hand pump and the floodgate.
 STAGEZ2.push(['pump', 'pump', 'stone', 1, 1], ['floodgate', 'sluice', 'stone', 1, 1], ['liftbridge', 'liftbridge', 'wood', 1, 3]);
 for (const [id, base, tint, w, h] of STAGEZ2) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+// W6.6 mine-cart line (vertical.js TRACK_PARTS)
+for (const [id, base, tint, w, h] of TRACK_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+// W6.2a chain workshops (kit2.js) and W6.3 furniture and air structures (kit.js)
+for (const [id, base, tint, w, h] of CHAIN_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+for (const [id, base, tint, w, h] of W6_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 /** Stage 2 floors (the floor layer): road, bridge, tiled and carpet floors (ground.js paints them). */
 for (const [id, base, tint, label] of [['road', 'cobbles', 'stone', 'Road'], ['bridge', 'deck', 'wood', 'Bridge'], ['f_brick', 'bricks', 'stone', 'Tiled floor'], ['f_carpet', 'carpet', 'wood', 'Carpet']]) {
   add(`struct.${id}`, { kind: 'floor', base, tint, stage: '2', label });
 }
-for (const [id, size] of Object.entries(LATER)) add(`struct.${id}`, { kind: 'struct', base: 'placeholder', tint: 'stone', size, stage: 'later', placeholder: true, label: id });
+// W7.3: the Hold-tier monuments (kit2.js 'monument' base)
+for (const [id, base, tint, w, h] of MONUMENT_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '3', label: id });
 
 // Items (stacks on the ground; drawn by the entity layer).
 add('item.wood', { kind: 'item', base: 'logs', tint: 'wood', label: 'Wood' });
@@ -228,7 +238,7 @@ for (const [k, l] of [['animal.goat', 'Goat'], ['animal.hen', 'Hen'], ['animal.w
 // Stage 2 animals (one shared part, 'beast', draws beings.js animalSprite by key)
 for (const [k, l] of [['sheep', 'Sheep'], ['ox', 'Ox'], ['deer', 'Deer'], ['boar', 'Boar'], ['spider', 'Cave spider'], ['hare', 'Hare'], ['beetle', 'Cave beetle']]) add(`animal.${k}`, { kind: 'animal', base: 'beast', stage: '2', label: l });
 for (const [k, b, l, st] of [['foe.husk', 'unit.husk', 'Husk', '1b'], ['foe.hound', 'unit.hound', 'Gloom hound', '1b'], ['foe.delver', 'unit.delver', 'Gutterkin delver', '2'],
-  ['boss.gloomwyrm', 'unit.shade', 'Gloomwyrm', 'later'], ['boss.colossus', 'unit.knight', 'Bone Colossus', 'later']]) add(k, { kind: 'foe', base: b, stage: st, placeholder: k.startsWith('boss.'), label: l });
+  ['boss.gloomwyrm', 'unit.shade', 'Gloomwyrm', 'later'], ['boss.colossus', 'unit.knight', 'Bone Colossus', 'later']]) add(k, { kind: 'foe', base: b, stage: st, placeholder: false, label: l });
 // Stage 2 foes (one shared part, 'unit', draws beings.js foeSprite by key): the Hollow, Gutterkin, reavers, beasts
 for (const [k, l] of [['swift_husk', 'Swift Husk'], ['shade', 'Shade'], ['knight', 'Hollow Knight'], ['rift', 'Hollow Rift'], ['thief', 'Gutterkin thief'],
   ['reaver', 'Reaver'], ['reaver_spear', 'Reaver spearman'], ['reaver_bow', 'Reaver archer'], ['reaver_xbow', 'Reaver crossbowman'], ['captain', 'Reaver captain'],
@@ -237,6 +247,10 @@ for (const [k, l] of [['wendrel_outrider', 'Wendrel outrider'], ['rootwarden_arc
   ['netcaster', 'Tarn netcaster'], ['crown_levy', 'Crown levy'], ['crown_knight', 'Crown knight'], ['ash_zealot', 'Ash zealot']]) add(`foe.${k}`, { kind: 'foe', base: 'unit', stage: '2', label: l });
 // Stage 2 crops (one shared part, 'crop', draws beings.js cropSprite by key; 4 growth stages)
 for (const [k, l] of [['grain', 'Grain'], ['greens', 'Greens'], ['flax', 'Flax'], ['herb', 'Healing herb'], ['glowcap', 'Glowcap'], ['apple', 'Apple tree']]) add(`plant.${k}`, { kind: 'plant', base: 'crop', stage: '2', label: l });
+
+// W7.1 (EMBERCROWN-WORLD.md 7.2 item 9): the tree looks with seasons and sway, the stump, the fallen log and the
+// biome tufts. Kind 'tree' is drawn by trees.js (treeArt, stumpArt, logArt, tuftArt), not by a kit part.
+for (const [k, l] of TREE_ARTS) add(k, { kind: 'tree', base: 'tree', stage: 'w7', label: l });
 
 /** Registry (frozen). */
 export const ART = Object.freeze(A);
@@ -258,8 +272,9 @@ export const STAGE2_PARTS = Object.freeze(['shell', 'kiln', 'stove', 'mill', 'va
 export const Z2_PARTS = Object.freeze(['addon', 'winch', 'cellbed', 'slab']);
 /** The kit parts Stage Z4 added (kit2.js): the hand pump and the floodgate sluice. */
 export const Z4_PARTS = Object.freeze(['pump', 'sluice', 'liftbridge']);
-/** Every kit part name a key uses (base and props); kit.js / ground.js / people.js / marks.js implement them all. */
-export const KIT_PARTS = Object.freeze([...new Set(Object.values(ART).flatMap((m) => [m.base, ...m.props]))].sort());
+/** Every kit part name a key uses (base and props); kit.js / ground.js / people.js / marks.js implement them all
+ *  (kind 'tree' keys are painted by trees.js, not by a kit part). */
+export const KIT_PARTS = Object.freeze([...new Set(Object.values(ART).filter((m) => m.kind !== 'tree').flatMap((m) => [m.base, ...m.props]))].sort());
 
 /** Sound effects of the slice (audio.js voices) and the events or work that play them (fx.js). */
 export const SFX = Object.freeze({ dig: 'a pick biting rock', ore: 'a ringing strike on an ore vein', saw: 'a saw stroke at the carpenter',

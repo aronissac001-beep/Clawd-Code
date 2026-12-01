@@ -167,7 +167,7 @@ export class Renderer {
     if (!KIT && opts.kit !== false) loadKit();
     this.levelOf = (i) => (this.light.lv ? this.light.lv[i] : 3);
     // Per-frame context handed to the layers (reused; no per-frame allocation).
-    this.ctx = { state: null, kit: null, scale: 1, alpha: 0, time: 0, pal: null, her: DEFAULT_HER, carve: false, reduceMotion: false, chunkSize: 0, pixel: true, select: null, dpr: 1,
+    this.ctx = { state: null, kit: null, scale: 1, alpha: 0, time: 0, t64: 0, pal: null, her: DEFAULT_HER, carve: false, reduceMotion: false, chunkSize: 0, pixel: true, select: null, dpr: 1,
       artFor, sizeOf, footOf, occlude: (x0, y0, x1, y1) => this.occlude(x0, y0, x1, y1) };
   }
 
@@ -305,8 +305,8 @@ export class Renderer {
 
   /** A sprite drawn over Hollow already queued for the night pass: their rims must not cut through it. */
   occlude(x0, y0, x1, y1) {
-    const E = SP.EMIS;
-    for (let i = 0; i < E.length; i += SP.EMIS_N) {
+    const E = SP.EMIS, n = SP.emisLen();
+    for (let i = 0; i < n; i += SP.EMIS_N) {
       if (E[i + 7]) continue;
       const ex0 = E[i + 2], ey0 = E[i + 3], ex1 = ex0 + E[i + 4], ey1 = ey0 + E[i + 5];
       const ox = Math.min(x1, ex1) - Math.max(x0, ex0), oy = Math.min(y1, ey1) - Math.max(y0, ey0);
@@ -333,9 +333,9 @@ export class Renderer {
       for (const fn of this.lodFns) fn(lod, prev);
     }
     ctx.state = s; ctx.kit = KIT; ctx.lvl = this.d3 ? this.viewZ : -1;
-    ctx.scale = SP.scaleBucket(z * dpr); ctx.dpr = dpr; ctx.alpha = alpha; ctx.time = this.time; ctx.reduceMotion = this.settings.reduceMotion;
+    ctx.scale = SP.scaleBucket(z * dpr); ctx.dpr = dpr; ctx.alpha = alpha; ctx.time = this.time; ctx.t64 = (this.time * 64) | 0; ctx.reduceMotion = this.settings.reduceMotion;
     SP.spriteFrame();
-    SP.EMIS.length = 0;
+    SP.emisClear();
     if (s.tick !== this.skyTick) { this.skyTick = s.tick; this.skyAmb = ambientOf(s.tick); }
     const sky = this.light.ambOverride !== null ? this.light.ambOverride : this.skyAmb;
     // The atmosphere director (EMBERCROWN-WORLD.md 6.4): one update per frame from the colony (not the level view); W5.4-W5.7 read ctx.atmos.
@@ -366,6 +366,7 @@ export class Renderer {
     this.bakes0 = this.terrain.st.bakes;
     this.terrain.draw(g, view, z, cam.x, cam.y);
     this.weather.drawGround(g, s, view, ctx);   // W5.4 puddles, snow cover, footprints (under the entities)
+    if (this.d3) this.levels.drawDress(g, s, view, ctx);   // W7.4 cavern props, under the entities
     g.imageSmoothingEnabled = !this.pixelPerfect;
     ctx.chunkSize = cfg.bands[this.terrain.band].chunk * T;
     // 2. entities, y-sorted

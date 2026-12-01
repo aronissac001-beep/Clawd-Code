@@ -29,6 +29,8 @@ import { def, all, hasFlag } from '../../game/core/content.js';
 import { STONES, DEPOSITS } from '../../data/worldgen.js';
 import { PAL, RAMP, STONE_RAMP } from '../art/palette.js';
 import { seasonTile, seasonGround } from './weather.js';
+import { ATMOS } from './atmos.js';
+import { snowEdge } from '../art/ground.js';
 import { bandOfLevel, voidColour, voidPattern, paintVoid, paintDim, paintLip, paintHatch, paintStair, paintRamp, dimmed } from '../art/vertical.js';
 
 const T = TILE;
@@ -74,9 +76,24 @@ export function setGroundArt(g) { GROUND = g || null; }
 const ART_INFO = { mat: 0, mask: 0, known: false, ore: 0, detail: true, id: null, rubble: false };
 
 const isRock = (t) => t === TER.ROCK;
+// neighbour offsets in snowEdge's bit order: N, E, S, W, NE, SE, SW, NW
+const NB_DX = [0, 1, 0, -1, 1, 1, -1, -1], NB_DY = [-1, 0, 1, 0, -1, 1, 1, -1];
 // The season the chunks paint (0 Thaw .. 3 Deepcold; Stage 2 season palettes): TerrainLayer.setSeason
 // sets it before any bake or patch, so a patch always matches the bake around it.
 let SEASON = 0;
+// W7.2 wet ground: the chunks paint open natural ground one ramp step darker while the atmosphere's wet level is
+// high (on at 0.5, off below 0.3, so a drizzle at the line never flickers). Like the season, a change rebakes the
+// held chunks in place, one per frame. Render only: read from the atmosphere director, never written to state.
+let WET = 0;
+export const WET_ON = 0.5, WET_OFF = 0.3;
+/** Set the look paintTerrain uses outside a layer (benches, contact sheets): season 0-3, wet 0 | 1. A layer resets it. */
+export function setPaintLook(season, wet) { SEASON = season | 0; WET = wet ? 1 : 0; }
+/** Snow cover class of a tile for the Deepcold drift: 0 green (densest), 1 soil, 2 sand, 3 none (rock, water, floor, roofed). */
+function snowKind(L, j) {
+  const t = L.terrain[j];
+  if (L.roof[j] !== ROOF.OPEN || L.floor[j] || !seasonGround(t)) return 3;
+  return t === TER.SAND ? 2 : t === TER.DIRT || t === TER.RICH || t === TER.TILLED ? 1 : 0;
+}
 const SEASON_FLAT = [null, null, PAL.umber3, PAL.mist];
 const isWater = (t) => t === TER.SHALLOW || t === TER.DEEP;
 
@@ -199,7 +216,11 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
     } else if (t === TER.ROUGH || t === TER.RUBBLE) {
       ART_INFO.mat = L.mat[i]; ART_INFO.rubble = t === TER.RUBBLE; ART_INFO.detail = detail;
       done = !!rough && rough(g, x, y, ART_INFO);
-    } else if (GROUND) { GROUND.surface(g, s, x, y, detail); done = true; }
+    } else if (GROUND) {
+      // W7.2 look: wet (open sky) and Thaw mud (open sky, no floor)
+      const open = L.roof[i] === ROOF.OPEN && !L.floor[i];
+      GROUND.surface(g, s, x, y, detail, open ? (WET ? 1 : 0) | (SEASON === 0 ? 2 : 0) : 0); done = true;
+    }
     if (!done) { g.fillStyle = tileColour(s, pal, i); g.fillRect(bx, by, T, T); }
     const fl = L.floor[i] ? TAB.floor[L.floor[i]] : null;
     if (fl) { ART_INFO.id = fl.id; ART_INFO.detail = detail; if (!floorArt || !floorArt(g, x, y, ART_INFO)) { g.fillStyle = fl.c; g.fillRect(bx, by, T, T); } }
@@ -207,7 +228,23 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
     if (!isRock(t) && y > 0 && isRock(L.terrain[i - W]) && GROUND) GROUND.shadowN(g, x, y);
     if (L.blight[i] && GROUND) GROUND.blight(g, x, y, L.blight[i]);
     // season palettes (Stage 2): Highsun dries the green, Ashfall drops leaves, Deepcold snows on open ground
-    if (SEASON && !fl && L.roof[i] === ROOF.OPEN) { const sc = seasonTile(SEASON, (x * 7 + y * 13) & 3, t); if (sc) g.drawImage(sc, bx, by, T, T); }
+    if (SEASON && !fl && L.roof[i] === ROOF.OPEN) {
+      const sv = (x * 7 + y * 13) & 3;
+      let sc = seasonTile(SEASON, sv, t);
+      // W7.2: Deepcold drift on a thinner cover toward a denser neighbour (sides, and corners no side covers),
+      // composited with the cover into one cached canvas
+      if (sc && SEASON === 3 && detail) {
+        const k = snowKind(L, i);
+        let mask = 0;
+        if (k) for (let d = 0; d < 8; d++) {
+          const nx = x + NB_DX[d], ny = y + NB_DY[d];
+          if (nx >= 0 && ny >= 0 && nx < W && ny < H && snowKind(L, ny * W + nx) < k) mask |= 1 << d;
+        }
+        mask = (mask & 15) | (mask & 16 && !(mask & 3) ? 16 : 0) | (mask & 32 && !(mask & 6) ? 32 : 0) | (mask & 64 && !(mask & 12) ? 64 : 0) | (mask & 128 && !(mask & 9) ? 128 : 0);
+        if (mask) sc = snowEdge(mask, sc, `${sv}:${k}`);
+      }
+      if (sc) g.drawImage(sc, bx, by, T, T);
+    }
   }
 }
 
@@ -251,6 +288,7 @@ export class TerrainLayer {
     this.sig = null;           // bake signature per tile at its last paint (skip patches that change nothing baked)
     this.phVer = 0;            // bumped when the tile-colour texture changes (minimap)
     this.season = 0;           // the season held chunks were painted for; stale chunks rebake in place
+    this.wet = 0;              // W7.2: wet ground painted (1) or dry (0); a change rebakes in place like the season
     // levels (D > 1): the view level, the level views, per-level { sig, ph, phg, phImg } (LRU of 6 placeholders)
     this.d3 = false; this.z = 0; this.views = null; this.lvls = new Map();
     this.prebake = false;      // set per frame by the renderer (idle, no Battery saver, not paused and still)
@@ -266,6 +304,7 @@ export class TerrainLayer {
    */
   setSeason(se) {
     se = se | 0;
+    this.pollWet();
     if (se === this.season) return false;
     this.season = se; SEASON = se;
     if (this.s && this.ph) {
@@ -276,11 +315,22 @@ export class TerrainLayer {
     }
     return true;
   }
+  /**
+   * W7.2: the wet-ground look from the atmosphere director's eased wet level (0-1) with hysteresis, or w when given
+   * (tests, the bench). Held chunks then rebake in place one per frame (draw's stale pass). Returns true on a change.
+   */
+  pollWet(w) {
+    const a = w !== undefined ? w : (ATMOS.out && ATMOS.out.wet) || 0;
+    const on = this.wet ? a >= WET_OFF : a >= WET_ON;
+    if ((on ? 1 : 0) === this.wet) return false;
+    this.wet = on ? 1 : 0; WET = this.wet;
+    return true;
+  }
   /** views: the renderer's LevelViews (D > 1). z: the view level (D > 1; default the surface). */
   setState(s, pal, season = 0, views = null, z = zS) {
     for (let b = 0; b < this.held.length; b++) { this.releaseBand(b, Infinity); this.uni[b].clear(); }
     this.s = s; this.pal = pal;
-    this.season = season | 0; SEASON = this.season;
+    this.season = season | 0; SEASON = this.season; WET = this.wet;
     this.band = -1; this.prevBand = -1;
     this.patchQ.length = 0; this.patchSet.clear();
     resetTileTables();
@@ -444,7 +494,7 @@ export class TerrainLayer {
     const ms = performance.now() - t0;
     this.st.bakes++; this.st.bakeMs += ms; if (ms > this.st.bakeMax) this.st.bakeMax = ms;
     if (this.onBake) this.onBake(ms, b);
-    return { c, g, cx, cy, z, season: this.season };
+    return { c, g, cx, cy, z, season: this.season, wet: this.wet };
   }
 
   /** Drop every held chunk (new tile art): they rebake one per frame, the placeholder covering them. */
@@ -540,7 +590,7 @@ export class TerrainLayer {
    */
   draw(g, view, z, camX, camY) {
     const cfg = this.cfg, d3 = this.d3, lz = this.z;
-    SEASON = this.season;
+    SEASON = this.season; WET = this.wet;
     this.now = performance.now();
     const nb = bandFor(this.bands, z, this.band, cfg.hysteresis);
     if (nb !== this.band) { if (this.band >= 0) this.prevBand = this.band; this.band = nb; }
@@ -577,7 +627,7 @@ export class TerrainLayer {
       visible++;
       const tw = Math.min(n, W - cx * n), th = Math.min(n, H - cy * n);
       if (e) {
-        if (e.season !== this.season && stale < 0) stale = key;
+        if ((e.season !== this.season || e.wet !== this.wet) && stale < 0) stale = key;
         m.delete(key); m.set(key, e); // LRU touch
         g.drawImage(e.c, 0, 0, tw * T * B.tscale, th * T * B.tscale, cx * size, cy * size, tw * T, th * T);
       } else if (d3 && this.uniformOf(this.band, lz, cx, cy)) {
@@ -610,7 +660,7 @@ export class TerrainLayer {
         this.st.missing--;
       }
     }
-    // a season change: one visible chunk a frame rebakes in place (no new chunk waited this frame)
+    // a season (or W7.2 wet-ground) change: one visible chunk a frame rebakes in place (no new chunk waited this frame)
     if (stale >= 0 && !need.length) {
       const cx = keyX(stale), cy = keyY(stale), old = m.get(stale), e = this.bake(this.band, cx, cy);
       if (e && old) {

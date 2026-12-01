@@ -22,40 +22,41 @@ import { CIVKINDS } from '../data/realm/civkinds.js';
 import { civName, peopleWord, CIVKIND_WORDS } from '../data/text/realm.js';
 import { crestCanvas, ethicLines } from './peoplesui.js';
 import { portraitSpec, paintPortrait, gridCanvas } from '../engine/art/portrait.js';
+import { t as $t } from './strings.js';
 
 const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** Tenths of a crown as words: whole crowns with commas, else one decimal. */
 const crowns = (tenths) => (tenths % 10 === 0 ? num(tenths / 10) : (tenths / 10).toFixed(1));
 export const bandText = Object.freeze({
-  title: 'Ready the band', back: 'Back',
-  seg: { liege: 'Liege', start: 'Start', party: 'Party', supplies: 'Supplies' },
-  liegeIntro: 'Who backs the hold: the liege sets the peoples who join the band, the hold’s offices and its standing with every neighbour.',
-  noCivs: 'No people live in this world yet: the band comes alone.',
-  noLiege: 'No people within 12 days would back a hold here. The band comes alone.',
-  days: (d) => `${d} ${d === 1 ? 'day' : 'days'} away`,
+  title: $t('partyui.readyTheBand'), back: $t('partyui.back'),
+  seg: { liege: $t('partyui.liege'), start: $t('partyui.start'), party: $t('partyui.party'), supplies: $t('partyui.supplies') },
+  liegeIntro: $t('partyui.whoBacksTheHold'),
+  noCivs: $t('partyui.noPeopleLiveIn'),
+  noLiege: $t('partyui.noPeopleWithin12'),
+  days: (d) => $t('partyui.away', { d, v1: d === 1 ? 'day' : 'days' }),
   civSub: (people, kind, days) => `${people} ${kind} · ${days}`.trim(),
-  friends: (list) => `Friends: ${list}.`, foes: (list) => `Wary of: ${list}.`,
-  noEthic: 'Holds no strong beliefs.',
-  partyIntro: 'Reroll a card, choose its people or rename it. Skills grow by doing.',
-  reroll: 'Reroll', rerollAria: (name) => `Reroll ${name}`, people: 'People', name: 'Name', nameAria: (k) => `Name of colonist ${k}`,
+  friends: (list) => $t('partyui.friends', { list }), foes: (list) => $t('partyui.waryOf', { list }),
+  noEthic: $t('partyui.holdsNoStrongBeliefs'),
+  partyIntro: $t('partyui.rerollACardChoose'),
+  reroll: $t('partyui.reroll'), rerollAria: (name) => $t('partyui.reroll2', { name }), people: $t('partyui.people'), name: $t('partyui.name'), nameAria: (k) => $t('partyui.nameOfColonist', { k }),
   ageOf: (people, age) => `${people}, ${age}`,
   skills: (a, b) => (b ? `${a} · ${b}` : a), skill: (name, lvl) => `${name} ${lvl}`,
-  trait: (t) => `Trait: ${t}`, story: (b) => `Was: ${b}`,
-  onlyPeople: (p) => `Only ${p} can be chosen here.`,
-  budget: (b, spent, left) => `${num(spent)} of ${num(b)} crowns spent, ${num(left)} left as coin`,
-  reset: 'Reset', resetAria: 'Reset to the preset’s supplies',
-  group: { food: 'Food', materials: 'Materials', tools: 'Tools', animals: 'Animals', seeds: 'Seeds' },
-  each: (p) => `${p} each`, price: (tenths) => `${crowns(tenths)} cr`,
-  less: (name) => `Fewer ${name}`, more: (name) => `More ${name}`,
-  foundNow: 'Found now', foundNowSub: 'The preset as it comes',
-  found: 'Found the hold', foundSub: 'With this band and these supplies',
-  unavailable: (people) => `No ${people} live in this world: create a new world to found as ${people}`,
-  far: (people) => `No ${people} live within 12 days of here`,
-  kind: (kind) => `No ${kind} within 12 days of here would grant it`,
+  trait: (t) => $t('partyui.trait', { t }), story: (b) => $t('partyui.was', { b }),
+  onlyPeople: (p) => $t('partyui.onlyCanBeChosen', { p }),
+  budget: (b, spent, left) => $t('partyui.ofCrownsSpentLeft', { v1: num(spent), v2: num(b), v3: num(left) }),
+  reset: $t('partyui.reset'), resetAria: $t('partyui.resetToThePreset'),
+  group: { food: $t('partyui.food'), materials: $t('partyui.materials'), tools: $t('partyui.tools'), animals: $t('partyui.animals'), seeds: $t('partyui.seeds') },
+  each: (p) => $t('partyui.each', { p }), price: (tenths) => $t('partyui.cr', { v1: crowns(tenths) }),
+  less: (name) => $t('partyui.fewer', { name }), more: (name) => $t('partyui.more', { name }),
+  foundNow: $t('partyui.foundNow'), foundNowSub: $t('partyui.thePresetAsIt'),
+  found: $t('partyui.foundTheHold'), foundSub: $t('partyui.withThisBandAnd'),
+  unavailable: (people) => $t('partyui.noLiveInThis', { people }),
+  far: (people) => $t('partyui.noLiveWithin12', { people }),
+  kind: (kind) => $t('partyui.noWithin12Days', { kind }),
 });
 const T = bandText;
 const kindOf = (c) => (typeof c.kind === 'number' ? (CIVKINDS[c.kind] || {}).id : c.kind);
-const joinW = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const joinW = (xs) => (xs.length <= 1 ? xs.join('') : $t('partyui.and', { v1: xs.slice(0, -1).join(', '), v2: xs[xs.length - 1] }));
 const para = (text, extra = {}) => h('p', { text, style: { margin: '0', fontSize: 'var(--fs-2, 15px)', color: 'var(--dim, #d3c3a3)', lineHeight: '1.35', ...extra } });
 const btn = (spec, act, label, sub, fn, attrs = {}) => {
   const b = h('button.ec-btn' + spec, { type: 'button', 'data-act': act, ...attrs }, h('span.ec-btn-label', { text: label }), sub ? h('span.ec-btn-sub', { text: sub }) : null);
@@ -145,7 +146,7 @@ export function openBand(panel, opt) {
     for (const r of starts) {
       const on = r.id === st.prep.start;
       const b = h('button.ec-btn.ec-start-row', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'start-' + r.id, dataset: { id: r.id }, style: { textAlign: 'left', borderColor: on ? 'var(--brass-hi, #f0c86a)' : '' } },
-        h('span.ec-btn-label', { text: r.name + (r.hard ? ' · ' + (r.hardWord || 'Hard') : '') }),
+        h('span.ec-btn-label', { text: r.name + (r.hard ? ' · ' + (r.hardWord || $t('partyui.hard')) : '') }),
         h('span.ec-btn-sub', { text: r.word, style: { color: r.fits ? 'var(--dim, #d3c3a3)' : 'var(--faint, #b1a48e)' } }));
       b.classList.toggle('on', on);
       if (!r.fits) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }

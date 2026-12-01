@@ -12,23 +12,24 @@ import { penRoom } from '../game/animals/pens.js';
 import { card } from './architect.js';
 import { presets } from './toolbar.js';
 import { STAGE } from './stage.js';
+import { t } from './strings.js';
 
-export const PRIORITIES = Object.freeze([['Low', 0], ['Normal', 1], ['Preferred', 2], ['Critical', 3]]);
+export const PRIORITIES = Object.freeze([[t('zonesui.low'), 0], [t('zonesui.normal'), 1], [t('zonesui.preferred'), 2], [t('zonesui.critical'), 3]]);
 const S2 = STAGE !== '1a' && STAGE !== '1b';
 const ZONE_TYPES = [
-  { id: 'stockpile', label: 'Stockpile', icon: 'crate', sub: 'Pick a preset, drag an area' },
-  { id: 'grow', label: 'Grow', icon: 'farm', sub: 'Drag over soil: pick the crop', tool: { kind: 'zone', op: 'new', type: 'grow' } },
-  { id: 'pen', label: 'Pen', icon: 'gate', sub: 'Tamed animals live here', tool: { kind: 'zone', op: 'new', type: 'pen' }, stage2: true },
-  { id: 'dump', label: 'Dump', icon: 'trash', sub: 'Chunks and corpses go here', tool: { kind: 'zone', op: 'new', type: 'dump', preset: 'dump' }, stage2: true },
-  { id: 'home', label: 'Home area', icon: 'flame', sub: 'Colonists fight fires here', tool: { kind: 'zone', op: 'new', type: 'home' }, stage2: true },
-  { id: 'burial', label: 'Burial', icon: 'skull', locked: 'Build graves (Build > Utility)' },
-  { id: 'area', label: 'Allowed area', icon: 'map', locked: 'Comes in a later update' },
+  { id: 'stockpile', label: t('zonesui.stockpile'), icon: 'crate', sub: t('zonesui.pickAPresetDrag') },
+  { id: 'grow', label: t('zonesui.grow'), icon: 'farm', sub: t('zonesui.dragOverSoilPick'), tool: { kind: 'zone', op: 'new', type: 'grow' } },
+  { id: 'pen', label: t('zonesui.pen'), icon: 'gate', sub: t('zonesui.tamedAnimalsLiveHere'), tool: { kind: 'zone', op: 'new', type: 'pen' }, stage2: true },
+  { id: 'dump', label: t('zonesui.dump'), icon: 'trash', sub: t('zonesui.chunksAndCorpsesGo'), tool: { kind: 'zone', op: 'new', type: 'dump', preset: 'dump' }, stage2: true },
+  { id: 'home', label: t('zonesui.homeArea'), icon: 'flame', sub: t('zonesui.colonistsFightFiresHere'), tool: { kind: 'zone', op: 'new', type: 'home' }, stage2: true },
+  { id: 'burial', label: t('zonesui.burial'), icon: 'skull', locked: t('zonesui.buildGravesBuildUtility') },
+  { id: 'area', label: t('zonesui.allowedArea'), icon: 'map', locked: t('zonesui.comesInALater') },
 ];
-const ZONE_WORD = { stockpile: 'Stockpile', grow: 'Grow zone', pen: 'Pen', dump: 'Dump', home: 'Home area', burial: 'Burial', area: 'Allowed area' };
+const ZONE_WORD = { stockpile: t('zonesui.stockpile'), grow: t('zonesui.growZone'), pen: t('zonesui.pen'), dump: t('zonesui.dump'), home: t('zonesui.homeArea'), burial: t('zonesui.burial'), area: t('zonesui.allowedArea') };
 
 /** Crops a grow zone can sow (plants with `sow`), data order. */
 export const crops = () => all('plant').filter((p) => p.sow);
-export const cropName = (id) => (def('plant', id) || { name: 'Hearthroot' }).name;
+export const cropName = (id) => (def('plant', id) || { name: t('zonesui.hearthroot') }).name;
 
 /** The preset a zone's filter matches (same category set), or null for a custom filter. */
 export function presetOf(z) {
@@ -41,27 +42,27 @@ export function presetOf(z) {
 /** Zones panel: the zone types, then New / Expand / Shrink / Delete. state.pick: show the presets. */
 export function zonesPanel(el, ctx, state) {
   if (state.pick) {
-    el.append(h('p.ec-note', { text: 'Pick what the stockpile takes. You can change it later from its card.' }));
+    el.append(h('p.ec-note', { text: t('zonesui.pickWhatTheStockpile') }));
     const grid = h('div.ec-grid');
     for (const p of presets()) grid.append(card(p.name, presetIcon(p.id), { sub: p.text || '', act: 'preset-' + p.id, onPick: () => { state.pick = false; ctx.startTool({ kind: 'zone', op: 'new', preset: p.id }); } }));
-    const back = h('button.ec-act.ec-wide', { type: 'button', 'data-act': 'zones-back', text: 'Back' });
+    const back = h('button.ec-act.ec-wide', { type: 'button', 'data-act': 'zones-back', text: t('zonesui.back') });
     onTap(back, () => { state.pick = false; ctx.reopenPanel(); });
     el.append(grid, back);
     return;
   }
   const grid = h('div.ec-grid');
-  grid.append(h('p.ec-note.ec-span.ec-help-line', { text: 'Zones tell colonists where things go: stockpiles, fields, pens. Tap a zone on the map for its settings.' }));
+  grid.append(h('p.ec-note.ec-span.ec-help-line', { text: t('zonesui.zonesTellColonistsWhere') }));
   for (const z of ZONE_TYPES) {
-    const locked = z.locked || (z.stage2 && !S2 ? 'Comes in a later update' : null);
+    const locked = z.locked || (z.stage2 && !S2 ? t('zonesui.comesInALater') : null);
     grid.append(card(z.label, z.icon, { sub: z.sub || null, locked, act: 'zone-' + z.id, toast: ctx.toast,
       onPick: () => { if (z.tool) { ctx.startTool(z.tool); return; } state.pick = true; ctx.reopenPanel(); } }));
   }
   const hasZones = ctx.s.zones.length > 0;
-  const why = hasZones ? null : 'Make a zone first';
+  const why = hasZones ? null : t('zonesui.makeAZoneFirst');
   grid.append(
-    card('Expand', 'plus', { sub: 'Drag from a zone', locked: why, act: 'zone-expand', toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'zone', op: 'expand' }) }),
-    card('Shrink', 'minus', { sub: 'Drag over a zone', locked: why, act: 'zone-shrink', toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'zone', op: 'shrink' }) }),
-    card('Delete', 'trash', { sub: 'Tap a zone', locked: why, act: 'zone-delete', toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'zone', op: 'delete' }) }),
+    card(t('zonesui.expand'), 'plus', { sub: t('zonesui.dragFromAZone'), locked: why, act: 'zone-expand', toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'zone', op: 'expand' }) }),
+    card(t('zonesui.shrink'), 'minus', { sub: t('zonesui.dragOverAZone'), locked: why, act: 'zone-shrink', toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'zone', op: 'shrink' }) }),
+    card('Delete', 'trash', { sub: t('zonesui.tapAZone'), locked: why, act: 'zone-delete', toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'zone', op: 'delete' }) }),
   );
   el.append(grid);
 }
@@ -74,10 +75,10 @@ export function zoneSheet(el, ctx, z, ui = {}) {
   const s = ctx.s, tiles = tileCount(s, z);
   if (z.type === 'grow') return growSheet(el, ctx, z, tiles);
   if (z.type === 'pen') return penSheet(el, ctx, z, tiles);
-  if (z.type === 'home') { el.append(h('p.ec-note', { text: `${tiles} tiles. Colonists put out fires inside the home area first. Without one, the claimed land counts.` })); return; }
+  if (z.type === 'home') { el.append(h('p.ec-note', { text: t('zonesui.tilesColonistsPutOut', { tiles }) })); return; }
   const cur = presetOf(z);
   el.append(h('p.ec-note', { text: `${tiles} tiles. Haulers bring what it takes; higher priority fills first.` }));
-  el.append(h('h3.ec-sub', { text: 'Preset' }));
+  el.append(h('h3.ec-sub', { text: t('zonesui.preset') }));
   const grid = h('div.ec-grid');
   for (const p of presets()) {
     const b = card(p.name, p.id === cur ? 'check' : presetIcon(p.id), { sub: p.text || '', act: 'set-preset-' + p.id, onPick: () => {
@@ -88,16 +89,16 @@ export function zoneSheet(el, ctx, z, ui = {}) {
     grid.append(b);
   }
   el.append(grid);
-  el.append(h('h3.ec-sub', { text: 'Priority' }));
-  const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': 'Priority' });
+  el.append(h('h3.ec-sub', { text: t('zonesui.priority') }));
+  const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('zonesui.priority') });
   for (const [name, v] of PRIORITIES) {
     const b = h('button.ec-seg-b' + (z.pri === v ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': z.pri === v ? 'true' : 'false', 'data-act': 'pri-' + v, text: name });
     onTap(b, () => { ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { pri: v } }); ctx.refreshSheet(); });
     seg.append(b);
   }
   el.append(seg);
-  if (!S2) { el.append(card('Customise', 'gear', { locked: 'The full filter comes in a later update', toast: ctx.toast, act: 'zone-customise' })); return; }
-  el.append(h('h3.ec-sub', { text: cur ? 'Customise' : 'Customise (custom filter)' }));
+  if (!S2) { el.append(card(t('zonesui.customise'), 'gear', { locked: t('zonesui.theFullFilterComes'), toast: ctx.toast, act: 'zone-customise' })); return; }
+  el.append(h('h3.ec-sub', { text: cur ? t('zonesui.customise') : t('zonesui.customiseCustomFilter') }));
   filterTree(el, ctx, z);
 }
 
@@ -117,7 +118,7 @@ function filterTree(el, ctx, z) {
     const all1 = on.has(t.id) || (kids.length && kids.every((k) => on.has(k.id)));
     const some = !all1 && kids.some((k) => on.has(k.id));
     const row = h('button.ec-row.ec-toggle.ec-tree-top', { type: 'button', role: 'switch', 'aria-checked': all1 ? 'true' : 'false', 'data-act': 'cat-' + t.id },
-      h('span.ec-row-n', { text: t.name }), h('span.ec-row-s', { text: all1 ? 'All' : some ? 'Some' : 'None' }));
+      h('span.ec-row-n', { text: t.name }), h('span.ec-row-s', { text: all1 ? t('zonesui.all') : some ? t('zonesui.some') : t('zonesui.none') }));
     onTap(row, () => {
       const next = new Set(on);
       if (all1) { next.delete(t.id); for (const k of kids) next.delete(k.id); } else { next.add(t.id); for (const k of kids) next.delete(k.id); }
@@ -141,7 +142,7 @@ function filterTree(el, ctx, z) {
     }
   }
   el.append(tree);
-  const Q = ['Awful', 'Poor', 'Normal', 'Good', 'Excellent', 'Masterwork', 'Legendary'];
+  const Q = [t('zonesui.awful'), t('zonesui.poor'), t('zonesui.normal'), t('zonesui.good'), t('zonesui.excellent'), t('zonesui.masterwork'), t('zonesui.legendary')];
   const [q0, q1] = z.filter.q;
   const qrow = (label, act, v, fn, lo, hi) => {
     const minus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': act + '-minus', 'aria-label': label + ' lower', text: '-', disabled: v <= lo });
@@ -150,16 +151,16 @@ function filterTree(el, ctx, z) {
     return h('div.ec-bill-line', null, h('span', { text: `${label}: ${Q[v] || v}` }), minus, plus);
   };
   const setQ = (a, b) => { ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { filter: { cats: z.filter.cats.slice(), mats: (z.filter.mats || []).slice(), q: [a, b] } } }); ctx.refreshSheet(); };
-  el.append(h('h3.ec-sub', { text: 'Quality' }), qrow('From', 'q0', q0, (v) => setQ(v, q1), 0, q1), qrow('To', 'q1', q1, (v) => setQ(q0, v), q0, 6));
+  el.append(h('h3.ec-sub', { text: t('zonesui.quality') }), qrow(t('zonesui.from'), 'q0', q0, (v) => setQ(v, q1), 0, q1), qrow(t('zonesui.to'), 'q1', q1, (v) => setQ(q0, v), q0, 6));
 }
 
 function growSheet(el, ctx, z, tiles) {
   const cur = z.crop || 'hearthroot';
-  el.append(h('p.ec-note', { text: `${tiles} tiles. Growers sow, tend and harvest the crop. Growth stops below its least warmth and in the dark (glowcaps grow under the mountain).` }));
-  el.append(h('h3.ec-sub', { text: 'Crop' }));
+  el.append(h('p.ec-note', { text: t('zonesui.tilesGrowersSowTend', { tiles }) }));
+  el.append(h('h3.ec-sub', { text: t('zonesui.crop') }));
   const grid = h('div.ec-grid');
   for (const p of crops()) {
-    const b = card(p.name, p.id === cur ? 'check' : 'farm', { sub: `${p.days} days${p.minTemp ? `, ${p.minTemp} C+` : ''}${p.underground ? ', underground' : ''}`, act: 'crop-' + p.id, onPick: () => {
+    const b = card(p.name, p.id === cur ? 'check' : 'farm', { sub: t('zonesui.days', { days: p.days, v1: p.minTemp ? `, ${p.minTemp} C+` : '', v2: p.underground ? t('zonesui.underground') : '' }), act: 'crop-' + p.id, onPick: () => {
       ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { crop: p.id } }, `${z.name}: ${p.name}.`);
       ctx.refreshSheet();
     } });
@@ -174,8 +175,8 @@ function penSheet(el, ctx, z, tiles) {
   let room = null;
   try { room = penRoom(s, z.id); } catch (_) { room = null; }
   const inPen = s.anim.filter((a) => a.pen === z.id);
-  el.append(h('p.ec-note', { text: `${tiles} tiles${room ? `, room for ${room.cap} (${room.used} used)` : ''}. Handlers tame farm animals near the Hearth while a pen has room; fence it so they stay in.` }));
-  el.append(h('h3.ec-sub', { text: inPen.length ? 'Animals' : 'No animals yet' }));
+  el.append(h('p.ec-note', { text: `${tiles} tiles${room ? t('zonesui.roomForUsed', { cap: room.cap, used: room.used }) : ''}. Handlers tame farm animals near the Hearth while a pen has room; fence it so they stay in.` }));
+  el.append(h('h3.ec-sub', { text: inPen.length ? t('zonesui.animals') : t('zonesui.noAnimalsYet') }));
   for (const a of inPen) {
     const d = def('animal', a.kind) || { name: a.kind };
     const row = h('button.ec-row', { type: 'button', 'data-act': 'pen-animal' }, h('span.ec-row-n', { text: a.name || d.name }), h('span.ec-row-s', { text: d.name }));
@@ -185,10 +186,10 @@ function penSheet(el, ctx, z, tiles) {
 }
 
 export const zoneLabel = (z) => {
-  if (z.type === 'grow') return `Grow zone · ${cropName(z.crop || 'hearthroot')}`;
+  if (z.type === 'grow') return t('zonesui.growZone2', { v1: cropName(z.crop || 'hearthroot') });
   if (z.type === 'pen' || z.type === 'home') return ZONE_WORD[z.type];
   const p = presetOf(z);
-  return `${p ? def('zonePreset', p).name : 'Custom'} · ${(PRIORITIES.find((x) => x[1] === z.pri) || ['Normal'])[0]}`;
+  return `${p ? def('zonePreset', p).name : t('zonesui.custom')} · ${(PRIORITIES.find((x) => x[1] === z.pri) || [t('zonesui.normal')])[0]}`;
 };
-export const zoneWord = (type) => ZONE_WORD[type] || 'Zone';
+export const zoneWord = (type) => ZONE_WORD[type] || t('zonesui.zone');
 void availableIn;

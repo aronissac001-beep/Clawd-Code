@@ -388,11 +388,12 @@ function openMap(ctx, realm, row) {
   o.el.append(top, body);
   const settings = () => { try { const s = ctx.api.readSettings ? ctx.api.readSettings() : null; return s ? { reduceMotion: !!s.reduceMotion, batterySaver: !!s.batterySaver } : null; } catch (_) { return null; } };
   let sel = null;
+  let size = 'standard';
   const map = createWorldMap(host, realm, { chipsInto: isLand ? top : null, settings, onSelect: (rx, ry) => { sel = { rx, ry }; strip(); } });
   o.destroy.push(() => map.destroy());
   o.map = map; o.realm = realm;
   // the region card and the site finder (W2.7b, js/ui/regioncard.js)
-  const rp = createRegionPanel(panel, realm, { map, used, onSettle: (rx, ry) => { if (Number.isInteger(rx) && Number.isInteger(ry)) sel = { rx, ry }; bandSheet(); }, onSelect: (rx, ry) => { sel = { rx, ry }; } });
+  const rp = createRegionPanel(panel, realm, { map, used, onSettle: (rx, ry, so) => { if (Number.isInteger(rx) && Number.isInteger(ry)) sel = { rx, ry }; size = (so && so.size) || 'standard'; bandSheet(); }, onSelect: (rx, ry) => { sel = { rx, ry }; } });
   o.destroy.push(() => rp.destroy());
   o.panel = rp;
   function strip() { if (!sel) rp.hint(); else rp.show(sel.rx, sel.ry); }
@@ -402,8 +403,8 @@ function openMap(ctx, realm, row) {
     if (!isLand) panel.style.maxHeight = '76%';
     const band = openBand(panel, { realm, rx: sel.rx, ry: sel.ry, starts: startRows(realm, sel.rx, sel.ry), difficulty: (ctx.pick || {}).difficulty || null,
       onBack: () => { o.band = null; panel.style.maxHeight = was; strip(); },
-      onFoundNow: (start) => found(ctx, realm, row, sel.rx, sel.ry, start),
-      onFound: (prep, start) => found(ctx, realm, row, sel.rx, sel.ry, start, prep) });
+      onFoundNow: (start) => found(ctx, realm, row, sel.rx, sel.ry, start, null, size),
+      onFound: (prep, start) => found(ctx, realm, row, sel.rx, sel.ry, start, prep, size) });
     o.band = band;
   }
   strip();
@@ -411,12 +412,12 @@ function openMap(ctx, realm, row) {
 
 // ---- founding --------------------------------------------------------------------------------------------
 /** Found the hold in region (rx, ry) with start `start` (and the band sheet's record `prep`), note it in the world index and enter it. */
-function found(ctx, realm, row, rx, ry, start, prep = null) {
+function found(ctx, realm, row, rx, ry, start, prep = null, size = 'standard') {
   const room = ctx.api.colonyRoom ? ctx.api.colonyRoom() : null;
   if (room) { closeOverlay(); ctx.busy(false); ctx.status.textContent = room; return; }
   ctx.status.textContent = t('embark.ph.carving');
   const pick = ctx.pick || {};
-  const opts = { seed: String(holdSeed(realm, rx, ry)), name: pick.name || undefined, start, difficulty: pick.difficulty || null, storyteller: pick.storyteller || null, realm, wid: realm.wid, rx, ry, prep: prep || null };
+  const opts = { seed: String(holdSeed(realm, rx, ry)), name: pick.name || undefined, start, difficulty: pick.difficulty || null, storyteller: pick.storyteller || null, realm, wid: realm.wid, rx, ry, prep: prep || null, size: size || null };
   // paint "Carving the hold" before mapgen3 runs (two frames)
   raf(() => raf(async () => {
     try {

@@ -20,6 +20,7 @@ import { COACH_TEXT } from '../data/text/help.js';
 import { DESIG, D, zS, PLANE, TER } from '../game/core/grid.js';
 import { vdigList, VD } from '../game/work/vdig.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
+import { t as $t } from './strings.js';
 
 const warned = (s) => s.st.queue.some((e) => e.stage !== 'queued') || s.raids.length > 0 || s.st.history.some((x) => x.cat === 'major');
 const close = (s) => s.st.queue.some((e) => e.stage === 'imminent') || s.raids.some((r) => r.stage === 'active' || r.stage === 'retreat') || s.st.history.some((x) => x.cat === 'major');
@@ -28,29 +29,29 @@ export const COACH_END_TICK = 3 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
 
 /** The steps: id, title, how (one line), done(s, ui), optional when(s) and a "Show me" tool or panel. */
 export const GUIDE_STEPS = Object.freeze([
-  { id: 'chop', title: 'Chop some trees', how: 'Orders > Chop, then drag over trees. Wood builds walls, doors and beds, and feeds the fire.',
+  { id: 'chop', title: $t('guide.chopSomeTrees'), how: $t('guide.ordersChopThenDrag'),
     done: (s) => countDesig(s, DESIG.CHOP) >= 1, go: { tool: { kind: 'rect', id: 'chop' } } },
-  { id: 'stockpile', title: 'Make a stockpile', how: 'Zones > Stockpile > All, then drag an area by the Hearth. Stock counts what is stored.',
+  { id: 'stockpile', title: $t('guide.makeAStockpile'), how: $t('guide.zonesStockpileAllThen'),
     done: (s) => s.zones.some((z) => z.type === 'stockpile'), go: { tool: { kind: 'zone', op: 'new', preset: 'all' } } },
-  { id: 'speed', title: 'Hold the speed button for 3x', how: 'Hold it, slide to 3x and let go. A tap pauses and resumes.',
+  { id: 'speed', title: $t('guide.holdTheSpeedButton'), how: $t('guide.holdItSlideTo'),
     done: (s, ui) => ui.speed >= 3 },
-  { id: 'carve', title: 'Carve into the mountain', how: 'Orders > Carve hall, then drag over rock. The pillars are planned for you.',
+  { id: 'carve', title: $t('guide.carveIntoTheMountain'), how: $t('guide.ordersCarveHallThen'),
     done: (s) => s.colony.plans.some((p) => p.kind === 'carve') || countDesig(s, DESIG.MINE) >= 6, go: { tool: { kind: 'carve' } } },
-  { id: 'mason', title: "Build a mason's bench", how: "Build > Workshops > Mason's bench. It cuts blocks from the stone you dig.",
+  { id: 'mason', title: $t('guide.buildAMasonS'), how: $t('guide.buildWorkshopsMasonS'),
     done: (s) => s.bld.some((b) => b && b.def === 'mason'), go: { tool: { kind: 'place', def: 'mason' } } },
-  { id: 'bedroom', title: 'Stamp a bedroom', how: 'Build > Rooms > Bedroom, then drag 5 x 4: walls, a door, floor and a bed in one go.',
+  { id: 'bedroom', title: $t('guide.stampABedroom'), how: $t('guide.buildRoomsBedroomThen'),
     done: (s) => s.bld.some((b) => b && b.def === 'bed'), go: { tool: { kind: 'stamp', stamp: 'bedroom' } } },
-  { id: 'carpenter', title: "Build a carpenter's bench", how: "Build > Workshops > Carpenter's bench. It makes the bed your bedroom waits for, and tables, chairs and doors.",
+  { id: 'carpenter', title: $t('guide.buildACarpenterS'), how: $t('guide.buildWorkshopsCarpenterS'),
     done: (s) => s.bld.some((b) => b && b.def === 'carpenter'), go: { tool: { kind: 'place', def: 'carpenter' } } },
-  { id: 'campfire', title: 'Build a campfire', how: 'Build > Workshops > Campfire. A cook turns berries and hearthroot into simple meals there, 2 per colonist, without being asked.',
+  { id: 'campfire', title: $t('guide.buildACampfire'), how: $t('guide.buildWorkshopsCampfireA'),
     done: (s) => s.bld.some((b) => b && b.def === 'campfire'), go: { tool: { kind: 'place', def: 'campfire' } } },
-  { id: 'needs', title: 'Look after their needs', how: 'Campfire meals feed them, beds rest them, and light keeps the dread of the dark away. Tap a portrait, then its card, for Needs.',
+  { id: 'needs', title: $t('guide.lookAfterTheirNeeds'), how: $t('guide.campfireMealsFeedThem'),
     done: (s, ui, ctx) => !!(ui && ui.sheet && ctx && ctx.sheetTab && ctx.sheetTab() === 'Needs'), go: { needs: true } },
-  { id: 'grow', title: 'Paint a grow zone', how: 'Zones > Grow, then drag over grass. Hearthroot is ready in 6 days.',
+  { id: 'grow', title: $t('guide.paintAGrowZone'), how: $t('guide.zonesGrowThenDrag'),
     done: (s) => s.zones.some((z) => z.type === 'grow'), go: { tool: { kind: 'zone', op: 'new', type: 'grow' } } },
-  { id: 'braziers', title: 'Place 2 braziers by the Hearth', how: 'The Hollow come for the Hearth. Build > Light > Brazier, on the side they come from: on lit ground they are easier to hurt.',
+  { id: 'braziers', title: $t('guide.place2BraziersBy'), how: $t('guide.theHollowComeFor'),
     when: warned, done: (s) => s.bld.filter((b) => b && b.def === 'brazier').length >= 2, go: { tool: { kind: 'place', def: 'brazier' } } },
-  { id: 'draft', title: 'Draft, then hold by the Hearth', how: 'Tap a portrait, then Draft (or Draft all). Then tap the ground between the Hearth and the horde: they hold there and fight.',
+  { id: 'draft', title: $t('guide.draftThenHoldBy'), how: $t('guide.tapAPortraitThen'),
     when: close, done: (s) => s.col.some((c) => c.drafted) || s.st.history.some((x) => x.cat === 'major'), go: { draft: true } },
 ]);
 /**
@@ -58,11 +59,11 @@ export const GUIDE_STEPS = Object.freeze([
  * the 10.9 target (the first room and the first warning within about 15 minutes).
  */
 export const LEVEL_STEPS = Object.freeze([
-  { id: 'stairs', title: 'Dig a stair down 2 levels', how: 'Orders > Stairs, Down 2, then tap the ground and Done. Stairs join the levels.',
+  { id: 'stairs', title: $t('guide.digAStairDown'), how: $t('guide.ordersStairsDown2'),
     done: (s) => vdigList(s).some((e) => e[1] === VD.STAIR) || stairDug(s), go: { tool: { kind: 'vert', id: 'stairs' } } },
-  { id: 'levels', title: 'Switch levels', how: 'Tap the down arrow under the level chip, or drag the chip up and down. Tap the chip for the depth ruler.',
+  { id: 'levels', title: $t('guide.switchLevels'), how: $t('guide.tapTheDownArrow'),
     done: (s, ui) => !!(ui && ui.levelSeen) },
-  { id: 'store', title: 'Build a store near the stairs', how: 'Go down a level, then Zones > Stockpile and drag an area by the stairs: haulers carry stone up and down.',
+  { id: 'store', title: $t('guide.buildAStoreNear'), how: $t('guide.goDownALevel'),
     done: (s) => stockBelow(s), go: { tool: { kind: 'zone', op: 'new', preset: 'all' } } },
 ]);
 /** The steps for this map: the level steps follow the bedroom on a map with levels. */
@@ -107,11 +108,11 @@ export const COACH_STEPS = coachSteps(true);
 const CARD6 = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: '8px', rowGap: '0', alignItems: 'center',
   padding: '2px 2px 8px 12px', width: 'min(360px, calc(100vw - var(--sa-l) - var(--sa-r) - 76px))', maxHeight: 'none', overflow: 'visible' };
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (v[k] === undefined ? m : String(v[k])));
-const END = { title: 'Your hold has begun', how: 'Dig deeper for coal and iron, keep the Hearth fed, and watch the chip at the top for the next omen.' };
-const LV_END = { title: 'The levels are yours', how: 'Dig down for coal, iron and the caverns below. Tap the level chip for the depth ruler: every level you have found.' };
-const WAIT = { title: 'Keep building', how: 'The coach returns when the first omen comes (day 2, at dusk). Dig, build and stock wood until then.' };
+const END = { title: $t('guide.yourHoldHasBegun'), how: $t('guide.digDeeperForCoal') };
+const LV_END = { title: $t('guide.theLevelsAreYours'), how: $t('guide.digDownForCoal') };
+const WAIT = { title: $t('guide.keepBuilding'), how: $t('guide.theCoachReturnsWhen') };
 // after the omen (play-test: the card still promised an omen that had already come)
-const WAIT_WARNED = { title: 'Ready the hold', how: 'Watch the chip at the top: the coach returns when the horde is close. Keep wood stocked for the Hearth and braziers.' };
+const WAIT_WARNED = { title: $t('guide.readyTheHold'), how: $t('guide.watchTheChipAt') };
 
 function countDesig(s, bit) {
   const D = s.L.desig;
@@ -146,7 +147,7 @@ export function mountGuide(root, ctx) {
   const st = sfx ? load(s, sfx) : st0;
   if (six && st0.off) st.off = true;
   const save = (s0, v) => saveSt(s0, v, sfx);
-  const el = h('aside.ec-guide', { 'aria-label': 'Getting started', hidden: true });
+  const el = h('aside.ec-guide', { 'aria-label': $t('guide.gettingStarted'), hidden: true });
   root.append(el);
   let shown = null;   // the step id (or 'end') on screen, so a check that changes nothing leaves the DOM
   // a colony that already did every step (a continued old save) starts with the guide off
@@ -181,26 +182,26 @@ export function mountGuide(root, ctx) {
     el.classList.toggle('small', st.small);
     const n = step ? GUIDE_STEPS.indexOf(step) + 1 : GUIDE_STEPS.length;
     if (st.small) {
-      const chip = h('button.ec-guide-chip', { type: 'button', 'data-act': 'guide-open', 'aria-label': `Getting started, step ${n} of ${GUIDE_STEPS.length}` },
+      const chip = h('button.ec-guide-chip', { type: 'button', 'data-act': 'guide-open', 'aria-label': $t('guide.gettingStartedStepOf', { n, length: GUIDE_STEPS.length }) },
         h('span', { html: icon('check') }), h('span', { text: `${step ? n - 1 : n}/${GUIDE_STEPS.length}` }));
       onTap(chip, () => { st.small = false; save(s, st); render(); });
       el.append(chip);
       return;
     }
     const cur = step || (waiting ? (warned(s) ? WAIT_WARNED : WAIT) : lvMode ? LV_END : END);
-    const hide = h('button.ec-ibtn.ec-guide-x', { type: 'button', 'data-act': 'guide-hide', 'aria-label': step ? 'Hide the steps' : 'Close', html: icon(step ? 'chevDown' : 'x') });
+    const hide = h('button.ec-ibtn.ec-guide-x', { type: 'button', 'data-act': 'guide-hide', 'aria-label': step ? $t('guide.hideTheSteps') : $t('guide.close'), html: icon(step ? 'chevDown' : 'x') });
     onTap(hide, () => { if (step) st.small = true; else st.off = true; save(s, st); render(); });
     const head = h('div.ec-guide-head', null,
-      h('div.ec-guide-n', { text: step ? `Step ${n} of ${GUIDE_STEPS.length}` : waiting ? `${st.done.length} of ${GUIDE_STEPS.length} done` : 'All steps done' }), hide);
+      h('div.ec-guide-n', { text: step ? $t('guide.stepOf', { n, length: GUIDE_STEPS.length }) : waiting ? $t('guide.ofDone', { length: st.done.length, length2: GUIDE_STEPS.length }) : $t('guide.allStepsDone') }), hide);
     el.append(head, h('div.ec-guide-t', { text: cur.title }), h('div.ec-guide-how', { text: cur.how }));
     if (step && step.go) {
-      const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'guide-go', text: 'Show me' });
-      go.textContent = step.go.draft ? 'Draft all' : 'Show me';
+      const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'guide-go', text: $t('guide.showMe') });
+      go.textContent = step.go.draft ? $t('guide.draftAll') : $t('guide.showMe');
       onTap(go, () => {
         if (step.go.tool) ctx.startTool(step.go.tool);
         else if (step.go.panel) ctx.openPanel(step.go.panel);
         else if (step.go.draft && ctx.draftAll) ctx.draftAll();
-        else if (step.go.needs) { const c = s.col.find((x) => !x.hp.dead); if (c) openSubjectSheet(ctx, { kind: 'colonist', id: c.id }, 'Needs'); }
+        else if (step.go.needs) { const c = s.col.find((x) => !x.hp.dead); if (c) openSubjectSheet(ctx, { kind: 'colonist', id: c.id }, $t('guide.needs')); }
       });
       el.append(go);
     }
@@ -256,7 +257,7 @@ export function mountGuide(root, ctx) {
         save(s, st);
         // a short "done" toast for each step finished while the card was up
         const g = GUIDE_STEPS.find((x) => x.id === st.done[st.done.length - 1]);
-        if (g && st.done.length > before && ctx.toast) ctx.toast(six ? fill(COACH_TEXT.done, { what: g.title.charAt(0).toLowerCase() + g.title.slice(1) }) : `Done: ${g.title.charAt(0).toLowerCase()}${g.title.slice(1)}.`);
+        if (g && st.done.length > before && ctx.toast) ctx.toast(six ? fill(COACH_TEXT.done, { what: g.title.charAt(0).toLowerCase() + g.title.slice(1) }) : $t('guide.done', { v1: g.title.charAt(0).toLowerCase(), v2: g.title.slice(1) }));
         // the last step done: the closing card opens once, even from the small chip
         if (GUIDE_STEPS.every((x) => st.done.includes(x.id))) { st.small = false; save(s, st); }
       }

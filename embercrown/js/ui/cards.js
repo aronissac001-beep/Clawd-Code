@@ -7,6 +7,7 @@
 //   openMoveToApp(ctx, api)  the Move colony to the app sheet (Safari side): copies the colony and
 //                            shows the 3 steps; a manual-copy box when the clipboard refused
 import { h, onTap, icon, clear } from './kit.js';
+import { t } from './strings.js';
 
 const AKEY = (s) => 'ec2.a2hs.' + (s.id || 'colony');
 const shownCount = (s) => { try { return +(localStorage.getItem(AKEY(s)) || 0) || 0; } catch (_) { return 0; } };
@@ -45,16 +46,16 @@ export function a2hsDue(s, standalone) {
   return firstRoomBuilt(s);
 }
 
-export const A2HS_STEPS = Object.freeze(['Tap the Share button in the Safari toolbar.', 'Choose Add to Home Screen.', 'Tap Add, then open Embercrown from your Home Screen.']);
+export const A2HS_STEPS = Object.freeze([t('cards.tapTheShareButton'), t('cards.chooseAddToHome'), t('cards.tapAddThenOpen')]);
 
 export function mountPrompts(root, ctx, api) {
   const s = ctx.s;
-  const el = h('aside.ec-prompt', { hidden: true, role: 'dialog', 'aria-label': 'Prompt' });
+  const el = h('aside.ec-prompt', { hidden: true, role: 'dialog', 'aria-label': t('cards.prompt') });
   root.append(el);
   let cur = null;
   const btn = (label, act, fn, primary = false) => { const b = h('button.ec-act' + (primary ? '.primary' : ''), { type: 'button', 'data-act': act, text: label }); onTap(b, fn); return b; };
   const head = (title, ic) => {
-    const x = h('button.ec-ibtn.ec-prompt-x', { type: 'button', 'data-act': 'prompt-close', 'aria-label': 'Close', html: icon('x') });
+    const x = h('button.ec-ibtn.ec-prompt-x', { type: 'button', 'data-act': 'prompt-close', 'aria-label': t('cards.close'), html: icon('x') });
     onTap(x, () => { if (cur === 'backup' && api.skipBackup) api.skipBackup(); out.hide(); });
     return h('div.ec-prompt-head', null, h('span.ec-prompt-ic', { html: icon(ic) }), h('h2.ec-prompt-t', { text: title }), x);
   };
@@ -67,28 +68,28 @@ export function mountPrompts(root, ctx, api) {
       cur = 'a2hs'; clear(el); el.hidden = false; document.body.classList.add('has-prompt');
       const ol = h('ol.ec-steps');
       for (const t of A2HS_STEPS) ol.append(h('li', { text: t }));
-      el.append(head('Keep your hold safe', 'share'),
-        h('p.ec-prompt-d', { text: 'Add Embercrown to your Home Screen: Safari can clear the saves of a site you have not opened for a while, and the app gets the full screen height.' }),
+      el.append(head(t('cards.keepYourHoldSafe'), 'share'),
+        h('p.ec-prompt-d', { text: t('cards.addEmbercrownToYour') }),
         ol,
-        h('p.ec-prompt-d', { text: 'The app keeps its own saves. Move this colony there with Move colony to the app.' }),
+        h('p.ec-prompt-d', { text: t('cards.theAppKeepsIts') }),
         h('div.ec-peek-acts', null,
-          btn('Move colony', 'a2hs-move', () => { out.hide(); openMoveToApp(ctx, api); }, true),
-          btn('Not now', 'a2hs-later', () => out.hide())));
+          btn(t('cards.moveColony'), 'a2hs-move', () => { out.hide(); openMoveToApp(ctx, api); }, true),
+          btn(t('cards.notNow'), 'a2hs-later', () => out.hide())));
     },
     showBackup(detail = {}) {
       cur = 'backup'; clear(el); el.hidden = false; document.body.classList.add('has-prompt');
-      const why = detail.reason === 'season' ? 'A new season: a good moment for a copy outside the browser.' : detail.reason === 'stale' ? 'Your last backup is more than 3 days old.' : 'A copy outside the browser keeps the colony safe if Safari clears its storage.';
-      el.append(head('Back up your hold', 'export'),
-        h('p.ec-prompt-d', { text: `${why} One tap saves a file to Files or sends it where you like.` }),
+      const why = detail.reason === 'season' ? t('cards.aNewSeasonA') : detail.reason === 'stale' ? t('cards.yourLastBackupIs') : t('cards.aCopyOutsideThe');
+      el.append(head(t('cards.backUpYourHold'), 'export'),
+        h('p.ec-prompt-d', { text: t('cards.oneTapSavesA', { why }) }),
         h('div.ec-peek-acts', null,
           // the share sheet must open inside the tap (iOS): backupColony is called straight from it
-          btn('Back up', 'backup-now', () => {
-            const p = api.backupColony ? api.backupColony(s.id) : Promise.resolve({ ok: false, reason: 'not offered' });
-            p.then((r) => { if (r && r.ok) ctx.toast(r.via === 'share' ? 'Backup shared.' : `Backup saved: ${r.filename}.`); else if (r && r.reason !== 'cancelled') ctx.toast(`Backup failed: ${r ? r.reason : 'unknown'}.`, 'bad'); })
-              .catch((e) => ctx.toast(`Backup failed: ${e && e.message ? e.message : e}.`, 'bad'));
+          btn(t('cards.backUp'), 'backup-now', () => {
+            const p = api.backupColony ? api.backupColony(s.id) : Promise.resolve({ ok: false, reason: t('cards.notOffered') });
+            p.then((r) => { if (r && r.ok) ctx.toast(r.via === 'share' ? t('cards.backupShared') : t('cards.backupSaved', { filename: r.filename })); else if (r && r.reason !== 'cancelled') ctx.toast(t('cards.backupFailed', { v1: r ? r.reason : 'unknown' }), 'bad'); })
+              .catch((e) => ctx.toast(t('cards.backupFailed', { v1: e && e.message ? e.message : e }), 'bad'));
             out.hide();
           }, true),
-          btn('Not now', 'backup-later', () => { if (api.skipBackup) api.skipBackup(); out.hide(); })));
+          btn(t('cards.notNow'), 'backup-later', () => { if (api.skipBackup) api.skipBackup(); out.hide(); })));
     },
     /** Once a second: the A2HS rule (the backup prompt comes from A's 'ec2:backup' event). */
     check() {
@@ -103,25 +104,25 @@ export function mountPrompts(root, ctx, api) {
 export function openMoveToApp(ctx, api) {
   const s = ctx.s;
   if (api.isStandalone && api.isStandalone()) {
-    ctx.toast('This is already the Home Screen app. Paste a colony from Safari on the title screen.');
+    ctx.toast(t('cards.thisIsAlreadyThe'));
     return;
   }
   // the clipboard write starts before any await (iOS allows it only inside the gesture)
   const p = api.moveToApp ? api.moveToApp(s.id) : Promise.reject(new Error('Move to app is not offered here'));
-  ctx.openSheet('Move colony to the app', (el) => {
-    const status = h('p.ec-note', { role: 'status', text: 'Copying the colony...' });
+  ctx.openSheet(t('cards.moveColonyToThe'), (el) => {
+    const status = h('p.ec-note', { role: 'status', text: t('cards.copyingTheColony') });
     const ol = h('ol.ec-steps');
     el.append(status, ol);
     p.then((r) => {
       clear(ol);
       for (const t of r.steps || []) ol.append(h('li', { text: t }));
-      if (r.copied) status.textContent = `${s.name} is copied. Do these steps, then the app holds its own copy.`;
+      if (r.copied) status.textContent = t('cards.isCopiedDoThese', { name: s.name });
       else {
-        status.textContent = 'The clipboard said no. Copy the text below by hand (tap it, Select All, Copy), then do the steps.';
-        const box = h('textarea.ec-copybox', { readonly: true, rows: '4', 'aria-label': 'The colony as text' });
+        status.textContent = t('cards.theClipboardSaidNo');
+        const box = h('textarea.ec-copybox', { readonly: true, rows: '4', 'aria-label': t('cards.theColonyAsText') });
         box.value = r.text || '';
         el.append(box);
       }
-    }).catch((e) => { status.textContent = `The colony could not be copied: ${e && e.message ? e.message : e}`; });
+    }).catch((e) => { status.textContent = t('cards.theColonyCouldNot', { v1: e && e.message ? e.message : e }); });
   }, { back: true });
 }

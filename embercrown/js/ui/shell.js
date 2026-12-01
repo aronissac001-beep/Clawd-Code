@@ -83,36 +83,38 @@ import { hearthColdView, annalsView, playDefeat, prepareRuinExport, shareRuinExp
 import { weatherText } from '../game/world/weather.js';
 import { outdoorTemp } from '../game/world/temperature.js';
 import { mountOverlays } from './overlays.js';
+import { t as $t } from './strings.js';
+import { announce } from './a11y.js';
 
 const OLD_TABS = [
-  { id: 'build', label: 'Build', icon: 'build' },
-  { id: 'orders', label: 'Orders', icon: 'orders' },
-  { id: 'zones', label: 'Zones', icon: 'zones' },
-  { id: 'colony', label: 'Colony', icon: 'colony' },
+  { id: 'build', label: $t('shell.build'), icon: 'build' },
+  { id: 'orders', label: $t('shell.orders'), icon: 'orders' },
+  { id: 'zones', label: $t('shell.zones'), icon: 'zones' },
+  { id: 'colony', label: $t('shell.colony'), icon: 'colony' },
 ];
 // W5.8 (EMBERCROWN-WORLD.md 8.4, 8.6, G17, G24): the sky chip and the overlay button at the rail's right end (in the top
 // bar in landscape), the overlay picker and its legend strip, and the air and storm letters (overlays.js).
 // W1.3a (EMBERCROWN-WORLD.md 8.1, G20): the bar by activity, Build | Mark | People | Hold | World, with the speed
 // button; Mark is Orders and Zones as two segments of one panel; People, Hold and World open their sheets
 const NEW_TABS = [
-  { id: 'build', label: 'Build', icon: 'build' },
-  { id: 'mark', label: 'Mark', icon: 'orders' },
-  { id: 'people', label: 'People', icon: 'colony' },
-  { id: 'hold', label: 'Hold', icon: 'castle' },
-  { id: 'world', label: 'World', icon: 'world' },
+  { id: 'build', label: $t('shell.build'), icon: 'build' },
+  { id: 'mark', label: $t('shell.mark'), icon: 'orders' },
+  { id: 'people', label: $t('shell.people'), icon: 'colony' },
+  { id: 'hold', label: $t('shell.hold'), icon: 'castle' },
+  { id: 'world', label: $t('shell.world'), icon: 'world' },
 ];
 const TABS = SHELL2_ON ? NEW_TABS : OLD_TABS;
 /** The bar slot of a sheet (its root title), so the slot lights while its sheet is open. */
 const SHEET_TAB = { People: 'people', Hold: 'hold', World: 'world' };
 // the ruin viewer's bottom bar (1.3): read, export, leave; no tool opens on a fallen hold
 const RUIN_TABS = [
-  { id: 'annals', label: 'Annals', icon: 'book' },
-  { id: 'end', label: 'The end', icon: 'skull' },
-  { id: 'export', label: 'Export', icon: 'export' },
-  { id: 'leave', label: 'Leave', icon: 'back' },
+  { id: 'annals', label: $t('shell.annals'), icon: 'book' },
+  { id: 'end', label: $t('shell.theEnd'), icon: 'skull' },
+  { id: 'export', label: $t('shell.export'), icon: 'export' },
+  { id: 'leave', label: $t('shell.leave'), icon: 'back' },
 ];
-const PANEL_TITLE = { build: 'Build', orders: 'Orders', zones: 'Zones', mark: 'Mark: Orders, Zones' };
-const MARK_SEGS = [['orders', 'Orders'], ['zones', 'Zones']];
+const PANEL_TITLE = { build: $t('shell.build'), orders: $t('shell.orders'), zones: $t('shell.zones'), mark: $t('shell.markOrdersZones') };
+const MARK_SEGS = [['orders', $t('shell.orders')], ['zones', $t('shell.zones')]];
 const CLOTH = ['#8a4a3a', '#3f5f8a', '#5f7a3a', '#7a5a2a', '#6a3f7a', '#2f6f6a', '#8a6f3a', '#5a5a66'];
 const SKIN = ['#f1d2b0', '#e2b98f', '#c99a6e', '#a8774f', '#7e5536', '#5a3b26'];
 
@@ -138,11 +140,11 @@ export function stockRowsOf(s, stage = STAGE) {
   const cats = stockCats(s), n = (c) => c.reduce((a, k) => a + (cats.get(k) || 0), 0);
   const row = (ic, label, cs) => [ic, label, String(n(cs)), cs.join('+')];
   // Stage 1a has no hunger: the chip leads with wood (what a sandbox build waits on), not food days
-  if (stage === '1a') return [row('wood', 'Wood', ['wood']), row('stone', 'Stone', ['stone']), row('stone', 'Blocks', ['blocks']), row('pick', 'Ore', ['ore', 'fuel'])];
+  if (stage === '1a') return [row('wood', $t('shell.wood'), ['wood']), row('stone', $t('shell.stone'), ['stone']), row('stone', $t('shell.blocks'), ['blocks']), row('pick', $t('shell.ore'), ['ore', 'fuel'])];
   const days = Math.floor(foodDays(s));
-  const rows = [['food', 'Food', `${Math.min(99, days)}d`], row('wood', 'Wood', ['wood']), row('stone', 'Stone', ['stone']), row('stone', 'Blocks', ['blocks']), row('sword', 'Ingots', ['ingots']), row('food', 'Meals', ['meals'])];
+  const rows = [['food', $t('shell.food'), `${Math.min(99, days)}d`], row('wood', $t('shell.wood'), ['wood']), row('stone', $t('shell.stone'), ['stone']), row('stone', $t('shell.blocks'), ['blocks']), row('sword', $t('shell.ingots'), ['ingots']), row('food', $t('shell.meals'), ['meals'])];
   if (s.colony.world) {
-    rows.push(row('gold', 'Coins', ['coins']));
+    rows.push(row('gold', $t('shell.coins'), ['coins']));
     // "Clear, 10 C" (11 item 4): the sky and the temperature read as one phrase
     try { rows.push([SEASONS[seasonOf(s.tick)], weatherText(s).replace(/, (\d+) h left/, '') + ',', `${Math.round(outdoorTemp(s.tick, s))} C`]); } catch (_) { /* no weather yet */ }
   }
@@ -158,6 +160,10 @@ export function mountShell(root, api) {
   root.classList.remove('hidden');
   const canvas = doc.getElementById('view');
   canvas.classList.add('ec-world');
+  // VoiceOver (W7.7, 8.10): the map is one labelled image; its label names the selection, and a new
+  // selection is read out through the hidden live region (a11y.js announce)
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', $t('a11y.map'));
 
   // ---- view state (UI only; never saved) ----------------------------------------------------------
   const ui = {
@@ -167,25 +173,25 @@ export function mountShell(root, api) {
   };
 
   // ---- DOM -----------------------------------------------------------------------------------------
-  const menuBtn = h('button.ec-ibtn.ec-menu', { type: 'button', 'data-act': 'menu', 'aria-label': 'Menu', html: icon('menu') });
-  const clock = h('div.ec-clock', { role: 'timer', 'aria-label': 'Date and time' });
+  const menuBtn = h('button.ec-ibtn.ec-menu', { type: 'button', 'data-act': 'menu', 'aria-label': $t('shell.menu'), html: icon('menu') });
+  const clock = h('div.ec-clock', { role: 'timer', 'aria-label': $t('shell.dateAndTime') });
   const threat = h('button.ec-chip.ec-threat', { type: 'button', 'data-act': 'threat', hidden: true });
-  const stock = h('button.ec-chip.ec-stock', { type: 'button', 'data-act': 'stock', 'aria-label': 'Stock' });
-  const rail = h('div.ec-rail', { role: 'list', 'aria-label': 'Colonists' });
+  const stock = h('button.ec-chip.ec-stock', { type: 'button', 'data-act': 'stock', 'aria-label': $t('shell.stock') });
+  const rail = h('div.ec-rail', { role: 'list', 'aria-label': $t('shell.colonists') });
   const top = h('header.ec-top', null, menuBtn, clock, h('div.ec-top-flex', null, threat), stock);
   const strip = h('div.ec-stockstrip', { hidden: true, role: 'status' });
-  const alerts = h('div.ec-alerts', { 'aria-label': 'Alerts' });
-  const mapBtn = h('button.ec-ibtn.ec-mapbtn', { type: 'button', 'data-act': 'map', 'aria-label': 'Map', html: icon('map') });
-  const mini = h('div.ec-minimap', { hidden: true }, h('canvas.ec-minimap-cv'), D > 1 ? h('canvas.ec-zstrip-cv', { 'aria-label': 'Levels' }) : null);
+  const alerts = h('div.ec-alerts', { 'aria-label': $t('shell.alerts') });
+  const mapBtn = h('button.ec-ibtn.ec-mapbtn', { type: 'button', 'data-act': 'map', 'aria-label': $t('shell.map'), html: icon('map') });
+  const mini = h('div.ec-minimap', { hidden: true }, h('canvas.ec-minimap-cv'), D > 1 ? h('canvas.ec-zstrip-cv', { 'aria-label': $t('shell.levels') }) : null);
   const hint = h('div.ec-hint', { hidden: true, role: 'status' });
-  const pausedTag = h('div.ec-paused-tag', { text: 'Paused', 'aria-hidden': 'true' });
+  const pausedTag = h('div.ec-paused-tag', { text: $t('shell.paused'), 'aria-hidden': 'true' });
   const frame = h('div.ec-paused-frame', { 'aria-hidden': 'true' }, pausedTag);
   const speedHost = h('div.ec-speed-host');
-  const tabs = h('nav.ec-tabs', { 'aria-label': 'Menus' });
-  const toolbar = h('div.ec-toolbar', { hidden: true, role: 'toolbar', 'aria-label': 'Tool' });
-  const lvrow = h('div.ec-lvrow', { hidden: true, role: 'group', 'aria-label': 'Levels' });   // the Levels and depth chips (4.4)
+  const tabs = h('nav.ec-tabs', { 'aria-label': $t('shell.menus') });
+  const toolbar = h('div.ec-toolbar', { hidden: true, role: 'toolbar', 'aria-label': $t('shell.tool') });
+  const lvrow = h('div.ec-lvrow', { hidden: true, role: 'group', 'aria-label': $t('shell.levels') });   // the Levels and depth chips (4.4)
   const bottom = h('footer.ec-bottom', null, speedHost, tabs, toolbar);
-  const peek = h('section.ec-peek', { hidden: true, 'aria-label': 'Selection' });
+  const peek = h('section.ec-peek', { hidden: true, 'aria-label': $t('shell.selection') });
   const panel = h('section.ec-panel', { hidden: true });
   const sheet = h('section.ec-sheet', { hidden: true, role: 'dialog', 'aria-modal': 'false' });
   const ctxMenu = h('div.ec-ctxmenu', { hidden: true, role: 'menu' });
@@ -280,8 +286,8 @@ export function mountShell(root, api) {
 
   /** D3: 5x is blocked while raiders are on the map or anyone is drafted. */
   function blocked5x() {
-    if (s.col.some((c) => c.drafted)) return 'a colonist is drafted';
-    if (s.raids.length && s.foes.length) return 'raiders are on the map';
+    if (s.col.some((c) => c.drafted)) return $t('shell.aColonistIsDrafted');
+    if (s.raids.length && s.foes.length) return $t('shell.raidersAreOnThe');
     return null;
   }
 
@@ -311,7 +317,7 @@ export function mountShell(root, api) {
     // "D17 Highsun 06:00", the chip and the food chip overlapped at 390)
     const glyph = ui.narrow || (!threat.hidden && !ui.landscape && innerWidth < 440);
     const season = glyph ? `<span class="ec-season" aria-label="${SEASON_NAMES[se]}">${icon(SEASONS[se])}</span>` : `<span class="ec-season-name">${SEASON_NAMES[se]}</span>`;
-    clock.innerHTML = `<span>Day ${d}</span>${season}<span>${clockText(s.tick)}</span>`;
+    clock.innerHTML = `<span>${$t('shell.day', { d })}</span>${season}<span>${clockText(s.tick)}</span>`;
   }
   let lastThreat = '';
   /** The threat chip (10.1): absent until an omen; icon + hours, "here" once on the map. */
@@ -320,7 +326,7 @@ export function mountShell(root, api) {
     const v = chipView(s);
     const demo = !v && api.demo && api.demo.threat;
     if (!v && !demo) { if (!threat.hidden) { threat.hidden = true; lastThreat = ''; renderClock(); } return; }
-    const text = v ? v.text : `${demo.hours}h`, label = v ? v.label : `${demo.name} in ${demo.hours} hours`, tone = v ? v.tone : 'warn';
+    const text = v ? v.text : `${demo.hours}h`, label = v ? v.label : $t('shell.inHours', { name: demo.name, hours: demo.hours }), tone = v ? v.tone : 'warn';
     const key = `${text}|${label}|${tone}`;
     if (key === lastThreat) return;
     lastThreat = key;
@@ -343,14 +349,14 @@ export function mountShell(root, api) {
     const days = rows[0][0] === 'food' && /d$/.test(rows[0][2]) ? parseInt(rows[0][2], 10) : NaN;
     const tone = days < 1 ? 'bad' : days < 3 ? 'warn' : '';
     const chip = `<span class="ec-chip-g" style="--res:${RES_COLORS[rows[0][0]] || 'var(--brass-hi)'}">${icon(rows[0][0])}</span><span class="ec-chip-t"><span class="ec-chip-k">${rows[0][1].toLowerCase()} </span>${rows[0][2]}</span>${icon('chevDown', 'chevd')}`;
-    if (chip !== lastChip) { lastChip = chip; stock.innerHTML = chip; stock.className = 'ec-chip ec-stock' + (tone ? ' ' + tone : ''); stock.setAttribute('aria-label', `Stock: ${rows[0][1]} ${rows[0][2]}`); }
+    if (chip !== lastChip) { lastChip = chip; stock.innerHTML = chip; stock.className = 'ec-chip ec-stock' + (tone ? ' ' + tone : ''); stock.setAttribute('aria-label', $t('shell.stock2', { v1: rows[0][1], v2: rows[0][2] })); }
     if (ui.stockOpen) { const st = rows.map(([ic, n, v]) => `<div class="ec-stock-cell">${icon(ic)}<span>${n}</span><b>${v}</b></div>`).join(''); if (st !== lastStrip) { lastStrip = st; strip.innerHTML = st; } }
   }
   let stockT = 0;
   onTap(stock, () => {
     ui.stockOpen = !ui.stockOpen; strip.hidden = !ui.stockOpen; renderStock();
     clearTimeout(stockT); if (ui.stockOpen) stockT = setTimeout(() => { ui.stockOpen = false; strip.hidden = true; }, 4000);
-  }, { longpress: () => openColony(ctx, 'Stock') });
+  }, { longpress: () => openColony(ctx, $t('shell.stock')) });
   onTap(strip, () => { ui.stockOpen = false; strip.hidden = true; });
   // tap: jump to the edge (the route preview draws from the Sighted stage on) and show the raid card
   onTap(threat, () => {
@@ -390,7 +396,7 @@ export function mountShell(root, api) {
     if (key === railKey) return;
     railKey = key;
     clear(rail);
-    if (!s.col.length) { rail.append(h('p.ec-rail-empty', { text: 'No colonists.' })); return; }
+    if (!s.col.length) { rail.append(h('p.ec-rail-empty', { text: $t('shell.noColonists') })); return; }
     let shown = s.col, more = 0;
     if (fit && s.col.length > fit) {
       // the first fit - 1 portraits (the selected colonist always among them), then "+N" opens People
@@ -456,15 +462,15 @@ export function mountShell(root, api) {
   }
   /** Alert targets that open a sheet (10.6 "jump to its subject"). */
   function openTarget(t) {
-    const tabFor = { needs: 'Needs', health: 'Health', skills: 'Skills' };
+    const tabFor = { needs: $t('shell.needs'), health: $t('shell.health'), skills: $t('shell.skills') };
     if (tabFor[t.open] && t.colonist !== undefined) { const c = s.col.find((x) => x.id === t.colonist); if (c) { centerOn(c.x, c.y); select({ kind: 'colonist', id: c.id }); openSubjectSheet(ctx, { kind: 'colonist', id: c.id }, tabFor[t.open]); } return; }
     if (t.open === 'letters') { const w = letters.waiting(); if (w.length === 1) openLetterNow(w[0]); else openLetters(ctx, letters); return; }
     if (t.open === 'letter') { letters.openNewest(); return; }
     if (t.open === 'demand') { openDemand(ctx, letterHooks); return; }
     if (t.open === 'trade') { openTrade(ctx); return; }
-    if (t.open === 'work') { openColony(ctx, 'Work'); return; }
-    if (t.open === 'colony') { openColony(ctx, 'People'); return; }
-    if (t.open === 'stock') { openColony(ctx, 'Stock'); return; }
+    if (t.open === 'work') { openColony(ctx, $t('shell.work')); return; }
+    if (t.open === 'colony') { openColony(ctx, $t('shell.people')); return; }
+    if (t.open === 'stock') { openColony(ctx, $t('shell.stock')); return; }
     if (t.open === 'build') { openPanel('build'); }
   }
   function renderAlerts(force = true) {
@@ -484,12 +490,12 @@ export function mountShell(root, api) {
       onTap(b, () => alertGo(a), { longpress: () => {
         const rc = b.getBoundingClientRect(), cv = canvas.getBoundingClientRect();
         toast.show(`${a.text}${az !== null && !a.text.includes(levelWord(az)) ? ' · ' + levelWord(az) : ''}. ${a.why || ''}`.trim());
-        if (a.id) showCtx({ x: rc.left - cv.left, y: rc.top - cv.top + rc.height + 40 }, [['Snooze 1 day', () => { tracker.snooze(a.id); renderAlerts(); }, 'alert-snooze'], ['Show me', () => alertGo(a), 'alert-go']]);
+        if (a.id) showCtx({ x: rc.left - cv.left, y: rc.top - cv.top + rc.height + 40 }, [[$t('shell.snooze1Day'), () => { tracker.snooze(a.id); renderAlerts(); }, 'alert-snooze'], [$t('shell.showMe'), () => alertGo(a), 'alert-go']]);
       } });
       alerts.append(b);
     }
     if (list.length > vis.length) {
-      const more = h('button.ec-ibtn.ec-alert-more', { type: 'button', 'data-act': 'alerts', 'aria-label': `${list.length - vis.length} more alerts`, text: `+${list.length - vis.length}` });
+      const more = h('button.ec-ibtn.ec-alert-more', { type: 'button', 'data-act': 'alerts', 'aria-label': $t('shell.moreAlerts', { v1: list.length - vis.length }), text: `+${list.length - vis.length}` });
       onTap(more, () => toast.show(list.slice(vis.length).map((a) => a.text).join('. ')));
       alerts.append(more);
     }
@@ -508,10 +514,10 @@ export function mountShell(root, api) {
   }
   /** A bar slot: panels toggle; People, Hold and World open their sheet (a second tap on the lit slot closes it). */
   function tabTap(id) {
-    if (id === 'colony') { openColony(ctx, 'People'); return; }
+    if (id === 'colony') { openColony(ctx, $t('shell.people')); return; }
     const lit = SHELL2_ON && ui.sheet && sheetSlot() === id;
     if (id === 'people') { if (lit) closeSheet(); else openPeople(ctx); return; }
-    if (id === 'hold') { if (lit) closeSheet(); else openColony(ctx, 'Overview'); return; }
+    if (id === 'hold') { if (lit) closeSheet(); else openColony(ctx, $t('shell.overview')); return; }
     if (id === 'world') { if (lit) closeSheet(); else openWorld(ctx); return; }
     togglePanel(id);
   }
@@ -527,7 +533,7 @@ export function mountShell(root, api) {
 
   // ---- panels (Build, Orders, Zones) -------------------------------------------------------------------
   function panelHead(title) {
-    const x = h('button.ec-ibtn.ec-close', { type: 'button', 'data-act': 'close', 'aria-label': 'Close', html: icon('x') });
+    const x = h('button.ec-ibtn.ec-close', { type: 'button', 'data-act': 'close', 'aria-label': $t('shell.close'), html: icon('x') });
     onTap(x, () => closePanel());
     const key = ui.panel === 'mark' ? PANEL_TITLE[ui.markSeg] : PANEL_TITLE[ui.panel] || title;
     return h('div.ec-panel-head', null, h('h2', { text: title }), h('span.ec-head-r', null, helpButton(ctx, key), x));
@@ -537,10 +543,10 @@ export function mountShell(root, api) {
     clear(panel);
     panel.dataset.panel = id;
     const zones = id === 'zones' || (id === 'mark' && ui.markSeg === 'zones');
-    panel.append(panelHead(zones && ui.zonesState.pick ? 'Stockpile' : PANEL_TITLE[id]));
+    panel.append(panelHead(zones && ui.zonesState.pick ? $t('shell.stockpile') : PANEL_TITLE[id]));
     if (id === 'mark') {
       // Mark (8.1): Orders and Zones, two segments of one panel; both are drag tools that stay armed until Done
-      const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': 'Mark' });
+      const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': $t('shell.mark') });
       for (const [v, label] of MARK_SEGS) {
         const b = h('button.ec-seg-b' + (ui.markSeg === v ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': ui.markSeg === v ? 'true' : 'false', 'data-act': 'mark-' + v, text: label });
         onTap(b, () => { if (ui.markSeg === v) return; ui.markSeg = v; ui.zonesState.pick = false; renderPanel(); updateSelOverlay(); });
@@ -637,6 +643,9 @@ export function mountShell(root, api) {
     if (!c) { closePeek(); return; }
     const key = `${sel.kind}:${sel.id}:${c.head.textContent}:${c.head.querySelector('.ec-moodbar i') ? c.head.querySelector('.ec-moodbar i').style.width : ''}:${c.acts.map((a) => a[0] + (a[3] ? '-' : '')).join('|')}`;
     if (live && key === peekKey && !peek.hidden) return;
+    const said = selText(c.head);
+    if (!live && said) announce($t('a11y.selected', { what: said }));
+    if (said) canvas.setAttribute('aria-label', $t('a11y.mapSelected', { what: said }));
     peekKey = key;
     clear(peek);
     peek.dataset.kind = sel.kind;
@@ -659,8 +668,21 @@ export function mountShell(root, api) {
     c.head.addEventListener('pointerup', (e) => { const dy = y0 === null ? 0 : e.clientY - y0; if (Math.abs(dy) > 30) up(e); else { y0 = null; if (!e.target.closest('button')) openSubjectSheet(ctx, ui.sel); } });
     syncChrome();
   }
+  /** The peek card's words for a screen reader: each visible text leaf once, meters as "label value". */
+  function selText(head) {
+    const out = [];
+    for (const e of head.querySelectorAll('*')) {
+      if (e.closest('[aria-hidden="true"]')) continue;
+      if (e.getAttribute('role') === 'meter') { out.push(`${e.getAttribute('aria-label') || ''} ${e.getAttribute('aria-valuenow') || ''}`.trim()); continue; }
+      if (e.children.length) continue;
+      const w = e.textContent.trim();
+      if (w.length > 1 && out[out.length - 1] !== w) out.push(w);   // (a one-letter portrait initial is not read)
+    }
+    return out.filter(Boolean).join(', ');
+  }
   function closePeek(sync = true) {
     if (!ui.peek && !ui.sel) return;
+    canvas.setAttribute('aria-label', $t('a11y.map'));
     ui.peek = null; ui.sel = null; peek.hidden = true;
     r.setOverlay('preview', null); r.setOverlay('rooms', !!(ov && ov.roomsOn()));
     if (!ui.panel && !(ui.tool && ui.tool.overlay)) r.setOverlay('zones', false);
@@ -684,13 +706,13 @@ export function mountShell(root, api) {
   let sealYes = false;   // the Seal letter's yes is being sent (no second letter)
   function send(cmd, okText = null, quiet = false) {
     // the Seal asks first (owner decision 3): an order that would cut the Seal-stone waits for the letter's yes
-    if (deep && !ruin.on && !sealYes && cutsSeal(s, cmd)) { openSealLetter(ctx, () => { sealYes = true; try { send(cmd, okText, quiet); } finally { sealYes = false; } }); return { ok: false, reason: 'the Seal asks first', asked: true }; }
+    if (deep && !ruin.on && !sealYes && cutsSeal(s, cmd)) { openSealLetter(ctx, () => { sealYes = true; try { send(cmd, okText, quiet); } finally { sealYes = false; } }); return { ok: false, reason: $t('shell.theSealAsksFirst'), asked: true }; }
     // a fallen hold is read-only (1.3): nothing reaches the sim (A's send refuses too)
     const res = ruin.on || isFallen(s) ? { ok: false, reason: RUIN_TEXT.readOnly } : api.send(cmd);
     ui.lastCmd = cmd; ui.lastRes = res;
     if (!res || !res.ok) {
       // validator reasons are lower-case fragments ("something is already there"): show a sentence
-      const why = String((res && res.reason) || 'Not possible.');
+      const why = String((res && res.reason) || $t('shell.notPossible'));
       if (!quiet) toast.show(why.charAt(0).toUpperCase() + why.slice(1) + (/[.!?]$/.test(why) ? '' : '.'), 'bad');
     }
     else if (okText) toast.show(okText);
@@ -786,11 +808,11 @@ export function mountShell(root, api) {
       onTap(b, () => { c.act(); showHint(); loop.poke(); });
       chips.append(b);
     }
-    const undo = h('button.ec-ibtn.ec-undo', { type: 'button', 'data-act': 'undo', 'aria-label': t.pending ? 'Clear the plan' : 'Undo', html: icon('undo'), disabled: !t.canUndo() });
+    const undo = h('button.ec-ibtn.ec-undo', { type: 'button', 'data-act': 'undo', 'aria-label': t.pending ? $t('shell.clearThePlan') : $t('shell.undo'), html: icon('undo'), disabled: !t.canUndo() });
     onTap(undo, () => { t.doUndo(); showHint(); });
-    const done = h('button.ec-tdone', { type: 'button', 'data-act': 'done', text: t.pending ? 'Build' : 'Done' });
-    if (t.pending && t.kind === 'carve') done.textContent = 'Carve';
-    if (t.kind === 'vert') done.textContent = 'Done';
+    const done = h('button.ec-tdone', { type: 'button', 'data-act': 'done', text: t.pending ? $t('shell.build') : $t('shell.done') });
+    if (t.pending && t.kind === 'carve') done.textContent = $t('shell.carve');
+    if (t.kind === 'vert') done.textContent = $t('shell.done');
     onTap(done, () => endTool(true));
     toolbar.append(chips, undo, done);
     // a chip row wider than its slot fades at the edge (it scrolls); the fade goes once at the end
@@ -945,7 +967,7 @@ export function mountShell(root, api) {
     startTool, endTool, refreshBar: () => renderBar(), hint: () => showHint(), redraw: () => loop.poke(),
     setStripes: (v) => r.setOverlay('stripes', v && v.length ? v : null),
     select, closePeek, centerOn, portrait,
-    follow: (id) => { ui.follow = id; if (id !== null) toast.show('Following. Pan the map to stop.'); loop.poke(); },
+    follow: (id) => { ui.follow = id; if (id !== null) toast.show($t('shell.followingPanTheMap')); loop.poke(); },
     following: () => ui.follow,
     isLand: () => ui.landscape,
     /** The view level (4.4) and its setter; levels: the level controls (null on a D = 1 map). */
@@ -1003,7 +1025,7 @@ export function mountShell(root, api) {
   layout();
   const openLetterNow = (l) => openChoice(ctx, l, letterHooks);
   // downed: pause with the setting on (10.9 auto-pause rules); the C8 'downed' event
-  const offDowned = onEvent('downed', () => { const st = api.readSettings ? api.readSettings() : {}; if (st.autoPauseDowned && ui.speed > 0) { setSpeed(0); speed.render(); toast.show('Someone is down: paused.', 'bad'); } });
+  const offDowned = onEvent('downed', () => { const st = api.readSettings ? api.readSettings() : {}; if (st.autoPauseDowned && ui.speed > 0) { setSpeed(0); speed.render(); toast.show($t('shell.someoneIsDownPaused'), 'bad'); } });
   const watch = threatWatch(s);
   let letterSpeed = null;
   function onThreat(ev) {
@@ -1023,14 +1045,14 @@ export function mountShell(root, api) {
       const pause = !!(api.readSettings && api.readSettings().autoPauseImminent);
       if (pause && ui.speed > 0) { setSpeed(0); speed.render(); }
       else if (ui.speed > 1) { setSpeed(1); speed.render(); }
-      toast.show(`${v.name} in ${v.hours} h from the ${v.edge ? v.edge.word : 'edge'}. ${imminentAdvice(v)}`, 'bad');
+      toast.show($t('shell.inHFromThe', { name: v.name, hours: v.hours, v1: v.edge ? v.edge.word : 'edge', v2: imminentAdvice(v) }), 'bad');
     } else if (ev.kind === 'active') {
       if (ui.speed > 1) { setSpeed(1); speed.render(); }
-      toast.show(`${v.name} is here: ${v.onMap || ''} on the map.`.replace(': on', ' on'), 'bad');
+      toast.show($t('shell.isHereOnThe', { name: v.name, v1: v.onMap || '' }).replace(': on', ' on'), 'bad');
     } else if (ev.kind === 'end') {
       // another raid still on the map or about to come: say only that this one is over (no "undraft")
       const more = s.raids.some((r) => r.stage === 'active' || r.stage === 'imminent');
-      toast.show(more ? `${v.name || 'The raid'} is over. Another threat is still near.` : endText(v));
+      toast.show(more ? $t('shell.isOverAnotherThreat', { v1: v.name || $t('shell.theRaid') }) : endText(v));
     }
     dirtyChrome = true;
   }
@@ -1046,7 +1068,7 @@ export function mountShell(root, api) {
       if (c[k][2] === 'chron_perk' && c[k][3]) fresh.push(c[k][3]);
     }
     chronSeen = c[c.length - 1];
-    for (const a of fresh.reverse()) toast.show(`${a.name} has learned ${a.perk}${a.why ? ': ' + a.why : ''}.`, 'good');
+    for (const a of fresh.reverse()) toast.show($t('shell.hasLearned', { name: a.name, perk: a.perk, v1: a.why ? ': ' + a.why : '' }), 'good');
   }
 
   // ---- the fall and the ruin viewer (1.3) ----------------------------------------------------------------
@@ -1066,8 +1088,8 @@ export function mountShell(root, api) {
     ledger.hide(); if (prompts.open || (prompts.el && !prompts.el.hidden)) prompts.hide(); if (intros.open) intros.hide(false);
     threat.hidden = true;
     ruinTag.hidden = false;
-    ruinTag.innerHTML = `${icon('ruin')}<span class="ec-chip-t">Ruin</span>`;
-    ruinTag.setAttribute('aria-label', `Ruin of ${s.name}. ${fellLine(s.colony.fallenAt)}`);
+    ruinTag.innerHTML = `${icon('ruin')}<span class="ec-chip-t">${$t('shell.ruin')}</span>`;
+    ruinTag.setAttribute('aria-label', $t('shell.ruinOf', { name: s.name, v1: fellLine(s.colony.fallenAt) }));
     if (!was) renderTabs();
     renderClock(); renderAlerts(); syncChrome();
     // the export files: built ahead of the tap (the share sheet must open inside it), once A's save has landed
@@ -1085,7 +1107,7 @@ export function mountShell(root, api) {
   }
   function openAnnals(backTo = false) { openSheet(RUIN_TEXT.annals, (el) => annalsView(el, s), { back: backTo }); }
   async function exportRuin() {
-    toast.show('Preparing the export...');
+    toast.show($t('shell.preparingTheExport'));
     try {
       if (!ruin.prep) ruin.prep = prepareRuinExport(s.id, s).catch(() => null);
       let prep = await ruin.prep;
@@ -1093,7 +1115,7 @@ export function mountShell(root, api) {
       const r = await shareRuinExport(prep);
       const t = exportedText(r);
       if (t) toast.show(t, r.ok ? '' : 'bad');
-    } catch (e) { toast.show(`The export failed: ${e && e.message ? e.message : e}`, 'bad'); }
+    } catch (e) { toast.show($t('shell.theExportFailed', { v1: e && e.message ? e.message : e }), 'bad'); }
   }
   function ruinTab(id) {
     if (id === 'annals') openAnnals(false);

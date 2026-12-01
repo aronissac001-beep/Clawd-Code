@@ -11,17 +11,18 @@ import { h, onTap, icon } from './kit.js';
 import { def } from '../game/core/content.js';
 import { idx, relLevel, W, PLANE } from '../game/core/grid.js';
 import { seasonOf, SEASON_NAMES } from '../game/core/time.js';
+import { t } from './strings.js';
 import {
   squadList, squadMil, uniformOf, uniformShortfall, squadDrilled, drillsThisSeason, alertLevel, maxSquads,
   UNIFORM_KEYS, ALERTS, MIL, drillSite, marshalOf,
 } from '../game/people/draft.js';
 
 const ALERT_TEXT = {
-  peace: 'Peace: soldiers work, and drill on their schedule.',
-  muster: 'Muster: soldiers drop work, fetch their uniforms from the armoury racks and stand to.',
-  shelter: 'Shelter: soldiers muster and everyone else goes to the Refuge until Peace.',
+  peace: t('military.peaceSoldiersWorkAnd'),
+  muster: t('military.musterSoldiersDropWork'),
+  shelter: t('military.shelterSoldiersMusterAnd'),
 };
-const SLOT_LABEL = { weapon: 'Weapon', helm: 'Helm', body: 'Body', legs: 'Legs', shield: 'Shield' };
+const SLOT_LABEL = { weapon: t('military.weapon'), helm: t('military.helm'), body: t('military.body'), legs: t('military.legs'), shield: t('military.shield') };
 /** What a slot may ask for, in tap order: nothing, any, then the item kinds that fit. */
 const SLOT_KINDS = {
   weapon: ['spear', 'axe', 'sword', 'maul', 'halberd', 'shortbow', 'longbow', 'crossbow'],
@@ -30,8 +31,8 @@ const SLOT_KINDS = {
   legs: ['boots'],
   shield: ['woodshield', 'ironshield', 'towershield'],
 };
-const ORDER_TEXT = { station: 'Stationed', patrol: 'Patrolling', defendRefuge: 'Defending the Refuge', guard: 'Guarding', move: 'Holding a point' };
-const kindName = (k) => (k === 'any' ? 'Any' : ((def('item', k) || { name: k }).name));
+const ORDER_TEXT = { station: t('military.stationed'), patrol: t('military.patrolling'), defendRefuge: t('military.defendingTheRefuge'), guard: t('military.guarding'), move: t('military.holdingAPoint') };
+const kindName = (k) => (k === 'any' ? t('military.any') : ((def('item', k) || { name: k }).name));
 const levelBadge = (i) => { const z = Math.floor(i / PLANE), r = relLevel(z); return r === 0 ? 'surface' : r > 0 ? `+${r}` : String(r); };
 const pt = (i) => { const z = Math.floor(i / PLANE), p = i - z * PLANE; return `${p % W}, ${Math.floor(p / W)} (${levelBadge(i)})`; };
 
@@ -43,20 +44,20 @@ export function militaryTap(ctx, tile) {
   pick.pts.push(idx(tile.x, tile.y, tile.z | 0));
   if (pick.kind === 'station') return finishPick(ctx);
   if (pick.pts.length >= 4) return finishPick(ctx);
-  ctx.toast(`Point ${pick.pts.length} set. Tap the next${pick.pts.length >= 2 ? ', or tap Done in the Military tab' : ''}.`);
+  ctx.toast(t('military.pointSetTapThe', { length: pick.pts.length, v1: pick.pts.length >= 2 ? t('military.orTapDoneIn') : '' }));
   return true;
 }
 function finishPick(ctx) {
   const p = pick;
   pick = null;
-  if (!p || (p.kind === 'patrol' && p.pts.length < 2)) { ctx.toast('A patrol needs 2 to 4 points.', 'bad'); return true; }
-  ctx.send({ t: 'order', kind: p.kind, squad: p.squad, pts: p.pts }, p.kind === 'station' ? 'Stationed: they stay there until relieved.' : `Patrolling ${p.pts.length} points in a loop.`);
+  if (!p || (p.kind === 'patrol' && p.pts.length < 2)) { ctx.toast(t('military.aPatrolNeeds2'), 'bad'); return true; }
+  ctx.send({ t: 'order', kind: p.kind, squad: p.squad, pts: p.pts }, p.kind === 'station' ? t('military.stationedTheyStayThere') : t('military.patrollingPointsInA', { length: p.pts.length }));
   return true;
 }
 function startPick(ctx, squad, kind) {
   pick = { squad, kind, pts: [] };
   ctx.closeSheet();
-  ctx.toast(kind === 'station' ? 'Tap the ground where the squad stands. Change level first for a hall below.' : 'Tap 2 to 4 points, on any level. They walk them in a loop.');
+  ctx.toast(kind === 'station' ? t('military.tapTheGroundWhere') : t('military.tap2To4'));
 }
 
 function seg(label, items, cur, act, fn) {
@@ -72,23 +73,23 @@ const btn = (text, act, fn, extra = '') => { const b = h('button.ec-act' + extra
 
 /** The alert switch: Peace | Muster | Shelter (one tap; the People list pins it, W1.3a). after(): refresh. */
 export function alertSwitch(ctx, after = null) {
-  return seg('Alert level', ALERTS.map((a) => [a, a[0].toUpperCase() + a.slice(1)]), alertLevel(ctx.s), 'alert', (v) => { ctx.send({ t: 'alert', level: v }, ALERT_TEXT[v]); if (after) after(); });
+  return seg(t('military.alertLevel'), ALERTS.map((a) => [a, a[0].toUpperCase() + a.slice(1)]), alertLevel(ctx.s), 'alert', (v) => { ctx.send({ t: 'alert', level: v }, ALERT_TEXT[v]); if (after) after(); });
 }
 /** Fill the Military tab. */
 export function militaryTab(el, ctx) {
   const s = ctx.s;
   const level = alertLevel(s);
-  el.append(h('h3.ec-sub', { text: 'Alert' }), alertSwitch(ctx, () => ctx.refreshSheet()), h('p.ec-note', { text: ALERT_TEXT[level] }));
+  el.append(h('h3.ec-sub', { text: t('military.alert') }), alertSwitch(ctx, () => ctx.refreshSheet()), h('p.ec-note', { text: ALERT_TEXT[level] }));
   if (pick) {
-    el.append(h('p.ec-note', { text: `Picking ${pick.kind === 'patrol' ? 'patrol points' : 'a station'}: ${pick.pts.length} set.` }),
-      h('div.ec-row', null, pick.kind === 'patrol' && pick.pts.length >= 2 ? btn('Done', 'pick-done', () => { finishPick(ctx); ctx.refreshSheet(); }) : null,
-        btn('Cancel', 'pick-cancel', () => { pick = null; ctx.refreshSheet(); })));
+    el.append(h('p.ec-note', { text: t('military.pickingSet', { v1: pick.kind === 'patrol' ? t('military.patrolPoints') : t('military.aStation'), length: pick.pts.length }) }),
+      h('div.ec-row', null, pick.kind === 'patrol' && pick.pts.length >= 2 ? btn(t('military.done'), 'pick-done', () => { finishPick(ctx); ctx.refreshSheet(); }) : null,
+        btn(t('military.cancel'), 'pick-cancel', () => { pick = null; ctx.refreshSheet(); })));
   }
   const squads = squadList(s);
   const lacks = uniformShortfall(s);
   if (lacks.length) el.append(h('div.ec-facts', null, ...lacks.map((x) => h('div.ec-fact.bad', null, h('span', { html: icon('shield') }), h('b', { text: x.text })))));
   if (!squads.length) {
-    el.append(h('p.ec-note', { text: 'No squads yet. Give someone the Soldier role (People) and they join the First Watch.' }));
+    el.append(h('p.ec-note', { text: t('military.noSquadsYetGive') }));
     return;
   }
   const season = seasonOf(s.tick);
@@ -97,22 +98,22 @@ export function militaryTab(el, ctx) {
     const card = h('section', { 'data-squad': String(sq.id), style: { borderTop: '1.5px solid var(--line)', marginTop: '8px', paddingTop: '4px' } });
     const names = sq.members.map((id) => { const c = s.col.find((x) => x.id === id); return c ? c.name.split(' ')[0] : '?'; });
     card.append(h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon('sword') }),
-      h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: sq.name }), squadDrilled(s, sq.id) ? h('span.ec-row-s', { text: ' Drilled', style: { color: 'var(--good)', fontWeight: '600' } }) : null),
-        h('div.ec-peek-sub', { text: names.length ? names.join(', ') : 'Nobody yet' }))));
+      h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: sq.name }), squadDrilled(s, sq.id) ? h('span.ec-row-s', { text: t('military.drilled'), style: { color: 'var(--good)', fontWeight: '600' } }) : null),
+        h('div.ec-peek-sub', { text: names.length ? names.join(', ') : t('military.nobodyYet') }))));
     // the standing order
-    const ord = o ? `${ORDER_TEXT[o.kind] || o.kind}${o.pts && o.pts.length ? ': ' + o.pts.map(pt).join(' > ') : ''}` : 'No standing order: on Muster they gather at the barracks.';
+    const ord = o ? `${ORDER_TEXT[o.kind] || o.kind}${o.pts && o.pts.length ? ': ' + o.pts.map(pt).join(' > ') : ''}` : t('military.noStandingOrderOn');
     card.append(h('p.ec-note', { text: ord }),
       h('div.ec-row', null,
-        btn('Station', `sq${sq.id}-station`, () => startPick(ctx, sq.id, 'station')),
-        btn('Patrol', `sq${sq.id}-patrol`, () => startPick(ctx, sq.id, 'patrol')),
-        btn('Refuge', `sq${sq.id}-refuge`, () => { ctx.send({ t: 'order', kind: 'defendRefuge', squad: sq.id }, 'They stand at the Refuge doors.'); ctx.refreshSheet(); }),
-        o ? btn('Relieve', `sq${sq.id}-relieve`, () => { ctx.send({ t: 'order', kind: 'hold', squad: sq.id }, 'Relieved: off duty at Peace.'); ctx.refreshSheet(); }) : null));
+        btn(t('military.station'), `sq${sq.id}-station`, () => startPick(ctx, sq.id, 'station')),
+        btn(t('military.patrol'), `sq${sq.id}-patrol`, () => startPick(ctx, sq.id, 'patrol')),
+        btn(t('military.refuge'), `sq${sq.id}-refuge`, () => { ctx.send({ t: 'order', kind: 'defendRefuge', squad: sq.id }, t('military.theyStandAtThe')); ctx.refreshSheet(); }),
+        o ? btn(t('military.relieve'), `sq${sq.id}-relieve`, () => { ctx.send({ t: 'order', kind: 'hold', squad: sq.id }, t('military.relievedOffDutyAt')); ctx.refreshSheet(); }) : null));
     // the uniform
     const grid = h('div.ec-facts');
     for (const key of UNIFORM_KEYS) {
       const spec = u[key];
-      const b = h('button.ec-fact.ec-tap', { type: 'button', 'data-act': `sq${sq.id}-u-${key}`, 'aria-label': `${SLOT_LABEL[key]}: ${spec ? kindName(spec[0]) : 'none'}. Tap to change.`, style: { minHeight: '44px', width: '100%', background: 'none', border: 'none', borderBottom: '1px solid rgba(201, 151, 62, 0.12)', padding: '0', font: 'inherit' } },
-        h('span', { text: SLOT_LABEL[key] }), h('b', { text: spec ? kindName(spec[0]) : 'None' }));
+      const b = h('button.ec-fact.ec-tap', { type: 'button', 'data-act': `sq${sq.id}-u-${key}`, 'aria-label': t('military.tapToChange', { v1: SLOT_LABEL[key], v2: spec ? kindName(spec[0]) : 'none' }), style: { minHeight: '44px', width: '100%', background: 'none', border: 'none', borderBottom: '1px solid rgba(201, 151, 62, 0.12)', padding: '0', font: 'inherit' } },
+        h('span', { text: SLOT_LABEL[key] }), h('b', { text: spec ? kindName(spec[0]) : t('military.none') }));
       onTap(b, () => {
         const opts = [null, 'any', ...SLOT_KINDS[key]];
         const cur = spec ? opts.indexOf(spec[0]) : 0;
@@ -122,18 +123,18 @@ export function militaryTab(el, ctx) {
       });
       grid.append(b);
     }
-    card.append(h('h3.ec-sub', { text: 'Uniform' }), grid);
+    card.append(h('h3.ec-sub', { text: t('military.uniform') }), grid);
     // training this season
     const n = e ? e[2][season] | 0 : 0;
     const site = drillSite(s);
-    card.append(h('h3.ec-sub', { text: `Training in ${SEASON_NAMES[season]}` }),
+    card.append(h('h3.ec-sub', { text: t('military.trainingIn', { v1: SEASON_NAMES[season] }) }),
       h('div.ec-row', null,
         btn('-', `sq${sq.id}-train-less`, () => { const a = e ? e[2].slice() : [0, 0, 0, 0]; a[season] = Math.max(0, n - 1); ctx.send({ t: 'squad', id: sq.id, sched: a }); ctx.refreshSheet(); }),
-        h('b', { text: n ? `${n} days in 10` : 'No drill', style: { flex: '2', textAlign: 'center', fontSize: '16px' } }),
+        h('b', { text: n ? t('military.daysIn10', { n }) : t('military.noDrill'), style: { flex: '2', textAlign: 'center', fontSize: '16px' } }),
         btn('+', `sq${sq.id}-train-more`, () => { const a = e ? e[2].slice() : [0, 0, 0, 0]; a[season] = Math.min(10, n + 1); ctx.send({ t: 'squad', id: sq.id, sched: a }); ctx.refreshSheet(); })),
-      h('p.ec-note', { text: marshalOf(s) === null ? 'Drilling needs a Marshal: appoint one in Offices.' : !site ? 'Drilling needs a training yard, or a barracks with a drill post.'
-        : `${drillsThisSeason(s, sq.id)} of ${MIL.drilledAt} drills this season for Drilled: it holds formation and does not break.` }));
+      h('p.ec-note', { text: marshalOf(s) === null ? t('military.drillingNeedsAMarshal') : !site ? t('military.drillingNeedsATraining')
+        : t('military.ofDrillsThisSeason', { v1: drillsThisSeason(s, sq.id), drilledAt: MIL.drilledAt }) }));
     el.append(card);
   }
-  if (squads.length < maxSquads(s)) el.append(h('p.ec-note', { text: `Up to ${maxSquads(s)} squads${maxSquads(s) < 6 ? '; a War Room allows 6' : ''}. New soldiers join the First Watch.` }));
+  if (squads.length < maxSquads(s)) el.append(h('p.ec-note', { text: t('military.upToSquadsNew', { v1: maxSquads(s), v2: maxSquads(s) < 6 ? '; a War Room allows 6' : '' }) }));
 }

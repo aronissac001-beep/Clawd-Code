@@ -9,18 +9,19 @@ import { WORK_IDS } from '../game/core/schema.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
 import { level, passionOf } from '../game/people/skills.js';
+import { t } from './strings.js';
 
 export const ROLE_ICON = { miner: 'pick', builder: 'hammer', crafter: 'saw', hauler: 'crate', generalist: 'pop', smith: 'hammer', grower: 'farm', cook: 'food',
   herder: 'heart', doctor: 'heart', scholar: 'book', artisan: 'gear', soldier: 'sword' };
 /** Work types the slice gives work for (14.6: Haul, Mine, Chop, Build, Craft). */
 export const KEY_WORK = Object.freeze(['mine', 'build', 'craft', 'haul', 'chop']);
-const WORK_VERB = { mine: 'mines', build: 'builds', craft: 'crafts', haul: 'hauls', chop: 'chops trees', cook: 'cooks', grow: 'grows crops', care: 'tends the hurt', smith: 'smiths' };
+const WORK_VERB = { mine: 'mines', build: 'builds', craft: 'crafts', haul: 'hauls', chop: t('rolesui.chopsTrees'), cook: 'cooks', grow: t('rolesui.growsCrops'), care: t('rolesui.tendsTheHurt'), smith: 'smiths' };
 
-export const roleName = (id) => { const r = def('role', id); return r ? r.name : 'None'; };
+export const roleName = (id) => { const r = def('role', id); return r ? r.name : t('rolesui.none'); };
 export const roles = () => all('role').filter((r) => !r.stage || availableIn(r, STAGE));
 /** Work names a role puts first: "Mine", "Build". */
 export function roleKeyWork(r) {
-  if (r.all) return 'Everything at even priority';
+  if (r.all) return t('rolesui.everythingAtEvenPriority');
   const ks = Object.keys(r.prio || {}).filter((k) => r.prio[k] === 1).sort((a, b) => WORK_IDS.indexOf(a) - WORK_IDS.indexOf(b));
   return ks.map((k) => { const w = def('worktype', k); return w ? w.name : k; }).join(', ');
 }
@@ -40,15 +41,15 @@ export function coverage(s) {
   const out = [];
   for (const w of KEY_WORK) {
     const k = WORK_IDS.indexOf(w);
-    if (!s.col.some((c) => !c.hp.dead && c.prio[k] >= 1 && c.prio[k] <= 2)) out.push(`No one ${WORK_VERB[w] || w}`);
+    if (!s.col.some((c) => !c.hp.dead && c.prio[k] >= 1 && c.prio[k] <= 2)) out.push(t('rolesui.noOne', { v1: WORK_VERB[w] || w }));
   }
   return out;
 }
 
 /** Two role chips for a colonist (primary, second). */
 export function roleChips(ctx, col) {
-  const p = h('button.ec-rchip', { type: 'button', 'data-act': 'role-primary', 'aria-label': `${col.name}: role ${roleName(col.role[0])}` }, h('span', { html: icon(ROLE_ICON[col.role[0]] || 'pop') }), h('span', { text: roleName(col.role[0]) }));
-  const s2 = h('button.ec-rchip.second', { type: 'button', 'data-act': 'role-second', 'aria-label': `${col.name}: second role ${col.role[1] ? roleName(col.role[1]) : 'none'}` }, h('span', { text: col.role[1] ? roleName(col.role[1]) : '+ Second' }));
+  const p = h('button.ec-rchip', { type: 'button', 'data-act': 'role-primary', 'aria-label': t('rolesui.role', { name: col.name, v1: roleName(col.role[0]) }) }, h('span', { html: icon(ROLE_ICON[col.role[0]] || 'pop') }), h('span', { text: roleName(col.role[0]) }));
+  const s2 = h('button.ec-rchip.second', { type: 'button', 'data-act': 'role-second', 'aria-label': t('rolesui.secondRole', { name: col.name, v1: col.role[1] ? roleName(col.role[1]) : 'none' }) }, h('span', { text: col.role[1] ? roleName(col.role[1]) : t('rolesui.second') }));
   onTap(p, () => openRolePicker(ctx, col, 'primary'));
   onTap(s2, () => openRolePicker(ctx, col, 'second'));
   return h('div.ec-rchips', null, p, s2);
@@ -57,12 +58,12 @@ export function roleChips(ctx, col) {
 /** The People / Work list: colonists with their role chips, then the coverage row. */
 export function peopleList(el, ctx, { work = false } = {}) {
   const s = ctx.s;
-  if (!s.col.length) { el.append(h('p.ec-note', { text: 'No colonists.' })); return; }
+  if (!s.col.length) { el.append(h('p.ec-note', { text: t('rolesui.noColonists') })); return; }
   for (const c of s.col) {
-    const who = h('button.ec-person', { type: 'button', 'data-act': 'person', 'data-col': String(c.id), 'aria-label': `${c.name}: open` }, ctx.portrait(c, 36), h('span.ec-person-n', { text: c.name.split(' ')[0] }));
+    const who = h('button.ec-person', { type: 'button', 'data-act': 'person', 'data-col': String(c.id), 'aria-label': t('rolesui.open', { name: c.name }) }, ctx.portrait(c, 36), h('span.ec-person-n', { text: c.name.split(' ')[0] }));
     onTap(who, () => { ctx.closeSheet(); ctx.select({ kind: 'colonist', id: c.id }); ctx.centerOn(c.x, c.y); });
     const row = h('div.ec-prow', null, who, roleChips(ctx, c));
-    if (work && c.custom) row.append(h('span.ec-tag', { text: 'Custom' }));
+    if (work && c.custom) row.append(h('span.ec-tag', { text: t('rolesui.custom') }));
     el.append(row);
   }
   coverageRow(el, s);
@@ -71,17 +72,17 @@ export function coverageRow(el, s) {
   const gaps = coverage(s);
   el.append(gaps.length
     ? h('div.ec-cover.warn', { role: 'status' }, h('span', { html: icon('alert') }), h('span', { text: gaps.join('. ') + '.' }))
-    : h('div.ec-cover', { role: 'status' }, h('span', { html: icon('check') }), h('span', { text: 'Every key work has someone at priority 1 or 2.' })));
+    : h('div.ec-cover', { role: 'status' }, h('span', { html: icon('check') }), h('span', { text: t('rolesui.everyKeyWorkHas') })));
 }
 
 /** The role picker sheet for one colonist (which: 'primary' | 'second'). */
 export function openRolePicker(ctx, col, which = 'primary') {
-  ctx.openSheet(`${col.name.split(' ')[0]}: ${which === 'primary' ? 'role' : 'second role'}`, (el) => {
+  ctx.openSheet(`${col.name.split(' ')[0]}: ${which === 'primary' ? 'role' : t('rolesui.secondRole2')}`, (el) => {
     const list = roles();
     const fits = list.map((r) => roleFit(col, r));
     const top = Math.max(...fits);
-    const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': 'Which role' });
-    for (const [label, w] of [['Role', 'primary'], ['Second role', 'second']]) {
+    const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('rolesui.whichRole') });
+    for (const [label, w] of [[t('rolesui.role2'), 'primary'], [t('rolesui.secondRole3'), 'second']]) {
       const b = h('button.ec-seg-b' + (which === w ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': which === w ? 'true' : 'false', 'data-act': 'which-' + w, text: label });
       onTap(b, () => openRolePicker(ctx, col, w));
       seg.append(b);
@@ -94,7 +95,7 @@ export function openRolePicker(ctx, col, which = 'primary') {
       const best = top > 0 && fits[k] === top;
       const b = h('button.ec-card.ec-role' + (cur === r.id ? '.on' : ''), { type: 'button', 'data-act': 'pick-role-' + r.id, 'aria-pressed': cur === r.id ? 'true' : 'false' },
         h('span.ec-card-ic', { html: icon(ROLE_ICON[r.id] || 'pop') }), h('span.ec-card-n', { text: r.name }),
-        h('span.ec-card-sub', { text: roleKeyWork(r) }), best ? h('span.ec-best', { text: 'Best suited' }) : null);
+        h('span.ec-card-sub', { text: roleKeyWork(r) }), best ? h('span.ec-best', { text: t('rolesui.bestSuited') }) : null);
       onTap(b, () => {
         let primary = col.role[0], second = col.role[1];
         if (which === 'primary') { primary = r.id; if (second === r.id) second = null; } else { second = r.id === primary ? null : r.id; }
@@ -106,12 +107,12 @@ export function openRolePicker(ctx, col, which = 'primary') {
       grid.append(b);
     }
     if (which === 'second' && col.role[1]) {
-      const none = h('button.ec-card', { type: 'button', 'data-act': 'pick-role-none' }, h('span.ec-card-ic', { html: icon('x') }), h('span.ec-card-n', { text: 'No second role' }));
-      onTap(none, () => { const res = ctx.send({ t: 'role', colId: col.id, primary: col.role[0] }, 'Second role cleared.'); if (res && res.ok) ctx.back(); });
+      const none = h('button.ec-card', { type: 'button', 'data-act': 'pick-role-none' }, h('span.ec-card-ic', { html: icon('x') }), h('span.ec-card-n', { text: t('rolesui.noSecondRole') }));
+      onTap(none, () => { const res = ctx.send({ t: 'role', colId: col.id, primary: col.role[0] }, t('rolesui.secondRoleCleared')); if (res && res.ok) ctx.back(); });
       grid.append(none);
     }
     el.append(grid);
-    el.append(h('p.ec-note', { text: 'A second role is done when the first has nothing to do. Benches only work when someone crafts, cooks or smiths.' }));
+    el.append(h('p.ec-note', { text: t('rolesui.aSecondRoleIs') }));
     coverageRow(el, ctx.s);
   }, { back: true });
 }

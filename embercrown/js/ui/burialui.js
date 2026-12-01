@@ -12,32 +12,33 @@
 import { h, onTap, clear } from './kit.js';
 import { structDef, hasFlag } from '../game/core/content.js';
 import * as DEATH from '../game/people/death.js';
+import { t } from './strings.js';
 
 const ROW = { minHeight: '44px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: 'var(--fs-2)', padding: '4px 0', borderBottom: '1px solid var(--line-faint)' };
 const SUB = { fontSize: '14px', opacity: '0.82' };
 const BTN = { minHeight: '44px', minWidth: '72px', width: 'auto', flex: '0 0 auto', fontSize: 'var(--fs-2)', padding: '0 14px' };
 
-const list = (names) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', '));
+const list = (names) => (names.length > 3 ? t('burialui.andMore', { v1: names.slice(0, 3).join(', '), v2: names.length - 3 }) : names.join(', '));
 
 export function restLine(s, b) {
   if (!b) return null;
   const d = structDef(b.def);
   if (DEATH.SLAB_DEFS.includes(b.def)) {
     const n = DEATH.slabNames(s, b.id);
-    return n.length ? `Engraved: ${list(n)}` : `Room for ${DEATH.SLAB_CAP} names of the lost`;
+    return n.length ? t('burialui.engraved', { v1: list(n) }) : t('burialui.roomForNamesOf', { SLAB_CAP: DEATH.SLAB_CAP });
   }
   if (!d || !hasFlag(d, 'grave')) return null;
   const n = DEATH.graveNames(s, b.id);
   const cap = d.cap || 1;
-  if (!n.length) return cap > 1 ? `Empty: room for ${cap}` : 'Empty';
-  return `Rests here: ${list(n)}${n.length < cap ? ` (room for ${cap - n.length} more)` : ''}`;
+  if (!n.length) return cap > 1 ? t('burialui.emptyRoomFor', { cap }) : t('burialui.empty');
+  return t('burialui.restsHere', { v1: list(n), v2: n.length < cap ? ` (room for ${cap - n.length} more)` : '' });
 }
 
 export function deadRows(s) {
   return DEATH.restingList(s).map((r) => {
-    const when = r.days === 1 ? '1 day' : `${r.days} days`;
-    const what = r.lost ? 'The body is lost: a mason can name them on a memorial slab.' : 'Unburied: build a grave and haulers will lay them to rest.';
-    return { colId: r.colId, name: r.name, unrested: r.unrested, lost: r.lost, text: `Dead ${when}${r.unrested ? ', their friends are Unrested' : ''}. ${what}` };
+    const when = r.days === 1 ? t('burialui.1Day') : t('burialui.days', { days: r.days });
+    const what = r.lost ? t('burialui.theBodyIsLost') : t('burialui.unburiedBuildAGrave');
+    return { colId: r.colId, name: r.name, unrested: r.unrested, lost: r.lost, text: t('burialui.dead', { when, v1: r.unrested ? t('burialui.theirFriendsAreUnrested') : '', what }) };
   });
 }
 
@@ -47,29 +48,29 @@ export function unrestAlert(s) {
   const lost = rows.some((r) => r.lost);
   const body = rows.map((r) => (r.lost ? null : DEATH.corpseOf(s, r.colId))).find(Boolean);
   return {
-    text: rows.length === 1 ? `${rows[0].name} is not laid to rest` : `${rows.length} dead are not laid to rest`,
-    why: lost ? 'Bodies lost: build a memorial slab (Masonry) and a mason engraves their names.' : 'Build a grave (Build > Utility): haulers bury the dead.',
+    text: rows.length === 1 ? t('burialui.isNotLaidTo', { v1: rows[0].name }) : t('burialui.deadAreNotLaid', { length: rows.length }),
+    why: lost ? t('burialui.bodiesLostBuildA') : t('burialui.buildAGraveBuild'),
     // the shell's alert target: the first unburied body, else the dead sheet (t.open, handled by the shell's owner)
     target: body ? { tile: [body.x, body.y, body.z | 0] } : { open: 'dead' },
   };
 }
 
 export function openDead(ctx) {
-  ctx.openSheet('The dead', (el) => deadPanel(el, ctx.s, ctx), { push: true });
+  ctx.openSheet(t('burialui.theDead'), (el) => deadPanel(el, ctx.s, ctx), { push: true });
 }
 
 export function deadPanel(el, s, ctx = null) {
   clear(el);
   const rows = deadRows(s);
-  el.appendChild(h('p', { style: { fontSize: '15px' }, text: 'Friends and kin grieve if the dead are neither buried nor named on a memorial within 5 days.' }));
-  if (!rows.length) { el.appendChild(h('p', { style: SUB, text: 'All of the dead are laid to rest.' })); return el; }
+  el.appendChild(h('p', { style: { fontSize: '15px' }, text: t('burialui.friendsAndKinGrieve') }));
+  if (!rows.length) { el.appendChild(h('p', { style: SUB, text: t('burialui.allOfTheDead') })); return el; }
   for (const r of rows) {
     const txt = h('div', { style: { flex: '1 1 auto', minWidth: '0' } }, h('b', { text: r.name }), h('div', { style: SUB, text: r.text }));
     const row = h('div.ec-dead-row', { style: ROW }, txt);
     if (!r.lost && ctx && ctx.focusTile) {
       const it = DEATH.corpseOf(s, r.colId);
       if (it) {
-        const btn = h('button.ec-btn', { style: BTN, text: 'Show', 'aria-label': `Show the body of ${r.name}` });
+        const btn = h('button.ec-btn', { style: BTN, text: t('burialui.show'), 'aria-label': t('burialui.showTheBodyOf', { name: r.name }) });
         onTap(btn, () => ctx.focusTile([it.x, it.y, it.z | 0]));
         row.appendChild(btn);
       }

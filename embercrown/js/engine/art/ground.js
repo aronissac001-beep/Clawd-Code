@@ -5,7 +5,8 @@
 // pile mark, and the surface: grass with sparse tufts, meadow flowers, soil, sand, marsh, moss,
 // tilled rows, ice, lava, and water (depth dither, shore foam and a 2-frame shimmer drawn per frame).
 // Soft terrains creep over their lower neighbours with a ragged 1-4 px fringe (grass over soil,
-// soil over sand, sand over water).
+// soil over sand, sand over water), a dithered band past the fringe and corner blends (W7.2); wet ground one
+// ramp step darker and Thaw mud on soil (paintSurfaceTile look bits).
 //
 // Every tile is a cached 16 x 16 canvas (pixel.js tileCanvas) drawn with one drawImage per layer,
 // strictly inside its own square (a clipped 3 x 3 patch repaint matches a full bake). Variants come
@@ -17,7 +18,9 @@
 //   paintMinedFloor(g, tx, ty, mat, detail, rubble?)     TER.ROUGH / TER.RUBBLE, by the stone it was cut from
 //   paintFloorTile(g, key, tx, ty, mat, detail)          'struct.f_planks' | 'struct.f_flag' | 'floor.smooth'
 //   paintPileMark(g, tx, ty, mat)                        the scuffed ground under a stone pile
-//   paintSurfaceTile(g, s, tx, ty, detail)               any non-rock, non-mined terrain tile with its fringes
+//   paintSurfaceTile(g, s, tx, ty, detail, look?)        any non-rock, non-mined terrain tile with its fringes
+//                                                         (look: 1 wet, 2 Thaw mud; W7.2 ground transitions)
+//   snowEdge(mask, src?, key?)                           Deepcold drift toward a neighbour with denser snow (W7.2)
 //   paintShadowN(g, tx, ty) / paintBlight(g, tx, ty, v)  overlays (rock to the north; blight)
 //   paintShimmer(g, tx, ty, frame)                       water shimmer (per frame, frame 0 | 1)
 //   paintGround(g, key, tx, ty, opt)                     any ground / floor key by name (the contact sheet)
@@ -342,32 +345,79 @@ export function groundSetOf(s) {
 }
 /** Install the realm biome table (index -> palette id) so a numeric s.realm.embark.biome resolves; art/atlas.js calls it. */
 export function setBiomePalettes(list) { BIOME_PAL = list ? list.map((r) => r.palette) : null; }
-const surfCanvas = (t, v, set = 'default') => {
+const surfCanvas = (t, v, set = 'default', wet = false, mud = 0) => {
+  // W7.2: Thaw mud is baked into its own surface variant (one drawImage per tile, as a dry tile)
+  if (mud) return tileCanvas(`${set === 'default' ? '' : set + ':'}m${mud}:${wet ? 1 : 0}:${t}:${v}`, (p, g) => { g.drawImage(surfCanvas(t, v, set, wet), 0, 0); g.drawImage(mudCanvas(mud - 1), 0, 0); });
+  if (wet) return tileCanvas(`${set === 'default' ? '' : set + ':'}w:${t}:${v}`, (p, g) => wetten(g, surfCanvas(t, v, set)));
   const row = set !== 'default' && SETS[set] ? SETS[set][t] : null;
   if (!row) return tileCanvas(`s:${t}:${v}`, (p) => drawSurface(p, t, v));
   return tileCanvas(`s:${set}:${t}:${v}`, (p) => row[1](p, rng(t * 13 + set.length, v, 97 + set.charCodeAt(0)), v));
 };
 
+// ---- Ground transitions (W7.2, EMBERCROWN-WORLD.md 7.2 item 10) -----------------------------------------------
+// Every soft ground blends into a lower neighbour: a ragged solid fringe of 1-4 px, then a Bayer-dithered band of
+// 3 px (levels 10, 5, 2 of 16) so no seam reads as a hard line; a diagonal neighbour that no edge fringe reaches
+// creeps in at the corner (corner autotile). Equal priorities break by terrain id (moss and meadow, ground-set
+// twins), so two unlike grounds always have one side that blends. Wet ground (look bit 1: rain, a storm, a fog
+// front) paints every pixel one ramp step darker; in Thaw (look bit 2) soil carries hashed mud patches.
+/** Fringe order of terrain t (0: never creeps); higher creeps over lower, ties broken by the terrain id. */
+const EPT = new Uint16Array(256);
+for (let t = 0; t < SURF.length; t++) if (SURF[t] && SURF[t].pri) EPT[t] = SURF[t].pri * 32 + t;
+const EP = (t) => EPT[t];
+const WET_GROUND = new Uint8Array(32);
+for (const t of [TER.GRASS, TER.MEADOW, TER.DIRT, TER.RICH, TER.MARSH, TER.MOSS, TER.SAND, TER.TILLED]) WET_GROUND[t] = 1;
+const MUD_SOIL = new Uint8Array(32);
+MUD_SOIL[TER.DIRT] = 4; MUD_SOIL[TER.RICH] = 4; MUD_SOIL[TER.TILLED] = 3; MUD_SOIL[TER.GRASS] = 1; MUD_SOIL[TER.MEADOW] = 1; MUD_SOIL[TER.MARSH] = 3;
+let DARK = null; // rgb int -> [r, g, b] one ramp step darker (built on first wet bake)
+function darkMap() {
+  if (DARK) return DARK;
+  DARK = new Map();
+  const rgb = (h) => parseInt(h.slice(1), 16);
+  const order = ['grass', 'earth', 'sandy', 'water', 'peat', 'pine', 'heather', 'rime', 'rust', 'slate', 'pale', 'warmgrey', 'red', 'ember', 'plum', 'teal'];
+  for (const k of [...order, ...Object.keys(RAMP)]) {
+    const r = RAMP[k];
+    if (!r) continue;
+    for (let i = 1; i < r.length; i++) if (r[i] !== r[i - 1] && !DARK.has(rgb(r[i]))) { const n = rgb(r[i - 1]); DARK.set(rgb(r[i]), [(n >> 16) & 255, (n >> 8) & 255, n & 255]); }
+  }
+  return DARK;
+}
+/** Paint src into g with every palette pixel one ramp step darker (baked once per tile canvas). */
+function wetten(g, src) {
+  g.drawImage(src, 0, 0);
+  const img = g.getImageData(0, 0, 16, 16), d = img.data, M = darkMap();
+  for (let o = 0; o < d.length; o += 4) {
+    if (!d[o + 3]) continue;
+    const c = M.get((d[o] << 16) | (d[o + 1] << 8) | d[o + 2]);
+    if (c) { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
+  }
+  g.putImageData(img, 0, 0);
+}
+const DITH_BAND = [10, 5, 2];
+
 /**
  * A ragged fringe of terrain `t` creeping in from side `side` (0 N, 1 E, 2 S, 3 W): the source
- * tile's own pixels within a depth of 1-4 px from that edge; over water a row of foam follows it.
+ * tile's own pixels within a depth of 1-4 px from that edge, then a 3 px dithered band; over water
+ * a row of foam follows the solid edge.
  */
-function fringeCanvas(t, side, v, water, set = 'default') {
+function fringeCanvas(t, side, v, water, set = 'default', wet = false) {
   const sk = set !== 'default' && SETS[set] && SETS[set][t] ? `${set}:` : '';
-  return tileCanvas(`fr:${sk}${t}:${side}:${v}:${water ? 1 : 0}`, (p, g) => {
+  return tileCanvas(`fr:${sk}${t}:${side}:${v}:${water ? 1 : 0}${wet ? ':w' : ''}`, (p, g) => {
     const R = rng(t * 7 + side, v, 53);
     const depth = new Int8Array(16);
     let d = 1 + ri(R, 3);
     for (let i = 0; i < 16; i++) { depth[i] = d; const r = R(); if (r < 0.3 && d > 1) d--; else if (r > 0.7 && d < 4) d++; }
-    // mask, then the source texture inside it
+    // mask (solid, then the dithered band), then the source texture inside it
     g.fillStyle = '#000';
+    const dot = (i, k) => { if (side === 0) g.fillRect(i, k, 1, 1); else if (side === 2) g.fillRect(i, 15 - k, 1, 1); else if (side === 3) g.fillRect(k, i, 1, 1); else g.fillRect(15 - k, i, 1, 1); };
     for (let i = 0; i < 16; i++) {
       const k = depth[i];
       if (side === 0) g.fillRect(i, 0, 1, k); else if (side === 2) g.fillRect(i, 16 - k, 1, k);
       else if (side === 3) g.fillRect(0, i, k, 1); else g.fillRect(16 - k, i, k, 1);
+      if (water) continue; // water keeps its crisp foam line
+      for (let b = 0; b < 3; b++) { const kk = k + b; if (kk < 16 && dith(side & 1 ? kk : i, side & 1 ? i : kk, DITH_BAND[b])) dot(i, kk); }
     }
     g.globalCompositeOperation = 'source-in';
-    g.drawImage(surfCanvas(t, v, set), 0, 0);
+    g.drawImage(surfCanvas(t, v, set, wet), 0, 0);
     g.globalCompositeOperation = 'source-over';
     p.fs = null;
     if (!water) return;
@@ -379,25 +429,95 @@ function fringeCanvas(t, side, v, water, set = 'default') {
     }
   });
 }
+/**
+ * Terrain `t` creeping in at corner c (0 NE, 1 SE, 2 SW, 3 NW) from a diagonal neighbour: a solid
+ * quarter blob of radius 2-3 px and a dithered rim (foam dots over water).
+ */
+function cornerCanvas(t, c, v, water, set = 'default', wet = false) {
+  const sk = set !== 'default' && SETS[set] && SETS[set][t] ? `${set}:` : '';
+  return tileCanvas(`frc:${sk}${t}:${c}:${v}:${water ? 1 : 0}${wet ? ':w' : ''}`, (p, g) => {
+    const r0 = 2.2 + v * 0.9, east = c === 0 || c === 1, south = c === 1 || c === 2;
+    g.fillStyle = '#000';
+    const foam = [];
+    for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) {
+      const x = east ? 15 - dx : dx, y = south ? 15 - dy : dy, r = Math.hypot(dx + 0.5, dy + 0.5);
+      if (r <= r0) g.fillRect(x, y, 1, 1);
+      else if (r <= r0 + 3) { const b = Math.min(2, (r - r0) | 0); if (water) { if (b === 0 && dith(x, y, 8)) foam.push(x, y); } else if (dith(x, y, DITH_BAND[b])) g.fillRect(x, y, 1, 1); }
+    }
+    g.globalCompositeOperation = 'source-in';
+    g.drawImage(surfCanvas(t, v, set, wet), 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    p.fs = null;
+    for (let k = 0; k < foam.length; k += 2) p.px(foam[k], foam[k + 1], PAL.mist);
+  });
+}
+/** Thaw mud on soil: a ragged dark patch with a wet glint (4 shapes). */
+function mudCanvas(k) {
+  return tileCanvas(`mud:${k}`, (p) => {
+    const R = rng(k, 0, 311), cx = 4 + ri(R, 8), cy = 4 + ri(R, 8), rx = 2.5 + R() * 2.5, ry = 1.8 + R() * 1.6;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const e = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2;
+      if (e <= 0.7) p.px(x, y, PAL.umber0);
+      else if (e <= 1.15) p.px(x, y, PAL.umber1);
+      else if (e <= 1.7 && dith(x, y, 6)) p.px(x, y, PAL.umber1);
+    }
+    p.hl(Math.round(cx - rx / 2), Math.round(cy) - 1, 2, PAL.water); p.px(Math.round(cx - rx / 2) + 2, Math.round(cy) - 1, PAL.shallow);
+  });
+}
+/**
+ * Deepcold drift (W7.2): extra snow on a thinner-covered tile toward the sides and corners in mask where the
+ * neighbour's cover is denser (bits 1 N, 2 E, 4 S, 8 W, 16 NE, 32 SE, 64 SW, 128 NW), so the two covers meet in a
+ * graded band instead of a seam. Hashed per-pixel noise (not the Bayer grid), as the snow cover itself.
+ * snowEdge(mask, src, key): src (a cover canvas, cached under key) with the drift over it.
+ */
+export function snowEdge(mask, src = null, key = '') {
+  // with src (the snow cover canvas, cached under key): the cover and its drift in one canvas (one drawImage)
+  if (src) return tileCanvas(`snc:${key}:${mask}`, (p, g) => { g.drawImage(src, 0, 0); g.drawImage(snowEdge(mask), 0, 0); });
+  return tileCanvas(`sne:${mask}`, (p) => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let d = 9;
+      if (mask & 1) d = Math.min(d, y); if (mask & 2) d = Math.min(d, 15 - x);
+      if (mask & 4) d = Math.min(d, 15 - y); if (mask & 8) d = Math.min(d, x);
+      if (mask & 16) d = Math.min(d, Math.max(15 - x, y)); if (mask & 32) d = Math.min(d, Math.max(15 - x, 15 - y));
+      if (mask & 64) d = Math.min(d, Math.max(x, 15 - y)); if (mask & 128) d = Math.min(d, Math.max(x, y));
+      if (d > 3) continue;
+      const n = (hash2(x * 17 + mask, y * 31, 401) * 256) | 0;
+      if (n < 200 - d * 50) p.px(x, y, n < 40 ? PAL.mist : PAL.bone);
+    }
+  });
+}
 
 /**
  * Paint one surface tile (any terrain but natural rock and mined floor) with the fringes of its
- * higher neighbours. s: the colony (reads s.L.terrain only).
+ * higher neighbours (edges, then uncovered corners). s: the colony (reads s.L.terrain only).
+ * look: bit 1 wet ground (one ramp step darker), bit 2 Thaw mud on soil; 0 (the default) is dry.
  */
-export function paintSurfaceTile(g, s, tx, ty, detail = true) {
+export function paintSurfaceTile(g, s, tx, ty, detail = true, look = 0) {
   const L = s.L, i = ty * W + tx, t = L.terrain[i];
-  const v = variant(tx, ty), set = groundSetOf(s);
-  put(g, surfCanvas(SURF[t] ? t : TER.VOID, v, set), tx, ty);
-  const me = SURF[t] ? SURF[t].pri : 0;
+  const v = variant(tx, ty), set = groundSetOf(s), wet = (look & 1) === 1 && WET_GROUND[t] === 1;
+  let mud = 0;
+  if ((look & 2) && MUD_SOIL[t]) { const h = hash2(tx, ty, 307); if (h * 16 < MUD_SOIL[t]) mud = 1 + ((h * 256) & 3); }
+  put(g, surfCanvas(SURF[t] ? t : TER.VOID, v, set, wet, mud), tx, ty);
+  const me = EP(t);
   if (!me && t !== TER.TILLED) return;
   if (!detail) return;
-  const wat = isWater(t);
-  for (let side = 0; side < 4; side++) {
-    const nx = tx + (side === 1 ? 1 : side === 3 ? -1 : 0), ny = ty + (side === 2 ? 1 : side === 0 ? -1 : 0);
-    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-    const u = L.terrain[ny * W + nx], o = SURF[u];
-    if (!o || o.pri <= me || !me) continue;
-    put(g, fringeCanvas(u, side, variant(nx, ny, 3) & 1, wat && !isWater(u), set), tx, ty);
+  if (me) {
+    const wat = isWater(t), T0 = L.terrain;
+    const n = ty > 0 ? T0[i - W] : -1, e = tx < W - 1 ? T0[i + 1] : -1, so = ty < H - 1 ? T0[i + W] : -1, w = tx > 0 ? T0[i - 1] : -1;
+    const pn = n < 0 ? 0 : EP(n), pe = e < 0 ? 0 : EP(e), ps = so < 0 ? 0 : EP(so), pw = w < 0 ? 0 : EP(w);
+    const wl = look & 1;
+    if (pn > me) put(g, fringeCanvas(n, 0, variant(tx, ty - 1, 3) & 1, wat && !isWater(n), set, wl && WET_GROUND[n] === 1), tx, ty);
+    if (pe > me) put(g, fringeCanvas(e, 1, variant(tx + 1, ty, 3) & 1, wat && !isWater(e), set, wl && WET_GROUND[e] === 1), tx, ty);
+    if (ps > me) put(g, fringeCanvas(so, 2, variant(tx, ty + 1, 3) & 1, wat && !isWater(so), set, wl && WET_GROUND[so] === 1), tx, ty);
+    if (pw > me) put(g, fringeCanvas(w, 3, variant(tx - 1, ty, 3) & 1, wat && !isWater(w), set, wl && WET_GROUND[w] === 1), tx, ty);
+    // corners: a higher diagonal neighbour that neither edge neighbour reaches as high
+    for (let c = 0; c < 4; c++) {
+      const dx = c < 2 ? 1 : -1, dy = c === 1 || c === 2 ? 1 : -1, nx = tx + dx, ny = ty + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const u = T0[ny * W + nx], pu = EP(u);
+      if (pu <= me || (dy < 0 ? pn : ps) >= pu || (dx > 0 ? pe : pw) >= pu) continue;
+      put(g, cornerCanvas(u, c, variant(nx, ny, 3) & 1, wat && !isWater(u), set, wl && WET_GROUND[u] === 1), tx, ty);
+    }
   }
 }
 /** The shadow a rock (or a built wall's mass) casts on the open tile south of it. */

@@ -1,13 +1,15 @@
 // The region card and the map panel around it (owner I; EMBERCROWN-WORLD.md 3.1-3.4, 3.7, G8, G21; step W2.7b).
 //   const rp = createRegionPanel(panel, realm, opts)   the embark map's panel: a hint, the region card or the finder
 //     opts { map (worldmap.js handle), used: [[slot, rx, ry]] (the world index), start: a start id or null,
-//            onSettle(rx, ry) (Settle here), onSelect(rx, ry) (the selection moved: a neighbour tap, Next match) }
+//            onSettle(rx, ry, { size }) (Settle here; size 'standard' or 'small', setup.js HOLD_SIZES),
+//            onSelect(rx, ry) (the selection moved: a neighbour tap, Next match) }
 //     rp.hint()            no selection: the hint and Find a site
 //     rp.show(rx, ry)      the region card of (rx, ry)
 //     rp.finder()          the site finder sheet (finderui.js) in the panel
-//     rp.state()           { mode, sel, matches, k } (tests)
+//     rp.state()           { mode, sel, matches, k, size } (tests)
+//     rp.size(id?)         the hold size the card founds ('standard' or 'small'; W7.6, the "Small hold" switch)
 //     rp.destroy()
-//   previewPlane(realm, rx, ry)  the region's real surface (mapgen3 previewSurface), LRU of 4, cosmetic
+//   previewPlane(realm, rx, ry, size)  the region's real surface (mapgen3 previewSurface) at that hold size, LRU of 4, cosmetic
 // The card (3.3): every fact in words with its number on a smaller line; the 3 x 3 local area as 72 pt cells (the
 // centre is the hold's real surface at 1 px a tile, 2 px when tapped; the neighbours biome glyphs with river arrows
 // and a shade on their massif side; a tap moves the selection); Settle here, off with a reason (3.2). The facts come
@@ -22,7 +24,7 @@ import { biomeArt, glyphSheet } from '../engine/art/atlas.js';
 import { previewSurface, PREVIEW_KEYS } from '../game/world/mapgen3.js';
 import * as GRID from '../game/core/grid.js';
 import { setMapSize } from '../game/core/grid.js';
-import { FORTRESS_D, FORTRESS_ZS } from '../game/core/setup.js';
+import { HOLD_SIZES } from '../game/core/setup.js';
 import * as WX from '../game/world/weather.js';
 import { regionOpts } from '../game/realm/region.js';
 import { cardFacts, localArea, compass } from '../game/realm/finder.js';
@@ -34,17 +36,18 @@ const land = () => typeof innerWidth === 'number' && innerWidth > innerHeight;
 
 // ---- the preview (3.7): LRU of 4 ---------------------------------------------------------------------------------
 const PV = new Map();
-const PV_MAX = 4, HOLD_W = 128;
-/** The colour-index plane of region (rx, ry)'s surface: { w, h, colour, ms }. Cached (LRU of 4). */
-export function previewPlane(realm, rx, ry) {
-  const key = `${realm.wid >>> 0}:${rx}:${ry}`;
+const PV_MAX = 4;
+const pvKey = (realm, rx, ry, size) => `${realm.wid >>> 0}:${rx}:${ry}${size === 'small' ? ':s' : ''}`;
+/** The colour-index plane of region (rx, ry)'s surface at hold size `size`: { w, h, colour, ms }. Cached (LRU of 4). */
+export function previewPlane(realm, rx, ry, size = 'standard') {
+  const key = pvKey(realm, rx, ry, size), hs = HOLD_SIZES[size] || HOLD_SIZES.standard;
   if (PV.has(key)) { const v = PV.get(key); PV.delete(key); PV.set(key, v); return v; }
   const t0 = performance.now();
   const o = regionOpts(realm, rx, ry);
-  // previewSurface reads the live map shape: the hold's (128 x 128 x 20, surface 14) for the call, then the old one back
+  // previewSurface reads the live map shape: the hold's (128 x 128 x 20 or 96 x 96 x 16, surface 14) for the call, then the old one back
   const was = [GRID.W, GRID.H, GRID.D, GRID.zS];
   let p;
-  try { setMapSize(HOLD_W, HOLD_W, FORTRESS_D, FORTRESS_ZS); p = previewSurface(o.seed, { region: o }); } finally { setMapSize(...was); }
+  try { setMapSize(hs.w, hs.w, hs.d, hs.zS); p = previewSurface(o.seed, { region: o }); } finally { setMapSize(...was); }
   const v = { w: p.w, h: p.h, colour: p.colour, biome: realm.fields.biome[ry * realm.n + rx], ms: +(performance.now() - t0).toFixed(1) };
   PV.set(key, v);
   while (PV.size > PV_MAX) PV.delete(PV.keys().next().value);
@@ -126,7 +129,7 @@ const fact = (word, num, key) => h('div.ec-rc-fact', { 'data-fact': key || null,
 const section = (title, ...facts) => h('section.ec-rc-sec', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } }, h('h4', { text: title, style: S.sec }), ...facts);
 
 /** The card body of (rx, ry): { el, cf, grid, big }. */
-function cardBody(realm, rx, ry, { used, start, onPick, onPreview }) {
+function cardBody(realm, rx, ry, { used, start, onPick, onPreview, size = 'standard' }) {
   const cf = cardFacts(realm, rx, ry, { used, start }), F = cf.facts;
   const el = h('div.ec-rcard', { dataset: { rx: String(rx), ry: String(ry), biome: F.biome, temp: String(F.temp), amp: String(F.amp), rain: String(F.rain),
     river: String(F.river), lake: F.lake ? '1' : '0', geo: F.geo, taint: String(F.taint), wild: String(F.wild), sea: F.sea ? '1' : '0', block: cf.block || '' },
@@ -144,7 +147,7 @@ function cardBody(realm, rx, ry, { used, start, onPick, onPreview }) {
   let big = null;
   for (const cell of localArea(realm, rx, ry)) {
     const centre = !cell.dx && !cell.dy;
-    const cv = h('canvas', { width: centre ? 128 : TH, height: centre ? 128 : TH, style: { width: '72px', height: '72px', imageRendering: 'pixelated', display: 'block', borderRadius: '4px' } });
+    const cv = h('canvas', { width: centre ? (HOLD_SIZES[size] || HOLD_SIZES.standard).w : TH, height: centre ? (HOLD_SIZES[size] || HOLD_SIZES.standard).w : TH, style: { width: '72px', height: '72px', imageRendering: 'pixelated', display: 'block', borderRadius: '4px' } });
     const dir = centre ? 'here' : compass(0, 0, cell.dx, cell.dy);
     const name = !cell.inside ? t('card.offMap') : cell.sea ? t('card.sea') : (REALM_NAME(cell.biome));
     const b = h('button.ec-rc-cell', { type: 'button', 'data-act': centre ? 'rc-preview' : `rc-nb-${cell.dx}-${cell.dy}`, 'aria-label': centre ? t('card.previewAria') : t('card.nbAria', { dir: t('card.nb.' + dir), name }),
@@ -152,8 +155,8 @@ function cardBody(realm, rx, ry, { used, start, onPick, onPreview }) {
     if (centre) {
       cv.dataset.preview = 'pending';
       if (F.sea) { paintThumb(cv, cell); cv.dataset.preview = 'sea'; b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
-      else raf(() => setTimeout(() => { if (!cv.isConnected) return; const pv = previewPlane(realm, rx, ry); paintPreview(cv, pv); cv.dataset.preview = 'ok'; cv.dataset.ms = String(pv.ms); if (big && big.isConnected) paintPreview(big.firstChild, pv); }, 0));
-      onTap(b, () => { if (big && big.isConnected) { big.remove(); big = null; return; } big = bigPreview(realm, rx, ry); grid.after(big); if (onPreview) onPreview(); });
+      else raf(() => setTimeout(() => { if (!cv.isConnected) return; const pv = previewPlane(realm, rx, ry, size); paintPreview(cv, pv); cv.dataset.preview = 'ok'; cv.dataset.ms = String(pv.ms); if (big && big.isConnected) paintPreview(big.firstChild, pv); }, 0));
+      onTap(b, () => { if (big && big.isConnected) { big.remove(); big = null; return; } big = bigPreview(realm, rx, ry, size); grid.after(big); if (onPreview) onPreview(); });
     } else {
       paintThumb(cv, cell);
       if (!cell.inside) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
@@ -205,18 +208,18 @@ function cardBody(realm, rx, ry, { used, start, onPick, onPreview }) {
 const REALM_NAME = (b) => (REALM_BIOMES[b] ? REALM_BIOMES[b].name : '');
 
 /** The 2 px preview (the large view): the centre's surface at 2 px a tile, inside the panel's width. */
-function bigPreview(realm, rx, ry) {
-  const cv = h('canvas', { width: 128, height: 128, style: { width: '100%', maxWidth: '256px', aspectRatio: '1 / 1', imageRendering: 'pixelated', display: 'block' } });
+function bigPreview(realm, rx, ry, size) {
+  const n = (HOLD_SIZES[size] || HOLD_SIZES.standard).w;
+  const cv = h('canvas', { width: n, height: n, style: { width: '100%', maxWidth: '256px', aspectRatio: '1 / 1', imageRendering: 'pixelated', display: 'block' } });
   const box = h('div.ec-rc-big', { 'data-preview': 'big', style: { alignSelf: 'center', width: '100%', maxWidth: '256px', flex: 'none' } }, cv);
-  const key = `${realm.wid >>> 0}:${rx}:${ry}`;
-  if (PV.has(key)) paintPreview(cv, previewPlane(realm, rx, ry));
+  if (PV.has(pvKey(realm, rx, ry, size))) paintPreview(cv, previewPlane(realm, rx, ry, size));
   return box;
 }
 
 // ---- the panel ------------------------------------------------------------------------------------------------------
 /** The embark map's panel (see the header). */
 export function createRegionPanel(panel, realm, { map = null, used = [], start = null, onSettle = () => {}, onSelect = () => {} } = {}) {
-  let mode = 'hint', sel = null, fs = null;
+  let mode = 'hint', sel = null, fs = null, size = 'standard';
   const keepMax = panel.style.maxHeight;
   const detent = (large) => { if (!land()) panel.style.maxHeight = large ? '76%' : keepMax; };
   const para = (text, extra = {}) => h('p', { text, style: { margin: '0', fontSize: 'var(--fs-2, 15px)', color: 'var(--dim, #d3c3a3)', lineHeight: '1.35', ...extra } });
@@ -234,7 +237,7 @@ export function createRegionPanel(panel, realm, { map = null, used = [], start =
     show(rx, ry) {
       mode = 'card'; sel = { rx, ry }; detent(false); clear(panel);
       const cf0 = { used, start };
-      const body = cardBody(realm, rx, ry, { ...cf0, onPick: select });
+      const body = cardBody(realm, rx, ry, { ...cf0, onPick: select, size });
       const F = body.cf.facts;
       const head = h('div.ec-rc-head', { style: { display: 'flex', alignItems: 'center', gap: '8px', flex: 'none' } },
         h('h3.ec-sub', { text: t('card.title', { name: F.name, x: rx, y: ry }), style: { ...S.h, flex: '1 1 auto', minWidth: '0' } }), findBtn(false));
@@ -249,8 +252,17 @@ export function createRegionPanel(panel, realm, { map = null, used = [], start =
       const why = blockText(body.cf.block);
       const go = h('button.ec-btn.primary.ec-settle', { type: 'button', 'data-act': 'settle', style: { flex: 'none' } }, h('span.ec-btn-label', { text: t('embark.settle') }));
       if (why) { go.disabled = true; go.setAttribute('aria-disabled', 'true'); }
-      onTap(go, () => onSettle(rx, ry));
-      const foot = h('div.ec-rc-foot', { style: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 'none' } }, why ? para(why, { color: 'var(--ember, #f2a24a)' }) : null, go);
+      onTap(go, () => onSettle(rx, ry, { size }));
+      // the Small hold (W7.6; 11 item 19): a switch above Settle here, kept while the panel lives; the preview follows it
+      const small = size === 'small';
+      const sw = h('button.ec-btn.ec-rc-size', { type: 'button', role: 'switch', 'data-act': 'hold-size', 'data-size': size, 'aria-checked': small ? 'true' : 'false', 'aria-label': t('card.size.aria'),
+        style: { flex: 'none', display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: '10px', minHeight: '44px', padding: '4px 12px', textAlign: 'left' } },
+      h('span.ec-rc-knob', { 'aria-hidden': 'true', style: { flex: 'none', width: '22px', height: '22px', borderRadius: '4px', boxSizing: 'border-box',
+        border: '2px solid var(--brass, #c9973e)', background: small ? 'var(--brass-hi, #f0c86a)' : 'transparent' } }),
+      h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '8px', minWidth: '0' } },
+        h('span.ec-btn-label', { text: t('card.size.small'), style: { fontSize: 'var(--fs-2, 15px)' } }), h('span.ec-btn-sub', { text: t('card.size.smallSub') })));
+      onTap(sw, () => { size = small ? 'standard' : 'small'; api.show(rx, ry); });
+      const foot = h('div.ec-rc-foot', { style: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 'none' } }, why ? para(why, { color: 'var(--ember, #f2a24a)' }) : null, why ? null : sw, go);
       panel.append(...parts, sc, foot);
     },
     finder() {
@@ -262,7 +274,8 @@ export function createRegionPanel(panel, realm, { map = null, used = [], start =
         onChange: (r) => { if (map) map.setMatches(fs.active ? r.list : []); },
       });
     },
-    state: () => ({ mode, sel: sel && { ...sel }, matches: fs ? fs.result.count : 0, k: fs ? fs.k : -1, active: !!(fs && fs.active), ms: fs ? fs.result.ms : 0 }),
+    state: () => ({ mode, sel: sel && { ...sel }, matches: fs ? fs.result.count : 0, k: fs ? fs.k : -1, active: !!(fs && fs.active), ms: fs ? fs.result.ms : 0, size }),
+    size(id) { if (id === 'standard' || id === 'small') { size = id; if (mode === 'card' && sel) api.show(sel.rx, sel.ry); } return size; },
     session: () => fs,
     destroy() { if (map) try { map.setMatches([]); } catch (_) { /* map gone */ } clear(panel); },
   };

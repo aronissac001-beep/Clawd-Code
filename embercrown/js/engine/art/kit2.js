@@ -13,7 +13,7 @@
 // metal; o.r: the material ramp; o.key: the art key; o.v: variant; o.mask: wall neighbours.
 
 import { PAL, RAMP, dith } from './palette.js';
-import { board, block, boxOf } from './kit.js';
+import { board, block, boxOf, PARTS } from './kit.js';
 
 const P = PAL;
 const ramp = (o, fb = RAMP.wood) => o.r || fb;
@@ -31,6 +31,10 @@ export const TOP2 = {
   pump: 14, sluice: 6,
   // W0.3: the raising bridge (lowered deck; raised it stands 14 px)
   liftbridge: 14,
+  // W6.2a: the chain workshops (CHAIN_ARTS)
+  chainshop: 14,
+  // W7.3: the Hold-tier monuments (MONUMENT_ARTS)
+  monument: 44,
 };
 
 // ---- Shared pieces ----------------------------------------------------------------------------------
@@ -303,11 +307,23 @@ export const PARTS2 = {
     p.disc(cx, Hh - 6 - 14 * s, 2 * s, r[2]); p.px(cx - s, Hh - 6 - 15 * s, r[3]);
     p.line(cx + 2 * s, Hh - 6 - 10 * s, cx + 6 * s, Hh - 6 - 16 * s, r[1]);
   },
-  hanging(p, o) { // a tapestry on a rod, or a banner on a pole (squad colours)
-    const k = k_(o), br = [RAMP.red, RAMP.water, RAMP.grass, RAMP.plum][(o.v | 0) & 3];
-    if (k === 'banner') { p.vl(3, -14, 29, RAMP.darkwood[1]); p.px(3, -15, P.gold); p.rect(4, -12, 9, 11, br[1]); p.vl(4, -12, 11, br[2]); p.px(8, -9, P.gold); p.px(7, -7, P.gold); p.px(9, -7, P.gold); p.hl(4, -2, 3, br[1]); p.hl(10, -2, 3, br[1]); return; }
+  hanging(p, o) { // a tapestry on a rod, or a banner on a pole (squad colours); o.n: the sway frame 0-2 (W7.3)
+    const k = k_(o), br = [RAMP.red, RAMP.water, RAMP.grass, RAMP.plum][(o.v | 0) & 3], f = (o.n | 0) % 3;
+    if (k === 'banner') { // sub-pixel sway: the lower rows lean one px with the wind, the tail two in frame 2
+      p.vl(3, -14, 29, RAMP.darkwood[1]); p.px(3, -15, P.gold);
+      for (let i = 0; i < 11; i++) {
+        const y = -12 + i, dx = f === 0 ? 0 : f === 1 ? (i >= 6 ? 1 : 0) : (i >= 3 ? 1 : 0) + (i >= 8 ? 1 : 0);
+        if (dx) p.hl(4, y, dx, br[0]);   // the cloth stays tied to the pole: the fold shows its shaded side
+        if (i < 10) { p.hl(4 + dx, y, 9, br[1]); p.px(4 + dx, y, br[2]); }
+        else { p.hl(4 + dx, y, 3, br[1]); p.hl(10 + dx, y, 3, br[1]); }
+      }
+      const ex = f === 0 ? 0 : 1; p.px(8 + (f === 2 ? 1 : 0), -9, P.gold); p.px(7 + ex, -7, P.gold); p.px(9 + ex, -7, P.gold);
+      return;
+    }
     p.hl(0, -12, 16, RAMP.darkwood[1]); p.rect(2, -11, 12, 18, br[1]); p.dither(2, -11, 12, 18, br[0], 4);
-    p.rect(4, -8, 8, 8, br[2]); p.px(7, -6, P.gold); p.px(8, -4, P.gold); p.px(6, -3, P.gold); for (let x = 2; x < 14; x += 2) p.px(x, 7, br[2]);
+    p.rect(4, -8, 8, 8, br[2]); p.px(7, -6, P.gold); p.px(8, -4, P.gold); p.px(6, -3, P.gold);
+    for (let x = 2; x < 14; x += 2) p.px(x + (f === 1 ? 1 : 0), 7 + (f === 2 && x > 6 ? 1 : 0), br[2]);   // the fringe stirs
+    if (f) p.px(f === 1 ? 13 : 2, 6, br[0]);
   },
   stall(p, o) { // the trade post: a counter under a striped awning, goods on display
     const W = o.W, Hh = o.H, r = RAMP.wood;
@@ -558,11 +574,255 @@ export const PARTS2 = {
       p.line(1, 2, 4, -6, ir[1]); p.line(W - 2, 2, W - 5, -6, ir[1]);
     }
   },
+  // W6.2a: the four chain workshops, one base drawn by key (CHAIN_ARTS below). dyer: three dye vats (blue, red,
+  // yellow) on a plank stand, wrung cloth over a pole; apiary: straw skeps on a bench, a frame rack and bees;
+  // chandler: a dipping frame of hanging candles over a tallow pot; soapworks: a brick hearth with a copper, soap
+  // cakes drying on a board and an ash tub.
+  chainshop(p, o) {
+    const W = o.W, Hh = o.H, k = k_(o), w = RAMP.wood, dw = RAMP.darkwood, cu = RAMP.copper;
+    if (k === 'dyer') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      const vat = (x, y, c, cd) => { p.ellipse(x + 4, y + 6, 5, 4, dw[1]); p.rect(x, y, 9, 6, dw[1]); p.vl(x, y, 6, dw[2]); p.vl(x + 8, y, 6, dw[0]); p.hl(x, y + 2, 9, P.slate1);
+        p.ellipse(x + 4, y, 4, 2, c); p.px(x + 3, y - 1, cd); p.px(x + 5, y, cd); };
+      vat(2, Hh - 16, P.water, P.deep); vat((W >> 1) - 4, Hh - 20, P.danger, P.plum0); vat(W - 11, Hh - 16, P.gold, P.orange);
+      p.hl(1, -8, W - 2, w[0]); p.vl(1, -8, 10, w[1]); p.vl(W - 2, -8, 10, w[1]);
+      p.rect(4, -7, 5, 8, P.water); p.vl(4, -7, 8, P.deep); p.rect(W - 9, -7, 5, 7, P.danger); p.vl(W - 5, -7, 7, P.plum0);
+      p.px(6, 2, P.water); p.px(W - 7, 1, P.danger);
+      return;
+    }
+    if (k === 'apiary') {
+      board(p, 1, Hh - 10, W - 2, 3, w); p.vl(3, Hh - 7, 5, w[0]); p.vl(W - 4, Hh - 7, 5, w[0]);
+      const skep = (x, y) => { p.ellipse(x + 4, y + 4, 5, 6, RAMP.sandy[1]); for (let r = 0; r < 4; r++) p.hl(x, y + 1 + r * 2, 9, RAMP.sandy[r & 1 ? 0 : 2]); p.px(x + 4, y + 8, P.ink); p.px(x + 4, y - 2, RAMP.sandy[3]); };
+      skep(3, Hh - 21); skep(W - 13, Hh - 21);
+      p.rect((W >> 1) - 3, -6, 6, Hh - 10, w[1]); for (let y = -4; y < Hh - 18; y += 3) p.hl((W >> 1) - 2, y, 4, P.gold);
+      for (const [x, y] of [[6, -8], [W - 8, -10], [(W >> 1) + 5, -12], [9, -14]]) { p.px(x, y, P.ink); p.px(x + 1, y, P.gold); }
+      return;
+    }
+    if (k === 'chandler') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      p.ellipse(6, Hh - 8, 5, 3, RAMP.iron[1]); p.hl(2, Hh - 10, 9, RAMP.iron[2]); p.ellipse(6, Hh - 10, 4, 1, P.bone);
+      p.hl(12, -10, W - 14, w[0]); p.vl(12, -10, Hh + 2, w[1]); p.vl(W - 3, -10, Hh + 2, w[1]);
+      for (let x = 14; x < W - 4; x += 3) { p.vl(x, -9, 1, P.slate2); p.rect(x, -8, 2, 9 + ((x >> 1) & 3), P.bone); p.px(x, -8, P.mist); }
+      p.vl(4, -6, 4, P.bone); p.px(4, -7, P.flame); p.px(4, -8, P.gold);
+      return;
+    }
+    // W6.2b. papermill: a pulp vat with a mould screen, a screw press, sheets drying on a line; saltworks: a brick
+    // hearth under a wide iron pan heaped white, a brine pump post, salt cones; cooper: hooped barrels on a bench,
+    // staves leaning; luthier: a harp and a drum on the bench, a fiddle and pipes on wall pegs.
+    if (k === 'papermill') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      p.ellipse(8, Hh - 12, 7, 5, dw[1]); p.rect(1, Hh - 14, 15, 6, dw[1]); p.hl(1, Hh - 14, 15, dw[2]); p.hl(1, Hh - 11, 15, P.slate1);
+      p.ellipse(8, Hh - 14, 6, 2, P.tan); p.px(6, Hh - 15, P.bone); p.px(10, Hh - 14, P.sand);
+      p.rect(4, Hh - 21, 8, 5, w[0]); p.rect(5, Hh - 20, 6, 3, P.mist);
+      const px0 = W - 14; p.vl(px0, Hh - 24, 18, w[1]); p.vl(px0 + 10, Hh - 24, 18, w[1]); p.hl(px0, Hh - 24, 11, w[2]);
+      p.vl(px0 + 5, Hh - 23, 8, RAMP.iron[2]); p.hl(px0 + 2, Hh - 23, 7, RAMP.iron[1]); p.rect(px0 + 1, Hh - 14, 9, 6, P.bone); p.hl(px0 + 1, Hh - 11, 9, P.mist);
+      p.hl(1, -8, W - 2, w[0]);
+      for (let x = 3; x < W - 4; x += 6) { p.rect(x, -7, 4, 6, P.bone); p.hl(x, -7, 4, P.mist); p.px(x + 1, -7, P.slate2); }
+      return;
+    }
+    if (k === 'saltworks') {
+      block(p, 1, Hh - 12, W - 12, 10, RAMP.granite); p.rect(4, Hh - 6, 5, 3, P.night); p.px(6, Hh - 5, P.flame); p.px(13, Hh - 5, P.orange); p.rect(11, Hh - 6, 5, 3, P.night); p.px(13, Hh - 4, P.flame);
+      p.rect(0, Hh - 15, W - 10, 3, RAMP.iron[1]); p.hl(0, Hh - 15, W - 10, RAMP.iron[2]);
+      p.ellipse(8, Hh - 16, 5, 2, P.mist); p.ellipse(15, Hh - 16, 3, 1, P.bone); p.px(7, Hh - 18, P.bone); p.px(5, Hh - 21, P.slate3); p.px(12, Hh - 24, P.mist);
+      const ux = W - 7; p.vl(ux, Hh - 26, 22, w[1]); p.vl(ux + 1, Hh - 26, 22, w[0]); p.line(ux - 4, Hh - 28, ux + 5, Hh - 24, RAMP.iron[2]);
+      p.rect(ux - 2, Hh - 5, 6, 3, w[0]); p.hl(ux - 2, Hh - 5, 6, P.water);
+      for (const [x, y] of [[3, Hh - 3], [W - 13, Hh - 3]]) { p.hl(x, y, 5, P.bone); p.hl(x + 1, y - 1, 3, P.mist); p.px(x + 2, y - 2, P.mist); }
+      return;
+    }
+    if (k === 'cooper') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      const barrel = (x, y, h) => { p.rect(x, y, 8, h, w[1]); p.vl(x, y, h, w[0]); p.vl(x + 7, y, h, w[0]); p.vl(x + 3, y, h, w[2]);
+        p.hl(x, y + 1, 8, RAMP.iron[1]); p.hl(x, y + h - 2, 8, RAMP.iron[1]); p.ellipse(x + 3, y, 3, 1, dw[1]); };
+      barrel(3, Hh - 17, 11); barrel(13, Hh - 15, 9);
+      for (let i = 0; i < 4; i++) p.line(W - 9 + i * 2, Hh - 6, W - 7 + i * 2, -6 + i, w[i & 1 ? 1 : 2]);
+      p.ellipse(W - 4, -2, 3, 3, RAMP.iron[1]); p.ellipse(W - 4, -2, 2, 2, P.night);
+      return;
+    }
+    if (k === 'luthier') {
+      board(p, 1, Hh - 6, W - 2, 4, w);
+      p.line(4, Hh - 7, 4, -6, dw[1]); p.line(4, -6, 12, -2, dw[1]); p.line(12, -2, 10, Hh - 7, w[2]); p.hl(4, Hh - 7, 7, dw[1]);
+      for (let x = 6; x < 11; x += 2) p.vl(x, -3 + ((x - 4) >> 1), Hh - 4 - ((x - 4) >> 1), P.bone);
+      p.ellipse(19, Hh - 10, 4, 2, P.tan); p.rect(15, Hh - 10, 9, 4, w[1]); p.hl(15, Hh - 7, 9, P.danger); p.ellipse(19, Hh - 10, 4, 1, P.sand);
+      p.hl(W - 8, -9, 6, w[0]); p.px(W - 6, -8, P.slate2);
+      p.ellipse(W - 5, 0, 2, 3, w[2]); p.ellipse(W - 5, -4, 2, 2, w[2]); p.vl(W - 5, -9, 6, dw[1]); p.vl(W - 5, -3, 3, P.ink);
+      for (let i = 0; i < 4; i++) p.vl(W - 14 + i, -6, 5 - i, P.gold);
+      return;
+    }
+    // soapworks: a brick hearth under a copper, soap cakes on a board, an ash tub
+    block(p, 2, Hh - 16, 12, 14, RAMP.granite); p.rect(5, Hh - 7, 6, 4, P.night); p.px(7, Hh - 5, P.flame); p.px(8, Hh - 6, P.orange);
+    p.ellipse(8, Hh - 17, 6, 3, cu[1]); p.hl(3, Hh - 18, 11, cu[2]); p.ellipse(8, Hh - 18, 5, 1, P.tan); p.px(6, Hh - 22, P.mist); p.px(9, Hh - 25, P.slate3);
+    board(p, 16, Hh - 12, W - 18, 3, w); for (let x = 17; x < W - 3; x += 4) { p.rect(x, Hh - 15, 3, 3, P.bone); p.px(x, Hh - 15, P.mist); }
+    p.ellipse(W - 6, Hh - 4, 4, 3, dw[1]); p.ellipse(W - 6, Hh - 6, 3, 1, P.slate2);
+  },
 };
+/** W6.2a and W6.2b: the chain workshops' art keys, [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
+export const CHAIN_ARTS = Object.freeze([['dyer', 'chainshop', 'wood', 2, 2], ['apiary', 'chainshop', 'wood', 2, 2], ['chandler', 'chainshop', 'wood', 2, 1],
+  ['soapworks', 'chainshop', 'stone', 2, 2],
+  // W6.2b
+  ['papermill', 'chainshop', 'wood', 2, 2], ['saltworks', 'chainshop', 'stone', 2, 2], ['cooper', 'chainshop', 'wood', 2, 1], ['luthier', 'chainshop', 'wood', 2, 1]]);
 
 /** Live flames on Stage 2 kits: [x, y, r] in world units from the footprint's top-left (kit.FLAME_AT form). */
 export const FLAME_AT2 = {
   'struct.hearthfire': (o) => [o.W / 2, 18, 6],
   'struct.beacon': (o) => [o.W / 2, -8, 7],
   'struct.lantern': () => [24, -14, 3],
+  'struct.worldforge': (o) => [o.W / 2, 18, 12],   // W7.3: the furnace mouth
 };
+
+// ---- W7.3 (EMBERCROWN-WORLD.md 7.2 item 11): the Hold-tier monuments, banner sway and chimney anchors ----------------
+// The five structures that were staked-plot placeholders get their own art: one base `monument`, drawn by key.
+// MONUMENT_ARTS lists [def id, base, tint, w, h] for keys.js to register as struct.<id> (no placeholder flag). Until that
+// lands, kit.js `placeholder` draws the same art for these keys (below), so no def ever shows a sign.
+export const MONUMENT_ARTS = Object.freeze([['keep', 'monument', 'stone', 5, 5], ['bastion', 'monument', 'stone', 5, 5], ['cathedral', 'monument', 'stone', 5, 5],
+  ['worldforge', 'monument', 'stone', 4, 4], ['greatanvil', 'monument', 'stone', 2, 2]]);
+const GR = RAMP.granite, DW = RAMP.darkwood, ST = RAMP.steel;
+/** Stone courses on a face: bed joints every 4 rows, staggered head joints. */
+function courses(p, x, y, w, h, r) {
+  for (let yy = y + 4; yy < y + h; yy += 4) p.hl(x, yy, w, r[0]);
+  for (let i = 0, yy = y; yy < y + h; yy += 4, i++) for (let xx = x + 2 + (i & 1) * 4; xx < x + w - 1; xx += 8) p.vl(xx, yy, Math.min(4, y + h - yy), r[0]);
+}
+/** An anvil standing on base line y: foot, waist, face and horn (s: the face width). */
+function anvil(p, x, y, s) {
+  p.rect(x + 2, y - 3, s - 6, 3, ST[0]); p.hl(x + 2, y - 3, s - 6, ST[1]);
+  p.rect(x + (s >> 1) - 4, y - 8, 6, 5, ST[1]); p.vl(x + (s >> 1) + 1, y - 8, 5, ST[0]);
+  p.rect(x, y - 12, s - 4, 4, ST[2]); p.hl(x, y - 12, s - 4, ST[3]); p.hl(x, y - 9, s - 4, ST[0]);
+  p.hl(x + s - 4, y - 11, 3, ST[2]); p.px(x + s - 1, y - 10, ST[1]); p.px(x + 2, y - 11, ST[3]);
+}
+const MONUMENTS = {
+  keep(p, W, Hh) { // a square tower-house: a flagged roof walk behind merlons, four corner turrets, a gate and slits
+    const x0 = 8, x1 = W - 8, top = -32, fy = Hh - 40, fh = Hh - 2 - fy, cx = W >> 1;
+    p.shadow(cx, Hh - 2, cx - 4, 4, 8);
+    p.rect(x0, top, x1 - x0, fy - top, GR[2]);
+    for (let i = 0, y = top; y < fy; y += 6, i++) { p.hl(x0, y + 5, x1 - x0, GR[1]); for (let x = x0 + 3 + (i & 1) * 5; x < x1; x += 10) p.vl(x, y, 5, GR[1]); }
+    p.dither(x1 - 14, top, 14, fy - top, GR[0], 4);
+    p.rect(cx - 6, top + 16, 12, 8, P.night); p.hl(cx - 6, top + 16, 12, P.ink); board(p, cx - 6, top + 23, 12, 2, DW);
+    for (let x = x0; x < x1 - 2; x += 6) { block(p, x, top - 4, 4, 5, GR); block(p, x, fy - 5, 4, 5, GR); }
+    for (let y = top + 2; y < fy - 6; y += 6) { block(p, x0 - 1, y, 3, 4, GR); block(p, x1 - 2, y, 3, 4, GR); }
+    for (const [tx, ty] of [[x0 - 4, top - 6], [x1 - 10, top - 6], [x0 - 4, fy - 12], [x1 - 10, fy - 12]]) {
+      block(p, tx, ty, 14, 14, GR); p.rect(tx + 3, ty + 3, 8, 8, GR[2]); p.hl(tx + 3, ty + 3, 8, GR[3]); p.px(tx + 6, ty + 6, GR[0]);
+    }
+    p.vl(cx + 12, top - 9, 26, DW[1]); p.px(cx + 12, top - 10, P.gold);   // the flagpole and the hold's pennant
+    for (let y = 0; y < 7; y++) p.hl(cx + 13, top - 8 + y, 9 - Math.abs(3 - y), y === 3 ? P.orange : P.ember1);
+    p.rect(x0, fy, x1 - x0, fh, GR[1]); courses(p, x0, fy, x1 - x0, fh, GR);
+    p.hl(x0, fy, x1 - x0, GR[3]); p.vl(x0, fy, fh, GR[2]); p.vl(x1 - 1, fy, fh, GR[0]); p.dither(x1 - 10, fy, 10, fh, GR[0], 4);
+    p.rect(x0 - 2, Hh - 6, x1 - x0 + 4, 4, GR[0]); p.hl(x0 - 2, Hh - 6, x1 - x0 + 4, GR[2]);
+    const gx = cx - 7;
+    p.rect(gx, Hh - 22, 14, 16, P.ink); p.hl(gx + 2, Hh - 23, 10, P.ink); p.hl(gx + 4, Hh - 24, 6, P.ink);
+    p.rect(gx + 1, Hh - 20, 12, 14, DW[1]); for (let x = gx + 3; x < gx + 13; x += 3) p.vl(x, Hh - 20, 14, DW[0]);
+    p.hl(gx + 1, Hh - 16, 12, RAMP.iron[1]); p.hl(gx + 1, Hh - 10, 12, RAMP.iron[1]); p.px(gx + 9, Hh - 13, P.gold);
+    for (const [ax, ay] of [[gx - 2, Hh - 21], [gx, Hh - 24], [gx + 3, Hh - 26], [gx + 9, Hh - 26], [gx + 12, Hh - 24], [gx + 14, Hh - 21]]) p.rect(ax, ay, 2, 2, GR[3]);
+    for (const sx of [x0 + 8, x0 + 18, x1 - 20, x1 - 10]) { p.rect(sx, fy + 8, 2, 9, P.ink); p.hl(sx - 1, fy + 11, 4, P.ink); }
+    p.rect(cx - 3, fy + 5, 6, 8, P.night); p.rect(cx - 2, fy + 7, 4, 6, P.gold); p.vl(cx, fy + 7, 6, P.orange); p.hl(cx - 4, fy + 13, 8, GR[3]);
+    for (const bx of [gx - 12, gx + 20]) {
+      p.hl(bx - 1, fy + 16, 8, DW[2]); p.rect(bx, fy + 17, 6, 11, P.ember1); p.vl(bx, fy + 17, 11, P.orange);
+      p.px(bx + 2, fy + 21, P.gold); p.px(bx + 3, fy + 22, P.gold); p.hl(bx, fy + 28, 2, P.ember1); p.hl(bx + 4, fy + 28, 2, P.ember1);
+    }
+  },
+  bastion(p, W, Hh) { // the Ember Bastion: a chamfered fort round a sunken court with an ember pool, braziers on the points
+    const c = 14, top = -10, fy = Hh - 22, fh = Hh - 2 - fy, cx = W >> 1;
+    p.shadow(cx, Hh - 2, cx - 2, 4, 8);
+    for (let y = top; y < fy; y++) {
+      const ins = Math.max(0, c - Math.min(y - top, fy - 1 - y));
+      p.hl(2 + ins, y, W - 4 - ins * 2, GR[2]); p.px(2 + ins, y, GR[3]); p.px(W - 3 - ins, y, GR[0]);
+    }
+    p.hl(2 + c, top, W - 4 - c * 2, GR[3]);
+    const ix = 18, iy = top + 12, iw = W - 36, ih = fy - top - 24, cy = iy + (ih >> 1) + 2;
+    p.rect(ix, iy, iw, ih, GR[0]); p.dither(ix, iy, iw, ih, P.slate0, 6);
+    p.rect(ix, iy, iw, 5, GR[1]); courses(p, ix, iy, iw, 5, GR); p.hl(ix, iy + 5, iw, P.ink); p.vl(ix, iy, ih, P.ink);
+    p.ellipse(cx, cy, 15, 8, GR[1]); p.ellipse(cx, cy, 13, 7, P.ember0); p.ellipse(cx, cy, 10, 5, P.ember1);
+    p.ellipse(cx, cy, 6, 3, P.orange); p.ellipse(cx - 1, cy - 1, 3, 1.5, P.gold); p.px(cx - 1, cy - 1, P.flame); p.px(cx + 5, cy + 1, P.gold);
+    for (let x = 2 + c; x < W - 2 - c - 3; x += 6) block(p, x, top - 4, 4, 5, GR);
+    for (const [bx, by] of [[4, top + 2], [W - 14, top + 2], [4, fy - 12], [W - 14, fy - 12]]) {
+      block(p, bx, by, 10, 10, GR); p.rect(bx + 2, by + 2, 6, 4, P.ink); p.rect(bx + 3, by + 3, 4, 2, P.ember1); p.px(bx + 4, by + 2, P.gold); p.px(bx + 5, by + 1, P.flame);
+    }
+    for (let x = 2; x < W - 2; x++) {   // the face: straight in the middle, angled under the two chamfers
+      const ins = x < 2 + c ? 2 + c - x : x >= W - 2 - c ? x - (W - 3 - c) : 0, ye = fy - ins;
+      p.vl(x, ye, fh, x < 2 + c ? GR[2] : x >= W - 2 - c ? GR[0] : GR[1]);
+      if (!ins) for (let yy = ye + 4; yy < ye + fh; yy += 4) p.px(x, yy, GR[0]);
+      if (!ins && ((x - 2 - c) & 7) === 0) for (let yy = ye; yy < ye + fh; yy++) if (((yy - ye) >> 2) & 1) p.px(x, yy, GR[0]);
+    }
+    p.hl(2 + c, fy, W - 4 - c * 2, GR[3]);
+    const gx = cx - 8;
+    p.rect(gx, Hh - 17, 16, 15, P.ink); p.hl(gx + 2, Hh - 18, 12, P.ink); p.rect(gx + 2, Hh - 14, 12, 12, P.ember0); p.hl(gx + 2, Hh - 6, 12, P.ember1);
+    for (let x = gx + 2; x < gx + 14; x += 3) { p.vl(x, Hh - 16, 12, RAMP.iron[1]); p.px(x, Hh - 4, RAMP.iron[2]); }
+    for (const sx of [gx - 14, gx + 28]) { p.rect(sx, fy + 5, 2, 7, P.ink); p.px(sx, fy + 9, P.ember1); }
+  },
+  cathedral(p, W, Hh) { // a long nave under a slate roof, low aisles each side, a gable front with a rose window, a bell tower
+    const nx = 22, nw = W - 44, cx = W >> 1, fy = 30, ay = 44, r = RAMP.warmgrey;
+    p.shadow(cx, Hh - 2, cx - 2, 4, 8);
+    roof(p, 4, -4, nx - 4, ay + 4, 'stone', 0); roof(p, nx + nw, -4, W - 4 - nx - nw, ay + 4, 'stone', 1);
+    for (const [x, w] of [[4, nx - 4], [nx + nw, W - 4 - nx - nw]]) {
+      p.rect(x, ay, w, Hh - 2 - ay, r[1]); courses(p, x, ay, w, Hh - 2 - ay, r); p.hl(x, ay, w, r[2]); p.vl(x + w - 1, ay, Hh - 2 - ay, r[0]);
+      for (const lx of [x + 4, x + w - 7]) { p.rect(lx, ay + 8, 3, 12, P.ink); p.rect(lx + 1, ay + 9, 1, 10, P.violet); p.px(lx + 1, ay + 7, P.ink); }
+      block(p, x + (w >> 1) - 2, ay + 2, 4, Hh - 4 - ay, r);   // a buttress
+    }
+    roof(p, nx, -24, nw, fy + 24, 'stone', 0);
+    p.vl(cx, -24, fy + 24, RAMP.slate[3]); p.dither(cx + 1, -24, (nw >> 1) - 1, fy + 24, RAMP.slate[0], 4);
+    block(p, cx - 6, -34, 12, 16, r); p.rect(cx - 2, -30, 4, 6, P.ink); p.px(cx, -27, P.gold);   // the bell tower at the crossing
+    for (let i = 0; i < 7; i++) p.hl(cx - 6 + i, -35 - i, 12 - i * 2, i < 2 ? r[2] : RAMP.slate[1 + (i & 1)]);
+    p.px(cx - 1, -43, P.gold); p.px(cx, -43, P.gold);
+    p.rect(nx, fy, nw, Hh - 2 - fy, r[1]); courses(p, nx, fy, nw, Hh - 2 - fy, r);
+    p.vl(nx, fy, Hh - 2 - fy, r[2]); p.vl(nx + nw - 1, fy, Hh - 2 - fy, r[0]);
+    for (let i = 0; i <= nw >> 1; i++) { const h = Math.max(0, 12 - Math.round(i * 24 / nw)); p.vl(nx + i, fy - h, h, r[1]); p.vl(nx + nw - 1 - i, fy - h, h, r[0]); }
+    for (let i = 0; i < nw >> 1; i++) { const h = 12 - Math.round(i * 24 / nw); p.px(nx + i, fy - h - 1, r[2]); p.px(nx + nw - 1 - i, fy - h - 1, P.stone0); }
+    p.vl(cx, fy - 15, 4, P.gold); p.hl(cx - 1, fy - 14, 3, P.gold);   // the finial
+    p.disc(cx, fy + 9, 7, P.ink); p.disc(cx, fy + 9, 6, P.violet); p.disc(cx, fy + 9, 3, P.rose); p.px(cx, fy + 9, P.gold);
+    for (const [dx, dy] of [[-5, 0], [5, 0], [0, -5], [0, 5], [-4, -4], [4, 4], [-4, 4], [4, -4]]) p.px(cx + dx, fy + 9 + dy, P.ink);
+    p.rect(cx - 5, Hh - 22, 10, 20, P.ink); p.hl(cx - 4, Hh - 23, 8, P.ink); p.hl(cx - 2, Hh - 25, 4, P.ink); p.hl(cx - 3, Hh - 24, 6, P.ink);
+    p.rect(cx - 4, Hh - 21, 8, 19, DW[1]); p.vl(cx, Hh - 21, 19, DW[0]); p.px(cx - 2, Hh - 11, P.gold); p.px(cx + 2, Hh - 11, P.gold);
+    p.rect(nx - 2, Hh - 5, nw + 4, 3, r[0]); p.hl(nx - 2, Hh - 5, nw + 4, r[2]);
+  },
+  worldforge(p, W, Hh) { // the World Forge: a stepped furnace with a glowing mouth, a molten run to a mould, a great anvil, a trough
+    const cx = W >> 1;
+    p.shadow(cx, Hh - 2, cx - 2, 4, 8);
+    block(p, 4, -24, W - 8, 40, GR); courses(p, 5, -20, W - 10, 35, GR); p.dither(W - 16, -23, 11, 38, GR[0], 4);
+    block(p, 2, 10, W - 4, 6, GR);
+    block(p, 10, -42, 12, 20, GR); p.rect(12, -42, 8, 2, P.ink); p.hl(10, -38, 12, GR[0]); p.hl(10, -32, 12, GR[0]);
+    block(p, W - 20, -30, 10, 8, GR); p.rect(W - 18, -29, 6, 2, P.ink);
+    p.rect(cx - 12, -6, 24, 17, P.ink); p.hl(cx - 10, -7, 20, P.ink); p.hl(cx - 7, -8, 14, P.ink);
+    p.rect(cx - 10, -3, 20, 14, P.ember0); p.rect(cx - 8, 0, 16, 11, P.ember1); p.hl(cx - 7, 5, 14, P.orange); p.hl(cx - 5, 8, 10, P.gold); p.px(cx - 1, 7, P.flame); p.px(cx + 2, 6, P.flame);
+    for (const [x, y] of [[cx - 14, -12], [cx - 8, -14], [cx - 2, -15], [cx + 4, -15], [cx + 10, -14]]) p.rect(x, y, 3, 2, GR[3]);
+    for (const [x, y] of [[8, -14], [W - 10, -14], [8, 2], [W - 10, 2]]) { p.px(x, y, P.gold); p.px(x + 1, y + 1, P.orange); }   // rune studs
+    p.rect(cx - 3, 16, 6, 14, GR[0]); p.rect(cx - 2, 16, 4, 14, P.ember1); p.vl(cx - 1, 16, 14, P.orange); p.px(cx, 21, P.gold);
+    p.rect(cx - 9, 29, 18, 9, GR[0]); p.hl(cx - 9, 29, 18, GR[2]); p.rect(cx - 7, 31, 14, 5, P.ember1); p.hl(cx - 6, 32, 12, P.orange); p.hl(cx - 4, 33, 8, P.gold);
+    p.rect(W - 21, Hh - 12, 15, 8, GR[1]); p.hl(W - 21, Hh - 12, 15, GR[2]); anvil(p, W - 23, Hh - 12, 19);
+    p.px(W - 15, Hh - 27, P.gold); p.px(W - 11, Hh - 29, P.flame); p.px(W - 8, Hh - 26, P.gold);
+    block(p, 4, Hh - 16, 16, 12, GR); p.rect(6, Hh - 14, 12, 6, P.water); p.hl(6, Hh - 14, 12, P.shallow); p.px(9, Hh - 15, P.mist); p.px(12, Hh - 17, P.mist);
+    p.line(22, Hh - 5, 25, Hh - 16, DW[2]); p.rect(22, Hh - 19, 7, 3, ST[1]); p.hl(22, Hh - 19, 7, ST[3]);
+  },
+  greatanvil(p, W, Hh) { // the Great Anvil: a steel anvil twice a smith's height on a stepped stone plinth, a sledge leaning on it
+    const cx = W >> 1;
+    p.shadow(cx, Hh - 2, cx - 2, 3, 8);
+    block(p, 2, Hh - 10, W - 4, 8, GR); block(p, 5, Hh - 16, W - 10, 7, GR); p.hl(6, Hh - 13, W - 12, GR[0]);
+    const x = 4, y = Hh - 16, s = W - 6;
+    p.rect(x + 4, y - 4, s - 10, 4, ST[0]); p.hl(x + 4, y - 4, s - 10, ST[1]);
+    p.rect(cx - 5, y - 11, 9, 7, ST[1]); p.vl(cx + 3, y - 11, 7, ST[0]); p.vl(cx - 5, y - 11, 7, ST[2]);
+    p.rect(x, y - 17, s - 6, 6, ST[2]); p.hl(x, y - 17, s - 6, ST[3]); p.hl(x, y - 12, s - 6, ST[0]); p.dither(x + s - 14, y - 16, 8, 4, ST[1], 6);
+    p.rect(x + s - 6, y - 16, 4, 3, ST[2]); p.hl(x + s - 2, y - 15, 2, ST[1]); p.px(x + s, y - 14, ST[1]);
+    p.rect(x + 3, y - 16, 2, 2, P.ink); p.px(x + 7, y - 16, P.ink);
+    p.px(cx - 2, y - 18, P.gold); p.px(cx + 3, y - 20, P.flame); p.px(cx + 6, y - 19, P.orange);
+    p.line(W - 5, Hh - 3, W - 9, y - 6, DW[2]); p.rect(W - 12, y - 10, 6, 4, ST[1]); p.hl(W - 12, y - 10, 6, ST[3]);
+  },
+};
+PARTS2.monument = (p, o) => { const f = MONUMENTS[k_(o)]; if (f) f(p, o.W, o.H); else signPlot(p, o); };
+// kit.js `placeholder` (the staked plot with a sign) draws the monument art for these keys while keys.js still names them
+// placeholders; any other key keeps the sign.
+const signPlot = PARTS.placeholder;
+PARTS.placeholder = (p, o) => (MONUMENTS[k_(o)] ? PARTS2.monument(p, o) : signPlot(p, o));
+
+/** Banner sway (7.2 item 11): the hanging keys bake 3 frames in o.n (0 still, 1 and 2 leaning), played 0 1 2 1. */
+export const SWAY_KEYS = Object.freeze(new Set(['struct.banner', 'struct.tapestry', 'struct.loomtapestry']));
+const SWAY_SEQ = [0, 1, 2, 1];
+/** The sway frame 0-2 at time t (seconds) for the piece at tile (x, y): a slow 4-step cycle, offset per tile. 0 under Reduce motion. */
+export function swayFrame(t, x = 0, y = 0, still = false) { return still ? 0 : SWAY_SEQ[((t || 0) * 2.5 + ((x * 5 + y * 3) & 3)) & 3]; }
+
+/** Chimney anchors for the W6 and W7 fire structures, in index.js SMOKE_AT form [fx, fy, dx, dy] (world units). */
+export const SMOKE_AT2 = Object.freeze({
+  'struct.charkiln': Object.freeze([0.5, 0, 0, -14]),
+  'struct.blastfurnace': Object.freeze([0.5, 0, 0, -26]),
+  'struct.hearthfire': Object.freeze([0.5, 0, 0, -22]),
+  'struct.soapworks': Object.freeze([0, 1, 16, -46]),
+  'struct.saltworks': Object.freeze([0, 1, 10, -44]),
+  'struct.worldforge': Object.freeze([0, 0, 32, -84]),
+  'struct.bastion': Object.freeze([0.5, 0.5, 0, -8]),
+});

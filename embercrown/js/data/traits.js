@@ -5,6 +5,13 @@
 // completes the 24 of the 4.3 table. Colonists generated before Stage 2 roll only the slice traits
 // (STAGE1_TRAITS), so a Stage 1b colony is exactly as it was.
 export const STAGE1_TRAITS = Object.freeze(['hardworking', 'lazy', 'quick_learner', 'dark_sighted']);
+// W6.5 (EMBERCROWN-WORLD.md 5 P3 row 21): ten traits of weather, air and the herds. Their rows carry weight 0, so the
+// founding and wanderer rolls of every hold draw exactly as before (a weight-0 row adds nothing to the weighted pool:
+// the legacy-hash rule, 12.1); a hold of a world rolls them with REALM_TRAIT_WEIGHTS instead (F's colonists.js
+// rollTraits). Effects: need.*, cold.rate and dmg.fire are read by F today; the flags are read by
+// js/game/threat/incidents.js (warn.gas, mood.fogBorn) and by F's weather and air thoughts (mood.*, hp.smokeOk).
+export const W6_TRAITS = Object.freeze(['sky_sick', 'water_shy', 'iron_lungs', 'herd_hand', 'lantern_eyed', 'ember_blooded', 'storm_fearful', 'fog_born', 'sleeps_light', 'gas_nose']);
+export const REALM_TRAIT_WEIGHTS = Object.freeze({ sky_sick: 4, water_shy: 4, iron_lungs: 3, herd_hand: 4, lantern_eyed: 4, ember_blooded: 3, storm_fearful: 4, fog_born: 3, sleeps_light: 5, gas_nose: 3 });
 export const DATA = {
   trait: [
     { id: 'hardworking', name: 'Hardworking', excl: 'lazy', weight: 10, mods: [{ key: 'work.speed', op: 'pct', value: 15 }], text: 'Works 15% faster.' },
@@ -51,5 +58,16 @@ export const DATA = {
     { id: 'loner', name: 'Loner', weight: 5, mods: [{ key: 'mood.loner', op: 'flag', value: true }],
       text: 'Never lonely and gets no joy from chats; dislikes crowded halls, likes their own room.' },
     { id: 'devout', name: 'Devout', weight: 5, mods: [{ key: 'mood.devout', op: 'flag', value: true }], text: 'Prays for joy, and shrines and temples please them twice as much.' },
+    // ---- W6.5 (weight 0: see REALM_TRAIT_WEIGHTS above) ----
+    { id: 'sky_sick', name: 'Sky-sick', weight: 0, mods: [{ key: 'mood.skySick', op: 'flag', value: true }], text: 'Uneasy under an open sky; calm with rock overhead.' },
+    { id: 'water_shy', name: 'Water-shy', weight: 0, mods: [{ key: 'mood.waterShy', op: 'flag', value: true }], text: 'Hates rain and wading: getting soaked hurts their mood twice as much.' },
+    { id: 'iron_lungs', name: 'Iron Lungs', weight: 0, mods: [{ key: 'hp.smokeOk', op: 'flag', value: true }], text: 'Smoke and foul air do not trouble them.' },
+    { id: 'herd_hand', name: 'Herd-hand', weight: 0, mods: [{ key: 'tend.speed', op: 'pct', value: 30 }, { key: 'mood.herdHand', op: 'flag', value: true }], text: 'Tends animals 30% faster and is glad when the herds pass.' },
+    { id: 'lantern_eyed', name: 'Lantern-eyed', weight: 0, mods: [{ key: 'need.light', op: 'pct', value: -50 }], text: 'Needs only a little light: dread grows half as fast in the dark.' },
+    { id: 'ember_blooded', name: 'Ember-blooded', weight: 0, mods: [{ key: 'cold.rate', op: 'pct', value: -30 }, { key: 'dmg.fire', op: 'pct', value: -25 }], text: 'Feels the cold a third less, and fire burns them a quarter less.' },
+    { id: 'storm_fearful', name: 'Storm-fearful', weight: 0, mods: [{ key: 'mood.stormFear', op: 'flag', value: true }], text: 'Thunder and hail shake them badly, even indoors.' },
+    { id: 'fog_born', name: 'Fog-born', weight: 0, mods: [{ key: 'mood.fogBorn', op: 'flag', value: true }], text: 'At home in fog and mist, which unsettle everyone else.' },
+    { id: 'sleeps_light', name: 'Sleeps Light', weight: 0, mods: [{ key: 'need.rest', op: 'pct', value: 20 }, { key: 'warn.wake', op: 'flag', value: true }], text: 'Tires a fifth sooner, but wakes at the first alarm.' },
+    { id: 'gas_nose', name: 'Gas-nose', weight: 0, mods: [{ key: 'warn.gas', op: 'flag', value: true }], text: 'Smells firedamp and foul air before anyone else, and calls the diggers back.' },
   ],
 };

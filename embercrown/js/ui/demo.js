@@ -1,3 +1,4 @@
+// ui-raw: file (a debug fixture: ?debug=1&demo=1; its names and text are test data, not player-facing UI)
 // Demo fixture for the shell (owner I; debug only: ?debug=1&demo=1). Fills the chrome so the gate
 // and the spike can measure a busy screen: a band of eight colonists near the map centre (built with
 // the schema factory, like a test fixture), a threat chip, stock numbers and five alerts. Nothing

@@ -28,6 +28,7 @@ import { installWinch } from './verbs/winch.js';
 import { installAddons } from '../work/addons.js';
 import { installRealmTick } from '../realm/tick.js';
 import { installNews } from './news.js';
+import { installFestivals } from './festivals.js';
 
 export * as wealth from './wealth.js';
 export * as tiers from './tiers.js';
@@ -39,6 +40,7 @@ export * as deeds from './deeds.js';
 export * as factions from './factions.js';
 export * as trade from './trade.js';
 export * as caravans from './caravans.js';
+export * as festivals from './festivals.js';
 export { setColonyContent } from './defs.js';
 
 const has = (slot, name) => tickSystems().some((x) => x.slot === slot && x.name === name);
@@ -70,6 +72,6 @@ export function installColony({ tiers = false, research = false, charters = fals
     installRenown(); reg('colony', 'renown', renownSystem, 145);
     installLegends(); onTap(legendTap); reg('colony', 'legends', legendSystem, 146);
     installDiscovery(); installWinch(); installAddons();
-    installRealmTick(); installNews();               // 'realmtick' at 104, 'news' at 147 (2.8)
+    installRealmTick(); installNews(); installFestivals(); // 'realmtick' at 104, 'news' at 147 (2.8), 'festivals' at 148 (W6.4b)
   }
 }

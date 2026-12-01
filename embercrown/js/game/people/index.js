@@ -39,6 +39,7 @@ import { onBurn } from '../world/fire.js';
 import { setWorldStage } from '../world/worldrec.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { installFamily, familySystem } from './family.js';
+import { installCreeds } from './creed.js';
 
 export * as colonists from './colonists.js';
 export * as skills from './skills.js';
@@ -56,6 +57,7 @@ export * as death from './death.js';
 export * as surround from './surround.js';
 export * as peoplerec from './peoplerec.js';
 export * as needjobs from './needjobs.js';
+export * as creed from './creed.js';
 export { setPeopleContent, peopleStage } from './defs.js';
 import { peopleStage } from './defs.js';
 
@@ -95,6 +97,7 @@ export function installPeople({ needs = false, mood = false, breaks = false, hea
     reg('social', 'squads', (s) => { if (s.tick % TICKS_PER_DAY === 0) pruneSquads(s); }, 20);
     reg('spatial', 'teaching', teachSystem, 50);
     installDeath();
+    installCreeds();
     bindRumbleLead((s) => (withGrant(s, 'caveSense').length ? CAVE_SENSE_H * TICKS_PER_HOUR : 0));
     if (!offCave) offCave = onCaveIn(caveInDamage);
     if (!offBurn) offBurn = onBurn((s, i, ids) => { burnDamage(s, i, ids); fleeFlames(s, i, ids); });   // (Z2b) and step out

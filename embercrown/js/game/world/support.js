@@ -42,7 +42,15 @@
 //     so a 9 x 9 stone hall and a 5 x 5 soil room stand, a 10 x 10 and a 6 x 6 come down.
 //   - hanging floors: a floor voxel (natural or built) over AIR must lie within the same radius, on its own
 //     level, of an anchor: a support, or a floor voxel that stands on something (the voxel below is not
-//     AIR). The span rule applies, so a bridge across a shaft is at most 9 wide.
+//     AIR). The span rule applies, so a bridge across a shaft is at most 9 wide between anchors.
+//   - the pier rule (W7.8; EMBERCROWN-WORLD.md 11 item 20): a bridge wider than 9 stands on PIERS. A pier is a
+//     column of supporting buildings (pillars, props, walls) under the deck that reaches the ground: each
+//     voxel of the column stands on the one below (a built floor laid over a pillar, a pillar on that floor,
+//     ...) down to rock, soil, a stair or a floor that is not over AIR (grounded()). The deck voxel on top of
+//     a pier is an anchor, so a deck of any length holds with piers (or banks) at most 10 apart, 9 deck voxels
+//     between them. A supporting building that stands on the deck itself (its voxel over AIR) is weight, not a
+//     pier: it anchors nothing, and its voxel hangs like any other deck voxel. When its floor lets go, E's
+//     construct.js wrecks the building (its materials fall to the voxel below).
 //   - a collapse fills each unsupported voxel with rubble and turns its ceiling voxel at z+1 into AIR (a
 //     sinkhole: what stood there falls); a hanging floor that lets go becomes AIR (what stood on it falls).
 //     Every voxel that becomes AIR (a channel, a sinkhole, a fallen floor) re-checks the floors around it
@@ -113,17 +121,40 @@ function hasSupportNear(s, x, y, gone, base = 0, r = R) {
 }
 
 // ---- Hanging floors (2.5, D > 1) --------------------------------------------------------------------------
-/** A floor voxel (natural or built, not a support) with open air under it. */
+/** Terrain that is a support by itself: rock, rubble, stairs and ramps (pass.js isSupport, without buildings). */
+const terSupport = (t) => t === TER.ROCK || t === TER.RUBBLE || (t >= TER.STAIR_U && t <= TER.RAMP);
+/**
+ * A floor voxel (natural or built, not support terrain) with open air under it. A supporting building on it
+ * does not change that (the pier rule): it hangs with its floor.
+ */
 export const overAir = (s, i) => {
   if (D === 1 || i < PLANE) return false;
   const t = s.L.terrain[i];
-  return TER_FLOOR[t] === 1 && !isSupport(s, i) && s.L.terrain[i - PLANE] === TER.AIR;
+  return TER_FLOOR[t] === 1 && !terSupport(t) && s.L.terrain[i - PLANE] === TER.AIR;
 };
-/** An anchor for hanging floors: a support, or a floor voxel standing on something (not over AIR). */
+/**
+ * The pier rule: does voxel j stand on the ground? It does unless the voxel below is AIR, or the voxel below
+ * holds a supporting building (a pier) that does not itself stand on the ground. A floor over an open voxel
+ * without a support is a ceiling, held by the ceiling rule (as before). Level 0 always stands.
+ */
+export function grounded(s, j) {
+  const L = s.L.terrain;
+  for (let k = j; ; k -= PLANE) {
+    if (k < PLANE) return true;
+    const b = L[k - PLANE];
+    if (b === TER.AIR) return false;
+    if (TER_FLOOR[b] !== 1 || terSupport(b) || !isSupport(s, k - PLANE)) return true;
+  }
+}
+/**
+ * An anchor for hanging floors: support terrain, a grounded supporting building (a pier, or a pillar on solid
+ * floor), or a floor voxel standing on the ground. A supporting building on a deck over AIR is not one.
+ */
 const anchor = (s, j) => {
-  if (isSupport(s, j)) return true;
   const t = s.L.terrain[j];
-  return TER_FLOOR[t] === 1 && (j < PLANE || s.L.terrain[j - PLANE] !== TER.AIR);
+  if (terSupport(t)) return true;
+  if (TER_FLOOR[t] !== 1) return isSupport(s, j);
+  return grounded(s, j);
 };
 const anchAt = (s, base, x, y) => x < 0 || y < 0 || x >= W || y >= H || anchor(s, base + y * W + x);
 /** Chebyshev distance from voxel i to the nearest anchor on its level, up to cap (cap + 1 when none). */
@@ -208,8 +239,9 @@ export function planLevels(s, rect, extra = null, channel = null) {
   if (channel && channel.length) {
     const ch = new Set(channel), L = s.L.terrain;
     const isAirAfter = (j) => ch.has(j) || L[j] === TER.AIR;
-    const anch = (j) => isSupport(s, j) || (TER_FLOOR[L[j]] === 1 && !ch.has(j) && (j < PLANE || !isAirAfter(j - PLANE)));
-    const hangs = (j) => j >= PLANE && !ch.has(j) && TER_FLOOR[L[j]] === 1 && !isSupport(s, j) && isAirAfter(j - PLANE);
+    // the pier rule: a support on a deck over air is no anchor, and it hangs with its floor
+    const anch = (j) => terSupport(L[j]) || (TER_FLOOR[L[j]] === 1 ? !ch.has(j) && (j < PLANE || (!isAirAfter(j - PLANE) && grounded(s, j))) : isSupport(s, j));
+    const hangs = (j) => j >= PLANE && !ch.has(j) && TER_FLOOR[L[j]] === 1 && !terSupport(L[j]) && isAirAfter(j - PLANE);
     const nearAnchor = (j) => {
       const base = baseOf(j), x = j % W, y = yOf(j), r = STONE_SUPPORT;
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {

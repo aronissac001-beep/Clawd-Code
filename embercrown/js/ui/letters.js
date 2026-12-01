@@ -30,6 +30,7 @@ import { vdigAt } from '../game/work/vdig.js';
 import { H, TILE, zS } from '../game/core/grid.js';
 import { threatViews } from '../game/threat/warnings.js';
 import { installA11y } from './a11y.js';
+import { t as $t } from './strings.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -41,13 +42,13 @@ const MINOR = new Set(['minor']);
 function letterWords(s, e) {
   const d = e.data || {};
   if (d.kind === 'trader') {
-    const t = def('trader', d.trader) || { name: 'A trader', text: '' };
-    return { title: `${t.name} at the gate`, text: `${t.text || ''} They stay one day. Open the trade sheet to buy and sell.`.trim() };
+    const t = def('trader', d.trader) || { name: $t('letters.aTrader'), text: '' };
+    return { title: $t('letters.atTheGate', { name: t.name }), text: $t('letters.theyStayOneDay', { v1: t.text || '' }).trim() };
   }
-  if (d.kind === 'envoy') { const f = def('faction', d.faction) || { name: d.faction }, it = def('item', d.k) || { name: d.k }; return { title: `An envoy of the ${f.name}`, text: `They ask for ${d.n} ${it.name.toLowerCase()}. Keep them in a stockpile by the deadline: goodwill and coin if they are there, a slight if not.` }; }
-  if (d.kind === 'envoyMet') { const f = def('faction', d.faction) || { name: d.faction }; return { title: 'The envoy is pleased', text: `The ${f.name} took what they asked for and paid. Their goodwill grows.` }; }
-  if (d.kind === 'envoyFailed') { const f = def('faction', d.faction) || { name: d.faction }; return { title: 'The envoy left empty-handed', text: `The ${f.name} will remember it. Their goodwill falls.` }; }
-  return { title: d.title || (def('incident', d.inc) || {}).name || 'A letter', text: d.text || '' };
+  if (d.kind === 'envoy') { const f = def('faction', d.faction) || { name: d.faction }, it = def('item', d.k) || { name: d.k }; return { title: $t('letters.anEnvoyOfThe', { name: f.name }), text: $t('letters.theyAskForKeep', { n: d.n, v1: it.name.toLowerCase() }) }; }
+  if (d.kind === 'envoyMet') { const f = def('faction', d.faction) || { name: d.faction }; return { title: $t('letters.theEnvoyIsPleased'), text: $t('letters.theTookWhatThey', { name: f.name }) }; }
+  if (d.kind === 'envoyFailed') { const f = def('faction', d.faction) || { name: d.faction }; return { title: $t('letters.theEnvoyLeftEmpty'), text: $t('letters.theWillRememberIt', { name: f.name }) }; }
+  return { title: d.title || (def('incident', d.inc) || {}).name || $t('letters.aLetter'), text: d.text || '' };
 }
 
 /**
@@ -68,8 +69,8 @@ export function mountLetters(ctx, hooks = {}) {
     list.unshift(rec);
     while (list.length > CAP) list.pop();
     if (MINOR.has(d.kind)) ctx.toast(rec.title ? `${rec.title}: ${rec.text}` : rec.text);
-    else if (d.kind === 'trader') { rec.read = true; ctx.toast(`${rec.title}. Tap the trader alert to trade.`); }
-    else if (d.kind !== 'omen' && d.kind !== 'choice') ctx.toast(`${rec.title || 'A letter'}. Tap the letter alert to read it.`);
+    else if (d.kind === 'trader') { rec.read = true; ctx.toast($t('letters.tapTheTraderAlert', { title: rec.title })); }
+    else if (d.kind !== 'omen' && d.kind !== 'choice') ctx.toast($t('letters.tapTheLetterAlert', { v1: rec.title || $t('letters.aLetter') }));
   });
   const offEmber = on('emberTouched', (e) => { const d = e.data || {}; pendingDemand = d.colId === undefined ? true : d.colId; });
   let pendingDemand = null;
@@ -89,7 +90,7 @@ export function mountLetters(ctx, hooks = {}) {
       }
     },
     open(rec) { rec.read = true; openLetter(ctx, rec, hooks); },
-    openNewest() { const u = api.unread()[0] || list[0]; if (u) api.open(u); else ctx.toast('No letters.'); },
+    openNewest() { const u = api.unread()[0] || list[0]; if (u) api.open(u); else ctx.toast($t('letters.noLetters')); },
     destroy() { off(); offEmber(); },
   };
   return api;
@@ -100,11 +101,11 @@ const hoursLeft = (s, until) => Math.max(0, Math.ceil((until - s.tick) / TICKS_P
 export function openChoice(ctx, l, hooks = {}) {
   const s = ctx.s;
   const restore = hooks.pause ? hooks.pause(true) : null;
-  ctx.openSheet(l.title || 'A letter', (el) => {
+  ctx.openSheet(l.title || $t('letters.aLetter'), (el) => {
     el.classList.add('ec-letter');
     el.append(h('div.ec-letter-ic', { html: icon(l.kind === 'nemesis' ? 'skull' : 'book') }), h('p.ec-letter-t', { text: l.text || '' }));
     const left = letterById(s, l.id);
-    if (!left) { el.append(h('p.ec-note', { text: 'This letter has been answered.' })); return; }
+    if (!left) { el.append(h('p.ec-note', { text: $t('letters.thisLetterHasBeen') })); return; }
     const acts = h('div.ec-choices');
     l.choices.forEach((label, k) => {
       const b = h('button.ec-act' + (k === 0 ? '.primary' : ''), { type: 'button', 'data-act': 'letter-choice-' + k, text: label });
@@ -112,7 +113,7 @@ export function openChoice(ctx, l, hooks = {}) {
       acts.append(b);
     });
     el.append(acts);
-    if (l.deflt !== null && l.deflt !== undefined && l.choices[l.deflt]) el.append(h('p.ec-note', { text: `If you do not answer within ${hoursLeft(s, l.until)} hours: ${l.choices[l.deflt]}.` }));
+    if (l.deflt !== null && l.deflt !== undefined && l.choices[l.deflt]) el.append(h('p.ec-note', { text: $t('letters.ifYouDoNot', { v1: hoursLeft(s, l.until), v2: l.choices[l.deflt] }) }));
   }, { onClose: () => { if (restore) restore(); }, letter: true, back: !!hooks.back });
 }
 
@@ -149,34 +150,34 @@ export function openLetter(ctx, rec, hooks = {}) {
   if (rec.kind === 'choice') { const l = letterById(s, rec.id); if (l) { openChoice(ctx, l, hooks); return; } }
   if (rec.kind === 'trader') { openTrade(ctx, rec.data.visitId); return; }
   const threat = rec.kind === 'omen' ? omenView(s, rec) : rec.data && (rec.data.edge || rec.data.side) ? rec.data : null;
-  ctx.openSheet(rec.title || 'A letter', (el) => {
+  ctx.openSheet(rec.title || $t('letters.aLetter'), (el) => {
     el.classList.add('ec-letter');
     el.append(h('div.ec-letter-ic', { html: icon(KIND_ICON[rec.kind] || 'book') }), h('p.ec-letter-t', { text: rec.text || '' }));
     if (rec.kind === 'nemesis') {
       const n = (s.st.nemeses || []).find((x) => fullName(x) === rec.title) || null;
       if (n) el.append(nemesisCard(ctx, n));
     }
-    el.append(h('p.ec-note', { text: `Day ${Math.floor(rec.tick / TICKS_PER_DAY) + 1}.` }));
+    el.append(h('p.ec-note', { text: $t('letters.day', { v1: Math.floor(rec.tick / TICKS_PER_DAY) + 1 }) }));
   }, { back: !!hooks.back, letter: true, ...(threat ? { detent: 'medium' } : {}) });
   if (threat) faceThreat(ctx, threat);
 }
 
 /** Menu > Letters: waiting choices first, then the session's letters, newest first. */
 export function openLetters(ctx, letters) {
-  ctx.openSheet('Letters', (el) => {
+  ctx.openSheet($t('letters.letters'), (el) => {
     const waiting = letters.waiting();
-    if (waiting.length) el.append(h('h3.ec-sub', { text: 'Waiting for an answer' }));
+    if (waiting.length) el.append(h('h3.ec-sub', { text: $t('letters.waitingForAnAnswer') }));
     for (const l of waiting) {
-      const b = h('button.ec-row', { type: 'button', 'data-act': 'letter-open' }, h('span', { html: icon('book') }), h('span.ec-row-n', { text: l.title || 'A letter' }), h('span.ec-row-s', { text: `${hoursLeft(ctx.s, l.until)} h` }));
+      const b = h('button.ec-row', { type: 'button', 'data-act': 'letter-open' }, h('span', { html: icon('book') }), h('span.ec-row-n', { text: l.title || $t('letters.aLetter') }), h('span.ec-row-s', { text: `${hoursLeft(ctx.s, l.until)} h` }));
       onTap(b, () => openChoice(ctx, l, { back: true }));
       el.append(b);
     }
     const list = letters.list();
-    el.append(h('h3.ec-sub', { text: list.length ? 'This session' : 'No letters yet' }));
-    if (!list.length) el.append(h('p.ec-note', { text: 'Raids, traders, visitors and news arrive as letters. The Chronicle (Colony) keeps the history.' }));
+    el.append(h('h3.ec-sub', { text: list.length ? $t('letters.thisSession') : $t('letters.noLettersYet') }));
+    if (!list.length) el.append(h('p.ec-note', { text: $t('letters.raidsTradersVisitorsAnd') }));
     for (const rec of list) {
       const b = h('button.ec-row' + (rec.read ? '' : '.unread'), { type: 'button', 'data-act': 'letter-read' }, h('span', { html: icon(KIND_ICON[rec.kind] || 'book') }),
-        h('span.ec-row-n', { text: rec.title || (rec.text || '').slice(0, 40) || 'A letter' }), h('span.ec-row-s', { text: `Day ${Math.floor(rec.tick / TICKS_PER_DAY) + 1}` }));
+        h('span.ec-row-n', { text: rec.title || (rec.text || '').slice(0, 40) || $t('letters.aLetter') }), h('span.ec-row-s', { text: $t('letters.day2', { v1: Math.floor(rec.tick / TICKS_PER_DAY) + 1 }) }));
       onTap(b, () => { rec.read = true; openLetter(ctx, rec, { back: true }); });
       el.append(b);
     }
@@ -185,7 +186,7 @@ export function openLetters(ctx, letters) {
 
 // ---- The nemesis card (9.10) ------------------------------------------------------------------------------
 export function nemesisCard(ctx, n) {
-  return h('div.ec-nemcard', { role: 'group', 'aria-label': `Nemesis ${fullName(n)}` }, h('span.ec-nemcard-ic', { html: icon('skull') }), nemesisRow(ctx, n));
+  return h('div.ec-nemcard', { role: 'group', 'aria-label': $t('letters.nemesis', { v1: fullName(n) }) }, h('span.ec-nemcard-ic', { html: icon('skull') }), nemesisRow(ctx, n));
 }
 /** The nemesis leading a queued raid (storyteller entry.nem), or null. */
 export function nemesisOf(s, view) {
@@ -198,35 +199,35 @@ export function nemesisOf(s, view) {
 export function openDemand(ctx, hooks = {}) {
   const s = ctx.s;
   const em = s.colony.ember;
-  if (!em) { ctx.toast('Nobody is Ember-touched.'); return; }
+  if (!em) { ctx.toast($t('letters.nobodyIsEmberTouched')); return; }
   const c = s.col.find((x) => x.id === em.colId);
   const restore = hooks.pause ? hooks.pause(true) : null;
-  ctx.openSheet(`${c ? c.name.split(' ')[0] : 'Someone'} is Ember-touched`, (el) => {
+  ctx.openSheet($t('letters.isEmberTouched', { v1: c ? c.name.split(' ')[0] : $t('letters.someone') }), (el) => {
     el.classList.add('ec-letter');
     const sk = def('skill', em.skill) || { name: em.skill };
     el.append(h('div.ec-letter-ic', { html: icon('flame') }),
-      h('p.ec-letter-t', { text: `${c ? c.name : 'A crafter'} has been seized by the Ember. They will make a thing of legend (${sk.name}) if the hold brings them what they ask for.` }));
+      h('p.ec-letter-t', { text: $t('letters.hasBeenSeizedBy', { v1: c ? c.name : $t('letters.aCrafter'), name: sk.name }) }));
     let rows = [];
     try { rows = demandCard(s); } catch (_) { rows = []; }
     const list = h('div.ec-needs', { role: 'list' });
     for (const r of rows) {
       const it = def('item', r.k) || { name: r.k }, mat = r.m ? (def('material', r.m) || { name: r.m }).name + ' ' : '';
       const pct = Math.min(100, Math.round((r.have * 100) / Math.max(1, r.n)));
-      list.append(h('div.ec-need.' + (r.ok ? 'good' : 'bad'), { role: 'listitem', 'aria-label': `${mat}${it.name}: ${r.have} of ${r.n}` },
+      list.append(h('div.ec-need.' + (r.ok ? 'good' : 'bad'), { role: 'listitem', 'aria-label': $t('letters.of', { mat, name: it.name, have: r.have, n: r.n }) },
         h('span.ec-need-n', { text: `${mat}${it.name}`.replace(/^./, (x) => x.toUpperCase()) }), h('span.ec-skill-bar', null, h('i', { style: { width: pct + '%' } })), h('b.ec-skill-l', { text: `${Math.min(r.have, r.n)}/${r.n}` })));
     }
-    el.append(h('h3.ec-sub', { text: emberMet(em) ? 'Demand met: they are at work' : 'The demand' }), list);
+    el.append(h('h3.ec-sub', { text: emberMet(em) ? $t('letters.demandMetTheyAre') : $t('letters.theDemand') }), list);
     const days = em.deadline !== undefined ? Math.max(0, Math.ceil((em.deadline - s.tick) / TICKS_PER_DAY)) : null;
-    const bench = em.bench !== null && em.bench !== undefined && s.bld[em.bench] ? (def('structure', s.bld[em.bench].def) || { name: 'their bench' }).name : null;
+    const bench = em.bench !== null && em.bench !== undefined && s.bld[em.bench] ? (def('structure', s.bld[em.bench].def) || { name: $t('letters.theirBench') }).name : null;
     el.append(h('div.ec-facts', null,
-      bench ? h('div.ec-fact', null, h('span', { text: 'Bench' }), h('b', { text: bench })) : h('div.ec-fact', null, h('span', { text: 'Bench' }), h('b', { text: 'None yet: they wait by the Hearth' })),
-      days !== null ? h('div.ec-fact', null, h('span', { text: 'Time left' }), h('b', { text: emberMet(em) ? 'Working' : `${days} days` })) : null));
-    el.append(h('p.ec-note', { text: 'Everything must be in the stores at once: they take it from there. Met: a named masterwork or legendary piece. Not met by the deadline: a major break.' }));
+      bench ? h('div.ec-fact', null, h('span', { text: $t('letters.bench') }), h('b', { text: bench })) : h('div.ec-fact', null, h('span', { text: $t('letters.bench') }), h('b', { text: $t('letters.noneYetTheyWait') })),
+      days !== null ? h('div.ec-fact', null, h('span', { text: $t('letters.timeLeft') }), h('b', { text: emberMet(em) ? $t('letters.working') : $t('letters.days', { days }) })) : null));
+    el.append(h('p.ec-note', { text: $t('letters.everythingMustBeIn') }));
     const acts = h('div.ec-peek-acts');
     const btn = (label, act, fn) => { const b = h('button.ec-act', { type: 'button', 'data-act': act, text: label }); onTap(b, fn); acts.append(b); };
-    if (c) btn('Show them', 'demand-locate', () => { ctx.closeSheet(); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); });
-    btn('Trade', 'demand-trade', () => openTrade(ctx));
-    btn('Got it', 'demand-ok', () => ctx.closeSheet());
+    if (c) btn($t('letters.showThem'), 'demand-locate', () => { ctx.closeSheet(); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); });
+    btn($t('letters.trade'), 'demand-trade', () => openTrade(ctx));
+    btn($t('letters.gotIt'), 'demand-ok', () => ctx.closeSheet());
     el.append(acts);
   }, { onClose: () => { if (restore) restore(); }, letter: true });
 }
@@ -257,10 +258,10 @@ export function openTrade(ctx, visitId) {
   const s = ctx.s;
   const v = visitNow(s, visitId);
   if (!v) { ctx.toast('No trader is here. Traders come every few days; a trade post brings more.'); return; }
-  const tr = def('trader', v.trader) || { name: 'Trader', buys: [], sells: [] };
+  const tr = def('trader', v.trader) || { name: $t('letters.trader'), buys: [], sells: [] };
   const basket = { buy: new Map(), sell: new Map() };
   const key = (g) => g.k + '|' + (g.m || '') + '|' + (g.q || 0);
-  ctx.openSheet(`Trade: ${tr.name}`, (el) => {
+  ctx.openSheet($t('letters.trade2', { name: tr.name }), (el) => {
     const coins = colonyCoins(s);
     let cost = 0, gain = 0;
     const price = (side, g, n) => { try { return side === 'buy' ? buyPrice(s, v.trader, g.k, n, visitFaction(s, v)) : sellPrice(s, v.trader, g.k, n, visitFaction(s, v)); } catch (_) { return 0; } };
@@ -268,38 +269,38 @@ export function openTrade(ctx, visitId) {
     for (const [, x] of basket.sell) gain += price('sell', x.g, x.n);
     const net = Math.floor(gain / 10) - Math.ceil(cost / 10);   // K's prices are tenths of a coin
     el.append(h('div.ec-facts', null,
-      h('div.ec-fact', null, h('span', { text: 'Your coins' }), h('b', { text: String(coins) })),
-      h('div.ec-fact', null, h('span', { text: 'Their coins' }), h('b', { text: String(v.coins | 0) })),
-      h('div.ec-fact', null, h('span', { text: 'Leaves in' }), h('b', { text: `${hoursLeft(s, v.until)} h` }))));
+      h('div.ec-fact', null, h('span', { text: $t('letters.yourCoins') }), h('b', { text: String(coins) })),
+      h('div.ec-fact', null, h('span', { text: $t('letters.theirCoins') }), h('b', { text: String(v.coins | 0) })),
+      h('div.ec-fact', null, h('span', { text: $t('letters.leavesIn') }), h('b', { text: `${hoursLeft(s, v.until)} h` }))));
     const basketCmd = () => ({ t: 'trade', visitId: v.id, buy: [...basket.buy.values()].map((x) => ({ k: x.g.k, m: x.g.m || null, q: x.g.q || 0, n: x.n })), sell: [...basket.sell.values()].map((x) => ({ k: x.g.k, m: x.g.m || null, n: x.n })) });
     let refused = new Set();   // W4.5: goods in the basket this civ will not take
     try { const chk = checkTrade(s, basketCmd()); refused = new Set((chk.refused || []).map((x) => x.k + '|' + (x.m || ''))); } catch (_) { /* no check: no marks */ }
     const row = (side, g, have) => {
       const k = key(g), cur = basket[side].get(k), n = cur ? cur.n : 0, step = have >= 50 ? 10 : 1;
       const p1 = price(side, g, 1), each = p1 % 10 ? (p1 / 10).toFixed(1) : String(p1 / 10);
-      const minus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `${side}-minus`, 'aria-label': 'Less', html: icon('minus'), disabled: n <= 0 });
-      const plus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `${side}-plus`, 'aria-label': 'More', html: icon('plus'), disabled: n >= have });
+      const minus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `${side}-minus`, 'aria-label': $t('letters.less'), html: icon('minus'), disabled: n <= 0 });
+      const plus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `${side}-plus`, 'aria-label': $t('letters.more'), html: icon('plus'), disabled: n >= have });
       onTap(minus, () => { const m = Math.max(0, n - step); if (m) basket[side].set(k, { g, n: m }); else basket[side].delete(k); ctx.refreshSheet(); });
       onTap(plus, () => { basket[side].set(k, { g, n: Math.min(have, n + step) }); ctx.refreshSheet(); });
       const mat = g.m ? (def('material', g.m) || { name: g.m }).name + ' ' : '';
-      return h('div.ec-trade-row', null, h('span.ec-trade-n', null, h('b', { text: `${mat}${ITEM(g.k)}`.replace(/^./, (x) => x.toUpperCase()) }), h('span', { text: `${have} ${side === 'buy' ? 'for sale' : 'in store'} · ${each} coins each${side === 'sell' && refused.has(g.k + '|' + (g.m || '')) ? ' · they will not take this' : ''}` })), minus, h('b.ec-bill-n', { text: String(n) }), plus);
+      return h('div.ec-trade-row', null, h('span.ec-trade-n', null, h('b', { text: `${mat}${ITEM(g.k)}`.replace(/^./, (x) => x.toUpperCase()) }), h('span', { text: $t('letters.coinsEach', { have, v1: side === 'buy' ? $t('letters.forSale') : $t('letters.inStore'), each, v2: side === 'sell' && refused.has(g.k + '|' + (g.m || '')) ? $t('letters.theyWillNotTake') : '' }) })), minus, h('b.ec-bill-n', { text: String(n) }), plus);
     };
-    el.append(h('h3.ec-sub', { text: 'Buy' }));
+    el.append(h('h3.ec-sub', { text: $t('letters.buy') }));
     const stock = (v.stock || []).filter((g) => g.n > 0);
-    if (!stock.length) el.append(h('p.ec-note', { text: 'Sold out.' }));
+    if (!stock.length) el.append(h('p.ec-note', { text: $t('letters.soldOut') }));
     for (const g of stock) el.append(row('buy', g, g.n));
-    el.append(h('h3.ec-sub', { text: 'Sell' }));
+    el.append(h('h3.ec-sub', { text: $t('letters.sell') }));
     let wont = [];
     try { wont = refusedRows(s, visitFaction(s, v)); } catch (_) { wont = []; }
-    if (wont.length) el.append(h('p.ec-note', { text: `Will not take: ${wont.map((x) => x.name).join(', ')}. Pressing these on them gives offence.` }));
+    if (wont.length) el.append(h('p.ec-note', { text: $t('letters.willNotTakePressing', { v1: wont.map((x) => x.name).join(', ') }) }));
     const sell = sellables(s, tr);
     if (!sell.length) el.append(h('p.ec-note', { text: `They buy ${(tr.buys || []).map((c) => (all('itemCat').find((x) => x.id === c) || { name: c }).name.toLowerCase()).join(', ') || 'nothing'}; none is in your stores.` }));
     for (const g of sell) el.append(row('sell', g, g.n));
-    const deal = h('button.ec-act.primary.ec-wide', { type: 'button', 'data-act': 'trade-deal', text: net >= 0 ? `Deal: you get ${net} coins` : `Deal: you pay ${-net} coins`, disabled: !basket.buy.size && !basket.sell.size });
+    const deal = h('button.ec-act.primary.ec-wide', { type: 'button', 'data-act': 'trade-deal', text: net >= 0 ? $t('letters.dealYouGetCoins', { net }) : $t('letters.dealYouPayCoins', { v1: -net }), disabled: !basket.buy.size && !basket.sell.size });
     onTap(deal, () => {
       const r = ctx.send(basketCmd());
-      if (r && r.ok && r.refused) { const why = String(r.reason || 'the trader refuses'); ctx.toast(why.charAt(0).toUpperCase() + why.slice(1) + (/[.!?]$/.test(why) ? '' : '.')); ctx.closeSheet(); return; }
-      if (r && r.ok) { ctx.toast('Traded. The goods land by the trade post or the Hearth.'); basket.buy.clear(); basket.sell.clear(); ctx.refreshSheet(); }
+      if (r && r.ok && r.refused) { const why = String(r.reason || $t('letters.theTraderRefuses')); ctx.toast(why.charAt(0).toUpperCase() + why.slice(1) + (/[.!?]$/.test(why) ? '' : '.')); ctx.closeSheet(); return; }
+      if (r && r.ok) { ctx.toast($t('letters.tradedTheGoodsLand')); basket.buy.clear(); basket.sell.clear(); ctx.refreshSheet(); }
     });
     el.append(deal, h('p.ec-note', { text: `${tr.text || ''} Goodwill with their faction lowers prices; an envoy with Social bargains better.`.trim() }));
   }, { back: true });
@@ -348,16 +349,16 @@ export function cutsSeal(s, c) {
 /** The Seal's letter: yes sends `go()` (the order as given) and remembers the answer; no sends nothing. */
 export function openSealLetter(ctx, go) {
   const s = ctx.s;
-  ctx.openSheet('The Seal-stone', (el) => {
+  ctx.openSheet($t('letters.theSealStone'), (el) => {
     el.classList.add('ec-letter');
     el.append(h('div.ec-letter-ic', { html: icon('book') }),
-      h('p.ec-letter-t', { text: 'The old songs say the Hollow King sleeps under this grey plug, and what is cut cannot be mended. Break the Seal?' }));
+      h('p.ec-letter-t', { text: $t('letters.theOldSongsSay') }));
     const acts = h('div.ec-choices');
-    const yes = h('button.ec-act', { type: 'button', 'data-act': 'seal-break', text: 'Break the Seal' });
-    const no = h('button.ec-act.primary', { type: 'button', 'data-act': 'seal-leave', text: 'Leave it sealed' });
+    const yes = h('button.ec-act', { type: 'button', 'data-act': 'seal-break', text: $t('letters.breakTheSeal') });
+    const no = h('button.ec-act.primary', { type: 'button', 'data-act': 'seal-leave', text: $t('letters.leaveItSealed') });
     onTap(yes, () => { try { localStorage.setItem(SEAL_KEY(s), '1'); } catch (_) { /* the marks themselves remember */ } ctx.closeSheet(); go(); });
-    onTap(no, () => { ctx.closeSheet(); if (ctx.toast) ctx.toast('The Seal stays whole.'); });
+    onTap(no, () => { ctx.closeSheet(); if (ctx.toast) ctx.toast($t('letters.theSealStaysWhole')); });
     acts.append(no, yes);
-    el.append(acts, h('p.ec-note', { text: 'You are asked once. Leaving it sealed sends nothing.' }));
+    el.append(acts, h('p.ec-note', { text: $t('letters.youAreAskedOnce') }));
   }, { letter: true });
 }

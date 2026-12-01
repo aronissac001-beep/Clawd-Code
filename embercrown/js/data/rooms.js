@@ -24,7 +24,7 @@ const HAS_CELLBED = HOUSING.structure.some((r) => r.id === 'cellbed');
 
 export const HALLS = Object.freeze([
   { id: 'tavern', name: 'Tavern', roles: ['tavern', 'dining'], minTier: 'plain', has: [['bar', 'tavern', 'dicetable', 'stage'], ['table', 'longtable']], drink: 5 },
-  { id: 'temple', name: 'Temple', roles: ['temple'], minTier: 'plain', has: [['altar', 'shrine', 'temple']] },
+  { id: 'temple', name: 'Temple', roles: ['temple'], minTier: 'plain', has: [['altar', 'shrine', 'temple', 'altar_hearth', 'altar_delving', 'altar_green', 'altar_tide', 'altar_stones', 'altar_grey', 'altar_road']] },
   { id: 'library', name: 'Library', notRoles: ['bedroom', 'barracks', 'tomb', 'infirmary', 'nursery'], minTier: 'plain',
     has: [['desk', 'study', 'scriptorium']], shelves: ['bookshelf', 'shelf'], books: 5, bookKinds: ['book', 'tablet'] },
 ]);
@@ -50,7 +50,7 @@ export const DATA = {
       text: 'Casks or barrel racks underground: food and drink keep cool.' },
     { id: 'storeroom', name: 'Storeroom', order: 80, match: { any: ['shelf', 'granary', 'stockpile', 'strongbox'] }, thoughts: [0, 0, 0, 1, 2, 3],
       text: 'Shelves or a stockpile over most of the floor.' },
-    { id: 'temple', name: 'Temple', order: 85, match: { any: ['shrine', 'temple'] }, thoughts: [-2, 0, 2, 3, 4, 6], text: 'A shrine or a temple.' },
+    { id: 'temple', name: 'Temple', order: 85, match: { any: ['shrine', 'temple', 'altar_hearth', 'altar_delving', 'altar_green', 'altar_tide', 'altar_stones', 'altar_grey', 'altar_road'] }, thoughts: [-2, 0, 2, 3, 4, 6], text: 'A shrine or a temple.' },
     { id: 'tavern', name: 'Tavern', order: 90, match: { any: ['dicetable', 'tavern', 'stage'] }, thoughts: [-2, 0, 2, 3, 5, 7], text: 'Games, music or a tap.' },
     { id: 'tomb', name: 'Tomb', order: 95, match: { any: ['grave', 'sarcophagus', 'crypt'] }, thoughts: [-3, -1, 0, 1, 2, 3], text: 'Where the dead lie.' },
     { id: 'hall', name: 'Hall', order: 100, match: { fallback: true } },

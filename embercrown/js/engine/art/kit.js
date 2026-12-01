@@ -21,7 +21,8 @@ const P = PAL;
 /** Height (px) each base draws above the top of its footprint. */
 export const TOP = {
   wallblock: 9, doorframe: 10, 'frame.bed': 5, 'frame.table': 4, 'frame.chair': 8, bench: 4, bracket: 10,
-  'post.wood': 18, 'post.stone': 18, hearthring: 8, placeholder: 12, campfire: 2, brazier: 6, bloomery: 15, forgebed: 16,
+  'post.wood': 18, 'post.stone': 18, hearthring: 8, placeholder: 44, campfire: 2, brazier: 6, bloomery: 15, forgebed: 16,
+  furnish: 16, airwork: 24,   // W6.3 (one base each, drawn by key: W6_ARTS)
   logs: 2, stonepile: 2, blocks: 3, orepile: 2, coalpile: 2, ingots: 2, crate: 3, timber: 2, drum: 2, roots: 3, meat: 2, eggs: 2, meal: 2, berries: 2, pickhead: 2, spearshaft: 2,
 };
 /** Wall height in the 3/4 view in WORLD units (the cap is drawn WH units above the tile); WHP in px. */
@@ -81,6 +82,36 @@ export function block(p, x, y, w, h, r) {
   p.hl(x, y, w, r[2]); p.vl(x, y, h, r[2]); p.px(x, y, r[3]);
   p.hl(x, y + h - 1, w, r[0]); p.vl(x + w - 1, y, h, r[0]);
 }
+// ---- W7.3 weathering (EMBERCROWN-WORLD.md 7.2 item 11): wall variant bits 1-2 (o.v >> 1): 1 stained, 2 mossy, 3 both ----
+/**
+ * The weathering of a wall piece from its tile alone (cosmetic, no sim state): 0 clean, 1 stained, 2 mossy, 3 both.
+ * About 1 in 4 walls is stained and 1 in 16 mossy; a wall the world placed (ruins, cairns, the Old Crown: it carries a
+ * name) is old, and 3 in 4 of those grow moss. index.js packs it as o.v = parity | weatherOf(b) << 1.
+ */
+export function weatherOf(b) {
+  let h = Math.imul(((b.x | 0) * 73856093) ^ ((b.y | 0) * 19349663) ^ ((b.z | 0) * 83492791), 0x9e3779b1) >>> 0;
+  h ^= h >>> 15;
+  const stain = (h & 3) === 0, moss = b.name ? ((h >>> 4) & 3) !== 0 : ((h >>> 4) & 15) === 0;
+  return (stain ? 1 : 0) | (moss ? 2 : 0);
+}
+/** Stains (any wall) run down the face from the cap; moss (stone only) creeps along the foot and a cap corner. */
+function weather(p, o, wood, S) {
+  const w = ((o.v | 0) >> 1) & 3;
+  if (!w) return;
+  const sx = 3 + (((o.v | 0) & 1) * 6) + (w & 2 ? 2 : 0), fy = 16 - WHP, cy = -WHP;
+  if (w & 1) {
+    p.px(sx, cy + 11, PAL.slate1); p.px(sx + 4, cy + 4, PAL.slate1);
+    if (!S) { p.vl(sx, fy, 4, wood ? PAL.umber0 : PAL.stone0); p.vl(sx + 1, fy + 1, 2, wood ? PAL.umber1 : PAL.slate1); p.px(sx, fy + 5, PAL.stone0); }
+  }
+  if ((w & 2) && !wood) {
+    const mx = 15 - sx;
+    p.hl(mx - 2, cy + 1, 4, PAL.moss1); p.px(mx - 1, cy + 2, PAL.moss2); p.px(mx + 1, cy, PAL.moss2); p.px(0 + ((o.v | 0) & 1) * 13, cy + 14, PAL.moss1);
+    if (!S) {
+      p.hl(0, fy + WHP - 1, 16, PAL.moss1); p.hl(mx - 3, fy + WHP - 2, 7, PAL.moss1); p.px(mx - 1, fy + WHP - 3, PAL.moss2);
+      p.px(mx + 1, fy + WHP - 2, PAL.moss3); p.px(2, fy + WHP - 2, PAL.moss2); p.px(13, fy + WHP - 2, PAL.moss2);
+    }
+  }
+}
 export const boxOf = (o) => (o.fam === 'stone' || o.fam === 'metal' ? block : board);
 
 export const PARTS = {
@@ -124,6 +155,7 @@ export const PARTS = {
       if (!(m & 8)) p.vl(0, fy, WHP, r[2]);
       if (!(m & 2)) p.vl(15, fy, WHP, r[0]);
     }
+    weather(p, o, wood, S);
   },
   doorframe(p, o) {
     // horizontal: a door in an E-W run (faces the viewer); vertical: in a N-S run (edge on)
@@ -445,6 +477,131 @@ export const PARTS = {
   meat(p) { p.shadow(8, 13, 6, 1.5, 8); p.rect(3, 7, 9, 5, P.ember1); p.hl(3, 7, 9, P.danger); p.rect(4, 8, 2, 2, P.peach); p.rect(12, 9, 2, 2, P.bone); p.hl(3, 11, 9, P.ember0); },
   eggs(p) { p.shadow(8, 13, 6, 1.5, 8); for (const [x, y] of [[4, 9], [8, 10], [10, 8], [6, 7]]) { p.rect(x, y, 3, 3, P.bone); p.px(x + 2, y + 2, P.mist); p.px(x, y, P.flame); } },
   meal(p) { p.shadow(8, 13, 6.5, 1.5, 8); p.ellipse(8, 10, 6, 3, P.umber2); p.hl(3, 12, 10, P.umber1); p.ellipse(8, 9, 4.5, 1.6, P.gold); p.px(6, 9, P.ember1); p.px(10, 9, P.moss3); p.px(8, 8, P.flame); },
+};
+
+// ---- W6.3: furniture, altars and air structures (EMBERCROWN-WORLD.md 5 rows 14-15). Two bases drawn by key, as
+// kit2.js `addon`: `furnish` (furniture and the creed altars) and `airwork` (chimney, vent shaft, bellows fan, damp lamp,
+// lightning rod). W6_ARTS lists [def id, base, tint, w, h] for keys.js to register as struct.<id>. ----
+export const W6_ARTS = Object.freeze([
+  ['bathpool', 'furnish', 'stone', 2, 2], ['hammock', 'furnish', 'wood', 1, 2], ['nookbed', 'furnish', 'stone', 1, 2], ['hearthniche', 'furnish', 'stone', 1, 1],
+  ['feltrug', 'furnish', 'wood', 2, 1], ['reedscreen', 'furnish', 'wood', 1, 1], ['shellbasin', 'furnish', 'stone', 1, 1], ['lanternshrine', 'furnish', 'stone', 1, 1],
+  ['loomtapestry', 'furnish', 'wood', 2, 1], ['musicstand', 'furnish', 'wood', 1, 1], ['candlerack', 'furnish', 'wood', 1, 1], ['prayermat', 'furnish', 'wood', 1, 1],
+  ['totem', 'furnish', 'wood', 1, 1], ['standingstone', 'furnish', 'stone', 1, 1],
+  ['altar_hearth', 'furnish', 'stone', 2, 1], ['altar_delving', 'furnish', 'stone', 2, 1], ['altar_green', 'furnish', 'wood', 2, 1], ['altar_tide', 'furnish', 'stone', 2, 1],
+  ['altar_stones', 'furnish', 'stone', 2, 1], ['altar_grey', 'furnish', 'stone', 2, 1], ['altar_road', 'furnish', 'wood', 2, 1],
+  ['chimney', 'airwork', 'stone', 1, 1], ['ventshaft', 'airwork', 'stone', 1, 1], ['bellowsfan', 'airwork', 'wood', 1, 1], ['damplamp', 'airwork', 'metal', 1, 1],
+  ['lightningrod', 'airwork', 'metal', 1, 1],
+]);
+const kOf = (o) => (o.key || '').replace(/^struct\./, '');
+const G = () => RAMP.granite, Wd = () => RAMP.wood;
+/** A stone altar table (2 x 1) with a lit top: the shared body of the creed altars. */
+function altarBody(p, r) { p.shadow(16, 14, 14, 2, 8); block(p, 2, 4, 28, 10, r); p.hl(3, 5, 26, r[3]); p.hl(4, 13, 24, r[0]); }
+PARTS.furnish = (p, o) => {
+  const k = kOf(o), g = G(), w = Wd(), r = ramp(o, o.fam === 'stone' ? g : w);
+  if (k === 'bathpool') { // a stone rim round warm water, steps at one corner
+    p.shadow(16, 30, 15, 2, 8); block(p, 0, 0, 32, 32, g);
+    p.rect(3, 3, 26, 26, P.deep); p.rect(4, 4, 24, 23, P.water); p.hl(5, 5, 14, P.shallow); p.hl(8, 12, 10, P.shallow); p.hl(14, 19, 9, P.shallow);
+    p.rect(24, 22, 4, 5, g[1]); p.hl(24, 22, 4, g[3]); p.hl(24, 25, 4, g[2]); p.px(10, 8, P.frost); p.px(20, 15, P.frost); return;
+  }
+  if (k === 'hammock') { // two posts and a sagging cloth
+    p.vl(7, -6, 8, w[0]); p.vl(8, -6, 8, w[1]); p.vl(7, 24, 8, w[0]); p.vl(8, 24, 8, w[1]);
+    for (let y = 2; y < 24; y++) { const sag = y > 6 && y < 20 ? 1 : 0; p.hl(3 - sag, y, 10 + sag * 2, y & 4 ? P.sand : P.tan); }
+    p.hl(4, 12, 8, P.peach); p.line(8, 2, 8, -4, P.umber1); p.line(8, 24, 8, 28, P.umber1); return;
+  }
+  if (k === 'nookbed') { // a recess in a stone face, a pillow, a curtain drawn half across
+    block(p, 0, -5, 16, 37, g); p.rect(2, -2, 12, 32, P.umber0); p.rect(3, 2, 10, 26, P.plum1); p.rect(4, 2, 8, 4, P.bone); p.hl(3, 10, 10, P.plum0);
+    p.rect(2, -2, 4, 32, P.rose); p.vl(3, -2, 32, P.plum1); return;
+  }
+  if (k === 'hearthniche') { // an arched niche in a stone block with a small fire
+    block(p, 0, -10, 16, 24, g); p.rect(4, -2, 8, 12, P.umber0); p.hl(5, -3, 6, P.umber0); p.rect(5, 6, 6, 3, P.ember0);
+    p.px(6, 5, P.orange); p.px(8, 4, P.gold); p.px(9, 5, P.orange); p.px(7, 3, P.flame); p.hl(4, 10, 8, g[0]); return;
+  }
+  if (k === 'feltrug') { // a felt rug with a border and a diamond
+    p.rect(1, 3, 30, 10, P.ember1); p.rect(3, 5, 26, 6, P.sand); p.hl(1, 3, 30, P.orange); p.hl(1, 12, 30, P.ember0);
+    for (let i = 0; i < 4; i++) { p.hl(16 - i, 6 + i, 1 + i * 2, P.plum1); p.hl(16 - i, 10 - i, 1 + i * 2, P.plum1); } return;
+  }
+  if (k === 'reedscreen') { // upright reeds bound by two cords
+    p.shadow(8, 14, 7, 1.4, 8); for (let x = 2; x < 14; x += 2) { p.vl(x, -8, 21, x & 2 ? P.sand : P.tan); p.vl(x + 1, -8, 21, P.umber3); }
+    p.hl(2, -4, 12, P.umber1); p.hl(2, 8, 12, P.umber1); return;
+  }
+  if (k === 'shellbasin') { // a pedestal with a shell bowl
+    p.shadow(8, 14, 5, 1.4, 8); block(p, 6, 4, 4, 10, g); p.ellipse(8, 2, 6, 3, P.peach); p.ellipse(8, 2, 4, 1.6, P.shallow);
+    p.px(3, 2, P.rose); p.px(13, 2, P.rose); p.px(6, 0, P.bone); return;
+  }
+  if (k === 'lanternshrine') { // a stone pillar with a lit lantern window and a roof cap
+    p.shadow(8, 14, 6, 1.4, 8); block(p, 4, -4, 8, 18, g); p.rect(6, -1, 4, 5, P.gold); p.px(7, 0, P.flame); p.px(8, 2, P.flame);
+    p.hl(2, -6, 12, g[2]); p.hl(3, -7, 10, g[3]); p.hl(5, -8, 6, g[1]); return;
+  }
+  if (k === 'loomtapestry') { // a long hanging on a rod: stripes and a hold sign
+    p.hl(0, -8, 32, w[1]); p.px(0, -9, w[2]); p.px(31, -9, w[2]);
+    for (let y = -7; y < 9; y++) p.hl(2, y, 28, y < -3 ? P.plum1 : y < 4 ? P.ember1 : P.plum0);
+    p.hl(2, -3, 28, P.gold); p.hl(2, 4, 28, P.gold); for (let i = 0; i < 4; i++) p.hl(15 - i, -1 + i, 2 + i * 2, P.sand);
+    const f = (o.n | 0) % 3;   // W7.3 sway frame: the fringe and the lower hem stir
+    for (let x = 3; x < 30; x += 3) p.px(x + (f === 1 ? 1 : 0), 9 + (f === 2 && x > 15 ? 1 : 0), P.gold);
+    if (f) { p.px(f === 1 ? 30 : 1, 8, P.plum0); p.px(f === 1 ? 2 : 29, 8, P.ink); }
+    return;
+  }
+  if (k === 'musicstand') { // a slanted desk on a post with a sheet, and a drum beside it
+    p.shadow(8, 14, 6, 1.4, 8); p.vl(8, -2, 14, w[0]); p.hl(5, 13, 7, w[0]); p.line(3, -4, 12, -8, w[1]); p.rect(4, -8, 8, 5, P.bone); p.hl(5, -6, 6, P.slate2);
+    p.ellipse(13, 10, 2.5, 2, P.ember1); p.hl(11, 9, 5, P.sand); return;
+  }
+  if (k === 'candlerack') { // an iron frame with two rows of candles
+    p.shadow(8, 14, 6, 1.4, 8); p.vl(2, -4, 18, P.slate1); p.vl(13, -4, 18, P.slate1); p.hl(2, 0, 12, P.slate2); p.hl(2, 7, 12, P.slate2);
+    for (const [y, n] of [[0, 4], [7, 5]]) for (let i = 0; i < n; i++) { const x = 3 + i * (10 / n) | 0; p.vl(x + 1, y - 3, 3, P.bone); p.px(x + 1, y - 4, P.flame); }
+    return;
+  }
+  if (k === 'prayermat') { // a small woven mat with a fringe
+    p.rect(2, 3, 12, 11, P.plum1); p.rect(4, 5, 8, 7, P.rose); for (let i = 0; i < 3; i++) { p.hl(8 - i, 6 + i, 1 + i * 2, P.gold); p.hl(8 - i, 10 - i, 1 + i * 2, P.gold); } p.px(8, 8, P.plum1);
+    for (let x = 2; x < 14; x += 2) { p.px(x, 2, P.sand); p.px(x, 14, P.sand); } return;
+  }
+  if (k === 'totem') { // a carved post: three faces stacked, a beak on top
+    p.shadow(8, 14, 4, 1.2, 8); board(p, 5, -12, 6, 26, w);
+    for (const y of [-9, -2, 5]) { p.px(6, y, P.ink); p.px(9, y, P.ink); p.hl(6, y + 3, 4, w[0]); p.px(7, y + 1, P.ember1); }
+    p.rect(4, -14, 8, 2, P.ember1); p.px(11, -13, P.gold); return;
+  }
+  if (k === 'standingstone') { // a tall grey stone with lichen
+    p.shadow(8, 14, 5, 1.4, 8); p.rect(4, -14, 8, 28, g[1]); p.vl(4, -14, 28, g[2]); p.vl(11, -12, 26, g[0]); p.hl(5, -15, 6, g[2]);
+    p.px(6, -6, P.moss3); p.px(7, -5, P.moss2); p.px(9, 4, P.moss3); p.px(8, 8, P.moss2); return;
+  }
+  if (k.startsWith('altar_')) {
+    altarBody(p, k === 'altar_green' || k === 'altar_road' ? w : g);
+    if (k === 'altar_hearth') { p.ellipse(16, 2, 6, 2.5, P.slate1); p.hl(12, 1, 8, P.ember1); p.px(14, 0, P.orange); p.px(17, -1, P.gold); p.px(16, -2, P.flame); }
+    else if (k === 'altar_delving') { p.rect(6, 0, 6, 4, P.slate2); p.px(7, 1, P.gold); p.px(10, 2, P.orange); p.line(14, 3, 26, -3, P.umber2); p.line(23, -5, 27, -1, P.slate3); }
+    else if (k === 'altar_green') { p.ellipse(16, 2, 7, 3, P.moss1); p.vl(12, -6, 7, P.moss2); p.vl(19, -8, 9, P.moss3); p.px(11, -7, P.moss3); p.px(20, -9, P.leaf); p.px(16, -3, P.moss3); }
+    else if (k === 'altar_tide') { p.ellipse(16, 3, 9, 2.5, P.deep); p.hl(9, 3, 14, P.water); p.hl(11, 2, 6, P.shallow); for (let x = 7; x < 26; x += 3) p.px(x, 6, P.bone); }
+    else if (k === 'altar_stones') { for (const [x, y, c] of [[6, 0, g[2]], [11, -3, g[1]], [16, -1, g[2]], [21, -4, g[1]], [24, 0, g[2]]]) { p.rect(x, y, 4, 4, c); p.px(x + 1, y + 1, g[3]); } }
+    else if (k === 'altar_grey') { p.rect(8, -1, 16, 4, P.mist); p.hl(8, -1, 16, P.bone); p.hl(10, 2, 12, P.slate2); p.px(15, 0, P.violet); }
+    else if (k === 'altar_road') { p.vl(24, -12, 16, w[0]); p.rect(21, -12, 9, 4, w[2]); p.px(28, -10, P.ink); p.ellipse(10, 2, 5, 2, P.umber1); p.ellipse(10, 1, 3, 1.2, P.sand); p.px(13, 0, P.bone); }
+    return;
+  }
+  board(p, 2, 4, 12, 9, r);   // an unknown key: a plain crate-like body
+};
+PARTS.airwork = (p, o) => {
+  const k = kOf(o), g = G(), w = Wd();
+  if (k === 'chimney') { // a tall brick stack with a cap and a sooty mouth
+    p.shadow(8, 14, 5, 1.4, 8); block(p, 3, -20, 10, 34, g);
+    for (let y = -16; y < 12; y += 4) { p.hl(4, y, 8, g[0]); p.px(y & 4 ? 7 : 9, y + 2, g[0]); }
+    p.rect(2, -23, 12, 4, g[2]); p.hl(2, -23, 12, g[3]); p.rect(5, -22, 6, 2, P.ink); return;
+  }
+  if (k === 'ventshaft') { // a stone collar round a dark shaft, with a grating
+    p.shadow(8, 14, 6, 1.6, 8); block(p, 1, 1, 14, 13, g); p.rect(3, 3, 10, 9, P.ink); for (let x = 4; x < 13; x += 3) p.vl(x, 3, 9, P.slate1); p.hl(3, 7, 10, P.slate1);
+    p.px(6, 1, P.mist); p.px(10, 0, P.mist); return;
+  }
+  if (k === 'bellowsfan') { // a big leather bellows on a frame with a crank wheel
+    p.shadow(8, 14, 7, 1.4, 8); p.vl(2, -2, 15, w[0]); p.vl(13, -2, 15, w[0]); p.hl(2, 12, 12, w[1]);
+    p.rect(3, 0, 8, 9, P.umber2); p.hl(3, 2, 8, P.umber1); p.hl(3, 5, 8, P.umber1); p.line(11, 4, 14, 4, P.slate2);
+    p.ellipse(8, -5, 4, 4, P.slate1); p.ellipse(8, -5, 2, 2, w[2]); p.px(8, -5, P.slate3); p.line(8, -5, 11, -8, w[1]); return;
+  }
+  if (k === 'damplamp') { // an iron cage round a glass chimney and a small sealed flame
+    p.shadow(8, 14, 4, 1.2, 8); p.rect(5, 11, 6, 3, P.slate1); p.rect(5, -6, 6, 3, P.slate1); p.px(8, -8, P.slate2);
+    p.rect(6, -3, 4, 14, P.shallow); p.vl(5, -3, 14, P.slate2); p.vl(10, -3, 14, P.slate2); p.vl(7, -3, 14, P.frost);
+    p.px(8, 5, P.gold); p.px(8, 4, P.flame); return;
+  }
+  if (k === 'lightningrod') { // a thin iron mast on a stone foot, a point and a ground wire
+    p.shadow(8, 14, 4, 1.2, 8); block(p, 5, 9, 6, 5, g); p.vl(8, -22, 31, P.slate2); p.vl(7, -22, 31, P.slate3);
+    p.px(7, -23, P.mist); p.px(8, -24, P.bone); p.hl(6, -14, 4, P.slate1); p.line(9, 12, 14, 14, P.orange); return;
+  }
+  board(p, 2, 4, 12, 9, w);
 };
 
 /** Where the live flame of a lit structure sits (footprint-local WORLD units, base centre), and its world radius. */

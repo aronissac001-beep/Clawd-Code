@@ -37,26 +37,27 @@ import { pastePlan, pasteCommand, pasteAnchor, templateById } from '../game/tool
 import { planUnsupported } from '../game/world/support.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
+import { t as $t } from './strings.js';
 
 const T = TILE;
 const UNDO_MS = 5000;
 const now = () => performance.now();
 
-const ZONE_NAMES = { stockpile: 'Stockpile', grow: 'Grow zone', pen: 'Pen', dump: 'Dump', home: 'Home area', burial: 'Burial', area: 'Allowed area' };
-const ZONE_HINT = { pen: 'Fence it in; tamed animals live here', dump: 'Haulers take chunks and corpses here', home: 'Colonists fight fires here first' };
+const ZONE_NAMES = { stockpile: $t('toolbar.stockpile'), grow: $t('toolbar.growZone'), pen: $t('toolbar.pen'), dump: $t('toolbar.dump'), home: $t('toolbar.homeArea'), burial: $t('toolbar.burial'), area: $t('toolbar.allowedArea') };
+const ZONE_HINT = { pen: 'Fence it in; tamed animals live here', dump: $t('toolbar.haulersTakeChunksAnd'), home: $t('toolbar.colonistsFightFiresHere') };
 /** Tap tools of the Orders menu: the target, the work type and the words for the toast. */
 export const PICK_TOOLS = Object.freeze({
-  haul: { name: 'Haul', work: 'haul', workName: 'hauling', verb: 'haul', miss: 'Tap a stack on the ground.', hint: 'Haul: tap a stack and the nearest hauler carries it next' },
-  hunt: { name: 'Hunt', work: 'animals', workName: 'animal work', verb: 'hunt', miss: 'Tap a wild animal.', hint: 'Hunt: tap a wild animal. Boars and wolves fight back' },
-  tame: { name: 'Tame', work: 'animals', workName: 'animal work', verb: 'tame', miss: 'Tap a wild animal.', hint: 'Tame: tap a wild animal. It needs a pen with room' },
+  haul: { name: $t('toolbar.haul'), work: 'haul', workName: 'hauling', verb: 'haul', miss: $t('toolbar.tapAStackOn'), hint: $t('toolbar.haulTapAStack') },
+  hunt: { name: $t('toolbar.hunt'), work: 'animals', workName: $t('toolbar.animalWork'), verb: 'hunt', miss: $t('toolbar.tapAWildAnimal'), hint: $t('toolbar.huntTapAWild') },
+  tame: { name: $t('toolbar.tame'), work: 'animals', workName: $t('toolbar.animalWork'), verb: 'tame', miss: $t('toolbar.tapAWildAnimal'), hint: $t('toolbar.tameTapAWild') },
 });
 /** Zone presets of the stockpile (items.js zonePreset), data order. */
 export const presets = () => all('zonePreset');
 /** The Orders tools of a map with levels (4.4). */
 export const VERT_TOOLS = Object.freeze({
-  stairs: { name: 'Stairs', hint: 'Stairs: tap a tile for a 1 x 1 stair (drag for up to 3 x 3), pick the depth, then Done' },
-  ramp: { name: 'Ramp', hint: 'Ramp: drag over rock beside open floor. A ramp joins this level to the one above' },
-  channel: { name: 'Channel', hint: 'Channel: drag over floor. It opens the floor to the level below, top first' },
+  stairs: { name: $t('toolbar.stairs'), hint: $t('toolbar.stairsTapATile') },
+  ramp: { name: $t('toolbar.ramp'), hint: $t('toolbar.rampDragOverRock') },
+  channel: { name: $t('toolbar.channel'), hint: $t('toolbar.channelDragOverFloor') },
 });
 /** Depth chips of the Stairs tool: [levels below or above the view level, dir]. */
 export const STAIR_DEPTHS = Object.freeze([[1, 'down'], [2, 'down'], [3, 'down'], [5, 'down'], [10, 'down'], [1, 'up'], [2, 'up'], [3, 'up']]);
@@ -64,7 +65,7 @@ export const LEVEL_COUNTS = Object.freeze([1, 2, 3, 5]);
 /** UI memory of the level tools (never saved): the Stairs depth is remembered across sessions (4.4). */
 export const LEVEL_MEM = { stairs: { n: 1, dir: 'down' } };
 const VERT_CANCEL = ['stairs', 'ramp', 'channel'];
-export const presetName = (id) => { const p = def('zonePreset', id); return p ? p.name : 'All'; };
+export const presetName = (id) => { const p = def('zonePreset', id); return p ? p.name : $t('toolbar.all'); };
 
 /**
  * Create a tool session.
@@ -80,10 +81,10 @@ export function createTool(spec, ctx) {
   const undoable = (cmds) => { t.undo = cmds && cmds.length ? { cmds, until: now() + UNDO_MS } : null; ctx.refreshBar(); if (t.undo) setTimeout(() => ctx.refreshBar(), UNDO_MS + 60); };
   t.canUndo = () => !!(t.undo && now() < t.undo.until) || !!t.pending;
   t.doUndo = () => {
-    if (t.pending) { t.pending = null; ctx.toast('Plan cleared.'); ctx.redraw(); ctx.refreshBar(); return; }
+    if (t.pending) { t.pending = null; ctx.toast($t('toolbar.planCleared')); ctx.redraw(); ctx.refreshBar(); return; }
     if (!t.undo || now() >= t.undo.until) return;
     for (const c of t.undo.cmds) ctx.send(c);
-    t.undo = null; ctx.toast('Undone.'); ctx.refreshBar(); ctx.redraw();
+    t.undo = null; ctx.toast($t('toolbar.undone')); ctx.refreshBar(); ctx.redraw();
   };
   const sendOk = (cmd, inverse) => {
     const r = ctx.send(cmd);
@@ -98,13 +99,13 @@ export function createTool(spec, ctx) {
   const zr = (r) => (deep ? { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, z: zv() } : r);
   t.lv = { n: 1, dir: 'down', open: false, last: null };
   /** The Levels chip (Mine, Carve hall, Channel): it opens or closes the row. */
-  const levelsChip = (canUp = true) => ({ id: 'levels', icon: 'up', label: t.lv.n > 1 ? `Levels ${t.lv.n}${canUp && t.lv.dir === 'up' ? ' Up' : ''}` : 'Levels', on: t.lv.open || t.lv.n > 1, act: () => { t.lv.open = !t.lv.open; ctx.refreshBar(); } });
+  const levelsChip = (canUp = true) => ({ id: 'levels', icon: 'up', label: t.lv.n > 1 ? $t('toolbar.levels', { n: t.lv.n, v1: canUp && t.lv.dir === 'up' ? $t('toolbar.up') : '' }) : $t('toolbar.levels2'), on: t.lv.open || t.lv.n > 1, act: () => { t.lv.open = !t.lv.open; ctx.refreshBar(); } });
   /** The row under the Levels chip: counts, Down | Up, and Cancel all levels. onChange re-applies the last stroke. */
   const levelsRow = (canUp, onChange) => {
     if (!t.lv.open) return [];
     const out = LEVEL_COUNTS.map((n) => ({ id: 'lv-' + n, label: String(n), on: t.lv.n === n, act: () => { t.lv.n = n; onChange(); ctx.refreshBar(); ctx.hint(); } }));
-    if (canUp) out.push({ id: 'lv-dir', label: t.lv.dir === 'up' ? 'Up' : 'Down', on: t.lv.dir === 'up', act: () => { t.lv.dir = t.lv.dir === 'up' ? 'down' : 'up'; onChange(); ctx.refreshBar(); ctx.hint(); } });
-    if (t.lv.n > 1 && t.lv.last) out.push({ id: 'lv-cancel', label: 'Cancel all levels', wide: true, act: () => cancelAllLevels() });
+    if (canUp) out.push({ id: 'lv-dir', label: t.lv.dir === 'up' ? $t('toolbar.up2') : $t('toolbar.down'), on: t.lv.dir === 'up', act: () => { t.lv.dir = t.lv.dir === 'up' ? 'down' : 'up'; onChange(); ctx.refreshBar(); ctx.hint(); } });
+    if (t.lv.n > 1 && t.lv.last) out.push({ id: 'lv-cancel', label: $t('toolbar.cancelAllLevels'), wide: true, act: () => cancelAllLevels() });
     return out;
   };
   /** Add the view level and the Levels count to a designate or carve command. */
@@ -121,7 +122,7 @@ export function createTool(spec, ctx) {
     let n = 0;
     for (const z of zs) { const r = ctx.send({ t: 'cancelRect', rect: { ...L0.rect, z }, kinds: [L0.kind] }, null, true); if (r && r.ok) n += r.n | 0 || 1; }
     t.lv.last = null; t.undo = null;
-    ctx.toast(n ? `Cancelled on ${zs.length} levels.` : 'Nothing to cancel there.');
+    ctx.toast(n ? $t('toolbar.cancelledOnLevels', { length: zs.length }) : $t('toolbar.nothingToCancelThere'));
     ctx.refreshBar(); ctx.redraw();
   }
   /** After a Levels change: undo the last stroke and send it again with the new count (Mine 5 x 5 > Levels > 2). */
@@ -142,8 +143,8 @@ export function createTool(spec, ctx) {
     t.chips = () => {
       const out = [];
       if (leveled) out.push(levelsChip(true));
-      if (tool.cmd !== 'cancel') out.push({ id: 'mode', icon: t.mode === 'add' ? 'plus' : 'minus', label: t.id === 'forbid' ? (t.mode === 'add' ? 'Forbid' : 'Allow') : t.id === 'deconstruct' ? (t.mode === 'add' ? 'Remove' : 'Keep') : (t.mode === 'add' ? 'Add' : 'Remove'), on: t.mode === 'remove', act: () => { t.mode = t.mode === 'add' ? 'remove' : 'add'; ctx.refreshBar(); ctx.hint(); } });
-      if (t.id === 'mine') out.push({ id: 'risky', icon: 'alert', label: 'Risky', on: t.risky, act: () => { t.risky = !t.risky; ctx.refreshBar(); ctx.toast(t.risky ? 'Risky mining: tiles that leave a roof unsupported are mined too.' : 'Safe mining: unsupported tiles wait.'); } });
+      if (tool.cmd !== 'cancel') out.push({ id: 'mode', icon: t.mode === 'add' ? 'plus' : 'minus', label: t.id === 'forbid' ? (t.mode === 'add' ? $t('toolbar.forbid') : $t('toolbar.allow')) : t.id === 'deconstruct' ? (t.mode === 'add' ? $t('toolbar.remove') : $t('toolbar.keep')) : (t.mode === 'add' ? $t('toolbar.add') : $t('toolbar.remove')), on: t.mode === 'remove', act: () => { t.mode = t.mode === 'add' ? 'remove' : 'add'; ctx.refreshBar(); ctx.hint(); } });
+      if (t.id === 'mine') out.push({ id: 'risky', icon: 'alert', label: $t('toolbar.risky'), on: t.risky, act: () => { t.risky = !t.risky; ctx.refreshBar(); ctx.toast(t.risky ? $t('toolbar.riskyMiningTilesThat') : $t('toolbar.safeMiningUnsupportedTiles')); } });
       return out;
     };
     function apply(rect, erase) {
@@ -169,7 +170,7 @@ export function createTool(spec, ctx) {
     t.strokeStart = (a, erase) => { t.stroke = { a, b: a, rect: rectOf(a, a), erase }; };
     t.strokeMove = (b) => { const st = t.stroke; st.b = b; st.rect = rectOf(st.a, b); };
     t.strokeEnd = (cancelled) => { const st = t.stroke; t.stroke = null; t.stripeKey = null; ctx.setStripes(null); if (!cancelled && st) apply(st.rect, st.erase); };
-    t.label = () => (t.stroke ? `${t.stroke.erase || t.mode === 'remove' ? 'Remove: ' : ''}${leveled && t.lv.n > 1 ? stackLabel(stackPlan(s, t.stroke.rect, zv(), 'mine', t.lv.n, t.lv.dir)) : rectLabel(t.stroke.rect)}` : '');
+    t.label = () => (t.stroke ? `${t.stroke.erase || t.mode === 'remove' ? $t('toolbar.remove2') : ''}${leveled && t.lv.n > 1 ? stackLabel(stackPlan(s, t.stroke.rect, zv(), 'mine', t.lv.n, t.lv.dir)) : rectLabel(t.stroke.rect)}` : '');
     t.preview = () => {
       if (!t.stroke) return null;
       if (t.id === 'mine' && !t.stroke.erase && t.mode === 'add' && !t.risky) {
@@ -183,13 +184,13 @@ export function createTool(spec, ctx) {
       }
       return { rect: t.stroke.rect, ok: !(t.stroke.erase || t.mode === 'remove') };
     };
-    t.hintText = () => `${tool.name}: drag over the map${tool.cmd === 'designate' || tool.cmd === 'forbid' ? '. Long-press then drag to remove' : ''}`;
+    t.hintText = () => $t('toolbar.dragOverTheMap', { name: tool.name, v1: tool.cmd === 'designate' || tool.cmd === 'forbid' ? $t('toolbar.longPressThenDrag') : '' });
     return t;
   }
 
   // ---- carve: Carve hall ----------------------------------------------------------------------
   if (t.kind === 'carve') {
-    t.name = 'Carve hall';
+    t.name = $t('toolbar.carveHall');
     t.pattern = t.pattern || 'natural'; t.smooth = false;
     t.row = () => (deep ? levelsRow(true, () => { replan(); }) : []);
     t.chips = () => [
@@ -197,7 +198,7 @@ export function createTool(spec, ctx) {
       { id: 'pattern', icon: t.pattern === 'prop' ? 'prop' : t.pattern === 'pillar' ? 'pillar' : 'carve', label: CARVE_PATTERNS.find((p) => p.id === t.pattern).short, on: true, act: () => {
         const k = CARVE_PATTERNS.findIndex((p) => p.id === t.pattern); t.pattern = CARVE_PATTERNS[(k + 1) % CARVE_PATTERNS.length].id;
         replan(); ctx.toast(CARVE_PATTERNS.find((p) => p.id === t.pattern).name + ': ' + CARVE_PATTERNS.find((p) => p.id === t.pattern).text); ctx.refreshBar(); } },
-      { id: 'smooth', icon: 'stone', label: 'Smooth', on: t.smooth, act: () => { t.smooth = !t.smooth; replan(); ctx.refreshBar(); } },
+      { id: 'smooth', icon: 'stone', label: $t('toolbar.smooth'), on: t.smooth, act: () => { t.smooth = !t.smooth; replan(); ctx.refreshBar(); } },
     ];
     const opts = (rect) => (deep ? { rect: zr(rect), pattern: t.pattern, smooth: t.smooth, levels: t.lv.n, dir: t.lv.dir } : { rect, pattern: t.pattern, smooth: t.smooth });
     const replan = () => { if (t.pending) { t.pending.plan = carvePlan(s, opts(t.pending.rect)); ctx.hint(); ctx.redraw(); } };
@@ -215,21 +216,21 @@ export function createTool(spec, ctx) {
       });
     };
     t.commit = commit;
-    t.tap = () => { if (t.pending) ctx.toast('Drag over the rock to plan another hall, or Done to carve.'); };
+    t.tap = () => { if (t.pending) ctx.toast($t('toolbar.dragOverTheRock')); };
     t.strokeStart = (a) => { if (t.pending) commit(); t.stroke = { a, b: a, rect: rectOf(a, a) }; t.pending = { rect: t.stroke.rect, plan: carvePlan(s, opts(t.stroke.rect)) }; };
     t.strokeMove = (b) => { const st = t.stroke; st.b = b; st.rect = rectOf(st.a, b); t.pending = { rect: st.rect, plan: carvePlan(s, opts(st.rect)) }; };
     t.strokeEnd = (cancelled) => { t.stroke = null; if (cancelled) t.pending = null; ctx.refreshBar(); };
-    t.label = () => (t.pending ? carveLabel(opts(t.pending.rect), t.pending.plan) + (deep && t.lv.n > 1 ? ` · ${t.lv.n} levels ${t.lv.dir}` : '') : '');
+    t.label = () => (t.pending ? carveLabel(opts(t.pending.rect), t.pending.plan) + (deep && t.lv.n > 1 ? $t('toolbar.levels3', { n: t.lv.n, dir: t.lv.dir }) : '') : '');
     t.done = () => commit();
     t.draw = (g, view) => { if (t.pending) drawCarve(g, view, t.pending); };
-    t.hintText = () => (t.pending ? carveLabel(opts(t.pending.rect), t.pending.plan) + '. Done to carve' : 'Carve hall: drag a rectangle on the rock');
+    t.hintText = () => (t.pending ? carveLabel(opts(t.pending.rect), t.pending.plan) + $t('toolbar.doneToCarve') : $t('toolbar.carveHallDragA'));
     return t;
   }
 
   // ---- stamp: room stamps ----------------------------------------------------------------------
   if (t.kind === 'stamp') {
     const sd = def('stamp', t.stamp);
-    t.name = sd ? sd.name : 'Room';
+    t.name = sd ? sd.name : $t('toolbar.room');
     t.furnish = true;
     const floors = floorChoices(s);
     t.floorMat = floors[0].id;
@@ -241,8 +242,8 @@ export function createTool(spec, ctx) {
     t.chips = () => {
       const out = [];
       if (benches.length) out.push({ id: 'bench', icon: 'saw', label: structDef(t.bench).name.replace(/'s bench$/, ''), on: true, act: () => { t.bench = cyc(benches, t.bench); replan(); ctx.refreshBar(); } });
-      else if (sd && sd.furnish && sd.furnish.length) out.push({ id: 'furnish', icon: 'bed', label: 'Furnish', on: t.furnish, act: () => { t.furnish = !t.furnish; replan(); ctx.refreshBar(); } });
-      if (walls.length > 1) out.push({ id: 'walls', icon: 'wall', label: (walls.find((m) => m.id === t.wallMat) || walls[0]).name.replace('Any stone', 'Stone'), on: false, act: () => { t.wallMat = cyc(walls, t.wallMat); replan(); ctx.refreshBar(); ctx.toast(`Walls: ${(walls.find((m) => m.id === t.wallMat) || {}).name}`); } });
+      else if (sd && sd.furnish && sd.furnish.length) out.push({ id: 'furnish', icon: 'bed', label: $t('toolbar.furnish'), on: t.furnish, act: () => { t.furnish = !t.furnish; replan(); ctx.refreshBar(); } });
+      if (walls.length > 1) out.push({ id: 'walls', icon: 'wall', label: (walls.find((m) => m.id === t.wallMat) || walls[0]).name.replace('Any stone', $t('toolbar.stone')), on: false, act: () => { t.wallMat = cyc(walls, t.wallMat); replan(); ctx.refreshBar(); ctx.toast($t('toolbar.walls', { v1: (walls.find((m) => m.id === t.wallMat) || {}).name })); } });
       if (floors.length > 1) out.push({ id: 'floor', icon: 'floor', label: floors.find((f) => f.id === t.floorMat).name, on: false, act: () => { t.floorMat = cyc(floors, t.floorMat); replan(); ctx.refreshBar(); } });
       return out;
     };
@@ -257,9 +258,9 @@ export function createTool(spec, ctx) {
     };
     t.commit = commit;
     t.tap = (tile) => {
-      if (t.pending && t.pending.plan.door && Math.max(Math.abs(tile.x - t.pending.plan.door.x), Math.abs(tile.y - t.pending.plan.door.y)) <= 1) { ctx.toast('Drag the door marker along a wall to move it.'); return; }
-      if (t.pending) ctx.toast('Done builds this room. Drag elsewhere for another.');
-      else ctx.toast(`Drag a rectangle for the ${t.name.toLowerCase()} (at least 3 x 3).`);
+      if (t.pending && t.pending.plan.door && Math.max(Math.abs(tile.x - t.pending.plan.door.x), Math.abs(tile.y - t.pending.plan.door.y)) <= 1) { ctx.toast($t('toolbar.dragTheDoorMarker')); return; }
+      if (t.pending) ctx.toast($t('toolbar.doneBuildsThisRoom'));
+      else ctx.toast($t('toolbar.dragARectangleFor', { v1: t.name.toLowerCase() }));
     };
     t.strokeStart = (a) => {
       const p = t.pending;
@@ -279,7 +280,7 @@ export function createTool(spec, ctx) {
     t.done = () => commit();
     t.draw = (g, view) => { if (t.pending) drawStamp(g, view, t.pending.plan); };
     t.hintText = () => {
-      if (!t.pending) return `${t.name}: drag a rectangle (at least 3 x 3)`;
+      if (!t.pending) return $t('toolbar.dragARectangleAt', { name: t.name });
       const p = t.pending.plan;
       return p.ok ? `${stampLabel(opts(t.pending.rect, t.pending.door), p)}${Object.keys(p.need).length ? '. ' + needsText(p.need) : ''}` : stampLabel(opts(t.pending.rect), p);
     };
@@ -297,8 +298,8 @@ export function createTool(spec, ctx) {
     t.shape = shape;
     t.chips = () => {
       const out = [];
-      if (nextRot(d, 0) !== 0) out.push({ id: 'rotate', label: 'Rotate', icon: 'rotate', on: false, act: () => { t.rot = nextRot(d, t.rot); if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } });
-      if (mats.length > 1) out.push({ id: 'mat', icon: 'wall', label: (mats.find((m) => m.id === t.mat) || mats[0]).name.replace('Any stone', 'Stone'), on: false, act: () => { t.mat = mats[(mats.findIndex((m) => m.id === t.mat) + 1) % mats.length].id; ctx.refreshBar(); ctx.hint(); } });
+      if (nextRot(d, 0) !== 0) out.push({ id: 'rotate', label: $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = nextRot(d, t.rot); if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } });
+      if (mats.length > 1) out.push({ id: 'mat', icon: 'wall', label: (mats.find((m) => m.id === t.mat) || mats[0]).name.replace('Any stone', $t('toolbar.stone')), on: false, act: () => { t.mat = mats[(mats.findIndex((m) => m.id === t.mat) + 1) % mats.length].id; ctx.refreshBar(); ctx.hint(); } });
       return out;
     };
     const at = (tile) => { const a = anchorFor(d, tile, t.rot); return { tile, ...a, ...ghost(s, t.def, a.x, a.y, t.rot, deep ? zv() : null) }; };
@@ -346,7 +347,7 @@ export function createTool(spec, ctx) {
       if (t.ghost) drawGhost(g, view, t.ghost.tiles, t.ghost.ok, d);
       else if (st && st.ghosts) for (const q of st.ghosts) tileBox(g, view, q.i, q.ok ? OK_FILL : BAD_FILL, q.ok ? OK_LINE : BAD_LINE);
     };
-    t.hintText = () => `${d.name}: ${shape === 'line' ? 'drag a line' : shape === 'rect' ? 'drag an area' : 'tap or drag to place'}. ${costText(d, t.mat === null && d.costByMat ? null : t.mat || undefined)}`;
+    t.hintText = () => `${d.name}: ${shape === 'line' ? $t('toolbar.dragALine') : shape === 'rect' ? $t('toolbar.dragAnArea') : $t('toolbar.tapOrDragTo')}. ${costText(d, t.mat === null && d.costByMat ? null : t.mat || undefined)}`;
     return t;
   }
 
@@ -358,23 +359,23 @@ export function createTool(spec, ctx) {
     const grow = t.type === 'grow', stock = t.type === 'stockpile';
     const cropList = grow ? all('plant').filter((p) => p.sow) : [];
     t.crop = t.crop || (cropList[0] ? cropList[0].id : null);
-    const names = { new: ZONE_NAMES[t.type] || 'Zone', expand: 'Expand zone', shrink: 'Shrink zone', delete: 'Delete zone' };
+    const names = { new: ZONE_NAMES[t.type] || $t('toolbar.zone'), expand: $t('toolbar.expandZone'), shrink: $t('toolbar.shrinkZone'), delete: $t('toolbar.deleteZone') };
     t.name = names[t.op];
     // levels (4.4): "Add to zone: Main store" when a zone of this type already exists (on any level)
     const same = deep && t.op === 'new' ? s.zones.filter((z) => z.type === t.type) : [];
     t.chips = () => {
-      if (t.op === 'expand' && t.addTo) return [{ id: 'addto', icon: 'crate', label: `Add to ${t.addTo.name || 'zone'}`, on: true, act: () => { t.op = 'new'; t.zoneId = null; t.addTo = null; t.name = names.new; ctx.refreshBar(); ctx.hint(); } }];
+      if (t.op === 'expand' && t.addTo) return [{ id: 'addto', icon: 'crate', label: $t('toolbar.addTo', { v1: t.addTo.name || 'zone' }), on: true, act: () => { t.op = 'new'; t.zoneId = null; t.addTo = null; t.name = names.new; ctx.refreshBar(); ctx.hint(); } }];
       if (t.op !== 'new') return [];
       if (same.length) {
         const z0 = same[same.length - 1];
-        const add = { id: 'addto', icon: 'crate', label: `Add to ${z0.name || 'zone'}`, on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = `Add to ${z0.name || 'zone'}`; ctx.refreshBar(); ctx.hint(); } };
+        const add = { id: 'addto', icon: 'crate', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } };
         const base = grow || stock ? null : add;
         if (base) return [base];
       }
-      if (grow && cropList.length > 1) return [{ id: 'crop', icon: 'farm', label: (def('plant', t.crop) || { name: 'Crop' }).name, on: true, act: () => { t.crop = cropList[(cropList.findIndex((p) => p.id === t.crop) + 1) % cropList.length].id; ctx.refreshBar(); ctx.hint(); } }];
+      if (grow && cropList.length > 1) return [{ id: 'crop', icon: 'farm', label: (def('plant', t.crop) || { name: $t('toolbar.crop') }).name, on: true, act: () => { t.crop = cropList[(cropList.findIndex((p) => p.id === t.crop) + 1) % cropList.length].id; ctx.refreshBar(); ctx.hint(); } }];
       if (!stock) return [];
       const pre = [{ id: 'preset', icon: 'crate', label: presetName(t.preset), on: true, act: () => { const ps = presets(); t.preset = ps[(ps.findIndex((p) => p.id === t.preset) + 1) % ps.length].id; ctx.refreshBar(); ctx.hint(); } }];
-      if (same.length) { const z0 = same[same.length - 1]; pre.push({ id: 'addto', icon: 'crate', label: `Add to ${z0.name || 'zone'}`, on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = `Add to ${z0.name || 'zone'}`; ctx.refreshBar(); ctx.hint(); } }); }
+      if (same.length) { const z0 = same[same.length - 1]; pre.push({ id: 'addto', icon: 'crate', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } }); }
       return pre;
     };
     const newCmd = (rect) => (stock || t.type === 'dump' ? { t: 'zone', op: 'new', type: t.type, rect: zr(rect), preset: t.preset } : { t: 'zone', op: 'new', type: t.type, rect: zr(rect) });
@@ -382,8 +383,8 @@ export function createTool(spec, ctx) {
     const apply = (rect, erase, start) => {
       if (t.op === 'delete') {
         const z = zoneUnder(start);
-        if (!z) { ctx.toast('Tap a zone to delete it.'); return null; }
-        return ctx.send({ t: 'zone', op: 'delete', zoneId: z }, 'Zone deleted.');
+        if (!z) { ctx.toast($t('toolbar.tapAZoneTo')); return null; }
+        return ctx.send({ t: 'zone', op: 'delete', zoneId: z }, $t('toolbar.zoneDeleted'));
       }
       if (t.op === 'new' && !erase) {
         const r0 = sendOk(newCmd(rect), (r) => { if (r.zoneId) { t.lastZone = r.zoneId; return [{ t: 'zone', op: 'delete', zoneId: r.zoneId }]; } return []; });
@@ -399,7 +400,7 @@ export function createTool(spec, ctx) {
         for (const [z, k] of [...n].sort((a, b) => a[0] - b[0])) if (k > bn) { bn = k; best = z; }
         zid = best || t.lastZone || 0;
       }
-      if (!zid || !s.zones.some((z) => z.id === zid)) { ctx.toast('Start the drag on the zone to change.'); return null; }
+      if (!zid || !s.zones.some((z) => z.id === zid)) { ctx.toast($t('toolbar.startTheDragOn')); return null; }
       const op = erase || t.op === 'shrink' ? 'shrink' : 'expand';
       const zrect = zr(rect);
       return sendOk({ t: 'zone', op, zoneId: zid, rect: zrect }, () => [{ t: 'zone', op: op === 'expand' ? 'shrink' : 'expand', zoneId: zid, rect: zrect }]);
@@ -408,10 +409,10 @@ export function createTool(spec, ctx) {
     t.strokeStart = (a, erase) => { t.stroke = { a, b: a, rect: rectOf(a, a), erase }; };
     t.strokeMove = (b) => { const st = t.stroke; st.b = b; st.rect = rectOf(st.a, b); };
     t.strokeEnd = (cancelled) => { const st = t.stroke; t.stroke = null; if (!cancelled && st) apply(st.rect, st.erase, st.a); };
-    t.label = () => (t.stroke ? `${t.stroke.erase || t.op === 'shrink' ? 'Shrink: ' : ''}${rectLabel(t.stroke.rect)}` : '');
+    t.label = () => (t.stroke ? `${t.stroke.erase || t.op === 'shrink' ? $t('toolbar.shrink') : ''}${rectLabel(t.stroke.rect)}` : '');
     t.preview = () => (t.stroke && t.op !== 'delete' ? { rect: t.stroke.rect, ok: !(t.stroke.erase || t.op === 'shrink') } : null);
     t.overlay = 'zones';
-    t.hintText = () => (t.op === 'new' ? (grow ? `Grow zone: drag over grass or soil. Growers sow ${(def('plant', t.crop) || { name: 'hearthroot' }).name.toLowerCase()}` : stock ? `Stockpile (${presetName(t.preset)}): drag an area` : `${t.name}: drag an area. ${ZONE_HINT[t.type] || ''}`) : t.op === 'delete' ? 'Tap a zone to delete it' : `${t.name}: drag from the zone`);
+    t.hintText = () => (t.op === 'new' ? (grow ? $t('toolbar.growZoneDragOver', { v1: (def('plant', t.crop) || { name: 'hearthroot' }).name.toLowerCase() }) : stock ? $t('toolbar.stockpileDragAnArea', { v1: presetName(t.preset) }) : $t('toolbar.dragAnArea2', { name: t.name, v1: ZONE_HINT[t.type] || '' })) : t.op === 'delete' ? $t('toolbar.tapAZoneTo2') : $t('toolbar.dragFromTheZone', { name: t.name }));
     return t;
   }
 
@@ -440,8 +441,8 @@ export function createTool(spec, ctx) {
         if (c.drafted || c.hp.dead || c.hp.down || c.prio[k] === 0) continue;
         const d = (c.x - tg.at[0]) ** 2 + (c.y - tg.at[1]) ** 2; if (d < bd) { bd = d; col = c; }
       }
-      if (!col) { ctx.toast(`Nobody does ${P.workName} now: give someone a role with it (Colony > Work).`, 'bad'); return null; }
-      return ctx.send({ t: 'prioritise', colId: col.id, target: { id: tg.id, kind: tg.kind }, work: P.work }, `${col.name.split(' ')[0]} will ${P.verb} the ${tg.name.toLowerCase()}.`);
+      if (!col) { ctx.toast($t('toolbar.nobodyDoesNowGive', { workName: P.workName }), 'bad'); return null; }
+      return ctx.send({ t: 'prioritise', colId: col.id, target: { id: tg.id, kind: tg.kind }, work: P.work }, $t('toolbar.willThe', { v1: col.name.split(' ')[0], verb: P.verb, v2: tg.name.toLowerCase() }));
     };
     t.strokeStart = () => { t.stroke = { pan: true }; };
     t.strokeMove = () => {};
@@ -457,16 +458,16 @@ export function createTool(spec, ctx) {
     t.name = V.name;
     if (t.id === 'stairs') {
       const mem = LEVEL_MEM.stairs;
-      const depthLabel = () => `${mem.dir === 'up' ? 'Up' : 'Down'} ${mem.n}`;
+      const depthLabel = () => `${mem.dir === 'up' ? $t('toolbar.up2') : $t('toolbar.down')} ${mem.n}`;
       const plan = (rect) => stackPlan(s, rect, zv(), 'stairs', mem.n + 1, mem.dir);
-      t.row = () => STAIR_DEPTHS.map(([n, dir]) => ({ id: `depth-${dir}-${n}`, label: `${dir === 'up' ? 'Up' : 'Down'} ${n}`, on: mem.n === n && mem.dir === dir, act: () => { mem.n = n; mem.dir = dir; if (t.pending) t.pending.plan = plan(t.pending.rect); ctx.refreshBar(); ctx.hint(); ctx.redraw(); } }));
+      t.row = () => STAIR_DEPTHS.map(([n, dir]) => ({ id: `depth-${dir}-${n}`, label: `${dir === 'up' ? $t('toolbar.up2') : $t('toolbar.down')} ${n}`, on: mem.n === n && mem.dir === dir, act: () => { mem.n = n; mem.dir = dir; if (t.pending) t.pending.plan = plan(t.pending.rect); ctx.refreshBar(); ctx.hint(); ctx.redraw(); } }));
       t.chips = () => [];
       const clamp3 = (a, b) => { const r = rectOf(a, b); return { x0: r.x0, y0: r.y0, x1: Math.min(r.x1, r.x0 + 2), y1: Math.min(r.y1, r.y0 + 2) }; };
       const commit = () => {
         const p = t.pending; if (!p) return null;
         t.pending = null;
         const cmd = { t: 'designate', kind: 'stairs', rect: zr(p.rect), add: true, levels: mem.n + 1, dir: mem.dir };
-        const r = ctx.send(cmd, `Stairs ${depthLabel().toLowerCase()} marked.`);
+        const r = ctx.send(cmd, $t('toolbar.stairsMarked', { v1: depthLabel().toLowerCase() }));
         if (r && r.ok) undoable([{ ...cmd, add: false }]);
         return r;
       };
@@ -478,13 +479,13 @@ export function createTool(spec, ctx) {
       t.label = () => (t.pending ? `${depthLabel()}: ${stackLabel(t.pending.plan)}` : '');
       t.done = () => commit();
       t.draw = (g, view) => { if (t.pending) drawStack(g, view, t.pending); };
-      t.hintText = () => (t.pending ? `Stairs ${depthLabel()}: ${stackLabel(t.pending.plan)}. Done to mark` : V.hint);
+      t.hintText = () => (t.pending ? $t('toolbar.stairsDoneToMark', { v1: depthLabel(), v2: stackLabel(t.pending.plan) }) : V.hint);
       return t;
     }
     // Ramp (the view level) and Channel (Levels, down only): commit on release
     const chan = t.id === 'channel';
     t.row = () => (chan ? levelsRow(false, () => reapply(apply)) : []);
-    t.chips = () => [...(chan ? [levelsChip(false)] : []), { id: 'mode', icon: t.mode === 'add' ? 'plus' : 'minus', label: t.mode === 'add' ? 'Add' : 'Remove', on: t.mode === 'remove', act: () => { t.mode = t.mode === 'add' ? 'remove' : 'add'; ctx.refreshBar(); ctx.hint(); } }];
+    t.chips = () => [...(chan ? [levelsChip(false)] : []), { id: 'mode', icon: t.mode === 'add' ? 'plus' : 'minus', label: t.mode === 'add' ? $t('toolbar.add') : $t('toolbar.remove'), on: t.mode === 'remove', act: () => { t.mode = t.mode === 'add' ? 'remove' : 'add'; ctx.refreshBar(); ctx.hint(); } }];
     function apply(rect, erase) {
       const add = !(erase || t.mode === 'remove');
       const cmd = { t: 'designate', kind: t.id, rect: zr(rect), add };
@@ -499,7 +500,7 @@ export function createTool(spec, ctx) {
     t.strokeStart = (a, erase) => { t.stroke = { a, b: a, rect: rectOf(a, a), erase }; };
     t.strokeMove = (b) => { const st = t.stroke; st.b = b; st.rect = rectOf(st.a, b); };
     t.strokeEnd = (cancelled) => { const st = t.stroke; t.stroke = null; if (!cancelled && st) apply(st.rect, st.erase); };
-    t.label = () => (t.stroke ? `${t.stroke.erase || t.mode === 'remove' ? 'Remove: ' : ''}${chan && t.lv.n > 1 ? stackLabel(stackPlan(s, t.stroke.rect, zv(), 'channel', t.lv.n, 'down')) : rectLabel(t.stroke.rect)}` : '');
+    t.label = () => (t.stroke ? `${t.stroke.erase || t.mode === 'remove' ? $t('toolbar.remove2') : ''}${chan && t.lv.n > 1 ? stackLabel(stackPlan(s, t.stroke.rect, zv(), 'channel', t.lv.n, 'down')) : rectLabel(t.stroke.rect)}` : '');
     t.preview = () => (t.stroke ? { rect: t.stroke.rect, ok: !(t.stroke.erase || t.mode === 'remove') } : null);
     t.hintText = () => V.hint + (chan && t.lv.n > 1 ? ` (${t.lv.n} levels)` : '');
     return t;
@@ -508,18 +509,18 @@ export function createTool(spec, ctx) {
   // ---- paste: a copied room -------------------------------------------------------------------------
   if (t.kind === 'paste') {
     const tm = templateById(s, t.templateId);
-    t.name = tm ? `Paste ${tm.name}` : 'Paste';
+    t.name = tm ? $t('toolbar.paste', { name: tm.name }) : $t('toolbar.paste2');
     t.rot = 0;
-    t.chips = () => [{ id: 'rotate', label: 'Rotate', icon: 'rotate', on: false, act: () => { t.rot = (t.rot + 1) & 3; if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } }];
+    t.chips = () => [{ id: 'rotate', label: $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = (t.rot + 1) & 3; if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } }];
     const at = (tile) => { const a = pasteAnchor(tm, tile, t.rot); return { tile, ...a, plan: pastePlan(s, tm, a.x, a.y, t.rot, zv()) }; };
     const put = (tile) => { const g0 = at(tile); if (!g0.plan.ok) { ctx.toast(g0.plan.why, 'bad'); return null; } return sendOk(pasteCommand(tm, g0.x, g0.y, t.rot, zv()), deconIds); };
     t.tap = (tile) => { t.ghost = null; put(tile); };
     t.strokeStart = (a) => { t.stroke = { single: true }; t.ghost = at(a); };
     t.strokeMove = (b) => { t.ghost = at(b); };
     t.strokeEnd = (cancelled) => { const g0 = t.ghost; t.ghost = null; t.stroke = null; if (!cancelled && g0) put(g0.tile); };
-    t.label = () => (t.ghost ? `${t.ghost.plan.n} of ${t.ghost.plan.cells.length} parts fit` : '');
+    t.label = () => (t.ghost ? $t('toolbar.ofPartsFit', { n: t.ghost.plan.n, length: t.ghost.plan.cells.length }) : '');
     t.draw = (g, view) => { if (t.ghost) for (const c of t.ghost.plan.cells) for (const i of c.tiles) tileBox(g, view, i, c.ok ? (c.wall ? WALL_FILL : OK_FILL) : BAD_FILL, c.ok ? OK_LINE : BAD_LINE); };
-    t.hintText = () => (tm ? `${t.name}: tap or drag to place. Rotate turns it` : 'That room template is gone');
+    t.hintText = () => (tm ? $t('toolbar.tapOrDragTo2', { name: t.name }) : $t('toolbar.thatRoomTemplateIs'));
     return t;
   }
   throw new Error(`toolbar: unknown tool kind ${t.kind}`);

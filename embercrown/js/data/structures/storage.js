@@ -31,5 +31,18 @@ export const DATA = {
       text: 'Four stacks of valuables. Thieves need three times as long to open it.' },
     { id: 'icehouse', name: 'Ice house', cat: 'storage', kind: 'construct', size: [3, 3], cost: { block: 120 }, work: 480, hp: 800, band: 'village', tech: 'masonry2', needs: ['underground'],
       flags: ['storage', 'shell'], store: { stacks: 12, cats: ['food'], rotPct: 0 }, art: 'house', stage: '2', text: 'Dug deep and packed cold: food in it never rots.' },
+    // ---- W6.6 (EMBERCROWN-WORLD.md 5 P2 row 18): mine-cart lines (js/game/work/carts.js, E). A line is a run of
+    // track, ramp track, stop and cart pieces, one per tile; people walk over every piece. The cart's tile is its
+    // home: it loads stacks lying within 2 tiles of it and runs them to a stop whose stockpile (within 2 tiles of
+    // the stop) takes them, `cap` stacks a trip. A ramp track beside a dug ramp carries the line up or down a level.
+    { id: 'track', name: 'Cart track', cat: 'storage', kind: 'construct', size: [1, 1], cost: { wood: 2 }, work: 8, hp: 60, band: 'hamlet',
+      flags: ['flammable'], art: 'chev', stage: '2', text: 'Wooden rails for a mine cart. People walk over them.' },
+    { id: 'ramptrack', name: 'Ramp track', cat: 'storage', kind: 'construct', size: [1, 1], cost: { wood: 4 }, work: 12, hp: 60, band: 'hamlet',
+      flags: ['flammable'], art: 'up', stage: '2', text: 'Lay it beside a dug ramp: the line goes up or down the ramp.' },
+    { id: 'cartstop', name: 'Cart stop', cat: 'storage', kind: 'construct', size: [1, 1], cost: { wood: 4, block: 2 }, work: 20, hp: 120, band: 'hamlet',
+      art: 'beacon', stage: '2', text: 'Part of a line. Carts unload here into a stockpile within 2 tiles.' },
+    { id: 'minecart', name: 'Mine cart', cat: 'storage', kind: 'construct', size: [1, 1], cost: { wood: 16, 'ingot:iron': 4 }, work: 60, hp: 200, band: 'hamlet',
+      cap: 10, flags: ['flammable'], art: 'wheel', stage: '2',
+      text: 'Part of a line. Loads up to 10 stacks lying within 2 tiles and takes them to a stop with room.' },
   ],
 };

@@ -438,12 +438,12 @@ export class LightLayer {
 
   /** Hollow rims and eyes, after the darkness so they are never darkened (roguelite drawEmissive). */
   drawEmissive(g, view, sky) {
-    const E = SP.EMIS;
-    if (!E.length) return;
+    const E = SP.EMIS, n = SP.emisLen();
+    if (!n) return;
     const a = Math.min(1, 0.2 + 0.8 * Math.max(0, (3 - sky) / (3 - NIGHT_AMB)));
     g.globalCompositeOperation = 'lighter';
     g.globalAlpha = a;
-    for (let i = 0; i < E.length; i += SP.EMIS_N) {
+    for (let i = 0; i < n; i += SP.EMIS_N) {
       const rim = E[i + 1], dx = E[i + 2], dy = E[i + 3], k = E[i + 6];
       if (dx > view.x1 || dy > view.y1 || dx + E[i + 4] < view.x0 || dy + E[i + 5] < view.y0) continue;
       if (rim.m !== undefined) g.drawImage(rim.c, dx - rim.m, dy - rim.m, rim.w, rim.h); // a pixel rim (art/pixel.js pixelRim)

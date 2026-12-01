@@ -28,10 +28,10 @@ const urlShell = () => { try { return typeof location !== 'undefined' && new URL
 export const SHELL2_ON = FLAGS.SHELL2 === true || urlShell();
 
 
-export const PEOPLE_VIEWS = Object.freeze(['List', 'Grid', 'Schedule']);
+export const PEOPLE_VIEWS = Object.freeze([t('peopleui.list'), t('peopleui.grid'), t('peopleui.schedule')]);
 export const PEOPLE_FILTERS = Object.freeze(['all', 'soldiers', 'children', 'visitors', 'animals']);
 /** UI memory (never saved): the last view and filter, so a second visit opens where the first left off. */
-const mem = { view: 'List', filter: 'all' };
+const mem = { view: t('peopleui.list'), filter: 'all' };
 
 const alive = (s) => s.col.filter((c) => c && !(c.hp && c.hp.dead));
 /** Soldiers: the Soldier role (first or second) or a squad member. */
@@ -109,17 +109,17 @@ function personRow(ctx, c) {
   const who = h('button.ec-person', { type: 'button', 'data-act': 'person', 'data-col': String(c.id), 'aria-label': t('people.find', { name: c.name }) }, ctx.portrait(c, 36), h('span.ec-person-n', { text: first }));
   onTap(who, () => { ctx.closeSheet(); ctx.select({ kind: 'colonist', id: c.id }); ctx.centerOn(c.x, c.y); });
   const open = h('button.ec-ibtn', { type: 'button', 'data-act': 'person-open', 'data-col': String(c.id), 'aria-label': t('people.open', { name: c.name }), html: icon('chev') });
-  onTap(open, () => pushColonist(ctx, c, 'Skills'));
+  onTap(open, () => pushColonist(ctx, c, t('peopleui.skills')));
   let job = '';
   try { job = jobText(c); } catch (_) { job = ''; }
   // as the peek card says it (peek.js peekJob; not imported: peek.js reaches sheet.js, a cycle at load)
-  if (job === 'Idle: no role work' && c.role && c.role[0] && !c.custom && roleName(c.role[0]) !== 'None') job = `Idle: no ${roleName(c.role[0])} work`;
+  if (job === 'Idle: no role work' && c.role && c.role[0] && !c.custom && roleName(c.role[0]) !== 'None') job = t('peopleui.idleNoWork', { v1: roleName(c.role[0]) });
   const sk = topSkills(c);
   return h('div.ec-prow', { 'data-col': String(c.id) }, who, roleChips(ctx, c), open,
     h('p.ec-row-help', { style: { flex: '1 0 100%', margin: '0 0 2px', paddingLeft: '44px', boxSizing: 'border-box' }, text: [job, sk].filter(Boolean).join(' · ') }));
 }
 /** The colonist inside the People sheet (pushed, so Back returns to the roster). */
-export function pushColonist(ctx, c, tab = 'Skills') {
+export function pushColonist(ctx, c, tab = t('peopleui.skills')) {
   ctx.select({ kind: 'colonist', id: c.id }, false, true);
   const nav = (dir) => {
     const list = alive(ctx.s), k = list.indexOf(c), nx = list[(k + dir + list.length) % list.length];
@@ -157,13 +157,13 @@ function animalRows(el, ctx) {
 }
 
 // ---- Work: roles or the grid (10.4; moved from colonyui.js) ----------------------------------------------
-const PAGES = [['Labour', ['haul', 'chop', 'mine', 'build', 'grow']], ['Make', ['cook', 'smith', 'craft', 'tailor', 'art']], ['Care', ['care', 'animals', 'lore']]];
+const PAGES = [[t('peopleui.labour'), ['haul', 'chop', 'mine', 'build', 'grow']], [t('peopleui.make'), ['cook', 'smith', 'craft', 'tailor', 'art']], [t('peopleui.care'), ['care', 'animals', 'lore']]];
 const WORK_ICON = { haul: 'crate', chop: 'axe', mine: 'pick', build: 'hammer', grow: 'farm', cook: 'food', smith: 'sword', craft: 'saw', tailor: 'banner', art: 'relic', care: 'heart', animals: 'pop', lore: 'book' };
 /** The old Colony > Work tab: Roles | Grid, then the role list or the grid. */
 export function workTab(el, ctx, ui) {
   const adv = ui.grid !== null ? ui.grid : !!(ctx.settings && ctx.settings().advancedGrid);
-  const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': 'Work view' });
-  for (const [label, v] of [['Roles', false], ['Grid', true]]) {
+  const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('peopleui.workView') });
+  for (const [label, v] of [[t('peopleui.roles'), false], [t('peopleui.grid'), true]]) {
     const b = h('button.ec-seg-b' + (adv === v ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': adv === v ? 'true' : 'false', 'data-act': 'work-' + (v ? 'grid' : 'roles'), text: label });
     onTap(b, () => { ui.grid = v; ctx.refreshSheet(); });
     seg.append(b);
@@ -175,7 +175,7 @@ export function workTab(el, ctx, ui) {
 /** The work grid: pages of up to 5 work types, a row per colonist; tap cycles 1-4 and off. */
 export function gridView(el, ctx, ui) {
   if (ui.page >= PAGES.length) ui.page = 0;
-  const pg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': 'Work types' });
+  const pg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('peopleui.workTypes') });
   PAGES.forEach(([label], k) => {
     const b = h('button.ec-seg-b' + (ui.page === k ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': ui.page === k ? 'true' : 'false', 'data-act': 'grid-page-' + k, text: label });
     onTap(b, () => { ui.page = k; ctx.refreshSheet(); });
@@ -188,7 +188,7 @@ export function gridView(el, ctx, ui) {
   for (const w of works) {
     const d = def('worktype', w) || { name: w };
     const b = h('button.ec-wh', { type: 'button', role: 'columnheader', 'data-act': 'grid-head-' + w, 'aria-label': d.name, html: icon(WORK_ICON[w] || 'gear') });
-    onTap(b, () => { ui.sort = ui.sort === w ? null : w; ctx.toast(`${d.name}${ui.sort ? ': sorted by skill' : ''}.`); ctx.refreshSheet(); });
+    onTap(b, () => { ui.sort = ui.sort === w ? null : w; ctx.toast(`${d.name}${ui.sort ? t('peopleui.sortedBySkill') : ''}.`); ctx.refreshSheet(); });
     head.append(b);
   }
   grid.append(head);
@@ -196,15 +196,15 @@ export function gridView(el, ctx, ui) {
   if (ui.sort) { const k = WORK_IDS.indexOf(ui.sort); rows = rows.slice().sort((a, b) => b.cells[k].lvl - a.cells[k].lvl || a.colId - b.colId); }
   for (const r of rows) {
     const c = ctx.s.col.find((x) => x.id === r.colId);
-    const row = h('div.ec-wrow', { role: 'row' }, h('span.ec-wname', null, ctx.portrait(c, 32), h('span', { text: r.name.split(' ')[0] }), r.custom ? h('i.ec-wcustom', { 'aria-label': 'Custom', text: '*' }) : null));
+    const row = h('div.ec-wrow', { role: 'row' }, h('span.ec-wname', null, ctx.portrait(c, 32), h('span', { text: r.name.split(' ')[0] }), r.custom ? h('i.ec-wcustom', { 'aria-label': t('peopleui.custom'), text: '*' }) : null));
     for (const w of works) {
       const k = WORK_IDS.indexOf(w), cell = r.cells[k];
       const b = h('button.ec-wcell' + (cell.off ? '.off' : '') + (cell.p === 1 ? '.p1' : cell.p === 4 ? '.p4' : ''), {
-        type: 'button', role: 'gridcell', 'data-act': `prio-${w}`, 'data-col': String(r.colId), 'aria-label': `${r.name} ${w}: ${cell.off ? 'ruled out' : cell.p ? 'priority ' + cell.p : 'off'}`, 'aria-disabled': cell.off ? 'true' : null,
+        type: 'button', role: 'gridcell', 'data-act': `prio-${w}`, 'data-col': String(r.colId), 'aria-label': `${r.name} ${w}: ${cell.off ? t('peopleui.ruledOut') : cell.p ? 'priority ' + cell.p : 'off'}`, 'aria-disabled': cell.off ? 'true' : null,
       }, h('b', { text: cell.off ? '' : cell.p ? String(cell.p) : '' }), h('span.ec-wbar', null, h('i', { style: { width: Math.round((cell.lvl / 20) * 100) + '%' } })),
       cell.passion ? h('span.ec-wpass', { html: icon('flame') + (cell.passion > 1 ? icon('flame') : '') }) : null);
       const set = (p) => { ctx.send({ t: 'prio', colId: r.colId, work: w, p }); ctx.refreshSheet(); };
-      onTap(b, () => (cell.off ? ctx.toast(`${r.name.split(' ')[0]}'s past rules out ${(def('worktype', w) || { name: w }).name.toLowerCase()}.`) : set(cell.p === 0 ? 1 : cell.p >= 4 ? 0 : cell.p + 1)), {
+      onTap(b, () => (cell.off ? ctx.toast(t('peopleui.sPastRulesOut', { v1: r.name.split(' ')[0], v2: (def('worktype', w) || { name: w }).name.toLowerCase() })) : set(cell.p === 0 ? 1 : cell.p >= 4 ? 0 : cell.p + 1)), {
         longpress: () => { if (!cell.off) prioPicker(ctx, r, w, set); },
       });
       row.append(b);
@@ -217,19 +217,19 @@ function prioPicker(ctx, r, w, set) {
   ctx.openSheet(`${r.name.split(' ')[0]}: ${(def('worktype', w) || { name: w }).name}`, (el) => {
     const grid = h('div.ec-grid');
     const opt = (label, act, fn) => { const b = h('button.ec-card', { type: 'button', 'data-act': act }, h('span.ec-card-ic', { html: icon('check') }), h('span.ec-card-n', { text: label })); onTap(b, () => { fn(); ctx.back(); }); grid.append(b); };
-    for (const p of [1, 2, 3, 4]) opt(`Priority ${p}`, 'pick-' + p, () => set(p));
-    opt('Off', 'pick-off', () => set(0));
-    opt('Whole row', 'pick-row', () => { const p = r.cells[WORK_IDS.indexOf(w)].p || 3; for (const c of r.cells) if (!c.off) ctx.send({ t: 'prio', colId: r.colId, work: c.work, p }, null, true); });
-    opt('Whole column', 'pick-col', () => { const p = r.cells[WORK_IDS.indexOf(w)].p || 3; for (const c of ctx.s.col) if (!c.hp.dead) ctx.send({ t: 'prio', colId: c.id, work: w, p }, null, true); });
+    for (const p of [1, 2, 3, 4]) opt(t('peopleui.priority', { p }), 'pick-' + p, () => set(p));
+    opt(t('peopleui.off'), 'pick-off', () => set(0));
+    opt(t('peopleui.wholeRow'), 'pick-row', () => { const p = r.cells[WORK_IDS.indexOf(w)].p || 3; for (const c of r.cells) if (!c.off) ctx.send({ t: 'prio', colId: r.colId, work: c.work, p }, null, true); });
+    opt(t('peopleui.wholeColumn'), 'pick-col', () => { const p = r.cells[WORK_IDS.indexOf(w)].p || 3; for (const c of ctx.s.col) if (!c.hp.dead) ctx.send({ t: 'prio', colId: c.id, work: w, p }, null, true); });
     el.append(grid);
   }, { back: true });
 }
 
 // ---- Schedule (5.2; moved from colonyui.js) ---------------------------------------------------------------
-const SCH = [['Sleep', SCHED.SLEEP, 'sleep'], ['Work', SCHED.WORK, 'work'], ['Joy', SCHED.JOY, 'joy'], ['Any', SCHED.ANY, 'any']];
+const SCH = [[t('peopleui.sleep'), SCHED.SLEEP, 'sleep'], [t('peopleui.work'), SCHED.WORK, 'work'], [t('peopleui.joy'), SCHED.JOY, 'joy'], [t('peopleui.any'), SCHED.ANY, 'any']];
 const SCH_CLASS = ['sleep', 'work', 'joy', 'any'];
 function strip(sched) {
-  const st = h('span.ec-sched', { role: 'img', 'aria-label': 'Schedule' });
+  const st = h('span.ec-sched', { role: 'img', 'aria-label': t('peopleui.schedule') });
   for (let k = 0; k < 24; k++) st.append(h('i.' + SCH_CLASS[sched[k] | 0]));
   return st;
 }
@@ -240,17 +240,17 @@ export function scheduleTab(el, ctx) {
     if (c.hp.dead) continue;
     const name = scheduleName(c.sched);
     const preset = SCHEDULES.find((p) => p.id === name);
-    const b = h('button.ec-srow', { type: 'button', 'data-act': 'sched-edit', 'data-col': String(c.id), 'aria-label': `${c.name}: ${preset ? preset.name : 'Custom'} schedule. Edit` },
-      h('span.ec-srow-n', null, h('b', { text: c.name.split(' ')[0] }), h('span', { text: preset ? preset.name : 'Custom' })), strip(c.sched));
+    const b = h('button.ec-srow', { type: 'button', 'data-act': 'sched-edit', 'data-col': String(c.id), 'aria-label': t('peopleui.scheduleEdit', { name: c.name, v1: preset ? preset.name : t('peopleui.custom') }) },
+      h('span.ec-srow-n', null, h('b', { text: c.name.split(' ')[0] }), h('span', { text: preset ? preset.name : t('peopleui.custom') })), strip(c.sched));
     onTap(b, () => scheduleEditor(ctx, c));
     el.append(b);
   }
   // one tap for everyone
-  el.append(h('h3.ec-sub', { text: 'Everyone' }));
+  el.append(h('h3.ec-sub', { text: t('peopleui.everyone') }));
   const grid = h('div.ec-grid');
   for (const p of SCHEDULES) {
     const b = h('button.ec-card', { type: 'button', 'data-act': 'sched-all-' + p.id }, h('span.ec-card-ic', { html: icon(p.id === 'night' ? 'moon' : 'sun') }), h('span.ec-card-n', { text: p.name }), h('span.ec-card-sub', { text: p.text }));
-    onTap(b, () => { const hrs = Array.from(schedulePreset(p.id)); for (const c of s.col) if (!c.hp.dead) ctx.send({ t: 'sched', colId: c.id, hours: hrs }, null, true); ctx.toast(`Everyone: ${p.name}.`); ctx.refreshSheet(); });
+    onTap(b, () => { const hrs = Array.from(schedulePreset(p.id)); for (const c of s.col) if (!c.hp.dead) ctx.send({ t: 'sched', colId: c.id, hours: hrs }, null, true); ctx.toast(t('peopleui.everyone2', { name: p.name })); ctx.refreshSheet(); });
     grid.append(b);
   }
   el.append(grid);
@@ -258,31 +258,31 @@ export function scheduleTab(el, ctx) {
 /** The hour editor: presets, a brush and the 24 hours as a 6 x 4 grid of 44 pt cells. */
 export function scheduleEditor(ctx, c) {
   const st = { brush: SCHED.WORK };
-  ctx.openSheet(`${c.name.split(' ')[0]}: schedule`, (el) => {
+  ctx.openSheet(t('peopleui.schedule2', { v1: c.name.split(' ')[0] }), (el) => {
     const send = (hrs, ok) => { ctx.send({ t: 'sched', colId: c.id, hours: hrs }, ok); ctx.refreshSheet(); };
-    const pre = h('div.ec-seg', { role: 'group', 'aria-label': 'Presets' });
+    const pre = h('div.ec-seg', { role: 'group', 'aria-label': t('peopleui.presets') });
     const name = scheduleName(c.sched);
     for (const p of SCHEDULES) {
       const b = h('button.ec-seg-b' + (name === p.id ? '.on' : ''), { type: 'button', 'data-act': 'sched-' + p.id, text: p.name });
       onTap(b, () => send(Array.from(schedulePreset(p.id)), `${c.name.split(' ')[0]}: ${p.name}.`));
       pre.append(b);
     }
-    el.append(h('h3.ec-sub', { text: 'Presets' }), pre, h('h3.ec-sub', { text: 'Paint hours with' }));
-    const brush = h('div.ec-seg', { role: 'radiogroup', 'aria-label': 'Brush' });
+    el.append(h('h3.ec-sub', { text: t('peopleui.presets') }), pre, h('h3.ec-sub', { text: t('peopleui.paintHoursWith') }));
+    const brush = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('peopleui.brush') });
     for (const [n, v, cl] of SCH) {
       const b = h('button.ec-seg-b.ec-brush-' + cl + (st.brush === v ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': st.brush === v ? 'true' : 'false', 'data-act': 'brush-' + cl, text: n });
       onTap(b, () => { st.brush = v; ctx.refreshSheet(); });
       brush.append(b);
     }
     el.append(brush);
-    const hours = h('div.ec-hours', { role: 'grid', 'aria-label': 'Hours' });
+    const hours = h('div.ec-hours', { role: 'grid', 'aria-label': t('peopleui.hours') });
     for (let k = 0; k < 24; k++) {
       const v = c.sched[k] | 0;
       const b = h('button.ec-hour.' + SCH_CLASS[v], { type: 'button', role: 'gridcell', 'data-act': 'hour-' + k, 'aria-label': `${String(k).padStart(2, '0')}:00 ${SCH[v][0]}` }, h('b', { text: String(k).padStart(2, '0') }), h('span', { text: SCH[v][0] }));
       onTap(b, () => { const hrs = Array.from(c.sched); hrs[k] = st.brush === v ? (v + 1) % 4 : st.brush; send(hrs); });
       hours.append(b);
     }
-    el.append(hours, h('p.ec-note', { text: 'Tap an hour to paint it with the brush (tap again to cycle). Night owls like Night watch.' }));
+    el.append(hours, h('p.ec-note', { text: t('peopleui.tapAnHourTo') }));
   }, { back: true });
 }
 

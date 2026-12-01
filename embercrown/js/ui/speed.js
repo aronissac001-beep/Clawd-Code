@@ -4,6 +4,7 @@
 // greyed with its reason while blocked (D3). Speed is not sim state: the shell owns it.
 import { h } from './kit.js';
 import { SIZES } from './layout.js';
+import { t } from './strings.js';
 
 export const SPEED_STEPS = Object.freeze([1, 2, 3, 5]);
 /** The speed button's face: "II" when paused (speed 0), else "1x", "2x", "3x" or "5x". */
@@ -19,14 +20,14 @@ export class SpeedButton {
   constructor(host, opt) {
     this.opt = opt;
     this.last = 1;                     // the speed a tap resumes to
-    this.btn = h('button.ec-speed', { type: 'button', 'data-act': 'speed', 'aria-label': 'Speed' });
+    this.btn = h('button.ec-speed', { type: 'button', 'data-act': 'speed', 'aria-label': t('speed.speed') });
     this.face = h('span.ec-speed-face', { style: { fontSize: '18px', fontWeight: '700', letterSpacing: '0.02em', fontVariantNumeric: 'tabular-nums' } });
     this.btn.append(this.face);
     host.append(this.btn);
     this.scrim = h('div.ec-fan-scrim', { hidden: true });
-    this.fan = h('div.ec-fan', { hidden: true, role: 'menu', 'aria-label': 'Game speed' });
+    this.fan = h('div.ec-fan', { hidden: true, role: 'menu', 'aria-label': t('speed.gameSpeed') });
     this.items = SPEED_STEPS.map((v) => {
-      const b = h('button.ec-fan-btn', { type: 'button', role: 'menuitem', 'data-speed': String(v), 'aria-label': `${v}x speed` }, h('span', { text: `${v}x` }));
+      const b = h('button.ec-fan-btn', { type: 'button', role: 'menuitem', 'data-speed': String(v), 'aria-label': t('speed.xSpeed', { v }) }, h('span', { text: `${v}x` }));
       b.addEventListener('pointerup', (e) => { if (!this.dragging) { e.stopPropagation(); this.choose(v); } });
       this.fan.append(b);
       return b;
@@ -104,7 +105,7 @@ export class SpeedButton {
   choose(v) {
     const why = this.opt.blocked ? this.opt.blocked(v) : null;
     this.close();
-    if (why) { this.opt.toast && this.opt.toast(`5x is not available: ${why}`); return; }
+    if (why) { this.opt.toast && this.opt.toast(t('speed.5xIsNotAvailable', { why })); return; }
     this.last = v; this.opt.set(v); this.render();
   }
   toggle() {
@@ -117,7 +118,7 @@ export class SpeedButton {
     // the face shows the state in words (W0.2, EMBERCROWN-WORLD.md 8.1, 11 item 5): "II" paused, else "1x" ... "5x"
     this.face.textContent = speedFace(v);
     this.btn.classList.toggle('paused', v === 0);
-    this.btn.setAttribute('aria-label', v === 0 ? `Paused (tap to resume at ${shown}x, hold for speeds)` : `Speed ${v}x (tap to pause, hold for speeds)`);
+    this.btn.setAttribute('aria-label', v === 0 ? t('speed.pausedTapToResume', { shown }) : t('speed.speedXTapTo', { v }));
     this.btn.dataset.speed = String(v);
   }
 }

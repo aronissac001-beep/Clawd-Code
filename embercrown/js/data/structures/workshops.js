@@ -111,5 +111,34 @@ export const DATA = {
       flags: ['flammable'], mods: [{ key: 'learn.melee', op: 'pct', value: 50, when: 'here' }, { key: 'learn.archery', op: 'pct', value: 50, when: 'here' }],
       art: 'sword', stage: '2', text: 'Soldiers spar and shoot at butts in their joy hours: Melee and Archery at half speed.' },
     ...addonRows,
+    // ---- W6.2a (EMBERCROWN-WORLD.md 5 P2 row 13, append only): four chain workshops. Their art is drawn by kit2.js
+    // (CHAIN_ARTS: struct.<id>); the icon stands in until keys.js registers the keys. Their smart default bills start
+    // each chain from wood, which every region has (js/data/recipes.js W6.2a).
+    { id: 'dyer', name: 'Dyer\'s vats', cat: 'workshops', kind: 'construct', size: [2, 2], cost: { wood: 40, block: 10 }, work: 120, hp: 200, band: 'hamlet', tech: 'weaving',
+      workbench: { workType: 'tailor', autoBills: [{ recipe: 'boil_bark', mode: 'until', n: 4 }] }, beauty: -1, flags: ['flammable'], art: 'crate', stage: '2',
+      text: 'Woad, madder, herbs and bark steep into dyes; dyed cloth makes finer clothes. Felt from wool and soap.' },
+    { id: 'apiary', name: 'Apiary', cat: 'workshops', kind: 'construct', size: [2, 2], cost: { wood: 50 }, work: 90, hp: 150, band: 'hamlet', tech: 'husbandry',
+      workbench: { workType: 'cook', autoBills: [{ recipe: 'build_hiveframe', mode: 'until', n: 4 }, { recipe: 'set_frames', mode: 'until', n: 8 }, { recipe: 'press_comb', mode: 'until', n: 20 }] },
+      beauty: 1, flags: ['flammable'], art: 'farm', stage: '2', text: 'Comb frames go out to the hives and come back full in three days: honey and beeswax.' },
+    { id: 'chandler', name: 'Chandler\'s bench', cat: 'workshops', kind: 'construct', size: [2, 1], cost: { wood: 40 }, work: 90, hp: 150, band: 'hamlet', tech: 'herbalism',
+      workbench: { workType: 'craft', autoBills: [{ recipe: 'make_splints', mode: 'until', n: 12 }] }, flags: ['flammable'], art: 'flame', stage: '2',
+      text: 'Candles from tallow or wax, rushlights and splints, tapers for the shrines, hand lamps and wax figures.' },
+    { id: 'soapworks', name: 'Soapworks', cat: 'workshops', kind: 'construct', size: [2, 2], cost: { block: 30, wood: 20 }, work: 150, hp: 300, band: 'hamlet', tech: 'herbalism',
+      heat: 30, workbench: { workType: 'craft', autoBills: [{ recipe: 'burn_ash', mode: 'until', n: 10 }, { recipe: 'calcine_potash', mode: 'until', n: 4 }] }, beauty: -2, art: 'heart', stage: '2',
+      text: 'Ash, lye and fat boil into soap; a hold with a soapworks breathes cleaner air. Potash for the glassworks.' },
+    // ---- W6.2b (EMBERCROWN-WORLD.md 5 P2 row 13, append only): four more chain workshops.
+    // Art: kit2.js CHAIN_ARTS (struct.<id>). Default bills start each chain from wood (js/data/recipes.js W6.2b).
+    { id: 'papermill', name: 'Papermill', cat: 'workshops', kind: 'construct', size: [2, 2], cost: { wood: 50, block: 10 }, work: 120, hp: 200, band: 'hamlet', tech: 'weaving',
+      workbench: { workType: 'craft', autoBills: [{ recipe: 'pulp_wood', mode: 'until', n: 6 }, { recipe: 'couch_paper', mode: 'until', n: 24 }] }, beauty: -1, flags: ['flammable'],
+      art: 'book', stage: '2', text: 'Wood, reed fibre or rags to pulp, pulp to paper; ink from soot. Books copied on paper take less work.' },
+    { id: 'saltworks', name: 'Saltworks', cat: 'workshops', kind: 'construct', size: [2, 2], cost: { block: 30, 'ingot:iron': 4 }, work: 150, hp: 300, band: 'hamlet', tech: 'smokehouse',
+      heat: 30, workbench: { workType: 'cook', autoBills: [{ recipe: 'boil_brine', mode: 'until', n: 20 }] }, beauty: -1, art: 'stone', stage: '2',
+      text: 'A brine pump and boiling pans: salt, then salt meat and fish that keep for months.' },
+    { id: 'cooper', name: 'Cooper\'s bench', cat: 'workshops', kind: 'construct', size: [2, 1], cost: { wood: 40 }, work: 90, hp: 150, band: 'hamlet', tech: 'brewing',
+      workbench: { workType: 'craft', autoBills: [{ recipe: 'rive_staves', mode: 'until', n: 16 }, { recipe: 'bend_withies', mode: 'until', n: 4 }, { recipe: 'raise_barrel', mode: 'until', n: 2 }] },
+      flags: ['flammable'], art: 'crate', stage: '2', text: 'Staves and hoops to barrels: a cask with a barrel makes nine drinks.' },
+    { id: 'luthier', name: 'Instrument maker', cat: 'workshops', kind: 'construct', size: [2, 1], cost: { wood: 40 }, work: 90, hp: 150, band: 'hamlet', tech: 'carpentry',
+      workbench: { workType: 'art', autoBills: [{ recipe: 'cut_pipes', mode: 'until', n: 1 }] }, beauty: 1, flags: ['flammable'], art: 'trophy', stage: '2',
+      text: 'Pipes, drums, flutes, fiddles, harps and horns: music for the hall and better festivals.' },
   ],
 };

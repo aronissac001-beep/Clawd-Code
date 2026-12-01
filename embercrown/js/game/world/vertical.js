@@ -156,3 +156,41 @@ export function skyZAt(s, i) {
   }
   return sky;
 }
+
+// ---- Track ramps (EMBERCROWN-WORLD.md 5 P2 row 18, 11 item 18; step W6.6) ----------------------------
+// A cart line climbs a level through a dug ramp. The ramp voxel itself takes no building (ramps are not
+// buildable ground), so the line runs: a ramp track on the floor beside the foot of a ramp (TER.RAMP at z),
+// up the ramp, and on from the floor beside its top (the RAMP_TOP voxel at z + 1). rampLinks is symmetric:
+// j is in rampLinks(s, i) exactly when i is in rampLinks(s, j). carts.js (E) joins two line pieces through
+// the ramp when either one is a ramp track. Pure reads.
+const P4 = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const near4 = (i, fn) => {
+  const x = i % W, y = ((i % PLANE) / W) | 0, z = (i / PLANE) | 0;
+  for (const [dx, dy] of P4) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H) fn(z * PLANE + ny * W + nx); }
+};
+/** The ramps beside voxel i a cart can take: [{ r, up }] (up: a RAMP at i's level; else a RAMP_TOP over one). */
+export function rampsBeside(s, i) {
+  const t = s.L.terrain, out = [];
+  near4(i, (r) => {
+    if (t[r] === TER.RAMP && upOK(t, r)) out.push({ r, up: true });
+    else if (t[r] === TER.RAMP_TOP && downOK(t, r)) out.push({ r, up: false });
+  });
+  return out;
+}
+/**
+ * The voxels a line piece at i reaches through a ramp beside it: the floor around the far end of each ramp
+ * (around the RAMP_TOP above a RAMP at i's level, or around the RAMP below a RAMP_TOP at i's level), in a
+ * fixed order (ramps N, E, S, W; then their sides N, E, S, W). The ramp's own voxels are never in it.
+ */
+export function rampLinks(s, i) {
+  const out = [];
+  for (const { r, up } of rampsBeside(s, i)) {
+    const far = up ? r + PLANE : r - PLANE;
+    near4(far, (j) => { if (j !== i && !out.includes(j)) out.push(j); });
+  }
+  return out;
+}
+/** Why a ramp track cannot be laid on voxel i (null when it can): it needs a usable ramp beside it. */
+export function rampTrackWhy(s, i) {
+  return rampsBeside(s, i).length ? null : 'lay it beside the foot or the top of a ramp';
+}

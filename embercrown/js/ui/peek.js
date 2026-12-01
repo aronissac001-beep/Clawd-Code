@@ -11,7 +11,7 @@
 // Stage Z1 (EMBERCROWN-FORTRESS.md 4.2, 4.3): with levels the colonist line names the level ("Mining granite ·
 // -5 Middle", the HUD's level words) and a stair or ramp tile offers Go up / Go down (the view follows).
 import { h, icon, onTap } from './kit.js';
-import { t } from './strings.js';
+import { t, t as $t } from './strings.js';
 import { W, PLANE, TER, TER_NAMES, TER_MINEABLE, DESIG, idx } from '../game/core/grid.js';
 import { def, all, structDef, hasFlag } from '../game/core/content.js';
 import { FIX, WORK_IDS } from '../game/core/schema.js';
@@ -41,16 +41,16 @@ export function roomWord(s, i) {
   return `${r ? r.name : inf.role}, ${t ? t.name : inf.tier}`;
 }
 const burning = (s, i) => { const f = s.colony.world && s.colony.world.fire; return !!f && f.some((e) => e[0] === i); };
-const GATE_WORD = ['Closed', 'Held open', 'Locked'];
+const GATE_WORD = [$t('peek.closed'), $t('peek.heldOpen'), $t('peek.locked')];
 
 const MAT = (m) => (m ? (def('material', m) || { name: m }).name : '');
 const ITEM = (k) => (def('item', k) || { name: k }).name;
-const QUALITY = ['Awful', 'Plain', 'Fine', 'Superior', 'Masterwork', 'Legendary', 'Legendary'];
+const QUALITY = [$t('peek.awful'), $t('peek.plain'), $t('peek.fine'), $t('peek.superior'), $t('peek.masterwork'), $t('peek.legendary'), $t('peek.legendary')];
 
 /** "Granite wall", "Wooden door", "Mason's bench": the material leads only for walls, doors and floors. */
 export function bldName(b, d) {
   if (!b.mat || d.cat !== 'walls' || d.kind === 'furniture') return d.name;
-  const m = b.mat === 'wood' ? 'Wooden' : MAT(b.mat);
+  const m = b.mat === 'wood' ? $t('peek.wooden') : MAT(b.mat);
   return `${m} ${d.name.charAt(0).toLowerCase()}${d.name.slice(1)}`;
 }
 
@@ -59,21 +59,21 @@ export function buildingStatus(s, b) {
   if (b.st === 'bp' || b.st === 'frame') {
     const need = b.need || {}, got = b.got || {};
     const left = Object.keys(need).sort().map((k) => { const n = (need[k] | 0) - (got[k] | 0); return n > 0 ? `${ITEM(k.split(':')[0])} ${n}` : null; }).filter(Boolean);
-    if (!left.length) return b.st === 'frame' ? 'Being built' : 'Blueprint: ready to build';
-    return `Blueprint: needs ${left.join(', ')}${madeWhere(s, Object.keys(need).filter((k) => (need[k] | 0) > (got[k] | 0)).map((k) => k.split(':')[0]))}`;
+    if (!left.length) return b.st === 'frame' ? $t('peek.beingBuilt') : $t('peek.blueprintReadyToBuild');
+    return $t('peek.blueprintNeeds', { v1: left.join(', '), v2: madeWhere(s, Object.keys(need).filter((k) => (need[k] | 0) > (got[k] | 0)).map((k) => k.split(':')[0])) });
   }
-  if (b.dcon) return 'Marked to take down';
+  if (b.dcon) return $t('peek.markedToTakeDown');
   const d = structDef(b.def);
   if (d && d.workbench) {
     const bl = b.bills.find((x) => !x.paused);
-    return bl ? `${(def('recipe', bl.recipe) || { name: bl.recipe }).name}: ${billText(s, bl)}` : 'No bills';
+    return bl ? `${(def('recipe', bl.recipe) || { name: bl.recipe }).name}: ${billText(s, bl)}` : $t('peek.noBills');
   }
-  if (b.owner !== null && b.owner !== undefined) { const c = s.col.find((x) => x.id === b.owner); if (c) return `Owner: ${c.name}`; }
+  if (b.owner !== null && b.owner !== undefined) { const c = s.col.find((x) => x.id === b.owner); if (c) return $t('peek.owner', { name: c.name }); }
   // walls, doors and floors already name their material ("Wooden wall")
-  return b.mat && !(d && d.cat === 'walls' && d.kind !== 'furniture') ? MAT(b.mat) : 'Built';
+  return b.mat && !(d && d.cat === 'walls' && d.kind !== 'furniture') ? MAT(b.mat) : $t('peek.built');
 }
 
-const RAW_HINT = { stone: 'mine some rock', wood: 'chop some trees' };
+const RAW_HINT = { stone: $t('peek.mineSomeRock'), wood: $t('peek.chopSomeTrees') };
 /**
  * Where a missing item comes from: raw stone or wood with no stack on the map ("mine some rock"), or
  * furniture no finished bench makes yet (D8 auto-bills: " · build a Carpenter's bench"), so a stamped
@@ -88,7 +88,7 @@ function madeWhere(s, kinds) {
     for (const r of all('recipe')) if (r.out && r.out.some((o) => o.k === k)) for (const bn of r.bench || []) if (!benches.includes(bn)) benches.push(bn);
     if (!benches.length) continue;
     if (s.bld.some((x) => x && x.st === 'done' && benches.includes(x.def))) continue;
-    return ` · build a ${(structDef(benches[0]) || { name: benches[0] }).name}`;
+    return $t('peek.buildA', { v1: (structDef(benches[0]) || { name: benches[0] }).name });
   }
   return '';
 }
@@ -105,7 +105,7 @@ export function peekJob(c) {
   const t = jobText(c);
   if (t !== 'Idle: no role work' || !c.role || !c.role[0] || c.custom) return t;
   const r = roleName(c.role[0]);
-  return r === 'None' ? t : `Idle: no ${r} work`;
+  return r === 'None' ? t : $t('peek.idleNoWork', { r });
 }
 /**
  * The peek card for a selection (W1.4, EMBERCROWN-WORLD.md 8.4 and 8.6): the head carries a chevron button
@@ -132,19 +132,19 @@ function peekBody(ctx, sel) {
       h('div.ec-peek-txt', null,
         h('div.ec-peek-name', null, h('b', { text: c.name }), chip),
         h('div.ec-peek-sub', { text: ctx.deep ? `${peekJob(c)} · ${levelName(c.z | 0)}` : peekJob(c) }),
-        h('div.ec-moodbar', { role: 'meter', 'aria-label': 'Mood', 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
+        h('div.ec-moodbar', { role: 'meter', 'aria-label': $t('peek.mood'), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
     if (c.drafted) {
       // drafted (9.5, 10.2): tap the ground to move, a hostile to attack; Hold strikes what comes
       return { head, acts: [
-        ['Undraft', () => ctx.send({ t: 'draft', colIds: [c.id], on: false }, 'Back to work.'), 'draft'],
-        ['Hold', () => ctx.send({ t: 'order', colIds: [c.id], kind: 'hold' }, 'Holding: strikes what comes.'), 'hold'],
-        ['Draft all', () => draftAll(ctx), 'draft-all'],
+        [$t('peek.undraft'), () => ctx.send({ t: 'draft', colIds: [c.id], on: false }, $t('peek.backToWork')), 'draft'],
+        [$t('peek.hold'), () => ctx.send({ t: 'order', colIds: [c.id], kind: 'hold' }, $t('peek.holdingStrikesWhatComes')), 'hold'],
+        [$t('peek.draftAll'), () => draftAll(ctx), 'draft-all'],
       ] };
     }
     return { head, acts: [
-      [c.hp.down ? 'Downed' : 'Draft', () => (c.hp.down ? ctx.toast(`${c.name.split(' ')[0]} is down: someone with Care carries them to a bed.`) : ctx.send({ t: 'draft', colIds: [c.id], on: true }, 'Drafted. Tap the ground to move, a hostile to attack.')), 'draft', !!c.hp.down],
-      ['Role', () => openRolePicker(ctx, c, 'primary'), 'role'],
-      ['Prioritise', () => ctx.toast(`Long-press a job (rock, tree, blueprint, bench) to give it to ${c.name.split(' ')[0]} first.`), 'prioritise'],
+      [c.hp.down ? $t('peek.downed') : $t('peek.draft'), () => (c.hp.down ? ctx.toast($t('peek.isDownSomeoneWith', { v1: c.name.split(' ')[0] })) : ctx.send({ t: 'draft', colIds: [c.id], on: true }, $t('peek.draftedTapTheGround'))), 'draft', !!c.hp.down],
+      [$t('peek.role'), () => openRolePicker(ctx, c, 'primary'), 'role'],
+      [$t('peek.prioritise'), () => ctx.toast($t('peek.longPressAJob', { v1: c.name.split(' ')[0] })), 'prioritise'],
     ] };
   }
   if (sel.kind === 'building') {
@@ -153,29 +153,29 @@ function peekBody(ctx, sel) {
     const d = structDef(b.def) || { name: b.def };
     const rid = roomAt(s, idx(b.x, b.y, b.z | 0));
     let sub = buildingStatus(s, b);
-    if (b.st === 'done' && hasFlag(d, 'door') && (hasFlag(d, 'lockable') || b.link !== null)) { try { sub = `${GATE_WORD[gateMode(s, b)] || 'Closed'}${b.link !== null && b.link !== undefined ? ' · linked to a lever' : ''}`; } catch (_) { /* before Stage 2 */ } }
+    if (b.st === 'done' && hasFlag(d, 'door') && (hasFlag(d, 'lockable') || b.link !== null)) { try { sub = `${GATE_WORD[gateMode(s, b)] || $t('peek.closed')}${b.link !== null && b.link !== undefined ? $t('peek.linkedToALever') : ''}`; } catch (_) { /* before Stage 2 */ } }
     // W0.3: the raising bridge (raised while its lever holds it locked) and the floodgate (shut unless held open)
     if (b.st === 'done' && (hasFlag(d, 'liftbridge') || hasFlag(d, 'floodgate'))) {
       try {
-        const m = gateMode(s, b), lk = b.link !== null && b.link !== undefined ? ' · on a lever' : ' · no lever';
-        sub = (hasFlag(d, 'liftbridge') ? (m === 2 ? 'Raised · channel sealed' : 'Lowered · water passes') : (m === 1 ? 'Open · water flows' : 'Shut · holds water')) + lk;
+        const m = gateMode(s, b), lk = b.link !== null && b.link !== undefined ? $t('peek.onALever') : $t('peek.noLever');
+        sub = (hasFlag(d, 'liftbridge') ? (m === 2 ? $t('peek.raisedChannelSealed') : $t('peek.loweredWaterPasses')) : (m === 1 ? $t('peek.openWaterFlows') : $t('peek.shutHoldsWater'))) + lk;
       } catch (_) { /* before Stage 2 */ }
     }
-    if (b.st === 'done' && (hasFlag(d, 'lever') || hasFlag(d, 'plate'))) { try { const n = linksOf(s, b.id).length; const m = mechState(s, b.id); sub = `${n} linked${hasFlag(d, 'lever') ? ` · holds them ${(GATE_WORD[m] || 'closed').toLowerCase()}` : ''}`; } catch (_) { /* before Stage 2 */ } }
-    if (burning(s, idx(b.x, b.y, b.z | 0))) sub = 'On fire! · ' + sub;
+    if (b.st === 'done' && (hasFlag(d, 'lever') || hasFlag(d, 'plate'))) { try { const n = linksOf(s, b.id).length; const m = mechState(s, b.id); sub = $t('peek.linked', { n, v1: hasFlag(d, 'lever') ? $t('peek.holdsThem', { v1: (GATE_WORD[m] || 'closed').toLowerCase() }) : '' }); } catch (_) { /* before Stage 2 */ } }
+    if (burning(s, idx(b.x, b.y, b.z | 0))) sub = $t('peek.onFire') + sub;
     const rw = b.st === 'done' && !hasFlag(d, 'wall') && !hasFlag(d, 'door') ? roomWord(s, idx(b.x, b.y, b.z | 0)) : null;
     if (rw) sub = `${sub} · ${rw}`;
     const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(defIcon(d)) }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: bldName(b, d) })), h('div.ec-peek-sub', { text: sub })));
     const acts = [];
-    if (b.st !== 'done') acts.push(['Cancel', () => { ctx.send({ t: 'deconstruct', ids: [b.id] }, 'Blueprint removed.'); ctx.closePeek(); }, 'cancel-bp']);
-    if (d.workbench) acts.push(['Bills', () => openSubjectSheet(ctx, sel, 'Bills'), 'bills']);
-    else acts.push(['Details', () => openSubjectSheet(ctx, sel), 'details']);
+    if (b.st !== 'done') acts.push([$t('peek.cancel'), () => { ctx.send({ t: 'deconstruct', ids: [b.id] }, $t('peek.blueprintRemoved')); ctx.closePeek(); }, 'cancel-bp']);
+    if (d.workbench) acts.push([$t('peek.bills'), () => openSubjectSheet(ctx, sel, $t('peek.bills')), 'bills']);
+    else acts.push([$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details']);
     if (b.st === 'done') {
       const lv = d.levels && d.levels[(b.lvl | 0) - 1];
-      acts.push(['Upgrade', () => (lv ? ctx.send({ t: 'upgrade', bId: b.id }, `${lv.name || d.name + ' upgrade'} planned: builders bring what it needs.`) : ctx.toast(`${d.name} has no upgrade.`)), 'upgrade', !lv]);
+      acts.push([$t('peek.upgrade'), () => (lv ? ctx.send({ t: 'upgrade', bId: b.id }, $t('peek.plannedBuildersBringWhat', { v1: lv.name || d.name + ' upgrade' })) : ctx.toast($t('peek.hasNoUpgrade', { name: d.name }))), 'upgrade', !lv]);
     }
-    acts.push(['Copy', () => copyRoom(ctx, rid), 'copy', !rid]);
+    acts.push([$t('peek.copy'), () => copyRoom(ctx, rid), 'copy', !rid]);
     return { head, acts: acts.slice(0, 3) };
   }
   if (sel.kind === 'animal') {
@@ -184,18 +184,18 @@ function peekBody(ctx, sel) {
     const d = def('animal', a.kind) || { name: a.kind };
     const hunting = a.st && a.st.mode === 'manhunt';
     const head = h('div.ec-peek-head', null, h('span.ec-peek-ic' + (hunting ? '.bad' : ''), { html: icon(hunting ? 'sword' : 'pop') }),
-      h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: a.name || d.name })), h('div.ec-peek-sub', { text: hunting ? 'Hunting people: draft and fight' : a.tame ? `Tame${a.pen !== null ? ' · in a pen' : ' · no pen'}` : 'Wild' })));
+      h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: a.name || d.name })), h('div.ec-peek-sub', { text: hunting ? $t('peek.huntingPeopleDraftAnd') : a.tame ? $t('peek.tame', { v1: a.pen !== null ? $t('peek.inAPen') : $t('peek.noPen') }) : $t('peek.wild') })));
     const order = (work, verb) => {
       const k = WIDS.indexOf('animals');
       const pick = s.col.filter((c) => !c.drafted && !c.hp.dead && !c.hp.down && c.prio[k] > 0).sort((p, q) => ((p.x - a.x) ** 2 + (p.y - a.y) ** 2) - ((q.x - a.x) ** 2 + (q.y - a.y) ** 2))[0];
-      if (!pick) { ctx.toast('Nobody does animal work: give someone the Herder role.'); return; }
-      ctx.send({ t: 'prioritise', colId: pick.id, target: { id: a.id, kind: 'anim' }, work }, `${pick.name.split(' ')[0]} will ${verb} it.`);
+      if (!pick) { ctx.toast($t('peek.nobodyDoesAnimalWork')); return; }
+      ctx.send({ t: 'prioritise', colId: pick.id, target: { id: a.id, kind: 'anim' }, work }, $t('peek.willIt', { v1: pick.name.split(' ')[0], verb }));
     };
-    if (a.tame) return { head, acts: [['Details', () => openSubjectSheet(ctx, sel), 'details'], ['Locate', () => ctx.centerOn(a.x, a.y), 'locate'], ['Close', () => ctx.closePeek(), 'close-peek']] };
+    if (a.tame) return { head, acts: [[$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details'], [$t('peek.locate'), () => ctx.centerOn(a.x, a.y), 'locate'], [$t('peek.close'), () => ctx.closePeek(), 'close-peek']] };
     return { head, acts: [
-      ['Hunt', () => order('animals', 'hunt'), 'hunt'],
-      ['Tame', () => order('animals', 'tame'), 'tame', hunting],
-      ['Details', () => openSubjectSheet(ctx, sel), 'details'],
+      [$t('peek.hunt'), () => order('animals', 'hunt'), 'hunt'],
+      [$t('peek.tame2'), () => order('animals', 'tame'), 'tame', hunting],
+      [$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details'],
     ] };
   }
   if (sel.kind === 'item') {
@@ -203,11 +203,11 @@ function peekBody(ctx, sel) {
     if (!it) return null;
     const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(it.k === 'wood' ? 'wood' : it.k === 'stone' || it.k === 'block' ? 'stone' : 'crate') }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: `${it.m && def('material', it.m) ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
-        h('div.ec-peek-sub', { text: `${it.f ? 'Forbidden' : s.L.zone[idx(it.x, it.y)] ? 'In a stockpile' : 'On the ground'}${it.q !== 1 && def('item', it.k) && (def('item', it.k).tags || []).includes('unique') ? ' · ' + QUALITY[it.q] : ''}` })));
+        h('div.ec-peek-sub', { text: `${it.f ? $t('peek.forbidden') : s.L.zone[idx(it.x, it.y)] ? $t('peek.inAStockpile') : $t('peek.onTheGround')}${it.q !== 1 && def('item', it.k) && (def('item', it.k).tags || []).includes('unique') ? ' · ' + QUALITY[it.q] : ''}` })));
     return { head, acts: [
-      [it.f ? 'Allow' : 'Forbid', () => ctx.send({ t: 'forbid', ids: [it.id], on: !it.f }, it.f ? 'Allowed.' : 'Forbidden: nobody touches it.'), 'forbid'],
-      ['Haul now', () => haulNow(ctx, it), 'haul', it.f],
-      ['Locate', () => ctx.centerOn((it.x + 0.5) * 32, (it.y + 0.5) * 32), 'locate'],
+      [it.f ? $t('peek.allow') : $t('peek.forbid'), () => ctx.send({ t: 'forbid', ids: [it.id], on: !it.f }, it.f ? $t('peek.allowed') : $t('peek.forbiddenNobodyTouchesIt')), 'forbid'],
+      [$t('peek.haulNow'), () => haulNow(ctx, it), 'haul', it.f],
+      [$t('peek.locate'), () => ctx.centerOn((it.x + 0.5) * 32, (it.y + 0.5) * 32), 'locate'],
     ] };
   }
   if (sel.kind === 'zone') {
@@ -216,9 +216,9 @@ function peekBody(ctx, sel) {
     const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(z.type === 'grow' ? 'farm' : z.type === 'pen' ? 'gate' : z.type === 'home' ? 'flame' : 'crate') }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: z.name })), h('div.ec-peek-sub', { text: zoneLabel(z) })));
     return { head, acts: [
-      [z.type === 'grow' ? 'Crop' : z.type === 'pen' ? 'Animals' : z.type === 'home' ? 'Details' : 'Preset', () => openSubjectSheet(ctx, sel), 'preset'],
-      ['Expand', () => ctx.startTool({ kind: 'zone', op: 'expand', zoneId: z.id }), 'expand'],
-      ['Delete', () => { ctx.send({ t: 'zone', op: 'delete', zoneId: z.id }, `${z.name} deleted.`); ctx.closePeek(); }, 'delete-zone'],
+      [z.type === 'grow' ? $t('peek.crop') : z.type === 'pen' ? $t('peek.animals') : z.type === 'home' ? $t('peek.details') : $t('peek.preset'), () => openSubjectSheet(ctx, sel), 'preset'],
+      [$t('peek.expand'), () => ctx.startTool({ kind: 'zone', op: 'expand', zoneId: z.id }), 'expand'],
+      ['Delete', () => { ctx.send({ t: 'zone', op: 'delete', zoneId: z.id }, $t('peek.deleted', { name: z.name })); ctx.closePeek(); }, 'delete-zone'],
     ] };
   }
   // tile
@@ -228,47 +228,47 @@ function peekBody(ctx, sel) {
   const tree = isTreeCode(s.L.plant[i]);
   const rid = roomAt(s, i);
   const sub = [];
-  if (s.L.desig[i] & DESIG.MINE) sub.push('marked for mining');
-  if (s.L.desig[i] & DESIG.CHOP) sub.push('marked to chop');
-  if (burning(s, i)) sub.unshift('on fire');
-  if (rid) { const rw = roomWord(s, i); sub.push(rw ? `${rw}, ${roomSize(s, rid)} tiles` : `room of ${roomSize(s, rid)} tiles`); }
+  if (s.L.desig[i] & DESIG.MINE) sub.push($t('peek.markedForMining'));
+  if (s.L.desig[i] & DESIG.CHOP) sub.push($t('peek.markedToChop'));
+  if (burning(s, i)) sub.unshift($t('peek.onFire2'));
+  if (rid) { const rw = roomWord(s, i); sub.push(rw ? $t('peek.tiles', { rw, v1: roomSize(s, rid) }) : $t('peek.roomOfTiles', { v1: roomSize(s, rid) })); }
   const fd = s.L.floor[i] ? floorDefOf(s.L.floor[i]) : null;
-  const name = tree ? 'Tree' : fd ? fd.name : TER_NAMES[t];
+  const name = tree ? $t('peek.tree') : fd ? fd.name : TER_NAMES[t];
   const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(rock ? 'stone' : tree ? 'axe' : 'region') }),
-    h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: name })), h('div.ec-peek-sub', { text: sub.length ? sub.join(' · ') : `Tile ${sel.x}, ${sel.y}` })));
+    h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: name })), h('div.ec-peek-sub', { text: sub.length ? sub.join(' · ') : $t('peek.tile', { x: sel.x, y: sel.y }) })));
   const one = { x0: sel.x, y0: sel.y, x1: sel.x, y1: sel.y };
   if (ctx.deep) one.z = ctx.z();
   const acts = [];
   if (ctx.deep) {   // a stair or ramp: Go up / Go down, and the view follows (4.2)
     const dirs = stairDirs(s, i), z0 = ctx.z();
-    if (dirs.up) acts.push(['Go up', () => ctx.setLevel(z0 + 1), 'go-up']);
-    if (dirs.down) acts.push(['Go down', () => ctx.setLevel(z0 - 1), 'go-down']);
+    if (dirs.up) acts.push([$t('peek.goUp'), () => ctx.setLevel(z0 + 1), 'go-up']);
+    if (dirs.down) acts.push([$t('peek.goDown'), () => ctx.setLevel(z0 - 1), 'go-down']);
   }
   if (rock) {
     const marked = (s.L.desig[i] & DESIG.MINE) !== 0;
-    acts.push([marked ? 'Unmark' : 'Mine', () => ctx.send({ t: 'designate', kind: 'mine', rect: one, add: !marked }, marked ? 'Mining mark removed.' : 'Marked for mining.'), 'mine']);
-    acts.push(['Carve hall', () => ctx.startTool({ kind: 'carve' }), 'carve']);
+    acts.push([marked ? $t('peek.unmark') : $t('peek.mine'), () => ctx.send({ t: 'designate', kind: 'mine', rect: one, add: !marked }, marked ? $t('peek.miningMarkRemoved') : $t('peek.markedForMining2')), 'mine']);
+    acts.push([$t('peek.carveHall'), () => ctx.startTool({ kind: 'carve' }), 'carve']);
   } else if (tree) {
     const marked = (s.L.desig[i] & DESIG.CHOP) !== 0;
-    acts.push([marked ? 'Unmark' : 'Chop', () => ctx.send({ t: 'designate', kind: 'chop', rect: one, add: !marked }, marked ? 'Chop mark removed.' : 'Marked to chop.'), 'chop']);
-    acts.push(['Build', () => ctx.openPanel('build'), 'build']);
+    acts.push([marked ? $t('peek.unmark') : $t('peek.chop'), () => ctx.send({ t: 'designate', kind: 'chop', rect: one, add: !marked }, marked ? $t('peek.chopMarkRemoved') : $t('peek.markedToChop2')), 'chop']);
+    acts.push([$t('peek.build'), () => ctx.openPanel('build'), 'build']);
   } else {
-    acts.push(['Build', () => ctx.openPanel('build'), 'build']);
-    acts.push(['Stockpile', () => ctx.startTool({ kind: 'zone', op: 'new', preset: 'all' }), 'stockpile']);
+    acts.push([$t('peek.build'), () => ctx.openPanel('build'), 'build']);
+    acts.push([$t('peek.stockpile'), () => ctx.startTool({ kind: 'zone', op: 'new', preset: 'all' }), 'stockpile']);
   }
-  if (rid) acts.push(['Copy room', () => copyRoom(ctx, rid), 'copy']);
-  else acts.push(['Close', () => ctx.closePeek(), 'close-peek']);
+  if (rid) acts.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'copy']);
+  else acts.push([$t('peek.close'), () => ctx.closePeek(), 'close-peek']);
   return { head, acts: acts.slice(0, 3) };
 }
 
 /** Copy a room as a template (10.11) and say where to paste it. */
 export function copyRoom(ctx, rid) {
-  if (!rid) { ctx.toast('Select a wall, door or floor of a finished room to copy it.'); return null; }
+  if (!rid) { ctx.toast($t('peek.selectAWallDoor')); return null; }
   const r = ctx.send({ t: 'copyRoom', roomId: rid });
   if (r && r.ok) {
     // straight into pasting (10.11: paste at the finger); later pastes come from Build > Rooms
-    if (ctx.startTool && r.templateId !== undefined) { ctx.startTool({ kind: 'paste', templateId: r.templateId }); ctx.toast('Room copied. Tap where the copy goes.'); }
-    else ctx.toast('Room copied. Paste it from Build > Rooms.');
+    if (ctx.startTool && r.templateId !== undefined) { ctx.startTool({ kind: 'paste', templateId: r.templateId }); ctx.toast($t('peek.roomCopiedTapWhere')); }
+    else ctx.toast($t('peek.roomCopiedPasteIt'));
   }
   return r;
 }
@@ -278,9 +278,9 @@ function haulNow(ctx, it) {
   const s = ctx.s;
   const sel = ctx.ui.sel;
   const pick = (ctx.prevColonist && s.col.find((c) => c.id === ctx.prevColonist)) || nearestCol(s, (it.x + 0.5) * 32, (it.y + 0.5) * 32);
-  if (!pick) { ctx.toast('Nobody can haul right now.'); return; }
+  if (!pick) { ctx.toast($t('peek.nobodyCanHaulRight')); return; }
   void sel;
-  ctx.send({ t: 'prioritise', colId: pick.id, target: { id: it.id, kind: 'item' }, work: 'haul' }, `${pick.name.split(' ')[0]} will haul it next.`);
+  ctx.send({ t: 'prioritise', colId: pick.id, target: { id: it.id, kind: 'item' }, work: 'haul' }, $t('peek.willHaulItNext', { v1: pick.name.split(' ')[0] }));
 }
 
 /**
@@ -293,45 +293,45 @@ export function contextItems(ctx, target, colSel) {
   if (target.kind === 'colonist') {
     const c = s.col.find((x) => x.id === target.id);
     if (!c) return out;
-    out.push([c.drafted ? 'Undraft' : 'Draft', () => ctx.send({ t: 'draft', colIds: [c.id], on: !c.drafted }), 'ctx-draft']);
-    out.push(['Prioritise...', () => { ctx.select({ kind: 'colonist', id: c.id }); ctx.toast(`Now long-press a job to give it to ${c.name.split(' ')[0]} first.`); }, 'ctx-prioritise']);
-    out.push([ctx.following() === c.id ? 'Stop following' : 'Follow', () => ctx.follow(ctx.following() === c.id ? null : c.id), 'ctx-follow']);
+    out.push([c.drafted ? $t('peek.undraft') : $t('peek.draft'), () => ctx.send({ t: 'draft', colIds: [c.id], on: !c.drafted }), 'ctx-draft']);
+    out.push(['Prioritise...', () => { ctx.select({ kind: 'colonist', id: c.id }); ctx.toast($t('peek.nowLongPressA', { v1: c.name.split(' ')[0] })); }, 'ctx-prioritise']);
+    out.push([ctx.following() === c.id ? $t('peek.stopFollowing') : $t('peek.follow'), () => ctx.follow(ctx.following() === c.id ? null : c.id), 'ctx-follow']);
     return out;
   }
   const first = col ? col.name.split(' ')[0] : null;
   const prio = (label, work, tgt) => {
     if (!col) return;
     const k = WORK_IDS.indexOf(work);
-    if (col.prio[k] === 0) { out.push([`${first} does not ${label.toLowerCase()}`, () => ctx.toast(`${first} has that work off. Change the role first.`), 'ctx-off']); return; }
-    out.push([`Prioritise: ${label} here`, () => ctx.send({ t: 'prioritise', colId: col.id, target: tgt, work }, `${first}: ${label.toLowerCase()} first.`), 'ctx-prio-' + work]);
+    if (col.prio[k] === 0) { out.push([$t('peek.doesNot', { first, v1: label.toLowerCase() }), () => ctx.toast($t('peek.hasThatWorkOff', { first })), 'ctx-off']); return; }
+    out.push([$t('peek.prioritiseHere', { label }), () => ctx.send({ t: 'prioritise', colId: col.id, target: tgt, work }, $t('peek.first', { first, v1: label.toLowerCase() })), 'ctx-prio-' + work]);
   };
   if (target.kind === 'building') {
     const b = s.bld[target.id];
     if (!b) return out;
     const d = structDef(b.def);
-    if (b.st !== 'done') prio('Build', 'build', { id: b.id, kind: 'bld' });
-    else if (d && d.workbench) prio('Craft', 'craft', { id: b.id, kind: 'bld' });
+    if (b.st !== 'done') prio($t('peek.build'), 'build', { id: b.id, kind: 'bld' });
+    else if (d && d.workbench) prio($t('peek.craft'), 'craft', { id: b.id, kind: 'bld' });
     const rid = roomAt(s, idx(b.x, b.y, b.z | 0));
-    out.push(['Copy room', () => copyRoom(ctx, rid), 'ctx-copy']);
-    if (d && d.workbench && b.st === 'done') out.push(['Bills', () => openSubjectSheet(ctx, { kind: 'building', id: b.id }, 'Bills'), 'ctx-bills']);
-    if (d && d.levels) out.push(['Upgrade', () => ctx.toast(`${d.levels[0].name} needs ${(def('tier', d.levels[0].tier) || { name: d.levels[0].tier }).name}.`), 'ctx-upgrade']);
+    out.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'ctx-copy']);
+    if (d && d.workbench && b.st === 'done') out.push([$t('peek.bills'), () => openSubjectSheet(ctx, { kind: 'building', id: b.id }, $t('peek.bills')), 'ctx-bills']);
+    if (d && d.levels) out.push([$t('peek.upgrade'), () => ctx.toast($t('peek.needs', { v1: d.levels[0].name, v2: (def('tier', d.levels[0].tier) || { name: d.levels[0].tier }).name })), 'ctx-upgrade']);
     return out;
   }
   if (target.kind === 'item') {
     const it = s.items[target.id];
     if (!it) return out;
-    if (col) prio('Haul', 'haul', { id: it.id, kind: 'item' });
-    out.push([it.f ? 'Allow' : 'Forbid', () => ctx.send({ t: 'forbid', ids: [it.id], on: !it.f }), 'ctx-forbid']);
-    if (!col) out.push(['Haul now', () => haulNow(ctx, it), 'ctx-haul']);
+    if (col) prio($t('peek.haul'), 'haul', { id: it.id, kind: 'item' });
+    out.push([it.f ? $t('peek.allow') : $t('peek.forbid'), () => ctx.send({ t: 'forbid', ids: [it.id], on: !it.f }), 'ctx-forbid']);
+    if (!col) out.push([$t('peek.haulNow'), () => haulNow(ctx, it), 'ctx-haul']);
     return out;
   }
   // a tile
   const i = target.tile;
-  if (col && TER_MINEABLE[s.L.terrain[i]]) prio('Mine', 'mine', { x: target.x, y: target.y });
-  if (col && isTreeCode(s.L.plant[i])) prio('Chop', 'chop', { x: target.x, y: target.y });
-  if (!col && TER_MINEABLE[s.L.terrain[i]]) out.push(['Mine', () => ctx.send({ t: 'designate', kind: 'mine', rect: { x0: target.x, y0: target.y, x1: target.x, y1: target.y, z: (i / PLANE) | 0 }, add: true }, 'Marked for mining.'), 'ctx-mine']);
+  if (col && TER_MINEABLE[s.L.terrain[i]]) prio($t('peek.mine'), 'mine', { x: target.x, y: target.y });
+  if (col && isTreeCode(s.L.plant[i])) prio($t('peek.chop'), 'chop', { x: target.x, y: target.y });
+  if (!col && TER_MINEABLE[s.L.terrain[i]]) out.push([$t('peek.mine'), () => ctx.send({ t: 'designate', kind: 'mine', rect: { x0: target.x, y0: target.y, x1: target.x, y1: target.y, z: (i / PLANE) | 0 }, add: true }, $t('peek.markedForMining2')), 'ctx-mine']);
   const rid = roomAt(s, i);
-  if (rid) out.push(['Copy room', () => copyRoom(ctx, rid), 'ctx-copy']);
+  if (rid) out.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'ctx-copy']);
   return out;
 }
 

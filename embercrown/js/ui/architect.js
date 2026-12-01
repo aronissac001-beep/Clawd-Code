@@ -13,24 +13,24 @@ import { costText } from '../game/tools/place.js';
 import { stampDefs } from '../game/tools/stamp.js';
 import { lockedWhy as researchLocked } from '../game/colony/research.js';
 import { defThumb } from './thumbs.js';
-import { t, list } from './strings.js';
+import { t, list, t as $t } from './strings.js';
 
 import { STAGE } from './stage.js';
 export { STAGE };
 const notZone = (d) => d.kind !== 'zone' && d.kind !== 'designation';
 /** Build tabs (doc 10.3 order); each picks its defs. */
 export const BUILD_TABS = Object.freeze([
-  { id: 'rooms', label: 'Rooms', icon: 'rooms', help: 'A whole room in one drag: walls, a door, floor and its furniture. Copied rooms paste from here too.' },
-  { id: 'structure', label: 'Structure', icon: 'wall', pick: (d) => d.cat === 'walls', help: 'Walls, doors, floors, roads and supports. Drag walls and floors; a roof needs support within 4 tiles.' },
-  { id: 'housing', label: 'Housing', icon: 'bed', pick: (d) => d.cat === 'housing' && !hasFlag(d, 'light'), help: 'Beds and huts. A colonist with a bed in a good bedroom sleeps better.' },
-  { id: 'storage', label: 'Storage', icon: 'crate', pick: (d) => d.cat === 'storage' && notZone(d), help: 'Shelves and racks hold several stacks per tile. A granary or an ice house keeps food longer.' },
-  { id: 'farm', label: 'Farm', icon: 'farm', pick: (d) => d.cat === 'farming' && notZone(d), help: 'Fields, fences, coops and hunting stands. Paint grow zones and pens from Zones.' },
-  { id: 'workshops', label: 'Workshops', icon: 'hammer', pick: (d) => d.cat === 'workshops', help: 'Benches make what their bills ask for. Each adds its default bills when built.' },
-  { id: 'furniture', label: 'Furniture', icon: 'chair', pick: (d) => d.cat === 'civic' && d.kind === 'furniture', help: 'Tables, chairs, statues and banners: comfort and beauty for a room.' },
-  { id: 'defence', label: 'Defence', icon: 'shield', pick: (d) => d.cat === 'defence' && !hasFlag(d, 'light'), help: 'Traps, towers, barricades and the ballista. Hostiles break walls; towers warn earlier.' },
-  { id: 'light', label: 'Light', icon: 'flame', pick: (d) => hasFlag(d, 'light') && d.cat !== 'workshops' && !hasFlag(d, 'start'), help: 'The Hollow hate light. Sconces, braziers and lanterns keep dread away and cleanse blight.' },
-  { id: 'utility', label: 'Utility', icon: 'gear', pick: (d) => d.cat === 'utility' && notZone(d) && !hasFlag(d, 'start') && !hasFlag(d, 'light'), help: 'Wells, graves, levers, plates and the Waystone. A lever locks the gates and deadfalls linked to it.' },
-  { id: 'civic', label: 'Civic', icon: 'house', pick: (d) => d.cat === 'civic' && d.kind !== 'furniture' && notZone(d), help: 'Shrines, taverns, the trade post and the temple: joy, faith and trade.' },
+  { id: 'rooms', label: $t('architect.rooms'), icon: 'rooms', help: $t('architect.aWholeRoomIn') },
+  { id: 'structure', label: $t('architect.structure'), icon: 'wall', pick: (d) => d.cat === 'walls', help: 'Walls, doors, floors, roads and supports. Drag walls and floors; a roof needs support within 4 tiles.' },
+  { id: 'housing', label: $t('architect.housing'), icon: 'bed', pick: (d) => d.cat === 'housing' && !hasFlag(d, 'light'), help: $t('architect.bedsAndHutsA') },
+  { id: 'storage', label: $t('architect.storage'), icon: 'crate', pick: (d) => d.cat === 'storage' && notZone(d), help: $t('architect.shelvesAndRacksHold') },
+  { id: 'farm', label: $t('architect.farm'), icon: 'farm', pick: (d) => d.cat === 'farming' && notZone(d), help: $t('architect.fieldsFencesCoopsAnd') },
+  { id: 'workshops', label: $t('architect.workshops'), icon: 'hammer', pick: (d) => d.cat === 'workshops', help: $t('architect.benchesMakeWhatTheir') },
+  { id: 'furniture', label: $t('architect.furniture'), icon: 'chair', pick: (d) => d.cat === 'civic' && d.kind === 'furniture', help: $t('architect.tablesChairsStatuesAnd') },
+  { id: 'defence', label: $t('architect.defence'), icon: 'shield', pick: (d) => d.cat === 'defence' && !hasFlag(d, 'light'), help: 'Traps, towers, barricades and the ballista. Hostiles break walls; towers warn earlier.' },
+  { id: 'light', label: $t('architect.light'), icon: 'flame', pick: (d) => hasFlag(d, 'light') && d.cat !== 'workshops' && !hasFlag(d, 'start'), help: $t('architect.theHollowHateLight') },
+  { id: 'utility', label: $t('architect.utility'), icon: 'gear', pick: (d) => d.cat === 'utility' && notZone(d) && !hasFlag(d, 'start') && !hasFlag(d, 'light'), help: $t('architect.wellsGravesLeversPlates') },
+  { id: 'civic', label: $t('architect.civic'), icon: 'house', pick: (d) => d.cat === 'civic' && d.kind !== 'furniture' && notZone(d) && !hasFlag(d, 'light'), help: $t('architect.shrinesTavernsTheTrade') },
 ]);
 /** Card icons by def id or flag (icons.js and kit.js glyphs). */
 const DEF_ICON = { wall: 'wall', door: 'door', f_planks: 'floor', f_flag: 'floor', f_brick: 'floor', f_carpet: 'floor', road: 'floor', bridge: 'floor', prop: 'prop', pillar: 'pillar', bed: 'bed', table: 'table', chair: 'chair',
@@ -45,9 +45,9 @@ const STAMP_ICON = { bedroom: 'bed', workshop: 'hammer', store: 'crate', plain: 
   storeroom: 'crate', foodstore: 'food', cellar: 'crate', shrine: 'shrine' };
 export const defIcon = (d) => { const ic = DEF_ICON[d.id] || (hasFlag(d, 'wall') ? 'wall' : hasFlag(d, 'trap') ? 'skull' : d.kind === 'furniture' ? 'chair' : 'hammer'); return ic === 'trap' ? 'skull' : ic; };
 const STAMP_TEXT = {
-  bedroom: 'Walls, a door, floor and a bed.', workshop: 'Walls, a door, floor and a bench.', store: 'Walls, a door, floor and a stockpile.', plain: 'Walls, a door and floor.',
-  dining: 'Tables and chairs for its size.', kitchen: 'A campfire to cook on.', barracks: 'A bunk per 8 tiles.', storeroom: 'A stockpile and shelves.', foodstore: 'A food stockpile.',
-  infirmary: 'Infirmary beds for the hurt.', cellar: 'Casks; best underground.', shrine: 'A shrine for faith.',
+  bedroom: $t('architect.wallsADoorFloor'), workshop: $t('architect.wallsADoorFloor2'), store: $t('architect.wallsADoorFloor3'), plain: $t('architect.wallsADoorAnd'),
+  dining: $t('architect.tablesAndChairsFor'), kitchen: $t('architect.aCampfireToCook'), barracks: $t('architect.aBunkPer8'), storeroom: $t('architect.aStockpileAndShelves'), foodstore: $t('architect.aFoodStockpile'),
+  infirmary: $t('architect.infirmaryBedsForThe'), cellar: 'Casks; best underground.', shrine: $t('architect.aShrineForFaith'),
 };
 
 /** Defs on a Build tab, in data order (available in this build, never zones, designations or the Hearth). */
@@ -65,11 +65,11 @@ export function lockedWhy(s, d) {
   const tiers = all('tier');
   if (d.tier && tiers.length) {
     const need = tiers.findIndex((x) => x.id === d.tier);
-    if (need > (s.colony.tier | 0)) return `Needs ${tiers[need].name}`;
+    if (need > (s.colony.tier | 0)) return $t('architect.needs', { v1: tiers[need].name });
   }
   if (STAGE !== '1a' && STAGE !== '1b' && d.tech) {
     const why = researchLocked(s, d);
-    if (why) { const t = def('tech', d.tech); return `Needs ${t ? t.name : d.tech} (research)`; }
+    if (why) { const t = def('tech', d.tech); return $t('architect.needsResearch', { v1: t ? t.name : d.tech }); }
   }
   return null;
 }
@@ -200,40 +200,40 @@ function roomCards(grid, ctx) {
 
 /** Orders menu (10.3): each is a tool. */
 export const ORDERS = Object.freeze([
-  { id: 'mine', label: 'Mine', icon: 'pick', tool: { kind: 'rect', id: 'mine' } },
-  { id: 'carve', label: 'Carve hall', icon: 'carve', tool: { kind: 'carve' } },
-  { id: 'chop', label: 'Chop', icon: 'axe', tool: { kind: 'rect', id: 'chop' } },
-  { id: 'harvest', label: 'Harvest', icon: 'farm', tool: { kind: 'rect', id: 'harvest' }, stage: '2' },
-  { id: 'haul', label: 'Haul', icon: 'wood', tool: { kind: 'pick', id: 'haul' } },
-  { id: 'hunt', label: 'Hunt', icon: 'sword', tool: { kind: 'pick', id: 'hunt' }, stage: '2' },
-  { id: 'tame', label: 'Tame', icon: 'heart', tool: { kind: 'pick', id: 'tame' }, stage: '2' },
-  { id: 'smooth', label: 'Smooth', icon: 'stone', tool: { kind: 'rect', id: 'smooth' }, stage: '2' },
-  { id: 'engrave', label: 'Engrave', icon: 'hammer', locked: 'Comes with the sculptor (Stage 3)' },
-  { id: 'prospect', label: 'Prospect', icon: 'eye', locked: 'Comes with the survey table (Stage 3)' },
-  { id: 'deconstruct', label: 'Deconstruct', icon: 'trash', tool: { kind: 'rect', id: 'deconstruct' } },
-  { id: 'forbid', label: 'Forbid / Allow', icon: 'lock', tool: { kind: 'rect', id: 'forbid' } },
-  { id: 'cancel', label: 'Cancel', icon: 'x', tool: { kind: 'rect', id: 'cancel' } },
+  { id: 'mine', label: $t('architect.mine'), icon: 'pick', tool: { kind: 'rect', id: 'mine' } },
+  { id: 'carve', label: $t('architect.carveHall'), icon: 'carve', tool: { kind: 'carve' } },
+  { id: 'chop', label: $t('architect.chop'), icon: 'axe', tool: { kind: 'rect', id: 'chop' } },
+  { id: 'harvest', label: $t('architect.harvest'), icon: 'farm', tool: { kind: 'rect', id: 'harvest' }, stage: '2' },
+  { id: 'haul', label: $t('architect.haul'), icon: 'wood', tool: { kind: 'pick', id: 'haul' } },
+  { id: 'hunt', label: $t('architect.hunt'), icon: 'sword', tool: { kind: 'pick', id: 'hunt' }, stage: '2' },
+  { id: 'tame', label: $t('architect.tame'), icon: 'heart', tool: { kind: 'pick', id: 'tame' }, stage: '2' },
+  { id: 'smooth', label: $t('architect.smooth'), icon: 'stone', tool: { kind: 'rect', id: 'smooth' }, stage: '2' },
+  { id: 'engrave', label: $t('architect.engrave'), icon: 'hammer', locked: $t('architect.comesWithTheSculptor') },
+  { id: 'prospect', label: $t('architect.prospect'), icon: 'eye', locked: $t('architect.comesWithTheSurvey') },
+  { id: 'deconstruct', label: $t('architect.deconstruct'), icon: 'trash', tool: { kind: 'rect', id: 'deconstruct' } },
+  { id: 'forbid', label: $t('architect.forbidAllow'), icon: 'lock', tool: { kind: 'rect', id: 'forbid' } },
+  { id: 'cancel', label: $t('architect.cancel'), icon: 'x', tool: { kind: 'rect', id: 'cancel' } },
 ]);
 /** Stage Z1 (EMBERCROWN-FORTRESS.md 4.4): the level orders, next to Mine and Carve hall on a map with levels. */
 export const LEVEL_ORDERS = Object.freeze([
-  { id: 'stairs', label: 'Stairs', icon: 'up', tool: { kind: 'vert', id: 'stairs' } },
-  { id: 'ramp', label: 'Ramp', icon: 'region', tool: { kind: 'vert', id: 'ramp' } },
-  { id: 'channel', label: 'Channel', icon: 'pick', tool: { kind: 'vert', id: 'channel' } },
+  { id: 'stairs', label: $t('architect.stairs'), icon: 'up', tool: { kind: 'vert', id: 'stairs' } },
+  { id: 'ramp', label: $t('architect.ramp'), icon: 'region', tool: { kind: 'vert', id: 'ramp' } },
+  { id: 'channel', label: $t('architect.channel'), icon: 'pick', tool: { kind: 'vert', id: 'channel' } },
 ]);
 /** The Orders list for this colony: with levels, Stairs beside Mine (first row, both orientations), then Carve hall, Channel, Ramp. */
 export const ordersFor = (deep) => (deep ? [ORDERS[0], LEVEL_ORDERS[0], ORDERS[1], LEVEL_ORDERS[2], LEVEL_ORDERS[1], ...ORDERS.slice(2)] : ORDERS);
-const ORDER_SUB = { stairs: 'Tap: a stair down or up', ramp: 'Joins a level to the one above', channel: 'Opens a floor to below', mine: 'Drag over rock', carve: 'A hall with its pillars', chop: 'Drag over trees', harvest: 'Ripe crops and wild plants', haul: 'Tap a stack: carried next',
-  hunt: 'Tap an animal: meat and hide', tame: 'Tap an animal: into a pen', smooth: 'Smooth stone walls and floors', cancel: 'Clear marks and plans',
-  deconstruct: 'Take structures down', forbid: 'Keep items untouched' };
-const ORDER_LATER = { harvest: 'Comes with farming', hunt: 'Comes with animals', tame: 'Comes with animals', smooth: 'Comes with stoneworking' };
+const ORDER_SUB = { stairs: $t('architect.tapAStairDown'), ramp: $t('architect.joinsALevelTo'), channel: $t('architect.opensAFloorTo'), mine: $t('architect.dragOverRock'), carve: $t('architect.aHallWithIts'), chop: $t('architect.dragOverTrees'), harvest: $t('architect.ripeCropsAndWild'), haul: $t('architect.tapAStackCarried'),
+  hunt: $t('architect.tapAnAnimalMeat'), tame: $t('architect.tapAnAnimalInto'), smooth: $t('architect.smoothStoneWallsAnd'), cancel: $t('architect.clearMarksAndPlans'),
+  deconstruct: $t('architect.takeStructuresDown'), forbid: $t('architect.keepItemsUntouched') };
+const ORDER_LATER = { harvest: $t('architect.comesWithFarming'), hunt: $t('architect.comesWithAnimals'), tame: $t('architect.comesWithAnimals'), smooth: $t('architect.comesWithStoneworking') };
 export function ordersPanel(el, ctx) {
   const grid = h('div.ec-grid');
-  grid.append(h('p.ec-note.ec-span.ec-help-line', { text: 'Orders mark work: colonists whose roles cover it do it. Long-press then drag removes marks.' }));
+  grid.append(h('p.ec-note.ec-span.ec-help-line', { text: $t('architect.ordersMarkWorkColonists') }));
   // Recent (4.4 tap budgets): the last Orders tool, with its settings (long-press Orders opens it too)
   const rec = ctx.ui && ctx.ui.recentOrder ? ordersFor(!!ctx.deep).find((o) => o.tool && o.tool.kind === ctx.ui.recentOrder.kind && o.tool.id === ctx.ui.recentOrder.id) : null;
-  if (rec) grid.append(card(`Again: ${rec.label}`, rec.icon, { sub: 'The last order', act: 'order-recent', toast: ctx.toast, onPick: () => ctx.startTool(ctx.ui.recentOrder) }));
+  if (rec) grid.append(card($t('architect.again', { label: rec.label }), rec.icon, { sub: $t('architect.theLastOrder'), act: 'order-recent', toast: ctx.toast, onPick: () => ctx.startTool(ctx.ui.recentOrder) }));
   for (const o of ordersFor(!!ctx.deep)) {
-    const later = o.stage && !availableIn(o, STAGE) ? ORDER_LATER[o.id] || 'Comes later' : null;
+    const later = o.stage && !availableIn(o, STAGE) ? ORDER_LATER[o.id] || $t('architect.comesLater') : null;
     grid.append(card(o.label, o.icon, { sub: ORDER_SUB[o.id], locked: o.locked || later, act: 'order-' + o.id, toast: ctx.toast, onPick: () => ctx.startTool(o.tool) }));
   }
   el.append(grid);

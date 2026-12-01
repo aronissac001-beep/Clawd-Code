@@ -39,6 +39,7 @@ function movingFluid(s, ember) {
 }
 import { foodDays } from '../data/advice.js';
 import { fallClockHours, FALL_HOURS, isFallen } from '../game/colony/fall.js';
+import { t as $t } from './strings.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -74,7 +75,7 @@ export const ALERT_RULES = Object.freeze([
       if (!hrs) return null;
       const c = s.col.find((x) => x.hp && !x.hp.dead && x.hp.down) || s.col.find((x) => x.hp && !x.hp.dead) || null;
       const left = Math.max(0, FALL_HOURS - hrs);
-      return { text: `No one stands: the hold falls in ${left} h`, why: `No colonist is free and able. If no one stands for ${FALL_HOURS} hours, the Hearth goes cold and the hold falls for good. A downed colonist in a bed counts as rescued.`, target: c ? { colonist: c.id } : { open: 'colony' } };
+      return { text: $t('alerts.noOneStandsThe', { left }), why: $t('alerts.noColonistIsFree', { FALL_HOURS }), target: c ? { colonist: c.id } : { open: 'colony' } };
     },
   },
   {
@@ -84,8 +85,8 @@ export const ALERT_RULES = Object.freeze([
       if (!v || !(v.stage === 'imminent' || v.stage === 'active')) return null;
       { const dv = deepView(s); if (dv && dv.id === v.id) return null; }   // the 'breach' alert carries it, with its level
       const n = v.onMap !== null && v.onMap !== undefined ? v.onMap : v.size ? v.size.n : 0;
-      const text = v.stage === 'active' ? `${v.name} on the map: ${n}` : `${v.name} in ${v.hours} h from the ${v.edge ? v.edge.word : 'edge'}`;
-      return { text, why: 'Draft your colonists (tap a portrait, then Draft) and hold by the braziers. Tap to see where it comes from.', target: { threat: true } };
+      const text = v.stage === 'active' ? $t('alerts.onTheMap', { name: v.name, n }) : $t('alerts.inHFromThe', { name: v.name, hours: v.hours, v1: v.edge ? v.edge.word : 'edge' });
+      return { text, why: $t('alerts.draftYourColonistsTap'), target: { threat: true } };
     },
   },
   {
@@ -94,8 +95,8 @@ export const ALERT_RULES = Object.freeze([
       const v = deepView(s);
       if (!v || !v.edge) return null;
       const z = v.edge.z !== undefined ? v.edge.z : 0, lvl = levelName(z);
-      const text = v.stage === 'active' ? `${v.name} on ${lvl}` : `${v.name}: ${lvl} in ${v.hours} h`;
-      return { text, tone: v.stage === 'omen' ? 'warn' : 'bad', why: `It comes up from below, at ${lvl}, and climbs toward the hold. Wall or floodgate the way, draft your colonists and meet it at the stairs. Tap to go there.`, target: { tile: [v.edge.x, v.edge.y, z] } };
+      const text = v.stage === 'active' ? $t('alerts.on', { name: v.name, lvl }) : $t('alerts.inH', { name: v.name, lvl, hours: v.hours });
+      return { text, tone: v.stage === 'omen' ? 'warn' : 'bad', why: $t('alerts.itComesUpFrom', { lvl }), target: { tile: [v.edge.x, v.edge.y, z] } };
     },
   },
   {
@@ -104,7 +105,7 @@ export const ALERT_RULES = Object.freeze([
       const f = D > 1 ? movingFluid(s, false) : null;
       if (!f) return null;
       const t = tileTarget(f.i);
-      return { text: `Flooding at ${levelName(t[2])}`, why: 'Water is running into the hold. Close a floodgate or door in its way (a lever can work one from another level), or wall the channel off. Water never rises: build above it.', target: { tile: t } };
+      return { text: $t('alerts.floodingAt', { v1: levelName(t[2]) }), why: $t('alerts.waterIsRunningInto'), target: { tile: t } };
     },
   },
   {
@@ -113,7 +114,7 @@ export const ALERT_RULES = Object.freeze([
       const f = D > 1 ? movingFluid(s, true) : null;
       if (!f) return null;
       const t = tileTarget(f.i);
-      return { text: `Ember flowing at ${levelName(t[2])}`, why: 'Molten ember is spreading. It burns what it touches; water meeting it makes cinderstone. Close a floodgate in its way or let water onto it.', target: { tile: t } };
+      return { text: $t('alerts.emberFlowingAt', { v1: levelName(t[2]) }), why: 'Molten ember is spreading. It burns what it touches; water meeting it makes cinderstone. Close a floodgate in its way or let water onto it.', target: { tile: t } };
     },
   },
   {
@@ -122,7 +123,7 @@ export const ALERT_RULES = Object.freeze([
       const f = s.colony.world && s.colony.world.fire;
       if (!f || !f.length) return null;
       const i = f[0][0];
-      return { text: f.length === 1 ? 'A fire is burning' : `${f.length} tiles on fire`, why: 'Colonists put out fires in the home area by themselves; rain helps. Wood, plants and wooden floors burn; stone does not.', target: { tile: tileTarget(i) } };
+      return { text: f.length === 1 ? $t('alerts.aFireIsBurning') : $t('alerts.tilesOnFire', { length: f.length }), why: 'Colonists put out fires in the home area by themselves; rain helps. Wood, plants and wooden floors burn; stone does not.', target: { tile: tileTarget(i) } };
     },
   },
   {
@@ -130,7 +131,7 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       const c = alive(s).find((x) => x.need && x.need[0] <= 0);
       if (!c) return null;
-      return { text: `${first(c)} is starving`, why: 'No food: health drains away. Cook meals at a campfire, grow crops, keep food in a stockpile.', target: { colonist: c.id } };
+      return { text: $t('alerts.isStarving', { v1: first(c) }), why: $t('alerts.noFoodHealthDrains'), target: { colonist: c.id } };
     },
   },
   {
@@ -138,7 +139,7 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       const c = alive(s).find(bleeding);
       if (!c) return null;
-      return { text: `${first(c)} is bleeding`, why: 'A doctor (Care work) tends the wound and stops the bleeding. In bed it clots faster.', target: { colonist: c.id } };
+      return { text: $t('alerts.isBleeding', { v1: first(c) }), why: $t('alerts.aDoctorCareWork'), target: { colonist: c.id } };
     },
   },
   {
@@ -146,7 +147,7 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       const c = alive(s).find((x) => x.hp.down);
       if (!c) return null;
-      return { text: `${first(c)} is down`, why: 'Someone with Care carries them to a bed. Keep a free bed near the Hearth.', target: { colonist: c.id } };
+      return { text: $t('alerts.isDown', { v1: first(c) }), why: $t('alerts.someoneWithCareCarries'), target: { colonist: c.id } };
     },
   },
   {
@@ -154,7 +155,7 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       const c = alive(s).find(infected);
       if (!c) return null;
-      return { text: `${first(c)} has an infection`, why: 'Tend it at least once a day (Care work); an infirmary and medicine help. At 100% it kills.', target: { open: 'health', colonist: c.id } };
+      return { text: $t('alerts.hasAnInfection', { v1: first(c) }), why: 'Tend it at least once a day (Care work); an infirmary and medicine help. At 100% it kills.', target: { open: 'health', colonist: c.id } };
     },
   },
   {
@@ -164,7 +165,7 @@ export const ALERT_RULES = Object.freeze([
       const sick = alive(s).filter((x) => x.job && x.job.ground && x.job.type === 'bedrest' && ((x.hp.taint | 0) > 0 || infected(x)));
       if (!sick.length) return null;
       const c = sick[0];
-      return { text: sick.length === 1 ? `No bed for the sick: ${first(c)}` : `No bed for the sick: ${sick.length}`, why: `${first(c)} rests on the bare ground: wounds heal slower and the Grey Taint drains at half the rate. Build a bed (Build > Housing) in a room near the Hearth. Tap to go to them.`, target: { colonist: c.id } };
+      return { text: sick.length === 1 ? $t('alerts.noBedForThe', { v1: first(c) }) : $t('alerts.noBedForThe2', { length: sick.length }), why: $t('alerts.restsOnTheBare', { v1: first(c) }), target: { colonist: c.id } };
     },
   },
   {
@@ -172,7 +173,7 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       const c = alive(s).find((x) => (x.hp.taint | 0) > 0);
       if (!c) return null;
-      return { text: `Grey Taint in ${first(c)}: ${Math.round((c.hp.taint | 0) / FIX)}%`, why: 'Bed rest near a Hearth of level 2 or more draws it out. At 100% they turn into a Husk.', target: { open: 'health', colonist: c.id } };
+      return { text: $t('alerts.greyTaintIn', { v1: first(c), v2: Math.round((c.hp.taint | 0) / FIX) }), why: $t('alerts.bedRestNearA'), target: { open: 'health', colonist: c.id } };
     },
   },
   {
@@ -181,7 +182,7 @@ export const ALERT_RULES = Object.freeze([
       if (!stage2(s)) return null;
       const c = alive(s).find((x) => x.need && x.need[NEED.warmth] !== undefined && x.need[NEED.warmth] < 15 * FIX);
       if (!c) return null;
-      return { text: `${first(c)} is freezing`, why: 'Cold hurts: build walls and a roof, a fireplace or a campfire inside, and warm clothes.', target: { colonist: c.id } };
+      return { text: $t('alerts.isFreezing', { v1: first(c) }), why: $t('alerts.coldHurtsBuildWalls'), target: { colonist: c.id } };
     },
   },
   {
@@ -189,9 +190,9 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       const c = alive(s).find((x) => !x.breakState && x.mood < 20 * FIX);
       const b = alive(s).find((x) => x.breakState);
-      if (b) return { text: `${first(b)} is having a break`, tone: 'bad', why: 'They will snap out of it. A good room, meals, joy hours and friends keep mood up.', target: { colonist: b.id } };
+      if (b) return { text: $t('alerts.isHavingABreak', { v1: first(b) }), tone: 'bad', why: $t('alerts.theyWillSnapOut'), target: { colonist: b.id } };
       if (!c) return null;
-      return { text: `${first(c)} is close to a break`, why: 'Low mood: check their thoughts (Needs tab). Better meals, a fine bedroom and joy hours help.', target: { open: 'needs', colonist: c.id } };
+      return { text: $t('alerts.isCloseToA', { v1: first(c) }), why: $t('alerts.lowMoodCheckTheir'), target: { open: 'needs', colonist: c.id } };
     },
   },
   {
@@ -201,16 +202,16 @@ export const ALERT_RULES = Object.freeze([
       if (!em || emberMet(em)) return null;
       const c = s.col.find((x) => x.id === em.colId);
       const days = em.deadline !== undefined ? Math.max(0, Math.ceil((em.deadline - s.tick) / TICKS_PER_DAY)) : null;
-      return { text: `${c ? first(c) : 'Someone'}'s demand${days !== null ? `: ${days} days left` : ''}`, why: 'An Ember-touched crafter waits for materials. Met: a named masterwork. Not met: a major break.', target: { open: 'demand' } };
+      return { text: $t('alerts.sDemand', { v1: c ? first(c) : $t('alerts.someone'), v2: days !== null ? $t('alerts.daysLeft', { days }) : '' }), why: $t('alerts.anEmberTouchedCrafter'), target: { open: 'demand' } };
     },
   },
   {
     id: 'letter', icon: 'book', tone: 'warn',
     test(s, view, x) {
       const wait = x && x.letters ? x.letters.waiting() : [];
-      if (wait.length) return { text: wait.length === 1 ? `A letter waits: ${wait[0].title || 'a choice'}` : `${wait.length} letters wait for an answer`, why: 'Letters with choices take their default when the time runs out.', target: { open: 'letters' } };
+      if (wait.length) return { text: wait.length === 1 ? $t('alerts.aLetterWaits', { v1: wait[0].title || $t('alerts.aChoice') }) : $t('alerts.lettersWaitForAn', { length: wait.length }), why: $t('alerts.lettersWithChoicesTake'), target: { open: 'letters' } };
       const un = x && x.letters ? x.letters.unread() : [];
-      if (un.length) return { text: un.length === 1 ? `New letter: ${un[0].title || 'news'}` : `${un.length} new letters`, tone: '', why: 'News of the hold. Tap to read.', target: { open: 'letter' } };
+      if (un.length) return { text: un.length === 1 ? $t('alerts.newLetter', { v1: un[0].title || 'news' }) : $t('alerts.newLetters', { length: un.length }), tone: '', why: $t('alerts.newsOfTheHold'), target: { open: 'letter' } };
       return null;
     },
   },
@@ -219,7 +220,7 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       const a = s.anim.find((x) => x.st && x.st.mode === 'manhunt');
       if (!a) return null;
-      return { text: 'A beast is hunting colonists', why: 'Draft your fighters and kill it, or keep everyone indoors behind closed doors.', target: { animal: a.id } };
+      return { text: $t('alerts.aBeastIsHunting'), why: $t('alerts.draftYourFightersAnd'), target: { animal: a.id } };
     },
   },
   {
@@ -227,8 +228,8 @@ export const ALERT_RULES = Object.freeze([
     test(s, view) {
       const idle = alive(s).filter((c) => isIdle(c) && view.idleSince.has(c.id) && s.tick - view.idleSince.get(c.id) >= IDLE_TICKS);
       if (!idle.length) return null;
-      return { text: idle.length === 1 ? `${first(idle[0])} is idle` : `${idle.length} colonists are idle`,
-        why: 'Nothing their roles allow can be done. Give them a role with more work (Colony > Work), or mark rock, trees or blueprints.', target: { colonist: idle[0].id } };
+      return { text: idle.length === 1 ? $t('alerts.isIdle', { v1: first(idle[0]) }) : $t('alerts.colonistsAreIdle', { length: idle.length }),
+        why: $t('alerts.nothingTheirRolesAllow'), target: { colonist: idle[0].id } };
     },
   },
   {
@@ -238,7 +239,7 @@ export const ALERT_RULES = Object.freeze([
       const hurt = alive(s).some((c) => bleeding(c) || infected(c) || c.hp.down);
       const k = WORK_IDS.indexOf('care');
       if (!hurt || alive(s).some((c) => !c.hp.down && c.prio[k] >= 1 && c.prio[k] <= 2)) return null;
-      return { text: 'No doctor for the hurt', why: 'Nobody has Care at priority 1 or 2. Give someone the Doctor role.', target: { open: 'work' } };
+      return { text: $t('alerts.noDoctorForThe'), why: $t('alerts.nobodyHasCareAt'), target: { open: 'work' } };
     },
   },
   {
@@ -247,7 +248,7 @@ export const ALERT_RULES = Object.freeze([
       if (s.tick < TICKS_PER_DAY) return null;
       const d = safe(() => foodDays(s), 99);
       if (d >= 3) return null;
-      return { text: `Food for ${Math.max(0, Math.floor(d))} days`, why: 'Grow crops (Zones > Grow), hunt (Orders > Hunt), cook meals and keep a food store.', target: { open: 'stock' } };
+      return { text: $t('alerts.foodForDays', { v1: Math.max(0, Math.floor(d)) }), why: $t('alerts.growCropsZonesGrow'), target: { open: 'stock' } };
     },
   },
   {
@@ -256,8 +257,8 @@ export const ALERT_RULES = Object.freeze([
       const f = hearthFuel(s);
       if (f === null || f >= TICKS_PER_DAY) return null;
       const hours = Math.floor(f / TICKS_PER_HOUR);
-      return { text: f <= 0 ? 'The Hearth is out' : `Hearth fuel: ${hours} h left`, tone: f <= 0 ? 'bad' : 'warn',
-        why: 'Haulers bring wood to the Hearth by themselves when there is wood in a stockpile. A cold Hearth gives no light and no night shot.', target: { building: s.colony.hearth.id } };
+      return { text: f <= 0 ? $t('alerts.theHearthIsOut') : $t('alerts.hearthFuelHLeft', { hours }), tone: f <= 0 ? 'bad' : 'warn',
+        why: $t('alerts.haulersBringWoodTo'), target: { building: s.colony.hearth.id } };
     },
   },
   {
@@ -266,7 +267,7 @@ export const ALERT_RULES = Object.freeze([
       if (!stage2(s)) return null;
       const it = s.items.find((x) => x && x.k === 'corpse');
       if (!it) return null;
-      return { text: 'The dead lie unburied', why: 'Build a grave (Build > Utility): haulers bury the dead. Unburied, they may rise as Husks.', target: { tile: D > 1 ? [it.x, it.y, it.z | 0] : [it.x, it.y] } };
+      return { text: $t('alerts.theDeadLieUnburied'), why: $t('alerts.buildAGraveBuild'), target: { tile: D > 1 ? [it.x, it.y, it.z | 0] : [it.x, it.y] } };
     },
   },
   {
@@ -278,7 +279,7 @@ export const ALERT_RULES = Object.freeze([
       const lists = s.rt.zoneFree.lists;
       const full = stores.every((z) => { const l = lists.find((x) => x.id === z.id); return l && l.cells.length === 0; });
       if (!full) return null;
-      return { text: 'Stockpiles are full', why: 'Haulers have nowhere to put things. Expand a stockpile or build shelves.', target: { zone: stores[0].id } };
+      return { text: $t('alerts.stockpilesAreFull'), why: $t('alerts.haulersHaveNowhereTo'), target: { zone: stores[0].id } };
     },
   },
   {
@@ -288,7 +289,7 @@ export const ALERT_RULES = Object.freeze([
       const beds = s.bld.filter((b) => b && b.st === 'done' && /bed|cot|bunk|bedroll|infirmary/.test(b.def)).length;
       const n = alive(s).length;
       if (beds >= n) return null;
-      return { text: `${n - beds} without a bed`, why: 'Sleeping on the floor sours mood. Build beds (Build > Housing) or stamp a bedroom.', target: { open: 'build' } };
+      return { text: $t('alerts.withoutABed', { v1: n - beds }), why: $t('alerts.sleepingOnTheFloor'), target: { open: 'build' } };
     },
   },
   {
@@ -296,7 +297,7 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       const v = s.colony.trade && s.colony.trade.visits ? s.colony.trade.visits.find((x) => x.until > s.tick) : null;
       if (!v) return null;
-      return { text: 'A trader is here', why: 'They stay one day. Tap to trade: coins, goods, and goodwill with their faction.', target: { open: 'trade' } };
+      return { text: $t('alerts.aTraderIsHere'), why: $t('alerts.theyStayOneDay'), target: { open: 'trade' } };
     },
   },
   {
@@ -305,7 +306,7 @@ export const ALERT_RULES = Object.freeze([
       const q = s.colony.world && s.colony.world.caveQ;
       if (!q || !q.length) return null;
       const i = q[0][0];
-      return { text: 'The rock is rumbling', why: 'A roof lost its support: it will fall. Get clear, then build pillars, props or walls within 4 tiles.', target: { tile: tileTarget(i) } };
+      return { text: $t('alerts.theRockIsRumbling'), why: $t('alerts.aRoofLostIts'), target: { tile: tileTarget(i) } };
     },
   },
 ]);

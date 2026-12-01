@@ -36,6 +36,7 @@ import { curToil } from '../work/jobs.js';
 import { colTile } from '../work/reserve.js';
 import { bal, def, all, inStage, traitPct, traitFlag, PEOPLE } from './defs.js';
 import { tempAt } from '../world/terrain.js';
+import { bathAt } from '../world/rooms.js';
 import { gateOpen, ancField, ANCESTRY_DEFAULTS } from '../../data/schema.js';
 import { bandOfRel } from '../../data/levels.js';
 import { skyOpen, raining } from '../world/weather.js';
@@ -143,7 +144,7 @@ const onEmber = (i) => D > 1 && bandOfRel(tz(i) - zS).id === 'ember';
 export function sourceOf(s, col, id) {
   const i = colTile(col);
   if (id === 'sky') return skyOpen(s, i);
-  if (id === 'damp') return inPool(s, i) || (raining(s) && skyOpen(s, i));
+  if (id === 'damp') return inPool(s, i) || bathAt(s, i) || (raining(s) && skyOpen(s, i));
   if (id === 'heat') { const d = def('extraNeed', 'heat'); return onEmber(i) || !!heatNear(s, i, (d && d.r) || 3); }
   return false;
 }

@@ -23,7 +23,7 @@ import { ctrW } from '../core/grid.js';
 import { nextU32 } from '../core/rand.js';
 import { requestThink } from '../work/jobs.js';
 import { all, def, stage2 } from './defs.js';
-import { applyRoles, suggestRole, WORK, schedulePreset } from './roles.js';
+import { applyRoles, suggestRole, WORK, schedulePreset, disabledWork } from './roles.js';
 import { STAGE1_TRAITS } from '../../data/traits.js';
 import { FIX } from '../core/schema.js';
 import { ancOf, ensureXNeeds } from './needs.js';
@@ -145,6 +145,12 @@ export function startingBand(s, startId) {
   const st = def('start', startId) || all('start').find((x) => x.default);
   if (!st) return [];
   const band = st.band.map((slot) => generateColonist(s, { anc: slot.any ? undefined : slot.anc, req: slot.req, found: true }));
+  // A band where every backstory disables Haul never stores anything: reroll the last founder (keeping its id).
+  // A band that already has a hauler is unchanged, so legacy hashes hold.
+  for (let k = 0; k < 8 && band.length && band.every((c) => disabledWork(c).includes(WORK.haul)); k++) {
+    const n = band.length - 1, slot = st.band[n];
+    band[n] = generateColonist(s, { anc: slot.any ? undefined : slot.anc, req: slot.req, found: true, id: band[n].id });
+  }
   coverBandRoles(s, band);
   return band;
 }

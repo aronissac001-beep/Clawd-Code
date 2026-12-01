@@ -32,6 +32,7 @@ import {
 } from '../game/colony/legends.js';
 import { ANNALS_TEXT as T } from '../data/text/legends.js';
 import { resolveRealm } from '../game/save/realmstore.js';
+import { t as $t } from './strings.js';
 import {
   WORLD_TEXT as W, eventText, eventMeta, eventCount, eventsOf, recordOf, recordName, parseWorldKey, isWorldKey, worldKey,
   figureName, artifactName, artifactDesc, civText, civName, warName, yearText, peopleWord, SITE_WORDS, ROLE_WORDS, CIVKIND_WORDS, oathText,
@@ -46,20 +47,20 @@ export function annalsIndex(s) {
   const idx = new Map();
   let n = 0;
   const put = (tab, e) => { if (!e.key) e.key = 'x' + n++; e.tab = tab; idx.set(e.key, e); };
-  for (const e of figuresOf(s)) put('Figures', e);
-  for (const e of artifactsOf(s)) put('Artifacts', e);
-  for (const e of placesOf(s)) put('Places', e);
+  for (const e of figuresOf(s)) put($t('annals.figures'), e);
+  for (const e of artifactsOf(s)) put($t('annals.artifacts'), e);
+  for (const e of placesOf(s)) put($t('annals.places'), e);
   return idx;
 }
 
 /** The Annals sheet (Colony > Annals). */
-export function openAnnals(ctx, tab = 'Years') {
-  const state = { tab: T.tabs.includes(tab) ? tab : 'Years', page: [] };
+export function openAnnals(ctx, tab = $t('annals.years')) {
+  const state = { tab: T.tabs.includes(tab) ? tab : $t('annals.years'), page: [] };
   ctx.openSheet(T.title, (el) => annalsView(el, ctx.s, ctx, state), { push: true });
 }
 
 /** The Annals into el. state: { tab, page: [keys] } (kept by the caller across re-renders). */
-export function annalsView(el, s, ctx = null, state = { tab: 'Years', page: [] }) {
+export function annalsView(el, s, ctx = null, state = { tab: $t('annals.years'), page: [] }) {
   el.classList.add('ec-annals');
   const box = h('div.ec-annals-box');
   el.append(box);
@@ -67,9 +68,9 @@ export function annalsView(el, s, ctx = null, state = { tab: 'Years', page: [] }
   const draw = () => {
     clear(box);
     if (state.page.length) { pageView(box, s, ctx, state, index, draw); return; }
-    const seg = h('div.ec-seg', { role: 'tablist', 'aria-label': 'Annals', style: { flexWrap: 'wrap' } });
+    const seg = h('div.ec-seg', { role: 'tablist', 'aria-label': $t('annals.annals'), style: { flexWrap: 'wrap' } });
     const chips = filterOrder(s);
-    if (!chips.includes(state.tab)) state.tab = 'Years';
+    if (!chips.includes(state.tab)) state.tab = $t('annals.years');
     for (const t of chips) {
       const b = h('button.ec-seg-b' + (t === state.tab ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': t === state.tab ? 'true' : 'false', 'data-act': 'annals-' + t.toLowerCase(), text: t, style: chips.length > 4 ? { whiteSpace: 'nowrap', flex: '1 0 auto' } : null });
       onTap(b, () => { state.tab = t; draw(); });
@@ -87,7 +88,7 @@ export function annalsView(el, s, ctx = null, state = { tab: 'Years', page: [] }
 }
 
 /** The filter chips in reading order (8.5): Years, Figures, Places, Artifacts, then any others the words add. */
-const ORDER = ['Years', 'Figures', 'Places', 'Artifacts'];
+const ORDER = [$t('annals.years'), $t('annals.figures'), $t('annals.places'), $t('annals.artifacts')];
 const filterOrder = (s) => [...ORDER.filter((x) => T.tabs.includes(x)), ...T.tabs.filter((x) => !ORDER.includes(x)), ...(s && s.realm ? [W.tabWars, W.tabWorld] : [])];
 
 /** An entry pushed inside the open sheet; its links push further ("World / Annals entry / ..."). */
@@ -135,17 +136,17 @@ function yearsTab(el, s, index, open) {
   let year = null;
   for (const l of lines) {
     const y = l.yr !== null && l.yr !== undefined ? l.yr : Math.floor(l.day / DAYS_PER_YEAR);
-    if (y !== year) { year = y; el.append(h('h3.ec-sub', { text: `Year ${y + 1}` })); }
-    const line = h('div.ec-log', null, h('span.ec-log-d', { text: l.sum ? 'Summary' : dayText(l.day).replace(/^Year \d+, /, '') }), h('span.ec-log-t', { text: l.text }));
+    if (y !== year) { year = y; el.append(h('h3.ec-sub', { text: $t('annals.year', { v1: y + 1 }) })); }
+    const line = h('div.ec-log', null, h('span.ec-log-d', { text: l.sum ? $t('annals.summary') : dayText(l.day).replace(/^Year \d+, /, '') }), h('span.ec-log-t', { text: l.text }));
     if (l.key && index.has(l.key)) { const b = h('button.ec-annals-ev', { type: 'button', 'data-act': 'annals-ev', style: ROW }, line); onTap(b, () => open(l.key)); el.append(b); }
     else el.append(line);
   }
-  if (!lines.length) el.append(h('p.ec-note', { text: 'The hold\'s own story starts at the founding.' }));
+  if (!lines.length) el.append(h('p.ec-note', { text: $t('annals.theHoldSOwn') }));
 }
 
 function listTab(el, s, tab, index, open) {
   const items = [...index.values()].filter((e) => e.tab === tab);
-  const groups = tab === 'Figures' ? [['living', T.living], ['dead', T.dead], ['old', T.ofOld]] : [['hold', 'Of the hold'], ['old', T.ofOld]];
+  const groups = tab === 'Figures' ? [['living', T.living], ['dead', T.dead], ['old', T.ofOld]] : [['hold', $t('annals.ofTheHold')], ['old', T.ofOld]];
   const empty = { Figures: T.noFigures, Artifacts: T.noArtifacts, Places: T.noPlaces }[tab];
   if (!items.some((e) => e.group !== 'old')) el.append(h('p.ec-note', { text: empty }));
   for (const [g, label] of groups) {
@@ -158,7 +159,7 @@ function listTab(el, s, tab, index, open) {
 
 function pageView(el, s, ctx, state, index, draw) {
   const key = state.page[state.page.length - 1];
-  const back = h('button.ec-rchip', { type: 'button', 'data-act': 'annals-back', text: 'Back' });
+  const back = h('button.ec-rchip', { type: 'button', 'data-act': 'annals-back', text: $t('annals.back') });
   onTap(back, () => { state.page.pop(); draw(); });
   el.append(h('div.ec-rchips', { style: { justifyContent: 'flex-start' } }, back));
   if (isWorldPage(key)) { worldPage(el, s, key, (k) => { state.page.push(k); draw(); }, state.showSite || null, false); return; }
@@ -168,12 +169,12 @@ function pageView(el, s, ctx, state, index, draw) {
 /** One entry: what it is, what happened, Show on map, the related entries (follow(key) opens a link). */
 function entryView(el, s, ctx, key, index, follow) {
   const e = index.get(key);
-  if (!e) { el.append(h('p.ec-note', { text: 'This entry is gone.' })); return; }
+  if (!e) { el.append(h('p.ec-note', { text: $t('annals.thisEntryIsGone') })); return; }
   if (!(ctx && ctx.sheets)) el.append(h('h3.ec-sub', { text: e.name }));
   if (e.sub) el.append(h('p.ec-bio-d', { text: e.sub }));
   if (e.text) el.append(h('p.ec-bio-d', { text: e.text }));
-  if (e.from !== undefined && e.from !== null) el.append(h('p.ec-bio-d', { text: e.to !== undefined && e.to !== null ? `Crown years ${e.from} to ${e.to}.` : `From Crown year ${e.from}.` }));
-  if (e.day !== undefined && e.day !== null) el.append(h('p.ec-bio-d', { text: `First in the Annals: ${dayText(e.day)}.` }));
+  if (e.from !== undefined && e.from !== null) el.append(h('p.ec-bio-d', { text: e.to !== undefined && e.to !== null ? $t('annals.crownYearsTo', { from: e.from, to: e.to }) : $t('annals.fromCrownYear', { from: e.from }) }));
+  if (e.day !== undefined && e.day !== null) el.append(h('p.ec-bio-d', { text: $t('annals.firstInTheAnnals', { v1: dayText(e.day) }) }));
   // what happened: pre-history events, the hold's record lines, the Chronicle lines that name it
   const lines = [];
   for (const ev of prehistoryEventsOf(s, key)) lines.push([T.crownYear(ev.y), ev.text]);
@@ -181,7 +182,7 @@ function entryView(el, s, ctx, key, index, follow) {
   if (e.group !== 'old' && e.name) {
     for (const c of s.chron || []) {
       const a = c[3] || {};
-      if (a.name === e.name || a.maker === e.name || a.tamer === e.name || a.item === e.name) lines.push([`Year ${yearOf(c[0]) + 1}`, chronLine(c)]);
+      if (a.name === e.name || a.maker === e.name || a.tamer === e.name || a.item === e.name) lines.push([$t('annals.year', { v1: yearOf(c[0]) + 1 }), chronLine(c)]);
     }
   }
   for (const [d, t] of lines) el.append(h('div.ec-log', null, h('span.ec-log-d', { text: d }), h('span.ec-log-t', { text: t })));
@@ -211,7 +212,7 @@ function entryView(el, s, ctx, key, index, follow) {
 
 /** The whole Annals as plain text (export). */
 export function annalsText(s) {
-  const pre = prehistoryOf(s), out = [`${s.name}: the Annals`, '', T.prehistory, ''];
+  const pre = prehistoryOf(s), out = [$t('annals.theAnnals', { name: s.name }), '', T.prehistory, ''];
   for (const e of pre.events) out.push(`  ${T.crownYear(e.y)}: ${e.text}`);
   const lines = (s.chron || []).map((c) => ({ day: dayOf(c[0]), text: chronLine(c), sum: c[1] === 'year' }));
   for (const r of holdYears(s)) lines.push({ day: r.day, text: r.text });
@@ -219,11 +220,11 @@ export function annalsText(s) {
   let year = null;
   for (const l of lines) {
     const y = Math.floor(l.day / DAYS_PER_YEAR);
-    if (y !== year) { year = y; out.push('', `Year ${y + 1}`); }
+    if (y !== year) { year = y; out.push('', $t('annals.year', { v1: y + 1 })); }
     out.push(l.sum ? `  ${l.text}` : `  ${dayText(l.day)}: ${l.text}`);
   }
   const idx = annalsIndex(s);
-  for (const tab of ['Figures', 'Artifacts', 'Places']) {
+  for (const tab of [$t('annals.figures'), $t('annals.artifacts'), $t('annals.places')]) {
     out.push('', tab);
     for (const e of idx.values()) if (e.tab === tab) out.push(`  ${e.name}${e.sub ? ': ' + e.sub : ''}`);
   }
