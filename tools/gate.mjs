@@ -20,6 +20,9 @@
 //     in the worst weather inside the 8 ms render p95 with 0 bytes a frame), the overlays and forecast phone flows, and
 //     survival within 10 % of W4 (the legacy bot under CLIMATE2 and AIR against W4_REF); from w5 the legacy run plays with
 //     the climate and the air open and holds to tools/out/baseline-w5.json (the W5.9 re-baseline).
+//   Stage w6 adds the W6 soak (W6.7): bot v4 in 5 realm holds (the W3 soak's regions) x 300 days with every system and
+//     the W6 content (`node tools/gate.mjs --w6-soak`, written to tools/out/colonybot/w6.json): survival within 10 % of
+//     W5_REF (the same soak on the W5 gate tree, --ref), save < 150 KB at day 300, tick p95 < 1.2 ms.
 //   Stage w3 adds the history rows (W3.10): HISTORY on, the season-tick bench, the Annals and World phone flows, the three
 //     v4 fixtures migrated into a world (colonybot.mjs --w3-fixtures) and the realm soak (--w3-soak: 5 world seeds x 120
 //     days with history against the same regions without it), written to tools/out/colonybot/w3.json.
@@ -186,6 +189,12 @@ const CHECKS = [
   { name: 'AIR on (W5.9)', starts: 'w5', fn: () => flagRow('AIR', 'the air sim: smoke, foul air and firedamp', 'A flips it in W5.9') },
   { name: 'Phone UI (overlays and forecast, W5.8)', starts: 'w5', file: 'tools/ui-phone.mjs', args: ['--flows=overlays,forecast', `--browser=${browser}`], browser: true },
   { name: 'Survival against W4 (legacy bot under CLIMATE2 and AIR, W5.9)', starts: 'w5', fn: () => survivalVsW4(), skip: quick ? '--quick' : null },
+  // Stage W6 (EMBERCROWN-WORLD.md 12.8, W6.7): the W6 content is in play (its unit tests, biome-spawn, chains, rooms,
+  // air, creed, festivals, incidents and carts, run in the Unit tests row; no new flag). The W6 soak: bot v4 in 5 realm
+  // holds x 300 days with every system (gate.mjs --w6-soak, "Stage W6" below): survival within 10 % of W5, save < 150 KB
+  // at day 300, tick p95 < 1.2 ms. It starts once the w4 start rows are read, so its tick p95 shares the CPU with
+  // nothing but its own 3 jobs; about an hour (--quick: 2 worlds x 30 days, survival as info)
+  { name: `W6 soak (bot v4, ${quick ? 2 : 5} realm holds x ${quick ? 30 : 300} days, against W5)`, starts: 'w6', file: 'tools/gate.mjs', args: ['--w6-soak', `--seeds=${quick ? '1-2' : '1-5'}`, `--days=${quick ? 30 : 300}`, '--jobs=3'], bg: true, startAfter: `Colony bot w4 (8 starts x ${quick ? 2 : 5} holds x ${quick ? 20 : 60} days)`, timeout: 7200000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -375,6 +384,101 @@ async function legacyMain() {
   console.log(`legacy hashes: ${bad.length ? `FAIL ${bad.length} differ from` : 'identical to'} baseline-${base.st} (${base.b.commit}): ${seeds.length} seeds x ${report.checkDays.length} checkpoints, ${Object.keys(base.b.fixtures || {}).length} fixtures, in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   if (bad.length) process.exitCode = 1;
 }
+
+// ---- Stage W6 (EMBERCROWN-WORLD.md 12.8, W6.7): the W6 soak -----------------------------------------------------------
+// The W6 content (biome flora and fauna, the eight chains, furniture and bathing rooms, creeds, festivals, incidents
+// and traits, carts) plays in realm holds at people Stage 2 only (realm-less holds keep the legacy hashes), so the soak
+// plays realm holds: in each world seed k (built with history, as the game builds it), the region the W3 realm soak
+// picks (the first embarkable region with a caravan source in hash32(k, rx, ry, 'w3bot') order), bot v4 with every
+// system for 300 days, 3 holds at a time. Oracle (W6.7): survival (alive on the last day, mean over the holds) no worse
+// than W5_REF by more than 10 %; every save (EC3 blob on the last day) < 150 KB; tick p95 (each hold's last day) < 1.2 ms.
+// Also enforced: every run clean, every save reloads to its hash. W5_REF is the same soak on the W5 gate tree (f6507c4,
+// v0.4.8: this file copied into a worktree of it, run with --ref; it writes tools/out/colonybot/w6-ref.json).
+const W6_ROWS = Object.freeze({ seeds: 5, days: 300, survival: 0.10, saveKB: 150, tickP95: 1.2 });
+// Measured 2026-11-30 (44 min, 5 holds at a time): worlds 1 and 3 (elderwood) fall to bites by day 30 with their
+// founding three, 4 (moor) and 5 (taiga) fall late (taint, wounds, starvation), 2 (redscar) stands at 16 of 40
+const W5_REF = Object.freeze({ commit: 'f6507c4', seeds: [1, 2, 3, 4, 5], days: 300, aliveMean: 3.4, alive: [0, 16, 0, 0, 1], peakMean: 13.4, kbMean: 49.24 });
+/** The W3 soak's pick in world `wseed` (colonybot.mjs w3Regions, first region only): built with history. */
+async function w6Pick(wseed) {
+  const [{ buildRealm }, { idx, isEmbarkable }, { hash32 }, { realmField }, CV, { bindRoles }, { regionOpts }] = await Promise.all([import('../js/game/realm/gen.js'), import('../js/game/realm/query.js'), import('../js/game/core/rand.js'), import('../js/game/core/setup.js'), import('../js/game/colony/caravans.js'), import('../js/game/colony/factions.js'), import('../js/game/realm/region.js')]);
+  const realm = buildRealm({ seed: wseed }, { history: true }), regions = [];
+  for (let ry = 0; ry < realm.n; ry++) for (let rx = 0; rx < realm.n; rx++) if (isEmbarkable(realm, idx(realm, rx, ry))) regions.push({ rx, ry, k: hash32(wseed, rx, ry, 'w3bot') >>> 0 });
+  regions.sort((a, b) => a.k - b.k || a.rx - b.rx || a.ry - b.ry);
+  for (const g of regions) {
+    const probe = { realm: realmField(realm, g.rx, g.ry), rt: { realm }, colony: { factions: { league: 0, hearthwatch: 10, gutterkin: -20 } } };
+    bindRoles(probe, realm);
+    if (CV.caravanSources(probe, realm).length) return { rx: g.rx, ry: g.ry, biome: regionOpts(realm, g.rx, g.ry).biome };
+  }
+  return null;
+}
+/** One W6 soak hold in this process: bot v4 (colonybot.mjs runBot4Realm, record on) and its save, reload and W6 counts. */
+async function w6One(wseed, days) {
+  const p = await w6Pick(wseed);
+  if (!p) return { wseed, days, failed: 'no embarkable region with a caravan source' };
+  const [{ runBot4Realm }, { saveBlob, loadBlob }, { stateHash }] = await Promise.all([import('./colonybot.mjs'), import('../js/game/save/colonysave.js'), import('../js/game/core/state.js')]);
+  const r = await runBot4Realm({ wseed, rx: p.rx, ry: p.ry, days, record: true });
+  const s = r.s, m = r.metrics, ser = (m.series || []).filter((x) => typeof x.tickP95 === 'number');
+  const errors = m.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
+  let blobKB = null, reload = null;
+  try { const b = await saveBlob(s); blobKB = +(b.length / 1024).toFixed(1); const s2 = await loadBlob(b); reload = stateHash(s2) === stateHash(s) ? true : 'hash differs'; } catch (e) { reload = `error ${e.message}`; }
+  const c = s.colony || {}, fest = c.fest || null, creed = c.creed || null, carts = c.carts || null;
+  return {
+    wseed, rx: p.rx, ry: p.ry, biome: p.biome, days, hash: r.hash, ms: r.ms, errors, blobKB, reload,
+    alive: m.colonists.alive, total: m.colonists.total, peak: m.colonists.peak, fallen: c.fallen === true, deathCauses: m.deathCauses,
+    hamletDay: m.hamletDay ?? null, tickP95: ser.length ? ser[ser.length - 1].tickP95 : null, tickP95Worst: Math.max(0, ...ser.map((x) => x.tickP95)),
+    w6: { festivals: fest ? fest.held : null, creedKeepers: creed && Array.isArray(creed.of) ? creed.of.length : null, talks: creed ? creed.talks ?? null : null, conversions: creed ? creed.conv ?? null : null, cartRuns: carts ? carts.runs ?? null : null },
+  };
+}
+/** --w6-soak (see above): the holds in child processes, `jobs` at a time. */
+async function w6Soak() {
+  const span = (a) => { const [x, y] = a.split('-').map(Number); return y ? Array.from({ length: y - x + 1 }, (_, k) => x + k) : [x]; };
+  const seeds = span(arg('seeds', `1-${W6_ROWS.seeds}`)), days = +arg('days', W6_ROWS.days), jobs = +arg('jobs', '3'), ref = has('--ref'), t0 = Date.now();
+  const results = new Array(seeds.length);
+  let next = 0;
+  const worker = async () => { while (next < seeds.length) { const k = next++; results[k] = await new Promise((res) => {
+    const ch = spawn(process.execPath, [fileURLToPath(import.meta.url), `--w6-one=${seeds[k]}`, `--days=${days}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '', errt = ''; ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { errt += d; });
+    ch.on('exit', (code) => { try { res(JSON.parse(out.trim().split('\n').pop())); } catch (_) { res({ wseed: seeds[k], days, failed: `exit ${code}: ${errt.slice(-400)}` }); } });
+  }); } };
+  await Promise.all(Array.from({ length: Math.min(jobs, seeds.length) }, worker));
+  const okr = results.filter((r) => !r.failed), mean = (v) => (v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(2) : null);
+  const aliveMean = mean(okr.map((r) => r.alive)), peakMean = mean(okr.map((r) => r.peak)), kbMean = mean(okr.map((r) => r.blobKB || 0));
+  const kbMax = Math.max(0, ...okr.map((r) => r.blobKB || 0)), tick = Math.max(0, ...okr.map((r) => r.tickP95 || 0)), tickWorst = Math.max(0, ...okr.map((r) => r.tickP95Worst || 0));
+  let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
+  const bad = [];
+  for (const r of results) {
+    if (r.failed) { bad.push(`world ${r.wseed}: ${r.failed}`); continue; }
+    if (r.errors.length) bad.push(`world ${r.wseed}: ${r.errors.join('; ')}`);
+    if (r.reload !== true) bad.push(`world ${r.wseed}: save and reload ${r.reload}`);
+  }
+  const comparable = W5_REF.aliveMean !== null && days === W5_REF.days && seeds.join() === W5_REF.seeds.join();
+  const d = comparable && W5_REF.aliveMean ? (aliveMean - W5_REF.aliveMean) / W5_REF.aliveMean : null;
+  const pct = (x) => (x === null ? '?' : `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)} %`);
+  const rows = ref ? [] : [
+    { name: `survival no worse than W5 by more than ${W6_ROWS.survival * 100} %`, ok: d !== null && d >= -W6_ROWS.survival, info: !comparable,
+      detail: comparable ? `alive ${aliveMean} vs W5 ${W5_REF.aliveMean} (${pct(d)}; per world ${okr.map((r) => r.alive).join(', ')} vs ${W5_REF.alive.join(', ')}), peak ${peakMean} vs ${W5_REF.peakMean}` : `alive ${aliveMean}; W5_REF is seeds ${W5_REF.seeds} x ${W5_REF.days} days (${W5_REF.aliveMean === null ? 'not measured' : W5_REF.aliveMean})` },
+    { name: `save < ${W6_ROWS.saveKB} KB on day ${days} (every hold)`, ok: okr.length > 0 && kbMax < W6_ROWS.saveKB, detail: `largest ${kbMax} KB, mean ${kbMean} KB${W5_REF.kbMean !== null && comparable ? ` (W5 ${W5_REF.kbMean} KB)` : ''}` },
+    { name: `tick p95 < ${W6_ROWS.tickP95} ms (last day, ${Math.min(jobs, seeds.length)} holds at a time)`, ok: okr.length > 0 && tick < W6_ROWS.tickP95, detail: `${tick} ms (worst day ${tickWorst} ms)` },
+    { name: 'runs clean, every save reloads to its hash', ok: !bad.length && okr.length === seeds.length, detail: bad.length ? `${bad.length} problems` : `${results.length} holds` },
+  ];
+  const pass = rows.every((x) => x.ok || x.info);
+  console.log(`Stage W6 soak${ref ? ' (W5 reference run)' : ''}: bot v4 in ${seeds.length} realm holds x ${days} days, every system (${commit})`);
+  for (const r of results) {
+    if (r.failed) { console.log(`  world ${r.wseed}: FAILED ${r.failed}`); continue; }
+    const w = r.w6;
+    console.log(`  world ${r.wseed} ${r.rx},${r.ry} (${r.biome}): ${r.alive}/${r.total} alive (peak ${r.peak})${r.fallen ? ' FALLEN' : ''}, ${r.blobKB} KB, tick p95 ${r.tickP95} ms (worst day ${r.tickP95Worst}); festivals ${w.festivals}, creed keepers ${w.creedKeepers}, talks ${w.talks}, conversions ${w.conversions}, cart runs ${w.cartRuns}${Object.keys(r.deathCauses || {}).length ? `; deaths ${JSON.stringify(r.deathCauses)}` : ''} [${(r.ms / 60000).toFixed(1)} min]`);
+  }
+  for (const x of rows) console.log(`  ${x.ok ? 'ok  ' : x.info ? 'info' : 'FAIL'} ${x.name}: ${x.detail}`);
+  for (const l of bad.slice(0, 12)) console.log(`    FAIL ${l}`);
+  const outF = resolve(ROOT, arg('out', `tools/out/colonybot/${ref ? 'w6-ref' : 'w6'}.json`));
+  mkdirSync(dirname(outF), { recursive: true });
+  writeFileSync(outF, JSON.stringify({ what: `W6.7: the W6 soak${ref ? ', W5 reference' : ''} (EMBERCROWN-WORLD.md 12.8)`, commit, date: new Date().toISOString().slice(0, 10), seeds, days, rows: W6_ROWS, ref: W5_REF, summary: { aliveMean, peakMean, kbMean, kbMax, tick, tickWorst }, checks: rows, pass, problems: bad, ms: Date.now() - t0, results }, null, 1) + '\n');
+  if (ref) console.log(`W5_REF = { commit: '${commit}', seeds: [${seeds.join(', ')}], days: ${days}, aliveMean: ${aliveMean}, alive: [${okr.map((r) => r.alive).join(', ')}], peakMean: ${peakMean}, kbMean: ${kbMean} }${bad.length ? ` (problems: ${bad.join(' | ')})` : ''}`);
+  console.log(`gate w6 soak [${seeds.length} holds x ${days} days, ${((Date.now() - t0) / 60000).toFixed(1)} min]: ${ref ? (bad.length ? 'REFERENCE WITH PROBLEMS' : 'REFERENCE') : `${rows.filter((x) => !x.info && x.ok).length}/${rows.filter((x) => !x.info).length} rows hold - ${pass ? 'PASS' : 'FAIL'}`}`);
+  if (!pass || (ref && results.some((r) => r.failed))) process.exitCode = 1;
+}
+if (arg('w6-one', null) !== null) { console.log(JSON.stringify(await w6One(+arg('w6-one', '1'), +arg('days', String(W6_ROWS.days))))); process.exit(0); }
+if (has('--w6-soak')) { await w6Soak(); process.exit(process.exitCode || 0); }
 
 // `--legacy` (see the header) runs only the legacy-hash check
 if (has('--legacy') || arg('legacy-seed', null) !== null) { await legacyMain(); process.exit(process.exitCode || 0); }
