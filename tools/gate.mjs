@@ -65,7 +65,8 @@ const v2Days = quick ? 30 : 100;
 const botDays = atLeast('1b') ? 10 : 5;
 const CHECKS = [
   { name: 'Imports', starts: '0', file: 'tools/check-imports.mjs', args: ['--quiet'] },
-  { name: 'Unit tests', starts: '0', node: ['--test', 'tools/tests/**/*.test.mjs'] },
+  // (about 34 min alone since W6.2: the chains oracle plays bot v4 120 days; the 30 min default cut the row off)
+  { name: 'Unit tests', starts: '0', node: ['--test', 'tools/tests/**/*.test.mjs'], timeout: 5400000 },
   { name: 'Data', starts: '0', file: 'tools/validate-data.mjs', owner: 'G' },
   // Stage 2.9 (EMBERCROWN-FORTRESS.md 8.2): the four save fixtures (v1-1b-midraid and the three v2-s2 ones made by
   // 078cb71) migrate to state v3 and continue identically after a save and reload; and the removal greps are empty

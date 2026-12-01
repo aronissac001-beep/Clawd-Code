@@ -285,7 +285,7 @@ export class EntityLayer {
       else if (!(kind === 'tree' && K.treeArt) && this.swayOn && st > 0 && ((this.swayT + ((tx * 7 + ty * 13) & 7) * 0.125) | 0) & 1) { spd = swayFrame(sp, this.swayDir); this.st.sway++; }
       g.drawImage(spd.c, x - sp.ax, by - sp.ay, sp.w, sp.h);
       if (under) g.globalAlpha = 1;
-      if (kind === 'tree' && ctx.carve && SP.EMIS.length) ctx.occlude(x - sp.w * 0.4, by - sp.ay, x + sp.w * 0.4, y - 4);
+      if (kind === 'tree' && ctx.carve && SP.emisLen()) ctx.occlude(x - sp.w * 0.4, by - sp.ay, x + sp.w * 0.4, y - 4);
       return;
     }
     if (kind === 'tree') {
@@ -293,7 +293,7 @@ export class EntityLayer {
       const sp = SP.treeSprite(pine ? 3 + (v & 1) : v, ctx.scale, ctx.pal);
       const k = 0.4 + 0.6 * (gr / 255);
       g.drawImage(sp.c, x - sp.ax * k, y + 6 - sp.ay * k, sp.w * k, sp.h * k);
-      if (ctx.carve && SP.EMIS.length) ctx.occlude(x - sp.w * 0.4 * k, y + 6 - sp.ay * k, x + sp.w * 0.4 * k, y - 4);
+      if (ctx.carve && SP.emisLen()) ctx.occlude(x - sp.w * 0.4 * k, y + 6 - sp.ay * k, x + sp.w * 0.4 * k, y - 4);
       return;
     }
     const k = 0.35 + 0.65 * (gr / 255);
@@ -357,7 +357,7 @@ export class EntityLayer {
       return;
     }
     g.drawImage(sp.c, x, y, sp.w, sp.h);
-    if (ctx.carve && SP.EMIS.length) ctx.occlude(b.x * T, y + sp.h * 0.15, (b.x + sz) * T, (b.y + sz) * T);
+    if (ctx.carve && SP.emisLen()) ctx.occlude(b.x * T, y + sp.h * 0.15, (b.x + sz) * T, (b.y + sz) * T);
     if (b.hitT > 0 && art.key) {
       const f = sp.flash || SP.flashOf(sp, art.key, ctx.scale);
       g.globalAlpha = Math.min(1, b.hitT / 0.14) * 0.7; g.drawImage(f.c, x, y, sp.w, sp.h); g.globalAlpha = 1;

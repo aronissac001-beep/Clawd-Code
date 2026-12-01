@@ -219,8 +219,12 @@ export function caveDressSprite(kind, variant = 0, frame = 0) {
   const k = dressKind(kind), v = Math.abs(variant | 0) % CAVE_DRESS_VARIANTS, f = dressFrame(k, frame);
   const key = skey('cave:dress', (k * 4 + v) * 4 + f), hit = peek(key);
   if (hit) return hit;
-  return bake(key, 16, 24, 8, B, (p) => DRESS[k](p, v, f), { outline: k !== 3 && k !== 4 });
+  return bakeDress(key, k, v, f);
 }
+// The bakes live in their own functions: a closure in the per-frame getter makes its captured locals context
+// variables, and below the optimising tier that context is allocated on every call, hit or miss (W7 gate,
+// render-check atmos-total: 44 B a prop a frame).
+function bakeDress(key, k, v, f) { return bake(key, 16, 24, 8, B, (p) => DRESS[k](p, v, f), { outline: k !== 3 && k !== 4 }); }
 
 // the colour that a glowing kind's lit pixels show in the emissive pass, by kind
 const GLOW_COL = [null, null, P.violet, P.teal, null, P.orange, P.gold];
@@ -231,6 +235,10 @@ export function caveDressGlow(kind, variant = 0, frame = 0) {
   const v = Math.abs(variant | 0) % CAVE_DRESS_VARIANTS, f = dressFrame(k, frame);
   const key = skey('cave:dressglow', (k * 4 + v) * 4 + f), hit = peek(key);
   if (hit) return hit;
+  return bakeDressGlow(key, k, v, f);
+}
+/** The emissive bake of caveDressGlow (see bakeDress). */
+function bakeDressGlow(key, k, v, f) {
   const src = caveDressSprite(k, v, f), c = GLOW_COL[k];
   const sp = bake(key, 16, 24, 8, B, (p) => {
     let d = null;

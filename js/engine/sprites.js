@@ -134,15 +134,25 @@ function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255
  *  marked occluded when a tree or building drawn later covers it (render.js occlude()). */
 export const EMIS = [];
 export const EMIS_N = 8;
+// The live records are EMIS[0 .. emisLen()). The array keeps its capacity from frame to frame: clearing it with
+// length = 0 dropped the backing store, so the pushes of the next frame allocated it again (W7 gate, atmos-total).
+let emisN = 0;
+export function emisLen() { return emisN; }
+export function emisClear() { emisN = 0; }
+function emisPut(c, rim, dx, dy, w, h, k) {
+  const E = EMIS, i = emisN;
+  E[i] = c; E[i + 1] = rim; E[i + 2] = dx; E[i + 3] = dy; E[i + 4] = w; E[i + 5] = h; E[i + 6] = k; E[i + 7] = 0;
+  emisN = i + EMIS_N;
+}
 export function markEmissive(sp, key, scale, dx, dy, w, h, k, ci = 0) {
-  if (EMIS.length > EMIS_N * 400) return;
-  EMIS.push(sp.c, rimOf(sp, key, scale, ci), dx, dy, w, h, k, 0);
+  if (emisN > EMIS_N * 400) return;
+  emisPut(sp.c, rimOf(sp, key, scale, ci), dx, dy, w, h, k);
 }
 /** markEmissive() with the rim sprite already in hand (sp.rim[ci]): no key string needed. */
 export function pushEmissive(sp, rim, dx, dy, w, h, k) {
-  if (EMIS.length > EMIS_N * 400) return;
+  if (emisN > EMIS_N * 400) return;
   rim.t = clock;
-  EMIS.push(sp.c, rim, dx, dy, w, h, k, 0);
+  emisPut(sp.c, rim, dx, dy, w, h, k);
 }
 /** Rim colour index for a Hollow: 1 for the Warden elite, 2 for other affixes, else 0. */
 export function rimIndex(e) { return !e.affix ? 0 : e.affix === 'warden' ? 1 : 2; }

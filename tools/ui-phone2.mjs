@@ -112,7 +112,9 @@ for (const vp of VPS) {
       screens.push(screen);
       if (shotsOn && (!quick || /game|build-rooms|colony-work-grid|letter|trade|demand/.test(screen))) await page.screenshot({ path: `${OUT}${vp.name}-${ts}-${screen}.png` });
     };
-    const tapSel = async (sel) => { const loc = page.locator(sel).first(); await loc.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {}); await loc.scrollIntoViewIfNeeded().catch(() => {}); await loc.evaluate((e) => e.scrollIntoView({ block: 'nearest', inline: 'center' }), null, { timeout: 5000 }).catch(() => {}); const bb = await loc.boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) throw new Error('not found: ' + sel); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(160); };
+    // (W7 gate: the title list can re-render under the locator between the wait and the box - a text-size change, the
+    // live title's first scene - so a missing box is looked up afresh, up to twice, before the flow fails)
+    const tapSel = async (sel) => { let bb = null; for (let tr = 0; tr < 3 && !bb; tr++) { if (tr) await page.waitForTimeout(500); const loc = page.locator(sel).first(); await loc.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {}); await loc.scrollIntoViewIfNeeded().catch(() => {}); await loc.evaluate((e) => e.scrollIntoView({ block: 'nearest', inline: 'center' }), null, { timeout: 5000 }).catch(() => {}); bb = await loc.boundingBox({ timeout: 5000 }).catch(() => null); } if (!bb) throw new Error('not found: ' + sel); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(160); };
     const flows = {};
     try {
       await page.goto(base + '?debug=1');

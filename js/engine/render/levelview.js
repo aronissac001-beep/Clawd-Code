@@ -126,21 +126,25 @@ export class LevelViews {
   drawDress(g, v, rect, ctx) {
     const st = this.dressSt;
     st.drawn = 0; st.glow = 0;
-    if (!v || v.__lvl === undefined || v.__lvl >= zS || (rect.z || 1) < DRESS_MIN_ZOOM) return 0;
+    if (!v || v.__lvl === undefined || v.__lvl >= zS || rect.z < DRESS_MIN_ZOOM) return 0;   // (no `||` on the double zoom: it boxes)
     const n = this.dressOf(v);
     if (!n) return 0;
     const D = v.__dress, L = v.L, known = L.known, plant = L.plant, zone = L.zone, fl = L.fluid, occ = v.rt && v.rt.occ;
-    const still = !!(ctx && ctx.reduceMotion), time = ctx && ctx.time ? ctx.time : 0;
-    const tx0 = Math.floor(rect.x0 / TILE) - 1, tx1 = Math.ceil(rect.x1 / TILE) + 1, ty0 = Math.floor(rect.y0 / TILE) - 1, ty1 = Math.ceil(rect.y1 / TILE) + 2;
+    const still = !!(ctx && ctx.reduceMotion);
+    // the frame of each animated kind x phase, once a frame, from the renderer clock in 1/64 s (int32 only)
+    if (!still) dressFrames(ctx && ctx.t64 ? ctx.t64 & 0xfffff : 0);
+    // int32 bounds: a float live through the loop is boxed on each pass below the optimising tier
+    const tx0 = (Math.floor(rect.x0 / TILE) - 1) | 0, tx1 = (Math.ceil(rect.x1 / TILE) + 1) | 0, ty0 = (Math.floor(rect.y0 / TILE) - 1) | 0, ty1 = (Math.ceil(rect.y1 / TILE) + 2) | 0;
     for (let k = 0; k < n; k++) {
-      const e = D[k], p = e & 0xffff, x = p % W, y = (p / W) | 0;
+      const e = D[k], p = e & 0xffff, x = p % W, y = (p - x) / W;   // an exact quotient: no float below the optimising tier
       if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue;
       if (known && !((known[p >> 3] >> (p & 7)) & 1)) continue;
       if ((plant && plant[p]) || (zone && zone[p]) || (fl && (fl[p] & 7)) || (occ && occ[p] >= 0)) continue;
       const kind = (e >>> 16) & 15, vr = (e >>> 20) & 3, ph = (e >>> 22) & 7;
-      const f = still ? 0 : dressFrame(kind, time, ph);
+      const f = still ? 0 : DRESS_FR[kind * 8 + ph];
       const sp = caveDressSprite(kind, vr, f);
-      const dx = (x + 0.5) * TILE - sp.ax, dy = (y + 0.5) * TILE + DRESS_DROP - sp.ay;
+      // whole world units in int32 arithmetic (a double handed to drawImage is boxed: an allocation a call)
+      const dx = x * TILE + (TILE >> 1) - (sp.ax | 0), dy = y * TILE + (TILE >> 1) + DRESS_DROP - (sp.ay | 0);
       g.drawImage(sp.c, dx, dy, sp.w, sp.h);
       st.drawn++;
       if (CAVE_DRESS_EMISSIVE[kind]) { const gl = caveDressGlow(kind, vr, f); if (gl && gl.c.width > 0) { SP.pushEmissive(sp, gl, dx, dy, sp.w, sp.h, 1); st.glow++; } }
@@ -156,15 +160,22 @@ const K_STALAGMITE = 0, K_STALACTITE = 1, K_CRYSTAL = 2, K_GLOWMOSS = 3, K_DRIP 
 // natural floor terrain a prop may stand on (no stairs, ramps, tilled soil, water or ice)
 const DRESS_TER = new Uint8Array(32);
 for (const t of [TER.ROUGH, TER.MOSS, TER.DIRT, TER.SAND, TER.MARSH, TER.GRASS, TER.MEADOW, TER.RICH]) DRESS_TER[t] = 1;
-/** The frame of a prop kind at time t (s) with phase ph (0-7): palette cycling rates by kind; frame 0 is the still one. */
-function dressFrame(kind, t, ph) {
-  switch (kind) {
-    case K_CRYSTAL: return ((t * 1.5 + ph * 0.5) | 0) & 3;
-    case K_GLOWMOSS: return ((t * 0.7 + ph * 0.25) | 0) & 1;
-    case K_DRIP: { const q = ((t * 4 + ph * 3) | 0) % 12; return q < 9 ? 0 : q - 8; }
-    case K_EMBERCRUST: return ((t * 2 + ph) | 0) % 3;
-    case K_MAGMABLOOM: return ((t * 3 + ph) | 0) % 3;
-    default: return 0;
+/** The frame of each prop kind (0-15) x phase (0-7) this frame (frame 0 is the still one; kinds that do not cycle
+ *  stay 0). */
+const DRESS_FR = new Uint8Array(16 * 8);
+/**
+ * Fill DRESS_FR from the renderer clock q in 1/64 s (wrapped at 2^20), with palette cycling rates by kind. Int32
+ * arithmetic only: drawDress runs once a frame, below the optimising tier, where float maths (the old per-prop frame
+ * of the time in seconds) allocates a heap number per operation (render-check atmos-total, W7 gate).
+ */
+function dressFrames(q) {
+  for (let ph = 0; ph < 8; ph++) {
+    DRESS_FR[K_CRYSTAL * 8 + ph] = ((q * 3 + ph * 64) >> 7) & 3;           // 1.5 frames a second
+    DRESS_FR[K_GLOWMOSS * 8 + ph] = ((q * 45 + ph * 1024) >> 12) & 1;     // 0.7 a second
+    const d = ((q >> 4) + ph * 3) % 12;                                     // 4 a second, 3 of the 12 dripping
+    DRESS_FR[K_DRIP * 8 + ph] = d < 9 ? 0 : d - 8;
+    DRESS_FR[K_EMBERCRUST * 8 + ph] = ((q >> 5) + ph) % 3;                  // 2 a second
+    DRESS_FR[K_MAGMABLOOM * 8 + ph] = (((q * 3) >> 6) + ph) % 3;            // 3 a second
   }
 }
 /** A 32-bit hash of the world seed and a voxel (integer mix; pure). */
