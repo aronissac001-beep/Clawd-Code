@@ -39,7 +39,7 @@ export const WORLD_KEYS = Object.freeze(['annals', 'letters', 'factions', 'dead'
 export const REALM_KEYS = Object.freeze(['map', 'annals', 'peoples', 'letters', 'dead']);
 export const worldKeys = (s) => (s && s.realm ? REALM_KEYS : WORLD_KEYS);
 /** UI memory (never saved): the last tab (null: the first tab), the Annals filter, the Map's selection. */
-const mem = { tab: null, annals: 'Years', select: null };
+const mem = { tab: null, annals: t('worldui.years'), select: null };
 const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : t('world.tab.' + k));
 let liveMap = null;
 const dropMap = () => { if (liveMap) { try { liveMap.destroy(); } catch (_) { /* gone */ } liveMap = null; } };
@@ -93,7 +93,7 @@ function mapTab(el, ctx, showSite) {
     const biome = REALM_BIOMES[realm.fields.biome[i]];
     const what = rx === home.rx && ry === home.ry ? WT.hold : site ? `${site.name}, ${WT.siteSub(SITE_WORDS[site.kind] || site.kind, owner !== null ? civText(T.civs[owner]) : null).replace(/^A /, 'a ')}` : `${biome ? biome.name : ''}, ${WT.mapEmpty}`;
     peek.dataset.rx = String(rx); peek.dataset.ry = String(ry);
-    peek.append(h('p.ec-bio-d', { text: WT.mapPeek(rx, ry, what) + (V && site && !(rx === home.rx && ry === home.ry) ? ` ${PT.days(V.days(rx, ry))} away.` : ''), style: { margin: '0' } }));
+    peek.append(h('p.ec-bio-d', { text: WT.mapPeek(rx, ry, what) + (V && site && !(rx === home.rx && ry === home.ry) ? t('worldui.away', { v1: PT.days(V.days(rx, ry)) }) : ''), style: { margin: '0' } }));
     if (site) {
       const row = h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } });
       const b = h('button.ec-btn', { type: 'button', 'data-act': 'world-map-open', 'data-key': 'ws' + site.id, style: { minHeight: '44px', flex: '1 1 auto' } }, h('span.ec-btn-label', { text: WT.openRecord(site.name) }));
@@ -184,7 +184,7 @@ const banner = (ic, text) => h('h3.ec-sub.ec-banner', null, h('span.ec-banner-ic
 /** The factions: name, standing, goodwill; a waiting envoy; with nem, the nemeses. */
 export function factionsBlock(el, ctx, nem = false) {
   const s = ctx.s;
-  el.append(banner('banner', 'Factions'));
+  el.append(banner('banner', t('worldui.factions')));
   for (const f of GOODWILL_IDS) {
     const d = def('faction', f) || { name: f };
     const g = goodwill(s, f);
@@ -192,7 +192,7 @@ export function factionsBlock(el, ctx, nem = false) {
   }
   if (s.colony.trade && s.colony.trade.envoy) {
     const e = s.colony.trade.envoy, fd = def('faction', e.faction) || { name: e.faction }, it = def('item', e.k) || { name: e.k };
-    el.append(h('p.ec-note', { text: `The ${fd.name} envoy waits for ${e.n} ${it.name.toLowerCase()} by day ${Math.floor((e.until | 0) / TICKS_PER_DAY) + 1}: keep them in a stockpile.` }));
+    el.append(h('p.ec-note', { text: t('worldui.theEnvoyWaitsFor', { name: fd.name, n: e.n, v1: it.name.toLowerCase(), v2: Math.floor((e.until | 0) / TICKS_PER_DAY) + 1 }) }));
   }
   if (nem) nemesesBlock(el, ctx);
 }
@@ -200,18 +200,18 @@ export function factionsBlock(el, ctx, nem = false) {
 export function nemesesBlock(el, ctx) {
   const s = ctx.s;
   const nems = (s.st && s.st.nemeses) || [];
-  el.append(banner('skull', nems.length ? 'Nemeses' : 'No nemeses'));
-  if (!nems.length) el.append(h('p.ec-note', { text: 'A raid leader who escapes, wounded or ransomed, remembers the hold, and comes back.' }));
+  el.append(banner('skull', nems.length ? t('worldui.nemeses') : t('worldui.noNemeses')));
+  if (!nems.length) el.append(h('p.ec-note', { text: t('worldui.aRaidLeaderWho') }));
   for (const n of nems) el.append(nemesisRow(ctx, n));
 }
-const AFFIX = { armoured: 'Armoured', swift: 'Swift', rallying: 'Rallying', burning: 'Burning' };
+const AFFIX = { armoured: t('worldui.armoured'), swift: t('worldui.swift'), rallying: t('worldui.rallying'), burning: t('worldui.burning') };
 /** One nemesis: name and epithet, what it is, its scar, grudge and returns. */
 export function nemesisRow(ctx, n) {
   const s = ctx.s;
   const grudge = n.grudge !== null && n.grudge !== undefined ? s.col.find((c) => c.id === n.grudge) : null;
-  const due = n.nextTick > s.tick ? `back in about ${Math.max(1, Math.ceil((n.nextTick - s.tick) / TICKS_PER_DAY))} days` : 'due';
+  const due = n.nextTick > s.tick ? t('worldui.backInAboutDays', { v1: Math.max(1, Math.ceil((n.nextTick - s.tick) / TICKS_PER_DAY)) }) : 'due';
   return h('section.ec-nem', null, h('b', { text: fullName(n) }),
-    h('p.ec-bio-d', { text: [kindName(n.kind), n.scar ? `scarred by a ${n.scar}` : null, (n.affixes || []).length ? (n.affixes || []).map((a) => AFFIX[a] || a).join(', ') : null].filter(Boolean).join(' · ') }),
-    h('p.ec-bio-d', { text: `${grudge ? `Hates ${grudge.name}. ` : ''}Returned ${n.returns | 0} ${n.returns === 1 ? 'time' : 'times'}; ${due}.` }));
+    h('p.ec-bio-d', { text: [kindName(n.kind), n.scar ? t('worldui.scarredByA', { scar: n.scar }) : null, (n.affixes || []).length ? (n.affixes || []).map((a) => AFFIX[a] || a).join(', ') : null].filter(Boolean).join(' · ') }),
+    h('p.ec-bio-d', { text: `${grudge ? t('worldui.hates', { name: grudge.name }) : ''}Returned ${n.returns | 0} ${n.returns === 1 ? 'time' : 'times'}; ${due}.` }));
 }
 const kindName = (k) => { const d = def('raider', k) || def('foe', k); return d && d.name ? d.name : String(k || '').replace(/_/g, ' '); };

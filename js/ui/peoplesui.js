@@ -24,47 +24,48 @@ import { caravanSources, cadenceDays, REALM_CARAVAN, atWarWithLiege } from '../g
 import { isSea, riverClass, band } from '../game/realm/query.js';
 import { BAND } from '../game/realm/biomes.js';
 import { DX, DY } from '../game/realm/fields.js';
+import { t } from './strings.js';
 
 export const PEOPLES_TEXT = Object.freeze({
-  tab: 'Peoples',
-  intro: 'Every civilization of the world: how it stands with the hold, what it believes and refuses, its oath, what it asks and when its caravans come.',
-  neighbours: 'Neighbours', news: 'News', noNews: 'No wars are being fought in the world now.',
-  liege: 'Liege', atWar: 'At war', fallenHead: (n) => `Fallen (${n})`,
-  days: (d) => (d === Infinity || d === null ? 'over the sea' : `${d} ${d === 1 ? 'day' : 'days'}`),
+  tab: t('peoplesui.peoples'),
+  intro: t('peoplesui.everyCivilizationOfThe'),
+  neighbours: t('peoplesui.neighbours'), news: t('peoplesui.news'), noNews: t('peoplesui.noWarsAreBeing'),
+  liege: t('peoplesui.liege'), atWar: t('peoplesui.atWar'), fallenHead: (n) => t('peoplesui.fallen', { n }),
+  days: (d) => (d === Infinity || d === null ? t('peoplesui.overTheSea') : `${d} ${d === 1 ? 'day' : 'days'}`),
   nbSub: (rel, g, d) => `${rel} \u00b7 ${g > 0 ? '+' : ''}${g} \u00b7 ${d}`,
   nbName: (site, civ) => `${site}, ${civ}`,
-  standing: (word, g) => `Standing: ${word} ${g > 0 ? '+' : ''}${g}`,
-  strong: (list) => `Holds hard to: ${list}.`, leans: (list) => `Leans to: ${list}.`, noEthic: 'Holds no strong beliefs.',
-  refuses: (list) => `Will not buy ${list}.`,
-  oath: (o) => `Its oath: ${o}.`,
-  demand: (n, what, day) => `Asks for ${n} ${what} by day ${day}.`, noDemand: 'Asks nothing of the hold now.',
-  here: (site) => `A caravan from ${site} is at the hold now.`,
+  standing: (word, g) => t('peoplesui.standing', { word, v1: g > 0 ? '+' : '', g }),
+  strong: (list) => t('peoplesui.holdsHardTo', { list }), leans: (list) => t('peoplesui.leansTo', { list }), noEthic: t('peoplesui.holdsNoStrongBeliefs'),
+  refuses: (list) => t('peoplesui.willNotBuy', { list }),
+  oath: (o) => t('peoplesui.itsOath', { o }),
+  demand: (n, what, day) => t('peoplesui.asksForByDay', { n, what, day }), noDemand: t('peoplesui.asksNothingOfThe'),
+  here: (site) => t('peoplesui.aCaravanFromIs', { site }),
   next: (site, d, days) => `Caravans come from ${site}, ${days} away; the next in about ${d} ${d === 1 ? 'day' : 'days'}.`,
   nextDue: (site, days) => `Caravans come from ${site}, ${days} away; one is due now.`,
-  last: (d) => (d <= 0 ? 'The last one came today.' : `The last one came ${d} ${d === 1 ? 'day' : 'days'} ago.`),
-  firstCaravan: 'None has come yet.',
-  warNoTrade: 'At war with your liege: no caravans.',
-  farTrade: (r) => `No town of theirs lies within ${r} days: no caravans.`,
-  coldTrade: 'Too unfriendly to send caravans.',
-  fell: (y) => `Fell in ${yearText(y)}.`,
-  showOnMap: 'Show on map', annals: 'Annals',
-  homeRow: 'Your hold', crest: (n) => `Crest of ${n}`,
-  noLiege: 'The hold has no liege.',
+  last: (d) => (d <= 0 ? t('peoplesui.theLastOneCame') : t('peoplesui.theLastOneCame2', { d, v1: d === 1 ? 'day' : 'days' })),
+  firstCaravan: t('peoplesui.noneHasComeYet'),
+  warNoTrade: t('peoplesui.atWarWithYour'),
+  farTrade: (r) => t('peoplesui.noTownOfTheirs', { r }),
+  coldTrade: t('peoplesui.tooUnfriendlyToSend'),
+  fell: (y) => t('peoplesui.fellIn', { v1: yearText(y) }),
+  showOnMap: t('peoplesui.showOnMap'), annals: t('peoplesui.annals'),
+  homeRow: t('peoplesui.yourHold'), crest: (n) => t('peoplesui.crestOf', { n }),
+  noLiege: t('peoplesui.theHoldHasNo'),
   civSub: (people, kind) => `${people} ${kind}`.trim(),
-  war: (name, liege) => `War: ${name}${liege ? ' (your liege)' : ''}`, warSince: (y) => `Since ${yearText(y)}`,
+  war: (name, liege) => t('peoplesui.war', { name, v1: liege ? ' (your liege)' : '' }), warSince: (y) => t('peoplesui.since', { v1: yearText(y) }),
 });
 const P = PEOPLES_TEXT;
 
 /** The ethic words (4.4): [the minus side, the plus side]. */
 const ETHIC_WORDS = Object.freeze({
-  trees: ['old trees are timber', 'old trees are sacred'], deep: ['deep digging is a disturbance', 'deep digging is holy work'],
-  fire: ['flame is dangerous', 'flame is honoured'], water: ['water is a resource', 'still water is sacred'],
-  beasts: ['beasts are quarry', 'beasts are kin'], dead: ['the dead are nothing', 'the dead must be honoured'],
-  coin: ['trade is a vice', 'trade is a virtue'], law: ['freedom over law', 'order and oaths'],
+  trees: [t('peoplesui.oldTreesAreTimber'), t('peoplesui.oldTreesAreSacred')], deep: [t('peoplesui.deepDiggingIsA'), t('peoplesui.deepDiggingIsHoly')],
+  fire: [t('peoplesui.flameIsDangerous'), t('peoplesui.flameIsHonoured')], water: [t('peoplesui.waterIsAResource'), t('peoplesui.stillWaterIsSacred')],
+  beasts: [t('peoplesui.beastsAreQuarry'), t('peoplesui.beastsAreKin')], dead: [t('peoplesui.theDeadAreNothing'), t('peoplesui.theDeadMustBe')],
+  coin: [t('peoplesui.tradeIsAVice'), t('peoplesui.tradeIsAVirtue')], law: [t('peoplesui.freedomOverLaw'), t('peoplesui.orderAndOaths')],
 });
 /** Goods refused at +2 (4.4 Refusals). */
-const REFUSED = Object.freeze({ trees: 'old-growth timber', water: 'Mere-salt goods', fire: 'water-quenched steel', beasts: 'leather and bone goods', dead: 'grave goods' });
-const join = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const REFUSED = Object.freeze({ trees: 'old-growth timber', water: t('peoplesui.mereSaltGoods'), fire: 'water-quenched steel', beasts: t('peoplesui.leatherAndBoneGoods'), dead: t('peoplesui.graveGoods') });
+const join = (xs) => (xs.length <= 1 ? xs.join('') : t('peoplesui.and', { v1: xs.slice(0, -1).join(', '), v2: xs[xs.length - 1] }));
 
 /** The ethic summary of an 8-axis vector: { strong, leans, refuses } lines (null when empty). */
 export function ethicLines(eth) {
@@ -332,7 +333,7 @@ export function openCivPage(ctx, R, id, opt = {}) {
     const box = h('div.ec-world-box', { 'data-world': 'civ', 'data-civ': String(id) });
     if (opt.site !== undefined && opt.site !== null && R.tables.sites[opt.site]) {
       const x = R.tables.sites[opt.site], V = realmView(ctx.s, R);
-      box.append(h('p.ec-bio-d', { 'data-site': String(opt.site), text: `${x.name}: ${WT.siteSub(SITE_WORDS[x.kind] || x.kind, civText(c))}, ${P.days(V.days(x.x, x.y))} away.`, style: { margin: '0 0 8px' } }));
+      box.append(h('p.ec-bio-d', { 'data-site': String(opt.site), text: t('peoplesui.away', { name: x.name, v1: WT.siteSub(SITE_WORDS[x.kind] || x.kind, civText(c)), v2: P.days(V.days(x.x, x.y)) }), style: { margin: '0 0 8px' } }));
     }
     box.append(civCard(ctx, R, id, { ...opt, page: true }));
     el.append(box);

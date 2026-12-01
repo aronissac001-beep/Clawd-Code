@@ -11,6 +11,7 @@ import { h, onTap, icon, clear } from './kit.js';
 import { all, def } from '../game/core/content.js';
 import { dayOf, TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
 import { dawnLedger, RESET_TICK } from '../game/colony/ledger.js';
+import { t } from './strings.js';
 
 const ROW_ICON = { mined: 'pick', built: 'hammer', crafted: 'saw', hauled: 'crate', meals: 'food', raidsRepelled: 'shield', deaths: 'skull', kills: 'sword' };
 /** Where each rule's Go button leads (a tool where one fits better than the data's panel). */
@@ -24,8 +25,8 @@ const GO = {
   ingots_forge: { tool: { kind: 'place', def: 'forge' } },
   horde_braziers: { tool: { kind: 'place', def: 'brazier' } },
   hearth_fuel: { hearth: true },
-  idle_hands: { colony: 'Work' },
-  downed: { colony: 'People' },
+  idle_hands: { colony: t('ledger.work') },
+  downed: { colony: t('ledger.people') },
   // Stage 2 rules whose data names a bare tool: the zone each one means
   first_stockpile: { tool: { kind: 'zone', op: 'new', type: 'stockpile', preset: 'all' } },
   food_grow: { tool: { kind: 'zone', op: 'new', type: 'grow' } },
@@ -33,7 +34,7 @@ const GO = {
   pen_animals: { tool: { kind: 'zone', op: 'new', type: 'pen' } },
   stockpile_more: { tool: { kind: 'zone', op: 'new', type: 'stockpile', preset: 'all' } },
   sow_grain: { tool: { kind: 'zone', op: 'new', type: 'grow', crop: 'grain' } },
-  pick_research: { colony: 'Research' },
+  pick_research: { colony: t('ledger.research') },
   hearth_upgrade: { hearth: true },
 };
 /** A data `go` (G's advice: { tool: 'place', def } or { tool: 'zone' }, { panel }) as a tool spec or a target. */
@@ -79,7 +80,7 @@ export function ledgerLines(s) {
  */
 export function mountLedger(root, ctx, opts) {
   const s = ctx.s;
-  const el = h('aside.ec-ledger', { hidden: true, 'aria-label': 'Dawn Ledger', 'data-act': 'ledger' });
+  const el = h('aside.ec-ledger', { hidden: true, 'aria-label': t('ledger.dawnLedger'), 'data-act': 'ledger' });
   root.append(el);
   let dismissed = loadDismissed(s);
   let mode = null;            // null | 'small' | 'full'
@@ -106,10 +107,10 @@ export function mountLedger(root, ctx, opts) {
     if (g.tool) ctx.startTool(g.tool);
     else if (g.hearth) { const id = s.colony.hearth && s.colony.hearth.id; const b = id !== null && id !== undefined ? s.bld[id] : null; if (b) { ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id, x: b.x, y: b.y }); } }
     else if (g.colony) ctx.openColony(g.colony);
-    else if (g.panel === 'work') ctx.openColony('Work');
+    else if (g.panel === 'work') ctx.openColony(t('ledger.work'));
     else if (g.panel === 'build' || g.panel === 'orders' || g.panel === 'zones') ctx.openPanel(g.panel);
-    else if (g.panel === 'research') ctx.openColony('Research');
-    else if (g.panel) ctx.openColony('Hold');
+    else if (g.panel === 'research') ctx.openColony(t('ledger.research'));
+    else if (g.panel) ctx.openColony(t('ledger.hold'));
   }
   function render() {
     clear(el);
@@ -120,41 +121,41 @@ export function mountLedger(root, ctx, opts) {
     const day = dayOf(s.tick) + 1;
     const lines = ledgerLines(s);
     if (mode === 'small') {
-      const sum = lines.length ? lines.slice(0, 3).map((l) => l[1]).join(' · ') : 'A quiet night.';
-      const b = h('button.ec-ledger-chip', { type: 'button', 'data-act': 'ledger-open', 'aria-label': `Dawn Ledger, day ${day}. ${sum}` },
-        h('span', { html: icon('sun') }), h('span.ec-ledger-sum', { text: `Dawn, day ${day}: ${sum}` }));
+      const sum = lines.length ? lines.slice(0, 3).map((l) => l[1]).join(' · ') : t('ledger.aQuietNight');
+      const b = h('button.ec-ledger-chip', { type: 'button', 'data-act': 'ledger-open', 'aria-label': t('ledger.dawnLedgerDay', { day, sum }) },
+        h('span', { html: icon('sun') }), h('span.ec-ledger-sum', { text: t('ledger.dawnDay', { day, sum }) }));
       onTap(b, () => { mode = 'full'; render(); });
-      const x = h('button.ec-ibtn.ec-ledger-x', { type: 'button', 'data-act': 'ledger-close', 'aria-label': 'Close', html: icon('x') });
+      const x = h('button.ec-ibtn.ec-ledger-x', { type: 'button', 'data-act': 'ledger-close', 'aria-label': t('ledger.close'), html: icon('x') });
       onTap(x, () => api.hide());
       el.append(b, x);
       return;
     }
-    const x = h('button.ec-ibtn.ec-ledger-x', { type: 'button', 'data-act': 'ledger-close', 'aria-label': 'Close', html: icon('x') });
+    const x = h('button.ec-ibtn.ec-ledger-x', { type: 'button', 'data-act': 'ledger-close', 'aria-label': t('ledger.close'), html: icon('x') });
     onTap(x, () => api.hide());
-    el.append(h('div.ec-ledger-head', null, h('h2.ec-ledger-t', { text: `Dawn Ledger, day ${day}` }), x));
+    el.append(h('div.ec-ledger-head', null, h('h2.ec-ledger-t', { text: t('ledger.dawnLedgerDay2', { day }) }), x));
     const list = h('div.ec-ledger-rows');
     if (lines.length) for (const [ic, t] of lines) list.append(h('div.ec-ledger-row', null, h('span', { html: icon(ic) }), h('span', { text: t })));
-    else list.append(h('p.ec-note', { text: dawnLedger(s) ? 'A quiet day: nothing built, made or lost.' : 'The first dawn has not come yet. The ledger counts each day from 06:00.' }));
+    else list.append(h('p.ec-note', { text: dawnLedger(s) ? t('ledger.aQuietDayNothing') : t('ledger.theFirstDawnHas') }));
     el.append(list);
     const al = opts.alerts ? opts.alerts() : [];
     if (al.length) {
-      el.append(h('h3.ec-sub', { text: 'Open alerts' }));
+      el.append(h('h3.ec-sub', { text: t('ledger.openAlerts') }));
       for (const a of al.slice(0, 3)) el.append(h('div.ec-ledger-row.' + (a.tone || 'warn'), null, h('span', { html: icon(a.icon) }), h('span', { text: a.text })));
     }
     if (opts.coachDone && opts.coachDone()) {
       const steps = nextSteps(s, dismissed);
       if (steps.length) {
-        el.append(h('h3.ec-sub', { text: 'Next steps' }));
+        el.append(h('h3.ec-sub', { text: t('ledger.nextSteps') }));
         for (const st of steps) {
-          const goB = h('button.ec-act.ec-ledger-go', { type: 'button', 'data-act': 'advice-go', 'data-advice': st.id, text: 'Go' });
+          const goB = h('button.ec-act.ec-ledger-go', { type: 'button', 'data-act': 'advice-go', 'data-advice': st.id, text: t('ledger.go') });
           onTap(goB, () => go(st));
-          const no = h('button.ec-ibtn.ec-ledger-no', { type: 'button', 'data-act': 'advice-dismiss', 'aria-label': 'Not now', html: icon('x') });
+          const no = h('button.ec-ibtn.ec-ledger-no', { type: 'button', 'data-act': 'advice-dismiss', 'aria-label': t('ledger.notNow'), html: icon('x') });
           onTap(no, () => { dismissed[st.id] = s.tick; saveDismissed(s, dismissed); render(); });
           el.append(h('div.ec-advice', { 'data-advice': st.id }, h('p.ec-advice-t', { text: st.text }), goB, no));
         }
       }
     }
-    const ok = h('button.ec-act.ec-wide', { type: 'button', 'data-act': 'ledger-ok', text: 'Carry on' });
+    const ok = h('button.ec-act.ec-wide', { type: 'button', 'data-act': 'ledger-ok', text: t('ledger.carryOn') });
     // Carry on also lifts the resume pause (opts.carryOn); the close button only hides the card
     onTap(ok, () => { api.hide(); if (opts.carryOn) opts.carryOn(); });
     el.append(ok);

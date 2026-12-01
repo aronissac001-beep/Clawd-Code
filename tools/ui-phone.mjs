@@ -1790,6 +1790,9 @@ if (flowsArg === 'ia') {
 //      the hidden live region (a11y.js announce) reads the omen letter out
 //   A3 "every text token >= 4.5:1 (computed)": a11y.js tokenContrast (every text token on every panel token,
 //      from the live :root) and sweepContrast (every visible text node on its composited panel, on every screen)
+//   A5 (W7.7, 8.10 and 11 item 24) "canvas selection is spoken": the map canvas is role="img" with a label; a
+//      tap on a colonist on the map selects it, the hidden live region says "Selected: <name>, ..." (the peek
+//      card's words) and the canvas label names the selection; closing the peek card puts the plain label back
 //   A4 11 item 27: the omen letter opens at the medium detent (portrait; the side sheet in landscape) with the
 //      camera turned toward the threat's edge: the edge marker is on the map left uncovered by the sheet; the
 //      same for the omen re-read from World > Letters
@@ -1879,6 +1882,19 @@ async function runA11y(vp) {
   await page.waitForTimeout(200);
   await screen('colonist');
   await dialogCheck('colonist');
+  // A5: a tap on a colonist on the map canvas is spoken (VoiceOver labels on canvas selection)
+  await toMap();
+  const cp = await ev(() => { const sh = window.__ecUI.shell, c = sh.state.col.find((x) => !x.hp.dead); if (sh.setLevel) sh.setLevel(c.z | 0); sh.camera.setZoom(1); sh.camera.centerOn(c.x, c.y, false); sh.loop.poke(); return { x: c.x, y: c.y, name: c.name, label0: document.getElementById('view').getAttribute('aria-label'), role: document.getElementById('view').getAttribute('role') }; });
+  await page.waitForTimeout(250);
+  const cq = await ev(([x, y]) => window.__ecUI.shell.worldToScreen(x, y), [cp.x, cp.y]);
+  await tapAt(page, cq.x, cq.y);
+  await page.waitForTimeout(400);
+  const sel = await ev(async () => ({ said: (await import('./js/ui/a11y.js')).announced(), label: document.getElementById('view').getAttribute('aria-label'), peek: !document.querySelector('.ec-peek').hidden }));
+  await screen('canvas-select');
+  await toMap();
+  const label1 = await ev(() => document.getElementById('view').getAttribute('aria-label'));
+  const a5 = { ok: cp.role === 'img' && !!cp.label0 && sel.peek && sel.said.startsWith('Selected: ') && sel.said.includes(cp.name) && sel.label.includes(cp.name) && label1 === cp.label0,
+    why: `canvas role ${cp.role} "${cp.label0}"; tap on ${cp.name}: peek ${sel.peek ? 'open' : 'NOT OPEN'}, said "${sel.said.slice(0, 70)}", label "${sel.label.slice(0, 50)}"; after close "${label1}"` };
   // A2: the toast and alert stacks, a toast inside its stack
   const live = await ev(() => {
     const sh = window.__ecUI.shell, t = document.querySelector('.ec-toasts'), a = document.querySelector('.ec-alerts'), r = document.querySelector('.ec-sr-live');
@@ -1925,6 +1941,7 @@ async function runA11y(vp) {
   flow('A2', 'toasts live', live.toasts === 'polite' && live.alerts === 'polite' && live.inStack && /polite/.test(live.region || '') && /Omen/.test(said), `toasts ${live.toasts}, alerts ${live.alerts}, toast in stack ${live.inStack}, live region ${live.region} said "${said.slice(0, 50)}"`);
   flow('A3', 'every text token >= 4.5:1 (computed)', !tokBad.length && !lowc.length,
     `tokens ${tok.length - tokBad.length}/${tok.length} (min ${Math.min(...tok.map((x) => x.ratio))}:1)${tokBad.length ? '; low: ' + tokBad.map((x) => `${x.fg} on ${x.bg} ${x.ratio}`).join(', ') : ''}; text nodes ${screens.reduce((a, x) => a + (x.checked || 0), 0)} checked on ${screens.length} screens${lowc.length ? '; low: ' + [...new Set(lowc)].slice(0, 8).join('; ') : ''}`);
+  flow('A5', 'canvas selection is spoken', a5.ok, a5.why);
   const det = (d) => (land ? d === 'side' : d === 'medium');
   flow('A4', 'omen letters at the medium detent facing the edge', /^Omen/.test(before.sheet || '') && e1.ok && det(e1.detent) && e2.ok && det(e2.detent), `letter "${before.sheet}": ${e1.why}; from Letters ${e2.why}`);
   return done();

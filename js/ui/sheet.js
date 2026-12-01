@@ -220,7 +220,7 @@ export function openSubjectSheet(ctx, sel, tab = null) {
       ctx.select({ kind: 'colonist', id: n.id }, false, true);
       openSubjectSheet(ctx, { kind: 'colonist', id: n.id }, ctx.sheetTab());
     };
-    ctx.openSheet(c.name, (el, t) => colonistTab(el, ctx, c, t), { tabs: COLONIST_TABS, tab: tab || 'Needs', head: () => colonistHeader(ctx, c, nav), subject: sel, intro: { key: 'colonist', text: tx('sheet.intro.colonist') } });
+    ctx.openSheet(c.name, (el, t) => colonistTab(el, ctx, c, t), { tabs: COLONIST_TABS, tab: tab || tx('sheet.needs'), head: () => colonistHeader(ctx, c, nav), subject: sel, intro: { key: 'colonist', text: tx('sheet.intro.colonist') } });
     return;
   }
   if (sel.kind === 'building') {
@@ -230,7 +230,7 @@ export function openSubjectSheet(ctx, sel, tab = null) {
     const ui = { more: new Set() };
     const bench = !!(d.workbench && benchRecipes(b).length);
     const rid = s.rt.room ? s.rt.room[b.y * s.w + b.x] : 0;
-    const tabs = [bench ? 'Bills' : null, 'Info', rid ? 'Room' : null].filter(Boolean);
+    const tabs = [bench ? tx('sheet.bills') : null, tx('sheet.info'), rid ? tx('sheet.room') : null].filter(Boolean);
     ctx.openSheet(d.name, (el, t) => (t === 'Bills' ? billsTab(el, ctx, b, ui) : t === 'Room' ? roomTab(el, ctx, rid) : buildingInfo(el, ctx, b, d)), { tabs: tabs.length > 1 ? tabs : null, tab: tab || tabs[0], subject: sel });
     return;
   }
@@ -252,34 +252,34 @@ export function openSubjectSheet(ctx, sel, tab = null) {
     const it = s.items[sel.id];
     if (!it) return;
     const d = def('item', it.k) || { name: it.k };
-    ctx.openSheet(d.name, (el) => { el.append(h('p.ec-note', { text: `${it.n} in this stack${it.m ? ', ' + (def('material', it.m) || { name: it.m }).name : ''}. ${d.text || ''}` })); }, { subject: sel });
+    ctx.openSheet(d.name, (el) => { el.append(h('p.ec-note', { text: tx('sheet.inThisStack', { n: it.n, v1: it.m ? ', ' + (def('material', it.m) || { name: it.m }).name : '', v2: d.text || '' }) })); }, { subject: sel });
     return;
   }
   const t = s.L.terrain[sel.tile];
   const rid = s.rt.room ? s.rt.room[sel.tile] : 0;
-  if (rid) { ctx.openSheet(TER_NAMES[t], (el) => { el.append(h('p.ec-note', { text: `Tile ${sel.x}, ${sel.y}.` })); roomTab(el, ctx, rid); }, { subject: sel }); return; }
-  ctx.openSheet(TER_NAMES[t], (el) => { el.append(h('p.ec-note', { text: `Tile ${sel.x}, ${sel.y}.` })); }, { subject: sel });
+  if (rid) { ctx.openSheet(TER_NAMES[t], (el) => { el.append(h('p.ec-note', { text: tx('sheet.tile', { x: sel.x, y: sel.y }) })); roomTab(el, ctx, rid); }, { subject: sel }); return; }
+  ctx.openSheet(TER_NAMES[t], (el) => { el.append(h('p.ec-note', { text: tx('sheet.tile', { x: sel.x, y: sel.y }) })); }, { subject: sel });
 }
 
 /** A room's role, tier and stats (B's roomInfo, 7.11). */
 export function roomTab(el, ctx, rid) {
   let inf = null;
   try { inf = roomInfo(ctx.s, rid); } catch (_) { inf = null; }
-  if (!inf) { el.append(h('p.ec-note', { text: 'Not a room: it needs walls or rock all round and a door.' })); return; }
+  if (!inf) { el.append(h('p.ec-note', { text: tx('sheet.notARoomIt') })); return; }
   const role = def('room', inf.role) || { name: inf.role.charAt(0).toUpperCase() + inf.role.slice(1), text: '' };
   const tier = def('roomTier', inf.tier) || { name: inf.tier };
   const rec = ctx.s.rt.rooms && ctx.s.rt.rooms[rid];
   el.append(h('h3.ec-sub', { text: `${role.name}, ${tier.name}` }));
   const facts = h('div.ec-facts');
   const row = (k, v) => facts.append(h('div.ec-fact', null, h('span', { text: k }), h('b', { text: v })));
-  row('Impressiveness', String(inf.imp));
-  row('Size', `${rec ? rec.n : '?'} tiles (${inf.stats.space} free)`);
-  row('Wealth', String(inf.stats.wealth));
-  row('Beauty', inf.beautyAvg.toFixed(1));
-  row('Clean', inf.stats.clean + '%');
-  row('Light', inf.stats.light + '%');
-  if (rec) row('Roof', rec.roofed ? 'Roofed' : rec.under ? 'Under the mountain' : 'Partly open');
-  el.append(facts, h('p.ec-note', { text: `${role.text ? role.text + ' ' : ''}Wealth, beauty, space and cleanliness raise the tier: Squalid, Plain, Decent, Fine, Grand, Majestic. A finer room lifts the mood of those who use it.` }));
+  row(tx('sheet.impressiveness'), String(inf.imp));
+  row(tx('sheet.size'), tx('sheet.tilesFree', { v1: rec ? rec.n : '?', space: inf.stats.space }));
+  row(tx('sheet.wealth'), String(inf.stats.wealth));
+  row(tx('sheet.beauty'), inf.beautyAvg.toFixed(1));
+  row(tx('sheet.clean'), inf.stats.clean + '%');
+  row(tx('sheet.light'), inf.stats.light + '%');
+  if (rec) row(tx('sheet.roof'), rec.roofed ? tx('sheet.roofed') : rec.under ? tx('sheet.underTheMountain') : tx('sheet.partlyOpen'));
+  el.append(facts, h('p.ec-note', { text: tx('sheet.wealthBeautySpaceAnd', { v1: role.text ? role.text + ' ' : '' }) }));
 }
 
 /** An animal: kind, tame or wild, its pen, health. */
@@ -287,20 +287,20 @@ function animalInfo(el, ctx, a, d) {
   const s = ctx.s;
   const facts = h('div.ec-facts');
   const row = (k, v) => facts.append(h('div.ec-fact', null, h('span', { text: k }), h('b', { text: v })));
-  row('Kind', d.name);
-  row('State', a.st && a.st.mode === 'manhunt' ? 'Hunting people' : a.tame ? 'Tame' : 'Wild');
-  if (a.tame) { const z = a.pen !== null ? s.zones.find((x) => x.id === a.pen) : null; row('Pen', z ? z.name : 'None: make a pen'); }
-  if (a.hp && a.hp.max) row('Health', `${Math.round((a.hp.hp / a.hp.max) * 100)}%`);
+  row(tx('sheet.kind'), d.name);
+  row(tx('sheet.state'), a.st && a.st.mode === 'manhunt' ? tx('sheet.huntingPeople') : a.tame ? tx('sheet.tame') : tx('sheet.wild'));
+  if (a.tame) { const z = a.pen !== null ? s.zones.find((x) => x.id === a.pen) : null; row(tx('sheet.pen'), z ? z.name : tx('sheet.noneMakeAPen')); }
+  if (a.hp && a.hp.max) row(tx('sheet.health'), `${Math.round((a.hp.hp / a.hp.max) * 100)}%`);
   el.append(facts);
   if (d.text) el.append(h('p.ec-note', { text: d.text }));
-  el.append(h('p.ec-note', { text: a.tame ? 'Handlers milk, shear and feed tame animals; an overfull pen is culled.' : 'Orders > Tame (a farm kind, a pen with room) or Orders > Hunt.' }));
+  el.append(h('p.ec-note', { text: a.tame ? 'Handlers milk, shear and feed tame animals; an overfull pen is culled.' : tx('sheet.ordersTameAFarm') }));
 }
 
 function buildingInfo(el, ctx, b, d) {
-  const rows = [['Status', buildingStatus(ctx.s, b)]];
-  if (b.mat) rows.push(['Material', (def('material', b.mat) || { name: b.mat }).name]);
-  if (d.size) rows.push(['Size', `${d.size[0]} x ${d.size[1]}`]);
-  if (b.hp !== undefined && d.hp) rows.push(['Condition', `${Math.round((b.hp / d.hp) * 100)}%`]);
+  const rows = [[tx('sheet.status'), buildingStatus(ctx.s, b)]];
+  if (b.mat) rows.push([tx('sheet.material'), (def('material', b.mat) || { name: b.mat }).name]);
+  if (d.size) rows.push([tx('sheet.size'), `${d.size[0]} x ${d.size[1]}`]);
+  if (b.hp !== undefined && d.hp) rows.push([tx('sheet.condition'), `${Math.round((b.hp / d.hp) * 100)}%`]);
   const dl = h('div.ec-facts');
   for (const [k, v] of rows) dl.append(h('div.ec-fact', null, h('span', { text: k }), h('b', { text: v })));
   el.append(dl);
@@ -309,7 +309,7 @@ function buildingInfo(el, ctx, b, d) {
 
 export const COLONY_TABS = TABS;
 /** The Colony sheet (10.3; holdui.js). */
-export function openColony(ctx, tab = 'People') { colonySheet(ctx, tab); }
+export function openColony(ctx, tab = tx('sheet.people')) { colonySheet(ctx, tab); }
 
 // The Menu and Settings (W1.4, EMBERCROWN-WORLD.md 8.7) live in menu.js and settingsui.js.
 export { openMenu } from './menu.js';

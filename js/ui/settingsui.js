@@ -31,7 +31,7 @@ export function openSettings(ctx, api) {
   ctx.openSheet(t('settings.title'), (el) => {
     settingsList(el, { read: () => (api.readSettings ? api.readSettings() : {}), write: (patch) => { if (api.writeSettings) api.writeSettings(patch); },
       toast: ctx.toast, standalone, storage: (box) => storageGroup(box, ctx, api, standalone) });
-  }, { push: true, detent: 'large', help: 'Settings' });
+  }, { push: true, detent: 'large', help: t('settingsui.settings') });
 }
 
 /** A pixel-art switch row: label and help on the left, the 44 x 28 switch on the right; one tap toggles. */
@@ -113,7 +113,7 @@ function storageGroup(box, ctx, api, standalone) {
   }
   if (!api.storageInfo) { info.textContent = t('settings.noInfo'); return; }
   api.storageInfo().then((x) => {
-    const kb = (n) => (n === null || n === undefined ? null : `${Math.max(1, Math.round(n / 1024))} KB`);
+    const kb = (n) => (n === null || n === undefined ? null : t('settingsui.kb', { v1: Math.max(1, Math.round(n / 1024)) }));
     const used = kb(x.usage), mine = (x.colonies || []).find((c) => c.id === ctx.s.id);
     info.textContent = [x.persistText, x.mode === 'idb' ? t('settings.modeIdb') : x.mode === 'local' ? t('settings.modeLocal') : x.mode === 'none' ? t('settings.modeNone') : '',
       mine && mine.size ? t('settings.thisHold', { size: kb(mine.size) }) : '', used ? t('settings.siteUses', { size: used }) : '',

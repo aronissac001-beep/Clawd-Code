@@ -127,6 +127,7 @@ const CHECKS = [
   // sim: the legacy-hash row below holds it to baseline-w0.json. The R2 10 budgets (44 pt targets, 14 px text, 130 %
   // text, no horizontal overflow) are each flow's probe
   { name: 'Strings (W1.1)', starts: 'w1', file: 'tools/check-strings.mjs' },
+  { name: 'Strings, no raw UI literals (W7.7)', starts: 'w7', file: 'tools/check-strings.mjs', args: ['--all'] },
   { name: 'Render (art contact sheet, W1.5)', starts: 'w1', file: 'tools/render-check.mjs', args: ['--scene=art', `--browser=${browser}`], browser: true },
   { name: 'Bench (pixel FX particles, W1.8)', starts: 'w1', file: 'tools/bench.mjs', args: ['--scene=particles'] },
   { name: 'Phone UI (W1 shell flows, 8 viewports)', starts: 'w1', file: 'tools/ui-phone.mjs', args: ['--flows=w1', `--browser=${browser}`], browser: true, timeout: 3600000 },

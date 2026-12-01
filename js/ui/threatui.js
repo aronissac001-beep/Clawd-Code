@@ -23,6 +23,7 @@ import { D, zS, W, PLANE } from '../game/core/grid.js';
 import { DATA as CAUSES } from '../data/causes.js';
 import { levelText } from '../game/tools/levels.js';
 import { levelName } from './levels.js';
+import { t as $t } from './strings.js';
 
 // ---- Stage Z3.5: threats on levels (EMBERCROWN-FORTRESS.md 4.x, 2.10) ---------------------------------
 //   threatZ(v)               the level (absolute z) a threat enters at (its edge voxel), null at D = 1
@@ -67,11 +68,11 @@ export function chipView(s) {
   const mins = Math.max(0, Math.ceil((v.arriveTick - s.tick) / TICKS_PER_MIN));
   const short = v.stage === 'active' ? 'here' : v.stage === 'retreat' ? 'fleeing' : mins < 60 ? `${mins}m` : `${v.hours}h`;
   const tone = v.stage === 'active' || v.stage === 'imminent' ? 'bad' : v.stage === 'retreat' ? '' : 'warn';
-  const label = v.stage === 'active' ? `${v.name} on the map${v.onMap ? ': ' + v.onMap : ''}` : v.stage === 'retreat' ? `${v.name} fleeing at dawn` : `${v.name} in ${mins < 60 ? mins + ' minutes' : v.hours + ' hours'} from the ${v.edge ? v.edge.word : 'edge'}`;
+  const label = v.stage === 'active' ? $t('threatui.onTheMap', { name: v.name, v1: v.onMap ? ': ' + v.onMap : '' }) : v.stage === 'retreat' ? $t('threatui.fleeingAtDawn', { name: v.name }) : $t('threatui.inFromThe', { name: v.name, v1: mins < 60 ? mins + ' minutes' : v.hours + ' hours', v2: v.edge ? v.edge.word : 'edge' });
   const z = threatZ(v), cause = causeName(s, v);
   const deep = z !== null && z !== zS;
   const lvl = z !== null ? levelName(z) : '';
-  return { text: deep ? `${short} ${levelText(z)}` : short, label: label + (lvl ? `, ${lvl}` : '') + (cause ? `. Cause: ${cause}` : ''), stage: v.stage, hours: v.hours, tone, view: v, z, cause };
+  return { text: deep ? `${short} ${levelText(z)}` : short, label: label + (lvl ? `, ${lvl}` : '') + (cause ? $t('threatui.cause', { cause }) : ''), stage: v.stage, hours: v.hours, tone, view: v, z, cause };
 }
 
 const LKEY = (s) => 'ec2.letters.' + (s.id || 'colony');
@@ -111,62 +112,62 @@ export const firstOmen = (s) => !s.st.history.some((x) => x.cat === 'major') && 
  *  after the first, so each new raid kind is explained the first time it comes (X 2.7 play-test: the
  *  reaver omen offered braziers, which only matter against the Hollow). */
 export const TACTICS = Object.freeze({
-  hollow: 'The Hollow come for the Hearth at night and hate the light: braziers on their side, draft at dusk and hold by the fire. At dawn they flee.',
-  breach: 'The Hollow come up through your tunnels, not from the edge: light the tunnels, shut the doors and hold the tunnel mouth.',
-  rift: 'A Rift spawns Hollow every night until a colonist with Lore 6 or more closes it, guarded, in an hour of channelling.',
-  reaver: 'Reavers come by day for your people, then your stores. Draft fighters behind walls or barricades: cover halves the hits they take. They flee when half have fallen or their captain is down.',
+  hollow: $t('threatui.theHollowComeFor'),
+  breach: $t('threatui.theHollowComeUp'),
+  rift: $t('threatui.aRiftSpawnsHollow'),
+  reaver: $t('threatui.reaversComeByDay'),
   thief: 'Thieves grab the most valuable stacks and run for the edge. Draft and cut them off; a strongbox holds them up three times as long.',
-  beast: 'Maddened beasts hunt your people, not your stores. Draft everyone together and fight them in a doorway, one at a time.',
+  beast: $t('threatui.maddenedBeastsHuntYour'),
   sapper: 'Sappers dig through rock and walls toward your stores; their planned tunnel shows on the route. Meet them where it comes out.',
-  siege: 'A siege camp sets up out of range and builds an engine. Break the camp before the assault, or wall up and wait them out.',
+  siege: $t('threatui.aSiegeCampSets'),
 });
 const HOLLOWISH = new Set(['hollow', 'breach', 'rift']);
 const tagOf = (v) => { const d = incidentDef(v.inc); const t = (d && d.tags) || []; return t.find((x) => TACTICS[x]) || null; };
 /** The one-line order on the Imminent toast, by kind (X 2.7 play-test: a thief's toast said "hold by the fire"). */
 const SHORT = Object.freeze({
-  hollow: 'Draft everyone and hold by the fire.', breach: 'Draft everyone and hold the tunnel mouth.', rift: 'Draft a guard and send a lore-wise colonist to close the Rift.',
-  reaver: 'Draft your fighters behind walls.', thief: 'Draft a few to cut them off from the edge.', beast: 'Draft everyone together, in a doorway.',
-  sapper: 'Draft everyone where their tunnel comes out.', siege: 'Draft everyone and break the camp.',
+  hollow: $t('threatui.draftEveryoneAndHold'), breach: $t('threatui.draftEveryoneAndHold2'), rift: $t('threatui.draftAGuardAnd'),
+  reaver: $t('threatui.draftYourFightersBehind'), thief: $t('threatui.draftAFewTo'), beast: $t('threatui.draftEveryoneTogetherIn'),
+  sapper: $t('threatui.draftEveryoneWhereTheir'), siege: $t('threatui.draftEveryoneAndBreak'),
 });
 export const imminentAdvice = (v) => SHORT[tagOf(v)] || SHORT.hollow;
 /** The raid-over toast: the Hollow flee, the others are gone. */
-export const endText = (v) => (!tagOf(v) || HOLLOWISH.has(tagOf(v)) ? 'The Hollow are gone. Undraft to send everyone back to work.' : 'The raid is over. Undraft to send everyone back to work.');
+export const endText = (v) => (!tagOf(v) || HOLLOWISH.has(tagOf(v)) ? $t('threatui.theHollowAreGone') : $t('threatui.theRaidIsOver'));
 
 /** The omen letter (10.6: a card sheet with text and choices). onClose() resumes the speed. */
 export function omenLetter(ctx, v, opts = {}) {
   const s = ctx.s;
   const first = opts.first !== undefined ? opts.first : firstOmen(s);
-  ctx.openSheet(`Omen: ${nemesisOf(s, v) ? fullName(nemesisOf(s, v)) : v.name}`, (el) => {
+  ctx.openSheet($t('threatui.omen', { v1: nemesisOf(s, v) ? fullName(nemesisOf(s, v)) : v.name }), (el) => {
     el.classList.add('ec-letter');
     el.append(h('div.ec-letter-ic', { html: icon('omen') }), h('p.ec-letter-t', { text: omenText(s, v) }));
     const facts = h('div.ec-facts');
     const row = (k, val) => facts.append(h('div.ec-fact', null, h('span', { text: k }), h('b', { text: val })));
-    row('Arrives in', `${v.hours} hours`);
-    row('From', `the ${v.edge ? v.edge.word : 'edge'}`);
-    if (threatZ(v) !== null) row('Level', levelName(threatZ(v)));
-    if (causeName(s, v)) row('Cause', causeName(s, v));
-    if (v.size) row('Size', v.size.text);
-    if (v.prey !== null && v.prey !== undefined) { const c = s.col.find((x) => x.id === v.prey); if (c) row('Hunting for', c.name); }
+    row($t('threatui.arrivesIn'), $t('threatui.hours', { hours: v.hours }));
+    row($t('threatui.from'), $t('threatui.the', { v1: v.edge ? v.edge.word : 'edge' }));
+    if (threatZ(v) !== null) row($t('threatui.level'), levelName(threatZ(v)));
+    if (causeName(s, v)) row($t('threatui.cause2'), causeName(s, v));
+    if (v.size) row($t('threatui.size'), v.size.text);
+    if (v.prey !== null && v.prey !== undefined) { const c = s.col.find((x) => x.id === v.prey); if (c) row($t('threatui.huntingFor'), c.name); }
     el.append(facts);
     // the nemesis omen card (9.10): a returning enemy leads this raid
     const nem = nemesisOf(s, v);
-    if (nem) el.append(h('h3.ec-sub', { text: 'Led by a nemesis' }), nemesisCard(ctx, nem));
+    if (nem) el.append(h('h3.ec-sub', { text: $t('threatui.ledByANemesis') }), nemesisCard(ctx, nem));
     // the first omen teaches the raid before its buttons (play-test: "Got it" was tapped before the text was seen)
     if (first) {
-      el.append(h('h3.ec-sub', { text: 'The first night' }),
+      el.append(h('h3.ec-sub', { text: $t('threatui.theFirstNight') }),
         h('p.ec-bio-d', { text: 'The chip at the top counts down. The red marker on the map edge shows where they come from; their route shows a few hours before.' }),
-        h('p.ec-bio-d', { text: 'They come for the Hearth. It shoots at them at night, and on lit ground they are easier to hurt: place 2 braziers by the Hearth on their side, and keep it fed.' }),
-        h('p.ec-bio-d', { text: 'When they are close, draft everyone (tap a portrait, then Draft) and tap the ground by the Hearth, on their side, to hold there. Whoever falls is downed, not dead, and is carried to bed. At dawn the Hollow flee.' }));
+        h('p.ec-bio-d', { text: $t('threatui.theyComeForThe') }),
+        h('p.ec-bio-d', { text: $t('threatui.whenTheyAreClose') }));
     }
     const tag = tagOf(v);
-    if (!first && tag) el.append(h('h3.ec-sub', { text: 'How to meet them' }), h('p.ec-bio-d', { text: TACTICS[tag] }));
+    if (!first && tag) el.append(h('h3.ec-sub', { text: $t('threatui.howToMeetThem') }), h('p.ec-bio-d', { text: TACTICS[tag] }));
     const acts = h('div.ec-peek-acts');
     const btn = (label, act, fn) => { const b = h('button.ec-act', { type: 'button', 'data-act': act, text: label }); onTap(b, fn); acts.append(b); };
-    btn('Show the edge', 'letter-edge', () => { ctx.closeSheet(); jumpToEdge(ctx, v); });
+    btn($t('threatui.showTheEdge'), 'letter-edge', () => { ctx.closeSheet(); jumpToEdge(ctx, v); });
     // braziers only matter against the Hollow (light hurts them); other raids get the draft
-    if (!tag || HOLLOWISH.has(tag)) btn('Braziers', 'letter-braziers', () => { ctx.closeSheet(); ctx.startTool({ kind: 'place', def: 'brazier' }); });
-    else if (ctx.draftAll) btn('Draft all', 'letter-draft', () => { ctx.closeSheet(); ctx.draftAll(); });
-    btn('Got it', 'letter-ok', () => ctx.closeSheet());
+    if (!tag || HOLLOWISH.has(tag)) btn($t('threatui.braziers'), 'letter-braziers', () => { ctx.closeSheet(); ctx.startTool({ kind: 'place', def: 'brazier' }); });
+    else if (ctx.draftAll) btn($t('threatui.draftAll'), 'letter-draft', () => { ctx.closeSheet(); ctx.draftAll(); });
+    btn($t('threatui.gotIt'), 'letter-ok', () => ctx.closeSheet());
     el.append(acts);
   }, { onClose: opts.onClose, letter: true, detent: 'medium' });
   faceThreat(ctx, v);   // 11 item 27 (W1.9)
@@ -198,11 +199,11 @@ export function draftAll(ctx) {
   const ids = ctx.s.col.filter((c) => !c.hp.dead && !c.hp.down && !c.drafted).map((c) => c.id);
   if (!ids.length) {
     // all already drafted: still select them, so the next tap on the ground orders the group (play-test)
-    if (ctx.s.col.some((c) => c.drafted && !c.hp.dead)) { ctx.select({ kind: 'drafted' }); ctx.toast('Everyone who can fight is drafted. Tap the ground to move them.'); }
-    else ctx.toast('Nobody can be drafted now.');
+    if (ctx.s.col.some((c) => c.drafted && !c.hp.dead)) { ctx.select({ kind: 'drafted' }); ctx.toast($t('threatui.everyoneWhoCanFight')); }
+    else ctx.toast($t('threatui.nobodyCanBeDrafted'));
     return null;
   }
-  const r = ctx.send({ t: 'draft', colIds: ids, on: true }, ids.length === 1 ? 'Drafted.' : `${ids.length} drafted. Tap the ground to move them, a hostile to attack.`);
+  const r = ctx.send({ t: 'draft', colIds: ids, on: true }, ids.length === 1 ? $t('threatui.drafted') : $t('threatui.draftedTapTheGround', { length: ids.length }));
   if (r && r.ok) ctx.select({ kind: 'drafted' });
   return r;
 }
@@ -214,7 +215,7 @@ export function orderDrafted(ctx, ids, target) {
   const cmd = target.foe ? { t: 'order', colIds: ids, kind: 'attack', target: { id: target.foe.id, kind: 'foe' } } : { t: 'order', colIds: ids, kind: 'move', target: target.z === undefined ? { x: target.x, y: target.y } : { x: target.x, y: target.y, z: target.z } };   // at D > 1 the level shown (4.4)
   const r = ctx.send(cmd, null, true);
   if (r && r.ok) ctx.orderLine(ids, target);
-  else ctx.toast(`They cannot go there${r && r.reason ? ': ' + r.reason : ''}.`, 'bad');
+  else ctx.toast($t('threatui.theyCannotGoThere', { v1: r && r.reason ? ': ' + r.reason : '' }), 'bad');
   return r;
 }
 
@@ -226,28 +227,28 @@ export function threatPeek(ctx, sel) {
     if (!ids.length) return null;
     const names = ids.map((id) => s.col.find((c) => c.id === id).name.split(' ')[0]);
     const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon('sword') }),
-      h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: ids.length === 1 ? `${names[0]}, drafted` : `${ids.length} drafted` })),
-        h('div.ec-peek-sub', { text: 'Tap the ground to move, a hostile to attack.' })));
+      h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: ids.length === 1 ? $t('threatui.drafted2', { v1: names[0] }) : $t('threatui.drafted3', { length: ids.length }) })),
+        h('div.ec-peek-sub', { text: $t('threatui.tapTheGroundTo') })));
     return { head, acts: [
-      ['Hold', () => ctx.send({ t: 'order', colIds: ids, kind: 'hold' }, 'Holding: they strike what comes.'), 'hold'],
-      ['Draft all', () => draftAll(ctx), 'draft-all'],
-      ['Undraft', () => { ctx.send({ t: 'draft', colIds: ids, on: false }, 'Back to work.'); ctx.closePeek(); }, 'undraft-all'],
+      [$t('threatui.hold'), () => ctx.send({ t: 'order', colIds: ids, kind: 'hold' }, $t('threatui.holdingTheyStrikeWhat')), 'hold'],
+      [$t('threatui.draftAll'), () => draftAll(ctx), 'draft-all'],
+      [$t('threatui.undraft'), () => { ctx.send({ t: 'draft', colIds: ids, on: false }, $t('threatui.backToWork')); ctx.closePeek(); }, 'undraft-all'],
     ] };
   }
   const views = threatViews(s);
   const v = views.find((x) => x.id === sel.id) || views[0];
   if (!v) return null;
-  const comp = v.comp || (v.size ? [{ name: v.types ? v.types.join(', ') : 'Hollow', n: v.size.text }] : null);
+  const comp = v.comp || (v.size ? [{ name: v.types ? v.types.join(', ') : $t('threatui.hollow'), n: v.size.text }] : null);
   const z = threatZ(v), cause = causeName(s, v);
-  const sub = (v.stage === 'active' ? `On the map: ${v.onMap}` : v.stage === 'retreat' ? 'Fleeing at dawn' : `In ${v.hours} h from the ${v.edge ? v.edge.word : 'edge'}`)
+  const sub = (v.stage === 'active' ? $t('threatui.onTheMap2', { onMap: v.onMap }) : v.stage === 'retreat' ? $t('threatui.fleeingAtDawn2') : $t('threatui.inHFromThe', { hours: v.hours, v1: v.edge ? v.edge.word : 'edge' }))
     + (z !== null ? ` · ${levelName(z)}` : '') + (cause ? ` · ${cause}` : '');
   const head = h('div.ec-peek-head', null, h('span.ec-peek-ic.bad', { html: icon('horde') }),
     h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: v.name })),
       h('div.ec-peek-sub', { text: comp ? `${sub} · ${comp.map((c) => `${c.n} ${c.name}`).join(', ')}` : sub })));
   return { head, acts: [
-    ['Draft all', () => draftAll(ctx), 'draft-all'],
-    [z !== null && z !== zS ? `Go to ${levelName(z)}` : 'Jump to edge', () => jumpToEdge(ctx, v), 'jump-edge'],
-    ['Close', () => ctx.closePeek(), 'close-peek'],
+    [$t('threatui.draftAll'), () => draftAll(ctx), 'draft-all'],
+    [z !== null && z !== zS ? $t('threatui.goTo', { v1: levelName(z) }) : $t('threatui.jumpToEdge'), () => jumpToEdge(ctx, v), 'jump-edge'],
+    [$t('threatui.close'), () => ctx.closePeek(), 'close-peek'],
   ] };
 }
 
@@ -258,7 +259,7 @@ export function raidText(s, raid) {
 }
 
 // ---- the lever-link UI (Z3.5; 2.8 Z3: a link is a building pair, so a lever may sit on any level) -------
-const MODE_WORD = ['closed', 'held open', 'locked'];
+const MODE_WORD = ['closed', $t('threatui.heldOpen'), 'locked'];
 const LEVER_R = 24;   // tiles: link candidates within this square radius, on any level
 const bname = (b) => { const d = structDef(b.def); return (d && d.name) || b.def; };
 /** A lever's linked gates, doors, floodgates and bridges: [{ b, name, z, level }], sorted by id. */
@@ -283,8 +284,8 @@ export function linkCandidates(s, id, max = 6) {
 export function leverActs(ctx, b) {
   if (!b || b.st !== 'done' || !isLever(b)) return [];
   return [
-    ['Pull', () => { const r = ctx.send({ t: 'lever', bId: b.id }, null, true); if (r && r.ok) ctx.toast(`Lever pulled: gates ${MODE_WORD[r.mode] || 'closed'}.`); else ctx.toast(`It will not move${r && r.reason ? ': ' + r.reason : ''}.`, 'bad'); }, 'lever-pull'],
-    ['Links', () => openLeverLinks(ctx, b.id), 'lever-links'],
+    [$t('threatui.pull'), () => { const r = ctx.send({ t: 'lever', bId: b.id }, null, true); if (r && r.ok) ctx.toast($t('threatui.leverPulledGates', { v1: MODE_WORD[r.mode] || 'closed' })); else ctx.toast($t('threatui.itWillNotMove', { v1: r && r.reason ? ': ' + r.reason : '' }), 'bad'); }, 'lever-pull'],
+    [$t('threatui.links'), () => openLeverLinks(ctx, b.id), 'lever-links'],
   ];
 }
 /** The lever sheet: its mode, each linked gate with its level (Go switches the view there), Unlink, and the
@@ -294,18 +295,18 @@ export function openLeverLinks(ctx, id) {
   const go = (b) => { ctx.closeSheet(); if (D > 1 && ctx.setLevel) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 0.5) * TILE, (b.y + 0.5) * TILE); };
   const btn = (text, act, fn) => { const e = h('button.ec-act', { type: 'button', 'data-act': act, text, style: { padding: '0 14px' } }); onTap(e, fn); return e; };
   const refresh = () => (ctx.refreshSheet ? ctx.refreshSheet() : null);
-  ctx.openSheet('Lever links', (el) => {
+  ctx.openSheet($t('threatui.leverLinks'), (el) => {
     const lv = s.bld[id];
-    if (!lv) { el.append(h('p', { text: 'The lever is gone.' })); return; }
-    el.append(h('p.ec-lever-t', { text: `Holds its gates ${MODE_WORD[mechState(s, id)] || 'closed'}${D > 1 ? ` · ${levelName(lv.z | 0)}` : ''}. A lever drives up to 4 gates, floodgates or bridges on any level.` }));
-    el.append(btn('Pull the lever', 'lever-pull', () => { ctx.send({ t: 'lever', bId: id }, null, true); refresh(); }));
+    if (!lv) { el.append(h('p', { text: $t('threatui.theLeverIsGone') })); return; }
+    el.append(h('p.ec-lever-t', { text: $t('threatui.holdsItsGatesA', { v1: MODE_WORD[mechState(s, id)] || 'closed', v2: D > 1 ? ` · ${levelName(lv.z | 0)}` : '' }) }));
+    el.append(btn($t('threatui.pullTheLever'), 'lever-pull', () => { ctx.send({ t: 'lever', bId: id }, null, true); refresh(); }));
     const rowOf = (x, acts) => h('div.ec-lever-row', { style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '44px', flexWrap: 'wrap' } },
       h('span', { style: { flex: '1 1 140px', fontSize: '15px' }, text: x.level !== null ? `${x.name} · ${x.level}` : x.name }), ...acts);
     const ls = leverLinks(s, id);
-    el.append(h('h3', { text: ls.length ? 'Linked' : 'Nothing linked yet' }));
-    for (const x of ls) el.append(rowOf(x, [btn('Go', 'lever-go', () => go(x.b)), btn('Unlink', 'lever-unlink', () => { ctx.send({ t: 'link', bId: x.b.id, to: null }, 'Unlinked.', true); refresh(); })]));
+    el.append(h('h3', { text: ls.length ? $t('threatui.linked') : $t('threatui.nothingLinkedYet') }));
+    for (const x of ls) el.append(rowOf(x, [btn($t('threatui.go'), 'lever-go', () => go(x.b)), btn($t('threatui.unlink'), 'lever-unlink', () => { ctx.send({ t: 'link', bId: x.b.id, to: null }, $t('threatui.unlinked'), true); refresh(); })]));
     const cs = ls.length < 4 ? linkCandidates(s, id) : [];
-    if (cs.length) el.append(h('h3', { text: 'Link a gate' }));
-    for (const x of cs) el.append(rowOf(x, [btn('Go', 'lever-go', () => go(x.b)), btn(x.linked ? 'Move link' : 'Link', 'lever-link', () => { const r = ctx.send({ t: 'link', bId: x.b.id, to: id }, null, true); if (!(r && r.ok)) ctx.toast(`Cannot link${r && r.reason ? ': ' + r.reason : ''}.`, 'bad'); refresh(); })]));
+    if (cs.length) el.append(h('h3', { text: $t('threatui.linkAGate') }));
+    for (const x of cs) el.append(rowOf(x, [btn($t('threatui.go'), 'lever-go', () => go(x.b)), btn(x.linked ? $t('threatui.moveLink') : $t('threatui.link'), 'lever-link', () => { const r = ctx.send({ t: 'link', bId: x.b.id, to: id }, null, true); if (!(r && r.ok)) ctx.toast($t('threatui.cannotLink', { v1: r && r.reason ? ': ' + r.reason : '' }), 'bad'); refresh(); })]));
   });
 }

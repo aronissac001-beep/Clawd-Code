@@ -10,6 +10,7 @@ import { h, onTap } from './kit.js';
 import { W, H, TILE } from '../game/core/grid.js';
 import { levelName } from './levels.js';
 import { sectionImage, drawSection } from '../engine/render/section.js';
+import { t } from './strings.js';
 
 const STEP = 4;
 /**
@@ -20,8 +21,8 @@ const STEP = 4;
 export function cutWords(axis, line) {
   const ew = axis === 'x', n = ew ? H : W, f = line / Math.max(1, n - 1);
   const [a, b] = ew ? ['north', 'south'] : ['west', 'east'];
-  const where = f < 0.2 ? `Near the ${a} edge` : f < 0.4 ? `${a[0].toUpperCase() + a.slice(1)} of centre` : f <= 0.6 ? 'Through the centre' : f <= 0.8 ? `${b[0].toUpperCase() + b.slice(1)} of centre` : `Near the ${b} edge`;
-  return { title: `Facing ${ew ? 'north' : 'east'}`, where, turn: `Turn the cut to face ${ew ? 'east' : 'north'}` };
+  const where = f < 0.2 ? t('section.nearTheEdge', { a }) : f < 0.4 ? t('section.ofCentre', { v1: a[0].toUpperCase() + a.slice(1) }) : f <= 0.6 ? t('section.throughTheCentre') : f <= 0.8 ? t('section.ofCentre', { v1: b[0].toUpperCase() + b.slice(1) }) : t('section.nearTheEdge2', { b });
+  return { title: t('section.facing', { v1: ew ? 'north' : 'east' }), where, turn: t('section.turnTheCutTo', { v1: ew ? 'east' : 'north' }) };
 }
 const textScale = () => { try { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1; } catch (_) { return 1; } };
 
@@ -29,13 +30,13 @@ export function mountSection(root, ctx, hooks) {
   const s = ctx.s;
   const st = { open: false, axis: 'x', line: 0, pick: null, lay: null, img: null, down: null };
   const title = h('div.ec-sec-title', { role: 'heading', 'aria-level': '2' });
-  const axisB = h('button.ec-sec-btn', { type: 'button', 'data-act': 'section-axis', 'aria-label': 'Turn the cut' });
-  const prevB = h('button.ec-sec-btn', { type: 'button', 'data-act': 'section-prev', 'aria-label': 'Move the cut north', text: '‹' });
-  const nextB = h('button.ec-sec-btn', { type: 'button', 'data-act': 'section-next', 'aria-label': 'Move the cut south', text: '›' });
-  const closeB = h('button.ec-sec-btn.ec-sec-x', { type: 'button', 'data-act': 'section-close', 'aria-label': 'Close the section view', text: '×' });
-  const cv = h('canvas.ec-sec-cv', { role: 'img', 'aria-label': 'Side cut through the hold' });
-  const hint = h('div.ec-sec-hint', { role: 'status', text: 'Touch a level to go there' });
-  const el = h('section.ec-section', { hidden: true, role: 'dialog', 'aria-label': 'Section view' },
+  const axisB = h('button.ec-sec-btn', { type: 'button', 'data-act': 'section-axis', 'aria-label': t('section.turnTheCut') });
+  const prevB = h('button.ec-sec-btn', { type: 'button', 'data-act': 'section-prev', 'aria-label': t('section.moveTheCutNorth'), text: '‹' });
+  const nextB = h('button.ec-sec-btn', { type: 'button', 'data-act': 'section-next', 'aria-label': t('section.moveTheCutSouth'), text: '›' });
+  const closeB = h('button.ec-sec-btn.ec-sec-x', { type: 'button', 'data-act': 'section-close', 'aria-label': t('section.closeTheSectionView'), text: '×' });
+  const cv = h('canvas.ec-sec-cv', { role: 'img', 'aria-label': t('section.sideCutThroughThe') });
+  const hint = h('div.ec-sec-hint', { role: 'status', text: t('section.touchALevelTo') });
+  const el = h('section.ec-section', { hidden: true, role: 'dialog', 'aria-label': t('section.sectionView') },
     h('div.ec-sec-head', null, title, h('div.ec-sec-tools', null, axisB, prevB, nextB, closeB)), cv, hint);
   const scrim = h('div.ec-sec-scrim', { hidden: true });
   root.append(scrim, el);
@@ -45,10 +46,10 @@ export function mountSection(root, ctx, hooks) {
     const ew = st.axis === 'x';
     const w = cutWords(st.axis, st.line);
     title.textContent = w.title;
-    axisB.textContent = 'Turn';
+    axisB.textContent = t('section.turn');
     axisB.setAttribute('aria-label', w.turn);
-    prevB.setAttribute('aria-label', ew ? 'Move the cut north' : 'Move the cut west');
-    nextB.setAttribute('aria-label', ew ? 'Move the cut south' : 'Move the cut east');
+    prevB.setAttribute('aria-label', ew ? t('section.moveTheCutNorth') : t('section.moveTheCutWest'));
+    nextB.setAttribute('aria-label', ew ? t('section.moveTheCutSouth') : t('section.moveTheCutEast'));
   }
   function draw() {
     if (!st.open) return;
@@ -63,8 +64,8 @@ export function mountSection(root, ctx, hooks) {
     }
     st.lay = drawSection(cv, st.img, { viewZ: hooks.z(), mark: ew ? ct.x : ct.y, cols, pick: st.pick, ts: textScale() });
     const z = st.pick !== null ? st.pick : hooks.z();
-    hint.textContent = st.pick !== null ? `Lift to go to ${levelName(z)}` : `${cutWords(st.axis, st.line).where}. Touch a level to go there`;
-    cv.setAttribute('aria-label', `Side cut through the hold, from ${levelName(zHi)} down to ${levelName(zLo)}`);
+    hint.textContent = st.pick !== null ? t('section.liftToGoTo', { v1: levelName(z) }) : t('section.touchALevelTo2', { v1: cutWords(st.axis, st.line).where });
+    cv.setAttribute('aria-label', t('section.sideCutThroughThe2', { v1: levelName(zHi), v2: levelName(zLo) }));
   }
   const rowAt = (e) => {
     const L = st.lay, img = st.img;

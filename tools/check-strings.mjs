@@ -1,5 +1,5 @@
 // Strings lint (W1.1, EMBERCROWN-WORLD.md 8.10 and 12.3; owner I).
-//   node tools/check-strings.mjs [--json]
+//   node tools/check-strings.mjs [--all] [--json]
 // 1. The table (js/ui/strings-en.js): keys are dotted ids; values are non-empty strings with well-formed
 //    {name} placeholders and no emoji, or plural rows whose forms are exactly the categories that
 //    Intl.PluralRules('en') reports for the row's type (cardinal: one, other; ordinal: one, two, few, other),
@@ -9,6 +9,8 @@
 // 3. Every key is used. A call whose key is not a plain literal (t('speed.' + id)) is an error unless the
 //    file declares the keys it can reach in a comment: "t-keys: speed.* menu.save" (exact keys, or prefixes
 //    ending in ".*"); declared patterns count as uses and each must match at least one key.
+// 4. With --all (W7.7): no raw UI literal in js/ui (rawUiLiterals below): every string a player reads there
+//    comes from t(). A line or a file may opt out with a "ui-raw:" comment that gives the reason.
 // Exit 1 on any error.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -163,15 +165,152 @@ export function checkStrings({ table, files } = {}) {
   return { errors, keys: keys.length, plural: keys.filter((k) => typeof table[k] === 'object').length, files: scanned, used: used.size, missing };
 }
 
+// ---- W7.7 --all: raw UI literals in js/ui (EMBERCROWN-WORLD.md 8.10, 11 item 23, 12.9 W7.7) -------------------
+// A literal (a quoted string or a template) in js/ui/*.js whose text a player would read must come from t().
+// The literal's text, with each ${...} as a placeholder, is split into runs: the text between HTML tags, and
+// the values of aria-label, title, alt and placeholder attributes; with no tags the whole literal is one run.
+// A run is player text when it holds words: two letter-words with a space between them (or a placeholder and a
+// word), or one capitalised word ("Close"). These are not text: CSS (a "prop:" start, ";", px, var(), --tokens),
+// class lists and selectors (hyphenated or dotted tokens), DOM and key names, URLs and paths. Not scanned: the
+// t('key') argument itself, object keys, import specifiers, `case` labels, comparisons with === and !==
+// (ids, not text), console and Error text (for developers), and lines or files that declare "ui-raw:" in a
+// comment with a reason (debug fixtures).
+export const PH = '\u0001';
+const KEYNAMES = new Set(['Escape', 'Enter', 'Tab', 'Shift', 'Backspace', 'Delete', 'Home', 'End', 'Space', 'Infinity', 'Object', 'Array', 'Meta', 'Control', 'Alt']);
+const DOMWORDS = new Set(['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'touchstart', 'touchend', 'touchmove', 'touchcancel', 'mousedown', 'mouseup', 'mousemove', 'click', 'keydown', 'keyup', 'resize', 'scroll', 'wheel', 'focus', 'blur', 'focusin', 'focusout', 'change', 'input', 'none', 'auto', 'block', 'flex', 'grid', 'hidden', 'visible', 'true', 'false', 'polite', 'assertive', 'dialog', 'button', 'img', 'status', 'smooth', 'instant', 'nearest', 'center', 'start', 'end', 'bold', 'normal', 'italic', 'monospace', 'serif', 'sans', 'solid', 'dashed', 'inherit', 'important', 'ease', 'linear', 'forwards', 'both', 'infinite', 'alternate', 'translate', 'scale', 'rotate', 'inline', 'absolute', 'fixed', 'relative', 'sticky', 'nowrap', 'pre', 'wrap', 'top', 'left', 'right', 'bottom', 'middle', 'alphabetic', 'pixelated', 'contain', 'cover', 'transparent', 'currentColor', 'white', 'black']);
+
+/** Every literal in code (comments blanked) with its mask: [{ s, e, kind: 'q'|'t', segs: [[s,e]], exprs: [[s,e]], depth }] (offsets into code; segs are raw text spans, exprs the ${...} source spans). */
+export function literals(code, mask) {
+  const out = [], n = mask.length;
+  const skipQ = (i) => { const q = mask[i]; let j = i + 1; while (j < n && mask[j] !== q && mask[j] !== '\n') j++; return j; };
+  function tmpl(i, depth) { // i at the opening backtick; returns the index of the closing backtick
+    const lit = { s: i, e: 0, kind: 't', segs: [], exprs: [], depth };
+    out.push(lit);
+    let j = i + 1, segStart = j;
+    while (j < n) {
+      if (mask[j] === '`') { lit.segs.push([segStart, j]); break; }
+      if (mask[j] === '$' && mask[j + 1] === '{' && code[j - 1] !== '\\') {
+        lit.segs.push([segStart, j]);
+        const es = j + 2; let k = es, d = 0;
+        while (k < n) {
+          const c = mask[k];
+          if (c === "'" || c === '"') { const q = skipQ(k); out.push({ s: k, e: q, kind: 'q', segs: [[k + 1, q]], exprs: [], depth: depth + 1 }); k = q + 1; continue; }
+          if (c === '`') { k = tmpl(k, depth + 1) + 1; continue; }
+          if (c === '{') d++;
+          else if (c === '}') { if (d === 0) break; d--; }
+          k++;
+        }
+        lit.exprs.push([es, k]);
+        j = k + 1; segStart = j; continue;
+      }
+      j++;
+    }
+    lit.e = j;
+    return j;
+  }
+  let i = 0;
+  while (i < n) {
+    const c = mask[i];
+    if ((c === "'" || c === '"') && code[i] === c) { const q = skipQ(i); out.push({ s: i, e: q, kind: 'q', segs: [[i + 1, q]], exprs: [], depth: 0 }); i = q + 1; continue; }
+    if (c === '`') { i = tmpl(i, 0) + 1; continue; }
+    i++;
+  }
+  return out.sort((a, b) => a.s - b.s);
+}
+
+/** The literal's text with PH for each ${...}. */
+export const pattern = (code, lit) => lit.segs.map(([s, e]) => code.slice(s, e)).join(PH);
+
+/** Runs of a pattern: [{ s, e }] offsets into the pattern (tags split it; some attribute values are runs). */
+export function runs(p) {
+  if (!/<[a-zA-Z/][^<>]*>/.test(p)) return [{ s: 0, e: p.length }];
+  const out = []; let i = 0;
+  const re = /<[a-zA-Z/][^<>]*>/g; let m;
+  while ((m = re.exec(p))) {
+    if (m.index > i) out.push({ s: i, e: m.index });
+    const tag = m[0];
+    for (const a of tag.matchAll(/\b(aria-label|title|alt|placeholder)="([^"]*)"/g)) { const vs = m.index + a.index + a[0].indexOf('"') + 1; out.push({ s: vs, e: vs + a[2].length }); }
+    i = m.index + tag.length;
+  }
+  if (i < p.length) out.push({ s: i, e: p.length });
+  return out;
+}
+
+const CLASSY = /^(?:[a-z][\w-]*)?(?:[.#][\w-]+|\[[^\]]*\]|:[\w-]+(?:\([^)]*\))?)*$/;
+/** Whether a run (PH for placeholders) is text a player reads. */
+export function isText(run) {
+  const r = run.replace(/&[a-z]+;|&#\d+;/g, ' ').trim();
+  const plain = r.split(PH).join(' ');
+  if (!/[A-Za-z]{2}/.test(plain)) return false;
+  if (/^--|^\(|var\(|;|[\d\u0001](px|em|rem|vh|vw|ms|s|deg|%)\b|rgba?\(|url\(|^[a-z-]+\s*:|https?:|\.(js|png|json|css|html|svg|mjs)\b|^\.?\.?\//.test(r)) return false;
+  if (/^[\w$.]+\(/.test(r)) return false; // code-ish: fn(...)
+  const toks = r.split(/\s+/).filter(Boolean);
+  const words = toks.map((x) => x.split(PH).join(''));
+  if (toks.length === 1) {
+    const w = words[0];
+    if (r.includes(PH)) return r.split(PH).some((x) => /^[A-Z][a-z']{2,}[.!?:,]?$/.test(x) && !KEYNAMES.has(x.replace(/[.!?:,]$/, ''))); // "${a}s" no; "Tame${b}" yes
+    return /^[A-Z][a-z']+[.!?:,]?$/.test(w) && !KEYNAMES.has(w.replace(/[.!?:,]$/, '')) ;
+  }
+  // several tokens: class lists, selectors and DOM words are not text
+  const nonPh = words.map((w) => w.replace(/,$/, '')).filter((w) => /[A-Za-z]/.test(w));
+  if (nonPh.every((w) => CLASSY.test(w) && (/[-.#[\]:]/.test(w) || DOMWORDS.has(w) || /^[a-z]+$/.test(w) && toks.some((x) => /-/.test(x))))) return false;
+  if (nonPh.every((w) => DOMWORDS.has(w))) return false;
+  // words: at least one real letter-word of 2+, and either 2 such words or a placeholder next to one
+  const lw = nonPh.filter((w) => /[A-Za-z]{2}/.test(w));
+  return lw.length >= 2 || (lw.length >= 1 && toks.length >= 2);
+}
+
+/** Where a literal sits: why it is exempt, or '' when it is scanned. */
+export function exemptWhy(code, lit) {
+  const before = code.slice(Math.max(0, lit.s - 40), lit.s), after = code.slice(lit.e + 1, lit.e + 12);
+  if (/(?:^|[^\w$.])(?:t|S\.t)\s*\(\s*$/.test(before)) return 'key';
+  if (/(?:[{,]\s*)$/.test(before) && /^\s*:/.test(after) && lit.kind === 'q') return 'prop';
+  if (/\b(?:import|from|export)\s*$/.test(before) || /\bimport\s*\(\s*$/.test(before)) return 'import';
+  if (/\bcase\s*$/.test(before)) return 'case';
+  if (/[!=]==?\s*$/.test(before) || /^\s*[!=]==?/.test(after)) return 'compare';
+  if (/\b(?:includes|indexOf|has|startsWith|endsWith|getAttribute|setAttribute|removeAttribute|hasAttribute|addEventListener|removeEventListener|querySelector|querySelectorAll|closest|matches|getPropertyValue|setProperty|replace|replaceAll|split|match|test|search|lastIndexOf|createElement|toggle|add|remove|contains)\s*\(\s*$/.test(before)) return 'api';
+  const ls = code.lastIndexOf('\n', lit.s) + 1;
+  let le = code.indexOf('\n', lit.e); if (le < 0) le = code.length;
+  const line = code.slice(ls, le);
+  if (/\bconsole\.\w+\(|\bthrow\b|\bnew Error\(/.test(line)) return 'dev';
+  return '';
+}
+
+/** Raw UI literals in one js/ui file: [{ line, text, lit, runs: [{s,e,text}] }]. src is the full source. */
+export function rawUiLiterals(src) {
+  const { code, mask, comments } = splitSource(src);
+  if (/\bui-raw:\s*file\b/.test(comments)) return [];
+  const rawLines = new Set();
+  src.split('\n').forEach((l, k) => { if (/\/[/*].*\bui-raw:/.test(l)) rawLines.add(k + 1); });
+  const out = [];
+  for (const lit of literals(code, mask)) {
+    const line = code.slice(0, lit.s).split('\n').length;
+    if (rawLines.has(line)) continue;
+    if (exemptWhy(code, lit)) continue;
+    const p = pattern(code, lit);
+    const rs = runs(p).filter((r) => isText(p.slice(r.s, r.e)));
+    if (rs.length) out.push({ line, text: p.split(PH).join('${}'), lit, pattern: p, runs: rs });
+  }
+  return out;
+}
+
 async function main() {
   const json = process.argv.includes('--json');
   const { EN } = await import(pathToFileURL(join(ROOT, TABLE)).href);
   const files = walk(join(ROOT, 'js')).filter((f) => f.endsWith('.js')).sort().map((f) => [rel(f), readFileSync(f, 'utf8')]);
   const r = checkStrings({ table: EN, files });
+  if (process.argv.includes('--all')) {
+    r.raw = 0; r.optOut = [];
+    for (const [file, src] of files) {
+      if (!file.startsWith('js/ui/') || file === STRINGS || file === TABLE) continue;
+      if (/\/[/*][^\n]*\bui-raw:/.test(src)) r.optOut.push(file);
+      for (const x of rawUiLiterals(src)) { r.raw++; r.errors.push(`${file}:${x.line}: raw UI text "${x.text.slice(0, 60)}" (use t())`); }
+    }
+  }
   if (json) console.log(JSON.stringify(r, null, 2));
   else {
     for (const e of r.errors) console.log('  ' + e);
-    console.log(`strings: ${r.keys} keys (${r.plural} plural), ${r.files} files using t, ${r.missing} missing, ${r.keys - r.used} unused, ${r.errors.length} errors`);
+    console.log(`strings: ${r.keys} keys (${r.plural} plural), ${r.files} files using t, ${r.missing} missing, ${r.keys - r.used} unused${r.raw === undefined ? '' : `, ${r.raw} raw UI literals in js/ui (opt-outs: ${r.optOut.join(', ') || 'none'})`}, ${r.errors.length} errors`);
   }
   process.exit(r.errors.length ? 1 : 0);
 }

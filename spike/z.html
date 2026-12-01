@@ -6,9 +6,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Depth bench">
+  <meta name="apple-mobile-web-app-title" content="Device bench">
   <meta name="theme-color" content="#17151f">
-  <title>Embercrown depth bench</title>
+  <title>Embercrown device bench</title>
   <!-- The on-device z-level bench (EMBERCROWN-FORTRESS.md 8.2, step S9.1). Not part of the game and never
        precached by the service worker (sw.js serves only the game's listed files). Every path is relative,
        so it works at /spike/z.html and at /embercrown/spike/z.html alike. -->
@@ -33,6 +33,7 @@
     th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); white-space: nowrap; }
     th { color: var(--dim); font-weight: 600; }
     td.bad { color: var(--bad); } td.ok { color: var(--ok); }
+    #wtable td:first-child, #wtable th:first-child { white-space: normal; min-width: 9em; max-width: 14em; }
     textarea { width: 100%; height: 220px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: 14px/1.4 ui-monospace, Menlo, monospace; padding: 8px; }
     #stage { position: fixed; inset: 0; z-index: 10; background: #000; overflow: hidden; display: none; }
     #stage.on { display: block; }
@@ -40,20 +41,224 @@
   </style>
 </head>
 <body>
-  <h1>Depth bench</h1>
-  <p>Measures how a 20-level hold would run on this device: world generation, pathing across levels, raid flow, level switching at 390 x 664 and 844 x 335, loading a 3 MB world, and how much canvas memory the browser allows. It takes about two minutes. Keep the screen on and the page in front.</p>
+  <h1>Device bench</h1>
+  <p>Measures how a 20-level hold would run on this device: world generation, pathing across levels, raid flow, level switching at 390 x 664 and 844 x 335, loading a 3 MB world, and how much canvas memory the browser allows. Then it measures the world rows: making a world with its history, the world map, the site finder, founding a hold in a region, the season tick, the climate, the air and the weather drawn on screen. It takes about three minutes. Keep the screen on and the page in front.</p>
   <p>Run it in Safari, then from the Home Screen (Share, Add to Home Screen, open it from there). Each time, tap Copy report and paste it to the developer.</p>
   <div class="row">
     <button id="run" class="primary" type="button">Run the bench</button>
+    <button id="world" type="button">World rows only</button>
     <button id="copy" type="button" disabled>Copy report</button>
   </div>
   <label><input id="probe" type="checkbox" checked> Include the canvas-memory probe (runs last; the page may reload, and then shows how far it got)</label>
   <div id="status" role="status" aria-live="polite">Ready.</div>
   <h2>Results</h2>
   <div class="table-wrap"><table id="table"><thead><tr><th>Measure</th><th>Here</th><th>Desktop (PROTO)</th><th>A15 estimate</th><th>vs estimate</th></tr></thead><tbody></tbody></table></div>
+  <h2>World rows</h2>
+  <p>Each row against its budget for an iPhone 13 (A15). Over budget means a tuning request: copy the report and send it.</p>
+  <div class="table-wrap"><table id="wtable"><thead><tr><th>Measure</th><th>Here</th><th>Budget (A15)</th><th>Desktop gate</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
   <h2>Report</h2>
   <textarea id="report" readonly aria-label="Report text"></textarea>
   <div id="stage"><div class="cap" id="cap">Rendering</div></div>
+  <!-- The world rows (EMBERCROWN-WORLD.md 10 and 12.9 W7.9): each row of section 10 measured on this device with the
+       game's own modules, against its A15 budget and its desktop gate. Read only: nothing here opens IndexedDB or
+       writes a save; the hold it founds lives in memory and is dropped when the page closes. -->
+  <script type="module">
+    const P = '../js/';
+    const tick0 = () => new Promise((r) => setTimeout(r, 0));
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+    const now = () => performance.now();
+    const pct = (a, q) => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * q))]; };
+    const mean = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+    const r3 = (v) => (v === null || v === undefined || !Number.isFinite(v) ? null : +v.toFixed(v < 0.1 ? 4 : v < 10 ? 3 : 1));
+    // one row: the measure, its unit, the value here, the A15 budget and the desktop gate (lower is better)
+    const row = (id, metric, unit, measured, a15, desktop, note = '') => ({ id, metric, unit, measured: r3(measured), a15, desktop,
+      within: measured === null || a15 === null ? null : measured <= a15, desktopOk: measured === null || desktop === null ? null : measured < desktop, note });
+
+    async function runWorldRows({ host = null, onProgress = () => {}, dpr = null } = {}) {
+      const t00 = now(), rows = [], extra = {};
+      const step = async (t) => { onProgress(t); await tick0(); await frame(); };
+      const [G, Q, REC, FI, T, SU, CORE, AIRM, WX, WR, LP, GRID, SCH, SAVE, PT] = await Promise.all([
+        import(P + 'game/realm/gen.js'), import(P + 'game/realm/query.js'), import(P + 'game/realm/record.js'), import(P + 'game/realm/finder.js'),
+        import(P + 'game/realm/tick.js'), import(P + 'game/core/setup.js'), import(P + 'game/core/sim.js'), import(P + 'game/world/air.js'),
+        import(P + 'game/world/weather.js'), import(P + 'game/world/worldrec.js'), import(P + 'game/world/light.js'), import(P + 'game/core/grid.js'),
+        import(P + 'game/core/schema.js'), import(P + 'game/save/colonysave.js'), import(P + 'engine/art/portrait.js')]);
+
+      // 1. world creation, Standard, with its history: the sum of the chunks and the longest chunk
+      await step('World rows: making a world');
+      let realm = null, chunks = [], total = 0;
+      { const it = G.createRealm({ seed: 7 }, { history: true }); let r;
+        for (;;) { const t0 = now(); r = it.next(); const dt = now() - t0; chunks.push(dt); total += dt; if (r.done) break; if (chunks.length % 8 === 0) await tick0(); }
+        realm = r.value; }
+      rows.push(row('worldgen', 'world creation, Standard, with history', 'ms', total, 500, 150, `${realm.n} x ${realm.n}, ${realm.years | 0} years, ${chunks.length} chunks`));
+      rows.push(row('worldgenChunk', 'world creation, longest chunk', 'ms', Math.max(...chunks), 50, null));
+
+      // 2. realm record: encode once, then the load (inflate and decode), median of 5
+      await step('World rows: the world record');
+      const bytes = await REC.encodeRecord(realm);
+      const loads = []; for (let k = 0; k < 5; k++) { const t0 = now(); await REC.decodeRecord(bytes); loads.push(now() - t0); }
+      rows.push(row('recordLoad', 'world record load', 'ms', pct(loads, 0.5), 15, 5, `${(bytes.length / 1024).toFixed(1)} KB`));
+      rows.push(row('recordKB', 'world record size (in each backup)', 'KB', bytes.length / 1024, 60, null, 'budget 40-60 KB'));
+
+      // 3. world map: bake, a layer switch, a pan and pinch sweep (drawAtlas time), memory
+      await step('World rows: the world map');
+      const A = await import(P + 'engine/render/atlas.js');
+      const vw = Math.max(320, Math.min(innerWidth, 1200)), vh = Math.max(300, Math.min(innerHeight, 1200)), d = dpr || Math.min(3, devicePixelRatio || 1);
+      const cv = document.createElement('canvas'); cv.width = Math.round(vw * d); cv.height = Math.round(vh * d);
+      cv.style.cssText = `position:absolute;left:0;top:0;width:${vw}px;height:${vh}px`;
+      if (host) { host.classList.add('on'); host.prepend(cv); }
+      const g = cv.getContext('2d', { alpha: false });
+      // the first bake and layer switch are cold (code compiled, art baked once); the budget row is the median of 3 after
+      let t0 = now(), at = A.createAtlas(realm); const bakeCold = now() - t0, bakes = [];
+      for (let k = 0; k < 3; k++) { A.releaseAtlas(at); t0 = now(); at = A.createAtlas(realm); bakes.push(now() - t0); }
+      const lays = []; let layerCold = 0;
+      for (const id of ['temp', 'rain', 'elev', 'atlas']) { t0 = now(); A.setLayer(at, id); const dt = now() - t0; if (id === 'temp') { layerCold = dt; A.setLayer(at, 'atlas'); } else lays.push(dt); if (id === 'elev') extra.mapMBLayer = A.atlasBytes(at) / 1048576; }
+      const bake = pct(bakes, 0.5), layer = pct(lays, 0.5);
+      const atlasMB = extra.mapMBLayer || A.atlasBytes(at) / 1048576;
+      const fit = Math.min(vw, vh) / at.n, times = [], steps = [];
+      for (let k = 0; k <= 60; k++) steps.push([fit * (1 + 7 * k / 60), 0.5, 0.5]);
+      for (let k = 0; k <= 90; k++) steps.push([fit * 8, 0.1 + 0.8 * k / 90, 0.3 + 0.4 * k / 90]);
+      for (let k = 0; k <= 60; k++) steps.push([fit * 4, 0.9 - 0.8 * k / 60, 0.7]);
+      let n = 0;
+      for (const [scale, cx, cy] of steps) {
+        const mw = at.n * scale, view = { ox: vw / 2 - cx * mw, oy: vh / 2 - cy * mw, scale, w: vw, h: vh, dpr: d };
+        times.push(A.drawAtlas(g, at, view, { clouds: 'drift', t: n++ / 30 })); A.drawFrame(g, at, view, at.n >> 1, at.n >> 1, n / 30);
+        await frame();
+      }
+      A.releaseAtlas(at); cv.remove();
+      rows.push(row('mapBake', 'world map bake, median of 3', 'ms', bake, 30, 20, `first (cold) ${bakeCold.toFixed(1)} ms`));
+      rows.push(row('mapLayer', 'world map layer switch, median of 3', 'ms', layer, 30, null, `first (cold) ${layerCold.toFixed(1)} ms`));
+      rows.push(row('mapFrame', 'world map frame, pan and zoom, p95', 'ms', pct(times, 0.95), 4, 1.5, `${times.length} frames at ${vw} x ${vh} @${d}x`));
+      rows.push(row('mapMB', 'world map memory (atlas and one layer)', 'MB', atlasMB, 2, null, 'of the 6 MB row'));
+
+      // 4. the site finder: one scoring per filter change, after the first (which builds the traits)
+      await step('World rows: the site finder');
+      const F0 = FI.defaultFilters(); FI.findSites(realm, F0);
+      const changes = [{ climate: 'cold' }, { climate: 'warm' }, { river: 'need' }, { aquifer: 'none' }, { mountain: 'thick' }, { ores: ['iron'] }, { ores: ['iron', 'gold'] }, { ember: 'shallow' }, { hollow: 'low' }, { wild: 'calm' }, { neigh: 'traders' }, { neigh: 'isolated' }, {}];
+      const ft = []; for (let rep = 0; rep < 5; rep++) for (const c of changes) { const F = { ...F0, ...c }; t0 = now(); FI.findSites(realm, F); if (rep) ft.push(now() - t0); }
+      rows.push(row('finder', 'site finder scoring, per change, median', 'ms', pct(ft, 0.5), 1, 0.3, `p95 ${pct(ft, 0.95).toFixed(2)} ms (first reach field per civ)`));
+
+      // 5. region surface previews (4 regions, uncached) and founding a hold in a region
+      const ok = []; for (let i = 0; i < realm.n * realm.n; i++) if (Q.isEmbarkable(realm, i)) ok.push(i);
+      const pick = ok.filter((_, j) => j % Math.max(1, Math.floor(ok.length / 5)) === 0).slice(0, 5);
+      await step('World rows: region previews');
+      const { previewPlane } = await import(P + 'ui/regioncard.js');
+      const pv = []; for (const i of ok.filter((_, j) => j % 7 === 3).slice(0, 5)) { t0 = now(); previewPlane(realm, i % realm.n, (i / realm.n) | 0); pv.push(now() - t0); await tick0(); }
+      rows.push(row('preview', 'region surface preview, worst of 4 after the first', 'ms', Math.max(...pv.slice(1)), 15, 6, `first (cold) ${pv[0].toFixed(1)} ms`));
+      await step('World rows: founding a hold');
+      SU.installSim({ stage: '2', reset: true }); AIRM.installAir(); AIRM.setAir(true); WX.setClimate2(true);
+      const i0 = pick[0], rx = i0 % realm.n, ry = (i0 / realm.n) | 0;
+      // the first founding is cold (the sim's code compiled once a session); the budget row is a second region's
+      const i1 = pick[1] ?? pick[0];
+      t0 = now(); SU.foundColony({ seed: 'BENCH-DEVICE-0', name: 'Bench Hold', realm, rx: i1 % realm.n, ry: (i1 / realm.n) | 0, start: null, d: 20 }); const foundCold = now() - t0;
+      await tick0();
+      SU.installSim({ stage: '2', reset: true }); AIRM.installAir(); AIRM.setAir(true); WX.setClimate2(true);
+      t0 = now(); const s = SU.foundColony({ seed: 'BENCH-DEVICE', name: 'Bench Hold', realm, rx, ry, start: null, d: 20 }); const found = now() - t0;
+      s.rt.realm = realm;
+      rows.push(row('found', 'founding a hold in a region (128 x 128 x 20)', 'ms', found, 250, 100, `region ${rx},${ry}; first (cold) ${foundCold.toFixed(0)} ms`));
+
+      // 6. sim per frame at 3x (one tick a frame at 60 fps) with 40 lit forges, then the air step on that hold
+      await step('World rows: the sim with the air on');
+      const hb = s.bld[s.colony.hearth.id];
+      for (let k = 0; k < 40; k++) {
+        const x = Math.max(2, Math.min(GRID.W - 4, hb.x - 30 + (k % 20) * 3)), y = Math.max(2, Math.min(GRID.W - 4, hb.y - 30 + ((k / 20) | 0) * 3));
+        s.bld.push(SCH.newBuilding(s.bld.length, 'forge', x, y, 0, null, { st: 'done', z: GRID.zS }));
+      }
+      const tt = [];
+      for (let k = 0; k < 7200; k++) { t0 = now(); CORE.tick(s); tt.push(now() - t0); if (k % 600 === 599) await tick0(); }
+      rows.push(row('tick', 'sim per frame at 3x (tick p95)', 'ms', pct(tt.slice(600), 0.95), 4, 1.2, 'half a game day, 40 lit forges'));
+      const a = AIRM.airOf(s), at2 = [];
+      if (a) { for (let b = 0; b < 60; b++) { t0 = now(); for (let k = 0; k < 50; k++) AIRM.stepAir(s, a); at2.push((now() - t0) / 50); } }
+      rows.push(row('air', 'air step (p95 of 50-step batches)', 'ms', a ? pct(at2, 0.95) : null, 0.05, 0.02, a ? `${AIRM.airCells()} cells` : 'no air record'));
+
+      // 7. the save of this hold (the slot blob) and the portrait cache, scaled to 40 colonists
+      await step('World rows: the save and portraits');
+      try { const blob = await SAVE.saveBlob(s); extra.slotKB = +(blob.length / 1024).toFixed(1); } catch (e) { extra.slotKB = null; extra.saveError = String(e && e.message || e); }
+      rows.push(row('slot', 'hold save (slot blob), early game', 'KB', extra.slotKB, 100, null));
+      PT.clearPortraits(); t0 = now(); for (const c of s.col) PT.colonistPortrait(c); const pms = now() - t0;
+      const ps = PT.portraitStats(), per = ps.colonists ? ps.bytes / ps.colonists : 32 * 32 * 4;
+      rows.push(row('portraits', 'portrait cache at 40 colonists', 'MB', (per * 40) / 1048576, 1, null, `${ps.colonists} painted in ${pms.toFixed(1)} ms`));
+      PT.clearPortraits();
+
+      // 8. the season tick: 30 seasons on this hold's realm deltas (a warm-up season first); the hold is put back after
+      await step('World rows: the season tick');
+      const keepRealm = JSON.parse(JSON.stringify(s.realm)), keepTick = s.tick, st = [];
+      s.tick = T.SEASON_TICKS; T.realmTickSystem(s); s.realm = JSON.parse(JSON.stringify(keepRealm));
+      for (let k = 1; k <= 30; k++) { s.tick = k * T.SEASON_TICKS; t0 = now(); T.realmTickSystem(s); st.push(now() - t0); if (k % 5 === 0) await tick0(); }
+      extra.deltaBytes = T.deltaBytes(s.realm);
+      s.realm = keepRealm; s.tick = keepTick;
+      rows.push(row('season', 'season tick, p95 of 30', 'ms', pct(st, 0.95), 5, 2, `deltas ${extra.deltaBytes} B (cap 16 KB)`));
+
+      // 9. the climate: weatherSystem every tick for 10 game days, the mean per tick
+      await step('World rows: the climate');
+      const keepW = JSON.stringify(WR.ensureWorld(s).weather), keepT2 = s.tick;
+      for (let k = 0; k < 1200; k++) { s.tick++; WX.weatherSystem(s); }
+      const days = 10, perDay = 14400; t0 = now();
+      for (let dd = 0; dd < days; dd++) { for (let k = 0; k < perDay; k++) { s.tick++; WX.weatherSystem(s); } await tick0(); }
+      const climateMs = (now() - t0) / (days * perDay);
+      WR.ensureWorld(s).weather = JSON.parse(keepW); s.tick = keepT2;
+      rows.push(row('climate', 'climate step, mean per tick', 'ms', climateMs, 0.01, null, `${days} game days`));
+
+      // 10. the atmosphere drawn: the hold on screen in a storm at dusk, every atmosphere pass of a frame timed (4 reps a
+      // frame on the frame's own state, as tools/render-check-atmos-total.mjs does), and the whole frame's time
+      await step('World rows: weather on screen');
+      try { Object.assign(extra, await atmosScene(s, host, vw, vh, d)); } catch (e) { extra.atmosError = String(e && e.stack || e); }
+      rows.push(row('atmos', 'atmosphere render, storm at dusk, p95', 'ms', extra.atmosP95 ?? null, 1.5, 0.6, extra.atmosError ? 'failed: ' + extra.atmosError.split('\n')[0] : `${extra.atmosFrames} frames`));
+      rows.push(row('render', 'whole render frame in that storm, p95', 'ms', extra.renderP95 ?? null, 8, null, 'R3 6'));
+      rows.push(row('sheet', 'UI sheet open', 'frames', null, 1, null, 'measured by tools/ui-phone.mjs, not here'));
+      if (host) host.classList.remove('on');
+      return { rows, extra, worldS: +((now() - t00) / 1000).toFixed(1), tuning: rows.filter((r) => r.within === false).map((r) => r.id) };
+    }
+
+    async function atmosScene(s, host, vw, vh, d) {
+      const R = await import(P + 'engine/render/index.js'), { Camera } = await import(P + 'engine/camera.js');
+      const { ATMOS } = await import(P + 'engine/render/atmos.js'), { BUS } = await import(P + 'game/core/bus.js');
+      const WR = await import(P + 'game/world/worldrec.js'), WX = await import(P + 'game/world/weather.js'), LP = await import(P + 'game/world/light.js');
+      await R.artKitReady();
+      const cv = document.createElement('canvas'); cv.style.cssText = `position:absolute;left:0;top:0;width:${vw}px;height:${vh}px`;
+      if (host) host.prepend(cv);
+      const r = new R.Renderer(cv), cam = new Camera();
+      r.setState(s); r.resize(vw, vh, d); cam.resize(vw, vh, d);
+      const zS = s.zS || 14, hb = s.bld[s.colony.hearth.id];
+      if (cam.setLevel) cam.setLevel(zS);
+      cam.setZoom(1.25); cam.centerOn((hb.x + 0.5) * 32, (hb.y + 3.5) * 32, false);
+      // the storm at dusk (day 6, 20:10), as the w5 gate's storm scene
+      const rec = WR.ensureWorld(s), t = 6 * 14400 + 20 * 600 + 100;
+      if (rec.weather.v !== 2 && WX.climate2On()) rec.weather = WX.weatherToV2(rec.weather);
+      const w = rec.weather; s.tick = t; w.kind = 'storm'; w.since = t - 3000; w.until = t + 6000;
+      if (w.v >= 2) Object.assign(w, { cloud: 240, fog: 0, wet: 230, snow: 0, wind: [6, 200] });
+      if (s.rt.dirty) { s.rt.dirty.light = true; s.rt.dirty.lightAll = true; }
+      try { (LP.lightPass3 && (s.d || 1) > 1 ? LP.lightPass3 : LP.lightPass)(s); } catch (_) { LP.lightPass(s); }
+      ATMOS.reset(); r.weather.setState(s); if (r.weather.fl) r.weather.fl.next = 0; if (r.entities.critters && r.entities.critters.reset) r.entities.critters.reset();
+      const REP = 4, cost = { v: 0, on: false };
+      const probe = (gg, real, view) => {
+        if (!cost.on) return;
+        const W = r.weather, C = r.entities.critters, L = r.glow, cx = r.ctx, st = cx.state, rel = r.d3 ? r.viewZ - (real.zS || 0) : 0;
+        const t0 = now();
+        for (let k = 0; k < REP; k++) {
+          ATMOS.update(real, r.time + (k + 1) * 1e-6, rel, view.z, r.settings);
+          W.drawGround(gg, st, view, cx); W.update(st, r.time); W.drawFire(gg, st, view, cx);
+          if (C) { C.update(st, view, cx, r.entities.flames); C.drawShadows(gg); C.draw(gg); C.drawEmissive(gg); C.drawDebris(gg, view, cx); }
+          if (L) { L.drawUnder(gg, real, view, r.time); L.drawOver(gg, real, st, view, cx); }
+          W.drawSky(gg, st, view, cx); W.drawRumble(gg, st, view, cx);
+        }
+        cost.v += (now() - t0) / REP;
+      };
+      BUS.draw.overlay.push(probe);
+      const x0 = cam.x, y0 = cam.y, ui = {}, am = [], fr = [];
+      try {
+        for (let k = 0; k < 150; k++) { r.draw(s, cam, 1, 1 / 60, ui); await frame(); }   // critters spawn, scalars settle
+        for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 180; k++) {
+          cam.centerOn(x0 + Math.sin(k / 40) * 140, y0 + Math.cos(k / 50) * 100, false);
+          cost.on = pass === 0; cost.v = 0;
+          r.draw(s, cam, 1, 1 / 60, ui);
+          if (pass === 0) am.push(cost.v); else fr.push(r.lastMs);
+          await frame();
+        }
+      } finally { const k = BUS.draw.overlay.indexOf(probe); if (k >= 0) BUS.draw.overlay.splice(k, 1); cv.remove(); }
+      return { atmosP95: pct(am, 0.95), atmosMean: r3(mean(am)), atmosFrames: am.length, renderP95: pct(fr, 0.95) };
+    }
+    window.__worldRows = runWorldRows;
+  </script>
   <script type="module">
     import { runBench } from './z.mjs';
     const KEY = 'ec-spike-z';
@@ -72,6 +277,15 @@
         cells.forEach((v, k) => { const td = document.createElement('td'); td.textContent = String(v); if (k === 4 && c.vsA15 !== null) td.className = c.worseThan1_5xA15 ? 'bad' : 'ok'; tr.appendChild(td); });
         tb.appendChild(tr);
       }
+      const wb = $('wtable').tBodies[0]; wb.textContent = '';
+      for (const c of (r.world && r.world.rows) || []) {
+        const tr = document.createElement('tr');
+        const verdict = c.within === null ? '-' : c.within ? 'within' : 'over: tune';
+        const cells = [`${c.metric} (${c.unit})`, c.measured ?? '-', c.a15 ?? '-', c.desktop ?? '-', verdict];
+        cells.forEach((v, k) => { const td = document.createElement('td'); td.textContent = String(v); if (k === 4 && c.within !== null) td.className = c.within ? 'ok' : 'bad'; tr.appendChild(td); });
+        if (c.note) tr.title = c.note;
+        wb.appendChild(tr);
+      }
       if (r.canvasCeiling) {
         const tr = document.createElement('tr');
         for (const v of ['canvas ceiling (MB)', r.canvasCeiling.reachedMB, '-', '160', r.canvasCeiling.stoppedBecause]) { const td = document.createElement('td'); td.textContent = String(v); tr.appendChild(td); }
@@ -89,8 +303,24 @@
         show(prev); $('status').textContent = `Showing the last run (${prev.finished || prev.started}). Tap Run to measure again.`;
       }
     } catch (_) { /* nothing saved */ }
+    const worldRows = (onProgress) => window.__worldRows({ host: $('stage'), dpr: qs.get('dpr') ? +qs.get('dpr') : null, onProgress });
+    async function goWorld() {
+      $('run').disabled = true; $('world').disabled = true; $('copy').disabled = true;
+      const stage = $('stage');
+      try {
+        const base = report && !report.error ? report : { started: new Date().toISOString(), ua: navigator.userAgent, standalone: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches) };
+        base.world = await worldRows((t) => { $('status').textContent = t + '...'; $('cap').textContent = t; });
+        base.finished = new Date().toISOString();
+        show(base); save(base);
+        $('status').textContent = `World rows done in ${base.world.worldS} s` + (base.world.tuning.length ? `; over budget: ${base.world.tuning.join(', ')}.` : '; every row within budget.') + ' Tap Copy report.';
+        window.RESULT = base;
+      } catch (e) {
+        $('status').textContent = 'The world rows failed: ' + (e && e.message ? e.message : e);
+        window.RESULT = { error: String(e && e.stack ? e.stack : e) };
+      } finally { stage.classList.remove('on'); $('run').disabled = false; $('world').disabled = false; }
+    }
     async function go() {
-      $('run').disabled = true; $('copy').disabled = true;
+      $('run').disabled = true; $('world').disabled = true; $('copy').disabled = true;
       const stage = $('stage');
       try {
         const r = await runBench({
@@ -102,13 +332,16 @@
         });
         stage.classList.remove('on');
         show(r); save(r);
-        $('status').textContent = `Done in ${r.totalS} s. Tap Copy report.`;
+        r.world = await worldRows((t) => { $('status').textContent = t + '...'; $('cap').textContent = t; });
+        stage.classList.remove('on');
+        show(r); save(r);
+        $('status').textContent = `Done in ${r.totalS} s plus ${r.world.worldS} s` + (r.world.tuning.length ? `; over budget: ${r.world.tuning.join(', ')}.` : '; every world row within budget.') + ' Tap Copy report.';
         window.RESULT = r;
       } catch (e) {
         stage.classList.remove('on');
         $('status').textContent = 'The bench failed: ' + (e && e.message ? e.message : e);
         window.RESULT = { error: String(e && e.stack ? e.stack : e) };
-      } finally { $('run').disabled = false; }
+      } finally { $('run').disabled = false; $('world').disabled = false; }
     }
     async function copy() {
       if (!report) return;
@@ -120,9 +353,11 @@
       window.COPIED = ok ? text.length : 0;
     }
     $('run').addEventListener('click', go);
+    $('world').addEventListener('click', goWorld);
     $('copy').addEventListener('click', copy);
     window.READY = true;
     if (qs.get('auto') === '1') go();
+    else if (qs.get('auto') === 'world') goWorld();
   </script>
 </body>
 </html>

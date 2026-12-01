@@ -263,7 +263,7 @@ export function skyLines(s) {
   if (!w) return [];
   const k = weatherKind(s), f = forecast(s);
   const left = weatherHoursLeft(s);
-  const out = [say('sky.now', { k: kindName(k), left: left > 0 ? say('sky.now.left', { n: left }) : '', wind: w.wind[1] < 30 ? say('sky.wind.0') : `${say('sky.wind.' + band(w.wind[1], [30, 110, 175]))}, from the ${fromWord(w.wind[0])}` }),
+  const out = [say('sky.now', { k: kindName(k), left: left > 0 ? say('sky.now.left', { n: left }) : '', wind: w.wind[1] < 30 ? say('sky.wind.0') : t('overlays.fromThe', { v1: say('sky.wind.' + band(w.wind[1], [30, 110, 175])), v2: fromWord(w.wind[0]) }) }),
     say('sky.ground', { snow: say('sky.snow.' + band(w.snow, [16, 96, 192])), wet: say('sky.wet.' + band(w.wet, [40, 96, 128])) })];
   if (f && f.now) out.push(say('sky.next.now', { k: kindName(f.k).toLowerCase(), from: fromWord(f.from), n: Math.max(1, Math.ceil((f.leave - s.tick) / TICKS_PER_HOUR)) }));
   else if (f) out.push(say('sky.next', { k: kindName(f.k), from: fromWord(f.from), n: f.hours, when: whenWord(s.tick, f.arrive), d: Math.max(1, Math.round((f.leave - f.arrive) / TICKS_PER_HOUR)) }));
@@ -278,7 +278,7 @@ export function skyLines(s) {
 export function stormLetter(s, d, tick) {
   if (!d || (d.k !== 'storm' && d.k !== 'blizzard')) return null;
   const n = Math.max(1, Math.ceil((d.arrive - tick) / TICKS_PER_HOUR)), hrs = Math.max(1, Math.round((d.leave - d.arrive) / TICKS_PER_HOUR));
-  const v = { from: fromWord(d.from), when: whenWord(tick, d.arrive), n, d: `${hrs} hour${hrs === 1 ? '' : 's'}` };
+  const v = { from: fromWord(d.from), when: whenWord(tick, d.arrive), n, d: t('overlays.hour', { hrs, v1: hrs === 1 ? '' : 's' }) };
   return { id: `sky-${d.arrive}`, kind: 'incident', title: say(`letter.${d.k}.title`, v), text: say(`letter.${d.k}.text`, v), tick, read: false, data: { kind: 'incident', side: SIDE[((d.from | 0) % 8 + 8) % 8], front: d.k } };
 }
 const pointOf = (i) => { const z = (i / PLANE) | 0, p = i - z * PLANE; return { x: p % W, y: (p / W) | 0, z }; };

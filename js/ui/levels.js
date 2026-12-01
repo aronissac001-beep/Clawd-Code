@@ -20,7 +20,7 @@
 // View level = the camera's `level` (UI memory, never sim state). mountLevels(root, ctx, hooks) -> api.
 //   hooks: getZ(), setZ(z, why) -> bool, showCtx(p, items), centerTile(x, y), alertLevels() -> [z], toolKind() -> kind|null
 import { h, clear, onTap } from './kit.js';
-import { t } from './strings.js';
+import { t, t as $t } from './strings.js';
 import { D, zS, TILE } from '../game/core/grid.js';
 import { bandOfRel } from '../data/levels.js';
 import { routeChevrons } from './threatui.js';
@@ -32,17 +32,17 @@ const GHOST_KEEP_MS = 3000;
 const SVG_UP = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4 L17 14 L3 14 Z" fill="currentColor"/></svg>';
 const SVG_DOWN = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16 L17 6 L3 6 Z" fill="currentColor"/></svg>';
 export const LEVEL_TEXT = Object.freeze({
-  unexploredBelow: 'Unexplored below: dig or sound to see more',
-  nothingAbove: 'Nothing known above',
-  surface: 'Go to surface', deepest: 'Go to deepest dig', noDig: 'Nothing dug below the surface yet',
-  nearest: 'Nearest stairs', noStairs: 'No stairs on this level', section: 'Section view',
+  unexploredBelow: $t('levels.unexploredBelowDigOr'),
+  nothingAbove: $t('levels.nothingKnownAbove'),
+  surface: $t('levels.goToSurface'), deepest: $t('levels.goToDeepestDig'), noDig: $t('levels.nothingDugBelowThe'),
+  nearest: $t('levels.nearestStairs'), noStairs: $t('levels.noStairsOnThis'), section: $t('levels.sectionView'),
 });
 /**
  * A level as the HUD names it (W0.2, EMBERCROWN-WORLD.md 11 item 4): "Surface" for the surface, else the chip
  * number and the band plate word, "-3 Outer", "+2 Heights". Every letter, alert, peek line and toast uses it
  * (never "Level -3").
  */
-export function levelName(z) { return z === zS ? 'Surface' : `${levelText(z)} ${bandOfRel(z - zS).short}`; }
+export function levelName(z) { return z === zS ? $t('levels.surface') : `${levelText(z)} ${bandOfRel(z - zS).short}`; }
 /**
  * The section view is offered once two levels are explored (W0.2, 11 item 6): the surface counts, and any
  * other level a colonist stands on or where a voxel has been opened. sum: levelSummary(s).
@@ -62,14 +62,14 @@ export function mountLevels(root, ctx, hooks) {
 
   // ---- DOM ------------------------------------------------------------------------------------------
   const badge = () => h('span.ec-lv-badge', { hidden: true, 'aria-hidden': 'true' }, h('b'), h('i.ec-lv-red'));
-  const upB = h('button.ec-lv-btn.ec-lv-up', { type: 'button', 'data-act': 'level-up', 'aria-label': 'Up one level', html: SVG_UP });
-  const dnB = h('button.ec-lv-btn.ec-lv-down', { type: 'button', 'data-act': 'level-down', 'aria-label': 'Down one level', html: SVG_DOWN });
+  const upB = h('button.ec-lv-btn.ec-lv-up', { type: 'button', 'data-act': 'level-up', 'aria-label': $t('levels.upOneLevel'), html: SVG_UP });
+  const dnB = h('button.ec-lv-btn.ec-lv-down', { type: 'button', 'data-act': 'level-down', 'aria-label': $t('levels.downOneLevel'), html: SVG_DOWN });
   upB.append(badge()); dnB.append(badge());
   // W1.4 (EMBERCROWN-WORLD.md 8.4): the level pill, the number and the band name in one pill (no floating plate)
   const chipN = h('b.ec-lv-n'), chipG = h('i.ec-lv-glyph', { 'aria-hidden': 'true' }), chipW = h('span.ec-lv-w');
-  const chip = h('button.ec-lv-chip.ec-lv-pill', { type: 'button', 'data-act': 'level-chip', 'aria-label': 'Level' }, chipG, chipN, chipW);
-  const capsule = h('div.ec-lv-capsule', { role: 'group', 'aria-label': 'Levels' }, upB, chip, dnB);
-  const ghost = h('div.ec-lv-ghost', { hidden: true, role: 'group', 'aria-label': 'Levels with designations' });
+  const chip = h('button.ec-lv-chip.ec-lv-pill', { type: 'button', 'data-act': 'level-chip', 'aria-label': $t('levels.level') }, chipG, chipN, chipW);
+  const capsule = h('div.ec-lv-capsule', { role: 'group', 'aria-label': $t('levels.levels') }, upB, chip, dnB);
+  const ghost = h('div.ec-lv-ghost', { hidden: true, role: 'group', 'aria-label': $t('levels.levelsWithDesignations') });
   const bubble = h('div.ec-lv-bubble', { hidden: true, role: 'status' });
   const el = h('div.ec-levels', null, ghost, capsule);   // portrait: ghost, capsule (right); landscape reversed
   // the level list (11 item 26): a sheet with one 52 pt row per level, its band name, and its two buttons on top
@@ -82,12 +82,12 @@ export function mountLevels(root, ctx, hooks) {
   // chevron over the world; tapping it switches to the level the route goes to (the arrival one: back where
   // it came from) and centres there. Data once a second (tick), positions every frame.
   const CHEV_MAX = 6;
-  const chevs = h('div.ec-lv-chevs', { 'aria-label': 'Route level changes' });
+  const chevs = h('div.ec-lv-chevs', { 'aria-label': $t('levels.routeLevelChanges') });
   const chevB = [];
   for (let k = 0; k < CHEV_MAX; k++) {
     const b = h('button.ec-lv-chev', { type: 'button', 'data-act': 'route-chev', style: { position: 'fixed', left: '0', top: '0', width: '44px', height: '44px', minWidth: '44px', padding: '0', border: '2px solid #f0c060', borderRadius: '10px', background: 'rgba(40,16,12,0.85)', color: '#ffd27a', fontSize: '14px', fontWeight: '700', lineHeight: '1', zIndex: '5', display: 'none', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', touchAction: 'none' } });
     b.append(h('span.ec-lv-chev-a', { style: { width: '16px', height: '16px', display: 'block' } }), h('b', { style: { fontSize: '14px' } }));
-    onTap(b, () => { const c = b._c; if (!c) return; go(c.to, 'route'); hooks.centerTile(c.x, c.y); placeChevs(); say(`Route: ${levelWord(c.to)}`, 1400); });
+    onTap(b, () => { const c = b._c; if (!c) return; go(c.to, 'route'); hooks.centerTile(c.x, c.y); placeChevs(); say($t('levels.route', { v1: levelWord(c.to) }), 1400); });
     chevB.push(b); chevs.append(b);
   }
   st.chev = []; st.chevPin = null;   // chevPin: a fixed route's chevrons (the phone walk)
@@ -105,7 +105,7 @@ export function mountLevels(root, ctx, hooks) {
         if (p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight) continue;
         const b = chevB[k++];
         const up = c.to > c.from, key = `${c.to}|${up}`;
-        if (b._k !== key) { b._k = key; b.firstChild.innerHTML = up ? SVG_UP : SVG_DOWN; b.lastChild.textContent = levelText(c.to); b.setAttribute('aria-label', `Route ${up ? 'goes up' : 'goes down'} to ${levelWord(c.to)}`); }
+        if (b._k !== key) { b._k = key; b.firstChild.innerHTML = up ? SVG_UP : SVG_DOWN; b.lastChild.textContent = levelText(c.to); b.setAttribute('aria-label', $t('levels.routeTo', { v1: up ? $t('levels.goesUp') : $t('levels.goesDown'), v2: levelWord(c.to) })); }
         b._c = c; b.style.transform = `translate(${Math.round(p.x - 22)}px, ${Math.round(p.y - 22)}px)`;
         if (b.style.display === 'none') b.style.display = 'flex';
       }
@@ -236,7 +236,7 @@ export function mountLevels(root, ctx, hooks) {
       body.append(rulerHead, rulerActs, rulerList);
       renderRuler();
       requestAnimationFrame(() => { const on = rulerList.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' }); });
-    }, { onClose: () => { st.ruler = false; document.body.classList.remove('has-ruler'); }, help: 'Levels' });
+    }, { onClose: () => { st.ruler = false; document.body.classList.remove('has-ruler'); }, help: $t('levels.levels') });
   }
   function closeRuler() {
     if (!st.ruler) return;
@@ -287,7 +287,7 @@ export function mountLevels(root, ctx, hooks) {
     clear(ghost);
     ghost.hidden = !lv.length;
     for (const zz of lv) {
-      const b = h('button.ec-lv-tick' + (zz === cur ? '.on' : ''), { type: 'button', 'data-act': 'ghost-tick', 'data-z': String(zz), 'aria-label': `Designations on ${levelName(zz)}` }, h('i'), h('span', { text: levelText(zz) }));
+      const b = h('button.ec-lv-tick' + (zz === cur ? '.on' : ''), { type: 'button', 'data-act': 'ghost-tick', 'data-z': String(zz), 'aria-label': $t('levels.designationsOn', { v1: levelName(zz) }) }, h('i'), h('span', { text: levelText(zz) }));
       onTap(b, () => go(zz, 'ghost'));
       ghost.append(b);
     }
@@ -313,8 +313,8 @@ export function mountLevels(root, ctx, hooks) {
       let ca = 0, cb = 0, fa = 0, fb = 0;
       for (let k = 0; k < sm.d; k++) { if (k > cur) { ca += sm.col[k]; fa += sm.foe[k]; } else if (k < cur) { cb += sm.col[k]; fb += sm.foe[k]; } }
       setBadge(upB, ca, fa > 0); setBadge(dnB, cb, fb > 0);
-      upB.setAttribute('aria-label', `Up one level${ca ? `, ${ca} colonists above` : ''}${fa ? ', hostiles above' : ''}`);
-      dnB.setAttribute('aria-label', `Down one level${cb ? `, ${cb} colonists below` : ''}${fb ? ', hostiles below' : ''}`);
+      upB.setAttribute('aria-label', $t('levels.upOneLevel2', { v1: ca ? $t('levels.colonistsAbove', { ca }) : '', v2: fa ? $t('levels.hostilesAbove') : '' }));
+      dnB.setAttribute('aria-label', $t('levels.downOneLevel2', { v1: cb ? $t('levels.colonistsBelow', { cb }) : '', v2: fb ? $t('levels.hostilesBelow') : '' }));
     }
     upB.classList.toggle('end', cur >= st.range.hi); dnB.classList.toggle('end', cur <= st.range.lo);
     if (key === st.shown) return;

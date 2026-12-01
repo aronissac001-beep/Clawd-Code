@@ -29,6 +29,7 @@ import { dayOf, phaseOf, TICKS_PER_HOUR } from '../game/core/time.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
 import { visitorsOf } from '../game/colony/visitors.js';
 import { def } from '../game/core/content.js';
+import { t as $t } from './strings.js';
 
 const KEY = 'ec2.intros';
 const living = (s) => s.col.filter((c) => !c.hp.dead);
@@ -40,48 +41,48 @@ const firstCol = (s, f) => living(s).find(f) || null;
 export const INTROS = Object.freeze([
   // the returning-player card (EMBERCROWN-FORTRESS.md 4.6, 5.4 step 10): a Stage 2 hold migrated at the fortress
   // switch (its Chronicle has the depth line); it links to the coach's level steps (guide.js LEVEL_STEPS)
-  { id: 'depth', urgent: true, title: 'Your hold now has depth',
-    how: 'The old mountain is real rock above you, and there is a world below. Tap the down arrow under the level chip to look.',
+  { id: 'depth', urgent: true, title: $t('intros.yourHoldNowHas'),
+    how: $t('intros.theOldMountainIs'),
     when: (s) => (s.d || 1) > 1 && Array.isArray(s.chron) && s.chron.some((e) => e && e[2] === 'chron_depth'),
-    go: { label: 'Dig a stair', tool: { kind: 'vert', id: 'stairs' } } },
-  { id: 'taint', urgent: true, title: 'The Grey Taint',
-    how: (s) => `${(firstCol(s, (c) => (c.hp.taint | 0) > 0) || { name: 'Someone' }).name} took a Hollow wound and the grey is in their veins. It grows while they are up and fades in bed, faster near a Banked Hearth. At full taint they turn.`,
+    go: { label: $t('intros.digAStair'), tool: { kind: 'vert', id: 'stairs' } } },
+  { id: 'taint', urgent: true, title: $t('intros.theGreyTaint'),
+    how: (s) => $t('intros.tookAHollowWound', { v1: (firstCol(s, (c) => (c.hp.taint | 0) > 0) || { name: $t('intros.someone') }).name }),
     when: (s) => living(s).some((c) => (c.hp.taint | 0) > 0),
-    go: { label: 'Show them', fn: (ctx, s) => { const c = firstCol(s, (x) => (x.hp.taint | 0) > 0); if (c) { ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); } } } },
+    go: { label: $t('intros.showThem'), fn: (ctx, s) => { const c = firstCol(s, (x) => (x.hp.taint | 0) > 0); if (c) { ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); } } } },
   { id: 'ember', urgent: true, title: 'Ember-touched',
-    how: 'A crafter is seized by the Ember and demands rare materials. Get every one into the stores within five days: they make a named masterwork. Fail, and they break.',
-    when: (s) => !!s.colony.ember, go: { label: 'The demand', fn: (ctx) => openDemand(ctx) } },
-  { id: 'fire', urgent: true, title: 'Fire',
+    how: $t('intros.aCrafterIsSeized'),
+    when: (s) => !!s.colony.ember, go: { label: $t('intros.theDemand'), fn: (ctx) => openDemand(ctx) } },
+  { id: 'fire', urgent: true, title: $t('intros.fire'),
     how: 'Something is burning. Colonists in the home area drop their work to beat it out. Stone does not burn; keep braziers and forges away from wood.',
     when: (s) => !!(s.colony.world && Array.isArray(s.colony.world.fire) && s.colony.world.fire.length), go: null },
-  { id: 'break', urgent: true, title: 'A mental break',
-    how: (s) => `${(firstCol(s, (c) => !!c.breakState) || { name: 'Someone' }).name} has broken under the strain. Breaks pass; good meals, joy hours, fine rooms and light keep mood up. The Needs tab shows what weighs on them.`,
+  { id: 'break', urgent: true, title: $t('intros.aMentalBreak'),
+    how: (s) => `${(firstCol(s, (c) => !!c.breakState) || { name: $t('intros.someone') }).name} has broken under the strain. Breaks pass; good meals, joy hours, fine rooms and light keep mood up. The Needs tab shows what weighs on them.`,
     when: (s) => living(s).some((c) => !!c.breakState),
-    go: { label: 'Show them', fn: (ctx, s) => { const c = firstCol(s, (x) => !!x.breakState); if (c) { ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); } } } },
-  { id: 'illness', title: 'Illness',
-    how: 'Someone is ill. They rest in bed and a doctor tends them while their body fights it. The Grey Cough spreads between people who share a bedroom.',
-    when: (s) => living(s).some((c) => !!c.hp.illness), go: { label: 'People', colony: 'People' } },
-  { id: 'research', title: 'Research',
-    how: 'The study desk is built. A scholar there earns lore toward the tech you pick in Colony > Research. Finding things (ore, a tamed animal) can make a tech cheaper.',
-    when: (s) => done(s, 'study'), go: { label: 'Research', colony: 'Research' } },
-  { id: 'rooms', title: 'Rooms',
+    go: { label: $t('intros.showThem'), fn: (ctx, s) => { const c = firstCol(s, (x) => !!x.breakState); if (c) { ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); } } } },
+  { id: 'illness', title: $t('intros.illness'),
+    how: $t('intros.someoneIsIllThey'),
+    when: (s) => living(s).some((c) => !!c.hp.illness), go: { label: $t('intros.people'), colony: $t('intros.people') } },
+  { id: 'research', title: $t('intros.research'),
+    how: $t('intros.theStudyDeskIs'),
+    when: (s) => done(s, 'study'), go: { label: $t('intros.research'), colony: $t('intros.research') } },
+  { id: 'rooms', title: $t('intros.rooms'),
     how: 'Walls, a door and a roof make a room. What is inside sets its role (bedroom, dining hall, workshop); wealth, beauty, space and light set its tier. Fine rooms lift the mood.',
-    when: (s) => dayOf(s.tick) >= 4 && s.bld.some((b) => b && (b.def === 'bed' || b.def === 'table') && b.st === 'done'), go: { label: 'Build', panel: 'build' } },
-  { id: 'trader', title: 'A trader is here',
-    how: 'A caravan stays one day. Trade coins and goods: sell what you make, buy what the hold lacks. Each deal raises goodwill with their faction.',
-    when: (s) => !!tradeVisit(s), go: { label: 'Trade', fn: (ctx, s) => { const v = tradeVisit(s); openTrade(ctx, v ? v.id : undefined); } } },
-  { id: 'animals', title: 'Animals',
+    when: (s) => dayOf(s.tick) >= 4 && s.bld.some((b) => b && (b.def === 'bed' || b.def === 'table') && b.st === 'done'), go: { label: $t('intros.build'), panel: 'build' } },
+  { id: 'trader', title: $t('intros.aTraderIsHere'),
+    how: $t('intros.aCaravanStaysOne'),
+    when: (s) => !!tradeVisit(s), go: { label: $t('intros.trade'), fn: (ctx, s) => { const v = tradeVisit(s); openTrade(ctx, v ? v.id : undefined); } } },
+  { id: 'animals', title: $t('intros.animals'),
     how: 'Orders > Tame, then tap a wild animal: a herder walks out with food. Tamed animals need a pen (Zones > Pen); hens lay, goats give milk, sheep wool. Orders > Hunt brings meat.',
-    when: (s) => dayOf(s.tick) >= 5 && s.anim.some((a) => a && !a.tame && !(a.hp && a.hp.dead)), go: { label: 'Orders', panel: 'orders' } },
-  { id: 'nemesis', title: 'A nemesis',
-    how: 'A raid leader escaped. It remembers who wounded it and will come back stronger, leading a raid of its kind. Its card is in Menu > Letters.',
+    when: (s) => dayOf(s.tick) >= 5 && s.anim.some((a) => a && !a.tame && !(a.hp && a.hp.dead)), go: { label: $t('intros.orders'), panel: 'orders' } },
+  { id: 'nemesis', title: $t('intros.aNemesis'),
+    how: $t('intros.aRaidLeaderEscaped'),
     when: (s) => Array.isArray(s.st.nemeses) && s.st.nemeses.length > 0, go: null },
-  { id: 'tier', title: 'The hold has grown',
-    how: 'A new tier opens a new research era and new buildings, brings caravans and migrants, and bigger raids of new kinds. Colony > Hold shows what the next tier asks.',
-    when: (s) => (s.colony.tier | 0) >= 1, go: { label: 'The hold', colony: 'Hold' } },
-  { id: 'season', title: 'A new season',
-    how: 'Four seasons of ten days: Thaw, Highsun, Ashfall and Deepcold. Crops stop in the cold and Deepcold freezes the unprepared: stock food, wood and warm clothes before it.',
-    when: (s) => dayOf(s.tick) >= 10, go: { label: 'Help', fn: (ctx) => openHelp(ctx) } },
+  { id: 'tier', title: $t('intros.theHoldHasGrown'),
+    how: $t('intros.aNewTierOpens'),
+    when: (s) => (s.colony.tier | 0) >= 1, go: { label: $t('intros.theHold'), colony: $t('intros.hold') } },
+  { id: 'season', title: $t('intros.aNewSeason'),
+    how: $t('intros.fourSeasonsOfTen'),
+    when: (s) => dayOf(s.tick) >= 10, go: { label: $t('intros.help'), fn: (ctx) => openHelp(ctx) } },
 ]);
 
 // ---- hints by need (8.8) ---------------------------------------------------------------------------------------
@@ -122,7 +123,7 @@ export const HINTS = Object.freeze([
   { id: 'front', when: frontSoon, go: null },
   { id: 'air', when: airBad, go: { tool: { kind: 'place', def: hasDef('structure', 'chimney') ? 'chimney' : 'door' } } },
   { id: 'clash', when: (s) => living(s).some((c) => Array.isArray(c.thoughts) && c.thoughts.some((t) => t && /clash/.test(String(t[0])))),
-    go: { fn: (ctx) => ctx.openColony('People') } },
+    go: { fn: (ctx) => ctx.openColony($t('intros.people')) } },
   { id: 'envoy', when: (s) => !!(s.colony.trade && s.colony.trade.envoy), go: { fn: (ctx) => openWorld(ctx, 'factions') } },
 ]);
 export const HINT_MS = 12000;
@@ -182,7 +183,7 @@ function saveSeen(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } cat
  */
 export function mountIntros(root, ctx, opts) {
   const s = ctx.s;
-  const el = h('aside.ec-guide.ec-intro', { 'aria-label': 'New in your hold', hidden: true });
+  const el = h('aside.ec-guide.ec-intro', { 'aria-label': $t('intros.newInYourHold'), hidden: true });
   root.append(el);
   let seen = loadSeen(), cur = null, lastEnd = -Infinity, lastShow = 0;
   let after = null;   // showFirst's follow-on (the Dawn Ledger after the depth card), run when the card is closed
@@ -247,13 +248,13 @@ export function mountIntros(root, ctx, opts) {
     cur = it; reset(); el.hidden = false;
     // the coach card steps back while an intro is up (X 2.7: an urgent intro lay over the coach's step)
     document.body.classList.add('has-guide', 'has-intro');
-    const x = h('button.ec-ibtn.ec-guide-x', { type: 'button', 'data-act': 'intro-hide', 'aria-label': 'Close', html: icon('x') });
+    const x = h('button.ec-ibtn.ec-guide-x', { type: 'button', 'data-act': 'intro-hide', 'aria-label': $t('intros.close'), html: icon('x') });
     onTap(x, () => hide());
-    el.append(h('div.ec-guide-head', null, h('div.ec-guide-n', { text: 'New in your hold' }), x),
+    el.append(h('div.ec-guide-head', null, h('div.ec-guide-n', { text: $t('intros.newInYourHold') }), x),
       h('div.ec-guide-t', { text: it.title }), h('div.ec-guide-how', { text: typeof it.how === 'function' ? it.how(s) : it.how }));
     const row = h('div.ec-intro-row');
     if (it.go) {
-      const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'intro-go', text: it.go.label || 'Show me' });
+      const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'intro-go', text: it.go.label || $t('intros.showMe') });
       onTap(go, () => {
         const g = it.go; after = null; hide();   // the player chose an action: what showFirst queued stays closed
         if (g.fn) g.fn(ctx, s);
@@ -263,7 +264,7 @@ export function mountIntros(root, ctx, opts) {
       });
       row.append(go);
     }
-    const ok = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'intro-ok', text: 'Got it' });
+    const ok = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'intro-ok', text: $t('intros.gotIt') });
     onTap(ok, () => hide());
     row.append(ok);
     el.append(row);

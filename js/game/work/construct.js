@@ -13,7 +13,7 @@
 // target building is claimed exclusively (keyBld) for the whole job, so one builder serves a frame
 // at a time and a cancelled blueprint ends the job through endJobsOn.
 
-import { W, H, idx, tx, ty, tz } from '../core/grid.js';
+import { W, H, PLANE, TER, idx, tx, ty, tz } from '../core/grid.js';
 import { BUS } from '../core/bus.js';
 import { emit } from '../core/events.js';
 import { bldById } from '../core/state.js';
@@ -22,6 +22,8 @@ import { TICKS_PER_MIN } from '../core/time.js';
 import { addBuilding, removeBuilding, checkPlace, needOf, floorIdOf } from '../core/apply.js';
 import { setOcc, setFloor, passable } from '../world/terrain.js';
 import { footprint } from '../world/pass.js';
+import { onCaveIn } from '../world/support.js';
+import { fallTarget, fallItemHp } from '../world/vertical.js';
 import {
   WORK, RUN, NEXT, END, T, makeJob, registerToil, registerEffect, keyBld, keyItem, keyId, myClaim, workHooks, isReserved,
 } from './jobs.js';
@@ -398,3 +400,36 @@ export function placePlannedSupport(s, i) {
 
 /** Ranking key for a Build candidate (region-graph distance to its standing spot). */
 export function buildDist(s, col, b) { return standSpot(s, col, footprint(s, b)).d; }
+
+// ---- Wide bridges (W7.8; EMBERCROWN-WORLD.md 11 item 20, the pier rule in support.js) ---------------------
+/**
+ * A deck voxel that let go (a hanging floor turned to AIR by a cave-in) takes the buildings standing on it
+ * down: each one is wrecked (destroyed, no job finishes it) and what it returns (a finished building: its
+ * deconstruction refund; a frame: what was delivered) lands where the fall ends, worn by the fall (2.3).
+ * Buildings in id order, items in refund order: deterministic. Nothing happens on a map without levels.
+ */
+export function wreckFallen(s, tiles) {
+  const occ = s.rt && s.rt.occ;
+  if (!occ || !tiles || !tiles.length) return 0;
+  const ids = new Set(), at = new Map();
+  for (const j of tiles) {
+    if (j < PLANE || s.L.terrain[j] !== TER.AIR) continue;
+    const id = occ[j];
+    if (id >= 0 && s.bld[id] && !ids.has(id)) { ids.add(id); at.set(id, j); }
+  }
+  if (!ids.size) return 0;
+  for (const id of [...ids].sort((a, b) => a - b)) {
+    const b = s.bld[id];
+    if (!b) continue;
+    const j = at.get(id), to = fallTarget(s, j), levels = ((j - to) / PLANE) | 0;
+    let back;
+    if (b.st === 'done') back = refundOf(b);
+    else back = Object.keys(b.got || {}).sort().filter((k) => (b.got[k] | 0) > 0 && def('item', k)).map((k) => [k, b.mat, 0, b.got[k] | 0]);
+    b.got = {};                       // removeBuilding would drop a frame's materials in the air: they fall instead
+    removeBuilding(s, b, true);
+    const hp = Math.max(1, 100 - fallItemHp(Math.max(0, levels)));
+    for (const [k, m, q, n] of back) spawn(s, k, m, q, n, tx(to), ty(to), { z: tz(to), hp });
+  }
+  return ids.size;
+}
+onCaveIn((s, tiles) => { wreckFallen(s, tiles); });

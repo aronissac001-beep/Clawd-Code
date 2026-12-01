@@ -39,7 +39,7 @@ export function openMenu(ctx, api) {
       !worldSlot && ctx.letters ? row(ctx, { ic: 'book', label: t('menu.letters'), act: 'menu-letters', fn: () => openLetters(ctx, ctx.letters) }) : null,
       row(ctx, { ic: 'back', label: t('menu.quit'), act: 'menu-quit-to-title', fn: () => ctx.quit() }));
     el.append(store, app);
-  }, { help: 'Menu' });
+  }, { help: t('menu.title') });
 }
 
 /** Back up through A's backupColony (share sheet with the .ecsave file, else a download); called inside the tap. */

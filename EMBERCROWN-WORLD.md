@@ -1102,6 +1102,7 @@ MENU (sheet, medium)                     SETTINGS (large, grouped, real switches
 - **Contrast.** Every text token reaches 4.5:1 on its panel.
 - **Section view.** Its controls are 44 pt.
 - **`t(key)`** (`js/ui/strings.js`, table `js/ui/strings-en.js`): keys are dotted ids (`hud.clock.day`). Plural rules use `Intl.PluralRules`. No layout depends on English length.
+- **Raw-text opt-out.** `tools/check-strings.mjs --all` fails on player-facing literals in `js/ui`; a line or file that must keep one carries a `// ui-raw: <reason>` comment (only `js/ui/demo.js`, a debug fixture, uses the file form).
 
 ---
 
@@ -1258,8 +1259,8 @@ Sources: `ui.md` 3 and 5, and R3 8.6. Each item has a stage.
 | 20 | **Bridges wider than the span rule** (R3 Z4). | W7 |
 | 21 | **Second cavern art pass** (R3 Z4; 7.2 item 12). | W7 |
 | 22 | **Audio themes by season** (R3 Z4; 6.6). | W5 |
-| 23 | **Translations groundwork.** Convert the remaining UI to `t()`. | W7 |
-| 24 | **Accessibility, part 2.** VoiceOver labels on canvas selection; the 44 pt audit of every control. | W7 |
+| 23 | **Translations groundwork.** Convert the remaining UI to `t()`. Done in W7.7 (`check-strings.mjs --all`: 0 raw UI literals). | W7 |
+| 24 | **Accessibility, part 2.** VoiceOver labels on canvas selection; the 44 pt audit of every control. Done in W7.7 (`ui-phone.mjs --a11y` check A5). | W7 |
 | 25 | **Device tuning pass.** iPhone 13 and iPhone 11, Safari and the Home Screen. | W7 |
 | 26 | **Level menu.** The narrow drop-down with faint italic text and its buttons far from the list becomes a sheet list with the band names and 44 pt rows (`ui.md` 2). | W1 |
 | 27 | **Omen and storm letters** open at the medium detent with the camera turned toward the edge the threat comes from; the colonist rail is never hidden by the threat chip (it collapses to "+N"); the season stays a word on omen days. | W1 |
