@@ -17,7 +17,7 @@ import { rtEqual, savedKeys } from '../../js/game/core/rtcontract.js';
 import { installWorld, mineTile, channel, digStair, setTerrain, setRoof, setOcc, tempAt, stairKindAt } from '../../js/game/world/terrain.js';
 import { coverRebuild, skyZRebuild } from '../../js/game/world/vertical.js';
 import { supportRebuild, setFluid, fluidAt, walkRebuild, occRebuild, FL } from '../../js/game/world/pass.js';
-import { caveSystem, unsupportedCount, planLevels } from '../../js/game/world/support.js';
+import { caveSystem, unsupportedCount, planLevels, held, grounded } from '../../js/game/world/support.js';
 import { lightRebuild, lastRelit, lightQueue } from '../../js/game/world/light.js';
 import { roomsBuild } from '../../js/game/world/rooms.js';
 import { tempRebuild, levelBand } from '../../js/game/world/temperature.js';
@@ -119,6 +119,38 @@ test('2.5: a hanging floor over a shaft; a 9-wide bridge holds, a 10-wide one fa
   assert.equal(count(s, z + 2, TER.AIR), 0, 'nothing at z + 2 fell in the same tick');
   rumbleOut(s);
   assert.ok(count(s, z + 2, TER.AIR) > 0, 'then it falls');
+});
+
+test('W7.8 pier rule: a 14-wide bridge holds on a pier that reaches the ground; without it, or with the pier on the deck, it falls', () => {
+  // the deck: x 11..24 at y 11 on the surface over a two-level shaft; banks at x 10 and x 25
+  const zs = 7, x0 = 11, x1 = 24, px = 18;
+  const build = (pier, onDeck) => {
+    const s = world({ zs, carve: (L) => {
+      for (let y = 4; y <= 18; y++) for (let x = x0; x <= x1; x++) {
+        L.terrain[idx(x, y, zs - 1)] = TER.AIR; L.terrain[idx(x, y, zs - 2)] = TER.AIR;
+        if (y !== 11) L.terrain[idx(x, y, zs)] = TER.AIR;
+      }
+      for (let x = x0; x <= x1; x++) L.terrain[idx(x, 11, zs)] = TER.ROUGH;
+      if (pier) { L.terrain[idx(px, 11, zs - 2)] = TER.ROUGH; L.terrain[idx(px, 11, zs - 1)] = TER.ROUGH; }
+      L.terrain[idx(x0, 11, zs - 1)] = TER.ROCK;               // a rock voxel under the first deck tile (removed below)
+    } });
+    const wall = (x, y, z) => { const b = newBuilding(s.bld.length, 'wall', x, y, 0, 'granite', { z }); b.st = 'done'; s.bld.push(b); setOcc(s, b, true); };
+    if (pier) { wall(px, 11, zs - 2); wall(px, 11, zs - 1); }
+    if (onDeck) wall(px, 11, zs);
+    caches(s);
+    return s;
+  };
+  const withPier = build(true, false);
+  assert.equal(grounded(withPier, idx(px, 11, zs)), true, 'the deck voxel on the pier stands on the ground');
+  for (let x = x0 + 1; x <= x1; x++) assert.ok(held(withPier, idx(x, 11, zs)), `pier: deck x ${x} held`);
+  setTerrain(withPier, idx(x0, 11, zs - 1), TER.AIR); rumbleOut(withPier);
+  for (let x = x0; x <= x1; x++) assert.notEqual(withPier.L.terrain[idx(x, 11, zs)], TER.AIR, `pier: deck x ${x} still stands`);
+  for (const [name, s] of [['no pier', build(false, false)], ['a wall on the deck', build(false, true)]]) {
+    const mid = idx(px, 11, zs);
+    assert.equal(grounded(s, mid), false, `${name}: the deck over the shaft is not grounded`);
+    setTerrain(s, idx(x0, 11, zs - 1), TER.AIR); rumbleOut(s);
+    assert.equal(s.L.terrain[mid], TER.AIR, `${name}: the middle of a 14-wide deck falls`);
+  }
 });
 
 test('2.5 planning: a channel preview stripes the floors above that would hang', () => {
