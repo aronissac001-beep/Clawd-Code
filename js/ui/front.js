@@ -32,7 +32,7 @@
 import { h, clear, onTap } from './kit.js';
 import { t } from './strings.js';
 import { SEASON_NAMES } from '../game/core/time.js';
-import { mountTitleArt } from '../engine/art/title.js';
+import { mountTitleArt, titleSceneOfCard } from '../engine/art/title.js';
 import { all } from '../game/core/content.js';
 import { DIFFICULTIES } from '../game/core/schema.js';
 import * as FLAGS from '../game/core/flags.js';
@@ -129,9 +129,9 @@ export function mountTitle(root, api, opts = {}) {
     clear(list);
     const cards = readCards();
     const plan = frontPlan(cards);
-    const season = seasonOfCard(plan.byPlayed[0] || null);
-    if (!art) { try { art = mountTitleArt(bg, { season }); } catch (_) { art = null; /* no canvas: the CSS gradient alone */ } }
-    else if (art.setSeason) art.setSeason(season);
+    const scene = titleSceneOfCard(plan.byPlayed[0] || null);
+    if (!art) { try { art = mountTitleArt(bg, scene); } catch (_) { art = null; /* no canvas: the CSS gradient alone */ } }
+    else if (art.setScene) art.setScene(scene);
     if (mounted && mounted.node === node) mounted.art = art;
     if (view === 'options') return optionsView();
     if (view === 'holds') return holdsView();

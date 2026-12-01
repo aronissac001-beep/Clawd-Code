@@ -72,7 +72,7 @@ import { readRecordHeader, decodeRecord, recordFits } from '../realm/record.js';
 import { snapshot, peekEntities, isDeep } from './colonysave.js';
 import { encodePristine, decodePristine, pristineMatches, pristineOf, regeneratePristine, readPristineHeader, MISSING_TEXT } from './pristine.js';
 import { STATE_VERSION, normDifficulty } from '../core/schema.js';
-import { dayOf, yearOf, dayOfSeason, dateText } from '../core/time.js';
+import { dayOf, yearOf, dayOfSeason, dateText, hourOf } from '../core/time.js';
 import { normalizeSettings, checkSettingsPatch } from './settings.js';
 
 export const MAX_COLONIES = 8;
@@ -174,12 +174,15 @@ export async function refreshColonies() {
 }
 
 /** A colony card (11.2 `meta`) from a live state. */
+/** The weather kind a card shows (the title scene, art/title.js titleSceneOfCard): 'clear' when none is active. */
+const skyOf = (s) => { const w = s.colony && s.colony.world && s.colony.world.weather; return w && typeof w.kind === 'string' && w.kind !== 'clear' && s.tick < w.until ? w.kind : 'clear'; };
 export function cardOf(s, extra = {}) {
   return {
     id: s.id, name: s.name, banner: s.colony.banner || null, day: dayOf(s.tick), year: yearOf(s.tick), dayOfSeason: dayOfSeason(s.tick),
     tier: s.colony.tier, pop: s.col.length, storyteller: s.colony.storyteller, difficulty: normDifficulty(s.colony.difficulty, s.colony.iron),
     fallen: s.colony.fallen === true, fallenAt: s.colony.fallen === true && Number.isInteger(s.colony.fallenAt) ? s.colony.fallenAt : null,
     d: s.d || 1, deepest: deepestOf(s),
+    hour: hourOf(s.tick), sky: skyOf(s),
     ...(s.realm && Number.isInteger(s.realm.wid) ? { wid: s.realm.wid >>> 0, rx: s.realm.rx | 0, ry: s.realm.ry | 0 } : {}),
     lastPlayed: now(), ...extra,
   };

@@ -12,6 +12,7 @@
 //                      With { prep } as well (EMBERCROWN-WORLD.md 3.5; step W4.6, "Ready the band") the band and the
 //                      stock come from the preparation record instead of the preset: the liege civ, per card a
 //                      reroll count, an ancestry and a name, and the supply counts (normPrep). Found now passes none.
+//                      With { size: 'small' } (step W7.6) the fortress is the Small hold, 96 x 96 x 16 (HOLD_SIZES).
 //   prepParty(...)     the band a preparation record gives, on a scratch state (the band sheet's cards; the same
 //                      colonists foundColony makes from it). Card n, reroll k rolls on its own streams, seeded
 //                      hash32(holdSeed, 'party', n, k), never on s.rng.
@@ -188,6 +189,22 @@ function freeTilesAround(s, cx, cy, n, z = 0) {
  * @returns the state, runtime built, with the Hearth (done), the band and the start stock
  */
 export const FORTRESS_D = 20, FORTRESS_ZS = 14;   // EMBERCROWN-FORTRESS.md 2.1
+/**
+ * The hold sizes a fortress may be founded at (EMBERCROWN-WORLD.md 11 item 19; step W7.6): w x w x d, surface zS.
+ * 'standard' is the default (128 x 128 x 20). 'small' is the Small hold, 96 x 96 x 16: the same 14 levels below the
+ * surface (every band, cavern, the ember layer and the Hollow), one level above it (the massif rises one level).
+ * The size is not saved as a word: the save header's w, h, d and zS carry it (sizeOfHold reads it back).
+ */
+export const HOLD_SIZES = Object.freeze({
+  standard: Object.freeze({ w: 128, d: FORTRESS_D, zS: FORTRESS_ZS }),
+  small: Object.freeze({ w: 96, d: 16, zS: FORTRESS_ZS }),
+});
+/** The hold size id of a state or save header ({ w, h, d, zS }): 'small', 'standard', or null for any other shape. */
+export function sizeOfHold(x) {
+  if (!x) return null;
+  for (const k of Object.keys(HOLD_SIZES)) { const hs = HOLD_SIZES[k]; if (x.w === hs.w && (x.h || x.w) === hs.w && (x.d | 0) === hs.d && (x.zS | 0) === hs.zS) return k; }
+  return null;
+}
 
 /** The region a hold may be founded in: inside the world and embarkable. Throws a player-readable error otherwise. */
 export function checkRegion(realm, rx, ry) {
@@ -455,7 +472,7 @@ export function startPeopleBlock(realm, rx, ry, startId) {
   return null;
 }
 
-export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id, reveal = 24, world = null, difficulty = null, storyteller = null, d = 1, realm = null, rx = 0, ry = 0, prep = null } = {}) {
+export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id, reveal = 24, world = null, difficulty = null, storyteller = null, d = 1, realm = null, rx = 0, ry = 0, prep = null, size = null } = {}) {
   // a hold in a world (W2.8): always a fortress; its seed is the region's hold seed (G2), whatever `seed` says
   let region = null;
   if (realm) {
@@ -463,6 +480,13 @@ export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id
     region = regionOpts(realm, rx, ry);
     seed = holdSeed(realm, rx, ry) >>> 0;
     if (d < 2) d = FORTRESS_D;
+  }
+  // the hold size (W7.6): size 'small' founds a 96 x 96 x 16 fortress (any d asked is a fortress at that size);
+  // null or 'standard' leaves w and d as given, so every older caller founds exactly what it did
+  if (size !== null && size !== undefined && size !== 'standard') {
+    const hs = HOLD_SIZES[size];
+    if (!hs) throw new Error(`foundColony: unknown hold size ${size}`);
+    w = hs.w; d = hs.d;
   }
   // d > 1: a fortress (Stage Z1): the world is mapgen3's and the band and stock stand on the surface level
   const deep = d > 1;

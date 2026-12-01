@@ -345,6 +345,7 @@ export const EN = Object.freeze({
   'card.enemies': { one: '1 enemy within 12 days', other: '{n} enemies within 12 days' }, 'card.enemiesNone': 'No enemies known within 12 days',
   'card.site': '{name}, of {civ}', 'card.siteNum': { one: '{people} · 1 day away', other: '{people} · {n} days away' }, 'card.nobody': 'no one',
   'card.noSites': 'No settled places near: the world is still empty', 'card.noHistory': 'No tales are told of this place yet', 'card.year': 'Year {n}',
+  'card.size.small': 'Small hold', 'card.size.smallSub': '96 by 96 tiles, 16 levels deep', 'card.size.aria': 'Small hold: a smaller map, 96 by 96 tiles and 16 levels',
   // ---- finderui.js: the site finder (W2.7b, 3.4) ----
   'finder.title': 'Find a site', 'finder.close': 'Back to the map', 'finder.reset': 'Reset', 'finder.next': 'Next match',
   'finder.count': { one: '1 region matches', other: '{n} regions match' }, 'finder.none': 'No region matches: loosen a filter',

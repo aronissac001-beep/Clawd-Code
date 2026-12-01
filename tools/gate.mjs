@@ -195,6 +195,8 @@ const CHECKS = [
   // at day 300, tick p95 < 1.2 ms. It starts once the w4 start rows are read, so its tick p95 shares the CPU with
   // nothing but its own 3 jobs; about an hour (--quick: 2 worlds x 30 days, survival as info)
   { name: `W6 soak (bot v4, ${quick ? 2 : 5} realm holds x ${quick ? 30 : 300} days, against W5)`, starts: 'w6', file: 'tools/gate.mjs', args: ['--w6-soak', `--seeds=${quick ? '1-2' : '1-5'}`, `--days=${quick ? 30 : 300}`, '--jobs=3'], bg: true, startAfter: `Colony bot w4 (8 starts x ${quick ? 2 : 5} holds x ${quick ? 20 : 60} days)`, timeout: 7200000 },
+  // Stage W7 (EMBERCROWN-WORLD.md 12, W7.5): the live title (static under Reduce motion; <= 2 ms per frame)
+  { name: 'Render (live title, W7.5)', starts: 'w7', file: 'tools/render-check.mjs', args: ['--scene=title', `--browser=${browser}`], browser: true },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120

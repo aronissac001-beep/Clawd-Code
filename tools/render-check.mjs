@@ -35,6 +35,7 @@ if (process.argv.includes('--scene=atmos-life')) { await import('./render-check-
 if (process.argv.includes('--scene=atmos-deep')) { await import('./render-check-atmos-deep.mjs'); } // W5.6 smoke, steam, breath, shafts, windows, aurora, glow (exits there)
 if (process.argv.includes('--scene=atmos-total')) { await import('./render-check-atmos-total.mjs'); } // W5.9 the atmosphere total in the worst weather (exits there)
 if (process.argv.includes('--scene=caverns')) { await import('./render-check-caverns.mjs'); } // W7.4 underground dressing (exits there)
+if (process.argv.includes('--scene=title')) { await import('./render-check-title.mjs'); } // W7.5 live title (exits there)
 
 const OUT = join(ROOT, 'tools', 'out', 'render');
 mkdirSync(OUT, { recursive: true });
