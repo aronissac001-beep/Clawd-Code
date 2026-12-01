@@ -25,6 +25,7 @@ import { join } from 'node:path';
 import { serve, ROOT } from './lib/static-server.mjs';
 import { launch, browserArg, UNAVAILABLE } from './lib/browsers.mjs';
 if (process.argv.includes('--fortress')) { await import('./render-check-fortress.mjs'); }
+if (process.argv.includes('--scene=art,trees') || process.argv.includes('--scene=trees')) { await import('./render-check-trees.mjs'); } // W7.1 tree painter and seasons (exits there)
 if (process.argv.includes('--scene=art')) { await import('./render-check-art.mjs'); } // W1.5 visual kit (exits there)
 if (process.argv.includes('--scene=art,people') || process.argv.includes('--scene=people')) { await import('./render-check-people.mjs'); } // W4.4 rig and portraits (exits there)
 if (process.argv.some((a) => /^--scene=(atlas|biomes)/.test(a))) { await import('./render-check-atlas.mjs'); } // W2.5 world map atlas, biome ground sets (exits there)
@@ -33,6 +34,7 @@ if (process.argv.includes('--scene=atmos')) { await import('./render-check-atmos
 if (process.argv.includes('--scene=atmos-life')) { await import('./render-check-atmos-life.mjs'); } // W5.5 sway, debris and critters (exits there)
 if (process.argv.includes('--scene=atmos-deep')) { await import('./render-check-atmos-deep.mjs'); } // W5.6 smoke, steam, breath, shafts, windows, aurora, glow (exits there)
 if (process.argv.includes('--scene=atmos-total')) { await import('./render-check-atmos-total.mjs'); } // W5.9 the atmosphere total in the worst weather (exits there)
+if (process.argv.includes('--scene=caverns')) { await import('./render-check-caverns.mjs'); } // W7.4 underground dressing (exits there)
 
 const OUT = join(ROOT, 'tools', 'out', 'render');
 mkdirSync(OUT, { recursive: true });

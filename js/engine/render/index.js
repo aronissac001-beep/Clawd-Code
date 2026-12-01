@@ -366,6 +366,7 @@ export class Renderer {
     this.bakes0 = this.terrain.st.bakes;
     this.terrain.draw(g, view, z, cam.x, cam.y);
     this.weather.drawGround(g, s, view, ctx);   // W5.4 puddles, snow cover, footprints (under the entities)
+    if (this.d3) this.levels.drawDress(g, s, view, ctx);   // W7.4 cavern props, under the entities
     g.imageSmoothingEnabled = !this.pixelPerfect;
     ctx.chunkSize = cfg.bands[this.terrain.band].chunk * T;
     // 2. entities, y-sorted

@@ -111,3 +111,142 @@ export function caveGlow(kind) {
   if (kind === 'lichen') return [14, P.teal];
   return null;
 }
+
+// ---- W7.4 underground dressing (EMBERCROWN-WORLD.md 7.2 item 12) ------------------------------------------------
+// Cosmetic props on natural cavern floor, placed by hash in render/levelview.js (no sim state). Every prop is a
+// 16 x 24 sprite anchored at (8, 21), drawn with its anchor 4 art px below the tile centre, so a stalactite's root
+// row (8) meets the tile's top edge (the wall face to its north). Animation is palette cycling only (7.1): the shape
+// never moves; frame 0 is the still frame Reduce motion uses.
+//   caveDressSprite(kind, variant, frame)  the prop (kind 0-6 as CAVE_DRESS_KINDS, variant 0-2, frame 0..frames-1)
+//   caveDressGlow(kind, variant, frame)    the emissive mask of a glowing kind (crystal, glowmoss, ember crust,
+//                                          magma bloom): only its lit pixels, outline-free,
+//                                          for the light layer's additive emissive pass; null for the dark kinds
+//   CAVE_DRESS_KINDS, CAVE_DRESS_FRAMES, CAVE_DRESS_EMISSIVE   ids, frame counts and the glowing flag by kind
+// Original designs: rippled flowstone cones, a dripping fringe on the wall lip, violet spar clusters whose facets
+// brighten in turn, teal moss pads with pin-head lights, a drip source over a ringed puddle, a cracked ember crust
+// whose seams pulse, and a magma bloom (a molten blister with a petal-shaped skin).
+export const CAVE_DRESS_KINDS = Object.freeze(['stalagmite', 'stalactite', 'crystal', 'glowmoss', 'drip', 'embercrust', 'magmabloom']);
+export const CAVE_DRESS_FRAMES = Object.freeze([1, 1, 4, 2, 4, 3, 3]);
+export const CAVE_DRESS_EMISSIVE = Object.freeze([0, 0, 1, 1, 0, 1, 1]);
+export const CAVE_DRESS_VARIANTS = 3;
+
+const B = 21; // the anchor row: the prop's foot
+const DRESS = [
+  // 0 stalagmite: a stepped cone of flowstone, lit from the top left, a wet ring at its foot
+  (p, v) => {
+    const h = [9, 13, 6][v], w = [3, 3, 2][v], x = [8, 7, 9][v];
+    p.ellipse(x, B, w + 1, 1, P.slate0);
+    for (let r = 0; r < h; r++) {
+      const k = Math.max(0, Math.round(w * (1 - r / h)));
+      p.hl(x - k, B - 1 - r, 2 * k + 1, P.stone0);
+      p.px(x - k, B - 1 - r, P.stone1);
+      if (k > 0) p.px(x + k, B - 1 - r, P.slate0);
+      if (r % 3 === 1 && k > 0) p.px(x - k + 1, B - 1 - r, P.slate2);   // a flowstone ripple
+    }
+    p.px(x, B - h, P.mist);
+    if (v === 1) { const x2 = x + 4, h2 = 5; for (let r = 0; r < h2; r++) { const k = r < 2 ? 1 : 0; p.hl(x2 - k, B - r, 2 * k + 1, P.stone0); p.px(x2 - k, B - r, P.stone1); } p.px(x2, B - h2, P.slate3); }
+  },
+  // 1 stalactite: a fringe of icicle stone hanging off the wall lip (row 8 = the tile's top edge), a drop on the longest
+  (p, v) => {
+    const spikes = [[[4, 5], [7, 8], [10, 4], [12, 6]], [[5, 7], [9, 10]], [[3, 3], [6, 6], [8, 4], [11, 7], [13, 3]]][v];
+    p.hl(2, 8, 13, P.stone0); p.hl(3, 9, 11, P.slate0);
+    for (const [x, len] of spikes) {
+      for (let r = 0; r < len; r++) { const k = r < len / 3 ? 1 : 0; p.hl(x - k, 9 + r, 2 * k + 1, P.stone0); p.px(x - k, 9 + r, P.stone1); }
+      p.px(x, 9 + len, P.slate2);
+    }
+    const [lx, ll] = spikes.reduce((a, b) => (b[1] > a[1] ? b : a));
+    p.px(lx, 11 + ll, P.shallow);
+  },
+  // 2 crystal: a cluster of violet spar, 3-4 prisms; one facet brightens per frame (palette cycling)
+  (p, v, f) => {
+    const prisms = [[[8, 10, 0], [5, 6, -1], [11, 7, 1]], [[7, 12, -1], [10, 8, 1], [4, 5, -1], [12, 4, 1]], [[8, 7, 0], [6, 5, -1], [10, 5, 1]]][v];
+    p.ellipse(8, B, 6, 1, P.slate0);
+    prisms.forEach(([x, h, lean], n) => {
+      for (let r = 0; r < h; r++) {
+        const xx = x + (lean && r > h / 2 ? lean : 0);
+        const lit = (n + f) % 4 === 0;
+        p.px(xx - 1, B - 1 - r, r === h - 1 ? P.mist : lit ? P.violet : P.plum1);
+        p.px(xx, B - 1 - r, lit ? P.mist : P.violet);
+        if (r < h - 2) p.px(xx + 1, B - 1 - r, P.plum0);
+      }
+      const tx = x + (lean ? lean : 0);
+      p.px(tx, B - h, (n + f) % 4 === 0 ? P.bone : P.mist);
+    });
+  },
+  // 3 glowmoss: low teal pads on the floor and up a stone, pin-head lights that swap on the second frame
+  (p, v, f) => {
+    const pads = [[[6, 19, 4, 2], [11, 20, 3, 1]], [[8, 19, 5, 2]], [[5, 20, 3, 1], [10, 19, 3, 2], [8, 17, 2, 1]]][v];
+    for (const [x, y, rx, ry] of pads) { p.ellipse(x, y, rx, ry, P.leaf); p.ellipse(x, y, Math.max(1, rx - 1), Math.max(1, ry - 1), P.moss1); }
+    pads.forEach(([x, y, rx], n) => {
+      for (let k = -rx + 1; k < rx; k += 2) p.px(x + k, y - (((k + n + f) & 1) ? 1 : 0), ((k + n + f) & 3) === 0 ? P.mist : P.teal);
+    });
+  },
+  // 4 drip: a wet stain on the wall lip, a drop that falls over four frames, and a ringed puddle
+  (p, v, f) => {
+    const x = [8, 6, 10][v];
+    p.hl(x - 1, 8, 3, P.slate1); p.px(x, 9, P.slate2);
+    p.ellipse(x, B - 1, 3, 1, P.water); p.hl(x - 2, B - 1, 5, P.shallow); p.px(x - 1, B - 2, P.mist);
+    if (f === 0) p.px(x, 10, P.shallow);
+    else if (f === 1) { p.px(x, 13, P.shallow); p.px(x, 12, P.mist); }
+    else if (f === 2) { p.px(x, 17, P.shallow); p.px(x, 16, P.mist); }
+    else { p.px(x - 3, B - 2, P.mist); p.px(x + 3, B - 2, P.mist); p.px(x, B - 2, P.frost); }
+  },
+  // 5 ember crust: cracked dark crust with seams that pulse in three steps
+  (p, v, f) => {
+    const seam = [P.ember0, P.ember1, P.orange][f % 3], hot = [P.ember1, P.orange, P.gold][f % 3];
+    const w = [6, 5, 4][v];
+    p.ellipse(8, B - 1, w, 2, P.umber0); p.ellipse(8, B - 2, w - 1, 1, P.stone0);
+    for (const [x0, y0, x1, y1] of [[8 - w + 1, B - 1, 8, B - 2], [8, B - 2, 8 + w - 2, B - 1], [8, B - 2, 9, B]]) p.line(x0, y0, x1, y1, seam);
+    p.px(8, B - 2, hot);
+    if (v !== 2) p.px(8 + w - 2, B - 1, hot);
+  },
+  // 6 magma bloom: a molten blister ringed by a petal skin of cooling rock; the core cycles gold, flame, orange
+  (p, v, f) => {
+    const core = [P.gold, P.flame, P.orange][f % 3], r = [3, 4, 2][v];
+    for (let a = 0; a < 6; a++) { const dx = Math.round(Math.cos(a * Math.PI / 3) * (r + 1)), dy = Math.round(Math.sin(a * Math.PI / 3) * (r - 1)); p.ellipse(8 + dx, B - 2 + dy, 1, 1, P.umber0); }
+    p.ellipse(8, B - 2, r, Math.max(1, r - 1), P.ember0);
+    p.ellipse(8, B - 2, Math.max(1, r - 1), Math.max(1, r - 2), P.ember1);
+    p.ellipse(8, B - 3, Math.max(1, r - 2), 1, core);
+    p.px(7, B - 3, f === 1 ? P.bone : P.flame);
+  },
+];
+
+const dressKind = (k) => (k >= 0 && k < DRESS.length ? k | 0 : 0);
+const dressFrame = (k, f) => ((f | 0) % CAVE_DRESS_FRAMES[k] + CAVE_DRESS_FRAMES[k]) % CAVE_DRESS_FRAMES[k];
+
+/** A cavern dressing prop (16 x 24, anchor 8, 21). */
+export function caveDressSprite(kind, variant = 0, frame = 0) {
+  const k = dressKind(kind), v = Math.abs(variant | 0) % CAVE_DRESS_VARIANTS, f = dressFrame(k, frame);
+  const key = skey('cave:dress', (k * 4 + v) * 4 + f), hit = peek(key);
+  if (hit) return hit;
+  return bake(key, 16, 24, 8, B, (p) => DRESS[k](p, v, f), { outline: k !== 3 && k !== 4 });
+}
+
+// the colour that a glowing kind's lit pixels show in the emissive pass, by kind
+const GLOW_COL = [null, null, P.violet, P.teal, null, P.orange, P.gold];
+/** The emissive mask of a glowing prop (same size and anchor), or null for the dark kinds. */
+export function caveDressGlow(kind, variant = 0, frame = 0) {
+  const k = dressKind(kind);
+  if (!CAVE_DRESS_EMISSIVE[k]) return null;
+  const v = Math.abs(variant | 0) % CAVE_DRESS_VARIANTS, f = dressFrame(k, frame);
+  const key = skey('cave:dressglow', (k * 4 + v) * 4 + f), hit = peek(key);
+  if (hit) return hit;
+  const src = caveDressSprite(k, v, f), c = GLOW_COL[k];
+  const sp = bake(key, 16, 24, 8, B, (p) => {
+    let d = null;
+    try { d = src.c.getContext('2d').getImageData(0, 0, src.c.width, src.c.height).data; } catch (_) { d = null; }
+    if (!d) return;
+    const w = src.c.width, h = src.c.height, lit = new Uint8Array(w * h);
+    // lit pixels only (no halo: a dithered rim read as a flat silhouette in the dark): crystals their pale facets and
+    // tips, glowmoss its teal and white pin-heads, ember and magma their hot seams and cores
+    for (let i = 0; i < w * h; i++) {
+      const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], a = d[i * 4 + 3];
+      if (a < 128) continue;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (k === 2 ? mn >= 180 : k === 3 ? mx >= 180 && g >= r : r >= 170 && r - b >= 100) lit[i] = 1;
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lit[y * w + x]) p.px(x, y, c);
+  }, { outline: false });
+  sp.m = 0;   // the light layer's pixel-rim contract (sprites.js pushEmissive; light.js drawEmissive): no margin
+  return sp;
+}

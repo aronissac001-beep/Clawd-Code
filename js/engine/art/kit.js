@@ -21,7 +21,7 @@ const P = PAL;
 /** Height (px) each base draws above the top of its footprint. */
 export const TOP = {
   wallblock: 9, doorframe: 10, 'frame.bed': 5, 'frame.table': 4, 'frame.chair': 8, bench: 4, bracket: 10,
-  'post.wood': 18, 'post.stone': 18, hearthring: 8, placeholder: 12, campfire: 2, brazier: 6, bloomery: 15, forgebed: 16,
+  'post.wood': 18, 'post.stone': 18, hearthring: 8, placeholder: 44, campfire: 2, brazier: 6, bloomery: 15, forgebed: 16,
   furnish: 16, airwork: 24,   // W6.3 (one base each, drawn by key: W6_ARTS)
   logs: 2, stonepile: 2, blocks: 3, orepile: 2, coalpile: 2, ingots: 2, crate: 3, timber: 2, drum: 2, roots: 3, meat: 2, eggs: 2, meal: 2, berries: 2, pickhead: 2, spearshaft: 2,
 };
@@ -82,6 +82,36 @@ export function block(p, x, y, w, h, r) {
   p.hl(x, y, w, r[2]); p.vl(x, y, h, r[2]); p.px(x, y, r[3]);
   p.hl(x, y + h - 1, w, r[0]); p.vl(x + w - 1, y, h, r[0]);
 }
+// ---- W7.3 weathering (EMBERCROWN-WORLD.md 7.2 item 11): wall variant bits 1-2 (o.v >> 1): 1 stained, 2 mossy, 3 both ----
+/**
+ * The weathering of a wall piece from its tile alone (cosmetic, no sim state): 0 clean, 1 stained, 2 mossy, 3 both.
+ * About 1 in 4 walls is stained and 1 in 16 mossy; a wall the world placed (ruins, cairns, the Old Crown: it carries a
+ * name) is old, and 3 in 4 of those grow moss. index.js packs it as o.v = parity | weatherOf(b) << 1.
+ */
+export function weatherOf(b) {
+  let h = Math.imul(((b.x | 0) * 73856093) ^ ((b.y | 0) * 19349663) ^ ((b.z | 0) * 83492791), 0x9e3779b1) >>> 0;
+  h ^= h >>> 15;
+  const stain = (h & 3) === 0, moss = b.name ? ((h >>> 4) & 3) !== 0 : ((h >>> 4) & 15) === 0;
+  return (stain ? 1 : 0) | (moss ? 2 : 0);
+}
+/** Stains (any wall) run down the face from the cap; moss (stone only) creeps along the foot and a cap corner. */
+function weather(p, o, wood, S) {
+  const w = ((o.v | 0) >> 1) & 3;
+  if (!w) return;
+  const sx = 3 + (((o.v | 0) & 1) * 6) + (w & 2 ? 2 : 0), fy = 16 - WHP, cy = -WHP;
+  if (w & 1) {
+    p.px(sx, cy + 11, PAL.slate1); p.px(sx + 4, cy + 4, PAL.slate1);
+    if (!S) { p.vl(sx, fy, 4, wood ? PAL.umber0 : PAL.stone0); p.vl(sx + 1, fy + 1, 2, wood ? PAL.umber1 : PAL.slate1); p.px(sx, fy + 5, PAL.stone0); }
+  }
+  if ((w & 2) && !wood) {
+    const mx = 15 - sx;
+    p.hl(mx - 2, cy + 1, 4, PAL.moss1); p.px(mx - 1, cy + 2, PAL.moss2); p.px(mx + 1, cy, PAL.moss2); p.px(0 + ((o.v | 0) & 1) * 13, cy + 14, PAL.moss1);
+    if (!S) {
+      p.hl(0, fy + WHP - 1, 16, PAL.moss1); p.hl(mx - 3, fy + WHP - 2, 7, PAL.moss1); p.px(mx - 1, fy + WHP - 3, PAL.moss2);
+      p.px(mx + 1, fy + WHP - 2, PAL.moss3); p.px(2, fy + WHP - 2, PAL.moss2); p.px(13, fy + WHP - 2, PAL.moss2);
+    }
+  }
+}
 export const boxOf = (o) => (o.fam === 'stone' || o.fam === 'metal' ? block : board);
 
 export const PARTS = {
@@ -125,6 +155,7 @@ export const PARTS = {
       if (!(m & 8)) p.vl(0, fy, WHP, r[2]);
       if (!(m & 2)) p.vl(15, fy, WHP, r[0]);
     }
+    weather(p, o, wood, S);
   },
   doorframe(p, o) {
     // horizontal: a door in an E-W run (faces the viewer); vertical: in a N-S run (edge on)
@@ -505,7 +536,10 @@ PARTS.furnish = (p, o) => {
     p.hl(0, -8, 32, w[1]); p.px(0, -9, w[2]); p.px(31, -9, w[2]);
     for (let y = -7; y < 9; y++) p.hl(2, y, 28, y < -3 ? P.plum1 : y < 4 ? P.ember1 : P.plum0);
     p.hl(2, -3, 28, P.gold); p.hl(2, 4, 28, P.gold); for (let i = 0; i < 4; i++) p.hl(15 - i, -1 + i, 2 + i * 2, P.sand);
-    for (let x = 3; x < 30; x += 3) p.px(x, 9, P.gold); return;
+    const f = (o.n | 0) % 3;   // W7.3 sway frame: the fringe and the lower hem stir
+    for (let x = 3; x < 30; x += 3) p.px(x + (f === 1 ? 1 : 0), 9 + (f === 2 && x > 15 ? 1 : 0), P.gold);
+    if (f) { p.px(f === 1 ? 30 : 1, 8, P.plum0); p.px(f === 1 ? 2 : 29, 8, P.ink); }
+    return;
   }
   if (k === 'musicstand') { // a slanted desk on a post with a sheet, and a drum beside it
     p.shadow(8, 14, 6, 1.4, 8); p.vl(8, -2, 14, w[0]); p.hl(5, 13, 7, w[0]); p.line(3, -4, 12, -8, w[1]); p.rect(4, -8, 8, 5, P.bone); p.hl(5, -6, 6, P.slate2);

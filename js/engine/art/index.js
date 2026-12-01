@@ -34,14 +34,16 @@ import { PAL, RAMP, rampOf } from './palette.js';
 import { bake, Px, NPX, pixelRim, peek } from './pixel.js';
 import { TRACK_PARTS } from './vertical.js';
 import { ART, KIT_PARTS, artMeta, tintOf, familyOf, STONE_IDS, STONE_LOOK, ORE_LOOK } from './keys.js';
-import { PARTS, TOP, WH, WHP, FLAME_AT as FLAME_AT1, flame, flameSprite, bucketOf } from './kit.js';
-import { PARTS2, TOP2, FLAME_AT2 } from './kit2.js';
+import { PARTS, TOP, WH, WHP, FLAME_AT as FLAME_AT1, flame, flameSprite, bucketOf, weatherOf } from './kit.js';
+import { PARTS2, TOP2, FLAME_AT2, SMOKE_AT2, SWAY_KEYS, swayFrame } from './kit2.js';
 import { PEOPLE_PARTS, colonistSprite, downedSprite, drawColonist, toolOfJob, carryOf, selectRing, restFrame, FRAME, CW, CH, CAX, CAY } from './people.js';
+import { treeArt, stumpArt, logArt, tuftArt, speciesOf } from './trees.js';
 import { foeSprite, animalSprite, treeSprite, bushSprite, cropSprite, stageOf } from './beings.js';
 import { MARK_PARTS, markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSprite, pixelPath, drawDesigMark, drawZoneTile, zoneTint, drawPip, drawRaidBlob, edgeMarker, PATH_ROUTE, DESIG_MARKS } from './marks.js';
 import { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, paintShadowN, paintBlight, paintShimmer, rockColour, floorColour, terrainColour } from './ground.js';
 
 export { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, rockColour, floorColour, terrainColour };
+export { treeArt, stumpArt, logArt, tuftArt, speciesOf };
 export { colonistSprite, downedSprite, drawColonist, toolOfJob, carryOf, selectRing, restFrame, FRAME, foeSprite, animalSprite, treeSprite, bushSprite, cropSprite, stageOf };
 export { markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSprite, pixelPath, drawDesigMark, drawZoneTile, zoneTint, drawPip, drawRaidBlob, edgeMarker, PATH_ROUTE, DESIG_MARKS, flame, flameSprite, bucketOf, pixelRim };
 
@@ -164,7 +166,9 @@ function doorOpen(s, b) {
   return false;
 }
 /** Bed blanket colour (by building id) and the stone joint pattern of walls (by tile). */
-const variantOf = (b) => (b.def === 'bed' ? b.id & 3 : (b.x * 7 + b.y * 3) & 1);
+// W7.3: walls also carry a weathering level 0-3 (kit.js weatherOf, by tile only) in bits 1-2
+const WEATHERED = new Set(['wall', 'palisade', 'rwall', 'embrasure', 'window']);
+const variantOf = (b) => (b.def === 'bed' ? b.id & 3 : ((b.x * 7 + b.y * 3) & 1) | (WEATHERED.has(b.def) ? weatherOf(b) << 1 : 0));
 
 /** Pixel scaffold over a frame being built (w tiles wide): poles, a cross brace and a plank. */
 export function scaffoldSprite(w = 1) {
@@ -207,6 +211,7 @@ export function entryFor(defId, key, getState) {
         return;
       }
       o.mat = b.mat; o.rot = b.rot | 0; o.open = DOORISH.has(b.def) ? doorOpen(st, b) : b.def === 'liftbridge' && !!st && bridgeRaised(st, b); o.v = variantOf(b);
+      o.n = SWAY_KEYS.has(key) ? swayFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion) : 0; // W7.3 banner sway frame
       o.mask = WALLISH.has(b.def) ? wallMask(st, b) : LINE_SET.has(b.def) ? trackMask(st, b) : 0;
       // a fire that is out (no fuel, or the ruin of a fallen hold) shows ash and no flame
       o.cold = !!flameAt && b.st === 'done' && fireCold(st, b);
@@ -244,6 +249,7 @@ export const SMOKE_AT = Object.freeze({
   'struct.glassworks': Object.freeze([1, 0, -14, -12]),
   'struct.stove': Object.freeze([1, 0, -12, -6]),
   'struct.chimney': Object.freeze([0.5, 0, 0, -22]),
+  ...SMOKE_AT2,
 });
 const SMOKE_KEY = new Map(); // def id -> the art key with a SMOKE_AT row, or null
 /** The art key of a structure def that has a smoke anchor, else null (memoised; no allocation on a repeat call). */
@@ -384,6 +390,12 @@ export function drawArt(g, key, x, y, o = {}) {
     case 'mark': {
       if (meta.base === 'ghost') { const sp = ghostSprite(1, 1); g.drawImage(sp.c, x, y, sp.w, sp.h); return true; }
       const sp = markSprite(key.slice(5)); g.drawImage(sp.c, x, y, sp.w, sp.h);
+      return true;
+    }
+    case 'tree': {
+      const sp = key === 'tree.stump' ? stumpArt('oak', o.season ?? 1) : key === 'tree.log' ? logArt('oak', o.v | 0, o.season ?? 1)
+        : key === 'tree.tuft' ? tuftArt(o.biome || 'greenvale', o.v | 0, o.season ?? 1) : treeArt(key.slice(5), o.v | 0, o.stage ?? 2, o.season ?? 1, o.sway | 0);
+      g.drawImage(sp.c, x + T / 2 - sp.ax, y + T - 4 - sp.ay, sp.w, sp.h);
       return true;
     }
     case 'zone': { const sp = zoneSprite(key.slice(8), 15, o.v | 0); g.drawImage(sp.c, x, y, sp.w, sp.h); return true; }

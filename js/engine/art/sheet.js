@@ -30,6 +30,9 @@ import { fxArtSamples } from './fx.js';
 import { critterArtSamples } from './critters.js';
 import { atlasArtSamples } from './atlas.js';
 import { peopleArtSamples } from './portrait.js';
+import { treeArtSamples } from './trees.js';
+import { TOP } from './kit.js';
+import { TOP2 } from './kit2.js';
 
 const T = TILE;
 const TITLES = { ground: 'Ground: rock faces, mined floor, ore glints', floor: 'Built floors', struct: 'Structures and furniture', item: 'Items (stack sizes 1, few, half, full)',
@@ -298,6 +301,10 @@ export function bootArtSheet(params = new URLSearchParams(location.search)) {
     section('Peoples: rig, poses, cold layer and portraits (people.js, portrait.js)');
     try { peopleArtSamples(document).figures.forEach((f) => { f.dataset.peopleArt = '1'; grid.appendChild(f); }); } catch (e) { report.errors.push(`people art: ${e && e.message}`); }
   }
+  if (!only || only === 'trees') {
+    section('Trees: species, seasons and sway, stumps, logs, tufts (trees.js)');
+    try { const S = treeArtSamples(document); S.figures.forEach((f) => grid.appendChild(f)); S.keys.forEach((k) => drawn.add(k)); } catch (e) { report.errors.push(`tree art: ${e && e.message}`); }
+  }
   if (!only || only === 'sfx') sfxSection();
 
   // ---- structures ----------------------------------------------------------------------------------
@@ -343,7 +350,7 @@ export function bootArtSheet(params = new URLSearchParams(location.search)) {
     for (const mat of fams) {
       for (const rot of rots) {
         const fw = rot & 1 ? h : w, fh = rot & 1 ? w : h;
-        const top = 34;
+        const top = Math.max(34, ((TOP[meta.base] ?? TOP2[meta.base] ?? 8) + 2) * 2); // tall bases are not clipped
         cell(key, label(key, `${mat || ''}${rots.length > 1 ? ` rot ${rot}` : ''}`), (fw + 1) * T, (fh + 1) * T, top, (g) => {
           if (key === 'struct.hearth' || key === 'struct.campfire' || key === 'struct.brazier' || meta.placeholder) grassFloor(g, fw + 1, fh + 1);
           else if (key === 'struct.sconce' || key === 'struct.prop' || key === 'struct.pillar' || key === 'struct.bloomery' || key === 'struct.forge') groundFloor(g, fw + 1, fh + 1);
@@ -351,6 +358,15 @@ export function bootArtSheet(params = new URLSearchParams(location.search)) {
           drawArt(g, key, T / 2, T / 2, { mat, rot, v: rot, scale, t: performance.now() / 1000 });
         });
       }
+    }
+    // W7.3: every banner sway frame and the wall weathering levels (o.n, o.v bits 1-2)
+    const extra = key === 'struct.banner' ? [{ n: 0 }, { n: 1 }, { n: 2 }] : key === 'struct.wall' ? [{ v: 2 }, { v: 4 }, { v: 6 }] : [];
+    for (const xo of extra) {
+      const top = Math.max(34, ((TOP[meta.base] ?? TOP2[meta.base] ?? 8) + 2) * 2);
+      cell(key, label(key, xo.n != null ? `sway ${xo.n}` : `granite weathered ${xo.v >> 1}`), (w + 1) * T, (h + 1) * T, top, (g) => {
+        plankFloor(g, w + 1, h + 1);
+        drawArt(g, key, T / 2, T / 2, { mat: xo.v != null ? 'granite' : null, rot: 0, scale, ...xo });
+      });
     }
     // a frame half built (the entity layer's construction look)
     if (def && (key === 'struct.bed' || key === 'struct.carpenter' || key === 'struct.wall')) {

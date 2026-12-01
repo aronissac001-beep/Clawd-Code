@@ -22,6 +22,7 @@ import { structDef } from '../../game/core/content.js';
 import { FIX, fromPlain } from '../../game/core/schema.js';
 import { visitorsOf } from '../../game/colony/visitors.js';
 import { plantDef } from '../../game/world/defs.js';
+import { seasonOf } from '../../game/core/time.js';
 import { PLANT_CODE } from '../../data/plants.js';
 import { buildWork } from '../../game/work/construct.js';
 import { foeStats, WEAPONS } from '../../game/threat/stats.js';
@@ -268,7 +269,11 @@ export class EntityLayer {
     const K = ctx.kit;
     if (K && K.treeSprite) { // D's pixel kit: growth stages instead of scaling (pixels stay whole)
       const st = K.stageOf(gr), id = pd ? pd.id : '';
-      const sp = kind === 'tree' ? K.treeSprite(id || (p === PLANT.PINE ? 'pine' : 'oak'), v, st)
+      const tid = id || (p === PLANT.PINE ? 'pine' : 'oak');
+      // W7.1: seasonal tree art with a baked sway frame (cave fungus keeps one look all year)
+      const sw = kind === 'tree' && K.treeArt && this.swayOn && st > 0 && ((this.swayT + ((tx * 7 + ty * 13) & 7) * 0.125) | 0) & 1 ? 1 : 0;
+      const tsp = kind === 'tree' && K.treeArt ? K.speciesOf(tid) : '';
+      const sp = kind === 'tree' ? (K.treeArt ? K.treeArt(tsp, v, st, tsp === 'cavefungus' ? 1 : seasonOf(s.tick), sw) : K.treeSprite(tid, v, st))
         : kind === 'bush' || id === 'berry' ? K.bushSprite(v, gr >= 230) : K.cropSprite(id || 'hearthroot', st);
       const by = kind === 'tree' ? y + 8 : y + 10;
       // a colonist or foe under the canopy (its tile or the row above it): the tree fades, so a fight in
@@ -276,7 +281,8 @@ export class EntityLayer {
       const under = kind === 'tree' && this.underCanopy(tx, ty);
       if (under) g.globalAlpha = 0.45;
       let spd = sp;
-      if (this.swayOn && st > 0 && ((this.swayT + ((tx * 7 + ty * 13) & 7) * 0.125) | 0) & 1) { spd = swayFrame(sp, this.swayDir); this.st.sway++; }
+      if (sw) this.st.sway++;
+      else if (!(kind === 'tree' && K.treeArt) && this.swayOn && st > 0 && ((this.swayT + ((tx * 7 + ty * 13) & 7) * 0.125) | 0) & 1) { spd = swayFrame(sp, this.swayDir); this.st.sway++; }
       g.drawImage(spd.c, x - sp.ax, by - sp.ay, sp.w, sp.h);
       if (under) g.globalAlpha = 1;
       if (kind === 'tree' && ctx.carve && SP.EMIS.length) ctx.occlude(x - sp.w * 0.4, by - sp.ay, x + sp.w * 0.4, y - 4);
