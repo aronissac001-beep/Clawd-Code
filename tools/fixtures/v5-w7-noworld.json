@@ -1,0 +1,241 @@
+{
+ "file": "v5-w7-noworld.ecsave",
+ "what": "A real Stage Z3 save: colony bot v4 (every Z3 system on), seed 3, a 128 x 128 x 20 hold at the end of game day 120.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --seed=3 --day=120 --out=/tmp/claude-0/-home-user-Clawd-Code/ebc4371c-fbfa-5aa9-b9db-34342a9a0671/scratchpad/overhaul/build/C1.1/fix/v5-w7-noworld.ecsave --root=<worktree of 41d2e2d>",
+ "commit": "41d2e2d",
+ "dirty": false,
+ "bytes": 97244,
+ "stateVersion": 5,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 3,
+ "tick": 1731600,
+ "hashAtSave": "790b004c5fd77132",
+ "at": {
+  "day": 120,
+  "hash": "790b004c5fd77132",
+  "tick": 1731600
+ },
+ "colonists": [
+  "Isolde Dunmore",
+  "Cade Thorne",
+  "Juno Thorne",
+  "Kesh of the Far Pasture",
+  "Meeli Lummaar",
+  "Ulme of the Far Pasture",
+  "Laavi Raalun",
+  "Szara Charmark",
+  "Rudd Delve-of-Rushby",
+  "Lobb Root-of-Barrowmead",
+  "Saelor Mossgleam",
+  "Sorra Far-Glow",
+  "Ansel Hearne",
+  "Tuff After-Marl",
+  "Tavrin Ashbough",
+  "Ash After-Marl",
+  "Durm Charmark",
+  "Seventh Mercy",
+  "Wisse Low-Lamp",
+  "Nyssa Hazelglen",
+  "Oriel Willowmere",
+  "Bramm Ironhand"
+ ],
+ "alive": 20,
+ "foes": 1,
+ "reavers": 0,
+ "items": 1351,
+ "buildings": 202,
+ "raids": [
+  "great_beast:active"
+ ],
+ "commands": 6984,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {
+  "Isolde Dunmore": [
+   "cave_sense"
+  ],
+  "Meeli Lummaar": [
+   "hearth_cook"
+  ],
+  "Szara Charmark": [
+   "reforger"
+  ],
+  "Saelor Mossgleam": [
+   "deep_reader"
+  ],
+  "Ash After-Marl": [
+   "stone_carver"
+  ],
+  "Oriel Willowmere": [
+   "chronicler"
+  ]
+ },
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 1,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 1732200,
+   "hash": "06f62afc2161079a",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Dunmore",
+     "mood": 3459,
+     "dead": true
+    },
+    {
+     "id": 2,
+     "name": "Cade Thorne",
+     "mood": 4376,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Juno Thorne",
+     "mood": 4760,
+     "dead": false
+    },
+    {
+     "id": 5,
+     "name": "Kesh of the Far Pasture",
+     "mood": 4276,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Meeli Lummaar",
+     "mood": 5457,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Ulme of the Far Pasture",
+     "mood": 5845,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Laavi Raalun",
+     "mood": 1921,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Szara Charmark",
+     "mood": 3265,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Rudd Delve-of-Rushby",
+     "mood": 6073,
+     "dead": false
+    },
+    {
+     "id": 12,
+     "name": "Lobb Root-of-Barrowmead",
+     "mood": 3905,
+     "dead": false
+    },
+    {
+     "id": 14,
+     "name": "Saelor Mossgleam",
+     "mood": 4464,
+     "dead": false
+    },
+    {
+     "id": 15,
+     "name": "Sorra Far-Glow",
+     "mood": 6433,
+     "dead": false
+    },
+    {
+     "id": 16,
+     "name": "Ansel Hearne",
+     "mood": 4670,
+     "dead": false
+    },
+    {
+     "id": 17,
+     "name": "Tuff After-Marl",
+     "mood": 4500,
+     "dead": false
+    },
+    {
+     "id": 18,
+     "name": "Tavrin Ashbough",
+     "mood": 4422,
+     "dead": false
+    },
+    {
+     "id": 19,
+     "name": "Ash After-Marl",
+     "mood": 3686,
+     "dead": true
+    },
+    {
+     "id": 21,
+     "name": "Durm Charmark",
+     "mood": 1552,
+     "dead": false
+    },
+    {
+     "id": 22,
+     "name": "Seventh Mercy",
+     "mood": 4604,
+     "dead": false
+    },
+    {
+     "id": 23,
+     "name": "Wisse Low-Lamp",
+     "mood": 4417,
+     "dead": false
+    },
+    {
+     "id": 24,
+     "name": "Nyssa Hazelglen",
+     "mood": 2923,
+     "dead": false
+    },
+    {
+     "id": 25,
+     "name": "Oriel Willowmere",
+     "mood": 3319,
+     "dead": false
+    },
+    {
+     "id": 50,
+     "name": "Bramm Ironhand",
+     "mood": 6849,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 1746000,
+   "hash": "818d0820f5cfb8b2"
+  },
+  "day2": {
+   "tick": 1760400,
+   "hash": "33d067c773db5399"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 727316
+}

@@ -22,6 +22,7 @@ import { moodSystem, setConditionThoughts, addThoughtAll } from './mood.js';
 import { breaksSystem } from './breaks.js';
 import { healthSystem, loadHealthBalance, setSimpleHealth } from './health.js';
 import { installNeedJobs, fleeFlames } from './needjobs.js';
+import { forageSystem, bandDefence, bandBind } from './forage.js';
 import { setPeopleStage } from './defs.js';
 import { socialSystem } from './social.js';
 import { emberSystem } from './embertouch.js';
@@ -87,10 +88,13 @@ export function installPeople({ needs = false, mood = false, breaks = false, hea
   if (mood && !BUS.kill.includes(onKill)) BUS.kill.push(onKill);
   reg('needs', 'skills-day', skillsDaySystem, -10);
   if (needs) reg('needs', 'needs', needsSystem);
+  if (needs) reg('needs', 'forage', forageSystem, 30);   // STARVE: only on a hold with s.colony.aid (forage.js)
+  if (social) reg('social', 'band', bandDefence, 26);   // STARVE: after the military tick; aid holds only
   if (mood) reg('mood', 'mood', moodSystem);
   if (breaks) reg('mood', 'breaks', breaksSystem, 10);
   if (ember) reg('mood', 'embertouch', emberSystem, 20);
   if (health) reg('health', 'health', healthSystem);
+  if (health) reg('health', 'band-bind', bandBind, 10);   // STARVE: aid holds only (forage.js)
   if (social) {
     reg('social', 'social', socialSystem);
     reg('social', 'death', deathSystem, 10);

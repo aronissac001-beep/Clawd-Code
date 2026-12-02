@@ -1,0 +1,226 @@
+{
+ "file": "v5-w7-siege.ecsave",
+ "what": "A real v0.5.0 save of a realm hold under a civ's attack: colony bot v4 in world 5, region 11,11 (taiga), a live major raid (reaver_raid, 4 foes) caused by civ 2 with one of its host in melee reach of a standing colonist for 30 ticks.",
+ "made": "node capture-v5.mjs --wseed=5 --at=siege --max-days=300 --out=<file> --root=<worktree of 41d2e2d> (tools/gate.mjs of C1.1 copied into the worktree for --fixture-continue; the capture logic is that of tools/capture-fixture.mjs with runBot4Realm)",
+ "commit": "41d2e2d",
+ "dirty": false,
+ "bytes": 121331,
+ "stateVersion": 5,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 5,
+ "world": {
+  "wseed": 5,
+  "rx": 11,
+  "ry": 11,
+  "biome": "taiga",
+  "wid": 1239727836,
+  "recordBytes": 48536,
+  "embedded": true
+ },
+ "tick": 733929,
+ "hashAtSave": "48af8070b1439b16",
+ "at": {
+  "raid": 37,
+  "inc": "reaver_raid",
+  "host": 4,
+  "civ": 2,
+  "cause": null,
+  "why": null,
+  "foe": 35,
+  "kind": "reaver_captain",
+  "col": 1,
+  "colName": "Merrow Wick",
+  "meleeTicks": 30,
+  "siegeCivs": [],
+  "hash": "48af8070b1439b16",
+  "tick": 733929
+ },
+ "colonists": [
+  "Merrow Wick",
+  "Garrow Hollins",
+  "Tamsin Briggs",
+  "Hobb Burrow-of-Pellsey",
+  "Tumm Hole-of-Marrowdean",
+  "Hesse Low-Lamp",
+  "Kesh of the Seven Horns",
+  "Tavik of the Nine Bells",
+  "Oska of the High Fold",
+  "Tuff Under-Slate",
+  "Zhanna Charmark",
+  "Darro of the High Fold",
+  "Brokk Anvilborn",
+  "Hester Rushden",
+  "Thessa Dewmantle",
+  "Scoria In-Basalt",
+  "Saelor Briarleaf",
+  "Faelan Willowmere",
+  "Sixth Ashes",
+  "Oonra Yuulas"
+ ],
+ "alive": 20,
+ "foes": 4,
+ "items": 332,
+ "buildings": 202,
+ "raids": [
+  "reaver_raid:active"
+ ],
+ "commands": 2617,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "realmEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process (s.rt.realm = the embedded record), ticked with no commands",
+  "realm": true,
+  "hour": {
+   "tick": 734529,
+   "hash": "2163007b83f1b9e5",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Merrow Wick",
+     "mood": 4700,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Garrow Hollins",
+     "mood": 4600,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Tamsin Briggs",
+     "mood": 6100,
+     "dead": false
+    },
+    {
+     "id": 5,
+     "name": "Hobb Burrow-of-Pellsey",
+     "mood": 4900,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Tumm Hole-of-Marrowdean",
+     "mood": 5660,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Hesse Low-Lamp",
+     "mood": 5920,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Kesh of the Seven Horns",
+     "mood": 5203,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Tavik of the Nine Bells",
+     "mood": 6100,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Oska of the High Fold",
+     "mood": 5500,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Tuff Under-Slate",
+     "mood": 4200,
+     "dead": false
+    },
+    {
+     "id": 12,
+     "name": "Zhanna Charmark",
+     "mood": 3903,
+     "dead": false
+    },
+    {
+     "id": 13,
+     "name": "Darro of the High Fold",
+     "mood": 5400,
+     "dead": false
+    },
+    {
+     "id": 14,
+     "name": "Brokk Anvilborn",
+     "mood": 4653,
+     "dead": false
+    },
+    {
+     "id": 15,
+     "name": "Hester Rushden",
+     "mood": 6500,
+     "dead": false
+    },
+    {
+     "id": 16,
+     "name": "Thessa Dewmantle",
+     "mood": 3920,
+     "dead": false
+    },
+    {
+     "id": 18,
+     "name": "Scoria In-Basalt",
+     "mood": 3175,
+     "dead": false
+    },
+    {
+     "id": 19,
+     "name": "Saelor Briarleaf",
+     "mood": 3848,
+     "dead": false
+    },
+    {
+     "id": 20,
+     "name": "Faelan Willowmere",
+     "mood": 5200,
+     "dead": false
+    },
+    {
+     "id": 21,
+     "name": "Sixth Ashes",
+     "mood": 4950,
+     "dead": false
+    },
+    {
+     "id": 22,
+     "name": "Oonra Yuulas",
+     "mood": 5055,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 748329,
+   "hash": "6dedb48fa923d069"
+  },
+  "day2": {
+   "tick": 762729,
+   "hash": "96d49ce9cfd9896f"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 303493
+}

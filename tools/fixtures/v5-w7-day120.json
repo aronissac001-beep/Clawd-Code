@@ -1,0 +1,234 @@
+{
+ "file": "v5-w7-day120.ecsave",
+ "what": "A real v0.5.0 save of a realm hold: colony bot v4 (every system, the W6 soak's player) in world 4, region 8,15 (moor), at the end of game day 120.",
+ "made": "node capture-v5.mjs --wseed=4 --at=day --day=120 --out=<file> --root=<worktree of 41d2e2d> (tools/gate.mjs of C1.1 copied into the worktree for --fixture-continue; the capture logic is that of tools/capture-fixture.mjs with runBot4Realm)",
+ "commit": "41d2e2d",
+ "dirty": false,
+ "bytes": 142006,
+ "stateVersion": 5,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 4,
+ "world": {
+  "wseed": 4,
+  "rx": 8,
+  "ry": 15,
+  "biome": "moor",
+  "wid": 599242188,
+  "recordBytes": 50733,
+  "embedded": true
+ },
+ "tick": 1731600,
+ "hashAtSave": "53553e64bd3e495a",
+ "at": {
+  "day": 120,
+  "hash": "53553e64bd3e495a",
+  "tick": 1731600
+ },
+ "colonists": [
+  "Isolde Coldwater",
+  "Hester Dunmore",
+  "Tobin Wick",
+  "Isso Moss-Lamp",
+  "Hish Thin-Wick",
+  "Isso Still-Flame",
+  "Mabbet Delve-of-Rushby",
+  "Ishke Kilnheart",
+  "Hobb Burrow-of-Pellsey",
+  "Pell Burrow-of-Pellsey",
+  "Asse Low-Lamp",
+  "Tavrin Briarleaf",
+  "Ruul Neemur",
+  "Hesse Far-Glow",
+  "Oonra Weelorn",
+  "Mabbet Mound-of-Tansy",
+  "Vellen of the High Fold",
+  "Kesh of the Grey Mane",
+  "Hal Calder",
+  "Szara Kilnheart",
+  "Ashko of the Grey Mane",
+  "Ishke Scorchhide",
+  "Juno Briggs"
+ ],
+ "alive": 20,
+ "foes": 0,
+ "items": 1258,
+ "buildings": 209,
+ "raids": [],
+ "commands": 7150,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "realmEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process (s.rt.realm = the embedded record), ticked with no commands",
+  "realm": true,
+  "hour": {
+   "tick": 1732200,
+   "hash": "d3a8b4118ba8f51f",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Coldwater",
+     "mood": 6974,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Hester Dunmore",
+     "mood": 6976,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Tobin Wick",
+     "mood": 6330,
+     "dead": false
+    },
+    {
+     "id": 5,
+     "name": "Isso Moss-Lamp",
+     "mood": 6380,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Hish Thin-Wick",
+     "mood": 8756,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Isso Still-Flame",
+     "mood": 7644,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Mabbet Delve-of-Rushby",
+     "mood": 8321,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Ishke Kilnheart",
+     "mood": 6939,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Hobb Burrow-of-Pellsey",
+     "mood": 10000,
+     "dead": false
+    },
+    {
+     "id": 12,
+     "name": "Pell Burrow-of-Pellsey",
+     "mood": 7829,
+     "dead": false
+    },
+    {
+     "id": 13,
+     "name": "Asse Low-Lamp",
+     "mood": 6172,
+     "dead": true
+    },
+    {
+     "id": 14,
+     "name": "Tavrin Briarleaf",
+     "mood": 5346,
+     "dead": true
+    },
+    {
+     "id": 15,
+     "name": "Ruul Neemur",
+     "mood": 6655,
+     "dead": false
+    },
+    {
+     "id": 18,
+     "name": "Hesse Far-Glow",
+     "mood": 6360,
+     "dead": false
+    },
+    {
+     "id": 19,
+     "name": "Oonra Weelorn",
+     "mood": 5955,
+     "dead": false
+    },
+    {
+     "id": 20,
+     "name": "Mabbet Mound-of-Tansy",
+     "mood": 4820,
+     "dead": false
+    },
+    {
+     "id": 21,
+     "name": "Vellen of the High Fold",
+     "mood": 5280,
+     "dead": false
+    },
+    {
+     "id": 22,
+     "name": "Kesh of the Grey Mane",
+     "mood": 5200,
+     "dead": false
+    },
+    {
+     "id": 23,
+     "name": "Hal Calder",
+     "mood": 7277,
+     "dead": false
+    },
+    {
+     "id": 24,
+     "name": "Szara Kilnheart",
+     "mood": 5938,
+     "dead": true
+    },
+    {
+     "id": 28,
+     "name": "Ashko of the Grey Mane",
+     "mood": 5566,
+     "dead": false
+    },
+    {
+     "id": 35,
+     "name": "Ishke Scorchhide",
+     "mood": 7760,
+     "dead": false
+    },
+    {
+     "id": 49,
+     "name": "Juno Briggs",
+     "mood": 5700,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 1746000,
+   "hash": "33defc02f3b7d4f4"
+  },
+  "day2": {
+   "tick": 1760400,
+   "hash": "0e7cbed9d6d8fe53"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 850327
+}

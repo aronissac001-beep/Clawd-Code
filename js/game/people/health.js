@@ -310,6 +310,10 @@ function nearHearth(s, col, lvl, r) {
   const i = colTileOf(col);
   return Math.max(Math.abs((i % W_) - hb.x - 1), Math.abs(((i / W_) | 0) - hb.y - 1)) <= r;
 }
+/** STARVE (people/forage.js): on a hold with the starter aid, ground rest by a lit Hearth eases the taint as a bed does. */
+/** STARVE: on an aid hold the taint does not spread in one who lies still (downed, or in an extreme break). */
+const still = (s, col) => !!(s.colony.aid && s.colony.aid.v >= 1) && (col.hp.down || (col.breakState && col.breakState.sev === 'extreme'));
+const fireside = (s, col) => !!(s.colony.aid && s.colony.aid.v >= 1) && nearHearth(s, col, 1, H2().taintRestR);
 /** One Stage 2 health step for a colonist (true when they died in it). */
 function stage2Health(s, col, every, t0, t1) {
   const hp = col.hp, h = H2(), bed = inBed(col);
@@ -338,7 +342,7 @@ function stage2Health(s, col, every, t0, t1) {
   if (hp.taint > 0) {
     const hearth = bed && nearHearth(s, col, h.taintRestHearthLvl, h.taintRestR);
     const before = hp.taint;
-    const delta = hearth ? -perDayOf(h.taintRestPerDay * FIX, t0, t1) : bed ? -perDayOf(Math.floor((h.taintBedPerDay * FIX) / (col.job.ground ? 2 : 1)), t0, t1) : perDayOf(h.taintPerDay * FIX, t0, t1);
+    const delta = hearth ? -perDayOf(h.taintRestPerDay * FIX, t0, t1) : bed ? -perDayOf(Math.floor((h.taintBedPerDay * FIX) / (col.job.ground && !fireside(s, col) ? 2 : 1)), t0, t1) : still(s, col) ? 0 : perDayOf(h.taintPerDay * FIX, t0, t1);
     hp.taint = Math.max(0, Math.min(100 * FIX, hp.taint + delta));
     for (const a of h.taintAlerts) if (before < a * FIX && hp.taint >= a * FIX) emit(s, 'wounded', { id: col.id, part: 'torso', kind: 'taint', dmg: 0 });
     if (hp.taint >= 100 * FIX) {

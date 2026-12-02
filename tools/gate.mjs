@@ -1,5 +1,5 @@
 // The gate (doc 14.4): runs every check that exists at the given stage. Must pass on every merge.
-//   node tools/gate.mjs [--stage=0|1a|1b|2|2.9|z1|z2|z3|w0..w7|3 (default 2.9)] [--no-browser] [--browser=webkit|chromium] [--strict] [--quick]
+//   node tools/gate.mjs [--stage=0|1a|1b|2|2.9|z1|z2|z3|w0..w7|c1..c10|3 (default 2.9)] [--no-browser] [--browser=webkit|chromium] [--strict] [--quick]
 //                       [--write-baseline]
 //   node tools/gate.mjs --legacy [--stage=wN] [--seeds=1-5] [--days=120] [--jobs=3] [--write-baseline] [--out=<file>]
 //     the legacy-hash rule (EMBERCROWN-WORLD.md 12.1): bot v4 on realm-less holds, seeds 1-5, its stateHash at the
@@ -39,12 +39,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.split('=')[1] : d; };
 const has = (f) => process.argv.includes(f);
 // W0-W7 (EMBERCROWN-WORLD.md 12.1, G31) come after Z3
-const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', '3'];
+// C1-C10 (EMBERCROWN-CITY.md 12.1, H33; step C1.1) come after W7
+const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', '3'];
 const stage = arg('stage', '2.9');    // the current stage (14.8; EMBERCROWN-FORTRESS.md 8.2); pass --stage=2, 1b, 1a or 0 for the earlier sets
 if (!STAGES.includes(stage)) { console.error(`gate: unknown stage ${stage} (${STAGES.join(', ')})`); process.exit(2); }
 const atLeast = (s) => STAGES.indexOf(stage) >= STAGES.indexOf(s);
 // Stage 2.9 ships on the Stage 2 engine: tools that take a sim stage get '2'
-const simStage = stage === '2.9' || /^[zw]\d$/.test(stage) ? '2' : stage;
+const simStage = stage === '2.9' || /^[zwc]\d+$/.test(stage) ? '2' : stage;
 const browser = arg('browser', 'webkit');
 const noBrowser = has('--no-browser');
 const strict = has('--strict');
@@ -202,6 +203,10 @@ const CHECKS = [
   // W7 release: the rendered play test. The real page and render loop from the title through New hold and Quick start
   // to day 40 (season changes at days 10, 20 and 30): no stall over 15 s, no page error, no frame over 2 s
   { name: 'Rendered play test (40 days)', starts: 'w7', file: 'tools/playtest.mjs', args: [`--browser=${browser}`, '--days=40'], browser: true, timeout: 1800000 },
+  // Stage C1 (EMBERCROWN-CITY.md 10.4, 12.2, step C1.1): the three W7 fixtures made by v0.5.0 (a realm hold at day 120, a
+  // realm hold with a civ's host in melee, a hold with no world at day 120) load and continue to their sidecar hashes; from
+  // c1 the legacy row also continues them and holds them to tools/out/baseline-w7.json (the legacy-hash rule of 12.1)
+  { name: 'Save fixtures (three v5, W7)', starts: 'c1', node: ['--test', 'tools/tests/fixtures-v5.test.mjs'] },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -291,6 +296,45 @@ function botVsBaseline() {
 // Checkpoint days of the bot runs (a baseline records the ones it ran; a later run uses the baseline's seeds and days).
 const CHECK_DAYS = [1, 2, 5, 10, 20, 30, 60, 90, 120];
 const W0_FIXTURES = ['v4-z3-day120', 'v4-z3-flood', 'v4-z3-beast'];
+// C1.1 (EMBERCROWN-CITY.md 12.1): the three W7 fixtures (state v5, made by v0.5.0) join the legacy run from w7, so the
+// W7 baseline (baseline-w7.json, written with --stage=w7 --write-baseline) records them; a baseline without them (w5)
+// is compared on the fixtures it records only
+const W7_FIXTURES = ['v5-w7-day120', 'v5-w7-siege', 'v5-w7-noworld'];
+const legacyFixtures = () => (atLeast('w7') ? W0_FIXTURES.concat(W7_FIXTURES) : W0_FIXTURES);
+/**
+ * A fixture continued as a player's reload would (capture-fixture.mjs continueBlob), for a realm hold too: an EC3 blob
+ * with its realm record embedded (flags bit 1, as a dawn backup or an export) gets the decoded record as s.rt.realm after
+ * each load, as the bot that made it played with it (colonybot.mjs runBot4Realm, record on). Loaded, continued 1 game
+ * hour (moods), 1 day and 2 days with no commands; the second run saves and reloads at +1 h.
+ */
+async function continueFixture(bytes) {
+  const [{ installSim }, { stateHash, checkState }, { tick }, { saveBlob, loadBlob }, codec, { embeddedRealmOf }, { decodeRecord }] = await Promise.all([
+    import('../js/game/core/setup.js'), import('../js/game/core/state.js'), import('../js/game/core/sim.js'), import('../js/game/save/colonysave.js'),
+    import('../js/game/save/codec.js'), import('../js/game/save/realmstore.js'), import('../js/game/realm/record.js')]);
+  installSim({ stage: '2' });
+  const { header } = codec.readAnyHeader(bytes);
+  const rec = await embeddedRealmOf(bytes);
+  const HOUR = 600, DAY = 14400;   // TICKS_PER_HOUR, TICKS_PER_DAY (js/game/core/time.js)
+  const load = async (b) => { const s = await loadBlob(b); if (rec && s.realm) s.rt.realm = await decodeRecord(rec); return s; };
+  const run = async (reloadAtHour) => {
+    let s = await load(bytes);
+    const t0 = s.tick, hashAtLoad = stateHash(s), realm = !!(s.rt.realm && s.realm && (s.rt.realm.wid >>> 0) === (s.realm.wid >>> 0));
+    while (s.tick < t0 + HOUR && s.colony.fallen !== true) tick(s);
+    const moods = s.col.map((c) => ({ id: c.id, name: c.name, mood: c.mood, dead: !!(c.hp && c.hp.dead) }));
+    const hashHour = stateHash(s);
+    if (reloadAtHour) s = await load(await saveBlob(s));
+    while (s.tick < t0 + DAY && s.colony.fallen !== true) tick(s);
+    const hashDay = stateHash(s), tickDay = s.tick, errs = checkState(s);
+    while (s.tick < t0 + 2 * DAY && s.colony.fallen !== true) tick(s);
+    return { t0, hashAtLoad, realm, hashHour, moods, hashDay, tickDay, errs, day2: { tick: s.tick, hash: stateHash(s) } };
+  };
+  const a = await run(false), b = await run(true);
+  return {
+    stateVersion: header.stateVersion, formatVersion: header.formatVersion, compression: header.comp, tick: a.t0, hashAtLoad: a.hashAtLoad, realm: a.realm,
+    hour: { tick: a.t0 + HOUR, hash: a.hashHour, moods: a.moods }, day: { tick: a.tickDay, hash: a.hashDay }, day2: a.day2,
+    checks: { reloadAtHourSameDayHash: a.hashDay === b.hashDay, stateValidAtDay: a.errs.length === 0, errs: a.errs.slice(0, 3), reloadAtHourSameDay2Hash: a.day2.hash === b.day2.hash },
+  };
+}
 const baselineFile = (st) => join(ROOT, 'tools/out', `baseline-${st}.json`);
 /** The latest baseline at or before this stage (a re-baselining step writes baseline-wN.json). */
 function latestBaseline() {
@@ -354,10 +398,11 @@ async function legacyMain() {
   const fixtures = {};
   await openW5();
   const { continueBlob } = await import('./capture-fixture.mjs');
-  for (const n of W0_FIXTURES) {
+  for (const n of legacyFixtures()) {
     const f = join(ROOT, 'tools/fixtures', `${n}.ecsave`);
     if (!existsSync(f)) { fixtures[n] = { missing: true }; continue; }
-    const c = await continueBlob(new Uint8Array(readFileSync(f)), { days2: true });
+    const b = new Uint8Array(readFileSync(f));
+    const c = W7_FIXTURES.includes(n) ? await continueFixture(b) : await continueBlob(b, { days2: true });
     fixtures[n] = { day: c.day.hash, day2: c.day2.hash, reloadSame: c.checks.reloadAtHourSameDay2Hash };
   }
   await pool;
@@ -371,7 +416,7 @@ async function legacyMain() {
     tickP95Ms: { lastDayMax: Math.max(0, ...results.map((r) => r.tickP95 || 0)), worstDayMax: Math.max(0, ...results.map((r) => r.tickP95Worst || 0)), note: `seeds run ${jobs} at a time` },
   };
   let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
-  const report = { what: 'bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0 fixtures continued 2 days', commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
+  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
   const outF = resolve(ROOT, arg('out', 'tools/out/gate/legacy.json'));
   mkdirSync(dirname(outF), { recursive: true });
   writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
@@ -381,6 +426,7 @@ async function legacyMain() {
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
     const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
+    mkdirSync(dirname(baselineFile(stage)), { recursive: true });
     writeFileSync(baselineFile(stage), JSON.stringify(b, null, 1) + '\n');
     console.log(`legacy hashes: wrote tools/out/baseline-${stage}.json (${commit}; ${seeds.length} seeds x ${b.checkDays.length} checkpoints, ${Object.keys(b.fixtures).length} fixtures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
     return;
@@ -487,6 +533,9 @@ async function w6Soak() {
 if (arg('w6-one', null) !== null) { console.log(JSON.stringify(await w6One(+arg('w6-one', '1'), +arg('days', String(W6_ROWS.days))))); process.exit(0); }
 if (has('--w6-soak')) { await w6Soak(); process.exit(process.exitCode || 0); }
 
+// `--fixture-continue=<file.ecsave>` (C1.1): continueFixture on one blob, its result as one JSON line (the v5 fixtures
+// test and the capture run it in a fresh process, as a player's reload would)
+if (arg('fixture-continue', null) !== null) { console.log(JSON.stringify(await continueFixture(new Uint8Array(readFileSync(resolve(arg('fixture-continue', ''))))))); process.exit(0); }
 // `--legacy` (see the header) runs only the legacy-hash check
 if (has('--legacy') || arg('legacy-seed', null) !== null) { await legacyMain(); process.exit(process.exitCode || 0); }
 

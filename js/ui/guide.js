@@ -48,7 +48,7 @@ export const GUIDE_STEPS = Object.freeze([
   { id: 'needs', title: $t('guide.lookAfterTheirNeeds'), how: $t('guide.campfireMealsFeedThem'),
     done: (s, ui, ctx) => !!(ui && ui.sheet && ctx && ctx.sheetTab && ctx.sheetTab() === 'Needs'), go: { needs: true } },
   { id: 'grow', title: $t('guide.paintAGrowZone'), how: $t('guide.zonesGrowThenDrag'),
-    done: (s) => s.zones.some((z) => z.type === 'grow'), go: { tool: { kind: 'zone', op: 'new', type: 'grow' } } },
+    done: (s) => ownField(s), go: { tool: { kind: 'zone', op: 'new', type: 'grow' } } },
   { id: 'braziers', title: $t('guide.place2BraziersBy'), how: $t('guide.theHollowComeFor'),
     when: warned, done: (s) => s.bld.filter((b) => b && b.def === 'brazier').length >= 2, go: { tool: { kind: 'place', def: 'brazier' } } },
   { id: 'draft', title: $t('guide.draftThenHoldBy'), how: $t('guide.tapAPortraitThen'),
@@ -86,13 +86,15 @@ function stockBelow(s) {
  * deep: a map with levels digs a stair down; a flat test map carves into the mountain.
  */
 const built = (d) => (s) => s.bld.some((b) => b && b.def === d);
+/** A grow zone the player painted (STARVE: the starter field of people/forage.js does not count, so the step still teaches fields). */
+const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field | 0 : 0; return s.zones.some((z) => z.type === 'grow' && z.id !== sf); };
 export function coachSteps(deep = true) {
   const P = (done, tool) => ({ done, go: { tool } });
   const rows = [
     ['chop', [P((s) => countDesig(s, DESIG.CHOP) >= 1, { kind: 'rect', id: 'chop' })]],
     ['stockpile', [P((s) => s.zones.some((z) => z.type === 'stockpile'), { kind: 'zone', op: 'new', preset: 'all' })]],
     ['bed', [P(built('carpenter'), { kind: 'place', def: 'carpenter' }), P(built('bed'), { kind: 'stamp', stamp: 'bedroom' })]],
-    ['food', [P(built('campfire'), { kind: 'place', def: 'campfire' }), P((s) => s.zones.some((z) => z.type === 'grow'), { kind: 'zone', op: 'new', type: 'grow' })]],
+    ['food', [P(built('campfire'), { kind: 'place', def: 'campfire' }), P(ownField, { kind: 'zone', op: 'new', type: 'grow' })]],
     deep ? ['dig', [P((s) => vdigList(s).some((e) => e[1] === VD.STAIR) || stairDug(s), { kind: 'vert', id: 'stairs' })]]
       : ['carve', [P((s) => s.colony.plans.some((p) => p.kind === 'carve') || countDesig(s, DESIG.MINE) >= 6, { kind: 'carve' })]],
     ['defend', [P((s) => s.bld.filter((b) => b && b.def === 'brazier').length >= 2, { kind: 'place', def: 'brazier' })]],
