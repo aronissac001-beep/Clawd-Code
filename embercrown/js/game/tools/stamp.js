@@ -5,7 +5,9 @@
 // player drag the door marker, then sends the one command.
 import { idx as gidx, inB, TER, PLANE } from '../core/grid.js';
 import { def, all, structDef, hasFlag, sizeOf, tilesOf } from '../core/content.js';
-import { checkPlace, stampDoor, borderOf, rectN, floorIdOf, atLevelOf } from '../core/apply.js';
+import { checkPlace, stampDoor, borderOf, rectN, floorIdOf, atLevelOf, sideDoor, symPieces, autoDoorSide, sideOfDoor } from '../core/apply.js';
+
+export { autoDoorSide, sideOfDoor };
 import { sumNeeds } from './place.js';
 
 /** Stamp defs (rooms.js `stamp`), data order. */
@@ -62,7 +64,8 @@ export function snapDoor(q, x, y) {
 /**
  * The plan of one stamp, read-only.
  * @param {object} s     the colony
- * @param {object} o     { kind, rect, wallMat?, floorMat?, door?: {x,y}, furnish, bench? }
+ * @param {object} o     { kind, rect, wallMat?, floorMat?, door?: {x,y}, furnish, bench?, doorSide?: 'auto'|'N'|'E'|'S'|'W',
+ *                        layout?: 'sym' } (v0.5.0.2: a side door and the symmetric furniture)
  * @returns {{ ok, why, q, inner, walls: [{x,y,i,st}], door: {x,y,ok,why}|null, floors: [{i,ok}],
  *   furniture: [{def,x,y,rot,tiles,ok}], zone: boolean, need: object, counts: object }}
  *   wall st: 'new' (a blueprint), 'reuse' (rock or a wall already there), 'blocked' (with why).
@@ -84,7 +87,11 @@ function planAt(s, o) {
   const inner = { x0: q.x0 + 1, y0: q.y0 + 1, x1: q.x1 - 1, y1: q.y1 - 1 };
   plan.inner = inner;
   if (o.door && !doorSpotOk(q, o.door.x, o.door.y)) { plan.why = 'the door must be on a side of the room'; return plan; }
-  const doorAt = stampDoor(s, q, o.door || null);
+  let doorAt = stampDoor(s, q, o.door || null), sideWhy = null;
+  // v0.5.0.2: a door side ('auto' resolves here, on the plan's level, to the side facing the Hearth or a path)
+  const side = !o.door && o.doorSide ? (o.doorSide === 'auto' ? autoDoorSide(s, q) : o.doorSide) : null;
+  plan.side = side;
+  if (side) { const sdr = sideDoor(s, q, side); doorAt = [sdr.x, sdr.y]; sideWhy = sdr.why; }
   const wdef = wallDefId(), ddef = doorDefId();
   const costs = [];
   const taken = new Set();
@@ -96,7 +103,8 @@ function planAt(s, o) {
       let why = null;
       if (b && hasFlag(structDef(b.def), 'door')) why = null;
       else if (!(b && b.st !== 'done')) why = checkPlace(s, ddef, x, y, 0);
-      plan.door = { x, y, i, ok: !why, why };
+      if (!why && sideWhy) why = sideWhy;
+      plan.door = { x, y, i, ok: !why, why, side: sideOfDoor(q, x, y) };
       if (!why && !(b && hasFlag(structDef(b.def), 'door'))) costs.push([ddef, null]);
       taken.add(i);
       continue;
@@ -115,7 +123,18 @@ function planAt(s, o) {
     if (inB(ix, iy)) inTaken.add(idx(ix, iy));
   }
   const area = (inner.x1 - inner.x0 + 1) * (inner.y1 - inner.y0 + 1);
-  if (o.furnish && sd && inner.x1 >= inner.x0 && inner.y1 >= inner.y0) {
+  if (o.furnish && sd && o.layout === 'sym' && inner.x1 >= inner.x0 && inner.y1 >= inner.y0) {
+    if (sd.furnish.some((f) => { const fd = structDef(f.def); return fd && fd.kind === 'zone'; })) plan.zone = true;
+    for (const p of symPieces(sd, q, doorAt, o.bench || null)) {
+      const fd = structDef(p.def), tiles = tilesAtZ(fd, p.x, p.y, p.rot);
+      const why = tiles.some((i) => inTaken.has(i)) ? 'in the way' : checkPlace(s, p.def, p.x, p.y, p.rot);
+      plan.furniture.push({ def: p.def, x: p.x, y: p.y, rot: p.rot, tiles, ok: !why, why: why ? `no room for ${fd.name}` : null });
+      if (why) continue;
+      plan.counts.furniture++;
+      costs.push([p.def, null]);
+      for (const i of tiles) inTaken.add(i);
+    }
+  } else if (o.furnish && sd && inner.x1 >= inner.x0 && inner.y1 >= inner.y0) {
     const list = [];
     if (sd.bench && o.bench) list.push(o.bench);
     for (const f of sd.furnish) {
@@ -152,6 +171,7 @@ function planAt(s, o) {
     const firstBad = plan.walls.find((x) => x.st === 'blocked') || plan.floors.find((x) => !x.ok);
     plan.why = firstBad ? firstBad.why : 'nothing to build there';
   } else plan.ok = true;
+  if (plan.ok && sideWhy) { plan.ok = false; plan.why = sideWhy; }
   return plan;
 }
 
@@ -181,9 +201,12 @@ export function stampCommand(o, plan) {
   if (o.floorMat) c.floorMat = o.floorMat;
   if (o.door) c.door = { x: o.door.x, y: o.door.y };
   if (o.bench) c.bench = o.bench;
+  if (!o.door && plan.side) c.doorSide = plan.side;
+  if (o.layout) c.layout = o.layout;
   return c;
 }
 
+const SIDE_NAME = { N: 'north', E: 'east', S: 'south', W: 'west' };
 /** "Bedroom 5 x 4: 12 walls, a door, 6 floor tiles, bed" for the hint and the loupe. */
 export function stampLabel(o, plan) {
   const sd = def('stamp', o.kind);
@@ -192,9 +215,11 @@ export function stampLabel(o, plan) {
   if (!plan.ok) return `${name} ${w} x ${h}: ${plan.why}`;
   const parts = [];
   if (plan.counts.walls) parts.push(`${plan.counts.walls} wall${plan.counts.walls === 1 ? '' : 's'}`);
-  if (plan.door && plan.door.ok) parts.push('a door');
+  if (plan.door && plan.door.ok) parts.push(plan.side ? `a door ${SIDE_NAME[plan.side]}` : 'a door');
   if (plan.counts.floors) parts.push(`${plan.counts.floors} floor`);
-  for (const f of plan.furniture) if (f.ok) { const d = structDef(f.def); parts.push(d ? d.name.toLowerCase() : f.def); }
+  const n = new Map();
+  for (const f of plan.furniture) if (f.ok) { const d = structDef(f.def), k = d ? d.name.toLowerCase() : f.def; n.set(k, (n.get(k) || 0) + 1); }
+  for (const [k, c] of n) parts.push(c > 1 ? `${c} x ${k}` : k);
   if (plan.zone) parts.push('a stockpile');
   return `${name} ${w} x ${h}: ${parts.join(', ')}`;
 }

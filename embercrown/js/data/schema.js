@@ -320,7 +320,7 @@ export const SCHEMAS = {
     workbench: opt(bool()), underground: opt(bool()), fallback: opt(bool()) }), thoughts: opt(list(int(-20, 20), 6, 6)), text: opt(text()) } },
   roomTier: { fields: { id: id(), name: str(), min: int(0, 100000) } },
   stamp: { fields: { id: id(), name: str(), room: ref('room'), minSize: int(3, 20), bench: opt(bool()), preset: opt(ref('zonePreset')),
-    furnish: list(obj({ def: ref('structure'), per: opt(int(1, 100)) }), 0, 8), stage: opt(oneOf(STAGES)) } },
+    furnish: list(obj({ def: ref('structure'), per: opt(int(1, 100)) }), 0, 8), lights: opt(int(0, 4)), stage: opt(oneOf(STAGES)) } },
   // research.js (7.12)
   era: { fields: { id: id(), name: str(), tier: ref('tier') } },
   // discover.k narrows the event to one kind, as deed goals do (oreFound k 'clay'; K's discover() matches it)

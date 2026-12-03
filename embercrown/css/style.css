@@ -884,6 +884,13 @@ body.land .ec-lvrow { left: calc(var(--sa-l) + 112px); right: calc(var(--sa-r) +
 }
 .ec-lvchip.on { background: var(--sel); color: var(--text); border-color: var(--brass-hi); }
 .ec-lvchip.wide { padding: 0 12px; }
+/* door-side chips (v0.5.0.2): an arrow and a letter; red when that side cannot take a door */
+.ec-lvchip > span { display: inline-flex; vertical-align: middle; }
+.ec-lvchip[data-act^='lv-door-'] { min-width: 46px; padding: 0 6px; }
+.ec-lvchip[data-act='lv-door-auto'] { min-width: 56px; }
+.ec-lvchip > span + span { margin-left: 4px; }
+.ec-lvchip svg { width: 20px; height: 20px; }
+.ec-lvchip.bad { border-color: var(--bad, #d0574a); color: var(--bad, #ff9a8c); background: rgba(150, 40, 30, 0.45); }
 /* the depth ruler: a 132 pt panel at full world height (right in portrait, left in landscape) */
 .ec-ruler-scrim { position: fixed; inset: 0; z-index: 19; }
 .ec-ruler-scrim[hidden], .ec-ruler[hidden] { display: none; }

@@ -32,7 +32,7 @@ import { def, all, structDef } from '../game/core/content.js';
 import { rectOf, rectLabel, strokeCommand, undoCommand, RECT_TOOLS } from '../game/tools/rect.js';
 import { linePath, rectPath, lineLabel } from '../game/tools/line.js';
 import { ghost, placeShape, anchorFor, nextRot, matChoices, floorChoices, costText, needsText, NEEDS_FLOOR } from '../game/tools/place.js';
-import { stampPlan, stampCommand, stampLabel, snapDoor, benchDefs } from '../game/tools/stamp.js';
+import { stampPlan, stampCommand, stampLabel, snapDoor, benchDefs, doorSpotOk, sideOfDoor } from '../game/tools/stamp.js';
 import { carvePlan, carveCommand, carveLabel, CARVE_PATTERNS } from '../game/tools/carve.js';
 import { pastePlan, pasteCommand, pasteAnchor, templateById } from '../game/tools/copy.js';
 import { planUnsupported } from '../game/world/support.js';
@@ -66,6 +66,13 @@ export const STAIR_DEPTHS = Object.freeze([[1, 'down'], [2, 'down'], [3, 'down']
 export const LEVEL_COUNTS = Object.freeze([1, 2, 3, 5]);
 /** UI memory of the level tools (never saved): the Stairs depth is remembered across sessions (4.4). */
 export const LEVEL_MEM = { stairs: { n: 1, dir: 'down' } };
+/** v0.5.0.2: the door side of each room template ('auto', 'N', 'E', 'S', 'W'), remembered on this device. */
+const DOOR_KEY = 'embercrown.doorSide';
+export const DOOR_MEM = (() => { try { const v = JSON.parse(localStorage.getItem(DOOR_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } })();
+const rememberDoor = (kind, side) => { DOOR_MEM[kind] = side; try { localStorage.setItem(DOOR_KEY, JSON.stringify(DOOR_MEM)); } catch (_) { /* private mode */ } };
+/** The door-side chips: Auto, then the four sides with compass arrows. */
+// t-keys: toolbar.doorAriaN toolbar.doorAriaE toolbar.doorAriaS toolbar.doorAriaW
+const DOOR_SIDES = [['auto', null], ['N', 'wind.0'], ['E', 'wind.2'], ['S', 'wind.4'], ['W', 'wind.6']];
 const VERT_CANCEL = ['stairs', 'ramp', 'channel', 'removestairs'];
 export const presetName = (id) => { const p = def('zonePreset', id); return p ? p.name : $t('toolbar.all'); };
 
@@ -249,7 +256,19 @@ export function createTool(spec, ctx) {
       if (floors.length > 1) out.push({ id: 'floor', icon: 'floor', label: floors.find((f) => f.id === t.floorMat).name, on: false, act: () => { t.floorMat = cyc(floors, t.floorMat); replan(); ctx.refreshBar(); } });
       return out;
     };
-    const opts = (rect, door) => ({ kind: t.stamp, rect: zr(rect), furnish: t.furnish, wallMat: t.wallMat || null, floorMat: t.floorMat === 'wood' ? null : t.floorMat, door: door || null, bench: t.bench });
+    t.doorSide = ['auto', 'N', 'E', 'S', 'W'].includes(DOOR_MEM[t.stamp]) ? DOOR_MEM[t.stamp] : 'auto';
+    const opts = (rect, door) => ({ kind: t.stamp, rect: zr(rect), furnish: t.furnish, wallMat: t.wallMat || null, floorMat: t.floorMat === 'wood' ? null : t.floorMat, door: door || null, bench: t.bench, doorSide: t.doorSide, layout: 'sym' });
+    /** Set the door side (a chip, a tap on the preview's wall, or a drag of the door marker); say why when it is blocked. */
+    const setSide = (side, quiet) => {
+      t.doorSide = side; rememberDoor(t.stamp, side);
+      if (t.pending) { t.pending.door = null; replan(); const d = t.pending.plan.door; if (!quiet && d && !d.ok && d.why) ctx.toast($t('toolbar.doorBlocked', { v1: d.why }), 'bad'); }
+      ctx.refreshBar(); ctx.hint();
+    };
+    t.row = () => DOOR_SIDES.map(([id, ic]) => {
+      const p = t.pending && t.pending.plan;
+      const bad = !!(p && p.door && !p.door.ok && t.doorSide === id);
+      return { id: 'door-' + id, icon: ic, label: id === 'auto' ? $t('toolbar.doorAuto') : '', aria: id === 'auto' ? $t('toolbar.doorAutoAria') : $t('toolbar.doorAria' + id), on: t.doorSide === id, bad, act: () => setSide(id) };
+    });
     const replan = () => { if (t.pending) { t.pending.plan = stampPlan(s, opts(t.pending.rect, t.pending.door)); ctx.hint(); ctx.redraw(); } };
     const commit = () => {
       const p = t.pending; if (!p) return null;
@@ -260,6 +279,8 @@ export function createTool(spec, ctx) {
     };
     t.commit = commit;
     t.tap = (tile) => {
+      // a tap on the preview's wall moves the door to that side
+      if (t.pending && doorSpotOk(t.pending.plan.q, tile.x, tile.y)) { setSide(sideOfDoor(t.pending.plan.q, tile.x, tile.y)); return; }
       if (t.pending && t.pending.plan.door && Math.max(Math.abs(tile.x - t.pending.plan.door.x), Math.abs(tile.y - t.pending.plan.door.y)) <= 1) { ctx.toast($t('toolbar.dragTheDoorMarker')); return; }
       if (t.pending) ctx.toast($t('toolbar.doneBuildsThisRoom'));
       else ctx.toast($t('toolbar.dragARectangleFor', { v1: t.name.toLowerCase() }));
@@ -273,7 +294,7 @@ export function createTool(spec, ctx) {
     };
     t.strokeMove = (b) => {
       const st = t.stroke;
-      if (st.door) { const d = snapDoor(t.pending.plan.q, b.x, b.y); if (d) { t.pending.door = d; replan(); } return; }
+      if (st.door) { const d = snapDoor(t.pending.plan.q, b.x, b.y); if (d) { const sd2 = sideOfDoor(t.pending.plan.q, d.x, d.y); if (sd2 !== t.pending.plan.side) setSide(sd2, true); } return; }
       st.b = b; st.rect = rectOf(st.a, b);
       t.pending = { rect: st.rect, door: null, plan: stampPlan(s, opts(st.rect, null)) };
     };
@@ -601,6 +622,11 @@ function drawStamp(g, view, plan) {
     g.fillStyle = '#3a2414'; g.beginPath(); g.arc(x + T - 11, y + T / 2, 2.4, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(255,240,200,0.95)'; g.lineWidth = 2.5 * k;
     g.beginPath(); g.arc(x + T / 2, y + T / 2, T * 0.72, 0, Math.PI * 2); g.stroke();
+    if (!plan.door.ok) {   // a blocked side: a red ring and a cross
+      g.strokeStyle = BAD_LINE; g.lineWidth = 3 * k;
+      g.beginPath(); g.arc(x + T / 2, y + T / 2, T * 0.72, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(x + 4, y + 4); g.lineTo(x + T - 4, y + T - 4); g.moveTo(x + T - 4, y + 4); g.lineTo(x + 4, y + T - 4); g.stroke();
+    }
   }
 }
 function drawCarve(g, view, p) {

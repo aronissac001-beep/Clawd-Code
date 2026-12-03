@@ -24,6 +24,7 @@ import { registerApplier } from './commands.js';
 import { colById, bldById, zoneById, itemById, nextId } from './state.js';
 import { def, all, structDef, hasFlag, sizeOf, tilesOf } from './content.js';
 import { setOcc } from '../world/terrain.js';
+import { layoutRoom, SIDES } from './roomlayout.js';
 import { isTreeCode, plantDef } from '../world/defs.js';
 import { spawn as spawnItem, setForbidden, withZoneEdit, stackAt } from '../work/items.js';
 import { endJobsOn } from '../work/reserve.js';
@@ -295,6 +296,80 @@ export function stampDoor(s, q, door) {
   }
   return best;
 }
+/** v0.5.0.2: the door tile in the middle of a side ('N', 'E', 'S', 'W'), the tiles either side of it, and why it
+ *  cannot be a door there (null when it can): floor inside, walkable ground outside. */
+export function sideDoor(s, q, side) {
+  const mx = (q.x0 + q.x1) >> 1, my = (q.y0 + q.y1) >> 1;
+  const at = { N: [mx, q.y0, 0, -1], E: [q.x1, my, 1, 0], S: [mx, q.y1, 0, 1], W: [q.x0, my, -1, 0] }[side];
+  if (!at) return null;
+  const [x, y, dx, dy] = at, ox = x + dx, oy = y + dy, ix = x - dx, iy = y - dy;
+  let why = null;
+  const solid = (i) => { const b = s.rt.occ[i] >= 0 ? s.bld[s.rt.occ[i]] : null; const d = b ? structDef(b.def) : null; return !!d && !hasFlag(d, 'floor') && !hasFlag(d, 'door'); };
+  const ground = (i) => { const t = s.L.terrain[i]; return TER_PASSABLE[t] && !TER_WATER[t]; };
+  if (!inB(ox, oy)) why = 'the door would open off the map';
+  else if (q.x1 - q.x0 < 2 || q.y1 - q.y0 < 2) why = 'the room is too small for a door there';
+  else {
+    const oi = idx(ox, oy), ii = idx(ix, iy), t = s.L.terrain[oi];
+    if (TER_MINEABLE[t] || t === TER.ROCK) why = 'the door would open onto rock';
+    else if (TER_WATER[t]) why = 'the door would open onto water';
+    else if (!ground(oi)) why = 'nothing to walk on outside the door';
+    else if (solid(oi)) why = 'something is built outside the door';
+    else if (!ground(ii) || solid(ii)) why = 'the tile inside the door is not open floor';
+  }
+  return { x, y, out: [ox, oy], side, why };
+}
+/** v0.5.0.2: the side whose door opens nearest the Hearth, preferring one beside a road or floor outside the room. */
+export function autoDoorSide(s, q) {
+  const hb = s.colony.hearth && s.colony.hearth.id !== null ? bldById(s, s.colony.hearth.id) : null;
+  const hx = hb ? hb.x + 1 : (W >> 1), hy = hb ? hb.y + 1 : (H >> 1);
+  let best = null, bd = Infinity;
+  for (const side of SIDES) {
+    const d = sideDoor(s, q, side);
+    if (!d || d.why) continue;
+    const [ox, oy] = d.out;
+    let path = 0;
+    for (let r = 1; r <= 3 && !path; r++) for (let yy = oy - r; yy <= oy + r && !path; yy++) for (let xx = ox - r; xx <= ox + r && !path; xx++) {
+      if (!inB(xx, yy) || (xx >= q.x0 && xx <= q.x1 && yy >= q.y0 && yy <= q.y1)) continue;
+      const i = idx(xx, yy); if (s.L.floor[i] > 0 || (hb && s.rt.occ[i] === hb.id)) path = r;
+    }
+    const dd = (ox - hx) * (ox - hx) + (oy - hy) * (oy - hy) - (path ? 4000 - path * 1000 : 0);
+    if (dd < bd) { bd = dd; best = side; }
+  }
+  return best;
+}
+/** The side a door tile is on (corners never hold one). */
+export const sideOfDoor = (q, x, y) => (y === q.y0 ? 'N' : x === q.x1 ? 'E' : y === q.y1 ? 'S' : 'W');
+/** v0.5.0.2: what a symmetric stamp of interior w x h holds: [{ id, size, n, role }] (the template's counts, as the
+ *  first-fit stamp counts them, plus the light pairs); roles steer core/roomlayout.js. */
+export function stampItems(sd, w, h, bench) {
+  const area = w * h, items = [];
+  const one = (d) => (d.size || [1, 1])[0] * (d.size || [1, 1])[1] === 1;
+  const add = (defId, n, role) => { const d = structDef(defId); if (!d || d.kind === 'zone' || n < 1) return; items.push({ id: defId, size: d.size || [1, 1], n, role }); };
+  const roleOf = (d, n) => (hasFlag(d, 'bed') ? 'bed' : hasFlag(d, 'table') ? 'table' : hasFlag(d, 'seat') ? 'seat' : n > 1 && one(d) ? 'wall' : 'focal');
+  if (sd.bench && bench) add(bench, 1, 'focal');
+  for (const f of sd.furnish) { const d = structDef(f.def); if (!d) continue; const n = f.per ? Math.max(1, Math.floor(area / f.per)) : 1; add(f.def, n, roleOf(d, n)); }
+  if (sd.lights) {   // the torch sconce (cheapest wall light), else any 1 x 1 wall-hung light
+    const ls = all('structure').filter((d) => hasFlag(d, 'light') && one(d) && (d.needs || []).includes('wallAdjacent'));
+    const l = ls.find((d) => d.id === 'sconce') || ls[0];
+    if (l) add(l.id, 2 * sd.lights, 'light');
+  }
+  return items;
+}
+/**
+ * v0.5.0.2: the symmetric furniture of a stamp (layout 'sym'): [{ def, x, y, rot }] in map tiles, in placement
+ * order, mirrored about the axis through the door (core/roomlayout.js). The zone and the bench go as before.
+ */
+export function symPieces(sd, q, doorAt, bench) {
+  const inner = { x0: q.x0 + 1, y0: q.y0 + 1, x1: q.x1 - 1, y1: q.y1 - 1 };
+  const w = inner.x1 - inner.x0 + 1, h = inner.y1 - inner.y0 + 1;
+  if (w < 1 || h < 1 || !sd) return [];
+  const items = stampItems(sd, w, h, bench), sizes = {};
+  for (const it of items) sizes[it.id] = it.size;
+  const side = doorAt ? sideOfDoor(q, doorAt[0], doorAt[1]) : 'S';
+  const door = doorAt ? (side === 'N' || side === 'S' ? doorAt[0] - inner.x0 : doorAt[1] - inner.y0) : null;
+  const L = layoutRoom({ w, h, side, door, items });
+  return L.pieces.map((p) => { const [a, b] = sizes[p.id]; return { def: p.id, x: inner.x0 + p.x, y: inner.y0 + p.y, rot: p.w === a && p.h === b ? 0 : 1 }; });
+}
 /** Place furniture inside the interior: first fit in scan order, rotation 0 then 1, avoiding `taken` tiles. */
 function fitFurniture(s, defId, inner, taken) {
   const d = structDef(defId);
@@ -320,7 +395,8 @@ function stamp(s, c) {
   if (w < min || h < min) return fail(`a ${sd ? sd.name.toLowerCase() : 'room'} needs at least ${min} x ${min}`);
   const inner = { x0: q.x0 + 1, y0: q.y0 + 1, x1: q.x1 - 1, y1: q.y1 - 1 };
   const ids = [], skipped = [];
-  const doorAt = stampDoor(s, q, c.door);
+  let doorAt = stampDoor(s, q, c.door);
+  if (!c.door && c.doorSide) { const sdr = sideDoor(s, q, c.doorSide); if (sdr.why) return fail(sdr.why); doorAt = [sdr.x, sdr.y]; }
   if (c.door && (!borderOf(q).some(([x, y]) => x === c.door.x && y === c.door.y) || isCorner(q, c.door.x, c.door.y))) return fail('the door must be on a side of the room');
   // walls (existing rock and walls are reused) and the door
   const wdef = wallDef(), ddef = doorDef();
@@ -341,7 +417,18 @@ function stamp(s, c) {
   }
   const area = (inner.x1 - inner.x0 + 1) * (inner.y1 - inner.y0 + 1);
   let zoneMade = null;
-  if (c.furnish && sd && inner.x1 >= inner.x0 && inner.y1 >= inner.y0) {
+  if (c.furnish && sd && c.layout === 'sym' && inner.x1 >= inner.x0 && inner.y1 >= inner.y0) {
+    for (const f of sd.furnish) {
+      const fd = structDef(f.def);
+      if (fd && fd.kind === 'zone') { const r = zoneNew(s, { type: f.def === 'dump' ? 'dump' : 'stockpile', rect: inner, preset: sd.preset || null }); if (r.ok) zoneMade = r.zoneId; }
+    }
+    for (const p of symPieces(sd, q, doorAt, c.bench || null)) {
+      const tiles = tilesAt(structDef(p.def), p.x, p.y, p.rot);
+      if (tiles.some((i) => taken.has(i)) || checkPlace(s, p.def, p.x, p.y, p.rot)) { skipped.push([p.x, p.y, `no room for ${structDef(p.def).name}`]); continue; }
+      ids.push(addBuilding(s, p.def, p.x, p.y, p.rot, null).id);
+      for (const i of tiles) taken.add(i);
+    }
+  } else if (c.furnish && sd && inner.x1 >= inner.x0 && inner.y1 >= inner.y0) {
     const list = [];
     if (sd.bench && c.bench) list.push(c.bench);
     for (const f of sd.furnish) {

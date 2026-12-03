@@ -794,7 +794,9 @@ export function mountShell(root, api) {
     const row = t.row ? t.row() : [];
     if (row.length) {
       for (const c of row) {
-        const b = h('button.ec-lvchip' + (c.on ? '.on' : '') + (c.wide ? '.wide' : ''), { type: 'button', 'data-act': 'lv-' + c.id, 'aria-pressed': c.on ? 'true' : 'false', text: c.label });
+        const b = c.icon || c.aria || c.bad
+          ? h('button.ec-lvchip' + (c.on ? '.on' : '') + (c.bad ? '.bad' : ''), { type: 'button', 'data-act': 'lv-' + c.id, 'aria-pressed': c.on ? 'true' : 'false', 'aria-label': c.aria || c.label }, c.icon ? h('span', { html: icon(c.icon) }) : null, c.label ? h('span', { text: c.label }) : null)
+          : h('button.ec-lvchip' + (c.on ? '.on' : '') + (c.wide ? '.wide' : ''), { type: 'button', 'data-act': 'lv-' + c.id, 'aria-pressed': c.on ? 'true' : 'false', text: c.label });
         onTap(b, () => { c.act(); showHint(); loop.poke(); });
         lvrow.append(b);
       }
