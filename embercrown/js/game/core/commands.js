@@ -94,7 +94,7 @@ const linePath = (v) => {
 const exactlyOne = (a, b) => (c) => ((c[a] !== undefined) !== (c[b] !== undefined) ? null : `needs ${a} or ${b}`);
 
 /** The vertical designation kinds (EMBERCROWN-FORTRESS.md 2.3, 4.4; E's vdig.js applies them): only on a map with levels. */
-export const VERT_DESIG_NAMES = Object.freeze(['stairs', 'ramp', 'channel', 'floor', 'bstairs']);
+export const VERT_DESIG_NAMES = Object.freeze(['stairs', 'ramp', 'channel', 'floor', 'bstairs', 'removestairs']);
 export const DESIG_NAMES = Object.freeze([...Object.keys(DESIG_KINDS), ...VERT_DESIG_NAMES]);
 export const CANCEL_KINDS = Object.freeze([...DESIG_NAMES, 'bp', 'zone', 'bill']);
 export const ZONE_TYPES = Object.freeze(['stockpile', 'grow', 'pen', 'burial', 'home', 'area', 'dump']);

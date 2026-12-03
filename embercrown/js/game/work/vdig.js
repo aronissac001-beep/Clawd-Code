@@ -22,22 +22,34 @@
 //   ramp, channel, built floor   a planar 4-neighbour on its level (never the voxel itself);
 //   built stair                  ADJ_STAIR.
 // A channel waits for a channel designation directly above it (top first, 4.4).
+//
+// Remove (v0.5.0.1, DF's "remove up stairs/ramps"; Mine work, mining skill): the mark sits on an up stair, an
+// up/down stair or a ramp (marking a down stair or ramp top marks the piece under it). The piece becomes rough
+// floor of its material and yields as mining does; the pieces above and below that would lead nowhere change
+// with it (vertical.js removeResult: a down stair or ramp top over it opens to AIR). The worker stands on a
+// walkable voxel beside any changed voxel, or on a neighbouring stair that keeps a link, the highest level
+// first. Nobody is cut off: another colonist on a voxel that loses its stair steps off onto a walkable planar
+// neighbour first, and while one cannot (a closed shaft) the job waits.
 
-import { PLANE, N, CLUSTERS, clusterOf, idx, tx, ty, tz, inB, TER, TER_MINEABLE, TER_UP, TER_DOWN } from '../core/grid.js';
+import { W, H, PLANE, N, CLUSTERS, clusterOf, idx, tx, ty, tz, inB, ctrW, DX4, DY4, TER, TER_MINEABLE, TER_UP, TER_DOWN } from '../core/grid.js';
 import { TICKS_PER_MIN } from '../core/time.js';
-import { digStair, digRamp, channel, buildFloor, setTerrain, canStair, canRamp, canChannel } from '../world/terrain.js';
+import {
+  digStair, digRamp, channel, buildFloor, setTerrain, canStair, canRamp, canChannel, removeStair, removeTarget, removeResult,
+  passable, compOf, regionDist,
+} from '../world/terrain.js';
 import { mineAllowed } from '../world/support.js';
 import { T, END, makeJob, registerEffect, registerIdxPart, keyTile, keyId, keyItem } from './jobs.js';
 import { carried, freeCount } from './items.js';
 import { collect, standSpot, openTarget, sortedInsert, sortedRemove, reachableFrom, distTo } from './windex.js';
 import { capUnits } from './construct.js';
+import { colTile } from './reserve.js';
 
 /** Vertical designation kinds (the u8 in the saved list) and their command names. */
-export const VD = Object.freeze({ STAIR: 1, RAMP: 2, CHANNEL: 3, FLOOR: 4, BSTAIR: 5 });
-export const VD_NAMES = Object.freeze({ stairs: VD.STAIR, ramp: VD.RAMP, channel: VD.CHANNEL, floor: VD.FLOOR, bstairs: VD.BSTAIR });
-const DUG = new Set([VD.STAIR, VD.RAMP, VD.CHANNEL]);
-/** Work multipliers on the stone work of the voxel (2.3 table), percent. */
-export const VD_WORK_PCT = Object.freeze({ [VD.STAIR]: 120, [VD.RAMP]: 120, [VD.CHANNEL]: 80 });
+export const VD = Object.freeze({ STAIR: 1, RAMP: 2, CHANNEL: 3, FLOOR: 4, BSTAIR: 5, REMOVE: 6 });
+export const VD_NAMES = Object.freeze({ stairs: VD.STAIR, ramp: VD.RAMP, channel: VD.CHANNEL, floor: VD.FLOOR, bstairs: VD.BSTAIR, removestairs: VD.REMOVE });
+const DUG = new Set([VD.STAIR, VD.RAMP, VD.CHANNEL, VD.REMOVE]);
+/** Work multipliers on the stone work of the voxel (2.3 table), percent (Remove: on the stone work of its material). */
+export const VD_WORK_PCT = Object.freeze({ [VD.STAIR]: 120, [VD.RAMP]: 120, [VD.CHANNEL]: 80, [VD.REMOVE]: 60 });
 /** Work of carving into an open floor (no rock to cut) and of a built floor or stair, game minutes. */
 export const VD_FLOOR_MIN = 6, VD_BUILD_MIN = 15;
 
@@ -99,6 +111,7 @@ export function vdigFits(s, i, kind) {
     case VD.CHANNEL: return canChannel(s, i);
     case VD.FLOOR: return t === TER.AIR;
     case VD.BSTAIR: return t === TER.AIR || (canStair(s, i) && !TER_MINEABLE[t]);
+    case VD.REMOVE: return removeTarget(s, i) === i;
     default: return false;
   }
 }
@@ -127,6 +140,14 @@ export function designateVertical(s, c) {
       const z = up && kind !== VD.CHANNEL ? z0 + k : z0 - k;
       if (!inB(x, y, z)) break;
       const i = idx(x, y, z);
+      if (kind === VD.REMOVE) {
+        // a down stair or ramp top marks the piece under it (one mark per piece however the rect covers it)
+        const u = removeTarget(s, i);
+        if (u < 0) continue;
+        if (!c.add) { if (vdigAt(s, u) === kind && setVdig(s, u, 0)) n++; continue; }
+        if (!vdigAt(s, u) && setVdig(s, u, kind)) n++;
+        continue;
+      }
       if (!c.add) { if (vdigAt(s, i) === kind && setVdig(s, i, 0)) n++; continue; }
       if (stackStop(s, i)) break;
       // a stair stack passes through voxels that are already stairs; a channel stack through open air
@@ -140,7 +161,7 @@ export function designateVertical(s, c) {
       if (setVdig(s, i, kind)) n++;
     }
   }
-  if (!n) return { ok: false, reason: c.add ? `nothing to ${c.kind} there` : 'nothing to remove' };
+  if (!n) return { ok: false, reason: kind === VD.REMOVE && c.add ? 'no stair or ramp to remove there' : c.add ? `nothing to ${c.kind} there` : 'nothing to remove' };
   return { ok: true, n };
 }
 /** Cancel (cancelRect) of vertical kinds on the rect's level, or on every level with allLevels. */
@@ -152,7 +173,8 @@ export function cancelVertical(s, rect, kinds, allLevels = false) {
   for (const [i, k] of vdigList(s).slice()) {
     if (!want.has(k)) continue;
     const x = tx(i), y = ty(i);
-    if (x < x0 || x > x1 || y < y0 || y > y1 || (!allLevels && tz(i) !== z)) continue;
+    // a Remove mark also answers to the level above it (it was marked there on the down stair or ramp top)
+    if (x < x0 || x > x1 || y < y0 || y > y1 || (!allLevels && tz(i) !== z && !(k === VD.REMOVE && tz(i) + 1 === z))) continue;
     if (setVdig(s, i, 0)) n++;
   }
   return n;
@@ -165,6 +187,7 @@ export function setMineTicks(fn) { mineTicksFn = fn; }
 /** Ticks of work for kind at voxel i at speed 1.0. */
 export function vdigTicks(s, i, kind) {
   if (kind === VD.FLOOR || kind === VD.BSTAIR) return VD_BUILD_MIN * TICKS_PER_MIN;
+  if (kind === VD.REMOVE) return Math.max(1, Math.floor(((mineTicksFn ? mineTicksFn(s, i) : VD_FLOOR_MIN * TICKS_PER_MIN) * VD_WORK_PCT[kind]) / 100));
   let j = i;
   if (kind === VD.CHANNEL && i >= PLANE && TER_MINEABLE[s.L.terrain[i - PLANE]]) j = i - PLANE;   // the rock below is cut into a ramp
   const base = TER_MINEABLE[s.L.terrain[j]] && mineTicksFn ? mineTicksFn(s, j) : VD_FLOOR_MIN * TICKS_PER_MIN;
@@ -173,10 +196,62 @@ export function vdigTicks(s, i, kind) {
 
 // ---- Targets ---------------------------------------------------------------------------------------------
 const standMode = (kind) => (kind === VD.STAIR || kind === VD.BSTAIR ? 'adjStair' : 'adj');
+// ---- Remove: who stands where, and who must step off first --------------------------------------------------
+/** Voxels of a removal that lose their stair (they become floor or open air). */
+const lostOf = (plan) => plan.filter((e) => e[1] === TER.ROUGH || e[1] === TER.AIR).map((e) => e[0]);
+/** A walkable planar neighbour of v on its level outside `lost` (fixed order N, E, S, W), or -1. */
+function stepOff(s, v, lost) {
+  const x = tx(v), y = ty(v), z = tz(v);
+  for (let k = 0; k < 4; k++) {
+    const nx = x + DX4[k], ny = y + DY4[k];
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+    const j = idx(nx, ny, z);
+    if (!lost.includes(j) && passable(s, j, 0)) return j;
+  }
+  return -1;
+}
+/** Colonists other than `col` on a voxel that loses its stair: [[colonist, step-off voxel or -1]]. */
+function occupants(s, col, lost) {
+  const out = [];
+  for (const c of s.col) {
+    if (!c || c === col || (c.hp && c.hp.dead)) continue;
+    const v = colTile(c);
+    if (lost.includes(v)) out.push([c, stepOff(s, v, lost)]);
+  }
+  return out;
+}
+/** The worker's spot for removing the piece at i: beside a changed voxel or on a stair that keeps a link, highest level first. */
+function removeStand(s, col, plan) {
+  const from = colTile(col), comp = compOf(s, from, 0);
+  if (!comp) return { i: -1, d: Infinity };
+  const lost = lostOf(plan);
+  let best = -1, bd = Infinity, bz = -1;
+  const consider = (j) => {
+    if (lost.includes(j) || !passable(s, j, 0) || compOf(s, j, 0) !== comp) return;
+    const d = regionDist(s, from, j, 0), z = tz(j);
+    if (z > bz || (z === bz && (d < bd || (d === bd && j < best)))) { bz = z; bd = d; best = j; }
+  };
+  for (const [v, ter] of plan) {
+    if (ter !== TER.ROUGH && ter !== TER.AIR) consider(v);
+    const x = tx(v), y = ty(v), z = tz(v);
+    for (let k = 0; k < 4; k++) { const nx = x + DX4[k], ny = y + DY4[k]; if (nx >= 0 && ny >= 0 && nx < W && ny < H) consider(idx(nx, ny, z)); }
+  }
+  return { i: best, d: bd };
+}
+function removeTargetFor(s, col, i) {
+  const plan = removeResult(s, i);
+  if (!plan || !openTarget(s, col, keyTile(i))) return null;
+  if (occupants(s, col, lostOf(plan)).some((e) => e[1] < 0)) return null;   // someone there cannot step off yet
+  const st = removeStand(s, col, plan);
+  if (st.i < 0) return null;
+  return { key: keyTile(i), i, kind: VD.REMOVE, stand: st.i, d: st.d };
+}
+
 /** A vertical work target at voxel i for col, or null. dug: the Mine giver's kinds, else the Build giver's. */
 function target(s, col, i, dug) {
   const kind = vdigAt(s, i);
   if (!kind || DUG.has(kind) !== dug) return null;
+  if (kind === VD.REMOVE) return vdigFits(s, i, kind) ? removeTargetFor(s, col, i) : null;
   if (!vdigFits(s, i, kind)) {
     if (kind === VD.CHANNEL && TER_MINEABLE[s.L.terrain[i]]) return null;   // waits for the channel above to cut it into a ramp
     return null;
@@ -193,6 +268,7 @@ function stale(s, i) {
   if (!kind || vdigFits(s, i, kind)) return false;
   if (kind === VD.CHANNEL && TER_MINEABLE[s.L.terrain[i]]) return false;
   if ((kind === VD.STAIR || kind === VD.BSTAIR) && isStairTer(s.L.terrain[i])) return true;
+  if (kind === VD.REMOVE) return true;
   return kind !== VD.CHANNEL || s.L.terrain[i] === TER.AIR || s.L.terrain[i] === TER.RAMP_TOP;
 }
 
@@ -207,6 +283,7 @@ export const VDIG_GIVER = Object.freeze({
   valid(s, col, t) {
     const r = target(s, col, t.i, true);
     if (!r) return false;
+    if (r.kind === VD.REMOVE) return lostOf(removeResult(s, t.i)).every((v) => mineAllowed(s, v));   // no cave-in (safe mining rule)
     return !TER_MINEABLE[s.L.terrain[r.kind === VD.CHANNEL && TER_MINEABLE[s.L.terrain[t.i - PLANE]] ? t.i - PLANE : t.i]] || mineAllowed(s, t.i);
   },
   make(s, col, t) {
@@ -273,6 +350,12 @@ registerEffect('vdig', (s, col, job) => {
   if (kind === VD.STAIR) { r = digStair(s, i, stairKindFor(s, i), col.id); if (r) joinStairs(s, i); }
   else if (kind === VD.RAMP) r = digRamp(s, i, col.id);
   else if (kind === VD.CHANNEL) { const c = channel(s, i, col.id); r = c ? c.below || { floor: true } : null; }
+  else if (kind === VD.REMOVE) {
+    const plan = removeResult(s, i), occ = occupants(s, col, lostOf(plan));
+    if (occ.some((e) => e[1] < 0)) return END.TARGET_GONE;              // someone cannot step off: try again later
+    for (const [c, j] of occ) { c.x = ctrW(tx(j)); c.y = ctrW(ty(j)); c.path = null; }   // they step off first
+    r = removeStair(s, i);
+  }
   if (!r) return undefined;
   setVdig(s, i, 0);
   if (!r.floor && !r.rubble && yieldFn) yieldFn(s, col, r, i);

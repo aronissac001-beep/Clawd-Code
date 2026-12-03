@@ -12,8 +12,11 @@
 //   stackPlan(s, rect, z, kind, levels, dir)  the levels a Stairs, Channel or Mine stack reaches, with the stop
 //   toolLevels(s, kind)       the levels holding designations of one tool (the ghost column)
 //   nearestStair(s, z, x, y)  the nearest stair or ramp voxel on level z
+//   removable(s, rect, z)     the voxels of a Remove stroke on level z that hold a stair or ramp to remove
+//   removeMarksOn(s, z)       the voxels of level z a pending Remove changes (the piece, and the top over it)
 import { W, D, PLANE, zS, TER, DESIG, TER_MINEABLE, idx, inB } from '../core/grid.js';
-import { vdigList, VD_NAMES } from '../work/vdig.js';
+import { vdigList, vdigAt, VD, VD_NAMES } from '../work/vdig.js';
+import { removeTarget } from '../world/vertical.js';
 
 /** The relative level as the chip shows it: "-3", "0", "+2". */
 export function levelText(z) { const r = z - zS; return r > 0 ? `+${r}` : String(r); }
@@ -205,4 +208,31 @@ export function stairDirs(s, i) {
   const upOk = (t === TER.STAIR_U || t === TER.STAIR_UD || t === TER.RAMP) && i + PLANE < s.L.terrain.length;
   const downOk = (t === TER.STAIR_D || t === TER.STAIR_UD || t === TER.RAMP_TOP) && i - PLANE >= 0;
   return { up: upOk, down: downOk };
+}
+
+/**
+ * The Remove stroke preview (v0.5.0.1): the voxels of rect on level z that can be removed (an up stair, an
+ * up/down stair or a ramp, or the down stair or ramp top over one), ascending. With marked: only those whose
+ * piece already carries a Remove mark (the remove mode of the tool).
+ */
+export function removable(s, rect, z, marked = false) {
+  const out = [];
+  const x0 = Math.max(0, Math.min(rect.x0, rect.x1)), x1 = Math.min(W - 1, Math.max(rect.x0, rect.x1));
+  const y0 = Math.max(0, Math.min(rect.y0, rect.y1)), y1 = Math.max(rect.y0, rect.y1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (!inB(x, y, z)) continue;
+    const i = idx(x, y, z), u = removeTarget(s, i);
+    if (u >= 0 && (!marked || vdigAt(s, u) === VD.REMOVE)) out.push(i);
+  }
+  return out;
+}
+/** The voxels of level z a pending Remove changes: the marked piece on z, and the stair or ramp top on z over a piece below. */
+export function removeMarksOn(s, z) {
+  const out = [], lo = z * PLANE, hi = lo + PLANE;
+  for (const [i, k] of vdigList(s)) {
+    if (k !== VD.REMOVE) continue;
+    if (i >= lo && i < hi) out.push(i);
+    else if (i + PLANE >= lo && i + PLANE < hi) out.push(i + PLANE);
+  }
+  return out;
 }

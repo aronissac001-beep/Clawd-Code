@@ -53,13 +53,13 @@ import { waystoneVeto } from './claims.js';
 import { BUS } from '../core/bus.js';
 import {
   refreshColumn, coverRebuild, skyZRebuild, canStair, canRamp, canChannel, channelResult, fallTarget, itemFalls,
-  fallDamage, fallItemHp, isVerticalTer,
+  fallDamage, fallItemHp, isVerticalTer, removeResult,
 } from './vertical.js';
 
 export { WALK_DOOR, SIDE, setStructureInfo, DOOR_WALK10, SUPPORT_RADIUS, SUPPORT_CAP } from './pass.js';
 export { regionOf, regionDist, reachable, compOf } from './regions.js';
 export { setWorldStage, worldStage2, worldRec } from './worldrec.js';
-export { linksOf, coverAt, skyZAt, upOK, downOK, canStair, canRamp, canChannel, stairKindAt, fallTarget } from './vertical.js';
+export { linksOf, coverAt, skyZAt, upOK, downOK, canStair, canRamp, canChannel, stairKindAt, fallTarget, removeTarget, removeResult, isUpPiece } from './vertical.js';
 export {
   FUEL, fuelEnabled, usesFuel, fuelTicks, fuelCap, fuelDays, isBurning, acceptsFuel, needsRefuel, fuelWanted, addFuel,
   refuelTargets, hearthFuelDays,
@@ -331,6 +331,24 @@ export function channel(s, i, colId = null) {
   setTerrain(s, i, r.here);
   if (r.here === TER.RAMP_TOP && was !== TER.RAMP_TOP) fallFrom(s, i);   // AIR falls inside setTerrain
   return { here: r.here, below };
+}
+/**
+ * Remove the up stair, up/down stair or ramp at u (v0.5.0.1; vertical.js removeResult): u becomes rough floor
+ * of its material, and the pieces above and below that would lead nowhere change with it (a down stair or ramp
+ * top over u opens to AIR, plant and constructed floor gone; items and anyone still there fall onto the new
+ * floor). u is written first so a fall lands on it. Every write is setTerrain: walk cost, regions, support,
+ * cover and skyZ, light, the fluid wake (onTileWrite) and the render patch all follow.
+ * @returns {null | { mat, ore: 0, rubble: false, depth, plan }} null when u is not an up piece
+ */
+export function removeStair(s, u) {
+  const plan = removeResult(s, u);
+  if (!plan) return null;
+  const mat = s.L.mat[u], depth = s.rt.depth ? s.rt.depth[u] : 0;
+  for (const [v, ter] of plan) {
+    if (ter === TER.AIR) { if (s.L.plant[v]) setPlant(s, v, 0, 0); if (s.L.floor[v]) setFloor(s, v, 0); }
+    setTerrain(s, v, ter);
+  }
+  return { mat, ore: 0, rubble: false, depth, plan };
 }
 /** A built floor over open air (Construction; span rules are F20/E4). The voxel becomes rough floor with `floor`. */
 export function buildFloor(s, i, floor = 0, mat = s.L.mat[i]) {

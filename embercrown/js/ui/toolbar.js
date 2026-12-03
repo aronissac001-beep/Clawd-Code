@@ -15,8 +15,9 @@
 //         paste  a copied room at the finger (rotate)                      commit on release
 //         pick   Haul, Hunt, Tame (Orders): tap a stack or an animal; the nearest colonist who
 //                does that work takes it first (the prioritise command)        commit on tap
-//         vert   Stairs, Ramp, Channel (Orders; Stage Z1, a map with levels)  Stairs: pending, Done
-//                commits (tap = a 1 x 1 stair, drag = up to 3 x 3); Ramp, Channel: commit on release
+//         vert   Stairs, Ramp, Channel, Remove stairs (Orders; Stage Z1, a map with levels)  Stairs: pending,
+//                Done commits (tap = a 1 x 1 stair, drag = up to 3 x 3); Ramp, Channel, Remove: commit on release
+//                (Remove previews only the stairs and ramps it can take, v0.5.0.1)
 // Levels (Stage Z1, EMBERCROWN-FORTRESS.md 4.4): every tool works on the view level (ctx.z(); rect.z in the
 // commands). A "Levels" chip on Mine, Carve hall and Channel opens a row of 1 | 2 | 3 | 5 levels with Down | Up
 // (Channel: down only); a change after a stroke re-applies that stroke with the new count. Stairs show their
@@ -25,7 +26,7 @@
 // On a D = 1 map no command carries z, levels or dir, so the Stage 2.9 commands are byte-identical.
 import { TILE, W, PLANE, idx, TER_MINEABLE } from '../game/core/grid.js';
 import { CANCEL_KINDS } from '../game/core/commands.js';
-import { stackPlan, stackLabel } from '../game/tools/levels.js';
+import { stackPlan, stackLabel, removable, removeMarksOn } from '../game/tools/levels.js';
 import { WORK_IDS } from '../game/core/schema.js';
 import { def, all, structDef } from '../game/core/content.js';
 import { rectOf, rectLabel, strokeCommand, undoCommand, RECT_TOOLS } from '../game/tools/rect.js';
@@ -58,13 +59,14 @@ export const VERT_TOOLS = Object.freeze({
   stairs: { name: $t('toolbar.stairs'), hint: $t('toolbar.stairsTapATile') },
   ramp: { name: $t('toolbar.ramp'), hint: $t('toolbar.rampDragOverRock') },
   channel: { name: $t('toolbar.channel'), hint: $t('toolbar.channelDragOverFloor') },
+  removestairs: { name: $t('toolbar.removeStairs'), hint: $t('toolbar.removeStairsDrag') },
 });
 /** Depth chips of the Stairs tool: [levels below or above the view level, dir]. */
 export const STAIR_DEPTHS = Object.freeze([[1, 'down'], [2, 'down'], [3, 'down'], [5, 'down'], [10, 'down'], [1, 'up'], [2, 'up'], [3, 'up']]);
 export const LEVEL_COUNTS = Object.freeze([1, 2, 3, 5]);
 /** UI memory of the level tools (never saved): the Stairs depth is remembered across sessions (4.4). */
 export const LEVEL_MEM = { stairs: { n: 1, dir: 'down' } };
-const VERT_CANCEL = ['stairs', 'ramp', 'channel'];
+const VERT_CANCEL = ['stairs', 'ramp', 'channel', 'removestairs'];
 export const presetName = (id) => { const p = def('zonePreset', id); return p ? p.name : $t('toolbar.all'); };
 
 /**
@@ -503,6 +505,15 @@ export function createTool(spec, ctx) {
     t.label = () => (t.stroke ? `${t.stroke.erase || t.mode === 'remove' ? $t('toolbar.remove2') : ''}${chan && t.lv.n > 1 ? stackLabel(stackPlan(s, t.stroke.rect, zv(), 'channel', t.lv.n, 'down')) : rectLabel(t.stroke.rect)}` : '');
     t.preview = () => (t.stroke ? { rect: t.stroke.rect, ok: !(t.stroke.erase || t.mode === 'remove') } : null);
     t.hintText = () => V.hint + (chan && t.lv.n > 1 ? ` (${t.lv.n} levels)` : '');
+    if (t.id === 'removestairs') {
+      // only the stairs and ramps this stroke can take light up (or, unmarking, the marked ones); the pending
+      // marks of the view level show while the tool is open (the piece, and the top that will open over it)
+      const unmark = () => !!(t.stroke && (t.stroke.erase || t.mode === 'remove'));
+      const tiles = () => removable(s, t.stroke.rect, zv(), unmark());
+      t.preview = () => (t.stroke ? { tiles: tiles(), ok: null } : null);
+      t.label = () => { if (!t.stroke) return ''; const n = tiles().length; return n ? `${unmark() ? $t('toolbar.remove2') : ''}${rectLabel(t.stroke.rect)} · ${$t('toolbar.removeStairsCount', { n })}` : $t('toolbar.removeStairsNone'); };
+      t.draw = (g, view) => { for (const i of removeMarksOn(s, zv())) tileBox(g, view, i, 'rgba(242,150,70,0.34)', 'rgba(255,200,140,0.95)'); };
+    }
     return t;
   }
 
