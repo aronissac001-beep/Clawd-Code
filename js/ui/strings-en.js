@@ -490,6 +490,8 @@ export const EN = Object.freeze({
   'alerts.nobodyHasCareAt': 'Nobody has Care at priority 1 or 2. Give someone the Doctor role.',
   'alerts.foodForDays': 'Food for {v1} days',
   'alerts.foodRunsOutField': 'Food runs out in {v1} days: paint a field',
+  'alerts.foodRunsOutOne': 'Food runs out in 1 day: paint a field',
+  'alerts.foodRunsOutToday': 'Food runs out today: paint a field',
   'alerts.foodFieldWhy': 'The stores are running low and no field of your own is planted. Tap to paint a grow zone: hearthroot is ready in about 6 days. Until then the band picks wild berries.',
   'aid.field': 'Starter field',
   'alerts.growCropsZonesGrow': 'Grow crops (Zones > Grow), hunt (Orders > Hunt), cook meals and keep a food store.',

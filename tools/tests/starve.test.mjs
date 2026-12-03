@@ -1,6 +1,6 @@
 // STARVE (EMBERCROWN-CITY.md 12; js/game/people/forage.js): the starter aid of a hold founded from the title. A hold
 // without s.colony.aid (old saves, bot and tool holds) never forages or drafts itself; starterAid paints the starter
-// field, arms the band and turns the aid on; low stores bring Harvest marks on wild food near the Hearth; the band
+// field, arms the band and turns the aid on; low stores bring Harvest marks on wild food near the Hearth and a cold Hearth Chop marks on trees; the band
 // drafts itself only while the player has nobody drafted. Headless, a few game hours each.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import { step } from '../../js/game/core/sim.js';
 import { stateHash } from '../../js/game/core/state.js';
 import { DESIG } from '../../js/game/core/grid.js';
 import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
-import { aidOn, starterAid, storeDays, forageSystem, forageMarks, bandDefence } from '../../js/game/people/forage.js';
+import { aidOn, starterAid, storeDays, forageSystem, forageMarks, firewoodSystem, bandDefence } from '../../js/game/people/forage.js';
 
 const hold = (seed) => { installSim({ stage: '2', reset: true }); return foundColony({ seed, name: 'Aid Hold' }); };
 const marks = (s) => { let n = 0; for (const v of s.L.desig) if (v & DESIG.HARVEST) n++; return n; };
@@ -69,4 +69,24 @@ test('starve: the band never drafts while the player has someone drafted; determ
   s.tick += 60;
   bandDefence(s);
   assert.equal(s.col.filter((c) => c.drafted).length, 0, 'and stands down');
+});
+
+test('starve: a cold Hearth with no wood in store brings Chop marks on the trees by it, capped; a fed Hearth none', () => {
+  const s = hold('AID-5');
+  const chops = () => { let n = 0; for (const v of s.L.desig) if (v & DESIG.CHOP) n++; return n; };
+  firewoodSystem(s);
+  s.tick = 41;
+  firewoodSystem(s);
+  assert.equal(chops(), 0, 'no aid, no marks');
+  starterAid(s);
+  firewoodSystem(s);
+  assert.equal(chops(), 0, 'the Hearth starts fed');
+  s.colony.hearth.fuel = 0;
+  for (const it of s.items) if (it && it.k === 'wood') it.f = 1;
+  firewoodSystem(s);
+  const n = chops();
+  assert.ok(n > 0 && n <= 6, `chop marks ${n}`);
+  firewoodSystem(s);
+  assert.equal(chops(), n, 'no more than the cap');
+  assert.equal(s.colony.aid.chopped, n);
 });

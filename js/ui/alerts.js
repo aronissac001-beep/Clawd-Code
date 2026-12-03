@@ -252,7 +252,7 @@ export const ALERT_RULES = Object.freeze([
       // STARVE: with no field of the player's own the warning comes earlier (5 days) and taps to the Grow zone tool
       const own = ownField(s);
       if (d >= (own ? 3 : 5)) return null;
-      if (!own) return { text: $t('alerts.foodRunsOutField', { v1: Math.max(0, Math.floor(d)) }), why: $t(s.colony && s.colony.aid ? 'alerts.foodFieldWhy' : 'alerts.growCropsZonesGrow'), target: { tool: { kind: 'zone', op: 'new', type: 'grow' } } };
+      if (!own) { const n = Math.max(0, Math.floor(d)); return { text: n < 1 ? $t('alerts.foodRunsOutToday') : n === 1 ? $t('alerts.foodRunsOutOne') : $t('alerts.foodRunsOutField', { v1: n }), why: s.colony && s.colony.aid ? $t('alerts.foodFieldWhy') : $t('alerts.growCropsZonesGrow'), target: { tool: { kind: 'zone', op: 'new', type: 'grow' } } }; }
       return { text: $t('alerts.foodForDays', { v1: Math.max(0, Math.floor(d)) }), why: $t('alerts.growCropsZonesGrow'), target: { open: 'stock' } };
     },
   },

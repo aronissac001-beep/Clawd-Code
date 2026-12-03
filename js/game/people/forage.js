@@ -8,6 +8,10 @@
 //                             wild herbs that feed) around the Hearth for Harvest, up to NEEDS.forage.marks open
 //                             marks in all. The marks are ordinary Harvest designations: the Grow work picks them and
 //                             the berries are stored and eaten like any raw food. The player sees and can cancel them.
+//   Firewood                  hourly, while the Hearth holds under NEEDS.forage.woodDays days of fuel and the stores
+//                             under woodN free units of its fuel kind, the band marks the trees nearest the Hearth
+//                             for Chop, up to NEEDS.forage.chop open Chop marks in all (ordinary Chop designations,
+//                             as the Mark tool makes): an untended hold whose Hearth went out froze in Deepcold.
 //   The starter field         starterAid paints one hearthroot grow zone of NEEDS.forage.field (w x h) by the Hearth
 //                             through the zone command (the same command the Zones card sends), so the first crop
 //                             comes in about when the starting stores run out. The player can move or delete it.
@@ -26,14 +30,15 @@ import { idx, inB, DESIG } from '../core/grid.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { def, registry } from '../core/content.js';
 import { applyCommand } from '../core/commands.js';
-import { plantDef } from '../world/defs.js';
+import { plantDef, isTreeCode } from '../world/defs.js';
+import { fuelSpec, hearthFuelDays, usesFuel } from '../world/fuel.js';
 import { isRipe } from '../world/plants.js';
 import { setDesig } from '../work/windex.js';
 import { setDrafted, draftVeto } from './draft.js';
 import { TILE } from '../core/grid.js';
 
 const F_ = () => { const b = registry().get('balance', 'needs'); return ((b && b.values) || {}).forage || {}; };
-const DEF = Object.freeze({ belowDays: 3, marks: 10, r: 32, perDay: 33, field: [8, 5], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25 });
+const DEF = Object.freeze({ belowDays: 3, marks: 10, r: 32, perDay: 33, field: [8, 5], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25, woodDays: 2, woodN: 12, chop: 6 });
 const P = (k) => (F_()[k] !== undefined ? F_()[k] : DEF[k]);
 
 /** Is the starter aid on for this hold? */
@@ -65,21 +70,29 @@ function wildFood(s, i) {
   const k = Object.keys(d.yield)[0], it = k && def('item', k);
   return !!(it && it.food && it.food.nutr > 0) && isRipe(s, i);
 }
-/** Open Harvest marks in the hold (any level). */
-function openMarks(s) {
-  const lists = s.rt && s.rt.idx && s.rt.idx.desig && s.rt.idx.desig.harvest;
+/** Open marks of one kind ('harvest' or 'chop') in the hold (any level). */
+function openMarks(s, key = 'harvest', bit = DESIG.HARVEST) {
+  const lists = s.rt && s.rt.idx && s.rt.idx.desig && s.rt.idx.desig[key];
   if (lists) { let n = 0; for (const l of lists) n += l ? l.length : 0; return n; }
-  let n = 0; const ds = s.L.desig; for (let i = 0; i < ds.length; i++) if (ds[i] & DESIG.HARVEST) n++; return n;
+  let n = 0; const ds = s.L.desig; for (let i = 0; i < ds.length; i++) if (ds[i] & bit) n++; return n;
 }
 /**
  * Mark up to `marks` open Harvest designations on the ripe wild food plants nearest the Hearth (ring by ring,
  * Chebyshev distance, then index order). Returns how many were marked now.
  */
 export function forageMarks(s) {
+  return ringMarks(s, P('marks') - openMarks(s), DESIG.HARVEST, (i) => wildFood(s, i));
+}
+/** Mark up to NEEDS.forage.chop open Chop designations on the trees nearest the Hearth. Returns how many now. */
+export function firewoodMarks(s) {
+  return ringMarks(s, P('chop') - openMarks(s, 'chop', DESIG.CHOP), DESIG.CHOP, (i) => isTreeCode(s.L.plant[i]));
+}
+/** Free units of fuel kind k in the hold's unforbidden stacks. */
+function storedFuel(s, k) { let n = 0; for (const it of s.items) if (it && !it.f && it.k === k && (it.holder === null || it.holder === undefined)) n += it.n; return n; }
+/** The ring scan round the Hearth: set `bit` on up to `room` tiles that pass ok (no zone, not marked or forbidden). */
+function ringMarks(s, room, bit, ok) {
   const b = hearthOf(s);
-  if (!b) return 0;
-  let room = P('marks') - openMarks(s);
-  if (room <= 0) return 0;
+  if (!b || room <= 0) return 0;
   const R = P('r'), z = b.z | 0, L = s.L;
   let n = 0;
   for (let r = 1; r <= R && room > 0; r++) {
@@ -90,8 +103,8 @@ export function forageMarks(s) {
         const i = idx(x, y, z);
         if (L.desig[i] & (DESIG.HARVEST | DESIG.FORBID | DESIG.CHOP)) continue;
         if (L.zone && L.zone[i]) continue;
-        if (!wildFood(s, i)) continue;
-        setDesig(s, i, L.desig[i] | DESIG.HARVEST);
+        if (!ok(i)) continue;
+        setDesig(s, i, L.desig[i] | bit);
         room--; n++;
       }
     }
@@ -104,6 +117,14 @@ export function forageSystem(s) {
   if (storeDays(s) >= P('belowDays')) return;
   const n = forageMarks(s);
   if (n) s.colony.aid.foraged = (s.colony.aid.foraged | 0) + n;
+}
+/** Tick system (slot 'needs'): once a game hour, on a hold with the aid, while the Hearth and the wood stores are low. */
+export function firewoodSystem(s) {
+  if (!aidOn(s) || s.tick % TICKS_PER_HOUR !== 41) return;
+  const b = hearthOf(s), f = b && usesFuel(s, b) ? fuelSpec(b) : null;
+  if (!f || hearthFuelDays(s) >= P('woodDays') || storedFuel(s, f.k) >= P('woodN')) return;
+  const n = firewoodMarks(s);
+  if (n) s.colony.aid.chopped = (s.colony.aid.chopped | 0) + n;
 }
 
 /**
