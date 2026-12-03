@@ -263,6 +263,7 @@ const FILES = [
   './js/game/threat/horde.js',
   './js/game/threat/incidents.js',
   './js/game/threat/index.js',
+  './js/game/threat/know.js',
   './js/game/threat/letters.js',
   './js/game/threat/nemesis.js',
   './js/game/threat/orders.js',

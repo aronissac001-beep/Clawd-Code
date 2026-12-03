@@ -54,6 +54,7 @@ import { didDeed } from '../people/coldeeds.js';
 import { idx } from '../core/grid.js';
 import { refusalOf, offend, diplomacyHour, installDiplomacy } from './diplomacy.js';
 import { REFUSE } from '../../data/realm/ethics.js';
+import { carrierLeft, carrierKey } from '../threat/know.js';   // City 1.2 (C1.3): the report leaves with its carrier
 
 export const VISIT = Object.freeze({ campD: 12, hamletD: 8, stayD: 1, firstD: 4, kinds: [5, 8], coins: [300, 900], envoyD: 6, gutterkinCost: 200 });
 
@@ -105,6 +106,11 @@ export function envoyOf(s) {
   return best;
 }
 
+// City 1.2 (C1.3a): coins of goods sold abroad per season, the last 4 seasons (only at st.v >= 2)
+const SEASON = (t) => Math.floor(t / (DAYS_PER_SEASON * TICKS_PER_DAY));
+function noteExport(s, c) { const r = tradeRec(s); if (!Array.isArray(r.exp)) r.exp = []; const q = SEASON(s.tick); const e = r.exp.find((x) => x[0] === q); if (e) e[1] += c; else r.exp.push([q, c]); r.exp = r.exp.filter((x) => x[0] > q - 4); }
+/** Coins of goods sold abroad over the last 4 seasons (know.js reads it for the report). */
+export function exportedValue(s) { const r = s.colony.trade; if (!r || !Array.isArray(r.exp)) return 0; const q = SEASON(s.tick); let n = 0; for (const x of r.exp) if (x[0] > q - 4) n += x[1]; return n; }
 /** K's trade record (created by the colony tick). */
 export function tradeRec(s) {
   if (!s.colony.trade) seedGoodwill(s);
@@ -248,7 +254,7 @@ export function tradeCmd(s, c) {
     return { ok: true, refused: true, step: o ? o.step : 0, reason: o ? o.why : 'the trader refuses' };
   }
   const [x, y] = dropSpot(s);
-  for (const g of c.sell || []) { takeGoods(s, g, g.n); noteTradeOut(s, g.k, g.m ?? null, g.n); /* Z2: a Keep mandate broken */ const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null)); if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n }); }
+  for (const g of c.sell || []) { if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, visitFaction(s, v)) / 10)); takeGoods(s, g, g.n); noteTradeOut(s, g.k, g.m ?? null, g.n); /* Z2: a Keep mandate broken */ const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null)); if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n }); }
   for (const g of c.buy || []) {
     let left = g.n;
     for (const e of v.stock) { if (left <= 0) break; if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m)) continue; const n = Math.min(left, e.n); e.n -= n; left -= n; spawn(s, e.k, e.m, e.q | 0, n, x, y); }
@@ -296,7 +302,7 @@ export function tradeSystem(s) {
   ensureBound(s);   // W3.3a: a realm hold's roles are bound once (no-op without a realm record)
   const rec = tradeRec(s);
   // departures
-  if (rec.visits.length) rec.visits = rec.visits.filter((v) => v.until > s.tick);
+  if (rec.visits.length) { const gone = rec.visits.filter((v) => v.until <= s.tick); rec.visits = rec.visits.filter((v) => v.until > s.tick); for (const v of gone) carrierLeft(s, carrierKey(s, visitFaction(s, v)), 'caravan', realmRec(s)); }
   // arrivals: from the realm's towns (W3.3a), else the legacy schedule
   const R = realmRec(s);
   if (R) realmArrivals(s, rec, R);

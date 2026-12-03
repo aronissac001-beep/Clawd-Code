@@ -271,7 +271,8 @@ export function checkRealmField(r) {
   if (typeof r !== 'object' || Array.isArray(r)) return ['realm not an object'];
   const errs = [], u32 = (v) => Number.isInteger(v) && v >= 0 && v <= 0xffffffff, int = Number.isInteger;
   for (const k of REALM_KEYS) if (!(k in r)) errs.push(`realm.${k} missing`);
-  for (const k of Object.keys(r)) if (!REALM_KEYS.includes(k)) errs.push(`realm.${k} not in schema`);
+  for (const k of Object.keys(r)) if (!REALM_KEYS.includes(k) && k !== 'tv') errs.push(`realm.${k} not in schema`);
+  if ('tv' in r && r.tv !== 1 && r.tv !== 2) errs.push('realm.tv');   // City 2.2 (C1.2): optional tick rules version
   if (!u32(r.wid) || !u32(r.seed)) errs.push('realm.wid / realm.seed');
   if (!Array.isArray(r.crc) || r.crc.length !== 3 || !r.crc.every(u32)) errs.push('realm.crc');
   if (!int(r.rx) || !int(r.ry) || r.rx < 0 || r.ry < 0) errs.push('realm.rx / realm.ry');

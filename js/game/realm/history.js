@@ -13,10 +13,10 @@
 // Determinism: every draw comes from the private 'history' stream (fields.js stream, re-roll index r), never s.rng;
 // civs run in id order, sites in id order, ties break by id or region index; only + - * / and integer ops
 // (tools/check-mapgen.mjs lints this file). The sim never reads the event log, so the log cap cannot change outcomes.
-import { HISTORY_GEN, HISTORY_PEOPLES, CIVKINDS, START_PEOPLE } from '../../data/realm/civkinds.js';
+import { HISTORY_GEN, HISTORY_GEN2, HISTORY_PEOPLES, CIVKINDS, START_PEOPLE } from '../../data/realm/civkinds.js';
 import { REL } from '../../data/realm/ethics.js';
 import { EVENT_TYPES, EVENT_INDEX as E, EVENT_BYTES, NONE, DEATH, WAR_OUTCOME } from '../../data/realm/events.js';
-import { CIV_COUNT, GEN } from '../../data/realm/params.js';
+import { CIV_COUNT, GEN, historyRules, settleOf } from '../../data/realm/params.js';
 import { DATA as NAMES } from '../../data/names.js';
 import { stream, gen, ri, rf, isqrt } from './fields.js';
 import { PEOPLES, fitField, ethicOf, ethicDistance, sharedHome, civName, siteName, oathOf, siteKind, rosterOf, placeCapital, SITE_KIND_INDEX } from './civs.js';
@@ -39,7 +39,12 @@ function context(realm, reroll) {
   const fit = {};
   for (const p of PEOPLES) fit[p] = fitField(realm, p);
   const evCap = G.caps.events;
+  // history v2 (CITY 2.1): a gv >= 2 world's Settlement row; null runs the v1 rules unchanged (CRC-identical records)
+  const V2 = historyRules(realm) === 2 ? HISTORY_GEN2.settle[settleOf(P)] : null;
+  let land = 0;
+  if (V2) for (let i = 0; i < N; i++) if (realm.fields.elev[i] >= realm.seaLevel) land++;
   return {
+    v2: V2, liveCap: V2 ? Math.round(V2.sites * sc * sc) : 0, land, claimed: 0,
     realm, n, N, sc, R: gen(stream('history', realm.seed, reroll)), reroll, year: 0, Y: P.history, C,
     civs: [], sites: [], figures: [], wars: [], names: new Set(), fit,
     siteAt: new Uint16Array(N), claim: new Uint8Array(N), claimD: new Uint8Array(N), claimDirty: true,
@@ -110,6 +115,7 @@ function rebuildClaims(H) {
       }
     }
   }
+  if (H.v2) { let k = 0; const e = H.realm.fields.elev, sl = H.realm.seaLevel; for (let j = 0; j < claim.length; j++) if (claim[j] && e[j] >= sl) k++; H.claimed = k; }
   H.claimDirty = false;
 }
 /**
@@ -158,18 +164,51 @@ function taintAt(H, i) {
   t += add;
   return t < 0 ? 0 : t;
 }
-/** A daughter site of s in the best free region within grow.reach (2.3 step 1), or null. */
+/** History v2 (2.1): the per-civ site cap of civ c (HISTORY_GEN2.civCap by kind, x the Settlement row's civMul). */
+export function civSiteCap(kind, row) {
+  const C = HISTORY_GEN2.civCap, base = C[kind] !== undefined && kind !== 'def' ? C[kind] : C.def;
+  return Math.round(base * row.civMul);
+}
+/** History v2: may civ c found a site now? The world's living-site cap, its own cap and the claimed-land cap (claims rebuilt). */
+function mayFound(H, c) {
+  const V = H.v2;
+  let live = 0;
+  for (let k = 0; k < H.civs.length; k++) live += H.liveN[k];
+  if (live >= H.liveCap || H.liveN[c] >= civSiteCap(H.civs[c].kind, V)) return false;
+  rebuildClaims(H);
+  return H.claimed * 100 < V.claimPct * H.land;
+}
+/** History v2: a civ that may not found grows its lowest-id living site below its fit cap by one size instead. */
+function growInstead(H, civ) {
+  const c = H.civs[civ], F = H.fit[c.people];
+  for (const t of H.sites) {
+    if (!live(t) || t.civ !== civ) continue;
+    const fit = F[t.y * H.n + t.x], cap = G.grow.capByFit[fit >= 3 ? 3 : fit | 0];
+    if (t.size >= cap) continue;
+    t.size++; t.kind = siteKind(c.people, t.size);
+    if (G.claim[t.size] !== G.claim[t.size - 1]) { H.claimDirty = true; H.gapDirty = true; }
+    log(H, E['site.grew'], civ, NONE, t.id, t.size);
+    return;
+  }
+}
+/** A daughter site of s in the best free region within grow.reach (2.3 step 1), or null. History v2: 2.1's rules. */
 function daughter(H, s) {
   if (H.sites.length >= H.siteCap) return null;
+  const V = H.v2;
+  if (V) {
+    if (s.size < V.minSize) return null;
+    if (!mayFound(H, s.civ)) { growInstead(H, s.civ); return null; }
+  }
   rebuildClaims(H);
-  const { n, siteAt, claim } = H, c = H.civs[s.civ], fit = H.fit[c.people], R = Math.max(2, Math.round(G.grow.reach * H.sc)), gp = G.grow.gap;
+  const { n, siteAt, claim } = H, c = H.civs[s.civ], fit = H.fit[c.people], R = Math.max(2, Math.round((V ? V.reach : G.grow.reach) * H.sc)), gp = V ? V.gap : G.grow.gap;
+  const wild = H.realm.fields.wild, wildMax = V ? V.wildMax : 256;
   let best = -1, bs = -1e9;
   for (let y = s.y - R; y <= s.y + R; y++) {
     if (y < 0 || y >= n) continue;
     for (let x = s.x - R; x <= s.x + R; x++) {
       if (x < 0 || x >= n) continue;
       const j = y * n + x;
-      if (!fit[j] || (claim[j] && claim[j] !== c.id + 1)) continue;
+      if (!fit[j] || (claim[j] && claim[j] !== c.id + 1) || wild[j] >= wildMax) continue;
       let crowded = false;
       for (let yy = y - gp; yy <= y + gp && !crowded; yy++) for (let xx = x - gp; xx <= x + gp; xx++) if (xx >= 0 && yy >= 0 && xx < n && yy < n && siteAt[yy * n + xx]) { crowded = true; break; }
       if (crowded || taintAt(H, j) > G.grow.taintMax) continue;
@@ -361,7 +400,7 @@ function yearStep(H, roster) {
         if (G.claim[s.size] !== G.claim[s.size - 1]) { H.claimDirty = true; H.gapDirty = true; }
         log(H, E['site.grew'], c.id, NONE, s.id, s.size);
       }
-    } else if (rf(H.R) < G.grow.daughter) daughter(H, s);
+    } else if (rf(H.R) < (H.v2 ? H.v2.daughter : G.grow.daughter)) daughter(H, s);
   }
   // 2-3. contact, grievance, war and pacts
   rebuildGaps(H);

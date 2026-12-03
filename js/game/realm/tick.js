@@ -36,6 +36,7 @@ import { EVENT_INDEX as E, NONE, DEATH } from '../../data/realm/events.js';
 import { realmRec, sitesNow, relStatic, factionOfCiv, addGoodwill, goodwill } from '../colony/factions.js';
 import { travelField } from '../colony/caravans.js';
 import { bandOf } from './biomes.js';
+import { activityPct } from '../../data/realm/params.js';
 
 export const SEASON_TICKS = DAYS_PER_SEASON * TICKS_PER_DAY;
 const G = HISTORY_GEN;
@@ -55,7 +56,29 @@ export const TICK = Object.freeze({
   renown: { perKnown: 1, max: 3, ceiling: 50 },
   deedMax: 3,        // deed rows of one kind a season
   deedPer: 2, deedCap: 4,   // goodwill per ethic point a deed moves, capped per deed
+  /**
+   * Realm tick rules v2 (EMBERCROWN-CITY.md 2.2, H8; s.realm.tv 2). battle / battleYear: a war's battle chance a
+   * season (near) / a coarse yearly step; warDiv / warDivYear: the yearly war chance is divided by these (near: a
+   * season; coarse: the yearly step); outcome: a lost battle's taken / razed / tribute weights (tribute ends the war:
+   * the loser pays; the vassal pact row is C6.8's); one war takes or razes at most one site (then it ends); a civ
+   * holding sharePct % of the living sites takes no more (that battle ends in tribute); rebel: permille a season that
+   * a site taken since embark, whose people differ from its taker's, frees itself back to its record civ (10 % a
+   * year). World activity (params.js ACTIVITY) scales the war start and battle chances.
+   */
+  v2: Object.freeze({ battle: 200, battleYear: 460, warDiv: 8, warDivYear: 2, outcome: Object.freeze({ taken: 15, razed: 20, tribute: 65 }), sharePct: 20, rebel: 25 }),
 });
+/** The realm tick rules of a hold: 2 when s.realm.tv >= 2 (2.2), else 1 (absent on every hold before C1). */
+export const realmTv = (sr) => (sr && (sr.tv | 0) >= 2 ? 2 : 1);
+/**
+ * Sub-record migration realm.tv 1 -> 2 (CITY 10.2; idempotent): only the future ticks change (the world keeps the
+ * sites its history made). Returns true when it changed s. Called from the migration list once ARRIVALS is on (C1.6 / C1.9)
+ * and by setup for a new hold then; never while the flag is off (the legacy-hash rule).
+ */
+export function upgradeRealmTv(s) {
+  if (!s || !s.realm || realmTv(s.realm) === 2) return false;
+  s.realm.tv = 2;
+  return true;
+}
 
 /** Negative ev row types (the tick's own; >= 0 is EVENT_TYPES). Append-only: saved in s.realm.ev. */
 export const HOLD_EV = Object.freeze({ summary: -1, base: -2, artifact: -3, siege: -4, beast: -5 });
@@ -115,7 +138,8 @@ function context(s, R, T = s.tick, sr = s.realm) {
     if (tf[x.y * n + x.x] <= TICK.news) reach[x.civ] = 1;
   }
   const alive = (c) => civs[c] && civs[c].fell === null && liveN[c] > 0;
-  return { s, R, sr, n, sc, Y, q, day: dayOf(T), seed: sr.seed >>> 0, sites, civs, C, tf, liveN, near, reach, alive, ...warsNow(s, R), out: { rumours: 0, deeds: 0 } };
+  const V2 = realmTv(sr) === 2 ? TICK.v2 : null;
+  return { v2: V2, act: V2 ? activityPct(sr.params) : 100, s, R, sr, n, sc, Y, q, day: dayOf(T), seed: sr.seed >>> 0, sites, civs, C, tf, liveN, near, reach, alive, ...warsNow(s, R), out: { rumours: 0, deeds: 0 } };
 }
 const roll = (X, ...k) => hash32(X.seed, X.Y, X.q, ...k) >>> 0;
 const pm = (X, ...k) => roll(X, ...k) % 1000;
@@ -180,14 +204,47 @@ function battle(X, w) {
   const win = sa > sd ? att : def, lose = win === att ? def : att, lost = win === att ? target : src;
   const close = siteNear(X, target) || siteNear(X, src);
   if (close) push(X, E['war.battle'], win, lose, target.id, -1);
-  const O = G.war.outcome, r = roll(X, 'out', w.a, w.b) % (O.taken + O.razed + O.tribute);
-  if (r >= O.taken + O.razed) { if (close) push(X, E['civ.tribute'], lose, win, lost.id, -1); return; }
+  const V = X.v2, O = V ? V.outcome : G.war.outcome;
+  let r = roll(X, 'out', w.a, w.b) % (O.taken + O.razed + O.tribute);
+  if (V && r < O.taken) {   // tv 2: a civ at its share of the living sites takes no more
+    let all = 0;
+    for (let c = 0; c < X.C; c++) all += X.liveN[c];
+    if ((X.liveN[win] + 1) * 100 > V.sharePct * all) r = O.taken + O.razed;
+  }
+  if (r >= O.taken + O.razed) {
+    if (close) push(X, E['civ.tribute'], lose, win, lost.id, -1);
+    if (V) endWar(X, w);   // tv 2: tribute ends the war
+    return;
+  }
   X.liveN[lose]--;
   if (r < O.taken) { setSite(X, lost, win, lost.size > 0 ? lost.size - 1 : 0); X.liveN[win]++; if (siteNear(X, lost)) push(X, E['site.taken'], win, lose, lost.id, -1); }
   else { setSite(X, lost, null, lost.size); if (siteNear(X, lost)) push(X, E['site.razed'], win, lose, lost.id, -1); }
   if (X.liveN[lose] <= 0) {
     if (X.reach[lose] || siteNear(X, lost)) push(X, E['civ.fell'], lose, win, lost.id, 0);
     for (const o of [...X.open.values()]) if (o.a === lose || o.b === lose) endWar(X, o, false);
+  }
+  if (V && w.ended === null) endWar(X, w);   // tv 2: one site per war
+}
+/**
+ * tv 2 rebellion (2.2): a site taken since embark (its owner now differs from the record's), whose people differ
+ * from its taker's and whose record civ has not fallen in history, frees itself back to that civ at TICK.v2.rebel
+ * permille a season. Sites in id order; one hash draw each.
+ */
+function rebelStep(X) {
+  const V = X.v2;
+  if (!V) return;
+  const rec = X.R.tables.sites;
+  for (const t of X.sites) {
+    const r0 = rec[t.id];
+    if (!r0 || t.civ === null || r0.razed !== null || r0.civ === null || r0.civ === t.civ) continue;
+    const was = X.civs[r0.civ], now = X.civs[t.civ];
+    if (!was || !now || was.fell !== null || was.people === now.people) continue;
+    if (pm(X, 'rebel', t.id) >= V.rebel) continue;
+    const from = t.civ;
+    X.liveN[from]--; X.liveN[r0.civ]++;
+    setSite(X, t, r0.civ, t.size);
+    if (siteNear(X, t)) push(X, E['site.taken'], r0.civ, from, t.id, -1);
+    if (X.liveN[from] <= 0) for (const o of [...X.open.values()]) if (o.a === from || o.b === from) endWar(X, o, false);
   }
 }
 
@@ -234,7 +291,8 @@ function warsStep(X, lo = 0, hi = X.C) {
       const key = `${a}:${b}`, w = X.open.get(key);
       if (w) {
         if (X.Y - w.began >= G.war.lenMin && pm(X, 'end', a, b) < (full ? TICK.end : TICK.endYear)) { endWar(X, w); continue; }
-        if (pm(X, 'battle', a, b) < (full ? TICK.battle : TICK.battleYear)) battle(X, w);
+        const bc = X.v2 ? Math.floor(((full ? X.v2.battle : X.v2.battleYear) * X.act) / 100) : full ? TICK.battle : TICK.battleYear;
+        if (pm(X, 'battle', a, b) < bc) battle(X, w);
         continue;
       }
       // pure tests, the cheapest first (the gap is measured last; the order does not change the outcome)
@@ -246,7 +304,8 @@ function warsStep(X, lo = 0, hi = X.C) {
       const ka = (AGGR[civs[a].kind] | 0) + (AGGR[civs[b].kind] | 0);
       // history's yearly chance (-rel / perRel) * (1 + ka / 2), in permille; a quarter of it a season
       const yearly = Math.floor((-rel * 1000 * (2 + ka)) / (2 * G.war.perRel));
-      if (pm(X, 'war', a, b) < (full ? Math.floor(yearly / 4) : yearly)) declare(X, a, b);
+      const wc = X.v2 ? Math.floor((Math.floor(yearly / (full ? X.v2.warDiv : X.v2.warDivYear)) * X.act) / 100) : full ? Math.floor(yearly / 4) : yearly;
+      if (pm(X, 'war', a, b) < wc) declare(X, a, b);
     }
   }
 }
@@ -334,6 +393,7 @@ export function capDeltas(sr) {
 export function seasonStep(s, R) {
   const X = context(s, R);
   warsStep(X);
+  rebelStep(X);
   deathsStep(X);
   deedsStep(X);
   renownStep(X);
@@ -353,7 +413,7 @@ export function seasonStep(s, R) {
 // tick still see the whole step).
 export const PREP_TICKS = 8;
 const plans = new WeakMap();
-const sigOf = (sr) => JSON.stringify([sr.sites, sr.wars, sr.dead, sr.year | 0, sr.wid, sr.rx, sr.ry, sr.seed, sr.embarkYear]);
+const sigOf = (sr) => JSON.stringify([sr.sites, sr.wars, sr.dead, sr.year | 0, sr.wid, sr.rx, sr.ry, sr.seed, sr.embarkYear, realmTv(sr), activityPct(sr.params)]);
 const copyRows = (a) => (Array.isArray(a) ? a.map((r) => (Array.isArray(r) ? r.slice() : r)) : []);
 const replaceAll = (to, from) => { to.length = 0; for (const x of from) to.push(x); };
 /** Prep stage k (0 .. PREP_TICKS - 1) of the step that runs at tick T0. */
@@ -361,7 +421,7 @@ function prepStage(s, R, T0, k) {
   let P = plans.get(s);
   if (k === 0) {
     const sr = s.realm, y = yearAt(sr, T0);
-    const sh = { wid: sr.wid, seed: sr.seed, rx: sr.rx, ry: sr.ry, embarkYear: sr.embarkYear, year: y > (sr.year | 0) ? y : sr.year | 0, sites: copyRows(sr.sites), wars: copyRows(sr.wars), dead: Array.isArray(sr.dead) ? sr.dead.slice() : [], ev: [] };
+    const sh = { tv: sr.tv, params: sr.params, wid: sr.wid, seed: sr.seed, rx: sr.rx, ry: sr.ry, embarkYear: sr.embarkYear, year: y > (sr.year | 0) ? y : sr.year | 0, sites: copyRows(sr.sites), wars: copyRows(sr.wars), dead: Array.isArray(sr.dead) ? sr.dead.slice() : [], ev: [] };
     P = { T0, R, sig: sigOf(sr), X: context(s, R, T0, sh), next: 1 };
     plans.set(s, P);
     return;
@@ -370,7 +430,7 @@ function prepStage(s, R, T0, k) {
   P.next = k + 1;
   const X = P.X, W = PREP_TICKS - 3;   // stages 1 .. W: the wars (the civs in W even runs); W + 1: the deaths
   if (k <= W) warsStep(X, Math.floor(((k - 1) * X.C) / W), Math.floor((k * X.C) / W));
-  else if (k === W + 1) { deathsStep(X); P.ready = true; }
+  else if (k === W + 1) { rebelStep(X); deathsStep(X); P.ready = true; }
 }
 
 /**
