@@ -160,7 +160,7 @@ export const COMMANDS = Object.freeze({
   cancelRect: { fields: { rect, kinds: (v) => (Array.isArray(v) && v.length && v.every((k) => CANCEL_KINDS.includes(k)) ? null : `kinds must be from ${CANCEL_KINDS.join(', ')}`) } },
   place: { fields: { def: id('structure'), x: int(0, 65535), y: int(0, 65535), z: level, rot: oneOf(ROTS), mat: opt(id('material')) }, rule: (c) => (tileXY(c.x, c.y) ? null : 'off the map') },
   placeLine: { fields: { def: id('structure'), path: linePath, mat: opt(id('material')) } },
-  stamp: { fields: { kind: id('stamp'), rect, wallMat: opt(id('material')), floorMat: opt(id('material')), door: opt(tile), furnish: bool, bench: opt(id('structure')) } },
+  stamp: { fields: { kind: id('stamp'), rect, wallMat: opt(id('material')), floorMat: opt(id('material')), door: opt(tile), furnish: bool, bench: opt(id('structure')), doorSide: opt(oneOf(['N', 'E', 'S', 'W'])), layout: opt(oneOf(['sym'])) } },
   carve: { fields: { rect, pattern: oneOf(CARVE_PATTERNS), smooth: bool, levels: opt(int(1, 10)), dir: opt(oneOf(['down', 'up'])) }, rule: levelsIn },
   copyRoom: { fields: { roomId: int(1, 65535) } },
   paste: { fields: { templateId: nonNegId, x: int(0, 65535), y: int(0, 65535), z: level, rot: oneOf(ROTS) }, rule: (c) => (tileXY(c.x, c.y) ? null : 'off the map') },

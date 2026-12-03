@@ -65,18 +65,19 @@ export const DATA = {
     { id: 'grand', name: 'Grand', min: 90 },
     { id: 'majestic', name: 'Majestic', min: 130 },
   ],
+  // lights (v0.5.0.2): pairs of sconces a symmetric layout ('sym' stamps only) hangs on the side walls
   stamp: [
     { id: 'bedroom', name: 'Bedroom', room: 'bedroom', minSize: 3, furnish: [{ def: 'bed' }] },
-    { id: 'workshop', name: 'Workshop', room: 'workshop', minSize: 3, bench: true, furnish: [] },
+    { id: 'workshop', name: 'Workshop', room: 'workshop', minSize: 3, bench: true, furnish: [], lights: 1 },
     { id: 'store', name: 'Store', room: 'hall', minSize: 3, preset: 'all', furnish: [{ def: 'stockpile' }] },
     { id: 'plain', name: 'Plain room', room: 'hall', minSize: 3, furnish: [] },
     // Stage 2
-    { id: 'dining', name: 'Dining hall', room: 'dining', minSize: 4, furnish: [{ def: 'table', per: 12 }, { def: 'chair', per: 6 }], stage: '2' },
+    { id: 'dining', name: 'Dining hall', room: 'dining', minSize: 4, furnish: [{ def: 'table', per: 12 }, { def: 'chair', per: 6 }], lights: 1, stage: '2' },
     { id: 'kitchen', name: 'Kitchen', room: 'kitchen', minSize: 3, furnish: [{ def: 'campfire' }], stage: '2' },
-    { id: 'barracks', name: 'Barracks', room: 'barracks', minSize: 4, furnish: [{ def: 'bunk', per: 8 }], stage: '2' },
+    { id: 'barracks', name: 'Barracks', room: 'barracks', minSize: 4, furnish: [{ def: 'bunk', per: 8 }], lights: 1, stage: '2' },
     { id: 'storeroom', name: 'Storeroom', room: 'storeroom', minSize: 3, preset: 'all', furnish: [{ def: 'stockpile' }, { def: 'shelf', per: 6 }], stage: '2' },
     { id: 'foodstore', name: 'Food store', room: 'storeroom', minSize: 3, preset: 'store', furnish: [{ def: 'stockpile' }], stage: '2' },
-    { id: 'infirmary', name: 'Infirmary', room: 'infirmary', minSize: 4, furnish: [{ def: 'infirmary', per: 8 }], stage: '2' },
+    { id: 'infirmary', name: 'Infirmary', room: 'infirmary', minSize: 4, furnish: [{ def: 'infirmary', per: 8 }], lights: 1, stage: '2' },
     { id: 'cellar', name: 'Cellar', room: 'cellar', minSize: 3, furnish: [{ def: 'cask', per: 4 }], stage: '2' },
     { id: 'shrine', name: 'Shrine room', room: 'temple', minSize: 3, furnish: [{ def: 'shrine' }], stage: '2' },
   ],
