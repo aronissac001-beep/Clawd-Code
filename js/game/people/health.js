@@ -310,9 +310,9 @@ function nearHearth(s, col, lvl, r) {
   const i = colTileOf(col);
   return Math.max(Math.abs((i % W_) - hb.x - 1), Math.abs(((i / W_) | 0) - hb.y - 1)) <= r;
 }
-/** STARVE (people/forage.js): on a hold with the starter aid, ground rest by a lit Hearth eases the taint as a bed does, and awake by it the taint spreads at half speed. */
-/** STARVE: on an aid hold the taint does not spread in one who lies still (downed, or in an extreme break). */
+/** STARVE (people/forage.js), aid holds only: the taint does not spread in one who lies still (downed, or in an extreme break). */
 const still = (s, col) => !!(s.colony.aid && s.colony.aid.v >= 1) && (col.hp.down || (col.breakState && col.breakState.sev === 'extreme'));
+/** STARVE, aid holds only: ground rest by the Hearth eases the taint as a bed does, and awake by it the taint spreads at half speed. */
 const fireside = (s, col) => !!(s.colony.aid && s.colony.aid.v >= 1) && nearHearth(s, col, 1, H2().taintRestR);
 /** One Stage 2 health step for a colonist (true when they died in it). */
 function stage2Health(s, col, every, t0, t1) {

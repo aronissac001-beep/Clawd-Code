@@ -90,3 +90,29 @@ test('starve: a cold Hearth with no wood in store brings Chop marks on the trees
   assert.equal(chops(), n, 'no more than the cap');
   assert.equal(s.colony.aid.chopped, n);
 });
+
+test('starve: with no field of the player\'s own the food alert comes at 5 days, says paint a field and arms the Grow tool', async () => {
+  const { ALERT_RULES } = await import('../../js/ui/alerts.js');
+  const { GUIDE_STEPS } = await import('../../js/ui/guide.js');
+  const { TICKS_PER_DAY } = await import('../../js/game/core/time.js');
+  const { foodDays } = await import('../../js/data/advice.js');
+  const rule = ALERT_RULES.find((r) => r.id === 'food'), grow = GUIDE_STEPS.find((g) => g.id === 'grow');
+  const s = hold('AID-6');
+  starterAid(s, { name: 'Starter field' });
+  s.tick = TICKS_PER_DAY + 1;
+  assert.equal(grow.done(s), false, 'the starter field does not count as the player\'s field');
+  // trim the stores to about 4 days: under the 5-day line of an aid hold without a field of its own
+  let guard = 0;
+  while (foodDays(s) >= 4.5 && guard++ < 1000) { const it = s.items.find((x) => x && !x.f && /meal|hearthroot|berries|ration|grain/.test(x.k)); if (!it) break; it.f = 1; }
+  const d = foodDays(s);
+  assert.ok(d < 5 && d >= 1, `stores trimmed to ${d.toFixed(1)} days`);
+  {
+    const a = rule.test(s);
+    assert.ok(a, `alert at ${d.toFixed(1)} days`);
+    assert.match(a.text, /Food runs out (in \d+ days?|today): paint a field/);
+    assert.deepEqual(a.target, { tool: { kind: 'zone', op: 'new', type: 'grow' } });
+  }
+  emptyStores(s);
+  const a0 = rule.test(s);
+  assert.ok(a0 && /paint a field/.test(a0.text));
+});
