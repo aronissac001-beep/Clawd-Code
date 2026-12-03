@@ -31,8 +31,9 @@ export const NEEDS = {
   // stored food (perDay points a colonist) the band marks up to `marks` ripe wild food plants within r tiles of the
   // Hearth for Harvest; the starter field is field[0] x field[1] hearthroot; each of the band starts with `arms`
   // (kind, material, quality) and drafts itself when a hostile is within draftR tiles (stands down past standR, every
-  // `every` ticks; below hurtBlood % blood a drafted one stands down); a downed one binds a wound every bindH hours.
-  forage: { belowDays: 3, marks: 10, r: 32, perDay: 33, field: [8, 5], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15 },
+  // `every` ticks; below hurtBlood % blood or at taintMax % taint a drafted one stands down, and neither drafts);
+  // a downed one binds a wound every bindH hours.
+  forage: { belowDays: 3, marks: 10, r: 32, perDay: 33, field: [8, 5], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25 },
   // Sleep (4.4): rest restored per game hour in a bed (x bed quality later); the ground gives groundPct of it.
   // Colonists wake when rested (wakeAt) outside sleep hours, or full; collapse where they stand at 0.
   sleep: { perHour: 13, groundPct: 60, wakeAt: 90, bedSearchR: 60 },

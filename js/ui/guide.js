@@ -21,6 +21,7 @@ import { DESIG, D, zS, PLANE, TER } from '../game/core/grid.js';
 import { vdigList, VD } from '../game/work/vdig.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
 import { t as $t } from './strings.js';
+import { foodDays } from '../data/advice.js';
 
 const warned = (s) => s.st.queue.some((e) => e.stage !== 'queued') || s.raids.length > 0 || s.st.history.some((x) => x.cat === 'major');
 const close = (s) => s.st.queue.some((e) => e.stage === 'imminent') || s.raids.some((r) => r.stage === 'active' || r.stage === 'retreat') || s.st.history.some((x) => x.cat === 'major');
@@ -88,6 +89,9 @@ function stockBelow(s) {
 const built = (d) => (s) => s.bld.some((b) => b && b.def === d);
 /** A grow zone the player painted (STARVE: the starter field of people/forage.js does not count, so the step still teaches fields). */
 const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field | 0 : 0; return s.zones.some((z) => z.type === 'grow' && z.id !== sf); };
+/** STARVE: stores under 5 days and no field of the player's own: the field step (grow, or the coach's food) comes first. */
+const foodFirst = (s) => { if (s.tick < TICKS_PER_DAY || ownField(s)) return false; try { return foodDays(s) < 5; } catch (_) { return false; } };
+const pick = (s, steps, ok) => { const f = foodFirst(s) && steps.find((g) => (g.id === 'grow' || g.id === 'food') && ok(g)); return f || steps.find(ok); };
 export function coachSteps(deep = true) {
   const P = (done, tool) => ({ done, go: { tool } });
   const rows = [
@@ -171,7 +175,7 @@ export function mountGuide(root, ctx) {
 
   function render() {
     if (six) { render6(); return; }
-    const step = GUIDE_STEPS.find((g) => !st.done.includes(g.id) && ready(g));
+    const step = pick(s, GUIDE_STEPS, (g) => !st.done.includes(g.id) && ready(g));
     const waiting = !step && GUIDE_STEPS.some((g) => !st.done.includes(g.id));
     const key = st.off ? 'off' : (step ? step.id : waiting ? (warned(s) ? 'wait2' : 'wait') : 'end') + (st.small ? ':s' : '');
     if (key === shown) return;
@@ -210,7 +214,7 @@ export function mountGuide(root, ctx) {
   }
   /** The 6-step card (8.8): "n/6" and the title with the fold button, then the line and "Show me". */
   function render6() {
-    const step = GUIDE_STEPS.find((g) => !st.done.includes(g.id));
+    const step = pick(s, GUIDE_STEPS, (g) => !st.done.includes(g.id));
     const key = st.off ? 'off' : (step ? step.id + ':' + st.done.length : 'end') + (st.small ? ':s' : '');
     if (key === shown) return;
     shown = key;

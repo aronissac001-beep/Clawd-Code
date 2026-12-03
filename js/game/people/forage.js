@@ -33,7 +33,7 @@ import { setDrafted, draftVeto } from './draft.js';
 import { TILE } from '../core/grid.js';
 
 const F_ = () => { const b = registry().get('balance', 'needs'); return ((b && b.values) || {}).forage || {}; };
-const DEF = Object.freeze({ belowDays: 3, marks: 10, r: 32, perDay: 33, field: [8, 5], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15 });
+const DEF = Object.freeze({ belowDays: 3, marks: 10, r: 32, perDay: 33, field: [8, 5], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25 });
 const P = (k) => (F_()[k] !== undefined ? F_()[k] : DEF[k]);
 
 /** Is the starter aid on for this hold? */
@@ -153,8 +153,14 @@ function foeNear(s, b, r) {
   }
   return null;
 }
-/** Not fit to be drafted (a drafted one stands down only when low on blood: turning away mid-fight costs more). */
-const unfit = (c) => c.hp.blood < P('hurtBlood') * 100 || (c.hp.taint | 0) > 0 || !!c.hp.illness || c.hp.wounds.some((w) => (w.infected | 0) > 0 || (w.tended === 0 && w.bleed > 0 && w.dmg >= 4));
+/**
+ * Not fit to be drafted: down, low on blood, badly ill, or tainted past NEEDS.forage.taintMax % (the taint spreads
+ * about a third a day in one who is up, and falls only at rest: a band that stood guard all day against a lurking
+ * husk turned). A bite or an infected wound does not keep one in bed while a beast is at the door (the headless
+ * runs: wolves killed a bitten band resting in its beds). A drafted one stands down when low on blood or tainted.
+ */
+const tainted = (c) => (c.hp.taint | 0) >= P('taintMax') * 100;
+const unfit = (c) => c.hp.blood < P('hurtBlood') * 100 || c.hp.down || tainted(c) || (!!c.hp.illness && (c.hp.illness.sev | 0) >= 2000);
 /** Tick system (slot 'needs'): every NEEDS.forage.every ticks on a hold with the aid. */
 export function bandDefence(s) {
   if (!aidOn(s) || s.tick % P('every') !== 11) return;
@@ -169,7 +175,7 @@ export function bandDefence(s) {
   }
   for (let k = mine.length - 1; k >= 0; k--) {
     const c = s.col.find((x) => x && x.id === mine[k]);
-    if (c && (c.hp.down || c.hp.blood < P('hurtBlood') * 100)) { setDrafted(s, c, false); mine.splice(k, 1); }
+    if (c && (c.hp.down || c.hp.blood < P('hurtBlood') * 100 || tainted(c))) { setDrafted(s, c, false); mine.splice(k, 1); }
   }
   const add = [];
   for (const c of s.col) if (c && !c.drafted && !c.hp.dead && !draftVeto(s, c) && !unfit(c)) add.push(c.id);
