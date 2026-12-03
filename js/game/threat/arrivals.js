@@ -58,7 +58,11 @@ const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 const ORDER = ['great_siege', 'siege', 'raid', 'thieves'];
 
 /** The difficulty row (1.6) of the hold. */
-export const difficultyOf = (s) => DIFFICULTY[(s.colony && s.colony.difficulty) || 'steadfast'] || DIFFICULTY.steadfast;
+export const difficultyOf = (s) => {
+  const own = DIFFICULTY[(s.colony && s.colony.difficulty) || 'steadfast'] || DIFFICULTY.steadfast;
+  const o = s.st && Array.isArray(s.st.diff) ? s.st.diff : null;   // a migrated Long Night hold (migrate-st.js)
+  return o && DIFFICULTY[o[0]] ? { ...DIFFICULTY[o[0]], hostPct: (DIFFICULTY[o[1]] || own).hostPct } : own;
+};
 
 // ---- the rule (pure) ---------------------------------------------------------------------------------------------
 /**

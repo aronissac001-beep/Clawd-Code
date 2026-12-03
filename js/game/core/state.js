@@ -11,6 +11,7 @@ import {
 import { v4to5 } from './migrate5.js';
 import { legacyChoices, settleChoice, settledChronEntry } from '../people/perklegacy.js';
 import { allocRt, registerRebuild, rebuilderOf, RT_KEYS, RT, savedKeys } from './rtcontract.js';
+import * as BUILD_FLAGS from './flags.js';
 
 /**
  * Ordered migrations (11.5): migrations[k] turns the ENTITIES section of a stateVersion k+1 save (the
@@ -143,6 +144,35 @@ export function migrate(ent, from) {
     ent = fn(ent);
   }
   return ent;
+}
+
+// ---- Sub-record migrations (EMBERCROWN-CITY.md 10.2, H30; step C1.6) -------------------------------------------
+// They run AFTER the state chain, on the BUILT state (s, with s.rt and, for a realm hold, s.rt.realm when the loader
+// has it), each idempotent: st.v 1 -> 2 (threat/migrate-st.js), realm.tv 1 -> 2, and later rules 1 -> 2 (C2). Each row
+// names the module flag (flags.js, H31) that turns it on; while the flag is off the row never runs, so a legacy hold
+// hashes as before (12.1). Rows register themselves (registerSubMigration) when their module is imported, so this file
+// imports no sim module; the loader calls runSubMigrations(s) once the hold and its world record are in place.
+const SUB_MIGRATIONS = [];
+/** Register a sub-record migration: id, fn(s) -> true when it changed s, flag (a flags.js name), order (ascending). */
+export function registerSubMigration(id, fn, { flag, order = 100 } = {}) {
+  const k = SUB_MIGRATIONS.findIndex((m) => m.id === id);
+  const row = Object.freeze({ id, fn, flag: flag || null, order });
+  if (k >= 0) SUB_MIGRATIONS[k] = row; else SUB_MIGRATIONS.push(row);
+  SUB_MIGRATIONS.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+/** The registered rows in run order: [{ id, flag, order }]. */
+export const subMigrations = () => SUB_MIGRATIONS.map(({ id, flag, order }) => ({ id, flag, order }));
+/**
+ * Run every registered sub-record migration whose flag is on, in order. `flags`: overrides by name ({ ARRIVALS: true }:
+ * tests, the bench and the ?arrivals=1 debug URL); a name missing there reads flags.js. Returns the ids that changed s.
+ */
+export function runSubMigrations(s, { flags = {}, built = BUILD_FLAGS } = {}) {
+  const out = [];
+  for (const m of SUB_MIGRATIONS) {
+    const on = !m.flag || (flags[m.flag] !== undefined ? flags[m.flag] === true : built[m.flag] === true);
+    if (on && m.fn(s) === true) out.push(m.id);
+  }
+  return out;
 }
 
 /**

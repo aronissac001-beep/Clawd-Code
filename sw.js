@@ -268,6 +268,7 @@ const FILES = [
   './js/game/threat/know.js',
   './js/game/threat/ladder.js',
   './js/game/threat/letters.js',
+  './js/game/threat/migrate-st.js',
   './js/game/threat/nemesis.js',
   './js/game/threat/orders.js',
   './js/game/threat/raiders.js',
