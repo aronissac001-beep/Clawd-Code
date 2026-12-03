@@ -29,6 +29,8 @@ import { roomInfo } from '../game/world/rooms.js';
 import { gateMode, mechState, linksOf } from '../game/world/mechanisms.js';
 import { WORK_IDS as WIDS } from '../game/core/schema.js';
 import { stairDirs } from '../game/tools/levels.js';
+import { removeTarget } from '../game/world/vertical.js';
+import { vdigAt, VD } from '../game/work/vdig.js';
 import { levelName } from './levels.js';
 
 /** "Bedroom, Fine" for the room at tile i (B's roomInfo), or null. */
@@ -230,6 +232,9 @@ function peekBody(ctx, sel) {
   const sub = [];
   if (s.L.desig[i] & DESIG.MINE) sub.push($t('peek.markedForMining'));
   if (s.L.desig[i] & DESIG.CHOP) sub.push($t('peek.markedToChop'));
+  // v0.5.0.1: a stair or ramp (or the down stair or ramp top over one) can be removed
+  const rmU = ctx.deep ? removeTarget(s, i) : -1, rmMarked = rmU >= 0 && vdigAt(s, rmU) === VD.REMOVE;
+  if (rmMarked) sub.push($t('peek.markedToRemove'));
   if (burning(s, i)) sub.unshift($t('peek.onFire2'));
   if (rid) { const rw = roomWord(s, i); sub.push(rw ? $t('peek.tiles', { rw, v1: roomSize(s, rid) }) : $t('peek.roomOfTiles', { v1: roomSize(s, rid) })); }
   const fd = s.L.floor[i] ? floorDefOf(s.L.floor[i]) : null;
@@ -243,6 +248,7 @@ function peekBody(ctx, sel) {
     const dirs = stairDirs(s, i), z0 = ctx.z();
     if (dirs.up) acts.push([$t('peek.goUp'), () => ctx.setLevel(z0 + 1), 'go-up']);
     if (dirs.down) acts.push([$t('peek.goDown'), () => ctx.setLevel(z0 - 1), 'go-down']);
+    if (rmU >= 0) acts.push([rmMarked ? $t('peek.unmark') : $t('peek.removeStair'), () => ctx.send({ t: 'designate', kind: 'removestairs', rect: one, add: !rmMarked }, rmMarked ? $t('peek.removeMarkCleared') : $t('peek.markedToRemove2')), 'remove-stair']);
   }
   if (rock) {
     const marked = (s.L.desig[i] & DESIG.MINE) !== 0;

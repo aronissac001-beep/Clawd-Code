@@ -219,10 +219,11 @@ export const LEVEL_ORDERS = Object.freeze([
   { id: 'stairs', label: $t('architect.stairs'), icon: 'up', tool: { kind: 'vert', id: 'stairs' } },
   { id: 'ramp', label: $t('architect.ramp'), icon: 'region', tool: { kind: 'vert', id: 'ramp' } },
   { id: 'channel', label: $t('architect.channel'), icon: 'pick', tool: { kind: 'vert', id: 'channel' } },
+  { id: 'removestairs', label: $t('architect.removeStairs'), icon: 'minus', tool: { kind: 'vert', id: 'removestairs' } },
 ]);
-/** The Orders list for this colony: with levels, Stairs beside Mine (first row, both orientations), then Carve hall, Channel, Ramp. */
-export const ordersFor = (deep) => (deep ? [ORDERS[0], LEVEL_ORDERS[0], ORDERS[1], LEVEL_ORDERS[2], LEVEL_ORDERS[1], ...ORDERS.slice(2)] : ORDERS);
-const ORDER_SUB = { stairs: $t('architect.tapAStairDown'), ramp: $t('architect.joinsALevelTo'), channel: $t('architect.opensAFloorTo'), mine: $t('architect.dragOverRock'), carve: $t('architect.aHallWithIts'), chop: $t('architect.dragOverTrees'), harvest: $t('architect.ripeCropsAndWild'), haul: $t('architect.tapAStackCarried'),
+/** The Orders list for this colony: with levels, Stairs beside Mine (first row, both orientations), then Carve hall, Channel, Ramp, Remove stairs. */
+export const ordersFor = (deep) => (deep ? [ORDERS[0], LEVEL_ORDERS[0], ORDERS[1], LEVEL_ORDERS[2], LEVEL_ORDERS[1], LEVEL_ORDERS[3], ...ORDERS.slice(2)] : ORDERS);
+const ORDER_SUB = { stairs: $t('architect.tapAStairDown'), ramp: $t('architect.joinsALevelTo'), channel: $t('architect.opensAFloorTo'), removestairs: $t('architect.stairOrRampTo'), mine: $t('architect.dragOverRock'), carve: $t('architect.aHallWithIts'), chop: $t('architect.dragOverTrees'), harvest: $t('architect.ripeCropsAndWild'), haul: $t('architect.tapAStackCarried'),
   hunt: $t('architect.tapAnAnimalMeat'), tame: $t('architect.tapAnAnimalInto'), smooth: $t('architect.smoothStoneWallsAnd'), cancel: $t('architect.clearMarksAndPlans'),
   deconstruct: $t('architect.takeStructuresDown'), forbid: $t('architect.keepItemsUntouched') };
 const ORDER_LATER = { harvest: $t('architect.comesWithFarming'), hunt: $t('architect.comesWithAnimals'), tame: $t('architect.comesWithAnimals'), smooth: $t('architect.comesWithStoneworking') };

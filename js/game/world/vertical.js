@@ -80,6 +80,45 @@ export function channelResult(s, i) {
   return TER_MINEABLE[b] === 1 ? { here: TER.RAMP_TOP, below: TER.RAMP } : { here: TER.AIR, below: null };
 }
 
+// ---- Remove stairs and ramps (v0.5.0.1) -------------------------------------------------------------
+/** An "up" piece a Remove mark takes away: an up stair, an up/down stair or a ramp. */
+export const isUpPiece = (t) => t === TER.STAIR_U || t === TER.STAIR_UD || t === TER.RAMP;
+/**
+ * The voxel a Remove mark on voxel i lands on: i itself when it is an up stair, up/down stair or ramp; the
+ * piece under a down stair or ramp top (marking the top of a pair removes the pair); else -1.
+ */
+export function removeTarget(s, i) {
+  const t = s.L.terrain[i];
+  if (isUpPiece(t)) return i;
+  if ((t === TER.STAIR_D || t === TER.RAMP_TOP) && i >= PLANE && isUpPiece(s.L.terrain[i - PLANE])) return i - PLANE;
+  return -1;
+}
+/**
+ * What removing the up piece at u leaves (pure read): [[voxel, terrain], ...], u first, or null when u is not
+ * an up piece. u becomes plain rough floor (its material kept). Nothing is left leading nowhere:
+ *   above u: a down stair or a ramp top loses its foot and becomes open AIR over the new floor (a hole with a
+ *            floor edge, as a channel leaves); an up/down stair keeps its upper link as an up stair;
+ *   below u (u was an up/down stair): an up stair loses its head and becomes floor; an up/down stair keeps its
+ *            lower link as a down stair.
+ */
+export function removeResult(s, u) {
+  const L = s.L.terrain, t = L[u];
+  if (!isUpPiece(t)) return null;
+  const out = [[u, TER.ROUGH]];
+  const a = u + PLANE;
+  if (a < N) {
+    const ta = L[a];
+    if (ta === TER.STAIR_D || ta === TER.RAMP_TOP) out.push([a, TER.AIR]);
+    else if (ta === TER.STAIR_UD) out.push([a, TER.STAIR_U]);
+  }
+  if (t === TER.STAIR_UD && u >= PLANE) {
+    const b = u - PLANE, tb = L[b];
+    if (tb === TER.STAIR_U) out.push([b, TER.ROUGH]);
+    else if (tb === TER.STAIR_UD) out.push([b, TER.STAIR_D]);
+  }
+  return out;
+}
+
 // ---- Falling (2.3) ---------------------------------------------------------------------------------
 /** Where something in voxel i falls to: the first voxel below the open air that has a floor (i if it is not air). */
 export function fallTarget(s, i) {

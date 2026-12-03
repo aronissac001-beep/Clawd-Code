@@ -313,6 +313,7 @@ z counts from the bottom. The UI shows **relative levels**: 0 is the surface, +1
 | **Stairs** (part of a stack from the Stairs tool) | rock or floor | `STAIR_D` at the top, `STAIR_UD` in the middle, `STAIR_U` at the bottom | the top voxel: from a planar neighbour. Each lower voxel: **from the stair voxel directly above it** (new goal mode `ABOVE`) | stone work x 1.2 |
 | **Ramp** | rock at z with open floor at z+1 next to it, or a wall face | `RAMP` at z and `RAMP_TOP` at z+1 | a planar neighbour on z | stone work x 1.2 |
 | **Channel** | an open floor at z | the voxel becomes `AIR`. If z-1 is rock, z-1 becomes `RAMP` and this voxel `RAMP_TOP`. Items fall | a planar neighbour on z (never on the voxel itself) | stone work x 0.8 |
+| **Remove stairs** (v0.5.0.1) | an up stair, up/down stair or ramp (marking the down stair or ramp top over one marks it) | rough floor of its material; yields as Mine. Nothing is left leading nowhere: a `STAIR_D` or `RAMP_TOP` above becomes `AIR` (items fall onto the new floor), a `STAIR_UD` above becomes `STAIR_U`; under a removed `STAIR_UD` a `STAIR_U` becomes floor and a `STAIR_UD` becomes `STAIR_D`. Waits while it would cave in a roof (safe mining) or while a colonist on a changed voxel cannot step off onto floor beside it | beside any changed voxel, or on a stair that keeps a link; the highest level first | stone work x 0.6 |
 | **Smooth, Engrave, Prospect** | as R2 3.4 and 3.5 | unchanged | | |
 
 **Built vertical structures** (Construction; Z1 ships built stairs, Z2 the rest):
