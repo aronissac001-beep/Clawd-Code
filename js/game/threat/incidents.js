@@ -59,6 +59,13 @@ export const EDGES = Object.freeze(['n', 'e', 's', 'w']);
 /** Warning stage lead times in hours before arrival (9.4). */
 export const SIGHTED_H = 4, IMMINENT_H = 1;
 export const SEASON_LETTERS = 'TBAD';
+/** C1.5 (EMBERCROWN-CITY.md 1.5): the rule that brings each incident (data field `src`, required). ARRIVAL_SRCS are the
+ *  arrivals planner's sources (H, arrivals.js); SIM_SRCS fire from the hold's own simulation (events2.js SIM_RULES, st.v >= 2);
+ *  'taint' is the hold's own tainted land (the whisper; no Hollow host comes from it any more, owner decision);
+ *  'retired': no source brings it any more (owner decision: the night hordes, husks and Rift are gone; rows kept for old saves). */
+export const ARRIVAL_SRCS = Object.freeze(['ladder', 'deep', 'wild', 'waves', 'razing', 'figure', 'road', 'liege', 'world']);
+export const SIM_SRCS = Object.freeze(['fire', 'mood', 'taint', 'wet', 'air', 'mining', 'climate', 'stores', 'hearth', 'dig', 'sky']);
+export const INCIDENT_SRCS = Object.freeze([...ARRIVAL_SRCS, ...SIM_SRCS, 'retired']);
 
 /** Incident defs: data rows, then defs added by systems through BUS.incidents (C4), by id. */
 export function incidentDef(id) {
@@ -87,6 +94,7 @@ export function checkIncident(d) {
   const e = [];
   if (!d || typeof d.id !== 'string') return ['id'];
   if (!CATS.includes(d.cat)) e.push(`${d.id}.cat`);
+  if (!INCIDENT_SRCS.includes(d.src)) e.push(`${d.id}.src`);
   if (d.warnH && (!Array.isArray(d.warnH) || d.warnH[0] > d.warnH[1])) e.push(`${d.id}.warnH`);
   if (d.pts && !(Number.isInteger(d.pts.min) && Number.isInteger(d.pts.mult))) e.push(`${d.id}.pts`);
   return e;
@@ -145,7 +153,7 @@ const cropAt = (s, i) => { const p = s.L.plant[i]; if (!p) return null; const d 
 function crops(s, max = Infinity) { const out = []; for (let i = 0; i < N && out.length < max; i++) if (cropAt(s, i)) out.push(i); return out; }
 /** The deepest dug place: [voxel, levels below the surface] or null. A fortress (D > 1): the lowest level a colonist has
  *  stood on (the 'l<z>' legend rows), at least `min` levels down, and its first walkable voxel; one plane: deepestTile. */
-function deepVox(s, min) {
+export function deepVox(s, min) {
   if (D === 1) { const i = deepestTile(s); return i >= 0 ? [i, 0] : null; }
   for (let z = 0; z <= zS - min; z++) {
     if (!legendOf(s, 'l' + b36(z))) continue;

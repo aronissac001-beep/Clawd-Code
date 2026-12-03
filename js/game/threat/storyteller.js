@@ -43,6 +43,12 @@
 // (the cause line, filled at scheduling); the omen letter (here for non-raid omens; warnings.omenText for
 // raids) ends with it, and an arrival is written to the Annals with it (only once s.legend exists: the
 // legend records are dark until the colony index wires them). Non-hostile incidents need no cause.
+//
+// City C1.4a (EMBERCROWN-CITY.md H1, 1.3; owner decision): the storyteller runs only for holds with s.st.v < 2. Once
+// the arrivals rules run (st.v >= 2, know.js knowLive) the hourly run asks the seasonal planner (arrivals.js) instead
+// of majorCheck / smallCheck, tension no longer moves, nothing scripted opens the game (no first horde), and a
+// planner entry (entry.src) has no omen: it stays 'queued' and silent until it is SEEN (its warnTick, the tick it
+// enters the watch radius), then goes straight to 'sighted' (no omen letter, no horn), then 'imminent'.
 
 import { TICKS_PER_HOUR, TICKS_PER_DAY, dayOf, seasonOf } from '../core/time.js';
 import { BUS } from '../core/bus.js';
@@ -60,6 +66,8 @@ import { warningBonusH } from '../defence/towers.js';
 import { sendLetter, expireLetters, fillText } from './letters.js';
 import { causedWeight, causeWeight, causeFor, causeLine, causesHour, needsCause, withCause, isCivCause, civOfCause, civSide } from './causes.js';
 import { legendEvent } from '../colony/legends.js';
+import { arrivalsHour } from './arrivals.js';
+import { knowLive } from './know.js';
 
 const T = () => bal('threat');
 /** Storyteller tuning (balance.js THREAT), with the 9.1 numbers when a key is missing. */
@@ -89,7 +97,7 @@ export function scheduleIncident(s, incId, warnTick, arriveTick, init = {}) {
     const c = causeFor(s, inc, nem) || causeFor(s, inc);
     if (c) { e.cause = c; e.why = causeLine(s, c); }
   }
-  if (e.side && isCivCause(e.cause)) { const R = realmRecord(s), cs = R && civSide(s, R, civOfCause(e.cause)); if (cs) e.side = cs; }   // W3.4: a civ raid comes from its side
+  if (e.side && isCivCause(e.cause) && !e.src) { const R = realmRecord(s), cs = R && civSide(s, R, civOfCause(e.cause)); if (cs) e.side = cs; }   // W3.4: a civ raid comes from its side
   s.st.queue.push(e);
   s.st.queue.sort((x, y) => x.arriveTick - y.arriveTick || x.id - y.id);
   return e;
@@ -294,6 +302,12 @@ function omenLetter(s, e, inc) {
 }
 function advance(s, e) {
   const inc = incidentDef(e.inc), hostile = isHostile(inc), warned = e.warnTick < e.arriveTick;
+  if (e.src && e.stage === 'queued' && s.tick >= e.warnTick) {
+    // C1.4a: a planner host is seen, not foretold: no omen stage, no omen letter, no horn
+    e.stage = 'sighted';
+    if (inc && inc.cast) e.cast = selectCast(s, inc.cast);
+    if (hostile) { const r = ensureRaid(s, e); setStage(s, r, 'sighted'); }
+  }
   if (e.stage === 'queued' && s.tick >= e.warnTick) {
     e.stage = 'omen';
     // the cast is chosen when the incident is planned (the omen), and saved in the entry (9.10)
@@ -335,10 +349,22 @@ const incidentName = (inc) => { const n = String(inc.id).replace(/_/g, ' '); ret
 export function storytellerSystem(s) {
   if (s.tick % TICKS_PER_HOUR !== 0) return;
   const st = s.st;
+  if (knowLive(s)) { arrivalsSystemHour(s); return; }
   if (s.tick % TICKS_PER_DAY === 0) st.tension = Math.max(0, st.tension - storyTuning().tensionDecayPerDay);
   if (stage2()) causesHour(s);
   majorCheck(s);
   if (s.tick % TICKS_PER_DAY === RULES.smallHour * TICKS_PER_HOUR) smallCheck(s);
+  if (stage2()) expireLetters(s);
+  const keep = [];
+  for (const e of st.queue) if (!advance(s, e)) keep.push(e);
+  st.queue = keep;
+  for (const fn of HOURLY) fn(s);
+}
+/** The hourly run once the arrivals rules run (st.v >= 2): the seasonal planner instead of the storyteller. */
+function arrivalsSystemHour(s) {
+  const st = s.st;
+  if (stage2()) causesHour(s);
+  arrivalsHour(s, scheduleIncident);
   if (stage2()) expireLetters(s);
   const keep = [];
   for (const e of st.queue) if (!advance(s, e)) keep.push(e);

@@ -17,7 +17,7 @@ export const DATA = {
       items: { wood: 150, meal: 10, 'ingot:iron': 30, 'stone:granite': 60, hearthroot: 100 }, map: { biome: 'greenvale', mountainD: 0, cavernD: 25 },
       story: { firstMajorD: 4 }, text: 'Start against the mountain face: a miner and smith opening, with fewer trees.' },
     { id: 'lone_ember', name: 'Lone Ember', hard: true, band: [{ any: true }], items: { wood: 50, meal: 6, hearthroot: 40 }, map: { biome: 'greenvale' },
-      story: { firstMajorD: 4, wandererD: 3 }, reach: 'out', text: 'One colonist of your choice. The storyteller sends a wanderer within 3 days.' },
+      story: { firstMajorD: 4, wandererD: 3 }, reach: 'out', text: 'One colonist of your choice. A wanderer seeks you out in the first season.' },
     // ---- new presets (3.8) ----
     { id: 'murrow_warren', name: 'Murrow Warren', gate: P2,
       band: [{ anc: 'murrow', req: { skill: 'growing', min: 5 } }, { anc: 'murrow' }, { anc: 'murrow' }, { anc: 'murrow' }],

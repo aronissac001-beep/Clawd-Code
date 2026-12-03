@@ -95,3 +95,20 @@ export const DATA = {
       rig: { h: 14, w: 0, head: 'thin', parts: ['wrap'] } },
   ],
 };
+
+// C1.4a (EMBERCROWN-CITY.md 1.4 caravan and envoy rows): the season each people sends its caravans (`tradeSeason`)
+// and its envoys (`envoySeason`). Kept beside DATA, not on the rows, until the C11 schema gains the two fields
+// (request to js/data/schema.js); a people left out plays the neutral default. Read with ancSeason(id, kind).
+export const SEASON_DEFAULTS = Object.freeze({ tradeSeason: 'highsun', envoySeason: 'ashfall' });
+export const ANCESTRY_SEASONS = Object.freeze({
+  sylvari: Object.freeze({ tradeSeason: 'ashfall' }),        // the harvest of the groves
+  deepforge: Object.freeze({ tradeSeason: 'thaw' }),         // the passes open and the forges have wintered
+  tarnfolk: Object.freeze({ tradeSeason: 'thaw', envoySeason: 'highsun' }),   // the meres thaw first
+  wendrel: Object.freeze({ envoySeason: 'thaw' }),           // the herds move out
+  kilnfolk: Object.freeze({ tradeSeason: 'deepcold' }),      // the kilns burn all winter
+});
+/** A people's trade or envoy season ('tradeSeason' | 'envoySeason'), the neutral default when it names none. */
+export const ancSeason = (id, kind) => {
+  const r = ANCESTRY_SEASONS[id];
+  return (r && r[kind]) || SEASON_DEFAULTS[kind];
+};

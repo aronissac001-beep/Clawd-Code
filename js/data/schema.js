@@ -91,6 +91,7 @@ export const DATA_FILES = Object.freeze([
   { path: 'starts.js', owner: 'G' },
   { path: 'storytellers.js', owner: 'H' },
   { path: 'incidents.js', owner: 'H' },
+  { path: 'arrivals.js', owner: 'G', reuse: true },
   { path: 'raiders.js', owner: 'H' },
   { path: 'factions.js', owner: 'G' },
   { path: 'traders.js', owner: 'G' },
@@ -141,6 +142,7 @@ export const RAIDER_KINDS = Object.freeze(['hollow', 'reaver', 'gutterkin', 'bea
 // Great beasts (EMBERCROWN-FORTRESS.md 3.12): where a beast's lair is and the world causes (2.10) that can
 // wake it. A beast is never summoned: it comes only while one of its causes holds.
 export const BEAST_LAIRS = Object.freeze(['eyrie', 'cavern', 'deep', 'sleep']);
+export const INCIDENT_SRCS = Object.freeze(['ladder', 'deep', 'wild', 'waves', 'razing', 'figure', 'road', 'liege', 'world', 'fire', 'mood', 'taint', 'wet', 'air', 'mining', 'climate', 'stores', 'hearth', 'dig', 'sky', 'retired']);
 export const CAUSE_KINDS = Object.freeze(['grievance', 'rumour', 'opened_cavern', 'near_lair', 'woken_seep', 'hunger', 'hard_winter', 'seal']);
 // Add-on forms (3.7): a structure beside the bench, or a master set.
 export const ADDON_FORMS = Object.freeze(['structure', 'master']);
@@ -454,7 +456,7 @@ export const SCHEMAS = {
   storyteller: { fields: { id: id(), name: str(), majorD: range(1, 40), warnH: range(0, 36), minors: range(0, 20), boons: range(0, 20),
     ptsPct: pct(1, 1000), floorPct: pct(1, 1000), default: opt(bool()), text: text() } },
   incident: { fields: { id: id(), cat: oneOf(INCIDENT_CATS), minTier: ref('tier'), seasons: str(4), weight: int(0, 1000), cooldownD: int(0, 400),
-    pts: opt(obj({ min: int(0, 5000), mult: pct(1, 1000) })), warnH: opt(range(0, 36)), arrive: oneOf(ARRIVE), requires: opt(fn()), plan: opt(fn()),
+    pts: opt(obj({ min: int(0, 5000), mult: pct(1, 1000) })), warnH: opt(range(0, 36)), arrive: oneOf(ARRIVE), src: oneOf(INCIDENT_SRCS), requires: opt(fn()), plan: opt(fn()),
     cast: opt(json()), after: opt(list(id())), tags: opt(list(oneOf(THREAT_TAGS))), letter: ref('text') },
     check(d, c) { if (typeof d.seasons === 'string' && !SEASONS_RE.test(d.seasons)) c.err('seasons', 'letters from TBAD'); } },
   raider: { fields: { id: id(), name: str(), kind: oneOf(RAIDER_KINDS), pts: int(1, 5000), hp: int(1, 100000), tags: opt(list(oneOf(THREAT_TAGS))), art: opt(str()) } },

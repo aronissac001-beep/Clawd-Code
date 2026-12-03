@@ -12,6 +12,10 @@
 //            (a day-65 pack was 14 boars against 17 colonists: 10 dead in an hour, with no light or
 //            Hearth shot to help as against the Hollow).
 //   arrive   day | dusk | night | any (the arrival hour, balance.js THREAT.arriveH)
+//   src      the rule that brings it (EMBERCROWN-CITY.md 1.5; INCIDENT_SRCS in js/game/threat/incidents.js): the arrivals
+//            planner's sources ladder, deep, wild, waves, razing, figure, road, liege, world; the sim's own rules
+//            fire, mood, taint (the hold's tainted land), wet, air, mining, climate, stores, hearth, dig, sky (events2.js SIM_RULES, st.v >= 2); retired: no
+//            source brings it any more (the night hordes, husks and Rift; rows kept so old saves load)
 //   cast     { role: selector } (9.10, js/game/threat/cast.js), chosen at the Omen and saved
 //   after    aftermath ids a major may leave (9.10, js/game/threat/aftermath.js)
 // Stage 1b runs only hollow_horde; the rest run from Stage 2 (the people stage, F's stage2()).
@@ -20,77 +24,77 @@
 export const DATA = {
   incident: [
     // ---- Majors (9.3) ----
-    { id: 'hollow_horde', cat: 'major', minTier: 'camp', seasons: 'TBAD', weight: 10, cooldownD: 3, pts: { min: 40, mult: 100 }, warnH: [12, 24],
+    { id: 'hollow_horde', cat: 'major', src: 'retired', minTier: 'camp', seasons: 'TBAD', weight: 10, cooldownD: 3, pts: { min: 40, mult: 100 }, warnH: [12, 24],
       arrive: 'night', tags: ['hollow'], cast: { prey: 'wounded' }, after: ['blight_scar'], letter: 'inc_hollow_horde' },
-    { id: 'thieves', cat: 'major', minTier: 'camp', seasons: 'TBAD', weight: 6, cooldownD: 8, pts: { min: 50, mult: 70 }, warnH: [8, 16],
+    { id: 'thieves', cat: 'major', src: 'ladder', minTier: 'camp', seasons: 'TBAD', weight: 6, cooldownD: 8, pts: { min: 50, mult: 70 }, warnH: [8, 16],
       arrive: 'day', tags: ['thief'], cast: { mark: 'bestCrafter:smithing' }, after: ['stolen_heirloom'], letter: 'inc_thieves' },
-    { id: 'manhunters', cat: 'major', minTier: 'camp', seasons: 'TBA', weight: 5, cooldownD: 10, pts: { min: 50, mult: 55 }, warnH: [8, 16],
+    { id: 'manhunters', cat: 'major', src: 'ladder', minTier: 'camp', seasons: 'TBA', weight: 5, cooldownD: 10, pts: { min: 50, mult: 55 }, warnH: [8, 16],
       arrive: 'any', tags: ['beast'], letter: 'inc_manhunters' },
-    { id: 'reaver_raid', cat: 'major', minTier: 'hamlet', seasons: 'TBAD', weight: 6, cooldownD: 6, pts: { min: 110, mult: 85 }, warnH: [12, 24],
+    { id: 'reaver_raid', cat: 'major', src: 'ladder', minTier: 'hamlet', seasons: 'TBAD', weight: 6, cooldownD: 6, pts: { min: 110, mult: 85 }, warnH: [12, 24],
       arrive: 'day', tags: ['reaver'], cast: { hunted: 'captainSlayer', kin: 'newest' }, after: ['captive', 'wreckage'], letter: 'inc_reaver_raid' },
-    { id: 'sapper_raid', cat: 'major', minTier: 'village', seasons: 'TBAD', weight: 6, cooldownD: 8, pts: { min: 150, mult: 100 }, warnH: [12, 24],
+    { id: 'sapper_raid', cat: 'major', src: 'ladder', minTier: 'village', seasons: 'TBAD', weight: 6, cooldownD: 8, pts: { min: 150, mult: 100 }, warnH: [12, 24],
       arrive: 'night', tags: ['sapper'], after: ['captive'], letter: 'inc_sapper_raid' },
-    { id: 'hollow_rift', cat: 'major', minTier: 'village', seasons: 'TBAD', weight: 5, cooldownD: 15, pts: { min: 200, mult: 90 }, warnH: [12, 24],
+    { id: 'hollow_rift', cat: 'major', src: 'retired', minTier: 'village', seasons: 'TBAD', weight: 5, cooldownD: 15, pts: { min: 200, mult: 90 }, warnH: [12, 24],
       arrive: 'night', tags: ['rift'], after: ['blight_scar'], letter: 'inc_hollow_rift' },
-    { id: 'deep_breach', cat: 'major', minTier: 'camp', seasons: 'TBAD', weight: 5, cooldownD: 12, pts: { min: 150, mult: 100 }, warnH: [12, 24],
+    { id: 'deep_breach', cat: 'major', src: 'deep', minTier: 'camp', seasons: 'TBAD', weight: 5, cooldownD: 12, pts: { min: 150, mult: 100 }, warnH: [12, 24],
       arrive: 'night', tags: ['breach'], cast: { prey: 'wounded' }, after: ['blight_scar'], letter: 'inc_deep_breach' },
-    { id: 'siege', cat: 'major', minTier: 'hold', seasons: 'TBA', weight: 0, cooldownD: 20, pts: { min: 600, mult: 120 }, warnH: [24, 36],
+    { id: 'siege', cat: 'major', src: 'ladder', minTier: 'hold', seasons: 'TBA', weight: 0, cooldownD: 20, pts: { min: 600, mult: 120 }, warnH: [24, 36],
       arrive: 'day', tags: ['siege', 'reaver'], after: ['siege_camp'], letter: 'inc_siege' },
     // ---- Z3.1: the deep (D > 1 only: events2.js DEEP_LOGIC requires an opened cavern; entries in raidplan.js) ----
     // a pack of an opened cavern's life comes out of its deep passages (cause Opened cavern; the pack by cavern)
-    { id: 'cavern_pack', cat: 'minor', minTier: 'camp', seasons: 'TBAD', weight: 5, cooldownD: 6, pts: { min: 40, mult: 30 }, warnH: [6, 10],
+    { id: 'cavern_pack', cat: 'minor', src: 'deep', minTier: 'camp', seasons: 'TBAD', weight: 5, cooldownD: 6, pts: { min: 40, mult: 30 }, warnH: [6, 10],
       arrive: 'any', tags: ['beast'], letter: 'inc_cavern_pack' },
     // the Lamplost: half their visits trade, half are thieves' raids (2.10); both up the Mere's passage once it is open
-    { id: 'lamplost_thieves', cat: 'minor', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, pts: { min: 40, mult: 30 }, warnH: [6, 10],
+    { id: 'lamplost_thieves', cat: 'minor', src: 'deep', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, pts: { min: 40, mult: 30 }, warnH: [6, 10],
       arrive: 'day', tags: ['thief'], letter: 'inc_lamplost_thieves' },
-    { id: 'lamplost_trade', cat: 'visitor', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'day', letter: 'inc_lamplost_trade' },
+    { id: 'lamplost_trade', cat: 'visitor', src: 'deep', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'day', letter: 'inc_lamplost_trade' },
     // ---- Minor threats ----
-    { id: 'lone_husks', cat: 'minor', minTier: 'camp', seasons: 'TBAD', weight: 6, cooldownD: 3, pts: { min: 20, mult: 25 }, warnH: [3, 6],
+    { id: 'lone_husks', cat: 'minor', src: 'retired', minTier: 'camp', seasons: 'TBAD', weight: 6, cooldownD: 3, pts: { min: 20, mult: 25 }, warnH: [3, 6],
       arrive: 'night', tags: ['hollow'], letter: 'inc_lone_husks' },
-    { id: 'lone_thief', cat: 'minor', minTier: 'camp', seasons: 'TBAD', weight: 5, cooldownD: 4, pts: { min: 25, mult: 15 }, warnH: [2, 4],
+    { id: 'lone_thief', cat: 'minor', src: 'ladder', minTier: 'camp', seasons: 'TBAD', weight: 5, cooldownD: 4, pts: { min: 25, mult: 15 }, warnH: [2, 4],
       arrive: 'day', tags: ['thief'], letter: 'inc_lone_thief' },
-    { id: 'wolf_pair', cat: 'minor', minTier: 'camp', seasons: 'TBAD', weight: 4, cooldownD: 5, pts: { min: 50, mult: 25 }, warnH: [3, 6],
+    { id: 'wolf_pair', cat: 'minor', src: 'wild', minTier: 'camp', seasons: 'TBAD', weight: 4, cooldownD: 5, pts: { min: 50, mult: 25 }, warnH: [3, 6],
       arrive: 'any', tags: ['beast'], letter: 'inc_wolf_pair' },
-    { id: 'brawl', cat: 'minor', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 6, warnH: [0, 0], arrive: 'any', cast: { pair: 'rivalPair' }, letter: 'inc_brawl' },
-    { id: 'hollow_whisper', cat: 'minor', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 8, warnH: [0, 0], arrive: 'night', cast: { dreamer: 'lowestMood' }, letter: 'inc_hollow_whisper' },
+    { id: 'brawl', cat: 'minor', src: 'mood', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 6, warnH: [0, 0], arrive: 'any', cast: { pair: 'rivalPair' }, letter: 'inc_brawl' },
+    { id: 'hollow_whisper', cat: 'minor', src: 'taint', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 8, warnH: [0, 0], arrive: 'night', cast: { dreamer: 'lowestMood' }, letter: 'inc_hollow_whisper' },
     // ---- Disasters (9.7) ----
-    { id: 'fire', cat: 'disaster', minTier: 'camp', seasons: 'BA', weight: 3, cooldownD: 8, warnH: [0, 0], arrive: 'any', tags: ['fire'], letter: 'inc_fire' },
-    { id: 'blight_surge', cat: 'disaster', minTier: 'camp', seasons: 'A', weight: 4, cooldownD: 10, warnH: [24, 24], arrive: 'dusk', tags: ['blight'], letter: 'inc_blight_surge' },
-    { id: 'crop_blight', cat: 'disaster', minTier: 'camp', seasons: 'TB', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'day', tags: ['blight'], letter: 'inc_crop_blight' },
-    { id: 'grey_cough', cat: 'disaster', minTier: 'camp', seasons: 'TBAD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'any', letter: 'inc_grey_cough' },
-    { id: 'deep_tremor', cat: 'disaster', minTier: 'village', seasons: 'TBAD', weight: 2, cooldownD: 12, warnH: [6, 6], arrive: 'any', letter: 'inc_deep_tremor' },
-    { id: 'cold_snap', cat: 'disaster', minTier: 'camp', seasons: 'AD', weight: 3, cooldownD: 12, warnH: [24, 24], arrive: 'night', tags: ['cold'], letter: 'inc_cold_snap' },
-    { id: 'drought', cat: 'disaster', minTier: 'camp', seasons: 'B', weight: 3, cooldownD: 15, warnH: [24, 24], arrive: 'day', letter: 'inc_drought' },
-    { id: 'flood', cat: 'disaster', minTier: 'camp', seasons: 'T', weight: 3, cooldownD: 15, warnH: [12, 12], arrive: 'any', letter: 'inc_flood' },
-    { id: 'vermin', cat: 'disaster', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'night', tags: ['vermin'], letter: 'inc_vermin' },
-    { id: 'ember_gutter', cat: 'disaster', minTier: 'camp', seasons: 'TBAD', weight: 1, cooldownD: 20, warnH: [0, 0], arrive: 'night', letter: 'inc_ember_gutter' },
+    { id: 'fire', cat: 'disaster', src: 'fire', minTier: 'camp', seasons: 'BA', weight: 3, cooldownD: 8, warnH: [0, 0], arrive: 'any', tags: ['fire'], letter: 'inc_fire' },
+    { id: 'blight_surge', cat: 'disaster', src: 'wet', minTier: 'camp', seasons: 'A', weight: 4, cooldownD: 10, warnH: [24, 24], arrive: 'dusk', tags: ['blight'], letter: 'inc_blight_surge' },
+    { id: 'crop_blight', cat: 'disaster', src: 'wet', minTier: 'camp', seasons: 'TB', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'day', tags: ['blight'], letter: 'inc_crop_blight' },
+    { id: 'grey_cough', cat: 'disaster', src: 'air', minTier: 'camp', seasons: 'TBAD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'any', letter: 'inc_grey_cough' },
+    { id: 'deep_tremor', cat: 'disaster', src: 'mining', minTier: 'village', seasons: 'TBAD', weight: 2, cooldownD: 12, warnH: [6, 6], arrive: 'any', letter: 'inc_deep_tremor' },
+    { id: 'cold_snap', cat: 'disaster', src: 'climate', minTier: 'camp', seasons: 'AD', weight: 3, cooldownD: 12, warnH: [24, 24], arrive: 'night', tags: ['cold'], letter: 'inc_cold_snap' },
+    { id: 'drought', cat: 'disaster', src: 'climate', minTier: 'camp', seasons: 'B', weight: 3, cooldownD: 15, warnH: [24, 24], arrive: 'day', letter: 'inc_drought' },
+    { id: 'flood', cat: 'disaster', src: 'climate', minTier: 'camp', seasons: 'T', weight: 3, cooldownD: 15, warnH: [12, 12], arrive: 'any', letter: 'inc_flood' },
+    { id: 'vermin', cat: 'disaster', src: 'stores', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'night', tags: ['vermin'], letter: 'inc_vermin' },
+    { id: 'ember_gutter', cat: 'disaster', src: 'hearth', minTier: 'camp', seasons: 'TBAD', weight: 1, cooldownD: 20, warnH: [0, 0], arrive: 'night', letter: 'inc_ember_gutter' },
     // ---- Visitors (9.8; traders and envoys are K's colony/trade.js) ----
-    { id: 'wanderer', cat: 'visitor', minTier: 'camp', seasons: 'TBAD', weight: 8, cooldownD: 6, warnH: [0, 0], arrive: 'day', letter: 'inc_wanderer' },
-    { id: 'migrants', cat: 'visitor', minTier: 'hamlet', seasons: 'TB', weight: 3, cooldownD: 12, warnH: [0, 0], arrive: 'day', letter: 'inc_migrants' },
-    { id: 'refugees', cat: 'visitor', minTier: 'hamlet', seasons: 'TBAD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'day', letter: 'inc_refugees' },
+    { id: 'wanderer', cat: 'visitor', src: 'figure', minTier: 'camp', seasons: 'TBAD', weight: 8, cooldownD: 6, warnH: [0, 0], arrive: 'day', letter: 'inc_wanderer' },
+    { id: 'migrants', cat: 'visitor', src: 'waves', minTier: 'hamlet', seasons: 'TB', weight: 3, cooldownD: 12, warnH: [0, 0], arrive: 'day', letter: 'inc_migrants' },
+    { id: 'refugees', cat: 'visitor', src: 'razing', minTier: 'hamlet', seasons: 'TBAD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'day', letter: 'inc_refugees' },
     // ---- Boons ----
-    { id: 'herd_passing', cat: 'boon', minTier: 'camp', seasons: 'TBA', weight: 3, cooldownD: 20, warnH: [0, 0], arrive: 'day', letter: 'inc_herd_passing' },
-    { id: 'lost_cache', cat: 'boon', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'day', letter: 'inc_lost_cache' },
-    { id: 'starfall', cat: 'boon', minTier: 'village', seasons: 'TBAD', weight: 1, cooldownD: 30, warnH: [0, 0], arrive: 'night', letter: 'inc_starfall' },
+    { id: 'herd_passing', cat: 'boon', src: 'wild', minTier: 'camp', seasons: 'TBA', weight: 3, cooldownD: 20, warnH: [0, 0], arrive: 'day', letter: 'inc_herd_passing' },
+    { id: 'lost_cache', cat: 'boon', src: 'dig', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'day', letter: 'inc_lost_cache' },
+    { id: 'starfall', cat: 'boon', src: 'sky', minTier: 'village', seasons: 'TBAD', weight: 1, cooldownD: 30, warnH: [0, 0], arrive: 'night', letter: 'inc_starfall' },
     // ---- W6.5 (EMBERCROWN-WORLD.md 5 P3 row 20; F26): fifteen incidents of the world. Each one happens only in a hold of a
     // world (s.realm) and only while its live cause holds: the cause and its effect are js/game/threat/incidents.js
     // W6_CAUSES (checked at scheduling and again at arrival), and the letter ends with the cause line inc_why_<id>.
     // A realm-less hold never draws them, so its storyteller draws exactly as before (the legacy-hash rule, 12.1).
-    { id: 'ash_fall', cat: 'disaster', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 12, warnH: [0, 0], arrive: 'day', tags: ['fire'], letter: 'inc_ash_fall' },
-    { id: 'valley_fog', cat: 'disaster', minTier: 'camp', seasons: 'TAD', weight: 3, cooldownD: 8, warnH: [0, 0], arrive: 'night', letter: 'inc_valley_fog' },
-    { id: 'cavern_mist', cat: 'minor', minTier: 'camp', seasons: 'TBAD', weight: 2, cooldownD: 10, warnH: [0, 0], arrive: 'any', letter: 'inc_cavern_mist' },
-    { id: 'foul_air_pocket', cat: 'disaster', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'any', letter: 'inc_foul_air_pocket' },
-    { id: 'mere_surge', cat: 'disaster', minTier: 'camp', seasons: 'TA', weight: 2, cooldownD: 15, warnH: [0, 0], arrive: 'any', letter: 'inc_mere_surge' },
-    { id: 'aurora', cat: 'boon', minTier: 'camp', seasons: 'AD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'night', letter: 'inc_aurora' },
-    { id: 'heat_wave', cat: 'disaster', minTier: 'camp', seasons: 'B', weight: 3, cooldownD: 15, warnH: [0, 0], arrive: 'day', tags: ['fire'], letter: 'inc_heat_wave' },
-    { id: 'hailstorm', cat: 'disaster', minTier: 'camp', seasons: 'TBA', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'any', letter: 'inc_hailstorm' },
-    { id: 'migration_herd', cat: 'boon', minTier: 'camp', seasons: 'TA', weight: 3, cooldownD: 20, warnH: [0, 0], arrive: 'day', letter: 'inc_migration_herd' },
-    { id: 'comet_omen', cat: 'boon', minTier: 'camp', seasons: 'TBAD', weight: 1, cooldownD: 40, warnH: [0, 0], arrive: 'night', letter: 'inc_comet_omen' },
-    { id: 'tremor_swarm', cat: 'disaster', minTier: 'hamlet', seasons: 'TBAD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'any', letter: 'inc_tremor_swarm' },
-    { id: 'locust_year', cat: 'disaster', minTier: 'camp', seasons: 'B', weight: 2, cooldownD: 40, warnH: [0, 0], arrive: 'day', tags: ['vermin'], letter: 'inc_locust_year' },
-    { id: 'minstrel_troupe', cat: 'visitor', minTier: 'hamlet', seasons: 'TBA', weight: 3, cooldownD: 20, warnH: [0, 0], arrive: 'dusk', letter: 'inc_minstrel_troupe' },
-    { id: 'crown_tax', cat: 'visitor', minTier: 'hamlet', seasons: 'A', weight: 4, cooldownD: 40, warnH: [0, 0], arrive: 'day', letter: 'inc_crown_tax' },
-    { id: 'envoy_dispute', cat: 'minor', minTier: 'hamlet', seasons: 'TBAD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'day', letter: 'inc_envoy_dispute' },
+    { id: 'ash_fall', cat: 'disaster', src: 'climate', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 12, warnH: [0, 0], arrive: 'day', tags: ['fire'], letter: 'inc_ash_fall' },
+    { id: 'valley_fog', cat: 'disaster', src: 'climate', minTier: 'camp', seasons: 'TAD', weight: 3, cooldownD: 8, warnH: [0, 0], arrive: 'night', letter: 'inc_valley_fog' },
+    { id: 'cavern_mist', cat: 'minor', src: 'deep', minTier: 'camp', seasons: 'TBAD', weight: 2, cooldownD: 10, warnH: [0, 0], arrive: 'any', letter: 'inc_cavern_mist' },
+    { id: 'foul_air_pocket', cat: 'disaster', src: 'air', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'any', letter: 'inc_foul_air_pocket' },
+    { id: 'mere_surge', cat: 'disaster', src: 'climate', minTier: 'camp', seasons: 'TA', weight: 2, cooldownD: 15, warnH: [0, 0], arrive: 'any', letter: 'inc_mere_surge' },
+    { id: 'aurora', cat: 'boon', src: 'sky', minTier: 'camp', seasons: 'AD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'night', letter: 'inc_aurora' },
+    { id: 'heat_wave', cat: 'disaster', src: 'climate', minTier: 'camp', seasons: 'B', weight: 3, cooldownD: 15, warnH: [0, 0], arrive: 'day', tags: ['fire'], letter: 'inc_heat_wave' },
+    { id: 'hailstorm', cat: 'disaster', src: 'climate', minTier: 'camp', seasons: 'TBA', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'any', letter: 'inc_hailstorm' },
+    { id: 'migration_herd', cat: 'boon', src: 'wild', minTier: 'camp', seasons: 'TA', weight: 3, cooldownD: 20, warnH: [0, 0], arrive: 'day', letter: 'inc_migration_herd' },
+    { id: 'comet_omen', cat: 'boon', src: 'sky', minTier: 'camp', seasons: 'TBAD', weight: 1, cooldownD: 40, warnH: [0, 0], arrive: 'night', letter: 'inc_comet_omen' },
+    { id: 'tremor_swarm', cat: 'disaster', src: 'mining', minTier: 'hamlet', seasons: 'TBAD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'any', letter: 'inc_tremor_swarm' },
+    { id: 'locust_year', cat: 'disaster', src: 'climate', minTier: 'camp', seasons: 'B', weight: 2, cooldownD: 40, warnH: [0, 0], arrive: 'day', tags: ['vermin'], letter: 'inc_locust_year' },
+    { id: 'minstrel_troupe', cat: 'visitor', src: 'road', minTier: 'hamlet', seasons: 'TBA', weight: 3, cooldownD: 20, warnH: [0, 0], arrive: 'dusk', letter: 'inc_minstrel_troupe' },
+    { id: 'crown_tax', cat: 'visitor', src: 'liege', minTier: 'hamlet', seasons: 'A', weight: 4, cooldownD: 40, warnH: [0, 0], arrive: 'day', letter: 'inc_crown_tax' },
+    { id: 'envoy_dispute', cat: 'minor', src: 'world', minTier: 'hamlet', seasons: 'TBAD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'day', letter: 'inc_envoy_dispute' },
   ],
   text: [
     // ---- W6.5: the letters of the world's incidents (inc_<id>) and their cause lines (inc_why_<id>[_<key>], F26) ----
