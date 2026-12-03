@@ -1,5 +1,5 @@
 // Gate check "Phone UI" (doc 14.4, enforced from Stage 1a; owner J; the flows are I's 14.6 acceptance).
-//   node tools/ui-phone.mjs [--browser=webkit|chromium] [--vp=name,...] [--flows=title|sheets|ia-people|ia|cards,settings|front|coach|a11y|w1|worldmap|worlds|embark|prepare|annals|world|overlays,forecast|all] [--a11y] [--json]
+//   node tools/ui-phone.mjs [--browser=webkit|chromium] [--vp=name,...] [--flows=title|sheets|ia-people|ia|cards,settings|front|coach|a11y|w1|worldmap|worlds|arrivals|arrivals,worlds|embark|prepare|annals|world|overlays,forecast|all] [--a11y] [--json]
 // W1.10 (EMBERCROWN-WORLD.md 12.3): the new shell is on (flags.js SHELL2). --flows=w1 runs every W1 group (the gate's
 // w1 row); the W1 groups and the Stage 1a/1b flows run at the eight W1 viewports (W1_VPS: the six below plus
 // landscape-left and -right, ?safe=); in the new shell the 1a/1b flows tap Build, Mark (Orders, Zones), People, Hold, World.
@@ -83,6 +83,18 @@ if (flowsArg === 'w1') {
 if (flowsArg === 'worldmap') {
   const { runWorldmapFlows } = await import('./ui-phone-worldmap.mjs');
   process.exit(await runWorldmapFlows({ which, only, viewports: VIEWPORTS }));
+}
+// --flows=arrivals (C1.7): On the roads, Hold > Threats, Settings > Threats, Create world's Settled and Activity, the
+// region card's "Who can reach this site" at the eight W1 viewports (tools/ui-phone-arrivals.mjs); --flows=arrivals,worlds
+// runs it, then the worlds group (C1.7's Test row). --root=dir serves another checkout.
+if (flowsArg === 'arrivals' || flowsArg === 'arrivals,worlds' || flowsArg === 'worlds,arrivals') {
+  const { runArrivalsFlows } = await import('./ui-phone-arrivals.mjs');
+  const a = await runArrivalsFlows({ which, only, viewports: W1_VPS, root: arg('root', null) });
+  if (flowsArg === 'arrivals' || a === UNAVAILABLE) process.exit(a);
+  const { runWorldsFlows } = await import('./ui-phone-worlds.mjs');
+  const w = await runWorldsFlows({ which, only, viewports: VIEWPORTS });
+  console.log(`ui-phone --flows=${flowsArg}: arrivals ${a === 0 ? 'green' : 'FAIL'}, worlds ${w === 0 ? 'green' : 'FAIL'}`);
+  process.exit(a || w);
 }
 // --flows=worlds (W2.7a): the World step, Create world, generation, Quick start, Found now (tools/ui-phone-worlds.mjs)
 if (flowsArg === 'worlds') {

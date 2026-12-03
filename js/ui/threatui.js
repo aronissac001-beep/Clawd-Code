@@ -2,9 +2,11 @@
 // Imminent slowdown, the raid peek card and the drafted orders. Every view comes from H's read-only
 // warnings.js (threatViews / threatChip / omenText); every change is a command (draft, order).
 //   chipView(s)              -> { text, label, stage, hours, tone } | null   for the top bar chip
-//   threatWatch(s)           -> { poll() -> [{ kind: 'omen' | 'imminent' | 'active' | 'end', view }] }
+//   threatWatch(s)           -> { poll() -> [{ kind: 'imminent' | 'active' | 'end', view }] }
 //                               stage changes seen since the last poll (UI memory; letters already
 //                               shown are remembered per colony in localStorage 'ec2.letters.<id>')
+//                               C1.7 (owner decision): there are no omens. threatWatch never reports one and chipView
+//                               shows no chip for a threat nobody has seen; omenLetter stays only for old callers.
 //   omenLetter(ctx, v, first)   the omen letter (a card sheet): text, edge, hours; the first one carries
 //                               the coach lines on warnings, drafting and light (10.9, day 2 18:00)
 //   foeAt(s, wx, wy, zoom)   the nearest hostile within 22 pt of a world point, or null
@@ -63,7 +65,8 @@ export function routeChevrons(s, v = null) {
 /** The chip: "Hollow horde: 14 h" shortened to fit (icon + "14h"); aria label in full. */
 export function chipView(s) {
   const v = threatChip(s);
-  if (!v) return null;
+  // C1.7 (owner decision): no omens. A threat nobody has seen yet (a legacy hold's 'omen' stage) has no chip.
+  if (!v || v.stage === 'omen') return null;
   // the last hour counts in minutes (play-test: "1h" stood still from 20:00 to the arrival at 21:00)
   const mins = Math.max(0, Math.ceil((v.arriveTick - s.tick) / TICKS_PER_MIN));
   const short = v.stage === 'active' ? 'here' : v.stage === 'retreat' ? 'fleeing' : mins < 60 ? `${mins}m` : `${v.hours}h`;
@@ -94,8 +97,8 @@ export function threatWatch(s) {
       for (const v of now) {
         ids.add(v.id);
         const was = stages.get(v.id);
-        if (v.stage === 'omen' && !seen.has(v.id)) { seen.add(v.id); saveSeen(s, [...seen]); out.push({ kind: 'omen', view: v }); }
-        else if (was !== v.stage && (v.stage === 'imminent' || v.stage === 'active')) out.push({ kind: v.stage, view: v });
+        // C1.7 (owner decision): no omen letters; a threat is news once it is sighted (imminent) or on the map
+        if (was !== v.stage && (v.stage === 'imminent' || v.stage === 'active')) out.push({ kind: v.stage, view: v });
         stages.set(v.id, v.stage); last.set(v.id, v);
       }
       for (const [id] of stages) if (!ids.has(id)) { stages.delete(id); out.push({ kind: 'end', view: last.get(id) || { id } }); last.delete(id); }

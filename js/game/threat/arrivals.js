@@ -38,6 +38,18 @@ import { realmSites, hostileCivs, holdRel, liegeOf, arrivalLine } from './causes
 import { threatPoints } from './raidplan.js';
 import { structDef } from '../world/defs.js';
 import { TOWER_DEFS } from '../defence/towers.js';
+import { hash32 } from '../core/rand.js';
+import { dayOf, yearOf, SEASONS } from '../core/time.js';
+import { incidentDef, isHostile, logicOf } from './incidents.js';
+import { caravanSources } from '../colony/caravans.js';
+import { measure, adultsOf, knowers, LOCAL } from './know.js';
+import { headCount } from '../people/family.js';
+import { liveCauses } from './causes.js';
+import { foodDays } from '../../data/advice.js';
+import { bal } from './defs.js';
+import { EVENT_INDEX } from '../../data/realm/events.js';
+import { ancSeason } from '../../data/ancestries.js';
+import { planBeasts } from './beasts/index.js';
 
 const KIND_ID = CIVKINDS.map((k) => k.id);
 const kindOf = (c) => (typeof c.kind === 'number' ? KIND_ID[c.kind] : c.kind);
@@ -278,7 +290,9 @@ export function planSeason(s, schedule) {
   knowSeason(s);
   ladderHeal(s, DIFFICULTY);
   const kept = applyCeiling(seasonCandidates(s));
-  return kept.map((c) => launchHost(s, c, schedule));
+  const out = kept.map((c) => launchHost(s, c, schedule));
+  planSources(s, schedule);   // C1.4b: peaceful civ parties, then lairs, the cavern, the wild (not in the return: civ hosts only)
+  return out;
 }
 /** The hourly hook (storyteller.js, st.v >= 2): plans once a season. */
 export function arrivalsHour(s, schedule) {
@@ -292,7 +306,7 @@ export function arrivalsHour(s, schedule) {
 export function roadsView(s) {
   const out = [];
   for (const e of (s.st && s.st.queue) || []) {
-    if (!e.src || e.stage === 'queued') continue;
+    if (!e.src || e.stage === 'queued') continue;   // C1.4b: every seen party with an incident (hosts, beasts, migrants, herds)
     let pos = null;
     if (Array.isArray(e.path) && Number.isInteger(e.path[0]) && e.arriveTick > e.depart) {
       const f = Math.max(0, Math.min(1, (s.tick - e.depart) / (e.arriveTick - e.depart)));
@@ -301,4 +315,394 @@ export function roadsView(s) {
     out.push({ id: e.id, inc: e.inc, host: e.host, src: e.src, days: Math.max(0, Math.ceil((e.arriveTick - s.tick) / TICKS_PER_DAY)), why: e.why, side: e.side, pos });
   }
   return out;
+}
+
+// =====================================================================================================================
+// C1.4b: peaceful, beast and wild sources (EMBERCROWN-CITY.md 1.4 migrant, refugee, caravan, envoy, world-beast,
+// deep-beast, cavern, hollow, wildlife, relief and pilgrim rows). Owner H.
+//
+// Order of a season turn after the civ hosts (1.3 "civs by id, then lairs, cavern, taint, wild"): migrant wave,
+// refugees, caravans and envoys (civs by id), then the lairs (world beasts, deep beasts: beasts/index.js planBeasts),
+// the cavern (packs, the Lamplost), the taint (retired: no Hollow host, owner decision) and the wild (herds, packs).
+// Draws: hash32(seed, season, tag) only, never a stream, so the civ hosts' 'story' draws are untouched.
+// What is read: waves size from REPORTS (what the world knows), never the live hold; beasts, the deep and the wild
+// notice for themselves (live wealth and fame, last season's deep noise and wild anger: know.js s.st.loc).
+// Nothing is foretold: a party from a site is seen on entering the watch radius, like a host; a deep or wild party
+// (it comes from inside the hold's own region) is seen when it arrives.
+// Saved state (lazy, plain JSON in s.st; only written while knowLive):
+//   s.st.waves = migrant waves sent;  s.st.refD = the last realm event day refugees were drawn from
+//   s.st.cy    = { [civKey]: [year, caravans planned that year] }
+//   s.st.bs    = [last world-beast season, last deep-beast season, last Lamplost trade season] (-1: never)
+//   s.st.road  = [{ id (negative int), k: 'caravan' | 'envoy', civ, site, src, path, depart, arrive, seen, why, n, people,
+//                  reason }] parties that are not incidents; K's trade.js and visitors.js take them (dueParties, takeParty)
+//   s.st.roadN = the last party id handed out (ids -1, -2, ...)
+
+/**
+ * The source rows (Steadfast; the difficulty's thrPct scales every threshold). G moves them to js/data/arrivals.js
+ * SOURCE (request); the planner reads them only through this object.
+ */
+export const SOURCE = Object.freeze({
+  migrants: Object.freeze({ reach: 12, fixedWaves: 2, fixedSeasons: 2, fixed: Object.freeze([3, 5]), wealthPer: 2000, fame: 20,
+    base: 2, wealthDiv: 6000, fameDiv: 20, cap: Object.freeze([[90, 20], [40, 16], [0, 12]]), seasons: Object.freeze([0, 1]),
+    crisisFoodDays: 3, peoples: 3 }),
+  refugees: Object.freeze({ reach: 8, base: 2, perSize: 1, max: 8 }),
+  caravan: Object.freeze({ perYear: 1, pact: 1, fairstead: 1 }),
+  envoy: Object.freeze({ season: 2, size: Object.freeze([1, 3]) }),
+  world_beast: Object.freeze({ regions: 6, heads: 30, wealth: 50000, fame: 60, daysPerRegion: 2, wyrmDays: 3 }),
+  deep_beast: Object.freeze({ wealth: 30000, noiseDiv: 128, periodLess: 2, periodMin: 2 }),
+  cavern: Object.freeze({ packFloor: 32, lampFloor: 96, tradeSeasons: 4, ptsPerNoise: 4 }),
+  hollow: Object.freeze({ retired: true }),   // owner decision: no Hollow incursion; taint stays on the map, no host
+  wildlife: Object.freeze({ herdSeasons: Object.freeze([0, 1]), legacyWild: 128, ptsPerAnger: 4 }),
+  relief: Object.freeze({ dormant: 'C6' }),    // an ally's host when the hold is besieged and asks (a letter verb)
+  pilgrims: Object.freeze({ dormant: 'C5', size: Object.freeze([2, 6]) }),   // same-creed civs to a Shrinehold or festival
+});
+export const SOURCE_IDS = Object.freeze(Object.keys(SOURCE));
+
+const sh = (s, ...p) => hash32('arr4b', (s.seed >>> 0) || 0, ...p) >>> 0;
+const thrOf = (s, v) => Math.floor((v * difficultyOf(s).thrPct) / 100);
+const swOff = (s, k) => !!(s.st && s.st.sw && Array.isArray(s.st.sw.off) && s.st.sw.off.includes(k));
+/** The population cap (1.6): the player's cap (s.st.sw.pop, C1.7) under the hold's rules cap (30 until rules 2). */
+export function popCapOf(s) {
+  const rulesCap = (s.rules | 0) >= 2 ? 150 : (bal('caps').colonistsSoft || 30);
+  const p = s.st && s.st.sw ? s.st.sw.pop | 0 : 0;
+  return p >= 20 && p <= 200 ? Math.min(p, rulesCap) : rulesCap;
+}
+/** Last season's local measures (the planner runs on a season's first hour): { noise, anger } 0-255. */
+export function lastLocal(s) {
+  const l = s.st && s.st.loc, now = seasonIndex(s.tick);
+  if (!Array.isArray(l) || l[0] !== now - 1) return { noise: 0, anger: 0 };
+  return { noise: Math.min(LOCAL.cap, Math.floor((l[1] + l[2] * LOCAL.blastPer) / LOCAL.deepDiv)), anger: Math.min(LOCAL.cap, l[3] + l[4] * LOCAL.huntPer) };
+}
+/** The departure tick of a party (the season's calendar window, by hash) and its arrival after `travel` days. */
+function departOf(s, tag, travel) {
+  const cal = CALENDAR[seasonOf(s.tick)], day0 = seasonIndex(s.tick) * DAYS_PER_SEASON;
+  const day = day0 + cal.departDay[0] + (sh(s, seasonIndex(s.tick), tag) % (cal.departDay[1] - cal.departDay[0] + 1));
+  const depart = Math.max(s.tick, day * TICKS_PER_DAY + cal.hour * TICKS_PER_HOUR);
+  return { depart, arrive: depart + Math.max(TICKS_PER_HOUR, Math.ceil(travel * TICKS_PER_DAY)) };
+}
+/** A road from a site (region index `from`) to the hold: path, step days, side, total days and the seen tick. */
+export function roadFrom(s, R, tf, from, friends, sites, depart, arrive0 = null) {
+  const cal = CALENDAR[seasonOf(s.tick)];
+  const path = pathTo(R, tf, from, s.realm.rx, s.realm.ry), steps = stepDays(R, tf, path, cal.highPct);
+  const side = entrySide(R, path) || 'n', travel = steps.reduce((a, b) => a + b, 0);
+  const onRoad = new Set();
+  for (const x of sites || []) if (x.civ !== null && friends && friends.has(x.civ) && path.includes(x.y * R.n + x.x)) onRoad.add(x.civ);
+  const arrive = arrive0 !== null ? arrive0 : depart + Math.max(TICKS_PER_HOUR, Math.ceil(travel * TICKS_PER_DAY));
+  return { path, steps, side, travel, arrive, seen: seenTick(s, R, path, steps, side, onRoad.size, depart, arrive) };
+}
+/** The tick a party on `path` (steps in days) is seen: when it enters the watch radius. */
+export function seenTick(s, R, path, steps, side, allies, depart, arrive) {
+  const rad = watchRadius(s, side, allies), n = R.n;
+  let acc = 0, seenAfter = null;
+  for (let k = 0; k < path.length; k++) {
+    if (cheb(path[k] % n, (path[k] / n) | 0, s.realm.rx, s.realm.ry) <= rad) { seenAfter = acc; break; }
+    acc += steps[k] || 0;
+  }
+  return seenAfter === null ? arrive : Math.min(arrive, depart + Math.floor(seenAfter * TICKS_PER_DAY));
+}
+
+// ---- migrant waves (pure rule) -------------------------------------------------------------------------------------
+/**
+ * The size of the next migrant wave, or 0 (pure; the test restates it).
+ * o: { wave (1-based number of this wave), season (hold season index), rep (the best report of the source civs, or
+ *      null), heads, cap (population cap), adults, crisis (food or beds), fixedRoll (0..), thrPct }
+ */
+export function waveSize(o, M = SOURCE.migrants) {
+  const room = Math.max(0, o.cap - o.heads);
+  if (room <= 0) return 0;
+  let n;
+  if (o.wave <= M.fixedWaves && o.season < M.fixedSeasons) n = M.fixed[0] + ((o.fixedRoll >>> 0) % (M.fixed[1] - M.fixed[0] + 1));
+  else {
+    if (!Array.isArray(o.rep) || !M.seasons.includes(o.season % 4)) return 0;
+    const t = (v) => Math.floor((v * (o.thrPct || 100)) / 100);
+    const w = o.rep[REPORT.wealth] | 0, f = o.rep[REPORT.fame] | 0;
+    if (!(w >= t(M.wealthPer * o.wave) || f >= t(M.fame))) return 0;
+    let cap = 12;
+    for (const [a, c] of M.cap) if ((o.adults | 0) >= a) { cap = c; break; }
+    n = Math.min(cap, M.base + Math.floor(w / M.wealthDiv) + Math.floor(f / M.fameDiv));
+  }
+  if (o.crisis) n = Math.max(1, Math.floor(n / 2));
+  return Math.min(n, room);
+}
+/** Food or beds in crisis (1.4: the wave comes at half size). */
+export function inCrisis(s) {
+  const alive = s.col.filter((c) => c && !c.hp.dead).length;
+  const beds = s.bld.filter((b) => b && b.def === 'bed').length;
+  return foodDays(s) < SOURCE.migrants.crisisFoodDays || beds < alive;
+}
+
+/** The friendly civs within `reach` travel days (the liege first): [{ civ, site, days, people }] by civ id, liege kept. */
+function friendlySites(s, R, tf, reach, sites) {
+  const L = liegeOf(s, R, sites), best = new Map();
+  const ok = new Set(caravanSources(s, R).map((c) => c.civ));
+  if (L !== null) ok.add(L);
+  for (const x of sites) {
+    if (x.civ === null || !ok.has(x.civ)) continue;
+    const d = tf[x.y * R.n + x.x];
+    if (!(d <= reach)) continue;
+    const o = best.get(x.civ);
+    if (!o || d < o.days || (d === o.days && x.id < o.site.id)) best.set(x.civ, { civ: x.civ, site: x, days: d, people: (R.tables.civs[x.civ] || {}).people || null });
+  }
+  return { L, rows: [...best.values()].sort((a, b) => (a.civ === L ? -1 : b.civ === L ? 1 : a.civ - b.civ)) };
+}
+/** The best report (most wealth, then most recent) among civ keys. */
+function bestReport(s, keys) {
+  let best = null;
+  for (const k of keys) {
+    const r = reportOf(s, k);
+    if (r && (!best || r[REPORT.wealth] > best[REPORT.wealth] || (r[REPORT.wealth] === best[REPORT.wealth] && r[REPORT.day] > best[REPORT.day]))) best = r;
+  }
+  return best;
+}
+
+function planMigrants(s, schedule, R, ctx) {
+  if (!incidentDef('migrants')) return null;
+  const wave = ((s.st.waves | 0) + 1), season = seasonIndex(s.tick);
+  let src = null, keys = [], peoples = [];
+  if (R) {
+    const f = friendlySites(s, R, ctx.tf, SOURCE.migrants.reach, ctx.sites);
+    if (!f.rows.length) return null;
+    src = f.rows[0]; keys = f.rows.map((r) => String(r.civ));
+    for (const r of f.rows) if (r.people && !peoples.includes(r.people) && peoples.length < SOURCE.migrants.peoples) peoples.push(r.people);
+  } else keys = knowers(s);
+  const rep = bestReport(s, keys);
+  const m = measure(s);
+  const n = waveSize({ wave, season, rep, heads: m[REPORT.people], cap: popCapOf(s), adults: adultsOf(s), crisis: inCrisis(s),
+    fixedRoll: sh(s, season, 'wave'), thrPct: difficultyOf(s).thrPct });
+  if (!n) return null;
+  const fixed = wave <= SOURCE.migrants.fixedWaves && season < SOURCE.migrants.fixedSeasons;
+  const why = fixed ? 'Settlers follow the founders down the road, as was agreed.'
+    : `Drawn by word of the hold: ${rep[REPORT.wealth] >= thrOf(s, SOURCE.migrants.wealthPer * wave) ? 'its wealth' : 'its fame'} was told abroad.`;
+  let e;
+  if (R) {
+    const { depart } = departOf(s, 'migrants', src.days);
+    const rd = roadFrom(s, R, ctx.tf, src.site.y * R.n + src.site.x, ctx.friends, ctx.sites, depart);
+    e = schedule(s, 'migrants', rd.seen, rd.arrive, { src: [String(src.civ), src.site.id, src.site.x, src.site.y], path: rd.path, depart, host: 'migrants',
+      rules: ['migrants', fixed ? 'fixed' : 'report'], why, side: rd.side, seen: rd.seen, n, peoples, wave });
+  } else {
+    const side = EDGES4[sh(s, season, 'mside') % 4], { depart, arrive } = departOf(s, 'migrants', LEGACY_DAYS);
+    e = schedule(s, 'migrants', arrive, arrive, { src: ['road', null, -1, -1], path: [side], depart, host: 'migrants', rules: ['migrants', fixed ? 'fixed' : 'report'],
+      why, side, seen: arrive, n, peoples: [], wave });
+  }
+  s.st.waves = wave;
+  return e;
+}
+const EDGES4 = Object.freeze(['n', 'e', 's', 'w']);
+const LEGACY_DAYS = 8;
+
+// ---- refugees ------------------------------------------------------------------------------------------------------
+/** Sites razed or taken this season within reach, not by a civ at war with the hold or its liege: [{ ev, site, days }]. */
+export function refugeeEvents(s, R, tf, sites) {
+  const T = new Set([EV.siteTaken, EV.siteRazed, EV.beastRazed]), dayNow = dayOf(s.tick), from = seasonIndex(s.tick) * DAYS_PER_SEASON - DAYS_PER_SEASON;
+  const done = s.st.refD === undefined ? -1 : s.st.refD, wars = new Set(hostileCivs(s, R).filter((h) => h.war).map((h) => h.id)), out = [];
+  for (const ev of (s.realm && s.realm.ev) || []) {
+    if (!Array.isArray(ev) || !T.has(ev[1]) || ev[0] <= done || ev[0] < from || ev[0] > dayNow) continue;
+    const site = sites[ev[4]];
+    if (!site) continue;
+    const days = tf[site.y * R.n + site.x];
+    if (!(days <= SOURCE.refugees.reach)) continue;
+    if (ev[1] !== EV.beastRazed && wars.has(ev[2])) continue;
+    out.push({ ev, site, days });
+  }
+  return out;
+}
+function planRefugees(s, schedule, R, ctx) {
+  if (!R || !incidentDef('refugees')) return null;
+  const evs = refugeeEvents(s, R, ctx.tf, ctx.sites);
+  for (const r of evs) s.st.refD = Math.max(s.st.refD === undefined ? -1 : s.st.refD, r.ev[0]);
+  if (!evs.length) return null;
+  const r = evs[0], RF = SOURCE.refugees, lost = r.ev[3];
+  const n = Math.min(RF.max, RF.base + RF.perSize * (r.site.size | 0), Math.max(0, popCapOf(s) - headCount(s)));
+  if (n <= 0) return null;
+  const people = Number.isInteger(lost) && R.tables.civs[lost] ? R.tables.civs[lost].people : null;
+  const { depart } = departOf(s, 'refugees', r.days);
+  const rd = roadFrom(s, R, ctx.tf, r.site.y * R.n + r.site.x, ctx.friends, ctx.sites, depart);
+  const why = r.ev[1] === EV.siteTaken ? 'Their home was taken in war, and they have nowhere else to go.' : 'Their home was burned to the ground, and they have nowhere else to go.';
+  return schedule(s, 'refugees', rd.seen, rd.arrive, { src: [Number.isInteger(lost) ? String(lost) : 'road', r.site.id, r.site.x, r.site.y], path: rd.path, depart,
+    host: 'refugees', rules: ['refugees', r.ev[1] === EV.siteTaken ? 'taken' : 'razed'], why, side: rd.side, seen: rd.seen, n, peoples: people ? [people] : [] });
+}
+const EV = Object.freeze({ siteTaken: EVENT_INDEX['site.taken'], siteRazed: EVENT_INDEX['site.razed'], beastRazed: EVENT_INDEX['beast.razed'] });
+
+// ---- caravans and envoys (parties K's trade.js and visitors.js take) ------------------------------------------------
+const SEASON_IX = Object.freeze(Object.fromEntries(SEASONS.map((x, i) => [x, i])));
+/** The pact of the hold with civ (C6 `dip.pacts` rows [civ, state, since, terms]), or null until it exists. */
+export function pactWith(s, civ) {
+  const p = s.colony && s.colony.trade && s.colony.trade.dip && s.colony.trade.dip.pacts;
+  if (!Array.isArray(p)) return null;
+  const r = p.find((x) => Array.isArray(x) && x[0] === civ);
+  return r ? r[1] : null;
+}
+/** Caravans a civ may send a year (1.4): one, +1 with a trade pact, +1 for a Fairstead (C5 type; dormant until then). */
+export function caravansPerYear(s, civ) {
+  const C = SOURCE.caravan, pact = pactWith(s, civ);
+  const fair = !!(s.colony && s.colony.city && s.colony.city.type && s.colony.city.type[0] === 'fairstead');
+  return C.perYear + (pact === 'trade' || pact === 'defence' || pact === 'alliance' ? C.pact : 0) + (fair ? C.fairstead : 0);
+}
+/** Is season index `season` (0-3) a caravan season of a people? The k-th caravan of a year comes k seasons after the first. */
+export function caravanDue(people, season, sentThisYear, perYear) {
+  if (sentThisYear >= perYear) return false;
+  const first = SEASON_IX[ancSeason(people, 'tradeSeason')] | 0;
+  return (season % 4) === (first + sentThisYear) % 4;
+}
+function addParty(s, p) {
+  if (!Array.isArray(s.st.road)) s.st.road = [];
+  s.st.roadN = (s.st.roadN | 0) - 1;
+  const e = { id: s.st.roadN, ...p };
+  s.st.road.push(e);
+  s.st.road.sort((a, b) => a.arrive - b.arrive || b.id - a.id);
+  return e;
+}
+function planCaravans(s, R, ctx) {
+  if (!R) return [];
+  const out = [], season = seasonOf(s.tick), year = yearOf(s.tick);
+  if (!s.st.cy) s.st.cy = {};
+  for (const c of caravanSources(s, R)) {
+    const key = String(c.civ), row = s.st.cy[key] && s.st.cy[key][0] === year ? s.st.cy[key] : [year, 0];
+    if (!caravanDue(c.people, season, row[1], caravansPerYear(s, c.civ))) continue;
+    const site = ctx.sites[c.site];
+    if (!site) continue;
+    const { depart } = departOf(s, 'caravan:' + key, c.days);
+    const rd = roadFrom(s, R, ctx.tf, site.y * R.n + site.x, ctx.friends, ctx.sites, depart);
+    row[1]++; s.st.cy[key] = row;
+    out.push(addParty(s, { k: 'caravan', civ: c.civ, site: c.site, src: [key, site.id, site.x, site.y], path: rd.path, depart, arrive: rd.arrive, seen: rd.seen,
+      why: 'Their traders set out in their trading season.', n: 0, people: c.people, reason: 'trade' }));
+  }
+  return out;
+}
+/** Plan an envoy of civ to the hold (C6 calls it on a pact offer, demand or war declaration). Returns the party or null. */
+export function planEnvoy(s, civ, reason = 'factor', R = realmRecord(s)) {
+  if (!knowLive(s) || !R || !s.realm) return null;
+  const sites = realmSites(s, R), tf = travelField(R, s.realm.rx, s.realm.ry, Math.max(...ARRIVAL.map((r) => r.reach)));
+  let home = null;
+  for (const x of sites) if (x.civ === civ) { const d = tf[x.y * R.n + x.x]; if (Number.isFinite(d) && (!home || d < home.d || (d === home.d && x.id < home.x.id))) home = { d, x }; }
+  if (!home) return null;
+  const L = liegeOf(s, R, sites), friends = new Set(L !== null ? [L, ...alliesOf(R, L)] : []);
+  const { depart } = departOf(s, 'envoy:' + civ + ':' + reason, home.d);
+  const rd = roadFrom(s, R, tf, home.x.y * R.n + home.x.x, friends, sites, depart);
+  const E = SOURCE.envoy, n = E.size[0] + (sh(s, seasonIndex(s.tick), 'envoyN', civ) % (E.size[1] - E.size[0] + 1));
+  const why = reason === 'factor' ? "The liege's factor comes for the year's reckoning, as every Ashfall." : reason === 'war' ? 'They come to declare war.'
+    : reason === 'demand' ? 'They come with a demand.' : 'They come with an offer of terms.';
+  return addParty(s, { k: 'envoy', civ, site: home.x.id, src: [String(civ), home.x.id, home.x.x, home.x.y], path: rd.path, depart, arrive: rd.arrive, seen: rd.seen,
+    why, n, people: (R.tables.civs[civ] || {}).people || null, reason });
+}
+/** Parties of kind k ('caravan' | 'envoy') due now (arrived), soonest first. K takes each with takeParty. */
+export const dueParties = (s, k) => ((s.st && s.st.road) || []).filter((e) => e.k === k && e.arrive <= s.tick);
+/** Remove party `id` from the road (K: the caravan or envoy has arrived). Returns it or null. */
+export function takeParty(s, id) {
+  const r = s.st && s.st.road, i = Array.isArray(r) ? r.findIndex((e) => e.id === id) : -1;
+  return i < 0 ? null : r.splice(i, 1)[0];
+}
+/** Parties that nobody took a season after arriving are dropped (the consumer was off). */
+function pruneRoad(s) {
+  if (Array.isArray(s.st.road)) s.st.road = s.st.road.filter((e) => e.arrive + DAYS_PER_SEASON * TICKS_PER_DAY > s.tick);
+}
+
+// ---- the cavern and the wild ---------------------------------------------------------------------------------------
+/** The cavern party this season (pure in its inputs): 'cavern_pack' | 'lamplost_thieves' | 'lamplost_trade' | null. */
+export function cavernFor(o, C = SOURCE.cavern) {
+  if (o.noise >= C.lampFloor && o.lampOk) return 'lamplost_thieves';
+  if (o.noise >= C.packFloor && o.packOk) return 'cavern_pack';
+  if (o.tradeOk && o.noise < C.lampFloor && o.sinceTrade >= C.tradeSeasons) return 'lamplost_trade';
+  return null;
+}
+/** The wild party this season (pure): 'wolf_pair' (wild anger above the region's wild, or carrion out), 'herd_passing' or null. */
+export function wildFor(o, Wd = SOURCE.wildlife) {
+  if (o.packOn && (o.anger > o.wild || o.carrion)) return 'wolf_pair';
+  if (Wd.herdSeasons.includes(o.season % 4)) return 'herd_passing';
+  return null;
+}
+const req = (id, s) => { const lg = logicOf(id); return !!incidentDef(id) && (!lg || !lg.requires || !!lg.requires(s)); };
+function localParty(s, schedule, inc, tag, extra) {
+  const { depart, arrive } = departOf(s, tag, 0.5);
+  const d = incidentDef(inc), init = { depart, seen: arrive, why: extra.why, rules: extra.rules, host: extra.host, src: extra.src, path: extra.path, side: extra.side };
+  if (isHostile(d)) init.pts = Math.max(1, extra.pts | 0);
+  return schedule(s, inc, arrive, arrive, init);
+}
+function planCavern(s, schedule) {
+  if (swOff(s, 'deepBeasts') && swOff(s, 'raids')) return null;
+  const { noise } = lastLocal(s), bs = beastSeasons(s), now = seasonIndex(s.tick);
+  const id = cavernFor({ noise, packOk: !swOff(s, 'deepBeasts') && req('cavern_pack', s), lampOk: !swOff(s, 'raids') && req('lamplost_thieves', s),
+    tradeOk: req('lamplost_trade', s), sinceTrade: bs[2] < 0 ? 99 : now - bs[2] });
+  if (!id) return null;
+  if (id === 'lamplost_trade') bs[2] = now;
+  const d = incidentDef(id), pts = d && d.pts ? d.pts.min + Math.floor(noise / SOURCE.cavern.ptsPerNoise) : 0;
+  const why = id === 'lamplost_trade' ? 'The Lamplost have heard the hold below the mere and come to barter.'
+    : 'The noise of our digging carried through the deep ways.';
+  return localParty(s, schedule, id, 'cavern', { why, rules: ['cavern', id === 'lamplost_trade' ? 'mere' : 'noise'], host: id, src: ['deep', null, -1, -1], path: ['deep'], side: 'deep', pts });
+}
+/** The region's `wild` (0-255): the realm field, else a calm-to-some default for holds with no realm record. */
+export function regionWild(s, R = realmRecord(s)) {
+  if (R && R.fields && R.fields.wild && s.realm) return R.fields.wild[s.realm.ry * R.n + s.realm.rx] | 0;
+  return SOURCE.wildlife.legacyWild;
+}
+function planWild(s, schedule, R) {
+  const { anger } = lastLocal(s), now = seasonIndex(s.tick);
+  const carrion = liveCauses(s).some((c) => c[0] === 'carrion');
+  const id = wildFor({ packOn: !swOff(s, 'wildlife') && !!incidentDef('wolf_pair'), anger, wild: regionWild(s, R), carrion, season: now });
+  if (!id || !incidentDef(id)) return null;
+  const side = EDGES4[sh(s, now, 'wside') % 4], d = incidentDef(id);
+  const pts = d.pts ? d.pts.min + Math.floor(anger / SOURCE.wildlife.ptsPerAnger) : 0;
+  const why = id === 'herd_passing' ? 'The herds are moving through the valley, as every year.'
+    : anger > regionWild(s, R) ? 'The woods are angry: too many trees felled, too many beasts hunted.' : 'The smell of carrion carried on the wind.';
+  return localParty(s, schedule, id, 'wild', { why, rules: ['wild', id === 'herd_passing' ? 'season' : anger > regionWild(s, R) ? 'anger' : 'carrion'], host: id,
+    src: ['wild', null, -1, -1], path: [side], side, pts });
+}
+
+// ---- beasts (the lairs: beasts/index.js planBeasts reads these) -----------------------------------------------------
+/** s.st.bs = [last world-beast season, last deep-beast season, last Lamplost trade season]. */
+export function beastSeasons(s) {
+  if (!Array.isArray(s.st.bs) || s.st.bs.length !== 3) s.st.bs = [-1, -1, -1];
+  return s.st.bs;
+}
+/** The world-beast rule (1.4): (heads >= 30 and wealth >= 50,000) or fame >= 60, and the period past. Pure. */
+export function worldBeastRule(o, B = SOURCE.world_beast) {
+  const t = (v) => Math.floor((v * (o.thrPct || 100)) / 100);
+  if (o.since < o.period) return false;
+  return (o.heads >= t(B.heads) && o.wealth >= t(B.wealth)) || o.fame >= t(B.fame);
+}
+/** The deep-beast rule (1.4): a cavern opened, wealth >= 30,000, the period past, and the season's roll under noise / divisor. */
+export function deepBeastRule(o, B = SOURCE.deep_beast) {
+  const t = (v) => Math.floor((v * (o.thrPct || 100)) / 100);
+  if (o.since < o.period || !o.caverns || o.wealth < t(B.wealth)) return false;
+  return (o.roll >>> 0) % 1000 < Math.floor((o.noise * 1000) / B.noiseDiv);
+}
+/** The periods in seasons (1.6 beastSeasons: world; the deep two fewer, at least 2). */
+export function beastPeriods(s) {
+  const p = difficultyOf(s).beastSeasons, B = SOURCE.deep_beast;
+  return { world: p, deep: Math.max(B.periodMin, p - B.periodLess) };
+}
+
+// ---- the turn --------------------------------------------------------------------------------------------------------
+/** C1.4b's part of the season turn (after the civ hosts). Returns the queue entries and parties planned. */
+export function planSources(s, schedule) {
+  if (!knowLive(s)) return [];
+  pruneRoad(s);
+  const R = realmRecord(s), out = [];
+  const push = (e) => { if (Array.isArray(e)) out.push(...e); else if (e) out.push(e); };
+  let ctx = null;
+  if (R && s.realm) {
+    const sites = realmSites(s, R), L = liegeOf(s, R, sites);
+    ctx = { sites, tf: travelField(R, s.realm.rx, s.realm.ry, Math.max(...ARRIVAL.map((r) => r.reach))), friends: new Set(L !== null ? [L, ...alliesOf(R, L)] : []), L };
+  }
+  push(planMigrants(s, schedule, R, ctx));
+  push(planRefugees(s, schedule, R, ctx));
+  push(planCaravans(s, R, ctx));
+  if (ctx && ctx.L !== null && seasonOf(s.tick) === SOURCE.envoy.season) push(planEnvoy(s, ctx.L, 'factor', R));
+  push(planBeasts(s, schedule, R, ctx));
+  push(planCavern(s, schedule));
+  // the taint (SOURCE.hollow): retired by the owner; the Hollowing stays on the World map and sends no host
+  push(planWild(s, schedule, R));
+  return out;
+}
+
+// ---- views (C1.7) --------------------------------------------------------------------------------------------------
+/** The parties on the road that are not incidents (caravans, envoys) and that someone has seen, soonest first:
+ *  [{ id (negative), k, inc: null, src, days, why, side: null, n, path }]. roadsView has every seen incident party. */
+export function partiesView(s) {
+  const out = [];
+  for (const e of (s.st && s.st.road) || []) {
+    if (s.tick < e.seen || e.arrive <= s.tick) continue;
+    out.push({ id: e.id, k: e.k, inc: null, src: e.src, days: Math.max(0, Math.ceil((e.arrive - s.tick) / TICKS_PER_DAY)), why: e.why, side: null, n: e.n | 0, path: e.path });
+  }
+  return out.sort((a, b) => a.days - b.days || a.id - b.id);
 }

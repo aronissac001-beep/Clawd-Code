@@ -16,21 +16,14 @@ import { a2hsDue, firstRoomBuilt } from '../../js/ui/cards.js';
 const at = (d, h) => (d - 1) * TICKS_PER_DAY + h * TICKS_PER_HOUR;
 const run = (s, t) => { while (s.tick < t) tick(s); };
 
-test('threat chip: none before the omen; hours from the omen; the watcher reports omen, imminent and active once each', () => {
+test('threat chip: none until the threat is sighted (C1.7, owner decision: no omens); the watcher reports imminent and active once each', () => {
   installSim({ stage: '1b', reset: true });
   const s = foundColony({ seed: 'UI1B-1', name: 'Chip Hold' });
   const w = threatWatch(s);
   assert.equal(chipView(s), null);
   run(s, at(2, 18) + 1);
-  const v = chipView(s);
-  assert.ok(v, 'a chip at the omen');
-  assert.equal(v.stage, 'omen');
-  assert.equal(v.text, '27h');
-  assert.match(v.label, /Hollow horde in 27 hours from the (north|east|south|west)/);
-  assert.equal(firstOmen(s), true);
-  const evs = w.poll();
-  assert.deepEqual(evs.map((e) => e.kind), ['omen']);
-  assert.deepEqual(w.poll(), [], 'reported once');
+  assert.equal(chipView(s), null, 'no chip for a threat nobody has seen');
+  assert.deepEqual(w.poll(), [], 'no omen reported');
   run(s, at(3, 20) + 1);
   assert.deepEqual(w.poll().map((e) => e.kind), ['imminent']);
   assert.equal(chipView(s).tone, 'bad');
