@@ -251,18 +251,21 @@ export function legacyBaseline() {
 let realmCache = null;
 /** The world of seed `wseed`: history true (built with history), 'none' (built without it: the W2 world, whatever the
  *  HISTORY flag says; the W3.10 reference), else the shipped default (js/game/core/flags.js HISTORY). */
-async function realmOf(wseed, history = false) {
-  const mode = history === true ? 'on' : history === 'none' ? 'off' : 'def';
+export async function realmOf(wseed, history = false, gv = 0) {
+  const mode = (history === true ? 'on' : history === 'none' ? 'off' : 'def') + (gv ? `:gv${gv}` : '');
   if (realmCache && realmCache.seed === wseed && realmCache.mode === mode) return realmCache.realm;
   const { buildRealm } = await import('../js/game/realm/gen.js');
-  realmCache = { seed: wseed, mode, realm: buildRealm({ seed: wseed }, mode === 'on' ? { history: true } : mode === 'off' ? { history: false } : undefined) };
+  // C1.8: gv (City 2.1, a sparse world) only when asked for; without it the world is built exactly as before
+  const opts = history === true ? { history: true } : history === 'none' ? { history: false } : gv ? {} : undefined;
+  if (gv) opts.gv = gv;
+  realmCache = { seed: wseed, mode, realm: buildRealm({ seed: wseed }, opts) };
   return realmCache.realm;
 }
 /** The founding of a realm hold for the bot: foundColony in the region, then the bot's two speed rows (bot3 foundFortress).
  *  `record` (W3.3a): the world is built with history and its decoded record sits in s.rt.realm (9.3 step 5). */
-async function realmFounder(wseed, rx, ry, record = false, nohist = false, start = null) {
-  const [{ installSim, foundColony, newPrep }, { coverRebuild, skyZRebuild }] = await Promise.all([import('../js/game/core/setup.js'), import('../js/game/world/vertical.js')]);
-  const realm = await realmOf(wseed, record ? true : nohist ? 'none' : false);
+async function realmFounder(wseed, rx, ry, record = false, nohist = false, start = null, { gv = 0, arrivals = false } = {}) {
+  const [{ installSim, foundColony, newPrep }, { coverRebuild, skyZRebuild }, { upgradeRealmTv }] = await Promise.all([import('../js/game/core/setup.js'), import('../js/game/world/vertical.js'), import('../js/game/realm/tick.js')]);
+  const realm = await realmOf(wseed, record ? true : nohist ? 'none' : false, gv);
   return (_sd, { storyteller = null, difficulty = null } = {}) => {
     installSim({ stage: '2' });
     // W4.8: a start preset, founded as "Ready the band" founds it with the sheet's defaults (setup.js newPrep: the
@@ -272,20 +275,23 @@ async function realmFounder(wseed, rx, ry, record = false, nohist = false, start
     if (!s.rt.cover) s.rt.cover = coverRebuild(s);
     if (!s.rt.skyZ) s.rt.skyZ = skyZRebuild(s);
     if (record) s.rt.realm = realm;
+    // C1.8 (EMBERCROWN-CITY.md 12.2): a hold founded under the arrivals rules, as a new hold is once C1.9 flips
+    // ARRIVALS: st.v 2 (the seasonal planner instead of the storyteller, reports, the ladder) and realm tick rules v2
+    if (arrivals) { s.st.v = 2; upgradeRealmTv(s); }
     return s;
   };
 }
 /** bot v4 (tools/lib/bot4.mjs runBot4) on a realm hold: the same composition, founded by realmFounder. */
-export async function runBot4Realm({ wseed, rx, ry, days = W2_ROWS.days, onDay = null, record = false, nohist = false, onTick = null, start = null } = {}) {
+export async function runBot4Realm({ wseed, rx, ry, days = W2_ROWS.days, onDay = null, record = false, nohist = false, onTick = null, start = null, difficulty = null, gv = 0, arrivals = false } = {}) {
   const [{ runBot2 }, b3, b4, { setBotLevel }] = await Promise.all([import('./lib/bot2.mjs'), import('./lib/bot3.mjs'), import('./lib/bot4.mjs'), import('./lib/bot.mjs')]);
-  const found = await realmFounder(wseed, rx, ry, record, nohist, start);
+  const found = await realmFounder(wseed, rx, ry, record, nohist, start, { gv, arrivals });
   const P4 = start ? await peoplesPolicyMaker() : null;
   if (start) await breakAttrib();
-  const R = record ? await realmOf(wseed, true) : null;
+  const R = record ? await realmOf(wseed, true, gv) : null;
   let deep = null, X3 = null, z2 = null;
   const X4 = b4.makeMeter4();
   const r = await runBot2({
-    seed: wseed, days, difficulty: b4.DIFFICULTY4,
+    seed: wseed, days, difficulty: difficulty || b4.DIFFICULTY4,
     onDay: (s, d, row) => { X4.onDay(s, d); if (onDay) onDay(s, d, row); },
     found,
     wrap: (s, base) => { deep = b3.makeDeep(s, base); X3 = b3.makeMeter3(s); z2 = b4.makeZ2(s, deep, base); return P4 ? P4(s, z2, base) : z2; },
