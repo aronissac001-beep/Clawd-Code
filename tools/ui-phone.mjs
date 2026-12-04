@@ -1076,7 +1076,7 @@ async function runCards(vp, want) {
     await page.waitForTimeout(150);
     const jump = await page.evaluate(() => { const b = document.querySelector('.ec-sheet .ec-sheet-body') || document.querySelector('.ec-sheet'), g = document.querySelector('.ec-sheet [data-group=sound]'); return Math.round(g.getBoundingClientRect().top - b.getBoundingClientRect().top); });
     await screen('settings-sound');
-    const keys = await page.evaluate(() => [...document.querySelectorAll('.ec-sheet [role=switch]')].map((b) => ({ key: b.dataset.act.slice(4), off: b.getAttribute('aria-disabled') === 'true' })));
+    const keys = await page.evaluate(() => [...document.querySelectorAll('.ec-sheet [role=switch][data-act^="set-"]')].map((b) => ({ key: b.dataset.act.slice(4), off: b.getAttribute('aria-disabled') === 'true' })));
     let ok1 = 0; const bad = [], skipped = [];
     for (const k of keys) {
       if (k.off) { skipped.push(k.key); continue; }
@@ -1088,8 +1088,8 @@ async function runCards(vp, want) {
       await tapIn(`.ec-sheet [data-act=set-${k.key}]`, 'center');   // put it back
     }
     await text(130); await screen('settings-130'); await text(100);
-    flow('S1', 'Settings: five groups, a jump strip, every switch toggles in one tap',
-      ss.open && ss.crumb === 'Menu / Settings' && JSON.stringify(groups) === JSON.stringify(['display', 'play', 'sound', 'storage', 'access']) && jump >= 0 && jump <= 120 && ok1 === keys.length - skipped.length && ok1 > 0,
+    flow('S1', 'Settings: six groups, a jump strip, every switch toggles in one tap',
+      ss.open && ss.crumb === 'Menu / Settings' && JSON.stringify(groups) === JSON.stringify(['display', 'play', 'threats', 'sound', 'storage', 'access']) && jump >= 0 && jump <= 120 && ok1 === keys.length - skipped.length && ok1 > 0,
       `"${ss.crumb}" at ${ss.detent}; groups ${groups.join(', ')}; jump to Sound puts it ${jump} pt under the sheet top; ${ok1}/${keys.length - skipped.length} switches toggle in one tap${skipped.length ? ` (${skipped.join(', ')}: Home Screen app only, explained on tap)` : ''}${bad.length ? '; failed: ' + bad.join(', ') : ''}`);
   }
   return done();
@@ -1659,7 +1659,7 @@ async function runIa(vp) {
       if (typeof p === 'function') { await ev(p); await page.waitForTimeout(150); continue; }
       const already = /data-act=sheet-tab/.test(p) && (await ev((sel) => { const e = document.querySelector('.ec-sheet ' + sel); return !!e && e.classList.contains('on'); }, p));
       if (already) continue;
-      await ev((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => !x.closest('[hidden]')); if (e && e.closest('.ec-sheet-body') && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); }, p);
+      await ev((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => !x.closest('[hidden]')); if (e && e.closest('.ec-sheet-body') && e.scrollIntoView) e.scrollIntoView({ block: 'center' }); else if (e && e.closest('.ec-strip') && e.scrollIntoView) e.scrollIntoView({ block: 'nearest', inline: 'center' }); }, p);
       if (!(await tap(page, p))) return { taps, missing: p };
       taps++;
       await page.waitForTimeout(160);

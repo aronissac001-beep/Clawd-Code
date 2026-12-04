@@ -11,7 +11,7 @@
 import { app, continueColony, saveNow, backupColony, skipBackup, moveToApp, pasteColonyFromSafari, importColonyFile, isStandalone, storageInfo, readSettings, writeSettings, colonyRoom } from '../main.js';
 import { listColonies, exportBlob, importBlob } from '../game/save/slots.js';
 import { installSim, foundColony, FORTRESS_D } from '../game/core/setup.js';
-import { fortressRequested } from '../game/core/flags.js';
+import { fortressRequested, ARRIVALS } from '../game/core/flags.js';
 import { randomSeedText } from '../engine/rng.js';
 import { STAGE } from './stage.js';
 import { applyCommand } from '../game/core/commands.js';
@@ -42,6 +42,7 @@ export function foundNew(seed = randomSeedText(), opts = {}) {
   // STARVE: a hold founded from the title forages when its stores run low and starts with a field by the Hearth
   // (people/forage.js); holds founded by the tools (foundColony) keep the old rules and their hashes
   if (opts.aid !== false) starterAid(s, { name: t('aid.field') });
+  if (ARRIVALS) { s.st.v = 2; if (s.realm) s.realm.tv = 2; }   // C1.9: a new hold starts on the arrivals rules
   app.s = s; app.log = [];
   saveNow('new').catch(() => null);
   return s;

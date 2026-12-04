@@ -86,15 +86,15 @@ const has = (n) => existsSync(new URL(`${n}.ecsave`, FIX));
 const RUNS = Object.fromEntries(NAMES.filter(has).map((n) => { const p = cont(n); p.catch(() => {}); return [n, p]; }));
 
 // ---- in-process checks -------------------------------------------------------------------------------------------
-test('the list: realm.tv then st.v, both behind ARRIVALS (off in flags.js until C1.9)', () => {
+test('the list: realm.tv then st.v, both behind ARRIVALS (on since C1.9)', () => {
   assert.deepEqual(subMigrations().map((m) => [m.id, m.flag]), [['realm.tv', 'ARRIVALS'], ['st.v', 'ARRIVALS']]);
-  assert.notEqual(FLAGS.ARRIVALS, true, 'ARRIVALS stays off until C1.9');
+  assert.equal(FLAGS.ARRIVALS, true, 'ARRIVALS is on since C1.9');
 });
 
 for (const name of NAMES) {
   test(`${name}: off changes nothing; on migrates once, leaves the layers alone, and is idempotent`, async () => {
     const s = await load(name), h0 = stateHash(s), L0 = layerHashes(s);
-    assert.deepEqual(runSubMigrations(s), [], 'flag off: no row runs');
+    assert.deepEqual(runSubMigrations(s, { flags: { ARRIVALS: false } }), [], 'flag off: no row runs');
     assert.equal(stateHash(s), h0, 'flag off: the legacy hash holds');
     const got = runSubMigrations(s, ON);
     assert.deepEqual(got, s.realm ? ['realm.tv', 'st.v'] : ['st.v']);
