@@ -207,6 +207,16 @@ const CHECKS = [
   // realm hold with a civ's host in melee, a hold with no world at day 120) load and continue to their sidecar hashes; from
   // c1 the legacy row also continues them and holds them to tools/out/baseline-w7.json (the legacy-hash rule of 12.1)
   { name: 'Save fixtures (three v5, W7)', starts: 'c1', node: ['--test', 'tools/tests/fixtures-v5.test.mjs'] },
+  // Stage C1 gate (EMBERCROWN-CITY.md 12.2, C1.9): ARRIVALS is on (js/game/core/flags.js): the storyteller is retired for
+  // every loaded hold (st.v 2, realm.tv 2), threats come only from the world (no Hollow hordes, no omens). The C1 unit
+  // tests (know, arrivals, arrivals-sources, incidents-src, migrate-st, realm-spread, causes) run in the Unit tests row;
+  // here the flag, the old-save migration on the three W7 fixtures (10.4: layers untouched, no host in the migration
+  // season, Node = Chromium), and the C1.7 flows (Threats, On the roads, Settings > Threats, Create world fields).
+  // C1.9 re-baselines the legacy hashes: from c1 the legacy row continues the W7 fixtures through the loader's
+  // sub-record migrations and holds to baseline-c1.json
+  { name: 'ARRIVALS on (C1.9)', starts: 'c1', fn: () => flagRow('ARRIVALS', 'the world decides: the arrivals planner, reports and ladders, sighting-based threats, quiet season ticks', 'A flips it in C1.9') },
+  { name: 'Old saves under the arrivals rules (three W7 fixtures, C1.6)', starts: 'c1', node: ['--test', 'tools/tests/migrate-st.test.mjs'] },
+  { name: 'Phone UI (Threats, On the roads, Create world, C1.7)', starts: 'c1', file: 'tools/ui-phone.mjs', args: ['--flows=arrivals,worlds', `--browser=${browser}`], browser: true },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -308,14 +318,16 @@ const legacyFixtures = () => (atLeast('w7') ? W0_FIXTURES.concat(W7_FIXTURES) : 
  * hour (moods), 1 day and 2 days with no commands; the second run saves and reloads at +1 h.
  */
 async function continueFixture(bytes) {
-  const [{ installSim }, { stateHash, checkState }, { tick }, { saveBlob, loadBlob }, codec, { embeddedRealmOf }, { decodeRecord }] = await Promise.all([
+  const [{ installSim }, { stateHash, checkState, runSubMigrations }, { tick }, { saveBlob, loadBlob }, codec, { embeddedRealmOf }, { decodeRecord }] = await Promise.all([
     import('../js/game/core/setup.js'), import('../js/game/core/state.js'), import('../js/game/core/sim.js'), import('../js/game/save/colonysave.js'),
     import('../js/game/save/codec.js'), import('../js/game/save/realmstore.js'), import('../js/game/realm/record.js')]);
   installSim({ stage: '2' });
   const { header } = codec.readAnyHeader(bytes);
   const rec = await embeddedRealmOf(bytes);
   const HOUR = 600, DAY = 14400;   // TICKS_PER_HOUR, TICKS_PER_DAY (js/game/core/time.js)
-  const load = async (b) => { const s = await loadBlob(b); if (rec && s.realm) s.rt.realm = await decodeRecord(rec); return s; };
+  // C1.9: from c1 each load also runs the flagged sub-record migrations (st.v 2, realm.tv 2 under ARRIVALS), as the game's
+  // loader does (js/main.js continueColony: after the world record is in place); idempotent, so the reload at +1 h is too
+  const load = async (b) => { const s = await loadBlob(b); if (rec && s.realm) s.rt.realm = await decodeRecord(rec); if (ARRIVALS_OPEN()) runSubMigrations(s); return s; };
   const run = async (reloadAtHour) => {
     let s = await load(bytes);
     const t0 = s.tick, hashAtLoad = stateHash(s), realm = !!(s.rt.realm && s.realm && (s.rt.realm.wid >>> 0) === (s.realm.wid >>> 0));
@@ -335,6 +347,11 @@ async function continueFixture(bytes) {
     checks: { reloadAtHourSameDayHash: a.hashDay === b.hashDay, stateValidAtDay: a.errs.length === 0, errs: a.errs.slice(0, 3), reloadAtHourSameDay2Hash: a.day2.hash === b.day2.hash },
   };
 }
+// C1.9 (the ARRIVALS re-baseline, EMBERCROWN-CITY.md 12.1, 12.2): from c1 the W7 fixtures are continued as the game loads
+// them once A flips ARRIVALS (old holds move to st.v 2 and realm.tv 2 on load) and hold to baseline-c1.json (written by
+// `node tools/gate.mjs --legacy --stage=c1 --write-baseline`). The bot seeds stay realm-less bot v4 holds founded by
+// createColony (st.v 1, the storyteller path kept for the legacy rule); the W0 fixtures are continued as before.
+const ARRIVALS_OPEN = () => atLeast('c1');
 const baselineFile = (st) => join(ROOT, 'tools/out', `baseline-${st}.json`);
 /** The latest baseline at or before this stage (a re-baselining step writes baseline-wN.json). */
 function latestBaseline() {
@@ -416,7 +433,7 @@ async function legacyMain() {
     tickP95Ms: { lastDayMax: Math.max(0, ...results.map((r) => r.tickP95 || 0)), worstDayMax: Math.max(0, ...results.map((r) => r.tickP95Worst || 0)), note: `seeds run ${jobs} at a time` },
   };
   let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
-  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
+  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
   const outF = resolve(ROOT, arg('out', 'tools/out/gate/legacy.json'));
   mkdirSync(dirname(outF), { recursive: true });
   writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
@@ -425,7 +442,7 @@ async function legacyMain() {
   for (const [n, f] of Object.entries(fixtures)) if (f.missing) bad.push(`${n}: fixture missing`); else if (!f.reloadSame) bad.push(`${n}: a reload at +1 h changes the 2-day hash`);
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
-    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
+    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
     mkdirSync(dirname(baselineFile(stage)), { recursive: true });
     writeFileSync(baselineFile(stage), JSON.stringify(b, null, 1) + '\n');
     console.log(`legacy hashes: wrote tools/out/baseline-${stage}.json (${commit}; ${seeds.length} seeds x ${b.checkDays.length} checkpoints, ${Object.keys(b.fixtures).length} fixtures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
