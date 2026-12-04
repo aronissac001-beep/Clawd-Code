@@ -672,8 +672,8 @@ class Renderer {
     }
     for (const [u, x, y, moving] of drawn) {
       const civ = isCivilianUnit(u), both = !moving && G._mil.has(u.tile) && G._civ.has(u.tile);
-      if (!moving && G._cityAt.has(u.tile)) { // garrison: a smaller token at the city's edge so the city stays visible
-        this.drawUnit(u, x + (civ ? -rs * 0.5 : rs * 0.5), y + rs * 0.42, rs * 0.62, civ); continue;
+      if (!moving && G._cityAt.has(u.tile)) { // garrison: a smaller figure at the city's edge so the city stays visible (a token only when zoomed out)
+        this.drawUnit(u, x + (civ ? -rs * 0.5 : rs * 0.5), y + rs * 0.42, rs * 0.7, civ, rs); continue;
       }
       const px = both ? (civ ? x - rs * 0.3 : x + rs * 0.16) : x, py = both ? (civ ? y + rs * 0.26 : y - rs * 0.1) : y + rs * 0.04;
       this.drawUnit(u, px, py, rs, civ);
@@ -820,13 +820,13 @@ class Renderer {
     ctx.globalAlpha = 1;
   }
 
-  drawUnit(u, x, y, rs, civilian) {
+  drawUnit(u, x, y, rs, civilian, figRs) {
     const ctx = this.ctx, civ = CIVS[this.G.players[u.owner].civ], own = u.owner === this.pid;
     const rad = rs * (civilian ? 0.3 : 0.38);
     const ready = own && u.moves > 0 && !u.order && !u.skip;
     const emb = isEmbarked(this.G, u), tnow = performance.now(), UF = UNITS[u.type];
     // Close enough to see them: drawn figures standing on a base in the owner's colors. Further out: heraldic tokens.
-    const mini = rs >= 21 && Settings.get('unitArt') !== false && hasFigure(u.type);
+    const mini = (figRs || rs) >= 21 && Settings.get('unitArt') !== false && hasFigure(u.type);
     if (UF.fauna && Settings.get('anim') !== 'off') y += Math.sin(tnow / 520 + u.id * 1.3) * rad * (UF.colossus ? 0.06 : 0.1);
     if (own && this.G.map.veil[u.tile] && !UF.orbital && HX.veilImmune && !HX.veilImmune(this.G, u)) {
       const pul = 0.5 + 0.5 * Math.sin(tnow / 330);

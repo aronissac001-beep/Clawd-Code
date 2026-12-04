@@ -336,13 +336,43 @@ function figCivil(x, o) {
     fline(x, [[0, -0.56], [0, -0.72]], 0.025, p.M); glowAt(x, 0, -0.74, 0.09, o.glow || '#8ff5dc');
   }
 }
+// The five visionaries, each with a silhouette of their own: a scientist with a seeker drone and a sample flask, an engineer
+// in a work frame with a crane arm and a sparking welder, a merchant with a wide hat and a hovering cargo crate, an
+// artist under arcs of floating light-paint, and a general under a tall standard.
 const GP_ITEM = {
   great_scientist: (x, cx, cy) => { fpoly(x, [[cx - 0.03, cy - 0.16], [cx + 0.03, cy - 0.16], [cx + 0.03, cy - 0.06], [cx + 0.1, cy + 0.06], [cx - 0.1, cy + 0.06], [cx - 0.03, cy - 0.06]], '#e8f6ff'); fpoly(x, [[cx - 0.07, cy], [cx + 0.07, cy], [cx + 0.1, cy + 0.06], [cx - 0.1, cy + 0.06]], '#7ff5a0'); glowAt(x, cx, cy, 0.1, '#7ff5a0'); },
-  great_engineer: (x, cx, cy) => { for (let j = 0; j < 8; j++) { const a = j * 0.785; fcirc(x, cx + Math.cos(a) * 0.09, cy + Math.sin(a) * 0.09, 0.03, '#f0a050'); } fcirc(x, cx, cy, 0.08, '#f0a050'); fcirc(x, cx, cy, 0.03, '#3a2a18'); },
-  great_merchant: (x, cx, cy) => { fpoly(x, [[cx, cy - 0.12], [cx + 0.1, cy], [cx, cy + 0.12], [cx - 0.1, cy]], '#f2d264'); glowAt(x, cx, cy, 0.12, '#f2d264'); },
-  great_artist: (x, cx, cy) => { fell(x, cx, cy, 0.12, 0.08, '#e8d8c0', -0.3); for (const [dx, c] of [[-0.05, '#ff6f80'], [0.0, '#5fe0a0'], [0.05, '#7fb8ff']]) fcirc(x, cx + dx, cy - 0.01, 0.025, c); },
-  great_general: (x, cx, cy) => { fline(x, [[cx - 0.04, cy + 0.12], [cx - 0.04, cy - 0.3]], 0.025, '#c9d3e6'); fpoly(x, [[cx - 0.03, cy - 0.3], [cx + 0.2, cy - 0.24], [cx - 0.03, cy - 0.14]], '#ff6f80'); },
+  great_engineer: (x, cx, cy) => { x.save(); x.translate(cx, cy); x.rotate(-0.7); frect(x, -0.04, -0.03, 0.26, 0.06, '#5a5468', 0.02); frect(x, 0.18, -0.05, 0.08, 0.1, '#3a3448', 0.02); x.restore(); const tx = cx + 0.2, ty = cy - 0.17; glowAt(x, tx, ty, 0.13, '#ffd27a'); fcirc(x, tx, ty, 0.03, '#ffffff'); for (const a of [-2.6, -1.4, -0.4, 0.5]) fline(x, [[tx + Math.cos(a) * 0.05, ty + Math.sin(a) * 0.05], [tx + Math.cos(a) * 0.13, ty + Math.sin(a) * 0.13]], 0.018, '#ffe6a0'); },
+  great_merchant: (x, cx, cy) => { x.save(); x.translate(cx, cy); x.rotate(-0.25); frect(x, -0.1, -0.08, 0.2, 0.15, '#2a2238', 0.02); frect(x, -0.08, -0.06, 0.16, 0.11, '#f2d264', 0.015); for (let j = 0; j < 3; j++) frect(x, -0.06, -0.04 + j * 0.035, 0.12 - j * 0.03, 0.015, '#6a4a12'); x.restore(); glowAt(x, cx, cy, 0.14, '#f2d264'); },
+  great_artist: (x, cx, cy) => { fline(x, [[cx - 0.08, cy + 0.08], [cx + 0.12, cy - 0.2]], 0.03, '#c8a070'); glowAt(x, cx + 0.13, cy - 0.22, 0.09, '#ff9ae0'); fcirc(x, cx + 0.13, cy - 0.22, 0.03, '#fff0fa'); },
+  great_general: null,
 };
+const GP_LOOK = {
+  great_scientist: { helm: 'dome', back: 'cape', capeCol: '#dfe8f2', chest: 'core', pal: { A: '#8fb0cc', D: '#33506a', V: '#8ff5dc', M: '#e6eef6', G: '#7ff5a0' } },
+  great_engineer: { helm: 'dome', back: 'pack', chest: 'plates', bulk: 1.22, pads: '#f0b050', pal: { A: '#d88a3a', D: '#5a3012', V: '#ffe6a0', M: '#e6d8c0', G: '#ffd27a' } },
+  great_merchant: { helm: 'dome', back: 'cape', capeCol: '#8a6a1a', pal: { A: '#4a7a8a', D: '#1a3a44', V: '#f2d264', M: '#f2e6c0', G: '#f2d264' } },
+  great_artist: { helm: 'dome', back: 'cape', capeCol: '#7a3a9a', pal: { A: '#b07ac8', D: '#4a2260', V: '#ffd0f4', M: '#f0e0ff', G: '#ff9ae0' } },
+  great_general: { helm: 'plume', weapon: 'sword', back: 'cape', capeCol: '#7a2030', chest: 'plates', bulk: 1.12, pads: '#f2d264', crestCol: '#ff6f80', pal: { A: '#6a7088', D: '#262a3c', V: '#ffe6a8', M: '#e6eaf2', G: '#ffd27a' } },
+};
+function figVisionary(x, o) {
+  const k = o.kind, b = (o.bulk || 1) * 1.08, shY = -0.4 - 0.34 * b, hx = 0.02, hy = shY - 0.15, team = o.team || '#8ff5dc';
+  // behind the body
+  if (k === 'great_general') { fline(x, [[-0.3, 0.0], [-0.3, shY - 0.62]], 0.035, '#c9b27a'); fcirc(x, -0.3, shY - 0.64, 0.035, '#f2d264');
+    fpoly(x, [[-0.28, shY - 0.6], [0.12, shY - 0.56], [0.04, shY - 0.4], [0.12, shY - 0.24], [-0.28, shY - 0.28]], lgrad(x, -0.28, 0, 0.12, 0, [team, dk(team, 0.35)]));
+    fpoly(x, [[-0.2, shY - 0.5], [-0.08, shY - 0.42], [-0.2, shY - 0.34]], '#ffffff'); }
+  if (k === 'great_engineer') { fline(x, [[-0.22, shY + 0.06], [-0.4, shY - 0.34], [-0.06, shY - 0.5]], 0.05, '#4a4458'); fline(x, [[-0.22, shY + 0.06], [-0.4, shY - 0.34], [-0.06, shY - 0.5]], 0.025, '#f0a050');
+    fline(x, [[-0.06, shY - 0.5], [-0.06, shY - 0.36]], 0.015, '#c9d3e6'); fcurve(x, [-0.06, shY - 0.36], [-0.02, shY - 0.3], [-0.08, shY - 0.3], 0.02, '#c9d3e6'); }
+  if (k === 'great_merchant') { const cy = shY - 0.06; glowAt(x, -0.5, cy + 0.36, 0.14, '#f2d264'); fell(x, -0.5, cy + 0.36, 0.14, 0.03, 'rgba(255,230,160,.6)');
+    frect(x, -0.66, cy, 0.32, 0.26, lgrad(x, 0, cy, 0, cy + 0.26, ['#e8c45a', '#a07a1a', '#5a420a']), 0.03); frect(x, -0.66, cy + 0.1, 0.32, 0.04, team); frect(x, -0.54, cy - 0.02, 0.08, 0.3, 'rgba(60,40,10,.45)'); }
+  figHuman(x, o);
+  // in front
+  if (k === 'great_scientist') { const dx = 0.38, dy = hy - 0.2; fell(x, dx, dy + 0.13, 0.04, 0.012, 'rgba(127,245,160,.5)'); fline(x, [[dx - 0.12, dy - 0.06], [dx + 0.12, dy - 0.06]], 0.02, '#c9d3e6');
+    fell(x, dx, dy, 0.09, 0.07, lgrad(x, dx, dy - 0.07, dx, dy + 0.07, ['#f2f6fa', '#8c96aa'])); fcirc(x, dx + 0.03, dy + 0.01, 0.035, '#14202a'); glowAt(x, dx + 0.03, dy + 0.01, 0.06, '#7ff5a0'); fcirc(x, dx + 0.03, dy + 0.01, 0.014, '#ffffff');
+    x.setLineDash([0.03, 0.03]); fline(x, [[dx + 0.02, dy + 0.06], [0.26, shY + 0.16]], 0.012, 'rgba(127,245,160,.8)'); x.setLineDash([]); }
+  if (k === 'great_merchant') { fell(x, hx, hy - 0.09, 0.24, 0.05, '#3a2a14'); frect(x, hx - 0.12, hy - 0.26, 0.24, 0.18, lgrad(x, 0, hy - 0.26, 0, hy - 0.08, ['#6a4a20', '#3a2a14']), 0.05); frect(x, hx - 0.12, hy - 0.14, 0.24, 0.035, '#f2d264'); }
+  if (k === 'great_artist') { fell(x, hx - 0.02, hy - 0.11, 0.15, 0.06, '#5a2a7a', -0.2); fcirc(x, hx + 0.06, hy - 0.17, 0.025, '#ff9ae0');
+    for (const [c, r, a0, a1] of [['rgba(255,111,128,.85)', 0.42, -2.9, -1.2], ['rgba(95,224,160,.85)', 0.5, -2.7, -0.9], ['rgba(127,184,255,.85)', 0.58, -2.5, -0.7]]) { x.beginPath(); x.arc(0.0, shY + 0.1, r, a0, a1); x.lineWidth = 0.035; x.strokeStyle = c; x.stroke(); }
+    for (const [sx, sy, c] of [[0.36, shY - 0.3, '#ffd0f4'], [-0.36, shY - 0.22, '#c8f0ff'], [0.1, shY - 0.46, '#fff0a0']]) glowAt(x, sx, sy, 0.05, c); }
+}
 // Which painter and options draw each unit type.
 function unitFigSpec(type) {
   const U = UNITS[type]; if (!U) return null;
@@ -375,7 +405,7 @@ function unitFigSpec(type) {
     skitter: { f: figFauna, o: { kind: 'skitter' }, big: 1.15 }, delver: { f: figFauna, o: { kind: 'delver' } }, spinemaw: { f: figFauna, o: { kind: 'spinemaw' } }, ravager: { f: figFauna, o: { kind: 'ravager' } }, titanoth: { f: figFauna, o: { kind: 'titanoth' }, big: 1.2 }, tidewyrm: { f: figFauna, o: { kind: 'tidewyrm' }, big: 1.1 },
   };
   if (S[type]) return S[type];
-  if (GP_ITEM[type]) return H({ helm: 'hood', weapon: 'item', item: GP_ITEM[type], back: 'hood', capeCol: { great_scientist: '#2a6a8a', great_engineer: '#8a5a2a', great_merchant: '#8a6a1a', great_artist: '#6a2a7a', great_general: '#7a2030' }[type], pal: Object.assign({}, FIG_PAL.base, { A: '#d8d0e8', D: '#6a6280' }) });
+  if (GP_LOOK[type]) return { f: figVisionary, o: Object.assign({ kind: type, weapon: GP_ITEM[type] ? 'item' : 'sword', item: GP_ITEM[type] }, GP_LOOK[type], { pal: Object.assign({}, FIG_PAL.base, GP_LOOK[type].pal) }) };
   if (SATS[type]) return { f: figCivil, o: { pal, kind: 'sat', glow: { sat_helio: '#ffd27a', sat_survey: '#8ff5dc', sat_sentinel: '#ff8f8f', sat_scrubber: '#c8b0ff', sat_seeder: '#ff9ae0', sat_relay: '#f2c94c', sat_haven: '#ffe6a8' }[type] } };
   return S[base] || null;
 }
@@ -710,6 +740,68 @@ function improvArt(key, px, dpr) {
     return artSprite(w, h, w / 2, h * 0.82, u, fn, Math.max(1, dpr * 0.7), 'rgba(10,6,22,.75)');
   });
 }
+// ---- excavation sites, nests and supply pods: painted once per size (base at y = 0, about 2 units wide) ----
+const SITE_ART = {
+  wreck: x => { // a lander that came down hard: a scorched furrow, a broken hull on its side, a snapped fin and scattered plates
+    fell(x, -0.1, 0.02, 0.95, 0.2, 'rgba(30,14,10,.55)'); fell(x, -0.5, 0.0, 0.42, 0.09, 'rgba(70,30,20,.6)');
+    for (const [dx, dy, w, h, r, c] of [[-0.86, -0.04, 0.16, 0.06, 0.5, '#7a8094'], [0.74, -0.02, 0.12, 0.05, -0.4, '#5b6070'], [-0.62, 0.04, 0.1, 0.04, 0.2, '#9aa0b2'], [0.52, 0.06, 0.08, 0.04, 0.9, '#7a8094']]) { x.save(); x.translate(dx, dy); x.rotate(r); frect(x, -w / 2, -h / 2, w, h, c, 0.01); x.restore(); }
+    x.save(); x.translate(0.02, -0.26); x.rotate(-0.32);
+    fpoly(x, [[-0.66, 0.2], [-0.5, -0.18], [0.36, -0.24], [0.66, -0.02], [0.52, 0.22]], lgrad(x, 0, -0.24, 0, 0.22, ['#c9cfdc', '#7a8094', '#3e4252']));
+    fpoly(x, [[0.36, -0.24], [0.66, -0.02], [0.52, 0.0], [0.3, -0.16]], 'rgba(255,255,255,.3)');
+    fpoly(x, [[0.32, -0.16], [0.56, -0.04], [0.46, 0.04], [0.26, -0.06]], lgrad(x, 0.3, -0.16, 0.5, 0.04, ['#bff6ff', '#3a8aa0', '#1a3040']));
+    fline(x, [[0.36, -0.12], [0.44, -0.02], [0.4, 0.02]], 0.015, 'rgba(255,255,255,.8)');
+    for (let j = 0; j < 4; j++) fline(x, [[-0.44 + j * 0.18, -0.16], [-0.46 + j * 0.18, 0.18]], 0.015, 'rgba(30,26,40,.55)');
+    frect(x, -0.4, -0.04, 0.52, 0.05, '#ff8a4a'); fpoly(x, [[-0.5, -0.18], [-0.66, -0.5], [-0.44, -0.46], [-0.34, -0.2]], '#8a90a2'); fpoly(x, [[-0.66, -0.5], [-0.58, -0.44], [-0.44, -0.46]], '#c9cfdc');
+    fpoly(x, [[-0.66, 0.2], [-0.78, 0.12], [-0.74, -0.06], [-0.6, -0.02]], '#2b2f3c'); x.restore();
+    glowAt(x, -0.78, -0.12, 0.22, '#ff8a4a'); fcirc(x, -0.78, -0.12, 0.04, '#ffe0a0');
+    fell(x, -0.4, 0.06, 0.14, 0.04, '#2b2f3c'); fell(x, 0.32, 0.08, 0.1, 0.03, '#2b2f3c');
+  },
+  ruin: x => { // Precursor ruins: two leaning monoliths of violet stone under a broken arch, glyph seams still lit
+    fell(x, 0, 0.02, 0.92, 0.2, '#3a3256'); for (const [rx, ry, r] of [[-0.62, 0.0, 0.1], [0.66, 0.02, 0.08], [0.18, 0.08, 0.07], [-0.2, 0.1, 0.06]]) fcirc(x, rx, ry - r * 0.5, r, '#5a5080');
+    const stone = (x0, x1, top, lean) => { fpoly(x, [[x0, 0.02], [x0 + lean, -top], [x1 + lean, -top - 0.06], [x1, 0.02]], lgrad(x, x0, 0, x1, 0, ['#8a80b8', '#5a5088', '#2e2650'])); fpoly(x, [[x0 + lean, -top], [x1 + lean, -top - 0.06], [x1 + lean - 0.02, -top + 0.02], [x0 + lean + 0.03, -top + 0.06]], '#a89ed0'); };
+    stone(-0.56, -0.24, 0.98, 0.06); stone(0.22, 0.52, 0.78, -0.05);
+    x.beginPath(); x.arc(-0.06, -0.74, 0.38, Math.PI * 1.02, Math.PI * 1.62); x.lineWidth = 0.13; x.strokeStyle = '#6a6098'; x.stroke(); x.lineWidth = 0.04; x.strokeStyle = '#a89ed0'; x.stroke();
+    fpoly(x, [[0.04, -1.1], [0.16, -1.02], [0.1, -0.96], [-0.02, -1.04]], '#5a5088');
+    for (const [gx, y0, y1] of [[-0.42, -0.3, -0.8], [0.36, -0.2, -0.62]]) { fline(x, [[gx, y0], [gx, y1]], 0.035, '#8ff5e0'); for (let j = 0; j < 3; j++) fline(x, [[gx - 0.06, y0 - 0.1 - j * 0.15], [gx + 0.06, y0 - 0.1 - j * 0.15]], 0.025, '#8ff5e0'); glowAt(x, gx, (y0 + y1) / 2, 0.22, '#8ff5e0'); }
+    fpoly(x, [[-0.14, 0.04], [0.12, 0.04], [0.16, -0.06], [-0.1, -0.1]], '#4a4070');
+  },
+  vault: x => { // an Echo Vault: a sealed obsidian lens set in a ring of standing fins, humming violet
+    fell(x, 0, 0.02, 0.9, 0.22, '#2a2048'); fell(x, 0, 0.0, 0.66, 0.15, '#3d2f6a');
+    for (const [fx, h] of [[-0.74, 0.5], [-0.46, 0.72], [0.46, 0.72], [0.74, 0.5]]) fpoly(x, [[fx - 0.07, 0.0], [fx, -h], [fx + 0.07, 0.0]], lgrad(x, fx - 0.07, 0, fx + 0.07, 0, ['#c8b0ff', '#5a3e9a', '#22163e']));
+    fpoly(x, [[0, -1.0], [0.36, -0.56], [0.3, -0.04], [-0.3, -0.04], [-0.36, -0.56]], lgrad(x, -0.36, -1, 0.36, 0, ['#5a4890', '#241a44', '#120c24']));
+    fpoly(x, [[0, -1.0], [0.36, -0.56], [0.0, -0.5]], 'rgba(220,200,255,.35)'); fline(x, [[0, -1.0], [0.36, -0.56], [0.3, -0.04], [-0.3, -0.04], [-0.36, -0.56], [0, -1.0]], 0.03, '#d0b0ff');
+    glowAt(x, 0, -0.46, 0.34, '#c58cff'); fcirc(x, 0, -0.46, 0.1, '#e6d0ff'); fcirc(x, 0, -0.46, 0.05, '#ffffff');
+    for (const r of [0.18, 0.26]) { x.beginPath(); x.arc(0, -0.46, r, Math.PI * 1.1, Math.PI * 1.9); x.lineWidth = 0.02; x.strokeStyle = 'rgba(230,200,255,.8)'; x.stroke(); }
+  },
+  nest: (x, hoard) => { // a fauna nest: a ribbed living mound, tendrils curling up, eggs glowing in its mouth
+    fell(x, 0, 0.02, 0.9, 0.2, '#2a0c24');
+    for (const s of [-1, 1]) for (let j = 0; j < 2; j++) fcurve(x, [s * (0.5 + j * 0.2), 0.0], [s * (0.9 + j * 0.1), -0.2], [s * (0.86 + j * 0.06), -0.46 - j * 0.1], 0.05, '#7a2a64');
+    fpoly(x, [[-0.8, 0.02], [-0.66, -0.5], [-0.3, -0.8], [0.3, -0.8], [0.66, -0.5], [0.8, 0.02]], lgrad(x, 0, -0.8, 0, 0.02, ['#b0558f', '#6a2058', '#2a0c24']));
+    for (let j = -3; j <= 3; j++) fcurve(x, [j * 0.2, 0.0], [j * 0.24, -0.5], [j * 0.1, -0.78], 0.035, 'rgba(255,150,220,.35)');
+    for (let i = -2; i <= 2; i++) fcurve(x, [i * 0.2, -0.74], [i * 0.3, -1.06], [i * 0.38 + 0.08, -1.12 + Math.abs(i) * 0.06], 0.045, '#c9408a');
+    fell(x, 0, -0.3, 0.42, 0.2, '#1a0614');
+    const egg = hoard ? ['#fff4c0', '#f2c94c', '#8a6010'] : ['#ffe0fa', '#ff8ad8', '#7a1a60'];
+    for (const [ex, ey, r] of [[-0.22, -0.3, 0.12], [0.02, -0.36, 0.14], [0.24, -0.28, 0.11], [-0.06, -0.2, 0.1]]) { glowAt(x, ex, ey, r * 2, egg[1]); fell(x, ex, ey, r * 0.8, r, lgrad(x, ex - r, ey - r, ex + r, ey + r, egg)); fcirc(x, ex - r * 0.3, ey - r * 0.4, r * 0.2, 'rgba(255,255,255,.7)'); }
+  },
+  pod: x => { // a supply pod from the arks, half buried, chute still trailing
+    fell(x, 0, 0.02, 0.7, 0.16, 'rgba(20,14,30,.5)'); fcurve(x, [-0.34, -0.3], [-0.8, -0.2], [-0.74, 0.02], 0.1, 'rgba(240,240,255,.55)');
+    x.save(); x.translate(0, -0.06); x.rotate(0.18);
+    fpoly(x, [[-0.36, 0.06], [-0.36, -0.36], [-0.2, -0.62], [0.2, -0.62], [0.36, -0.36], [0.36, 0.06]], lgrad(x, -0.36, 0, 0.36, 0, ['#f0f4fa', '#a9b0c6', '#5a6078']));
+    frect(x, -0.36, -0.22, 0.72, 0.08, '#3ad0c0'); frect(x, -0.12, -0.12, 0.24, 0.16, '#1b1830', 0.03); frect(x, -0.08, -0.48, 0.16, 0.12, lgrad(x, 0, -0.48, 0, -0.36, ['#bff6ff', '#2a6a80']), 0.03);
+    fline(x, [[0.16, -0.6], [0.26, -0.84]], 0.03, '#8a90a2'); x.restore();
+    fell(x, 0, 0.04, 0.5, 0.1, '#5a4a3a');
+  },
+};
+// kind: wreck, ruin, vault, nest, hoard (a nest with gold eggs) or pod; px is the width in CSS pixels
+function siteArt(kind, px, dpr) {
+  px = Math.max(8, Math.round(px));
+  return artCached(`s|${kind}|${px}|${dpr}`, () => {
+    const fn = kind === 'hoard' ? x => SITE_ART.nest(x, true) : SITE_ART[kind]; if (!fn) return null;
+    const u = px * dpr / 2, w = u * 2.2, h = u * 1.6;
+    return artSprite(w, h, w / 2, h * 0.82, u, fn, Math.max(1, dpr * 0.7), 'rgba(10,6,22,.75)');
+  });
+}
+function siteThumb(kind, css) { return artThumb(dpr => siteArt(kind, css * 0.95, dpr), css, kind === 'nest' ? ['#4a2050', '#160a1a'] : ['#3d3560', '#1a1430'], 0.8); }
 // Sprite sizes are quantized to 12% steps so pinch-zooming reuses sprites instead of painting new ones every frame.
 function artQ(px) { const k = Math.round(Math.log(Math.max(4, px)) / 0.1133); return Math.round(Math.exp(k * 0.1133)); }
 // A terrain tile as it looks on the map (flat view, with its forest, ridges or peaks), for the codex.
