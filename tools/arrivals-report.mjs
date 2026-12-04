@@ -11,7 +11,8 @@
 // alive count at days 120 and the end; the ladder rows at the end.
 // Oracle (exit 0 only when all hold):
 //   1. Steadfast: no hostile arrival (any hostile incident, host, beast, pack) before day 10;
-//   2. Warden survival within 10 % of tools/out/w7.json (seeds alive at day 120, and the mean alive at day 120);
+//   2. Warden survival within 10 % of tools/out/w7.json: seeds standing at day 120 and the mean alive at day 120 no more
+//      than 10 % worse (as the W5.9 and W6 soaks read it);
 //   3. host budget tracks known wealth: Spearman rho(pts, known wealth) >= 0.6 per difficulty with >= 5 hosts, and
 //      over every host (budgets divided by the difficulty's host size);
 //   4. 0 hosts with no path (a site source with a path from its home region to the hold's, finite travel, a side).
@@ -104,11 +105,12 @@ async function rumourEmulator(s) {
 
 // ---- one run (in this process) -----------------------------------------------------------------------------------
 export async function runOne({ seed, difficulty, days, region = null }) {
-  const [{ runBot4Realm }, { TICKS_PER_DAY, TICKS_PER_HOUR }, { incidentDef, isHostile }, { reportOf, REPORT }, { computeWealth }, { HORDE_INCIDENTS }, { DIFFICULTY }] = await Promise.all([
+  const [{ runBot4Realm }, { TICKS_PER_DAY, TICKS_PER_HOUR }, { incidentDef, isHostile }, { reportOf, REPORT }, { computeWealth }, { HORDE_INCIDENTS }, { DIFFICULTY, arrivalRow }, { threatPoints }] = await Promise.all([
     import('./colonybot.mjs'), import('../js/game/core/time.js'), import('../js/game/threat/incidents.js'), import('../js/game/threat/know.js'),
-    import('../js/game/colony/wealth.js'), import('../js/game/threat/causes.js'), import('../js/data/arrivals.js')]);
+    import('../js/game/colony/wealth.js'), import('../js/game/threat/causes.js'), import('../js/data/arrivals.js'), import('../js/game/threat/raidplan.js')]);
   const reg = region || await pickRegion(seed);
   if (!reg) return { seed, difficulty, days, failed: 'no region with a hostile civ in reach' };
+  let peak = 0;
   const seen = new Map(), alive = {}, horde = new Set(HORDE_INCIDENTS);
   let t0 = null, omens = 0, hordes = 0, n = (R) => R.n;
   const dayOf = (s, t) => +((t - t0) / TICKS_PER_DAY).toFixed(2);
@@ -125,13 +127,16 @@ export async function runOne({ seed, difficulty, days, region = null }) {
       const R = s.rt.realm, hold = R && s.realm ? s.realm.ry * n(R) + s.realm.rx : -1;
       const pathOk = !host ? null : !!(Array.isArray(e.path) && e.path.length >= 2 && Number.isInteger(e.path[0]) && e.path[e.path.length - 1] === hold
         && e.src && e.src[1] !== null && e.side && e.arriveTick > e.depart && Number.isFinite(e.arriveTick));
-      seen.set(e.id, { id: e.id, inc: e.inc, host, party, hostile: !!(def && isHostile(def)), pts: e.pts ?? null, src: e.src || null, side: e.side || null,
+      // the budget before the levy cap (arrivals.js launchHost: threatPoints of the report x the row's sizePct)
+      const want = rep ? Math.max(1, Math.floor((threatPoints(s, { wealth: rep[REPORT.wealth], able: rep[REPORT.people], difficultyPct: DIFFICULTY[difficulty].hostPct }) * arrivalRow(host).sizePct) / 100)) : null;
+      seen.set(e.id, { id: e.id, want, capped: want !== null && e.pts !== undefined && e.pts < want, inc: e.inc, host, party, hostile: !!(def && isHostile(def)), pts: e.pts ?? null, src: e.src || null, side: e.side || null,
         pathLen: Array.isArray(e.path) ? e.path.length : 0, pathOk, rules: e.rules || null, why: e.why || null,
         planned: dayOf(s, s.tick), depart: e.depart !== undefined ? dayOf(s, e.depart) : null, seenAt: dayOf(s, e.warnTick), arrive: dayOf(s, e.arriveTick),
         known: rep ? rep[REPORT.wealth] : null, knownPeople: rep ? rep[REPORT.people] : null, wealth: host ? computeWealth(s).total : null });
     }
   };
   const onDay = (s, d, row) => {
+    if (d <= C18.checkDay) peak = Math.max(peak, row.alive);
     if (d === C18.checkDay || d === days) alive[d] = row.alive;
     if (has('--progress') && d % 25 === 0) process.stderr.write(`  [${difficulty} ${seed}] day ${d}: ${row.alive}/${row.total} alive, ${[...seen.values()].filter((x) => x.host).length} hosts\n`);
   };
@@ -141,7 +146,7 @@ export async function runOne({ seed, difficulty, days, region = null }) {
   const errors = r.metrics.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
   return {
     seed, difficulty, days, region: reg, rumourEmulated: !!emu, hash: r.hash, ms: r.ms, errors, fallen: s.colony.fallen === true,
-    alive: { ...alive, end: end ? end.alive : null }, total: end ? end.total : null, hostPct: DIFFICULTY[difficulty].hostPct,
+    alive: { ...alive, end: end ? end.alive : null }, peak120: peak, total: end ? end.total : null, hostPct: DIFFICULTY[difficulty].hostPct,
     entries: [...seen.values()], omens, hordes, ladder: s.st.civ || null, know: s.st.know || null, waves: s.st.waves | 0,
     deathCauses: r.metrics.deathCauses || {},
   };
@@ -164,10 +169,20 @@ export function judge(results, w7) {
   if (ref) {
     const at = wd.map((r) => r.alive[C18.checkDay] ?? 0), seedsAlive = at.filter((x) => x > 0).length, mean = at.length ? at.reduce((a, b) => a + b, 0) / at.length : 0;
     const refShare = ref.seedsAlive / ref.of, share = wd.length ? seedsAlive / wd.length : 0, tol = C18.survivalPct / 100;
-    const ok = wd.length > 0 && share >= refShare * (1 - tol) && Math.abs(mean - ref.aliveMean) <= ref.aliveMean * tol;
+    // as the W5.9 and W6 soaks read it: no more than 10 % worse (seeds standing and the mean alive at the check day)
+    const ok = wd.length > 0 && share >= refShare * (1 - tol) && mean >= ref.aliveMean * (1 - tol);
     checks.push({ name: `survival on Warden within ${C18.survivalPct} % of w7.json (day ${C18.checkDay})`, ok,
       detail: `${seedsAlive}/${wd.length} alive, mean ${mean.toFixed(1)} (w7: ${ref.seedsAlive}/${ref.of}, mean ${ref.aliveMean}); at the end ${wd.map((r) => r.alive.end).join(', ')}` });
   } else checks.push({ name: 'survival on Warden within 10 % of w7.json', ok: false, detail: 'tools/out/w7.json has no summary.survival' });
+  // (info) the share of the people a hold had that still live at the check day: deaths, apart from how fast it grew
+  if (ref && ref.peakMean) {
+    const kept = wd.filter((r) => r.peak120).map((r) => (r.alive[C18.checkDay] ?? 0) / r.peak120);
+    checks.push({ name: `(info) Warden: alive at day ${C18.checkDay} over the peak so far`, ok: true, info: true,
+      detail: `${kept.length ? (kept.reduce((a, b) => a + b, 0) / kept.length).toFixed(3) : 'n/a'} (w7: ${(ref.aliveMean / ref.peakMean).toFixed(3)}); peaks ${wd.map((r) => r.peak120).join(', ')}` });
+  }
+  // (info) holds still standing at the end (the oracle reads day 120; a relentless raid cadence shows only later)
+  checks.push({ name: '(info) holds standing at the end', ok: true, info: true,
+    detail: DIFFS.map((d) => { const R = by(d); return `${d} ${R.filter((r) => (r.alive.end | 0) > 0).length}/${R.length}`; }).join(', ') });
   // 3. budgets track known wealth
   const rhoRows = [];
   for (const d of DIFFS) {
@@ -179,6 +194,10 @@ export function judge(results, w7) {
   const rhoAll = spearman(all.map((e) => e.p), all.map((e) => e.k));
   checks.push({ name: `host budget tracks known wealth (Spearman >= ${C18.rho})`, ok: all.length >= C18.minHosts && rhoAll !== null && rhoAll >= C18.rho && rhoRows.every((x) => x.ok),
     detail: `all ${all.length} hosts rho ${rhoAll}; ${rhoRows.map((x) => `${x.d} ${x.n} hosts rho ${x.rho}`).join(', ')}` });
+  // (info) the same before the levy cap, and how often the levy (ladder.js LADDER.levyPer x size^2) is what set the budget
+  const allW = results.filter((r) => !r.failed).flatMap((r) => hostsOf(r).filter((e) => e.known !== null && e.want !== null && e.want !== undefined).map((e) => ({ p: e.want / r.hostPct, k: e.known, c: e.capped })));
+  checks.push({ name: '(info) budget before the levy cap tracks known wealth', ok: true, info: true,
+    detail: `rho ${spearman(allW.map((e) => e.p), allW.map((e) => e.k))} over ${allW.length} hosts; the levy set ${allW.filter((e) => e.c).length}/${allW.length} budgets` });
   // 4. paths
   const noPath = results.filter((r) => !r.failed).flatMap((r) => hostsOf(r).filter((e) => !e.pathOk).map((e) => `${r.difficulty} ${r.seed} #${e.id} ${e.host}`));
   checks.push({ name: '0 hosts with no path', ok: !noPath.length, detail: `${results.flatMap((r) => (r.failed ? [] : hostsOf(r))).length} hosts${noPath.length ? '; NO PATH ' + noPath.slice(0, 6).join('; ') : ''}` });
@@ -202,7 +221,7 @@ export function pacing(results) {
     for (const e of R.flatMap((r) => r.entries)) inc[e.inc] = (inc[e.inc] || 0) + 1;
     const firstHost = R.map((r) => { const h = r.entries.filter((e) => e.host).map((e) => e.arrive); return h.length ? Math.min(...h) : null; });
     rows.push({ difficulty: d, runs: R.length, hosts: H.length, kinds, firstHost, ptsMedian: H.length ? H.map((e) => e.pts).sort((a, b) => a - b)[H.length >> 1] : null,
-      knownMedian: H.length ? H.map((e) => e.known).sort((a, b) => a - b)[H.length >> 1] : null, incidents: inc,
+      knownMedian: H.length ? H.map((e) => e.known).sort((a, b) => a - b)[H.length >> 1] : null, wantMedian: H.length ? H.map((e) => e.want ?? 0).sort((a, b) => a - b)[H.length >> 1] : null, levyCapped: H.filter((e) => e.capped).length, incidents: inc,
       alive120: R.map((r) => r.alive[C18.checkDay] ?? null), aliveEnd: R.map((r) => r.alive.end), waves: R.map((r) => r.waves) });
   }
   return rows;
@@ -212,7 +231,7 @@ function print(results, verdict) {
   const emu = results.filter((r) => r.rumourEmulated).length;
   if (emu) console.log(`NOTE: ${emu}/${results.length} runs emulate request H-1 (the road rumour, ROAD_RUMOUR_EMU ${JSON.stringify(ROAD_RUMOUR_EMU)}): know.js has no ROAD_RUMOUR yet`);
   for (const p of pacing(results)) {
-    console.log(`${p.difficulty}: ${p.runs} runs, ${p.hosts} hosts ${JSON.stringify(p.kinds)}, first host day ${p.firstHost.join(', ')}; budget median ${p.ptsMedian}, known wealth median ${p.knownMedian}; alive d${C18.checkDay} ${p.alive120.join(', ')}, end ${p.aliveEnd.join(', ')}; waves ${p.waves.join(', ')}`);
+    console.log(`${p.difficulty}: ${p.runs} runs, ${p.hosts} hosts ${JSON.stringify(p.kinds)}, first host day ${p.firstHost.join(', ')}; budget median ${p.ptsMedian} (before the levy ${p.wantMedian}; levy-capped ${p.levyCapped}/${p.hosts}), known wealth median ${p.knownMedian}; alive d${C18.checkDay} ${p.alive120.join(', ')}, end ${p.aliveEnd.join(', ')}; waves ${p.waves.join(', ')}`);
     console.log(`  incidents ${JSON.stringify(p.incidents)}`);
   }
   for (const c of verdict.checks) console.log(`  ${c.ok ? (c.info ? 'info' : 'ok  ') : 'FAIL'} ${c.name}: ${c.detail}`);
