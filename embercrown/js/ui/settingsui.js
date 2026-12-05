@@ -5,7 +5,8 @@
 // writeSettings, applied to <html> as data-ec-*). Backup reminders can be turned off only in the Home Screen app.
 //   openSettings(ctx, api)        the in-game sheet (a push from the Menu at the large detent)
 //   settingsList(el, o)           the groups (in-game and on the title): o { read(), write(patch), toast(text),
-//                                 standalone, storage?(el) (fills the Storage group), jump? (false: no strip) }
+//                                 standalone, storage?(el) (fills the Storage group), threats?(el) (C1.7: adds and
+//                                 fills the Threats group), jump? (false: no strip) }
 //   SETTING_GROUPS                [[group id, [setting keys]]]
 //   mountRecoverPanel(el, opts)   Storage > Recover from a device problem (moved from js/main.js; A keeps the data:
 //                                 recoveryList, recoverCopy, RECOVER_TEXT); opts.onLoaded(state), opts.toast(text)
@@ -16,6 +17,7 @@ import { SETTINGS } from '../game/save/settings.js';
 import { openMoveToApp } from './cards.js';
 import { recoveryList, recoverCopy, RECOVER_TEXT } from '../main.js';
 import { isFallen } from '../game/colony/fall.js';
+import { arrivalsUi, threatSettings } from './threatsheet.js';
 
 export const SETTING_GROUPS = Object.freeze([
   ['display', ['textSize', 'reduceMotion', 'batterySaver', 'colourSafe']],
@@ -25,12 +27,17 @@ export const SETTING_GROUPS = Object.freeze([
   ['access', ['leftHanded', 'twoFingerPause']],
 ]);
 
+/** The groups on show: Threats (C1.7) after Play when the caller fills it (o.threats). */
+const groupsOf = (o) => (o.threats ? [SETTING_GROUPS[0], SETTING_GROUPS[1], ['threats', []], ...SETTING_GROUPS.slice(2)] : SETTING_GROUPS);
+
 /** The in-game Settings sheet: the groups, then Storage's facts and actions inside its group. */
 export function openSettings(ctx, api) {
   const standalone = !!(api.isStandalone && api.isStandalone());
   ctx.openSheet(t('settings.title'), (el) => {
     settingsList(el, { read: () => (api.readSettings ? api.readSettings() : {}), write: (patch) => { if (api.writeSettings) api.writeSettings(patch); },
-      toast: ctx.toast, standalone, storage: (box) => storageGroup(box, ctx, api, standalone) });
+      toast: ctx.toast, standalone, storage: (box) => storageGroup(box, ctx, api, standalone),
+      // C1.7 (CITY 1.6, 9.1): Settings > Threats in a hold on the arrivals rules: the switches, the caps, Show thresholds
+      threats: ctx.s && arrivalsUi(ctx.s) ? (box) => threatSettings(box, { ...ctx, api }) : null });
   }, { push: true, detent: 'large', help: t('settingsui.settings') });
 }
 
@@ -55,14 +62,14 @@ export function settingsList(el, o) {
   const heads = {};
   if (o.jump !== false) {
     const strip = h('div.ec-strip.ec-setjump', { role: 'navigation', 'aria-label': t('settings.jump') });
-    for (const [g] of SETTING_GROUPS) {
+    for (const [g] of groupsOf(o)) {
       const b = h('button.ec-strip-tab', { type: 'button', 'data-act': 'set-jump-' + g, text: t('settings.group.' + g) });
       onTap(b, () => { const x = heads[g]; if (x && x.scrollIntoView) x.scrollIntoView({ block: 'start', behavior: 'auto' }); });
       strip.append(b);
     }
     el.append(strip);
   }
-  for (const [g, keys] of SETTING_GROUPS) {
+  for (const [g, keys] of groupsOf(o)) {
     const head = h('h3.ec-sub.ec-setgroup', { id: 'set-' + g, 'data-group': g, text: t('settings.group.' + g) });
     heads[g] = head;
     el.append(head);
@@ -75,6 +82,7 @@ export function settingsList(el, o) {
       else if (d.type === 'int') el.append(intRow(key, d, v, o));
     }
     if (g === 'storage' && o.storage) { const box = h('div.ec-setstore'); el.append(box); o.storage(box); }
+    if (g === 'threats' && o.threats) { const box = h('div.ec-setthreats', { 'data-group-body': 'threats' }); el.append(box); o.threats(box); }
   }
 }
 /** A segmented choice (Text size: 100 %, 115 %, 130 %): one tap picks. */

@@ -38,6 +38,8 @@ function movingFluid(s, ember) {
   return first < 0 ? null : { i: first, n };
 }
 import { foodDays } from '../data/advice.js';
+/** A grow zone the player painted (the starter field of people/forage.js, s.colony.aid.field, does not count). */
+const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field | 0 : 0; return (s.zones || []).some((z) => z && z.type === 'grow' && z.id !== sf); };
 import { fallClockHours, FALL_HOURS, isFallen } from '../game/colony/fall.js';
 import { t as $t } from './strings.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
@@ -247,7 +249,10 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       if (s.tick < TICKS_PER_DAY) return null;
       const d = safe(() => foodDays(s), 99);
-      if (d >= 3) return null;
+      // STARVE: with no field of the player's own the warning comes earlier (5 days) and taps to the Grow zone tool
+      const own = ownField(s);
+      if (d >= (own ? 3 : 5)) return null;
+      if (!own) { const n = Math.max(0, Math.floor(d)); return { text: n < 1 ? $t('alerts.foodRunsOutToday') : n === 1 ? $t('alerts.foodRunsOutOne') : $t('alerts.foodRunsOutField', { v1: n }), why: s.colony && s.colony.aid ? $t('alerts.foodFieldWhy') : $t('alerts.growCropsZonesGrow'), target: { tool: { kind: 'zone', op: 'new', type: 'grow' } } }; }
       return { text: $t('alerts.foodForDays', { v1: Math.max(0, Math.floor(d)) }), why: $t('alerts.growCropsZonesGrow'), target: { open: 'stock' } };
     },
   },

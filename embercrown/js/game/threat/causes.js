@@ -30,7 +30,7 @@
 // entry as entry.cause = [kind, subject] and entry.why (the letter's cause line, filled now so it never
 // changes after the omen). A non-hostile incident needs no cause.
 
-import { DAYS_PER_SEASON, dayOf, seasonOf, yearOf, DAYS_PER_YEAR } from '../core/time.js';
+import { DAYS_PER_SEASON, dayOf, seasonOf, yearOf, DAYS_PER_YEAR, SEASON_NAMES } from '../core/time.js';
 import { DATA } from '../../data/causes.js';
 import { DATA as FACTIONS } from '../../data/factions.js';
 import { def } from './defs.js';
@@ -394,6 +394,7 @@ export function allowingCauses(s, d, nem = null) {
 export const needsCause = (d) => isHostile(d);
 /** Summed weight of the causes allowing d (0: none). A non-hostile incident: 1. */
 export function causeWeight(s, d, nem = null) {
+  if (hordesGone(s) && HORDE_INCIDENTS.includes(d.id)) return 0;   // C1.4a: no Hollow hordes once the arrivals rules run
   if (!needsCause(d)) return 1;
   if (isRaidInc(d) && realmRecord(s) && !liveCauses(s).some(isCivCause)) return 0;   // W3.4: no civ, no raid
   let w = 0;
@@ -466,6 +467,33 @@ function civLine(s, subject) {
   if (subject.endsWith('t')) return cap(t('cause_grievance_civ_thieves', { civ: civLabel(c), leader }));   // (cap: a missing leader's fallback)
   if (war) return t('cause_grievance_war', { civ: civLabel(c), leader, liege: civLabel(R.tables.civs[L]) });
   return t('cause_grievance_civ', { civ: civLabel(c), leader });
+}
+// ---- C1.4a: arrivals (EMBERCROWN-CITY.md 1.4, 1.7; owner decision) ------------------------------------------------
+/** The Hollow night hordes, husks rising and the Rift: removed (owner decision). Once the arrivals rules run
+ *  (s.st.v >= 2) they have no cause, so nothing schedules them; legacy holds (st.v < 2) are unchanged until C1.6. */
+export const HORDE_INCIDENTS = Object.freeze(['hollow_horde', 'lone_husks', 'hollow_rift']);
+export const hordesGone = (s) => !!s && !!s.st && (s.st.v | 0) >= 2;
+const ARRIVAL_TEXT = Object.freeze({
+  wealth: 'Drawn by your wealth: word of {v} reached them in {season}.',
+  people: 'Drawn by your numbers: word of {v} people reached them in {season}.',
+  exported: 'Drawn by your trade: word of {v} in goods sent out reached them in {season}.',
+});
+/** 38000 -> '38,000' (integer, no locale). */
+export function groupDigits(n) {
+  const v = Math.max(0, Math.floor(n)), t = String(v);
+  return t.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+/**
+ * (C1.4a) The why line of a planned host (1.7): who sent it (the civ line, or the legacy role line) and the first rule
+ * that drew it, read from the civ's report `rep` ([wealth, exported, people, fame, day]). rules: arrivals.js rule ids.
+ */
+export function arrivalLine(s, cause, rules = [], rep = null) {
+  const who = causeLine(s, cause);
+  const k = ['wealth', 'people', 'exported'].find((r) => rules.includes(r));
+  if (!k || !Array.isArray(rep)) return who;
+  const v = k === 'wealth' ? groupDigits(rep[0]) : k === 'people' ? String(rep[2] | 0) : groupDigits(rep[1]);
+  const season = SEASON_NAMES[Math.floor((rep[4] | 0) / DAYS_PER_SEASON) % SEASON_NAMES.length];
+  return withCause(who, fillText(ARRIVAL_TEXT[k], { v, season }));
 }
 /** Append a cause line to a letter text (one space between; no line when there is no cause). */
 export const withCause = (text, why) => (why ? `${text} ${why}` : text);

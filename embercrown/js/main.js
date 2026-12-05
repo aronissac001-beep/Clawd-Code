@@ -62,13 +62,13 @@
 // ({ id, tick, ok }: the dawn backup was written).
 // Saves never change sim state, so their real-time timing does not touch determinism (11.4).
 
-import { stateHash, checkState } from './game/core/state.js';
+import { stateHash, checkState, runSubMigrations } from './game/core/state.js';
 import { applyCommand } from './game/core/commands.js';
 import { step } from './game/core/sim.js';
 import { dispatch, on } from './game/core/events.js';
 import { yearOf, dateText } from './game/core/time.js';
 import { installSim, foundColony, FORTRESS_D } from './game/core/setup.js';
-import { fortressRequested, FORTRESS } from './game/core/flags.js';
+import { fortressRequested, FORTRESS, ARRIVALS } from './game/core/flags.js';
 import { migrateWorld } from './game/core/migrate4.js';
 import { saveBlob, loadBlob, snapshot, isDeep } from './game/save/colonysave.js';
 import { needsWorld, migrateHold } from './game/core/migrate5.js';
@@ -118,6 +118,7 @@ export function newColony(seed = randomSeedText(), opts = {}) {
   ensureSim();
   const d = fortressRequested(IN_BROWSER ? location.search : '') ? FORTRESS_D : 1;   // Stage Z1: ?fortress=1 (flags.js)
   app.s = foundColony({ seed, name: opts.name || 'The Hold', start: opts.start || null, difficulty: opts.difficulty || null, storyteller: opts.storyteller || null, d, realm: opts.realm || null, rx: opts.rx, ry: opts.ry, prep: opts.prep || null, size: opts.size || null });
+  if (ARRIVALS) { app.s.st.v = 2; if (app.s.realm) app.s.realm.tv = 2; }   // C1.9: a new hold starts on the arrivals rules
   // a world with depth keeps its pristine world from this moment (EMBERCROWN-FORTRESS.md 5.1): built once,
   // before any tick, and stored before the first EC3 save (writeNow)
   if (isDeep(app.s) && !pristineOf(app.s)) attachPristine(app.s, buildPristine(app.s, { worldKind: WORLD_KIND.NATIVE, genVersion: app.s.genVersion | 0 }));
@@ -140,10 +141,11 @@ export async function continueColony(id) {
       let charted = false;
       if (needsWorld(s)) { try { const { realm } = await migrateHold(s, { write: (r) => writeRealm(r), frame: () => new Promise((r) => requestAnimationFrame(() => r())), now: () => performance.now(), budgetMs: 30 }); await noteHold(realm.wid, id, realm.pin.rx, realm.pin.ry, { name: realm.params.name, size: realm.n, year: s.realm.year }).catch(() => null); charted = true; } catch (_) { /* the hold loads as it was (9.4) */ } }
     try { await upgradeHold(s, { colonyId: id, frame: () => new Promise((r) => requestAnimationFrame(() => r())), now: () => performance.now(), budgetMs: 30 }); } catch (_) { /* the hold loads as it was (9.4) */ }
+      let subm = []; try { subm = runSubMigrations(s); } catch (_) { /* the hold loads as it was (9.4) */ }   // flagged sub-record migrations (City 12.1): no-ops until their flag is on
       setOpen(s);
       // the migrated hold is saved as EC3 at once, into the older slot: the newer one keeps the EC2 blob until
       // this write is verified (writeSlot reads it back), so a failed migration loses nothing (5.3)
-      if (deepened || charted) await writeNow(s, 'migrate').catch(() => null);   // a failed write: both old slots stand, the next save retries
+      if (deepened || charted || subm.length) await writeNow(s, 'migrate').catch(() => null);   // a failed write: both old slots stand, the next save retries
       return s;
     } catch (e) { err = e; }
   }
@@ -247,6 +249,7 @@ export async function recoverCopy(id, which) {
   await upgradeWorld(s);   // an EC2 copy (made before the switch) gets its depth first (5.3)
   if (needsWorld(s)) { try { const { realm } = await migrateHold(s, { write: (r) => writeRealm(r), frame: () => new Promise((r) => requestAnimationFrame(() => r())), now: () => performance.now(), budgetMs: 30 }); await noteHold(realm.wid, id, realm.pin.rx, realm.pin.ry, { name: realm.params.name, size: realm.n, year: s.realm.year }).catch(() => null); } catch (_) { /* the copy loads as it was (9.4) */ } }   // a v4 copy gets its world (9.4 part 2)
   try { await upgradeHold(s, { colonyId: id, frame: () => new Promise((r) => requestAnimationFrame(() => r())), now: () => performance.now(), budgetMs: 30 }); } catch (_) { /* the hold loads as it was (9.4) */ }
+  try { runSubMigrations(s); } catch (_) { /* the copy loads as it was (9.4) */ }   // flagged sub-record migrations (City 12.1)
   if (!isFallen(s)) {
     const card = listColonies().find((c) => c.id === id) || {};
     // a copy from before the hold fell: the Chronicle says so, so the record stays honest (1.3)

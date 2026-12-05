@@ -40,6 +40,10 @@ import { sendLetter, fillText } from '../letters.js';
 import { def } from '../defs.js';
 import { DATA } from '../../../data/beasts.js';
 import { holdBeasts, beastByKey, genBeast, keyOf, ATTACK, MAT, TUNE as K, zoneFor } from './gen.js';
+import { hash32 } from '../../core/rand.js';
+import { knowLive, seasonIndex, measure, REPORT } from '../know.js';
+import { SOURCE, beastSeasons, beastPeriods, worldBeastRule, deepBeastRule, difficultyOf, lastLocal, seenTick, watchRadius, entrySide } from '../arrivals.js';
+import { openedCaverns } from '../causes.js';
 import { BEAST as gloomwyrm } from './gloomwyrm.js';
 import { BEAST as colossus } from './colossus.js';
 import { BEAST as hollowking } from './hollowking.js';
@@ -54,7 +58,7 @@ export const beastText = (id, vars = {}) => fillText(TEXT[id] || '', vars);
 
 // The incident row (BUS.incidents, C12): weight 0, so the storyteller's own pick never draws it.
 export const BEAST_INCIDENT = Object.freeze({ id: BEAST_INC, cat: 'major', minTier: 'camp', weight: 0, cooldownD: 0, pts: Object.freeze({ min: 1, mult: 0 }),
-  warnH: Object.freeze(K.warnH.slice()), arrive: 'any', tags: Object.freeze(['beast', 'great']), letter: 'beast_omen' });
+  warnH: Object.freeze(DATA.tuning[0].warnH.slice()), arrive: 'any', tags: Object.freeze(['beast', 'great']), letter: 'beast_omen' });
 
 // ---- saved state ---------------------------------------------------------------------------------------------
 export function gbOf(s) {
@@ -113,6 +117,7 @@ export function beastDay(s) {
   if (D <= 1 || !incidentDef(BEAST_INC)) return null;
   const g = gbOf(s), day = dayOf(s.tick);
   if (day % DAYS_PER_SEASON === 0) for (const k of Object.keys(g.b)) { const r = g.b[k]; if (r.slain < 0 && r.hp < 100) r.hp = Math.min(100, r.hp + K.healPctSeason); }
+  if (knowLive(s)) return kingDay(s);   // C1.4b: the seasonal planner brings every other beast (planBeasts)
   // (Z3.6) a beast is a major: never beside another, and its arrival keeps RULES.minGapD days from the last (9.1)
   if (beastPending(s) || day - g.last < K.gapD || day < (K.firstDay | 0) || majorPending(s)) return null;
   const woken = wokenBeasts(s);
@@ -123,6 +128,137 @@ export function beastDay(s) {
   for (const w of woken) { r -= Math.max(1, w[1][2]); if (r < 0) { pick = w; break; } }
   return scheduleBeast(s, pick[0], pick[1]);
 }
+// ---- C1.4b: beasts under the arrivals rules (EMBERCROWN-CITY.md 1.4 world-beast and deep-beast rows) ---------------
+// Under the arrivals rules (s.st.v >= 2) no beast is foretold (owner decision: no omens). The season turn (arrivals.js
+// planSources) asks planBeasts: a WORLD beast (a living realm beast whose lair is within SOURCE.world_beast.regions of
+// the hold, or the Gloomwyrm, which flies) walks a road of regions and is seen when it enters the watch radius; a DEEP
+// beast (a generated cavern beast or the Colossus, its cavern opened) comes up the tunnels and is seen when it arrives.
+// Each class keeps its period (1.6 beastSeasons; s.st.bs). The Hollow King keeps its own causes (the Seal, the Sleep,
+// the Hollow's hunger: lore, not a horde) and is checked daily by kingDay, again without an omen.
+// A world beast with no lair row in the hold (its lair farther than the next region) is a VISITOR: key 'wb<id>' (its
+// realm record), built from the record's identity seed (visitorBeast); beastByKey finds it.
+/** A realm beast as a hold beast (no lair row on this map): key = its wkey. Null without a realm record. */
+export function visitorBeast(s, wkey) {
+  const m = /^wb(\d+)$/.exec(String(wkey || ''));
+  const R = m && s.realm && s.rt ? s.rt.realm : null;
+  const rb = R && R.tables && Array.isArray(R.tables.beasts) ? R.tables.beasts.find((x) => x && x.id === +m[1]) : null;
+  if (!rb) return null;
+  return Object.freeze({ ...genBeast(['world_lair', 0, rb.seed >>> 0, wkey]), key: wkey, wkey });
+}
+/** A realm beast slain in this hold (its visitor record says so). */
+const deadInHold = (s, id) => { const r = s.st && s.st.gb && s.st.gb.b ? s.st.gb.b['wb' + id] : null; return !!r && r.slain >= 0; };
+const anyBeast = (s, key) => beastByKey(s, key) || (/^wb\d+$/.test(String(key)) ? visitorBeast(s, key) : null);
+/** Ready to come (alive, healed past returnPct; Hearthkeeper: from keeperTier). */
+function ready(s, b) {
+  const rec = recOf(s, b.key);
+  if (rec.slain >= 0 || rec.hp < K.returnPct) return false;
+  return !(s.colony && s.colony.difficulty === 'hearthkeeper' && (s.colony.tier | 0) < K.keeperTier);
+}
+const sw = (s, k) => !!(s.st && s.st.sw && Array.isArray(s.st.sw.off) && s.st.sw.off.includes(k));
+/** A straight road of regions from (x0, y0) to the hold (Chebyshev steps), lair first. */
+function lineRoad(R, x0, y0, x1, y1) {
+  const out = [];
+  let x = x0, y = y0;
+  for (let g = 0; g < R.n * 2; g++) {
+    out.push(y * R.n + x);
+    if (x === x1 && y === y1) break;
+    x += Math.sign(x1 - x); y += Math.sign(y1 - y);
+  }
+  return out;
+}
+/** The world-beast candidates now, nearest first: [{ b, days, path (region indices) | null, side }]. */
+export function worldBeastCands(s, R) {
+  const B = SOURCE.world_beast, out = [];
+  if (R && s.realm) {
+    const rx = s.realm.rx, ry = s.realm.ry;
+    const rows = (R.tables.beasts || []).filter((x) => x && x.alive && !deadInHold(s, x.id))
+      .map((x) => ({ x, d: Math.max(Math.abs(x.x - rx), Math.abs(x.y - ry)) })).filter((o) => o.d <= B.regions)
+      .sort((a, b) => a.d - b.d || a.x.id - b.x.id);
+    for (const { x, d } of rows) {
+      const wkey = 'wb' + x.id, b = holdBeasts(s).find((h) => h.wkey === wkey) || visitorBeast(s, wkey);
+      if (!b) continue;
+      const path = lineRoad(R, x.x, x.y, rx, ry);
+      out.push({ b, days: Math.max(1, d) * B.daysPerRegion, path, side: entrySide(R, path) || 'n', d });
+    }
+  }
+  for (const b of holdBeasts(s)) if (b.legend === 'gloomwyrm') out.push({ b, days: B.wyrmDays, path: null, side: 'n', d: 0 });
+  return out;
+}
+/** The deep-beast candidates now (row order): generated cavern beasts and the Colossus whose cavern cause holds. */
+export function deepBeastCands(s) {
+  const cs = liveCauses(s), out = [];
+  for (const b of holdBeasts(s)) {
+    if (b.wkey || (b.legend && b.legend !== 'colossus')) continue;
+    if (beastCause(s, b, cs)) out.push(b);
+  }
+  return out;
+}
+/** The plan of a beast's raid from edge `edge`. */
+function beastPlan(s, b, edge) {
+  const members = [b.base];
+  if (b.knights) { const [a, z] = b.knights, n = a + (h32(s, 'k' + s.tick) % (z - a + 1)); for (let k = 0; k < n; k++) members.push('hollow_knight'); }
+  return { pts: Math.floor(b.hp / 4), edge, goal: (DATA.behaviour.find((x) => x.id === b.beh) || { goal: 'core' }).goal, members, nem: null, lead: 0 };
+}
+/** The season turn's lairs (called by arrivals.js planSources after the civ parties). Returns the entries queued. */
+export function planBeasts(s, schedule, R) {
+  if (D <= 1 || !incidentDef(BEAST_INC) || !knowLive(s) || beastPending(s)) return [];
+  const bs = beastSeasons(s), now = seasonIndex(s.tick), per = beastPeriods(s), thrPct = difficultyOf(s).thrPct;
+  const m = measure(s), wealth = m[REPORT.wealth], heads = m[REPORT.people], fame = m[REPORT.fame];
+  // the world first (a lair on the map), then the deep
+  if (!sw(s, 'worldBeasts') && worldBeastRule({ since: bs[0] < 0 ? 99 : now - bs[0], period: per.world, heads, wealth, fame, thrPct })) {
+    const c = worldBeastCands(s, R).find((o) => ready(s, o.b));
+    if (c) {
+      const why = fame >= Math.floor((SOURCE.world_beast.fame * thrPct) / 100) ? `${c.b.name} has heard the songs of the hold and comes to see.` : `${c.b.name} has scented the wealth of the hold.`;
+      const e = launchBeast(s, schedule, c.b, c, why, ['world_beast', fame >= Math.floor((SOURCE.world_beast.fame * thrPct) / 100) ? 'fame' : 'wealth'], R);
+      if (e) { bs[0] = now; return [e]; }
+    }
+  }
+  const { noise } = lastLocal(s);
+  if (!sw(s, 'deepBeasts') && deepBeastRule({ since: bs[1] < 0 ? 99 : now - bs[1], period: per.deep, caverns: openedCaverns(s).length, wealth, noise, thrPct,
+    roll: hash32('gbdeep', (s.seed >>> 0) || 0, now) })) {
+    const cands = deepBeastCands(s).filter((b) => ready(s, b));
+    if (cands.length) {
+      const b = cands[hash32('gbpick', (s.seed >>> 0) || 0, now) % cands.length];
+      const e = launchBeast(s, schedule, b, null, 'The noise of our digging has woken something in the deep.', ['deep_beast', 'noise'], R);
+      if (e) { bs[1] = now; return [e]; }
+    }
+  }
+  return [];
+}
+/** Queue a beast: a world beast on its road (seen at the watch radius), a deep one up its lair (seen as it arrives). */
+function launchBeast(s, schedule, b, c, why, rules, R) {
+  const dayIn = hash32('gbday', (s.seed >>> 0) || 0, seasonIndex(s.tick), b.key) % 8;
+  const depart = Math.max(s.tick, (seasonIndex(s.tick) * DAYS_PER_SEASON + dayIn) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR);
+  let arrive, seen, init;
+  if (c) {
+    arrive = depart + c.days * TICKS_PER_DAY;
+    const i = edgeTile(s, c.side), edge = { side: c.side, i: i === null ? 0 : i };
+    if (c.path && R) {
+      const steps = c.path.slice(1).map(() => SOURCE.world_beast.daysPerRegion);
+      seen = seenTick(s, R, c.path, steps, c.side, 0, depart, arrive);
+    } else seen = Math.max(depart, arrive - watchRadius(s, c.side) * TICKS_PER_DAY);
+    const rb = c.path ? c.path[0] : null;
+    init = { plan: beastPlan(s, b, edge), gb: b.key, cause: ['beast', b.key], why, src: ['beast', b.wkey || b.key, rb === null ? -1 : rb % R.n, rb === null ? -1 : (rb / R.n) | 0],
+      path: c.path || [c.side], depart, host: 'world_beast', rules, side: c.side, seen };
+  } else {
+    arrive = depart + TICKS_PER_DAY / 2; seen = arrive;
+    init = { plan: beastPlan(s, b, entryVoxel(s, b)), gb: b.key, cause: ['beast', b.key], why, src: ['deep', b.key, -1, -1], path: ['deep'], depart, host: 'deep_beast', rules, side: 'deep', seen };
+  }
+  return schedule(s, BEAST_INC, seen, arrive, init);
+}
+/** Daily under the arrivals rules: only the Hollow King, by its own causes, comes without an omen. */
+function kingDay(s) {
+  const g = gbOf(s), day = dayOf(s.tick);
+  if (beastPending(s) || day - g.last < K.gapD) return null;
+  const k = holdBeasts(s).find((b) => b.legend === 'hollowking');
+  if (!k || !ready(s, k)) return null;
+  const c = beastCause(s, k);
+  if (!c) return null;
+  const at = s.tick + TICKS_PER_HOUR;
+  return scheduleIncident(s, BEAST_INC, at, at, { plan: beastPlan(s, k, entryVoxel(s, k)), gb: k.key, cause: [c[0], c[1]], why: causeText(s, k, c),
+    src: ['deep', k.key, -1, -1], path: ['deep'], depart: s.tick, host: 'deep_beast', rules: ['hollowking', c[0]], side: 'deep', seen: at });
+}
+
 function entryVoxel(s, b) {
   if (b.legend === 'gloomwyrm') { const i = edgeTile(s, 'n'); return { side: 'n', i: i === null ? 0 : i }; }
   return { side: 'deep', i: b.lair };
@@ -151,7 +287,7 @@ function causeText(s, b, c) {
 // ---- the incident's logic ------------------------------------------------------------------------------------
 const beastFoe = (s, r) => { for (const id of r.members) { const f = foeById(s, id); if (f && f.st && f.st.gb) return f; } return null; };
 function start(s, e) {
-  const b = beastByKey(s, e.gb);
+  const b = anyBeast(s, e.gb);
   if (!b) return null;
   const r = spawnRaid(s, e);
   const f = foeById(s, r.members[0]);
@@ -171,7 +307,7 @@ function start(s, e) {
 function tick(s, r) {
   const f = beastFoe(s, r);
   if (!f) return;
-  const b = beastByKey(s, f.st.gb);
+  const b = anyBeast(s, f.st.gb);
   if (!b) return;
   recOf(s, b.key).hp = Math.max(1, Math.floor((f.hp.hp * 100) / b.hp));
   if (f.hp.hp * 100 < f.hp.max * K.fleePct && !f.st.flee) { f.st.flee = true; setStage(s, r, 'retreat'); }
@@ -184,7 +320,7 @@ function tick(s, r) {
 function end(s, raid, result) {
   const g = gbOf(s);
   if (!g.on || g.on.raid !== raid.id) return;
-  const b = beastByKey(s, g.on.key), rec = recOf(s, g.on.key);
+  const b = anyBeast(s, g.on.key), rec = recOf(s, g.on.key);
   g.on = null;
   if (!b || rec.slain >= 0) return;
   rec.fled++;
@@ -235,7 +371,7 @@ function darkStep(s, f) {
 // ---- hooks: armour and shatter, the kill, webs ---------------------------------------------------------------
 function dmgMult(s, src, target, kind) {
   if (!target || !target.st || !target.st.gb || target.hp === undefined || target.kind === undefined) return 1;
-  const b = beastByKey(s, target.st.gb);
+  const b = anyBeast(s, target.st.gb);
   if (!b) return 1;
   let m = (100 - b.armour) / 100;
   if (kind === 'blunt' && (b.mat === 'glass' || b.mat === 'bone')) m = b.mat === 'glass' ? 2 : 1.5;
@@ -245,7 +381,7 @@ function dmgMult(s, src, target, kind) {
 }
 function onKill(s, victim, killer) {
   if (!victim || !victim.st || !victim.st.gb || victim.kind === undefined) return;
-  const b = beastByKey(s, victim.st.gb);
+  const b = anyBeast(s, victim.st.gb);
   if (!b) return;
   const rec = recOf(s, b.key), g = gbOf(s);
   rec.slain = dayOf(s.tick); rec.hp = 0;
@@ -283,5 +419,4 @@ export function installBeasts() {
   if (!tickSystems().some((x) => x.slot === 'engage' && x.name === 'beasts')) registerSystem('engage', 'beasts', beastSystem, 50);
 }
 function storyHour(s) { if (s.tick % TICKS_PER_DAY === 0) beastDay(s); }
-export const BEAST_TUNING = K;
-export { MAT as BEAST_MATERIALS };
+export { K as BEAST_TUNING, MAT as BEAST_MATERIALS };

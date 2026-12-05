@@ -6,7 +6,7 @@
 // the region the old hold stands in, forcePin gives it the profile, and history treats it as settled and empty.
 // Deterministic on every engine (tools/check-realm.mjs compares Node with the browsers); never reads s.rng.
 import { hashString, seedOf } from '../core/rand.js';
-import { REALM_GEN, SIZES, PARAM_ROWS, NAME_PARTS, GEN, START_FIT } from '../../data/realm/params.js';
+import { REALM_GEN, SIZES, PARAM_ROWS, PARAM_ROWS2, NAME_PARTS, GEN, START_FIT } from '../../data/realm/params.js';
 import { allocFields, platesStep, elevationStep, temperatureStep, rainStep, drainageStep, drainLakes, geologyStep, stream, gen, ri } from './fields.js';
 import { riversStep, riverFaults } from './rivers.js';
 import { biomesStep } from './biomes.js';
@@ -31,12 +31,13 @@ export function worldName(seed) {
 }
 
 /** Params of 1.5 with defaults filled and bad values replaced by the default. */
-export function normalizeParams(p = {}) {
+export function normalizeParams(p = {}, gv = 1) {
   const out = {};
   for (const k of Object.keys(PARAM_ROWS)) {
     const row = PARAM_ROWS[k], v = p[k];
     out[k] = row.values.includes(v) ? v : row.def;
   }
+  if (gv >= 2) for (const k of Object.keys(PARAM_ROWS2)) { const row = PARAM_ROWS2[k]; out[k] = row.values.includes(p[k]) ? p[k] : row.def; }
   out.seed = p.seed === undefined || p.seed === null || p.seed === '' ? 1 : seedOf(p.seed);
   const name = typeof p.name === 'string' ? p.name.trim().slice(0, 24) : '';
   out.name = name || worldName(out.seed);
@@ -153,8 +154,11 @@ export function checkRealm(realm) {
  * plates and elevation streams with re-roll index r) up to GEN.guarantee.rerolls times, then is accepted with
  * a warning row.
  */
-export function* createRealm(params = {}, { history = HISTORY, settled = [] } = {}) {
-  const P = normalizeParams(params), n = SIZES[P.size], of = PHASES.length;
+export function* createRealm(params = {}, { history = HISTORY, settled = [], gv: gvOpt = 0 } = {}) {
+  // City 2.1 (C1.2): gv 2 only when asked for or when the params already carry `settle` (a gv 2 record regenerating);
+  // C1.9 adds the ARRIVALS flag here. Every world today stays gv 1, so its params and ids are unchanged.
+  const gv = gvOpt || (params && 'settle' in params ? REALM_GEN.latest : REALM_GEN.version);
+  const P = normalizeParams(params, gv), n = SIZES[P.size], of = PHASES.length;
   const rx = { n, sc: n / 64, seed: P.seed, params: P, sides: seaSides(P), f: null };
   let realm = null, fails = [], r = 0;
   for (;;) {
@@ -169,7 +173,7 @@ export function* createRealm(params = {}, { history = HISTORY, settled = [] } = 
     geologyStep(rx); yield { phase: 'geology', k: k++, of };
     biomesStep(rx); yield { phase: 'biomes', k: k++, of };
     realm = {
-      v: REALM_V, gv: REALM_GEN.version, wid: hash32(P.seed, REALM_GEN.version, n), seed: P.seed, n, params: P,
+      v: REALM_V, gv, wid: hash32(P.seed, gv, n), seed: P.seed, n, params: P,
       sides: rx.sides, seaLevel: rx.seaLevel, bands: rx.bands, fields: rx.f,
       plates: rx.plates.map((p) => ({ ...p })), hotspots: rx.hotspots, falls: rx.falls,
       tables: { civs: [], sites: [], figures: [], beasts: [], artifacts: [], wars: [] }, events: [], warnings: [], rerolls: r,
@@ -185,7 +189,7 @@ export function* createRealm(params = {}, { history = HISTORY, settled = [] } = 
     const at = pinRegion(realm, P.pin);
     forcePin(realm, at.i, P.pin);
     realm.pin = { rx: at.rx, ry: at.ry, tier: at.tier };
-    realm.wid = hash32(P.seed, REALM_GEN.version, n, 'pin');
+    realm.wid = hash32(P.seed, gv, n, 'pin');
     if (!held.includes(at.i)) held.push(at.i);
   }
   if (history) {   // 2.3 (W3.1a): the years of history, re-rolled as 1.4 says; dark until the HISTORY flag

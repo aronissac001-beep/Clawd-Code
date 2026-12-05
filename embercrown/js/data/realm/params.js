@@ -3,7 +3,12 @@
 // realm of a seed: the version is part of every step's stream (1.2) and of the world id (9.1), and the record's
 // CRCs (9.2) only accept a regeneration made by the same version.
 
-export const REALM_GEN = Object.freeze({ version: 1 });
+// (CITY 2.1, C1.2) `version` stays the land generator's version: every land stream (fields.js stream) and so every
+// stored world's land. `latest` is the newest world-history rules a new world may take: a realm whose record says
+// gv >= 2 runs history v2 (sparse settling, HISTORY_GEN2 in civkinds.js) and carries params `settle` and `activity`
+// (PARAM_ROWS2); a gv 1 record has neither and regenerates CRC-identical. gen.js stamps gv 2 on new worlds once
+// the ARRIVALS flag is on (C1.9; request to L/gen.js); until then every new world is gv 1 as before.
+export const REALM_GEN = Object.freeze({ version: 1, latest: 2 });
 
 /** World sizes (1.5): regions per side. */
 export const SIZES = Object.freeze({ small: 48, standard: 64, large: 96 });
@@ -17,6 +22,24 @@ export const PARAM_ROWS = Object.freeze({
   hollowing: { values: ['low', 'normal', 'high'], def: 'normal' },
   sea: { values: [1, 2, 3, 'random'], def: 'random' },
 });
+/**
+ * The Create world fields of a gv 2 world (CITY 2.1, 2.2): Settlement (history v2's density, HISTORY_GEN2.settle)
+ * and World activity (the season tick's war start and battle chance at realm tv 2, ACTIVITY). Kept apart from
+ * PARAM_ROWS so a gv 1 world's params (and its record CRCs) do not change.
+ */
+export const PARAM_ROWS2 = Object.freeze({
+  settle: { values: ['sparse', 'normal', 'crowded'], def: 'sparse' },
+  activity: { values: ['quiet', 'normal', 'turbulent'], def: 'normal' },
+});
+/** World activity (2.2): percent on the tv 2 war start and battle chances. A world without the field is 'normal'. */
+export const ACTIVITY = Object.freeze({ quiet: 50, normal: 100, turbulent: 150 });
+/** The history rules of a world: 2 when its record says gv >= 2 (2.1), else 1. */
+export const historyRules = (realm) => (realm && (realm.gv | 0) >= 2 ? 2 : 1);
+/** A gv 2 world's Settlement value (the default when absent or bad). */
+export const settleOf = (params) => (params && PARAM_ROWS2.settle.values.includes(params.settle) ? params.settle : PARAM_ROWS2.settle.def);
+/** A world's activity percent (ACTIVITY; 100 when absent or bad, so a gv 1 world reads 'normal'). */
+export const activityPct = (params) => (params && ACTIVITY[params.activity] !== undefined && Object.prototype.hasOwnProperty.call(ACTIVITY, params.activity) ? ACTIVITY[params.activity] : 100);
+
 /** Civ counts per `peoples` setting (1.5; used by the history step, W3). */
 export const CIV_COUNT = Object.freeze({ few: 6, normal: 9, many: 13 });
 

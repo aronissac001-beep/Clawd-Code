@@ -33,14 +33,21 @@ import { openChoice, openLetter } from './letters.js';
 import { deadPanel } from './burialui.js';
 import { STAGE } from './stage.js';
 import { realmView, peoplesView, openCivPage, crestCanvas, warLine, PEOPLES_TEXT as PT } from './peoplesui.js';
+import { arrivalsUi, roadsPane, roadMarks } from './threatsheet.js';
 
 const S2 = STAGE !== '1a' && STAGE !== '1b';
 export const WORLD_KEYS = Object.freeze(['annals', 'letters', 'factions', 'dead']);
 export const REALM_KEYS = Object.freeze(['map', 'annals', 'peoples', 'letters', 'dead']);
-export const worldKeys = (s) => (s && s.realm ? REALM_KEYS : WORLD_KEYS);
+/** C1.7 (CITY 9.3): On the roads, after Map (first in a realm-less hold), once the arrivals views are on. */
+export const ROADS_KEY = 'roads';
+export const worldKeys = (s) => {
+  const base = s && s.realm ? REALM_KEYS : WORLD_KEYS;
+  if (!arrivalsUi(s)) return base;
+  return base[0] === 'map' ? Object.freeze(['map', ROADS_KEY, ...base.slice(1)]) : Object.freeze([ROADS_KEY, ...base]);
+};
 /** UI memory (never saved): the last tab (null: the first tab), the Annals filter, the Map's selection. */
 const mem = { tab: null, annals: t('worldui.years'), select: null };
-const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : t('world.tab.' + k));
+const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : t('world.tab.' + k));   // t-keys: world.tab.*
 let liveMap = null;
 const dropMap = () => { if (liveMap) { try { liveMap.destroy(); } catch (_) { /* gone */ } liveMap = null; } };
 /** The open map (tests, the bench): its worldmap.js handle, or null. */
@@ -65,6 +72,7 @@ export function openWorld(ctx, tab = null, opt = {}) {
     const box = h('div.ec-world-box', { 'data-world': k });
     el.append(box);
     if (k === 'map') mapTab(box, ctx, showSite);
+    else if (k === ROADS_KEY) roadsPane(box, ctx, showSite);
     else if (k === 'letters') lettersTab(box, ctx);
     else if (k === 'peoples') peoplesTab(box, ctx, showSite);
     else if (k === 'factions') { if (S2) factionsBlock(box, ctx, true); else box.append(h('p.ec-note', { text: t('world.factions.later') })); }
@@ -109,9 +117,12 @@ function mapTab(el, ctx, showSite) {
   };
   const mark = (rx, ry) => { mem.select = { rx, ry }; liveMap.select(rx, ry, { reveal: false }); liveMap.setMatches(rx === home.rx && ry === home.ry ? [] : [{ rx, ry }]); say(rx, ry); };
   liveMap = createWorldMap(host, realm, { readOnly: true, home, chips: true, settings: () => (ctx.settings ? ctx.settings() : {}), onPeek: (rx, ry) => mark(rx, ry) });
+  // C1.7: the hosts someone has seen, as tokens on the road still ahead of them (none before they are seen)
+  let hosts = { pins: [], routes: [] };
+  try { hosts = roadMarks(s); } catch (_) { hosts = { pins: [], routes: [] }; }
   if (V) liveMap.setMarks({
-    pins: [{ ...home, kind: 'home' }, ...V.rows.map((r) => ({ rx: r.x, ry: r.y, kind: r.role === 'liege' ? 'liege' : 'near' }))],
-    routes: V.routes.map((r) => r.path),
+    pins: [{ ...home, kind: 'home' }, ...V.rows.map((r) => ({ rx: r.x, ry: r.y, kind: r.role === 'liege' ? 'liege' : 'near' })), ...hosts.pins],
+    routes: [...V.routes.map((r) => r.path), ...hosts.routes],
     wars: V.wars.filter((w) => w.front).map((w) => w.front),
   });
   const sel = mem.select;

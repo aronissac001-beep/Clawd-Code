@@ -21,6 +21,7 @@ import { DESIG, D, zS, PLANE, TER } from '../game/core/grid.js';
 import { vdigList, VD } from '../game/work/vdig.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
 import { t as $t } from './strings.js';
+import { foodDays } from '../data/advice.js';
 
 const warned = (s) => s.st.queue.some((e) => e.stage !== 'queued') || s.raids.length > 0 || s.st.history.some((x) => x.cat === 'major');
 const close = (s) => s.st.queue.some((e) => e.stage === 'imminent') || s.raids.some((r) => r.stage === 'active' || r.stage === 'retreat') || s.st.history.some((x) => x.cat === 'major');
@@ -48,7 +49,7 @@ export const GUIDE_STEPS = Object.freeze([
   { id: 'needs', title: $t('guide.lookAfterTheirNeeds'), how: $t('guide.campfireMealsFeedThem'),
     done: (s, ui, ctx) => !!(ui && ui.sheet && ctx && ctx.sheetTab && ctx.sheetTab() === 'Needs'), go: { needs: true } },
   { id: 'grow', title: $t('guide.paintAGrowZone'), how: $t('guide.zonesGrowThenDrag'),
-    done: (s) => s.zones.some((z) => z.type === 'grow'), go: { tool: { kind: 'zone', op: 'new', type: 'grow' } } },
+    done: (s) => ownField(s), go: { tool: { kind: 'zone', op: 'new', type: 'grow' } } },
   { id: 'braziers', title: $t('guide.place2BraziersBy'), how: $t('guide.theHollowComeFor'),
     when: warned, done: (s) => s.bld.filter((b) => b && b.def === 'brazier').length >= 2, go: { tool: { kind: 'place', def: 'brazier' } } },
   { id: 'draft', title: $t('guide.draftThenHoldBy'), how: $t('guide.tapAPortraitThen'),
@@ -86,13 +87,18 @@ function stockBelow(s) {
  * deep: a map with levels digs a stair down; a flat test map carves into the mountain.
  */
 const built = (d) => (s) => s.bld.some((b) => b && b.def === d);
+/** A grow zone the player painted (STARVE: the starter field of people/forage.js does not count, so the step still teaches fields). */
+const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field | 0 : 0; return s.zones.some((z) => z.type === 'grow' && z.id !== sf); };
+/** STARVE: stores under 5 days and no field of the player's own: the field step (grow, or the coach's food) comes first. */
+const foodFirst = (s) => { if (s.tick < TICKS_PER_DAY || ownField(s)) return false; try { return foodDays(s) < 5; } catch (_) { return false; } };
+const pick = (s, steps, ok) => { const f = foodFirst(s) && steps.find((g) => (g.id === 'grow' || g.id === 'food') && ok(g)); return f || steps.find(ok); };
 export function coachSteps(deep = true) {
   const P = (done, tool) => ({ done, go: { tool } });
   const rows = [
     ['chop', [P((s) => countDesig(s, DESIG.CHOP) >= 1, { kind: 'rect', id: 'chop' })]],
     ['stockpile', [P((s) => s.zones.some((z) => z.type === 'stockpile'), { kind: 'zone', op: 'new', preset: 'all' })]],
     ['bed', [P(built('carpenter'), { kind: 'place', def: 'carpenter' }), P(built('bed'), { kind: 'stamp', stamp: 'bedroom' })]],
-    ['food', [P(built('campfire'), { kind: 'place', def: 'campfire' }), P((s) => s.zones.some((z) => z.type === 'grow'), { kind: 'zone', op: 'new', type: 'grow' })]],
+    ['food', [P(built('campfire'), { kind: 'place', def: 'campfire' }), P(ownField, { kind: 'zone', op: 'new', type: 'grow' })]],
     deep ? ['dig', [P((s) => vdigList(s).some((e) => e[1] === VD.STAIR) || stairDug(s), { kind: 'vert', id: 'stairs' })]]
       : ['carve', [P((s) => s.colony.plans.some((p) => p.kind === 'carve') || countDesig(s, DESIG.MINE) >= 6, { kind: 'carve' })]],
     ['defend', [P((s) => s.bld.filter((b) => b && b.def === 'brazier').length >= 2, { kind: 'place', def: 'brazier' })]],
@@ -169,7 +175,7 @@ export function mountGuide(root, ctx) {
 
   function render() {
     if (six) { render6(); return; }
-    const step = GUIDE_STEPS.find((g) => !st.done.includes(g.id) && ready(g));
+    const step = pick(s, GUIDE_STEPS, (g) => !st.done.includes(g.id) && ready(g));
     const waiting = !step && GUIDE_STEPS.some((g) => !st.done.includes(g.id));
     const key = st.off ? 'off' : (step ? step.id : waiting ? (warned(s) ? 'wait2' : 'wait') : 'end') + (st.small ? ':s' : '');
     if (key === shown) return;
@@ -208,7 +214,7 @@ export function mountGuide(root, ctx) {
   }
   /** The 6-step card (8.8): "n/6" and the title with the fold button, then the line and "Show me". */
   function render6() {
-    const step = GUIDE_STEPS.find((g) => !st.done.includes(g.id));
+    const step = pick(s, GUIDE_STEPS, (g) => !st.done.includes(g.id));
     const key = st.off ? 'off' : (step ? step.id + ':' + st.done.length : 'end') + (st.small ? ':s' : '');
     if (key === shown) return;
     shown = key;

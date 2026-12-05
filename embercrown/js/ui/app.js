@@ -11,10 +11,11 @@
 import { app, continueColony, saveNow, backupColony, skipBackup, moveToApp, pasteColonyFromSafari, importColonyFile, isStandalone, storageInfo, readSettings, writeSettings, colonyRoom } from '../main.js';
 import { listColonies, exportBlob, importBlob } from '../game/save/slots.js';
 import { installSim, foundColony, FORTRESS_D } from '../game/core/setup.js';
-import { fortressRequested } from '../game/core/flags.js';
+import { fortressRequested, ARRIVALS } from '../game/core/flags.js';
 import { randomSeedText } from '../engine/rng.js';
 import { STAGE } from './stage.js';
 import { applyCommand } from '../game/core/commands.js';
+import { starterAid } from '../game/people/forage.js';
 import { mountTitle, unmountTitle } from './front.js';
 import { mountShell } from './shell.js';
 import { emulateInsets } from './layout.js';
@@ -38,6 +39,10 @@ export function foundNew(seed = randomSeedText(), opts = {}) {
   if (room) throw new Error(room);
   const d = fortressRequested(typeof location !== 'undefined' ? location.search : '') ? FORTRESS_D : 1;   // Stage Z1: ?fortress=1 (flags.js)
   const s = foundColony({ seed, name: opts.name || t('app.theHold'), start: opts.start || null, difficulty: opts.difficulty || null, storyteller: opts.storyteller || null, d, realm: opts.realm || null, rx: opts.rx, ry: opts.ry, prep: opts.prep || null, size: opts.size || null });
+  // STARVE: a hold founded from the title forages when its stores run low and starts with a field by the Hearth
+  // (people/forage.js); holds founded by the tools (foundColony) keep the old rules and their hashes
+  if (opts.aid !== false) starterAid(s, { name: t('aid.field') });
+  if (ARRIVALS) { s.st.v = 2; if (s.realm) s.realm.tv = 2; }   // C1.9: a new hold starts on the arrivals rules
   app.s = s; app.log = [];
   saveNow('new').catch(() => null);
   return s;

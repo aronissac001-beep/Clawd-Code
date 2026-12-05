@@ -571,7 +571,12 @@ registerToil('warm', (s, col, job, toil) => {
 const U = (id) => ((N_().urgent || {})[id] | 0);
 export function forcedHook(s, col) {
   if (col.hp.dead || col.hp.down) return HOLD;
-  if (col.breakState) return breakJob(s, col);
+  if (col.breakState) {
+    // STARVE (people/forage.js): on a hold with the starter aid, one starving in a break still eats (below the
+    // urgent food line): a band whose mood has sunk into back-to-back breaks does not starve beside full stores
+    if (s.colony.aid && s.colony.aid.v >= 1 && needActive('food') && below(col, 'food', U('food')) && col.breakState.id !== 'binge') { const j = eatJob(s, col); if (j) return j; }
+    return breakJob(s, col);
+  }
   if (needActive('rest') && col.need[NEED.rest] === 0) return sleepJob(s, col, { collapse: true });
   return null;
 }

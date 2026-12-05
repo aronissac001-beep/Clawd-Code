@@ -452,6 +452,7 @@ export function mountShell(root, api) {
     else if (t.threat) { const v = chipView(s); if (v) { jumpToEdge(ctx, v.view); select({ kind: 'raid', id: v.view.id }); } }
     else if (t.animal !== undefined) { const a = s.anim.find((x) => x.id === t.animal); if (a) { centerOn(a.x, a.y); select({ kind: 'animal', id: a.id }); } }
     else if (t.zone !== undefined) { const z = s.zones.find((x) => x.id === t.zone); if (z) { for (let i = 0; i < s.L.zone.length; i++) if (s.L.zone[i] === z.id) { const p = i % PLANE; setZ((i / PLANE) | 0, 'alert'); centerOn(((p % W) + 0.5) * TILE, (((p / W) | 0) + 0.5) * TILE); break; } select({ kind: 'zone', id: z.id }); } }
+    else if (t.tool) startTool(t.tool);   // STARVE: 'Food runs out in N days: paint a field' arms the Grow zone tool
     else if (t.open) openTarget(t);
     else if (t.tile) {
       // a tile subject (a fire, a rumbling roof, an unburied body): centre on it and show its card

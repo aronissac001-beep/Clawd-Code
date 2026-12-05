@@ -22,6 +22,7 @@ import { installEvents2 } from './events2.js';
 import { installLetterCommand } from './letters.js';
 import { installNemesis } from './nemesis.js';
 import { installAftermath } from './aftermath.js';
+import './migrate-st.js';   // registers the st v2 sub-migration (City 1.6)
 
 export * as incidents from './incidents.js';
 export * as storyteller from './storyteller.js';

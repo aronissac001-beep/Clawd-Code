@@ -17,6 +17,9 @@
 // the civ's people when G has them (PEOPLE_RAIDERS), enters from the side where the civ lives (causes.js civSide) and
 // is led by a named living figure (plan.civ, plan.fig; the leader foe carries st.fig, raiders.js). A nemesis that came
 // from a figure keeps leading as that figure. Realm-less holds and holds without the record plan exactly as before.
+// C1.4a (EMBERCROWN-CITY.md 1.1, H6): once the arrivals rules run (s.st.v >= 2) the calendar floor and the storyteller
+// percent are gone from threatPoints; a planner entry (entry.src) brings its own budget (entry.pts: what its civ knows,
+// capped by its levy), enters by the side its path does (entry.side) and may name its leader (entry.fig).
 
 import { dayOf, DAYS_PER_YEAR } from '../core/time.js';
 import { W, H, D, idx, TER } from '../core/grid.js';
@@ -63,7 +66,8 @@ export function threatPoints(s, over = {}) {
   const ableN = over.able !== undefined ? over.able : ableCount(s);
   const day = over.day !== undefined ? over.day : dayOf(s.tick);
   const stDef = def('storyteller', s.colony.storyteller);
-  const floorPct = over.floorPct !== undefined ? over.floorPct : stDef && stDef.floorPct ? stDef.floorPct : 100;
+  const v2 = arrivalsRules(s);
+  const floorPct = v2 ? 0 : over.floorPct !== undefined ? over.floorPct : stDef && stDef.floorPct ? stDef.floorPct : 100;
   const wPts = wealth <= T.wealthKnee ? Math.floor((wealth * T.wealthLoPermille) / 1000) : T.wealthKneePts + Math.floor(((wealth - T.wealthKnee) * T.wealthHiPermille) / 1000);
   const pPts = T.popPer * Math.max(0, ableN - T.popFree);
   // the floor rises with the days up to its difficulty's cap (2.9b: uncapped, the calendar alone took a
@@ -72,11 +76,14 @@ export function threatPoints(s, over = {}) {
   const fMax = over.floorMax !== undefined ? over.floorMax : T.floorMax && T.floorMax[s.colony.difficulty] !== undefined ? T.floorMax[s.colony.difficulty] : Infinity;
   const fPts = Math.floor((Math.min(fMax, T.floorPerDay * day + T.yearEndPts * Math.floor(day / DAYS_PER_YEAR)) * floorPct) / 100);
   const diff = over.difficultyPct !== undefined ? over.difficultyPct : (T.difficultyPct[s.colony.difficulty] || 100);
-  const stPct = over.storytellerPct !== undefined ? over.storytellerPct : stDef ? stDef.ptsPct : 100;
+  const stPct = over.storytellerPct !== undefined ? over.storytellerPct : v2 ? 100 : stDef ? stDef.ptsPct : 100;
   const adj = over.adjPct !== undefined ? over.adjPct : defenceAdjPct(s);
   const raw = Math.floor(((T.base + wPts + pPts + fPts) * diff * stPct * adj) / 1000000);
   return Math.max(T.min, Math.min(T.max, raw));
 }
+
+/** The arrivals rules run (s.st.v >= 2; know.js knowLive): no calendar floor, no storyteller percent. */
+export const arrivalsRules = (s) => !!s && !!s.st && (s.st.v | 0) >= 2;
 
 /** Raider defs an incident may bring (tags shared with the incident; all when it has none). With the
  *  colony given: only raiders of its tier that the composer may draw (no Rift, no captains). */
@@ -189,8 +196,9 @@ export function breachEntry(s) {
 export function planRaid(s, entry, pts = threatPoints(s), only = null) {
   const inc = incidentDef(entry.inc);
   const rc = only ? null : raidCivOf(s, entry);
-  if (rc) pts = Math.floor((pts * civSizePct(s, rc.R, rc.id)) / 100);   // W3.4: the civ's size
-  const budget = Math.max(inc && inc.pts ? inc.pts.min : 0, Math.floor((pts * (inc && inc.pts ? inc.pts.mult : 100)) / 100));
+  const planned = !only && !!entry.src && Number.isInteger(entry.pts);   // C1.4a: the planner's own budget
+  if (rc && !planned) pts = Math.floor((pts * civSizePct(s, rc.R, rc.id)) / 100);   // W3.4: the civ's size
+  const budget = planned ? entry.pts : Math.max(inc && inc.pts ? inc.pts.min : 0, Math.floor((pts * (inc && inc.pts ? inc.pts.mult : 100)) / 100));
   const room = Math.max(0, bal('threat').maxHostiles - hostilesOnMap(s));
   const S2 = stage2() && !only;
   const tags = (inc && inc.tags) || [];
@@ -226,7 +234,7 @@ export function planRaid(s, entry, pts = threatPoints(s), only = null) {
   const { members, spent } = composeRaid(s, pool, Math.max(0, left), Math.max(0, room - lead.length));
   const all_ = lead.concat(members);
   let side = entry.side || EDGES[nextU32(s, 'story') % 4], i = null;
-  const civSd = rc ? civSides(s, rc.R, rc.id) : [];
+  const civSd = rc && !planned ? civSides(s, rc.R, rc.id) : [];
   if (civSd.length) side = civSd[0];   // W3.4: from where the civ lives
   if (S2 && tags.includes('breach')) { const d = D > 1 ? breachEntry(s) : deepestTile(s); if (d >= 0) { side = 'deep'; i = d; } }
   if (deep) { const d = deepEntry(s, entry, cav); if (d >= 0) { side = 'deep'; i = d; } }
@@ -241,7 +249,8 @@ export function planRaid(s, entry, pts = threatPoints(s), only = null) {
   if (rc) {
     // W3.4: the civ and its named leader (a nemesis from a figure stays that figure)
     plan.civ = rc.id;
-    const nf = nem ? nemFigOf(s, nem.id) : null, lf = nf ? rc.R.tables.figures[nf[1]] : raidLeader(s, rc.R, rc.id);
+    const nf = nem ? nemFigOf(s, nem.id) : null;
+    const lf = nf ? rc.R.tables.figures[nf[1]] : planned && Number.isInteger(entry.fig) && rc.R.tables.figures[entry.fig] ? rc.R.tables.figures[entry.fig] : raidLeader(s, rc.R, rc.id);
     if (lf) plan.fig = lf.id;
   }
   if (lead.length) { plan.lead = 0; if (aff && aff.length) plan.aff = aff; }

@@ -28,7 +28,8 @@ import { decodeRecord } from '../game/realm/record.js';
 import { holdSeed } from '../game/realm/region.js';
 import { idx, inside, isEmbarkable, isSea, band, riverClass, isLake, startFits, biomeOf } from '../game/realm/query.js';
 import { BAND } from '../game/realm/biomes.js';
-import { SIZES, PARAM_ROWS, START_FIT } from '../data/realm/params.js';
+import { SIZES, PARAM_ROWS, PARAM_ROWS2, REALM_GEN, START_FIT } from '../data/realm/params.js';
+import { arrivalsUi } from './threatsheet.js';
 import { all } from '../game/core/content.js';
 import { writeRealm, readRealmBytes, listWorlds, readWorld, writeWorld, noteHold, deleteRealm, rebuildWorldIndex } from '../game/save/realmstore.js';
 
@@ -219,11 +220,16 @@ async function openWorld(ctx, row) {
 // ---- Create world (1.5) ----------------------------------------------------------------------------------
 const FIELDS = [['size', (v) => t('embark.size.' + v)], ['history', (v) => t('embark.yearsN', { n: v })], ['peoples', (v) => t('embark.v.' + v)],
   ['wildness', (v) => t('embark.v.' + v)], ['hollowing', (v) => t('embark.v.' + v)], ['sea', (v) => t(v === 'random' ? 'embark.v.random' : 'embark.v.sea' + v)]];
+/** C1.7 (CITY 2.1, 2.2): Settlement and World activity, the gv 2 fields, once the arrivals rules are on. */
+const FIELDS2 = [['settle', (v) => t('embark.v.' + v)], ['activity', (v) => t('embark.v.' + v)]];
+const ROWS = { ...PARAM_ROWS, ...PARAM_ROWS2 };
 /** Open the Create world sheet. */
 export function openCreate(ctx) {
   const o = openOverlay(ctx, 'create');
   const p = { seed: randomSeedText(), name: '', named: false };
-  for (const k of Object.keys(PARAM_ROWS)) p[k] = PARAM_ROWS[k].def;
+  const gv2 = arrivalsUi(null);
+  const keys = gv2 ? [...Object.keys(PARAM_ROWS), ...Object.keys(PARAM_ROWS2)] : Object.keys(PARAM_ROWS);
+  for (const k of keys) p[k] = ROWS[k].def;
   p.name = worldName(p.seed);
   const body = h('div.ec-embark-body', { style: { flex: '1 1 auto', minHeight: '0', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '6px', paddingBottom: '8px' } });
   const head = bar(ibtn('create-close', 'x', t('embark.close'), () => closeOverlay()),
@@ -240,10 +246,10 @@ export function openCreate(ctx) {
   body.append(
     line(label(t('embark.f.name')), nameIn, ibtn('cw-name-new', '~', t('embark.reName'), () => { p.name = worldName(randomSeedText()); p.named = true; nameIn.value = p.name; })),
     line(label(t('embark.f.seed')), seedIn, ibtn('cw-seed-new', '~', t('embark.reSeed'), () => { p.seed = randomSeedText(); seedIn.value = p.seed; if (!p.named) { p.name = worldName(p.seed); nameIn.value = p.name; } })));
-  for (const [k, word] of FIELDS) {
+  for (const [k, word] of gv2 ? [...FIELDS, ...FIELDS2] : FIELDS) {
     const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('embark.f.' + k), style: { flex: '1 1 auto', minWidth: '0', margin: '0' } });
     const paint = () => { for (const b of seg.children) { const on = b.dataset.v === String(p[k]); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } };
-    for (const v of PARAM_ROWS[k].values) {
+    for (const v of ROWS[k].values) {
       const b = h('button.ec-seg-b', { type: 'button', role: 'radio', 'data-act': `cw-${k}-${v}`, dataset: { v: String(v) }, style: { flex: '1 1 auto', whiteSpace: 'nowrap' }, text: word(v) });
       onTap(b, () => { p[k] = v; paint(); });
       seg.append(b);
@@ -253,7 +259,7 @@ export function openCreate(ctx) {
   }
   const go = btn('.primary.ec-generate', 'cw-generate', t('embark.generate'), null, () => {
     const params = { seed: p.seed || randomSeedText(), name: (p.name || '').trim() };
-    for (const k of Object.keys(PARAM_ROWS)) params[k] = p[k];
+    for (const k of keys) params[k] = p[k];
     generate(ctx, params, { then: 'map' });
   });
   Object.assign(go.style, { flex: 'none' });
@@ -266,7 +272,8 @@ export function openCreate(ctx) {
  * open the map (then 'map') or found at once on quickPick's region (then 'quick'). Cancel stops it: nothing stored.
  */
 export function generate(ctx, rawParams, { then = 'map' } = {}) {
-  const params = normalizeParams(rawParams);
+  // a world with Settlement (C1.7) is a gv 2 world: keep its fields through normalizeParams (createRealm sees `settle`)
+  const params = normalizeParams(rawParams, rawParams && 'settle' in rawParams ? REALM_GEN.latest : 1);
   const o = openOverlay(ctx, 'gen');
   const run = { cancelled: false, stored: null };
   o.destroy.push(() => { run.cancelled = true; });

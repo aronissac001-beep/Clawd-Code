@@ -26,22 +26,30 @@
 //                   leave 2 of their goods (glowcap spirit, fish, gems) at the Hearth. All three need their cavern opened.
 
 import { headCount } from '../people/family.js';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../core/time.js';
+import { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_YEAR, dayOf, hourOf, yearOf, seasonOf } from '../core/time.js';
 import { W, H, N, TER, ROOF, PLANE, D, zS } from '../core/grid.js';
-import { nextU32 } from '../core/rand.js';
+import { nextU32, hash32 } from '../core/rand.js';
 import { colById } from '../core/state.js';
 import { toPlain, fromPlain } from '../core/schema.js';
 import { addThought } from '../people/mood.js';
 import { damage, infect } from '../people/health.js';
 import { generateColonist, spawnColonist } from '../people/colonists.js';
-import { ignite, canBurn } from '../world/fire.js';
+import { ignite, canBurn, burning } from '../world/fire.js';
+import { isBurning } from '../world/fuel.js';
+import { structDef, hasFlag } from '../world/defs.js';
+import { airOf, foulAt, AIR } from '../world/air.js';
+import { weatherKind, raining, fireWet, wetLevel, surgeOn, snowLevel, FR } from '../world/weather.js';
+import { colTile } from '../work/reserve.js';
+import { opinion, relation } from '../people/social.js';
+import { legendOf } from '../colony/legends.js';
+import { FIX } from '../core/schema.js';
 import { blightSurge } from '../world/blight.js';
 import { setWeather } from '../world/weather.js';
 import { tremor } from '../world/support.js';
 import { setTerrain, setPlant } from '../world/terrain.js';
 import { spawn as spawnItem, consume, destroy, stackAt, storeBldAt } from '../work/items.js';
 import { spawnAnimal } from '../animals/spawn.js';
-import { registerIncidentLogic, incidentDef, logicOf } from './incidents.js';
+import { registerIncidentLogic, incidentDef, logicOf, deepVox, w6Cause, SIM_SRCS } from './incidents.js';
 import { sendLetter, textOf, onChoice } from './letters.js';
 import { edgeTile, deepestTile } from './raidplan.js';
 import { cavernOpened, openedCaverns, passagesOf } from './causes.js';
@@ -245,6 +253,7 @@ const STARFALL = L({ start(s) { dropNear(s, 'gem', null, roll(s, 3, 6)); note(s,
 /** Hourly (8.4, 9.8 "migrant group on tier-up"): the day after the hold reaches a new tier (Hamlet and
  * up), a migrant group asks to join. st.cooldowns['tier:migrants'] remembers the last tier served. */
 function tierMigrants(s) {
+  if (simLive(s)) return;   // C1.5: under the arrivals rules migrants come only as waves (arrivals.js)
   const tier = s.colony.tier | 0, cd = s.st.cooldowns, key = 'tier:migrants';
   if (tier < 1 || (cd[key] | 0) >= tier || !incidentDef('migrants')) return;
   cd[key] = tier;
@@ -303,4 +312,173 @@ export function installEvents2() {
     herd_passing: HERD, lost_cache: CACHE, starfall: STARFALL, cavern_pack: PACK, lamplost_thieves: LAMP_THIEVES, lamplost_trade: LAMP_TRADE };
   for (const id of Object.keys(L2)) registerIncidentLogic(id, L2[id]);
   onStoryHour(disHour);
+  onStoryHour(simHour);
+}
+
+
+// ---- C1.5: disasters and boons from the sim (EMBERCROWN-CITY.md 1.5, H4) --------------------------------------------
+// Under the arrivals rules (s.st.v >= 2) no dice pick a disaster: each incident whose data `src` is a sim source (SIM_SRCS)
+// fires only when its condition in the hold's own simulation holds, checked once a day at SIM.hour, in SIM_ORDER, at most
+// once per its row's cooldownD (st.cooldowns['inc:<id>'], as the storyteller kept it). when(s) is pure (no RNG draw) and
+// returns the target (a voxel, a colonist id, a pair) or null; fire(s, target) is the effect and its letter, with no omen
+// and no warning lead (owner decision: nothing foretells a threat). Below st.v 2 nothing here runs (the legacy-hash rule).
+// The saved record s.st.sim = { foul: { colId: hours in foul air }, deep: the deepest level dug when last looked } is made
+// on the first st.v 2 hour. Sources of the other incidents (ladder, deep, wild, waves, ...) are the arrivals planner's.
+export const SIM = Object.freeze({
+  hour: 7,            // the daily check (a game hour)
+  flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame (not the Hearth: it is built to hold its fire)
+  rivalOp: -20,       // a brawl: a colonist in a mood break and someone they think this little of
+  whisperMood: 20,    // the Hollow's whisper: tainted land and someone this unhappy (mood 0..100)
+  surgeTaint: 100,    // the Grey Edge surges in the wet only where the region's taint is this high
+  wet: 128,           // weather v2 wetness counted as wet weather (FR.fireWet); a v1 hold: rain or snow
+  foulH: 24,          // the grey cough: a colonist breathed foul air (AIR.levels.bad) this many hours in a row
+  tremorZ: 2,         // a deep tremor: dug to within this many levels of the ember layer (z 0)
+  verminN: 60,        // vermin: this much food lies outside granaries, barrel racks and ice houses
+  gutterH: 12,        // the Hearth gutters: fewer than this many hours of fuel left
+  cacheLevels: 3,     // a lost cache: a new deepest level, at least this many levels down, turns one up
+  starYears: 4,       // starfall: one year in this many is a star year (hash32 of the seed and the year)
+});
+export const simLive = (s) => !!s && !!s.st && (s.st.v | 0) >= 2;
+function simRec(s) {
+  if (!s.st.sim) s.st.sim = { foul: {}, deep: deepestZ(s) };
+  return s.st.sim;
+}
+const wetNow = (s) => wetLevel(s) >= SIM.wet || raining(s) || weatherKind(s) === 'storm';
+const taintOf = (s) => (s.realm && s.realm.embark ? s.realm.embark.taint | 0 : 1);   // a realm-less hold has its Grey Edge
+const byId = (s) => s.col.filter(able).sort((a, b) => a.id - b.id);
+/** The deepest level a colonist has stood on (z; zS when none below the surface; one plane: 0). */
+function deepestZ(s) {
+  if (D === 1) return 0;
+  for (let z = 0; z < zS; z++) if (legendOf(s, 'l' + z.toString(36))) return z;
+  return zS;
+}
+/** The first tile next to a lit open flame where fuel lies (a flammable stack, floor or building; not a growing plant). */
+function flameSpot(s) {
+  if (fireWet(s) || raining(s)) return null;
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done') continue;
+    const d = structDef(b.def);
+    if (!d || (d.heat | 0) < SIM.flameHeat || hasFlag(d, 'start') || !isBurning(s, b)) continue;
+    const [w, h] = d.size || [1, 1], base = D > 1 ? (b.z | 0) * PLANE : 0;
+    for (let y = b.y - 1; y <= b.y + h; y++) for (let x = b.x - 1; x <= b.x + w; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= H || (x >= b.x && x < b.x + w && y >= b.y && y < b.y + h)) continue;
+      const i = base + y * W + x;
+      if (!s.L.plant[i] && canBurn(s, i) && !burning(s, i)) return i;
+    }
+  }
+  return null;
+}
+/** A crop with crops on all four sides (a dense field), first in voxel order, or null. */
+function denseCrop(s) {
+  for (let i = 0; i < N; i++) {
+    if (!cropAt(s, i)) continue;
+    const x = i % W, y = ((i % PLANE) / W) | 0;
+    if (x > 0 && x < W - 1 && y > 0 && y < H - 1 && cropAt(s, i - 1) && cropAt(s, i + 1) && cropAt(s, i - W) && cropAt(s, i + W)) return i;
+  }
+  return null;
+}
+function openFood(s) {
+  let n = 0;
+  for (const it of s.items) {
+    if (!it) continue;
+    const d = def('item', it.k);
+    if (!d || (d.cat !== 'rawfood' && d.cat !== 'meals')) continue;
+    const sb = storeBldAt(s, it.y * W + it.x);
+    if (!sb || !SAFE_STORES.has(sb.def)) n += it.n | 0;
+  }
+  return n;
+}
+/** The W6.5 incidents with a sim source (their causes are already pure functions of the hold); the rest are arrivals'. */
+const SIM_W6 = Object.freeze(['ash_fall', 'valley_fog', 'foul_air_pocket', 'mere_surge', 'aurora', 'heat_wave', 'hailstorm', 'comet_omen', 'tremor_swarm', 'locust_year']);
+const w6Rule = (id) => ({ when: (s) => (w6Cause(s, id) ? 1 : null), fire: (s) => { logicOf(id).start(s, {}); } });
+/** The sim rules, in check order. */
+export const SIM_RULES = Object.freeze({
+  fire: { when: flameSpot, fire(s, i) { ignite(s, i); note(s, 'fire'); } },
+  brawl: {
+    when(s) {
+      const l = byId(s);
+      for (const c of l) {
+        if (!c.breakState || s.tick >= c.breakState.until) continue;
+        let best = null, bv = SIM.rivalOp + 1;
+        for (const o of l) { if (o === c || !relation(s, c.id, o.id)) continue; const op = opinion(s, c.id, o.id); if (op < bv) { bv = op; best = o; } }
+        if (best) return [c.id, best.id];
+      }
+      return null;
+    },
+    fire(s, pair) { BRAWL.start(s, { cast: { pair } }); },
+  },
+  hollow_whisper: {
+    when(s) {
+      if (taintOf(s) <= 0) return null;
+      let best = null;
+      for (const c of byId(s)) if (c.mood < SIM.whisperMood * FIX && (!best || c.mood < best.mood)) best = c;
+      return best ? best.id : null;
+    },
+    fire(s, id) { WHISPER.start(s, { cast: { dreamer: id } }); },
+  },
+  blight_surge: { when: (s) => (taintOf(s) >= SIM.surgeTaint && wetNow(s) ? 1 : null), fire(s) { SURGE.start(s); } },
+  crop_blight: {
+    when: (s) => (wetNow(s) ? denseCrop(s) : null),
+    fire(s, i) { setPlant(s, i, 0, 0); disRec(s).push({ k: 'crop_blight', until: s.tick + 3 * TICKS_PER_DAY, tiles: [i] }); note(s, 'crop_blight'); },
+  },
+  grey_cough: {
+    when(s) { const f = simRec(s).foul; for (const c of byId(s)) if ((f[c.id] | 0) >= SIM.foulH) return c.id; return null; },
+    fire(s, id) { const c = colById(s, id); simRec(s).foul[id] = 0; if (c && infect(s, c, 'grey_cough')) note(s, 'grey_cough', { name: c.name }); },
+  },
+  deep_tremor: {
+    when: (s) => { const v = D > 1 ? deepVox(s, zS - SIM.tremorZ) : null; return v ? v[0] : null; },
+    fire(s, i) { tremor(s, i, 8); note(s, 'deep_tremor', { hours: 2 }); },
+  },
+  cold_snap: { when: (s) => (weatherKind(s) === 'coldsnap' ? 1 : null), fire(s) { note(s, 'cold_snap'); } },
+  drought: { when: (s) => (weatherKind(s) === 'drought' ? 1 : null), fire(s) { note(s, 'drought'); } },
+  flood: {
+    when: (s) => ((surgeOn(s) || (seasonOf(s.tick) === 0 && snowLevel(s) >= FR.surgeSnow)) && FLOOD.requires(s) ? 1 : null),
+    fire(s) { FLOOD.start(s); note(s, 'flood', { hours: 1 }); },
+  },
+  vermin: { when: (s) => (openFood(s) >= SIM.verminN ? 1 : null), fire(s) { VERMIN.start(s); } },
+  ember_gutter: {
+    when(s) { const h = s.colony.hearth; return h.id !== null && s.bld[h.id] && h.fuel > 0 && h.fuel < SIM.gutterH * TICKS_PER_HOUR ? 1 : null; },
+    fire(s) { s.colony.hearth.fuel >>= 1; note(s, 'ember_gutter'); },
+  },
+  lost_cache: {
+    when(s) { if (D === 1) return null; const z = deepestZ(s), r = simRec(s); return z < r.deep && zS - z >= SIM.cacheLevels ? z : null; },
+    fire(s, z) { simRec(s).deep = z; CACHE.start(s); },
+  },
+  starfall: {
+    when(s) {
+      const h = hash32('starfall', s.seed >>> 0, yearOf(s.tick));
+      return h % SIM.starYears === 0 && dayOf(s.tick) % DAYS_PER_YEAR === (h >>> 8) % DAYS_PER_YEAR ? 1 : null;
+    },
+    fire(s) { STARFALL.start(s); },
+  },
+  ...Object.fromEntries(SIM_W6.map((id) => [id, w6Rule(id)])),
+});
+export const SIM_ORDER = Object.freeze(Object.keys(SIM_RULES));
+/** The daily check (st.v >= 2): fires every sim incident whose condition holds and whose cooldown is over. Returns their ids. */
+export function simDay(s) {
+  const day = dayOf(s.tick), cd = s.st.cooldowns, out = [];
+  simRec(s);
+  for (const id of SIM_ORDER) {
+    const d = incidentDef(id);
+    if (!d || !SIM_SRCS.includes(d.src)) continue;
+    const until = cd[`inc:${id}`];
+    if (until !== undefined && day < until) continue;
+    const t = SIM_RULES[id].when(s);
+    if (t === null || t === undefined) continue;
+    cd[`inc:${id}`] = day + (d.cooldownD | 0);
+    SIM_RULES[id].fire(s, t);
+    out.push(id);
+  }
+  return out;
+}
+/** Hourly (a story hook): the foul-air count of each colonist, then the daily check at SIM.hour. Nothing below st.v 2. */
+export function simHour(s) {
+  if (!simLive(s)) return;
+  const r = simRec(s);
+  if (airOf(s)) {
+    const f = {};
+    for (const c of s.col) if (!c.hp.dead && foulAt(s, colTile(c)) > AIR.levels.bad) f[c.id] = (r.foul[c.id] | 0) + 1;
+    r.foul = f;
+  } else if (Object.keys(r.foul).length) r.foul = {};
+  if (hourOf(s.tick) === SIM.hour) simDay(s);
 }

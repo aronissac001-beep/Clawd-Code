@@ -15,6 +15,8 @@
 // and a shade on their massif side; a tap moves the selection); Settle here, off with a reason (3.2). The facts come
 // from js/game/realm/finder.js cardFacts (built on region.js regionFacts and regionOpts); the card root carries
 // them in data-* for the phone flow. Render-side only: never writes game state or reads s.rng.
+// C1.7: with the arrivals rules on, a "Who can reach this site" section (hostile sites in reach and their days, lairs,
+// the taint; Remote when no land path reaches it).
 // Strings: the 'card.*' rows of strings-en.js.
 // t-keys: card.why.* card.cls.* card.soil.* card.ore.* card.oreName.* card.river.* card.cav.* card.front.* card.side.* card.nb.* card.season.* card.geo.*
 import { h, clear, onTap } from './kit.js';
@@ -30,6 +32,8 @@ import { regionOpts } from '../game/realm/region.js';
 import { cardFacts, localArea, compass } from '../game/realm/finder.js';
 import { finderSession, renderFinder } from './finderui.js';
 import { REALM_BIOMES } from '../data/realm/biomes.js';
+import { arrivalsUi } from './threatsheet.js';
+import { arrivalRow } from '../data/arrivals.js';
 
 const raf = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
 const land = () => typeof innerWidth === 'number' && innerWidth > innerHeight;
@@ -198,6 +202,19 @@ function cardBody(realm, rx, ry, { used, start, onPick, onPreview, size = 'stand
     D.lean ? fact(t('card.lean', { lean: D.lean }), null, 'lean') : null,
     ...D.lairs.map((b) => fact(t('card.lair', { name: b.name, n: b.d, dir: t('card.nb.' + b.dir) }), null, 'lair')),
     fact(D.enemies ? t('card.enemies', { n: D.enemies }) : t('card.enemiesNone'), null, 'enemies')));
+  // C1.7 (CITY 1.3, 1.7): who can reach this site: hostile sites in a host's reach and their days, lairs, the taint;
+  // a site no land path reaches is Remote (no armies, only the deep, the taint and beasts)
+  if (arrivalsUi(null)) {
+    const foes = cf.neighbours.filter((x) => x.hostile && Number.isFinite(x.days) && x.days <= REACH_FOE);
+    const remote = !cf.reach.unsettled && cf.neighbours.length > 0 && !cf.neighbours.some((x) => Number.isFinite(x.days));
+    const rows = remote ? [fact(t('card.reach.remote'), null, 'remote')] : foes.map((x) => fact(t('card.reach.foe', { name: x.name, civ: x.civ || t('card.nobody') }), t('card.reach.days', { n: Math.max(1, Math.round(x.days)) }), 'foe'));
+    if (!remote && !foes.length) rows.push(fact(t('card.reach.none'), null, 'foe'));
+    for (const b of D.lairs) rows.push(fact(t('card.reach.lair', { name: b.name }), null, 'reach-lair'));
+    if (F.taint > 0) rows.push(fact(t('card.reach.taint'), null, 'reach-taint'));
+    const sec = section(t('card.sec.reach'), ...rows);
+    sec.dataset.reach = remote ? 'remote' : String(foes.length);
+    el.append(sec);
+  }
   // neighbours and history (the W2 world is unsettled: W3 fills sites, civs and events)
   el.append(section(t('card.sec.neighbours'), ...(cf.neighbours.length
     ? cf.neighbours.map((x) => fact(t('card.site', { name: x.name, civ: x.civ || t('card.nobody') }), t('card.siteNum', { people: x.people || t('card.nobody'), n: Number.isFinite(x.days) ? Math.round(x.days) : '-' }), 'site'))
@@ -205,6 +222,8 @@ function cardBody(realm, rx, ry, { used, start, onPick, onPreview, size = 'stand
   el.append(section(t('card.sec.history'), ...(cf.history.length ? cf.history.slice(0, 3).map((e) => fact(e.text || '', e.year !== undefined ? t('card.year', { n: e.year }) : null, 'event')) : [fact(t('card.noHistory'), null, 'history')])));
   return { el, cf, grid };
 }
+/** Travel days a hostile host may march (data/arrivals.js ARRIVAL reach of the raid and siege rows). */
+const REACH_FOE = (arrivalRow('raid') || { reach: 20 }).reach;
 const REALM_NAME = (b) => (REALM_BIOMES[b] ? REALM_BIOMES[b].name : '');
 
 /** The 2 px preview (the large view): the centre's surface at 2 px a tile, inside the panel's width. */

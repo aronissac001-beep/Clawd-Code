@@ -44,3 +44,11 @@ export const CLIMATE2 = true;
 // AIR: the air sim (EMBERCROWN-WORLD.md 6.3, Stage W5): js/game/world/air.js (smoke, foul air, firedamp). On since
 // W5.9 (the w5 gate); before it the debug URL ?air=1 (js/main.js boot -> air.js setAir). A hold that carries s.rt.air steps it.
 export const AIR = true;
+
+// ARRIVALS: the world decides (EMBERCROWN-CITY.md H1-H8, H31, Stage C1). On since C1.9 (the c1 gate, which re-baselined the
+// legacy hashes to tools/out/baseline-c1.json); before it the debug URL ?arrivals=1. Entry points only: core/state.js
+// runSubMigrations (the loader) moves an old hold to st.v 2 (the seasonal arrivals planner instead of the storyteller,
+// reports, the ladder; no Hollow hordes and no omens) and realm.tv 2 (the quiet season tick); the Threats views, On the
+// roads and the Create world fields (Settlement, World activity: gv 2 worlds) open (js/ui/threatsheet.js arrivalsUi).
+// A hold whose st.v or realm.tv is 2 keeps it, whatever this says (G31).
+export const ARRIVALS = true;

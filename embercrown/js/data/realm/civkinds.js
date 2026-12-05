@@ -135,3 +135,22 @@ export const HISTORY_GEN = Object.freeze({
     byRole: Object.freeze({ smith: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10], scholar: [11], bard: [12], priest: [10, 9], ruler: [7, 13] }),
   }),
 });
+
+/**
+ * History v2 (EMBERCROWN-CITY.md 2.1, H7; read by js/game/realm/history.js for a world whose record says gv >= 2).
+ * HISTORY_GEN is not edited: v1 records must regenerate CRC-identical. Per Settlement value (params.js PARAM_ROWS2):
+ * daughter: the yearly chance a site at its size cap founds a daughter, only from size `minSize`; reach / gap the
+ * daughter's search radius and the free ring around it (regions at the Standard size); sites: the world site cap
+ * at the Standard size (scaled by area like caps.sites); civMul: on the per-civ site caps; claimPct: daughters stop
+ * once civs claim this share of the land regions; wildMax: a region this wild (or a lair region) is never settled
+ * by a daughter. civCap: the per-civ site cap by civ kind (`def` for a kind not listed; x civMul, rounded).
+ * A civ that may not found grows an existing site instead (size +1 up to its fit cap, the lowest id first).
+ */
+export const HISTORY_GEN2 = Object.freeze({
+  settle: Object.freeze({
+    sparse: Object.freeze({ daughter: 0.025, minSize: 3, reach: 4, gap: 3, sites: 100, civMul: 1, claimPct: 40, wildMax: 170 }),
+    normal: Object.freeze({ daughter: 0.04, minSize: 0, reach: 5, gap: 2, sites: 130, civMul: 1.25, claimPct: 55, wildMax: 170 }),
+    crowded: Object.freeze({ daughter: 0.06, minSize: 0, reach: 6, gap: 2, sites: 160, civMul: 1.5, claimPct: 70, wildMax: 200 }),
+  }),
+  civCap: Object.freeze({ realm: 12, league: 12, clans: 9, court: 9, synod: 9, band: 7, warren: 7, wardens: 7, choir: 7, drovers: 4, pilgrims: 4, lamps: 4, def: 7 }),
+});
