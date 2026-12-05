@@ -156,11 +156,11 @@ export function setConditionThoughts(on) { conditionsOn = !!on; }
 
 // ---- Amortised mood (City C2.4, EMBERCROWN-CITY.md 3.3 #5; only at s.rules >= 2) -------------------------------
 // At rules 1 every colonist ages thoughts and smooths mood together every moodSmoothEvery (60) ticks, and the
-// personality day runs on the midnight tick. At rules 2 the system runs every 60 / MOOD_SLOTS (15) ticks and takes a
-// quarter of the hold each time (the colonists with id % 4 == the slot), so each colonist still steps every 60 ticks,
+// personality day runs on the midnight tick. At rules 2 the system runs every 60 / MOOD_SLOTS (1) ticks and takes a
+// 1/60 of the hold each time (the colonists with id % MOOD_SLOTS == the slot), so each colonist still steps every 60 ticks,
 // at its own phase; its hourly step (surroundings, personality, people) keeps the same id stagger within its phase;
 // the personality day moves to hour 4, off the midnight tick (the C2.1 daily stagger: hours 1-3 are taken).
-export const MOOD_SLOTS = 4, PSY_DAY_HOUR = 4;
+export const MOOD_SLOTS = 60, PSY_DAY_HOUR = 4;
 const amortised = (s) => (s.rules | 0) >= 2;
 /** One colonist's mood step (every: the ticks since its last step; ph: its phase within the cycle). */
 function moodStepCol(s, col, every, ph) {

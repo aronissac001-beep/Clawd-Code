@@ -256,7 +256,7 @@ export const DEPTH_KEYS = Object.freeze(['d', 'zS']);
  * first hourly legend pass. Saved and hashed only while non-empty, so a state without records keeps its bytes.
  * State v5: `realm` (below), saved and hashed only while non-null.
  */
-export const OPTIONAL_KEYS = Object.freeze(['legend', 'realm']);
+export const OPTIONAL_KEYS = Object.freeze(['legend', 'realm', 'rules', 'rulesAt']);
 /**
  * `realm` (state v5, EMBERCROWN-WORLD.md 9.1): an optional root key. Absent or null = a hold with no world (a
  * legacy hold: it saves and hashes exactly as a v4 state, 12.1 legacy-hash rule). Set by setup.js foundColony

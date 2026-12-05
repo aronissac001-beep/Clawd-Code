@@ -60,10 +60,10 @@ test('rules 2: a save mid-span loads and continues to the same hash', () => {
   assert.equal(stateHash(b), stateHash(a));
 });
 
-test('rules 2: mood steps a quarter of the hold every 15 ticks, each colonist every 60', () => {
+test('rules 2: mood steps one slot of the hold each sub-step (MOOD_SLOTS), each colonist every 60', () => {
   const s = hold(16, 2);
   const every = bal('needs').moodSmoothEvery || 60;
-  assert.equal(M.MOOD_SLOTS, 4);
+  assert.equal(M.MOOD_SLOTS, 60);   // C2.10: one slot a tick (was 4), for the p95 at 200 people
   const t0 = s.tick - (s.tick % every) + every;
   while (s.tick < t0 - 1) tick(s);
   // a long thought on everyone: it ages by `every` once per cycle, at the colonist's own phase
@@ -71,10 +71,9 @@ test('rules 2: mood steps a quarter of the hold every 15 ticks, each colonist ev
   const left = () => s.col.map((c) => (c.thoughts.find((t) => t[0] === 'ate_meal') || [0, -1])[1]);
   run(s, every);
   for (const v of left()) assert.equal(v, 99 * every, 'aged exactly once in a cycle');
-  // and in slots: right after the slot-0 tick only the id % 4 == 0 colonists have aged again
-  while (s.tick % every !== 0) tick(s);
-  tick(s);
-  s.col.forEach((c, k) => assert.equal(left()[k], c.id % 4 === 0 ? 98 * every : 99 * every, `colonist ${c.id}`));
+  // and in slots: right after the slot-0 tick only the id % MOOD_SLOTS == 0 colonists have aged again
+  while (s.tick % every !== 0) tick(s);   // ends on the slot-0 tick (one slot a tick at MOOD_SLOTS 60)
+  s.col.forEach((c, k) => assert.equal(left()[k], c.id % M.MOOD_SLOTS === 0 ? 98 * every : 99 * every, `colonist ${c.id}`));
 });
 
 test('rules 2: the joy toil adds the same exact sum, every JOY_STRIDE ticks', () => {

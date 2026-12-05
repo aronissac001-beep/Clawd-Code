@@ -21,6 +21,7 @@ export const tickCheckCount = () => afterTick.length;
 export function tick(s) {
   if (s.colony.fallen === true) return;   // a fallen hold is a Ruin: nothing moves again (EMBERCROWN-FORTRESS.md 1.3; colony/fall.js)
   s.tick += 1;
+  if (s.rulesAt !== undefined && s.tick >= s.rulesAt) { s.rules = 2; delete s.rulesAt; }   // City C2 (10.2): the dawn after the rules migration
   const sys = tickSystems();
   for (let i = 0; i < sys.length; i++) sys[i].fn(s);
   endOfTick(s);

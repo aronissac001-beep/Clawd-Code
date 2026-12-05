@@ -68,7 +68,7 @@ import { step } from './game/core/sim.js';
 import { dispatch, on } from './game/core/events.js';
 import { yearOf, dateText } from './game/core/time.js';
 import { installSim, foundColony, FORTRESS_D } from './game/core/setup.js';
-import { fortressRequested, FORTRESS, ARRIVALS } from './game/core/flags.js';
+import { fortressRequested, FORTRESS, ARRIVALS, SCALE2 } from './game/core/flags.js';
 import { migrateWorld } from './game/core/migrate4.js';
 import { saveBlob, loadBlob, snapshot, isDeep } from './game/save/colonysave.js';
 import { needsWorld, migrateHold } from './game/core/migrate5.js';
@@ -119,6 +119,7 @@ export function newColony(seed = randomSeedText(), opts = {}) {
   const d = fortressRequested(IN_BROWSER ? location.search : '') ? FORTRESS_D : 1;   // Stage Z1: ?fortress=1 (flags.js)
   app.s = foundColony({ seed, name: opts.name || 'The Hold', start: opts.start || null, difficulty: opts.difficulty || null, storyteller: opts.storyteller || null, d, realm: opts.realm || null, rx: opts.rx, ry: opts.ry, prep: opts.prep || null, size: opts.size || null });
   if (ARRIVALS) { app.s.st.v = 2; if (app.s.realm) app.s.realm.tv = 2; }   // C1.9: a new hold starts on the arrivals rules
+  if (SCALE2) app.s.rules = 2;   // C2.10: a new hold starts on the scale rules (EMBERCROWN-CITY.md 3.2)
   // a world with depth keeps its pristine world from this moment (EMBERCROWN-FORTRESS.md 5.1): built once,
   // before any tick, and stored before the first EC3 save (writeNow)
   if (isDeep(app.s) && !pristineOf(app.s)) attachPristine(app.s, buildPristine(app.s, { worldKind: WORLD_KIND.NATIVE, genVersion: app.s.genVersion | 0 }));

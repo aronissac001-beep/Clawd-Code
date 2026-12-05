@@ -96,6 +96,8 @@ export function snapshot(s, opts = {}) {
     rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st), rel: packRel(s.rel), chron: s.chron,
     ...(typeof s.legend === 'string' && s.legend ? { legend: s.legend } : {}),   // Z2: the Annals (OPTIONAL_KEYS)
     ...(s.realm ? { realm: s.realm } : {}),   // state v5 (EMBERCROWN-WORLD.md 9.1): only while non-null
+    ...((s.rules | 0) >= 2 ? { rules: s.rules | 0 } : {}),   // City C2: the sim rules version, only while >= 2
+    ...(Number.isInteger(s.rulesAt) ? { rulesAt: s.rulesAt } : {}),   // City C2: the dawn tick a migrated hold moves to rules 2
   };
   for (const [key, kind] of Object.entries(COLLECTIONS)) {
     if (key === 'items') ent.items = packItems(s.items);
@@ -121,6 +123,8 @@ function entitiesOfState(s) {
     rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st), rel: packRel(s.rel), chron: s.chron,
     ...(typeof s.legend === 'string' && s.legend ? { legend: s.legend } : {}),   // Z2: the Annals (OPTIONAL_KEYS)
     ...(s.realm ? { realm: s.realm } : {}),   // state v5 (EMBERCROWN-WORLD.md 9.1): only while non-null
+    ...((s.rules | 0) >= 2 ? { rules: s.rules | 0 } : {}),   // City C2: the sim rules version, only while >= 2
+    ...(Number.isInteger(s.rulesAt) ? { rulesAt: s.rulesAt } : {}),   // City C2: the dawn tick a migrated hold moves to rules 2
   };
   for (const [key, kind] of Object.entries(COLLECTIONS)) {
     if (key === 'items') ent.items = packItems(s.items);
@@ -237,6 +241,8 @@ function build(ent, layers, runtime, fmt) {
     rel: ent.rel, chron: ent.chron,
     ...(typeof ent.legend === 'string' && ent.legend ? { legend: ent.legend } : {}),
     ...(ent.realm && typeof ent.realm === 'object' ? { realm: ent.realm } : {}),   // state v5: absent = a hold with no world
+    ...((ent.rules | 0) >= 2 ? { rules: ent.rules | 0 } : {}),   // City C2: absent = rules 1
+    ...(Number.isInteger(ent.rulesAt) ? { rulesAt: ent.rulesAt } : {}),
   };
   let rt, paths = null;
   if (fmt >= 2) {

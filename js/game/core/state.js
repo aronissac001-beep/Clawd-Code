@@ -259,6 +259,15 @@ export const itemById = (s, id) => (Number.isInteger(id) && id >= 0 && id < s.it
 export const zoneById = (s, id) => { for (const z of s.zones) if (z.id === id) return z; return null; };
 /** A raid is live from the moment it is Sighted until it ends (flow fields are saved meanwhile). */
 export const raidLive = (s) => s.raids.some((r) => r.stage !== 'warned' && r.stage !== 'ended');
+// City C2 (10.2): rules 1 -> 2 when SCALE2 is on: the CAPS2 caps (150 / 200), the idle backoff, the amortised needs,
+// mood and joy, the wealth stride and the daily stagger (each reads s.rules at tick time) start at the next dawn (06:00):
+// the migration sets s.rulesAt, and core/sim.js tick() moves the hold to s.rules 2 on that tick. Idempotent.
+const DAWN0 = 6 * 600, DAY0 = 14400;   // START_TICK and TICKS_PER_DAY (core/time.js)
+registerSubMigration('rules', (s) => {
+  if ((s.rules | 0) >= 2 || Number.isInteger(s.rulesAt)) return false;
+  s.rulesAt = (Math.floor((s.tick - DAWN0) / DAY0) + 1) * DAY0 + DAWN0;
+  return true;
+}, { flag: 'SCALE2', order: 40 });
 /** Take the next id of a counter kind (s.next). */
 export function nextId(s, kind) { const v = s.next[kind]; s.next[kind] = v + 1; return v; }
 
@@ -270,6 +279,8 @@ export function checkState(s) {
   for (const k of Object.keys(s)) if (k !== 'rt' && !ROOT_KEYS.includes(k) && !DEPTH_KEYS.includes(k) && !OPTIONAL_KEYS.includes(k)) errs.push(`root.${k} not in schema`);
   if ('d' in s && (!Number.isInteger(s.d) || s.d < 2 || !Number.isInteger(s.zS) || s.zS < 0 || s.zS >= s.d)) errs.push('root.d / root.zS');
   if (s.v !== STATE_VERSION) errs.push(`v ${s.v} != ${STATE_VERSION}`);
+  if ('rules' in s && s.rules !== 1 && s.rules !== 2) errs.push('root.rules');   // City C2: the sim rules version
+  if ('rulesAt' in s && (!Number.isInteger(s.rulesAt) || s.rulesAt < 0)) errs.push('root.rulesAt');
   if (!Number.isInteger(s.tick) || s.tick < 0) errs.push('tick');
   const n = s.w * s.h * (s.d || 1);
   for (const l of LAYERS) {
@@ -334,6 +345,8 @@ export function entitiesJSON(s) {
     rt: Object.fromEntries(savedKeys(raidLive(s)).filter((k) => s.rt[k] !== null).map((k) => [k, s.rt[k]])),
     ...(typeof s.legend === 'string' && s.legend ? { legend: s.legend } : {}),
     ...(s.realm ? { realm: s.realm } : {}),   // state v5: only while non-null
+    ...((s.rules | 0) >= 2 ? { rules: s.rules | 0 } : {}),   // City C2: only while >= 2 (a rules 1 hold hashes as before)
+    ...(Number.isInteger(s.rulesAt) ? { rulesAt: s.rulesAt } : {}),
   });
 }
 /** 64-bit (two FNV-1a lanes) hex hash of the whole saved state by value, including the saved runtime. */
