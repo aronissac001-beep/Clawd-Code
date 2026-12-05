@@ -54,7 +54,7 @@ import { def } from './defs.js';
 import { generateColonist, spawnColonist } from './colonists.js';
 import { applyRoles } from './roles.js';
 import { addThought } from './mood.js';
-import { kindOf, setKind, pairKey } from './social.js';
+import { kindOf, setKind, pairKey, PAIR_SPAN } from './social.js';
 import { getKey, putKey, hash3 } from './peoplerec.js';
 import { psyOf, setPsy } from './personality.js';
 import { addChron } from '../colony/chronicle.js';
@@ -152,7 +152,22 @@ export function sharedFineBedroom(s, a, b) {
   return info && info.role === 'bedroom' && info.tierIdx >= F.fineTier ? info : null;
 }
 /** Living spouse pairs [a, b] (a.id < b.id), id order. */
+// C2.1 (EMBERCROWN-CITY.md 3.3 #1): read the spouse pairs from s.rel (an index), then sort them back into s.col order,
+// so the list equals the old all-pairs scan (couplesBrute) without its n^2 lookups.
 export function couples(s) {
+  const at = new Map(), pairs = [];
+  for (let i = 0; i < s.col.length; i++) { const c = s.col[i]; if (c && !c.hp.dead && lifeStage(c) === 'adult') at.set(c.id, i); }
+  for (const key in s.rel) {
+    if (s.rel[key][1] !== 'spouse') continue;
+    const k = +key, a = Math.floor(k / PAIR_SPAN), b = k - a * PAIR_SPAN, ia = at.get(a), ib = at.get(b);
+    if (ia === undefined || ib === undefined || a === b || pairKey(a, b) !== k) continue;
+    pairs.push(ia < ib ? [ia, ib] : [ib, ia]);
+  }
+  pairs.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  return pairs.map(([i, j]) => { const a = s.col[i], b = s.col[j]; return a.id < b.id ? [a, b] : [b, a]; });
+}
+/** The all-pairs scan couples() replaces (the reference its test compares against). */
+export function couplesBrute(s) {
   const out = [], alive = s.col.filter((c) => c && !c.hp.dead && lifeStage(c) === 'adult');
   for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
     const a = alive[i], b = alive[j];

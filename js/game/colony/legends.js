@@ -417,7 +417,7 @@ export function legendSystem(s) {
     if (deep && !(c.hp && c.hp.dead) && (c.z | 0) !== zs) addLegend(s, 'l', c.z | 0);
   }
   for (const n of (s.st && s.st.nemeses) || []) addLegend(s, 'm', n.id);
-  if (s.tick % TICKS_PER_DAY !== 0 || !s.rt || !s.rt.rooms) return;
+  if (s.tick % TICKS_PER_DAY !== ((s.rules | 0) >= 2 ? 3 * TICKS_PER_HOUR : 0) || !s.rt || !s.rt.rooms) return;   // C2.1 (rules 2): hour 3
   for (const rec of s.rt.rooms) {
     if (!rec) continue;
     const info = roomInfo(s, rec.id);

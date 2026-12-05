@@ -21,6 +21,8 @@ import { mountShell } from './shell.js';
 import { emulateInsets } from './layout.js';
 import { installFrame } from './frame.js';
 import { t } from './strings.js';
+import { foundColonyAsync } from './regioncard.js';
+import { HOLD_SIZE_ROWS } from '../data/worldgen.js';
 
 const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
 
@@ -38,7 +40,13 @@ export function foundNew(seed = randomSeedText(), opts = {}) {
   const room = colonyRoom ? colonyRoom() : null;
   if (room) throw new Error(room);
   const d = fortressRequested(typeof location !== 'undefined' ? location.search : '') ? FORTRESS_D : 1;   // Stage Z1: ?fortress=1 (flags.js)
-  const s = foundColony({ seed, name: opts.name || t('app.theHold'), start: opts.start || null, difficulty: opts.difficulty || null, storyteller: opts.storyteller || null, d, realm: opts.realm || null, rx: opts.rx, ry: opts.ry, prep: opts.prep || null, size: opts.size || null });
+  const foundOpts = { seed, name: opts.name || t('app.theHold'), start: opts.start || null, difficulty: opts.difficulty || null, storyteller: opts.storyteller || null, d, realm: opts.realm || null, rx: opts.rx, ry: opts.ry, prep: opts.prep || null, size: opts.size || null };
+  const row = HOLD_SIZE_ROWS.find((r) => r.id === opts.size);
+  // C2.7: Large and Huge holds found over frames (a Promise of the state); the rest at once
+  if (row && row.chunked) return foundColonyAsync(foundOpts, { onProgress: opts.onProgress || null }).then((s) => finishFound(s, opts));
+  return finishFound(foundColony(foundOpts), opts);
+}
+function finishFound(s, opts) {
   // STARVE: a hold founded from the title forages when its stores run low and starts with a field by the Hearth
   // (people/forage.js); holds founded by the tools (foundColony) keep the old rules and their hashes
   if (opts.aid !== false) starterAid(s, { name: t('aid.field') });
@@ -53,7 +61,9 @@ export function titleApi() {
   return {
     listColonies,
     newColony: (o = {}) => {
-      const s = foundNew(o.seed || randomSeedText(), o);
+      const s0 = foundNew(o.seed || randomSeedText(), o);
+      if (s0 && typeof s0.then === 'function') return s0.then((s) => { ui.demo = null; return s; });   // C2.7 chunked founding
+      const s = s0;
       ui.demo = null;
       if (ui.params && ui.params.has('debug') && ui.params.get('demo') === '1') {
         // debug fixture only (never without ?debug=1)

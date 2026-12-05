@@ -424,7 +424,7 @@ function found(ctx, realm, row, rx, ry, start, prep = null, size = 'standard') {
   if (room) { closeOverlay(); ctx.busy(false); ctx.status.textContent = room; return; }
   ctx.status.textContent = t('embark.ph.carving');
   const pick = ctx.pick || {};
-  const opts = { seed: String(holdSeed(realm, rx, ry)), name: pick.name || undefined, start, difficulty: pick.difficulty || null, storyteller: pick.storyteller || null, realm, wid: realm.wid, rx, ry, prep: prep || null, size: size || null };
+  const opts = { seed: String(holdSeed(realm, rx, ry)), name: pick.name || undefined, start, difficulty: pick.difficulty || null, storyteller: pick.storyteller || null, realm, wid: realm.wid, rx, ry, prep: prep || null, size: size || null, onProgress: (p) => { ctx.status.textContent = t('embark.ph.carving') + ' ' + t('embark.pct', { n: Math.round(p * 100) }); } };
   // paint "Carving the hold" before mapgen3 runs (two frames)
   raf(() => raf(async () => {
     try {

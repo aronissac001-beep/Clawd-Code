@@ -246,3 +246,22 @@ export const GEN3 = Object.freeze({
   ],
 });
 
+
+/**
+ * The hold sizes (EMBERCROWN-CITY.md 3.1, H9; Small from W7.6). Read by setup.js HOLD_SIZES (founding) and the region
+ * card (the size choice and its memory and founding line). A hold never changes size: the save header's w, h, d and zS
+ * carry it. 224 and larger are refused (INDEX_SPAN 1e6; depth stays 20).
+ *   w, d, zS   the shape (w x w x d, the valley floor at zS)
+ *   mb         the typed arrays in MB (exact, 3.1)
+ *   foundS     the founding row on an A15 phone in seconds (3.1, 11): what the card tells the player
+ *   chunked    founded over several frames behind a progress card (generateWorld3Chunked)
+ *   scale      offered only with the SCALE2 flag (or ?scale=1) until C2.10 flips it
+ */
+export const HOLD_SIZE_ROWS = Object.freeze([
+  Object.freeze({ id: 'small', w: 96, d: 16, zS: 14, mb: 6, foundS: 0.15, chunked: false, scale: false }),
+  Object.freeze({ id: 'standard', w: 128, d: 20, zS: 14, mb: 12.6, foundS: 0.25, chunked: false, scale: false }),
+  Object.freeze({ id: 'large', w: 160, d: 20, zS: 14, mb: 19.7, foundS: 1, chunked: true, scale: true }),
+  Object.freeze({ id: 'huge', w: 192, d: 20, zS: 14, mb: 28.3, foundS: 1.5, chunked: true, scale: true }),
+]);
+/** The chunked founding's frame budget (3.1, 11: no founding frame over 50 ms): a frame runs steps while its time plus the longest of the last three steps stays under this. */
+export const FOUND_FRAME_MS = 32;

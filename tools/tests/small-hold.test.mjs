@@ -106,7 +106,7 @@ test('foundColony size small: the shape, deterministic, runs and saves', () => {
   const c = loadBlobSync(saveBlobSync(a));
   assert.deepEqual([c.w, c.h, c.d, c.zS], [96, 96, 16, 14]);
   assert.equal(stateHash(run(c, 2 * HOUR)), stateHash(run(a, 2 * HOUR)), 'a save and reload continues identically');
-  assert.throws(() => found({ size: 'huge' }), /unknown hold size/);
+  assert.throws(() => found({ size: 'giant' }), /unknown hold size/);
 });
 
 test('size omitted or standard founds exactly the Standard hold (older callers unchanged)', () => {

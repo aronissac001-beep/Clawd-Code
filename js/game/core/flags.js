@@ -52,3 +52,7 @@ export const AIR = true;
 // roads and the Create world fields (Settlement, World activity: gv 2 worlds) open (js/ui/threatsheet.js arrivalsUi).
 // A hold whose st.v or realm.tv is 2 keeps it, whatever this says (G31).
 export const ARRIVALS = true;
+
+// SCALE2: Large and Huge holds (EMBERCROWN-CITY.md 3.1, step C2.7): the Hold size row on the region card (js/ui/regioncard.js)
+// and the chunked founding behind a progress card. Off until C2.10 (the c2 gate); before it the debug URL ?scale=1.
+export const SCALE2 = false;

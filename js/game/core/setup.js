@@ -12,7 +12,11 @@
 //                      With { prep } as well (EMBERCROWN-WORLD.md 3.5; step W4.6, "Ready the band") the band and the
 //                      stock come from the preparation record instead of the preset: the liege civ, per card a
 //                      reroll count, an ancestry and a name, and the supply counts (normPrep). Found now passes none.
-//                      With { size: 'small' } (step W7.6) the fortress is the Small hold, 96 x 96 x 16 (HOLD_SIZES).
+//                      With { size: 'small' } (step W7.6) the fortress is the Small hold, 96 x 96 x 16 (HOLD_SIZES);
+//                      'large' and 'huge' (C2.7; EMBERCROWN-CITY.md 3.1) are 160 x 160 x 20 and 192 x 192 x 20.
+//   foundColonyChunked(opts)  the same founding cut into steps (C2.7): job.step() runs one; the same colony, hash
+//                      for hash. js/ui/regioncard.js foundColonyAsync runs it over animation frames (the Large and Huge
+//                      holds' progress card; timers are not sim code).
 //   prepParty(...)     the band a preparation record gives, on a scratch state (the band sheet's cards; the same
 //                      colonists foundColony makes from it). Card n, reroll k rolls on its own streams, seeded
 //                      hash32(holdSeed, 'party', n, k), never on s.rng.
@@ -33,7 +37,11 @@ import { installWorld, setExplored } from '../world/terrain.js';
 import { hearthStartFuel } from '../world/fuel.js';
 import { plantCode } from '../world/defs.js';
 import { buildStubMap } from '../world/stubmap.js';
-import { generateWorld3 } from '../world/mapgen3.js';
+import { generateWorld3, generateWorld3Chunked } from '../world/mapgen3.js';
+import { HOLD_SIZE_ROWS } from '../../data/worldgen.js';
+import * as GRID from './grid.js';
+import * as STATE from './state.js';
+import { allocRt } from './rtcontract.js';
 import { regionOpts, holdSeed } from '../realm/region.js';
 import { inside, idx as ridx, isEmbarkable } from '../realm/query.js';
 import { reachOf } from '../realm/finder.js';
@@ -195,10 +203,12 @@ export const FORTRESS_D = 20, FORTRESS_ZS = 14;   // EMBERCROWN-FORTRESS.md 2.1
  * surface (every band, cavern, the ember layer and the Hollow), one level above it (the massif rises one level).
  * The size is not saved as a word: the save header's w, h, d and zS carry it (sizeOfHold reads it back).
  */
-export const HOLD_SIZES = Object.freeze({
-  standard: Object.freeze({ w: 128, d: FORTRESS_D, zS: FORTRESS_ZS }),
-  small: Object.freeze({ w: 96, d: 16, zS: FORTRESS_ZS }),
-});
+export const HOLD_SIZES = Object.freeze(Object.fromEntries(['standard', 'small', 'large', 'huge'].map((id) => {
+  const r = HOLD_SIZE_ROWS.find((x) => x.id === id);
+  return [id, Object.freeze({ w: r.w, d: r.d, zS: r.zS })];
+})));
+/** The hold sizes in the order the region card offers them, with their rows (js/data/worldgen.js HOLD_SIZE_ROWS). */
+export const HOLD_SIZE_LIST = HOLD_SIZE_ROWS;
 /** The hold size id of a state or save header ({ w, h, d, zS }): 'small', 'standard', or null for any other shape. */
 export function sizeOfHold(x) {
   if (!x) return null;
@@ -472,7 +482,59 @@ export function startPeopleBlock(realm, rx, ry, startId) {
   return null;
 }
 
-export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id, reveal = 24, world = null, difficulty = null, storyteller = null, d = 1, realm = null, rx = 0, ry = 0, prep = null, size = null } = {}) {
+export function foundColony(opts = {}) {
+  const g = foundSteps(opts, false);
+  let r = g.next();
+  while (!r.done) r = g.next();
+  return r.value;
+}
+/**
+ * foundColony cut into steps (C2.7; EMBERCROWN-CITY.md 3.1): the world generation of a fortress runs one step per
+ * job.step() (mapgen3 generateWorld3Chunked), everything else as foundColony does. The same colony, hash for hash.
+ * Between steps the caller may draw, preview another size or found nothing else; each step puts the hold's map shape
+ * back before it runs (and the shape it found back after, until the last step, which leaves the hold's, as foundColony).
+ *   const job = foundColonyChunked(opts); job.step() -> { done, step, progress (0..1), s (when done) }
+ */
+export function foundColonyChunked(opts = {}) {
+  const g = foundSteps(opts, true);
+  let shape = null, done = false, s = null, progress = 0;
+  return {
+    step() {
+      if (done) return { done, step: 'done', progress: 1, s };
+      const was = [GRID.W, GRID.H, GRID.D, GRID.zS];
+      if (shape && shape.some((v, k) => v !== was[k])) GRID.setMapSize(...shape);
+      let r, ok = false;
+      try { r = g.next(); ok = true; } finally {
+        if (!ok || !r.done) {
+          if (r && r.value && r.value.s) { const t = r.value.s; shape = [t.w, t.h || t.w, t.d || 1, t.zS || 0]; }
+          if (shape) GRID.setMapSize(...was);
+        }
+      }
+      if (r.done) { done = true; s = r.value; return { done, step: 'done', progress: 1, s }; }
+      progress = Math.max(progress, r.value.progress || 0);
+      return { done, step: r.value.step, progress, s: null };
+    },
+  };
+}
+/**
+ * createColony(seed, o) for a fortress whose world mapgen3 is about to write whole, without createColony's runtime
+ * rebuild of the blank map (about 300 ms at 192, thrown away: generateWorld3 rebuilds every key; the saved keys it keeps
+ * are allocRt's either way). The colony is made at the smallest shape and its map-sized fields are then allocated at
+ * the hold's; tools/tests/hold-sizes.test.mjs holds the founded colony and its runtime equal to foundColony's.
+ * A request to A (C2.7): createColony(seed, { ..., runtime: false }) would replace this; used when state.js says so.
+ */
+function bareColony(seed, o) {
+  if (STATE.CREATE_RUNTIME_OPT === true) return createColony(seed, { ...o, runtime: false });
+  const s = createColony(seed, { ...o, w: GRID.MAP_MIN, h: GRID.MAP_MIN, d: 2, zS: 1 });
+  GRID.setMapSize(o.w, o.h || o.w, o.d, o.zS);
+  s.w = o.w; s.h = o.h || o.w; s.d = o.d; s.zS = o.zS;
+  s.L = GRID.allocLayers();
+  s.L.terrain.fill(TER.GRASS);
+  s.rt = allocRt();
+  return s;
+}
+
+function* foundSteps({ seed, name = 'The Hold', start = null, w = 128, id, reveal = 24, world = null, difficulty = null, storyteller = null, d = 1, realm = null, rx = 0, ry = 0, prep = null, size = null } = {}, chunked = false) {
   // a hold in a world (W2.8): always a fortress; its seed is the region's hold seed (G2), whatever `seed` says
   let region = null;
   if (realm) {
@@ -490,7 +552,7 @@ export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id
   }
   // d > 1: a fortress (Stage Z1): the world is mapgen3's and the band and stock stand on the surface level
   const deep = d > 1;
-  const s = createColony(seed, deep ? { w, name, id, d, zS: FORTRESS_ZS } : { w, name, id });
+  const s = chunked && deep ? bareColony(seed, { w, name, id, d, zS: FORTRESS_ZS }) : createColony(seed, deep ? { w, name, id, d, zS: FORTRESS_ZS } : { w, name, id });
   // the preparation record (3.5), cleaned against this world, region, preset and difficulty; none for Found now
   const pr = realm && prep ? normPrep(prep, { realm, rx, ry, start, difficulty }) : null;
   if (pr) start = pr.start;
@@ -509,7 +571,15 @@ export function foundColony({ seed, name = 'The Hold', start = null, w = 128, id
   if (st) s.colony.starts = st.id;
   const gen = region ? (st0) => { const info = generateWorld3(st0, { region }); return { done: true, spawn: info.spawn || null, info }; }
     : deep ? WORLDS.fortress : (world ? (typeof world === 'string' ? WORLDS[world] : world) : worldGen) || worldGen;
-  const site = gen(s) || {};
+  let site;
+  if (chunked) yield { step: 'prepare', progress: 0.02, s };
+  if (chunked && (region || deep)) {   // the fortress world in steps (C2.7): the same generateWorld3, a step a call
+    const job = generateWorld3Chunked(s, region ? { region } : {});
+    let r = job.step();
+    while (!r.done) { yield { step: r.step, progress: r.progress * 0.95, s }; r = job.step(); }
+    site = { done: true, spawn: r.info.spawn || null, info: r.info };
+  } else site = gen(s) || {};
+  if (chunked) yield { step: 'band', progress: 0.95, s };
   const hd = structDef('hearth');
   const [hw, hh] = sizeOf(hd, 0);
   let at;

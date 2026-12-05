@@ -1,5 +1,8 @@
 // The mapgen determinism lint (EMBERCROWN-FORTRESS.md 2.2; Stage Z1 step E10, in the gate).
-//   node tools/check-mapgen.mjs [--json]
+//   node tools/check-mapgen.mjs [--json] [--sizes=160,192]
+// --sizes (C2.7; EMBERCROWN-CITY.md 3.1): after the lint, found one real region of each of the 12 embarkable biomes at
+// each listed hold width (w x w x 20, surface 14) three times through mapgen3 generateWorld3Chunked: the guarantees pass, the
+// runs hash the same, and no step is over 50 ms (each step's fastest of the three runs, desktop, after a warm-up).
 // The world generators must give the same world on every engine (the pristine regeneration fallback, 5.1, and
 // the Node / WebKit equality test), so their files may use only + - * / (exact under IEEE 754), integer ops,
 // the repo's sinX and table lookups. Flagged in code (comments and strings are skipped):
@@ -65,5 +68,52 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (process.argv.includes('--json')) console.log(JSON.stringify({ files, findings }));
   for (const f of findings) console.log(`${f.file}:${f.line}: ${f.what} (inexact or non-deterministic in a world generator)`);
   console.log(`check-mapgen: ${findings.length ? 'FAIL' : 'OK'} - ${files.length} files, ${findings.length} findings`);
-  process.exit(findings.length ? 1 : 0);
+  const arg = process.argv.find((a) => a.startsWith('--sizes='));
+  const bad = arg ? await checkSizes(arg.slice(8).split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0)) : 0;
+  process.exit(findings.length || bad ? 1 : 0);
+}
+
+/** The --sizes check: the number of failures (printed). */
+async function checkSizes(widths) {
+  const [{ createColony, stateHash }, { installSim }, { TER }, { generateWorld3Chunked, checkGuarantees }, { REALM_BIOMES }, { buildRealm }, { regionOpts, holdSeed }] = await Promise.all([
+    import('../js/game/core/state.js'), import('../js/game/core/setup.js'), import('../js/game/core/grid.js'), import('../js/game/world/mapgen3.js'),
+    import('../js/data/realm/biomes.js'), import('../js/game/realm/gen.js'), import('../js/game/realm/region.js')]);
+  installSim({ stage: '3' });
+  const biomes = REALM_BIOMES.filter((b) => b.embark).map((b) => b.id), pick = new Map();
+  for (let ws = 1; ws <= 8 && pick.size < biomes.length; ws++) {
+    const realm = buildRealm({ seed: ws });
+    for (let i = 0; i < realm.n * realm.n; i++) {
+      const b = REALM_BIOMES[realm.fields.biome[i]].id;
+      if ((realm.fields.flow[i] & 0x80) && !pick.has(b)) pick.set(b, [realm, i % realm.n, (i / realm.n) | 0, ws]);
+    }
+  }
+  let bad = 0;
+  {   // one warm-up world (the JIT), not measured
+    const [realm, rx, ry] = pick.values().next().value, s = createColony(holdSeed(realm, rx, ry), { w: 128, h: 128, d: 20, zS: 14, terrain: TER.AIR });
+    const job = generateWorld3Chunked(s, { region: regionOpts(realm, rx, ry) });
+    while (!job.step().done);
+  }
+  for (const w of widths) {
+    let maxMs = 0, n = 0;
+    for (const b of biomes) {
+      if (!pick.has(b)) { console.log(`check-mapgen --sizes ${w}: no region of ${b}`); bad++; continue; }
+      const [realm, rx, ry, ws] = pick.get(b), region = regionOpts(realm, rx, ry), seed = holdSeed(realm, rx, ry), runs = [];
+      for (let k = 0; k < 3; k++) {
+        const s = createColony(seed, { w, h: w, d: 20, zS: 14, terrain: TER.AIR }), job = generateWorld3Chunked(s, { region }), ms = [];
+        let r;
+        do { const t0 = performance.now(); r = job.step(); ms.push(performance.now() - t0); } while (!r.done);
+        runs.push({ s, info: r.info, ms, hash: stateHash(s) });
+      }
+      const step = Math.max(...runs[0].ms.map((v, j) => Math.min(v, runs[1].ms[j], runs[2].ms[j])));
+      maxMs = Math.max(maxMs, step);
+      const where = `${w} ${b} (realm ${ws}: ${rx}, ${ry})`, fails = checkGuarantees(runs[0].s.L, runs[0].info);
+      if (fails.length) { console.log(`check-mapgen --sizes ${where}: ${fails.join('; ')}`); bad++; }
+      if (runs.some((x) => x.hash !== runs[0].hash)) { console.log(`check-mapgen --sizes ${where}: the runs differ`); bad++; }
+      if (step > 50) { console.log(`check-mapgen --sizes ${where}: a step takes ${step.toFixed(1)} ms (over 50)`); bad++; }
+      n++;
+    }
+    console.log(`check-mapgen --sizes ${w}: ${n} biomes, slowest step ${maxMs.toFixed(1)} ms`);
+  }
+  console.log(`check-mapgen --sizes: ${bad ? 'FAIL' : 'OK'} - ${bad} problems`);
+  return bad;
 }

@@ -602,7 +602,7 @@ export function officesSystem(s) {
   stewardHour(s);
   if (!holderOf(s, 'thane') && officeOpen(s, 'thane')) chooseThane(s, false);
   if (lordDue(s)) lordArrive(s);
-  if (s.tick % TICKS_PER_DAY !== 0) return;
+  if (s.tick % TICKS_PER_DAY !== ((s.rules | 0) >= 2 ? TICKS_PER_HOUR : 0)) return;   // C2.1 (rules 2): hour 1
   needsDay(s);
   mandateDay(s);
   const day = dayOf(s.tick);

@@ -1,14 +1,18 @@
 // The region card and the map panel around it (owner I; EMBERCROWN-WORLD.md 3.1-3.4, 3.7, G8, G21; step W2.7b).
 //   const rp = createRegionPanel(panel, realm, opts)   the embark map's panel: a hint, the region card or the finder
 //     opts { map (worldmap.js handle), used: [[slot, rx, ry]] (the world index), start: a start id or null,
-//            onSettle(rx, ry, { size }) (Settle here; size 'standard' or 'small', setup.js HOLD_SIZES),
+//            onSettle(rx, ry, { size }) (Settle here; size 'small', 'standard', 'large' or 'huge', setup.js HOLD_SIZES),
 //            onSelect(rx, ry) (the selection moved: a neighbour tap, Next match) }
 //     rp.hint()            no selection: the hint and Find a site
 //     rp.show(rx, ry)      the region card of (rx, ry)
 //     rp.finder()          the site finder sheet (finderui.js) in the panel
 //     rp.state()           { mode, sel, matches, k, size } (tests)
-//     rp.size(id?)         the hold size the card founds ('standard' or 'small'; W7.6, the "Small hold" switch)
+//     rp.size(id?)         the hold size the card founds ('standard' or 'small'; W7.6, the "Small hold" switch; with the
+//                          SCALE2 flag or ?scale=1 (C2.7, EMBERCROWN-CITY.md 3.1) also 'large' and 'huge': a "Hold size"
+//                          row of four with a line on memory and founding time, js/data/worldgen.js HOLD_SIZE_ROWS)
 //     rp.destroy()
+//   foundColonyAsync(opts, { onProgress(p, step) })  setup.js foundColonyChunked over animation frames: a Promise of the
+//                        founded state, the same colony as foundColony (for app.js when the size row is `chunked`)
 //   previewPlane(realm, rx, ry, size)  the region's real surface (mapgen3 previewSurface) at that hold size, LRU of 4, cosmetic
 // The card (3.3): every fact in words with its number on a smaller line; the 3 x 3 local area as 72 pt cells (the
 // centre is the hold's real surface at 1 px a tile, 2 px when tapped; the neighbours biome glyphs with river arrows
@@ -18,7 +22,7 @@
 // C1.7: with the arrivals rules on, a "Who can reach this site" section (hostile sites in reach and their days, lairs,
 // the taint; Remote when no land path reaches it).
 // Strings: the 'card.*' rows of strings-en.js.
-// t-keys: card.why.* card.cls.* card.soil.* card.ore.* card.oreName.* card.river.* card.cav.* card.front.* card.side.* card.nb.* card.season.* card.geo.*
+// t-keys: card.size.opt.* card.why.* card.cls.* card.soil.* card.ore.* card.oreName.* card.river.* card.cav.* card.front.* card.side.* card.nb.* card.season.* card.geo.*
 import { h, clear, onTap } from './kit.js';
 import { t, list } from './strings.js';
 import { PAL, BAYER4 } from '../engine/art/palette.js';
@@ -26,7 +30,9 @@ import { biomeArt, glyphSheet } from '../engine/art/atlas.js';
 import { previewSurface, PREVIEW_KEYS } from '../game/world/mapgen3.js';
 import * as GRID from '../game/core/grid.js';
 import { setMapSize } from '../game/core/grid.js';
-import { HOLD_SIZES } from '../game/core/setup.js';
+import { HOLD_SIZES, HOLD_SIZE_LIST, foundColonyChunked } from '../game/core/setup.js';
+import { FOUND_FRAME_MS } from '../data/worldgen.js';
+import * as FLAGS from '../game/core/flags.js';
 import * as WX from '../game/world/weather.js';
 import { regionOpts } from '../game/realm/region.js';
 import { cardFacts, localArea, compass } from '../game/realm/finder.js';
@@ -37,18 +43,24 @@ import { arrivalRow } from '../data/arrivals.js';
 
 const raf = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
 const land = () => typeof innerWidth === 'number' && innerWidth > innerHeight;
+/** Large and Huge on the card (C2.7): the SCALE2 flag (A, flags.js; false until C2.10) or the debug URL ?scale=1. */
+export function scaleOn() {
+  if (FLAGS.SCALE2 === true) return true;
+  try { return typeof location !== 'undefined' && new URLSearchParams(location.search || '').get('scale') === '1'; } catch { return false; }
+}
+const SIZE_TAG = Object.freeze({ small: ':s', large: ':l', huge: ':h' });
 
 // ---- the preview (3.7): LRU of 4 ---------------------------------------------------------------------------------
 const PV = new Map();
 const PV_MAX = 4;
-const pvKey = (realm, rx, ry, size) => `${realm.wid >>> 0}:${rx}:${ry}${size === 'small' ? ':s' : ''}`;
+const pvKey = (realm, rx, ry, size) => `${realm.wid >>> 0}:${rx}:${ry}${SIZE_TAG[size] || ''}`;
 /** The colour-index plane of region (rx, ry)'s surface at hold size `size`: { w, h, colour, ms }. Cached (LRU of 4). */
 export function previewPlane(realm, rx, ry, size = 'standard') {
   const key = pvKey(realm, rx, ry, size), hs = HOLD_SIZES[size] || HOLD_SIZES.standard;
   if (PV.has(key)) { const v = PV.get(key); PV.delete(key); PV.set(key, v); return v; }
   const t0 = performance.now();
   const o = regionOpts(realm, rx, ry);
-  // previewSurface reads the live map shape: the hold's (128 x 128 x 20 or 96 x 96 x 16, surface 14) for the call, then the old one back
+  // previewSurface reads the live map shape: the hold's (HOLD_SIZES, surface 14) for the call, then the old one back
   const was = [GRID.W, GRID.H, GRID.D, GRID.zS];
   let p;
   try { setMapSize(hs.w, hs.w, hs.d, hs.zS); p = previewSurface(o.seed, { region: o }); } finally { setMapSize(...was); }
@@ -235,6 +247,54 @@ function bigPreview(realm, rx, ry, size) {
   return box;
 }
 
+// ---- the chunked founding over frames (C2.7; EMBERCROWN-CITY.md 3.1): the Large and Huge holds' progress card -------
+const nowMs = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : 0);
+const nextFrame = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => fn()) : setTimeout(fn, 0));
+/**
+ * foundColonyChunked over animation frames: each frame runs steps while its time plus the longest of the last three
+ * steps stays under FOUND_FRAME_MS. onProgress(p, step) after each frame. Resolves with the state (rejects with foundColony's errors).
+ * The timing only decides when a step runs, never what it does: the colony is foundColony's.
+ */
+export function foundColonyAsync(opts = {}, { onProgress = null, frameMs = FOUND_FRAME_MS } = {}) {
+  let job;
+  try { job = foundColonyChunked(opts); } catch (e) { return Promise.reject(e); }
+  return new Promise((resolve, reject) => {
+    const recent = [0, 0, 0];   // the last three steps' times: the guess at the next one
+    const frame = () => {
+      try {
+        const t0 = nowMs();
+        let r;
+        do {
+          const a = nowMs();
+          r = job.step();
+          recent.shift(); recent.push(nowMs() - a);
+        } while (!r.done && nowMs() - t0 + Math.max(...recent) < frameMs);
+        if (onProgress) try { onProgress(r.progress, r.step); } catch (_) { /* the card is gone */ }
+        if (r.done) resolve(r.s); else nextFrame(frame);
+      } catch (e) { reject(e); }
+    };
+    nextFrame(frame);
+  });
+}
+
+// ---- the hold size row (C2.7; EMBERCROWN-CITY.md 3.1, 9.10): four 44 pt segments and a line on memory and founding --
+function sizeRow(size, onPick) {
+  const segs = h('div.ec-rc-sizes', { role: 'radiogroup', 'aria-label': t('card.size.label'), style: { display: 'grid', gridTemplateColumns: `repeat(${HOLD_SIZE_LIST.length}, 1fr)`, gap: '4px' } });
+  for (const r of HOLD_SIZE_LIST) {
+    const on = r.id === size;
+    const b = h('button.ec-btn.ec-rc-size', { type: 'button', role: 'radio', 'data-act': 'hold-size', 'data-size': r.id, 'aria-checked': on ? 'true' : 'false',
+      style: { minHeight: '44px', minWidth: '0', padding: '0 4px', border: on ? '2px solid var(--brass-hi, #f0c86a)' : '1px solid var(--line-soft, rgba(201,151,62,0.32))',
+        background: on ? 'var(--brass-lo, rgba(201,151,62,0.22))' : 'transparent' } },
+    h('span.ec-btn-label', { text: t('card.size.opt.' + r.id), style: { fontSize: 'var(--fs-2, 15px)' } }));
+    segs.append(onTap(b, () => { if (!on) onPick(r.id); }));
+  }
+  const r = HOLD_SIZE_LIST.find((x) => x.id === size) || HOLD_SIZE_LIST[1];
+  const line = h('p.ec-rc-sizeline', { 'data-size': r.id, text: t('card.size.line', { w: r.w, d: r.d, mb: Math.round(r.mb) }) + ' ' + (r.chunked ? t('card.size.foundSlow', { sec: r.foundS }) : t('card.size.foundFast')),
+    style: { margin: '0', fontSize: 'var(--fs-2, 15px)', color: 'var(--dim, #d3c3a3)', lineHeight: '1.35' } });
+  return h('div.ec-rc-sizepick', { style: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 'none' } },
+    h('span.ec-sub', { text: t('card.size.label'), style: { fontSize: 'var(--fs-2, 15px)' } }), segs, line);
+}
+
 // ---- the panel ------------------------------------------------------------------------------------------------------
 /** The embark map's panel (see the header). */
 export function createRegionPanel(panel, realm, { map = null, used = [], start = null, onSettle = () => {}, onSelect = () => {} } = {}) {
@@ -281,7 +341,8 @@ export function createRegionPanel(panel, realm, { map = null, used = [], start =
       h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '8px', minWidth: '0' } },
         h('span.ec-btn-label', { text: t('card.size.small'), style: { fontSize: 'var(--fs-2, 15px)' } }), h('span.ec-btn-sub', { text: t('card.size.smallSub') })));
       onTap(sw, () => { size = small ? 'standard' : 'small'; api.show(rx, ry); });
-      const foot = h('div.ec-rc-foot', { style: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 'none' } }, why ? para(why, { color: 'var(--ember, #f2a24a)' }) : null, why ? null : sw, go);
+      const pickSize = why ? null : scaleOn() ? sizeRow(size, (id) => { size = id; api.show(rx, ry); }) : sw;
+      const foot = h('div.ec-rc-foot', { style: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 'none' } }, why ? para(why, { color: 'var(--ember, #f2a24a)' }) : null, pickSize, go);
       panel.append(...parts, sc, foot);
     },
     finder() {
@@ -294,7 +355,10 @@ export function createRegionPanel(panel, realm, { map = null, used = [], start =
       });
     },
     state: () => ({ mode, sel: sel && { ...sel }, matches: fs ? fs.result.count : 0, k: fs ? fs.k : -1, active: !!(fs && fs.active), ms: fs ? fs.result.ms : 0, size }),
-    size(id) { if (id === 'standard' || id === 'small') { size = id; if (mode === 'card' && sel) api.show(sel.rx, sel.ry); } return size; },
+    size(id) {
+      if (id === 'standard' || id === 'small' || (scaleOn() && HOLD_SIZES[id])) { size = id; if (mode === 'card' && sel) api.show(sel.rx, sel.ry); }
+      return size;
+    },
     session: () => fs,
     destroy() { if (map) try { map.setMatches([]); } catch (_) { /* map gone */ } clear(panel); },
   };
