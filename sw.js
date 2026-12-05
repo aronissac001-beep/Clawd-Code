@@ -25,6 +25,7 @@ const FILES = [
   './js/data/biomes.js',
   './js/data/breaks.js',
   './js/data/causes.js',
+  './js/data/city/circles.js',
   './js/data/creeds.js',
   './js/data/deeds-col.js',
   './js/data/deeds.js',

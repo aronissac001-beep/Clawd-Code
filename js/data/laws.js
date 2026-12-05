@@ -89,3 +89,91 @@ export const DATA = {
     { id: 'fined', label: 'Sentenced to labour', value: -1, durationH: 24, tags: ['justice'] },
   ],
 };
+
+// ---- The law book (EMBERCROWN-CITY.md 5.7, H17; step C3.1). Data G; logic M js/game/city/laws.js ----------------
+// Six categories (LAW_CATS); each law row is one choice with `options` (exactly one in force). An option's
+// `backers` and `opposers` name circle rows or circle families (js/data/city/circles.js); a Kin circle also backs
+// the options its people lean to (ancestries.js `lawLean`). `effects` are integer sizes keyed by LAW_EFFECTS
+// (js/data/schema.js); the logic reads them, the data only sizes them. A change takes force at the next dawn and
+// then waits `cooldownDays`. `vote`: the share of Moot seats a change needs. The rows are registered as kinds
+// `lawCat` and `law` through js/data/city/circles.js (this file stays out of DATA_FILES: its DATA.thought rows are
+// not in the live registry, and registering them would move the legacy hashes).
+// Rule options carry `gov`: who heads the hold, what the Moot may do, how its seats are split.
+// Old saves: today's single Settings > Laws switch maps to the Order category (LAW_LEGACY).
+export const LAW_DATA = Object.freeze({
+  lawCat: [
+    { id: 'rule', name: 'Rule', order: 1, vote: 'twothirds', text: 'Who leads the hold, and who has a say.' },
+    { id: 'order', name: 'Order', order: 2, vote: 'majority', text: 'How crimes are answered and the peace kept.' },
+    { id: 'labour', name: 'Labour', order: 3, vote: 'majority', text: 'Hours, rest and who may take on apprentices.' },
+    { id: 'faith', name: 'Faith', order: 4, vote: 'majority', text: 'Which creeds may keep shrines and rites.' },
+    { id: 'kin', name: 'Kin', order: 5, vote: 'majority', text: 'Which peoples are welcome at the gate.' },
+    { id: 'coin', name: 'Coin', order: 6, vote: 'majority', text: 'Trade at the gate and the tithe the hold takes.' },
+  ],
+  law: [
+    { id: 'rule', cat: 'rule', name: 'Government', default: 'band', cooldownDays: 112, options: [
+      { id: 'liege', name: 'Liege-held', text: 'The liege names the hold\'s head; the Moot only advises.', gov: { head: 'liege', moot: 'advise', seats: 'power' },
+        backers: ['house'], opposers: ['commons'], effects: { pactEase: 10 } },
+      { id: 'band', name: 'Band', text: 'The founder leads, held up by the good opinion of the rest.', gov: { head: 'founder', moot: 'advise', seats: 'power' },
+        backers: ['commons'], opposers: ['house'], effects: {} },
+      { id: 'moot', name: 'Moot', text: 'The Moot votes the laws and elects a Speaker each year.', gov: { head: 'speaker', moot: 'vote', seats: 'power' },
+        backers: ['commons', 'kin'], opposers: ['house'], effects: { pactEase: 5 } },
+      { id: 'guilds', name: 'Guild Council', text: 'The guilds sit in the Moot by their wealth and choose the head from among them.', gov: { head: 'guilds', moot: 'vote', seats: 'guild' },
+        backers: ['guild'], opposers: ['commons', 'temple'], effects: { guildPower: 20, tradePct: 5 } },
+      { id: 'temple', name: 'Temple Rule', text: 'The high priest of one creed leads; that creed\'s temple holds the most seats.', gov: { head: 'priest', moot: 'vote', seats: 'temple' },
+        backers: ['temple'], opposers: ['guild', 'kin'], effects: { templeStanding: 10, kinStanding: -10 } },
+      { id: 'marshal', name: 'Marshal\'s Rule', text: 'Martial law: the Marshal leads and the Moot is silent.', gov: { head: 'marshal', moot: 'none', seats: 'power' },
+        backers: ['watch'], opposers: ['commons', 'guild'], effects: { crimePct: -30, moodAdd: -2, watchStanding: 10 } },
+    ] },
+    { id: 'justice', cat: 'order', name: 'Justice', default: 'standard', cooldownDays: 28, options: [
+      { id: 'none', name: 'No laws', text: 'Crimes go unanswered: no Warden, no cases.', backers: [], opposers: ['watch', 'commons'], effects: { crimePct: 25 } },
+      { id: 'lenient', name: 'Lenient justice', text: 'Sentences one step lighter; the Watch grumbles.', backers: ['commons'], opposers: ['watch'], effects: { sentence: -1, crimePct: 10, commonsStanding: 5 } },
+      { id: 'standard', name: 'Standard justice', text: 'The Warden sentences by the table.', backers: ['house'], opposers: [], effects: {} },
+      { id: 'harsh', name: 'Harsh justice', text: 'Sentences one step heavier; fewer crimes, and the Commons fear the Watch.', backers: ['watch'], opposers: ['commons'], effects: { sentence: 1, crimePct: -20, commonsStanding: -5, watchStanding: 5 } },
+    ] },
+    { id: 'curfew', cat: 'order', name: 'Curfew', default: 'off', cooldownDays: 28, options: [
+      { id: 'off', name: 'No curfew', text: 'The halls stay open after dark.', backers: ['commons'], opposers: [], effects: {} },
+      { id: 'on', name: 'Curfew', text: 'Everyone abed by the second watch: fewer night crimes, less joy.', backers: ['watch'], opposers: ['commons'], effects: { crimePct: -15, moodAdd: -1 } },
+    ] },
+    { id: 'militia', cat: 'order', name: 'Militia duty', default: 'off', cooldownDays: 28, options: [
+      { id: 'off', name: 'No militia duty', text: 'Only the squads drill.', backers: ['guild'], opposers: [], effects: {} },
+      { id: 'on', name: 'Militia duty', text: 'Every able adult drills a day a season.', backers: ['watch'], opposers: ['guild', 'commons'], effects: { workPct: -3, watchStanding: 10 } },
+    ] },
+    { id: 'hours', cat: 'labour', name: 'Working hours', default: 'free', cooldownDays: 28, options: [
+      { id: 'free', name: 'Free hours', text: 'Each keeps their own schedule.', backers: ['commons'], opposers: [], effects: {} },
+      { id: 'long', name: 'Long shifts', text: 'Two more hours of work a day; tired, sour people.', backers: ['guild'], opposers: ['commons'], effects: { workPct: 10, moodAdd: -3, restHours: -2 } },
+      { id: 'rest', name: 'Rest days', text: 'One day in seven is kept free.', backers: ['commons', 'temple'], opposers: ['guild'], effects: { workPct: -8, moodAdd: 3 } },
+    ] },
+    { id: 'apprentices', cat: 'labour', name: 'Child apprentices', default: 'off', cooldownDays: 28, options: [
+      { id: 'off', name: 'Children play', text: 'Children learn by watching, not by working.', backers: ['commons'], opposers: [], effects: {} },
+      { id: 'on', name: 'Child apprentices', text: 'Children from ten work beside a guild member and learn twice as fast.', backers: ['guild'], opposers: ['commons', 'house'], effects: { learnPct: 100, moodAdd: -1 } },
+    ] },
+    { id: 'monopoly', cat: 'labour', name: 'Guild monopoly', default: 'off', cooldownDays: 56, options: [
+      { id: 'off', name: 'Open benches', text: 'Anyone may work any bench.', backers: ['commons'], opposers: [], effects: {} },
+      { id: 'on', name: 'Guild monopoly', text: 'Only a guild\'s members work its benches: better goods, fewer hands.', backers: ['guild'], opposers: ['commons'], effects: { guildPower: 15, qualityAdd: 1 } },
+    ] },
+    { id: 'faith', cat: 'faith', name: 'Faith', default: 'free', cooldownDays: 56, options: [
+      { id: 'free', name: 'Free faith', text: 'Every creed may keep its shrine and its rite.', backers: ['kin'], opposers: [], effects: {} },
+      { id: 'hearth', name: 'Hearth faith', text: 'One creed is the hold\'s: its temple rises, the others sulk.', backers: ['temple'], opposers: ['kin'], effects: { templeStanding: 15, kinStanding: -10 } },
+      { id: 'none', name: 'No shrines', text: 'No shrine may stand in the hold.', backers: ['guild'], opposers: ['temple'], effects: { templeStanding: -30 } },
+    ] },
+    { id: 'gates', cat: 'kin', name: 'The gate', default: 'open', cooldownDays: 56, options: [
+      { id: 'open', name: 'Open gates', text: 'Any people may settle here.', backers: ['kin', 'commons'], opposers: [], effects: { migrantsPct: 10, goodwill: 5 } },
+      { id: 'kin_first', name: 'Kin first', text: 'The founding people are taken in first; others wait.', backers: ['house'], opposers: ['kin'], effects: { migrantsPct: -10, kinStanding: -10 } },
+      { id: 'closed', name: 'Closed to {people}', text: 'One people is turned away at the gate, and its realm hears of it.', backers: ['watch'], opposers: ['kin'], effects: { migrantsPct: -20, kinStanding: -25, goodwill: -15 } },
+    ] },
+    { id: 'trade', cat: 'coin', name: 'Trade at the gate', default: 'free', cooldownDays: 28, options: [
+      { id: 'free', name: 'Free trade', text: 'Caravans pay nothing to enter.', backers: ['commons'], opposers: [], effects: { tradePct: 5, goodwill: 5 } },
+      { id: 'tariffs', name: 'Tariffs', text: 'Each caravan pays a toll; fewer come.', backers: ['house'], opposers: ['guild'], effects: { coinsSeason: 60, tradePct: -10, goodwill: -5 } },
+      { id: 'bans', name: 'Export bans', text: 'The guilds name goods that may not leave the hold.', backers: ['guild'], opposers: ['commons'], effects: { guildPower: 10, tradePct: -5 } },
+    ] },
+    { id: 'tithe', cat: 'coin', name: 'The tithe', default: 'none', cooldownDays: 56, options: [
+      { id: 'none', name: 'No tithe', text: 'The hold takes nothing from its people.', backers: ['commons'], opposers: ['house'], effects: { commonsStanding: 5 } },
+      { id: 'tenth', name: 'A tenth', text: 'A tenth of each season\'s goods goes to the hold\'s coffers.', backers: ['house'], opposers: ['commons'], effects: { coinsSeason: 80, commonsStanding: -5 } },
+      { id: 'fifth', name: 'A fifth', text: 'A fifth goes to the coffers; the Commons count every coin.', backers: ['house', 'watch'], opposers: ['commons', 'guild'], effects: { coinsSeason: 160, commonsStanding: -15 } },
+    ] },
+  ],
+});
+/** Old saves: the Settings > Laws switch (s.colony.justice on/off) is this option of `justice`. */
+export const LAW_LEGACY = Object.freeze({ justice: Object.freeze({ on: 'standard', off: 'none' }) });
+/** The default Rule by the founding people's civ kind (5.8); a kind not listed founds a Band. */
+export const RULE_BY_CIVKIND = Object.freeze({ realm: 'liege', league: 'guilds', synod: 'temple', choir: 'temple', clans: 'marshal' });

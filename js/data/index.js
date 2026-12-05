@@ -51,6 +51,7 @@ import * as m_deeds from './deeds.js';
 import * as m_creeds from './creeds.js';
 import * as m_festivals from './festivals.js';
 import * as m_tavern from './tavern.js';
+import * as m_city_circles from './city/circles.js';
 import * as m_text_letters from './text/letters.js';
 import * as m_text_thoughts from './text/thoughts.js';
 import * as m_text_chronicle from './text/chronicle.js';
@@ -107,6 +108,7 @@ export const MODULES = Object.freeze({
   'creeds.js': m_creeds,
   'festivals.js': m_festivals,
   'tavern.js': m_tavern,
+  'city/circles.js': m_city_circles,
   'text/letters.js': m_text_letters,
   'text/thoughts.js': m_text_thoughts,
   'text/chronicle.js': m_text_chronicle,

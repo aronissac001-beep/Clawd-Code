@@ -66,3 +66,7 @@ export const SCALE2 = true;
 // runSubMigrations (the loader) converts an old hold's tavern halls into locations (colony/migrate-tav.js, once, while
 // s.colony.tav is absent); a hold with no tavern hall gets no record. A hold that keeps s.colony.tav keeps it, whatever this says.
 export const TAVERN = true;
+
+// POLITY: the circles, laws and unrest of the hold (EMBERCROWN-CITY.md 5, Stage C3, H31). Off until C3.8 flips it.
+// The C3.1 tables (js/data/city/circles.js, LAW_DATA in js/data/laws.js) are inert data; no rows are gated on it yet.
+export const POLITY = false;

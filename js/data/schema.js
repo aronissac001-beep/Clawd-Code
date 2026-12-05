@@ -28,7 +28,9 @@ import * as TAVERN from './tavern.js';
 import { VISITOR_KINDS, CIV_VISITOR_KINDS } from './visitors.js';
 import { INSTRUMENT_KINDS } from './items.js';
 import { CRIMES } from './laws.js';
+import * as LAWS_MOD from './laws.js';
 import { FAME } from './arrivals.js';
+import * as POLITY from './city/circles.js';
 
 export const SCHEMA_VERSION = 1;
 
@@ -106,6 +108,7 @@ export const DATA_FILES = Object.freeze([
   { path: 'creeds.js', owner: 'G' },        // W6.0 registered (empty); rows and tenet thoughts W6.4a
   { path: 'festivals.js', owner: 'G' },     // W6.0 registered (empty); rows W6.4b
   { path: 'tavern.js', owner: 'G' },        // T.1: tavern thoughts and lines (gated 'TAVERN'); the tables are plain exports
+  { path: 'city/circles.js', owner: 'G' },  // C3.1: circles, demands, rivalries; also registers laws.js LAW_DATA (lawCat, law)
   { path: 'heraldry.js', owner: 'G', reuse: true },
   { path: 'realm/biomes.js', owner: 'G', reuse: true },
   { path: 'realm/params.js', owner: 'G', reuse: true },
@@ -192,6 +195,11 @@ export const NEED_SOURCES = Object.freeze(['sky', 'skylight', 'shaft', 'pool', '
 /** Rig (7.2 item 5): head shapes and part slots the data-driven people rig draws. */
 export const RIG_HEADS = Object.freeze(['oval', 'round', 'long', 'broad', 'thin']);
 export const RIG_PARTS = Object.freeze(['ears', 'horns', 'tusks', 'frills', 'tail', 'snout', 'mantle', 'ridge', 'stripe', 'lantern', 'core', 'crown', 'wrap', 'hands', 'hooves', 'cracks']);
+/** Law effect keys (js/data/laws.js LAW_DATA; logic M js/game/city/laws.js): integer sizes, percents end in Pct. */
+export const LAW_EFFECTS = Object.freeze(['sentence', 'crimePct', 'workPct', 'learnPct', 'moodAdd', 'restHours', 'qualityAdd', 'guildPower', 'coinsSeason',
+  'tradePct', 'migrantsPct', 'goodwill', 'pactEase', 'commonsStanding', 'watchStanding', 'templeStanding', 'kinStanding']);
+/** Who heads the hold under each Rule option. */
+export const GOV_HEADS = Object.freeze(['liege', 'founder', 'speaker', 'guilds', 'priest', 'marshal']);
 /** The neutral values of the optional ancestry fields (4.1): a row that leaves a field out plays as this. */
 export const ANCESTRY_DEFAULTS = Object.freeze({
   playable: 'start', hunger: 100, diet: 'omni', needs: Object.freeze([]), comfortC: Object.freeze([10, 25]), band: null, swim: false, carry: 100,
@@ -199,6 +207,7 @@ export const ANCESTRY_DEFAULTS = Object.freeze({
   relations: Object.freeze({}), roleRel: Object.freeze({}), homeBiomes: Object.freeze({ greenvale: 1 }), settle: 'town', water: false, open: false,
   relief: 0, guard: 0, under: false, heal: 'medicine', births: 'normal', light: 0, trade: 100, mods2: Object.freeze([]), thoughts: Object.freeze({}),
   rig: Object.freeze({ h: 15, w: 0, head: 'oval', parts: Object.freeze([]) }), drinkLean: 'drinks',
+  circleBias: Object.freeze({}), lawLean: Object.freeze([]),
 });
 /** One ancestry field with its neutral default (4.1). Callers on the pre-W4 rows read it only while PEOPLES2 is on. */
 export const ancField = (a, k) => (a && a[k] !== undefined ? a[k] : ANCESTRY_DEFAULTS[k]);
@@ -404,7 +413,7 @@ export const SCHEMAS = {
     relief: opt(int(0, 3)), guard: opt(int(0, 5)), under: opt(bool()), heal: opt(oneOf(['medicine', 'mason'])), births: opt(oneOf(['normal', 'none', 'rite'])),
     light: opt(int(1, 4)), trade: opt(pct(50, 150)), mods2: opt(mods()), thoughts: opt(map(id(), ref('thought'))),
     rig: opt(obj({ h: int(10, 18), w: int(-2, 3), head: oneOf(RIG_HEADS), parts: opt(list(oneOf(RIG_PARTS), 0, 6)), hairless: opt(bool()) })),
-    drinkLean: opt(oneOf(['drinks', 'abstain'])) },
+    drinkLean: opt(oneOf(['drinks', 'abstain'])), circleBias: opt(map(oneOf(POLITY.FAMILY_IDS), int(-2, 2))), lawLean: opt(list(str(32), 0, 6)) },
     check(d, c) {
       const L = d.lifespan; if (Array.isArray(L) && !(L[0] < L[1] && L[1] < L[2])) c.err('lifespan', 'must be [adult, old, max] rising');
       if (d.relations && d.relations[d.id] !== undefined) c.err('relations', 'a people has no relation offset with itself');
@@ -460,6 +469,39 @@ export const SCHEMAS = {
       const w = d.weights || {};
       if (FESTIVAL_INPUTS.reduce((a, k) => a + (w[k] | 0), 0) !== 100) c.err('weights', 'must sum to 100');
       (d.thoughts || []).forEach((t, i, a) => { if (i && t && a[i - 1] && t.min <= a[i - 1].min) c.err(`thoughts[${i}].min`, 'must rise'); });
+    } },
+  // ---- Circles and the law book (js/data/city/circles.js, js/data/laws.js LAW_DATA; C3.1, EMBERCROWN-CITY.md 5) ---
+  // Cross-row rules (demand `what` by kind, every option backed or opposed, rivalry sides) are in polityChecks.
+  circle: { fields: { id: id(), name: str(), family: oneOf(POLITY.FAMILY_IDS), forms: int(1, 200), pct: opt(pct(1, 100)), text: text(160),
+    skills: opt(refs('skill', 1, 3)), work: opt(refs('work', 1, 3)), creed: opt(ref('creed')), tech: opt(ref('tech')), hall: ref('room'),
+    domain: opt(ref('renown')), art: opt(str()) },
+    check(d, c) {
+      const g = d.family === 'guild', t = d.family === 'temple';
+      if (g !== !!(d.skills && d.work)) c.err('skills', 'a guild (and only a guild) names skills and work');
+      if (t !== !!d.creed) c.err('creed', 'a temple (and only a temple) names its creed');
+    } },
+  circleDemand: { fields: { id: id(), circle: opt(ref('circle')), family: opt(oneOf(POLITY.FAMILY_IDS)), kind: oneOf(POLITY.DEMAND_KIND_IDS),
+    what: str(32), mat: opt(ref('material')), tier: opt(ref('roomTier')), n: int(1, 500), days: int(1, 224), weight: int(1, 50), text: text(160) },
+    check(d, c) {
+      if (!d.circle === !d.family) c.err('circle', 'exactly one of circle or family');
+      if ((d.kind === 'build' && d.what !== 'need') !== !!d.tier) c.err('tier', 'a build demand for a room names its tier; no other demand does');
+      if (d.mat && !['make', 'keep'].includes(d.kind)) c.err('mat', 'only make and keep demands name a material');
+    } },
+  rivalry: { fields: { id: id(), a: id(), b: id(), why: oneOf(['ethic', 'interest', 'office']), dist: opt(int(1, 4)), law: opt(ref('law')), item: opt(ref('item')),
+    cost: int(1, 50), opinion: int(1, 30), text: text(160) },
+    check(d, c) {
+      if ((d.why === 'ethic') !== (d.dist !== undefined)) c.err('dist', 'an ethic rivalry (and only one) names dist');
+      if (d.why === 'interest' && !d.law === !d.item) c.err('law', 'an interest rivalry names exactly one of law or item');
+    } },
+  lawCat: { fields: { id: id(), name: str(), order: int(1, 20), vote: oneOf(['majority', 'twothirds']), text: text(160) } },
+  law: { fields: { id: id(), cat: ref('lawCat'), name: str(), default: id(), cooldownDays: int(1, 224),
+    options: list(obj({ id: id(), name: str(), text: text(160), backers: list(id(), 0, 6), opposers: list(id(), 0, 6),
+      effects: map(oneOf(LAW_EFFECTS), int(-500, 500)), gov: opt(obj({ head: oneOf(GOV_HEADS), moot: oneOf(['none', 'advise', 'vote']), seats: oneOf(['power', 'guild', 'temple']) })) }), 2, 8) },
+    check(d, c) {
+      const ids = (d.options || []).map((o) => o && o.id);
+      if (new Set(ids).size !== ids.length) c.err('options', 'option ids are unique within a law');
+      if (!ids.includes(d.default)) c.err('default', 'must be one of the options');
+      (d.options || []).forEach((o, i) => { if (o && ((d.cat === 'rule') !== !!o.gov)) c.err(`options[${i}].gov`, 'Rule options (and only they) name gov'); });
     } },
   // ---- H's files (threats, 9.x) ---------------------------------------------------------------
   storyteller: { fields: { id: id(), name: str(), majorD: range(1, 40), warnH: range(0, 36), minors: range(0, 20), boons: range(0, 20),
@@ -718,6 +760,7 @@ function crossCheck(reg, errors, warnings) {
   for (const sp of reg.all('stamp')) for (const f of sp.furnish || []) { const d = reg.get('structure', f.def); if (d && stg(d) > STAGES.indexOf(sp.stage || '1a')) errors.push(`stamp '${sp.id}': furnishes '${f.def}' (stage ${d.stage}) before the stamp's stage ${sp.stage || '1a'}`); }
   stage2Checks(reg, errors, warnings, stg);
   tavernChecks(reg, errors, TAVERN);
+  polityChecks(reg, errors);
   // Add-ons: benches are workbenches; recipes they add point back at them.
   for (const ad of reg.all('addon')) {
     for (const b of ad.bench || []) { const s = reg.get('structure', b); if (s && !s.workbench) errors.push(`add-on '${ad.id}': bench '${b}' has no workbench block`); }
@@ -889,6 +932,65 @@ export function tavernChecks(reg, errors, T = TAVERN) {
   if (!CRIMES.disorder || CRIMES.disorder.becomes !== 'assault' || !CRIMES.assault) e("laws.js: crime 'disorder' (becomes 'assault') is missing");
   for (const k of ['tavTierPer', 'tavTierCap', 'worksPer', 'worksCap']) if (!Number.isInteger(FAME[k])) e(`arrivals.js FAME.${k} is missing`);
   if (ANCESTRY_DEFAULTS.drinkLean !== 'drinks') e("schema.js ANCESTRY_DEFAULTS.drinkLean must default to 'drinks'");
+}
+
+/** C3.1 (EMBERCROWN-CITY.md 5.1-5.8): circles, demands, rivalries, the law book and the peoples' leanings. */
+export function polityChecks(reg, errors, P = POLITY) {
+  const e = (m) => errors.push(m);
+  const circles = reg.all('circle'), laws = reg.all('law');
+  if (!circles.length && !laws.length) return;
+  // every demand kind has a judge, and every judge judges some kind
+  const judges = new Set(Object.keys(P.JUDGES || {}));
+  for (const [k, dk] of Object.entries(P.DEMAND_KINDS || {})) if (!dk || !judges.has(dk.judge)) e(`circles.js DEMAND_KINDS.${k}: no judge (JUDGES has no '${dk && dk.judge}')`);
+  for (const j of judges) if (!Object.values(P.DEMAND_KINDS || {}).some((dk) => dk.judge === j)) e(`circles.js JUDGES.${j}: no demand kind uses it`);
+  // law options: 'law:option' resolves
+  const optOf = (ref) => { const [l, o] = String(ref).split(':'); const L = reg.get('law', l); return L ? (L.options || []).find((x) => x.id === o) || null : null; };
+  const side = (x) => P.FAMILY_IDS.includes(x) || reg.has('circle', x);
+  // families: each has a circle row, and every circle can ask for something
+  for (const f of P.FAMILY_IDS) if (!circles.some((ci) => ci.family === f)) e(`circles.js: family '${f}' has no circle row`);
+  const demands = reg.all('circleDemand');
+  for (const ci of circles) if (!demands.some((d) => d.circle === ci.id || d.family === ci.family)) e(`circle '${ci.id}': has no demand row`);
+  for (const ci of circles.filter((x) => x.family === 'temple')) if (circles.filter((x) => x.creed === ci.creed).length > 1) e(`circle '${ci.id}': creed '${ci.creed}' has two temples`);
+  for (const cr of reg.all('creed')) if (!circles.some((ci) => ci.creed === cr.id)) e(`creed '${cr.id}': has no temple circle`);
+  // demand `what` by kind
+  const tok = P.WHAT_TOKENS || {};
+  const OFFICE_IDS = ['lord', 'thane', 'steward', 'reckoner', 'marshal', 'healer', 'keeper', 'warden'];
+  for (const d of demands) {
+    const where = `circleDemand '${d.id}'`, dk = P.DEMAND_KINDS[d.kind];
+    if (!dk) continue;
+    if ((tok[d.kind] || []).includes(d.what)) continue;
+    if (dk.what === 'item' && !reg.has('item', d.what)) e(`${where}: what '${d.what}' is not an item`);
+    else if (dk.what === 'room' && !reg.has('room', d.what)) e(`${where}: what '${d.what}' is not a room role`);
+    else if (dk.what === 'law' && !optOf(d.what)) e(`${where}: what '${d.what}' is not a 'law:option'`);
+    else if (dk.what === 'office' && !OFFICE_IDS.includes(d.what)) e(`${where}: what '${d.what}' is not an office`);
+    else if (dk.what === 'rite' && !reg.has('festival', d.what)) e(`${where}: what '${d.what}' is not a festival or 'own'`);
+    if (d.mat && reg.has('item', d.what)) { const it = reg.get('item', d.what), m = reg.get('material', d.mat); if (it && m && !matGroupsOf(it).includes(m.group)) e(`${where}: material '${d.mat}' does not fit item '${d.what}'`); }
+  }
+  // every demand kind is asked for somewhere
+  for (const k of P.DEMAND_KIND_IDS) if (!demands.some((d) => d.kind === k)) e(`circles.js: no demand of kind '${k}'`);
+  // rivalries
+  for (const r of reg.all('rivalry')) for (const k of ['a', 'b']) if (!side(r[k])) e(`rivalry '${r.id}': ${k} '${r[k]}' is not a circle or a family`);
+  // the law book: every category has a law; every option is backed or opposed (a people's lawLean backs it); sides resolve
+  for (const cat of reg.all('lawCat')) if (!laws.some((l) => l.cat === cat.id)) e(`lawCat '${cat.id}': has no law`);
+  const lean = new Set(reg.all('ancestry').flatMap((a) => a.lawLean || []));
+  for (const l of laws) for (const o of l.options || []) {
+    const ref = `${l.id}:${o.id}`;
+    if (!(o.backers || []).length && !(o.opposers || []).length && !lean.has(ref)) e(`law '${l.id}' option '${o.id}': has no backers or opposers`);
+    for (const x of [...(o.backers || []), ...(o.opposers || [])]) if (!side(x)) e(`law '${l.id}' option '${o.id}': '${x}' is not a circle or a family`);
+    if ((o.backers || []).some((x) => (o.opposers || []).includes(x))) e(`law '${l.id}' option '${o.id}': a side both backs and opposes it`);
+  }
+  if (reg.has('lawCat', 'rule') && !reg.has('law', 'rule')) e("law 'rule': the Rule category needs the government law");
+  for (const a of reg.all('ancestry')) for (const x of a.lawLean || []) if (!optOf(x)) e(`ancestry '${a.id}' lawLean: '${x}' is not a 'law:option'`);
+  const L = (n) => reg.get('law', n);
+  for (const [lid, m] of Object.entries(LAWS_MOD.LAW_LEGACY || {})) for (const o of Object.values(m)) if (!optOf(`${lid}:${o}`)) e(`laws.js LAW_LEGACY.${lid}: '${o}' is not an option`);
+  for (const [k, o] of Object.entries(LAWS_MOD.RULE_BY_CIVKIND || {})) {
+    if (!CIVKIND_IDS.includes(k)) e(`laws.js RULE_BY_CIVKIND: '${k}' is not a civ kind`);
+    if (L('rule') && !optOf(`rule:${o}`)) e(`laws.js RULE_BY_CIVKIND.${k}: '${o}' is not a Rule option`);
+  }
+  // unrest bands rise; thoughts named by the circle tables exist
+  const U = P.UNREST || [];
+  U.forEach((b, i) => { if (i && b.min <= U[i - 1].min) e(`circles.js UNREST '${b.id}': min must rise`); if (b.thought && !reg.has('thought', b.thought)) e(`circles.js UNREST '${b.id}': thought '${b.thought}' is not a thought`); });
+  for (const t of ['circle_content', 'circle_aggrieved']) if (!reg.has('thought', t)) e(`thought '${t}' is missing (5.2 mood link)`);
 }
 
 /** Placeholder names used by a text template (for UI fill-in). */
