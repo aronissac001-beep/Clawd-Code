@@ -456,6 +456,19 @@ export const DATA = {
       skill: 'art', work: 200, minSkill: 6, quality: true, tech: 'carpentry', xp: 2000, stage: '2' },
     { id: 'cast_horn', name: 'Horn', bench: ['luthier'], in: [{ cat: 'ingots', n: 4 }], out: [{ k: 'brasshorn', n: 1, matFrom: 0 }],
       skill: 'art', work: 180, minSkill: 6, quality: true, tech: 'smithing', xp: 1800, stage: '2', text: 'Beaten from bronze or brass sheet and coiled.' },
+    // ---- T.1 (docs/TAVERN.md 2.3, 4.1, append only): the tavern's vessels, gate 'TAVERN' (all('recipe') lists them, and
+    // the bench menus offer them, only once the flag is on). Wood at the carpenter; clay shaped at the potter and fired
+    // in the kiln; a goblet forged from one ingot or blown from two glass.
+    { id: 'turn_woodmug', name: 'Wooden mug', bench: ['carpenter'], in: [{ k: 'wood', n: 3 }], out: [{ k: 'woodmug', n: 1, matFrom: 0 }], gate: 'TAVERN',
+      skill: 'woodcraft', work: 20, minSkill: 0, quality: true, tech: 'carpentry', xp: 200, stage: '2', text: 'Three wood, one mug.' },
+    { id: 'shape_mugblank', name: 'Unfired mugs', bench: ['potter'], in: [{ k: 'clay', n: 2 }], out: [{ k: 'mugblank', n: 1 }], gate: 'TAVERN',
+      skill: 'woodcraft', work: 20, minSkill: 0, quality: false, tech: 'pottery', xp: 200, stage: '2' },
+    { id: 'fire_mugs', name: 'Fired mugs', bench: ['kiln'], in: [{ k: 'mugblank', n: 4 }, { cat: 'fuel', n: 1 }], out: [{ k: 'firedmug', n: 4 }], gate: 'TAVERN',
+      skill: 'masonry', work: 30, minSkill: 0, quality: true, tech: 'pottery', xp: 300, stage: '2', text: 'Four unfired mugs and a little fuel.' },
+    { id: 'forge_goblet', name: 'Metal goblet', bench: ['forge'], in: [{ cat: 'ingots', n: 1 }], out: [{ k: 'goblet', n: 1 }], gate: 'TAVERN',
+      skill: 'smithing', work: 40, minSkill: 2, quality: true, tech: 'bloomery', xp: 400, stage: '2' },
+    { id: 'blow_goblet', name: 'Glass goblet', bench: ['glassworks'], in: [{ k: 'glass', n: 2 }], out: [{ k: 'goblet', n: 1 }], gate: 'TAVERN',
+      skill: 'woodcraft', work: 40, minSkill: 2, quality: true, tech: 'glassblowing', xp: 400, stage: '2' },
   ],
 };
 

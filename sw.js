@@ -70,6 +70,7 @@ const FILES = [
   './js/data/structures/utility.js',
   './js/data/structures/walls.js',
   './js/data/structures/workshops.js',
+  './js/data/tavern.js',
   './js/data/text/artifacts.js',
   './js/data/text/chronicle.js',
   './js/data/text/help.js',

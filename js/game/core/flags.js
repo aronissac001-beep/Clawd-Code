@@ -60,3 +60,6 @@ export const ARRIVALS = true;
 // backoff, amortised needs, mood and joy, the wealth stride, the daily stagger). A hold whose s.rules is 2 keeps it,
 // whatever this says (G31).
 export const SCALE2 = true;
+
+// TAVERN: the tavern (docs/TAVERN.md 4.2). Opens the gated rows of js/data (gate: 'TAVERN'). On at T.6; before it ?tavern=1.
+export const TAVERN = false;

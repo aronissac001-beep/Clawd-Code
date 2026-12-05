@@ -24,6 +24,11 @@ import { REALM_BIOMES } from './realm/biomes.js';
 import { LEVELS } from './levels.js';
 import { SEASONS, DAYS_PER_SEASON } from '../game/core/time.js';
 import { CIVKINDS } from './realm/civkinds.js';
+import * as TAVERN from './tavern.js';
+import { VISITOR_KINDS, CIV_VISITOR_KINDS } from './visitors.js';
+import { INSTRUMENT_KINDS } from './items.js';
+import { CRIMES } from './laws.js';
+import { FAME } from './arrivals.js';
 
 export const SCHEMA_VERSION = 1;
 
@@ -34,8 +39,10 @@ export const SCHEMA_VERSION = 1;
 // backstory rolls, the start lists) is exactly what it was before the rows existed: legacy hashes hold with
 // the flag off. every(kind) lists every row (validation checks gated rows whatever the flags say).
 // A debug URL (?peoples=1) opens a gate for that page only (tests and the bench), never in a save.
-export const GATES = Object.freeze(['PEOPLES2']);
-const GATE_URL = Object.freeze({ PEOPLES2: 'peoples' });
+// TAVERN (docs/TAVERN.md 4.2, T.1): the tavern rows (js/data/tavern.js, its vessels, recipes, keg, cup rack, dance floor
+// and guest bunk stamp); A adds flags.js TAVERN (false until T.6); until then flags.TAVERN is undefined: the gate is closed.
+export const GATES = Object.freeze(['PEOPLES2', 'TAVERN']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern' });
 /** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
 export function gateOpen(g, flags = FLAGS) {
   if (!g) return true;
@@ -98,6 +105,7 @@ export const DATA_FILES = Object.freeze([
   { path: 'deeds.js', owner: 'G' },
   { path: 'creeds.js', owner: 'G' },        // W6.0 registered (empty); rows and tenet thoughts W6.4a
   { path: 'festivals.js', owner: 'G' },     // W6.0 registered (empty); rows W6.4b
+  { path: 'tavern.js', owner: 'G' },        // T.1: tavern thoughts and lines (gated 'TAVERN'); the tables are plain exports
   { path: 'heraldry.js', owner: 'G', reuse: true },
   { path: 'realm/biomes.js', owner: 'G', reuse: true },
   { path: 'realm/params.js', owner: 'G', reuse: true },
@@ -190,7 +198,7 @@ export const ANCESTRY_DEFAULTS = Object.freeze({
   sleepH: 8, dormantH: 0, lifespan: Object.freeze([18, 60, 90]), values: Object.freeze({}), ethic: Object.freeze([0, 0, 0, 0, 0, 0, 0, 0]), build: null,
   relations: Object.freeze({}), roleRel: Object.freeze({}), homeBiomes: Object.freeze({ greenvale: 1 }), settle: 'town', water: false, open: false,
   relief: 0, guard: 0, under: false, heal: 'medicine', births: 'normal', light: 0, trade: 100, mods2: Object.freeze([]), thoughts: Object.freeze({}),
-  rig: Object.freeze({ h: 15, w: 0, head: 'oval', parts: Object.freeze([]) }),
+  rig: Object.freeze({ h: 15, w: 0, head: 'oval', parts: Object.freeze([]) }), drinkLean: 'drinks',
 });
 /** One ancestry field with its neutral default (4.1). Callers on the pre-W4 rows read it only while PEOPLES2 is on. */
 export const ancField = (a, k) => (a && a[k] !== undefined ? a[k] : ANCESTRY_DEFAULTS[k]);
@@ -395,7 +403,8 @@ export const SCHEMAS = {
     homeBiomes: opt(map(oneOf(REALM_BIOME_IDS), int(0, 3))), settle: opt(oneOf(SETTLE_STYLES)), water: opt(bool()), open: opt(bool()),
     relief: opt(int(0, 3)), guard: opt(int(0, 5)), under: opt(bool()), heal: opt(oneOf(['medicine', 'mason'])), births: opt(oneOf(['normal', 'none', 'rite'])),
     light: opt(int(1, 4)), trade: opt(pct(50, 150)), mods2: opt(mods()), thoughts: opt(map(id(), ref('thought'))),
-    rig: opt(obj({ h: int(10, 18), w: int(-2, 3), head: oneOf(RIG_HEADS), parts: opt(list(oneOf(RIG_PARTS), 0, 6)), hairless: opt(bool()) })) },
+    rig: opt(obj({ h: int(10, 18), w: int(-2, 3), head: oneOf(RIG_HEADS), parts: opt(list(oneOf(RIG_PARTS), 0, 6)), hairless: opt(bool()) })),
+    drinkLean: opt(oneOf(['drinks', 'abstain'])) },
     check(d, c) {
       const L = d.lifespan; if (Array.isArray(L) && !(L[0] < L[1] && L[1] < L[2])) c.err('lifespan', 'must be [adult, old, max] rising');
       if (d.relations && d.relations[d.id] !== undefined) c.err('relations', 'a people has no relation offset with itself');
@@ -708,6 +717,7 @@ function crossCheck(reg, errors, warnings) {
   }
   for (const sp of reg.all('stamp')) for (const f of sp.furnish || []) { const d = reg.get('structure', f.def); if (d && stg(d) > STAGES.indexOf(sp.stage || '1a')) errors.push(`stamp '${sp.id}': furnishes '${f.def}' (stage ${d.stage}) before the stamp's stage ${sp.stage || '1a'}`); }
   stage2Checks(reg, errors, warnings, stg);
+  tavernChecks(reg, errors, TAVERN);
   // Add-ons: benches are workbenches; recipes they add point back at them.
   for (const ad of reg.all('addon')) {
     for (const b of ad.bench || []) { const s = reg.get('structure', b); if (s && !s.workbench) errors.push(`add-on '${ad.id}': bench '${b}' has no workbench block`); }
@@ -798,6 +808,87 @@ function stage2Checks(reg, errors, warnings, stg) {
   for (const it of reg.all('item')) if ((it.tags || []).includes('installable') && !installs.has(it.id)) warnings.push(`item '${it.id}': installable, but no furniture structure installs it`);
   // Deeds that name a tier name a real one.
   for (const d of reg.all('deed')) if (d.goal && d.goal.event === 'tierUp' && d.goal.k && !reg.has('tier', d.goal.k)) errors.push(`deed '${d.id}': goal.k '${d.goal.k}' is not a tier`);
+}
+
+/**
+ * Tavern checks (docs/TAVERN.md 4.1, T.1 oracle). `reg` lists every row (gated ones included). T: the tavern.js tables
+ * (a parameter so the self-test can pass broken ones).
+ *  - every request, tier and rumour names what exists: visitor kinds, text rows, thoughts, room tiers;
+ *  - every vessel is reachable from raw goods through recipes (the fixed point over every recipe);
+ *  - tavern and work names come only from grammar: single-word slots, and patterns of slots and NAME_WORDS only,
+ *    every tavern name expansion within TAV.nameMax;
+ *  - the crime, the FAME terms and the ancestry field the tavern code reads exist.
+ */
+export function tavernChecks(reg, errors, T = TAVERN) {
+  const e = (m) => errors.push(`tavern.js: ${m}`);
+  const kinds = new Set([...VISITOR_KINDS, ...CIV_VISITOR_KINDS].map((k) => k.id));
+  const tiers = T.TIERS || [];
+  tiers.forEach((t, i) => {
+    if (i && t.renown <= tiers[i - 1].renown) e(`tier '${t.id}': renown must rise tier by tier`);
+    for (const k of t.opens || []) if (k !== '*' && !kinds.has(k)) e(`tier '${t.id}': opens unknown visitor kind '${k}'`);
+    if (t.needs && t.needs.room && !reg.has('roomTier', t.needs.room)) e(`tier '${t.id}': needs room tier '${t.needs.room}', which is not a room tier`);
+  });
+  for (const rq of T.REQUESTS || []) {
+    if (!(rq.kinds || []).length) e(`request '${rq.id}': names no visitor kind`);
+    for (const k of rq.kinds || []) if (!kinds.has(k)) e(`request '${rq.id}': visitor kind '${k}' does not exist (js/data/visitors.js)`);
+    if (!(rq.tier >= 0 && rq.tier < tiers.length)) e(`request '${rq.id}': tier ${rq.tier} is not a tier index`);
+    for (const b of rq.buttons || []) if (!T.REQUEST_BUTTONS || !T.REQUEST_BUTTONS[b]) e(`request '${rq.id}': button '${b}' has no label`);
+    if (!(rq.buttons || []).includes('notnow')) e(`request '${rq.id}': must offer 'notnow' (the default after ${T.TAV ? T.TAV.request.waitH : '?'} h)`);
+    if (!reg.has('text', rq.text)) e(`request '${rq.id}': text '${rq.text}' is not a text row`);
+  }
+  for (const r of T.RUMOURS || []) if (!reg.has('text', r.text)) e(`rumour '${r.id}': text '${r.text}' is not a text row`);
+  for (const f of T.FORMS || []) {
+    if (!reg.has('thought', f.thought)) e(`form '${f.id}': thought '${f.thought}' is not a thought`);
+    if (!SKILL_IDS.includes(f.skill)) e(`form '${f.id}': skill '${f.skill}' is not a skill`);
+    if (f.attr && !ATTR_IDS.includes(f.attr)) e(`form '${f.id}': attr '${f.attr}' is not an attribute`);
+  }
+  for (const b of (T.INE && T.INE.bands) || []) if (b.after && !reg.has('thought', b.after)) e(`ine band '${b.id}': thought '${b.after}' is not a thought`);
+  for (const k of T.ANY_INSTRUMENT || []) if (!INSTRUMENT_KINDS.includes(k)) e(`ANY_INSTRUMENT: '${k}' is not an instrument`);
+  // vessels from raw goods: obtainable = raw items, then every recipe whose inputs are all obtainable, to a fixed point
+  const parentOf = new Map(reg.all('itemCat').map((c) => [c.id, c.parent || null]));
+  const under = (cat, root) => { for (let c = cat; c; c = parentOf.get(c)) if (c === root) return true; return false; };
+  const items = reg.all('item');
+  const got = new Set(items.filter((it) => under(it.cat, 'raw') || (it.food && it.food.kind === 'raw')).map((it) => it.id));
+  const ok = (x) => (x.k ? got.has(x.k) : items.some((it) => it.cat === x.cat && got.has(it.id)));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const r of reg.all('recipe')) if ((r.in || []).every(ok)) for (const o of r.out || []) if (!got.has(o.k)) { got.add(o.k); grew = true; }
+  }
+  for (const v of (T.TAV && T.TAV.vessels) || []) {
+    if (!reg.has('item', v)) e(`vessel '${v}' is not an item`);
+    else if (!got.has(v)) e(`vessel '${v}': no recipe chain makes it from raw goods`);
+  }
+  for (const r of reg.all('recipe')) if (r.gate === 'TAVERN' && !(r.in || []).every(ok)) e(`recipe '${r.id}': an ingredient cannot be had from raw goods`);
+  // names: grammar only
+  const N = T.NAMES || {}, words = new Set(T.NAME_WORDS || []);
+  const WORD = /^[A-Z][a-z]+$/;
+  if (Object.keys(N).sort().join() !== 'adj,noun,pat') e('NAMES: must hold exactly adj, noun and pat (no free names)');
+  for (const k of ['adj', 'noun']) for (const w of N[k] || []) if (!WORD.test(w)) e(`NAMES.${k}: '${w}' must be one capitalised word`);
+  for (const k of ['adj', 'noun']) if (new Set(N[k] || []).size !== (N[k] || []).length) e(`NAMES.${k}: duplicate words`);
+  const patOk = (p, slots) => {
+    for (const m of String(p).matchAll(PLACEHOLDER_RE)) if (!slots.includes(m[1])) return false;
+    const rest = String(p).replace(PLACEHOLDER_RE, ' ').replace(/'s\b/g, ' ').split(/\s+/).filter(Boolean);
+    return placeholders(p).length > 0 && rest.every((w) => words.has(w));
+  };
+  for (const p of N.pat || []) if (!patOk(p, ['adj', 'noun', 'noun2'])) e(`NAMES.pat '${p}': only {adj}, {noun}, {noun2} and NAME_WORDS`);
+  const longA = Math.max(0, ...(N.adj || []).map((w) => w.length)), longN = Math.max(0, ...(N.noun || []).map((w) => w.length));
+  for (const p of N.pat || []) {
+    const len = String(p).replace('{adj}', 'x'.repeat(longA)).replace('{noun2}', 'x'.repeat(longN)).replace('{noun}', 'x'.repeat(longN)).length;
+    if (T.TAV && len > T.TAV.nameMax) e(`NAMES.pat '${p}': the longest expansion (${len}) is over ${T.TAV.nameMax} characters`);
+  }
+  const W = T.WORK_NAMES || {};
+  for (const f of T.FORMS || []) {
+    const ps = W[f.id] || [];
+    if (ps.length !== 4) e(`WORK_NAMES.${f.id}: needs 4 patterns (got ${ps.length})`);
+    for (const p of ps) if (!patOk(p, ['who', 'event', 'place', 'word'])) e(`WORK_NAMES.${f.id} '${p}': only {who}, {event}, {place}, {word} and NAME_WORDS`);
+    if (!ps.some((p) => String(p).includes('{word}'))) e(`WORK_NAMES.${f.id}: needs a {word} pattern (it always fits)`);
+  }
+  for (const w of W.word || []) if (!/^[A-Z][a-z]+( [A-Z][a-z]+)?$/.test(w)) e(`WORK_NAMES.word: '${w}' must be one or two capitalised words`);
+  for (const k of Object.keys(W)) if (k !== 'word' && !(T.FORMS || []).some((f) => f.id === k)) e(`WORK_NAMES.${k}: not a form`);
+  // rows the tavern code reads elsewhere
+  if (!CRIMES.disorder || CRIMES.disorder.becomes !== 'assault' || !CRIMES.assault) e("laws.js: crime 'disorder' (becomes 'assault') is missing");
+  for (const k of ['tavTierPer', 'tavTierCap', 'worksPer', 'worksCap']) if (!Number.isInteger(FAME[k])) e(`arrivals.js FAME.${k} is missing`);
+  if (ANCESTRY_DEFAULTS.drinkLean !== 'drinks') e("schema.js ANCESTRY_DEFAULTS.drinkLean must default to 'drinks'");
 }
 
 /** Placeholder names used by a text template (for UI fill-in). */

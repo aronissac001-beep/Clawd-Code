@@ -14,6 +14,7 @@
 //              (js/data/realm/civkinds.js HISTORY_PEOPLES holds the same numbers for the four old peoples)
 //   hunger, carry, trade: percents (food need rate, hauling capacity, trade prices); swim, light (own lantern radius)
 //   rig        art (7.2 item 5): height in px, width offset, head shape, part slots
+//   drinkLean  T.1 (docs/TAVERN.md 2.9): 'drinks' (default) or 'abstain' (tea or water at the tavern: joy, no inebriation)
 // Names and wording are original to Embercrown.
 const P2 = 'PEOPLES2';
 
@@ -92,7 +93,7 @@ export const DATA = {
       playable: 'semi', quirk: 'Muted: every thought counts half; others are uneasy around them unless they scorn the old powers.',
       values: { reverence: 2, kin: -1 }, ethic: [0, 0, 0, 0, 0, 2, -1, 0], thoughts: { uneasy: 'uneasy_grey' }, roleRel: { pilgrims: 1, hearthwatch: -1 },
       homeBiomes: { ruins: 3, moor: 1, tundra: 1 }, settle: 'town', lifespan: [20, 70, 100],
-      rig: { h: 14, w: 0, head: 'thin', parts: ['wrap'] } },
+      rig: { h: 14, w: 0, head: 'thin', parts: ['wrap'] }, drinkLean: 'abstain' },
   ],
 };
 

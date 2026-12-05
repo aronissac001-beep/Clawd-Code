@@ -321,6 +321,17 @@ export const DATA = {
     { id: 'lapharp', name: 'Lap harp', cat: 'goods', stack: 1, mass: 3, value: 320, tags: ['unique', 'trade'], art: 'trophy', text: 'A small harp held on the knee: the instrument of the feast hall.' },
     { id: 'fiddle', name: 'Fiddle', cat: 'goods', stack: 1, mass: 2, value: 260, tags: ['unique', 'trade'], art: 'trophy', text: 'Played with a bow: it can lead a whole festival.' },
     { id: 'brasshorn', name: 'Horn', cat: 'goods', stack: 1, mass: 3, value: 380, tags: ['unique', 'trade'], art: 'trophy', text: 'A coiled metal horn: heard from the far side of the valley.' },
+    // ---- T.1 (docs/TAVERN.md 2.3, 4.1, append only): the tavern's vessels. A served drink needs a clean one; they are
+    // never used up. gate 'TAVERN' (js/data/schema.js GATES): all('item') lists them only once the flag is on, and their
+    // leaf (parts) is one no trader sells, so no stock roll changes. mugblank is the potter's unfired mug (the kiln fires it).
+    { id: 'woodmug', name: 'Wooden mug', cat: 'parts', stack: 25, mass: 1, value: 4, mat: 'wood', tags: ['component'], art: 'food', gate: 'TAVERN',
+      text: 'A turned wooden mug: the tavern\'s plain vessel.' },
+    { id: 'mugblank', name: 'Unfired mug', cat: 'parts', stack: 25, mass: 1, value: 2, tags: ['component'], art: 'stone', gate: 'TAVERN',
+      text: 'A clay mug shaped on the wheel. A kiln fires it hard.' },
+    { id: 'firedmug', name: 'Fired mug', cat: 'parts', stack: 25, mass: 1, value: 8, tags: ['component'], art: 'food', gate: 'TAVERN',
+      text: 'A glazed clay mug: a step finer than wood.' },
+    { id: 'goblet', name: 'Goblet', cat: 'parts', stack: 10, mass: 1, value: 30, tags: ['component'], art: 'gold', gate: 'TAVERN',
+      text: 'A stemmed cup of metal or glass. A fine one is remembered by whoever drinks from it.' },
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,

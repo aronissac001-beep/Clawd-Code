@@ -13,6 +13,8 @@
 //   books: at least this many books (items `bookKinds`) lie on shelf tiles (`shelves`) in the room
 // The tavern takes the Dining role too: a table in the room makes it a dining hall (order 50 before 90), and the
 // role order stays as it is so no existing room changes role.
+// T.1 (docs/TAVERN.md 4.1): HALLS[0] (the tavern hall) is kept for legacy holds only: with the TAVERN flag on, a defined
+// tavern location (js/game/colony/tavern.js) draws and houses guests instead, and its `has` is not read for them.
 // LOCKUP_ROLE (Z2.12, 3.9; js/game/colony/justice.js reads it): a room with a cell bed (and a door) is a Lockup,
 // where the Warden of Law confines offenders. It sits before Bedroom so a cell with a cot in it stays a Lockup. The
 // role is in DATA.room only while a `cellbed` structure exists (js/data/laws.js CELL_BED; a G request to add the
@@ -80,5 +82,8 @@ export const DATA = {
     { id: 'infirmary', name: 'Infirmary', room: 'infirmary', minSize: 4, furnish: [{ def: 'infirmary', per: 8 }], lights: 1, stage: '2' },
     { id: 'cellar', name: 'Cellar', room: 'cellar', minSize: 3, furnish: [{ def: 'cask', per: 4 }], stage: '2' },
     { id: 'shrine', name: 'Shrine room', room: 'temple', minSize: 3, furnish: [{ def: 'shrine' }], stage: '2' },
+    // T.1 (docs/TAVERN.md 2.5): a bunk room for the tavern's guests (assigned on the tavern sheet; one guest a bunk).
+    // gate 'TAVERN': the stamp menu lists it only once the flag is on.
+    { id: 'guestbunks', name: 'Guest bunk room', room: 'barracks', minSize: 4, furnish: [{ def: 'bunk', per: 8 }], lights: 1, stage: '2', gate: 'TAVERN' },
   ],
 };
