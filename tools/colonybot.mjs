@@ -313,10 +313,10 @@ export async function runBot4Realm({ wseed, rx, ry, days = W2_ROWS.days, onDay =
 // and a carpenter's bill for wooden mugs), and answer tavern letters: a guest's
 // request yes (Yes, As a resident, Join, Hire) while there is room (visitors.js roomForOne) and the hold is under the bot's
 // cap (POP_CAP4), else Not now; the one-time keeper letter of a converted tavern yes. Deterministic (state only).
-export const TAV_BOT = Object.freeze({ cap: 20, perf: 2, kegs: 2, spareBeds: 2, cups: 8, yes: Object.freeze(['yes', 'resident', 'join', 'hire']) });
+export const TAV_BOT = Object.freeze({ cap: 20, perf: 2, kegs: 2, spareBeds: 0, cups: 8, yes: Object.freeze(['yes', 'resident', 'join', 'hire']) });
 export async function makeTavernBot({ cap = TAV_BOT.cap } = {}) {
-  const [{ applyCommand }, TV, VS, MT, RM, { TICKS_PER_HOUR }, { level }] = await Promise.all([import('../js/game/core/commands.js'), import('../js/game/colony/tavern.js'),
-    import('../js/game/colony/visitors.js'), import('../js/game/colony/migrate-tav.js'), import('../js/game/world/rooms.js'), import('../js/game/core/time.js'), import('../js/game/people/skills.js')]);
+  const [{ applyCommand }, TV, VS, MT, RM, { TICKS_PER_HOUR }, { level }, RS] = await Promise.all([import('../js/game/core/commands.js'), import('../js/game/colony/tavern.js'),
+    import('../js/game/colony/visitors.js'), import('../js/game/colony/migrate-tav.js'), import('../js/game/world/rooms.js'), import('../js/game/core/time.js'), import('../js/game/people/skills.js'), import('../js/game/colony/research.js')]);
   const X = { defined: null, refused: 0, refusedBy: {}, placed: 0, rented: 0, answered: { yes: 0, no: 0 }, log: [] };
   const live = (s) => s.col.filter((c) => c && !c.hp.dead && !c.gone);
   const adult = (c) => !c.hp.down && (c.age === undefined || c.age >= 18);
@@ -334,14 +334,19 @@ export async function makeTavernBot({ cap = TAV_BOT.cap } = {}) {
     const want = [];
     for (let k = has('tapkeg'); k < TAV_BOT.kegs; k++) want.push('tapkeg');
     if (!s.bld.some((b) => b && b.def === 'musicstand')) want.push('musicstand');
+    // tap kegs take a barrel: a cooper's bench (its own bills raise barrels) once Brewing is known
+    if (has('tapkeg') && !s.bld.some((b) => b && b.def === 'cooper') && RS.hasTech(s, 'brewing')) want.push('cooper');
     if (!want.length) return;
+    const inner = (i) => !placed.has(i) && s.rt.occ[i] < 0 && s.rt.room[i - 1] === r && s.rt.room[i + 1] === r && s.rt.room[i - s.w] === r && s.rt.room[i + s.w] === r;
     for (const i of RM.roomTiles(s, r)) {
       if (!want.length) break;
       if (placed.has(i) || s.rt.occ[i] >= 0) continue;
       const x = i % s.w, y = ((i % (s.w * s.h)) / s.w) | 0;
       // keep the room's paths: no tile on the room's edge (doors open there)
-      if (RM.roomTiles(s, r).length < 12 || s.rt.room[i - 1] !== r || s.rt.room[i + 1] !== r || s.rt.room[i - s.w] !== r || s.rt.room[i + s.w] !== r) continue;
+      if (RM.roomTiles(s, r).length < 12 || !inner(i)) continue;
+      if (want[0] === 'cooper' && !inner(i + 1)) continue;   // 2 x 1
       placed.add(i);
+      if (want[0] === 'cooper') placed.add(i + 1);
       if (run(s, { t: 'place', def: want[0], x, y, z, rot: 0 })) { want.shift(); X.placed++; }
     }
   }
@@ -374,9 +379,13 @@ export async function makeTavernBot({ cap = TAV_BOT.cap } = {}) {
     for (const rec of s.rt.rooms || []) {
       if (!rec) continue;
       const info = RM.roomInfo(s, rec.id);
-      if (!info || (info.role !== 'bedroom' && info.role !== 'barracks') || TV.roomWhy(s, loc, rec.id)) continue;
+      if (!info || (info.role !== 'bedroom' && info.role !== 'barracks')) continue;
+      const why = TV.roomWhy(s, loc, rec.id);
+      if (why && why !== 'owned') continue;
       const here = info.contents.filter((id) => isBed(s.bld[id])).length;
       if (beds - here < n + TAV_BOT.spareBeds) continue;
+      // a player frees a spare room's beds (their sleepers take free beds elsewhere) and lets it to guests
+      if (why === 'owned') for (const id of info.contents) { const b = s.bld[id]; if (isBed(b) && b.owner !== null && b.owner !== undefined) run(s, { t: 'assign', bId: b.id, colId: null }); }
       if (run(s, { t: 'tavRoom', loc: loc.id, at: rec.first, on: true })) { X.rented++; return; }
     }
   }

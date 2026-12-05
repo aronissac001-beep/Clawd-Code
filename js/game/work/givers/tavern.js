@@ -19,6 +19,7 @@ import { colTile } from '../reserve.js';
 import { openTarget, standSpot, reachableFrom, distTo } from '../windex.js';
 import { footprint, capUnits } from '../construct.js';
 import { locsOf, locById, locRoom, isOpen, kegLive, kegLow, kegRoom, fillKeg } from '../../colony/tavern.js';
+import { performJob, composeJob } from '../../people/perform.js';
 
 export const TAVERN_WORK = WORK_IDS.includes('tavern') ? 'tavern' : 'haul';
 const isDrink = (k) => { const d = def('item', k); return !!(d && d.food && d.food.kind === 'drink'); };
@@ -123,5 +124,26 @@ registerToil('tavfill', (s, col, job, toil) => {
   return NEXT;
 });
 
-export const TAVERN_GIVERS = Object.freeze([KEEP_GIVER, KEG_GIVER]);
+// ---- performers on the stage, and composing (2.4) -------------------------------------------------------------------
+// tavperf  a posted performer stands on the stage (or in the room) for the hour in open hours (perform.js performJob);
+//          perform.js performSystem plays the hour while they are in the room.
+// compose  a colonist with Art >= TAV.compose.minArt and the Art work on composes at a free music stand for 16 work
+//          hours (perform.js composeJob), after every other Art job; the stand is claimed while they work.
+const perfLoc = (s, col) => { for (const loc of locsOf(s)) if (loc.perf.includes(col.id) && isOpen(s, loc)) return loc; return null; };
+export const PERF_GIVER = Object.freeze({
+  id: 'tavperf', work: TAVERN_WORK, order: -18,
+  candidates(s, col) { if (!(s.colony && s.colony.tav)) return []; const loc = perfLoc(s, col); return loc ? [{ key: -1, loc: loc.id }] : []; },
+  valid(s, col, t) { const loc = locById(s, t.loc); return !!loc && loc.perf.includes(col.id) && isOpen(s, loc); },
+  make(s, col, t) { return performJob(s, col, locById(s, t.loc)); },
+  keyOf: () => -1,
+});
+export const COMPOSE_GIVER = Object.freeze({
+  id: 'compose', work: WORK_IDS.includes('art') ? 'art' : TAVERN_WORK, order: 50,
+  candidates(s, col) { return s.colony && s.colony.tav ? [{ key: -1 }] : []; },
+  valid: () => true,
+  make(s, col) { const job = composeJob(s, col); return job ? { job, claims: [[job.target, 0]] } : null; },
+  keyOf: () => -1,
+});
+
+export const TAVERN_GIVERS = Object.freeze([KEEP_GIVER, KEG_GIVER, PERF_GIVER, COMPOSE_GIVER]);
 export const GIVER = KEG_GIVER;
