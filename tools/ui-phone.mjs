@@ -18,13 +18,13 @@
 //   5 reload > Continue restores the colony (same id, buildings and colonists; tick not older than the save)
 //   6 world height at 390 x 664: >= 480 pt with nothing selected, >= 400 pt with a peek card
 // The Stage 1b flows (14.7 row I):
-//   7 the omen shows the chip: the sim stepped to the first omen (day 2, 18:00) shows the threat chip
+//   7 (C1: no omens) no chip and no letter at the old first-omen hour; was: the omen shows the chip: the sim stepped to the first omen (day 2, 18:00) shows the threat chip
 //     with its hours and the omen letter (the game paused under it)
 //   8 draft > move order: tap a portrait, Draft on the peek card, then tap the ground: the colonist
 //     holds a Move order to that tile
 //   9 the Dawn Ledger appears on resume and the game is paused: after reload > Continue, and after
 //     the page comes back from the background (visibilitychange) at 3x
-//  10 scripted 3x play reaches the first omen in <= 15 minutes (one viewport, 390 x 664, with
+//  10 (retired at C1: no omens; --flows=omen only) scripted 3x play reaches the first omen in <= 15 minutes (one viewport, 390 x 664, with
 //     Playwright's fake clock: the coach's opening is played through the UI, the speed fan picks 3x,
 //     then time runs until the chip appears; real minutes are the fake clock's)
 // Screens added in 1b: settings (Menu > Settings), omen (the letter), drafted (peek), a2hs and backup (prompt cards), raid (peek), needs (colonist sheet), ledger.
@@ -2180,9 +2180,8 @@ for (const vp of W1_VPS) {
   let r;
   if (flowsArg === 'omen') { r = { vp: vp.name, flows: [], screens: [], problems: [] }; if (vp.name === 'p390x664-safari') r.flows.push(await runOmenClock(vp)); else continue; r.ok = r.flows.every((f) => f.ok); if (!r.ok) bad++; report.push(r); continue; }
   try { r = await runViewport(vp); } catch (e) { r = { vp: vp.name, flows: [], screens: [], problems: ['harness: ' + String(e && e.message || e).slice(0, 300)] }; }
-  if (vp.name === 'p390x664-safari' && flowsArg === 'all') {
-    try { r.flows.push(await runOmenClock(vp)); } catch (e) { r.flows.push({ id: 10, name: 'scripted 3x play reaches the first omen in <= 15 minutes', ok: false, owner: 'I', detail: 'harness: ' + String(e && e.message || e).slice(0, 300) }); }
-  }
+  // flow 10 (scripted 3x play to the first omen) is retired at C1: the owner removed omens; threats are known only
+  // once seen. --flows=omen still runs it by hand for old-rule holds.
   r.ok = !r.problems.length && r.flows.every((f) => f.ok);
   if (!r.ok) bad++;
   report.push(r);
