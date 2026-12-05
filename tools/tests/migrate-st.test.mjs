@@ -86,8 +86,8 @@ const has = (n) => existsSync(new URL(`${n}.ecsave`, FIX));
 const RUNS = Object.fromEntries(NAMES.filter(has).map((n) => { const p = cont(n); p.catch(() => {}); return [n, p]; }));
 
 // ---- in-process checks -------------------------------------------------------------------------------------------
-test('the list: realm.tv then st.v, both behind ARRIVALS (on since C1.9), then rules behind SCALE2 (on since C2.10)', () => {
-  assert.deepEqual(subMigrations().filter((m) => m.flag === 'ARRIVALS' || m.flag === 'SCALE2').map((m) => [m.id, m.flag]), [['realm.tv', 'ARRIVALS'], ['st.v', 'ARRIVALS'], ['rules', 'SCALE2']]);
+test('the list: realm.tv, st.v and (v0.5.3) husks behind ARRIVALS (on since C1.9), then rules behind SCALE2 (on since C2.10)', () => {
+  assert.deepEqual(subMigrations().filter((m) => m.flag === 'ARRIVALS' || m.flag === 'SCALE2').map((m) => [m.id, m.flag]), [['realm.tv', 'ARRIVALS'], ['st.v', 'ARRIVALS'], ['husks', 'ARRIVALS'], ['rules', 'SCALE2']]);
   assert.equal(FLAGS.ARRIVALS, true, 'ARRIVALS is on since C1.9');
 });
 
