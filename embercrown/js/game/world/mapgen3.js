@@ -41,7 +41,8 @@
 import { W, H, D, N, PLANE, zS, TER, TER_BUILDABLE, TER_PASSABLE, TER_WATER, TER_FLOOR, idx, setMapSize, allocLayers } from '../core/grid.js';
 import { rint, rnd, hashString } from '../core/rand.js';
 import { newBuilding } from '../core/schema.js';
-import { initRuntime } from '../core/state.js';
+import * as STATE from '../core/state.js';
+import { allocRt, rebuilderOf, RT_KEYS, RT, savedKeys } from '../core/rtcontract.js';
 import { GEN, GEN3, WORLD, DATA as GEN_DATA } from '../../data/worldgen.js';
 import { chamfer } from './pass.js';
 import { stoneId, depositId, plantCode, structDef, sizeOf } from './defs.js';
@@ -64,6 +65,8 @@ const ix = (x, y) => y * W + x;
 /** A private generator over one u32 seed (rand.js functions read r.rng.g). */
 const gen = (seed) => ({ rng: { g: seed >>> 0 || 0x9e3779b9 } });
 const ri = (R, a, b) => rint(R, 'g', a, b);
+/** Run a step generator (C2.7 chunking) to its end in one call and return its value: the synchronous path. */
+function drain(g) { let r = g.next(); while (!r.done) r = g.next(); return r.value; }
 const rf = (R) => rnd(R, 'g');
 
 function hash2(x, y, seed) {
@@ -781,7 +784,9 @@ function rampPass(P, hgt, seed) {
 }
 
 /** The Stage 2 surface passes (mapgen.js steps 1, 7, 9 and the Stage 2 ruins and blight), ported onto one plane. */
-function surfacePass(seed, n, opts = {}) {
+function surfacePass(seed, n, opts = {}) { return drain(surfaceSteps(seed, n, opts)); }
+/** surfacePass as steps (C2.7): yields between its passes; the same draws in the same order. */
+function* surfaceSteps(seed, n, opts = {}) {
   const P = {};
   for (const k of ['terrain', 'mat', 'ore', 'roof', 'plant', 'growth', 'blight']) P[k] = new Uint8Array(PLANE);
   const L = P;
@@ -804,7 +809,9 @@ function surfacePass(seed, n, opts = {}) {
     ds = depthStats(depth, m.mask, under);
     if (ds.max >= maxDepthMin && ds.deep >= underMin) break;
     rerolls = k + 1;
+    yield 'massif';
   }
+  yield 'massif';
   const mask = m.mask;
   m.thick.forEach((v, t) => { m.thick[t] = Math.ceil(v); });
   // 7a. river and lake, then the hills
@@ -819,6 +826,7 @@ function surfacePass(seed, n, opts = {}) {
   const hills = hillPass(L, fr, rv.centre, gen(st(seed, 'hills', n)), surfSeed, sc, mask, RG && RG.hills);
   const rocks = RG && RG.rocks ? rockPass(L, gen(st(seed, 'rocks', n)), surfSeed, mask, RG.rocks) : 0;
   const ravines = RG && RG.ravines ? ravinePass(L, gen(st(seed, 'ravines', n)), surfSeed, sc, RG.ravines) : null;
+  yield 'water';
   // the heights and the auto ramps (before the soils, so the site and the forests see the ramps)
   let rockP = Uint8Array.from(L.terrain, (t) => (t === TER.ROCK ? 1 : 0));
   depth = depth2Of(rockP);
@@ -829,11 +837,15 @@ function surfacePass(seed, n, opts = {}) {
   for (let i = 0; i < PLANE; i++) waterNear[i] = TER_WATER[L.terrain[i]] ? 0 : 255;
   chamfer(waterNear, 0, 0, W - 1, H - 1, 255);
   soilPass(L, null, surfSeed, waterNear);
+  yield 'soil';
   const trees = forestPass(L, gen(st(seed, 'forest', n)), surfSeed);
+  yield 'soil';
   const berries = berryPass(L, gen(st(seed, 'berries', n)), sc);
+  yield 'soil';
   // 9. the start site
   const rSite = gen(st(seed, 'site', n));
   const site = sitePass(L, fr, mask, rv.river, rSite, sc);
+  yield 'site';
   const hearthDef = structDef('hearth');
   const [hw, hh] = sizeOf(hearthDef || { size: [3, 3] });
   let pick = null, edges = null, tried = 0;
@@ -1002,7 +1014,9 @@ function aquiferMask(baseMask) {
  * plants, blight and fluid are cleared. `levels` (a Set of z) limits the fill (a re-rolled cavern refills its own).
  * A pure function of (seed, baseMask): the migration (5.4) calls it with the save's mask.
  */
-export function bandFill(L, baseMask, seed, levels = null) {
+export function bandFill(L, baseMask, seed, levels = null) { return drain(bandSteps(L, baseMask, seed, levels)); }
+/** bandFill as steps (C2.7): yields after the column noise and every few levels; the same writes. */
+function* bandSteps(L, baseMask, seed, levels = null) {
   const M = mats(), sW = st(seed, 'wobble'), sS = st(seed, 'stone'), sSoil = st(seed, 'soil');
   if (!L.fluid || L.fluid.length !== N) L.fluid = new Uint8Array(N);
   const wob = new Int8Array(PLANE), topV = new Float64Array(PLANE), subV = new Float64Array(PLANE), tv = [], sv = [];
@@ -1035,8 +1049,10 @@ export function bandFill(L, baseMask, seed, levels = null) {
     if (!RG.bandAt || RG.bandAt.length !== N) RG.bandAt = new Uint8Array(N);
   }
   const rowIx = RG ? Object.fromEntries(names.map((nm, k) => [nm, k])) : null;
+  yield 'bands';
   for (let z = 0; z < zS; z++) {
     if (levels && !levels.has(z)) continue;
+    if (z && !(z % 3)) yield 'bands';
     const rel = z - zS, base = z * PLANE;
     for (let c = 0; c < PLANE; c++) {
       const i = base + c, massif = (baseMask[c] & 16) !== 0;
@@ -1134,7 +1150,9 @@ const dryFloor = (L, i) => { const t = L.terrain[i]; return TER_FLOOR[t] === 1 &
  * ledgeReach of that air), natural ramps joining them (every ledge part over 40 voxels gets one), rock bridges
  * over the Mere's narrows; deep passages; pools and glowcaps in the Hollows; natural pillars. Returns the stats.
  */
-function cavern(L, seed, id, n, prot, rows) {
+function cavern(L, seed, id, n, prot, rows) { return drain(cavernSteps(L, seed, id, n, prot, rows)); }
+/** cavern as steps (C2.7): yields after the floor, the ledges and the passages; the same draws in the same order. */
+function* cavernSteps(L, seed, id, n, prot, rows) {
   const C = GEN3.caverns[id], K = GEN3.caverns, M = mats();
   const zf = zOf(C.floor), zl = C.ledge !== undefined ? zOf(C.ledge) : -1, bf = zf * PLANE, bl = zl * PLANE;
   const R = gen(st(seed, `cavern:${id}`, n)), s0 = st(seed, `cavern:${id}:noise`, n);
@@ -1149,6 +1167,7 @@ function cavern(L, seed, id, n, prot, rows) {
     if (pct >= C.openPct[0] && pct <= C.openPct[1]) break;
     fill += Math.max(-6, Math.min(6, Math.round((mid - pct) / 4))) || (pct < mid ? 1 : -1);
   }
+  yield 'caverns';
   const dF = distIn(F);
   // the Mere: the lake on the floor's deepest cells (lakePct of the floor), deep water 2 in from its shore
   let lake = null, lakeN = 0;
@@ -1265,7 +1284,9 @@ function cavern(L, seed, id, n, prot, rows) {
       }
     }
   }
+  yield 'caverns';
   out.passages = passages(L, zf, floorT, R, seed, prot, rows).length;
+  yield 'caverns';
   out.pillars = pillarsLevel(L, zf, prot).n + (zl >= 0 ? pillarsLevel(L, zl, prot).n : 0);
   if (id === 'hollows') {
     const glow = plantCode('glowcap');
@@ -1583,12 +1604,15 @@ function dormant(L, seed, hgt, prot, rows) {
  *   ruins        surface ruin cells (plane indexes): a crypt row under each
  * Returns { rows, bld, loot, info }; bld rows are [def, x, y, mat, init, z], loot rows [k, m, n, x, y, name, z].
  */
-export function generateBelow(L, baseMask, seed, ctx = {}) {
+export function generateBelow(L, baseMask, seed, ctx = {}) { return drain(belowSteps(L, baseMask, seed, ctx)); }
+/** generateBelow as steps (C2.7): yields after each pass and each re-roll; the same draws in the same order. */
+function* belowSteps(L, baseMask, seed, ctx = {}) {
   const G = GEN3.guarantee, prot = new Uint8Array(N), rows = [], bld = [], loot = [];
   const depth2 = ctx.depth2 || depth2Of(Uint8Array.from(baseMask, (m) => (m & 16 ? 1 : 0)));
   const hgt = ctx.belowOnly ? null : ctx.hgt || Uint8Array.from(baseMask, (m) => m & 7);
   const info = { rerolls: { caverns: 0, veins: 0, seal: 0 }, fails: [], caverns: {} };
-  bandFill(L, baseMask, seed);
+  yield* bandSteps(L, baseMask, seed);
+  yield 'bands';
   // 3. caverns, each re-rolled alone while it fails
   for (const id of ['hollows', 'mere', 'reach']) {
     const C = GEN3.caverns[id];
@@ -1598,7 +1622,8 @@ export function generateBelow(L, baseMask, seed, ctx = {}) {
     let res = null;
     for (let n = 0; n <= G.rerolls; n++) {
       if (n) { bandFill(L, baseMask, seed, lv); for (const z of lv) prot.fill(0, z * PLANE, (z + 1) * PLANE); for (let k = rows.length - 1; k >= 0; k--) if (lv.has((rows[k][1] / PLANE) | 0)) rows.splice(k, 1); info.rerolls.caverns++; }
-      res = cavern(L, seed, id, n, prot, rows);
+      res = yield* cavernSteps(L, seed, id, n, prot, rows);
+      yield 'caverns';
       res.fails = cavernFails(res);
       if (!res.fails.length) break;
       (info.tried || (info.tried = [])).push(...res.fails);
@@ -1609,11 +1634,13 @@ export function generateBelow(L, baseMask, seed, ctx = {}) {
   // 4. ember pools, springs
   info.ember = emberPools(L, seed, prot, rows);
   info.springs = springs(L, seed, hgt, prot, rows);
+  yield 'springs';
   // 5. veins, re-rolled while an ore guarantee fails
   let vr = null;
   for (let n = 0; n <= G.rerolls; n++) {
     if (vr) { for (const i of vr.written) L.ore[i] = 0; info.rerolls.veins++; }
     vr = veinPass3(L, seed, n, depth2, baseMask, !!ctx.belowOnly);
+    yield 'veins';
     const f = oreFails(L, ctx);
     if (!f.length) break;
     (info.tried || (info.tried = [])).push(...f);
@@ -1623,6 +1650,7 @@ export function generateBelow(L, baseMask, seed, ctx = {}) {
   // 5b. a region hold: iron within reach of the Hearth (js/data/realm/params.js REGION_GUARANTEE.ironNear)
   if (RG && ctx.hx !== undefined) info.ironNear = [ironNear(L, seed, ctx, REGION_GUARANTEE.ironNear, 'ironNear'), ironNear(L, seed, ctx, REGION_GUARANTEE.ironOutcrop, 'ironOutcrop')];
   // 6. vaults, the Seal and the Sleep, the seeps
+  yield 'veins';
   info.vaults = vaults(L, seed, prot, rows, bld, loot);
   let seal = null;
   for (let n = 0; n <= G.rerolls; n++) {
@@ -1635,6 +1663,7 @@ export function generateBelow(L, baseMask, seed, ctx = {}) {
       for (let k = rows.length - 1; k >= 0; k--) if (['sleep', 'seal', 'relic', 'hoard'].includes(rows[k][0])) rows.splice(k, 1);
       seal = null;
     }
+    yield 'seal';
   }
   info.fails.push(...sealFails(seal, ctx));
   info.seal = seal ? { x: seal.x, y: seal.y } : null;
@@ -1644,6 +1673,7 @@ export function generateBelow(L, baseMask, seed, ctx = {}) {
     for (const v of seeps) rows.push(['seep', v, rowSeed('seep', v, seed)]);
     info.seeps = seeps.length;
   }
+  yield 'seal';
   // 8. dormant content, and a crypt under each surface ruin (buried ruins in the topsoil)
   dormant(L, seed, hgt, prot, rows);
   if (ctx.ruins) for (const c of ctx.ruins) { const v = (zS - 1) * PLANE + c; rows.push(['crypt', v, rowSeed('crypt', v, seed)]); }
@@ -1667,12 +1697,13 @@ function checkShape() {
  * Returns the info: site, Hearth, loot rows, the pristine meta ({ dormant, amendments }), stats and re-rolls.
  */
 export function generate3(s, opts = {}) {
-  return withRegion(opts.region || null, () => generateIn(s, opts));
+  return withRegion(opts.region || null, () => drain(generateSteps(s, opts)));
 }
 /** Step 1 with its re-rolls (the surface is re-rolled whole while the start site fails), as generate3 runs it. */
-function surfaceRolled(seed, opts) {
+function surfaceRolled(seed, opts) { return drain(surfaceRolledSteps(seed, opts)); }
+function* surfaceRolledSteps(seed, opts) {
   let sf = null, surfRerolls = 0;
-  for (let n = 0; n <= GEN3.guarantee.rerolls; n++) { sf = surfacePass(seed, n, opts); if (siteOk(sf)) break; surfRerolls = n + 1; }
+  for (let n = 0; n <= GEN3.guarantee.rerolls; n++) { sf = yield* surfaceSteps(seed, n, opts); if (siteOk(sf)) break; surfRerolls = n + 1; }
   return { sf, surfRerolls };
 }
 /**
@@ -1722,16 +1753,18 @@ function regionRows(L, seed, sf, rows, loot) {
   });
   return out;
 }
-function generateIn(s, opts) {
+function* generateSteps(s, opts) {
   checkShape();
   const seed = s.seed >>> 0, L = s.L;
   if (!L.fluid || L.fluid.length !== N) L.fluid = new Uint8Array(N);
   for (const k of Object.keys(L)) L[k].fill(0);
   L.terrain.fill(TER.AIR);
-  const { sf, surfRerolls } = surfaceRolled(seed, opts);
+  const { sf, surfRerolls } = yield* surfaceRolledSteps(seed, opts);
   writeSurface(L, sf, seed);
+  yield 'surface';
   const { mask: baseMask } = baseMaskOf(sf.P.terrain);
-  const below = generateBelow(L, baseMask, seed, { hx: sf.hearth.cx, hy: sf.hearth.cy, site: sf.site, depth2: sf.depth, hgt: sf.hgt, ruins: sf.ruins });
+  yield 'surface';
+  const below = yield* belowSteps(L, baseMask, seed, { hx: sf.hearth.cx, hy: sf.hearth.cy, site: sf.site, depth2: sf.depth, hgt: sf.hgt, ruins: sf.ruins });
   if (RG && sf.ravines) {   // the ravine floors one level down (DIRT; a RAMP under each end's RAMP_TOP)
     const b = (zS - 1) * PLANE;
     for (const c of sf.ravines.cells) { const i = b + c; L.terrain[i] = TER.DIRT; L.ore[i] = 0; L.fluid[i] = 0; }
@@ -1846,9 +1879,21 @@ function provisions(s, region, h) {
  * pristine world built from it and attached, the Hearth (s.colony.hearth), initRuntime, the loot stacks and the
  * opening reveal around the Hearth. Returns the generation info (plus spawn voxels and the pristine world).
  */
-export function generateWorld3(s, opts = {}) {
+export function generateWorld3(s, opts = {}) { return drain(worldSteps(s, opts)); }
+/** generateWorld3 as steps (C2.7): generate3's steps under the region's knobs, then the rest, yielding between them. */
+function* worldSteps(s, opts) {
   installWorld();
-  const info = generate3(s, opts);
+  const rg = opts.region ? resolveRegion(opts.region) : null, g = generateSteps(s, opts);
+  let info;
+  for (;;) {
+    const prev = RG;
+    RG = rg;
+    let r;
+    try { r = g.next(); } finally { RG = prev; }
+    if (r.done) { info = r.value; break; }
+    yield r.value;
+  }
+  yield 'world';
   const p = attachPristine(s, buildPristine(s, { worldKind: WORLD_KIND.NATIVE, genVersion: info.genVersion, meta: info.meta }));
   const h = info.hearth;
   if (structDef('hearth') && !s.bld.some((b) => b && b.def === 'hearth')) {
@@ -1856,7 +1901,8 @@ export function generateWorld3(s, opts = {}) {
     s.bld.push(newBuilding(id, 'hearth', h.x, h.y, 0, null, { st: 'done', z: zS }));
     s.colony.hearth.id = id;
   }
-  initRuntime(s);
+  yield 'pristine';
+  yield* runtimeSteps(s);
   for (const [k, m, n, x, y, name, z] of info.loot) spawnItem(s, k, m, 0, n, x, y, name ? { name, z } : { z });
   if (opts.region) info.provisions = provisions(s, opts.region, h);
   revealAround(s, idx(h.cx, h.cy, zS), Math.round(GEN.site.revealR * Math.max(Math.min(W, H) / 128, 0.5)), true);
@@ -1864,6 +1910,55 @@ export function generateWorld3(s, opts = {}) {
   info.spawn = startSpots3(s, 3);
   info.pristine = p;
   return info;
+}
+/**
+ * state.js initRuntime(s) as steps (C2.7): one rebuilder per step (at 192 the whole rebuild is about 190 ms desktop). Uses
+ * state.js initRuntimeSteps when A exports it; until then this mirrors initRuntime line for line (the test
+ * tools/tests/hold-sizes.test.mjs holds the two equal, key by key).
+ */
+function* runtimeSteps(s) {
+  if (typeof STATE.initRuntimeSteps === 'function') { for (const _ of STATE.initRuntimeSteps(s)) yield 'runtime'; return s.rt; }
+  const d = s.d || 1, zs = s.zS || 0;
+  if (s.w !== W || s.h !== H || d !== D || zs !== zS) setMapSize(s.w, s.h, d, zs);
+  const prevSaved = s.rt ? Object.fromEntries(savedKeys(true).map((k) => [k, s.rt[k]])) : null;
+  const realmRec = s.rt && s.rt.realm && s.realm && (s.rt.realm.wid >>> 0) === (s.realm.wid >>> 0) ? s.rt.realm : null;
+  s.rt = allocRt();
+  if (prevSaved) for (const k of Object.keys(prevSaved)) s.rt[k] = prevSaved[k];
+  if (realmRec) s.rt.realm = realmRec;
+  for (const k of Object.keys(RT_KEYS)) {
+    const cls = RT_KEYS[k].cls;
+    if (cls === RT.SAVED || cls === RT.RAID_SAVED || cls === RT.OUTPUT || cls === RT.RENDER || cls === RT.TRANSIENT) continue;
+    const fn = rebuilderOf(k);
+    if (fn) { s.rt[k] = fn(s); yield 'runtime'; }
+  }
+  return s.rt;
+}
+/** The step names worldSteps yields, in order (a step may repeat on a re-roll): the progress of a chunked founding. */
+export const WORLD_STEPS = Object.freeze(['massif', 'water', 'soil', 'site', 'surface', 'bands', 'caverns', 'springs', 'veins', 'seal', 'world', 'pristine', 'runtime']);
+/**
+ * The chunked founding (C2.7; EMBERCROWN-CITY.md 3.1): generateWorld3(s, opts) cut at its step boundaries, so a Large or
+ * Huge hold founds over several frames behind a progress card. Same world, same draws, same order as generateWorld3 (it
+ * IS generateWorld3's code; only the caller decides when the next step runs). Each step() runs one step with the hold's
+ * map shape (s.w, s.h, s.d, s.zS) live and restores the shape it found, so the UI may preview another size between steps.
+ *   const job = generateWorld3Chunked(s, opts)
+ *   job.step() -> { done, step, progress (0..1), info (when done) }
+ */
+export function generateWorld3Chunked(s, opts = {}) {
+  const g = worldSteps(s, opts);
+  let done = false, info = null, at = 0;
+  return {
+    step() {
+      if (done) return { done, step: 'done', progress: 1, info };
+      const was = [W, H, D, zS], want = [s.w, s.h || s.w, s.d || D, s.zS === undefined ? zS : s.zS];
+      const swap = want.some((v, k) => v !== was[k]);
+      let r;
+      try { if (swap) setMapSize(...want); r = g.next(); } finally { if (swap) setMapSize(...was); }
+      if (r.done) { done = true; info = r.value; return { done, step: 'done', progress: 1, info }; }
+      const k = WORLD_STEPS.indexOf(r.value);
+      if (k >= at) at = k;
+      return { done, step: r.value, progress: (at + 1) / (WORLD_STEPS.length + 1), info: null };
+    },
+  };
 }
 
 /**

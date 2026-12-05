@@ -105,7 +105,11 @@ export function checkEarned(s, col) {
 }
 /** Tick system (slot 'social'): once a game hour, every colonist in s.col order (3.1). */
 export function perkEarnSystem(s) {
-  if (!stage2() || s.tick % DEED_RULES.checkEveryTicks !== 0) return;
+  if (!stage2()) return;
+  const every = DEED_RULES.checkEveryTicks;
+  // C2.1 (rules 2): spread over the hour, one id slot per tick
+  if ((s.rules | 0) >= 2) { const slot = s.tick % every; for (const c of s.col) if (c.id % every === slot) checkEarned(s, c); return; }
+  if (s.tick % every !== 0) return;
   for (const c of s.col) checkEarned(s, c);
 }
 /**

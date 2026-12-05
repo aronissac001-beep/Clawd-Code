@@ -43,10 +43,9 @@ import { dayOf, yearOf, SEASONS } from '../core/time.js';
 import { incidentDef, isHostile, logicOf } from './incidents.js';
 import { caravanSources } from '../colony/caravans.js';
 import { measure, adultsOf, knowers, LOCAL } from './know.js';
-import { headCount } from '../people/family.js';
+import { headCount, popCapOf as famPopCap, softCapOf } from '../people/family.js';
 import { liveCauses } from './causes.js';
 import { foodDays } from '../../data/advice.js';
-import { bal } from './defs.js';
 import { EVENT_INDEX } from '../../data/realm/events.js';
 import { ancSeason } from '../../data/ancestries.js';
 import { planBeasts } from './beasts/index.js';
@@ -365,12 +364,9 @@ export const SOURCE_IDS = Object.freeze(Object.keys(SOURCE));
 const sh = (s, ...p) => hash32('arr4b', (s.seed >>> 0) || 0, ...p) >>> 0;
 const thrOf = (s, v) => Math.floor((v * difficultyOf(s).thrPct) / 100);
 const swOff = (s, k) => !!(s.st && s.st.sw && Array.isArray(s.st.sw.off) && s.st.sw.off.includes(k));
-/** The population cap (1.6): the player's cap (s.st.sw.pop, C1.7) under the hold's rules cap (30 until rules 2). */
-export function popCapOf(s) {
-  const rulesCap = (s.rules | 0) >= 2 ? 150 : (bal('caps').colonistsSoft || 30);
-  const p = s.st && s.st.sw ? s.st.sw.pop | 0 : 0;
-  return p >= 20 && p <= 200 ? Math.min(p, rulesCap) : rulesCap;
-}
+/** The population cap (1.6, 3.2; C2.8): family.js popCapOf (rules 1: the player's cap under 30; rules 2: the player's
+ *  cap 20-200, default CAPS2.soft 150). Waves, refugees and joiners stop here. */
+export const popCapOf = (s) => famPopCap(s);
 /** Last season's local measures (the planner runs on a season's first hour): { noise, anger } 0-255. */
 export function lastLocal(s) {
   const l = s.st && s.st.loc, now = seasonIndex(s.tick);
@@ -409,7 +405,8 @@ export function seenTick(s, R, path, steps, side, allies, depart, arrive) {
 /**
  * The size of the next migrant wave, or 0 (pure; the test restates it).
  * o: { wave (1-based number of this wave), season (hold season index), rep (the best report of the source civs, or
- *      null), heads, cap (population cap), adults, crisis (food or beds), fixedRoll (0..), thrPct }
+ *      null), heads, cap (population cap), soft (rules 2: the soft cap, else 0), adults, crisis (food or beds),
+ *      fixedRoll (0..), thrPct }
  */
 export function waveSize(o, M = SOURCE.migrants) {
   const room = Math.max(0, o.cap - o.heads);
@@ -426,6 +423,8 @@ export function waveSize(o, M = SOURCE.migrants) {
     n = Math.min(cap, M.base + Math.floor(w / M.wealthDiv) + Math.floor(f / M.fameDiv));
   }
   if (o.crisis) n = Math.max(1, Math.floor(n / 2));
+  // rules 2 (3.2): from the soft cap a wave comes at half size (o.soft is passed only at rules 2)
+  if (o.soft > 0 && o.heads >= o.soft) n = Math.max(1, Math.floor(n / 2));
   return Math.min(n, room);
 }
 /** Food or beds in crisis (1.4: the wave comes at half size). */
@@ -471,7 +470,7 @@ function planMigrants(s, schedule, R, ctx) {
   } else keys = knowers(s);
   const rep = bestReport(s, keys);
   const m = measure(s);
-  const n = waveSize({ wave, season, rep, heads: m[REPORT.people], cap: popCapOf(s), adults: adultsOf(s), crisis: inCrisis(s),
+  const n = waveSize({ wave, season, rep, heads: m[REPORT.people], cap: popCapOf(s), soft: (s.rules | 0) >= 2 ? softCapOf(s) : 0, adults: adultsOf(s), crisis: inCrisis(s),
     fixedRoll: sh(s, season, 'wave'), thrPct: difficultyOf(s).thrPct });
   if (!n) return null;
   const fixed = wave <= SOURCE.migrants.fixedWaves && season < SOURCE.migrants.fixedSeasons;

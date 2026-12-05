@@ -2,7 +2,8 @@
 //
 //   EC2 blob = MAGIC 'EC2\0' | u16 formatVersion | u16 stateVersion | u16 w | u16 h | u32 tick
 //              | u32 crc32(payload) | u8 compression | payload          (little-endian; header 21 bytes)
-//   compression: 0 none (tests), 1 deflate-raw (CompressionStream), 2 RLE (sync fallback, quick-save)
+//   compression: 0 none (tests), 1 deflate-raw (CompressionStream), 2 RLE (sync fallback; the quick-save before C2.6),
+//                3 LZ (save/lz.js: the synchronous pagehide quick-save from C2.6; EMBERCROWN-CITY.md 3.3 #7)
 //   payload  = compress( LAYERS | ENTITIES | RUNTIME )
 //   LAYERS   = per layer in grid.LAYERS order: u8 layerId, u8 encoding (0 raw, 1 bitset), u32 byteLength, bytes
 //   ENTITIES = u32 length + UTF-8 JSON
@@ -13,11 +14,20 @@
 // This file only frames bytes; colonysave.js decides what goes into ENTITIES and RUNTIME.
 
 import { LAYERS } from '../core/grid.js';
+import { lzEncode, lzDecode } from './lz.js';
 
 export const MAGIC = [0x45, 0x43, 0x32, 0x00];
 export const FORMAT_VERSION = 2;   // 2: binary RUNTIME, entity field lists, flat item stacks (Stage 1a)
 export const HEADER_BYTES = 21;
-export const COMP = Object.freeze({ NONE: 0, DEFLATE: 1, RLE: 2 });
+export const COMP = Object.freeze({ NONE: 0, DEFLATE: 1, RLE: 2, LZ: 3 });
+/** The synchronous coders: compression id -> [encode, decode] (deflate is async and not here). */
+const SYNC = { [COMP.NONE]: [(b) => b, (b) => b.slice()], [COMP.RLE]: [rleEncode, (b) => rleDecode(b)], [COMP.LZ]: [lzEncode, lzDecode] };
+function syncCoder(comp, k) {
+  if (comp === COMP.DEFLATE) throw new Error('deflate is async');
+  const c = SYNC[comp];
+  if (!c) throw new Error('This save uses an unknown compression.');
+  return c[k];
+}
 export const TEXT_PREFIX = 'EC2:';
 
 // ---- CRC-32 (IEEE) --------------------------------------------------------------------------
@@ -140,24 +150,22 @@ export function readHeader(blob) {
 
 /** Compress a payload into a blob (async: deflate when available, else RLE). `h.format === 3` writes an EC3 header. */
 export async function encodeBlob(h, payload, comp = hasDeflate() ? COMP.DEFLATE : COMP.RLE) {
-  const body = comp === COMP.DEFLATE ? await deflateRaw(payload) : comp === COMP.RLE ? rleEncode(payload) : payload;
+  const body = comp === COMP.DEFLATE ? await deflateRaw(payload) : syncCoder(comp, 0)(payload);
   return h.format === 3 ? writeHeader3(h, body, comp) : writeHeader(h, body, comp);
 }
-/** Synchronous blob (RLE or none), for the pagehide quick-save. */
+/** Synchronous blob (LZ, RLE or none), for the pagehide quick-save: no await, no stream. */
 export function encodeBlobSync(h, payload, comp = COMP.RLE) {
-  if (comp === COMP.DEFLATE) throw new Error('deflate is async');
-  const body = comp === COMP.RLE ? rleEncode(payload) : payload;
+  const body = syncCoder(comp, 0)(payload);
   return h.format === 3 ? writeHeader3(h, body, comp) : writeHeader(h, body, comp);
 }
 export async function decodeBlob(blob) {
   const { header, payload } = readHeader(blob);
-  const raw = header.comp === COMP.DEFLATE ? await inflateRaw(payload) : header.comp === COMP.RLE ? rleDecode(payload) : payload.slice();
+  const raw = header.comp === COMP.DEFLATE ? await inflateRaw(payload) : syncCoder(header.comp, 1)(payload);
   return { header, payload: raw };
 }
 export function decodeBlobSync(blob) {
   const { header, payload } = readHeader(blob);
-  if (header.comp === COMP.DEFLATE) throw new Error('deflate is async');
-  return { header, payload: header.comp === COMP.RLE ? rleDecode(payload) : payload.slice() };
+  return { header, payload: syncCoder(header.comp, 1)(payload) };
 }
 
 // ---- Text form --------------------------------------------------------------------------------
@@ -232,9 +240,36 @@ const chunkOfVoxel = (g, i) => { const x = i % g.w, r = (i / g.w) | 0, y = r % g
 
 /**
  * The changed-chunk bitmap of `cur` against `base` (null = all zero): a full compare (never a touched-set,
- * 5.1), through Uint32 views where the layout allows.
+ * 5.1). C2.6 (EMBERCROWN-CITY.md 3.3 #7): one linear pass in Uint32 words; a byte layer compares a chunk row (16
+ * voxels, 4 words) at a time when w % 16 == 0, a bitset layer one word (32 voxels: the rows of two chunks) when
+ * w % 32 == 0. The same bitmap as the voxel-order scan (changedChunksScan), which other layouts still use.
  */
 export function changedChunks(g, cur, base, bitset) {
+  const len = cur.length, al = (a) => !a || (a.byteOffset & 3) === 0;
+  if ((len & 3) || !al(cur) || !al(base) || g.w % (bitset ? 32 : 16)) return changedChunksScan(g, cur, base, bitset);
+  const n = len >> 2, a = new Uint32Array(cur.buffer, cur.byteOffset, n), b = base ? new Uint32Array(base.buffer, base.byteOffset, n) : null;
+  const map = new Uint8Array(g.mapBytes), wq = g.w >> (bitset ? 5 : 2), h = g.h, cw = g.cw, ch = g.ch;
+  const chunk = (k, half) => {   // the chunk of word k (a bitset word: its low or high 16 voxels)
+    const row = (k / wq) | 0, x = bitset ? ((k - row * wq) << 5) + (half << 4) : (k - row * wq) << 2, z = (row / h) | 0;
+    return (z * ch + ((row - z * h) >> 4)) * cw + (x >> 4);
+  };
+  if (!bitset) {
+    for (let k = 0; k < n; k += 4) {
+      if (b ? a[k] === b[k] && a[k + 1] === b[k + 1] && a[k + 2] === b[k + 2] && a[k + 3] === b[k + 3] : (a[k] | a[k + 1] | a[k + 2] | a[k + 3]) === 0) continue;
+      const c = chunk(k, 0); map[c >> 3] |= 1 << (c & 7);
+    }
+    return map;
+  }
+  for (let k = 0; k < n; k++) {
+    const x = b ? a[k] ^ b[k] : a[k];
+    if (!x) continue;
+    if (x & 0xffff) { const c = chunk(k, 0); map[c >> 3] |= 1 << (c & 7); }
+    if (x >>> 16) { const c = chunk(k, 1); map[c >> 3] |= 1 << (c & 7); }
+  }
+  return map;
+}
+/** The voxel-order changed-chunk scan (before C2.6; any layout). */
+export function changedChunksScan(g, cur, base, bitset) {
   const map = new Uint8Array(g.mapBytes);
   const mark = (c) => { map[c >> 3] |= 1 << (c & 7); };
   const len = cur.length;
@@ -277,8 +312,15 @@ export function xorEncode(g, cur, base, bitset) {
     for (let r = 0; r < yn; r++) {
       const row = (z * g.h + y0 + r) * g.w + x0;
       if (!bitset) {
-        for (let k = 0; k < xn; k++) out[o + (r << 4) + k] = base ? cur[row + k] ^ base[row + k] : cur[row + k];
+        if (!base) out.set(cur.subarray(row, row + xn), o + (r << 4));
+        else for (let k = 0; k < xn; k++) out[o + (r << 4) + k] = cur[row + k] ^ base[row + k];
       } else {
+        if (xn === 16 && (row & 15) === 0) {   // a whole 2-byte chunk row: the same bits, byte for byte
+          const q = row >> 3;
+          out[o + (r << 1)] = base ? cur[q] ^ base[q] : cur[q];
+          out[o + (r << 1) + 1] = base ? cur[q + 1] ^ base[q + 1] : cur[q + 1];
+          continue;
+        }
         for (let k = 0; k < xn; k++) {
           const v = row + k, bit = ((cur[v >> 3] ^ (base ? base[v >> 3] : 0)) >> (v & 7)) & 1;
           if (bit) out[o + (r << 1) + (k >> 3)] |= 1 << (k & 7);
@@ -395,15 +437,17 @@ export async function decodeAny(blob) {
 export function decodeAnySync(blob) {
   if (blobKind(blob) !== 'EC3') { const r = decodeBlobSync(blob); r.header.format = 2; return r; }
   const { header, payload } = readHeader3(blob);
-  if (header.comp === COMP.DEFLATE) throw new Error('deflate is async');
-  return { header, payload: header.comp === COMP.RLE ? rleDecode(payload) : payload.slice() };
+  return { header, payload: syncCoder(header.comp, 1)(payload) };
 }
 /** Header only (either format), CRC-checked: what slots.js stores beside the bytes. */
 export const readAnyHeader = (blob) => (blobKind(blob) === 'EC3' ? readHeader3(blob) : readHeader(blob));
 export const headerBytesOf = (blob) => (blobKind(blob) === 'EC3' ? HEADER3_BYTES : HEADER_BYTES);
 
-export async function compress(bytes, comp) { return comp === COMP.DEFLATE ? deflateRaw(bytes) : comp === COMP.RLE ? rleEncode(bytes) : bytes; }
-export async function decompress(bytes, comp) { return comp === COMP.DEFLATE ? inflateRaw(bytes) : comp === COMP.RLE ? rleDecode(bytes) : bytes.slice(); }
+/** Synchronous compress / decompress (none, RLE, LZ; deflate throws: it is async). */
+export const compressSync = (bytes, comp) => syncCoder(comp, 0)(bytes);
+export const decompressSync = (bytes, comp) => syncCoder(comp, 1)(bytes);
+export async function compress(bytes, comp) { return comp === COMP.DEFLATE ? deflateRaw(bytes) : syncCoder(comp, 0)(bytes); }
+export async function decompress(bytes, comp) { return comp === COMP.DEFLATE ? inflateRaw(bytes) : syncCoder(comp, 1)(bytes); }
 
 /** Text form of either format; textToBlob reads both. */
 export const blobToTextAny = (blob) => (blobKind(blob) === 'EC3' ? TEXT_PREFIX3 : TEXT_PREFIX) + toBase64(blob);

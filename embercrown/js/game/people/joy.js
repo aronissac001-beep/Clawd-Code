@@ -30,6 +30,8 @@ import { addThought } from './mood.js';
 import { hash3 } from './peoplerec.js';
 
 const J = PEOPLE.joy;
+/** City C2.4 (EMBERCROWN-CITY.md 3.3 #5): at s.rules >= 2 the joy toil adds its exact integer gain every 4 ticks. */
+export const JOY_STRIDE = 4;
 export const JOY_KINDS = Object.freeze(['drink', 'shrine', 'games', 'spar', 'hearth']);
 const JOY_THOUGHT = Object.freeze({ shrine: 'prayed', games: 'played_games', spar: 'sparred', hearth: 'by_the_hearth' });
 const BLD_KINDS = Object.freeze({ shrine: ['shrine', 'temple'], games: ['dicetable', 'tavern'], spar: ['trainingyard'] });
@@ -102,7 +104,10 @@ export function joyJob(s, col) {
 registerToil('joy', (s, col, job, toil) => {
   const rate = joyPerHour(col, toil.kind) * FIX;
   const w = job.work++;
-  satisfy(col, 'joy', Math.floor((rate * (w + 1)) / TICKS_PER_HOUR) - Math.floor((rate * w) / TICKS_PER_HOUR));
+  if ((s.rules | 0) >= 2) {   // C2.4 (3.3 #5): at rules 2 the gain lands every JOY_STRIDE ticks (and on the last), same sum
+    const e = w + 1, k = JOY_STRIDE;
+    if (e % k === 0 || e >= toil.n) { const f = e % k === 0 ? e - k : e - (e % k); satisfy(col, 'joy', Math.floor((rate * e) / TICKS_PER_HOUR) - Math.floor((rate * f) / TICKS_PER_HOUR)); }
+  } else satisfy(col, 'joy', Math.floor((rate * (w + 1)) / TICKS_PER_HOUR) - Math.floor((rate * w) / TICKS_PER_HOUR));
   if (toil.kind === 'spar' && w % 10 === 0) awardXp(s, col, 'melee', 10);
   if (job.work < toil.n && col.need[NEED.joy] < NEED_MAX) return RUN;
   if (job.work >= TICKS_PER_HOUR / 2) addThought(s, col, JOY_THOUGHT[toil.kind] || 'by_the_hearth');

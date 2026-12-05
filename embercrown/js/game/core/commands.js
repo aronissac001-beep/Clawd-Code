@@ -60,8 +60,10 @@ const target = (v) => {
   return tile(v);
 };
 const colId = (v, s) => (isInt(v) && colById(s, v) ? null : 'no such colonist');
+/** At most this many colonists in one draft, order or caravan command (EMBERCROWN-CITY.md 3.3 #6: the hard cap, 200). */
+export const COL_IDS_MAX = 200;
 const colIds = (v, s) => {
-  if (!Array.isArray(v) || v.length === 0 || v.length > 40) return 'must list 1-40 colonists';
+  if (!Array.isArray(v) || v.length === 0 || v.length > COL_IDS_MAX) return `must list 1-${COL_IDS_MAX} colonists`;
   if (new Set(v).size !== v.length) return 'colonist listed twice';
   for (const x of v) if (colId(x, s)) return 'no such colonist';
   return null;

@@ -17,8 +17,12 @@ function haulScan(s, col, k) {
   return stale.concat(near.filter((t) => !stale.some((x) => x.id === t.id))).slice(0, k);
 }
 
+// The job board (City C2.2): a stack is haulable only when needsHaulQuick finds an open stockpile group or a storage
+// building (haul.js quickAt), so with neither nobody has a haul to do.
+const anyStore = (s) => (s.rt.zoneField || []).some((g) => g.open && g.open.length > 0) || (Array.isArray(s.rt.idx.stores) && s.rt.idx.stores.length > 0);
 export const HAUL_GIVER = Object.freeze({
   id: 'haul', work: 'haul', order: 0,
+  board: anyStore,
   candidates(s, col, k) { return scanHauls(() => haulScan(s, col, k)); },
   valid(s, col, t) {
     const it = getItem(s, t.id);
@@ -38,6 +42,7 @@ export const HAUL_GIVER = Object.freeze({
 /** Stacks waiting URGENT_H hours or more (think.js asks it for anyone with Haul enabled, before work). */
 export const URGENT_HAUL_GIVER = Object.freeze({
   ...HAUL_GIVER, id: 'urgentHaul',
+  board: (s) => !!(s.colony.work && s.colony.work.wait && s.colony.work.wait.length) && anyStore(s),
   candidates(s, col, k) {
     return scanHauls(() => {
       const out = [];

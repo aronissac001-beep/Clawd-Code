@@ -8,14 +8,15 @@
 //   record = 'ECP\0' | u32 pristineId | u16 w, h, d, zS | u16 genVersion | u8 worldKind | u8 compression
 //            | u32[13] crc (per layer, codec.LAYERS3 order; a zero layer's CRC for the 6 empty ones)
 //            | compress( the 7 layers, N bytes each, in PRISTINE_LAYERS order | u32 length + meta JSON )
-//            (72-byte header; compression 1 deflate-raw, 2 RLE where CompressionStream is missing, 0 tests)
+//            (72-byte header; compression 1 deflate-raw, 2 RLE where CompressionStream is missing, 3 LZ in a pagehide
+//            quick-save from C2.6, 0 tests)
 //   meta     = { dormant: [...], amendments: [...], baseMask?: base64 } (2.2 step 8, 5.6, 5.4)
 //   pristineId = crc32 of the header fields w..worldKind and the 13 CRCs (equal worlds share an id)
 //
 // In memory a state's pristine world lives in a WeakMap beside the state (`pristineOf(s)`), not in s.rt:
 // the sim never sees it (C13 class "save-base"; s.rt is rebuilt by initRuntime and must not drop it).
 
-import { crc32, COMP, LAYERS3, PRISTINE_LAYERS, layerLen3, compress, decompress, hasDeflate, rleEncode, rleDecode, WORLD_KIND } from './codec.js';
+import { crc32, COMP, LAYERS3, PRISTINE_LAYERS, layerLen3, compress, decompress, compressSync, decompressSync, hasDeflate, WORLD_KIND } from './codec.js';
 
 export const PMAGIC = [0x45, 0x43, 0x50, 0x00];
 export const PHEADER_BYTES = 72;
@@ -95,10 +96,9 @@ export async function encodePristine(p, comp = hasDeflate() ? COMP.DEFLATE : COM
   p.bytes = out; p.bytesComp = comp;
   return out;
 }
-/** The record bytes, synchronously (RLE or none). */
+/** The record bytes, synchronously (RLE, LZ or none; C2.6: the pagehide quick-save embeds an LZ copy). */
 export function encodePristineSync(p, comp = COMP.RLE) {
-  if (comp === COMP.DEFLATE) throw new Error('deflate is async');
-  const raw = body(p), b = comp === COMP.RLE ? rleEncode(raw) : raw;
+  const raw = body(p), b = compressSync(raw, comp);
   const out = header(p, comp, b.length); out.set(b, PHEADER_BYTES);
   return out;
 }
@@ -134,8 +134,9 @@ export async function decodePristine(bytes) {
 }
 export function decodePristineSync(bytes) {
   const hd = readPristineHeader(bytes);
-  if (hd.comp === COMP.DEFLATE) throw new Error('deflate is async');
-  return fromBody(hd, hd.comp === COMP.RLE ? rleDecode(bytes.subarray(PHEADER_BYTES)) : bytes.slice(PHEADER_BYTES), bytes);
+  let raw;
+  try { raw = decompressSync(bytes.subarray(PHEADER_BYTES), hd.comp); } catch (e) { if (hd.comp === COMP.DEFLATE) throw e; throw new Error("This hold's world record is damaged (it could not be unpacked)."); }
+  return fromBody(hd, raw, bytes);
 }
 
 // ---- Beside the state ---------------------------------------------------------------------------------

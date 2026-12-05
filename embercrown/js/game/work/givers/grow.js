@@ -16,7 +16,7 @@ import { T, makeJob, registerEffect, keyTile, keyId } from '../jobs.js';
 import { spawn, spawnAt } from '../items.js';
 import { def } from '../../core/content.js';
 import { emit } from '../../core/events.js';
-import { collect, standSpot, openTarget, clearDesig } from '../windex.js';
+import { collect, standSpot, openTarget, clearDesig, postedIn } from '../windex.js';
 
 export const DEFAULT_CROP = 'hearthroot';
 const zoneOf = (s, i) => { const id = s.L.zone[i]; if (!id) return null; for (const z of s.zones) if (z.id === id) return z; return null; };
@@ -56,6 +56,7 @@ function growJob(s, col, t) {
 
 export const GROW_GIVER = Object.freeze({
   id: 'grow', work: 'grow', order: 0,
+  board: (s) => postedIn(s.rt.idx.plants) > 0,   // the job board (City C2.2): no grow zone tile, no scan
   candidates(s, col, k) { const p = s.rt.idx.plants, crops = new Map(); return collect(s, col, p, (i) => target(s, col, i, growNeedIn(s, i, crops)), k); },
   valid(s, col, t) { return !!target(s, col, t.i, growNeed(s, t.i)) && growNeed(s, t.i) === t.what; },
   make(s, col, t) { return growJob(s, col, t); },
@@ -68,6 +69,7 @@ const wildRipe = (s, i) => !!(s.L.desig[i] & DESIG.HARVEST) && !(s.L.desig[i] & 
 /** Harvest designations (wild berries): the Grow work type, after the zones. */
 export const HARVEST_GIVER = Object.freeze({
   id: 'harvest', work: 'grow', order: 10,
+  board: (s) => postedIn(s.rt.idx.desig.harvest) > 0,
   candidates(s, col, k) { const d = s.rt.idx.desig.harvest; return collect(s, col, d, (i) => (wildRipe(s, i) ? target(s, col, i, 'harvest') : null), k); },
   valid(s, col, t) { return wildRipe(s, t.i) && !!target(s, col, t.i, 'harvest'); },
   make(s, col, t) { return growJob(s, col, t); },

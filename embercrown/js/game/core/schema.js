@@ -42,7 +42,16 @@ import { DONE_LEN } from '../../data/deeds-col.js';
 // v4 save after part 1; W3.6 part 2 gives it one), else the hold's region, its liege, its years, its opts.region
 // (`embark`) and its post-embark deltas. The weather record stays v1 and RUNTIME has no `air` until W5.1 and
 // W5.9 (their re-baselines, 12.1); migrate5.js holds the v1 -> v2 weather step for them. EC3 stays format 3.
-export const STATE_VERSION = 5;
+// 6 (EMBERCROWN-CITY.md 3.3 #6, 10.2; step C2.5; migrations[4] in state.js, core/migrate6.js): index widths for
+// 200 people over years. s.rel pair keys are a x PAIR_SPAN + b (2^16, was 1024: ids >= 1024 corrupted s.rel) and job
+// target keys are kind x KEY_SPAN + id (2^24, was 1e6). Tile keys (kind 0) and every other field are unchanged. The
+// hash (state.js entitiesJSON) writes both in their v5 form while they fit it, so a v6 hold hashes as its v5 self
+// (the legacy-hash rule, 12.1). The compact colonist encoding (migrate6.js packCol / unpackCol) is lossless.
+export const STATE_VERSION = 6;
+/** s.rel pair-key span (people/social.js pairKey) since state v6; v5 saves used PAIR_SPAN_V5. Ids stay < 65,536. */
+export const PAIR_SPAN = 65536, PAIR_SPAN_V5 = 1024;
+/** Work-target key span (work/jobs.js KEY: kind x KEY_SPAN + id) since state v6; v5 saves used KEY_SPAN_V5. */
+export const KEY_SPAN = 16777216, KEY_SPAN_V5 = 1e6;
 /** Difficulties (doc 9.1, amended by EMBERCROWN-FORTRESS.md F9), easiest first. */
 export const DIFFICULTIES = Object.freeze(['hearthkeeper', 'warden', 'steadfast', 'hard']);
 export const DEFAULT_DIFFICULTY = 'steadfast';
@@ -247,7 +256,7 @@ export const DEPTH_KEYS = Object.freeze(['d', 'zS']);
  * first hourly legend pass. Saved and hashed only while non-empty, so a state without records keeps its bytes.
  * State v5: `realm` (below), saved and hashed only while non-null.
  */
-export const OPTIONAL_KEYS = Object.freeze(['legend', 'realm']);
+export const OPTIONAL_KEYS = Object.freeze(['legend', 'realm', 'rules', 'rulesAt']);
 /**
  * `realm` (state v5, EMBERCROWN-WORLD.md 9.1): an optional root key. Absent or null = a hold with no world (a
  * legacy hold: it saves and hashes exactly as a v4 state, 12.1 legacy-hash rule). Set by setup.js foundColony

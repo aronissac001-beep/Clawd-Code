@@ -52,3 +52,11 @@ export const AIR = true;
 // roads and the Create world fields (Settlement, World activity: gv 2 worlds) open (js/ui/threatsheet.js arrivalsUi).
 // A hold whose st.v or realm.tv is 2 keeps it, whatever this says (G31).
 export const ARRIVALS = true;
+
+// SCALE2: bigger holds (EMBERCROWN-CITY.md H10, H11, 3, Stage C2). On since C2.10 (the c2 gate, which re-baselined the legacy
+// hashes to tools/out/baseline-c2.json); before it the debug URL ?scale=1. Entry points only: the Hold size row on the region
+// card (js/ui/regioncard.js: Large 160 and Huge 192, chunked founding behind a progress card); core/state.js runSubMigrations
+// (the loader) moves an old hold to s.rules 2 and js/main.js founds a new one on it (the CAPS2 caps 150 / 200, the idle
+// backoff, amortised needs, mood and joy, the wealth stride, the daily stagger). A hold whose s.rules is 2 keeps it,
+// whatever this says (G31).
+export const SCALE2 = true;

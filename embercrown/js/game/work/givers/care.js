@@ -24,7 +24,7 @@ import { FIX } from '../../core/schema.js';
 import { TICKS_PER_MIN, TICKS_PER_DAY } from '../../core/time.js';
 import { RUN, NEXT, END, T, makeJob, registerToil, keyCol, keyBld, keyItem, myClaim, getMover, workHooks, markUnreachable } from '../jobs.js';
 import { colTile, release } from '../reserve.js';
-import { openTarget, distTo, reachableFrom } from '../windex.js';
+import { openTarget, distTo, reachableFrom, boardOnce } from '../windex.js';
 import { candidates as itemCandidates, carried, freeCount } from '../items.js';
 import { def } from '../../core/content.js';
 import { benchGiver } from './craft.js';
@@ -53,8 +53,12 @@ function rescueJob(s, col, p) {
   return { job: makeJob('rescue', keyCol(p.id), toils), claims: [[keyCol(p.id), 0], [keyBld(bed.id), 0]] };
 }
 
+// The job board (City C2.2): each board answer is false only when no colonist could be a target for anyone (a
+// superset of the targets' own tests on health, needs and breaks only, which the think slot never writes).
+const anyDownNow = (s) => s.col.some((p) => !p.hp.dead && !!p.hp.down);
 export const CARE_GIVER = Object.freeze({
   id: 'care', work: 'care', order: 0,
+  board: (s) => boardOnce(s, 'care.down', anyDownNow),
   candidates(s, col, k) {
     const out = [];
     for (const p of s.col) { const t = target(s, col, p); if (t && t.d !== Infinity) out.push(t); }
@@ -148,6 +152,7 @@ function tendJob(s, col, p) {
 }
 export const TEND_GIVER = Object.freeze({
   id: 'tend', work: 'care', order: 1,
+  board: (s) => boardOnce(s, 'care.tend', (st) => st.col.some((p) => !p.hp.dead && needsTending(p))),
   candidates(s, col, k) { return patients(s, col, k, wantsTend); },
   valid(s, col, t) { const p = colById(s, t.id); return !!p && wantsTend(s, col, p); },
   make(s, col, t) { return tendJob(s, col, colById(s, t.id)); },
@@ -171,10 +176,13 @@ const urgentPatient = (s, p) => !p.hp.dead && (bleedRate(p) > 0 || festering(s, 
 const wantsUrgentTend = (s, col, p) => urgentPatient(s, p) && wantsTend(s, col, p);
 export const URGENT_TEND_GIVER = Object.freeze({
   ...TEND_GIVER, id: 'urgentTend',
+  board: (s) => boardOnce(s, 'care.urgent', (st) => st.col.some((p) => urgentPatient(st, p))),
   candidates(s, col, k) { return s.col.some((p) => urgentPatient(s, p)) ? patients(s, col, k, wantsUrgentTend) : []; },
   valid(s, col, t) { const p = colById(s, t.id); return !!p && wantsUrgentTend(s, col, p); },
   fromTarget: () => null,
 });
+/** A downed or urgently hurt colonist anywhere (think.js wakes backed-off idle colonists for it, s.rules >= 2). */
+export const careEmergency = (s) => anyDownNow(s) || s.col.some((p) => urgentPatient(s, p));
 registerToil('tend', (s, col, job, toil) => {
   const p = colById(s, toil.c);
   if (!p || p.hp.dead || myClaim(s, keyCol(p.id), col.id) < 0) return END.TARGET_GONE;
@@ -194,6 +202,7 @@ registerToil('tend', (s, col, job, toil) => {
 const wantsTalk = (s, col, p) => !!p.breakState && !p.hp.dead && level(col, 'social') >= TALK_SOCIAL;
 export const TALK_GIVER = Object.freeze({
   id: 'talkdown', work: 'care', order: 2,
+  board: (s) => s.col.some((p) => !!p.breakState && !p.hp.dead),
   candidates(s, col, k) { return patients(s, col, k, wantsTalk); },
   valid(s, col, t) { const p = colById(s, t.id); return !!p && wantsTalk(s, col, p); },
   make(s, col, t) {
@@ -230,6 +239,7 @@ function feedJob(s, col, p) {
 }
 export const FEED_GIVER = Object.freeze({
   id: 'feed', work: 'care', order: 3,
+  board: (s) => boardOnce(s, 'care.feed', (st) => st.col.some((p) => !p.hp.dead && p.need[0] < FEED_BELOW * FIX)),
   candidates(s, col, k) { return patients(s, col, k, wantsFood); },
   valid(s, col, t) { const p = colById(s, t.id); if (!p || !wantsFood(s, col, p)) return false; t.plan = feedJob(s, col, p); return !!t.plan; },
   make(s, col, t) { return t.plan; },

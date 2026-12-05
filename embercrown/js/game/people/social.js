@@ -1,10 +1,12 @@
 // Relationships (light; doc 4.7). Owner F. Provisional API; chats arrive in Stage 2.
 //
-// s.rel (C2) maps a pair key to [op, kind]: key = a x 1024 + b with a < b (colonist ids), stored
+// s.rel (C2) maps a pair key to [op, kind]: key = a x 65536 + b (state v6; v5 was a x 1024 + b) with a < b (colonist ids), stored
 // as an object key (a string in JSON). op -100..100; kind null | 'kin' | 'friend' | 'rival' |
 // 'lover' | 'spouse'. friend and rival follow op (>= 40, <= -40); kin, lover and spouse are set
-// by events and kept. Sim code never iterates s.rel's keys: lists go over s.col in id order.
+// by events and kept. Sim code never takes an order from s.rel's keys: lists go over s.col in id order (C2.1's
+// lovers and weddings read s.rel as an index, then sort the pairs back into s.col order).
 
+import { PAIR_SPAN as SCHEMA_PAIR_SPAN, PAIR_SPAN_V5 } from '../core/schema.js';
 import { FIX } from '../core/schema.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../core/time.js';
 import { PEOPLE, stage2, traitFlag } from './defs.js';
@@ -17,7 +19,9 @@ import { p2Of, ancOf } from './needs.js';
 import { ETHIC_AXES } from '../../data/realm/ethics.js';
 
 export const REL_KINDS = Object.freeze(['kin', 'friend', 'rival', 'lover', 'spouse']);
-export const FRIEND_OP = 40, RIVAL_OP = -40, PAIR_SPAN = 1024;
+export const FRIEND_OP = 40, RIVAL_OP = -40, PAIR_SPAN = SCHEMA_PAIR_SPAN;   // state v6: 2^16 (core/schema.js)
+/** The v5 pair key (a x 1024 + b), kept only as a hash input so seeded rolls do not move (12.1). */
+export const pairSeedKey = (a, b) => (a < b ? a * PAIR_SPAN_V5 + b : b * PAIR_SPAN_V5 + a);
 
 export const pairKey = (a, b) => (a < b ? a * PAIR_SPAN + b : b * PAIR_SPAN + a);
 export function relation(s, a, b) { return s.rel[pairKey(a, b)] || null; }
@@ -94,19 +98,45 @@ export function clashAxis(a, b) {
   }
   return -1;
 }
-/** Once a day: the clashes of custom of a mixed hold. Returns how many. */
+/** The ethic axes on which the colonist carries an offend_<axis> thought, as a bitmask (C2.1: clashes' fast skip). */
+function offendMask(c) {
+  let m = 0;
+  for (const x of c.thoughts) {
+    const id = x[0];
+    if (typeof id !== 'string' || !id.startsWith('offend_')) continue;
+    const k = ETHIC_AXES.indexOf(id.slice(7));
+    if (k >= 0) m |= 1 << k;
+  }
+  return m;
+}
+/**
+ * Once a day: the clashes of custom of a mixed hold. Returns how many. C2.1 (EMBERCROWN-CITY.md 3.3 #1): a pair
+ * where neither carries an offend_ thought has no clash axis (clashAxis returns -1), so it is skipped without the
+ * ethic lookups; the pairs, their order and every roll are the brute-force loop's.
+ */
 export function clashes(s) {
   let n = 0;
-  for (const a of s.col) {
+  const cs = s.col, mask = new Array(cs.length);
+  for (let i = 0; i < cs.length; i++) mask[i] = cs[i].hp.dead ? 0 : offendMask(cs[i]);
+  let hot = [];                                     // the indices with an offend_ thought, in s.col order
+  const reHot = () => { hot = []; for (let i = 0; i < cs.length; i++) if (mask[i]) hot.push(i); };
+  reHot();
+  if (!hot.length) return 0;
+  // the next j after j to look at: every index while a has an offend_ thought, else only the hot ones
+  const next = (i, j) => { if (mask[i]) return j + 1; for (const h of hot) if (h > j) return h; return cs.length; };
+  for (let i = 0; i < cs.length; i++) {
+    const a = cs[i];
     if (a.hp.dead || !p2Of(a)) continue;
-    for (const b of s.col) {
-      if (b.id <= a.id || b.hp.dead) continue;
+    for (let j = next(i, -1); j < cs.length; j = next(i, j)) {
+      const b = cs[j];
+      if (b.id <= a.id || b.hp.dead || !(mask[i] | mask[j])) continue;
       const k = clashAxis(a, b);
       if (k < 0 || hash3(a.id, b.id, s.tick ^ 0xc1a5) % 100 >= CLASH_PCT) continue;
       addOpinion(s, a.id, b.id, CLASH_OP);
       addThought(s, a, 'clash_of_custom'); addThought(s, b, 'clash_of_custom');
       emitIf(s, 'clash', { a: a.id, b: b.id, axis: ETHIC_AXES[k] });
       n++;
+      mask[i] = offendMask(a); mask[j] = offendMask(b); reHot();   // a thought hook may have changed them
     }
   }
   return n;
@@ -149,6 +179,36 @@ export function socialSystem(s) {
     }
   }
   if (s.tick % TICKS_PER_DAY !== 0) return;
+  DAY.lovers(s);
+  DAY.clashes(s);
+  DAY.weddings(s);
+}
+// the day loops; tools/tests/social-scale.test.mjs swaps in the brute-force references to compare hashes (never sim state)
+const LIVE_DAY = { lovers: (s) => lovers(s), clashes: (s) => clashes(s), weddings: (s) => weddings(s), venue: (s) => weddingVenue(s) };
+let DAY = LIVE_DAY;
+/** Tests only: replace the day loops ({ lovers, clashes, weddings, venue }), or null for the live ones. */
+export function __setDayLoops(o) { DAY = o ? { ...LIVE_DAY, ...o } : LIVE_DAY; }
+
+// ---- Lovers and weddings over s.rel (C2.1, EMBERCROWN-CITY.md 3.3 #1) --------------------------------------------
+// The old loops were O(n^3) (a hasLover scan per pair): 317-387 ms at midnight with 200 people. These read s.rel once
+// (an index, never an order: every candidate list is sorted back into s.col order), so the pairs tried, their order,
+// every hash roll and the result equal the brute-force loops (tools/tests/social-scale.test.mjs on 500 states).
+/** Map colonist id -> index in s.col. */
+function colIndex(s) { const m = new Map(); for (let i = 0; i < s.col.length; i++) m.set(s.col[i].id, i); return m; }
+/** The pairs of s.rel between two colonists in s.col as [ia, ib, op, kind] (s.col indices; s.col[ia].id < s.col[ib].id). */
+function relPairs(s, at) {
+  const out = [];
+  for (const key in s.rel) {
+    const k = +key, a = Math.floor(k / PAIR_SPAN), b = k - a * PAIR_SPAN;
+    const ia = at.get(a), ib = at.get(b);
+    if (ia === undefined || ib === undefined || a >= b) continue;   // pairKey always puts the lower id first
+    const r = s.rel[key];
+    out.push([ia, ib, r[0], r[1]]);
+  }
+  return out;
+}
+/** The brute-force lover loop (the legacy reference; tests compare against it). */
+export function loversBrute(s) {
   const hasLover = (c) => s.col.some((o) => o !== c && !o.hp.dead && (kindOf(s, c.id, o.id) === 'lover' || kindOf(s, c.id, o.id) === 'spouse'));
   for (const a of s.col) {
     if (a.hp.dead || hasLover(a)) continue;
@@ -160,8 +220,30 @@ export function socialSystem(s) {
       break;
     }
   }
-  clashes(s);
-  weddings(s);
+}
+/** Once a day: a pair at opinion >= loverOp, neither with a living lover or spouse, may fall in love. */
+export function lovers(s) {
+  const cs = s.col, at = colIndex(s), n = cs.length;
+  const taken = new Uint8Array(n), cand = new Array(n);
+  for (const [ia, ib, op, kind] of relPairs(s, at)) {
+    const a = cs[ia], b = cs[ib];
+    if (kind === 'lover' || kind === 'spouse') { if (!b.hp.dead) taken[ia] = 1; if (!a.hp.dead) taken[ib] = 1; }
+    if (op >= SO.loverOp && !a.hp.dead && !b.hp.dead) (cand[ia] || (cand[ia] = [])).push(ib);
+  }
+  for (let i = 0; i < n; i++) {
+    const a = cs[i], c = cand[i];
+    if (!c || a.hp.dead || taken[i]) continue;
+    if (c.length > 1) c.sort((x, y) => x - y);
+    for (const j of c) {
+      const b = cs[j];
+      if (taken[j]) continue;
+      if (hash3(a.id, b.id, s.tick) % 1000 >= SO.loverPermille) continue;
+      setKind(s, a.id, b.id, 'lover');
+      addThought(s, a, 'new_lover'); addThought(s, b, 'new_lover');
+      taken[i] = 1; taken[j] = 1;
+      break;
+    }
+  }
 }
 
 /** A wedding venue (4.7): a Temple room, or a dining hall of weddingHallTiles+ tiles (a Great hall). */
@@ -180,18 +262,40 @@ export function weddingVenue(s) {
  * Spouses who sleep in different beds feel "Sleeping apart" (surround.js).
  */
 function weddings(s) {
+  const cs = s.col, at = colIndex(s), list = [];
+  for (const p of relPairs(s, at)) {
+    if (p[3] !== 'lover' || p[2] < SO.weddingOp || cs[p[0]].hp.dead || cs[p[1]].hp.dead) continue;
+    list.push(p);
+  }
+  if (!list.length) return;
+  list.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  let venue = -1;
+  for (const [ia, ib] of list) {
+    const a = cs[ia], b = cs[ib];
+    if (hash3(a.id, b.id, s.tick ^ 0x3edd) % 1000 >= SO.weddingPermille) continue;
+    if (venue < 0) venue = DAY.venue(s);
+    if (!venue) return;
+    setKind(s, a.id, b.id, 'spouse');
+    for (const c of s.col) if (!c.hp.dead) addThought(s, c, c === a || c === b ? 'married' : 'wedding');
+    emitIf(s, 'wedding', { a: a.id, b: b.id, roomId: venue });
+    return;   // one wedding a day
+  }
+}
+/** The brute-force wedding loop (the legacy reference; tests compare against it). */
+export function weddingsBrute(s) {
   let venue = -1;
   for (const a of s.col) {
     if (a.hp.dead) continue;
     for (const b of s.col) {
       if (b.id <= a.id || b.hp.dead || kindOf(s, a.id, b.id) !== 'lover' || opinion(s, a.id, b.id) < SO.weddingOp) continue;
       if (hash3(a.id, b.id, s.tick ^ 0x3edd) % 1000 >= SO.weddingPermille) continue;
-      if (venue < 0) venue = weddingVenue(s);
+      if (venue < 0) venue = DAY.venue(s);
       if (!venue) return;
       setKind(s, a.id, b.id, 'spouse');
       for (const c of s.col) if (!c.hp.dead) addThought(s, c, c === a || c === b ? 'married' : 'wedding');
       emitIf(s, 'wedding', { a: a.id, b: b.id, roomId: venue });
-      return;   // one wedding a day
+      return;
     }
   }
 }
+export { weddings };

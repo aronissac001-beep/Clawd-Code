@@ -22,7 +22,7 @@
 
 import { W, H, N, D, PLANE, zS, TER, TER_WATER, TER_PASSABLE } from '../core/grid.js';
 import { LEVELS } from '../../data/levels.js';
-import { TICKS_PER_DAY, dayOf, seasonOf } from '../core/time.js';
+import { TICKS_PER_DAY, TICKS_PER_HOUR, dayOf, seasonOf } from '../core/time.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
 import { WORLD } from '../../data/worldgen.js';
 import { ensureWorld, worldStage2, hash3 } from './worldrec.js';
@@ -147,7 +147,8 @@ function edgeCatch(s, i, day, set) {
 
 /** Tick system (slot 'blight'): the daily step at midnight. */
 export function blightSystem(s) {
-  if (!worldStage2() || s.tick % TICKS_PER_DAY !== 0) return;
+  const at = (s.rules | 0) >= 2 ? 2 * TICKS_PER_HOUR : 0;   // C2.1 (rules 2): hour 2, off the midnight tick
+  if (!worldStage2() || s.tick % TICKS_PER_DAY !== at) return;
   const w = ensureWorld(s), day = dayOf(s.tick);
   if (w.blightDay === day) return;
   w.blightDay = day;

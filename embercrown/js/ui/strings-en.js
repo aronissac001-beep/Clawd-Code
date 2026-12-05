@@ -352,6 +352,7 @@ export const EN = Object.freeze({
   'card.enemies': { one: '1 enemy within 12 days', other: '{n} enemies within 12 days' }, 'card.enemiesNone': 'No enemies known within 12 days',
   'card.site': '{name}, of {civ}', 'card.siteNum': { one: '{people} · 1 day away', other: '{people} · {n} days away' }, 'card.nobody': 'no one',
   'card.noSites': 'No settled places near: the world is still empty', 'card.noHistory': 'No tales are told of this place yet', 'card.year': 'Year {n}',
+  'card.size.label': 'Hold size', 'card.size.opt.small': 'Small', 'card.size.opt.standard': 'Standard', 'card.size.opt.large': 'Large', 'card.size.opt.huge': 'Huge', 'card.size.line': '{w} by {w} tiles, {d} levels deep, about {mb} MB.', 'card.size.foundFast': 'Founds at once.', 'card.size.foundSlow': 'Founding takes about {sec} s on a phone.',
   'card.size.small': 'Small hold', 'card.size.smallSub': '96 by 96 tiles, 16 levels deep', 'card.size.aria': 'Small hold: a smaller map, 96 by 96 tiles and 16 levels',
   // ---- finderui.js: the site finder (W2.7b, 3.4) ----
   'finder.title': 'Find a site', 'finder.close': 'Back to the map', 'finder.reset': 'Reset', 'finder.next': 'Next match',
@@ -1757,6 +1758,8 @@ export const EN = Object.freeze({
   'speed.5xIsNotAvailable': '5x is not available: {why}',
   'speed.pausedTapToResume': 'Paused (tap to resume at {shown}x, hold for speeds)',
   'speed.speedXTapTo': 'Speed {v}x (tap to pause, hold for speeds)',
+  'speed.busy': '3x (busy)',
+  'speed.busyAria': 'Speed 3x, running at 2x while the hold is busy (tap to pause, hold for speeds)',
   // ---- threatui.js (W7.7) ----
   'threatui.onTheMap': '{name} on the map{v1}',
   'threatui.fleeingAtDawn': '{name} fleeing at dawn',

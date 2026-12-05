@@ -76,14 +76,31 @@ function emberSkill(col, s = null, minLvl = MIN_LVL) {
   for (const k of EMBER_SKILLS) if (lvl(col, k) >= minLvl && (!s || benchFor(s, col, k) !== null) && (!best || lvl(col, k) > lvl(col, best))) best = k;
   return best;
 }
+// C2.1 (EMBERCROWN-CITY.md 3.3 #1): while seizeDay runs, the finished workshops of each work type are listed once
+// (s.bld order, so the nearest and its tie-break are the full scan's); outside it benchFor scans s.bld as before.
+let benchCache = null;
+function benchesOf(s, work) {
+  let l = benchCache.get(work);
+  if (l) return l;
+  l = [];
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done') continue;
+    const d = structDef(b.def);
+    if (d && d.workbench && d.workbench.workType === work) l.push(b);
+  }
+  benchCache.set(work, l);
+  return l;
+}
 /** The nearest finished workshop for a skill: its id, or null. */
 function benchFor(s, col, skill) {
   const work = SKILL_WORK[skill], c = colTile(col);
   let best = null, bd = Infinity;
-  for (const b of s.bld) {
-    if (!b || b.st !== 'done') continue;
-    const d = structDef(b.def);
-    if (!d || !d.workbench || d.workbench.workType !== work) continue;
+  for (const b of benchCache ? benchesOf(s, work) : s.bld) {
+    if (!benchCache) {
+      if (!b || b.st !== 'done') continue;
+      const d = structDef(b.def);
+      if (!d || !d.workbench || d.workbench.workType !== work) continue;
+    }
     const dist = Math.abs(b.x - tx(c)) + Math.abs(b.y - ty(c)) + 4 * Math.abs((b.z | 0) - (col.z | 0));
     if (dist < bd) { bd = dist; best = b.id; }
   }
@@ -415,19 +432,25 @@ export function paceFactor(s) {
   for (const c of s.col) if (!c.hp.dead) pop++;
   return Math.max(0, 1 + Math.floor(pop / SEIZE.popPer) - (peopleRec(s).seizeN | 0));
 }
+// C2.1 (EMBERCROWN-CITY.md 3.3 #1b): at s.rules >= 2 the per-colonist daily counts (Dread days, melancholy) run in
+// 24 hourly slots, colonist id % 24 at hour h, instead of all at midnight; the whole-hold trigger stays at midnight.
+const staggered = (s) => (s.rules | 0) >= 2;
+const inSlot = (id, slot) => slot < 0 || id % 24 === slot;
 /** The daily Dread count for Hollow-whispered: consecutive days at Dread >= 60 (light need <= 40). */
-function dreadDays(s) {
+function dreadDays(s, slot = -1) {
   const rec = ensureSeize(s), at = SEIZE.whispered.dreadAt * FIX;
   for (const c of s.col) {
+    if (!inSlot(c.id, slot)) continue;
     if (c.hp.dead) { dropKey(rec.dreadD, c.id); continue; }
     if (c.need[4] <= at) { const e = getKey(rec.dreadD, c.id); putKey(rec.dreadD, [c.id, e ? e[1] + 1 : 1]); }
     else dropKey(rec.dreadD, c.id);
   }
 }
 /** Melancholy: kept on until a memorial to the dead stands (daily). */
-function melancholyDay(s) {
+function melancholyDay(s, slot = -1) {
   const rec = ensureSeize(s);
   for (const [colId, deadId] of rec.melan.slice()) {
+    if (!inSlot(colId, slot)) continue;
     const c = s.col.find((x) => x.id === colId);
     if (!c || c.hp.dead) { dropKey(rec.melan, colId); continue; }
     if (memorialFor(s, deadId)) { dropKey(rec.melan, colId); removeThought(c, 'melancholy'); }
@@ -436,9 +459,13 @@ function melancholyDay(s) {
 }
 /** The daily trigger (3.3): Brooding, then Hollow-whispered, then Ember-touched. Returns the record or null. */
 export function seizeDay(s) {
+  benchCache = new Map();
+  try { return seizeDayAt(s); } finally { benchCache = null; }
+}
+function seizeDayAt(s) {
   const rec = peopleRec(s), day = dayOf(s.tick);
   const z2 = stage2();
-  if (z2) { dreadDays(s); melancholyDay(s); }
+  if (z2 && !staggered(s)) { dreadDays(s); melancholyDay(s); }
   if (s.colony.ember) return null;
   if (rec.emberLast >= 0 && s.tick - rec.emberLast < E.cooldownDays * TICKS_PER_DAY) return null;
   const pace = z2 ? paceFactor(s) : 1;
@@ -471,7 +498,10 @@ export function seizeDay(s) {
 /** Tick system (slot 'mood'): the hourly step, the grey artifacts, and the daily trigger. */
 export function emberSystem(s) {
   if (!stage2()) return;
-  if (s.tick % TICKS_PER_HOUR === 0) { emberStep(s); greyHour(s); }
+  if (s.tick % TICKS_PER_HOUR === 0) {
+    emberStep(s); greyHour(s);
+    if (staggered(s)) { const h = Math.floor((s.tick % TICKS_PER_DAY) / TICKS_PER_HOUR); dreadDays(s, h); melancholyDay(s, h); }
+  }
   if (s.tick % TICKS_PER_DAY !== 0) return;
   seizeDay(s);
 }

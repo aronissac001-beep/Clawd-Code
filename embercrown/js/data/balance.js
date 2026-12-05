@@ -114,6 +114,14 @@ export const TEMP = {
 };
 /** Caps (12.1). */
 export const CAPS = { colonistsSoft: 30, colonistsHard: 40, hostiles: 80, animals: 60, stacks: 4000, buildings: 3000, flames: 64, particles: 900, flowFields: 3, nemeses: 6 };
+/** Population caps for a hold whose sim rules are v2 (EMBERCROWN-CITY.md 3.2, H10; C2.8). A hold with s.rules < 2
+ *  keeps CAPS.colonistsSoft / colonistsHard (30 / 40). soft: the population cap's default and ceiling (migrant waves
+ *  and joiners stop there; births slow above it); hard: the strict cap's ceiling (no birth past it). popMin / popMax /
+ *  strictMin / strictMax: the player's settings range (1.6). busy*: the 3x busy throttle (frame-only, never sim state):
+ *  at the 3x step, from busyPop living people, a smoothed sim time per frame over busyMs runs at busyMult until it
+ *  falls under busyOffMs (hysteresis); busyAlphaPct is the smoothing weight of a new frame in percent. */
+export const CAPS2 = { soft: 150, hard: 200, popMin: 20, popMax: 200, strictMin: 20, strictMax: 200,
+  busyPop: 150, busyMs: 4, busyOffMs: 3, busyMult: 2, busyFromMult: 3, busyAlphaPct: 10 };
 /** Saving (11.4); S3 confirms the budgets on a device. */
 export const SAVE = { autosaveSec: 60, snapshotBudgetMs: 8, putBudgetMs: 50, blobTargetKB: 100, backupMaxAgeSec: 60 };
 /** Rendering (12.4, 12.5); S1 and S2 confirm on a device. */
@@ -126,6 +134,6 @@ export const DATA = {
   balance: [
     { id: 'time', values: TIME }, { id: 'needs', values: NEEDS }, { id: 'health', values: HEALTH }, { id: 'work', values: WORK }, { id: 'skill', values: SKILL },
     { id: 'quality', values: QUALITY }, { id: 'path', values: PATH }, { id: 'threat', values: THREAT }, { id: 'wealth', values: WEALTH }, { id: 'temp', values: TEMP },
-    { id: 'caps', values: CAPS }, { id: 'save', values: SAVE }, { id: 'render', values: RENDER }, { id: 'layout', values: LAYOUT },
+    { id: 'caps', values: CAPS }, { id: 'caps2', values: CAPS2 }, { id: 'save', values: SAVE }, { id: 'render', values: RENDER }, { id: 'layout', values: LAYOUT },
   ],
 };

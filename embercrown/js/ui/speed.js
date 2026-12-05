@@ -116,9 +116,12 @@ export class SpeedButton {
   render() {
     const v = this.speed, shown = v || this.last;
     // the face shows the state in words (W0.2, EMBERCROWN-WORLD.md 8.1, 11 item 5): "II" paused, else "1x" ... "5x"
-    this.face.textContent = speedFace(v);
+    const isBusy = v === 3 && this.opt.busy && this.opt.busy();
+    this.face.textContent = isBusy ? t('speed.busy') : speedFace(v);
+    // "3x (busy)" wraps to two lines at 14px inside the 56px button
+    Object.assign(this.face.style, { fontSize: isBusy ? '14px' : '18px', lineHeight: isBusy ? '1.05' : '', textAlign: isBusy ? 'center' : '' });
     this.btn.classList.toggle('paused', v === 0);
-    this.btn.setAttribute('aria-label', v === 0 ? t('speed.pausedTapToResume', { shown }) : t('speed.speedXTapTo', { v }));
+    this.btn.setAttribute('aria-label', isBusy ? t('speed.busyAria') : v === 0 ? t('speed.pausedTapToResume', { shown }) : t('speed.speedXTapTo', { v }));
     this.btn.dataset.speed = String(v);
   }
 }

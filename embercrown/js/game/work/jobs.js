@@ -11,6 +11,7 @@
 // and claim records are plain JSON (saved with the colonist, short keys). Registries hold code,
 // never state; registration order never changes a result (givers are sorted by order, then id).
 
+import { KEY_SPAN } from '../core/schema.js';
 import { WORK_IDS } from '../core/schema.js';
 
 // ---- Tuning (until G's js/data/balance.js WORK section exists; content.js calls setWorkBalance) --
@@ -51,7 +52,7 @@ export function setWorkBalance(patch) {
 
 // ---- Target keys (5.4) ----------------------------------------------------------------------
 /** Integer target keys: one number space for tiles, item stacks, buildings, colonists, animals. */
-export const KEY = Object.freeze({ TILE: 0, ITEM: 1e6, BLD: 2e6, COL: 3e6, ANIM: 4e6, FUEL: 5e6, SPAN: 1e6 });
+export const KEY = Object.freeze({ TILE: 0, ITEM: KEY_SPAN, BLD: 2 * KEY_SPAN, COL: 3 * KEY_SPAN, ANIM: 4 * KEY_SPAN, FUEL: 5 * KEY_SPAN, SPAN: KEY_SPAN });   // state v6: 2^24 (core/schema.js)
 export const keyTile = (i) => i;                 // tile index (N <= 65,536)
 export const keyItem = (id) => KEY.ITEM + id;    // s.items index
 export const keyBld = (id) => KEY.BLD + id;      // s.bld index

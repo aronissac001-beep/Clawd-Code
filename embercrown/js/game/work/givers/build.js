@@ -6,7 +6,7 @@
 import { idx, inB } from '../../core/grid.js';
 import { bldById } from '../../core/state.js';
 import { keyBld } from '../jobs.js';
-import { collect, standSpot, openTarget } from '../windex.js';
+import { collect, standSpot, openTarget, postedIn } from '../windex.js';
 import { footprint, supplied, deliveryJob, constructJob, deconstructJob, upgrading } from '../construct.js';
 
 const target = (s, col, b) => {
@@ -18,6 +18,8 @@ const target = (s, col, b) => {
 
 export const BUILD_GIVER = Object.freeze({
   id: 'build', work: 'build', order: 0,
+  // the job board (City C2.2): no frame and no building marked for deconstruction or being upgraded, no scan
+  board: (s) => postedIn(s.rt.idx.frames) > 0 || s.bld.some((b) => !!b && b.st === 'done' && (b.dcon || upgrading(b))),
   candidates(s, col, k) {
     const fr = s.rt.idx.frames;
     const out = collect(s, col, fr, (id) => target(s, col, bldById(s, id)), k);

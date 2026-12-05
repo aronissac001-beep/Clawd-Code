@@ -9,6 +9,7 @@ import {
   checkRealmField,
 } from './schema.js';
 import { v4to5 } from './migrate5.js';
+import { v5to6, relV5, jobKeyV5, mapJobKeys, mapUnreach } from './migrate6.js';
 import { legacyChoices, settleChoice, settledChronEntry } from '../people/perklegacy.js';
 import { allocRt, registerRebuild, rebuilderOf, RT_KEYS, RT, savedKeys } from './rtcontract.js';
 import * as BUILD_FLAGS from './flags.js';
@@ -71,6 +72,9 @@ if (STATE_VERSION >= 4 && migrations.length === 2) migrations.push(v3to4);
  *  (W3.6: a world around the old hold) needs the layers and the pristine world, so, like v3to4, it is not an ENTITIES
  *  migration: the loader runs migrate5.js migrateHold(s) on the built state when needsWorld(s) (HISTORY on). */
 if (STATE_VERSION >= 5 && migrations.length === 3) migrations.push(v4to5);
+/** migrations[4], v5 -> v6 (EMBERCROWN-CITY.md 10.2, C2.5): core/migrate6.js (s.rel pair keys to 2^16, work-target keys
+ *  to 2^24). Keys only: no layer, entity field, stock or RNG stream changes. */
+if (STATE_VERSION >= 6 && migrations.length === 4) migrations.push(v5to6);
 
 // ---- v2 -> v3 helpers: they read the ENTITIES rows by name (format 2 writes the field lists in `fl`; a format 1
 // blob, Stage 0, has none and its rows are in the schema order of its day, which these lists freeze) -----------
@@ -255,6 +259,15 @@ export const itemById = (s, id) => (Number.isInteger(id) && id >= 0 && id < s.it
 export const zoneById = (s, id) => { for (const z of s.zones) if (z.id === id) return z; return null; };
 /** A raid is live from the moment it is Sighted until it ends (flow fields are saved meanwhile). */
 export const raidLive = (s) => s.raids.some((r) => r.stage !== 'warned' && r.stage !== 'ended');
+// City C2 (10.2): rules 1 -> 2 when SCALE2 is on: the CAPS2 caps (150 / 200), the idle backoff, the amortised needs,
+// mood and joy, the wealth stride and the daily stagger (each reads s.rules at tick time) start at the next dawn (06:00):
+// the migration sets s.rulesAt, and core/sim.js tick() moves the hold to s.rules 2 on that tick. Idempotent.
+const DAWN0 = 6 * 600, DAY0 = 14400;   // START_TICK and TICKS_PER_DAY (core/time.js)
+registerSubMigration('rules', (s) => {
+  if ((s.rules | 0) >= 2 || Number.isInteger(s.rulesAt)) return false;
+  s.rulesAt = (Math.floor((s.tick - DAWN0) / DAY0) + 1) * DAY0 + DAWN0;
+  return true;
+}, { flag: 'SCALE2', order: 40 });
 /** Take the next id of a counter kind (s.next). */
 export function nextId(s, kind) { const v = s.next[kind]; s.next[kind] = v + 1; return v; }
 
@@ -266,6 +279,8 @@ export function checkState(s) {
   for (const k of Object.keys(s)) if (k !== 'rt' && !ROOT_KEYS.includes(k) && !DEPTH_KEYS.includes(k) && !OPTIONAL_KEYS.includes(k)) errs.push(`root.${k} not in schema`);
   if ('d' in s && (!Number.isInteger(s.d) || s.d < 2 || !Number.isInteger(s.zS) || s.zS < 0 || s.zS >= s.d)) errs.push('root.d / root.zS');
   if (s.v !== STATE_VERSION) errs.push(`v ${s.v} != ${STATE_VERSION}`);
+  if ('rules' in s && s.rules !== 1 && s.rules !== 2) errs.push('root.rules');   // City C2: the sim rules version
+  if ('rulesAt' in s && (!Number.isInteger(s.rulesAt) || s.rulesAt < 0)) errs.push('root.rulesAt');
   if (!Number.isInteger(s.tick) || s.tick < 0) errs.push('tick');
   const n = s.w * s.h * (s.d || 1);
   for (const l of LAYERS) {
@@ -308,7 +323,16 @@ export const valueHash = (a, h = 0x811c9dc5) => fnv(h, a);
 const enc = new TextEncoder();
 const HASH_V = 4;
 const hashV = (v) => (v >= HASH_V ? HASH_V : v);
-const hashPlain = (kind, e) => { const o = toPlain(kind, e); if (o && o.z === 0) delete o.z; return o; };
+// State v6 (C2.5): s.rel and work-target keys are hashed in their v5 form while they fit it (migrate6.js relV5,
+// jobKeyV5), so the wider spans move no hash (12.1); toPlain has cloned the job, so the mapping never touches s.
+const hashPlain = (kind, e) => {
+  const o = toPlain(kind, e);
+  if (!o) return o;
+  if (o.z === 0) delete o.z;
+  if (o.job) mapJobKeys(o.job, jobKeyV5);
+  if (o.unreach) mapUnreach(o.unreach, jobKeyV5);
+  return o;
+};
 /** Canonical JSON of the saved entities and records (what a save holds besides layers). */
 export function entitiesJSON(s) {
   const col = (key, kind) => s[key].map((e) => hashPlain(kind, e));
@@ -317,10 +341,12 @@ export function entitiesJSON(s) {
       : { v: hashV(s.v), id: s.id, name: s.name, seed: s.seed, w: s.w, h: s.h, tick: s.tick },
     rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st),
     col: col('col', 'col'), items: col('items', 'items'), bld: col('bld', 'bld'), zones: col('zones', 'zones'),
-    anim: col('anim', 'anim'), foes: col('foes', 'foes'), raids: col('raids', 'raids'), rel: s.rel, chron: s.chron,
+    anim: col('anim', 'anim'), foes: col('foes', 'foes'), raids: col('raids', 'raids'), rel: relV5(s.rel), chron: s.chron,
     rt: Object.fromEntries(savedKeys(raidLive(s)).filter((k) => s.rt[k] !== null).map((k) => [k, s.rt[k]])),
     ...(typeof s.legend === 'string' && s.legend ? { legend: s.legend } : {}),
     ...(s.realm ? { realm: s.realm } : {}),   // state v5: only while non-null
+    ...((s.rules | 0) >= 2 ? { rules: s.rules | 0 } : {}),   // City C2: only while >= 2 (a rules 1 hold hashes as before)
+    ...(Number.isInteger(s.rulesAt) ? { rulesAt: s.rulesAt } : {}),
   });
 }
 /** 64-bit (two FNV-1a lanes) hex hash of the whole saved state by value, including the saved runtime. */
