@@ -309,14 +309,18 @@ export async function readDawn(colonyId) {
   try { return await pick(colonyId, 'dawn'); } catch (_) { return null; }
 }
 
-/** Synchronous emergency save on pagehide / hidden (RLE + base64 into ec2.quick). */
+/**
+ * Synchronous emergency save on pagehide / hidden (LZ + base64 into ec2.quick). C2.6 (EMBERCROWN-CITY.md 3.3 #7):
+ * nothing on this path awaits (Safari may suspend a hidden page before a CompressionStream resolves), so it uses the
+ * synchronous LZ coder of save/lz.js; an RLE quick-save of an older build still promotes (codec.js reads both).
+ */
 export function quickSave(s) {
   const l = ls(); if (!l) return false;
   try {
     // a deep colony whose world record the store has not confirmed yet carries it (founding, then a swipe-kill)
     const embed = isDeep(s) && !pristineStored(s.id, pristineOf(s));
     const { header, payload } = snapshot(s, { embed });
-    const text = blobToText(encodeBlobSync(header, payload, COMP.RLE));
+    const text = blobToText(encodeBlobSync(header, payload, COMP.LZ));
     l.setItem(KEY_QUICK, JSON.stringify({ colonyId: s.id, tick: s.tick, savedAt: now(), text }));
     return true;
   } catch (e) {

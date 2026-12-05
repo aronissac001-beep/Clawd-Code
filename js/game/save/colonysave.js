@@ -2,13 +2,18 @@
 //   snapshot(s)         sync: copies layers, builds the ENTITIES JSON and the RUNTIME bytes (the
 //                       main-thread part of a save, budget 8 ms on an iPhone 13; 11.4 step 1)
 //   saveBlob(s)         async: snapshot + deflate-raw (RLE when CompressionStream is missing)
-//   saveBlobSync(s)     sync: snapshot + RLE (the pagehide quick-save)
+//   saveBlobSync(s, comp)  sync: snapshot + RLE (default) or LZ (COMP.LZ: the pagehide quick-save, slots.js)
 //   loadBlob(bytes)     async: any compression -> a live state with s.rt rebuilt (initRuntime)
 //   loadBlobSync(bytes) sync: RLE or none
 // Format 2 (FORMAT_VERSION): ENTITIES = { fl (field lists), meta, rng, next, colony, st, rel, chron,
 //   col, bld, zones, anim, foes, raids (rows without paths), items (flat, save/fields.js) };
 //   RUNTIME = save/rtsave.js (saved C13 keys + per-mover u16 paths). Format 1 blobs (Stage 0) still load.
 // Saves never change sim state (a snapshot only reads), so saving does not touch determinism.
+//
+// C2.6 (EMBERCROWN-CITY.md 3.3 #7): ENTITIES writes `rel` packed (packRel: keys as gaps, opinions and kinds as
+// columns) once it holds 16 pairs or more; every reader opens ENTITIES through openEntities, which unpacks it (and a
+// column-packed `col`, migrate6.js packCols) before the migrations, so tools and migrations see the plain form.
+// A blob without the packed forms (every save before v6) reads as before.
 //
 // EC3 (EMBERCROWN-FORTRESS.md 5.1, 5.2; step E8): a colony with d > 1 saves as EC3, every layer a
 // changed-chunk XOR against its pristine world (save/pristine.js, attached beside the state), the RUNTIME at
@@ -28,7 +33,54 @@ import {
 import { fieldLists, rowsOf, entitiesOf, packItems, unpackItems, PATH_KINDS } from './fields.js';
 import { encodeRuntime, decodeRuntime, RT_VERSION3 } from './rtsave.js';
 import { applyAmendments } from '../world/amend/index.js';
+import { unpackCols } from '../core/migrate6.js';
 import { pristineOf, attachPristine, pristineMatches, decodePristine, decodePristineSync, encodePristine, encodePristineSync, MISSING_TEXT } from './pristine.js';
+
+// ---- Packed ENTITIES (C2.6) -----------------------------------------------------------------------
+const REL_PACK_MIN = 16;
+/**
+ * s.rel -> its packed form { '~r': 1, k: [first key, then the gap to each next key], o: [opinion...], t: [kind index,
+ * 0 = null...], n: [kind names] }; the rel itself (unchanged) when it is small or holds anything but the
+ * [opinion, kind] pairs under integer keys that people/social.js writes.
+ */
+export function packRel(rel) {
+  if (!rel || typeof rel !== 'object' || Array.isArray(rel)) return rel;
+  const keys = Object.keys(rel), m = keys.length;
+  if (m < REL_PACK_MIN) return rel;
+  const k = new Array(m), o = new Array(m), t = new Array(m), n = [];
+  let prev = -1;
+  for (let i = 0; i < m; i++) {
+    const key = +keys[i], r = rel[keys[i]];
+    // integer keys enumerate first and ascending: a key that is not above the last one is not a pair key
+    if (!(key > prev) || key % 1 !== 0 || key > Number.MAX_SAFE_INTEGER || !Array.isArray(r) || r.length !== 2) return rel;
+    const op = r[0], kind = r[1];
+    if (typeof op !== 'number' || op % 1 !== 0 || (kind !== null && typeof kind !== 'string')) return rel;
+    k[i] = i ? key - prev : key; prev = key; o[i] = op;
+    if (kind === null) { t[i] = 0; continue; }
+    let x = n.indexOf(kind);
+    if (x < 0) { n.push(kind); x = n.length - 1; }
+    t[i] = x + 1;
+  }
+  return { '~r': 1, k, o, t, n };
+}
+/** packRel back to s.rel (keys ascending, as the object enumerates them anyway). Anything else passes through. */
+export function unpackRel(p) {
+  if (!p || typeof p !== 'object' || p['~r'] !== 1) return p;
+  const rel = {}, { k, o, t, n } = p;
+  if (!Array.isArray(k) || !Array.isArray(o) || !Array.isArray(t) || !Array.isArray(n) || o.length !== k.length || t.length !== k.length) throw new Error('This save is damaged (its relations could not be read).');
+  let key = 0;
+  for (let i = 0; i < k.length; i++) { key += k[i]; rel[key] = [o[i], t[i] ? n[t[i] - 1] : null]; }
+  return rel;
+}
+/** ENTITIES JSON text -> the plain ENTITIES object (packed rel and col opened), before any migration. */
+export function openEntities(text) {
+  const ent = JSON.parse(text);
+  if (ent && typeof ent === 'object') {
+    if (ent.rel && ent.rel['~r'] === 1) ent.rel = unpackRel(ent.rel);
+    if (ent.col && !Array.isArray(ent.col) && Array.isArray(ent.col['~n'])) ent.col = unpackCols(ent.col);
+  }
+  return ent;
+}
 
 /** Does this state save as EC3 (a world with depth)? */
 export const isDeep = (s) => (s.d || 1) > 1;
@@ -41,7 +93,7 @@ export function snapshot(s, opts = {}) {
   const ent = {
     fl: fieldLists(),
     meta: { v: s.v, id: s.id, name: s.name, seed: s.seed, w: s.w, h: s.h, tick: s.tick, speed: s.speed },
-    rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st), rel: s.rel, chron: s.chron,
+    rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st), rel: packRel(s.rel), chron: s.chron,
     ...(typeof s.legend === 'string' && s.legend ? { legend: s.legend } : {}),   // Z2: the Annals (OPTIONAL_KEYS)
     ...(s.realm ? { realm: s.realm } : {}),   // state v5 (EMBERCROWN-WORLD.md 9.1): only while non-null
   };
@@ -66,7 +118,7 @@ function entitiesOfState(s) {
   const ent = {
     fl: fieldLists(),
     meta: { v: s.v, id: s.id, name: s.name, seed: s.seed, w: s.w, h: s.h, d: s.d, zS: s.zS, tick: s.tick, speed: s.speed },
-    rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st), rel: s.rel, chron: s.chron,
+    rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st), rel: packRel(s.rel), chron: s.chron,
     ...(typeof s.legend === 'string' && s.legend ? { legend: s.legend } : {}),   // Z2: the Annals (OPTIONAL_KEYS)
     ...(s.realm ? { realm: s.realm } : {}),   // state v5 (EMBERCROWN-WORLD.md 9.1): only while non-null
   };
@@ -90,7 +142,8 @@ function snapshot3(s, opts) {
     return { id: l.id, enc: ENC.XOR, bytes: xorEncode(g, cur, PRISTINE_LAYERS.includes(l.name) ? p.layers[l.name] : null, bitset) };
   });
   const embed = !!opts.embed;
-  // a sync blob (the RLE quick-save) must load synchronously too: its copy is never deflated
+  // a sync blob (the RLE quick-save) must load synchronously too: its copy is never deflated (an embedded record stays
+  // RLE in an LZ quick-save too: RLE packs the pristine layers tighter than lz.js, C2.6)
   const rec = !embed ? null : opts.sync ? (p.bytes && p.bytesComp !== COMP.DEFLATE ? p.bytes : encodePristineSync(p)) : (p.bytes || encodePristineSync(p));
   const rt = encodeRuntime(s, raidLive(s), RT_VERSION3);
   const header = {
@@ -141,7 +194,7 @@ function open3(header, payload) {
   if (header.stateVersion > STATE_VERSION) throw new Error('This colony was saved by a newer version of the game.');
   const sec = unframePayload3(payload, (header.flags & FLAG_PRISTINE) !== 0);
   let ent;
-  try { ent = JSON.parse(sec.entities); } catch (_) { throw new Error('This save is damaged (its contents could not be read).'); }
+  try { ent = openEntities(sec.entities); } catch (_) { throw new Error('This save is damaged (its contents could not be read).'); }
   return { sec, ent: migrate(ent, header.stateVersion) };
 }
 function restore3(header, sec, ent, p) {
@@ -168,7 +221,7 @@ export function restore(header, payload) {
   if (header.stateVersion > STATE_VERSION) throw new Error('This colony was saved by a newer version of the game.');
   const fmt = header.formatVersion || 1;
   const sec = unframePayload(payload);
-  let ent = JSON.parse(sec.entities);
+  let ent = openEntities(sec.entities);
   ent = migrate(ent, header.stateVersion);   // older saves through core/state.js migrations (11.5)
   setMapSize(header.w, header.h);
   return finish(build(ent, sec.layers, fmt >= 2 ? sec.runtimeBytes : sec.runtime, fmt));
@@ -218,11 +271,11 @@ export async function peekEntities(bytes) {
   if (blobKind(bytes) === 'EC3') {
     const { header, payload } = await decodeAny(bytes);
     const sec = unframePayload3(payload, (header.flags & FLAG_PRISTINE) !== 0);
-    return { header, ent: JSON.parse(sec.entities), embedded: sec.pristine };
+    return { header, ent: openEntities(sec.entities), embedded: sec.pristine };
   }
   const { header, payload } = await decodeBlob(bytes);
   header.format = 2;
-  return { header, ent: JSON.parse(unframePayload(payload).entities), embedded: null };
+  return { header, ent: openEntities(unframePayload(payload).entities), embedded: null };
 }
 
 export async function loadBlob(bytes, opts = {}) {

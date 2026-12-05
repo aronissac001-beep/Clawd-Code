@@ -9,6 +9,8 @@
 //                                                  the Work, Schedule and grid bodies (also the old Colony tabs)
 //   SHELL2_ON                                      the new shell is on: flags.js SHELL2 (A; W1.10 flips it) or
 //                                                  the debug URL ?shell=2. UI only, never read by the sim.
+// C2.9 (EMBERCROWN-CITY.md 3.3 #9): the roster, the grid and the schedules build only the rows in view past 60
+// rows (list.js vlist), so the sheet opens in one frame with 200 colonists.
 // Strings: the 'people.*' rows of strings-en.js (G25).
 // t-keys: people.filter.* people.none people.none.*
 import { h, onTap, icon } from './kit.js';
@@ -23,6 +25,7 @@ import { visitorsOf } from '../game/colony/visitors.js';
 import { peopleList, roleChips, coverageRow, roleName } from './rolesui.js';
 import { militaryTab, alertSwitch } from './military.js';
 import { colonistTab, colonistHeader, COLONIST_TABS, jobText } from './colonistui.js';
+import { vlist } from './list.js';
 
 const urlShell = () => { try { return typeof location !== 'undefined' && new URLSearchParams(location.search).get('shell') === '2'; } catch (_) { return false; } };
 export const SHELL2_ON = FLAGS.SHELL2 === true || urlShell();
@@ -92,7 +95,7 @@ function listView(el, ctx) {
   if (mem.filter === 'animals') { animalRows(el, ctx); return; }
   const list = mem.filter === 'soldiers' ? soldiersOf(s) : mem.filter === 'children' ? childrenOf(s) : alive(s);
   if (!list.length) { el.append(h('p.ec-note', { text: t(mem.filter === 'all' ? 'people.none' : 'people.none.' + mem.filter) })); return; }
-  for (const c of list) el.append(personRow(ctx, c));
+  vlist(el, list.length, (i) => personRow(ctx, list[i]), { est: 64, key: 'people-' + mem.filter });
   if (mem.filter === 'all') coverageRow(el, s);
 }
 /** Top skills of a colonist: "Mining 8, Building 5". */
@@ -135,25 +138,27 @@ function visitorRows(el, ctx) {
   let vs = [];
   try { vs = visitorsOf(s); } catch (_) { vs = []; }
   if (!vs.length) { el.append(h('p.ec-note', { text: t('people.none.visitors') })); return; }
-  for (const v of vs) {
+  vlist(el, vs.length, (k) => {
+    const v = vs[k];
     const hall = (def('room', v.hall) || def('hall', v.hall) || { name: String(v.hall || 'hall') }).name;
     const c = s.col.find((x) => x && x.id === v.id);
     const b = h('button.ec-person', { type: 'button', 'data-act': 'visitor', 'aria-label': v.name, style: { width: '100%' } }, h('span.ec-portrait', { style: { width: '36px', height: '36px' } }, h('span.ec-portrait-i', { text: (v.name || '?').slice(0, 1) })),
       h('span', { style: { display: 'flex', flexDirection: 'column', minWidth: '0' } }, h('span.ec-person-n', { text: v.name }), h('span.ec-row-help', { text: t('people.visitor', { kind: v.kind, hall: String(hall).toLowerCase() }) })));
     onTap(b, () => { if (c) { ctx.closeSheet(); ctx.select({ kind: 'colonist', id: c.id }); ctx.centerOn(c.x, c.y); } else ctx.toast(`${v.name}: ${t('people.visitor', { kind: v.kind, hall: String(hall).toLowerCase() })}.`); });
-    el.append(h('div.ec-prow', null, b));
-  }
+    return h('div.ec-prow', null, b);
+  }, { est: 57, key: 'people-' + mem.filter });
 }
 function animalRows(el, ctx) {
   const list = tameOf(ctx.s);
   if (!list.length) { el.append(h('p.ec-note', { text: t('people.none.animals') })); return; }
-  for (const a of list) {
+  vlist(el, list.length, (k) => {
+    const a = list[k];
     const kind = (def('animal', a.kind) || { name: a.kind }).name;
     const b = h('button.ec-person', { type: 'button', 'data-act': 'animal', 'data-anim': String(a.id), 'aria-label': a.name || kind, style: { width: '100%' } }, h('span.ec-portrait', { style: { width: '36px', height: '36px' } }, h('span', { html: icon('heart') })),
       h('span', { style: { display: 'flex', flexDirection: 'column', minWidth: '0' } }, h('span.ec-person-n', { text: a.name || kind }), h('span.ec-row-help', { text: t('people.animal', { kind: String(kind).toLowerCase() }) })));
     onTap(b, () => { ctx.closeSheet(); ctx.select({ kind: 'animal', id: a.id }); ctx.centerOn(a.x, a.y); });
-    el.append(h('div.ec-prow', null, b));
-  }
+    return h('div.ec-prow', null, b);
+  }, { est: 57, key: 'people-' + mem.filter });
 }
 
 // ---- Work: roles or the grid (10.4; moved from colonyui.js) ----------------------------------------------
@@ -194,8 +199,11 @@ export function gridView(el, ctx, ui) {
   grid.append(head);
   let rows = workGrid(ctx.s);
   if (ui.sort) { const k = WORK_IDS.indexOf(ui.sort); rows = rows.slice().sort((a, b) => b.cells[k].lvl - a.cells[k].lvl || a.colId - b.colId); }
-  for (const r of rows) {
-    const c = ctx.s.col.find((x) => x.id === r.colId);
+  const byId = new Map(ctx.s.col.map((x) => [x.id, x]));
+  el.append(grid);   // in the sheet before the rows: the virtual list finds its scroller at once
+  vlist(grid, rows.length, (ri) => {
+    const r = rows[ri];
+    const c = byId.get(r.colId);
     const row = h('div.ec-wrow', { role: 'row' }, h('span.ec-wname', null, ctx.portrait(c, 32), h('span', { text: r.name.split(' ')[0] }), r.custom ? h('i.ec-wcustom', { 'aria-label': t('peopleui.custom'), text: '*' }) : null));
     for (const w of works) {
       const k = WORK_IDS.indexOf(w), cell = r.cells[k];
@@ -209,9 +217,9 @@ export function gridView(el, ctx, ui) {
       });
       row.append(b);
     }
-    grid.append(row);
-  }
-  el.append(grid, h('p.ec-note', { text: 'Tap a cell: 1, 2, 3, 4, off. Long-press for the whole row or column. The bar is the skill; a flame is a passion. Any edit marks the colonist Custom.' }));
+    return row;
+  }, { est: 50, key: 'people-grid' });
+  el.append(h('p.ec-note', { text: 'Tap a cell: 1, 2, 3, 4, off. Long-press for the whole row or column. The bar is the skill; a flame is a passion. Any edit marks the colonist Custom.' }));
 }
 function prioPicker(ctx, r, w, set) {
   ctx.openSheet(`${r.name.split(' ')[0]}: ${(def('worktype', w) || { name: w }).name}`, (el) => {
@@ -236,15 +244,16 @@ function strip(sched) {
 export function scheduleTab(el, ctx) {
   const s = ctx.s;
   el.append(h('div.ec-sched-key', null, ...SCH.map(([n, , c]) => h('span', null, h('i.' + c), n))));
-  for (const c of s.col) {
-    if (c.hp.dead) continue;
+  const live = s.col.filter((c) => !c.hp.dead);
+  vlist(el, live.length, (k) => {
+    const c = live[k];
     const name = scheduleName(c.sched);
     const preset = SCHEDULES.find((p) => p.id === name);
     const b = h('button.ec-srow', { type: 'button', 'data-act': 'sched-edit', 'data-col': String(c.id), 'aria-label': t('peopleui.scheduleEdit', { name: c.name, v1: preset ? preset.name : t('peopleui.custom') }) },
       h('span.ec-srow-n', null, h('b', { text: c.name.split(' ')[0] }), h('span', { text: preset ? preset.name : t('peopleui.custom') })), strip(c.sched));
     onTap(b, () => scheduleEditor(ctx, c));
-    el.append(b);
-  }
+    return b;
+  }, { est: 70, key: 'people-sched' });
   // one tap for everyone
   el.append(h('h3.ec-sub', { text: t('peopleui.everyone') }));
   const grid = h('div.ec-grid');

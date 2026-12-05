@@ -32,6 +32,7 @@ import { liegeOf, realmSites, groupDigits } from '../game/threat/causes.js';
 import { civName } from '../data/text/realm.js';
 import { def } from '../game/core/content.js';
 import { holdRealm } from './annals.js';
+import { CAPS as BAL_CAPS } from '../data/balance.js';
 
 // ---- switches -----------------------------------------------------------------------------------------------------
 /** The arrival classes a player may switch off (1.6; Hollow incursions are gone with the hordes). */
@@ -223,8 +224,9 @@ export function threatSettings(el, ctx) {
   if (s) {
     for (const k of SWITCHES) el.append(swRow('thr-sw-' + k, t('threats.sw.' + k), t('threats.swHelp.' + k), switchOn(s, k), (on) => send({ t: 'arrivalSet', key: k, on })));
     for (const k of Object.keys(CAPS)) {
-      const c = CAPS[k];
-      let v = capOf(s, k);
+      // the effective cap (C2.8): rules 1 holds stay at 30 / 40 whatever the setting, so the row tops out there
+      const c = (s.rules | 0) >= 2 ? CAPS[k] : { ...CAPS[k], max: k === 'pop' ? BAL_CAPS.colonistsSoft : BAL_CAPS.colonistsHard };
+      let v = Math.min(capOf(s, k), c.max);
       const n = h('b.ec-bill-n', { text: String(v) });
       const minus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `thr-${k}-minus`, 'aria-label': t('threats.down', { name: t('threats.cap.' + k) }), html: icon('minus') });
       const plus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `thr-${k}-plus`, 'aria-label': t('threats.up', { name: t('threats.cap.' + k) }), html: icon('plus') });

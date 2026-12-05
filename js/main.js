@@ -491,6 +491,8 @@ function watchSaveEvents() {
     checkFall();
   }, 2000);
   setInterval(() => { if (app.s && !document.hidden) checkBackup(false); }, 60000);
+  // the hourly visible-state checkpoint (EMBERCROWN-CITY.md 3.3 #7, C2.6): a long visible session still lands a slot
+  setInterval(() => { if (app.s && !document.hidden) saveNow('checkpoint').catch(() => null); }, 3600000);
 }
 let lastDawnId = null;
 

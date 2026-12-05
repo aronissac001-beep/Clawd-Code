@@ -48,7 +48,7 @@ import { colTile } from '../work/reserve.js';
 import { bldById } from '../core/state.js';
 import { idx } from '../core/grid.js';
 import { roomInfo } from '../world/rooms.js';
-import { CAPS } from '../../data/balance.js';
+import { CAPS, CAPS2 } from '../../data/balance.js';
 import { FAMILY, WORDS } from '../../data/visitors.js';
 import { def } from './defs.js';
 import { generateColonist, spawnColonist } from './colonists.js';
@@ -99,6 +99,29 @@ export function headCount(s) {
   for (const c of s.col) if (c && !c.hp.dead) n2 += isChild(c) ? (2 * F.childHeadPct) / 100 : 2;
   return Math.floor(n2 / 2);
 }
+// ---- the population caps (EMBERCROWN-CITY.md 1.6, 3.2; C2.8) ------------------------------------------------------
+// s.rules < 2 keeps the R2 caps (30 soft, 40 hard); from rules 2 the CAPS2 rows (150 soft, 200 hard). The player's
+// settings live in s.st.sw (C1.7: { pop, strict }, absent = the default) and may only lower the rules' ceiling.
+const swNum = (s, k, lo, hi) => { const v = s && s.st && s.st.sw ? s.st.sw[k] : undefined; return Number.isInteger(v) && v >= lo && v <= hi ? v : 0; };
+const rules2 = (s) => (s.rules | 0) >= 2;
+/** The soft cap: births slow above it; migrant waves come at half size from it (rules 2). */
+export const softCapOf = (s) => (rules2(s) ? CAPS2.soft : CAPS.colonistsSoft);
+/** The population cap (head count): migrant waves, refugees and joiners stop here. rules 1: the player's cap under 30;
+ *  rules 2: the player's cap (20-200, default 150). */
+export function popCapOf(s) {
+  if (!rules2(s)) { const p = swNum(s, 'pop', 20, 200); return p ? Math.min(p, CAPS.colonistsSoft) : CAPS.colonistsSoft; }
+  const p = swNum(s, 'pop', CAPS2.popMin, CAPS2.popMax);
+  return Math.min(CAPS2.hard, p || CAPS2.soft);
+}
+/** The strict cap (head count): no child is born past it. rules 1: 40 (the player's strict cap may lower it);
+ *  rules 2: the player's strict cap (20-200, default 200), never over the hard cap. */
+export function strictCapOf(s) {
+  const hard = rules2(s) ? CAPS2.hard : CAPS.colonistsHard;
+  const p = swNum(s, 'strict', CAPS2.strictMin, CAPS2.strictMax);
+  return p ? Math.min(p, hard) : hard;
+}
+/** The cap a petitioner who asks to stay must fit under: rules 1 the R2 hard cap (40); rules 2 the population cap. */
+export const joinCapOf = (s) => (rules2(s) ? popCapOf(s) : CAPS.colonistsHard);
 const living = (s) => { let n = 0; for (const c of s.col) if (c && !c.hp.dead) n++; return n; };
 /** Work speed percent from age and light work (100 for a grown colonist at full work). */
 export function familyWorkPct(s, col) {
@@ -185,13 +208,13 @@ function bearerOf(s, a, b) {
 /** The birth chance in permille for the hold as it stands (0 when off or at the cap). */
 export function birthPermille(s) {
   if (!birthsOn(s)) return 0;
-  const cap = CAPS.colonistsHard;
-  // a child counts one half: one more must keep the head count at or under the hard cap
+  const cap = strictCapOf(s);
+  // a child counts one half: one more must keep the head count at or under the strict cap
   let n2 = 0;
   for (const c of s.col) if (c && !c.hp.dead) n2 += isChild(c) ? 1 : 2;
   if (n2 + 1 > 2 * cap) return 0;
   let p = F.birthPermille;
-  if (living(s) > F.bigHold) p = Math.floor((p * F.bigPct) / 100);
+  if (living(s) > (rules2(s) ? CAPS2.soft : F.bigHold)) p = Math.floor((p * F.bigPct) / 100);
   if (foodDaysOf(s) < F.lowFoodDays) p = Math.floor((p * F.lowFoodPct) / 100);
   return p;
 }

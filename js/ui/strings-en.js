@@ -1758,6 +1758,8 @@ export const EN = Object.freeze({
   'speed.5xIsNotAvailable': '5x is not available: {why}',
   'speed.pausedTapToResume': 'Paused (tap to resume at {shown}x, hold for speeds)',
   'speed.speedXTapTo': 'Speed {v}x (tap to pause, hold for speeds)',
+  'speed.busy': '3x (busy)',
+  'speed.busyAria': 'Speed 3x, running at 2x while the hold is busy (tap to pause, hold for speeds)',
   // ---- threatui.js (W7.7) ----
   'threatui.onTheMap': '{name} on the map{v1}',
   'threatui.fleeingAtDawn': '{name} fleeing at dawn',

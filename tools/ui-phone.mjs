@@ -96,6 +96,12 @@ if (flowsArg === 'arrivals' || flowsArg === 'arrivals,worlds' || flowsArg === 'w
   console.log(`ui-phone --flows=${flowsArg}: arrivals ${a === 0 ? 'green' : 'FAIL'}, worlds ${w === 0 ? 'green' : 'FAIL'}`);
   process.exit(a || w);
 }
+// --flows=pop200 (C2.9): the People sheet with 200 colonists: opens in one frame, the roster, Grid and Schedule
+// scroll at 60 fps with no blank band (js/ui/list.js virtual list) at 390 x 664 and 844 x 335 (tools/ui-phone-pop200.mjs)
+if (flowsArg === 'pop200') {
+  const { runPop200Flows, POP_VPS } = await import('./ui-phone-pop200.mjs');
+  process.exit(await runPop200Flows({ which, only, viewports: POP_VPS }));
+}
 // --flows=worlds (W2.7a): the World step, Create world, generation, Quick start, Found now (tools/ui-phone-worlds.mjs)
 if (flowsArg === 'worlds') {
   const { runWorldsFlows } = await import('./ui-phone-worlds.mjs');

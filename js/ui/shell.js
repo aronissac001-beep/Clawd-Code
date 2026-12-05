@@ -44,7 +44,7 @@ import { TILE, W, H, D, zS, PLANE, idx } from '../game/core/grid.js';
 import { mountLevels, levelWord } from './levels.js';
 import { levelText } from '../game/tools/levels.js';
 import { dayOf, seasonOf, clockText, SEASONS, SEASON_NAMES, TPS } from '../game/core/time.js';
-import { step } from '../game/core/sim.js';
+import { step, BusyThrottle, livingCount } from '../game/core/sim.js';
 import { dispatch, on as onEvent } from '../game/core/events.js';
 import { BUS } from '../game/core/bus.js';
 import { FIX } from '../game/core/schema.js';
@@ -246,11 +246,14 @@ export function mountShell(root, api) {
   applyLive(api.readSettings ? api.readSettings() : null);
   const onSettings = (e) => { applyLive(e && e.detail ? e.detail.settings : null); dirtyChrome = true; layout(); };
   window.addEventListener('ec2:settings', onSettings);
+  // the busy throttle (EMBERCROWN-CITY.md 3.2, C2.8): frame-only, 3x runs at 2x while a big hold is busy
+  const busy = new BusyThrottle(); let simMs = 0;
   const loop = new Loop({
     step: 1 / TPS,
     maxTicksPerFrame: 10,
-    update: () => { step(s, 1); },
+    update: () => { const t0 = performance.now(); step(s, 1); simMs += performance.now() - t0; },
     render: (alpha, dt) => {
+      if (dt > 0) { const was = busy.busy; busy.observe(simMs, dt, livingCount(s), ui.speed); simMs = 0; loop.timeScale = busy.mult(ui.speed); if (was !== busy.busy) speed.render(); }
       dispatch(s);
       followCam();
       cam.update(dt);
@@ -271,11 +274,11 @@ export function mountShell(root, api) {
     },
     fpsFor: () => { flags.moving = cam.takeMoving() || !!ui.stroke; flags.combat = r.wantsFast(s); flags.paused = ui.speed === 0; flags.fast = ui.speed >= 5; return fpsTarget(flags, r.cfg.fps); },
   });
-  const setSpeed = (v) => { ui.speed = v; loop.timeScale = v; body.classList.toggle('paused', v === 0); loop.poke(); };
+  const setSpeed = (v) => { ui.speed = v; busy.reset(); loop.timeScale = v; body.classList.toggle('paused', v === 0); loop.poke(); };
   const speed = new SpeedButton(speedHost, {
     get: () => ui.speed, set: setSpeed, toast: (t) => toast.show(t),
     blocked: (v) => (v === 5 ? blocked5x() : null),
-    mirrored: () => ui.landscape,
+    mirrored: () => ui.landscape, busy: () => busy.busy,
   });
   setSpeed(1);
   // back from the background, or Continue: always paused, with the Dawn Ledger (2.2, D4, 10.10); a hold just

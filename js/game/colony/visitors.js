@@ -74,9 +74,8 @@ import { generateColonist, spawnColonist } from '../people/colonists.js';
 import { addThought } from '../people/mood.js';
 import { hash3 } from '../people/peoplerec.js';
 import { bestSkill } from '../people/skills.js';
-import { headCount } from '../people/family.js';
+import { headCount, joinCapOf } from '../people/family.js';
 import { sendLetter, onChoice, answer, fillText } from '../threat/letters.js';
-import { CAPS } from '../../data/balance.js';
 import { HALLS } from '../../data/rooms.js';
 import { VISITOR_KINDS, VISITS, POWERS, SKILL_DOMAIN, WORDS } from '../../data/visitors.js';
 import { realmRec } from './factions.js';
@@ -369,7 +368,7 @@ export const petitionRoll = (s, v) => hash3(seedOf(s), v.id, 0x9e7) % 100 < V.pe
 export function canPetition(s, v) {
   if (v.asked !== -1 || dayOf(s.tick) - v.day !== V.petitionDays) return false;
   if (!petitionRoll(s, v)) return false;
-  if (headCount(s) + 1 > CAPS.colonistsHard) return false;
+  if (headCount(s) + 1 > joinCapOf(s)) return false;
   const doms = petitionDomains(s), kd = kindDef(v.kind);
   const best = bestSkill(fromPlain('col', v.plain));
   return doms.includes(kd.domain) || (best && doms.includes(SKILL_DOMAIN[best]));
@@ -385,7 +384,7 @@ function askToStay(s, v) {
 export function answerPetition(s, visitorId, yes) {
   const v = visitorById(s, visitorId);
   if (!v) return false;
-  if (!yes || headCount(s) + 1 > CAPS.colonistsHard) { v.asked = -2; return false; }
+  if (!yes || headCount(s) + 1 > joinCapOf(s)) { v.asked = -2; return false; }
   const c = fromPlain('col', v.plain);
   const [x, y, z] = tileOf(v.at);
   spawnColonist(s, c, x, y, z);
