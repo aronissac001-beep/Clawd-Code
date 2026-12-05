@@ -9,11 +9,13 @@ import { registerApplier, COMMANDS } from '../core/commands.js';
 import { lawsSystem, installLaws, bookOf, optionOf, lawOf, voteNeed, cooldownLeft, pendingOf, proposeLaw } from './laws.js';
 import { petitionsSystem, installPetitions, setLawHooks, lawOption } from './petitions.js';
 import { installUnrest } from './unrest.js';
+import { installMoot } from './moot.js';
 
 export * as circles from './circles.js';
 export * as laws from './laws.js';
 export * as petitions from './petitions.js';
 export * as unrest from './unrest.js';
+export * as moot from './moot.js';
 export { polityRec, polityOn, ensurePolity, circlesOf, activeCircles, circleById, tiesOf, membersOf, circleName,
   addStanding, grantStanding, rivalsOf, rivalOpinion } from './circles.js';
 
@@ -35,4 +37,5 @@ export function installCity() {
     enact: (s, l, o) => proposeLaw(s, l, o, 'petition').ok });
   installUnrest();                                  // C3.6: system 'unrest' at 143 and the work-speed hook
   if ('law' in COMMANDS) registerApplier('law', (s, c) => proposeLaw(s, c.law, c.opt));
+  installMoot();   // C3.5: system 'moot' at 144 (hour 2, after circles and petitions), the Moot's vote, the Speaker
 }

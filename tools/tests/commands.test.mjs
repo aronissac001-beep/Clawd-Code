@@ -14,7 +14,7 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'squad', 'alert', 'office', 'stockTarget', 'petition', 'births', 'laws', 'warden',
   'tavDefine', 'tavName', 'tavRule', 'tavPost', 'tavRoom', 'tavNight', 'request', // Stage T (docs/TAVERN.md 4.2; T.4)
   'arrivalSet', // v0.5.3: Settings > Threats (switches and caps)
-  'law', 'petitionSteward', 'quell', 'speech']; // City C3.3-C3.6 (5.3, 5.6, 5.7)
+  'law', 'petitionSteward', 'quell', 'speech', 'bargain']; // City C3.3-C3.6 (5.3, 5.6, 5.7), C3.5 bargain
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -68,6 +68,7 @@ const VALID = {
   petitionSteward: { on: true },
   quell: { cid: 'c1' },
   speech: {},
+  bargain: { cid: 'c1', how: 'gift' },
   tavDefine: { at: 120 },
   tavName: { loc: 1, name: 'The Low Lamp' },
   tavRule: { loc: 1, rule: 'hours', value: 1 },
@@ -120,6 +121,7 @@ const INVALID = {
   petitionSteward: [{ on: 'yes' }],
   quell: [{ cid: '' }, { cid: 7 }],
   speech: [{ x: 1 }],
+  bargain: [{ cid: '', how: 'gift' }, { cid: 'c1', how: 'bribe' }, { cid: 'c1', how: 'petition', pid: -1 }],
   tavDefine: [{ at: -1 }, { at: 'x' }],
   tavName: [{ loc: 1, name: 'x'.repeat(25) }],
   tavRule: [{ loc: 1, rule: 'loud', value: 1 }],

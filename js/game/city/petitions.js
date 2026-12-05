@@ -163,8 +163,10 @@ export function resolveDemand(s, c, row, day = dayOf(s.tick)) {
     case 'office': {
       if (row.what === 'seat') { const r = polityRec(s); if (!r || !Object.keys(r.seats || {}).length) return null; b.off = 'seat'; return b; }
       if (row.what === 'own') { b.off = 'own'; return officeMet(s, c, b) ? null : b; }
-      if (!O.OFFICE_IDS.includes(row.what)) return null;   // priest, speaker: once C3.5 adds them
-      b.off = row.what;
+      const mr = row.what === 'speaker' ? (polityRec(s) || {}).moot : null;
+      const off = mr && mr.on && mr.total > 0 ? 'thane' : row.what;   // C3.5: the Speaker is the Thane while the Moot sits
+      if (!O.OFFICE_IDS.includes(off)) return null;   // priest: once it exists
+      b.off = off;
       return officeMet(s, c, b) ? null : b;
     }
     case 'rite': {
