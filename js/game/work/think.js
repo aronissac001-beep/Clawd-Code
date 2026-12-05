@@ -18,45 +18,97 @@
 import { WORK_IDS } from '../core/schema.js';
 import { colById } from '../core/state.js';
 import { BUS } from '../core/bus.js';
-import { WORK, T, END, HOLD, makeJob, giversFor, isUnreachable, pruneUnreachable, requestThink, thinkHooks } from './jobs.js';
+import { WORK, T, END, HOLD, RUN, makeJob, giversFor, isUnreachable, pruneUnreachable, requestThink, thinkHooks, registerToil } from './jobs.js';
 import { beginJob, endJob, canClaim } from './reserve.js';
 import { fireDuty, fireInterrupts } from './givers/fire.js';
 import { dressJob } from './outfit.js';
 import { URGENT_HAUL_GIVER } from './givers/haul.js';
 import { URGENT_REFUEL_GIVER } from './givers/refuel.js';
-import { URGENT_RESCUE_GIVER, URGENT_TEND_GIVER } from './givers/care.js';
+import { URGENT_RESCUE_GIVER, URGENT_TEND_GIVER, careEmergency } from './givers/care.js';
 import { able } from '../people/health.js';
 import { needsBed } from '../people/needjobs.js';
 import { worldStage2 } from '../world/worldrec.js';
-import { beginSpotScope, endSpotScope } from './windex.js';
+import { beginSpotScope, endSpotScope, beginBoardScope, endBoardScope, setWorkPostedHook } from './windex.js';
+
+/** Counters for the bench and tests (never read by the sim). */
+export const thinkStats = { thinks: 0, tries: 0, skips: 0 };
+let BOARD_ON = true;
+/** Tests only: turn the job board's skip off (the answers must be the same either way). */
+export function setJobBoard(on) { BOARD_ON = !!on; }
+
+// ---- Idle backoff (City C2.2, EMBERCROWN-CITY.md 3.3 #3; only at s.rules >= 2) -----------------------------
+// A think that finds nothing starts an idle job whose one toil is 'idlewait' { n, bo }: it waits n ticks, then asks
+// for a think and keeps standing (the job is held, so the step bo survives in the saved job). The queued think ends
+// the expired idle job and thinks with the next step: 60, 120, 240, 480, then 600 ticks (BACKOFF, the cap). A job
+// ended any other way (an interrupt, a draft) thinks from the first step. Posting work (windex.workPosted: a
+// designation, a blueprint, a bill, a zone, a building finished, an item allowed) cuts every backed-off wait to at
+// most WORK.idleWaitTicks (staggered by id) and the next step to the first; a downed or bleeding colonist does the
+// same at the interrupt pass (care emergencies come before work).
+export const BACKOFF = Object.freeze([1, 2, 4, 8, 10]);   // x WORK.idleWaitTicks (60): 60, 120, 240, 480, 600
+export const backoffOn = (s) => (s.rules | 0) >= 2;
+const waitOf = (bo) => WORK.idleWaitTicks * BACKOFF[Math.min(bo, BACKOFF.length - 1)];
+registerToil('idlewait', (s, col, job, toil) => {
+  if (++job.work === toil.n) requestThink(s, col.id);
+  return RUN;
+});
+const idleWait = (job) => !!job && job.type === 'idle' && !!job.toils[0] && job.toils[0].t === 'idlewait';
+/** Cut a backed-off idle wait: it ends within WORK.idleWaitTicks (staggered by id), and the step starts again. */
+function wake(col, job) {
+  const tl = job.toils[0];
+  job.toils[0] = { ...tl, bo: -1 };   // the think after it is at the first step
+  if (job.work < tl.n) job.toils[0].n = Math.max(job.work + 1, Math.min(tl.n, job.work + 1 + (col.id % WORK.idleWaitTicks)));
+}
+setWorkPostedHook((s) => {
+  for (const c of s.col) { const j = c.job; if (idleWait(j) && (j.toils[0].bo | 0) > 0) wake(c, j); }
+});
 
 /** The 'think' tick system. */
 export function thinkTick(s) {
   const q = s.rt.thinkQ;
   const H = thinkHooks(), R = WORK.rethinkTicks;
+  const bo2 = backoffOn(s);
   // New or freed colonists that nobody queued (spawned by another system): cheap, id order.
   if (s.tick % R === 0) for (const c of s.col) if (!c.job && !c.drafted && !c.hp.dead) requestThink(s, c.id);
   // Interruptible jobs re-think every R ticks (staggered by id) when an urgent need calls (F's hook).
   const st2 = worldStage2();
-  if (H.interrupt || st2) {
+  let emerg = null;
+  if (H.interrupt || st2 || bo2) {
     for (const c of s.col) {
       const j = c.job;
       if (!j || j.forced || c.drafted || c.id % R !== s.tick % R) continue;
       if (H.interrupt && H.interrupt(s, c)) endJob(s, c, END.RETHINK);
       else if (st2 && fireInterrupts(s, c)) endJob(s, c, END.RETHINK);
+      else if (bo2 && idleWait(j) && (j.toils[0].bo | 0) > 0) {
+        if (emerg === null) emerg = careEmergency(s);
+        if (emerg) wake(c, j);
+      }
     }
   }
   let n = 0;
-  while (n < WORK.thinksPerTick && q.length) {
-    const c = colById(s, q.shift());
-    if (!c || c.job) continue;
-    n++;
-    think(s, c);
-  }
+  const prev = beginBoardScope();
+  try {
+    while (n < WORK.thinksPerTick && q.length) {
+      const c = colById(s, q.shift());
+      if (!c) continue;
+      let bo = 0;
+      if (c.job) {
+        // (rules 2) an idle wait that ran out: end it and think one step further on
+        if (!bo2 || !idleWait(c.job) || c.job.work < c.job.toils[0].n) continue;
+        bo = Math.max(0, Math.min((c.job.toils[0].bo | 0) + 1, BACKOFF.length - 1));
+        endJob(s, c, END.DONE);
+        if (q.length && q[q.length - 1] === c.id) q.pop();   // endJob queued it again: this think is that one
+      }
+      n++;
+      think(s, c, bo);
+    }
+  } finally { endBoardScope(prev); }
 }
 
 /** Try one giver: its candidates nearest-first; the first valid one whose claims are free starts. */
 export function tryGiver(s, col, g) {
+  // the job board (3.3 #2): a giver with nothing posted for anyone is skipped without a scan (same answer: false)
+  if (BOARD_ON && g.board && !g.board(s)) { thinkStats.skips++; return false; }
+  thinkStats.tries++;
   const prev = beginSpotScope();
   try { return tryGiverNow(s, col, g); } finally { endSpotScope(prev); }
 }
@@ -87,8 +139,9 @@ function startMade(s, col, made, id) {
 const STEPS = Object.freeze(['forced', 'urgent', 'schedule']);
 const HAUL_W = WORK_IDS.indexOf('haul');
 
-/** Choose a job for an idle colonist. @returns {boolean} true when a job started */
-export function think(s, col) {
+/** Choose a job for an idle colonist (bo: the idle backoff step at s.rules >= 2). @returns {boolean} true when a job started */
+export function think(s, col, bo = 0) {
+  thinkStats.thinks++;
   pruneUnreachable(s, col);
   if (col.drafted) return false;            // drafted colonists follow orders (F/H)
   const H = thinkHooks();
@@ -117,7 +170,8 @@ export function think(s, col) {
   }
   // 5: any need below the fallback line, then the idle wait
   if (H.fallback) { const r = H.fallback(s, col); if (r && r !== HOLD && startMade(s, col, r, 'fallback')) return true; }
-  beginJob(s, col, makeJob('idle', -1, [T.wait(WORK.idleWaitTicks)]));
+  if (backoffOn(s)) beginJob(s, col, makeJob('idle', -1, [{ t: 'idlewait', n: waitOf(bo), bo }]));
+  else beginJob(s, col, makeJob('idle', -1, [T.wait(WORK.idleWaitTicks)]));
   return false;
 }
 

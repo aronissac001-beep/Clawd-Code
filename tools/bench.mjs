@@ -42,6 +42,13 @@
 //           a fog front: per frame p95 of 100-frame batches < 0.02 ms, and 0 bytes of heap growth per frame over 6,000
 //           frames (gc then process.memoryUsage diff, net of the empty loop; under 4 B net a frame; the cleanest of up
 //           to 5 rounds); only when named
+//   sizes   (C2.0; EMBERCROWN-CITY.md 3.1, 3.3, 11) warm measurements for the Large and Huge holds, in one process:
+//           generateWorld3 at 128, 160 and 192 x 20 levels (one warm-up run, then the median of 5 seeds), snapshot and
+//           deflate of a founded hold at 40 and 200 people at each size (one warm-up, then the median of 5), the
+//           typed-array MB, and the midnight-system profile at 200 people on a 128 hold (3 midnights: every tick
+//           system and the end-of-tick passes, per-midnight ms). Writes tools/out/c2-sizes.json. Reports only (the
+//           C2.0 step sets the 3.1 and 11 rows from it); a Standard founding over 250 ms is listed as a warning
+//           (an R4 10 finding). Run it alone, with no other load; only when named
 //   Scenes may also be named with --scene=a,b.
 // Default: save tick trunc bot, plus maze from Stage 1b.
 import { syntheticColony } from './lib/synthetic.mjs';
@@ -336,6 +343,80 @@ if (scenes.includes('atmosframe')) {   // W5.9 (6.8): the director per frame, an
     if (!(r.p95Ms < 0.02)) fail(`atmosframe: ${k}: director ${r.p95Ms} ms per frame (p95 of 100-frame batches) >= 0.02 ms (6.8)`);
     if (!(r.bytesPerFrame < 4)) fail(`atmosframe: ${k}: ${r.bytesPerFrame} bytes per frame allocated by ATMOS.update (6.8: zero allocations per frame)`);
   }
+}
+
+if (scenes.includes('sizes')) {   // C2.0 (EMBERCROWN-CITY.md 3.1, 3.3, 11): warm founding, snapshot and midnight numbers
+  const [{ installSim, foundColony, FORTRESS_ZS }, { createColony }, G, { generateWorld3 }, P, I, { TICKS_PER_DAY }, { tickSystems }] = await Promise.all([
+    import('../js/game/core/setup.js'), import('../js/game/core/state.js'), import('../js/game/core/grid.js'), import('../js/game/world/mapgen3.js'),
+    import('../js/game/people/colonists.js'), import('../js/game/work/items.js'), import('../js/game/core/time.js'), import('../js/game/core/bus.js')]);
+  installSim({ stage: '2', reset: true, checks: false });
+  const SIZES = [128, 160, 192], D = 20, POPS = [40, 200], SEEDS = [11, 12, 13, 14, 15];
+  const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+  const r2 = (x) => +x.toFixed(2);
+  const typedMB = (s) => { let tb = 0; const walk = (o, dp) => { if (!o || dp > 2) return; if (ArrayBuffer.isView(o)) { tb += o.byteLength; return; } if (typeof o === 'object') for (const k of Object.keys(o)) walk(o[k], dp + 1); }; walk(s.L, 0); walk(s.rt, 0); return +(tb / 1048576).toFixed(1); };
+  // a founded hold grown to `pop` people (generated colonists at the Hearth, 12 meals each), then one game hour run
+  const populated = (w, pop, seed) => {
+    const s = foundColony({ seed: `BENCH-SIZES:${w}:${seed}`, name: 'Bench Hold', w, d: D });
+    const hb = s.bld[s.colony.hearth.id], zs = FORTRESS_ZS, spots = [];
+    for (let rr = 2; spots.length < 60 && rr < 16; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
+      const x = hb.x + dx, y = hb.y + dy; if (!G.inB(x, y)) continue;
+      const i = G.idx(x, y, zs); if (s.rt.walkCost[i] && s.rt.walkCost[i] < 15 && !s.L.plant[i] && s.rt.occ[i] < 0) spots.push([x, y]);
+    }
+    if (!spots.length) spots.push([hb.x, hb.y + 3]);
+    let k = 0;
+    while (s.col.filter((c) => !c.hp.dead).length < pop) { const c = P.generateColonist(s); const p = spots[k++ % spots.length]; P.spawnColonist(s, c, p[0], p[1]); c.z = zs; }
+    for (let m = 0; m < Math.ceil(pop * 12 / 50); m++) { const p = spots[m % spots.length]; I.spawn(s, 'meal', null, 1, 50, p[0], p[1], { z: zs }); }
+    for (let t = 0; t < TICKS_PER_DAY / 24; t++) tick(s);
+    return s;
+  };
+  const r = { note: 'warm: one warm-up run per measurement, then the median of 5 in this process (desktop Node ' + process.version + ')', gen: {}, snapshot: {}, midnight200: null };
+  for (const w of SIZES) {
+    const genOnce = (seed) => { const s = createColony(seed, { w, d: D, zS: FORTRESS_ZS, name: 'Bench Hold' }); const t0 = performance.now(); generateWorld3(s); return { ms: ms(t0), s }; };
+    genOnce(10);                                                          // warm-up (the JIT, the arrays of this size)
+    const t = SEEDS.map((sd) => genOnce(sd).ms);
+    const one = genOnce(SEEDS[0]).s;
+    r.gen[w] = { medianMs: Math.round(med(t)), minMs: Math.round(Math.min(...t)), maxMs: Math.round(Math.max(...t)), runsMs: t.map((x) => Math.round(x)), voxels: G.N, typedMB: typedMB(one) };
+    r.snapshot[w] = {};
+    for (const pop of POPS) {
+      const s = populated(w, pop, 1);
+      const snapT = [], defT = []; let blob = null, raw = 0;
+      for (let k = 0; k < 6; k++) {
+        let t0 = performance.now(); const snap = snapshot(s); const a = ms(t0); raw = snap.payload.length;
+        t0 = performance.now(); blob = await encodeBlob(snap.header, snap.payload, COMP.DEFLATE); const b = ms(t0);
+        if (k) { snapT.push(a); defT.push(b); }
+      }
+      r.snapshot[w][pop] = { people: s.col.filter((c) => !c.hp.dead).length, snapshotMedianMs: r2(med(snapT)), snapshotMaxMs: r2(Math.max(...snapT)), deflateMedianMs: r2(med(defT)), payloadKB: +(raw / 1024).toFixed(1), blobKB: +(blob.length / 1024).toFixed(1), typedMB: typedMB(s) };
+    }
+    console.error(`sizes: ${w} done (gen median ${r.gen[w].medianMs} ms)`);
+  }
+  // the midnight-system profile at 200 people (128): each tick system and the end-of-tick passes at 3 midnights
+  {
+    const s = populated(128, 200, 2);
+    const sys = tickSystems(), keep = sys.map((x) => x.fn), acc = sys.map(() => []);
+    const rows = [], totals = [], eots = [];
+    try {
+      for (let m = 0; m < 3; m++) {
+        while ((s.tick + 1) % TICKS_PER_DAY !== 0) tick(s);
+        const cur = sys.map(() => 0);
+        sys.forEach((x, k) => { const f = keep[k]; x.fn = (st) => { const a = performance.now(); f(st); cur[k] += performance.now() - a; }; });
+        const t0 = performance.now(); tick(s); const all = ms(t0);
+        sys.forEach((x, k) => { x.fn = keep[k]; acc[k].push(cur[k]); });
+        totals.push(all); eots.push(all - cur.reduce((a, b) => a + b, 0));
+      }
+    } finally { sys.forEach((x, k) => { x.fn = keep[k]; }); }
+    sys.forEach((x, k) => rows.push({ sys: `${x.slot}/${x.name}`, ms: acc[k].map(r2), medianMs: r2(med(acc[k])) }));
+    rows.push({ sys: 'endOfTick (all passes) and the tick loop', ms: eots.map(r2), medianMs: r2(med(eots)) });
+    rows.sort((a, b) => b.medianMs - a.medianMs);
+    const social = rows.filter((x) => /social/i.test(x.sys)).reduce((a, x) => a + x.medianMs, 0);
+    r.midnight200 = { size: 128, people: s.col.filter((c) => !c.hp.dead).length, day: Math.floor(s.tick / TICKS_PER_DAY), midnightsMs: totals.map(r2), medianMs: r2(med(totals)),
+      socialMedianMs: r2(social), otherMedianMs: r2(med(totals) - social), systems: rows.filter((x) => x.medianMs >= 0.05).slice(0, 20) };
+  }
+  out.scenes.sizes = r;
+  if (r.gen[128].medianMs > 250) out.warnings.push(`sizes: Standard (128) generateWorld3 warm median ${r.gen[128].medianMs} ms > 250 ms desktop (R4 10 founding row; an R4 10 finding for J)`);
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
+  writeFileSync(new URL('./out/c2-sizes.json', import.meta.url), JSON.stringify(r, null, 1) + '\n');
 }
 
 let hardFail = false;

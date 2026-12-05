@@ -21,7 +21,7 @@ import { layerOfStone, layerOfDepth, depositDef, stoneName } from '../../world/d
 import { WORK, T, makeJob, registerEffect, keyTile, keyId } from '../jobs.js';
 import { spawn, spawnAt, stackAt, stackLimit, canHold } from '../items.js';
 import { colTile } from '../reserve.js';
-import { collect, standSpot, openTarget, clearDesig } from '../windex.js';
+import { collect, standSpot, openTarget, clearDesig, postedIn } from '../windex.js';
 import { placePlannedSupport } from '../construct.js';
 import { workplaceGiver } from './craft.js';
 import { setMineTicks, setMineYield } from '../vdig.js';
@@ -50,6 +50,7 @@ const target = (s, col, i) => {
 
 export const MINE_GIVER = Object.freeze({
   id: 'mine', work: 'mine', order: 0,
+  board: (s) => postedIn(s.rt.idx.desig.mine) > 0,   // the job board (City C2.2): no Mine designation, no scan
   candidates(s, col, k) { const d = s.rt.idx.desig.mine; return collect(s, col, d, (i) => target(s, col, i), k); },
   valid(s, col, t) { return !!target(s, col, t.i) && mineAllowed(s, t.i); },
   make(s, col, t) {

@@ -17,7 +17,7 @@ import { TICKS_PER_MIN } from '../../core/time.js';
 import { floorIdOf } from '../../core/apply.js';
 import { setFloor } from '../../world/terrain.js';
 import { T, makeJob, registerEffect, keyTile, keyId } from '../jobs.js';
-import { collect, openTarget, distTo, reachableFrom, clearDesig } from '../windex.js';
+import { collect, openTarget, distTo, reachableFrom, clearDesig, postedIn } from '../windex.js';
 import { didDeed } from '../../people/coldeeds.js';
 
 export const STONE = Object.freeze({ smoothMin: 40, engraveMin: 90, smoothFloor: 'f_smooth', smoothFallback: 'f_flag', engravedFloor: 'f_engraved' });
@@ -43,6 +43,7 @@ const target = (s, col, i, ok) => {
 function giver({ id, work, desig, ok, min, sk, fx }) {
   return Object.freeze({
     id, work, order: 8,
+    board: (s) => postedIn(s.rt.idx.desig[desig]) > 0,   // the job board (City C2.2)
     candidates(s, col, k) { const d = s.rt.idx.desig[desig]; if (!d) return []; return collect(s, col, d, (i) => target(s, col, i, ok), k); },
     valid(s, col, t) { return !!target(s, col, t.i, ok); },
     make(s, col, t) { const key = keyTile(t.i); return { job: makeJob(id, key, [T.goto(t.i), T.work(min * TICKS_PER_MIN, { sk, fx, key })]), claims: [[key, 0]] }; },

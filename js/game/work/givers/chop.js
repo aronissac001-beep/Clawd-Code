@@ -9,7 +9,7 @@ import { fellPlant, chopWork } from '../../world/plants.js';
 import { T, makeJob, registerEffect, keyTile, keyId } from '../jobs.js';
 import { spawn, spawnAt } from '../items.js';
 import { def } from '../../core/content.js';
-import { collect, standSpot, openTarget, clearDesig } from '../windex.js';
+import { collect, standSpot, openTarget, clearDesig, postedIn } from '../windex.js';
 
 const target = (s, col, i) => {
   if (!(s.L.desig[i] & DESIG.CHOP) || !isTreeCode(s.L.plant[i]) || (s.L.desig[i] & DESIG.FORBID)) return null;
@@ -20,6 +20,7 @@ const target = (s, col, i) => {
 
 export const CHOP_GIVER = Object.freeze({
   id: 'chop', work: 'chop', order: 0,
+  board: (s) => postedIn(s.rt.idx.desig.chop) > 0,   // the job board (City C2.2): no Chop designation, no scan
   candidates(s, col, k) { const d = s.rt.idx.desig.chop; return collect(s, col, d, (i) => target(s, col, i), k); },
   valid(s, col, t) { return !!target(s, col, t.i); },
   make(s, col, t) {

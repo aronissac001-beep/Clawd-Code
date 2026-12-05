@@ -236,10 +236,10 @@ The player sees border changes on the World map marked with a small flag for a s
 |---|---|---|---|---|---|
 | Small 96 x 96 x 16 (W7.6) | 147 k | about 6 MB | <= 150 ms | < 5 ms | yes |
 | **Standard 128 x 128 x 20** | 328 k | 12.6 MB | <= 250 ms (R4 10) | < 10 ms (R3 6.5) | default |
-| Large 160 x 160 x 20 | 512 k | 19.7 MB | provisional <= 3 s, progress card | target < 10 ms (dirty clusters) | yes |
-| Huge 192 x 192 x 20 | 737 k | 28.3 MB | provisional <= 4.5 s, progress card | target < 10 ms (dirty clusters) | yes |
+| Large 160 x 160 x 20 | 512 k | 19.7 MB | <= 1 s (C2.0 warm desktop median 242-263 ms x 2.5, rounded up), chunked, progress card | target < 10 ms (C2.0 warm desktop at 200 people: 10.8 / 12.0 ms; dirty clusters) | yes |
+| Huge 192 x 192 x 20 | 737 k | 28.3 MB | <= 1.5 s (C2.0 warm desktop 391-416 ms), chunked, progress card | target < 10 ms (C2.0 warm desktop at 200 people: 10.8 / 12.0 ms; dirty clusters) | yes |
 
-**What is measured and what is not.** Typed-array sizes are exact. Everything else for 160 and 192 is a projection from one cold, single-run Node measurement taken under parallel load (`scale.md`, `out_*.json`): `generateWorld3` took 0.86-1.64 s at 128 and **2.97 s at 192** desktop, and `snapshot` took 29-41 ms at 128-192 desktop at 40-200 people. These are far above the R4 founding row (41 ms measured for the prototype mapgen on the owner's phone, R3 6.0) and the R3 snapshot row, so either today's `mapgen3` is much heavier than the prototype or the cold, loaded runs inflate it. **C2.0** (below) measures both warm (median of 5, one process) at 128, 160 and 192 before any number in this table or in 11 is final. Chunking spreads founding over frames; it does not shorten it. The provisional Large and Huge founding rows are the measured desktop time x 1.5 (A15 at x2.5, less the warm-run gain); if C2.0 shows Standard already over 250 ms, that is reported to J as an R4 10 finding, not hidden here.
+**What is measured and what is not.** Typed-array sizes are exact. Everything else for 160 and 192 is a projection from one cold, single-run Node measurement taken under parallel load (`scale.md`, `out_*.json`): `generateWorld3` took 0.86-1.64 s at 128 and **2.97 s at 192** desktop, and `snapshot` took 29-41 ms at 128-192 desktop at 40-200 people. These are far above the R4 founding row (41 ms measured for the prototype mapgen on the owner's phone, R3 6.0) and the R3 snapshot row, so either today's `mapgen3` is much heavier than the prototype or the cold, loaded runs inflate it. **C2.0** (below) measures both warm (median of 5, one process) at 128, 160 and 192 before any number in this table or in 11 is final. Chunking spreads founding over frames; it does not shorten it. The provisional Large and Huge founding rows are the measured desktop time x 1.5 (A15 at x2.5, less the warm-run gain); if C2.0 shows Standard already over 250 ms, that is reported to J as an R4 10 finding, not hidden here. **C2.0 (warm, median of 5, one process; tools/out/c2-sizes.json):** generateWorld3 201-260 ms at 128, 242-263 ms at 160, 391-416 ms at 192 desktop; snapshot 10.3 / 10.8 / 12.0 ms at 200 people (5-10 ms at 40), deflate 4-8 ms, blob 33-38 KB. Standard sits at the 250 ms row on desktop (about 500-650 ms on an A15): reported to J as an R4 10 finding.
 
 - 224 and larger are refused: `INDEX_SPAN` is 1e6 and the gain over districts is small. Depth stays 20 (open question Q12).
 - The size is chosen on the region card ("Hold size: Standard / Large / Huge"), with a line on memory and founding time. A hold never changes size.
@@ -869,7 +869,7 @@ Fixtures: W7's `v5-w7-day120`, `v5-w7-siege` and `v5-w7-noworld` (taken in C1.1)
 | Item | Budget (A15) | Desktop gate | Notes |
 |---|---|---|---|
 | Sim per frame at 3x, 200 people | <= 4 ms (2 ticks a frame when busy) | hard: tick mean < 0.8 ms, p95 < 1.8 ms; stretch: < 0.55 / 1.2 ms (`pop200`, 128 and 192) | today 2.43 ms mean; projection 0.75-0.8 ms (3.3); over 4 ms, auto 2 ticks a frame ("3x (busy)") |
-| Midnight tick, 200 people | <= 20 ms | < 8 ms | today 345 ms desktop (317 social + 28 other); needs 3.3 #1 and #1b |
+| Midnight tick, 200 people | <= 20 ms | < 8 ms | C2.0 warm: 384-427 ms desktop at 200 (social 361-391, other 14-28: perks-earn 7.7, blight 5.4, mood 4.6, fog 4.4); needs 3.3 #1 and #1b |
 | Arrivals planner | <= 2 ms, once a season | < 0.8 ms | <= 16 civs, cached travel fields |
 | Host tokens on the World map | <= 0.2 ms a frame | | drawn only while the World tab is open |
 | Circles daily step | <= 1.2 ms at 200 people | < 0.5 ms | ties, power, standing |
@@ -877,8 +877,8 @@ Fixtures: W7's `v5-w7-day120`, `v5-w7-siege` and `v5-w7-noworld` (taken in C1.1)
 | Abstract districts | <= 0.5 ms per game hour for 5 districts | < 0.25 ms | 20-50 µs each desktop |
 | District switch | <= 600 ms behind the travel card (estimate) | < 250 ms | not measured: load 150-400 ms is an estimate from inflate (3 ms on the owner's phone) + `initRuntime` + region labels; C7.3 measures it first and amends this row |
 | Power network rebuild | <= 1 ms at 1,000 parts | < 0.4 ms | on change only |
-| Founding Large / Huge | provisional <= 3 s / 4.5 s, chunked, no frame > 50 ms | set by C2.0 (cold single run today: 2.97 s at 192) | progress card; 3.1 |
-| Snapshot | <= 10 ms at 192 | < 4 ms | today 29-41 ms desktop at 128-192 (cold, loaded); dirty-cluster bitmap + compact colonists; C2.0 re-measures warm |
+| Founding Large / Huge | <= 1 s / 1.5 s, chunked, no frame > 50 ms | warm median < 400 / < 600 ms (C2.0: 242-263 / 391-416 ms) | progress card; 3.1 |
+| Snapshot | <= 10 ms at 192 | < 4 ms | C2.0 warm desktop at 200 people: 10.3 / 10.8 / 12.0 ms at 128 / 160 / 192 (cold was 29-41 ms); dirty-cluster bitmap + compact colonists still needed for < 4 ms |
 | Typed arrays | 24 MB (Standard, Large); 32 MB (Huge) | | amends R3 6.1 |
 | Portrait cache | <= 5 MB at 200 people | | LRU past 120 |
 | Slot blob, 200 people, day 300 | < 150 KB | | deflate |

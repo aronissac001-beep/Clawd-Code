@@ -75,8 +75,9 @@ function onDesignated(s, i, before, after) {
   for (const [name, bit] of DESIG_INDEX) {
     if ((before & bit) === (after & bit)) continue;
     const list = d[name][clusterOf(i)];
-    if (after & bit) sortedInsert(list, i); else sortedRemove(list, i);
+    if (after & bit) { if (sortedInsert(list, i)) bump(d[name], 1); } else if (sortedRemove(list, i)) bump(d[name], -1);
   }
+  if (after & ~before) workPosted(s);
 }
 /** E's designation write (a mined tile, a felled tree): writes the layer and tells BUS.designated. */
 export function setDesig(s, i, v) {
@@ -118,7 +119,7 @@ export function refreshBuildingIndex(s, b, gone = false) {
   else if (!gone && isPlace(b)) ix.places = [b.id];
   if (Array.isArray(ix.frames) && ix.frames.length === CLUSTERS) {
     const list = ix.frames[clusterOf(idx(b.x, b.y, b.z | 0))];
-    if (!gone && isFrame(b)) sortedInsert(list, b.id); else sortedRemove(list, b.id);
+    if (!gone && isFrame(b)) { if (sortedInsert(list, b.id)) bump(ix.frames, 1); } else if (sortedRemove(list, b.id)) bump(ix.frames, -1);
   }
   if (Array.isArray(ix.bills)) {
     if (!gone && hasBills(b)) sortedInsert(ix.bills, b.id); else sortedRemove(ix.bills, b.id);
@@ -140,7 +141,7 @@ function onZoned(s, z, tiles) {
   if (!Array.isArray(p) || p.length !== CLUSTERS) return;
   for (const i of tiles) {
     const list = p[clusterOf(i)];
-    if (zoneType(s, s.L.zone[i]) === 'grow') sortedInsert(list, i); else sortedRemove(list, i);
+    if (zoneType(s, s.L.zone[i]) === 'grow') { if (sortedInsert(list, i)) bump(p, 1); } else if (sortedRemove(list, i)) bump(p, -1);
   }
 }
 
@@ -158,10 +159,59 @@ export function installIndexHooks() {
   add(BUS.removed, onRemoved);
   add(BUS.billsChanged, onBillsChanged);
   add(BUS.zoned, onZoned);
+  add(BUS.zoned, onPostZoned);
+  add(BUS.zoneCfg, onPostAny);
+  add(BUS.built, onPostAny);
+  add(BUS.forbidden, onPostForbid);
 }
-function onPlaced(s, b) { refreshBuildingIndex(s, b); }
+function onPlaced(s, b) { refreshBuildingIndex(s, b); workPosted(s); }
 function onRemoved(s, b) { refreshBuildingIndex(s, b, true); }
-function onBillsChanged(s, b) { refreshBuildingIndex(s, b); }
+function onBillsChanged(s, b) { refreshBuildingIndex(s, b); workPosted(s); }
+function onPostZoned(s, z, tiles) { if (z && tiles && tiles.length) workPosted(s); }
+function onPostAny(s) { workPosted(s); }
+function onPostForbid(s, kind, id, on) { if (!on) workPosted(s); }
+
+// ---- The job board (City C2.2, EMBERCROWN-CITY.md 3.3 #2 and #3) -----------------------------------------
+// Posted work per giver: a giver may name board(s) -> false when it can certainly give no job to anyone now (its
+// candidates would be empty for every colonist); think.js then skips it in O(1) without a candidate scan. The counts
+// of the cluster indexes (designations, frames, grow tiles) are kept here, exact: a list of lists counted once when
+// first asked (a rebuilt index is a new array, so a new key) and moved by the same inserts and removes that change it.
+// Nothing of it is saved and it never changes an answer, only skips scans that would find nothing (hash identical).
+const COUNTS = new WeakMap();
+/** Entries in an index (a CLUSTERS list of sorted lists, or a flat id list); 0 for none. */
+export function postedIn(lists) {
+  if (!lists || typeof lists !== 'object') return 0;
+  let n = COUNTS.get(lists);
+  if (n === undefined) {
+    n = 0;
+    for (let c = 0; c < lists.length; c++) { const a = lists[c]; if (Array.isArray(a)) n += a.length; else if (typeof a === 'number') n++; }
+    COUNTS.set(lists, n);
+  }
+  return n;
+}
+function bump(lists, d) { const n = COUNTS.get(lists); if (n !== undefined) COUNTS.set(lists, n + d); }
+
+// A board answer that reads only state the think slot never writes (colonists' health, needs and breaks; the
+// stores) may be kept for the rest of one think slot (think.js opens the scope after its interrupt pass, so the
+// answers are the same as asked fresh at every think of that slot). Outside a scope it is asked every time.
+let boardMemo = null;
+export function beginBoardScope() { const prev = boardMemo; boardMemo = new Map(); return prev; }
+export function endBoardScope(prev) { boardMemo = prev; }
+/** fn(s) once per think slot (key: a constant string per question). */
+export function boardOnce(s, key, fn) {
+  if (!boardMemo) return fn(s);
+  let v = boardMemo.get(key);
+  if (v === undefined) { v = !!fn(s); boardMemo.set(key, v); }
+  return v;
+}
+
+// Idle backoff (3.3 #3, s.rules >= 2): an idle colonist waits 60, 120, 240, 480, then 600 ticks between thinks
+// (think.js); posting work resets them all: every backed-off idle wait ends within WORK.idleWaitTicks (staggered by
+// id) and starts again from the first step. Only saved job fields are read and written, so a reload is identical.
+let postHook = null;
+/** think.js installs the reset (kept here so the index hooks above can call it without an import cycle). */
+export function setWorkPostedHook(fn) { postHook = fn; }
+export function workPosted(s) { if (postHook && s && (s.rules | 0) >= 2) postHook(s); }
 
 // ---- Ring search over clusters ---------------------------------------------------------------------
 /**
