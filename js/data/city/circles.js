@@ -57,7 +57,7 @@ export const WHAT_TOKENS = Object.freeze({ build: ['need'], law: ['lean'], offic
 /** Numbers for the circle logic (5.1-5.6). Days are game days. */
 export const RULES = Object.freeze({
   maxTies: 3,                    // ties a colonist keeps [circle, strength 1-3]
-  dissolveDays: 112,             // a circle below its forming size this long dissolves (a year)
+  dissolveDays: 40,              // a circle below its forming size this long dissolves (a year)
   weights: Object.freeze({ adult: 1, office: 3, artifact: 2, child: 0 }),   // power per tie strength
   standingMin: -100, standingMax: 100,
   driftPct: 10,                  // standing drifts this share toward 0 each season
@@ -70,7 +70,7 @@ export const RULES = Object.freeze({
   seats: Object.freeze([[30, 12], [90, 24], [180, 36]]),                  // [adults, seats]
   aggrievedNoPct: 50,            // an aggrieved circle votes against the hold's proposals half again as often
   majorityPct: 50, twoThirdsPct: 67,
-  failedLawWaitDays: 28,         // a failed law cannot be proposed again for a season
+  failedLawWaitDays: 10,         // a failed law cannot be proposed again for a season
   quellUnrest: -20, quellStanding: -30,
   speechDays: 1,
   secedeMaxPct: 25,

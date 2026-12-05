@@ -145,6 +145,8 @@ const FILES = [
   './js/game/animals/spawn.js',
   './js/game/animals/tame.js',
   './js/game/animals/wild.js',
+  './js/game/city/circles.js',
+  './js/game/city/index.js',
   './js/game/colony/caravans.js',
   './js/game/colony/chronicle.js',
   './js/game/colony/deeds.js',
