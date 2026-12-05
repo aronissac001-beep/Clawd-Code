@@ -27,7 +27,7 @@ import { LEGACY_SOURCES } from '../../js/data/arrivals.js';
 import * as FLAGS from '../../js/game/core/flags.js';
 
 const HOUR = 600, DAY = 14400, SEASON = 10 * DAY, MOOD_FIX = MOOD_MAX / 100;
-const ON = { flags: { ARRIVALS: true } };
+const ON = { flags: { ARRIVALS: true, TAVERN: false } };   // T.6: the 'tav' row (migrate-tav.test.mjs) kept out of these
 const NAMES = ['v5-w7-day120', 'v5-w7-siege', 'v5-w7-noworld'];
 const FIX = new URL('../fixtures/', import.meta.url);
 const CIV_HOSTS = new Set(['thieves', 'raid', 'siege', 'great_siege']);
@@ -87,14 +87,14 @@ const RUNS = Object.fromEntries(NAMES.filter(has).map((n) => { const p = cont(n)
 
 // ---- in-process checks -------------------------------------------------------------------------------------------
 test('the list: realm.tv then st.v, both behind ARRIVALS (on since C1.9), then rules behind SCALE2 (on since C2.10)', () => {
-  assert.deepEqual(subMigrations().map((m) => [m.id, m.flag]), [['realm.tv', 'ARRIVALS'], ['st.v', 'ARRIVALS'], ['rules', 'SCALE2']]);
+  assert.deepEqual(subMigrations().filter((m) => m.flag === 'ARRIVALS' || m.flag === 'SCALE2').map((m) => [m.id, m.flag]), [['realm.tv', 'ARRIVALS'], ['st.v', 'ARRIVALS'], ['rules', 'SCALE2']]);
   assert.equal(FLAGS.ARRIVALS, true, 'ARRIVALS is on since C1.9');
 });
 
 for (const name of NAMES) {
   test(`${name}: off changes nothing; on migrates once, leaves the layers alone, and is idempotent`, async () => {
     const s = await load(name), h0 = stateHash(s), L0 = layerHashes(s);
-    assert.deepEqual(runSubMigrations(s, { flags: { ARRIVALS: false, SCALE2: false } }), [], 'flags off: no row runs');
+    assert.deepEqual(runSubMigrations(s, { flags: { ARRIVALS: false, SCALE2: false, TAVERN: false } }), [], 'flags off: no row runs');
     assert.equal(stateHash(s), h0, 'flag off: the legacy hash holds');
     const got = runSubMigrations(s, ON);
     assert.deepEqual(got, s.realm ? ['realm.tv', 'st.v', 'rules'] : ['st.v', 'rules']);   // C2.10: rules 1 -> 2 at the next dawn (s.rulesAt)
@@ -229,7 +229,7 @@ test('determinism in Chromium (stand-in for WebKit): noworld migrated + 1 h hash
       inst({ stage: '2' });
       const bytes = new Uint8Array(await (await fetch(base + 'tools/fixtures/v5-w7-noworld.ecsave')).arrayBuffer());
       const x = await lb(bytes);
-      ST.runSubMigrations(x, { flags: { ARRIVALS: true } });
+      ST.runSubMigrations(x, { flags: { ARRIVALS: true, TAVERN: false } });
       const end = x.tick + 600;
       while (x.tick < end) tk(x);
       return ST.stateHash(x);

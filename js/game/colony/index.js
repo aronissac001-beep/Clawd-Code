@@ -31,6 +31,7 @@ import { installNews } from './news.js';
 import { installFestivals } from './festivals.js';
 // Stage T (docs/TAVERN.md): the tavern location (T.2), performances and works (T.3)
 import { installTavern } from './tavern.js';
+import './migrate-tav.js';   // registers the 'tav' sub-record migration (old taverns convert, T.6; flag TAVERN)
 import { performSystem } from '../people/perform.js';
 import { worksSeason } from './works.js';
 import { TICKS_PER_DAY, DAYS_PER_SEASON, dayOf } from '../core/time.js';

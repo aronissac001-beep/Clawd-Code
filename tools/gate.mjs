@@ -39,13 +39,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.split('=')[1] : d; };
 const has = (f) => process.argv.includes(f);
 // W0-W7 (EMBERCROWN-WORLD.md 12.1, G31) come after Z3
-// C1-C10 (EMBERCROWN-CITY.md 12.1, H33; step C1.1) come after W7
-const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', '3'];
+// C1-C10 (EMBERCROWN-CITY.md 12.1, H33; step C1.1) come after W7; T (docs/TAVERN.md 7, the tavern; T.6) after C2
+const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', '3'];
 const stage = arg('stage', '2.9');    // the current stage (14.8; EMBERCROWN-FORTRESS.md 8.2); pass --stage=2, 1b, 1a or 0 for the earlier sets
 if (!STAGES.includes(stage)) { console.error(`gate: unknown stage ${stage} (${STAGES.join(', ')})`); process.exit(2); }
 const atLeast = (s) => STAGES.indexOf(stage) >= STAGES.indexOf(s);
 // Stage 2.9 ships on the Stage 2 engine: tools that take a sim stage get '2'
-const simStage = stage === '2.9' || /^[zwc]\d+$/.test(stage) ? '2' : stage;
+const simStage = stage === '2.9' || stage === 't' || /^[zwc]\d+$/.test(stage) ? '2' : stage;
 const browser = arg('browser', 'webkit');
 const noBrowser = has('--no-browser');
 const strict = has('--strict');
@@ -230,6 +230,19 @@ const CHECKS = [
   { name: 'Large and Huge founding (160 and 192, C2.7)', starts: 'c2', file: 'tools/check-mapgen.mjs', args: ['--sizes=160,192'], timeout: 3600000 },
   { name: 'Phone UI (People and squads at 200, C2.9)', starts: 'c2', file: 'tools/ui-phone.mjs', args: ['--flows=pop200', `--browser=${browser}`], browser: true },
   { name: `C2 soak (${quick ? '150 people x 30 days, short' : '150 people x 300 days'})`, starts: 'c2', file: 'tools/gate.mjs', args: ['--c2-soak', `--days=${quick ? 30 : 300}`], bg: true, timeout: 7200000 },
+  // Stage T gate (docs/TAVERN.md 7, T.6): TAVERN is on (js/game/core/flags.js): the tavern rows of js/data open, and the
+  // loader converts an old hold's tavern halls into locations (colony/migrate-tav.js, the 'tav' sub-record migration).
+  // The T unit tests (tavern, perform, joy, guests, justice, arrivals) run in the Unit tests row; here the flag, the old
+  // taverns on the save fixtures (the three W7 ones and v6-t-tavern: 1 location per hall, guests bound, no letter lost; no
+  // hall: untouched), the T.5 phone flows and render scene, and the tavern soak. T re-baselines the legacy hashes once:
+  // from t the legacy row plays bot v4 with the tavern policy (colonybot.mjs makeTavernBot), continues v6-t-tavern too,
+  // and holds to baseline-t.json; it also holds every bot checkpoint before the seed's tavern opened, and every fixture
+  // with no tavern hall, to the C stage baseline (holds with no tavern room hash as before)
+  { name: 'TAVERN on (T.6)', starts: 't', fn: () => flagRow('TAVERN', 'the tavern: locations, keepers, kegs, performances and works, guests from the roads, old taverns converted', 'A flips it in T.6') },
+  { name: 'Old taverns convert (W7 fixtures, v6-t-tavern, T.6)', starts: 't', node: ['--test', 'tools/tests/migrate-tav.test.mjs'] },
+  { name: 'Phone UI (tavern sheet, requests, posts, T.5)', starts: 't', file: 'tools/ui-phone.mjs', args: ['--flows=tavern', `--browser=${browser}`], browser: true },
+  { name: 'Render (tavern parts and poses, T.5)', starts: 't', file: 'tools/render-check.mjs', args: ['--scene=tavern', `--browser=${browser}`], browser: true },
+  { name: `Tavern soak (bot v4 + tavern policy, ${quick ? 2 : 5} realm holds x ${quick ? 30 : 300} days)`, starts: 't', file: 'tools/gate.mjs', args: ['--t-soak', `--seeds=${quick ? '1-2' : '1-5'}`, `--days=${quick ? 30 : 300}`, '--jobs=3'], bg: true, startAfter: 'Legacy hashes (bot v4 seeds 1-5, W0 fixtures)', timeout: 7200000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -325,7 +338,11 @@ const W0_FIXTURES = ['v4-z3-day120', 'v4-z3-flood', 'v4-z3-beast'];
 const W7_FIXTURES = ['v5-w7-day120', 'v5-w7-siege', 'v5-w7-noworld'];
 // C2.10: from c2 the 150-person soak hold (state v6, s.rules 2) is continued too, as a W7 fixture is (continueFixture)
 const C2_FIXTURES = ['v6-c2-pop150'];
-const legacyFixtures = () => (atLeast('c2') ? W0_FIXTURES.concat(W7_FIXTURES, C2_FIXTURES) : atLeast('w7') ? W0_FIXTURES.concat(W7_FIXTURES) : W0_FIXTURES);
+// T.6: v6-t-tavern (a v0.5.1 hold, state v5 despite the name, with a tavern hall, its guests and a pending petition; made by the
+// pre-T tree with TAVERN off) joins the legacy run from t, continued as the W7 fixtures are (through the loader's sub-record migrations)
+const T_FIXTURES = ['v6-t-tavern'];
+const legacyFixtures = () => (atLeast('t') ? W0_FIXTURES.concat(W7_FIXTURES, C2_FIXTURES, T_FIXTURES)
+  : atLeast('c2') ? W0_FIXTURES.concat(W7_FIXTURES, C2_FIXTURES) : atLeast('w7') ? W0_FIXTURES.concat(W7_FIXTURES) : W0_FIXTURES);
 /**
  * A fixture continued as a player's reload would (capture-fixture.mjs continueBlob), for a realm hold too: an EC3 blob
  * with its realm record embedded (flags bit 1, as a dawn backup or an export) gets the decoded record as s.rt.realm after
@@ -367,6 +384,7 @@ async function continueFixture(bytes) {
 // `node tools/gate.mjs --legacy --stage=c1 --write-baseline`). The bot seeds stay realm-less bot v4 holds founded by
 // createColony (st.v 1, the storyteller path kept for the legacy rule); the W0 fixtures are continued as before.
 const ARRIVALS_OPEN = () => atLeast('c1');
+const TAV_OPEN = () => atLeast('t');
 const baselineFile = (st) => join(ROOT, 'tools/out', `baseline-${st}.json`);
 /** The latest baseline at or before this stage (a re-baselining step writes baseline-wN.json). */
 function latestBaseline() {
@@ -388,11 +406,14 @@ async function legacySeed(seed, days) {
   const [{ runBot4 }, { stateHash }] = await Promise.all([import('./lib/bot4.mjs'), import('../js/game/core/state.js')]);
   const marks = new Set(CHECK_DAYS.filter((d) => d <= days).concat([days]));
   const hashes = {};
-  const r = await runBot4({ seed, days, onDay: (s, d) => { if (marks.has(d)) hashes[d] = stateHash(s); } });
+  // T.6: from t the seeds play the tavern policy too; tavDay: the first checkpoint day the hold kept a tavern record
+  const tb = TAV_OPEN() ? await (await import('./colonybot.mjs')).makeTavernBot() : null;
+  let tavDay = null;
+  const r = await runBot4({ seed, days, onTick: tb ? (s) => tb.onTick(s) : null, onDay: (s, d) => { if (tavDay === null && s.colony.tav) tavDay = d; if (marks.has(d)) hashes[d] = stateHash(s); } });
   const m = r.metrics, ser = (m.series || []).filter((x) => x.tickP95 !== undefined), f = (r.z2 && r.z2.report && r.z2.report.first) || {};
   const err = m.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
   return {
-    seed, days, hash: r.hash, hashes, ms: r.ms, errors: err,
+    seed, days, hash: r.hash, hashes, tavDay, ms: r.ms, errors: err,
     alive: m.colonists.alive, total: m.colonists.total, peak: m.colonists.peak, fallen: r.s.colony.fallen === true, deathCauses: m.deathCauses,
     hamletDay: m.hamletDay ?? null, villageDay: m.villageDay ?? null, thaneDay: f.thane ?? null, lordDay: f.lord ?? null,
     idleWork: m.idle ? m.idle.work : null, idle10: m.idle10 ?? null,
@@ -405,6 +426,12 @@ async function legacySeed(seed, days) {
 // any game module loads (the data registry is built at import): the seed children by --import, the fixtures here.
 const PEOPLES_URL = '?peoples=1';
 const PEOPLES_ARGV = () => (atLeast('w4') ? ['--import', `data:text/javascript,globalThis.location={search:${JSON.stringify(PEOPLES_URL)}}`] : []);
+/** T.6: does the fixture's hold have a tavern hall (or a tavern record) once loaded? */
+async function fixtureHasTavern(bytes) {
+  const [{ loadBlob }, { hallsOf }] = await Promise.all([import('../js/game/save/colonysave.js'), import('../js/game/colony/visitors.js')]);
+  const s = await loadBlob(bytes);
+  return !!(s.colony && s.colony.tav) || hallsOf(s).some((h) => h.id === 'tavern');
+}
 async function legacyMain() {
   if (atLeast('w4') && !globalThis.location) globalThis.location = { search: PEOPLES_URL };
   const one = arg('legacy-seed', null);
@@ -434,8 +461,8 @@ async function legacyMain() {
     const f = join(ROOT, 'tools/fixtures', `${n}.ecsave`);
     if (!existsSync(f)) { fixtures[n] = { missing: true }; continue; }
     const b = new Uint8Array(readFileSync(f));
-    const c = W7_FIXTURES.includes(n) || C2_FIXTURES.includes(n) ? await continueFixture(b) : await continueBlob(b, { days2: true });
-    fixtures[n] = { day: c.day.hash, day2: c.day2.hash, reloadSame: c.checks.reloadAtHourSameDay2Hash };
+    const c = W7_FIXTURES.includes(n) || C2_FIXTURES.includes(n) || T_FIXTURES.includes(n) ? await continueFixture(b) : await continueBlob(b, { days2: true });
+    fixtures[n] = { day: c.day.hash, day2: c.day2.hash, reloadSame: c.checks.reloadAtHourSameDay2Hash, ...(TAV_OPEN() ? { tav: await fixtureHasTavern(b) } : {}) };
   }
   await pool;
   const mean = (k) => { const v = results.map((r) => r[k]).filter((x) => typeof x === 'number'); return v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(3) : null; };
@@ -455,6 +482,22 @@ async function legacyMain() {
   const bad = results.filter((r) => r.failed || (r.errors && r.errors.length)).map((r) => `seed ${r.seed}: ${r.failed || r.errors.join('; ')}`);
   if (reportOnly) { console.log(`legacy report: ${relOf(outF)} (${commit}; ${seeds.length} seeds x ${days} days)${bad.length ? `; ${bad.join(' | ')}` : ''}`); if (results.some((r) => r.failed)) process.exitCode = 1; return; }
   for (const [n, f] of Object.entries(fixtures)) if (f.missing) bad.push(`${n}: fixture missing`); else if (!f.reloadSame) bad.push(`${n}: a reload at +1 h changes the 2-day hash`);
+  // T.6: holds with no tavern hash as before: each fixture with no tavern hall, and each seed's checkpoints before its
+  // tavern opened, against the latest C stage baseline (baseline-c2.json, else baseline-c1.json)
+  if (TAV_OPEN()) {
+    const cb = ['c2', 'c1'].map((st) => ({ st, f: baselineFile(st) })).find((x) => existsSync(x.f));
+    if (!cb) bad.push('no tools/out/baseline-c2.json or baseline-c1.json for the no-tavern rows');
+    else {
+      const B = JSON.parse(readFileSync(cb.f, 'utf8')), nt = [];
+      let n = 0;
+      for (const [fx, f] of Object.entries(fixtures)) { const was = (B.fixtures || {})[fx]; if (f.missing || f.tav !== false || !was) continue; n++; if (f.day !== was.day || f.day2 !== was.day2) nt.push(`${fx} (no tavern hall): day ${f.day} day2 ${f.day2} (baseline-${cb.st} ${was.day} ${was.day2})`); }
+      for (const r of results) for (const [d, h] of Object.entries((B.bot || {})[r.seed] || {})) { if (r.failed || (r.tavDay !== null && +d >= r.tavDay)) continue; n++; if (r.hashes[d] !== h) nt.push(`seed ${r.seed} day ${d} (no tavern yet): ${r.hashes[d]} (baseline-${cb.st} ${h})`); }
+      report.noTavern = { against: cb.st, checked: n, differ: nt };
+      console.log(`legacy hashes, no tavern: ${nt.length ? `FAIL ${nt.length} of ${n} differ from` : `${n} hashes identical to`} baseline-${cb.st} (fixtures with no tavern hall; seed checkpoints before the tavern opened: ${results.map((r) => `${r.seed}@${r.tavDay ?? '-'}`).join(', ')})`);
+      bad.push(...nt);
+      writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
+    }
+  }
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
     const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
@@ -652,6 +695,78 @@ if (has('--c2-soak')) { await c2SoakMain(); process.exit(process.exitCode || 0);
 
 if (arg('w6-one', null) !== null) { console.log(JSON.stringify(await w6One(+arg('w6-one', '1'), +arg('days', String(W6_ROWS.days))))); process.exit(0); }
 if (has('--w6-soak')) { await w6Soak(); process.exit(process.exitCode || 0); }
+
+// ---- Stage T (docs/TAVERN.md 7, T.6): the tavern soak ------------------------------------------------------------------
+// Bot v4 with the tavern policy (colonybot.mjs makeTavernBot) in the W6 soak's realm holds (w6Pick), founded under the
+// arrivals rules as a new hold is (st.v 2, realm.tv 2), TAVERN on, 300 days, 3 at a time. Rows (T.6 oracle): >= 3 named
+// works (the best hold); a Wayhouse by day 200 on 3 of 5 holds; brawls < 1 a week (every hold); the 6 budget rows of
+// TAVERN.md 6 held as the soak can read them: tick p95 < 1.2 ms (the location step, hourly checks and the guest rows
+// are inside it), save < 150 KB, every save reloads to its hash, runs clean. The design's soak is at 150 people (C2's
+// Large holds); bot v4 keeps POP_CAP4 (20), so this tree reports the peak it reached.
+const T_ROWS = Object.freeze({ seeds: 5, days: 300, works: 3, wayBy: 200, wayOf: 3, brawlsWeek: 1, saveKB: 150, tickP95: 1.2 });
+async function tOne(wseed, days) {
+  const p = await w6Pick(wseed);
+  if (!p) return { wseed, days, failed: 'no embarkable region with a caravan source' };
+  const [{ runBot4Realm, makeTavernBot, tavernCounts }, { saveBlob, loadBlob }, { stateHash }] = await Promise.all([import('./colonybot.mjs'), import('../js/game/save/colonysave.js'), import('../js/game/core/state.js')]);
+  const bot = await makeTavernBot();
+  let wayDay = null, guestsMax = 0;
+  const onDay = (s, d) => { const c = tavernCounts(s); if (wayDay === null && c.tier >= 1) wayDay = d; if (c.guests > guestsMax) guestsMax = c.guests; };
+  const r = await runBot4Realm({ wseed, rx: p.rx, ry: p.ry, days, record: true, arrivals: true, onDay, onTick: (s) => bot.onTick(s) });
+  const s = r.s, m = r.metrics, ser = (m.series || []).filter((x) => typeof x.tickP95 === 'number');
+  const errors = m.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
+  let blobKB = null, reload = null;
+  try { const b = await saveBlob(s); blobKB = +(b.length / 1024).toFixed(1); const s2 = await loadBlob(b); reload = stateHash(s2) === stateHash(s) ? true : 'hash differs'; } catch (e) { reload = `error ${e.message}`; }
+  const c = tavernCounts(s);
+  return { wseed, rx: p.rx, ry: p.ry, biome: p.biome, days, hash: r.hash, ms: r.ms, errors, blobKB, reload, alive: m.colonists.alive, total: m.colonists.total, peak: m.colonists.peak,
+    fallen: s.colony.fallen === true, tickP95: ser.length ? ser[ser.length - 1].tickP95 : null, tickP95Worst: Math.max(0, ...ser.map((x) => x.tickP95)),
+    tav: { ...c, wayDay, guestsMax, defined: bot.X.defined, placed: bot.X.placed, rented: bot.X.rented, answered: bot.X.answered, refused: bot.X.refused, refusedBy: bot.X.refusedBy, brawlsWeek: +((c.brawls * 7) / days).toFixed(3) } };
+}
+async function tSoak() {
+  const span = (a) => { const [x, y] = a.split('-').map(Number); return y ? Array.from({ length: y - x + 1 }, (_, k) => x + k) : [x]; };
+  const seeds = span(arg('seeds', `1-${T_ROWS.seeds}`)), days = +arg('days', T_ROWS.days), jobs = +arg('jobs', '3'), t0 = Date.now();
+  const results = new Array(seeds.length);
+  let next = 0;
+  const worker = async () => { while (next < seeds.length) { const k = next++; results[k] = await new Promise((res) => {
+    const ch = spawn(process.execPath, [fileURLToPath(import.meta.url), `--t-one=${seeds[k]}`, `--days=${days}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '', errt = ''; ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { errt += d; });
+    ch.on('exit', (code) => { try { res(JSON.parse(out.trim().split('\n').pop())); } catch (_) { res({ wseed: seeds[k], days, failed: `exit ${code}: ${errt.slice(-400)}` }); } });
+  }); } };
+  await Promise.all(Array.from({ length: Math.min(jobs, seeds.length) }, worker));
+  const okr = results.filter((r) => !r.failed), full = days >= T_ROWS.days;
+  const bad = [];
+  for (const r of results) {
+    if (r.failed) { bad.push(`world ${r.wseed}: ${r.failed}`); continue; }
+    if (r.errors.length) bad.push(`world ${r.wseed}: ${r.errors.join('; ')}`);
+    if (r.reload !== true) bad.push(`world ${r.wseed}: save and reload ${r.reload}`);
+  }
+  const works = Math.max(0, ...okr.map((r) => r.tav.named)), way = okr.filter((r) => r.tav.wayDay !== null && r.tav.wayDay <= T_ROWS.wayBy).length;
+  const bw = Math.max(0, ...okr.map((r) => r.tav.brawlsWeek)), kbMax = Math.max(0, ...okr.map((r) => r.blobKB || 0)), tick = Math.max(0, ...okr.map((r) => r.tickP95 || 0));
+  const rows = [
+    { name: `>= ${T_ROWS.works} named works (best hold)`, ok: works >= T_ROWS.works, info: !full, detail: `named works per hold ${okr.map((r) => r.tav.named).join(', ')}` },
+    { name: `a Wayhouse by day ${T_ROWS.wayBy} on ${T_ROWS.wayOf} of ${T_ROWS.seeds} holds`, ok: way >= T_ROWS.wayOf, info: !full, detail: `${way} holds (Wayhouse days ${okr.map((r) => r.tav.wayDay ?? '-').join(', ')}; renown ${okr.map((r) => r.tav.renown).join(', ')})` },
+    { name: `brawls < ${T_ROWS.brawlsWeek} a week (every hold)`, ok: bw < T_ROWS.brawlsWeek, detail: `worst ${bw} a week (brawls ${okr.map((r) => r.tav.brawls).join(', ')})` },
+    { name: `tick p95 < ${T_ROWS.tickP95} ms (last day, ${Math.min(jobs, seeds.length)} holds at a time)`, ok: okr.length > 0 && tick < T_ROWS.tickP95, detail: `${tick} ms` },
+    { name: `save < ${T_ROWS.saveKB} KB on day ${days}`, ok: okr.length > 0 && kbMax < T_ROWS.saveKB, detail: `largest ${kbMax} KB` },
+    { name: 'runs clean, every save reloads to its hash', ok: !bad.length && okr.length === seeds.length, detail: bad.length ? `${bad.length} problems` : `${results.length} holds` },
+  ];
+  const pass = rows.every((x) => x.ok || x.info);
+  let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
+  console.log(`Stage T soak: bot v4 + the tavern policy in ${seeds.length} realm holds x ${days} days (${commit})`);
+  for (const r of results) {
+    if (r.failed) { console.log(`  world ${r.wseed}: FAILED ${r.failed}`); continue; }
+    const v = r.tav;
+    console.log(`  world ${r.wseed} ${r.rx},${r.ry} (${r.biome}): ${r.alive}/${r.total} alive (peak ${r.peak})${r.fallen ? ' FALLEN' : ''}, ${r.blobKB} KB, tick p95 ${r.tickP95} ms; tavern day ${v.defined ?? '-'}, tier ${v.tier}, renown ${v.renown}, Wayhouse ${v.wayDay ?? '-'}, works ${v.named}/${v.works}, served ${v.served}, dry ${v.dry}, brawls ${v.brawls}, guests max ${v.guestsMax}, answered ${v.answered.yes}/${v.answered.no}, placed ${v.placed}, rented ${v.rented} [${(r.ms / 60000).toFixed(1)} min]`);
+  }
+  for (const x of rows) console.log(`  ${x.ok ? 'ok  ' : x.info ? 'info' : 'FAIL'} ${x.name}: ${x.detail}`);
+  for (const l of bad.slice(0, 12)) console.log(`    FAIL ${l}`);
+  const outF = resolve(ROOT, arg('out', 'tools/out/colonybot/t.json'));
+  mkdirSync(dirname(outF), { recursive: true });
+  writeFileSync(outF, JSON.stringify({ what: 'T.6: the tavern soak (docs/TAVERN.md 7)', commit, date: new Date().toISOString().slice(0, 10), seeds, days, rows: T_ROWS, checks: rows, pass, problems: bad, ms: Date.now() - t0, results }, null, 1) + '\n');
+  console.log(`gate t soak [${seeds.length} holds x ${days} days, ${((Date.now() - t0) / 60000).toFixed(1)} min]: ${rows.filter((x) => !x.info && x.ok).length}/${rows.filter((x) => !x.info).length} rows hold - ${pass ? 'PASS' : 'FAIL'}`);
+  if (!pass) process.exitCode = 1;
+}
+if (arg('t-one', null) !== null) { console.log(JSON.stringify(await tOne(+arg('t-one', '1'), +arg('days', String(T_ROWS.days))))); process.exit(0); }
+if (has('--t-soak')) { await tSoak(); process.exit(process.exitCode || 0); }
 
 // `--fixture-continue=<file.ecsave>` (C1.1): continueFixture on one blob, its result as one JSON line (the v5 fixtures
 // test and the capture run it in a fresh process, as a player's reload would)

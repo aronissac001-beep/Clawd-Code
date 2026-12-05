@@ -61,5 +61,8 @@ export const ARRIVALS = true;
 // whatever this says (G31).
 export const SCALE2 = true;
 
-// TAVERN: the tavern (docs/TAVERN.md 4.2). Opens the gated rows of js/data (gate: 'TAVERN'). On at T.6; before it ?tavern=1.
-export const TAVERN = false;
+// TAVERN: the tavern (docs/TAVERN.md 4.2, Stage T). Opens the gated rows of js/data (gate: 'TAVERN'). On since T.6 (the t gate,
+// which re-baselined the legacy hashes to tools/out/baseline-t.json); before it ?tavern=1. Entry points: core/state.js
+// runSubMigrations (the loader) converts an old hold's tavern halls into locations (colony/migrate-tav.js, once, while
+// s.colony.tav is absent); a hold with no tavern hall gets no record. A hold that keeps s.colony.tav keeps it, whatever this says.
+export const TAVERN = true;

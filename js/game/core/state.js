@@ -152,7 +152,8 @@ export function migrate(ent, from) {
 
 // ---- Sub-record migrations (EMBERCROWN-CITY.md 10.2, H30; step C1.6) -------------------------------------------
 // They run AFTER the state chain, on the BUILT state (s, with s.rt and, for a realm hold, s.rt.realm when the loader
-// has it), each idempotent: st.v 1 -> 2 (threat/migrate-st.js), realm.tv 1 -> 2, and later rules 1 -> 2 (C2). Each row
+// has it), each idempotent: st.v 1 -> 2 (threat/migrate-st.js), realm.tv 1 -> 2, rules 1 -> 2 (C2.10, order 40), then old taverns to locations
+// (T.6: colony/migrate-tav.js 'tav', flag TAVERN, order 50; after the state chain's v5 -> v6 and the rules row). Each row
 // names the module flag (flags.js, H31) that turns it on; while the flag is off the row never runs, so a legacy hold
 // hashes as before (12.1). Rows register themselves (registerSubMigration) when their module is imported, so this file
 // imports no sim module; the loader calls runSubMigrations(s) once the hold and its world record are in place.
@@ -272,6 +273,10 @@ registerSubMigration('rules', (s) => {
 export function nextId(s, kind) { const v = s.next[kind]; s.next[kind] = v + 1; return v; }
 
 // ---- Validation --------------------------------------------------------------------------------
+// Optional colonist keys (absent on most colonists, so not schema fields: a field would change every hold's hash):
+// T.4 colony/visitors.js guestJoins marks a guest who stayed (guest: 1) and a resident's row (res: { k, until, loc, civ })
+const COL_OPTIONAL = Object.freeze({ guest: (v) => v === 1, res: (v) => !!v && typeof v === 'object' && !Array.isArray(v) && typeof v.k === 'string' });
+const COL_OPTIONAL_MSG = new Set(Object.keys(COL_OPTIONAL).map((k) => `col.${k} not in schema`));
 /** Errors for a whole state; [] when valid. */
 export function checkState(s) {
   const errs = [];
@@ -293,7 +298,8 @@ export function checkState(s) {
     if (!Array.isArray(s[key])) { errs.push(`${key} not an array`); continue; }
     s[key].forEach((e, i) => {
       if (e === null) { if (key !== 'items' && key !== 'bld') errs.push(`${key}[${i}] null`); return; }
-      for (const m of checkEntity(kind, e)) errs.push(`${key}[${i}]: ${m}`);
+      for (const m of checkEntity(kind, e)) if (!(kind === 'col' && COL_OPTIONAL_MSG.has(m))) errs.push(`${key}[${i}]: ${m}`);
+      if (kind === 'col') for (const [f, ok] of Object.entries(COL_OPTIONAL)) if (f in e && !ok(e[f])) errs.push(`${key}[${i}]: col.${f} bad`);
       if ((key === 'items' || key === 'bld') && e.id !== i) errs.push(`${key}[${i}].id ${e.id} != index`);
     });
   }

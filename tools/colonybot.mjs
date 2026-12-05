@@ -304,6 +304,128 @@ export async function runBot4Realm({ wseed, rx, ry, days = W2_ROWS.days, onDay =
   setBotLevel(0);
   return r;
 }
+// ---- Stage T (docs/TAVERN.md 7, T.6): the tavern policy -------------------------------------------------------------
+// A careful player's tavern, layered on any bot run through its onTick (commands through applyCommand, once a game
+// hour, after the tick): define the first tavern room as a location (the first room visitors.js hallsOf reports as a
+// tavern hall), keep a keeper (best Social, holding no office: migrate-tav.js keeperPick), assign up to 2 performers
+// (best Art, adults, not the keeper), place 2 tap kegs and a music stand on free tiles of the room once, rent one
+// bedroom or barracks while the hold keeps a bed for each colonist and 2 spare, keep cups (a vessels stockpile in the room
+// and a carpenter's bill for wooden mugs), and answer tavern letters: a guest's
+// request yes (Yes, As a resident, Join, Hire) while there is room (visitors.js roomForOne) and the hold is under the bot's
+// cap (POP_CAP4), else Not now; the one-time keeper letter of a converted tavern yes. Deterministic (state only).
+export const TAV_BOT = Object.freeze({ cap: 20, perf: 2, kegs: 2, spareBeds: 2, cups: 8, yes: Object.freeze(['yes', 'resident', 'join', 'hire']) });
+export async function makeTavernBot({ cap = TAV_BOT.cap } = {}) {
+  const [{ applyCommand }, TV, VS, MT, RM, { TICKS_PER_HOUR }, { level }] = await Promise.all([import('../js/game/core/commands.js'), import('../js/game/colony/tavern.js'),
+    import('../js/game/colony/visitors.js'), import('../js/game/colony/migrate-tav.js'), import('../js/game/world/rooms.js'), import('../js/game/core/time.js'), import('../js/game/people/skills.js')]);
+  const X = { defined: null, refused: 0, refusedBy: {}, placed: 0, rented: 0, answered: { yes: 0, no: 0 }, log: [] };
+  const live = (s) => s.col.filter((c) => c && !c.hp.dead && !c.gone);
+  const adult = (c) => !c.hp.down && (c.age === undefined || c.age >= 18);
+  const run = (s, cmd) => { const r = applyCommand(s, cmd, X.log); if (X.log.length > 64) X.log.splice(0, X.log.length - 64); if (!r.ok) { X.refused++; const k = `${cmd.t} ${r.reason}`; X.refusedBy[k] = (X.refusedBy[k] || 0) + 1; } return r.ok; };
+  const isBed = (b) => b && b.st === 'done' && (b.def === 'bed' || b.def === 'cot' || b.def === 'bunk' || b.def === 'doublebed' || b.def === 'bedroll');
+  const placed = new Set();
+  function furnish(s, loc) {
+    const r = TV.locRoom(s, loc);
+    if (!r) return;
+    const info = RM.roomInfo(s, r);
+    if (!info) return;
+    const z = (loc.at / (s.w * s.h)) | 0, plane = s.w * s.h;
+    // built or planned (a blueprint counts: it is on its way)
+    const has = (d) => s.bld.filter((b) => b && b.def === d && (b.z | 0) === z && s.rt.room[z * plane + b.y * s.w + b.x] === r).length;
+    const want = [];
+    for (let k = has('tapkeg'); k < TAV_BOT.kegs; k++) want.push('tapkeg');
+    if (!s.bld.some((b) => b && b.def === 'musicstand')) want.push('musicstand');
+    if (!want.length) return;
+    for (const i of RM.roomTiles(s, r)) {
+      if (!want.length) break;
+      if (placed.has(i) || s.rt.occ[i] >= 0) continue;
+      const x = i % s.w, y = ((i % (s.w * s.h)) / s.w) | 0;
+      // keep the room's paths: no tile on the room's edge (doors open there)
+      if (RM.roomTiles(s, r).length < 12 || s.rt.room[i - 1] !== r || s.rt.room[i + 1] !== r || s.rt.room[i - s.w] !== r || s.rt.room[i + s.w] !== r) continue;
+      placed.add(i);
+      if (run(s, { t: 'place', def: want[0], x, y, z, rot: 0 })) { want.shift(); X.placed++; }
+    }
+  }
+  // cups: a stockpile for the vessels on two free tiles of the room (top priority, vessels only), and a carpenter's
+  // bill for wooden mugs while the hold has fewer than TAV_BOT.cups
+  function cups(s, loc) {
+    const r = TV.locRoom(s, loc);
+    if (!r) return;
+    const z = (loc.at / (s.w * s.h)) | 0, plane = s.w * s.h;
+    const inRoom = (zn) => zn && zn.type === 'stockpile' && zn.rect && (zn.rect.z | 0) === z && s.rt.room[z * plane + zn.rect.y0 * s.w + zn.rect.x0] === r;
+    if (!X.cupZone && !(s.zones || []).some(inRoom)) {
+      for (const i of RM.roomTiles(s, r)) {
+        const j = i + 1;
+        if (placed.has(i) || placed.has(j) || s.rt.occ[i] >= 0 || s.rt.occ[j] >= 0 || s.rt.room[j] !== r) continue;
+        const x = i % s.w, y = ((i % plane) / s.w) | 0;
+        placed.add(i); placed.add(j);
+        if (!run(s, { t: 'zone', op: 'new', type: 'stockpile', rect: { x0: x, y0: y, x1: x + 1, y1: y, z } })) continue;
+        const zn = (s.zones || []).find(inRoom);
+        if (zn) { run(s, { t: 'zoneCfg', zoneId: zn.id, patch: { pri: 3, filter: { cats: [], mats: [], q: [0, 6], k: ['woodmug', 'firedmug', 'goblet'] } } }); X.cupZone = zn.id; }
+        break;
+      }
+    }
+    if (s.bld.some((b) => b && b.bills && b.bills.some((x) => x.recipe === 'turn_woodmug'))) return;
+    const bench = s.bld.find((b) => b && b.def === 'carpenter' && b.st === 'done' && b.bills.length < 10);
+    if (bench) run(s, { t: 'bill', op: 'add', bId: bench.id, bill: { recipe: 'turn_woodmug', mode: 'until', n: TAV_BOT.cups } });
+  }
+  function rent(s, loc) {
+    if (loc.rooms.length) return;
+    const beds = s.bld.filter(isBed).length, n = live(s).length;
+    for (const rec of s.rt.rooms || []) {
+      if (!rec) continue;
+      const info = RM.roomInfo(s, rec.id);
+      if (!info || (info.role !== 'bedroom' && info.role !== 'barracks') || TV.roomWhy(s, loc, rec.id)) continue;
+      const here = info.contents.filter((id) => isBed(s.bld[id])).length;
+      if (beds - here < n + TAV_BOT.spareBeds) continue;
+      if (run(s, { t: 'tavRoom', loc: loc.id, at: rec.first, on: true })) { X.rented++; return; }
+    }
+  }
+  function posts(s, loc) {
+    const keeper = loc.keeper !== null ? s.col.find((c) => c && c.id === loc.keeper) : null;
+    if (!keeper || keeper.hp.dead || keeper.gone) { const c = MT.keeperPick(s); if (c && !loc.perf.includes(c.id)) run(s, { t: 'tavPost', loc: loc.id, post: 'keeper', colId: c.id, on: true }); }
+    for (const id of loc.perf.slice()) { const c = s.col.find((x) => x && x.id === id); if (c && (c.hp.dead || c.gone)) run(s, { t: 'tavPost', loc: loc.id, post: 'perf', colId: id, on: false }); }
+    const n = Math.min(TAV_BOT.perf, TV.perfCap(loc));
+    if (loc.perf.length >= n) return;
+    const pick = live(s).filter((c) => adult(c) && c.id !== loc.keeper && !loc.perf.includes(c.id) && !TV.postOf(s, c.id) && !c.res)
+      .sort((a, b) => level(b, 'art') - level(a, 'art') || a.id - b.id);
+    for (const c of pick.slice(0, n - loc.perf.length)) run(s, { t: 'tavPost', loc: loc.id, post: 'perf', colId: c.id, on: true });
+  }
+  function letters(s) {
+    for (const l of (s.st.letters || []).slice()) {
+      const k = l.data && l.data.k;
+      if (!l.choices || (k !== 'tavreq' && k !== 'tavpet' && k !== 'tavkeeper')) continue;
+      if (k === 'tavkeeper') { run(s, { t: 'letter', id: l.id, choice: 0 }); continue; }
+      const room = VS.roomForOne(s) && live(s).length < cap;
+      const b = (l.data.buttons || []).find((x) => TAV_BOT.yes.includes(x) && (room || (x === 'yes' && l.data.req !== 'work' && k !== 'tavpet')));
+      const ok = run(s, { t: 'request', visitorId: l.data.visitorId, button: b || 'notnow' });
+      if (ok) X.answered[b ? 'yes' : 'no']++;
+    }
+  }
+  return {
+    X,
+    onTick(s) {
+      if (s.tick % TICKS_PER_HOUR !== 0) return;
+      letters(s);
+      if (s.tick % (TICKS_PER_HOUR * 6) !== 0) return;
+      if (!TV.locsOf(s).length) {
+        const h = VS.hallsOf(s).find((x) => x.id === 'tavern');
+        if (!h) return;
+        if (run(s, { t: 'tavDefine', at: h.first })) X.defined = Math.floor(s.tick / (TICKS_PER_HOUR * 24));
+        else return;
+      }
+      for (const loc of TV.locsOf(s)) { if (loc.closed) continue; posts(s, loc); furnish(s, loc); cups(s, loc); rent(s, loc); }
+    },
+  };
+}
+/** The tavern counts of a hold (the T soak and the gate rows read them). */
+export function tavernCounts(s) {
+  const t = (s.colony && s.colony.tav) || null;
+  if (!t) return { locs: 0, works: 0, named: 0, tier: -1, renown: 0, brawls: 0, served: 0, dry: 0, guests: 0 };
+  return { locs: t.locs.length, works: t.works.length, named: t.works.filter((w) => w && w.name).length, tier: Math.max(-1, ...t.locs.map((l) => l.tier | 0)),
+    renown: Math.max(0, ...t.locs.map((l) => l.renown | 0)), brawls: t.stat[1] | 0, served: t.stat[0] | 0, dry: t.stat[2] | 0,
+    guests: (s.colony.visitors || []).filter((v) => v.loc !== undefined).length };
+}
+
 /** One W2 run in this process: a realm hold (spec { wseed, rx, ry, biome }) or the W0 reference (spec { legacy: seed }). */
 async function w2Run(spec, days) {
   const [{ stateHash }] = await Promise.all([import('../js/game/core/state.js')]);

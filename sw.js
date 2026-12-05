@@ -156,6 +156,7 @@ const FILES = [
   './js/game/colony/justice.js',
   './js/game/colony/ledger.js',
   './js/game/colony/legends.js',
+  './js/game/colony/migrate-tav.js',
   './js/game/colony/news.js',
   './js/game/colony/offices.js',
   './js/game/colony/renown.js',

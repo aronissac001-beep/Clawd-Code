@@ -1,0 +1,45 @@
+{
+ "file": "v6-t-tavern.ecsave",
+ "what": "A real v0.5.1 save of a realm hold made before stage T (TAVERN off): colony bot v4 (every system) under the arrivals rules in world 4, region 8,15 (moor), at the end of game day 116: a tavern hall (dining room, Tavern hall rules) with a legacy visitor (a traveller) at it, no tavern record.",
+ "made": "node capture-t.mjs --wseed=4 --rx=8 --ry=15 --max=130 (the first day end with a tavern hall and a tavern visitor) in a copy of the T.5 tree d63a8aa with TAVERN off; saved with the pristine world and the realm record embedded (as an export)",
+ "commit": "d63a8aa",
+ "stateVersion": 5,
+ "formatVersion": 3,
+ "seed": 4,
+ "world": {
+  "wseed": 4,
+  "rx": 8,
+  "ry": 15,
+  "biome": "moor",
+  "embedded": true
+ },
+ "tick": 1674000,
+ "hashAtSave": "d89a5c5e6304140c",
+ "at": {
+  "day": 116,
+  "hash": "d89a5c5e6304140c",
+  "tick": 1674000
+ },
+ "continue": {
+  "by": "d63a8aa (pre-T.6, TAVERN off; tools/gate.mjs --fixture-continue, sub-record migrations of c1)",
+  "hashAtLoad": "d89a5c5e6304140c",
+  "hour": {
+   "tick": 1674600,
+   "hash": "1240cf52c9dac59c"
+  },
+  "day": {
+   "tick": 1688400,
+   "hash": "c55512041d5e0a6e"
+  },
+  "day2": {
+   "tick": 1702800,
+   "hash": "7478a315be8d7fb3"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ }
+}
