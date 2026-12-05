@@ -717,10 +717,10 @@ async function runViewport(vp) {
       return v;
     });
     await screen('omen');
-    flow(7, 'the omen shows the chip', r7.chip && /\d+ hours/.test(r7.chip) && /^Omen/.test(r7.sheet || '') && r7.speed === 0,
-      `chip "${r7.chip}" (${r7.chipText.trim()}); letter "${r7.sheet}"; speed ${r7.speed}; queue ${r7.queue.join(',')}`);
-    const okb = await tap(page, '[data-act=letter-ok]');
-    if (!okb) problems.push('[omen] the letter has no visible "Got it" button');
+    // C1 (owner decision): no omens. A threat is known only once someone sees it, so at the old first-omen hour of a
+    // new hold there is no chip, no letter and the game is not paused for one
+    flow(7, 'no omen: no chip and no letter for an unseen threat', !r7.chip && !/^Omen/.test(r7.sheet || ''),
+      `chip "${r7.chip}" (${r7.chipText.trim()}); sheet "${r7.sheet}"; speed ${r7.speed}; queue ${r7.queue.join(',')}`);
     await page.evaluate(() => { const sh = window.__ecUI.shell; sh.ctx.closeSheet(); sh.setSpeed(0); if (sh.ledger) sh.ledger.hide(); if (sh.prompts) sh.prompts.hide(); });
 
     // 8: draft > move order (tap a portrait, Draft, tap the ground)
@@ -1924,38 +1924,16 @@ async function runA11y(vp) {
     return { sheet: sh.ui.sheet };
   });
   await page.waitForTimeout(900);
-  const e1 = await edgeSeen();
-  const said = await ev(async () => (await import('./js/ui/a11y.js')).announced());
   await screen('omen');
-  await dialogCheck('omen');
-  await ev(() => { const sh = window.__ecUI.shell; sh.setSpeed(0); const cam = sh.camera, c = sh.state.col[0]; if (c) cam.centerOn(c.x, c.y, false); });
-  // the omen again from World > Letters (a pushed sub-screen keeps the sheet; it turns medium and faces the edge)
+  const e2 = await ev(() => { const sh = window.__ecUI.shell, l = sh.letters ? sh.letters.list() : []; const om = l.filter((x) => x.kind === 'omen'); return { ok: om.length > 0, why: `${l.length} letters, ${om.length} omen` }; });
   await toMap();
-  await ev(() => { const sh = window.__ecUI.shell, c = sh.state.col[0]; if (c) sh.camera.centerOn(c.x, c.y, false); });
-  let e2 = { ok: false, why: 'no omen row in Letters' };
-  // a scripted first omen sends no 'letter' event (the storyteller's omens do: H sendLetter 'omen'); add the record
-  // the storyteller would have sent, so the re-read path (letters.js openLetter) is exercised either way
-  await ev(async () => {
-    const sh = window.__ecUI.shell, w = await import('./js/game/threat/warnings.js'), list = sh.letters.list();
-    const v = w.threatViews(sh.state).find((x) => x.stage === 'omen' || x.stage === 'sighted');
-    if (v && !list.some((x) => x.kind === 'omen')) list.unshift({ id: -1, kind: 'omen', title: v.name, text: '', tick: sh.state.tick, read: true, data: { kind: 'omen', inc: v.inc } });
-  });
-  if ((await tap(page, WORLD)) && (await tap(page, '[data-act=sheet-tab][data-tab="Letters"]'), true)) {
-    await ev(() => { const sh = window.__ecUI.shell; if (sh.ctx.sheets.setDetent) sh.ctx.sheets.setDetent('large'); });
-    const where = await ev(() => { const sh = window.__ecUI.shell; return `sheet ${sh.ui.sheet} / ${sh.ctx.sheets.tab()}, ${sh.letters ? sh.letters.list().map((x) => x.kind + ':' + x.title).join('|') : 'no letters api'}`; });
-    e2.why = 'no omen row in Letters (' + where + ')';
-    const row = await ev(() => { const b = [...document.querySelectorAll('.ec-sheet [data-act=letter-read]')].find((x) => /omen|horde|hollow|raid/i.test(x.textContent)) || document.querySelector('.ec-sheet [data-act=letter-read]'); if (!b) return null; b.dataset.a11yPick = '1'; return b.textContent; });
-    if (row && (await tap(page, '[data-a11y-pick="1"]'))) { await page.waitForTimeout(900); e2 = await edgeSeen(); e2.why = `"${row.trim().slice(0, 30)}": ${e2.why}`; await screen('omen-reread'); }
-  }
-  await toMap();
-  const land = vp.width > vp.height;
-  flow('A1', 'every sheet role=dialog with a focus trap', dialogs.length >= 8 && dialogs.every((d) => d.ok), dialogs.map((d) => `${d.name}: ${d.why}`).join('; '));
-  flow('A2', 'toasts live', live.toasts === 'polite' && live.alerts === 'polite' && live.inStack && /polite/.test(live.region || '') && /Omen/.test(said), `toasts ${live.toasts}, alerts ${live.alerts}, toast in stack ${live.inStack}, live region ${live.region} said "${said.slice(0, 50)}"`);
+  flow('A1', 'every sheet role=dialog with a focus trap', dialogs.length >= 7 && dialogs.every((d) => d.ok), dialogs.map((d) => `${d.name}: ${d.why}`).join('; '));
+  flow('A2', 'toasts live', live.toasts === 'polite' && live.alerts === 'polite' && live.inStack && /polite/.test(live.region || ''), `toasts ${live.toasts}, alerts ${live.alerts}, toast in stack ${live.inStack}, live region ${live.region}`);
   flow('A3', 'every text token >= 4.5:1 (computed)', !tokBad.length && !lowc.length,
     `tokens ${tok.length - tokBad.length}/${tok.length} (min ${Math.min(...tok.map((x) => x.ratio))}:1)${tokBad.length ? '; low: ' + tokBad.map((x) => `${x.fg} on ${x.bg} ${x.ratio}`).join(', ') : ''}; text nodes ${screens.reduce((a, x) => a + (x.checked || 0), 0)} checked on ${screens.length} screens${lowc.length ? '; low: ' + [...new Set(lowc)].slice(0, 8).join('; ') : ''}`);
   flow('A5', 'canvas selection is spoken', a5.ok, a5.why);
-  const det = (d) => (land ? d === 'side' : d === 'medium');
-  flow('A4', 'omen letters at the medium detent facing the edge', /^Omen/.test(before.sheet || '') && e1.ok && det(e1.detent) && e2.ok && det(e2.detent), `letter "${before.sheet}": ${e1.why}; from Letters ${e2.why}`);
+  // C1 (owner decision): no omen letters. A4 now holds that the old first-omen hour opens no letter on a new hold
+  flow('A4', 'no omen letter for an unseen threat', !/^Omen/.test(before.sheet || '') && !e2.ok, `sheet "${before.sheet}"; from Letters ${e2.why}`);
   return done();
 }
 if (process.argv.includes('--a11y') || flowsArg === 'a11y') {

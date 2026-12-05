@@ -1357,3 +1357,9 @@ body:not(.land) .ec-strip:has(> :nth-child(6)):has(+ .ec-sheet-body > .ec-world-
   overscroll-behavior: contain; touch-action: pan-y; white-space: normal !important; }   /* two rows at most: a long list (Peoples) scrolls down, never off the right */
 .ec-world-map .ec-wmap-cat { white-space: nowrap; }
 .ec-world-map .ec-wmap-chips { padding-right: 28px !important; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+/* C1 gate: the Hold sheet gained Threats (five tabs); at 100 % text in portrait they share one row, so the first
+   Research card and Stock row stay above the fold (I5). A sixth tab (Creeds) or larger text keeps the grid. */
+:root:not([data-ec-text]) body:not(.land) .ec-strip:has(> [data-tab="Research"]):not(:has(> :nth-child(6))),
+:root[data-ec-text="100"] body:not(.land) .ec-strip:has(> [data-tab="Research"]):not(:has(> :nth-child(6))) { display: flex; flex-wrap: nowrap; }
+:root:not([data-ec-text]) body:not(.land) .ec-strip:has(> [data-tab="Research"]):not(:has(> :nth-child(6))) > .ec-strip-tab,
+:root[data-ec-text="100"] body:not(.land) .ec-strip:has(> [data-tab="Research"]):not(:has(> :nth-child(6))) > .ec-strip-tab { flex: 1 1 auto; min-width: 44px; padding: 0 2px; }
