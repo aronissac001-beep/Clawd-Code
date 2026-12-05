@@ -107,6 +107,8 @@ export const ORDER_KINDS = Object.freeze(['move', 'attack', 'hold', 'guard', 're
 export const CARVE_PATTERNS = Object.freeze(['natural', 'pillar', 'prop']);
 export const ROTS = Object.freeze([0, 1, 2, 3]);
 /** Squad standing orders (Z2, 3.8; people/draft.js STANDING beyond ORDER_KINDS). */
+/** The arrival classes a player may switch off (Settings > Threats; js/ui/threatsheet.js SWITCHES is this list). */
+export const ARRIVAL_SWITCHES = Object.freeze(['sieges', 'raids', 'worldBeasts', 'deepBeasts', 'wildlife']);
 export const SQUAD_ORDER_KINDS = Object.freeze(['station', 'patrol', 'defendRefuge']);
 const objectOf = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? null : 'must be an object');
 const voxels = (v) => (Array.isArray(v) && v.length >= 1 && v.length <= 4 && v.every((x) => isInt(x) && x >= 0 && x < N) ? null : 'must list 1-4 voxels');
@@ -220,6 +222,11 @@ export const COMMANDS = Object.freeze({
   // T.4: appliers in colony/festivals.js installFestivals (tavNight) and colony/visitors.js installVisitors (request)
   tavNight: { fields: { loc: int(1, 65535) } },
   request: { fields: { visitorId: nonNegId, button: oneOf(['yes', 'resident', 'hire', 'join', 'notnow']) } },
+  // City C1.7 / v0.5.3: Settings > Threats. A switch { key, on } (an arrival class) or a cap { key: 'pop' | 'strict', n };
+  // applier in threat/arrivals.js installArrivalCommand (s.st.sw, read by the planner and people/family.js)
+  arrivalSet: { fields: { key: oneOf([...ARRIVAL_SWITCHES, 'pop', 'strict']), on: opt(bool), n: opt(int(20, 200)) },
+    rule: (c) => (ARRIVAL_SWITCHES.includes(c.key) ? (c.on === undefined || c.n !== undefined ? 'arrivalSet: a switch takes on' : null)
+      : (c.n === undefined || c.on !== undefined ? 'arrivalSet: a cap takes n' : null)) },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

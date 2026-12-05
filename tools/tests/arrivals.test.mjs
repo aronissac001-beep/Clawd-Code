@@ -190,3 +190,47 @@ test('C1.4a planner hash: stable across runs', () => {
   assert.equal(a, b);
   console.log(`# planner hash ${a}`);
 });
+
+// ---- 4. Settings > Threats switches (v0.5.3; C2.10 finding 2: the switches did nothing) ------------------------------
+test('v0.5.3 switches: arrivalSet writes s.st.sw; Thieves and raids off: no thieves or raid; Sieges off: no siege', async () => {
+  const { applyCommand } = await import('../../js/game/core/commands.js');
+  const { SWITCHES } = await import('../../js/ui/threatsheet.js').catch(() => ({ SWITCHES: null }));
+  const hs = warHolds(4);
+  const ids = (s) => A.seasonCandidates(s).map((c) => c.id);
+  const seen = new Set(), offSeen = { raids: new Set(), sieges: new Set() };
+  for (const { s } of hs) {
+    if (SWITCHES) assert.deepEqual([...SWITCHES], ['sieges', 'raids', 'worldBeasts', 'deepBeasts', 'wildlife']);
+    // the command: a switch and a cap, and back to the defaults (no record: the legacy hash)
+    assert.equal(s.st.sw, undefined);
+    assert.ok(applyCommand(s, { t: 'arrivalSet', key: 'raids', on: false }).ok);
+    assert.deepEqual(s.st.sw, { off: ['raids'] });
+    assert.ok(applyCommand(s, { t: 'arrivalSet', key: 'pop', n: 60 }).ok);
+    assert.ok(!applyCommand(s, { t: 'arrivalSet', key: 'pop', on: true }).ok, 'a cap takes n');
+    assert.equal(s.st.sw.pop, 60);
+    assert.ok(applyCommand(s, { t: 'arrivalSet', key: 'raids', on: true }).ok);
+    assert.deepEqual(s.st.sw, { pop: 60 });
+    delete s.st.sw.pop; A.setArrival(s, 'raids', { on: true });
+    assert.equal(s.st.sw, undefined, 'all defaults: no record');
+    // 16 seasons: each season the candidates with a class off, then the real turn with all on (raids add up to sieges)
+    for (let k = 0; k < 16; k++) {
+      atSeason(s, k);
+      A.setArrival(s, 'raids', { on: false });
+      for (const id of ids(s)) offSeen.raids.add(id);
+      A.setArrival(s, 'raids', { on: true }); A.setArrival(s, 'sieges', { on: false });
+      for (const id of ids(s)) offSeen.sieges.add(id);
+      A.setArrival(s, 'sieges', { on: true });
+      for (const id of ids(s)) seen.add(id);
+      A.arrivalsHour(s, scheduleIncident);   // the turn (noteHost counts the raids that open the siege rule)
+    }
+  }
+  console.log(`# hosts: all on ${[...seen]}; raids off ${[...offSeen.raids]}; sieges off ${[...offSeen.sieges]}`);
+  assert.ok(seen.has('raid') || seen.has('thieves'), 'raids come with the switch on');
+  assert.ok(seen.has('siege') || seen.has('great_siege'), 'sieges come with the switch on');
+  assert.ok(!offSeen.raids.has('raid') && !offSeen.raids.has('thieves'), 'Thieves and raids off: none');
+  assert.ok(!offSeen.sieges.has('siege') && !offSeen.sieges.has('great_siege'), 'Sieges off: none');
+  // the season turn too: a whole planSeason with both off queues no civ host
+  const { s } = hs[0];
+  A.setArrival(s, 'raids', { on: false }); A.setArrival(s, 'sieges', { on: false });
+  atSeason(s, 9);
+  assert.equal(A.planSeason(s, scheduleIncident).length, 0, 'both off: no civ host this season');
+});

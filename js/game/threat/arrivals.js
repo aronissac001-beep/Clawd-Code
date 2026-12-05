@@ -52,6 +52,7 @@ import { planBeasts } from './beasts/index.js';
 import { GUEST } from '../../data/arrivals.js';
 import { TIERS } from '../../data/tavern.js';
 import { reportedTier } from './know.js';
+import { COMMANDS, registerApplier, ARRIVAL_SWITCHES } from '../core/commands.js';
 import { def as defRow } from '../colony/defs.js';
 
 const KIND_ID = CIVKINDS.map((k) => k.id);
@@ -203,6 +204,33 @@ export function legacySources(s) {
   return out;
 }
 
+// ---- the switches (Settings > Threats; v0.5.3: C2.10 found them unwired) ------------------------------------------
+// s.st.sw = { off: [switch ids, sorted], pop?, strict? } (absent: all on, the default caps). The command arrivalSet sets
+// it; the planner reads it: civ hosts here (seasonCandidates: thieves and raids under 'raids', sieges and great sieges
+// under 'sieges'), the Lamplost thieves under 'raids' and the cavern pack under 'deepBeasts' (planCavern), the wild
+// (planWild) and the lairs (beasts/index.js planBeasts: 'worldBeasts', 'deepBeasts'). A switch stops new plans from the
+// next season turn; hosts already on the road come on. The caps are read by people/family.js (popCapOf, strictCapOf).
+const HOST_SWITCH = Object.freeze({ thieves: 'raids', raid: 'raids', siege: 'sieges', great_siege: 'sieges' });
+/** Apply a switch (on: boolean) or a cap (n: 20-200) to s.st.sw; an all-default record is removed (the legacy hash). */
+export function setArrival(s, key, { on, n } = {}) {
+  const r = s.st.sw && typeof s.st.sw === 'object' ? s.st.sw : {};
+  if (ARRIVAL_SWITCHES.includes(key)) {
+    const off = new Set(Array.isArray(r.off) ? r.off.filter((k) => ARRIVAL_SWITCHES.includes(k)) : []);
+    if (on) off.delete(key); else off.add(key);
+    r.off = ARRIVAL_SWITCHES.filter((k) => off.has(k));
+    if (!r.off.length) delete r.off;
+  } else if (key === 'pop' || key === 'strict') {
+    if (!Number.isInteger(n) || n < 20 || n > 200) return false;
+    r[key] = n;
+  } else return false;
+  if (Object.keys(r).length) s.st.sw = r; else delete s.st.sw;
+  return true;
+}
+/** Register the arrivalSet applier (idempotent). */
+export function installArrivalCommand() {
+  if ('arrivalSet' in COMMANDS) registerApplier('arrivalSet', (s, c) => (setArrival(s, c.key, c) ? { ok: true } : { ok: false, reason: 'arrivalSet' }));
+}
+
 // ---- the planner -------------------------------------------------------------------------------------------------
 /** What each source would send now (no state written but the ladder rows): [{ src, id, rep, stage }] in source order. */
 export function seasonCandidates(s, D = DIFFICULTY) {
@@ -215,7 +243,7 @@ export function seasonCandidates(s, D = DIFFICULTY) {
     const met = rulesMet(rep, { thrPct: d.thrPct, raids: row[CIV.raids], raidsBefore: d.raidsBefore, levy, full: src.full });
     const id = hostFor({ stage, met, kind: src.kind, hostile: src.hostile, thiefOk: src.thiefOk, days: src.days, land: src.land,
       citySite: src.citySite, season: seasonOf(s.tick), levy, sentThisSeason: row[CIV.last] === now });
-    if (id) out.push({ src, id, rep, stage, levy, last: row[CIV.last] });
+    if (id && !swOff(s, HOST_SWITCH[id])) out.push({ src, id, rep, stage, levy, last: row[CIV.last] });
   }
   return out;
 }

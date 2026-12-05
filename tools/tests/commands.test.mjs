@@ -12,7 +12,8 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'letter', 'trade', 'caravan', 'garrison', 'vigil', 'feast',
   // Z2 (EMBERCROWN-FORTRESS.md 7.4 C3 v3)
   'squad', 'alert', 'office', 'stockTarget', 'petition', 'births', 'laws', 'warden',
-  'tavDefine', 'tavName', 'tavRule', 'tavPost', 'tavRoom', 'tavNight', 'request']; // Stage T (docs/TAVERN.md 4.2; T.4)
+  'tavDefine', 'tavName', 'tavRule', 'tavPost', 'tavRoom', 'tavNight', 'request', // Stage T (docs/TAVERN.md 4.2; T.4)
+  'arrivalSet']; // v0.5.3: Settings > Threats (switches and caps)
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -69,6 +70,7 @@ const VALID = {
   tavRoom: { loc: 1, at: 140, on: false },
   tavNight: { loc: 1 },
   request: { visitorId: 3, button: 'resident' },
+  arrivalSet: { key: 'sieges', on: false },
 };
 const INVALID = {
   designate: [{ kind: 'dig', rect: R, add: true }, { kind: 'mine', rect: { x0: 0, y0: 0, x1: 500, y1: 1 }, add: true }, { kind: 'mine', rect: R }],
@@ -116,6 +118,7 @@ const INVALID = {
   tavRoom: [{ loc: 0, at: 140 }],
   tavNight: [{ loc: 0 }],
   request: [{ visitorId: 3, button: 'maybe' }, { visitorId: -1, button: 'yes' }],
+  arrivalSet: [{ key: 'hordes', on: false }, { key: 'sieges' }, { key: 'pop', n: 19 }, { key: 'pop', on: true }, { key: 'raids', on: true, n: 40 }],
 };
 
 test('every 13.3 command has a spec, and nothing else is a command', () => {
