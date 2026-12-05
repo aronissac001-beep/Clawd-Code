@@ -22,6 +22,8 @@ import { locsOf, locById, locRoom, isOpen, kegLive, kegLow, kegRoom, fillKeg } f
 import { performJob, composeJob } from '../../people/perform.js';
 
 export const TAVERN_WORK = WORK_IDS.includes('tavern') ? 'tavern' : 'haul';
+// The C2 job board (think.js tryGiver): a hold with no tavern location posts nothing here (the same answer as candidates)
+const anyLoc = (s) => !!(s.colony && s.colony.tav && s.colony.tav.locs && s.colony.tav.locs.length);
 const isDrink = (k) => { const d = def('item', k); return !!(d && d.food && d.food.kind === 'drink'); };
 
 // ---- the keeper at the bar ---------------------------------------------------------------------------------------
@@ -52,6 +54,7 @@ const keepTarget = (s, col) => {
 };
 export const KEEP_GIVER = Object.freeze({
   id: 'tavkeep', work: TAVERN_WORK, order: -20,
+  board: anyLoc,
   candidates(s, col) {
     if (!(s.colony && s.colony.tav)) return [];
     const t = keepTarget(s, col);
@@ -105,6 +108,7 @@ export function kegJob(s, col, t) {
 }
 export const KEG_GIVER = Object.freeze({
   id: 'tavkeg', work: TAVERN_WORK, order: -19,
+  board: anyLoc,
   candidates(s, col, k) { return s.colony && s.colony.tav ? kegTargets(s, col).slice(0, k) : []; },
   valid(s, col, t) {
     if (!kegTargets(s, col).some((x) => x.key === t.key)) return false;
@@ -132,6 +136,7 @@ registerToil('tavfill', (s, col, job, toil) => {
 const perfLoc = (s, col) => { for (const loc of locsOf(s)) if (loc.perf.includes(col.id) && isOpen(s, loc)) return loc; return null; };
 export const PERF_GIVER = Object.freeze({
   id: 'tavperf', work: TAVERN_WORK, order: -18,
+  board: anyLoc,
   candidates(s, col) { if (!(s.colony && s.colony.tav)) return []; const loc = perfLoc(s, col); return loc ? [{ key: -1, loc: loc.id }] : []; },
   valid(s, col, t) { const loc = locById(s, t.loc); return !!loc && loc.perf.includes(col.id) && isOpen(s, loc); },
   make(s, col, t) { return performJob(s, col, locById(s, t.loc)); },
@@ -139,6 +144,7 @@ export const PERF_GIVER = Object.freeze({
 });
 export const COMPOSE_GIVER = Object.freeze({
   id: 'compose', work: WORK_IDS.includes('art') ? 'art' : TAVERN_WORK, order: 50,
+  board: (s) => !!(s.colony && s.colony.tav),
   candidates(s, col) { return s.colony && s.colony.tav ? [{ key: -1 }] : []; },
   valid: () => true,
   make(s, col) { const job = composeJob(s, col); return job ? { job, claims: [[job.target, 0]] } : null; },

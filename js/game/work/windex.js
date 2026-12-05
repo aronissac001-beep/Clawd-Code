@@ -212,6 +212,11 @@ let postHook = null;
 /** think.js installs the reset (kept here so the index hooks above can call it without an import cycle). */
 export function setWorkPostedHook(fn) { postHook = fn; }
 export function workPosted(s) { if (postHook && s && (s.rules | 0) >= 2) postHook(s); }
+let wakeHook = null;
+/** think.js installs the one-colonist wake (Tavern port onto C2: a keeper or performer whose post opens). */
+export function setWakeHook(fn) { wakeHook = fn; }
+/** Cut one colonist's backed-off idle wait (as workPosted does for all; rules 2 only). */
+export function wakeIdle(s, colId) { if (wakeHook && s && (s.rules | 0) >= 2) wakeHook(s, colId); }
 
 // ---- Ring search over clusters ---------------------------------------------------------------------
 /**

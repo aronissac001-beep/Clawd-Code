@@ -62,6 +62,7 @@ import { def } from './defs.js';
 import { reportCrime } from './justice.js';
 import { TAV, TIERS, tavernName } from '../../data/tavern.js';
 import { TAVERN_GIVERS } from '../work/givers/tavern.js';
+import { wakeIdle, workPosted } from '../work/windex.js';
 import { bindPerformHook } from '../people/perform.js';
 
 export { TAV, TIERS };
@@ -478,7 +479,14 @@ export function tavernSystem(s) {
     rebind(s, loc);
     if (h === 8) dailyLoc(s, loc);
     if (!isOpen(s, loc, h)) continue;
+    // rules 2 (the C2 idle backoff): the keeper and the performers on post are woken for each open hour, so a backed-off
+    // idle wait (up to 600 ticks) never eats the hour; a keg that runs low this hour wakes its keeper, or, with none,
+    // every hauler once (windex.workPosted). Only saved job fields change (think.js wake), and nothing at rules 1.
+    if (loc.keeper !== null) wakeIdle(s, loc.keeper);
+    for (const id of loc.perf) wakeIdle(s, id);
+    const low0 = loc.kegs.filter(kegLow).length;
     serveHour(s, loc);
+    if (loc.kegs.filter(kegLow).length > low0) { if (loc.keeper !== null) wakeIdle(s, loc.keeper); else workPosted(s); }
     brawlCheck(s, loc);
   }
 }

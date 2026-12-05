@@ -26,7 +26,9 @@ import { TAV, TIERS, INE } from '../../js/data/tavern.js';
 import * as J from '../../js/game/colony/justice.js';
 import * as TV from '../../js/game/colony/tavern.js';
 import * as DR from '../../js/game/people/drink.js';
-import { KEG_GIVER, kegJob } from '../../js/game/work/givers/tavern.js';
+import { KEG_GIVER, kegJob, TAVERN_GIVERS } from '../../js/game/work/givers/tavern.js';
+import { makeJob } from '../../js/game/work/jobs.js';
+import { hourOf } from '../../js/game/core/time.js';
 
 const REG = buildRegistry(ENTRIES);
 function colony(seed = 'T2-tavern') {
@@ -270,4 +272,30 @@ test('a hold with no location writes no tavern record (the legacy hashes hold)',
   for (let k = 0; k < TICKS_PER_DAY / 4; k++) tick(s);
   assert.equal(s.colony.tav, undefined);
   assert.equal(KEG_GIVER.candidates(s, s.col[0], 8).length, 0);
+});
+
+test('rules 2 (C2 job board and idle backoff): the tavern givers post only with a location; an open hour wakes a backed-off keeper and performer', () => {
+  const s = colony('T-rules2');
+  s.rules = 2;
+  for (const g of TAVERN_GIVERS) assert.equal(typeof g.board, 'function', `${g.id} has a board`);
+  for (const g of TAVERN_GIVERS) assert.equal(g.board(s), false, `${g.id}: no tavern, nothing posted`);
+  const r = taproom(s), loc = TV.defineLoc(s, r.i);
+  for (const g of TAVERN_GIVERS) assert.equal(g.board(s), true, `${g.id}: a location posts`);
+  const [keeper, perf, other] = s.col;
+  assert.ok(TV.setPost(s, loc.id, 'keeper', keeper.id));
+  assert.ok(TV.setPost(s, loc.id, 'perf', perf.id));
+  // run to the hour before the location opens, then park all three in a long backed-off idle wait
+  const open = TAV.hours[TAV.rules.hours[TV.ruleOf(loc, 'hours')]][0];
+  while (!(hourOf(s.tick) === (open + 23) % 24 && s.tick % TICKS_PER_HOUR === TICKS_PER_HOUR - 1)) tick(s);
+  for (const c of [keeper, perf, other]) c.job = makeJob('idle', -1, [{ t: 'idlewait', n: 600, bo: 4 }]);
+  s.rt.res = rebuildFromJobs(s);
+  tick(s);                                              // the open hour's first tick: tavernSystem runs
+  assert.equal(TV.isOpen(s, loc), true);
+  for (const c of [keeper, perf]) assert.ok(c.job.toils[0].n <= 60 + 1 && c.job.toils[0].bo === -1, `col ${c.id} woken (n ${c.job.toils[0].n})`);
+  assert.equal(other.job.toils[0].n, 600, 'a colonist with no post keeps waiting');
+  // rules 1: no wake (the legacy cadence is untouched)
+  s.rules = 1;
+  keeper.job = makeJob('idle', -1, [{ t: 'idlewait', n: 600, bo: 4 }]);
+  TV.tavernSystem({ ...s, tick: s.tick - (s.tick % TICKS_PER_HOUR) + TICKS_PER_HOUR });
+  assert.equal(keeper.job.toils[0].n, 600);
 });
