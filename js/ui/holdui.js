@@ -46,6 +46,7 @@ import { factionsBlock } from './worldui.js';
 import { STAGE } from './stage.js';
 import { creedRec, creedsView } from '../game/people/creed.js';
 import { arrivalsUi, threatsPane } from './threatsheet.js';
+import { TAV_KEY, tavUi, tavernPane } from './tavernui.js';
 
 const S2 = STAGE !== '1a' && STAGE !== '1b';
 export const HOLD_KEYS = Object.freeze(['overview', 'stock', 'research', 'offices']);
@@ -54,8 +55,9 @@ export const HOLD_KEYS = Object.freeze(['overview', 'stock', 'research', 'office
 export const CREEDS_KEY = 'creeds';
 /** The Threats tab (CITY 9.2, C1.7): shown once the arrivals views are on (threatsheet.js arrivalsUi). */
 export const THREATS_KEY = 'threats';
-const keysOf = (s) => [...HOLD_KEYS, ...(creedRec(s) ? [CREEDS_KEY] : []), ...(arrivalsUi(s) ? [THREATS_KEY] : [])];
-const OLD_TO_KEY = { Creeds: 'creeds', Overview: 'overview', Hold: 'overview', Chronicle: 'overview', Stock: 'stock', Research: 'research', Offices: 'offices', Justice: 'offices', Halls: 'overview', Threats: 'threats' };
+// T.5 (docs/TAVERN.md 3): the Tavern tab (tavernui.js), shown once the tavern views are on (tavUi).
+const keysOf = (s) => [...HOLD_KEYS, ...(creedRec(s) ? [CREEDS_KEY] : []), ...(arrivalsUi(s) ? [THREATS_KEY] : []), ...(tavUi(s) ? [TAV_KEY] : [])];
+const OLD_TO_KEY = { Creeds: 'creeds', Overview: 'overview', Hold: 'overview', Chronicle: 'overview', Stock: 'stock', Research: 'research', Offices: 'offices', Justice: 'offices', Halls: 'overview', Threats: 'threats', Tavern: 'tavern' };
 const PEOPLE_TABS = { People: t('holdui.list'), Work: t('holdui.list'), Schedule: t('holdui.schedule'), Military: t('holdui.list') };
 /** UI memory (never saved): the Offices tab's segment. */
 const mem = { seg: 'offices' };
@@ -83,6 +85,7 @@ export function openHold(ctx, tab = 'overview', opts = {}) {
     else if (k === 'offices') officesTab(el, ctx, ost, jst);
     else if (k === CREEDS_KEY) creedsTab(el, ctx);
     else if (k === THREATS_KEY) threatsPane(el, ctx);
+    else if (k === TAV_KEY) tavernPane(el, ctx);
     else overviewTab(el, ctx);
   }, { tabs: labels, tab: tabLabel(want), crumb: () => t('hold.title'), intro, detent: opts.detent });
   if (tab === 'Chronicle' || tab === 'chronicle') openChronicle(ctx);

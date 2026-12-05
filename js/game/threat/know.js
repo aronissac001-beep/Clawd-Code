@@ -6,7 +6,7 @@
 //
 // Saved state (plain JSON in s.st, cloned by schema.js storyToPlain; created lazily by the first write, so a hold
 // that never writes one hashes as before):
-//   s.st.know  = { [civKey]: [wealth, exported, people, fame, day] }   civKey: a realm civ id as a string, or a
+//   s.st.know  = { [civKey]: [wealth, exported, people, fame, day, tav?] }   civKey: a realm civ id as a string, or a
 //                legacy role key ('gutterkin', ...) in a hold with no realm record (R4 9.2)
 //   s.st.knowQ = [[dueSeason, civKey, report]]   rumours: an ally copies a report one season later (insertion order)
 //   s.st.loc   = [season, deepDug, blasts, felled, hunted]   this season's local counters (the caverns and the woods
@@ -14,6 +14,12 @@
 // Writes are gated by knowLive(s) (s.st.v >= 2, set by C1.6's migration and by new holds once ARRIVALS is on), so a
 // hook that lands before the switch never changes a legacy hash (12.1).
 // Determinism: integer arithmetic, civ keys in insertion order of writes, no rng, no rt key.
+//
+// T.4 (docs/TAVERN.md 2.6 reporting; the `tav` slot): a report may carry a sixth value, the tavern tier (a TIERS index)
+// a departing GUEST told of (carrierLeft's `tav`). Only a guest writes it; any later carrier of that civ keeps it, and
+// the rumour copy to an ally carries it. A hold with no tavern never writes the slot, so its reports stay 5 long and
+// its hash is unchanged. reportedTier(s, civ) reads it (absent = 0, the Taproom). fameOf adds FAME.tavTierPer and
+// FAME.worksPer terms only while the hold has a tavern record (s.colony.tav).
 
 import { dayOf, DAYS_PER_SEASON } from '../core/time.js';
 import { computeWealth } from '../colony/wealth.js';
@@ -23,6 +29,8 @@ import { DATA as RENOWN } from '../../data/renown.js';
 import * as TRADE from '../colony/trade.js';
 import { deepestOf } from '../save/slots.js';
 import { openedCaverns } from './causes.js';
+import { FAME as FAME_DATA } from '../../data/arrivals.js';
+import { TAV } from '../../data/tavern.js';
 
 /** The fame formula (1.2). G moves it to js/data/arrivals.js FAME in C1.4a; fameOf takes any row of this shape. */
 export const FAME_DEFAULT = Object.freeze({
@@ -34,7 +42,7 @@ export const FAME_DEFAULT = Object.freeze({
 });
 /** Local measures (1.2): deep noise and wild anger are clamped to 0-255. */
 export const LOCAL = Object.freeze({ blastPer: 20, deepDiv: 2, huntPer: 3, cap: 255 });
-export const REPORT = Object.freeze({ wealth: 0, exported: 1, people: 2, fame: 3, day: 4 });
+export const REPORT = Object.freeze({ wealth: 0, exported: 1, people: 2, fame: 3, day: 4, tav: 5 });
 
 export const seasonIndex = (tick) => Math.floor(dayOf(tick) / DAYS_PER_SEASON);
 /** Reports are written only once the arrivals rules run (st.v >= 2). */
@@ -60,7 +68,15 @@ export function fameOf(s, F = FAME_DEFAULT) {
   const adults = adultsOf(s);
   let sc = 0;
   for (const [n, p] of F.scale) if (adults >= n) { sc = p; break; }
-  const v = ren * F.renownPer + Math.min(F.deedCap, deeds * F.deedPer) + Math.min(F.artifactCap, arts * F.artifactPer) + sc;
+  let v = ren * F.renownPer + Math.min(F.deedCap, deeds * F.deedPer) + Math.min(F.artifactCap, arts * F.artifactPer) + sc;
+  const tav = s.colony && s.colony.tav;
+  if (tav && typeof tav === 'object') {
+    const G = F.tavTierPer !== undefined ? F : FAME_DATA;
+    let tier = 0, known = 0;
+    for (const l of tav.locs || []) if (l && !l.closed && (l.tier | 0) > tier) tier = l.tier | 0;
+    for (const w of tav.works || []) if (w && (w.fame | 0) >= TAV.works.knownAt) known++;
+    v += Math.min(G.tavTierCap, tier * G.tavTierPer) + Math.min(G.worksCap, known * G.worksPer);
+  }
   return Math.max(0, Math.min(F.max, v));
 }
 /** What a carrier would carry home now: [wealth, exported, people, fame, day]. Pure. */
@@ -68,6 +84,11 @@ export function measure(s) {
   return [computeWealth(s).total | 0, exportedOf(s), headCount(s), fameOf(s), dayOf(s.tick)];
 }
 
+/** The tavern tier civ was told of by a departing guest (REPORT.tav; 0 when none was). */
+export function reportedTier(s, civ) {
+  const k = s.st && s.st.know ? s.st.know[keyOf(civ)] : null;
+  return Array.isArray(k) ? k[REPORT.tav] | 0 : 0;
+}
 /** civ's report of the hold (a copy), or null when it has none. */
 export function reportOf(s, civ) {
   const k = s.st && s.st.know ? s.st.know[keyOf(civ)] : null;
@@ -100,11 +121,14 @@ export function alliesOf(R, civ) {
  * its report becomes what the hold is now, and its allies hear of it one season later. `R`: the realm record (allies),
  * or null. Returns the report written, or null (not live, or no civ).
  */
-export function carrierLeft(s, civ, kind = 'caravan', R = null) {
+export function carrierLeft(s, civ, kind = 'caravan', R = null, tav = null) {
   if (!knowLive(s) || civ === null || civ === undefined) return null;
   void kind;
   const rep = measure(s);
   if (!s.st.know) s.st.know = {};
+  const old = s.st.know[keyOf(civ)];
+  if (tav !== null && tav !== undefined) rep[REPORT.tav] = Math.max(0, tav | 0);   // a guest tells of the tavern (T.4)
+  else if (Array.isArray(old) && old.length > REPORT.tav) rep[REPORT.tav] = old[REPORT.tav] | 0;
   s.st.know[keyOf(civ)] = rep;
   const allies = alliesOf(R, civ);
   if (allies.length) {
@@ -129,7 +153,12 @@ export function knowSeason(s) {
   for (const e of q) {
     if (e[0] > now) { keep.push(e); continue; }
     const old = s.st.know ? s.st.know[e[1]] : null;
-    if (!Array.isArray(old) || old[REPORT.day] < e[2][REPORT.day]) { if (!s.st.know) s.st.know = {}; s.st.know[e[1]] = e[2].slice(); n++; }
+    if (!Array.isArray(old) || old[REPORT.day] < e[2][REPORT.day]) {
+      if (!s.st.know) s.st.know = {};
+      const nr = e[2].slice();
+      if (nr.length <= REPORT.tav && Array.isArray(old) && old.length > REPORT.tav) nr[REPORT.tav] = old[REPORT.tav] | 0;   // keep a told tier (T.4)
+      s.st.know[e[1]] = nr; n++;
+    }
   }
   s.st.knowQ = keep;
   return n;

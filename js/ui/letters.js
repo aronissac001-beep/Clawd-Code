@@ -28,6 +28,7 @@ import { W, PLANE, D, TER, DESIG } from '../game/core/grid.js';
 import { stoneId } from '../game/world/defs.js';
 import { vdigAt } from '../game/work/vdig.js';
 import { H, TILE, zS } from '../game/core/grid.js';
+import { requestNote } from './tavernui.js';
 import { threatViews } from '../game/threat/warnings.js';
 import { installA11y } from './a11y.js';
 import { t as $t } from './strings.js';
@@ -114,6 +115,7 @@ export function openChoice(ctx, l, hooks = {}) {
     });
     el.append(acts);
     if (l.deflt !== null && l.deflt !== undefined && l.choices[l.deflt]) el.append(h('p.ec-note', { text: $t('letters.ifYouDoNot', { v1: hoursLeft(s, l.until), v2: l.choices[l.deflt] }) }));
+    requestNote(el, ctx, l);   // T.5: a guest's request: where they stay (the Guests tab)
   }, { onClose: () => { if (restore) restore(); }, letter: true, back: !!hooks.back });
 }
 

@@ -496,7 +496,7 @@ export const tavRoomCmd = (s, c) => okOr(setRoom(s, c.loc, c.at | 0, c.on !== fa
 export function installTavern() {
   if (!tickSystems().some((x) => x.slot === 'colony' && x.name === 'tavern')) registerSystem('colony', 'tavern', tavernSystem, 138);
   installDrink();
-  bindPerformHook((s, loc, r) => { addRenown(loc, Math.floor(r.q / TAV.renown.perfQDiv)); }); // T.3: performance renown (2.6)
+  bindPerformHook((s, loc, r) => { addRenown(loc, Math.floor(r.q / TAV.renown.perfQDiv)); loc.last = [r.work ?? -1, r.form, r.by, r.q, r.listeners, dayOf(s.tick)]; }); // T.3: performance renown (2.6)
   for (const g of TAVERN_GIVERS) if (!BUS.workGivers.includes(g)) BUS.workGivers.push(g);
   const cmds = { tavDefine: tavDefineCmd, tavName: tavNameCmd, tavRule: tavRuleCmd, tavPost: tavPostCmd, tavRoom: tavRoomCmd };
   for (const [k, fn] of Object.entries(cmds)) if (k in COMMANDS) registerApplier(k, fn);

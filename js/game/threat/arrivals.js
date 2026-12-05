@@ -49,6 +49,10 @@ import { foodDays } from '../../data/advice.js';
 import { EVENT_INDEX } from '../../data/realm/events.js';
 import { ancSeason } from '../../data/ancestries.js';
 import { planBeasts } from './beasts/index.js';
+import { GUEST } from '../../data/arrivals.js';
+import { TIERS } from '../../data/tavern.js';
+import { reportedTier } from './know.js';
+import { def as defRow } from '../colony/defs.js';
 
 const KIND_ID = CIVKINDS.map((k) => k.id);
 const kindOf = (c) => (typeof c.kind === 'number' ? KIND_ID[c.kind] : c.kind);
@@ -336,8 +340,9 @@ export function roadsView(s) {
 //   s.st.waves = migrant waves sent;  s.st.refD = the last realm event day refugees were drawn from
 //   s.st.cy    = { [civKey]: [year, caravans planned that year] }
 //   s.st.bs    = [last world-beast season, last deep-beast season, last Lamplost trade season] (-1: never)
-//   s.st.road  = [{ id (negative int), k: 'caravan' | 'envoy', civ, site, src, path, depart, arrive, seen, why, n, people,
-//                  reason }] parties that are not incidents; K's trade.js and visitors.js take them (dueParties, takeParty)
+//   s.st.road  = [{ id (negative int), k: 'caravan' | 'envoy' | 'guest', civ, site, src, path, depart, arrive, seen, why, n,
+//                  people, reason, tier (guests: the reported tier that drew them) }] parties that are not incidents; K's
+//                  trade.js and visitors.js take them (dueParties, takeParty)
 //   s.st.roadN = the last party id handed out (ids -1, -2, ...)
 
 /**
@@ -600,6 +605,75 @@ function pruneRoad(s) {
   if (Array.isArray(s.st.road)) s.st.road = s.st.road.filter((e) => e.arrive + DAYS_PER_SEASON * TICKS_PER_DAY > s.tick);
 }
 
+// ---- guests (docs/TAVERN.md 2.7, the guest source; step T.4) -------------------------------------------------------
+// Only while the hold has an open tavern location (s.colony.tav). Each season every living site whose civ holds a report
+// of the hold, is not hostile (at war with the hold's liege, or rel < -40: causes.js hostileCivs) and lies within the
+// REACH OF THE TIER ITS CIV WAS TOLD OF (know.js reportedTier; untold = Taproom) sends guestCount guests as one party.
+// Nearest sites first; at most TIERS[best told tier].guests a season in all. A hold with no realm uses the friendly
+// legacy roles (factions.js rows at goodwill >= 0) at LEGACY_DAYS on a side of their own. The kinds are K's choice at
+// arrival (visitors.js arriveGuests), from the party's tier. Rolls: hash32(seed, 'guest', site, season) only.
+/** Is a tavern location open (the guest source runs)? Pure read of s.colony.tav. */
+export const tavernLive = (s) => { const t = s && s.colony && s.colony.tav; return !!t && Array.isArray(t.locs) && t.locs.some((l) => l && !l.closed); };
+/** Guests a site sends (pure): size x ratePct / 100 / sizeDiv, rounded by the hash, at most perSite. */
+export function guestCount(size, ratePct, h, G = GUEST) {
+  const per = 100 * G.sizeDiv;
+  return Math.max(0, Math.min(G.perSite, Math.floor(((size | 0) * (ratePct | 0) + ((h >>> 0) % per)) / per)));
+}
+const guestWhy = (tier, site) => {
+  const row = defRow('text', GUEST.why), tpl = row && row.text ? row.text : 'Why: your {tier}, as told in {site}.';
+  return tpl.replace('{tier}', TIERS[tier].name).replace('{site}', site);
+};
+/** The guest sources this season (pure; no state written): [{ key, civ, site, days, tier, n, people, legacy }] nearest first. */
+export function guestSources(s, R, ctx) {
+  if (!tavernLive(s)) return [];
+  const season = seasonIndex(s.tick), seed = (s.seed >>> 0) || 0, out = [];
+  const tierOf = (key) => Math.max(0, Math.min(TIERS.length - 1, reportedTier(s, key)));
+  if (R && ctx) {
+    const hostile = new Set(hostileCivs(s, R).map((h) => h.id));
+    for (const x of ctx.sites) {
+      if (x.civ === null || hostile.has(x.civ) || x.civ === undefined) continue;
+      const c = R.tables.civs[x.civ];
+      if (!c || c.fell !== null || !reportOf(s, x.civ)) continue;
+      const tier = tierOf(x.civ), days = ctx.tf[x.y * R.n + x.x];
+      if (!(days <= TIERS[tier].reach)) continue;
+      const n = guestCount(x.size, TIERS[tier].ratePct, hash32(seed, 'guest', x.id, season));
+      if (n > 0) out.push({ key: String(x.civ), civ: x.civ, site: x, days, tier, n, people: c.people || null, legacy: false });
+    }
+  } else if (!R) {
+    for (const f of FACTIONS.faction || []) {
+      const rel = f.goodwill ? ((s.colony.factions && s.colony.factions[f.id]) | 0) : f.start | 0;
+      if (rel < 0 || !reportOf(s, f.id)) continue;
+      const tier = tierOf(f.id);
+      if (!(LEGACY_DAYS <= TIERS[tier].reach)) continue;
+      const n = guestCount(GUEST.legacySize || 2, TIERS[tier].ratePct, hash32(seed, 'guest', f.id, season));
+      if (n > 0) out.push({ key: f.id, civ: f.id, site: null, days: LEGACY_DAYS, tier, n, people: null, legacy: true, name: f.name });
+    }
+  }
+  out.sort((a, b) => a.days - b.days || (a.site && b.site ? a.site.id - b.site.id : String(a.key) < String(b.key) ? -1 : 1));
+  let room = out.reduce((m, o) => Math.max(m, TIERS[o.tier].guests), 0);
+  const kept = [];
+  for (const o of out) { if (room <= 0) break; o.n = Math.min(o.n, room); room -= o.n; kept.push(o); }
+  return kept;
+}
+function planGuests(s, R, ctx) {
+  const out = [];
+  for (const g of guestSources(s, R, ctx)) {
+    const tag = 'guest:' + (g.site ? g.site.id : g.key);
+    if (g.legacy) {
+      const { depart, arrive } = departOf(s, tag, g.days), side = EDGES4[(g.key.length + g.key.charCodeAt(0)) % 4];
+      out.push(addParty(s, { k: 'guest', civ: g.key, site: null, src: [g.key, null, -1, -1], path: [side], depart, arrive, seen: Math.max(depart, arrive - TICKS_PER_DAY),
+        why: guestWhy(g.tier, g.name), n: g.n, people: null, reason: 'tavern', tier: g.tier }));
+      continue;
+    }
+    const { depart } = departOf(s, tag, g.days);
+    const rd = roadFrom(s, R, ctx.tf, g.site.y * R.n + g.site.x, ctx.friends, ctx.sites, depart);
+    const nm = (R.tables.sites[g.site.id] || {}).name || 'the far roads';
+    out.push(addParty(s, { k: 'guest', civ: g.civ, site: g.site.id, src: [g.key, g.site.id, g.site.x, g.site.y], path: rd.path, depart, arrive: rd.arrive, seen: rd.seen,
+      why: guestWhy(g.tier, nm), n: g.n, people: g.people, reason: 'tavern', tier: g.tier }));
+  }
+  return out;
+}
+
 // ---- the cavern and the wild ---------------------------------------------------------------------------------------
 /** The cavern party this season (pure in its inputs): 'cavern_pack' | 'lamplost_thieves' | 'lamplost_trade' | null. */
 export function cavernFor(o, C = SOURCE.cavern) {
@@ -690,6 +764,7 @@ export function planSources(s, schedule) {
   push(planMigrants(s, schedule, R, ctx));
   push(planRefugees(s, schedule, R, ctx));
   push(planCaravans(s, R, ctx));
+  push(planGuests(s, R, ctx));
   if (ctx && ctx.L !== null && seasonOf(s.tick) === SOURCE.envoy.season) push(planEnvoy(s, ctx.L, 'factor', R));
   push(planBeasts(s, schedule, R, ctx));
   push(planCavern(s, schedule));

@@ -1,6 +1,6 @@
 // Gate check "Render memory and battery" (doc 14.4, enforced from Stage 1a). Owner J; written by
 // C, who owns what it measures.
-//   node tools/render-check.mjs [--browser=webkit|chromium] [--vp=430x740] [--quick] [--scene=bot|slice|art|atlas,biomes|art,people|atmos-dawn,atmos-dusk|atmos|atmos-life|atmos-deep|atmos-total]
+//   node tools/render-check.mjs [--browser=webkit|chromium] [--vp=430x740] [--quick] [--scene=bot|slice|art|atlas,biomes|art,people|atmos-dawn,atmos-dusk|atmos|atmos-life|atmos-deep|atmos-total|tavern]
 // (--scene=art runs tools/render-check-art.mjs: the contact sheet and the UI frames' integer scaling, W1.5;
 // --scene=atlas,biomes runs tools/render-check-atlas.mjs: the world map atlas and the biome ground sets, W2.5;
 // --scene=atmos-dawn,atmos-dusk runs tools/render-check-atmos-grade.mjs: the atmosphere director and the grade, W5.3;
@@ -36,6 +36,7 @@ if (process.argv.includes('--scene=atmos-deep')) { await import('./render-check-
 if (process.argv.includes('--scene=atmos-total')) { await import('./render-check-atmos-total.mjs'); } // W5.9 the atmosphere total in the worst weather (exits there)
 if (process.argv.includes('--scene=caverns')) { await import('./render-check-caverns.mjs'); } // W7.4 underground dressing (exits there)
 if (process.argv.includes('--scene=title')) { await import('./render-check-title.mjs'); } // W7.5 live title (exits there)
+if (process.argv.includes('--scene=tavern')) { await import('./render-check-tavern.mjs'); } // T.5 tavern art: 0 undrawn keys, palette unchanged (exits there)
 
 const OUT = join(ROOT, 'tools', 'out', 'render');
 mkdirSync(OUT, { recursive: true });

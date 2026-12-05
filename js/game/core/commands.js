@@ -217,6 +217,9 @@ export const COMMANDS = Object.freeze({
   tavRule: { fields: { loc: int(1, 65535), rule: oneOf(['open', 'perform', 'drunk', 'rent', 'hours']), value: int(0, 9) } },
   tavPost: { fields: { loc: int(1, 65535), post: oneOf(['keeper', 'perf']), colId, on: opt(bool) } },
   tavRoom: { fields: { loc: int(1, 65535), at: int(0, 0x7fffffff), on: opt(bool) } },
+  // T.4: appliers in colony/festivals.js installFestivals (tavNight) and colony/visitors.js installVisitors (request)
+  tavNight: { fields: { loc: int(1, 65535) } },
+  request: { fields: { visitorId: nonNegId, button: oneOf(['yes', 'resident', 'hire', 'join', 'notnow']) } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

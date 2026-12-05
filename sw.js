@@ -406,6 +406,7 @@ const FILES = [
   './js/ui/stage.js',
   './js/ui/strings-en.js',
   './js/ui/strings.js',
+  './js/ui/tavernui.js',
   './js/ui/threatsheet.js',
   './js/ui/threatui.js',
   './js/ui/thumbs.js',
