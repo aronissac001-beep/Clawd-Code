@@ -527,7 +527,7 @@ export function installVisitors() {
 //     new tier's reach (2.6). A turned-back guest reports without the tier.
 //   - requests (2.7): one a stay, on a day dayFrom..dayTo by hash (VISITS.petitionPct), only once the LOCATION'S tier
 //     reaches the request's tier (and its needs); a choice letter (k 'tavreq') whose default after waitH is Not now.
-//     Joining or staying as a resident never takes the hold past min(popCapOf, CAPS.colonistsHard).
+//     Joining or staying as a resident never takes the hold past min(popCapOf, joinCapOf) (rules 1: 40; rules 2: the population cap).
 //   - residents: colonists with res = { k, until, loc, civ }; renewed by letter each RESIDENT.renewD days (a hired
 //     sword: at season's end); refused, they leave the map by the road and report home.
 //   - tales (2.8): a world-figure guest's first evening: pickRumour over R.tables only (sites razed or lairs within
@@ -567,7 +567,7 @@ export function guestPeoples(s) {
   return out;
 }
 /** Population room for one more (2.7: never past the population cap). */
-export const roomForOne = (s) => headCount(s) + 1 <= Math.min(popCapOf(s), CAPS.colonistsHard);
+export const roomForOne = (s) => headCount(s) + 1 <= Math.min(popCapOf(s), joinCapOf(s));
 
 /** The kinds a guest of a party may be (pure in s and R): [kind row] in data order. */
 export function guestKinds(s, R, party) {
