@@ -11,7 +11,8 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'bill', 'role', 'prio', 'sched', 'soldier', 'draft', 'order', 'prioritise', 'forbid', 'upgrade', 'assign', 'outfit', 'research',
   'letter', 'trade', 'caravan', 'garrison', 'vigil', 'feast',
   // Z2 (EMBERCROWN-FORTRESS.md 7.4 C3 v3)
-  'squad', 'alert', 'office', 'stockTarget', 'petition', 'births', 'laws', 'warden'];
+  'squad', 'alert', 'office', 'stockTarget', 'petition', 'births', 'laws', 'warden',
+  'tavDefine', 'tavName', 'tavRule', 'tavPost', 'tavRoom']; // Stage T (docs/TAVERN.md 4.2)
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -61,6 +62,11 @@ const VALID = {
   births: { on: false },
   laws: { on: true },
   warden: { colId: null },
+  tavDefine: { at: 120 },
+  tavName: { loc: 1, name: 'The Low Lamp' },
+  tavRule: { loc: 1, rule: 'hours', value: 1 },
+  tavPost: { loc: 1, post: 'keeper', colId: 2, on: true },
+  tavRoom: { loc: 1, at: 140, on: false },
 };
 const INVALID = {
   designate: [{ kind: 'dig', rect: R, add: true }, { kind: 'mine', rect: { x0: 0, y0: 0, x1: 500, y1: 1 }, add: true }, { kind: 'mine', rect: R }],
@@ -101,6 +107,11 @@ const INVALID = {
   births: [{ on: 1 }],
   laws: [{}],
   warden: [{ colId: 42 }],
+  tavDefine: [{ at: -1 }, { at: 'x' }],
+  tavName: [{ loc: 1, name: 'x'.repeat(25) }],
+  tavRule: [{ loc: 1, rule: 'loud', value: 1 }],
+  tavPost: [{ loc: 1, post: 'cook', colId: 2 }, { loc: 1, post: 'keeper', colId: 42 }],
+  tavRoom: [{ loc: 0, at: 140 }],
 };
 
 test('every 13.3 command has a spec, and nothing else is a command', () => {

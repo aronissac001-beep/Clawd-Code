@@ -65,6 +65,7 @@ import { legendEvent } from './legends.js';
 import { holderOf, officeOf, appoint, setMandateBrokenHook, APPOINTED } from './offices.js';
 import { sendLetter, onChoice, fillText } from '../threat/letters.js';
 import { CRIMES, CRIME_IDS, SENTENCE, RULES, WARDEN, TEXT } from '../../data/laws.js';
+import { installTavern } from './tavern.js';
 
 export { CRIMES, CRIME_IDS, WARDEN };
 const TILE = 32;
@@ -176,6 +177,15 @@ function pushCase(s, k) {
  */
 export function reportCrime(s, kind, offender, o = {}) {
   if (!lawsOn(s) || !CRIMES[kind] || !alive(offender) || !adult(offender)) return null;
+  // T.2 (docs/TAVERN.md 2.9): a crime with `becomes` (disorder) opens as that crime (assault) with the worse detail,
+  // and an open case of it turns into that crime when the worse detail comes later (a fighter downed)
+  const into = CRIMES[kind].becomes && CRIMES[CRIMES[kind].becomes] ? CRIMES[kind].becomes : null;
+  if (into && o.worse) {
+    const key0 = o.key !== undefined ? o.key : offender.breakState ? offender.breakState.until : s.tick;
+    const open = (s.colony.cases || []).find((k) => k.st === 'open' && k.kind === kind && k.off === offender.id && k.key === key0);
+    if (open) { open.kind = into; open.sev = CRIMES[into].sev; open.n++; return open; }
+    return reportCrime(s, into, offender, { ...o, worse: false });
+  }
   const r = ensureJustice(s);
   const key = o.key !== undefined ? o.key : offender.breakState ? offender.breakState.until : s.tick;
   const vic = o.victim === undefined || o.victim === offender.id ? null : o.victim;
@@ -402,6 +412,7 @@ function wrapSmash(orig) {
 }
 /** Register the justice system, wrap the smash toil and the urgent hook, set the mandate hook (idempotent). */
 export function installJustice() {
+  installTavern();             // T.2: the tavern location (docs/TAVERN.md 4.2); quiet in a hold with no location
   setCrimeHook(reportCrime);   // (Z2b) F's break acts: theft and assault open cases
   const sm = toilHandler('smash');
   if (sm && !sm.justice) registerToil('smash', wrapSmash(sm));

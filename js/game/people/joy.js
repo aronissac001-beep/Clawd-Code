@@ -8,6 +8,8 @@
 //     games    a dice board or a tavern
 //     spar     soldiers train at a training yard (Melee XP as well)
 //     hearth   sit within PEOPLE.joy.hearthR of the Hearth (always there: the fallback)
+//     listen   (T.3, only in a hold with a tavern record) go and hear the performers at an open tavern location;
+//              the hour's performance (perform.js) gives the thought, the toil the games rate of joy
 //   An activity job is [goto spot, joy(kind, up to maxH hours)]; the joy toil adds the kind's points per
 //   game hour as exact integers per tick and ends when Joy reaches `until`. Chats (social.js) happen
 //   between colonists who are both at joy or eating within 3 tiles.
@@ -28,6 +30,8 @@ import { NEED, NEED_MAX, satisfy } from './needs.js';
 import { awardXp } from './skills.js';
 import { addThought } from './mood.js';
 import { hash3 } from './peoplerec.js';
+import { listenLocs } from './perform.js';
+import { roomTiles } from '../world/rooms.js';
 
 const J = PEOPLE.joy;
 /** City C2.4 (EMBERCROWN-CITY.md 3.3 #5): at s.rules >= 2 the joy toil adds its exact integer gain every 4 ticks. */
@@ -39,6 +43,7 @@ const BLD_KINDS = Object.freeze({ shrine: ['shrine', 'temple'], games: ['dicetab
 /** Joy points an hour of `kind` gives this colonist. */
 export function joyPerHour(col, kind) {
   const base = J[kind] | 0;
+  if (kind === 'listen') return J.games | 0;   // T.3: listening at a tavern's performance takes the games rate
   return kind === 'shrine' && traitFlag(col, 'mood.devout') ? Math.floor((base * J.devoutPct) / 100) : base;
 }
 export const wantsJoy = (s, col) => col.need[NEED.joy] < J.until * FIX && col.sched[hourOf(s.tick)] === SCHED.JOY;
@@ -79,6 +84,22 @@ function drinkFor(s, col) {
   return null;
 }
 
+/**
+ * T.3 (docs/TAVERN.md 2.4): a free tile in the room of an open tavern location with a performer posted (perform.js
+ * listenLocs), hash-picked, or -1. Only a hold with a tavern record has any, so other holds keep their picks.
+ */
+function listenSpot(s, col) {
+  const locs = listenLocs(s);
+  if (!locs.length) return -1;
+  const loc = locs[hash3(col.id, dayOf(s.tick), 0x715) % locs.length];
+  const tiles = roomTiles(s, s.rt.room[loc.at]);
+  for (let k = 0; tiles.length && k < 12; k++) {
+    const i = tiles[hash3(col.id, s.tick, 0x7150 + k) % tiles.length];
+    if (TER_PASSABLE[s.L.terrain[i]] === 1 && !TER_WATER[s.L.terrain[i]] && s.rt.occ[i] < 0 && reachableFrom(s, col, i)) return i;
+  }
+  return -1;
+}
+
 /** The joy job for a colonist now, or null (nothing reachable, not even the Hearth). */
 export function joyJob(s, col) {
   const maxN = J.maxH * TICKS_PER_HOUR;
@@ -90,6 +111,7 @@ export function joyJob(s, col) {
     const nb = nearestBld(s, col, BLD_KINDS[kind]);
     if (nb && !isReserved(s, keyBld(nb.b.id), col.id)) avail.push({ kind, i: nb.stand, b: nb.b.id });
   }
+  if (s.colony && s.colony.tav) { const i = listenSpot(s, col); if (i >= 0) avail.push({ kind: 'listen', i }); }
   if (!avail.length) return null;
   const pick = avail[hash3(col.id, dayOf(s.tick), hourOf(s.tick)) % avail.length];
   if (pick.kind === 'drink') {
@@ -110,7 +132,7 @@ registerToil('joy', (s, col, job, toil) => {
   } else satisfy(col, 'joy', Math.floor((rate * (w + 1)) / TICKS_PER_HOUR) - Math.floor((rate * w) / TICKS_PER_HOUR));
   if (toil.kind === 'spar' && w % 10 === 0) awardXp(s, col, 'melee', 10);
   if (job.work < toil.n && col.need[NEED.joy] < NEED_MAX) return RUN;
-  if (job.work >= TICKS_PER_HOUR / 2) addThought(s, col, JOY_THOUGHT[toil.kind] || 'by_the_hearth');
+  if (job.work >= TICKS_PER_HOUR / 2 && toil.kind !== 'listen') addThought(s, col, JOY_THOUGHT[toil.kind] || 'by_the_hearth');
   return NEXT;
 });
 registerToil('drink', (s, col, job, toil) => {

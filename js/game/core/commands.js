@@ -211,6 +211,12 @@ export const COMMANDS = Object.freeze({
   garrison: { fields: { colId, bId } },
   vigil: { fields: { colId, bId } },
   feast: { fields: { roomId: int(1, 65535) } },
+  // Stage T (docs/TAVERN.md 4.2): the tavern location; appliers in colony/tavern.js installTavern
+  tavDefine: { fields: { at: int(0, 0x7fffffff), name: opt(text(24)) } },
+  tavName: { fields: { loc: int(1, 65535), name: text(24) } },
+  tavRule: { fields: { loc: int(1, 65535), rule: oneOf(['open', 'perform', 'drunk', 'rent', 'hours']), value: int(0, 9) } },
+  tavPost: { fields: { loc: int(1, 65535), post: oneOf(['keeper', 'perf']), colId, on: opt(bool) } },
+  tavRoom: { fields: { loc: int(1, 65535), at: int(0, 0x7fffffff), on: opt(bool) } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

@@ -29,6 +29,14 @@ import { installAddons } from '../work/addons.js';
 import { installRealmTick } from '../realm/tick.js';
 import { installNews } from './news.js';
 import { installFestivals } from './festivals.js';
+// Stage T (docs/TAVERN.md): the tavern location (T.2), performances and works (T.3)
+import { installTavern } from './tavern.js';
+import { performSystem } from '../people/perform.js';
+import { worksSeason } from './works.js';
+import { TICKS_PER_DAY, DAYS_PER_SEASON, dayOf } from '../core/time.js';
+
+/** Works lose fame once a season (no-op with no tavern record). */
+const worksSeasonSystem = (s) => { if (s.colony && s.colony.tav && s.tick % TICKS_PER_DAY === 0 && dayOf(s.tick) % DAYS_PER_SEASON === 0) worksSeason(s); };
 
 export * as wealth from './wealth.js';
 export * as tiers from './tiers.js';
@@ -69,6 +77,7 @@ export function installColony({ tiers = false, research = false, charters = fals
     installOffices(); reg('colony', 'offices', officesSystem, 135);
     installVisitors(); reg('colony', 'visitors', visitorsSystem, 136);
     installJustice();                                  // 'justice' at 137
+    installTavern(); reg('colony', 'perform', performSystem, 139); reg('colony', 'works', worksSeasonSystem, 149); // 'tavern' at 138
     installRenown(); reg('colony', 'renown', renownSystem, 145);
     installLegends(); onTap(legendTap); reg('colony', 'legends', legendSystem, 146);
     installDiscovery(); installWinch(); installAddons();
