@@ -49,6 +49,12 @@
 //           system and the end-of-tick passes, per-midnight ms). Writes tools/out/c2-sizes.json. Reports only (the
 //           C2.0 step sets the 3.1 and 11 rows from it); a Standard founding over 250 ms is listed as a warning
 //           (an R4 10 finding). Run it alone, with no other load; only when named
+//   pop200  (C2.10; EMBERCROWN-CITY.md 3.3 gate rows, 11) a founded hold at 128 and at 192 x 20 levels grown to 200 people
+//           (generated colonists at the Hearth, meals for 12 days) on the scale rules (s.rules 2: the job board, idle
+//           backoff, fog skip, amortised needs, mood and joy, the wealth stride and the daily stagger), every Stage 2
+//           system: after a warm-up game hour, every tick of 3 game hours (tick mean and p95) and 3 midnights (median of
+//           the midnight ticks). Hard rows (enforced): mean < 0.8 ms and p95 < 1.8 ms desktop at both sizes, midnight
+//           < 8 ms; stretch rows (reported): mean < 0.55 ms, p95 < 1.2 ms. Writes tools/out/c2-pop200.json; only when named
 //   Scenes may also be named with --scene=a,b.
 // Default: save tick trunc bot, plus maze from Stage 1b.
 import { syntheticColony } from './lib/synthetic.mjs';
@@ -417,6 +423,39 @@ if (scenes.includes('sizes')) {   // C2.0 (EMBERCROWN-CITY.md 3.1, 3.3, 11): war
   const { mkdirSync, writeFileSync } = await import('node:fs');
   mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
   writeFileSync(new URL('./out/c2-sizes.json', import.meta.url), JSON.stringify(r, null, 1) + '\n');
+}
+
+if (scenes.includes('pop200')) {   // C2.10 (EMBERCROWN-CITY.md 3.3 gate rows, 11): the scale rules at 200 people
+  const [{ installSim }, { TICKS_PER_DAY, TICKS_PER_HOUR }, { populatedHold }] = await Promise.all([
+    import('../js/game/core/setup.js'), import('../js/game/core/time.js'), import('./lib/populate.mjs')]);
+  installSim({ stage: '2', reset: true, checks: false });
+  const ROWS = { hardMean: 0.8, hardP95: 1.8, stretchMean: 0.55, stretchP95: 1.2, midnight: 8 };
+  const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+  const r3 = (x) => +x.toFixed(3);
+  const r = { note: `desktop Node ${process.version}; s.rules 2, every Stage 2 system; 1 warm-up game hour, then 3 game hours of ticks and 3 midnights`, rows: ROWS, sizes: {} };
+  for (const w of [128, 192]) {
+    const { s } = await populatedHold({ w, pop: 200, seed: 'BENCH-POP200', mealDays: 12 });
+    s.rules = 2;   // the scale rules (C2.1-C2.8), as a hold on rules 2 runs them
+    for (let t = 0; t < TICKS_PER_HOUR; t++) tick(s);                         // warm-up hour (the JIT, the first thinks)
+    const t = [];
+    for (let n = 0; n < 3 * TICKS_PER_HOUR; n++) { if ((s.tick + 1) % TICKS_PER_DAY === 0) { tick(s); continue; } const t0 = performance.now(); tick(s); t.push(ms(t0)); }
+    const mids = [];
+    for (let m = 0; m < 3; m++) { while ((s.tick + 1) % TICKS_PER_DAY !== 0) tick(s); const t0 = performance.now(); tick(s); mids.push(ms(t0)); }
+    const mean = t.reduce((a, b) => a + b, 0) / t.length;
+    const x = r.sizes[w] = { people: s.col.filter((c) => !c.hp.dead).length, ticks: t.length, meanMs: r3(mean), p95Ms: r3(p95(t)), maxMs: r3(Math.max(...t)),
+      midnightsMs: mids.map(r3), midnightMedianMs: r3(med(mids)), day: Math.floor(s.tick / TICKS_PER_DAY),
+      hard: mean < ROWS.hardMean && p95(t) < ROWS.hardP95, stretch: mean < ROWS.stretchMean && p95(t) < ROWS.stretchP95 };
+    if (x.people < 200) fail(`pop200: ${w} has ${x.people} people (want 200)`);
+    if (!(mean < ROWS.hardMean)) fail(`pop200: ${w} tick mean ${x.meanMs} ms >= ${ROWS.hardMean} ms (hard row)`);
+    if (!(p95(t) < ROWS.hardP95)) fail(`pop200: ${w} tick p95 ${x.p95Ms} ms >= ${ROWS.hardP95} ms (hard row)`);
+    if (!(med(mids) < ROWS.midnight)) fail(`pop200: ${w} midnight tick median ${x.midnightMedianMs} ms >= ${ROWS.midnight} ms`);
+    if (!x.stretch) out.warnings.push(`pop200: ${w} stretch row missed (mean ${x.meanMs} ms, p95 ${x.p95Ms} ms; stretch < ${ROWS.stretchMean} / ${ROWS.stretchP95} ms)`);
+    console.error(`pop200: ${w} done (mean ${x.meanMs} ms, p95 ${x.p95Ms} ms, midnight ${x.midnightMedianMs} ms)`);
+  }
+  out.scenes.pop200 = r;
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
+  writeFileSync(new URL('./out/c2-pop200.json', import.meta.url), JSON.stringify(r, null, 1) + '\n');
 }
 
 let hardFail = false;

@@ -217,6 +217,19 @@ const CHECKS = [
   { name: 'ARRIVALS on (C1.9)', starts: 'c1', fn: () => flagRow('ARRIVALS', 'the world decides: the arrivals planner, reports and ladders, sighting-based threats, quiet season ticks', 'A flips it in C1.9') },
   { name: 'Old saves under the arrivals rules (three W7 fixtures, C1.6)', starts: 'c1', node: ['--test', 'tools/tests/migrate-st.test.mjs'] },
   { name: 'Phone UI (Threats, On the roads, Create world, C1.7)', starts: 'c1', file: 'tools/ui-phone.mjs', args: ['--flows=arrivals,worlds', `--browser=${browser}`], browser: true },
+  // Stage C2 gate (EMBERCROWN-CITY.md 3, 11, 12.3, C2.10): SCALE2 is on (js/game/core/flags.js): Large and Huge holds on the
+  // region card, and every loaded or new hold on the scale rules (s.rules 2: caps 150 / 200, idle backoff, amortised needs,
+  // mood and joy, the wealth stride, the daily stagger). The C2 unit tests (social-scale, jobboard, fog-skip, amortise,
+  // needs, migrate6, save-size, hold-sizes, caps) run in the Unit tests row; here the population rows of 11: the pop200
+  // bench at 128 and 192 (hard rows enforced, stretch reported), Large and Huge founding (12 biomes x 10 seeds), the big
+  // People lists at 200, and the 300-day soak at 150 people (writes nothing; --write-fixture made v6-c2-pop150).
+  // C2.10 re-baselines the legacy hashes: from c2 the legacy row continues the W7 fixtures and v6-c2-pop150 through the
+  // loader's sub-record migrations (now rules 1 -> 2 too) and holds to baseline-c2.json
+  { name: 'SCALE2 on (C2.10)', starts: 'c2', fn: () => flagRow('SCALE2', 'bigger holds: Large and Huge on the region card, every hold on the scale rules (s.rules 2)', 'A flips it in C2.10') },
+  { name: 'Bench pop200 (128 and 192 at 200 people: tick mean < 0.8 ms, p95 < 1.8 ms, midnight < 8 ms)', starts: 'c2', file: 'tools/bench.mjs', args: ['--scene=pop200', '--enforce'], timeout: 1800000 },
+  { name: 'Large and Huge founding (160 and 192, C2.7)', starts: 'c2', file: 'tools/check-mapgen.mjs', args: ['--sizes=160,192'], timeout: 3600000 },
+  { name: 'Phone UI (People and squads at 200, C2.9)', starts: 'c2', file: 'tools/ui-phone.mjs', args: ['--flows=pop200', `--browser=${browser}`], browser: true },
+  { name: `C2 soak (${quick ? '150 people x 30 days, short' : '150 people x 300 days'})`, starts: 'c2', file: 'tools/gate.mjs', args: ['--c2-soak', `--days=${quick ? 30 : 300}`], bg: true, timeout: 7200000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -310,7 +323,9 @@ const W0_FIXTURES = ['v4-z3-day120', 'v4-z3-flood', 'v4-z3-beast'];
 // W7 baseline (baseline-w7.json, written with --stage=w7 --write-baseline) records them; a baseline without them (w5)
 // is compared on the fixtures it records only
 const W7_FIXTURES = ['v5-w7-day120', 'v5-w7-siege', 'v5-w7-noworld'];
-const legacyFixtures = () => (atLeast('w7') ? W0_FIXTURES.concat(W7_FIXTURES) : W0_FIXTURES);
+// C2.10: from c2 the 150-person soak hold (state v6, s.rules 2) is continued too, as a W7 fixture is (continueFixture)
+const C2_FIXTURES = ['v6-c2-pop150'];
+const legacyFixtures = () => (atLeast('c2') ? W0_FIXTURES.concat(W7_FIXTURES, C2_FIXTURES) : atLeast('w7') ? W0_FIXTURES.concat(W7_FIXTURES) : W0_FIXTURES);
 /**
  * A fixture continued as a player's reload would (capture-fixture.mjs continueBlob), for a realm hold too: an EC3 blob
  * with its realm record embedded (flags bit 1, as a dawn backup or an export) gets the decoded record as s.rt.realm after
@@ -419,7 +434,7 @@ async function legacyMain() {
     const f = join(ROOT, 'tools/fixtures', `${n}.ecsave`);
     if (!existsSync(f)) { fixtures[n] = { missing: true }; continue; }
     const b = new Uint8Array(readFileSync(f));
-    const c = W7_FIXTURES.includes(n) ? await continueFixture(b) : await continueBlob(b, { days2: true });
+    const c = W7_FIXTURES.includes(n) || C2_FIXTURES.includes(n) ? await continueFixture(b) : await continueBlob(b, { days2: true });
     fixtures[n] = { day: c.day.hash, day2: c.day2.hash, reloadSame: c.checks.reloadAtHourSameDay2Hash };
   }
   await pool;
@@ -547,6 +562,94 @@ async function w6Soak() {
   console.log(`gate w6 soak [${seeds.length} holds x ${days} days, ${((Date.now() - t0) / 60000).toFixed(1)} min]: ${ref ? (bad.length ? 'REFERENCE WITH PROBLEMS' : 'REFERENCE') : `${rows.filter((x) => !x.info && x.ok).length}/${rows.filter((x) => !x.info).length} rows hold - ${pass ? 'PASS' : 'FAIL'}`}`);
   if (!pass || (ref && results.some((r) => r.failed))) process.exitCode = 1;
 }
+// ---- Stage C2 (EMBERCROWN-CITY.md 3.2, 3.3 gate rows, 11, 12.3; step C2.10): the 300-day soak at 150 people ----------
+// A 128 x 128 x 20 hold founded from a fixed seed text and grown to 150 people (tools/lib/populate.mjs: generated
+// colonists at the Hearth), on the scale rules (s.rules 2) and the arrivals rules (s.st.v 2, as a new hold is founded),
+// every Stage 2 system, no player. The soak's relief (it measures the engine at 150 people, not a bot's farming, building
+// or defence): at each dawn the living are topped back up to 150 with generated arrivals and the meals to 3 days for
+// them, and at each hour the hostile entries are taken off the threat queue before they arrive and every live raid is
+// ended as repelled (threat/raiders.js endRaid). Without it the hold, with no beds, rooms or walls, falls by day 38 and
+// cannot be held at 150 even with arrivals (90 deaths a day by day 90): moods sink, the Taint turns people, and Husks
+// still rise from the turned and the unburied (people/death.js raiseHusk), a C2.10 finding against the owner's decision. Oracle (C2.10): runs clean; the state valid every 30 days;
+// the living never above the hard cap (200); tick mean < 0.8 ms and p95 < 1.8 ms on the last day (the hard row); the
+// deflate slot blob < 150 KB and the sync quick-save < 200 KB (written in < 8 ms desktop) on the last day; the last
+// day's save reloads to its hash. --write-fixture saves the last day as tools/fixtures/v6-c2-pop150.ecsave (+ sidecar),
+// the fixture 10.4 names (continued 2 days by the legacy row from c2, hashes in baseline-c2.json).
+const C2_SOAK = Object.freeze({ pop: 150, days: 300, seed: 'C2-SOAK', w: 128, tickMean: 0.8, tickP95: 1.8, blobKB: 150, quickKB: 200, quickMs: 8, hardCap: 200, checkEvery: 30 });
+async function c2Soak() {
+  const days = +arg('days', String(C2_SOAK.days)), pop = +arg('pop', String(C2_SOAK.pop)), t00 = Date.now();
+  const [{ installSim }, { stateHash, checkState }, { tick }, { saveBlob, loadBlob, saveBlobSync, loadBlobSync }, { TICKS_PER_DAY, TICKS_PER_HOUR }, { populatedHold, layMeals, addPeople }, codec] = await Promise.all([
+    import('../js/game/core/setup.js'), import('../js/game/core/state.js'), import('../js/game/core/sim.js'), import('../js/game/save/colonysave.js'),
+    import('../js/game/core/time.js'), import('./lib/populate.mjs'), import('../js/game/save/codec.js')]);
+  const [{ incidentDef, isHostile }, { endRaid }] = await Promise.all([import('../js/game/threat/incidents.js'), import('../js/game/threat/raiders.js')]);
+  installSim({ stage: '2' });
+  const { s, spots } = await populatedHold({ w: C2_SOAK.w, pop, seed: C2_SOAK.seed, mealDays: 3 });
+  s.rules = 2; s.st.v = 2;
+  const living = () => s.col.filter((c) => !c.hp.dead).length;
+  const meals = () => { let n = 0; for (const it of s.items) if (it && it.k === 'meal') n += it.n | 0; return n; };
+  const errors = [], series = [];
+  let peak = living(), relief = 0, held = 0, arrived = 0, repelled = 0, lastT = [];
+  const DAWN = 6 * TICKS_PER_HOUR;
+  for (let d = 1; d <= days; d++) {
+    const last = d === days, t = [];
+    const end = d * TICKS_PER_DAY;
+    try {
+      while (s.tick < end) {
+        if (s.tick % TICKS_PER_DAY === DAWN) { arrived += await addPeople(s, pop, { spots }); const want = 3 * living() - meals(); if (want > 0) { await layMeals(s, want, { spots }); relief += want; } }
+        if (s.tick % TICKS_PER_HOUR === 0 && s.st.queue.length) { const n0 = s.st.queue.length; s.st.queue = s.st.queue.filter((e) => !isHostile(incidentDef(e.inc))); held += n0 - s.st.queue.length; }
+        if (s.tick % TICKS_PER_HOUR === 0) for (const r of s.raids.slice()) if (r.stage !== 'ended') { endRaid(s, r, 'repelled'); repelled++; }
+        if (last) { const a = performance.now(); tick(s); t.push(performance.now() - a); } else tick(s);
+      }
+    } catch (e) { errors.push(`day ${d}: ${String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')}`); break; }
+    const n = living(); peak = Math.max(peak, n);
+    if (d % C2_SOAK.checkEvery === 0 || last) { const e = checkState(s); if (e.length) errors.push(`day ${d} state: ${e.slice(0, 3).join('; ')}`); series.push({ day: d, alive: n, total: s.col.length, meals: meals(), held, arrived, repelled }); console.error(`c2 soak: day ${d}, ${n} alive (${arrived} arrived, ${held} hosts held off, ${repelled} raids ended), ${((Date.now() - t00) / 60000).toFixed(1)} min`); }
+    if (last) lastT = t;
+  }
+  const srt = lastT.slice().sort((a, b) => a - b), r3 = (x) => +(+x).toFixed(3);
+  const tickMean = srt.length ? srt.reduce((a, b) => a + b, 0) / srt.length : null, tickP95 = srt.length ? srt[Math.floor(srt.length * 0.95)] : null;
+  const blob = await saveBlob(s), h = stateHash(s);
+  let quick = null, quickMs = null;
+  for (let k = 0; k < 4; k++) { const a = performance.now(); quick = saveBlobSync(s, codec.COMP.LZ); const m = performance.now() - a; if (k) quickMs = quickMs === null ? m : Math.min(quickMs, m); }
+  const reload = stateHash(await loadBlob(blob)) === h && stateHash(loadBlobSync(quick)) === h;
+  const res = { days, pop, alive: living(), total: s.col.length, peak, relief, held, arrived, repelled, hash: h, tick: s.tick, tickMeanMs: r3(tickMean), tickP95Ms: r3(tickP95), tickMaxMs: srt.length ? r3(srt[srt.length - 1]) : null,
+    blobKB: +(blob.length / 1024).toFixed(1), quickKB: +(quick.length / 1024).toFixed(1), quickMs: r3(quickMs), reload, errors, series, ms: Date.now() - t00 };
+  if (has('--write-fixture')) {
+    const f = join(ROOT, 'tools/fixtures/v6-c2-pop150.ecsave');
+    writeFileSync(f, blob);
+    let commit = 'unknown', dirty = false; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); dirty = !!spawnSync('git', ['-C', ROOT, 'status', '--porcelain', '--', 'js'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
+    const side = { file: 'v6-c2-pop150.ecsave', what: `The C2.10 soak hold (EMBERCROWN-CITY.md 10.4): a 128 x 128 x 20 hold grown to ${pop} people, s.rules 2 and s.st.v 2, every Stage 2 system, meals topped up at each dawn, at the end of game day ${days}.`,
+      made: `node tools/gate.mjs --c2-soak --days=${days} --pop=${pop} --write-fixture`, commit, dirty, bytes: blob.length, stateVersion: codec.readAnyHeader(blob).header.stateVersion, tick: s.tick, hashAtSave: h, alive: res.alive, total: res.total };
+    writeFileSync(join(ROOT, 'tools/fixtures/v6-c2-pop150.json'), JSON.stringify(side, null, 1) + '\n');
+    res.fixture = 'tools/fixtures/v6-c2-pop150.ecsave';
+  }
+  return res;
+}
+/** --c2-soak: the soak in a child process (its own heap and JIT), its rows printed and written to tools/out/c2-soak.json. */
+async function c2SoakMain() {
+  const days = +arg('days', String(C2_SOAK.days)), pop = +arg('pop', String(C2_SOAK.pop));
+  const r = await new Promise((res) => {
+    const ch = spawn(process.execPath, [fileURLToPath(import.meta.url), '--c2-one', `--days=${days}`, `--pop=${pop}`, ...(has('--write-fixture') ? ['--write-fixture'] : [])], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] });
+    let out = ''; ch.stdout.on('data', (d) => { out += d; });
+    ch.on('exit', (code) => { try { res(JSON.parse(out.trim().split('\n').pop())); } catch (_) { res({ failed: `exit ${code}` }); } });
+  });
+  const full = days === C2_SOAK.days && pop === C2_SOAK.pop;
+  const rows = r.failed ? [{ name: 'runs', ok: false, detail: r.failed }] : [
+    { name: 'runs clean, the state valid every 30 days', ok: !r.errors.length, detail: r.errors.length ? r.errors.slice(0, 3).join(' | ') : `${r.series.length} checks` },
+    { name: `the living never above the hard cap (${C2_SOAK.hardCap})`, ok: r.peak <= C2_SOAK.hardCap, detail: `peak ${r.peak}, day ${r.days}: ${r.alive} alive of ${r.total}` },
+    { name: `tick mean < ${C2_SOAK.tickMean} ms, p95 < ${C2_SOAK.tickP95} ms (last day, ${r.alive} people)`, ok: r.tickMeanMs < C2_SOAK.tickMean && r.tickP95Ms < C2_SOAK.tickP95, detail: `mean ${r.tickMeanMs} ms, p95 ${r.tickP95Ms} ms, max ${r.tickMaxMs} ms` },
+    { name: `slot blob < ${C2_SOAK.blobKB} KB, sync quick-save < ${C2_SOAK.quickKB} KB in < ${C2_SOAK.quickMs} ms`, ok: r.blobKB < C2_SOAK.blobKB && r.quickKB < C2_SOAK.quickKB && r.quickMs < C2_SOAK.quickMs, detail: `blob ${r.blobKB} KB, quick ${r.quickKB} KB in ${r.quickMs} ms` },
+    { name: 'the last day reloads to its hash (blob and quick-save)', ok: r.reload === true, detail: `${r.hash}` },
+  ];
+  for (const x of rows) console.log(`  ${x.ok ? 'ok  ' : 'FAIL'} ${x.name}: ${x.detail}`);
+  mkdirSync(join(ROOT, 'tools/out'), { recursive: true });
+  writeFileSync(join(ROOT, 'tools/out/c2-soak.json'), JSON.stringify({ what: 'C2.10: the 300-day soak at 150 people (EMBERCROWN-CITY.md 3.3, 12.3)', date: new Date().toISOString().slice(0, 10), rows: C2_SOAK, result: r }, null, 1) + '\n');
+  const ok = rows.every((x) => x.ok);
+  console.log(`gate c2 soak [${pop} people x ${days} days${full ? '' : ' (short)'}, ${((r.ms || 0) / 60000).toFixed(1)} min]: ${ok ? 'PASS' : 'FAIL'}`);
+  if (!ok) process.exitCode = 1;
+}
+if (has('--c2-one')) { console.log(JSON.stringify(await c2Soak())); process.exit(0); }
+if (has('--c2-soak')) { await c2SoakMain(); process.exit(process.exitCode || 0); }
+
 if (arg('w6-one', null) !== null) { console.log(JSON.stringify(await w6One(+arg('w6-one', '1'), +arg('days', String(W6_ROWS.days))))); process.exit(0); }
 if (has('--w6-soak')) { await w6Soak(); process.exit(process.exitCode || 0); }
 
