@@ -612,8 +612,8 @@ async function w6Soak() {
 // or defence): at each dawn the living are topped back up to 150 with generated arrivals and the meals to 3 days for
 // them, and at each hour the hostile entries are taken off the threat queue before they arrive and every live raid is
 // ended as repelled (threat/raiders.js endRaid). Without it the hold, with no beds, rooms or walls, falls by day 38 and
-// cannot be held at 150 even with arrivals (90 deaths a day by day 90): moods sink, the Taint turns people, and Husks
-// still rise from the turned and the unburied (people/death.js raiseHusk), a C2.10 finding against the owner's decision. Oracle (C2.10): runs clean; the state valid every 30 days;
+// cannot be held at 150 even with arrivals (90 deaths a day by day 90): moods sink and the Taint kills people (C2.10 found
+// Husks rising from the turned and the unburied, against the owner's decision; v0.5.3 removed the rising: people/death.js). Oracle (C2.10): runs clean; the state valid every 30 days;
 // the living never above the hard cap (200); tick mean < 0.8 ms and p95 < 1.8 ms on the last day (the hard row); the
 // deflate slot blob < 150 KB and the sync quick-save < 200 KB (written in < 8 ms desktop) on the last day; the last
 // day's save reloads to its hash. --write-fixture saves the last day (with its world record) as

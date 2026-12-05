@@ -9,7 +9,7 @@
 // the two minor breaks, simple health (clotting, bed rest, healing, starvation) and "A colonist died".
 // Stage 2 (social: true) adds Joy and Warmth, every break and inspiration, Ember-touched, the full health
 // rules (tending, infection, taint, illness, cold, cave-in and fire damage), death and burial with the
-// Husks that rise, chats and lovers, room and surroundings thoughts, perks with letters, professions,
+// (no Husks rise since v0.5.3), chats and lovers, room and surroundings thoughts, perks with letters, professions,
 // schedules, squads and the 13 roles. It also turns on B's Stage 2 world rules (worldrec.setWorldStage)
 // until A's installSim passes the stage to installWorld.
 // The people stage (defs.inStage) is opts.stage, else '2' with social, '1b' with needs, else '1a'.

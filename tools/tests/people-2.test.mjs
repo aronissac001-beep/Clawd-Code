@@ -10,9 +10,10 @@ import assert from 'node:assert/strict';
 import { installSim, foundColony, findSite } from '../../js/game/core/setup.js';
 import { step, tick } from '../../js/game/core/sim.js';
 import { applyCommand } from '../../js/game/core/commands.js';
-import { FIX, WORK_IDS, SCHED, SKILL_IDS, NEED_IDS } from '../../js/game/core/schema.js';
+import { FIX, WORK_IDS, SCHED, SKILL_IDS, NEED_IDS, newFoe, newRaid } from '../../js/game/core/schema.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../../js/game/core/time.js';
-import { stateHash } from '../../js/game/core/state.js';
+import { stateHash, runSubMigrations, nextId, checkState } from '../../js/game/core/state.js';
+import { HUSK_INCIDENT, dropHusks } from '../../js/game/people/death.js';
 import { addBuilding } from '../../js/game/core/apply.js';
 import { saveBlobSync, loadBlobSync } from '../../js/game/save/colonysave.js';
 import { completeBuilding } from '../../js/game/work/construct.js';
@@ -99,7 +100,7 @@ test('health: infection grows to death untended and heals with daily tending', (
 });
 
 // ---- the Grey Taint turns a colonist (acceptance, scripted) ------------------------------------------------------
-test('taint: a Hollow wound taints, the taint reaches 100 and the colonist turns into a Husk', () => {
+test('taint: a Hollow wound taints, the taint reaches 100 and the colonist dies of it; a corpse, no Husk (v0.5.3)', () => {
   const s = colony();
   stopAll(s);
   const c = s.col[0];
@@ -108,12 +109,35 @@ test('taint: a Hollow wound taints, the taint reaches 100 and the colonist turns
   const foes0 = s.foes.length, raids0 = s.raids.length;
   // keep them on their feet (in bed the taint would fall)
   for (let k = 0; k < TICKS_PER_DAY && !c.hp.dead; k++) { if (c.job) c.job = null; s.rt.res = rebuildFromJobs(s); tick(s); }
-  assert.ok(c.hp.dead && c.hp.turned, 'they turned');
-  assert.equal(s.foes.length, foes0 + 1, 'a Husk rose where they stood');
-  assert.equal(s.foes[s.foes.length - 1].kind, 'husk');
-  assert.equal(s.raids.length, raids0 + 1, 'as a one-member raid that H runs');
-  assert.ok(!s.items.some((it) => it && it.k === 'corpse' && it.maker === c.id), 'no corpse is left');
+  assert.ok(c.hp.dead && !c.hp.turned, 'they died of the taint');
+  assert.equal(s.foes.length, foes0, 'no Husk rose');
+  assert.equal(s.raids.length, raids0, 'and no raid');
+  assert.ok(s.items.some((it) => it && it.k === 'corpse' && it.maker === c.id), 'a corpse is left');
   assert.ok(s.col.filter((o) => !o.hp.dead).every((o) => mood.hasThought(o, 'turned')));
+  // the corpse lies in the dark for three days and nights: it stays a corpse
+  for (let k = 0; k < 3 * TICKS_PER_DAY; k++) { s.rt.light.fill(0); tick(s); }
+  assert.equal(s.foes.filter((f) => f && f.kind === 'husk').length, 0, 'nothing rises from the dark');
+});
+test('old saves: a risen Husk (one-member raid husk_rising) is dropped on load with its raid; other foes stay; idempotent (v0.5.3)', () => {
+  const s = colony();
+  const before = stateHash(s);
+  assert.equal(dropHusks(s), false, 'a hold with no Husk is untouched');
+  assert.equal(stateHash(s), before);
+  const rise = (inc, kind) => {
+    const raid = newRaid(nextId(s, 'raid'), inc, { pts: 20, edge: { i: 0, side: 'n' }, goal: 'core', stage: 'active' });
+    const f = newFoe(nextId(s, 'foe'), kind, { raid: raid.id, x: 16, y: 16, hp: { hp: 40, max: 40 }, st: { prey: null, bt: null }, ...(s.d > 1 ? { z: 0 } : {}) });
+    raid.members.push(f.id); s.foes.push(f); s.raids.push(raid);
+    if (!s.st.live) s.st.live = {};
+    s.st.live[String(raid.id)] = { deaths: 0, downed: 0 };
+    return raid;
+  };
+  const h1 = rise(HUSK_INCIDENT, 'husk'), h2 = rise(HUSK_INCIDENT, 'husk'), other = rise('thieves', 'gutter_thief');
+  assert.ok(runSubMigrations(s).includes('husks'));
+  assert.equal(s.foes.filter((f) => f.kind === 'husk').length, 0, 'the Husks are gone');
+  assert.deepEqual(s.raids.map((r) => r.id), [other.id], 'their raids too; the thief stays');
+  assert.equal(s.st.live[String(h1.id)], undefined); assert.equal(s.st.live[String(h2.id)], undefined);
+  assert.deepEqual(checkState(s), [], 'valid');
+  assert.ok(!runSubMigrations(s).includes('husks'), 'idempotent');
 });
 test('taint: Hollow-Touched lives through it once', () => {
   const s = colony();
@@ -217,7 +241,7 @@ test('breaks: every Stage 2 break has a behaviour job; a talk-down ends one; an 
 });
 
 // ---- death, burial, rising ----------------------------------------------------------------------------------
-test('death: a corpse, grief by relation, burial in a grave; unburied in the dark it rises at night', () => {
+test('death: a corpse, grief by relation, burial in a grave; unburied in the dark it stays a corpse (v0.5.3: nothing rises)', () => {
   const s = colony();
   stopAll(s);
   const [a, b, c] = s.col;
@@ -233,7 +257,7 @@ test('death: a corpse, grief by relation, burial in a grave; unburied in the dar
   assert.ok(!s.items.some((it) => it && it.k === 'corpse'), 'buried');
   assert.deepEqual(death.graveNames(s, g.id), [a.name]);
   assert.ok(mood.hasThought(b, 'buried_someone') || mood.hasThought(c, 'buried_someone'));
-  // a second death, left in the dark: it rises
+  // a second death, left in the dark past the old rising time: it stays a corpse
   b.prio = new Uint8Array(WORK_IDS.length); c.prio = new Uint8Array(WORK_IDS.length);
   health.kill(s, b, 'wounds');
   const corpse = s.items.find((it) => it && it.k === 'corpse' && it.maker === b.id);
@@ -241,9 +265,9 @@ test('death: a corpse, grief by relation, burial in a grave; unburied in the dar
   const rec = s.colony.people.corpses.find((e) => e[0] === b.id);
   rec[1] = 2 * TICKS_PER_DAY;
   const foes0 = s.foes.length;
-  for (let k = 0; k < TICKS_PER_DAY && s.foes.length === foes0; k++) tick(s);
-  assert.equal(s.foes.length, foes0 + 1, 'the dead rose');
-  assert.ok(!s.items.some((it) => it && it.k === 'corpse' && it.maker === b.id));
+  for (let k = 0; k < TICKS_PER_DAY; k++) tick(s);
+  assert.equal(s.foes.length, foes0, 'nothing rose');
+  assert.ok(s.items.some((it) => it && it.k === 'corpse' && it.maker === b.id), 'the corpse is still there');
 });
 
 test('death records: past KEEP_DEAD dead, the longest dead with no corpse leave s.col with their relations (soak cap)', () => {

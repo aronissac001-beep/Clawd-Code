@@ -7,14 +7,12 @@
 //   grave, sarcophagus or crypt (flag 'grave', `cap` dead each) and lays it to rest: the corpse is
 //   gone, the grave remembers the name (s.colony.people.graves), the hauler gets "Laid someone to
 //   rest" +2 and every friend of the dead "My friend was laid to rest" +2.
-//   Rising (4.8): every game hour, each unburied colonist corpse lying on an unlit tile (rt.light 0)
-//   adds an hour of darkness (s.colony.people.corpses [[colId, darkTicks]]); after PEOPLE.death.riseDays
-//   (2) days of darkness it rises as a Husk on the next night hour. A colonist whose Grey Taint
-//   reaches 100 turns at once: dead, no corpse, a Husk where they stood (health.js bindTurn).
-//   A risen Husk is a one-member raid on the map (stage 'active', goal 'core', incident id
-//   'husk_rising'): H's movement and combat run it like any raid; it carries no tension and no
-//   aftermath (that incident has no def). H may register incident logic 'husk_rising' to take over.
-//   Everyone near (10 tiles) gets "Saw the dead rise" -10; a turning gives everyone "One of us turned".
+//   No rising (owner decision, v0.5.3): the Hollow night hordes are gone, and with them the Husks that rose from
+//   corpses left in the dark and from the turned. An unburied corpse is only a corpse (s.colony.people.corpses
+//   [[colId, darkTicks]] still counts its hours of darkness, read by nothing that raises it). A colonist whose Grey
+//   Taint reaches 100 still dies of it (the Hollowing, health.js bindTurn): a corpse where they fell, and everyone
+//   gets "One of us turned". Old saves: the loader's 'husks' sub-record migration (flag ARRIVALS, order 35) drops every
+//   risen Husk (a one-member raid with incident 'husk_rising') with its raid and live record.
 // Stage Z2 (EMBERCROWN-FORTRESS.md 3.6, step Z2.6):
 //   The Unrested dead: s.colony.people.rest [[colId, diedTick]] lists the dead not yet laid to rest (made on
 //   the first death, or once from the dead already in s.col with a 5-day grace from that tick for older saves).
@@ -24,7 +22,7 @@
 //   Reverence scales it); it lifts the hour the last of their dead is laid to rest, with "Laid to rest" (+2,
 //   a burial) or "Remembered in stone" (+2, a slab).
 //   Memorial slabs (SLAB_DEFS, Masonry): a mason (work 'craft', giver 'engrave') engraves the name of the
-//   longest-unrested dead whose body is lost (no corpse on the map or carried: risen, turned, burnt, fallen
+//   longest-unrested dead whose body is lost (no corpse on the map or carried: risen (old saves), burnt, fallen
 //   into ember). One slab names SLAB_CAP (6): s.colony.people.slabs [[bldId, [names]]].
 //   A funeral: burial in a Tomb room of Decent or better calls the dead one's friends and kin (giver
 //   'funeral', work 'haul', first) to stand by the tomb until FUNERAL_H (1) game hour after the burial, then
@@ -33,14 +31,13 @@
 //   Thought ids the data may not hold yet fall back: unrested -> unburied (-4 reverence), remembered_stone
 //   and funeral -> laid_to_rest (+2).
 
-import { TICKS_PER_HOUR, TICKS_PER_DAY, phaseOf } from '../core/time.js';
-import { W, H, D as DEPTH, PLANE, idx, tx, ty, ctrW, tileOfW, clamp } from '../core/grid.js';
+import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../core/time.js';
+import { idx, tx, ty } from '../core/grid.js';
 import { BUS } from '../core/bus.js';
-import { nextId } from '../core/state.js';
-import { newFoe, newRaid } from '../core/schema.js';
+import { registerSubMigration } from '../core/state.js';
 import { structDef, hasFlag } from '../core/content.js';
 import { RUN, NEXT, T, makeJob, registerToil, keyItem, keyBld, isReserved } from '../work/jobs.js';
-import { candidates as itemCandidates, spawn as spawnItem, destroy as destroyStack, carried } from '../work/items.js';
+import { candidates as itemCandidates, spawn as spawnItem, carried } from '../work/items.js';
 import { colTile } from '../work/reserve.js';
 import { openTarget, standSpot, reachableFrom, distTo } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
@@ -54,6 +51,7 @@ import { removeThought, hasThought } from './mood.js';
 import { addLegend } from '../colony/legends.js';
 import { roomInfo } from '../world/rooms.js';
 
+/** The incident id old saves carry on a risen Husk's one-member raid (dropped on load: dropHusks). */
 export const HUSK_INCIDENT = 'husk_rising';
 const D = PEOPLE.death;
 
@@ -94,32 +92,24 @@ export function corpses(s) {
   return out;
 }
 
-// ---- Husks ---------------------------------------------------------------------------------------------------
-/** A Husk on the map at world (x, y) on level z, as a one-member raid. Returns the foe. */
-export function raiseHusk(s, x, y, z = 0) {
-  const hp = 40;
-  const raid = newRaid(nextId(s, 'raid'), HUSK_INCIDENT, { pts: 20, edge: { i: (DEPTH > 1 ? (z | 0) * PLANE : 0) + clamp(tileOfW(y), 0, H - 1) * W + clamp(tileOfW(x), 0, W - 1), side: 'n' }, goal: 'core', stage: 'active' });
-  const init = { raid: raid.id, x, y, hp: { hp, max: hp }, st: { prey: null, bt: null } };
-  if (DEPTH > 1) init.z = z | 0;   // the level it rose on (a fortress husk rose on level 0 before)
-  const f = newFoe(nextId(s, 'foe'), 'husk', init);
-  raid.members.push(f.id);
-  s.foes.push(f); s.foes.sort((a, b) => a.id - b.id);
-  s.raids.push(raid); s.raids.sort((a, b) => a.id - b.id);
-  if (!s.st.live) s.st.live = {};
-  s.st.live[String(raid.id)] = { deaths: 0, downed: 0 };
-  return f;
-}
-function sawRise(s, x, y) {
-  for (const c of s.col) if (!c.hp.dead && Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= 10 * 32) addThought(s, c, 'saw_rise');
-}
-/** The Grey Taint takes a colonist (health.js): dead without a corpse, a Husk in their place. */
+// ---- No Husks (v0.5.3) -----------------------------------------------------------------------------------------
+/** The Grey Taint takes a colonist (health.js): they die of it and leave a corpse like any dead; nothing rises. */
 export function turn(s, col) {
-  const x = col.x, y = col.y, z = col.z | 0;
-  col.hp.turned = true;
   kill(s, col, 'taint', null);
   addThoughtAll(s, 'turned', col.id);
-  raiseHusk(s, x, y, z);
 }
+/** Old saves (sub-record migration 'husks'): drop every risen Husk (incident 'husk_rising') with its raid and live
+ *  record. Returns true when it changed s; a hold with none is untouched (idempotent). */
+export function dropHusks(s) {
+  const ids = new Set();
+  for (const r of s.raids) if (r && r.inc === HUSK_INCIDENT) ids.add(r.id);
+  if (!ids.size) return false;
+  s.foes = s.foes.filter((f) => !(f && ids.has(f.raid)));
+  s.raids = s.raids.filter((r) => !(r && ids.has(r.id)));
+  if (s.st && s.st.live) for (const id of ids) delete s.st.live[String(id)];
+  return true;
+}
+registerSubMigration('husks', dropHusks, { flag: 'ARRIVALS', order: 35 });
 
 // ---- Death records (14.8 J soak: no state growth beyond caps) ------------------------------------
 // The dead stay in s.col while they matter: grief, the corpse, burial, the colonist sheet. Past
@@ -146,8 +136,7 @@ export function pruneDead(s) {
   return old.length;
 }
 
-/** Tick system (slot 'social', hourly): darkness on unburied corpses, the dead that rise, and the
- *  death-record cap. */
+/** Tick system (slot 'social', hourly): darkness on unburied corpses (nothing rises, v0.5.3) and the death-record cap. */
 export function deathSystem(s) {
   if (!stage2() || s.tick % (D.corpseCheckH * TICKS_PER_HOUR) !== 0) return;
   pruneDead(s);
@@ -155,7 +144,6 @@ export function deathSystem(s) {
   if (!rec) return;
   restSystem(s, rec);
   if (!rec.corpses.length) return;
-  const night = phaseOf(s.tick) === 'night';
   for (const [colId] of rec.corpses.slice()) {
     const it = corpseOf(s, colId);
     if (!it) {
@@ -166,13 +154,6 @@ export function deathSystem(s) {
     }
     const e = getKey(rec.corpses, colId);
     if (s.rt.light[idx(it.x, it.y, it.z | 0)] === 0) e[1] += D.corpseCheckH * TICKS_PER_HOUR;
-    if (night && e[1] >= D.riseDays * TICKS_PER_DAY) {
-      const x = ctrW(it.x), y = ctrW(it.y);
-      destroyStack(s, it.id);
-      dropKey(rec.corpses, colId);
-      raiseHusk(s, x, y, it.z | 0);
-      sawRise(s, x, y);
-    }
   }
 }
 
