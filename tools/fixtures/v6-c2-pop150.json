@@ -1,0 +1,13 @@
+{
+ "file": "v6-c2-pop150.ecsave",
+ "what": "The C2.10 soak hold (EMBERCROWN-CITY.md 10.4): a 128 x 128 x 20 hold grown to 150 people, s.rules 2 and s.st.v 2, every Stage 2 system, meals topped up at each dawn, at the end of game day 30.",
+ "made": "node tools/gate.mjs --c2-soak --days=30 --pop=150 --write-fixture",
+ "commit": "c8a7acf",
+ "dirty": true,
+ "bytes": 85050,
+ "stateVersion": 6,
+ "tick": 432000,
+ "hashAtSave": "c993353509474fef",
+ "alive": 150,
+ "total": 150
+}
