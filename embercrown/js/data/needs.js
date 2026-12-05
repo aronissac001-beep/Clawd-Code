@@ -80,7 +80,7 @@ export const PEOPLE = Object.freeze({
   // Relationships (4.7)
   social: { chatR: 3, chatPermille: 600, opMin: 1, opMax: 5, kindPct: 150, abrasive: -5, sameAnc: 1, samePassion: 1, loverOp: 60, loverPermille: 20, weddingOp: 75, weddingPermille: 100, weddingHallTiles: 30,
     griefFriend: 'friend_died', griefLover: 'lover_died', griefKin: 'kin_died', rivalRoom: 'rival_near' },
-  // Death and burial (4.8): an unburied corpse in darkness for riseDays rises as a Husk at night.
+  // Death and burial (4.8). riseDays: unused since v0.5.3 (nothing rises; kept for the data shape).
   death: { riseDays: 2, corpseCheckH: 1, buryWork: 30 },
   // Ember-touched (4.5)
   ember: { minLvl: 6, minMood: 30, minDay: 10, chancePermille: 15, afterMajorDays: 3, cooldownDays: 20, deadlineDays: 10, workH: 10, moodDays: 10,

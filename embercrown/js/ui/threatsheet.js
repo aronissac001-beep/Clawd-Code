@@ -22,6 +22,7 @@
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
 import * as FLAGS from '../game/core/flags.js';
+import { ARRIVAL_SWITCHES } from '../game/core/commands.js';
 import { TICKS_PER_DAY } from '../game/core/time.js';
 import { knowLive, reportOf, knowers, measure, deepNoise, wildAnger, REPORT } from '../game/threat/know.js';
 import { civRow, nextThreshold, STAGES, CIV } from '../game/threat/ladder.js';
@@ -36,7 +37,7 @@ import { CAPS as BAL_CAPS } from '../data/balance.js';
 
 // ---- switches -----------------------------------------------------------------------------------------------------
 /** The arrival classes a player may switch off (1.6; Hollow incursions are gone with the hordes). */
-export const SWITCHES = Object.freeze(['sieges', 'raids', 'worldBeasts', 'deepBeasts', 'wildlife']);
+export const SWITCHES = ARRIVAL_SWITCHES;
 export const CAPS = Object.freeze({ pop: { min: 20, max: 200, def: 150, step: 10 }, strict: { min: 20, max: 200, def: 200, step: 10 } });
 const swRec = (s) => (s && s.st && s.st.sw && typeof s.st.sw === 'object' ? s.st.sw : null);
 export const switchOn = (s, k) => { const r = swRec(s); return !(r && Array.isArray(r.off) && r.off.includes(k)); };

@@ -28,7 +28,7 @@ import { URGENT_RESCUE_GIVER, URGENT_TEND_GIVER, careEmergency } from './givers/
 import { able } from '../people/health.js';
 import { needsBed } from '../people/needjobs.js';
 import { worldStage2 } from '../world/worldrec.js';
-import { beginSpotScope, endSpotScope, beginBoardScope, endBoardScope, setWorkPostedHook } from './windex.js';
+import { beginSpotScope, endSpotScope, beginBoardScope, endBoardScope, setWorkPostedHook, setWakeHook } from './windex.js';
 
 /** Counters for the bench and tests (never read by the sim). */
 export const thinkStats = { thinks: 0, tries: 0, skips: 0 };
@@ -60,6 +60,10 @@ function wake(col, job) {
 }
 setWorkPostedHook((s) => {
   for (const c of s.col) { const j = c.job; if (idleWait(j) && (j.toils[0].bo | 0) > 0) wake(c, j); }
+});
+setWakeHook((s, id) => {
+  const c = colById(s, id), j = c && c.job;
+  if (idleWait(j) && (j.toils[0].bo | 0) > 0) wake(c, j);
 });
 
 /** The 'think' tick system. */

@@ -97,6 +97,14 @@ export const DATA = {
       mods: [{ key: 'need.joy.prayer', op: 'add', value: 2 }], art: 'omen', stage: '2', text: 'A slab of pale stone facing down, toward the Hollow.' },
     { id: 'altar_road', name: 'Altar of the Open Road', cat: 'civic', kind: 'construct', size: [2, 1], cost: { wood: 20, block: 10 }, work: 150, hp: 500, band: 'hamlet', beauty: 3,
       flags: ['flammable'], mods: [{ key: 'need.joy.prayer', op: 'add', value: 2 }], art: 'map', stage: '2', text: 'A waymarker with a bowl of bread and salt for travellers.' },
+    // ---- T.1 (docs/TAVERN.md 2.3, 2.4, 4.1, append only): the tavern's tap keg, cup rack and dance floor, gate 'TAVERN'
+    // (the build menus list them only once the flag is on). Icons stand in as art until D registers struct.<id> (T.5).
+    { id: 'tapkeg', name: 'Tap keg', cat: 'civic', kind: 'construct', size: [1, 1], cost: { barrel: 1, wood: 6 }, work: 40, hp: 120, band: 'hamlet', tech: 'brewing',
+      flags: ['flammable'], art: 'crate', stage: '2', gate: 'TAVERN', text: 'A barrel on a stand: holds 25 drinks of one kind for the tavern keeper to pour.' },
+    { id: 'cuprack', name: 'Cup rack', cat: 'civic', kind: 'construct', size: [1, 1], cost: { wood: 10 }, work: 30, hp: 60, band: 'hamlet', tech: 'brewing',
+      flags: ['flammable'], art: 'table', stage: '2', gate: 'TAVERN', text: 'Used cups come back here to be washed. A tavern serves only from clean ones.' },
+    { id: 'dancefloor', name: 'Dance floor', cat: 'civic', kind: 'zone', size: [3, 3], band: 'hamlet', tech: 'brewing', beauty: 1, art: 'overlay.growzone', stage: '2',
+      gate: 'TAVERN', text: 'A clear marked floor, three by three. With a musician playing, a dance can be performed here.' },
   ],
   // W6.3 room roles (EMBERCROWN-WORLD.md 5 row 14; B js/game/world/rooms.js matches them by `order` with the roles of
   // rooms.js). They name only W6.3 structures, so no older room changes role.

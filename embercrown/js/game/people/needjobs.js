@@ -148,14 +148,25 @@ registerToil('eat', (s, col, job, toil) => {
 
 // ---- Sleep and beds ---------------------------------------------------------------------------------------
 const isBed = (b) => !!b && b.st === 'done' && hasFlag(structDef(b.def), 'bed');
+/** Rooms a tavern location lets to guests (docs/TAVERN.md 2.3; colony/tavern.js isGuestRoom): no colonist claims a
+ * bed there. Null in a hold with no tavern record (no change there). */
+function guestRooms(s) {
+  const tav = s.colony && s.colony.tav;
+  if (!tav || !tav.locs || !tav.locs.length) return null;
+  const out = new Set();
+  for (const l of tav.locs) for (const v of l.rooms || []) { const r = s.rt.room[v] | 0; if (r > 0) out.add(r); }
+  return out.size ? out : null;
+}
 /** A bed col may lie in now: its own (if not taken), else the nearest free unowned one in reach. */
 export function bedFor(s, col, from = colTile(col)) {
   const own = col.bed !== null ? bldById(s, col.bed) : null;
   if (isBed(own) && own.owner === col.id && !isReserved(s, keyBld(own.id), col.id) && reachableFrom(s, col, idx(own.x, own.y, own.z | 0))) return own;
   const R = S_().bedSearchR || 60, fx = tx(from), fy = ty(from);
   let best = null, bd = Infinity;
+  const guest = guestRooms(s);
   for (const b of s.bld) {
     if (!isBed(b) || (b.owner !== null && b.owner !== col.id) || isReserved(s, keyBld(b.id), col.id)) continue;
+    if (guest && b.owner !== col.id && guest.has(s.rt.room[idx(b.x, b.y, b.z | 0)] | 0)) continue;
     const d = Math.max(Math.abs(b.x - fx), Math.abs(b.y - fy));
     if (d > R || d >= bd || !reachableFrom(s, col, idx(b.x, b.y, b.z | 0))) continue;
     bd = d; best = b;

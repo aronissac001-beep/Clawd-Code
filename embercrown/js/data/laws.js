@@ -5,6 +5,7 @@
 // CRIMES: the acts that open a case while the laws are on. sev is the base severity (1-4); `worse` names the
 //   detail that adds one (vandalism: a thing destroyed or three hits; theft: an artifact; assault: the victim was
 //   downed). Without the laws the same acts happen as break behaviour, with no case.
+//   `becomes` (disorder): with the worse detail the case opens as that crime instead of one step more severe.
 // SENTENCE: the pure table of sentence(severity, record) (justice.js). score = sev + min(record, recordMax), where
 //   record is the offender's sentenced cases in the last year. A score maps to a labour fine (the offender's work
 //   is Haul and Clean only) or confinement in a Lockup; a confinement with no free cell in any Lockup is served as
@@ -21,6 +22,8 @@ export const CRIMES = Object.freeze({
   theft: { name: 'Theft', sev: 2, worse: 'artifact', verb: 'took {what}' },
   assault: { name: 'Assault', sev: 3, worse: 'downed', verb: 'hurt {victim}' },
   mandate: { name: 'A broken mandate', sev: 2, worse: null, verb: 'let the mandate for {what} fail' },
+  // T.1 (docs/TAVERN.md 2.9): a tavern brawl. becomes: a downed fighter makes the case this crime instead (Assault).
+  disorder: { name: 'Disorder', sev: 1, worse: 'downed', becomes: 'assault', verb: 'brawled in {what}' },
 });
 export const CRIME_IDS = Object.freeze(Object.keys(CRIMES));
 

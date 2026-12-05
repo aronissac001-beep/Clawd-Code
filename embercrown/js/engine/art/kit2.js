@@ -405,6 +405,7 @@ export const PARTS2 = {
     const k = k_(o), x = 2, y = -4;
     p.vl(x, y - 2, 4, RAMP.darkwood[0]); p.rect(x - 1, y, 8, 6, RAMP.wood[1]); p.hl(x - 1, y, 8, RAMP.wood[2]);
     const c = k === 'tavern' ? P.gold : k === 'barracks' ? P.danger : k === 'granary' ? P.sand : k === 'temple' ? P.flame : P.bone;
+    if (k === 'tavern') { p.rect(x + 1, y + 2, 3, 3, c); p.hl(x + 1, y + 1, 3, P.bone); p.px(x + 4, y + 3, c); return; } // T.5: a foaming mug
     p.rect(x + 1, y + 2, 4, 3, c); p.px(x + 2, y + 1, c);
   },
   bunkframe(p, o) { // the upper bunk over a bed frame: posts and a second mattress
@@ -655,6 +656,105 @@ export const PARTS2 = {
     p.ellipse(W - 6, Hh - 4, 4, 3, dw[1]); p.ellipse(W - 6, Hh - 6, 3, 1, P.slate2);
   },
 };
+// ---- Stage T (docs/TAVERN.md 4.2 art row; step T.5): the tap keg, the cup rack, the dance floor, the tavern sign,
+// the vessels (wooden, unfired and fired mugs, the goblet) and the perform poses (play, recite, dance: 2 frames
+// each, o.v = frame). Palette colours only (palette.js is unchanged).
+const DWt = RAMP.darkwood, Wt = RAMP.wood, IRt = RAMP.iron;
+/** A mug at (x, y) (its top-left), 4 x 5 px: body c (ramp [dark, mid, light]), a handle on the right. */
+function mug(p, x, y, c, rim = null) {
+  p.rect(x, y, 4, 5, c[1]); p.vl(x, y, 5, c[2]); p.vl(x + 3, y, 5, c[0]); p.hl(x, y, 4, rim || c[2]);
+  p.px(x + 4, y + 1, c[0]); p.px(x + 5, y + 2, c[0]); p.px(x + 4, y + 3, c[0]);
+}
+function goblet(p, x, y, r) { // 5 px wide cup on a stem
+  p.rect(x, y, 5, 3, r[2]); p.hl(x, y, 5, r[3]); p.px(x + 4, y + 1, r[1]); p.px(x + 1, y + 3, r[1]); p.px(x + 2, y + 3, r[2]); p.px(x + 3, y + 3, r[1]);
+  p.vl(x + 2, y + 4, 2, r[1]); p.hl(x + 1, y + 6, 3, r[2]);
+}
+const MUG_RAMP = Object.freeze({ woodmug: Object.freeze([RAMP.wood[0], RAMP.wood[1], RAMP.wood[2]]), mugblank: Object.freeze([PAL.slate1, PAL.slate2, PAL.mist]),
+  firedmug: Object.freeze([PAL.umber1, PAL.ember1, PAL.orange]) });
+export const TAVERN_PARTS = {
+  // A tap keg: a barrel on its side on a cross trestle, iron hoops, a brass tap over a drip tray.
+  tapkeg(p, o) {
+    const W = o.W, Hh = o.H;
+    p.line(2, Hh - 2, 6, Hh - 9, DWt[1]); p.line(W - 3, Hh - 2, W - 7, Hh - 9, DWt[1]); p.line(2, Hh - 9, 6, Hh - 2, DWt[0]); p.line(W - 3, Hh - 9, W - 7, Hh - 2, DWt[0]);
+    p.ellipse(W >> 1, Hh - 11, 6, 6, Wt[1]); p.rect(2, Hh - 17, W - 4, 12, Wt[1]);
+    for (let x = 4; x < W - 3; x += 3) p.vl(x, Hh - 17, 12, Wt[0]);
+    p.hl(2, Hh - 17, W - 4, Wt[3]); p.hl(2, Hh - 6, W - 4, Wt[0]);
+    for (const x of [4, W - 6]) { p.vl(x, Hh - 17, 12, IRt[1]); p.vl(x + 1, Hh - 17, 12, IRt[2]); }
+    p.ellipse(W >> 1, Hh - 11, 3, 3, DWt[0]); p.ellipse(W >> 1, Hh - 11, 2, 2, Wt[2]);
+    p.rect((W >> 1) - 1, Hh - 9, 2, 3, PAL.gold); p.px(W >> 1, Hh - 6, PAL.orange);
+    p.rect((W >> 1) - 3, Hh - 3, 6, 2, IRt[1]); p.hl((W >> 1) - 3, Hh - 3, 6, IRt[2]);
+  },
+  // A cup rack: a plank shelf on two posts, mugs hung on pegs above, a wash tub below.
+  cuprack(p, o) {
+    const W = o.W, Hh = o.H;
+    p.vl(1, -10, Hh + 8, DWt[1]); p.vl(W - 2, -10, Hh + 8, DWt[1]);
+    p.rect(1, -10, W - 2, 2, Wt[2]); p.hl(1, -10, W - 2, Wt[3]);
+    for (let x = 3; x + 5 < W - 1; x += 5) { p.px(x + 1, -8, IRt[2]); mug(p, x, -7, MUG_RAMP.woodmug); }
+    p.rect(1, 1, W - 2, 2, Wt[1]); p.hl(1, 1, W - 2, Wt[2]);
+    for (let x = 3; x + 5 < W - 1; x += 6) mug(p, x, -4 + 9, MUG_RAMP.firedmug);
+    p.ellipse(W >> 1, Hh - 3, 6, 3, DWt[1]); p.ellipse(W >> 1, Hh - 4, 5, 1, PAL.water); p.px((W >> 1) - 2, Hh - 4, PAL.mist);
+  },
+  // The dance floor: polished boards in a ring, a painted circle and a border of light planks (flat, TOP 0).
+  dancefloor(p, o) {
+    const W = o.W, Hh = o.H;
+    p.rect(0, 0, W, Hh, Wt[1]);
+    for (let y = 0; y < Hh; y += 4) for (let x = (y & 4) ? 0 : 4; x < W; x += 8) { p.rect(x, y, 4, 4, Wt[2]); p.px(x, y, Wt[3]); }
+    p.hl(0, 0, W, Wt[3]); p.hl(0, Hh - 1, W, DWt[0]); p.vl(0, 0, Hh, Wt[3]); p.vl(W - 1, 0, Hh, DWt[0]);
+    const cx = W >> 1, cy = Hh >> 1, r = Math.min(W, Hh) / 2 - 4;
+    p.ring(cx, cy, r, PAL.gold); p.ring(cx, cy, Math.max(2, r - 5), PAL.danger);
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; p.px(Math.round(cx + Math.cos(a) * (r - 2.5)), Math.round(cy + Math.sin(a) * (r - 2.5)), PAL.bone); }
+  },
+  // The tavern sign: a post with an arm and a hanging board that shows a foaming mug.
+  tavsign(p, o) {
+    const Hh = o.H;
+    p.vl(3, -14, Hh + 12, DWt[1]); p.vl(4, -14, Hh + 12, DWt[0]); p.rect(2, Hh - 3, 4, 2, DWt[0]);
+    p.hl(3, -14, 11, DWt[1]); p.px(6, -13, DWt[0]); p.px(7, -12, DWt[0]);
+    p.vl(6, -13, 2, IRt[2]); p.vl(13, -13, 2, IRt[2]);
+    p.rect(5, -11, 10, 9, Wt[1]); p.hl(5, -11, 10, Wt[3]); p.hl(5, -3, 10, DWt[0]); p.vl(5, -11, 9, Wt[2]); p.vl(14, -11, 9, DWt[0]);
+    mug(p, 8, -8, [PAL.umber2, PAL.gold, PAL.sand]); p.hl(8, -9, 4, PAL.bone); p.px(9, -10, PAL.bone);
+  },
+  // Vessels as item stacks (o.key item.<kind>; o.n the stack bucket 0-3: more vessels as the stack grows).
+  vessels(p, o) {
+    const k = (o.key || '').replace(/^item\./, ''), n = 1 + ((o.n | 0) & 3);
+    const spots = [[6, 8], [2, 10], [10, 10], [6, 3]];
+    if (k === 'goblet') { const r = RAMP.gold || [PAL.umber2, PAL.orange, PAL.gold, PAL.bone]; for (let j = 0; j < n; j++) goblet(p, spots[j][0], spots[j][1] - 2, r); return; }
+    const c = MUG_RAMP[k] || MUG_RAMP.woodmug;
+    for (let j = 0; j < n; j++) mug(p, spots[j][0], spots[j][1], c, k === 'firedmug' ? PAL.tan : null);
+  },
+  // Perform poses over a performer standing in a 16 x 16 cell (body centre near x 8): o.v the frame 0 / 1.
+  perform(p, o) {
+    const k = (o.key || '').replace(/^pose\./, ''), f = (o.v | 0) & 1;
+    const note = (x, y) => { p.vl(x + 1, y - 3, 3, PAL.ink); p.rect(x, y, 2, 1, PAL.ink); p.px(x + 2, y - 3, PAL.ink); };
+    if (k === 'play') { // a fiddle under the chin, the bow drawn across (frame 1: the bow pushed the other way), a note rising
+      p.rect(9, 6, 4, 3, Wt[2]); p.px(12, 7, DWt[0]); p.vl(10, 4, 2, DWt[0]); p.px(10, 7, PAL.ink);
+      if (f) p.line(7, 4, 14, 10, PAL.bone); else p.line(6, 9, 14, 5, PAL.bone);
+      note(f ? 2 : 13, f ? 3 : 1);
+      return;
+    }
+    if (k === 'recite') { // an open book held out, one hand raised (frame 1: the hand higher), speech marks
+      p.rect(9, 8, 5, 3, PAL.bone); p.vl(11, 8, 3, PAL.slate2); p.hl(9, 11, 5, DWt[0]);
+      p.vl(4, f ? 1 : 3, 4, PAL.peach); p.px(4, f ? 0 : 2, PAL.peach);
+      p.px(13, 2, PAL.ink); p.px(13, 3, PAL.ink); p.px(15, 2, PAL.ink); p.px(15, 3, PAL.ink);
+      return;
+    }
+    // dance: swirling arcs at the feet that turn (frame 1 mirrored), a skirt flare and notes
+    const sx = f ? -1 : 1;
+    for (let j = 0; j < 4; j++) p.px(8 + sx * (3 + j), 14 - (j >> 1), PAL.gold);
+    for (let j = 0; j < 3; j++) p.px(8 - sx * (3 + j), 12 + (j >> 1), PAL.bone);
+    note(f ? 12 : 1, 4);
+  },
+};
+Object.assign(PARTS2, TAVERN_PARTS);
+Object.assign(TOP2, { tapkeg: 8, cuprack: 12, dancefloor: 0, tavsign: 16, vessels: 0, perform: 0 });
+/** Stage T structure keys, [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
+export const TAVERN_ARTS = Object.freeze([['tapkeg', 'tapkeg', 'wood', 1, 1], ['cuprack', 'cuprack', 'wood', 1, 1], ['dancefloor', 'dancefloor', 'wood', 3, 3],
+  ['tavsign', 'tavsign', 'wood', 1, 1]]);
+/** Stage T item keys (item.<kind>) and the perform poses (pose.<id>, 2 frames each). */
+export const TAVERN_ITEMS = Object.freeze(['woodmug', 'mugblank', 'firedmug', 'goblet']);
+export const PERFORM_POSES = Object.freeze({ play: 2, recite: 2, dance: 2 });
+/** The pose a performance of form `form` draws over its performer (perform.js result form). */
+export const poseOf = (form) => (form === 'song' ? 'play' : form === 'dance' ? 'dance' : 'recite');
+
 /** W6.2a and W6.2b: the chain workshops' art keys, [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
 export const CHAIN_ARTS = Object.freeze([['dyer', 'chainshop', 'wood', 2, 2], ['apiary', 'chainshop', 'wood', 2, 2], ['chandler', 'chainshop', 'wood', 2, 1],
   ['soapworks', 'chainshop', 'stone', 2, 2],

@@ -32,6 +32,7 @@ import { stairDirs } from '../game/tools/levels.js';
 import { removeTarget } from '../game/world/vertical.js';
 import { vdigAt, VD } from '../game/work/vdig.js';
 import { levelName } from './levels.js';
+import { tavPeek } from './tavernui.js';
 
 /** "Bedroom, Fine" for the room at tile i (B's roomInfo), or null. */
 export function roomWord(s, i) {
@@ -167,6 +168,8 @@ function peekBody(ctx, sel) {
     if (burning(s, idx(b.x, b.y, b.z | 0))) sub = $t('peek.onFire') + sub;
     const rw = b.st === 'done' && !hasFlag(d, 'wall') && !hasFlag(d, 'door') ? roomWord(s, idx(b.x, b.y, b.z | 0)) : null;
     if (rw) sub = `${sub} · ${rw}`;
+    const tv = rw ? tavPeek(ctx, rid) : null;   // T.5: a tavern's room: its name and Open (or Make tavern)
+    if (tv && tv.sub) sub = `${sub} · ${tv.sub}`;
     const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(defIcon(d)) }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: bldName(b, d) })), h('div.ec-peek-sub', { text: sub })));
     const acts = [];
@@ -177,7 +180,8 @@ function peekBody(ctx, sel) {
       const lv = d.levels && d.levels[(b.lvl | 0) - 1];
       acts.push([$t('peek.upgrade'), () => (lv ? ctx.send({ t: 'upgrade', bId: b.id }, $t('peek.plannedBuildersBringWhat', { v1: lv.name || d.name + ' upgrade' })) : ctx.toast($t('peek.hasNoUpgrade', { name: d.name }))), 'upgrade', !lv]);
     }
-    acts.push([$t('peek.copy'), () => copyRoom(ctx, rid), 'copy', !rid]);
+    if (tv && tv.sub) acts.unshift(tv.act);
+    else acts.push([$t('peek.copy'), () => copyRoom(ctx, rid), 'copy', !rid]);
     return { head, acts: acts.slice(0, 3) };
   }
   if (sel.kind === 'animal') {
@@ -237,6 +241,8 @@ function peekBody(ctx, sel) {
   if (rmMarked) sub.push($t('peek.markedToRemove'));
   if (burning(s, i)) sub.unshift($t('peek.onFire2'));
   if (rid) { const rw = roomWord(s, i); sub.push(rw ? $t('peek.tiles', { rw, v1: roomSize(s, rid) }) : $t('peek.roomOfTiles', { v1: roomSize(s, rid) })); }
+  const tv = rid ? tavPeek(ctx, rid) : null;   // T.5: "The Banked Coal, Wayhouse, 3 guests" and Open, or Make tavern
+  if (tv && tv.sub) sub.unshift(tv.sub);
   const fd = s.L.floor[i] ? floorDefOf(s.L.floor[i]) : null;
   const name = tree ? $t('peek.tree') : fd ? fd.name : TER_NAMES[t];
   const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(rock ? 'stone' : tree ? 'axe' : 'region') }),
@@ -262,6 +268,7 @@ function peekBody(ctx, sel) {
     acts.push([$t('peek.build'), () => ctx.openPanel('build'), 'build']);
     acts.push([$t('peek.stockpile'), () => ctx.startTool({ kind: 'zone', op: 'new', preset: 'all' }), 'stockpile']);
   }
+  if (tv) acts.unshift(tv.act);
   if (rid) acts.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'copy']);
   else acts.push([$t('peek.close'), () => ctx.closePeek(), 'close-peek']);
   return { head, acts: acts.slice(0, 3) };

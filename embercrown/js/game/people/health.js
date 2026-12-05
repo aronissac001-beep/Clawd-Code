@@ -23,7 +23,7 @@
 //   Grey Taint Hollow blows taint (taintChancePct, hashed): hp.taint rises taintPerDay a day (100 in
 //             3 days) while they are up; in bed it falls taintBedPerDay, and within taintRestR of a
 //             level-2+ Hearth taintRestPerDay (a tainted colonist goes to bed rest: hurt()).
-//             At 100 the colonist turns (death.js: the Husk rises where they stood) unless Hollow-Touched
+//             At 100 the colonist dies of it, leaving a corpse (death.js turn; no Husk since v0.5.3) unless Hollow-Touched
 //             (once: the taint lets go).
 //   Illness   hp.illness = { id, sev, imm } (x FIX): incidents call infect(s, col, id); severity and
 //             immunity grow a day (bed rest slows severity); immunity 100 cures, severity 100 kills;
@@ -392,7 +392,7 @@ function contagion(s) {
   }
 }
 let turnFn = (s, col) => kill(s, col, 'taint', null);
-/** death.js hands over the turning (kill and raise the Husk) to avoid an import cycle. */
+/** death.js hands over the turning (kill, a corpse, "One of us turned"; no Husk since v0.5.3) to avoid an import cycle. */
 export function bindTurn(fn) { turnFn = fn; }
 /** Cave-ins (B's onCaveIn): every colonist caught takes 20-45 blunt, one wound. */
 export function caveInDamage(s, tiles, hit) {

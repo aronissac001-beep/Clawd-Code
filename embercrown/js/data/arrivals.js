@@ -54,7 +54,21 @@ export const FAME = Object.freeze({
   artifactPer: 3, artifactCap: 15,
   scale: Object.freeze([Object.freeze([180, 20]), Object.freeze([90, 10]), Object.freeze([40, 5])]),
   max: 100,
+  // T.1 (docs/TAVERN.md 2.6): the best reported tavern tier (js/data/tavern.js TIERS index) and the works known in the
+  // vale. Read only once a hold has a tavern record (s.colony.tav), so a hold without one scores as before.
+  tavTierPer: 3, tavTierCap: 9,
+  worksPer: 2, worksCap: 10,
 });
+
+/**
+ * The guest row (docs/TAVERN.md 2.7; arrival.guest of 4.1). Not a row of ARRIVAL (the hosts): K's and H's guest source
+ * reads it, only with the TAVERN flag on and a tavern location defined. At each season's planner pass every living
+ * site within the REPORTED tier's reach (TIERS[tier].reach travel days), not at war with the hold or its liege, sends
+ * floor(siteSize x TIERS[tier].ratePct / 100 / sizeDiv) guests, at most perSite, drawn by hash32(seed, 'guest', site,
+ * season). Kinds come from the site's figures (visitors.js worldVisitors roles) and its civ kind (CIV_VISITOR_KINDS),
+ * filtered to the kinds the tier opens. noRealm: holds with no realm use the five legacy roles as abstract sources.
+ */
+export const GUEST = Object.freeze({ id: 'guest', sizeDiv: 4, perSite: 3, war: false, noRealm: 'legacy', why: 'tav_why' });
 
 /**
  * Calendar rows (H6): the calendar alone never raises the threat; a season only sets WHEN hosts march.

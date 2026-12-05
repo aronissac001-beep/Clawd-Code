@@ -24,6 +24,16 @@
 // time a festival is held. Only realm holds at people Stage 2 hold festivals (the legacy-hash rule, 12.1):
 //   { v: 1, last: [[festId, year]] sorted by id, held: n, hist: [[tick, festId, q, n]] (newest last, HIST_CAP) }
 // installFestivals() registers the tick system (slot 'colony', order 148; idempotent).
+//
+// T.4 (docs/TAVERN.md 2.10), only in a hold with a tavern record (s.colony.tav), so a hold with none scores as before:
+//   - venue: an open tavern location of tier >= TAV.venue.minTier (Wayhouse) is the preferred venue of date and founding
+//     festivals (the highest tier, then renown, then id): the room score is its room's, and music adds its live
+//     performers (+15 each), a stage in the room (+10) and the best known work's fame / 4. The festival opens with
+//     the most famous work, which gains TAV.venue.openFame (works.js onFestival).
+//   - Tavern Night: a player verb (tavNight { loc }), once a season per location; held the next day at NIGHT_HOUR with
+//     every living, undrafted colonist and the location's guests. Quality: the festival formula with TAV.night.w;
+//     renown + q / TAV.night.renownDiv; each participant takes the first date festival's tier thought. Not during a
+//     live raid (then it is lost for the season). loc.night = the day it is (or was) held.
 
 import { registerSystem, tickSystems } from '../core/bus.js';
 import { TICKS_PER_HOUR, DAYS_PER_SEASON, DAYS_PER_YEAR, SEASONS, SEASON_NAMES, hourOf, dayOf, yearOf } from '../core/time.js';
@@ -37,6 +47,12 @@ import { totals } from '../work/items.js';
 import { roomsWithRole, roomInfo } from '../world/rooms.js';
 import { addRenown, renownInstalled } from './renown.js';
 import { INSTRUMENT_KINDS } from '../../data/items.js';
+import { TAV } from '../../data/tavern.js';
+import { COMMANDS, registerApplier } from '../core/commands.js';
+import { colById } from '../core/state.js';
+import { addChron } from './chronicle.js';
+import { worksOf, onFestival } from './works.js';
+import { addRenown as addTavRenown } from './tavern.js';
 
 export const FEST_V = 1;
 export const FEST_HOUR = 12, FEST_LAST = 20;
@@ -150,7 +166,34 @@ export function rawInputs(s, heads) {
       if (info && info.imp > imp) imp = info.imp;
     }
   }
-  return { heads: Math.max(1, heads | 0), foodPts, drink, instr, instrQ, hall, imp };
+  const out = { heads: Math.max(1, heads | 0), foodPts, drink, instr, instrQ, hall, imp };
+  const v = venueOf(s);
+  if (v) { out.imp = v.imp; out.venueMusic = v.music; out.venue = v.loc.id; }
+  return out;
+}
+
+// ---- the tavern venue (T.4) ----------------------------------------------------------------------------------------
+const tavLocs = (s) => (s && s.colony && s.colony.tav && Array.isArray(s.colony.tav.locs) ? s.colony.tav.locs : []);
+const live = (s, id) => { const c = colById(s, id); return !!c && !c.hp.dead && !c.gone; };
+/** The most famous work (fame, then the lower id), or null. */
+export function bestWork(s) {
+  let b = null;
+  for (const w of worksOf(s)) if (!b || (w.fame | 0) > (b.fame | 0)) b = w;
+  return b;
+}
+/** The tavern location that hosts festivals now, with its room score and music: { loc, imp, music } or null. */
+export function venueOf(s) {
+  let best = null;
+  for (const l of tavLocs(s)) {
+    if (l.closed || (l.tier | 0) < TAV.venue.minTier) continue;
+    if (!best || (l.tier | 0) > (best.tier | 0) || ((l.tier | 0) === (best.tier | 0) && (l.renown | 0) > (best.renown | 0))) best = l;
+  }
+  if (!best || !s.rt || !s.rt.room) return null;
+  const r = s.rt.room[best.at] | 0, info = r ? roomInfo(s, r) : null;
+  if (!info) return null;
+  const stage = info.contents.some((id) => { const b = s.bld[id]; return b && b.st === 'done' && b.def === 'stage'; });
+  const w = bestWork(s), perf = best.perf.filter((id) => live(s, id)).length;
+  return { loc: best, imp: info.imp, music: perf * TAV.venue.perPerformer + (stage ? TAV.venue.stage : 0) + (w ? Math.floor((w.fame | 0) / TAV.venue.fameDiv) : 0) };
 }
 /** Input scores (each 0-100, each non-decreasing in its raw input) from rawInputs. Pure. */
 export function scores(raw) {
@@ -158,7 +201,7 @@ export function scores(raw) {
   return {
     food: clamp100((raw.foodPts * 100) / (FOOD_HEAD * h)),
     drink: clamp100((raw.drink * 100) / (DRINK_HEAD * h)),
-    music: clamp100(raw.instr * MUSIC_EACH + raw.instrQ * MUSIC_Q + (raw.hall ? MUSIC_HALL : 0)),
+    music: clamp100(raw.instr * MUSIC_EACH + raw.instrQ * MUSIC_Q + (raw.hall ? MUSIC_HALL : 0) + (raw.venueMusic | 0)),
     room: clamp100((raw.imp * 100) / ROOM_FULL),
   };
 }
@@ -194,7 +237,9 @@ export function participants(s, f) {
 export function holdFestival(s, f) {
   const who = participants(s, f);
   if (!who.length) return null;
-  const sc = scores(rawInputs(s, who.length)), q = festivalQuality(f, sc), th = tierThought(f, q);
+  const raw = rawInputs(s, who.length), sc = scores(raw), q = festivalQuality(f, sc), th = tierThought(f, q);
+  let opened = null;
+  if (raw.venue !== undefined && f.on !== 'creed') { const w = bestWork(s); if (w) { onFestival(s, w.id); opened = w.id; } }
   if (th) for (const c of who) addThought(s, c, th);
   let pts = 0;
   if (f.renown && renownInstalled()) {
@@ -208,7 +253,9 @@ export function holdFestival(s, f) {
   r.hist.push([s.tick, f.id, q, who.length]);
   while (r.hist.length > HIST_CAP) r.hist.shift();
   emitIf(s, 'festival', { fest: f.id, q, n: who.length });
-  return { id: f.id, q, n: who.length, thought: th, renown: pts, scores: sc };
+  const res = { id: f.id, q, n: who.length, thought: th, renown: pts, scores: sc };
+  if (raw.venue !== undefined) { res.venue = raw.venue; res.work = opened; }
+  return res;
 }
 
 // ---- the tick system -----------------------------------------------------------------------------------------------
@@ -216,6 +263,7 @@ export function holdFestival(s, f) {
 export function festivalSystem(s) {
   if (s.tick % TICKS_PER_HOUR !== 0) return;
   const hr = hourOf(s.tick);
+  if (hr === NIGHT_HOUR && tavLocs(s).length) nightsDue(s);
   if (hr < FEST_HOUR || hr > FEST_LAST || !festivalsOn(s)) return;
   const rows = all('festival');
   if (!rows.length || raidLive(s)) return;
@@ -230,6 +278,51 @@ export function festivalSystem(s) {
 /** Register the festival system (idempotent). installColony calls it with the Z2 systems (request to K's index). */
 export function installFestivals() {
   if (!tickSystems().some((x) => x.slot === 'colony' && x.name === 'festivals')) registerSystem('colony', 'festivals', festivalSystem, 148);
+  if ('tavNight' in COMMANDS) registerApplier('tavNight', tavNightCmd);
+}
+
+// ---- Tavern Night (T.4) --------------------------------------------------------------------------------------------
+export const NIGHT_HOUR = 19;
+const seasonOfDay = (d) => Math.floor(d / DAYS_PER_SEASON);
+/** Why location `locId` cannot call a Tavern Night now (a word), or null. */
+export function nightWhy(s, locId) {
+  const l = tavLocs(s).find((x) => x.id === locId);
+  if (!l) return 'loc';
+  if (l.closed) return 'closed';
+  if ((l.night | 0) >= 0 && l.night !== -1 && seasonOfDay(l.night) === seasonOfDay(dayOf(s.tick) + 1)) return 'season';
+  return null;
+}
+/** Call a Tavern Night at location `locId` (held the next evening). True when called. */
+export function callNight(s, locId) {
+  if (nightWhy(s, locId)) return false;
+  tavLocs(s).find((x) => x.id === locId).night = dayOf(s.tick) + 1;
+  return true;
+}
+export const tavNightCmd = (s, c) => (callNight(s, c.loc) ? { ok: true } : { ok: false, reason: nightWhy(s, c.loc) || 'loc' });
+/** The Tavern Night row: the festival formula with TAV.night.w, and the first date festival's thoughts. */
+function nightRow() {
+  const d = all('festival').find((f) => f.on === 'date' && Array.isArray(f.thoughts));
+  return { id: 'tavern_night', weights: TAV.night.w, thoughts: d ? d.thoughts : [{ min: 0, thought: 'tav_merry' }] };
+}
+/** Hold a Tavern Night at `loc` now. Returns { q, n, renown } or null (nobody came). */
+export function holdNight(s, loc) {
+  const who = s.col.filter((c) => c && !c.hp.dead && !c.gone && !c.drafted);
+  const guests = ((s.colony && s.colony.visitors) || []).filter((v) => v.loc === loc.id).length;
+  if (!who.length) return null;
+  const f = nightRow(), raw = rawInputs(s, who.length + guests), r = s.rt.room[loc.at] | 0, info = r ? roomInfo(s, r) : null;
+  if (info) raw.imp = info.imp;
+  const sc = scores(raw), q = festivalQuality(f, sc), th = tierThought(f, q);
+  if (th) for (const c of who) addThought(s, c, th);
+  const gain = Math.floor(q / TAV.night.renownDiv);
+  addTavRenown(loc, gain);
+  const t = s.colony.tav;
+  if (Array.isArray(t.stat)) t.stat[3] = (t.stat[3] | 0) + 1;
+  addChron(s, 'tavern', 'tav_chron_night', { tavern: loc.name });
+  return { q, n: who.length + guests, renown: gain, scores: sc };
+}
+function nightsDue(s) {
+  const day = dayOf(s.tick);
+  for (const l of tavLocs(s)) if (l.night === day && !l.closed && !raidLive(s)) holdNight(s, l);
 }
 
 // ---- the view (render-side, read-only) ------------------------------------------------------------------------------

@@ -33,6 +33,7 @@ import {
 import { ANNALS_TEXT as T } from '../data/text/legends.js';
 import { resolveRealm } from '../game/save/realmstore.js';
 import { t as $t } from './strings.js';
+import { workEntries, workYearLines, workCard } from './tavernui.js';
 import {
   WORLD_TEXT as W, eventText, eventMeta, eventCount, eventsOf, recordOf, recordName, parseWorldKey, isWorldKey, worldKey,
   figureName, artifactName, artifactDesc, civText, civName, warName, yearText, peopleWord, SITE_WORDS, ROLE_WORDS, CIVKIND_WORDS, oathText,
@@ -50,6 +51,7 @@ export function annalsIndex(s) {
   for (const e of figuresOf(s)) put($t('annals.figures'), e);
   for (const e of artifactsOf(s)) put($t('annals.artifacts'), e);
   for (const e of placesOf(s)) put($t('annals.places'), e);
+  for (const e of workEntries(s)) put($t('annals.works'), e);   // T.5: the hold's named works (key wk<id36>)
   return idx;
 }
 
@@ -132,6 +134,7 @@ function yearsTab(el, s, index, open) {
   // the hold's years: the Chronicle and the record lines it does not carry, by day
   const lines = (s.chron || []).map((c) => ({ day: dayOf(c[0]), text: chronLine(c), sum: c[1] === 'year', yr: c[1] === 'year' && c[3] ? c[3].year : null }));
   for (const r of holdYears(s)) lines.push({ day: r.day, text: r.text, key: r.key });
+  for (const r of workYearLines(s)) lines.push(r);   // T.5: "Mott Ashby composed The Lament for Old Ketta, a song on ..."
   lines.sort((a, b) => a.day - b.day);
   let year = null;
   for (const l of lines) {
@@ -175,6 +178,7 @@ function entryView(el, s, ctx, key, index, follow) {
   if (e.text) el.append(h('p.ec-bio-d', { text: e.text }));
   if (e.from !== undefined && e.from !== null) el.append(h('p.ec-bio-d', { text: e.to !== undefined && e.to !== null ? $t('annals.crownYearsTo', { from: e.from, to: e.to }) : $t('annals.fromCrownYear', { from: e.from }) }));
   if (e.day !== undefined && e.day !== null) el.append(h('p.ec-bio-d', { text: $t('annals.firstInTheAnnals', { v1: dayText(e.day) }) }));
+  if (e.group === 'work') workCard(el, s, key, ctx);   // T.5: the work's card
   // what happened: pre-history events, the hold's record lines, the Chronicle lines that name it
   const lines = [];
   for (const ev of prehistoryEventsOf(s, key)) lines.push([T.crownYear(ev.y), ev.text]);

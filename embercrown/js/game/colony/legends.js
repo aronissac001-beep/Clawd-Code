@@ -440,6 +440,7 @@ export function recordName(s, key) {
     const n = parseInt(key.slice(1), 10), x = list[n];
     return x ? x.name : '';
   }
+  if (key.startsWith('wk')) { const r = legendOf(s, key); return (r && r.text) || 'a work'; } // T.3: a composed work
   if (k === 'w') { const R = realmRec(s); return (R && worldRecordName(R, key)) || ''; }
   const r = legendOf(s, key);
   if (k === 'c' || k === 'v') { const c = colById(s, id); return c ? c.name : (r && r.text) || 'someone'; }

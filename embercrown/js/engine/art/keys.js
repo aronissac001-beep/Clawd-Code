@@ -28,7 +28,7 @@ import { STONES, DEPOSITS } from '../../data/worldgen.js';
 import { DATA as MATERIALS } from '../../data/materials.js';
 import { PAL, STONE_RAMP, ORE_PX, rampOf } from './palette.js';
 import { TRACK_ARTS } from './vertical.js';
-import { CHAIN_ARTS, MONUMENT_ARTS } from './kit2.js';
+import { CHAIN_ARTS, MONUMENT_ARTS, TAVERN_ARTS, TAVERN_ITEMS, PERFORM_POSES } from './kit2.js';
 import { W6_ARTS } from './kit.js';
 import { TREE_ARTS } from './trees.js';
 
@@ -164,6 +164,8 @@ for (const [id, base, tint, w, h] of W6_ARTS) add(`struct.${id}`, { kind: 'struc
 for (const [id, base, tint, label] of [['road', 'cobbles', 'stone', 'Road'], ['bridge', 'deck', 'wood', 'Bridge'], ['f_brick', 'bricks', 'stone', 'Tiled floor'], ['f_carpet', 'carpet', 'wood', 'Carpet']]) {
   add(`struct.${id}`, { kind: 'floor', base, tint, stage: '2', label });
 }
+// Stage T (docs/TAVERN.md 4.2, T.5): the tap keg, the cup rack, the dance floor and the tavern sign (kit2.js TAVERN_PARTS)
+for (const [id, base, tint, w, h] of TAVERN_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 // W7.3: the Hold-tier monuments (kit2.js 'monument' base)
 for (const [id, base, tint, w, h] of MONUMENT_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '3', label: id });
 
@@ -186,6 +188,8 @@ add('item.meal', { kind: 'item', base: 'meal', tint: PAL.gold, label: 'Simple me
 add('item.berries', { kind: 'item', base: 'berries', tint: PAL.danger, label: 'Berries', stage: '1b' });
 add('item.pick', { kind: 'item', base: 'pickhead', tint: 'mat', label: 'Pick', stage: '1b' });
 add('item.spear', { kind: 'item', base: 'spearshaft', tint: 'mat', label: 'Spear', stage: '1b' });
+// Stage T: the tavern's vessels (kit2.js 'vessels', drawn by key; more vessels as the stack grows)
+for (const k of TAVERN_ITEMS) add(`item.${k}`, { kind: 'item', base: 'vessels', tint: 'wood', label: k, stage: '2' });
 
 // Zones and designations (overlays, drawn above the darkness).
 add('overlay.stockpile', { kind: 'zone', base: 'zonetint', tint: PAL.gold, label: 'Stockpile' });
@@ -224,6 +228,8 @@ add('tool.saw', { kind: 'tool', base: 'held.saw', label: 'Saw' });
 add('tool.mallet', { kind: 'tool', base: 'held.mallet', label: 'Mallet' });
 add('tool.hoe', { kind: 'tool', base: 'held.hoe', label: 'Hoe', stage: '1b' });
 add('tool.spear', { kind: 'tool', base: 'held.spear', label: 'Spear (drafted)', stage: '1b' });
+// Stage T: the perform poses drawn over a performer (kit2.js 'perform'; o.v the frame, PERFORM_POSES[id] frames)
+for (const k of Object.keys(PERFORM_POSES)) add(`pose.${k}`, { kind: 'pose', base: 'perform', label: `Perform: ${k}`, stage: '2' });
 
 // Strategic pips (zoom < 0.5: constant screen size, 44 pt hit area).
 add('pip.colonist', { kind: 'pip', base: 'pip', props: ['moodring', 'roleglyph'], tint: PAL.gold, label: 'Colonist pip' });
@@ -262,7 +268,7 @@ export function artMeta(k) { return Object.prototype.hasOwnProperty.call(ART, k)
 const ICON_META = Object.freeze({ kind: 'icon', base: 'icon', props: [], tint: null, size: [1, 1], stage: '1a', label: 'Icon' });
 export function keysOfKind(kind) { return kind === 'icon' ? ICON_NAMES.slice() : Object.keys(ART).filter((k) => ART[k].kind === kind); }
 /** The kinds in sheet order. */
-export const KINDS = Object.freeze(['ground', 'floor', 'struct', 'item', 'zone', 'mark', 'colonist', 'look', 'hair', 'beard', 'cloth', 'tool', 'pip', 'plant', 'animal', 'foe', 'icon']);
+export const KINDS = Object.freeze(['ground', 'floor', 'struct', 'item', 'zone', 'mark', 'colonist', 'look', 'hair', 'beard', 'cloth', 'tool', 'pip', 'plant', 'animal', 'foe', 'pose', 'icon']);
 /** The kit parts Stage 2 added (14.8 row D: at most 45): kit2.js structures, props and floors, and the
  *  shared creature parts beast, unit and crop (beings.js by key). */
 export const STAGE2_PARTS = Object.freeze(['shell', 'kiln', 'stove', 'mill', 'vat', 'rack', 'chest', 'bedroll', 'fence', 'bigdoor', 'field', 'tower', 'ballista', 'trap',

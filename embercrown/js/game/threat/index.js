@@ -20,6 +20,7 @@ import { installHorde } from './horde.js';
 import { installRaids2 } from './raids2.js';
 import { installEvents2 } from './events2.js';
 import { installLetterCommand } from './letters.js';
+import { installArrivalCommand } from './arrivals.js';
 import { installNemesis } from './nemesis.js';
 import { installAftermath } from './aftermath.js';
 import './migrate-st.js';   // registers the st v2 sub-migration (City 1.6)
@@ -70,5 +71,5 @@ export function installThreat({ storyteller = false, raids = true, commands = tr
     installAftermath();
     installBeasts();   // Z3.3: great beasts (weight 0: only their causes schedule them)
   }
-  if (commands) { installOrderCommands(); installLetterCommand(); }
+  if (commands) { installOrderCommands(); installLetterCommand(); installArrivalCommand(); }
 }

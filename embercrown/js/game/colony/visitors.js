@@ -82,6 +82,22 @@ import { realmRec } from './factions.js';
 import { travelField, atWarWithLiege } from './caravans.js';
 import { figGrown, figsInHold } from './offices.js';
 import { figureName, civText, artifactName, artifactDesc, yearText } from '../../data/text/realm.js';
+import { hash32 } from '../core/rand.js';
+import { DAYS_PER_SEASON, DAYS_PER_YEAR } from '../core/time.js';
+import { colById } from '../core/state.js';
+import { endJob } from '../work/reserve.js';
+import { END } from '../work/jobs.js';
+import { forget } from '../people/social.js';
+import { leaveSquad } from '../people/draft.js';
+import { level } from '../people/skills.js';
+import { CIV_VISITOR_KINDS } from '../../data/visitors.js';
+import { CIVKINDS } from '../../data/realm/civkinds.js';
+import { TAV, TIERS, REQUESTS, REQUEST_BUTTONS, RESIDENT, RUMOURS } from '../../data/tavern.js';
+import { locsOf, locById, guestCap, rentedRooms, addRenown, setPost, perfCap, tavRec } from './tavern.js';
+import { onGuestLeft, worksOf } from './works.js';
+import { dueParties, takeParty, popCapOf, tavernLive } from '../threat/arrivals.js';
+import { carrierLeft, knowLive } from '../threat/know.js';
+import { EV_FLAG } from '../realm/tick.js';
 
 export { HALLS, VISITOR_KINDS };
 const V = VISITS;
@@ -262,10 +278,19 @@ export function huntedBeast(s, R = realmRec(s)) {
   return best;
 }
 /** The lost artifacts charted on the World map (2.7 cartographer): [{ art, key, x, y, name, year }] in chart order. */
+// T.4: marks are typed keys ('wa12' a lost thing, 'ws40' a place, 'wb3' a beast); an old bare id is 'wa'. A 'wa' row
+// keeps its shape; a place or beast mark has { t, ref, key, x, y, name } (t: 'ws' | 'wb').
 export function worldMarks(s, R = realmRec(s)) {
   const ids = (s.colony && s.colony.visitRec && s.colony.visitRec.marks) || [];
   if (!R) return [];
-  return ids.map((id) => R.tables.artifacts[id]).filter(Boolean).map((a) => ({ art: a.id, key: 'wa' + a.id, x: a.x, y: a.y, name: artifactName(a), year: a.lost ? a.lost[0] : null }));
+  const out = [];
+  for (const m of ids) {
+    const key = typeof m === 'number' ? 'wa' + m : String(m), t = key.slice(0, 2), id = +key.slice(2);
+    if (t === 'wa') { const a = R.tables.artifacts[id]; if (a) out.push({ art: a.id, key, x: a.x, y: a.y, name: artifactName(a), year: a.lost ? a.lost[0] : null }); }
+    else if (t === 'ws') { const x = (R.tables.sites || [])[id]; if (x) out.push({ t, ref: id, key, x: x.x, y: x.y, name: x.name }); }
+    else if (t === 'wb') { const b = (R.tables.beasts || [])[id]; if (b) out.push({ t, ref: id, key, x: b.x, y: b.y, name: b.name }); }
+  }
+  return out;
 }
 const civOfV = (R, v) => civText(R.tables.civs[v.civ]) || 'the far roads';
 function vLetter(s, title, text, vars, v) {
@@ -274,7 +299,7 @@ function vLetter(s, title, text, vars, v) {
 }
 /** A scholar charts the nearest lost artifact not yet charted (sim). True when one was. */
 function chartLost(s, R, v) {
-  const rec = s.colony.visitRec, have = new Set(rec.marks || []);
+  const rec = s.colony.visitRec, have = new Set((rec.marks || []).map((m) => (typeof m === 'string' && m.startsWith('wa') ? +m.slice(2) : m)));
   let best = null, bd = 0;
   for (const a of R.tables.artifacts || []) {
     if (!a || !a.lost || have.has(a.id) || !Number.isInteger(a.x)) continue;
@@ -282,7 +307,7 @@ function chartLost(s, R, v) {
     if (!best || d < bd || (d === bd && a.id < best.id)) { best = a; bd = d; }
   }
   if (!best) return false;
-  rec.marks = [...have, best.id];
+  rec.marks = [...(rec.marks || []), best.id];
   vLetter(s, REALM_WORDS.markTitle, REALM_WORDS.markText, { name: v.name, civ: civOfV(R, v), art: artifactName(best), desc: artifactDesc(best), year: yearText(best.lost[0]) }, v);
   return true;
 }
@@ -406,7 +431,10 @@ export function visitorsDay(s) {
   const halls = hallsOf(s);
   rec.halls = halls.map((h) => [h.id, h.first]);
   const open = new Set(halls.map((h) => h.first));
+  const tavOn = tavernLive(s);
+  if (tavOn || tavRec(s)) guestsDay(s);
   for (const v of s.colony.visitors.slice()) {
+    if (v.loc !== undefined) continue;                                   // a tavern guest (guestsDay)
     if (!open.has(v.at) && v.asked < 0) { leave(s, v); continue; }
     if (v.hall === 'tavern' && !drinkOne(s, V.drinkPerDay) && v.asked < 0) { leave(s, v); continue; }
     const kd = kindDef(v.kind), [x, y, z] = tileOf(v.at);
@@ -418,10 +446,12 @@ export function visitorsDay(s) {
     if (day >= v.leave && v.asked < 0) leave(s, v);
   }
   const at = new Map();
-  for (const v of s.colony.visitors) at.set(v.at, (at.get(v.at) || 0) + 1);
-  for (let k = 0; k < halls.length; k++) {
-    if (s.colony.visitors.length >= V.maxVisitors) break;
+  for (const v of s.colony.visitors) if (v.loc === undefined) at.set(v.at, (at.get(v.at) || 0) + 1);
+  const legacyN = s.colony.visitors.reduce((n, v) => n + (v.loc === undefined ? 1 : 0), 0);
+  for (let k = 0, n = legacyN; k < halls.length; k++) {
+    if (n >= V.maxVisitors) break;
     const h = halls[k];
+    if (tavOn && h.id === 'tavern') continue;                           // T.4: the tavern never rolls a visitor; guests come by road
     if ((at.get(h.first) || 0) >= V.maxPerHall) continue;
     const u = hash3(seedOf(s), day, 0x7150 + k);
     if (u % 1000 >= V.arrivePermille) continue;
@@ -429,6 +459,7 @@ export function visitorsDay(s) {
     if (!kd) continue;
     arrive(s, h.id, h.first, kd.id);
     at.set(h.first, (at.get(h.first) || 0) + 1);
+    n++;
   }
 }
 /** Hourly: colonists in a hall take its joy. */
@@ -460,6 +491,410 @@ function petitionCmd(s, c) {
   const r = answer(s, l, c.accept ? 0 : 1);
   return r ? { ok: false, reason: r } : { ok: true };
 }
+/** `request { visitorId: int, button: 'yes' | 'resident' | 'hire' | 'join' | 'notnow' }` (A's spec generalising petition):
+ *  answers a guest's request letter, or a legacy petition (button yes / notnow). */
+export function requestCmd(s, c) {
+  const v = visitorById(s, c.visitorId);
+  if (!v) return { ok: false, reason: 'no such request' };
+  const lid = v.loc !== undefined ? v.req : v.asked;
+  const l = (s.st.letters || []).find((x) => x.id === lid);
+  if (!l || !Number.isInteger(lid) || lid < 0) return { ok: false, reason: 'no such request' };
+  const k = v.loc !== undefined ? (l.data.buttons || []).indexOf(c.button) : c.button === 'yes' ? 0 : 1;
+  if (k < 0) return { ok: false, reason: 'no such choice' };
+  const r = answer(s, l, k);
+  return r ? { ok: false, reason: r } : { ok: true };
+}
 export function installVisitors() {
   if ('petition' in COMMANDS) registerApplier('petition', petitionCmd);
+  if ('request' in COMMANDS) registerApplier('request', requestCmd);
+}
+
+// ==== T.4: guests from the roads, requests, residents and tales (docs/TAVERN.md 2.6 reporting, 2.7, 2.8) ==========
+// Only in a hold with a tavern record (s.colony.tav, T.2); a hold with none runs the legacy rules above, draw for draw.
+//   - arrival: H's planner (arrivals.js planGuests) sends parties k 'guest' down the roads; the daily step takes each
+//     due party (dueParties / takeParty) and each of its n guests comes to the open location with room (highest tier,
+//     then id; guestCap), into a free rented bed or onto a bench. A guest finding every location full turns back.
+//     Kinds: the kinds the party's TOLD tier opens (TIERS[0..tier].opens; '*' every kind), those of other civs only
+//     when their CIV_VISITOR_KINDS civ list names the source's civ kind; scholars and cartographers only with a library
+//     hall; the deep-trader once Cavern II is open; the monster hunter only with a beast in reach. A world figure of
+//     the source civ in a fitting role comes as themself (v.fig).
+//   - guest record (s.colony.visitors, beside the legacy visitors): loc, src, path, why, site, civ, tier, room (rented
+//     room's first voxel | -1: a bench), req (-1 not asked | letter id | -2 done), told (a rumour key, 'news' or ''),
+//     heard ([workId]), gp (1: a guest performer this stay).
+//   - stay: VISITS.stayDays; each day one drink (a keg first, then the stores; none: they leave), their kind's pay plus
+//     the room's rent. Leaving: works heard gain fame (works.js onGuestLeft), +5 renown after a Fine+ rented room, and
+//     the guest's civ's report is written WITH THE TAVERN TIER (know.js carrierLeft tav): only then does it draw at the
+//     new tier's reach (2.6). A turned-back guest reports without the tier.
+//   - requests (2.7): one a stay, on a day dayFrom..dayTo by hash (VISITS.petitionPct), only once the LOCATION'S tier
+//     reaches the request's tier (and its needs); a choice letter (k 'tavreq') whose default after waitH is Not now.
+//     Joining or staying as a resident never takes the hold past min(popCapOf, joinCapOf) (rules 1: 40; rules 2: the population cap).
+//   - residents: colonists with res = { k, until, loc, civ }; renewed by letter each RESIDENT.renewD days (a hired
+//     sword: at season's end); refused, they leave the map by the road and report home.
+//   - tales (2.8): a world-figure guest's first evening: pickRumour over R.tables only (sites razed or lairs within
+//     20 travel days, living beasts within 20, lost artifacts; else the realm's undelivered news, which news.js brings
+//     with them as a traveller). Marks are typed keys in visitRec.marks ('ws40', 'wb3', 'wa12'; old bare ids are 'wa'),
+//     at most TAV.marksCap. No tale writes a realm table; a slain beast goes through the slayBeast hook (L).
+// Determinism: hash32(seed, 'tav', ...) and hash3 only; generateColonist draws only when a guest arrives.
+
+const GW = Object.freeze({
+  turned: '{name} the {kind} found {tavern} full and turned back.',
+  huntOff: '{name} has set out after {beast}.',
+  hunt: 'A monster hunter',
+  renewTitle: 'A resident',
+  renew: ['Yes', 'Not now'],
+  serveNoCoins: 'There are not {coins} coins in the stores to hire {name}.',
+  residentLeft: '{name} the resident {post} has gone home along the road.',
+  rumour: 'A tale in the tavern',
+});
+const textRow = (id) => { const d = def('text', id); return d ? d.text : ''; };
+const kindAny = (id) => kindDef(id) || CIV_VISITOR_KINDS.find((k) => k.id === id) || null;
+const FIG_ROLES = Object.freeze({ world_bard: ['bard'], monster_hunter: ['hero'], cartographer: ['scholar'], herd_guard: ['hero'], tax_clerk: ['envoy'] });
+const civKindOf = (c) => (!c ? null : typeof c.kind === 'number' ? (CIVKINDS[c.kind] || {}).id || null : c.kind || null);
+export const guestsOf = (s) => visitorsOf(s).filter((v) => v.loc !== undefined);
+const guestsAt = (s, loc) => visitorsOf(s).filter((v) => v.loc === loc.id).length;
+/** The hold's best tavern tier now (a TIERS index), or -1 with no open location (M reads it: tavernTier). */
+export function tavernTier(s) {
+  let t = -1;
+  for (const l of locsOf(s)) if (!l.closed && (l.tier | 0) > t) t = l.tier | 0;
+  return t;
+}
+/** Residents (colonists with res), id order (M). */
+export const residentsOf = (s) => s.col.filter((c) => c && !c.hp.dead && c.res && typeof c.res === 'object');
+/** Peoples of the guests who joined the hold (M's Kin circle): [ancestry id] in first-joined order. */
+export function guestPeoples(s) {
+  const out = [];
+  for (const c of s.col) if (c && !c.hp.dead && (c.res || c.guest) && c.anc && !out.includes(c.anc)) out.push(c.anc);
+  return out;
+}
+/** Population room for one more (2.7: never past the population cap). */
+export const roomForOne = (s) => headCount(s) + 1 <= Math.min(popCapOf(s), joinCapOf(s));
+
+/** The kinds a guest of a party may be (pure in s and R): [kind row] in data order. */
+export function guestKinds(s, R, party) {
+  const tier = Math.max(0, Math.min(TIERS.length - 1, party.tier | 0)), open = new Set();
+  let any = false;
+  for (let k = 0; k <= tier; k++) for (const id of TIERS[k].opens) { if (id === '*') any = true; else open.add(id); }
+  const lib = hallsOf(s).some((h) => h.id === 'library'), libKinds = TIERS[2].library || [];
+  const ck = R && Number.isInteger(party.civ) ? civKindOf(R.tables.civs[party.civ]) : typeof party.civ === 'string' ? party.civ : null;
+  const deep = cavern2Open(s), beast = R ? !!huntedBeast(s, R) : false;
+  const out = [];
+  for (const k of [...VISITOR_KINDS, ...CIV_VISITOR_KINDS]) {
+    if (!any && !open.has(k.id)) continue;
+    if (k.civ && !k.civ.includes('*') && !(ck && k.civ.includes(ck))) continue;
+    if (libKinds.includes(k.id) && !lib) continue;
+    if (k.passage && !deep) continue;
+    if (k.id === 'monster_hunter' && !beast) continue;
+    if (any && !open.has(k.id) && k.hall !== 'tavern' && !libKinds.includes(k.id)) continue;   // '*': the civ's kinds who would take a tavern
+    out.push(k);
+  }
+  return out;
+}
+function figFor(s, R, kindId, civ, h) {
+  const roles = FIG_ROLES[kindId] || REALM_VISIT.roles[kindId];
+  if (!R || !roles || !Number.isInteger(civ)) return null;
+  const busy = figsInHold(s);
+  const pool = (R.tables.figures || []).filter((f) => f && f.civ === civ && roles.includes(f.role) && !busy.has(f.id) && figGrown(s, f));
+  return pool.length ? pool[(h >>> 0) % pool.length] : null;
+}
+/** The open location a guest takes (highest tier, then id) with room, or null. */
+export function guestLoc(s) {
+  let best = null;
+  for (const l of locsOf(s)) {
+    if (l.closed || guestsAt(s, l) >= guestCap(s, l)) continue;
+    if (!best || (l.tier | 0) > (best.tier | 0)) best = l;
+  }
+  return best;
+}
+function freeRoom(s, loc) {
+  const used = new Map();
+  for (const v of visitorsOf(s)) if (v.loc === loc.id && v.room >= 0) used.set(v.room, (used.get(v.room) || 0) + 1);
+  for (const r of rentedRooms(s, loc)) if ((used.get(r.at) || 0) < r.beds) return r.at;
+  return -1;
+}
+/** The guests of a due party come (sim; tests call it). Returns the guests who stayed. */
+export function arriveGuests(s, party) {
+  ensureVisits(s);
+  const R = realmRec(s), day = dayOf(s.tick), out = [];
+  const kinds = guestKinds(s, R, party);
+  for (let k = 0; k < (party.n | 0); k++) {
+    const loc = guestLoc(s);
+    const hk = hash32(seedOf(s), 'tav', 'gkind', party.id, k);
+    if (!loc || !kinds.length) {
+      const rec = s.colony.visitRec;
+      rec.turned = (rec.turned | 0) + 1;
+      if (knowLive(s)) carrierLeft(s, party.civ, 'visitor', R);
+      continue;
+    }
+    const w = kinds.map((x) => x.weight | 0 || 1);
+    let x = hk % w.reduce((a, b) => a + b, 0), kd = kinds[0];
+    for (let i = 0; i < kinds.length; i++) { if (x < w[i]) { kd = kinds[i]; break; } x -= w[i]; }
+    const fig = figFor(s, R, kd.id, party.civ, hash32(seedOf(s), 'tav', 'gfig', party.id, k));
+    const gopt = { req: { skill: kd.skill, min: V.minSkill } };
+    if (fig) { gopt.name = figureName(fig); if (def('ancestry', fig.people)) gopt.anc = fig.people; }
+    else if (party.people && def('ancestry', party.people)) gopt.anc = party.people;
+    const c = generateColonist(s, gopt);
+    const h = hash3(seedOf(s), c.id, 0x71517), stay = V.stayDays[0] + ((h >>> 8) % (V.stayDays[1] - V.stayDays[0] + 1));
+    const v = { id: c.id, kind: kd.id, hall: 'tavern', at: loc.at, name: c.name, plain: toPlain('col', c), day, leave: day + stay, entry: 'edge', asked: -1, book: false, paid: 0,
+      loc: loc.id, src: party.src.slice(), path: party.path.slice(), why: party.why, site: party.site, civ: party.civ, tier: party.tier | 0, room: freeRoom(s, loc), req: -1, told: null, heard: [] };
+    if (fig) v.fig = fig.id;
+    s.colony.visitors.push(v);
+    s.colony.visitors.sort((a, b) => a.id - b.id);
+    s.colony.visitRec.came++;
+    const key = addLegend(s, 'v', c.id, fig ? { text: c.name, links: ['wf' + fig.id] } : { text: c.name });
+    legendEvent(s, 'arrived', [key]);
+    if (v.room >= 0) addChron(s, 'tavern', 'tav_chron_rented', { name: c.name, kind: kd.name, tavern: loc.name });
+    else addChron(s, 'visitor', 'chron_visitor', { kind: kd.name, name: c.name, entry: WORDS.entry.edge, hall: loc.name });
+    out.push(v);
+  }
+  return out;
+}
+/** A guest leaves for home (sim): works heard gain fame, renown for a Fine+ room, and the report with the tier. */
+export function guestLeaves(s, v, tell = true) {
+  const loc = locById(s, v.loc), R = realmRec(s), list = s.colony.visitors, k = list.indexOf(v);
+  if (k >= 0) list.splice(k, 1);
+  s.colony.visitRec.left++;
+  if (loc) {
+    const heard = worksOf(s).filter((w) => (w.ld | 0) >= v.day).map((w) => w.id).slice(0, 4);
+    v.heard = [...new Set([...(v.heard || []), ...heard])];
+    onGuestLeft(s, v.heard, Number.isInteger(v.site) ? v.site : null);
+    if (v.room >= 0) { const r = s.rt.room[v.room] | 0, info = r ? roomInfo(s, r) : null; if (info && info.tierIdx >= TIER_ORDER.indexOf('fine')) addRenown(loc, TAV.rent.fineGuestRenown); }
+  }
+  if (knowLive(s) && v.civ !== undefined && v.civ !== null) carrierLeft(s, v.civ, 'visitor', R, tell && loc ? tavernTier(s) < 0 ? null : Math.max(0, tavernTier(s)) : null);
+  addChron(s, 'visitor', 'chron_visitor_left', { name: v.name, kind: (kindAny(v.kind) || {}).name || v.kind });
+}
+function kegDrink(s, loc) {
+  for (const k of loc.kegs) { const b = s.bld[k[0]]; if (b && b.st === 'done' && (k[2] | 0) > 0) { k[2]--; return true; } }
+  return drinkOne(s, 1);
+}
+const reqRow = (kind) => REQUESTS.find((r) => r.kinds.includes(kind)) || null;
+/** The request a guest may make now at its location (null: none): the row, its tier and its needs met. */
+export function requestFor(s, v, loc = locById(s, v.loc)) {
+  const r = reqRow(v.kind);
+  if (!r || !loc || (loc.tier | 0) < r.tier) return null;
+  if (r.needs === 'library' && !hallsOf(s).some((h) => h.id === 'library')) return null;
+  if (r.effect === 'hunt' && !huntedBeast(s)) return null;
+  if (r.effect !== 'perform' && r.effect !== 'hunt' && !roomForOne(s)) return null;
+  return r;
+}
+export const requestDay = (s, v) => TAV.request.dayFrom + (hash32(seedOf(s), 'tav', 'reqday', v.id) % (TAV.request.dayTo - TAV.request.dayFrom + 1));
+const willAsk = (s, v) => hash32(seedOf(s), 'tav', 'ask', v.id) % 100 < V.petitionPct;
+/** Send a guest's request letter (sim; tests call it). Returns the letter or null. */
+export function askRequest(s, v, r = requestFor(s, v)) {
+  const loc = locById(s, v.loc);
+  if (!r || !loc) return null;
+  const R = realmRec(s), kd = kindAny(v.kind) || { name: v.kind, skill: 'social' };
+  const site = R && Number.isInteger(v.site) && R.tables.sites[v.site] ? R.tables.sites[v.site].name : 'the far roads';
+  const hb = r.effect === 'hunt' ? huntedBeast(s, R) : null;
+  const vars = { name: v.name, kind: kd.name, site, civ: R && Number.isInteger(v.civ) ? civOfV(R, v) : String(v.civ || 'the roads'), days: dayOf(s.tick) - v.day,
+    tavern: loc.name, history: historyOf(s, v), skill: kd.skill, coins: r.coins || 0, beast: hb ? hb.beast.name : '', away: hb ? hb.days : 0 };
+  const choices = r.buttons.map((b) => REQUEST_BUTTONS[b]);
+  const l = sendLetter(s, 'choice', { title: r.name, text: fillText(textRow(r.text), vars), choices, deflt: r.buttons.indexOf('notnow'), hours: TAV.request.waitH,
+    data: { k: 'tavreq', visitorId: v.id, req: r.id, buttons: r.buttons.slice(), beast: hb ? hb.beast.id : -1 } });
+  v.req = l.id;
+  return l;
+}
+function coinsInStore(s) { let n = 0; forEachItem(s, (it) => { if (it.k === 'coins' && !it.f) n += it.n; }); return n; }
+function payCoins(s, n) {
+  if (coinsInStore(s) < n) return false;
+  const ids = [];
+  forEachItem(s, (it) => { if (it.k === 'coins' && !it.f) ids.push(it.id); });
+  ids.sort((a, b) => a - b);
+  let left = n;
+  for (const id of ids) { if (left <= 0) break; left -= consume(s, id, left); }
+  return true;
+}
+/** The guest stays as a colonist (res: a resident row or null). Returns the colonist or null (no room under the cap). */
+export function guestJoins(s, v, res = null) {
+  if (!roomForOne(s)) return null;
+  const c = fromPlain('col', v.plain), [x, y, z] = tileOf(v.at);
+  spawnColonist(s, c, x, y, z);
+  addThought(s, c, 'new_arrival');
+  c.guest = 1;
+  if (res) c.res = res;
+  const key = addLegend(s, 'c', c.id, { links: Number.isInteger(v.fig) ? ['v' + b36(v.id), 'wf' + v.fig] : ['v' + b36(v.id)], text: historyOf(s, v) });
+  if (Number.isInteger(v.fig)) { const r = s.colony.visitRec; r.joined = [...(Array.isArray(r.joined) ? r.joined : []), v.fig]; }
+  legendEvent(s, 'petition', [key]);
+  const kd = kindAny(v.kind) || { name: v.kind };
+  if (res) addChron(s, 'tavern', 'tav_chron_resident', { name: v.name, kind: kd.name, post: res.k });
+  else addChron(s, 'people', 'chron_petition', { name: v.name, kind: kd.name, colId: c.id });
+  const list = s.colony.visitors;
+  list.splice(list.indexOf(v), 1);
+  s.colony.visitRec.accepted++;
+  return c;
+}
+/** The answer to a request (button id: yes | resident | hire | join | notnow). True when it did something. */
+export function answerRequest(s, visitorId, button) {
+  const v = visitorById(s, visitorId);
+  if (!v || v.loc === undefined) return false;
+  const r = reqRow(v.kind), loc = locById(s, v.loc), day = dayOf(s.tick);
+  v.req = -2;
+  if (!r || !loc || button === 'notnow' || !r.buttons.includes(button)) return false;
+  const res = (k, until) => ({ k, until, loc: loc.id, civ: v.civ === undefined ? null : v.civ });
+  if (r.effect === 'join' || (r.effect === 'serve' && button === 'join')) return !!guestJoins(s, v);
+  if (r.effect === 'perform' && button === 'yes') { v.gp = 1; return true; }
+  if (button === 'resident') {
+    const c = guestJoins(s, v, res(RESIDENT.kinds[r.effect === 'resident' ? 'study' : r.effect] || 'resident', day + RESIDENT.renewD));
+    if (c && r.effect === 'perform' && loc.perf.length < perfCap(loc)) setPost(s, loc.id, 'perf', c.id);
+    return !!c;
+  }
+  if (r.effect === 'serve' && button === 'hire') {
+    if (!roomForOne(s) || !payCoins(s, r.coins | 0)) {
+      sendLetter(s, 'minor', { title: r.name, text: fillText(GW.serveNoCoins, { coins: r.coins | 0, name: v.name }), data: { k: 'visitor', visitorId: v.id } });
+      return false;
+    }
+    return !!guestJoins(s, v, res(RESIDENT.kinds.serve, (Math.floor(day / DAYS_PER_SEASON) + 1) * DAYS_PER_SEASON));
+  }
+  if (r.effect === 'hunt' && button === 'yes') return startHunt(s, v, loc);
+  return false;
+}
+onChoice('tavreq', (s, l, choice) => { answerRequest(s, l.data.visitorId, (l.data.buttons || [])[choice] || 'notnow'); });
+
+// ---- the monster hunt -------------------------------------------------------------------------------------------
+let slayHook = null;
+/** L binds its realm slayBeast(s, beastId, by) here (request); until then a slain beast is only told and recorded. */
+export function bindSlayBeast(fn) { slayHook = typeof fn === 'function' ? fn : null; }
+/** The hunt's odds (pure): percent, from the hunter's Melee against the beast's kills and wounds. */
+export const huntOdds = (melee, beast) => Math.max(10, Math.min(90, 40 + (melee | 0) * 4 - ((beast.kills | 0) * 2 + (beast.wounds | 0) * 3)));
+function startHunt(s, v, loc) {
+  const R = realmRec(s), hb = huntedBeast(s, R);
+  if (!hb) return false;
+  const rec = s.colony.visitRec, back = dayOf(s.tick) + Math.max(1, Math.ceil(hb.days * (REQUESTS.find((r) => r.effect === 'hunt').returnMul | 0)));
+  const melee = level(fromPlain('col', v.plain), 'melee');
+  const slain = hash32(seedOf(s), 'tav', 'hunt', v.id, hb.beast.id) % 100 < huntOdds(melee, hb.beast) ? 1 : 0;
+  if (!Array.isArray(rec.hunts)) rec.hunts = [];
+  rec.hunts.push([v.id, hb.beast.id, back, v.name, slain, loc.id, Number.isInteger(v.fig) ? v.fig : -1]);
+  const list = s.colony.visitors;
+  list.splice(list.indexOf(v), 1);
+  vLetter(s, GW.hunt, GW.huntOff, { name: v.name, beast: hb.beast.name }, v);
+  return true;
+}
+function huntsDay(s) {
+  const rec = s.colony.visitRec, day = dayOf(s.tick), R = realmRec(s);
+  if (!Array.isArray(rec.hunts) || !rec.hunts.length) return;
+  const keep = [];
+  for (const h of rec.hunts) {
+    if (h[2] > day) { keep.push(h); continue; }
+    const b = R && R.tables.beasts ? R.tables.beasts[h[1]] : null, beast = b ? b.name : 'the beast';
+    const loc = locById(s, h[5]);
+    if (h[4]) {
+      sendLetter(s, 'minor', { title: GW.hunt, text: fillText(textRow('tav_hunt_slain'), { name: h[3], beast }), data: { k: 'visitor', visitorId: h[0] } });
+      addChron(s, 'tavern', 'tav_annals_hunt', { name: h[3], tavern: loc ? loc.name : '', beast });
+      if (slayHook && b) slayHook(s, h[1], h[6]);
+    } else sendLetter(s, 'minor', { title: GW.hunt, text: fillText(textRow('tav_hunt_failed'), { name: h[3], beast }), data: { k: 'visitor', visitorId: h[0] } });
+  }
+  rec.hunts = keep;
+}
+
+// ---- residents --------------------------------------------------------------------------------------------------
+/** A resident leaves the map by the road (dropping posts, bed, squad and relations) and reports home. */
+export function residentLeaves(s, c) {
+  if (c.job) endJob(s, c, END.INTERRUPT);
+  for (const b of s.bld) if (b && b.owner === c.id) b.owner = null;
+  c.bed = null;
+  if (c.squad !== null && c.squad !== undefined) leaveSquad(s, c);
+  for (const l of locsOf(s)) { if (l.keeper === c.id) l.keeper = null; const k = l.perf.indexOf(c.id); if (k >= 0) l.perf.splice(k, 1); }
+  forget(s, c.id);
+  const civ = c.res ? c.res.civ : null;
+  addChron(s, 'visitor', 'chron_visitor_left', { name: c.name, kind: (c.res && c.res.k) || 'resident' });
+  s.col.splice(s.col.indexOf(c), 1);
+  if (knowLive(s) && civ !== null && civ !== undefined) carrierLeft(s, civ, 'visitor', realmRec(s), Math.max(0, tavernTier(s)));
+}
+/** The answer to a renewal letter. True when they stay. */
+export function answerRenew(s, colId, yes) {
+  const c = colById(s, colId);
+  if (!c || !c.res || c.hp.dead) return false;
+  c.res.ask = -1;
+  if (yes) { c.res.until = dayOf(s.tick) + (c.res.k === RESIDENT.kinds.serve ? DAYS_PER_SEASON : RESIDENT.renewD); return true; }
+  residentLeaves(s, c);
+  return false;
+}
+onChoice('tavres', (s, l, choice) => { answerRenew(s, l.data.colId, choice === 0); });
+function residentsDay(s) {
+  const day = dayOf(s.tick);
+  for (const c of residentsOf(s)) {
+    const r = c.res;
+    if (r.k === RESIDENT.kinds.study && day % DAYS_PER_SEASON === 0 && day > 0) {
+      const loc = locById(s, r.loc), at = loc ? loc.at : null;
+      if (at !== null && def('item', 'book')) { const [x, y, z] = tileOf(at); spawn(s, 'book', null, 2, 1, x, y, { z, name: bookTitle(s, { id: c.id, name: c.name }).name }); s.colony.visitRec.books++; }
+      if (day % DAYS_PER_YEAR === 0) { const R = realmRec(s); if (R && s.realm) tellTale(s, R, { id: c.id, name: c.name, civ: r.civ, fig: 0, day }); }
+    }
+    if (day < r.until || (Number.isInteger(r.ask) && r.ask >= 0)) continue;
+    const l = sendLetter(s, 'choice', { title: GW.renewTitle, text: fillText(textRow('tav_resident_renew'), { name: c.name, post: r.k }), choices: GW.renew.slice(), deflt: 1,
+      hours: TAV.request.waitH, data: { k: 'tavres', colId: c.id } });
+    r.ask = l.id;
+  }
+}
+
+// ---- tales and rumours (2.8) ------------------------------------------------------------------------------------
+/** The mark keys charted (old bare artifact ids read as 'wa'). */
+export const markKeys = (s) => ((s.colony && s.colony.visitRec && s.colony.visitRec.marks) || []).map((m) => (typeof m === 'number' ? 'wa' + m : String(m)));
+/**
+ * The rumour a teller tells (pure over R.tables): { id, key, ref, days } or null. o: { tf (travel field of the hold),
+ * have (Set of mark keys), h (hash), news (undelivered rumour rows present) }. Kinds are tried in a hash-rotated order;
+ * a kind with no source row is skipped, so nothing is invented.
+ */
+export function pickRumour(R, o) {
+  const T = R.tables, n = R.n, tf = o.tf, have = o.have || new Set(), h = o.h >>> 0;
+  const near = (x, y, reach) => { const d = tf[y * n + x]; return d <= reach ? d : null; };
+  const cands = {
+    place: () => (T.sites || []).filter((x) => x && (x.razed !== null && x.razed !== undefined || x.kind === 'lair') && !have.has('ws' + x.id) && near(x.x, x.y, 20) !== null)
+      .map((x) => ({ key: 'ws' + x.id, ref: x.id, days: near(x.x, x.y, 20) })),
+    beast: () => (T.beasts || []).filter((b) => b && b.alive && !have.has('wb' + b.id) && near(b.x, b.y, 20) !== null).map((b) => ({ key: 'wb' + b.id, ref: b.id, days: near(b.x, b.y, 20) })),
+    thing: () => (T.artifacts || []).filter((a) => a && a.lost && Number.isInteger(a.x) && !have.has('wa' + a.id)).map((a) => ({ key: 'wa' + a.id, ref: a.id, days: null })),
+    news: () => (o.news ? [{ key: null, ref: -1, days: null }] : []),
+  };
+  for (let k = 0; k < RUMOURS.length; k++) {
+    const row = RUMOURS[(h + k) % RUMOURS.length], list = cands[row.id] ? cands[row.id]() : [];
+    if (!list.length) continue;
+    const c = list[(h >>> 8) % list.length];
+    return { id: row.id, key: c.key, ref: c.ref, days: c.days, text: row.text };
+  }
+  return null;
+}
+function placeFact(R, x) {
+  if (x.kind === 'lair') { const b = (R.tables.beasts || []).find((y) => y && y.site === x.id); return b ? `the lair of ${b.name}.` : 'a beast\'s lair.'; }
+  const by = Number.isInteger(x.by) && R.tables.civs[x.by] ? ` by ${civText(R.tables.civs[x.by])}` : '';
+  return `razed${by} in ${yearText(x.razed)}.`;
+}
+/** A teller tells one tale (sim: a world-figure guest's first evening). Returns the rumour told or null. */
+export function tellTale(s, R, v) {
+  const rec = ensureVisits(s), have = new Set(markKeys(s));
+  const tf = travelField(R, s.realm.rx, s.realm.ry, 20);
+  const news = !!((s.realm && s.realm.ev) || []).some((row) => Array.isArray(row) && row[1] >= 0 && (row[6] & EV_FLAG.rumour) && !(row[6] & EV_FLAG.delivered));
+  const r = pickRumour(R, { tf, have, h: hash32(seedOf(s), 'tav', 'tale', v.id), news });
+  v.told = r ? r.key || 'news' : '';
+  if (!r) return null;
+  const T = R.tables;
+  let vars = { name: v.name };
+  if (r.id === 'place') { const x = T.sites[r.ref]; vars = { ...vars, place: x.name, away: r.days, fact: placeFact(R, x) }; }
+  else if (r.id === 'beast') { const b = T.beasts[r.ref], site = T.sites[b.site]; vars = { ...vars, beast: b.name, place: site ? site.name : 'its lair', away: r.days, kills: b.kills | 0 }; }
+  else if (r.id === 'thing') { const a = T.artifacts[r.ref], site = Number.isInteger(a.lost && a.lost[1]) && T.sites[a.lost[1]] ? T.sites[a.lost[1]].name : 'a far place'; vars = { ...vars, thing: artifactName(a), place: site }; }
+  else return r;   // news: news.js delivers the rows with this traveller
+  if (r.key && have.size < TAV.marksCap) rec.marks = [...(rec.marks || []), r.key];
+  sendLetter(s, 'minor', { title: GW.rumour, text: fillText(textRow(r.text), vars), data: { k: 'visitor', visitorId: v.id, mark: r.key } });
+  return r;
+}
+
+/** The guests' daily step (inside visitorsDay): parties arrive, stays, tales, requests, leaving; hunts; residents. */
+export function guestsDay(s) {
+  ensureVisits(s);
+  const day = dayOf(s.tick);
+  for (const p of dueParties(s, 'guest')) { takeParty(s, p.id); arriveGuests(s, p); }
+  const R = realmRec(s);
+  for (const v of s.colony.visitors.slice()) {
+    if (v.loc === undefined) continue;
+    const loc = locById(s, v.loc);
+    if (!loc || loc.closed) { if (v.req < 0) guestLeaves(s, v); continue; }
+    if (day > v.day && !kegDrink(s, loc) && v.req < 0) { guestLeaves(s, v); continue; }   // a dry tavern sends them on
+    const kd = kindAny(v.kind) || { pay: [0, 0] }, [x, y, z] = tileOf(v.at);
+    let n = kd.pay[0] + (hash3(seedOf(s), v.id, day) % (kd.pay[1] - kd.pay[0] + 1));
+    if (v.room >= 0) { const r = s.rt.room[v.room] | 0, info = r ? roomInfo(s, r) : null; n += TAV.rent.base + (info ? info.tierIdx : 0); }
+    if (n > 0 && def('item', 'coins')) { spawn(s, 'coins', null, 0, n, x, y, { z }); v.paid += n; }
+    if (v.gp) addRenown(loc, Math.floor((level(fromPlain('col', v.plain), 'art') * TAV.perform.skillMul) / TAV.renown.perfQDiv));
+    if (R && s.realm && Number.isInteger(v.fig) && v.told === null && day - v.day >= 1) tellTale(s, R, v);
+    if (v.req === -1 && day - v.day === requestDay(s, v)) { if (willAsk(s, v) && requestFor(s, v, loc)) askRequest(s, v); else v.req = -2; }
+    if (day >= v.leave && v.req < 0) guestLeaves(s, v);
+  }
+  huntsDay(s);
+  residentsDay(s);
 }
