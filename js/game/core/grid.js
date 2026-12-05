@@ -20,7 +20,7 @@ export const DEFAULT_MAP = 128;         // D1
 export const MAP_SIZES = [96, 128, 160]; // Small Vale (Stage 3), default, a later option
 export const MAP_MIN = 16, MAP_MAX = 256; // u8 coordinates in tests stay safe
 export const D_MAX = 32;                // levels (F1: 20 at founding; D and zS are save-header fields)
-/** Every voxel index is below this (the work-target key span, jobs.js KEY.SPAN = 1e6): holds to D = 61 at 128. */
+/** Every voxel index is below this (tile keys; jobs.js KEY.SPAN is 2^24 since state v6): holds to D = 61 at 128. */
 export const INDEX_SPAN = 1e6;
 
 export let W = DEFAULT_MAP;

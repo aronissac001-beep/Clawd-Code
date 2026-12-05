@@ -19,8 +19,8 @@ const bytesOf = (n) => new Uint8Array(readFileSync(new URL(`${n}.ecsave`, FIX)))
 const metaOf = (n) => JSON.parse(readFileSync(new URL(`${n}.json`, FIX), 'utf8'));
 
 test('state v5: migrations[3] is v4to5', () => {
-  assert.equal(STATE_VERSION, 5);
-  assert.equal(migrations.length, 4);
+  assert.ok(STATE_VERSION >= 5);
+  assert.equal(migrations.length, STATE_VERSION - 1);
   assert.equal(migrations[3], v4to5);
 });
 
@@ -51,7 +51,7 @@ for (const name of NAMES) {
     const { header, ent } = await peekEntities(bytes);
     assert.equal(header.stateVersion, 4);
     const before = JSON.parse(JSON.stringify(ent));
-    const after = migrate(ent, 4);
+    const after = v4to5(ent);   // part 1 alone (later steps, e.g. v5to6, re-key s.rel)
     assert.equal(after.realm, null);
     delete after.realm; if (after.meta) delete after.meta.migratedFrom; if (before.meta) delete before.meta.migratedFrom;
     // since W5.9 (CLIMATE2 on) the v1 weather record becomes v2 on load, as designed (G31): checked, then set aside
@@ -65,7 +65,7 @@ for (const name of NAMES) {
     const sec = unframePayload3(payload, (header.flags & FLAG_PRISTINE) !== 0);
     assert.ok(sec.entities.length > 0);
     const s = await loadBlob(bytes);
-    assert.equal(s.v, 5);
+    assert.ok(s.v >= 5);
     assert.ok(!s.realm, 'a realm-less hold');
     if (FLAGS.CLIMATE2 !== true) assert.equal(stateHash(s), meta.hashAtSave, 'the v5 state hashes as the v4 build saved it');
     else assert.equal(s.colony.world.weather.v, 2, 'CLIMATE2: the loaded hold carries a v2 weather record');

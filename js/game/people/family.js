@@ -54,7 +54,7 @@ import { def } from './defs.js';
 import { generateColonist, spawnColonist } from './colonists.js';
 import { applyRoles } from './roles.js';
 import { addThought } from './mood.js';
-import { kindOf, setKind, pairKey, PAIR_SPAN } from './social.js';
+import { kindOf, setKind, pairKey, pairSeedKey, PAIR_SPAN } from './social.js';
 import { getKey, putKey, hash3 } from './peoplerec.js';
 import { psyOf, setPsy } from './personality.js';
 import { addChron } from '../colony/chronicle.js';
@@ -205,7 +205,7 @@ export function seasonRoll(s) {
     if (!sharedFineBedroom(s, a, b)) continue;
     const bearer = bearerOf(s, a, b);
     if (!bearer) continue;
-    if (hash3(s.seed >>> 0, pairKey(a.id, b.id), season) % 1000 >= p) continue;
+    if (hash3(s.seed >>> 0, pairSeedKey(a.id, b.id), season) % 1000 >= p) continue;
     born.push(birth(s, bearer, bearer === a ? b : a));
   }
   return born;

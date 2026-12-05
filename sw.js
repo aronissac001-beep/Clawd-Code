@@ -180,6 +180,7 @@ const FILES = [
   './js/game/core/grid.js',
   './js/game/core/migrate4.js',
   './js/game/core/migrate5.js',
+  './js/game/core/migrate6.js',
   './js/game/core/rand.js',
   './js/game/core/roomlayout.js',
   './js/game/core/rtcontract.js',

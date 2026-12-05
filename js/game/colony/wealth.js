@@ -182,14 +182,35 @@ export function liveWealth(s) {
   return finish(m.items, m.bld, m.walls, pop);
 }
 
-/** Tick system (slot 'colony', last): keep rt.wealth exact; a full recompute once a game day. */
+// ---- The wealth stride (City C2.4, EMBERCROWN-CITY.md 3.3 #5; only at s.rules >= 2) -------------------------------
+// At rules 2 the memo scan runs every WEALTH_STRIDE ticks (and on the daily full recompute), not every tick: rt.wealth
+// then holds the exact wealth of the last stride tick. No sim code reads rt.wealth (sim decisions call computeWealth),
+// so the stride changes no outcome; the memo compares slots with what it last counted, so nothing between two strides
+// is missed. Check (e) at rules 2 holds at stride ticks and, between them, against the value counted at the last one.
+export const WEALTH_STRIDE = 60;
+const strided = (s) => (s.rules | 0) >= 2;
+const atStride = (s) => s.tick % WEALTH_STRIDE === 0;
+
+/** Tick system (slot 'colony', last): keep rt.wealth exact (at rules 2: on its stride); a full recompute once a game day. */
 export function wealthSystem(s) {
-  if (s.tick % W().recomputeEvery === 0) memos.delete(s.rt);
+  const full = s.tick % W().recomputeEvery === 0;
+  if (strided(s) && !full && !atStride(s)) { const m = memos.get(s.rt); if (m && m.held && m.held.w === s.rt.wealth) return; }
+  if (full) memos.delete(s.rt);
   s.rt.wealth = liveWealth(s);
+  if (strided(s)) memos.get(s.rt).held = { tick: s.tick, w: s.rt.wealth };
+}
+
+/** The C13 rebuild of rt.wealth: computeWealth; at rules 2 between strides, the value the last stride counted. */
+export function rebuildWealth(s) {
+  if (strided(s) && !atStride(s)) {
+    const m = memos.get(s.rt), h = m && m.held;
+    if (h && h.w === s.rt.wealth && s.tick - h.tick < WEALTH_STRIDE) return h.w;
+  }
+  return computeWealth(s);
 }
 
 /** The HUD value (coins), as last computed by the tick. */
 export const wealthOf = (s) => (s.rt.wealth && s.rt.wealth.total) || 0;
 
 /** Register the C13 rebuild for rt.wealth (installColony calls it). */
-export function installWealthRebuild() { registerRebuild('wealth', computeWealth); }
+export function installWealthRebuild() { registerRebuild('wealth', rebuildWealth); }

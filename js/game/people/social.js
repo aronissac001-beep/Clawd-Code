@@ -1,11 +1,12 @@
 // Relationships (light; doc 4.7). Owner F. Provisional API; chats arrive in Stage 2.
 //
-// s.rel (C2) maps a pair key to [op, kind]: key = a x 1024 + b with a < b (colonist ids), stored
+// s.rel (C2) maps a pair key to [op, kind]: key = a x 65536 + b (state v6; v5 was a x 1024 + b) with a < b (colonist ids), stored
 // as an object key (a string in JSON). op -100..100; kind null | 'kin' | 'friend' | 'rival' |
 // 'lover' | 'spouse'. friend and rival follow op (>= 40, <= -40); kin, lover and spouse are set
 // by events and kept. Sim code never takes an order from s.rel's keys: lists go over s.col in id order (C2.1's
 // lovers and weddings read s.rel as an index, then sort the pairs back into s.col order).
 
+import { PAIR_SPAN as SCHEMA_PAIR_SPAN, PAIR_SPAN_V5 } from '../core/schema.js';
 import { FIX } from '../core/schema.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../core/time.js';
 import { PEOPLE, stage2, traitFlag } from './defs.js';
@@ -18,7 +19,9 @@ import { p2Of, ancOf } from './needs.js';
 import { ETHIC_AXES } from '../../data/realm/ethics.js';
 
 export const REL_KINDS = Object.freeze(['kin', 'friend', 'rival', 'lover', 'spouse']);
-export const FRIEND_OP = 40, RIVAL_OP = -40, PAIR_SPAN = 1024;
+export const FRIEND_OP = 40, RIVAL_OP = -40, PAIR_SPAN = SCHEMA_PAIR_SPAN;   // state v6: 2^16 (core/schema.js)
+/** The v5 pair key (a x 1024 + b), kept only as a hash input so seeded rolls do not move (12.1). */
+export const pairSeedKey = (a, b) => (a < b ? a * PAIR_SPAN_V5 + b : b * PAIR_SPAN_V5 + a);
 
 export const pairKey = (a, b) => (a < b ? a * PAIR_SPAN + b : b * PAIR_SPAN + a);
 export function relation(s, a, b) { return s.rel[pairKey(a, b)] || null; }

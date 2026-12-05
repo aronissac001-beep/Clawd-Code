@@ -154,26 +154,46 @@ let conditionsOn = false;
 /** Turn condition-thought upkeep on (installPeople with needs and mood, Stage 1b). */
 export function setConditionThoughts(on) { conditionsOn = !!on; }
 
+// ---- Amortised mood (City C2.4, EMBERCROWN-CITY.md 3.3 #5; only at s.rules >= 2) -------------------------------
+// At rules 1 every colonist ages thoughts and smooths mood together every moodSmoothEvery (60) ticks, and the
+// personality day runs on the midnight tick. At rules 2 the system runs every 60 / MOOD_SLOTS (15) ticks and takes a
+// quarter of the hold each time (the colonists with id % 4 == the slot), so each colonist still steps every 60 ticks,
+// at its own phase; its hourly step (surroundings, personality, people) keeps the same id stagger within its phase;
+// the personality day moves to hour 4, off the midnight tick (the C2.1 daily stagger: hours 1-3 are taken).
+export const MOOD_SLOTS = 4, PSY_DAY_HOUR = 4;
+const amortised = (s) => (s.rules | 0) >= 2;
+/** One colonist's mood step (every: the ticks since its last step; ph: its phase within the cycle). */
+function moodStepCol(s, col, every, ph) {
+  if (conditionsOn) refreshConditions(s, col);
+  let w = 0;
+  for (let r = 0; r < col.thoughts.length; r++) {
+    const t = col.thoughts[r];
+    if (t[1] > 0) { t[1] -= every; if (t[1] <= 0) continue; }
+    col.thoughts[w++] = t;
+  }
+  col.thoughts.length = w;
+  // Stage 2: rooms, surroundings, traits, people and the body, once a game hour (staggered by id)
+  if (conditionsOn && stage2() && (s.tick - ph + col.id * every) % (10 * every) === 0) { surroundings(s, col); personalityHour(s, col); peopleHour(s, col); }
+  col.mood = smoothStep(col.mood, moodTarget(s, col));
+}
+
 /** Tick system (slot 'mood'): every moodSmoothEvery ticks, age thoughts and smooth mood. */
 export function moodSystem(s) {
   const every = bal('needs').moodSmoothEvery || 60;
+  if (amortised(s)) {
+    const sub = Math.max(1, Math.floor(every / MOOD_SLOTS));
+    if (s.tick % sub !== 0) return;
+    if (conditionsOn && stage2() && s.tick % TICKS_PER_DAY === PSY_DAY_HOUR * TICKS_PER_HOUR) personalityDay(s);
+    const slot = Math.floor((s.tick % every) / sub);
+    if (slot >= MOOD_SLOTS) return;
+    const ph = slot * sub;
+    for (const col of s.col) if (!col.hp.dead && col.id % MOOD_SLOTS === slot) moodStepCol(s, col, every, ph);
+    return;
+  }
   if (s.tick % every !== 0) return;
   // Z2 (3.2): personality records, life goals and the seasonal memories, once a game day
   if (conditionsOn && stage2() && s.tick % TICKS_PER_DAY < every) personalityDay(s);
-  for (const col of s.col) {
-    if (col.hp.dead) continue;
-    if (conditionsOn) refreshConditions(s, col);
-    let w = 0;
-    for (let r = 0; r < col.thoughts.length; r++) {
-      const t = col.thoughts[r];
-      if (t[1] > 0) { t[1] -= every; if (t[1] <= 0) continue; }
-      col.thoughts[w++] = t;
-    }
-    col.thoughts.length = w;
-    // Stage 2: rooms, surroundings, traits, people and the body, once a game hour (staggered by id)
-    if (conditionsOn && stage2() && (s.tick + col.id * every) % (10 * every) === 0) { surroundings(s, col); personalityHour(s, col); peopleHour(s, col); }
-    col.mood = smoothStep(col.mood, moodTarget(s, col));
-  }
+  for (const col of s.col) if (!col.hp.dead) moodStepCol(s, col, every, 0);
 }
 
 // ---- The ten peoples (W4.2) ------------------------------------------------------------------------------------
