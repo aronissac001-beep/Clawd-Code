@@ -13,7 +13,8 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   // Z2 (EMBERCROWN-FORTRESS.md 7.4 C3 v3)
   'squad', 'alert', 'office', 'stockTarget', 'petition', 'births', 'laws', 'warden',
   'tavDefine', 'tavName', 'tavRule', 'tavPost', 'tavRoom', 'tavNight', 'request', // Stage T (docs/TAVERN.md 4.2; T.4)
-  'arrivalSet']; // v0.5.3: Settings > Threats (switches and caps)
+  'arrivalSet', // v0.5.3: Settings > Threats (switches and caps)
+  'law', 'petitionSteward', 'quell', 'speech']; // City C3.3-C3.6 (5.3, 5.6, 5.7)
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -63,6 +64,10 @@ const VALID = {
   births: { on: false },
   laws: { on: true },
   warden: { colId: null },
+  law: { law: 'justice', opt: 'harsh' },
+  petitionSteward: { on: true },
+  quell: { cid: 'c1' },
+  speech: {},
   tavDefine: { at: 120 },
   tavName: { loc: 1, name: 'The Low Lamp' },
   tavRule: { loc: 1, rule: 'hours', value: 1 },
@@ -111,6 +116,10 @@ const INVALID = {
   births: [{ on: 1 }],
   laws: [{}],
   warden: [{ colId: 42 }],
+  law: [{ law: 'No Law', opt: 'harsh' }, { law: 'justice', opt: 'Bad Id' }],
+  petitionSteward: [{ on: 'yes' }],
+  quell: [{ cid: '' }, { cid: 7 }],
+  speech: [{ x: 1 }],
   tavDefine: [{ at: -1 }, { at: 'x' }],
   tavName: [{ loc: 1, name: 'x'.repeat(25) }],
   tavRule: [{ loc: 1, rule: 'loud', value: 1 }],

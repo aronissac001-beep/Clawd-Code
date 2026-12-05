@@ -70,7 +70,8 @@ export const RULES = Object.freeze({
   seats: Object.freeze([[30, 12], [90, 24], [180, 36]]),                  // [adults, seats]
   aggrievedNoPct: 50,            // an aggrieved circle votes against the hold's proposals half again as often
   majorityPct: 50, twoThirdsPct: 67,
-  failedLawWaitDays: 10,         // a failed law cannot be proposed again for a season
+  failedLawWaitDays: 10,
+  lawStanding: 10,               // standing a circle gains or loses when a law it backs or opposes takes force         // a failed law cannot be proposed again for a season
   quellUnrest: -20, quellStanding: -30,
   speechDays: 1,
   secedeMaxPct: 25,
