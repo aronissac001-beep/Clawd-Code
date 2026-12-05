@@ -573,8 +573,8 @@ async function w6Soak() {
 // still rise from the turned and the unburied (people/death.js raiseHusk), a C2.10 finding against the owner's decision. Oracle (C2.10): runs clean; the state valid every 30 days;
 // the living never above the hard cap (200); tick mean < 0.8 ms and p95 < 1.8 ms on the last day (the hard row); the
 // deflate slot blob < 150 KB and the sync quick-save < 200 KB (written in < 8 ms desktop) on the last day; the last
-// day's save reloads to its hash. --write-fixture saves the last day as tools/fixtures/v6-c2-pop150.ecsave (+ sidecar),
-// the fixture 10.4 names (continued 2 days by the legacy row from c2, hashes in baseline-c2.json).
+// day's save reloads to its hash. --write-fixture saves the last day (with its world record) as
+// tools/fixtures/v6-c2-pop150.ecsave (+ sidecar; made with --days=30: 150 people before the soak's churn), the fixture 10.4 names (continued 2 days by the legacy row from c2, hashes in baseline-c2.json).
 const C2_SOAK = Object.freeze({ pop: 150, days: 300, seed: 'C2-SOAK', w: 128, tickMean: 0.8, tickP95: 1.8, blobKB: 150, quickKB: 200, quickMs: 8, hardCap: 200, checkEvery: 30 });
 async function c2Soak() {
   const days = +arg('days', String(C2_SOAK.days)), pop = +arg('pop', String(C2_SOAK.pop)), t00 = Date.now();
@@ -614,11 +614,11 @@ async function c2Soak() {
   const res = { days, pop, alive: living(), total: s.col.length, peak, relief, held, arrived, repelled, hash: h, tick: s.tick, tickMeanMs: r3(tickMean), tickP95Ms: r3(tickP95), tickMaxMs: srt.length ? r3(srt[srt.length - 1]) : null,
     blobKB: +(blob.length / 1024).toFixed(1), quickKB: +(quick.length / 1024).toFixed(1), quickMs: r3(quickMs), reload, errors, series, ms: Date.now() - t00 };
   if (has('--write-fixture')) {
-    const f = join(ROOT, 'tools/fixtures/v6-c2-pop150.ecsave');
-    writeFileSync(f, blob);
+    const f = join(ROOT, 'tools/fixtures/v6-c2-pop150.ecsave'), fx = await saveBlob(s, codec.COMP.DEFLATE, { embed: true });   // with its world record, as an export
+    writeFileSync(f, fx);
     let commit = 'unknown', dirty = false; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); dirty = !!spawnSync('git', ['-C', ROOT, 'status', '--porcelain', '--', 'js'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
     const side = { file: 'v6-c2-pop150.ecsave', what: `The C2.10 soak hold (EMBERCROWN-CITY.md 10.4): a 128 x 128 x 20 hold grown to ${pop} people, s.rules 2 and s.st.v 2, every Stage 2 system, meals topped up at each dawn, at the end of game day ${days}.`,
-      made: `node tools/gate.mjs --c2-soak --days=${days} --pop=${pop} --write-fixture`, commit, dirty, bytes: blob.length, stateVersion: codec.readAnyHeader(blob).header.stateVersion, tick: s.tick, hashAtSave: h, alive: res.alive, total: res.total };
+      made: `node tools/gate.mjs --c2-soak --days=${days} --pop=${pop} --write-fixture`, commit, dirty, bytes: fx.length, stateVersion: codec.readAnyHeader(fx).header.stateVersion, tick: s.tick, hashAtSave: h, alive: res.alive, total: res.total };
     writeFileSync(join(ROOT, 'tools/fixtures/v6-c2-pop150.json'), JSON.stringify(side, null, 1) + '\n');
     res.fixture = 'tools/fixtures/v6-c2-pop150.ecsave';
   }
