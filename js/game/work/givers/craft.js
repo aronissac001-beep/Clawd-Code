@@ -10,7 +10,7 @@ import { WORK, RUN, NEXT, END, T, keyBld, makeJob, registerToil, myClaim, workHo
 import { TICKS_PER_MIN } from '../../core/time.js';
 import { standSpot, openTarget } from '../windex.js';
 import { footprint } from '../construct.js';
-import { workableBill, billMaybe, craftJob, batchLoaded } from '../bills.js';
+import { workableBill, billMaybe, craftJob, batchLoaded, cityWorkSpeed } from '../bills.js';
 import { usesFuel, isBurning } from '../../world/fuel.js';
 
 /** A bench-bill work giver for work type `work` (benches whose def has workbench.workType === work). */
@@ -101,7 +101,7 @@ registerToil('shift', (s, col, job, toil) => {
   if (!b || b.st !== 'done') return END.TARGET_GONE;
   if (myClaim(s, keyBld(b.id), col.id) < 0) return 'lostClaim';
   const h = workHooks();
-  const sp = h.speed(s, col, toil) | 0;
+  const sp = cityWorkSpeed(s, toil, h.speed(s, col, toil) | 0);
   const before = job.work;
   if (sp > 0) job.work += sp;
   if (toil.sk && h.xp) h.xp(s, col, toil.sk, 1);

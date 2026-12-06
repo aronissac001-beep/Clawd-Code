@@ -381,6 +381,7 @@ const FILES = [
   './js/ui/billsui.js',
   './js/ui/burialui.js',
   './js/ui/cards.js',
+  './js/ui/characterui.js',
   './js/ui/colonistui.js',
   './js/ui/councilui.js',
   './js/ui/demo.js',

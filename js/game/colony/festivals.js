@@ -53,6 +53,7 @@ import { colById } from '../core/state.js';
 import { addChron } from './chronicle.js';
 import { worksOf, onFestival } from './works.js';
 import { addRenown as addTavRenown } from './tavern.js';
+import { cityMod } from '../city/citytype.js';
 
 export const FEST_V = 1;
 export const FEST_HOUR = 12, FEST_LAST = 20;
@@ -212,6 +213,11 @@ export function festivalQuality(f, sc) {
   for (const k of INPUTS) v += (w[k] | 0) * clamp100(sc[k] | 0);
   return clamp100(v / 100);
 }
+/** C5.3b (6.2): a Shrinehold's festivals are better: quality x (100 + cityMod festivalPct) / 100, at most 100 (no type: q). */
+export function cityQuality(s, q) {
+  const m = cityMod(s, 'festivalPct');
+  return m ? clamp100(Math.floor((q * (100 + m)) / 100)) : q;
+}
 /** The tier thought id of quality q for row f (the highest `min` reached), or null. */
 export function tierThought(f, q) {
   let th = null;
@@ -237,7 +243,7 @@ export function participants(s, f) {
 export function holdFestival(s, f) {
   const who = participants(s, f);
   if (!who.length) return null;
-  const raw = rawInputs(s, who.length), sc = scores(raw), q = festivalQuality(f, sc), th = tierThought(f, q);
+  const raw = rawInputs(s, who.length), sc = scores(raw), q = cityQuality(s, festivalQuality(f, sc)), th = tierThought(f, q);
   let opened = null;
   if (raw.venue !== undefined && f.on !== 'creed') { const w = bestWork(s); if (w) { onFestival(s, w.id); opened = w.id; } }
   if (th) for (const c of who) addThought(s, c, th);
@@ -311,7 +317,7 @@ export function holdNight(s, loc) {
   if (!who.length) return null;
   const f = nightRow(), raw = rawInputs(s, who.length + guests), r = s.rt.room[loc.at] | 0, info = r ? roomInfo(s, r) : null;
   if (info) raw.imp = info.imp;
-  const sc = scores(raw), q = festivalQuality(f, sc), th = tierThought(f, q);
+  const sc = scores(raw), q = cityQuality(s, festivalQuality(f, sc)), th = tierThought(f, q);
   if (th) for (const c of who) addThought(s, c, th);
   const gain = Math.floor(q / TAV.night.renownDiv);
   addTavRenown(loc, gain);

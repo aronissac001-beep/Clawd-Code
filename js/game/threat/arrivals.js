@@ -56,6 +56,9 @@ import { COMMANDS, registerApplier, ARRIVAL_SWITCHES } from '../core/commands.js
 import { def as defRow } from '../colony/defs.js';
 import { reachOn, SNUG_TILES } from '../people/mood.js';
 import { roomInfo } from '../world/rooms.js';
+import { cityMod, cityOn, typeOf, worldEffect } from '../city/citytype.js';
+import { scaleOf } from '../city/scale.js';
+import { creedIdOf, civCreed, peopleCreed } from '../people/creed.js';
 
 const KIND_ID = CIVKINDS.map((k) => k.id);
 const kindOf = (c) => (typeof c.kind === 'number' ? KIND_ID[c.kind] : c.kind);
@@ -75,19 +78,22 @@ export const difficultyOf = (s) => {
  * The host a source sends this season, or null (pure; the property test restates it).
  * o: { stage 0-3, met: rulesMet(...), kind (civ kind id), hostile (war, siege cause or rel <= -40), thiefOk (rel < 0),
  *      days (travel days, Infinity: no path), land (a land path), citySite (a site of size >= 4 in reach),
- *      season (index 0-3), levy (levy now), sentThisSeason }
+ *      season (index 0-3), levy (levy now), sentThisSeason,
+ *      siegeFirst (C5.3b: the hold is a Bulwark, WORLD_EFFECTS siegeNotRaid), levyOk (the levy is >= the siege share) }
  */
 export function hostFor(o) {
   if (o.sentThisSeason || !(o.levy > 0) || !Number.isFinite(o.days)) return null;
   const cal = CALENDAR[o.season | 0];
   for (const id of ORDER) {
     const r = arrivalRow(id);
-    if (!cal.hosts.includes(id) || (o.stage | 0) < r.stage || o.days > r.reach) continue;
+    // C5.3b: a Bulwark (siegeFirst) is besieged at the raid thresholds: a civ that would raid it sends a siege instead
+    const conv = id === 'siege' && !!o.siegeFirst && o.levyOk !== false && !!o.met.raid;
+    if (!cal.hosts.includes(id) || (o.stage | 0) < (conv ? arrivalRow('raid').stage : r.stage) || o.days > r.reach) continue;
     if (r.land && !o.land) continue;
     if (r.kinds && !r.kinds.includes(o.kind)) continue;
     if (id === 'thieves' ? !(o.thiefOk || o.hostile) || !o.met.thieves : !o.hostile) continue;
     if (id === 'raid' && !o.met.raid) continue;
-    if (id === 'siege' && !(o.met.siege && o.met.raid)) continue;
+    if (id === 'siege' && !conv && !(o.met.siege && o.met.raid)) continue;
     if (id === 'great_siege' && !(o.met.great && o.met.raid && o.citySite)) continue;
     return id;
   }
@@ -160,7 +166,7 @@ function watchPosts(s, side) {
 export function watchRadius(s, side, allies = 0, o = {}) {
   const p = watchPosts(s, side);
   const r = WATCH.base + WATCH.perTower * p.towers + (p.beacon ? WATCH.beacon : 0) + WATCH.perAlly * allies
-    + (o.stronghold ? WATCH.stronghold : 0) + (o.bulwark ? WATCH.bulwark : 0);
+    + (o.stronghold ? WATCH.stronghold : 0) + Math.max(o.bulwark ? WATCH.bulwark : 0, cityMod(s, 'warnRegions'));   // C5.3b: a Bulwark +1
   return Math.min(WATCH.max, r);
 }
 
@@ -237,15 +243,21 @@ export function installArrivalCommand() {
 /** What each source would send now (no state written but the ladder rows): [{ src, id, rep, stage }] in source order. */
 export function seasonCandidates(s, D = DIFFICULTY) {
   const now = seasonIndex(s.tick), d = difficultyOf(s), out = [];
+  // C5.3b (6.2, 1.4): a Bulwark or a Great City draws great sieges; a Bulwark is besieged rather than raided. With no
+  // city record every flag is false, so the legacy hashes hold.
+  const city = cityOn(s), bulwark = city && typeOf(s) === 'bulwark', greatCity = city && scaleOf(s).id === 'great';
+  const siegeFirst = city && worldEffect(s, 'siegeNotRaid');
   for (const src of civSources(s)) {
     const rep = reportOf(s, src.key);
-    const stage = ladderStep(s, src.key, rep, { hostile: src.hostile || src.thiefOk, full: src.full, D });
+    const stage = ladderStep(s, src.key, rep, { hostile: src.hostile || src.thiefOk, full: src.full, D, bulwark, greatCity });
     const row = civRow(s, src.key);
     const levy = Math.max(0, src.full - row[CIV.lost]);
-    const met = rulesMet(rep, { thrPct: d.thrPct, raids: row[CIV.raids], raidsBefore: d.raidsBefore, levy, full: src.full });
+    const met = rulesMet(rep, { thrPct: d.thrPct, raids: row[CIV.raids], raidsBefore: d.raidsBefore, levy, full: src.full, bulwark, greatCity });
+    const levyOk = !(src.full > 0) || levy * 100 >= LADDER.siege.levyPct * src.full;
     const id = hostFor({ stage, met, kind: src.kind, hostile: src.hostile, thiefOk: src.thiefOk, days: src.days, land: src.land,
-      citySite: src.citySite, season: seasonOf(s.tick), levy, sentThisSeason: row[CIV.last] === now });
-    if (id && !swOff(s, HOST_SWITCH[id])) out.push({ src, id, rep, stage, levy, last: row[CIV.last] });
+      citySite: src.citySite, season: seasonOf(s.tick), levy, sentThisSeason: row[CIV.last] === now, siegeFirst, levyOk });
+    const conv = id === 'siege' && siegeFirst && !(met.siege && met.raid);
+    if (id && !swOff(s, HOST_SWITCH[id])) out.push({ src, id, rep, stage, levy, last: row[CIV.last], ...(conv ? { conv: true } : {}) });
   }
   return out;
 }
@@ -313,7 +325,7 @@ export function launchHost(s, c, schedule) {
   const inc = row.incSmall && pts < row.smallBelow ? row.incSmall : row.inc;
   const subject = src.legacy ? src.key : `c${src.civ}${id === 'thieves' ? 't' : ''}`;
   const cause = ['grievance', subject];
-  const rules = [id, ...(src.war ? ['war'] : src.hostile ? ['hostile'] : ['ill_will']), ...drawnBy(id, rep, d.thrPct)];
+  const rules = [id, ...(src.war ? ['war'] : src.hostile ? ['hostile'] : ['ill_will']), ...(c.conv ? ['bulwark'] : []), ...drawnBy(c.conv ? 'raid' : id, rep, d.thrPct)];
   const init = { src: src4, path, depart, host: id, rules, pts, side, seen, cause, why: arrivalLine(s, cause, rules, rep) };
   if (id === 'great_siege' && !src.legacy) { const f = greatLeader(s, src.R, src.civ); if (f !== null) init.fig = f; }
   const e = schedule(s, inc, seen, arrive, init);
@@ -392,7 +404,8 @@ export const SOURCE = Object.freeze({
   hollow: Object.freeze({ retired: true }),   // owner decision: no Hollow incursion; taint stays on the map, no host
   wildlife: Object.freeze({ herdSeasons: Object.freeze([0, 1]), legacyWild: 128, ptsPerAnger: 4 }),
   relief: Object.freeze({ dormant: 'C6' }),    // an ally's host when the hold is besieged and asks (a letter verb)
-  pilgrims: Object.freeze({ dormant: 'C5', size: Object.freeze([2, 6]) }),   // same-creed civs to a Shrinehold or festival
+  // same-creed civs to a Shrinehold or after a creed festival (live since C5.3b; `dormant` keeps the stage it woke in)
+  pilgrims: Object.freeze({ dormant: 'C5', size: Object.freeze([2, 6]), reach: 12 }),
 });
 export const SOURCE_IDS = Object.freeze(Object.keys(SOURCE));
 
@@ -618,11 +631,12 @@ export function pactWith(s, civ) {
   const r = p.find((x) => Array.isArray(x) && x[0] === civ);
   return r ? r[1] : null;
 }
-/** Caravans a civ may send a year (1.4): one, +1 with a trade pact, +1 for a Fairstead (C5 type; dormant until then). */
+/** Caravans a civ may send a year (1.4): one, +1 with a trade pact (a Fairstead's +1: trade.js, C5.3a). */
 export function caravansPerYear(s, civ) {
   const C = SOURCE.caravan, pact = pactWith(s, civ);
-  const fair = !!(s.colony && s.colony.city && s.colony.city.type && s.colony.city.type[0] === 'fairstead');
-  return C.perYear + (pact === 'trade' || pact === 'defence' || pact === 'alliance' ? C.pact : 0) + (fair ? C.fairstead : 0);
+  // C5.3a gives the Fairstead's extra caravan in K's trade.js (extraCaravanDays), so the planner adds none (the old read
+  // here compared city.type[0], never true; dropping it changes nothing).
+  return C.perYear + (pact === 'trade' || pact === 'defence' || pact === 'alliance' ? C.pact : 0);
 }
 /** Is season index `season` (0-3) a caravan season of a people? The k-th caravan of a year comes k seasons after the first. */
 export function caravanDue(people, season, sentThisYear, perYear) {
@@ -752,6 +766,69 @@ function planGuests(s, R, ctx) {
   return out;
 }
 
+// ---- pilgrims (1.4 pilgrim row; C5.3b) -------------------------------------------------------------------------------
+// A Shrinehold (cityMod 'pilgrims') draws pilgrims of its leading creed each season; any hold that held a creed festival
+// last season draws pilgrims of that creed the season after. The nearest living, non-hostile site within reach whose
+// civ keeps the creed (its kind's creed, else its people's) sends one party k 'pilgrim' of 2-6 (hash). K's visitors.js
+// takes due parties (dueParties(s, 'pilgrim')) to the temple. Only in a hold with a city record (C5.2 ensureCity).
+/** The leading creed of the living colonists (most faithful, then id), or null. */
+export function leadCreed(s) {
+  const n = new Map();
+  for (const c of s.col) { if (!c || c.hp.dead) continue; const k = creedIdOf(s, c.id); if (k) n.set(k, (n.get(k) || 0) + 1); }
+  let best = null;
+  for (const [k, v] of n) if (best === null || v > n.get(best) || (v === n.get(best) && k < best)) best = k;
+  return best;
+}
+/** The creed whose festival was held last season (newest first), or null. */
+function festCreedLast(s) {
+  const h = s.colony && s.colony.fest && s.colony.fest.hist;
+  if (!Array.isArray(h)) return null;
+  const prev = seasonIndex(s.tick) - 1;
+  for (let k = h.length - 1; k >= 0; k--) {
+    const e = h[k];
+    if (!Array.isArray(e) || Math.floor(dayOf(e[0]) / DAYS_PER_SEASON) !== prev) continue;
+    const f = defRow('festival', e[1]);
+    if (f && f.on === 'creed' && f.creed) return f.creed;
+  }
+  return null;
+}
+/** The creed a civ keeps: its kind's creed, else its people's (creeds.js rows), or null. */
+export function civCreedOf(c) {
+  const kc = civCreed(kindOf(c));
+  if (kc) return kc.id;
+  const pc = c.people ? peopleCreed(c.people) : null;
+  return pc ? pc.id : null;
+}
+/** Why pilgrims come this season: { creed, why: 'shrine' | 'festival' } or null (pure read). */
+export function pilgrimCause(s) {
+  if (!cityOn(s)) return null;   // the city record (CITYTYPE) wakes the row: a hold without one plans as before (legacy hash)
+  if (cityMod(s, 'pilgrims') > 0) { const k = leadCreed(s); if (k) return { creed: k, why: 'shrine' }; }
+  const f = festCreedLast(s);
+  return f ? { creed: f, why: 'festival' } : null;
+}
+function planPilgrims(s, R, ctx) {
+  if (!R || !ctx) return null;
+  const why = pilgrimCause(s);
+  if (!why) return null;
+  const P = SOURCE.pilgrims, hostile = new Set(hostileCivs(s, R).map((h) => h.id));
+  let home = null;
+  for (const x of ctx.sites) {
+    if (x.civ === null || x.civ === undefined || hostile.has(x.civ)) continue;
+    const c = R.tables.civs[x.civ];
+    if (!c || c.fell !== null || civCreedOf(c) !== why.creed) continue;
+    const d = ctx.tf[x.y * R.n + x.x];
+    if (!(d <= P.reach)) continue;
+    if (!home || d < home.d || (d === home.d && x.id < home.x.id)) home = { d, x, c };
+  }
+  if (!home) return null;
+  const season = seasonIndex(s.tick), n = P.size[0] + (sh(s, season, 'pilgrimN', home.x.id) % (P.size[1] - P.size[0] + 1));
+  const { depart } = departOf(s, 'pilgrim:' + home.x.id, home.d);
+  const rd = roadFrom(s, R, ctx.tf, home.x.y * R.n + home.x.x, ctx.friends, ctx.sites, depart);
+  return addParty(s, { k: 'pilgrim', civ: home.x.civ, site: home.x.id, src: [String(home.x.civ), home.x.id, home.x.x, home.x.y], path: rd.path, depart,
+    arrive: rd.arrive, seen: rd.seen, why: why.why === 'shrine' ? 'They walk to the temples of your hold.' : 'Word of your festival reached their shrines.',
+    n, people: home.c.people || null, reason: why.why, creed: why.creed });
+}
+
 // ---- the cavern and the wild ---------------------------------------------------------------------------------------
 /** The cavern party this season (pure in its inputs): 'cavern_pack' | 'lamplost_thieves' | 'lamplost_trade' | null. */
 export function cavernFor(o, C = SOURCE.cavern) {
@@ -843,6 +920,7 @@ export function planSources(s, schedule) {
   push(planRefugees(s, schedule, R, ctx));
   push(planCaravans(s, R, ctx));
   push(planGuests(s, R, ctx));
+  push(planPilgrims(s, R, ctx));
   if (ctx && ctx.L !== null && seasonOf(s.tick) === SOURCE.envoy.season) push(planEnvoy(s, ctx.L, 'factor', R));
   push(planBeasts(s, schedule, R, ctx));
   push(planCavern(s, schedule));

@@ -53,19 +53,23 @@
 //   With a treasury, the hold's coins are the coffer plus the coin stacks (colonyCoins); paying draws the coffer first
 //   (takeCoins). Tribute is paid in coins at full value; what coins cannot cover is paid in goods at TREASURY.kindPct of
 //   their value (payTribute).
+//
+// C5.3a (EMBERCROWN-CITY.md 6.2): the city type's trade bonuses, read through cityMod (M) and neutral with no type:
+// 'pricePct' (a Fairstead buys 10 % cheaper and sells 10 % dearer: cityPricePct) and 'caravansYear' (extra caravans a
+// year on hash-picked days: extraArrivals, caravans.js extraCaravanDays).
 import { noteTradeOut } from './offices.js';
 import { registerApplier } from '../core/commands.js';
 import { emit } from '../core/events.js';
-import { nextU32 } from '../core/rand.js';
+import { nextU32, hash32 } from '../core/rand.js';
 import { nextId, bldById } from '../core/state.js';
-import { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_SEASON, START_HOUR, dayOf } from '../core/time.js';
+import { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_SEASON, DAYS_PER_YEAR, START_HOUR, dayOf, yearOf } from '../core/time.js';
 import { all as allContent } from '../core/content.js';
 import { registerSubMigration } from '../core/state.js';
 import { TER_WATER, N } from '../core/grid.js';
 import { def, all } from './defs.js';
 import { hasTech } from './research.js';
 import { goodwillPricePct, addGoodwill, GOODWILL_IDS, seedGoodwill, ensureBound, realmRec } from './factions.js';
-import { caravanSources, REALM_CARAVAN } from './caravans.js';
+import { caravanSources, REALM_CARAVAN, extraCaravanDays, EXTRA_CARAVAN } from './caravans.js';
 import { atLeast, tierIndex } from './tiers.js';
 import { bump } from './ledger.js';
 import { addChron } from './chronicle.js';
@@ -77,21 +81,26 @@ import { didDeed } from '../people/coldeeds.js';
 import { idx } from '../core/grid.js';
 import { refusalOf, offend, diplomacyHour, installDiplomacy } from './diplomacy.js';
 import { REFUSE } from '../../data/realm/ethics.js';
+import { cityMod } from '../city/citytype.js';
 import { carrierLeft, carrierKey } from '../threat/know.js';   // City 1.2 (C1.3): the report leaves with its carrier
 
 export const VISIT = Object.freeze({ campD: 12, hamletD: 8, stayD: 1, firstD: 4, kinds: [5, 8], coins: [300, 900], envoyD: 6, gutterkinCost: 200 });
 
+/** C5.3a (EMBERCROWN-CITY.md 6.2): the city type's price bonus your way, percent (cityMod 'pricePct'; 0 with no type). */
+export const cityPricePct = (s) => Math.max(0, Math.min(50, cityMod(s, 'pricePct')));
 /** Price in tenths of a coin the colony pays for `n` of an item from a trader (`fac`: the visit's faction, visitFaction). */
 export function buyPrice(s, traderId, k, n, fac = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
-  return Math.ceil((d.value * n * t.buyPct * goodwillPricePct(s, fac || t.faction) * (100 - envoyPct(s))) / 1000000);
+  const p = Math.ceil((d.value * n * t.buyPct * goodwillPricePct(s, fac || t.faction) * (100 - envoyPct(s))) / 1000000);
+  return cityPricePct(s) ? Math.ceil(p * (100 - cityPricePct(s)) / 100) : p;   // C5.3a: a Fairstead buys 10 % cheaper
 }
 /** Price the colony gets for `n` of an item. */
 export function sellPrice(s, traderId, k, n, fac = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
-  return Math.floor((d.value * n * t.sellPct * (200 - goodwillPricePct(s, fac || t.faction)) * (100 + envoyPct(s))) / 1000000);
+  const p = Math.floor((d.value * n * t.sellPct * (200 - goodwillPricePct(s, fac || t.faction)) * (100 + envoyPct(s))) / 1000000);
+  return cityPricePct(s) ? Math.floor(p * (100 + cityPricePct(s)) / 100) : p;   // C5.3a: and sells 10 % dearer
 }
 /** The faction a visit trades for: a realm caravan's `fac` (role key or 'c<n>'), else its trader type's faction. */
 export function visitFaction(s, v) {
@@ -215,6 +224,33 @@ function realmArrivals(s, rec, R) {
   if (!ts.length) { row[1] = s.tick + due.cadence * D; return; }
   arrive(s, ts[nextU32(s, 'main') % ts.length].id, due);
   row[1] = s.tick + due.cadence * D; row[2] = s.tick;   // [site, next due, last arrival] (the Peoples card reads [2])
+}
+
+// ---- City type caravans (C5.3a) ------------------------------------------------------------------------------
+/**
+ * EMBERCROWN-CITY.md 6.2 (Fairstead: +1 caravan a year): cityMod 'caravansYear' extra caravans a year, on the days
+ * caravans.js extraCaravanDays picks for the year (hash32, never s.rng for the choice), at EXTRA_CARAVAN.hour. The
+ * source is a realm caravan site (hash pick, one with no visit here now), else a legacy trader of the tier. Runs only
+ * in a hold with a type that has the mod, so the legacy hashes hold. A hold whose type is gained mid-year gets the
+ * year's days still ahead.
+ */
+function extraArrivals(s, rec, R) {
+  const D = TICKS_PER_DAY, n = cityMod(s, 'caravansYear');
+  if (s.tick % D !== EXTRA_CARAVAN.hour * TICKS_PER_HOUR) return;
+  const day = dayOf(s.tick), y = yearOf(s.tick), seed = s.seed >>> 0;
+  const days = extraCaravanDays(seed, y, n);
+  for (let k = 0; k < days.length; k++) {
+    if (days[k] !== day - y * DAYS_PER_YEAR) continue;
+    if (R) {
+      const srcs = caravanSources(s, R).filter((c) => !rec.visits.some((v) => v.site === c.site));
+      if (srcs.length) {
+        const src = srcs[hash32(seed, day, k, 'xsrc') % srcs.length], ts = tradersFrom(s, src);
+        if (ts.length) { arrive(s, ts[hash32(seed, day, k, 'xtr') % ts.length].id, src); continue; }
+      }
+    }
+    const ts = tradersNow(s);
+    if (ts.length) arrive(s, ts[hash32(seed, day, k, 'xtr') % ts.length].id);
+  }
 }
 
 // ---- Colony goods ------------------------------------------------------------------------------------------
@@ -361,6 +397,7 @@ export function tradeSystem(s) {
       }
     }
   }
+  if (cityMod(s, 'caravansYear') > 0) extraArrivals(s, rec, R);   // C5.3a: a Fairstead's extra caravans
   if (s.colony.treasury) treasuryHour(s);   // C4.4: the season's levies (only a hold that keeps a treasury)
   diplomacyHour(s);   // W4.5: demands, levies and oaths (a no-op unless diplomacy is live)
 }

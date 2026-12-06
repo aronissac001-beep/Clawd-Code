@@ -432,6 +432,7 @@ export function visitorsDay(s) {
   rec.halls = halls.map((h) => [h.id, h.first]);
   const open = new Set(halls.map((h) => h.first));
   const tavOn = tavernLive(s);
+  for (const p of dueParties(s, 'pilgrim')) { takeParty(s, p.id); const h = halls.find((x) => x.id === 'temple'); if (!h) continue; for (let k = 0; k < p.n; k++) arrive(s, 'temple', h.first, 'pilgrim'); }
   if (tavOn || tavRec(s)) guestsDay(s);
   for (const v of s.colony.visitors.slice()) {
     if (v.loc !== undefined) continue;                                   // a tavern guest (guestsDay)

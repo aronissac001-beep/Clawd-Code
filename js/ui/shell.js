@@ -72,6 +72,7 @@ import { openSubjectSheet, openColony, openMenu, createSheets, selectionPoint } 
 import { mountGuide } from './guide.js';
 import { chipView, threatWatch, omenLetter, jumpToEdge, foeAt, draftAll, draftedIds, orderDrafted, firstOmen, imminentAdvice, endText } from './threatui.js';
 import { alertTracker } from './alerts.js';
+import { cityLetters } from './characterui.js';
 import { mountLedger } from './ledger.js';
 import { mountIntros } from './intros.js';
 import { mountPrompts } from './cards.js';
@@ -1142,6 +1143,7 @@ export function mountShell(root, api) {
     tracker.update(); renderAlerts(false);
     for (const ev of watch.poll()) onThreat(ev);
     ledger.check();
+    try { cityLetters(s); } catch (_) { /* no city record */ }
     letters.check(!ui.sheet && !ui.tool && !ledger.open && !ui.panel);
     if (!ui.sheet && !ui.tool && !ledger.open && !ui.panel) prompts.check();   // never over an open menu
     intros.check();

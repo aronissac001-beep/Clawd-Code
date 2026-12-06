@@ -11,7 +11,8 @@
 // its biome and people favour. trade.js schedules the arrivals. Pure reads; nothing here writes the state.
 
 import { registerApplier } from '../core/commands.js';
-import { DAYS_PER_SEASON } from '../core/time.js';
+import { DAYS_PER_SEASON, DAYS_PER_YEAR } from '../core/time.js';
+import { hash32 } from '../core/rand.js';
 import { isSea, riverClass, band, inside } from '../realm/query.js';
 import { BAND } from '../realm/biomes.js';
 import { DX, DY } from '../realm/fields.js';
@@ -139,4 +140,19 @@ export function caravanSources(s, R = realmRec(s)) {
   }
   const out = [...best.values()].sort((a, b) => a.days - b.days || a.site - b.site).slice(0, K.sources);
   return out.sort((a, b) => a.site - b.site);
+}
+
+// ---- City type caravans (C5.3a, EMBERCROWN-CITY.md 6.2: a Fairstead gets +1 caravan a year) --------------------
+/** hour: the hour of day an extra caravan arrives (trade.js); gap: the fewest days between two extra caravans of a year. */
+export const EXTRA_CARAVAN = Object.freeze({ hour: 10, gap: 5 });
+/**
+ * The days of year `y` (0 .. DAYS_PER_YEAR-1, ascending) on which `n` extra caravans come: hash32 picks at least
+ * EXTRA_CARAVAN.gap apart. Pure; the same (seed, y, n) always gives the same days.
+ */
+export function extraCaravanDays(seed, y, n) {
+  const out = [], G = EXTRA_CARAVAN.gap, far = (d) => out.every((e) => Math.abs(e - d) >= G);
+  n = Math.max(0, Math.min(n | 0, Math.floor(DAYS_PER_YEAR / G)));
+  for (let k = 0; out.length < n && k < 64; k++) { const d = hash32(seed >>> 0, y, k, 'xcar') % DAYS_PER_YEAR; if (far(d)) out.push(d); }
+  for (let d = 0; out.length < n && d < DAYS_PER_YEAR; d += G) if (far(d)) out.push(d);
+  return out.sort((a, b) => a - b);
 }
