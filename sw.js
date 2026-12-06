@@ -52,6 +52,7 @@ const FILES = [
   './js/data/realm/civkinds.js',
   './js/data/realm/ethics.js',
   './js/data/realm/events.js',
+  './js/data/realm/pacts.js',
   './js/data/realm/params.js',
   './js/data/recipes.js',
   './js/data/renown.js',

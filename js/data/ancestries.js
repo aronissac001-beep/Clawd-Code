@@ -118,3 +118,24 @@ export const ancSeason = (id, kind) => {
   const r = ANCESTRY_SEASONS[id];
   return (r && r[kind]) || SEASON_DEFAULTS[kind];
 };
+
+// C6.1 (EMBERCROWN-CITY.md 7.3, lore trade): the techs each people knows (`knows`, research.js tech ids). An allied
+// or trade-pact civ of this people sells a manuscript (a research discount) or sends a scholar who halves one of
+// these techs' cost; sheltered migrants of the people bring the same knowledge (Kilnfolk: glass half price). Kept
+// beside DATA, not on the rows, until the C11 schema gains the field (request to js/data/schema.js, like
+// ANCESTRY_SEASONS); a people left out knows nothing to trade (neutral default []). Read with ancKnows(id).
+export const KNOWS_DEFAULT = Object.freeze([]);
+export const ANCESTRY_KNOWS = Object.freeze({
+  human: Object.freeze(['coinage', 'lawcodes']),
+  sylvari: Object.freeze(['herbalism', 'husbandry']),
+  deepforge: Object.freeze(['smelting', 'steel']),
+  emberkin: Object.freeze(['smithing', 'siegecraft']),
+  murrow: Object.freeze(['milling', 'irrigation']),
+  tarnfolk: Object.freeze(['brewing', 'waterworks']),
+  wendrel: Object.freeze(['tanning']),
+  lamplost: Object.freeze(['lanterns', 'prospecting']),
+  kilnfolk: Object.freeze(['glassblowing', 'crucible']),
+  greyborn: Object.freeze(['sanitation']),
+});
+/** The techs a people knows (7.3), the neutral default [] when it names none. */
+export const ancKnows = (id) => ANCESTRY_KNOWS[id] || KNOWS_DEFAULT;

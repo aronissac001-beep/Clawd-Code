@@ -32,6 +32,7 @@ import * as LAWS_MOD from './laws.js';
 import { FAME } from './arrivals.js';
 import * as POLITY from './city/circles.js';
 import * as CITY from './city/citytypes.js';
+import { pactChecks } from './realm/pacts.js';
 
 export const SCHEMA_VERSION = 1;
 
@@ -46,8 +47,8 @@ export const SCHEMA_VERSION = 1;
 // and guest bunk stamp); A adds flags.js TAVERN (false until T.6); until then flags.TAVERN is undefined: the gate is closed.
 // CITYTYPE, POWER, GEARWORK (EMBERCROWN-CITY.md H31, C5.1): the signature structures (structures/civic.js). A adds the
 // flags in C5.6 (CITYTYPE), C8.8 (POWER) and C9.7 (GEARWORK); until then the flag is undefined and the gate is closed.
-export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK']);
-const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork' });
+export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts' });
 /** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
 export function gateOpen(g, flags = FLAGS) {
   if (!g) return true;
@@ -797,6 +798,7 @@ function crossCheck(reg, errors, warnings) {
   tavernChecks(reg, errors, TAVERN);
   polityChecks(reg, errors);
   cityChecks(reg, errors, warnings);
+  for (const m of pactChecks(undefined, (k, id) => reg.has(k, id))) errors.push(`realm/pacts.js: ${m}`);  // C6.1 (7.1)
   // Add-ons: benches are workbenches; recipes they add point back at them.
   for (const ad of reg.all('addon')) {
     for (const b of ad.bench || []) { const s = reg.get('structure', b); if (s && !s.workbench) errors.push(`add-on '${ad.id}': bench '${b}' has no workbench block`); }
