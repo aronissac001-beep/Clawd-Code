@@ -68,7 +68,10 @@ import { step } from './game/core/sim.js';
 import { dispatch, on } from './game/core/events.js';
 import { yearOf, dateText } from './game/core/time.js';
 import { installSim, foundColony, FORTRESS_D } from './game/core/setup.js';
-import { fortressRequested, FORTRESS, ARRIVALS, SCALE2, POLITY } from './game/core/flags.js';
+import { fortressRequested, FORTRESS, ARRIVALS, SCALE2, POLITY, ERAS2 } from './game/core/flags.js';
+import { ensureTreasury } from './game/colony/trade.js';
+import { ensureCodes } from './game/city/laws.js';
+import { ensureReach } from './game/people/mood.js';
 import { ensurePolity } from './game/city/index.js';
 import { migrateWorld } from './game/core/migrate4.js';
 import { saveBlob, loadBlob, snapshot, isDeep } from './game/save/colonysave.js';
@@ -122,6 +125,7 @@ export function newColony(seed = randomSeedText(), opts = {}) {
   if (ARRIVALS) { app.s.st.v = 2; if (app.s.realm) app.s.realm.tv = 2; }   // C1.9: a new hold starts on the arrivals rules
   if (SCALE2) app.s.rules = 2;   // C2.10: a new hold starts on the scale rules (EMBERCROWN-CITY.md 3.2)
   if (POLITY) ensurePolity(app.s);   // C3.8: a new hold keeps a polity record
+  if (ERAS2) { ensureTreasury(app.s); if (POLITY) ensureCodes(app.s); ensureReach(app.s); }   // C4.7: a new hold keeps its treasury, law codes and reach records
   // a world with depth keeps its pristine world from this moment (EMBERCROWN-FORTRESS.md 5.1): built once,
   // before any tick, and stored before the first EC3 save (writeNow)
   if (isDeep(app.s) && !pristineOf(app.s)) attachPristine(app.s, buildPristine(app.s, { worldKind: WORLD_KIND.NATIVE, genVersion: app.s.genVersion | 0 }));

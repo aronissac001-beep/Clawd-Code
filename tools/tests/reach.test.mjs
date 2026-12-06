@@ -178,7 +178,7 @@ test('legacy: a hold with no reach record runs none of it', () => {
   const a = clone(BASE), b = clone(BASE);
   assert.equal(M.reachOn(a), false);
   // the sub-migration is dark until ERAS2: the loader leaves the record off
-  assert.ok(!runSubMigrations(a).includes('reach'));
+  assert.ok(!runSubMigrations(a, { flags: { ERAS2: false } }).includes('reach'));
   assert.equal(a.colony.reach, undefined);
   assert.ok(runSubMigrations(b, { flags: { ERAS2: true } }).includes('reach'));
   assert.deepEqual(b.colony.reach, { v: M.REACH_V });

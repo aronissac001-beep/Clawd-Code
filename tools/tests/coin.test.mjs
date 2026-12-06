@@ -51,7 +51,7 @@ test('no treasury, no book v2: coins, levies and the law gate are as before; the
   assert.equal(L.lawLocked(s, 'hours'), false);
   T.treasuryHour(s); L.lawsSystem(s);
   assert.equal(stateHash(s), h, 'nothing new is written');
-  const ran = runSubMigrations(s);   // ERAS2 is not in flags.js yet: neither C4.4 migration runs
+  const ran = runSubMigrations(s, { flags: { ERAS2: false } });   // ERAS2 pinned off: neither C4.4 migration runs
   assert.ok(!ran.includes('treasury') && !ran.includes('lawcodes'), ran.join(','));
   assert.equal(s.colony.treasury, undefined);
   assert.equal(L.bookOf(s).v, L.BOOK_V);
