@@ -36,6 +36,8 @@ import { standSpot, reachableFrom } from './windex.js';
 import { rollQuality, skillLevel } from './quality.js';
 import { benchMess, FILTH } from './filth.js';
 import { didDeed } from '../people/coldeeds.js';
+/** C4.4: trade.js sets mint(s, n) -> bool (struck coins into the coffer); a hook, since importing trade.js here makes an import cycle. */
+export const BILL_HOOKS = { mint: null };
 
 export const MAX_BILLS = 10;
 
@@ -243,6 +245,7 @@ function spawnProducts(s, r, mats, col, b, x, y) {
         if (q >= 4 && col) emit(s, 'masterwork', { itemId: id, colId: col.id });
       }
     } else {
+      if (o.k === 'coins' && BILL_HOOKS.mint && BILL_HOOKS.mint(s, o.n | 0)) { emit(s, 'crafted', { itemId: null, k: o.k, q: 0, colId: col ? col.id : null }); continue; } // C4.4: struck coins go to the coffer (only once a treasury exists)
       const id = spawn(s, o.k, m, 0, o.n | 0, x, y, { z: b.z | 0 });
       emit(s, 'crafted', { itemId: id, k: o.k, q: 0, colId: col ? col.id : null });
       if (r.id === 'butcher' && col) emit(s, 'butchered', { colId: col.id, k: o.k });

@@ -141,7 +141,7 @@ export function kitSprite(key, scale, o = {}) {
 }
 
 const LINE_SET = new Set(LINE);   // W6.6 mine-cart line pieces (rails joined by mask)
-const WALLISH = new Set(['wall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'gate', 'fence', 'fencegate']);
+const WALLISH = new Set(['wall', 'mortarwall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'gate', 'fence', 'fencegate']);
 const DOORISH = new Set(['door', 'stonedoor', 'gate', 'fencegate']);
 /** Neighbour mask of a wall or door: N 1, E 2, S 4, W 8 when that side is a wall, a door or natural rock. */
 export function wallMask(s, b) {
@@ -167,7 +167,7 @@ function doorOpen(s, b) {
 }
 /** Bed blanket colour (by building id) and the stone joint pattern of walls (by tile). */
 // W7.3: walls also carry a weathering level 0-3 (kit.js weatherOf, by tile only) in bits 1-2
-const WEATHERED = new Set(['wall', 'palisade', 'rwall', 'embrasure', 'window']);
+const WEATHERED = new Set(['wall', 'mortarwall', 'palisade', 'rwall', 'embrasure', 'window']);
 const variantOf = (b) => (b.def === 'bed' ? b.id & 3 : ((b.x * 7 + b.y * 3) & 1) | (WEATHERED.has(b.def) ? weatherOf(b) << 1 : 0));
 
 /** Pixel scaffold over a frame being built (w tiles wide): poles, a cross brace and a plank. */

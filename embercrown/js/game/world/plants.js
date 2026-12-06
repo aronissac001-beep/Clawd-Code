@@ -72,6 +72,13 @@
 //                         plants take free ground of their habitat, and the caverns get REGION_CAVE_FLORA (bellcap on
 //                         cave moss, emberbloom beside lava and ember). Pure: hashes of (voxel, seed), never s.rng.
 //                         Returns the count of plants placed or redrawn.
+//
+// Irrigation (C4.2; EMBERCROWN-CITY.md 8.2 `irrigation`): a finished irrigation ditch whose voxel holds water (depth >= 1)
+// is wet. A sown plant (a farm tile) within IRRIGATE.reach tiles (Chebyshev, same level) of a wet ditch yields
+// IRRIGATE.pct % (the fraction by a hash of the tile, so the mean is exact and the figure never flickers), and keeps
+// full growth in a drought or heatwave. Keyed by structure id: holds without ditches are unchanged (legacy-hash rule).
+//     wetDitch(s, i)        voxel i holds a finished ditch with water in it
+//     irrigated(s, i)       a wet ditch lies within IRRIGATE.reach of voxel i on its level
 
 import { W, H, N, D, PLANE, CW, CH, CLUSTER, CLUSTERS, TER, TER_FERTILE, ROOF, zS } from '../core/grid.js';
 import { seedOf } from '../core/rand.js';
@@ -83,7 +90,7 @@ import { plantDef, isTreeCode, plantCode, stoneId } from './defs.js';
 import { FL } from './pass.js';
 import { setPlant, setGrowth, tempAt } from './terrain.js';
 import { worldStage2 } from './worldrec.js';
-import { growthPct, growingSeasonOf, seasonBase, weatherV2 } from './weather.js';
+import { growthPct, growingSeasonOf, seasonBase, weatherV2, weatherKind } from './weather.js';
 import { WORLD, GEN3 } from '../../data/worldgen.js';
 import { installSeeps } from './seeps.js';
 import { BIOME_FLORA, REGION_CAVE_FLORA, FLORA_CLEAR } from '../../data/plants.js';
@@ -116,6 +123,24 @@ function hashT(i, t) {
 
 export const treeAt = (s, i) => isTreeCode(s.L.plant[i]);
 
+// ---- Irrigation (C4.2) ---------------------------------------------------------------------------------
+export const IRRIGATE = Object.freeze({ reach: 3, pct: 120, dry: Object.freeze(['drought', 'heatwave']) });
+/** Voxel i holds a finished irrigation ditch with water in it. */
+export function wetDitch(s, i) {
+  const fl = s.L.fluid, id = s.rt.occ[i];
+  if (!fl || id < 0 || !(fl[i] & FL.DEPTH) || (fl[i] & FL.EMBER)) return false;
+  const b = s.bld[id];
+  return !!b && b.def === 'ditch' && b.st === 'done';
+}
+/** A wet ditch lies within IRRIGATE.reach tiles of voxel i (Chebyshev, same level). */
+export function irrigated(s, i) {
+  if (!s.L.fluid) return false;
+  const r = IRRIGATE.reach, z0 = i - (i % PLANE), p = i % PLANE, x = p % W, y = (p / W) | 0;
+  const xa = x > r ? x - r : 0, xb = x + r < W ? x + r : W - 1, ya = y > r ? y - r : 0, yb = y + r < H ? y + r : H - 1;
+  for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) if (wetDitch(s, z0 + yy * W + xx)) return true;
+  return false;
+}
+
 /** Items a plant gives now: { item, n } (first yield entry of its def), or null. */
 export function plantYield(s, i) {
   const d = plantDef(s.L.plant[i]);
@@ -126,6 +151,10 @@ export function plantYield(s, i) {
   let n = Math.floor((full * g) / 255);
   if (g >= GROW.halfGrown && n < 1) n = 1;
   if (n <= 0) return null;
+  if (d.sow && irrigated(s, i)) {   // C4.2: an irrigated farm tile yields a fifth more (fraction by a hash of the tile)
+    const num = n * IRRIGATE.pct, whole = Math.floor(num / 100);
+    n = whole + ((hashT(i, 0x6a09e667) % 100) < num - whole * 100 ? 1 : 0);
+  }
   const mat = d.mat || CAVE.mat[d.id];
   return mat ? { item, n, mat } : { item, n };
 }
@@ -230,6 +259,7 @@ export function plantsSystem(s) {
   const x0 = (c % CW) * CLUSTER, y0 = ((c / CW) | 0) * CLUSTER;
   const x1 = Math.min(W, x0 + CLUSTER), y1 = Math.min(H, y0 + CLUSTER);
   const L = s.L, st2 = worldStage2(), wPct = st2 ? growthPct(s) : 100, frost = WORLD.weather.frostKillBelow;
+  const dry = wPct < 100 && IRRIGATE.dry.includes(weatherKind(s));   // C4.2: irrigated fields keep full growth
   // W5.1: a frost after Thaw sets back tender crops (v2 weather only): FROST.perDay growth a day of frost, per visit
   // a visit comes every n ticks, so it takes FROST.perDay * n / TICKS_PER_DAY on average (the remainder by a hash)
   const late = st2 && seasonOf(s.tick) <= 1 && !!weatherV2(s), backN = late ? FROST.perDay * n : 0;
@@ -256,7 +286,7 @@ export function plantsSystem(s) {
         if (st2 && L.blight[i] >= 64) continue;
         if (d.dark && s.rt.light[i] > GROW.darkMax) continue;
         let add = gain(i, s.tick, n, d.days);
-        if (wPct !== 100 && openSky(i)) add = Math.floor((add * wPct + (hashT(i, s.tick ^ 0x3c6ef372) % 100)) / 100);
+        if (wPct !== 100 && openSky(i) && !(dry && d.sow && irrigated(s, i))) add = Math.floor((add * wPct + (hashT(i, s.tick ^ 0x3c6ef372) % 100)) / 100);
         const ng = g + add;
         setGrowth(s, i, ng > 255 ? 255 : ng);
       } else if (D > 1 && CAVE.spread[d.id] && coverAt(s, i) > 0) {

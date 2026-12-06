@@ -136,7 +136,7 @@ export const PLACE_NEEDS = Object.freeze(['shore', 'underground', 'roofed', 'roc
 // (holds stacks: see `store`), workplace (no bills: a work spot), pen (an animal enclosure), burial.
 export const STRUCT_FLAGS = Object.freeze(['wall', 'door', 'floor', 'roof', 'support', 'shell', 'start', 'unique', 'flammable', 'bed', 'seat', 'table', 'trap', 'tower', 'prestige', 'trophy', 'grave', 'light',
   'fence', 'window', 'road', 'bridge', 'lever', 'plate', 'lockable', 'linkable', 'storage', 'pen', 'burial', 'arrival',
-  'floodgate', 'liftbridge', 'pump', 'bath', 'chimney', 'vent', 'fan', 'damplamp', 'rod']);   // Z3.4 water control (fluids.js), Z4 pumps (pumps.js)
+  'floodgate', 'liftbridge', 'pump', 'bath', 'chimney', 'vent', 'fan', 'damplamp', 'rod', 'overair']);   // Z3.4 water control (fluids.js), Z4 pumps (pumps.js)
 export const APPAREL_SLOTS = Object.freeze(['body', 'outer', 'head', 'feet', 'hands', 'trinket']);
 export const ITEM_TAGS = Object.freeze(['seed', 'fuel', 'medicine', 'tool', 'weapon', 'ranged', 'unique', 'installable', 'art', 'trade', 'corpse', 'deep', 'component', 'feed']);
 export const FOOD_KINDS = Object.freeze(['raw', 'meal', 'drink', 'preserved']);
@@ -315,6 +315,7 @@ export const SCHEMAS = {
       hp: opt(int(1, 100000)), tech: opt(ref('tech')), tier: opt(ref('tier')), band: opt(ref('tier')), claim: opt(bool()), claimR: opt(int(1, 40)),
       needs: opt(list(oneOf(PLACE_NEEDS))), beauty: opt(int(-20, 50)), comfort: opt(pct(0, 300)), light: opt(light()), heat: opt(int(0, 1000)),
       roomRole: opt(ref('room')), cap: opt(int(1, 16)),
+      reach: opt(obj({ svc: oneOf(['water', 'faith', 'watch', 'news']), r: int(1, 64) })),
       workbench: opt(obj({ workType: ref('work'), addons: opt(refs('addon')), workplace: opt(bool()),
         autoBills: opt(list(obj({ recipe: ref('recipe'), mode: oneOf(BILL_MODES), n: int(1, 1000), perCol: opt(bool()) }), 0, 10)) })),
       levels: opt(list(obj({ name: str(), tech: opt(ref('tech')), tier: opt(ref('tier')), cost: stock(), work: int(1, 100000) }), 1, 4)),
@@ -341,7 +342,7 @@ export const SCHEMAS = {
   stamp: { fields: { id: id(), name: str(), room: ref('room'), minSize: int(3, 20), bench: opt(bool()), preset: opt(ref('zonePreset')),
     furnish: list(obj({ def: ref('structure'), per: opt(int(1, 100)) }), 0, 8), lights: opt(int(0, 4)), stage: opt(oneOf(STAGES)) } },
   // research.js (7.12)
-  era: { fields: { id: id(), name: str(), tier: ref('tier') } },
+  era: { fields: { id: id(), name: str(), tier: ref('tier'), scale: opt(oneOf(['town', 'city', 'great'])) } },
   // discover.k narrows the event to one kind, as deed goals do (oreFound k 'clay'; K's discover() matches it)
   tech: { fields: { id: id(), name: str(), era: ref('era'), cost: int(0, 5000), discover: opt(obj({ event: str(), k: opt(str()), effect: oneOf(['free', 'half']) })), text: opt(text()) } },
   // tiers.js (8.4)

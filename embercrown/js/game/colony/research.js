@@ -39,7 +39,9 @@ export function hasTech(s, id) {
   return !!t && costOf(s, t) === 0 && eraOpen(s, t.era);
 }
 export function grantTech(s, id) { const i = techIndex(id); if (i < 0 || i >= TECH_BYTES * 8) return false; setBit(s.colony.techs, i, 1); return true; }
-export function eraOpen(s, eraId) { const e = def('era', eraId); return !!e && atLeast(s, e.tier); }
+// 8.1: an era opens at its tier OR its scale; scaleAtLeast comes from the C5 scale module (none open by scale yet)
+const scaleAtLeast = () => false;
+export function eraOpen(s, eraId) { const e = def('era', eraId); return !!e && (atLeast(s, e.tier) || (!!e.scale && scaleAtLeast(s, e.scale))); }
 /** Cost now, after discoveries ('free' 0, 'half' 50%). */
 export function costOf(s, t) {
   const d = (s.colony.research.disc || []).includes(t.id) && t.discover ? t.discover.effect : null;

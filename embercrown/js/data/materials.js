@@ -68,5 +68,8 @@ export const DATA = {
     { id: 'paper', name: 'Paper', group: 'cloth', hp: 30, work: 80, beauty: 1, value: 120, tags: ['flammable'], insul: 20, tint: '#efe6cf' },
     // dye as a quality tag: cloth the dyer has coloured ("Dyed cloth", "Dyed tunic") is worth more and is finer to look at
     { id: 'dye', name: 'Dyed', group: 'cloth', hp: 100, work: 100, beauty: 3, value: 220, tags: ['flammable'], insul: 110, tint: '#7a3f6e' },
+    // ---- C4.1 (EMBERCROWN-CITY.md 8.3, appended): metallurgy tier 4, the crucible furnace's steel (+15 % armour and edge over
+    // steel: hp 230 against 200). Ember-iron (tier 5, Gearwork) follows it in C9. ----
+    { id: 'cruciblesteel', name: 'Crucible steel', group: 'metal', hp: 230, work: 150, beauty: 2, value: 900, tint: '#b8c2cc' },
   ],
 };

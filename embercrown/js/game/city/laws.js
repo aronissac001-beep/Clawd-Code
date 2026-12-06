@@ -30,6 +30,12 @@
 //   - the default Rule: with a liege, RULE_BY_CIVKIND of the liege's civ kind (Liege-held for a realm); without one,
 //     Band (5.8).
 //
+// C4.4 (8.2 lawcodes): in a book of v >= CODES_V the Order and Labour categories (CODE_CATS) are written law: a change
+// to one of their laws needs the Law codes tech (lawLocked); what is in force stays in force. The old Settings > Laws
+// switch (the Order law `justice` between its two legacy options) is never locked. A book reaches CODES_V only by
+// ensureCodes (the 'lawcodes' sub-migration once ERAS2 is on, a new hold under ERAS2 from js/main.js, tests), so a v1
+// book runs exactly as before (the legacy hashes hold).
+//
 // Determinism: no random draws. Everything runs in law-row order and circle-id order.
 
 import { TICKS_PER_DAY, TICKS_PER_HOUR, START_HOUR, dayOf } from '../core/time.js';
@@ -41,8 +47,14 @@ import { CIVKINDS } from '../../data/realm/civkinds.js';
 import { polityRec, ensurePolity, circlesOf, addStanding } from './circles.js';
 import { lawsOn, forceLaws, setLawBook } from '../colony/justice.js';
 import { liegeCiv, realmRec } from '../colony/factions.js';
+import { hasTech } from '../colony/research.js';
+import { registerSubMigration } from '../core/state.js';
 
 export const BOOK_V = 1;
+/** C4.4: the book version from which Order and Labour need Law codes. */
+export const CODES_V = 2;
+export const CODE_CATS = Object.freeze(['order', 'labour']);
+export const CODES_TECH = 'lawcodes';
 export const DAWN_HOUR = START_HOUR;
 /** Standing a circle gains (loses) when an option it backs (opposes) takes force. G request: RULES.lawStanding. */
 export const LAW_STANDING = RULES.lawStanding !== undefined ? RULES.lawStanding | 0 : 10;
@@ -148,6 +160,23 @@ export function cooldownLeft(s, lawId, day = dayOf(s.tick)) {
 }
 export const pendingOf = (s, lawId) => { const b = bookOf(s); return (b && b.pend.find((p) => p[0] === lawId)) || null; };
 
+// ---- law codes (C4.4) ------------------------------------------------------------------------------------------
+/** Does this hold's book follow the law-codes rule (v >= CODES_V)? */
+export const codesRule = (s) => { const b = bookOf(s); return !!b && (b.v | 0) >= CODES_V; };
+/** Is a change to this law barred until Law codes is known? (Order and Labour, in a CODES_V book.) */
+export function lawLocked(s, lawId) {
+  const r = lawRow(lawId);
+  return !!r && CODE_CATS.includes(r.cat) && codesRule(s) && !hasTech(s, CODES_TECH);
+}
+/** Move the book to the law-codes rule (idempotent; makes the polity record and the book if absent). */
+export function ensureCodes(s) {
+  const b = ensureBook(s);
+  if ((b.v | 0) < CODES_V) b.v = CODES_V;
+  return b;
+}
+// C4.4: an old hold's book follows the law-codes rule on load once ERAS2 is on (dark until C4.7); after 'polity' (60)
+registerSubMigration('lawcodes', (s) => { if (!s.colony || !s.colony.polity || codesRule(s)) return false; ensureCodes(s); return true; }, { flag: 'ERAS2', order: 70 });
+
 // ---- stances ---------------------------------------------------------------------------------------------------
 const sideMatch = (side, c) => side === c.row || side === c.fam;
 const leanOf = (c) => (c.fam === 'kin' ? ancField(def('ancestry', c.sub), 'lawLean') || [] : []);
@@ -176,7 +205,7 @@ export function setVoteHook(fn) { voteHook = typeof fn === 'function' ? fn : nul
 // ---- changes -----------------------------------------------------------------------------------------------------
 const TEXT = Object.freeze({
   noLaw: 'No such law.', noOpt: 'No such choice for that law.', same: 'That law is already in force.',
-  pending: 'A change to that law waits for the dawn.', noMoot: 'A change of government needs two thirds of the Moot.',
+  pending: 'A change to that law waits for the dawn.', codes: 'Order and Labour laws need Law codes first.', noMoot: 'A change of government needs two thirds of the Moot.',
   cooldown: 'That law changed lately: it may change again in {n} days.', failed: 'The Moot voted it down.',
 });
 const fill = (t, n) => t.replace('{n}', String(n));
@@ -191,11 +220,12 @@ function queue(s, b, lawId, opt, by) {
  * Propose a change (the player, or the head of the hold). Returns { ok, at? (the dawn tick it takes force),
  * vote? ({ pass, yes, no }), reason? }.
  */
-export function proposeLaw(s, lawId, opt, by = 'player') {
+export function proposeLaw(s, lawId, opt, by = 'player', legacySwitch = false) {
   const r = lawRow(lawId);
   if (!r) return { ok: false, reason: TEXT.noLaw };
   if (!optionOf(lawId, opt)) return { ok: false, reason: TEXT.noOpt };
   const b = ensureBook(s);
+  if (!legacySwitch && lawLocked(s, lawId)) return { ok: false, reason: TEXT.codes };
   if (pendingOf(s, lawId)) return { ok: false, reason: TEXT.pending };
   if (b.cur[lawId] === opt) return { ok: false, reason: TEXT.same };
   const left = cooldownLeft(s, lawId);
@@ -289,7 +319,7 @@ export function switchToLaw(s, on) {
   const leg = LAW_LEGACY.justice;
   const want = on ? (lawOf(s, 'justice') === leg.off ? leg.on : lawOf(s, 'justice')) : leg.off;
   if (lawOf(s, 'justice') === want) { withdrawLaw(s, 'justice'); return { ok: true }; }
-  return proposeLaw(s, 'justice', want, 'player');
+  return proposeLaw(s, 'justice', want, 'player', true);   // the old switch is never locked (C4.4)
 }
 
 /** Hand justice.js the Order offset and the switch (idempotent). The city index registers lawsSystem. */
@@ -306,6 +336,7 @@ export function lawBookView(s) {
     cats: cats.map((c) => ({ id: c.id, name: c.name, text: c.text, laws: lawRows().filter((r) => r.cat === c.id).map((r) => {
       const p = pendingOf(s, r.id);
       return { id: r.id, name: r.name, cur: lawOf(s, r.id), pend: p ? { opt: p[1], at: p[2] } : null, cooldown: cooldownLeft(s, r.id), vote: voteNeed(s, r.id),
+        locked: lawLocked(s, r.id) ? CODES_TECH : null,
         options: r.options.map((o) => ({ id: o.id, name: o.name, text: o.text })) };
     }) })),
   };

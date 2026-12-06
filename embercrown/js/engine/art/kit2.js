@@ -759,7 +759,9 @@ export const poseOf = (form) => (form === 'song' ? 'play' : form === 'dance' ? '
 export const CHAIN_ARTS = Object.freeze([['dyer', 'chainshop', 'wood', 2, 2], ['apiary', 'chainshop', 'wood', 2, 2], ['chandler', 'chainshop', 'wood', 2, 1],
   ['soapworks', 'chainshop', 'stone', 2, 2],
   // W6.2b
-  ['papermill', 'chainshop', 'wood', 2, 2], ['saltworks', 'chainshop', 'stone', 2, 2], ['cooper', 'chainshop', 'wood', 2, 1], ['luthier', 'chainshop', 'wood', 2, 1]]);
+  ['papermill', 'chainshop', 'wood', 2, 2], ['saltworks', 'chainshop', 'stone', 2, 2], ['cooper', 'chainshop', 'wood', 2, 1], ['luthier', 'chainshop', 'wood', 2, 1],
+  // C4.5: the Crown era's works (crownRows below; the mortared wall on the wall base)
+  ...crownRows()]);
 
 /** Live flames on Stage 2 kits: [x, y, r] in world units from the footprint's top-left (kit.FLAME_AT form). */
 export const FLAME_AT2 = {
@@ -926,3 +928,190 @@ export const SMOKE_AT2 = Object.freeze({
   'struct.worldforge': Object.freeze([0, 0, 32, -84]),
   'struct.bastion': Object.freeze([0.5, 0.5, 0, -8]),
 });
+
+// ---- C4.5 (EMBERCROWN-CITY.md 8.2, 8.3; step C4.5): the Crown era's works --------------------------------------------
+// One base `crownwork` drawn by key for the C4.1 structures (utility.js and civic.js rows whose data art is an icon):
+// the crucible furnace, the lime kiln, the water works (aqueduct span, cistern, channel gate, ditch, sluice), sanitation
+// (cesspit, sewer channel, bathhouse) and the civic pieces (mint, treasury chest, judge's bench, guild table,
+// apprentice bench). The mortared wall is a wall: keys.js registers it on the `wallblock` base (so it joins, caps and
+// weathers like a wall) and the wrapper below lays pale lime joints over the stone courses. The rows go out through
+// CHAIN_ARTS (keys.js registers struct.<id> from it, stage 2). Every drawer reads o.W and o.H, so a rotated footprint draws too.
+const CROWN_STRUCTS = ['cruciblefurnace', 'limekiln', 'aqueduct', 'cistern', 'channelgate', 'ditch', 'sluice', 'cesspit', 'sewer',
+  'mint', 'treasury', 'courtbench', 'guildtable', 'apprenticebench', 'bathhouse'];
+/** [def id, base, tint, w, h] of the Crown works (CHAIN_ARTS carries them to keys.js; a hoisted function, as CHAIN_ARTS comes first). */
+function crownRows() { return [
+  ['cruciblefurnace', 'crownwork', 'stone', 2, 2], ['limekiln', 'crownwork', 'stone', 2, 2], ['mortarwall', 'wallblock', 'mat', 1, 1],
+  ['aqueduct', 'crownwork', 'stone', 1, 1], ['cistern', 'crownwork', 'stone', 2, 2], ['channelgate', 'crownwork', 'stone', 1, 1],
+  ['ditch', 'crownwork', 'stone', 1, 1], ['sluice', 'crownwork', 'wood', 1, 1], ['cesspit', 'crownwork', 'stone', 2, 2],
+  ['sewer', 'crownwork', 'stone', 1, 1], ['mint', 'crownwork', 'stone', 2, 2], ['treasury', 'crownwork', 'wood', 1, 1],
+  ['courtbench', 'crownwork', 'wood', 3, 1], ['guildtable', 'crownwork', 'wood', 3, 1], ['apprenticebench', 'crownwork', 'wood', 2, 1],
+  ['bathhouse', 'crownwork', 'stone', 3, 3]]; }
+export const CROWN_ARTS = Object.freeze(crownRows());
+/** The ids the Crown base draws (the C4.5 art check reads it). */
+export const CROWN_KEYS = Object.freeze(CROWN_STRUCTS.map((id) => 'struct.' + id).concat(['struct.mortarwall']));
+TOP2.crownwork = 26;
+const BR = RAMP.copper, GRc = RAMP.granite, WD = RAMP.wood, DWc = RAMP.darkwood, STc = RAMP.steel, WA = RAMP.water, IR = RAMP.iron;
+/** Brick courses on a face (fired clay). */
+function bricks(p, x, y, w, h) {
+  p.rect(x, y, w, h, P.ember1);
+  for (let yy = y + 2; yy < y + h; yy += 3) p.hl(x, yy, w, P.ember0);
+  for (let i = 0, yy = y; yy < y + h; yy += 3, i++) for (let xx = x + 1 + (i & 1) * 2; xx < x + w; xx += 4) p.vl(xx, yy, 2, P.ember0);
+  p.hl(x, y, w, P.orange);
+}
+/** A water surface with a glint or two. */
+function waterTop(p, x, y, w, h) {
+  p.rect(x, y, w, h, WA[1]); p.hl(x, y, w, WA[0]);
+  for (let yy = y + 2; yy < y + h; yy += 3) p.hl(x + 1 + ((yy >> 1) & 3), yy, Math.max(1, Math.min(3, w - 3)), WA[2]);
+}
+/** A lined channel across the tile (o.rot even: along x). */
+function channel(p, W, Hh, wet) {
+  const y = (Hh >> 1) - 3;
+  p.rect(0, y - 1, W, 8, GRc[0]); p.hl(0, y - 1, W, GRc[2]); p.hl(0, y + 6, W, GRc[0]);
+  if (wet) waterTop(p, 0, y + 1, W, 4); else p.rect(0, y + 1, W, 4, P.umber1);
+  return y;
+}
+const CROWN = {
+  cruciblefurnace(p, W, Hh) { // a brick furnace with a domed crown, a stack, a glowing mouth and clay crucibles on the apron
+    p.shadow(W >> 1, Hh - 2, (W >> 1) - 2, 3, 8);
+    bricks(p, 3, -4, W - 6, Hh - 6);
+    p.ellipse(W >> 1, -4, (W >> 1) - 4, 6, P.ember1); p.hl(8, -9, W - 16, P.orange); p.dither(W - 12, -8, 8, 4, P.ember0, 8);
+    bricks(p, W - 11, -22, 6, 16); p.hl(W - 11, -22, 6, P.ink);
+    const mx = (W >> 1) - 5, my = Hh - 18;
+    p.rect(mx, my, 10, 8, P.ink); p.rect(mx + 1, my + 2, 8, 6, P.ember1); p.rect(mx + 2, my + 4, 6, 4, P.orange); p.hl(mx + 3, my + 6, 4, P.flame);
+    p.hl(mx - 1, my - 1, 12, GRc[2]);
+    block(p, 1, Hh - 8, W - 2, 6, GRc);
+    for (const x of [4, 9, W - 9]) { p.rect(x, Hh - 13, 4, 5, P.tan); p.hl(x, Hh - 13, 4, P.sand); p.vl(x + 3, Hh - 12, 4, P.umber3); }
+  },
+  limekiln(p, W, Hh) { // a squat stone kiln, tapering to a smoking top, a draw arch below, a heap of white lime beside it
+    p.shadow(W >> 1, Hh - 2, (W >> 1) - 2, 3, 8);
+    for (let i = 0; i < 6; i++) { const inset = 2 + i, y = Hh - 6 - i * 5; block(p, inset, y - 5, W - inset * 2, 6, GRc); }
+    const ty = Hh - 6 - 5 * 5 - 5;
+    p.rect(9, ty - 1, W - 18, 2, P.ink); p.hl(10, ty - 1, W - 20, P.ember1);
+    const ax = (W >> 1) - 4, ay = Hh - 15;
+    p.rect(ax, ay, 8, 10, P.ink); p.rect(ax + 1, ay + 1, 6, 9, P.night); p.rect(ax + 2, ay + 6, 4, 4, P.orange); p.hl(ax + 2, ay + 8, 4, P.flame);
+    p.hl(ax - 1, ay - 1, 10, GRc[3]);
+    p.ellipse(W - 6, Hh - 4, 5, 3, P.mist); p.hl(W - 9, Hh - 6, 5, P.bone); p.px(W - 4, Hh - 5, P.bone);
+  },
+  aqueduct(p, W, Hh) { // a stone pier on an arch, a lined channel on top with water running along it
+    block(p, 1, -10, 4, Hh + 8, GRc); block(p, W - 5, -10, 4, Hh + 8, GRc);
+    p.rect(5, -4, W - 10, Hh + 2, P.ink); p.ellipse(W >> 1, -4, (W >> 1) - 5, 4, GRc[1]);
+    block(p, 0, -14, W, 6, GRc); waterTop(p, 1, -13, W - 2, 3);
+  },
+  cistern(p, W, Hh) { // a lined stone tank, water inside, a lime-white rim and a dipping step
+    p.shadow(W >> 1, Hh - 2, (W >> 1) - 1, 3, 8);
+    block(p, 1, 0, W - 2, Hh - 2, GRc);
+    p.rect(4, 3, W - 8, Hh - 10, P.mist); waterTop(p, 5, 4, W - 10, Hh - 12);
+    p.rect(1, Hh - 9, W - 2, 7, GRc[1]); for (let x = 3; x < W - 2; x += 6) p.vl(x, Hh - 9, 7, GRc[0]); p.hl(1, Hh - 9, W - 2, GRc[3]);
+    block(p, (W >> 1) - 3, Hh - 12, 6, 4, GRc);
+  },
+  channelgate(p, W, Hh) { // an iron gate dropped across a channel in a stone frame
+    const y = channel(p, W, Hh, true);
+    block(p, 1, y - 12, 3, 18, GRc); block(p, W - 4, y - 12, 3, 18, GRc); block(p, 1, y - 14, W - 2, 3, GRc);
+    p.rect(4, y - 10, W - 8, 13, IR[1]); for (let x = 5; x < W - 4; x += 3) p.vl(x, y - 10, 13, IR[0]); p.hl(4, y - 6, W - 8, IR[2]); p.hl(4, y - 10, W - 8, IR[3]);
+    p.px(W - 5, y - 12, P.gold);
+  },
+  ditch(p, W, Hh) { // a shallow ditch lined with stone, a thread of water, tufts on the banks
+    const y = channel(p, W, Hh, true);
+    p.px(2, y - 3, P.moss2); p.px(3, y - 2, P.moss3); p.px(W - 4, y + 8, P.moss2); p.px(W - 3, y + 9, P.moss3);
+  },
+  sluice(p, W, Hh) { // a plank board in two posts across a ditch, a lifting handle
+    const y = channel(p, W, Hh, true);
+    p.rect(2, y - 9, 2, 14, WD[0]); p.rect(W - 4, y - 9, 2, 14, WD[0]);
+    board(p, 4, y - 6, W - 8, 9, WD); p.vl((W >> 1), y - 10, 4, IR[2]); p.hl((W >> 1) - 2, y - 11, 5, IR[2]);
+  },
+  cesspit(p, W, Hh) { // a round stone kerb, a heavy plank lid with an iron ring, a little dark seep
+    p.shadow(W >> 1, Hh - 3, (W >> 1) - 2, 3, 8);
+    p.ellipse(W >> 1, Hh >> 1, (W >> 1) - 2, (Hh >> 1) - 4, GRc[1]); p.ellipse(W >> 1, (Hh >> 1) - 1, (W >> 1) - 5, (Hh >> 1) - 7, GRc[2]);
+    p.ellipse(W >> 1, Hh >> 1, (W >> 1) - 7, (Hh >> 1) - 9, DWc[1]);
+    for (let x = 9; x < W - 8; x += 4) p.vl(x, 8, Hh - 16, DWc[0]);
+    p.ring(W >> 1, Hh >> 1, 2, IR[2]);
+    p.dither(4, Hh - 6, 6, 2, P.moss0, 8);
+  },
+  sewer(p, W, Hh) { // a covered stone channel: capstones with a grate in the middle
+    const y = (Hh >> 1) - 4;
+    for (let x = 0; x < W; x += 8) block(p, x, y, 8, 9, GRc);
+    p.rect((W >> 1) - 3, y + 2, 6, 5, P.ink); for (let x = (W >> 1) - 2; x < (W >> 1) + 3; x += 2) p.vl(x, y + 2, 5, IR[2]);
+    p.hl(0, y + 9, W, P.mist);
+  },
+  mint(p, W, Hh) { // a small hearth and a screw press on a stone floor, struck coins in a tray
+    p.shadow(W >> 1, Hh - 2, (W >> 1) - 2, 3, 8);
+    block(p, 1, Hh - 8, W - 2, 6, GRc);
+    bricks(p, 2, -2, 12, Hh - 10); p.rect(5, Hh - 18, 6, 5, P.ink); p.rect(6, Hh - 16, 4, 3, P.orange); p.hl(6, Hh - 15, 4, P.flame);
+    bricks(p, 4, -10, 6, 8);
+    const px = W - 14;
+    p.rect(px, -6, 2, Hh - 6, IR[1]); p.rect(px + 9, -6, 2, Hh - 6, IR[1]); p.box(px, -8, 11, 3, IR);
+    p.vl(px + 5, -14, 12, STc[2]); p.hl(px - 2, -14, 15, STc[1]); p.px(px - 3, -14, P.ink); p.px(px + 13, -14, P.ink);
+    p.box(px + 2, Hh - 16, 7, 5, STc);
+    p.rect(W - 13, Hh - 7, 10, 3, DWc[1]); for (let x = W - 12; x < W - 4; x += 2) p.px(x, Hh - 7, (x & 2) ? P.gold : P.mist);
+  },
+  treasury(p, W, Hh) { // an iron-banded strongbox with a heavy lock
+    p.shadow(W >> 1, Hh - 2, (W >> 1) - 1, 2, 8);
+    p.box(1, 2, W - 2, Hh - 4, DWc); p.box(1, -1, W - 2, 5, DWc);
+    for (const x of [3, W - 5]) p.rect(x, -1, 2, Hh - 1, IR[2]);
+    p.hl(1, 4, W - 2, IR[1]);
+    p.rect((W >> 1) - 2, 5, 4, 5, IR[3]); p.px((W >> 1) - 1, 7, P.ink); p.px((W >> 1) - 1, 8, P.ink);
+    p.px((W >> 1) + 3, -1, P.gold);
+  },
+  courtbench(p, W, Hh) { // a raised judge's bench: a dais, a panelled front, a high carved back with a crown boss
+    const L = W >= Hh ? W : Hh;
+    if (W < Hh) { block(p, 0, 0, W, Hh, WD); p.rect(2, 2, W - 4, Hh - 4, DWc[1]); p.px(W >> 1, Hh >> 1, P.gold); return; }
+    block(p, 0, Hh - 5, L, 4, GRc);
+    p.box(2, -16, L - 4, 10, DWc); for (let x = 6; x < L - 4; x += 8) p.rect(x, -14, 4, 6, DWc[0]);
+    p.ellipse(L >> 1, -18, 4, 3, DWc[2]); p.px(L >> 1, -19, P.gold); p.px((L >> 1) - 2, -18, P.gold); p.px((L >> 1) + 2, -18, P.gold);
+    board(p, 2, -6, L - 4, 3, WD);
+    p.box(4, -3, L - 8, Hh - 2, WD); for (let x = 7; x < L - 6; x += 7) p.vl(x, -1, Hh - 6, WD[0]);
+    p.rect((L >> 1) - 3, -5, 6, 2, P.plum1);
+  },
+  guildtable(p, W, Hh) { // a long table with a charter roll, a ledger, a seal and a pair of stools
+    const L = W >= Hh ? W : Hh;
+    if (W < Hh) { board(p, 1, 0, W - 2, Hh, WD); p.rect(4, 6, 6, 8, P.bone); return; }
+    for (const x of [3, L - 5]) p.rect(x, 2, 2, Hh - 4, DWc[1]);
+    board(p, 0, -4, L, 6, WD);
+    p.rect(6, -6, 10, 3, P.bone); p.vl(6, -7, 5, P.sand); p.vl(15, -7, 5, P.sand); p.hl(8, -5, 6, P.slate2);
+    p.box((L >> 1) - 4, -7, 8, 4, RAMP.plum); p.hl((L >> 1) - 3, -6, 6, P.gold);
+    p.disc(L - 12, -5, 2, P.danger); p.px(L - 12, -5, P.ember0);
+    for (const x of [8, L - 14]) { p.rect(x, Hh - 5, 6, 2, WD[2]); p.vl(x + 1, Hh - 3, 3, WD[0]); p.vl(x + 4, Hh - 3, 3, WD[0]); }
+  },
+  apprenticebench(p, W, Hh) { // a low workbench with a vice, small tools and a stool for the learner
+    const L = W >= Hh ? W : Hh;
+    if (W < Hh) { board(p, 1, 0, W - 2, Hh, WD); p.rect(4, 4, 4, 4, IR[2]); return; }
+    for (const x of [2, L - 4]) p.rect(x, 2, 2, Hh - 4, DWc[1]);
+    board(p, 0, -3, L, 6, WD);
+    p.box(3, -9, 6, 6, IR); p.hl(2, -10, 8, IR[3]);
+    p.line(14, -5, 19, -7, STc[2]); p.rect(19, -8, 2, 3, WD[0]);
+    p.rect(L - 10, -6, 3, 3, STc[1]); p.px(L - 6, -5, P.gold);
+    p.rect((L >> 1) - 2, Hh - 4, 5, 2, WD[2]); p.vl((L >> 1) - 1, Hh - 2, 2, WD[0]); p.vl((L >> 1) + 2, Hh - 2, 2, WD[0]);
+  },
+  bathhouse(p, W, Hh) { // a stone bath hall at the back (slate roof, a stoke hole), an open court in front with a steaming pool
+    p.shadow(W >> 1, Hh - 2, (W >> 1) - 2, 4, 8);
+    const hy = Hh >> 1;                                  // the hall's front face runs from 12 to hy
+    roof(p, 2, -14, W - 4, 26, 'stone', 0);
+    block(p, 2, 12, W - 4, hy - 12, GRc); courses(p, 3, 13, W - 6, hy - 14, GRc);
+    p.rect((W >> 1) - 6, hy - 14, 12, 14, P.ink); p.rect((W >> 1) - 5, hy - 13, 10, 13, P.night); p.dither((W >> 1) - 5, hy - 13, 10, 13, P.slate0, 4);
+    p.rect(8, hy - 8, 5, 4, P.ink); p.rect(9, hy - 7, 3, 3, P.orange); p.px(10, hy - 6, P.flame);
+    block(p, 2, hy, W - 4, Hh - hy - 2, GRc);
+    const px = 7, py = hy + 5, pw = W - 14, ph = Hh - hy - 13;
+    p.rect(px - 2, py - 2, pw + 4, ph + 4, P.mist); p.hl(px - 2, py - 2, pw + 4, P.bone);
+    waterTop(p, px, py, pw, ph); p.hl(px, py + 1, pw, WA[2]);
+    for (const x of [px + 4, px + (pw >> 1), px + pw - 6]) { p.px(x, py - 4, P.mist); p.px(x + 1, py - 7, P.bone); p.px(x, py - 10, P.mist); }
+    block(p, (W >> 1) - 4, Hh - 8, 8, 5, GRc);
+  },
+};
+PARTS2.crownwork = (p, o) => { const f = CROWN[k_(o)]; if (f) f(p, o.W, o.H); else signPlot(p, o); };
+/** The mortared wall: the plain wall's stone courses with pale lime joints pointed into them (o.key struct.mortarwall). */
+const plainWall = PARTS.wallblock;
+PARTS.wallblock = (p, o) => {
+  plainWall(p, o);
+  if (o.key !== 'struct.mortarwall') return;
+  const cy = -8, off = (o.v & 1) * 4, lime = P.bone;
+  p.hl(1, cy + 7, 14, lime); p.hl(1, cy + 15, 14, lime);
+  p.vl((6 + off) % 16, cy + 1, 5, lime); p.vl((14 + off) % 16, cy + 9, 5, lime); p.vl((2 + off) % 16, cy + 9, 5, lime);
+  if (!((o.mask | 0) & 4)) {
+    const fy = 8;
+    p.hl(1, fy + 3, 14, P.mist); p.hl(1, fy + 7, 14, P.mist);
+    for (const x of [(4 + off) % 16, (12 + off) % 16]) p.vl(x, fy, 3, P.mist);
+    for (const x of [(8 + off) % 16, off]) p.vl(x, fy + 4, 3, P.mist);
+  }
+};
+/** Live flames and smoke on the Crown works (index.js FLAME_AT and SMOKE_AT forms). */
+Object.assign(FLAME_AT2, { 'struct.cruciblefurnace': (o) => [o.W / 2, o.H - 22, 5], 'struct.limekiln': (o) => [o.W / 2, o.H - 14, 4] });

@@ -34,14 +34,36 @@
 // any of them anyway is refused as a whole and is an offence (diplomacy.js offend: the caravan leaves now, then an
 // ambush, then a siege cause): it returns { ok: true, refused: true, step, reason }. tradeSystem runs diplomacyHour last.
 
+//
+// C4.4 (EMBERCROWN-CITY.md 8.2 coinage, 8.6 treasury and tithe). The treasury: K's saved record s.colony.treasury, a
+// coffer kept apart from the coin stacks in the stockpiles. It is created only by ensureTreasury (the 'treasury'
+// sub-migration once ERAS2 is on, a new hold under ERAS2 from js/main.js, tests), so a hold without it runs every
+// line above exactly as before (the legacy hashes hold):
+//   { v: 1, coins,                 the coffer
+//     open: [day, coins],          the balance when the record was made (the ledger's opening line)
+//     inn: { cause: n }, out: { cause: n },   every coin that ever came in or went out, by cause
+//     log: [[day, cause, +-n]],    the last TREASURY.logN movements (newest last)
+//     season }                     the last season whose levies were collected
+//   Every movement goes through treasuryIn / treasuryOut, so coins === open[1] + sum(inn) - sum(out) always (the C4.4
+//   oracle: in = out over any ledger). Causes in: 'tithe' and 'tariffs' (the Coin laws' coinsSeason, collected at the
+//   first dawn of each season, 'tariffs' for the trade law: in full with Coinage, at half without, since goods taken in kind are counted at barter
+//   value), 'mint' (mintCoins: struck coins, E's bill hook), 'market' (coins a caravan pays for goods sold).
+//   Causes out: 'tribute' (payTribute), 'wages' and 'project' (spendTreasury: guild wages, road projects), 'trade'
+//   (coins paid to a caravan), 'bribe' (the Gutterkin).
+//   With a treasury, the hold's coins are the coffer plus the coin stacks (colonyCoins); paying draws the coffer first
+//   (takeCoins). Tribute is paid in coins at full value; what coins cannot cover is paid in goods at TREASURY.kindPct of
+//   their value (payTribute).
 import { noteTradeOut } from './offices.js';
 import { registerApplier } from '../core/commands.js';
 import { emit } from '../core/events.js';
 import { nextU32 } from '../core/rand.js';
 import { nextId, bldById } from '../core/state.js';
-import { TICKS_PER_DAY, DAYS_PER_SEASON } from '../core/time.js';
+import { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_SEASON, START_HOUR, dayOf } from '../core/time.js';
+import { all as allContent } from '../core/content.js';
+import { registerSubMigration } from '../core/state.js';
 import { TER_WATER, N } from '../core/grid.js';
 import { def, all } from './defs.js';
+import { hasTech } from './research.js';
 import { goodwillPricePct, addGoodwill, GOODWILL_IDS, seedGoodwill, ensureBound, realmRec } from './factions.js';
 import { caravanSources, REALM_CARAVAN } from './caravans.js';
 import { atLeast, tierIndex } from './tiers.js';
@@ -49,6 +71,7 @@ import { bump } from './ledger.js';
 import { addChron } from './chronicle.js';
 import { spawn, take, forEachItem, inStockpile, categoryOf } from '../work/items.js';
 import { catChain } from '../work/stockpiles.js';
+import { BILL_HOOKS } from '../work/bills.js';
 import { level } from '../people/skills.js';
 import { didDeed } from '../people/coldeeds.js';
 import { idx } from '../core/grid.js';
@@ -214,11 +237,12 @@ function dropSpot(s) {
   const h = s.colony.hearth, hb = h && h.id !== null ? bldById(s, h.id) : null;
   return hb ? [hb.x + 1, hb.y + 3] : [s.w >> 1, s.h >> 1];
 }
-export const colonyCoins = (s) => haveN(s, { k: 'coins' });
+/** The hold's coins: the coin stacks in the stockpiles, plus the coffer when the hold keeps a treasury (C4.4). */
+export const colonyCoins = (s) => haveN(s, { k: 'coins' }) + treasuryCoins(s);
 /** Stockpiled, non-forbidden count of { k, m?, q? } (diplomacy.js demands). */
 export const stockCount = (s, g) => haveN(s, g);
 /** Take up to n of { k, m?, q? } from the stockpiles; returns how many were taken (diplomacy.js demands). */
-export const takeStock = (s, g, n) => takeGoods(s, g, n);
+export const takeStock = (s, g, n) => (g && g.k === 'coins' && treasuryOf(s) ? takeCoins(s, n, 'tribute') : takeGoods(s, g, n));
 
 /** Check a trade (no change): null or the reason, plus the coin totals. */
 export function checkTrade(s, c) {
@@ -261,8 +285,8 @@ export function tradeCmd(s, c) {
     v.stock = v.stock.filter((e) => e.n > 0);
   }
   const net = chk.getC - chk.payC;
-  if (net < 0) takeGoods(s, { k: 'coins' }, -net);
-  else if (net > 0) spawn(s, 'coins', null, 0, net, x, y);
+  if (net < 0) takeCoins(s, -net, 'trade');
+  else if (net > 0) { if (treasuryOf(s)) treasuryIn(s, 'market', net); else spawn(s, 'coins', null, 0, net, x, y); }
   v.coins -= net;
   addGoodwill(s, visitFaction(s, v), 1);
   bump(s, 'traded');
@@ -288,7 +312,7 @@ function newEnvoy(s) {
 /** Pay the Gutterkin off (200 coins): their raids are halved for a season. null or the reason. */
 export function payGutterkin(s) {
   if (colonyCoins(s) < VISIT.gutterkinCost) return 'not enough coins';
-  takeGoods(s, { k: 'coins' }, VISIT.gutterkinCost);
+  takeCoins(s, VISIT.gutterkinCost, 'bribe');
   tradeRec(s).paidGutterkin = s.tick + DAYS_PER_SEASON * TICKS_PER_DAY;
   addGoodwill(s, 'gutterkin', 10);
   return null;
@@ -337,8 +361,123 @@ export function tradeSystem(s) {
       }
     }
   }
+  if (s.colony.treasury) treasuryHour(s);   // C4.4: the season's levies (only a hold that keeps a treasury)
   diplomacyHour(s);   // W4.5: demands, levies and oaths (a no-op unless diplomacy is live)
 }
+
+// ---- The treasury (C4.4) -----------------------------------------------------------------------------------
+export const TREASURY_V = 1;
+export const TREASURY = Object.freeze({ logN: 40, kindPct: 50, noCoinagePct: 50, kindCats: Object.freeze(['gems', 'goods', 'art', 'materials']) });
+const SEASON_T = DAYS_PER_SEASON * TICKS_PER_DAY, DAWN_T = START_HOUR * TICKS_PER_HOUR;
+/** The treasury record, or null (a hold that keeps none). */
+export const treasuryOf = (s) => (s.colony && s.colony.treasury && typeof s.colony.treasury === 'object' ? s.colony.treasury : null);
+/** Coins in the coffer (0 without a treasury). */
+export const treasuryCoins = (s) => { const t = treasuryOf(s); return t ? t.coins | 0 : 0; };
+/** Create the treasury if absent (idempotent). The coffer starts empty; the coin stacks stay where they are. */
+export function ensureTreasury(s) {
+  if (!s.colony) return null;
+  let t = treasuryOf(s);
+  if (!t) t = s.colony.treasury = { v: TREASURY_V, coins: 0, open: [dayOf(s.tick), 0], inn: {}, out: {}, log: [], season: Math.floor(Math.max(0, s.tick - DAWN_T) / SEASON_T) };
+  if (!Number.isInteger(t.coins) || t.coins < 0) t.coins = 0;
+  if (!Array.isArray(t.open)) t.open = [dayOf(s.tick), t.coins];
+  if (!t.inn || typeof t.inn !== 'object') t.inn = {};
+  if (!t.out || typeof t.out !== 'object') t.out = {};
+  if (!Array.isArray(t.log)) t.log = [];
+  if (!Number.isInteger(t.season)) t.season = Math.floor(Math.max(0, s.tick - DAWN_T) / SEASON_T);
+  return t;
+}
+function note(s, t, cause, d) {
+  t.log.push([dayOf(s.tick), cause, d]);
+  if (t.log.length > TREASURY.logN) t.log.splice(0, t.log.length - TREASURY.logN);
+}
+/** Coins into the coffer (n > 0, whole). Returns what came in (0 without a treasury). */
+export function treasuryIn(s, cause, n) {
+  const t = treasuryOf(s); n = Math.floor(n);
+  if (!t || !(n > 0)) return 0;
+  t.coins += n; t.inn[cause] = (t.inn[cause] | 0) + n; note(s, t, cause, n);
+  return n;
+}
+/** Coins out of the coffer, never more than it holds. Returns what went out. */
+export function treasuryOut(s, cause, n) {
+  const t = treasuryOf(s); n = Math.min(Math.floor(n), t ? t.coins | 0 : 0);
+  if (!t || !(n > 0)) return 0;
+  t.coins -= n; t.out[cause] = (t.out[cause] | 0) + n; note(s, t, cause, -n);
+  return n;
+}
+/** Pay n coins: the coffer first (cause), then the coin stacks. Returns how many were paid. */
+export function takeCoins(s, n, cause) {
+  n = Math.floor(n);
+  if (!(n > 0)) return 0;
+  const a = treasuryOut(s, cause, n);
+  return a + (a < n ? takeGoods(s, { k: 'coins' }, n - a) : 0);
+}
+/** The ledger: { open, in, out, coins, balanced } (balanced: the coffer equals open + in - out). */
+export function treasuryLedger(s) {
+  const t = treasuryOf(s);
+  if (!t) return null;
+  const sum = (o) => Object.values(o).reduce((a, b) => a + (b | 0), 0);
+  const inn = sum(t.inn), out = sum(t.out);
+  return { open: t.open[1] | 0, in: inn, out, coins: t.coins | 0, balanced: (t.open[1] | 0) + inn - out === (t.coins | 0), inBy: { ...t.inn }, outBy: { ...t.out } };
+}
+/** The mint (E's bill hook): struck coins go into the coffer when the hold keeps a treasury. false: spawn them as before. */
+export function mintCoins(s, n) { return treasuryIn(s, 'mint', n) > 0; }
+BILL_HOOKS.mint = mintCoins;   // bills.js spawnProducts: struck coins go to the coffer once a treasury exists
+/** Guild wages, road projects and the like: n coins out of the coffer only. Returns what was paid. */
+export const spendTreasury = (s, cause, n) => treasuryOut(s, cause, n);
+
+/** The Coin laws' levies this season: [[cause, coins]] (cause: the law id; the trade law's tariffs are 'tariffs') (coinsSeason of each option in force; half without Coinage). */
+export function leviesOf(s) {
+  const p = s.colony && s.colony.polity, b = p && p.book;
+  if (!b || !b.cur) return [];
+  const full = hasTech(s, 'coinage'), out = [];
+  for (const r of allContent('law')) {
+    const o = (r.options || []).find((x) => x.id === b.cur[r.id]);
+    const n = o && o.effects ? o.effects.coinsSeason | 0 : 0;
+    if (n > 0) out.push([r.id === 'trade' ? 'tariffs' : r.id, full ? n : Math.floor((n * TREASURY.noCoinagePct) / 100)]);
+  }
+  return out;
+}
+/** Hourly with a treasury: at the first dawn of a season the Coin laws' levies come in (the tithe, tariffs). */
+export function treasuryHour(s) {
+  if (!treasuryOf(s) || s.tick < DAWN_T) return;
+  const t = ensureTreasury(s);
+  const q = Math.floor((s.tick - DAWN_T) / SEASON_T);
+  if (q <= t.season) return;
+  t.season = q;
+  for (const [cause, n] of leviesOf(s)) treasuryIn(s, cause, n);
+}
+
+/**
+ * Pay tribute worth `value` coins: coins at full value (the coffer, then the coin stacks), and what is still owed in
+ * goods from the stockpiles at TREASURY.kindPct of their value (valuables first, item value is tenths of a coin).
+ * Returns { coins, kind (coins' worth paid in goods), short (coins still owed) }.
+ */
+export function payTribute(s, value) {
+  value = Math.floor(value);
+  if (!(value > 0)) return { coins: 0, kind: 0, short: 0 };
+  const coins = takeCoins(s, Math.min(value, colonyCoins(s)), 'tribute');
+  let owed = (value - coins) * 10 * 100;   // in hundredths of a tenth: the goods' value x kindPct
+  let kind = 0;
+  if (owed > 0) {
+    const ids = [];
+    forEachItem(s, (it) => { if (it.k !== 'coins' && !it.f && catChain(categoryOf(it.k)).some((c) => TREASURY.kindCats.includes(c)) && inStockpile(s, idx(it.x, it.y, it.z | 0))) ids.push(it.id); });
+    ids.sort((a, b) => a - b);
+    for (const id of ids) {
+      if (owed <= 0) break;
+      const it = s.items[id], d = it && def('item', it.k);
+      const per = d ? (d.value | 0) * TREASURY.kindPct : 0;
+      if (!(per > 0)) continue;
+      const n = Math.min(it.n, Math.ceil(owed / per));
+      const b = take(s, id, n);
+      if (b) { owed -= b.n * per; kind += b.n * per; }
+    }
+  }
+  const kindCoins = Math.floor(kind / 1000);
+  return { coins, kind: kindCoins, short: Math.max(0, value - coins - kindCoins) };
+}
+
+// C4.4: an old hold gains its treasury on load once ERAS2 is on (core/state.js runSubMigrations; dark until C4.7)
+registerSubMigration('treasury', (s) => { if (!s.colony || s.colony.treasury) return false; ensureTreasury(s); return true; }, { flag: 'ERAS2', order: 70 });
 
 export function installTradeCommands() { registerApplier('trade', tradeCmd); installDiplomacy(); }
 void forEachItem;

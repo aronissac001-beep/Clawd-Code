@@ -3,7 +3,8 @@
 // kind, as deed goals do).
 // The tech list is POSITIONAL: s.colony.techs is a bitset by index in this list (K, research.js), so
 // it is APPEND ONLY. Stage 2 (14.8 row G): the Kindling, Hearth and Hold eras, Mechanisms included.
-// The Crown era (Hold tier) lands in Stage 3.
+// The Crown era (Hold tier) is filled by C4.1 (EMBERCROWN-CITY.md 8.2): eight techs appended after Bloomery smelting.
+// An era may later carry `scale` (8.1: it opens at a tier OR a scale rank; Works and Gearwork, C8 and C9); Crown opens by tier.
 // Deviation from the 7.12 table: the bloomery's own tech, Bloomery smelting, is a Kindling tech
 // (the 1b bloomery is a Camp building, and Hearth level 2, which Hamlet needs, costs iron), free
 // on the first ore. Smelting stays the Hearth-era tech of 7.12 and opens the alloys (bronze).
@@ -53,5 +54,15 @@ export const DATA = {
     { id: 'mechanisms', name: 'Mechanisms', era: 'hold', cost: 400, text: 'Levers, pressure plates, locked gates, floodgates and linked deadfalls.' },
     // ---- Kindling, appended ----
     { id: 'bloomery', name: 'Bloomery smelting', era: 'kindling', cost: 60, discover: { event: 'oreFound', effect: 'free' }, text: 'The bloomery and the forge: ore and coal become ingots, ingots become picks and spears. Free once ore is found.' },
+    // ---- Crown (Hold tier), appended (EMBERCROWN-CITY.md 8.2, C4.1): rows 33-40. No row is free and none has a discover
+    // rule, so research.js learns none of them by itself and an old hold's bitset decodes to the same techs. ----
+    { id: 'coinage', name: 'Coinage', era: 'crown', cost: 400, text: 'The mint: silver and gold ingots are struck into coins, and the treasury keeps them. Coins pay tribute and tithe at full value.' },
+    { id: 'lawcodes', name: 'Law codes', era: 'crown', cost: 350, text: 'The court hall and the judge\'s bench; the Order and Labour laws can be written.' },
+    { id: 'guildcharters', name: 'Guild charters', era: 'crown', cost: 300, text: 'The guildhall, raised in three tiers, and the apprentice bench. A guildhall counts double for its guild.' },
+    { id: 'aqueducts', name: 'Aqueducts', era: 'crown', cost: 450, text: 'The aqueduct span carries water across a gap; the cistern holds it and the channel gate shuts it off.' },
+    { id: 'irrigation', name: 'Irrigation', era: 'crown', cost: 300, text: 'Ditches and sluices: a field within 3 tiles of a wet ditch yields a fifth more and does not wither in a drought.' },
+    { id: 'sanitation', name: 'Sanitation', era: 'crown', cost: 350, text: 'The cesspit, the sewer channel and the bathhouse: foul air clears near a sewer, and less sickness spreads.' },
+    { id: 'crucible', name: 'Crucible steel', era: 'crown', cost: 600, text: 'The crucible furnace: steel sealed in clay with charcoal becomes crucible steel, harder than any steel before it.' },
+    { id: 'lime', name: 'Lime mortar', era: 'crown', cost: 250, text: 'The lime kiln burns limestone or chalk to quicklime; mortared walls stand half again as strong.' },
   ],
 };
