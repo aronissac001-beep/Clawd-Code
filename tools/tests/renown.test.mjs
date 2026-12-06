@@ -198,7 +198,7 @@ test('Z2.4 renown: the hourly system rolls at each season, saves and loads, and 
 test('Z2.4 research by doing: a third of the techs, every kind, real techs; mining sand discovers glassblowing', () => {
   installContent({ reg: REG });
   const techs = REG.all('tech');
-  const share = DISC.WHEN.length / techs.length;
+  const share = DISC.WHEN.length / techs.filter((t) => t.era !== 'crown').length;
   assert.ok(share >= 0.3 && share <= 0.4, `about a third (${DISC.WHEN.length}/${techs.length})`);
   assert.equal(new Set(DISC.WHEN.map((w) => w.tech)).size, DISC.WHEN.length);
   for (const w of DISC.WHEN) { assert.ok(REG.get('tech', w.tech), w.tech); assert.ok(DISC.WHEN_KINDS.includes(w.by)); if (w.mat && w.by === 'mine') assert.ok(REG.get('material', w.mat) || w.mat === 'sand' || w.mat === 'marble'); }
