@@ -27,11 +27,18 @@
 //   through wet voxels, within WADE_R steps.
 //
 //   River surge (W5.1, EMBERCROWN-WORLD.md 6.2): surgeStep below (the floodgate hook).
+//
+//   Aqueducts (C4.2, EMBERCROWN-CITY.md 8.2): a finished aqueduct span or cistern is a fluid floor (FLUID_FLOOR): water
+//   over a hole there runs along it and does not fall, so a span carries water across a gap and nothing else does. The
+//   channel gate and the sluice are floodgates (closed holds, open passes). storedWater(s, b) reads a cistern's water;
+//   the ditch is read by plants.js (irrigation). CHANNEL voxels (span, open channel gate, ditch, open sluice) also run
+//   their water along a straight run toward its lower end (runTo, step 1b), so a channel carries water past the
+//   6-tile slope of plain spreading.
 
 import { W, H, N, D, PLANE, zS, TER, TILE, DX4, DY4 } from '../core/grid.js';
 import { EVENTS, emit } from '../core/events.js';
 import { registerSystem, tickSystems, BUS } from '../core/bus.js';
-import { FL, setFluid } from './pass.js';
+import { FL, setFluid, footprint } from './pass.js';
 import { worldRec, ensureWorld, getKey } from './worldrec.js';
 import { structDef, hasFlag, stoneId } from './defs.js';
 import { setTerrain, onTileWrite, passable } from './terrain.js';
@@ -80,12 +87,27 @@ function bldBlocks(s, i) {
 }
 /** Voxel i is solid for fluid (2.8 Z3). */
 export function fluidBlocked(s, i) { return SOLID_T[s.L.terrain[i]] === 1 || bldBlocks(s, i); }
-/** Voxel i has no floor: fluid in it falls (a hole, not covered by a lowered bridge or built floor). */
+/**
+ * C4.2 (EMBERCROWN-CITY.md 8.2): the aqueduct span and the cistern are fluid floors. A finished one over a hole holds
+ * the water in its voxel (it runs along the span instead of falling) while the voxel stays open to fluid. Keyed by
+ * structure id, so holds without them step exactly as before (the legacy-hash rule).
+ */
+export const FLUID_FLOOR = Object.freeze(new Set(['aqueduct', 'cistern']));
+export const isFluidFloor = (b) => !!b && b.st === 'done' && FLUID_FLOOR.has(b.def);
+/** Voxel i has no floor: fluid in it falls (a hole, not covered by a lowered bridge, built floor or aqueduct span). */
 function holeAt(s, i) {
   if (!HOLE_T[s.L.terrain[i]]) return false;
   const id = s.rt.occ[i];
-  if (id >= 0) { const b = s.bld[id]; if (b && b.st === 'done' && hasFlag(structDef(b.def), 'floor')) return false; }
+  if (id >= 0) { const b = s.bld[id]; if (b && b.st === 'done' && (FLUID_FLOOR.has(b.def) || hasFlag(structDef(b.def), 'floor'))) return false; }
   return true;
+}
+/** C4.2: water a cistern (or any building) holds now: the sum of the fluid depth over its footprint voxels (ember not counted). */
+export function storedWater(s, b) {
+  const fl = s.L.fluid;
+  if (!fl || !b) return 0;
+  let n = 0;
+  for (const i of footprint(s, b)) { const v = fl[i]; if (!(v & FL.EMBER)) n += v & FL.DEPTH; }
+  return n;
 }
 /** A voxel at zS-1 under surface water: the river breach source. */
 const surfSource = (s, i) => D > 1 && ((i / PLANE) | 0) === zS - 1 && SURF_T[s.L.terrain[i + PLANE]] === 1;
@@ -141,10 +163,43 @@ function moveInto(s, i, v, j, amt) {
   put(s, j, (u & FL.SOURCE) | ember | (dj + m));
   return m;
 }
+// ---- Channels (C4.2): water runs along an aqueduct span, an open channel gate, a ditch or an open sluice ----------
+// A straight run of channel voxels carries water like a fall: each step a wet channel voxel moves all it can one voxel
+// along the run, toward the end whose voxel beyond is lower by >= 2 than the voxel beyond the other end (the water
+// comes in at the high end and runs out at the low one). Volume moves, never appears; it stops when the ends level.
+export const CHANNEL = Object.freeze(new Set(['aqueduct', 'channelgate', 'ditch', 'sluice']));
+const RUN_MAX = 32;
+function chanAt(s, j) {
+  const id = OCC[j];
+  if (id < 0) return false;
+  const b = s.bld[id];
+  return !!b && b.st === 'done' && CHANNEL.has(b.def) && !bldBlocks(s, j);
+}
+/** Level of voxel j as the end of a run: -1 when solid, 7 for a source, else its depth. */
+const endLevel = (s, j) => (blk(s, j) ? -1 : (FLU[j] & FL.SOURCE) || surfSource(s, j) ? 7 : FLU[j] & FL.DEPTH);
+/** The voxel channel voxel i runs its water into now, or -1. */
+function runTo(s, i) {
+  const x = i % W, y = ((i % PLANE) / W) | 0;
+  let best = -1, diff = 1;
+  for (let ax = 0; ax < 2; ax++) {
+    const st = ax ? W : 1, c0 = ax ? y : x, cmax = ax ? H - 1 : W - 1;
+    let a = i, ca = c0, k = 0;
+    while (ca > 0 && k < RUN_MAX && chanAt(s, a - st)) { a -= st; ca--; k++; }
+    let b = i, cb = c0; k = 0;
+    while (cb < cmax && k < RUN_MAX && chanAt(s, b + st)) { b += st; cb++; k++; }
+    if (ca === 0 || cb === cmax) continue;                 // a run that ends at the map edge does not run
+    const lo = endLevel(s, a - st), hi = endLevel(s, b + st);
+    if (lo < 0 || hi < 0) continue;
+    if (lo - hi > diff) { diff = lo - hi; best = i + st; } else if (hi - lo > diff) { diff = hi - lo; best = i - st; }
+  }
+  return best;
+}
+
 function stepCell(s, i) {
   let v = FLU[i], dep = v & FL.DEPTH;
   const src = (v & FL.SOURCE) !== 0 || surfSource(s, i);
-  if (!src && dep < 2 && !(dep && HOLE_T[T[i]])) return;   // quiet: too shallow to spread, nothing to fall
+  const chan = dep !== 0 && OCC[i] >= 0 && chanAt(s, i);
+  if (!src && dep < 2 && !(dep && (HOLE_T[T[i]] || chan))) return;   // quiet: too shallow to spread, nothing to fall
   if (blk(s, i)) return;                                   // a wall built in water holds it until removed
   if (dep) {
     let fell = false;
@@ -152,6 +207,14 @@ function stepCell(s, i) {
       const m = moveInto(s, i, v, i - PLANE, dep);
       if (m < 0) return;
       if (m > 0) { fell = true; dep -= m; v = dep || (v & FL.SOURCE) ? (v & ~FL.DEPTH) | dep : 0; put(s, i, v); }
+    }
+    if (!fell && chan) {                                                                // 1b. run (C4.2)
+      const j = runTo(s, i);
+      if (j >= 0) {
+        const m = moveInto(s, i, v, j, dep);
+        if (m < 0) return;
+        if (m > 0) { fell = true; dep -= m; v = dep || (v & FL.SOURCE) ? (v & ~FL.DEPTH) | dep : 0; put(s, i, v); }
+      }
     }
     if (!fell && dep >= 2) {                                                            // 2. else spread
       const x = i % W, y = ((i % PLANE) / W) | 0;

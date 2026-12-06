@@ -17,6 +17,9 @@
 //     halls: { role: tierIdx }, makers: [colId]  refreshed at each season's turn (rooms and artifacts are costly)
 //     seats: { cid: n } }                    Moot seats (C3.5 writes them; they add to power)
 //
+// C4.4 (8.2 guildcharters): with Guild charters known, the best guildhall room (role GUILDHALL) adds twice its tier to the
+// power of every guild (computePower); the room needs the guildtable, so a hold without one records and runs as before.
+//
 // Determinism: no random draws. Ties are recomputed once a day in colonist id order; every choice is ordered by
 // strength, then family order, then circle id. The daily step runs at hour 2 (a stagger slot no other daily system
 // uses); the season's turn (drift, halls, makers) runs in the same step on the first day of a season.
@@ -33,6 +36,9 @@ import { roomInfo } from '../world/rooms.js';
 import { registerSubMigration } from '../core/state.js';
 
 export const POLITY_V = 1;
+/** C4.4 (8.2 guildcharters): the guildhall room role, and the tech that makes it count double for every guild. */
+export const GUILDHALL = 'guildhall';
+export const GUILD_TECH = 'guildcharters';
 export const DAY_HOUR = 2;
 const MAX_TIES = RULES.maxTies | 0 || 3;
 const FAM_ORDER = Object.fromEntries(FAMILY_IDS.map((f, k) => [f, k]));
@@ -278,6 +284,7 @@ export function computePower(s, rec, live, offices) {
     const row = rowOf(c);
     let v = raw.get(c.id) || 0;
     if (row && row.hall && rec.halls[row.hall] !== undefined) v += rec.halls[row.hall] | 0;
+    if (c.fam === 'guild' && rec.halls[GUILDHALL] !== undefined && hasTech(s, GUILD_TECH)) v += 2 * (rec.halls[GUILDHALL] | 0);   // C4.4: a guildhall's tier counts double, for every guild
     if (row && row.domain && ren) {
       const rows2 = all('renown'), k = rows2.findIndex((d) => d.id === row.domain), d = rows2[k];
       if (k >= 0 && ren.pts && d && d.threshold > 0) v += Math.min(5, Math.floor(((ren.pts[k] | 0) * 5) / d.threshold));
@@ -343,6 +350,7 @@ export function seasonTurn(s, rec = ensurePolity(s)) {
 /** Best room tier index per hall role ({ role: tierIdx }); only roles a circle row names. */
 export function hallTiers(s) {
   const want = new Set(all('circle').map((r) => r.hall).filter(Boolean)), out = {};
+  want.add(GUILDHALL);   // C4.4: rooms need the guildtable (Guild charters), so a hold without one records nothing new
   const rooms = (s.rt && s.rt.rooms) || [];
   for (let id = 1; id < rooms.length; id++) {
     if (!rooms[id]) continue;

@@ -86,7 +86,7 @@ export const DATA = {
     // floodgate flag, so fluids.js already holds water at them until a lever opens them. The mortared wall comes after
     // walls.js in file order, so a stamp's wall (the first wall row) is unchanged. Icons stand in as art until D registers
     // struct.<id> (C4.5). ----
-    { id: 'aqueduct', name: 'Aqueduct span', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 10, lime: 2 }, work: 120, hp: 800, band: 'hold', tech: 'aqueducts',
+    { id: 'aqueduct', name: 'Aqueduct span', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 10, lime: 2 }, work: 120, hp: 800, band: 'hold', tech: 'aqueducts', flags: ['overair'],
       art: 'pillar', stage: '2', text: 'A stone channel on arches: water runs along it across a gap, where it would otherwise fall.' },
     { id: 'cistern', name: 'Cistern', cat: 'utility', kind: 'construct', size: [2, 2], cost: { block: 40, lime: 6 }, work: 240, hp: 1000, band: 'hold', tech: 'aqueducts',
       art: 'stone', stage: '2', text: 'A lined stone tank: it holds the water an aqueduct brings, for wells and the bathhouse.' },
@@ -101,10 +101,10 @@ export const DATA = {
     { id: 'sewer', name: 'Sewer channel', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 4, lime: 1 }, work: 60, hp: 600, band: 'hold', tech: 'sanitation',
       art: 'floor', stage: '2', text: 'A covered stone channel that carries waste away: foul air clears around it.' },
     { id: 'cruciblefurnace', name: 'Crucible furnace', cat: 'utility', kind: 'construct', size: [2, 2], cost: { brick: 60, block: 20, 'ingot:steel': 10 }, work: 360, hp: 900,
-      band: 'hold', tech: 'crucible', heat: 140, workbench: { workType: 'smith' }, art: 'flame', stage: '2',
+      band: 'hold', tech: 'crucible', heat: 140, workbench: { workType: 'smith', autoBills: [{ recipe: 'make_cruciblesteel', mode: 'until', n: 20 }] }, art: 'flame', stage: '2',
       text: 'Steel sealed in clay pots with charcoal and fired for a day: it comes out as crucible steel.' },
     { id: 'limekiln', name: 'Lime kiln', cat: 'utility', kind: 'construct', size: [2, 2], cost: { block: 40, brick: 20 }, work: 180, hp: 600, band: 'hold', tech: 'lime',
-      heat: 60, workbench: { workType: 'craft' }, art: 'flame', stage: '2', text: 'Burns limestone or chalk to quicklime for mortar.' },
+      heat: 60, workbench: { workType: 'craft', autoBills: [{ recipe: 'burn_lime', mode: 'until', n: 30 }] }, art: 'flame', stage: '2', text: 'Burns limestone or chalk to quicklime for mortar.' },
     { id: 'mortarwall', name: 'Mortared wall', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 5, lime: 1 }, work: 30, hp: 450, band: 'hold', tech: 'lime',
       flags: ['wall', 'support'], art: 'wall', stage: '2', text: 'Stone blocks set in lime mortar: half again as strong as a plain wall of the same stone.' },
   ],

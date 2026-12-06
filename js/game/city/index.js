@@ -6,7 +6,7 @@ import { registerSystem, tickSystems } from '../core/bus.js';
 import { circlesSystem, rivalOpinion as rivalOp } from './circles.js';
 import { setRivalOpinion } from '../people/social.js';
 import { registerApplier, COMMANDS } from '../core/commands.js';
-import { lawsSystem, installLaws, bookOf, optionOf, lawOf, voteNeed, cooldownLeft, pendingOf, proposeLaw } from './laws.js';
+import { lawsSystem, installLaws, bookOf, optionOf, lawOf, voteNeed, cooldownLeft, pendingOf, proposeLaw, lawLocked } from './laws.js';
 import { petitionsSystem, installPetitions, setLawHooks, lawOption } from './petitions.js';
 import { installUnrest } from './unrest.js';
 import { installMoot } from './moot.js';
@@ -33,7 +33,7 @@ export function installCity() {
   // The book's laws once it exists (the first dawn of a hold with circles); before that, petitions' own reading.
   const noBookLawful = (s) => { const o = optionOf('rule', lawOption(s, 'rule')); return !(o && o.gov && o.gov.moot === 'vote'); };
   setLawHooks({ option: (s, l) => (bookOf(s) ? lawOf(s, l) : null),
-    canChange: (s, l) => (bookOf(s) ? !voteNeed(s, l) && !cooldownLeft(s, l) && !pendingOf(s, l) : noBookLawful(s)),
+    canChange: (s, l) => (bookOf(s) ? !voteNeed(s, l) && !cooldownLeft(s, l) && !pendingOf(s, l) && !lawLocked(s, l) : noBookLawful(s)),
     enact: (s, l, o) => proposeLaw(s, l, o, 'petition').ok });
   installUnrest();                                  // C3.6: system 'unrest' at 143 and the work-speed hook
   if ('law' in COMMANDS) registerApplier('law', (s, c) => proposeLaw(s, c.law, c.opt));
