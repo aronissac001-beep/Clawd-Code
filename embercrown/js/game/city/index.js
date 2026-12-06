@@ -10,12 +10,16 @@ import { lawsSystem, installLaws, bookOf, optionOf, lawOf, voteNeed, cooldownLef
 import { petitionsSystem, installPetitions, setLawHooks, lawOption } from './petitions.js';
 import { installUnrest } from './unrest.js';
 import { installMoot } from './moot.js';
+import { installCityType } from './citytype.js';
 
 export * as circles from './circles.js';
 export * as laws from './laws.js';
 export * as petitions from './petitions.js';
 export * as unrest from './unrest.js';
 export * as moot from './moot.js';
+export * as citytype from './citytype.js';
+export * as scale from './scale.js';
+export { cityMod, cityMul, worldEffect, typeOf, becomingOf } from './citytype.js';
 export { polityRec, polityOn, ensurePolity, circlesOf, activeCircles, circleById, tiesOf, membersOf, circleName,
   addStanding, grantStanding, rivalsOf, rivalOpinion } from './circles.js';
 
@@ -38,4 +42,5 @@ export function installCity() {
   installUnrest();                                  // C3.6: system 'unrest' at 143 and the work-speed hook
   if ('law' in COMMANDS) registerApplier('law', (s, c) => proposeLaw(s, c.law, c.opt));
   installMoot();   // C3.5: system 'moot' at 144 (hour 2, after circles and petitions), the Moot's vote, the Speaker
+  installCityType();   // C5.2: system 'citytype' at 146, after renown
 }

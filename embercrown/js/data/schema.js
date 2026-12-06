@@ -31,6 +31,7 @@ import { CRIMES } from './laws.js';
 import * as LAWS_MOD from './laws.js';
 import { FAME } from './arrivals.js';
 import * as POLITY from './city/circles.js';
+import * as CITY from './city/citytypes.js';
 
 export const SCHEMA_VERSION = 1;
 
@@ -43,8 +44,10 @@ export const SCHEMA_VERSION = 1;
 // A debug URL (?peoples=1) opens a gate for that page only (tests and the bench), never in a save.
 // TAVERN (docs/TAVERN.md 4.2, T.1): the tavern rows (js/data/tavern.js, its vessels, recipes, keg, cup rack, dance floor
 // and guest bunk stamp); A adds flags.js TAVERN (false until T.6); until then flags.TAVERN is undefined: the gate is closed.
-export const GATES = Object.freeze(['PEOPLES2', 'TAVERN']);
-const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern' });
+// CITYTYPE, POWER, GEARWORK (EMBERCROWN-CITY.md H31, C5.1): the signature structures (structures/civic.js). A adds the
+// flags in C5.6 (CITYTYPE), C8.8 (POWER) and C9.7 (GEARWORK); until then the flag is undefined and the gate is closed.
+export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork' });
 /** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
 export function gateOpen(g, flags = FLAGS) {
   if (!g) return true;
@@ -109,6 +112,7 @@ export const DATA_FILES = Object.freeze([
   { path: 'festivals.js', owner: 'G' },     // W6.0 registered (empty); rows W6.4b
   { path: 'tavern.js', owner: 'G' },        // T.1: tavern thoughts and lines (gated 'TAVERN'); the tables are plain exports
   { path: 'city/circles.js', owner: 'G' },  // C3.1: circles, demands, rivalries; also registers laws.js LAW_DATA (lawCat, law)
+  { path: 'city/citytypes.js', owner: 'G' },  // C5.1: city types and scale (EMBERCROWN-CITY.md 6)
   { path: 'heraldry.js', owner: 'G', reuse: true },
   { path: 'realm/biomes.js', owner: 'G', reuse: true },
   { path: 'realm/params.js', owner: 'G', reuse: true },
@@ -119,6 +123,7 @@ export const DATA_FILES = Object.freeze([
   { path: 'text/artifacts.js', owner: 'G' },
   { path: 'text/help.js', owner: 'G' },
   { path: 'text/incidents.js', owner: 'G' },
+  { path: 'text/names-city.js', owner: 'G' },  // C5.1: city name grammar per people (6.3)
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',
@@ -207,7 +212,7 @@ export const ANCESTRY_DEFAULTS = Object.freeze({
   relations: Object.freeze({}), roleRel: Object.freeze({}), homeBiomes: Object.freeze({ greenvale: 1 }), settle: 'town', water: false, open: false,
   relief: 0, guard: 0, under: false, heal: 'medicine', births: 'normal', light: 0, trade: 100, mods2: Object.freeze([]), thoughts: Object.freeze({}),
   rig: Object.freeze({ h: 15, w: 0, head: 'oval', parts: Object.freeze([]) }), drinkLean: 'drinks',
-  circleBias: Object.freeze({}), lawLean: Object.freeze([]),
+  circleBias: Object.freeze({}), lawLean: Object.freeze([]), typeLean: Object.freeze({}),
 });
 /** One ancestry field with its neutral default (4.1). Callers on the pre-W4 rows read it only while PEOPLES2 is on. */
 export const ancField = (a, k) => (a && a[k] !== undefined ? a[k] : ANCESTRY_DEFAULTS[k]);
@@ -321,6 +326,8 @@ export const SCHEMAS = {
       levels: opt(list(obj({ name: str(), tech: opt(ref('tech')), tier: opt(ref('tier')), cost: stock(), work: int(1, 100000) }), 1, 4)),
       stages: opt(list(obj({ name: str(), cost: stock(), work: int(1, 1000000) }), 1, 3)),
       flags: opt(list(oneOf(STRUCT_FLAGS))), art: str(), ancestry: opt(ref('ancestry')), mods: opt(mods()), stage: oneOf(STAGES), text: opt(text()),
+      // C5.1 (EMBERCROWN-CITY.md 6.1): the city type score's built input; 'sig' marks a signature structure
+      tags: opt(list(oneOf(CITY.STRUCT_TAGS), 1, 4)),
       // Stage 2: storage furniture and buildings (5.5, 7.4): stacks held per tile (or in all), the categories
       // they take (default any), the rot percent while stored (100 = normal; 0 = frozen) and whether thieves
       // take longer (theftPct). E's stockpiles read it.
@@ -414,7 +421,8 @@ export const SCHEMAS = {
     relief: opt(int(0, 3)), guard: opt(int(0, 5)), under: opt(bool()), heal: opt(oneOf(['medicine', 'mason'])), births: opt(oneOf(['normal', 'none', 'rite'])),
     light: opt(int(1, 4)), trade: opt(pct(50, 150)), mods2: opt(mods()), thoughts: opt(map(id(), ref('thought'))),
     rig: opt(obj({ h: int(10, 18), w: int(-2, 3), head: oneOf(RIG_HEADS), parts: opt(list(oneOf(RIG_PARTS), 0, 6)), hairless: opt(bool()) })),
-    drinkLean: opt(oneOf(['drinks', 'abstain'])), circleBias: opt(map(oneOf(POLITY.FAMILY_IDS), int(-2, 2))), lawLean: opt(list(str(32), 0, 6)) },
+    drinkLean: opt(oneOf(['drinks', 'abstain'])), circleBias: opt(map(oneOf(POLITY.FAMILY_IDS), int(-2, 2))), lawLean: opt(list(str(32), 0, 6)),
+    typeLean: opt(map(id(), int(-2, 2))) },
     check(d, c) {
       const L = d.lifespan; if (Array.isArray(L) && !(L[0] < L[1] && L[1] < L[2])) c.err('lifespan', 'must be [adult, old, max] rising');
       if (d.relations && d.relations[d.id] !== undefined) c.err('relations', 'a people has no relation offset with itself');
@@ -495,6 +503,32 @@ export const SCHEMAS = {
       if (d.why === 'interest' && !d.law === !d.item) c.err('law', 'an interest rivalry names exactly one of law or item');
     } },
   lawCat: { fields: { id: id(), name: str(), order: int(1, 20), vote: oneOf(['majority', 'twothirds']), text: text(160) } },
+  // ---- City types and scale (js/data/city/citytypes.js, text/names-city.js; C5.1, EMBERCROWN-CITY.md 6) ----------
+  // Cross-row rules (signature rows, input keys, law options, no type gate anywhere) are in cityChecks.
+  citytype: { fields: { id: id(), name: str(), epithet: str(40), order: int(1, 20), threshold: int(1, 100),
+    weights: obj({ built: int(0, 100), people: int(0, 100), law: int(0, 100), renown: int(0, 100), place: int(0, 100) }),
+    signature: refs('structure', 2, 2), built: map(oneOf(CITY.STRUCT_TAGS), int(1, 10)), rooms: opt(map(ref('room'), int(1, 10))),
+    people: opt(map(id(), int(1, 10))), circles: opt(map(id(), int(1, 10))), creedPct: opt(pct(1, 100)),
+    laws: opt(map(str(32), int(-10, 10))), renown: opt(map(ref('renown'), int(1, 10))), place: opt(map(oneOf(CITY.PLACE_FACTS), int(1, 10))),
+    mods: map(oneOf(CITY.CITY_MOD_KEYS), int(-100, 100)), world: list(oneOf(CITY.WORLD_EFFECTS), 0, 4), text: text(160) },
+    check(d, c) {
+      const w = d.weights || {};
+      if (CITY.INPUTS.reduce((a, k) => a + (w[k] | 0), 0) !== 100) c.err('weights', 'must sum to 100');
+      if (w.law && !d.laws) c.err('laws', 'a law weight needs law rows');
+      if (w.renown && !d.renown) c.err('renown', 'a renown weight needs renown rows');
+      if (w.place && !d.place) c.err('place', 'a place weight needs place rows');
+    } },
+  scale: { fields: { id: id(), name: str(), order: int(1, 10), minAdults: int(0, 1000), districts: int(1, 6), opens: list(oneOf(CITY.SCALE_OPENS), 0, 6),
+    gearworkCostPct: opt(int(-100, 0)), text: text(160) } },
+  cityName: { fields: { id: id(), a: list(str(12), 4, 16), b: list(str(12), 4, 16), pats: list(str(48), 1, 6), district: list(str(48), 2, 8) },
+    check(d, c) {
+      const WORD = /^[A-Z][a-z]+$/, LOW = /^[a-z]+$/;
+      (d.a || []).forEach((x, i) => { if (!WORD.test(x)) c.err(`a[${i}]`, 'one capitalised word'); });
+      (d.b || []).forEach((x, i) => { if (!LOW.test(x)) c.err(`b[${i}]`, 'one lower-case word'); });
+      (d.pats || []).forEach((p, i) => { const ph = placeholders(p); if (!ph.length || ph.some((x) => !['a', 'b', 'base'].includes(x))) c.err(`pats[${i}]`, 'uses only {a}, {b} and {base}'); });
+      (d.district || []).forEach((p, i) => { const ph = placeholders(p); if (ph.join() !== 'base') c.err(`district[${i}]`, 'uses {base} once'); });
+      if (!(d.pats || []).includes('{a}{b}')) c.err('pats', "must include '{a}{b}' (the base name)");
+    } },
   law: { fields: { id: id(), cat: ref('lawCat'), name: str(), default: id(), cooldownDays: int(1, 224),
     options: list(obj({ id: id(), name: str(), text: text(160), backers: list(id(), 0, 6), opposers: list(id(), 0, 6),
       effects: map(oneOf(LAW_EFFECTS), int(-500, 500)), gov: opt(obj({ head: oneOf(GOV_HEADS), moot: oneOf(['none', 'advise', 'vote']), seats: oneOf(['power', 'guild', 'temple']) })) }), 2, 8) },
@@ -762,6 +796,7 @@ function crossCheck(reg, errors, warnings) {
   stage2Checks(reg, errors, warnings, stg);
   tavernChecks(reg, errors, TAVERN);
   polityChecks(reg, errors);
+  cityChecks(reg, errors, warnings);
   // Add-ons: benches are workbenches; recipes they add point back at them.
   for (const ad of reg.all('addon')) {
     for (const b of ad.bench || []) { const s = reg.get('structure', b); if (s && !s.workbench) errors.push(`add-on '${ad.id}': bench '${b}' has no workbench block`); }
@@ -992,6 +1027,57 @@ export function polityChecks(reg, errors, P = POLITY) {
   const U = P.UNREST || [];
   U.forEach((b, i) => { if (i && b.min <= U[i - 1].min) e(`circles.js UNREST '${b.id}': min must rise`); if (b.thought && !reg.has('thought', b.thought)) e(`circles.js UNREST '${b.id}': thought '${b.thought}' is not a thought`); });
   for (const t of ['circle_content', 'circle_aggrieved']) if (!reg.has('thought', t)) e(`thought '${t}' is missing (5.2 mood link)`);
+}
+
+/**
+ * C5.1 (EMBERCROWN-CITY.md 6.2, 6.4, H20, F27): city types, scale and city names. Oracle: every type has 2 signature rows
+ * with a tech; no type gates a structure (no `requires.citytype`, no `citytype` field on any row of any other kind).
+ */
+export function cityChecks(reg, errors, warnings = [], C = CITY) {
+  const e = (m) => errors.push(m);
+  const types = reg.all('citytype');
+  if (!types.length) return;
+  const typeIds = new Set(types.map((t) => t.id)), sigOf = new Map();
+  for (const t of types) {
+    for (const sid of t.signature || []) {
+      const st = reg.get('structure', sid);
+      if (!st) continue;   // the ref check reports it
+      if (sigOf.has(sid)) e(`structure '${sid}': signature of both '${sigOf.get(sid)}' and '${t.id}'`); else sigOf.set(sid, t.id);
+      if (!st.tech) e(`citytype '${t.id}': signature '${sid}' has no tech (6.2: each is gated by technology like any structure)`);
+      if (st.tier) e(`citytype '${t.id}': signature '${sid}' has a tier gate (F27)`);
+      if (!(st.tags || []).includes('sig')) e(`structure '${sid}': a signature structure carries the 'sig' tag`);
+      const later = C.LATER_TECH && C.LATER_TECH[sid];
+      if (later && reg.has('tech', later)) e(`structure '${sid}': tech '${later}' now exists: repoint it (citytypes.js LATER_TECH) and drop the entry`);
+      else if (later && !st.gate) e(`structure '${sid}': waits for tech '${later}': keep it gated (POWER / GEARWORK) until then`);
+    }
+    if ((t.signature || []).length !== 2) e(`citytype '${t.id}': needs exactly 2 signature structures`);
+    for (const k of Object.keys(t.built || {})) if (!(reg.all('structure').some((s) => (s.tags || []).includes(k)))) e(`citytype '${t.id}': built tag '${k}' is on no structure`);
+    for (const k of Object.keys(t.people || {})) if (!C.PEOPLE_TOKENS.includes(k) && !reg.has('ancestry', k)) e(`citytype '${t.id}': people '${k}' is not an ancestry or ${C.PEOPLE_TOKENS.join('/')}`);
+    for (const k of Object.keys(t.circles || {})) if (!reg.has('circle', k) && !POLITY.FAMILY_IDS.includes(k)) e(`citytype '${t.id}': circle '${k}' is not a circle or a family`);
+    for (const k of Object.keys(t.laws || {})) {
+      const [lid, oid] = k.split(':'), law = reg.get('law', lid);
+      if (!law || !(law.options || []).some((o) => o.id === oid)) e(`citytype '${t.id}': law '${k}' is not a law:option`);
+    }
+    for (const k of Object.keys(t.mods || {})) if (!/Pct$/.test(k) && Math.abs(t.mods[k]) > 12) e(`citytype '${t.id}': mods.${k} is a count; ${t.mods[k]} is too large`);
+  }
+  for (const s of reg.all('structure')) if ((s.tags || []).includes('sig') && !sigOf.has(s.id)) e(`structure '${s.id}': tagged 'sig' but no city type names it`);
+  const orders = types.map((t) => t.order);
+  if (new Set(orders).size !== orders.length) e('citytype: order values must be distinct');
+  // no type gates anything (H20, F27): no row of any kind names a city type as a requirement
+  const gating = (v) => v && typeof v === 'object' && (('citytype' in v) || (v.requires && typeof v.requires === 'object' && 'citytype' in v.requires));
+  for (const kind of reg.kinds()) {
+    if (kind === 'citytype') continue;
+    for (const d of reg.all(kind)) if (gating(d)) e(`${kind} '${d.id}': names a city type as a requirement (H20: types never gate; use the tech)`);
+  }
+  // typeLean names real types
+  for (const a of reg.all('ancestry')) for (const k of Object.keys(a.typeLean || {})) if (!typeIds.has(k)) e(`ancestry '${a.id}': typeLean '${k}' is not a city type`);
+  // scale: rises from 0, districts rise, the doc's four ranks
+  const sc = [...reg.all('scale')].sort((x, y) => x.order - y.order);
+  if (sc.map((x) => x.id).join() !== 'hold,town,city,great') e(`scale: must be hold, town, city, great in order (got ${sc.map((x) => x.id).join()})`);
+  sc.forEach((x, i) => { if (i === 0 ? x.minAdults !== 0 : x.minAdults <= sc[i - 1].minAdults || x.districts < sc[i - 1].districts) e(`scale '${x.id}': minAdults and districts must rise from 0`); });
+  // a name grammar per people
+  for (const a of reg.all('ancestry')) if (!reg.has('cityName', a.id)) e(`ancestry '${a.id}': has no city name grammar (text/names-city.js)`);
+  for (const n of reg.all('cityName')) if (!reg.has('ancestry', n.id)) e(`cityName '${n.id}': is not an ancestry`);
 }
 
 /** Placeholder names used by a text template (for UI fill-in). */

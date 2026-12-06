@@ -37,7 +37,9 @@ import { rollQuality, skillLevel } from './quality.js';
 import { benchMess, FILTH } from './filth.js';
 import { didDeed } from '../people/coldeeds.js';
 /** C4.4: trade.js sets mint(s, n) -> bool (struck coins into the coffer); a hook, since importing trade.js here makes an import cycle. */
-export const BILL_HOOKS = { mint: null };
+export const BILL_HOOKS = { mint: null, speed: null };   // speed: toils.js cityWorkSpeed (no import: toils -> citytype -> trade -> bills cycle)
+/** The city type's work bonus on a bench or quarry toil; sp unchanged until toils.js registers it. */
+export const cityWorkSpeed = (s, toil, sp) => (BILL_HOOKS.speed ? BILL_HOOKS.speed(s, toil, sp) : sp);
 
 export const MAX_BILLS = 10;
 
@@ -187,7 +189,7 @@ registerToil('craft', (s, col, job, toil) => {
   if (!b || b.st !== 'done') return END.TARGET_GONE;
   if (myClaim(s, keyBld(b.id), col.id) < 0) return 'lostClaim';
   const h = workHooks();
-  const sp = h.speed(s, col, toil) | 0;
+  const sp = cityWorkSpeed(s, toil, h.speed(s, col, toil) | 0);
   if (sp > 0) job.work += sp;
   if (toil.sk && h.xp) h.xp(s, col, toil.sk, 1);
   if (job.work < toil.n * 100) return RUN;

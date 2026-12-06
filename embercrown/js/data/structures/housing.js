@@ -44,7 +44,7 @@ export const DATA = {
     // ---- W6.3 (EMBERCROWN-WORLD.md 5 P2 row 14): furniture. Built in place (constructs), so no item or recipe is needed.
     // The bathing pool (flag 'bath') refills the damp need of whoever stands in or beside it (B rooms.js bathAt), and a
     // room with one is a Bathhouse (role 'bath', civic.js). An icon stands in as art until D registers struct.<id>. ----
-    { id: 'bathpool', name: 'Bathing pool', cat: 'housing', kind: 'construct', size: [2, 2], cost: { block: 40 }, work: 240, hp: 800, band: 'hamlet', tech: 'masonry',
+    { id: 'bathpool', name: 'Bathing pool', cat: 'housing', tags: ['civic'], kind: 'construct', size: [2, 2], cost: { block: 40 }, work: 240, hp: 800, band: 'hamlet', tech: 'masonry',
       beauty: 2, flags: ['bath'], art: 'wx.drizzle', stage: '2',
       text: 'A stone basin of warm water. Standing in or beside it keeps damp skin wet; a room with one is a bathhouse.' },
     { id: 'hammock', name: 'Hammock', cat: 'housing', kind: 'construct', size: [1, 2], cost: { cloth: 10, wood: 4 }, work: 40, hp: 60, band: 'camp', comfort: 50,

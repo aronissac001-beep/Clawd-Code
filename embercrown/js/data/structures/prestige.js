@@ -13,13 +13,13 @@
 // arrival (a noble's rooms) would keep `tier` with the `arrival` flag; none does yet.
 export const DATA = {
   structure: [
-    { id: 'cathedral', name: 'Cathedral of Dawn', cat: 'prestige', kind: 'construct', size: [5, 5], cost: { block: 400, 'ingot:iron': 40 }, work: 2400,
+    { id: 'cathedral', name: 'Cathedral of Dawn', cat: 'prestige', tags: ['faith'], kind: 'construct', size: [5, 5], cost: { block: 400, 'ingot:iron': 40 }, work: 2400,
       hp: 4000, band: 'village', tech: 'masonry2', ancestry: 'human', flags: ['unique'], art: 'struct.cathedral', stage: '3',
       text: 'The human faith in stone: a Grand temple room, and a page in the Annals.' },
-    { id: 'worldforge', name: 'World Forge', cat: 'prestige', kind: 'construct', size: [4, 4], band: 'hold', tech: 'steel', flags: ['unique', 'prestige'], art: 'struct.worldforge', stage: '3',
+    { id: 'worldforge', name: 'World Forge', cat: 'prestige', tags: ['forge'], kind: 'construct', size: [4, 4], band: 'hold', tech: 'steel', flags: ['unique', 'prestige'], art: 'struct.worldforge', stage: '3',
       stages: [{ name: 'Foundations', cost: { block: 600 }, work: 4000 }, { name: 'The great bellows', cost: { 'ingot:steel': 200 }, work: 6000 }],
       text: 'A Grand forge room raised over the ember: its builders and its masterworks go into the Annals.' },
-    { id: 'bastion', name: 'Ember Bastion', cat: 'prestige', kind: 'construct', size: [5, 5], band: 'hold', tech: 'siegecraft', flags: ['unique', 'prestige'], art: 'struct.bastion', stage: '3',
+    { id: 'bastion', name: 'Ember Bastion', cat: 'prestige', tags: ['defence'], kind: 'construct', size: [5, 5], band: 'hold', tech: 'siegecraft', flags: ['unique', 'prestige'], art: 'struct.bastion', stage: '3',
       stages: [{ name: 'Curtain wall', cost: { block: 800 }, work: 5000 }, { name: 'Ember keep', cost: { block: 600, 'ingot:steel': 120 }, work: 6000 }],
       text: 'A Grand gatehouse on the surface entry. Its walls are ordinary walls of their stone.' },
   ],

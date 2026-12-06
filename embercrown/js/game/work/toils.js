@@ -20,6 +20,8 @@ import {
 } from './jobs.js';
 import { getItem, take, put, addCarry, carried, drop } from './items.js';
 import { claim, release, endJob, colTile } from './reserve.js';
+import { cityMod } from '../city/citytype.js';
+import { BILL_HOOKS } from './bills.js';
 
 const atGoal = (col, goal, adj) => {
   const i = colTile(col);
@@ -73,9 +75,24 @@ registerToil('drop', (s, col, job, toil) => {
   return carried(col) ? 'noRoom' : NEXT;
 });
 
+// ---- City type work bonuses (EMBERCROWN-CITY.md 6.2, C5.3a) -------------------------------------------------
+/** The cityMod key that speeds work of each skill: a Deephall mines, an Anvilseat works metal +15 %. */
+export const CITY_WORK_MODS = Object.freeze({ mining: 'minePct', smithing: 'metalPct' });
+/**
+ * A work speed (x100) with the hold's city type bonus for the toil's skill (cityMod, M). Exactly `sp` in a hold with no
+ * type or a skill without a mod, so the legacy hashes hold. Every work toil that reads workHooks().speed applies it.
+ */
+export function cityWorkSpeed(s, toil, sp) {
+  const key = toil && toil.sk ? CITY_WORK_MODS[toil.sk] : undefined;
+  if (!key || sp <= 0) return sp;
+  const p = cityMod(s, key);
+  return p ? Math.max(1, Math.floor(sp * (100 + p) / 100)) : sp;
+}
+BILL_HOOKS.speed = cityWorkSpeed;   // bills.js 'craft' and givers/craft.js 'shift' read it
+
 function doWork(s, col, job, toil) {
   const h = workHooks();
-  const sp = h.speed(s, col, toil) | 0;
+  const sp = cityWorkSpeed(s, toil, h.speed(s, col, toil) | 0);
   if (sp > 0) job.work += sp;
   if (toil.sk && h.xp) h.xp(s, col, toil.sk, 1);
   if (job.work < toil.n * 100) return RUN;

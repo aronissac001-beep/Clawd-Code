@@ -24,6 +24,7 @@ import { demandCard } from '../game/people/embertouch.js';
 import { buyPrice, sellPrice, colonyCoins, visitFaction, checkTrade } from '../game/colony/trade.js';
 import { refusedRows } from '../game/colony/diplomacy.js';
 import { nemesisRow } from './worldui.js';
+import { characterNote } from './characterui.js';
 import { W, PLANE, D, TER, DESIG } from '../game/core/grid.js';
 import { stoneId } from '../game/world/defs.js';
 import { vdigAt } from '../game/work/vdig.js';
@@ -37,7 +38,7 @@ import { t as $t } from './strings.js';
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
 const CAP = 40;
-const KIND_ICON = { choice: 'book', incident: 'omen', nemesis: 'skull', trader: 'merchant', envoy: 'banner', envoyMet: 'banner', envoyFailed: 'banner', omen: 'omen', minor: 'info' };
+const KIND_ICON = { choice: 'book', incident: 'omen', nemesis: 'skull', trader: 'merchant', envoy: 'banner', envoyMet: 'banner', envoyFailed: 'banner', omen: 'omen', minor: 'info', city: 'crown' };
 const MINOR = new Set(['minor']);
 
 /** Words for letters whose event carries ids, not text (K's trade and envoys). Perks send no letter (EMBERCROWN-FORTRESS.md 3.1). */
@@ -157,6 +158,7 @@ export function openLetter(ctx, rec, hooks = {}) {
   ctx.openSheet(rec.title || $t('letters.aLetter'), (el) => {
     el.classList.add('ec-letter');
     el.append(h('div.ec-letter-ic', { html: icon(KIND_ICON[rec.kind] || 'book') }), h('p.ec-letter-t', { text: rec.text || '' }));
+    if (rec.kind === 'city') characterNote(el, ctx, rec);
     if (rec.kind === 'nemesis') {
       const n = (s.st.nemeses || []).find((x) => fullName(x) === rec.title) || null;
       if (n) el.append(nemesisCard(ctx, n));

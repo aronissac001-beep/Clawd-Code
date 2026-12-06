@@ -29,6 +29,8 @@ import { atLeast } from './tiers.js';
 import { onTap, offTap } from './ledger.js';
 import { setUpgradeGate } from '../work/construct.js';
 import { setRecipeGate } from '../work/bills.js';
+import { cityMod } from '../city/citytype.js';
+import { hash32 } from '../core/rand.js';
 
 export const techIndex = (id) => all('tech').findIndex((t) => t.id === id);
 const bitOf = (s, id) => { const i = techIndex(id); return i >= 0 && i < TECH_BYTES * 8 && getBit(s.colony.techs, i) === 1; };
@@ -61,8 +63,19 @@ export function learn(s, id) {
   emit(s, 'researched', { tech: id });
   return true;
 }
+/**
+ * C5.3a (EMBERCROWN-CITY.md 6.2): lore points with the city type's research bonus (cityMod 'researchPct', a Lanternhold
+ * +20 %). The fraction is a hash roll on (seed, tick, pts), so it averages exactly; `pts` unchanged with no type.
+ */
+export function cityLore(s, pts) {
+  const p = pts > 0 ? cityMod(s, 'researchPct') : 0;
+  if (!p) return pts;
+  const t100 = pts * p;
+  return pts + Math.floor(t100 / 100) + ((hash32(s.seed >>> 0, s.tick, pts, 'lore') % 100) < (t100 % 100) ? 1 : 0);
+}
 /** Add lore points to the current research; grants it at its cost. Returns the granted id or null. */
 export function addLore(s, pts) {
+  pts = cityLore(s, pts);
   const r = s.colony.research;
   if (r.cur && hasTech(s, r.cur)) { s.colony.lore += r.pts; r.cur = null; r.pts = 0; }
   if (!r.cur) { s.colony.lore += pts; return null; }
