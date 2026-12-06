@@ -1103,7 +1103,7 @@ C7 ──> C8 (Works, power) ──> C9 (Gearwork) ──> C10 (tune, v0.6.0)
 | R7 | Determinism breaks across district switches | medium | the switch is a command; abstract ticks use `hash32` only; Node and Chromium hash checks in C7.3 |
 | R8 | Old holds change too much overnight (no storyteller, tv 2, caps) | medium | no host in the migration season; caps rise only at `rules 2`; "What is new" cards; the 10.4 mood and bot checks |
 | R9 | Scope: about 60 steps | high | each stage ships alone; C8 and C9 can be cut or delayed without hurting C1-C7 |
-| R10 | Name clashes for city types and circles | low | quick web check in C5.1; ids are never shown, so renames are cheap |
+| R10 | Name clashes for city types and circles | low | quick web check in C5.1; ids are never shown, so renames are cheap. C5.1: web check of the nine type names found no game using them (Fairstead only as a campaign-wiki place); kept. |
 | R11 | Huge holds run out of memory on the A13 | low | Huge is opt-in with a memory line on the card; one live district only; 32 MB cap measured in C10.4 |
 | R12 | Realm tick v2 makes NPC civs too passive | low | World activity Turbulent; vassalage and rebellion still move borders; wars still start |
 | R13 | Expeditions read as an adventure mode (G32) | low | squads only, no map travel UI beyond a letter and a token; resolution is a formula |

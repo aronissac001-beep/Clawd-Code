@@ -52,6 +52,7 @@ import * as m_creeds from './creeds.js';
 import * as m_festivals from './festivals.js';
 import * as m_tavern from './tavern.js';
 import * as m_city_circles from './city/circles.js';
+import * as m_city_citytypes from './city/citytypes.js';
 import * as m_text_letters from './text/letters.js';
 import * as m_text_thoughts from './text/thoughts.js';
 import * as m_text_chronicle from './text/chronicle.js';
@@ -59,6 +60,7 @@ import * as m_text_nemesis from './text/nemesis.js';
 import * as m_text_artifacts from './text/artifacts.js';
 import * as m_text_help from './text/help.js';
 import * as m_text_incidents from './text/incidents.js';
+import * as m_text_names_city from './text/names-city.js';
 
 /** path -> module namespace, for every non-reuse DATA_FILES entry. */
 export const MODULES = Object.freeze({
@@ -109,6 +111,7 @@ export const MODULES = Object.freeze({
   'festivals.js': m_festivals,
   'tavern.js': m_tavern,
   'city/circles.js': m_city_circles,
+  'city/citytypes.js': m_city_citytypes,
   'text/letters.js': m_text_letters,
   'text/thoughts.js': m_text_thoughts,
   'text/chronicle.js': m_text_chronicle,
@@ -116,6 +119,7 @@ export const MODULES = Object.freeze({
   'text/artifacts.js': m_text_artifacts,
   'text/help.js': m_text_help,
   'text/incidents.js': m_text_incidents,
+  'text/names-city.js': m_text_names_city,
 });
 
 /** Manifest entries with their modules, in DATA_FILES order. */
