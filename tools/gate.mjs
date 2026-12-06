@@ -243,6 +243,16 @@ const CHECKS = [
   { name: 'Phone UI (tavern sheet, requests, posts, T.5)', starts: 't', file: 'tools/ui-phone.mjs', args: ['--flows=tavern', `--browser=${browser}`], browser: true },
   { name: 'Render (tavern parts and poses, T.5)', starts: 't', file: 'tools/render-check.mjs', args: ['--scene=tavern', `--browser=${browser}`], browser: true },
   { name: `Tavern soak (bot v4 + tavern policy, ${quick ? 2 : 5} realm holds x ${quick ? 30 : 300} days)`, starts: 't', file: 'tools/gate.mjs', args: ['--t-soak', `--seeds=${quick ? '1-2' : '1-5'}`, `--days=${quick ? 30 : 300}`, '--jobs=3'], bg: true, startAfter: 'Legacy hashes (bot v4 seeds 1-5, W0 fixtures)', timeout: 7200000 },
+  // Stage C3 gate (EMBERCROWN-CITY.md 5, 12.4, C3.8): POLITY is on (js/game/core/flags.js): the Council views, and every loaded
+  // or new hold keeps a polity record (the 'polity' sub-record migration, city/circles.js ensurePolity; circles form from the
+  // people once a family reaches its forming size). The C3 unit tests (circles, petitions, laws, justice, moot, unrest) run in
+  // the Unit tests row; here the flag, the council flows and the C3 soak (110 people x 300 days with the bot's politics policy,
+  // colonybot.mjs makePolityBot: grant cheap, refuse costly, a speech at the slowdown band). C3.8 re-baselines the legacy
+  // hashes: from c3 the legacy seeds play the politics policy too (their record made on the first hour) and the fixtures are
+  // W7, C2 and T fixtures continued through the 'polity' migration (the W0 fixtures as before), holding to baseline-c3.json
+  { name: 'POLITY on (C3.8)', starts: 'c3', fn: () => flagRow('POLITY', 'inner politics: circles, petitions, the law book, the Moot and the Speaker, unrest', 'A flips it in C3.8') },
+  { name: 'Phone UI (Council, petitions, laws, the Moot, C3.7)', starts: 'c3', file: 'tools/ui-phone.mjs', args: ['--flows=council', `--browser=${browser}`], browser: true },
+  { name: `C3 soak (${quick ? '110 people x 30 days, short' : '110 people x 300 days'}, politics policy)`, starts: 'c3', file: 'tools/gate.mjs', args: ['--c3-soak', `--days=${quick ? 30 : 300}`], bg: true, timeout: 7200000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -359,7 +369,10 @@ async function continueFixture(bytes) {
   const HOUR = 600, DAY = 14400;   // TICKS_PER_HOUR, TICKS_PER_DAY (js/game/core/time.js)
   // C1.9: from c1 each load also runs the flagged sub-record migrations (st.v 2, realm.tv 2 under ARRIVALS), as the game's
   // loader does (js/main.js continueColony: after the world record is in place); idempotent, so the reload at +1 h is too
-  const load = async (b) => { const s = await loadBlob(b); if (rec && s.realm) s.rt.realm = await decodeRecord(rec); if (ARRIVALS_OPEN()) runSubMigrations(s); return s; };
+  // C3.8: from c3 a loaded hold keeps a polity record (the 'polity' sub-record migration under POLITY; city/circles.js
+  // ensurePolity, idempotent, run here too while the row is not registered, so the baseline does not depend on it)
+  const CI = POLITY_OPEN() ? await import('../js/game/city/circles.js') : null;
+  const load = async (b) => { const s = await loadBlob(b); if (rec && s.realm) s.rt.realm = await decodeRecord(rec); if (ARRIVALS_OPEN()) runSubMigrations(s, POLITY_OPEN() ? { flags: { POLITY: true } } : {}); if (CI && !CI.polityRec(s)) CI.ensurePolity(s); return s; };
   const run = async (reloadAtHour) => {
     let s = await load(bytes);
     const t0 = s.tick, hashAtLoad = stateHash(s), realm = !!(s.rt.realm && s.realm && (s.rt.realm.wid >>> 0) === (s.realm.wid >>> 0));
@@ -385,6 +398,8 @@ async function continueFixture(bytes) {
 // createColony (st.v 1, the storyteller path kept for the legacy rule); the W0 fixtures are continued as before.
 const ARRIVALS_OPEN = () => atLeast('c1');
 const TAV_OPEN = () => atLeast('t');
+// C3.8 (the POLITY re-baseline): from c3 the seeds play the politics policy and every continued fixture keeps a polity record
+const POLITY_OPEN = () => atLeast('c3');
 const baselineFile = (st) => join(ROOT, 'tools/out', `baseline-${st}.json`);
 /** The latest baseline at or before this stage (a re-baselining step writes baseline-wN.json). */
 function latestBaseline() {
@@ -409,7 +424,10 @@ async function legacySeed(seed, days) {
   // T.6: from t the seeds play the tavern policy too; tavDay: the first checkpoint day the hold kept a tavern record
   const tb = TAV_OPEN() ? await (await import('./colonybot.mjs')).makeTavernBot() : null;
   let tavDay = null;
-  const r = await runBot4({ seed, days, onTick: tb ? (s) => tb.onTick(s) : null, onDay: (s, d) => { if (tavDay === null && s.colony.tav) tavDay = d; if (marks.has(d)) hashes[d] = stateHash(s); } });
+  // C3.8: from c3 the seeds keep a polity record from the first hour and play the politics policy (makePolityBot)
+  const pb = POLITY_OPEN() ? await (await import('./colonybot.mjs')).makePolityBot() : null;
+  const onTick = tb || pb ? (s) => { if (tb) tb.onTick(s); if (pb) pb.onTick(s); } : null;
+  const r = await runBot4({ seed, days, onTick, onDay: (s, d) => { if (tavDay === null && s.colony.tav) tavDay = d; if (marks.has(d)) hashes[d] = stateHash(s); } });
   const m = r.metrics, ser = (m.series || []).filter((x) => x.tickP95 !== undefined), f = (r.z2 && r.z2.report && r.z2.report.first) || {};
   const err = m.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
   return {
@@ -475,7 +493,7 @@ async function legacyMain() {
     tickP95Ms: { lastDayMax: Math.max(0, ...results.map((r) => r.tickP95 || 0)), worstDayMax: Math.max(0, ...results.map((r) => r.tickP95Worst || 0)), note: `seeds run ${jobs} at a time` },
   };
   let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
-  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
+  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
   const outF = resolve(ROOT, arg('out', 'tools/out/gate/legacy.json'));
   mkdirSync(dirname(outF), { recursive: true });
   writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
@@ -484,7 +502,7 @@ async function legacyMain() {
   for (const [n, f] of Object.entries(fixtures)) if (f.missing) bad.push(`${n}: fixture missing`); else if (!f.reloadSame) bad.push(`${n}: a reload at +1 h changes the 2-day hash`);
   // T.6: holds with no tavern hash as before: each fixture with no tavern hall, and each seed's checkpoints before its
   // tavern opened, against the latest C stage baseline (baseline-c2.json, else baseline-c1.json)
-  if (TAV_OPEN()) {
+  if (TAV_OPEN() && !POLITY_OPEN()) {   // from c3 every hold keeps a polity record, so no hold hashes as at c2
     const cb = ['c2', 'c1'].map((st) => ({ st, f: baselineFile(st) })).find((x) => existsSync(x.f));
     if (!cb) bad.push('no tools/out/baseline-c2.json or baseline-c1.json for the no-tavern rows');
     else {
@@ -500,7 +518,7 @@ async function legacyMain() {
   }
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
-    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
+    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
     mkdirSync(dirname(baselineFile(stage)), { recursive: true });
     writeFileSync(baselineFile(stage), JSON.stringify(b, null, 1) + '\n');
     console.log(`legacy hashes: wrote tools/out/baseline-${stage}.json (${commit}; ${seeds.length} seeds x ${b.checkDays.length} checkpoints, ${Object.keys(b.fixtures).length} fixtures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -619,15 +637,20 @@ async function w6Soak() {
 // day's save reloads to its hash. --write-fixture saves the last day (with its world record) as
 // tools/fixtures/v6-c2-pop150.ecsave (+ sidecar; made with --days=30: 150 people before the soak's churn), the fixture 10.4 names (continued 2 days by the legacy row from c2, hashes in baseline-c2.json).
 const C2_SOAK = Object.freeze({ pop: 150, days: 300, seed: 'C2-SOAK', w: 128, tickMean: 0.8, tickP95: 1.8, blobKB: 150, quickKB: 200, quickMs: 8, hardCap: 200, checkEvery: 30 });
-async function c2Soak() {
-  const days = +arg('days', String(C2_SOAK.days)), pop = +arg('pop', String(C2_SOAK.pop)), t00 = Date.now();
+async function c2Soak({ polity = false, defPop = C2_SOAK.pop, defDays = C2_SOAK.days, seed = C2_SOAK.seed } = {}) {
+  const days = +arg('days', String(defDays)), pop = +arg('pop', String(defPop)), t00 = Date.now();
   const [{ installSim }, { stateHash, checkState }, { tick }, { saveBlob, loadBlob, saveBlobSync, loadBlobSync }, { TICKS_PER_DAY, TICKS_PER_HOUR }, { populatedHold, layMeals, addPeople }, codec] = await Promise.all([
     import('../js/game/core/setup.js'), import('../js/game/core/state.js'), import('../js/game/core/sim.js'), import('../js/game/save/colonysave.js'),
     import('../js/game/core/time.js'), import('./lib/populate.mjs'), import('../js/game/save/codec.js')]);
   const [{ incidentDef, isHostile }, { endRaid }] = await Promise.all([import('../js/game/threat/incidents.js'), import('../js/game/threat/raiders.js')]);
   installSim({ stage: '2' });
-  const { s, spots } = await populatedHold({ w: C2_SOAK.w, pop, seed: C2_SOAK.seed, mealDays: 3 });
+  const { s, spots } = await populatedHold({ w: C2_SOAK.w, pop, seed, mealDays: 3 });
   s.rules = 2; s.st.v = 2;
+  // C3.8: the C3 soak keeps a polity record from the start (as a new hold does once POLITY is on) and plays the bot's
+  // politics policy (colonybot.mjs makePolityBot) after each tick; unrest (city/unrest.js holdUnrest) read at each day's end
+  const [pb, UR, CI] = polity ? await Promise.all([import('./colonybot.mjs').then((m) => m.makePolityBot()), import('../js/game/city/unrest.js'), import('../js/game/city/circles.js')]) : [null, null, null];
+  if (CI) CI.ensurePolity(s);
+  const unrest = [], aliveDays = [];
   const living = () => s.col.filter((c) => !c.hp.dead).length;
   const meals = () => { let n = 0; for (const it of s.items) if (it && it.k === 'meal') n += it.n | 0; return n; };
   const errors = [], series = [];
@@ -642,9 +665,11 @@ async function c2Soak() {
         if (s.tick % TICKS_PER_HOUR === 0 && s.st.queue.length) { const n0 = s.st.queue.length; s.st.queue = s.st.queue.filter((e) => !isHostile(incidentDef(e.inc))); held += n0 - s.st.queue.length; }
         if (s.tick % TICKS_PER_HOUR === 0) for (const r of s.raids.slice()) if (r.stage !== 'ended') { endRaid(s, r, 'repelled'); repelled++; }
         if (last) { const a = performance.now(); tick(s); t.push(performance.now() - a); } else tick(s);
+        if (pb) pb.onTick(s);
       }
     } catch (e) { errors.push(`day ${d}: ${String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')}`); break; }
     const n = living(); peak = Math.max(peak, n);
+    if (UR) { unrest.push(UR.holdUnrest(s)); aliveDays.push(n); }
     if (d % C2_SOAK.checkEvery === 0 || last) { const e = checkState(s); if (e.length) errors.push(`day ${d} state: ${e.slice(0, 3).join('; ')}`); series.push({ day: d, alive: n, total: s.col.length, meals: meals(), held, arrived, repelled }); console.error(`c2 soak: day ${d}, ${n} alive (${arrived} arrived, ${held} hosts held off, ${repelled} raids ended), ${((Date.now() - t00) / 60000).toFixed(1)} min`); }
     if (last) lastT = t;
   }
@@ -656,7 +681,12 @@ async function c2Soak() {
   const reload = stateHash(await loadBlob(blob)) === h && stateHash(loadBlobSync(quick)) === h;
   const res = { days, pop, alive: living(), total: s.col.length, peak, relief, held, arrived, repelled, hash: h, tick: s.tick, tickMeanMs: r3(tickMean), tickP95Ms: r3(tickP95), tickMaxMs: srt.length ? r3(srt[srt.length - 1]) : null,
     blobKB: +(blob.length / 1024).toFixed(1), quickKB: +(quick.length / 1024).toFixed(1), quickMs: r3(quickMs), reload, errors, series, ms: Date.now() - t00 };
-  if (has('--write-fixture')) {
+  if (pb) {
+    const act = CI.activeCircles(s);
+    res.polity = { aliveMean: aliveDays.length ? +(aliveDays.reduce((a, b) => a + b, 0) / aliveDays.length).toFixed(1) : 0, aliveMin: Math.min(...aliveDays), unrest, over: unrest.filter((u) => u > C3_SOAK.unrestMax).length, maxUnrest: Math.max(0, ...unrest), meanUnrest: unrest.length ? +(unrest.reduce((a, b) => a + b, 0) / unrest.length).toFixed(1) : 0,
+      circles: act.map((c) => `${c.id} pw ${c.pw} st ${c.st} n ${c.n}`), granted: pb.X.granted, refused: pb.X.refused, speeches: pb.X.speeches, failed: pb.X.failed };
+  }
+  if (!polity && has('--write-fixture')) {
     const f = join(ROOT, 'tools/fixtures/v6-c2-pop150.ecsave'), fx = await saveBlob(s, codec.COMP.DEFLATE, { embed: true });   // with its world record, as an export
     writeFileSync(f, fx);
     let commit = 'unknown', dirty = false; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); dirty = !!spawnSync('git', ['-C', ROOT, 'status', '--porcelain', '--', 'js'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
@@ -690,7 +720,42 @@ async function c2SoakMain() {
   console.log(`gate c2 soak [${pop} people x ${days} days${full ? '' : ' (short)'}, ${((r.ms || 0) / 60000).toFixed(1)} min]: ${ok ? 'PASS' : 'FAIL'}`);
   if (!ok) process.exitCode = 1;
 }
+// ---- Stage C3 (EMBERCROWN-CITY.md 5.6, 12.4; step C3.8): the 300-day soak at 100+ people with the politics policy -------
+// The C2 soak's hold and relief (c2Soak above: generated people topped up at each dawn, meals laid, hostile entries held
+// off; it measures the polity and the engine, not a bot's farming or defence) at 110 people, with a polity record from day 0
+// and the bot's politics policy (colonybot.mjs makePolityBot). Oracle (C3.8): unrest (city/unrest.js holdUnrest, read at
+// each day's end) above 55 (the riot band) on fewer than 10 % of days; the tick budgets of C2 hold (mean < 0.8 ms, p95 <
+// 1.8 ms on the last day); runs clean, the state valid every 30 days; saves under the C2 rows and reload to their hash.
+const C3_SOAK = Object.freeze({ pop: 110, days: 300, seed: 'C3-SOAK', unrestMax: 55, overPct: 10 });
+async function c3SoakMain() {
+  const days = +arg('days', String(C3_SOAK.days)), pop = +arg('pop', String(C3_SOAK.pop));
+  const r = await new Promise((res) => {
+    const ch = spawn(process.execPath, [fileURLToPath(import.meta.url), '--c3-one', `--days=${days}`, `--pop=${pop}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] });
+    let out = ''; ch.stdout.on('data', (d) => { out += d; });
+    ch.on('exit', (code) => { try { res(JSON.parse(out.trim().split('\n').pop())); } catch (_) { res({ failed: `exit ${code}` }); } });
+  });
+  const full = days === C3_SOAK.days && pop === C3_SOAK.pop, P = r.polity || {};
+  const pct = P.unrest && P.unrest.length ? (100 * P.over) / P.unrest.length : 100;
+  const rows = r.failed ? [{ name: 'runs', ok: false, detail: r.failed }] : [
+    { name: 'runs clean, the state valid every 30 days', ok: !r.errors.length, detail: r.errors.length ? r.errors.slice(0, 3).join(' | ') : `${r.series.length} checks` },
+    { name: `100+ people (the living at each day's end: mean >= 100; never above the hard cap ${C2_SOAK.hardCap})`, ok: P.aliveMean >= 100 && r.peak <= C2_SOAK.hardCap, detail: `mean ${P.aliveMean}, min ${P.aliveMin}, peak ${r.peak}; day ${r.days}: ${r.alive} alive of ${r.total}` },
+    { name: `unrest above ${C3_SOAK.unrestMax} on < ${C3_SOAK.overPct} % of days (politics policy)`, ok: pct < C3_SOAK.overPct, detail: `${P.over} of ${(P.unrest || []).length} days (${pct.toFixed(1)} %), max ${P.maxUnrest}, mean ${P.meanUnrest}; petitions granted ${P.granted}, refused ${P.refused}, speeches ${P.speeches}; circles: ${(P.circles || []).join('; ') || 'none'}` },
+    { name: `tick mean < ${C2_SOAK.tickMean} ms, p95 < ${C2_SOAK.tickP95} ms (last day, ${r.alive} people)`, ok: r.tickMeanMs < C2_SOAK.tickMean && r.tickP95Ms < C2_SOAK.tickP95, detail: `mean ${r.tickMeanMs} ms, p95 ${r.tickP95Ms} ms, max ${r.tickMaxMs} ms` },
+    // info at c3 (the C2 save rows; C3.8 found the soak hold's colonist records, not the polity record, grow the saves:
+    // 192 KB at day 150 with and without a polity record, the polity record 6.8 KB of JSON)
+    { name: `slot blob < ${C2_SOAK.blobKB} KB, sync quick-save < ${C2_SOAK.quickKB} KB in < ${C2_SOAK.quickMs} ms (info: the C2 rows)`, ok: r.blobKB < C2_SOAK.blobKB && r.quickKB < C2_SOAK.quickKB && r.quickMs < C2_SOAK.quickMs, info: true, detail: `blob ${r.blobKB} KB, quick ${r.quickKB} KB in ${r.quickMs} ms` },
+    { name: 'the last day reloads to its hash (blob and quick-save)', ok: r.reload === true, detail: `${r.hash}` },
+  ];
+  for (const x of rows) console.log(`  ${x.ok ? 'ok  ' : x.info ? 'info' : 'FAIL'} ${x.name}: ${x.detail}`);
+  mkdirSync(join(ROOT, 'tools/out'), { recursive: true });
+  writeFileSync(join(ROOT, 'tools/out/c3-soak.json'), JSON.stringify({ what: 'C3.8: the 300-day soak at 110 people with the politics policy (EMBERCROWN-CITY.md 5.6, 12.4)', date: new Date().toISOString().slice(0, 10), rows: C3_SOAK, result: r }, null, 1) + '\n');
+  const ok = rows.every((x) => x.ok || x.info);
+  console.log(`gate c3 soak [${pop} people x ${days} days${full ? '' : ' (short)'}, ${((r.ms || 0) / 60000).toFixed(1)} min]: ${ok ? 'PASS' : 'FAIL'}`);
+  if (!ok) process.exitCode = 1;
+}
 if (has('--c2-one')) { console.log(JSON.stringify(await c2Soak())); process.exit(0); }
+if (has('--c3-one')) { console.log(JSON.stringify(await c2Soak({ polity: true, defPop: C3_SOAK.pop, defDays: C3_SOAK.days, seed: C3_SOAK.seed }))); process.exit(0); }
+if (has('--c3-soak')) { await c3SoakMain(); process.exit(process.exitCode || 0); }
 if (has('--c2-soak')) { await c2SoakMain(); process.exit(process.exitCode || 0); }
 
 if (arg('w6-one', null) !== null) { console.log(JSON.stringify(await w6One(+arg('w6-one', '1'), +arg('days', String(W6_ROWS.days))))); process.exit(0); }

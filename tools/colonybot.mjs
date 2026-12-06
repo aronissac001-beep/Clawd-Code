@@ -426,6 +426,35 @@ export async function makeTavernBot({ cap = TAV_BOT.cap } = {}) {
     },
   };
 }
+// ---- Stage C3 (EMBERCROWN-CITY.md 5, 12.4, C3.8): the politics policy ----------------------------------------------------
+// A careful player's answers to the circles, layered on any bot run through its onTick (commands through applyCommand,
+// once a game hour, after the tick). `ensure`: create the polity record on the first hour (what the POLITY switch's
+// migration does for a loaded hold; city/circles.js ensurePolity), so a bot hold founded by createColony has circles too.
+// Petitions (letters data.k 'plea'): grant the cheap ones that break no law (petitions.js cheap, breaksLaw: the Steward's
+// own test), refuse the costly ones; never promise. Unrest: a speech by the Speaker (or Thane) once the hold reaches the
+// slowdown band (POL_BOT.speechAt), when one may be given (unrest.js canSpeak). Deterministic (state only).
+export const POL_BOT = Object.freeze({ speechAt: 25 });
+export async function makePolityBot({ ensure = true } = {}) {
+  const [{ applyCommand }, CI, PT, UR, { TICKS_PER_HOUR }] = await Promise.all([import('../js/game/core/commands.js'), import('../js/game/city/circles.js'),
+    import('../js/game/city/petitions.js'), import('../js/game/city/unrest.js'), import('../js/game/core/time.js')]);
+  const X = { granted: 0, refused: 0, speeches: 0, failed: 0, log: [] };
+  const run = (s, cmd) => { const r = applyCommand(s, cmd, X.log); if (X.log.length > 64) X.log.splice(0, X.log.length - 64); if (!r.ok) X.failed++; return r.ok; };
+  return {
+    X,
+    onTick(s) {
+      if (s.tick % TICKS_PER_HOUR !== 0) return;
+      if (!CI.polityRec(s)) { if (!ensure) return; CI.ensurePolity(s); }
+      for (const l of (s.st.letters || []).slice()) {
+        if (!l.choices || !l.data || l.data.k !== 'plea' || l.data.pid === undefined) continue;
+        const p = PT.petitionById(s, l.data.pid);
+        const choice = p && !PT.breaksLaw(s, p) && PT.cheap(s, p) ? 0 : 2;
+        if (run(s, { t: 'letter', id: l.id, choice })) X[choice === 0 ? 'granted' : 'refused']++;
+      }
+      if (UR.holdUnrest(s) >= POL_BOT.speechAt && !UR.canSpeak(s) && run(s, { t: 'speech' })) X.speeches++;
+    },
+  };
+}
+
 /** The tavern counts of a hold (the T soak and the gate rows read them). */
 export function tavernCounts(s) {
   const t = (s.colony && s.colony.tav) || null;

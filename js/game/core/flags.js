@@ -67,6 +67,8 @@ export const SCALE2 = true;
 // s.colony.tav is absent); a hold with no tavern hall gets no record. A hold that keeps s.colony.tav keeps it, whatever this says.
 export const TAVERN = true;
 
-// POLITY: the circles, laws and unrest of the hold (EMBERCROWN-CITY.md 5, Stage C3, H31). Off until C3.8 flips it.
-// The C3.1 tables (js/data/city/circles.js, LAW_DATA in js/data/laws.js) are inert data; no rows are gated on it yet.
-export const POLITY = false;
+// POLITY: the circles, laws and unrest of the hold (EMBERCROWN-CITY.md 5, Stage C3, H31). On since C3.8 (the c3 gate, which
+// re-baselined the legacy hashes to tools/out/baseline-c3.json). Opens the Council views (js/ui/councilui.js polUi) and the
+// 'polity' sub-record migration (core/state.js runSubMigrations: city/circles.js ensurePolity on load) and a new hold's record
+// (js/main.js newColony). The sim reads s.colony.polity, never this flag: a hold that keeps the record keeps it (G31).
+export const POLITY = true;
