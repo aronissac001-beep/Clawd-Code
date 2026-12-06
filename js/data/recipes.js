@@ -469,6 +469,20 @@ export const DATA = {
       skill: 'smithing', work: 40, minSkill: 2, quality: true, tech: 'bloomery', xp: 400, stage: '2' },
     { id: 'blow_goblet', name: 'Glass goblet', bench: ['glassworks'], in: [{ k: 'glass', n: 2 }], out: [{ k: 'goblet', n: 1 }], gate: 'TAVERN',
       skill: 'woodcraft', work: 40, minSkill: 2, quality: true, tech: 'glassblowing', xp: 400, stage: '2' },
+    // ---- C4.1 (EMBERCROWN-CITY.md 8.2, 8.3, append only): the Crown era's chains. The mint strikes coins (an ingot of silver
+    // is worth 40 coins, of gold 80; the mint keeps a share for the work), the lime kiln burns quicklime, the crucible
+    // furnace makes crucible steel (metallurgy tier 4). Each starts from raw goods the hold already has. ----
+    { id: 'strike_silver', name: 'Silver coins', bench: ['mint'], in: [{ k: 'ingot', mat: 'silver', n: 1 }], out: [{ k: 'coins', n: 30 }],
+      skill: 'smithing', work: 60, minSkill: 4, quality: false, tech: 'coinage', xp: 600, stage: '2', text: 'One silver ingot, thirty coins.' },
+    { id: 'strike_gold', name: 'Gold coins', bench: ['mint'], in: [{ k: 'ingot', mat: 'gold', n: 1 }], out: [{ k: 'coins', n: 60 }],
+      skill: 'smithing', work: 60, minSkill: 6, quality: false, tech: 'coinage', xp: 600, stage: '2', text: 'One gold ingot, sixty coins.' },
+    { id: 'burn_lime', name: 'Quicklime', bench: ['limekiln'], in: [{ k: 'stone', mat: 'limestone', n: 2 }, { cat: 'fuel', n: 1 }], out: [{ k: 'lime', n: 10 }],
+      skill: 'masonry', work: 60, minSkill: 0, quality: false, tech: 'lime', xp: 400, stage: '2', text: 'Two limestone and a little fuel.' },
+    { id: 'burn_lime_chalk', name: 'Quicklime from chalk', bench: ['limekiln'], in: [{ k: 'stone', mat: 'chalk', n: 2 }, { cat: 'fuel', n: 1 }], out: [{ k: 'lime', n: 10 }],
+      skill: 'masonry', work: 50, minSkill: 0, quality: false, tech: 'lime', xp: 400, stage: '2', text: 'Two chalk and a little fuel.' },
+    { id: 'make_cruciblesteel', name: 'Crucible steel', bench: ['cruciblefurnace'], in: [{ k: 'ingot', mat: 'steel', n: 4 }, { k: 'clay', n: 2 }, { k: 'charcoal', n: 4 }],
+      out: [{ k: 'ingot', n: 3, mat: 'cruciblesteel' }], skill: 'smithing', work: 160, minSkill: 10, quality: false, tech: 'crucible', xp: 1600, stage: '2',
+      text: 'Four steel ingots, sealed in clay with charcoal, become three of crucible steel.' },
   ],
 };
 

@@ -332,6 +332,9 @@ export const DATA = {
       text: 'A glazed clay mug: a step finer than wood.' },
     { id: 'goblet', name: 'Goblet', cat: 'parts', stack: 10, mass: 1, value: 30, tags: ['component'], art: 'gold', gate: 'TAVERN',
       text: 'A stemmed cup of metal or glass. A fine one is remembered by whoever drinks from it.' },
+    // ---- C4.1 (EMBERCROWN-CITY.md 8.2 Lime mortar, appended): the lime kiln's quicklime, a component of mortared walls. Its
+    // leaf (parts) is one no trader or caravan sells, so no stock roll changes. ----
+    { id: 'lime', name: 'Quicklime', cat: 'parts', stack: 75, mass: 1, value: 6, tags: ['component'], art: 'stone', text: 'Limestone or chalk burnt in a lime kiln: the binding of mortared walls.' },
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,

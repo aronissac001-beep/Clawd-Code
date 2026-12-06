@@ -105,13 +105,37 @@ export const DATA = {
       flags: ['flammable'], art: 'table', stage: '2', gate: 'TAVERN', text: 'Used cups come back here to be washed. A tavern serves only from clean ones.' },
     { id: 'dancefloor', name: 'Dance floor', cat: 'civic', kind: 'zone', size: [3, 3], band: 'hamlet', tech: 'brewing', beauty: 1, art: 'overlay.growzone', stage: '2',
       gate: 'TAVERN', text: 'A clear marked floor, three by three. With a musician playing, a dance can be performed here.' },
+    // ---- C4.1 (EMBERCROWN-CITY.md 8.2, append only): the Crown era's civic rows. Systems read them by id: the mint and the
+    // treasury (K trade.js, C4.4), the court bench and the court room (K justice.js, M laws), the guild table, the apprentice
+    // bench and the guildhall room (M circles.js: a guildhall counts double for its guild, C4.4), the bathhouse (B air.js and
+    // F health.js, C4.3). Icons stand in as art until D registers struct.<id> (C4.5). ----
+    { id: 'mint', name: 'Mint', cat: 'civic', kind: 'construct', size: [2, 2], cost: { block: 40, 'ingot:iron': 20 }, work: 300, hp: 800, band: 'hold', tech: 'coinage',
+      heat: 40, workbench: { workType: 'smith' }, art: 'gold', stage: '2', text: 'Silver and gold ingots are struck into coins here.' },
+    { id: 'treasury', name: 'Treasury chest', cat: 'civic', kind: 'construct', size: [1, 1], cost: { block: 20, 'ingot:iron': 10 }, work: 90, hp: 900, band: 'hold', tech: 'coinage',
+      flags: ['storage'], store: { stacks: 6, cats: ['coins'], theftPct: 400 }, art: 'lock', stage: '2',
+      text: 'The hold\'s coin: six stacks of coins, and thieves need four times as long to open it.' },
+    { id: 'courtbench', name: 'Judge\'s bench', cat: 'civic', kind: 'construct', size: [3, 1], cost: { wood: 40, block: 20 }, work: 180, hp: 400, band: 'hold', tech: 'lawcodes',
+      beauty: 2, flags: ['flammable'], art: 'crown', stage: '2', text: 'A raised bench where cases are heard under the written law. A room with one is a court hall.' },
+    { id: 'guildtable', name: 'Guild table', cat: 'civic', kind: 'construct', size: [3, 1], cost: { wood: 30, block: 20, 'ingot:bronze': 4 }, work: 180, hp: 400, band: 'hold',
+      tech: 'guildcharters', beauty: 2, flags: ['flammable'], art: 'table', stage: '2',
+      text: 'The long table where a guild keeps its charter and its rolls. A room with one is a guildhall; a finer room is a higher tier.' },
+    { id: 'apprenticebench', name: 'Apprentice bench', cat: 'civic', kind: 'construct', size: [2, 1], cost: { wood: 20, 'ingot:iron': 4 }, work: 90, hp: 200, band: 'hold',
+      tech: 'guildcharters', flags: ['flammable'], art: 'hammer', stage: '2', text: 'Where a guild sets its apprentices to the trade beside a master.' },
+    { id: 'bathhouse', name: 'Bathhouse', cat: 'civic', kind: 'construct', size: [3, 3], cost: { block: 80, lime: 10 }, work: 480, hp: 1200, band: 'hold', tech: 'sanitation',
+      heat: 40, beauty: 3, flags: ['bath'], art: 'house', stage: '2',
+      text: 'Heated pools fed with clean water: people wash here, and less sickness spreads in the hold.' },
   ],
   // W6.3 room roles (EMBERCROWN-WORLD.md 5 row 14; B js/game/world/rooms.js matches them by `order` with the roles of
   // rooms.js). They name only W6.3 structures, so no older room changes role.
   room: [
-    { id: 'bath', name: 'Bathhouse', order: 56, match: { any: ['bathpool'] }, thoughts: [-2, 0, 2, 3, 5, 7],
+    { id: 'bath', name: 'Bathhouse', order: 56, match: { any: ['bathpool', 'bathhouse'] }, thoughts: [-2, 0, 2, 3, 5, 7],
       text: 'A bathing pool: a warm soak for all, and the damp skin of some peoples stays wet here.' },
     { id: 'music', name: 'Music hall', order: 88, match: { any: ['musicstand'] }, thoughts: [-2, 0, 2, 3, 5, 7],
       text: 'A music stand and room to play.' },
+    // C4.1 (EMBERCROWN-CITY.md 8.2): the Crown era's rooms. They name only C4.1 structures, so no older room changes role.
+    { id: 'court', name: 'Court hall', order: 66, match: { any: ['courtbench'] }, thoughts: [-2, 0, 1, 2, 3, 5],
+      text: 'A judge\'s bench and room for the hold to hear its cases.' },
+    { id: 'guildhall', name: 'Guildhall', order: 67, match: { any: ['guildtable'] }, thoughts: [-2, 0, 2, 3, 5, 7],
+      text: 'A guild table and its rolls: the seat of a chartered guild.' },
   ],
 };

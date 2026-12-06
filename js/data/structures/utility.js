@@ -80,5 +80,32 @@ export const DATA = {
     { id: 'lightningrod', name: 'Lightning rod', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 10, block: 4 }, work: 90, hp: 300, band: 'hamlet',
       tech: 'smithing', needs: ['openSky'], flags: ['rod'], art: 'wx.storm', stage: '2',
       text: 'A tall iron rod grounded in the rock: lightning within 8 tiles strikes it, and nothing burns.' },
+    // ---- C4.1 (EMBERCROWN-CITY.md 8.2, 8.3, append only): the Crown era's works. Systems read them by id: the aqueduct span,
+    // cistern, channel gate, ditch and sluice (B fluids.js and plants.js, C4.2), the cesspit and sewer (B air.js, C4.3), the
+    // crucible furnace, lime kiln and mortared wall (E bills.js, D art, C4.5). The channel gate and the sluice carry the
+    // floodgate flag, so fluids.js already holds water at them until a lever opens them. The mortared wall comes after
+    // walls.js in file order, so a stamp's wall (the first wall row) is unchanged. Icons stand in as art until D registers
+    // struct.<id> (C4.5). ----
+    { id: 'aqueduct', name: 'Aqueduct span', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 10, lime: 2 }, work: 120, hp: 800, band: 'hold', tech: 'aqueducts',
+      art: 'pillar', stage: '2', text: 'A stone channel on arches: water runs along it across a gap, where it would otherwise fall.' },
+    { id: 'cistern', name: 'Cistern', cat: 'utility', kind: 'construct', size: [2, 2], cost: { block: 40, lime: 6 }, work: 240, hp: 1000, band: 'hold', tech: 'aqueducts',
+      art: 'stone', stage: '2', text: 'A lined stone tank: it holds the water an aqueduct brings, for wells and the bathhouse.' },
+    { id: 'channelgate', name: 'Channel gate', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 6, 'ingot:iron': 4 }, work: 60, hp: 600, band: 'hold', tech: 'aqueducts',
+      flags: ['lockable', 'floodgate'], art: 'gate', stage: '2', text: 'An iron gate across a water channel: it holds the water back until a lever opens it.' },
+    { id: 'ditch', name: 'Irrigation ditch', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 2 }, work: 45, hp: 200, band: 'hold', tech: 'irrigation',
+      art: 'hoe', stage: '2', text: 'A shallow stone-lined ditch. A field within 3 tiles of a wet one yields a fifth more and does not wither in a drought.' },
+    { id: 'sluice', name: 'Sluice', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 10, 'ingot:iron': 2 }, work: 45, hp: 300, band: 'hold', tech: 'irrigation',
+      flags: ['lockable', 'floodgate', 'flammable'], art: 'gate', stage: '2', text: 'A wooden board in a ditch: it lets water into the ditches below it, or shuts them off.' },
+    { id: 'cesspit', name: 'Cesspit', cat: 'utility', kind: 'construct', size: [2, 2], cost: { block: 20 }, work: 180, hp: 500, band: 'hold', tech: 'sanitation',
+      beauty: -2, art: 'trash', stage: '2', text: 'A covered pit for the hold\'s waste, away from the water and the beds.' },
+    { id: 'sewer', name: 'Sewer channel', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 4, lime: 1 }, work: 60, hp: 600, band: 'hold', tech: 'sanitation',
+      art: 'floor', stage: '2', text: 'A covered stone channel that carries waste away: foul air clears around it.' },
+    { id: 'cruciblefurnace', name: 'Crucible furnace', cat: 'utility', kind: 'construct', size: [2, 2], cost: { brick: 60, block: 20, 'ingot:steel': 10 }, work: 360, hp: 900,
+      band: 'hold', tech: 'crucible', heat: 140, workbench: { workType: 'smith' }, art: 'flame', stage: '2',
+      text: 'Steel sealed in clay pots with charcoal and fired for a day: it comes out as crucible steel.' },
+    { id: 'limekiln', name: 'Lime kiln', cat: 'utility', kind: 'construct', size: [2, 2], cost: { block: 40, brick: 20 }, work: 180, hp: 600, band: 'hold', tech: 'lime',
+      heat: 60, workbench: { workType: 'craft' }, art: 'flame', stage: '2', text: 'Burns limestone or chalk to quicklime for mortar.' },
+    { id: 'mortarwall', name: 'Mortared wall', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 5, lime: 1 }, work: 30, hp: 450, band: 'hold', tech: 'lime',
+      flags: ['wall', 'support'], art: 'wall', stage: '2', text: 'Stone blocks set in lime mortar: half again as strong as a plain wall of the same stone.' },
   ],
 };
