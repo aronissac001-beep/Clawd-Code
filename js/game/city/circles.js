@@ -30,6 +30,7 @@ import { lifeStage } from '../people/family.js';
 import { pairKey } from '../people/social.js';
 import { hasTech } from '../colony/research.js';
 import { roomInfo } from '../world/rooms.js';
+import { registerSubMigration } from '../core/state.js';
 
 export const POLITY_V = 1;
 export const DAY_HOUR = 2;
@@ -63,6 +64,8 @@ export function ensurePolity(s) {
   if (!r.seats || typeof r.seats !== 'object') r.seats = {};
   return r;
 }
+// C3.8: an old hold gains its polity record on load once POLITY is on
+registerSubMigration('polity', (s) => { if (!s.colony || s.colony.polity) return false; ensurePolity(s); return true; }, { flag: 'POLITY', order: 60 });
 
 // ---- rows ------------------------------------------------------------------------------------------------------
 let ROWS = null, ROWS_KEY = null;

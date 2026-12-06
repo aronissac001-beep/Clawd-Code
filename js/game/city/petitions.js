@@ -381,7 +381,8 @@ export function petitionsDay(s) {
   for (const p of pet.list.slice()) if (!circleById(s, p.c)) pet.list.splice(pet.list.indexOf(p), 1);
   judge(s, pet, day);
   // waiting costs standing (a heard letter still unanswered does not)
-  for (const p of pet.list) if (p.st === 'wait') addStanding(s, p.c, -(RULES.waitCost | 0));
+  const every = RULES.waitEvery | 0 || 1;
+  for (const p of pet.list) if (p.st === 'wait' && day > p.ask && (day - p.ask) % every === 0) addStanding(s, p.c, -(RULES.waitCost | 0));
   // raise: one demand at a time, at most one a season, none in the season the circle formed
   const busy = new Set(pet.list.map((p) => p.c));
   for (const c of circlesOf(s)) {

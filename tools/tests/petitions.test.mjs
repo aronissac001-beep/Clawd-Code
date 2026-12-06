@@ -197,7 +197,7 @@ test('Steward mode never grants a law-breaking demand (every demand row, under e
   const fst = C.circleById(s, 'forgebond').st;
   at(s, 3); PT.petitionsDay(s);
   assert.equal(PT.petitionById(s, p.id), null, 'refused');
-  assert.equal(C.circleById(s, 'forgebond').st, Math.max(-100, fst - 1 - p.w), 'a day waiting (1), then refused (weight)');
+  assert.equal(C.circleById(s, 'forgebond').st, Math.max(-100, fst - p.w), 'one day waiting is free (waitEvery 5), then refused (weight)');
   assert.equal((s.st.letters || []).filter((l) => l.data && l.data.k === 'plea').length, before, 'no new petition letter');
   assert.ok(PT.petitionsOf(s).every((x) => x.st !== 'heard'), 'no petition waits on a letter');
 });
@@ -227,5 +227,5 @@ test('a petition letter: Grant in one answer; a lapsed letter takes the Steward\
   s.tick = lq.until;
   assert.equal(answer(s, lq, lq.deflt), null);
   assert.equal(PT.petitionById(s, q.id), null);
-  assert.equal(C.circleById(s, 'forgebond').st, Math.max(-100, fst - 1 - q.w), 'a day waiting, then the Steward refused it');
+  assert.equal(C.circleById(s, 'forgebond').st, Math.max(-100, fst - q.w), 'one day waiting is free (waitEvery 5), then the Steward refused it');
 });

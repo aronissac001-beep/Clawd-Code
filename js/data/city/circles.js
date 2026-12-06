@@ -63,7 +63,8 @@ export const RULES = Object.freeze({
   driftPct: 10,                  // standing drifts this share toward 0 each season
   petitionBelow: 20,             // a circle with standing below this raises a demand
   petitionsPerSeason: 3,         // petitions heard a season; the rest wait
-  waitCost: 1,                   // standing lost each day a petition waits unheard
+  waitCost: 1,                   // standing lost every waitEvery days a petition waits unheard
+  waitEvery: 5,
   promiseBreakMult: 2,           // a broken promise costs this many times a refusal
   moodMax: 3,                    // stack cap of circle_content / circle_aggrieved
   mootAdults: 30, mootAdultsDistrict: 6,
