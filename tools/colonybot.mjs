@@ -455,6 +455,32 @@ export async function makePolityBot({ ensure = true } = {}) {
   };
 }
 
+// ---- C4.7: the Crown research policy (EMBERCROWN-CITY.md 8.2, 12.5) ------------------------------------------------------
+// Once the Crown era opens (the Hold tier, research.js eraOpen), the next unknown Crown tech in CROWN_ORDER (cheap and civic
+// first) takes the bench's study, hourly; switching keeps what was put in (startResearch). Not played by the legacy seeds
+// (C4.7 is no re-baseline); the c4 gate's Crown research row plays it (tools/gate.mjs --c4-crown).
+export const CROWN_ORDER = Object.freeze(['lime', 'irrigation', 'guildcharters', 'lawcodes', 'sanitation', 'coinage', 'aqueducts', 'crucible']);
+export async function makeCrownBot({ order = CROWN_ORDER } = {}) {
+  const [{ applyCommand }, RS, { TICKS_PER_HOUR }] = await Promise.all([import('../js/game/core/commands.js'), import('../js/game/colony/research.js'), import('../js/game/core/time.js')]);
+  const X = { openTick: null, started: 0, failed: 0, learned: {}, log: [] };
+  return {
+    X,
+    known: (s) => order.filter((id) => RS.hasTech(s, id)),
+    onTick(s) {
+      if (s.tick % TICKS_PER_HOUR !== 0 || !RS.eraOpen(s, 'crown')) return;
+      if (X.openTick === null) X.openTick = s.tick;
+      for (const id of order) if (X.learned[id] === undefined && RS.hasTech(s, id)) X.learned[id] = s.tick;
+      const r = s.colony.research;
+      if (r.cur && order.includes(r.cur)) return;
+      const next = order.find((id) => !RS.hasTech(s, id));
+      if (!next) return;
+      const res = applyCommand(s, { t: 'research', tech: next }, X.log);
+      if (X.log.length > 64) X.log.splice(0, X.log.length - 64);
+      if (res.ok) X.started++; else X.failed++;
+    },
+  };
+}
+
 /** The tavern counts of a hold (the T soak and the gate rows read them). */
 export function tavernCounts(s) {
   const t = (s.colony && s.colony.tav) || null;

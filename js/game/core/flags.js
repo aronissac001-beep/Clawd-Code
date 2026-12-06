@@ -72,3 +72,10 @@ export const TAVERN = true;
 // 'polity' sub-record migration (core/state.js runSubMigrations: city/circles.js ensurePolity on load) and a new hold's record
 // (js/main.js newColony). The sim reads s.colony.polity, never this flag: a hold that keeps the record keeps it (G31).
 export const POLITY = true;
+
+// ERAS2: the Crown era (EMBERCROWN-CITY.md 8.1-8.3, 8.6, Stage C4, H31). On since C4.7 (the c4 gate; no re-baseline: the legacy
+// row pins it off, and the c4 row continues the save fixtures with it on). Opens the Crown era on the Research tab
+// (js/ui/researchui.js), the Reach overlay (js/ui/overlays.js) and the loader's 'treasury', 'lawcodes' and 'reach' sub-record
+// migrations (core/state.js runSubMigrations: colony/trade.js ensureTreasury, city/laws.js ensureCodes, people/mood.js
+// ensureReach). The sim reads s.colony.treasury, the book's v and s.colony.reach, never this flag: a hold that keeps a record keeps it (G31).
+export const ERAS2 = true;

@@ -64,6 +64,8 @@ const detScenes = atLeast('z1') ? 'slice,bot,raid,raid2,fortress' : atLeast('2')
 const OUT = 'tools/out/colonybot';
 const v2Days = quick ? 30 : 100;
 const botDays = atLeast('1b') ? 10 : 5;
+// C4.7 oracle (EMBERCROWN-CITY.md 12.5): bot v4 with the Crown research policy knows >= 4 Crown techs by day 200 on seed 3
+const C4_ROWS = Object.freeze({ seed: 3, days: 200, crown: 4 });
 const CHECKS = [
   { name: 'Imports', starts: '0', file: 'tools/check-imports.mjs', args: ['--quiet'] },
   // (about 34 min alone since W6.2: the chains oracle plays bot v4 120 days; the 30 min default cut the row off)
@@ -253,6 +255,16 @@ const CHECKS = [
   { name: 'POLITY on (C3.8)', starts: 'c3', fn: () => flagRow('POLITY', 'inner politics: circles, petitions, the law book, the Moot and the Speaker, unrest', 'A flips it in C3.8') },
   { name: 'Phone UI (Council, petitions, laws, the Moot, C3.7)', starts: 'c3', file: 'tools/ui-phone.mjs', args: ['--flows=council', `--browser=${browser}`], browser: true },
   { name: `C3 soak (${quick ? '110 people x 30 days, short' : '110 people x 300 days'}, politics policy)`, starts: 'c3', file: 'tools/gate.mjs', args: ['--c3-soak', `--days=${quick ? 30 : 300}`], bg: true, timeout: 7200000 },
+  // Stage C4 gate (EMBERCROWN-CITY.md 8.1-8.3, 8.6, 12.5, C4.7): ERAS2 is on (js/game/core/flags.js): the Crown era on the Research
+  // tab, the Reach overlay, and the loader's 'treasury', 'lawcodes' and 'reach' sub-record migrations. The C4 unit tests (research,
+  // aqueduct, fluids, air, sanitation, coin, chains, reach) run in the Unit tests row and the art in the contact sheet row; here the
+  // flag, the old saves under ERAS2 (every legacy fixture continued 2 days with the migrations: records made once, state valid,
+  // a reload at +1 h keeps the 2-day hash), the research flows, and the oracle: bot v4 with the Crown research policy
+  // (colonybot.mjs makeCrownBot) knows 4 Crown techs by day 200 on seed 3. No re-baseline: the legacy row pins ERAS2 off.
+  { name: 'ERAS2 on (C4.7)', starts: 'c4', fn: () => flagRow('ERAS2', 'the Crown era: eight techs, the treasury, law codes, service reach', 'A flips it in C4.7') },
+  { name: 'Old saves under ERAS2 (legacy fixtures, C4.7)', starts: 'c4', file: 'tools/gate.mjs', args: ['--c4-saves'], timeout: 1800000 },
+  { name: 'Phone UI (Research by era, C4.6; the Reach overlay runs in the W5.8 overlays row)', starts: 'c4', file: 'tools/ui-phone.mjs', args: ['--flows=research', `--browser=${browser}`], browser: true },
+  { name: `Crown research (bot v4 + Crown policy, seed ${C4_ROWS.seed} x ${quick ? 60 : C4_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c4', file: 'tools/gate.mjs', args: ['--c4-crown', `--days=${quick ? 60 : C4_ROWS.days}`], bg: true, timeout: 7200000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -359,7 +371,7 @@ const legacyFixtures = () => (atLeast('t') ? W0_FIXTURES.concat(W7_FIXTURES, C2_
  * each load, as the bot that made it played with it (colonybot.mjs runBot4Realm, record on). Loaded, continued 1 game
  * hour (moods), 1 day and 2 days with no commands; the second run saves and reloads at +1 h.
  */
-async function continueFixture(bytes) {
+async function continueFixture(bytes, { eras2 = false } = {}) {
   const [{ installSim }, { stateHash, checkState, runSubMigrations }, { tick }, { saveBlob, loadBlob }, codec, { embeddedRealmOf }, { decodeRecord }] = await Promise.all([
     import('../js/game/core/setup.js'), import('../js/game/core/state.js'), import('../js/game/core/sim.js'), import('../js/game/save/colonysave.js'),
     import('../js/game/save/codec.js'), import('../js/game/save/realmstore.js'), import('../js/game/realm/record.js')]);
@@ -369,10 +381,12 @@ async function continueFixture(bytes) {
   const HOUR = 600, DAY = 14400;   // TICKS_PER_HOUR, TICKS_PER_DAY (js/game/core/time.js)
   // C1.9: from c1 each load also runs the flagged sub-record migrations (st.v 2, realm.tv 2 under ARRIVALS), as the game's
   // loader does (js/main.js continueColony: after the world record is in place); idempotent, so the reload at +1 h is too
+  // C4.7: ERAS2 is pinned off here (C4.7 is not a re-baseline, 12.1): the legacy row holds to baseline-c3.json, and the
+  // c4 row (--c4-saves) continues the same fixtures with eras2 on, as the game's loader does since the flip
   // C3.8: from c3 a loaded hold keeps a polity record (the 'polity' sub-record migration under POLITY; city/circles.js
   // ensurePolity, idempotent, run here too while the row is not registered, so the baseline does not depend on it)
   const CI = POLITY_OPEN() ? await import('../js/game/city/circles.js') : null;
-  const load = async (b) => { const s = await loadBlob(b); if (rec && s.realm) s.rt.realm = await decodeRecord(rec); if (ARRIVALS_OPEN()) runSubMigrations(s, POLITY_OPEN() ? { flags: { POLITY: true } } : {}); if (CI && !CI.polityRec(s)) CI.ensurePolity(s); return s; };
+  const load = async (b) => { const s = await loadBlob(b); if (rec && s.realm) s.rt.realm = await decodeRecord(rec); if (ARRIVALS_OPEN()) runSubMigrations(s, { flags: { ...(POLITY_OPEN() ? { POLITY: true } : {}), ERAS2: eras2 } }); if (CI && !CI.polityRec(s)) CI.ensurePolity(s); return s; };
   const run = async (reloadAtHour) => {
     let s = await load(bytes);
     const t0 = s.tick, hashAtLoad = stateHash(s), realm = !!(s.rt.realm && s.realm && (s.rt.realm.wid >>> 0) === (s.realm.wid >>> 0));
@@ -757,6 +771,58 @@ if (has('--c2-one')) { console.log(JSON.stringify(await c2Soak())); process.exit
 if (has('--c3-one')) { console.log(JSON.stringify(await c2Soak({ polity: true, defPop: C3_SOAK.pop, defDays: C3_SOAK.days, seed: C3_SOAK.seed }))); process.exit(0); }
 if (has('--c3-soak')) { await c3SoakMain(); process.exit(process.exitCode || 0); }
 if (has('--c2-soak')) { await c2SoakMain(); process.exit(process.exitCode || 0); }
+
+// ---- Stage C4 (EMBERCROWN-CITY.md 12.5, C4.7) ----------------------------------------------------------------------------
+// --c4-crown: the legacy seed's game (bot v4, the climate and the air, the tavern and politics policies) plus the Crown research
+// policy (colonybot.mjs makeCrownBot); oracle: >= C4_ROWS.crown Crown techs known by day C4_ROWS.days on seed C4_ROWS.seed
+async function c4Crown() {
+  if (!globalThis.location) globalThis.location = { search: PEOPLES_URL };
+  await openW5();
+  const days = +arg('days', String(C4_ROWS.days)), seed = +arg('seed', String(C4_ROWS.seed)), full = days >= C4_ROWS.days, t0 = Date.now();
+  const [{ runBot4 }, CB, RS] = await Promise.all([import('./lib/bot4.mjs'), import('./colonybot.mjs'), import('../js/game/colony/research.js')]);
+  const tb = await CB.makeTavernBot(), pb = await CB.makePolityBot(), cb = await CB.makeCrownBot();
+  let openDay = null, fourDay = null;
+  const r = await runBot4({ seed, days, onTick: (s) => { tb.onTick(s); pb.onTick(s); cb.onTick(s); },
+    onDay: (s, d) => { if (openDay === null && RS.eraOpen(s, 'crown')) openDay = d; if (fourDay === null && cb.known(s).length >= C4_ROWS.crown) fourDay = d; } });
+  const known = cb.known(r.s), errors = r.metrics.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
+  const ok = known.length >= C4_ROWS.crown && !errors.length;
+  const res = { seed, days, crownOpenDay: openDay, fourCrownDay: fourDay, known, tier: r.s.colony.tier, alive: r.metrics.colonists.alive, started: cb.X.started, failed: cb.X.failed, errors, ms: Date.now() - t0 };
+  if (full) writeFileSync(join(ROOT, 'tools/out/c4-crown.json'), JSON.stringify({ what: 'C4.7: bot v4 with the Crown research policy (EMBERCROWN-CITY.md 12.5)', date: new Date().toISOString().slice(0, 10), rows: C4_ROWS, result: res }, null, 1) + '\n');
+  console.log(JSON.stringify(res));
+  console.log(`gate c4 crown [seed ${seed} x ${days} days${full ? '' : ' (short)'}]: ${known.length} Crown techs (${known.join(', ') || 'none'}), era open day ${openDay ?? '-'}, 4th by day ${fourDay ?? '-'}: ${ok ? 'PASS' : full ? 'FAIL' : 'INFO'}`);
+  if (!ok && full) process.exitCode = 1;
+}
+// --c4-saves: every legacy fixture continued 2 days as the game loads it since the flip (the 'treasury', 'lawcodes' and 'reach'
+// sub-record migrations): the records are made, state valid at day 1, a reload at +1 h keeps the 2-day hash, and a second load
+// runs no ERAS2 migration again (idempotent)
+async function c4Saves() {
+  if (!globalThis.location) globalThis.location = { search: PEOPLES_URL };
+  await openW5();
+  // the sim and the city modules first: each registers its sub-record migrations at import, as js/main.js has them before a load
+  await Promise.all([import('../js/game/core/sim.js'), import('../js/game/city/index.js'), import('../js/game/colony/trade.js'), import('../js/game/people/mood.js'), import('../js/game/city/laws.js')]);
+  const [{ loadBlob }, { runSubMigrations }] = await Promise.all([import('../js/game/save/colonysave.js'), import('../js/game/core/state.js')]);
+  const bad = [], lines = [];
+  for (const n of W7_FIXTURES.concat(C2_FIXTURES, T_FIXTURES)) {
+    const f = join(ROOT, 'tools/fixtures', `${n}.ecsave`);
+    if (!existsSync(f)) { bad.push(`${n}: fixture missing`); continue; }
+    const b = new Uint8Array(readFileSync(f));
+    const s = await loadBlob(b);
+    const first = runSubMigrations(s, { flags: { POLITY: true, ERAS2: true } }), again = runSubMigrations(s, { flags: { POLITY: true, ERAS2: true } });
+    const made = ['treasury', 'reach'].filter((k) => s.colony && s.colony[k]);
+    if (!made.includes('treasury') || !made.includes('reach')) bad.push(`${n}: records after load ${made.join(',') || 'none'}`);
+    if (again.some((x) => ['treasury', 'lawcodes', 'reach'].includes(x))) bad.push(`${n}: a second load runs ${again.join(',')}`);
+    const c = await continueFixture(b, { eras2: true });
+    if (!c.checks.stateValidAtDay) bad.push(`${n}: state invalid at day 1: ${c.checks.errs.join('; ')}`);
+    if (!c.checks.reloadAtHourSameDay2Hash) bad.push(`${n}: a reload at +1 h changes the 2-day hash`);
+    lines.push(`${n}: ran ${first.filter((x) => ['treasury', 'lawcodes', 'reach'].includes(x)).join(',') || '-'}; day2 ${c.day2.hash}`);
+  }
+  for (const l of lines) console.log(`  ${l}`);
+  for (const l of bad) console.log(`FAIL ${l}`);
+  console.log(`gate c4 old saves under ERAS2: ${bad.length ? `FAIL ${bad.length}` : `PASS ${lines.length} fixtures`}`);
+  if (bad.length) process.exitCode = 1;
+}
+if (has('--c4-crown')) { await c4Crown(); process.exit(process.exitCode || 0); }
+if (has('--c4-saves')) { await c4Saves(); process.exit(process.exitCode || 0); }
 
 if (arg('w6-one', null) !== null) { console.log(JSON.stringify(await w6One(+arg('w6-one', '1'), +arg('days', String(W6_ROWS.days))))); process.exit(0); }
 if (has('--w6-soak')) { await w6Soak(); process.exit(process.exitCode || 0); }
