@@ -9,9 +9,10 @@
 // Saved state (plain JSON on K's trade record, created by the first hourly step that needs it):
 //   s.colony.trade.dip = { v: 1, nid, next, off: [[civ, steps, tick, refuseRow]], siege: [civ], open: [Demand],
 //     last: [[civ, day]], hist: [[row, civ, day, met]] (last 16), oaths: [[civ, tick]], broken: [[civ, tick]] (last 16),
-//     offer: { civ, letter } | null, offered: [[civ, day]], away: [Levy] }
+//     offer: { civ, letter } | null, offered: [[civ, day]], away: [Levy],
+//     pacts, pseason }   (C6.2, created lazily by pacts.js: the pact ladder and tribute; see there)
 //   Demand = { id, row (DEMANDS index), civ, made (tick), until (tick | -1 while a levy letter waits), base, cnt,
-//              side ('n' | 'e' | 's' | 'w' | null), letter, colId }
+//              side ('n' | 'e' | 's' | 'w' | null), letter, colId, trib? ({ n, gw }: a tribute the hold owes, C6.2) }
 //   Levy   = { dem, civ, colId, back (tick), plain (the colonist, schema.toPlain) }
 //
 // Refusals (4.4): a civ refuses the goods of a REFUSE row whose axis it holds at sign x 2. checkTrade lists them
@@ -55,6 +56,7 @@ import { FL } from '../world/pass.js';
 import { isBurning } from '../world/fuel.js';
 import { sendLetter, onChoice, fillText } from '../threat/letters.js';
 import { scheduleIncident } from '../threat/storyteller.js';
+import { pactsHour } from './pacts.js';
 
 const D1 = TICKS_PER_DAY, H1 = TICKS_PER_HOUR;
 const HIST_MAX = 16;
@@ -66,7 +68,7 @@ export { ROW_OF as DEMAND_ROW };
 export const dipRec = (s) => (s && s.colony && s.colony.trade && s.colony.trade.dip) || null;
 /** Is diplomacy live in this hold (a realm record with history, and PEOPLES2 on or the record already made)? */
 export function dipOn(s) { return !!realmRec(s) && (!!dipRec(s) || peoples2()); }
-function ensureDip(s) {
+export function ensureDip(s) {
   const t = s.colony.trade;
   if (!t.dip) t.dip = { v: 1, nid: 1, next: dayOf(s.tick) + DEMAND_PACE.everyD, off: [], siege: [], open: [], last: [], hist: [], oaths: [], broken: [], offer: null, offered: [], away: [] };
   return t.dip;
@@ -294,8 +296,24 @@ export function makeDemand(s, rowIdx, civ) {
   d.letter = l2.id;
   return d;
 }
+/**
+ * A tribute the hold owes (C6.2, pacts.js each season): a recurring demand row of n coins, judged at its deadline like any
+ * demand (d.trib = { n, gw: [met, failed] }; row is the coin row so readers of DEMANDS see a coin demand). Returns it.
+ */
+export function makeTribute(s, civ, n, T) {
+  const R = realmRec(s);
+  if (!R || !R.tables.civs[civ] || !(n > 0)) return null;
+  const rec = ensureDip(s);
+  const d = { id: rec.nid++, row: ROW_OF.crown_tithe, civ, made: s.tick, until: s.tick + T.days * D1, base: 0, cnt: 0, side: null, letter: -1, colId: null, trib: { n, gw: [T.gw[0], T.gw[1]] } };
+  rec.open.push(d);
+  const what = fillText(TX.tribute || 'Pay the season\'s tribute of {n} coins.', { n });
+  const l = sendLetter(s, 'minor', { title: fillText(TX.demandTitle, { civ: civTitle(R, civ) }), text: fillText(TX.demand, { civ: Cap(civTitle(R, civ)), what, days: T.days }), data: { k: 'demand', dem: d.id, civ } });
+  d.letter = l.id;
+  return d;
+}
 /** Judge a demand's condition now (no change): true met, false failed. */
 export function demandMet(s, d) {
+  if (d.trib) return colonyCoins(s) >= d.trib.n;
   const row = DEMANDS[d.row];
   switch (row.cond) {
     case 'depth': return d.cnt === 0;
@@ -314,9 +332,9 @@ export function resolveDemand(s, d, met = demandMet(s, d)) {
   if (k < 0) return null;   // already resolved: exactly once
   rec.open.splice(k, 1);
   const R = realmRec(s), row = DEMANDS[d.row];
-  if (met && row.cond === 'goods') takeStock(s, { k: row.k }, row.n);
-  if (met && row.cond === 'coins') takeStock(s, { k: 'coins' }, demandAmount(s, row));
-  addGw(s, d.civ, met ? row.gw[0] : row.gw[1]);
+  if (met && row.cond === 'goods' && !d.trib) takeStock(s, { k: row.k }, row.n);
+  if (met && row.cond === 'coins') takeStock(s, { k: 'coins' }, d.trib ? d.trib.n : demandAmount(s, row));
+  addGw(s, d.civ, d.trib ? d.trib.gw[met ? 0 : 1] : met ? row.gw[0] : row.gw[1]);
   rec.hist.push([d.row, d.civ, dayOf(s.tick), met ? 1 : 0]); capList(rec.hist);
   const who = R ? civTitle(R, d.civ) : 'strangers';
   if (row.cond !== 'levy' || !met) sendLetter(s, 'minor', { title: met ? TX.metTitle : TX.failedTitle, text: fillText(met ? TX.met : TX.failed, { civ: Cap(who) }), data: { k: 'demandDone', dem: d.id, met } });
@@ -406,4 +424,5 @@ export function diplomacyHour(s) {
   if (rec.offer && !(s.st && (s.st.letters || []).some((l) => l.id === rec.offer.letter))) rec.offer = null;   // answered or dropped
   if (hr === DEMAND_PACE.hour && day >= rec.next) { rec.next = day + DEMAND_PACE.everyD; newDemand(s, R, rec, day); }
   if (hr === OATH.hour) offerOath(s, R, rec, day);
+  pactsHour(s);   // C6.2: a no-op unless the pacts record exists or PACTS is open
 }

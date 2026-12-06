@@ -31,6 +31,7 @@ import { installNews } from './news.js';
 import { installFestivals } from './festivals.js';
 // Stage T (docs/TAVERN.md): the tavern location (T.2), performances and works (T.3)
 import { installTavern } from './tavern.js';
+import { installExpeditions } from './expeditions.js';
 import './migrate-tav.js';   // registers the 'tav' sub-record migration (old taverns convert, T.6; flag TAVERN)
 import { performSystem } from '../people/perform.js';
 import { worksSeason } from './works.js';
@@ -73,6 +74,7 @@ export function installColony({ tiers = false, research = false, charters = fals
   if (deeds) reg('colony', 'deeds', deedsSystem, 150);
   if (chronicle) installChronicle();
   if (commands) { installResearchCommands(); installTradeCommands(); installCaravanCommands(); }
+  installExpeditions();   // C6.5: inert without s.colony.exped
   // Stage Z2 (after installPeople: justice wraps the smash toil and the urgent think hook)
   if (z2) {
     installOffices(); reg('colony', 'offices', officesSystem, 135);

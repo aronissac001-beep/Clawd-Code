@@ -14,7 +14,8 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'squad', 'alert', 'office', 'stockTarget', 'petition', 'births', 'laws', 'warden',
   'tavDefine', 'tavName', 'tavRule', 'tavPost', 'tavRoom', 'tavNight', 'request', // Stage T (docs/TAVERN.md 4.2; T.4)
   'arrivalSet', // v0.5.3: Settings > Threats (switches and caps)
-  'law', 'petitionSteward', 'quell', 'speech', 'bargain']; // City C3.3-C3.6 (5.3, 5.6, 5.7), C3.5 bargain
+  'law', 'petitionSteward', 'quell', 'speech', 'bargain', // City C3.3-C3.6 (5.3, 5.6, 5.7), C3.5 bargain
+  'expedition']; // City C6.5 (7.6)
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -77,6 +78,7 @@ const VALID = {
   tavNight: { loc: 1 },
   request: { visitorId: 3, button: 'resident' },
   arrivalSet: { key: 'sieges', on: false },
+  expedition: { kind: 'raid', site: 2, squad: 1 },
 };
 const INVALID = {
   designate: [{ kind: 'dig', rect: R, add: true }, { kind: 'mine', rect: { x0: 0, y0: 0, x1: 500, y1: 1 }, add: true }, { kind: 'mine', rect: R }],
@@ -130,6 +132,7 @@ const INVALID = {
   tavNight: [{ loc: 0 }],
   request: [{ visitorId: 3, button: 'maybe' }, { visitorId: -1, button: 'yes' }],
   arrivalSet: [{ key: 'hordes', on: false }, { key: 'sieges' }, { key: 'pop', n: 19 }, { key: 'pop', on: true }, { key: 'raids', on: true, n: 40 }],
+  expedition: [{ kind: 'Bad Kind' }, { kind: 1, squad: 0 }, { kind: 1, ids: [] }, { kind: -1 }],
 };
 
 test('every 13.3 command has a spec, and nothing else is a command', () => {
