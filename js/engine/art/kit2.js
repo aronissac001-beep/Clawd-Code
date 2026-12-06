@@ -14,6 +14,7 @@
 
 import { PAL, RAMP, dith } from './palette.js';
 import { board, block, boxOf, PARTS } from './kit.js';
+import { CITYSTYLE_PARTS, CITYSTYLE_TOP, CITYSTYLE_ARTS } from './citystyle.js';
 
 const P = PAL;
 const ramp = (o, fb = RAMP.wood) => o.r || fb;
@@ -746,6 +747,10 @@ export const TAVERN_PARTS = {
 };
 Object.assign(PARTS2, TAVERN_PARTS);
 Object.assign(TOP2, { tapkeg: 8, cuprack: 12, dancefloor: 0, tavsign: 16, vessels: 0, perform: 0 });
+// C5.4 (EMBERCROWN-CITY.md 6.3): the city style parts, 10 peoples x 6 parts (citystyle.js draws them by key)
+Object.assign(PARTS2, CITYSTYLE_PARTS);
+Object.assign(TOP2, CITYSTYLE_TOP);
+export { CITYSTYLE_ARTS };
 /** Stage T structure keys, [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
 export const TAVERN_ARTS = Object.freeze([['tapkeg', 'tapkeg', 'wood', 1, 1], ['cuprack', 'cuprack', 'wood', 1, 1], ['dancefloor', 'dancefloor', 'wood', 3, 3],
   ['tavsign', 'tavsign', 'wood', 1, 1]]);

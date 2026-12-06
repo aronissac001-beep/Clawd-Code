@@ -28,7 +28,7 @@ import { STONES, DEPOSITS } from '../../data/worldgen.js';
 import { DATA as MATERIALS } from '../../data/materials.js';
 import { PAL, STONE_RAMP, ORE_PX, rampOf } from './palette.js';
 import { TRACK_ARTS } from './vertical.js';
-import { CHAIN_ARTS, MONUMENT_ARTS, TAVERN_ARTS, TAVERN_ITEMS, PERFORM_POSES } from './kit2.js';
+import { CHAIN_ARTS, MONUMENT_ARTS, TAVERN_ARTS, TAVERN_ITEMS, PERFORM_POSES, CITYSTYLE_ARTS } from './kit2.js';
 import { W6_ARTS } from './kit.js';
 import { TREE_ARTS } from './trees.js';
 
@@ -168,6 +168,8 @@ for (const [id, base, tint, label] of [['road', 'cobbles', 'stone', 'Road'], ['b
 for (const [id, base, tint, w, h] of TAVERN_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 // W7.3: the Hold-tier monuments (kit2.js 'monument' base)
 for (const [id, base, tint, w, h] of MONUMENT_ARTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '3', label: id });
+// C5.4 (EMBERCROWN-CITY.md 6.3): city style keys citystyle.{people}.{part}, 10 peoples x 6 parts (kit2.js via citystyle.js)
+for (const [key, base, tint, w, h, people, part] of CITYSTYLE_ARTS) add(key, { kind: 'struct', base, props: [], tint, size: [w, h], stage: 'c5', label: `${people} ${part}` });
 
 // Items (stacks on the ground; drawn by the entity layer).
 add('item.wood', { kind: 'item', base: 'logs', tint: 'wood', label: 'Wood' });
