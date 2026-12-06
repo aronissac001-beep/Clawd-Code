@@ -121,7 +121,8 @@ test('C4.5 art: 0 undrawn keys - every C4.1 structure draws its own kit key (str
   const K2 = await import('../../js/engine/art/kit2.js');
   assert.deepEqual(I.missingParts(), []);
   const crown = new Set(['crucible', 'lime', 'aqueducts', 'irrigation', 'sanitation', 'coinage', 'lawcodes', 'guildcharters']);
-  const defs = C.all('structure').filter((d) => crown.has(d.tech) && d.kind !== 'zone');
+  // (C5.6: the C5.1 signature rows on Crown techs, open once CITYTYPE is on, draw their own art rows, not C4.1 kit keys)
+  const defs = C.all('structure').filter((d) => crown.has(d.tech) && d.kind !== 'zone' && !(d.tags || []).includes('sig'));
   assert.ok(defs.length >= 16, `${defs.length} Crown structures`);
   const undrawn = defs.filter((d) => { const m = K.artMeta('struct.' + d.id); return !m || m.kind !== 'struct' || !I.ALL_PARTS[m.base]; }).map((d) => d.id);
   assert.deepEqual(undrawn, []);

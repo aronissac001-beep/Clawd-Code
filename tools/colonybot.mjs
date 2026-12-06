@@ -481,6 +481,118 @@ export async function makeCrownBot({ order = CROWN_ORDER } = {}) {
   };
 }
 
+// ---- C5.6: the city building policy (EMBERCROWN-CITY.md 6.1, 6.2, 12.6) ---------------------------------------------------
+// A player who wants the hold to become one type: a type is never chosen (H20), so the bot does what such a player does.
+// Once a game day (CITY_BOT.hour) it: keeps a city record (`ensure`: what the CITYTYPE switch gives a new or loaded hold);
+// proposes the type's laws (city type rows' `laws`, the best positive option of each law, one law a day; the Moot or the
+// head decides as for any proposal; a change of government only while a Moot sits); from day CITY_BOT.studyDay studies
+// the type's signature techs (one at a time, switching the bench's study as a player would); and places the type's tagged structures from CITY_BUILD (one blueprint at a time, the
+// next once the last is built or gone; a row whose tech is unknown waits) on a free spot found by a ring search around the
+// hold's first campfire on its level. `target` null: only the record (the hold becomes what it becomes). Deterministic.
+export const CITY_BOT = Object.freeze({ hour: 8, ring: 26, tries: 60, studyDay: 60 });
+/** Per type: [structure id, how many] in build order (signature rows last: they wait on their tech). */
+export const CITY_BUILD = Object.freeze({
+  bulwark: [['tower', 6], ['arena', 1], ['platform', 4], ['tower', 12], ['wardkeep', 1]],
+  shrinehold: [['standingstone', 4], ['shrine', 4], ['altar_hearth', 1], ['totem', 4], ['temple', 2], ['pilgrimsrest', 1], ['hightemple', 1], ['standingstone', 10]],
+  chartertown: [['stage', 2], ['memorial', 4], ['charterstone', 1], ['courtbench', 1], ['moothall', 1], ['memorial', 8]],
+  fairstead: [['tradepost', 2], ['cartstop', 6], ['strongbox', 4], ['treasury', 2], ['countinghouse', 1], ['markethall', 1], ['tradepost', 4]],
+  breadhold: [['beehive', 6], ['planter', 8], ['coop', 2], ['barn', 1], ['granaryvault', 1]],
+  lanternhold: [['study', 8], ['scriptorium', 2], ['surveytable', 2], ['apothecary', 1], ['papermill', 1], ['observatory', 1], ['greatscriptorium', 1], ['study', 16]],
+  havenhold: [['stage', 1], ['memorial', 4], ['shrine', 2], ['hospice', 1], ['refugegate', 1], ['memorial', 10]],
+});
+/** The bot's type per seed in the c5 gate's types row and the legacy seeds (seed 4: none; the hold becomes what it becomes). */
+export const CITY_PLAN = Object.freeze({ 1: 'bulwark', 2: 'lanternhold', 3: 'bulwark', 4: null, 5: 'havenhold' });
+export async function makeCityBot({ target = null, ensure = true } = {}) {
+  const [{ applyCommand }, CT, LW, RS, { TICKS_PER_HOUR, TICKS_PER_DAY }, { def }, MT] = await Promise.all([import('../js/game/core/commands.js'), import('../js/game/city/citytype.js'),
+    import('../js/game/city/laws.js'), import('../js/game/colony/research.js'), import('../js/game/core/time.js'), import('../js/game/core/content.js'), import('../js/game/city/moot.js')]);
+  const X = { target, placed: 0, built: {}, laws: [], refused: 0, log: [], cur: null, k: 0, n: 0 };
+  const run = (s, cmd) => { const r = applyCommand(s, cmd, X.log); if (X.log.length > 64) X.log.splice(0, X.log.length - 64); if (!r.ok) X.refused++; return r; };
+  const row = target ? CT.typeRow(target) : null;
+  // the type's laws: per law id its best positive option, by weight (then data order)
+  const want = [];
+  if (row) {
+    const best = {};
+    for (const [k, w] of Object.entries(row.laws || {})) { const [l, o] = k.split(':'); if ((w | 0) > 0 && (!best[l] || w > best[l][1])) best[l] = [o, w | 0]; }
+    for (const l of Object.keys(best)) want.push([l, best[l][0], best[l][1]]);
+    want.sort((a, b) => b[2] - a[2]);
+  }
+  const plan = row ? (CITY_BUILD[target] || []).map(([id, n]) => [id, n]) : [];
+  const techOk = (s, id) => { const d = def('structure', id); return !!d && (!d.tech || RS.hasTech(s, d.tech)); };
+  function laws(s) {
+    for (const [l, o] of want) {
+      if (LW.lawOf(s, l) === o || LW.pendingOf(s, l) || LW.cooldownLeft(s, l) > 0 || LW.lawLocked(s, l)) continue;
+      if (LW.voteNeed(s, l) === 'twothirds' && !MT.mootSpeaks(s)) continue;   // a change of government waits for a sitting Moot
+      const r = run(s, { t: 'law', law: l, opt: o });
+      X.laws.push([Math.floor(s.tick / TICKS_PER_DAY), l, o, r.ok ? 1 : 0]);
+      if (X.laws.length > 40) X.laws.shift();
+      if (r.ok) return;   // one change a day; a refused one (no Moot, voted down) lets the next law try
+    }
+  }
+  // the type's signature techs (Hold era and Crown era rows this hold can see), studied once the bot's day CITY_BOT.studyDay passes
+  const sigTechs = row ? (row.signature || []).map((id) => def('structure', id)).filter((d) => d && d.tech).map((d) => d.tech) : [];
+  function study(s) {
+    if (Math.floor(s.tick / TICKS_PER_DAY) < CITY_BOT.studyDay) return;
+    const r = s.colony.research;
+    if (!r || (r.cur && sigTechs.includes(r.cur))) return;
+    for (const t of sigTechs) {
+      if (RS.hasTech(s, t)) continue;
+      const res = run(s, { t: 'research', tech: t });
+      if (res.ok) { X.study = (X.study | 0) + 1; return; }
+    }
+  }
+  function spot(s, id, z) {
+    const camp = s.bld.find((b) => b && b.st === 'done' && b.def === 'campfire') || s.bld.find((b) => b && b.st === 'done');
+    if (!camp) return null;
+    const cz = Number.isInteger(camp.z) ? camp.z : z;
+    let t = 0;
+    for (let r = 4; r <= CITY_BOT.ring; r += 2) {
+      for (let k = 0; k < 8 * r; k += 3) {
+        const side = Math.floor(k / (2 * r)), o = (k % (2 * r)) - r;
+        const x = camp.x + (side === 0 ? o : side === 1 ? r : side === 2 ? -o : -r), y = camp.y + (side === 0 ? -r : side === 1 ? o : side === 2 ? r : -o);
+        if (x < 1 || y < 1 || x >= s.w - 6 || y >= s.h - 6) continue;
+        if (++t > CITY_BOT.tries) return null;
+        const res = run(s, { t: 'place', def: id, x, y, z: cz, rot: 0 });
+        if (res.ok) return true;
+      }
+    }
+    return null;
+  }
+  function build(s) {
+    if (X.cur !== null) {
+      const b = s.bld.find((q) => q && q.id === X.cur);
+      if (b && b.st !== 'done') return;
+      X.cur = null;
+    }
+    while (X.k < plan.length) {
+      const [id, n] = plan[X.k];
+      const have = s.bld.filter((b) => b && b.def === id && b.st === 'done').length;
+      if (have >= n) { X.k++; continue; }
+      if (!techOk(s, id)) {   // waits on its tech: try the next row, come back tomorrow
+        const nx = plan.slice(X.k + 1).find(([j, m]) => techOk(s, j) && s.bld.filter((b) => b && b.def === j && b.st === 'done').length < m);
+        if (!nx) return;
+        return place(s, nx[0]);
+      }
+      return place(s, id);
+    }
+  }
+  function place(s, id) {
+    const n0 = s.bld.length;
+    if (!spot(s, id, 0)) return;
+    const b = s.bld.slice(n0).find((q) => q && q.def === id) || s.bld.filter((q) => q && q.def === id && q.st !== 'done').pop();
+    X.cur = b ? b.id : null;
+    X.placed++; X.built[id] = (X.built[id] | 0) + 1;
+  }
+  return {
+    X,
+    onTick(s) {
+      if (s.tick % TICKS_PER_DAY !== (CITY_BOT.hour * TICKS_PER_HOUR) % TICKS_PER_DAY) return;
+      if (!CT.cityRec(s)) { if (!ensure) return; CT.ensureCity(s); }
+      if (!row) return;
+      laws(s); study(s); build(s);
+    },
+  };
+}
+
 /** The tavern counts of a hold (the T soak and the gate rows read them). */
 export function tavernCounts(s) {
   const t = (s.colony && s.colony.tav) || null;

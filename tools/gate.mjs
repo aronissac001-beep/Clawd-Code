@@ -66,6 +66,9 @@ const v2Days = quick ? 30 : 100;
 const botDays = atLeast('1b') ? 10 : 5;
 // C4.7 oracle (EMBERCROWN-CITY.md 12.5): bot v4 with the Crown research policy knows >= 4 Crown techs by day 200 on seed 3
 const C4_ROWS = Object.freeze({ seed: 3, days: 200, crown: 4 });
+// C5.6 oracle (EMBERCROWN-CITY.md 12.6): bot v4 with the city building policy (colonybot.mjs CITY_PLAN) on seeds 1-5 reaches
+// at least 3 different primary types by day 300
+const C5_ROWS = Object.freeze({ seeds: '1-5', days: 300, types: 3 });
 const CHECKS = [
   { name: 'Imports', starts: '0', file: 'tools/check-imports.mjs', args: ['--quiet'] },
   // (about 34 min alone since W6.2: the chains oracle plays bot v4 120 days; the 30 min default cut the row off)
@@ -265,6 +268,18 @@ const CHECKS = [
   { name: 'Old saves under ERAS2 (legacy fixtures, C4.7)', starts: 'c4', file: 'tools/gate.mjs', args: ['--c4-saves'], timeout: 1800000 },
   { name: 'Phone UI (Research by era, C4.6; the Reach overlay runs in the W5.8 overlays row)', starts: 'c4', file: 'tools/ui-phone.mjs', args: ['--flows=research', `--browser=${browser}`], browser: true },
   { name: `Crown research (bot v4 + Crown policy, seed ${C4_ROWS.seed} x ${quick ? 60 : C4_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c4', file: 'tools/gate.mjs', args: ['--c4-crown', `--days=${quick ? 60 : C4_ROWS.days}`], bg: true, timeout: 7200000 },
+  // Stage C5 gate (EMBERCROWN-CITY.md 6, 12.6, C5.6): CITYTYPE is on (js/game/core/flags.js): the signature structures, the
+  // Character tab, the 'city' sub-record migration (city/citytype.js ensureCity on load) and a new hold's city record
+  // (js/main.js newColony). The C5 unit tests (citytype, citymods, arrivals) run in the Unit tests row and the city styles in
+  // the contact sheet row; here the flag, the old saves under CITYTYPE (every legacy fixture continued 2 days with the
+  // migration: the record made once, state valid, a reload at +1 h keeps the 2-day hash), the Character flows, and the
+  // oracle: bot v4 with the city building policy (colonybot.mjs makeCityBot, CITY_PLAN) reaches >= 3 different primary
+  // types over seeds 1-5 by day 300. C5.6 re-baselines the legacy hashes (baseline-c5.json): from c5 the seeds keep a city
+  // record and play the city policy, and every continued fixture gains its city record on load.
+  { name: 'CITYTYPE on (C5.6)', starts: 'c5', fn: () => flagRow('CITYTYPE', 'city types: scoring, bonuses, signature structures, the Character tab', 'A flips it in C5.6') },
+  { name: 'Old saves under CITYTYPE (legacy fixtures, C5.6)', starts: 'c5', file: 'tools/gate.mjs', args: ['--c5-saves'], timeout: 1800000 },
+  { name: 'Phone UI (Character tab, C5.5)', starts: 'c5', file: 'tools/ui-phone.mjs', args: ['--flows=character', `--browser=${browser}`], browser: true },
+  { name: `City types (bot v4 + city policy, seeds ${quick ? '1-3' : C5_ROWS.seeds} x ${quick ? 60 : C5_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c5', file: 'tools/gate.mjs', args: ['--c5-types', `--seeds=${quick ? '1-3' : C5_ROWS.seeds}`, `--days=${quick ? 60 : C5_ROWS.days}`, '--jobs=3'], bg: true, timeout: 9000000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -386,7 +401,7 @@ async function continueFixture(bytes, { eras2 = false } = {}) {
   // C3.8: from c3 a loaded hold keeps a polity record (the 'polity' sub-record migration under POLITY; city/circles.js
   // ensurePolity, idempotent, run here too while the row is not registered, so the baseline does not depend on it)
   const CI = POLITY_OPEN() ? await import('../js/game/city/circles.js') : null;
-  const load = async (b) => { const s = await loadBlob(b); if (rec && s.realm) s.rt.realm = await decodeRecord(rec); if (ARRIVALS_OPEN()) runSubMigrations(s, { flags: { ...(POLITY_OPEN() ? { POLITY: true } : {}), ERAS2: eras2 } }); if (CI && !CI.polityRec(s)) CI.ensurePolity(s); return s; };
+  const load = async (b) => { const s = await loadBlob(b); if (rec && s.realm) s.rt.realm = await decodeRecord(rec); if (ARRIVALS_OPEN()) runSubMigrations(s, { flags: { ...(POLITY_OPEN() ? { POLITY: true } : {}), ERAS2: eras2, CITYTYPE: CITYTYPE_OPEN() } }); if (CI && !CI.polityRec(s)) CI.ensurePolity(s); return s; };
   const run = async (reloadAtHour) => {
     let s = await load(bytes);
     const t0 = s.tick, hashAtLoad = stateHash(s), realm = !!(s.rt.realm && s.realm && (s.rt.realm.wid >>> 0) === (s.realm.wid >>> 0));
@@ -414,6 +429,9 @@ const ARRIVALS_OPEN = () => atLeast('c1');
 const TAV_OPEN = () => atLeast('t');
 // C3.8 (the POLITY re-baseline): from c3 the seeds play the politics policy and every continued fixture keeps a polity record
 const POLITY_OPEN = () => atLeast('c3');
+// C5.6 (the CITYTYPE re-baseline): from c5 the seeds keep a city record and play the city building policy (colonybot.mjs
+// makeCityBot with the seed's CITY_PLAN type), and every continued fixture gains its city record on load ('city' migration)
+const CITYTYPE_OPEN = () => atLeast('c5');
 const baselineFile = (st) => join(ROOT, 'tools/out', `baseline-${st}.json`);
 /** The latest baseline at or before this stage (a re-baselining step writes baseline-wN.json). */
 function latestBaseline() {
@@ -440,7 +458,9 @@ async function legacySeed(seed, days) {
   let tavDay = null;
   // C3.8: from c3 the seeds keep a polity record from the first hour and play the politics policy (makePolityBot)
   const pb = POLITY_OPEN() ? await (await import('./colonybot.mjs')).makePolityBot() : null;
-  const onTick = tb || pb ? (s) => { if (tb) tb.onTick(s); if (pb) pb.onTick(s); } : null;
+  const CB5 = CITYTYPE_OPEN() ? await import('./colonybot.mjs') : null;
+  const cb = CB5 ? await CB5.makeCityBot({ target: CB5.CITY_PLAN[seed] || null }) : null;
+  const onTick = tb || pb || cb ? (s) => { if (tb) tb.onTick(s); if (pb) pb.onTick(s); if (cb) cb.onTick(s); } : null;
   const r = await runBot4({ seed, days, onTick, onDay: (s, d) => { if (tavDay === null && s.colony.tav) tavDay = d; if (marks.has(d)) hashes[d] = stateHash(s); } });
   const m = r.metrics, ser = (m.series || []).filter((x) => x.tickP95 !== undefined), f = (r.z2 && r.z2.report && r.z2.report.first) || {};
   const err = m.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
@@ -507,7 +527,7 @@ async function legacyMain() {
     tickP95Ms: { lastDayMax: Math.max(0, ...results.map((r) => r.tickP95 || 0)), worstDayMax: Math.max(0, ...results.map((r) => r.tickP95Worst || 0)), note: `seeds run ${jobs} at a time` },
   };
   let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
-  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
+  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
   const outF = resolve(ROOT, arg('out', 'tools/out/gate/legacy.json'));
   mkdirSync(dirname(outF), { recursive: true });
   writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
@@ -532,7 +552,7 @@ async function legacyMain() {
   }
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
-    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
+    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
     mkdirSync(dirname(baselineFile(stage)), { recursive: true });
     writeFileSync(baselineFile(stage), JSON.stringify(b, null, 1) + '\n');
     console.log(`legacy hashes: wrote tools/out/baseline-${stage}.json (${commit}; ${seeds.length} seeds x ${b.checkDays.length} checkpoints, ${Object.keys(b.fixtures).length} fixtures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -821,6 +841,83 @@ async function c4Saves() {
   console.log(`gate c4 old saves under ERAS2: ${bad.length ? `FAIL ${bad.length}` : `PASS ${lines.length} fixtures`}`);
   if (bad.length) process.exitCode = 1;
 }
+// ---- Stage C5 (EMBERCROWN-CITY.md 12.6, C5.6) ----------------------------------------------------------------------------
+// --c5-one=<seed>: one seed in this process: the legacy seed's game (bot v4, the tavern and politics policies) plus the city
+// building policy for the seed's CITY_PLAN type; the primary type each season and the day it first held
+async function c5One(seed, days) {
+  if (!globalThis.location) globalThis.location = { search: PEOPLES_URL };
+  await openW5();
+  const [{ runBot4 }, CB, CT] = await Promise.all([import('./lib/bot4.mjs'), import('./colonybot.mjs'), import('../js/game/city/citytype.js')]);
+  const tb = await CB.makeTavernBot(), pb = await CB.makePolityBot(), cb = await CB.makeCityBot({ target: CB.CITY_PLAN[seed] || null });
+  const held = {}, seasons = [], t0 = Date.now();
+  const r = await runBot4({ seed, days, onTick: (s) => { tb.onTick(s); pb.onTick(s); cb.onTick(s); },
+    onDay: (s, d) => { const t = CT.typeOf(s); if (t && held[t] === undefined) held[t] = d; if (d % 28 === 0) seasons.push([d, t, CT.secondOf(s), Math.max(0, ...CT.typeBars(s).map((b) => b.score))]); } });
+  const errors = r.metrics.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
+  const bars = CT.typeBars(r.s).map((b) => `${b.id} ${b.score}`);
+  return { seed, days, plan: CB.CITY_PLAN[seed] || null, type: CT.typeOf(r.s), second: CT.secondOf(r.s), held, seasons, bars, placed: cb.X.built, laws: cb.X.laws.filter((x) => x[3]).map((x) => `${x[1]}:${x[2]}@${x[0]}`),
+    alive: r.metrics.colonists.alive, errors, ms: Date.now() - t0 };
+}
+// --c5-types: seeds in child processes (--jobs at a time); oracle: the primary types held at the last day over all seeds
+async function c5Types() {
+  const span = (a) => { const [x, y] = a.split('-').map(Number); return y ? Array.from({ length: y - x + 1 }, (_, k) => x + k) : [x]; };
+  const days = +arg('days', String(C5_ROWS.days)), full = days >= C5_ROWS.days, t0 = Date.now(), seeds = span(arg('seeds', C5_ROWS.seeds)), jobs = +arg('jobs', '3');
+  const res = await new Promise((done) => {
+    const out = [], queue = seeds.slice();
+    let live = 0;
+    const next = () => {
+      if (!queue.length) { if (!live) done(out.sort((a, b) => a.seed - b.seed)); return; }
+      const sd = queue.shift(); live++;
+      const ch = spawn(process.execPath, [...PEOPLES_ARGV(), fileURLToPath(import.meta.url), `--c5-one=${sd}`, `--days=${days}`, `--stage=${stage}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+      let txt = '', err = '';
+      ch.stdout.on('data', (b) => { txt += b; }); ch.stderr.on('data', (b) => { err += b; });
+      ch.on('close', (code) => {
+        live--;
+        let r = null;
+        try { r = JSON.parse(txt.trim().split('\n').pop()); } catch { r = { seed: sd, failed: true, errors: [`exit ${code}: ${err.trim().split('\n').slice(-3).join(' | ')}`] }; }
+        out.push(r); console.log(`  seed ${sd}: plan ${r.plan ?? '-'} type ${r.type ?? '-'} (second ${r.second ?? '-'}; held ${JSON.stringify(r.held || {})}) alive ${r.alive ?? '-'}${r.errors && r.errors.length ? ` ERR ${r.errors.join('; ')}` : ''}`);
+        next(); if (live < jobs && queue.length) next();
+      });
+    };
+    for (let k = 0; k < Math.min(jobs, seeds.length); k++) next();
+  });
+  let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
+  // reached: every primary type a seed held at some day up to the last (the oracle's "reach ... by day 300"), and the last one
+  const types = [...new Set(res.flatMap((r) => Object.keys(r.held || {}).concat(r.type ? [r.type] : [])))].sort(), errors = res.flatMap((r) => r.errors || []);
+  const ok = types.length >= C5_ROWS.types && !errors.length;
+  if (full) writeFileSync(join(ROOT, 'tools/out/c5-types.json'), JSON.stringify({ what: 'C5.6: bot v4 with the city building policy (EMBERCROWN-CITY.md 12.6)', commit, date: new Date().toISOString().slice(0, 10), rows: C5_ROWS, types, results: res, ms: Date.now() - t0 }, null, 1) + '\n');
+  console.log(`gate c5 types [seeds ${seeds.join(',')} x ${days} days${full ? '' : ' (short)'}]: ${types.length} primary types reached (${types.join(', ') || 'none'}; ${C5_ROWS.types} needed): ${ok ? 'PASS' : full ? 'FAIL' : 'INFO'}`);
+  if (!ok && full) process.exitCode = 1;
+}
+// --c5-saves: every legacy fixture loaded as the game loads it since the flip (the 'city' sub-record migration): the record
+// is made, a second load runs it no more, and the fixture continued 2 days with it is valid and keeps its hash over a reload
+async function c5Saves() {
+  if (!globalThis.location) globalThis.location = { search: PEOPLES_URL };
+  await openW5();
+  await Promise.all([import('../js/game/core/sim.js'), import('../js/game/city/index.js'), import('../js/game/colony/trade.js'), import('../js/game/people/mood.js'), import('../js/game/city/laws.js')]);
+  const [{ loadBlob }, { runSubMigrations }, CT] = await Promise.all([import('../js/game/save/colonysave.js'), import('../js/game/core/state.js'), import('../js/game/city/citytype.js')]);
+  const bad = [], lines = [];
+  for (const n of W7_FIXTURES.concat(C2_FIXTURES, T_FIXTURES)) {
+    const f = join(ROOT, 'tools/fixtures', `${n}.ecsave`);
+    if (!existsSync(f)) { bad.push(`${n}: fixture missing`); continue; }
+    const b = new Uint8Array(readFileSync(f));
+    const s = await loadBlob(b);
+    const first = runSubMigrations(s), again = runSubMigrations(s);
+    if (!first.includes('city') || !CT.cityRec(s)) bad.push(`${n}: no city record after load (ran ${first.join(',') || '-'})`);
+    if (again.includes('city')) bad.push(`${n}: a second load runs 'city' again`);
+    if (CT.cityRec(s) && (CT.typeOf(s) !== null)) bad.push(`${n}: a loaded hold holds a type at once (${CT.typeOf(s)})`);
+    const c = await continueFixture(b);
+    if (!c.checks.stateValidAtDay) bad.push(`${n}: state invalid at day 1: ${c.checks.errs.join('; ')}`);
+    if (!c.checks.reloadAtHourSameDay2Hash) bad.push(`${n}: a reload at +1 h changes the 2-day hash`);
+    lines.push(`${n}: ran ${first.join(',') || '-'}; day2 ${c.day2.hash}`);
+  }
+  for (const l of lines) console.log(`  ${l}`);
+  for (const l of bad) console.log(`FAIL ${l}`);
+  console.log(`gate c5 old saves under CITYTYPE: ${bad.length ? `FAIL ${bad.length}` : `PASS ${lines.length} fixtures`}`);
+  if (bad.length) process.exitCode = 1;
+}
+if (arg('c5-one', null) !== null) { console.log(JSON.stringify(await c5One(+arg('c5-one', '1'), +arg('days', String(C5_ROWS.days))))); process.exit(0); }
+if (has('--c5-types')) { await c5Types(); process.exit(process.exitCode || 0); }
+if (has('--c5-saves')) { await c5Saves(); process.exit(process.exitCode || 0); }
 if (has('--c4-crown')) { await c4Crown(); process.exit(process.exitCode || 0); }
 if (has('--c4-saves')) { await c4Saves(); process.exit(process.exitCode || 0); }
 
