@@ -80,6 +80,7 @@ export function workSpeed(s, col, toil) {
   if (col.hp && col.hp.illness) { const d = PEOPLE.illness.find((x) => x.id === col.hp.illness.id); if (d) v = (v * d.workPct) / 100; }
   if (col.hp && (col.hp.scars || col.hp.frail)) v = (v * bodyPct(col)) / 100;
   v = (v * ancWorkPct(s, col)) / 100;   // W4.2: sun glare, Deepforge dark work, the Lamplost lantern (100 with PEOPLES2 off)
+  if (unrestHook) { const u = unrestHook(s, col, toil); if (u !== 100) v = (v * u) / 100; }   // City C3.6: a slowdown (100 without circles)
   return Math.max(1, Math.floor(v));
 }
 
@@ -137,6 +138,10 @@ export function awardXp(s, col, skillId, ticks = 1) {
   if (sk[0] >= MAX_LVL) sk[1] = 0;
   return gained;
 }
+
+/** City C3.6 (EMBERCROWN-CITY.md 5.6): unrest.js hands over its work percent (the slowdown); null until installed. */
+let unrestHook = null;
+export function bindUnrestHook(fn) { unrestHook = typeof fn === 'function' ? fn : null; }
 
 let levelHook = null;
 /** perks.js hands its perkOnLevel over (avoids an import cycle). */

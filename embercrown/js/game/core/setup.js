@@ -59,6 +59,7 @@ import { BREED } from '../animals/breeding.js';
 import { installThreat } from '../threat/index.js';
 import { installDefence } from '../defence/index.js';
 import { installColony } from '../colony/index.js';
+import { installCity } from '../city/index.js';
 import { installFall } from '../colony/fall.js';
 import { installAnimals } from '../animals/index.js';
 
@@ -89,6 +90,8 @@ export function installSim({ stage = '1a', reset = false, checks = false } = {})
   if (at('1b')) installDefence({});
   // Stage Z2: the hold verbs every hold has (1.2) and the depth systems (8.4) run from Stage 2
   installColony({ tiers: at('1b'), ledger: at('1b'), research: at('2'), verbs: at('2'), deeds: at('2'), z2: at('2') });
+  // City C3.2: the circles system runs only once s.colony.polity exists (hash-neutral until C3.8)
+  if (at('2')) installCity();
   installAnimals({ ai: at('2'), giver: at('2') });
   // Stage 2.9 (EMBERCROWN-FORTRESS.md 1.3): the hourly fall check, from 1b (when colonists can be downed and die)
   if (at('1b')) installFall();

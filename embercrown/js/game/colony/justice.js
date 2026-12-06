@@ -139,8 +139,25 @@ export const lawsChangeable = (s) => { const d = justiceRec(s).lawsDay; return d
 /** Settings > Hold > Laws (the laws command). Turning them off drops the open cases and ends every sentence. */
 export function setLaws(s, on) {
   on = !!on;
+  const viaBook = lawBook && lawBook.propose ? lawBook.propose(s, on) : null;   // City C3.4: with a law book the switch proposes the Order law
+  if (viaBook) return viaBook;
   if (on === lawsOn(s)) return { ok: true };
   if (!lawsChangeable(s)) return { ok: false, reason: TEXT.bySeason };
+  return forceLaws(s, on);
+}
+/**
+ * City C3.4 (EMBERCROWN-CITY.md 5.7): the law book (js/game/city/laws.js) hands over { offset(s): the Order
+ * sentence offset, propose(s, on): the switch as a proposal of the `justice` law, or null with no book }. Without a
+ * book (every hold until POLITY) both are inert: offset 0, the switch runs as before.
+ */
+let lawBook = null;
+export function setLawBook(o) { lawBook = o && typeof o === 'object' ? o : null; }
+/** The Order law's sentence offset (0 with no law book). */
+export const sentenceOffset = (s) => (lawBook && lawBook.offset ? lawBook.offset(s) | 0 : 0);
+/** Turn the laws on or off now, with no season wait (the law book's dawn step; setLaws after its checks). */
+export function forceLaws(s, on) {
+  on = !!on;
+  if (on === lawsOn(s)) return { ok: true };
   const r = ensureJustice(s);
   s.colony.laws = on;
   r.lawsDay = dayOf(s.tick);
@@ -208,9 +225,12 @@ export function reportCrime(s, kind, offender, o = {}) {
   return k;
 }
 
-/** The pure sentence of a severity and a record (sentenced cases in the last year): { kind, days }. */
-export function sentence(sev, record) {
-  const B = SENTENCE.byScore, score = Math.max(1, (sev | 0) + Math.min(Math.max(0, record | 0), SENTENCE.recordMax));
+/**
+ * The pure sentence of a severity, a record (sentenced cases in the last year) and the Order law's offset (City C3.4:
+ * -1 lenient, +1 harsh; 0 without a law book): { kind, days }.
+ */
+export function sentence(sev, record, offset = 0) {
+  const B = SENTENCE.byScore, score = Math.max(1, (sev | 0) + Math.min(Math.max(0, record | 0), SENTENCE.recordMax) + (offset | 0));
   const row = B[Math.min(score, B.length - 1)];
   return { kind: row[0], days: row[1] };
 }
@@ -300,7 +320,7 @@ function hear(s, k) {
   const col = colBy(s, k.off), r = ensureJustice(s);
   if (!alive(col)) { k.st = 'dropped'; return; }
   const rec = recordOf(s, col.id);
-  const sent = sentence(k.sev, rec);
+  const sent = sentence(k.sev, rec, sentenceOffset(s));
   k.st = 'sentenced'; k.heard = s.tick; k.sent = { ...sent };
   r.hist.push([col.id, s.tick]);
   while (r.hist.length > RULES.histCap) r.hist.shift();

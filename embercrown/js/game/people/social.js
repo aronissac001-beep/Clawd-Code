@@ -141,6 +141,11 @@ export function clashes(s) {
   }
   return n;
 }
+// City 5.4: the circles' rivalry opinion cost, set by city/index.js installCity (a hook, so people/ does
+// not import city/ and close an import cycle). It only applies once s.colony.polity exists.
+let rivalOpinionFn = null;
+export function setRivalOpinion(fn) { rivalOpinionFn = fn; }
+
 /** One chat between colonists a and b. Returns the opinion change. */
 export function chat(s, a, b) {
   const h = hash3(Math.min(a.id, b.id), Math.max(a.id, b.id), s.tick);
@@ -152,6 +157,7 @@ export function chat(s, a, b) {
   // an Abrasive tongue: the talk never helps, and each Abrasive one costs SO.abrasive (-5)
   const abr = (traitFlag(a, 'mood.abrasive') ? 1 : 0) + (traitFlag(b, 'mood.abrasive') ? 1 : 0);
   if (abr) d = Math.min(d, 0) + SO.abrasive * abr;
+  if (rivalOpinionFn && s.colony.polity) d -= rivalOpinionFn(s, a.id, b.id);
   const op = addOpinion(s, a.id, b.id, d);
   const joy = PEOPLE.joy.chat * FIX * (op >= FRIEND_OP ? 2 : 1);
   for (const c of [a, b]) {

@@ -252,5 +252,15 @@ export const DATA = {
     { id: 'minstrels', label: 'Music and players in the hall', value: 5, durationH: 48, tags: ['event', 'joy'] },
     { id: 'tithe_paid', label: 'The tithe was taken', value: -1, durationH: 48, tags: ['event', 'v_order'] },
     { id: 'envoys_quarrel', label: 'Envoys quarrelled under our roof', value: -2, durationH: 24, tags: ['event', 'social'] },
+    // circles (EMBERCROWN-CITY.md 5.2, 5.6; C3.1): one aggregate thought per member, its stack set from standing x tie
+    { id: 'circle_content', label: 'My circle is heard', value: 2, durationH: 0, stack: { max: 3, decay: 100 }, tags: ['circle', 'social'], text: 'The hold listens to the people I stand with.' },
+    { id: 'circle_aggrieved', label: 'My circle is wronged', value: -3, durationH: 0, stack: { max: 3, decay: 100 }, tags: ['circle', 'social'], text: 'The hold ignores the people I stand with.' },
+    { id: 'hold_grumbles', label: 'Grumbling in the halls', value: -1, durationH: 24, tags: ['circle', 'event'], text: 'Angry talk at every table.' },
+    { id: 'riot_in_hold', label: 'A riot in the hold', value: -5, durationH: 72, tags: ['circle', 'event'], text: 'Neighbours fought in the halls.' },
+    { id: 'petition_granted', label: 'Our petition was granted', value: 3, durationH: 72, tags: ['circle', 'event'] },
+    { id: 'petition_refused', label: 'Our petition was refused', value: -3, durationH: 72, tags: ['circle', 'event'] },
+    { id: 'promise_broken', label: 'A promise to us was broken', value: -6, durationH: 120, tags: ['circle', 'event', 'v_order'] },
+    { id: 'speaker_spoke', label: 'The Speaker spoke well', value: 2, durationH: 24, tags: ['circle', 'event'], text: 'A speech in the hall calmed tempers.' },
+    { id: 'quelled', label: 'Put down by the Watch', value: -6, durationH: 120, tags: ['circle', 'event'] },
   ],
 };

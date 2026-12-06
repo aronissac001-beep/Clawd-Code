@@ -201,6 +201,11 @@ export const COMMANDS = Object.freeze({
   births: { fields: { on: bool } },
   laws: { fields: { on: bool } },
   warden: { fields: { colId: opt(colId) } },
+  law: { fields: { law: id('law'), opt: (v) => (typeof v === 'string' && ID_RE.test(v) ? null : 'must be an option id') } },   // City C3.4
+  petitionSteward: { fields: { on: bool } },        // City C3.3: let the Steward answer petitions
+  quell: { fields: { cid: (v) => (typeof v === 'string' && v.length > 0 && v.length <= 48 ? null : 'must be a circle id') } },   // City C3.6
+  speech: { fields: {} },                           // City C3.6
+  bargain: { fields: { cid: (v) => (typeof v === 'string' && v.length > 0 && v.length <= 48 ? null : 'must be a circle id'), how: oneOf(['petition', 'office', 'gift']), pid: opt(nonNegId) } },   // City C3.5
   prioritise: { fields: { colId, target, work: oneOf(WORK_IDS) } },
   forbid: { fields: { ids: opt(ids), rect: opt(rect), on: bool }, rule: exactlyOne('ids', 'rect') },
   upgrade: { fields: { bId } },

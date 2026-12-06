@@ -113,6 +113,7 @@ export function officeName(s, id) {
   const o = officeDef(id);
   if (!o) return id;
   if (id === 'lord' && officeRec(s).lord && officeRec(s).lord.title === 'Lady') return o.nameAlt;
+  if (id === 'thane' && MOOT && MOOT.title) { const n = MOOT.title(s); if (n) return n; }   // C3.5: Speaker of the Moot
   return o.name;
 }
 const lordTitle = (s) => (officeRec(s).lord && officeRec(s).lord.title) || 'Lord';
@@ -286,8 +287,16 @@ export function summedOpinion(s, c) {
   for (const o of s.col) if (o !== c && alive(o)) v += opinion(s, o.id, c.id);
   return v;
 }
-/** Who the colonists would choose now: the highest summed opinion (ties: the lower id); not the Lord. Pure. */
+// City C3.5 (EMBERCROWN-CITY.md 5.5, H16): with a Moot the Thane is the Speaker of the Moot, chosen by its seats.
+// moot.js hands over { speaker(s) -> colonist | null, title(s) -> string | null, letter(s, c) -> { title, text } | null };
+// each answers null without a speaking Moot, so without one everything below is unchanged (old saves identical).
+let MOOT = null;
+export function setMootHooks(h) { MOOT = h && typeof h === 'object' ? h : null; }
+/** Who the colonists would choose now: the highest summed opinion (ties: the lower id); not the Lord. Pure.
+ * With a speaking Moot: the Speaker its seats choose (moot.js electSpeaker), when it has a candidate. */
 export function electThane(s) {
+  const sp = MOOT && MOOT.speaker ? MOOT.speaker(s) : null;
+  if (sp) return sp;
   const lord = holders(s).lord;
   let best = null, bv = -Infinity;
   for (const c of s.col) {
@@ -301,13 +310,21 @@ function chooseThane(s, yearly) {
   const c = electThane(s);
   if (!c) return;
   const prev = holders(s).thane;
-  if (prev === c.id) { if (yearly) letter(s, 'minor', TEXT.thaneKept, '', { name: c.name }); return; }
+  if (prev === c.id) {
+    const mt = MOOT && MOOT.title ? MOOT.title(s) : null;   // C3.5: "remains Speaker of the Moot"
+    if (yearly) letter(s, 'minor', mt ? `{name} remains ${mt}` : TEXT.thaneKept, '', { name: c.name });
+    return;
+  }
   const cur = officeOf(s, c.id);
   if (cur && cur !== 'thane') setHolder(s, cur, null);
   setHolder(s, 'thane', c.id);
   addThought(s, c, 'chosen_thane');
-  letter(s, 'minor', TEXT.thaneChosen, yearly ? TEXT.thaneChosenText : TEXT.thaneFirstText, { name: c.name });
+  const ml = MOOT && MOOT.letter ? MOOT.letter(s, c) : null;
+  if (ml) letter(s, 'minor', ml.title, ml.text, {});
+  else letter(s, 'minor', TEXT.thaneChosen, yearly ? TEXT.thaneChosenText : TEXT.thaneFirstText, { name: c.name });
 }
+/** Choose the Thane now (the Moot's first sitting, C3.5): as at the Year's Turning. */
+export function chooseThaneNow(s) { ensureOffices(s); chooseThane(s, true); }
 
 // ---- the Lord or Lady of the Hold --------------------------------------------------------------------------------
 const hearthSpot = (s) => {
