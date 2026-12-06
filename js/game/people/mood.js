@@ -24,7 +24,7 @@ import { FIX } from '../core/schema.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { bldById } from '../core/state.js';
 import { isBurning, fuelEnabled } from '../world/fuel.js';
-import { bal, def, traitPct } from './defs.js';
+import { bal, def, all, traitPct } from './defs.js';
 import { NEED, activeNeeds } from './needs.js';
 import { pain } from './health.js';
 import { surroundings } from './surround.js';
@@ -39,9 +39,13 @@ import { skyOpen, raining } from '../world/weather.js';
 import { roomInfoAt, roomTiles } from '../world/rooms.js';
 import { stoneName } from '../world/defs.js';
 import { phaseOf } from '../core/time.js';
-import { W, TER, TER_WATER, idx, zS } from '../core/grid.js';
+import { W, PLANE, TER, TER_WATER, idx, zS } from '../core/grid.js';
 import { curToil } from '../work/jobs.js';
 import { LEVELS, bandOfRel } from '../../data/levels.js';
+import { registerSubMigration } from '../core/state.js';
+import { BUS } from '../core/bus.js';
+import { structDef, sizeOf } from '../world/defs.js';
+import { getKey } from './peoplerec.js';
 
 export const MOOD_MAX = 100 * FIX;
 const clampMood = (v) => (v < 0 ? 0 : v > MOOD_MAX ? MOOD_MAX : v);
@@ -173,7 +177,7 @@ function moodStepCol(s, col, every, ph) {
   }
   col.thoughts.length = w;
   // Stage 2: rooms, surroundings, traits, people and the body, once a game hour (staggered by id)
-  if (conditionsOn && stage2() && (s.tick - ph + col.id * every) % (10 * every) === 0) { surroundings(s, col); personalityHour(s, col); peopleHour(s, col); }
+  if (conditionsOn && stage2() && (s.tick - ph + col.id * every) % (10 * every) === 0) { surroundings(s, col); personalityHour(s, col); peopleHour(s, col); if (reachOn(s)) reachHour(s, col); }
   col.mood = smoothStep(col.mood, moodTarget(s, col));
 }
 
@@ -286,4 +290,106 @@ export function ancWorkPct(s, col) {
     if (ancOf(col, 'light') > 0 && !traitFlag(col, 'work.dark')) p = Math.floor((p * 100) / ((bal('skill').darkWorkPct) || 80));
   }
   return p;
+}
+
+// ---- Service reach (City C4.6b, EMBERCROWN-CITY.md 8.6) -------------------------------------------------------------
+// Wells, shrines and temples (and a creed's altar), watch posts and news boards carry `reach: { svc, r }` (G's
+// structures/*.js rows). A home is the room of a colonist's bed (the bed's own tile when it stands outdoors). A home is
+// within a building's reach when the Chebyshev gap between the room's bounds and the building's footprint, plus
+// REACH_LEVEL tiles per level apart, is at most r. Outside every well: "No well near home"; outside every faith building
+// that serves their creed (a shrine or temple serves every creed, an altar only its own; no creed: any): "No shrine near
+// home"; outside every watch post: "No watch near home" (and colony/justice.js pettyCrime reads the same). Small
+// condition thoughts, set in the hourly step.
+// Cost: the services of a room are worked out once per room and kept until the rooms change (B's rooms pass makes a new
+// rt.rooms) or a reach building is finished or removed (BUS.built / BUS.removed) or s.bld grows: no per-tick cost.
+// Gate (the legacy-hash rule): only a hold with s.colony.reach = { v } (the 'reach' sub-migration once ERAS2 is on, a new
+// hold under ERAS2 from js/main.js ensureReach, tests). Nothing else is saved: the cache lives in a WeakMap, never in s.
+export const REACH_V = 1, REACH_LEVEL = 4;
+export const REACH_SVCS = Object.freeze(['water', 'faith', 'watch', 'news']);
+export const REACH_THOUGHT = Object.freeze({ water: 'home_no_well', faith: 'home_no_shrine', watch: 'home_no_watch' });
+export const reachOn = (s) => !!(s && s.colony && s.colony.reach);
+/** The reach record (created once; tests and a new hold under ERAS2). */
+export function ensureReach(s) {
+  if (!s || !s.colony) return null;
+  if (!s.colony.reach || typeof s.colony.reach !== 'object') s.colony.reach = { v: REACH_V };
+  return s.colony.reach;
+}
+// C4.6b: an old hold keeps services in reach on load once ERAS2 is on (core/state.js runSubMigrations; dark until C4.7)
+registerSubMigration('reach', (s) => { if (!s.colony || s.colony.reach) return false; ensureReach(s); return true; }, { flag: 'ERAS2', order: 70 });
+
+const REACH_GEN = new WeakMap(), REACH_CACHE = new WeakMap();
+const reachDef = (b) => { if (!b) return null; const d = structDef(b.def); return d && d.reach && REACH_SVCS.includes(d.reach.svc) && d.reach.r > 0 ? d : null; };
+function onReachChange(s, b) { if (reachDef(b)) REACH_GEN.set(s, (REACH_GEN.get(s) | 0) + 1); }
+if (!BUS.built.includes(onReachChange)) BUS.built.push(onReachChange);
+if (!BUS.removed.includes(onReachChange)) BUS.removed.push(onReachChange);
+/** The creed altar def ids (a creed row's `shrine`), read once. */
+let ALTARS = null;
+function altarIds() {
+  if (ALTARS) return ALTARS;
+  const o = new Set();
+  try { for (const c of all('creed')) if (c && c.shrine) o.add(c.shrine); } catch (_) { /* no creed data */ }
+  return (ALTARS = o);
+}
+/** Finished reach buildings: [{ key ('water', 'faith', 'faith:<altar>', 'watch', 'news'), r, x0, y0, x1, y1, z }] by id. */
+export function reachSources(s) {
+  const out = [], alt = altarIds();
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done') continue;
+    const d = reachDef(b);
+    if (!d) continue;
+    const [w, h] = sizeOf(d, b.rot | 0);
+    const key = d.reach.svc === 'faith' && alt.has(d.id) ? 'faith:' + d.id : d.reach.svc;
+    out.push({ key, r: d.reach.r, x0: b.x, y0: b.y, x1: b.x + w - 1, y1: b.y + h - 1, z: b.z | 0 });
+  }
+  return out;
+}
+function reachCache(s) {
+  const rooms = s.rt && s.rt.rooms, gen = REACH_GEN.get(s) | 0, n = s.bld.length;
+  let c = REACH_CACHE.get(s);
+  if (!c || c.rooms !== rooms || c.gen !== gen || c.n !== n) { c = { rooms, gen, n, src: null, by: new Map(), fills: 0 }; REACH_CACHE.set(s, c); }
+  return c;
+}
+/** Test probe: how many room services were worked out since the cache was last made. */
+export const reachFills = (s) => { const c = REACH_CACHE.get(s); return c ? c.fills : 0; };
+/** Gap in tiles between a box and a source (Chebyshev, plus REACH_LEVEL per level apart). */
+export function reachGap(x0, y0, x1, y1, z, src) {
+  const dx = Math.max(0, src.x0 - x1, x0 - src.x1), dy = Math.max(0, src.y0 - y1, y0 - src.y1);
+  return Math.max(dx, dy) + REACH_LEVEL * Math.abs((z | 0) - src.z);
+}
+/** The service keys (a frozen array) that reach room `id` (> 0), or the tile `i` itself when id is 0 (outdoors). */
+export function servicesAt(s, id, i = -1) {
+  const c = reachCache(s), k = id > 0 ? id : -1 - i;
+  let v = c.by.get(k);
+  if (v) return v;
+  if (!c.src) c.src = reachSources(s);
+  let x0, y0, x1, y1, z;
+  const rec = id > 0 && s.rt.rooms ? s.rt.rooms[id] : null;
+  if (rec) { x0 = rec.x0; y0 = rec.y0; x1 = rec.x1; y1 = rec.y1; z = rec.z | 0; }
+  else { x0 = x1 = i % W; y0 = y1 = Math.floor((i % PLANE) / W); z = Math.floor(i / PLANE); }
+  const set = new Set();
+  for (const src of c.src) if (!set.has(src.key) && reachGap(x0, y0, x1, y1, z, src) <= src.r) set.add(src.key);
+  v = Object.freeze([...set].sort());
+  c.by.set(k, v); c.fills++;
+  return v;
+}
+/** Does a service list hold faith for creed row `creed` (null: no creed, any faith building serves)? */
+export function faithServes(list, creed) {
+  if (list.includes('faith')) return true;
+  if (!creed || !creed.shrine) return list.some((k) => k.startsWith('faith:'));
+  return list.includes('faith:' + creed.shrine);
+}
+/** The colonist's home services: { water, faith, watch, news } booleans, or null with no bed. */
+export function homeServices(s, col) {
+  if (!col || col.bed === null || col.bed === undefined) return null;
+  const b = bldById(s, col.bed);
+  if (!b) return null;
+  const i = idx(b.x, b.y, b.z | 0), id = s.rt.room ? s.rt.room[i] | 0 : 0;
+  const list = servicesAt(s, id, i);
+  const cr = s.colony && s.colony.creed, e = cr && Array.isArray(cr.of) ? getKey(cr.of, col.id) : null, creed = e && e[1] ? def('creed', e[1]) : null;
+  return { water: list.includes('water'), faith: faithServes(list, creed), watch: list.includes('watch'), news: list.includes('news') };
+}
+/** The hourly reach thoughts (only in a hold with a reach record). */
+export function reachHour(s, col) {
+  const h = homeServices(s, col);
+  for (const k of Object.keys(REACH_THOUGHT)) { const id = REACH_THOUGHT[k]; if (def('thought', id)) setCondition(s, col, id, !!h && !h[k]); }
 }

@@ -23,7 +23,7 @@ export const DATA = {
       flags: ['trap'], art: 'struct.spiketrap', stage: '2', text: 'Strikes the first hostile to step on it for 35; a hauler rearms it.' },
     // ---- Stage 2 ----
     { id: 'tower', name: 'Watchtower', cat: 'defence', kind: 'construct', size: [2, 2], cost: { wood: 80 }, work: 180, hp: 500, band: 'camp', cap: 1,
-      flags: ['tower', 'flammable'], mods: [{ key: 'dmg.range', op: 'add', value: 3 }, { key: 'warn.edge', op: 'add', value: 2 }], art: 'tower', stage: '2',
+      flags: ['tower', 'flammable'], mods: [{ key: 'dmg.range', op: 'add', value: 3 }, { key: 'warn.edge', op: 'add', value: 2 }], reach: { svc: 'watch', r: 16 }, art: 'tower', stage: '2',
       text: 'One archer: 3 tiles more range and sight 12. Raids from its edge are seen 2 hours sooner.' },
     { id: 'barricade', name: 'Log barricade', cat: 'defence', kind: 'construct', size: [1, 1], cost: { wood: 12 }, work: 15, hp: 200, band: 'camp',
       flags: ['flammable'], mods: [{ key: 'armour.ranged', op: 'add', value: 40, when: 'behind' }, { key: 'move.speed', op: 'pct', value: -60, when: 'here' }], art: 'wall', stage: '2',
@@ -38,7 +38,7 @@ export const DATA = {
     { id: 'alarmbell', name: 'Alarm bell', cat: 'defence', kind: 'construct', size: [1, 1], cost: { wood: 20, 'ingot:copper': 10 }, work: 40, hp: 100, band: 'hamlet', tech: 'watchtowers',
       art: 'alert', stage: '2', text: 'Tap it: everyone who is not drafted runs to their safe room, and soldiers draft.' },
     { id: 'stonetower', name: 'Stone tower', cat: 'defence', kind: 'construct', size: [3, 3], cost: { block: 200 }, work: 600, hp: 1500, band: 'village', tech: 'siegecraft', cap: 3,
-      flags: ['tower'], mods: [{ key: 'dmg.range', op: 'add', value: 4 }, { key: 'warn.edge', op: 'add', value: 3 }], art: 'tower', stage: '2',
+      flags: ['tower'], mods: [{ key: 'dmg.range', op: 'add', value: 4 }, { key: 'warn.edge', op: 'add', value: 3 }], reach: { svc: 'watch', r: 24 }, art: 'tower', stage: '2',
       text: 'Three archers behind stone: it does not burn.' },
     { id: 'ballista', name: 'Ballista', cat: 'defence', kind: 'construct', size: [2, 2], cost: { wood: 60, 'ingot:iron': 20 }, work: 400, hp: 600, band: 'village', tech: 'siegecraft', cap: 1,
       flags: ['tower'], art: 'tower', stage: '2', text: 'An Archery operator looses a heavy bolt that pierces through a line of foes.' },

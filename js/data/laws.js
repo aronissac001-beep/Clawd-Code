@@ -63,6 +63,7 @@ export const CELL_BED = Object.freeze({
 /** Words for letters, the Annals and the screen. */
 export const TEXT = Object.freeze({
   caseOpened: '{name}: {crime}',
+  pettyWhat: 'a few coins',
   sentenceConfine: '{name} is confined to the lockup for {days} days ({crime}).',
   sentenceFine: '{name} is set to hauling and cleaning for {days} days ({crime}).',
   sentenceCommuted: 'No cell is free: {name} is set to hauling and cleaning for {days} days instead ({crime}).',

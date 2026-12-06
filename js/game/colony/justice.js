@@ -54,7 +54,8 @@ import { endJob } from '../work/reserve.js';
 import { losClear } from '../systems/pathing.js';
 import { roomInfo } from '../world/rooms.js';
 import { stage2 } from '../people/defs.js';
-import { addThought } from '../people/mood.js';
+import { addThought, reachOn, homeServices } from '../people/mood.js';
+import { hash32 } from '../core/rand.js';
 import { satisfy } from '../people/needs.js';
 import { addOpinion, forget } from '../people/social.js';
 import { valueOf } from '../people/personality.js';
@@ -392,6 +393,7 @@ export function mandateBroken(s, md) {
 export function justiceSystem(s) {
   if (s.tick % TICKS_PER_HOUR !== 0 || !stage2()) return;
   const c = s.colony;
+  if (reachOn(s) && s.tick % TICKS_PER_DAY === PETTY.hour * TICKS_PER_HOUR) pettyCrime(s);
   if (!c.justiceRec && !(c.cases && c.cases.length)) return;   // nothing has happened: no write
   const r = ensureJustice(s);
   // sentences served (or the colonist is gone)
@@ -409,6 +411,29 @@ export function justiceSystem(s) {
     if (s.tick - k.open > RULES.lawlessDays * TICKS_PER_DAY) waiting = true;
   }
   if (waiting && s.tick % TICKS_PER_DAY === 0) for (const col of s.col) if (alive(col) && orderValuing(s, col)) addThought(s, col, 'lawless_hold');
+}
+
+// ---- Petty crime where no watch reaches (City C4.6b, EMBERCROWN-CITY.md 8.6) ---------------------------------------
+// Only in a hold with a reach record (people/mood.js reachOn; ERAS2). Once a day at PETTY.hour, in id order, each living
+// adult whose home (bed) lies outside every watch post's reach and whose mood is below PETTY.mood pilfers from another
+// colonist (a hashed pick) with PETTY.pct % chance (hash32 of the hold seed, the day and the colonist: no RNG stream):
+// a theft case opens through reportCrime (laws on only). Homes inside a watch post's reach never do: a watch post is
+// the whole cure. Returns the cases opened.
+export const PETTY = Object.freeze({ hour: 21, mood: 35, pct: 12 });
+export function pettyCrime(s) {
+  if (!lawsOn(s)) return [];
+  const out = [], day = Math.floor(s.tick / TICKS_PER_DAY), live = s.col.filter((c) => alive(c));
+  for (const col of live) {
+    if (!adult(col) || col.breakState || col.mood >= PETTY.mood * FIX) continue;
+    const h = homeServices(s, col);
+    if (!h || h.watch) continue;
+    if (hash32(String(s.seed), 'petty', day, col.id) % 100 >= PETTY.pct) continue;
+    const others = live.filter((o) => o.id !== col.id);
+    const vic = others.length ? others[hash32(String(s.seed), 'pettyv', day, col.id) % others.length].id : null;
+    const k = reportCrime(s, 'theft', col, { victim: vic, what: TEXT.pettyWhat || 'a few coins', key: -1000000 - day });
+    if (k) out.push(k);
+  }
+  return out;
 }
 
 // ---- install -------------------------------------------------------------------------------------------------------

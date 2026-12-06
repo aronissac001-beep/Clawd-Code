@@ -20,7 +20,6 @@ import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
 import { def, all, structDef } from '../game/core/content.js';
 import { dayOf, seasonOf, yearOf, SEASON_NAMES, dayOfSeason } from '../game/core/time.js';
-import { hasTech, costOf, eraOpen } from '../game/colony/research.js';
 import { tierView } from '../game/colony/tiers.js';
 import { computeWealth } from '../game/colony/wealth.js';
 import { chronLine } from '../game/colony/chronicle.js';
@@ -33,7 +32,6 @@ import { officesView } from '../game/colony/offices.js';
 import { hallsView, visitorsOf } from '../game/colony/visitors.js';
 import { renownLines } from '../game/colony/renown.js';
 import { birthsOn } from '../game/people/family.js';
-import { whenOf } from '../game/colony/verbs/discovery.js';
 import { peopleList } from './rolesui.js';
 import { SHELL2_ON, openPeople, workTab, scheduleTab } from './peopleui.js';
 import { militaryTab } from './military.js';
@@ -48,6 +46,7 @@ import { creedRec, creedsView } from '../game/people/creed.js';
 import { arrivalsUi, threatsPane } from './threatsheet.js';
 import { TAV_KEY, tavUi, tavernPane } from './tavernui.js';
 import { COUNCIL_KEY, polUi, councilPane } from './councilui.js';
+import { researchPane } from './researchui.js';
 
 const S2 = STAGE !== '1a' && STAGE !== '1b';
 export const HOLD_KEYS = Object.freeze(['overview', 'stock', 'research', 'offices']);
@@ -275,41 +274,8 @@ function hallsTab(el, ctx) {
   for (const x of hv) el.append(h('div.ec-thought.' + (x.count ? 'good' : 'bad'), null, h('span.ec-thought-n', { text: x.name }), h('span.ec-thought-w', { text: x.visitors.length ? x.visitors.map((v) => `${v.name} (${v.kind.toLowerCase()})`).join(', ') : x.count ? t('holdui.noVisitorsNow') : t('holdui.noneYet') }), h('b', { text: String(x.count) })));
 }
 
-// ---- Research (7.12): the cards first; the paragraphs are the sheet's "?" ----------------------------------------
-function researchTab(el, ctx) {
-  const s = ctx.s;
-  if (!S2) { el.append(h('p.ec-note', { text: t('holdui.researchComesWithThe') })); return; }
-  const r = s.colony.research || { cur: null, pts: 0 };
-  const cur = r.cur ? def('tech', r.cur) : null;
-  const study = s.bld.some((b) => b && b.st === 'done' && (b.def === 'study' || b.def === 'scriptorium'));
-  if (cur) {
-    const cost = Math.max(1, costOf(s, cur)), pct = Math.min(100, Math.round((r.pts * 100) / cost));
-    el.append(h('div.ec-research-cur', null, h('b', { text: t('holdui.researching', { name: cur.name }) }), h('span.ec-skill-bar', null, h('i', { style: { width: pct + '%' } })), h('span', { text: t('holdui.ofLore', { pts: r.pts, cost }) })));
-  } else el.append(h('div.ec-cover.warn', { role: 'status' }, h('span', { html: icon('book') }), h('span', { text: study ? t('hold.research.none', { lore: s.colony.lore | 0 }) : t('hold.research.noStudy') })));
-  if (cur && !study) el.append(h('p.ec-note', { text: t('hold.research.noStudy') }));
-  for (const era of all('era')) {
-    if (era.id === 'crown') continue;
-    const open = eraOpen(s, era.id);
-    const tier = def('tier', era.tier);
-    el.append(h('h3.ec-sub', { text: `${era.name || era.id}${open ? '' : ` (needs ${tier ? tier.name : era.tier})`}` }));
-    const grid = h('div.ec-grid');
-    for (const tc of all('tech').filter((x) => x.era === era.id)) {
-      const known = hasTech(s, tc.id), cost = costOf(s, tc), isCur = r.cur === tc.id;
-      const locked = known ? null : !open ? t('holdui.eraNotOpen') : null;
-      const b = h('button.ec-card.ec-tech' + (known ? '.on' : '') + (isCur ? '.cur' : '') + (locked ? '.locked' : ''), { type: 'button', 'data-act': 'tech-' + tc.id, 'aria-disabled': locked ? 'true' : null, 'aria-pressed': isCur ? 'true' : 'false' },
-        h('span.ec-card-ic', { html: icon(known ? 'check' : 'book') }), h('span.ec-card-n', { text: tc.name }),
-        h('span.ec-card-sub', { text: known ? t('holdui.known') : isCur ? t('holdui.researching2', { pts: r.pts, cost }) : locked || t('holdui.lore', { cost, v1: cost < tc.cost ? ' (discovered)' : '' }) }));
-      onTap(b, () => {
-        if (known) { ctx.toast(`${tc.name}: ${tc.text || 'known'}.`); return; }
-        if (locked) { ctx.toast(t('holdui.theEraOpensAt', { name: tc.name, v1: era.name || era.id, v2: tier ? tier.name : era.tier })); return; }
-        const res = ctx.send({ t: 'research', tech: tc.id }, t('holdui.researching3', { name: tc.name, v1: tc.text || '' }).trim());
-        if (res && res.ok) ctx.refreshSheet();
-      }, { longpress: () => { const wn = whenOf(tc.id); ctx.toast(`${tc.name}: ${tc.text || ''}${wn && !known ? t('holdui.orByDoing', { text: wn.text }) : ''}`); } });
-      grid.append(b);
-    }
-    el.append(grid);
-  }
-}
+// ---- Research: by era, in js/ui/researchui.js (C4.6) -----------------------------------------------------------
+const researchTab = (el, ctx) => researchPane(el, ctx);
 
 // ---- Stock: every item by category; tap a kind to find a stack ------------------------------------------------
 function stockTab(el, ctx) {

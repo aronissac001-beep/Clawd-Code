@@ -54,6 +54,8 @@ import { TIERS } from '../../data/tavern.js';
 import { reportedTier } from './know.js';
 import { COMMANDS, registerApplier, ARRIVAL_SWITCHES } from '../core/commands.js';
 import { def as defRow } from '../colony/defs.js';
+import { reachOn, SNUG_TILES } from '../people/mood.js';
+import { roomInfo } from '../world/rooms.js';
 
 const KIND_ID = CIVKINDS.map((k) => k.id);
 const kindOf = (c) => (typeof c.kind === 'number' ? KIND_ID[c.kind] : c.kind);
@@ -460,6 +462,52 @@ export function waveSize(o, M = SOURCE.migrants) {
   if (o.soft > 0 && o.heads >= o.soft) n = Math.max(1, Math.floor(n / 2));
   return Math.min(n, room);
 }
+// ---- housing bands (City C4.6b, EMBERCROWN-CITY.md 8.6) ----------------------------------------------------------------
+// In a hold with a reach record (people/mood.js reachOn; ERAS2), a wave is sized partly by the free beds of a quality its
+// peoples accept: a people with a snug-room thought (Murrow) wants a bed in a room of SNUG_TILES or fewer, a people that
+// leans to the House circle (circleBias.house) wants a room of Fine tier or better (BED_FINE_TIER), any other people any
+// bed. A bed counts when any of the wave's peoples accepts it (no peoples, a world-less hold: every bed). The part of the
+// wave with no such bed comes at half size (bedBand), so housing that suits them draws the whole wave.
+export const BED_DEFS = Object.freeze(['bed', 'doublebed', 'cot', 'bedroll', 'bunk']);
+export const BED_FINE_TIER = 3;
+const bedCap = (base) => (base === 'doublebed' ? 2 : 1);
+/** What a people wants of a bed: 'snug', 'fine' or 'any' (from its ancestry row). */
+export function bedWant(anc) {
+  const a = anc ? defRow('ancestry', anc) : null;
+  if (!a) return 'any';
+  if (a.thoughts && a.thoughts.small) return 'snug';
+  if (a.circleBias && (a.circleBias.house | 0) > 0) return 'fine';
+  return 'any';
+}
+/** Does a bed's room suit `want`? */
+function bedSuits(s, b, want) {
+  if (want === 'any') return true;
+  const id = s.rt && s.rt.room ? s.rt.room[(((b.z | 0) * H) + b.y) * W + b.x] | 0 : 0;
+  if (!id) return false;
+  const rec = s.rt.rooms && s.rt.rooms[id];
+  if (want === 'snug') return !!rec && rec.n <= SNUG_TILES;
+  let inf = null;
+  try { inf = roomInfo(s, id); } catch (_) { inf = null; }
+  return !!inf && (inf.tierIdx | 0) >= BED_FINE_TIER;
+}
+/** Free bed places (finished beds less their living sleepers) that any of `peoples` accepts. */
+export function bedsAccepted(s, peoples = []) {
+  const wants = peoples && peoples.length ? [...new Set(peoples.map(bedWant))] : ['any'];
+  const used = new Map();
+  for (const c of s.col) if (c && !c.hp.dead && !c.gone && c.bed !== null && c.bed !== undefined) used.set(c.bed, (used.get(c.bed) | 0) + 1);
+  let n = 0;
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done') continue;
+    const base = String(b.def).split(':')[0];
+    if (!BED_DEFS.includes(base)) continue;
+    const free = bedCap(base) - (used.get(b.id) | 0);
+    if (free > 0 && wants.some((w) => bedSuits(s, b, w))) n += free;
+  }
+  return n;
+}
+/** The wave after its beds: the housed part whole, the rest at half (at least 1). Pure. */
+export const bedBand = (n, ok) => (n <= 0 ? 0 : ok >= n ? n : Math.max(1, ok + Math.ceil((n - ok) / 2)));
+
 /** Food or beds in crisis (1.4: the wave comes at half size). */
 export function inCrisis(s) {
   const alive = s.col.filter((c) => c && !c.hp.dead).length;
@@ -503,8 +551,10 @@ function planMigrants(s, schedule, R, ctx) {
   } else keys = knowers(s);
   const rep = bestReport(s, keys);
   const m = measure(s);
-  const n = waveSize({ wave, season, rep, heads: m[REPORT.people], cap: popCapOf(s), soft: (s.rules | 0) >= 2 ? softCapOf(s) : 0, adults: adultsOf(s), crisis: inCrisis(s),
+  let n = waveSize({ wave, season, rep, heads: m[REPORT.people], cap: popCapOf(s), soft: (s.rules | 0) >= 2 ? softCapOf(s) : 0, adults: adultsOf(s), crisis: inCrisis(s),
     fixedRoll: sh(s, season, 'wave'), thrPct: difficultyOf(s).thrPct });
+  if (!n) return null;
+  if (reachOn(s)) n = bedBand(n, bedsAccepted(s, peoples));   // C4.6b housing bands (a hold with a reach record)
   if (!n) return null;
   const fixed = wave <= SOURCE.migrants.fixedWaves && season < SOURCE.migrants.fixedSeasons;
   const why = fixed ? 'Settlers follow the founders down the road, as was agreed.'

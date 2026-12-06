@@ -405,6 +405,7 @@ const FILES = [
   './js/ui/peoplesui.js',
   './js/ui/peopleui.js',
   './js/ui/regioncard.js',
+  './js/ui/researchui.js',
   './js/ui/rolesui.js',
   './js/ui/ruin.js',
   './js/ui/section.js',

@@ -2,6 +2,8 @@
 // Stage W5.8). UI only: everything here reads the colony and writes nothing to it.
 //   The overlay picker: a button beside the sky chip opens one row of chips over the map: Heat, Air, Light, Water,
 //     Rooms, Beauty, Danger and Off. ONE overlay is on at a time (G24): picking one replaces the last.
+//   Reach (City C4.6b, EMBERCROWN-CITY.md 8.6): in a hold with a reach record (ERAS2) the row adds Reach: each room
+//     tinted by how many of a well, a shrine and a watch post reach it (people/mood.js servicesAt; red none to gold all).
 //   The legend strip (above the bar): the overlay's name, one swatch per class (the very colours the map uses:
 //     C's FIELD_RGBA and ROOM_COLOUR) and a one-line reading of the view level ("Worst on -2: smoke 172 (forge)").
 //     Text is 14 px or more (var(--fs-1)) and its close button is 44 pt.
@@ -31,19 +33,34 @@ import { fireTiles } from '../game/world/fire.js';
 import { roomInfo } from '../game/world/rooms.js';
 import { structDef } from '../game/world/defs.js';
 import { airOf, AIR } from '../game/world/air.js';
+import { reachOn, servicesAt } from '../game/people/mood.js';
+import { ICON_NAMES } from './icons.js';
 import { weatherV2, forecast, weatherKind, weatherHoursLeft, WEATHER_NAMES } from '../game/world/weather.js';
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
 // t-keys: ov.* sky.* letter.*
 /** A string row with its {name} vars filled (strings-en.js rows, 'overlays.js' group). */
 export const say = (key, v) => t(key, v);
+/** A row, or (until G's strings-en.js row lands) the given English with its {name} vars filled. */
+const sayOr = (key, v, fb) => (has(key) ? t(key, v) : String(fb).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] !== undefined ? String(v[k]) : m)));
+/** C4.6b Reach words (fallbacks for the strings-en.js rows asked of G). */
+const REACH_WORDS = Object.freeze({ 'ov.name.reach': 'Reach', 'ov.c.reach.1': 'Nothing near', 'ov.c.reach.2': 'One of three',
+  'ov.c.reach.3': 'Two of three', 'ov.c.reach.4': 'Well, shrine, watch', 'ov.sum.reach': 'Rooms on {lv}: {a} have a well, a shrine and a watch near; {b} lack one or more.',
+  'ov.sum.reach.none': 'No rooms on {lv} yet: wall a space in to make one.' });
+const word = (key, v) => (REACH_WORDS[key] !== undefined ? sayOr(key, v, REACH_WORDS[key]) : say(key, v));
+/** The picker icon of an overlay (Reach borrows the Rooms icon until D draws 'ov.reach'). */
+const ovIcon = (k) => icon(k === 'reach' && !ICON_NAMES.includes('ov.reach') ? 'ov.rooms' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
-export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger']);
+export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach']);
+/** The overlays a hold offers: Reach only in a hold with a reach record (C4.6b, ERAS2), so an old hold's picker is as before. */
+export const overlaysFor = (s) => OVERLAYS.filter((k) => k !== 'reach' || reachOn(s));
+/** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */
+const paletteOf = (kind) => (FIELD_RGBA[kind] ? kind : kind === 'reach' ? 'beauty' : kind);
 /** Legend classes of each field (the air legend shows the base shade of each kind; heavy shades share its word). */
-const LEGEND = Object.freeze({ heat: [1, 2, 3, 4, 5], air: [1, 2, 4, 6], light: [1, 2, 3, 4], water: [1, 2, 3, 4], beauty: [1, 2, 3, 4], danger: [1, 2, 3] });
+const LEGEND = Object.freeze({ heat: [1, 2, 3, 4, 5], air: [1, 2, 4, 6], light: [1, 2, 3, 4], water: [1, 2, 3, 4], beauty: [1, 2, 3, 4], danger: [1, 2, 3], reach: [1, 2, 3, 4] });
 /** Seconds between re-fills (C's layer re-fills only when the tick moved, too). */
-const EVERY = Object.freeze({ heat: 0.5, air: 0.25, light: 0.25, water: 0.25, beauty: 1, danger: 0.5 });
+const EVERY = Object.freeze({ heat: 0.5, air: 0.25, light: 0.25, water: 0.25, beauty: 1, danger: 0.5, reach: 1 });
 const ROOM_ROLES = Object.freeze(['bedroom', 'dining', 'kitchen', 'workshop', 'storeroom', 'infirmary', 'temple', 'tavern', 'tomb']);
 // thresholds (heat in C; air and water from B's lines)
 const HEAT = Object.freeze([0, 10, 22, 33]);
@@ -78,7 +95,8 @@ export function fillField(kind, s, z, out) {
   const st = reset(kind, z, s), L = s.L, rt = s.rt, base = z * PLANE, ter = L.terrain;
   const a = kind === 'air' || kind === 'danger' ? airOf(s) : null;
   const fl = L.fluid || null, n = st.n;
-  if (kind === 'beauty') roomMemo.clear();
+  if (kind === 'beauty' || kind === 'reach') roomMemo.clear();
+  if (kind === 'reach') { st.lo = 0; st.hi = 0; }   // rooms fully served, rooms lacking one or more
   for (let p = 0; p < PLANE; p++) {
     const i = base + p;
     if (!known(L, i)) continue;
@@ -118,6 +136,19 @@ export function fillField(kind, s, z, out) {
       }
       if (b === null) continue;
       c = b < BEAUTY[0] ? 1 : b < BEAUTY[1] ? 2 : b < BEAUTY[2] ? 3 : 4;
+    } else if (kind === 'reach') {
+      // C4.6b: the services in reach of the room (people/mood.js servicesAt: worked out once per room until it changes)
+      const id = rt.room ? rt.room[i] : 0;
+      if (!id) continue;
+      let b = roomMemo.get(id);
+      if (b === undefined) {
+        let list = [];
+        try { list = servicesAt(s, id); } catch (_) { list = []; }
+        b = (list.includes('water') ? 1 : 0) + (list.some((k) => k === 'faith' || k.startsWith('faith:')) ? 1 : 0) + (list.includes('watch') ? 1 : 0);
+        roomMemo.set(id, b);
+        st.rooms++; if (b === 3) st.lo++; else st.hi++;
+      }
+      c = b + 1;
     } else if (kind === 'danger') {
       let d = 0;
       if (a) {
@@ -145,7 +176,7 @@ export function fillField(kind, s, z, out) {
 const SPECS = {};
 export function fieldSpec(kind) {
   if (!LEGEND[kind]) return null;
-  return SPECS[kind] || (SPECS[kind] = Object.freeze({ kind, every: EVERY[kind], fill: (s, z, out) => fillField(kind, s, z, out) }));
+  return SPECS[kind] || (SPECS[kind] = Object.freeze({ kind: paletteOf(kind), name: kind, every: EVERY[kind], fill: (s, z, out) => fillField(kind, s, z, out) }));
 }
 
 /** "the surface", "-3" or "the map" (D = 1). */
@@ -202,6 +233,7 @@ export function summaryLine(s, kind, z) {
     try { const inf = roomInfo(s, st.room); const r = inf && def('room', inf.role); role = r && r.name ? r.name.toLowerCase() : inf ? inf.role : ''; } catch (_) { role = ''; }
     return say('ov.sum.beauty', { lv, role: role || say('ov.room.other').toLowerCase(), b: (Math.round(st.roomB * 10) / 10).toFixed(1) });
   }
+  if (kind === 'reach') return st.rooms ? word('ov.sum.reach', { lv, a: st.lo, b: st.hi }) : word('ov.sum.reach.none', { lv });
   if (kind === 'danger') return n[1] + n[2] + n[3] ? say('ov.sum.danger', { lv, d: n[3], x: n[2], r: n[1] }) : say('ov.sum.danger.none', { lv });
   return '';
 }
@@ -224,8 +256,8 @@ export function legendOf(kind, s = null, z = 0) {
     if (!on.size || on.has('hall')) out.push({ word: say('ov.room.other'), css: ROOM_COLOUR.hall });
     return out;
   }
-  const rgba = FIELD_RGBA[kind];
-  return (LEGEND[kind] || []).map((c) => ({ word: say(`ov.c.${kind}.${c}`), css: `rgb(${rgba[c][0]}, ${rgba[c][1]}, ${rgba[c][2]})` }));
+  const rgba = FIELD_RGBA[paletteOf(kind)];
+  return (LEGEND[kind] || []).map((c) => ({ word: word(`ov.c.${kind}.${c}`), css: `rgb(${rgba[c][0]}, ${rgba[c][1]}, ${rgba[c][2]})` }));
 }
 
 // ---- the sky chip ----------------------------------------------------------------------------------------------
@@ -381,10 +413,10 @@ export function mountOverlays(hooks) {
 
   function renderPick() {
     clear(pick);
-    for (const k of [...OVERLAYS, 'off']) {
+    for (const k of [...overlaysFor(s), 'off']) {
       const on = k === 'off' ? st.kind === null : st.kind === k;
       const b = h('button' + (on ? '.on' : ''), { type: 'button', role: 'menuitemradio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'ov', 'data-ov': k },
-        k === 'off' ? null : h('span', { html: icon('ov.' + k), 'aria-hidden': 'true' }), h('span', { text: say(k === 'off' ? 'ov.off' : 'ov.name.' + k) }));
+        k === 'off' ? null : h('span', { html: ovIcon(k), 'aria-hidden': 'true' }), h('span', { text: word(k === 'off' ? 'ov.off' : 'ov.name.' + k) }));
       onTap(b, () => { set(k === 'off' ? null : k); closePick(); });
       pick.append(b);
     }
@@ -403,7 +435,7 @@ export function mountOverlays(hooks) {
     if (!force && key === st.sumKey) return;
     st.sumKey = key;
     clear(legend);
-    const row = h('div.ec-ov-lg-row', null, h('span.ec-ov-lg-t', { text: say('ov.name.' + st.kind) }),
+    const row = h('div.ec-ov-lg-row', null, h('span.ec-ov-lg-t', { text: word('ov.name.' + st.kind) }),
       legendOf(st.kind, s, z).map((e) => h('span.ec-ov-sw', null, h('i', { style: { background: e.css }, 'aria-hidden': 'true' }), h('span', { text: e.word }))));
     const x = h('button.ec-ov-x', { type: 'button', 'data-act': 'ov-off', 'aria-label': say('ov.close'), html: icon('x') });
     onTap(x, () => set(null));
@@ -414,13 +446,13 @@ export function mountOverlays(hooks) {
   }
   /** One overlay at a time (G24): the field or the rooms outline, never both. */
   function set(kind) {
-    const k = kind && OVERLAYS.includes(kind) ? kind : null;
+    const k = kind && overlaysFor(s).includes(kind) ? kind : null;
     st.kind = k;
     hooks.setOverlay('field', k && k !== 'rooms' ? fieldSpec(k) : null);
     if (!hooks.roomsBusy || !hooks.roomsBusy()) hooks.setOverlay('rooms', k === 'rooms');
     btn.classList.toggle('on', !!k);
-    btn.innerHTML = icon('ov.' + (k || 'heat'));
-    btn.setAttribute('aria-label', k ? `${say('ov.button')}: ${say('ov.name.' + k)}` : say('ov.button'));
+    btn.innerHTML = ovIcon(k || 'heat');
+    btn.setAttribute('aria-label', k ? `${say('ov.button')}: ${word('ov.name.' + k)}` : say('ov.button'));
     if (st.open) renderPick();
     st.sumKey = '';
     renderLegend(true);

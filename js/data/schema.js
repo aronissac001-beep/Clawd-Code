@@ -315,6 +315,7 @@ export const SCHEMAS = {
       hp: opt(int(1, 100000)), tech: opt(ref('tech')), tier: opt(ref('tier')), band: opt(ref('tier')), claim: opt(bool()), claimR: opt(int(1, 40)),
       needs: opt(list(oneOf(PLACE_NEEDS))), beauty: opt(int(-20, 50)), comfort: opt(pct(0, 300)), light: opt(light()), heat: opt(int(0, 1000)),
       roomRole: opt(ref('room')), cap: opt(int(1, 16)),
+      reach: opt(obj({ svc: oneOf(['water', 'faith', 'watch', 'news']), r: int(1, 64) })),
       workbench: opt(obj({ workType: ref('work'), addons: opt(refs('addon')), workplace: opt(bool()),
         autoBills: opt(list(obj({ recipe: ref('recipe'), mode: oneOf(BILL_MODES), n: int(1, 1000), perCol: opt(bool()) }), 0, 10)) })),
       levels: opt(list(obj({ name: str(), tech: opt(ref('tech')), tier: opt(ref('tier')), cost: stock(), work: int(1, 100000) }), 1, 4)),

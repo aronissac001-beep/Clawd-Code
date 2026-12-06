@@ -372,8 +372,15 @@ function stage2Health(s, col, every, t0, t1) {
   }
   return false;
 }
-/** Grey Cough spreads at midnight to colonists who sleep in the same room as a sufferer. */
-function contagion(s) {
+/**
+ * C4.3 sanitation (EMBERCROWN-CITY.md 8.2): a built bathhouse (the Crown structure `bathhouse`, gated by the tech
+ * `sanitation`; not the W6.3 bath pool) cuts the contagion chance to BATH_CONTAGION_PCT of itself. The id is new,
+ * so no older hold has one and its hashes stay identical.
+ */
+export const BATH_CONTAGION_PCT = 50;
+export const hasBathhouse = (s) => s.bld.some((b) => b && b.def === 'bathhouse' && b.st === 'done');
+/** Grey Cough spreads at midnight to colonists who sleep in the same room as a sufferer (half as often with a bathhouse). */
+export function contagion(s) {
   const rooms = new Map();
   for (const c of s.col) {
     if (c.hp.dead || c.bed === null) continue;
@@ -384,11 +391,14 @@ function contagion(s) {
     if (!rooms.has(r)) rooms.set(r, []);
     rooms.get(r).push(c);
   }
+  let bath = null;
   for (const [r, list] of [...rooms.entries()].sort((a, b) => a[0] - b[0])) {
     const sick = list.filter((c) => c.hp.illness && (PEOPLE.illness.find((x) => x.id === c.hp.illness.id) || {}).contagionPct);
     if (!sick.length) continue;
     const d = PEOPLE.illness.find((x) => x.id === sick[0].hp.illness.id);
-    for (const c of list) if (!c.hp.illness && hash3(c.id, s.tick, r) % 100 < d.contagionPct) infect(s, c, d.id);
+    if (bath === null) bath = hasBathhouse(s);
+    const pct = bath ? Math.floor((d.contagionPct * BATH_CONTAGION_PCT) / 100) : d.contagionPct;
+    for (const c of list) if (!c.hp.illness && hash3(c.id, s.tick, r) % 100 < pct) infect(s, c, d.id);
   }
 }
 let turnFn = (s, col) => kill(s, col, 'taint', null);

@@ -32,6 +32,11 @@
 //     foul   corpses and carcasses +2; refuse (E's filth) +1 per 4 units in the cell; a Hollow seep (dormant 'seep'
 //            row) +4; a cell with more than 6 colonists asleep +1 per sleeper above 6. Sinks: vents, decay (+10 %
 //            with a soapworks, flag 'soap', in the hold), cleaning (filth gone).
+//            C4.3 sanitation (EMBERCROWN-CITY.md 8.2, the Crown tech `sanitation`): every cell within one cell (the
+//            cell itself and its 4 planar neighbours on the same level) of a built sewer channel loses AIR.sewer.near
+//            (1) foul a step, once per cell however many sewers are near; refuse in a cell with a built cesspit counts
+//            at 1 per AIR.sewer.pitPer (8) units, not 4 (the pit is covered). Both rows are new ids gated by the
+//            tech, so no older hold has one and its hashes stay identical.
 //     gas    a mined pocket: 120-200 at once (its row seed), then +1 a step for a day. Sinks: vents only (no decay).
 //   Firedamp blast (blastCheck): gas > 128 in a cell with a flame (a burning heat or light structure, a burning
 //   tile): fire at the flame's voxel, AIR.blast.bldDmg to every structure within radius 3 on its level, a cave-in
@@ -70,6 +75,7 @@ export const AIR = Object.freeze({
   pocket: Object.freeze({ lo: 120, span: 81, seepDays: 1 }),
   levels: Object.freeze({ bad: 96, worse: 160, warn: 64, blast: 128 }),
   blast: Object.freeze({ r: 3, bldDmg: 120 }),
+  sewer: Object.freeze({ near: 1, pitPer: 8 }),   // C4.3: foul -1 a step per cell near a sewer; refuse under a cesspit / 8
 });
 
 // ---- the switch (G31) -------------------------------------------------------------------------------------------------
@@ -148,7 +154,10 @@ function untouch(sc) {
 }
 
 // ---- structure kinds (a pure memo of the content data and of each building record's fixed fields) ----------------
-const K_NONE = 0, K_BENCH = 1, K_HEARTH = 2, K_CHIMNEY = 3, K_VENT = 4, K_FAN = 5, K_SOAP = 6, K_FLAME = 7, K_FUEL = 8;
+const K_NONE = 0, K_BENCH = 1, K_HEARTH = 2, K_CHIMNEY = 3, K_VENT = 4, K_FAN = 5, K_SOAP = 6, K_FLAME = 7, K_SEWER = 8, K_PIT = 9, K_FUEL = 16;
+const K_MASK = 15;
+// scratch mark bits per cell: 1 chimney, 2 vent shaft, 4 fan, 8 sewer, 16 cesspit, 32 near a sewer (C4.3)
+const M_SEWER = 8, M_PIT = 16, M_NEAR = 32;
 const kindMemo = new Map();
 function kindOf(id) {
   let k = kindMemo.get(id);
@@ -161,6 +170,8 @@ function kindOf(id) {
     else if (hasFlag(d, 'vent')) k = K_VENT;
     else if (hasFlag(d, 'fan')) k = K_FAN;
     else if (hasFlag(d, 'soap') || base === 'soapworks') k = K_SOAP;
+    else if (base === 'sewer') k = K_SEWER;
+    else if (base === 'cesspit') k = K_PIT;
     else if (AIR.smokeDefs.includes(base)) k = K_BENCH;
     else if (d.heat > 0 || (d.light && d.light.fuel)) k = K_FLAME;
     if (k !== K_NONE && d.light && d.light.fuel && d.light.fuel.perDay > 0) k |= K_FUEL;   // burns fuel: ask fuel.isBurning
@@ -173,7 +184,7 @@ const bMemo = new WeakMap();
 function bInfo(b) {
   let e = bMemo.get(b);
   if (e && e.def === b.def) return e;
-  const k = kindOf(b.def) & 7;
+  const k = kindOf(b.def) & K_MASK;
   let v = -1;
   if (k !== K_NONE) { const d = structDef(b.def), [w, h] = sizeOf(d, b.rot | 0), x = Math.min(W - 1, b.x + (w >> 1)), y = Math.min(H - 1, b.y + (h >> 1)); v = ((b.z | 0) * H + y) * W + x; }
   e = { def: b.def, k, v, c: v >= 0 ? cellOf(v) : -1 };
@@ -221,6 +232,7 @@ function scanBuildings(s, sc) {
     const c = e.c;
     if (e.k === K_SOAP) { soap = true; continue; }
     if (e.k === K_CHIMNEY || e.k === K_VENT || e.k === K_FAN) { touch(sc, c); sc.mark[c] |= e.k === K_CHIMNEY ? 1 : e.k === K_VENT ? 2 : 4; continue; }
+    if (e.k === K_SEWER || e.k === K_PIT) { touch(sc, c); sc.mark[c] |= e.k === K_SEWER ? M_SEWER : M_PIT; continue; }
     if ((kk & K_FUEL) && !isBurning(s, b)) continue;   // a fuelled light or the Hearth with no fuel is cold
     touch(sc, c);
     if (sc.flame[c] < 0) { sc.flame[c] = e.v; sc.fl[sc.nfl++] = c; }
@@ -247,7 +259,7 @@ function addSources(s, a, sc) {
   const filth = s.colony.work && s.colony.work.filth;
   if (Array.isArray(filth) && filth.length) {
     for (let k = 0; k < filth.length; k++) { const c = cellOf(filth[k][0]); touch(sc, c); sc.u[c] += filth[k][1] | 0; }
-    for (let k = 0; k < sc.nt; k++) { const c = sc.touched[k]; if (sc.u[c]) nF[c] += (sc.u[c] / S.filthPer) | 0; }   // refuse: +1 per 4 units
+    for (let k = 0; k < sc.nt; k++) { const c = sc.touched[k]; if (sc.u[c]) nF[c] += (sc.u[c] / (sc.mark[c] & M_PIT ? AIR.sewer.pitPer : S.filthPer)) | 0; }   // refuse: +1 per 4 units (8 under a cesspit)
   }
   const R = rowsOf(s);
   for (let k = 0; k < R.seeps.length; k++) nF[cellOf(R.seeps[k])] += S.seep;
@@ -338,6 +350,7 @@ export function stepAir(s, a = airOf(s), opts = NO_OPTS) {
   }
   const vent = opts.vent || a.vent, tab = ventTab(speed);
   if (src) for (let k = 0; k < sc.nt; k++) { const c = sc.touched[k]; if (sc.mark[c] & 2) { const r = AIR.vent.shaft; nS[c] -= r; nF[c] -= r; nG[c] -= r; } }
+  if (src) sewerSinks(sc, nF);
   for (let c = 0; c < C; c++) {
     const s1 = nS[c], f1 = nF[c], g1 = nG[c];
     if ((s1 | f1 | g1) === 0) { if (oS[c] | oF[c] | oG[c]) { oS[c] = 0; oF[c] = 0; oG[c] = 0; } continue; }   // still air
@@ -354,6 +367,36 @@ export function stepAir(s, a = airOf(s), opts = NO_OPTS) {
     untouch(sc);
   }
   return a;
+}
+
+/** C4.3: foul -AIR.sewer.near once in every cell within one planar cell of a sewer (sources only; marks via touch). */
+function sewerSinks(sc, nF) {
+  const nt = sc.nt;   // the cells touched so far; neighbours appended below are never sewers themselves
+  for (let k = 0; k < nt; k++) {
+    const c = sc.touched[k];
+    if (!(sc.mark[c] & M_SEWER)) continue;
+    const cx = c % CW, r = (c / CW) | 0, cy = r % CH;
+    near(sc, nF, c);
+    if (cx > 0) near(sc, nF, c - 1);
+    if (cx < CW - 1) near(sc, nF, c + 1);
+    if (cy > 0) near(sc, nF, c - CW);
+    if (cy < CH - 1) near(sc, nF, c + CW);
+  }
+}
+function near(sc, nF, c) { touch(sc, c); if (sc.mark[c] & M_NEAR) return; sc.mark[c] |= M_NEAR; nF[c] -= AIR.sewer.near; }
+/** C4.3 (tests, the overlay): the cells a built sewer clears this step, sorted. */
+export function sewerCells(s) {
+  const out = new Set();
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done' || (kindOf(b.def) & K_MASK) !== K_SEWER) continue;
+    const c = bInfo(b).c, cx = c % CW, cy = ((c / CW) | 0) % CH;
+    out.add(c);
+    if (cx > 0) out.add(c - 1);
+    if (cx < CW - 1) out.add(c + 1);
+    if (cy > 0) out.add(c - CW);
+    if (cy < CH - 1) out.add(c + CW);
+  }
+  return [...out].sort((a, b) => a - b);
 }
 
 // ---- the firedamp blast --------------------------------------------------------------------------------------------
