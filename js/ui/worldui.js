@@ -38,6 +38,7 @@ import { STAGE } from './stage.js';
 import { realmView, peoplesView, openCivPage, crestCanvas, warLine, PEOPLES_TEXT as PT } from './peoplesui.js';
 import { arrivalsUi, roadsPane, roadMarks } from './threatsheet.js';
 import { pactsUi, pactsPane, PACTS_TEXT } from './pactsui.js';
+import { districtsUi, districtsPane, DISTRICTS_TEXT } from './districtui.js';
 import { openSendSquad, reachSites } from './expeditionui.js';
 
 const S2 = STAGE !== '1a' && STAGE !== '1b';
@@ -49,13 +50,13 @@ export const ROADS_KEY = 'roads';
 export const PACTS_KEY = 'pacts';
 export const worldKeys = (s) => {
   const base = s && s.realm ? REALM_KEYS : WORLD_KEYS;
-  const pre = [...(arrivalsUi(s) ? [ROADS_KEY] : []), ...(pactsUi(s) ? [PACTS_KEY] : [])];
+  const pre = [...(arrivalsUi(s) ? [ROADS_KEY] : []), ...(pactsUi(s) ? [PACTS_KEY] : []), ...(districtsUi(s) ? ['districts'] : [])];
   if (!pre.length) return base;
   return base[0] === 'map' ? Object.freeze(['map', ...pre, ...base.slice(1)]) : Object.freeze([...pre, ...base]);
 };
 /** UI memory (never saved): the last tab (null: the first tab), the Annals filter, the Map's selection. */
 const mem = { tab: null, annals: t('worldui.years'), select: null };
-const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : k === PACTS_KEY ? PACTS_TEXT.tab : t('world.tab.' + k));   // t-keys: world.tab.*
+const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : k === PACTS_KEY ? PACTS_TEXT.tab : k === 'districts' ? DISTRICTS_TEXT.tab : t('world.tab.' + k));   // t-keys: world.tab.*
 let liveMap = null;
 const dropMap = () => { if (liveMap) { try { liveMap.destroy(); } catch (_) { /* gone */ } liveMap = null; } };
 /** The open map (tests, the bench): its worldmap.js handle, or null. */
@@ -82,6 +83,7 @@ export function openWorld(ctx, tab = null, opt = {}) {
     if (k === 'map') mapTab(box, ctx, showSite);
     else if (k === ROADS_KEY) roadsPane(box, ctx, showSite);
     else if (k === PACTS_KEY) pactsPane(box, ctx, showSite);
+    else if (k === 'districts') districtsPane(box, ctx);
     else if (k === 'letters') lettersTab(box, ctx);
     else if (k === 'peoples') peoplesTab(box, ctx, showSite);
     else if (k === 'factions') { if (S2) factionsBlock(box, ctx, true); else box.append(h('p.ec-note', { text: t('world.factions.later') })); }

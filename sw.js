@@ -255,6 +255,7 @@ const FILES = [
   './js/game/realm/beasts.js',
   './js/game/realm/biomes.js',
   './js/game/realm/civs.js',
+  './js/game/realm/districts.js',
   './js/game/realm/fields.js',
   './js/game/realm/figures.js',
   './js/game/realm/finder.js',

@@ -15,7 +15,7 @@
 //                 Lord in the hold raises a pretender (recorded; C4 reads it)
 //   85 secession  up to 25 % of the hold (that circle's members, never the Lord, never below exileMinLeft free) leave
 //                 for the nearest friendly realm site. Never founds a site: the realm record is not touched.
-//                 (A district declaring itself apart is C7's.)
+//                 In a city (C7.7) a district may declare itself apart instead: see "District secession" below.
 // Each event fires on the first day its band is reached, then again after its cooldown (EVERY) while the band holds;
 // who and what are chosen by hash32(seed, 'unrest', what, day, ...). No s.rng.
 //
@@ -28,7 +28,18 @@
 // a hold without circles keeps every legacy hash):
 //   { v: 1, day, u, band, cid, slow, calm, walk: null | { cid, until, saved: [[colId, [[w, p]...], custom]] },
 //     last: { walkout, riot, seizure, secession }, speech, pretender: null | { cid, colId, day }, hall: null | { cid,
-//     role, day }, gone: [{ cid, day, n, site }] }
+//     role, day }, gone: [{ cid, day, n, site, dist? }] }
+//
+// District secession (C7.7, 5.6 at 85): in a city, when the angriest circle holds most of an abstract district that is
+// not the capital (its adults there, from the district's captured `circles` entry, are more than half the district's
+// adults; two thirds when the district has a Reeve), that district declares itself apart in place of the members'
+// leaving (the one with the largest share; ties: the lower id). It becomes an NPC site of the city's people at its
+// own region, never a new site elsewhere: the world site there (a ruin the district was founded on) takes an owner
+// delta row in s.realm.sites ([site, civ, size, year]) when the city's people have a civ (the nearest civ of the
+// founding people, else the liege); open land is kept as the city record's `apart` row { id, rx, ry, slot, name, civ,
+// people, site, pop, adults, day, cid, ruin: true }, which is also the archived ruin slot (A archives the slot).
+// The district leaves the record with its roads, flows, carts, people in transit, inbound and stock (the drift
+// balance takes the stock and carts off), so nothing is created anywhere.
 
 import { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_SEASON, dayOf } from '../core/time.js';
 import { WORK_IDS } from '../core/schema.js';
@@ -55,6 +66,10 @@ import { realmSites } from '../threat/causes.js';
 import { sendLetter } from '../threat/letters.js';
 import { polityRec, activeCircles, circleById, membersOf, tiesOf, circleName, addStanding, rowOf } from './circles.js';
 import { lawEffect } from './laws.js';
+import { cityOf } from './moot.js';
+import { districtOf, ledgerLine, balance, hourOf } from './record.js';
+import { siteNowAt } from '../realm/districts.js';
+import { liegeCiv } from '../colony/factions.js';
 
 export const UNREST_V = 1;
 export const DAY_HOUR = 3;                       // after the circles' step (hour 2)
@@ -84,6 +99,8 @@ const TEXT = Object.freeze({
   hall: '{circle} hold their hall and let no one else in.',
   pretenderTitle: 'A pretender',
   pretender: '{circle} name {name} the rightful holder of the hold\'s high seat.',
+  apartTitle: '{district} declares itself apart',
+  apart: '{circle} hold {district} and will no longer answer to the city. Its {n} folk keep their own counsel now{civ}.',
   secedeTitle: 'They leave',
   secede: '{n} of {circle} leave the hold{site}.',
   quellTitle: 'The Watch moves',
@@ -287,7 +304,62 @@ function depart(s, col) {
   forget(s, col.id);
   s.col.splice(s.col.indexOf(col), 1);
 }
+/** The abstract district the angriest circle would take apart now, or null (pure; a single hold: always null). */
+export function apartDistrict(s, c, rec = cityOf(s)) {
+  if (!rec || !c) return null;
+  let best = null, bn = 0, bd = 1;
+  for (const d of rec.districts) {
+    if (d.id === rec.live || d.id === rec.capital) continue;
+    const A = d.adults | 0, e = d.circles && d.circles[c.id], a = Array.isArray(e) ? e[1] | 0 : 0;
+    if (A <= 0 || a <= 0) continue;
+    const hold = d.reeve !== null && d.reeve !== undefined ? 3 * a >= 2 * A + 1 : 2 * a > A;   // a Reeve holds to two thirds
+    if (!hold) continue;
+    if (!best || a * bd > bn * A) { best = d; bn = a; bd = A; }
+  }
+  return best;
+}
+/** The civ of the city's people: the nearest civ of the founding people, else the liege; null with neither. */
+export function cityPeopleCiv(s) {
+  const p = polityRec(s), k = p && p.found ? kinCiv(s, p.found) : null;
+  if (k !== null && k !== undefined) return k;
+  const L = liegeCiv(s);
+  return Number.isInteger(L) ? L : (L && Number.isInteger(L.id) ? L.id : null);
+}
+/** District d of the city declares itself apart (see the header). Returns { dist, site, civ, n }. */
+export function declareApart(s, rec, d, c, day) {
+  const R = realmRecord(s), civ = cityPeopleCiv(s), hour = hourOf(s.tick);
+  let site = null;
+  if (R && R.fields && s.realm) { try { const x = siteNowAt(R, s.realm, d.rx, d.ry); if (x) site = x.id; } catch { site = null; } }
+  if (site !== null && civ !== null) {
+    const rows = s.realm.sites || (s.realm.sites = []);
+    const row = [site, civ, Math.max(1, 1 + Math.floor((d.pop | 0) / 60)), (s.realm.year | 0)];
+    const i = rows.findIndex((x) => Array.isArray(x) && x[0] === site);
+    if (i >= 0) rows[i] = row; else rows.push(row);
+  }
+  // the district leaves the record: stock, carts to and from it, its roads, flows and people in transit
+  for (const k of Object.keys(d.stock || {})) { balance(rec, k, -(d.stock[k] | 0)); ledgerLine(rec, hour, d.id, 'apart', k, d.stock[k] | 0); }
+  rec.carts = rec.carts.filter((x) => { const on = x.to === d.id || x.from === d.id; if (on) balance(rec, x.k, -(x.n | 0)); return !on; });
+  rec.roads = rec.roads.filter((x) => x.a !== d.id && x.b !== d.id);
+  rec.flows = rec.flows.filter((x) => x.from !== d.id && x.to !== d.id);
+  rec.people = rec.people.filter((x) => x[1] !== d.id);
+  if (rec.outs) delete rec.outs[d.id];
+  rec.districts = rec.districts.filter((x) => x !== d);
+  if (!Array.isArray(rec.apart)) rec.apart = [];
+  const R2 = R && civ !== null ? R.tables.civs[civ] : null;
+  rec.apart.push({ id: d.id, rx: d.rx | 0, ry: d.ry | 0, slot: d.slot, name: d.name, civ, people: (polityRec(s) || {}).found || null,
+    site, pop: d.pop | 0, adults: d.adults | 0, day, cid: c.id, ruin: true });
+  ledgerLine(rec, hour, d.id, 'apart', null, d.pop | 0);
+  r_gone(s, { cid: c.id, day, n: d.pop | 0, site, dist: d.id });
+  addStanding(s, c.id, Math.max(0, -(c.st | 0)));
+  const cn = R2 && R2.name ? ` under ${R2.name}` : '';
+  sendLetter(s, 'minor', { title: fill(TEXT.apartTitle, { district: d.name || 'A district' }),
+    text: fill(TEXT.apart, { circle: circleName(s, c), district: d.name || 'the district', n: d.pop | 0, civ: cn }), data: { cid: c.id, dist: d.id } });
+  return { dist: d.id, site, civ, n: d.pop | 0 };
+}
+function r_gone(s, e) { const r = ensureUnrest(s); r.gone.push(e); while (r.gone.length > 8) r.gone.shift(); }
 function secede(s, r, c, day) {
+  const rec = cityOf(s), ad = apartDistrict(s, c, rec);
+  if (ad) return { ids: [], site: null, apart: declareApart(s, rec, ad, c, day) };
   const seed = s.seed >>> 0;
   const living = s.col.filter((x) => alive(x)).length;
   let free = s.col.filter((x) => holdsOn(s, x)).length;

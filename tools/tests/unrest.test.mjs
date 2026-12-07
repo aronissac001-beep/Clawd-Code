@@ -216,3 +216,73 @@ test('deterministic: the same hold gives the same unrest record over 12 days at 
   assert.equal(JSON.stringify(a.colony.polity.unrest), JSON.stringify(b.colony.polity.unrest));
   assert.equal(stateHash(a), stateHash(b));
 });
+
+// ---- C7.7: district secession (5.6 at 85, in a city) -----------------------------------------------------------------
+import * as R from '../../js/game/city/record.js';
+import { setLiveCity, tagDistrict } from '../../js/game/city/switch.js';
+/** A city of three districts: the hold is the live capital (1); 2 sits on a ruin (world site 2 at 11,10), 3 on open land. */
+function city(s, angry) {
+  const rec = R.makeCityRecord({ cityId: 7707, tick: s.tick, name: 'Test City', nextCol: s.next.col });
+  R.addDistrict(rec, { rx: 10, ry: 10, name: 'Crown Ward', slot: 'a' });
+  const d2 = R.addDistrict(rec, { rx: 11, ry: 10, name: 'Quarry Ward', slot: 'a-2' });
+  const d3 = R.addDistrict(rec, { rx: 10, ry: 11, name: 'Low Ward', slot: 'a-3' });
+  rec.capital = 1; rec.live = 1;
+  d2.pop = 30; d2.adults = 24; d2.stock = { stone: 40 }; d2.circles = { [angry]: [16, 14, 0] };
+  d3.pop = 20; d3.adults = 16; d3.circles = { [angry]: [9, 9, 0] };
+  R.setRoad(rec, 1, 2, 'road'); R.setRoad(rec, 1, 3, 'road'); R.setFlow(rec, 1, 2, 'stone', 5);
+  rec.carts.push({ id: 1, from: 1, to: 2, k: 'stone', n: 7, due: 999999 }); rec.seq = 1;
+  const n = s.rt.realm.n;
+  s.rt.realm.tables.sites.push({ id: 2, x: 11, y: 10, civ: null, razed: null, kind: 'ruin', size: 0, name: 'Old Quarry' });
+  s.rt.realm.fields = { site: new Uint16Array(n * n) };
+  s.rt.realm.fields.site[10 * n + 11] = 3;   // site id 2 + 1
+  setLiveCity(rec); tagDistrict(s, rec, 1);
+  return rec;
+}
+test('a seceded district becomes an NPC site at its own region and an archived ruin slot, never a new site elsewhere', () => {
+  try {
+    for (const [t, on] of [[B.secession - 1, false], [B.secession, true]]) {
+      const s = world(political(60, 3)); setUnrest(s, t);
+      const c = U.angriest(s);
+      const rec = city(s, c.id), sites0 = s.rt.realm.tables.sites.length, n0 = live(s).length;
+      const r = step(s, 3);
+      assert.equal(!!r.fired.secession, on, `t=${t}`);
+      assert.equal(s.rt.realm.tables.sites.length, sites0, 'the world gains no site');
+      if (!on) { assert.equal(rec.districts.length, 3); continue; }
+      const a = r.fired.secession.apart;
+      assert.ok(a, 'a district declared itself apart');
+      assert.equal(a.dist, 2, 'the district the circle holds most of (14 of 24 adults beats 9 of 16)');
+      assert.equal(live(s).length, n0, 'no one leaves the live district');
+      assert.deepEqual(rec.districts.map((d) => d.id), [1, 3]);
+      assert.ok(!rec.roads.some((x) => x.a === 2 || x.b === 2) && !rec.flows.some((x) => x.to === 2) && !rec.carts.length);
+      assert.equal(rec.bal.stone | 0, -47, 'its stock and the cart on its road leave the city balance');
+      assert.equal(a.site, 2, 'the ruin at its own region');
+      assert.equal(a.civ, 0, 'the nearest civ of the founding people');
+      assert.deepEqual(s.realm.sites.find((x) => x[0] === 2).slice(0, 2), [2, 0], 'the ruin is now a living site of that civ');
+      const ap = rec.apart[0];
+      assert.equal(ap.slot, 'a-2'); assert.equal(ap.ruin, true); assert.equal(ap.rx, 11); assert.equal(ap.ry, 10);
+      // the next one is on open land: kept as the record's apart row only; the capital never goes
+      rec.districts.find((d) => d.id === 3).circles = { [c.id]: [12, 12, 0] };
+      setUnrest(s, B.secession);
+      const r2 = step(s, 3 + U.EVERY.secession);
+      assert.equal(r2.fired.secession.apart.dist, 3);
+      assert.equal(r2.fired.secession.apart.site, null);
+      assert.equal(s.rt.realm.tables.sites.length, sites0);
+      assert.equal(s.realm.sites.length, 1, 'no delta row for open land');
+      assert.deepEqual(rec.districts.map((d) => d.id), [1]);
+      assert.equal(rec.apart.length, 2);
+    }
+  } finally { setLiveCity(null); }
+});
+test('a Reeve holds a district to two thirds; a single hold never declares a district apart', () => {
+  try {
+    const s = world(political(60, 3)); setUnrest(s, B.secession);
+    const c = U.angriest(s), rec = city(s, c.id);
+    const d2 = rec.districts.find((d) => d.id === 2), d3 = rec.districts.find((d) => d.id === 3);
+    d2.reeve = 999; d3.reeve = 998;              // 14 of 24 and 9 of 16: under two thirds
+    assert.equal(U.apartDistrict(s, c, rec), null);
+    d2.circles[c.id] = [17, 17, 0];              // 17 of 24 >= two thirds
+    assert.equal(U.apartDistrict(s, c, rec).id, 2);
+    setLiveCity(null);
+    assert.equal(U.apartDistrict(s, c), null, 'no city on screen');
+  } finally { setLiveCity(null); }
+});

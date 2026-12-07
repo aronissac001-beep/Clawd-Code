@@ -108,8 +108,13 @@ export const livingCount = (s) => s.col.reduce((n, c) => n + (alive(c) ? 1 : 0),
 export function holderOf(s, id) { const c = colBy(s, holders(s)[id]); return alive(c) ? c : null; }
 export const hasOffice = (s, id) => !!holderOf(s, id);
 /** The office a colonist holds (the Lord and the Thane first), or null. */
-export function officeOf(s, colId) { const h = holders(s); for (const o of OFFICE_IDS) if (h[o] === colId) return o; return null; }
+export function officeOf(s, colId) {
+  const h = holders(s);
+  for (const o of OFFICE_IDS) if (h[o] === colId) return o;
+  return reeveId(s) === colId && colId !== null && colId !== undefined ? 'reeve' : null;   // C7.7: a district's Reeve
+}
 export function officeName(s, id) {
+  if (id === REEVE) return REEVE_NAME;
   const o = officeDef(id);
   if (!o) return id;
   if (id === 'lord' && officeRec(s).lord && officeRec(s).lord.title === 'Lady') return o.nameAlt;
@@ -130,6 +135,7 @@ export function officeOpen(s, id) {
 }
 /** null when colonist colId may take office id, else the reason. */
 export function canAppoint(s, id, colId) {
+  if (id === REEVE) return canAppointReeve(s, colId);
   if (!APPOINTED.includes(id)) return 'that office is not appointed';
   if (colId === null) return null;
   if (!officeOpen(s, id)) return `the ${officeName(s, id)} is not open yet`;
@@ -142,13 +148,78 @@ export function canAppoint(s, id, colId) {
 }
 /** Appoint (or clear, colId null). One office a colonist: a new office moves them. */
 export function appoint(s, id, colId) {
+  if (id === REEVE) return appointReeve(s, colId);
   const why = canAppoint(s, id, colId);
   if (why) return { ok: false, reason: why };
   ensureOffices(s);
-  if (colId !== null) { const cur = officeOf(s, colId); if (cur && cur !== id) setHolder(s, cur, null); }
+  if (colId !== null) { const cur = officeOf(s, colId); if (cur && cur !== id) vacate(s, cur); }
   setHolder(s, id, colId);
   return { ok: true };
 }
+/** Leave an office (the Reeve lives on the office record, the rest in the holders). */
+function vacate(s, id) { if (id === REEVE) { if (s.colony.officeRec) s.colony.officeRec.reeve = null; } else setHolder(s, id, null); }
+
+// ---- the Reeve (City C7.7, EMBERCROWN-CITY.md 5.5 "Districts") -------------------------------------------------
+// Every district of a city but the capital has a Reeve, who speaks for it (moot.js copies the holder into the
+// district's city entry; unrest.js lets a district with a Reeve outside the angry circle hold longer before it
+// declares itself apart). The office opens with the district: moot.js hands over { open(s) -> bool } through
+// setReeveHooks, so a single hold (no hook, or the hook says no) never opens it and every legacy hash holds.
+// Saved state: s.colony.officeRec.reeve (colId | null), created only in a district (not in newRec), so the office
+// record of a single hold is unchanged. The player appoints through the existing `office` command (id 'reeve');
+// an empty seat is filled at the dawn hour by the adults' summed opinion (as the Thane), never the Lord or Thane.
+export const REEVE = 'reeve';
+export const REEVE_NAME = 'Reeve';
+let REEVE_HOOK = null;
+export function setReeveHooks(h) { REEVE_HOOK = h && typeof h === 'object' ? h : null; }
+/** Is the Reeve's office open in this hold (a district of a city that is not its capital)? */
+export const reeveOpen = (s) => !!(REEVE_HOOK && REEVE_HOOK.open && REEVE_HOOK.open(s));
+const reeveId = (s) => { const r = s.colony && s.colony.officeRec; return r && r.reeve !== undefined && r.reeve !== null ? r.reeve : null; };
+/** The living Reeve (a colonist), or null. */
+export function reeveOf(s) { const c = colBy(s, reeveId(s)); return alive(c) ? c : null; }
+export function canAppointReeve(s, colId) {
+  if (colId === null || colId === undefined) return null;
+  if (!reeveOpen(s)) return 'only a district of a city has a Reeve';
+  const c = colBy(s, colId);
+  if (!alive(c)) return 'no such colonist';
+  if (!adult(c)) return 'too young for an office';
+  const h = holders(s);
+  if (h.lord === colId || h.thane === colId) return `${c.name.split(' ')[0]} is the ${officeName(s, h.lord === colId ? 'lord' : 'thane')}`;
+  return null;
+}
+/** Appoint the Reeve (colId null clears the seat; it is filled again at the next dawn hour while it is open). */
+export function appointReeve(s, colId) {
+  const why = canAppointReeve(s, colId);
+  if (why) return { ok: false, reason: why };
+  const r = ensureOffices(s);
+  if (colId !== null && colId !== undefined) { const cur = officeOf(s, colId); if (cur && cur !== REEVE) setHolder(s, cur, null); }
+  r.reeve = colId === undefined ? null : colId;
+  return { ok: true };
+}
+/** Who the district would choose now: the highest summed opinion (ties: the lower id); not the Lord or the Thane. */
+export function electReeve(s) {
+  const h = holders(s);
+  let best = null, bv = -Infinity;
+  for (const c of s.col) {
+    if (!alive(c) || !adult(c) || c.id === h.lord || c.id === h.thane) continue;
+    const v = summedOpinion(s, c);
+    if (v > bv) { bv = v; best = c; }
+  }
+  return best;
+}
+function reeveDay(s) {
+  const r = ensureOffices(s);
+  if (reeveOf(s)) return;
+  const c = electReeve(s);
+  if (!c) { if (r.reeve !== null && r.reeve !== undefined) r.reeve = null; return; }
+  const cur = officeOf(s, c.id);
+  if (cur && cur !== REEVE) setHolder(s, cur, null);
+  r.reeve = c.id;
+  letter(s, 'minor', REEVE_TEXT.title, REEVE_TEXT.text, { name: c.name });
+}
+export const REEVE_TEXT = Object.freeze({
+  title: '{name} is Reeve',
+  text: 'The district has chosen {name} to keep its peace and speak for it to the city.',
+});
 
 // ---- stock targets and the Steward -----------------------------------------------------------------------------
 export const targetsOf = (s) => officeRec(s).targets.map(([k, m, n]) => ({ k, m, n }));
@@ -316,7 +387,7 @@ function chooseThane(s, yearly) {
     return;
   }
   const cur = officeOf(s, c.id);
-  if (cur && cur !== 'thane') setHolder(s, cur, null);
+  if (cur && cur !== 'thane') vacate(s, cur);
   setHolder(s, 'thane', c.id);
   addThought(s, c, 'chosen_thane');
   const ml = MOOT && MOOT.letter ? MOOT.letter(s, c) : null;
@@ -616,11 +687,13 @@ export function officesSystem(s) {
   // the dead and the departed leave their offices
   const h = holders(s);
   for (const o of OFFICE_IDS) if (h[o] !== undefined && !alive(colBy(s, h[o]))) setHolder(s, o, null);
+  if (r.reeve !== undefined && r.reeve !== null && !alive(colBy(s, r.reeve))) r.reeve = null;
   if (!r.year) r.year = yearSnapshot(s);
   stewardHour(s);
   if (!holderOf(s, 'thane') && officeOpen(s, 'thane')) chooseThane(s, false);
   if (lordDue(s)) lordArrive(s);
   if (s.tick % TICKS_PER_DAY !== ((s.rules | 0) >= 2 ? TICKS_PER_HOUR : 0)) return;   // C2.1 (rules 2): hour 1
+  if (reeveOpen(s)) reeveDay(s);   // C7.7: only in a district of a city
   needsDay(s);
   mandateDay(s);
   const day = dayOf(s.tick);
@@ -634,6 +707,13 @@ export const stockTargetCmd = (s, c) => setStockTarget(s, c.k, c.m || null, c.n)
 export function installOffices() {
   if ('office' in COMMANDS) registerApplier('office', officeCmd);
   if ('stockTarget' in COMMANDS) registerApplier('stockTarget', stockTargetCmd);
+}
+
+/** The Reeve's row for the Offices screen (C7.7), or null outside a district: { id, name, open, holder, score }. */
+export function reeveView(s) {
+  if (!reeveOpen(s)) return null;
+  const c = reeveOf(s);
+  return { id: REEVE, name: REEVE_NAME, by: 'player', open: true, holder: c ? { id: c.id, name: c.name } : null, score: c ? summedOpinion(s, c) : null };
 }
 
 /** Everything the Offices screen shows (pure). */

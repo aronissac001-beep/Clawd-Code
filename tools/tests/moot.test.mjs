@@ -176,3 +176,84 @@ test('daily step < 1 ms at 200 (desktop)', () => {
   const per = (performance.now() - t0) / 20;
   assert.ok(per < 1, `${per.toFixed(3)} ms`);
 });
+
+// ---- C7.7: district seats and Reeves (5.5 "Districts") ---------------------------------------------------------------
+import * as R from '../../js/game/city/record.js';
+import { setLiveCity, tagDistrict } from '../../js/game/city/switch.js';
+/** The hold as the live district 1 of a city with abstract districts of the given adults (2, 3, ...). */
+function cityOf(s, adults, { capital = 1 } = {}) {
+  const rec = R.makeCityRecord({ cityId: 7717, tick: s.tick, name: 'Test City', nextCol: s.next.col });
+  R.addDistrict(rec, { rx: 0, ry: 0, name: 'Crown Ward' });
+  adults.forEach((a, k) => { const d = R.addDistrict(rec, { rx: k + 1, ry: 0, name: `Ward ${k + 2}` }); d.adults = a; d.pop = a + 3; });
+  rec.capital = capital; rec.live = 1;
+  setLiveCity(rec); tagDistrict(s, rec, 1);
+  return rec;
+}
+const stepDay = (s, d) => { at(s, d, C.DAY_HOUR); C.circlesSystem(s); return M.mootDay(s); };
+test('district seats follow district adults (largest remainder over districts with 6+ adults)', () => {
+  try {
+    const s = political(48, 2), live0 = M.liveAdults(s);
+    const rec = cityOf(s, [20, 4]);
+    assert.equal(M.adultsOf(s), live0 + 24, 'the Moot counts every district');
+    let m = stepDay(s, 4);
+    const total = M.seatsFor(live0 + 24);
+    assert.equal(m.total, total);
+    const want = C.normalise([live0, 20], total);
+    assert.deepEqual(m.dist, [[1, want[0]], [2, want[1]]], 'Ward 3 (4 adults) sends no seats');
+    assert.equal(sum(s.colony.polity.seats), total);
+    // Ward 2 grows: more seats at once, and its share follows its adults
+    rec.districts[1].adults = 70;
+    m = stepDay(s, 5);
+    const t2 = M.seatsFor(live0 + 74);
+    assert.equal(m.total, t2);
+    const w2 = C.normalise([live0, 70], t2);
+    assert.deepEqual(m.dist, [[1, w2[0]], [2, w2[1]]]);
+    assert.equal(sum(s.colony.polity.seats), t2);
+    // Ward 3 reaches six adults: it joins the benches at once
+    rec.districts[2].adults = 6;
+    m = stepDay(s, 6);
+    assert.deepEqual(m.dist.map((e) => e[0]), [1, 2, 3]);
+    assert.equal(m.dist.reduce((a, e) => a + e[1], 0), m.total);
+    assert.equal(sum(s.colony.polity.seats), m.total);
+    // a district leaves (apart): re-split without it
+    rec.districts.splice(1, 1);
+    m = stepDay(s, 7);
+    assert.deepEqual(m.dist.map((e) => e[0]), [1, 3]);
+    assert.equal(sum(s.colony.polity.seats), m.total);
+    // each day the live district's circles go into its entry
+    const d1 = R.districtOf(rec, 1);
+    for (const c of C.activeCircles(s)) if (C.membersOf(s, c.id).length) assert.ok(Array.isArray(d1.circles[c.id]), c.id);
+    // a circle present only in an abstract district gets seats only from it
+    const v = M.mootView(s);
+    assert.equal(v.dist.length, 2);
+  } finally { setLiveCity(null); }
+});
+test('Reeves: open in every district but the capital, chosen at dawn, held in the district entry; a single hold has none', () => {
+  try {
+    const s0 = political(48, 3), h0 = stateHash(s0);
+    assert.equal(O.reeveOpen(s0), false);
+    at(s0, 4, 1); O.officesSystem(s0);
+    assert.equal(s0.colony.officeRec.reeve, undefined, 'no Reeve field in a single hold');
+    const s = political(48, 3);
+    assert.equal(stateHash(s), h0);
+    const rec = cityOf(s, [20], { capital: 2 });
+    assert.equal(O.reeveOpen(s), true);
+    for (let h = 0; h < 24; h++) { at(s, 4, h); O.officesSystem(s); }
+    const rv = O.reeveOf(s);
+    assert.ok(rv, 'a Reeve is chosen');
+    assert.equal(rv.id, O.electReeve(s).id);
+    assert.equal(O.officeOf(s, rv.id), 'reeve');
+    assert.equal(O.officeName(s, 'reeve'), 'Reeve');
+    assert.notEqual(rv.id, O.holders(s).thane);
+    stepDay(s, 5);
+    assert.equal(R.districtOf(rec, 1).reeve, rv.id);
+    // the player appoints through the office command's path
+    const other = s.col.find((c) => !c.hp.dead && c.age >= 18 && c.id !== rv.id && c.id !== O.holders(s).thane && c.id !== O.holders(s).lord);
+    assert.deepEqual(O.appoint(s, 'reeve', other.id), { ok: true });
+    assert.equal(O.reeveOf(s).id, other.id);
+    // the capital has no Reeve
+    rec.capital = 1;
+    assert.equal(O.reeveOpen(s), false);
+    assert.match(O.canAppoint(s, 'reeve', other.id), /district/);
+  } finally { setLiveCity(null); }
+});

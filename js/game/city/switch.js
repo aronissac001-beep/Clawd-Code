@@ -32,6 +32,7 @@ import { abstractTo } from './abstract.js';
 import { captureDistrict, probeLive, noteDay } from './rates.js';
 import { ensureOut, cityTagOf, applyOutbox, pruneOutbox } from './outbox.js';
 import { reconcile, syncToRecord } from './reconcile.js';
+import { queueToInbound, captureDefence } from './inbound.js';
 
 export const GO_DISTRICT = 'goDistrict';
 
@@ -110,8 +111,10 @@ export function beginSwitch(rec, s, to, log = null) {
   if (GO_DISTRICT in COMMANDS) { const r = applyCommand(s, cmd, log); if (!r.ok) throw new Error(r.reason || 'refused'); }
   else if (log) log.push([s.tick, cmd]);
   const from = rec.live;
+  queueToInbound(rec, s);
   commitCity(rec, s);
   captureDistrict(districtOf(rec, from), probeLive(s), s.tick, rec);
+  captureDefence(districtOf(rec, from), s);
   ledgerLine(rec, hourOf(s.tick), from, 'left', null, to);
   rec.live = to | 0;
   const card = travelCard(rec, from, to);

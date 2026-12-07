@@ -25,12 +25,20 @@
 //     ties: the lower id), and the one named by the most seats wins (ties: the higher regard, then the lower id).
 //     offices.js chooses at the Year's Turning and on a vacancy; the Moot's first sitting chooses at once.
 //     Without a Moot the hook answers null and electThane is unchanged (old saves identical).
-//   - districts (C7) send seats by their adults (RULES.mootAdultsDistrict): not built here.
+//   - districts (C7.7): in a city the Moot counts the adults of every district (the live one's colonists, the
+//     abstract ones' `adults`). Each district with RULES.mootAdultsDistrict adults or more sends seats: the seat
+//     count is shared among those districts by their adults (largest remainder, ties: the lower id), and each
+//     district's seats among the circles by the government's weights x the circle's adults in that district (the
+//     live district counts its members; an abstract one its `circles` entry, captured here each day while it is
+//     live), falling back to the weights alone. The district shares (moot.dist) are re-split at once when a district
+//     would gain seats, joins or leaves, and otherwise on Founding Day, so seats follow district adults. Each day
+//     the live district's entry gets `circles` { cid: [members, adults, office holders] } and `reeve` (its Reeve's
+//     id). Every district but the capital has a Reeve (offices.js, through setReeveHooks).
 //
 // Saved state: s.colony.polity.moot (plain JSON on the polity record, created lazily by the daily step; a hold
 // without s.colony.polity runs nothing here, so the legacy hashes hold until C3.8 re-baselines):
 //   { v: 1, on: bool, total: seats, since: day it sat (-1), low: day adults fell below the opening size (-1),
-//     split: day of the last split (-1), swing: [cid, day] | null, owed: [[cid, due day]], log: [[day, law, opt,
+//     split: day of the last split (-1), dist: [[districtId, seats]] (cities only, C7.7), swing: [cid, day] | null, owed: [[cid, due day]], log: [[day, law, opt,
 //     yes, no, pass 0|1]] (the last LOG_MAX votes) }
 //   seats live in s.colony.polity.seats ({ cid: n }, keys sorted; circles.js reads them for power).
 // Determinism: hash32 only, no s.rng; circles in id order. The daily step runs at circles.js DAY_HOUR, after it.
@@ -48,6 +56,10 @@ import { summedOpinion, holders, officeOf, officeOpen, setMootHooks, chooseThane
 import { polityRec, activeCircles, circleById, membersOf, circleName, addStanding, normalise, DAY_HOUR } from './circles.js';
 import { setVoteHook, govOf, stancesOn, lawRow } from './laws.js';
 import { pendingPetitions, answerPetition } from './petitions.js';
+import { setReeveHooks, reeveOf } from '../colony/offices.js';
+import { liveCity } from './switch.js';
+import { cityTagOf } from './outbox.js';
+import { districtOf } from './record.js';
 
 export const MOOT_V = 1;
 export const LOG_MAX = 12;
@@ -86,8 +98,67 @@ export function ensureMoot(s) {
   if (!p.seats || typeof p.seats !== 'object') p.seats = {};
   return m;
 }
-/** Living adults (life stage adult). */
-export function adultsOf(s) { let n = 0; for (const c of s.col) if (alive(c) && isAdult(c)) n++; return n; }
+/** Living adults (life stage adult) of this hold (the live district only). */
+export function liveAdults(s) { let n = 0; for (const c of s.col) if (alive(c) && isAdult(c)) n++; return n; }
+
+// ---- the city (C7.7) -----------------------------------------------------------------------------------------------
+/** The live city's record when `s` is its live district, else null (a single hold: always null). */
+export function cityOf(s) {
+  const rec = liveCity(), tag = cityTagOf(s);
+  return rec && tag && (tag.city >>> 0) === (rec.cityId >>> 0) && tag.dist === rec.live && districtOf(rec, tag.dist) ? rec : null;
+}
+/** Adults by district: [[districtId, adults]] in id order (the live district counted from its colonists). */
+export function districtAdults(s, rec = cityOf(s)) {
+  if (!rec) return [];
+  return rec.districts.map((d) => [d.id, d.id === rec.live ? liveAdults(s) : Math.max(0, d.adults | 0)]);
+}
+/** Living adults: the hold's, or in a city every district's. */
+export function adultsOf(s) {
+  const rec = cityOf(s);
+  return rec ? districtAdults(s, rec).reduce((n, e) => n + e[1], 0) : liveAdults(s);
+}
+/** The seats each district sends: [[districtId, n]] (id order, n > 0), `total` shared by adults among the districts
+ *  with RULES.mootAdultsDistrict adults or more (all of them when none has). Pure. */
+export function districtSeats(s, total, rec = cityOf(s)) {
+  if (!rec || total <= 0) return [];
+  const all = districtAdults(s, rec), min = RULES.mootAdultsDistrict | 0 || 6;
+  let el = all.filter((e) => e[1] >= min);
+  if (!el.length) el = all.filter((e) => e[1] > 0);
+  if (!el.length) return [];
+  const n = normalise(el.map((e) => e[1]), total);
+  return el.map((e, k) => [e[0], n[k]]).filter((e) => e[1] > 0);
+}
+/** Circle adults in a district: Map cid -> adults (live: its members; abstract: its captured `circles` entry). */
+function presence(s, rec, distId, act) {
+  const m = new Map();
+  if (distId === rec.live) {
+    const byId = new Map();
+    for (const c of s.col) if (alive(c)) byId.set(c.id, c);
+    for (const c of act) { let n = 0; for (const id of membersOf(s, c.id)) { const x = byId.get(id); if (x && isAdult(x)) n++; } m.set(c.id, n); }
+  } else {
+    const d = districtOf(rec, distId), cs = (d && d.circles) || {};
+    for (const c of act) { const e = cs[c.id]; m.set(c.id, Array.isArray(e) ? Math.max(0, e[1] | 0) : 0); }
+  }
+  return m;
+}
+/** Capture the live district's circles and Reeve into its city entry (each day while it is live). */
+export function captureLive(s, rec = cityOf(s)) {
+  if (!rec) return null;
+  const d = districtOf(rec, rec.live), act = activeCircles(s), byId = new Map();
+  for (const c of s.col) if (alive(c)) byId.set(c.id, c);
+  const out = {};
+  for (const c of act) {
+    let n = 0, a = 0, o = 0;
+    for (const id of membersOf(s, c.id)) { const x = byId.get(id); if (!x) continue; n++; if (isAdult(x)) a++; if (officeOf(s, id)) o++; }
+    if (n) out[c.id] = [n, a, o];
+  }
+  d.circles = out;
+  const rv = reeveOf(s);
+  d.reeve = rv ? rv.id : null;
+  return d;
+}
+/** The Reeve's office is open in every district of the live city but its capital. */
+export const reeveOpenIn = (s) => { const rec = cityOf(s); return !!rec && rec.live !== rec.capital; };
 /** Seats for a count of adults (0 below the opening size). */
 export function seatsFor(adults) {
   let n = 0;
@@ -118,16 +189,32 @@ export function seatWeights(s, act = activeCircles(s), mode = govOf(s).seats) {
   return ws;
 }
 /** Share `total` seats among the active circles by largest remainder. Returns { cid: n } (keys sorted, n > 0). */
-export function splitSeats(s, total) {
+export function splitSeats(s, total, rec = cityOf(s)) {
   const act = activeCircles(s), out = {};
   if (!act.length || total <= 0) return out;
-  const n = normalise(seatWeights(s, act), total);
-  act.forEach((c, k) => { if (n[k] > 0) out[c.id] = n[k]; });
+  const ws = seatWeights(s, act);
+  if (!rec) {
+    const n = normalise(ws, total);
+    act.forEach((c, k) => { if (n[k] > 0) out[c.id] = n[k]; });
+    return out;
+  }
+  // a city (C7.7): each district's seats among the circles present there
+  const add = {};
+  for (const [dist, k] of districtSeats(s, total, rec)) {
+    const pr = presence(s, rec, dist, act);
+    let dw = act.map((c, i) => ws[i] * (pr.get(c.id) | 0));
+    if (!dw.some((w) => w > 0)) dw = ws;
+    const n = normalise(dw, k);
+    act.forEach((c, i) => { if (n[i] > 0) add[c.id] = (add[c.id] | 0) + n[i]; });
+  }
+  for (const c of act) if (add[c.id] > 0) out[c.id] = add[c.id];
   return out;
 }
+const distKey = (ds) => ds.map((e) => e.join(':')).join(',');
 function share(s, m, day, letterOn) {
-  const p = polityRec(s);
-  p.seats = splitSeats(s, m.total);
+  const p = polityRec(s), rec = cityOf(s);
+  p.seats = splitSeats(s, m.total, rec);
+  if (rec) m.dist = districtSeats(s, m.total, rec); else if (m.dist) delete m.dist;
   m.split = day;
   if (letterOn && seatsOf(s).length) sendLetter(s, 'minor', { title: TEXT.splitTitle, text: fill(TEXT.split, { list: seatList(s) }), data: { k: 'moot' } });
 }
@@ -138,13 +225,15 @@ function seatList(s) { return seatsOf(s).map(([cid, n]) => `${circleName(s, circ
 export function mootDay(s) {
   const m = ensureMoot(s);
   if (!m) return null;
+  const rec = cityOf(s);
+  if (rec) captureLive(s, rec);
   const day = dayOf(s.tick), adults = adultsOf(s), want = seatsFor(adults), p = polityRec(s);
   if (m.swing && m.swing[1] !== day) m.swing = null;
   if (!want) {
     if (m.on) {
       if (m.low < 0) m.low = day;
       if (day - m.low >= (RULES.dissolveDays | 0)) {
-        m.on = false; m.total = 0; m.low = -1; p.seats = {}; m.swing = null;
+        m.on = false; m.total = 0; m.low = -1; p.seats = {}; m.swing = null; if (m.dist) delete m.dist;
         sendLetter(s, 'minor', { title: TEXT.roseTitle, text: TEXT.rose, data: { k: 'moot' } });
       }
     }
@@ -163,7 +252,7 @@ export function mootDay(s) {
       share(s, m, day, founding);
     } else {
       const gone = seatsOf(s).some(([cid]) => { const c = circleById(s, cid); return !c || c.low >= 0; });
-      if (gone) share(s, m, day, false);
+      if (gone || (rec && districtsMoved(s, m, rec)) || (!rec && m.dist)) share(s, m, day, false);
     }
   }
   // office promises (bargains) judged on their day
@@ -180,6 +269,12 @@ export function mootDay(s) {
     m.owed = keep;
   }
   return m;
+}
+/** In a city: has a district joined, left or come to deserve more seats than it holds? (Fewer wait for Founding Day.) */
+function districtsMoved(s, m, rec) {
+  const want = districtSeats(s, m.total, rec), had = new Map((m.dist || []).map((e) => [e[0], e[1]]));
+  if (want.length !== had.size) return distKey(want) !== distKey(m.dist || []);
+  return want.some(([id, n]) => !had.has(id) || n > had.get(id));
 }
 /** The system: hour DAY_HOUR (after the circles), only in a hold with a polity record. */
 export function mootSystem(s) {
@@ -303,6 +398,7 @@ export function mootView(s) {
     seats: seatsOf(s).map(([cid, n]) => ({ cid, name: circleName(s, circleById(s, cid)), n })),
     swing: m && m.swing && m.swing[1] === dayOf(s.tick) ? m.swing[0] : null,
     log: m ? m.log.map(([day, law, opt, yes, no, pass]) => ({ day, law, opt, name: (lawRow(law) || {}).name || law, yes, no, pass: !!pass })) : [],
+    dist: (() => { const rec = cityOf(s); return rec && m && m.on && Array.isArray(m.dist) ? m.dist.map(([id, n]) => { const d = districtOf(rec, id); return { id, name: d ? d.name : '', n, adults: id === rec.live ? liveAdults(s) : (d ? d.adults | 0 : 0), reeve: d ? d.reeve : null }; }) : []; })(),
     gov: govOf(s).id, speaker: (() => { const id = holders(s).thane; const c = s.col.find((x) => x.id === id); return mootSpeaks(s) && alive(c) ? { id: c.id, name: c.name } : null; })(),
   };
 }
@@ -311,6 +407,7 @@ export function mootView(s) {
 export function installMoot() {
   if (!tickSystems().some((x) => x.slot === 'colony' && x.name === 'moot')) registerSystem('colony', 'moot', mootSystem, 144);
   setVoteHook(mootVote);
+  setReeveHooks({ open: reeveOpenIn });
   setMootHooks({ speaker: electSpeaker, title: thaneTitle, letter: (s, c) => (mootSpeaks(s) ? speakerLetter(s, c) : null) });
   if ('bargain' in COMMANDS) registerApplier('bargain', bargainCmd);
 }
