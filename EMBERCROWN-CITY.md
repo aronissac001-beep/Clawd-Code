@@ -875,7 +875,7 @@ Fixtures: W7's `v5-w7-day120`, `v5-w7-siege` and `v5-w7-noworld` (taken in C1.1)
 | Circles daily step | <= 1.2 ms at 200 people | < 0.5 ms | ties, power, standing |
 | Moot vote, city type score | <= 1 ms each | < 0.4 ms | on demand or seasonal |
 | Abstract districts | <= 0.5 ms per game hour for 5 districts | < 0.25 ms | 20-50 µs each desktop |
-| District switch | <= 600 ms behind the travel card (estimate) | < 250 ms | not measured: load 150-400 ms is an estimate from inflate (3 ms on the owner's phone) + `initRuntime` + region labels; C7.3 measures it first and amends this row |
+| District switch | <= 600 ms behind the travel card (estimate) | < 250 ms | measured C7.3: save + load + reconcile of a 128x128x20 day-120 hold, Node desktop warm median 164 ms (p90 215, max 251); the phone figure is still an estimate |
 | Power network rebuild | <= 1 ms at 1,000 parts | < 0.4 ms | on change only |
 | Founding Large / Huge | <= 1 s / 1.5 s, chunked, no frame > 50 ms | warm median < 400 / < 600 ms (C2.0: 242-263 / 391-416 ms) | progress card; 3.1 |
 | Snapshot | <= 10 ms at 192 | < 4 ms | C2.0 warm desktop at 200 people: 10.3 / 10.8 / 12.0 ms at 128 / 160 / 192 (cold was 29-41 ms); dirty-cluster bitmap + compact colonists still needed for < 4 ms |

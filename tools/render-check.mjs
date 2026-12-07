@@ -28,7 +28,7 @@ if (process.argv.includes('--fortress')) { await import('./render-check-fortress
 if (process.argv.includes('--scene=art,trees') || process.argv.includes('--scene=trees')) { await import('./render-check-trees.mjs'); } // W7.1 tree painter and seasons (exits there)
 if (process.argv.includes('--scene=art')) { await import('./render-check-art.mjs'); } // W1.5 visual kit (exits there)
 if (process.argv.includes('--scene=art,people') || process.argv.includes('--scene=people')) { await import('./render-check-people.mjs'); } // W4.4 rig and portraits (exits there)
-if (process.argv.some((a) => /^--scene=(atlas|biomes)/.test(a))) { await import('./render-check-atlas.mjs'); } // W2.5 world map atlas, biome ground sets (exits there)
+if (process.argv.some((a) => /^--scene=(atlas|biomes|city)/.test(a))) { await import('./render-check-atlas.mjs'); } // W2.5 world map atlas, biome ground sets (exits there)
 if (process.argv.some((a) => /^--scene=atmos-(dawn|dusk)/.test(a))) { await import('./render-check-atmos-grade.mjs'); } // W5.3 director and colour grade (exits there)
 if (process.argv.includes('--scene=atmos')) { await import('./render-check-atmos.mjs'); } // W5.4 sky effects (exits there)
 if (process.argv.includes('--scene=atmos-life')) { await import('./render-check-atmos-life.mjs'); } // W5.5 sway, debris and critters (exits there)

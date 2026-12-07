@@ -52,6 +52,7 @@ import { categoryOf, stackLimit, setCellHook, getItem, capAt, countOn, stacksOn,
 import { registerIdxPart } from './jobs.js';
 import { registerApplier } from '../core/commands.js';
 import { SLICE_APPLIERS } from '../core/apply.js';
+import { depotRule } from './depot.js';
 
 /** Zone types that store items. */
 export const STORAGE = Object.freeze(['stockpile', 'dump']);
@@ -123,6 +124,7 @@ const ownTile = (s, i) => { const z = s.L.zone[i]; return !z || !isStorage(zoneB
  */
 export function ownRule(s, b) {
   const d = structDef(b.def), st = d.store;
+  if (d.id === 'depot') return depotRule(s, b, PRI.PREFERRED);
   const w = inputBench(s, b);
   if (w) { const ings = benchIngredients(s, w); return { pri: PRI.PREFERRED, ok: (it) => !it.f && ingAccepts(ings, it) }; }
   if (st.cats && st.cats.length) return { pri: PRI.PREFERRED, ok: (it) => !it.f && inCats(st.cats, it) };

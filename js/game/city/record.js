@@ -67,7 +67,7 @@ export function makeCityRecord({ cityId, wid = null, name = '', tick = 0, nextCo
     next: { col: Math.max(1, nextCol | 0) },
     districts: [], roads: [], flows: [], carts: [], seq: 0,
     people: [], threat: { know: null, civ: null }, polity: null, rngStory: null,
-    bal: {}, ledger: [],
+    bal: {}, ledger: [], outs: {},
   };
 }
 

@@ -14,6 +14,7 @@
 //      set, the glyphs, the site icons, the layer ramps, the cloud tile) mount on it without error;
 //   8. each of the 8 new ground sets repaints its terrains (every repainted tile differs from the default),
 //      every pixel is a palette colour, and holds with no world (or a biome of today) keep the default set.
+// city (C7.8, `--scene=atlas,city`): 9. see the city section below.
 // Exit 0 pass, 1 fail, 2 browser unavailable. Screenshots and JSON go to tools/out/render/.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,7 +33,7 @@ const add = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); con
 const browser = await launch(which);
 if (!browser) { console.log(`render-check --scene=atlas [${which}]: UNAVAILABLE - Playwright ${which} is not installed; try --browser=chromium`); process.exit(UNAVAILABLE); }
 const srv = await serve(0);
-const report = { engine: which, atlas: {}, biomes: {} };
+const report = { engine: which, atlas: {}, biomes: {}, city: {} };
 
 async function pageAt(vp, path = 'js/engine/render/atlas.js') { // any same-origin document: the checks import modules into it
   const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, deviceScaleFactor: vp.dpr, hasTouch: true, isMobile: which === 'chromium' ? true : undefined });
@@ -188,6 +189,88 @@ if (scenes.has('atlas')) {
     await c2.close();
   }
   add('no console errors (atlas)', errs.length === 0, errs.slice(0, 3).join(' | ') || 'none');
+}
+
+// ---- city (C7.8: EMBERCROWN-CITY.md 12.8; `--scene=atlas,city`) -------------------------------------------------
+// 9. a 6-district city (a stronghold, every road kind, a cut road, two-way flows, an alert, seen hosts) draws over the
+//    atlas at fit, 2x and 8x with 0 errors; the World map frame with the city stays < 1.5 ms p95 (R4 10) and the city
+//    overlay alone (host tokens included) <= 0.2 ms p95 (C 11); every drawn pixel is a palette colour; a hold with no
+//    record draws only its hosts; no host is drawn that was not passed in (no foreknowledge).
+if (scenes.has('city')) {
+  for (const vp of vps) {
+    const { ctx, page, errs } = await pageAt(vp);
+    const res = await page.evaluate(async (vp) => {
+      const A = await import('/js/engine/render/atlas.js'), P = await import('/js/engine/art/palette.js'), C = await import('/js/game/city/record.js');
+      const { buildRealm } = await import('/js/game/realm/gen.js');
+      document.body.style.margin = '0';
+      const cv = document.createElement('canvas'); cv.width = vp.w * vp.dpr; cv.height = vp.h * vp.dpr; cv.style.width = vp.w + 'px'; cv.style.height = vp.h + 'px'; cv.style.display = 'block';
+      document.body.replaceChildren(cv);
+      const g = cv.getContext('2d', { willReadFrequently: true });
+      const realm = buildRealm({ seed: 3 }), n = realm.n, f = realm.fields, at = A.createAtlas(realm);
+      // a land region with land around it
+      let hx = 0, hy = 0;
+      for (let i = 0; i < n * n; i++) { const x = i % n, y = (i / n) | 0; if (x < 3 || y < 3 || x > n - 5 || y > n - 5) continue; let ok = true; for (let dy = -1; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (f.elev[(y + dy) * n + x + dx] < realm.seaLevel) ok = false; if (ok && Math.abs(x - n / 2) + Math.abs(y - n / 2) < Math.abs(hx - n / 2) + Math.abs(hy - n / 2)) { hx = x; hy = y; } }
+      realm.tables.sites = [{ x: hx, y: hy, kind: 'hold', civ: null }];
+      const rec = C.makeCityRecord({ cityId: 'check' });
+      const cells = [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [2, 0]];
+      cells.forEach(([dx, dy], k) => C.addDistrict(rec, { rx: hx + dx, ry: hy + dy, role: k === 5 ? 'stronghold' : 'district' }));
+      const kinds = ['road', 'track', 'paved', 'tunnel', 'cartway'];
+      [[1, 2], [1, 3], [1, 4], [4, 5], [2, 6]].forEach(([a, b], k) => C.setRoad(rec, a, b, kinds[k]));
+      rec.roads[1].cut = 3;
+      C.setFlow(rec, 1, 2, 'block', 120); C.setFlow(rec, 2, 1, 'bread', 30); C.setFlow(rec, 1, 4, 'ore', 10); C.setFlow(rec, 1, 3, 'wood', 40);
+      rec.live = 2; rec.districts[3].inbound.push({ k: 'raid' });
+      const hosts = [{ rx: hx + 6, ry: hy - 2, kind: 'host' }, { rx: hx - 5, ry: hy + 3, kind: 'host' }, { rx: hx + 3, ry: hy, kind: 'host' }, { rx: hx, ry: hy - 7, kind: 'host' }];
+      const marks = A.cityMarks(rec, { hosts: [...hosts, { rx: 1, ry: 1, kind: 'home' }] });
+      const bare = A.cityMarks(null, { hosts });
+      const pal = new Set(Object.values(P.PAL).map((h) => { const [r, gg, b] = P.rgbOf(h); return (r << 16) | (gg << 8) | b; }));
+      const scan = () => { const d = g.getImageData(0, 0, cv.width, cv.height).data; let bad = 0, first = null; for (let o = 0; o < d.length; o += 4) { const v = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2]; if (d[o + 3] !== 255 || !pal.has(v)) { bad++; if (!first) first = `${(o / 4) % cv.width},${Math.floor(o / 4 / cv.width)}=${d[o]},${d[o + 1]},${d[o + 2]}`; } } return { bad, first }; };
+      const fit = Math.min(vp.w, vp.h) / n, frame = () => new Promise(requestAnimationFrame);
+      const viewAt = (z, cx = hx + 1, cy = hy + 0.5) => ({ ox: vp.w / 2 - (cx + 0.5) * z, oy: vp.h / 2 - (cy + 0.5) * z, scale: z, w: vp.w, h: vp.h, dpr: vp.dpr });
+      const total = [], over = [];
+      for (let k = 0; k <= 120; k++) {
+        const z = fit * (1 + 11 * Math.min(1, k / 60)), view = viewAt(z, hx + 1 + (k > 60 ? (k - 90) / 10 : 0));
+        total.push(A.drawAtlas(g, at, view, { clouds: 'drift', t: k / 30, city: marks }));
+        over.push(A.drawCity(g, at, view, marks, { t: k / 30 }));
+        await frame();
+      }
+      total.sort((a, b) => a - b); over.sort((a, b) => a - b);
+      const p95 = (a) => +a[Math.floor(a.length * 0.95)].toFixed(3);
+      const pix = {};
+      for (const [tag, z] of [['fit', fit], ['2x', fit * 2], ['8x', fit * 8]]) { A.drawAtlas(g, at, viewAt(z), { clouds: 'off', city: marks, motion: false }); pix[tag] = scan(); }
+      // the hold with no record: hosts only; and nothing at all when no host is seen
+      const v8 = viewAt(fit * 8);
+      A.drawAtlas(g, at, v8, { clouds: 'off' }); const plain = g.getImageData(0, 0, cv.width, cv.height).data;
+      A.drawAtlas(g, at, v8, { clouds: 'off', city: A.cityMarks(null, {}) }); const none = g.getImageData(0, 0, cv.width, cv.height).data;
+      let diff = 0; for (let i = 0; i < plain.length; i++) if (plain[i] !== none[i]) diff++;
+      return { total: p95(total), over: p95(over), maxOver: +over[over.length - 1].toFixed(3), pix, marks: { d: marks.districts.length, r: marks.roads.length, f: marks.flows.length, h: marks.hosts.length }, bare: { d: bare.districts.length, h: bare.hosts.length }, emptyDiff: diff, home: [hx, hy] };
+    }, vp);
+    const tag = `${vp.w}x${vp.h}@${vp.dpr}`;
+    // screenshots at 2x and 8x with the same model (motion off)
+    for (const zk of [2, 8]) {
+      await page.evaluate(async ({ vp, zk, home }) => {
+        const A = await import('/js/engine/render/atlas.js'), C = await import('/js/game/city/record.js');
+        const { buildRealm } = await import('/js/game/realm/gen.js');
+        const cv = document.querySelector('canvas'), g = cv.getContext('2d');
+        const realm = buildRealm({ seed: 3 }), n = realm.n, [hx, hy] = home;
+        realm.tables.sites = [{ x: hx, y: hy, kind: 'hold', civ: null }];
+        const at = A.createAtlas(realm), rec = C.makeCityRecord({ cityId: 'check' });
+        [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [2, 0]].forEach(([dx, dy], k) => C.addDistrict(rec, { rx: hx + dx, ry: hy + dy, role: k === 5 ? 'stronghold' : 'district' }));
+        [[1, 2], [1, 3], [1, 4], [4, 5], [2, 6]].forEach(([a, b], k) => C.setRoad(rec, a, b, ['road', 'track', 'paved', 'tunnel', 'cartway'][k]));
+        rec.roads[1].cut = 3; C.setFlow(rec, 1, 2, 'block', 120); C.setFlow(rec, 2, 1, 'bread', 30); C.setFlow(rec, 1, 4, 'ore', 10);
+        rec.live = 2; rec.districts[3].inbound.push({ k: 'raid' });
+        const z = Math.min(vp.w, vp.h) / n * zk, view = { ox: vp.w / 2 - (hx + 1.5) * z, oy: vp.h / 2 - (hy + 1) * z, scale: z, w: vp.w, h: vp.h, dpr: vp.dpr };
+        A.drawAtlas(g, at, view, { clouds: 'static', city: A.cityMarks(rec, { hosts: [{ rx: hx + 3, ry: hy, kind: 'host' }, { rx: hx + 1, ry: hy - 2, kind: 'host' }] }), t: 0.3 });
+      }, { vp, zk, home: res.home });
+      await page.screenshot({ path: join(OUT, `atlas-city-${zk}x-${tag}.png`) });
+    }
+    report.city = report.city || {}; report.city[tag] = res;
+    add(`city: World map frame with the city < 1.5 ms p95 at ${tag}`, res.total < 1.5, `p95 ${res.total} ms`);
+    add(`city: overlay (districts, roads, carts, banners, host tokens) <= 0.2 ms p95 at ${tag}`, res.over <= 0.2, `p95 ${res.over} ms, max ${res.maxOver} ms`);
+    add(`city: every pixel a palette colour at fit, 2x, 8x at ${tag}`, Object.values(res.pix).every((p) => p.bad === 0), Object.entries(res.pix).map(([k, p]) => `${k} ${p.bad}${p.first ? ' first ' + p.first : ''}`).join('; '));
+    add(`city: model at ${tag} (6 districts, 5 roads, 4 flows, 4 seen hosts; no record -> hosts only; nothing seen -> nothing drawn)`, res.marks.d === 6 && res.marks.r === 5 && res.marks.f === 4 && res.marks.h === 4 && res.bare.d === 0 && res.bare.h === 4 && res.emptyDiff === 0, JSON.stringify({ ...res.marks, bare: res.bare, emptyDiff: res.emptyDiff }));
+    add(`city: no console errors at ${tag}`, errs.length === 0, errs.slice(0, 3).join(' | ') || 'none');
+    await ctx.close();
+  }
 }
 
 // ---- biomes --------------------------------------------------------------------------------------------

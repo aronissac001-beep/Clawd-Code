@@ -9,7 +9,12 @@
 // `?debug=1&demo=1` fills a new colony with the demo fixture (js/ui/demo.js).
 // `?debug=1&safe=t,r,b,l` emulates safe-area insets (layout.js).
 import { app, continueColony, saveNow, backupColony, skipBackup, moveToApp, pasteColonyFromSafari, importColonyFile, isStandalone, storageInfo, readSettings, writeSettings, colonyRoom } from '../main.js';
-import { listColonies, exportBlob, importBlob } from '../game/save/slots.js';
+import { listColonies, exportBlob, importBlob, listCards, listDistricts, readDawn, writeSlot, cardOf } from '../game/save/slots.js';
+import { saveBlob } from '../game/save/colonysave.js';
+import { resolveCity } from '../game/save/citystore.js';
+import { districtOf } from '../game/city/record.js';
+import { cityTagOf } from '../game/city/outbox.js';
+import { liveCity, setLiveCity, resumeLive, beginSwitch, finishSwitch, commitCity } from '../game/city/switch.js';
 import { installSim, foundColony, FORTRESS_D } from '../game/core/setup.js';
 import { fortressRequested, ARRIVALS } from '../game/core/flags.js';
 import { randomSeedText } from '../engine/rng.js';
@@ -71,7 +76,7 @@ export function titleApi() {
       }
       return s;
     },
-    continueColony: (id) => continueColony(id).then((s) => { useStage(); return s; }),
+    continueColony: (id) => continueColony(id).then(async (s) => { useStage(); if (s) await openCity(s, id); return s; }),
     colonyRoom: () => (colonyRoom ? colonyRoom() : null),
     readSettings: () => readSettings(),
     writeSettings: (p) => writeSettings(p),
@@ -95,7 +100,7 @@ export async function enter(sOrPromise, opts = {}) {
     demo: ui.demo,
     send: (cmd) => applyCommand(s, cmd, app.log),
     resumed: !!opts.resumed,
-    saveNow: () => saveNow(),
+    saveNow: () => saveCity(),
     exportBlob: (id) => exportBlob(id),
     backupColony: (id) => backupColony(id),
     skipBackup: () => skipBackup(),
@@ -104,9 +109,70 @@ export async function enter(sOrPromise, opts = {}) {
     storageInfo: () => storageInfo(),
     readSettings: () => readSettings(),
     writeSettings: (patch) => writeSettings(patch),
-    quit: (o) => { saveNow().catch(() => null).finally(() => showTitle(o && o.view)); },
+    quit: (o) => { saveCity().catch(() => null).finally(() => { setLiveCity(null); showTitle(o && o.view); }); },
+    goDistrict: (to) => goDistrict(to),
+    liveCity: () => liveCity(),
   });
   if (window.__ec) window.__ec.ui = ui;
+}
+
+// ---- The city load path and "Go there" (EMBERCROWN-CITY.md 4.2, 4.4; step C7.3, owner A with M) -------------
+/**
+ * A district of a city was loaded (Continue): find its record (the store, else the newest district dawn blob),
+ * catch the record up to the district (abstract hours replayed, the outbox applied once) and commit both in one
+ * transaction. A hold that is not in a city, or whose record is lost, loads as itself.
+ */
+export async function openCity(s, id = s && s.id) {
+  setLiveCity(null);
+  const tag = cityTagOf(s), card = listCards().find((c) => c.id === id) || null;
+  const cityId = tag ? tag.city : card && Number.isInteger(card.city) ? card.city >>> 0 : null;
+  if (cityId === null) return null;
+  const dist = tag ? tag.dist : card.district | 0;
+  let rec = null;
+  try { rec = await resolveCity(cityId, listDistricts(cityId).map((c) => c.id), readDawn); } catch (_) { rec = null; }
+  if (!rec || !districtOf(rec, dist)) return null;
+  const r = resumeLive(rec, s, dist);
+  setLiveCity(rec);
+  if (r.hours > 0 || r.reconciled) await writeCity(s, rec).catch(() => null);
+  return rec;
+}
+async function writeCity(s, rec) {
+  const bytes = await saveBlob(s);
+  return writeSlot(s.id, bytes, cardOf(s), { city: rec });
+}
+/** Save the hold on screen; a district of a city commits its record in the same transaction. */
+export async function saveCity() {
+  const s = app.s, rec = liveCity();
+  if (!s || !rec || !Number.isInteger(s.cityId)) return saveNow();
+  commitCity(rec, s);
+  return writeCity(s, rec);
+}
+/**
+ * "Go there" (4.4): the goDistrict command, the live district saved with the record (rates captured, marked
+ * abstract), the target loaded behind the travel card (switch.onTravel), reconciled and saved, and the shell
+ * re-entered on it. Returns { card, summary, ms } (ms: the switch, measured for EMBERCROWN-CITY.md 11).
+ */
+export async function goDistrict(to) {
+  const s = app.s, rec = liveCity();
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  const { from, card } = beginSwitch(rec, s, to | 0, app.log);
+  await writeCity(s, rec);
+  const target = districtOf(rec, to | 0);
+  let s2 = null;
+  try { s2 = await continueColony(target.slot); } catch (_) { s2 = null; }
+  if (!s2) {   // the target cannot be read: stay where we were (its slot is intact; the record goes back to it)
+    rec.live = from;
+    app.s = s;
+    await writeCity(s, rec).catch(() => null);
+    throw new Error('That district could not be loaded. Its saves may be damaged.');
+  }
+  useStage();
+  const summary = finishSwitch(rec, s2);
+  await writeCity(s2, rec).catch(() => null);
+  const ms = typeof performance !== 'undefined' ? performance.now() - t0 : 0;
+  if (ui.shell) { ui.shell.destroy(); ui.shell = null; }
+  await enter(s2, { resumed: true });
+  return { card, summary, ms };
 }
 
 export function showTitle(view) {

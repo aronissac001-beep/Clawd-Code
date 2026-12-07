@@ -124,6 +124,8 @@ export function createWorldMap(host, realm, opts = {}) {
   if (readOnly && home && !sel) sel = { ...home };
   let marks = { pins: [], routes: [], wars: [] };
   let loupe = null, matches = [], snap = null, raf = 0, idle = 0, dead = false;
+  let city = null;   // C7.8: the city model (render/atlas.js cityMarks), or null
+  const cityMoves = () => !!(city && (city.flows.length || city.districts.some((m) => m.role === 'stronghold')));
   const times = [], counts = { draws: 0, layer: 0 };
 
   // ---- camera ---------------------------------------------------------------------------------------
@@ -194,7 +196,7 @@ export function createWorldMap(host, realm, opts = {}) {
     if (typeof document !== 'undefined' && document.hidden) return; // visibilitychange redraws
     stepSnap(tm);
     draw(tm / 1000);
-    if (snap) request();
+    if (snap || (cityMoves() && animated())) request();
     else scheduleIdle();
   }
   function scheduleIdle() {
@@ -209,7 +211,7 @@ export function createWorldMap(host, realm, opts = {}) {
   }
   function draw(ts) {
     const t0 = now(), s = settings(), tPulse = s.batterySaver || s.reduceMotion ? 0 : ts;
-    const ms = drawAtlas(g, at, view, { clouds: s.batterySaver ? 'off' : s.reduceMotion ? 'static' : 'drift', t: ts, sites: true });
+    const ms = drawAtlas(g, at, view, { clouds: s.batterySaver ? 'off' : s.reduceMotion ? 'static' : 'drift', t: ts, sites: true, city, motion: !(s.reduceMotion || s.batterySaver) });
     // matches: a gold pip in each matched region (2 device px at least)
     if (matches.length) {
       const pip = Math.max(2, Math.round(view.scale * d * 0.34)), u = Math.max(1, Math.round(d));
@@ -458,7 +460,9 @@ export function createWorldMap(host, realm, opts = {}) {
       marks = { pins: (m.pins || []).map((p) => ({ ...reg(p), kind: p.kind || 'near' })), routes: (m.routes || []).filter((r) => Array.isArray(r) && r.length > 1).map((r) => r.slice()), wars: (m.wars || []).map(reg) };
       request();
     },
-    marks: () => ({ pins: marks.pins.map((p) => ({ ...p })), routes: marks.routes.map((r) => r.slice()), wars: marks.wars.map((w) => ({ ...w })) }),
+    // the seen hosts are drawn by the city layer (C7.8) but still read as 'host' pins here
+    marks: () => ({ pins: [...marks.pins.map((p) => ({ ...p })), ...(city ? city.hosts.map((q) => ({ rx: q.rx, ry: q.ry, kind: 'host' })) : [])], routes: marks.routes.map((r) => r.slice()), wars: marks.wars.map((w) => ({ ...w })) }),
+    setCity(m) { city = m || null; request(); },
     setMatches(list) { matches = (list || []).map((m) => (typeof m === 'number' ? { rx: m % n, ry: Math.floor(m / n) } : { rx: m.rx, ry: m.ry })); request(); },
     reveal(rx, ry) { reveal(rx, ry); request(); },
     /** Set the camera ({ ox, oy, scale } CSS px; scale clamped to fit..8x); the level becomes the nearest one. */

@@ -44,5 +44,11 @@ export const DATA = {
     { id: 'minecart', name: 'Mine cart', cat: 'storage', tags: ['deep'], kind: 'construct', size: [1, 1], cost: { wood: 16, 'ingot:iron': 4 }, work: 60, hp: 200, band: 'hamlet',
       cap: 10, flags: ['flammable'], art: 'wheel', stage: '2',
       text: 'Part of a line. Loads up to 10 stacks lying within 2 tiles and takes them to a stop with room.' },
+    // ---- C7.4 (EMBERCROWN-CITY.md 4.5): the depot, the bridge between a district and the city ledger (js/game/work/depot.js, E;
+    // js/game/city/flows.js, M). One per district, near a map edge, only in a hold that is part of a city. Stacks on its
+    // send list (or taken by the stockpile it stands in) leave by road; goods from other districts are set down beside it.
+    { id: 'depot', name: 'Depot', cat: 'storage', tags: ['trade'], kind: 'construct', size: [3, 2], cost: { wood: 60, block: 20 }, work: 240, hp: 500, band: 'village',
+      flags: ['storage'], store: { stacks: 12 }, art: 'crate', stage: '2', gate: 'DISTRICTS',
+      text: 'The road to the other districts. Goods on its send list leave by cart; goods sent here are set down beside it.' },
   ],
 };

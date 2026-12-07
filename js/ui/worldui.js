@@ -29,6 +29,7 @@ import { standingOf, goodwill, GOODWILL_IDS } from '../game/colony/factions.js';
 import { fullName } from '../game/threat/nemesis.js';
 import { annalsView, holdRealm, pushEntry } from './annals.js';
 import { createWorldMap } from './worldmap.js';
+import { cityMarks } from '../engine/render/atlas.js';
 import { WORLD_TEXT as WT, civText, civName, SITE_WORDS } from '../data/text/realm.js';
 import { REALM_BIOMES } from '../data/realm/biomes.js';
 import { openChoice, openLetter } from './letters.js';
@@ -134,8 +135,12 @@ function mapTab(el, ctx, showSite) {
   // C1.7: the hosts someone has seen, as tokens on the road still ahead of them (none before they are seen)
   let hosts = { pins: [], routes: [] };
   try { hosts = roadMarks(s); } catch (_) { hosts = { pins: [], routes: [] }; }
+  // C7.8: the city layer draws the seen hosts (and the districts, roads and flows), so they are not pins too
+  let cityRec = null;
+  try { cityRec = ctx.cityRecord || (ctx.liveCity ? ctx.liveCity() : null); } catch (_) { cityRec = null; }
+  liveMap.setCity(cityMarks(cityRec || null, { hosts: hosts.pins }));
   if (V) liveMap.setMarks({
-    pins: [{ ...home, kind: 'home' }, ...V.rows.map((r) => ({ rx: r.x, ry: r.y, kind: r.role === 'liege' ? 'liege' : 'near' })), ...hosts.pins],
+    pins: [{ ...home, kind: 'home' }, ...V.rows.map((r) => ({ rx: r.x, ry: r.y, kind: r.role === 'liege' ? 'liege' : 'near' }))],
     routes: [...V.routes.map((r) => r.path), ...hosts.routes],
     wars: V.wars.filter((w) => w.front).map((w) => w.front),
   });
