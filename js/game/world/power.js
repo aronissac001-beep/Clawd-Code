@@ -137,23 +137,52 @@ export function buildTopology(s) {
   const find = (k) => { while (par[k] !== k) { par[k] = par[par[k]]; k = par[k]; } return k; };
   const unite = (a, b) => { a = find(a); b = find(b); if (a !== b) { if (a < b) par[b] = a; else par[a] = b; } };
   // voxel -> part index, for neighbour lookups (a part covers its footprint on its level)
-  const at = new Map();
+  // voxel -> part index: an open-addressed table (keys are voxel keys, < 2^30; values part indices), no Map churn
+  const fps = new Array(n);
+  let cells = 0;
+  for (let k = 0; k < n; k++) { const f = (fps[k] = footprint(parts[k])); cells += (f[2] - f[0] + 1) * (f[3] - f[1] + 1); }
+  let cap = 16; while (cap < cells * 2) cap <<= 1;
+  const mask = cap - 1, keys = new Int32Array(cap).fill(-1), vals = new Int32Array(cap);
+  const slot = (kk) => { let h = Math.imul(kk, 0x9e3779b1) >>> 0 & mask; while (keys[h] !== -1 && keys[h] !== kk) h = (h + 1) & mask; return h; };
   for (let k = 0; k < n; k++) {
-    const [x0, y0, x1, y1] = footprint(parts[k]), z = parts[k].z | 0;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) at.set(key(x, y, z), k);
+    const f = fps[k], z = parts[k].z | 0;
+    for (let y = f[1]; y <= f[3]; y++) for (let x = f[0]; x <= f[2]; x++) { const kk = key(x, y, z), h = slot(kk); keys[h] = kk; vals[h] = k; }
   }
-  const DXS = [0, 1, 0, -1], DYS = [-1, 0, 1, 0];
+  const at = { get: (kk) => { const h = slot(kk); return keys[h] === kk ? vals[h] : undefined; } };
+  const DXS = [0, 1, 0, -1, 0, 0], DYS = [-1, 0, 1, 0, 0, 0], DZS = [0, 0, 0, 0, 1, -1];
+  // the rows and the link test over cached rows and footprints (the same answer as linked(), without its lookups)
+  const rows = parts.map(row), car = rows.map((r) => r.carry || null);
+  const acc = (k, d) => car[k] !== 'line' || (d < 4 && (d & 1) === ((parts[k].rot | 0) & 1));
+  const lk = (a, b) => {
+    if (!car[a] && !car[b]) return false;
+    const A = fps[a], B = fps[b], za = parts[a].z | 0, zb = parts[b].z | 0;
+    if (za === zb) {
+      const oy = A[1] <= B[3] && B[1] <= A[3], ox = A[0] <= B[2] && B[0] <= A[2];
+      if (oy && A[2] + 1 === B[0]) return acc(a, 1) && acc(b, 3);
+      if (oy && B[2] + 1 === A[0]) return acc(a, 3) && acc(b, 1);
+      if (ox && A[3] + 1 === B[1]) return acc(a, 2) && acc(b, 0);
+      if (ox && B[3] + 1 === A[1]) return acc(a, 0) && acc(b, 2);
+      return false;
+    }
+    if (Math.abs(za - zb) !== 1) return false;
+    const box = car[a] === 'box' ? a : car[b] === 'box' ? b : -1;
+    if (box < 0) return false;
+    const o = box === a ? b : a, O = fps[o], bx = parts[box];
+    if (bx.x < O[0] || bx.x > O[2] || bx.y < O[1] || bx.y > O[3]) return false;
+    const up = (parts[o].z | 0) > (bx.z | 0);
+    return acc(box, up ? 4 : 5) && acc(o, up ? 5 : 4);
+  };
+  // a side pair is tested once, from its lower index (linked is symmetric); `seen` marks the pairs of part k by stamp
+  const seen = new Int32Array(n).fill(-1);
   for (let k = 0; k < n; k++) {
-    const b = parts[k], [x0, y0, x1, y1] = footprint(b), z = b.z | 0, seen = new Set();
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      for (let d = 0; d < 4; d++) {
-        const j = at.get(key(x + DXS[d], y + DYS[d], z));
-        if (j !== undefined && j !== k && !seen.has(j)) { seen.add(j); if (linked(b, parts[j])) unite(k, j); }
-      }
-      for (const dz of [1, -1]) {
-        if (z + dz < 0) continue;
-        const j = at.get(key(x, y, z + dz));
-        if (j !== undefined && !seen.has(j)) { seen.add(j); if (linked(b, parts[j])) unite(k, j); }
+    const b = parts[k], f = fps[k], z = b.z | 0, isBox = car[k] === 'box';
+    for (let y = f[1]; y <= f[3]; y++) for (let x = f[0]; x <= f[2]; x++) {
+      for (let d = 0, dn = isBox ? 6 : 4; d < dn; d++) {   // a vertical link always has a gearbox in it: looked up from the box
+        if (z + DZS[d] < 0) continue;
+        const j = at.get(key(x + DXS[d], y + DYS[d], z + DZS[d]));
+        if (j === undefined || j === k || (d < 4 && j < k) || seen[j] === k) continue;
+        seen[j] = k;
+        if (lk(k, j)) unite(k, j);
       }
     }
   }
@@ -162,14 +191,11 @@ export function buildTopology(s) {
   const nets = [];
   for (const [, g] of [...groups].sort((a, b) => a[0] - b[0])) {
     if (g.length < 2) continue;
-    const carriers = g.filter((k) => isCarrier(parts[k])).length;
+    let carriers = 0;
+    const ids = [], sources = [], consumers = [];
+    for (const k of g) { const r = rows[k], id = parts[k].id; ids.push(id); if (r.carry) carriers++; if ((r.make | 0) > 0) sources.push(id); if ((r.use | 0) > 0) consumers.push(id); }
     if (!carriers) continue;
-    const ids = g.map((k) => parts[k].id);
-    nets.push({
-      id: nets.length, parts: ids, carriers,
-      sources: g.filter((k) => (POWER[parts[k].def].make | 0) > 0).map((k) => parts[k].id),
-      consumers: g.filter((k) => (POWER[parts[k].def].use | 0) > 0).map((k) => parts[k].id),
-    });
+    nets.push({ id: nets.length, parts: ids, carriers, sources, consumers });
   }
   return nets;
 }

@@ -34,7 +34,7 @@ test('research: Kindling, Hearth and Hold eras with Mechanisms; the first techs 
   assert.equal(mech.era, 'hold');
   for (const id of ['lever', 'plate']) assert.equal(CONTENT.get('structure', id).tech, 'mechanisms');
   // every structure and recipe tech is a Stage 2 era tech
-  for (const d of [...all('structure'), ...all('recipe')].filter(upTo2)) if (d.tech) assert.ok(['kindling', 'hearth', 'hold', 'crown', 'works'].includes(CONTENT.get('tech', d.tech).era), d.id);   // works: open since C8.8 (POWER)
+  for (const d of [...all('structure'), ...all('recipe')].filter(upTo2)) if (d.tech) assert.ok(['kindling', 'hearth', 'hold', 'crown', 'works', 'gearwork'].includes(CONTENT.get('tech', d.tech).era), d.id);   // works: C8.8 (POWER); gearwork: C9.7 (GEARWORK)
   for (const t of techs) if (t.discover) assert.ok(EVENT_NAMES.includes(t.discover.event), t.id);
 });
 
