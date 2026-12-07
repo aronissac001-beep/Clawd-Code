@@ -15,6 +15,7 @@
 import { PAL, RAMP, dith } from './palette.js';
 import { board, block, boxOf, PARTS } from './kit.js';
 import { CITYSTYLE_PARTS, CITYSTYLE_TOP, CITYSTYLE_ARTS } from './citystyle.js';
+import { POWER_ARTS, POWER_PARTS, POWER_TOP, POWER_ITEMS, TURN_KEYS, turnFrame, HOUSE } from './power.js';
 
 const P = PAL;
 const ramp = (o, fb = RAMP.wood) => o.r || fb;
@@ -717,6 +718,7 @@ export const TAVERN_PARTS = {
   // Vessels as item stacks (o.key item.<kind>; o.n the stack bucket 0-3: more vessels as the stack grows).
   vessels(p, o) {
     const k = (o.key || '').replace(/^item\./, ''), n = 1 + ((o.n | 0) & 3);
+    if (POWER_ITEMS.includes(k)) { POWER_PARTS.powerware(p, o); return; } // C8.6: the Works items ride this base (TAVERN_ITEMS below)
     const spots = [[6, 8], [2, 10], [10, 10], [6, 3]];
     if (k === 'goblet') { const r = RAMP.gold || [PAL.umber2, PAL.orange, PAL.gold, PAL.bone]; for (let j = 0; j < n; j++) goblet(p, spots[j][0], spots[j][1] - 2, r); return; }
     const c = MUG_RAMP[k] || MUG_RAMP.woodmug;
@@ -751,11 +753,17 @@ Object.assign(TOP2, { tapkeg: 8, cuprack: 12, dancefloor: 0, tavsign: 16, vessel
 Object.assign(PARTS2, CITYSTYLE_PARTS);
 Object.assign(TOP2, CITYSTYLE_TOP);
 export { CITYSTYLE_ARTS };
+// C8.6 (EMBERCROWN-CITY.md 8.2, 8.4): the Works era's structures (power.js `powerwork`, `powerhall`; registered through
+// CHAIN_ARTS) and items (through TAVERN_ITEMS on the `vessels` base, which hands them to power.js). TURN_KEYS bake 2 frames.
+Object.assign(PARTS2, { powerwork: POWER_PARTS.powerwork, powerhall: POWER_PARTS.powerhall });
+Object.assign(TOP2, { powerwork: POWER_TOP.powerwork, powerhall: POWER_TOP.powerhall });
+Object.assign(HOUSE, { roof, frontWall });
+export { POWER_ARTS, POWER_ITEMS, TURN_KEYS, turnFrame };
 /** Stage T structure keys, [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
 export const TAVERN_ARTS = Object.freeze([['tapkeg', 'tapkeg', 'wood', 1, 1], ['cuprack', 'cuprack', 'wood', 1, 1], ['dancefloor', 'dancefloor', 'wood', 3, 3],
   ['tavsign', 'tavsign', 'wood', 1, 1]]);
 /** Stage T item keys (item.<kind>) and the perform poses (pose.<id>, 2 frames each). */
-export const TAVERN_ITEMS = Object.freeze(['woodmug', 'mugblank', 'firedmug', 'goblet']);
+export const TAVERN_ITEMS = Object.freeze(['woodmug', 'mugblank', 'firedmug', 'goblet', ...POWER_ITEMS]); // + C8.6 Works items
 export const PERFORM_POSES = Object.freeze({ play: 2, recite: 2, dance: 2 });
 /** The pose a performance of form `form` draws over its performer (perform.js result form). */
 export const poseOf = (form) => (form === 'song' ? 'play' : form === 'dance' ? 'dance' : 'recite');
@@ -766,7 +774,9 @@ export const CHAIN_ARTS = Object.freeze([['dyer', 'chainshop', 'wood', 2, 2], ['
   // W6.2b
   ['papermill', 'chainshop', 'wood', 2, 2], ['saltworks', 'chainshop', 'stone', 2, 2], ['cooper', 'chainshop', 'wood', 2, 1], ['luthier', 'chainshop', 'wood', 2, 1],
   // C4.5: the Crown era's works (crownRows below; the mortared wall on the wall base)
-  ...crownRows()]);
+  ...crownRows(),
+  // C8.6: the Works era (power.js POWER_ARTS)
+  ...POWER_ARTS]);
 
 /** Live flames on Stage 2 kits: [x, y, r] in world units from the footprint's top-left (kit.FLAME_AT form). */
 export const FLAME_AT2 = {
@@ -774,6 +784,7 @@ export const FLAME_AT2 = {
   'struct.beacon': (o) => [o.W / 2, -8, 7],
   'struct.lantern': () => [24, -14, 3],
   'struct.worldforge': (o) => [o.W / 2, 18, 12],   // W7.3: the furnace mouth
+  'struct.lenslantern': () => [16, -16, 2],   // C8.6: the flame behind the lens
 };
 
 // ---- W7.3 (EMBERCROWN-WORLD.md 7.2 item 11): the Hold-tier monuments, banner sway and chimney anchors ----------------

@@ -4,6 +4,9 @@
 //     Rooms, Beauty, Danger and Off. ONE overlay is on at a time (G24): picking one replaces the last.
 //   Reach (City C4.6b, EMBERCROWN-CITY.md 8.6): in a hold with a reach record (ERAS2) the row adds Reach: each room
 //     tinted by how many of a well, a shrine and a watch post reach it (people/mood.js servicesAt; red none to gold all).
+//   Power (City C8.7, EMBERCROWN-CITY.md 8.4): once the hold has a finished axle or gearbox the row adds Power: each drive
+//     part tinted by its network's load (B's world/power.js topology, its own copy of the loads: the UI never fills B's
+//     hourly cache, so the sim reads it exactly as headless): not linked, light, near full, overloaded, no drive.
 //   The legend strip (above the bar): the overlay's name, one swatch per class (the very colours the map uses:
 //     C's FIELD_RGBA and ROOM_COLOUR) and a one-line reading of the view level ("Worst on -2: smoke 172 (forge)").
 //     Text is 14 px or more (var(--fs-1)) and its close button is 44 pt.
@@ -34,6 +37,7 @@ import { roomInfo } from '../game/world/rooms.js';
 import { structDef } from '../game/world/defs.js';
 import { airOf, AIR } from '../game/world/air.js';
 import { reachOn, servicesAt } from '../game/people/mood.js';
+import { buildTopology, sourceMake, isCarrier, footprint, POWER } from '../game/world/power.js';
 import { ICON_NAMES } from './icons.js';
 import { weatherV2, forecast, weatherKind, weatherHoursLeft, WEATHER_NAMES } from '../game/world/weather.js';
 
@@ -44,23 +48,29 @@ export const say = (key, v) => t(key, v);
 /** A row, or (until G's strings-en.js row lands) the given English with its {name} vars filled. */
 const sayOr = (key, v, fb) => (has(key) ? t(key, v) : String(fb).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] !== undefined ? String(v[k]) : m)));
 /** C4.6b Reach words (fallbacks for the strings-en.js rows asked of G). */
-const REACH_WORDS = Object.freeze({ 'ov.name.reach': 'Reach', 'ov.c.reach.1': 'Nothing near', 'ov.c.reach.2': 'One of three',
+const REACH_WORDS = Object.freeze({ 'ov.name.power': 'Power', 'ov.c.power.1': 'Not linked', 'ov.c.power.2': 'Light load',
+  'ov.c.power.3': 'Near full', 'ov.c.power.4': 'Overloaded', 'ov.c.power.5': 'No drive',
+  'ov.sum.power': 'Drive networks on {lv}: {n}. They make {m} and use {u}; {o} overloaded.',
+  'ov.sum.power.none': 'No drive network on {lv}: join a wheel to a hammer, mill or saw with axles.', 'ov.name.reach': 'Reach', 'ov.c.reach.1': 'Nothing near', 'ov.c.reach.2': 'One of three',
   'ov.c.reach.3': 'Two of three', 'ov.c.reach.4': 'Well, shrine, watch', 'ov.sum.reach': 'Rooms on {lv}: {a} have a well, a shrine and a watch near; {b} lack one or more.',
   'ov.sum.reach.none': 'No rooms on {lv} yet: wall a space in to make one.' });
 const word = (key, v) => (REACH_WORDS[key] !== undefined ? sayOr(key, v, REACH_WORDS[key]) : say(key, v));
 /** The picker icon of an overlay (Reach borrows the Rooms icon until D draws 'ov.reach'). */
-const ovIcon = (k) => icon(k === 'reach' && !ICON_NAMES.includes('ov.reach') ? 'ov.rooms' : 'ov.' + k);
+const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'gear' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
-export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach']);
-/** The overlays a hold offers: Reach only in a hold with a reach record (C4.6b, ERAS2), so an old hold's picker is as before. */
-export const overlaysFor = (s) => OVERLAYS.filter((k) => k !== 'reach' || reachOn(s));
+export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power']);
+/** C8.7: the hold has a drive to show (a finished axle or gearbox: no network can exist without one). */
+export const powerOn = (s) => { for (const b of (s && s.bld) || []) if (isCarrier(b)) return true; return false; };
+/** The overlays a hold offers: Reach only in a hold with a reach record (C4.6b, ERAS2), Power only with a carrier (C8.7),
+ *  so an old hold's picker is as before. */
+export const overlaysFor = (s) => OVERLAYS.filter((k) => (k !== 'reach' || reachOn(s)) && (k !== 'power' || powerOn(s)));
 /** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */
 const paletteOf = (kind) => (FIELD_RGBA[kind] ? kind : kind === 'reach' ? 'beauty' : kind);
 /** Legend classes of each field (the air legend shows the base shade of each kind; heavy shades share its word). */
-const LEGEND = Object.freeze({ heat: [1, 2, 3, 4, 5], air: [1, 2, 4, 6], light: [1, 2, 3, 4], water: [1, 2, 3, 4], beauty: [1, 2, 3, 4], danger: [1, 2, 3], reach: [1, 2, 3, 4] });
+const LEGEND = Object.freeze({ heat: [1, 2, 3, 4, 5], air: [1, 2, 4, 6], light: [1, 2, 3, 4], water: [1, 2, 3, 4], beauty: [1, 2, 3, 4], danger: [1, 2, 3], reach: [1, 2, 3, 4], power: [1, 2, 3, 4, 5] });
 /** Seconds between re-fills (C's layer re-fills only when the tick moved, too). */
-const EVERY = Object.freeze({ heat: 0.5, air: 0.25, light: 0.25, water: 0.25, beauty: 1, danger: 0.5, reach: 1 });
+const EVERY = Object.freeze({ heat: 0.5, air: 0.25, light: 0.25, water: 0.25, beauty: 1, danger: 0.5, reach: 1, power: 1 });
 const ROOM_ROLES = Object.freeze(['bedroom', 'dining', 'kitchen', 'workshop', 'storeroom', 'infirmary', 'temple', 'tavern', 'tomb']);
 // thresholds (heat in C; air and water from B's lines)
 const HEAT = Object.freeze([0, 10, 22, 33]);
@@ -68,13 +78,54 @@ const BEAUTY = Object.freeze([0, 1, 3]);
 const AIR_CLEAN = 32;
 
 /** The reading of the last fill (one object, reused): the legend's second line. */
-export const FIELD_STAT = { kind: null, z: -1, tick: -1, floor: 0, n: new Int32Array(8), lo: 0, hi: 0, worst: 0, worstK: '', worstI: -1, deep: 0, room: 0, roomB: 0, rooms: 0 };
+export const FIELD_STAT = { kind: null, z: -1, tick: -1, floor: 0, n: new Int32Array(8), lo: 0, hi: 0, worst: 0, worstK: '', worstI: -1, deep: 0, room: 0, roomB: 0, rooms: 0,
+  nets: 0, make: 0, use: 0, over: 0 };
 const roomMemo = new Map();
 
 function reset(kind, z, s) {
   const st = FIELD_STAT;
   st.kind = kind; st.z = z; st.tick = s.tick; st.floor = 0; st.n.fill(0); st.lo = 1e9; st.hi = -1e9;
   st.worst = 0; st.worstK = ''; st.worstI = -1; st.deep = 0; st.room = 0; st.roomB = -1e9; st.rooms = 0;
+  st.nets = 0; st.make = 0; st.use = 0; st.over = 0;
+  return st;
+}
+
+/**
+ * C8.7: the drive networks with their loads now (B's topology; the same make, use and load formulas as power.js, worked
+ * out here so the UI never fills B's hourly cache). [{ parts, make, use, load }].
+ */
+export function powerLoads(s) {
+  const nets = buildTopology(s), byId = new Map();
+  for (const b of s.bld) if (b) byId.set(b.id, b);
+  for (const n of nets) {
+    let make = 0, use = 0;
+    for (const id of n.sources) make += sourceMake(s, byId.get(id));
+    for (const id of n.consumers) { const b = byId.get(id); use += b ? POWER[b.def].use | 0 : 0; }
+    n.make = make; n.use = use;
+    n.load = make > 0 ? Math.min(999, Math.floor((use * 100) / make)) : use > 0 ? 999 : 0;
+  }
+  return nets;
+}
+/** A network's class: 2 light (load <= 50 %), 3 near full (<= 100 %), 4 overloaded, 5 no drive (nothing turning). */
+export const powerClass = (n) => (!n ? 1 : n.make <= 0 ? 5 : n.load <= 50 ? 2 : n.load <= 100 ? 3 : 4);
+
+/** C8.7: every drive part on level z in its network's class (1 for a part in no network); the reading into FIELD_STAT. */
+function fillPower(s, z, out, st) {
+  const L = s.L, nets = powerLoads(s), of = new Map(), n = st.n;
+  for (const net of nets) for (const id of net.parts) of.set(id, net);
+  const here = new Set();
+  for (const b of s.bld) {
+    if (!b || (b.z | 0) !== z || !POWER[b.def] || b.st !== 'done') continue;
+    const net = of.get(b.id) || null, c = powerClass(net), [x0, y0, x1, y1] = footprint(b);
+    if (net) here.add(net);
+    for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) {
+      const p = y * W + x;
+      if (!known(L, z * PLANE + p)) continue;
+      if (!out[p]) n[c]++;
+      out[p] = c;
+    }
+  }
+  for (const net of here) { st.nets++; st.make += net.make; st.use += net.use; if (powerClass(net) === 4) st.over++; }
   return st;
 }
 /** An explored voxel (B's fog bitset: explored; `known` is the exposed-rock bitset). */
@@ -95,6 +146,7 @@ export function fillField(kind, s, z, out) {
   const st = reset(kind, z, s), L = s.L, rt = s.rt, base = z * PLANE, ter = L.terrain;
   const a = kind === 'air' || kind === 'danger' ? airOf(s) : null;
   const fl = L.fluid || null, n = st.n;
+  if (kind === 'power') return fillPower(s, z, out, st);
   if (kind === 'beauty' || kind === 'reach') roomMemo.clear();
   if (kind === 'reach') { st.lo = 0; st.hi = 0; }   // rooms fully served, rooms lacking one or more
   for (let p = 0; p < PLANE; p++) {
@@ -234,6 +286,7 @@ export function summaryLine(s, kind, z) {
     return say('ov.sum.beauty', { lv, role: role || say('ov.room.other').toLowerCase(), b: (Math.round(st.roomB * 10) / 10).toFixed(1) });
   }
   if (kind === 'reach') return st.rooms ? word('ov.sum.reach', { lv, a: st.lo, b: st.hi }) : word('ov.sum.reach.none', { lv });
+  if (kind === 'power') return st.nets ? word('ov.sum.power', { lv, n: st.nets, m: st.make, u: st.use, o: st.over }) : word('ov.sum.power.none', { lv });
   if (kind === 'danger') return n[1] + n[2] + n[3] ? say('ov.sum.danger', { lv, d: n[3], x: n[2], r: n[1] }) : say('ov.sum.danger.none', { lv });
   return '';
 }

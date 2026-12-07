@@ -1,6 +1,6 @@
 // Gate check "Render memory and battery" (doc 14.4, enforced from Stage 1a). Owner J; written by
 // C, who owns what it measures.
-//   node tools/render-check.mjs [--browser=webkit|chromium] [--vp=430x740] [--quick] [--scene=bot|slice|art|atlas,biomes|art,people|atmos-dawn,atmos-dusk|atmos|atmos-life|atmos-deep|atmos-total|tavern|citystyle]
+//   node tools/render-check.mjs [--browser=webkit|chromium] [--vp=430x740] [--quick] [--scene=bot|slice|art|atlas,biomes|art,people|atmos-dawn,atmos-dusk|atmos|atmos-life|atmos-deep|atmos-total|tavern|citystyle|power]
 // (--scene=art runs tools/render-check-art.mjs: the contact sheet and the UI frames' integer scaling, W1.5;
 // --scene=atlas,biomes runs tools/render-check-atlas.mjs: the world map atlas and the biome ground sets, W2.5;
 // --scene=atmos-dawn,atmos-dusk runs tools/render-check-atmos-grade.mjs: the atmosphere director and the grade, W5.3;
@@ -38,6 +38,7 @@ if (process.argv.includes('--scene=caverns')) { await import('./render-check-cav
 if (process.argv.includes('--scene=title')) { await import('./render-check-title.mjs'); } // W7.5 live title (exits there)
 if (process.argv.includes('--scene=tavern')) { await import('./render-check-tavern.mjs'); } // T.5 tavern art: 0 undrawn keys, palette unchanged (exits there)
 if (process.argv.includes('--scene=citystyle')) { await import('./render-check-citystyle.mjs'); } // C5.4 city styles: 10 peoples x 6 parts, 0 errors, palette unchanged (exits there)
+if (process.argv.includes('--scene=power')) { await import('./render-check-power.mjs'); } // C8.6 Works art: 0 undrawn keys, 2 turning frames, still under Reduce motion (exits there)
 
 const OUT = join(ROOT, 'tools', 'out', 'render');
 mkdirSync(OUT, { recursive: true });

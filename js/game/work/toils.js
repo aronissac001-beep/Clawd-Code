@@ -22,6 +22,7 @@ import { getItem, take, put, addCarry, carried, drop } from './items.js';
 import { claim, release, endJob, colTile } from './reserve.js';
 import { cityMod } from '../city/citytype.js';
 import { BILL_HOOKS } from './bills.js';
+import { powerNets, benchPower } from '../world/power.js';
 
 const atGoal = (col, goal, adj) => {
   const i = colTile(col);
@@ -88,7 +89,33 @@ export function cityWorkSpeed(s, toil, sp) {
   const p = cityMod(s, key);
   return p ? Math.max(1, Math.floor(sp * (100 + p) / 100)) : sp;
 }
-BILL_HOOKS.speed = cityWorkSpeed;   // bills.js 'craft' and givers/craft.js 'shift' read it
+
+// ---- Power consumers (EMBERCROWN-CITY.md 8.2, 8.4, C8.3) --------------------------------------------------------------
+/** The toils that work a bench (toil.b): a bill's 'craft' and a workplace's 'shift'. */
+const BENCH_TOILS = new Set(['craft', 'shift']);
+/**
+ * The power bonus (percent) on a bench toil: the trip hammer (+30), powered bellows (+20), millstone drive (+100: itself)
+ * and powered saw (+100: the carpenter beside it), each x its network's share (world/power.js benchPower: floor(row pct x
+ * share / 100), summed over the consumers serving the bench). 0 for any bench outside a network ("unpowered = base"):
+ * the old 25 % water-wheel row was never applied to work speed, so a bench outside a network keeps exactly its old speed
+ * and the legacy hashes hold (no network exists before the Works era: carriers are gated on POWER).
+ */
+export function powerWorkPct(s, toil) {
+  if (!toil || !BENCH_TOILS.has(toil.t) || !(toil.b >= 0) || !s || !s.bld || !s.bld.length) return 0;
+  if (!powerNets(s).nets.length) return 0;
+  const b = bldById(s, toil.b);
+  if (!b || b.st !== 'done') return 0;
+  const r = benchPower(s, b);
+  return r.net ? r.pct | 0 : 0;
+}
+/** A work speed (x100) with the city type bonus (cityWorkSpeed) and then the power drive's (powerWorkPct). */
+export function benchWorkSpeed(s, toil, sp) {
+  const v = cityWorkSpeed(s, toil, sp);
+  if (v <= 0) return v;
+  const p = powerWorkPct(s, toil);
+  return p > 0 ? Math.max(1, Math.floor(v * (100 + p) / 100)) : v;
+}
+BILL_HOOKS.speed = benchWorkSpeed;   // bills.js 'craft' and givers/craft.js 'shift' read it
 
 function doWork(s, col, job, toil) {
   const h = workHooks();

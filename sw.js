@@ -109,6 +109,7 @@ const FILES = [
   './js/engine/art/people.js',
   './js/engine/art/pixel.js',
   './js/engine/art/portrait.js',
+  './js/engine/art/power.js',
   './js/engine/art/sheet.js',
   './js/engine/art/title.js',
   './js/engine/art/trees.js',

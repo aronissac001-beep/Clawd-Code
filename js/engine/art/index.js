@@ -35,7 +35,7 @@ import { bake, Px, NPX, pixelRim, peek } from './pixel.js';
 import { TRACK_PARTS } from './vertical.js';
 import { ART, KIT_PARTS, artMeta, tintOf, familyOf, STONE_IDS, STONE_LOOK, ORE_LOOK } from './keys.js';
 import { PARTS, TOP, WH, WHP, FLAME_AT as FLAME_AT1, flame, flameSprite, bucketOf, weatherOf } from './kit.js';
-import { PARTS2, TOP2, FLAME_AT2, SMOKE_AT2, SWAY_KEYS, swayFrame } from './kit2.js';
+import { PARTS2, TOP2, FLAME_AT2, SMOKE_AT2, SWAY_KEYS, swayFrame, TURN_KEYS, turnFrame } from './kit2.js';
 import { PEOPLE_PARTS, colonistSprite, downedSprite, drawColonist, toolOfJob, carryOf, selectRing, restFrame, FRAME, CW, CH, CAX, CAY } from './people.js';
 import { treeArt, stumpArt, logArt, tuftArt, speciesOf } from './trees.js';
 import { foeSprite, animalSprite, treeSprite, bushSprite, cropSprite, stageOf } from './beings.js';
@@ -211,7 +211,8 @@ export function entryFor(defId, key, getState) {
         return;
       }
       o.mat = b.mat; o.rot = b.rot | 0; o.open = DOORISH.has(b.def) ? doorOpen(st, b) : b.def === 'liftbridge' && !!st && bridgeRaised(st, b); o.v = variantOf(b);
-      o.n = SWAY_KEYS.has(key) ? swayFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion) : 0; // W7.3 banner sway frame
+      o.n = SWAY_KEYS.has(key) ? swayFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion) // W7.3 banner sway frame
+        : TURN_KEYS.has(key) ? turnFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion || b.st !== 'done') : 0; // C8.6 turning drive parts
       o.mask = WALLISH.has(b.def) ? wallMask(st, b) : LINE_SET.has(b.def) ? trackMask(st, b) : 0;
       // a fire that is out (no fuel, or the ruin of a fallen hold) shows ash and no flame
       o.cold = !!flameAt && b.st === 'done' && fireCold(st, b);
