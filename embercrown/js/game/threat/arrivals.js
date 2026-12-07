@@ -52,6 +52,7 @@ import { planBeasts } from './beasts/index.js';
 import { GUEST } from '../../data/arrivals.js';
 import { TIERS } from '../../data/tavern.js';
 import { reportedTier } from './know.js';
+import { PACT_INDEX } from '../../data/realm/pacts.js';
 import { COMMANDS, registerApplier, ARRIVAL_SWITCHES } from '../core/commands.js';
 import { def as defRow } from '../colony/defs.js';
 import { reachOn, SNUG_TILES } from '../people/mood.js';
@@ -179,7 +180,9 @@ export function civSources(s, R = realmRecord(s)) {
   const rx = s.realm.rx, ry = s.realm.ry, tf = travelField(R, rx, ry, Math.max(...ARRIVAL.map((r) => r.reach)));
   for (const c of R.tables.civs) {
     if (!c || c.fell !== null || c.id === L) continue;
-    const kind = kindOf(c), h = hostile.get(c.id);
+    const kind = kindOf(c), pi = pactWith(s, c.id);
+    if (pi === PACT_INDEX.truce || pi === PACT_INDEX.vassal) continue;   // C6.3 (7.1): a truce stops hosts; a vassal's raids stop
+    const h = hostile.get(c.id) || (pi === PACT_INDEX.war ? { id: c.id, war: true } : undefined);   // at war with the hold
     const thiefOk = !h && arrivalRow('thieves').kinds.includes(kind) && holdRel(s, R, c.id, sites) < 0;
     if (!h && !thiefOk) continue;
     let home = null, citySite = false;

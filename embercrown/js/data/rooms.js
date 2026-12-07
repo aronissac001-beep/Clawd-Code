@@ -20,9 +20,18 @@
 // role is in DATA.room only while a `cellbed` structure exists (js/data/laws.js CELL_BED; a G request to add the
 // row to structures/housing.js), so the registry never names a missing structure.
 import { DATA as HOUSING } from './structures/housing.js';
+import { DATA as CIVIC } from './structures/civic.js';
 export const LOCKUP_ROLE = Object.freeze({ id: 'lockup', name: 'Lockup', order: 38, match: { any: ['cellbed'] }, thoughts: [-3, -2, -1, 0, 1, 2],
   text: 'A cell bed behind a door: where the Warden of Law confines offenders.' });
 const HAS_CELLBED = HOUSING.structure.some((r) => r.id === 'cellbed');
+// EMBASSY_ROLE (C6.1, EMBERCROWN-CITY.md 7.3; K js/game/colony/pacts.js reads it): a room with an envoy's seat is an
+// Embassy, where a civ keeps an envoy (goodwill drifts +2 a season; js/data/realm/pacts.js EMBASSY). It sits before
+// Bedroom so the envoy's quarters (a seat and a bed) stay an Embassy. Like the Lockup, the role (and its stamp) is in
+// DATA only while an `envoyseat` structure exists (a G request: a gated 'PACTS' row in structures/civic.js), so the
+// registry never names a missing structure; no room built before that row has the seat, so no room changes role.
+export const EMBASSY_ROLE = Object.freeze({ id: 'embassy', name: 'Embassy', order: 36, match: { any: ['envoyseat'] }, thoughts: [-3, -1, 1, 2, 4, 6],
+  text: "An envoy's seat: a foreign civ keeps its envoy here, and its goodwill grows each season." });
+const HAS_ENVOYSEAT = CIVIC.structure.some((r) => r.id === 'envoyseat');
 
 export const HALLS = Object.freeze([
   { id: 'tavern', name: 'Tavern', roles: ['tavern', 'dining'], minTier: 'plain', has: [['bar', 'tavern', 'dicetable', 'stage'], ['table', 'longtable']], drink: 5 },
@@ -37,6 +46,7 @@ export const DATA = {
       text: 'Infirmary beds or a surgery table. Its tier improves tending.' },
     { id: 'barracks', name: 'Barracks', order: 20, match: { any: ['bunk', 'barracks'], count: 2 }, thoughts: [-4, -2, 0, 1, 2, 3],
       text: 'Two bunks or more. Soldiers mind it less than others.' },
+    ...(HAS_ENVOYSEAT ? [EMBASSY_ROLE] : []),
     ...(HAS_CELLBED ? [LOCKUP_ROLE] : []),
     { id: 'bedroom', name: 'Bedroom', order: 40, match: { any: ['bed', 'doublebed', 'cot', 'bedroll'], count: 1 }, thoughts: [-4, 0, 2, 4, 6, 8] },
     // Z2.8 (3.13): a room with cradles and no bed; newborns are laid in its cradles
@@ -85,5 +95,7 @@ export const DATA = {
     // T.1 (docs/TAVERN.md 2.5): a bunk room for the tavern's guests (assigned on the tavern sheet; one guest a bunk).
     // gate 'TAVERN': the stamp menu lists it only once the flag is on.
     { id: 'guestbunks', name: 'Guest bunk room', room: 'barracks', minSize: 4, furnish: [{ def: 'bunk', per: 8 }], lights: 1, stage: '2', gate: 'TAVERN' },
+    // C6.1 (7.3): the embassy stamp, offered only once the envoy's seat exists (EMBASSY_ROLE above)
+    ...(HAS_ENVOYSEAT ? [{ id: 'embassy', name: 'Embassy', room: 'embassy', minSize: 4, furnish: [{ def: 'envoyseat' }, { def: 'bed' }], lights: 1, stage: '2', gate: 'PACTS' }] : []),
   ],
 };

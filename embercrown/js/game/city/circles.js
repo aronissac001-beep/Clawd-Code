@@ -34,6 +34,20 @@ import { pairKey } from '../people/social.js';
 import { hasTech } from '../colony/research.js';
 import { roomInfo } from '../world/rooms.js';
 import { registerSubMigration } from '../core/state.js';
+import { DAYS_PER_YEAR } from '../core/time.js';
+import { TILE } from '../core/grid.js';
+import { hash32 } from '../core/rand.js';
+import { pairKey as pk2, kindOf, setKind } from '../people/social.js';
+import { generateColonist, spawnColonist } from '../people/colonists.js';
+import { addThought } from '../people/mood.js';
+import { sendLetter, onChoice, fillText } from '../threat/letters.js';
+import { MARRIAGE } from '../../data/realm/pacts.js';
+import { figureName } from '../../data/text/realm.js';
+import { pactRows, pactOf } from '../colony/pacts.js';
+import { realmRec, factionOfCiv, addGoodwill } from '../colony/factions.js';
+import { figGrown, figsInHold } from '../colony/offices.js';
+import { addLegend, legendEvent } from '../colony/legends.js';
+import { figureJoined } from '../colony/visitors.js';
 
 export const POLITY_V = 1;
 /** C4.4 (8.2 guildcharters): the guildhall room role, and the tech that makes it count double for every guild. */
@@ -291,6 +305,7 @@ export function computePower(s, rec, live, offices) {
       if ((ren.known || []).includes(row.domain)) v += 5;
     }
     v += (rec.seats[c.id] | 0);
+    if (c.fam === 'house' && rec.wed) v += weddingPower(rec, c.id, live);   // C6.6: a House's living marriage pacts
     raw.set(c.id, v);
   }
   const shares = normalise(active.map((c) => raw.get(c.id) || 0), 100);
@@ -346,6 +361,7 @@ export function seasonTurn(s, rec = ensurePolity(s)) {
   }
   rec.halls = hallTiers(s);
   rec.makers = artifactMakers(s);
+  if (pactRows(s)) offerMarriage(s, rec);   // C6.6: only where the pact record exists
 }
 /** Best room tier index per hall role ({ role: tierIdx }); only roles a circle row names. */
 export function hallTiers(s) {
@@ -468,3 +484,84 @@ export function rivalOpinion(s, a, b) {
   for (const [ca] of ta) { const rv = rivalsOf(s, ca); for (const [cb] of tb) for (const r of rv) if (r.cid === cb && r.opinion > m) m = r.opinion; }
   return m;
 }
+
+// ---- C6.6 marriage pacts (EMBERCROWN-CITY.md 7.5) ---------------------------------------------------------------
+// Only where the pact record exists (colony/pacts.js pactRows): at the season's turn a House circle with an unwed adult
+// member offers, at most once a year (WED.everyDays since the last wedding or offer), to wed them to a grown world
+// figure of an allied civ (pact 'alliance', whose terms carry marriage). A choice letter (k 'wed', default Not now).
+// Agreed (marry): the figure arrives as a colonist beside their spouse, the two are spouses, the figure counts as in
+// the hold for good (visitors.js figureJoined), the civ's goodwill rises by MARRIAGE.gw (15) and the House gains
+// WED.pw power for each marriage whose spouse lives. Saved: polity.wed = [[cid, civ, figId, colId, day]] and
+// polity.wedAsk (the day of the last offer), both created on first use. Determinism: hash32 picks the figure.
+export const WED = Object.freeze({ pw: 5, everyDays: DAYS_PER_YEAR, hours: 48 });
+const WT = Object.freeze({
+  title: 'A marriage pact',
+  ask: 'The {house} would wed {name} to {fig} of {civ}, binding the hold and {civ} closer.',
+  choices: Object.freeze(['Agree', 'Not now']),
+  done: '{fig} of {civ} has come to the hold and wed {name} of the {house}.',
+});
+/** Power a House draws from its marriages (living spouses). */
+export function weddingPower(rec, cid, live) {
+  let n = 0;
+  for (const w of rec.wed || []) if (w[0] === cid && live.has(w[3])) n += WED.pw;
+  return n;
+}
+const hasSpouse = (s, col) => s.col.some((o) => o && o.id !== col.id && !o.hp.dead && kindOf(s, col.id, o.id) === 'spouse');
+const civName = (R, civ) => { const c = R && R.tables.civs[civ]; return !c ? 'strangers' : c.name.startsWith('the ') ? c.name : `the ${c.name}`; };
+/** A possible marriage now: { cid, colId, civ, fig } or null (pure). */
+export function marriageCandidate(s) {
+  const R = realmRec(s), rec = polityRec(s);
+  if (!R || !rec || !pactRows(s)) return null;
+  const civs = R.tables.civs.filter((c) => c.fell === null && pactOf(s, c.id) === 'alliance').map((c) => c.id);
+  if (!civs.length) return null;
+  const busy = figsInHold(s), day = dayOf(s.tick);
+  for (const c of activeCircles(s)) {
+    if (c.fam !== 'house') continue;
+    const colId = membersOf(s, c.id).find((id) => { const col = s.col.find((x) => x && x.id === id); return !!col && alive(col) && lifeStage(col) === 'adult' && !hasSpouse(s, col); });
+    if (colId === undefined) continue;
+    for (const civ of civs) {
+      const pool = (R.tables.figures || []).filter((f) => f && f.civ === civ && f.role !== 'ruler' && !busy.has(f.id) && figGrown(s, f) && def('ancestry', f.people));
+      if (!pool.length) continue;
+      const f = pool[hash32((s.seed >>> 0) || 1, 'wed', c.id, civ, day) % pool.length];
+      return { cid: c.id, colId, civ, fig: f.id };
+    }
+  }
+  return null;
+}
+/** The season's offer (seasonTurn). Returns the letter or null. */
+export function offerMarriage(s, rec = polityRec(s)) {
+  const day = dayOf(s.tick);
+  if (!rec || (rec.wedAsk !== undefined && day - rec.wedAsk < WED.everyDays)) return null;
+  const m = marriageCandidate(s);
+  if (!m) return null;
+  rec.wedAsk = day;
+  const R = realmRec(s), col = s.col.find((x) => x && x.id === m.colId), f = R.tables.figures[m.fig];
+  const text = fillText(WT.ask, { house: circleName(s, circleById(s, m.cid)), name: col.name, fig: figureName(f), civ: civName(R, m.civ) });
+  return sendLetter(s, 'choice', { title: WT.title, text, choices: WT.choices.slice(), deflt: 1, hours: WED.hours, data: { k: 'wed', ...m } });
+}
+/**
+ * Marry a House member to a world figure of an allied civ (7.5). The figure moves into the hold as a colonist, the
+ * civ's goodwill +MARRIAGE.gw. Returns the new colonist, or null when the match no longer holds.
+ */
+export function marry(s, { cid, colId, civ, fig }) {
+  const R = realmRec(s), rec = polityRec(s), c = circleById(s, cid);
+  const col = s.col.find((x) => x && x.id === colId), f = R && R.tables.figures[fig];
+  if (!R || !rec || !c || c.fam !== 'house' || !col || !alive(col) || hasSpouse(s, col)) return null;
+  if (!f || f.civ !== civ || !figGrown(s, f) || figsInHold(s).has(fig) || pactOf(s, civ) !== 'alliance') return null;
+  const nc = generateColonist(s, { name: figureName(f), anc: def('ancestry', f.people) ? f.people : col.anc });
+  spawnColonist(s, nc, Math.floor(col.x / TILE), Math.floor(col.y / TILE), col.z | 0);
+  addThought(s, nc, 'new_arrival');
+  const k = pk2(col.id, nc.id), r = s.rel[k] || [0, null];
+  s.rel[k] = [Math.max(r[0] | 0, 40), 'spouse'];
+  setKind(s, col.id, nc.id, 'spouse');
+  figureJoined(s, fig);
+  addGoodwill(s, factionOfCiv(s, civ), MARRIAGE.gw);
+  if (!rec.wed) rec.wed = [];
+  rec.wed.push([cid, civ, fig, nc.id, dayOf(s.tick)]);
+  const text = fillText(WT.done, { fig: figureName(f), civ: civName(R, civ), name: col.name, house: circleName(s, c) });
+  const key = addLegend(s, 'c', nc.id, { links: ['wf' + fig], text });
+  legendEvent(s, 'arrived', [key], text);
+  sendLetter(s, 'minor', { title: WT.title, text, data: { k: 'wed', colId: nc.id, civ } });
+  return nc;
+}
+onChoice('wed', (s, l, choice) => { if (choice === 0) marry(s, l.data); });

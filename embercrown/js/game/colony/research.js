@@ -44,10 +44,59 @@ export function grantTech(s, id) { const i = techIndex(id); if (i < 0 || i >= TE
 // 8.1: an era opens at its tier OR its scale; scaleAtLeast comes from the C5 scale module (none open by scale yet)
 const scaleAtLeast = () => false;
 export function eraOpen(s, eraId) { const e = def('era', eraId); return !!e && (atLeast(s, e.tier) || (!!e.scale && scaleAtLeast(s, e.scale))); }
-/** Cost now, after discoveries ('free' 0, 'half' 50%). */
+/** Cost now, after discoveries ('free' 0, 'half' 50%) and lore trade (C6.6: the cheapest of them; none stack). */
 export function costOf(s, t) {
-  const d = (s.colony.research.disc || []).includes(t.id) && t.discover ? t.discover.effect : null;
-  return d === 'free' ? 0 : d === 'half' ? Math.floor(t.cost / 2) : t.cost;
+  const r = s.colony.research;
+  const d = (r.disc || []).includes(t.id) && t.discover ? t.discover.effect : null;
+  const c = d === 'free' ? 0 : d === 'half' ? Math.floor(t.cost / 2) : t.cost;
+  return r.lore && c > 0 ? Math.min(c, loreCost(r.lore, t)) : c;
+}
+
+// ---- C6.6 lore trade (EMBERCROWN-CITY.md 7.3) ------------------------------------------------------------------------
+// s.colony.research.lore (created lazily by ensureLore, only where the pact record exists: visitors.js loreDay) =
+//   { v: 1, half: [techId] a scholar halved, ms: [techId] a manuscript bought, kin: [techId] the sheltered peoples know,
+//     last: [[civ, year]] the last year each allied civ sent a scholar }
+// A hold without it costs every tech as before (no draw, no field), so the legacy hashes hold.
+/** Lore trade: a manuscript takes msPct % off for msCoins coins; a scholar or a sheltered people halves. */
+export const LORE = Object.freeze({ v: 1, msPct: 25, msCoins: 60 });
+export const loreRec = (s) => (s && s.colony && s.colony.research && s.colony.research.lore) || null;
+export function ensureLore(s) {
+  const r = s.colony.research;
+  if (!r.lore) r.lore = { v: LORE.v, half: [], ms: [], kin: [], last: [] };
+  return r.lore;
+}
+function loreCost(L, t) {
+  if ((L.half || []).includes(t.id) || (L.kin || []).includes(t.id)) return Math.floor(t.cost / 2);
+  if ((L.ms || []).includes(t.id)) return t.cost - Math.floor((t.cost * LORE.msPct) / 100);
+  return t.cost;
+}
+/** Is a tech already made cheaper (a discovery, a scholar, a manuscript or kin)? */
+export function discounted(s, id) {
+  const r = s.colony.research, L = r.lore, t = def('tech', id);
+  if (t && t.discover && (r.disc || []).includes(id)) return true;
+  return !!L && ((L.half || []).includes(id) || (L.ms || []).includes(id) || (L.kin || []).includes(id));
+}
+/** The techs of `knows` (ancestries.js ancKnows) the hold could still be taught: known to data, not known, not discounted. */
+export const loreCandidates = (s, knows) => (knows || []).filter((id) => { const t = def('tech', id); return !!t && t.cost > 0 && !hasTech(s, id) && !discounted(s, id); });
+/** A scholar halves exactly one tech's cost (picked by u32 among the candidates). Returns the tech id or null. */
+export function scholarHalves(s, knows, u32) {
+  const c = loreCandidates(s, knows);
+  if (!c.length) return null;
+  const id = c[(u32 >>> 0) % c.length];
+  ensureLore(s).half.push(id);
+  return id;
+}
+/** A manuscript bought: msPct % off one tech. False when it is already cheaper or known. */
+export function addManuscript(s, id) {
+  if (!loreCandidates(s, [id]).length) return false;
+  ensureLore(s).ms.push(id);
+  return true;
+}
+/** The sheltered peoples' knowledge (daily, loreDay): kin = the techs the hold's non-founding peoples know. */
+export function setKinLore(s, ids) {
+  const L = ensureLore(s);
+  L.kin = [...new Set(ids)].filter((id) => !!def('tech', id)).sort();
+  return L.kin;
 }
 /** null when research of `id` can start, else the reason. */
 export function canResearch(s, id) {

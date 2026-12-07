@@ -23,7 +23,9 @@ import { fullName, nemesisById } from '../game/threat/nemesis.js';
 import { demandCard } from '../game/people/embertouch.js';
 import { buyPrice, sellPrice, colonyCoins, visitFaction, checkTrade } from '../game/colony/trade.js';
 import { refusedRows } from '../game/colony/diplomacy.js';
-import { nemesisRow } from './worldui.js';
+import { nemesisRow, openWorld } from './worldui.js';
+import { termsNote, pactsUi, PACTS_TEXT } from './pactsui.js';
+import { expeditionNote } from './expeditionui.js';
 import { characterNote } from './characterui.js';
 import { W, PLANE, D, TER, DESIG } from '../game/core/grid.js';
 import { stoneId } from '../game/world/defs.js';
@@ -119,6 +121,8 @@ export function openChoice(ctx, l, hooks = {}) {
     if (l.deflt !== null && l.deflt !== undefined && l.choices[l.deflt]) el.append(h('p.ec-note', { text: $t('letters.ifYouDoNot', { v1: hoursLeft(s, l.until), v2: l.choices[l.deflt] }) }));
     requestNote(el, ctx, l);   // T.5: a guest's request: where they stay (the Guests tab)
     petitionNote(el, ctx, l);  // C3.7: a petition: heard this season, and the Council
+    termsNote(el, ctx, l);     // C6.7: a terms letter: the war score, their aim, what each answer does
+    if (l.data && l.data.k === 'warTerms') pactsLink(el, ctx);
   }, { onClose: () => { if (restore) restore(); }, letter: true, back: !!hooks.back });
 }
 
@@ -159,6 +163,10 @@ export function openLetter(ctx, rec, hooks = {}) {
     el.classList.add('ec-letter');
     el.append(h('div.ec-letter-ic', { html: icon(KIND_ICON[rec.kind] || 'book') }), h('p.ec-letter-t', { text: rec.text || '' }));
     if (rec.kind === 'city') characterNote(el, ctx, rec);
+    // C6.7: an expedition's return (the band, who came home); war and pact letters link to World > Pacts
+    const k = pactKind(rec);
+    if (k === 'expedition') expeditionNote(el, ctx, rec);
+    if (k) pactsLink(el, ctx);
     if (rec.kind === 'nemesis') {
       const n = (s.st.nemeses || []).find((x) => fullName(x) === rec.title) || null;
       if (n) el.append(nemesisCard(ctx, n));
@@ -166,6 +174,21 @@ export function openLetter(ctx, rec, hooks = {}) {
     el.append(h('p.ec-note', { text: $t('letters.day', { v1: Math.floor(rec.tick / TICKS_PER_DAY) + 1 }) }));
   }, { back: !!hooks.back, letter: true, ...(threat ? { detent: 'medium' } : {}) });
   if (threat) faceThreat(ctx, threat);
+}
+
+// ---- C6.7: terms and expedition letters (CITY 7.2, 7.6, 9.1) ----------------------------------------------------
+/** The pact family of a letter: 'expedition' | 'war' | 'pact' (H's event carries data.k once asked; the title until then), or null. */
+const pactKind = (rec) => {
+  const k = rec && rec.data && rec.data.k;
+  if (k === 'expedition' || k === 'war' || k === 'pact' || k === 'warTerms') return k === 'warTerms' ? 'war' : k;
+  const t = rec && rec.title;
+  return t === 'The squad returns' ? 'expedition' : t === 'War' ? 'war' : t === 'Pacts' ? 'pact' : null;   // ui-raw: K's letter titles (war.js, pacts.js, expeditions.js TX.title)
+};
+function pactsLink(el, ctx) {
+  if (!pactsUi(ctx.s)) return;
+  const b = h('button.ec-btn', { type: 'button', 'data-act': 'letter-pacts', style: { minHeight: '44px', marginTop: '8px' } }, h('span', { html: icon('banner') }), h('span.ec-btn-label', { text: PACTS_TEXT.openPacts }));
+  onTap(b, () => { try { ctx.closeSheet(); } catch (_) { /* closed */ } openWorld(ctx, 'pacts'); });
+  el.append(b);
 }
 
 /** Menu > Letters: waiting choices first, then the session's letters, newest first. */

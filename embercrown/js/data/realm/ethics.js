@@ -109,6 +109,7 @@ export const DIPLO_TEXT = Object.freeze({
   refuseWhy: 'The traders of {civ} will not take {goods}.',
   ambushWhy: '{civ} take revenge for the {goods} the hold pressed on their traders.',
   demandTitle: 'An envoy of {civ}',
+  tribute: 'Pay the season\'s tribute of {n} coins.',
   demand: '{civ} ask: {what} They will judge the hold in {days} days.',
   metTitle: 'A demand met',
   met: '{civ} are satisfied: the hold did as they asked.',

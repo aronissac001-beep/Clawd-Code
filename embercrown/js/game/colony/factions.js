@@ -146,14 +146,18 @@ export function factionOfCiv(s, id) {
   for (const r of ROLE_IDS) if (b[r] === id) return r;
   return 'c' + id;
 }
-/** The liege civ: the Hearthwatch role's civ, else s.realm.civ, else null. */
-export function liegeCiv(s) {
+function liegeBase(s) {
   const b = s.realm && s.realm.bind && s.realm.bind.hearthwatch;
   return Number.isInteger(b) ? b : s.realm && Number.isInteger(s.realm.civ) ? s.realm.civ : null;
 }
+/** The liege civ: the Hearthwatch role's civ, else s.realm.civ, else null; null once the hold is sovereign (C6.4, dip.free). */
+export function liegeCiv(s) {
+  const d = s.colony && s.colony.trade && s.colony.trade.dip;
+  return d && Array.isArray(d.free) ? null : liegeBase(s);
+}
 /** A 'c<n>' civ's starting goodwill (2.7): its static rel to the liege (0 with no record or no liege). */
 export function civStart(s, id, R = realmRec(s)) {
-  const L = liegeCiv(s);
+  const L = liegeBase(s);   // starting goodwill keeps the old liege after independence
   return R && L !== null && R.tables.civs[id] ? relStatic(R, id, L) : 0;
 }
 const standRow = (s, id) => (s.realm && Array.isArray(s.realm.stand) ? s.realm.stand.find((r) => Array.isArray(r) && r[0] === id) : null) || null;

@@ -37,6 +37,9 @@ import { realmRec, sitesNow, relStatic, factionOfCiv, addGoodwill, goodwill } fr
 import { travelField } from '../colony/caravans.js';
 import { bandOf } from './biomes.js';
 import { activityPct } from '../../data/realm/params.js';
+import { warSeason, installWar } from '../colony/war.js';
+import { pactsOn } from '../colony/pacts.js';
+import { vassalsSeason } from '../colony/vassals.js';
 
 export const SEASON_TICKS = DAYS_PER_SEASON * TICKS_PER_DAY;
 const G = HISTORY_GEN;
@@ -66,6 +69,13 @@ export const TICK = Object.freeze({
    * year). World activity (params.js ACTIVITY) scales the war start and battle chances.
    */
   v2: Object.freeze({ battle: 200, battleYear: 460, warDiv: 8, warDivYear: 2, outcome: Object.freeze({ taken: 15, razed: 20, tribute: 65 }), sharePct: 20, rebel: 25 }),
+  /**
+   * NPC vassalage (EMBERCROWN-CITY.md 2.2, 7.1; step C6.4): with s.realm.vas (rows [vassal, liege, year], created only
+   * where pacts are live, colony/pacts.js pactsOn) a tv 2 lost battle's tribute outcome makes the loser the winner's
+   * vassal; a vassal and its liege never go to war; a vassal frees itself at `free` permille a season (about 6 % a
+   * year) and its row ends when either civ falls. At most `cap` rows. Without s.realm.vas nothing here runs.
+   */
+  vas: Object.freeze({ free: 15, cap: 64 }),
 });
 /** The realm tick rules of a hold: 2 when s.realm.tv >= 2 (2.2), else 1 (absent on every hold before C1). */
 export const realmTv = (sr) => (sr && (sr.tv | 0) >= 2 ? 2 : 1);
@@ -139,7 +149,7 @@ function context(s, R, T = s.tick, sr = s.realm) {
   }
   const alive = (c) => civs[c] && civs[c].fell === null && liveN[c] > 0;
   const V2 = realmTv(sr) === 2 ? TICK.v2 : null;
-  return { v2: V2, act: V2 ? activityPct(sr.params) : 100, s, R, sr, n, sc, Y, q, day: dayOf(T), seed: sr.seed >>> 0, sites, civs, C, tf, liveN, near, reach, alive, ...warsNow(s, R), out: { rumours: 0, deeds: 0 } };
+  return { v2: V2, vas: V2 && Array.isArray(sr.vas) ? sr.vas : null, act: V2 ? activityPct(sr.params) : 100, s, R, sr, n, sc, Y, q, day: dayOf(T), seed: sr.seed >>> 0, sites, civs, C, tf, liveN, near, reach, alive, ...warsNow(s, R), out: { rumours: 0, deeds: 0 } };
 }
 const roll = (X, ...k) => hash32(X.seed, X.Y, X.q, ...k) >>> 0;
 const pm = (X, ...k) => roll(X, ...k) % 1000;
@@ -214,6 +224,7 @@ function battle(X, w) {
   if (r >= O.taken + O.razed) {
     if (close) push(X, E['civ.tribute'], lose, win, lost.id, -1);
     if (V) endWar(X, w);   // tv 2: tribute ends the war
+    if (X.vas) setVassal(X, lose, win);   // C6.4: tribute = a vassal pact (2.2)
     return;
   }
   X.liveN[lose]--;
@@ -245,6 +256,25 @@ function rebelStep(X) {
     setSite(X, t, r0.civ, t.size);
     if (siteNear(X, t)) push(X, E['site.taken'], r0.civ, from, t.id, -1);
     if (X.liveN[from] <= 0) for (const o of [...X.open.values()]) if (o.a === from || o.b === from) endWar(X, o, false);
+  }
+}
+
+/** The row of vassal `v` in X.vas, or -1. */
+const vasAt = (X, v) => X.vas.findIndex((r) => r[0] === v);
+/** Are a and b liege and vassal (either way)? */
+export const vassalPair = (vas, a, b) => !!vas && vas.some((r) => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a));
+/** `v` becomes the vassal of `l` (C6.4): a civ serves one liege; a liege never serves its own vassal. */
+function setVassal(X, v, l) {
+  if (vasAt(X, v) >= 0 || X.vas.some((r) => r[0] === l && r[1] === v) || X.vas.length >= TICK.vas.cap) return;
+  X.vas.push([v, l, X.Y]);
+  X.vas.sort((p, q) => p[0] - q[0]);
+}
+/** NPC vassals (C6.4): rows whose civ fell end; a vassal frees itself at TICK.vas.free permille a season. */
+function vassalStep(X) {
+  if (!X.vas) return;
+  for (let k = 0; k < X.vas.length; k++) {
+    const [v, l] = X.vas[k];
+    if (!X.alive(v) || !X.alive(l) || pm(X, 'vas', v, l) < TICK.vas.free) { X.vas.splice(k, 1); k--; }
   }
 }
 
@@ -297,6 +327,7 @@ function warsStep(X, lo = 0, hi = X.C) {
       }
       // pure tests, the cheapest first (the gap is measured last; the order does not change the outcome)
       if (X.open.size >= G.caps.wars) continue;
+      if (X.vas && vassalPair(X.vas, a, b)) continue;   // C6.4: a vassal and its liege keep the peace
       if (X.last.has(key) && X.Y - X.last.get(key) < G.war.cooldown) continue;
       const rel = relStatic(X.R, a, b) + TICK.amity;
       if (rel >= 0) continue;
@@ -394,6 +425,7 @@ export function seasonStep(s, R) {
   const X = context(s, R);
   warsStep(X);
   rebelStep(X);
+  vassalStep(X);
   deathsStep(X);
   deedsStep(X);
   renownStep(X);
@@ -413,7 +445,7 @@ export function seasonStep(s, R) {
 // tick still see the whole step).
 export const PREP_TICKS = 8;
 const plans = new WeakMap();
-const sigOf = (sr) => JSON.stringify([sr.sites, sr.wars, sr.dead, sr.year | 0, sr.wid, sr.rx, sr.ry, sr.seed, sr.embarkYear, realmTv(sr), activityPct(sr.params)]);
+const sigOf = (sr) => JSON.stringify([sr.sites, sr.wars, sr.dead, sr.year | 0, sr.wid, sr.rx, sr.ry, sr.seed, sr.embarkYear, realmTv(sr), activityPct(sr.params), Array.isArray(sr.vas) ? sr.vas : null]);
 const copyRows = (a) => (Array.isArray(a) ? a.map((r) => (Array.isArray(r) ? r.slice() : r)) : []);
 const replaceAll = (to, from) => { to.length = 0; for (const x of from) to.push(x); };
 /** Prep stage k (0 .. PREP_TICKS - 1) of the step that runs at tick T0. */
@@ -422,6 +454,7 @@ function prepStage(s, R, T0, k) {
   if (k === 0) {
     const sr = s.realm, y = yearAt(sr, T0);
     const sh = { tv: sr.tv, params: sr.params, wid: sr.wid, seed: sr.seed, rx: sr.rx, ry: sr.ry, embarkYear: sr.embarkYear, year: y > (sr.year | 0) ? y : sr.year | 0, sites: copyRows(sr.sites), wars: copyRows(sr.wars), dead: Array.isArray(sr.dead) ? sr.dead.slice() : [], ev: [] };
+    if (Array.isArray(sr.vas)) sh.vas = copyRows(sr.vas);
     P = { T0, R, sig: sigOf(sr), X: context(s, R, T0, sh), next: 1 };
     plans.set(s, P);
     return;
@@ -430,7 +463,7 @@ function prepStage(s, R, T0, k) {
   P.next = k + 1;
   const X = P.X, W = PREP_TICKS - 3;   // stages 1 .. W: the wars (the civs in W even runs); W + 1: the deaths
   if (k <= W) warsStep(X, Math.floor(((k - 1) * X.C) / W), Math.floor((k * X.C) / W));
-  else if (k === W + 1) { rebelStep(X); deathsStep(X); P.ready = true; }
+  else if (k === W + 1) { rebelStep(X); vassalStep(X); deathsStep(X); P.ready = true; }
 }
 
 /**
@@ -442,11 +475,13 @@ export function realmTickSystem(s) {
   if (!s.realm || s.tick <= 0) return null;
   const left = SEASON_TICKS - (s.tick % SEASON_TICKS);
   if (left <= PREP_TICKS && left !== SEASON_TICKS) {
+    if (left === PREP_TICKS) ensureVas(s);
     const R = realmRec(s);
     if (R) prepStage(s, R, s.tick + left, PREP_TICKS - left);
     return null;
   }
   if (s.tick % SEASON_TICKS !== 0) return null;
+  ensureVas(s);
   const sr = s.realm, P = plans.get(s);
   plans.delete(s);
   const ok = !!P && P.ready === true && P.T0 === s.tick && P.sig === sigOf(sr);
@@ -455,18 +490,30 @@ export function realmTickSystem(s) {
   if (y > (sr.year | 0)) sr.year = y;
   const R = realmRec(s);
   if (!R) return null;
-  if (!ok || P.R !== R) return seasonStep(s, R);
+  if (!ok || P.R !== R) { const out = seasonStep(s, R); warSeason(s, R); vassalsSeason(s, R); return out; }
   const X = P.X, sh = X.sr;
   replaceAll(sr.sites, sh.sites); replaceAll(sr.wars, sh.wars); replaceAll(sr.dead, sh.dead);
+  if (Array.isArray(sr.vas) && Array.isArray(sh.vas)) replaceAll(sr.vas, sh.vas);
   for (const r of sh.ev) sr.ev.push(r);
   X.s = s; X.sr = sr;
   deedsStep(X);
   renownStep(X);
   capDeltas(sr);
+  warSeason(s, R);   // C6.3 (7.2): a civ may declare war on the hold; a no-op unless pacts are live (colony/war.js)
+  vassalsSeason(s, R);   // C6.4 (7.4): an ended independence war is settled; a no-op unless pacts are live
   return X.out;
+}
+
+/**
+ * C6.4: s.realm.vas (NPC vassal rows) is created on a tv 2 hold once pacts are live there (the pact record, or PACTS
+ * open); the tick then reads the save, never the flag. A hold without it keeps the tv 2 tick of C1 draw for draw.
+ */
+function ensureVas(s) {
+  if (!Array.isArray(s.realm.vas) && realmTv(s.realm) === 2 && s.colony && s.colony.trade && pactsOn(s)) s.realm.vas = [];
 }
 
 /** Register the season tick (idempotent). colony/index.js calls it (W3.8 request to K) with the Z2 systems. */
 export function installRealmTick() {
+  installWar();   // C6.3: war hooks (idempotent)
   if (!tickSystems().some((x) => x.slot === 'colony' && x.name === 'realmtick')) registerSystem('colony', 'realmtick', realmTickSystem, 104);
 }

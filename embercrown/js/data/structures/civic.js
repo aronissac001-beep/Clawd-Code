@@ -173,6 +173,7 @@ export const DATA = {
     { id: 'moothall', name: 'Moot Hall', cat: 'civic', kind: 'construct', size: [5, 4], cost: { block: 260, wood: 80 }, work: 1600, hp: 3500, band: 'hold', tech: 'lawcodes',
       gate: 'CITYTYPE', tags: ['civic', 'sig'], beauty: 6, flags: ['shell'], art: 'crown', stage: '2',
       text: 'A hall of benches where the Moot sits and every voice is heard.' },
+    { id: 'envoyseat', name: "Envoy's seat", cat: 'civic', tags: ['civic'], kind: 'construct', size: [1, 1], cost: { wood: 20, cloth: 6 }, work: 240, hp: 300, band: 'hold', tech: 'lawcodes', gate: 'PACTS', beauty: 2, art: 'trophy', stage: '2', text: 'A carved chair under a guest banner, where a foreign envoy sits and is heard.' },
     { id: 'charterstone', name: 'Charter Stone', cat: 'civic', kind: 'construct', size: [1, 1], cost: { block: 30 }, work: 360, hp: 3000, band: 'hold', tech: 'sculpture',
       gate: 'CITYTYPE', tags: ['civic', 'sig'], beauty: 5, art: 'trophy', stage: '2',
       text: 'A carved stone bearing the hold\'s charter and the names of those who swore to it.' },

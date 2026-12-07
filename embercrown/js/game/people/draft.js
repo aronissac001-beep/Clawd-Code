@@ -378,6 +378,7 @@ const able = (c) => !c.hp.dead && !c.hp.down && !c.breakState;
 function direct(s, col, e, k, equip = true) {
   const j = col.job;
   if (j && j.type === 'order' && j.by === 'p') return;                       // the player's own order
+  if (isExiting(col)) return;                                                // walking off the map on an expedition (C6.5)
   if (j && j.type === 'order' && j.by === 'mil' && (j.order === 'equip' || j.order === 'train') && !standingJ(j)) return;
   if (equip && !foeNear(s, col)) {
     const u = uniformOf(s, col.squad);
@@ -418,7 +419,7 @@ export function militarySystem(s) {
     const e = squadMil(s, sq.id);
     const standing = !!(e && e[3]);
     const duty = !peace || standing;
-    const ids = sq.members.filter((id) => { const c = colById(s, id); return c && able(c) && !m.away.includes(id); });
+    const ids = sq.members.filter((id) => { const c = colById(s, id); return c && able(c) && !m.away.includes(id) && !isExiting(c); });
     // training (peace, no standing order, a schedule day, the Marshal, a drill site, work hours)
     const site = !duty && e && trainingDay(s, sq.id) && marshalOf(s) !== null ? drillSite(s) : null;
     let drilled = false;
@@ -552,3 +553,94 @@ export function installMilitary() {
   milOn = true;
 }
 export const militaryInstalled = () => milOn;
+
+// ---- The exit verb (EMBERCROWN-CITY.md 7.6, H25; Stage C6.5) ---------------------------------------------------
+// K's expeditions (js/game/colony/expeditions.js) send a squad off the map: each member walks to the map edge facing the
+// site (exitOrder, a military order job with mk 'exit' that the military system leaves alone), leaves the map there
+// (leaveMap: the colonist is kept as a plain record, its relations and owned rooms stashed beside it) and later comes back
+// by the same edge (returnToMap). Nothing here is drawn from s.rng; an untouched hold never reaches any of it.
+export const EXIT_MK = 'exit';
+export const EXIT_SIDES = Object.freeze(['n', 'e', 's', 'w']);
+/** Is this colonist walking off the map on an expedition? */
+export const isExiting = (col) => !!(col && col.job && col.job.type === 'order' && col.job.mk === EXIT_MK);
+const edgeVoxel = (s, side, t) => {
+  const x = side === 'w' ? 0 : side === 'e' ? GW - 1 : t, y = side === 'n' ? 0 : side === 's' ? GH - 1 : t;
+  const c = y * GW + x;
+  if (GD <= 1) return c;
+  const z = Math.min(GD - 1, skyZAt(s, c));
+  return z * GPLANE + c;
+};
+/**
+ * The edge tile a colonist leaves by on `side` ('n' | 'e' | 's' | 'w'): the open surface tile nearest the middle of that
+ * edge that the colonist can reach (else the nearest open one), as { x, y, z }; null when the whole edge is closed.
+ */
+export function exitTile(s, col, side) {
+  if (!EXIT_SIDES.includes(side)) return null;
+  const len = side === 'n' || side === 's' ? GW : GH, mid = len >> 1;
+  let first = -1;
+  for (let k = 0; k < len; k++) {
+    const t = mid + (k & 1 ? -((k + 1) >> 1) : k >> 1);
+    if (t < 0 || t >= len) continue;
+    const i = edgeVoxel(s, side, t);
+    if (i < 0 || !s.rt.walkCost[i]) continue;
+    if (first < 0) first = i;
+    if (!col || reachableFrom(s, col, i)) { first = i; break; }
+  }
+  if (first < 0) return null;
+  const z = (first / GPLANE) | 0, p = first - z * GPLANE;
+  return { x: p % GW, y: (p / GW) | 0, z };
+}
+/** Is the colonist standing on the map edge of `side`? */
+export function atExit(col, side) {
+  const tx = (col.x / 32) | 0, ty = (col.y / 32) | 0;
+  return side === 'n' ? ty <= 0 : side === 's' ? ty >= GH - 1 : side === 'w' ? tx <= 0 : side === 'e' ? tx >= GW - 1 : false;
+}
+/** Draft the colonist (if needed) and walk it to the exit tile of `side`. null on success, else the reason. */
+export function exitOrder(s, col, side) {
+  if (!col.drafted) { const v = setDrafted(s, col, true); if (v) return v; }
+  const t = exitTile(s, col, side);
+  if (!t) return 'no way out on that side';
+  const m = s.colony && s.colony.mil;
+  if (m) for (const L of [m.called, m.trn, m.away]) dropId(L, col.id);
+  return milOrder(s, col, 'move', t, { mk: EXIT_MK, side }) ? null : 'cannot walk there';
+}
+/**
+ * Take the colonist off the map: its job ends, it leaves the military lists, its rooms and bed are freed, and its
+ * relations are stashed (then forgotten in the hold, as for a levy). Returns { plain, rel: [[otherId, value]], own: [bldId] }.
+ */
+export function leaveMap(s, col) {
+  if (col.job) endJob(s, col, END.INTERRUPT);
+  const mv = getMover();
+  if (mv) mv.stop(s, col); else col.path = null;
+  col.drafted = false;
+  const m = s.colony && s.colony.mil;
+  if (m) for (const L of [m.called, m.trn, m.away, m.shel]) dropId(L, col.id);
+  const own = [];
+  for (const b of s.bld) if (b && b.owner === col.id) { own.push(b.id); b.owner = null; }
+  col.bed = null;
+  const rel = [];
+  for (const c of s.col) if (c.id !== col.id) { const k = pairKey(col.id, c.id); if (s.rel[k] !== undefined) rel.push([c.id, s.rel[k]]); }
+  forget(s, col.id);
+  const plain = toPlain('col', col);
+  s.col.splice(s.col.indexOf(col), 1);
+  return { plain, rel, own };
+}
+/**
+ * Bring a colonist taken off by leaveMap back on the map at the exit tile of `side` (the Hearth when the edge is closed):
+ * its relations with those still in the hold and its rooms still free come back. Returns the colonist.
+ */
+export function returnToMap(s, rec, side) {
+  const c = fromPlain('col', rec.plain);
+  c.drafted = false; c.job = null; c.path = null;
+  const t = exitTile(s, null, side), hb = s.colony.hearth && s.colony.hearth.id !== null ? bldById(s, s.colony.hearth.id) : null;
+  if (t) spawnColonist(s, c, t.x, t.y, GD > 1 ? t.z : null);
+  else spawnColonist(s, c, hb ? hb.x + 1 : GW >> 1, hb ? hb.y + 3 : GH >> 1, hb ? hb.z | 0 : null);
+  for (const [id, v] of rec.rel || []) if (colById(s, id)) s.rel[pairKey(c.id, id)] = v;
+  for (const id of rec.own || []) { const b = bldById(s, id); if (b && (b.owner === null || b.owner === undefined)) b.owner = c.id; }
+  return c;
+}
+import { H as GH, D as GD } from '../core/grid.js';
+import { skyZAt } from '../world/vertical.js';
+import { toPlain, fromPlain } from '../core/schema.js';
+import { pairKey, forget } from './social.js';
+import { spawnColonist } from './colonists.js';

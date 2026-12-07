@@ -333,6 +333,7 @@ const hearthSpot = (s) => {
 };
 /** The Hearthwatch sends a Lord: Hold rank, 20 living colonists, no living Lord, at most once a year. */
 export function lordDue(s) {
+  const d = s.colony.trade && s.colony.trade.dip; if (d && Array.isArray(d.free)) return false;   // C6.4: no Lord after independence
   const r = officeRec(s);
   if (hasOffice(s, 'lord') || !officeOpen(s, 'lord')) return false;
   return r.lordDay < 0 || dayOf(s.tick) - r.lordDay >= RULES.lordEveryDays;

@@ -75,6 +75,14 @@ export const TAVERN = true;
 // added in C8.8 and C9.7.
 export const CITYTYPE = true;
 
+// PACTS: pacts, war goals and expeditions (EMBERCROWN-CITY.md 7, Stage C6). Opens the gated rows of js/data (gate: 'PACTS':
+// the Envoy's seat and, through it, the Embassy room). On since C6.8 (the c6 gate, which re-baselined the legacy hashes to
+// tools/out/baseline-c6.json); before it ?pacts=1. Entry points: the Pacts tab of the World sheet (js/ui/pactsui.js pactsUi),
+// a live hold's pact record (colony/pacts.js pactsHour makes s.colony.trade.dip.pacts in a hold where diplomacy is live) and
+// its NPC vassal rows (realm/tick.js ensureVas: s.realm.vas on a tv 2 hold). The sim reads those records, never this flag,
+// once they exist: a hold that keeps them keeps them (G31).
+export const PACTS = true;
+
 // POLITY: the circles, laws and unrest of the hold (EMBERCROWN-CITY.md 5, Stage C3, H31). On since C3.8 (the c3 gate, which
 // re-baselined the legacy hashes to tools/out/baseline-c3.json). Opens the Council views (js/ui/councilui.js polUi) and the
 // 'polity' sub-record migration (core/state.js runSubMigrations: city/circles.js ensurePolity on load) and a new hold's record
