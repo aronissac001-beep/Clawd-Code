@@ -1,5 +1,5 @@
 // Gate check "Phone UI" (doc 14.4, enforced from Stage 1a; owner J; the flows are I's 14.6 acceptance).
-//   node tools/ui-phone.mjs [--browser=webkit|chromium] [--vp=name,...] [--flows=title|sheets|ia-people|ia|cards,settings|front|coach|a11y|w1|worldmap|worlds|arrivals|arrivals,worlds|embark|prepare|annals|world|overlays,forecast|tavern|council|research|character|all] [--a11y] [--json]
+//   node tools/ui-phone.mjs [--browser=webkit|chromium] [--vp=name,...] [--flows=title|sheets|ia-people|ia|cards,settings|front|coach|a11y|w1|worldmap|worlds|arrivals|arrivals,worlds|embark|prepare|annals|world|overlays,forecast|tavern|council|research|character|pacts|all] [--a11y] [--json]
 // W1.10 (EMBERCROWN-WORLD.md 12.3): the new shell is on (flags.js SHELL2). --flows=w1 runs every W1 group (the gate's
 // w1 row); the W1 groups and the Stage 1a/1b flows run at the eight W1 viewports (W1_VPS: the six below plus
 // landscape-left and -right, ?safe=); in the new shell the 1a/1b flows tap Build, Mark (Orders, Zones), People, Hold, World.
@@ -139,6 +139,12 @@ if (flowsArg === 'research') {
 if (flowsArg === 'character') {
   const { runCharacterFlows } = await import('./ui-phone-character.mjs');
   process.exit(await runCharacterFlows({ which, only, viewports: W1_VPS }));
+}
+// --flows=pacts (C6.7, EMBERCROWN-CITY.md 9.8, 7.6): World > Pacts, offer terms in 2 taps and send a squad in 3 from a
+// war row, the expedition letter, at the eight W1 viewports (tools/ui-phone-pacts.mjs)
+if (flowsArg === 'pacts') {
+  const { runPactsFlows } = await import('./ui-phone-pacts.mjs');
+  process.exit(await runPactsFlows({ which, only, viewports: W1_VPS }));
 }
 // --flows=tavern (T.5, docs/TAVERN.md 3): Hold > Tavern, posts, a request letter, works and the peek, at the eight W1
 // viewports (tools/ui-phone-tavern.mjs)

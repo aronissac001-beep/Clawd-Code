@@ -76,6 +76,9 @@ export function ensureRaid(s, entry) {
   s.raids.push(r);
   s.raids.sort((a, b) => a.id - b.id);
   entry.raid = r.id;
+  // C6.3 (7.2): remember which civ sent the raid for war score (runtime only, and only once the pact record exists)
+  const dp = s.colony && s.colony.trade && s.colony.trade.dip && s.colony.trade.dip.pacts;
+  if (Array.isArray(dp) && entry.src && /^\d+$/.test(entry.src[0])) (s.rt.raidCiv || (s.rt.raidCiv = new Map())).set(r.id, +entry.src[0]);
   return r;
 }
 
@@ -331,7 +334,8 @@ export function endRaid(s, raid, result) {
   s.st.history.push(h);
   if (s.st.history.length > 40) s.st.history.splice(0, s.st.history.length - 40);
   if (inc && inc.cat === 'major') { s.st.tension = Math.min(100, s.st.tension + raidTuning().tensionPerMajor); s.st.lastMajorDay = dayOf(s.tick); }
-  emit(s, 'raidEnd', { raidId: raid.id, result });
+  const civ = s.rt && s.rt.raidCiv ? s.rt.raidCiv.get(raid.id) : undefined;
+  emit(s, 'raidEnd', civ !== undefined ? { raidId: raid.id, result, civ, siege: raid.inc === 'siege' || raid.inc === 'great_siege' } : { raidId: raid.id, result });
   const i = s.raids.indexOf(raid);
   if (i >= 0) s.raids.splice(i, 1);
 }

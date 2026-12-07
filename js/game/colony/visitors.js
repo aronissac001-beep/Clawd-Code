@@ -98,6 +98,14 @@ import { onGuestLeft, worksOf } from './works.js';
 import { dueParties, takeParty, popCapOf, tavernLive } from '../threat/arrivals.js';
 import { carrierLeft, knowLive } from '../threat/know.js';
 import { EV_FLAG } from '../realm/tick.js';
+import { pactRows, pactOf } from './pacts.js';
+import { ancKnows } from '../../data/ancestries.js';
+import { EMBASSY } from '../../data/realm/pacts.js';
+import { factionOfCiv, addGoodwill, goodwill as fgw } from './factions.js';
+import { ensureLore, LORE, scholarHalves, addManuscript, loreCandidates, setKinLore } from './research.js';
+import { foundingPeople } from '../city/circles.js';
+import { colonyCoins, takeStock } from './trade.js';
+import { civTitle } from './diplomacy.js';
 
 export { HALLS, VISITOR_KINDS };
 const V = VISITS;
@@ -428,6 +436,7 @@ onChoice('petition', (s, l, choice) => { answerPetition(s, l.data.visitorId, cho
 /** The daily step (sim): halls, stays, petitions, arrivals. */
 export function visitorsDay(s) {
   const rec = ensureVisits(s), day = dayOf(s.tick);
+  if (pactRows(s)) loreDay(s);                                          // C6.6: only where the pact record exists
   const halls = hallsOf(s);
   rec.halls = halls.map((h) => [h.id, h.first]);
   const open = new Set(halls.map((h) => h.first));
@@ -898,4 +907,119 @@ export function guestsDay(s) {
   }
   huntsDay(s);
   residentsDay(s);
+}
+
+// ---- C6.6 embassies and lore trade (EMBERCROWN-CITY.md 7.3) -------------------------------------------------------
+// Live only where the pact record exists (pacts.js pactRows; PACTS makes it): a hold without it runs none of this.
+// Saved: visitRec.emb = [civ] the civs keeping an envoy in an Embassy room (room role EMBASSY.room), one per room, in
+// the order they came; research.lore (research.js) for the discounts.
+//   - each season's first day: civs at war or fallen recall their envoys; each Embassy room without one takes the envoy
+//     of the living civ not at war, not the liege, with the best goodwill (then the lowest id); an envoy kept costs
+//     nothing and lifts goodwill by EMBASSY.gwPerSeason each season (diplomacy.js reads embassyCivs for earlier, softer
+//     demands: request to K/C6.2's owner);
+//   - lore trade on the same day, civ order: an allied civ sends a scholar once a year who halves exactly one tech its
+//     people knows (ancestries.js ancKnows); a trade or defence pact civ offers a manuscript (LORE.msPct % off one such
+//     tech for LORE.msCoins coins; a choice letter, default Not now);
+//   - daily: the sheltered peoples (living colonists of a people other than the founding one) bring what their people
+//     knows at half cost (research.lore.kin; Kilnfolk: glassblowing).
+// Determinism: hash32(seed, 'lore', ...) only; no stream draw.
+const LW = Object.freeze({
+  title: 'Envoys and lore',
+  envoy: 'An envoy of {civ} has taken up the Embassy.',
+  recall: 'The envoy of {civ} has gone home.',
+  scholar: 'A scholar of {civ} came by the road and taught what {civ} knows of {tech}: it now costs half.',
+  msText: '{civ} offers a manuscript on {tech} for {n} coins. Research of it would cost a quarter less.',
+  msChoices: Object.freeze(['Buy it', 'Not now']),
+  msBought: 'The manuscript on {tech} is shelved; its research costs a quarter less.',
+  msPoor: 'There were not {n} coins for the manuscript on {tech}.',
+});
+const LORE_PACTS = Object.freeze(['trade', 'defence', 'alliance']);
+const loreLetter = (s, key, vars, data) => sendLetter(s, 'minor', { title: LW.title, text: fillText(LW[key], vars), data: { k: 'lore', ...data } });
+const techName2 = (id) => { const t = def('tech', id); return t ? t.name : id; };
+const civCap = (R, civ) => { const t = civTitle(R, civ); return t.charAt(0).toUpperCase() + t.slice(1); };
+/** The Embassy rooms of the hold now (count). */
+export function embassyRooms(s) {
+  let n = 0;
+  const rooms = (s.rt && s.rt.rooms) || [];
+  for (let id = 1; id < rooms.length; id++) {
+    if (!rooms[id]) continue;
+    let info = null;
+    try { info = roomInfo(s, id); } catch { info = null; }
+    if (info && info.role === EMBASSY.room) n++;
+  }
+  return n;
+}
+/** The civs keeping an envoy in the hold ([civ]); diplomacy.js and the UI read it. */
+export const embassyCivs = (s) => (s && s.colony && s.colony.visitRec && Array.isArray(s.colony.visitRec.emb) ? s.colony.visitRec.emb : []);
+/** The season's embassy turn: recall, seat, drift. Returns the envoys kept. */
+export function embassySeason(s, R = realmRec(s), n = embassyRooms(s)) {
+  const rec = ensureVisits(s);
+  if (!R || (!n && !rec.emb)) return [];
+  const live = (c) => !!R.tables.civs[c] && R.tables.civs[c].fell === null && pactOf(s, c) !== 'war';
+  let emb = (rec.emb || []).filter((c) => { if (live(c)) return true; loreLetter(s, 'recall', { civ: civCap(R, c) }, { civ: c }); return false; });
+  while (emb.length > n) { const c = emb.pop(); loreLetter(s, 'recall', { civ: civCap(R, c) }, { civ: c }); }
+  const envoyOk = (id) => { const f = factionOfCiv(s, id); return f === 'league' || /^c\d+$/.test(f); };   // no envoys from raiders, beasts or pilgrims
+  const pool = R.tables.civs.filter((c) => c.fell === null && !emb.includes(c.id) && envoyOk(c.id) && pactOf(s, c.id) !== 'war' && pactOf(s, c.id) !== 'liege')
+    .map((c) => [c.id, fgw(s, factionOfCiv(s, c.id))]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  while (emb.length < n && pool.length) { const [c] = pool.shift(); emb.push(c); loreLetter(s, 'envoy', { civ: civCap(R, c) }, { civ: c }); }
+  rec.emb = emb;
+  for (const c of emb) addGoodwill(s, factionOfCiv(s, c), EMBASSY.gwPerSeason);
+  return emb;
+}
+/** The sheltered peoples' techs (pure): what each non-founding people among the living knows. */
+export function kinKnows(s) {
+  const found = foundingPeople(s), seen = new Set(), out = [];
+  for (const c of s.col) if (c && !c.hp.dead && !c.gone && c.anc !== found && !seen.has(c.anc)) { seen.add(c.anc); out.push(...ancKnows(c.anc)); }
+  return out;
+}
+/** The season's lore trade (civ order). Returns [[civ, 'scholar' | 'ms', techId]]. */
+export function loreSeason(s, R = realmRec(s)) {
+  const out = [];
+  if (!R) return out;
+  const L = ensureLore(s), year = (s.realm && s.realm.year) | 0, q = Math.floor(dayOf(s.tick) / DAYS_PER_SEASON);
+  for (const c of R.tables.civs) {
+    if (c.fell !== null) continue;
+    const pact = pactOf(s, c.id);
+    if (!LORE_PACTS.includes(pact)) continue;
+    const knows = ancKnows(c.people);
+    if (pact === 'alliance') {
+      const last = L.last.find((r) => r[0] === c.id);
+      if (last && last[1] >= year) continue;
+      const id = scholarHalves(s, knows, hash32(seedOf(s), 'lore', 'scholar', c.id, year));
+      if (!id) continue;
+      if (last) last[1] = year; else L.last.push([c.id, year]);
+      loreLetter(s, 'scholar', { civ: civCap(R, c.id), tech: techName2(id) }, { civ: c.id, tech: id });
+      out.push([c.id, 'scholar', id]);
+    } else {
+      const cand = loreCandidates(s, knows);
+      if (!cand.length) continue;
+      const id = cand[hash32(seedOf(s), 'lore', 'ms', c.id, q) % cand.length];
+      sendLetter(s, 'choice', { title: LW.title, text: fillText(LW.msText, { civ: civCap(R, c.id), tech: techName2(id), n: LORE.msCoins }),
+        choices: LW.msChoices.slice(), deflt: 1, hours: 48, data: { k: 'lorems', civ: c.id, tech: id, n: LORE.msCoins } });
+      out.push([c.id, 'ms', id]);
+    }
+  }
+  return out;
+}
+/** Buy an offered manuscript (the letter's Buy). True when bought. */
+export function buyManuscript(s, civ, tech, n = LORE.msCoins) {
+  if (colonyCoins(s) < n) { loreLetter(s, 'msPoor', { n, tech: techName2(tech) }, { civ, tech }); return false; }
+  if (!addManuscript(s, tech)) return false;
+  takeStock(s, { k: 'coins' }, n);
+  loreLetter(s, 'msBought', { tech: techName2(tech) }, { civ, tech });
+  return true;
+}
+onChoice('lorems', (s, l, choice) => { if (choice === 0) buyManuscript(s, l.data.civ, l.data.tech, l.data.n); });
+/** The daily lore step (visitorsDay, where the pact record exists): kin lore daily; embassies and trade each season. */
+export function loreDay(s) {
+  setKinLore(s, kinKnows(s));
+  if (dayOf(s.tick) % DAYS_PER_SEASON !== 0) return;
+  const R = realmRec(s);
+  embassySeason(s, R);
+  loreSeason(s, R);
+}
+/** A world figure moves into the hold for good (C6.6 marriage, circles.js): figsInHold then counts them. */
+export function figureJoined(s, figId) {
+  const r = ensureVisits(s);
+  r.joined = [...(Array.isArray(r.joined) ? r.joined : []), figId];
 }

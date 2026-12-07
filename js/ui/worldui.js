@@ -18,6 +18,8 @@
 //   factionsBlock(el, ctx, nem)  the factions (and with nem the nemeses), also on the old Hold tab
 //   nemesisRow(ctx, n)           one nemesis (also the letters' nemesis card)
 // Strings: the 'world.*' rows of strings-en.js (G25); the code moved from colonyui.js keeps its words until W7.7.
+// C6.7 (CITY 9.8): a Pacts tab after On the roads where pacts are live (pactsui.js), and a site's Send a squad on Map
+// (expeditionui.js).
 // t-keys: world.tab.* world.intro.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
@@ -34,20 +36,25 @@ import { deadPanel } from './burialui.js';
 import { STAGE } from './stage.js';
 import { realmView, peoplesView, openCivPage, crestCanvas, warLine, PEOPLES_TEXT as PT } from './peoplesui.js';
 import { arrivalsUi, roadsPane, roadMarks } from './threatsheet.js';
+import { pactsUi, pactsPane, PACTS_TEXT } from './pactsui.js';
+import { openSendSquad, reachSites } from './expeditionui.js';
 
 const S2 = STAGE !== '1a' && STAGE !== '1b';
 export const WORLD_KEYS = Object.freeze(['annals', 'letters', 'factions', 'dead']);
 export const REALM_KEYS = Object.freeze(['map', 'annals', 'peoples', 'letters', 'dead']);
 /** C1.7 (CITY 9.3): On the roads, after Map (first in a realm-less hold), once the arrivals views are on. */
 export const ROADS_KEY = 'roads';
+/** C6.7 (CITY 9.8): Pacts, after On the roads (after Map without it), where pacts are live in a world. */
+export const PACTS_KEY = 'pacts';
 export const worldKeys = (s) => {
   const base = s && s.realm ? REALM_KEYS : WORLD_KEYS;
-  if (!arrivalsUi(s)) return base;
-  return base[0] === 'map' ? Object.freeze(['map', ROADS_KEY, ...base.slice(1)]) : Object.freeze([ROADS_KEY, ...base]);
+  const pre = [...(arrivalsUi(s) ? [ROADS_KEY] : []), ...(pactsUi(s) ? [PACTS_KEY] : [])];
+  if (!pre.length) return base;
+  return base[0] === 'map' ? Object.freeze(['map', ...pre, ...base.slice(1)]) : Object.freeze([...pre, ...base]);
 };
 /** UI memory (never saved): the last tab (null: the first tab), the Annals filter, the Map's selection. */
 const mem = { tab: null, annals: t('worldui.years'), select: null };
-const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : t('world.tab.' + k));   // t-keys: world.tab.*
+const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : k === PACTS_KEY ? PACTS_TEXT.tab : t('world.tab.' + k));   // t-keys: world.tab.*
 let liveMap = null;
 const dropMap = () => { if (liveMap) { try { liveMap.destroy(); } catch (_) { /* gone */ } liveMap = null; } };
 /** The open map (tests, the bench): its worldmap.js handle, or null. */
@@ -64,7 +71,7 @@ export function openWorld(ctx, tab = null, opt = {}) {
   const keyOf = (lab) => keys[Math.max(0, labels.indexOf(lab))];
   const showSite = (rx, ry) => openWorld(ctx, 'map', { select: { rx, ry } });
   const annals = { get tab() { return mem.annals; }, set tab(v) { mem.annals = v; }, page: [], showSite };
-  const intro = { key: 'world', get text() { let lab = null; try { lab = ctx.sheets && ctx.sheets.tab(); } catch (_) { lab = null; } const k = keyOf(lab || labels[0]); return k === 'map' ? WT.mapNote : k === 'peoples' ? PT.intro : t('world.intro.' + k); } };
+  const intro = { key: 'world', get text() { let lab = null; try { lab = ctx.sheets && ctx.sheets.tab(); } catch (_) { lab = null; } const k = keyOf(lab || labels[0]); return k === 'map' ? WT.mapNote : k === 'peoples' ? PT.intro : k === PACTS_KEY ? PACTS_TEXT.intro : t('world.intro.' + k); } };
   ctx.openSheet(t('world.title'), (el, lab) => {
     const k = keyOf(lab);
     dropMap();
@@ -73,6 +80,7 @@ export function openWorld(ctx, tab = null, opt = {}) {
     el.append(box);
     if (k === 'map') mapTab(box, ctx, showSite);
     else if (k === ROADS_KEY) roadsPane(box, ctx, showSite);
+    else if (k === PACTS_KEY) pactsPane(box, ctx, showSite);
     else if (k === 'letters') lettersTab(box, ctx);
     else if (k === 'peoples') peoplesTab(box, ctx, showSite);
     else if (k === 'factions') { if (S2) factionsBlock(box, ctx, true); else box.append(h('p.ec-note', { text: t('world.factions.later') })); }
@@ -111,6 +119,12 @@ function mapTab(el, ctx, showSite) {
         const c = h('button.ec-btn', { type: 'button', 'data-act': 'world-map-civ', 'data-civ': String(owner), style: { minHeight: '44px', flex: '1 1 auto' } }, h('span.ec-btn-label', { text: civName(T.civs[owner]) }));
         onTap(c, () => openCivPage(ctx, realm, owner, { site: site.id, showSite, open: (k) => pushEntry(ctx, s, k, { showSite }) }));
         row.append(c);
+        // C6.7 (7.6): a site of another civ a squad can reach: Send a squad
+        if (pactsUi(s) && reachSites(s, owner).some((x) => x.site.id === site.id)) {
+          const q = h('button.ec-btn', { type: 'button', 'data-act': 'world-map-squad', 'data-site': String(site.id), style: { minHeight: '44px', flex: '1 1 auto' } }, h('span.ec-btn-label', { text: PACTS_TEXT.sendSquad }));
+          onTap(q, () => openSendSquad(ctx, { site: site.id }, { showSite }));
+          row.append(q);
+        }
       }
       peek.append(row);
     }

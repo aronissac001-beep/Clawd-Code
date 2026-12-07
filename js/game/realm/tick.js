@@ -37,6 +37,7 @@ import { realmRec, sitesNow, relStatic, factionOfCiv, addGoodwill, goodwill } fr
 import { travelField } from '../colony/caravans.js';
 import { bandOf } from './biomes.js';
 import { activityPct } from '../../data/realm/params.js';
+import { warSeason, installWar } from '../colony/war.js';
 
 export const SEASON_TICKS = DAYS_PER_SEASON * TICKS_PER_DAY;
 const G = HISTORY_GEN;
@@ -455,7 +456,7 @@ export function realmTickSystem(s) {
   if (y > (sr.year | 0)) sr.year = y;
   const R = realmRec(s);
   if (!R) return null;
-  if (!ok || P.R !== R) return seasonStep(s, R);
+  if (!ok || P.R !== R) { const out = seasonStep(s, R); warSeason(s, R); return out; }
   const X = P.X, sh = X.sr;
   replaceAll(sr.sites, sh.sites); replaceAll(sr.wars, sh.wars); replaceAll(sr.dead, sh.dead);
   for (const r of sh.ev) sr.ev.push(r);
@@ -463,10 +464,12 @@ export function realmTickSystem(s) {
   deedsStep(X);
   renownStep(X);
   capDeltas(sr);
+  warSeason(s, R);   // C6.3 (7.2): a civ may declare war on the hold; a no-op unless pacts are live (colony/war.js)
   return X.out;
 }
 
 /** Register the season tick (idempotent). colony/index.js calls it (W3.8 request to K) with the Z2 systems. */
 export function installRealmTick() {
+  installWar();   // C6.3: war hooks (idempotent)
   if (!tickSystems().some((x) => x.slot === 'colony' && x.name === 'realmtick')) registerSystem('colony', 'realmtick', realmTickSystem, 104);
 }
