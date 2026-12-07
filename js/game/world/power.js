@@ -19,13 +19,32 @@
 //   POWER_MAX parts take part (in bld order). Runtime only: nothing is saved, everything is a pure function of saved state.
 //   Old saves: no carriers exist before the Works era (gated on POWER), so no network exists, every bench keeps the
 //   25 % "within 6 tiles of a water wheel" rule (legacyWheelPct) and every pump keeps its old wheel rule (pumps.js).
+//
+//   The boiler (C9.3b; EMBERCROWN-CITY.md 8.2 `steam`, 8.4; Gearwork, dark behind GEARWORK until C9.7): a source of 40 that
+//   makes power only in an hour it fires. Once a game hour (boilerSystem, slot 'mechanisms', before the pumps) each finished
+//   boiler in bld order fires when it holds at least BOILER.fuel hours of fuel AND a water voxel touches it (beside its
+//   footprint on its level, or under it): it burns one hour of fuel and boils off one depth step of that water (a source
+//   refills on its own fluid step). Saved state on the building: b.steam = { fuel, lit, p, warn } (hours of fuel, fired this
+//   hour 0/1, untended firing hours, the tick of its warning letter or -1); created on its first hour, so old saves (which
+//   hold no boiler) are untouched. Tended = a living colonist's current toil is { t: 'shift' | 'tend', b: its id } (E's
+//   stoker, a workplace giver on the boiler's Haul workbench). A tended hour sets p to 0 and clears the warning; an
+//   untended firing hour adds 1; a cold hour cools it by 1. At p = BOILER.warnAt the warning letter goes out (once); a
+//   boiler bursts ONLY when it was warned, still untended, and p reaches BOILER.burstAt (at least burstAt - warnAt hours
+//   after the letter): it is destroyed (removeBuilding, destroyed) and an incident letter with the cause 'neglect' says so.
+//   API for E (the stoker and fuel hauling) and I (the card): boilerState, boilerFuelWanted, boilerFeed, boilerTended,
+//   boilerWater, boilerHour, boilerSystem.
 
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { BUS } from '../core/bus.js';
 import { structDef, sizeOf } from './defs.js';
 import { POWER } from '../../data/structures/utility.js';
 import { weatherV2, weatherKind, skyOpen } from './weather.js';
-import { idx } from '../core/grid.js';
+import { idx, W, H, PLANE, DX4, DY4 } from '../core/grid.js';
+import { registerSystem, tickSystems } from '../core/bus.js';
+import { FL, setFluid } from './pass.js';
+import { activate } from './fluids.js';
+import { removeBuilding } from '../core/apply.js';
+import { sendLetter } from '../threat/letters.js';
 
 export { POWER };
 export const POWER_MAX = 1000;
@@ -100,6 +119,7 @@ export function sourceMake(s, b) {
     return open ? Math.floor((r.make * windPct(s)) / 100) : 0;
   }
   if (b.def === 'treadwheel') return treadWalked(s, b) ? r.make : 0;
+  if (b.def === 'boiler') return b.steam && b.steam.lit ? r.make : 0;   // fired this hour (fuel and water), else cold
   return r.make;
 }
 
@@ -179,6 +199,8 @@ export function powerNets(s) {
   if (c.hour !== hour) { loads(s, c.nets); c.hour = hour; }
   return c;
 }
+/** Re-read the source outputs on the next powerNets call (a boiler lit or went cold within the hour). */
+export function markLoadsStale(s) { const c = CACHE.get(s); if (c) c.hour = -1; }
 /** The network a part is in, or null. */
 export const netOf = (s, b) => (b && row(b) ? powerNets(s).of.get(b.id) || null : null);
 /** A consumer's share of its need (0-100), or -1 when it is not in a network. */
@@ -217,9 +239,106 @@ export function benchPower(s, b) {
   return net ? { net, pct } : { net: false, pct: legacyWheelPct(s, b) };
 }
 
+// ---- the boiler (C9.3b) -----------------------------------------------------------------------------------------------
+/** Tuning: hours of fuel per unit of item, the most it holds, the untended firing hours to its warning and its burst. */
+export const BOILER = Object.freeze({
+  fuel: POWER.boiler ? POWER.boiler.fuel | 0 || 1 : 1,     // hours of fuel burnt per firing hour (data row)
+  water: POWER.boiler ? POWER.boiler.water | 0 || 1 : 1,   // depth steps of water boiled off per firing hour (data row)
+  cap: 48,                                                 // hours of fuel it holds
+  refillBelow: 12,                                         // the stoker brings fuel below this many hours
+  value: Object.freeze({ wood: 1, charcoal: 2, coal: 2 }), // hours of firing per unit of item
+  warnAt: 6,                                               // untended firing hours to the warning letter
+  burstAt: 12,                                             // untended firing hours to the burst (only once warned)
+});
+export const isBoiler = (b) => !!b && b.def === 'boiler';
+const steamOf = (b) => b.steam || (b.steam = { fuel: 0, lit: 0, p: 0, warn: -1 });
+/** Read view of a boiler's state (no writes): { fuel, lit, p, warn }. */
+export function boilerState(b) { const t = b && b.steam; return t ? { fuel: t.fuel | 0, lit: t.lit | 0, p: t.p | 0, warn: t.warn ?? -1 } : { fuel: 0, lit: 0, p: 0, warn: -1 }; }
+/** Someone stokes it now: a living colonist whose current toil is { t: 'shift' or 'tend', b: its id }. */
+export function boilerTended(s, b) {
+  for (const c of s.col || []) {
+    if (!c || (c.hp && c.hp.dead)) continue;
+    const j = c.job;
+    if (!j || !j.toils || !(j.i < j.toils.length)) continue;
+    const t = j.toils[j.i];
+    if (t && (t.t === 'shift' || t.t === 'tend') && t.b === b.id) return true;
+  }
+  return false;
+}
+/** The water voxel it draws from: the lowest index wet (water, not ember) voxel beside its footprint on its level or under it, or -1. */
+export function boilerWater(s, b) {
+  const fl = s.L && s.L.fluid;
+  if (!fl) return -1;
+  const [x0, y0, x1, y1] = footprint(b), z = b.z | 0;
+  let best = -1;
+  const look = (x, y, zz) => {
+    if (x < 0 || y < 0 || x >= W || y >= H || zz < 0) return;
+    const i = zz * PLANE + y * W + x, v = fl[i];
+    if (!(v & FL.EMBER) && (v & FL.DEPTH) && (best < 0 || i < best)) best = i;
+  };
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    look(x, y, z - 1);
+    for (let d = 0; d < 4; d++) { const nx = x + DX4[d], ny = y + DY4[d]; if (nx < x0 || nx > x1 || ny < y0 || ny > y1) look(nx, ny, z); }
+  }
+  return best;
+}
+/** Units of item k it takes to fill it (k: wood, charcoal, coal), or 0 when it is not below BOILER.refillBelow hours. */
+export function boilerFuelWanted(s, b, k = 'wood') {
+  const v = BOILER.value[k] | 0;
+  if (!isBoiler(b) || b.st !== 'done' || !v) return 0;
+  const f = boilerState(b).fuel;
+  return f < BOILER.refillBelow ? Math.floor((BOILER.cap - f) / v) : 0;
+}
+/** Put up to n units of item k in (never past BOILER.cap hours). Returns the units used (the stoker's delivery). */
+export function boilerFeed(s, b, k, n) {
+  const v = BOILER.value[k] | 0;
+  if (!isBoiler(b) || b.st !== 'done' || !v || !(n > 0)) return 0;
+  const t = steamOf(b), used = Math.max(0, Math.min(n | 0, Math.floor((BOILER.cap - (t.fuel | 0)) / v)));
+  t.fuel = (t.fuel | 0) + used * v;
+  return used;
+}
+const where = (b) => `at ${b.x}, ${b.y}`;
+/** One game hour of a boiler: fire or go cold, then pressure, the warning letter and the burst. Returns 'burst' or null. */
+export function boilerHour(s, b) {
+  if (!isBoiler(b) || b.st !== 'done') return null;
+  const t = steamOf(b), was = t.lit | 0;
+  const wi = (t.fuel | 0) >= BOILER.fuel ? boilerWater(s, b) : -1;
+  if (wi >= 0) {
+    t.fuel -= BOILER.fuel;
+    const fl = s.L.fluid, v = fl[wi];
+    if (!(v & FL.SOURCE)) { const left = Math.max(0, (v & FL.DEPTH) - BOILER.water); setFluid(s, wi, left ? (v & ~FL.DEPTH) | left : 0); activate(s, wi); }
+    t.lit = 1;
+  } else t.lit = 0;
+  if (was !== t.lit) markLoadsStale(s);
+  if (boilerTended(s, b)) { t.p = 0; t.warn = -1; return null; }
+  t.p = t.lit ? (t.p | 0) + 1 : Math.max(0, (t.p | 0) - 1);
+  if (t.p >= BOILER.warnAt && t.warn < 0) {
+    t.warn = s.tick | 0;
+    sendLetter(s, 'incident', { inc: 'boilerwarn', title: 'The boiler is untended',
+      text: `No one has stoked the boiler ${where(b)} for ${t.p} hours and the pressure is climbing. Send a stoker to it, or it will burst.`,
+      data: { k: 'boilerwarn', bld: b.id, cause: 'neglect' } });
+  }
+  if (t.warn >= 0 && t.p >= BOILER.burstAt) {
+    const x = b.x, y = b.y, id = b.id;
+    removeBuilding(s, b, true);
+    markPowerDirty(s);
+    sendLetter(s, 'incident', { inc: 'boilerburst', title: 'The boiler burst',
+      text: `The boiler at ${x}, ${y} was left untended after its warning, and the pressure tore it apart. Nothing of it is left to fire.`,
+      data: { k: 'boilerburst', bld: id, cause: 'neglect' } });
+    return 'burst';
+  }
+  return null;
+}
+/** Once a game hour: every finished boiler in bld order (none in old saves: nothing changes there). */
+export function boilerSystem(s) {
+  if ((s.tick | 0) % TICKS_PER_HOUR !== 0) return;
+  for (const b of s.bld.slice()) if (b && isBoiler(b) && b.st === 'done') boilerHour(s, b);
+}
+
 const onChange = (s) => markPowerDirty(s);
-/** Install the BUS hooks (pumps.js installPumps calls it). */
+/** Install the BUS hooks and the boiler system (pumps.js installPumps calls it). */
 export function installPower() {
   if (!BUS.built.includes(onChange)) BUS.built.push(onChange);
   if (!BUS.removed.includes(onChange)) BUS.removed.push(onChange);
+  if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'boilers')) registerSystem('mechanisms', 'boilers', boilerSystem, 22);
 }

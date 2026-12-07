@@ -33,6 +33,7 @@ import { removeTarget } from '../game/world/vertical.js';
 import { vdigAt, VD } from '../game/work/vdig.js';
 import { levelName } from './levels.js';
 import { tavPeek } from './tavernui.js';
+import { linkActs, mechLine } from './linkui.js';
 
 /** "Bedroom, Fine" for the room at tile i (B's roomInfo), or null. */
 export function roomWord(s, i) {
@@ -165,6 +166,8 @@ function peekBody(ctx, sel) {
       } catch (_) { /* before Stage 2 */ }
     }
     if (b.st === 'done' && (hasFlag(d, 'lever') || hasFlag(d, 'plate'))) { try { const n = linksOf(s, b.id).length; const m = mechState(s, b.id); sub = $t('peek.linked', { n, v1: hasFlag(d, 'lever') ? $t('peek.holdsThem', { v1: (GATE_WORD[m] || 'closed').toLowerCase() }) : '' }); } catch (_) { /* before Stage 2 */ } }
+    // C9.6: a counter's number, a timer's hours, a rod line's source, and how many each drives
+    { let ml = null; try { ml = mechLine(s, b); } catch (_) { ml = null; } if (ml) sub = ml; }
     if (burning(s, idx(b.x, b.y, b.z | 0))) sub = $t('peek.onFire') + sub;
     const rw = b.st === 'done' && !hasFlag(d, 'wall') && !hasFlag(d, 'door') ? roomWord(s, idx(b.x, b.y, b.z | 0)) : null;
     if (rw) sub = `${sub} · ${rw}`;
@@ -182,6 +185,9 @@ function peekBody(ctx, sel) {
     }
     if (tv && tv.sub) acts.unshift(tv.act);
     else acts.push([$t('peek.copy'), () => copyRoom(ctx, rid), 'copy', !rid]);
+    // C9.6: a finished lever, plate, rod line, timer or counter: Link (tap targets on the map), then Pull or Set
+    const la = linkActs(ctx, b);
+    if (la.length) return { head, acts: [...la, acts.find((a) => a[2] === 'details' || a[2] === 'bills')].filter(Boolean).slice(0, 3) };
     return { head, acts: acts.slice(0, 3) };
   }
   if (sel.kind === 'animal') {

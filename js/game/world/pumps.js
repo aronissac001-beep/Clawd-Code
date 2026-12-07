@@ -35,7 +35,7 @@ const mechState = (s, id) => { const w = worldRec(s), e = w && w.mech ? getKey(w
 
 export const PUMP = Object.freeze({ stroke: 20, shift: 600, powerR: 6, wellR: 15 });
 
-export const isPump = (b) => !!b && hasFlag(structDef(b.def), 'pump');
+export const isPump = (b) => !!b && b.def !== 'screwpump' && hasFlag(structDef(b.def), 'pump');
 export const isWell = (b) => !!b && b.def === 'well';
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 

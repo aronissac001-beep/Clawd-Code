@@ -1,5 +1,5 @@
 // Gate check "Phone UI" (doc 14.4, enforced from Stage 1a; owner J; the flows are I's 14.6 acceptance).
-//   node tools/ui-phone.mjs [--browser=webkit|chromium] [--vp=name,...] [--flows=title|sheets|ia-people|ia|cards,settings|front|coach|a11y|w1|worldmap|worlds|arrivals|arrivals,worlds|embark|prepare|annals|world|overlays,forecast|tavern|council|research|character|pacts|districts|all] [--a11y] [--json]
+//   node tools/ui-phone.mjs [--browser=webkit|chromium] [--vp=name,...] [--flows=title|sheets|ia-people|ia|cards,settings|front|coach|a11y|w1|worldmap|worlds|arrivals|arrivals,worlds|embark|prepare|annals|world|overlays,forecast|tavern|linkage|council|research|character|pacts|districts|all] [--a11y] [--json]
 // W1.10 (EMBERCROWN-WORLD.md 12.3): the new shell is on (flags.js SHELL2). --flows=w1 runs every W1 group (the gate's
 // w1 row); the W1 groups and the Stage 1a/1b flows run at the eight W1 viewports (W1_VPS: the six below plus
 // landscape-left and -right, ?safe=); in the new shell the 1a/1b flows tap Build, Mark (Orders, Zones), People, Hold, World.
@@ -157,6 +157,12 @@ if (flowsArg === 'districts') {
 if (flowsArg === 'tavern') {
   const { runTavernFlows } = await import('./ui-phone-tavern.mjs');
   process.exit(await runTavernFlows({ which, only, viewports: W1_VPS }));
+}
+// --flows=linkage (C9.6, EMBERCROWN-CITY.md 8.5): link a lever to 3 targets by tapping them in <= 5 taps, unlink, Undo,
+// Pull, a counter's number in its peek and Set, at the eight W1 viewports (tools/ui-phone-linkage.mjs)
+if (flowsArg === 'linkage') {
+  const { runLinkageFlows } = await import('./ui-phone-linkage.mjs');
+  process.exit(await runLinkageFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 0 }));
 }
 // --flows=world (W3.9): the World tab: pins, routes, wars, Neighbours in 2 taps, Peoples (tools/ui-phone-world.mjs)
 if (flowsArg === 'world') {

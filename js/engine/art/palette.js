@@ -100,7 +100,7 @@ export const ORE_PX = Object.freeze({
 /** Ramps of the materials in js/data/materials.js (by id); others fall back by family. */
 const MAT_RAMP = {
   wood: RAMP.wood, sandstone: RAMP.sandy, limestone: RAMP.warmgrey, granite: RAMP.granite, slate: RAMP.slate,
-  basalt: RAMP.cold, marble: RAMP.pale, duskstone: RAMP.plum, copper: RAMP.copper, tin: RAMP.tin, iron: RAMP.iron, steel: RAMP.steel,
+  basalt: RAMP.cold, marble: RAMP.pale, duskstone: RAMP.plum, copper: RAMP.copper, tin: RAMP.tin, iron: RAMP.iron, steel: RAMP.steel, emberiron: RAMP.ember,
   silver: RAMP.tin, gold: RAMP.gold, bronze: RAMP.copper,
 };
 /** The ramp of a material id; unknown ids use the family default (wood, stone: granite, metal: iron). */

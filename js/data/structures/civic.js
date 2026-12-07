@@ -150,7 +150,7 @@ export const DATA = {
       gate: 'CITYTYPE', tags: ['defence', 'sig'], flags: ['shell'], art: 'struct.keep', stage: '2',
       text: 'A tall stone keep for the watch: squads muster and train in its yard.' },
     { id: 'starbastion', name: 'Star Bastion', cat: 'civic', kind: 'construct', size: [5, 5], cost: { block: 700, 'ingot:steel': 40 }, work: 3600, hp: 10000, band: 'crownhold', tech: 'fieldworks',
-      gate: 'GEARWORK', tags: ['defence', 'sig'], art: 'struct.keep', stage: '2',
+      gate: 'GEARWORK', tags: ['defence', 'sig'], art: 'struct.starbastion', stage: '2',
       text: 'An angled earth-and-stone fort whose points cover each other: no wall of it stands unguarded.' },
     { id: 'greatforge', name: 'Great Forge', cat: 'civic', kind: 'construct', size: [4, 4], cost: { block: 200, 'ingot:steel': 60 }, work: 2000, hp: 5000, band: 'hold', tech: 'crucible',
       gate: 'CITYTYPE', tags: ['forge', 'sig'], heat: 120, workbench: { workType: 'smith', workplace: true }, art: 'hammer', stage: '2',

@@ -237,6 +237,9 @@ export const COMMANDS = Object.freeze({
   pact: { fields: { civ: int(0, 65535), act: oneOf(['propose', 'terms', 'free']), pact: opt((v) => typeof v === 'string' && ID_RE.test(v) ? null : 'must be a pact id'), how: opt(oneOf(['peace', 'tributeIn', 'tributeOut'])) } },
   // City C9.2: set a timer's hours, a counter's N or a pulse mode; applier in world/mechanisms.js installMechanisms
   mechset: { fields: { bId, every: opt(int(1, 24)), count: opt(int(1, 99)), mode: opt(oneOf([1, 2])) } },
+  // C9.6: pull or set a lever, link a part to a source (to: null unlinks); appliers in world/mechanisms.js installMechanisms
+  lever: { fields: { bId, mode: opt(oneOf([0, 1, 2])) } },
+  link: { fields: { bId, to: opt(bId) } },
   // City C1.7 / v0.5.3: Settings > Threats. A switch { key, on } (an arrival class) or a cap { key: 'pop' | 'strict', n };
   // applier in threat/arrivals.js installArrivalCommand (s.st.sw, read by the planner and people/family.js)
   arrivalSet: { fields: { key: oneOf([...ARRIVAL_SWITCHES, 'pop', 'strict']), on: opt(bool), n: opt(int(20, 200)) },

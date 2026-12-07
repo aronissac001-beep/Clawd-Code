@@ -421,6 +421,7 @@ const FILES = [
   './js/ui/ledger.js',
   './js/ui/letters.js',
   './js/ui/levels.js',
+  './js/ui/linkui.js',
   './js/ui/list.js',
   './js/ui/loupe.js',
   './js/ui/menu.js',
