@@ -481,6 +481,88 @@ export async function makeCrownBot({ order = CROWN_ORDER } = {}) {
   };
 }
 
+// ---- C8.8: the power policy (EMBERCROWN-CITY.md 8.2, 8.4, 12.9) -------------------------------------------------------------
+// A player who wants a powered forge, layered on any bot run through its onTick (commands through applyCommand). Once the Works
+// era opens (research.js eraOpen: the Crownhold tier or the Town scale) it studies POWER_BOT.techs in order (Milling for the
+// windmill, Axles and gears, Trip hammers), hourly, switching the bench's study as the Crown policy does. Once a game day
+// (POWER_BOT.hour), with the techs known, it lays out a works yard in a row: forge (2 x 2), a trip hammer beside it (wood and
+// iron only: the powered bellows also wants leather, which a young hold often lacks), a gearbox,
+// a windmill (2 x 2) under the open sky. It tries each finished forge first (the row to its east, then to its west), then a
+// new forge on a ring around the first campfire; every part is checked with apply.js checkPlace before any is placed, so a
+// yard is placed whole or not at all. The windmill's millstone: a 'make_millstone' bill on the first mason's bench while none
+// is in store. A forge is powered when world/power.js benchPower says it is in a network with a bonus > 0 (hourly check).
+// Not played by the legacy seeds (they never open the Works era in 120 days); the c8 gate's power rows play it. Deterministic.
+export const POWER_BOT = Object.freeze({ hour: 9, ring: 30, tries: 120, techs: Object.freeze(['milling', 'axles', 'triphammer']),
+  yard: Object.freeze([['forge', 0, 0], ['triphammer', 2, 0], ['gearbox', 3, 0], ['windmill', 4, 0]]) });
+export async function makePowerBot({ force = false } = {}) {   // force: the yard scene (gate --c8-yard) opens the era by granting the techs
+  const [{ applyCommand }, RS, { TICKS_PER_HOUR, TICKS_PER_DAY }, { checkPlace }, PW, { structDef, sizeOf }] = await Promise.all([import('../js/game/core/commands.js'),
+    import('../js/game/colony/research.js'), import('../js/game/core/time.js'), import('../js/game/core/apply.js'), import('../js/game/world/power.js'), import('../js/game/world/defs.js')]);
+  const X = { openDay: null, techDay: null, yards: 0, yardDay: null, poweredDay: null, poweredTick: null, started: 0, refused: 0, bills: 0, ids: [], log: [], why: null };
+  const run = (s, cmd) => { const r = applyCommand(s, cmd, X.log); if (X.log.length > 64) X.log.splice(0, X.log.length - 64); if (!r.ok) X.refused++; return r; };
+  const day = (s) => Math.floor(s.tick / TICKS_PER_DAY);
+  const width = (id) => sizeOf(structDef(id), 0)[0];
+  // a yard's parts at origin (ox, oy) facing east (dir 1) or west (dir -1, mirrored: the forge stays at the origin)
+  const partsAt = (ox, oy, dir, skipForge) => POWER_BOT.yard.filter(([id]) => !(skipForge && id === 'forge')).map(([id, dx, dy]) =>
+    [id, dir > 0 ? ox + dx : ox + 2 - dx - width(id), oy + dy]);
+  const fits = (s, parts, z) => parts.every(([id, x, y]) => checkPlace(s, id, x, y, 0, z) === null);
+  function placeAll(s, parts, z) {
+    const n0 = s.bld.length, ids = [];
+    for (const [id, x, y] of parts) { const r = run(s, { t: 'place', def: id, x, y, z, rot: 0 }); if (!r.ok) { X.why = `${id}: ${r.reason}`; break; } }
+    for (const b of s.bld.slice(n0)) if (b) ids.push(b.id);
+    for (const [id, x, y] of parts) { const b = s.bld.find((q) => q && q.def === id && q.x === x && q.y === y && (q.z | 0) === z); if (b && !ids.includes(b.id)) ids.push(b.id); }
+    X.ids = ids; X.yards++; X.yardDay = day(s);
+  }
+  function yard(s) {
+    if (X.ids.length) {   // a yard is planned: wait while it stands; plan again if a part was cancelled or destroyed
+      if (X.ids.every((id) => { const b = s.bld[id]; return b && POWER_BOT.yard.some(([d]) => d === b.def); })) return;
+      X.ids = [];
+    }
+    for (const f of s.bld) {
+      if (!f || f.def !== 'forge' || f.st !== 'done') continue;
+      for (const dir of [1, -1]) { const p = partsAt(f.x, f.y, dir, true); if (fits(s, p, f.z | 0)) return placeAll(s, p, f.z | 0); }
+    }
+    const camp = s.bld.find((b) => b && b.st === 'done' && b.def === 'campfire') || s.bld.find((b) => b && b.st === 'done');
+    if (!camp) return;
+    const z = camp.z | 0;
+    let n = 0;
+    for (let r = 4; r <= POWER_BOT.ring; r += 2) for (let k = 0; k < 8 * r; k += 3) {
+      const side = Math.floor(k / (2 * r)), o = (k % (2 * r)) - r;
+      const x = camp.x + (side === 0 ? o : side === 1 ? r : side === 2 ? -o : -r), y = camp.y + (side === 0 ? -r : side === 1 ? o : side === 2 ? r : -o);
+      if (x < 1 || y < 1 || x >= s.w - 8 || y >= s.h - 4) continue;
+      if (++n > POWER_BOT.tries) { X.why = 'no room for a yard'; return; }
+      const p = partsAt(x, y, 1, false);
+      if (fits(s, p, z)) return placeAll(s, p, z);
+    }
+  }
+  function millstone(s) {
+    const wm = X.ids.map((id) => s.bld[id]).find((b) => b && b.def === 'windmill' && b.st !== 'done');
+    if (!wm || (wm.got && wm.got.millstone)) return;
+    if ((s.items || []).some((it) => it && it.k === 'millstone')) return;
+    const mason = s.bld.find((b) => b && b.def === 'mason' && b.st === 'done');
+    if (!mason || (mason.bills || []).some((b) => b && b.recipe === 'make_millstone')) return;
+    if (run(s, { t: 'bill', op: 'add', bId: mason.id, bill: { recipe: 'make_millstone', mode: 'count', n: 1 } }).ok) X.bills++;
+  }
+  const powered = (s) => s.bld.some((b) => b && b.def === 'forge' && b.st === 'done' && (() => { const p = PW.benchPower(s, b); return p.net && p.pct > 0; })());
+  return {
+    X,
+    known: (s) => POWER_BOT.techs.filter((id) => RS.hasTech(s, id)),
+    onTick(s) {
+      if (s.tick % TICKS_PER_HOUR !== 0 || (!force && !RS.eraOpen(s, 'works'))) return;
+      if (X.openDay === null) X.openDay = day(s);
+      if (X.poweredTick === null && X.ids.length && powered(s)) { X.poweredTick = s.tick; X.poweredDay = day(s); }
+      const next = POWER_BOT.techs.find((id) => !RS.hasTech(s, id));
+      if (next) {
+        const r = s.colony.research;
+        if (!(r.cur && POWER_BOT.techs.includes(r.cur)) && run(s, { t: 'research', tech: next }).ok) X.started++;
+        return;
+      }
+      if (X.techDay === null) X.techDay = day(s);
+      if (s.tick % TICKS_PER_DAY !== (POWER_BOT.hour * TICKS_PER_HOUR) % TICKS_PER_DAY) return;
+      yard(s); millstone(s);
+    },
+  };
+}
+
 // ---- C5.6: the city building policy (EMBERCROWN-CITY.md 6.1, 6.2, 12.6) ---------------------------------------------------
 // A player who wants the hold to become one type: a type is never chosen (H20), so the bot does what such a player does.
 // Once a game day (CITY_BOT.hour) it: keeps a city record (`ensure`: what the CITYTYPE switch gives a new or loaded hold);

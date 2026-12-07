@@ -102,3 +102,11 @@ export const ERAS2 = true;
 // with no city record ticks exactly as before, so the legacy hashes keep tools/out/baseline-c6.json). The sim reads the city
 // record (s.cityId, s.colony.cityOut, the IndexedDB 'city' store), never this flag: a district keeps its city whatever this says (G31).
 export const DISTRICTS = true;
+
+// POWER: the Works era and the power drive (EMBERCROWN-CITY.md 8.2, 8.4, Stage C8, H27, H31). Opens the gated rows of js/data
+// (gate: 'POWER': the Works era and its techs, the drive parts, the Works structures and recipes). On since C8.8 (the c8 gate,
+// which re-baselined the legacy hashes to tools/out/baseline-c8.json); before it the era stayed dark (research.js eraOpen).
+// The sim reads what is saved (the techs bitset, the finished parts in s.bld; world/power.js rebuilds the networks from
+// them), never this flag: a hold that has built a drive keeps it, whatever this says (G31). Old saves hold no drive parts,
+// so every bench keeps the old water wheel rule until the Works era opens (Crownhold tier or Town scale).
+export const POWER = true;

@@ -14,6 +14,7 @@ import { TECH_BYTES } from '../../js/game/core/schema.js';
 import { buildRegistry, DATA_FILES } from '../../js/data/schema.js';
 import { POWER } from '../../js/data/structures/utility.js';
 import { LATER_TECH } from '../../js/data/city/citytypes.js';
+import { POWER as POWER_ON } from '../../js/game/core/flags.js';   // C8.8 flips it: the dark-era checks then become open-era checks
 
 installSim({ stage: '2' });
 const FIX = new URL('../fixtures/', import.meta.url);
@@ -44,7 +45,7 @@ test('append-only: positions 0-39 unchanged, the Works ten follow at 40-49 in 8.
 test('the Works era: Crownhold tier or Town scale, gated POWER (8.1)', () => {
   const e = def('era', 'works');
   assert.equal(e.tier, 'crownhold'); assert.equal(e.scale, 'town'); assert.equal(e.gate, 'POWER');
-  assert.equal(all('era').some((x) => x.id === 'works'), false, 'dark: all(era) leaves it out');
+  assert.equal(all('era').some((x) => x.id === 'works'), POWER_ON === true, POWER_ON ? 'open since C8.8: all(era) lists it' : 'dark: all(era) leaves it out');
 });
 
 test('each Works tech unlocks its rows; every new row is gated POWER and paced by its tech', () => {
@@ -81,6 +82,14 @@ test('dark era: closed at any tier, nothing researched or discovered (legacy-has
   const f = readdirSync(FIX).filter((x) => x.endsWith('.ecsave')).sort()[0];
   const s = await loadBlob(new Uint8Array(readFileSync(new URL(f, FIX))));
   s.colony.tier = 5;
+  if (POWER_ON === true) {   // C8.8: open at the Crownhold tier, still closed below it (the fixtures' holds are smaller than a Town)
+    assert.equal(eraOpen(s, 'works'), true);
+    assert.equal(registry().gated('era', 'works'), false);
+    s.colony.tier = 0;
+    assert.equal(eraOpen(s, 'works'), false);
+    assert.equal(canResearch(s, 'axles'), 'that era is not open yet');
+    return;
+  }
   assert.equal(eraOpen(s, 'works'), false);
   assert.equal(canResearch(s, 'axles'), 'that era is not open yet');
   const before = JSON.stringify(s.colony.research);

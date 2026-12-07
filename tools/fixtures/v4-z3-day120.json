@@ -229,13 +229,13 @@
  },
  "ms": 768828,
  "rebaselined": {
-  "commit": "23d2ce7",
+  "commit": "f4a70a4",
   "dirty": true,
-  "date": "2026-11-30",
-  "note": "W5.9: CLIMATE2 and AIR on",
+  "date": "2026-12-07",
+  "note": "C8.8: POWER on (a trader's stock rolls from the opened item rows)",
   "hour": {
    "tick": 1732200,
-   "hash": "fbfab588ad26fb7a",
+   "hash": "2abfc7bd8a4ce04f",
    "moods": [
     {
      "id": 1,
@@ -367,7 +367,7 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "fbd42c6d72ef231b"
+   "hash": "58eb2fe0b6fa58d6"
   },
   "day2": {
    "tick": 1760400,

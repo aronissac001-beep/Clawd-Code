@@ -73,6 +73,11 @@ const C5_ROWS = Object.freeze({ seeds: '1-5', days: 300, types: 3 });
 // and the pacts soak: bot v4 with the diplomacy policy (colonybot.mjs makePactsBot) in realm holds, every hold keeps a pact
 // record and its NPC vassal rows, at most one site changes owner per 2 years (40 days a year) within 12 regions of the hold
 const C6_ROWS = Object.freeze({ seeds: '1-3', days: 120, near: 12, perYears: 2 });
+// C8.8 oracle (EMBERCROWN-CITY.md 12.9): bot v4 (the legacy seed's game) with the Crown and power policies (colonybot.mjs
+// makeCrownBot, makePowerBot) builds a powered forge (world/power.js benchPower: in a network, bonus > 0) by day 250 on seed 3.
+// The yard scene checks the policy itself: the same game to day yardAt, the three techs granted (the era opened by hand),
+// then a powered forge within yardDays
+const C8_ROWS = Object.freeze({ seed: 3, days: 250, yardSeed: 1, yardAt: 60, yardDays: 30 });   // yard on seed 1: seed 3 is the legacy run's collapse seed since c5 (2 alive at day 120)
 const CHECKS = [
   { name: 'Imports', starts: '0', file: 'tools/check-imports.mjs', args: ['--quiet'] },
   // (about 34 min alone since W6.2: the chains oracle plays bot v4 120 days; the 30 min default cut the row off)
@@ -308,6 +313,15 @@ const CHECKS = [
   { name: 'Phone UI (Districts, C7.5)', starts: 'c7', file: 'tools/ui-phone.mjs', args: ['--flows=districts', `--browser=${browser}`], browser: true },
   { name: 'Render (the city on the World map, C7.8)', starts: 'c7', file: 'tools/render-check.mjs', args: ['--scene=atlas,city', `--browser=${browser}`], browser: true },
   { name: `City bot (3 districts x ${quick ? 30 : 300} days, a switch every 5 days${quick ? ', short' : ''})`, starts: 'c7', file: 'tools/citybot.mjs', args: [`--days=${quick ? 30 : 300}`], bg: true, timeout: 7200000 },
+  // Stage C8 gate (EMBERCROWN-CITY.md 8.2, 8.4, 11, 12.9, C8.8): POWER is on (js/game/core/flags.js): the Works era, its techs, the
+  // drive parts, the Works structures and recipes. The C8 unit tests (power, power-consumers, blasting, world3d, works-effects) run
+  // in the Unit tests row. Re-baseline: tools/out/baseline-c8.json (the legacy row from c8). Here the flag, the Works art, the
+  // Power overlay, the yard scene (the power policy builds a powered forge once its techs are known) and the powered forge row.
+  { name: 'POWER on (C8.8)', starts: 'c8', fn: () => flagRow('POWER', 'the Works era, the power drive, blasting, lenses, printing, broadsheets, brass', 'A flips it in C8.8') },
+  { name: 'Render (Works art, turning axles, C8.6)', starts: 'c8', file: 'tools/render-check.mjs', args: ['--scene=power', `--browser=${browser}`], browser: true },
+  { name: 'Phone UI (Power overlay, C8.7)', starts: 'c8', file: 'tools/ui-phone.mjs', args: ['--flows=overlays', `--browser=${browser}`], browser: true },
+  { name: `Works yard (power policy, seed ${C8_ROWS.yardSeed}: techs granted at day ${C8_ROWS.yardAt}, a powered forge within ${C8_ROWS.yardDays} days)`, starts: 'c8', file: 'tools/gate.mjs', args: ['--c8-yard'], timeout: 3600000 },
+  { name: `Powered forge (bot v4 + Crown and power policies, seed ${C8_ROWS.seed} x ${quick ? 60 : C8_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c8', file: 'tools/gate.mjs', args: ['--c8-power', `--days=${quick ? 60 : C8_ROWS.days}`], bg: true, timeout: 7200000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -464,6 +478,10 @@ const CITYTYPE_OPEN = () => atLeast('c5');
 // flag read by colony/pacts.js pactsGate, so the fixtures follow it at any stage); the bot seeds are realm-less holds, where
 // pacts are never live, so they play as in c5
 const PACTS_OPEN = () => atLeast('c6');
+// C8.8 (the POWER re-baseline): POWER is a build flag (js/game/core/flags.js) read through the data registry, so the seeds and the
+// fixtures follow it at any stage; from c8 the Works rows are open (era, techs, drive parts, recipes). The legacy seeds never reach
+// the Crownhold tier or the Town scale in 120 days, so no Works tech is studied there; the power policy plays in the c8 rows only
+const POWER_OPEN = () => atLeast('c8');
 const baselineFile = (st) => join(ROOT, 'tools/out', `baseline-${st}.json`);
 /** The latest baseline at or before this stage (a re-baselining step writes baseline-wN.json). */
 function latestBaseline() {
@@ -559,7 +577,7 @@ async function legacyMain() {
     tickP95Ms: { lastDayMax: Math.max(0, ...results.map((r) => r.tickP95 || 0)), worstDayMax: Math.max(0, ...results.map((r) => r.tickP95Worst || 0)), note: `seeds run ${jobs} at a time` },
   };
   let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
-  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
+  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), power: POWER_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
   const outF = resolve(ROOT, arg('out', 'tools/out/gate/legacy.json'));
   mkdirSync(dirname(outF), { recursive: true });
   writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
@@ -584,7 +602,7 @@ async function legacyMain() {
   }
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
-    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
+    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), power: POWER_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
     mkdirSync(dirname(baselineFile(stage)), { recursive: true });
     writeFileSync(baselineFile(stage), JSON.stringify(b, null, 1) + '\n');
     console.log(`legacy hashes: wrote tools/out/baseline-${stage}.json (${commit}; ${seeds.length} seeds x ${b.checkDays.length} checkpoints, ${Object.keys(b.fixtures).length} fixtures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -1055,6 +1073,53 @@ if (arg('c5-one', null) !== null) { console.log(JSON.stringify(await c5One(+arg(
 if (has('--c5-types')) { await c5Types(); process.exit(process.exitCode || 0); }
 if (has('--c5-saves')) { await c5Saves(); process.exit(process.exitCode || 0); }
 if (has('--c4-crown')) { await c4Crown(); process.exit(process.exitCode || 0); }
+
+// ---- Stage C8 (EMBERCROWN-CITY.md 12.9, C8.8) ----------------------------------------------------------------------------
+// The legacy seed's game (bot v4, the climate and the air, the tavern, politics and city policies, as legacySeed plays it) plus
+// the Crown research policy and the power policy (colonybot.mjs makePowerBot). --c8-power: the Works era opens by itself
+// (the Crownhold tier or the Town scale); oracle: a powered forge by day C8_ROWS.days on seed C8_ROWS.seed. --c8-yard: at day
+// C8_ROWS.yardAt the three techs are granted (research.js grantTech) and the policy runs without waiting for the era; oracle:
+// a powered forge within C8_ROWS.yardDays days, the network in power.js powerNets, state valid.
+async function c8Game(seed, days, { grantAt = null } = {}) {
+  if (!globalThis.location) globalThis.location = { search: PEOPLES_URL };
+  await openW5();
+  const [{ runBot4 }, CB, RS, { checkState }, PW] = await Promise.all([import('./lib/bot4.mjs'), import('./colonybot.mjs'), import('../js/game/colony/research.js'),
+    import('../js/game/core/state.js'), import('../js/game/world/power.js')]);
+  const tb = await CB.makeTavernBot(), pb = await CB.makePolityBot(), cb = await CB.makeCityBot({ target: CB.CITY_PLAN[seed] || null }), kb = await CB.makeCrownBot();
+  const pw = await CB.makePowerBot({ force: grantAt !== null });
+  let granted = false, tierAt = {};
+  const t0 = Date.now();
+  const r = await runBot4({ seed, days, onTick: (s) => {
+    tb.onTick(s); pb.onTick(s); cb.onTick(s); kb.onTick(s);
+    if (grantAt !== null && !granted && s.tick >= grantAt * 14400) { granted = true; for (const id of CB.POWER_BOT.techs) RS.grantTech(s, id); }
+    if (grantAt === null || granted) pw.onTick(s);
+  }, onDay: (s, d) => { tierAt[s.colony.tier] = tierAt[s.colony.tier] ?? d; } });
+  const s = r.s, nets = PW.powerNets(s).nets;
+  const errors = r.metrics.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`).concat(checkState(s).slice(0, 3));
+  const parts = pw.X.ids.map((id) => s.bld[id]).filter(Boolean).map((b) => `${b.def}:${b.st}`);
+  return { seed, days, grantAt, poweredDay: pw.X.poweredDay, worksOpenDay: pw.X.openDay, techDay: pw.X.techDay, yardDay: pw.X.yardDay, yards: pw.X.yards, parts, why: pw.X.why,
+    nets: nets.map((n) => ({ parts: n.parts.length, share: n.share })), known: pw.known(s), tier: s.colony.tier, tierAt, alive: r.metrics.colonists.alive, refused: pw.X.refused, errors, ms: Date.now() - t0 };
+}
+async function c8Power() {
+  const days = +arg('days', String(C8_ROWS.days)), seed = +arg('seed', String(C8_ROWS.seed)), full = days >= C8_ROWS.days;
+  const res = await c8Game(seed, days);
+  const ok = res.poweredDay !== null && res.poweredDay <= C8_ROWS.days && !res.errors.length;
+  if (full) writeFileSync(join(ROOT, 'tools/out/c8-power.json'), JSON.stringify({ what: 'C8.8: bot v4 with the Crown and power policies (EMBERCROWN-CITY.md 12.9)', date: new Date().toISOString().slice(0, 10), rows: C8_ROWS, result: res }, null, 1) + '\n');
+  console.log(JSON.stringify(res));
+  console.log(`gate c8 power [seed ${seed} x ${days} days${full ? '' : ' (short)'}]: powered forge day ${res.poweredDay ?? '-'} (Works open day ${res.worksOpenDay ?? '-'}, tier ${res.tier}, ${res.alive} alive): ${ok ? 'PASS' : full ? 'FAIL' : 'INFO'}`);
+  if (!ok && full) process.exitCode = 1;
+}
+async function c8Yard() {
+  const seed = +arg('seed', String(C8_ROWS.yardSeed)), at = +arg('at', String(C8_ROWS.yardAt)), days = at + +arg('yard-days', String(C8_ROWS.yardDays));
+  const res = await c8Game(seed, days, { grantAt: at });
+  const ok = res.poweredDay !== null && res.poweredDay <= days && res.nets.some((n) => n.parts >= 3) && !res.errors.length;
+  writeFileSync(join(ROOT, 'tools/out/c8-yard.json'), JSON.stringify({ what: 'C8.8: the works yard scene (EMBERCROWN-CITY.md 12.9)', date: new Date().toISOString().slice(0, 10), rows: C8_ROWS, result: res }, null, 1) + '\n');
+  console.log(JSON.stringify(res));
+  console.log(`gate c8 yard [seed ${seed}, techs at day ${at}, to day ${days}]: yard placed day ${res.yardDay ?? '-'} (${res.parts.join(' ') || 'none'}), powered forge day ${res.poweredDay ?? '-'}: ${ok ? 'PASS' : 'FAIL'}${res.why ? ` (${res.why})` : ''}`);
+  if (!ok) process.exitCode = 1;
+}
+if (has('--c8-power')) { await c8Power(); process.exit(process.exitCode || 0); }
+if (has('--c8-yard')) { await c8Yard(); process.exit(process.exitCode || 0); }
 if (has('--c4-saves')) { await c4Saves(); process.exit(process.exitCode || 0); }
 
 if (arg('w6-one', null) !== null) { console.log(JSON.stringify(await w6One(+arg('w6-one', '1'), +arg('days', String(W6_ROWS.days))))); process.exit(0); }
