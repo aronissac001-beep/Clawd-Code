@@ -54,5 +54,9 @@ export const DATA = {
     // Stage 2.9: once a charter structure (structures/charter.js, removed); now any hold may build it.
     { id: 'keep', name: 'Keep', cat: 'defence', tags: ['defence'], kind: 'construct', size: [5, 5], cost: { block: 500 }, work: 1800, hp: 6000, band: 'hamlet', tech: 'supports',
       flags: ['shell'], art: 'struct.keep', stage: '3', text: 'A stone shell for the garrison and a last stand.' },
+    // ---- C8.1 (EMBERCROWN-CITY.md 8.2 Lenses, append only; gated on POWER, dark until C8.8) ----
+    { id: 'lenslantern', name: 'Lens lantern', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 6, glass: 2, lens: 1 }, work: 60, hp: 150, band: 'crownhold', tech: 'lenses',
+      gate: 'POWER', light: { lvl: 2, r: 9, fuel: { k: 'candle', perDay: 1 } }, flags: ['light'], art: 'brazier', stage: '2',
+      text: 'A lantern with a lens before the flame: light 2 within 9 tiles on the same candle.' },
   ],
 };

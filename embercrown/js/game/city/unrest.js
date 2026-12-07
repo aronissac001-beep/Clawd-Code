@@ -49,7 +49,8 @@ import { COMMANDS, registerApplier } from '../core/commands.js';
 import { bldById } from '../core/state.js';
 import { UNREST, RULES } from '../../data/city/circles.js';
 import { RULES as LAW_RULES } from '../../data/laws.js';
-import { addThought } from '../people/mood.js';
+import { addThought, homeServices } from '../people/mood.js';
+import { hasTech, WORKS_FX } from '../colony/research.js';
 import { lifeStage } from '../people/family.js';
 import { forget } from '../people/social.js';
 import { leaveSquad } from '../people/draft.js';
@@ -132,10 +133,26 @@ export function rawUnrest(s) {
 }
 /** The Order laws' calm (harsh justice -20 crime: 4; curfew -15: 3). */
 export const orderCalm = (s) => Math.max(0, Math.floor(-lawEffect(s, 'crimePct') / 5));
-/** Hold unrest now (0-100): raw, less the saved calm and the Order laws. */
+/**
+ * C8.5 (8.2 Broadsheets): a news board calms the hold by newsPct (10 %) of raw unrest for the share of adults whose home is
+ * in a finished news board's reach (people/mood.js homeServices 'news'): floor(raw x newsPct x inReach / (100 x adults)).
+ * 0 without the tech or a finished board (a Works tech is never known while POWER is dark: legacy hashes hold).
+ */
+export function newsCalm(s, raw = rawUnrest(s)) {
+  if (raw <= 0 || !hasTech(s, 'broadsheets') || !s.bld.some((b) => b && b.def === 'newsboard' && b.st === 'done')) return 0;
+  let n = 0, inReach = 0;
+  for (const c of s.col) {
+    if (!alive(c) || !adult(c)) continue;
+    n++;
+    const h = homeServices(s, c);
+    if (h && h.news) inReach++;
+  }
+  return n ? Math.floor((raw * WORKS_FX.newsPct * inReach) / (100 * n)) : 0;
+}
+/** Hold unrest now (0-100): raw, less the saved calm, the Order laws and the news boards (C8.5). */
 export function holdUnrest(s) {
-  const r = unrestRec(s);
-  return Math.max(0, rawUnrest(s) - ((r && r.calm) | 0) - orderCalm(s));
+  const r = unrestRec(s), raw = rawUnrest(s);
+  return Math.max(0, raw - ((r && r.calm) | 0) - orderCalm(s) - newsCalm(s, raw));
 }
 /** The highest band at u, or null below the first. */
 export function bandOf(u) { let b = null; for (const x of UNREST) if (u >= x.min) b = x; return b; }
@@ -487,7 +504,7 @@ export const speechCmd = (s) => speech(s);
 /** What the Council screen shows (pure). */
 export function unrestView(s) {
   const r = unrestRec(s), c = r && r.cid ? circleById(s, r.cid) : null;
-  return { u: holdUnrest(s), raw: rawUnrest(s), calm: ((r && r.calm) | 0) + orderCalm(s), band: r ? r.band : null, bands: UNREST.map((b) => ({ id: b.id, min: b.min })),
+  return { u: holdUnrest(s), raw: rawUnrest(s), calm: ((r && r.calm) | 0) + orderCalm(s) + newsCalm(s), band: r ? r.band : null, bands: UNREST.map((b) => ({ id: b.id, min: b.min })),
     angriest: c ? { cid: c.id, name: circleName(s, c), anger: Math.floor(anger(c)) } : null, walkout: !!(r && r.walk),
     pretender: r && r.pretender ? { ...r.pretender, name: (colBy(s, r.pretender.colId) || {}).name || null } : null,
     quell: canQuell(s, r && r.cid), speech: canSpeak(s) };

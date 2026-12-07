@@ -60,6 +60,7 @@ export const VERT_TOOLS = Object.freeze({
   ramp: { name: $t('toolbar.ramp'), hint: $t('toolbar.rampDragOverRock') },
   channel: { name: $t('toolbar.channel'), hint: $t('toolbar.channelDragOverFloor') },
   removestairs: { name: $t('toolbar.removeStairs'), hint: $t('toolbar.removeStairsDrag') },
+  blast: { name: $t('toolbar.blast'), hint: $t('toolbar.blastHint') },
 });
 /** Depth chips of the Stairs tool: [levels below or above the view level, dir]. */
 export const STAIR_DEPTHS = Object.freeze([[1, 'down'], [2, 'down'], [3, 'down'], [5, 'down'], [10, 'down'], [1, 'up'], [2, 'up'], [3, 'up']]);
@@ -73,7 +74,7 @@ const rememberDoor = (kind, side) => { DOOR_MEM[kind] = side; try { localStorage
 /** The door-side chips: Auto, then the four sides with compass arrows. */
 // t-keys: toolbar.doorAriaN toolbar.doorAriaE toolbar.doorAriaS toolbar.doorAriaW
 const DOOR_SIDES = [['auto', null], ['N', 'wind.0'], ['E', 'wind.2'], ['S', 'wind.4'], ['W', 'wind.6']];
-const VERT_CANCEL = ['stairs', 'ramp', 'channel', 'removestairs'];
+const VERT_CANCEL = ['stairs', 'ramp', 'channel', 'removestairs', 'blast'];
 export const presetName = (id) => { const p = def('zonePreset', id); return p ? p.name : $t('toolbar.all'); };
 
 /**

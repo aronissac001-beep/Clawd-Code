@@ -3,7 +3,8 @@
 // doors and rock, combined with daylight. rt.lit (Uint8 0/1) marks tiles at level >= LIT_MIN for
 // combat (the Hollow take more damage in light, 9.5).
 //   Sources: finished buildings whose def has `light: { lvl, r }` (the Hearth, sconces, braziers,
-//   campfires), and lumenite ore in a wall (glow through rock comes in Stage 3). Level at octile
+//   campfires; C8.5: the Works lens lantern, light 2 within 9 tiles on a candle, by its row alone: the flood takes any
+//   r up to 12), and lumenite ore in a wall (glow through rock comes in Stage 3). Level at octile
 //   distance d (tenths of a tile) from a source of level lvl and radius r: ceil(lvl * (10r + 10 - d)
 //   / (10r + 10)), for d <= 10r. The flood moves 8-way but never cuts the corner of an opaque tile,
 //   so light never crosses a 1-tile rock wall.

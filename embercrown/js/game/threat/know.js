@@ -31,6 +31,7 @@ import { deepestOf } from '../save/slots.js';
 import { openedCaverns } from './causes.js';
 import { FAME as FAME_DATA } from '../../data/arrivals.js';
 import { TAV } from '../../data/tavern.js';
+import { setBlastNote } from '../work/vdig.js';
 
 /** The fame formula (1.2). G moves it to js/data/arrivals.js FAME in C1.4a; fameOf takes any row of this shape. */
 export const FAME_DEFAULT = Object.freeze({
@@ -176,6 +177,7 @@ const locNow = (s) => (s.st && Array.isArray(s.st.loc) && s.st.loc[0] === season
 /** Hooks (B/E requests): a voxel dug on a cavern level, a blast (C8), a tree felled, an animal hunted. */
 export function noteDeepDug(s, n = 1) { if (knowLive(s)) locRow(s)[1] += n; }
 export function noteBlast(s, n = 1) { if (knowLive(s)) locRow(s)[2] += n; }
+setBlastNote(noteBlast);   // C8.4: a blast (work/vdig.js) is heard by the deep
 export function noteFelled(s, n = 1) { if (knowLive(s)) locRow(s)[3] += n; }
 export function noteHunted(s, n = 1) { if (knowLive(s)) locRow(s)[4] += n; }
 /** Deep noise this season, 0-255. */

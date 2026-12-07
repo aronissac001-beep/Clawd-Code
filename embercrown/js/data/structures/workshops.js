@@ -140,5 +140,17 @@ export const DATA = {
     { id: 'luthier', name: 'Instrument maker', cat: 'workshops', kind: 'construct', size: [2, 1], cost: { wood: 40 }, work: 90, hp: 150, band: 'hamlet', tech: 'carpentry',
       workbench: { workType: 'art', autoBills: [{ recipe: 'cut_pipes', mode: 'until', n: 1 }] }, beauty: 1, flags: ['flammable'], art: 'trophy', stage: '2',
       text: 'Pipes, drums, flutes, fiddles, harps and horns: music for the hall and better festivals.' },
+    // ---- C8.1 (EMBERCROWN-CITY.md 8.2, append only): the Works era's workshops, gated on POWER (dark until C8.8). Their
+    // recipes are js/data/recipes.js C8.1; icons stand in as art until D registers struct.<id> (C8.6). ----
+    { id: 'millstonedrive', name: 'Millstone drive', cat: 'workshops', tags: ['food'], kind: 'construct', size: [2, 2], cost: { block: 30, wood: 20, millstone: 1 }, work: 240, hp: 500, band: 'crownhold',
+      tech: 'axles', gate: 'POWER', workbench: { workType: 'cook', autoBills: [{ recipe: 'grind_flour_drive', mode: 'until', n: 40 }] }, art: 'wheel', stage: '2',
+      text: 'A millstone turned by the drive, anywhere a shaft can reach: grain to flour, faster the more the drive gives.' },
+    { id: 'lensgrinder', name: 'Lens grinder', cat: 'workshops', kind: 'construct', size: [2, 1], cost: { wood: 30, 'ingot:iron': 6 }, work: 120, hp: 200, band: 'crownhold', tech: 'lenses', gate: 'POWER',
+      workbench: { workType: 'art' }, flags: ['flammable'], art: 'eye', stage: '2', text: 'A turning lap of fine grit: glass becomes lenses, and lenses and brass a spyglass.' },
+    { id: 'alchemist', name: 'Alchemist\'s bench', cat: 'workshops', tags: ['lore'], kind: 'construct', size: [2, 1], cost: { wood: 30, block: 10, glass: 6 }, work: 150, hp: 200, band: 'crownhold',
+      tech: 'alchemy', gate: 'POWER', heat: 30, workbench: { workType: 'care' }, flags: ['flammable'], art: 'heart', stage: '2',
+      text: 'Retorts, vials and a small furnace: acid, saltpetre, quicklime, fixed dyes and, with Blasting powder, blast charges.' },
+    { id: 'press', name: 'Printing press', cat: 'workshops', tags: ['lore'], kind: 'construct', size: [2, 1], cost: { wood: 40, 'ingot:iron': 10 }, work: 180, hp: 250, band: 'crownhold', tech: 'printing', gate: 'POWER',
+      workbench: { workType: 'lore' }, flags: ['flammable'], art: 'book', stage: '2', text: 'Set type, inked and pressed onto paper: books in a fraction of a scribe\'s time.' },
   ],
 };

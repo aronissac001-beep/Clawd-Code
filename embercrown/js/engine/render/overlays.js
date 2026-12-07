@@ -13,7 +13,7 @@
 //   'path'    [i...] | null (order line / route preview)
 //   'chunks'  true | false (debug: chunk borders of the active band)
 //   'field'   null | { kind, fill(real, z, out), every } (W5.8, EMBERCROWN-WORLD.md 8.6 G24: the Heat, Air, Light, Water,
-//             Beauty and Danger overlays; I's js/ui/overlays.js). fill writes one class per tile of level z into out
+//             Beauty and Danger overlays, Reach (C4.6b) and Power (C8.7); I's js/ui/overlays.js). fill writes one class per tile of level z into out
 //             (Uint8Array(PLANE), 0 = no tint) from the colony (never the level view); the layer bakes the classes
 //             into a W x H pixel canvas through FIELD_RGBA[kind] and draws it under the designations with one
 //             drawImage, scaled. It re-fills only when the kind or the level changes, or the tick moved and `every`
@@ -42,6 +42,9 @@ export const FIELD_RGBA = Object.freeze({
   beauty: [null, [190, 80, 70, 0.42], [170, 160, 140, 0.22], [150, 210, 120, 0.34], [240, 200, 90, 0.44]],
   reach: [null, [200, 70, 60, 0.42], [210, 150, 70, 0.34], [150, 210, 120, 0.34], [240, 200, 90, 0.44]],
   danger: [null, [240, 210, 70, 0.32], [245, 140, 50, 0.46], [240, 50, 40, 0.6]],
+  // C8.7 Power (EMBERCROWN-CITY.md 8.4): each drive part by its network's load: not linked, light, near full, overloaded,
+  // no drive (I's js/ui/overlays.js fills the classes from B's world/power.js)
+  power: [null, [170, 165, 150, 0.5], [120, 210, 110, 0.6], [240, 200, 80, 0.62], [240, 70, 50, 0.66], [110, 120, 190, 0.6]],
 });
 /** The packed RGBA words of each kind's classes (little-endian ImageData order), made once. */
 const FIELD_WORD = {};
