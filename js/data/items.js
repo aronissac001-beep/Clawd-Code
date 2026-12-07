@@ -335,6 +335,19 @@ export const DATA = {
     // ---- C4.1 (EMBERCROWN-CITY.md 8.2 Lime mortar, appended): the lime kiln's quicklime, a component of mortared walls. Its
     // leaf (parts) is one no trader or caravan sells, so no stock roll changes. ----
     { id: 'lime', name: 'Quicklime', cat: 'parts', stack: 75, mass: 1, value: 6, tags: ['component'], art: 'stone', text: 'Limestone or chalk burnt in a lime kiln: the binding of mortared walls.' },
+    // ---- C8.1 (EMBERCROWN-CITY.md 8.2, the Works era, appended): gated on POWER (dark until C8.8), so all('item') and every
+    // stock roll over it are unchanged until then. Brass is an item, not a material (8.3 adds only crucible steel and
+    // ember-iron), so the positional material list does not move. The lens is the Hold-era item (glassworks). ----
+    { id: 'spyglass', name: 'Spyglass', cat: 'tools', stack: 1, mass: 1, value: 260, tags: ['trade'], art: 'eye', gate: 'POWER',
+      text: 'Two lenses in a brass tube. Kept at a watchtower, its lookout sees one region further.' },
+    { id: 'acid', name: 'Acid', cat: 'parts', stack: 25, mass: 1, value: 20, tags: ['component'], art: 'eye', gate: 'POWER',
+      text: 'A biting liquor in a sealed vial: it etches metal and fixes dyes.' },
+    { id: 'saltpetre', name: 'Saltpetre', cat: 'parts', stack: 50, mass: 1, value: 14, tags: ['component'], art: 'stone', gate: 'POWER',
+      text: 'White crystals leached from potash and salt: the heart of blasting powder.' },
+    { id: 'blastcharge', name: 'Blast charge', cat: 'parts', stack: 10, mass: 2, value: 60, tags: ['component'], art: 'flame', gate: 'POWER',
+      text: 'Powder packed in a paper case with a slow wick. Set in rock, it breaks a 3 by 3 block at once. Never a weapon.' },
+    { id: 'brass', name: 'Brass', cat: 'parts', stack: 50, mass: 1, value: 30, tags: ['component'], art: 'gold', gate: 'POWER',
+      text: 'A bright yellow metal for gears, bells and fittings. It does not rust.' },
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,

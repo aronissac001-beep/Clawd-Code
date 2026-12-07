@@ -127,7 +127,7 @@ export const DATA = {
     // ---- C5.1 (EMBERCROWN-CITY.md 6.2, H20): the eighteen signature structures, two per city type (js/data/city/citytypes.js).
     // Each is gated by its tech like any structure, never by a type (F27); a signature counts 3 x in its type's score and
     // grows stronger while its type is held (cityMod, M). Gated CITYTYPE until C5.6; the four Works and Gearwork rows wait
-    // on POWER / GEARWORK and stand on a Hold-era tech until C8.1 / C9.1 repoint them (citytypes.js LATER_TECH). ----
+    // on POWER / GEARWORK; C8.1 repointed the three Works rows to their techs, the Gearwork row waits for C9.1 (citytypes.js LATER_TECH). ----
     { id: 'greatstair', name: 'Great Stair', cat: 'civic', kind: 'construct', size: [3, 3], cost: { block: 240 }, work: 1200, hp: 4000, band: 'hold', tech: 'masonry2',
       gate: 'CITYTYPE', tags: ['deep', 'sig'], beauty: 6, art: 'house', stage: '2',
       text: 'A broad carved stair down through the levels: the pride of a Deephall, and its haulers climb faster on it.' },
@@ -155,19 +155,19 @@ export const DATA = {
     { id: 'greatforge', name: 'Great Forge', cat: 'civic', kind: 'construct', size: [4, 4], cost: { block: 200, 'ingot:steel': 60 }, work: 2000, hp: 5000, band: 'hold', tech: 'crucible',
       gate: 'CITYTYPE', tags: ['forge', 'sig'], heat: 120, workbench: { workType: 'smith', workplace: true }, art: 'hammer', stage: '2',
       text: 'Many hearths under one roof, hot enough for crucible steel.' },
-    { id: 'triphammermill', name: 'Trip-hammer Mill', cat: 'civic', kind: 'construct', size: [4, 3], cost: { block: 120, wood: 80, 'ingot:iron': 30 }, work: 1500, hp: 3000, band: 'hold', tech: 'mechanisms',
+    { id: 'triphammermill', name: 'Trip-hammer Mill', cat: 'civic', kind: 'construct', size: [4, 3], cost: { block: 120, wood: 80, 'ingot:iron': 30 }, work: 1500, hp: 3000, band: 'crownhold', tech: 'triphammer',
       gate: 'POWER', tags: ['forge', 'sig'], heat: 40, workbench: { workType: 'smith', workplace: true }, art: 'hammer', stage: '2',
       text: 'Hammers lifted by a turning shaft strike all day without tiring an arm.' },
     { id: 'granaryvault', name: 'Granary Vault', cat: 'civic', kind: 'construct', size: [4, 4], cost: { block: 260, lime: 20 }, work: 1500, hp: 4000, band: 'hold', tech: 'irrigation',
       gate: 'CITYTYPE', tags: ['food', 'sig'], flags: ['storage'], store: { stacks: 32, cats: ['food', 'raw'], rotPct: 40, vermin: false }, art: 'house', stage: '2',
       text: 'A dry, sealed vault of grain bins: food keeps far longer in it and no vermin get in.' },
-    { id: 'millrace', name: 'Mill Race', cat: 'civic', kind: 'construct', size: [5, 2], cost: { block: 120, wood: 60 }, work: 1200, hp: 2500, band: 'hold', tech: 'waterworks',
+    { id: 'millrace', name: 'Mill Race', cat: 'civic', kind: 'construct', size: [5, 2], cost: { block: 120, wood: 60 }, work: 1200, hp: 2500, band: 'crownhold', tech: 'axles',
       gate: 'POWER', tags: ['food', 'sig'], needs: ['riverEdge'], art: 'house', stage: '2',
       text: 'A stone channel that drives a row of millstones from running water.' },
     { id: 'greatscriptorium', name: 'Great Scriptorium', cat: 'civic', kind: 'construct', size: [4, 3], cost: { block: 160, wood: 80 }, work: 1200, hp: 2000, band: 'hold', tech: 'lawcodes',
       gate: 'CITYTYPE', tags: ['lore', 'sig'], beauty: 4, workbench: { workType: 'lore', workplace: true }, flags: ['flammable'], art: 'book', stage: '2',
       text: 'Long tables of scribes copying the hold\'s laws, lore and letters.' },
-    { id: 'printinghouse', name: 'Printing House', cat: 'civic', kind: 'construct', size: [4, 3], cost: { block: 120, wood: 60, 'ingot:iron': 20 }, work: 1200, hp: 2000, band: 'hold', tech: 'mechanisms',
+    { id: 'printinghouse', name: 'Printing House', cat: 'civic', kind: 'construct', size: [4, 3], cost: { block: 120, wood: 60, 'ingot:iron': 20 }, work: 1200, hp: 2000, band: 'crownhold', tech: 'printing',
       gate: 'POWER', tags: ['lore', 'sig'], workbench: { workType: 'lore', workplace: true }, flags: ['flammable'], art: 'book', stage: '2',
       text: 'Presses and set type: a book in a day where a scribe needs a season.' },
     { id: 'moothall', name: 'Moot Hall', cat: 'civic', kind: 'construct', size: [5, 4], cost: { block: 260, wood: 80 }, work: 1600, hp: 3500, band: 'hold', tech: 'lawcodes',
@@ -183,6 +183,17 @@ export const DATA = {
     { id: 'refugegate', name: 'Refuge Gate', cat: 'civic', kind: 'construct', size: [3, 2], cost: { block: 160, lime: 10 }, work: 900, hp: 5000, band: 'hold', tech: 'lime',
       gate: 'CITYTYPE', tags: ['civic', 'sig'], beauty: 3, art: 'house', stage: '2',
       text: 'A wide gate with a hall beside it, where those fleeing are taken in and given bread.' },
+    // ---- C8.1 (EMBERCROWN-CITY.md 8.2, append only): the Works era's civic rows, gated on POWER (dark until C8.8). The
+    // school (children learn: C8.5), the news board (reach 'news': less unrest within it, C8.5 and mood.js reach) and the
+    // clock tower (schedule bonus, alarm reach: C8.5). Icons stand in as art until D registers struct.<id> (C8.6). ----
+    { id: 'school', name: 'School', cat: 'civic', tags: ['lore'], kind: 'construct', size: [3, 3], cost: { wood: 80, block: 60, book: 2 }, work: 600, hp: 1200, band: 'crownhold', tech: 'printing', gate: 'POWER',
+      workbench: { workType: 'lore', workplace: true }, flags: ['flammable'], art: 'book', stage: '2',
+      text: 'Benches, slates and printed primers: a teacher works here, and the children of the hold learn while they grow.' },
+    { id: 'newsboard', name: 'News board', cat: 'civic', tags: ['civic'], kind: 'construct', size: [1, 1], cost: { wood: 20, paper: 10 }, work: 60, hp: 150, band: 'crownhold', tech: 'broadsheets', gate: 'POWER',
+      reach: { svc: 'news', r: 20 }, flags: ['flammable'], art: 'book', stage: '2',
+      text: 'Printed sheets of the hold\'s news: within 20 tiles grumbling runs a tenth lower, and the hold\'s name travels faster.' },
+    { id: 'clocktower', name: 'Clock tower', cat: 'civic', tags: ['civic'], kind: 'construct', size: [2, 2], cost: { block: 120, brass: 20, 'ingot:iron': 10 }, work: 900, hp: 2500, band: 'crownhold', tech: 'brass', gate: 'POWER',
+      beauty: 4, art: 'tower', stage: '2', text: 'A brass clock and a bell over the square: the day\'s work keeps better time, and its bell carries the alarm across the hold.' },
   ],
   // W6.3 room roles (EMBERCROWN-WORLD.md 5 row 14; B js/game/world/rooms.js matches them by `order` with the roles of
   // rooms.js). They name only W6.3 structures, so no older room changes role.

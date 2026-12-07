@@ -107,5 +107,46 @@ export const DATA = {
       heat: 60, workbench: { workType: 'craft', autoBills: [{ recipe: 'burn_lime', mode: 'until', n: 30 }] }, art: 'flame', stage: '2', text: 'Burns limestone or chalk to quicklime for mortar.' },
     { id: 'mortarwall', name: 'Mortared wall', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 5, lime: 1 }, work: 30, hp: 450, band: 'hold', tech: 'lime',
       flags: ['wall', 'support'], art: 'wall', stage: '2', text: 'Stone blocks set in lime mortar: half again as strong as a plain wall of the same stone.' },
+    // ---- C8.1 (EMBERCROWN-CITY.md 8.2, 8.4, append only): the Works era's drive parts, gated on POWER (dark until C8.8).
+    // B's world/power.js (C8.2) joins them into networks by the POWER table below; E (C8.3) reads a consumer's share. Icons
+    // stand in as art until D registers struct.<id> (C8.6). ----
+    { id: 'axle', name: 'Axle', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 10, 'ingot:iron': 2 }, work: 40, hp: 200, band: 'crownhold', tech: 'axles', gate: 'POWER',
+      flags: ['flammable'], art: 'wheel', stage: '2', text: 'A turning shaft: it carries the drive in a straight line to the next part.' },
+    { id: 'gearbox', name: 'Gearbox', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 10, 'ingot:iron': 6 }, work: 90, hp: 300, band: 'crownhold', tech: 'axles', gate: 'POWER',
+      art: 'wheel', stage: '2', text: 'Meshed gears in a frame: the drive turns a corner here, or climbs to the level above or below.' },
+    { id: 'treadwheel', name: 'Treadwheel', cat: 'utility', kind: 'construct', size: [2, 2], cost: { wood: 60, 'ingot:iron': 4 }, work: 180, hp: 300, band: 'crownhold', tech: 'treadwheel', gate: 'POWER',
+      workbench: { workType: 'haul', workplace: true }, flags: ['flammable'], art: 'wheel', stage: '2', text: 'A great wheel a worker or an ox walks inside: it turns the drive while someone walks it.' },
+    { id: 'triphammer', name: 'Trip hammer', cat: 'utility', tags: ['forge'], kind: 'construct', size: [1, 1], cost: { wood: 20, 'ingot:iron': 12 }, work: 120, hp: 400, band: 'crownhold', tech: 'triphammer', gate: 'POWER',
+      needs: ['nearForge'], art: 'hammer', stage: '2', text: 'Beside a forge: a cam on the drive lifts a heavy hammer and drops it, and the smith works a third faster.' },
+    { id: 'poweredbellows', name: 'Powered bellows', cat: 'utility', tags: ['forge'], kind: 'construct', size: [1, 1], cost: { wood: 20, leather: 8, 'ingot:iron': 4 }, work: 90, hp: 150, band: 'crownhold',
+      tech: 'triphammer', gate: 'POWER', needs: ['nearForge'], flags: ['flammable'], art: 'flame', stage: '2',
+      text: 'Bellows worked by the drive instead of an arm: the forge beside it burns hotter all day.' },
+    { id: 'powersaw', name: 'Powered saw', cat: 'utility', kind: 'construct', size: [2, 1], cost: { wood: 30, 'ingot:iron': 10 }, work: 120, hp: 250, band: 'crownhold', tech: 'sawmill', gate: 'POWER',
+      flags: ['flammable'], art: 'axe', stage: '2', text: 'A toothed blade on the drive: a carpenter\'s bench beside it cuts its timber twice as fast.' },
   ],
 };
+
+/**
+ * C8.1 (EMBERCROWN-CITY.md 8.4): the power drive by structure id, read by B's world/power.js (C8.2) and E's consumers (C8.3).
+ *   make  power a source gives at full turn (the water wheel scales with flow, the windmill with the climate's wind)
+ *   use   power a consumer needs to run at full speed (overload slows every consumer of a network pro rata)
+ *   pct   a consumer's speed bonus at full power to the benches it serves (`serves`: bench ids beside it, or itself)
+ *   carry a carrier: an axle runs straight, a gearbox turns and joins levels
+ * Steam (the boiler, 40), the hoist (10) and the cart winch (8) are Gearwork rows (C9.1). The 25 % "benches within 6 tiles
+ * of a wheel" rule stays for any bench that is not in a network (8.4 old saves).
+ */
+export const POWER = Object.freeze({
+  waterwheel: Object.freeze({ make: 10 }),
+  windmill: Object.freeze({ make: 6 }),
+  treadwheel: Object.freeze({ make: 4 }),
+  axle: Object.freeze({ carry: 'line' }),
+  gearbox: Object.freeze({ carry: 'box' }),
+  triphammer: Object.freeze({ use: 8, pct: 30, serves: Object.freeze(['forge', 'bloomery', 'greatforge', 'cruciblefurnace']) }),
+  poweredbellows: Object.freeze({ use: 4, pct: 20, serves: Object.freeze(['forge', 'bloomery', 'greatforge', 'cruciblefurnace']) }),
+  millstonedrive: Object.freeze({ use: 6, pct: 100, serves: Object.freeze(['millstonedrive']) }),
+  powersaw: Object.freeze({ use: 6, pct: 100, serves: Object.freeze(['carpenter']) }),
+  pump: Object.freeze({ use: 5 }),
+  triphammermill: Object.freeze({ use: 8, pct: 30, serves: Object.freeze(['triphammermill']) }),
+  millrace: Object.freeze({ make: 10 }),
+  printinghouse: Object.freeze({ use: 6, pct: 50, serves: Object.freeze(['printinghouse']) }),
+});

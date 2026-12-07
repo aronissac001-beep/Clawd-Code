@@ -483,6 +483,28 @@ export const DATA = {
     { id: 'make_cruciblesteel', name: 'Crucible steel', bench: ['cruciblefurnace'], in: [{ k: 'ingot', mat: 'steel', n: 4 }, { k: 'clay', n: 2 }, { k: 'charcoal', n: 4 }],
       out: [{ k: 'ingot', n: 3, mat: 'cruciblesteel' }], skill: 'smithing', work: 160, minSkill: 10, quality: false, tech: 'crucible', xp: 1600, stage: '2',
       text: 'Four steel ingots, sealed in clay with charcoal, become three of crucible steel.' },
+    // ---- C8.1 (EMBERCROWN-CITY.md 8.2, append only): the Works era's chains, gated on POWER (dark until C8.8). Each starts
+    // from goods the hold already makes: grain, glass, vials, salt, potash, charcoal, paper, ink, copper ingots. ----
+    { id: 'grind_flour_drive', name: 'Grind flour on the drive', bench: ['millstonedrive'], in: [{ k: 'grain', n: 10 }], out: [{ k: 'flour', n: 9 }], gate: 'POWER',
+      skill: 'cooking', work: 15, minSkill: 0, quality: false, tech: 'axles', xp: 200, stage: '2', text: 'Ten grain, nine flour: the drive turns the stone.' },
+    { id: 'lap_lens', name: 'Lens on the lap', bench: ['lensgrinder'], in: [{ k: 'glass', n: 2 }], out: [{ k: 'lens', n: 1 }], gate: 'POWER',
+      skill: 'art', work: 60, minSkill: 3, quality: false, tech: 'lenses', xp: 600, stage: '2', text: 'Two glass, ground to one clear lens: half the glass the glassworks needs.' },
+    { id: 'make_spyglass', name: 'Spyglass', bench: ['lensgrinder'], in: [{ k: 'lens', n: 2 }, { k: 'brass', n: 2 }], out: [{ k: 'spyglass', n: 1 }], gate: 'POWER',
+      skill: 'art', work: 120, minSkill: 6, quality: false, tech: 'lenses', xp: 1200, stage: '2', text: 'Two lenses set in a brass tube.' },
+    { id: 'brew_acid', name: 'Acid', bench: ['alchemist'], in: [{ k: 'vials', n: 1 }, { k: 'salt', n: 2 }, { k: 'charcoal', n: 1 }], out: [{ k: 'acid', n: 2 }], gate: 'POWER',
+      skill: 'medicine', work: 60, minSkill: 4, quality: false, tech: 'alchemy', xp: 600, stage: '2', text: 'Salt and charcoal distilled into a vial.' },
+    { id: 'leach_saltpetre', name: 'Saltpetre', bench: ['alchemist'], in: [{ k: 'potash', n: 2 }, { k: 'salt', n: 1 }], out: [{ k: 'saltpetre', n: 2 }], gate: 'POWER',
+      skill: 'medicine', work: 50, minSkill: 2, quality: false, tech: 'alchemy', xp: 500, stage: '2', text: 'Potash and salt leached and dried.' },
+    { id: 'burn_lime_alch', name: 'Quicklime', bench: ['alchemist'], in: [{ k: 'stone', mat: 'limestone', n: 2 }, { cat: 'fuel', n: 1 }], out: [{ k: 'lime', n: 8 }], gate: 'POWER',
+      skill: 'medicine', work: 50, minSkill: 0, quality: false, tech: 'alchemy', xp: 400, stage: '2', text: 'Two limestone burnt in a retort.' },
+    { id: 'fix_reddye', name: 'Fixed red dye', bench: ['alchemist'], in: [{ k: 'madder', n: 2 }, { k: 'acid', n: 1 }], out: [{ k: 'reddye', n: 3 }], gate: 'POWER',
+      skill: 'medicine', work: 40, minSkill: 2, quality: false, tech: 'alchemy', xp: 400, stage: '2', text: 'Madder fixed with acid: a third more dye.' },
+    { id: 'pack_charge', name: 'Blast charge', bench: ['alchemist'], in: [{ k: 'saltpetre', n: 3 }, { k: 'charcoal', n: 2 }, { k: 'paper', n: 1 }], out: [{ k: 'blastcharge', n: 1 }], gate: 'POWER',
+      skill: 'medicine', work: 80, minSkill: 6, quality: false, tech: 'blasting', xp: 800, stage: '2', text: 'Saltpetre and charcoal packed in a paper case.' },
+    { id: 'print_book', name: 'Print a book', bench: ['press'], in: [{ k: 'paper', n: 12 }, { k: 'ink', n: 2 }], out: [{ k: 'book', n: 1 }], gate: 'POWER',
+      skill: 'lore', work: 60, minSkill: 2, quality: true, tech: 'printing', xp: 1200, stage: '2', text: 'Paper and ink through the press: a book in a fraction of a scribe\'s time.' },
+    { id: 'make_brass', name: 'Brass', bench: ['forge', 'bloomery'], in: [{ k: 'ingot', mat: 'copper', n: 3 }, { k: 'potash', n: 1 }, { k: 'charcoal', n: 2 }], out: [{ k: 'brass', n: 3 }], gate: 'POWER',
+      skill: 'smithing', work: 60, minSkill: 4, quality: false, tech: 'brass', xp: 600, stage: '2', text: 'Three copper ingots melted down with potash and charcoal.' },
   ],
 };
 

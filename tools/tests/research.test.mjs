@@ -27,7 +27,7 @@ const UNLOCKS = {
 test('the tech list is append-only: the 32 old techs keep their positions, the Crown eight follow (8.2)', () => {
   const ids = all('tech').map((t) => t.id);
   assert.deepEqual(ids.slice(0, OLD.length), OLD);
-  assert.deepEqual(ids.slice(OLD.length), Object.keys(CROWN));
+  assert.deepEqual(ids.slice(OLD.length, OLD.length + 8), Object.keys(CROWN));   // C8.1: the Works ten follow (works-rows.test.mjs)
   assert.ok(ids.length <= TECH_BYTES * 8);
   for (const [id, cost] of Object.entries(CROWN)) {
     const t = def('tech', id);

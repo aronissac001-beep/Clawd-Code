@@ -24,13 +24,14 @@ import { TICKS_PER_HOUR } from '../core/time.js';
 import { registerApplier } from '../core/commands.js';
 import { BUS } from '../core/bus.js';
 import { emit } from '../core/events.js';
-import { def, all } from './defs.js';
+import { def, all, registry } from './defs.js';
 import { atLeast } from './tiers.js';
 import { onTap, offTap } from './ledger.js';
 import { setUpgradeGate } from '../work/construct.js';
 import { setRecipeGate } from '../work/bills.js';
 import { cityMod } from '../city/citytype.js';
 import { hash32 } from '../core/rand.js';
+import { scaleIdx, SCALE_IDS } from '../city/scale.js';
 
 export const techIndex = (id) => all('tech').findIndex((t) => t.id === id);
 const bitOf = (s, id) => { const i = techIndex(id); return i >= 0 && i < TECH_BYTES * 8 && getBit(s.colony.techs, i) === 1; };
@@ -41,9 +42,15 @@ export function hasTech(s, id) {
   return !!t && costOf(s, t) === 0 && eraOpen(s, t.era);
 }
 export function grantTech(s, id) { const i = techIndex(id); if (i < 0 || i >= TECH_BYTES * 8) return false; setBit(s.colony.techs, i, 1); return true; }
-// 8.1: an era opens at its tier OR its scale; scaleAtLeast comes from the C5 scale module (none open by scale yet)
-const scaleAtLeast = () => false;
-export function eraOpen(s, eraId) { const e = def('era', eraId); return !!e && (atLeast(s, e.tier) || (!!e.scale && scaleAtLeast(s, e.scale))); }
+// 8.1: an era opens at its tier OR its scale (city/scale.js: adults across the city). C8.1: an era whose row is gated (Works
+// on POWER, Gearwork on GEARWORK) is closed while its flag is off, so a dark era is never researched, discovered or read
+// from a tablet, whatever the tier (the legacy-hash rule); the Crown era has no gate and no scale, so it is unchanged.
+const scaleAtLeast = (s, id) => { const k = SCALE_IDS.indexOf(id); return k >= 0 && scaleIdx(s) >= k; };
+const eraDark = (eraId) => { const r = registry(); return !!(r && r.gated && r.gated('era', eraId)); };
+export function eraOpen(s, eraId) {
+  const e = def('era', eraId);
+  return !!e && !eraDark(eraId) && (atLeast(s, e.tier) || (!!e.scale && scaleAtLeast(s, e.scale)));
+}
 /** Cost now, after discoveries ('free' 0, 'half' 50%) and lore trade (C6.6: the cheapest of them; none stack). */
 export function costOf(s, t) {
   const r = s.colony.research;
@@ -154,6 +161,7 @@ export function discover(s, eventName, kind = null) {
   const r = s.colony.research;
   for (const t of all('tech')) {
     if (!t.discover || t.discover.event !== eventName || bitOf(s, t.id)) continue;
+    if (eraDark(t.era)) continue;   // C8.1: a dark era's discoveries wait for its flag (nothing written: legacy hashes hold)
     if (t.discover.k && t.discover.k !== kind) continue;
     if (!r.disc) r.disc = [];
     if (!r.disc.includes(t.id)) r.disc.push(t.id);
@@ -186,7 +194,8 @@ export function lockedWhy(s, d) {
   return null;
 }
 const canPlaceGate = (s, d) => { const why = lockedWhy(s, d); return why ? { ok: false, reason: why } : null; };
-const discTap = (s, e, kind) => discover(s, e.name, kind);
+// C8.1: a crafted item's kind (the ledger counts crafted events without one) so Alchemy is found from blown vials
+const discTap = (s, e, kind) => discover(s, e.name, kind !== null && kind !== undefined ? kind : (e.name === 'crafted' && e.data ? e.data.k || null : null));
 let gatesOn = false;
 /** Turn on the Stage 2 gates and the discovery tap (idempotent; installColony with research). */
 export function installResearchGates() {

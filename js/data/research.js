@@ -14,6 +14,9 @@ export const DATA = {
     { id: 'hearth', name: 'Hearth', tier: 'hamlet' },
     { id: 'hold', name: 'Hold', tier: 'village' },
     { id: 'crown', name: 'Crown', tier: 'hold' },
+    // C8.1 (8.1): Works opens at the Crownhold tier OR the Town scale. Gated on POWER (dark until C8.8): all('era') leaves it
+    // out and research.js eraOpen treats a gated era as closed, so no hold researches, discovers or reads a tablet into it.
+    { id: 'works', name: 'Works', tier: 'crownhold', scale: 'town', gate: 'POWER' },
   ],
   tech: [
     // 0-2: Stages 1a and 1b (do not move)
@@ -64,5 +67,20 @@ export const DATA = {
     { id: 'sanitation', name: 'Sanitation', era: 'crown', cost: 350, text: 'The cesspit, the sewer channel and the bathhouse: foul air clears near a sewer, and less sickness spreads.' },
     { id: 'crucible', name: 'Crucible steel', era: 'crown', cost: 600, text: 'The crucible furnace: steel sealed in clay with charcoal becomes crucible steel, harder than any steel before it.' },
     { id: 'lime', name: 'Lime mortar', era: 'crown', cost: 250, text: 'The lime kiln burns limestone or chalk to quicklime; mortared walls stand half again as strong.' },
+    // ---- Works (Crownhold tier or Town scale), appended (EMBERCROWN-CITY.md 8.2, C8.1): rows 41-50. The rows themselves are
+    // NOT gated (a gated tech would leave all('tech'), and the bitset is positional); their era is (POWER), so while it is
+    // dark none can be researched, discovered or learned from a tablet, and an old hold's bitset decodes to the same techs. ----
+    { id: 'axles', name: 'Axles and gears', era: 'works', cost: 400, text: 'Axles and gearboxes carry the turn of a wheel to the benches; the millstone drive and the Mill Race.' },
+    { id: 'treadwheel', name: 'Treadwheels', era: 'works', cost: 200, text: 'A great wheel walked by a worker or an ox: power wherever there is a pair of legs.' },
+    { id: 'triphammer', name: 'Trip hammers', era: 'works', cost: 350, text: 'The trip hammer and the powered bellows: a forge on a turning drive works a third faster. The Trip-hammer Mill.' },
+    { id: 'sawmill', name: 'Sawmill', era: 'works', cost: 300, text: 'The powered saw: beside a carpenter\'s bench on a turning drive, timber is cut twice as fast.' },
+    { id: 'lenses', name: 'Lenses', era: 'works', cost: 350, text: 'The lens grinder: lenses, the spyglass (a tower watches one region further) and the lens lantern, which throws its light far.' },
+    { id: 'alchemy', name: 'Alchemy', era: 'works', cost: 500, discover: { event: 'crafted', k: 'vials', effect: 'half' },
+      text: 'The alchemist\'s bench: acid, saltpetre, quicklime and dyes. Half cost once the glassworks has blown vials.' },
+    { id: 'blasting', name: 'Blasting powder', era: 'works', cost: 550, discover: { event: 'caveIn', effect: 'half' },
+      text: 'Blast charges break a 3 by 3 block of rock at once. The deep hears it. Half cost after a cave-in.' },
+    { id: 'printing', name: 'Printing', era: 'works', cost: 450, text: 'The press prints books on paper, the school teaches the children, and the Printing House; every library hall speeds research.' },
+    { id: 'broadsheets', name: 'Broadsheets', era: 'works', cost: 250, text: 'The news board: less unrest within its reach, and the hold\'s fame travels faster.' },
+    { id: 'brass', name: 'Brass and bells', era: 'works', cost: 300, text: 'Brass, copper melted down with potash and charcoal, and the clock tower: the day keeps better time and its bell carries the alarm further.' },
   ],
 };
