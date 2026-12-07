@@ -32,6 +32,8 @@ import { installFestivals } from './festivals.js';
 // Stage T (docs/TAVERN.md): the tavern location (T.2), performances and works (T.3)
 import { installTavern } from './tavern.js';
 import { installExpeditions } from './expeditions.js';
+import { declareFree, takeVassal } from './vassals.js';
+import { registerApplier, hasApplier } from '../core/commands.js';
 import './migrate-tav.js';   // registers the 'tav' sub-record migration (old taverns convert, T.6; flag TAVERN)
 import { performSystem } from '../people/perform.js';
 import { worksSeason } from './works.js';
@@ -75,6 +77,8 @@ export function installColony({ tiers = false, research = false, charters = fals
   if (chronicle) installChronicle();
   if (commands) { installResearchCommands(); installTradeCommands(); installCaravanCommands(); }
   installExpeditions();   // C6.5: inert without s.colony.exped
+  if (!hasApplier('declareFree')) registerApplier('declareFree', (s) => { const r = declareFree(s); return r.ok ? r : { ok: false, reason: r.why }; });   // C6.4
+  if (!hasApplier('takeVassal')) registerApplier('takeVassal', (s, c) => { const r = takeVassal(s, c.civ, { beaten: !!c.beaten }); return r.ok ? r : { ok: false, reason: r.why }; });
   // Stage Z2 (after installPeople: justice wraps the smash toil and the urgent think hook)
   if (z2) {
     installOffices(); reg('colony', 'offices', officesSystem, 135);

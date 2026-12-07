@@ -179,6 +179,7 @@ const FILES = [
   './js/game/colony/tavern.js',
   './js/game/colony/tiers.js',
   './js/game/colony/trade.js',
+  './js/game/colony/vassals.js',
   './js/game/colony/verbs/commissions.js',
   './js/game/colony/verbs/discovery.js',
   './js/game/colony/verbs/garrisons.js',

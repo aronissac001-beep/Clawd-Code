@@ -230,6 +230,9 @@ export const COMMANDS = Object.freeze({
   // City C6.5: send a squad on an expedition; applier in colony/expeditions.js installExpeditions
   expedition: { fields: { kind: (v) => (isInt(v) && v >= 0 && v <= 63) || (typeof v === 'string' && ID_RE.test(v)) ? null : 'must be an expedition kind',
     site: opt(int(0, 65535)), beast: opt(int(0, 65535)), ids: opt(ids), squad: opt(int(1, 9)) } },
+  // City C6.4: vassals and independence; appliers in colony/index.js (colony/vassals.js declareFree, takeVassal)
+  declareFree: { fields: {} },
+  takeVassal: { fields: { civ: int(0, 65535), beaten: opt(bool) } },
   // City C1.7 / v0.5.3: Settings > Threats. A switch { key, on } (an arrival class) or a cap { key: 'pop' | 'strict', n };
   // applier in threat/arrivals.js installArrivalCommand (s.st.sw, read by the planner and people/family.js)
   arrivalSet: { fields: { key: oneOf([...ARRIVAL_SWITCHES, 'pop', 'strict']), on: opt(bool), n: opt(int(20, 200)) },
