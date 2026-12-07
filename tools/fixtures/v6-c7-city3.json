@@ -1,0 +1,29 @@
+{
+ "file": "v6-c7-city3.ecsave",
+ "what": "The C7.9 city soak's city (EMBERCROWN-CITY.md 10.4): 3 districts (128 x 128 x 20 each) of world 1, founded with 24 people, 300 game days with a switch every 5 days, exported as the game exports a city (the live district, the bundle of the other two, the city record, pristines and the realm record).",
+ "made": "node tools/citybot.mjs --wseed=1 --days=300 --every=5 --write-fixture",
+ "commit": "dade862",
+ "dirty": true,
+ "bytes": 250912,
+ "stateVersion": 6,
+ "tick": 4323600,
+ "cityHashAtSave": "87188e04",
+ "continue": {
+  "districts": 3,
+  "live": 3,
+  "opened": "87188e04",
+  "day2": "db76c89a",
+  "reload": true,
+  "valid": true,
+  "others": [
+   {
+    "id": 1,
+    "hash": "eca278e2bbe31ea0"
+   },
+   {
+    "id": 2,
+    "hash": "b663d242491cf7f8"
+   }
+  ]
+ }
+}

@@ -196,6 +196,8 @@ export function reconcile(rec, s) {
       c.mood = Math.max(0, Math.min(MOOD_MAX, settle(c.mood | 0, mood, days)));
     }
   }
+  // rules 2 steps needs from s.colony.needs2.at (people/needs.js); the abstract days are settled above
+  if (hours > 0 && s.colony.needs2 && s.colony.needs2.at) s.colony.needs2.at = {};
 
   d.lastLive = s.tick | 0;
   d.snap = { ...s.rt.stock };   // the next live dawn counts from here, not from the spawned stacks

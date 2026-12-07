@@ -296,6 +296,18 @@ const CHECKS = [
   { name: 'Old saves under PACTS (legacy fixtures, C6.8)', starts: 'c6', file: 'tools/gate.mjs', args: ['--c6-saves', `--stage=${stage}`], timeout: 1800000 },
   { name: 'Phone UI (Pacts, expeditions, C6.7)', starts: 'c6', file: 'tools/ui-phone.mjs', args: ['--flows=pacts', `--browser=${browser}`], browser: true },
   { name: `Pacts soak (bot v4 + diplomacy policy, realm holds ${quick ? '1-2' : C6_ROWS.seeds} x ${quick ? 30 : C6_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c6', file: 'tools/gate.mjs', args: ['--c6-pacts', `--stage=${stage}`, `--seeds=${quick ? '1-2' : C6_ROWS.seeds}`, `--days=${quick ? 30 : C6_ROWS.days}`, '--jobs=3'], bg: true, timeout: 7200000 },
+  // Stage C7 gate (EMBERCROWN-CITY.md 4, 11, 12.8, C7.9): DISTRICTS is on (js/game/core/flags.js): the Districts tab of the World
+  // sheet (found a district or a stronghold, Go there, flows and roads) and the depot row. The C7 unit tests (city-store,
+  // abstract, reconcile, switch, depot, found-district, city-arrivals, moot, unrest) run in the Unit tests row. No re-baseline:
+  // a hold with no city record ticks as before, so the legacy row keeps baseline-c6.json. Here the flag, the city bot (tools/
+  // citybot.mjs: 3 districts x 300 days, a switch every 5 days through the game's store; oracle: no drift after any switch,
+  // Continue keeps the city hash, switch < 250 ms desktop warm median, IndexedDB <= 2 MB at 6 districts), the city fixture
+  // v6-c7-city3 (imported on a fresh profile, continued 2 days to its sidecar's hashes), the districts flows and the city atlas.
+  { name: 'DISTRICTS on (C7.9)', starts: 'c7', fn: () => flagRow('DISTRICTS', 'linked districts, strongholds, depots and flows, the Districts tab', 'A flips it in C7.9') },
+  { name: 'City fixture (v6-c7-city3: import, open, 2 days, C7.9)', starts: 'c7', file: 'tools/citybot.mjs', args: ['--check-fixture'], timeout: 1800000 },
+  { name: 'Phone UI (Districts, C7.5)', starts: 'c7', file: 'tools/ui-phone.mjs', args: ['--flows=districts', `--browser=${browser}`], browser: true },
+  { name: 'Render (the city on the World map, C7.8)', starts: 'c7', file: 'tools/render-check.mjs', args: ['--scene=atlas,city', `--browser=${browser}`], browser: true },
+  { name: `City bot (3 districts x ${quick ? 30 : 300} days, a switch every 5 days${quick ? ', short' : ''})`, starts: 'c7', file: 'tools/citybot.mjs', args: [`--days=${quick ? 30 : 300}`], bg: true, timeout: 7200000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120

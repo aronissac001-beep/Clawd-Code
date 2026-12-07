@@ -95,3 +95,10 @@ export const POLITY = true;
 // migrations (core/state.js runSubMigrations: colony/trade.js ensureTreasury, city/laws.js ensureCodes, people/mood.js
 // ensureReach). The sim reads s.colony.treasury, the book's v and s.colony.reach, never this flag: a hold that keeps a record keeps it (G31).
 export const ERAS2 = true;
+
+// DISTRICTS: linked districts and strongholds (EMBERCROWN-CITY.md 4, Stage C7, H12-H14, H31). Opens the gated rows of js/data
+// (gate: 'DISTRICTS': the depot, structures/storage.js) and the Districts tab of the World sheet (js/ui/districtui.js
+// districtsUi: found a district or a stronghold, Go there, flows and roads). On since C7.9 (the c7 gate; no re-baseline: a hold
+// with no city record ticks exactly as before, so the legacy hashes keep tools/out/baseline-c6.json). The sim reads the city
+// record (s.cityId, s.colony.cityOut, the IndexedDB 'city' store), never this flag: a district keeps its city whatever this says (G31).
+export const DISTRICTS = true;
