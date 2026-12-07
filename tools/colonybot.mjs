@@ -593,6 +593,53 @@ export async function makeCityBot({ target = null, ensure = true } = {}) {
   };
 }
 
+// ---- C6.8: the diplomacy policy (EMBERCROWN-CITY.md 7, 12.7) ------------------------------------------------------------
+// A careful envoy, layered on any bot run through its onTick (commands through applyCommand, once a game hour, after the
+// tick): answer each war-terms letter (an offer: accept peace; an ask: accept their terms once the score is at or under
+// PACT_BOT.yieldAt, else fight on), take a civ as a vassal when the needs allow it (vassalOffers, the takeVassal command),
+// and, once a season and only where the 'pact' command exists, propose the next rung (peace -> trade -> defence ->
+// alliance) to the first civ by id whose needs are met. A no-op in a hold where pacts are not live (realm-less holds, the
+// legacy seeds). Deterministic (state only). The c6 gate's pacts soak plays it (tools/gate.mjs --c6-pacts).
+export const PACT_BOT = Object.freeze({ yieldAt: -60, rungs: Object.freeze(['peace', 'trade', 'defence', 'alliance']) });
+export async function makePactsBot() {
+  const [{ applyCommand, COMMAND_NAMES }, P, V, { TICKS_PER_HOUR, DAYS_PER_SEASON, dayOf }] = await Promise.all([import('../js/game/core/commands.js'),
+    import('../js/game/colony/pacts.js'), import('../js/game/colony/vassals.js'), import('../js/game/core/time.js')]);
+  const X = { peace: 0, yielded: 0, fought: 0, vassals: 0, proposed: 0, failed: 0, season: -1, log: [] };
+  const run = (s, cmd) => { const r = applyCommand(s, cmd, X.log); if (X.log.length > 64) X.log.splice(0, X.log.length - 64); if (!r.ok) X.failed++; return r.ok; };
+  const propose = COMMAND_NAMES.includes('pact');
+  return {
+    X,
+    onTick(s) {
+      if (s.tick % TICKS_PER_HOUR !== 0 || !P.pactsOn(s)) return;
+      for (const l of (s.st.letters || []).slice()) {
+        if (!l.choices || !l.data || l.data.k !== 'warTerms') continue;
+        const row = P.pactRow(s, l.data.civ), score = row && row[3] ? row[3].score | 0 : 0;
+        const choice = l.data.side === 'offer' ? 0 : score <= PACT_BOT.yieldAt ? 0 : 2;
+        if (run(s, { t: 'letter', id: l.id, choice })) X[l.data.side === 'offer' ? 'peace' : choice === 0 ? 'yielded' : 'fought']++;
+      }
+      const season = Math.floor(dayOf(s.tick) / DAYS_PER_SEASON);
+      if (season === X.season) return;
+      X.season = season;
+      for (const civ of V.vassalOffers(s)) if (run(s, { t: 'takeVassal', civ })) X.vassals++;
+      if (!propose) return;
+      const R = s.rt && s.rt.realm;
+      for (const c of (R && R.tables.civs) || []) {
+        if (!c || c.fell !== null) continue;
+        const k = PACT_BOT.rungs.indexOf(P.pactOf(s, c.id));
+        if (k < 0 || k === PACT_BOT.rungs.length - 1) continue;
+        const nx = PACT_BOT.rungs[k + 1];
+        if (P.canPact(s, c.id, nx).ok && run(s, { t: 'pact', civ: c.id, act: 'propose', pact: nx })) { X.proposed++; break; }
+      }
+    },
+  };
+}
+/** The pact counts of a hold (the c6 pacts soak reads them). */
+export function pactCounts(s, P) {
+  const rows = P.pactRows(s) || [], by = {};
+  for (const r of rows) { const id = P.pactOf(s, r[0]); by[id] = (by[id] || 0) + 1; }
+  return { rows: rows.length, by, npcVassals: s.realm && Array.isArray(s.realm.vas) ? s.realm.vas.length : null };
+}
+
 /** The tavern counts of a hold (the T soak and the gate rows read them). */
 export function tavernCounts(s) {
   const t = (s.colony && s.colony.tav) || null;

@@ -69,6 +69,10 @@ const C4_ROWS = Object.freeze({ seed: 3, days: 200, crown: 4 });
 // C5.6 oracle (EMBERCROWN-CITY.md 12.6): bot v4 with the city building policy (colonybot.mjs CITY_PLAN) on seeds 1-5 reaches
 // at least 3 different primary types by day 300
 const C5_ROWS = Object.freeze({ seeds: '1-5', days: 300, types: 3 });
+// C6.8 oracle (EMBERCROWN-CITY.md 12.7): the 2.2 targets with pacts live (the 20-year realm runs: vassals.test.mjs, 50 seeds),
+// and the pacts soak: bot v4 with the diplomacy policy (colonybot.mjs makePactsBot) in realm holds, every hold keeps a pact
+// record and its NPC vassal rows, at most one site changes owner per 2 years (40 days a year) within 12 regions of the hold
+const C6_ROWS = Object.freeze({ seeds: '1-3', days: 120, near: 12, perYears: 2 });
 const CHECKS = [
   { name: 'Imports', starts: '0', file: 'tools/check-imports.mjs', args: ['--quiet'] },
   // (about 34 min alone since W6.2: the chains oracle plays bot v4 120 days; the 30 min default cut the row off)
@@ -280,6 +284,18 @@ const CHECKS = [
   { name: 'Old saves under CITYTYPE (legacy fixtures, C5.6)', starts: 'c5', file: 'tools/gate.mjs', args: ['--c5-saves'], timeout: 1800000 },
   { name: 'Phone UI (Character tab, C5.5)', starts: 'c5', file: 'tools/ui-phone.mjs', args: ['--flows=character', `--browser=${browser}`], browser: true },
   { name: `City types (bot v4 + city policy, seeds ${quick ? '1-3' : C5_ROWS.seeds} x ${quick ? 60 : C5_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c5', file: 'tools/gate.mjs', args: ['--c5-types', `--seeds=${quick ? '1-3' : C5_ROWS.seeds}`, `--days=${quick ? 60 : C5_ROWS.days}`, '--jobs=3'], bg: true, timeout: 9000000 },
+  // Stage C6 gate (EMBERCROWN-CITY.md 7, 12.7, C6.8): PACTS is on (js/game/core/flags.js): the Pacts tab, a live hold's pact
+  // record (colony/pacts.js pactsHour) and NPC vassal rows (realm/tick.js ensureVas). The C6 unit tests (pacts, war, vassals,
+  // expeditions, lore, diplomacy) run in the Unit tests row; here the flag, the 2.2 targets with pacts in the realm tick (50
+  // seeds x 20 years: vassalage made, liege and vassal never at war, <= 1 near owner change per 2 years, no take past 20 %),
+  // the old saves under PACTS (every legacy fixture continued 2 days, valid, a reload at +1 h keeps the hash), the pacts
+  // flows, and the pacts soak (bot v4 with the diplomacy policy in realm holds). C6.8 re-baselines the legacy hashes
+  // (baseline-c6.json): the continued realm fixtures now keep a pact record and NPC vassal rows.
+  { name: 'PACTS on (C6.8)', starts: 'c6', fn: () => flagRow('PACTS', 'pacts, war goals and score, vassals and independence, embassies, expeditions', 'A flips it in C6.8') },
+  { name: 'Pacts in the realm tick (2.2 targets, 50 seeds x 20 years, C6.4)', starts: 'c6', node: ['--test', 'tools/tests/vassals.test.mjs', 'tools/tests/realm-spread.test.mjs'] },
+  { name: 'Old saves under PACTS (legacy fixtures, C6.8)', starts: 'c6', file: 'tools/gate.mjs', args: ['--c6-saves', `--stage=${stage}`], timeout: 1800000 },
+  { name: 'Phone UI (Pacts, expeditions, C6.7)', starts: 'c6', file: 'tools/ui-phone.mjs', args: ['--flows=pacts', `--browser=${browser}`], browser: true },
+  { name: `Pacts soak (bot v4 + diplomacy policy, realm holds ${quick ? '1-2' : C6_ROWS.seeds} x ${quick ? 30 : C6_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c6', file: 'tools/gate.mjs', args: ['--c6-pacts', `--stage=${stage}`, `--seeds=${quick ? '1-2' : C6_ROWS.seeds}`, `--days=${quick ? 30 : C6_ROWS.days}`, '--jobs=3'], bg: true, timeout: 7200000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -432,6 +448,10 @@ const POLITY_OPEN = () => atLeast('c3');
 // C5.6 (the CITYTYPE re-baseline): from c5 the seeds keep a city record and play the city building policy (colonybot.mjs
 // makeCityBot with the seed's CITY_PLAN type), and every continued fixture gains its city record on load ('city' migration)
 const CITYTYPE_OPEN = () => atLeast('c5');
+// C6.8 (the PACTS re-baseline): from c6 the continued realm fixtures keep a pact record and NPC vassal rows (PACTS is a build
+// flag read by colony/pacts.js pactsGate, so the fixtures follow it at any stage); the bot seeds are realm-less holds, where
+// pacts are never live, so they play as in c5
+const PACTS_OPEN = () => atLeast('c6');
 const baselineFile = (st) => join(ROOT, 'tools/out', `baseline-${st}.json`);
 /** The latest baseline at or before this stage (a re-baselining step writes baseline-wN.json). */
 function latestBaseline() {
@@ -527,7 +547,7 @@ async function legacyMain() {
     tickP95Ms: { lastDayMax: Math.max(0, ...results.map((r) => r.tickP95 || 0)), worstDayMax: Math.max(0, ...results.map((r) => r.tickP95Worst || 0)), note: `seeds run ${jobs} at a time` },
   };
   let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
-  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
+  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
   const outF = resolve(ROOT, arg('out', 'tools/out/gate/legacy.json'));
   mkdirSync(dirname(outF), { recursive: true });
   writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
@@ -552,7 +572,7 @@ async function legacyMain() {
   }
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
-    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
+    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
     mkdirSync(dirname(baselineFile(stage)), { recursive: true });
     writeFileSync(baselineFile(stage), JSON.stringify(b, null, 1) + '\n');
     console.log(`legacy hashes: wrote tools/out/baseline-${stage}.json (${commit}; ${seeds.length} seeds x ${b.checkDays.length} checkpoints, ${Object.keys(b.fixtures).length} fixtures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -915,6 +935,110 @@ async function c5Saves() {
   console.log(`gate c5 old saves under CITYTYPE: ${bad.length ? `FAIL ${bad.length}` : `PASS ${lines.length} fixtures`}`);
   if (bad.length) process.exitCode = 1;
 }
+// ---- Stage C6 (EMBERCROWN-CITY.md 12.7, C6.8) ----------------------------------------------------------------------------
+// --c6-saves: every legacy fixture loaded as the game loads it since the flip, continued 2 days with PACTS on: state valid, a
+// reload at +1 h keeps the 2-day hash; a realm fixture (diplomacy live) gains its pact record, a realm-less one never does
+async function c6Saves() {
+  if (!globalThis.location) globalThis.location = { search: PEOPLES_URL };
+  await openW5();
+  await Promise.all([import('../js/game/core/sim.js'), import('../js/game/city/index.js'), import('../js/game/colony/trade.js'), import('../js/game/people/mood.js'), import('../js/game/city/laws.js')]);
+  const [{ loadBlob }, P, { runSubMigrations }] = await Promise.all([import('../js/game/save/colonysave.js'), import('../js/game/colony/pacts.js'), import('../js/game/core/state.js')]);
+  const bad = [], lines = [];
+  if (!P.pactsGate()) bad.push('PACTS is closed (js/game/core/flags.js)');
+  for (const n of W7_FIXTURES.concat(C2_FIXTURES, T_FIXTURES)) {
+    const f = join(ROOT, 'tools/fixtures', `${n}.ecsave`);
+    if (!existsSync(f)) { bad.push(`${n}: fixture missing`); continue; }
+    const b = new Uint8Array(readFileSync(f));
+    const s0 = await loadBlob(b);
+    runSubMigrations(s0);
+    if (P.pactRows(s0)) bad.push(`${n}: a pact record before any tick`);
+    const c = await continueFixture(b);
+    if (!c.checks.stateValidAtDay) bad.push(`${n}: state invalid at day 1: ${c.checks.errs.join('; ')}`);
+    if (!c.checks.reloadAtHourSameDay2Hash) bad.push(`${n}: a reload at +1 h changes the 2-day hash`);
+    lines.push(`${n}: realm ${c.realm}; day2 ${c.day2.hash}`);
+  }
+  for (const l of lines) console.log(`  ${l}`);
+  for (const l of bad) console.log(`FAIL ${l}`);
+  console.log(`gate c6 old saves under PACTS: ${bad.length ? `FAIL ${bad.length}` : `PASS ${lines.length} fixtures`}`);
+  if (bad.length) process.exitCode = 1;
+}
+// --c6-one=<wseed>: one realm hold (w6Pick, founded under the arrivals rules) in this process: bot v4 with the tavern,
+// politics, city and diplomacy policies; the pact counts, the NPC vassal rows, the owner changes within C6_ROWS.near regions
+// and the takes past the 20 % share, the save and reload
+async function c6One(wseed, days) {
+  if (!globalThis.location) globalThis.location = { search: PEOPLES_URL };
+  await openW5();
+  const p = await w6Pick(wseed);
+  if (!p) return { wseed, days, failed: 'no embarkable region with a caravan source' };
+  const [CB, P, { sitesNow }, { TICK }, { saveBlob, loadBlob }, { stateHash }] = await Promise.all([import('./colonybot.mjs'), import('../js/game/colony/pacts.js'),
+    import('../js/game/colony/factions.js'), import('../js/game/realm/tick.js'), import('../js/game/save/colonysave.js'), import('../js/game/core/state.js')]);
+  const tb = await CB.makeTavernBot(), pb = await CB.makePolityBot(), cb = await CB.makeCityBot({ target: null }), db = await CB.makePactsBot();
+  let prev = null, near = 0, shareFaults = 0, liveDay = null, vasMax = 0;
+  const onDay = (s, d) => {
+    const R = s.rt && s.rt.realm;
+    if (liveDay === null && P.pactRows(s)) liveDay = d;
+    if (s.realm && Array.isArray(s.realm.vas)) vasMax = Math.max(vasMax, s.realm.vas.length);
+    if (!R || !s.realm) return;
+    const now = sitesNow(s, R), all = now.filter((t) => t.civ !== null).length, by = new Map();
+    for (const t of now) if (t.civ !== null) by.set(t.civ, (by.get(t.civ) || 0) + 1);
+    if (prev) now.forEach((t, k) => {
+      if (t.civ === prev[k]) return;
+      if (Math.max(Math.abs(t.x - s.realm.rx), Math.abs(t.y - s.realm.ry)) <= C6_ROWS.near) near++;
+      if (t.civ !== null && t.civ !== R.tables.sites[k].civ && by.get(t.civ) * 100 > TICK.v2.sharePct * all + 100) shareFaults++;
+    });
+    prev = now.map((t) => t.civ);
+  };
+  const r = await CB.runBot4Realm({ wseed, rx: p.rx, ry: p.ry, days, record: true, arrivals: true, onDay, onTick: (s) => { tb.onTick(s); pb.onTick(s); cb.onTick(s); db.onTick(s); } });
+  const s = r.s, m = r.metrics;
+  const errors = m.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
+  let blobKB = null, reload = null;
+  try { const b = await saveBlob(s); blobKB = +(b.length / 1024).toFixed(1); const s2 = await loadBlob(b); reload = stateHash(s2) === stateHash(s) ? true : 'hash differs'; } catch (e) { reload = `error ${e.message}`; }
+  const X = db.X;
+  return { wseed, rx: p.rx, ry: p.ry, biome: p.biome, days, hash: r.hash, ms: r.ms, errors, blobKB, reload, alive: m.colonists.alive, total: m.colonists.total, fallen: s.colony.fallen === true,
+    tv: s.realm ? s.realm.tv || 1 : null, liveDay, vasMax, near, shareFaults, pacts: CB.pactCounts(s, P), bot: { peace: X.peace, yielded: X.yielded, fought: X.fought, vassals: X.vassals, proposed: X.proposed, failed: X.failed } };
+}
+async function c6Pacts() {
+  const span = (a) => { const [x, y] = a.split('-').map(Number); return y ? Array.from({ length: y - x + 1 }, (_, k) => x + k) : [x]; };
+  const seeds = span(arg('seeds', C6_ROWS.seeds)), days = +arg('days', String(C6_ROWS.days)), jobs = +arg('jobs', '3'), t0 = Date.now();
+  const results = new Array(seeds.length);
+  let next = 0;
+  const worker = async () => { while (next < seeds.length) { const k = next++; results[k] = await new Promise((res) => {
+    const ch = spawn(process.execPath, [...PEOPLES_ARGV(), fileURLToPath(import.meta.url), `--c6-one=${seeds[k]}`, `--days=${days}`, `--stage=${stage}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '', errt = ''; ch.stdout.on('data', (d) => { out += d; }); ch.stderr.on('data', (d) => { errt += d; });
+    ch.on('exit', (code) => { try { res(JSON.parse(out.trim().split('\n').pop())); } catch (_) { res({ wseed: seeds[k], days, failed: `exit ${code}: ${errt.slice(-400)}` }); } });
+  }); } };
+  await Promise.all(Array.from({ length: Math.min(jobs, seeds.length) }, worker));
+  const okr = results.filter((r) => !r.failed), bad = [], allow = Math.floor(days / (40 * C6_ROWS.perYears)) + 1;
+  for (const r of results) {
+    if (r.failed) { bad.push(`world ${r.wseed}: ${r.failed}`); continue; }
+    if (r.errors.length) bad.push(`world ${r.wseed}: ${r.errors.join('; ')}`);
+    if (r.reload !== true) bad.push(`world ${r.wseed}: save and reload ${r.reload}`);
+  }
+  const rows = [
+    { name: 'every hold keeps a pact record (pacts live)', ok: okr.length > 0 && okr.every((r) => r.liveDay !== null), detail: `first day ${okr.map((r) => r.liveDay ?? '-').join(', ')}; rows ${okr.map((r) => JSON.stringify(r.pacts.by)).join(' ')}` },
+    { name: 'every tv 2 hold keeps NPC vassal rows', ok: okr.every((r) => r.tv !== 2 || r.pacts.npcVassals !== null), detail: `tv ${okr.map((r) => r.tv).join(', ')}; rows at the end ${okr.map((r) => r.pacts.npcVassals ?? '-').join(', ')} (max ${okr.map((r) => r.vasMax).join(', ')})` },
+    { name: `<= 1 owner change per ${C6_ROWS.perYears} years within ${C6_ROWS.near} regions (${allow} in ${days} days)`, ok: okr.every((r) => r.near <= allow), detail: `near changes ${okr.map((r) => r.near).join(', ')}` },
+    { name: 'no take past 20 % of the living sites', ok: okr.every((r) => r.shareFaults === 0), detail: `faults ${okr.map((r) => r.shareFaults).join(', ')}` },
+    { name: 'runs clean, every save reloads to its hash', ok: !bad.length && okr.length === seeds.length, detail: bad.length ? `${bad.length} problems` : `${results.length} holds` },
+  ];
+  const pass = rows.every((x) => x.ok);
+  let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
+  console.log(`Stage C6 pacts soak: bot v4 + the diplomacy policy in ${seeds.length} realm holds x ${days} days (${commit})`);
+  for (const r of results) {
+    if (r.failed) { console.log(`  world ${r.wseed}: FAILED ${r.failed}`); continue; }
+    console.log(`  world ${r.wseed} ${r.rx},${r.ry} (${r.biome}): ${r.alive}/${r.total} alive${r.fallen ? ' FALLEN' : ''}, ${r.blobKB} KB; pacts from day ${r.liveDay ?? '-'} ${JSON.stringify(r.pacts.by)}, NPC vassals ${r.pacts.npcVassals ?? '-'}; bot ${JSON.stringify(r.bot)} [${(r.ms / 60000).toFixed(1)} min]`);
+  }
+  for (const x of rows) console.log(`  ${x.ok ? 'ok  ' : 'FAIL'} ${x.name}: ${x.detail}`);
+  for (const l of bad.slice(0, 12)) console.log(`    FAIL ${l}`);
+  const outF = resolve(ROOT, arg('out', 'tools/out/c6-pacts.json'));
+  mkdirSync(dirname(outF), { recursive: true });
+  writeFileSync(outF, JSON.stringify({ what: 'C6.8: the pacts soak (EMBERCROWN-CITY.md 12.7)', commit, date: new Date().toISOString().slice(0, 10), seeds, days, rows: C6_ROWS, checks: rows, pass, problems: bad, ms: Date.now() - t0, results }, null, 1) + '\n');
+  console.log(`gate c6 pacts soak [${seeds.length} holds x ${days} days, ${((Date.now() - t0) / 60000).toFixed(1)} min]: ${rows.filter((x) => x.ok).length}/${rows.length} rows hold - ${pass ? 'PASS' : 'FAIL'}`);
+  if (!pass) process.exitCode = 1;
+}
+if (arg('c6-one', null) !== null) { console.log(JSON.stringify(await c6One(+arg('c6-one', '1'), +arg('days', String(C6_ROWS.days))))); process.exit(0); }
+if (has('--c6-pacts')) { await c6Pacts(); process.exit(process.exitCode || 0); }
+if (has('--c6-saves')) { await c6Saves(); process.exit(process.exitCode || 0); }
 if (arg('c5-one', null) !== null) { console.log(JSON.stringify(await c5One(+arg('c5-one', '1'), +arg('days', String(C5_ROWS.days))))); process.exit(0); }
 if (has('--c5-types')) { await c5Types(); process.exit(process.exitCode || 0); }
 if (has('--c5-saves')) { await c5Saves(); process.exit(process.exitCode || 0); }
