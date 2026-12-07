@@ -18,7 +18,8 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'expedition', // City C6.5 (7.6)
   'declareFree', 'takeVassal', // City C6.4 (7.1, 7.4)
   'pact', // City C6.8
-  'goDistrict', 'depotSend']; // City C7.3, C7.4
+  'goDistrict', 'depotSend', // City C7.3, C7.4
+  'foundDistrict']; // City C7.5
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -83,6 +84,7 @@ const VALID = {
   arrivalSet: { key: 'sieges', on: false },
   goDistrict: { to: 2 },
   depotSend: { kinds: ['block', 'plank'] },
+  foundDistrict: { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 5]] },
   expedition: { kind: 'raid', site: 2, squad: 1 },
   declareFree: {},
   takeVassal: { civ: 3, beaten: true },
@@ -146,6 +148,7 @@ const INVALID = {
   pact: [{}, { civ: 2 }, { civ: 2, act: 'beg' }, { civ: 2, act: 'propose', pact: 'Bad Id' }, { civ: 2, act: 'terms', how: 'all' }],
   goDistrict: [{}, { to: 0 }, { to: 1.5 }],
   depotSend: [{}, { kinds: 'block' }, { kinds: ['Bad Kind'] }],
+  foundDistrict: [{}, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3], goods: [] }, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 0]] }],
 };
 
 test('every 13.3 command has a spec, and nothing else is a command', () => {
