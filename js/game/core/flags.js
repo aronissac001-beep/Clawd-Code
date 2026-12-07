@@ -110,3 +110,12 @@ export const DISTRICTS = true;
 // them), never this flag: a hold that has built a drive keeps it, whatever this says (G31). Old saves hold no drive parts,
 // so every bench keeps the old water wheel rule until the Works era opens (Crownhold tier or Town scale).
 export const POWER = true;
+
+// GEARWORK: the Gearwork era and automation (EMBERCROWN-CITY.md 8.2, 8.3, 8.5, Stage C9, H26, H31). Opens the gated rows of
+// js/data (gate: 'GEARWORK': the Gearwork era and its techs, ember-iron, gears and siege bolts, linkages, repeaters, counters,
+// water clocks, hoists, cart winches, boilers, screw pumps, siege engines and field works, the Star Bastion). On since C9.7
+// (the c9 gate, which re-baselined the legacy hashes to tools/out/baseline-c9.json); before it the era stayed dark
+// (research.js eraOpen). The sim reads what is saved (the techs bitset, the finished parts and links in s.bld), never this
+// flag: a hold that has built a machine keeps it, whatever this says (G31). Old saves hold no Gearwork parts, so nothing
+// changes for them until the era opens (City scale).
+export const GEARWORK = true;

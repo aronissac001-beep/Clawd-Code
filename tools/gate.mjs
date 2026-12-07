@@ -78,6 +78,13 @@ const C6_ROWS = Object.freeze({ seeds: '1-3', days: 120, near: 12, perYears: 2 }
 // The yard scene checks the policy itself: the same game to day yardAt, the three techs granted (the era opened by hand),
 // then a powered forge within yardDays
 const C8_ROWS = Object.freeze({ seed: 3, days: 250, yardSeed: 1, yardAt: 60, yardDays: 30 });   // yard on seed 1: seed 3 is the legacy run's collapse seed since c5 (2 alive at day 120)
+// C9.7 oracle (EMBERCROWN-CITY.md 11, 12.10): budgets hold with 1,000 power parts. The 10.4 hold (tools/fixtures/v6-c2-pop150.ecsave,
+// 150 people) gains `nets` drive lines on its top level (a windmill, an axle run, a gearbox, a hoist, a trip hammer: POWER_MAX
+// parts in all); oracle: the network rebuild (world/power.js markPowerDirty + powerNets, warm median of `reps`) < rebuildMs
+// (the 11 desktop gate; the phone budget is 1 ms), and one game day of ticks with the parts holds the 11 hard tick row
+// (mean < tickMean, p95 < tickP95, as C2_SOAK). The same day without the parts is played too: the difference is reported
+// (most of it is the per-building scans every 1,000 buildings cost, not the networks)
+const C9_ROWS = Object.freeze({ parts: 1000, nets: 10, reps: 200, rebuildMs: 0.4, budgetMs: 1, tickMean: 0.8, tickP95: 1.8, fixture: 'v6-c2-pop150' });   // tick rows = C2_SOAK's
 const CHECKS = [
   { name: 'Imports', starts: '0', file: 'tools/check-imports.mjs', args: ['--quiet'] },
   // (about 34 min alone since W6.2: the chains oracle plays bot v4 120 days; the 30 min default cut the row off)
@@ -322,6 +329,15 @@ const CHECKS = [
   { name: 'Phone UI (Power overlay, C8.7)', starts: 'c8', file: 'tools/ui-phone.mjs', args: ['--flows=overlays', `--browser=${browser}`], browser: true },
   { name: `Works yard (power policy, seed ${C8_ROWS.yardSeed}: techs granted at day ${C8_ROWS.yardAt}, a powered forge within ${C8_ROWS.yardDays} days)`, starts: 'c8', file: 'tools/gate.mjs', args: ['--c8-yard'], timeout: 3600000 },
   { name: `Powered forge (bot v4 + Crown and power policies, seed ${C8_ROWS.seed} x ${quick ? 60 : C8_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c8', file: 'tools/gate.mjs', args: ['--c8-power', `--days=${quick ? 60 : C8_ROWS.days}`], bg: true, timeout: 7200000 },
+  // Stage C9 gate (EMBERCROWN-CITY.md 8.2, 8.3, 8.5, 11, 12.10, C9.7): GEARWORK is on (js/game/core/flags.js): the Gearwork era, its
+  // techs, ember-iron, linkages and timers, hoists and cart winches, boilers and screw pump stacks, siege engines and field works.
+  // The C9 unit tests (gearwork-rows, mechanisms, hoist, carts, steam, fluids, siegeengines) run in the Unit tests row.
+  // Re-baseline: tools/out/baseline-c9.json (the legacy row from c9). Here the flag, the Gearwork art, the linkage flow and the
+  // 1,000-part power budget.
+  { name: 'GEARWORK on (C9.7)', starts: 'c9', fn: () => flagRow('GEARWORK', 'the Gearwork era: linkages and timers, hoists and cartways, steam and pump stacks, siege engines, field works, ember-iron', 'A flips it in C9.7') },
+  { name: 'Render (Gearwork art, C9.5)', starts: 'c9', file: 'tools/render-check.mjs', args: ['--scene=gearwork', `--browser=${browser}`], browser: true },
+  { name: 'Phone UI (linkage, C9.6)', starts: 'c9', file: 'tools/ui-phone.mjs', args: ['--flows=linkage', `--browser=${browser}`], browser: true },
+  { name: `Power budget (${C9_ROWS.parts} power parts in the ${C9_ROWS.fixture} hold: rebuild < ${C9_ROWS.rebuildMs} ms, tick mean < ${C9_ROWS.tickMean} ms, p95 < ${C9_ROWS.tickP95} ms)`, starts: 'c9', file: 'tools/gate.mjs', args: ['--c9-power'], timeout: 1800000 },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120
@@ -482,6 +498,9 @@ const PACTS_OPEN = () => atLeast('c6');
 // fixtures follow it at any stage; from c8 the Works rows are open (era, techs, drive parts, recipes). The legacy seeds never reach
 // the Crownhold tier or the Town scale in 120 days, so no Works tech is studied there; the power policy plays in the c8 rows only
 const POWER_OPEN = () => atLeast('c8');
+// C9.7 (the GEARWORK re-baseline): GEARWORK is a build flag read through the data registry like POWER; from c9 the Gearwork rows are
+// open (era, techs, ember-iron, gears, machines). The legacy seeds never reach the City scale, so no Gearwork tech is studied there
+const GEARWORK_OPEN = () => atLeast('c9');
 const baselineFile = (st) => join(ROOT, 'tools/out', `baseline-${st}.json`);
 /** The latest baseline at or before this stage (a re-baselining step writes baseline-wN.json). */
 function latestBaseline() {
@@ -577,7 +596,7 @@ async function legacyMain() {
     tickP95Ms: { lastDayMax: Math.max(0, ...results.map((r) => r.tickP95 || 0)), worstDayMax: Math.max(0, ...results.map((r) => r.tickP95Worst || 0)), note: `seeds run ${jobs} at a time` },
   };
   let commit = 'unknown'; try { commit = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); } catch (_) { /* no git */ }
-  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), power: POWER_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
+  const report = { what: `bot v4 (every Z3 system) on realm-less holds: state hashes at the checkpoint days, and the W0${atLeast('w7') ? ' and W7' : ''} fixtures continued 2 days`, commit, stage, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), power: POWER_OPEN(), gearwork: GEARWORK_OPEN(), date: new Date().toISOString().slice(0, 10), seeds, days, checkDays: CHECK_DAYS.filter((d) => d <= days), summary, fixtures, results, ms: Date.now() - t0 };
   const outF = resolve(ROOT, arg('out', 'tools/out/gate/legacy.json'));
   mkdirSync(dirname(outF), { recursive: true });
   writeFileSync(outF, JSON.stringify(report, null, 1) + '\n');
@@ -602,7 +621,7 @@ async function legacyMain() {
   }
   if (write) {
     if (bad.length) { console.log(`legacy hashes: FAIL not written: ${bad.join(' | ')}`); process.exitCode = 1; return; }
-    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), power: POWER_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
+    const b = { stage, commit, date: report.date, peoples2: atLeast('w4'), climate2: W5_OPEN(), air: W5_OPEN(), arrivals: ARRIVALS_OPEN(), polity: POLITY_OPEN(), citytype: CITYTYPE_OPEN(), pacts: PACTS_OPEN(), power: POWER_OPEN(), gearwork: GEARWORK_OPEN(), seeds, days, checkDays: report.checkDays, summary, bot: Object.fromEntries(results.map((r) => [r.seed, r.hashes])), fixtures: Object.fromEntries(Object.entries(fixtures).map(([n, f]) => [n, { day: f.day, day2: f.day2 }])) };
     mkdirSync(dirname(baselineFile(stage)), { recursive: true });
     writeFileSync(baselineFile(stage), JSON.stringify(b, null, 1) + '\n');
     console.log(`legacy hashes: wrote tools/out/baseline-${stage}.json (${commit}; ${seeds.length} seeds x ${b.checkDays.length} checkpoints, ${Object.keys(b.fixtures).length} fixtures) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -1120,6 +1139,58 @@ async function c8Yard() {
 }
 if (has('--c8-power')) { await c8Power(); process.exit(process.exitCode || 0); }
 if (has('--c8-yard')) { await c8Yard(); process.exit(process.exitCode || 0); }
+
+// ---- Stage C9 (EMBERCROWN-CITY.md 11, 12.10, C9.7) ------------------------------------------------------------------------
+// --c9-power: the 1,000-part power budget (C9_ROWS). Two copies of the 10.4 hold play the same game day, one with the drive
+// lines laid on its top level (finished parts, as a built hold has them), one without; the rebuild is timed on the copy with them.
+async function c9Lay(s, PW, refreshBuilding, newBuilding, Z) {
+  const per = Math.floor(C9_ROWS.parts / C9_ROWS.nets), ids = [];
+  const put = (def, x, y, rot = 0) => { const b = newBuilding(s.bld.length, def, x, y, rot, null, { z: Z, st: 'done' }); s.bld.push(b); refreshBuilding(s, b); ids.push(b.id); };
+  for (let n = 0; n < C9_ROWS.nets; n++) {
+    const y = 8 + n * 10, x0 = 8;
+    put('windmill', x0, y);                                   // the source (2 x 2 at x0..x0+1)
+    for (let k = 0; k < per - 4; k++) put('axle', x0 + 2 + k, y, 1);   // the run, rot 1 (east-west)
+    const xe = x0 + 2 + (per - 4);
+    put('gearbox', xe, y); put('hoist', xe + 1, y); put('triphammer', xe, y + 1);
+  }
+  PW.markPowerDirty(s);
+  return ids;
+}
+async function c9Power() {
+  const t00 = Date.now();
+  const [{ installSim }, { stateHash, checkState }, { tick }, { loadBlob }, { TICKS_PER_DAY }, PW, { refreshBuilding }, { newBuilding }, G] = await Promise.all([
+    import('../js/game/core/setup.js'), import('../js/game/core/state.js'), import('../js/game/core/sim.js'), import('../js/game/save/colonysave.js'),
+    import('../js/game/core/time.js'), import('../js/game/world/power.js'), import('../js/game/world/terrain.js'), import('../js/game/core/schema.js'), import('../js/game/core/grid.js')]);
+  installSim({ stage: '2' });
+  const bytes = new Uint8Array(readFileSync(join(ROOT, 'tools/fixtures', `${C9_ROWS.fixture}.ecsave`)));
+  const day = async (withParts) => {
+    const s = await loadBlob(bytes), Z = G.D - 1;
+    const ids = withParts ? await c9Lay(s, PW, refreshBuilding, newBuilding, Z) : [];
+    let rebuild = null, nets = [];
+    if (withParts) {
+      const t = [];
+      for (let k = 0; k < C9_ROWS.reps + 20; k++) { PW.markPowerDirty(s); const a = performance.now(); PW.powerNets(s); const m = performance.now() - a; if (k >= 20) t.push(m); }
+      t.sort((a, b) => a - b); rebuild = { median: +t[t.length >> 1].toFixed(4), p95: +t[Math.floor(t.length * 0.95)].toFixed(4), max: +t[t.length - 1].toFixed(4) };
+      nets = PW.powerNets(s).nets.map((n) => n.parts.length);
+    }
+    const end = s.tick + TICKS_PER_DAY, tt = [], errors = [];
+    try { while (s.tick < end) { const a = performance.now(); tick(s); tt.push(performance.now() - a); } } catch (e) { errors.push(String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); }
+    errors.push(...checkState(s).slice(0, 3));
+    tt.sort((a, b) => a - b);
+    const alive = ids.filter((id) => s.bld[id] && s.bld[id].st === 'done').length;
+    return { parts: ids.length, partsLeft: alive, nets, rebuild, tickMean: +(tt.reduce((a, b) => a + b, 0) / Math.max(1, tt.length)).toFixed(4), tickP95: +(tt[Math.floor(tt.length * 0.95)] || 0).toFixed(4), hash: stateHash(s), errors };
+  };
+  await day(false);   // warm the JIT
+  const without = await day(false), withP = await day(true);
+  const delta = +(withP.tickMean - without.tickMean).toFixed(4);
+  const ok = withP.parts === C9_ROWS.parts && withP.nets.length === C9_ROWS.nets && withP.rebuild.median < C9_ROWS.rebuildMs && withP.tickMean < C9_ROWS.tickMean && withP.tickP95 < C9_ROWS.tickP95 && !withP.errors.length && !without.errors.length;
+  const res = { rows: C9_ROWS, without, with: withP, tickDeltaMs: delta, ok, ms: Date.now() - t00 };
+  writeFileSync(join(ROOT, 'tools/out/c9-power.json'), JSON.stringify({ what: 'C9.7: budgets with 1,000 power parts (EMBERCROWN-CITY.md 11, 12.10)', date: new Date().toISOString().slice(0, 10), result: res }, null, 1) + '\n');
+  console.log(JSON.stringify(res));
+  console.log(`gate c9 power [${withP.parts} parts, ${withP.nets.length} networks, ${C9_ROWS.fixture}]: rebuild median ${withP.rebuild.median} ms (p95 ${withP.rebuild.p95}; desktop < ${C9_ROWS.rebuildMs}, budget ${C9_ROWS.budgetMs}), tick mean ${withP.tickMean} ms (< ${C9_ROWS.tickMean}; ${without.tickMean} without the parts, +${delta}), p95 ${withP.tickP95} ms (< ${C9_ROWS.tickP95}): ${ok ? 'PASS' : 'FAIL'}`);
+  if (!ok) process.exitCode = 1;
+}
+if (has('--c9-power')) { await c9Power(); process.exit(process.exitCode || 0); }
 if (has('--c4-saves')) { await c4Saves(); process.exit(process.exitCode || 0); }
 
 if (arg('w6-one', null) !== null) { console.log(JSON.stringify(await w6One(+arg('w6-one', '1'), +arg('days', String(W6_ROWS.days))))); process.exit(0); }
