@@ -11,7 +11,7 @@ import { all, structDef, hasFlag, def } from '../game/core/content.js';
 import { availableIn } from '../data/schema.js';
 import { costText } from '../game/tools/place.js';
 import { stampDefs } from '../game/tools/stamp.js';
-import { lockedWhy as researchLocked } from '../game/colony/research.js';
+import { lockedWhy as researchLocked, hasTech } from '../game/colony/research.js';
 import { defThumb } from './thumbs.js';
 import { t, list, t as $t } from './strings.js';
 
@@ -220,10 +220,11 @@ export const LEVEL_ORDERS = Object.freeze([
   { id: 'ramp', label: $t('architect.ramp'), icon: 'region', tool: { kind: 'vert', id: 'ramp' } },
   { id: 'channel', label: $t('architect.channel'), icon: 'pick', tool: { kind: 'vert', id: 'channel' } },
   { id: 'removestairs', label: $t('architect.removeStairs'), icon: 'minus', tool: { kind: 'vert', id: 'removestairs' } },
+  { id: 'blast', label: $t('architect.blast'), icon: 'minus', tool: { kind: 'vert', id: 'blast' } },
 ]);
 /** The Orders list for this colony: with levels, Stairs beside Mine (first row, both orientations), then Carve hall, Channel, Ramp, Remove stairs. */
-export const ordersFor = (deep) => (deep ? [ORDERS[0], LEVEL_ORDERS[0], ORDERS[1], LEVEL_ORDERS[2], LEVEL_ORDERS[1], LEVEL_ORDERS[3], ...ORDERS.slice(2)] : ORDERS);
-const ORDER_SUB = { stairs: $t('architect.tapAStairDown'), ramp: $t('architect.joinsALevelTo'), channel: $t('architect.opensAFloorTo'), removestairs: $t('architect.stairOrRampTo'), mine: $t('architect.dragOverRock'), carve: $t('architect.aHallWithIts'), chop: $t('architect.dragOverTrees'), harvest: $t('architect.ripeCropsAndWild'), haul: $t('architect.tapAStackCarried'),
+export const ordersFor = (deep, blast = false) => (deep ? [ORDERS[0], LEVEL_ORDERS[0], ORDERS[1], LEVEL_ORDERS[2], LEVEL_ORDERS[1], LEVEL_ORDERS[3], ...(blast ? [LEVEL_ORDERS[4]] : []), ...ORDERS.slice(2)] : ORDERS);
+const ORDER_SUB = { stairs: $t('architect.tapAStairDown'), ramp: $t('architect.joinsALevelTo'), channel: $t('architect.opensAFloorTo'), removestairs: $t('architect.stairOrRampTo'), blast: $t('architect.blastSub'), mine: $t('architect.dragOverRock'), carve: $t('architect.aHallWithIts'), chop: $t('architect.dragOverTrees'), harvest: $t('architect.ripeCropsAndWild'), haul: $t('architect.tapAStackCarried'),
   hunt: $t('architect.tapAnAnimalMeat'), tame: $t('architect.tapAnAnimalInto'), smooth: $t('architect.smoothStoneWallsAnd'), cancel: $t('architect.clearMarksAndPlans'),
   deconstruct: $t('architect.takeStructuresDown'), forbid: $t('architect.keepItemsUntouched') };
 const ORDER_LATER = { harvest: $t('architect.comesWithFarming'), hunt: $t('architect.comesWithAnimals'), tame: $t('architect.comesWithAnimals'), smooth: $t('architect.comesWithStoneworking') };
@@ -231,9 +232,9 @@ export function ordersPanel(el, ctx) {
   const grid = h('div.ec-grid');
   grid.append(h('p.ec-note.ec-span.ec-help-line', { text: $t('architect.ordersMarkWorkColonists') }));
   // Recent (4.4 tap budgets): the last Orders tool, with its settings (long-press Orders opens it too)
-  const rec = ctx.ui && ctx.ui.recentOrder ? ordersFor(!!ctx.deep).find((o) => o.tool && o.tool.kind === ctx.ui.recentOrder.kind && o.tool.id === ctx.ui.recentOrder.id) : null;
+  const rec = ctx.ui && ctx.ui.recentOrder ? ordersFor(!!ctx.deep, !!ctx.s && hasTech(ctx.s, 'blasting')).find((o) => o.tool && o.tool.kind === ctx.ui.recentOrder.kind && o.tool.id === ctx.ui.recentOrder.id) : null;
   if (rec) grid.append(card($t('architect.again', { label: rec.label }), rec.icon, { sub: $t('architect.theLastOrder'), act: 'order-recent', toast: ctx.toast, onPick: () => ctx.startTool(ctx.ui.recentOrder) }));
-  for (const o of ordersFor(!!ctx.deep)) {
+  for (const o of ordersFor(!!ctx.deep, !!ctx.s && hasTech(ctx.s, 'blasting'))) {
     const later = o.stage && !availableIn(o, STAGE) ? ORDER_LATER[o.id] || $t('architect.comesLater') : null;
     grid.append(card(o.label, o.icon, { sub: ORDER_SUB[o.id], locked: o.locked || later, act: 'order-' + o.id, toast: ctx.toast, onPick: () => ctx.startTool(o.tool) }));
   }

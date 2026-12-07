@@ -30,11 +30,19 @@
 // walkable voxel beside any changed voxel, or on a neighbouring stair that keeps a link, the highest level
 // first. Nobody is cut off: another colonist on a voxel that loses its stair steps off onto a walkable planar
 // neighbour first, and while one cannot (a closed shaft) the job waits.
+//
+// Blast (C8.4; EMBERCROWN-CITY.md 8.2 `blasting`, H28: powder digs, never a weapon; Mine work, mining skill): the mark
+// sits on the middle voxel of a 3 x 3 block on its level and needs the Blasting powder tech (dark while POWER is off,
+// so a legacy hold never holds one). A miner fetches one blast charge, sets it from a voxel on the ring two steps out
+// (never inside the block), and the charge breaks every rock voxel of the block that mining could take: each voxel
+// passes the same support rule as a Mine job (mineAllowed), in ascending voxel order, so a block under an unsupported
+// roof leaves its holding voxels standing. Deposits yield as mining does; plain rock shatters to nothing (no rng draw,
+// H29). Each blast tells the deep (know.js noteBlast, installed by setBlastNote: blasting x LOCAL.blastPer (20) in the 1.2 sum).
 
 import { W, H, PLANE, N, CLUSTERS, clusterOf, idx, tx, ty, tz, inB, ctrW, DX4, DY4, TER, TER_MINEABLE, TER_UP, TER_DOWN } from '../core/grid.js';
 import { TICKS_PER_MIN } from '../core/time.js';
 import {
-  digStair, digRamp, channel, buildFloor, setTerrain, canStair, canRamp, canChannel, removeStair, removeTarget, removeResult,
+  digStair, digRamp, channel, buildFloor, setTerrain, mineTile, canStair, canRamp, canChannel, removeStair, removeTarget, removeResult,
   passable, compOf, regionDist,
 } from '../world/terrain.js';
 import { mineAllowed } from '../world/support.js';
@@ -43,11 +51,21 @@ import { carried, freeCount } from './items.js';
 import { collect, standSpot, openTarget, sortedInsert, sortedRemove, reachableFrom, distTo } from './windex.js';
 import { capUnits } from './construct.js';
 import { colTile } from './reserve.js';
+import { all as allDefs } from '../colony/defs.js';
 
 /** Vertical designation kinds (the u8 in the saved list) and their command names. */
-export const VD = Object.freeze({ STAIR: 1, RAMP: 2, CHANNEL: 3, FLOOR: 4, BSTAIR: 5, REMOVE: 6 });
-export const VD_NAMES = Object.freeze({ stairs: VD.STAIR, ramp: VD.RAMP, channel: VD.CHANNEL, floor: VD.FLOOR, bstairs: VD.BSTAIR, removestairs: VD.REMOVE });
-const DUG = new Set([VD.STAIR, VD.RAMP, VD.CHANNEL, VD.REMOVE]);
+export const VD = Object.freeze({ STAIR: 1, RAMP: 2, CHANNEL: 3, FLOOR: 4, BSTAIR: 5, REMOVE: 6, BLAST: 7 });
+export const VD_NAMES = Object.freeze({ stairs: VD.STAIR, ramp: VD.RAMP, channel: VD.CHANNEL, floor: VD.FLOOR, bstairs: VD.BSTAIR, removestairs: VD.REMOVE, blast: VD.BLAST });
+const DUG = new Set([VD.STAIR, VD.RAMP, VD.CHANNEL, VD.REMOVE, VD.BLAST]);
+/** Blast (C8.4): the tech, the item a blast spends, the minutes to set a charge. */
+export const BLAST = Object.freeze({ tech: 'blasting', item: 'blastcharge', min: 20 });
+/** The tech's research bit is set (colony/research.js hasTech's first test; read here, as research.js imports the work
+ *  modules and a static import would make a cycle). */
+function blastKnown(s) {
+  const k = allDefs('tech').findIndex((t) => t.id === BLAST.tech);
+  const b = s.colony.techs;
+  return k >= 0 && !!b && k >> 3 < b.length && ((b[k >> 3] >> (k & 7)) & 1) === 1;
+}
 /** Work multipliers on the stone work of the voxel (2.3 table), percent (Remove: on the stone work of its material). */
 export const VD_WORK_PCT = Object.freeze({ [VD.STAIR]: 120, [VD.RAMP]: 120, [VD.CHANNEL]: 80, [VD.REMOVE]: 60 });
 /** Work of carving into an open floor (no rock to cut) and of a built floor or stair, game minutes. */
@@ -102,6 +120,15 @@ function joinStairs(s, i) {
   if (TER_UP[t] && i + PLANE < N && s.L.terrain[i + PLANE] === TER.STAIR_U) setTerrain(s, i + PLANE, TER.STAIR_UD);
   if (TER_DOWN[t] && i >= PLANE && s.L.terrain[i - PLANE] === TER.STAIR_D) setTerrain(s, i - PLANE, TER.STAIR_UD);
 }
+/** The voxels of the 3 x 3 blast block around i on its level (in bounds), ascending. */
+export function blastCells(s, i) {
+  const x = tx(i), y = ty(i), z = tz(i), out = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inB(x + dx, y + dy, z)) out.push(idx(x + dx, y + dy, z));
+  return out;
+}
+const blastRock = (s, j) => TER_MINEABLE[s.L.terrain[j]] && !(s.L.fluid && s.L.fluid[j]);
+/** The voxels a blast at i breaks now: rock that the support rule lets go (mineAllowed), checked in order as each goes. */
+export function blastable(s, i) { return blastCells(s, i).filter((j) => blastRock(s, j) && mineAllowed(s, j)); }
 /** Can kind still be done at voxel i (the terrain allows it)? */
 export function vdigFits(s, i, kind) {
   const t = s.L.terrain[i];
@@ -112,6 +139,7 @@ export function vdigFits(s, i, kind) {
     case VD.FLOOR: return t === TER.AIR;
     case VD.BSTAIR: return t === TER.AIR || (canStair(s, i) && !TER_MINEABLE[t]);
     case VD.REMOVE: return removeTarget(s, i) === i;
+    case VD.BLAST: return blastCells(s, i).some((j) => blastRock(s, j));
     default: return false;
   }
 }
@@ -132,6 +160,7 @@ export function designateVertical(s, c) {
   const r = c.rect, z0 = r.z | 0;
   const x0 = Math.min(r.x0, r.x1), x1 = Math.max(r.x0, r.x1), y0 = Math.min(r.y0, r.y1), y1 = Math.max(r.y0, r.y1);
   if (!inB(x0, y0, z0) || !inB(x1, y1, z0)) return { ok: false, reason: 'off the map' };
+  if (kind === VD.BLAST) return designateBlast(s, c, x0, y0, x1, y1, z0);
   const up = c.dir === 'up';
   const levels = kind === VD.STAIR || kind === VD.BSTAIR ? Math.max(2, c.levels | 0 || 2) : kind === VD.CHANNEL ? Math.max(1, c.levels | 0 || 1) : 1;
   let n = 0;
@@ -164,6 +193,22 @@ export function designateVertical(s, c) {
   if (!n) return { ok: false, reason: kind === VD.REMOVE && c.add ? 'no stair or ramp to remove there' : c.add ? `nothing to ${c.kind} there` : 'nothing to remove' };
   return { ok: true, n };
 }
+/** Blast marks (C8.4): a tap marks the block around it; a drag marks blocks on a 3-step lattice from its corner. */
+function designateBlast(s, c, x0, y0, x1, y1, z) {
+  if (c.add && !blastKnown(s)) return { ok: false, reason: 'needs Blasting powder' };
+  const xs = [], ys = [];
+  if (x0 === x1) xs.push(x0); else for (let x = x0 + 1; x - 1 <= x1; x += 3) xs.push(Math.min(x, x1));
+  if (y0 === y1) ys.push(y0); else for (let y = y0 + 1; y - 1 <= y1; y += 3) ys.push(Math.min(y, y1));
+  let n = 0;
+  for (const y of ys) for (const x of xs) {
+    const i = idx(x, y, z);
+    if (!c.add) { if (vdigAt(s, i) === VD.BLAST && setVdig(s, i, 0)) n++; continue; }
+    if (vdigAt(s, i) || !vdigFits(s, i, VD.BLAST)) continue;
+    if (setVdig(s, i, VD.BLAST)) n++;
+  }
+  if (!n) return { ok: false, reason: c.add ? 'no rock to blast there' : 'nothing to remove' };
+  return { ok: true, n };
+}
 /** Cancel (cancelRect) of vertical kinds on the rect's level, or on every level with allLevels. */
 export function cancelVertical(s, rect, kinds, allLevels = false) {
   const want = new Set(kinds.map((k) => VD_NAMES[k]).filter(Boolean));
@@ -182,11 +227,15 @@ export function cancelVertical(s, rect, kinds, allLevels = false) {
 
 // ---- Work amounts ------------------------------------------------------------------------------------------
 let mineTicksFn = null;
+/** threat/know.js installs its noteBlast (deep noise, 1.2; a static import would make a cycle through the work modules). */
+let blastNoteFn = null;
+export function setBlastNote(fn) { blastNoteFn = fn; }
 /** givers/mine.js installs its stone-work function (avoids an import cycle). */
 export function setMineTicks(fn) { mineTicksFn = fn; }
 /** Ticks of work for kind at voxel i at speed 1.0. */
 export function vdigTicks(s, i, kind) {
   if (kind === VD.FLOOR || kind === VD.BSTAIR) return VD_BUILD_MIN * TICKS_PER_MIN;
+  if (kind === VD.BLAST) return BLAST.min * TICKS_PER_MIN;
   if (kind === VD.REMOVE) return Math.max(1, Math.floor(((mineTicksFn ? mineTicksFn(s, i) : VD_FLOOR_MIN * TICKS_PER_MIN) * VD_WORK_PCT[kind]) / 100));
   let j = i;
   if (kind === VD.CHANNEL && i >= PLANE && TER_MINEABLE[s.L.terrain[i - PLANE]]) j = i - PLANE;   // the rock below is cut into a ramp
@@ -247,11 +296,47 @@ function removeTargetFor(s, col, i) {
   return { key: keyTile(i), i, kind: VD.REMOVE, stand: st.i, d: st.d };
 }
 
+/** The blaster's spot: a walkable voxel on the ring two steps out from the block's middle (never inside it), nearest. */
+function blastStand(s, col, i) {
+  const from = colTile(col), comp = compOf(s, from, 0);
+  if (!comp) return { i: -1, d: Infinity };
+  const x = tx(i), y = ty(i), z = tz(i);
+  let best = -1, bd = Infinity;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || !inB(x + dx, y + dy, z)) continue;
+    const j = idx(x + dx, y + dy, z);
+    if (!passable(s, j, 0) || compOf(s, j, 0) !== comp) continue;
+    const d = regionDist(s, from, j, 0);
+    if (d < bd || (d === bd && j < best)) { bd = d; best = j; }
+  }
+  return { i: best, d: bd };
+}
+/** A blast charge col can fetch: nearest by region distance, lowest id on a tie. */
+function chargeFor(s, col) {
+  const a = s.rt.idx.items[BLAST.item];
+  if (!a) return null;
+  let best = null, bd = Infinity;
+  for (const id of a) {
+    const it = s.items[id];
+    if (!it || it.f || freeCount(s, id, col.id) <= 0) continue;
+    const ti = idx(it.x, it.y, it.z | 0);
+    if (!reachableFrom(s, col, ti)) continue;
+    const d = distTo(s, col, ti);
+    if (d < bd || (d === bd && best && id < best.id)) { bd = d; best = it; }
+  }
+  return best;
+}
+
 /** A vertical work target at voxel i for col, or null. dug: the Mine giver's kinds, else the Build giver's. */
 function target(s, col, i, dug) {
   const kind = vdigAt(s, i);
   if (!kind || DUG.has(kind) !== dug) return null;
   if (kind === VD.REMOVE) return vdigFits(s, i, kind) ? removeTargetFor(s, col, i) : null;
+  if (kind === VD.BLAST) {
+    if (!vdigFits(s, i, kind) || !openTarget(s, col, keyTile(i))) return null;
+    const st = blastStand(s, col, i);
+    return st.i < 0 ? null : { key: keyTile(i), i, kind, stand: st.i, d: st.d };
+  }
   if (!vdigFits(s, i, kind)) {
     if (kind === VD.CHANNEL && TER_MINEABLE[s.L.terrain[i]]) return null;   // waits for the channel above to cut it into a ramp
     return null;
@@ -283,11 +368,23 @@ export const VDIG_GIVER = Object.freeze({
   valid(s, col, t) {
     const r = target(s, col, t.i, true);
     if (!r) return false;
+    if (r.kind === VD.BLAST) {
+      if (!blastable(s, t.i).length) return false;                     // every rock voxel would bring a roof down
+      const it = chargeFor(s, col);
+      if (!it) return false;
+      t.mat = it.id;
+      return capUnits(col, it.k) >= 1;
+    }
     if (r.kind === VD.REMOVE) return lostOf(removeResult(s, t.i)).every((v) => mineAllowed(s, v));   // no cave-in (safe mining rule)
     return !TER_MINEABLE[s.L.terrain[r.kind === VD.CHANNEL && TER_MINEABLE[s.L.terrain[t.i - PLANE]] ? t.i - PLANE : t.i]] || mineAllowed(s, t.i);
   },
   make(s, col, t) {
     const key = keyTile(t.i);
+    if (t.kind === VD.BLAST) {
+      const it = s.items[t.mat];
+      const toils = [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, 1), T.carry(t.stand), T.work(vdigTicks(s, t.i, t.kind), { sk: 'mining', fx: 'vblast', key })];
+      return { job: makeJob('vblast', key, toils), claims: [[key, 0], [keyItem(it.id), 1]] };
+    }
     return { job: makeJob('vdig', key, [T.goto(t.stand), T.work(vdigTicks(s, t.i, t.kind), { sk: 'mining', fx: 'vdig', key })]), claims: [[key, 0]] };
   },
   keyOf: (t) => t.key,
@@ -359,6 +456,27 @@ registerEffect('vdig', (s, col, job) => {
   if (!r) return undefined;
   setVdig(s, i, 0);
   if (!r.floor && !r.rubble && yieldFn) yieldFn(s, col, r, i);
+  return undefined;
+});
+registerEffect('vblast', (s, col, job) => {
+  const i = keyId(job.target), b = carried(col);
+  if (vdigAt(s, i) !== VD.BLAST) return undefined;
+  if (!vdigFits(s, i, VD.BLAST)) { setVdig(s, i, 0); return undefined; }
+  if (!b || b.k !== BLAST.item || b.n < 1) return END.TARGET_GONE;
+  // the support rule, voxel by voxel in ascending order: each one checked as the ones before it have gone
+  let n = 0;
+  for (const j of blastCells(s, i)) {
+    if (!blastRock(s, j) || !mineAllowed(s, j)) continue;
+    const r = mineTile(s, j, col.id);
+    if (!r) continue;
+    n++;
+    if (r.ore && !r.rubble && yieldFn) yieldFn(s, col, r, j);      // a deposit yields as mining; plain rock shatters (no rng)
+  }
+  if (!n) return END.TARGET_GONE;                                   // the roof holds it all: wait for a support
+  b.n -= 1;
+  if (b.n <= 0) job.carry = null;
+  setVdig(s, i, 0);
+  if (blastNoteFn) blastNoteFn(s, 1);
   return undefined;
 });
 registerEffect('vbuild', (s, col, job) => {

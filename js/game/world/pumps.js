@@ -7,7 +7,10 @@
 //   activations: far inside the 2,048-per-step budget of 6.2. Water only: ember is never pumped.
 //     worked    a colonist with Haul enabled mans it (work/givers/pump.js), one stroke per PUMP.stroke ticks;
 //     driven    a finished water wheel within PUMP.powerR tiles on the same level turns it on its own (the
-//               cheap "screw pump"): the 'pumps' system strokes it every PUMP.stroke ticks;
+//               cheap "screw pump"): the 'pumps' system strokes it every PUMP.stroke ticks. C8.2 (EMBERCROWN-CITY.md
+//               8.4): a pump in a power network (world/power.js) is driven by the network instead, one stroke every
+//               pumpPeriod ticks (PUMP.stroke at a full share, slower pro rata when the network is overloaded, never at
+//               share 0); a pump outside every network keeps the wheel rule above (old saves have no network);
 //     stopped   a lever holds it LOCKED (a pump is lockable: it links to a lever like a gate). Closed or
 //               open, it runs.
 //   pumpState(s, b) -> 'ok' | 'unbuilt' | 'stopped' | 'dry' | 'blocked' | 'full' (the peek card's line).
@@ -25,6 +28,7 @@ import { FL, setFluid } from './pass.js';
 import { structDef, hasFlag } from './defs.js';
 import { activate, fluidBlocked } from './fluids.js';
 import { worldRec, getKey } from './worldrec.js';
+import { powerShare, powerNets, installPower } from './power.js';
 
 const LOCKED = 2;   // mechanisms.GATE.LOCKED (read from the saved mech record; no import cycle)
 const mechState = (s, id) => { const w = worldRec(s), e = w && w.mech ? getKey(w.mech, id) : null; return e ? e[1] : 0; };
@@ -42,11 +46,19 @@ export function pumpOutlet(b) {
   const r = (b.rot | 0) & 3, x = b.x + DX4[r], y = b.y + DY4[r];
   return x < 0 || y < 0 || x >= W || y >= H ? -1 : idx(x, y, b.z | 0);
 }
-/** A finished water wheel within PUMP.powerR on the pump's level drives it. */
-export function pumpDriven(s, b) {
+/** The old rule: a finished water wheel within PUMP.powerR on the pump's level drives it. */
+export function wheelDriven(s, b) {
   for (const o of s.bld) if (o && o.def === 'waterwheel' && o.st === 'done' && (o.z | 0) === (b.z | 0) && cheb(o, b) <= PUMP.powerR) return true;
   return false;
 }
+/** Ticks between driven strokes: PUMP.stroke at share 100, PUMP.stroke x 100 / share below it, 0 when not driven. */
+export function pumpPeriod(s, b) {
+  const sh = powerShare(s, b);
+  if (sh < 0) return wheelDriven(s, b) ? PUMP.stroke : 0;
+  return sh > 0 ? Math.ceil((PUMP.stroke * 100) / sh) : 0;
+}
+/** The pump turns on its own: its network gives it power, or (outside every network) a water wheel stands near. */
+export const pumpDriven = (s, b) => pumpPeriod(s, b) > 0;
 /** Why a pump would or would not stroke now. */
 export function pumpState(s, b) {
   if (!isPump(b) || b.st !== 'done') return 'unbuilt';
@@ -72,8 +84,14 @@ export function pumpStroke(s, b) {
 }
 /** Water wheel driven pumps stroke on their own every PUMP.stroke ticks (bld order). */
 export function pumpSystem(s) {
-  if (D <= 1 || !s.L.fluid || s.tick % PUMP.stroke !== 0) return;
-  for (const b of s.bld) if (isPump(b) && b.st === 'done' && pumpDriven(s, b)) pumpStroke(s, b);
+  if (D <= 1 || !s.L.fluid) return;
+  const on = s.tick % PUMP.stroke === 0;
+  if (!on && !powerNets(s).nets.length) return;   // no network: the old cadence only (old saves cost what they did)
+  for (const b of s.bld) {
+    if (!isPump(b) || b.st !== 'done') continue;
+    const p = pumpPeriod(s, b);
+    if (p > 0 && s.tick % p === 0) pumpStroke(s, b);
+  }
 }
 
 /** A well has water: on the surface always; below it, water in its voxel or the one under it. */
@@ -97,5 +115,6 @@ export function wellNear(s, i) {
 }
 
 export function installPumps() {
+  installPower();
   if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'pumps')) registerSystem('mechanisms', 'pumps', pumpSystem, 25);
 }

@@ -34,6 +34,7 @@ import { itemDef, getItem } from '../work/items.js';
 import { structDef } from '../world/defs.js';
 import { def } from './defs.js';
 import { DATA } from '../../data/renown.js';
+import { newsFamePct } from './research.js';
 
 export const DOMAINS = Object.freeze(DATA.renown.map((d) => d.id));
 const ROW = Object.freeze(Object.fromEntries(DATA.renown.map((d) => [d.id, d])));
@@ -72,7 +73,7 @@ function mandSnapshot(s) { try { const m = mandateRenown(s); return DOMAINS.map(
 export function addRenown(s, domain, n) {
   const k = D[domain];
   if (k === undefined || !(n > 0)) return;
-  ensureRenown(s).acc[k] += n | 0;
+  const f = newsFamePct(s); ensureRenown(s).acc[k] += f ? Math.floor((n * (100 + f)) / 100) : n | 0;   // City C8.5: broadsheets
 }
 
 /** The events tap (ledger onTap): fn(s, e, kind). */

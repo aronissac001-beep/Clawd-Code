@@ -52,6 +52,7 @@ import { planBeasts } from './beasts/index.js';
 import { GUEST } from '../../data/arrivals.js';
 import { TIERS } from '../../data/tavern.js';
 import { reportedTier } from './know.js';
+import { spyglassRegions } from '../colony/research.js';
 import { PACT_INDEX } from '../../data/realm/pacts.js';
 import { COMMANDS, registerApplier, ARRIVAL_SWITCHES } from '../core/commands.js';
 import { def as defRow } from '../colony/defs.js';
@@ -219,7 +220,7 @@ function watchPosts(s, side) {
 /** The watch radius in regions for a host from `side` whose road passes `allies` allied civs (WATCH). */
 export function watchRadius(s, side, allies = 0, o = {}) {
   const p = watchPosts(s, side);
-  const r = WATCH.base + WATCH.perTower * p.towers + (p.beacon ? WATCH.beacon : 0) + WATCH.perAlly * allies
+  const r = WATCH.base + WATCH.perTower * p.towers + (p.towers > 0 ? spyglassRegions(s) : 0) + (p.beacon ? WATCH.beacon : 0) + WATCH.perAlly * allies
     + (o.stronghold ? WATCH.stronghold : 0) + Math.max(o.bulwark ? WATCH.bulwark : 0, cityMod(s, 'warnRegions'));   // C5.3b: a Bulwark +1
   return Math.min(WATCH.max, r);
 }

@@ -19,8 +19,8 @@
 //     level's tier and tech must be reached (E's upgrade gate).
 
 import { getBit, setBit } from '../core/grid.js';
-import { TECH_BYTES } from '../core/schema.js';
-import { TICKS_PER_HOUR } from '../core/time.js';
+import { TECH_BYTES, SKILL_IDS } from '../core/schema.js';
+import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../core/time.js';
 import { registerApplier } from '../core/commands.js';
 import { BUS } from '../core/bus.js';
 import { emit } from '../core/events.js';
@@ -32,6 +32,11 @@ import { setRecipeGate } from '../work/bills.js';
 import { cityMod } from '../city/citytype.js';
 import { hash32 } from '../core/rand.js';
 import { scaleIdx, SCALE_IDS } from '../city/scale.js';
+import { hallsOf } from './visitors.js';
+import { roomTiers } from '../world/defs.js';
+import { lifeStage } from '../people/family.js';
+import { awardXp, bindClockHook } from '../people/skills.js';
+import { forEachItem } from '../work/items.js';
 
 export const techIndex = (id) => all('tech').findIndex((t) => t.id === id);
 const bitOf = (s, id) => { const i = techIndex(id); return i >= 0 && i < TECH_BYTES * 8 && getBit(s.colony.techs, i) === 1; };
@@ -124,7 +129,7 @@ export function learn(s, id) {
  * +20 %). The fraction is a hash roll on (seed, tick, pts), so it averages exactly; `pts` unchanged with no type.
  */
 export function cityLore(s, pts) {
-  const p = pts > 0 ? cityMod(s, 'researchPct') : 0;
+  const p = pts > 0 ? cityMod(s, 'researchPct') + libraryPct(s) : 0;
   if (!p) return pts;
   const t100 = pts * p;
   return pts + Math.floor(t100 / 100) + ((hash32(s.seed >>> 0, s.tick, pts, 'lore') % 100) < (t100 % 100) ? 1 : 0);
@@ -174,6 +179,73 @@ export function discover(s, eventName, kind = null) {
 export function researchSystem(s) {
   if (s.tick % TICKS_PER_HOUR !== 0) return;
   for (const t of all('tech')) if (costOf(s, t) === 0 && !bitOf(s, t.id) && eraOpen(s, t.era)) learn(s, t.id);
+  if (s.tick % TICKS_PER_DAY === WORKS_FX.schoolHour * TICKS_PER_HOUR) schoolDay(s);
+}
+
+// ---- C8.5 (EMBERCROWN-CITY.md 8.2): the Works effects of Lenses, Printing, Broadsheets and Brass ----------------------
+// Every effect reads hasTech, and a Works tech is never known while POWER is dark (eraOpen), so with the flag off nothing
+// here changes a hash (the legacy-hash rule). The numbers are the rows' own text (js/data/research.js, structures):
+//   Printing     research +10 % per library tier: each library hall (visitors.js hallsOf) counts its room tier from
+//                Plain (Plain 1, Decent 2, Fine 3, ...), summed and capped at libMaxPct; the school: once a day every
+//                child of the hold (up to schoolSeats a finished school, lowest id first) studies schoolTicks of work in
+//                a skill drawn by hash32(seed, 'school', day, id).
+//   Broadsheets  unrest -10 % in a news board's reach (city/unrest.js newsCalm); the hold's fame +famePct (newsFamePct,
+//                read by renown.js).
+//   Lenses       a spyglass in stock: every manned tower's watch one region further (spyglassRegions, read by
+//                threat/arrivals.js watchRadius); the lens lantern's light is its row (world/light.js reads `light`).
+//   Brass        a finished clock tower: work speed +schedulePct in the work hours (people/skills.js), and the alarm
+//                (muster, shelter) carries alarmTiles further (people/draft.js) (clockTower).
+// The hooks other owners read are pure functions of saved state; nothing new is saved.
+export const WORKS_FX = Object.freeze({
+  libPct: 10, libMaxPct: 50, schoolHour: 9, schoolSeats: 12, schoolTicks: 120,
+  newsPct: 10, famePct: 25, spyglassRegions: 1, schedulePct: 5, alarmTiles: 16,
+});
+const LIB_MEMO = new WeakMap();
+/** Printing: the research bonus (percent) of the hold's library halls, 0 without the tech. Memoised per tick. */
+export function libraryPct(s) {
+  if (!s || !s.colony || !hasTech(s, 'printing')) return 0;
+  const m = LIB_MEMO.get(s);
+  if (m && m.tick === s.tick) return m.pct;
+  const tiers = roomTiers().map((t) => t.id), plain = Math.max(0, tiers.indexOf('plain'));
+  let steps = 0;
+  for (const h of hallsOf(s)) if (h.id === 'library') steps += Math.max(1, tiers.indexOf(h.tier) - plain + 1);
+  const pct = Math.min(WORKS_FX.libMaxPct, steps * WORKS_FX.libPct);
+  LIB_MEMO.set(s, { tick: s.tick, pct });
+  return pct;
+}
+const doneOf = (s, id) => s.bld.filter((b) => b && b.def === id && b.st === 'done');
+/** Printing: the children who study at a school today, lowest id first (none without the tech or a finished school). */
+export function pupilsOf(s) {
+  if (!hasTech(s, 'printing')) return [];
+  const seats = doneOf(s, 'school').length * WORKS_FX.schoolSeats;
+  if (!seats) return [];
+  return s.col.filter((c) => c && !c.hp.dead && !c.gone && lifeStage(c) === 'child').sort((a, b) => a.id - b.id).slice(0, seats);
+}
+/** The school's daily lesson (researchSystem, once a day): returns how many children studied. */
+export function schoolDay(s) {
+  const kids = pupilsOf(s), day = Math.floor(s.tick / TICKS_PER_DAY);
+  for (const c of kids) awardXp(s, c, SKILL_IDS[hash32(s.seed >>> 0, 'school', day, c.id) % SKILL_IDS.length], WORKS_FX.schoolTicks);
+  return kids.length;
+}
+/** Broadsheets: fame gain percent bonus (0 without the tech or a finished news board). */
+export const newsFamePct = (s) => (hasTech(s, 'broadsheets') && doneOf(s, 'newsboard').length ? WORKS_FX.famePct : 0);
+/** Lenses: extra watch regions for manned towers (a spyglass kept in stock), else 0. */
+export function spyglassRegions(s) {
+  if (!hasTech(s, 'lenses')) return 0;
+  let n = 0;
+  forEachItem(s, (it) => { if (it.k === 'spyglass') n += it.n; });
+  return n > 0 ? WORKS_FX.spyglassRegions : 0;
+}
+const CLOCK_OFF = Object.freeze({ schedulePct: 0, alarmTiles: 0 }), CLOCK_ON = Object.freeze({ schedulePct: WORKS_FX.schedulePct, alarmTiles: WORKS_FX.alarmTiles });
+const CLOCK_MEMO = new WeakMap();
+/** Brass: a finished clock tower's { schedulePct, alarmTiles }, or zeros. Memoised per tick (read per worker by skills.js). */
+export function clockTower(s) {
+  if (!hasTech(s, 'brass')) return CLOCK_OFF;
+  const m = CLOCK_MEMO.get(s);
+  if (m && m.tick === s.tick && m.n === s.bld.length) return m.v;
+  const v = s.bld.some((b) => b && b.def === 'clocktower' && b.st === 'done') ? CLOCK_ON : CLOCK_OFF;
+  CLOCK_MEMO.set(s, { tick: s.tick, n: s.bld.length, v });
+  return v;
 }
 
 export function installResearchCommands() {
@@ -210,3 +282,6 @@ export function uninstallResearchGates() {
   offTap(discTap); setUpgradeGate(null); setRecipeGate(null); gatesOn = false;
 }
 export const researchGatesOn = () => gatesOn;
+
+// City C8.5: the clock tower's schedule bonus reaches workSpeed through a hook (people/skills.js).
+bindClockHook((s) => clockTower(s).schedulePct);

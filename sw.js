@@ -376,6 +376,7 @@ const FILES = [
   './js/game/world/mechanisms.js',
   './js/game/world/pass.js',
   './js/game/world/plants.js',
+  './js/game/world/power.js',
   './js/game/world/pumps.js',
   './js/game/world/regiongraph.js',
   './js/game/world/regions.js',
