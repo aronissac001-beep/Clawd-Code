@@ -108,11 +108,11 @@ test('the record round-trips byte-identical at every size (deflate and RLE); siz
 
 test('IndexedDB version 3: a version 2 database gains the realm store and keeps slots, cards and pristine records', async () => {
   idb._dbs.set('ec2', { version: 2, stores: new Map([['slots', new Map([['old:a', { bytes: new Uint8Array([1, 2]), tick: 5 }]])], ['meta', new Map([['old', { id: 'old', name: 'Old' }]])], ['pristine', new Map([['old', { bytes: new Uint8Array([7]) }]])]]) });
-  assert.equal(DB_VERSION, 3); assert.deepEqual([...STORES], ['slots', 'meta', 'pristine', 'realm']);
+  assert.ok(DB_VERSION >= 3); assert.deepEqual([...STORES].slice(0, 4), ['slots', 'meta', 'pristine', 'realm']);
   assert.deepEqual((await idbGet('slots', 'old:a')).bytes, new Uint8Array([1, 2]));
   assert.equal((await idbGet('meta', 'old')).name, 'Old');
   assert.deepEqual((await idbGet('pristine', 'old')).bytes, new Uint8Array([7]));
-  assert.equal(idb._dbs.get('ec2').version, 3);
+  assert.equal(idb._dbs.get('ec2').version, DB_VERSION);
   assert.ok(idb._dbs.get('ec2').stores.has('realm'));
 });
 

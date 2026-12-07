@@ -65,3 +65,16 @@ export const REALM_TEXT = Object.freeze({
   unverified: 'The world record could not be verified.',
   inUse: (names) => `This world is the home of ${names.join(', ')}. Deleting it removes their world record.`,
 });
+
+/**
+ * The city record's player text (EMBERCROWN-CITY.md 4.2, 10.2, step C7.1): the store's errors, the import of a city
+ * file (one slot for the whole city, H13) and the export card's line.
+ */
+export const CITY_TEXT = Object.freeze({
+  damaged: 'This city record is damaged.',
+  newer: 'This city was saved by a newer version of the game.',
+  unverified: 'The city record could not be verified.',
+  missing: "This city's record is missing. Import a backup file to restore it.",
+  bundleDamaged: 'This city file is damaged (a district is missing).',
+  exportLine: (n) => `The whole city goes into one file: ${n} district${n === 1 ? '' : 's'}.`,
+});

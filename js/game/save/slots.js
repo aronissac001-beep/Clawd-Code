@@ -63,10 +63,28 @@
 // world index (`meta` world:<wid>, never listed as a colony); deleteColony takes the hold out of its world row.
 // A missing record never refuses a hold: the blob is written or exported without it.
 //   embedRealm(bytes, rec)         -> bytes            an EC3 blob with the record embedded (flags bit 1)
+// Stage C7 step C7.1 (EMBERCROWN-CITY.md 4.2, 10.2, H13): a city is one hold. Each district keeps its own slot id
+// (a, b, dawn, pristine, like any hold) and a card with `city` (u32 city id) and `district` (u16); the record lives
+// in the store `city` (save/citystore.js). MAX_COLONIES counts cities: a single hold and a city of six districts
+// each take one place.
+//   listColonies()                 -> one card per city (its newest district, the one Continue opens) and per hold
+//   listCards()                    -> every card, districts included (the world index, the district switcher)
+//   listDistricts(cityId)          -> the city's district cards, newest first
+//   writeSlot(colonyId, bytes, card, { city }) the city record (object or citystore bytes) is committed in the SAME
+//                                     IndexedDB transaction as the slot (4.2 crash safety; beside it in the fallback)
+//   writeDawn(colonyId, bytes, { city })  a district's dawn blob carries the record (a bundle of 0 districts)
+//   exportBlob(colonyId)           a district of a city exports the whole city: EC3 flags bit 2, the record and every
+//                                     other district's newest blob (pristine embedded); the realm record rides once
+//   peekBlob / importBlob          a city file needs one free place and restores every district (new slot ids and,
+//                                     when the device already has that city, a new city id: the loader takes
+//                                     s.cityId and s.districtId from the card, as it takes s.id from the slot)
+//   deleteColony(colonyId)         a district of a city deletes the whole city and its record; { district: true }
+//                                     deletes that district's slots only (the record is M's to change)
 // Real-time stamps (savedAt, lastPlayed) are fine here: saving never changes sim state (11.4).
 
 import { openDb, idbAvailable, idbGet, idbKeys, idbPutMany, idbDelete } from './idb.js';
-import { readAnyHeader as readHeader, headerBytesOf, blobToText, textToBlob, encodeBlobSync, crc32, COMP, toBase64, fromBase64, blobKind, decodeAny, unframePayload3, framePayload3, encodeBlob, FLAG_PRISTINE, FLAG_REALM, LAYERS3 } from './codec.js';
+import { readAnyHeader as readHeader, headerBytesOf, blobToText, textToBlob, encodeBlobSync, crc32, COMP, toBase64, fromBase64, blobKind, decodeAny, unframePayload3, framePayload3, encodeBlob, FLAG_PRISTINE, FLAG_REALM, FLAG_CITY, LAYERS3 } from './codec.js';
+import { encodeCity, decodeCity, readCityHeader, isCityBytes, cityPut, putCityLocal, readCityBytes, writeCity, deleteCity, encodeBundle, decodeBundle, freeCityId, CITY_TEXT } from './citystore.js';
 import { readRealmBytes, writeRealm, realmStored, embeddedRealmOf, noteHold, dropHold, forgetRealms, isWorldKey } from './realmstore.js';
 import { readRecordHeader, decodeRecord, recordFits } from '../realm/record.js';
 import { snapshot, peekEntities, isDeep } from './colonysave.js';
@@ -131,18 +149,31 @@ function writeIndex(cards) {
   const l = ls(); if (!l) return;
   try { l.setItem(KEY_INDEX, JSON.stringify(cards)); } catch (e) { if (isQuota(e)) alert('quota'); }
 }
+/** The place a card takes in the list: its city (every district of a city shares one, H13), else its own id. */
+export const placeOf = (c) => (c && Number.isInteger(c.city) ? `city:${c.city >>> 0}` : `id:${c && c.id}`);
+/** Keep cards in order while at most MAX_COLONIES places are used (a city's districts never push a hold out). */
+function capCards(cards) {
+  const seen = new Set();
+  return cards.filter((c) => { const k = placeOf(c); if (seen.has(k)) return true; if (seen.size >= MAX_COLONIES) return false; seen.add(k); return true; });
+}
 function upsertCard(card) {
   const cards = readIndex().filter((c) => c.id !== card.id);
   cards.unshift(card);
-  writeIndex(cards.slice(0, MAX_COLONIES));
+  writeIndex(capCards(cards));
 }
 const cardById = (id) => readIndex().find((c) => c.id === id) || null;
 
-export function listColonies() { return readIndex(); }
-/** null when one more colony fits, else the player-readable reason (8 colonies, 11.2). */
+/** One card per place: a hold's own, or a city's newest district (the index keeps the newest first). */
+export function listColonies() {
+  const seen = new Set();
+  return readIndex().filter((c) => { const k = placeOf(c); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+export function listCards() { return readIndex(); }
+export function listDistricts(cityId) { return readIndex().filter((c) => Number.isInteger(c.city) && (c.city >>> 0) === (cityId >>> 0)); }
+const placesUsed = () => new Set(readIndex().map(placeOf)).size;
+/** null when one more colony fits, else the player-readable reason (8 colonies, 11.2; a city counts once). */
 export function colonyRoom() {
-  const n = readIndex().length;
-  return n >= MAX_COLONIES ? `You already have ${MAX_COLONIES} colonies. Delete one first.` : null;
+  return placesUsed() >= MAX_COLONIES ? `You already have ${MAX_COLONIES} colonies. Delete one first.` : null;
 }
 /** Has the colony fallen (its card says so)? A fallen colony is a read-only Ruin (1.3). */
 export function isFallenCard(colonyId) { const c = cardById(colonyId); return !!(c && c.fallen); }
@@ -168,7 +199,7 @@ export async function refreshColonies() {
     if (has) delete c.missing; else c.missing = true;
   }
   cards.sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
-  writeIndex(cards.slice(0, MAX_COLONIES));
+  writeIndex(capCards(cards));
   if (anyMissing) alert('missing');
   return readIndex();
 }
@@ -184,6 +215,7 @@ export function cardOf(s, extra = {}) {
     d: s.d || 1, deepest: deepestOf(s),
     hour: hourOf(s.tick), sky: skyOf(s),
     ...(s.realm && Number.isInteger(s.realm.wid) ? { wid: s.realm.wid >>> 0, rx: s.realm.rx | 0, ry: s.realm.ry | 0 } : {}),
+    ...(Number.isInteger(s.cityId) ? { city: s.cityId >>> 0, district: (s.districtId | 0) & 0xffff } : {}),
     lastPlayed: now(), ...extra,
   };
 }
@@ -253,29 +285,44 @@ function cardMeta(colonyId, known, card, extra) {
   if (meta.difficulty) meta.difficulty = normDifficulty(meta.difficulty);
   return meta;
 }
-/** Write one slot record and read it back (IndexedDB) or store its text (the localStorage fallback). */
-async function putSlot(colonyId, which, bytes, header, meta) {
+/**
+ * Write one slot record and read it back (IndexedDB) or store its text (the localStorage fallback). `city`: city
+ * record bytes committed in the same transaction (4.2), read back and checked with the slot.
+ */
+async function putSlot(colonyId, which, bytes, header, meta, city = null) {
   const rec = { bytes, tick: header.tick, day: dayOf(header.tick), savedAt: now(), crc: header.crc };
   if (await useIdb()) {
-    try { await idbPutMany([['slots', `${colonyId}:${which}`, rec], ['meta', colonyId, meta]]); } catch (e) { if (isQuota(e)) alert('quota'); throw e; }
+    const puts = [['slots', `${colonyId}:${which}`, rec], ['meta', colonyId, meta]];
+    if (city) puts.push(cityPut(city));
+    try { await idbPutMany(puts); } catch (e) { if (isQuota(e)) alert('quota'); throw e; }
     const back = await idbGet('slots', `${colonyId}:${which}`);
     if (!back || !back.bytes || back.bytes.length !== bytes.length || crc32(back.bytes.subarray(headerBytesOf(bytes))) !== header.crc) throw new Error('The save could not be verified.');
+    if (city) { const cb = await readCityBytes(readCityHeader(city).cityId); if (!cb || cb.length !== city.length || crc32(cb) !== crc32(city)) throw new Error(CITY_TEXT.unverified); }
   } else {
     const l = ls(); if (!l) throw new Error('This browser has no storage for saves.');
     await storageMode();
     try { l.setItem(fallbackKey(colonyId, which), blobToText(bytes)); } catch (e) { if (isQuota(e)) alert('quota'); throw e; }
+    if (city) putCityLocal(city);
   }
 }
+/** City record bytes from a record object or bytes (null stays null). */
+const cityBytesOf = async (c) => (!c ? null : c instanceof Uint8Array ? (readCityHeader(c), c) : encodeCity(c));
+/** Is a card's city already on the device (its other districts need no new place)? */
+const cityKnown = (card) => !!card && Number.isInteger(card.city) && readIndex().some((c) => Number.isInteger(c.city) && (c.city >>> 0) === (card.city >>> 0));
 
-/** Write the older slot of a colony; resolves once committed, verified and the index is updated. */
-export function writeSlot(colonyId, bytes, card) {
+/**
+ * Write the older slot of a colony; resolves once committed, verified and the index is updated. opts.city: the city
+ * record (object or citystore bytes), written in the same transaction (EMBERCROWN-CITY.md 4.2).
+ */
+export function writeSlot(colonyId, bytes, card, opts = {}) {
   return serial(async () => {
     const { header } = readHeader(bytes);
     const known = cardById(colonyId);
-    if (!known) { const why = colonyRoom(); if (why) throw new Error(why); }
+    if (!known && !cityKnown(card)) { const why = colonyRoom(); if (why) throw new Error(why); }
+    const city = await cityBytesOf(opts && opts.city);
     const which = await nextSlot(colonyId);
     const meta = cardMeta(colonyId, known, card, { newest: which, size: bytes.length, bytes: bytes.length });
-    await putSlot(colonyId, which, bytes, header, meta);
+    await putSlot(colonyId, which, bytes, header, meta, city);
     upsertCard(meta);
     return { which, tick: header.tick, size: bytes.length };
   });
@@ -286,16 +333,23 @@ export function writeSlot(colonyId, bytes, card) {
  * a/b, so a bad hour of play (or a damaged a/b pair) can be rolled back to the morning. IndexedDB
  * only; in the localStorage fallback there is no room for it and this returns null.
  */
-export function writeDawn(colonyId, bytes) {
+export function writeDawn(colonyId, bytes, opts = {}) {
   return serial(async () => {
     if (!(await useIdb())) return null;
     bytes = await withRealm(colonyId, bytes).catch(() => bytes);   // 9.2: the dawn blob carries the world record
+    // C7.1: a district's dawn blob carries the city record (a bundle of 0 districts), so a lost store comes back
+    const ccard = cardById(colonyId) || (opts && opts.card) || null;
+    let cityRec = null;
+    try { cityRec = await cityBytesOf(opts && opts.city); } catch (_) { cityRec = null; }
+    if (!cityRec && ccard && Number.isInteger(ccard.city)) cityRec = await readCityBytes(ccard.city);
+    if (cityRec) bytes = await embedCity(bytes, encodeBundle({ record: cityRec, live: ccard && ccard.district | 0 })).catch(() => bytes);
     const { header } = readHeader(bytes);
     const rec = { bytes, tick: header.tick, day: dayOf(header.tick), savedAt: now(), crc: header.crc };
     const prev = cardById(colonyId);
     const puts = [['slots', `${colonyId}:dawn`, rec]];
     let meta = null;
     if (prev) { meta = { ...prev, id: colonyId, dawnTick: header.tick, dawnDay: dayOf(header.tick), dawnSavedAt: rec.savedAt }; delete meta.missing; puts.push(['meta', colonyId, meta]); }
+    if (opts && opts.city && cityRec) puts.push(cityPut(cityRec));
     try { await idbPutMany(puts); } catch (e) { if (isQuota(e)) alert('quota'); throw e; }
     const back = await idbGet('slots', `${colonyId}:dawn`);
     if (!back || !back.bytes || back.bytes.length !== bytes.length || crc32(back.bytes.subarray(headerBytesOf(bytes))) !== header.crc) throw new Error('The dawn backup could not be verified.');
@@ -356,14 +410,29 @@ export async function exportBlob(colonyId, which) {
   const slot = which === 'dawn' ? await readDawn(colonyId) : await readSlot(colonyId, which);
   if (!slot) throw new Error('No save found for this colony.');
   const card = cardById(colonyId) || { name: 'hold' };
-  const bytes = await withRealm(colonyId, await withPristine(colonyId, slot.bytes), true);
+  let bytes = await withRealm(colonyId, await withPristine(colonyId, (await stripCity(slot.bytes)).bytes), true);
+  if (Number.isInteger(card.city)) bytes = await exportCity(card, bytes);
   return { bytes, text: blobToText(bytes), filename: `${safeName(card.name)}-y${yearOf(slot.tick) + 1}d${dayOfSeason(slot.tick) + 1}.ecsave` };
 }
 
 /** Validate a blob (or its text form) and read its card fields without building a state. */
 export async function peekBlob(input) {
-  const bytes = typeof input === 'string' ? textToBlob(input) : input;
-  readHeader(bytes);   // magic, version and CRC, with their player-readable reasons
+  const whole = typeof input === 'string' ? textToBlob(input) : input;
+  readHeader(whole);   // magic, version and CRC, with their player-readable reasons
+  const { bytes, bundle } = await stripCity(whole);
+  const p = await peekOne(bytes);
+  if (!bundle) return p;
+  let rec;
+  try { rec = await decodeCity(bundle.record); } catch (e) { throw new Error(e.message || CITY_TEXT.damaged); }
+  if (!rec.districts.some((d) => d.id === bundle.live) || bundle.districts.some(([id]) => !rec.districts.some((d) => d.id === id))) throw new Error(CITY_TEXT.bundleDamaged);
+  if (bundle.districts.length + 1 !== rec.districts.length) throw new Error(CITY_TEXT.bundleDamaged);
+  const parts = [];
+  for (const [id, b] of bundle.districts) parts.push({ district: id, ...(await peekOne(b)) });
+  const pop = p.pop + parts.reduce((n, q) => n + q.pop, 0);
+  return { ...p, pop, city: { cityId: rec.cityId >>> 0, name: rec.name || p.name, live: bundle.live, record: rec, recordBytes: bundle.record, livePop: p.pop, districts: parts, count: rec.districts.length } };
+}
+async function peekOne(bytes) {
+  readHeader(bytes);
   let header, ent, embedded;
   try { ({ header, ent, embedded } = await peekEntities(bytes)); } catch (e) { throw new Error('This save is damaged (its contents could not be read).'); }
   if (header.stateVersion > STATE_VERSION) throw new Error('This colony was saved by a newer version of the game.');
@@ -379,10 +448,18 @@ export async function peekBlob(input) {
 export async function importBlob(input, card = {}) {
   const p = await peekBlob(input);
   const full = colonyRoom(); if (full) throw new Error(full);
-  const taken = (id) => readIndex().some((c) => c.id === id);
-  let id = card.id || p.id || 'imp' + crc32(p.bytes).toString(36);
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) id = 'imp' + crc32(p.bytes).toString(36);
+  if (p.city) return importCity(p, card);
+  return importOne(p, card);
+}
+const taken = (id) => readIndex().some((c) => c.id === id);
+function freeId(want, bytes) {
+  let id = want || 'imp' + crc32(bytes).toString(36);
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) id = 'imp' + crc32(bytes).toString(36);
   if (taken(id)) { const base = id.slice(0, 32); let k = 2; while (taken(`${base}-${k}`)) k++; id = `${base}-${k}`; }
+  return id;
+}
+async function importOne(p, card = {}, opts = {}) {
+  const id = opts.id || freeId(card.id || p.id, p.bytes);
   if (p.header.format === 3) {
     // an EC3 file carries its world record (5.1): it is stored first, checked against the file's header
     let pr = null;
@@ -396,7 +473,7 @@ export async function importBlob(input, card = {}) {
     } catch (_) { /* the hold loads without it */ }
   }
   await writeSlot(id, p.bytes, { name: p.name, pop: p.pop, tier: p.tier, difficulty: p.difficulty, fallen: p.fallen, fallenAt: p.fallenAt, ...card, id, day: p.day, year: yearOf(p.tick), dayOfSeason: dayOfSeason(p.tick), lastPlayed: now(),
-    ...(p.realm ? { wid: p.realm.wid >>> 0, rx: p.realm.rx | 0, ry: p.realm.ry | 0 } : {}) });
+    ...(p.realm ? { wid: p.realm.wid >>> 0, rx: p.realm.rx | 0, ry: p.realm.ry | 0 } : {}) }, opts.city ? { city: opts.city } : {});
   if (p.realm) { try { await noteHold(p.realm.wid, id, p.realm.rx, p.realm.ry, p.realm.params && p.realm.params.name ? { name: p.realm.params.name } : {}); } catch (_) { /* rebuilt later */ } }
   return id;
 }
@@ -428,7 +505,12 @@ export function restoreCopy(colonyId, bytes, card = {}) {
   });
 }
 
-export async function deleteColony(colonyId) {
+export async function deleteColony(colonyId, opts = {}) {
+  const card = cardById(colonyId);
+  if (card && Number.isInteger(card.city) && !(opts && opts.district)) {
+    for (const c of listDistricts(card.city)) if (c.id !== colonyId) await deleteColony(c.id, { district: true });
+    await deleteCity(card.city);
+  }
   if (await useIdb()) { for (const w of ['a', 'b', 'dawn']) await idbDelete('slots', `${colonyId}:${w}`); await idbDelete('meta', colonyId); await idbDelete('pristine', colonyId); }
   storedPristine.delete(colonyId);
   const l = ls();
@@ -603,8 +685,8 @@ async function withPristine(colonyId, bytes) {
   let ok = false;
   try { ok = !!rec && pristineMatches(await decodePristine(rec), header); } catch (_) { ok = false; }
   if (!ok) { const dawn = await readDawn(colonyId).catch(() => null); if (dawn && dawn.tick === header.tick) return dawn.bytes; throw new Error(MISSING_TEXT); }
-  const sec = unframePayload3(payload, false, (header.flags & FLAG_REALM) !== 0);
-  const body = framePayload3(rec, orderedLayers(sec), sec.entities, sec.runtimeBytes, sec.realm);
+  const sec = unframePayload3(payload, false, (header.flags & FLAG_REALM) !== 0, (header.flags & FLAG_CITY) !== 0);
+  const body = framePayload3(rec, orderedLayers(sec), sec.entities, sec.runtimeBytes, sec.realm, sec.city);
   return encodeBlob({ ...header, flags: header.flags | FLAG_PRISTINE }, body, header.comp);
 }
 const orderedLayers = (sec) => LAYERS3.map((l) => ({ id: l.id, enc: sec.layers[l.name].enc, bytes: sec.layers[l.name].bytes }));
@@ -615,8 +697,8 @@ export async function embedRealm(bytes, rec) {
   if (blobKind(bytes) !== 'EC3') return bytes;
   const { header, payload } = await decodeAny(bytes);
   if (header.flags & FLAG_REALM) return bytes;
-  const sec = unframePayload3(payload, (header.flags & FLAG_PRISTINE) !== 0, false);
-  const body = framePayload3(sec.pristine, orderedLayers(sec), sec.entities, sec.runtimeBytes, rec);
+  const sec = unframePayload3(payload, (header.flags & FLAG_PRISTINE) !== 0, false, (header.flags & FLAG_CITY) !== 0);
+  const body = framePayload3(sec.pristine, orderedLayers(sec), sec.entities, sec.runtimeBytes, rec, sec.city);
   return encodeBlob({ ...header, flags: header.flags | FLAG_REALM }, body, header.comp);
 }
 /** The realm reference of a colony's blob: the card's wid, else (exports) the blob's ENTITIES `realm`. */
@@ -635,4 +717,55 @@ async function withRealm(colonyId, bytes, peek = false) {
   let rec = await readRealmBytes(ref.wid);
   if (!(await fits(rec))) { const d = await readDawn(colonyId).catch(() => null); rec = d ? await embeddedRealmOf(d.bytes).catch(() => null) : null; if (!(await fits(rec))) return bytes; }
   return embedRealm(bytes, rec);
+}
+
+// ---- The city bundle (EMBERCROWN-CITY.md 4.2, 10.2; step C7.1) ---------------------------------------------------------
+/** An EC3 blob with a city bundle embedded (flags bit 2); an old bundle is replaced. */
+export async function embedCity(bytes, bundle) {
+  if (blobKind(bytes) !== 'EC3') return bytes;
+  const { header, payload } = await decodeAny(bytes);
+  const sec = unframePayload3(payload, (header.flags & FLAG_PRISTINE) !== 0, (header.flags & FLAG_REALM) !== 0, (header.flags & FLAG_CITY) !== 0);
+  const body = framePayload3(sec.pristine, orderedLayers(sec), sec.entities, sec.runtimeBytes, sec.realm, bundle);
+  return encodeBlob({ ...header, flags: header.flags | FLAG_CITY }, body, header.comp);
+}
+/** -> { bytes (the blob without its bundle: a plain district or hold), bundle (decoded) | null }. */
+export async function stripCity(bytes) {
+  if (blobKind(bytes) !== 'EC3') return { bytes, bundle: null };
+  const { header, payload } = await decodeAny(bytes);
+  if (!(header.flags & FLAG_CITY)) return { bytes, bundle: null };
+  const sec = unframePayload3(payload, (header.flags & FLAG_PRISTINE) !== 0, (header.flags & FLAG_REALM) !== 0, true);
+  const body = framePayload3(sec.pristine, orderedLayers(sec), sec.entities, sec.runtimeBytes, sec.realm);
+  return { bytes: await encodeBlob({ ...header, flags: header.flags & ~FLAG_CITY }, body, header.comp), bundle: sec.city ? decodeBundle(sec.city) : null };
+}
+/** The whole city as one file: `outer` (the district exported, pristine and realm embedded) + the bundle. */
+async function exportCity(card, outer) {
+  const recBytes = await readCityBytes(card.city);
+  if (!recBytes) throw new Error(CITY_TEXT.missing);
+  const rec = await decodeCity(recBytes);
+  const live = card.district | 0, parts = [];
+  for (const d of rec.districts) {
+    if (d.id === live) continue;
+    const slot = await readSlot(d.slot);
+    if (!slot) throw new Error(CITY_TEXT.bundleDamaged);
+    parts.push([d.id, await withPristine(d.slot, (await stripCity(slot.bytes)).bytes)]);
+  }
+  return embedCity(outer, encodeBundle({ record: recBytes, live, districts: parts }));
+}
+/** Restore a city file (peekBlob's `city`): one place, every district, the record; returns the live district's id. */
+async function importCity(p, card = {}) {
+  const c = p.city, rec = JSON.parse(JSON.stringify(c.record));
+  const ids = new Set(readIndex().filter((x) => Number.isInteger(x.city)).map((x) => x.city >>> 0));
+  const recBytesStored = await readCityBytes(rec.cityId);
+  if (ids.has(rec.cityId >>> 0) || recBytesStored) rec.cityId = freeCityId(new Set([...ids, rec.cityId >>> 0]), crc32(c.recordBytes));
+  const used = new Set();
+  const slotFor = (want, bytes) => { let id = freeId(want, bytes); while (used.has(id)) id = freeId(`${id}-d`, bytes); used.add(id); return id; };
+  const parts = [...c.districts.map((q) => ({ ...q, live: false })), { ...p, pop: c.livePop, district: c.live, live: true }];
+  for (const q of parts) { const d = rec.districts.find((x) => x.id === q.district); d.slot = slotFor(d.slot || q.id, q.bytes); q.slot = d.slot; }
+  const recBytes = await encodeCity(rec);
+  let liveId = null;
+  for (const q of parts) {   // the live district last: it tops the index and carries the record in its transaction
+    const id = await importOne(q, { ...(q.live ? card : {}), city: rec.cityId >>> 0, district: q.district }, { id: q.slot, city: q.live ? recBytes : null });
+    if (q.live) liveId = id;
+  }
+  return liveId;
 }

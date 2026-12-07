@@ -6,10 +6,12 @@
 // upgrade only creates missing stores, so a version 1 database keeps every slot and card.
 // Version 3 (EMBERCROWN-WORLD.md 9.2, step W2.2) adds the store `realm` (key: world id, the realm records); the
 // world index rows live in `meta` under `world:<wid>`. The same upgrade: only the missing store is created.
+// Version 4 (EMBERCROWN-CITY.md 4.2, 10.2, step C7.1) adds the store `city` (key: city id, the city records of
+// save/citystore.js). `onupgradeneeded` only adds the missing store: every slot, card, pristine and realm record stays.
 
 export const DB_NAME = 'ec2';
-export const DB_VERSION = 3;
-export const STORES = Object.freeze(['slots', 'meta', 'pristine', 'realm']);
+export const DB_VERSION = 4;
+export const STORES = Object.freeze(['slots', 'meta', 'pristine', 'realm', 'city']);
 
 let dbPromise = null;
 let factory = null;   // injectable for tests (an IDBFactory)

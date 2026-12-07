@@ -261,6 +261,7 @@ const FILES = [
   './js/game/realm/roads.js',
   './js/game/realm/tick.js',
   './js/game/save/backups.js',
+  './js/game/save/citystore.js',
   './js/game/save/codec.js',
   './js/game/save/colonysave.js',
   './js/game/save/fields.js',
