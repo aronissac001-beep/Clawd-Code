@@ -5,7 +5,7 @@ export const DATA = {
   text: [
     { id: 'help_mine', text: 'Drag over rock to mark it for mining. Miners dig it out and leave stone behind.' },
     { id: 'help_stockpile', text: 'Paint a stockpile so haulers know where to bring things.' },
-    { id: 'help_hearth', text: 'Keep the Hearth fed. A cold Hearth means no light, no claim and an angry Hollow.' },
+    { id: 'help_hearth', text: 'Keep the Hearth fed. A cold Hearth means no light, no warmth and no claim on the land.' },
   ],
 };
 
@@ -26,9 +26,9 @@ export const COACH_TEXT = Object.freeze({
     food: { title: 'Feed the hold', how: 'Cooks make meals at a campfire; grow zones sow hearthroot.' },
     dig: { title: 'Dig down', how: 'Stairs join the levels. Coal and iron lie below.' },
     carve: { title: 'Carve into the mountain', how: 'Drag over rock: the pillars are planned for you.' },
-    defend: { title: 'Light the Hearth', how: 'Two braziers by the Hearth: the Hollow fear the light.' },
+    defend: { title: 'Light the Hearth', how: 'Two braziers by the Hearth: on lit ground foes are seen sooner.' },
   }),
-  end: { title: 'Your hold has begun', how: 'Keep the Hearth fed, dig for coal and iron, and watch the chip at the top for omens.' },
+  end: { title: 'Your hold has begun', how: 'Keep the Hearth fed and dig for coal and iron. Threats are known only once someone sees them.' },
 });
 
 /** One-line hints, each shown once per hold the first time its moment comes (8.8), listed under Help / Hints. */
@@ -37,7 +37,7 @@ export const HINT_TEXT = Object.freeze({
   none: 'Hints show here once they have appeared in this hold.',
   label: 'Hint',
   rows: Object.freeze({
-    night: 'Keep the Hearth fed: the Hollow come at night',
+    night: 'Keep the Hearth fed: nights are dark and cold',
     cavern: 'Wall off or watch the cavern: things live down there',
     flood: 'Close a door or a floodgate to stop the water',
     visitor: 'Visitors carry news of the world: see World / Letters',
@@ -45,6 +45,10 @@ export const HINT_TEXT = Object.freeze({
     air: 'Build a chimney or a vent shaft',
     clash: 'Peoples keep different customs: see People / their values',
     envoy: 'A demand has a deadline: see World / Peoples',
+    petition: 'A circle asks something of you: see Hold / Council',
+    vote: 'The Moot sits: law changes now go to its vote',
+    type: 'The hold is taking on a character: see Hold / Character',
+    district: 'Your city has a second district: see World / Districts',
   }),
 });
 
@@ -57,5 +61,20 @@ export const WHATSNEW_TEXT = Object.freeze({
     world: { title: 'The world around your hold', how: 'Your hold now stands in a wider world of peoples, towns and old feuds. World shows its map, its years and the news that reaches you.' },
     menus: { title: 'The new menus', how: 'The bar is sorted by what you do: Build, Mark for orders and zones, People, Hold and World. Menu, at the top left, keeps saves and settings.' },
     air: { title: 'Weather fronts and air', how: 'The sky chip shows a front a day ahead: bring the harvest in before a storm. Smoke and foul air gather in closed halls; chimneys and vent shafts clear them.' },
+  }),
+});
+
+/** The city overhaul's "What is new" deck (EMBERCROWN-CITY.md C10.2) for holds played before v0.6.0: 5 short cards, each
+ *  title and line kept short so the compact card stays within 20 % of the portrait height (intros.js showCityDeck). */
+export const CITYNEW_TEXT = Object.freeze({
+  head: '{n}/{total}',
+  next: 'Next',
+  ok: 'Got it',
+  cards: Object.freeze({
+    arrivals: { title: 'Arrivals', how: 'Everyone who comes sets out from a real place, for a reason. No night hordes, no omens: a threat is known once seen.' },
+    bigger: { title: 'Bigger holds', how: 'Up to 200 people, and Large or Huge maps. Old worlds stop spreading; Create world > Settlement: Sparse is thinner.' },
+    circles: { title: 'Circles', how: 'Guilds, temples, houses and kin form circles as the hold grows. They petition you, and the Moot votes on laws.' },
+    types: { title: 'City types', how: 'What you build, who lives here and your laws shape what the hold becomes. See Hold / Character.' },
+    districts: { title: 'Districts', how: 'A city can grow into the regions next to it as linked districts, each its own map. See World / Districts.' },
   }),
 });

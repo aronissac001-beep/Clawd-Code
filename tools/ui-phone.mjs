@@ -2020,6 +2020,11 @@ if (process.argv.includes('--a11y') || flowsArg === 'a11y') {
 //   C5 the "What is new" deck (p390x664-safari): the W0 fixture v4-z3-day120 (a hold played before the new shell)
 //      shows its deck after the Dawn Ledger closes, Next through its cards, Got it, and not again after a reload;
 //      a hold founded under the new shell shows none
+//   C6 the city "What is new" deck (C10.2, EMBERCROWN-CITY.md 12.11; p390x664-safari): after the shell deck, the same
+//      fixture shows the 5 city cards (arrivals, bigger holds, circles, types, districts), each <= 20 % of the portrait
+//      height, Next through them, Got it, and not again after a reload
+//   C7 the city hints by need (C10.2; p390x664-safari): the first petition, the first sitting of the Moot and the first
+//      city type each show their one-line hint once (recorded for this hold), and a second petition shows none
 // and the 14.4 probe (44 pt, 14 px, no overflow) on the card, the chip, the hint and the deck.
 async function runCoach(vp) {
   const bctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 2, hasTouch: true, isMobile: which === 'chromium' ? true : undefined });
@@ -2151,6 +2156,32 @@ async function runCoach(vp) {
   const again = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return !!(e && !e.hidden); });
   flow('C4', 'the first night shows its hint once, with Show me', hint && /Hearth fed/.test(hint.text) && hint.go && sel === 'hearth' && rec.includes('night') && !again,
     hint ? `"${hint.text.slice(0, 60)}" (${hint.h} pt); Show me selected ${sel || 'nothing'}; recorded ${rec.join(', ')}; shown again ${again}` : 'no hint by 21:00 on day 1');
+  // C7: the city hints by need, each once (the state is set by hand: a petition, a sitting Moot, a held type)
+  const cityHint = async (id, on, off) => {
+    await ev(on);
+    let got = null;
+    for (let w = 0; w < 120 && !got; w++) { await page.waitForTimeout(250); got = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? e.textContent : null; }); }
+    if (got && id) await screen('hint-' + id);
+    if (got) await tap(page, '[data-act=hint-hide]');
+    await ev(off);
+    return got;
+  };
+  // (a quick-start test hold has no polity or type record yet: the loader and newColony make them in a real hold)
+  const petOn = async () => { (await import('/js/game/city/circles.js')).ensurePolity(window.__ec.state); const P = await import('/js/game/city/petitions.js'); const p = P.ensurePet(window.__ec.state); if (p) p.list.push({ id: 990001, st: 'wait', kind: 'test' }); };
+  const petOff = async () => { const P = await import('/js/game/city/petitions.js'); const p = P.petRec(window.__ec.state); if (p) p.list = p.list.filter((x) => x.id !== 990001); };
+  const h7 = [];
+  h7.push(['petition', await cityHint('petition', petOn, petOff)]);
+  h7.push(['vote', await cityHint('vote', async () => { (await import('/js/game/city/circles.js')).ensurePolity(window.__ec.state); const M = await import('/js/game/city/moot.js'); const m = M.ensureMoot(window.__ec.state); if (m) { window.__mootWas = [m.on, m.total]; m.on = true; m.total = 5; } },
+    async () => { const M = await import('/js/game/city/moot.js'); const m = M.mootRec(window.__ec.state); if (m && window.__mootWas) { m.on = window.__mootWas[0]; m.total = window.__mootWas[1]; } })]);
+  h7.push(['type', await cityHint('type', async () => { (await import('/js/game/city/citytype.js')).ensureCity(window.__ec.state); const r = window.__ec.state.colony.city; if (r) { window.__typeWas = r.type; r.type = 'deephall'; } }, () => { const r = window.__ec.state.colony.city; if (r) r.type = window.__typeWas === undefined ? null : window.__typeWas; })]);
+  const hrec = await ev((id) => { try { return JSON.parse(localStorage.getItem('ec2.hints.' + id)) || []; } catch (_) { return []; } }, hid);
+  // once: a second petition after the 20 s gap shows no hint
+  await ev(petOn);
+  let twice = false;
+  for (let w = 0; w < 100 && !twice; w++) { await page.waitForTimeout(250); twice = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return !!(e && !e.hidden); }); }
+  await ev(petOff);
+  flow('C7', 'the city hints by need, once each', h7.every(([id, t]) => t && hrec.includes(id)) && !twice,
+    `${h7.map(([id, t]) => `${id}: ${t ? `"${t.slice(0, 48)}"` : 'none'}`).join('; ')}; recorded ${hrec.join(', ')}; a second petition ${twice ? 'shows it again' : 'shows none'}`);
   // C5: the "What is new" deck on an older hold, none on a new one
   const newDeck = await ev((id) => { try { return JSON.parse(localStorage.getItem('ec2.whatsnew.' + id)); } catch (_) { return null; } }, hid);
   // a fresh device holding only the fixture: import it, then Continue from the title
@@ -2189,10 +2220,35 @@ async function runCoach(vp) {
   }
   const drec = await dev((id) => { try { return JSON.parse(localStorage.getItem('ec2.whatsnew.' + id)) || []; } catch (_) { return []; } }, fid);
   const in2 = await toGame();
+  // after the reload the shell deck is done; the city deck (C6) follows it
+  let cdeck = null;
+  for (let w = 0; w < 12 && !cdeck; w++) { await dp.waitForTimeout(250); cdeck = await deckNow(); }
+  const shellTitles = ['The world around your hold', 'The new menus', 'Weather fronts and air'];
+  const deck2 = !!(cdeck && shellTitles.some((x) => cdeck.t.includes(x)));
+  const city = [];
+  if (cdeck && !deck2) {
+    for (let k = 0; k < 6; k++) {
+      const d = await dev(() => { const e = document.querySelector('.ec-intro.ec-deck'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { t: e.querySelector('.ec-guide-t').textContent, n: (e.querySelector('.ec-guide-n') || {}).textContent, h: Math.round(r.height), share: r.height / innerHeight }; });
+      if (!d) break;
+      city.push(d);
+      if (k === 0 || k === 4) {
+        const p1 = await probe(dp), l1 = [...(p1.overflowX ? ['horizontal overflow'] : []), ...p1.small.map((x) => 'target < 44 pt: ' + x), ...p1.tiny.map((x) => 'text < 14 px: ' + x)];
+        for (const x of l1) problems.push('[citydeck] ' + x);
+        screens.push({ name: 'citydeck' + (k + 1), ok: !l1.length, n: l1.length });
+        await dp.screenshot({ path: join(OUT, `coach-${vp.name}-citydeck${k + 1}.png`) });
+      }
+      if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
+    }
+  }
+  const crec = await dev((id) => { try { return JSON.parse(localStorage.getItem('ec2.whatsnew.' + id)) || []; } catch (_) { return []; } }, fid);
+  const in3 = await toGame();
   await dp.waitForTimeout(1500);
-  const deck2 = !!(await deckNow());
+  const deck3 = !!(await deckNow());
   await dctx.close();
-  flow('C5', 'the What is new deck on an older hold, once', in1 && in2 && deck && seenCards.length >= 1 && seenCards.length <= 3 && drec.includes('menus') && !deck2 && Array.isArray(newDeck) && newDeck.length === 3,
+  const cmax = city.length ? Math.max(...city.map((c) => c.share)) : 1;
+  flow('C6', 'the city What is new deck: 5 cards, each <= 20 % of the height, once', in2 && in3 && city.length === 5 && (!portrait || cmax <= 0.2) && ['arrivals', 'bigger', 'circles', 'types', 'districts'].every((x) => crec.includes(x)) && !deck3,
+    `${city.map((c) => `"${c.t}" ${c.h} pt`).join(' > ') || 'no city deck'}; max ${(cmax * 100).toFixed(1)} % of ${vp.height} pt; recorded ${crec.join(', ')}; after a reload ${deck3 ? 'shown again' : 'none'}`);
+  flow('C5', 'the What is new deck on an older hold, once', in1 && in2 && deck && seenCards.length >= 1 && seenCards.length <= 3 && drec.includes('menus') && !deck2 && Array.isArray(newDeck) && newDeck.length === 8,
     `fixture day-120 hold${in1 ? '' : ' (not continued)'}: ${deck ? `"${deck.n}": ${seenCards.join(' > ')}` : 'no deck'}; recorded ${drec.join(', ')}; after a reload ${deck2 ? 'shown again' : 'none'}; new hold starts with ${Array.isArray(newDeck) ? newDeck.join(', ') : 'no record'} seen`);
   return done();
 }
