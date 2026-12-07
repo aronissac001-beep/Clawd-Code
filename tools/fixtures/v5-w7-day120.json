@@ -230,5 +230,169 @@
    "reloadAtHourSameDay2Hash": true
   }
  },
- "ms": 850327
+ "ms": 850327,
+ "rebaselined": {
+  "commit": "ad60b0a",
+  "dirty": false,
+  "date": "2026-12-07",
+  "note": "C6.8: PACTS on (a realm hold gets its pact record); continued by tools/gate.mjs --fixture-continue with its realm record",
+  "hour": {
+   "tick": 1732200,
+   "hash": "ed0f2f4256370e48",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Coldwater",
+     "mood": 6974,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Hester Dunmore",
+     "mood": 6976,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Tobin Wick",
+     "mood": 6330,
+     "dead": false
+    },
+    {
+     "id": 5,
+     "name": "Isso Moss-Lamp",
+     "mood": 6380,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Hish Thin-Wick",
+     "mood": 8756,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Isso Still-Flame",
+     "mood": 7644,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Mabbet Delve-of-Rushby",
+     "mood": 8321,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Ishke Kilnheart",
+     "mood": 6939,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Hobb Burrow-of-Pellsey",
+     "mood": 10000,
+     "dead": false
+    },
+    {
+     "id": 12,
+     "name": "Pell Burrow-of-Pellsey",
+     "mood": 7829,
+     "dead": false
+    },
+    {
+     "id": 13,
+     "name": "Asse Low-Lamp",
+     "mood": 6172,
+     "dead": true
+    },
+    {
+     "id": 14,
+     "name": "Tavrin Briarleaf",
+     "mood": 5346,
+     "dead": true
+    },
+    {
+     "id": 15,
+     "name": "Ruul Neemur",
+     "mood": 6655,
+     "dead": false
+    },
+    {
+     "id": 18,
+     "name": "Hesse Far-Glow",
+     "mood": 6360,
+     "dead": false
+    },
+    {
+     "id": 19,
+     "name": "Oonra Weelorn",
+     "mood": 5955,
+     "dead": false
+    },
+    {
+     "id": 20,
+     "name": "Mabbet Mound-of-Tansy",
+     "mood": 4820,
+     "dead": false
+    },
+    {
+     "id": 21,
+     "name": "Vellen of the High Fold",
+     "mood": 5280,
+     "dead": false
+    },
+    {
+     "id": 22,
+     "name": "Kesh of the Grey Mane",
+     "mood": 5200,
+     "dead": false
+    },
+    {
+     "id": 23,
+     "name": "Hal Calder",
+     "mood": 7277,
+     "dead": false
+    },
+    {
+     "id": 24,
+     "name": "Szara Kilnheart",
+     "mood": 5938,
+     "dead": true
+    },
+    {
+     "id": 28,
+     "name": "Ashko of the Grey Mane",
+     "mood": 5566,
+     "dead": false
+    },
+    {
+     "id": 35,
+     "name": "Ishke Scorchhide",
+     "mood": 7760,
+     "dead": false
+    },
+    {
+     "id": 49,
+     "name": "Juno Briggs",
+     "mood": 5700,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 1746000,
+   "hash": "2350125ac764fbe4"
+  },
+  "day2": {
+   "tick": 1760400,
+   "hash": "c2a2f2c597866107"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ }
 }

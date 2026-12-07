@@ -32,7 +32,8 @@ function check(kind, w, h, side) {
   const sym = L.pieces.filter((p) => !p.axis);
   const set = new Set(sym.map(key));
   for (const p of sym) assert.ok(set.has(key(mirror(p))), `${tag}: ${key(p)} has a mirror twin`);
-  assert.ok(L.pieces.filter((p) => p.axis).length <= 1, `${tag}: at most one off-axis centred piece`);
+  // (C6.8: the embassy centres two single pieces, the envoy's seat and the bed, so a room of the wrong parity has two)
+  assert.ok(L.pieces.filter((p) => p.axis).length <= (kind === 'embassy' ? 2 : 1), `${tag}: at most one off-axis centred piece`);
   // the door tile and the aisle's near rows are clear
   const F = frameOf(w, h, side);
   const [dx, dy] = L.doorTile;

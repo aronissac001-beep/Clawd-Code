@@ -222,5 +222,151 @@
    "reloadAtHourSameDay2Hash": true
   }
  },
- "ms": 303493
+ "ms": 303493,
+ "rebaselined": {
+  "commit": "ad60b0a",
+  "dirty": false,
+  "date": "2026-12-07",
+  "note": "C6.8: PACTS on (a realm hold gets its pact record); continued by tools/gate.mjs --fixture-continue with its realm record",
+  "hour": {
+   "tick": 734529,
+   "hash": "e016ce34db5d7666",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Merrow Wick",
+     "mood": 4700,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Garrow Hollins",
+     "mood": 4600,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Tamsin Briggs",
+     "mood": 6100,
+     "dead": false
+    },
+    {
+     "id": 5,
+     "name": "Hobb Burrow-of-Pellsey",
+     "mood": 4900,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Tumm Hole-of-Marrowdean",
+     "mood": 5660,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Hesse Low-Lamp",
+     "mood": 5920,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Kesh of the Seven Horns",
+     "mood": 5203,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Tavik of the Nine Bells",
+     "mood": 6100,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Oska of the High Fold",
+     "mood": 5500,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Tuff Under-Slate",
+     "mood": 4200,
+     "dead": false
+    },
+    {
+     "id": 12,
+     "name": "Zhanna Charmark",
+     "mood": 3903,
+     "dead": false
+    },
+    {
+     "id": 13,
+     "name": "Darro of the High Fold",
+     "mood": 5400,
+     "dead": false
+    },
+    {
+     "id": 14,
+     "name": "Brokk Anvilborn",
+     "mood": 4653,
+     "dead": false
+    },
+    {
+     "id": 15,
+     "name": "Hester Rushden",
+     "mood": 6500,
+     "dead": false
+    },
+    {
+     "id": 16,
+     "name": "Thessa Dewmantle",
+     "mood": 3920,
+     "dead": false
+    },
+    {
+     "id": 18,
+     "name": "Scoria In-Basalt",
+     "mood": 3175,
+     "dead": false
+    },
+    {
+     "id": 19,
+     "name": "Saelor Briarleaf",
+     "mood": 3848,
+     "dead": false
+    },
+    {
+     "id": 20,
+     "name": "Faelan Willowmere",
+     "mood": 5200,
+     "dead": false
+    },
+    {
+     "id": 21,
+     "name": "Sixth Ashes",
+     "mood": 4950,
+     "dead": false
+    },
+    {
+     "id": 22,
+     "name": "Oonra Yuulas",
+     "mood": 5055,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 748329,
+   "hash": "d15b39dd9c78766b"
+  },
+  "day2": {
+   "tick": 762729,
+   "hash": "01fbe81dc379402f"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ }
 }

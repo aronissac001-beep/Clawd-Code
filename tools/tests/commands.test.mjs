@@ -16,7 +16,8 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'arrivalSet', // v0.5.3: Settings > Threats (switches and caps)
   'law', 'petitionSteward', 'quell', 'speech', 'bargain', // City C3.3-C3.6 (5.3, 5.6, 5.7), C3.5 bargain
   'expedition', // City C6.5 (7.6)
-  'declareFree', 'takeVassal']; // City C6.4 (7.1, 7.4)
+  'declareFree', 'takeVassal', // City C6.4 (7.1, 7.4)
+  'pact']; // City C6.8
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -82,6 +83,7 @@ const VALID = {
   expedition: { kind: 'raid', site: 2, squad: 1 },
   declareFree: {},
   takeVassal: { civ: 3, beaten: true },
+  pact: { civ: 3, act: 'propose', pact: 'trade' },
 };
 const INVALID = {
   designate: [{ kind: 'dig', rect: R, add: true }, { kind: 'mine', rect: { x0: 0, y0: 0, x1: 500, y1: 1 }, add: true }, { kind: 'mine', rect: R }],
@@ -138,6 +140,7 @@ const INVALID = {
   expedition: [{ kind: 'Bad Kind' }, { kind: 1, squad: 0 }, { kind: 1, ids: [] }, { kind: -1 }],
   declareFree: [{ x: 1 }],
   takeVassal: [{}, { civ: -1 }, { civ: 1.5 }, { civ: 2, beaten: 1 }],
+  pact: [{}, { civ: 2 }, { civ: 2, act: 'beg' }, { civ: 2, act: 'propose', pact: 'Bad Id' }, { civ: 2, act: 'terms', how: 'all' }],
 };
 
 test('every 13.3 command has a spec, and nothing else is a command', () => {

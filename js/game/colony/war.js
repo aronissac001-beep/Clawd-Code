@@ -177,7 +177,7 @@ function candidates(s, R) {
  * passes WAR.declareAt), then the standing offers are made again. A no-op unless pactsOn. Returns the declaring civ or null.
  */
 export function warSeason(s, R = realmRec(s)) {
-  if (!R || !s.realm || !pactsOn(s)) return null;
+  if (!R || !s.realm || !s.colony || !s.colony.trade || !pactsOn(s)) return null;
   ensurePacts(s);
   let who = null;
   for (const civ of candidates(s, R)) {
