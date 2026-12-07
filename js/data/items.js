@@ -348,6 +348,13 @@ export const DATA = {
       text: 'Powder packed in a paper case with a slow wick. Set in rock, it breaks a 3 by 3 block at once. Never a weapon.' },
     { id: 'brass', name: 'Brass', cat: 'parts', stack: 50, mass: 1, value: 30, tags: ['component'], art: 'gold', gate: 'POWER',
       text: 'A bright yellow metal for gears, bells and fittings. It does not rust.' },
+    // ---- C9.1 (EMBERCROWN-CITY.md 8.2, the Gearwork era, appended): gated on GEARWORK (dark until C9.7). Gears go into every
+    // Gearwork machine; the siege bolt is the bolt battery's shot (the stonethrower throws stone blocks). Ember-iron is a
+    // material (materials.js), so its ingots are the ingot item's variant and need no row here. ----
+    { id: 'gears', name: 'Gears', cat: 'parts', stack: 25, mass: 2, value: 90, tags: ['component'], art: 'gear', gate: 'GEARWORK',
+      text: 'Cut brass wheels and iron pins: the works of hoists, winches, clocks and engines.' },
+    { id: 'siegebolt', name: 'Siege bolts', cat: 'parts', stack: 50, mass: 1, value: 16, tags: ['component'], art: 'sword', gate: 'GEARWORK',
+      text: 'Heavy iron-tipped bolts, a bundle at a time: the bolt battery looses nothing else.' },
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,

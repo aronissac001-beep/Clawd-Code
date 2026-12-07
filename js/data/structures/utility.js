@@ -123,6 +123,30 @@ export const DATA = {
       text: 'Bellows worked by the drive instead of an arm: the forge beside it burns hotter all day.' },
     { id: 'powersaw', name: 'Powered saw', cat: 'utility', kind: 'construct', size: [2, 1], cost: { wood: 30, 'ingot:iron': 10 }, work: 120, hp: 250, band: 'crownhold', tech: 'sawmill', gate: 'POWER',
       flags: ['flammable'], art: 'axe', stage: '2', text: 'A toothed blade on the drive: a carpenter\'s bench beside it cuts its timber twice as fast.' },
+    // ---- C9.1 (EMBERCROWN-CITY.md 8.2, 8.4, 8.5, append only): the Gearwork era's machines, gated on GEARWORK (dark until C9.7).
+    // B's world/mechanisms.js (C9.2) reads the LINK table below, world/power.js and fluids.js (C9.3b) the boiler and the
+    // screw pump, E's haul.js and carts.js (C9.3a) the hoist and the cart winch. Icons stand in as art until C9.5. ----
+    { id: 'rodline', name: 'Rod line', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 2 }, work: 20, hp: 150, band: 'crownhold', tech: 'linkage', gate: 'GEARWORK',
+      art: 'lock', stage: '2', text: 'Iron rods on pivots: a lever\'s pull runs along them to gates and traps far away. It carries a signal, not power.' },
+    { id: 'repeater', name: 'Repeater', cat: 'utility', kind: 'construct', size: [1, 1], cost: { gears: 1, 'ingot:iron': 4 }, work: 60, hp: 150, band: 'crownhold', tech: 'linkage', gate: 'GEARWORK',
+      art: 'lock', stage: '2', text: 'A wound spring and a catch: it pulls its linked gates and traps again and again, at the hours set on it.' },
+    { id: 'counter', name: 'Counter', cat: 'utility', kind: 'construct', size: [1, 1], cost: { gears: 1, 'ingot:iron': 2 }, work: 60, hp: 150, band: 'crownhold', tech: 'linkage', gate: 'GEARWORK',
+      art: 'lock', stage: '2', text: 'A toothed wheel that counts each press of its plates: at the number set on it, it pulls its links and starts again.' },
+    { id: 'waterclock', name: 'Water clock', cat: 'utility', kind: 'construct', size: [1, 2], cost: { block: 20, brass: 4, gears: 1 }, work: 120, hp: 300, band: 'crownhold', tech: 'linkage', gate: 'GEARWORK',
+      needs: ['nearWater'], art: 'struct.well', stage: '2', text: 'A vessel that fills drop by drop and tips at its hour: it pulls its links on time, while water runs into it.' },
+    { id: 'hoist', name: 'Powered hoist', cat: 'utility', kind: 'construct', size: [2, 2], cost: { wood: 40, 'ingot:iron': 20, gears: 2 }, work: 300, hp: 500, band: 'crownhold', tech: 'hoists', gate: 'GEARWORK',
+      art: 'wheel', stage: '2', text: 'A cage on chains and the drive to lift it: ten stacks at a time to the level above or below. Without power it stands still.' },
+    { id: 'cartwinch', name: 'Cart winch', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 20, 'ingot:iron': 10, gears: 1 }, work: 120, hp: 300, band: 'crownhold', tech: 'cartways', gate: 'GEARWORK',
+      art: 'wheel', stage: '2', text: 'At the end of a cart track: the drive hauls the loaded carts along it with no one pushing. Without power it stands still.' },
+    { id: 'boiler', name: 'Boiler', cat: 'utility', kind: 'construct', size: [2, 2], cost: { brick: 40, 'ingot:iron': 30, gears: 2 }, work: 480, hp: 800, band: 'crownhold', tech: 'steam', gate: 'GEARWORK',
+      heat: 120, workbench: { workType: 'haul', workplace: true }, art: 'flame', stage: '2',
+      text: 'An iron drum over a firebox: fuel and water each hour turn the drive four times as hard as a water wheel. Leave it untended and it bursts.' },
+    { id: 'screwpump', name: 'Screw pump', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 20, 'ingot:iron': 10, gears: 1 }, work: 150, hp: 300, band: 'crownhold', tech: 'pumpworks', gate: 'GEARWORK',
+      flags: ['pump', 'lockable'], art: 'struct.pump', stage: '2',
+      text: 'A great screw in a tube, turned by the drive: it lifts water one level, and a stack of them lifts it as many levels as there are pumps.' },
+    { id: 'emberfurnace', name: 'Ember furnace', cat: 'utility', tags: ['forge', 'deep'], kind: 'construct', size: [2, 2], cost: { block: 60, 'ingot:cruciblesteel': 10 }, work: 600, hp: 1500, band: 'crownhold',
+      tech: 'emberforge', gate: 'GEARWORK', needs: ['underground'], heat: 220, workbench: { workType: 'smith', autoBills: [{ recipe: 'make_emberiron', mode: 'until', n: 10 }] }, art: 'flame', stage: '2',
+      text: 'A furnace built into the hot rock of the Ember Layer: it smelts ember-iron, and the air around it scorches.' },
   ],
 };
 
@@ -149,4 +173,28 @@ export const POWER = Object.freeze({
   triphammermill: Object.freeze({ use: 8, pct: 30, serves: Object.freeze(['triphammermill']) }),
   millrace: Object.freeze({ make: 10 }),
   printinghouse: Object.freeze({ use: 6, pct: 50, serves: Object.freeze(['printinghouse']) }),
+  // C9.1 (8.4, Gearwork, gated GEARWORK): the boiler makes 40 only while fed (`fuel` per hour, `water` per hour; C9.3b),
+  // the hoist and the cart winch do nothing unpowered (C9.3a), and a screw pump lifts one level per pump (C9.3b).
+  boiler: Object.freeze({ make: 40, fuel: 1, water: 1 }),
+  hoist: Object.freeze({ use: 10 }),
+  cartwinch: Object.freeze({ use: 8 }),
+  screwpump: Object.freeze({ use: 5 }),
+});
+
+/**
+ * C9.1 (EMBERCROWN-CITY.md 8.5): automation by structure id, read by B's world/mechanisms.js (C9.2). The structure schema has
+ * no `link` field, so the 8.5 `link: { in, out, delay }` lives here, as POWER does for the drive.
+ *   in     what fires it: 'lever' (a pulled lever or a signal on a rod line), 'plate' (a press), 'hours' (a timer)
+ *   out    how many targets it may drive (a lever with Linkage drives up to 8)
+ *   delay  ticks from its input to its pulse
+ *   carry  a rod line carries a signal to the next part (no power)
+ *   count  a counter fires on every Nth press (default; the player sets it)
+ *   every  a timer's default period in game hours (the player sets it); `water` a water clock runs only with water in reach
+ */
+export const LINK = Object.freeze({
+  lever: Object.freeze({ in: 'lever', out: 8, base: 4, tech: 'linkage', delay: 0 }),   // 8 targets once Linkage is known, else the old 4
+  rodline: Object.freeze({ carry: 'signal', delay: 0 }),
+  repeater: Object.freeze({ in: 'hours', out: 8, delay: 0, every: 6 }),
+  counter: Object.freeze({ in: 'plate', out: 8, delay: 0, count: 5 }),
+  waterclock: Object.freeze({ in: 'hours', out: 8, delay: 0, every: 12, water: true }),
 });

@@ -71,5 +71,8 @@ export const DATA = {
     // ---- C4.1 (EMBERCROWN-CITY.md 8.3, appended): metallurgy tier 4, the crucible furnace's steel (+15 % armour and edge over
     // steel: hp 230 against 200). Ember-iron (tier 5, Gearwork) follows it in C9. ----
     { id: 'cruciblesteel', name: 'Crucible steel', group: 'metal', hp: 230, work: 150, beauty: 2, value: 900, tint: '#b8c2cc' },
+    // ---- C9.1 (EMBERCROWN-CITY.md 8.3, appended): metallurgy tier 5, the ember furnace's ember-iron. Heat-proof (insul) and it
+    // glows; hp 260 over crucible steel's 230. Gated on GEARWORK (dark until C9.7): all('material') is unchanged until then. ----
+    { id: 'emberiron', name: 'Ember-iron', group: 'metal', hp: 260, work: 170, beauty: 4, value: 1400, tags: ['glows'], insul: 300, tint: '#d8673a', gate: 'GEARWORK' },
   ],
 };

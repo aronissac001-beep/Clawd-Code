@@ -505,6 +505,15 @@ export const DATA = {
       skill: 'lore', work: 60, minSkill: 2, quality: true, tech: 'printing', xp: 1200, stage: '2', text: 'Paper and ink through the press: a book in a fraction of a scribe\'s time.' },
     { id: 'make_brass', name: 'Brass', bench: ['forge', 'bloomery'], in: [{ k: 'ingot', mat: 'copper', n: 3 }, { k: 'potash', n: 1 }, { k: 'charcoal', n: 2 }], out: [{ k: 'brass', n: 3 }], gate: 'POWER',
       skill: 'smithing', work: 60, minSkill: 4, quality: false, tech: 'brass', xp: 600, stage: '2', text: 'Three copper ingots melted down with potash and charcoal.' },
+    // ---- C9.1 (EMBERCROWN-CITY.md 8.2, 8.3, append only): the Gearwork era's chains, gated on GEARWORK (dark until C9.7). Each
+    // starts from goods the hold already makes: brass, iron, steel and crucible steel ingots, wood, coal. ----
+    { id: 'cut_gears', name: 'Gears', bench: ['siegeworkshop', 'forge'], in: [{ k: 'brass', n: 2 }, { k: 'ingot', mat: 'iron', n: 1 }], out: [{ k: 'gears', n: 2 }], gate: 'GEARWORK',
+      skill: 'smithing', work: 80, minSkill: 6, quality: false, tech: 'linkage', xp: 800, stage: '2', text: 'Two brass and an iron ingot, cut and pinned into two sets of gears.' },
+    { id: 'make_siegebolts', name: 'Siege bolts', bench: ['siegeworkshop'], in: [{ k: 'wood', n: 4 }, { k: 'ingot', mat: 'iron', n: 1 }], out: [{ k: 'siegebolt', n: 10 }], gate: 'GEARWORK',
+      skill: 'smithing', work: 60, minSkill: 3, quality: false, tech: 'siegeengines', xp: 500, stage: '2', text: 'Four logs and an iron ingot: ten heavy bolts.' },
+    { id: 'make_emberiron', name: 'Ember-iron', bench: ['emberfurnace'], in: [{ k: 'ingot', mat: 'cruciblesteel', n: 2 }, { k: 'ingot', mat: 'iron', n: 2 }, { k: 'coal', n: 4 }],
+      out: [{ k: 'ingot', n: 2, mat: 'emberiron' }], gate: 'GEARWORK', skill: 'smithing', work: 200, minSkill: 12, quality: false, tech: 'emberforge', xp: 2000, stage: '2',
+      text: 'Crucible steel and iron worked in the deep heat of the Ember Layer: two ingots of ember-iron.' },
   ],
 };
 

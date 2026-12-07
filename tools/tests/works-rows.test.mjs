@@ -30,8 +30,8 @@ const RECIPES = { grind_flour_drive: 'axles', lap_lens: 'lenses', make_spyglass:
 
 test('append-only: positions 0-39 unchanged, the Works ten follow at 40-49 in 8.2 order (8.2)', () => {
   const ids = all('tech').map((t) => t.id);
-  assert.equal(ids.length, N_OLD + 10);
-  assert.deepEqual(ids.slice(N_OLD), Object.keys(WORKS));
+  assert.ok(ids.length >= N_OLD + 10);   // C9.1: the Gearwork eight follow (gearwork-rows.test.mjs)
+  assert.deepEqual(ids.slice(N_OLD, N_OLD + 10), Object.keys(WORKS));
   assert.ok(ids.length <= TECH_BYTES * 8);
   for (const [id, cost] of Object.entries(WORKS)) {
     const t = def('tech', id);
@@ -56,7 +56,7 @@ test('each Works tech unlocks its rows; every new row is gated POWER and paced b
   for (const [r, tech] of Object.entries(RECIPES)) { const d = def('recipe', r); assert.ok(d, r); assert.equal(d.tech, tech, r); assert.equal(d.gate, 'POWER', r); }
   for (const k of ['spyglass', 'acid', 'saltpetre', 'blastcharge', 'brass']) assert.equal(def('item', k).gate, 'POWER', k);
   assert.deepEqual(def('structure', 'newsboard').reach, { svc: 'news', r: 20 });
-  assert.deepEqual(Object.keys(LATER_TECH), ['starbastion']);
+  assert.deepEqual(Object.keys(LATER_TECH), []);   // C9.1 repointed the Star Bastion
 });
 
 test('the POWER table (8.4) names real rows with the 8.4 numbers', () => {
