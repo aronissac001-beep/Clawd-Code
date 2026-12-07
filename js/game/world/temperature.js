@@ -94,6 +94,33 @@ const clampT = (v) => (D > 1 ? (v < TEMP3.min ? TEMP3.min : v > TEMP3.max ? TEMP
 /** The clamp of the current map (TEMP at D = 1, TEMP3 at D > 1). */
 export const tempLimits = () => (D > 1 ? { min: TEMP3.min, max: TEMP3.max } : { min: TEMP.MIN, max: TEMP.MAX });
 
+/**
+ * C9.4 (EMBERCROWN-CITY.md 8.2 Ember forging, 8.3): heat hazards. A burning ember furnace scorches: its heat reaches
+ * SCORCH.r tiles outdoors (not TEMP.OUT_R), and built on the Ember Layer (levelBand id 'ember', where the rock runs hot)
+ * its heat is SCORCH.emberPct of the row's. In a room the furnace's heat counts like any source, so a small forge room
+ * on the Ember Layer passes Heatstroke (50 C). scorchAt(s, i) is the furnace's mouth: the voxels within SCORCH.core tiles
+ * (Chebyshev) of the footprint of a burning ember furnace on its level, where flesh and cloth burn (a read for F and B;
+ * ember-proof gear keeps it off, work/addons.js). Only defs in SCORCH.defs change, so a hold without one hashes as before.
+ */
+export const SCORCH = Object.freeze({ defs: Object.freeze(['emberfurnace']), r: 5, core: 1, emberPct: 150 });
+function scorchSource(b, d, w, h) {
+  const z = b.z | 0, onEmber = D > 1 && levelBand(z).id === 'ember';
+  const heat = Math.floor(((d.heat | 0) * (onEmber ? SCORCH.emberPct : 100)) / 100);
+  return { b, heat, cx: b.x + (w >> 1), cy: b.y + (h >> 1), r: SCORCH.r, z };
+}
+/** Is voxel i at the mouth of a burning ember furnace (C9.4 heat hazard)? */
+export function scorchAt(s, i) {
+  const z = (i / PLANE) | 0, p = i - z * PLANE, x = p % W, y = (p / W) | 0;
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done' || !SCORCH.defs.includes(b.def) || (b.z | 0) !== z || !isBurning(s, b)) continue;
+    const d = structDef(b.def);
+    if (!d) continue;
+    const [w, h] = sizeOf(d, b.rot | 0);
+    if (x >= b.x - SCORCH.core && x <= b.x + w - 1 + SCORCH.core && y >= b.y - SCORCH.core && y <= b.y + h - 1 + SCORCH.core) return true;
+  }
+  return false;
+}
+
 /** Burning heat sources: [{ b, heat, cx, cy, r }] in id order. */
 export function heatSources(s) {
   const out = [];
@@ -102,6 +129,7 @@ export function heatSources(s) {
     const d = structDef(b.def);
     if (!d || !(d.heat > 0) || !isBurning(s, b)) continue;
     const [w, h] = sizeOf(d, b.rot | 0);
+    if (SCORCH.defs.includes(b.def)) { out.push(scorchSource(b, d, w, h)); continue; }
     out.push({ b, heat: d.heat | 0, cx: b.x + (w >> 1), cy: b.y + (h >> 1), r: b.def === 'hearth' ? TEMP.HEARTH_OUT_R : TEMP.OUT_R, z: b.z | 0 });
   }
   // D > 1: every ember-pool voxel is a heat source (2.6), in voxel order

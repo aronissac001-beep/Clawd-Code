@@ -221,6 +221,7 @@ const FILES = [
   './js/game/core/time.js',
   './js/game/defence/ballista.js',
   './js/game/defence/braziers.js',
+  './js/game/defence/engines.js',
   './js/game/defence/hearth.js',
   './js/game/defence/index.js',
   './js/game/defence/spire.js',

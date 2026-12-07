@@ -14,7 +14,7 @@
 //   s.colony.exped = { v: 1, nid, out: [Exp], held: [[civ, Gone]], hist: [[id, kind, civ, band, day]] (last 16) }
 //   Exp  = { id, kind (DATA.expedition index), site (-1), beast (-1), civ (null), side, days (travel days), made (tick),
 //            ids: [colId] still to leave, gone: [Gone], str (strength of those gone), sup (supplies 0..100),
-//            stage: 'leaving' | 'away', back (tick, -1 while leaving) }
+//            stage: 'leaving' | 'away', back (tick, -1 while leaving), eng?: [bldId] (C9.4: siege engines taken along) }
 //   Gone = { plain, rel, own } (people/draft.js leaveMap)
 // Hooks for C6.3 (war score) and C6.2 (tribute): onExpeditionDone(fn) gets (s, result) on every return.
 
@@ -35,6 +35,7 @@ import { draftVeto, setDrafted, exitOrder, isExiting, atExit, leaveMap, returnTo
 import { canSoldier } from '../people/family.js';
 import { level, SK, MAX_LVL } from '../people/skills.js';
 import { spawn as spawnItem } from '../work/items.js';
+import { pickEngines } from '../defence/engines.js';
 
 const D1 = TICKS_PER_DAY;
 const ROWS = DATA.expedition;
@@ -173,7 +174,7 @@ export function planExpedition(s, c) {
   const [lo, hi] = row.terms.squad;
   if (ids.length < lo || ids.length > hi) return { why: `this mission needs ${lo} to ${hi} soldiers` };
   const def = targetDefence(R, kind, site, beast);
-  if (n.weaker) { const str = ids.reduce((a, id) => a + memberStrength(colById(s, id)), 0); if (str <= def) return { why: 'they are not weaker than the squad' }; }
+  if (n.weaker) { const str = squadStrength(s, ids); if (str <= def) return { why: 'they are not weaker than the squad' }; }
   return { why: null, plan: { kind, site: site ? site.id : -1, beast: beast ? beast.id : -1, civ, side, days, ids, def, x, y } };
 }
 
@@ -226,6 +227,34 @@ function stepLeaving(s, rec, e) {
   }
   e.stage = 'away';
   e.back = s.tick + Math.max(D1, Math.round(e.days * ROWS[e.kind].terms.away * D1));
+  takeEngines(s, rec, e);
+}
+/**
+ * C9.4 (EMBERCROWN-CITY.md 8.2 Siege engines): the squad takes the hold's done siege engines its numbers can crew (and
+ * a few shots of each from stock; an engine with none stays home). Each adds its SIEGE row's `expo` to the squad's
+ * strength. `e.eng` is set only when an engine goes (a hold without engines never carries it).
+ */
+function takeEngines(s, rec, e) {
+  const taken = [];
+  for (const o of rec.out) if (o !== e && o.eng) taken.push(...o.eng);
+  const got = pickEngines(s, e.gone.length, taken, (k) => stockCount(s, { k }));
+  if (!got.length) return;
+  e.eng = [];
+  for (const g of got) {
+    if (takeStock(s, { k: g.ammo }, g.shots) < 1) continue;
+    e.eng.push(g.id);
+    e.str += g.expo;
+  }
+  if (!e.eng.length) delete e.eng;
+}
+/** A squad's strength as it would leave now: its members plus the siege engines they could take (C9.4; for the UI). */
+export function squadStrength(s, ids) {
+  let str = 0;
+  for (const id of ids) { const c = colById(s, id); if (c) str += memberStrength(c); }
+  const taken = [];
+  for (const o of expeditionsOut(s)) if (o.eng) taken.push(...o.eng);
+  for (const g of pickEngines(s, ids.length, taken, (k) => stockCount(s, { k }))) str += g.expo;
+  return str;
 }
 function placeName(s, R, e) {
   if (e.site >= 0 && R && R.tables.sites[e.site]) return R.tables.sites[e.site].name || 'a far place';

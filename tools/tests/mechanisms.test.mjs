@@ -122,3 +122,106 @@ test('its art draws both states in both orientations (kit2.js liftbridge)', () =
     assert.ok(above(hi) > above(lo), 'raised stands above the footprint');
   }
 });
+
+// ---- C9.2 Linkage and timers (EMBERCROWN-CITY.md 8.5, 12.10). Oracle: a lever drives 8 targets in one tick; a water clock
+// pulses only with water. Also: rod lines relay, counters count presses, loops are refused, murder holes drop and stay.
+import { grantTech } from '../../js/game/colony/research.js';
+import { maxLinks, pulse, clockWet, setTimer, setCount, setPulseMode, countOf, timerOf, firePlate, linksOf, mechState } from '../../js/game/world/mechanisms.js';
+import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
+import { LINK } from '../../js/data/structures/utility.js';
+
+function flat(seed = 'LK') {
+  resetBus(); setWorldStage('3'); installWorld();
+  const s = createColony(seed, { w: 32, d: 6, zS: ZS });
+  s.L.fluid = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const z = (i / PLANE) | 0; s.L.terrain[i] = z < ZS ? TER.ROCK : z === ZS ? TER.GRASS : TER.AIR; }
+  initRuntime(s);
+  return s;
+}
+function put(s, def, x, y, z = ZS) { const b = newBuilding(s.bld.length, def, x, y, 0, null, { z, st: 'done' }); s.bld.push(b); refreshBuilding(s, b); return b; }
+const doors = (s, n, y = 20) => Array.from({ length: n }, (_, k) => put(s, 'door', 2 + k * 3, y));
+
+test('C9.2 a lever drives 8 targets in one tick once Linkage is known (4 before)', () => {
+  const s = flat();
+  const lv = put(s, 'lever', 1, 1);
+  const ds = doors(s, 8);
+  assert.equal(maxLinks(s, lv), 4, 'before Linkage: the old 4');
+  let refused = 0;
+  for (const d of ds) if (link(s, d.id, lv.id)) refused++;
+  assert.equal(refused, 4, 'the 5th to 8th links are refused');
+  grantTech(s, 'linkage');
+  assert.equal(maxLinks(s, lv), 8);
+  for (const d of ds) assert.equal(link(s, d.id, lv.id), null);
+  assert.equal(link(s, put(s, 'door', 2, 25).id, lv.id) !== null, true, 'a 9th is refused');
+  const t0 = s.tick;
+  setLever(s, lv.id, GATE.LOCKED);
+  assert.equal(s.tick, t0);
+  for (const d of ds) assert.equal(gateMode(s, d), GATE.LOCKED, 'every target follows in the same tick');
+  assert.equal(pullLever(s, lv.id), GATE.OPEN);
+  for (const d of ds) assert.equal(gateMode(s, d), GATE.OPEN, 'a pull moves all 8 at once');
+});
+
+test('C9.2 rod lines relay a lever and a plate; loops are refused', () => {
+  const s = flat(); grantTech(s, 'linkage');
+  const lv = put(s, 'lever', 1, 1), r1 = put(s, 'rodline', 3, 1), r2 = put(s, 'rodline', 5, 1);
+  assert.equal(link(s, r1.id, lv.id), null); assert.equal(link(s, r2.id, r1.id), null);
+  assert.ok(link(s, r1.id, r2.id), 'r1 fed by r2 fed by r1: a loop');
+  const d = put(s, 'door', 8, 20);
+  assert.equal(link(s, d.id, r2.id), null);
+  setLever(s, lv.id, GATE.OPEN);
+  assert.equal(gateMode(s, d), GATE.OPEN, 'the hold runs down the rod line');
+  const p = put(s, 'plate', 10, 10), r3 = put(s, 'rodline', 12, 10), hole = put(s, 'murderhole', 15, 15), d2 = put(s, 'door', 16, 16);
+  assert.equal(link(s, r3.id, p.id), null); assert.equal(link(s, hole.id, r3.id), null); assert.equal(link(s, d2.id, r3.id), null);
+  s.foes.push({ id: 9001, x: 15 * 32 + 16, y: 14 * 32 + 16, z: ZS, hp: { hp: 100 } });
+  const r = firePlate(s, p.id);
+  assert.deepEqual(r, { gates: 1, traps: 1 });
+  assert.equal(gateMode(s, d2), GATE.LOCKED);
+  assert.equal(s.foes[0].hp.hp, 100 - 25, 'the murder hole drops its 25');
+  assert.ok(s.bld[hole.id], 'and stays');
+});
+
+test('C9.2 a counter pulses on every Nth press', () => {
+  const s = flat(); grantTech(s, 'linkage');
+  const p = put(s, 'plate', 1, 1), c = put(s, 'counter', 3, 1), d = put(s, 'door', 6, 6);
+  assert.ok(link(s, c.id, put(s, 'lever', 1, 3).id), 'a counter takes presses, not a lever');
+  assert.equal(link(s, c.id, p.id), null); assert.equal(link(s, d.id, c.id), null);
+  assert.equal(setCount(s, c.id, 3), null);
+  const seen = [];
+  for (let k = 0; k < 6; k++) { firePlate(s, p.id); seen.push(gateMode(s, d)); }
+  assert.deepEqual(seen, [0, 0, 2, 2, 2, 0], 'locks on press 3, opens again on press 6');
+  assert.deepEqual(countOf(s, c.id), { count: 0, n: 3 });
+});
+
+function runHours(s, h) { for (let k = 0; k < h * TICKS_PER_HOUR; k++) step(s); }
+test('C9.2 a repeater pulses at its hours; a water clock pulses only with water', () => {
+  const s = flat(); grantTech(s, 'linkage');
+  const rp = put(s, 'repeater', 2, 2), dr = put(s, 'door', 4, 2);
+  const wc = put(s, 'waterclock', 20, 2), dw = put(s, 'door', 22, 2);
+  assert.equal(link(s, dr.id, rp.id), null); assert.equal(link(s, dw.id, wc.id), null);
+  assert.equal(timerOf(s, rp.id), LINK.repeater.every); assert.equal(timerOf(s, wc.id), LINK.waterclock.every);
+  assert.equal(setTimer(s, rp.id, 2), null); assert.equal(setTimer(s, wc.id, 2), null);
+  assert.ok(setTimer(s, rp.id, 0)); assert.equal(setPulseMode(s, rp.id, GATE.OPEN), null);
+  assert.equal(clockWet(s, wc), false);
+  const flips = { rp: 0, wc: 0 }; let a = gateMode(s, dr), b = gateMode(s, dw);
+  for (let h = 0; h < 12; h++) {
+    runHours(s, 1);
+    if (gateMode(s, dr) !== a) { flips.rp++; a = gateMode(s, dr); }
+    if (gateMode(s, dw) !== b) { flips.wc++; b = gateMode(s, dw); }
+  }
+  assert.equal(flips.rp, 6, 'every 2 hours for 12 hours');
+  assert.ok(a === GATE.OPEN || a === GATE.CLOSED, 'it flips to its set mode');
+  assert.equal(flips.wc, 0, 'a dry water clock never pulses');
+  s.L.fluid[idx(21, 4, ZS)] = 5;   // water within 2 tiles
+  assert.equal(clockWet(s, wc), true);
+  for (let h = 0; h < 12; h++) { runHours(s, 1); if (gateMode(s, dw) !== b) { flips.wc++; b = gateMode(s, dw); } }
+  assert.ok(flips.wc >= 5, `a wet one pulses every 2 hours (${flips.wc})`);
+});
+
+test('C9.2 auto-links: a finished rod line joins the nearest lever', () => {
+  const s = flat(); grantTech(s, 'linkage');
+  const lv = put(s, 'lever', 1, 1);
+  const r = put(s, 'rodline', 10, 1); completeBuilding(s, Object.assign(r, { st: 'build' }));
+  assert.equal(r.link, lv.id);
+  assert.ok(linksOf(s, lv.id).some((b) => b.id === r.id));
+  assert.equal(mechState(s, r.id), 0);
+});

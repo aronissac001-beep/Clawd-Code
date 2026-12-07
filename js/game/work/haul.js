@@ -12,6 +12,7 @@
 // hourly audit's wait list (W0.5), so the giver's scan does not test every stored stack against every store.
 
 import { winchRoute, winchEnd } from '../colony/verbs/winch.js';
+import { HOIST, hoistRoute, hoistArea, hoistLanded } from './carts.js';
 import { idx, tx, ty, tz } from '../core/grid.js';
 import { emit } from '../core/events.js';
 import { NEXT, T, makeJob, registerToil, keyItem, keyTile, WORK, isUnreachable } from './jobs.js';
@@ -116,6 +117,16 @@ function quickAt(s, it, cur) {
   return false;
 }
 
+/** The first tile of a hoist end's area (index order) that takes stack `it`: { i, merge } (merge: a stack id or -1), or null. */
+function hoistDrop(s, area, it) {
+  for (const t of area) {
+    const o = stackAt(s, t);
+    if (o && o.k === it.k && o.m === it.m && o.q === it.q && !o.f && !o.name && !it.name && o.n < stackLimit(o.k)) return { i: t, merge: o.id };
+    if (countOn(s, t) < capAt(s, t)) return { i: t, merge: -1 };
+  }
+  return null;
+}
+
 /** Haul candidate for the givers' collect(): { key, d, id } or null. */
 export function haulCandidate(s, col, id) {
   const it = getItem(s, id);
@@ -146,6 +157,18 @@ export function haulJob(s, col, it) {
       const o = stackAt(s, end);
       const merge = o && !landed.includes(o.id) && o.k === it.k && o.m === it.m && o.q === it.q && !o.f && !o.name && !it.name && o.n < stackLimit(o.k) ? o.id : -1;
       if (merge >= 0 || countOn(s, end) < capAt(s, end)) dest = { i: end, merge };
+    }
+  }
+  // C9.3a the powered hoist (carts.js): a haul between its two levels drops in the area of its near end, and the hoist
+  // lifts it; a stack already in that area is left to the hoist, one it has just landed is hauled on as usual. Only a
+  // powered hoist draws hauls (an unpowered one does nothing: the hauler takes the stairs).
+  if (!wb && (s.colony.hoist || s.bld.some((b) => b && b.def === HOIST.id))) {
+    const hr = hoistRoute(s, from, dest.i);
+    if (hr && !hoistLanded(s, hr.b).includes(it.id)) {
+      const area = hoistArea(s, hr.b, hr.end);
+      if (area.includes(from)) return null;
+      const d2 = hoistDrop(s, area, it);
+      if (d2) dest = d2;
     }
   }
   const room = dest.merge >= 0 ? stackLimit(it.k) - getItem(s, dest.merge).n : stackLimit(it.k);

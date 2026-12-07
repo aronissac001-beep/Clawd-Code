@@ -235,6 +235,8 @@ export const COMMANDS = Object.freeze({
   takeVassal: { fields: { civ: int(0, 65535), beaten: opt(bool) } },
   // City C6.8: propose a pact, offer war terms, or declare free; applier in colony/index.js
   pact: { fields: { civ: int(0, 65535), act: oneOf(['propose', 'terms', 'free']), pact: opt((v) => typeof v === 'string' && ID_RE.test(v) ? null : 'must be a pact id'), how: opt(oneOf(['peace', 'tributeIn', 'tributeOut'])) } },
+  // City C9.2: set a timer's hours, a counter's N or a pulse mode; applier in world/mechanisms.js installMechanisms
+  mechset: { fields: { bId, every: opt(int(1, 24)), count: opt(int(1, 99)), mode: opt(oneOf([1, 2])) } },
   // City C1.7 / v0.5.3: Settings > Threats. A switch { key, on } (an arrival class) or a cap { key: 'pop' | 'strict', n };
   // applier in threat/arrivals.js installArrivalCommand (s.st.sw, read by the planner and people/family.js)
   arrivalSet: { fields: { key: oneOf([...ARRIVAL_SWITCHES, 'pop', 'strict']), on: opt(bool), n: opt(int(20, 200)) },

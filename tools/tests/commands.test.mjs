@@ -9,7 +9,7 @@ import { COMMANDS, COMMAND_NAMES, validateCommand, applyCommand, registerApplier
 // (EMBERCROWN-FORTRESS.md 1.2, 1.4) removed the four pick and summon commands (REMOVED below).
 const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 'copyRoom', 'paste', 'deconstruct', 'zone', 'zoneCfg',
   'bill', 'role', 'prio', 'sched', 'soldier', 'draft', 'order', 'prioritise', 'forbid', 'upgrade', 'assign', 'outfit', 'research',
-  'letter', 'trade', 'caravan', 'garrison', 'vigil', 'feast',
+  'letter', 'mechset', 'trade', 'caravan', 'garrison', 'vigil', 'feast',
   // Z2 (EMBERCROWN-FORTRESS.md 7.4 C3 v3)
   'squad', 'alert', 'office', 'stockTarget', 'petition', 'births', 'laws', 'warden',
   'tavDefine', 'tavName', 'tavRule', 'tavPost', 'tavRoom', 'tavNight', 'request', // Stage T (docs/TAVERN.md 4.2; T.4)
@@ -56,6 +56,7 @@ const VALID = {
   outfit: { colId: 1, outfit: 'worker' },
   research: { tech: 'masonry' },
   letter: { id: 3, choice: 1 },
+  mechset: { bId: 0, every: 2 },
   trade: { visitId: 1, buy: [{ k: 'iron_ingot', n: 5 }], sell: [{ k: 'chair', m: 'pine', q: 2, n: 1 }] },
   caravan: { colIds: [1], goods: [{ k: 'meal', n: 10 }], town: 'brindle' },
   garrison: { colId: 1, bId: 0 },
@@ -116,6 +117,7 @@ const INVALID = {
   outfit: [{ colId: 1 }],
   research: [{ tech: 5 }],
   letter: [{ id: 1, choice: 12 }],
+  mechset: [{ bId: 0, every: 25 }, { bId: 0, count: 0 }, { bId: 0, mode: 3 }],
   trade: [{ visitId: 1, buy: [{ k: 'iron', n: 0 }], sell: [] }],
   caravan: [{ colIds: [1], goods: 'all', town: 'brindle' }],
   garrison: [{ colId: 1, bId: 44 }],
