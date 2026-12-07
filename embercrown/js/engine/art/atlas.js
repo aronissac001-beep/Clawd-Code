@@ -11,6 +11,8 @@
 //                         (palette names, dark-to-light or categorical) and the value range, for the bake
 //                         and for the UI's 14 px legend strip
 //   cloudTile(), CLOUD_ALPHA   a 64 x 64 tileable ink blob mask for the drifting cloud shadows, and its alpha
+//   CITY_GLYPHS, cityMark(kind), CITY_ROAD_ART, CITY_ART   the city's marks on the World map (C7.8): districts, the
+//                         capital, strongholds, seen hosts, cut roads; road kinds; the city edge, live corners, carts
 //   atlasArtSamples(doc)  contact-sheet figures: every biome ground set, glyph, site icon and layer ramp
 // Every colour is a palette name (js/engine/art/palette.js); no hex in this file.
 import { PAL, RAMP, BAYER4 } from './palette.js';
@@ -156,6 +158,54 @@ export function cloudTile() {
 /** The alpha C draws the cloud tile at (one even shade step; never a gradient). */
 export const CLOUD_ALPHA = 0.16;
 
+// ---- the city on the World map (C7.8; EMBERCROWN-CITY.md 4.1, 4.5, 4.8, 4.9) ---------------------------------------
+// Our own marks, drawn by C's drawCity over the atlas: a district (a house cluster), the capital (a keep with a crown),
+// a stronghold (a squat keep flying a banner, 2 frames), a seen host (a war banner on a pole) and a cut road (a cross).
+// 10 x 10 character maps; '.' clear, other characters index CITY_MARK_COL. Every colour is a palette name.
+export const CITY_GLYPHS = Object.freeze({
+  district: ['..........', '....o.....', '...oro....', '..orrro.o.', '.owwwwooro', '.owdwwowwo', '.owwwwowdo', '.owdwdowwo', '.oooooooo.', '..........'],
+  capital: ['..g.g.g...', '..ggggg...', '..ooooo...', '.owwwwwo..', '.owdwdwo..', '.owwwwwoo.', 'oowwdwwwwo', 'owwwdwwwdo', 'owwwdwwwwo', 'oooooooooo'],
+  stronghold: ['.p........', '.pbbb.....', '.pbbbb....', '.pbbb.....', '.p........', 'opo.o.o.o.', 'owowowowo.', 'owwwwwwwo.', 'owwdddwwo.', 'ooooooooo.'],
+  stronghold2: ['.p........', '.pbb......', '.pbbbb....', '.pbbbb....', '.p........', 'opo.o.o.o.', 'owowowowo.', 'owwwwwwwo.', 'owwdddwwo.', 'ooooooooo.'],
+  host: ['.p........', '.phhhhh...', '.phhxhh...', '.phxxxh...', '.phhxhh...', '.phhhhh...', '.p.h.h....', '.p........', '.p........', 'ppp.......'],
+  cut: ['xx......xx', 'xxx....xxx', '.xxx..xxx.', '..xxxxxx..', '...xxxx...', '...xxxx...', '..xxxxxx..', '.xxx..xxx.', 'xxx....xxx', 'xx......xx'],
+});
+export const CITY_MARK_COL = Object.freeze({
+  district: { o: P.ink, w: P.sand, d: P.umber1, r: P.ember1 },
+  capital: { o: P.ink, w: P.bone, d: P.slate1, g: P.gold },
+  stronghold: { o: P.ink, w: P.stone1, d: P.slate0, p: P.umber1, b: P.teal },
+  stronghold2: { o: P.ink, w: P.stone1, d: P.slate0, p: P.umber1, b: P.teal },
+  host: { p: P.umber2, h: P.danger, x: P.flame },
+  cut: { x: P.danger },
+});
+/** Road kinds on the World map: colour, width in map px, dash (on, off; off 0 is solid). Unknown kinds draw as track. */
+export const CITY_ROAD_ART = Object.freeze({
+  track: { c: P.umber3, w: 1, on: 2, off: 2 },
+  road: { c: P.tan, w: 1, on: 1, off: 0 },
+  paved: { c: P.stone1, w: 2, on: 1, off: 0 },
+  tunnel: { c: P.slate2, w: 1, on: 3, off: 2 },
+  cartway: { c: P.gold, w: 2, on: 1, off: 0 },
+});
+/** The city's edge (dotted bone around the union of its districts), the live district's corners, carts and alerts. */
+export const CITY_ART = Object.freeze({ edge: P.bone, live: P.flame, liveDim: P.ember1, cart: P.bone, cartEdge: P.ink, cutRoad: P.danger, alert: P.danger });
+
+const CMARKS = new Map();
+/** A city mark baked at 1 px a cell with a 1 px ink outline where the glyph has none: a 12 x 12 canvas (cached). */
+export function cityMark(kind) {
+  let c = CMARKS.get(kind);
+  if (c) return c;
+  const rows = CITY_GLYPHS[kind] || CITY_GLYPHS.district, col = CITY_MARK_COL[kind] || CITY_MARK_COL.district, N = 10;
+  const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && rows[y][x] !== '.';
+  c = document.createElement('canvas'); c.width = N + 2; c.height = N + 2;
+  const g = c.getContext('2d');
+  g.fillStyle = P.ink;
+  for (let y = -1; y <= N; y++) for (let x = -1; x <= N; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) g.fillRect(x + 1, y + 1, 1, 1);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = rows[y][x]; if (k !== '.') { g.fillStyle = col[k] || P.ink; g.fillRect(x + 1, y + 1, 1, 1); } }
+  CMARKS.set(kind, c);
+  return c;
+}
+export const CITY_MARK_KINDS = Object.freeze(Object.keys(CITY_GLYPHS));
+
 // ---- contact sheet -----------------------------------------------------------------------------------
 const SAMPLE_ROWS = [
   [TER.GRASS, TER.GRASS, TER.MEADOW, TER.MEADOW, TER.DIRT, TER.DIRT, TER.RICH, TER.SAND, TER.SAND, TER.MARSH, TER.SHALLOW, TER.DEEP],
@@ -187,6 +237,7 @@ export function atlasArtSamples(doc = document) {
     L.stops.forEach((s, n) => { g.fillStyle = P[s]; g.fillRect(n * 8, 0, 8, 6); });
     fig(c, c.width * 3, `<b>atlas.layer.${L.id}</b> ${L.kind}`); keys.push(`atlas.layer.${L.id}`);
   }
+  { const c = doc.createElement('canvas'); c.width = CITY_MARK_KINDS.length * 14 + Object.keys(CITY_ROAD_ART).length * 14; c.height = 14; const g = c.getContext('2d'); g.fillStyle = P.moss2; g.fillRect(0, 0, c.width, 14); CITY_MARK_KINDS.forEach((k, n) => g.drawImage(cityMark(k), n * 14 + 1, 1)); Object.values(CITY_ROAD_ART).forEach((r, n) => { const x0 = CITY_MARK_KINDS.length * 14 + n * 14; for (let x = 0; x < 12; x++) if (!r.off || x % (r.on + r.off) < r.on) { g.fillStyle = r.c; g.fillRect(x0 + x, 6, 1, r.w); } }); fig(c, c.width * 3, `<b>atlas.city</b> ${CITY_MARK_KINDS.join(', ')}; roads ${Object.keys(CITY_ROAD_ART).join(', ')}`); keys.push('atlas.city'); }
   { const c = doc.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.fillStyle = P.moss2; g.fillRect(0, 0, 64, 64); g.drawImage(cloudTile(), 0, 0); fig(c, 128, '<b>atlas.clouds</b> 64 x 64 tile'); keys.push('atlas.clouds'); }
   return { figures, keys };
 }

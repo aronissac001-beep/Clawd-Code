@@ -36,7 +36,7 @@
 //       a missing record changes nothing (the hold loads as today, 9.2).
 import { idbGet, idbKeys, idbPutMany, idbDelete } from './idb.js';
 import { toBase64, fromBase64, blobKind, decodeAny, unframePayload3, FLAG_REALM } from './codec.js';
-import { storeBackend as B, listColonies, readSlot, readDawn } from './slots.js';
+import { storeBackend as B, listCards, readSlot, readDawn } from './slots.js';
 import { peekEntities } from './colonysave.js';
 import { REALM_TEXT } from './backups.js';
 import { encodeRecord, decodeRecord, readRecordHeader, recordFits, recordParts, refOfHeader, isRecord, needsHistory, hasHistory, grewFrom, historyLater } from '../realm/record.js';
@@ -203,7 +203,7 @@ async function refOfColony(card) {
 /** Rebuild the world rows from the colonies (9.2: the index is rebuilt from the slots' realm fields if it is lost). */
 export async function rebuildWorldIndex() {
   const rows = new Map();
-  for (const card of listColonies()) {
+  for (const card of listCards()) {
     const ref = await refOfColony(card);
     if (!ref) continue;
     let row = rows.get(ref.wid) || (await readWorld(ref.wid));
@@ -225,7 +225,7 @@ export async function rebuildWorldIndex() {
 export async function deleteRealm(wid, { force = false } = {}) {
   const row = await readWorld(wid);
   const holds = row ? row.holds.map((x) => x[0]) : [];
-  for (const c of listColonies()) if (c.wid === (wid >>> 0) && !holds.includes(c.id)) holds.push(c.id);
+  for (const c of listCards()) if (c.wid === (wid >>> 0) && !holds.includes(c.id)) holds.push(c.id);
   if (holds.length && !force) return { deleted: false, holds };
   if (await B.useIdb()) { await idbDelete('realm', wid >>> 0); await idbDelete('meta', worldKey(wid)); }
   const l = B.ls(); if (l) { l.removeItem(realmKey(wid)); l.removeItem(worldLocalKey(wid)); }
@@ -246,7 +246,7 @@ export function holdNeedsHistory(s, { on = HISTORY === true } = {}) {
 async function heldRegions(wid, extra = []) {
   const out = [], row = await readWorld(wid);
   if (row) for (const h of row.holds) out.push([h[1], h[2]]);
-  for (const c of listColonies()) if (Number.isInteger(c.wid) && (c.wid >>> 0) === (wid >>> 0)) out.push([c.rx | 0, c.ry | 0]);
+  for (const c of listCards()) if (Number.isInteger(c.wid) && (c.wid >>> 0) === (wid >>> 0)) out.push([c.rx | 0, c.ry | 0]);
   for (const h of extra) if (Array.isArray(h)) out.push([h[0] | 0, h[1] | 0]);
   return out;
 }

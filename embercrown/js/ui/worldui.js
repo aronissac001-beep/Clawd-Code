@@ -29,6 +29,7 @@ import { standingOf, goodwill, GOODWILL_IDS } from '../game/colony/factions.js';
 import { fullName } from '../game/threat/nemesis.js';
 import { annalsView, holdRealm, pushEntry } from './annals.js';
 import { createWorldMap } from './worldmap.js';
+import { cityMarks } from '../engine/render/atlas.js';
 import { WORLD_TEXT as WT, civText, civName, SITE_WORDS } from '../data/text/realm.js';
 import { REALM_BIOMES } from '../data/realm/biomes.js';
 import { openChoice, openLetter } from './letters.js';
@@ -37,6 +38,7 @@ import { STAGE } from './stage.js';
 import { realmView, peoplesView, openCivPage, crestCanvas, warLine, PEOPLES_TEXT as PT } from './peoplesui.js';
 import { arrivalsUi, roadsPane, roadMarks } from './threatsheet.js';
 import { pactsUi, pactsPane, PACTS_TEXT } from './pactsui.js';
+import { districtsUi, districtsPane, DISTRICTS_TEXT } from './districtui.js';
 import { openSendSquad, reachSites } from './expeditionui.js';
 
 const S2 = STAGE !== '1a' && STAGE !== '1b';
@@ -48,13 +50,13 @@ export const ROADS_KEY = 'roads';
 export const PACTS_KEY = 'pacts';
 export const worldKeys = (s) => {
   const base = s && s.realm ? REALM_KEYS : WORLD_KEYS;
-  const pre = [...(arrivalsUi(s) ? [ROADS_KEY] : []), ...(pactsUi(s) ? [PACTS_KEY] : [])];
+  const pre = [...(arrivalsUi(s) ? [ROADS_KEY] : []), ...(pactsUi(s) ? [PACTS_KEY] : []), ...(districtsUi(s) ? ['districts'] : [])];
   if (!pre.length) return base;
   return base[0] === 'map' ? Object.freeze(['map', ...pre, ...base.slice(1)]) : Object.freeze([...pre, ...base]);
 };
 /** UI memory (never saved): the last tab (null: the first tab), the Annals filter, the Map's selection. */
 const mem = { tab: null, annals: t('worldui.years'), select: null };
-const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : k === PACTS_KEY ? PACTS_TEXT.tab : t('world.tab.' + k));   // t-keys: world.tab.*
+const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : k === PACTS_KEY ? PACTS_TEXT.tab : k === 'districts' ? DISTRICTS_TEXT.tab : t('world.tab.' + k));   // t-keys: world.tab.*
 let liveMap = null;
 const dropMap = () => { if (liveMap) { try { liveMap.destroy(); } catch (_) { /* gone */ } liveMap = null; } };
 /** The open map (tests, the bench): its worldmap.js handle, or null. */
@@ -81,6 +83,7 @@ export function openWorld(ctx, tab = null, opt = {}) {
     if (k === 'map') mapTab(box, ctx, showSite);
     else if (k === ROADS_KEY) roadsPane(box, ctx, showSite);
     else if (k === PACTS_KEY) pactsPane(box, ctx, showSite);
+    else if (k === 'districts') districtsPane(box, ctx);
     else if (k === 'letters') lettersTab(box, ctx);
     else if (k === 'peoples') peoplesTab(box, ctx, showSite);
     else if (k === 'factions') { if (S2) factionsBlock(box, ctx, true); else box.append(h('p.ec-note', { text: t('world.factions.later') })); }
@@ -134,8 +137,12 @@ function mapTab(el, ctx, showSite) {
   // C1.7: the hosts someone has seen, as tokens on the road still ahead of them (none before they are seen)
   let hosts = { pins: [], routes: [] };
   try { hosts = roadMarks(s); } catch (_) { hosts = { pins: [], routes: [] }; }
+  // C7.8: the city layer draws the seen hosts (and the districts, roads and flows), so they are not pins too
+  let cityRec = null;
+  try { cityRec = ctx.cityRecord || (ctx.liveCity ? ctx.liveCity() : null); } catch (_) { cityRec = null; }
+  liveMap.setCity(cityMarks(cityRec || null, { hosts: hosts.pins }));
   if (V) liveMap.setMarks({
-    pins: [{ ...home, kind: 'home' }, ...V.rows.map((r) => ({ rx: r.x, ry: r.y, kind: r.role === 'liege' ? 'liege' : 'near' })), ...hosts.pins],
+    pins: [{ ...home, kind: 'home' }, ...V.rows.map((r) => ({ rx: r.x, ry: r.y, kind: r.role === 'liege' ? 'liege' : 'near' }))],
     routes: [...V.routes.map((r) => r.path), ...hosts.routes],
     wars: V.wars.filter((w) => w.front).map((w) => w.front),
   });

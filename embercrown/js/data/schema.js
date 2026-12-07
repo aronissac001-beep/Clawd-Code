@@ -47,8 +47,8 @@ export const SCHEMA_VERSION = 1;
 // and guest bunk stamp); A adds flags.js TAVERN (false until T.6); until then flags.TAVERN is undefined: the gate is closed.
 // CITYTYPE, POWER, GEARWORK (EMBERCROWN-CITY.md H31, C5.1): the signature structures (structures/civic.js). A adds the
 // flags in C5.6 (CITYTYPE), C8.8 (POWER) and C9.7 (GEARWORK); until then the flag is undefined and the gate is closed.
-export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS']);
-const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts' });
+export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts' });
 /** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
 export function gateOpen(g, flags = FLAGS) {
   if (!g) return true;

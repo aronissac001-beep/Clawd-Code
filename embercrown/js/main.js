@@ -74,6 +74,7 @@ import { ensureTreasury } from './game/colony/trade.js';
 import { ensureCodes } from './game/city/laws.js';
 import { ensureReach } from './game/people/mood.js';
 import { ensurePolity } from './game/city/index.js';
+import { liveCity, setLiveCity, commitCity, liveDawn } from './game/city/switch.js';
 import { migrateWorld } from './game/core/migrate4.js';
 import { saveBlob, loadBlob, snapshot, isDeep } from './game/save/colonysave.js';
 import { needsWorld, migrateHold } from './game/core/migrate5.js';
@@ -280,8 +281,10 @@ export async function saveDawn() {
   if (!s) return null;
   // the dawn backup embeds the pristine world of a deep colony (5.1: a dawn slot is self-sufficient)
   if (isDeep(s)) await ensurePristineStored(s);
+  const rec = liveCity();
+  if (rec) { try { liveDawn(rec, s); } catch (_) { /* the history misses a day; the rates still capture */ } }
   const bytes = await saveBlob(s, undefined, { embed: true });
-  const r = await writeDawn(s.id, bytes);
+  const r = await writeDawn(s.id, bytes, rec ? { city: rec } : {});
   try { window.dispatchEvent(new CustomEvent('ec2:dawn', { detail: { id: s.id, tick: s.tick, ok: !!r } })); } catch (_) { /* Node, old browsers */ }
   return r;
 }
@@ -454,8 +457,10 @@ async function writeNow(s, why) {
   app.saving++;
   try {
     if (isDeep(s)) await ensurePristineStored(s);   // the first EC3 save waits for the verified pristine record
+    const rec = Number.isInteger(s.cityId) ? liveCity() : null;   // C7.3: a district writes its city record with it
+    if (rec) commitCity(rec, s);
     const bytes = await saveBlob(s);
-    const r = await writeSlot(s.id, bytes, cardOf(s));
+    const r = await writeSlot(s.id, bytes, cardOf(s), rec ? { city: rec } : {});
     app.lastSave = { ...r, why };
     if (app.persist === 'unknown') persistState().then((v) => { app.persist = v; }).catch(() => null);
     return r;
@@ -474,7 +479,7 @@ export function send(cmd) {
 /** Save and forget the current colony (Quit to title). */
 export async function closeColony() {
   if (!app.s) return;
-  try { await saveNow('quit'); } finally { app.s = null; app.log = []; app.ruin = false; }
+  try { await saveNow('quit'); } finally { app.s = null; app.log = []; app.ruin = false; setLiveCity(null); }
 }
 
 // ---- Event-driven saves (11.4): tier-up, raid end, colonist death, the year turn, letters -----------

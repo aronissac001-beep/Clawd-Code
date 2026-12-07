@@ -188,13 +188,16 @@ export const textToBlob = (text) => textToBlobAny(text);
 //
 //   EC3 blob = MAGIC 'EC3\0' | u16 formatVersion (3) | u16 stateVersion | u16 w | u16 h | u16 d | u16 zS
 //              | u16 genVersion | u8 worldKind (3 native, 2 migrated) | u8 flags (bit 0: PRISTINE embedded,
-//                bit 1: REALM embedded, EMBERCROWN-WORLD.md 9.2)
+//                bit 1: REALM embedded, EMBERCROWN-WORLD.md 9.2; bit 2: CITY bundle, EMBERCROWN-CITY.md 10.2)
 //              | u32 tick | u32 pristineId | u32[13] pristineCrc (one per layer, LAYERS3 order)
 //              | u32 crc32(payload) | u8 compression | payload                       (85-byte header)
 //   payload  = compress( [PRISTINE] | [REALM] | LAYERS | ENTITIES | RUNTIME )
 //   PRISTINE = only when flags bit 0: u32 length + the pristine record (save/pristine.js), already deflated
 //   REALM    = only when flags bit 1: u32 length + the realm record (realm/record.js, 'ECR\0', already compressed).
 //              A reader not told the flag finds it by its magic (a layer frame there would need a 1 GB layer).
+//   CITY     = only when flags bit 2 (step C7.1): u32 length + the city bundle (save/citystore.js, 'ECY\0': the city
+//              record and every other district's EC3 blob). Found by its magic too, so a loader that does not know
+//              the flag reads the outer district as a plain hold.
 //   LAYERS   = per layer in LAYERS3 order: u8 layerId, u8 encoding, u32 byteLength, bytes
 //              encoding 3 (chunk XOR): u8[ceil(CW*CH*D/8)] changed-chunk bitmap, then for each set bit in
 //              index order the chunk's bytes XOR the pristine chunk (16 x 16 bytes; bitsets: 16 rows x 2 bytes)
@@ -211,6 +214,9 @@ export const TEXT_PREFIX3 = 'EC3:';
 export const WORLD_KIND = Object.freeze({ MIGRATED: 2, NATIVE: 3 });
 export const FLAG_PRISTINE = 1;
 export const FLAG_REALM = 2;
+export const FLAG_CITY = 4;
+/** The city bundle's magic 'ECY\0' (save/citystore.js encodes the block; codec only frames it). */
+export const CITY_BUNDLE_MAGIC = Object.freeze([0x45, 0x43, 0x59, 0x00]);
 const REALM_MAGIC = [0x45, 0x43, 0x52, 0x00];
 export const ENC = Object.freeze({ RAW: 0, BITSET: 1, XOR: 3 });
 /** The 13 saved layers of EC3, in blob order (5.1): the twelve of C1 plus `fluid` (id 13) before the bitsets. */
@@ -353,33 +359,36 @@ export function xorApply(g, target, enc, bitset) {
 
 // ---- EC3 payload framing ----------------------------------------------------------------------
 /**
- * [PRISTINE] | [REALM] | LAYERS | ENTITIES | RUNTIME. `layers` is [{ id, enc, bytes }] in LAYERS3 order (already
- * encoded); `pristine` and `realm` are record bytes or null (the header's flags bits 0 and 1 must say so).
+ * [PRISTINE] | [REALM] | [CITY] | LAYERS | ENTITIES | RUNTIME. `layers` is [{ id, enc, bytes }] in LAYERS3 order
+ * (already encoded); `pristine`, `realm` and `city` are block bytes or null (the header's flags bits 0, 1, 2 say so).
  */
-export function framePayload3(pristine, layers, entitiesJson, runtime, realm = null) {
+export function framePayload3(pristine, layers, entitiesJson, runtime, realm = null, city = null) {
   const ent = te.encode(entitiesJson), rtb = typeof runtime === 'string' ? te.encode(runtime) : runtime;
-  let len = (pristine ? 4 + pristine.length : 0) + (realm ? 4 + realm.length : 0) + 8 + ent.length + rtb.length;
+  let len = (pristine ? 4 + pristine.length : 0) + (realm ? 4 + realm.length : 0) + (city ? 4 + city.length : 0) + 8 + ent.length + rtb.length;
   for (const l of layers) len += 6 + l.bytes.length;
   const out = new Uint8Array(len), dv = new DataView(out.buffer);
   let o = 0;
   if (pristine) { dv.setUint32(0, pristine.length, true); out.set(pristine, 4); o = 4 + pristine.length; }
   if (realm) { dv.setUint32(o, realm.length, true); out.set(realm, o + 4); o += 4 + realm.length; }
+  if (city) { dv.setUint32(o, city.length, true); out.set(city, o + 4); o += 4 + city.length; }
   for (const l of layers) { out[o] = l.id; out[o + 1] = l.enc; dv.setUint32(o + 2, l.bytes.length, true); out.set(l.bytes, o + 6); o += 6 + l.bytes.length; }
   dv.setUint32(o, ent.length, true); out.set(ent, o + 4); o += 4 + ent.length;
   dv.setUint32(o, rtb.length, true); out.set(rtb, o + 4);
   return out;
 }
 /**
- * -> { pristine (bytes | null), realm (bytes | null), layers: { name: { enc, bytes } }, entities, runtimeBytes }.
- * hasRealm: the header's flags bit 1; left out, the block is found by its magic.
+ * -> { pristine (bytes | null), realm (bytes | null), city (bytes | null), layers: { name: { enc, bytes } }, entities, runtimeBytes }.
+ * hasRealm, hasCity: the header's flags bits 1 and 2; left out, each block is found by its magic.
  */
-export function unframePayload3(p, hasPristine, hasRealm) {
+export function unframePayload3(p, hasPristine, hasRealm, hasCity) {
   const dv = new DataView(p.buffer, p.byteOffset, p.byteLength);
-  let o = 0, pristine = null, realm = null;
+  let o = 0, pristine = null, realm = null, city = null;
   const need = (n) => { if (o + n > p.length) throw new Error('This save is damaged (it is cut short).'); };
   if (hasPristine) { need(4); const n = dv.getUint32(0, true); o = 4; need(n); pristine = p.slice(4, 4 + n); o += n; }
   if (hasRealm === undefined) hasRealm = o + 8 <= p.length && REALM_MAGIC.every((v, k) => p[o + 4 + k] === v);
   if (hasRealm) { need(4); const n = dv.getUint32(o, true); o += 4; need(n); realm = p.slice(o, o + n); o += n; }
+  if (hasCity === undefined) hasCity = o + 8 <= p.length && CITY_BUNDLE_MAGIC.every((v, k) => p[o + 4 + k] === v);
+  if (hasCity) { need(4); const n = dv.getUint32(o, true); o += 4; need(n); city = p.slice(o, o + n); o += n; }
   const layers = {};
   for (const l of LAYERS3) {
     need(6);
@@ -390,7 +399,7 @@ export function unframePayload3(p, hasPristine, hasRealm) {
   need(4); const el = dv.getUint32(o, true); o += 4; need(el);
   const entities = td.decode(p.subarray(o, o + el)); o += el;
   need(4); const rl = dv.getUint32(o, true); o += 4; need(rl);
-  return { pristine, realm, layers, entities, runtimeBytes: p.subarray(o, o + rl) };
+  return { pristine, realm, city, layers, entities, runtimeBytes: p.subarray(o, o + rl) };
 }
 
 // ---- EC3 header -------------------------------------------------------------------------------

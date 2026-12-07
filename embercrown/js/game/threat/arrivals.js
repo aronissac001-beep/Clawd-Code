@@ -67,6 +67,59 @@ const FACTION_ROW = Object.fromEntries((FACTIONS.faction || []).map((f) => [f.id
 const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 const ORDER = ['great_siege', 'siege', 'raid', 'thieves'];
 
+// ---- C7.6: arrivals in a city (EMBERCROWN-CITY.md 4.7, 4.8). The hooks are city/inbound.js's (installInbound); with
+// none installed, or a hold that is no district of the live city, every function below takes its single-hold path, so
+// the legacy hashes hold.
+//   city(s)                    -> the live city's record or null
+//   inbound(s, rec, dist, e)   -> put host e on an abstract district's inbound list
+//   hour(s, schedule)          -> each live hour: pending levy notes, the live district's inbound into the queue
+//   roads(s)                   -> seen hosts bound for abstract districts (On the roads)
+let cityHook = null;
+/** Install (or clear, with null) the city hooks. */
+export function setCityArrivals(h) { cityHook = h && typeof h === 'object' ? h : null; }
+const cityOf = (s) => (cityHook && cityHook.city ? cityHook.city(s) || null : null);
+/** The region the planner measures a city from: its capital (so its draws do not depend on the live district). */
+function cityAnchor(rec) {
+  const c = rec.districts.find((d) => d.id === rec.capital) || rec.districts[0];
+  return c ? { rx: c.rx, ry: c.ry } : null;
+}
+/** Districts a host may aim at: all but strongholds (unless the city is only strongholds). */
+const targetable = (rec) => { const t = rec.districts.filter((d) => d.role !== 'stronghold'); return t.length ? t : rec.districts.slice(); };
+/** C7.6 (4.7): a host's target district: the richest, the capital's fame weighing for it, the nearer side winning
+ *  ties; sieges lean to the capital. Pure: [{ d, days }] in id order, fame, host row id. Returns the chosen entry. */
+export function chooseTarget(opts, fame = 0, hostId = 'raid', capital = 0) {
+  let best = null, bestScore = -Infinity;
+  const siege = hostId === 'siege' || hostId === 'great_siege';
+  for (const o of opts) {
+    if (!Number.isFinite(o.days)) continue;
+    const cap = o.d.id === capital ? Math.floor(Math.max(0, fame | 0) / 2) + (siege ? 200 : 0) : 0;
+    const score = Math.floor(Math.max(0, o.d.wealth | 0) / 100) + cap - Math.round(o.days * 10);
+    if (score > bestScore || (score === bestScore && o.d.id < best.d.id)) { best = o; bestScore = score; }
+  }
+  return best;
+}
+/** C7.6 (4.8): the first stronghold district (not `target`) whose region lies on `path` after its home. */
+export function interceptOf(rec, R, path, target) {
+  const n = R.n;
+  for (let k = 1; k < path.length; k++) {
+    const x = path[k] % n, y = (path[k] - x) / n;
+    const d = rec.districts.find((q) => q.role === 'stronghold' && q.id !== target.id && q.rx === x && q.ry === y);
+    if (d) return { d, k };
+  }
+  return null;
+}
+/** The city's watch radius on a host's road: the base, allies on the road, a stronghold within 1 region of the road,
+ *  the Bulwark's warning (no towers: they belong to one district's map). */
+function cityWatch(s, rec, R, path, allies) {
+  const n = R.n;
+  let near = false;
+  for (const p of path) {
+    const x = p % n, y = (p - x) / n;
+    if (rec.districts.some((d) => d.role === 'stronghold' && cheb(x, y, d.rx, d.ry) <= 1)) { near = true; break; }
+  }
+  return Math.min(WATCH.max, WATCH.base + WATCH.perAlly * allies + (near ? WATCH.stronghold : 0) + cityMod(s, 'warnRegions'));
+}
+
 /** The difficulty row (1.6) of the hold. */
 export const difficultyOf = (s) => {
   const own = DIFFICULTY[(s.colony && s.colony.difficulty) || 'steadfast'] || DIFFICULTY.steadfast;
@@ -177,7 +230,8 @@ export function civSources(s, R = realmRecord(s)) {
   if (!R) return legacySources(s);
   const out = [], sites = realmSites(s, R), hostile = new Map(hostileCivs(s, R).map((h) => [h.id, h]));
   const L = liegeOf(s, R, sites), friends = new Set(L !== null ? [L, ...alliesOf(R, L)] : []);
-  const rx = s.realm.rx, ry = s.realm.ry, tf = travelField(R, rx, ry, Math.max(...ARRIVAL.map((r) => r.reach)));
+  const city = cityOf(s), anc = city && cityAnchor(city);   // C7.6: a city is measured from its capital
+  const rx = anc ? anc.rx : s.realm.rx, ry = anc ? anc.ry : s.realm.ry, tf = travelField(R, rx, ry, Math.max(...ARRIVAL.map((r) => r.reach)));
   for (const c of R.tables.civs) {
     if (!c || c.fell !== null || c.id === L) continue;
     const kind = kindOf(c), pi = pactWith(s, c.id);
@@ -294,13 +348,22 @@ export function launchHost(s, c, schedule) {
   const day0 = seasonIndex(s.tick) * DAYS_PER_SEASON;
   const day = day0 + cal.departDay[0] + (nextU32(s, 'story') % (cal.departDay[1] - cal.departDay[0] + 1));
   const depart = Math.max(s.tick, day * TICKS_PER_DAY + cal.hour * TICKS_PER_HOUR);
-  let path, steps, side, allies = 0, src4;
+  let path, steps, side, allies = 0, src4, city = null, target = null, stop = null;
   if (src.legacy) {
     side = src.side; path = [side]; steps = [src.days]; src4 = [src.key, null, -1, -1];
   } else {
-    const R = src.R, rx = s.realm.rx, ry = s.realm.ry;
-    path = pathTo(R, src.tf, src.site.y * R.n + src.site.x, rx, ry);
-    steps = stepDays(R, src.tf, path, cal.highPct);
+    const R = src.R, home = src.site.y * R.n + src.site.x;
+    let rx = s.realm.rx, ry = s.realm.ry, tf = src.tf;
+    city = cityOf(s);
+    if (city) {   // C7.6 (4.7): aim at a district; (4.8) a stronghold on the road stops it first
+      const reach = Math.max(...ARRIVAL.map((r) => r.reach));
+      const opts = targetable(city).map((d) => { const f = travelField(R, d.rx, d.ry, reach); return { d, days: f[home], tf: f }; });
+      target = chooseTarget(opts, rep ? rep[REPORT.fame] : 0, id, city.capital);
+      if (target) { tf = target.tf; rx = target.d.rx; ry = target.d.ry; } else city = null;
+    }
+    path = pathTo(R, tf, home, rx, ry);
+    if (city) { const ic = interceptOf(city, R, path, target.d); stop = ic ? ic.d : target.d; if (ic) path = path.slice(0, ic.k + 1); }
+    steps = stepDays(R, tf, path, cal.highPct);
     side = entrySide(R, path) || 'n';
     const onRoad = new Set();
     for (const x of src.sites) if (x.civ !== null && src.friends.has(x.civ) && path.includes(x.y * R.n + x.x)) onRoad.add(x.civ);
@@ -310,14 +373,15 @@ export function launchHost(s, c, schedule) {
   const travel = steps.reduce((a, b) => a + b, 0);
   const arrive = depart + Math.max(TICKS_PER_HOUR, Math.ceil(travel * TICKS_PER_DAY));
   // seen: the first region of the path within the watch radius (legacy: the radius in days of the last step)
-  const rad = watchRadius(s, side, allies);
+  const rad = city ? cityWatch(s, city, src.R, path, allies) : watchRadius(s, side, allies);
   let seenAfter = travel;
   if (src.legacy) seenAfter = Math.max(0, travel - rad);
   else {
     const R = src.R, n = R.n;
+    const far = city ? (x, y) => Math.min(...city.districts.map((d) => cheb(x, y, d.rx, d.ry))) : (x, y) => cheb(x, y, s.realm.rx, s.realm.ry);
     let acc = 0;
     for (let k = 0; k < path.length; k++) {
-      if (cheb(path[k] % n, (path[k] / n) | 0, s.realm.rx, s.realm.ry) <= rad) { seenAfter = acc; break; }
+      if (far(path[k] % n, (path[k] / n) | 0) <= rad) { seenAfter = acc; break; }
       acc += steps[k] || 0;
     }
   }
@@ -331,6 +395,15 @@ export function launchHost(s, c, schedule) {
   const rules = [id, ...(src.war ? ['war'] : src.hostile ? ['hostile'] : ['ill_will']), ...(c.conv ? ['bulwark'] : []), ...drawnBy(c.conv ? 'raid' : id, rep, d.thrPct)];
   const init = { src: src4, path, depart, host: id, rules, pts, side, seen, cause, why: arrivalLine(s, cause, rules, rep) };
   if (id === 'great_siege' && !src.legacy) { const f = greatLeader(s, src.R, src.civ); if (f !== null) init.fig = f; }
+  if (city) {
+    init.dist = stop.id;
+    if (stop !== target.d) init.then = target.d.id;
+    if (stop.id !== city.live && cityHook.inbound) {   // an abstract district: its inbound list (city/inbound.js)
+      const x = cityHook.inbound(s, city, stop.id, { ...init, inc, civ: src.key, due: Math.ceil(arrive / TICKS_PER_HOUR) });
+      noteHost(s, src.key);
+      return x;
+    }
+  }
   const e = schedule(s, inc, seen, arrive, init);
   noteHost(s, src.key);
   return e;
@@ -348,6 +421,7 @@ export function planSeason(s, schedule) {
 }
 /** The hourly hook (storyteller.js, st.v >= 2): plans once a season. */
 export function arrivalsHour(s, schedule) {
+  if (cityHook && cityHook.hour && cityOf(s)) cityHook.hour(s, schedule);   // C7.6: the city's inbound and levy notes
   if (!knowLive(s) || s.st.planS === seasonIndex(s.tick)) return [];
   return planSeason(s, schedule);
 }
@@ -366,6 +440,8 @@ export function roadsView(s) {
     }
     out.push({ id: e.id, inc: e.inc, host: e.host, src: e.src, days: Math.max(0, Math.ceil((e.arriveTick - s.tick) / TICKS_PER_DAY)), why: e.why, side: e.side, pos });
   }
+  // C7.6: seen hosts bound for the city's other districts (each with dist, name, stronghold; sorted after the live ones)
+  if (cityHook && cityHook.roads && cityOf(s)) for (const x of cityHook.roads(s)) out.push({ ...x, id: -x.id, city: true });
   return out;
 }
 

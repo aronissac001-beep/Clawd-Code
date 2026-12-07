@@ -10,6 +10,12 @@
 //                                          CSS px per region, the viewport size (CSS px) and the device pixel ratio;
 //                                          g draws in device px (identity transform). opt { clouds: 'drift' |
 //                                          'static' | 'off', t (s), sites: true }. Returns the draw time in ms.
+//                                          opt.city: a cityMarks() model, drawn over the sites (C7.8).
+//   cityMarks(rec, { hosts })              the city record (js/game/city/record.js) -> the World map's city model:
+//                                          { districts, roads, flows, hosts } in region coords (pure; no state written)
+//   drawCity(g, at, view, marks, opt)      the city's edge, roads by kind, cut roads, carts moving on standing flows,
+//                                          district / capital / stronghold marks, the live district's corners and
+//                                          the seen hosts' tokens. opt { t (s), motion: true }. Returns ms.
 //   drawFrame(g, at, view, rx, ry, t)      the selection frame (a 2-step pulse: whole pixels, no alpha)
 //   drawLoupe(g, at, view, rx, ry, cx, cy, k)   a k-times loupe of the 5 x 5 regions around (rx, ry), centred at (cx, cy) CSS px
 //   regionAt(at, view, x, y) / regionRect(at, rx, ry)   picking (CSS px -> region) and a region's source rect (thumbnails)
@@ -22,7 +28,7 @@
 // are 8 x 8; civ borders are dotted tinctures; site icons are drawn per frame at a whole-pixel scale, in rank
 // order on a coarse grid so they never pile up at fit zoom (W7.5).
 import { PAL, BAYER4, rgbOf } from '../art/palette.js';
-import { ATLAS_BIOME, GLYPHS, TINCTURES, ATLAS_LAYERS, layerDef, siteIcon, cloudTile, CLOUD_ALPHA } from '../art/atlas.js';
+import { ATLAS_BIOME, GLYPHS, TINCTURES, ATLAS_LAYERS, layerDef, siteIcon, cloudTile, CLOUD_ALPHA, cityMark, CITY_ROAD_ART, CITY_ART } from '../art/atlas.js';
 import { REALM_BIOMES } from '../../data/realm/biomes.js';
 
 const FLOW_DIR = 7, FLOW_CLS = 0x18, FLOW_LAKE = 0x20;
@@ -260,6 +266,7 @@ export function drawAtlas(g, at, view, opt = {}) {
     }
   }
   if (opt.sites !== false) drawSites(g, at, view);
+  if (opt.city) drawCity(g, at, view, opt.city, opt);
   return now() - t0;
 }
 
@@ -303,6 +310,129 @@ function drawSites(g, at, view) {
     const ic = siteIcon(st.razed ? 'ruin' : st.kind || 'hamlet', tint);
     g.drawImage(ic, Math.round(cx - 9 * s), Math.round(cy - 9 * s), 18 * s, 18 * s);
   }
+}
+
+// ---- the city on the World map (C7.8; EMBERCROWN-CITY.md 4.1, 4.5, 4.8, 4.9; section 11 "Host tokens" row) ----------
+/**
+ * The World map's model of a city: plain region coordinates, so the draw never looks anything up.
+ *   districts [{ id, rx, ry, role, live, capital, alert }]   alert: arrivals waiting in an abstract district (4.7)
+ *   roads [{ ax, ay, bx, by, kind, cut }]   flows [{ ax, ay, bx, by, n, cut }]   hosts [{ rx, ry }]
+ * hosts are the tokens of hosts someone has seen (threatsheet.js roadMarks pins of kind 'host'); a host nobody has
+ * seen is never passed in, so the map shows no foreknowledge. A hold with no city record gives only its hosts.
+ */
+export function cityMarks(rec, extra = {}) {
+  const out = { districts: [], roads: [], flows: [], hosts: [] };
+  const hosts = (extra && extra.hosts) || [];
+  for (const h of hosts) if (h && Number.isFinite(h.rx) && Number.isFinite(h.ry) && (!h.kind || h.kind === 'host')) out.hosts.push({ rx: h.rx | 0, ry: h.ry | 0 });
+  if (!rec || !Array.isArray(rec.districts)) return out;
+  const byId = new Map();
+  for (const d of rec.districts) {
+    if (!d) continue;
+    const m = { id: d.id, rx: d.rx | 0, ry: d.ry | 0, role: d.role === 'stronghold' ? 'stronghold' : 'district', live: d.id === rec.live, capital: d.id === rec.capital, alert: !!(d.inbound && d.inbound.length && d.id !== rec.live) };
+    byId.set(d.id, m); out.districts.push(m);
+  }
+  const cutOf = new Map();
+  for (const r of rec.roads || []) {
+    const a = byId.get(r.a), b = byId.get(r.b);
+    if (!a || !b) continue;
+    const cut = (r.cut | 0) > 0;
+    cutOf.set(Math.min(r.a, r.b) + ':' + Math.max(r.a, r.b), cut);
+    out.roads.push({ ax: a.rx, ay: a.ry, bx: b.rx, by: b.ry, kind: r.kind || 'track', cut });
+  }
+  for (const f of rec.flows || []) {
+    const a = byId.get(f.from), b = byId.get(f.to), key = Math.min(f.from, f.to) + ':' + Math.max(f.from, f.to);
+    if (!a || !b || !(f.perDay > 0) || !cutOf.has(key)) continue;
+    out.flows.push({ ax: a.rx, ay: a.ry, bx: b.rx, by: b.ry, n: f.perDay | 0, cut: cutOf.get(key) });
+  }
+  return out;
+}
+
+/**
+ * Draw a city model over the map (whole device px, fillRect and baked marks only; no paths, no text, no allocation
+ * beyond the cached marks). Order: the city's edge, roads, carts, district marks, the live corners, host tokens.
+ * opt { t: seconds, motion: false holds the carts and the banner still (Reduce motion, Battery saver) }.
+ */
+export function drawCity(g, at, view, m, opt = {}) {
+  const t0 = now();
+  if (!m) return 0;
+  const d = view.dpr || 1, u = Math.max(1, Math.round(d)), S = view.scale * d, motion = opt.motion !== false, t = motion ? (opt.t || 0) : 0;
+  const s = Math.max(1, Math.min(2 * Math.round(d), Math.round(d * Math.max(1, view.scale / 12)))); // as the site icons
+  const X = (rx) => Math.round((view.ox + rx * view.scale) * d), Y = (ry) => Math.round((view.oy + ry * view.scale) * d);
+  const CX = (rx) => Math.round((view.ox + (rx + 0.5) * view.scale) * d), CY = (ry) => Math.round((view.oy + (ry + 0.5) * view.scale) * d);
+  const W = view.w * d, H = view.h * d, off = (x, y, k) => x < -k || y < -k || x > W + k || y > H + k;
+  g.imageSmoothingEnabled = false;
+  const ds = m.districts || [];
+  // the city's edge: a dotted bone line just inside each district edge that faces a region outside the city
+  if (ds.length > 1) {
+    const inCity = (rx, ry) => { for (const q of ds) if (q.rx === rx && q.ry === ry) return true; return false; };
+    const R = Math.max(1, Math.round(S)), step = 2 * u;
+    g.fillStyle = CITY_ART.edge;
+    for (const q of ds) {
+      const x0 = X(q.rx), y0 = Y(q.ry);
+      if (off(x0, y0, R + 4)) continue;
+      const up = !inCity(q.rx, q.ry - 1), dn = !inCity(q.rx, q.ry + 1), lf = !inCity(q.rx - 1, q.ry), rt = !inCity(q.rx + 1, q.ry);
+      for (let k = 0; k < R; k += step) {
+        if (up) g.fillRect(x0 + k, y0, u, u);
+        if (dn) g.fillRect(x0 + k, y0 + R - u, u, u);
+        if (lf) g.fillRect(x0, y0 + k, u, u);
+        if (rt) g.fillRect(x0 + R - u, y0 + k, u, u);
+      }
+    }
+  }
+  // roads between district centres (4-adjacent: straight), by kind; a cut road is red dashes with a cross at its middle
+  const pp = Math.max(u, Math.round(S / at.ppr)); // device px per atlas px
+  for (const r of m.roads || []) {
+    const ax = CX(r.ax), ay = CY(r.ay), bx = CX(r.bx), by = CY(r.by);
+    if (off(ax, ay, S + 8) && off(bx, by, S + 8)) continue;
+    const art = CITY_ROAD_ART[r.kind] || CITY_ROAD_ART.track, w = art.w * pp, on = art.on * pp, gap = (r.cut ? Math.max(1, art.off || 1) : art.off) * pp;
+    const len = Math.abs(bx - ax) + Math.abs(by - ay), sx = Math.sign(bx - ax), sy = Math.sign(by - ay), half = w >> 1;
+    for (let k = 0; k <= len; k += on + gap) {
+      const L = Math.min(on, len - k + 1), x = ax + sx * k, y = ay + sy * k;
+      const rx0 = sx ? (sx > 0 ? x : x - L + 1) : x - half, ry0 = sy ? (sy > 0 ? y : y - L + 1) : y - half;
+      const rw = sx ? L : w, rh = sy ? L : w;
+      g.fillStyle = CITY_ART.cartEdge; g.fillRect(rx0 - u, ry0 - u, rw + 2 * u, rh + 2 * u);
+      g.fillStyle = r.cut ? CITY_ART.cutRoad : art.c; g.fillRect(rx0, ry0, rw, rh);
+    }
+    if (r.cut) { const mk = cityMark('cut'), k = Math.max(1, s - 1) * 12; g.drawImage(mk, Math.round((ax + bx) / 2 - k / 2), Math.round((ay + by) / 2 - k / 2), k, k); }
+  }
+  // carts on standing flows: 1-3 by goods a day, moving from source to target; still (at even spacing) without motion
+  const cw = 2 * u + (s > 1 ? u : 0);
+  for (const f of m.flows || []) {
+    if (f.cut) continue;
+    const ax = CX(f.ax), ay = CY(f.ay), bx = CX(f.bx), by = CY(f.by);
+    if (off(ax, ay, S + 8) && off(bx, by, S + 8)) continue;
+    const carts = f.n >= 100 ? 3 : f.n >= 20 ? 2 : 1, lane = (f.ax + f.ay < f.bx + f.by ? -1 : 1) * 2 * u; // two-way flows pass each other
+    for (let c = 0; c < carts; c++) {
+      const p = ((t * 0.25 + (c + 0.5) / carts) % 1 + 1) % 1;
+      const x = Math.round(ax + (bx - ax) * p) + (ay === by ? 0 : lane) - (cw >> 1), y = Math.round(ay + (by - ay) * p) + (ax === bx ? 0 : lane) - (cw >> 1);
+      g.fillStyle = CITY_ART.cartEdge; g.fillRect(x - u, y - u, cw + 2 * u, cw + 2 * u);
+      g.fillStyle = CITY_ART.cart; g.fillRect(x, y, cw, cw);
+    }
+  }
+  // district marks: the capital sits up and right of the hold's own site icon; others on their region's centre
+  const k = 12 * s, flag = motion && (Math.floor(t * 2) & 1);
+  for (const q of ds) {
+    const cx = CX(q.rx), cy = CY(q.ry);
+    if (off(cx, cy, k + 20)) continue;
+    const kind = q.role === 'stronghold' ? (flag ? 'stronghold2' : 'stronghold') : q.capital ? 'capital' : 'district';
+    const x = q.capital ? cx + 3 * s : cx - (k >> 1), y = q.capital ? cy - 9 * s - (k >> 1) : cy - (k >> 1);
+    g.drawImage(cityMark(kind), Math.round(x), Math.round(y), k, k);
+    if (q.alert) { g.fillStyle = CITY_ART.cartEdge; g.fillRect(Math.round(x + k - 2 * s), Math.round(y - s), 4 * s, 4 * s); g.fillStyle = CITY_ART.alert; g.fillRect(Math.round(x + k - s), Math.round(y), 2 * s, 2 * s); }
+    if (q.live && ds.length > 1) { // corners in flame around the live district (2-step pulse; whole px, no alpha)
+      const R = Math.max(1, Math.round(S)), x0 = X(q.rx), y0 = Y(q.ry), L = Math.max(3 * u, Math.round(R / 3));
+      g.fillStyle = flag ? CITY_ART.liveDim : CITY_ART.live;
+      g.fillRect(x0, y0, L, u); g.fillRect(x0, y0, u, L); g.fillRect(x0 + R - L, y0, L, u); g.fillRect(x0 + R - u, y0, u, L);
+      g.fillRect(x0, y0 + R - u, L, u); g.fillRect(x0, y0 + R - L, u, L); g.fillRect(x0 + R - L, y0 + R - u, L, u); g.fillRect(x0 + R - u, y0 + R - L, u, L);
+    }
+  }
+  // seen hosts: a war banner whose pole foot stands on the host's region centre
+  const hk = 12 * s, hm = cityMark('host');
+  for (const h of m.hosts || []) {
+    const cx = CX(h.rx), cy = CY(h.ry);
+    if (off(cx, cy, hk + 4)) continue;
+    g.drawImage(hm, cx - 2 * s, cy - hk + s, hk, hk);
+  }
+  return now() - t0;
 }
 
 /** The selection frame around region (rx, ry): bone and ink corners, a 2-step pulse (t in s). */

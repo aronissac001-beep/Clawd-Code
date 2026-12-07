@@ -11,6 +11,10 @@ import { petitionsSystem, installPetitions, setLawHooks, lawOption } from './pet
 import { installUnrest } from './unrest.js';
 import { installMoot } from './moot.js';
 import { installCityType } from './citytype.js';
+import { installInbound } from './inbound.js';
+import { setDistrictAdults } from './scale.js';
+import { liveCity } from './switch.js';
+import { abstractDistricts } from './record.js';
 
 export * as circles from './circles.js';
 export * as laws from './laws.js';
@@ -43,4 +47,7 @@ export function installCity() {
   if ('law' in COMMANDS) registerApplier('law', (s, c) => proposeLaw(s, c.law, c.opt));
   installMoot();   // C3.5: system 'moot' at 144 (hour 2, after circles and petitions), the Moot's vote, the Speaker
   installCityType();   // C5.2: system 'citytype' at 146, after renown
+  installInbound();    // C7.6: hosts bound for other districts, strongholds, the live district's inbound queue
+  // C7.5: the other districts' adults count toward the city's size
+  setDistrictAdults(() => { const r = liveCity(); return r ? abstractDistricts(r).reduce((a, d) => a + (d.adults | 0), 0) : 0; });
 }

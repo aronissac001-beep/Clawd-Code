@@ -240,6 +240,12 @@ export const COMMANDS = Object.freeze({
   arrivalSet: { fields: { key: oneOf([...ARRIVAL_SWITCHES, 'pop', 'strict']), on: opt(bool), n: opt(int(20, 200)) },
     rule: (c) => (ARRIVAL_SWITCHES.includes(c.key) ? (c.on === undefined || c.n !== undefined ? 'arrivalSet: a switch takes on' : null)
       : (c.n === undefined || c.on !== undefined ? 'arrivalSet: a cap takes n' : null)) },
+  // City C7.3: travel to another district of the city; applier (a no-op marker) in city/switch.js
+  goDistrict: { fields: { to: int(1, 65535) } },
+  // City C7.5: found a district (a party of 4-12 and goods leave this hold); applier in core/setup.js
+  foundDistrict: { fields: { rx: int(0, 65535), ry: int(0, 65535), to: int(2, 65535), ids: (v) => (Array.isArray(v) && v.length >= 4 && v.length <= 12 && v.every((x) => isInt(x) && x > 0) ? null : 'ids must be 4-12 colonist ids'), goods: (v) => (Array.isArray(v) && v.length <= 64 && v.every((g) => Array.isArray(g) && typeof g[0] === 'string' && isInt(g[1]) && g[1] > 0) ? null : 'goods must be [kind, n] pairs') } },
+  // City C7.4: a depot's send list (item kinds; replaces the list); applier in work/depot.js
+  depotSend: { fields: { kinds: (v) => (Array.isArray(v) && v.length <= 64 && v.every((k) => typeof k === 'string' && ID_RE.test(k)) ? null : 'kinds must be a list of item kinds') } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

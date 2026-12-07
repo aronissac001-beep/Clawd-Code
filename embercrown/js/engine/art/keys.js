@@ -114,7 +114,7 @@ const STAGE2 = [
   ['palisade', 'wallblock', ['wallmark'], 'wood', 1, 1], ['rwall', 'wallblock', ['wallmark'], 'mat', 1, 1], ['embrasure', 'wallblock', ['wallmark'], 'stone', 1, 1],
   ['window', 'wallblock', ['wallmark'], 'stone', 1, 1], ['stonedoor', 'doorframe', ['doorleaf'], 'stone', 1, 1], ['gate', 'bigdoor', [], 'wood', 2, 1],
   // storage
-  ['shelf', 'rack', [], 'mat', 1, 1], ['barrelrack', 'rack', [], 'wood', 2, 1], ['weaponrack', 'rack', [], 'wood', 2, 1], ['granary', 'shell', ['sign'], 'wood', 3, 3],
+  ['shelf', 'rack', [], 'mat', 1, 1], ['barrelrack', 'rack', [], 'wood', 2, 1], ['weaponrack', 'rack', [], 'wood', 2, 1], ['granary', 'shell', ['sign'], 'wood', 3, 3], ['depot', 'shell', ['sign'], 'wood', 3, 2],
   ['strongbox', 'chest', [], 'wood', 1, 1], ['icehouse', 'shell', [], 'stone', 3, 3],
   // farming and animals
   ['farm', 'field', [], 'wood', 4, 4], ['scarecrow', 'plot', [], 'wood', 1, 1], ['planter', 'plot', [], 'wood', 1, 1], ['mushbed', 'plot', [], 'wood', 2, 2],

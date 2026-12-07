@@ -256,7 +256,7 @@ export const DEPTH_KEYS = Object.freeze(['d', 'zS']);
  * first hourly legend pass. Saved and hashed only while non-empty, so a state without records keeps its bytes.
  * State v5: `realm` (below), saved and hashed only while non-null.
  */
-export const OPTIONAL_KEYS = Object.freeze(['legend', 'realm', 'rules', 'rulesAt']);
+export const OPTIONAL_KEYS = Object.freeze(['legend', 'realm', 'rules', 'rulesAt', 'cityId', 'districtId']);
 /**
  * `realm` (state v5, EMBERCROWN-WORLD.md 9.1): an optional root key. Absent or null = a hold with no world (a
  * legacy hold: it saves and hashes exactly as a v4 state, 12.1 legacy-hash rule). Set by setup.js foundColony
@@ -309,6 +309,26 @@ export function newColonyRecord() {
     plans: [],   // 1a: carve-hall pillar plans [{ id, kind, rect, pattern, pillars, natural, built, tick }] (last 16)
     fallen: false,   // Stage 2.9: the hold has fallen (colony/fall.js; never cleared by the sim)
   };
+}
+/**
+ * `colony.cityOut` (EMBERCROWN-CITY.md 4.2 crash safety, 10.1 ENTITIES; step C7.3): the outbox of a district of a
+ * city, created lazily by js/game/city/outbox.js (a single hold never has one, so its saves and hashes keep). Plain
+ * JSON on the colony record (colonyToPlain / colonyFromPlain save it). city: u32 city id; dist: this district's id;
+ * seq: the last entry id; list: entries waiting for a city-record commit ({ id, t: 'g', to, k, n, tick } goods,
+ * { id, t: 'p', to, c, b, tick } a person in transit).
+ */
+export const CITY_OUT_V = 1;
+export const newCityOut = (city, dist) => ({ v: CITY_OUT_V, city: city >>> 0, dist: dist | 0, seq: 0, list: [] });
+/** Errors of a colony.cityOut value ([] for absent or valid). */
+export function checkCityOut(o) {
+  if (o === undefined || o === null) return [];
+  const int = Number.isInteger;
+  if (typeof o !== 'object' || o.v !== CITY_OUT_V || !int(o.city) || !int(o.dist) || o.dist < 1 || !int(o.seq) || !Array.isArray(o.list)) return ['colony.cityOut'];
+  for (const e of o.list) {
+    if (!e || !int(e.id) || e.id < 1 || e.id > o.seq || !int(e.to) || !int(e.tick)) return ['colony.cityOut entry'];
+    if (e.t === 'g' ? !(typeof e.k === 'string' && int(e.n) && e.n > 0) : e.t === 'p' ? !int(e.c) : true) return ['colony.cityOut entry'];
+  }
+  return [];
 }
 export function newStoryRecord() {
   return { queue: [], tension: 0, lastMajorDay: -1, cooldowns: {}, history: [], nemeses: [] };
