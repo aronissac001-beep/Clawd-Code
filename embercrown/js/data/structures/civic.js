@@ -127,7 +127,7 @@ export const DATA = {
     // ---- C5.1 (EMBERCROWN-CITY.md 6.2, H20): the eighteen signature structures, two per city type (js/data/city/citytypes.js).
     // Each is gated by its tech like any structure, never by a type (F27); a signature counts 3 x in its type's score and
     // grows stronger while its type is held (cityMod, M). Gated CITYTYPE until C5.6; the four Works and Gearwork rows wait
-    // on POWER / GEARWORK; C8.1 repointed the three Works rows to their techs, the Gearwork row waits for C9.1 (citytypes.js LATER_TECH). ----
+    // on POWER / GEARWORK; C8.1 repointed the three Works rows to their techs, C9.1 repointed the Gearwork row (Star Bastion) to Field fortification. ----
     { id: 'greatstair', name: 'Great Stair', cat: 'civic', kind: 'construct', size: [3, 3], cost: { block: 240 }, work: 1200, hp: 4000, band: 'hold', tech: 'masonry2',
       gate: 'CITYTYPE', tags: ['deep', 'sig'], beauty: 6, art: 'house', stage: '2',
       text: 'A broad carved stair down through the levels: the pride of a Deephall, and its haulers climb faster on it.' },
@@ -149,8 +149,8 @@ export const DATA = {
     { id: 'wardkeep', name: 'Ward Keep', cat: 'civic', kind: 'construct', size: [5, 5], cost: { block: 600, 'ingot:iron': 40 }, work: 3000, hp: 9000, band: 'hold', tech: 'siegecraft',
       gate: 'CITYTYPE', tags: ['defence', 'sig'], flags: ['shell'], art: 'struct.keep', stage: '2',
       text: 'A tall stone keep for the watch: squads muster and train in its yard.' },
-    { id: 'starbastion', name: 'Star Bastion', cat: 'civic', kind: 'construct', size: [5, 5], cost: { block: 700, 'ingot:steel': 40 }, work: 3600, hp: 10000, band: 'hold', tech: 'siegecraft',
-      gate: 'GEARWORK', tags: ['defence', 'sig'], art: 'struct.keep', stage: '2',
+    { id: 'starbastion', name: 'Star Bastion', cat: 'civic', kind: 'construct', size: [5, 5], cost: { block: 700, 'ingot:steel': 40 }, work: 3600, hp: 10000, band: 'crownhold', tech: 'fieldworks',
+      gate: 'GEARWORK', tags: ['defence', 'sig'], art: 'struct.starbastion', stage: '2',
       text: 'An angled earth-and-stone fort whose points cover each other: no wall of it stands unguarded.' },
     { id: 'greatforge', name: 'Great Forge', cat: 'civic', kind: 'construct', size: [4, 4], cost: { block: 200, 'ingot:steel': 60 }, work: 2000, hp: 5000, band: 'hold', tech: 'crucible',
       gate: 'CITYTYPE', tags: ['forge', 'sig'], heat: 120, workbench: { workType: 'smith', workplace: true }, art: 'hammer', stage: '2',

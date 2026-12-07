@@ -34,6 +34,16 @@
 //   the ditch is read by plants.js (irrigation). CHANNEL voxels (span, open channel gate, ditch, open sluice) also run
 //   their water along a straight run toward its lower end (runTo, step 1b), so a channel carries water past the
 //   6-tile slope of plain spreading.
+//
+//   Screw pump stacks (C9.3b, EMBERCROWN-CITY.md 8.2 `pumpworks`; Gearwork, dark behind GEARWORK until C9.7): finished screw
+//   pumps standing straight above one another at one (x, y) form one stack (screwStack). The stack's intake is the voxel
+//   under its bottom pump, its outlet the voxel beside its top pump in the top pump's facing, so a stack of n pumps lifts
+//   water exactly n levels (one level per pump). It runs only on the drive: every pump must be in a power network
+//   (world/power.js; a screw pump has no water-wheel rule and no hand crank), at the lowest share among them, one stroke
+//   every ceil(STACK.stroke x 100 / share) ticks; a lever holding any of its pumps LOCKED stops it. A stroke moves one
+//   depth step from the intake to the outlet (water only, never ember): volume is conserved (a source intake refills on its
+//   own fluid step, as for the hand pump). screwSystem (slot 'mechanisms', after the pumps) strokes stacks bottom first in
+//   bld order; with no screw pump it costs one cached length check. Runtime only (the stack cache): nothing is saved.
 
 import { W, H, N, D, PLANE, zS, TER, TILE, DX4, DY4 } from '../core/grid.js';
 import { EVENTS, emit } from '../core/events.js';
@@ -45,6 +55,7 @@ import { setTerrain, onTileWrite, passable } from './terrain.js';
 import { canSwim } from '../systems/pathing.js';
 import { weatherV2, surgeOn, surgeEnd, skyOpen } from './weather.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
+import { powerShare } from './power.js';
 
 export const FLOW = Object.freeze({ water: 4, ember: 16, perStep: 2048, maxActive: 4096, idle: 8, maxQueue: 65536, alertDepth: 4 });
 
@@ -382,10 +393,90 @@ export function fluidSystem(s) {
   else if (t % FLOW.water === 0) fluidStep(s, 'water');
 }
 
+// ---- screw pump stacks (C9.3b) ---------------------------------------------------------------------------------------
+export const STACK = Object.freeze({ stroke: 20, def: 'screwpump' });
+const LOCKED_MODE = 2;   // mechanisms.GATE.LOCKED (read from the saved mech record)
+export const isScrewPump = (b) => !!b && b.def === STACK.def && b.st === 'done';
+const SCREWS = new WeakMap();   // s -> { len, dirty, at: Map(voxel -> b), bottoms: [b] }
+/** Mark the stack cache stale (BUS hooks; tests that edit s.bld directly may call it). */
+export function markScrewDirty(s) { const c = SCREWS.get(s); if (c) c.dirty = true; }
+function screws(s) {
+  let c = SCREWS.get(s);
+  if (c && !c.dirty && c.len === s.bld.length) return c;
+  const at = new Map(), list = [];
+  for (const b of s.bld) if (isScrewPump(b)) { at.set(idx3(b.x, b.y, b.z | 0), b); list.push(b); }
+  const bottoms = list.filter((b) => !((b.z | 0) > 0 && at.has(idx3(b.x, b.y, (b.z | 0) - 1))));
+  c = { len: s.bld.length, dirty: false, at, bottoms };
+  SCREWS.set(s, c);
+  return c;
+}
+const idx3 = (x, y, z) => z * PLANE + y * W + x;
+/**
+ * The stack screw pump b stands in: { pumps: [b] bottom to top, intake, outlet, levels } (intake / outlet -1 off the map),
+ * or null when b is not a finished screw pump.
+ */
+export function screwStack(s, b) {
+  if (!isScrewPump(b)) return null;
+  const { at } = screws(s);
+  let bot = b;
+  while ((bot.z | 0) > 0 && at.has(idx3(bot.x, bot.y, (bot.z | 0) - 1))) bot = at.get(idx3(bot.x, bot.y, (bot.z | 0) - 1));
+  const pumps = [bot];
+  for (let z = (bot.z | 0) + 1; z < D && at.has(idx3(bot.x, bot.y, z)); z++) pumps.push(at.get(idx3(bot.x, bot.y, z)));
+  const top = pumps[pumps.length - 1], r = (top.rot | 0) & 3, ox = top.x + DX4[r], oy = top.y + DY4[r];
+  const intake = (bot.z | 0) > 0 ? idx3(bot.x, bot.y, (bot.z | 0) - 1) : -1;
+  const outlet = ox < 0 || oy < 0 || ox >= W || oy >= H ? -1 : idx3(ox, oy, top.z | 0);
+  return { pumps, intake, outlet, levels: pumps.length };
+}
+/** The stack's drive: the lowest power share among its pumps (0 when any pump is outside every network). */
+export function stackShare(s, st) {
+  let m = 100;
+  for (const b of st.pumps) { const sh = powerShare(s, b); if (sh <= 0) return 0; if (sh < m) m = sh; }
+  return m;
+}
+/** Ticks between strokes (0: it does not turn). */
+export const stackPeriod = (s, st) => { const sh = stackShare(s, st); return sh > 0 ? Math.ceil((STACK.stroke * 100) / sh) : 0; };
+/** Why a stack would or would not stroke now: 'ok' | 'stopped' | 'unpowered' | 'dry' | 'blocked' | 'full'. */
+export function stackState(s, st) {
+  const mech = worldRec(s).mech;
+  for (const b of st.pumps) { const e = mech ? getKey(mech, b.id) : null; if (e && e[1] === LOCKED_MODE) return 'stopped'; }
+  if (!stackShare(s, st)) return 'unpowered';
+  const fl = s.L.fluid;
+  if (!fl || D <= 1 || st.intake < 0) return 'dry';
+  const v = fl[st.intake];
+  if ((v & FL.EMBER) || !(v & FL.DEPTH)) return 'dry';
+  if (st.outlet < 0 || fluidBlocked(s, st.outlet)) return 'blocked';
+  const u = fl[st.outlet];
+  if ((u & FL.EMBER) || (u & FL.DEPTH) >= 7) return 'full';
+  return 'ok';
+}
+/** One stroke: one depth step from the stack's intake to its outlet, st.levels levels up. Returns true when water moved. */
+export function stackStroke(s, st) {
+  if (stackState(s, st) !== 'ok') return false;
+  const fl = s.L.fluid, a = st.intake, o = st.outlet, v = fl[a], u = fl[o];
+  const left = (v & FL.DEPTH) - 1;
+  setFluid(s, a, left || (v & FL.SOURCE) ? (v & ~FL.DEPTH) | left : 0);
+  setFluid(s, o, (u & FL.SOURCE) | ((u & FL.DEPTH) + 1));
+  activate(s, a); activate(s, o);
+  return true;
+}
+/** Every tick: each stack (bottom pumps in bld order) strokes when the tick falls on its period. */
+export function screwSystem(s) {
+  if (D <= 1 || !s.L.fluid) return;
+  const c = screws(s);
+  if (!c.bottoms.length) return;
+  for (const b of c.bottoms) {
+    const st = screwStack(s, b), p = stackPeriod(s, st);
+    if (p > 0 && s.tick % p === 0) stackStroke(s, st);
+  }
+}
+
 const onWrite = (s, i, layer) => { if ((layer === 'terrain' || layer === 'floor') && s.L.fluid && D > 1) activateAround(s, i); };
 let unWrite = null;
 export function installFluids(footprintOf) {
   if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'fluids')) registerSystem('mechanisms', 'fluids', fluidSystem, 20);
+  if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'screwpumps')) registerSystem('mechanisms', 'screwpumps', screwSystem, 26);
+  if (!BUS.built.some((f) => f.screwHook)) { const f = (s) => markScrewDirty(s); f.screwHook = 1; BUS.built.push(f); }
+  if (!BUS.removed.some((f) => f.screwHook)) { const f = (s) => markScrewDirty(s); f.screwHook = 1; BUS.removed.push(f); }
   if (!unWrite) unWrite = onTileWrite(onWrite);
   const tiles = (s, b) => (footprintOf ? footprintOf(s, b) : []);
   if (!BUS.built.some((f) => f.fluidHook)) { const f = (s, b) => { if (s.L.fluid && D > 1) activateBuilding(s, b, tiles(s, b)); }; f.fluidHook = 1; BUS.built.push(f); }

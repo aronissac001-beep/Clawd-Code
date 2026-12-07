@@ -58,5 +58,41 @@ export const DATA = {
     { id: 'lenslantern', name: 'Lens lantern', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 6, glass: 2, lens: 1 }, work: 60, hp: 150, band: 'crownhold', tech: 'lenses',
       gate: 'POWER', light: { lvl: 2, r: 9, fuel: { k: 'candle', perDay: 1 } }, flags: ['light'], art: 'brazier', stage: '2',
       text: 'A lantern with a lens before the flame: light 2 within 9 tiles on the same candle.' },
+    // ---- C9.1 (EMBERCROWN-CITY.md 8.2 Siege engines, Field fortification; append only, gated on GEARWORK, dark until C9.7).
+    // H's defence (C9.4) reads the SIEGE table below; icons stand in as art until D registers struct.<id> (C9.5). ----
+    { id: 'stonethrower', name: 'Stonethrower', cat: 'defence', tags: ['defence'], kind: 'construct', size: [3, 3], cost: { wood: 120, 'ingot:iron': 20, gears: 2 }, work: 600, hp: 900, band: 'crownhold',
+      tech: 'siegeengines', gate: 'GEARWORK', cap: 2, flags: ['tower', 'flammable'], art: 'tower', stage: '2',
+      text: 'A great throwing arm and a counterweight: two crew hurl a stone block far beyond bowshot, and it breaks a crowd where it lands.' },
+    { id: 'boltbattery', name: 'Bolt battery', cat: 'defence', tags: ['defence'], kind: 'construct', size: [2, 2], cost: { wood: 60, 'ingot:steel': 12, gears: 3 }, work: 500, hp: 700, band: 'crownhold',
+      tech: 'siegeengines', gate: 'GEARWORK', cap: 2, flags: ['tower'], art: 'tower', stage: '2',
+      text: 'Five heavy bows on one geared frame: two crew loose a fan of siege bolts at once.' },
+    { id: 'earthwork', name: 'Earthwork', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { block: 2, wood: 2 }, work: 40, hp: 700, band: 'crownhold',
+      tech: 'fieldworks', gate: 'GEARWORK', flags: ['wall'], art: 'wall', stage: '2',
+      text: 'Packed earth faced with timber and stone: cheap to raise, and it soaks up a stone that would break a wall.' },
+    { id: 'sallyport', name: 'Sally port', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { block: 20, 'ingot:iron': 8 }, work: 120, hp: 1200, band: 'crownhold',
+      tech: 'fieldworks', gate: 'GEARWORK', flags: ['door', 'lockable'], art: 'lock', stage: '2',
+      text: 'A narrow iron-bound door in the wall: a squad slips out to strike and back in, and a lever can lock it behind them.' },
+    { id: 'murderhole', name: 'Murder hole', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { block: 10, 'ingot:iron': 2 }, work: 60, hp: 500, band: 'crownhold',
+      tech: 'fieldworks', gate: 'GEARWORK', flags: ['linkable'], art: 'brazier', stage: '2',
+      text: 'A slot in the floor over a gate passage: stones and hot sand fall on whoever stands below.' },
   ],
 };
+
+/**
+ * C9.1 (EMBERCROWN-CITY.md 8.2 Siege engines, Field fortification): engine and field-work numbers by structure id, read by
+ * H's defence (C9.4: engine aim) and K's expeditions (C9.4: expedition strength).
+ *   crew  people needed at the engine for it to fire (an engine with fewer, or with no `ammo` in reach, does not fire)
+ *   ammo  the item it shoots, one per shot (`mat` narrows it)
+ *   dmg / every / range / splash  damage per shot, ticks between shots, reach in tiles, radius of the blow in tiles
+ *   expo  expedition strength a squad gains per engine it takes (crew go with it)
+ *   drop  a murder hole's damage to each foe below when its linked lever or plate fires
+ *   bulwark  a field work's weight in the Bulwark city type score and a stronghold's defence
+ */
+export const SIEGE = Object.freeze({
+  stonethrower: Object.freeze({ crew: 2, ammo: Object.freeze({ k: 'block' }), dmg: 40, every: 240, range: 30, splash: 2, expo: 12 }),
+  boltbattery: Object.freeze({ crew: 2, ammo: Object.freeze({ k: 'siegebolt' }), dmg: 18, every: 120, range: 20, splash: 0, expo: 8 }),
+  murderhole: Object.freeze({ drop: 25, bulwark: 1 }),
+  earthwork: Object.freeze({ bulwark: 1 }),
+  sallyport: Object.freeze({ bulwark: 2 }),
+  starbastion: Object.freeze({ bulwark: 20 }),
+});

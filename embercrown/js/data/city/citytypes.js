@@ -73,7 +73,7 @@ export const RULES = Object.freeze({
   styleDays: 112,       // the leading people must lead a full year before the style changes (6.3; 4 seasons x 28 days)
 });
 /** Signature rows that wait for a tech of a later era (C8.1 Works, C9.1 Gearwork): structure id -> the tech id. */
-export const LATER_TECH = Object.freeze({ starbastion: 'fieldworks' });   // C8.1 repointed the three Works rows
+export const LATER_TECH = Object.freeze({});   // C8.1 repointed the three Works rows, C9.1 the Star Bastion (fieldworks)
 
 const W = (built, people, law, renown, place) => ({ built, people, law, renown, place });
 

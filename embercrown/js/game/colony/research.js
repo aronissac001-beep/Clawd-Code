@@ -37,6 +37,7 @@ import { roomTiers } from '../world/defs.js';
 import { lifeStage } from '../people/family.js';
 import { awardXp, bindClockHook } from '../people/skills.js';
 import { forEachItem } from '../work/items.js';
+import { bindTechCheck } from '../world/mechanisms.js';
 
 export const techIndex = (id) => all('tech').findIndex((t) => t.id === id);
 const bitOf = (s, id) => { const i = techIndex(id); return i >= 0 && i < TECH_BYTES * 8 && getBit(s.colony.techs, i) === 1; };
@@ -285,3 +286,6 @@ export const researchGatesOn = () => gatesOn;
 
 // City C8.5: the clock tower's schedule bonus reaches workSpeed through a hook (people/skills.js).
 bindClockHook((s) => clockTower(s).schedulePct);
+
+// City C9.2: a Linkage tech free in an open era counts for the lever's link cap (world/mechanisms.js).
+bindTechCheck(hasTech);

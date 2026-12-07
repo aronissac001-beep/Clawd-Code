@@ -9,6 +9,7 @@
 //   turnFrame(t, x, y, still)  the frame 0 / 1 at time t (seconds) for the part at tile (x, y): 0 when still (Reduce
 //                motion, or a part that is not turning); a 4 Hz flip, offset per tile so a shaft line ripples
 //   POWER_PARTS  { powerwork, powerhall, powerware } drawers, PARTS2 form (p, o): o.W, o.H footprint px, o.rot, o.n
+//   GEAR_ARTS, GEAR_ITEMS, GEAR_KEYS  the same for the Gearwork era's C9.1 rows (step C9.5), drawn on the same three bases
 //
 // The axle follows world/power.js: rot 0/2 runs north-south, rot 1/3 east-west. Frames alternate the shaft's iron
 // bands and the gear teeth by half a pitch, so a line of axles reads as turning with two baked sprites.
@@ -35,7 +36,8 @@ export const POWER_ARTS = Object.freeze([
 export const POWER_TOP = Object.freeze({ powerwork: 18, powerhall: 52, powerware: 0 });
 export const POWER_ITEMS = Object.freeze(['spyglass', 'acid', 'saltpetre', 'blastcharge', 'brass']);
 export const TURN_KEYS = Object.freeze(new Set(['axle', 'gearbox', 'treadwheel', 'triphammer', 'poweredbellows', 'powersaw', 'millstonedrive',
-  'lensgrinder', 'millrace', 'triphammermill'].map((id) => 'struct.' + id)));
+  'lensgrinder', 'millrace', 'triphammermill',
+  'hoist', 'cartwinch', 'screwpump'].map((id) => 'struct.' + id))); // + C9.5 the Gearwork drive consumers
 /** The turning frame (0 or 1) at time t for the part at (x, y); 0 when still. Allocation free. */
 export function turnFrame(t, x = 0, y = 0, still = false) { return still ? 0 : (((t || 0) * 4 + ((x + y) & 1)) | 0) & 1; }
 
@@ -247,6 +249,208 @@ const WARES = {
   blastcharge(p, n) { const spots = [[3, 8], [8, 8], [5, 4], [10, 4]]; for (let j = 0; j < n; j++) { const [x, y] = spots[j]; p.rect(x, y, 4, 6, P.sand); p.vl(x, y, 6, P.bone); p.hl(x, y + 2, 4, P.ember1); p.line(x + 2, y - 1, x + 3, y - 3, P.umber1); p.px(x + 3, y - 3, P.orange); } },
   brass(p, n) { for (let j = 0; j < n; j++) { const y = 11 - j * 2, x = 3 + (j & 1); p.rect(x, y, 10, 3, GD[2]); p.hl(x + 1, y, 8, GD[3]); p.hl(x, y + 2, 10, GD[0]); } },
 };
+// ---- C9.5 (EMBERCROWN-CITY.md 8.2, 8.3, 8.5): the Gearwork era -----------------------------------------------------
+// Linkage (rod line, repeater, counter, water clock), the hoist and the cart winch, steam (boiler), the screw pump, the
+// ember furnace, the siege engines and their workshop, and the field works (earthwork, sally port, murder hole, Star Bastion).
+// The hoist, the winch and the screw pump turn (TURN_KEYS); everything else is one still look.
+/** [def id, base, tint, w, h] of the C9.1 structure rows (kit2.js CHAIN_ARTS carries them to keys.js). */
+export const GEAR_ARTS = Object.freeze([
+  ['rodline', 'powerwork', 'wood', 1, 1], ['repeater', 'powerwork', 'wood', 1, 1], ['counter', 'powerwork', 'wood', 1, 1],
+  ['waterclock', 'powerwork', 'stone', 1, 2], ['hoist', 'powerhall', 'wood', 2, 2], ['cartwinch', 'powerwork', 'wood', 1, 1],
+  ['boiler', 'powerhall', 'stone', 2, 2], ['screwpump', 'powerwork', 'wood', 1, 1], ['emberfurnace', 'powerhall', 'stone', 2, 2],
+  ['siegeworkshop', 'powerhall', 'wood', 3, 2], ['stonethrower', 'powerhall', 'wood', 3, 3], ['boltbattery', 'powerwork', 'wood', 2, 2],
+  ['earthwork', 'powerwork', 'stone', 1, 1], ['sallyport', 'powerwork', 'stone', 1, 1], ['murderhole', 'powerwork', 'stone', 1, 1],
+  ['starbastion', 'powerhall', 'stone', 5, 5],
+]);
+export const GEAR_ITEMS = Object.freeze(['gears', 'siegebolt']);
+/** The struct keys the Gearwork rows draw (the C9.5 render check reads it). */
+export const GEAR_KEYS = Object.freeze(GEAR_ARTS.map((r) => 'struct.' + r[0]));
+const EA = RAMP.earth, BR = RAMP.copper;
+/** Brick courses (fired clay) on a face. */
+function brick(p, x, y, w, h) {
+  p.rect(x, y, w, h, P.ember1);
+  for (let yy = y + 2; yy < y + h; yy += 3) p.hl(x, yy, w, P.ember0);
+  for (let i = 0, yy = y; yy < y + h; yy += 3, i++) for (let xx = x + 1 + (i & 1) * 2; xx < x + w; xx += 4) p.vl(xx, yy, 2, P.ember0);
+  p.hl(x, y, w, P.orange);
+}
+/** A chain from (x, y0) down len px; f shifts the links one step. */
+function chain(p, x, y0, len, f) { for (let y = y0; y < y0 + len; y++) p.px(x, y, ((y + f) & 1) ? IR[3] : IR[1]); }
+/** A stone block on the ground (a shot for the stonethrower). */
+function stone(p, x, y) { p.rect(x, y, 3, 3, GR[2]); p.hl(x, y, 3, GR[3]); p.px(x + 2, y + 2, GR[0]); }
+Object.assign(WORK, {
+  rodline(p, W, Hh, o) { // iron rods on short pivot posts, along the line (rot as the axle)
+    const v = !((o.rot | 0) & 1), c = W >> 1, m = Hh >> 1;
+    p.shadow(c, Hh - 3, 5, 1, 5);
+    for (const t of [3, 12]) { if (v) { p.rect(c - 1, t, 3, 4, DW[1]); p.px(c, t, IR[3]); } else { p.rect(t, m, 3, 4, DW[1]); p.px(t + 1, m, IR[3]); } }
+    if (v) { p.vl(c, -2, Hh + 2, IR[1]); p.vl(c + 1, -2, Hh + 2, IR[2]); } else { p.hl(0, m - 1, W, IR[1]); p.hl(0, m, W, IR[2]); }
+  },
+  repeater(p, W, Hh) { // a timber box on a stone foot: the wound spring drum, a catch arm, a little hour dial
+    p.shadow(W >> 1, Hh - 2, 6, 2, 6);
+    block(p, 2, Hh - 5, 12, 4, GR);
+    p.rect(2, -6, 12, Hh, DW[0]); p.rect(3, -5, 10, Hh - 2, DW[1]); p.hl(2, -6, 12, IR[2]);
+    p.disc(8, 0, 4, IR[1]); p.ring(8, 0, 4, IR[0]);
+    for (let a = 0; a < 3; a++) p.ring(8, 0, a + 1, a & 1 ? IR[2] : IR[3]);
+    p.line(12, -3, 15, -9, IR[2]); p.px(15, -10, GD[2]);
+    p.disc(5, 6, 2, P.bone); p.px(5, 5, P.ink); p.px(6, 6, P.ink);
+  },
+  counter(p, W, Hh) { // a post with a toothed wheel and a pawl; notches on a brass plate count the presses
+    p.shadow(W >> 1, Hh - 2, 5, 2, 6);
+    block(p, 3, Hh - 5, 10, 4, GR);
+    p.rect(6, -8, 4, Hh + 4, DW[1]); p.vl(6, -8, Hh + 4, DW[3]);
+    gear(p, 8, -4, 5, 0, BR, IR);
+    p.line(13, -10, 11, -7, IR[2]); p.px(13, -11, IR[3]);
+    p.rect(2, 4, 12, 4, GD[1]); p.hl(2, 4, 12, GD[3]);
+    for (let x = 3; x < 13; x += 2) p.vl(x, 5, x < 9 ? 2 : 1, P.ink);
+  },
+  waterclock(p, W, Hh) { // a stone basin, a tipping vessel on a pivot under a dripping spout, and a scale of hours
+    const cx = W >> 1;
+    p.shadow(cx, Hh - 3, 7, 2, 6);
+    block(p, 1, Hh - 10, W - 2, 8, GR); p.rect(3, Hh - 9, W - 6, 2, WA[1]); p.hl(3, Hh - 9, W - 6, WA[2]);
+    p.rect(1, -14, 3, Hh - 4, GR[1]); p.vl(1, -14, Hh - 4, GR[3]);
+    p.rect(3, -14, 9, 2, GR[2]); p.px(11, -12, WA[2]); p.px(11, -10, WA[3]); p.px(11, -7, WA[2]);
+    p.rect(7, -2, 8, 6, BR[2]); p.hl(7, -2, 8, BR[3]); p.rect(8, -1, 6, 2, WA[1]); p.vl(14, -2, 6, BR[0]);
+    p.px(10, 4, IR[2]); p.vl(10, 5, Hh - 14, IR[1]);
+    for (let y = 6; y < Hh - 12; y += 4) { p.hl(2, y, 2, P.bone); p.px(4, y, P.ink); }
+  },
+  cartwinch(p, W, Hh, o, f) { // a cable drum between two cheeks, a gear on the drive side, the cable running out
+    p.shadow(W >> 1, Hh - 2, 7, 2, 6);
+    board(p, 0, Hh - 5, W, 3, WD);
+    p.rect(1, -4, 3, Hh, DW[1]); p.rect(12, -4, 3, Hh, DW[1]);
+    p.rect(4, -2, 8, 8, DW[2]); for (let y = -2 + f; y < 6; y += 2) p.hl(4, y, 8, IR[2]);
+    p.hl(4, -2, 8, IR[3]); p.hl(4, 5, 8, IR[0]);
+    gear(p, 2, Hh - 9, 3, f, BR, IR);
+    p.line(8, 6, 8, Hh + 2, IR[1]); p.px(8, Hh - 1 - f, IR[3]);
+  },
+  screwpump(p, W, Hh, o, f) { // a timber tube tilted up the slope, the screw's flights showing through its open side
+    p.shadow(W >> 1, Hh - 2, 7, 2, 6);
+    p.ellipse(4, Hh - 4, 4, 2, WA[1]); p.hl(2, Hh - 5, 4, WA[2]);
+    for (let j = 0; j < 13; j++) { const x = 1 + j, y = Hh - 6 - j; p.rect(x, y - 3, 4, 6, DW[1]); p.px(x, y - 3, DW[3]); p.px(x + 3, y + 2, DW[0]); }
+    for (let j = f * 2; j < 13; j += 4) { const x = 2 + j, y = Hh - 6 - j; p.line(x, y + 1, x + 2, y - 2, IR[3]); p.px(x + 1, y, IR[2]); }
+    p.rect(12, -13, 4, 3, WA[2]); p.px(15, -10, WA[3]); p.px(14, -8, WA[2]);
+    gear(p, 3, Hh - 10, 2, f, BR, IR);
+  },
+  boltbattery(p, W, Hh) { // five heavy bows on one geared frame, a bundle of bolts beside it
+    const cx = W >> 1;
+    p.shadow(cx, Hh - 3, cx - 2, 3, 8);
+    p.rect(4, 6, W - 8, Hh - 10, DW[0]); board(p, 3, Hh - 7, W - 6, 3, WD);
+    p.rect(6, -6, W - 12, 12, DW[1]); p.hl(6, -6, W - 12, DW[3]);
+    for (let j = 0; j < 5; j++) {
+      const y = -4 + j * 2;
+      p.line(4, y + 3, cx, y, IR[2]); p.line(cx, y, W - 5, y + 3, IR[2]);
+      p.hl(cx - 4, y, 12, ST[2]); p.px(cx + 8, y, ST[3]);
+    }
+    gear(p, 8, Hh - 10, 3, 0, BR, IR); gear(p, W - 9, Hh - 10, 3, 1, BR, IR);
+    for (let j = 0; j < 3; j++) p.hl(W - 12, Hh - 3 - j, 10, j & 1 ? DW[2] : ST[1]);
+  },
+  earthwork(p, W, Hh) { // a bank of packed earth faced with timber posts and a stone kerb
+    p.shadow(W >> 1, Hh - 2, 7, 2, 6);
+    p.rect(0, -4, W, Hh + 1, EA[1]); p.dither(0, -4, W, 6, EA[2], 4); p.hl(0, -5, W, P.moss1); p.hl(1, -6, W - 2, P.moss2);
+    for (let x = 1; x < W; x += 3) { p.vl(x, 0, Hh - 5, DW[1]); p.px(x, 0, DW[3]); }
+    block(p, 0, Hh - 5, W, 4, GR);
+  },
+  sallyport(p, W, Hh) { // a narrow iron-bound door in a stone face, a lock plate and studs
+    p.shadow(W >> 1, Hh - 2, 7, 2, 6);
+    block(p, 0, -12, W, Hh + 10, GR);
+    p.rect(4, -6, 8, Hh + 3, P.night); p.rect(5, -5, 6, Hh + 2, DW[1]);
+    for (const y of [-3, 3, 8]) p.hl(5, y, 6, IR[1]);
+    for (const [x, y] of [[6, -1], [9, -1], [6, 5], [9, 5]]) p.px(x, y, IR[3]);
+    p.rect(9, 1, 2, 2, GD[2]); p.hl(3, -7, 10, GR[3]);
+  },
+  murderhole(p, W, Hh) { // a dressed floor slab with a dark slot, a lip of iron and a little scorched sand
+    block(p, 0, 0, W, Hh, GR);
+    p.rect(4, 4, 8, 8, P.ink); p.rect(5, 5, 6, 6, P.night);
+    p.hl(4, 3, 8, IR[2]); p.hl(4, 12, 8, IR[0]); p.vl(3, 4, 8, IR[1]); p.vl(12, 4, 8, IR[1]);
+    p.px(2, 13, P.sand); p.px(13, 2, P.tan); p.px(7, 7, P.ember0);
+  },
+});
+Object.assign(HALL, {
+  hoist(p, W, Hh, o, f) { // a timber gantry over a shaft, a drum and gear on top, a cage on two chains (f moves the cage)
+    const cx = W >> 1;
+    p.shadow(cx, Hh - 3, cx - 2, 3, 8);
+    p.rect(4, 6, W - 8, Hh - 10, P.ink); p.rect(5, 7, W - 10, Hh - 12, P.night);
+    p.rect(2, -30, 3, Hh + 28, DW[1]); p.rect(W - 5, -30, 3, Hh + 28, DW[1]); p.vl(2, -30, Hh + 28, DW[3]);
+    board(p, 0, -32, W, 3, WD);
+    p.rect(cx - 6, -38, 12, 6, DW[2]); for (let x = cx - 5 + f; x < cx + 6; x += 2) p.vl(x, -38, 6, IR[2]);
+    gear(p, W - 6, -36, 4, f, BR, IR);
+    const cy = f ? -14 : -18;
+    chain(p, cx - 4, -31, cy + 31, f); chain(p, cx + 3, -31, cy + 31, f);
+    p.rect(cx - 7, cy, 14, 12, IR[0]); p.rect(cx - 6, cy + 1, 12, 10, P.umber0);
+    for (let x = cx - 5; x < cx + 6; x += 3) p.vl(x, cy + 1, 10, IR[1]);
+    p.rect(cx - 4, cy + 6, 4, 4, RAMP.sandy[2]); p.rect(cx + 1, cy + 7, 3, 3, GR[2]);
+    board(p, 3, Hh - 6, W - 6, 3, WD);
+  },
+  boiler(p, W, Hh) { // a riveted iron drum on a brick firebox, a glowing fire door, a gauge and a stack
+    const cx = W >> 1;
+    p.shadow(cx, Hh - 3, cx - 2, 3, 8);
+    brick(p, 2, Hh - 14, W - 4, 12);
+    p.rect(cx - 5, Hh - 10, 10, 6, P.ink); p.rect(cx - 4, Hh - 9, 8, 4, P.ember1); p.hl(cx - 3, Hh - 8, 6, P.orange); p.px(cx, Hh - 7, P.flame);
+    p.rect(3, -8, W - 6, Hh - 5, IR[1]); p.hl(3, -8, W - 6, IR[3]); p.hl(3, -7, W - 6, IR[2]); p.hl(3, Hh - 14, W - 6, IR[0]);
+    for (let x = 6; x < W - 4; x += 6) { p.vl(x, -7, Hh - 7, IR[0]); for (let y = -5; y < Hh - 15; y += 3) p.px(x + 1, y, IR[3]); }
+    p.disc(W - 9, 0, 3, P.ink); p.disc(W - 9, 0, 2, P.bone); p.line(W - 9, 0, W - 8, -2, P.danger);
+    p.rect(5, -30, 5, 22, IR[0]); p.vl(6, -30, 22, IR[2]); p.hl(4, -31, 7, IR[1]);
+    p.line(W - 4, -6, W - 1, -10, BR[2]); p.rect(W - 3, -13, 3, 3, BR[3]);
+  },
+  emberfurnace(p, W, Hh) { // a squat furnace of dark stone keyed into the hot rock, a white-hot mouth, ember-iron bars cooling
+    const cx = W >> 1;
+    p.shadow(cx, Hh - 3, cx - 2, 3, 8);
+    p.ellipse(cx, Hh - 4, cx - 1, 3, P.ember0); p.dither(2, Hh - 6, W - 4, 4, P.ember1, 4);
+    block(p, 3, -14, W - 6, Hh + 8, RAMP.slate);
+    for (let y = -10; y < Hh - 8; y += 5) p.hl(4, y, W - 8, P.slate0);
+    p.rect(cx - 6, Hh - 16, 12, 9, P.ink); p.ellipse(cx, Hh - 10, 5, 3, P.ember1); p.ellipse(cx, Hh - 10, 3, 2, P.orange); p.hl(cx - 1, Hh - 10, 3, P.flame);
+    p.rect(cx - 4, -24, 8, 11, RAMP.slate[1]); p.hl(cx - 4, -24, 8, RAMP.slate[3]); p.px(cx, -26, P.ember1);
+    for (const [x, y] of [[cx - 10, 2], [cx + 6, 2]]) { p.hl(x, y, 5, P.ember1); p.hl(x, y + 1, 5, P.orange); p.px(x + 4, y, P.gold); }
+    for (const x of [5, W - 7]) { p.px(x, -16, P.orange); p.px(x + 1, -18, P.ember1); }
+  },
+  siegeworkshop(p, W, Hh) { // a long open shed: a jig with a half-built arm, a great saw, gears and a bundle of bolts
+    const { roof } = HOUSE;
+    p.shadow(W >> 1, Hh - 3, (W >> 1) - 2, 3, 8);
+    roof(p, 2, -14, W - 4, Hh - 14, 'wood', 0);
+    p.rect(4, Hh - 20, W - 8, 18, P.umber0);
+    for (const x of [3, (W >> 1) - 1, W - 6]) p.rect(x, Hh - 22, 3, 20, DW[1]);
+    board(p, 6, Hh - 8, 18, 3, WD); p.line(7, Hh - 9, 22, Hh - 15, DW[2]); p.line(7, Hh - 10, 22, Hh - 16, DW[3]);
+    p.rect(W - 20, Hh - 18, 12, 2, ST[2]); for (let x = W - 20; x < W - 8; x += 2) p.px(x, Hh - 16, ST[3]);
+    gear(p, (W >> 1) + 6, Hh - 9, 3, 0, BR, IR);
+    for (let j = 0; j < 3; j++) p.hl(W - 18, Hh - 6 + j, 12, j & 1 ? DW[2] : ST[1]);
+    p.px(W - 7, Hh - 5, ST[3]);
+  },
+  stonethrower(p, W, Hh) { // a heavy frame on a sill, the arm cocked back, a weighted box, a sling and a stack of blocks
+    const cx = W >> 1;
+    p.shadow(cx, Hh - 3, cx - 2, 4, 8);
+    board(p, 2, Hh - 8, W - 4, 4, WD);
+    p.line(cx - 14, Hh - 8, cx, -8, DW[1]); p.line(cx - 13, Hh - 8, cx + 1, -8, DW[0]);
+    p.line(cx + 14, Hh - 8, cx, -8, DW[1]); p.line(cx + 13, Hh - 8, cx - 1, -8, DW[0]);
+    p.disc(cx, -8, 2, IR[1]); p.px(cx, -8, IR[3]);
+    p.line(cx, -8, cx + 18, -28, DW[2]); p.line(cx + 1, -8, cx + 19, -28, DW[1]);
+    p.line(cx, -8, cx - 8, 0, DW[2]);
+    p.rect(cx - 14, 0, 10, 10, DW[1]); p.hl(cx - 14, 0, 10, DW[3]); for (const y of [3, 7]) p.hl(cx - 14, y, 10, IR[1]);
+    p.line(cx + 19, -28, cx + 14, -18, RAMP.sandy[1]); p.rect(cx + 12, -18, 4, 3, RAMP.sandy[2]);
+    gear(p, cx + 8, Hh - 12, 3, 0, BR, IR);
+    stone(p, W - 12, Hh - 12); stone(p, W - 8, Hh - 12); stone(p, W - 10, Hh - 15);
+  },
+  starbastion(p, W, Hh) { // a star fort of earth and stone: a square curtain, an arrow-head bastion at each corner, a keep
+    const cx = W >> 1, x0 = 12, x1 = W - 12, y0 = 2, y1 = Hh - 12;
+    p.shadow(cx, Hh - 4, cx - 2, 4, 8);
+    p.rect(x0, y0, x1 - x0, y1 - y0, EA[1]); p.dither(x0, y0, x1 - x0, y1 - y0, P.moss1, 4);
+    for (const [ax, ay, sx, sy] of [[x0, y0, -1, -1], [x1, y0, 1, -1], [x0, y1, -1, 1], [x1, y1, 1, 1]]) {
+      const bx = ax + sx * 3, by = ay + sy * 3; // a diamond bastion on the corner, its point out along the diagonal
+      for (let dy = -10; dy <= 10; dy++) { const w = 10 - Math.abs(dy); p.hl(bx - w, by + dy, w * 2 + 1, (dy & 1) ? GR[1] : GR[2]); }
+      p.line(bx, by - 10, bx + 10, by, GR[3]); p.line(bx, by - 10, bx - 10, by, GR[3]);
+      p.px(bx, by, P.night); p.px(bx + sx * 6, by, GR[0]);
+    }
+    for (const y of [y0, y1 - 3]) { p.rect(x0, y, x1 - x0, 4, GR[2]); p.hl(x0, y, x1 - x0, GR[3]); }
+    for (const x of [x0, x1 - 4]) { p.rect(x, y0, 4, y1 - y0, GR[1]); p.vl(x, y0, y1 - y0, GR[3]); }
+    p.rect(cx - 3, y1 - 3, 6, 4, P.night);
+    block(p, cx - 8, (y0 + y1 >> 1) - 14, 16, 16, GR);
+    for (let x = cx - 8; x < cx + 8; x += 4) p.rect(x, (y0 + y1 >> 1) - 17, 2, 3, GR[2]);
+    p.rect(cx - 2, (y0 + y1 >> 1) - 4, 4, 6, P.night);
+    const fy = (y0 + y1 >> 1) - 28;
+    p.vl(cx, fy, 12, DW[1]); p.rect(cx + 1, fy, 6, 4, P.danger); p.hl(cx + 1, fy + 2, 6, P.ember1);
+  },
+});
+Object.assign(WARES, {
+  gears(p, n) { const at = [[5, 10], [11, 10], [8, 6], [8, 2]]; for (let j = 0; j < n; j++) gear(p, at[j][0], at[j][1], 3, j & 1, BR, IR); },
+  siegebolt(p, n) { for (let j = 0; j < n; j++) { const y = 12 - j * 3; p.hl(2, y, 10, DW[2]); p.hl(2, y + 1, 10, DW[0]); p.rect(12, y, 2, 2, ST[2]); p.px(14, y, ST[3]); p.px(1, y - 1, P.bone); p.px(1, y + 1, P.bone); } p.vl(6, 13 - n * 3, n * 3, RAMP.sandy[1]); },
+});
 export const POWER_PARTS = {
   powerwork(p, o) { const f = WORK[k_(o)]; if (f) f(p, o.W, o.H, o, (o.n | 0) & 1); },
   powerhall(p, o) { const f = HALL[k_(o)]; if (f) f(p, o.W, o.H, o, (o.n | 0) & 1); },

@@ -35,11 +35,12 @@ const adjacent = (p, q) => Math.abs(p.rx - q.rx) + Math.abs(p.ry - q.ry) === 1;
 export const worksOf = (rec) => (Array.isArray(rec.works) ? rec.works : (rec.works = []));
 
 /** Why a road of `kind` between districts a and b cannot be started, else null. */
-export function roadRefusal(rec, a, b, kind, from = a) {
+export function roadRefusal(rec, a, b, kind, from = a, techs = null) {
   const A = districtOf(rec, a), B = districtOf(rec, b), row = ROAD_WORK[kind];
   if (!A || !B || a === b) return 'There is no such district.';
   if (!row || !ROAD_KINDS[kind]) return 'There is no such road.';
   if (!adjacent(A, B)) return 'Roads join neighbouring districts only.';
+  if (kind === 'cartway' && !(techs && techs.includes('cartways'))) return 'A cartway needs Cartways (Gearwork).';
   if (kind === 'tunnel' && !(ROLES_DEEP.has(A.role) || A.deep) && !(ROLES_DEEP.has(B.role) || B.deep)) return 'A tunnel needs a stronghold or a deep district at one end.';
   const r = roadBetween(rec, a, b);
   if (r && r.kind === kind) return 'That road is already built.';
@@ -51,8 +52,8 @@ export function roadRefusal(rec, a, b, kind, from = a) {
 }
 
 /** Start a road project: pay its goods from district `from` (a or b). Returns { ok, reason }. */
-export function startRoad(rec, a, b, kind, from = a) {
-  const why = roadRefusal(rec, a, b, kind, from);
+export function startRoad(rec, a, b, kind, from = a, techs = null) {
+  const why = roadRefusal(rec, a, b, kind, from, techs);
   if (why) return { ok: false, reason: why };
   const F = districtOf(rec, from), row = ROAD_WORK[kind];
   for (const k of Object.keys(row.cost).sort()) {

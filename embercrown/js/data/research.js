@@ -17,6 +17,9 @@ export const DATA = {
     // C8.1 (8.1): Works opens at the Crownhold tier OR the Town scale. Gated on POWER (dark until C8.8): all('era') leaves it
     // out and research.js eraOpen treats a gated era as closed, so no hold researches, discovers or reads a tablet into it.
     { id: 'works', name: 'Works', tier: 'crownhold', scale: 'town', gate: 'POWER' },
+    // C9.1 (8.1): Gearwork opens at the City scale. The era schema needs a tier, so it carries the top one (Crownhold) as well;
+    // gated on GEARWORK (dark until C9.7), so eraOpen keeps it closed whatever the tier or scale until then.
+    { id: 'gearwork', name: 'Gearwork', tier: 'crownhold', scale: 'city', gate: 'GEARWORK' },
   ],
   tech: [
     // 0-2: Stages 1a and 1b (do not move)
@@ -82,5 +85,15 @@ export const DATA = {
     { id: 'printing', name: 'Printing', era: 'works', cost: 450, text: 'The press prints books on paper, the school teaches the children, and the Printing House; every library hall speeds research.' },
     { id: 'broadsheets', name: 'Broadsheets', era: 'works', cost: 250, text: 'The news board: less unrest within its reach, and the hold\'s fame travels faster.' },
     { id: 'brass', name: 'Brass and bells', era: 'works', cost: 300, text: 'Brass, copper melted down with potash and charcoal, and the clock tower: the day keeps better time and its bell carries the alarm further.' },
+    // ---- Gearwork (City scale), appended (EMBERCROWN-CITY.md 8.2, C9.1): rows 50-57. As with the Works rows, the techs are
+    // not gated (positional bitset); their era is (GEARWORK), so none can be researched, discovered or read while it is dark. ----
+    { id: 'linkage', name: 'Linkage', era: 'gearwork', cost: 450, text: 'Rod lines, repeaters, counters and the water clock: one lever drives up to eight gates and traps, and gates open by the hour.' },
+    { id: 'hoists', name: 'Hoists', era: 'gearwork', cost: 400, text: 'The powered hoist: ten stacks at a time between one level and the next, faster than any line of haulers.' },
+    { id: 'cartways', name: 'Cartways', era: 'gearwork', cost: 350, text: 'A powered winch draws the carts along their track, and cartway roads join the districts of the city.' },
+    { id: 'steam', name: 'Steam engines', era: 'gearwork', cost: 800, text: 'The boiler: fuel and water each hour turn the drive four times as hard as a water wheel. Tend it, or it bursts.' },
+    { id: 'pumpworks', name: 'Pump stacks', era: 'gearwork', cost: 400, text: 'The screw pump on the drive: stacked one above another, each lifts water one level.' },
+    { id: 'siegeengines', name: 'Siege engines', era: 'gearwork', cost: 600, text: 'The stonethrower, the bolt battery and the siege workshop: engines for the walls and for squads sent abroad.' },
+    { id: 'fieldworks', name: 'Field fortification', era: 'gearwork', cost: 350, text: 'Earthworks, sally ports and murder holes, and the Star Bastion, whose points cover each other.' },
+    { id: 'emberforge', name: 'Ember forging', era: 'gearwork', cost: 900, text: 'The ember furnace, built on the Ember Layer where the rock runs hot: ember-iron, which no fire softens.' },
   ],
 };

@@ -152,5 +152,10 @@ export const DATA = {
       text: 'Retorts, vials and a small furnace: acid, saltpetre, quicklime, fixed dyes and, with Blasting powder, blast charges.' },
     { id: 'press', name: 'Printing press', cat: 'workshops', tags: ['lore'], kind: 'construct', size: [2, 1], cost: { wood: 40, 'ingot:iron': 10 }, work: 180, hp: 250, band: 'crownhold', tech: 'printing', gate: 'POWER',
       workbench: { workType: 'lore' }, flags: ['flammable'], art: 'book', stage: '2', text: 'Set type, inked and pressed onto paper: books in a fraction of a scribe\'s time.' },
+    // ---- C9.1 (EMBERCROWN-CITY.md 8.2, append only): the Gearwork era's workshop, gated on GEARWORK (dark until C9.7). Its
+    // recipes are js/data/recipes.js C9.1; an icon stands in as art until D registers struct.siegeworkshop (C9.5). ----
+    { id: 'siegeworkshop', name: 'Siege workshop', cat: 'workshops', tags: ['defence'], kind: 'construct', size: [3, 2], cost: { wood: 80, block: 20, 'ingot:iron': 20 }, work: 300, hp: 600, band: 'crownhold',
+      tech: 'siegeengines', gate: 'GEARWORK', workbench: { workType: 'smith', autoBills: [{ recipe: 'make_siegebolts', mode: 'until', n: 50 }] }, flags: ['flammable'], art: 'hammer', stage: '2',
+      text: 'A long shed of jigs and great saws: gears, siege bolts and the frames of the engines.' },
   ],
 };

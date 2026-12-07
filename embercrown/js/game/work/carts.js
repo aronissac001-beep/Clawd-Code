@@ -37,9 +37,12 @@ import { W, H, PLANE, idx, tx, ty, tz } from '../core/grid.js';
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
 import { bldById, zoneById } from '../core/state.js';
 import { structDef } from '../core/content.js';
-import { stacksOn, getItem, take, putAt, freeCount, countOn, capAt } from './items.js';
+import { stacksOn, getItem, take, put, putAt, freeCount, countOn, capAt } from './items.js';
 import { curPri, zoneAccepts } from './stockpiles.js';
 import { rampLinks, rampTrackWhy } from '../world/vertical.js';
+import { powerShare } from '../world/power.js';
+import { sizeOf } from '../world/defs.js';
+import { shaftFoot } from '../colony/verbs/winch.js';
 
 export const CART = Object.freeze({
   stacks: 10,        // stacks a trip when the cart row has no cap
@@ -196,7 +199,7 @@ function startTrip(s, r, b) {
   const cargo = [];
   for (const [id, t] of pick) { const it = getItem(s, id); const bn = it ? take(s, id, it.n) : null; if (bn) cargo.push({ t, bn }); }
   if (!cargo.length) return false;
-  const run = runTicks(s, line, stop.i);
+  const run = winched(s, line, runTicks(s, line, stop.i));
   const work = CART.loadTicks * cargo.length;
   const arr = s.tick + work + run;
   r.trips.push({ b: b.id, stop: stop.b.id, home, at: stop.i, run, arr, back: arr + work + run, done: false, cargo });
@@ -223,6 +226,181 @@ function unload(s, r, trip) {
   trip.cargo = [];
   trip.done = true;
 }
+
+// ---- The cart winch (C9.3a; EMBERCROWN-CITY.md 8.2 Cartways, 8.4: a consumer of 8) ---------------------------------------
+// A finished cart winch standing beside a piece of a cart's line (4-connected, same level) hauls that line's carts while
+// its power network turns it: a trip's run takes run x 100 / (100 + share) ticks (half the time at full power, pro rata when
+// the network is overloaded). Unpowered (no network, or a network that makes nothing) it does nothing. Several winches on a
+// line: the best share counts. A hold with no cart winch never reaches the scan below (old saves hash as before).
+export const CART_WINCH = Object.freeze({ id: 'cartwinch' });
+/** The best power share (0-100) of the cart winches beside `line` (a lineFrom map), 0 with none powered. */
+export function winchShare(s, line) {
+  let best = 0;
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done' || b.def !== CART_WINCH.id) continue;
+    const i = voxOf(b), x = b.x, y = b.y;
+    const near = (x > 0 && line.has(i - 1)) || (x < W - 1 && line.has(i + 1)) || (y > 0 && line.has(i - W)) || (y < H - 1 && line.has(i + W));
+    if (!near) continue;
+    const sh = powerShare(s, b);
+    if (sh > best) best = sh;
+  }
+  return best;
+}
+/** A run of `run` ticks along `line`, sped by its powered cart winch (unchanged with none). */
+export function winched(s, line, run) {
+  if (!s.bld.some((b) => b && b.def === CART_WINCH.id)) return run;
+  const sh = winchShare(s, line);
+  return sh > 0 ? Math.max(1, Math.ceil((run * 100) / (100 + sh))) : run;
+}
+
+// ---- The powered hoist (C9.3a; EMBERCROWN-CITY.md 8.2 Hoists, 8.4: a consumer of 10) --------------------------------------
+// A hoist is built over a shaft, as the winch is (K's shaftFoot: open air or a stair below its corner, down to the first
+// level one can stand on, the foot). Its two ends: the landing (the tile in front of its footprint at its corner: south at
+// rot 0, then west, north, east) on its own level, and the foot tile under its corner. Every HOIST.scanTicks an idle,
+// powered hoist loads up to HOIST.stacks stacks lying within HOIST.reach tiles of one end (the landing first, then the
+// foot; not forbidden, unclaimed, not just landed) and lands them at the other end after
+// ceil(HOIST.ticksPerLevel x levels x 100 / share) ticks. Unpowered (no network or share 0) it does nothing, and haulers
+// take the stairs as before. haul.js (E) sends a haul between its two levels to its near end (hoistRoute, hoistDrop).
+// Saved state (plain JSON on the colony record, made on the first trip; no hold without a hoist has it):
+//   s.colony.hoist = { v: 1, uses, stacks, trips: [{ b, to, eta, cargo: [bundle] }], landed: { bId: [item ids] } }
+// Determinism: buildings in s.bld order, tiles in index order, stacks in id order; no rng, no rt key.
+export const HOIST = Object.freeze({ id: 'hoist', stacks: 10, ticksPerLevel: 20, reach: 2, scanTicks: 20 });
+const isHoist = (b) => !!b && b.st === 'done' && b.def === HOIST.id;
+/** [x, y] of the landing of a hoist of def d at (x, y) with rot. */
+function landingXY(d, x, y, rot) {
+  const [w, h] = sizeOf(d, rot | 0), r = (rot | 0) & 3;
+  return r === 0 ? [x, y + h] : r === 1 ? [x - 1, y] : r === 2 ? [x, y - 1] : [x + w, y];
+}
+/** The landing voxel of hoist b, or -1 off the map. */
+export function hoistLanding(b) {
+  const [x, y] = landingXY(structDef(b.def), b.x, b.y, b.rot);
+  return x < 0 || y < 0 || x >= W || y >= H ? -1 : idx(x, y, b.z | 0);
+}
+/** The foot level of hoist b (-1: no shaft under its corner). */
+export const hoistFoot = (s, b) => shaftFoot(s, b.x, b.y, b.z | 0);
+/** Why a hoist cannot stand at (x, y) on level z (null when it can). */
+export function hoistPlaceWhy(s, d, x, y, rot = 0, z = null) {
+  if (!d || d.id !== HOIST.id || z === null || z === undefined) return null;
+  const [lx, ly] = landingXY(d, x, y, rot);
+  if (lx < 0 || ly < 0 || lx >= W || ly >= H) return 'its landing is off the map';
+  return shaftFoot(s, x, y, z | 0) < 0 ? 'build it over a shaft: open air or a stair below its corner' : null;
+}
+/** The power share (0-100) hoist b runs at now; 0 when it is unpowered. */
+export const hoistPower = (s, b) => Math.max(0, powerShare(s, b));
+/** The voxel at hoist b's end on level z (the landing on its level, the foot tile at its foot), or -1. */
+export function hoistEnd(s, b, z) {
+  const foot = hoistFoot(s, b);
+  if (foot < 0) return -1;
+  if (z === (b.z | 0)) return hoistLanding(b);
+  return z === foot ? idx(b.x, b.y, foot) : -1;
+}
+/** The tiles a hoist end at voxel c loads from and drops to: within HOIST.reach on its level, not under the hoist, index order. */
+export function hoistArea(s, b, c) {
+  if (c < 0) return [];
+  const x0 = tx(c), y0 = ty(c), z = tz(c), out = [];
+  for (let y = Math.max(0, y0 - HOIST.reach); y <= Math.min(H - 1, y0 + HOIST.reach); y++) {
+    for (let x = Math.max(0, x0 - HOIST.reach); x <= Math.min(W - 1, x0 + HOIST.reach); x++) {
+      const i = idx(x, y, z);
+      if (s.rt.occ[i] !== b.id) out.push(i);
+    }
+  }
+  return out;
+}
+/** A powered hoist whose two ends' levels are those of voxels `from` and `to`: { b, end (its end on from's level) }, or null. */
+export function hoistRoute(s, from, to) {
+  const za = tz(from), zb = tz(to);
+  if (za === zb) return null;
+  for (const b of s.bld) {
+    if (!isHoist(b)) continue;
+    const foot = hoistFoot(s, b), top = b.z | 0;
+    if (foot < 0 || !((za === top && zb === foot) || (za === foot && zb === top))) continue;
+    if (hoistPower(s, b) <= 0) continue;
+    const end = hoistEnd(s, b, za);
+    if (end >= 0) return { b, end };
+  }
+  return null;
+}
+/** Stacks hoist b has just landed (they are not sent back until someone moves them). */
+export const hoistLanded = (s, b) => (s.colony.hoist && s.colony.hoist.landed[b.id]) || [];
+/** Is voxel i in the area of either end of hoist b? */
+export function inHoistArea(s, b, i) {
+  const z = tz(i), end = hoistEnd(s, b, z);
+  return end >= 0 && hoistArea(s, b, end).includes(i);
+}
+/** The record, made on the first trip. */
+export function hoistOf(s) {
+  let r = s.colony.hoist;
+  if (!r) r = s.colony.hoist = { v: 1, uses: 0, stacks: 0, trips: [], landed: {} };
+  return r;
+}
+/** Trips and stacks moved so far. */
+export const hoistStats = (s) => { const r = s.colony && s.colony.hoist; return r ? { uses: r.uses, stacks: r.stacks } : { uses: 0, stacks: 0 }; };
+function hoistLoadable(s, area, landed) {
+  const out = [];
+  for (const t of area) {
+    for (const id of stacksOn(s, t)) {
+      const it = getItem(s, id);
+      if (!it || it.f || !(it.n > 0) || landed.includes(id) || freeCount(s, id) < it.n) continue;
+      out.push(id);
+      if (out.length >= HOIST.stacks) return out;
+    }
+  }
+  return out;
+}
+function hoistTrip(s, b) {
+  const foot = hoistFoot(s, b), top = b.z | 0;
+  if (foot < 0) return false;
+  const share = hoistPower(s, b);
+  if (share <= 0) return false;
+  const up = hoistLanding(b), dn = idx(b.x, b.y, foot);
+  if (up < 0) return false;
+  const aUp = hoistArea(s, b, up), aDn = hoistArea(s, b, dn);
+  const r0 = s.colony.hoist;
+  const old = (r0 && r0.landed[b.id]) || [];
+  const landed = old.filter((id) => { const it = getItem(s, id); if (!it) return false; const i = idx(it.x, it.y, it.z | 0); return aUp.includes(i) || aDn.includes(i); });
+  if (r0) { if (landed.length) r0.landed[b.id] = landed; else delete r0.landed[b.id]; }
+  let to = dn, ids = hoistLoadable(s, aUp, landed);
+  if (!ids.length) { to = up; ids = hoistLoadable(s, aDn, landed); }
+  if (!ids.length) return false;
+  const cargo = [];
+  for (const id of ids) { const it = getItem(s, id); const bn = take(s, id, it.n); if (bn) cargo.push(bn); }
+  if (!cargo.length) return false;
+  const r = hoistOf(s);
+  r.trips.push({ b: b.id, to, eta: s.tick + Math.ceil((HOIST.ticksPerLevel * (top - foot) * 100) / share), cargo });
+  r.uses++; r.stacks += cargo.length;
+  return true;
+}
+function hoistLand(s, r, trip) {
+  const l = r.landed[trip.b] || (r.landed[trip.b] = []);
+  for (const bn of trip.cargo) {
+    const id = put(s, bn, tx(trip.to), ty(trip.to), { z: tz(trip.to) });
+    if (id >= 0 && !l.includes(id)) l.push(id);
+  }
+  trip.cargo = [];
+}
+/** Tick (slot 'colony'): land the trips that arrive, then load idle powered hoists. */
+export function hoistTick(s) {
+  const r = s.colony.hoist;
+  if (r && r.trips.length) {
+    let keep = null;
+    for (let k = 0; k < r.trips.length; k++) {
+      const t = r.trips[k];
+      if (t.eta <= s.tick) { hoistLand(s, r, t); if (!keep) keep = r.trips.slice(0, k); continue; }
+      if (keep) keep.push(t);
+    }
+    if (keep) r.trips = keep;
+  }
+  if (s.tick % HOIST.scanTicks !== 0) return;
+  for (const b of s.bld) {
+    if (!isHoist(b)) continue;
+    const rr = s.colony.hoist;
+    if (rr && rr.trips.some((t) => t.b === b.id)) continue;
+    hoistTrip(s, b);
+  }
+}
+
+/** Cartway roads between districts (4.9) open with the Cartways tech (M's city/roads.js asks this; request in C9.3a). */
+export const CARTWAY_TECH = 'cartways';
 
 // ---- The record and the tick ---------------------------------------------------------------------------
 /** The record, made on the first trip. */
@@ -290,8 +468,9 @@ export function cartAt(s, b, tick = s.tick) {
 }
 
 // ---- Install -------------------------------------------------------------------------------------------
-/** Why a line piece cannot stand at (x, y) on level z (null when it can): a ramp track needs a ramp beside it. */
+/** Why a line piece (or a hoist) cannot stand at (x, y) on level z (null when it can): a ramp track needs a ramp beside it. */
 export function linePlaceWhy(s, d, x, y, rot = 0, z = null) {
+  if (d && d.id === HOIST.id) return hoistPlaceWhy(s, d, x, y, rot, z);
   if (!d || d.id !== 'ramptrack' || z === null || z === undefined) return null;
   return rampTrackWhy(s, idx(x, y, z | 0));
 }
@@ -300,4 +479,5 @@ const placeHook = (s, d, x, y, rot, z) => { const why = linePlaceWhy(s, d, x, y,
 export function installCarts() {
   if (!BUS.canPlace.includes(placeHook)) BUS.canPlace.push(placeHook);
   if (!tickSystems().some((x) => x.slot === 'colony' && x.name === 'carts')) registerSystem('colony', 'carts', cartTick);
+  if (!tickSystems().some((x) => x.slot === 'colony' && x.name === 'hoists')) registerSystem('colony', 'hoists', hoistTick);
 }
