@@ -41,8 +41,8 @@ import { pendingPetitions } from '../game/city/petitions.js';
 import { mootSits, cityOf } from '../game/city/moot.js';
 import { cityRec, typeOf, becomingOf } from '../game/city/citytype.js';
 import { cityTagOf } from '../game/city/outbox.js';
-import { COUNCIL_KEY } from './councilui.js';
-import { CHAR_KEY } from './characterui.js';
+import { openCouncil } from './councilui.js';
+import { openCharacter } from './characterui.js';
 import { t as $t } from './strings.js';
 
 const KEY = 'ec2.intros';
@@ -140,9 +140,9 @@ export const HINTS = Object.freeze([
     go: { fn: (ctx) => ctx.openColony($t('intros.people')) } },
   { id: 'envoy', when: (s) => !!(s.colony.trade && s.colony.trade.envoy), go: { fn: (ctx) => openWorld(ctx, 'factions') } },
   // the city overhaul (C10.2): the first petition, the first sitting of the Moot, the first type, the first district
-  { id: 'petition', when: (s) => pendingPetitions(s).length > 0, go: { fn: (ctx) => ctx.openColony(COUNCIL_KEY) } },
-  { id: 'vote', when: (s) => mootSits(s), go: { fn: (ctx) => ctx.openColony(COUNCIL_KEY) } },
-  { id: 'type', when: (s) => !!(typeOf(s) || becomingOf(s)), go: { fn: (ctx) => ctx.openColony(CHAR_KEY) } },
+  { id: 'petition', when: (s) => pendingPetitions(s).length > 0, go: { fn: (ctx) => openCouncil(ctx, 'petitions') } },
+  { id: 'vote', when: (s) => mootSits(s), go: { fn: (ctx) => openCouncil(ctx, 'moot') } },
+  { id: 'type', when: (s) => !!(typeOf(s) || becomingOf(s)), go: { fn: (ctx) => openCharacter(ctx) } },
   { id: 'district', city: true, when: (s) => { const r = cityOf(s); return !!(r && r.districts.length >= 2); }, go: { fn: (ctx) => openWorld(ctx, 'districts') } },
 ]);
 export const HINT_MS = 12000;
