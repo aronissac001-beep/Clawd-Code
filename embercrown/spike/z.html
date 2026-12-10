@@ -33,7 +33,7 @@
     th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); white-space: nowrap; }
     th { color: var(--dim); font-weight: 600; }
     td.bad { color: var(--bad); } td.ok { color: var(--ok); }
-    #wtable td:first-child, #wtable th:first-child { white-space: normal; min-width: 9em; max-width: 14em; }
+    #wtable td:first-child, #wtable th:first-child, #ctable td:first-child, #ctable th:first-child { white-space: normal; min-width: 9em; max-width: 14em; }
     textarea { width: 100%; height: 220px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: 14px/1.4 ui-monospace, Menlo, monospace; padding: 8px; }
     #stage { position: fixed; inset: 0; z-index: 10; background: #000; overflow: hidden; display: none; }
     #stage.on { display: block; }
@@ -42,11 +42,12 @@
 </head>
 <body>
   <h1>Device bench</h1>
-  <p>Measures how a 20-level hold would run on this device: world generation, pathing across levels, raid flow, level switching at 390 x 664 and 844 x 335, loading a 3 MB world, and how much canvas memory the browser allows. Then it measures the world rows: making a world with its history, the world map, the site finder, founding a hold in a region, the season tick, the climate, the air and the weather drawn on screen. It takes about three minutes. Keep the screen on and the page in front.</p>
+  <p>Measures how a 20-level hold would run on this device: world generation, pathing across levels, raid flow, level switching at 390 x 664 and 844 x 335, loading a 3 MB world, and how much canvas memory the browser allows. Then it measures the world rows: making a world with its history, the world map, the site finder, founding a hold in a region, the season tick, the climate, the air and the weather drawn on screen. Last come the city rows: a hold of 200 people, the circles and the Moot, five districts and a district switch, and 1,000 power parts. It takes about five minutes. Keep the screen on and the page in front.</p>
   <p>Run it in Safari, then from the Home Screen (Share, Add to Home Screen, open it from there). Each time, tap Copy report and paste it to the developer.</p>
   <div class="row">
     <button id="run" class="primary" type="button">Run the bench</button>
     <button id="world" type="button">World rows only</button>
+    <button id="city" type="button">City rows only</button>
     <button id="copy" type="button" disabled>Copy report</button>
   </div>
   <label><input id="probe" type="checkbox" checked> Include the canvas-memory probe (runs last; the page may reload, and then shows how far it got)</label>
@@ -56,6 +57,9 @@
   <h2>World rows</h2>
   <p>Each row against its budget for an iPhone 13 (A15). Over budget means a tuning request: copy the report and send it.</p>
   <div class="table-wrap"><table id="wtable"><thead><tr><th>Measure</th><th>Here</th><th>Budget (A15)</th><th>Desktop gate</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+  <h2>City rows</h2>
+  <p>A hold of 200 people, five districts and 1,000 power parts, each row against its budget for an iPhone 13 (A15). Over budget means a tuning request.</p>
+  <div class="table-wrap"><table id="ctable"><thead><tr><th>Measure</th><th>Here</th><th>Budget (A15)</th><th>Desktop gate</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
   <h2>Report</h2>
   <textarea id="report" readonly aria-label="Report text"></textarea>
   <div id="stage"><div class="cap" id="cap">Rendering</div></div>
@@ -257,7 +261,170 @@
       } finally { const k = BUS.draw.overlay.indexOf(probe); if (k >= 0) BUS.draw.overlay.splice(k, 1); cv.remove(); }
       return { atmosP95: pct(am, 0.95), atmosMean: r3(mean(am)), atmosFrames: am.length, renderP95: pct(fr, 0.95) };
     }
+    // The city rows (EMBERCROWN-CITY.md 11 and 12.11 C10.4): the pop200, districts and power rows of section 11 measured on
+    // this device with the game's own modules, against the A15 budget and the desktop gate. Read only, as the world rows:
+    // the holds it founds live in memory. The 200-person hold is made as tools/lib/populate.mjs makes it (the deployed
+    // page has no tools folder), and the 1,000 power parts are laid as gate.mjs --c9-power lays them.
+    async function runCityRows({ onProgress = () => {}, size = 128 } = {}) {
+      const t00 = now(), rows = [], extra = {};
+      const step = async (t) => { onProgress(t); await tick0(); await frame(); };
+      const [SU, CORE, TM, GRID, SCH, SAVE, PT, PEO, ITM, CITY, CIRC, MOOT, LAWS, CT, REC, ABS, RATES, SW, PW, TER] = await Promise.all([
+        import(P + 'game/core/setup.js'), import(P + 'game/core/sim.js'), import(P + 'game/core/time.js'), import(P + 'game/core/grid.js'),
+        import(P + 'game/core/schema.js'), import(P + 'game/save/colonysave.js'), import(P + 'engine/art/portrait.js'), import(P + 'game/people/colonists.js'),
+        import(P + 'game/work/items.js'), import(P + 'game/city/index.js'), import(P + 'game/city/circles.js'), import(P + 'game/city/moot.js'),
+        import(P + 'game/city/laws.js'), import(P + 'game/city/citytype.js'), import(P + 'game/city/record.js'), import(P + 'game/city/abstract.js'),
+        import(P + 'game/city/rates.js'), import(P + 'game/city/switch.js'), import(P + 'game/world/power.js'), import(P + 'game/world/terrain.js')]);
+      const TPH = TM.TICKS_PER_HOUR, TPD = TM.TICKS_PER_DAY;
+      const med = (a) => pct(a, 0.5);
+      const alive = (s) => s.col.filter((c) => !c.hp.dead).length;
+
+      // 1. founding Large and Huge (EMBERCROWN-CITY.md 11: <= 1 s / 1.5 s on the phone; the bench founds in one go)
+      await step('City rows: founding Large and Huge');
+      SU.installSim({ stage: '2', reset: true, checks: false });
+      for (const [w, id, a15, desk] of [[160, 'foundLarge', 1000, 400], [192, 'foundHuge', 1500, 600]]) {
+        let t0 = now(); SU.foundColony({ seed: `BENCH-CITY-W:${w}`, name: 'Bench Hold', w, d: 20 }); const cold = now() - t0;
+        await tick0(); await frame();
+        t0 = now(); const s1 = SU.foundColony({ seed: `BENCH-CITY:${w}`, name: 'Bench Hold', w, d: 20 }); const ms = now() - t0;
+        let mb = 0; for (const v of Object.values(s1.L || {})) if (v && v.buffer) mb += v.byteLength; mb /= 1048576;
+        rows.push(row(id, `founding a ${w === 160 ? 'Large' : 'Huge'} hold (${w} x ${w} x 20)`, 'ms', ms, a15, desk, `first (cold) ${cold.toFixed(0)} ms; layers ${mb.toFixed(1)} MB (cap ${w === 192 ? 32 : 24} MB)`));
+        await tick0();
+      }
+
+      // 2. the 200-person hold (as tools/lib/populate.mjs: generated colonists in rings round the Hearth, meals for 12 days,
+      //    the scale rules), the circles and the Moot on it
+      await step('City rows: a hold of 200');
+      SU.installSim({ stage: '2', reset: true, checks: false }); CITY.installCity(); MOOT.installMoot();
+      const s = SU.foundColony({ seed: `BENCH-POP200:${size}`, name: 'Bench Hold', w: size, d: 20 });
+      const zs = SU.FORTRESS_ZS, hb = s.bld[s.colony.hearth.id], spots = [];
+      for (let rr = 2; spots.length < 80 && rr < 18; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
+        const x = hb.x + dx, y = hb.y + dy; if (!GRID.inB(x, y)) continue;
+        const i = GRID.idx(x, y, zs); if (s.rt.walkCost[i] && s.rt.walkCost[i] < 15 && !s.L.plant[i] && s.rt.occ[i] < 0) spots.push([x, y]);
+      }
+      if (!spots.length) spots.push([hb.x, hb.y + 3]);
+      let k0 = 0;
+      while (alive(s) < 200) { const c = PEO.generateColonist(s); const p = spots[(s.col.length + k0++) % spots.length]; PEO.spawnColonist(s, c, p[0], p[1]); c.z = zs; }
+      for (let m = 0; m < Math.ceil(2400 / 50); m++) { const p = spots[m % spots.length]; ITM.spawn(s, 'meal', null, 1, 50, p[0], p[1], { z: zs }); }
+      s.rules = 2;
+      const live0 = s.col.filter((c) => !c.hp.dead).sort((a, b) => a.id - b.id);
+      live0.forEach((c, k) => { c.age = 30; if (k % 9 === 0) { c.soldier = true; c.squad = 1; } });
+      CIRC.ensurePolity(s); CT.ensureCity(s);
+
+      // 3. the sim at 200: a warm-up hour, then 2 game hours of ticks; a frame at 3x is up to 3 ticks (busy: 2)
+      await step('City rows: the sim at 200 people');
+      for (let k = 0; k < TPH; k++) { CORE.tick(s); if (k % 100 === 99) await tick0(); }
+      const tt = [];
+      for (let k = 0; k < 2 * TPH; k++) { if ((s.tick + 1) % TPD === 0) { CORE.tick(s); continue; } const t0 = now(); CORE.tick(s); tt.push(now() - t0); if (k % 100 === 99) await tick0(); }
+      const fr = []; for (let k = 0; k + 2 < tt.length; k += 3) fr.push(tt[k] + tt[k + 1] + tt[k + 2]);
+      rows.push(row('pop200Frame', 'sim per frame at 3x, 200 people (3 ticks, p95)', 'ms', pct(fr, 0.95), 4, null, `${alive(s)} people, ${size} x ${size}; over 4 ms the game runs 2 ticks a frame`));
+      rows.push(row('pop200Mean', 'sim tick at 200 people, mean', 'ms', mean(tt), 1.6, 0.8, `p95 ${pct(tt, 0.95).toFixed(2)} ms (desktop p95 < 1.8)`));
+      extra.pop200 = { people: alive(s), ticks: tt.length, meanMs: r3(mean(tt)), p95Ms: r3(pct(tt, 0.95)), maxMs: r3(Math.max(...tt)) };
+
+      // 4. the midnight tick: two midnights (the bench moves the clock to the last game hour of the day first)
+      await step('City rows: the midnight tick');
+      const mids = [];
+      for (let m = 0; m < 2; m++) {
+        const day = Math.floor(s.tick / TPD) + 1;
+        if (s.tick < day * TPD - TPH) s.tick = day * TPD - TPH;
+        while ((s.tick + 1) % TPD !== 0) { CORE.tick(s); if (s.tick % 100 === 0) await tick0(); }
+        const t0 = now(); CORE.tick(s); mids.push(now() - t0); await tick0();
+      }
+      rows.push(row('midnight200', 'midnight tick, 200 people (worse of 2)', 'ms', Math.max(...mids), 20, 8, mids.map((x) => x.toFixed(1)).join(', ') + ' ms'));
+
+      // 5. the circles daily step, the Moot vote forecast and the city type score at 200 (the daily step is timed on a copy
+      //    of the clock: each call is a new day at the circles' hour)
+      await step('City rows: circles, Moot and city type');
+      const keepT = s.tick, ct = [];
+      for (let d = 1; d <= 60; d++) { s.tick = (Math.floor(keepT / TPD) + d) * TPD + CIRC.DAY_HOUR * TPH; if ((s.tick / TPD | 0) % TM.DAYS_PER_SEASON === 0) continue; const t0 = now(); CIRC.circlesDay(s); if (d > 20) ct.push(now() - t0); if (d % 10 === 0) await tick0(); }
+      rows.push(row('circles', 'circles daily step at 200 people, median', 'ms', med(ct), 1.2, 0.5, `${CIRC.activeCircles(s).length} active circles`));
+      try { MOOT.mootSystem(s); s.tick = (Math.floor(s.tick / TPD) + 1) * TPD + LAWS.DAWN_HOUR * TPH; LAWS.lawsSystem(s); } catch (e) { extra.mootError = String(e && e.message || e); }
+      const mv = [];
+      if (MOOT.mootSpeaks(s)) for (let k = 0; k < 40; k++) { const t0 = now(); MOOT.mootForecast(s, 'justice', k % 2 ? 'harsh' : 'lenient'); mv.push(now() - t0); }
+      rows.push(row('moot', 'Moot vote (forecast), median of 40', 'ms', mv.length ? med(mv) : null, 1, 0.4, mv.length ? `${MOOT.mootRec(s).total} seats` : 'the Moot does not sit in this hold' + (extra.mootError ? ': ' + extra.mootError : '')));
+      const sc = [];
+      for (let k = 0; k < 20; k++) { const t0 = now(); CT.scoreAll(CT.gatherFacts(s)); sc.push(now() - t0); }
+      rows.push(row('cityType', 'city type score (facts and all types), median of 20', 'ms', med(sc.slice(2)), 1, 0.4));
+      s.tick = keepT;
+
+      // 6. the save at 200: snapshot, slot blob, the quick-save (sync, pagehide) and the portrait cache
+      await step('City rows: the save and portraits at 200');
+      const sn = []; for (let k = 0; k < 6; k++) { const t0 = now(); SAVE.snapshot(s); if (k) sn.push(now() - t0); await tick0(); }
+      rows.push(row('snapshot200', 'snapshot at 200 people, median of 5', 'ms', med(sn), 10, 4, `${size} x ${size}`));
+      let blob = null;
+      try { blob = await SAVE.saveBlob(s); extra.slot200KB = +(blob.length / 1024).toFixed(1); } catch (e) { extra.slot200KB = null; extra.save200Error = String(e && e.message || e); }
+      rows.push(row('slot200', 'slot blob at 200 people (deflate), early game', 'KB', extra.slot200KB, 150, null, 'the row is at day 300'));
+      const qs2 = []; let qb = null;
+      try { for (let k = 0; k < 4; k++) { const t0 = now(); qb = SAVE.saveBlobSync(s); if (k) qs2.push(now() - t0); await tick0(); } } catch (e) { extra.quickError = String(e && e.message || e); }
+      rows.push(row('quickWrite', 'quick-save at 200 people (sync), median of 3', 'ms', qs2.length ? med(qs2) : null, 8, null, qb ? `${(qb.length / 1024).toFixed(1)} KB (row < 200 KB)` : 'failed'));
+      rows.push(row('quickKB', 'quick-save size at 200 people', 'KB', qb ? qb.length / 1024 : null, 200, null));
+      PT.clearPortraits(); let t0 = now(); for (const c of s.col) if (!c.hp.dead) PT.colonistPortrait(c); const pms = now() - t0;
+      const ps = PT.portraitStats(), per = ps.colonists ? ps.bytes / ps.colonists : 32 * 32 * 4;
+      rows.push(row('portraits200', 'portrait cache at 200 people', 'MB', (per * 200) / 1048576, 5, null, `${ps.colonists} painted in ${pms.toFixed(0)} ms (LRU past 120)`));
+      PT.clearPortraits();
+
+      // 7. districts: 5 abstract districts an hour, and a district switch (save, load, reconcile) of this 200-person hold
+      await step('City rows: districts');
+      const rec = REC.makeCityRecord({ cityId: 'BENCH', wid: null, name: 'Bench City', tick: 6 * TPH, nextCol: 400 });
+      for (let i = 1; i <= 6; i++) {
+        const d = REC.addDistrict(rec, { rx: i, ry: 0, slot: `slot${i}`, name: `Ward ${i}` });
+        d.pop = 20 + i * 5; d.adults = 15 + i * 4; d.named = 10 + i; d.namedA = 8 + i; d.housing = d.pop + 6;
+        d.stock = { bread: 80, meal: 40, stone: 200 + i * 10, plank: 60, ironbar: 5 * i, ale: 30 };
+        d.hist = [];
+        for (let day = 0; day < 10; day++) d.hist.push([day, { bread: -(6 + i) + (day % 3), meal: -4, stone: 12 + i - (day % 2), plank: (day % 2 ? 3 : -2), ironbar: i % 2 ? 2 : -1, ale: -3 + (i % 3) }]);
+        RATES.captureRates(d);
+        if (i > 1) REC.setRoad(rec, i - 1, i, i % 2 ? 'road' : 'track');
+      }
+      REC.setFlow(rec, 2, 3, 'stone', 30); REC.setFlow(rec, 4, 5, 'plank', 12); REC.setFlow(rec, 2, 1, 'stone', 18);
+      for (let i = 0; i < 200; i++) ABS.abstractHour(rec, rec.hr + 1);
+      const ah = [];
+      for (let b = 0; b < 30; b++) { t0 = now(); for (let i = 0; i < 100; i++) ABS.abstractHour(rec, rec.hr + 1); ah.push((now() - t0) / 100); if (b % 5 === 4) await tick0(); }
+      rows.push(row('abstract', 'abstract districts, 5, per game hour, median', 'ms', med(ah), 0.5, 0.25));
+      const city = REC.makeCityRecord({ cityId: 'BENCH2', wid: null, name: 'Twin Wards', tick: s.tick, nextCol: s.next.col + 100 });
+      for (const id of [1, 2]) { const d = REC.addDistrict(city, { id, rx: id, ry: 0, slot: `w${id}`, name: `Ward ${id}` }); RATES.captureDistrict(d, RATES.probeLive(s), s.tick); d.hist = []; RATES.captureRates(d); }
+      REC.setRoad(city, 1, 2, 'road'); city.live = 1;
+      let cur = s; SW.resumeLive(city, cur);
+      const blobs = { 1: blob || await SAVE.saveBlob(cur), 2: blob || await SAVE.saveBlob(cur) }, sw = [];
+      try {
+        for (let k = 0; k < 5; k++) {
+          await tick0(); await frame();
+          t0 = now();
+          const to = city.live === 1 ? 2 : 1, { from } = SW.beginSwitch(city, cur, to, []);
+          blobs[from] = await SAVE.saveBlob(cur);
+          cur = await SAVE.loadBlob(blobs[to]);
+          SW.finishSwitch(city, cur);
+          sw.push(now() - t0);
+        }
+      } catch (e) { extra.switchError = String(e && e.stack || e).split('\n').slice(0, 2).join(' | '); }
+      rows.push(row('districtSwitch', 'district switch at 200 people (save, load, reconcile), median', 'ms', sw.length > 1 ? med(sw.slice(1)) : null, 600, 250, sw.length ? `first ${sw[0].toFixed(0)} ms; behind the travel card` : 'failed: ' + extra.switchError));
+
+      // 8. power: 1,000 parts on the top level of the 200-person hold (as gate.mjs --c9-power), the network rebuild
+      await step('City rows: power, 1,000 parts');
+      const ps2 = cur, Z = GRID.D - 1, nets = 10, per2 = 100; let parts = 0;
+      try {
+        const put = (def, x, y, rot = 0) => { const b = SCH.newBuilding(ps2.bld.length, def, x, y, rot, null, { z: Z, st: 'done' }); ps2.bld.push(b); TER.refreshBuilding(ps2, b); parts++; };
+        for (let n = 0; n < nets; n++) {
+          const y = 8 + n * 10, x0 = 8;
+          put('windmill', x0, y);
+          for (let k = 0; k < per2 - 4; k++) put('axle', x0 + 2 + k, y, 1);
+          const xe = x0 + 2 + (per2 - 4);
+          put('gearbox', xe, y); put('hoist', xe + 1, y); put('triphammer', xe, y + 1);
+        }
+        const rb = [];
+        for (let k = 0; k < 120; k++) { PW.markPowerDirty(ps2); t0 = now(); PW.powerNets(ps2); const m = now() - t0; if (k >= 20) rb.push(m); if (k % 20 === 19) await tick0(); }
+        const nn = PW.powerNets(ps2).nets.length;
+        rows.push(row('powerRebuild', 'power network rebuild, 1,000 parts, median', 'ms', med(rb), 1, 0.4, `${parts} parts, ${nn} networks; p95 ${pct(rb, 0.95).toFixed(3)} ms`));
+        const pt = [];
+        for (let k = 0; k < TPH; k++) { if ((ps2.tick + 1) % TPD === 0) { CORE.tick(ps2); continue; } t0 = now(); CORE.tick(ps2); pt.push(now() - t0); if (k % 100 === 99) await tick0(); }
+        rows.push(row('powerTick', 'sim tick at 200 people with 1,000 power parts, p95', 'ms', pct(pt, 0.95), 4, 1.8, `mean ${mean(pt).toFixed(3)} ms, one game hour`));
+      } catch (e) {
+        extra.powerError = String(e && e.stack || e).split('\n').slice(0, 2).join(' | ');
+        rows.push(row('powerRebuild', 'power network rebuild, 1,000 parts, median', 'ms', null, 1, 0.4, 'failed: ' + extra.powerError));
+      }
+      extra.errors = []; try { const ST = await import(P + 'game/core/state.js'); extra.errors = ST.checkState(ps2).slice(0, 3); } catch (_) { /* reported elsewhere */ }
+      return { rows, extra, cityS: +((now() - t00) / 1000).toFixed(1), tuning: rows.filter((r) => r.within === false).map((r) => r.id) };
+    }
     window.__worldRows = runWorldRows;
+    window.__cityRows = runCityRows;
   </script>
   <script type="module">
     import { runBench } from './z.mjs';
@@ -277,14 +444,16 @@
         cells.forEach((v, k) => { const td = document.createElement('td'); td.textContent = String(v); if (k === 4 && c.vsA15 !== null) td.className = c.worseThan1_5xA15 ? 'bad' : 'ok'; tr.appendChild(td); });
         tb.appendChild(tr);
       }
-      const wb = $('wtable').tBodies[0]; wb.textContent = '';
-      for (const c of (r.world && r.world.rows) || []) {
+      for (const [tid, part] of [['wtable', r.world], ['ctable', r.city]]) {
+      const wb = $(tid).tBodies[0]; wb.textContent = '';
+      for (const c of (part && part.rows) || []) {
         const tr = document.createElement('tr');
         const verdict = c.within === null ? '-' : c.within ? 'within' : 'over: tune';
         const cells = [`${c.metric} (${c.unit})`, c.measured ?? '-', c.a15 ?? '-', c.desktop ?? '-', verdict];
         cells.forEach((v, k) => { const td = document.createElement('td'); td.textContent = String(v); if (k === 4 && c.within !== null) td.className = c.within ? 'ok' : 'bad'; tr.appendChild(td); });
         if (c.note) tr.title = c.note;
         wb.appendChild(tr);
+      }
       }
       if (r.canvasCeiling) {
         const tr = document.createElement('tr');
@@ -305,7 +474,7 @@
     } catch (_) { /* nothing saved */ }
     const worldRows = (onProgress) => window.__worldRows({ host: $('stage'), dpr: qs.get('dpr') ? +qs.get('dpr') : null, onProgress });
     async function goWorld() {
-      $('run').disabled = true; $('world').disabled = true; $('copy').disabled = true;
+      $('run').disabled = true; $('world').disabled = true; $('city').disabled = true; $('copy').disabled = true;
       const stage = $('stage');
       try {
         const base = report && !report.error ? report : { started: new Date().toISOString(), ua: navigator.userAgent, standalone: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches) };
@@ -317,10 +486,26 @@
       } catch (e) {
         $('status').textContent = 'The world rows failed: ' + (e && e.message ? e.message : e);
         window.RESULT = { error: String(e && e.stack ? e.stack : e) };
-      } finally { stage.classList.remove('on'); $('run').disabled = false; $('world').disabled = false; }
+      } finally { stage.classList.remove('on'); $('run').disabled = false; $('world').disabled = false; $('city').disabled = false; }
+    }
+    const cityRows = (onProgress) => window.__cityRows({ size: qs.get('size') ? +qs.get('size') : 128, onProgress });
+    const overList = (r) => [...((r.world && r.world.tuning) || []), ...((r.city && r.city.tuning) || [])];
+    async function goCity() {
+      $('run').disabled = true; $('world').disabled = true; $('city').disabled = true; $('copy').disabled = true;
+      try {
+        const base = report && !report.error ? report : { started: new Date().toISOString(), ua: navigator.userAgent, standalone: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches) };
+        base.city = await cityRows((t) => { $('status').textContent = t + '...'; });
+        base.finished = new Date().toISOString();
+        show(base); save(base);
+        $('status').textContent = `City rows done in ${base.city.cityS} s` + (base.city.tuning.length ? `; over budget: ${base.city.tuning.join(', ')}.` : '; every row within budget.') + ' Tap Copy report.';
+        window.RESULT = base;
+      } catch (e) {
+        $('status').textContent = 'The city rows failed: ' + (e && e.message ? e.message : e);
+        window.RESULT = { error: String(e && e.stack ? e.stack : e) };
+      } finally { $('run').disabled = false; $('world').disabled = false; $('city').disabled = false; }
     }
     async function go() {
-      $('run').disabled = true; $('world').disabled = true; $('copy').disabled = true;
+      $('run').disabled = true; $('world').disabled = true; $('city').disabled = true; $('copy').disabled = true;
       const stage = $('stage');
       try {
         const r = await runBench({
@@ -335,13 +520,16 @@
         r.world = await worldRows((t) => { $('status').textContent = t + '...'; $('cap').textContent = t; });
         stage.classList.remove('on');
         show(r); save(r);
-        $('status').textContent = `Done in ${r.totalS} s plus ${r.world.worldS} s` + (r.world.tuning.length ? `; over budget: ${r.world.tuning.join(', ')}.` : '; every world row within budget.') + ' Tap Copy report.';
+        r.city = await cityRows((t) => { $('status').textContent = t + '...'; });
+        show(r); save(r);
+        const over = overList(r);
+        $('status').textContent = `Done in ${r.totalS} s plus ${r.world.worldS} s and ${r.city.cityS} s` + (over.length ? `; over budget: ${over.join(', ')}.` : '; every world and city row within budget.') + ' Tap Copy report.';
         window.RESULT = r;
       } catch (e) {
         stage.classList.remove('on');
         $('status').textContent = 'The bench failed: ' + (e && e.message ? e.message : e);
         window.RESULT = { error: String(e && e.stack ? e.stack : e) };
-      } finally { $('run').disabled = false; $('world').disabled = false; }
+      } finally { $('run').disabled = false; $('world').disabled = false; $('city').disabled = false; }
     }
     async function copy() {
       if (!report) return;
@@ -354,10 +542,12 @@
     }
     $('run').addEventListener('click', go);
     $('world').addEventListener('click', goWorld);
+    $('city').addEventListener('click', goCity);
     $('copy').addEventListener('click', copy);
     window.READY = true;
     if (qs.get('auto') === '1') go();
     else if (qs.get('auto') === 'world') goWorld();
+    else if (qs.get('auto') === 'city') goCity();
   </script>
 </body>
 </html>

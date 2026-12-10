@@ -64,7 +64,7 @@ export const SCALE_OPENS = Object.freeze(['mootSeats2', 'reeves', 'eraWorks', 'd
 /** Numbers for type scoring (6.1; M citytype.js). */
 export const RULES = Object.freeze({
   holdSeasons: 2,       // a type holds after this many seasons above threshold and lead
-  leadPct: 130,         // ... and at least 1.3 x the next type's score
+  leadPct: 120,         // ... and at least 1.2 x the next type's score (C10.1: 130 let a common type block a planned one)
   becomingSeasons: 1,   // "Your hold is becoming a ..." after one season above threshold
   dropSeasons: 2,       // a held type is lost after this many seasons below threshold (no flip-flop within 2 seasons)
   secondaryPct: 80,     // the secondary type needs this share of its own threshold
@@ -75,6 +75,10 @@ export const RULES = Object.freeze({
 /** Signature rows that wait for a tech of a later era (C8.1 Works, C9.1 Gearwork): structure id -> the tech id. */
 export const LATER_TECH = Object.freeze({});   // C8.1 repointed the three Works rows, C9.1 the Star Bastion (fieldworks)
 
+// C10.1 balance pass (tools/out/c10-balance.md): 'growing' and 'arms' renown are known by nearly every hold by day 100,
+// so Breadhold (renown 20) sat at its threshold in every hold and, with a 1.3 lead, blocked the type a hold was built
+// for. Breadhold and Bulwark now lean on what is built; Lanternhold (lore renown is rarely known) leans on built, people
+// and law; Havenhold (no renown input) needs 36. Weights still sum to 100 per row.
 const W = (built, people, law, renown, place) => ({ built, people, law, renown, place });
 
 export const DATA = {
@@ -97,7 +101,7 @@ export const DATA = {
       laws: { 'rule:temple': 6, 'faith:hearth': 4, 'tithe:tenth': 2, 'tithe:fifth': 3 }, place: { remote: 3, tainted: 2 },
       mods: { festivalPct: 50, pilgrims: 1, unrestPct: -25 }, world: ['creedAllies', 'creedGrievance'],
       text: 'A hold of temples and rites: festivals run half again as fine, pilgrims come, and tempers cool.' },
-    { id: 'bulwark', name: 'Bulwark', epithet: 'military stronghold', order: 4, threshold: 40, weights: W(40, 10, 20, 20, 10),
+    { id: 'bulwark', name: 'Bulwark', epithet: 'military stronghold', order: 4, threshold: 40, weights: W(45, 10, 20, 15, 10),
       signature: ['wardkeep', 'starbastion'],
       built: { defence: 7, sig: 3 }, rooms: { barracks: 6 }, people: { emberkin: 3, wendrel: 3 }, circles: { watch: 6 },
       laws: { 'rule:marshal': 6, 'militia:on': 4 }, renown: { arms: 10 }, place: { stronghold: 6, massif: 2 },
@@ -109,13 +113,13 @@ export const DATA = {
       laws: { 'apprentices:on': 3, 'monopoly:on': 2 }, renown: { smithing: 10 }, place: { ember: 6, levels: 2 },
       mods: { metalPct: 15, artifactPct: 10 }, world: ['smithEnvoys', 'armsBuyers'],
       text: 'A city of forges and furnaces: metalwork goes faster and masterworks come a little more often.' },
-    { id: 'breadhold', name: 'Breadhold', epithet: 'granary town', order: 6, threshold: 40, weights: W(40, 20, 5, 20, 15),
+    { id: 'breadhold', name: 'Breadhold', epithet: 'granary town', order: 6, threshold: 40, weights: W(50, 20, 5, 5, 20),
       signature: ['granaryvault', 'millrace'],
       built: { food: 7, sig: 3 }, rooms: { kitchen: 3, dining: 3, cellar: 2 }, people: { sylvari: 4, murrow: 3 }, circles: { hearthbound: 6 },
       laws: { 'hours:rest': 2 }, renown: { growing: 10 }, place: { farmland: 6, river: 4 },
       mods: { spoilPct: -25, migrants: 1 }, world: ['refugeeCivs', 'grainTribute'],
       text: 'Fields, granaries and mills: a quarter less food spoils, and more migrants come to a full table.' },
-    { id: 'lanternhold', name: 'Lanternhold', epithet: 'city of learning', order: 7, threshold: 40, weights: W(40, 20, 10, 25, 5),
+    { id: 'lanternhold', name: 'Lanternhold', epithet: 'city of learning', order: 7, threshold: 40, weights: W(45, 25, 15, 10, 5),
       signature: ['greatscriptorium', 'printinghouse'],
       built: { lore: 7, sig: 3 }, rooms: { court: 2, music: 2 }, people: { greyborn: 4, lamplost: 3 }, circles: { lampwrights: 6 },
       laws: { 'apprentices:on': 3, 'faith:free': 2 }, renown: { lore: 10 }, place: { roads: 2 },
@@ -127,7 +131,7 @@ export const DATA = {
       laws: { 'rule:moot': 8, 'rule:guilds': 4, 'rule:liege': -8 }, place: { roads: 3, remote: 2 },
       mods: { kinMigrants: 1, kinUnrestPct: -30 }, world: ['liegeDistrust', 'freePacts'],
       text: 'A free town ruled by its Moot and many peoples: kin call kin, and Kin circles grumble less.' },
-    { id: 'havenhold', name: 'Havenhold', epithet: 'refuge', order: 9, threshold: 40, weights: W(30, 35, 25, 0, 10),
+    { id: 'havenhold', name: 'Havenhold', epithet: 'refuge', order: 9, threshold: 36, weights: W(30, 35, 25, 0, 10),
       signature: ['hospice', 'refugegate'],
       built: { civic: 4, faith: 2, sig: 4 }, rooms: { infirmary: 6, bath: 2 }, people: { mixed: 6, lamplost: 3, tarnfolk: 3 }, circles: { commons: 4, kin: 3 },
       laws: { 'gates:open': 8, 'justice:lenient': 2 }, place: { tainted: 4, remote: 2 },

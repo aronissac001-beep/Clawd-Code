@@ -16,6 +16,12 @@
 //     shows only once its system is in the hold) for a hold played before the new shell, once per hold
 //     ('ec2.whatsnew.<colony id>'); a hold founded under the new shell starts with every card seen, and
 //     queueWhatsNew(id, cards) queues cards again (9.4 part 2 step 8).
+// The city overhaul (EMBERCROWN-CITY.md, step C10.2) adds:
+//   - a second "What is new" deck of 5 cards (arrivals, bigger holds, circles, city types, districts) for a hold played
+//     before v0.6.0, on a compact card (title and close in one row, the line and Next in the next: <= 20 % of the
+//     portrait height); it comes after the shell deck, recorded in the same 'ec2.whatsnew.<colony id>' list;
+//   - hints by need for the first petition, the first Moot (votes), the first city type and the first district; the
+//     district hint shows once per city ('ec2.hints.city.<city id>'), the others once per hold.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
@@ -23,12 +29,20 @@ import { openHelp } from './help.js';
 import { openWorld } from './worldui.js';
 import { SHELL2_ON } from './peopleui.js';
 import { COACH_END_TICK, migratedHold } from './guide.js';
-import { COACH_TEXT, HINT_TEXT, WHATSNEW_TEXT } from '../data/text/help.js';
+import { COACH_TEXT, HINT_TEXT, WHATSNEW_TEXT, CITYNEW_TEXT } from '../data/text/help.js';
 import { LEVELS } from '../data/levels.js';
 import { dayOf, phaseOf, TICKS_PER_HOUR } from '../game/core/time.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
 import { visitorsOf } from '../game/colony/visitors.js';
 import { def } from '../game/core/content.js';
+import * as FLAGS from '../game/core/flags.js';
+import { polityRec } from '../game/city/circles.js';
+import { pendingPetitions } from '../game/city/petitions.js';
+import { mootSits, cityOf } from '../game/city/moot.js';
+import { cityRec, typeOf, becomingOf } from '../game/city/citytype.js';
+import { cityTagOf } from '../game/city/outbox.js';
+import { openCouncil } from './councilui.js';
+import { openCharacter } from './characterui.js';
 import { t as $t } from './strings.js';
 
 const KEY = 'ec2.intros';
@@ -125,14 +139,22 @@ export const HINTS = Object.freeze([
   { id: 'clash', when: (s) => living(s).some((c) => Array.isArray(c.thoughts) && c.thoughts.some((t) => t && /clash/.test(String(t[0])))),
     go: { fn: (ctx) => ctx.openColony($t('intros.people')) } },
   { id: 'envoy', when: (s) => !!(s.colony.trade && s.colony.trade.envoy), go: { fn: (ctx) => openWorld(ctx, 'factions') } },
+  // the city overhaul (C10.2): the first petition, the first sitting of the Moot, the first type, the first district
+  { id: 'petition', when: (s) => pendingPetitions(s).length > 0, go: { fn: (ctx) => openCouncil(ctx, 'petitions') } },
+  { id: 'vote', when: (s) => mootSits(s), go: { fn: (ctx) => openCouncil(ctx, 'moot') } },
+  { id: 'type', when: (s) => !!(typeOf(s) || becomingOf(s)), go: { fn: (ctx) => openCharacter(ctx) } },
+  { id: 'district', city: true, when: (s) => { const r = cityOf(s); return !!(r && r.districts.length >= 2); }, go: { fn: (ctx) => openWorld(ctx, 'districts') } },
 ]);
 export const HINT_MS = 12000;
 const HKEY = (s) => 'ec2.hints.' + (s.id || 'colony');
 const DKEY = (s) => 'ec2.whatsnew.' + (s.id || 'colony');
+/** A city-wide hint's record (the district hint: once per city, whichever district shows it), or null outside a city. */
+const CKEY = (s) => { const t = cityTagOf(s); return t ? 'ec2.hints.city.' + t.city : null; };
 const loadList = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
 const saveList = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* private mode: it may show again */ } };
 /** The hints this hold has shown (ids, in the order shown). */
 export const hintsSeen = (s) => loadList(HKEY(s)).filter((id) => HINTS.some((x) => x.id === id));
+const textOf = (id) => HINT_TEXT.rows[id];
 
 /** Help / Hints: the hints this hold has shown, each with its "Show me" (closes Help first). */
 export function hintsBlock(el, ctx) {
@@ -160,12 +182,19 @@ function runGo(ctx, s, g) {
 }
 
 // ---- the "What is new" deck (8.8) ------------------------------------------------------------------------------
-/** The cards: id, when(s) (the system is in this hold). Text: WHATSNEW_TEXT.cards[id]. */
+/** The cards: id, set ('shell': the new shell, W1.7; 'city': the city overhaul, C10.2), when(s) (the system is in this
+ *  hold). Text: WHATSNEW_TEXT.cards[id] (shell) and CITYNEW_TEXT.cards[id] (city). One set shows at a time. */
 export const DECK = Object.freeze([
-  { id: 'world', when: (s) => !!s.realm },
-  { id: 'menus', when: () => true },
-  { id: 'air', when: (s) => !!((s.colony.world && s.colony.world.weather && s.colony.world.weather.v >= 2) || (s.rt && s.rt.air) || s.air) },
+  { id: 'world', set: 'shell', when: (s) => !!s.realm },
+  { id: 'menus', set: 'shell', when: () => true },
+  { id: 'air', set: 'shell', when: (s) => !!((s.colony.world && s.colony.world.weather && s.colony.world.weather.v >= 2) || (s.rt && s.rt.air) || s.air) },
+  { id: 'arrivals', set: 'city', when: (s) => FLAGS.ARRIVALS === true || ((s.st && s.st.v) | 0) >= 2 },
+  { id: 'bigger', set: 'city', when: (s) => FLAGS.SCALE2 === true || (s.rules | 0) >= 2 },
+  { id: 'circles', set: 'city', when: (s) => !!polityRec(s) },
+  { id: 'types', set: 'city', when: (s) => !!cityRec(s) },
+  { id: 'districts', set: 'city', when: () => FLAGS.DISTRICTS === true },
 ]);
+export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */
 export const olderHold = (s) => s.tick >= COACH_END_TICK || migratedHold(s);
 /** Queue deck cards again for colony `id` (9.4 part 2: the world card after the migration). */
@@ -200,10 +229,20 @@ export function mountIntros(root, ctx, opts) {
     deckSeen = loadList(DKEY(s));
   }
   const due = (x) => { try { return !!x.when(s); } catch (_) { return false; } };
-  const deckDue = () => (SHELL2_ON ? DECK.filter((c) => !deckSeen.includes(c.id) && due(c)).map((c) => c.id) : []);
-  const reset = () => { clear(el); el.removeAttribute('style'); el.removeAttribute('role'); el.classList.remove('ec-needhint', 'ec-deck'); };
+  // one set at a time: the shell's cards first, then the city's (a separate deck, after the usual 20 s)
+  const deckDue = () => {
+    if (!SHELL2_ON) return [];
+    const d = DECK.filter((c) => !deckSeen.includes(c.id) && due(c));
+    return d.filter((c) => c.set === d[0]?.set).map((c) => c.id);
+  };
+  const cityKey = CKEY(s), citySeen = cityKey && SHELL2_ON ? loadList(cityKey) : [];
+  const hintDone = (it) => hintSeen.includes(it.id) || (it.city && citySeen.includes(it.id));
+  const reset = () => { clear(el); el.removeAttribute('style'); el.removeAttribute('role'); el.classList.remove('ec-needhint', 'ec-deck', 'ec-citynew'); };
   function hide(markSeen = true) {
-    if (cur && cur.kind === 'hint') { if (markSeen && !hintSeen.includes(cur.id)) { hintSeen.push(cur.id); saveList(HKEY(s), hintSeen); } }
+    if (cur && cur.kind === 'hint') {
+      if (markSeen && !hintSeen.includes(cur.id)) { hintSeen.push(cur.id); saveList(HKEY(s), hintSeen); }
+      if (markSeen && cur.it.city && cityKey && !citySeen.includes(cur.id)) { citySeen.push(cur.id); saveList(cityKey, citySeen); }
+    }
     else if (cur && cur.kind === 'deck') { if (markSeen) { for (const id of cur.ids) if (!deckSeen.includes(id)) deckSeen.push(id); saveList(DKEY(s), deckSeen); } }
     else if (cur && markSeen && !seen.includes(cur.id)) { seen.push(cur.id); saveSeen(seen); }
     cur = null; el.hidden = true; reset(); lastEnd = now();
@@ -219,7 +258,7 @@ export function mountIntros(root, ctx, opts) {
     el.setAttribute('role', 'status');
     Object.assign(el.style, { display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 4px 4px 12px' });
     document.body.classList.add('has-guide', 'has-intro');
-    el.append(h('div.ec-guide-how', { text: HINT_TEXT.rows[it.id], style: { flex: '1 1 auto', margin: '0', color: 'var(--text)' } }));
+    el.append(h('div.ec-guide-how', { text: textOf(it.id), style: { flex: '1 1 auto', margin: '0', color: 'var(--text)' } }));
     if (it.go) {
       const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'hint-go', 'data-hint': it.id, text: COACH_TEXT.showMe, style: { flex: 'none', margin: '0' } });
       onTap(go, () => { hide(); runGo(ctx, s, it.go); });
@@ -231,6 +270,7 @@ export function mountIntros(root, ctx, opts) {
   }
   /** The deck: one card at a time, "n/3", Next, and Got it on the last; closing it counts the cards seen. */
   function showDeck(ids, i = 0) {
+    if (CITY_DECK.includes(ids[0])) { showCityDeck(ids, i); return; }
     cur = { kind: 'deck', id: 'deck', ids, when: () => true }; reset(); el.hidden = false;
     el.classList.add('ec-deck');
     document.body.classList.add('has-guide', 'has-intro');
@@ -243,6 +283,23 @@ export function mountIntros(root, ctx, opts) {
     const b = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': last ? 'deck-ok' : 'deck-next', text: last ? WHATSNEW_TEXT.ok : WHATSNEW_TEXT.next });
     onTap(b, () => { if (last) hide(); else showDeck(ids, i + 1); });
     el.append(h('div.ec-intro-row', null, b));
+  }
+  /** The city deck (C10.2): a compact card, "n/5" and the title with Next (Got it on the last) and close in the first
+   *  row, the line under it across the card, so it stays within 20 % of the portrait height. */
+  function showCityDeck(ids, i) {
+    cur = { kind: 'deck', id: 'deck', ids, when: () => true }; reset(); el.hidden = false;
+    el.classList.add('ec-deck', 'ec-citynew');
+    document.body.classList.add('has-guide', 'has-intro');
+    Object.assign(el.style, { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: '6px', rowGap: '0', alignItems: 'center', padding: '0 2px 8px 12px' });
+    const c = CITYNEW_TEXT.cards[ids[i]], last = i >= ids.length - 1;
+    const head = CITYNEW_TEXT.head.replace('{n}', String(i + 1)).replace('{total}', String(ids.length));
+    const t = h('div.ec-guide-t', { style: { gridColumn: '1', gridRow: '1', margin: '0', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+      h('span.ec-guide-n', { text: head, style: { marginRight: '8px', fontWeight: '400' } }), c.title);
+    const b = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': last ? 'deck-ok' : 'deck-next', text: last ? CITYNEW_TEXT.ok : CITYNEW_TEXT.next, style: { gridColumn: '2', gridRow: '1', margin: '0', minHeight: '44px' } });
+    onTap(b, () => { if (last) hide(); else showCityDeck(ids, i + 1); });
+    const x = h('button.ec-ibtn.ec-guide-x', { type: 'button', 'data-act': 'deck-hide', 'aria-label': COACH_TEXT.close, html: icon('x'), style: { gridColumn: '3', gridRow: '1' } });
+    onTap(x, () => hide());
+    el.append(t, b, x, h('div.ec-guide-how', { text: c.how, style: { gridColumn: '1 / -1', gridRow: '2', margin: '0 6px 0 0' } }));
   }
   function show(it) {
     cur = it; reset(); el.hidden = false;
@@ -276,7 +333,7 @@ export function mountIntros(root, ctx, opts) {
     hints: () => ({ seen: hintSeen.slice(), pending: pending.slice() }),
     check() {
       // hints: note each one's moment when it comes (it waits for a free moment, once per hold)
-      if (SHELL2_ON) for (const it of HINTS) if (!hintSeen.includes(it.id) && !pending.includes(it.id) && due(it)) pending.push(it.id);
+      if (SHELL2_ON) for (const it of HINTS) if (!hintDone(it) && !pending.includes(it.id) && due(it)) pending.push(it.id);
       if (cur && cur.kind === 'hint') { if (now() - lastShow > HINT_MS) hide(true); return; }
       if (cur && cur.kind === 'deck') return;
       // a card whose subject is gone (the break passed) folds away; it counts as seen after 8 s on screen
@@ -284,7 +341,7 @@ export function mountIntros(root, ctx, opts) {
       if (opts.busy() || now() - lastEnd < 20000) return;
       const dk = deckDue();
       if (dk.length) { lastShow = now(); showDeck(dk); return; }
-      const hn = pending.find((id) => !hintSeen.includes(id));
+      const hn = pending.find((id) => !hintDone(HINTS.find((x) => x.id === id)));
       if (hn) { pending.splice(pending.indexOf(hn), 1); lastShow = now(); showHint(HINTS.find((x) => x.id === hn)); return; }
       const coach = opts.coachDone();
       for (const it of INTROS) {

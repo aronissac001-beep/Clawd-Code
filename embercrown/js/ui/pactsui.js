@@ -1,5 +1,5 @@
-// World > Pacts and terms (owner I; EMBERCROWN-CITY.md 9.8, 7.1-7.4; step C6.7). ui-raw: file - the C6.7 English rows
-// (PACTS_TEXT) wait for their move into strings-en.js as pacts.* (a request in the C6.7 report); no t() here until then.
+// World > Pacts and terms (owner I; EMBERCROWN-CITY.md 9.8, 7.1-7.4; step C6.7).
+// The words (PACTS_TEXT) are strings-en.js rows (pacts.*) since C10.3.
 // One row per civ the hold keeps a pact with (the liege first, then wars, then the rest by civ id): its name, the pact
 // word (colour is never the only signal), since when, and the terms that matter (a war's score and goal, a vassal's
 // loyalty, a tribute's coins). A war row carries [Offer terms] and [Send a squad]; Offer terms opens the terms in place
@@ -25,46 +25,42 @@ import { expeditionsOut } from '../game/colony/expeditions.js';
 import { civName } from '../data/text/realm.js';
 import { openSendSquad, expeditionPlace, reachSites } from './expeditionui.js';
 import { openChoice } from './letters.js';
+import { t as $t } from './strings.js';
 
 const F = Object.freeze;
-export const PACTS_TEXT = F({
-  tab: 'Pacts',
-  intro: 'Every pact the hold keeps: wars and their score, truces, trade, defence, alliances, tribute and vassals. A war ends by terms.',
-  none: 'The hold keeps no pacts yet. Every neighbour is at peace with it.',
-  word: F({ war: 'WAR', truce: 'TRUCE', peace: 'PEACE', trade: 'TRADE', defence: 'DEFENCE', alliance: 'ALLIANCE', tribute: 'TRIBUTE', vassal: 'VASSAL', liege: 'LIEGE' }),
-  since: (y) => `since Y${y}`,
-  score: (n) => `score ${n > 0 ? '+' : ''}${n}`,
-  loyalty: (n) => `loyalty ${n}`,
-  tribIn: (n) => `pays ${n} a season`,
-  tribOut: (n) => `we pay ${n} a season`,
-  truceTo: (y) => `until Y${y}`,
-  goal: (g) => `goal: ${g}`,
-  goodwill: (g) => `goodwill ${g > 0 ? '+' : ''}${g}`,
-  offerTerms: 'Offer terms',
-  sendSquad: 'Send a squad',
-  free: 'Declare ourselves free...',
-  freeNote: 'Needs Town scale and a Watch at least as strong as the liege\'s raid; the government must agree. It means war with the liege.',
-  termsHead: 'Terms',
-  termsWaiting: 'Their terms letter waits for an answer:',
-  offers: F({ peace: 'Offer peace (a truce)', tributeIn: 'Demand tribute', tributeOut: 'Offer tribute' }),
-  offerHelp: F({
-    peace: 'Two years without hosts. They take it when the war has turned against them.',
-    tributeIn: 'They pay coins each season. They take it only when they are beaten (score +50).',
-    tributeOut: 'The hold pays coins each season, and the war ends now.',
+// Every word comes from strings-en.js ('pacts.*'); getters read the table when the UI draws, not at import (C10.3).
+const gets = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { get: v, enumerable: true }]));
+const g = (o, base = {}) => F(Object.defineProperties(base, gets(o)));
+const signed = (n) => (n > 0 ? '+' : '') + n;
+export const PACTS_TEXT = g({
+  tab: () => $t('pacts.tab'), intro: () => $t('pacts.intro'), none: () => $t('pacts.none'),
+  offerTerms: () => $t('pacts.offerTerms'), sendSquad: () => $t('pacts.sendSquad'), free: () => $t('pacts.free'), freeNote: () => $t('pacts.freeNote'),
+  termsHead: () => $t('pacts.termsHead'), termsWaiting: () => $t('pacts.termsWaiting'), termsLater: () => $t('pacts.termsLater'),
+  notYet: () => $t('pacts.notYet'), out: () => $t('pacts.out'), sent: () => $t('pacts.sent'), openPacts: () => $t('pacts.openPacts'),
+}, {
+  word: g({ war: () => $t('pacts.word.war'), truce: () => $t('pacts.word.truce'), peace: () => $t('pacts.word.peace'), trade: () => $t('pacts.word.trade'),
+    defence: () => $t('pacts.word.defence'), alliance: () => $t('pacts.word.alliance'), tribute: () => $t('pacts.word.tribute'),
+    vassal: () => $t('pacts.word.vassal'), liege: () => $t('pacts.word.liege') }),
+  since: (y) => $t('pacts.since', { y }),
+  score: (n) => $t('pacts.score', { n: signed(n) }),
+  loyalty: (n) => $t('pacts.loyalty', { n }),
+  tribIn: (n) => $t('pacts.tribIn', { n }),
+  tribOut: (n) => $t('pacts.tribOut', { n }),
+  truceTo: (y) => $t('pacts.truceTo', { y }),
+  goal: (goal) => $t('pacts.goal', { goal }),
+  goodwill: (n) => $t('pacts.goodwill', { n: signed(n) }),
+  offers: g({ peace: () => $t('pacts.offers.peace'), tributeIn: () => $t('pacts.offers.tributeIn'), tributeOut: () => $t('pacts.offers.tributeOut') }),
+  offerHelp: g({ peace: () => $t('pacts.offerHelp.peace'), tributeIn: () => $t('pacts.offerHelp.tributeIn'), tributeOut: () => $t('pacts.offerHelp.tributeOut') }),
+  propose: (p) => $t('pacts.propose', { pact: p.toLowerCase() }),
+  needs: g({ step: () => $t('pacts.needs.step'), war: () => $t('pacts.needs.war'), liege: () => $t('pacts.needs.liege') }, {
+    goodwill: (n) => $t('pacts.needs.goodwill', { n }), coinAxis: () => $t('pacts.needs.coinAxis'),
+    sharedEnemy: () => $t('pacts.needs.sharedEnemy'), ethicDist: (n) => $t('pacts.needs.ethicDist', { n }),
   }),
-  termsLater: 'Terms come by letter: at +50 they offer to yield, at -50 they ask the hold to yield.',
-  propose: (p) => `Propose a ${p.toLowerCase()}`,
-  needs: F({ goodwill: (n) => `goodwill ${n}+`, coinAxis: () => 'a people that trades', sharedEnemy: () => 'a shared enemy', ethicDist: (n) => `ways within ${n} of ours`, step: 'one rung at a time', war: 'not while at war', liege: 'not with the liege' }),
-  notYet: 'Not yet: ',
-  out: 'Squads out',
-  outRow: (kind, place, day) => `${kind} to ${place}, back about day ${day}`,
-  outLeaving: (kind, place) => `${kind} to ${place}, leaving now`,
-  waiting: (n) => `Offers waiting: ${n}`,
-  sent: 'Sent.',
-  answers: F({ offer: 'They yield. Accept peace ends the war with a truce; Demand tribute makes them pay each season; Fight on keeps the war.',
-    ask: 'They want the hold to yield. Accepting or offering tribute ends the war with tribute paid each season; Fight on keeps the war.' }),
-  termsScore: (n, g) => `The war stands at ${n > 0 ? '+' : ''}${n}${g ? '; their aim: ' + g : ''}.`,
-  openPacts: 'World > Pacts',
+  outRow: (kind, place, day) => $t('pacts.outRow', { kind, place, day }),
+  outLeaving: (kind, place) => $t('pacts.outLeaving', { kind, place }),
+  waiting: (n) => $t('pacts.waiting', { n }),
+  answers: g({ offer: () => $t('pacts.answers.offer'), ask: () => $t('pacts.answers.ask') }),
+  termsScore: (n, goal) => (goal ? $t('pacts.termsScoreGoal', { n: signed(n), goal }) : $t('pacts.termsScore', { n: signed(n) })),
 });
 const T = PACTS_TEXT;
 /** Does the `pact` command exist yet (A's commands.js)? */
