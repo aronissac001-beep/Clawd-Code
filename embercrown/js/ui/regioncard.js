@@ -327,7 +327,8 @@ export function createRegionPanel(panel, realm, { map = null, used = [], start =
         parts.push(h('div.ec-rc-match', { style: { display: 'flex', alignItems: 'center', gap: '8px', flex: 'none' } },
           h('span', { text: k >= 0 ? t('card.match', { k: k + 1, n: fs.result.count }) : t('card.notMatch', { n: fs.result.count }), style: { ...S.num, flex: '1 1 auto', minWidth: '0' } }), next));
       }
-      const sc = h('div.ec-embark-scroll', { style: { flex: '0 1 auto', minHeight: '0', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '8px' } }, body.el);
+      // the facts scroll with the size row under them, so a short screen keeps at least a few lines of them (H-ui 4)
+      const sc = h('div.ec-embark-scroll', { style: { flex: '1 1 auto', minHeight: 'min(96px, 30vh)', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '8px' } }, body.el);
       const why = blockText(body.cf.block);
       const go = h('button.ec-btn.primary.ec-settle', { type: 'button', 'data-act': 'settle', style: { flex: 'none' } }, h('span.ec-btn-label', { text: t('embark.settle') }));
       if (why) { go.disabled = true; go.setAttribute('aria-disabled', 'true'); }
@@ -342,7 +343,8 @@ export function createRegionPanel(panel, realm, { map = null, used = [], start =
         h('span.ec-btn-label', { text: t('card.size.small'), style: { fontSize: 'var(--fs-2, 15px)' } }), h('span.ec-btn-sub', { text: t('card.size.smallSub') })));
       onTap(sw, () => { size = small ? 'standard' : 'small'; api.show(rx, ry); });
       const pickSize = why ? null : scaleOn() ? sizeRow(size, (id) => { size = id; api.show(rx, ry); }) : sw;
-      const foot = h('div.ec-rc-foot', { style: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 'none' } }, why ? para(why, { color: 'var(--ember, #f2a24a)' }) : null, pickSize, go);
+      if (pickSize) sc.append(pickSize);
+      const foot = h('div.ec-rc-foot', { style: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 'none' } }, why ? para(why, { color: 'var(--ember, #f2a24a)' }) : null, go);
       panel.append(...parts, sc, foot);
     },
     finder() {

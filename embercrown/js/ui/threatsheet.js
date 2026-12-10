@@ -26,7 +26,7 @@ import { ARRIVAL_SWITCHES } from '../game/core/commands.js';
 import { TICKS_PER_DAY } from '../game/core/time.js';
 import { knowLive, reportOf, knowers, measure, deepNoise, wildAnger, REPORT } from '../game/threat/know.js';
 import { civRow, nextThreshold, STAGES, CIV } from '../game/threat/ladder.js';
-import { roadsView } from '../game/threat/arrivals.js';
+import { roadsView, civSources } from '../game/threat/arrivals.js';
 import { DIFFICULTY } from '../data/arrivals.js';
 import { realmRecord, figureName } from '../game/threat/nemesis.js';
 import { liegeOf, realmSites, groupDigits } from '../game/threat/causes.js';
@@ -87,12 +87,17 @@ export function threatsModel(s, R = realmOf(s)) {
   let liege = null;
   try { liege = R ? liegeOf(s, R, realmSites(s, R)) : null; } catch (_) { liege = null; }
   const keys = [...new Set([...Object.keys((s.st && s.st.civ) || {}), ...knowers(s)])];
+  // who could send anyone now (arrivals.js civSources: hostile, or bands that wish the hold ill); a civ outside it stays
+  // Watching (ladder.js ladderStep), so its next step is not shown as a promise (H-play 5)
+  let foes = null;
+  try { foes = new Set(civSources(s).map((x) => String(x.key))); } catch (_) { foes = null; }
   const civs = keys.map((key) => {
     const row = civRow(s, key), rep = reportOf(s, key), stage = row[CIV.stage] | 0;
     const isLiege = liege !== null && key === String(liege);
     return { key, name: civTitle(s, R, key), liege: isLiege, stage, word: STAGES[stage] || 'watching', raids: row[CIV.raids] | 0,
       heard: rep ? { people: rep[REPORT.people] | 0, wealth: rep[REPORT.wealth] | 0, exported: rep[REPORT.exported] | 0, day: rep[REPORT.day] | 0 } : null,
-      next: isLiege ? null : nextThreshold(s, key, DIFFICULTY) };
+      peaceful: !isLiege && !!foes && !foes.has(key) && stage === 0,
+      next: isLiege || (foes && !foes.has(key) && stage === 0) ? null : nextThreshold(s, key, DIFFICULTY) };
   }).sort((a, b) => b.stage - a.stage || (a.liege === b.liege ? a.name.localeCompare(b.name) : a.liege ? 1 : -1));
   let m = null;
   try { m = measure(s); } catch (_) { m = [0, 0, 0, 0, 0]; }
@@ -103,7 +108,7 @@ const noiseWord = (n) => (n >= 128 ? 'loud' : n >= 32 ? 'stirring' : 'low');
 const angerWord = (n) => (n >= 160 ? 'angry' : n >= 64 ? 'uneasy' : 'calm');
 function nextLine(c) {
   const n = c.next;
-  if (!n) return c.liege ? null : t('threats.top');
+  if (!n) return c.liege ? null : c.peaceful ? t('threats.peaceful') : t('threats.top');
   const what = t('threats.act.' + STAGES[n.stage]);
   const parts = [t('threats.nPeople', { n: n.heads }), t('threats.nWealth', { v: groupDigits(n.wealth) })];
   if (n.exported) parts.push(t('threats.nExported', { v: groupDigits(n.exported) }));

@@ -407,7 +407,7 @@ function openMap(ctx, realm, row) {
   function bandSheet() {
     // the band sheet takes more of a portrait screen than the card (its cards and steppers); the map keeps the rest
     const was = panel.style.maxHeight;
-    if (!isLand) panel.style.maxHeight = '76%';
+    if (!isLand) panel.style.maxHeight = '68%';   // the map keeps a usable third (H-play 9, H-ui 15)
     const band = openBand(panel, { realm, rx: sel.rx, ry: sel.ry, starts: startRows(realm, sel.rx, sel.ry), difficulty: (ctx.pick || {}).difficulty || null,
       onBack: () => { o.band = null; panel.style.maxHeight = was; strip(); },
       onFoundNow: (start) => found(ctx, realm, row, sel.rx, sel.ry, start, null, size),
@@ -425,7 +425,12 @@ function found(ctx, realm, row, rx, ry, start, prep = null, size = 'standard') {
   ctx.status.textContent = t('embark.ph.carving');
   const pick = ctx.pick || {};
   const opts = { seed: String(holdSeed(realm, rx, ry)), name: pick.name || undefined, start, difficulty: pick.difficulty || null, storyteller: pick.storyteller || null, realm, wid: realm.wid, rx, ry, prep: prep || null, size: size || null, onProgress: (p) => { ctx.status.textContent = t('embark.ph.carving') + ' ' + t('embark.pct', { n: Math.round(p * 100) }); } };
-  // paint "Carving the hold" before mapgen3 runs (two frames)
+  // paint "Carving the hold" before mapgen3 runs (two frames): over the open map too, where the title's status line is
+  // hidden, so the second or so of founding never reads as a freeze (H-ui 13); taps wait under it
+  if (overlay && overlay.el && !overlay.el.querySelector('.ec-found-veil')) {
+    overlay.el.append(h('div.ec-found-veil', { role: 'status', 'aria-live': 'polite', 'data-act': 'founding', text: t('embark.ph.carving'),
+      style: { position: 'absolute', inset: '0', zIndex: '50', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(20, 15, 17, 0.72)', color: 'var(--brass-hi, #f0c86a)', fontSize: 'var(--fs-4, 20px)', fontWeight: '650', textAlign: 'center', padding: '16px' } }));
+  }
   raf(() => raf(async () => {
     try {
       const s0 = await ctx.api.newColony(opts);

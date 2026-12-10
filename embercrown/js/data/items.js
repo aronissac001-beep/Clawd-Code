@@ -183,7 +183,7 @@ export const DATA = {
       text: 'Breaks armour and knocks foes back: the answer to Hollow Knights.' },
     { id: 'halberd', name: 'Halberd', cat: 'weapons', stack: 1, mass: 6, value: 980, mat: 'metal', tags: ['weapon', 'unique'], weapon: { dmg: 14, speed: 75, reach: 15, mods: [{ key: 'dmg.armourBreak', op: 'flag', value: true }] }, art: 'sword',
       text: 'Reach and armour break together.' },
-    { id: 'shortbow', name: 'Shortbow', cat: 'weapons', stack: 1, mass: 1, value: 300, mat: 'wood', tags: ['weapon', 'ranged', 'unique'], weapon: { dmg: 7, speed: 100, reach: 80 }, art: 'sword', text: 'Shoots 8 tiles: husks fall before they reach the door.' },
+    { id: 'shortbow', name: 'Shortbow', cat: 'weapons', stack: 1, mass: 1, value: 300, mat: 'wood', tags: ['weapon', 'ranged', 'unique'], weapon: { dmg: 7, speed: 100, reach: 80 }, art: 'sword', text: 'Shoots 8 tiles: foes fall before they reach the door.' },
     { id: 'longbow', name: 'Longbow', cat: 'weapons', stack: 1, mass: 2, value: 560, mat: 'wood', tags: ['weapon', 'ranged', 'unique'], weapon: { dmg: 10, speed: 80, reach: 120 }, art: 'sword', text: 'Shoots 12 tiles.' },
     { id: 'crossbow', name: 'Crossbow', cat: 'weapons', stack: 1, mass: 3, value: 900, mat: 'wood', tags: ['weapon', 'ranged', 'unique'], weapon: { dmg: 14, speed: 50, reach: 100, mods: [{ key: 'dmg.pierce', op: 'flag', value: true }] }, art: 'sword',
       text: 'Slow, but its bolt pierces armour.' },
@@ -226,7 +226,7 @@ export const DATA = {
     { id: 'vials', name: 'Glass vials', cat: 'goods', stack: 25, mass: 1, value: 30, tags: ['trade'], art: 'eye', text: 'Traders pay well for clear glass.' },
     // ---- Corpses ----
     { id: 'carcass', name: 'Carcass', cat: 'corpses', stack: 1, mass: 30, value: 20, tags: ['corpse', 'unique'], art: 'skull', text: 'A slain animal. A butcher cuts it into meat, hide, bone and tallow.' },
-    { id: 'corpse', name: 'Corpse', cat: 'corpses', stack: 1, mass: 60, value: 0, tags: ['corpse', 'unique'], art: 'skull', text: 'Bury the dead, or they may rise as Husks.' },
+    { id: 'corpse', name: 'Corpse', cat: 'corpses', stack: 1, mass: 60, value: 0, tags: ['corpse', 'unique'], art: 'skull', text: 'Bury the dead: an unburied corpse weighs on the living.' },
     // ---- Stage Z2.4 (EMBERCROWN-FORTRESS.md 3.7, appended): the deep chains and the surviving add-ons ----
     // (the chain items in traded categories and the forge add-ons' gear follow at the end of the list: Z2 switch)
     // Ember salts: steel and ember salts make embersteel at an ember forge

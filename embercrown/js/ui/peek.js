@@ -34,6 +34,8 @@ import { vdigAt, VD } from '../game/work/vdig.js';
 import { levelName } from './levels.js';
 import { tavPeek } from './tavernui.js';
 import { linkActs, mechLine } from './linkui.js';
+import { causeWords } from '../game/colony/chronicle.js';
+import { TICKS_PER_HOUR } from '../game/core/time.js';
 
 /** "Bedroom, Fine" for the room at tile i (B's roomInfo), or null. */
 export function roomWord(s, i) {
@@ -130,6 +132,13 @@ function peekBody(ctx, sel) {
   if (sel.kind === 'colonist') {
     const c = s.col.find((x) => x.id === sel.id);
     if (!c) return null;
+    if (c.hp && c.hp.dead) {
+      // the dead: no mood, no orders; how they died, and the full sheet for the rest (H-ui 6)
+      const head = h('div.ec-peek-head', null, ctx.portrait(c),
+        h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: c.name })),
+          h('div.ec-peek-sub', { text: $t('peek.deadOf', { cause: causeWords(c.hp.cause) }) })));
+      return { head, acts: [[$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details']] };
+    }
     const mood = Math.round(c.mood / FIX);
     const chip = h('span.ec-rolechip', { text: roleName(c.role[0]) });
     const head = h('div.ec-peek-head', null, ctx.portrait(c),
@@ -168,6 +177,11 @@ function peekBody(ctx, sel) {
     if (b.st === 'done' && (hasFlag(d, 'lever') || hasFlag(d, 'plate'))) { try { const n = linksOf(s, b.id).length; const m = mechState(s, b.id); sub = $t('peek.linked', { n, v1: hasFlag(d, 'lever') ? $t('peek.holdsThem', { v1: (GATE_WORD[m] || 'closed').toLowerCase() }) : '' }); } catch (_) { /* before Stage 2 */ } }
     // C9.6: a counter's number, a timer's hours, a rod line's source, and how many each drives
     { let ml = null; try { ml = mechLine(s, b); } catch (_) { ml = null; } if (ml) sub = ml; }
+    // the Hearth: its fuel first, since the alert "The Hearth is out" opens this card (H-ui 7)
+    if (b.st === 'done' && s.colony && s.colony.hearth && s.colony.hearth.id === b.id) {
+      const f = s.colony.hearth.fuel | 0;
+      sub = f <= 0 ? $t('peek.hearthOut') : $t('peek.hearthFuel', { hours: Math.floor(f / TICKS_PER_HOUR) });
+    }
     if (burning(s, idx(b.x, b.y, b.z | 0))) sub = $t('peek.onFire') + sub;
     const rw = b.st === 'done' && !hasFlag(d, 'wall') && !hasFlag(d, 'door') ? roomWord(s, idx(b.x, b.y, b.z | 0)) : null;
     if (rw) sub = `${sub} · ${rw}`;

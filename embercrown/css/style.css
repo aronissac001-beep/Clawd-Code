@@ -410,6 +410,8 @@ body.land .ec-card-why { grid-column: 1; }
 .ec-tchip .ic { width: 20px; height: 20px; }
 .ec-tchip-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ec-tchip:disabled { opacity: 0.4; }
+.ec-tchips.tight .ec-tchip { min-width: 52px; padding: 0 6px; }
+.ec-tchips.tight .ec-tchip span + .ec-tchip-l { display: none; }
 .ec-tdone { flex: none; }
 .ec-undo { flex: none; }
 body.land .ec-tchips { flex-direction: column; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; flex: 1; justify-content: flex-end; width: 56px; }
@@ -597,8 +599,13 @@ body.land.has-peek .ec-guide { display: none; }
 /* the dawn chip keeps its place when a peek card hides the rail: it never slides under a second tap on a portrait */
 body.rail-hidden:not(.land) .ec-ledger:not(.small) { top: calc(var(--sa-t) + var(--top) + 8px); }
 body.has-ledger .ec-guide { display: none; }
+/* dawn toasts (Keeper's summary, an envoy left) queue under the dawn chip instead of over it (H-play 6) */
+body.has-ledger:not(.land):not(.has-sheet):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }
+body.has-ledger.rail-hidden:not(.land):not(.has-sheet):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + 60px); }
+body.land.has-ledger:not(.has-sheet):not(.has-peek):not(.has-panel):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + 60px); }
 body.land .ec-ledger { top: calc(var(--sa-t) + var(--top) + 8px); max-height: calc(100% - var(--sa-t) - var(--top) - var(--sa-b) - 16px); left: auto; right: calc(var(--sa-r) + var(--side) + 8px); width: min(400px, calc(100% - var(--sa-l) - var(--sa-r) - var(--side) - 16px)); margin: 0; }
-body.has-sheet .ec-ledger, body.tooling .ec-ledger { display: none; }
+/* the Build and Mark panels own their taps: the ledger (z 16) would sit over a panel (z 13) and take them */
+body.has-sheet .ec-ledger, body.tooling .ec-ledger, body.has-panel .ec-ledger { display: none; }
 /* landscape: the dawn chip sits where the peek card and panels open; it steps aside for them */
 body.land.has-peek .ec-ledger.small, body.land.has-panel .ec-ledger.small { display: none; }
 body.has-sheet:not(.land) .ec-prompt, body.tooling .ec-prompt { display: none; }
@@ -710,6 +717,9 @@ body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger
 :root[data-ec-text="115"] .ec-season-name, :root[data-ec-text="130"] .ec-season-name { display: none; }
 :root[data-ec-text="130"] .ec-tab-l { font-size: calc(13px * var(--ts)); }
 :root[data-ec-text="130"] .ec-peek { height: auto; min-height: var(--peek); }
+/* large text: a colonist's two role chips wrap onto two lines whole instead of clipping to "Builde" (H-ui 9) */
+:root[data-ec-text="115"] .ec-prow .ec-rchips, :root[data-ec-text="130"] .ec-prow .ec-rchips { flex-wrap: wrap; row-gap: 6px; }
+:root[data-ec-text="115"] .ec-prow .ec-rchip, :root[data-ec-text="130"] .ec-prow .ec-rchip { flex: none; max-width: 100%; }
 :root[data-ec-text="130"] .ec-skill { grid-template-columns: minmax(84px, 1.3fr) 32px 1fr 30px minmax(54px, auto); }
 .ec-peek-sub { min-width: 0; }
 .ec-bill-name b { overflow-wrap: anywhere; }
@@ -773,6 +783,8 @@ body.land .ec-toast { max-width: min(420px, calc(100% - 16px)); }
 .ec-cold-acts { display: grid; gap: 10px; margin: 14px 0 4px; }
 /* the ruin viewer: no tools, no speed, no alerts; a Ruin chip in the top bar */
 body.ec-ruin .ec-alerts, body.ec-ruin .ec-threat { display: none !important; }
+/* a fallen hold has no stores to count and no hints to give: its Ruin chip takes the room (H-play 7) */
+body.ec-ruin .ec-stock, body.ec-ruin .ec-hint { display: none !important; }
 .ec-ruin-tag { color: var(--faint); border-color: rgba(154, 139, 116, 0.55); }
 .ec-ruin-tag .ic { color: var(--faint); }
 /* the Skills tab: what each next perk still needs */
@@ -954,6 +966,9 @@ body.land .ec-intro .ec-intro-row .ec-guide-go { margin-top: 0; }
 body:not(.land) .ec-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(80px * var(--ts)), 1fr)); }
 body:not(.land) .ec-strip-tab { min-width: 0; padding: 0 4px; }
 body.land .ec-strip { padding-right: 28px; }
+/* a sheet of more than 5 tabs (Hold): one row that scrolls, faded at the right edge, in portrait too */
+body:not(.land) .ec-strip.many { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-right: 28px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+body:not(.land) .ec-strip.many .ec-strip-tab { flex: none; padding: 0 12px; }
 .ec-strip-tab:not(.on):active, .ec-seg-b:not(.on):active { background: var(--tint); }
 /* section rhythm inside sheets */
 .ec-sheet-body > .ec-sub:first-child, .ec-panel .ec-sub:first-child { margin-top: var(--sp-2); }
@@ -1321,7 +1336,7 @@ body.land .ec-ov-pick { top: calc(var(--sa-t) + var(--top) + 4px); left: auto; r
 .ec-ov-pick button.on { background: var(--sel); border-color: var(--brass-hi); color: var(--brass-hi); }
 .ec-ov-legend { position: fixed; z-index: 10; left: max(var(--sp-2), var(--sa-l)); right: max(var(--sp-2), var(--sa-r)); bottom: calc(var(--sa-b) + var(--bar) + 8px);
   display: flex; align-items: center; gap: var(--sp-2); padding: 6px 2px 6px 10px; background: var(--glass); border: 1px solid var(--line-soft); border-radius: var(--r-lg); box-shadow: var(--sh-1); font-size: var(--fs-1); color: var(--text); pointer-events: auto; }
-body.has-levels:not(.land) .ec-ov-legend { right: calc(max(var(--sp-2), var(--sa-r)) + 100px); }
+body.has-levels:not(.land) .ec-ov-legend { right: calc(max(var(--sp-2), var(--sa-r)) + 132px); }   /* clear of the level chip ("-1 Topsoil", H-ui 12) */
 body:not(.has-levels):not(.land) .ec-ov-legend { bottom: calc(var(--sa-b) + var(--bar) + 60px); }
 body.has-peek:not(.land) .ec-ov-legend { bottom: calc(var(--sa-b) + var(--bar) + var(--peek) + 8px); }
 body.has-sheet .ec-ov-legend, body.has-panel:not(.land) .ec-ov-legend, body.tooling .ec-ov-legend, body.ec-ruin .ec-ov-legend { display: none; }

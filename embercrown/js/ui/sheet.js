@@ -125,7 +125,8 @@ export function createSheets(el, hooks = {}) {
     const ii = introOf(cur);
     if (ii && cur.intro) bodyEl.append(h('p.ec-sheet-intro', { role: 'note', 'data-intro': ii.key, text: ii.text }));
     if (cur.opts.tabs) {
-      const st = h('div.ec-strip', { role: 'tablist' });
+      // more than 5 tabs: one scrolling row instead of 2 or 3 wrapped rows that leave the body a line or two (H-ui 10)
+      const st = h('div.ec-strip' + (cur.opts.tabs.length > 5 ? '.many' : ''), { role: 'tablist' });
       for (const n of cur.opts.tabs) {
         const b = h('button.ec-strip-tab' + (n === cur.tab ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': n === cur.tab ? 'true' : 'false', 'data-tab': n, 'data-act': 'sheet-tab', text: n });
         onTap(b, () => { cur.tab = n; if (!cur.introAsked) cur.intro = false; render(false); });

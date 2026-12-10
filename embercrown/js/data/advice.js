@@ -25,6 +25,8 @@ export function foodDays(s) {
   return n ? pts / (FOOD_PER_DAY * n) : 99;
 }
 const hearthFuelDays = (s) => { const h = s.colony && s.colony.hearth; return h && h.id !== null && h.id !== undefined ? (h.fuel | 0) / DAY : 99; };
+/** The Hearth's stored fuel in wood units (charcoal and coal count double: world/fuel.js FUEL.value). */
+const hearthStock = (s) => stockOf(s, 'wood') + 2 * (stockOf(s, 'charcoal') + stockOf(s, 'coal'));
 const idleCount = (s) => alive(s).filter((c) => !c.drafted && !(c.hp && c.hp.down) && (!c.job || c.job.type === 'idle')).length;
 const beds = (s) => (s.bld || []).filter((b) => b && b.def === 'bed').length;
 const hasZone = (s, type) => (s.zones || []).some((z) => z && z.type === type);
@@ -55,8 +57,11 @@ const hordeComing = (s) => ((s.st && s.st.queue) || []).some((q) => q && q.stage
 
 export const DATA = {
   advice: [
-    { id: 'hearth_fuel', text: 'The Hearth burns low: haulers bring it wood. Keep wood in a stockpile.', when: (s) => hearthFuelDays(s) < 1,
-      score: (s) => (hearthFuelDays(s) <= 0 ? 100 : 90), go: { panel: 'hold' } },
+    // F-sim (H-play 2): also warns days ahead, while the Hearth still burns, when the fuel stores (wood, and the
+    // charcoal and coal it takes when the wood is gone) hold under two days of burn
+    { id: 'hearth_fuel', text: 'The Hearth will run short: chop trees, or mine coal. It burns coal and charcoal when the wood is gone.',
+      when: (s) => hearthFuelDays(s) < 1 || (hearthFuelDays(s) < 99 && hearthStock(s) < 20),
+      score: (s) => (hearthFuelDays(s) <= 0 ? 100 : hearthFuelDays(s) < 1 ? 90 : 80), go: { panel: 'hold' } },
     { id: 'first_stockpile', text: 'Mark a stockpile so haulers have somewhere to go.', when: (s) => !(s.zones || []).some((z) => z && z.type === 'stockpile'),
       score: () => 60, go: { tool: 'zone' }, cooldownD: 2 },
     { id: 'food_grow', text: 'Food runs short: paint a grow zone for hearthroot.', when: (s) => foodDays(s) < 4 && !hasZone(s, 'grow'),
@@ -71,7 +76,7 @@ export const DATA = {
       score: () => 45, go: { panel: 'build' } },
     { id: 'ingots_forge', text: 'Ingots are ready: a forge makes spears for the first night.', when: (s) => stockOf(s, 'ingot') >= 12 && done(s, 'bloomery') && !planned(s, 'forge'),
       score: () => 40, go: { panel: 'build' } },
-    { id: 'horde_braziers', text: 'The Hollow are coming for the Hearth: build braziers by it and draft at dusk.', when: hordeComing,
+    { id: 'horde_braziers', text: 'Raiders are on the way: build braziers by the Hearth and draft your fighters.', when: hordeComing,
       score: () => 85, go: { panel: 'build' }, cooldownD: 1 },
     { id: 'downed', text: 'Someone is down: a Doctor carries them to a bed.', when: (s) => alive(s).some((c) => c.hp && c.hp.down),
       score: () => 99, go: { panel: 'work' }, cooldownD: 0 },

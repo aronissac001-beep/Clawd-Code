@@ -33,6 +33,7 @@ import { COACH_TEXT, HINT_TEXT, WHATSNEW_TEXT, CITYNEW_TEXT } from '../data/text
 import { LEVELS } from '../data/levels.js';
 import { dayOf, phaseOf, TICKS_PER_HOUR } from '../game/core/time.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
+import { W, H } from '../game/core/grid.js';
 import { visitorsOf } from '../game/colony/visitors.js';
 import { def } from '../game/core/content.js';
 import * as FLAGS from '../game/core/flags.js';
@@ -102,10 +103,26 @@ export const INTROS = Object.freeze([
 // ---- hints by need (8.8) ---------------------------------------------------------------------------------------
 const CAVERN_DISC = new Set(LEVELS.filter((l) => l.cavern && l.disc).map((l) => l.disc));
 /** Moving water at alert depth, not a river source (as alerts.js reads the fluid set). */
-function flooding(s) {
+/** Moving water at alert depth near something built (within about 4 to 8 tiles), away from the map's edge: a river
+ *  running in from the edge is not a flood the hint could stop with a door (H-play 4). */
+export function flooding(s) {
   const r = fluidRec(s), fl = s.L && s.L.fluid;
   if (!r || !fl || !r.act || !r.act.length) return false;
-  for (const i of r.act) { const v = fl[i]; if (!(v & 16) && !(v & 8) && (v & 7) >= FLOW.alertDepth) return true; }
+  const near = new Set();
+  for (const b of s.bld || []) {
+    if (!b || b.st !== 'done') continue;
+    const bx = b.x >> 2, by = b.y >> 2, bz = b.z | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) near.add(`${bz},${bx + dx},${by + dy}`);
+  }
+  if (!near.size) return false;
+  const plane = W * H, EDGE = 3;
+  for (const i of r.act) {
+    const v = fl[i];
+    if ((v & 16) || (v & 8) || (v & 7) < FLOW.alertDepth) continue;
+    const z = Math.floor(i / plane), j = i - z * plane, y = Math.floor(j / W), x = j - y * W;
+    if (x < EDGE || y < EDGE || x >= W - EDGE || y >= H - EDGE) continue;
+    if (near.has(`${z},${x >> 2},${y >> 2}`)) return true;
+  }
   return false;
 }
 /** A front within the forecast (6.2: weather v2, shown from arrive - 24 h). */

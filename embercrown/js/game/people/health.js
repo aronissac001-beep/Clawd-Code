@@ -129,6 +129,8 @@ export function damage(s, col, part, kind, dmg, killer = null) {
     const rec = ensurePeople(s), r = raidOf(killer), used = getKey(rec.unbroken, col.id);
     if (!used || used[1] !== r) { putKey(rec.unbroken, [col.id, r]); take = Math.max(0, hp.parts[pi] - 1); }
   }
+  // F-sim (H-sys 4): frost on a part already destroyed adds no wound (they piled up without end and bloated the save)
+  if (kind === 'frost' && hp.parts[pi] === 0 && !lethalPart(pi)) return { dmg: 0, down: false, dead: false };
   hp.parts[pi] = Math.max(0, hp.parts[pi] - take);
   const wound = { part: pi, kind, dmg: Math.max(1, take), bleed: (HEALTH.bleedPerDmg[kind] || 0) * Math.max(1, take), tended: 0, infected: 0, age: 0 };
   if (stage2() && take >= PEOPLE.health.scarDmg) wound.big = 1;
@@ -366,8 +368,12 @@ function stage2Health(s, col, every, t0, t1) {
   if (col.need[3] === 0) {
     const step = PEOPLE.warmth.frostEveryH * TICKS_PER_HOUR;
     if (Math.floor(t1 / step) > Math.floor(t0 / step)) {
-      const part = [PART.lleg, PART.rleg, PART.larm, PART.rarm][hash3(col.id, t1, 3) % 4];
-      if (damage(s, col, part, 'frost', PEOPLE.warmth.frostDmg).dead) return true;
+      // F-sim (H-sys 4): frost bites a limb that is still there (the hashed pick, else the next living one in
+      // order); with every limb gone it bites nothing (it used to stack 1-point wounds on dead limbs forever)
+      const LIMBS = [PART.lleg, PART.rleg, PART.larm, PART.rarm], h0 = hash3(col.id, t1, 3) % 4;
+      let part = -1;
+      for (let k = 0; k < 4 && part < 0; k++) if (hp.parts[LIMBS[(h0 + k) % 4]] > 0) part = LIMBS[(h0 + k) % 4];
+      if (part >= 0 && damage(s, col, part, 'frost', PEOPLE.warmth.frostDmg).dead) return true;
     }
   }
   return false;
@@ -442,7 +448,9 @@ export function healStep(col) {
     if (w.dmg > 0 || !w.big) continue;
     if (hash3(col.id, w.age, w.part + 0x5ca) % 100 < PEOPLE.health.scarPct) { (hp.scars || (hp.scars = [])).push(w.part); scar = w.part; }
   }
-  hp.wounds = hp.wounds.filter((w) => w.dmg > 0);
+  // F-sim (H-sys 4): a destroyed part keeps at most one frost wound (older saves carry dozens there)
+  const lost = new Set();
+  hp.wounds = hp.wounds.filter((w) => w.dmg > 0 && (w.kind !== 'frost' || hp.parts[w.part] !== 0 || (!lost.has(w.part) && lost.add(w.part))));
   return scar;
 }
 

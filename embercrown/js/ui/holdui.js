@@ -22,6 +22,7 @@ import { def, all, structDef } from '../game/core/content.js';
 import { dayOf, seasonOf, yearOf, SEASON_NAMES, dayOfSeason } from '../game/core/time.js';
 import { tierView } from '../game/colony/tiers.js';
 import { computeWealth } from '../game/colony/wealth.js';
+import { groupDigits } from '../game/threat/causes.js';
 import { chronLine } from '../game/colony/chronicle.js';
 import { progress as deedProgress } from '../game/colony/deeds.js';
 import { weatherText } from '../game/world/weather.js';
@@ -125,7 +126,7 @@ function overviewTab(el, ctx) {
   el.append(h('h3.ec-sub.ec-banner', null, h('span.ec-banner-ic', { html: icon('castle') }), h('span', { text: t('hold.ov.head', { name: s.name || t('hold.title'), tier: tv.name || t('holdui.camp'), year: yearOf(s.tick) + 1 }) })));
   let w = null;
   try { w = computeWealth(s); } catch (_) { w = null; }
-  el.append(line(t('hold.ov.wealth', { wealth: w ? w.total : 0, renown: renownWord(s) })));
+  el.append(line(t('hold.ov.wealth', { wealth: groupDigits(w ? w.total : 0), renown: renownWord(s) })));
   if (S2) {
     let food = 0, fuel = 0;
     try { food = Math.min(99, Math.floor(foodDays(s))); } catch (_) { food = 0; }
@@ -205,7 +206,7 @@ function tierBlock(el, ctx) {
   }
   let w = null;
   try { w = computeWealth(s); } catch (_) { w = null; }
-  if (w) el.append(banner('gold', t('holdui.wealth2', { total: w.total })), h('div.ec-facts', null,
+  if (w) el.append(banner('gold', t('holdui.wealth2', { total: groupDigits(w.total) })), h('div.ec-facts', null,
     h('div.ec-fact', null, h('span', { text: t('holdui.goods') }), h('b', { text: String(Math.round(w.items / 10)) })),
     h('div.ec-fact', null, h('span', { text: t('holdui.buildings') }), h('b', { text: String(Math.round(w.bld / 10)) })),
     h('div.ec-fact', null, h('span', { text: t('holdui.people') }), h('b', { text: String(w.pop) }))), h('p.ec-note', { text: t('holdui.raidsGrowWithWealth') }));

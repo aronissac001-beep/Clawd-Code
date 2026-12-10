@@ -14,7 +14,7 @@ import { candidates as itemCandidates, anyCandidate, freeCount, carried } from '
 import { colTile } from '../reserve.js';
 import { openTarget, standSpot, reachableFrom, distTo } from '../windex.js';
 import { footprint, capUnits } from '../construct.js';
-import { refuelTargets, fuelWanted, addFuel, usesFuel, hearthFuelDays } from '../../world/fuel.js';
+import { refuelTargets, fuelWanted, fuelKinds, addFuel, usesFuel, hearthFuelDays } from '../../world/fuel.js';
 
 const target = (s, col, b) => {
   if (!b || !usesFuel(s, b) || !fuelWanted(s, b) || !openTarget(s, col, keyFuel(b.id))) return null;
@@ -28,22 +28,30 @@ const target = (s, col, b) => {
  * no building's fuel can be fetched; the same jobs start).
  */
 function fuelSource(s, col, b, seen) {
-  if (!b || !usesFuel(s, b)) return false;
-  const w = fuelWanted(s, b);
-  if (!w) return false;
-  let v = seen.get(w.k);
-  if (v === undefined) { v = anyCandidate(s, { k: w.k, holder: col.id, minN: 1 }, (i) => reachableFrom(s, col, i)); seen.set(w.k, v); }
-  return v;
+  if (!b || !usesFuel(s, b) || !fuelWanted(s, b)) return false;
+  // F-sim (H-play 2): the def's own kind first (wood), then charcoal and coal when no wood can be fetched
+  for (const k of fuelKinds(b)) {
+    if (!fuelWanted(s, b, k)) continue;
+    let v = seen.get(k);
+    if (v === undefined) { v = anyCandidate(s, { k, holder: col.id, minN: 1 }, (i) => reachableFrom(s, col, i)); seen.set(k, v); }
+    if (v) return true;
+  }
+  return false;
 }
 
 /** The refuel job for building b (stand tile `stand`), or null when no fuel can be fetched. */
 export function refuelJob(s, col, b, stand) {
-  const w = fuelWanted(s, b);
-  if (!w) return null;
+  if (!fuelWanted(s, b)) return null;
   const from = colTile(col);
-  const src = itemCandidates(s, { k: w.k, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i), WORK.candidatesK);
-  let it = null, bd = Infinity;
-  for (const c of src) { const d = distTo(s, col, idx(c.x, c.y, c.z | 0)); if (d < bd) { bd = d; it = c; } }
+  let it = null, w = null;
+  for (const k of fuelKinds(b)) {
+    w = fuelWanted(s, b, k);
+    if (!w) continue;
+    const src = itemCandidates(s, { k, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i), WORK.candidatesK);
+    let bd = Infinity;
+    for (const c of src) { const d = distTo(s, col, idx(c.x, c.y, c.z | 0)); if (d < bd) { bd = d; it = c; } }
+    if (it) break;
+  }
   if (!it) return null;
   const n = Math.min(w.n, capUnits(col, it.k), freeCount(s, it.id, col.id));
   if (n <= 0) return null;

@@ -23,6 +23,8 @@ function row(ctx, { ic, label, note = null, act, fn, locked = null }) {
 
 /** The Menu sheet: Save now, Back up to a file, Holds and ruins, Settings, Help, Quit to title. */
 export function openMenu(ctx, api) {
+  // the backup file is made as the Menu opens, of the hold as it stands, so the tap can hand it to the share sheet
+  if (api.prepareBackup && ctx.s && ctx.s.id) { try { Promise.resolve(api.prepareBackup(ctx.s.id)).catch(() => null); } catch (_) { /* a later tap prepares it */ } }
   ctx.openSheet(t('menu.title'), (el) => {
     const last = savedAt || (api.app && api.app.lastSave && api.app.lastSave.savedAt) || 0;
     const worldSlot = typeof document !== 'undefined' && document.querySelector('[data-act=tab][data-tab=world]');
