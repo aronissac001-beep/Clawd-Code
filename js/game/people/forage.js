@@ -26,7 +26,7 @@
 //                             NEEDS.forage.bindH game hours (the worst bleeder first, tended NEEDS.forage.bindPct):
 //                             a band all downed by pain alone, with nobody left to tend them, does not fall for it.
 // Deterministic: plain scans in index order, no random draw.
-import { idx, inB, DESIG } from '../core/grid.js';
+import { idx, inB, DESIG, D } from '../core/grid.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { def, registry } from '../core/content.js';
 import { applyCommand } from '../core/commands.js';
@@ -85,15 +85,30 @@ export function forageMarks(s) {
 }
 /** Mark up to NEEDS.forage.chop open Chop designations on the trees nearest the Hearth. Returns how many now. */
 export function firewoodMarks(s) {
-  return ringMarks(s, P('chop') - openMarks(s, 'chop', DESIG.CHOP), DESIG.CHOP, (i) => isTreeCode(s.L.plant[i]));
+  const tree = (i) => isTreeCode(s.L.plant[i]), b = hearthOf(s);
+  let room = P('chop') - openMarks(s, 'chop', DESIG.CHOP);
+  let n = ringMarks(s, room, DESIG.CHOP, tree);
+  // F-sim (H-play 2): a treeless Hearth level (tundra, ashlands) still has cave trees below or slopes above;
+  // look on the other levels, nearest level first (up before down on a tie), the same ring round the Hearth.
+  room -= n;
+  if (!b || room <= 0) return n;
+  const z0 = b.z | 0;
+  for (let dz = 1; room > 0 && (z0 - dz >= 0 || z0 + dz < D); dz++) {
+    for (const z of [z0 - dz, z0 + dz]) {
+      if (z < 0 || z >= D || room <= 0) continue;
+      const m = ringMarks(s, room, DESIG.CHOP, tree, z);
+      n += m; room -= m;
+    }
+  }
+  return n;
 }
 /** Free units of fuel kind k in the hold's unforbidden stacks. */
 function storedFuel(s, k) { let n = 0; for (const it of s.items) if (it && !it.f && it.k === k && (it.holder === null || it.holder === undefined)) n += it.n; return n; }
 /** The ring scan round the Hearth: set `bit` on up to `room` tiles that pass ok (no zone, not marked or forbidden). */
-function ringMarks(s, room, bit, ok) {
+function ringMarks(s, room, bit, ok, zAt = null) {
   const b = hearthOf(s);
   if (!b || room <= 0) return 0;
-  const R = P('r'), z = b.z | 0, L = s.L;
+  const R = P('r'), z = zAt === null ? b.z | 0 : zAt, L = s.L;
   let n = 0;
   for (let r = 1; r <= R && room > 0; r++) {
     for (let y = b.y - r; y <= b.y + r && room > 0; y++) {

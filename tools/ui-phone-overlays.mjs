@@ -119,7 +119,8 @@ async function runVp(browser, srv, which, vp, groups) {
     await tapSel(page, '[data-act=overlay]');
     const pk = await page.evaluate(() => [...document.querySelectorAll('.ec-ov-pick:not([hidden]) [data-act=ov]')].map((b) => b.dataset.ov));
     await screen('picker');
-    flow('O1', 'the overlay button opens the picker: 7 overlays and Off', pk.join() === [...KINDS, 'off'].join(), `choices ${pk.join(',')}`);
+    // a title-founded hold keeps a reach record (ERAS2, as main.js newColony), so Reach may join the row before Off
+    flow('O1', 'the overlay button opens the picker: 7 overlays and Off', pk.filter((k) => k !== 'reach').join() === [...KINDS, 'off'].join(), `choices ${pk.join(',')}`);
     // O2 + O3
     const bad2 = [], bad3 = [];
     const rows = [];

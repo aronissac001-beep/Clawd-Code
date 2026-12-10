@@ -224,13 +224,13 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "ad60b0a",
-  "dirty": false,
-  "date": "2026-12-07",
-  "note": "C6.8: PACTS on (a realm hold gets its pact record); continued by tools/gate.mjs --fixture-continue with its realm record",
+  "commit": "fa8c0e8",
+  "dirty": true,
+  "date": "2026-12-10",
+  "note": "v0.6.1 bug hunt: frost bites only living limbs (health.js); continued by tools/gate.mjs --fixture-continue with its realm record",
   "hour": {
    "tick": 734529,
-   "hash": "e016ce34db5d7666",
+   "hash": "203892e877e37696",
    "moods": [
     {
      "id": 1,
@@ -356,11 +356,11 @@
   },
   "day": {
    "tick": 748329,
-   "hash": "d15b39dd9c78766b"
+   "hash": "0d6f20defa58e114"
   },
   "day2": {
    "tick": 762729,
-   "hash": "01fbe81dc379402f"
+   "hash": "3e8964e340460595"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

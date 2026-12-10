@@ -74,7 +74,7 @@ export const PEOPLE = Object.freeze({
     { id: 'food_poisoning', name: 'Food poisoning', sevPerDay: 40, immPerDay: 80, restPct: 80, tendPct: 80, contagionPct: 0, workPct: 50, maxSev: 60 },
   ],
   // Breaks (4.5) beyond the 1b pair: how far and how hard.
-  breaks: { tantrumHits: [1, 3], tantrumDmg: 30, darkR: 30, insultOp: [5, 10], whisperTaint: 25, firestarterR: 12, catatonicBedH: 48 },
+  breaks: { tantrumHits: [1, 3], tantrumDmg: 30, darkR: 30, insultOp: [5, 10], whisperTaint: 0, firestarterR: 12, catatonicBedH: 48 },
   // Inspirations (4.5): mood >= NEEDS.inspireAt for NEEDS.inspireHours, then inspireChancePerDayPct a day.
   inspo: { fervourDays: 2, fervourPct: 150, tradeDays: 10, teachingDays: 1, teachingPct: 200, teachingR: 6 },
   // Relationships (4.7)

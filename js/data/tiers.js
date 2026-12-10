@@ -15,7 +15,7 @@
 // rows carry a `band` label, not a `tier` gate).
 export const DATA = {
   tier: [
-    { id: 'camp', name: 'Camp', abbr: 'C', i: 0, wealth: 0, colonists: 0, hearth: 1, waystones: 1, text: 'Kindling era, small Hollow hordes, beasts and thieves.' },
+    { id: 'camp', name: 'Camp', abbr: 'C', i: 0, wealth: 0, colonists: 0, hearth: 1, waystones: 1, text: 'Kindling era: beasts, thieves and the first caravans.' },
     { id: 'hamlet', name: 'Hamlet', abbr: 'H', i: 1, wealth: 6000, colonists: 5, hearth: 2, waystones: 3, text: 'Hearth era, caravans and reavers.' },
     { id: 'village', name: 'Village', abbr: 'V', i: 2, wealth: 20000, colonists: 9, hearth: 2, waystones: 6, text: 'Hold era, sappers, migrant groups and Rifts.' },
     { id: 'hold', name: 'Hold', abbr: 'Ho', i: 3, wealth: 70000, colonists: 14, hearth: 3, waystones: 10, text: 'Crown era, sieges and breaches from the deep.' },

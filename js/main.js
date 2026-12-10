@@ -78,7 +78,8 @@ import { liveCity, setLiveCity, commitCity, liveDawn } from './game/city/switch.
 import { migrateWorld } from './game/core/migrate4.js';
 import { saveBlob, loadBlob, snapshot, isDeep } from './game/save/colonysave.js';
 import { needsWorld, migrateHold } from './game/core/migrate5.js';
-import { upgradeHold, writeRealm, noteHold } from './game/save/realmstore.js';
+import { upgradeHold, writeRealm, noteHold, resolveRealm } from './game/save/realmstore.js';
+import { realmRec } from './game/colony/factions.js';
 import { buildPristine, attachPristine, pristineOf } from './game/save/pristine.js';
 import {
   listColonies, refreshColonies, readSlots, writeSlot, quickSave, promoteQuick, cardOf, persistState,
@@ -138,6 +139,22 @@ export function newColony(seed = randomSeedText(), opts = {}) {
   return app.s;
 }
 
+/**
+ * EMBERCROWN-WORLD.md 9.3 step 5: the hold's decoded world record goes into s.rt.realm, so the sim's realm
+ * systems (realm tick, caravans from sites, war, pacts, circles, laws, city type) run on it. Founding and
+ * every load call this (app.js enter, continueColony). A hold with no world, a record already attached or a
+ * record that cannot be read (9.2: the hold plays on the legacy rows) is left as it is. Never throws.
+ */
+export async function attachRealm(s) {
+  if (!s || !s.realm || !Number.isInteger(s.realm.wid) || realmRec(s)) return s ? realmRec(s) : null;
+  try {
+    const ref = { wid: s.realm.wid >>> 0, crc: Array.isArray(s.realm.crc) ? s.realm.crc.map((c) => c >>> 0) : null, params: s.realm.params || null };
+    const got = await resolveRealm({ ref, colonyId: s.id || null });
+    if (got && got.realm && (got.realm.wid >>> 0) === (s.realm.wid >>> 0)) { if (!s.rt) s.rt = {}; s.rt.realm = got.realm; }
+  } catch (_) { /* the hold plays on the legacy rows (9.2) */ }
+  return realmRec(s);
+}
+
 /** Load a colony from its newest slot (the older one if the newest is damaged). */
 export async function continueColony(id) {
   ensureSim();
@@ -152,6 +169,7 @@ export async function continueColony(id) {
       if (needsWorld(s)) { try { const { realm } = await migrateHold(s, { write: (r) => writeRealm(r), frame: () => new Promise((r) => requestAnimationFrame(() => r())), now: () => performance.now(), budgetMs: 30 }); await noteHold(realm.wid, id, realm.pin.rx, realm.pin.ry, { name: realm.params.name, size: realm.n, year: s.realm.year }).catch(() => null); charted = true; } catch (_) { /* the hold loads as it was (9.4) */ } }
     try { await upgradeHold(s, { colonyId: id, frame: () => new Promise((r) => requestAnimationFrame(() => r())), now: () => performance.now(), budgetMs: 30 }); } catch (_) { /* the hold loads as it was (9.4) */ }
       let subm = []; try { subm = runSubMigrations(s); } catch (_) { /* the hold loads as it was (9.4) */ }   // flagged sub-record migrations (City 12.1): no-ops until their flag is on
+      await attachRealm(s);   // 9.3 step 5: the sim's world record (s.rt.realm)
       setOpen(s);
       // the migrated hold is saved as EC3 at once, into the older slot: the newer one keeps the EC2 blob until
       // this write is verified (writeSlot reads it back), so a failed migration loses nothing (5.3)
@@ -161,7 +179,7 @@ export async function continueColony(id) {
   }
   // both a/b slots gone or damaged: the dawn backup is the last resort
   const s = await loadBackup(id).catch((e) => { err = err || e; return null; });
-  if (s) return s;
+  if (s) { await attachRealm(s); return s; }
   if (err) throw err;
   return null;
 }
@@ -317,14 +335,20 @@ export async function prepareBackup(id) {
   if (app.s && app.s.id === id) { await saveNow('backup'); }
   const ex = await exportBlob(id);
   const file = typeof File === 'function' ? new File([ex.bytes], ex.filename, { type: 'application/octet-stream' }) : null;
-  app.backupFile = { id, filename: ex.filename, bytes: ex.bytes, file, at: Date.now() };
+  app.backupFile = { id, filename: ex.filename, bytes: ex.bytes, file, at: Date.now(), tick: app.s && app.s.id === id ? app.s.tick : -1 };
   return app.backupFile;
 }
 
+/** Is the prepared backup file still this colony as it stands (the same game tick; a closed colony: 10 minutes)? */
+export function backupFresh(id, now = Date.now()) {
+  const f = app.backupFile;
+  if (!f || f.id !== id || now - f.at >= 10 * 60000) return false;
+  return !(app.s && app.s.id === id) || f.tick === app.s.tick;
+}
 /** One tap: share sheet with the .ecsave file, else a download. Sets lastBackupAt on success. */
 export async function backupColony(id = app.s && app.s.id) {
   if (!id) return { ok: false, reason: 'no colony' };
-  let prep = app.backupFile && app.backupFile.id === id && Date.now() - app.backupFile.at < 10 * 60000 ? app.backupFile : null;
+  let prep = backupFresh(id) ? app.backupFile : null;
   // share first while the tap's activation is fresh (the prepared file); prepare now only if none is ready
   if (!prep) prep = await prepareBackup(id);
   let via = 'download';

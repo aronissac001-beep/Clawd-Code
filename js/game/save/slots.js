@@ -397,7 +397,18 @@ export async function promoteQuick() {
   const newest = await readSlot(q.colonyId);
   let promoted = false;
   if (!newest || q.tick > newest.tick) {
-    const card = cardById(q.colonyId) || { id: q.colonyId, name: 'Recovered hold' };
+    // F-sim (H-sys 5): a hold killed before its first slot save has no card yet; build one from the quick-save
+    // itself (name, people, rank, difficulty), not a bare "Recovered hold · 0 colonists"
+    let card = cardById(q.colonyId), pk = null;
+    try { pk = await peekOne(bytes); } catch (_) { pk = null; }
+    if (!card) {
+      card = { id: q.colonyId, name: (pk && pk.name !== 'Imported hold' && pk.name) || 'Recovered hold' };
+      if (pk) {
+        Object.assign(card, { tier: pk.tier, difficulty: pk.difficulty, d: pk.d, fallen: pk.fallen, fallenAt: pk.fallenAt, lastPlayed: now() });
+        if (pk.realm) Object.assign(card, { wid: pk.realm.wid >>> 0, rx: pk.realm.rx | 0, ry: pk.realm.ry | 0 });
+      }
+    }
+    if (pk) card = { ...card, pop: pk.pop };
     await writeSlot(q.colonyId, bytes, { ...card, day: dayOf(q.tick), year: yearOf(q.tick), dayOfSeason: dayOfSeason(q.tick) });
     promoted = true;
   }

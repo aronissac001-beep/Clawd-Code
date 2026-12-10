@@ -396,18 +396,20 @@ export function mountShell(root, api) {
   function renderRail() {
     const vz = viewZ();
     const fit = SHELL2_ON ? railFit() : 0;
-    const key = 'f' + fit + '|' + s.col.map((c) => `${c.id}:${c.name}:${c.drafted ? 1 : 0}:${Math.round(c.mood / FIX / 10)}:${deep && (c.z | 0) !== vz ? c.z | 0 : ''}`).join('|') + (ui.sel && ui.sel.kind === 'colonist' ? ':' + ui.sel.id : '');
+    // the living first: the dead stay out of the rail (People lists them) unless no one is left
+    const alive = s.col.filter((c) => !(c.hp && c.hp.dead)), roster = alive.length ? alive : s.col;
+    const key = 'f' + fit + '|' + roster.map((c) => `${c.id}:${c.name}:${c.drafted ? 1 : 0}:${Math.round(c.mood / FIX / 10)}:${deep && (c.z | 0) !== vz ? c.z | 0 : ''}`).join('|') + (ui.sel && ui.sel.kind === 'colonist' ? ':' + ui.sel.id : '');
     if (key === railKey) return;
     railKey = key;
     clear(rail);
     if (!s.col.length) { rail.append(h('p.ec-rail-empty', { text: $t('shell.noColonists') })); return; }
-    let shown = s.col, more = 0;
-    if (fit && s.col.length > fit) {
+    let shown = roster, more = 0;
+    if (fit && roster.length > fit) {
       // the first fit - 1 portraits (the selected colonist always among them), then "+N" opens People
-      shown = s.col.slice(0, fit - 1);
-      const sc = ui.sel && ui.sel.kind === 'colonist' ? s.col.find((c) => c.id === ui.sel.id) : null;
+      shown = roster.slice(0, fit - 1);
+      const sc = ui.sel && ui.sel.kind === 'colonist' ? roster.find((c) => c.id === ui.sel.id) : null;
       if (sc && !shown.includes(sc) && shown.length) shown[shown.length - 1] = sc;
-      more = s.col.length - shown.length;
+      more = roster.length - shown.length;
     }
     for (const c of shown) {
       const away = deep && (c.z | 0) !== vz;
@@ -825,7 +827,10 @@ export function mountShell(root, api) {
     // a chip row wider than its slot fades at the edge (it scrolls); the fade goes once at the end
     const fade = () => chips.classList.toggle('more', chips.scrollWidth > chips.clientWidth + 1 && chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 2);
     chips.addEventListener('scroll', fade, { passive: true });
-    requestAnimationFrame(fade);
+    // portrait: chips that do not fit show their icons only (their names stay in aria-label and the toasts), so Risky,
+    // Smooth and the pattern sit in view instead of behind Undo and Done (H-ui 8); still too wide: the fade
+    const tight = () => { if (ui.landscape) return; chips.classList.remove('tight'); if (chips.scrollWidth > chips.clientWidth + 1) chips.classList.add('tight'); fade(); };
+    requestAnimationFrame(tight);
   }
   function showHint() { if (ui.tool) hint.textContent = ui.tool.hintText(); }
   /** Preview overlays of the active tool (rect and zone tools use C's 'preview' overlay). */
@@ -872,6 +877,8 @@ export function mountShell(root, api) {
   // ---- world gestures ------------------------------------------------------------------------------
   let pressAt = null, held = false;
   const input = new GestureInput(canvas, {
+    // Settings > Two-finger tap pauses (off by default: it can fire when a pinch starts)
+    twofingertap: () => { if (ruin.on) return; let on = false; try { on = !!(api.readSettings && api.readSettings().twoFingerPause); } catch (_) { on = false; } if (on) { speed.toggle(); loop.poke(); } },
     press: (p) => { pressAt = p; held = false; if (deep) body.classList.add('wgest'); },
     // the capsule locks while a world gesture owns a pointer (4.1)
     release: () => { if (deep) setTimeout(() => { if (!input.pts || !input.pts.size) body.classList.remove('wgest'); }, 0); },
@@ -979,7 +986,12 @@ export function mountShell(root, api) {
     isLand: () => ui.landscape,
     /** The view level (4.4) and its setter; levels: the level controls (null on a D = 1 map). */
     z: viewZ, setLevel: (z) => setZ(z, 'ctx'), get levels() { return levels; }, deep,
-    quit: (o) => { shell.destroy(); api.quit(o); },
+    // the save comes first: when it fails (storage full) the hold stays open and says so, so nothing is lost
+    quit: (o) => {
+      if (ruin.on || !api.saveNow) { shell.destroy(); api.quit(o); return; }
+      Promise.resolve().then(() => api.saveNow()).then(() => { shell.destroy(); api.quit({ ...(o || {}), saved: true }); },
+        (e) => toast.show($t('shell.quitSaveFailed', { why: e && e.message ? e.message : String(e) }), 'bad'));
+    },
     get prevColonist() { return ui.prevColonist; },
     openColony: (tab) => openColony(ctx, tab),
     openPeople: (o) => openPeople(ctx, o), openWorld: () => openWorld(ctx),
@@ -1152,6 +1164,10 @@ export function mountShell(root, api) {
   const guideT = setInterval(uiSecond, 1000);
   const onBackup = (e) => { const d = (e && e.detail) || {}; if (!d.id || d.id === s.id) prompts.showBackup(d); };
   window.addEventListener('ec2:backup', onBackup);
+  // storage alerts (slots.js STORAGE_ALERTS: full, limited, a save missing): the player text as a toast, once a minute per kind
+  const storageSeen = {};
+  const onStorage = (e) => { const d = (e && e.detail) || {}; const now = Date.now(); if (!d.text || now - (storageSeen[d.kind] || 0) < 60000) return; storageSeen[d.kind] = now; toast.show(d.text, d.kind === 'limited' ? '' : 'bad'); };
+  window.addEventListener('ec2:storage', onStorage);
 
   // drafted orders draw a line from each colonist to its target for 1.5 s (10.2)
   let orderLines = null;
@@ -1203,6 +1219,7 @@ export function mountShell(root, api) {
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }
       window.removeEventListener('ec2:backup', onBackup);
+      window.removeEventListener('ec2:storage', onStorage);
       window.removeEventListener('ec2:fallen', onFallen);
       ledger.el.remove(); prompts.el.remove(); intros.destroy();
       if (drawHook) { const k = BUS.draw.overlay.indexOf(drawHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); drawHook = null; }

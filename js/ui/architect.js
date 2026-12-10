@@ -41,13 +41,14 @@ const DEF_ICON = { wall: 'wall', door: 'door', f_planks: 'floor', f_flag: 'floor
   stage: 'banner', banner: 'banner', statue: 'relic', bigstatue: 'relic', tapestry: 'banner', infirmary: 'heart', surgery: 'heart', memorial: 'relic', observatory: 'eye', arena: 'sword',
   hut: 'house', longhouse: 'house', stonehouse: 'house', barracks: 'barracks', spiketrap: 'trap', deadfall: 'trap', emberpit: 'flame', ballista: 'tower', barricade: 'wall', alarmbell: 'alert', wardstone: 'relic',
   study: 'book', scriptorium: 'book', trainingyard: 'sword', quarry: 'quarry', woodyard: 'lumber', bellows: 'flame', headframe: 'pick', waterwheel: 'gear', hearthfire: 'flame' };
-const STAMP_ICON = { bedroom: 'bed', workshop: 'hammer', store: 'crate', plain: 'rooms', dorm: 'bed', dining: 'table', infirmary: 'heart', barracks: 'shield', kitchen: 'flame',
+const STAMP_ICON = { guestbunks: 'bed', bedroom: 'bed', workshop: 'hammer', store: 'crate', plain: 'rooms', dorm: 'bed', dining: 'table', infirmary: 'heart', barracks: 'shield', kitchen: 'flame',
   storeroom: 'crate', foodstore: 'food', cellar: 'crate', shrine: 'shrine' };
 export const defIcon = (d) => { const ic = DEF_ICON[d.id] || (hasFlag(d, 'wall') ? 'wall' : hasFlag(d, 'trap') ? 'skull' : d.kind === 'furniture' ? 'chair' : 'hammer'); return ic === 'trap' ? 'skull' : ic; };
 const STAMP_TEXT = {
   bedroom: $t('architect.wallsADoorFloor'), workshop: $t('architect.wallsADoorFloor2'), store: $t('architect.wallsADoorFloor3'), plain: $t('architect.wallsADoorAnd'),
   dining: $t('architect.tablesAndChairsFor'), kitchen: $t('architect.aCampfireToCook'), barracks: $t('architect.aBunkPer8'), storeroom: $t('architect.aStockpileAndShelves'), foodstore: $t('architect.aFoodStockpile'),
   infirmary: $t('architect.infirmaryBedsForThe'), cellar: 'Casks; best underground.', shrine: $t('architect.aShrineForFaith'),
+  guestbunks: $t('architect.guestBunks'), embassy: $t('architect.embassy'),
 };
 
 /** Defs on a Build tab, in data order (available in this build, never zones, designations or the Hearth). */

@@ -24,7 +24,8 @@
 //     fuelTicks(s, b), fuelCap(s, b)  burn left and the most it holds (FUEL.capDays)
 //     fuelDays(s, b)                burn left in game days (a float, for display)
 //     isBurning(s, b)               finished and (no fuel needed or fuel left)
-//     acceptsFuel(s, b, k)          item kind k can fuel b (b's own kind, or charcoal)
+//     acceptsFuel(s, b, k)          item kind k can fuel b (b's own kind, charcoal or coal)
+//     fuelKinds(b)                  kinds a refueller fetches, in order (own kind, then FUEL.fallback)
 //     needsRefuel(s, b)             below FUEL.refuelBelowDays (the giver's trigger, 8.4)
 //     fuelWanted(s, b, k?)          { k, n } units to fill it to the cap, or null
 //     addFuel(s, b, k, n)           puts up to n units in (never past the cap); returns the units used
@@ -43,8 +44,19 @@ export const FUEL = Object.freeze({
   refuelBelowDays: 2,   // haulers refuel below this (8.4)
   builtDays: 1,         // a newly finished light comes with one day of fuel
   startDays: 3,         // a new colony's Hearth
-  value: Object.freeze({ wood: 1, charcoal: 2 }), // units of the def's fuel kind per item
+  value: Object.freeze({ wood: 1, charcoal: 2, coal: 2 }), // units of the def's fuel kind per item
+  // F-sim (H-play 2): what a refueller fetches when the def's own kind (wood) has no reachable stack, in order.
+  // Wood stays first, so a hold with wood burns exactly what it did; coal is last (the smelters want it).
+  fallback: Object.freeze(['charcoal', 'coal']),
 });
+/** The kinds a refueller may fetch for b, in order: the def's own kind, then FUEL.fallback. */
+export function fuelKinds(b) {
+  const f = fuelSpec(b);
+  if (!f) return [];
+  const out = [f.k];
+  for (const k of FUEL.fallback) if (k !== f.k && ticksPerUnit(b, k) > 0) out.push(k);
+  return out;
+}
 
 let rulesOn = false;
 /** Turn the fuel rules on or off (installWorld({ fuel })). */

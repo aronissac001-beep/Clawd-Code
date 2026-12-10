@@ -31,7 +31,7 @@ export const DATA = {
     { id: 'grave', name: 'Grave', cat: 'utility', kind: 'construct', size: [1, 2], cost: { wood: 5 }, work: 60, band: 'camp', cap: 1, flags: ['grave'], art: 'skull', stage: '2',
       text: 'A buried colonist rests here and will not rise. Mourners visit.' },
     { id: 'burial', name: 'Burial zone', cat: 'utility', kind: 'zone', size: [1, 1], band: 'camp', flags: ['burial'], art: 'overlay.dump', stage: '2',
-      text: 'Graves are dug here, and the dead laid in it do not rise as Husks.' },
+      text: 'Graves are dug here, and the dead laid in it rest in peace.' },
     { id: 'sarcophagus', name: 'Sarcophagus', cat: 'utility', kind: 'furniture', size: [1, 2], band: 'hamlet', cap: 1, beauty: 3, flags: ['grave'], art: 'skull', stage: '2',
       text: 'A carved stone tomb: mourners take comfort from it.' },
     { id: 'bellows', name: 'Bellows', cat: 'utility', tags: ['forge'], kind: 'construct', size: [1, 1], cost: { wood: 20, leather: 6 }, work: 40, hp: 80, band: 'hamlet', tech: 'smithing', needs: ['nearForge'],

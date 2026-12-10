@@ -8,7 +8,7 @@
 // `?debug=1&scene=...` belongs to the renderer's debug scenes: the UI stays out of the way.
 // `?debug=1&demo=1` fills a new colony with the demo fixture (js/ui/demo.js).
 // `?debug=1&safe=t,r,b,l` emulates safe-area insets (layout.js).
-import { app, continueColony, saveNow, backupColony, skipBackup, moveToApp, pasteColonyFromSafari, importColonyFile, isStandalone, storageInfo, readSettings, writeSettings, colonyRoom } from '../main.js';
+import { app, continueColony, attachRealm, prepareBackup, backupFresh, saveNow, backupColony, skipBackup, moveToApp, pasteColonyFromSafari, importColonyFile, isStandalone, storageInfo, readSettings, writeSettings, colonyRoom } from '../main.js';
 import { listColonies, exportBlob, importBlob, listCards, listDistricts, readDawn, writeSlot, cardOf } from '../game/save/slots.js';
 import { saveBlob } from '../game/save/colonysave.js';
 import { resolveCity } from '../game/save/citystore.js';
@@ -16,7 +16,12 @@ import { districtOf } from '../game/city/record.js';
 import { cityTagOf } from '../game/city/outbox.js';
 import { liveCity, setLiveCity, resumeLive, beginSwitch, finishSwitch, commitCity } from '../game/city/switch.js';
 import { installSim, foundColony, FORTRESS_D } from '../game/core/setup.js';
-import { fortressRequested, ARRIVALS } from '../game/core/flags.js';
+import { fortressRequested, ARRIVALS, SCALE2, POLITY, ERAS2, CITYTYPE } from '../game/core/flags.js';
+import { ensureCity } from '../game/city/citytype.js';
+import { ensureTreasury } from '../game/colony/trade.js';
+import { ensureCodes } from '../game/city/laws.js';
+import { ensureReach } from '../game/people/mood.js';
+import { ensurePolity } from '../game/city/index.js';
 import { randomSeedText } from '../engine/rng.js';
 import { STAGE } from './stage.js';
 import { applyCommand } from '../game/core/commands.js';
@@ -56,8 +61,21 @@ function finishFound(s, opts) {
   // (people/forage.js); holds founded by the tools (foundColony) keep the old rules and their hashes
   if (opts.aid !== false) starterAid(s, { name: t('aid.field') });
   if (ARRIVALS) { s.st.v = 2; if (s.realm) s.realm.tv = 2; }   // C1.9: a new hold starts on the arrivals rules
+  newHoldRecords(s);
+  // 9.3 step 5: the world just founded in is the sim's record from the first tick (enter() reads it from the store otherwise)
+  if (opts.realm && s.realm && opts.realm.tables && (opts.realm.wid >>> 0) === (s.realm.wid >>> 0)) { if (!s.rt) s.rt = {}; s.rt.realm = opts.realm; }
   app.s = s; app.log = [];
   saveNow('new').catch(() => null);
+  return s;
+}
+
+/** The records every new hold keeps, as main.js newColony gives them (C2.10 scale rules, C3.8 polity, C4.7 treasury,
+ *  law codes and reach, C5.6 city): a hold founded from the title plays the same before and after a reload. */
+export function newHoldRecords(s) {
+  if (SCALE2) s.rules = 2;
+  if (POLITY) ensurePolity(s);
+  if (ERAS2) { ensureTreasury(s); if (POLITY) ensureCodes(s); ensureReach(s); }
+  if (CITYTYPE) ensureCity(s);
   return s;
 }
 
@@ -91,6 +109,7 @@ export function titleApi() {
 export async function enter(sOrPromise, opts = {}) {
   const s = await sOrPromise;
   if (!s) return;
+  await attachRealm(s);   // 9.3 step 5: founding, Continue and Go there all play on the world record
   app.s = s;
   unmountTitle();
   const titleRoot = document.getElementById('title');
@@ -103,13 +122,14 @@ export async function enter(sOrPromise, opts = {}) {
     saveNow: () => saveCity(),
     exportBlob: (id) => exportBlob(id),
     backupColony: (id) => backupColony(id),
+    prepareBackup: (id) => (backupFresh(id) ? Promise.resolve(app.backupFile) : prepareBackup(id)),
     skipBackup: () => skipBackup(),
     moveToApp: (id) => moveToApp(id),
     isStandalone: () => isStandalone(),
     storageInfo: () => storageInfo(),
     readSettings: () => readSettings(),
     writeSettings: (patch) => writeSettings(patch),
-    quit: (o) => { saveCity().catch(() => null).finally(() => { setLiveCity(null); showTitle(o && o.view); }); },
+    quit: (o) => { const go = () => { setLiveCity(null); showTitle(o && o.view); }; if (o && o.saved) go(); else saveCity().catch(() => null).finally(go); },
     goDistrict: (to) => goDistrict(to),
     liveCity: () => liveCity(),
   });

@@ -200,6 +200,14 @@ export function makeDeep(s, base) {
     // fed and rested (a prioritised job runs to its end: a hungry digger starved on seed 1)
     const fit = s.col.filter((c) => !c.hp.dead && !c.hp.down && !c.drafted && !c.breakState && c.need[0] > 5000 && c.need[1] > 4000 && !disabledWork(c).includes(MINE_W) && !(c.role && ['cook', 'grower', 'doctor'].includes(c.role[0]))).sort((a, b) => b.sk[MINING][0] - a.sk[MINING][0] || a.id - b.id);
     if (!fit.length) return [];
+    // (F-sim) the same voxel again with nobody digging means the last tap was refused (an open shaft tile, a flooded
+    // face): back off 1, 2, 4 ... 24 game hours on it (quick7 bot v4 sent 2,287 refused taps in 120 days)
+    const key = `${tg.x},${tg.y},${tg.z}`;
+    if (D3.lastDig === key) {
+      if (s.tick < (D3.digWait | 0)) return [];
+      D3.digTries = (D3.digTries | 0) + 1;
+      D3.digWait = s.tick + Math.min(24, 1 << Math.min(5, D3.digTries - 1)) * TICKS_PER_HOUR;
+    } else { D3.lastDig = key; D3.digTries = 0; D3.digWait = 0; }
     return [{ t: 'prioritise', colId: fit[0].id, target: tg, work: 'mine' }];
   }
   const OWN_BENCHES = ['mason', 'carpenter'];

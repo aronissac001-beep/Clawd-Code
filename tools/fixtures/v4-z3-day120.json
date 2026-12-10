@@ -229,10 +229,10 @@
  },
  "ms": 768828,
  "rebaselined": {
-  "commit": "f4a70a4",
+  "commit": "fa8c0e8",
   "dirty": true,
-  "date": "2026-12-07",
-  "note": "C8.8: POWER on (a trader's stock rolls from the opened item rows)",
+  "date": "2026-12-10",
+  "note": "v0.6.1 bug hunt: frost bites only living limbs (health.js)",
   "hour": {
    "tick": 1732200,
    "hash": "2abfc7bd8a4ce04f",
@@ -367,11 +367,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "58eb2fe0b6fa58d6"
+   "hash": "24d0dc3410a3f692"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "c4a8996e961e1184"
+   "hash": "4dd9abe579ab4afb"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

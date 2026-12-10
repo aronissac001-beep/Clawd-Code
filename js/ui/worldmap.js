@@ -101,7 +101,7 @@ export function createWorldMap(host, realm, opts = {}) {
   const live = h('div.ec-wmap-live', { 'aria-live': 'polite', style: { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' } });
   const hint = h('div.ec-wmap-hint', { hidden: true, style: { position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', borderRadius: 'var(--r-pill, 22px)', background: 'var(--glass, rgba(34,27,30,0.9))', border: '1px solid var(--line-soft, rgba(201,151,62,0.32))', color: 'var(--text, #f6ead2)', fontSize: 'var(--fs-1, 14px)', pointerEvents: 'none', whiteSpace: 'nowrap' } }, tx('worldmap.hint.loupe'));
   const zoomBox = h('div.ec-wmap-zoom', { style: { position: 'absolute', left: '8px', bottom: '8px', display: 'flex', gap: '6px' } });
-  const zbtn = (act, text, label, fn) => onTap(h('button.ec-ibtn.ec-wmap-zb', { type: 'button', 'data-act': act, 'aria-label': label, style: { fontSize: 'var(--fs-3, 16px)', fontWeight: '650', width: act === 'wm-fit' ? '56px' : '44px' } }, text), fn);
+  const zbtn = (act, text, label, fn) => onTap(h('button.ec-ibtn.ec-wmap-zb', { type: 'button', 'data-act': act, 'aria-label': label, style: { fontSize: 'var(--fs-3, 16px)', fontWeight: '650', width: act === 'wm-fit' ? '56px' : '44px', background: 'var(--panel, #2a2124)', opacity: '1' } }, text), fn);   // opaque: map markers never show through (H-play 9)
   zoomBox.append(
     zbtn('wm-out', '-', tx('worldmap.zoomOut'), () => api.zoomOut()),
     zbtn('wm-fit', tx('worldmap.fit'), tx('worldmap.fitLabel'), () => api.fit()),

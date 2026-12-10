@@ -70,3 +70,17 @@ test('quick-save is promoted on the next launch when newer; quota errors raise t
   slots.setBackends({ localStorage: tiny }); slots.onStorageAlert((k) => alerts.push(k));
   assert.equal(slots.quickSave(s), false); assert.deepEqual(alerts, ['quota']);
 });
+
+test('F-sim (H-sys 5): a quick-save with no slot and no card is promoted with its own name and people', async () => {
+  const ls = fakeStorage();
+  slots.setBackends({ localStorage: ls });
+  const s = busyColony();
+  s.id = 'QUICK-ONLY'; s.tick = 4000;
+  assert.equal(slots.quickSave(s), true);
+  assert.equal(await slots.promoteQuick(), 'QUICK-ONLY');
+  const card = slots.listCards().find((c) => c.id === 'QUICK-ONLY');
+  assert.ok(card);
+  assert.equal(card.name, 'Ashholm');
+  assert.equal(card.pop, 1);
+  await slots.deleteColony('QUICK-ONLY');
+});

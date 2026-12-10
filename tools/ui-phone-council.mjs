@@ -154,7 +154,8 @@ async function runVp(browser, srv, which, vp) {
   let tv = 0;
   if (await tapSel(page, '[data-act=cou-sub-laws]')) tv++;
   await screen('laws');
-  const want = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-act=cou-opt]')].find((x) => x.dataset.law !== 'rule'); if (!b) return null; b.dataset.couTarget = '1'; return { law: b.dataset.law, opt: b.dataset.opt }; });
+  // a law open to change: a title-founded hold keeps the law-codes rule (Order and Labour wait for Law codes), as main.js newColony
+  const want = await page.evaluate(async () => { const L = await import('/js/game/city/laws.js'); const s = window.__ec.state; const b = [...document.querySelectorAll('[data-act=cou-opt]')].find((x) => x.dataset.law !== 'rule' && !L.lawLocked(s, x.dataset.law)); if (!b) return null; b.dataset.couTarget = '1'; return { law: b.dataset.law, opt: b.dataset.opt }; });
   const op = want ? await tapSel(page, '[data-cou-target="1"]') : null;
   if (op) tv++;
   const tally = await page.evaluate(() => { const f = document.querySelector('.ec-sheet:not([hidden]) [data-row=cou-tally]'); return f ? f.textContent.slice(0, 200) : null; });
