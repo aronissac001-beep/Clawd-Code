@@ -45,16 +45,8 @@ import { weatherV2, forecast, weatherKind, weatherHoursLeft, WEATHER_NAMES } fro
 // t-keys: ov.* sky.* letter.*
 /** A string row with its {name} vars filled (strings-en.js rows, 'overlays.js' group). */
 export const say = (key, v) => t(key, v);
-/** A row, or (until G's strings-en.js row lands) the given English with its {name} vars filled. */
-const sayOr = (key, v, fb) => (has(key) ? t(key, v) : String(fb).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] !== undefined ? String(v[k]) : m)));
-/** C4.6b Reach words (fallbacks for the strings-en.js rows asked of G). */
-const REACH_WORDS = Object.freeze({ 'ov.name.power': 'Power', 'ov.c.power.1': 'Not linked', 'ov.c.power.2': 'Light load',
-  'ov.c.power.3': 'Near full', 'ov.c.power.4': 'Overloaded', 'ov.c.power.5': 'No drive',
-  'ov.sum.power': 'Drive networks on {lv}: {n}. They make {m} and use {u}; {o} overloaded.',
-  'ov.sum.power.none': 'No drive network on {lv}: join a wheel to a hammer, mill or saw with axles.', 'ov.name.reach': 'Reach', 'ov.c.reach.1': 'Nothing near', 'ov.c.reach.2': 'One of three',
-  'ov.c.reach.3': 'Two of three', 'ov.c.reach.4': 'Well, shrine, watch', 'ov.sum.reach': 'Rooms on {lv}: {a} have a well, a shrine and a watch near; {b} lack one or more.',
-  'ov.sum.reach.none': 'No rooms on {lv} yet: wall a space in to make one.' });
-const word = (key, v) => (REACH_WORDS[key] !== undefined ? sayOr(key, v, REACH_WORDS[key]) : say(key, v));
+/** The overlay words: every row is in strings-en.js now (C10.3 folded the C4.6b/C8 fallbacks in). */
+const word = (key, v) => say(key, v);
 /** The picker icon of an overlay (Reach borrows the Rooms icon until D draws 'ov.reach'). */
 const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'gear' : 'ov.' + k);
 

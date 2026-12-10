@@ -23,28 +23,34 @@ import { foundDistrict, districtPartyRefusal, PARTY_MIN, PARTY_MAX } from '../ga
 import { liveCity, setLiveCity, onTravel } from '../game/city/switch.js';
 import { districtsAllowed, cityAdults, scaleRows } from '../game/city/scale.js';
 import { rebuildStock } from '../game/work/items.js';
+import { t as $t } from './strings.js';
 
 const F = Object.freeze;
-export const DISTRICTS_TEXT = F({
-  title: 'Districts', tab: 'Districts', found: 'Found a district', foundMore: '+ Found a district...',
-  intro: 'A city is up to six neighbouring regions. Only the district you are in lives in full; the others keep their books.',
-  here: '(here)', people: (n) => `${n} ${n === 1 ? 'person' : 'people'}`, alerts: (n) => `${n} on the road to it`,
-  goThere: 'Go there', stronghold: 'stronghold',
-  notYet: (need, have) => `The city can found a new district at Town: ${need} adults. It has ${have}.`,
-  full: 'The city has as many districts as its size allows.',
-  region: 'Where', party: 'Who goes', goods: 'What they take', size: 'Hold size', role: 'What it is',
-  roleDistrict: 'District', roleStronghold: 'Stronghold',
-  partyCount: (n) => `${n} chosen (${PARTY_MIN} to ${PARTY_MAX})`,
-  noRegion: 'No open land shares a side with the city. Land where people live cannot be taken.',
-  go: 'Found the district', founding: 'Founding...', founded: (name) => `${name} is founded.`,
-  sizes: { standard: 'Standard', large: 'Large', huge: 'Huge' },
-  dirs: { e: 'East', w: 'West', n: 'North', s: 'South' },
-  kinds: { pass: 'a pass', ford: 'a ford', bridge: 'a bridge', crossing: 'a road crossing' },
-  ward: 'Ward', keep: 'Keep',
-  ruin: 'a ruin', of: (dir, name) => `${dir} of ${name}`,
-  travelTo: (name, days) => `To ${name}: ${days} ${days === 1 ? 'day' : 'days'} by road`,
-  since: 'Since you left:', nothing: 'Nothing of note.',
-  ledger: { founded: 'founded', sent: 'goods sent', moved: 'someone moved', live: 'you were here', left: 'you left' },
+// Every word comes from strings-en.js ('district.*'); getters read the table when the UI draws, not at import (C10.3).
+const gets = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { get: v, enumerable: true }]));
+const g = (o, base = {}) => F(Object.defineProperties(base, gets(o)));
+export const DISTRICTS_TEXT = g({
+  title: () => $t('district.title'), tab: () => $t('district.tab'), found: () => $t('district.found'), foundMore: () => $t('district.foundMore'),
+  intro: () => $t('district.intro'), here: () => $t('district.here'), goThere: () => $t('district.goThere'), stronghold: () => $t('district.stronghold'),
+  full: () => $t('district.full'), region: () => $t('district.region'), party: () => $t('district.party'), goods: () => $t('district.goods'),
+  size: () => $t('district.size'), role: () => $t('district.role'), roleDistrict: () => $t('district.roleDistrict'),
+  roleStronghold: () => $t('district.roleStronghold'), noRegion: () => $t('district.noRegion'), go: () => $t('district.go'),
+  founding: () => $t('district.founding'), ward: () => $t('district.ward'), keep: () => $t('district.keep'), ruin: () => $t('district.ruin'),
+  since: () => $t('district.since'), nothing: () => $t('district.nothing'),
+}, {
+  people: (n) => $t('district.people', { n }), alerts: (n) => $t('district.alerts', { n }),
+  notYet: (need, have) => $t('district.notYet', { need, have }),
+  partyCount: (n) => $t('district.partyCount', { n, min: PARTY_MIN, max: PARTY_MAX }),
+  founded: (name) => $t('district.founded', { name }),
+  of: (dir, name) => $t('district.of', { dir, name }),
+  travelTo: (name, days) => $t('district.travelTo', { name, n: days }),
+  netDay: (item, n) => $t('district.netDay', { item, n: (n > 0 ? '+' : '') + n }),
+  goodOf: (item, n, max) => $t('district.goodOf', { item, n, max }),
+  less10: (item) => $t('district.less10', { item }), more10: (item) => $t('district.more10', { item }),
+  sizes: g({ standard: () => $t('district.sizes.standard'), large: () => $t('district.sizes.large'), huge: () => $t('district.sizes.huge') }),
+  dirs: g({ e: () => $t('district.dirs.e'), w: () => $t('district.dirs.w'), n: () => $t('district.dirs.n'), s: () => $t('district.dirs.s') }),
+  kinds: g({ pass: () => $t('district.kinds.pass'), ford: () => $t('district.kinds.ford'), bridge: () => $t('district.kinds.bridge'), crossing: () => $t('district.kinds.crossing') }),
+  ledger: g({ founded: () => $t('district.ledger.founded'), sent: () => $t('district.ledger.sent'), moved: () => $t('district.ledger.moved'), live: () => $t('district.ledger.live'), left: () => $t('district.ledger.left') }),
 });
 const T = DISTRICTS_TEXT;
 const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
@@ -95,7 +101,7 @@ export function districtsPane(el, ctx) {
       h('b', { text: r.name + (r.here ? ' ' + T.here : ''), style: { flex: '1 1 auto', minWidth: '0', overflowWrap: 'anywhere', fontSize: '16px' } }),
       ...(r.role === 'stronghold' ? [h('span', { text: T.stronghold, style: { flex: 'none', fontSize: '14px', fontWeight: '700', color: 'var(--brass, #c9973e)' } })] : []),
       h('span.ec-row-s', { text: T.people(r.pop), style: { flex: 'none', fontSize: '15px' } })));
-    if (r.net.length) item.append(line(r.net.map(([k, n]) => `${itemName(k)} ${n > 0 ? '+' : ''}${n}/day`).join('   '), { 'data-row': 'district-net' }));
+    if (r.net.length) item.append(line(r.net.map(([k, n]) => T.netDay(itemName(k), n)).join('   '), { 'data-row': 'district-net' }));
     if (r.alerts) item.append(line(T.alerts(r.alerts), { 'data-row': 'district-alert', style: { margin: '2px 0', fontSize: '15px', fontWeight: '700' } }));
     if (!r.here) item.append(h('div', { style: { display: 'flex', gap: '8px' } }, btn(T.goThere, 'district-go', () => goThere(ctx, r.id), { data: { 'data-district': String(r.id) } })));
     box.append(item);
@@ -189,9 +195,9 @@ function foundView(el, ctx) {
       const n = Math.min(mem.goods[k] | 0, stock[k]);
       const step = (d) => { mem.goods[k] = Math.max(0, Math.min(stock[k], n + d)); again(ctx); };
       box.append(h('div.ec-row', { 'data-row': 'found-good', 'data-kind': k, style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '48px' } },
-        h('span', { text: `${itemName(k)}: ${n} of ${stock[k]}`, style: { flex: '1 1 auto', minWidth: '0', fontSize: '15px', overflowWrap: 'anywhere' } }),
-        btn('-10', 'found-less', () => step(-10), { data: { 'data-kind': k, 'aria-label': `10 less ${itemName(k)}` } }),
-        btn('+10', 'found-more', () => step(10), { data: { 'data-kind': k, 'aria-label': `10 more ${itemName(k)}` } })));
+        h('span', { text: T.goodOf(itemName(k), n, stock[k]), style: { flex: '1 1 auto', minWidth: '0', fontSize: '15px', overflowWrap: 'anywhere' } }),
+        btn('-10', 'found-less', () => step(-10), { data: { 'data-kind': k, 'aria-label': T.less10(itemName(k)) } }),
+        btn('+10', 'found-more', () => step(10), { data: { 'data-kind': k, 'aria-label': T.more10(itemName(k)) } })));
     }
   }
   // the hold size

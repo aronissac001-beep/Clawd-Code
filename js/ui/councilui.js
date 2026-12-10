@@ -175,7 +175,7 @@ function openCircle(ctx, cid) {
 function canQuellWhy(s, cid) {
   // unrestView(s).quell answers for the angriest circle only; the rule for any circle is the same check
   const c = circleById(s, cid);
-  if (!c) return 'no such circle';
+  if (!c) return t('council.noCircle');
   if (c.fam === 'watch') return t('council.quellWatch');
   const anySoldier = !!holderOf(s, 'marshal') || s.col.some((x) => alive(x) && (x.soldier || (x.squad !== null && x.squad !== undefined)));
   return anySoldier ? null : t('council.noWatch');

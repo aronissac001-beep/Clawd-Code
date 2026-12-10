@@ -1,4 +1,4 @@
-// Send a squad (owner I; EMBERCROWN-CITY.md 7.6, 9.1, 9.8; step C6.7). ui-raw: file - the C6.7 English rows (EXPED_TEXT)
+// Send a squad (owner I; EMBERCROWN-CITY.md 7.6, 9.1, 9.8; step C6.7).
 // wait for their move into strings-en.js as exped.* (a request in the C6.7 report); no t() here until then.
 // From a war row in World > Pacts, or a site on World > Map: one push screen, "Send a squad". The target (a site of the
 // civ, the nearest in reach when only the civ is named) with its travel days and how long the squad is gone; the five
@@ -20,26 +20,23 @@ import { travelDays } from '../game/realm/query.js';
 import { planExpedition, expRec, EXPED } from '../game/colony/expeditions.js';
 import { squadList } from '../game/people/draft.js';
 import { civName } from '../data/text/realm.js';
+import { t as $t } from './strings.js';
 
 const F = Object.freeze;
-export const EXPED_TEXT = F({
-  title: 'Send a squad',
-  target: (place, civ, days, gone) => `${place}${civ ? ', ' + civ : ''}: ${days} ${days === 1 ? 'day' : 'days'} away; the squad is gone about ${gone} days.`,
-  noTarget: 'No site of theirs is in reach of a squad.',
-  mission: 'Mission',
-  squads: 'Squad',
-  pickFirst: 'Pick a mission first.',
-  noSquads: 'The hold has no squads. Make one in People > Squads, then send it.',
-  squadRow: (name, n) => `${name}: ${n} ${n === 1 ? 'soldier' : 'soldiers'}`,
-  send: 'Send',
-  sent: (name, place) => `${name} leaves for ${place}.`,
-  supplies: 'Each soldier carries a ration a travel day from stock; without them the squad fights weaker.',
-  away: 'While away, the squad is not at home to defend it.',
-  band: F({ rout: 'Broken', loss: 'Beaten back', win: 'Won', triumph: 'Triumph' }),
-  note: (kind, place, band) => `${kind} to ${place}: ${band}.`,
-  home: (n) => `${n} came home.`,
-  aBeast: 'a great beast',
-  somewhere: 'a far place',
+// Every word comes from strings-en.js ('exped.*'); getters read the table when the UI draws, not at import (C10.3).
+const gets = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { get: v, enumerable: true }]));
+const g = (o, base = {}) => F(Object.defineProperties(base, gets(o)));
+export const EXPED_TEXT = g({
+  title: () => $t('exped.title'), noTarget: () => $t('exped.noTarget'), mission: () => $t('exped.mission'), squads: () => $t('exped.squads'),
+  pickFirst: () => $t('exped.pickFirst'), noSquads: () => $t('exped.noSquads'), send: () => $t('exped.send'),
+  supplies: () => $t('exped.supplies'), away: () => $t('exped.away'), aBeast: () => $t('exped.aBeast'), somewhere: () => $t('exped.somewhere'),
+}, {
+  target: (place, civ, days, gone) => (civ ? $t('exped.targetCiv', { place, civ, n: days, gone }) : $t('exped.target', { place, n: days, gone })),
+  squadRow: (name, n) => $t('exped.squadRow', { name, n }),
+  sent: (name, place) => $t('exped.sent', { name, place }),
+  band: g({ rout: () => $t('exped.band.rout'), loss: () => $t('exped.band.loss'), win: () => $t('exped.band.win'), triumph: () => $t('exped.band.triumph') }),
+  note: (kind, place, band) => $t('exped.note', { kind, place, band }),
+  home: (n) => $t('exped.home', { n }),
 });
 const X = EXPED_TEXT;
 const mem = { kind: null, key: null };
