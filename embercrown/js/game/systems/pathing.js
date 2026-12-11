@@ -452,7 +452,7 @@ export function movementSystem(s) {
 /** Drowning (R3 Z4): one tick of a colonist's time in deep water (see the header). */
 export function drownStep(s, c) {
   const hp = c.hp;
-  if (hp.dead || canSwim(c) || !deepWater(s, tileOfMover(c))) { if (hp.drown !== undefined) delete hp.drown; return; }
+  if (hp.dead || !deepWater(s, tileOfMover(c)) || canSwim(c)) { if (hp.drown !== undefined) delete hp.drown; return; }   // PERF: the cheap voxel test first (both pure)
   const t = (hp.drown | 0) + 1;
   hp.drown = t;
   if (t >= DROWN.grace && (t - DROWN.grace) % DROWN.every === 0) damage(s, c, DROWN.part, DROWN.kind, DROWN.dmg);

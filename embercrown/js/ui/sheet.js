@@ -142,6 +142,11 @@ export function createSheets(el, hooks = {}) {
       cur.build(bodyEl, cur.tab);
       st.scrollLeft = sx;
       if (!keep) { const on = st.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+      // UIART: a strip with tabs past an edge fades on that edge (both when scrolled to the middle), so the hidden
+      // tabs (Threats, Tavern, Council, Character on the Hold sheet) read as more to swipe to
+      const more = () => { const over = st.scrollWidth > st.clientWidth + 2; st.dataset.more = !over ? 'none' : (st.scrollLeft > 2 ? 'l' : '') + (st.scrollLeft + st.clientWidth < st.scrollWidth - 2 ? 'r' : '') || 'none'; };
+      st.addEventListener('scroll', more, { passive: true });
+      more(); requestAnimationFrame(more);
     } else { el.append(bodyEl); cur.build(bodyEl, null); }
     bodyEl.scrollTop = sy;
     applyDetent();

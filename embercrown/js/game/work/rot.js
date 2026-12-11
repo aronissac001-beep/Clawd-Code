@@ -12,6 +12,11 @@ import { def, structDef } from '../core/content.js';
 import { tempAt } from '../world/terrain.js';
 import { worldStage2 } from '../world/worldrec.js';
 import { destroy, storeBldAt } from './items.js';
+import { ROOF, PLANE } from '../core/grid.js';
+import { skyZAt } from '../world/vertical.js';
+
+/** Under a roof: a built roof on the tile, or the sky does not reach it (rock or a floor above, D > 1). */
+export function underRoof(s, i) { return s.L.roof[i] !== ROOF.OPEN || ((i / PLANE) | 0) < skyZAt(s, i); }
 
 export const ROT = Object.freeze({ every: 600 });
 let rotOn = true;
@@ -35,7 +40,13 @@ export function rotSystem(s) {
     if (!it) continue;
     const life = shelfTicks(it.k);
     if (!life) continue;
-    const p = rotPct(s, idx(it.x, it.y, it.z | 0));
+    const i = idx(it.x, it.y, it.z | 0);
+    let p = rotPct(s, i);
+    if (!p) continue;
+    // v0.7.1: a kind with roofRotPct (the Founding stores) rots at that percent of the rate under a roof; only such kinds
+    // read the roof, so every other stack ages exactly as before
+    const rr = def('item', it.k).roofRotPct;
+    if (rr !== undefined && underRoof(s, i)) p = Math.floor((p * rr) / 100);
     if (!p) continue;
     it.age += Math.floor((ROT.every * p) / 100);
     if (it.age >= life) spoil.push(it.id);

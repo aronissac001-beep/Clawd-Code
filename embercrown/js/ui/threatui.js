@@ -140,7 +140,8 @@ export const endText = (v) => (!tagOf(v) || HOLLOWISH.has(tagOf(v)) ? $t('threat
 export function omenLetter(ctx, v, opts = {}) {
   const s = ctx.s;
   const first = opts.first !== undefined ? opts.first : firstOmen(s);
-  ctx.openSheet($t('threatui.omen', { v1: nemesisOf(s, v) ? fullName(nemesisOf(s, v)) : v.name }), (el) => {
+  // (no omens since C1.7: the sheet is titled by the threat's own name, the old 'Omen: ...' string is retired)
+  ctx.openSheet(nemesisOf(s, v) ? fullName(nemesisOf(s, v)) : v.name, (el) => {
     el.classList.add('ec-letter');
     el.append(h('div.ec-letter-ic', { html: icon('omen') }), h('p.ec-letter-t', { text: omenText(s, v) }));
     const facts = h('div.ec-facts');

@@ -10,7 +10,8 @@
 // the ARRIVALS flag is on (C1.9; request to L/gen.js); until then every new world is gv 1 as before.
 // PEOPLES3: `latest` 3 is history v2 plus the five new peoples' civs (civkinds.js ROSTER3 and the '*' pick over every
 // HISTORY_PEOPLES key); a gv 2 record keeps ROSTER and the four old peoples, so it regenerates CRC-identical.
-export const REALM_GEN = Object.freeze({ version: 1, latest: 3 });
+// v0.7.1: `latest` 4 is history v3 plus the three older founding peoples' civs (civkinds.js ROSTER4).
+export const REALM_GEN = Object.freeze({ version: 1, latest: 4 });
 
 /** World sizes (1.5): regions per side. */
 export const SIZES = Object.freeze({ small: 48, standard: 64, large: 96 });

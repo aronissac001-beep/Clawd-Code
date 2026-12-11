@@ -83,7 +83,7 @@
 // Real-time stamps (savedAt, lastPlayed) are fine here: saving never changes sim state (11.4).
 
 import { openDb, idbAvailable, idbGet, idbKeys, idbPutMany, idbDelete } from './idb.js';
-import { readAnyHeader as readHeader, headerBytesOf, blobToText, textToBlob, encodeBlobSync, crc32, COMP, toBase64, fromBase64, blobKind, decodeAny, unframePayload3, framePayload3, encodeBlob, FLAG_PRISTINE, FLAG_REALM, FLAG_CITY, LAYERS3 } from './codec.js';
+import { readAnyHeader as readHeader, headerBytesOf, blobToText, textToBlob, encodeBlobSync, crc32, COMP, toBase64, fromBase64, blobKind, decodeAny, unframePayload3, framePayload3, encodeBlob, FLAG_PRISTINE, FLAG_REALM, FLAG_CITY, LAYERS3, QUICK_COMP } from './codec.js';
 import { encodeCity, decodeCity, readCityHeader, isCityBytes, cityPut, putCityLocal, readCityBytes, writeCity, deleteCity, encodeBundle, decodeBundle, freeCityId, CITY_TEXT } from './citystore.js';
 import { readRealmBytes, writeRealm, realmStored, embeddedRealmOf, noteHold, dropHold, forgetRealms, isWorldKey } from './realmstore.js';
 import { readRecordHeader, decodeRecord, recordFits } from '../realm/record.js';
@@ -367,6 +367,8 @@ export async function readDawn(colonyId) {
  * Synchronous emergency save on pagehide / hidden (LZ + base64 into ec2.quick). C2.6 (EMBERCROWN-CITY.md 3.3 #7):
  * nothing on this path awaits (Safari may suspend a hidden page before a CompressionStream resolves), so it uses the
  * synchronous LZ coder of save/lz.js; an RLE quick-save of an older build still promotes (codec.js reads both).
+ * v0.8 (PERF): written with QUICK_COMP (LZH: the LZ parse with Huffman-coded streams, about a third smaller); LZ and RLE
+ * quick-saves of older builds still promote.
  */
 export function quickSave(s) {
   const l = ls(); if (!l) return false;
@@ -374,7 +376,7 @@ export function quickSave(s) {
     // a deep colony whose world record the store has not confirmed yet carries it (founding, then a swipe-kill)
     const embed = isDeep(s) && !pristineStored(s.id, pristineOf(s));
     const { header, payload } = snapshot(s, { embed });
-    const text = blobToText(encodeBlobSync(header, payload, COMP.LZ));
+    const text = blobToText(encodeBlobSync(header, payload, QUICK_COMP));
     l.setItem(KEY_QUICK, JSON.stringify({ colonyId: s.id, tick: s.tick, savedAt: now(), text }));
     return true;
   } catch (e) {

@@ -216,7 +216,20 @@ export function drawColonist(p, anc, look, frame, tool = '', prof = '', role = 0
   }
   if (has('quills')) { const q = QUILL[(L.hairC | 0) % QUILL.length]; for (let k = 0; k < th + 1; k += 2) { p.px(tx - 1, ty + k, q[0]); p.px(tx - 2, ty + k - 1, q[0]); if (!(k & 2)) p.px(tx - 3, ty + k - 2, q[1]); } }
   // a tail behind (rig part 'tail')
-  if (has('tail')) { p.line(tx - 1, ty + th - 1, tx - 3, ty + th + 1, sk[0]); p.px(tx - 4, ty + th + 2, sk[1]); }
+  // (it was a one-pixel line, a thin stick behind the legs): the Ostrel carry a feather plume in their crest colours,
+  // fanned back from the hips; the Rillkin a thick tail tapering to the ground
+  if (has('tail')) {
+    const b = ty + th;
+    if (a === 'ostrel') {
+      const c = CREST[(L.hairC | 0) % CREST.length], lift = breath ? 1 : 0;
+      p.rect(tx - 2, b - 3, 2, 3, c[0]);
+      p.hl(tx - 4, b - 4 - lift, 3, c[1]); p.hl(tx - 5, b - 3 - lift, 3, c[0]); p.hl(tx - 5, b - 2, 3, c[1]); p.hl(tx - 4, b - 1, 2, c[0]);
+      p.px(tx - 6, b - 3 - lift, c[1]); p.px(tx - 3, b - 2, P.ink);
+    } else {
+      p.rect(tx - 2, b - 2, 2, 3, sk[0]); p.px(tx - 2, b - 2, sk[1]);
+      p.rect(tx - 4, b, 2, 2, sk[0]); p.px(tx - 4, b, sk[1]); p.px(tx - 5, Math.min(20, b + 1), sk[1]);
+    }
+  }
   // legs and boots (rows legTop..19, boots on row 20)
   const leg = (x, c) => { p.rect(x, legTop, 2, G.legH, c); p.rect(x, 20, 2, 1, hoof ? P.ink : P.umber0); if (hoof) p.px(x + 1, 20, P.night); };
   if (sit) { // seated on the ground, legs forward along rows 19-20

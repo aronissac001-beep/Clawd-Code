@@ -3,7 +3,8 @@
 //   EC2 blob = MAGIC 'EC2\0' | u16 formatVersion | u16 stateVersion | u16 w | u16 h | u32 tick
 //              | u32 crc32(payload) | u8 compression | payload          (little-endian; header 21 bytes)
 //   compression: 0 none (tests), 1 deflate-raw (CompressionStream), 2 RLE (sync fallback; the quick-save before C2.6),
-//                3 LZ (save/lz.js: the synchronous pagehide quick-save from C2.6; EMBERCROWN-CITY.md 3.3 #7)
+//                3 LZ (save/lz.js: the synchronous pagehide quick-save from C2.6; EMBERCROWN-CITY.md 3.3 #7),
+//                4 LZH (save/lz.js lzhEncode: LZ with Huffman-coded streams; the quick-save from v0.8, about a third smaller)
 //   payload  = compress( LAYERS | ENTITIES | RUNTIME )
 //   LAYERS   = per layer in grid.LAYERS order: u8 layerId, u8 encoding (0 raw, 1 bitset), u32 byteLength, bytes
 //   ENTITIES = u32 length + UTF-8 JSON
@@ -14,14 +15,16 @@
 // This file only frames bytes; colonysave.js decides what goes into ENTITIES and RUNTIME.
 
 import { LAYERS } from '../core/grid.js';
-import { lzEncode, lzDecode } from './lz.js';
+import { lzEncode, lzDecode, lzhEncode, lzhDecode } from './lz.js';
 
 export const MAGIC = [0x45, 0x43, 0x32, 0x00];
 export const FORMAT_VERSION = 2;   // 2: binary RUNTIME, entity field lists, flat item stacks (Stage 1a)
 export const HEADER_BYTES = 21;
-export const COMP = Object.freeze({ NONE: 0, DEFLATE: 1, RLE: 2, LZ: 3 });
+export const COMP = Object.freeze({ NONE: 0, DEFLATE: 1, RLE: 2, LZ: 3, LZH: 4 });
+/** The coder of the synchronous pagehide quick-save (slots.js quickSave). */
+export const QUICK_COMP = COMP.LZH;
 /** The synchronous coders: compression id -> [encode, decode] (deflate is async and not here). */
-const SYNC = { [COMP.NONE]: [(b) => b, (b) => b.slice()], [COMP.RLE]: [rleEncode, (b) => rleDecode(b)], [COMP.LZ]: [lzEncode, lzDecode] };
+const SYNC = { [COMP.NONE]: [(b) => b, (b) => b.slice()], [COMP.RLE]: [rleEncode, (b) => rleDecode(b)], [COMP.LZ]: [lzEncode, lzDecode], [COMP.LZH]: [lzhEncode, lzhDecode] };
 function syncCoder(comp, k) {
   if (comp === COMP.DEFLATE) throw new Error('deflate is async');
   const c = SYNC[comp];

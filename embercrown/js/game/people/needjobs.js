@@ -87,7 +87,10 @@ export function foodFor(s, col) {
     for (const k of MINERAL_FOOD) { const cs = itemCandidates(s, { k, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i)); if (cs.length) return cs[0]; }
     return null;
   }
-  for (const cat of ['meals', 'rawfood']) {
+  // v0.7.1: preserved food (rations, smoked meat, cheese, jerky, the Founding stores) is eaten too, after meals and
+  // raw food: before, nobody ate it and a band starved beside sacks of it. Last in the order, so a hold with meals or
+  // raw food in reach eats exactly as before.
+  for (const cat of ['meals', 'rawfood', 'preserved']) {
     const cs = itemCandidates(s, { cat, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i));
     for (const it of cs) if (nutrOf(it.k) > 0) return it;
   }
