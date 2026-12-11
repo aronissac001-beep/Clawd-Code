@@ -88,7 +88,7 @@ function planAt(s, o) {
   plan.inner = inner;
   if (o.door && !doorSpotOk(q, o.door.x, o.door.y)) { plan.why = 'the door must be on a side of the room'; return plan; }
   let doorAt = stampDoor(s, q, o.door || null), sideWhy = null;
-  // v0.5.0.2: a door side ('auto' resolves here, on the plan's level, to the side facing the Hearth or a path)
+  // v0.5.0.2: a door side ('auto' resolves here, on the plan's level, to the side facing the hold centre or a path)
   const side = !o.door && o.doorSide ? (o.doorSide === 'auto' ? autoDoorSide(s, q) : o.doorSide) : null;
   plan.side = side;
   if (side) { const sdr = sideDoor(s, q, side); doorAt = [sdr.x, sdr.y]; sideWhy = sdr.why; }

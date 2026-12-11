@@ -40,8 +40,8 @@ export const ui = { shell: null, title: null, demo: null, params: null };
 
 /**
  * The sim for the stage the UI offers (stage.js). main.js's ensureSim still installs Stage 1a (owner
- * A); until it installs STAGE itself, the UI founds Stage 1b colonies here (the Hearth needs its
- * start fuel at founding) and re-installs STAGE after main.js loads one. installSim is idempotent.
+ * A); until it installs STAGE itself, the UI founds Stage 1b colonies here and re-installs STAGE after
+ * main.js loads one. installSim is idempotent.
  */
 export function useStage() { return installSim({ stage: STAGE }); }
 /** Title > New colony at the UI's stage: deterministic in the seed, saved at once. */
@@ -57,9 +57,9 @@ export function foundNew(seed = randomSeedText(), opts = {}) {
   return finishFound(foundColony(foundOpts), opts);
 }
 function finishFound(s, opts) {
-  // STARVE: a hold founded from the title forages when its stores run low and starts with a field by the Hearth
-  // (people/forage.js); holds founded by the tools (foundColony) keep the old rules and their hashes
-  if (opts.aid !== false) starterAid(s, { name: t('aid.field') });
+  // STARVE: a hold founded from the title forages when its stores run low and starts with the watch's spears and
+  // provisions, never a field (v0.6.2; people/forage.js); holds founded by the tools (foundColony) keep their hashes
+  if (opts.aid !== false) starterAid(s);
   if (ARRIVALS) { s.st.v = 2; if (s.realm) s.realm.tv = 2; }   // C1.9: a new hold starts on the arrivals rules
   newHoldRecords(s);
   // 9.3 step 5: the world just founded in is the sim's record from the first tick (enter() reads it from the store otherwise)

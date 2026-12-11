@@ -5,6 +5,6 @@ export const DATA = {
   text: [
     { id: 'inc_hollow_horde', text: 'Grey shapes gather to the {edge}. A Hollow horde will reach the hold in {hours} hours.', vars: ['edge', 'hours'] },
     { id: 'inc_sapper_raid', text: 'Picks ring under the {edge} hills. Gutterkin delvers are tunnelling toward our stores.', vars: ['edge'] },
-    { id: 'inc_siege', text: 'A siege camp rises {dist} tiles from the Hearth. They mean to stay.', vars: ['dist'] },
+    { id: 'inc_siege', text: 'A siege camp rises {dist} tiles from the hold. They mean to stay.', vars: ['dist'] },
   ],
 };

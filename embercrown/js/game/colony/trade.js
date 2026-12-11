@@ -1,5 +1,5 @@
 // Trade with visiting caravans (doc 9.8). Owner K.
-// A visit (trader type from js/data/traders.js) stays one game day at the trade post or the Hearth.
+// A visit (trader type from js/data/traders.js) stays one game day at the trade post or the hold centre.
 // Prices: base value x buyPct / sellPct, adjusted by the faction's goodwill and the Envoy's Social.
 //
 // Stage 2. K's saved record s.colony.trade = { next, visits: [Visit], envoy: Envoy | null, nextEnvoy,
@@ -10,7 +10,7 @@
 //   'letter' (kind 'trader'); the visit leaves at `until`.
 //   The trade command { visitId, buy, sell } (C3): the colony pays in coins (item 'coins', 1 coin
 //   each) from its stockpiles and receives coins for what it sells; goods move through E's item API
-//   (sold goods leave from the stockpiles, bought goods and coins land by the trade post or the Hearth).
+//   (sold goods leave from the stockpiles, bought goods and coins land by the trade post or the hold centre).
 //   The trader must deal in a good's category, hold it (buy) and have the coins (sell). Every trade
 //   raises the faction's goodwill by 1, is counted (ledger 'traded') and gets a Chronicle line.
 //   Envoys (9.8, from Hamlet, one a season): a goodwill faction asks for `n` of an item kind by a
@@ -85,6 +85,7 @@ import { cityMod } from '../city/citytype.js';
 import { carrierLeft, carrierKey } from '../threat/know.js';   // City 1.2 (C1.3): the report leaves with its carrier
 
 export const VISIT = Object.freeze({ campD: 12, hamletD: 8, stayD: 1, firstD: 4, kinds: [5, 8], coins: [300, 900], envoyD: 6, gutterkinCost: 200 });
+import { holdCentreBelow } from './centre.js';
 
 /** C5.3a (EMBERCROWN-CITY.md 6.2): the city type's price bonus your way, percent (cityMod 'pricePct'; 0 with no type). */
 export const cityPricePct = (s) => Math.max(0, Math.min(50, cityMod(s, 'pricePct')));
@@ -267,11 +268,11 @@ function takeGoods(s, g, n) {
   for (const it of colonyStacks(s, g)) { if (left <= 0) break; const b = take(s, it.id, Math.min(left, it.n)); if (b) left -= b.n; }
   return n - left;
 }
-/** Where traded goods land: the trade post (nearest finished one), else the Hearth. */
+/** Where traded goods land: the trade post (nearest finished one), else below the hold centre. */
 function dropSpot(s) {
   for (const b of s.bld) if (b && b.st === 'done' && b.def === 'tradepost') return [b.x + 1, b.y + 3];
-  const h = s.colony.hearth, hb = h && h.id !== null ? bldById(s, h.id) : null;
-  return hb ? [hb.x + 1, hb.y + 3] : [s.w >> 1, s.h >> 1];
+  const [x, y] = holdCentreBelow(s);
+  return [x, y];
 }
 /** The hold's coins: the coin stacks in the stockpiles, plus the coffer when the hold keeps a treasury (C4.4). */
 export const colonyCoins = (s) => haveN(s, { k: 'coins' }) + treasuryCoins(s);

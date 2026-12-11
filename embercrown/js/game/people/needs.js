@@ -106,7 +106,7 @@ export function ensureXNeeds(col, v = NEED_MAX) {
   for (let k = 0; k < ids.length; k++) if (col.need[XNEED_BASE + k] === undefined || col.need[XNEED_BASE + k] === null) { col.need[XNEED_BASE + k] = v; n++; }
   return n;
 }
-/** Structures that warm a heat-needing people when lit (4.2: a forge, furnace, kiln or the Hearth). */
+/** Structures that warm a heat-needing people when lit (4.2: a forge, furnace, kiln or Great fire). */
 export const HEAT_DEFS = Object.freeze(['hearth', 'forge', 'bloomery', 'blastfurnace', 'kiln']);
 /** Chebyshev distance from tile (x, y) to building b's footprint rectangle. */
 function bldDist(b, x, y) {

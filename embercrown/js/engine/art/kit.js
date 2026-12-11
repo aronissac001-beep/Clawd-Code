@@ -20,7 +20,7 @@ import { bake, skey, peek } from './pixel.js';
 const P = PAL;
 /** Height (px) each base draws above the top of its footprint. */
 export const TOP = {
-  wallblock: 9, doorframe: 10, 'frame.bed': 5, 'frame.table': 4, 'frame.chair': 8, bench: 4, bracket: 10,
+  wallblock: 13, doorframe: 10, 'frame.bed': 5, 'frame.table': 4, 'frame.chair': 8, bench: 4, bracket: 10,
   'post.wood': 18, 'post.stone': 18, hearthring: 8, placeholder: 44, campfire: 2, brazier: 6, bloomery: 15, forgebed: 16,
   furnish: 16, airwork: 24,   // W6.3 (one base each, drawn by key: W6_ARTS)
   logs: 2, stonepile: 2, blocks: 3, orepile: 2, coalpile: 2, ingots: 2, crate: 3, timber: 2, drum: 2, roots: 3, meat: 2, eggs: 2, meal: 2, berries: 2, pickhead: 2, spearshaft: 2,
@@ -118,25 +118,30 @@ export const PARTS = {
   // ---- Walls and doors ------------------------------------------------------------------------------
   wallblock(p, o) {
     const m = o.mask | 0, S = m & 4, r = ramp(o, RAMP.granite), wood = o.fam === 'wood';
-    // the cap (top surface), lifted WHP px: rows -8..7
-    const cy = -WHP;
+    // the cap (top surface), lifted WHP px: rows -8..7. With natural rock to the south (o.fill) the cap runs on
+    // down to row 15 and meets the rock's top: the rock draws nothing above its tile, so a cap that stopped at
+    // row 7 left a strip of bare floor between the wall and the rock.
+    const cy = -WHP, ch = S && o.fill ? 16 + WHP : 16;
     if (wood) {
-      p.rect(0, cy, 16, 16, r[1]);
+      p.rect(0, cy, 16, ch, r[1]);
       for (let k = 0; k < 4; k++) { // log ends seen from above
         const x = 2 + k * 4;
         p.rect(x - 1, cy + 5, 3, 3, r[3]); p.px(x, cy + 6, r[1]); p.px(x + 1, cy + 7, r[0]);
       }
       p.hl(0, cy + 2, 16, r[0]); p.hl(0, cy + 12, 16, r[0]); p.hl(0, cy + 1, 16, r[2]);
+      if (ch > 16) p.hl(0, cy + 20, 16, r[0]);
     } else {
-      p.rect(0, cy, 16, 16, r[2]);
+      p.rect(0, cy, 16, ch, r[2]);
       const off = (o.v & 1) * 4;
-      p.hl(0, cy + 7, 16, r[1]); p.hl(0, cy + 15, 16, r[1]);
-      p.vl((6 + off) % 16, cy, 7, r[1]); p.vl((14 + off) % 16, cy + 8, 7, r[1]); p.vl((2 + off) % 16, cy + 8, 7, r[1]);
+      for (let c = 0, y = cy; y < cy + ch; c++, y += 8) { // courses of 8 rows, the joints staggered
+        p.hl(0, y + 7, 16, r[1]);
+        if (c & 1) { p.vl((14 + off) % 16, y, 7, r[1]); p.vl((2 + off) % 16, y, 7, r[1]); } else p.vl((6 + off) % 16, y, 7, r[1]);
+      }
       p.px((1 + off) % 16, cy + 1, r[3]); p.px((9 + off) % 16, cy + 9, r[3]);
     }
     if (!(m & 1)) p.hl(0, cy, 16, r[3]);
-    if (!(m & 8)) p.vl(0, cy, 16, r[3]);
-    if (!(m & 2)) p.vl(15, cy, S ? 16 : 16, r[0]);
+    if (!(m & 8)) p.vl(0, cy, ch, r[3]);
+    if (!(m & 2)) p.vl(15, cy, ch, r[0]);
     // the face toward the viewer (only where the south neighbour is not a wall): rows 8..15
     if (!S) {
       const fy = 16 - WHP;

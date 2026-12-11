@@ -17,13 +17,13 @@
 //   sapper_raid           delvers walk the dig field and dig rock (sappers.js), break walls by hp,
 //                         and steal like thieves at the stores.
 //   hollow_rift           a Rift (raider 'rift', a still foe of 400 hp) tears open on blighted land
-//                         far from the Hearth; every night at 21:00 it spawns a horde of half the
+//                         far from the hold centre; every night at 21:00 it spawns a horde of half the
 //                         threat budget; the Hollow it spawned burn and flee at dawn like a horde.
 //                         It is closed by a drafted colonist with Lore 6+ channelling beside it for a
 //                         game hour (fight.js, an Attack order on the Rift), or broken by blows.
 //                         The raid lasts until the Rift is gone and its Hollow with it.
 //   deep_breach           the Hollow come up the deepest tunnel (raidplan.deepestTile) instead of an
-//                         edge, for the colonists in the tunnels first (people field), then the Hearth;
+//                         edge, for the colonists in the tunnels first (people field), then the hold centre;
 //                         under rock there is no dawn: after two nights the survivors go back down.
 //                         Requires the Hold tier, or a tunnel BREACH_DEPTH deep (the seep, Stage 3).
 
@@ -40,6 +40,7 @@ import { incidentDef } from './incidents.js';
 import { HORDE_LOGIC, sunBurn, sunUp, hollowMorale } from './horde.js';
 import { COMBAT } from './stats.js';
 import { def } from './defs.js';
+import { holdCentre } from '../colony/centre.js';
 
 const T_DAY = TICKS_PER_DAY;
 export const BREACH_DEPTH = 18;
@@ -92,10 +93,9 @@ export const SAPPER_LOGIC = Object.freeze({
 });
 
 // ---- The Hollow Rift ------------------------------------------------------------------------------
-/** A blighted open tile far from the Hearth (most distant of a seeded sample), or -1. */
+/** A blighted open tile far from the hold centre (most distant of a seeded sample), or -1. */
 export function riftSite(s) {
-  const hb = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null;
-  const hx = hb ? hb.x : W >> 1, hy = hb ? hb.y : H >> 1;
+  const [hx, hy] = holdCentre(s);
   let best = -1, bd = -1;
   const off = nextU32(s, 'story') % N;
   for (let k = 0; k < N; k += 7) {

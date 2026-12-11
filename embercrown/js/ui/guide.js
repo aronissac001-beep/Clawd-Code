@@ -2,8 +2,8 @@
 // view, one step at a time, each step detected from the colony's state and never forced. It runs to
 // day 4: the dig-and-build steps of days 1-2 (chop, stockpile, 3x, carve, mason, bedroom, carpenter,
 // campfire, needs: food, rest and light with the Needs tab, grow zone), then, from the first omen
-// (day 2, 18:00; the omen letter carries the coach text on warnings, drafting and light), "Place 2 braziers by the Hearth", and from Imminent (day 3, 20:00)
-// "Draft, then hold by the Hearth" (play-test: the Hollow go for the Hearth, not a door). At day 4, 06:00 the coach ends and the Dawn Ledger and Next steps
+// (day 2, 18:00; the omen letter carries the coach text on warnings, drafting and light), "Place 2 braziers by the camp", and from Imminent (day 3, 20:00)
+// "Draft, then hold together" (v0.6.2: there is no Hearth; foes go for the colonists). At day 4, 06:00 the coach ends and the Dawn Ledger and Next steps
 // take over (ledger.js). A step with `when` waits (is skipped) until its moment comes.
 // UI only: it reads state and starts tools through the shell context; it never sends a command of
 // its own and never writes the sim state. Progress is a per-colony localStorage flag set
@@ -87,7 +87,7 @@ function stockBelow(s) {
  * deep: a map with levels digs a stair down; a flat test map carves into the mountain.
  */
 const built = (d) => (s) => s.bld.some((b) => b && b.def === d);
-/** A grow zone the player painted (STARVE: the starter field of people/forage.js does not count, so the step still teaches fields). */
+/** A grow zone the player painted (v0.6.2: a new hold starts with none; an old save's starter field, colony.aid.field, does not count). */
 const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field | 0 : 0; return s.zones.some((z) => z.type === 'grow' && z.id !== sf); };
 /** STARVE: stores under 5 days and no field of the player's own: the field step (grow, or the coach's food) comes first. */
 const foodFirst = (s) => { if (s.tick < TICKS_PER_DAY || ownField(s)) return false; try { return foodDays(s) < 5; } catch (_) { return false; } };

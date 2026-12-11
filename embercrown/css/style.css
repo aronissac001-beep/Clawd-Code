@@ -772,7 +772,7 @@ body.land .ec-toast { max-width: min(420px, calc(100% - 16px)); }
 .ec-fallen-b.bad .ec-fallen-bl { color: var(--bad-text); }
 .ec-fallen-b.pressed { transform: translateY(1px); }
 .ec-title-h { margin: 4px 0 6px; font-size: var(--fs-4); color: var(--brass-hi); }
-/* "The Hearth goes cold" and the Annals (sheets) */
+/* "The hold has fallen" and the Annals (sheets) */
 .ec-cold-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 2px; }
 .ec-cold-ic .ic { width: 36px; height: 36px; color: var(--faint); }
 .ec-cold-name { margin: 0; font-size: var(--fs-5); font-weight: 700; color: var(--brass-hi); overflow-wrap: anywhere; }

@@ -60,6 +60,10 @@ function colNear(s, f, d) { const d2 = d * d; for (const c of s.col) if (c.id ==
 
 const FLOORISH = new Map();
 const isFloorDef = (id) => { let v = FLOORISH.get(id); if (v === undefined) { const d = structDef(id); v = !!(d && d.flags && d.flags.includes('floor')); FLOORISH.set(id, v); } return v; };
+const DOORY = new Map();
+/** A door (door flag, 1 tile deep): sorted just above the middle of its tile, so a colonist standing in the doorway draws over its
+ *  frame and dark opening (sorted by the tile's foot, an open door's black doorway painted over whoever stood in it). */
+const isDoorDef = (id) => { let v = DOORY.get(id); if (v === undefined) { const d = structDef(id); v = !!(d && d.flags && d.flags.includes('door')); DOORY.set(id, v); } return v; };
 const GHOST = new Map();
 /** Blueprints drawn as a faint ghost of the finished piece: anything but walls and floors. */
 const bpGhost = (id) => { let v = GHOST.get(id); if (v === undefined) { const d = structDef(id); v = !!d && !(d.flags && (d.flags.includes('floor') || d.flags.includes('wall'))); GHOST.set(id, v); } return v; };
@@ -167,7 +171,7 @@ export class EntityLayer {
       const fl = FLAME[b.def];
       if (fl && b.st === 'done' && !fireCold(s, b)) this.flames.push(Math.min(PLANE - 1, (b.y + (h >> 1)) * W + b.x + (w >> 1)));
       if (!inView((b.x + w / 2) * T, (b.y + h / 2) * T, 64 + Math.max(w, h) * T)) continue;
-      const r = this.rec(); r.k = 'bld'; r.e = b; r.w = w; r.h = h; r.y = (b.y + h) * T - 2;
+      const r = this.rec(); r.k = 'bld'; r.e = b; r.w = w; r.h = h; r.y = isDoorDef(b.def) ? (b.y + h) * T - (T >> 1) - 1 : (b.y + h) * T - 2;
     }
     const tick = s.tick;
     for (const it of s.items) {

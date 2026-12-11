@@ -87,7 +87,7 @@ export const WORLD = Object.freeze({
       drought: { offset: 4, growthPct: 40, light: 3, fireOut: 0, spreadPct: 200 },
     },
     frostKillBelow: 8,      // annual crops die when the tile is this many degrees under their minTemp
-    lightningPct: 15, lightningFar: 20,   // a drought day may set a tree alight (percent), at least this far from the Hearth
+    lightningPct: 15, lightningFar: 20,   // a drought day may set a tree alight (percent), at least this far from the hold centre
     freezeSeason: 3,        // shallow water freezes to ice in Deepcold and thaws in Thaw
     // Regional climate (EMBERCROWN-WORLD.md 6.2, W2.4; read by weather.js, temperature.js and plants.js). A hold's
     // daytime outdoor base on a day is its season point eased by day: point[k] = mean + amp * curve[k] + tilt[k],

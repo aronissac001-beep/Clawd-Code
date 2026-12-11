@@ -354,10 +354,9 @@ export const SCHEMAS = {
   // discover.k narrows the event to one kind, as deed goals do (oreFound k 'clay'; K's discover() matches it)
   tech: { fields: { id: id(), name: str(), era: ref('era'), cost: int(0, 5000), discover: opt(obj({ event: str(), k: opt(str()), effect: oneOf(['free', 'half']) })), text: opt(text()) } },
   // tiers.js (8.4)
-  tier: { fields: { id: id(), name: str(), abbr: str(3), i: int(0, 5), wealth: int(0, 10000000), colonists: int(0, 40), hearth: int(1, 4),
-    waystones: int(-1, 100), text: text() } },
-  hearthLevel: { fields: { id: id(), name: str(), lvl: int(1, 4), cost: opt(stock()), light: light(), claim: int(1, 40),
-    shot: obj({ dmg: int(0, 1000), every: int(1, 1000), targets: int(1, 10) }), text: text() } },
+  // v0.6.2 (no Hearth): a rank also needs every structure in `bld` finished and every tech in `techs` known
+  tier: { fields: { id: id(), name: str(), abbr: str(3), i: int(0, 5), wealth: int(0, 10000000), colonists: int(0, 40),
+    bld: opt(refs('structure', 0, 4)), techs: opt(refs('tech', 0, 4)), waystones: int(-1, 100), text: text() } },
   // renown.js (EMBERCROWN-FORTRESS.md 3.10): never gates anything; lean is cause kind -> weight percent
   renown: { fields: { id: id(), name: str(), epithet: str(64), threshold: int(1, 100000), measures: list(id(), 1, 6), visitor: str(80),
     lean: opt(map(oneOf(CAUSE_KINDS), pct(1, 1000))), text: text() } },
@@ -817,8 +816,6 @@ function crossCheck(reg, errors, warnings) {
   if (st.length && st.filter((x) => x.default).length !== 1) errors.push(`start: exactly one start must be default (got ${st.filter((x) => x.default).length})`);
   const tl = reg.all('storyteller');
   if (tl.length && tl.filter((x) => x.default).length !== 1) errors.push('storyteller: exactly one storyteller must be default');
-  // Hearth levels in order.
-  reg.all('hearthLevel').forEach((h, i) => { if (h.lvl !== i + 1) errors.push(`hearthLevel '${h.id}': lvl must be ${i + 1}`); });
   // Roles: every work type is key work (priority 1) of some role, unless a role covers all work.
   const roles = reg.all('role');
   if (roles.length && !roles.some((r) => r.all)) for (const w of WORK_IDS) if (!roles.some((r) => r.prio && r.prio[w] === 1)) warnings.push(`role: no role has work type '${w}' at priority 1`);
@@ -838,8 +835,8 @@ function crossCheck(reg, errors, warnings) {
 }
 
 /**
- * Stage 2 content checks (14.8 row G): tiers and techs line up, the Hearth's upgrade costs are the
- * Hearth levels', every cost and ingredient can be had by the stage that asks for it, benches make
+ * Stage 2 content checks (14.8 row G): tiers and techs line up, a rank's structures and techs can be had
+ * before it, every cost and ingredient can be had by the stage that asks for it, benches make
  * something, installable items have a place to go.
  */
 function stage2Checks(reg, errors, warnings, stg) {
@@ -855,13 +852,10 @@ function stage2Checks(reg, errors, warnings, stg) {
     const wb = s.workbench;
     if (wb && !wb.workplace && !reg.all('recipe').some((r) => (r.bench || []).includes(s.id))) warnings.push(`structure '${s.id}': a workbench with no recipe (mark it workplace if it has none)`);
   }
-  // The Hearth's levels (the structure def's upgrade path, E) are the hearthLevel table (K): same costs.
-  const hearth = reg.all('structure').find((s) => (s.flags || []).includes('start'));
-  const hl = reg.all('hearthLevel');
-  if (hearth && hl.length) {
-    const lv = hearth.levels || [];
-    if (lv.length !== hl.length - 1) errors.push(`structure '${hearth.id}': levels must list Hearth levels 2..${hl.length} (got ${lv.length})`);
-    lv.forEach((l, i) => { const h = hl[i + 1]; if (h && JSON.stringify(l.cost) !== JSON.stringify(h.cost || {})) errors.push(`structure '${hearth.id}' levels[${i}]: cost differs from hearthLevel '${h.id}'`); });
+  // v0.6.2: a rank's structures and techs open no later than the rank before it (so a hold can earn them).
+  for (const t of reg.all('tier')) {
+    for (const b of t.bld || []) { const d = reg.get('structure', b); if (d && d.tech && t.i > 0 && eraTier(d.tech) > t.i - 1) errors.push(`tier '${t.id}': structure '${b}' needs tech '${d.tech}', which opens after tier ${t.i - 1}`); }
+    for (const k of t.techs || []) if (t.i > 0 && eraTier(k) > t.i - 1) errors.push(`tier '${t.id}': tech '${k}' opens after tier ${t.i - 1}`);
   }
   // Obtainable items: raw goods (the Raw tree, raw food, gems, corpses, coins) or the product of a recipe
   // of that stage or earlier at a bench of that stage or earlier.

@@ -1,7 +1,7 @@
 {
   "name": "Embercrown: The Hold",
   "short_name": "Embercrown",
-  "description": "Dig a hold under the mountain, raise named colonists and keep the Hearth lit against the Hollow. A persistent colony builder for your phone.",
+  "description": "Dig a hold under the mountain, raise named colonists and keep your fires lit. A persistent colony builder for your phone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -12,7 +12,7 @@
 //     centroids plus VERT10 x |dz|. Lazy: a query settles nodes only until the asked region is settled, and a
 //     settled value is the full Dijkstra's (C13: the order of queries never changes an answer).
 //   Local fields (hflow.local): per region r (one 16 x 16 cluster on one level), the exact walk cost inside r
-//     to the cheapest way on, seeded from the goal tiles in r (and tiles next to an unwalkable goal, the Hearth)
+//     to the cheapest way on, seeded from the goal tiles in r (and tiles next to an unwalkable goal, a building)
 //     and from every EXIT: a tile of r next to (4-way, or by a stair or ramp) a region or smash node q that is
 //     settled with Rc[q] < Rc[r], at Rc[q] + the cost of entering q. Built on demand, uncapped, LRU 512.
 //   A step (hStep) goes to the neighbour with the lowest value: in r its local value; across into q (only when
@@ -139,7 +139,7 @@ function buildLevel(s, g, goals, smash, key, name, prev) {
       if (px >= 0 && py >= 0 && px < 18 && py < 18) { const k = py * 18 + px; if (!pad[k] || pad[k] > c0 + 1) pad[k] = c0 + 1; }
     }
   }
-  // seeds: the goal's region at its start cost; an unwalkable goal voxel (the Hearth) seeds the regions beside it
+  // seeds: the goal's region at its start cost; an unwalkable goal voxel (a building) seeds the regions beside it
   for (const [i, c0] of goalAt) {
     const r = lab[i];
     if (r) { relax(lvl, r, c0); continue; }

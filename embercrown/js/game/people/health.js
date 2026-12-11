@@ -22,7 +22,7 @@
 //             (or lain in bed) within tendDayH hours, when it falls tendedCurePerDay; at 100 it kills.
 //   Grey Taint Hollow blows taint (taintChancePct, hashed): hp.taint rises taintPerDay a day (100 in
 //             3 days) while they are up; in bed it falls taintBedPerDay, and within taintRestR of a
-//             level-2+ Hearth taintRestPerDay (a tainted colonist goes to bed rest: hurt()).
+//             lit Great fire taintRestPerDay (a tainted colonist goes to bed rest: hurt()).
 //             At 100 the colonist dies of it, leaving a corpse (death.js turn; no Husk since v0.5.3) unless Hollow-Touched
 //             (once: the taint lets go).
 //   Illness   hp.illness = { id, sev, imm } (x FIX): incidents call infect(s, col, id); severity and
@@ -305,17 +305,21 @@ export function infect(s, col, id) {
   return true;
 }
 const perDayOf = (rate, t0, t1) => Math.floor((rate * t1) / TICKS_PER_DAY) - Math.floor((rate * t0) / TICKS_PER_DAY);
-/** Near a lit Hearth of level `lvl`+ within r tiles? */
-function nearHearth(s, col, lvl, r) {
-  const h = s.colony.hearth, hb = h && h.id !== null ? bldById(s, h.id) : null;
-  if (!hb || (h.lvl | 0) < lvl || !isBurning(s, hb)) return false;
-  const i = colTileOf(col);
-  return Math.max(Math.abs((i % W_) - hb.x - 1), Math.abs(((i / W_) | 0) - hb.y - 1)) <= r;
+const FIRE_DEFS = Object.freeze(['hearth', 'campfire', 'brazier', 'hearthfire']);
+/** Near a lit fire within r tiles on their level (big: a Great fire only, the 'hearth' row)? v0.6.2: any fire the hold built. */
+function nearFire(s, col, big, r) {
+  const i = colTileOf(col), x = i % W_, y = (i / W_) | 0, z = col.z | 0;
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done' || (b.z | 0) !== z || !(big ? b.def === 'hearth' : FIRE_DEFS.includes(b.def))) continue;
+    const c = b.def === 'hearth' ? 1 : 0;
+    if (Math.max(Math.abs(x - b.x - c), Math.abs(y - b.y - c)) <= r && isBurning(s, b)) return true;
+  }
+  return false;
 }
 /** STARVE (people/forage.js), aid holds only: the taint does not spread in one who lies still (downed, or in an extreme break). */
 const still = (s, col) => !!(s.colony.aid && s.colony.aid.v >= 1) && (col.hp.down || (col.breakState && col.breakState.sev === 'extreme'));
-/** STARVE, aid holds only: ground rest by the Hearth eases the taint as a bed does, and awake by it the taint spreads at half speed. */
-const fireside = (s, col) => !!(s.colony.aid && s.colony.aid.v >= 1) && nearHearth(s, col, 1, H2().taintRestR);
+/** STARVE, aid holds only: ground rest by a lit fire eases the taint as a bed does, and awake by it the taint spreads at half speed. */
+const fireside = (s, col) => !!(s.colony.aid && s.colony.aid.v >= 1) && nearFire(s, col, false, H2().taintRestR);
 /** One Stage 2 health step for a colonist (true when they died in it). */
 function stage2Health(s, col, every, t0, t1) {
   const hp = col.hp, h = H2(), bed = inBed(col);
@@ -342,7 +346,7 @@ function stage2Health(s, col, every, t0, t1) {
   }
   // Grey Taint
   if (hp.taint > 0) {
-    const hearth = bed && nearHearth(s, col, h.taintRestHearthLvl, h.taintRestR);
+    const hearth = bed && nearFire(s, col, true, h.taintRestR);   // in bed by a lit Great fire (was a Banked Hearth)
     const before = hp.taint;
     const delta = hearth ? -perDayOf(h.taintRestPerDay * FIX, t0, t1) : bed ? -perDayOf(Math.floor((h.taintBedPerDay * FIX) / (col.job.ground && !fireside(s, col) ? 2 : 1)), t0, t1) : still(s, col) ? 0 : perDayOf(Math.floor((h.taintPerDay * FIX) / (fireside(s, col) ? 2 : 1)), t0, t1);
     hp.taint = Math.max(0, Math.min(100 * FIX, hp.taint + delta));

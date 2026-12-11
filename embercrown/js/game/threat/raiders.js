@@ -28,7 +28,7 @@
 //     Gloom Hounds, and a warband sent to hunt someone, prefer the cast prey within 12 tiles;
 //   - otherwise it steps down its goal's flow field (flow.js; the core field when its own is not live);
 //     when the next tile is a wall or a door it stops and breaks it (fight.js strikes it), a delver
-//     digs rock (4x a miner's work, sappers.js), at the Hearth it claws the Hearth, and a thief at a
+//     digs rock (4x a miner's work, sappers.js), and a thief at a
 //     goal stack takes it and flees.
 // Raid bookkeeping that must survive a save lives in s.st.live[raidId] = { deaths, downed, n0, lost,
 // slayer, fell: [tile], loot: [tile], stolen: [Bundle] } (the story record keeps unknown keys);
@@ -502,11 +502,10 @@ export function foeMoveSystem(s) {
     if (st.steal && (j < 0 || stackAt(s, i)) && steal(s, f, i)) continue;
     if (j < 0) { f.st.bt = null; continue; }
     if (!openFor(s, j)) {
-      // the next tile is closed: rock to dig (a delver on the dig field), a wall or door to break, or the Hearth to claw
+      // the next tile is closed: rock to dig (a delver on the dig field), or a wall or door to break
       if (st.dig && s.L.terrain[j] === TER.ROCK) { f.st.bt = null; digStep(s, f, j); continue; }
       const b = s.rt.occ[j] >= 0 ? s.bld[s.rt.occ[j]] : null;
-      const hearth = b && s.colony.hearth.id === b.id;
-      f.st.bt = b && (hearth || (smashable(b) && st.smash)) ? b.id : null;
+      f.st.bt = b && smashable(b) && st.smash ? b.id : null;
       continue;
     }
     f.st.bt = null; f.st.dig = null;

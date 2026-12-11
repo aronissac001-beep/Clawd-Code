@@ -15,7 +15,7 @@ export const HELP_CARDS = Object.freeze([
   [t('help.foodAndFarming'), 'Grow zones sow the crop you pick; growers harvest when ripe. Cook raw food into meals, brew ale, smoke and pickle for winter. Food lasts longer cold.'],
   [t('help.seasonsAndWeather'), 'Thaw, Highsun, Ashfall and Deepcold, 10 days each. Crops stop in the cold; water freezes in Deepcold. Rain puts fires out; drought spreads them; a cold snap freezes the unprepared.'],
   [t('help.fire'), 'Wood, plants and wooden floors burn; stone does not. Colonists fight fires in the home area (Zones > Home area). Keep fires and braziers away from timber.'],
-  [t('help.health'), 'Doctors (Care) tend wounds; an untended cut infects after 12 hours. Beds and an infirmary heal faster. The Grey Taint is drawn out by bed rest near the Hearth.'],
+  [t('help.health'), 'Doctors (Care) tend wounds; an untended cut infects after 12 hours. Beds and an infirmary heal faster. The Grey Taint is drawn out by bed rest, faster near a lit Great fire.'],
   [t('help.needsAndMood'), 'Food, rest, joy, warmth and light. Thoughts add up to mood; low mood means breaks. Joy hours (Colony > Schedule), good meals and fine rooms keep it up.'],
   [t('help.research'), 'Scholars at a study earn lore. Colony > Research: pick a tech; finding things (ore, a tamed animal) can make a tech cheaper. New eras open with the hold\'s tier.'],
   [t('help.animals'), 'Orders > Tame on a wild animal: it goes to a pen (Zones > Pen) with room. Pens breed; hens lay, goats milk, sheep give wool. Orders > Hunt for meat. Boars and wolves fight back.'],

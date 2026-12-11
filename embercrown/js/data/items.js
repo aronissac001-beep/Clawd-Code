@@ -99,7 +99,7 @@ export const DATA = {
     // Art: until D registers item.<id>, an icon stands in and the renderer draws item.<id> once it exists
     // (art/index.js itemKey falls back to item.<kind>).
     // ---- Raw ----
-    { id: 'charcoal', name: 'Charcoal', cat: 'fuel', stack: 50, mass: 1, value: 12, tags: ['fuel'], fuel: 200, art: 'flame', text: 'Burnt wood from a charcoal kiln: fuel for smelting, steel and the Hearth.' },
+    { id: 'charcoal', name: 'Charcoal', cat: 'fuel', stack: 50, mass: 1, value: 12, tags: ['fuel'], fuel: 200, art: 'flame', text: 'Burnt wood from a charcoal kiln: fuel for smelting, steel and fires.' },
     { id: 'clay', name: 'Clay', cat: 'clay', stack: 50, mass: 2, value: 3, art: 'stone', text: 'Dug from clay seams. A potter shapes it; a kiln fires it into bricks.' },
     { id: 'sand', name: 'Sand', cat: 'sand', stack: 50, mass: 2, value: 2, art: 'stone', text: 'Scooped from river banks and sand. Glass begins here.' },
     { id: 'gem', name: 'Rough gem', cat: 'gems', stack: 25, mass: 1, value: 10, mat: 'gem', tags: ['trade'], art: 'gold', text: 'Amber, garnet, sapphire, emerald, ruby or heartstone, uncut. A jeweller cuts it.' },
@@ -118,7 +118,7 @@ export const DATA = {
     { id: 'cloth', name: 'Cloth', cat: 'cloth', stack: 75, mass: 1, value: 10, mat: 'cloth', tags: ['trade'], art: 'crate', text: 'Linen or wool cloth from a loom: clothes, bandages, carpets and tapestries.' },
     { id: 'leather', name: 'Leather', cat: 'leather', stack: 75, mass: 1, value: 16, mat: 'hide', art: 'crate', text: 'Tanned leather or cured fur: jerkins, caps, boots and mantles.' },
     { id: 'glass', name: 'Glass', cat: 'glass', stack: 75, mass: 1, value: 15, art: 'eye', text: 'Window panes, lanterns and vials.' },
-    { id: 'cutgem', name: 'Cut gem', cat: 'gems', stack: 25, mass: 1, value: 30, mat: 'gem', tags: ['trade'], art: 'gold', text: 'A faceted gem: jewellery, Waystones and the Hearth.' },
+    { id: 'cutgem', name: 'Cut gem', cat: 'gems', stack: 25, mass: 1, value: 30, mat: 'gem', tags: ['trade'], art: 'gold', text: 'A faceted gem: jewellery and Waystones.' },
     { id: 'ironbands', name: 'Iron bands', cat: 'parts', stack: 50, mass: 1, value: 110, tags: ['component'], art: 'gear', text: 'Strapping for reinforced walls and iron-bound gates.' },
     { id: 'jar', name: 'Jar', cat: 'parts', stack: 25, mass: 1, value: 15, tags: ['component'], art: 'crate', text: 'A clay jar for pickling.' },
     { id: 'candle', name: 'Candles', cat: 'parts', stack: 50, mass: 1, value: 8, tags: ['component', 'fuel'], art: 'flame', text: 'Lantern fuel: one candle lasts a lantern two days.' },

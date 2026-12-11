@@ -7,7 +7,7 @@
 //       The grey blight is near                                          blight within 3 tiles
 //       Stone-pressed (Sylvari under rock), Among growing things (Sylvari, 5+ plants within 3),
 //       Rock and hearth (Deepforge in a carved room)                     ancestry (4.1)
-//       Warmth of the flame (Firekeeper near a lit Hearth or brazier), The Hearth feels too warm
+//       Warmth of the flame (Firekeeper near a lit fire or brazier), The fire feels too warm
 //           (Hollow-Touched), Working in daylight (Night Owl at work by day)      traits (4.3)
 //       Doing what I love (a passion skill's work), Missing my craft (a burning passion idle 3 days)
 //       Lonely (3 days without a chat; never for Loners), My rival is here, With my love
@@ -40,12 +40,12 @@ function setCond(s, col, id, on) {
 }
 const RENOWN = ['hold_renown', 'hold_renown2', 'hold_renown3'];
 
-/** A lit fire (the Hearth, a brazier, a fireplace, a campfire) within r tiles of tile i? */
-function fireNear(s, i, r, hearthOnly = false) {
+/** A lit fire (a Great fire, a brazier, a fireplace, a campfire) within r tiles of tile i? */
+function fireNear(s, i, r) {
   const x = tx(i), y = ty(i);
   for (const b of s.bld) {
     if (!b || b.st !== 'done') continue;
-    if (hearthOnly ? b.def !== 'hearth' : !(b.def === 'hearth' || b.def === 'brazier' || b.def === 'hearthfire' || b.def === 'campfire')) continue;
+    if (!(b.def === 'hearth' || b.def === 'brazier' || b.def === 'hearthfire' || b.def === 'campfire')) continue;
     if (Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) > r + 1 || !isBurning(s, b)) continue;
     return true;
   }
@@ -93,7 +93,7 @@ export function surroundings(s, col) {
   setCond(s, col, 'rock_and_hearth', col.anc === 'deepforge' && rock && !!info);
   // traits
   setCond(s, col, 'near_fire', traitFlag(col, 'mood.firekeeper') && fireNear(s, i, 6));
-  setCond(s, col, 'hearth_too_warm', traitFlag(col, 'mood.hearthWarm') && fireNear(s, i, 8, true));
+  setCond(s, col, 'hearth_too_warm', traitFlag(col, 'mood.hearthWarm') && fireNear(s, i, 3));   // v0.6.2: any fire close by
   const t = curToil(col.job);
   const working = !!t && (t.t === 'work' || t.t === 'useBench');
   const ph = phaseOf(s.tick);

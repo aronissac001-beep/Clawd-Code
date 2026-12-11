@@ -7,7 +7,9 @@
 //     shrine   pray at a shrine or temple (Devout: twice the joy)
 //     games    a dice board or a tavern
 //     spar     soldiers train at a training yard (Melee XP as well)
-//     hearth   sit within PEOPLE.joy.hearthR of the Hearth (always there: the fallback)
+//     hearth   sit within PEOPLE.joy.hearthR of the nearest lit fire (a Great fire, campfire, brazier or fireplace);
+//              with no lit fire, wander about the hold centre instead (kind 'wander', the wander rate, no thought):
+//              always there, the fallback (v0.6.2: there is no Hearth)
 //     listen   (T.3, only in a hold with a tavern record) go and hear the performers at an open tavern location;
 //              the hour's performance (perform.js) gives the thought, the toil the games rate of joy
 //   An activity job is [goto spot, joy(kind, up to maxH hours)]; the joy toil adds the kind's points per
@@ -32,6 +34,8 @@ import { addThought } from './mood.js';
 import { hash3 } from './peoplerec.js';
 import { listenLocs } from './perform.js';
 import { roomTiles } from '../world/rooms.js';
+import { isBurning } from '../world/fuel.js';
+import { holdCentre } from '../colony/centre.js';
 
 const J = PEOPLE.joy;
 /** City C2.4 (EMBERCROWN-CITY.md 3.3 #5): at s.rules >= 2 the joy toil adds its exact integer gain every 4 ticks. */
@@ -63,16 +67,30 @@ function nearestBld(s, col, defs) {
   }
   return best;
 }
-/** A free tile within hearthR of the Hearth (hash-picked for spread), or -1. */
-function hearthSpot(s, col) {
-  const h = s.colony.hearth, hb = h && h.id !== null ? bldById(s, h.id) : null;
-  if (!hb) return -1;
-  const R = J.hearthR, cx = hb.x + 1, cy = hb.y + 1;
+const FIRE_DEFS = Object.freeze(['hearth', 'campfire', 'brazier', 'hearthfire']);
+/** The nearest lit fire within 60 tiles on the colonist's level (a Great fire, campfire, brazier or fireplace), or null. */
+function nearestFire(s, col) {
+  const c = colTile(col), cx = tx(c), cy = ty(c), z = col.z | 0;
+  let best = null, bd = Infinity;
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done' || (b.z | 0) !== z || !FIRE_DEFS.includes(b.def)) continue;
+    const d = Math.max(Math.abs(b.x - cx), Math.abs(b.y - cy));
+    if (d >= bd || d > 60 || !isBurning(s, b)) continue;
+    bd = d; best = b;
+  }
+  return best;
+}
+/** A free tile within hearthR of the nearest lit fire (hash-picked for spread), or -1. Joy kind 'hearth': by the fire. */
+function hearthSpot(s, col, centre = false) {
+  const hb = centre ? null : nearestFire(s, col);
+  if (!hb && !centre) return -1;
+  const big = hb && hb.def === 'hearth' ? 1 : 0, [ccx, ccy, ccz] = holdCentre(s);
+  const R = J.hearthR, cx = hb ? hb.x + big : ccx, cy = hb ? hb.y + big : ccy, z = hb ? hb.z | 0 : ccz;
   for (let k = 0; k < 16; k++) {
     const r = hash3(col.id, s.tick, k);
     const x = cx + (r % (2 * R + 1)) - R, y = cy + ((r >>> 8) % (2 * R + 1)) - R;
     if (!inB(x, y)) continue;
-    const i = idx(x, y, hb.z | 0);
+    const i = idx(x, y, z);
     if (TER_PASSABLE[s.L.terrain[i]] === 1 && !TER_WATER[s.L.terrain[i]] && s.rt.occ[i] < 0 && reachableFrom(s, col, i)) return i;
   }
   return -1;
@@ -100,14 +118,19 @@ function listenSpot(s, col) {
   return -1;
 }
 
-/** The joy job for a colonist now, or null (nothing reachable, not even the Hearth). */
+/** The joy job for a colonist now, or null (nothing reachable, not even a fire). */
 export function joyJob(s, col) {
   const maxN = J.maxH * TICKS_PER_HOUR;
   const avail = [];
   for (const kind of JOY_KINDS) {
     if (kind === 'drink') { const it = drinkFor(s, col); if (it && freeCount(s, it.id, col.id) > 0) avail.push({ kind, it }); continue; }
     if (kind === 'spar' && !col.soldier) continue;
-    if (kind === 'hearth') { const i = hearthSpot(s, col); if (i >= 0) avail.push({ kind, i }); continue; }
+    if (kind === 'hearth') {
+      const i = hearthSpot(s, col);
+      if (i >= 0) avail.push({ kind, i });
+      else { const j = hearthSpot(s, col, true); if (j >= 0) avail.push({ kind: 'wander', i: j }); }
+      continue;
+    }
     const nb = nearestBld(s, col, BLD_KINDS[kind]);
     if (nb && !isReserved(s, keyBld(nb.b.id), col.id)) avail.push({ kind, i: nb.stand, b: nb.b.id });
   }
@@ -132,7 +155,7 @@ registerToil('joy', (s, col, job, toil) => {
   } else satisfy(col, 'joy', Math.floor((rate * (w + 1)) / TICKS_PER_HOUR) - Math.floor((rate * w) / TICKS_PER_HOUR));
   if (toil.kind === 'spar' && w % 10 === 0) awardXp(s, col, 'melee', 10);
   if (job.work < toil.n && col.need[NEED.joy] < NEED_MAX) return RUN;
-  if (job.work >= TICKS_PER_HOUR / 2 && toil.kind !== 'listen') addThought(s, col, JOY_THOUGHT[toil.kind] || 'by_the_hearth');
+  if (job.work >= TICKS_PER_HOUR / 2 && JOY_THOUGHT[toil.kind]) addThought(s, col, JOY_THOUGHT[toil.kind]);
   return NEXT;
 });
 registerToil('drink', (s, col, job, toil) => {

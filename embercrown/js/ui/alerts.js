@@ -2,7 +2,7 @@
 // visible, "+N"). Tap: jump to the subject. Long-press: explain, with "Snooze 1 day".
 // Rules (most urgent first): the hold is falling (no one free and able: the fall clock, 1.3), raid, fire, starving, bleeding, downed, infection, taint rising, cold,
 // mood break risk, demand unmet (Ember-touched), letter waiting, manhunter, idle colonists, no doctor,
-// food < 3 days, Hearth fuel < 1 day, unburied corpses, stockpile full, bed missing, trader here,
+// food < 3 days (v0.6.2: no Hearth fuel alert; the advice rule 'hearth_fuel' covers fires), unburied corpses, stockpile full, bed missing, trader here,
 // cave-in rumbling. (Stage 2.9: no "perk to choose": perks are earned, EMBERCROWN-FORTRESS.md 3.1.)
 // UI only: alerts read state and never write it. Idle is timed on the UI side (a colonist idle for
 // a game hour or more), snoozes are per colony in localStorage ('ec2.snooze.<id>'), in game ticks.
@@ -54,12 +54,6 @@ const stage2 = (s) => !!(s.colony && s.colony.world);   // B's world record exis
 const safe = (f, d = null) => { try { return f(); } catch (_) { return d; } };
 const tileOf = (x, y) => [Math.floor(x / 32), Math.floor(y / 32)];
 
-/** Hearth fuel in ticks, or null without a lit Hearth. */
-export function hearthFuel(s) {
-  const h = s.colony.hearth;
-  if (!h || h.id === null || h.id === undefined || !s.bld[h.id]) return null;
-  return h.fuel | 0;
-}
 const bleeding = (c) => (c.hp.wounds || []).some((w) => w.tended === 0 && (w.bleed | 0) > 0);
 const infected = (c) => (c.hp.wounds || []).some((w) => (w.infected | 0) > 0);
 
@@ -249,21 +243,12 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       if (s.tick < TICKS_PER_DAY) return null;
       const d = safe(() => foodDays(s), 99);
-      // STARVE: with no field of the player's own the warning comes earlier (5 days) and taps to the Grow zone tool
+      // STARVE: with no field of the player's own (a new hold starts with none: only the watch's provisions) the warning
+      // comes earlier (5 days) and taps to the Grow zone tool
       const own = ownField(s);
       if (d >= (own ? 3 : 5)) return null;
       if (!own) { const n = Math.max(0, Math.floor(d)); return { text: n < 1 ? $t('alerts.foodRunsOutToday') : n === 1 ? $t('alerts.foodRunsOutOne') : $t('alerts.foodRunsOutField', { v1: n }), why: s.colony && s.colony.aid ? $t('alerts.foodFieldWhy') : $t('alerts.growCropsZonesGrow'), target: { tool: { kind: 'zone', op: 'new', type: 'grow' } } }; }
       return { text: $t('alerts.foodForDays', { v1: Math.max(0, Math.floor(d)) }), why: $t('alerts.growCropsZonesGrow'), target: { open: 'stock' } };
-    },
-  },
-  {
-    id: 'hearth', icon: 'flame', tone: 'warn',
-    test(s) {
-      const f = hearthFuel(s);
-      if (f === null || f >= TICKS_PER_DAY) return null;
-      const hours = Math.floor(f / TICKS_PER_HOUR);
-      return { text: f <= 0 ? $t('alerts.theHearthIsOut') : $t('alerts.hearthFuelHLeft', { hours }), tone: f <= 0 ? 'bad' : 'warn',
-        why: $t('alerts.haulersBringWoodTo'), target: { building: s.colony.hearth.id } };
     },
   },
   {

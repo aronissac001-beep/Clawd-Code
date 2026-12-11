@@ -108,7 +108,7 @@ function healthTab(el, ctx, c) {
   }
   const taint = Math.round((hp.taint | 0) / FIX);
   if (taint > 0) el.append(h('h3.ec-sub', { text: $t('colonistui.greyTaint') }), h('div.ec-need.bad', { role: 'meter', 'aria-label': $t('colonistui.taint2', { taint }) }, h('span.ec-need-n', { text: $t('colonistui.taint') }), h('span.ec-skill-bar', null, h('i', { style: { width: taint + '%' } })), h('b.ec-skill-l', { text: taint + '%' })),
-    h('p.ec-note', { text: 'A Hollow blow left the grey in them. Bed rest near a Hearth of level 2 or more draws it out; at 100% they turn.' }));
+    h('p.ec-note', { text: 'A Hollow blow left the grey in them. Bed rest draws it out, faster near a lit Great fire; at 100% they turn.' }));
   if (hp.scars && hp.scars.length) el.append(h('p.ec-note', { text: $t('colonistui.scarsEachSlowsWork', { v1: hp.scars.map((p) => (PART_NAME[PART_IDS[p]] || '').toLowerCase()).join(', ') }) }));
 }
 

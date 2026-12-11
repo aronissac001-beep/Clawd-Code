@@ -29,6 +29,7 @@ import { END } from '../work/jobs.js';
 import { bldById } from '../core/state.js';
 import { forEachItem, inStockpile, stackTile, capAt, stacksOn, countOn, stackLimit, take, makeBundle, putAt, rebuildStock } from '../work/items.js';
 import { districtOf, hourOf, ledgerLine } from './record.js';
+import { holdCentreBelow } from '../colony/centre.js';
 
 export const NEED_REST = 60 * FIX;   // the level needs drift to while a district is abstract
 export const MAX_HALVINGS = 16;
@@ -53,14 +54,14 @@ export function syncToRecord(rec, s) {
   rec.next.col = Math.max(rec.next.col | 0, s.next.col | 0);
 }
 
-/** Where arrivals come in: by the Hearth (C7.4's depot takes over when it exists), else the middle of the surface. */
+/** Where arrivals come in: below the hold centre (C7.4's depot takes over when it exists). */
 let edgeHook = null;
 export function setArrivalTile(fn) { edgeHook = typeof fn === 'function' ? fn : null; }
 export function arrivalTile(s) {
   const e = edgeHook ? edgeHook(s) : null;
   if (e) return e;
-  const h = s.colony.hearth, hb = h && h.id !== null ? bldById(s, h.id) : null;
-  return hb ? [Math.min(W - 1, hb.x + 1), Math.min(H - 1, hb.y + 3), hb.z | 0] : [W >> 1, H >> 1, (s.zS | 0)];
+  const [x, y, z] = holdCentreBelow(s);
+  return [Math.min(W - 1, x), Math.min(H - 1, y), z];
 }
 
 // ---- Stock --------------------------------------------------------------------------------------

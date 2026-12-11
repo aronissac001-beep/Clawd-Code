@@ -29,6 +29,7 @@ import { isTreeCode, plantDef } from '../world/defs.js';
 import { spawn as spawnItem, setForbidden, withZoneEdit, stackAt } from '../work/items.js';
 import { endJobsOn } from '../work/reserve.js';
 import { keyBld } from '../work/jobs.js';
+import { holdCentre } from '../colony/centre.js';
 
 const CAP_BUILDINGS = () => { const c = def('balance', 'caps'); return (c && c.values && c.values.buildings) || 3000; };
 const MAX_TEMPLATES = 8;
@@ -128,7 +129,7 @@ export function checkPlace(s, defId, x, y, rot = 0, z = null) {
   return r && r.ok === false ? r.reason || 'cannot build there' : null;
 }
 
-/** Add a blueprint (or, with st 'done', a finished structure: the Hearth at founding). Returns the building. */
+/** Add a blueprint (or, with st 'done', a finished structure: tools and tests). Returns the building. */
 export function addBuilding(s, defId, x, y, rot = 0, mat = null, init = {}) {
   const d = structDef(defId);
   const id = allocBld(s);
@@ -156,7 +157,6 @@ export function removeBuilding(s, b, destroyed = false) {
   }
   for (const fn of BUS.removed) fn(s, b, destroyed);
   setOcc(s, b, false);
-  if (s.colony.hearth && s.colony.hearth.id === b.id) s.colony.hearth.id = null;
   for (const c of s.col) if (c.bed === b.id) c.bed = null;
   freeBld(s, b.id);
 }
@@ -277,11 +277,10 @@ function borderOf(q) {
   return out;
 }
 const isCorner = (q, x, y) => (x === q.x0 || x === q.x1) && (y === q.y0 || y === q.y1);
-/** The door tile: the given one, else the middle of the side nearest the Hearth, on a tile that is not rock. */
+/** The door tile: the given one, else the middle of the side nearest the hold centre, on a tile that is not rock. */
 export function stampDoor(s, q, door) {
   if (door) return [door.x, door.y];
-  const hb = s.colony.hearth && s.colony.hearth.id !== null ? bldById(s, s.colony.hearth.id) : null;
-  const hx = hb ? hb.x + 1 : (W >> 1), hy = hb ? hb.y + 1 : (H >> 1);
+  const [hx, hy] = holdCentre(s);
   const mx = (q.x0 + q.x1) >> 1, my = (q.y0 + q.y1) >> 1;
   const sides = [[mx, q.y0], [q.x1, my], [mx, q.y1], [q.x0, my]];
   let best = null, bd = Infinity;
@@ -289,7 +288,7 @@ export function stampDoor(s, q, door) {
     if (isCorner(q, x, y)) continue;
     const t = s.L.terrain[idx(x, y)];
     if (t === TER.ROCK || t === TER.RUBBLE || !TER_BUILDABLE[t]) continue;
-    // prefer side middles, then the distance to the Hearth
+    // prefer side middles, then the distance to the hold centre
     const mid = sides.some(([a, b]) => a === x && b === y) ? 0 : 1;
     const dd = mid * 100000 + (x - hx) * (x - hx) + (y - hy) * (y - hy);
     if (dd < bd) { bd = dd; best = [x, y]; }
@@ -318,10 +317,9 @@ export function sideDoor(s, q, side) {
   }
   return { x, y, out: [ox, oy], side, why };
 }
-/** v0.5.0.2: the side whose door opens nearest the Hearth, preferring one beside a road or floor outside the room. */
+/** v0.5.0.2: the side whose door opens nearest the hold centre, preferring one beside a road or floor outside the room. */
 export function autoDoorSide(s, q) {
-  const hb = s.colony.hearth && s.colony.hearth.id !== null ? bldById(s, s.colony.hearth.id) : null;
-  const hx = hb ? hb.x + 1 : (W >> 1), hy = hb ? hb.y + 1 : (H >> 1);
+  const [hx, hy] = holdCentre(s);
   let best = null, bd = Infinity;
   for (const side of SIDES) {
     const d = sideDoor(s, q, side);
@@ -330,7 +328,7 @@ export function autoDoorSide(s, q) {
     let path = 0;
     for (let r = 1; r <= 3 && !path; r++) for (let yy = oy - r; yy <= oy + r && !path; yy++) for (let xx = ox - r; xx <= ox + r && !path; xx++) {
       if (!inB(xx, yy) || (xx >= q.x0 && xx <= q.x1 && yy >= q.y0 && yy <= q.y1)) continue;
-      const i = idx(xx, yy); if (s.L.floor[i] > 0 || (hb && s.rt.occ[i] === hb.id)) path = r;
+      const i = idx(xx, yy); if (s.L.floor[i] > 0) path = r;
     }
     const dd = (ox - hx) * (ox - hx) + (oy - hy) * (oy - hy) - (path ? 4000 - path * 1000 : 0);
     if (dd < bd) { bd = dd; best = side; }
@@ -609,7 +607,6 @@ function deconstruct(s, c) {
   let n = 0;
   for (const b of list) {
     const d = structDef(b.def);
-    if (d && hasFlag(d, 'start') && hasFlag(d, 'unique')) continue; // the Hearth stays
     if (b.st !== 'done') { removeBuilding(s, b); n++; }
     else if (!b.dcon) { b.dcon = true; n++; for (const fn of BUS.placed) fn(s, b); }
   }

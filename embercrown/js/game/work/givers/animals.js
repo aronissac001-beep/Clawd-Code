@@ -4,7 +4,7 @@
 // keys are keyAnim(id) so E's reservations and unreachable memory cover them.
 //
 // Stage 2 (14.8 K), four givers in the Animals work type, in order:
-//   tame       wild farm kinds (hen, goat, sheep, ox) within AUTO_R of the Hearth, when a pen has room
+//   tame       wild farm kinds (hen, goat, sheep, ox) within AUTO_R of the hold centre, when a pen has room
 //              for one more and the handler has the Animals level (tame.canTame); any tameable animal
 //              by the prioritise command. The handler holds the animal still, walks up and works
 //              TAME_MIN minutes, then tame.tryTame rolls (a failure makes it wary for a day).
@@ -33,13 +33,13 @@ import { canTame, tryTame, wary } from '../../animals/tame.js';
 import { penRoomFor, penOf, penRoom } from '../../animals/pens.js';
 import { productReady, takeProduct, grown } from '../../animals/breeding.js';
 import { isManhunter, blowOf } from '../../animals/manhunter.js';
+import { holdCentre } from '../../colony/centre.js';
 
 export const ANIMAL_JOBS = Object.freeze(['tame', 'train', 'milk', 'shear', 'slaughter', 'hunt', 'feed']);
 export const AUTO_R = 40, TAME_MIN = 20, MILK_MIN = 10, SLAUGHTER_MIN = 6, STRIKE_EVERY = 30, HUNT_FOOD_DAYS = 4, HOLD_TICKS = 1500, CHASE_TICKS = 900;
 const FARM = new Set(['farm']), GAME = new Set(['wild']);
 
-const hearth = (s) => { const h = s.colony.hearth; const b = h && h.id !== null ? bldById(s, h.id) : null; return b ? [b.x + 1, b.y + 1] : null; };
-const nearHome = (s, a) => { const h = hearth(s); if (!h) return true; const i = animTile(a); return cheb(i % W, (i / W) | 0, h[0], h[1]) <= AUTO_R; };
+const nearHome = (s, a) => { const h = holdCentre(s); const i = animTile(a); return cheb(i % W, (i / W) | 0, h[0], h[1]) <= AUTO_R; };
 /** Days of food in the hold: nutrition of every non-forbidden food stack / (colonists x a day's need). */
 export function foodDays(s) {
   let nutr = 0;

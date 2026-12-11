@@ -14,12 +14,12 @@ export const DATA = {
       thoughts: [{ below: 30, thought: 'tired' }, { below: 10, thought: 'exhausted' }],
       text: 'Falls while awake. Sleep in a bed restores it fully; on the ground at 60%.' },
     { id: 'joy', name: 'Joy', fallPerDay: 30, stage: '2', thoughts: [{ below: 30, thought: 'bored' }, { below: 10, thought: 'joyless' }],
-      text: 'Chats, ale, games, prayer and an hour by the Hearth. Joy hours and low joy send colonists to it.' },
+      text: 'Chats, ale, games, prayer and an hour by a fire. Joy hours and low joy send colonists to it.' },
     { id: 'warmth', name: 'Warmth', fallPerDay: 0, stage: '2', thoughts: [{ below: 30, thought: 'chilly' }, { below: 10, thought: 'freezing' }],
-      text: 'Falls below 10 C, faster the colder it is; clothes slow it. Warm rooms, fires and the Hearth restore it.' },
+      text: 'Falls below 10 C, faster the colder it is; clothes slow it. Warm rooms and fires restore it.' },
     { id: 'light', name: 'Light', fallPerDay: 180, stage: '1b',
       thoughts: [{ below: 40, thought: 'uneasy' }, { below: 20, thought: 'dread' }, { below: 5, thought: 'terror' }],
-      text: 'Dread: falls in darkness and faster near the Hollow; lit tiles and the Hearth restore it.' },
+      text: 'Dread: falls in darkness and faster near the Hollow; lit tiles and fires restore it.' },
   ],
   // Per-ancestry needs (EMBERCROWN-WORLD.md 4.2, W4.1): only a colonist whose ancestry lists the need has it
   // (ancestry.needs), so they are not in the positional `need` table above (the saved need array keeps NEED_IDS).
@@ -33,7 +33,7 @@ export const DATA = {
       text: 'Falls 2 an hour, twice as fast above ground in Highsun. A pool, a bathing room or rain refills it.' },
     { id: 'heat', name: 'Heat', fallPerDay: 48, refillPerH: 30, sources: ['forge', 'furnace', 'kiln', 'hearth', 'ember'], r: 3,
       thoughts: [{ below: 30, thought: 'core_cooling' }, { below: 1, thought: 'ember_guttering' }],
-      text: 'Falls 2 an hour. Within 3 tiles of a lit forge, furnace, kiln or the Hearth, or on the ember layer, it refills.' },
+      text: 'Falls 2 an hour. Within 3 tiles of a lit forge, furnace, kiln or Great fire, or on the ember layer, it refills.' },
   ],
 };
 
@@ -54,7 +54,7 @@ export const PEOPLE = Object.freeze({
   // Health (4.6): infection, Grey Taint, illness, healing.
   health: {
     infectH: 12, tendedSafePct: 60, infectPerDay: 25, tendedCurePerDay: 20, tendDayH: 24,
-    taintChancePct: 15, taintPerDay: 34, taintBedPerDay: 25, taintRestPerDay: 50, taintRestHearthLvl: 2, taintRestR: 12, taintAlerts: [50, 80],
+    taintChancePct: 15, taintPerDay: 34, taintBedPerDay: 25, taintRestPerDay: 50, taintRestR: 12, taintAlerts: [50, 80],
     healInfirmaryPct: 200, scarPct: 10, scarDmg: 10,
     caveDmg: [20, 45], burnDmg: 4,
     // Ember Hands (Medicine 20 perk): once a day the healer stops the bleeding of a colonist whose blood

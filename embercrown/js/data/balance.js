@@ -29,12 +29,13 @@ export const NEEDS = {
   eat: { eatTo: 90, eatMinMeal: 10, eatMinRaw: 2, tableR: 12, bingeMeals: 2 },
   // STARVE starter aid (js/game/people/forage.js; holds founded from the title only, s.colony.aid): below belowDays of
   // stored food (perDay points a colonist) the band marks up to `marks` ripe wild food plants within r tiles of the
-  // Hearth for Harvest; the starter field is field[0] x field[1] hearthroot; each of the band starts with `arms`
+  // hold centre for Harvest (v0.6.2: no starter field; instead prov = [item, days]: the band's provisions, set down by
+  // the hold centre at founding); each of the band starts with `arms`
   // (kind, material, quality) and drafts itself when a hostile is within draftR tiles (stands down past standR, every
   // `every` ticks; below hurtBlood % blood or at taintMax % taint a drafted one stands down, and neither drafts);
-  // a downed one binds a wound every bindH hours. Below woodDays of Hearth fuel and woodN stored units of its fuel the
-  // band marks up to `chop` trees by the Hearth for Chop.
-  forage: { belowDays: 3, marks: 10, r: 32, perDay: 33, field: [8, 5], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25, woodDays: 2, woodN: 12, chop: 6 },
+  // a downed one binds a wound every bindH hours. Below woodDays of fuel for the hold's fires and woodN stored wood the
+  // band marks up to `chop` trees by the hold centre for Chop.
+  forage: { belowDays: 3, marks: 10, r: 32, perDay: 33, prov: ['grain', 40], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25, woodDays: 2, woodN: 12, chop: 6 },
   // Sleep (4.4): rest restored per game hour in a bed (x bed quality later); the ground gives groundPct of it.
   // Colonists wake when rested (wakeAt) outside sleep hours, or full; collapse where they stand at 0.
   sleep: { perHour: 13, groundPct: 60, wakeAt: 90, bedSearchR: 60 },
@@ -44,7 +45,7 @@ export const NEEDS = {
   light: { dimPct: 40, litPerDay: 600, hollowR: 8, hollowPerDay: 480, seekTo: 60, seekR: 40 },
   // Condition thoughts are refreshed every thoughtEvery ticks (staggered by colonist id).
   thoughtEvery: 60, painThought: 15,
-  // Breaks (4.5): a sulk wanders within sulkR tiles of the Hearth and stands sulkWaitMin game minutes.
+  // Breaks (4.5): a sulk wanders within sulkR tiles of the hold centre and stands sulkWaitMin game minutes.
   sulkR: 8, sulkWaitMin: 45,
 };
 /** Health (4.6). Blood and pain thresholds; bleeding is blood x100 per hour per damage point. */
@@ -110,7 +111,7 @@ export const WEALTH = { bldPct: 50, coinsPer10Levels: 50, recomputeEvery: 14400 
 /** Temperature (3.6), degrees C. Mirrors world/terrain.js TEMP (B moves to this section). */
 export const TEMP = {
   season: [10, 22, 8, -6], night: -4, under: 12, underDepth: 5, min: -30, max: 45, coldSnap: -15,
-  heat: { hearth: 600, fireplace: 120, forge: 80, bloomery: 80, brazier: 60, stove: 40 }, heatRadius: 3, hearthHeatRadius: 6,
+  heat: { hearth: 600, fireplace: 120, forge: 80, bloomery: 80, brazier: 60, stove: 40 }, heatRadius: 3, hearthHeatRadius: 6,   // hearth: the Great fire (id 'hearth')
 };
 /** Caps (12.1). */
 export const CAPS = { colonistsSoft: 30, colonistsHard: 40, hostiles: 80, animals: 60, stacks: 4000, buildings: 3000, flames: 64, particles: 900, flowFields: 3, nemeses: 6 };

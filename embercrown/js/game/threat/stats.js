@@ -14,7 +14,7 @@
 
 const R = (o) => Object.freeze({ speed: 2, dmg: 4, kind: 'cut', every: 30, reach: 28, aggro: 3, leash: 3, hit: 60, smash: false, tier: 0, ranged: false, dig: false, steal: false, still: false, compose: true, gear: null, ...o });
 
-/** Per raider id. Husks swarm the Hearth; Gloom Hounds hunt colonists outside (9.3). */
+/** Per raider id. Husks swarm the hold centre; Gloom Hounds hunt colonists outside (9.3). */
 export const FOE_STATS = Object.freeze({
   husk: R({ speed: 2, dmg: 4, kind: 'cut', every: 30, reach: 28, aggro: 3, leash: 3, hit: 60, smash: true }),
   swift_husk: R({ speed: 3, dmg: 4, kind: 'cut', every: 24, reach: 28, aggro: 4, leash: 3, hit: 60, smash: true, tier: 0 }),
@@ -82,9 +82,7 @@ export const COMBAT = Object.freeze({
   chaseTiles: 6,                                    // an Attack order closes in directly within this (with line of sight), else re-paths
   chaseEvery: 40,                                   // ticks between re-paths of an Attack order
   retarget: 5,                                      // ticks between a foe's target searches (staggered by id)
-  coldHearthPct: 125,                               // the Hollow hit 25% harder while the Hearth is cold (8.4)
   sunPctPerSec: 3,                                  // dawn: Hollow on unroofed tiles lose 3% max hp a second (9.3)
-  hearthMinHp: 1,                                   // the Hearth cannot be broken (blows only scar it)
   partWeights: Object.freeze([10, 40, 12, 12, 13, 13]), // head, torso, larm, rarm, lleg, rleg (PART_IDS order)
   // Stage 2
   coverPct: 60,                                     // ranged hits on a colonist in cover (beside a barricade, wall or embrasure): x0.6 (9.5: -40%)

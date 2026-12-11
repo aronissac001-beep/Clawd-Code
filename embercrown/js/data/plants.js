@@ -65,7 +65,7 @@ export const DATA = {
  *   wild   [id, habitat, permille]: a free open-sky tile of the habitat gets the plant at that chance. Habitats:
  *          'grass' (grass, meadow), 'dry' (dirt, sand, grass), 'sand', 'marsh', 'wet' (marsh, or ground beside water),
  *          'heat' (ground beside lava or ember fluid, at any level)
- * No plant lands within FLORA_CLEAR tiles of the Hearth, in a zone, on a designation, a floor, a building or an item.
+ * No plant lands within FLORA_CLEAR tiles of the hold centre, in a zone, on a designation, a floor, a building or an item.
  */
 export const FLORA_CLEAR = 8;
 export const BIOME_FLORA = Object.freeze({

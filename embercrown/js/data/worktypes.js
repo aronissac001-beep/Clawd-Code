@@ -14,6 +14,6 @@ export const DATA = {
     { id: 'tailor', name: 'Tailor', skills: ['tailoring'], givers: ['tailor'], text: 'Tannery, loom, tailor.' },
     { id: 'art', name: 'Art', skills: ['art'], givers: ['art'], text: 'Sculpt, engrave, jeweller.' },
     { id: 'lore', name: 'Lore', skills: ['lore'], givers: ['lore'], text: 'Research, survey table, runes.' },
-    { id: 'haul', name: 'Haul', skills: [], givers: ['haul', 'clean', 'refuel'], text: 'Haul to stockpiles, refuel lights and the Hearth, load workshops, clean.' },
+    { id: 'haul', name: 'Haul', skills: [], givers: ['haul', 'clean', 'refuel'], text: 'Haul to stockpiles, refuel lights and fires, load workshops, clean.' },
   ],
 };

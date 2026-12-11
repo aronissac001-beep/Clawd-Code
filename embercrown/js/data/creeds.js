@@ -6,9 +6,9 @@
 // Ethic order (G13): trees, deep digging, fire, water, beasts, the dead, coin, law.
 export const DATA = {
   creed: [
-    { id: 'hearth', name: 'the Kindled Hearth', text: 'A flame kept is a promise kept. The faithful tend the fire through every night and mourn each one let die.',
+    { id: 'hearth', name: 'the Kindled Flame', text: 'A flame kept is a promise kept. The faithful tend the fire through every night and mourn each one let die.',
       tenets: [
-        { act: 'hearth_lit', thought: 'creed_flame_kept', text: 'The Hearth must burn.' },
+        { act: 'hearth_lit', thought: 'creed_flame_kept', text: 'A fire must burn in the hold.' },
         { act: 'flame_out', thought: 'creed_flame_died', text: 'No sacred flame may go out.' },
       ],
       shrine: 'altar_hearth', rite: { name: 'The Long Watch', hours: 8, text: 'The faithful sit up with the fire from dusk to dawn.' },

@@ -1,5 +1,5 @@
 // The Refuel work giver (doc 5.1 Haul, 7.7, 8.4; owner E; Stage 1b). Targets: finished fuelled
-// lights below the refuel line (B's fuel.refuelTargets: the Hearth, braziers, campfires, sconces),
+// lights below the refuel line (B's fuel.refuelTargets: Great fires, braziers, campfires, sconces),
 // nearest first by region-graph distance to their standing spot. The hauler fetches the fuel kind
 // (wood) from the nearest free stack, carries it next to the building and puts in what fits
 // (B's addFuel; never past the cap); anything left over is dropped by endJob as usual.
@@ -14,7 +14,7 @@ import { candidates as itemCandidates, anyCandidate, freeCount, carried } from '
 import { colTile } from '../reserve.js';
 import { openTarget, standSpot, reachableFrom, distTo } from '../windex.js';
 import { footprint, capUnits } from '../construct.js';
-import { refuelTargets, fuelWanted, fuelKinds, addFuel, usesFuel, hearthFuelDays } from '../../world/fuel.js';
+import { refuelTargets, fuelWanted, fuelKinds, addFuel, usesFuel } from '../../world/fuel.js';
 
 const target = (s, col, b) => {
   if (!b || !usesFuel(s, b) || !fuelWanted(s, b) || !openTarget(s, col, keyFuel(b.id))) return null;
@@ -77,22 +77,6 @@ export const REFUEL_GIVER = Object.freeze({
   make(s, col, t) { return t.plan; },
   keyOf: (t) => t.key,
   fromTarget(s, col, tg) { if (!tg || tg.kind !== 'bld') return null; return target(s, col, bldById(s, tg.id)); },
-});
-
-/** The Hearth under URGENT_FUEL_DAYS of fuel (think.js asks it for anyone with Haul enabled, before
- * the work loop: X 2.7, a colony whose only hauler had other roles let the Hearth go cold with 700 wood
- * in store, and the cold Hearth's dark and -15 mood broke the whole hold). */
-export const URGENT_FUEL_DAYS = 1;
-export const URGENT_REFUEL_GIVER = Object.freeze({
-  ...REFUEL_GIVER, id: 'urgentRefuel',
-  candidates(s, col, k) {
-    const h = s.colony && s.colony.hearth;
-    if (!h || h.id === null || h.id === undefined || hearthFuelDays(s) >= URGENT_FUEL_DAYS) return [];
-    const b = bldById(s, h.id);
-    if (!fuelSource(s, col, b, new Map())) return [];
-    const t = target(s, col, b);
-    return t && t.d !== Infinity ? [t] : [];
-  },
 });
 
 registerToil('refuel', (s, col, job, toil) => {

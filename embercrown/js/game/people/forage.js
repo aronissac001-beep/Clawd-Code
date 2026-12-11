@@ -5,20 +5,22 @@
 //                             setup.js foundColony directly) never forage and keep their hashes (12.1 legacy-hash rule).
 //   Foraging                  hourly, while the stores hold less than NEEDS.forage.belowDays days of food for the
 //                             living, the band marks the nearest ripe wild food plants (berry bushes, cloudberries,
-//                             wild herbs that feed) around the Hearth for Harvest, up to NEEDS.forage.marks open
+//                             wild herbs that feed) around the hold centre for Harvest, up to NEEDS.forage.marks open
 //                             marks in all. The marks are ordinary Harvest designations: the Grow work picks them and
 //                             the berries are stored and eaten like any raw food. The player sees and can cancel them.
-//   Firewood                  hourly, while the Hearth holds under NEEDS.forage.woodDays days of fuel and the stores
-//                             under woodN free units of its fuel kind, the band marks the trees nearest the Hearth
-//                             for Chop, up to NEEDS.forage.chop open Chop marks in all (ordinary Chop designations,
-//                             as the Mark tool makes): an untended hold whose Hearth went out froze in Deepcold.
-//   The starter field         starterAid paints one hearthroot grow zone of NEEDS.forage.field (w x h) by the Hearth
-//                             through the zone command (the same command the Zones card sends), so the first crop
-//                             comes in about when the starting stores run out. The player can move or delete it.
+//   Firewood                  hourly, while the hold's fires (any finished fuelled light) hold under
+//                             NEEDS.forage.woodDays days of fuel in place and in store (fuel.js fuelStockDays) and the
+//                             stores under woodN free wood, the band marks the trees nearest the hold centre for Chop,
+//                             up to NEEDS.forage.chop open Chop marks in all (ordinary Chop designations, as the Mark
+//                             tool makes). A hold with no fire marks none.
+//   No starter field          v0.6.2: a new hold gets no grow zone or field; growing is the player's to start (the
+//                             food-days alert points at the Zones card). Instead starterAid sets down the watch's
+//                             provisions by the hold centre: NEEDS.forage.prov = [item, days], that many days of food
+//                             for the band (grain keeps two seasons), and wild food foraging carries it on.
 //   Spears                    starterAid also gives each unarmed colonist of the band a spear (NEEDS.forage.arms).
-//   The band stands together   while hostiles are near (NEEDS.forage.draftR tiles of the Hearth or of a colonist on
-//                             their feet) and the player has nobody drafted, the fit (not badly hurt, tainted, ill or
-//                             in a break) draft themselves and guard the Hearth; the badly hurt stand down to be
+//   The band stands together   while hostiles are near (NEEDS.forage.draftR tiles of the hold centre or of a colonist
+//                             on their feet) and the player has nobody drafted, the fit (not badly hurt, tainted, ill
+//                             or in a break) draft themselves and guard the hold centre; the badly hurt stand down to be
 //                             tended; all stand down once no hostile is within standR. Colonists the player drafts
 //                             are never touched, and while the player has anyone drafted the band leaves the fight
 //                             to them. s.colony.aid.dr: the ids the band drafted itself.
@@ -31,14 +33,16 @@ import { TICKS_PER_HOUR } from '../core/time.js';
 import { def, registry } from '../core/content.js';
 import { applyCommand } from '../core/commands.js';
 import { plantDef, isTreeCode } from '../world/defs.js';
-import { fuelSpec, hearthFuelDays, usesFuel } from '../world/fuel.js';
+import { fuelSpec, fuelStockDays, usesFuel } from '../world/fuel.js';
+import { holdCentre, holdCentreBelow } from '../colony/centre.js';
 import { isRipe } from '../world/plants.js';
 import { setDesig } from '../work/windex.js';
+import { spawn as spawnItem } from '../work/items.js';
 import { setDrafted, draftVeto } from './draft.js';
 import { TILE } from '../core/grid.js';
 
 const F_ = () => { const b = registry().get('balance', 'needs'); return ((b && b.values) || {}).forage || {}; };
-const DEF = Object.freeze({ belowDays: 3, marks: 10, r: 32, perDay: 33, field: [8, 5], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25, woodDays: 2, woodN: 12, chop: 6 });
+const DEF = Object.freeze({ belowDays: 3, marks: 10, r: 32, perDay: 33, prov: ['grain', 40], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25, woodDays: 2, woodN: 12, chop: 6 });
 const P = (k) => (F_()[k] !== undefined ? F_()[k] : DEF[k]);
 
 /** Is the starter aid on for this hold? */
@@ -57,12 +61,8 @@ export function storeDays(s) {
   }
   return pts / (P('perDay') * n);
 }
-/** The Hearth building, or null. */
-export function hearthOf(s) {
-  const h = s.colony && s.colony.hearth;
-  if (h && h.id !== null && h.id !== undefined) { const b = s.bld.find((x) => x && x.id === h.id); if (b) return b; }
-  return s.bld.find((x) => x && x.def === 'hearth') || null;
-}
+/** The hold centre as { x, y, z } (the rings' middle; v0.6.2: there is no Hearth). */
+export function centreOf(s) { const [x, y, z] = holdCentre(s); return { x, y, z }; }
 /** A ripe wild plant on tile i whose yield is food (never a sown crop: fields are the player's). */
 function wildFood(s, i) {
   const d = plantDef(s.L.plant[i]);
@@ -77,19 +77,19 @@ function openMarks(s, key = 'harvest', bit = DESIG.HARVEST) {
   let n = 0; const ds = s.L.desig; for (let i = 0; i < ds.length; i++) if (ds[i] & bit) n++; return n;
 }
 /**
- * Mark up to `marks` open Harvest designations on the ripe wild food plants nearest the Hearth (ring by ring,
+ * Mark up to `marks` open Harvest designations on the ripe wild food plants nearest the hold centre (ring by ring,
  * Chebyshev distance, then index order). Returns how many were marked now.
  */
 export function forageMarks(s) {
   return ringMarks(s, P('marks') - openMarks(s), DESIG.HARVEST, (i) => wildFood(s, i));
 }
-/** Mark up to NEEDS.forage.chop open Chop designations on the trees nearest the Hearth. Returns how many now. */
+/** Mark up to NEEDS.forage.chop open Chop designations on the trees nearest the hold centre. Returns how many now. */
 export function firewoodMarks(s) {
-  const tree = (i) => isTreeCode(s.L.plant[i]), b = hearthOf(s);
+  const tree = (i) => isTreeCode(s.L.plant[i]), b = centreOf(s);
   let room = P('chop') - openMarks(s, 'chop', DESIG.CHOP);
   let n = ringMarks(s, room, DESIG.CHOP, tree);
-  // F-sim (H-play 2): a treeless Hearth level (tundra, ashlands) still has cave trees below or slopes above;
-  // look on the other levels, nearest level first (up before down on a tie), the same ring round the Hearth.
+  // F-sim (H-play 2): a treeless centre level (tundra, ashlands) still has cave trees below or slopes above;
+  // look on the other levels, nearest level first (up before down on a tie), the same ring round the centre.
   room -= n;
   if (!b || room <= 0) return n;
   const z0 = b.z | 0;
@@ -104,9 +104,9 @@ export function firewoodMarks(s) {
 }
 /** Free units of fuel kind k in the hold's unforbidden stacks. */
 function storedFuel(s, k) { let n = 0; for (const it of s.items) if (it && !it.f && it.k === k && (it.holder === null || it.holder === undefined)) n += it.n; return n; }
-/** The ring scan round the Hearth: set `bit` on up to `room` tiles that pass ok (no zone, not marked or forbidden). */
+/** The ring scan round the hold centre: set `bit` on up to `room` tiles that pass ok (no zone, not marked or forbidden). */
 function ringMarks(s, room, bit, ok, zAt = null) {
-  const b = hearthOf(s);
+  const b = centreOf(s);
   if (!b || room <= 0) return 0;
   const R = P('r'), z = zAt === null ? b.z | 0 : zAt, L = s.L;
   let n = 0;
@@ -133,19 +133,19 @@ export function forageSystem(s) {
   const n = forageMarks(s);
   if (n) s.colony.aid.foraged = (s.colony.aid.foraged | 0) + n;
 }
-/** Tick system (slot 'needs'): once a game hour, on a hold with the aid, while the Hearth and the wood stores are low. */
+/** Tick system (slot 'needs'): once a game hour, on a hold with the aid, while its fires and the wood stores are low. */
 export function firewoodSystem(s) {
   if (!aidOn(s) || s.tick % TICKS_PER_HOUR !== 41) return;
-  const b = hearthOf(s), f = b && usesFuel(s, b) ? fuelSpec(b) : null;
-  if (!f || hearthFuelDays(s) >= P('woodDays') || storedFuel(s, f.k) >= P('woodN')) return;
+  const b = s.bld.find((x) => usesFuel(s, x)), f = b ? fuelSpec(b) : null;
+  if (!f || storedFuel(s, f.k) >= P('woodN') || fuelStockDays(s) >= P('woodDays')) return;
   const n = firewoodMarks(s);
   if (n) s.colony.aid.chopped = (s.colony.aid.chopped | 0) + n;
 }
 
 /**
- * The starter aid, once, at founding (app.js foundNew; never by the sim): s.colony.aid and the starter field.
- * Tries rectangles round the Hearth, nearest first, and keeps the first the zone command accepts with at least
- * half its tiles fertile, named `name` (the UI's words). Returns { field: tiles painted }.
+ * The starter aid, once, at founding (app.js foundNew; never by the sim): s.colony.aid and the band's spears.
+ * v0.6.2: no starter field (a player's hold starts with no grow zone); `name` is kept for the caller and unused.
+ * Returns { field: 0 }.
  */
 export function starterAid(s, { name = null } = {}) {
   if (!s || !s.colony || aidOn(s)) return { field: 0 };
@@ -162,24 +162,19 @@ export function starterAid(s, { name = null } = {}) {
       if (g.slots.weapon && g.outfit === null && def('outfit', 'any')) g.outfit = 'any';
     }
   }
-  const b = hearthOf(s);
-  if (!b) return { field: 0 };
-  const [w, h] = P('field'), z = b.z | 0;
-  const offs = [[3, -2], [-2 - w, -2], [-2, 3], [-2, -3 - h], [4, 3], [-3 - w, 3], [4, -3 - h], [-3 - w, -3 - h], [8, -2], [-7 - w, -2]];
-  for (const [ox, oy] of offs) {
-    const x0 = b.x + ox, y0 = b.y + oy, x1 = x0 + w - 1, y1 = y0 + h - 1;
-    if (!inB(x0, y0, z) || !inB(x1, y1, z)) continue;
-    const r = applyCommand(s, { t: 'zone', op: 'new', type: 'grow', rect: { x0, y0, x1, y1, z } });
-    if (!r || !r.ok) continue;
-    if ((r.n | 0) * 2 >= w * h) { s.colony.aid.field = r.zoneId | 0; if (name) applyCommand(s, { t: 'zoneCfg', zoneId: r.zoneId, patch: { name } }); return { field: r.n | 0 }; }
-    if (r.zoneId) applyCommand(s, { t: 'zone', op: 'delete', zoneId: r.zoneId });
+  // the watch's provisions (v0.6.2, in place of the starter field): prov[1] days of food for the band
+  const prov = P('prov'), pd = prov && def('item', prov[0]), fd = pd && pd.food;
+  if (fd && fd.nutr > 0 && (prov[1] | 0) > 0) {
+    const n = Math.ceil(((prov[1] | 0) * P('perDay') * living(s)) / fd.nutr);
+    const [x, y, z] = holdCentre(s);
+    if (n > 0) { spawnItem(s, prov[0], null, 1, n, x - 3, y + 1, { z }); s.colony.aid.prov = n; }
   }
   return { field: 0 };
 }
 
 // ---- The band stands together ---------------------------------------------------------------------------------
 const tileOf = (v) => Math.floor(v / TILE);
-/** A hostile within r tiles of the Hearth or of a colonist on their feet (same level), or null. */
+/** A hostile within r tiles of the hold centre or of a colonist on their feet (same level), or null. */
 function foeNear(s, b, r) {
   for (const f of s.foes) {
     if (!f || (f.st && (f.st.down || f.st.flee))) continue;
@@ -203,7 +198,7 @@ export function bandDefence(s) {
   const a = s.colony.aid, mine = a.dr || (a.dr = []);
   for (let k = mine.length - 1; k >= 0; k--) { const c = s.col.find((x) => x && x.id === mine[k]); if (!c || c.hp.dead || !c.drafted) mine.splice(k, 1); }
   if (s.col.some((c) => c && c.drafted && !c.hp.dead && !mine.includes(c.id))) return;   // the player is in command
-  const b = hearthOf(s);
+  const b = centreOf(s);
   const f = foeNear(s, b, mine.length ? P('standR') : P('draftR'));
   if (!f) {
     for (const id of mine.splice(0)) { const c = s.col.find((x) => x && x.id === id); if (c) setDrafted(s, c, false); }
@@ -220,7 +215,7 @@ export function bandDefence(s) {
   for (const id of add) { const c = s.col.find((x) => x && x.id === id); if (setDrafted(s, c, true) === null && c.drafted) mine.push(id); }
   const ids = add.filter((id) => mine.includes(id));
   if (!ids.length) return;
-  const at = b ? { x: b.x + 1, y: b.y + 3, z: b.z | 0 } : null;
+  const [gx, gy, gz] = holdCentreBelow(s), at = { x: gx, y: gy, z: gz };
   const r = at ? applyCommand(s, { t: 'order', colIds: ids, kind: 'guard', target: at }) : null;
   if (!r || !r.ok) applyCommand(s, { t: 'order', colIds: ids, kind: 'hold' });
 }

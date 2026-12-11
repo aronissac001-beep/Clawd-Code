@@ -22,6 +22,8 @@
 //     portrait height); it comes after the shell deck, recorded in the same 'ec2.whatsnew.<colony id>' list;
 //   - hints by need for the first petition, the first Moot (votes), the first city type and the first district; the
 //     district hint shows once per city ('ec2.hints.city.<city id>'), the others once per hold.
+// v0.6.2 (the Hearth removal) adds a one-card set 'hearth' after both decks: the Hearth is gone, warmth comes from the
+// fires you build, the hold falls only if everyone is lost (WHATSNEW_TEXT.cards.hearth).
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
@@ -142,11 +144,16 @@ function airBad(s) {
   return false;
 }
 const hasDef = (k, id) => { try { return !!def(k, id); } catch (_) { return false; } };
-const firstBuilt = (s, d) => s.bld.find((b) => b && b.def === d) || null;
 /** The hints, in priority order: id, when(s), go: { tool | fn(ctx, s) } | null. Text: HINT_TEXT.rows[id]. */
 export const HINTS = Object.freeze([
   { id: 'night', when: (s) => phaseOf(s.tick) === 'night',
-    go: { fn: (ctx, s) => { const hr = s.colony.hearth, b = hr && hr.id !== null && hr.id !== undefined ? s.bld[hr.id] : firstBuilt(s, 'hearth'); if (b) { ctx.centerOn(b.x + 1, b.y + 1); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); } } } },
+    go: { fn: (ctx, s) => {
+      // v0.6.2 (no Hearth): the finished fire lowest on fuel; with none, the place tool for a Great fire (or a campfire)
+      let b = null;
+      for (const x of s.bld) { const xd = x && x.st === 'done' ? def('structure', x.def) : null; if (xd && xd.light && xd.light.fuel && (!b || (x.fuel | 0) < (b.fuel | 0))) b = x; }
+      if (b) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
+      else ctx.startTool({ kind: 'place', def: hasDef('structure', 'hearth') ? 'hearth' : 'campfire' });
+    } } },
   { id: 'cavern', when: (s) => { const d = s.colony.world && s.colony.world.disc; return Array.isArray(d) && d.some((k) => CAVERN_DISC.has(k)); },
     go: { tool: { kind: 'place', def: 'wall' } } },
   { id: 'flood', when: flooding, go: { tool: { kind: 'place', def: 'door' } } },
@@ -210,6 +217,8 @@ export const DECK = Object.freeze([
   { id: 'circles', set: 'city', when: (s) => !!polityRec(s) },
   { id: 'types', set: 'city', when: (s) => !!cityRec(s) },
   { id: 'districts', set: 'city', when: () => FLAGS.DISTRICTS === true },
+  // v0.6.2: the Hearth is gone (one card, for a hold played before it; a new hold starts with it seen)
+  { id: 'hearth', set: 'hearth', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

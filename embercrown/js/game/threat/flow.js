@@ -13,7 +13,7 @@
 // walk cost of open ground (world/pass.js stepCost, hostile side), and for a finished wall or door
 // (structure flags 'wall' / 'door') a smash cost from its hp in 25% bands (SMASH), so a weak spot in
 // a wall draws the horde (9.3) and a foe whose next step is such a tile stops and breaks it
-// (raiders.js). Other blocking structures (benches, the Hearth) stay closed. Diagonals cost x1.4
+// (raiders.js). Other blocking structures (benches, fire rings) stay closed. Diagonals cost x1.4
 // (rounded) and may not cut the corner of a solid tile (rock, wall, door, bench). The value is the
 // cost of the tiles a walker ENTERS on the way to the goal. The stamp hashes the cost array and the
 // goal tiles, so a wall dropping a hp band, or a colonist the goal follows, rebuilds the field.
@@ -25,7 +25,7 @@
 // beasts and reavers hunt down it); the dig field also prices natural rock (DIG_COST, the sapper's
 // tunnel: sappers.js digs it) so the route preview shows the planned tunnel.
 
-import { N, W, H, D, PLANE, DX8, DY8, tileOfW, idx } from '../core/grid.js';
+import { N, W, H, D, PLANE, DX8, DY8, tileOfW, idx, inB } from '../core/grid.js';
 import { raidLive } from '../core/state.js';
 import { stepCost, SIDE, footprint } from '../world/pass.js';
 import { structDef, hasFlag } from '../world/defs.js';
@@ -35,6 +35,7 @@ import { stage2 } from '../people/defs.js';
 import { skyZAt } from '../world/vertical.js';
 import * as HF from './hflow.js';
 import { inStockpile } from '../work/items.js';
+import { holdCentre } from '../colony/centre.js';
 
 export const FLOW_UNREACHED = 0xffff;
 /** Field goals: the raid goals with a field, then 'edge' (dawn retreat: every open map-edge tile). */
@@ -251,16 +252,17 @@ function lootSeeds(s) {
   for (const v of by.values()) if (v > top) top = v;
   return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([i, v]) => [i, MAX_LOOT_SEED - Math.floor((v * MAX_LOOT_SEED) / top)]);
 }
-/** Goal tiles for a field goal, ascending: core = the Hearth's footprint (no Hearth: the colonists),
+/** Goal tiles for a field goal, ascending: core = the hold centre's 3 x 3 (none: the colonists),
  *  loot = item stacks (Stage 2: valued seeds), dig = the stacks in storage (Stage 2) else every stack,
  *  people = able colonists, edge = the open map edge. Elements are tiles or [tile, start cost]. */
 export function goalTiles(s, goal) {
   const out = [];
   const tileOfCol = (c) => idx(tileOfW(c.x), tileOfW(c.y), c.z | 0);
   if (goal === 'core') {
-    const hb = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null;
-    if (hb) for (const i of footprint(s, hb)) out.push(i);
-    else for (const c of s.col) if (!c.hp.dead) out.push(tileOfCol(c));
+    // v0.6.2: the hold centre's 3 x 3 (there is no Hearth to claw)
+    const [cx, cy, cz] = holdCentre(s);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inB(cx + dx, cy + dy, cz)) out.push(idx(cx + dx, cy + dy, cz));
+    if (!out.length) for (const c of s.col) if (!c.hp.dead) out.push(tileOfCol(c));
   } else if (goal === 'loot' && stage2()) {
     const seeds = lootSeeds(s);
     if (seeds.length) return seeds;

@@ -4,7 +4,7 @@
 //   plants.js), cost room beauty (rooms.js), darken mood nearby (F reads blightNear) and, as an unlit
 //   patch of WORLD.blight.huskPatch (30)+ tiles, can raise Husks at night (H reads huskSites).
 //   Generation (Stage 2 maps, mapgen.js): seedBlight lays patches over about startPct (6%) of the map's
-//   open land, each at least startMin tiles, none within nearSite tiles of the Hearth.
+//   open land, each at least startMin tiles, none within nearSite tiles of the hold centre.
 //   blightSystem (tick slot 'blight') runs once a day at midnight:
 //     - cleansing: a blighted tile lit at level >= lit (2) at midnight (lit through the night, so
 //       lit all day: daylight covers the rest) or inside a Waystone's claim disc loses cleansePerDay;

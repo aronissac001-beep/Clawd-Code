@@ -9,7 +9,7 @@
 //   Hold:   stand where the colonist is and strike what comes (fight.js).
 //   Guard (Stage 2): goto the tile, then hold it, defending COMBAT.guardTiles around it (fight.js).
 //   Retreat (Stage 2): goto the shelter spot (a Shelter zone's first tile when the colony has one,
-//           else beside the Hearth), then stand; a retreating colonist only strikes what is in reach.
+//           else beside the hold centre), then stand; a retreating colonist only strikes what is in reach.
 // Squads (9.5): an order to several colonists keeps a formation: the first (the leader, the lowest
 // id) takes the target tile, the others the next open tiles of FORMATION around it, so a squad
 // never piles onto one tile. Sally (Bulwark, Stage 3) is accepted and treated as Hold.
@@ -25,6 +25,7 @@ import { structDef } from '../core/content.js';
 import { beginJob, endJob } from '../work/reserve.js';
 import { foeById } from './raiders.js';
 import { stage2 } from '../people/defs.js';
+import { holdCentreBelow } from '../colony/centre.js';
 
 export const STAND = Object.freeze({ t: 'stand' });
 let toilOn = false;
@@ -83,12 +84,12 @@ export function formationTile(s, x, y, k, z = 0) {
   return z ? { x, y, z } : { x, y };
 }
 /** Where a Retreat goes: the first tile (lowest index) of a Shelter zone (zone type 'shelter', once A adds
- *  it to ZONE_TYPES), else beside the Hearth. */
+ *  it to ZONE_TYPES), else beside the hold centre. */
 export function shelterTile(s) {
   const sh = s.zones.filter((z) => z && (z.type === 'refuge' || z.type === 'shelter')).map((z) => z.id);
   if (sh.length) { const L = s.L.zone; for (let i = 0; i < L.length; i++) if (L[i] && sh.includes(L[i])) { const p = xyz(i); return p.z ? p : { x: p.x, y: p.y }; } }
-  const hb = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null;
-  return hb ? (hb.z ? { x: hb.x + 1, y: hb.y + 3, z: hb.z } : { x: hb.x + 1, y: hb.y + 3 }) : null;
+  const [x, y, z] = holdCentreBelow(s);
+  return z ? { x, y, z } : { x, y };
 }
 /** A goto-then-stand order job of kind 'guard' or 'retreat' to tile t ({ x, y }). */
 function standOrder(s, col, kind, t) {

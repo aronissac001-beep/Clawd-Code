@@ -46,7 +46,7 @@ export function seedDemo(s) {
       { icon: 'hunger', text: 'Food lasts 2 days', why: 'Add a grow zone or hunt.', tone: 'warn' },
       { icon: 'bed', text: 'Wenna has no bed', why: 'Build a bed or a dorm.' },
       { icon: 'alert', text: 'Wenna may break', why: 'Mood is under the minor break line.', tone: 'bad' },
-      { icon: 'flame', text: 'Hearth fuel under 1 day', why: 'Haul wood to the Hearth.', tone: 'warn' },
+      { icon: 'flame', text: 'Brazier fuel under 1 day', why: 'Haul wood to the braziers.', tone: 'warn' },
       { icon: 'skull', text: 'An unburied corpse', why: 'Make a burial zone.' },
     ],
   };

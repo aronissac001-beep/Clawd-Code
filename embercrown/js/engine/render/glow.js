@@ -164,7 +164,7 @@ export class GlowLayer {
     const kit = this.r && this.r.ctx && this.r.ctx.kit;
     let nf = 0, nd = 0, nw = 0;
     this.hx = this.hy = -1;
-    const hid = real.colony && real.colony.hearth ? real.colony.hearth.id : null;
+    const hid = null;   // the Great fire (def 'hearth') gets the halo below
     for (let k = 0; k < bld.length; k++) {
       const b = bld[k];
       if (!b || b.st !== 'done' || (d3 && (b.z | 0) !== z)) continue;
@@ -175,7 +175,7 @@ export class GlowLayer {
       }
       if (this.mk[k] && this.mb[k] === b && nf < LIST_MAX && kit.flueLit(real, b)) {
         this.fx[nf] = this.mx[k]; this.fy[nf] = this.my[k]; this.fh[nf] = hh((Math.imul(b.id | 0, 0x9e3779b1 | 0) + 7) | 0); nf++;
-        if (b.id === hid) { const d = structDef(b.def), sz = (d && d.size) || null; this.hx = b.x * T + (((sz ? sz[0] : 3) * T) >> 1); this.hy = b.y * T + (((sz ? sz[1] : 3) * T) >> 1); }
+        if (b.id === hid || b.def === 'hearth') { const d = structDef(b.def), sz = (d && d.size) || null; this.hx = b.x * T + (((sz ? sz[0] : 3) * T) >> 1); this.hy = b.y * T + (((sz ? sz[1] : 3) * T) >> 1); }
       }
       const d = structDef(b.def);
       if (!d) continue;

@@ -59,6 +59,7 @@ import { realmRec, liegeCiv } from './factions.js';
 import { addLegend } from './legends.js';
 import { HISTORY_PEOPLES } from '../../data/realm/civkinds.js';
 import { figureName, civText } from '../../data/text/realm.js';
+import { holdCentreBelow } from './centre.js';
 
 export { OFFICES, NEEDS };
 export const OFFICE_IDS = Object.freeze(OFFICES.map((o) => o.id));
@@ -398,10 +399,7 @@ function chooseThane(s, yearly) {
 export function chooseThaneNow(s) { ensureOffices(s); chooseThane(s, true); }
 
 // ---- the Lord or Lady of the Hold --------------------------------------------------------------------------------
-const hearthSpot = (s) => {
-  const h = s.colony.hearth, b = h && h.id !== null && h.id !== undefined ? s.bld[h.id] : null;
-  return b ? [b.x, b.y + 3, b.z | 0] : [s.w >> 1, s.h >> 1, s.zS | 0];
-};
+const hearthSpot = (s) => { const [x, y, z] = holdCentreBelow(s); return [x - 1, y, z]; };   // v0.6.2: by the hold centre
 /** The Hearthwatch sends a Lord: Hold rank, 20 living colonists, no living Lord, at most once a year. */
 export function lordDue(s) {
   const d = s.colony.trade && s.colony.trade.dip; if (d && Array.isArray(d.free)) return false;   // C6.4: no Lord after independence

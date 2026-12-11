@@ -24,8 +24,8 @@
 //   9. the guarantees (checkGuarantees); a failing step re-rolls only itself, at most GEN3.guarantee.rerolls times
 //
 //   generate3(s, opts)          writes s.L (13 layers, `fluid` included) and the generated buildings of a fresh
-//                               createColony(seed, { d, zS }) state; returns the info (site, Hearth, loot, meta, stats)
-//   generateWorld3(s, opts)     generate3 + the pristine world + the Hearth + initRuntime + loot + the opening reveal
+//                               createColony(seed, { d, zS }) state; returns the info (site, the founding plaza `hearth`, loot, meta, stats)
+//   generateWorld3(s, opts)     generate3 + the pristine world + the hold centre + initRuntime + loot + the opening reveal
 //   regenerate3(header)         the regeneration fallback (registered with pristine.setRegenerator at import)
 //   bandFill(L, baseMask, seed) step 2 alone (levels 0..zS-1); generateBelow(L, baseMask, seed, ctx) steps 2-6 and 8
 //   baseMaskOf(...)             the W x H u8 mask (bits 0-2 height, bit 3 water, bit 4 massif) of 5.4
@@ -41,6 +41,7 @@
 import { W, H, D, N, PLANE, zS, TER, TER_BUILDABLE, TER_PASSABLE, TER_WATER, TER_FLOOR, idx, setMapSize, allocLayers } from '../core/grid.js';
 import { rint, rnd, hashString } from '../core/rand.js';
 import { newBuilding } from '../core/schema.js';
+import { holdCentre, setHoldCentre } from '../colony/centre.js';
 import * as STATE from '../core/state.js';
 import { allocRt, rebuilderOf, RT_KEYS, RT, savedKeys } from '../core/rtcontract.js';
 import { GEN, GEN3, WORLD, DATA as GEN_DATA } from '../../data/worldgen.js';
@@ -504,11 +505,11 @@ function sitePass(L, fr, mask, river, R, sc) {
     if (nb > 0) continue;
     const fd = faceMin[k];
     if (fd > faceMax) continue;
-    // the river is measured from the site centre (where the Hearth stands), not its nearest corner
+    // the river is measured from the site centre (the hold centre), not its nearest corner
     const rd = toRiver[(y0 + (size >> 1)) * W + x0 + (size >> 1)];
     const [, tMid] = fr.at(x0 + (size >> 1), y0 + (size >> 1));
     const lateral = Math.abs(tMid - fr.T / 2);
-    const score = lateral * 4 + fd * 3 + (rd >= riverMax ? 400 + rd : 0); // 1 tile of slack: the Hearth centre is off the site centre by one
+    const score = lateral * 4 + fd * 3 + (rd >= riverMax ? 400 + rd : 0); // 1 tile of slack: the hold centre is off the site centre by one
     cands.push([score, k]);
   }
   cands.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -846,8 +847,7 @@ function* surfaceSteps(seed, n, opts = {}) {
   const rSite = gen(st(seed, 'site', n));
   const site = sitePass(L, fr, mask, rv.river, rSite, sc);
   yield 'site';
-  const hearthDef = structDef('hearth');
-  const [hw, hh] = sizeOf(hearthDef || { size: [3, 3] });
+  const [hw, hh] = [3, 3];   // the founding plaza (cleared ground; its middle is the hold centre)
   let pick = null, edges = null, tried = 0;
   const needEdges = sea ? 2 : 3;   // a shore's sea edge is never reached on foot
   const foot = new Uint8Array(PLANE);
@@ -881,7 +881,7 @@ function* surfaceSteps(seed, n, opts = {}) {
     }
     edges = edgesReached(L, ix(pick.hx - 1, pick.hy - 1), null);
   }
-  // clear plants near the Hearth, then >= 3 trees and a berry patch within 12 tiles of it
+  // clear plants near the hold centre, then >= 3 trees and a berry patch within 12 tiles of it
   const hcx = pick.hx + (hw >> 1), hcy = pick.hy + (hh >> 1);
   const clearR = GEN.site.clear + (hw >> 1);
   for (let y = hcy - clearR; y <= hcy + clearR; y++) for (let x = hcx - clearR; x <= hcx + clearR; x++) {
@@ -1597,7 +1597,7 @@ function dormant(L, seed, hgt, prot, rows) {
 
 /**
  * Steps 2-6 and 8 (2.2): everything below the surface, from the seed and the base mask only (5.4). ctx:
- *   { hx, hy }   the start (Hearth centre) for the ore and Seal guarantees (omit: unchecked)
+ *   { hx, hy }   the start (the hold centre) for the ore and Seal guarantees (omit: unchecked)
  *   site         { x0, y0, size } the start site, kept clear of the Seal
  *   depth2, hgt  the planar massif depth and the column heights (native; default from the mask)
  *   belowOnly    true for the migration: nothing is written at z >= zS (no massif veins, no high spring)
@@ -1647,7 +1647,7 @@ function* belowSteps(L, baseMask, seed, ctx = {}) {
     if (n === G.rerolls) info.fails.push(...f);
   }
   info.veins = vr.stats;
-  // 5b. a region hold: iron within reach of the Hearth (js/data/realm/params.js REGION_GUARANTEE.ironNear)
+  // 5b. a region hold: iron within reach of the hold centre (js/data/realm/params.js REGION_GUARANTEE.ironNear)
   if (RG && ctx.hx !== undefined) info.ironNear = [ironNear(L, seed, ctx, REGION_GUARANTEE.ironNear, 'ironNear'), ironNear(L, seed, ctx, REGION_GUARANTEE.ironOutcrop, 'ironOutcrop')];
   // 6. vaults, the Seal and the Sleep, the seeps
   yield 'veins';
@@ -1694,7 +1694,7 @@ function checkShape() {
 /**
  * Generate a fresh fortress world into s (a createColony(seed, { d, zS }) state): writes all 13 voxel layers of s.L
  * (adding `fluid`) and pushes the generated buildings (ruin walls, vault walls and chests) into s.bld with z.
- * Returns the info: site, Hearth, loot rows, the pristine meta ({ dormant, amendments }), stats and re-rolls.
+ * Returns the info: site, the founding plaza, loot rows, the pristine meta ({ dormant, amendments }), stats and re-rolls.
  */
 export function generate3(s, opts = {}) {
   return withRegion(opts.region || null, () => drain(generateSteps(s, opts)));
@@ -1712,7 +1712,7 @@ function* surfaceRolledSteps(seed, opts) {
  *           floor of the ruin of the site where it was lost, else of an Old Crown vault, else of any surface ruin, with
  *           a row ['world_relic', voxel, rowSeed, worldKey] at the item; no ruin or vault: no row (and no item).
  *   lairs:  each world beast gets a surface lair row ['world_lair', voxel, identitySeed, worldKey] on land at least 30
- *           tiles from the Hearth, in the edge band toward its region (dx, dy) when that is a neighbour, with a bone
+ *           tiles from the hold centre, in the edge band toward its region (dx, dy) when that is a neighbour, with a bone
  *           pile; the identity seed is the realm beast's own (js/game/threat/beasts/gen.js names it as the history
  *           does), else a row seed. Returns { ruins, relics, lairs } for info.region.history.
  */
@@ -1838,10 +1838,9 @@ export function previewSurface(seed, opts = {}) {
   });
 }
 
-/** n open voxels next to the Hearth on the surface for the starting band (deterministic ring order). */
+/** n open voxels next to the hold centre on the surface for the starting band (deterministic ring order). */
 export function startSpots3(s, n = 3) {
-  const h = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null;
-  const cx = h ? h.x + 1 : W >> 1, cy = h ? h.y + 1 : H >> 1, out = [];
+  const [cx, cy] = holdCentre(s), out = [];
   for (let r = 2; r < 10 && out.length < n; r++) {
     for (let dy = -r; dy <= r && out.length < n; dy++) for (let dx = -r; dx <= r && out.length < n; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || ((dx + dy) & 1)) continue;
@@ -1856,7 +1855,7 @@ export function startSpots3(s, n = 3) {
 
 /**
  * Embark provisions of a region hold (js/data/realm/params.js EMBARK_KIT): the days the band must wait for its first
- * harvest (a year that opens out of the growing season, a drought) in extra food, west of the Hearth. Returns the
+ * harvest (a year that opens out of the growing season, a drought) in extra food, west of the hold centre. Returns the
  * units placed (0 for a region that opens in its growing season).
  */
 export function provisionDays(region) {
@@ -1876,8 +1875,8 @@ function provisions(s, region, h) {
 
 /**
  * The new-fortress world (what the founding flow calls after createColony(seed, { d: 20, zS: 14 })): generate3, the
- * pristine world built from it and attached, the Hearth (s.colony.hearth), initRuntime, the loot stacks and the
- * opening reveal around the Hearth. Returns the generation info (plus spawn voxels and the pristine world).
+ * pristine world built from it and attached, the hold centre (s.colony.centre), initRuntime, the loot stacks and the
+ * opening reveal around the centre. Returns the generation info (plus spawn voxels and the pristine world).
  */
 export function generateWorld3(s, opts = {}) { return drain(worldSteps(s, opts)); }
 /** generateWorld3 as steps (C2.7): generate3's steps under the region's knobs, then the rest, yielding between them. */
@@ -1895,12 +1894,8 @@ function* worldSteps(s, opts) {
   }
   yield 'world';
   const p = attachPristine(s, buildPristine(s, { worldKind: WORLD_KIND.NATIVE, genVersion: info.genVersion, meta: info.meta }));
-  const h = info.hearth;
-  if (structDef('hearth') && !s.bld.some((b) => b && b.def === 'hearth')) {
-    const id = s.bld.length;
-    s.bld.push(newBuilding(id, 'hearth', h.x, h.y, 0, null, { st: 'done', z: zS }));
-    s.colony.hearth.id = id;
-  }
+  const h = info.hearth;   // the founding site (its footprint is cleared ground): its middle is the hold centre
+  setHoldCentre(s, h.cx, h.cy, zS);
   yield 'pristine';
   yield* runtimeSteps(s);
   for (const [k, m, n, x, y, name, z] of info.loot) spawnItem(s, k, m, 0, n, x, y, name ? { name, z } : { z });
