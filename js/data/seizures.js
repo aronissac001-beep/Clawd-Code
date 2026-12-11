@@ -32,6 +32,8 @@ export const WHISPER_TAKES = Object.freeze(['cutgem', 'ingot', 'block', 'bone', 
 /** Artifact names (original; picked by hash). A memorial adds ", in memory of {name}". */
 export const MEMORIAL_NAMES = Object.freeze(['The Long Watch', 'Hearthless', 'The Quiet Stone', 'Last Ember', 'The Empty Chair',
   'Ashen Vow', 'Stillwater', 'The Lantern Kept', 'Grief-in-Iron', 'The Unsung', 'Evensong', 'The Folded Cloak']);
+// v0.8 NOB: GREY_NAMES are the legacy whispered names (kept so old grey artifacts are still known and NOBLES2-off holds hash
+// as before); while NOBLES2 is on the moods name no Hollow thing: a Grim mood names its piece from js/data/nobles2.js GRIM_NAMES.
 export const GREY_NAMES = Object.freeze(['The Listening Thing', 'Greymouth', 'The Hollow Gift', 'Murmur', 'The Edge-Glass',
   'Ashwhisper', 'Pale Offering', 'The Unlit', 'Nightcall', 'The Grey Bargain']);
 /** What a Brooding memorial is by skill (item kinds; G's art items), and a grey artifact. */

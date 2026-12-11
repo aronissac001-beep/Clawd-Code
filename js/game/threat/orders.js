@@ -19,7 +19,7 @@ import { registerApplier } from '../core/commands.js';
 import { colById, bldById } from '../core/state.js';
 import { W, PLANE, idx, tileOfW, ctrW, inB } from '../core/grid.js';
 const xyz = (i) => { const z = (i / PLANE) | 0, p = i - z * PLANE; return { x: p % W, y: (p / W) | 0, z }; };
-import { T, END, RUN, makeJob, keyTile, keyItem, registerToil } from '../work/jobs.js';
+import { T, END, RUN, NEXT, makeJob, keyTile, keyItem, registerToil } from '../work/jobs.js';
 import { awardXp } from '../people/skills.js';
 import { structDef } from '../core/content.js';
 import { beginJob, endJob } from '../work/reserve.js';
@@ -34,7 +34,8 @@ export function installStandToil() {
   if (toilOn) return;
   registerToil('stand', () => RUN);
   // Z2.5 drill (3.8): a drilling soldier gains Melee or Archery XP (the normal daily cap) every tick it drills
-  registerToil('drill', (s, col, job, toil) => { job.dr = (job.dr | 0) + 1; if ((s.tick + col.id) % 10 === 0) awardXp(s, col, toil.sk || 'melee', 10); return RUN; });
+  registerToil('drill', (s, col, job, toil) => { job.dr = (job.dr | 0) + 1; if ((s.tick + col.id) % 10 === 0) awardXp(s, col, toil.sk || 'melee', toil.pct ? Math.floor((10 * toil.pct) / 100) : 10); return RUN; });   // v0.8 MIL: pct (a Fine barracks)
+  registerToil('stowAmmo', stowAmmo);   // v0.8 MIL
   toilOn = true;
 }
 export function resetStandToil() { toilOn = false; }
@@ -134,12 +135,12 @@ export function equipOrder(s, col, it, adj = false) {
   return beginJob(s, col, job, [[keyItem(it.id), 1]]);
 }
 /** Drill at tile t (a training yard): goto, then the 'drill' toil (job.dr counts the ticks drilled). */
-export function trainOrder(s, col, t, sk = 'melee') {
+export function trainOrder(s, col, t, sk = 'melee', pct = 0) {
   installStandToil();
   if (col.job) endJob(s, col, END.CANCEL);
   col.path = null;
   const i = idx(t.x, t.y, t.z | 0);
-  return beginJob(s, col, makeJob('order', keyTile(i), [T.goto(i, false), { t: 'drill', sk }], { order: 'train', hx: ctrW(t.x), hy: ctrW(t.y), foe: null, by: 'mil', mk: 'tr', dr: 0 }), []);
+  return beginJob(s, col, makeJob('order', keyTile(i), [T.goto(i, false), pct && pct !== 100 ? { t: 'drill', sk, pct } : { t: 'drill', sk }], { order: 'train', hx: ctrW(t.x), hy: ctrW(t.y), foe: null, by: 'mil', mk: 'tr', dr: 0 }), []);
 }
 /** The doors (door flag) touching a Refuge zone, as their tiles { x, y, z }, by building id. */
 export function refugeDoors(s) {
@@ -172,4 +173,27 @@ export function installOrderCommands() {
     for (let k = 0; k < ids.length; k++) { const col = colById(s, ids[k]); const r = giveOrder(s, col, c.kind, c.target, k); if (r) return { ok: false, reason: r }; if (col.job) col.job.by = 'p'; }
     return { ok: true };
   });
+}
+
+// ---- v0.8 MIL (military depth) ----
+// MIL2 (people/draft.js, defence/plans.js ammoNeed): a soldier tops its ammunition up to MIL2.ammoKeep: goto the stack, pick up
+// what it lacks, then stow it (col.gear.ammo = [kind, n]; the 'stowAmmo' toil), then stand. Only a MIL2 squad's kit asks.
+import { carried } from '../work/items.js';
+/** Fetch n of stack `it` as ammunition (an equip-style military order, mk 'am'). */
+export function ammoOrder(s, col, it, n) {
+  installStandToil();
+  if (col.job) endJob(s, col, END.CANCEL);
+  col.path = null;
+  const i = idx(it.x, it.y, it.z | 0);
+  const job = makeJob('order', keyItem(it.id), [T.goto(i, false), T.pickup(it.id, n), { t: 'stowAmmo' }, STAND], { order: 'equip', hx: ctrW(it.x), hy: ctrW(it.y), foe: null, by: 'mil', mk: 'am' });
+  return beginJob(s, col, job, [[keyItem(it.id), n]]);
+}
+function stowAmmo(s, col, job) {
+  const c = carried(col);
+  if (!c) return NEXT;
+  if (!col.gear) col.gear = { slots: {}, outfit: null };
+  const a = col.gear.ammo;
+  col.gear.ammo = [c.k, (a && a[0] === c.k ? a[1] | 0 : 0) + c.n];
+  job.carry = null;
+  return NEXT;
 }

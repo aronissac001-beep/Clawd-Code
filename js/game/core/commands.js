@@ -264,6 +264,15 @@ export const COMMANDS = Object.freeze({
   // animals/roles.js installRoles (FARM2). penCfg: a pen's Breed / No breeding and its cap (0 = no cap).
   animalRole: { fields: { animal: int(1, 65535), role: oneOf(['none', 'pet', 'pack', 'plough', 'guard']), col: opt(int(1, 65535)), zone: opt(int(1, 65535)) } },
   penCfg: { fields: { zoneId: int(1, 65535), breed: opt(bool), cap: opt(int(0, 40)) } },
+  // ---- v0.8 MIL (military depth) ----
+  // A defence plan: add (name?), edit (id, name?, row [q squad 0-9 (0 civilians), station kind, ref id], auto?), remove (id);
+  // defAlert raises plan `plan` (null stands it down). Appliers in defence/plans.js installPlans (MIL2). warAnimal: train a
+  // tame dog or wolf at the kennel and give it to squad `squad` (0 none); applier in animals/war.js installWar (MIL2).
+  defPlan: { fields: { op: oneOf(['add', 'edit', 'remove']), id: opt(int(1, 9999)), name: opt(text(24)), auto: opt(bool),
+    row: opt((v) => (Array.isArray(v) && v.length === 3 && isInt(v[0]) && v[0] >= 0 && v[0] <= 9 && typeof v[1] === 'string' && v[1].length <= 12 && isInt(v[2]) && v[2] >= 0 ? null : 'must be [squad, station, ref]')) },
+    rule: (c) => (c.op !== 'add' && c.id === undefined ? 'needs a plan id' : null) },
+  defAlert: { fields: { plan: opt(int(1, 9999)) } },
+  warAnimal: { fields: { animal: int(1, 65535), squad: opt(int(0, 9)) } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

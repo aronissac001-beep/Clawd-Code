@@ -178,3 +178,22 @@ export const TRADE2 = true;
 // before. Tests and the debug URL ?farm2=1 (js/ui/animalsui.js) turn it on with world/plants.js setFarm2.
 // On since v0.8.1 (W2-SHIP re-baselined the legacy hashes to tools/out/baseline-v081.json).
 export const FARM2 = true;
+
+// ---- v0.8 MIL (military depth) ----
+// MIL2: barracks training (x1.5 XP in a Fine barracks, ranged drill at an archery target, soldiers sleep in their
+// barracks), squad kit (ammo kept topped up, melee or ranged mode; a ranged squad keeps 4 tiles from foes), defence plans
+// with stations and a one-tap alert (optionally raised when a foe is sighted), crewed engines, sighted sappers in the plan
+// sheet, and war animals from the kennel (docs/FEATURES-v08.md F6; js/game/defence/plans.js, animals/war.js,
+// people/draft.js). Off until the W3-SHIP step: no record is made and nothing is drafted, crewed or fired differently, so
+// every hold plays and hashes as before. Tests and the debug URL ?mil2=1 (js/ui/military.js) turn it on with
+// defence/plans.js setMil2.
+export const MIL2 = false;
+
+// ---- v0.8 NOB (nobles' demands and strange moods) ----
+// NOBLES2: nobles of Thane rank or above raise demands (a room or a named item, with a reason and a 10-20 day deadline,
+// none in the hold's first year); strange moods claim a workshop, gather their materials themselves, make a Legendary
+// described artifact that enters the realm record (s.realm.arts) and the Annals; the moods are Inspired, Grieving maker
+// and Grim mood, with no Hollow words (docs/FEATURES-v08.md F7; js/game/colony/offices.js, people/seizures.js). Off until
+// the W3-SHIP step: no demand opens and every mood runs as before, so every hold plays and hashes as before. Tests and the
+// debug URL ?nobles2=1 (js/ui/moodui.js) turn it on with people/seizures.js setNobles2.
+export const NOBLES2 = false;

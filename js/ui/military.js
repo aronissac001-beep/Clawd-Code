@@ -78,6 +78,11 @@ export function alertSwitch(ctx, after = null) {
 /** Fill the Military tab. */
 export function militaryTab(el, ctx) {
   const s = ctx.s;
+  if (mil2On()) {   // v0.8 MIL: Squads | Plans | Animals
+    el.append(seg(t('mil2.tabs'), [['squads', t('mil2.tab.squads')], ['plans', t('mil2.tab.plans')], ['animals', t('mil2.tab.animals')]], milTab, 'mil2-tab', (v) => { milTab = v; ctx.refreshSheet(); }));
+    if (milTab === 'plans') { plansTab(el, ctx); return; }
+    if (milTab === 'animals') { animalsTab(el, ctx); return; }
+  }
   const level = alertLevel(s);
   el.append(h('h3.ec-sub', { text: t('military.alert') }), alertSwitch(ctx, () => ctx.refreshSheet()), h('p.ec-note', { text: ALERT_TEXT[level] }));
   if (pick) {
@@ -124,6 +129,7 @@ export function militaryTab(el, ctx) {
       grid.append(b);
     }
     card.append(h('h3.ec-sub', { text: t('military.uniform') }), grid);
+    if (mil2On()) kitRows(card, ctx, sq.id);   // v0.8 MIL
     // training this season
     const n = e ? e[2][season] | 0 : 0;
     const site = drillSite(s);
@@ -137,4 +143,25 @@ export function militaryTab(el, ctx) {
     el.append(card);
   }
   if (squads.length < maxSquads(s)) el.append(h('p.ec-note', { text: t('military.upToSquadsNew', { v1: maxSquads(s), v2: maxSquads(s) < 6 ? '; a War Room allows 6' : '' }) }));
+}
+
+// ---- v0.8 MIL (military depth) ----
+// MIL2 (defence/plans.js mil2On; the debug URL ?mil2=1 turns it on for the page, as tests do): the tab gains Squads | Plans |
+// Animals (js/ui/defenceplanui.js) and each squad card its kit: Melee | Ranged, the ammunition kept (None | Bolts | Stones)
+// and Sleep in the barracks. Changes go through the `squad` command's uniform object (mode, ammo, sleep).
+import { mil2On, setMil2, kitOf } from '../game/defence/plans.js';
+import { plansTab, animalsTab } from './defenceplanui.js';
+try { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mil2') === '1') setMil2(true); } catch (_) { /* no location */ }
+let milTab = 'squads';
+function kitRows(card, ctx, id) {
+  const k = kitOf(ctx.s, id);
+  const send = (u) => { ctx.send({ t: 'squad', id, uniform: u }); ctx.refreshSheet(); };
+  card.append(h('h3.ec-sub', { text: t('mil2.kit') }), h('p.ec-note', { text: t('mil2.mode') }),
+    seg(t('mil2.mode'), [['melee', t('mil2.melee')], ['ranged', t('mil2.ranged')]], k.mode, `sq${id}-mode`, (v) => send({ mode: v })),
+    h('p.ec-note', { text: t('mil2.ammo') }), seg(t('mil2.ammo'), [['none', t('mil2.ammoNone')], ['bolt', t('mil2.ammoBolt')], ['stone', t('mil2.ammoStone')]], k.ammo || 'none', `sq${id}-ammo`, (v) => send({ ammo: v === 'none' ? null : v })));
+  const sw = h('button.ec-row.ec-toggle.ec-mil2-auto', { type: 'button', role: 'switch', 'aria-checked': k.sleep ? 'true' : 'false', 'data-act': `sq${id}-sleep` },
+    h('span.ec-row-n', { text: t('mil2.sleep') }), h('span.ec-row-s', { text: k.sleep ? t('mil2.on') : t('mil2.off') }));
+  onTap(sw, () => send({ sleep: !k.sleep }));
+  card.append(sw);
+  if (k.mode === 'ranged') card.append(h('p.ec-note', { text: t('mil2.rangedNote') }));
 }

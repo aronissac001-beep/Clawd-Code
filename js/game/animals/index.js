@@ -16,6 +16,8 @@ import { cavernLifeSystem } from './caverns.js';
 import { installRoles } from './roles.js';
 import { FERT_GIVER } from '../work/givers/grow.js';
 import { installFarmZones } from '../world/plants.js';
+// ---- v0.8 MIL (military depth) ----
+import { installWar } from './war.js';
 
 export * as spawn from './spawn.js';
 export * as wild from './wild.js';
@@ -44,4 +46,6 @@ export function installAnimals({ ai = false, giver = true } = {}) {
   if (giver) for (const g of ANIMAL_GIVERS) if (!BUS.workGivers.includes(g)) BUS.workGivers.push(g);
   // ---- v0.8 FARM (animals and farming): roles, pen settings, the daily zone pass and the fertilise job (inert while FARM2 is off)
   if (ai) { installRoles(); installFarmZones(); if (giver && !BUS.workGivers.includes(FERT_GIVER)) BUS.workGivers.push(FERT_GIVER); }
+  // ---- v0.8 MIL (military depth): the warAnimal applier and the war animal system (inert while MIL2 is off)
+  if (ai) installWar();
 }

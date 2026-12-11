@@ -185,6 +185,20 @@ if (flowsArg === 'farm') {
   const { runFarmFlows } = await import('./ui-phone-farm.mjs');
   process.exit(await runFarmFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 11121 }));
 }
+// ---- v0.8 NOB (nobles' demands and strange moods) ----
+// --flows=moods (v0.8 NOB): the mood banner on the peek card, the checklist card (Wanted, Find in stock), Hold > Offices
+// Demands with deadline bars, at the eight W1 viewports on port 11131 (tools/ui-phone-moods.mjs)
+if (flowsArg === 'moods') {
+  const { runMoodFlows } = await import('./ui-phone-moods.mjs');
+  process.exit(await runMoodFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 11131 }));
+}
+// ---- v0.8 MIL (military depth) ----
+// --flows=military (v0.8 MIL): a plan made and the alert raised in <= 4 taps, a squad's station changed, a war dog trained,
+// at the eight W1 viewports on port 11130 (tools/ui-phone-military.mjs)
+if (flowsArg === 'military') {
+  const { runMilitaryFlows } = await import('./ui-phone-military.mjs');
+  process.exit(await runMilitaryFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 11130 }));
+}
 // ---- v0.8 ENC (the Guide) ----
 // --flows=guide: the Guide from the title's Help, Menu > Guide, a panel's "?", a building's "?", an item's "Read in the
 // Guide", search and back, at the eight W1 viewports (tools/ui-phone-guide.mjs); --port= (default 11110)

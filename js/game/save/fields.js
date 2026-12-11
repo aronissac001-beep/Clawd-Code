@@ -158,3 +158,21 @@ export const TRD_VISIT_FIELDS = Object.freeze(['depot', 'road', 'arr', 'wn', 'lo
 // p: { <penId>: { breed 0/1, cap } } (pen fields breed, cap) } (js/game/world/plants.js, animals/roles.js, pens.js). On
 // col.gear (C2 json): pack (the id of the pack mule walking with the hauler; absent otherwise).
 export const FARM_JSON_FIELDS = Object.freeze({ colony: ['farm'], gear: ['pack'], zone: ['fert', 'irr'], anim: ['role', 'owner'], pen: ['breed', 'cap'] });
+
+// ---- v0.8 MIL (military depth) ----
+// No codec change: the MIL2 fields live in json that travels whole, made only while MIL2 is on (docs/FEATURES-v08.md F6).
+// On s.colony.mil (people/draft.js): plans [[id, name, [[q, k, r]]]], pseq, auto, plan (the raised plan), ps
+// [[q, k, r, [voxels], seq]] (its stations, resolved once), pr (the civilians' refuge voxel), ar [raid ids met by the auto
+// alert], wa { <animId>: { w war 0/1, d days trained, q squad, n, k } } (animal fields war, squad; animals/war.js); a squad
+// entry of mil.sq gains [6] = { mode, ammo, sleep } (the kit). On col.gear (C2 json): ammo [kind, n]. On a military order
+// job: stb (the station building id; a plan crew).
+export const MIL_JSON_FIELDS = Object.freeze({ mil: ['plans', 'pseq', 'auto', 'plan', 'ps', 'pr', 'ar', 'wa'], squad: ['kit'], gear: ['ammo'], anim: ['war', 'squad'], job: ['stb'] });
+
+// ---- v0.8 NOB (nobles' demands and strange moods) ----
+// No codec change: the NOBLES2 fields live in json that travels whole, made only while NOBLES2 is on (docs/FEATURES-v08.md
+// F7). On s.colony.ember: claim (the claimed workshop's building id, -1 none), got ([n] fetched per demand row). On a
+// mandate (s.colony.mandates): kinds 'item' and 'room' with gem (0/1), need (a room demand's need id), why (a REASONS id
+// of js/data/nobles2.js). On s.colony.officeRec: nob { seen: [itemId], vday }. On s.colony.people: artD [[itemId, day,
+// description]]. On a bill: mp (1 while a mood's claim pauses it). On s.realm: arts [[key, name, maker, hold, year]]
+// (colony/legends.js recordRealmArt; save/realmstore.js realmArtsOf reads an older record with none as []).
+export const NOB_JSON_FIELDS = Object.freeze({ ember: ['claim', 'got'], mandate: ['gem', 'need', 'why'], officeRec: ['nob'], people: ['artD'], bill: ['mp'], realm: ['arts'] });

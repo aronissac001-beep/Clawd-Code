@@ -26,6 +26,7 @@ export function operatorOf(s, b) {
   const fp = footprint(s, b);
   for (const c of s.col) {
     if (!c.drafted || c.hp.dead || c.hp.down) continue;
+    if (crewHook && !crewHook(s, b, c)) continue;   // v0.8 MIL: with a defence plan, only its station crew
     const x = tileOfW(c.x), y = tileOfW(c.y);
     if (fp.some((i) => cheb(x, y, i % W, (i / W) | 0) <= 1)) return c;
   }
@@ -69,3 +70,10 @@ export function ballistaSystem(s) {
     fireBallista(s, b);
   }
 }
+
+// ---- v0.8 MIL (military depth) ----
+// MIL2 (defence/plans.js crewOk): with any defence plan made, a ballista is worked only by a member the raised plan
+// stationed on it. The hook is null until installPlans binds it, and crewOk passes everyone while MIL2 is off.
+let crewHook = null;
+/** Bind the crew filter fn(s, b, c) -> bool (defence/plans.js). */
+export function setCrewHook(fn) { crewHook = fn; }

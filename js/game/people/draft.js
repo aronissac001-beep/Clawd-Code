@@ -342,6 +342,8 @@ export function musterPoint(s) {
 }
 /** The tile member k of squad sq should go to now and the order kind: { kind, t, key } or null. */
 function wantFor(s, e, k, col) {
+  const pw = mil2On() && col.squad ? planWant(s, col.squad, k) : null;   // v0.8 MIL: the raised plan's station first
+  if (pw) return { kind: 'guard', t: pw.t, key: pw.key, seq: pw.seq, stb: pw.stb };
   const o = e ? e[3] : null;
   if (o && o.kind === 'patrol') {
     const j = col.job;
@@ -387,6 +389,12 @@ function direct(s, col, e, k, equip = true) {
       const p = findPiece(s, col, key, u[key]);
       if (p && equipOrder(s, col, p.it, p.adj)) return;
     }
+    if (mil2On()) { const a = ammoNeed(s, col); if (a && ammoOrder(s, col, a.it, a.n)) return; }   // v0.8 MIL: top the ammo up
+  }
+  if (mil2On()) {   // v0.8 MIL: a ranged soldier keeps MIL2.rangedKeep tiles from the nearest foe when it can
+    const back = keepBack(s, col);
+    if (back) { if (!(j && j.type === 'order' && j.by === 'mil' && j.mk === 'rk' && (!standingJ(j) || onTile(col, back)))) milOrder(s, col, 'move', back, { mk: 'rk' }); return; }
+    if (j && j.type === 'order' && j.by === 'mil' && j.mk === 'rk' && !standingJ(j)) return;
   }
   const w = wantFor(s, e, k, col);
   if (!w) return;
@@ -401,13 +409,14 @@ function direct(s, col, e, k, equip = true) {
     return;
   }
   if (j && j.type === 'order' && j.by === 'mil' && onTile(col, w.t) && j.mk === w.key) return;
-  milOrder(s, col, w.kind, w.t, { mk: w.key, leg: w.leg | 0, seq: w.seq });
+  milOrder(s, col, w.kind, w.t, w.stb !== undefined ? { mk: w.key, leg: 0, seq: w.seq, stb: w.stb } : { mk: w.key, leg: w.leg | 0, seq: w.seq });
 }
 
 /** The military tick (slot 'social'). Does nothing in a hold with no military record. */
 export function militarySystem(s) {
   const m = s.colony && s.colony.mil;
   if (!m || s.tick % MIL.every !== 0) return;
+  if (mil2On()) { autoAlert(s, m); barracksBeds(s); }   // v0.8 MIL
   marshalAlert(s, m);
   const peace = m.alert === 'peace';
   // members leave lists when they die or leave their squad
@@ -421,7 +430,7 @@ export function militarySystem(s) {
     const duty = !peace || standing;
     const ids = sq.members.filter((id) => { const c = colById(s, id); return c && able(c) && !m.away.includes(id) && !isExiting(c); });
     // training (peace, no standing order, a schedule day, the Marshal, a drill site, work hours)
-    const site = !duty && e && trainingDay(s, sq.id) && marshalOf(s) !== null ? drillSite(s) : null;
+    const site = !duty && e && trainingDay(s, sq.id) && marshalOf(s) !== null ? (mil2On() ? milSite(s, false) : drillSite(s)) : null;
     let drilled = false;
     ids.forEach((id, k) => {
       const c = colById(s, id);
@@ -442,7 +451,10 @@ export function militarySystem(s) {
         if (!(j && j.type === 'order' && j.order === 'train')) {
           const d = def('structure', site.def), sz = (d && d.size) || [1, 1];
           const ranged = (() => { const w = c.gear && c.gear.slots && c.gear.slots.weapon; const wd = w ? def('item', typeof w === 'object' ? w.k : w) : null; return !!(wd && wd.weapon && (wd.weapon.reach | 0) >= 30); })();
-          trainOrder(s, c, formationTile(s, site.x + (sz[0] >> 1), site.y + (sz[1] >> 1), k, site.z | 0), ranged ? 'archery' : 'melee');
+          if (mil2On()) {   // v0.8 MIL: ranged members drill at an archery target; a Fine barracks teaches x1.5
+            const r2 = ranged || kitOf(s, sq.id).mode === 'ranged', st = (r2 && milSite(s, true)) || site, sd = def('structure', st.def), sz2 = (sd && sd.size) || [1, 1];
+            trainOrder(s, c, formationTile(s, st.x + (sz2[0] >> 1), st.y + (sz2[1] >> 1), k, st.z | 0), r2 ? 'archery' : 'melee', st.pct || 100);
+          } else trainOrder(s, c, formationTile(s, site.x + (sz[0] >> 1), site.y + (sz[1] >> 1), k, site.z | 0), ranged ? 'archery' : 'melee');
         } else if ((j.dr | 0) >= MIL.drillTicks) drilled = true;
       } else if (m.trn.includes(id)) { if (c.drafted) setDrafted(s, c, false); dropId(m.trn, id); }
     });
@@ -450,7 +462,7 @@ export function militarySystem(s) {
   }
   // Shelter: civilians go to the Refuge and stay until Peace (released to eat or sleep when low)
   if (m.alert === 'shelter') {
-    const t = shelterTile(s);
+    const t = (mil2On() && planRefuge(s)) || shelterTile(s);
     let k = 0;
     for (const c of s.col) {
       if (c.squad || c.soldier || !able(c) || m.away.includes(c.id)) continue;
@@ -478,6 +490,7 @@ export function setAlert(s, level) {
   if (!ALERTS.includes(level)) return `alert must be one of ${ALERTS.join(', ')}`;
   const m = ensureMil(s);
   m.alert = level; m.by = null;
+  if (level === 'peace' && m.plan) { m.plan = null; m.ps = null; m.pr = -1; }   // v0.8 MIL: Peace stands a raised plan down
   return null;
 }
 export const alertLevel = (s) => milRec(s).alert;
@@ -494,6 +507,8 @@ export function squadCmd(s, c) {
   if (c.name !== undefined && c.name !== null) nameSquad(s, n, c.name);
   const e = squadMil(s, n, true);
   if (c.uniform) {
+    const kr = setKit(s, e, c.uniform);   // v0.8 MIL: mode, ammo, sleep (MIL2 only)
+    if (kr) return { ok: false, reason: kr };
     const u = { ...e[1] };
     for (const key of UNIFORM_KEYS) {
       if (!(key in c.uniform)) continue;
@@ -645,3 +660,19 @@ import { toPlain, fromPlain } from '../core/schema.js';
 import { pairKey, forget } from './social.js';
 import { spawnColonist } from './colonists.js';
 import { holdCentreBelow } from '../colony/centre.js';
+
+// ---- v0.8 MIL (military depth) ----
+// MIL2 (docs/FEATURES-v08.md F6; defence/plans.js): the raised defence plan's stations come before a squad's standing order
+// (wantFor), soldiers top their ammunition up and a ranged squad keeps back from foes (direct), the plan's auto alert and
+// the barracks beds run on the military tick, training uses a barracks room (milSite) with x1.5 XP in a Fine one, and the
+// Shelter goes to the plan's refuge. Every branch checks mil2On(), so with MIL2 off the tick is as before.
+import { mil2On, planWant, planRefuge, autoAlert, barracksBeds, barracksSite, archeryTarget, kitOf, setKit, ammoNeed, keepBack } from '../defence/plans.js';
+import { ammoOrder } from '../threat/orders.js';
+/** The MIL2 drill site: a barracks room's training yard, rack or target (with its XP pct), else the legacy site. */
+function milSite(s, ranged) {
+  const bs = barracksSite(s, ranged);
+  if (bs) return Object.assign(Object.create(null), bs.b, { pct: bs.pct });
+  if (ranged) { const t = archeryTarget(s); return t ? Object.assign(Object.create(null), t, { pct: 100 }) : null; }
+  const d = drillSite(s);
+  return d ? Object.assign(Object.create(null), d, { pct: 100 }) : null;
+}

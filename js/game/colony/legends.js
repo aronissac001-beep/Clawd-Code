@@ -505,6 +505,7 @@ export function artifactsOf(s) {
     names.add(e[3].item);
     out.push({ key: null, name: e[3].item || 'an artifact', sub: e[3].maker ? `Made by ${e[3].maker}` : '', group: 'hold', day: dayOf(e[0]) });
   }
+  nobArtifacts(s, out, names);   // v0.8 NOB: descriptions, and the realm record's artifacts of other holds
   const pre = prehistoryOf(s);
   for (const a of pre.artifacts) out.push({ key: a.key, name: a.name, sub: `Forged by ${pre.figures[+a.maker.slice(1)].name}, ${valeYearText(s, a.y)}`, group: 'old', maker: a.maker });
   return out;
@@ -569,4 +570,40 @@ export function recordLinesOf(s, key) {
 export function entryVoxel(s, entry) {
   if (entry.voxel === undefined || entry.voxel === null || entry.voxel < 0) return -1;
   return entry.group === 'old' && !entry.found ? -1 : entry.voxel;
+}
+
+// ---- v0.8 NOB (strange moods; NOBLES2, docs/FEATURES-v08.md F7) --------------------------------------------------
+// The realm record of artifacts: s.realm.arts = [[key, name, maker, holdName, year]] (key 'a' + the item id in base 36,
+// as the legend record; year the world year). Created lazily by the first mood artifact made while NOBLES2 is on, in a
+// hold with a world (s.realm; it travels in the hold's save with the rest of s.realm, and js/game/save/realmstore.js
+// reads it, an older record with none reading as empty). The Annals list each with its description (the people record
+// artD row written by people/seizures.js), and the world's artifacts made in other holds (group 'world').
+export const REALM_ARTS_CAP = 200;
+/** The realm record's hold-made artifacts ([] when none or no world). */
+export const realmArts = (s) => (s && s.realm && Array.isArray(s.realm.arts) ? s.realm.arts : []);
+/** Add a mood artifact to the realm record (no world: nothing). Returns the row or null. */
+export function recordRealmArt(s, itemId, name, maker) {
+  if (!s.realm) return null;
+  if (!Array.isArray(s.realm.arts)) s.realm.arts = [];
+  const key = 'a' + b36(itemId);
+  if (s.realm.arts.some((r) => r[0] === key && r[3] === s.name)) return null;
+  const row = [key, String(name), String(maker), String(s.name || ''), s.realm.year | 0];
+  s.realm.arts.push(row);
+  if (s.realm.arts.length > REALM_ARTS_CAP) s.realm.arts.splice(0, s.realm.arts.length - REALM_ARTS_CAP);
+  return row;
+}
+/** The description of the hold's artifact item id (the people record's artD), or null. */
+function artDesc(s, id) {
+  const d = s.colony && s.colony.people && s.colony.people.artD;
+  if (!Array.isArray(d)) return null;
+  for (const r of d) if (r[0] === id) return r[2];
+  return null;
+}
+function nobArtifacts(s, out, names) {
+  for (const e of out) if (e.key && e.key[0] === 'a' && e.text === undefined) { const t = artDesc(s, parseInt(e.key.slice(1), 36)); if (t) e.text = t; }
+  for (const [key, name, maker, hold, y] of realmArts(s)) {
+    if (hold === s.name && names.has(name)) continue;
+    if (hold === s.name) { names.add(name); out.push({ key: null, name, sub: `Made by ${maker}`, group: 'hold', text: artDesc(s, parseInt(key.slice(1), 36)) || undefined }); continue; }
+    out.push({ key: null, name, sub: `Made by ${maker} of ${hold}, year ${y}`, group: 'world' });
+  }
 }
