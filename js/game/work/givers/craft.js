@@ -3,14 +3,18 @@
 // factory when their stage comes). Candidates: finished benches of this work type with bills
 // (rt.idx.bills), not in use, ranked by the region-graph distance to their standing spot.
 
-import { idx, inB } from '../../core/grid.js';
+import { idx, inB, tx, ty, tz } from '../../core/grid.js';
 import { bldById } from '../../core/state.js';
-import { structDef } from '../../core/content.js';
-import { WORK, RUN, NEXT, END, T, keyBld, makeJob, registerToil, myClaim, workHooks } from '../jobs.js';
+import { structDef, def } from '../../core/content.js';
+import { WORK, RUN, NEXT, END, T, keyBld, keyItem, makeJob, registerToil, myClaim, workHooks } from '../jobs.js';
 import { TICKS_PER_MIN } from '../../core/time.js';
-import { standSpot, openTarget } from '../windex.js';
+import { standSpot, openTarget, reachableFrom } from '../windex.js';
 import { footprint } from '../construct.js';
-import { workableBill, billMaybe, craftJob, batchLoaded, cityWorkSpeed } from '../bills.js';
+import { workableBill, billMaybe, craftJob, batchLoaded, cityWorkSpeed, billWanted, billSkillOk } from '../bills.js';
+import { BUS } from '../../core/bus.js';
+import { put, freeCount } from '../items.js';
+import { colTile } from '../reserve.js';
+import { canSet, settingsOf, cutGemValue } from '../addons.js';
 import { usesFuel, isBurning } from '../../world/fuel.js';
 
 /** A bench-bill work giver for work type `work` (benches whose def has workbench.workType === work). */
@@ -42,6 +46,8 @@ export function benchGiver(work, id = work) {
       const b = bldById(s, t.id);
       if (!target(s, col, b)) return false;
       const w = workableBill(s, col, b);
+      const g = setGemWork(s, col, b);   // v0.8 GEM: a Set a gem bill above the first workable bill goes first
+      if (g && (!w || g.bi < w.bi)) { t.plan = setGemJob(s, col, b, g); return !!t.plan; }
       t.plan = w ? craftJob(s, col, b, w.bi, w.picks) : null;
       return !!t.plan;
     },
@@ -109,4 +115,89 @@ registerToil('shift', (s, col, job, toil) => {
   const n = Math.floor(job.work / per) - Math.floor(before / per);
   if (n > 0) { const fn = YIELDS.get(toil.y); if (fn) { const r = fn(s, col, b, n); if (typeof r === 'string') return r; } }
   return job.work >= toil.n * 100 ? NEXT : RUN;
+});
+
+// ---- v0.8 GEM (gems and magma; docs/FEATURES-v08.md F3) ---------------------------------------------------------
+// Set a gem (recipe set_gem, js/data/gems.js) at the jeweller. Its bill keeps its choice in bill.ingredients:
+// { of: item kind (null: any kind a gem may be set in), gem: gem material (null: the best cut gem) }. The job fetches one
+// cut gem and the best item of that kind that can still take a gem (fewest settings, then the highest quality, then the
+// lowest id), works at the bench and puts the item back at the jeweller's feet with the gem in its `set` list
+// ([[gemMat, gemQuality], ...]; 1 setting, 3 for a crown or throne). Nothing is drawn from a stream; a bench with no
+// set_gem bill never gets here, so every other bench works as before.
+export const SET_GEM = 'set_gem';
+const pos = (it) => idx(it.x, it.y, it.z | 0);
+/** The bill's choice: { of, gem } (nulls: any kind, the best gem). */
+export const setChoice = (bill) => ({ of: (bill.ingredients && bill.ingredients.of) || null, gem: (bill.ingredients && bill.ingredients.gem) || null });
+/** The item a Set a gem bill would take now (best first), or null: free for col, not forbidden, reachable. */
+export function setTarget(s, col, of) {
+  let best = null, bk = null;
+  const ids = of ? s.rt.idx.items[of] : null;
+  const scan = (id) => {
+    const it = s.items[id];
+    if (!it || it.f || !canSet(it) || freeCount(s, id, col.id) <= 0 || !reachableFrom(s, col, pos(it))) return;
+    const k = [settingsOf(it).length, -(it.q | 0), id];
+    if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] || (k[1] === bk[1] && k[2] < bk[2])))) { best = it; bk = k; }
+  };
+  if (of) { if (ids) for (const id of ids) scan(id); } else for (let id = 0; id < s.items.length; id++) scan(id);
+  return best;
+}
+/** The cut gem a bill would take (the chosen material, or the most valuable; then the lowest id), or null. */
+export function setGemPick(s, col, gem) {
+  let best = null, bv = -1;
+  for (const id of s.rt.idx.items.cutgem || []) {
+    const it = s.items[id];
+    if (!it || it.f || (gem && it.m !== gem) || freeCount(s, id, col.id) <= 0 || !reachableFrom(s, col, pos(it))) continue;
+    const v = cutGemValue(it.m, it.q);
+    if (v > bv || (v === bv && it.id < best.id)) { best = it; bv = v; }
+  }
+  return best;
+}
+/** The first Set a gem bill of bench b colonist col can work now: { bi, item, gem } or null. */
+export function setGemWork(s, col, b) {
+  if (!b.bills.some((bl) => bl.recipe === SET_GEM)) return null;
+  for (let bi = 0; bi < b.bills.length; bi++) {
+    const bill = b.bills[bi];
+    if (bill.recipe !== SET_GEM || !billWanted(s, bill) || !billSkillOk(col, bill)) continue;
+    const c = setChoice(bill);
+    const gem = setGemPick(s, col, c.gem);
+    if (!gem) continue;
+    const item = setTarget(s, col, c.of);
+    if (item) return { bi, item: item.id, gem: gem.id };
+  }
+  return null;
+}
+/** The job: fetch the gem, then the item, then work at the bench (toil 'setgem'). */
+export function setGemJob(s, col, b, g) {
+  const st = standSpot(s, col, footprint(s, b));
+  if (st.i < 0) return null;
+  const gem = s.items[g.gem], it = s.items[g.item];
+  const r = def('recipe', SET_GEM);
+  const work = Math.max(1, (r ? r.work : 90) | 0) * TICKS_PER_MIN;
+  const toils = [T.goto(pos(gem)), T.pickup(gem.id, 1), { t: 'stow' }, T.goto(pos(it)), T.pickup(it.id, 1),
+    T.goto(st.i), { t: 'setgem', b: b.id, n: work, sk: (r && r.skill) || 'art', ik: it.k, bi: g.bi }];
+  return { job: makeJob('craft', keyBld(b.id), toils), claims: [[keyBld(b.id), 0], [keyItem(gem.id), 1], [keyItem(it.id), 1]] };
+}
+registerToil('setgem', (s, col, job, toil) => {
+  const b = bldById(s, toil.b);
+  if (!b || b.st !== 'done') return END.TARGET_GONE;
+  if (myClaim(s, keyBld(b.id), col.id) < 0) return 'lostClaim';
+  const h = workHooks();
+  const sp = cityWorkSpeed(s, toil, h.speed(s, col, toil) | 0);
+  if (sp > 0) job.work += sp;
+  if (toil.sk && h.xp) h.xp(s, col, toil.sk, 1);
+  if (job.work < toil.n * 100) return RUN;
+  const bundles = [...(job.held || []), ...(job.carry ? [job.carry] : [])];
+  const gem = bundles.find((x) => x.k === 'cutgem' && x.n > 0);
+  const item = bundles.find((x) => x !== gem && x.k === toil.ik);
+  if (!gem || !item || !canSet(item)) return 'missingIngredients';
+  item.set = [...settingsOf(item), [gem.m || null, gem.q | 0]];
+  gem.n -= 1;
+  job.carry = null; job.held = null;
+  const ci = colTile(col);
+  put(s, item, tx(ci), ty(ci), { z: tz(ci) });
+  for (const x of bundles) if (x !== item && x.n > 0) put(s, x, tx(ci), ty(ci), { z: tz(ci) });
+  let bill = b.bills[toil.bi];
+  if (!bill || bill.recipe !== SET_GEM) bill = b.bills.find((x) => x.recipe === SET_GEM) || null;
+  if (bill && bill.mode === 'count') { bill.n = Math.max(0, (bill.n | 0) - 1); for (const fn of BUS.billsChanged) fn(s, b); }
+  return NEXT;
 });

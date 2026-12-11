@@ -41,6 +41,22 @@
 //   Stone mending (W4.2, 4.2) a people with heal 'mason' (Kilnfolk) is tended with Masonry, not Medicine, and
 //             with stone blocks (as good as a poultice), not herbs or salves (healOf; E's Care giver fetches
 //             healOf(patient).items, on request). They are never ill (infect refuses).
+// v0.8 MED (MEDICINE2 on; js/game/people/disease.js has the spread, quarantine and hooks):
+//   Fractures a blunt hit of fractureDmg+ on an arm or leg breaks it fracturePct of the time (hash3(id, tick, part)): a
+//             second wound { kind 'fracture', dmg 1, set 0 } that healStep leaves alone. Set (setFracture, a doctor of
+//             Medicine setMin with a splint, on a bed) it heals setDays after w.sa (the age it was set at); unset it heals
+//             at crookedDays and leaves the part in hp.crooked (crookedPct work for an arm, moves for a leg). A broken
+//             leg moves at legMovePct and does not haul; a broken arm works at armWorkPct. A fall of fallLevels+ levels
+//             (fallDamage) breaks a leg the same way. An unset fracture younger than restH keeps them in bed (hurt).
+//   Bleeding  a blunt hit of ibDmg+ on head or torso may bleed inside (w.ib: ibPerH blood an hour whatever the
+//             tending, no blood comes back meanwhile; it clots by itself at ibClotH or with surgery).
+//   Surgery   surgeryNeed(p) names the wound: a stab or bite of surgeryCut+ on head or torso, internal bleeding, an
+//             infection of surgeryInf+. operate(): success when hash3(patient, tick, wound) % 100 < min(surgeryCap,
+//             surgeryBase + surgeryPerLvl x Medicine + room bonus): tended 100, infection 0, w.op 1; else
+//             surgeryFailDmg more on that part.
+//   Hospital  (disease.js hospitalInfo) tend + hospitalTend, healing at hospitalHealPct instead of the infirmary's.
+//   Illness   a doctor's tend makes it known (disease.js diagnose); immunity at 100 on an `immune` row is kept in
+//             hp.immune; infect(s, col, id, true) only checks.
 
 import { PART_IDS, PART_HP, FIX } from '../core/schema.js';
 import { W as W_, H as H_ } from '../core/grid.js';
@@ -59,6 +75,8 @@ import { bldById, colById } from '../core/state.js';
 import { level, speedPct } from './skills.js';
 import { hasGrant } from './perkrules.js';
 import { didDeed } from './coldeeds.js';
+// ---- v0.8 MED (medicine; MEDICINE2, docs/FEATURES-v08.md F2) ----
+import { med2On, ensureMedHooks, installMedicine, incubate, touchSpread, diseaseHour, contagion2, diagnose, hospitalInfo, illDef } from './disease.js';
 
 export const PART = Object.freeze(Object.fromEntries(PART_IDS.map((p, i) => [p, i])));
 export const WOUND_KINDS = Object.freeze(['cut', 'stab', 'blunt', 'burn', 'bite', 'frost', 'taint']);
@@ -74,6 +92,7 @@ export const HEALTH = {
 export function setHealthBalance(patch) { Object.assign(HEALTH, patch || {}); }
 /** Read balance.js HEALTH (G) into HEALTH (blood figures x FIX). installPeople calls it. */
 export function loadHealthBalance() {
+  installMedicine();   // v0.8 MED: the roomCfg applier (refuses while MEDICINE2 is off)
   const b = bal('health');
   if (!b || !Object.keys(b).length) return;
   const p = {};
@@ -95,7 +114,8 @@ export function inBed(col) {
 }
 /** Needs care: downed, a wound still bleeding or untended, or (Stage 2) an infection or a serious illness. */
 export const hurt = (col) => !!col.hp.down || col.hp.wounds.some((w) => w.tended === 0 || (w.infected | 0) > 0)
-  || (!!col.hp.illness && (col.hp.illness.sev | 0) >= 40 * FIX) || (col.hp.taint | 0) > 0;
+  || (!!col.hp.illness && (col.hp.illness.sev | 0) >= 40 * FIX) || (col.hp.taint | 0) > 0
+  || col.hp.wounds.some((w) => w.kind === 'fracture' && !w.set && w.age < PEOPLE.health.restH * TICKS_PER_HOUR);   // (v0.8 MED: only with fractures)
 
 const lethalPart = (pi) => pi === PART.head || pi === PART.torso;
 export const isDown = (col) => !!col.hp.down;
@@ -135,6 +155,7 @@ export function damage(s, col, part, kind, dmg, killer = null) {
   const wound = { part: pi, kind, dmg: Math.max(1, take), bleed: (HEALTH.bleedPerDmg[kind] || 0) * Math.max(1, take), tended: 0, infected: 0, age: 0 };
   if (stage2() && take >= PEOPLE.health.scarDmg) wound.big = 1;
   hp.wounds.push(wound);
+  if (kind === 'blunt' && med2On()) breakRoll(s, col, pi, take);
   emit(s, 'wounded', { id: col.id, part: PART_IDS[pi], kind, dmg: d });
   // the Grey Taint rides on Hollow blows (hashed, no stream: combat rolls stay where they were)
   if (stage2() && hollowFoe(killer) && !(hp.taint > 0) && hash3(col.id, s.tick, pi + 17) % 100 < PEOPLE.health.taintChancePct) hp.taint = 1;
@@ -174,12 +195,26 @@ export function healthSystem(s) {
   const every = HEALTH.every, slot = s.tick % every, t1 = s.tick, t0 = Math.max(0, t1 - every);
   const per = (rate) => Math.floor((rate * t1) / TICKS_PER_HOUR) - Math.floor((rate * t0) / TICKS_PER_HOUR);
   const perDay = (rate) => Math.floor((rate * t1) / TICKS_PER_DAY) - Math.floor((rate * t0) / TICKS_PER_DAY);
+  const med2 = med2On();
+  if (med2) ensureMedHooks();
   for (const col of s.col) {
     if (col.id % every !== slot || col.hp.dead) continue;
     const hp = col.hp;
+    let broke = false, ib = 0;
     for (const w of hp.wounds) {
       w.age += every;
       if (simpleHealth && w.bleed && w.age >= HEALTH.clotH * TICKS_PER_HOUR) w.bleed = 0;
+      if (w.kind === 'fracture') broke = true;
+      if (w.ib) { if (w.age >= PEOPLE.health.ibClotH * TICKS_PER_HOUR) w.ib = 0; else ib++; }
+    }
+    if (broke) mendFractures(s, col);
+    if (med2) {
+      if (hp.inc) incubate(s, col);
+      if (hp.illness) touchSpread(s, col);
+      if (ib) {
+        hp.blood = Math.max(0, hp.blood - per(ib * PEOPLE.health.ibPerH * FIX));
+        if (hp.blood === 0) { kill(s, col, 'bleeding', null); continue; }
+      }
     }
     let rate = bleedRate(col);
     if (rate && stage2() && hp.blood < PEOPLE.health.emberHandsBlood * FIX && emberHands(s, col)) rate = 0;
@@ -192,7 +227,7 @@ export function healthSystem(s) {
       if (col.need[0] === 0) {
         hp.blood = Math.max(0, hp.blood - perDay(HEALTH.starveBloodPerDay));
         if (hp.blood === 0) { kill(s, col, 'starvation', null); continue; }
-      } else if (!rate && hp.blood < 100 * FIX) hp.blood = Math.min(100 * FIX, hp.blood + perDay(HEALTH.bloodPerDay));
+      } else if (!rate && !ib && hp.blood < 100 * FIX) hp.blood = Math.min(100 * FIX, hp.blood + perDay(HEALTH.bloodPerDay));
       if (inBed(col)) {
         const bt0 = hp.bedT | 0;
         hp.bedT = bt0 + every;
@@ -202,7 +237,7 @@ export function healthSystem(s) {
         if (stage2()) {
           step = Math.floor((step * 100) / Math.max(50, traitPct(col, 'hp.heal')));
           const info = roomInfoAt(s, colTileOf(col));
-          if (info && info.role === 'infirmary') step = Math.floor((step * 100) / PEOPLE.health.healInfirmaryPct);
+          if (info && info.role === 'infirmary') step = Math.floor((step * 100) / (med2 && hospitalInfo(s, info.id) ? PEOPLE.health.hospitalHealPct : PEOPLE.health.healInfirmaryPct));
           for (const w of hp.wounds) if (w.tended > 0 || w.infected > 0) w.lt = s.tick;
         }
         if (Math.floor(hp.bedT / step) > Math.floor(bt0 / step)) { const sc = healStep(col); if (sc >= 0) emitIf(s, 'scarred', { id: col.id, part: PART_IDS[sc] }); }
@@ -211,7 +246,8 @@ export function healthSystem(s) {
     if (stage2()) { if (stage2Health(s, col, every, t0, t1)) continue; }
     checkDowned(s, col);
   }
-  if (stage2() && s.tick % TICKS_PER_DAY === 0) { contagion(s); if (ageing && (s.tick / TICKS_PER_DAY) % PEOPLE.age.daysPerYear === 0) birthdays(s); }
+  if (med2 && stage2() && s.tick % TICKS_PER_HOUR === 0) diseaseHour(s);
+  if (stage2() && s.tick % TICKS_PER_DAY === 0) { if (med2) contagion2(s); else contagion(s); if (ageing && (s.tick / TICKS_PER_DAY) % PEOPLE.age.daysPerYear === 0) birthdays(s); }
 }
 
 // ---- Stage 2: Ember Hands, ageing --------------------------------------------------------------------------
@@ -265,6 +301,7 @@ export function tendQuality(s, doctor, patient, med = null) {
   let q = Math.floor((speedPct(doctor ? level(doctor, h.skill) : 0) * medPctFor(patient, med)) / 100);
   const info = roomInfoAt(s, colTileOf(patient));
   if (info && info.role === 'infirmary') q += 15 + 2 * info.tierIdx;
+  if (info && info.role === 'infirmary' && med2On() && hospitalInfo(s, info.id)) q += PEOPLE.health.hospitalTend;
   return Math.max(1, Math.min(100, q));
 }
 const colTileOf = (c) => Math.min(H_ - 1, Math.max(0, Math.floor(c.y / 32))) * W_ + Math.min(W_ - 1, Math.max(0, Math.floor(c.x / 32)));
@@ -283,6 +320,7 @@ export function tend(s, doctor, patient, med = null, quality = null) {
     if (doctor && hasGrant(doctor, 'fever_watch') && !w.rolled) w.rolled = 1;
   }
   if (n && doctor && doctor !== patient) addThought(s, patient, 'tended');
+  if (doctor && doctor !== patient && patient.hp.illness && med2On()) diagnose(s, patient);
   // deeds (EMBERCROWN-FORTRESS.md 3.1): Field Surgeon counts wounds first tended; Ember Hands, a downed
   // colonist's bleeding stopped
   if (doctor && doctor !== patient) {
@@ -297,10 +335,12 @@ export const needsTending = (col) => !col.hp.dead && (col.hp.wounds.some((w) => 
   || (!!col.hp.illness && (col.hp.illness.sev | 0) >= 20 * FIX));
 
 /** Start an illness (incidents: Grey Cough, Rot Fever; E's food poisoning). false when already ill or immune. */
-export function infect(s, col, id) {
+export function infect(s, col, id, check = false) {
   const d = (PEOPLE.illness || []).find((x) => x.id === id);
   if (!d || col.hp.dead || col.hp.illness || ancOf(col, 'heal') === 'mason') return false;
   if (id === 'food_poisoning' && traitFlag(col, 'need.rawOk')) return false;
+  if (col.hp.immune && col.hp.immune.includes(id)) return false;   // (v0.8 MED: only with MEDICINE2)
+  if (check) return true;
   col.hp.illness = { id, sev: 1, imm: 0 };
   return true;
 }
@@ -364,7 +404,7 @@ function stage2Health(s, col, every, t0, t1) {
       const sevRate = Math.floor((d.sevPerDay * FIX * (bed ? d.restPct : 100)) / 100);
       hp.illness.sev = Math.min((d.maxSev || 100) * FIX, hp.illness.sev + perDayOf(sevRate, t0, t1));
       hp.illness.imm = hp.illness.imm + perDayOf(d.immPerDay * FIX, t0, t1);
-      if (hp.illness.imm >= 100 * FIX) hp.illness = null;
+      if (hp.illness.imm >= 100 * FIX) { if (d.immune && med2On()) (hp.immune || (hp.immune = [])).push(d.id); hp.illness = null; }
       else if (hp.illness.sev >= 100 * FIX) { kill(s, col, d.id, null); return true; }
     }
   }
@@ -444,7 +484,7 @@ export function healStep(col) {
   for (let pi = 0; pi < hp.parts.length; pi++) {
     if (hp.parts[pi] >= PART_HP[pi] || hp.parts[pi] === 0) continue;   // destroyed parts do not grow back
     hp.parts[pi]++;
-    const w = hp.wounds.find((x) => x.part === pi);
+    const w = hp.wounds.find((x) => x.part === pi && x.kind !== 'fracture');
     if (w) w.dmg--;
   }
   let scar = -1;
@@ -454,9 +494,95 @@ export function healStep(col) {
   }
   // F-sim (H-sys 4): a destroyed part keeps at most one frost wound (older saves carry dozens there)
   const lost = new Set();
-  hp.wounds = hp.wounds.filter((w) => w.dmg > 0 && (w.kind !== 'frost' || hp.parts[w.part] !== 0 || (!lost.has(w.part) && lost.add(w.part))));
+  hp.wounds = hp.wounds.filter((w) => w.kind === 'fracture' || (w.dmg > 0 && (w.kind !== 'frost' || hp.parts[w.part] !== 0 || (!lost.has(w.part) && lost.add(w.part)))));
   return scar;
 }
 
 /** Full health (tests, debug, new arrivals). */
 export function healAll(col) { col.hp = { parts: PART_HP.slice(), blood: 100 * FIX, wounds: [], taint: 0, illness: null }; }
+
+// ---- v0.8 MED (medicine; MEDICINE2) ---------------------------------------------------------------------------
+const LIMB = (pi) => pi === PART.larm || pi === PART.rarm || pi === PART.lleg || pi === PART.rleg;
+/** A blunt hit: a limb may break (fracture), head or torso may bleed inside. */
+function breakRoll(s, col, pi, take) {
+  const h = PEOPLE.health, hp = col.hp;
+  if (LIMB(pi)) {
+    if (take < h.fractureDmg || hp.parts[pi] === 0 || hp.wounds.some((w) => w.kind === 'fracture' && w.part === pi)) return;
+    if (hash3(col.id, s.tick, pi) % 100 >= h.fracturePct) return;
+    hp.wounds.push({ part: pi, kind: 'fracture', dmg: 1, bleed: 0, tended: 0, infected: 0, age: 0, set: 0 });
+    emit(s, 'wounded', { id: col.id, part: PART_IDS[pi], kind: 'fracture', dmg: 0 });
+  } else if (take >= h.ibDmg && !hp.wounds.some((w) => w.ib) && hash3(col.id, s.tick, pi + 0x1b) % 100 < h.fracturePct) {
+    hp.wounds[hp.wounds.length - 1].ib = 1;
+  }
+}
+/** A fall of `levels` levels (glue for whatever drops a colonist): blunt damage to a leg, which breaks at fallLevels+. */
+export function fallDamage(s, col, levels) {
+  if (levels <= 0 || col.hp.dead) return { dmg: 0, down: false, dead: false };
+  const pi = hash3(col.id, s.tick, 0xfa11) % 2 ? PART.lleg : PART.rleg;
+  const dmg = Math.max(1, levels * 6);
+  const r = damage(s, col, pi, 'blunt', dmg);
+  if (!r.dead && med2On() && levels >= PEOPLE.health.fallLevels && !col.hp.wounds.some((w) => w.kind === 'fracture' && w.part === pi)
+    && hash3(col.id, s.tick, pi) % 100 < PEOPLE.health.fracturePct) {
+    col.hp.wounds.push({ part: pi, kind: 'fracture', dmg: 1, bleed: 0, tended: 0, infected: 0, age: 0, set: 0 });
+  }
+  return r;
+}
+/** Fractures heal by time: setDays after being set, else crookedDays (and the part stays crooked). */
+function mendFractures(s, col) {
+  const h = PEOPLE.health, hp = col.hp;
+  let done = false;
+  for (const w of hp.wounds) {
+    if (w.kind !== 'fracture') continue;
+    const set = !!w.set;
+    if (set ? w.age - (w.sa | 0) >= h.setDays * TICKS_PER_DAY : w.age >= h.crookedDays * TICKS_PER_DAY) {
+      w.healed = 1; done = true;
+      if (!set) { (hp.crooked || (hp.crooked = [])).push(w.part); w.crooked = 1; emitIf(s, 'scarred', { id: col.id, part: PART_IDS[w.part] }); }
+    }
+  }
+  if (done) hp.wounds = hp.wounds.filter((w) => !(w.kind === 'fracture' && w.healed));
+}
+/** Set the first unset fracture (a doctor with a splint, on a bed). Returns true when one was set. */
+export function setFracture(s, doctor, patient) {
+  const w = patient.hp.wounds.find((x) => x.kind === 'fracture' && !x.set);
+  if (!w) return false;
+  w.set = 1; w.sa = w.age;
+  w.tended = Math.max(w.tended | 0, tendQuality(s, doctor, patient, 'splint'));
+  if (doctor && doctor !== patient) { addThought(s, patient, 'tended'); didDeed(s, doctor, 'wounds_tended', 1); }
+  return true;
+}
+/** The patient's broken limb waiting for a splint? */
+export const needsSetting = (p) => !p.hp.dead && p.hp.wounds.some((w) => w.kind === 'fracture' && !w.set);
+/** The index of the wound that needs surgery (most urgent first: inside bleeding, infection, deep wound), or -1. */
+export function surgeryNeed(p) {
+  if (!p || !p.hp || p.hp.dead) return -1;
+  const h = PEOPLE.health, ws = p.hp.wounds;
+  for (let k = 0; k < ws.length; k++) if (ws[k].ib) return k;
+  for (let k = 0; k < ws.length; k++) if ((ws[k].infected | 0) >= h.surgeryInf) return k;
+  for (let k = 0; k < ws.length; k++) { const w = ws[k]; if (!w.op && (w.kind === 'stab' || w.kind === 'bite') && w.dmg >= h.surgeryCut && lethalPart(w.part)) return k; }
+  return -1;
+}
+/** The surgery success chance (percent) for a doctor on a patient where they lie. */
+export function surgeryChance(s, doctor, patient) {
+  const h = PEOPLE.health, info = roomInfoAt(s, colTileOf(patient));
+  let bonus = 0;
+  if (info && info.role === 'infirmary') bonus += 2 * info.tierIdx + (hospitalInfo(s, info.id) ? h.hospitalTend : 0);
+  return Math.min(h.surgeryCap, h.surgeryBase + h.surgeryPerLvl * (doctor ? level(doctor, healOf(patient).skill) : 0) + bonus);
+}
+/** One operation (the suture kit is used by the caller). Returns { ok, wound } or null when nothing needed it. */
+export function operate(s, doctor, patient) {
+  const k = surgeryNeed(patient);
+  if (k < 0) return null;
+  const w = patient.hp.wounds[k];
+  const ok = hash3(patient.id, s.tick, k) % 100 < surgeryChance(s, doctor, patient);
+  if (ok) {
+    w.tended = 100; w.infected = 0; w.infx = 0; w.bleed = 0; w.ib = 0; w.op = 1; w.lt = s.tick;
+    if (doctor && doctor !== patient) { addThought(s, patient, 'tended'); didDeed(s, doctor, 'wounds_tended', 1); }
+  } else {
+    const d = PEOPLE.health.surgeryFailDmg, hp = patient.hp;
+    hp.parts[w.part] = Math.max(0, hp.parts[w.part] - d);
+    w.dmg += d;   // (no w.op: a deep wound may be tried again, with another kit)
+    if (hp.parts[w.part] === 0 && lethalPart(w.part)) kill(s, patient, 'surgery', null);
+  }
+  return { ok, wound: k };
+}
+export { illDef };

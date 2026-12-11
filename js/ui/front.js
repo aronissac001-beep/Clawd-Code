@@ -10,7 +10,7 @@
 //                  ruin, Export, Delete; never Continue, EMBERCROWN-FORTRESS.md 1.3), and Import a file.
 //   Settings       the device settings (settingsui.js) and Storage: Recover from a device problem and, for one
 //                  release, the "Old roguelite saves" row (export, then remove the embercrown.* keys).
-//   Help           the Help cards (help.js).
+//   Help           the Guide (encyclopedia.js mountGuidePage, v0.8 ENC): the searchable encyclopedia, no hold needed.
 // Every string goes through t() (strings.js, G25); the rows are the "front.*" group of strings-en.js.
 //
 // Contract with js/ui/app.js (owner I) and js/main.js (owner A):  mountTitle(root, api, opts?)
@@ -42,7 +42,7 @@ import { deleteColony, classicSaves } from '../game/save/slots.js';
 import { installSim } from '../game/core/setup.js';
 import { exportClassicSaves, clearClassicSaves } from '../main.js';
 import { mountRecoverPanel } from './settingsui.js';
-import { HELP_CARDS } from './help.js';
+import { mountGuidePage } from './encyclopedia.js';
 import { fallenCard, annalsView, loadRuinState, prepareRuinExport, shareRuinExport, exportedText, RUIN_TEXT } from './ruin.js';
 import { STAGE } from './stage.js';
 import { worldsView as embarkWorlds, closeOverlay as closeEmbark } from './embark.js';
@@ -286,9 +286,9 @@ export function mountTitle(root, api, opts = {}) {
     list.append(heading(t('front.settings')), box, back());
   }
   function helpView() {
-    const box = h('div.ec-title-settings.ec-title-help');
-    for (const [title, text] of HELP_CARDS) box.append(h('section.ec-bio.ec-helpcard', null, h('h3.ec-sub', { text: title }), h('p.ec-bio-d', { text })));
-    list.append(heading(t('front.help')), box, back());
+    // v0.8 ENC: the Guide as a page over the title; closing it comes back to the title
+    list.append(heading(t('front.help')), button('.ec-help-b', 'title-guide', t('guide.title'), null, () => mountGuidePage(node, { onClose: () => show('main') })), back());
+    mountGuidePage(node, { onClose: () => show('main') });
   }
   // ---- Settings > Storage: the old roguelite saves (one release) and Recover from a device problem ----------
   function storageBlock(box) {

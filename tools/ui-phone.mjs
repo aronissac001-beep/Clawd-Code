@@ -164,6 +164,20 @@ if (flowsArg === 'linkage') {
   const { runLinkageFlows } = await import('./ui-phone-linkage.mjs');
   process.exit(await runLinkageFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 0 }));
 }
+// ---- v0.8 MED (medicine) ----
+// --flows=hospital (v0.8 MED): Hold > Hospital in 2 taps, Quarantine in 1, the colonist's medicine lines, at the eight W1
+// viewports on port 11111 (tools/ui-phone-hospital.mjs)
+if (flowsArg === 'hospital') {
+  const { runHospitalFlows } = await import('./ui-phone-hospital.mjs');
+  process.exit(await runHospitalFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 11111 }));
+}
+// ---- v0.8 ENC (the Guide) ----
+// --flows=guide: the Guide from the title's Help, Menu > Guide, a panel's "?", a building's "?", an item's "Read in the
+// Guide", search and back, at the eight W1 viewports (tools/ui-phone-guide.mjs); --port= (default 11110)
+if (flowsArg === 'guide') {
+  const { runGuideFlows } = await import('./ui-phone-guide.mjs');
+  process.exit(await runGuideFlows({ which, only, viewports: W1_VPS, port: +arg('port', 11110) || 11110 }));
+}
 // --flows=world (W3.9): the World tab: pins, routes, wars, Neighbours in 2 taps, Peoples (tools/ui-phone-world.mjs)
 if (flowsArg === 'world') {
   const { runWorldFlows } = await import('./ui-phone-world.mjs');

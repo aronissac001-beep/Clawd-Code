@@ -61,6 +61,10 @@ import * as m_text_artifacts from './text/artifacts.js';
 import * as m_text_help from './text/help.js';
 import * as m_text_incidents from './text/incidents.js';
 import * as m_text_names_city from './text/names-city.js';
+// ---- v0.8 MED (medicine) ----
+import * as m_medicine from './medicine.js';
+// ---- v0.8 GEM (gems and magma) ----
+import * as m_gems from './gems.js';
 
 /** path -> module namespace, for every non-reuse DATA_FILES entry. */
 export const MODULES = Object.freeze({
@@ -120,6 +124,10 @@ export const MODULES = Object.freeze({
   'text/help.js': m_text_help,
   'text/incidents.js': m_text_incidents,
   'text/names-city.js': m_text_names_city,
+  // ---- v0.8 MED (medicine) ----
+  'medicine.js': m_medicine,
+  // ---- v0.8 GEM (gems and magma) ----
+  'gems.js': m_gems,
 });
 
 /** Manifest entries with their modules, in DATA_FILES order. */

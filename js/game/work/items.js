@@ -224,7 +224,7 @@ export function setStackGoneHandler(fn) { goneHandler = fn; }
 /** Can a stack lie on tile i? (open terrain with no building, or a storage building's tile) */
 export function canHold(s, i) { return capAt(s, i) > 0; }
 /** Would `b` merge into stack `it`? (same kind, material, quality, forbid state; not unique; room left) */
-const mergeable = (it, b, f) => it.k === b.k && it.m === b.m && it.q === b.q && it.f === f && !it.name && !b.name && it.n < stackLimit(it.k);
+const mergeable = (it, b, f) => it.k === b.k && it.m === b.m && it.q === b.q && it.f === f && !it.name && !b.name && !it.set && !b.set && it.n < stackLimit(it.k);   // v0.8 GEM: a set item never merges
 
 /** Visit tiles of level z in Chebyshev rings around (x, y), fixed order, up to radius R: fn(i) -> true stops. */
 function rings(x, y, z, R, fn) {
@@ -273,7 +273,7 @@ export function put(s, b, x, y, { f = false, z = 0 } = {}) {
     // new stacks while the tile has room (a ground tile: one, when it is empty)
     while (b.n > 0 && countOn(s, i) < cap) {
       const add = Math.min(b.n, lim);
-      const it = addStack(s, b.k, b.m, b.q, add, tx(i), ty(i), { hp: b.hp, age: b.age, f, name: b.name, maker: b.maker, z });
+      const it = addStack(s, b.k, b.m, b.q, add, tx(i), ty(i), { hp: b.hp, age: b.age, f, name: b.name, maker: b.maker, z, ...(b.set ? { set: b.set } : {}) });   // v0.8 GEM
       b.n -= add;
       if (first < 0) first = it.id;
     }
@@ -311,7 +311,7 @@ export function take(s, id, n, holder = null) {
   const can = holder === null ? it.n : Math.min(it.n, freeCount(s, id, holder));
   const got = Math.min(n, can);
   if (got <= 0) return null;
-  const b = makeBundle(it.k, it.m, it.q, got, { hp: it.hp, age: it.age, name: it.name, maker: it.maker });
+  const b = makeBundle(it.k, it.m, it.q, got, { hp: it.hp, age: it.age, name: it.name, maker: it.maker, ...(it.set ? { set: it.set } : {}) });   // v0.8 GEM: settings travel
   if (got === it.n) removeStack(s, it, true);
   else { it.n -= got; if (counts(s, it)) stockAdd(s, it.k, -got); }
   return b;

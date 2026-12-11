@@ -335,6 +335,7 @@ const hashPlain = (kind, e) => {
   const o = toPlain(kind, e);
   if (!o) return o;
   if (o.z === 0) delete o.z;
+  if (o.set === null) delete o.set;   // v0.8 GEM: an item's gem settings, hashed only while set (a hold with none hashes as before)
   if (o.job) mapJobKeys(o.job, jobKeyV5);
   if (o.unreach) mapUnreach(o.unreach, jobKeyV5);
   return o;

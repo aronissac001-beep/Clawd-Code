@@ -1,6 +1,7 @@
 // The Menu (owner I; W1.4, EMBERCROWN-WORLD.md 8.1 "top-left", 8.7, 11 item 12). Storage and app actions only,
 // grouped, each row with its icon: Save now (with the time of the last save), Back up to a file, Holds and ruins,
-// Settings, Help, Quit to title. Play moved out: Letters go to World (W1.3b; the row stays here only while the
+// Settings, Help, Quit to title. v0.8 ENC: Guide (the encyclopedia, encyclopedia.js) above Help, which opens the
+// Guide's home with the hints. Play moved out: Letters go to World (W1.3b; the row stays here only while the
 // bar has no World slot), "Move to the app" and the storage facts to Settings / Storage (settingsui.js).
 //   openMenu(ctx, api)   the Menu sheet (medium detent); ctx is the shell's, api the shell's A functions
 //   backUpNow(ctx, api)  Back up through A's backupColony (share sheet, else a download); call it inside the tap
@@ -9,6 +10,7 @@ import { t } from './strings.js';
 import { heroCard, pill } from './widgets.js';
 import { dayOf, seasonOf, yearOf, SEASON_NAMES } from '../game/core/time.js';
 import { openHelp } from './help.js';
+import { openGuide } from './encyclopedia.js';
 import { openLetters } from './letters.js';
 import { openSettings } from './settingsui.js';
 
@@ -38,6 +40,7 @@ export function openMenu(ctx, api) {
       row(ctx, { ic: 'castle', label: t('menu.holds'), desc: t('mx.menu.holdsD'), act: 'menu-holds', fn: () => { ctx.toast(t('menu.holdsToast')); ctx.quit({ view: 'holds' }); } }));
     const app = h('div.ec-menu-group', { role: 'group', 'aria-label': t('menu.app') },
       row(ctx, { ic: 'gear', label: t('menu.settings'), desc: t('mx.menu.settingsD'), act: 'menu-settings', fn: () => openSettings(ctx, api) }),
+      row(ctx, { ic: 'book', label: t('guide.title'), desc: t('guide.menuD'), act: 'menu-guide', fn: () => openGuide(ctx, null) }),
       row(ctx, { ic: 'info', label: t('menu.help'), desc: t('mx.menu.helpD'), act: 'menu-help', fn: () => openHelp(ctx) }),
       // until W1.3b's World sheet carries the Letters (8.1 slot 5), they stay reachable from here
       !worldSlot && ctx.letters ? row(ctx, { ic: 'book', label: t('menu.letters'), act: 'menu-letters', fn: () => openLetters(ctx, ctx.letters) }) : null,
@@ -45,7 +48,7 @@ export function openMenu(ctx, api) {
     const S = ctx.s;
     if (S) el.append(heroCard({ ic: 'castle', title: S.name || t('menu.title'), sub: t('mx.menu.when', { day: dayOf(S.tick) + 1, season: SEASON_NAMES[seasonOf(S.tick)], year: yearOf(S.tick) + 1 }), chips: [pill(t('mx.menu.people', { n: S.col.filter((c) => c && !(c.hp && c.hp.dead)).length }), 'brass'), last ? pill(t('menu.savedAt', { time: clock(last) }), 'good') : pill(t('mx.menu.notSaved'), 'warn')] }));
     el.append(store, app);
-  }, { help: t('menu.title') });
+  }, { help: t('menu.title') });   // the "?" opens the Guide at saving (GUIDE.panels.Menu)
 }
 
 /** Back up through A's backupColony (share sheet with the .ecsave file, else a download); called inside the tap. */

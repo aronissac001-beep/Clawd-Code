@@ -1,7 +1,11 @@
 // The shared pieces of every menu (owner I; v0.7.0 menus pass). One visual system on the CSS tokens of style.css:
-//   secHead(ic, title, { help, count, right })  a section header: a pixel icon, the title, an optional count and a
-//                                                "?" that opens a short explanation under the header
-//   tip(text)                                     { btn, pop }: a 44 pt "?" and the explanation it toggles
+//   secHead(ic, title, { help, guide, count, right })  a section header: a pixel icon, the title, an optional count
+//                                                and a "?" that opens a short explanation under the header
+//                                                (guide: the Guide article its "More in the Guide" link opens)
+//   tip(text, label, guideId)                     { btn, pop }: a 44 pt "?" and the explanation it toggles; with
+//                                                guideId the explanation ends in a "More in the Guide" link
+//   setGuideOpener(fn), openGuideAt(id, q)        v0.8 ENC: the shared way into the Guide (help.js points it at the
+//                                                shell's ctx; DOM builders here and in sheet.js call it)
 //   tiles(rows)                                   key numbers as stat tiles: [{ ic, label, value, sub, tone, act, fn }]
 //   meter(label, pct, { value, tone, ic, mark })  a labelled bar (needs, mood, progress)
 //   pill(text, tone, ic)                          a small chip (quality, status words)
@@ -12,11 +16,26 @@
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
 
+// ---- v0.8 ENC (the Guide): one opener for every "?" that leads to the Guide (help.js sets it) ----
+let guideOpener = null;
+/** Set the function that opens the Guide: fn(articleId | null, query | null). */
+export function setGuideOpener(fn) { guideOpener = typeof fn === 'function' ? fn : null; }
+/** True when the Guide can be opened from here (a hold is on screen). */
+export const canOpenGuide = () => !!guideOpener;
+/** Open the Guide at an article (or its home); false when no opener is set. */
+export function openGuideAt(id = null, q = null) { if (!guideOpener) return false; guideOpener(id, q); return true; }
+/** The "More in the Guide" link: a 44 pt text button that opens the Guide at `id`. */
+export function guideLink(id, label = null) {
+  const b = h('button.ec-gd-link', { type: 'button', 'data-act': 'guide-link', 'data-guide': id }, h('span', { html: icon('book'), 'aria-hidden': 'true' }), h('span', { text: label || t('guide.moreIn') }));
+  onTap(b, () => openGuideAt(id));
+  return b;
+}
+
 let tipSeq = 0;
-/** A "?" button (44 pt) and the short explanation it shows and hides. */
-export function tip(text, label = null) {
+/** A "?" button (44 pt) and the short explanation it shows and hides; guideId adds a "More in the Guide" link. */
+export function tip(text, label = null, guideId = null) {
   const id = 'ec-tip-' + (++tipSeq);
-  const pop = h('p.ec-tip-pop', { id, hidden: true, role: 'note', text });
+  const pop = guideId ? h('div.ec-tip-pop', { id, hidden: true, role: 'note' }, h('span', { text }), guideLink(guideId)) : h('p.ec-tip-pop', { id, hidden: true, role: 'note', text });
   const btn = h('button.ec-tip', { type: 'button', 'data-act': 'tip', 'aria-expanded': 'false', 'aria-controls': id, 'aria-label': label || t('mx.whatIsThis') }, h('span.ec-tip-q', { text: '?' }));
   onTap(btn, () => { const open = pop.hidden; pop.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); btn.classList.toggle('on', open); });
   return { btn, pop };
@@ -24,7 +43,7 @@ export function tip(text, label = null) {
 
 /** A section header: icon, title, an optional count chip and "?" help. Returns one block (header + its pop). */
 export function secHead(ic, title, o = {}) {
-  const tp = o.help ? tip(o.help) : null;
+  const tp = o.help ? tip(o.help, null, o.guide || null) : null;
   const head = h('div.ec-sh', { role: 'heading', 'aria-level': '3' },
     ic ? h('span.ec-sh-ic', { html: icon(ic) }) : null,
     h('span.ec-sh-t', { text: title }),

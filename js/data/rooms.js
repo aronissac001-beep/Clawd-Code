@@ -99,3 +99,12 @@ export const DATA = {
     ...(HAS_ENVOYSEAT ? [{ id: 'embassy', name: 'Embassy', room: 'embassy', minSize: 4, furnish: [{ def: 'envoyseat' }, { def: 'bed' }], lights: 1, stage: '2', gate: 'PACTS' }] : []),
   ],
 };
+
+// ---- v0.8 MED (medicine) ----
+// HOSPITAL (docs/FEATURES-v08.md F2; js/game/people/disease.js hospitalOf reads it, only while MEDICINE2 is on): the
+// hospital is not a role of its own in DATA.room (that would take the infirmary's bonuses, offices and stamps from every
+// room that qualified): it is an Infirmary that holds at least `needs` of each structure. There, tending gains
+// PEOPLE.health.hospitalTend, healing runs at hospitalHealPct and doctors take its patients first; a hospital room can be
+// set to Quarantine (command roomCfg).
+export const HOSPITAL = Object.freeze({ id: 'hospital', name: 'Hospital', role: 'infirmary',
+  needs: Object.freeze([Object.freeze(['infirmary', 2]), Object.freeze(['surgery', 1]), Object.freeze(['medchest', 1])]) });

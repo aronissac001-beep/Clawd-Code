@@ -19,9 +19,10 @@ import { buildingStatus } from './peek.js';
 import { openColony as colonySheet, COLONY_TABS as TABS } from './holdui.js';
 import { roomInfo } from '../game/world/rooms.js';
 import { FIX } from '../game/core/schema.js';
-import { secHead, tiles, pill, irow, heroCard, meter, empty } from './widgets.js';
+import { secHead, tiles, pill, irow, heroCard, meter, empty, guideLink, openGuideAt } from './widgets.js';
 import { defThumb, itemThumb, colonistThumb } from './thumbs.js';
 import { itemSheet } from './iteminfo.js';
+import { panelArticle } from './guideindex.js';
 import { addonLines } from '../game/work/addons.js';
 import { keyBld } from '../game/work/jobs.js';
 import { all as allDefs } from '../game/core/content.js';
@@ -69,13 +70,17 @@ export function selectionPoint(s, sel) {
  *   opts.crumb: this screen's breadcrumb label (a string, or fn(tab)); default the title;
  *   opts.detent: 'medium' (default) or 'large'; a push keeps the detent unless it names one;
  *   opts.intro: { key, text } or a string: the paragraph shown on the first visit, then behind "?";
- *   opts.help: the help.js key of the "?" toast (sheets without an intro); opts.onClose().
+ *   opts.help: the help.js key of the "?" (sheets without an intro); opts.onClose().
+ *   opts.guide (v0.8 ENC): the Guide article of this sheet: the intro paragraph ends in "More in the Guide", and a
+ *   sheet without an intro gets a "?" that opens the Guide there (help.js helpButton keys still win for panels).
  */
 export function createSheets(el, hooks = {}) {
   const stack = [];
   let cur = null, detent = 'medium';
   const land = () => !!(hooks.land && hooks.land());
   const crumbOf = (e) => { const c = e.opts.crumb; return typeof c === 'function' ? c(e.tab) || e.title : c || e.title; };
+  // v0.8 ENC: the Guide article of a screen: its own opts.guide, else the one its title maps to (GUIDE.panels)
+  const guideOf = (e) => e.opts.guide || panelArticle(e.title) || panelArticle(crumbOf(e));
   const introOf = (e) => { const x = e.opts.intro; if (!x) return null; return typeof x === 'string' ? { key: e.title.toLowerCase().replace(/\s+/g, '-'), text: x } : x; };
   el.setAttribute('role', 'dialog');
   if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
@@ -84,6 +89,7 @@ export function createSheets(el, hooks = {}) {
   function open(title, build, opts = {}) {
     const push = !!(opts.push || opts.back) && !!cur;
     if (hooks.before) hooks.before();
+    if (hooks.help) hooks.help(null);   // v0.8 ENC: points the shared Guide opener (widgets.js) at the shell's ctx
     if (push) { const b = el.querySelector('.ec-sheet-body'); cur.sy = b ? b.scrollTop : 0; stack.push(cur); }
     else {
       const closers = [cur, ...stack].map((x) => x && x.opts.onClose).filter(Boolean);
@@ -129,7 +135,9 @@ export function createSheets(el, hooks = {}) {
     if (cur.opts.head) el.append(cur.opts.head());
     const bodyEl = h('div.ec-sheet-body');
     const ii = introOf(cur);
-    if (ii && cur.intro) bodyEl.append(h('p.ec-sheet-intro', { role: 'note', 'data-intro': ii.key, text: ii.text }));
+    const gid = guideOf(cur);
+    if (ii && cur.intro) bodyEl.append(gid ? h('div.ec-sheet-intro', { role: 'note', 'data-intro': ii.key }, h('span', { text: ii.text }), guideLink(gid))
+      : h('p.ec-sheet-intro', { role: 'note', 'data-intro': ii.key, text: ii.text }));
     if (cur.opts.tabs) {
       // more than 5 tabs: one scrolling row instead of 2 or 3 wrapped rows that leave the body a line or two (H-ui 10)
       const st = h('div.ec-strip' + (cur.opts.tabs.length > 5 ? '.many' : ''), { role: 'tablist' });
@@ -177,6 +185,10 @@ export function createSheets(el, hooks = {}) {
     if (ii) {
       q = h('button.ec-ibtn.ec-help', { type: 'button', 'data-act': 'sheet-intro', 'aria-expanded': cur.intro ? 'true' : 'false', 'aria-label': tx('sheet.about', { title: cur.title }), text: '?' });
       onTap(q, () => { cur.intro = !cur.intro; cur.introAsked = cur.intro; render(true); });
+    } else if (cur.opts.guide && !cur.opts.help) {
+      const gid = cur.opts.guide;
+      q = h('button.ec-ibtn.ec-help', { type: 'button', 'data-act': 'sheet-guide', 'data-guide': gid, 'aria-label': tx('sheet.about', { title: cur.title }), text: '?' });
+      onTap(q, () => openGuideAt(gid));
     } else if (hooks.help) q = hooks.help(cur.opts.help || cur.title);
     row.append(nav, h('span.ec-head-r', null, q, x));
     return row;
@@ -232,7 +244,7 @@ export function openSubjectSheet(ctx, sel, tab = null) {
       ctx.select({ kind: 'colonist', id: n.id }, false, true);
       openSubjectSheet(ctx, { kind: 'colonist', id: n.id }, ctx.sheetTab());
     };
-    ctx.openSheet(c.name, (el, t) => colonistTab(el, ctx, c, t), { tabs: COLONIST_TABS, tab: tab || tx('sheet.needs'), head: () => colonistHeader(ctx, c, nav), subject: sel, intro: { key: 'colonist', text: tx('sheet.intro.colonist') } });
+    ctx.openSheet(c.name, (el, t) => colonistTab(el, ctx, c, t), { tabs: COLONIST_TABS, tab: tab || tx('sheet.needs'), head: () => colonistHeader(ctx, c, nav), subject: sel, intro: { key: 'colonist', text: tx('sheet.intro.colonist') }, guide: 'rule.needs' });
     return;
   }
   if (sel.kind === 'building') {
@@ -243,34 +255,34 @@ export function openSubjectSheet(ctx, sel, tab = null) {
     const bench = !!(d.workbench && benchRecipes(b).length);
     const rid = s.rt.room ? s.rt.room[b.y * s.w + b.x] : 0;
     const tabs = [bench ? tx('sheet.bills') : null, tx('sheet.info'), rid ? tx('sheet.room') : null].filter(Boolean);
-    ctx.openSheet(d.name, (el, t) => (t === 'Bills' ? billsTab(el, ctx, b, ui) : t === 'Room' ? roomTab(el, ctx, rid) : buildingInfo(el, ctx, b, d)), { tabs: tabs.length > 1 ? tabs : null, tab: tab || tabs[0], subject: sel });
+    ctx.openSheet(d.name, (el, t) => (t === 'Bills' ? billsTab(el, ctx, b, ui) : t === 'Room' ? roomTab(el, ctx, rid) : buildingInfo(el, ctx, b, d)), { tabs: tabs.length > 1 ? tabs : null, tab: tab || tabs[0], subject: sel, guide: 'structure.' + b.def });
     return;
   }
   if (sel.kind === 'zone') {
     const z = s.zones.find((x) => x.id === sel.id);
     if (!z) return;
     const ui = {};
-    ctx.openSheet(z.name, (el) => zoneSheet(el, ctx, z, ui), { subject: sel });
+    ctx.openSheet(z.name, (el) => zoneSheet(el, ctx, z, ui), { subject: sel, guide: z.type === 'grow' ? 'rule.farming' : z.type === 'pen' ? 'rule.animals' : 'rule.zones' });
     return;
   }
   if (sel.kind === 'animal') {
     const a = s.anim.find((x) => x.id === sel.id);
     if (!a) return;
     const d = def('animal', a.kind) || { name: a.kind };
-    ctx.openSheet(a.name || d.name, (el) => animalInfo(el, ctx, a, d), { subject: sel });
+    ctx.openSheet(a.name || d.name, (el) => animalInfo(el, ctx, a, d), { subject: sel, guide: 'animal.' + a.kind });
     return;
   }
   if (sel.kind === 'item') {
     const it = s.items[sel.id];
     if (!it) return;
     const d = def('item', it.k) || { name: it.k };
-    ctx.openSheet(d.name, (el) => { itemSheet(el, it, tx('sheet.inThisStack', { n: it.n, v1: it.m ? ', ' + (def('material', it.m) || { name: it.m }).name : '', v2: '' }).trim()); }, { subject: sel });
+    ctx.openSheet(d.name, (el) => { itemSheet(el, it, tx('sheet.inThisStack', { n: it.n, v1: it.m ? ', ' + (def('material', it.m) || { name: it.m }).name : '', v2: '' }).trim()); }, { subject: sel, guide: 'item.' + it.k });
     return;
   }
   const t = s.L.terrain[sel.tile];
   const rid = s.rt.room ? s.rt.room[sel.tile] : 0;
-  if (rid) { ctx.openSheet(TER_NAMES[t], (el) => { el.append(h('p.ec-note', { text: tx('sheet.tile', { x: sel.x, y: sel.y }) })); roomTab(el, ctx, rid); }, { subject: sel }); return; }
-  ctx.openSheet(TER_NAMES[t], (el) => { el.append(h('p.ec-note', { text: tx('sheet.tile', { x: sel.x, y: sel.y }) })); }, { subject: sel });
+  if (rid) { ctx.openSheet(TER_NAMES[t], (el) => { el.append(h('p.ec-note', { text: tx('sheet.tile', { x: sel.x, y: sel.y }) })); roomTab(el, ctx, rid); }, { subject: sel, guide: 'rule.rooms' }); return; }
+  ctx.openSheet(TER_NAMES[t], (el) => { el.append(h('p.ec-note', { text: tx('sheet.tile', { x: sel.x, y: sel.y }) })); }, { subject: sel, guide: 'rule.digging' });
 }
 
 /** A room's role, tier and stats (B's roomInfo, 7.11). */

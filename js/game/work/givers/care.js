@@ -17,6 +17,13 @@
 //                (or raw food) carried to the bed; F's satisfy() feeds it.
 //   CARE_BENCH   bills at Care workbenches (the apothecary), from the bench-giver factory.
 // Surgery and prisoners wait for H's captives (Stage 3).
+// v0.8 MED (MEDICINE2 on; docs/FEATURES-v08.md F2; js/game/people/disease.js puts these on the board):
+//   SURGERY_GIVER  (order 0.5) a patient lying in a bed in a room with a surgery table whose wound needs surgery (F's
+//                  surgeryNeed). A doctor of Medicine surgeryMin+ fetches a suture kit, works surgeryH game hours and
+//                  F's operate() rolls it (the kit is used either way).
+//   SETBONE_GIVER  (order 0.6) a patient in bed with an unset broken limb: a doctor of Medicine setMin+ fetches a splint
+//                  and works SET_MIN game minutes; F's setFracture() sets it.
+//   The tend list is sorted by danger first (bleeding, surgery, fracture, illness, wounds), hospital patients first.
 
 import { idx, tx, ty, tz, ctrW, cheb } from '../../core/grid.js';
 import { colById, bldById } from '../../core/state.js';
@@ -30,6 +37,16 @@ import { def } from '../../core/content.js';
 import { benchGiver } from './craft.js';
 import { bedFor, startBedrest } from '../../people/needjobs.js';
 import { inBed, needsTending, tend, bleedRate, healOf, medPctFor } from '../../people/health.js';
+// ---- v0.8 MED (medicine) ----
+import { surgeryNeed, needsSetting, operate, setFracture } from '../../people/health.js';
+import { med2On, bindMedGivers, dangerOf, hospitalInfo } from '../../people/disease.js';
+import { ownBed } from '../../people/needjobs.js';
+import { sendLetter } from '../../threat/letters.js';
+import { setMoveSpeed } from '../../systems/pathing.js';
+import { foulAt, AIR } from '../../world/air.js';
+import { PEOPLE } from '../../people/defs.js';
+import { roomInfoAt } from '../../world/rooms.js';
+import { TICKS_PER_HOUR } from '../../core/time.js';
 import { addThought } from '../../people/mood.js';
 import { talkDown } from '../../people/breaks.js';
 import { satisfy } from '../../people/needs.js';
@@ -127,9 +144,14 @@ function patients(s, col, k, want) {
     const d = distTo(s, col, pi);
     if (d !== Infinity) out.push({ key: keyCol(p.id), id: p.id, d });
   }
-  out.sort((a, b) => a.d - b.d || a.key - b.key);
+  if (med2On()) {
+    // v0.8 MED: the most in danger first, then hospital patients, then the nearest
+    const rk = new Map(out.map((t) => { const p = colById(s, t.id); return [t.id, dangerOf(p, surgeryNeed) * 2 + (inHospital(s, p) ? 0 : 1)]; }));
+    out.sort((a, b) => rk.get(a.id) - rk.get(b.id) || a.d - b.d || a.key - b.key);
+  } else out.sort((a, b) => a.d - b.d || a.key - b.key);
   return out.slice(0, k);
 }
+const inHospital = (s, p) => { const info = roomInfoAt(s, colTile(p)); return !!info && info.role === 'infirmary' && !!hospitalInfo(s, info.id); };
 /** Medicine to fetch: the stack with the best tending value within reach (ties: nearest, then id). */
 function bestMedicine(s, col, p) {
   const from = colTile(col);
@@ -260,3 +282,51 @@ export const CARE_BENCH_GIVER = benchGiver('care', 'carebench');
 export const CARE_GIVERS = Object.freeze([CARE_GIVER, TEND_GIVER, TALK_GIVER, FEED_GIVER]);
 
 export const GIVER = CARE_GIVER;
+
+// ---- v0.8 MED (medicine; MEDICINE2) ---------------------------------------------------------------------------
+export const SET_MIN = 60;
+const lying = (p) => !!p && !p.hp.dead && inBed(p) && (!p.job || p.job.type === 'bedrest' || p.job.type === 'sleep');
+const kitNear = (s, col, k) => itemCandidates(s, { k, holder: col.id, minN: 1 }, colTile(col), (i) => reachableFrom(s, col, i), 1)[0] || null;
+/** A finished surgery table in the patient's room. */
+const tableBy = (s, p) => { const info = roomInfoAt(s, colTile(p)); return !!info && info.contents.some((id) => { const b = bldById(s, id); return !!b && b.def === 'surgery' && b.st === 'done'; }); };
+const wantsSurgery = (s, col, p) => med2On() && lying(p) && level(col, healOf(p).skill) >= PEOPLE.health.surgeryMin && surgeryNeed(p) >= 0 && tableBy(s, p);
+const wantsSet = (s, col, p) => med2On() && lying(p) && level(col, healOf(p).skill) >= PEOPLE.health.setMin && needsSetting(p);
+function medJob(s, col, p, kind, item, n) {
+  const it = kitNear(s, col, item);
+  if (!it) return null;
+  const toils = [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, 1), T.goto(colTile(p), true), { t: kind, c: p.id, n, sk: healOf(p).skill }];
+  return { job: makeJob(kind, keyCol(p.id), toils), claims: [[keyCol(p.id), 0], [keyItem(it.id), 1]] };
+}
+function medGiver(id, order, want, kind, item, n, any) {
+  return Object.freeze({
+    id, work: 'care', order,
+    board: (s) => med2On() && boardOnce(s, 'care.' + id, (st) => st.col.some((p) => !p.hp.dead && any(p))),
+    candidates(s, col, k) { return med2On() ? patients(s, col, k, want) : []; },
+    valid(s, col, t) { const p = colById(s, t.id); if (!p || !want(s, col, p)) return false; t.plan = medJob(s, col, p, kind, item, n()); return !!t.plan; },
+    make(s, col, t) { return t.plan; },
+    keyOf: (t) => t.key,
+  });
+}
+export const SURGERY_GIVER = medGiver('surgery', 0.5, wantsSurgery, 'surgery', 'suturekit', () => PEOPLE.health.surgeryH * TICKS_PER_HOUR, (p) => surgeryNeed(p) >= 0);
+export const SETBONE_GIVER = medGiver('setbone', 0.6, wantsSet, 'setbone', 'splint', () => SET_MIN * TICKS_PER_MIN, needsSetting);
+/** The work toil of both: work n ticks at the doctor's speed beside the patient, then use the carried kit. */
+function medToil(fn) {
+  return (s, col, job, toil) => {
+    const p = colById(s, toil.c);
+    if (!p || p.hp.dead || myClaim(s, keyCol(p.id), col.id) < 0) return END.TARGET_GONE;
+    if (!nearCol(col, p)) return 'notThere';
+    const c = carried(col);
+    if (!c) return END.TARGET_GONE;
+    const h = workHooks();
+    const sp = h.speed(s, col, toil) | 0;
+    if (sp > 0) job.work += sp;
+    if (h.xp) h.xp(s, col, toil.sk || 'medicine', 1);
+    if (job.work < toil.n * 100) return RUN;
+    c.n -= 1; if (c.n <= 0) job.carry = null;
+    fn(s, col, p);
+    return NEXT;
+  };
+}
+registerToil('surgery', medToil((s, col, p) => operate(s, col, p)));
+registerToil('setbone', medToil((s, col, p) => setFracture(s, col, p)));
+bindMedGivers([SURGERY_GIVER, SETBONE_GIVER], { ownBed, sendLetter, setMoveSpeed, foulAt, AIR });

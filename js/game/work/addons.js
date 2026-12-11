@@ -27,8 +27,10 @@
 import { BUS } from '../core/bus.js';
 import { idx, inB, PLANE } from '../core/grid.js';
 import { structDef, sizeOf } from '../world/defs.js';
+import { def } from '../core/content.js';
 import { level } from '../people/skills.js';
 import { ALL_ADDONS, VERB_OF, EMBER_FORGE, EMBERPROOF } from '../../data/addons.js';
+import { GEMS } from '../../data/gems.js';
 
 export const MASTER_LVL = 15;
 /** Add-on rows by id, and the master sets' skills (the skill of the recipes they add, else the bench's). */
@@ -131,7 +133,7 @@ export function addonPlaceWhy(s, d, x, y, rot = 0, z = null) {
   if (!ember) return 'an ember forge must stand beside an ember pool';
   return null;
 }
-const addonPlaceHook = (s, d, x, y, rot, z) => { const why = addonPlaceWhy(s, d, x, y, rot, z); return why ? { ok: false, reason: why } : null; };
+const addonPlaceHook = (s, d, x, y, rot, z) => { const why = addonPlaceWhy(s, d, x, y, rot, z) || emberPlaceWhy(s, d, x, y, rot, z); return why ? { ok: false, reason: why } : null; };
 /** Install the placement rule (idempotent). */
 export function installAddons() { if (!BUS.canPlace.includes(addonPlaceHook)) BUS.canPlace.push(addonPlaceHook); }
 export function uninstallAddons() { const k = BUS.canPlace.indexOf(addonPlaceHook); if (k >= 0) BUS.canPlace.splice(k, 1); }
@@ -147,4 +149,55 @@ export function emberPoolsOn(s, z) {
   if (!fl) return out;
   for (let i = z * PLANE, e = i + PLANE; i < e; i++) if ((fl[i] & EMBER_BIT) && (fl[i] & 7)) out.push(i);
   return out;
+}
+
+// ---- v0.8 GEM (gems and magma; docs/FEATURES-v08.md F3) ----
+// The magma workshops (js/data/gems.js: magma smelter, kiln and glass furnace) and every structure whose def `needs`
+// 'emberPool' stand only on a tile next to an ember pool (an ember voxel with depth, 4-adjacent to the footprint, on its
+// level: emberBeside). They burn no fuel (no light.fuel, no { cat: 'fuel' } ingredient in their recipes). The placement
+// rule shares the add-on hook (installAddons), so the place command, the ghost and the bot all refuse with one reason.
+export const EMBER_POOL_WHY = 'Next to an ember pool';
+/** True for a structure def that must stand next to an ember pool. */
+export const needsEmberPool = (d) => !!(d && d.needs && d.needs.includes('emberPool'));
+/** Why def d cannot stand at (x, y) on level z for want of an ember pool (null when it can, or does not care). */
+export function emberPlaceWhy(s, d, x, y, rot = 0, z = null) {
+  if (!needsEmberPool(d)) return null;
+  const [w, h] = sizeOf(d, rot);
+  if (z === null || z === undefined) {   // an older caller with no level: any level with a pool beside the footprint
+    for (let k = 0; k < (s.d || 1); k++) if (emberBeside(s, x, y, x + w - 1, y + h - 1, k)) return null;
+    return EMBER_POOL_WHY;
+  }
+  return emberBeside(s, x, y, x + w - 1, y + h - 1, z | 0) ? null : EMBER_POOL_WHY;
+}
+
+// Gem settings (F3): an item's `set` is [[gemMat, gemQuality], ...] (js/game/core/schema.js items, optional). A cut gem is
+// worth its value x its material x (1 + its quality, the cut grade); a setting adds GEMS.setValueX x that to the item.
+// Values are tenths of a coin, as js/game/colony/wealth.js stackValue (the W1-SHIP glue adds setValueOf there).
+const matValuePct = (m) => { const d = m ? def('material', m) : null; return d ? d.value : 100; };
+/** Tenths of a coin for one cut gem of material m and quality q (the cut grade): value x material x (1 + q). */
+export function cutGemValue(m, q = 0) {
+  const d = def('item', 'cutgem');
+  return d ? Math.floor((d.value * matValuePct(m)) / 100) * (1 + Math.max(0, q | 0)) : 0;
+}
+/** The settings of an item (or bundle), [] when none. */
+export const settingsOf = (it) => (it && Array.isArray(it.set) ? it.set : []);
+/** How many gems item kind k may hold (1; 3 for a crown or throne). */
+export const maxSettings = (k) => GEMS.maxSet[k] || 1;
+/** True when a gem may be set in item kind k: a one-per-stack item of a setting category (weapons, armour, furniture, art). */
+export function settable(k) {
+  const d = def('item', k);
+  return !!d && (d.stack | 0) === 1 && GEMS.setCats.includes(d.cat);
+}
+/** True when item it can take one more gem. */
+export const canSet = (it) => !!it && settable(it.k) && settingsOf(it).length < maxSettings(it.k);
+/** Tenths of a coin the settings add to an item: setValueX x each gem's value. */
+export function setValueOf(it) {
+  let v = 0;
+  for (const [m, q] of settingsOf(it)) v += GEMS.setValueX * cutGemValue(m, q);
+  return v;
+}
+/** Beauty a set piece of furniture adds to its room (+1 per setting; 0 for anything else). */
+export function setBeautyOf(it) {
+  const d = it && def('item', it.k);
+  return d && d.cat === 'furniture' ? GEMS.setBeauty * settingsOf(it).length : 0;
 }

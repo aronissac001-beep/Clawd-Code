@@ -90,7 +90,7 @@ registerToil('wear', (s, col, job) => {
   g.slots[slot] = { ...c, n: 1 };
   job.carry = null;
   const ci = colTile(col);
-  if (old) put(s, makeBundle(old.k, old.m, old.q | 0, 1, { hp: old.hp ?? 100, age: old.age | 0, name: old.name || null, maker: old.maker ?? null }), tx(ci), ty(ci), { z: tz(ci) });
+  if (old) put(s, makeBundle(old.k, old.m, old.q | 0, 1, { hp: old.hp ?? 100, age: old.age | 0, name: old.name || null, maker: old.maker ?? null, ...(old.set ? { set: old.set } : {}) }), tx(ci), ty(ci), { z: tz(ci) });   // v0.8 GEM
   return NEXT;
 });
 registerToil('undress', (s, col, job, toil) => {
@@ -98,7 +98,7 @@ registerToil('undress', (s, col, job, toil) => {
   if (!w) return NEXT;
   delete g.slots[toil.slot];
   const ci = colTile(col);
-  put(s, makeBundle(w.k, w.m, w.q | 0, 1, { hp: w.hp ?? 100, age: w.age | 0, name: w.name || null, maker: w.maker ?? null }), tx(ci), ty(ci), { z: tz(ci) });
+  put(s, makeBundle(w.k, w.m, w.q | 0, 1, { hp: w.hp ?? 100, age: w.age | 0, name: w.name || null, maker: w.maker ?? null, ...(w.set ? { set: w.set } : {}) }), tx(ci), ty(ci), { z: tz(ci) });   // v0.8 GEM
   return NEXT;
 });
 

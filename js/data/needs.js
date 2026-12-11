@@ -61,6 +61,17 @@ export const PEOPLE = Object.freeze({
     // is below emberHandsBlood, within emberHandsR tiles. Scars: each costs scarWorkPct of work speed (at
     // most scarMax count).
     emberHandsBlood: 35, emberHandsR: 8, scarWorkPct: 2, scarMax: 5,
+    // v0.8 MED (MEDICINE2, docs/FEATURES-v08.md F2): a blunt hit of fractureDmg+ on a limb (or a fall of 2+ levels)
+    // breaks it fracturePct of the time (hashed); set with a splint by a doctor of setMin Medicine it heals in setDays,
+    // unset in crookedDays and leaves it crooked (crookedPct work for an arm, moves for a leg). A broken leg moves at
+    // legMovePct and does not haul, a broken arm works at armWorkPct. Surgery: Medicine surgeryMin, success
+    // surgeryBase + surgeryPerLvl x Medicine + the room's bonus (cap surgeryCap), 1 suture kit, surgeryH hours; a failure
+    // adds surgeryFailDmg to the part. A blunt hit of ibDmg+ on head or torso may bleed inside (ibPerH blood an hour,
+    // clots by itself after ibClotH). Hospital: tend +hospitalTend, healing hospitalHealPct. Quarantine: only doctors
+    // catch it there, at quarantinePct of the rate. A broken limb keeps its owner in bed for restH hours waiting a doctor.
+    fractureDmg: 12, fracturePct: 35, setDays: 8, crookedDays: 14, setMin: 4, crookedPct: 90, legMovePct: 30, armWorkPct: 50,
+    surgeryMin: 6, surgeryBase: 40, surgeryPerLvl: 5, surgeryCap: 95, surgeryH: 2, surgeryCut: 20, surgeryInf: 60, surgeryFailDmg: 10,
+    ibDmg: 20, ibPerH: 3, ibClotH: 24, hospitalTend: 10, hospitalHealPct: 250, quarantinePct: 25, restH: 48, fallLevels: 2,
   },
   // Ageing (4.6; on by default, A's setting may turn it off): a year every daysPerYear game days (at
   // midnight); from frailFrom each birthday rolls frailPct for a permanent frailty (work and moves
@@ -72,6 +83,13 @@ export const PEOPLE = Object.freeze({
     { id: 'grey_cough', name: 'Grey Cough', sevPerDay: 18, immPerDay: 16, restPct: 60, tendPct: 70, contagionPct: 20, workPct: 70 },
     { id: 'rot_fever', name: 'Rot Fever', sevPerDay: 22, immPerDay: 18, restPct: 60, tendPct: 60, contagionPct: 0, workPct: 60 },
     { id: 'food_poisoning', name: 'Food poisoning', sevPerDay: 40, immPerDay: 80, restPct: 80, tendPct: 80, contagionPct: 0, workPct: 50, maxSev: 60 },
+    // ---- v0.8 MED (MEDICINE2): spread paths (room: sharing a sleeping room at midnight; touch: a chat; water: wading or
+    // drinking at untreated standing water; food: a spoilt meal), incubation incD days before symptoms; contagionPct is
+    // the chance per exposure. Rows without `paths` keep the old rule (room when contagious). immune: never again after.
+    { id: 'marsh_ague', name: 'Marsh ague', paths: ['water'], incD: 2, sevPerDay: 20, immPerDay: 18, restPct: 60, tendPct: 70, contagionPct: 15, workPct: 70 },
+    { id: 'red_rash', name: 'Red rash', paths: ['touch'], incD: 1, sevPerDay: 6, immPerDay: 20, restPct: 100, tendPct: 80, contagionPct: 10, workPct: 100, maxSev: 40,
+      immune: true, thought: 'red_rash' },
+    { id: 'damp_lung', name: 'Damp lung', paths: ['room'], incD: 2, sevPerDay: 10, immPerDay: 10, restPct: 60, tendPct: 70, contagionPct: 12, workPct: 80, foul: true },
   ],
   // Breaks (4.5) beyond the 1b pair: how far and how hard.
   breaks: { tantrumHits: [1, 3], tantrumDmg: 30, darkR: 30, insultOp: [5, 10], whisperTaint: 0, firestarterR: 12, catatonicBedH: 48 },

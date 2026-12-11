@@ -143,3 +143,18 @@ export const WARES = true;
 // hold gains the record, a mood thought and doused flames, so its legacy hash moves; a hold with no falling water and no
 // fountain never forms the record and hashes as before. Off, the record never forms (a saved one is kept and ignored).
 export const MIST = true;
+
+// ---- v0.8 MED (medicine) ----
+// MEDICINE2: fractures and bone-setting, surgery, diagnosis, illnesses that spread by several paths (room, touch, water,
+// food) with incubation, the hospital and quarantine (docs/FEATURES-v08.md F2; js/game/people/disease.js, health.js,
+// work/givers/care.js). Off until the W1-SHIP step: no fracture roll, no new path, no new illness, so every hold plays and
+// hashes as before. Tests and the debug URL ?medicine2=1 (js/ui/hospitalui.js) turn it on with disease.js setMedicine2.
+export const MEDICINE2 = false;
+
+// ---- v0.8 GEM (gems and magma) ----
+// GEMS2: rich veins (docs/FEATURES-v08.md F3; js/game/world/richveins.js, work/givers/mine.js). Mining an ore or gem voxel
+// may open a rich pocket of 3-6 voxels of its deposit (by hash, no stream draw) that yields x3, with a letter; gem, silver,
+// gold, lumenite and clay veins (no worldgen deposit row) yield their goods. Off until the W1-SHIP step: mining yields and
+// hashes as before. Gem setting and the magma workshops need no flag (nothing changes until a player orders or builds
+// them). Tests turn it on with richveins.js setGems2(true).
+export const GEMS2 = false;

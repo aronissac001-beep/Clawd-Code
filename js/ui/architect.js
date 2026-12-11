@@ -177,7 +177,7 @@ export function buildCard(label, o) {
 }
 
 function defCard(ctx, d, info = null) {
-  return buildCard(d.name, { thumb: defThumb(d, 32), ic: defIcon(d), cost: costText(d), locked: lockedWhy(ctx.s, d), badge: tierBadge(d), act: 'build-' + d.id, text: d.text, toast: ctx.toast,
+  return buildCard(d.name, { thumb: defThumb(d, 32), ic: defIcon(d), cost: emberBadge(d) ? `${emberBadge(d)} \u00b7 ${costText(d)}` : costText(d), locked: lockedWhy(ctx.s, d), badge: tierBadge(d), act: 'build-' + d.id, text: d.text, toast: ctx.toast,
     info: info ? () => info(d) : null, onPick: () => ctx.startTool({ kind: 'place', def: d.id }) });
 }
 /** The card held down (v0.7.0 menus): its art, what it does, cost, work, size, beauty and why it is locked, with Place and Close. */
@@ -191,6 +191,7 @@ function infoCard(ctx, d, close) {
   if (d.comfort) chips.push(pill(t('mx.bi.comfort', { n: d.comfort }), 'good'));
   const tb = tierBadge(d);
   if (tb) chips.push(pill(tb, 'warn', 'crown'));
+  if (emberBadge(d)) chips.push(pill(t('gem.nextToEmber'), 'warn', 'flame'), pill(t('gem.noFuel'), 'good'));   // v0.8 GEM
   if (locked) chips.push(pill(locked, 'bad', 'lock'));
   const x = h('button.ec-act', { type: 'button', 'data-act': 'build-info-close', text: t('mx.bi.close') });
   onTap(x, close);
@@ -263,3 +264,9 @@ export function ordersPanel(el, ctx) {
   }
   el.append(grid);
 }
+
+// ---- v0.8 GEM (gems and magma; docs/FEATURES-v08.md F3) ----
+// A structure that must stand next to an ember pool (the magma smelter, kiln and glass furnace: needs 'emberPool') says so
+// on its card ("Next to an ember pool", ahead of the cost) and on its info card with "No fuel". Placing it
+// elsewhere: the ghost is red with the same reason (js/game/work/addons.js emberPlaceWhy through the place check).
+const emberBadge = (d) => (d && d.needs && d.needs.includes('emberPool') ? t('gem.nextToEmber') : null);
