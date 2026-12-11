@@ -1,0 +1,97 @@
+{
+ "file": "v8-w1-med.ecsave",
+ "what": "A real v0.8.0 save with medicine: colony bot v4, seed 3, a 128 x 128 x 20 hold at the end of game day 20, then a colonist's left leg broken (an unset fracture) and the first room by tile index marked a quarantine room (s.colony.med); MEDICINE2 and GEMS2 on.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=med --seed=3 --day=20 --out=tools/fixtures/v8-w1-med.ecsave --root=<worktree of 510f1ac>",
+ "commit": "510f1ac",
+ "dirty": true,
+ "bytes": 61156,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 3,
+ "tick": 291600,
+ "hashAtSave": "91819bb02ffcbb76",
+ "at": {
+  "day": 20,
+  "fracture": "Isolde Dunmore",
+  "quarantineRoom": 1,
+  "anchor": 7437,
+  "hash": "91819bb02ffcbb76",
+  "tick": 291600
+ },
+ "colonists": [
+  "Isolde Dunmore",
+  "Cade Thorne",
+  "Juno Thorne",
+  "Isso Pale-Glass"
+ ],
+ "alive": 4,
+ "foes": 0,
+ "reavers": 0,
+ "items": 132,
+ "buildings": 145,
+ "raids": [],
+ "commands": 508,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 292200,
+   "hash": "dd8406b35a798095",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Dunmore",
+     "mood": 5100,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Cade Thorne",
+     "mood": 5966,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Juno Thorne",
+     "mood": 5390,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Isso Pale-Glass",
+     "mood": 3565,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 306000,
+   "hash": "8fb0622f29338441"
+  },
+  "day2": {
+   "tick": 320400,
+   "hash": "c64333a18d5a54ff"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 53164
+}

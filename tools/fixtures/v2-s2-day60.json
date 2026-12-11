@@ -195,10 +195,10 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "1499696",
+  "commit": "510f1ac",
   "dirty": true,
   "date": "2026-12-11",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; moods unchanged",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; then v0.8.0 MEDICINE2 and GEMS2: illness spreads by touch, water and food with incubation, fractures, and gem and metal veins with no deposit row now yield goods (rich pockets x3), so the hashes move; moods within the drift",
   "hour": {
    "tick": 868200,
    "hash": "5466693dd1a3d47f",
@@ -327,7 +327,7 @@
   },
   "day": {
    "tick": 882000,
-   "hash": "7898a1cb2c7b3949"
+   "hash": "bcfb1437b55c60ed"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

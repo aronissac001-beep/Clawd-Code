@@ -77,6 +77,11 @@ export function itemSheet(el, it, where = null) {
   if (!us.recipes.length && !us.builds.length) el.append(irow({ ic: 'info', title: t('mx.usedFor'), sub: itemUse(d) }));
   if (d.food && d.food.nutr) el.append(irow({ ic: 'food', title: t('mx.nourishes'), sub: t('mx.nutrition', { n: d.food.nutr }) }));
   if (d.shelfD) el.append(irow({ ic: 'moon', title: t('mx.keeps'), sub: t('mx.keepsDays', { n: d.shelfD }) }));
+  // v0.8 W1-SHIP: the gems set into this piece (item field `set`: [[gemMaterial, quality], ...], js/game/work/addons.js)
+  if (Array.isArray(it.set) && it.set.length) {
+    const gems = it.set.map((g) => { const gm = def('material', g[0]) || { name: g[0] }, gq = qualityOf(g[1]); return (gq ? gq.name + ' ' : '') + gm.name; });
+    el.append(irow({ ic: 'gold', title: t('ship.setWith'), sub: t('ship.setWithSub', { gems: gems.join(', ') }) }));
+  }
   if (canOpenGuide()) el.append(irow({ ic: 'book', title: t('guide.read'), sub: t('guide.readSub', { name: d.name }), act: 'item-guide', fn: () => openGuideAt('item.' + (d.id || it.k)) }));
 }
 

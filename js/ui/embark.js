@@ -376,7 +376,10 @@ export function generate(ctx, rawParams, { then = 'map' } = {}) {
 export function quickStart(ctx) {
   const room = ctx.api.colonyRoom ? ctx.api.colonyRoom() : null;
   if (room) { ctx.status.textContent = room; return; }
-  generate(ctx, { seed: randomSeedText(), size: 'standard' }, { then: 'quick' });
+  // v0.8 W1-SHIP (owner-approved): a Quick start world is made at the latest world-gen version (REALM_GEN.latest), as the
+  // Create world sheet does, so its history has the newer peoples' civs: the default Settlement carries it through
+  // normalizeParams and createRealm. Worlds already made keep their version (their stored params regenerate as before).
+  generate(ctx, { seed: randomSeedText(), size: 'standard', settle: PARAM_ROWS2.settle.def }, { then: 'quick' });
 }
 
 // ---- the map, the selection strip and the Start segment ------------------------------------------------------

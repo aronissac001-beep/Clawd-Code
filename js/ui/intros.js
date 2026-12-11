@@ -25,6 +25,7 @@
 // v0.6.2 (the Hearth removal) adds a one-card set 'hearth' after both decks: the Hearth is gone, warmth comes from the
 // fires you build, the hold falls only if everyone is lost (WHATSNEW_TEXT.cards.hearth).
 // v0.7.0 adds a three-card set 'v070' after it: five new peoples, new wares and benches, falling water and mist.
+// v0.8.0 adds a three-card set 'v080' after that: the Guide, medicine and the hospital, gems and magma.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
@@ -224,6 +225,10 @@ export const DECK = Object.freeze([
   { id: 'peoples7', set: 'v070', when: () => true },
   { id: 'wares7', set: 'v070', when: () => true },
   { id: 'water7', set: 'v070', when: () => true },
+  // ---- v0.8 W1-SHIP: v0.8.0, the Guide, medicine, gems and magma (its own set after v0.7.0; a new hold starts with it seen)
+  { id: 'guide8', set: 'v080', when: () => true },
+  { id: 'medicine8', set: 'v080', when: () => true },
+  { id: 'gems8', set: 'v080', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

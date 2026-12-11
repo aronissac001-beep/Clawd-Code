@@ -93,6 +93,7 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
     mod('js/game/people/perks.js'), mod('js/game/core/state.js'),
   ]);
   const v4 = bot === 'v4';
+  const med = at === 'med' ? { health: (await mod('js/game/people/index.js')).health, disease: await mod('js/game/people/disease.js') } : null;   // v0.8 W1-SHIP
   const fluids = v4 ? await mod('js/game/world/fluids.js') : null;
   const runBot = v4 ? (await mod('tools/lib/bot4.mjs')).runBot4 : runBot2;
   const breachDay = arg('breach-day', null) === null ? null : +arg('breach-day', '0');
@@ -132,6 +133,19 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
       if (!b.length) { held = 0; return null; }
       return ++held >= forTicks ? { beasts: b.map((f) => ({ id: f.id, kind: f.kind, gb: f.st.gb, x: grid.tileOfW(f.x), y: grid.tileOfW(f.y), z: f.z })), forTicks: held } : null;
     }
+    // ---- v0.8 W1-SHIP: --at=med (bot v4): at the end of day --day a colonist's leg breaks (the MED fracture wound, unset) and
+    // the first room by tile index is marked a quarantine room (s.colony.med, as roomCfg writes it); the hold then plays on
+    if (at === 'med') {
+      if (d !== day) return null;
+      const P = med.health.PART, c = s.col.find((x) => x && x.hp && !x.hp.dead && !x.hp.down);
+      if (!c) return null;
+      c.hp.wounds.push({ part: P.lleg, kind: 'fracture', dmg: 12, bleed: 0, tended: 0, infected: 0, age: 0, set: 0 });
+      const rm = s.rt.room; let i = -1;
+      for (let k = 0; k < rm.length; k++) if (rm[k] > 0) { i = k; break; }
+      if (i < 0) return null;
+      const m = med.disease.ensureMed(s); m.quarantine.push(rm[i] | 0); m.at.push(i);
+      return { day, fracture: c.name, quarantineRoom: rm[i] | 0, anchor: i };
+    }
     if (at === 'pending') {
       for (const c of s.col) { if (!standing(c)) continue; const p = perks.pendingChoices(c); if (p.length) return { col: c.id, colName: c.name, choices: p, perks: c.perks.slice() }; }
       return null;
@@ -139,10 +153,10 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
     throw new Error(`unknown --at=${at}`);
   };
   const res = await runBot({
-    seed, ticks: (at === 'day' ? day : maxDays) * DAY + 1, storyteller, ...(difficulty !== null || !v4 ? { difficulty } : {}),
+    seed, ticks: (at === 'day' || at === 'med' ? day : maxDays) * DAY + 1, storyteller, ...(difficulty !== null || !v4 ? { difficulty } : {}),
     onTick: (s) => { const w = want(s); if (w) { snap = snapshot(s); info = { ...w, hash: stateHash(s), tick: s.tick }; throw STOP; } },
   });
-  if (!snap) throw new Error(`capture --at=${at}: condition never held in ${at === 'day' ? day : maxDays} days on seed ${seed} (${res.metrics.checks.filter((c) => !c.ok && !c.info).map((c) => c.name).join(', ')})`);
+  if (!snap) throw new Error(`capture --at=${at}: condition never held in ${at === 'day' || at === 'med' ? day : maxDays} days on seed ${seed} (${res.metrics.checks.filter((c) => !c.ok && !c.info).map((c) => c.name).join(', ')})`);
   const s = res.s;   // the bot stopped at the captured tick (the sentinel ends its loop)
   // v4: the EC3 blob with the pristine world embedded (as a dawn backup or an export is), so the fixture loads alone
   const bytes = v4 ? await saveBlob(s, undefined, { embed: true }) : await codec.encodeBlob(snap.header, snap.payload);
@@ -163,6 +177,7 @@ const WHAT = {
   v4day: (o) => `A real Stage Z3 save: colony bot v4 (every Z3 system on), seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}.`,
   flood: (o) => `A real Stage Z3 save with a flood in progress: colony bot v4, seed ${o.seed}, ${o.breachDay !== null ? `water let in from below (the rock under the first water voxel over mineable rock, lowest level first, mined out) at the start of day ${o.breachDay}, then ` : ''}the fluid active set at least ${o.fluidMin} for ${o.forTicks} ticks running.`,
   beast: (o) => `A real Stage Z3 save with a great beast loose: colony bot v4, seed ${o.seed}, a great beast on the map for ${o.forTicks} ticks running.`,
+  med: (o) => `A real v0.8.0 save with medicine: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then a colonist's left leg broken (an unset fracture) and the first room by tile index marked a quarantine room (s.colony.med); MEDICINE2 and GEMS2 on.`,   // v0.8 W1-SHIP
   pending: (o) => `A real Stage 2 save with an untaken perk choice: colony bot v2, seed ${o.seed}, difficulty ${o.difficulty || 'default'}, at the first tick a colonist reached a key-skill perk level (bot v2 never answers perk letters).`,
 };
 
@@ -187,7 +202,7 @@ async function main() {
     breachDay: arg('breach-day', null) === null ? null : +arg('breach-day', '0'), bot: arg('bot', 'v2'), fluidMin: +arg('fluid', '8'), forTicks: +arg('for', '30'),
   };
   if (!['v2', 'v4'].includes(o.bot)) { console.error(`capture-fixture: unknown --bot=${o.bot} (v2, v4)`); process.exit(2); }
-  if ((o.at === 'flood' || o.at === 'beast') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
+  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
   const days2 = o.bot === 'v4' || has('--days2');
   const t0 = Date.now();
   const { bytes, info, facts } = await capture(o);

@@ -143,6 +143,19 @@ export const GUIDE = Object.freeze({
       text: 'The dead need burying. An unburied body troubles everyone who passes it; a grave, a tomb or a memorial lets the living grieve and move on.',
       see: ['structure.grave', 'room.tomb', 'rule.mood'] },
     // ---- later waves add their rule articles below, each in its own marked section ----
+    // ---- v0.8 W1-SHIP (medicine, the hospital, gems, magma) ----
+    { id: 'rule.medicine', title: 'Medicine: bones and surgery', kind: 'rule', aliases: ['fracture', 'broken bone', 'broken leg', 'broken arm', 'splint', 'surgery', 'set a bone', 'internal bleeding', 'doctor'],
+      text: 'A hard blow to an arm or leg can break it. A broken leg slows a person to a crawl and a broken arm halves their work. A doctor with Medicine 4 sets the bone with a splint while the patient lies in bed; a set bone mends in about eight days. Left unset it takes longer and heals crooked, and the person works or walks a little slower for good.\n\nDeep stabs and bites to the head or body, bleeding inside and a bad infection need surgery: a doctor with Medicine 6, a suture kit and a surgery table in the patient\'s room. Skill and a good room raise the odds. A failed operation does more harm.\n\nDoctors tend the worst hurt first, and patients in the hospital before the rest.',
+      see: ['rule.health', 'rule.hospital', 'item.splint', 'item.suturekit', 'structure.surgery'] },
+    { id: 'rule.hospital', title: 'The hospital and quarantine', kind: 'rule', aliases: ['hospital', 'quarantine', 'sick room', 'contagion', 'diagnosis', 'medicine chest'],
+      text: 'An infirmary with two infirmary beds, a surgery table and a medicine chest is a hospital. Doctors tend better there and patients heal much faster.\n\nA sickness is only known once a doctor has tended it; until then the sheet says Sick (unknown). When a known illness can spread, a letter warns the hold. Illness spreads by sharing a sleeping room, by touch in a chat, by wading in marsh water, and by bad food. Most wait a day or two before they show.\n\nHold > Overview > Hospital sets a room as the quarantine: the contagious sick are given beds there, and inside it only the doctors can catch what they have.',
+      see: ['rule.medicine', 'rule.illness', 'room.infirmary', 'structure.medchest'] },
+    { id: 'rule.gems', title: 'Gems and settings', kind: 'rule', aliases: ['gem', 'gems', 'jewel', 'setting', 'set a gem', 'cut gem', 'rich vein', 'pocket'],
+      text: 'Amber, garnet, sapphire, emerald, ruby and heartstone lie in veins deep in the rock. A jeweller cuts rough stones into cut gems.\n\nAt the jeweller, the Set a gem bill puts a cut gem into a fine piece: a weapon, armour, furniture or jewellery. A setting adds three times the gem\'s worth to the piece. Most goods take one setting; a crown or a throne takes three. A set piece never stacks with plain ones.\n\nNow and then a miner strikes a rich vein: a small pocket of ore or gems that yields three times as much. A letter names it and the map marks it.',
+      see: ['item.cutgem', 'structure.jeweller', 'rule.digging', 'rule.magma'] },
+    { id: 'rule.magma', title: 'Magma workshops', kind: 'rule', aliases: ['magma', 'magma smelter', 'magma kiln', 'magma glass', 'glass furnace', 'no fuel', 'ember pool'],
+      text: 'Deep in the ember layer the pools are hot enough to work with. A magma smelter, a magma kiln or a magma glass furnace built underground, next to an ember pool, makes what its plain bench makes, with no fuel at all.\n\nThe heat is the price: the ember layer is far down, the air is hot, and anything that burns catches fire near a pool. Wall the workshop in stone.',
+      see: ['rule.ember', 'rule.gems', 'structure.magma_smelter', 'structure.magma_kiln', 'structure.magma_glass'] },
   ]),
   panels: Object.freeze({
     Build: 'rule.build', Orders: 'rule.orders', Zones: 'rule.zones', 'Mark: Orders, Zones': 'rule.zones', Mark: 'rule.zones',
@@ -150,6 +163,8 @@ export const GUIDE = Object.freeze({
     Settings: 'rule.settings', World: 'rule.world', Threats: 'rule.threats', Military: 'rule.military', Offices: 'rule.offices',
     Levels: 'rule.levels', Justice: 'rule.justice', Halls: 'rule.rooms', 'Chronicle and deeds': 'rule.chronicle',
     Council: 'rule.justice', 'The dead': 'rule.burial', Help: 'rule.start', Guide: 'rule.start',
+    // ---- v0.8 W1-SHIP ----
+    Hospital: 'rule.hospital',
   }),
   levels: Object.freeze({
     heights: 'Crags and ledges above the valley: wind, sky and a long view of whatever comes.',
@@ -170,6 +185,10 @@ export const GUIDE = Object.freeze({
     grey_cough: 'A wet, grey cough that spreads between people who sleep in the same room. Separate beds slow it.',
     rot_fever: 'A fever from rot and filth. Clean rooms and clean water keep it away.',
     food_poisoning: 'Bad food, quickly felt and quickly over. Cooks with skill and fresh stores prevent it.',
+    // ---- v0.8 W1-SHIP ----
+    marsh_ague: 'A shaking fever caught by wading in marsh or shallow water. Bridges and dry paths keep it away.',
+    red_rash: 'An itching rash passed by touch when people chat. It fades on its own, and once over it does not come back.',
+    damp_lung: 'A heavy chest from sleeping in foul, damp air. Vents, chimneys and dry bedrooms prevent it.',
   }),
   cards: Object.freeze(['rule.hold', 'rule.roles', 'rule.digging', 'rule.rooms', 'rule.stockpiles', 'rule.bills', 'rule.farming', 'rule.seasons', 'rule.fire',
     'rule.health', 'rule.needs', 'rule.research', 'rule.animals', 'rule.trade', 'rule.threats', 'rule.raids', 'rule.ember_touched', 'rule.letters', 'rule.speed']),

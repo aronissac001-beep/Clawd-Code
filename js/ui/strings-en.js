@@ -2541,4 +2541,7 @@ export const EN = Object.freeze({
   'gem.noGoods': 'No weapon, armour, furniture or art piece can take a gem now.',
   'gem.nextToEmber': 'Next to an ember pool',
   'gem.noFuel': 'No fuel',
+  // ---- v0.8 W1-SHIP (glue): iteminfo.js the setting line ----
+  'ship.setWith': 'Set with',
+  'ship.setWithSub': '{gems}',
 });
