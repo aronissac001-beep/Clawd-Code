@@ -11,6 +11,7 @@
 // Stage Z1 (EMBERCROWN-FORTRESS.md 4.2, 4.3): with levels the colonist line names the level ("Mining granite ·
 // -5 Middle", the HUD's level words) and a stair or ramp tile offers Go up / Go down (the view follows).
 import { h, icon, onTap } from './kit.js';
+import { defThumb, itemThumb } from './thumbs.js';
 import { t, t as $t } from './strings.js';
 import { W, PLANE, TER, TER_NAMES, TER_MINEABLE, DESIG, idx } from '../game/core/grid.js';
 import { def, all, structDef, hasFlag } from '../game/core/content.js';
@@ -187,7 +188,8 @@ function peekBody(ctx, sel) {
     if (rw) sub = `${sub} · ${rw}`;
     const tv = rw ? tavPeek(ctx, rid) : null;   // T.5: a tavern's room: its name and Open (or Make tavern)
     if (tv && tv.sub) sub = `${sub} · ${tv.sub}`;
-    const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(defIcon(d)) }),
+    const bth = defThumb(d, 40);
+    const head = h('div.ec-peek-head', null, bth ? h('span.ec-peek-ic.ec-peek-art', null, bth) : h('span.ec-peek-ic', { html: icon(defIcon(d)) }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: bldName(b, d) })), h('div.ec-peek-sub', { text: sub })));
     const acts = [];
     if (b.st !== 'done') acts.push([$t('peek.cancel'), () => { ctx.send({ t: 'deconstruct', ids: [b.id] }, $t('peek.blueprintRemoved')); ctx.closePeek(); }, 'cancel-bp']);
@@ -227,7 +229,8 @@ function peekBody(ctx, sel) {
   if (sel.kind === 'item') {
     const it = s.items[sel.id];
     if (!it) return null;
-    const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(it.k === 'wood' ? 'wood' : it.k === 'stone' || it.k === 'block' ? 'stone' : 'crate') }),
+    const ith = itemThumb(def('item', it.k), 36, it.m);
+    const head = h('div.ec-peek-head', null, ith ? h('span.ec-peek-ic.ec-peek-art', null, ith) : h('span.ec-peek-ic', { html: icon(it.k === 'wood' ? 'wood' : it.k === 'stone' || it.k === 'block' ? 'stone' : 'crate') }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: `${it.m && def('material', it.m) ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
         h('div.ec-peek-sub', { text: `${it.f ? $t('peek.forbidden') : s.L.zone[idx(it.x, it.y)] ? $t('peek.inAStockpile') : $t('peek.onTheGround')}${it.q !== 1 && def('item', it.k) && (def('item', it.k).tags || []).includes('unique') ? ' · ' + QUALITY[it.q] : ''}` })));
     return { head, acts: [

@@ -13,6 +13,7 @@ import { h, onTap, clear } from './kit.js';
 import { structDef, hasFlag } from '../game/core/content.js';
 import * as DEATH from '../game/people/death.js';
 import { t } from './strings.js';
+import { empty } from './widgets.js';
 
 const ROW = { minHeight: '44px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: 'var(--fs-2)', padding: '4px 0', borderBottom: '1px solid var(--line-faint)' };
 const SUB = { fontSize: '14px', opacity: '0.82' };
@@ -63,7 +64,7 @@ export function deadPanel(el, s, ctx = null) {
   clear(el);
   const rows = deadRows(s);
   el.appendChild(h('p', { style: { fontSize: '15px' }, text: t('burialui.friendsAndKinGrieve') }));
-  if (!rows.length) { el.appendChild(h('p', { style: SUB, text: t('burialui.allOfTheDead') })); return el; }
+  if (!rows.length) { el.appendChild(empty('skull', t('burialui.allOfTheDead'), t('mx.dead.what'))); return el; }
   for (const r of rows) {
     const txt = h('div', { style: { flex: '1 1 auto', minWidth: '0' } }, h('b', { text: r.name }), h('div', { style: SUB, text: r.text }));
     const row = h('div.ec-dead-row', { style: ROW }, txt);

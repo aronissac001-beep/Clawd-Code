@@ -37,7 +37,8 @@ export const PEOPLE_WORDS = Object.freeze({
   human: { one: 'Human', many: 'Humans' }, sylvari: { one: 'Thornwake', many: 'Thornwake' }, deepforge: { one: 'Deepforge', many: 'Deepforge' },
   emberkin: { one: 'Emberkin', many: 'Emberkin' }, murrow: { one: 'Murrow', many: 'Murrow' }, tarnfolk: { one: 'Tarnfolk', many: 'Tarnfolk' },
   wendrel: { one: 'Wendrel', many: 'Wendrel' }, lamplost: { one: 'Lamplost', many: 'Lamplost' }, kilnfolk: { one: 'Kilnfolk', many: 'Kilnfolk' },
-  greyborn: { one: 'Greyborn', many: 'Greyborn' },
+  greyborn: { one: 'Greyborn', many: 'Greyborn' }, quillet: { one: 'Quillet', many: 'Quillet' }, ostrel: { one: 'Ostrel', many: 'Ostrel' },
+  rillkin: { one: 'Rillkin', many: 'Rillkin' }, lithen: { one: 'Lithen', many: 'Lithen' }, corvane: { one: 'Corvane', many: 'Corvane' },
 });
 export const peopleWord = (p, many = false) => { const w = PEOPLE_WORDS[p]; return w ? (many ? w.many : w.one) : cap(String(p || '')); };
 /** Site kinds (SITE_KINDS order). */

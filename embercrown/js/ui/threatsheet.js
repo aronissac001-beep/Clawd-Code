@@ -21,6 +21,7 @@
 // t-keys: threats.stage.* threats.sw.* threats.host.* threats.side.* threats.fame.* threats.noise.* threats.anger.* threats.cap.* threats.act.* threats.swHelp.* threats.capHelp.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
+import { tiles, empty } from './widgets.js';
 import * as FLAGS from '../game/core/flags.js';
 import { ARRIVAL_SWITCHES } from '../game/core/commands.js';
 import { TICKS_PER_DAY } from '../game/core/time.js';
@@ -123,8 +124,17 @@ export function threatsPane(el, ctx) {
   el.append(box);
   if (!arrivalsUi(s)) { box.append(h('p.ec-note', { text: t('threats.legacy') })); settingsLink(box, ctx); return; }
   const R = realmOf(s, again(ctx)), M = threatsModel(s, R), thr = showThresholds(ctx);
+  {
+    const hot = M.civs.filter((c) => c.stage >= 2).length, S0 = M.standing;
+    box.append(tiles([
+      { ic: 'eye', label: t('mx.thr.watching'), value: M.civs.length, sub: hot ? t('mx.thr.hot', { n: hot }) : t('mx.thr.calm'), tone: hot ? 'warn' : 'good' },
+      { ic: 'gold', label: t('threats.wealth'), value: groupDigits(S0.wealth) },
+      { ic: 'pop', label: t('threats.people'), value: S0.people },
+      { ic: 'crown', label: t('threats.fame'), value: t('threats.fame.' + fameWord(S0.fame)) },
+    ], { cls: 'ec-tiles-4' }));
+  }
   box.append(h('h3.ec-sub', { text: t('threats.knows') }));
-  if (!M.civs.length) box.append(h('p.ec-note', { text: t('threats.nobody') }));
+  if (!M.civs.length) box.append(empty('eye', t('mx.thr.noneTitle'), t('threats.nobody')));
   for (const c of M.civs) {
     const lines = [h('span.ec-row-n', { style: { display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: '0' } },
       h('span', { text: c.name + (c.liege ? t('threats.liegeMark') : ''), style: { flex: '1 1 auto', minWidth: '0', overflowWrap: 'anywhere' } }),
@@ -198,7 +208,8 @@ export function roadsPane(el, ctx, show) {
   const s = ctx.s, box = h('div.ec-roads', { 'data-pane': 'roads' });
   el.append(box);
   const rows = arrivalsUi(s) ? roadsModel(s, realmOf(s, again(ctx))) : [];
-  if (!rows.length) { box.append(h('p.ec-note', { 'data-roads': 'empty', text: t('threats.roadsEmpty') })); return; }
+  if (!rows.length) { box.append(h('div', { 'data-roads': 'empty' }, empty('map', t('mx.roads.noneTitle'), t('threats.roadsEmpty')))); return; }
+  box.append(tiles([{ ic: 'alert', label: t('mx.roads.bands'), value: rows.length, tone: 'warn' }, { ic: 'moon', label: t('mx.roads.soonest'), value: rows.reduce((m, r) => Math.min(m, r.days | 0), 99), sub: t('mx.days') }]));
   for (const r of rows) {
     const item = h('div.ec-road', { 'data-act': null, 'data-host': String(r.id), 'data-days': String(r.days), style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '8px 0', borderBottom: '1px solid var(--line-soft, rgba(201,151,62,0.32))', minHeight: '64px' } });
     item.append(h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },

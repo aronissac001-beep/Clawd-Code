@@ -8,7 +8,9 @@
 // gv >= 2 runs history v2 (sparse settling, HISTORY_GEN2 in civkinds.js) and carries params `settle` and `activity`
 // (PARAM_ROWS2); a gv 1 record has neither and regenerates CRC-identical. gen.js stamps gv 2 on new worlds once
 // the ARRIVALS flag is on (C1.9; request to L/gen.js); until then every new world is gv 1 as before.
-export const REALM_GEN = Object.freeze({ version: 1, latest: 2 });
+// PEOPLES3: `latest` 3 is history v2 plus the five new peoples' civs (civkinds.js ROSTER3 and the '*' pick over every
+// HISTORY_PEOPLES key); a gv 2 record keeps ROSTER and the four old peoples, so it regenerates CRC-identical.
+export const REALM_GEN = Object.freeze({ version: 1, latest: 3 });
 
 /** World sizes (1.5): regions per side. */
 export const SIZES = Object.freeze({ small: 48, standard: 64, large: 96 });

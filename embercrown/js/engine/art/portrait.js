@@ -22,7 +22,7 @@
 import { PAL, dith, rgbOf } from './palette.js';
 import { DATA as ANCESTRIES } from '../../data/ancestries.js';
 import { HAIR_STYLES, BEARDS, CLOTH_PALETTES } from './keys.js';
-import { ANC_IDS, rigOf, skinRamps, HAIR_COLOURS, CLOTH, ROLE_TUNIC, FRILL, FRAME, colonistSprite } from './people.js';
+import { ANC_IDS, rigOf, skinRamps, HAIR_COLOURS, CLOTH, ROLE_TUNIC, FRILL, CREST, QUILL, FRAME, colonistSprite } from './people.js';
 
 const P = PAL;
 export const PORTRAIT_PX = 32;
@@ -127,6 +127,15 @@ export function paintPortrait(spec) {
   if (has('core')) { g.rect(cx - 1, st + 3, 2, 2, P.orange); g.px1(cx - 1, st + 3, P.gold); g.px1(cx, st + 4, P.ember1); g.px1(cx - 2, st + 4, P.ember1); }
   if (has('cracks')) { g.px1(cx - 2, fb + 1, P.orange); g.px1(cx + 1, st - 1, P.orange); }
   if (has('lantern')) { g.vl(28, 9, N - 9, P.umber2); g.hl(26, 3, 5, P.umber1); g.rect(26, 4, 5, 5, P.umber1); g.rect(27, 5, 3, 3, P.gold); g.px1(28, 6, P.flame); g.hl(27, 9, 3, P.umber1); }
+  // PEOPLES3, behind the face: the Corvane wing-cloak over the shoulders, the Quillet fan of quills, the Ostrel plume
+  if (has('wings')) { for (const d of [-1, 1]) { const x0 = d < 0 ? sx - 2 : sx + sw - 3; g.rect(x0, st - 6, 5, N - st + 6, sk[0]); g.vl(x0 + (d < 0 ? 1 : 3), st - 5, N - st + 4, sk[1]);
+    for (let y = st - 4; y < N; y += 3) g.px1(x0 + (d < 0 ? 0 : 4), y, sk[2]); g.px1(x0 + 2, st - 7, sk[0]); } }
+  if (has('quills')) { const q = QUILL[(L.hairC | 0) % QUILL.length];
+    for (let i = -6; i <= 6; i += 2) { const x0 = cx + Math.round(i * 0.8), x1 = cx + Math.round(i * 1.7), y1 = fy - 4 - (Math.abs(i) < 4 ? 2 : 0) + Math.abs(i) * 0.6;
+      g.line(x0, fy + 3, x1, Math.round(y1), q[0]); g.px1(x1, Math.round(y1), q[1]); } }
+  if (has('crest')) { const c = CREST[(L.hairC | 0) % CREST.length];
+    g.line(cx, fy + 1, cx - 3, fy - 6, c[0]); g.line(cx + 1, fy + 1, cx + 1, fy - 7, c[0]); g.line(cx + 2, fy + 1, cx + 5, fy - 5, c[0]);
+    g.px1(cx - 3, fy - 6, c[1]); g.px1(cx + 1, fy - 7, c[1]); g.px1(cx + 5, fy - 5, c[1]); if (v & 1) { g.line(cx - 1, fy + 1, cx - 5, fy - 3, c[1]); } }
   // back hair (behind the face): mane and braid fall past the jaw
   if (style === 'mane') { g.rect(cx - rx - 2, fy + 2, 3, fh + 1, hc[0]); g.rect(cx + rx - 1, fy + 2, 3, fh + 1, hc[0]); g.vl(cx - rx - 2, fy + 4, fh - 3, hc[1]); }
   if (style === 'braid') { for (let k = 0; k < fh - 2; k++) g.rect(cx - rx - 2, fy + 4 + k, 2, 1, k & 1 ? hc[1] : hc[0]); g.rect(cx - rx - 2, fy + fh + 2, 2, 1, P.gold); }
@@ -135,7 +144,9 @@ export function paintPortrait(spec) {
   if (has('ears')) { for (const d of [-1, 1]) { const x = d < 0 ? cx - rx : cx + rx - 1; g.line(x, ey + 1, x + d * 4, ey - 4, sk[1]); g.line(x, ey + 2, x + d * 3, ey - 2, sk[0]); g.px1(x + d * 4, ey - 4, sk[2]); } }
   else if (has('frills')) { const f = FRILL[(L.hairC | 0) % FRILL.length]; for (const d of [-1, 1]) { const x = d < 0 ? cx - rx : cx + rx - 1; for (let i = 0; i < 4; i++) g.line(x, ey + i, x + d * (3 + (v & 1)), ey - 2 + i * 2, i & 1 ? f[1] : f[0]); } }
   else if (a === 'murrow') { for (const d of [-1, 1]) { const x = cx + d * 5 - (d < 0 ? 1 : 0); g.rect(x - 1, fy - 1, 3, 3, sk[0]); g.px1(x, fy, P.peach); } }
-  else if (!has('wrap')) { g.vl(cx - rx - 1, ey, 3, sk[0]); g.vl(cx + rx, ey, 3, sk[0]); g.px1(cx + rx, ey + 1, sk[1]); }
+  else if (a === 'rillkin') { for (const d of [-1, 1]) { const x = cx + d * 5 - (d < 0 ? 1 : 0); g.rect(x - 1, fy, 2, 2, sk[0]); g.px1(x, fy + 1, sk[2]); } }
+  else if (a === 'quillet') { for (const d of [-1, 1]) { const x = d < 0 ? cx - rx - 1 : cx + rx; g.rect(x, ey - 1, 1, 2, sk[0]); } }
+  else if (!has('wrap') && !has('wings') && !has('facets') && !has('crest')) { g.vl(cx - rx - 1, ey, 3, sk[0]); g.vl(cx + rx, ey, 3, sk[0]); g.px1(cx + rx, ey + 1, sk[1]); }
   // the face: shadow ramp first, the lit face one pixel up and left, a forehead and cheek highlight
   g.ellipse(cx, cy, rx, ry, sk[0]); g.ellipse(cx - 0.6, cy - 0.6, rx - 0.8, ry - 0.8, sk[1]);
   if (rig.head === 'broad') { g.rect(cx - rx + 1, Math.round(cy), fw - 2, Math.floor(ry) - 1, sk[1]); g.vl(cx + rx - 2, Math.round(cy), Math.floor(ry) - 1, sk[0]); g.hl(cx - rx + 2, fb, fw - 4, sk[0]); }
@@ -143,6 +154,11 @@ export function paintPortrait(spec) {
   if (a === 'wendrel') { g.rect(cx - 3, ey + 4, 6, 4, sk[2]); g.hl(cx - 3, ey + 7, 6, sk[1]); } // the pale long muzzle
   if (has('ridge')) { g.vl(cx - 1, fy, 4, sk[0]); g.vl(cx, fy, 3, sk[0]); if (v === 1) g.px1(cx - 3, fy + 1, sk[0]); if (v === 2) g.dither(cx + 2, ey + 2, 3, 3, sk[0], 6, true); }
   if (has('stripe')) { g.vl(cx - 1, fy, 5, sk[0]); g.px1(cx, fy, sk[0]); g.px1(cx - 4, fb - 1, sk[0]); g.px1(cx + 3, fb - 1, sk[0]); }
+  if (has('facets')) { // crystal planes on the face, spikes on the crown and shoulders, a gem at the brow
+    g.line(cx - 5, fy + 4, cx - 2, fy + 1, sk[2]); g.line(cx + 2, fy + 2, cx + 4, ey + 4, sk[0]); g.px1(cx - 4, ey + 4, P.frost);
+    for (const [x, hgt] of [[cx - 4, 3], [cx - 1, 5], [cx + 2, 4], [cx + 5, 2]]) { g.vl(x, fy - hgt + 1, hgt, sk[1]); g.px1(x, fy - hgt + 1, P.frost); g.px1(x + 1, fy - hgt + 2, sk[0]); }
+    for (const d of [-1, 1]) { const x = d < 0 ? sx + 1 : sx + sw - 3; g.rect(x, st - 3, 2, 3, sk[1]); g.px1(x + (d < 0 ? 0 : 1), st - 4, P.frost); }
+    g.rect(cx - 1, fy + 2, 2, 2, P.teal); g.px1(cx - 1, fy + 2, P.frost); }
   if (has('cracks')) { const k = spec.seed & 1; g.line(cx - 5, fy + 3, cx - 3, fy + 6 + k, P.orange); g.line(cx + 3, ey + 3, cx + 5 - k, ey + 6, P.orange); g.px1(cx + 1, fy + 2, P.ember1); g.px1(cx - 3, fy + 6 + k, P.gold); }
   // eyes (the left patched when lost), then brows by mood
   const ex0 = cx - 4, ex1 = cx + 2, mood = spec.mood | 0;
@@ -150,6 +166,9 @@ export function paintPortrait(spec) {
     if (a === 'lamplost') { g.rect(x - (left ? 1 : 0), ey - 1, 3, 3, P.frost); g.px1(x + (left ? 1 : 0), ey, P.shallow); g.px1(x + (left ? 1 : 0), ey + 1, P.deep); return; }
     if (a === 'murrow') { g.vl(x + (left ? 1 : 0), ey, 2, P.ink); g.px1(x + (left ? 1 : 0), ey, P.bone); return; }
     if (a === 'tarnfolk') { g.rect(x, ey, 2, 2, P.night); g.px1(x + (left ? 0 : 1), ey, P.teal); return; }
+    if (a === 'rillkin' || a === 'quillet') { g.rect(x, ey, 2, 2, P.ink); g.px1(x + (left ? 0 : 1), ey, P.bone); return; }
+    if (a === 'corvane') { g.rect(x, ey, 2, 2, P.gold); g.px1(x + (left ? 1 : 0), ey + 1, P.ink); g.px1(x + (left ? 1 : 0), ey, P.ink); return; }
+    if (a === 'lithen') { g.rect(x, ey, 2, 1, P.frost); g.px1(x + (left ? 1 : 0), ey, P.teal); return; }
     const white = a === 'emberkin' ? P.gold : a === 'kilnfolk' ? P.orange : P.bone;
     const pupil = a === 'emberkin' ? P.flame : a === 'kilnfolk' ? P.flame : a === 'greyborn' ? P.violet : a === 'wendrel' ? P.umber0 : P.ink;
     g.px1(x + (left ? 0 : 1), ey, white); g.px1(x + (left ? 1 : 0), ey, pupil);
@@ -169,11 +188,14 @@ export function paintPortrait(spec) {
   if (mood === 0) g.px1(cx - 1, ey - 2, sk[0]); // a crease between the brows
   // nose and snout
   if (has('snout')) { g.ellipse(cx, ey + 4, 4, 3, P.peach); g.hl(cx - 3, ey + 6, 6, P.sand); g.rect(cx - 1, ey + 2, 2, 1, P.rose); g.px1(cx - 1, ey + 3, P.ink); g.px1(cx, ey + 3, P.ink); }
+  else if (has('beak')) { g.hl(cx - 2, ey + 2, 4, P.gold); g.hl(cx - 2, ey + 3, 4, P.umber3); g.hl(cx - 1, ey + 4, 2, P.gold); g.px1(cx - 1, ey + 5, P.umber3); g.px1(cx - 2, ey + 2, P.flame); }
+  else if (has('whiskers')) { g.rect(cx - 1, ey + 2, 2, 2, P.ink); g.ellipse(cx, ey + 5, 3, 2, sk[2]);
+    for (const d of [-1, 1]) { g.line(cx + d * 3, ey + 4, cx + d * 9, ey + 3, P.bone); g.line(cx + d * 3, ey + 5, cx + d * 9, ey + 7, P.mist); } }
   else if (a === 'tarnfolk') { g.px1(cx - 2, ey + 3, sk[0]); g.px1(cx + 1, ey + 3, sk[0]); }
   else if (a === 'wendrel') { g.px1(cx - 2, ey + 5, P.ink); g.px1(cx + 1, ey + 5, P.ink); g.vl(cx - 1, ey + 2, 3, sk[0]); }
   else { g.px1(cx - 1, ey + 2, sk[0]); g.px1(cx - 1, ey + 3, sk[0]); g.px1(cx, ey + 3, sk[0]); if (rig.head === 'broad') g.px1(cx - 2, ey + 3, sk[0]); }
   // the mouth by mood: glad (a smile), content (a line), low (corners down), distressed (open)
-  const my = Math.min(fb - 2, ey + (a === 'wendrel' ? 8 : has('snout') ? 7 : child ? 5 : 6)), mc = has('snout') ? P.umber0 : P.ink;
+  const my = Math.min(fb - 2, ey + (a === 'wendrel' ? 8 : has('snout') ? 7 : child ? 5 : 6)), mc = has('snout') ? P.umber0 : has('beak') ? sk[0] : P.ink;
   if (mood === 3) { g.hl(cx - 2, my, 4, mc); g.px1(cx - 3, my - 1, mc); g.px1(cx + 2, my - 1, mc); }
   else if (mood === 2) { g.hl(cx - 2, my, 4, mc); g.px1(cx + 2, my - 1, mc); }
   else if (mood === 1) { g.hl(cx - 2, my, 4, mc); g.px1(cx - 3, my + 1, mc); g.px1(cx + 2, my + 1, mc); }

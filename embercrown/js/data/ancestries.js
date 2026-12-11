@@ -22,6 +22,7 @@
 //              the people backs them in the Moot and may petition for one; neutral []
 // Names and wording are original to Embercrown.
 const P2 = 'PEOPLES2';
+const P3 = 'PEOPLES3';
 
 export const DATA = {
   ancestry: [
@@ -99,6 +100,57 @@ export const DATA = {
       values: { reverence: 2, kin: -1 }, ethic: [0, 0, 0, 0, 0, 2, -1, 0], thoughts: { uneasy: 'uneasy_grey' }, roleRel: { pilgrims: 1, hearthwatch: -1 },
       homeBiomes: { ruins: 3, moor: 1, tundra: 1 }, settle: 'town', lifespan: [20, 70, 100],
       rig: { h: 14, w: 0, head: 'thin', parts: ['wrap'] }, circleBias: { temple: 1 }, lawLean: ['justice:lenient'], drinkLean: 'abstain' },
+
+    // ---- PEOPLES3: five more peoples (gate 'PEOPLES3'; js/game/core/flags.js). Append-only like the rows above. They are
+    // never drawn by the anonymous ancestry roll (js/game/people/colonists.js rollPeoples), so a hold that names none of
+    // them keeps its legacy hash; they come by name: the band sheet (the three 'start' rows), their civs' figures,
+    // visitors and joiners. Every name and line here is original to Embercrown.
+    { id: 'quillet', name: 'Quillet', typeLean: { deephall: 1, anvilseat: 1 }, gate: P3, learn: { mining: 130, masonry: 115, lore: 110 },
+      mods: [{ key: 'dmg.taken', op: 'pct', value: -10 }, { key: 'work.dig.soil', op: 'pct', value: 50 }],
+      art: 'colonist.quillet', look: { skin: 4, hair: 3, hairC: 4, beard: 1, cloth: 6 },
+      text: 'Small spined diggers of the dry badlands. Mining learns fast, Masonry and Lore faster; their quills turn a tenth of every blow.',
+      playable: 'start', quirk: 'Cold-blooded: miserable below 14 C, they sleep ten hours and carry little (70 %).', carry: 70, hunger: 80,
+      comfortC: [14, 34], sleepH: 10, values: { thrift: 1, kin: 1, craft: 1 }, ethic: [0, 1, 0, -1, 0, 1, 0, 1],
+      build: { mats: ['sandstone', 'brick'], roomTag: 'burrow', thought: 'build_quillet' }, relations: { murrow: 1, deepforge: 1, rillkin: -1 },
+      homeBiomes: { saltflat: 3, redscar: 2, ashlands: 1 }, settle: 'warren', band: 'topsoil', lifespan: [12, 40, 60],
+      rig: { h: 10, w: 1, head: 'round', parts: ['quills', 'snout', 'hands'], hairless: true }, circleBias: { guild: 1 }, lawLean: ['hours:long', 'gates:kin_first'] },
+    { id: 'ostrel', name: 'Ostrel', typeLean: { fairstead: 1, havenhold: 1 }, gate: P3, learn: { archery: 130, animals: 115, social: 110 },
+      mods: [{ key: 'move.speed', op: 'pct', value: 15 }, { key: 'dmg.taken', op: 'pct', value: 10 }],
+      art: 'colonist.ostrel', look: { skin: 4, hair: 4, hairC: 6, beard: 1, cloth: 6 },
+      text: 'Long-legged plains walkers with feathered crests. The fastest on foot; Archery learns fast, Animals and Social faster.',
+      playable: 'start', quirk: 'Light-boned: a tenth more harm from every blow and a fifth less carried, and two days without open sky and they pine.',
+      needs: ['sky'], carry: 80, hunger: 115, values: { hospitality: 1, coin: 1, order: -1 }, ethic: [0, -2, 0, 1, 1, -1, 1, -1],
+      build: { mats: ['felt', 'wood'], roomTag: 'long_hall', thought: 'build_ostrel' }, relations: { wendrel: 1, human: 1, lithen: -1 },
+      homeBiomes: { moor: 3, saltflat: 2, tundra: 2, greenvale: 1 }, settle: 'nomad', band: 'surface', lifespan: [16, 55, 80],
+      rig: { h: 17, w: -1, head: 'long', parts: ['crest', 'tail'], hairless: true }, circleBias: { commons: 1 }, lawLean: ['trade:free', 'gates:open'] },
+    { id: 'rillkin', name: 'Rillkin', typeLean: { havenhold: 2, fairstead: 1 }, gate: P3, learn: { cooking: 125, woodcraft: 125, social: 115 },
+      mods: [{ key: 'cold.rate', op: 'pct', value: -30 }],
+      art: 'colonist.rillkin', look: { skin: 4, hair: 3, hairC: 4, beard: 1, cloth: 6 },
+      text: 'Sleek river folk who swim as well as they walk. Cooking (fishing) and Woodcraft (boats and weirs) learn fast; cold troubles them less.',
+      playable: 'start', quirk: 'Ravenous: they eat 140 % of a meal a day, and heat above 22 C wears on them.', swim: true, hunger: 140, comfortC: [2, 22],
+      values: { hospitality: 2, coin: 1, order: -1 }, ethic: [1, -1, 0, 1, 1, 0, 1, -1],
+      build: { mats: ['wood', 'birch'], roomTag: 'bath', thought: 'build_rillkin' }, relations: { tarnfolk: 1, sylvari: 1, quillet: -1 },
+      homeBiomes: { shore: 2, fen: 2, greenvale: 2, taiga: 2, elderwood: 1 }, settle: 'stilt', water: true, lifespan: [15, 50, 75],
+      rig: { h: 13, w: 0, head: 'oval', parts: ['whiskers', 'tail', 'hands'], hairless: true }, circleBias: { commons: 1 }, lawLean: ['trade:free'] },
+    { id: 'lithen', name: 'Lithen', typeLean: { anvilseat: 1, shrinehold: 1 }, gate: P3, learn: { masonry: 135, art: 125, mining: 115 },
+      mods: [{ key: 'move.speed', op: 'pct', value: -12 }, { key: 'dmg.taken', op: 'pct', value: -20 }, { key: 'glare.sun', op: 'pct', value: -15 }],
+      art: 'colonist.lithen', look: { skin: 3, hair: 3, hairC: 3, beard: 1, cloth: 4 },
+      text: 'Crystal-skinned folk of the deep caverns, faintly lit from within. Masonry learns fast, Art (gem cutting) and Mining faster; hard to hurt.',
+      playable: 'semi', quirk: 'Slow, and they sleep twelve hours; the sun dazzles them, and only a mason can mend them.', light: 1,
+      sleepH: 12, hunger: 60, heal: 'mason', comfortC: [4, 24], values: { craft: 2, order: 1, reverence: 1 }, ethic: [0, 2, -1, 1, 0, 2, -1, 1],
+      thoughts: { glare: 'sun_glare' }, build: { mats: ['marble', 'granite', 'obsidian'], roomTag: 'engraved', thought: 'build_lithen' },
+      relations: { deepforge: 1, lamplost: 1, ostrel: -1 }, homeBiomes: { highcrag: 2, redscar: 2 }, settle: 'hold', under: true, guard: 4,
+      band: 'deep', lifespan: [50, 260, 400], rig: { h: 14, w: 1, head: 'broad', parts: ['facets'], hairless: true },
+      circleBias: { temple: 1 }, lawLean: ['justice:standard'], drinkLean: 'abstain' },
+    { id: 'corvane', name: 'Corvane', typeLean: { bulwark: 1, lanternhold: 1 }, gate: P3, learn: { archery: 125, lore: 120, construction: 110 },
+      mods: [{ key: 'dmg.taken', op: 'pct', value: 20 }],
+      art: 'colonist.corvane', look: { skin: 3, hair: 4, hairC: 4, beard: 1, cloth: 6 },
+      text: 'Dark-feathered cliff folk with folded wing-cloaks; they climb and glide short drops but cannot fly. Archery and Lore learn faster.',
+      playable: 'semi', quirk: 'Hollow-boned and sky-bound: a fifth more harm from every blow, 70 % carry, and they pine without open sky.',
+      needs: ['sky'], carry: 70, values: { kin: 1, coin: 1, reverence: 1 }, ethic: [0, -1, 0, 0, 1, 1, 1, 0],
+      build: { mats: ['slate', 'granite'], roomTag: 'lit_gallery', thought: 'build_corvane' }, relations: { wendrel: 1, ostrel: 1, murrow: -1 },
+      homeBiomes: { highcrag: 3, shore: 2, tundra: 1 }, settle: 'town', relief: 2, band: 'heights', lifespan: [15, 60, 95],
+      rig: { h: 14, w: 0, head: 'thin', parts: ['wings', 'beak'], hairless: true }, circleBias: { watch: 1 }, lawLean: ['militia:on'] },
   ],
 };
 
@@ -112,6 +164,10 @@ export const ANCESTRY_SEASONS = Object.freeze({
   tarnfolk: Object.freeze({ tradeSeason: 'thaw', envoySeason: 'highsun' }),   // the meres thaw first
   wendrel: Object.freeze({ envoySeason: 'thaw' }),           // the herds move out
   kilnfolk: Object.freeze({ tradeSeason: 'deepcold' }),      // the kilns burn all winter
+  // PEOPLES3
+  ostrel: Object.freeze({ tradeSeason: 'thaw', envoySeason: 'thaw' }),   // the roamers come north with the grass
+  rillkin: Object.freeze({ tradeSeason: 'thaw' }),          // the rivers run high and the boats come down
+  lithen: Object.freeze({ tradeSeason: 'deepcold', envoySeason: 'deepcold' }),   // the deep is the same in every season; they come when the roads are empty
 });
 /** A people's trade or envoy season ('tradeSeason' | 'envoySeason'), the neutral default when it names none. */
 export const ancSeason = (id, kind) => {
@@ -136,6 +192,11 @@ export const ANCESTRY_KNOWS = Object.freeze({
   lamplost: Object.freeze(['lanterns', 'prospecting']),
   kilnfolk: Object.freeze(['glassblowing', 'crucible']),
   greyborn: Object.freeze(['sanitation']),
+  quillet: Object.freeze(['masonry', 'prospecting']),
+  ostrel: Object.freeze(['fletching', 'husbandry']),
+  rillkin: Object.freeze(['waterworks', 'carpentry']),
+  lithen: Object.freeze(['jewellery', 'lenses']),
+  corvane: Object.freeze(['watchtowers', 'roofing']),
 });
 /** The techs a people knows (7.3), the neutral default [] when it names none. */
 export const ancKnows = (id) => ANCESTRY_KNOWS[id] || KNOWS_DEFAULT;

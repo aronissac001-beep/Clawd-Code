@@ -173,10 +173,19 @@ function stockFor(s, t, src = null) {
   const pool = kinds.slice();
   const fav = src ? pool.filter((d) => ok(d, src.goods)) : [];
   const nFav = Math.min(fav.length, Math.ceil(n / 2));
+  // v0.7.0 (WARES): the ~150 wares would crowd out the basics, so at most a third of the lines (and of the open
+  // picks) are wares; with no ware in the pool every pick is drawn exactly as before (legacy hashes)
+  const isWare = (d) => d.gate === 'WARES', wcap = Math.max(1, Math.floor(n / 3));
+  let wn = 0;
   for (let j = 0; j < n; j++) {
     let d;
     if (j < nFav) { d = fav.splice(nextU32(s, 'main') % fav.length, 1)[0]; pool.splice(pool.indexOf(d), 1); }
-    else { d = pool.splice(nextU32(s, 'main') % pool.length, 1)[0]; }
+    else {
+      const p = wn >= wcap ? pool.filter((x) => !isWare(x)) : pool;
+      if (!p.length) break;
+      d = p[nextU32(s, 'main') % p.length]; pool.splice(pool.indexOf(d), 1);
+    }
+    if (isWare(d)) wn++;
     const lim = Math.max(1, d.stack | 0);
     let cnt = lim === 1 ? rint(s, 1, 2) : Math.max(1, Math.min(lim, Math.floor(3000 / Math.max(1, d.value)) + rint(s, 0, 10)));
     if (src && src.barge) cnt = Math.floor(cnt * REALM_CARAVAN.barge);

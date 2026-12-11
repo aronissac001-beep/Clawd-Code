@@ -19,7 +19,7 @@ export const DATA = {
         { act: 'cave_in', thought: 'creed_deep_angered', text: 'A fallen roof is the deep refusing.' },
       ],
       shrine: 'altar_delving', rite: { name: 'The First Stroke', hours: 4, text: 'Each of the faithful cuts one stone in silence.' },
-      day: { season: 'ashfall', day: 3 }, peoples: ['deepforge', 'murrow'], civs: ['warren'], ethic: [-1, 2, 1, 0, 0, 0, 1, 0] },
+      day: { season: 'ashfall', day: 3 }, peoples: ['deepforge', 'murrow', 'quillet'], civs: ['warren'], ethic: [-1, 2, 1, 0, 0, 0, 1, 0] },
     { id: 'green', name: 'the Green Covenant', text: 'The trees were here first and will be here after. Take fruit freely; take a trunk only with grief.',
       tenets: [
         { act: 'harvest', thought: 'creed_green_tended', text: 'To tend a growing thing is worship.' },
@@ -40,7 +40,7 @@ export const DATA = {
         { act: 'unburied', thought: 'creed_dead_open', text: 'No one may lie unburied.' },
       ],
       shrine: 'altar_stones', rite: { name: 'The Naming of the Dead', hours: 3, text: 'Every name the hold has lost is spoken aloud once.' },
-      day: { season: 'ashfall', day: 9 }, peoples: ['human'], civs: ['realm', 'league'], ethic: [0, 0, 0, 0, 0, 2, 0, 1] },
+      day: { season: 'ashfall', day: 9 }, peoples: ['human', 'lithen', 'corvane'], civs: ['realm', 'league'], ethic: [0, 0, 0, 0, 0, 2, 0, 1] },
     { id: 'grey', name: 'the Grey Path', text: 'Below the deepest hall lies a quiet that waits. The faithful walk toward it slowly, and listen.',
       tenets: [
         { act: 'deep', thought: 'creed_near_quiet', text: 'The deep places are holy.' },
@@ -54,7 +54,7 @@ export const DATA = {
         { act: 'raid', thought: 'creed_road_bloodied', text: 'Blood on the road shames everyone.' },
       ],
       shrine: 'altar_road', rite: { name: 'Open Door Night', hours: 6, text: 'The doors stand open and a place is laid for whoever comes.' },
-      day: { season: 'highsun', day: 2 }, peoples: ['wendrel'], civs: ['drovers', 'band'], ethic: [0, 0, 0, 0, 1, 0, 1, -1] },
+      day: { season: 'highsun', day: 2 }, peoples: ['wendrel', 'ostrel', 'rillkin'], civs: ['drovers', 'band'], ethic: [0, 0, 0, 0, 1, 0, 1, -1] },
   ],
   thought: [
     // tenets (timed: a condition tenet is refreshed every game hour while it holds)

@@ -24,6 +24,7 @@
 //     district hint shows once per city ('ec2.hints.city.<city id>'), the others once per hold.
 // v0.6.2 (the Hearth removal) adds a one-card set 'hearth' after both decks: the Hearth is gone, warmth comes from the
 // fires you build, the hold falls only if everyone is lost (WHATSNEW_TEXT.cards.hearth).
+// v0.7.0 adds a three-card set 'v070' after it: five new peoples, new wares and benches, falling water and mist.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
@@ -219,6 +220,10 @@ export const DECK = Object.freeze([
   { id: 'districts', set: 'city', when: () => FLAGS.DISTRICTS === true },
   // v0.6.2: the Hearth is gone (one card, for a hold played before it; a new hold starts with it seen)
   { id: 'hearth', set: 'hearth', when: () => true },
+  // v0.7.0: new peoples, new wares, falling water and mist (its own set after the Hearth card; a new hold starts with it seen)
+  { id: 'peoples7', set: 'v070', when: () => true },
+  { id: 'wares7', set: 'v070', when: () => true },
+  { id: 'water7', set: 'v070', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

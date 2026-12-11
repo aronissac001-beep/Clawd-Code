@@ -26,6 +26,7 @@ import { civName } from '../data/text/realm.js';
 import { openSendSquad, expeditionPlace, reachSites } from './expeditionui.js';
 import { openChoice } from './letters.js';
 import { t as $t } from './strings.js';
+import { tiles, empty } from './widgets.js';
 
 const F = Object.freeze;
 // Every word comes from strings-en.js ('pacts.*'); getters read the table when the UI draws, not at import (C10.3).
@@ -120,7 +121,11 @@ export function pactsPane(el, ctx, showSite) {
   const s = ctx.s, box = h('div.ec-pacts', { 'data-pane': 'pacts' });
   el.append(box);
   const rows = pactRowsView(s);
-  if (!rows.length) box.append(h('p.ec-note', { 'data-pacts': 'empty', text: T.none }));
+  {
+    const out0 = expeditionsOut(s), wait0 = termsLetters(s);
+    box.append(tiles([{ ic: 'banner', label: $t('mx.pac.pacts'), value: rows.length }, { ic: 'sword', label: $t('mx.pac.out'), value: out0.length, tone: out0.length ? 'warn' : '' }, { ic: 'book', label: $t('mx.pac.offers'), value: wait0.length, tone: wait0.length ? 'warn' : '' }]));
+  }
+  if (!rows.length) box.append(h('div', { 'data-pacts': 'empty' }, empty('banner', $t('mx.pac.noneTitle'), T.none)));
   for (const r of rows) box.append(pactRow(ctx, r, showSite));
   // squads out
   const out = expeditionsOut(s);

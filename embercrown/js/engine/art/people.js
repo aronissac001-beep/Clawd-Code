@@ -52,7 +52,18 @@ const SKIN_NEW = {
   lamplost: [[P.slate3, P.mist, P.bone], [P.stone1, P.mist, P.bone], [P.slate2, P.frost, P.bone]],
   kilnfolk: [[P.night, P.slate0, P.slate1], [P.slate0, P.slate1, P.slate2], [P.stone0, P.slate1, P.stone1]],
   greyborn: [[P.slate1, P.slate2, P.slate3], [P.slate2, P.slate3, P.mist], [P.stone0, P.stone1, P.slate3]],
+  // PEOPLES3: Quillet sand and rust; Ostrel pale down; Rillkin sleek brown pelts; Lithen quartz, amethyst and blue spar;
+  // Corvane dark plumage.
+  quillet: [[P.umber2, P.umber3, P.tan], [P.ember0, P.umber2, P.umber3], [P.umber1, P.tan, P.sand], [P.stone0, P.stone1, P.sand]],
+  ostrel: [[P.stone1, P.sand, P.bone], [P.umber3, P.tan, P.sand], [P.slate2, P.slate3, P.mist], [P.umber2, P.umber3, P.peach]],
+  rillkin: [[P.umber0, P.umber1, P.umber2], [P.umber1, P.umber2, P.umber3], [P.umber0, P.umber2, P.tan], [P.slate0, P.slate1, P.stone1]],
+  lithen: [[P.slate2, P.mist, P.frost], [P.plum1, P.violet, P.mist], [P.water, P.shallow, P.frost]],
+  corvane: [[P.ink, P.night, P.slate1], [P.night, P.slate0, P.slate2], [P.umber0, P.umber1, P.stone0], [P.slate0, P.slate1, P.slate3]],
 };
+/** Ostrel crest plume colours [dark, light], by the look's hair colour. */
+export const CREST = Object.freeze([[P.ember1, P.orange], [P.deep, P.shallow], [P.moss2, P.moss3], [P.plum1, P.rose], [P.umber2, P.gold], [P.ink, P.slate2]]);
+/** Quillet quill colours [shaft, tip], by the look's hair colour. */
+export const QUILL = Object.freeze([[P.umber0, P.sand], [P.ink, P.bone], [P.ember0, P.tan], [P.stone0, P.mist]]);
 /** The skin ramps [shadow, base, light] of a people (unknown: the human ramps). */
 export function skinRamps(anc) { return anc === 'sylvari' ? SKIN_SYLVARI : anc === 'emberkin' ? SKIN_EMBER : SKIN_NEW[anc] || SKIN; }
 /** Tarnfolk frill colours [dark, light] (they show frill colour instead of hair), by the look's hair colour. */
@@ -196,6 +207,14 @@ export function drawColonist(p, anc, look, frame, tool = '', prof = '', role = 0
   const hoof = has('hooves');
   // a Lamplost lantern pole rides behind the body (the lantern hangs above the back shoulder)
   if (has('lantern')) { const lx = tx - 2, ly = ty - 7; p.vl(lx, ly, 20 - ly, WOODH); p.hl(lx - 1, ly, 3, P.umber1); p.rect(lx - 2, ly + 1, 3, 3, P.umber1); p.px(lx - 1, ly + 2, breath ? P.flame : P.gold); }
+  // PEOPLES3 parts behind the body: the Corvane folded wing-cloak, the Quillet back quills
+  if (has('wings')) {
+    const wt = sit ? ty : ty - 1;
+    p.rect(tx - 2, wt + 1, 2, th + (sit ? 1 : 3), sk[0]); p.vl(tx - 2, wt + 1, th + (sit ? 0 : 2), sk[1]);
+    p.px(tx - 2, wt, sk[1]); p.px(tx - 3, wt - 1, sk[0]); p.px(tx - 1, wt, sk[0]);
+    for (let k = 0; k < th + 2; k += 2) p.px(tx - 3, wt + 2 + k, sk[0]);
+  }
+  if (has('quills')) { const q = QUILL[(L.hairC | 0) % QUILL.length]; for (let k = 0; k < th + 1; k += 2) { p.px(tx - 1, ty + k, q[0]); p.px(tx - 2, ty + k - 1, q[0]); if (!(k & 2)) p.px(tx - 3, ty + k - 2, q[1]); } }
   // a tail behind (rig part 'tail')
   if (has('tail')) { p.line(tx - 1, ty + th - 1, tx - 3, ty + th + 1, sk[0]); p.px(tx - 4, ty + th + 2, sk[1]); }
   // legs and boots (rows legTop..19, boots on row 20)
@@ -230,6 +249,9 @@ export function drawColonist(p, anc, look, frame, tool = '', prof = '', role = 0
   else if (a === 'lamplost') { p.px(ex0, ey, P.frost); p.px(ex1, ey, P.frost); p.px(ex0, ey + 1, P.shallow); p.px(ex1, ey + 1, P.shallow); }
   else if (a === 'greyborn') { p.px(ex0, ey, P.violet); p.px(ex1, ey, P.violet); }
   else if (a === 'kilnfolk') { p.px(ex0, ey, pulse); p.px(ex1, ey, P.flame); }
+  else if (a === 'lithen') { p.px(ex0, ey, P.frost); p.px(ex1, ey, breath ? P.teal : P.frost); }
+  else if (a === 'corvane') { p.px(ex0, ey, P.gold); p.px(ex1, ey, P.gold); p.px(ex1, ey + 1, P.ink); }
+  else if (a === 'rillkin') { p.px(ex0, ey, P.ink); p.px(ex1, ey, P.ink); p.px(ex1, ey - 1, P.ink); p.px(ex0, ey - 1, P.ink); }
   else { p.px(ex0, ey, P.ink); p.px(ex1, ey, P.ink); }
   if (a === 'sylvari') { p.px(hx - 1, hy + 1, sk[1]); p.px(hx - 2, hy, sk[1]); }
   if (a === 'emberkin') { p.px(hx + 1, hy - 1, P.umber0); p.px(hx + 1, hy - 2, P.umber0); p.px(hx + 4, hy - 1, P.umber0); p.px(hx + 4, hy - 2, P.umber0); p.px(hx + 1, hy + 3, P.gold); }
@@ -253,7 +275,7 @@ export function drawColonist(p, anc, look, frame, tool = '', prof = '', role = 0
   else if (pf === 'cleric') { p.rect(hx - 1, hy - 1, hw + 2, 2, P.mist); p.vl(hx - 1, hy + 1, 4, P.mist); p.vl(hx - 1, hy + 1, 4, P.slate3); p.hl(hx, hy - 1, hw, P.bone); }
   else if (pf === 'runesmith') { p.hl(hx, hy, hw, P.umber0); p.px(hx + 2, hy, P.teal); p.px(hx + 4, hy, P.teal); }
   // front arm, the tool or the carried bundle
-  const ax = tx + tw, ay = ty, hand = has('hands') ? (a === 'murrow' ? P.bone : P.teal) : null;
+  const ax = tx + tw, ay = ty, hand = has('hands') ? (a === 'murrow' || a === 'quillet' ? P.bone : P.teal) : null;
   if (eat) { // a bowl held at the chest, the spoon hand at the mouth
     p.px(ax, ay, tun[0]); p.px(ax, ay + 1, tun[0]); p.px(ax + 1, ay - 1, sk[1]);
     const coal = (ROWS[a] && ROWS[a].diet) === 'mineral';
@@ -314,6 +336,21 @@ function drawParts(p, a, parts, G, sk, hc, L, hx, hy, breath, pulse) {
       case 'cracks': p.px(hx + 1, hy + 1, pulse); p.px(hx + 2, hy + 3 + (v & 1), pulse); p.px(hx + hw - 2, hy + 4, breath ? P.flame : pulse); break;
       case 'crown': crownOf(p, hx, hy, hw, L); break;
       case 'wrap': p.rect(hx - 1, hy - 1, hw + 1, 2, P.stone0); p.hl(hx, hy - 1, hw - 1, P.stone1); p.vl(hx - 1, hy + 1, 5, P.stone0); p.px(hx - 2, hy + 4, P.stone0); break;
+      // PEOPLES3 head parts
+      case 'quills': { const q = QUILL[(L.hairC | 0) % QUILL.length]; // a fan of quills from the crown back
+        for (let i = 0; i < hw - 1; i += 2) { p.px(hx + i, hy - 1, q[0]); p.px(hx + i - 1, hy - 2, q[0]); p.px(hx + i - 2, hy - 3, q[1]); }
+        p.px(hx - 1, hy + 1, q[0]); p.px(hx - 2, hy, q[1]); if (v === 1) p.px(hx + hw - 2, hy - 2, q[1]); break; }
+      case 'crest': { const c = CREST[(L.hairC | 0) % CREST.length]; // a plume swept back from the crown
+        p.vl(hx + 1, hy - 3, 3, c[0]); p.px(hx, hy - 4, c[1]); p.px(hx - 1, hy - 3, c[0]); p.px(hx + 2, hy - 2, c[1]);
+        if (v & 1) { p.px(hx - 2, hy - 4, c[1]); p.px(hx + 3, hy - 1, c[0]); } break; }
+      case 'whiskers': p.px(hx + 1, hy - 1, sk[0]); p.px(hx + hw - 3, hy - 1, sk[0]); p.px(hx + hw - 1, hy + 2, P.ink);
+        p.px(hx + hw, hy + 3, P.mist); p.px(hx + hw + 1, hy + 2, P.bone); p.px(hx + hw + 1, hy + 4, P.bone); p.hl(hx + 2, hy + 4, hw - 3, sk[2]); break;
+      case 'facets': { const cx = G.tx + (G.tw >> 1); // crystal spikes on the crown and the shoulders, a gem at the chest
+        p.px(hx + 1, hy - 1, sk[2]); p.vl(hx + 3, hy - 2, 2, sk[1]); p.px(hx + 3, hy - 3, P.frost); p.px(hx + hw - 2, hy - 1, sk[2]);
+        p.px(hx + 1, hy + 1, sk[2]); p.px(hx + 2, hy + 2, P.frost);
+        p.vl(G.tx - 1, G.ty - 1, 2, sk[1]); p.px(G.tx - 1, G.ty - 2, P.frost); p.vl(G.tx + G.tw, G.ty - 1, 2, sk[0]);
+        p.px(cx - 1, G.ty + 1, breath ? P.frost : P.teal); p.px(cx, G.ty + 2, P.teal); break; }
+      case 'beak': p.rect(hx + hw, hy + 2, 2, 1, P.gold); p.px(hx + hw, hy + 3, P.umber3); p.px(hx + hw + 2, hy + 2, P.umber3); p.px(hx + 1, hy - 1, sk[1]); p.px(hx, hy - 2, sk[0]); break;
       default: break; // lantern, core, mantle, hands, hooves, tail: drawn with the body
     }
   }
@@ -449,6 +486,11 @@ export const PEOPLE_PARTS = {
   'body.lamplost': (p, o) => cell(p, 'lamplost', o.look || { skin: 0, hair: 1, hairC: 5, beard: 0, cloth: 2 }, 0, '', '', 0),
   'body.kilnfolk': (p, o) => cell(p, 'kilnfolk', o.look || { skin: 1, hair: 0, hairC: 0, beard: 0, cloth: 4 }, 0, '', '', 1),
   'body.greyborn': (p, o) => cell(p, 'greyborn', o.look || { skin: 0, hair: 0, hairC: 5, beard: 1, cloth: 2 }, 0, '', '', 5),
+  'body.quillet': (p, o) => cell(p, 'quillet', o.look || { skin: 0, hair: 0, hairC: 0, beard: 0, cloth: 3 }, 0, '', '', 1),
+  'body.ostrel': (p, o) => cell(p, 'ostrel', o.look || { skin: 0, hair: 1, hairC: 0, beard: 0, cloth: 1 }, 0, '', '', 4),
+  'body.rillkin': (p, o) => cell(p, 'rillkin', o.look || { skin: 1, hair: 0, hairC: 0, beard: 0, cloth: 5 }, 0, '', '', 3),
+  'body.lithen': (p, o) => cell(p, 'lithen', o.look || { skin: 0, hair: 0, hairC: 0, beard: 0, cloth: 2 }, 0, '', '', 2),
+  'body.corvane': (p, o) => cell(p, 'corvane', o.look || { skin: 0, hair: 1, hairC: 0, beard: 0, cloth: 4 }, 0, '', '', 0),
   'outfit.miner': (p) => cell(p, 'human', { skin: 2, hair: 0, hairC: 2, beard: 3, cloth: 3 }, 3, 'pick', 'miner', 1),
   'outfit.cleric': (p) => cell(p, 'human', { skin: 0, hair: 1, hairC: 5, beard: 0, cloth: 2 }, 0, '', 'cleric'),
   'outfit.runesmith': (p) => cell(p, 'human', { skin: 4, hair: 3, hairC: 0, beard: 4, cloth: 0 }, 4, 'mallet', 'runesmith', 3),

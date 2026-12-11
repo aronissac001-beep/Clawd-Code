@@ -196,6 +196,12 @@ export const DATA = {
     { id: 'build_wendrel', label: 'A long hall of felt and timber', value: 2, durationH: 0, tags: ['room', 'ancestry'] },
     { id: 'build_lamplost', label: 'A lichen-lit gallery', value: 2, durationH: 0, tags: ['room', 'ancestry'] },
     { id: 'build_kilnfolk', label: 'A warm hearth-niche', value: 3, durationH: 0, tags: ['room', 'ancestry'] },
+    // PEOPLES3 build styles
+    { id: 'build_quillet', label: 'A dry gallery of sandstone', value: 3, durationH: 0, tags: ['room', 'ancestry'] },
+    { id: 'build_ostrel', label: 'A high, airy hall', value: 2, durationH: 0, tags: ['room', 'ancestry'] },
+    { id: 'build_rillkin', label: 'Timber over running water', value: 3, durationH: 0, tags: ['room', 'ancestry'] },
+    { id: 'build_lithen', label: 'Walls that ring true', value: 3, durationH: 0, tags: ['room', 'ancestry'] },
+    { id: 'build_corvane', label: 'A ledge with a long view', value: 2, durationH: 0, tags: ['room', 'ancestry'] },
     // ethic offences (4.4): the hold did a thing the colonist's people hold wrong
     { id: 'offend_trees', label: 'Old growth felled', value: -4, durationH: 48, stack: { max: 3, decay: 50 }, tags: ['ethic'] },
     { id: 'offend_deep', label: 'Dug where none should dig', value: -3, durationH: 48, tags: ['ethic'] },
@@ -263,5 +269,8 @@ export const DATA = {
     { id: 'promise_broken', label: 'A promise to us was broken', value: -6, durationH: 120, tags: ['circle', 'event', 'v_order'] },
     { id: 'speaker_spoke', label: 'The Speaker spoke well', value: 2, durationH: 24, tags: ['circle', 'event'], text: 'A speech in the hall calmed tempers.' },
     { id: 'quelled', label: 'Put down by the Watch', value: -6, durationH: 120, tags: ['circle', 'event'] },
+    // ---- WATER track (js/game/world/mist.js): mist from falling water and fountains ----
+    { id: 'mist_cool', label: 'Felt the cool mist', value: 3, durationH: 6, tags: ['environment', 'beauty', 'joy'], text: 'Spray from falling water drifted over them.' },
+    { id: 'mist_cool_river', label: 'Felt the cool mist', value: 6, durationH: 8, tags: ['environment', 'beauty', 'joy'], text: 'Spray on the skin, as at home by the water.' },
   ],
 };

@@ -17,6 +17,9 @@
 // the hold keeps, their faithful, tenets, shrine and yearly rite, and how many conversion talks there have been.
 // t-keys: hold.tab.* hold.intro.* hold.seg.*
 import { h, onTap, icon } from './kit.js';
+import { tiles, secHead, irow, empty } from './widgets.js';
+import { itemThumb } from './thumbs.js';
+import { itemValue, itemUse } from './iteminfo.js';
 import { t } from './strings.js';
 import { def, all } from '../game/core/content.js';
 import { dayOf, seasonOf, yearOf, SEASON_NAMES, dayOfSeason } from '../game/core/time.js';
@@ -126,6 +129,19 @@ function overviewTab(el, ctx) {
   el.append(h('h3.ec-sub.ec-banner', null, h('span.ec-banner-ic', { html: icon('castle') }), h('span', { text: t('hold.ov.head', { name: s.name || t('hold.title'), tier: tv.name || t('holdui.camp'), year: yearOf(s.tick) + 1 }) })));
   let w = null;
   try { w = computeWealth(s); } catch (_) { w = null; }
+  {
+    const live = s.col.filter((c) => c && !(c.hp && c.hp.dead));
+    const mood = live.length ? Math.round(live.reduce((n, c) => n + (c.mood | 0), 0) / live.length / 100) : 0;
+    let fd = 0, fu = 99;
+    try { fd = Math.min(99, Math.floor(foodDays(s))); } catch (_) { fd = 0; }
+    try { fu = Math.floor(fuelStockDays(s)); } catch (_) { fu = 99; }
+    el.append(tiles([
+      { ic: 'pop', label: t('mx.people'), value: live.length, sub: t('mx.moodAvg', { n: mood }), tone: mood < 30 ? 'warn' : '', act: 'hold-tile-people', fn: () => ctx.openPeople && ctx.openPeople() },
+      { ic: 'gold', label: t('holdui.wealth'), value: groupDigits(w ? w.total : 0), act: 'hold-tile-wealth', fn: () => goTab(ctx, 'stock') },
+      { ic: 'food', label: t('mx.foodDays'), value: fd, sub: t('mx.days'), tone: fd < 3 ? 'bad' : fd < 8 ? 'warn' : 'good', act: 'hold-tile-food', fn: () => goTab(ctx, 'stock') },
+      { ic: 'flame', label: t('mx.fuelDays'), value: fu >= 99 ? '-' : fu, sub: fu >= 99 ? t('mx.noFires') : t('mx.days'), tone: fu < 3 ? 'warn' : '' },
+    ], { cls: 'ec-tiles-4' }));
+  }
   el.append(line(t('hold.ov.wealth', { wealth: groupDigits(w ? w.total : 0), renown: renownWord(s) })));
   if (S2) {
     let food = 0, fuel = 0;
@@ -271,11 +287,12 @@ function hallsTab(el, ctx) {
 const researchTab = (el, ctx) => researchPane(el, ctx);
 
 // ---- Stock: every item by category; tap a kind to find a stack ------------------------------------------------
+const CAT_IC = { raw: 'wood', materials: 'stone', food: 'food', gems: 'nova', goods: 'crate', manufactured: 'hammer', weapons: 'sword', armour: 'shield', apparel: 'shield', furniture: 'house', art: 'nova', medicine: 'plus', fuel: 'flame', tools: 'pick' };
 function stockTab(el, ctx) {
   const s = ctx.s;
   const tot = new Map();
   for (const it of s.items) if (it && !it.f) tot.set(it.k, (tot.get(it.k) || 0) + it.n);
-  if (!tot.size) { el.append(h('p.ec-note', { text: t('holdui.nothingInStock') })); return; }
+  if (!tot.size) { el.append(empty('crate', t('mx.emptyStock'), t('holdui.nothingInStock'))); return; }
   const cats = all('itemCat');
   const topOf = (cat) => { const c = cats.find((x) => x.id === cat); return c && c.parent ? c.parent : cat; };
   const groups = new Map();
@@ -289,10 +306,10 @@ function stockTab(el, ctx) {
   for (const g of [...groups.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b))) {
     const c = cats.find((x) => x.id === g);
     const list = groups.get(g);
-    el.append(h('h3.ec-sub', { text: `${c ? c.name : g} (${list.reduce((n, [k]) => n + tot.get(k), 0)})` }));
+    el.append(secHead(CAT_IC[g] || 'crate', `${c ? c.name : g} (${list.reduce((n, [k]) => n + tot.get(k), 0)})`));
     for (const [k, d] of list) {
-      const row = h('button.ec-row', { type: 'button', 'data-act': 'stock-' + k }, h('span.ec-row-n', { text: d.name }), h('b.ec-row-v', { text: String(tot.get(k)) }));
-      onTap(row, () => { const it = s.items.find((x) => x && x.k === k); if (it) { ctx.closeSheet(); if (ctx.setLevel && it.z !== undefined) ctx.setLevel(it.z | 0); ctx.centerOn((it.x + 0.5) * 32, (it.y + 0.5) * 32); ctx.select({ kind: 'item', id: it.id, tile: it.y * s.w + it.x + (it.z | 0) * s.w * s.h, x: it.x, y: it.y }); } });
+      const n = tot.get(k);
+      const row = irow({ act: 'stock-' + k, art: itemThumb(d, 32) || undefined, ic: CAT_IC[g] || 'crate', title: d.name, sub: t('mx.stockSub', { use: itemUse(d), v: itemValue(d, null, 0, n) }), right: n, fn: () => { const it = s.items.find((x) => x && x.k === k); if (it) { ctx.closeSheet(); if (ctx.setLevel && it.z !== undefined) ctx.setLevel(it.z | 0); ctx.centerOn((it.x + 0.5) * 32, (it.y + 0.5) * 32); ctx.select({ kind: 'item', id: it.id, tile: it.y * s.w + it.x + (it.z | 0) * s.w * s.h, x: it.x, y: it.y }); } } });
       el.append(row);
     }
   }

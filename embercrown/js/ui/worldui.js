@@ -23,6 +23,7 @@
 // t-keys: world.tab.* world.intro.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
+import { tiles, empty } from './widgets.js';
 import { def } from '../game/core/content.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
 import { standingOf, goodwill, GOODWILL_IDS } from '../game/colony/factions.js';
@@ -201,8 +202,9 @@ function lettersTab(el, ctx) {
   }
   let list = [];
   try { list = L ? L.list() : []; } catch (_) { list = []; }
+  el.append(tiles([{ ic: 'book', label: t('mx.let.waiting'), value: waiting.length, tone: waiting.length ? 'warn' : '' }, { ic: 'banner', label: t('mx.let.session'), value: list.length }, { ic: 'eye', label: t('mx.let.unread'), value: list.filter((r) => !r.read).length }]));
   el.append(h('h3.ec-sub', { text: list.length ? t('world.letters.session') : t('world.letters.none') }));
-  if (!list.length) el.append(h('p.ec-note', { text: t('world.letters.noneText') }));
+  if (!list.length) el.append(empty('book', t('world.letters.none'), t('world.letters.noneText')));
   for (const rec of list) {
     const b = h('button.ec-row' + (rec.read ? '' : '.unread'), { type: 'button', 'data-act': 'letter-read' }, h('span', { html: icon(KIND_ICON[rec.kind] || 'book') }),
       h('span.ec-row-n', { text: rec.title || (rec.text || '').slice(0, 40) || t('world.letters.untitled') }), h('span.ec-row-s', { text: t('world.letters.day', { n: Math.floor(rec.tick / TICKS_PER_DAY) + 1 }) }));

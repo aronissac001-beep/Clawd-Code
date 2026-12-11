@@ -47,8 +47,8 @@ export const SCHEMA_VERSION = 1;
 // and guest bunk stamp); A adds flags.js TAVERN (false until T.6); until then flags.TAVERN is undefined: the gate is closed.
 // CITYTYPE, POWER, GEARWORK (EMBERCROWN-CITY.md H31, C5.1): the signature structures (structures/civic.js). A adds the
 // flags in C5.6 (CITYTYPE), C8.8 (POWER) and C9.7 (GEARWORK); until then the flag is undefined and the gate is closed.
-export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS']);
-const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts' });
+export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS', 'PEOPLES3', 'WARES']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts', PEOPLES3: 'peoples3', WARES: 'wares' });
 /** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
 export function gateOpen(g, flags = FLAGS) {
   if (!g) return true;
@@ -200,7 +200,8 @@ export const FESTIVAL_INPUTS = Object.freeze(['food', 'drink', 'music', 'room'])
 export const NEED_SOURCES = Object.freeze(['sky', 'skylight', 'shaft', 'pool', 'bath', 'rain', 'forge', 'furnace', 'kiln', 'hearth', 'ember']);
 /** Rig (7.2 item 5): head shapes and part slots the data-driven people rig draws. */
 export const RIG_HEADS = Object.freeze(['oval', 'round', 'long', 'broad', 'thin']);
-export const RIG_PARTS = Object.freeze(['ears', 'horns', 'tusks', 'frills', 'tail', 'snout', 'mantle', 'ridge', 'stripe', 'lantern', 'core', 'crown', 'wrap', 'hands', 'hooves', 'cracks']);
+export const RIG_PARTS = Object.freeze(['ears', 'horns', 'tusks', 'frills', 'tail', 'snout', 'mantle', 'ridge', 'stripe', 'lantern', 'core', 'crown', 'wrap', 'hands', 'hooves', 'cracks',
+  'quills', 'crest', 'whiskers', 'facets', 'wings', 'beak']);   // PEOPLES3: Quillet, Ostrel, Rillkin, Lithen, Corvane
 /** Law effect keys (js/data/laws.js LAW_DATA; logic M js/game/city/laws.js): integer sizes, percents end in Pct. */
 export const LAW_EFFECTS = Object.freeze(['sentence', 'crimePct', 'workPct', 'learnPct', 'moodAdd', 'restHours', 'qualityAdd', 'guildPower', 'coinsSeason',
   'tradePct', 'migrantsPct', 'goodwill', 'pactEase', 'commonsStanding', 'watchStanding', 'templeStanding', 'kinStanding']);

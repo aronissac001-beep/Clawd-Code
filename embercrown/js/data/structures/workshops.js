@@ -157,5 +157,16 @@ export const DATA = {
     { id: 'siegeworkshop', name: 'Siege workshop', cat: 'workshops', tags: ['defence'], kind: 'construct', size: [3, 2], cost: { wood: 80, block: 20, 'ingot:iron': 20 }, work: 300, hp: 600, band: 'crownhold',
       tech: 'siegeengines', gate: 'GEARWORK', workbench: { workType: 'smith', autoBills: [{ recipe: 'make_siegebolts', mode: 'until', n: 50 }] }, flags: ['flammable'], art: 'hammer', stage: '2',
       text: 'A long shed of jigs and great saws: gears, siege bolts and the frames of the engines.' },
+    // ---- Wares (the ITEMS track, append only): three benches for the wares chains, gated on WARES (js/game/core/flags.js). Their
+    // recipes are js/data/recipes.js WARE_RECIPES; art struct.<id> is js/engine/art/items2.js WARE_STRUCTS. ----
+    { id: 'bonecarver', name: 'Bone carver', cat: 'workshops', kind: 'construct', size: [2, 1], cost: { wood: 30, block: 6 }, work: 90, hp: 150, band: 'hamlet', gate: 'WARES',
+      workbench: { workType: 'art', autoBills: [{ recipe: 'saw_bone', mode: 'until', n: 12 }] }, flags: ['flammable'], art: 'struct.bonecarver', stage: '2',
+      text: 'Saws, drills and polishing stones: bone into beads, combs, dice, rings and charms; shell into inlay.' },
+    { id: 'distillery', name: 'Still', cat: 'workshops', tags: ['food'], kind: 'construct', size: [2, 2], cost: { brick: 20, 'ingot:copper': 12, wood: 20 }, work: 160, hp: 250, band: 'hamlet',
+      tech: 'brewing', gate: 'WARES', heat: 40, workbench: { workType: 'cook' }, art: 'struct.distillery', stage: '2',
+      text: 'A copper pot and a coiled pipe over a fire: wine, ale and mead run into brandy and spirits.' },
+    { id: 'toymaker', name: 'Toymaker\'s bench', cat: 'workshops', kind: 'construct', size: [2, 1], cost: { wood: 40 }, work: 90, hp: 150, band: 'hamlet', tech: 'carpentry',
+      gate: 'WARES', workbench: { workType: 'craft', autoBills: [{ recipe: 'turn_spintop', mode: 'until', n: 3 }] }, flags: ['flammable'], art: 'struct.toymaker', stage: '2',
+      text: 'Tops, dolls, carts, puzzle boxes, kites and the Cairns board: toys for children and for traders.' },
   ],
 };

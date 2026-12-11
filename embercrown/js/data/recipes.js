@@ -10,6 +10,209 @@
 // take any smelting fuel ({ cat: 'fuel' }: coal or charcoal). Specialisation recipes are Stage 3.
 // Z2.9 (F27): the furniture that was rank-gated as a structure (double bed, bunk, long table, infirmary
 // bed, cradle) is paced by its maker's skill instead (minSkill 2-4); the sarcophagus and tapestry already were.
+// ---- Wares (the ITEMS track, append only): the recipes of js/data/items.js WARE_ITEMS, gated on WARES like their items.
+// Every chain starts from raw goods a region gives (wood, stone, ore, clay, sand, gems, crops, herbs and beasts); the
+// chains test (tools/tests/wares.test.mjs) proves each new item is made from them. Three new benches: the bone carver
+// (bones, shell craft and charms), the still (spirits) and the toymaker (toys and games). Weapons, armour and tools take
+// the material of their ingots (matFrom 0), so each comes in every metal; quality: true rows roll the maker's quality.
+const WG = 'WARES';
+const ri = (k, n, mat) => (mat ? { k, mat, n } : { k, n });
+const rc = (cat, n) => ({ cat, n });
+const ro = (k, n, mf) => (mf === undefined ? { k, n } : typeof mf === 'number' ? { k, n, matFrom: mf } : { k, n, mat: mf });
+const rw = (id, name, bench, inp, out, skill, work, minSkill, quality, tech, text, more) =>
+  ({ id, name, bench: [].concat(bench), in: inp, out, skill, work, minSkill, quality, ...(tech ? { tech } : {}), xp: work * 10, stage: '2', gate: WG, ...(more || {}), ...(text ? { text } : {}) });
+const smith = (id, name, inp, k, work, minSkill, tech = 'smithing', text) => rw(id, name, 'forge', inp, [ro(k, 1, 0)], 'smithing', work, minSkill, true, tech, text);
+const sew = (id, name, inp, k, work, minSkill = 0, text) => rw(id, name, 'tailor', inp, [ro(k, 1, 0)], 'tailoring', work, minSkill, true, 'tailoring', text);
+const cook = (id, name, inp, out, work, tech = 'cooking', text) => rw(id, name, 'stove', inp, out, 'cooking', work, 0, false, tech, text);
+export const WARE_RECIPES = Object.freeze([
+  // ---- Forge: weapons in any metal ----
+  smith('forge_shortsword', 'Short sword', [rc('ingots', 12)], 'shortsword', 80, 0),
+  smith('forge_greatsword', 'Greatsword', [rc('ingots', 28), ri('leather', 1)], 'greatsword', 200, 4, 'steel', 'A long blade, a long grip wrapped in leather.'),
+  smith('forge_crescentblade', 'Crescent blade', [rc('ingots', 16)], 'crescentblade', 120, 3),
+  smith('forge_handaxe', 'Hand axe', [rc('ingots', 6), ri('wood', 2)], 'handaxe', 50, 0),
+  smith('forge_beardedaxe', 'Bearded axe', [rc('ingots', 16), ri('wood', 4)], 'beardedaxe', 120, 2),
+  smith('forge_mace', 'Mace', [rc('ingots', 16), ri('wood', 3)], 'mace', 110, 1),
+  smith('forge_flail', 'Flail', [rc('ingots', 18), ri('wood', 3)], 'flail', 130, 2),
+  smith('forge_warhammer', 'Warhammer', [rc('ingots', 22), ri('wood', 5)], 'warhammer', 160, 3, 'steel'),
+  smith('forge_pike', 'Pike', [rc('ingots', 10), ri('wood', 10)], 'pike', 90, 1),
+  smith('forge_barbedspear', 'Barbed spear', [rc('ingots', 10), ri('wood', 5)], 'barbedspear', 90, 1),
+  smith('forge_javelin', 'Javelin', [rc('ingots', 6), ri('wood', 4)], 'javelin', 50, 0),
+  // ---- Forge: armour in any metal, nails ----
+  smith('forge_mailcoif', 'Mail coif', [rc('ingots', 14)], 'mailcoif', 120, 1),
+  smith('forge_greathelm', 'Great helm', [rc('ingots', 22)], 'greathelm', 180, 3, 'steel'),
+  smith('forge_gauntlets', 'Gauntlets', [rc('ingots', 12), ri('leather', 2)], 'gauntlets', 130, 2),
+  smith('forge_greaves', 'Greaves', [rc('ingots', 16), ri('leather', 2)], 'greaves', 130, 2),
+  smith('forge_breastplate', 'Breastplate', [rc('ingots', 34), ri('leather', 3)], 'breastplate', 260, 3, 'steel'),
+  smith('forge_scalecoat', 'Scale coat', [rc('ingots', 38), ri('leather', 6)], 'scalecoat', 300, 3),
+  smith('forge_plateharness', 'Plate harness', [rc('ingots', 60), ri('leather', 10)], 'plateharness', 480, 6, 'steel', 'Weeks of a master\'s work: the best armour a hold can make.'),
+  smith('forge_buckler', 'Buckler', [rc('ingots', 10), ri('wood', 2)], 'buckler', 80, 0),
+  rw('forge_nails', 'Nails', 'forge', [rc('ingots', 1)], [ro('nails', 20)], 'smithing', 30, 0, false, 'smithing', 'One ingot drawn into twenty nails.'),
+  // ---- Forge: tools in any metal ----
+  smith('forge_shovel', 'Shovel', [rc('ingots', 6), ri('wood', 3)], 'shovel', 50, 0),
+  smith('forge_handsaw', 'Handsaw', [rc('ingots', 5), ri('wood', 2)], 'handsaw', 60, 1),
+  smith('forge_chisels', 'Chisel set', [rc('ingots', 4)], 'chisels', 60, 1),
+  smith('forge_hoe', 'Hoe', [rc('ingots', 5), ri('wood', 3)], 'hoe', 40, 0),
+  smith('forge_shears', 'Shears', [rc('ingots', 5)], 'shears', 50, 0),
+  smith('forge_cookpot', 'Cooking pot', [rc('ingots', 10)], 'cookpot', 60, 0),
+  smith('forge_plumbline', 'Plumb and level', [rc('ingots', 3), ri('strings', 1)], 'plumbline', 40, 0),
+  smith('forge_skinknife', 'Skinning knife', [rc('ingots', 3), ri('wood', 1)], 'skinknife', 40, 0),
+  smith('forge_bellows', 'Hand bellows', [rc('ingots', 2), ri('leather', 4), ri('wood', 4)], 'bellows', 60, 0),
+  smith('forge_pestle', 'Mortar and pestle', [rc('ingots', 4)], 'pestle', 40, 0),
+  rw('engrave_bar', 'Graven bar', 'forge', [rc('ingots', 2)], [ro('gravenbar', 2)], 'smithing', 60, 2, false, 'smithing', 'Two ingots cast in a mould and signed with the smith\'s mark: what the Deepforge buy.'),
+  // ---- Carpenter and fletcher ----
+  rw('make_spikedclub', 'Spiked club', 'carpenter', [ri('wood', 12), ri('nails', 6)], [ro('spikedclub', 1, 0)], 'woodcraft', 40, 0, true, 'carpentry'),
+  rw('make_quarterstaff', 'Quarterstaff', 'carpenter', [ri('wood', 10)], [ro('quarterstaff', 1, 0)], 'woodcraft', 30, 0, true, 'carpentry'),
+  rw('make_kiteshield', 'Kite shield', 'carpenter', [ri('wood', 22), ri('leather', 2)], [ro('kiteshield', 1, 0)], 'woodcraft', 90, 2, true, 'carpentry'),
+  rw('make_beams', 'Timber beams', 'carpenter', [ri('wood', 6)], [ro('beam', 2, 0)], 'woodcraft', 30, 0, false, 'carpentry'),
+  rw('make_displaycase', 'Display case', 'carpenter', [ri('beam', 4), ri('glass', 6), ri('nails', 8)], [ro('displaycase', 1, 0)], 'woodcraft', 140, 3, true, 'carpentry'),
+  rw('make_gamingtable', 'Gaming table', 'carpenter', [ri('wood', 30)], [ro('gamingtable', 1, 0)], 'woodcraft', 120, 2, true, 'carpentry'),
+  rw('stone_gamingtable', 'Stone gaming table', 'mason', [rc('blocks', 35)], [ro('gamingtable', 1, 0)], 'masonry', 140, 2, true, 'masonry'),
+  rw('make_spindle', 'Drop spindle', 'carpenter', [ri('wood', 2), rc('ingots', 1)], [ro('spindle', 1, 1)], 'woodcraft', 20, 0, true, 'carpentry'),
+  rw('make_hornbow', 'Recurve bow', 'fletcher', [ri('wood', 30), ri('bone', 6), ri('strings', 2)], [ro('hornbow', 1, 0)], 'woodcraft', 180, 3, true, 'fletching',
+    'Wood backed with bone and sinew: a bowyer\'s best.'),
+  rw('make_fishingrod', 'Fishing rod', 'fletcher', [ri('wood', 4), ri('strings', 2), rc('ingots', 1)], [ro('fishingrod', 1, 2)], 'woodcraft', 30, 0, true, 'fletching'),
+  // ---- Tannery and tailor ----
+  rw('make_hideshield', 'Hide shield', 'tannery', [ri('hide', 3), ri('wood', 4)], [ro('hideshield', 1, 'leather')], 'tailoring', 60, 0, true, 'tanning'),
+  sew('sew_sling', 'Sling', [rc('leather', 2)], 'sling', 20),
+  sew('sew_studdedjerkin', 'Studded jerkin', [rc('leather', 30), ri('nails', 10)], 'studdedjerkin', 140, 2),
+  sew('sew_paddedcoif', 'Padded coif', [rc('cloth', 10)], 'paddedcoif', 40),
+  sew('sew_gloves', 'Cloth gloves', [rc('cloth', 6)], 'gloves', 30),
+  sew('sew_leathergloves', 'Leather gloves', [rc('leather', 6)], 'gloves', 35),
+  sew('sew_furmittens', 'Fur mittens', [ri('leather', 8, 'fur')], 'furmittens', 35),
+  sew('sew_shoes', 'Cloth shoes', [rc('cloth', 8)], 'shoes', 30),
+  sew('sew_leathershoes', 'Leather shoes', [rc('leather', 8)], 'shoes', 40),
+  sew('sew_furboots', 'Fur boots', [ri('leather', 18, 'fur')], 'furboots', 70, 1),
+  sew('sew_dress', 'Long dress', [rc('cloth', 30)], 'dress', 90, 1),
+  sew('sew_vest', 'Vest', [rc('cloth', 12)], 'vest', 40),
+  sew('sew_apron', 'Work apron', [rc('leather', 14)], 'apron', 50),
+  sew('sew_hat', 'Broad hat', [rc('cloth', 8)], 'hat', 30),
+  sew('knit_woolcap', 'Wool cap', [ri('cloth', 8, 'wool')], 'woolcap', 30),
+  sew('sew_shawl', 'Shawl', [rc('cloth', 16)], 'shawl', 50),
+  sew('sew_furcoat', 'Fur coat', [ri('leather', 40, 'fur')], 'furcoat', 160, 3),
+  // ---- Mason: the fountain, coloured and carved blocks, mortar ----
+  rw('carve_fountain', 'Fountain', 'mason', [rc('blocks', 60), ri('mortar', 10)], [ro('fountain', 1, 0)], 'masonry', 300, 4, true, 'masonry', 'A basin and spout cut from one stone and set in mortar.'),
+  rw('limewash_blocks', 'Whitewashed blocks', 'mason', [rc('blocks', 10), ri('lime', 1)], [ro('whiteblock', 10, 0)], 'masonry', 30, 0, false, 'masonry'),
+  rw('lyewash_blocks', 'Whitewashed blocks (lye)', 'mason', [rc('blocks', 10), ri('lye', 1)], [ro('whiteblock', 10, 0)], 'masonry', 40, 0, false, 'masonry', 'A wash of lye and ash where there is no lime.'),
+  rw('carve_blocks', 'Carved blocks', 'mason', [rc('blocks', 10)], [ro('carvedblock', 8, 0)], 'masonry', 60, 3, false, 'masonry'),
+  rw('mix_mortar', 'Mortar', 'mason', [ri('lime', 1), ri('sand', 3)], [ro('mortar', 4)], 'masonry', 20, 0, false, 'masonry'),
+  rw('mix_claymortar', 'Clay mortar', 'mason', [ri('clay', 2), ri('sand', 3), ri('ash', 1)], [ro('mortar', 3)], 'masonry', 20, 0, false, 'masonry', 'Clay, sand and ash: weaker than lime, but every hold has them.'),
+  // ---- Kiln and potter: glazed bricks, crucibles, painted crockery ----
+  rw('glaze_green', 'Green glazed bricks', 'kiln', [ri('clay', 10), ri('ingot', 1, 'copper'), rc('fuel', 1)], [ro('glazegreen', 16, 'brick')], 'masonry', 60, 1, false, 'pottery'),
+  rw('glaze_blue', 'Blue glazed bricks', 'kiln', [ri('clay', 10), ri('gem', 1), rc('fuel', 1)], [ro('glazeblue', 16, 'brick')], 'masonry', 60, 1, false, 'pottery'),
+  rw('glaze_red', 'Red glazed bricks', 'kiln', [ri('clay', 10), ri('ingot', 1, 'iron'), rc('fuel', 1)], [ro('glazered', 16, 'brick')], 'masonry', 60, 1, false, 'pottery'),
+  rw('glaze_white', 'White glazed bricks', 'kiln', [ri('clay', 10), ri('ingot', 1, 'tin'), rc('fuel', 1)], [ro('glazewhite', 16, 'brick')], 'masonry', 60, 1, false, 'pottery'),
+  rw('fire_crucibles', 'Crucible set', 'kiln', [ri('clay', 8), rc('fuel', 1)], [ro('cruciblepot', 1)], 'masonry', 60, 1, true, 'pottery'),
+  rw('paint_crockery', 'Painted crockery', 'potter', [ri('clay', 6), ri('pigment', 1)], [ro('paintedware', 4)], 'woodcraft', 60, 1, false, 'pottery'),
+  // ---- Loom, dyer and sculptor: rugs, canvas, pigments and art ----
+  rw('weave_rug', 'Woven rug', 'loom', [rc('cloth', 12), rc('dyes', 1)], [ro('rug', 1, 0)], 'tailoring', 120, 2, true, 'weaving'),
+  rw('stretch_canvas', 'Canvas', 'loom', [rc('cloth', 4), ri('wood', 2)], [ro('canvas', 1)], 'tailoring', 30, 0, false, 'weaving'),
+  rw('grind_pigment', 'Pigments (dye)', 'dyer', [rc('dyes', 1), ri('clay', 2)], [ro('pigment', 3)], 'tailoring', 30, 0, false, 'weaving'),
+  rw('grind_earths', 'Pigments (earths)', 'dyer', [ri('clay', 4), ri('charcoal', 1)], [ro('pigment', 2)], 'tailoring', 30, 0, false, 'weaving', 'Ochre clay and charcoal black.'),
+  rw('felt_saddlecloth', 'Felted saddlecloth', 'dyer', [ri('wool', 6), ri('soap', 1), rc('dyes', 1)], [ro('saddlecloth', 2)], 'tailoring', 80, 1, false, 'weaving'),
+  rw('carve_panel', 'Carved panel', 'sculptor', [ri('wood', 12)], [ro('carvedpanel', 1, 0)], 'art', 120, 1, true, 'sculpture'),
+  rw('carve_bust', 'Bust', 'sculptor', [rc('blocks', 25)], [ro('bust', 1, 0)], 'art', 160, 2, true, 'sculpture'),
+  rw('cast_bust', 'Cast bust', 'sculptor', [rc('ingots', 12)], [ro('bust', 1, 0)], 'art', 180, 3, true, 'sculpture'),
+  rw('carve_obelisk', 'Obelisk', 'sculptor', [rc('blocks', 80), ri('mortar', 6)], [ro('obelisk', 1, 0)], 'art', 360, 5, true, 'sculpture'),
+  rw('paint_painting', 'Painting', 'sculptor', [ri('canvas', 1), ri('pigment', 3)], [ro('painting', 1)], 'art', 200, 2, true, 'sculpture'),
+  rw('set_mosaic', 'Mosaic', 'sculptor', [ri('glass', 6), rc('blocks', 10), ri('mortar', 4)], [ro('mosaic', 1)], 'art', 240, 3, true, 'sculpture'),
+  // ---- Jeweller ----
+  rw('make_brooch', 'Brooch', 'jeweller', [rc('ingots', 2), ri('cutgem', 1)], [ro('brooch', 1, 0)], 'art', 90, 1, true, 'jewellery'),
+  rw('make_bracelet', 'Bracelet', 'jeweller', [rc('ingots', 3)], [ro('bracelet', 1, 0)], 'art', 80, 0, true, 'jewellery'),
+  rw('make_earrings', 'Earrings', 'jeweller', [rc('ingots', 2), ri('cutgem', 2)], [ro('earrings', 1, 0)], 'art', 100, 2, true, 'jewellery'),
+  rw('make_pendant', 'Pendant', 'jeweller', [rc('ingots', 2), ri('cutgem', 1)], [ro('pendant', 1, 0)], 'art', 110, 2, true, 'jewellery'),
+  rw('make_crown', 'Crown', 'jeweller', [rc('ingots', 12), ri('cutgem', 5)], [ro('crown', 1, 0)], 'art', 400, 6, true, 'jewellery', 'A master jeweller\'s work: a season of the hold\'s gems in one band.'),
+  rw('polish_charm', 'Gem charm', 'jeweller', [ri('gem', 1)], [ro('gemcharm', 1, 0)], 'art', 40, 0, true, 'jewellery'),
+  // ---- Bone carver (new bench): bone, shell craft and charms ----
+  rw('saw_bone', 'Polished bone', 'bonecarver', [ri('bone', 4)], [ro('bonesplinters', 6)], 'art', 30, 0, false, null),
+  rw('carve_bonering', 'Bone ring', 'bonecarver', [ri('bonesplinters', 2)], [ro('bonering', 1)], 'art', 40, 0, true, null),
+  rw('string_shellbracelet', 'Shell bracelet', 'bonecarver', [ri('bonecraft', 1), ri('strings', 1)], [ro('shellbracelet', 1)], 'art', 50, 1, true, null),
+  rw('carve_bonebeads', 'Bone beads', 'bonecarver', [ri('bonesplinters', 3)], [ro('bonebeads', 6)], 'art', 40, 0, false, null),
+  rw('carve_bonecomb', 'Bone comb', 'bonecarver', [ri('bonesplinters', 2)], [ro('bonecomb', 2)], 'art', 40, 0, false, null),
+  rw('carve_dice', 'Bone dice', 'bonecarver', [ri('bonesplinters', 1)], [ro('dice', 4)], 'art', 30, 0, false, null),
+  rw('bore_whistle', 'Bone whistle', 'bonecarver', [ri('bone', 1)], [ro('whistle', 2)], 'art', 20, 0, false, null),
+  rw('make_inlaybox', 'Inlaid box', 'bonecarver', [ri('wood', 4), ri('bonesplinters', 4)], [ro('inlaybox', 1)], 'art', 120, 2, true, null),
+  rw('make_quillset', 'Quill set', 'bonecarver', [ri('bone', 2), rc('ingots', 1)], [ro('quillset', 1, 1)], 'art', 40, 0, true, null),
+  rw('carve_bonehelm', 'Bone helm', 'bonecarver', [ri('bone', 10), ri('leather', 2)], [ro('bonehelm', 1)], 'art', 90, 1, true, null),
+  rw('tie_grovecharm', 'Grove charm', 'bonecarver', [ri('wood', 2), ri('herbs', 2)], [ro('grovecharm', 3)], 'art', 30, 0, false, null),
+  rw('make_pearlbox', 'Shell-inlay casket', 'bonecarver', [ri('wood', 6), ri('bonecraft', 2), ri('cutgem', 1)], [ro('pearlbox', 1)], 'art', 160, 3, true, null),
+  // ---- Glassworks ----
+  rw('wind_glassbeads', 'Glass beads', 'glassworks', [ri('glass', 2)], [ro('glassbeads', 10)], 'woodcraft', 40, 0, false, 'glassblowing'),
+  rw('blow_glassfigurine', 'Glass figurine', 'glassworks', [ri('glass', 3)], [ro('glassfigurine', 1)], 'woodcraft', 80, 2, true, 'glassblowing'),
+  rw('cut_glassbowl', 'Cut-glass bowl', 'glassworks', [ri('glass', 5)], [ro('cutglassbowl', 1)], 'woodcraft', 110, 3, true, 'glassblowing'),
+  rw('make_marbles', 'Glass marbles', 'glassworks', [ri('glass', 2)], [ro('marbles', 10)], 'woodcraft', 30, 0, false, 'glassblowing'),
+  rw('make_glowlantern', 'Glowglass lantern', 'glassworks', [ri('glass', 3), ri('candle', 2), rc('ingots', 1)], [ro('glowlantern', 1)], 'woodcraft', 90, 2, true, 'glassblowing'),
+  // ---- Stove: dishes, jam, cordial, tea and mulled wine ----
+  cook('cook_porridge', 'Porridge', [ri('grain', 4), ri('milk', 2)], [ro('porridge', 2)], 20),
+  cook('cook_gruel', 'Porridge (water)', [ri('grain', 5)], [ro('porridge', 2)], 20, 'cooking', 'Grain boiled in water when there is no milk.'),
+  cook('cook_stew', 'Hearty stew', [ri('meat', 4), rc('rawfood', 6)], [ro('stew', 2)], 40),
+  cook('bake_meatpie', 'Meat pie', [ri('meat', 4), ri('flour', 3)], [ro('meatpie', 2)], 40, 'milling'),
+  cook('bake_fishpie', 'Fish pie', [ri('fish', 4), ri('flour', 3)], [ro('fishpie', 2)], 40, 'milling'),
+  cook('roast_roots', 'Root roast', [rc('rawfood', 6), ri('tallow', 1)], [ro('rootroast', 2)], 30),
+  cook('cook_mushbroth', 'Mushroom broth', [ri('glowcap', 4), rc('rawfood', 4)], [ro('mushbroth', 2)], 30),
+  cook('cook_dimbroth', 'Dimroot broth', [ri('dimroot', 4), rc('rawfood', 4)], [ro('mushbroth', 2)], 30),
+  cook('bake_appletart', 'Apple tart', [ri('apple', 4), ri('flour', 2), ri('honey', 1)], [ro('appletart', 2)], 40, 'milling'),
+  cook('bake_fruittart', 'Apple tart (dried fruit)', [ri('driedfruit', 4), ri('flour', 2), ri('honey', 1)], [ro('appletart', 2)], 40, 'milling', 'Dried fruit soaked and baked: a tart in any season.'),
+  cook('bake_berrytart', 'Berry tart', [ri('berries', 5), ri('flour', 2)], [ro('berrytart', 2)], 40, 'milling'),
+  cook('bake_flatbread', 'Flatbread', [ri('flour', 4)], [ro('flatbread', 4)], 20, 'milling'),
+  cook('cook_omelette', 'Omelette', [ri('egg', 4), ri('herbs', 1)], [ro('omelette', 2)], 20),
+  cook('bake_cheeseloaf', 'Cheese loaf', [ri('flour', 4), ri('cheese', 2)], [ro('cheeseloaf', 3)], 40, 'milling'),
+  cook('boil_cordial', 'Berry cordial', [ri('berries', 8), ri('honey', 2)], [ro('cordial', 4)], 30),
+  cook('steep_herbtea', 'Herb tea', [ri('herbs', 3)], [ro('herbtea', 4)], 15),
+  cook('mull_wine', 'Mulled wine', [ri('wine', 4), ri('honey', 1), ri('herbs', 1)], [ro('mulledwine', 4)], 20),
+  cook('bake_biscuit', 'Hard biscuit', [ri('flour', 6), ri('salt', 1)], [ro('biscuit', 8)], 40, 'milling'),
+  cook('make_jam', 'Jam', [ri('berries', 8), ri('honey', 2), ri('jar', 1)], [ro('jam', 6)], 40),
+  cook('wrap_seedbundle', 'Seed bundle', [ri('grain', 6), ri('driedfruit', 2)], [ro('seedbundle', 2)], 20),
+  // ---- Saltworks and smokehouse: jerky, sausage, pickled fish, dried fruit, smoked cheese ----
+  rw('cure_jerky', 'Jerky', 'saltworks', [ri('meat', 8), ri('salt', 2)], [ro('jerky', 8)], 'cooking', 60, 0, false, 'smokehouse', null, { waitH: 24 }),
+  rw('stuff_sausage', 'Sausage', 'saltworks', [ri('meat', 6), ri('salt', 1), ri('tallow', 1)], [ro('sausage', 6)], 'cooking', 60, 0, false, 'smokehouse'),
+  rw('pickle_fish', 'Pickled fish', 'saltworks', [ri('fish', 8), ri('salt', 1), ri('jar', 1)], [ro('pickledfish', 8)], 'cooking', 40, 0, false, 'smokehouse'),
+  rw('dry_apples', 'Dried apples', 'smokehouse', [ri('apple', 8)], [ro('driedfruit', 6)], 'cooking', 30, 0, false, 'smokehouse', 'Sliced and racked: they dry unattended for a day.', { waitH: 24 }),
+  rw('dry_berries', 'Dried berries', 'smokehouse', [ri('berries', 8)], [ro('driedfruit', 5)], 'cooking', 30, 0, false, 'smokehouse', null, { waitH: 24 }),
+  rw('smoke_cheese', 'Smoked cheese', 'smokehouse', [ri('cheese', 6), ri('wood', 1)], [ro('smokedcheese', 6)], 'cooking', 40, 0, false, 'smokehouse', null, { waitH: 12 }),
+  // ---- Brewery, cask and the still (new bench) ----
+  rw('press_cider', 'Cider wort', 'brewery', [ri('apple', 12)], [ro('ciderwort', 1)], 'cooking', 40, 0, false, 'brewing'),
+  rw('press_hedgecider', 'Hedge cider wort', 'brewery', [ri('berries', 10), ri('honey', 2)], [ro('ciderwort', 1)], 'cooking', 40, 0, false, 'brewing', 'Berries and honey pressed together: a cider where no orchard grows.'),
+  rw('ferment_cider', 'Ferment cider', 'cask', [ri('ciderwort', 1)], [ro('cider', 6)], 'cooking', 10, 0, false, 'brewing', 'Four days in the cask.', { waitH: 96 }),
+  rw('still_brandy', 'Brandy', 'distillery', [ri('wine', 4), rc('fuel', 1)], [ro('brandy', 2)], 'cooking', 60, 1, false, 'brewing', 'Wine run slowly through the still.'),
+  rw('still_grainspirit', 'Grain spirit', 'distillery', [ri('ale', 4), rc('fuel', 1)], [ro('grainspirit', 2)], 'cooking', 60, 0, false, 'brewing'),
+  rw('still_honeyspirit', 'Honey spirit', 'distillery', [ri('mead', 4), rc('fuel', 1)], [ro('honeyspirit', 2)], 'cooking', 60, 1, false, 'brewing'),
+  rw('steep_bitters', 'Herb bitters', 'distillery', [ri('grainspirit', 2), ri('herbs', 2)], [ro('bitters', 2)], 'cooking', 30, 0, false, 'brewing'),
+  // ---- Apothecary: medicine ----
+  rw('make_splint', 'Splint', 'apothecary', [ri('wood', 2), rc('cloth', 2)], [ro('splint', 2)], 'medicine', 20, 0, false, 'herbalism'),
+  rw('make_tincture', 'Herb tincture', 'apothecary', [ri('herbs', 3), ri('grainspirit', 1), ri('vials', 1)], [ro('tincture', 2)], 'medicine', 50, 2, false, 'medicine2'),
+  rw('make_spiritwash', 'Spirit wash', 'apothecary', [ri('grainspirit', 1), ri('vials', 1)], [ro('spiritwash', 2)], 'medicine', 20, 0, false, 'herbalism'),
+  rw('make_tonic', 'Herbal tonic', 'apothecary', [ri('herbs', 2), ri('honey', 1)], [ro('tonic', 2)], 'medicine', 30, 0, false, 'herbalism'),
+  rw('make_burnsalve', 'Burn salve', 'apothecary', [ri('tallow', 2), ri('beeswax', 1), ri('herbs', 2)], [ro('burnsalve', 2)], 'medicine', 40, 1, false, 'medicine2'),
+  rw('make_suturekit', 'Suture kit', 'apothecary', [ri('strings', 2), ri('spiritwash', 1), rc('ingots', 1)], [ro('suturekit', 1)], 'medicine', 60, 3, false, 'medicine2'),
+  // ---- Instrument maker ----
+  rw('build_lute', 'Lute', 'luthier', [ri('wood', 8), ri('strings', 4)], [ro('lute', 1)], 'art', 160, 2, true, 'carpentry'),
+  rw('cast_handbells', 'Handbells', 'luthier', [rc('ingots', 6)], [ro('handbells', 1)], 'art', 140, 2, true, 'smithing'),
+  rw('build_zither', 'Zither', 'luthier', [ri('wood', 6), ri('strings', 6)], [ro('zither', 1)], 'art', 140, 2, true, 'carpentry'),
+  rw('shape_ocarina', 'Ocarina', 'luthier', [ri('clay', 2), rc('fuel', 1)], [ro('ocarina', 1)], 'art', 40, 0, true, 'carpentry'),
+  rw('build_wardrum', 'War drum', 'luthier', [ri('wood', 10), ri('hide', 2)], [ro('wardrum', 1)], 'art', 100, 1, true, 'carpentry'),
+  rw('hang_glasschimes', 'Glass chimes', 'luthier', [ri('glass', 4), ri('strings', 2)], [ro('glasschimes', 1)], 'art', 80, 1, true, 'carpentry'),
+  // ---- Toymaker (new bench) ----
+  rw('turn_spintop', 'Spinning tops', 'toymaker', [ri('wood', 2)], [ro('spintop', 3)], 'woodcraft', 20, 0, false, 'carpentry'),
+  rw('sew_ragdoll', 'Rag dolls', 'toymaker', [rc('cloth', 2)], [ro('ragdoll', 2)], 'woodcraft', 30, 0, false, 'carpentry'),
+  rw('build_toycart', 'Toy cart', 'toymaker', [ri('wood', 4), ri('nails', 2)], [ro('toycart', 1)], 'woodcraft', 40, 0, true, 'carpentry'),
+  rw('build_puzzlebox', 'Puzzle box', 'toymaker', [ri('wood', 4)], [ro('puzzlebox', 1)], 'woodcraft', 90, 3, true, 'carpentry'),
+  rw('make_cairnboard', 'Cairns board', 'toymaker', [ri('wood', 6), rc('blocks', 2)], [ro('cairnboard', 1)], 'woodcraft', 60, 1, true, 'carpentry'),
+  rw('make_kite', 'Kite', 'toymaker', [ri('paper', 3), ri('wood', 1), ri('strings', 1)], [ro('kite', 1)], 'woodcraft', 30, 0, true, 'carpentry'),
+  rw('cast_toysoldiers', 'Toy soldiers', 'toymaker', [rc('ingots', 2), ri('pigment', 1)], [ro('toysoldiers', 1)], 'woodcraft', 80, 2, true, 'carpentry'),
+  // ---- Scriptorium: scrolls and books ----
+  rw('write_scroll', 'Scrolls', 'scriptorium', [ri('paper', 2), ri('ink', 1)], [ro('scroll', 2)], 'lore', 40, 0, false, null),
+  rw('write_almanac', 'Almanac', 'scriptorium', [ri('paper', 10), ri('ink', 2), ri('leather', 1)], [ro('almanac', 1)], 'lore', 200, 2, true, null),
+  rw('write_herbal', 'Herbal', 'scriptorium', [ri('paper', 12), ri('ink', 2), ri('herbs', 4)], [ro('herbal', 1)], 'lore', 240, 3, true, null),
+  rw('write_songbook', 'Songbook', 'scriptorium', [ri('paper', 10), ri('ink', 2)], [ro('songbook', 1)], 'lore', 200, 2, true, null),
+  rw('write_bestiary', 'Bestiary', 'scriptorium', [ri('paper', 14), ri('ink', 3), ri('pigment', 1)], [ro('bestiary', 1)], 'lore', 260, 3, true, null),
+  rw('bind_atlas', 'Atlas', 'scriptorium', [ri('chart', 3), ri('leather', 2)], [ro('atlas', 1)], 'lore', 160, 3, true, null),
+  rw('write_treatise', 'Smith\'s treatise', 'scriptorium', [ri('paper', 12), ri('ink', 2)], [ro('treatise', 1)], 'lore', 260, 4, true, null),
+  rw('write_primer', 'Primer', 'scriptorium', [ri('paper', 6), ri('ink', 1)], [ro('primer', 1)], 'lore', 100, 1, true, null),
+  // ---- Chandler: fire oil and mourning candles ----
+  rw('seal_firejar', 'Fire oil jar', 'chandler', [ri('tallow', 4), ri('jar', 1)], [ro('firejar', 1)], 'cooking', 30, 0, false, 'herbalism'),
+  rw('dip_mourncandle', 'Mourning candles', 'chandler', [ri('tallow', 3), ri('ash', 1)], [ro('mourncandle', 6)], 'cooking', 30, 0, false, 'herbalism'),
+]);
+
 export const DATA = {
   recipe: [
     // ---- Carpenter's bench (Woodcraft) ----
@@ -514,6 +717,8 @@ export const DATA = {
     { id: 'make_emberiron', name: 'Ember-iron', bench: ['emberfurnace'], in: [{ k: 'ingot', mat: 'cruciblesteel', n: 2 }, { k: 'ingot', mat: 'iron', n: 2 }, { k: 'coal', n: 4 }],
       out: [{ k: 'ingot', n: 2, mat: 'emberiron' }], gate: 'GEARWORK', skill: 'smithing', work: 200, minSkill: 12, quality: false, tech: 'emberforge', xp: 2000, stage: '2',
       text: 'Crucible steel and iron worked in the deep heat of the Ember Layer: two ingots of ember-iron.' },
+    // ---- Wares (append only): the rows of WARE_RECIPES above, gated on WARES ----
+    ...WARE_RECIPES,
   ],
 };
 

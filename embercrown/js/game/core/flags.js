@@ -35,6 +35,13 @@ export const HISTORY = true;
 // W4.8 (the w4 gate, which re-baselined the legacy hashes to tools/out/baseline-w4.json); before it ?peoples=1.
 export const PEOPLES2 = true;
 
+// PEOPLES3: five more peoples (Quillet, Ostrel, Rillkin, Lithen, Corvane; track PEOPLES of the v0.7 content pass). Opens the
+// gated rows of js/data (gate: 'PEOPLES3': their ancestries, backstories, names, city names and caravans). The anonymous
+// ancestry roll of js/game/people/colonists.js never draws a PEOPLES3 row (rollPeoples), so a hold that names none of them
+// plays and hashes as before; they come by name: the band sheet (Quillet, Ostrel and Rillkin can found a hold), their civs'
+// figures, visitors and joiners, and the civs a gv 3 world's history founds (js/data/realm/civkinds.js ROSTER3). Debug: ?peoples3=1.
+export const PEOPLES3 = true;
+
 // CLIMATE2: weather fronts and climate effects (EMBERCROWN-WORLD.md 6.2, Stage W5): js/game/world/weather.js record v2
 // (fronts, forecast, storms, blizzards, fog, heat waves, ash fall, lightning, surges, wind-driven fire, snow speed).
 // On since W5.9 (the w5 gate, which re-baselined the legacy hashes to tools/out/baseline-w5.json); before it the debug
@@ -119,3 +126,20 @@ export const POWER = true;
 // flag: a hold that has built a machine keeps it, whatever this says (G31). Old saves hold no Gearwork parts, so nothing
 // changes for them until the era opens (City scale).
 export const GEARWORK = true;
+
+// WARES: the wares expansion (the ITEMS track): about 150 item rows (weapons and armour in every metal, tools, decor,
+// jewellery and crafts, dishes, preserves, drinks and spirits, medicine, instruments, toys and games, books, a trade good per
+// people, coloured blocks), their recipes, three workshops (bone carver, still, toymaker) and six placed decor pieces. Opens
+// the gated rows of js/data (gate: 'WARES'). It changes existing holds' behaviour in one place: caravans roll their stock from
+// all('item'), and many new kinds sit in leaves they sell (weapons, armour, tools, food, drink, medicine, art), so the legacy
+// hashes move while it is on (a re-baseline: `node tools/gate.mjs --legacy --write-baseline` at the owner's gate). Off, every
+// hold plays exactly as before. Saves only name item kinds by id, so a hold holding wares loads with the flag off (its stacks
+// stay; the registry still indexes gated rows) and nothing is migrated.
+export const WARES = true;
+
+// MIST: water mist (track WATER of the v0.7 content pass): js/game/world/mist.js. Falling water and running fountains make a
+// mist field (s.colony.world.mist) that cools colonists ("Felt the cool mist") and slows and puts out fires in its area.
+// It changes existing holds' behaviour only where water is falling through a hole (a breached shaft, a cliff edge): such a
+// hold gains the record, a mood thought and doused flames, so its legacy hash moves; a hold with no falling water and no
+// fountain never forms the record and hashes as before. Off, the record never forms (a saved one is kept and ignored).
+export const MIST = true;

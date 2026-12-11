@@ -36,6 +36,8 @@ export const PEOPLE_GOODS = Object.freeze({
   human: ['rawfood', 'cloth', 'tools'], deepforge: ['ingots', 'tools', 'weapons', 'armour', 'gems'], sylvari: ['herbs', 'medicine', 'fibre'],
   emberkin: ['fuel', 'weapons', 'leather'], murrow: ['rawfood', 'preserved', 'drink'], tarnfolk: ['rawfood', 'glass', 'gems'],
   wendrel: ['animal', 'leather', 'cloth'], kilnfolk: ['ingots', 'fuel', 'ore'], lamplost: ['gems', 'glass'], greyborn: ['medicine', 'herbs'],
+  quillet: ['ore', 'gems', 'tools'], ostrel: ['leather', 'fibre', 'animal'], rillkin: ['rawfood', 'preserved', 'fibre'], lithen: ['gems', 'glass', 'art'],
+  corvane: ['herbs', 'gems', 'preserved'],
 });
 export const BIOME_GOODS = Object.freeze({
   greenvale: ['rawfood', 'drink'], elderwood: ['herbs', 'fibre'], ruins: ['art', 'gems'], ashlands: ['fuel', 'ore'], fen: ['herbs', 'fibre'],

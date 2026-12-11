@@ -16,6 +16,7 @@
 // t-keys: char.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
+import { tiles } from './widgets.js';
 import { def } from '../game/core/content.js';
 import { emit } from '../game/core/events.js';
 import { gateOpen } from '../data/schema.js';
@@ -102,6 +103,16 @@ function scaleBlock(el, s) {
 /** The Hold sheet's Character tab. */
 export function characterPane(el, ctx) {
   const s = ctx.s, rec = cityRec(s);
+  {
+    let ns = null;
+    try { ns = nextScale(s); } catch (_) { ns = null; }
+    const held = rec && rec.type ? typeRow(rec.type) : null;
+    if (ns) el.append(tiles([
+      { ic: 'castle', label: t('mx.chr.scale'), value: ns.row.name },
+      { ic: 'pop', label: t('mx.chr.adults'), value: ns.adults, sub: ns.next ? t('mx.chr.toNext', { n: ns.need, name: ns.next.name }) : null },
+      { ic: 'crown', label: t('mx.chr.type'), value: held ? held.name : t('mx.chr.none') },
+    ]));
+  }
   el.append(sub(t('char.scaleHead')));
   scaleBlock(el, s);
   el.append(sub(t('char.typeHead')));

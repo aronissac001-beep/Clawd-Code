@@ -357,6 +357,9 @@ export function defaultSupplies(startId, difficulty = null) {
 
 const living = (c) => !!c && (c.fell === null || c.fell === undefined);
 const startPeople = () => all('ancestry').filter((a) => (a.playable || 'start') === 'start').map((a) => a.id);
+// PEOPLES3: the founding peoples a realm-less band defaults to (an open card's seeded default): the PEOPLES3 rows can be
+// chosen on the band sheet but are never a default, so a realm-less band rolls as before they existed.
+const defaultPeople = () => startPeople().filter((id) => { const a = def('ancestry', id); return !(a && a.gate === 'PEOPLES3'); });
 /**
  * The parent civs a hold at (rx, ry) may choose (3.5 item 1): the living civs within 12 travel days, nearest first.
  * [{ id, civ, days }]; [] for an unsettled world.
@@ -384,7 +387,7 @@ export function bandPeoples(realm, rx, ry, liege) {
   const L = liegeChoices(realm, rx, ry), lc = L.find((r) => r.id === liege);
   if (!lc) {
     const list = [...ok];
-    return { liegePeople: null, friends: list, list };
+    return { liegePeople: null, friends: defaultPeople(), list };
   }
   const liegePeople = ok.has(lc.civ.people) ? lc.civ.people : null, friends = [];
   for (const r of L) {
@@ -420,7 +423,7 @@ export function normPrep(prep, { realm = null, rx = 0, ry = 0, start = null, dif
   if (!st) return null;
   const choices = realm ? liegeChoices(realm, rx, ry) : [];
   const liege = Number.isInteger(prep.liege) && choices.some((r) => r.id === prep.liege) ? prep.liege : realm ? defaultLiege(realm, rx, ry) : null;
-  const P = realm ? bandPeoples(realm, rx, ry, liege) : { liegePeople: null, friends: startPeople(), list: startPeople() };
+  const P = realm ? bandPeoples(realm, rx, ry, liege) : { liegePeople: null, friends: defaultPeople(), list: startPeople() };
   const n = st.band.length, rr = [], anc = [], nm = [];
   for (let k = 0; k < n; k++) {
     const r = Array.isArray(prep.rr) ? prep.rr[k] : 0;
@@ -475,7 +478,7 @@ function scratchState() {
 export function prepParty(realm, rx, ry, prep, { difficulty = null } = {}) {
   const p = normPrep(prep, { realm, rx, ry, difficulty });
   const st = def('start', p.start), hs = realm ? holdSeed(realm, rx, ry) >>> 0 : 0;
-  const P = realm ? bandPeoples(realm, rx, ry, p.liege) : { liegePeople: null, friends: startPeople(), list: startPeople() };
+  const P = realm ? bandPeoples(realm, rx, ry, p.liege) : { liegePeople: null, friends: defaultPeople(), list: startPeople() };
   const s = scratchState();
   const band = bandOf(s, hs, st, p, P);
   return { prep: p, band, peoples: st.band.map((slot) => cardPeoples(slot, P)), P, slots: st.band };
