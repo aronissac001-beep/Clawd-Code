@@ -6,6 +6,7 @@
 //   pats    city name patterns over {a}, {b} and {base}
 //   district  district name patterns over {base} (the city's base name)
 const P2 = 'PEOPLES2';
+const P3 = 'PEOPLES3';
 export const DATA = {
   cityName: [
     { id: 'human', a: ['Brack', 'Hollin', 'Marl', 'Ash', 'Calder', 'Fen', 'Wick', 'Thorn'], b: ['well', 'ford', 'stead', 'mere', 'bury', 'combe', 'leigh', 'gate'],
@@ -28,5 +29,16 @@ export const DATA = {
       pats: ['{a}{b}', '{base} Kilns', 'the Yards of {base}'], district: ['{base} Second Kiln', 'Clayside {base}', '{base} Lowyards', '{base} by the Pits'] },
     { id: 'greyborn', gate: P2, a: ['Grey', 'Cairn', 'Hush', 'Sallow', 'Pale', 'Still', 'Ward', 'Vigil'], b: ['watch', 'rest', 'cairn', 'barrow', 'keep', 'stone', 'lea', 'hush'],
       pats: ['{a}{b}', 'the Quiet of {base}', '{base} Barrows'], district: ['{base} Lower Cairns', '{base} Grey Ward', 'Old {base}', '{base} of the Long Rest'] },
+    // PEOPLES3 (gate 'PEOPLES3')
+    { id: 'quillet', gate: P3, a: ['Skee', 'Prisk', 'Tess', 'Rusk', 'Dun', 'Quill', 'Sker', 'Brack'], b: ['burrow', 'gallery', 'spine', 'run', 'holt', 'dig', 'mound', 'shaft'],
+      pats: ['{a}{b}', 'the Galleries of {base}', '{base} Diggings'], district: ['{base} Lower Galleries', 'Dry {base}', '{base} New Shafts', '{base} Under the Sand'] },
+    { id: 'ostrel', gate: P3, a: ['Aiy', 'Lio', 'Tava', 'Kerr', 'Selu', 'Imr', 'Naru', 'Owe'], b: ['stride', 'reach', 'plain', 'crest', 'wind', 'grass', 'camp', 'field'],
+      pats: ['{a}{b}', '{base} Gathering', 'the Long Camp of {base}'], district: ['{base} Far Camp', 'Windward {base}', '{base} of the Tall Grass', 'Low {base}'] },
+    { id: 'rillkin', gate: P3, a: ['Rill', 'Weir', 'Eddy', 'Plash', 'Race', 'Wade', 'Brook', 'Coble'], b: ['weir', 'staithe', 'bank', 'run', 'pool', 'ford', 'mill', 'reach'],
+      pats: ['{a}{b}', '{base} Landing', 'the Weirs of {base}'], district: ['{base} Downstream', '{base} Millside', 'Upper {base}', '{base} by the Race'] },
+    { id: 'lithen', gate: P3, a: ['Ohm', 'Lunn', 'Vael', 'Quor', 'Esk', 'Myrr', 'Hoon', 'Tyrr'], b: ['geode', 'spar', 'facet', 'vein', 'prism', 'hollow', 'glint', 'lode'],
+      pats: ['{a}{b}', 'the Lattice of {base}', '{base} Resonance'], district: ['{base} Inner Facet', '{base} Deep Spar', 'Clear {base}', '{base} of the Long Vein'] },
+    { id: 'corvane', gate: P3, a: ['Kesk', 'Rho', 'Vorr', 'Ask', 'Kreel', 'Hek', 'Ivr', 'Tolk'], b: ['crag', 'perch', 'eyrie', 'ledge', 'scar', 'cliff', 'roost', 'spire'],
+      pats: ['{a}{b}', 'the Eyries of {base}', '{base} Heights'], district: ['{base} High Ledges', '{base} Windward', 'Lower {base}', '{base} Under the Roost'] },
   ],
 };

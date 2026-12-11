@@ -6,6 +6,8 @@
 //   backUpNow(ctx, api)  Back up through A's backupColony (share sheet, else a download); call it inside the tap
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
+import { heroCard, pill } from './widgets.js';
+import { dayOf, seasonOf, yearOf, SEASON_NAMES } from '../game/core/time.js';
 import { openHelp } from './help.js';
 import { openLetters } from './letters.js';
 import { openSettings } from './settingsui.js';
@@ -14,9 +16,9 @@ let savedAt = 0;   // the wall-clock time of the last save made from this Menu (
 const clock = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 /** One Menu row: icon, label, an optional right-hand note; a locked row says why in a toast. */
-function row(ctx, { ic, label, note = null, act, fn, locked = null }) {
+function row(ctx, { ic, label, note = null, act, fn, locked = null, desc = null }) {
   const b = h('button.ec-row.ec-menu-row' + (locked ? '.locked' : ''), { type: 'button', 'data-act': act, 'aria-disabled': locked ? 'true' : null },
-    h('span.ec-menu-ic', { html: icon(ic) }), h('span.ec-row-n', { text: label }), note || locked ? h('span.ec-row-s', { text: locked || note }) : null);
+    h('span.ec-menu-ic', { html: icon(ic) }), h('span.ec-row-n', null, label, desc ? h('span.ec-menu-sub', { text: desc }) : null), note || locked ? h('span.ec-row-s', { text: locked || note }) : null);
   onTap(b, () => (locked ? ctx.toast(`${label}: ${locked}`) : fn()));
   return b;
 }
@@ -29,17 +31,19 @@ export function openMenu(ctx, api) {
     const last = savedAt || (api.app && api.app.lastSave && api.app.lastSave.savedAt) || 0;
     const worldSlot = typeof document !== 'undefined' && document.querySelector('[data-act=tab][data-tab=world]');
     const store = h('div.ec-menu-group', { role: 'group', 'aria-label': t('menu.storage') },
-      row(ctx, { ic: 'check', label: t('menu.save'), note: last ? t('menu.savedAt', { time: clock(last) }) : null, act: 'menu-save-now', fn: async () => {
+      row(ctx, { ic: 'check', label: t('menu.save'), note: last ? t('menu.savedAt', { time: clock(last) }) : null, desc: t('mx.menu.saveD'), act: 'menu-save-now', fn: async () => {
         try { const r = await api.saveNow(); if (r) savedAt = Date.now(); ctx.toast(r ? t('menu.saved') : t('menu.nothing')); if (r) ctx.refreshSheet(); } catch (e) { ctx.toast(t('menu.saveFailed', { why: e && e.message ? e.message : String(e) }), 'bad'); }
       } }),
-      row(ctx, { ic: 'export', label: t('menu.backup'), act: 'menu-back-up', fn: () => backUpNow(ctx, api) }),
-      row(ctx, { ic: 'castle', label: t('menu.holds'), act: 'menu-holds', fn: () => { ctx.toast(t('menu.holdsToast')); ctx.quit({ view: 'holds' }); } }));
+      row(ctx, { ic: 'export', label: t('menu.backup'), desc: t('mx.menu.backupD'), act: 'menu-back-up', fn: () => backUpNow(ctx, api) }),
+      row(ctx, { ic: 'castle', label: t('menu.holds'), desc: t('mx.menu.holdsD'), act: 'menu-holds', fn: () => { ctx.toast(t('menu.holdsToast')); ctx.quit({ view: 'holds' }); } }));
     const app = h('div.ec-menu-group', { role: 'group', 'aria-label': t('menu.app') },
-      row(ctx, { ic: 'gear', label: t('menu.settings'), act: 'menu-settings', fn: () => openSettings(ctx, api) }),
-      row(ctx, { ic: 'info', label: t('menu.help'), act: 'menu-help', fn: () => openHelp(ctx) }),
+      row(ctx, { ic: 'gear', label: t('menu.settings'), desc: t('mx.menu.settingsD'), act: 'menu-settings', fn: () => openSettings(ctx, api) }),
+      row(ctx, { ic: 'info', label: t('menu.help'), desc: t('mx.menu.helpD'), act: 'menu-help', fn: () => openHelp(ctx) }),
       // until W1.3b's World sheet carries the Letters (8.1 slot 5), they stay reachable from here
       !worldSlot && ctx.letters ? row(ctx, { ic: 'book', label: t('menu.letters'), act: 'menu-letters', fn: () => openLetters(ctx, ctx.letters) }) : null,
-      row(ctx, { ic: 'back', label: t('menu.quit'), act: 'menu-quit-to-title', fn: () => ctx.quit() }));
+      row(ctx, { ic: 'back', label: t('menu.quit'), desc: t('mx.menu.quitD'), act: 'menu-quit-to-title', fn: () => ctx.quit() }));
+    const S = ctx.s;
+    if (S) el.append(heroCard({ ic: 'castle', title: S.name || t('menu.title'), sub: t('mx.menu.when', { day: dayOf(S.tick) + 1, season: SEASON_NAMES[seasonOf(S.tick)], year: yearOf(S.tick) + 1 }), chips: [pill(t('mx.menu.people', { n: S.col.filter((c) => c && !(c.hp && c.hp.dead)).length }), 'brass'), last ? pill(t('menu.savedAt', { time: clock(last) }), 'good') : pill(t('mx.menu.notSaved'), 'warn')] }));
     el.append(store, app);
   }, { help: t('menu.title') });
 }

@@ -56,6 +56,7 @@ import { canSwim } from '../systems/pathing.js';
 import { weatherV2, surgeOn, surgeEnd, skyOpen } from './weather.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { powerShare } from './power.js';
+import { installMist } from './mist.js';
 
 export const FLOW = Object.freeze({ water: 4, ember: 16, perStep: 2048, maxActive: 4096, idle: 8, maxQueue: 65536, alertDepth: 4 });
 
@@ -119,6 +120,17 @@ export function storedWater(s, b) {
   let n = 0;
   for (const i of footprint(s, b)) { const v = fl[i]; if (!(v & FL.EMBER)) n += v & FL.DEPTH; }
   return n;
+}
+/**
+ * TRACK WATER (mist.js, render/waterfx.js): water at voxel i is falling now: it sits in a hole (no floor: AIR or a stair
+ * down, not under a built floor or an aqueduct span) and the voxel below it is open to fluid. Read-only.
+ */
+export function fallsAt(s, i) {
+  const fl = s.L.fluid;
+  if (!fl || i < PLANE || i >= N) return false;
+  const v = fl[i];
+  if (!(v & FL.DEPTH) || (v & FL.EMBER) || !HOLE_T[s.L.terrain[i]] || !holeAt(s, i)) return false;
+  return !fluidBlocked(s, i - PLANE);
 }
 /** A voxel at zS-1 under surface water: the river breach source. */
 const surfSource = (s, i) => D > 1 && ((i / PLANE) | 0) === zS - 1 && SURF_T[s.L.terrain[i + PLANE]] === 1;
@@ -478,6 +490,7 @@ export function installFluids(footprintOf) {
   if (!BUS.built.some((f) => f.screwHook)) { const f = (s) => markScrewDirty(s); f.screwHook = 1; BUS.built.push(f); }
   if (!BUS.removed.some((f) => f.screwHook)) { const f = (s) => markScrewDirty(s); f.screwHook = 1; BUS.removed.push(f); }
   if (!unWrite) unWrite = onTileWrite(onWrite);
+  installMist();   // TRACK WATER: the mist field (mist.js), slot 'mechanisms' after the fluid step
   const tiles = (s, b) => (footprintOf ? footprintOf(s, b) : []);
   if (!BUS.built.some((f) => f.fluidHook)) { const f = (s, b) => { if (s.L.fluid && D > 1) activateBuilding(s, b, tiles(s, b)); }; f.fluidHook = 1; BUS.built.push(f); }
   if (!BUS.removed.some((f) => f.fluidHook)) { const f = (s, b) => { if (s.L.fluid && D > 1) activateBuilding(s, b, tiles(s, b)); }; f.fluidHook = 1; BUS.removed.push(f); }

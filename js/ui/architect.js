@@ -13,6 +13,7 @@ import { costText } from '../game/tools/place.js';
 import { stampDefs } from '../game/tools/stamp.js';
 import { lockedWhy as researchLocked, hasTech } from '../game/colony/research.js';
 import { defThumb } from './thumbs.js';
+import { heroCard, pill } from './widgets.js';
 import { t, list, t as $t } from './strings.js';
 
 import { STAGE } from './stage.js';
@@ -101,17 +102,20 @@ export function buildPanel(el, ctx, state) {
   const strip = h('div.ec-strip.ec-bstrip', { role: 'tablist', 'aria-label': t('build.tabs') });
   const grid = h('div.ec-grid.ec-bgrid.ec-bgrid2', { role: 'tabpanel' });
   const show = (id, keepLater = false) => {
-    if (!keepLater && state.tab !== id) state.later = false;
+    if (!keepLater && state.tab !== id) { state.later = false; state.info = null; }
     state.tab = id;
     for (const b of strip.children) { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
     while (grid.firstChild) grid.removeChild(grid.firstChild);
     const tb = BUILD_TABS.find((x) => x.id === id);
     if (tb && tb.help && firstVisit('build.' + id)) grid.append(h('p.ec-note.ec-span.ec-help-line', { text: tb.help }));
     let shut = [];
+    const info = (d) => { state.info = d.id; show(id, true); const pn = grid.closest('.ec-panel'); if (pn) pn.scrollTop = 0; };
+    const sel = state.info ? structDef(state.info) : null;
+    if (sel && id !== 'rooms' && tabDefs(id).includes(sel)) grid.append(infoCard(ctx, sel, () => { state.info = null; show(id, true); }));
     if (id === 'rooms') shut = roomCards(grid, ctx);
     else {
       // cards the hold can place first; the locked ones collapse into "More later (N)"
-      for (const d of tabDefs(id)) { if (lockedWhy(ctx.s, d)) shut.push(() => defCard(ctx, d)); else grid.append(defCard(ctx, d)); }
+      for (const d of tabDefs(id)) { if (lockedWhy(ctx.s, d)) shut.push(() => defCard(ctx, d, info)); else grid.append(defCard(ctx, d, info)); }
     }
     if (shut.length) laterRow(grid, ctx, state, shut, () => show(id, true));
     if (!grid.children.length) grid.append(h('p.ec-note', { text: t('build.empty') }));
@@ -167,14 +171,32 @@ export function buildCard(label, o) {
   const b = h('button.ec-card.ec-bc' + (o.locked ? '.locked' : ''), { type: 'button', 'data-act': o.act, 'aria-disabled': o.locked ? 'true' : null,
     'aria-label': `${label}. ${line}`, 'data-why': o.locked || null },
   art, h('span.ec-bc-t', null, h('span.ec-card-n', { text: label }), h('span.' + (o.locked ? 'ec-card-why' : 'ec-card-sub'), { text: line || ' ' })));
-  const say = () => o.toast && o.toast([label, o.text].filter(Boolean).join(': ') + (line ? ` (${line})` : ''));
+  const say = o.info || (() => o.toast && o.toast([label, o.text].filter(Boolean).join(': ') + (line ? ` (${line})` : '')));
   onTap(b, () => (o.locked ? o.toast && o.toast(`${label}: ${o.locked}`) : o.onPick && o.onPick()), { longpress: say });
   return b;
 }
 
-function defCard(ctx, d) {
+function defCard(ctx, d, info = null) {
   return buildCard(d.name, { thumb: defThumb(d, 32), ic: defIcon(d), cost: costText(d), locked: lockedWhy(ctx.s, d), badge: tierBadge(d), act: 'build-' + d.id, text: d.text, toast: ctx.toast,
-    onPick: () => ctx.startTool({ kind: 'place', def: d.id }) });
+    info: info ? () => info(d) : null, onPick: () => ctx.startTool({ kind: 'place', def: d.id }) });
+}
+/** The card held down (v0.7.0 menus): its art, what it does, cost, work, size, beauty and why it is locked, with Place and Close. */
+function infoCard(ctx, d, close) {
+  const locked = lockedWhy(ctx.s, d);
+  const chips = [];
+  for (const [k, n] of Object.entries(d.cost || {})) { const it = def('item', k.split(':')[0]); chips.push(pill(`${it ? it.name : k} ${n}`, 'brass')); }
+  if (d.work) chips.push(pill(t('mx.bi.work', { n: d.work }), '', 'hammer'));
+  if (d.size) chips.push(pill(`${d.size[0]} x ${d.size[1]}`, '', 'region'));
+  if (d.beauty) chips.push(pill(t('mx.bi.beauty', { n: d.beauty }), 'good', 'nova'));
+  if (d.comfort) chips.push(pill(t('mx.bi.comfort', { n: d.comfort }), 'good'));
+  const tb = tierBadge(d);
+  if (tb) chips.push(pill(tb, 'warn', 'crown'));
+  if (locked) chips.push(pill(locked, 'bad', 'lock'));
+  const x = h('button.ec-act', { type: 'button', 'data-act': 'build-info-close', text: t('mx.bi.close') });
+  onTap(x, close);
+  const go = h('button.ec-act.primary', { type: 'button', 'data-act': 'build-info-place', text: t('mx.bi.place'), disabled: locked ? true : null });
+  onTap(go, () => { if (!locked) ctx.startTool({ kind: 'place', def: d.id }); });
+  return h('div.ec-span.ec-binfo', { role: 'region', 'aria-label': d.name }, heroCard({ art: defThumb(d, 52), ic: defIcon(d), title: d.name, sub: locked ? t('mx.bi.lockedSub') : t('mx.bi.readySub'), chips, text: d.text || null }), h('div.ec-peek-acts', null, x, go));
 }
 
 /** The Rooms tab: the stamps (open ones in the grid; locked ones returned for "More later") and the copied rooms. */

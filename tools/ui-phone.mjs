@@ -2249,12 +2249,22 @@ async function runCoach(vp) {
   // v0.6.2: the one-card Hearth deck ("The Hearth is gone") follows the city deck; close it, then a reload shows none
   const hd = await deckNow(), hearthCard = !!(hd && /Hearth is gone/.test(hd.t));
   if (hearthCard) { await dp.screenshot({ path: join(OUT, `coach-${vp.name}-hearthdeck.png`) }); await tap(dp, '[data-act=deck-ok]'); await toGame(); await dp.waitForTimeout(1500); }
+  // v0.7.0: the three-card set (new peoples, wares, falls and mist) follows the Hearth card; page through it, then a reload shows none
+  const v7 = [];
+  for (let k = 0; k < 4; k++) {
+    const d = await deckNow();
+    if (!d) break;
+    v7.push(d.t);
+    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v070deck.png`) });
+    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
+  }
+  if (v7.length) { await toGame(); await dp.waitForTimeout(1500); }
   const deck3 = !!(await deckNow());
   await dctx.close();
   const cmax = city.length ? Math.max(...city.map((c) => c.share)) : 1;
-  flow('C6', 'the city What is new deck: 5 cards, each <= 20 % of the height, once; then the Hearth card', in2 && in3 && hearthCard && city.length === 5 && (!portrait || cmax <= 0.2) && ['arrivals', 'bigger', 'circles', 'types', 'districts'].every((x) => crec.includes(x)) && !deck3,
+  flow('C6', 'the city What is new deck: 5 cards, each <= 20 % of the height, once; then the Hearth card and the v0.7.0 set', in2 && in3 && hearthCard && v7.length === 3 && city.length === 5 && (!portrait || cmax <= 0.2) && ['arrivals', 'bigger', 'circles', 'types', 'districts'].every((x) => crec.includes(x)) && !deck3,
     `${city.map((c) => `"${c.t}" ${c.h} pt`).join(' > ') || 'no city deck'}; max ${(cmax * 100).toFixed(1)} % of ${vp.height} pt; recorded ${crec.join(', ')}; after a reload ${deck3 ? 'shown again' : 'none'}`);
-  flow('C5', 'the What is new deck on an older hold, once', in1 && in2 && deck && seenCards.length >= 1 && seenCards.length <= 3 && drec.includes('menus') && !deck2 && Array.isArray(newDeck) && newDeck.length === 9,
+  flow('C5', 'the What is new deck on an older hold, once', in1 && in2 && deck && seenCards.length >= 1 && seenCards.length <= 3 && drec.includes('menus') && !deck2 && Array.isArray(newDeck) && newDeck.length === 12,
     `fixture day-120 hold${in1 ? '' : ' (not continued)'}: ${deck ? `"${deck.n}": ${seenCards.join(' > ')}` : 'no deck'}; recorded ${drec.join(', ')}; after a reload ${deck2 ? 'shown again' : 'none'}; new hold starts with ${Array.isArray(newDeck) ? newDeck.join(', ') : 'no record'} seen`);
   return done();
 }

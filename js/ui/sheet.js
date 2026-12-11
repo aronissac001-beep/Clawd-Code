@@ -19,6 +19,12 @@ import { buildingStatus } from './peek.js';
 import { openColony as colonySheet, COLONY_TABS as TABS } from './holdui.js';
 import { roomInfo } from '../game/world/rooms.js';
 import { FIX } from '../game/core/schema.js';
+import { secHead, tiles, pill, irow, heroCard, meter, empty } from './widgets.js';
+import { defThumb, itemThumb, colonistThumb } from './thumbs.js';
+import { itemSheet } from './iteminfo.js';
+import { addonLines } from '../game/work/addons.js';
+import { keyBld } from '../game/work/jobs.js';
+import { all as allDefs } from '../game/core/content.js';
 
 // ---- the sheet engine ------------------------------------------------------------------------------------
 const SEEN_KEY = 'ec2.seen.';
@@ -253,7 +259,7 @@ export function openSubjectSheet(ctx, sel, tab = null) {
     const it = s.items[sel.id];
     if (!it) return;
     const d = def('item', it.k) || { name: it.k };
-    ctx.openSheet(d.name, (el) => { el.append(h('p.ec-note', { text: tx('sheet.inThisStack', { n: it.n, v1: it.m ? ', ' + (def('material', it.m) || { name: it.m }).name : '', v2: d.text || '' }) })); }, { subject: sel });
+    ctx.openSheet(d.name, (el) => { itemSheet(el, it, tx('sheet.inThisStack', { n: it.n, v1: it.m ? ', ' + (def('material', it.m) || { name: it.m }).name : '', v2: '' }).trim()); }, { subject: sel });
     return;
   }
   const t = s.L.terrain[sel.tile];
@@ -297,15 +303,68 @@ function animalInfo(el, ctx, a, d) {
   el.append(h('p.ec-note', { text: a.tame ? 'Handlers milk, shear and feed tame animals; an overfull pen is culled.' : tx('sheet.ordersTameAFarm') }));
 }
 
+/** A count line for a recipe's inputs or outputs: "Wood 35", with the item's art. */
+function stuffChips(list) {
+  return (list || []).map((x) => {
+    const id = x.k || x.cat;
+    const d = x.k ? def('item', x.k) : null;
+    const name = d ? d.name : (def('itemCat', x.cat) || { name: x.cat || '?' }).name;
+    const art = d ? itemThumb(d, 20) : null;
+    return h('span.ec-pill', { 'data-item': id }, art || h('span', { html: icon('gear') }), h('span', { text: `${name} ${x.n || 1}` }));
+  });
+}
 function buildingInfo(el, ctx, b, d) {
-  const rows = [[tx('sheet.status'), buildingStatus(ctx.s, b)]];
-  if (b.mat) rows.push([tx('sheet.material'), (def('material', b.mat) || { name: b.mat }).name]);
-  if (d.size) rows.push([tx('sheet.size'), `${d.size[0]} x ${d.size[1]}`]);
-  if (b.hp !== undefined && d.hp) rows.push([tx('sheet.condition'), `${Math.round((b.hp / d.hp) * 100)}%`]);
-  const dl = h('div.ec-facts');
-  for (const [k, v] of rows) dl.append(h('div.ec-fact', null, h('span', { text: k }), h('b', { text: v })));
-  el.append(dl);
-  if (d.text) el.append(h('p.ec-note', { text: d.text }));
+  const s = ctx.s;
+  const status = buildingStatus(s, b);
+  const built = !(b.st === 'bp' || b.st === 'frame');
+  const mat = b.mat ? (def('material', b.mat) || { name: b.mat }).name : null;
+  const ql = (b.q | 0) >= 2 ? (allDefs('quality')[b.q | 0] || null) : null;
+  const chips = [pill(built ? (b.dcon ? tx('mx.st.down') : tx('mx.st.standing')) : b.st === 'frame' ? tx('mx.st.frame') : tx('mx.st.plan'), built ? (b.dcon ? 'warn' : 'good') : 'warn')];
+  if (d.cat) chips.push(pill(tx('mx.cat', { cat: d.cat.charAt(0).toUpperCase() + d.cat.slice(1) }), 'brass'));
+  if (ql) chips.push(pill(ql.name, ql.value >= 250 ? 'good' : ql.value < 100 ? 'bad' : ''));
+  el.append(heroCard({ art: defThumb(d, 60), ic: 'house', title: d.name, sub: `${tx('sheet.status')}: ${status}`, chips, text: d.text || null }));
+  const cond = b.hp !== undefined && d.hp ? Math.round((b.hp / d.hp) * 100) : null;
+  el.append(tiles([
+    mat ? { ic: 'stone', label: tx('sheet.material'), value: mat } : null,
+    d.size ? { ic: 'region', label: tx('sheet.size'), value: `${d.size[0]} x ${d.size[1]}` } : null,
+    cond !== null ? { ic: 'shield', label: tx('sheet.condition'), value: cond + '%', tone: cond < 40 ? 'bad' : cond < 80 ? 'warn' : 'good' } : null,
+    d.beauty ? { ic: 'nova', label: tx('mx.beauty'), value: (d.beauty > 0 ? '+' : '') + d.beauty } : null,
+    d.comfort ? { ic: 'house', label: tx('mx.comfort'), value: d.comfort } : null,
+  ]));
+  if (cond !== null && cond < 100) el.append(meter(tx('sheet.condition'), cond, { ic: 'shield', value: cond + '%', tone: cond < 40 ? 'bad' : cond < 80 ? 'warn' : 'good' }));
+  // what it does: a bench's recipes (inputs -> outputs)
+  let recs = [];
+  try { recs = d.workbench ? benchRecipes(b) : []; } catch (_) { recs = []; }
+  if (d.workbench) {
+    el.append(secHead('hammer', tx('mx.makes'), { count: recs.length, help: tx('mx.makesHelp') }));
+    if (!recs.length) el.append(empty('hammer', tx('mx.noRecipes'), tx('mx.noRecipesText')));
+    for (const r of recs.slice(0, 8)) {
+      el.append(h('div.ec-flow', { role: 'listitem' }, h('span.ec-flow-n', { text: r.name }), ...stuffChips(r.in), h('span.ec-flow-arrow', { text: '>' , 'aria-label': tx('mx.makesArrow') }), ...stuffChips(r.out)));
+    }
+    if (recs.length > 8) el.append(h('p.ec-note', { text: tx('mx.moreRecipes', { n: recs.length - 8 }) }));
+    // who works here now
+    const workers = s.col.filter((c) => c && c.job && c.job.target === keyBld(b.id) && !(c.hp && c.hp.dead));
+    el.append(secHead('pop', tx('mx.workers'), { count: workers.length }));
+    if (!workers.length) el.append(irow({ ic: 'pop', title: tx('mx.nobodyHere'), sub: tx('mx.nobodyHereText', { skill: (def('worktype', d.workbench.workType || 'craft') || { name: d.workbench.workType || 'craft' }).name }), tone: 'dim' }));
+    for (const c of workers) el.append(irow({ art: colonistThumb(c, 36, { s }) || undefined, ic: 'pop', title: c.name, sub: tx('mx.workingHere') }));
+    let ad = [];
+    try { ad = addonLines(s, b); } catch (_) { ad = []; }
+    if (ad.length) {
+      el.append(secHead('plus', tx('mx.addons'), { count: `${ad.filter((a) => a[2]).length}/${ad.length}`, help: tx('mx.addonsHelp') }));
+      for (const [name, verb, open] of ad) el.append(irow({ ic: open ? 'check' : 'plus', title: name, sub: verb || null, chips: [pill(open ? tx('mx.addonOpen') : tx('mx.addonClosed'), open ? 'good' : '')], tone: open ? '' : 'dim' }));
+    }
+  } else if (d.cost && Object.keys(d.cost).length) {
+    el.append(secHead('crate', tx('mx.builtFrom')), h('div.ec-reasons', null, ...stuffChips(Object.entries(d.cost).map(([k, n]) => ({ k: k.split(':')[0], n })))));
+  }
+  if (!built) {
+    const need = b.need || {}, got = b.got || {};
+    el.append(secHead('crate', tx('mx.materials')));
+    for (const k of Object.keys(need).sort()) {
+      const dd = def('item', k.split(':')[0]) || { name: k };
+      const have = Math.min(need[k] | 0, got[k] | 0);
+      el.append(meter(dd.name, ((have * 100) / Math.max(1, need[k] | 0)), { value: `${have}/${need[k] | 0}`, tone: have >= (need[k] | 0) ? 'good' : 'warn' }));
+    }
+  }
 }
 
 export const COLONY_TABS = TABS;

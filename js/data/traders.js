@@ -10,6 +10,7 @@
 // names, F26); trade.js sends them only from a realm source of that kind (tradersFrom) and never from the legacy
 // schedule (tradersNow).
 const P2 = 'PEOPLES2';
+const P3 = 'PEOPLES3';
 /** Civ kind -> { trader id, people, art (the caravan's walkers), cause (the letter's reason) }. */
 export const CIV_TRADER = Object.freeze({
   warren: Object.freeze({ trader: 'warren_cart', people: 'murrow', art: 'colonist.murrow', cause: 'Grain for tools: the warrens trade what their fields give for iron they cannot dig.' }),
@@ -18,6 +19,12 @@ export const CIV_TRADER = Object.freeze({
   drovers: Object.freeze({ trader: 'drover_herd', people: 'wendrel', art: 'colonist.wendrel', cause: 'The drovers pass on their seasonal road with herds, wool and felt.' }),
   wardens: Object.freeze({ trader: 'warden_barter', people: 'sylvari', art: 'colonist.sylvari', cause: 'The Rootwardens barter herbs and fibre with holds that spare the old trees.' }),
   lamps: Object.freeze({ trader: 'lamp_traders', people: 'lamplost', art: 'colonist.lamplost', cause: 'Lantern-traders come up from the caverns to the cavern mouth.' }),
+  // PEOPLES3 (gate 'PEOPLES3'; sent by name like the rows above, never in a caravan roll)
+  burrows: Object.freeze({ trader: 'burrow_sledge', people: 'quillet', art: 'colonist.quillet', cause: 'The burrows haul up what their galleries cut and trade it for food.' }),
+  roamers: Object.freeze({ trader: 'roamer_string', people: 'ostrel', art: 'colonist.ostrel', cause: 'The roamers pass with the grass and trade feathers and hides on the way.' }),
+  weirs: Object.freeze({ trader: 'weir_boat', people: 'rillkin', art: 'colonist.rillkin', cause: 'A Rillkin boat comes down the river with fish, timber and news.' }),
+  lattice: Object.freeze({ trader: 'lattice_cart', people: 'lithen', art: 'colonist.lithen', cause: 'The lattice sends cut stone and gems up from the deep in the empty season.' }),
+  eyries: Object.freeze({ trader: 'eyrie_packers', people: 'corvane', art: 'colonist.corvane', cause: 'Corvane packers come down the cliff paths with what the heights give.' }),
 });
 export const DATA = {
   trader: [
@@ -46,5 +53,16 @@ export const DATA = {
       buyPct: 140, sellPct: 60, gate: P2, text: 'Rootwardens with herbs and fibre from the old groves; they will not buy timber.' },
     { id: 'lamp_traders', name: 'Lantern-traders', tier: 'camp', sells: ['gems', 'glass', 'herbs'], buys: ['meals', 'preserved', 'fuel'],
       buyPct: 140, sellPct: 65, gate: P2, text: 'Lamplost from the caverns with cave gems and glowcap; they want food and fuel.' },
+    // ---- PEOPLES3: the caravans of the five new civ kinds (gated; see CIV_TRADER) ----
+    { id: 'burrow_sledge', name: 'Burrow sledge', tier: 'camp', sells: ['ore', 'gems', 'tools'], buys: ['rawfood', 'meals', 'cloth'],
+      buyPct: 135, sellPct: 65, gate: P3, text: 'Quillet haulers with ore, cut sandstone and small gems; they want food and cloth.' },
+    { id: 'roamer_string', name: 'Roamer string', tier: 'camp', sells: ['leather', 'fibre', 'animal', 'weapons'], buys: ['meals', 'drink', 'tools'],
+      buyPct: 135, sellPct: 60, gate: P3, text: 'Ostrel roamers with hides, plumes, bows and a beast or two; they trade for food and drink.' },
+    { id: 'weir_boat', name: 'Weir boat', tier: 'camp', river: true, sells: ['rawfood', 'preserved', 'fibre'], buys: ['tools', 'ingots', 'goods'],
+      buyPct: 130, sellPct: 65, gate: P3, text: 'A Rillkin flat boat with smoked fish, reeds and timber; they want tools and good iron.' },
+    { id: 'lattice_cart', name: 'Lattice cart', tier: 'hamlet', sells: ['gems', 'glass', 'art'], buys: ['fuel', 'cloth', 'goods'],
+      buyPct: 150, sellPct: 70, gate: P3, text: 'Lithen from the deep with cut crystal, lenses and gems; they pay for fuel and cloth.' },
+    { id: 'eyrie_packers', name: 'Eyrie packers', tier: 'camp', sells: ['herbs', 'gems', 'preserved'], buys: ['ingots', 'tools', 'meals'],
+      buyPct: 140, sellPct: 65, gate: P3, text: 'Corvane packers with cliff herbs, eggs and crag gems; they want metal and tools.' },
   ],
 };

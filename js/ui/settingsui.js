@@ -27,6 +27,8 @@ export const SETTING_GROUPS = Object.freeze([
   ['access', ['leftHanded', 'twoFingerPause']],
 ]);
 
+// t-keys: mx.setd.*
+const SET_IC = { display: 'eye', play: 'play', threats: 'shield', sound: 'sound', storage: 'export', access: 'pop' };
 /** The groups on show: Threats (C1.7) after Play when the caller fills it (o.threats). */
 const groupsOf = (o) => (o.threats ? [SETTING_GROUPS[0], SETTING_GROUPS[1], ['threats', []], ...SETTING_GROUPS.slice(2)] : SETTING_GROUPS);
 
@@ -70,9 +72,9 @@ export function settingsList(el, o) {
     el.append(strip);
   }
   for (const [g, keys] of groupsOf(o)) {
-    const head = h('h3.ec-sub.ec-setgroup', { id: 'set-' + g, 'data-group': g, text: t('settings.group.' + g) });
+    const head = h('h3.ec-sub.ec-banner.ec-setgroup', { id: 'set-' + g, 'data-group': g }, h('span.ec-banner-ic', { html: icon(SET_IC[g] || 'gear') }), h('span', { text: t('settings.group.' + g) }));
     heads[g] = head;
-    el.append(head);
+    el.append(head, h('p.ec-set-desc', { text: t('mx.setd.' + g) }));
     for (const key of keys) {
       const d = SETTINGS[key];
       if (!d) continue;

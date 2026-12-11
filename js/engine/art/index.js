@@ -33,6 +33,8 @@ import { fireCold } from '../render/kit.js';
 import { PAL, RAMP, rampOf } from './palette.js';
 import { bake, Px, NPX, pixelRim, peek } from './pixel.js';
 import { TRACK_PARTS } from './vertical.js';
+import { WARE_PARTS, WARE_TOP } from './items2.js';
+import { WATER_PARTS, WATER_TOP } from './water.js';   // WATER track: the mist fountains
 import { ART, KIT_PARTS, artMeta, tintOf, familyOf, STONE_IDS, STONE_LOOK, ORE_LOOK } from './keys.js';
 import { PARTS, TOP, WH, WHP, FLAME_AT as FLAME_AT1, flame, flameSprite, bucketOf, weatherOf } from './kit.js';
 import { PARTS2, TOP2, FLAME_AT2, SMOKE_AT2, SWAY_KEYS, swayFrame, TURN_KEYS, turnFrame } from './kit2.js';
@@ -49,7 +51,7 @@ export { markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSp
 
 const T = TILE;
 const FLAME_AT = { ...FLAME_AT1, ...FLAME_AT2 };
-const topOf = (base) => TOP[base] ?? TOP2[base] ?? 8;
+const topOf = (base) => TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? 8;
 const M = 2; // sprite margin (px) around the footprint (outlines, shadows)
 /** Terrain painters for render/terrain.js (installed by useArtKit; not tile-art hooks). */
 export const GROUND_ART = Object.freeze({ surface: paintSurfaceTile, shadowN: paintShadowN, blight: paintBlight, shimmer: paintShimmer, colour: terrainColour });
@@ -76,7 +78,7 @@ const PLACE_PARTS = {
   crop: (p, o) => stamp(p, cropSprite((o.key || 'plant.grain').slice(6), 3), 8, 13),
 };
 /** Every part drawer by name: drawer(p, o) in native px (pixel.js Px). */
-export const ALL_PARTS = Object.freeze({ ...PARTS, ...PARTS2, ...PEOPLE_PARTS, ...MARK_PARTS, ...GROUND_PARTS, ...PLACE_PARTS, ...TRACK_PARTS });
+export const ALL_PARTS = Object.freeze({ ...PARTS, ...PARTS2, ...PEOPLE_PARTS, ...MARK_PARTS, ...GROUND_PARTS, ...PLACE_PARTS, ...TRACK_PARTS, ...WARE_PARTS, ...WATER_PARTS });
 export function missingParts() { return KIT_PARTS.filter((p) => typeof ALL_PARTS[p] !== 'function'); }
 
 // ---- Tints -----------------------------------------------------------------------------------------

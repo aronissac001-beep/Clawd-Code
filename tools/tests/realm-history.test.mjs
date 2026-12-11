@@ -25,8 +25,9 @@ const BASE = new Map();
 const realmOf = (p) => { const r = buildRealm(p, { history: false }); settleHistory(r); return r; };
 
 test('G data: civ kinds, peoples, ethics and event types are well formed', () => {
-  assert.equal(CIVKINDS.length, 12);
-  assert.equal(new Set(CIVKINDS.map((k) => k.id)).size, 12);
+  assert.equal(CIVKINDS.length, 17);   // 12, then the five PEOPLES3 kinds appended (append-only: the first 12 keep their index)
+  assert.equal(new Set(CIVKINDS.map((k) => k.id)).size, 17);
+  assert.deepEqual(CIVKINDS.slice(0, 12).map((k) => k.id), ['realm', 'league', 'band', 'clans', 'pilgrims', 'warren', 'court', 'synod', 'drovers', 'wardens', 'choir', 'lamps']);
   const anc = new Set((ANCESTRIES.ancestry || []).map((a) => a.id));
   for (const p of Object.keys(HISTORY_PEOPLES)) {
     if (anc.size) assert.ok(anc.has(p), `history people ${p} is an ancestry`);

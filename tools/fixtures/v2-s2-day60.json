@@ -195,13 +195,13 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "6758b1c",
+  "commit": "1499696",
   "dirty": true,
   "date": "2026-12-11",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; moods unchanged",
   "hour": {
    "tick": 868200,
-   "hash": "2fdfb786f4ba1858",
+   "hash": "5466693dd1a3d47f",
    "moods": [
     {
      "id": 1,
@@ -327,7 +327,7 @@
   },
   "day": {
    "tick": 882000,
-   "hash": "eb202d525c9e4f58"
+   "hash": "7898a1cb2c7b3949"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

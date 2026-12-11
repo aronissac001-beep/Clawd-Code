@@ -53,6 +53,12 @@ export const CIV_VISITOR_KINDS = Object.freeze([
   { id: 'cartographer', name: 'cartographer', hall: 'library', skill: 'lore', domain: 'lore', pay: [6, 16], weight: 1, civ: ['league', 'realm'], people: null, cause: 'roads', art: null },
   { id: 'monster_hunter', name: 'monster hunter', hall: 'tavern', skill: 'melee', domain: 'arms', pay: [2, 8], weight: 2, civ: ['*'], people: null, cause: 'beast', art: null },
   { id: 'world_bard', name: 'bard of the world', hall: 'tavern', skill: 'art', domain: 'lore', pay: [6, 14], weight: 2, civ: ['*'], people: null, cause: 'tale', art: null },
+  // PEOPLES3 (append-only): one visitor each from the five new peoples' civs (only a gv 3 world founds those civs)
+  { id: 'dune_prospector', name: 'dune prospector', hall: 'tavern', skill: 'mining', domain: 'smithing', pay: [4, 10], weight: 1, civ: ['burrows'], people: ['quillet'], cause: 'roads', art: 'colonist.quillet' },
+  { id: 'wind_runner', name: 'wind-runner', hall: 'tavern', skill: 'archery', domain: 'arms', pay: [4, 10], weight: 1, civ: ['roamers'], people: ['ostrel'], cause: 'beast', art: 'colonist.ostrel' },
+  { id: 'river_pilot', name: 'river pilot', hall: 'tavern', skill: 'woodcraft', domain: 'trade', pay: [4, 12], weight: 1, civ: ['weirs'], people: ['rillkin'], cause: 'roads', art: 'colonist.rillkin' },
+  { id: 'facet_singer', name: 'facet singer', hall: 'temple', skill: 'art', domain: 'lore', pay: [6, 14], weight: 1, civ: ['lattice'], people: ['lithen'], cause: 'tale', art: 'colonist.lithen' },
+  { id: 'cliff_scout', name: 'cliff scout', hall: 'tavern', skill: 'archery', domain: 'arms', pay: [2, 8], weight: 1, civ: ['eyries'], people: ['corvane'], cause: 'beast', art: 'colonist.corvane' },
 ]);
 /** The live causes of the civ visitors (F26): id -> the line their letter adds. */
 export const VISITOR_CAUSES = Object.freeze({

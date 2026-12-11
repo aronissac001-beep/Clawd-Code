@@ -17,6 +17,193 @@
 //   - Smelting fuel is cat 'fuel' (coal, charcoal): the bloomery and blast furnace take { cat: 'fuel' }.
 //   - Components (cat 'parts': iron bands, jars, candles, millstones, carpet kits) are never eaten,
 //     worn or smelted; recipes and structure costs name them by kind.
+// ---- Wares (the ITEMS track, append only): weapons and armour in every metal, tools, decor, jewellery and crafts,
+// dishes, preserves, drinks and spirits, medicine, instruments, toys and games, books and scrolls, a trade good for each
+// people and coloured building blocks. Every row is gated on WARES (js/game/core/flags.js, js/data/schema.js GATES): many
+// sit in leaves the caravans sell (weapons, armour, tools, food, medicine, art), so opening the gate changes caravan
+// stock rolls (the legacy hashes move with it; WARES off restores them exactly). Every row draws its own 16 px art
+// (js/engine/art/items2.js, keys item.<id>). value is in tenths of a coin per unit, as above.
+const WG = 'WARES';
+const ware = (id, name, cat, stack, mass, value, more, text) => ({ id, name, cat, stack, mass, value, ...more, art: `item.${id}`, gate: WG, text });
+const WPN = ['weapon', 'unique'], RNG = ['weapon', 'ranged', 'unique'], TOOL = ['tool', 'unique'], UQ = ['unique'], UT = ['unique', 'trade'], TR = ['trade'];
+const PLACE = ['installable', 'unique'], ARTP = ['installable', 'unique', 'art', 'trade'], ARTT = ['unique', 'art', 'trade'], CMP = ['component'], MED = ['medicine'];
+const wpn = (id, name, mass, value, mat, w, text) => ware(id, name, 'weapons', 1, mass, value, { mat, tags: w.reach >= 30 ? RNG : WPN, weapon: w }, text);
+const worn = (id, name, cat, mass, value, mat, slot, wear, text, mods) => ware(id, name, cat, 1, mass, value, { ...(mat ? { mat } : {}), slot, wear, tags: UQ, ...(mods ? { mods } : {}) }, text);
+const tool = (id, name, mass, value, key, pct, text) => ware(id, name, 'tools', 1, mass, value, { mat: 'metal', tags: TOOL, mods: [{ key, op: 'pct', value: pct }] }, text);
+const dish = (id, name, cat, stack, value, shelfD, kind, nutr, joy, text) => ware(id, name, cat, stack, 1, value, { shelfD, food: joy ? { kind, nutr, joy } : { kind, nutr } }, text);
+const salve = (id, name, value, shelfD, med, text) => ware(id, name, 'medicine', 25, 1, value, { ...(shelfD ? { shelfD } : {}), tags: MED, med }, text);
+export const WARE_ITEMS = Object.freeze([
+  // Weapons: forged in any metal (the ingots' material), quality by the smith; wood for the staff, the bow and the club
+  wpn('shortsword', 'Short sword', 2, 380, 'metal', { dmg: 10, speed: 115, reach: 10 }, 'A short, quick blade: the first sword most smiths learn.'),
+  wpn('greatsword', 'Greatsword', 5, 1150, 'metal', { dmg: 16, speed: 70, reach: 12, mods: [{ key: 'dmg.parry', op: 'add', value: 5 }] }, 'Two hands and a long reach; slow, but each cut ends a fight.'),
+  wpn('crescentblade', 'Crescent blade', 2, 560, 'metal', { dmg: 11, speed: 110, reach: 10 }, 'A curved single edge that draws as it cuts.'),
+  wpn('handaxe', 'Hand axe', 1, 180, 'metal', { dmg: 8, speed: 120, reach: 10 }, 'Small enough for the belt; good for wood or a fight.'),
+  wpn('beardedaxe', 'Bearded axe', 3, 640, 'metal', { dmg: 13, speed: 85, reach: 10, mods: [{ key: 'dmg.shield', op: 'pct', value: 40 }] }, 'Its long lower edge hooks a shield away.'),
+  wpn('mace', 'Mace', 3, 520, 'metal', { dmg: 12, speed: 90, reach: 10, mods: [{ key: 'dmg.armour', op: 'pct', value: 15 }] }, 'A flanged head that dents what it cannot cut.'),
+  wpn('flail', 'Flail', 3, 600, 'metal', { dmg: 13, speed: 85, reach: 12 }, 'A spiked weight on a chain: it swings round a raised shield.'),
+  wpn('warhammer', 'Warhammer', 4, 760, 'metal', { dmg: 15, speed: 75, reach: 10, mods: [{ key: 'dmg.armourBreak', op: 'flag', value: true }] }, 'A narrow face and a spike behind: made for plate.'),
+  wpn('pike', 'Pike', 5, 540, 'metal', { dmg: 11, speed: 80, reach: 20 }, 'A long shaft and a small head: keeps foes two steps away.'),
+  wpn('barbedspear', 'Barbed spear', 3, 330, 'metal', { dmg: 10, speed: 95, reach: 15, mods: [{ key: 'dmg.beast', op: 'pct', value: 60 }] }, 'Hooked barbs that hold a beast on the shaft.'),
+  wpn('javelin', 'Javelin', 2, 240, 'metal', { dmg: 8, speed: 100, reach: 40 }, 'A light throwing spear: four tiles, then it is a short spear.'),
+  wpn('spikedclub', 'Spiked club', 3, 160, 'wood', { dmg: 9, speed: 95, reach: 10 }, 'A heavy club studded with nails.'),
+  wpn('quarterstaff', 'Quarterstaff', 2, 110, 'wood', { dmg: 6, speed: 115, reach: 15 }, 'A shod staff: walking stick by day, guard by night.'),
+  wpn('hornbow', 'Recurve bow', 2, 760, 'wood', { dmg: 11, speed: 90, reach: 100, mods: [{ key: 'dmg.pierce', op: 'flag', value: true }] }, 'Wood, sinew and glue bent back on itself: it shoots far and hard.'),
+  wpn('sling', 'Sling', 1, 60, 'hide', { dmg: 5, speed: 110, reach: 60 }, 'A strap and a stone: any herder can make one.'),
+  // Armour and shields
+  worn('mailcoif', 'Mail coif', 'armour', 2, 520, 'metal', 'head', { armour: 14, insul: 1 }, 'A hood of rings over a padded cap.'),
+  worn('greathelm', 'Great helm', 'armour', 4, 1300, 'metal', 'head', { armour: 26, insul: 0 }, 'A closed helm with eye slits: hard to see out of, harder to hurt.'),
+  worn('bonehelm', 'Bone helm', 'armour', 2, 240, null, 'head', { armour: 10, insul: 1 }, 'Boiled bone plates sewn to a leather cap.'),
+  worn('paddedcoif', 'Padded coif', 'armour', 1, 140, 'cloth', 'head', { armour: 6, insul: 3 }, 'Quilted cloth: worn under a helm, or alone.'),
+  worn('gauntlets', 'Gauntlets', 'armour', 2, 560, 'metal', 'hands', { armour: 12, insul: 1 }, 'Plated gloves. A hand in them cannot hold a shield too.'),
+  worn('greaves', 'Greaves', 'armour', 3, 640, 'metal', 'feet', { armour: 14, insul: 1 }, 'Shaped plates that guard the shins over boots.'),
+  worn('breastplate', 'Breastplate', 'armour', 7, 1500, 'metal', 'body', { armour: 22, insul: 0 }, 'A curved plate for the chest and back, buckled at the side.'),
+  worn('scalecoat', 'Scale coat', 'armour', 9, 1700, 'metal', 'outer', { armour: 26, insul: 2 }, 'Small plates laced in rows like a fish: it flexes as you move.', [{ key: 'move.speed', op: 'pct', value: -5 }]),
+  worn('plateharness', 'Plate harness', 'armour', 14, 3200, 'metal', 'outer', { armour: 34, insul: 0 }, 'A full harness of fitted plate: the finest a hold\'s smiths can make.', [{ key: 'move.speed', op: 'pct', value: -10 }]),
+  worn('studdedjerkin', 'Studded jerkin', 'armour', 5, 780, 'hide', 'body', { armour: 14, insul: 4 }, 'Leather set with metal studs.'),
+  worn('buckler', 'Buckler', 'armour', 2, 300, 'metal', 'hands', { armour: 12, insul: 0 }, 'A fist-sized round shield, quick to bring up.'),
+  worn('kiteshield', 'Kite shield', 'armour', 6, 620, 'wood', 'hands', { armour: 18, insul: 0 }, 'Long and pointed: it covers the leg as well.'),
+  worn('hideshield', 'Hide shield', 'armour', 3, 200, 'hide', 'hands', { armour: 12, insul: 0 }, 'Rawhide stretched on a wicker frame.'),
+  // Apparel
+  worn('gloves', 'Gloves', 'apparel', 1, 120, ['cloth', 'hide'], 'hands', { armour: 1, insul: 3 }, 'Warm hands keep working in the cold.'),
+  worn('furmittens', 'Fur mittens', 'apparel', 1, 180, 'hide', 'hands', { armour: 1, insul: 6 }, 'Fur inside and out: no frostbitten fingers.'),
+  worn('shoes', 'Shoes', 'apparel', 1, 140, ['cloth', 'hide'], 'feet', { armour: 1, insul: 2 }, 'Light shoes for the hall and the workshop.'),
+  worn('furboots', 'Fur boots', 'apparel', 3, 300, 'hide', 'feet', { armour: 3, insul: 8 }, 'Tall boots lined with fur, for deep snow.'),
+  worn('dress', 'Long dress', 'apparel', 2, 380, 'cloth', 'body', { armour: 1, insul: 5 }, 'A fitted dress to the ankle: everyday wear, finer when dyed.'),
+  worn('vest', 'Vest', 'apparel', 1, 160, ['cloth', 'hide'], 'body', { armour: 2, insul: 3 }, 'A sleeveless vest: cool in Highsun.'),
+  worn('apron', 'Work apron', 'apparel', 2, 180, 'hide', 'body', { armour: 4, insul: 2 }, 'A heavy leather apron against sparks and spills.'),
+  worn('hat', 'Broad hat', 'apparel', 1, 130, ['cloth', 'hide'], 'head', { armour: 1, insul: 2 }, 'A wide brim for sun and rain.'),
+  worn('woolcap', 'Wool cap', 'apparel', 1, 110, 'cloth', 'head', { armour: 1, insul: 4 }, 'A knitted cap pulled over the ears.'),
+  worn('shawl', 'Shawl', 'apparel', 1, 260, 'cloth', 'outer', { armour: 1, insul: 6 }, 'A wide wrap of soft cloth.'),
+  worn('furcoat', 'Fur coat', 'apparel', 5, 760, 'hide', 'outer', { armour: 3, insul: 16 }, 'A long coat of pelts: Deepcold\'s best answer after the mantle.'),
+  // Tools (carried for the work they name; traded at their value)
+  tool('shovel', 'Shovel', 3, 140, 'work.haul', 10, 'Moves soil, snow and ash.'),
+  tool('handsaw', 'Handsaw', 2, 170, 'work.craft', 15, 'A toothed blade for the carpenter.'),
+  tool('chisels', 'Chisel set', 1, 160, 'work.art', 15, 'Fine chisels for carvers and sculptors.'),
+  tool('hoe', 'Hoe', 2, 120, 'work.grow', 15, 'Breaks soil and pulls weeds.'),
+  tool('fishingrod', 'Fishing rod', 1, 90, 'work.cook', 10, 'Line, hook and a long rod: fish for the pot.'),
+  tool('shears', 'Shears', 1, 130, 'work.animals', 20, 'Spring blades for shearing and trimming.'),
+  tool('pestle', 'Mortar and pestle', 2, 150, 'work.care', 15, 'Herbs ground fine for the healer.'),
+  tool('cookpot', 'Cooking pot', 3, 150, 'work.cook', 15, 'A heavy pot with a lid and a bail handle.'),
+  tool('plumbline', 'Plumb and level', 1, 140, 'work.build', 10, 'Keeps walls straight and floors flat.'),
+  tool('bellows', 'Hand bellows', 2, 160, 'work.smith', 10, 'Leather and boards that make a fire roar.'),
+  tool('skinknife', 'Skinning knife', 1, 110, 'work.animals', 15, 'A short curved blade for the butcher and the hunter.'),
+  tool('quillset', 'Quill set', 1, 120, 'work.lore', 15, 'Cut quills, a knife and an inkhorn.'),
+  tool('spindle', 'Drop spindle', 1, 70, 'work.tailor', 10, 'A weighted stick that twists fibre into thread.'),
+  // Decor, placed: fountain, display case, rug, gaming table; art: bust, obelisk
+  ware('fountain', 'Fountain', 'furniture', 1, 120, 2400, { mat: 'stone', tags: PLACE }, 'A carved basin with a spout: the sound of water in a hall.'),
+  ware('displaycase', 'Display case', 'furniture', 1, 30, 900, { mat: 'wood', tags: PLACE }, 'Glass panes in a wooden frame: a hall shows off its finest work.'),
+  ware('rug', 'Woven rug', 'furniture', 1, 6, 520, { mat: 'cloth', tags: PLACE }, 'A patterned rug: warm underfoot and fine to look at.'),
+  ware('gamingtable', 'Gaming table', 'furniture', 1, 30, 820, { mat: ['wood', 'stone'], tags: PLACE }, 'A table with a board inlaid in its top: friends gather round it.'),
+  ware('bust', 'Bust', 'art', 1, 20, 1300, { mat: ['stone', 'metal'], tags: ARTP }, 'A head and shoulders of a remembered colonist.'),
+  ware('obelisk', 'Obelisk', 'art', 1, 80, 2100, { mat: 'stone', tags: ARTP }, 'A tall carved needle of stone, engraved with the hold\'s years.'),
+  // Art for traders and halls
+  ware('painting', 'Painting', 'art', 1, 2, 1100, { tags: ARTT }, 'Pigment on stretched linen: a scene of the hold.'),
+  ware('carvedpanel', 'Carved panel', 'art', 1, 6, 700, { mat: 'wood', tags: ARTT }, 'A wooden panel cut deep with leaves and beasts.'),
+  ware('mosaic', 'Mosaic', 'art', 1, 15, 1600, { tags: ARTT }, 'Glass and coloured stone set in mortar.'),
+  // Jewellery (worn as trinkets) and small crafts of gems, bone, shell and glass
+  ware('brooch', 'Brooch', 'art', 1, 0, 700, { mat: 'metal', slot: 'trinket', tags: ARTT }, 'A cloak pin set with a stone.'),
+  ware('bracelet', 'Bracelet', 'art', 1, 0, 800, { mat: 'metal', slot: 'trinket', tags: ARTT }, 'A twisted band for the wrist.'),
+  ware('earrings', 'Earrings', 'art', 1, 0, 600, { mat: 'metal', slot: 'trinket', tags: ARTT }, 'A pair of hoops with drops of cut gem.'),
+  ware('pendant', 'Pendant', 'art', 1, 0, 1400, { mat: 'metal', slot: 'trinket', tags: ARTT }, 'A cut gem hung on a fine chain.'),
+  ware('crown', 'Crown', 'art', 1, 2, 5200, { mat: 'metal', slot: 'trinket', tags: ARTT }, 'A band of metal set with gems: a ruler\'s sign, or a trader\'s fortune.'),
+  ware('gemcharm', 'Gem charm', 'art', 1, 0, 500, { mat: 'gem', slot: 'trinket', tags: ARTT }, 'A polished stone on a cord, carried for luck.'),
+  ware('bonering', 'Bone ring', 'art', 1, 0, 120, { slot: 'trinket', tags: ARTT }, 'A ring turned from a knuckle of bone.'),
+  ware('shellbracelet', 'Shell bracelet', 'art', 1, 0, 220, { slot: 'trinket', tags: ARTT }, 'Shell discs strung on gut.'),
+  ware('glassfigurine', 'Glass figurine', 'art', 1, 1, 380, { tags: ARTT }, 'A small beast drawn out of hot glass.'),
+  ware('bonebeads', 'Bone beads', 'goods', 25, 0, 25, { tags: TR }, 'Strings of carved bone beads: small change for traders.'),
+  ware('glassbeads', 'Glass beads', 'goods', 25, 0, 40, { tags: TR }, 'Bright beads wound on a wire: every people buys them.'),
+  ware('bonecomb', 'Bone comb', 'goods', 10, 0, 45, { tags: TR }, 'A fine-toothed comb with a carved back.'),
+  ware('inlaybox', 'Inlaid box', 'goods', 1, 2, 520, { tags: UT }, 'A small wooden box inlaid with shell and bone.'),
+  ware('cutglassbowl', 'Cut-glass bowl', 'goods', 1, 2, 460, { tags: UT }, 'A heavy bowl with facets that throw the light.'),
+  // Dishes (meals), preserves and cured food
+  dish('porridge', 'Porridge', 'meals', 10, 18, 3, 'meal', 14, 0, 'Grain boiled in milk: plain, warm and filling.'),
+  dish('stew', 'Hearty stew', 'meals', 10, 55, 4, 'meal', 24, 2, 'Meat, roots and greens slow-cooked in one pot.'),
+  dish('meatpie', 'Meat pie', 'meals', 10, 60, 6, 'meal', 24, 3, 'Meat in a pastry case: it keeps a little longer than a plate.'),
+  dish('fishpie', 'Fish pie', 'meals', 10, 58, 5, 'meal', 23, 3, 'Fish and greens under a crust.'),
+  dish('rootroast', 'Root roast', 'meals', 10, 34, 4, 'meal', 18, 1, 'Roots roasted in their skins with a little fat.'),
+  dish('mushbroth', 'Mushroom broth', 'meals', 10, 30, 3, 'meal', 16, 1, 'Cave mushrooms and roots in a dark broth.'),
+  dish('appletart', 'Apple tart', 'meals', 10, 48, 8, 'meal', 14, 5, 'Apples and honey on a sweet crust.'),
+  dish('berrytart', 'Berry tart', 'meals', 10, 46, 6, 'meal', 14, 5, 'Berries baked until they burst.'),
+  dish('flatbread', 'Flatbread', 'meals', 20, 14, 10, 'meal', 10, 0, 'Unleavened rounds baked on a stone: they travel well.'),
+  dish('omelette', 'Omelette', 'meals', 10, 28, 2, 'meal', 16, 2, 'Eggs and herbs folded in a pan.'),
+  dish('cheeseloaf', 'Cheese loaf', 'meals', 10, 40, 8, 'meal', 18, 2, 'Bread baked round a heart of cheese.'),
+  dish('jerky', 'Jerky', 'preserved', 50, 10, 120, 'preserved', 4, 0, 'Strips of meat salted and dried hard: it keeps for a year.'),
+  dish('driedfruit', 'Dried fruit', 'preserved', 50, 8, 90, 'preserved', 3, 1, 'Apples and berries dried on racks.'),
+  dish('jam', 'Jam', 'preserved', 25, 16, 200, 'preserved', 5, 2, 'Berries boiled with honey and sealed in a jar.'),
+  dish('sausage', 'Sausage', 'preserved', 50, 12, 60, 'preserved', 5, 1, 'Minced meat, salt and fat in a casing, hung to dry.'),
+  dish('biscuit', 'Hard biscuit', 'preserved', 50, 6, 150, 'preserved', 4, 0, 'Flour and salt baked twice: dull, but it never spoils.'),
+  dish('pickledfish', 'Pickled fish', 'preserved', 50, 11, 80, 'preserved', 4, 0, 'Fish in brine and herbs, kept in a jar.'),
+  dish('smokedcheese', 'Smoked cheese', 'preserved', 25, 18, 70, 'preserved', 8, 2, 'Cheese smoked over wood chips: a dark rind and a long life.'),
+  // Drinks and spirits (cider is brewed as a wort and casked like ale; spirits come from the still)
+  ware('ciderwort', 'Cider wort', 'drink', 5, 4, 45, { shelfD: 20 }, 'Pressed apple juice: load it into a cask for 4 days.'),
+  dish('cider', 'Cider', 'drink', 25, 13, 90, 'drink', 2, 6, 'Apple cider, sharp and cold.'),
+  dish('cordial', 'Berry cordial', 'drink', 25, 10, 60, 'drink', 3, 3, 'Berries and honey boiled down and thinned: no ale in it.'),
+  dish('herbtea', 'Herb tea', 'drink', 25, 6, 30, 'drink', 1, 2, 'A hot cup of steeped herbs.'),
+  dish('mulledwine', 'Mulled wine', 'drink', 25, 24, 20, 'drink', 2, 9, 'Wine warmed with honey and herbs: a Deepcold favourite.'),
+  dish('brandy', 'Brandy', 'drink', 25, 40, 240, 'drink', 1, 10, 'Wine stilled and aged: strong and warming.'),
+  dish('grainspirit', 'Grain spirit', 'drink', 25, 32, 240, 'drink', 1, 9, 'Ale run through the still: clear and fierce.'),
+  dish('honeyspirit', 'Honey spirit', 'drink', 25, 44, 240, 'drink', 1, 10, 'Mead stilled: sweet fire.'),
+  dish('bitters', 'Herb bitters', 'drink', 25, 36, 240, 'drink', 1, 8, 'Spirit steeped with bitter herbs: a cup before a meal.'),
+  // Medicine
+  salve('splint', 'Splint', 18, 0, 70, 'Boards and wrappings that hold a broken limb straight.'),
+  salve('tincture', 'Herb tincture', 60, 120, 120, 'Herbs steeped in spirit: strong medicine in a vial.'),
+  salve('spiritwash', 'Spirit wash', 45, 200, 110, 'Clear spirit to clean a wound before it is bound.'),
+  salve('tonic', 'Herbal tonic', 35, 40, 90, 'Herbs and honey: a cup that helps the sick rally.'),
+  salve('burnsalve', 'Burn salve', 55, 60, 130, 'Fat, wax and cooling herbs for burns and scalds.'),
+  salve('suturekit', 'Suture kit', 80, 0, 160, 'Gut thread, a curved needle and a spirit wash: wounds close clean.'),
+  // Instruments (festival quality counts them: INSTRUMENT_KINDS below)
+  ware('lute', 'Lute', 'goods', 1, 3, 420, { tags: UT }, 'A round-backed lute of thin wooden staves: songs for the hall.'),
+  ware('handbells', 'Handbells', 'goods', 1, 4, 360, { tags: UT }, 'A set of tuned bells rung in turn by a ring of players.'),
+  ware('zither', 'Zither', 'goods', 1, 3, 380, { tags: UT }, 'Many strings over a flat box, plucked on a table.'),
+  ware('ocarina', 'Ocarina', 'goods', 1, 1, 80, { tags: UT }, 'A fired clay egg with finger holes: a soft, round voice.'),
+  ware('wardrum', 'War drum', 'goods', 1, 8, 300, { tags: UT }, 'A great drum on a strap: it sets the pace of a march.'),
+  ware('glasschimes', 'Glass chimes', 'goods', 1, 2, 340, { tags: UT }, 'Hanging rods of glass that ring in a draught.'),
+  // Toys and games
+  ware('spintop', 'Spinning top', 'goods', 10, 0, 30, { tags: TR }, 'A turned top and its whip cord.'),
+  ware('ragdoll', 'Rag doll', 'goods', 10, 0, 40, { tags: TR }, 'A soft doll of scraps, with button eyes.'),
+  ware('toycart', 'Toy cart', 'goods', 1, 1, 90, { tags: UT }, 'A little cart with turning wheels.'),
+  ware('puzzlebox', 'Puzzle box', 'goods', 1, 1, 240, { tags: UT }, 'A box that opens only in the right order of slides.'),
+  ware('dice', 'Bone dice', 'goods', 25, 0, 20, { tags: TR }, 'Carved cubes for games of chance.'),
+  ware('cairnboard', 'Cairns board', 'goods', 1, 2, 260, { tags: UT }, 'A board of lines and stone pieces: two players race to build their cairn.'),
+  ware('marbles', 'Glass marbles', 'goods', 25, 0, 30, { tags: TR }, 'A pouch of bright glass marbles.'),
+  ware('kite', 'Kite', 'goods', 1, 1, 70, { tags: UT }, 'Paper on a light frame, with a long tail.'),
+  ware('toysoldiers', 'Toy soldiers', 'goods', 1, 1, 280, { tags: UT }, 'A painted company of tiny cast soldiers.'),
+  ware('whistle', 'Bone whistle', 'goods', 25, 0, 15, { tags: TR }, 'A short bone whistle: every child wants one.'),
+  // Books and scrolls (the scriptorium)
+  ware('scroll', 'Scroll', 'goods', 10, 1, 120, { tags: TR }, 'A letter, a deed or a poem on a rolled sheet.'),
+  ware('almanac', 'Almanac', 'goods', 1, 2, 700, { tags: UT }, 'The seasons, the stars and the planting days for a year.'),
+  ware('herbal', 'Herbal', 'goods', 1, 2, 900, { tags: UT }, 'A book of plants drawn leaf by leaf, with what each one cures.'),
+  ware('songbook', 'Songbook', 'goods', 1, 2, 760, { tags: UT }, 'The hold\'s songs and their tunes written down.'),
+  ware('bestiary', 'Bestiary', 'goods', 1, 2, 1000, { tags: UT }, 'Beasts of the region, drawn from the hunters\' tales.'),
+  ware('atlas', 'Atlas', 'goods', 1, 3, 1400, { tags: UT }, 'Drawn charts bound in leather: the valleys and roads for days around.'),
+  ware('treatise', 'Smith\'s treatise', 'goods', 1, 2, 1200, { tags: UT }, 'A master\'s notes on fire, ore and temper.'),
+  ware('primer', 'Primer', 'goods', 1, 1, 260, { tags: UT }, 'Letters and numbers for the hold\'s children.'),
+  // A trade good for each people: made in the hold, wanted on the roads
+  ware('paintedware', 'Painted crockery', 'goods', 10, 2, 90, { tags: TR }, 'Plates painted with market scenes: Human traders buy them by the crate.'),
+  ware('grovecharm', 'Grove charm', 'goods', 10, 0, 70, { tags: TR }, 'A knot of living wood and herbs: the Thornwake hang them by their doors.'),
+  ware('gravenbar', 'Graven bar', 'goods', 10, 1, 260, { tags: TR }, 'An ingot engraved with its maker\'s mark: the Deepforge trust nothing else.'),
+  ware('firejar', 'Fire oil jar', 'goods', 10, 2, 110, { tags: TR }, 'Rendered fat and resin sealed in clay: Emberkin lamps burn it.'),
+  ware('seedbundle', 'Seed bundle', 'goods', 10, 1, 60, { tags: TR }, 'Dried fruit and grain wrapped for planting: the Murrow pay well for good stock.'),
+  ware('pearlbox', 'Shell-inlay casket', 'goods', 1, 2, 640, { tags: UT }, 'A casket faced with shell and pearl: a gift fit for the Mere court.'),
+  ware('saddlecloth', 'Felted saddlecloth', 'goods', 10, 2, 150, { tags: TR }, 'A thick saddle blanket in bright bands: the Wendrel ride on nothing else.'),
+  ware('glowlantern', 'Glowglass lantern', 'goods', 1, 2, 380, { tags: UT }, 'Green glass round a glowcap wick: the Lamplost read by it.'),
+  ware('cruciblepot', 'Crucible set', 'goods', 1, 4, 340, { tags: UT }, 'Fired clay crucibles nested in straw: Kilnfolk smelters wear them out.'),
+  ware('mourncandle', 'Mourning candles', 'goods', 25, 1, 50, { tags: TR }, 'Long grey candles for the vigil: the Greyborn light one for each of their dead.'),
+  // Building materials and coloured blocks (blocks carry a stone material and build walls and floors as any block does)
+  ware('glazegreen', 'Green glazed bricks', 'blocks', 75, 1, 14, { mat: 'stone' }, 'Bricks glazed green with copper: walls that shine after rain.'),
+  ware('glazeblue', 'Blue glazed bricks', 'blocks', 75, 1, 16, { mat: 'stone' }, 'Bricks glazed deep blue with a ground gem.'),
+  ware('glazered', 'Red glazed bricks', 'blocks', 75, 1, 13, { mat: 'stone' }, 'Bricks glazed rust red with iron.'),
+  ware('glazewhite', 'White glazed bricks', 'blocks', 75, 1, 14, { mat: 'stone' }, 'Bricks glazed milk white with tin.'),
+  ware('whiteblock', 'Whitewashed blocks', 'blocks', 75, 1, 11, { mat: 'stone' }, 'Cut stone washed with lime: bright halls.'),
+  ware('carvedblock', 'Carved blocks', 'blocks', 75, 1, 15, { mat: 'stone' }, 'Blocks cut with a running pattern for fine halls.'),
+  ware('mortar', 'Mortar', 'parts', 50, 1, 8, { tags: CMP }, 'Lime and sand worked wet: it sets fountains, mosaics and obelisks.'),
+  ware('beam', 'Timber beams', 'parts', 25, 3, 20, { mat: 'wood', tags: CMP }, 'Squared beams for frames, cases and tables.'),
+  ware('nails', 'Nails', 'parts', 75, 1, 6, { tags: CMP }, 'Forged nails, a handful at a time.'),
+  ware('pigment', 'Pigments', 'parts', 25, 1, 15, { tags: CMP }, 'Earths and dyes ground in oil: the painter\'s colours.'),
+  ware('canvas', 'Canvas', 'parts', 10, 1, 30, { tags: CMP }, 'Linen stretched and sized on a frame, ready for paint.'),
+  ware('bonesplinters', 'Polished bone', 'parts', 50, 1, 4, { tags: CMP }, 'Bone sawn and polished into blanks for carving.'),
+]);
+
 export const DATA = {
   itemCat: [
     { id: 'raw', name: 'Raw' },
@@ -355,6 +542,8 @@ export const DATA = {
       text: 'Cut brass wheels and iron pins: the works of hoists, winches, clocks and engines.' },
     { id: 'siegebolt', name: 'Siege bolts', cat: 'parts', stack: 50, mass: 1, value: 16, tags: ['component'], art: 'sword', gate: 'GEARWORK',
       text: 'Heavy iron-tipped bolts, a bundle at a time: the bolt battery looses nothing else.' },
+    // ---- Wares (append only): the rows of WARE_ITEMS above, gated on WARES ----
+    ...WARE_ITEMS,
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,
@@ -379,4 +568,6 @@ export const DATA = {
 export const STAGED = { item: [] };
 
 /** W6.2b: the instrument maker's goods (all cat 'goods', stack 1, quality-bearing); festival quality counts them. */
-export const INSTRUMENT_KINDS = Object.freeze(['reedpipes', 'handdrum', 'boneflute', 'fiddle', 'lapharp', 'brasshorn']);
+export const INSTRUMENT_KINDS = Object.freeze(['reedpipes', 'handdrum', 'boneflute', 'fiddle', 'lapharp', 'brasshorn',
+  // Wares (gated on WARES: a closed gate leaves these kinds out of every stock, so nothing counts them)
+  'lute', 'handbells', 'zither', 'ocarina', 'wardrum', 'glasschimes']);

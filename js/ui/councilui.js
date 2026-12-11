@@ -13,6 +13,7 @@
 // t-keys: council.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
+import { tiles, empty } from './widgets.js';
 import { def } from '../game/core/content.js';
 import { gateOpen } from '../data/schema.js';
 import { COMMANDS } from '../game/core/commands.js';
@@ -108,8 +109,18 @@ export function councilPane(el, ctx) {
   const s = ctx.s, box = h('div.ec-council', { 'data-pane': 'council' });
   el.append(box);
   if (!polityRec(s) || !circlesOf(s).length) {
-    box.append(h('p.ec-note', { text: t('council.none', { n: RULES.mootAdults }) }));
+    box.append(empty('banner', t('mx.cou.noneTitle'), t('council.none', { n: RULES.mootAdults })));
     if (!polityRec(s)) return;
+  }
+  {
+    let u = 0, act = 0;
+    try { const v = unrestView(s); u = v ? Math.max(0, Math.min(100, v.u | 0)) : 0; } catch (_) { u = 0; }
+    try { act = activeCircles(s).length; } catch (_) { act = 0; }
+    box.append(tiles([
+      { ic: 'banner', label: t('mx.cou.circles'), value: circlesOf(s).length, sub: t('mx.cou.meeting', { n: act }) },
+      { ic: 'book', label: t('mx.cou.petitions'), value: pendingPetitions(s).length, tone: pendingPetitions(s).length ? 'warn' : '' },
+      { ic: 'flame', label: t('mx.cou.unrest'), value: u, tone: u >= 60 ? 'bad' : u >= 30 ? 'warn' : 'good' },
+    ]));
   }
   box.append(unrestBar(s));
   const np = pendingPetitions(s).length;

@@ -19,7 +19,7 @@ import { EVENT_TYPES, EVENT_INDEX as E, EVENT_BYTES, NONE, DEATH, WAR_OUTCOME } 
 import { CIV_COUNT, GEN, historyRules, settleOf } from '../../data/realm/params.js';
 import { DATA as NAMES } from '../../data/names.js';
 import { stream, gen, ri, rf, isqrt } from './fields.js';
-import { PEOPLES, fitField, ethicOf, ethicDistance, sharedHome, civName, siteName, oathOf, siteKind, rosterOf, placeCapital, SITE_KIND_INDEX } from './civs.js';
+import { PEOPLES, PEOPLES_ALL, fitField, ethicOf, ethicDistance, sharedHome, civName, siteName, oathOf, siteKind, rosterOf, placeCapital, SITE_KIND_INDEX } from './civs.js';
 import { roadsStep } from './roads.js';
 import { initFigures, founders, yearFigures, kill, heroWeight, battleDeaths, plagueDeaths, siteRuined } from './figures.js';
 import { initBeasts, yearBeasts } from './beasts.js';
@@ -37,7 +37,7 @@ const AGGR = Object.fromEntries(CIVKINDS.map((k) => [k.id, k.aggr]));
 function context(realm, reroll) {
   const n = realm.n, N = n * n, sc = n / 64, P = realm.params, C = Math.min(G.caps.civsMax, CIV_COUNT[P.peoples] + G.caps.civsExtra);
   const fit = {};
-  for (const p of PEOPLES) fit[p] = fitField(realm, p);
+  for (const p of (realm.gv | 0) >= 3 ? PEOPLES_ALL : PEOPLES) fit[p] = fitField(realm, p);   // PEOPLES3: a gv 3 world fits every people
   const evCap = G.caps.events;
   // history v2 (CITY 2.1): a gv >= 2 world's Settlement row; null runs the v1 rules unchanged (CRC-identical records)
   const V2 = historyRules(realm) === 2 ? HISTORY_GEN2.settle[settleOf(P)] : null;

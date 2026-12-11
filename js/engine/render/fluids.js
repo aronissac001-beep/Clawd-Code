@@ -9,10 +9,14 @@
 // W5.6 (EMBERCROWN-WORLD.md 6.5 "Steam", "Ember glow"): the same loop lists the hot spots of the view, which the glow
 // layer reads in the same frame: layer.steam (plane indexes of water touching ember or magma, at most STEAM_MAX) and
 // layer.halo (magma edge tiles on a 1-in-3 lattice, at most HALO_MAX); layer.magma counts the magma tiles in view.
+// Track WATER (v0.7): layer.fx (waterfx.js) adds current streaks, wet edges and rings on the water tiles, a falling sheet on
+// every level a fall passes and a foam pool where it lands, fountain jets, the sim's mist as a haze, and splashes; it
+// honours Reduce motion (layer.calm) and Battery saver (layer.saver). Its counters (fx.falls, fx.foam, ...) are per frame.
 
 import { TILE, W, H, D, PLANE, TER } from '../../game/core/grid.js';
 import { BUS } from '../../game/core/bus.js';
 import { installGlow } from './glow.js';
+import { WaterFx, FX_HOLE_T, FX_SOLID_T } from './waterfx.js';
 
 // original palette: river slate blues and ember reds
 const WATER = ['rgba(0,0,0,0)', 'rgba(70,120,170,0.35)', 'rgba(62,110,164,0.45)', 'rgba(54,98,156,0.55)', 'rgba(40,78,138,0.68)',
@@ -26,7 +30,7 @@ const hotAt = (fl, ter, i) => ((fl[i] & 15) > 8) || ter[i] === TER.LAVA;
 
 export class FluidLayer {
   constructor() {
-    this.calm = false; this.drawn = 0;
+    this.calm = false; this.saver = false; this.drawn = 0; this.fx = new WaterFx();
     this.steam = new Int32Array(STEAM_MAX); this.nSteam = 0;
     this.halo = new Int32Array(HALO_MAX); this.nHalo = 0; this.magma = 0;
   }
@@ -37,22 +41,40 @@ export class FluidLayer {
     if (!fl || !ter || D <= 1 || z < 0 || z >= D) return 0;
     const x0 = Math.max(0, Math.floor(view.x0 / TILE)), x1 = Math.min(W - 1, Math.floor(view.x1 / TILE));
     const y0 = Math.max(0, Math.floor(view.y0 / TILE)), y1 = Math.min(H - 1, Math.floor(view.y1 / TILE));
-    const base = z * PLANE, flick = this.calm ? 0 : ((time * 2) | 0) & 1;
+    const base = z * PLANE, flick = this.calm ? 0 : ((time * 2) | 0) & 1, fx = this.fx;
+    fx.calm = this.calm; fx.saver = this.saver; fx.reset(); fx.level(z);
+    const up = z + 1 < D, occ = s.rt && s.rt.occ;
     let n = 0;
     for (let y = y0; y <= y1; y++) {
       const row = base + y * W;
       for (let x = x0; x <= x1; x++) {
-        const i = row + x, v = fl[i], d = v & 7;
-        if (!d) { if (ter[i] === TER.LAVA) this.hot(fl, ter, i, x, y); continue; }
+        const i = row + x, v = fl[i], d = v & 7, t = ter[i];
+        if (!d) {
+          if (t === TER.LAVA) this.hot(fl, ter, i, x, y);
+          else if (FX_HOLE_T[t]) { if (fx.fallCol(fl, ter, i)) fx.sheet(g, x, y, time); }
+          else if (up && !FX_SOLID_T[t] && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, x, y, time);
+          continue;
+        }
         if (v & 8) { g.fillStyle = EMBER[((x + y) & 1) ^ flick]; g.fillRect(x * TILE, y * TILE, TILE, TILE); this.hot(fl, ter, i, x, y); }
+        else if (occ && occ[i] >= 0 && fx.inFountain(s, occ[i])) { n++; continue; }   // a fountain's own basin water: waterfx draws its jets
         else {
           g.fillStyle = WATER[d]; g.fillRect(x * TILE, y * TILE, TILE, TILE);
           if (d >= 4) { g.fillStyle = RIM; g.fillRect(x * TILE + 4, y * TILE + ((x * 7 + y * 3) & 15) + 6, TILE - 8, 2); }
           if (this.nSteam < STEAM_MAX && ((x > 0 && hotAt(fl, ter, i - 1)) || (x < W - 1 && hotAt(fl, ter, i + 1)) || (y > 0 && hotAt(fl, ter, i - W)) || (y < H - 1 && hotAt(fl, ter, i + W)))) this.steam[this.nSteam++] = i - base;
+          if (FX_HOLE_T[t] && fx.fallCol(fl, ter, i)) fx.sheet(g, x, y, time);
+          else {
+            fx.flow(g, fl, ter, i, x, y, d, time);
+            if (up && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, x, y, time);
+            fx.watchItem(s, i, x, y, time);
+          }
         }
         n++;
       }
     }
+    fx.drawFountains(g, s, view, z, time);
+    fx.drawMist(g, s, view, z, time);
+    fx.watchSplashes(s, z, time);
+    fx.drawSplashes(g, time);
     this.drawn = n;
     return n;
   }
@@ -69,7 +91,7 @@ export function installFluidRender(r) {
   if (!r || r.fluidLayer) return r && r.fluidLayer;
   const layer = new FluidLayer();
   r.fluidLayer = layer;
-  const hook = (g, s, view, time) => { layer.calm = !!(r.settings && r.settings.reduceMotion); layer.draw(g, s, view, r.d3 ? r.viewZ : 0, time); };
+  const hook = (g, s, view, time) => { layer.calm = !!(r.settings && r.settings.reduceMotion); layer.saver = !!(r.settings && r.settings.batterySaver); layer.draw(g, s, view, r.d3 ? r.viewZ : 0, time); };
   BUS.draw.world.push(hook);
   const glow = installGlow(r, layer);   // W5.6: after the fluid hook, so it reads this frame's hot spots
   layer.unhook = () => { const k = BUS.draw.world.indexOf(hook); if (k >= 0) BUS.draw.world.splice(k, 1); r.fluidLayer = null; if (glow && glow.unhook) glow.unhook(); };

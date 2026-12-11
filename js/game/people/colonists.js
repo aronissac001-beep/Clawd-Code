@@ -93,12 +93,22 @@ export function grantTrait(traits, id) {
 }
 
 /**
+ * The peoples the anonymous ancestry roll draws from (a colonist generated without opts.anc): every people in play but
+ * the PEOPLES3 rows (gate 'PEOPLES3': Quillet, Ostrel, Rillkin, Lithen, Corvane), which come only by name (the band
+ * sheet, their civs' figures, visitors and joiners). So the roll, and the legacy hash of a hold that names none of
+ * them, is what it was before those rows existed.
+ */
+export function rollPeoples() { return all('ancestry').filter((a) => a.gate !== 'PEOPLES3'); }
+/** Whether a people is one of the by-name-only PEOPLES3 rows. */
+export function namedOnly(anc) { const a = def('ancestry', anc); return !!a && a.gate === 'PEOPLES3'; }
+
+/**
  * A new colonist (not yet in the colony).
  * @param {object} s
  * @param {{ anc?: string, req?: { skill: string, min: number }, name?: string, id?: number, found?: boolean }} [opts] found: a founding band (no semi-playable people)
  */
 export function generateColonist(s, opts = {}) {
-  const ancs = opts.found ? all('ancestry').filter((a) => ancOf({ anc: a.id }, 'playable') !== 'semi') : all('ancestry');
+  const ancs = opts.found ? rollPeoples().filter((a) => ancOf({ anc: a.id }, 'playable') !== 'semi') : rollPeoples();
   const anc = opts.anc || (ancs.length ? pick(s, 'main', ancs).id : 'human');
   const nt = def('names', anc) || def('names', 'human');
   const name = opts.name || (nt ? `${pick(s, 'names', nt.first)} ${pick(s, 'names', nt.family)}` : 'Wanderer');

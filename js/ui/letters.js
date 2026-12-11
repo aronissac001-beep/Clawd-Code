@@ -108,7 +108,12 @@ export function openChoice(ctx, l, hooks = {}) {
   const restore = hooks.pause ? hooks.pause(true) : null;
   ctx.openSheet(l.title || $t('letters.aLetter'), (el) => {
     el.classList.add('ec-letter');
-    el.append(h('div.ec-letter-ic', { html: icon(l.kind === 'nemesis' ? 'skull' : 'book') }), h('p.ec-letter-t', { text: l.text || '' }));
+    const ic = l.kind === 'nemesis' ? 'skull' : KIND_ICON[l.kind] && KIND_ICON[l.kind] !== 'omen' ? KIND_ICON[l.kind] : 'book';
+    const who = (l.data && (l.data.from || l.data.who || l.data.name)) || null;
+    el.append(h('div.ec-letter-from', null, h('span.ec-irow-art', { html: icon(ic) }),
+      h('span.ec-letter-from-t', null, h('b', { text: who ? $t('mx.let.from', { who }) : $t('mx.let.aChoice') }),
+        h('span', { text: l.until ? $t('mx.let.answerIn', { n: hoursLeft(s, l.until) }) : $t('mx.let.noRush') }))),
+      h('p.ec-letter-t', { text: l.text || '' }));
     const left = letterById(s, l.id);
     if (!left) { el.append(h('p.ec-note', { text: $t('letters.thisLetterHasBeen') })); return; }
     const acts = h('div.ec-choices');

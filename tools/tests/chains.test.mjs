@@ -24,7 +24,9 @@ const CHAINS = {
   papermill: [['pulp'], ['paper'], ['ink'], ['ledger']],
   saltworks: [['salt'], ['saltmeat'], ['saltfish']],
   cooper: [['stave'], ['hoop'], ['barrel']],
-  luthier: [['strings'], ['reedpipes'], ['handdrum'], ['boneflute'], ['fiddle'], ['lapharp'], ['brasshorn']],
+  luthier: [['strings'], ['reedpipes'], ['handdrum'], ['boneflute'], ['fiddle'], ['lapharp'], ['brasshorn'],
+    // Wares (gated on WARES; tools/tests/wares.test.mjs): six more instruments from the same bench
+    ['lute'], ['handbells'], ['zither'], ['ocarina'], ['wardrum'], ['glasschimes']],
 };
 const W62A_BENCHES = ['dyer', 'apiary', 'chandler', 'soapworks'], W62B_BENCHES = ['papermill', 'saltworks', 'cooper', 'luthier'];
 const W62B_ITEMS = ['pulp', 'paper', 'ink', 'ledger', 'chart', 'salt', 'saltmeat', 'saltfish', 'stave', 'hoop', 'barrel', 'strings',

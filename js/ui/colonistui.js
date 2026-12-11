@@ -11,7 +11,9 @@
 //   Log     the Chronicle lines that name the colonist, newest first
 //   Bio     ancestry, backstory, traits with their plain-language effects, attributes, age
 // Swipe the header for the next colonist.
-import { colonistThumb } from './thumbs.js';
+import { colonistThumb, itemThumb } from './thumbs.js';
+import { secHead, tiles, pill, irow, empty } from './widgets.js';
+import { qualityOf, itemValue, itemUse } from './iteminfo.js';
 import { h, onTap, icon } from './kit.js';
 import { def } from '../game/core/content.js';
 import { SKILL_IDS, ATTR_IDS, FIX } from '../game/core/schema.js';
@@ -38,9 +40,29 @@ const NEED_HINT = { food: $t('colonistui.eatsMealsOrRaw'), rest: $t('colonistui.
 const PART_NAME = { head: $t('colonistui.head'), torso: $t('colonistui.torso'), larm: $t('colonistui.leftArm'), rarm: $t('colonistui.rightArm'), lleg: $t('colonistui.leftLeg'), rleg: $t('colonistui.rightLeg') };
 const WOUND_NAME = { cut: $t('colonistui.cut'), stab: $t('colonistui.stabWound'), blunt: $t('colonistui.bruise'), burn: $t('colonistui.burn'), bite: $t('colonistui.bite'), frost: $t('colonistui.frostbite'), taint: $t('colonistui.taint'), drowning: $t('colonistui.nearDrowning') };
 
-/** Needs (10.5): one bar per need active in this build, then the top 6 thoughts with value and time left. */
+const NEED_IC = { food: 'food', rest: 'moon', joy: 'dice', warmth: 'flame', light: 'sun' };
+/** The mood in one word (the circle on the Needs tab). */
+const moodWord = (m, brk) => (brk ? $t('mx.moodBreak') : m >= 80 ? $t('mx.moodGlad') : m >= 60 ? $t('mx.moodContent') : m >= 40 ? $t('mx.moodSteady') : m >= 25 ? $t('mx.moodLow') : $t('mx.moodNearBreak'));
+/** The colonist's thoughts, strongest first: [{ id, d, val, left, stack }]. */
+function thoughtsOf(c, n = 6) {
+  return (c.thoughts || []).map(([id, left, stack]) => {
+    const d = def('thought', id) || { label: id, value: 0 };
+    const val = Math.round(thoughtValue([id, left, stack]) / FIX);
+    return { id, d, val, left, stack };
+  }).sort((a, b) => Math.abs(b.val) - Math.abs(a.val) || (a.id < b.id ? -1 : 1)).slice(0, n);
+}
+/** Needs (10.5): the mood card (a ring, its word, the top reasons), one bar per need active in this build, then the top 6 thoughts. */
 function needsTab(el, ctx, c) {
   const act = activeNeeds();
+  const mood = Math.max(0, Math.min(100, Math.round(c.mood / FIX)));
+  const th = thoughtsOf(c);
+  const col = mood < 25 ? 'var(--bad)' : mood < 45 ? 'var(--warn)' : 'var(--good)';
+  const reasons = th.slice(0, 3).map((x) => pill(`${x.d.label || x.d.name || x.id} ${x.val > 0 ? '+' : ''}${x.val}`, x.val < 0 ? 'bad' : 'good'));
+  el.append(h('div.ec-mood-card', { role: 'group', 'aria-label': $t('colonistui.mood2', { mood }) },
+    h('span.ec-mood-big', { style: { '--mp': String(mood), '--mc': col } }, h('span', { text: String(mood) })),
+    h('span.ec-mood-word', { text: `${moodWord(mood, c.breakState)}${mood < 25 && !c.breakState ? ' · ' + $t('colonistui.closeToABreak').trim() : ''}` }),
+    reasons.length ? h('span.ec-reasons', null, ...reasons) : h('span.ec-irow-s', { text: $t('colonistui.noStrongThoughtsRight') })));
+  el.append(secHead('food', $t('mx.needs'), { help: $t('mx.needsHelp') }));
   const list = h('div.ec-needs', { role: 'list' });
   for (const id of act) {
     const k = NEED_IDS.indexOf(id);
@@ -49,20 +71,14 @@ function needsTab(el, ctx, c) {
     const d = def('need', id) || { name: id };
     const tone = v < 15 ? 'bad' : v < 35 ? 'warn' : 'good';
     const row = h('button.ec-need.' + tone, { type: 'button', role: 'listitem', 'data-act': 'need-' + id, 'aria-label': `${d.name} ${v}` },
-      h('span.ec-need-n', { text: d.name }), h('span.ec-skill-bar', null, h('i', { style: { width: v + '%' } })), h('b.ec-skill-l', { text: String(v) }));
+      h('span.ec-need-n', null, h('span.ec-meter-ic', { html: icon(NEED_IC[id] || 'info') }), h('span', { text: d.name })), h('span.ec-skill-bar', null, h('i', { style: { width: v + '%' } })), h('b.ec-skill-l', { text: String(v) }));
     onTap(row, () => ctx.toast(`${d.name}: ${d.text || NEED_HINT[id] || ''}`.trim()));
     list.append(row);
   }
   if (!act.length) list.append(h('p.ec-note', { text: $t('colonistui.needsAreOffIn') }));
   el.append(list);
-  const mood = Math.round(c.mood / FIX);
-  el.append(h('h3.ec-sub', { text: $t('colonistui.mood', { mood, v1: c.breakState ? $t('colonistui.onABreak') : mood < 25 ? $t('colonistui.closeToABreak') : '' }) }));
-  const th = (c.thoughts || []).map(([id, left, stack]) => {
-    const d = def('thought', id) || { label: id, value: 0 };
-    const val = Math.round(thoughtValue([id, left, stack]) / FIX);
-    return { id, d, val, left, stack };
-  }).sort((a, b) => Math.abs(b.val) - Math.abs(a.val) || (a.id < b.id ? -1 : 1)).slice(0, 6);
-  if (!th.length) el.append(h('p.ec-note', { text: $t('colonistui.noStrongThoughtsRight') }));
+  el.append(secHead('book', $t('colonistui.mood', { mood, v1: c.breakState ? $t('colonistui.onABreak') : mood < 25 ? $t('colonistui.closeToABreak') : '' }), { count: th.length || null, help: $t('mx.thoughtsHelp') }));
+  if (!th.length) el.append(empty('sun', $t('mx.noThoughts'), $t('colonistui.noStrongThoughtsRight')));
   for (const t of th) {
     const when = t.left < 0 ? $t('colonistui.whileItLasts') : $t('colonistui.hLeft', { v1: Math.max(1, Math.ceil(t.left / TICKS_PER_HOUR)) });
     el.append(h('div.ec-thought.' + (t.val < 0 ? 'bad' : 'good'), { role: 'listitem' },
@@ -190,6 +206,15 @@ function flames(n) {
 }
 function skillsTab(el, ctx, c) {
   const off = new Set(disabledWork(c));
+  {
+    const best = bestSkill(c), bd = def('skill', best) || { name: best }, bl = c.sk[SKILL_IDS.indexOf(best)][0];
+    const keen = c.sk.filter((x) => x[2] > 0).length, total = c.sk.reduce((n, x) => n + x[0], 0);
+    el.append(tiles([
+      { ic: 'crown', label: $t('mx.bestSkill'), value: bd.name, sub: $t('mx.levelRank', { lvl: bl, rank: rankOf(bl) || $t('mx.novice') }) },
+      { ic: 'flame', label: $t('mx.passions'), value: keen, sub: $t('mx.passionsSub') },
+      { ic: 'book', label: $t('mx.perksTile'), value: (c.perks || []).length, sub: $t('mx.levelsTotal', { n: total }) },
+    ]));
+  }
   const list = h('div.ec-skills', { role: 'list' });
   SKILL_IDS.forEach((id, k) => {
     const [lvl, xp, passion] = c.sk[k];
@@ -203,14 +228,15 @@ function skillsTab(el, ctx, c) {
       flames(passion),
       h('span.ec-skill-bar', null, h('i', { style: { width: pct + '%' } })),
       h('b.ec-skill-l', { text: String(lvl) }),
-      h('span.ec-skill-x', { text: lvl >= MAX_LVL ? $t('colonistui.max') : `${Math.floor(xp / XP_FIX)}/${next}` }));
+      h('span.ec-skill-x', { text: lvl >= MAX_LVL ? $t('colonistui.max') : `${Math.floor(xp / XP_FIX)}/${next}` }),
+      h('span.ec-skill-pg', { 'aria-hidden': 'true' }, h('i', { style: { width: (lvl >= MAX_LVL ? 100 : Math.min(100, Math.round((Math.floor(xp / XP_FIX) * 100) / Math.max(1, next)))) + '%' } })));
     onTap(row, () => {
       const rank = rankOf(lvl);
       ctx.toast($t('colonistui.worksAtSpeed', { name: d.name, v1: rank ? ' (' + rank + ')' : '', v2: speedPct(lvl), v3: works.length ? ' on ' + works.join(', ') : '', v4: passion === 2 ? $t('colonistui.burningPassionLearnsFastest') : passion === 1 ? $t('colonistui.keenLearnsFaster') : '', v5: dead ? $t('colonistui.theirPastRulesThis') : '' }));
     });
     list.append(row);
   });
-  el.append(h('p.ec-note', { text: $t('colonistui.levelPassionAndXp') }), list);
+  el.append(secHead('hammer', $t('mx.skills'), { count: SKILL_IDS.length, help: $t('colonistui.levelPassionAndXp') }), list);
   perksBlock(el, ctx, c);
 }
 
@@ -235,7 +261,7 @@ const nearness = (st) => {
 };
 function perksBlock(el, ctx, c) {
   const known = (c.perks || []).map((id) => def('perk', id)).filter(Boolean);
-  el.append(h('h3.ec-sub', { text: known.length ? $t('colonistui.perks', { length: known.length }) : $t('colonistui.noPerksYet') }));
+  el.append(secHead('crown', known.length ? $t('colonistui.perks', { length: known.length }) : $t('colonistui.noPerksYet'), { help: $t('colonistui.perksAreEarnedBy') }));
   for (const p of known) el.append(h('div.ec-bio-item.ec-perk-held', null, h('b', { text: `${p.name} (${(def('skill', p.skill) || { name: p.skill }).name} ${p.lvl})` }), h('p.ec-bio-d', { text: p.text || '' })));
   let next = [];
   try { next = nextPerks(c).sort((a, b) => nearness(b) - nearness(a) || a.lvl - b.lvl).slice(0, NEXT_SHOWN); } catch (_) { next = []; }
@@ -249,24 +275,32 @@ function perksBlock(el, ctx, c) {
   el.append(h('p.ec-note', { text: $t('colonistui.perksAreEarnedBy') }));
 }
 
+const SLOT_IC = { body: 'shield', outer: 'shield', head: 'crown', feet: 'up', hands: 'hammer', trinket: 'gold', weapon: 'sword' };
 const SLOT_NAME = { body: $t('colonistui.body'), outer: $t('colonistui.outer'), head: $t('colonistui.head'), feet: $t('colonistui.feet'), hands: $t('colonistui.hands'), trinket: $t('colonistui.trinket'), weapon: $t('colonistui.weapon') };
 /** Gear (6.6): the worn slots, the outfit picker (Worker, Soldier, Any) and soldier duty. */
 function gearTab(el, ctx, c) {
   const g = c.gear || { slots: {}, outfit: null };
   const slots = g.slots || {};
-  const facts = h('div.ec-facts');
+  let worth = 0, worn = 0;
+  const rows = [];
   for (const k of Object.keys(SLOT_NAME)) {
     const v = slots[k];
     const kind = v && typeof v === 'object' ? v.k : v;
     const d = kind ? def('item', kind) : null;
-    const mat = v && typeof v === 'object' && v.m ? (def('material', v.m) || { name: v.m }).name + ' ' : '';
-    facts.append(h('div.ec-fact', null, h('span', { text: SLOT_NAME[k] }), h('b', { text: d ? `${mat}${d.name}`.replace(/^./, (x) => x.toUpperCase()) : $t('colonistui.nothing') })));
+    const m = v && typeof v === 'object' ? v.m : null, q = v && typeof v === 'object' ? v.q : 0;
+    const mat = m ? (def('material', m) || { name: m }).name + ' ' : '';
+    if (!d) { rows.push(irow({ ic: SLOT_IC[k] || 'info', title: SLOT_NAME[k], sub: $t('colonistui.nothing'), tone: 'dim' })); continue; }
+    const ql = qualityOf(q, d), val = itemValue(d, m, q, 1);
+    worth += val; worn++;
+    rows.push(irow({ art: itemThumb(d, 32, m) || undefined, ic: SLOT_IC[k] || 'info', title: `${mat}${d.name}`.replace(/^./, (x) => x.toUpperCase()), sub: `${SLOT_NAME[k]} · ${itemUse(d)}`,
+      chips: ql ? [pill(ql.name, ql.tone)] : null, right: val, rsub: $t('mx.coins') }));
   }
-  el.append(facts);
+  el.append(tiles([{ ic: 'shield', label: $t('mx.worn'), value: `${worn}/${rows.length}` }, { ic: 'gold', label: $t('mx.gearWorth'), value: worth, sub: $t('mx.coins') }, { ic: 'sword', label: $t('mx.duty'), value: c.soldier ? $t('colonistui.on') : $t('colonistui.off'), sub: $t('colonistui.soldierDuty') }]));
+  el.append(secHead('shield', $t('mx.worn'), { help: $t('colonistui.colonistsFetchTheBest') }), h('div', { role: 'list' }, ...rows));
   const outfits = all('outfit');
   const cur = g.outfit || (c.soldier ? 'soldier' : 'worker');
   if (outfits.length) {
-    el.append(h('h3.ec-sub', { text: $t('colonistui.outfit') }));
+    el.append(secHead('banner', $t('colonistui.outfit')));
     const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': $t('colonistui.outfit') });
     for (const o of outfits) {
       const b = h('button.ec-seg-b' + (cur === o.id ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': cur === o.id ? 'true' : 'false', 'data-act': 'outfit-' + o.id, text: o.name });
@@ -286,17 +320,18 @@ function socialTab(el, ctx, c) {
   const s = ctx.s;
   let rows = [];
   try { rows = strongest(s, c.id, 5); } catch (_) { rows = []; }
-  if (!rows.length) { el.append(h('p.ec-note', { text: 'No strong feelings yet. Colonists chat while they work and eat together; friends and rivals grow from that.' })); return; }
+  if (!rows.length) { el.append(empty('pop', $t('mx.noTies'), $t('mx.noTiesText'))); return; }
+  const friends = rows.filter((r) => r[1] >= 0).length;
+  el.append(tiles([{ ic: 'pop', label: $t('mx.warmTies'), value: friends, tone: friends ? 'good' : '' }, { ic: 'skull', label: $t('mx.coldTies'), value: rows.length - friends, tone: rows.length - friends ? 'bad' : '' }]),
+    secHead('pop', $t('mx.relations'), { count: rows.length, help: $t('mx.relationsHelp') }));
   for (const r of rows) {
     const [oid, op, kind] = r;   // F's strongest(): [colId, opinion, kind]
     const other = s.col.find((x) => x.id === oid) || null;
     if (!other) continue;
-    const row = h('button.ec-thought.' + (op < 0 ? 'bad' : 'good'), { type: 'button', 'data-act': 'rel' },
-      h('span.ec-thought-n', { text: other.name }), h('span.ec-thought-w', { text: kind ? REL_WORD[kind] || kind : op >= 0 ? $t('colonistui.warm') : $t('colonistui.cold') }), h('b', { text: (op > 0 ? '+' : '') + op }));
-    onTap(row, () => { ctx.select({ kind: 'colonist', id: other.id }, false, true); ctx.closeSheet(); ctx.centerOn(other.x, other.y); });
-    el.append(row);
+    el.append(irow({ act: 'rel', art: colonistThumb(other, 40, { s }) || undefined, ic: 'pop', title: other.name, sub: `${kind ? REL_WORD[kind] || kind : op >= 0 ? $t('colonistui.warm') : $t('colonistui.cold')} · ${profession(other)}`,
+      right: (op > 0 ? '+' : '') + op, tone: op < 0 ? 'bad' : 'good', fn: () => { ctx.select({ kind: 'colonist', id: other.id }, false, true); ctx.closeSheet(); ctx.centerOn(other.x, other.y); } }));
   }
-  el.append(h('p.ec-note', { text: 'Opinion from -100 to 100. Friends lift each other\'s mood; rivals fight.' }));
+
 }
 
 /** Log: the Chronicle lines that name this colonist (newest first), then their own log. */
@@ -309,16 +344,23 @@ function logTab(el, ctx, c) {
     if (hit) lines.push(e);
   }
   for (const x of (c.log || []).slice(-20).reverse()) if (lines.length < 20) lines.push([x.tick || x[0] || 0, 'log', null, null, x.text || x[1] || '']);
-  if (!lines.length) { el.append(h('p.ec-note', { text: $t('colonistui.nothingWrittenAboutYet', { first }) })); return; }
+  if (!lines.length) { el.append(empty('book', $t('mx.noLog'), $t('colonistui.nothingWrittenAboutYet', { first }))); return; }
+  el.append(secHead('book', $t('mx.annalsLines'), { count: lines.length, help: $t('mx.annalsLinesHelp') }));
   for (const e of lines) {
     const d = (Math.floor((e[0] | 0) / TICKS_PER_DAY) + 1);
     el.append(h('div.ec-log', null, h('span.ec-log-d', { text: $t('colonistui.day', { d }) }), h('span.ec-log-t', { text: e[4] || chronLine(e) })));
   }
 }
 
+const BIO_IC = {};
 function bioTab(el, ctx, c) {
+  if (!BIO_IC.x) Object.assign(BIO_IC, { x: 1, [$t('colonistui.who')]: 'pop', [$t('colonistui.attributes')]: 'sword', [$t('colonistui.personality')]: 'eye', [$t('colonistui.family')]: 'house', [$t('colonistui.story')]: 'book', [$t('colonistui.traits')]: 'nova' });
   const anc = def('ancestry', c.anc);
-  const sec = (title, ...kids) => h('section.ec-bio', null, h('h3.ec-sub', { text: title }), ...kids);
+  const sec = (title, ...kids) => h('section.ec-bio', null, secHead(BIO_IC[title] || 'book', title), ...kids);
+  let stage0 = 'adult';
+  try { stage0 = lifeStage(c); } catch (_) { stage0 = 'adult'; }
+  el.append(tiles([{ ic: 'pop', label: $t('mx.age'), value: c.age, sub: stage0 === 'child' ? $t('mx.child') : stage0 === 'adult' ? $t('mx.adult') : $t('mx.teen') },
+    { ic: 'house', label: $t('mx.people'), value: anc ? anc.name : '?' }, { ic: 'crown', label: $t('mx.calling'), value: profession(c).split(',')[0] }]));
   el.append(sec($t('colonistui.who'), h('p.ec-bio-t', { text: `${c.name}, ${c.age}. ${anc ? anc.name + '.' : ''} ${profession(c)}.` }), anc && anc.text ? h('p.ec-bio-d', { text: anc.text }) : null,
     h('p.ec-bio-d', { text: $t('colonistui.scheduleColonySchedule', { v1: SCHED_WORD[safeSched(c)] || $t('colonistui.custom') }) })));
   const at = h('div.ec-attrs');

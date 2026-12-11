@@ -54,9 +54,10 @@ const LEGACY_HASH_FN = `async (url) => {
 const U = (p) => new URL(`../${p}`, import.meta.url).href;
 const Pe = await import(U('js/engine/art/people.js')), Po = await import(U('js/engine/art/portrait.js'));
 const { PAL } = await import(U('js/engine/art/palette.js')), { DATA: ANC } = await import(U('js/data/ancestries.js'));
+const NP = Pe.ANC_IDS.length;   // 15 since PEOPLES3 (10 before)
 {
   const ids = ANC.ancestry.map((r) => r.id);
-  const okIds = Pe.ANC_IDS.length === 10 && ids.every((id) => Pe.ANC_IDS.includes(id)) && Pe.ANC_IDS.slice(0, 4).join() === 'human,sylvari,deepforge,emberkin';
+  const okIds = Pe.ANC_IDS.length === NP && ids.every((id) => Pe.ANC_IDS.includes(id)) && Pe.ANC_IDS.slice(0, 4).join() === 'human,sylvari,deepforge,emberkin';
   const seen = new Set(); let n = 0, dup = 0, legacyBad = 0;
   const oldKey = (ai, L, frame, flip, tool, prof, role, carry) => { // the pre-W4 layout
     const LO = { '': 0, miner: 1, cleric: 2, runesmith: 3 }, TO = { '': 0, pick: 1, axe: 2, hammer: 3, saw: 4, mallet: 5, hoe: 6, spear: 7 };
@@ -70,8 +71,8 @@ const { PAL } = await import(U('js/engine/art/palette.js')), { DATA: ANC } = awa
     const ai = Pe.ANC_IDS.indexOf(anc);
     if (ai < 4 && f < 8 && !cold && k !== oldKey(ai, look, f, flip, f === 3 ? 'pick' : '', '', role, 0)) legacyBad++;
   }
-  add('rig data-driven: 10 peoples from the data, the 4 old ones first', okIds, Pe.ANC_IDS.join(', '));
-  add('sprite keys distinct (10 peoples x 4 looks x 12 frames x flip x cold x 6 roles)', dup === 0 && n === 10 * 4 * 12 * 2 * 2 * 6, `${seen.size}/${n} distinct, ${dup} clashes`);
+  add(`rig data-driven: ${NP} peoples from the data, the 4 old ones first`, okIds, Pe.ANC_IDS.join(', '));
+  add(`sprite keys distinct (${NP} peoples x 4 looks x 12 frames x flip x cold x 6 roles)`, dup === 0 && n === NP * 4 * 12 * 2 * 2 * 6, `${seen.size}/${n} distinct, ${dup} clashes`);
   add('old peoples keep their pre-W4 keys (frames 0-7)', legacyBad === 0, `${legacyBad} changed`);
   add('every people has a rig and a colonist art key', Pe.ANC_IDS.every((a) => Pe.rigOf(a).h >= 10), Pe.ANC_IDS.map((a) => `${a} ${Pe.rigOf(a).h}px ${Pe.rigOf(a).head}`).join(', '));
   const pal = new Set(Object.values(PAL)); let bad = 0, cnt = 0, moodSame = 0, ageSame = 0, injSame = 0;
@@ -86,7 +87,7 @@ const { PAL } = await import(U('js/engine/art/palette.js')), { DATA: ANC } = awa
     if (new Set(inj).size !== 4) injSame++;
     for (let m = 0; m < 4; m++) for (let a = 0; a < 3; a++) { const gr = Po.paintPortrait({ ...base, mood: m, age: a }); cnt++; if (gr.w !== 32 || gr.h !== 32) bad++; for (const c of gr.px) if (!c || !pal.has(c)) bad++; }
   }
-  add('portraits: 10 peoples x 4 looks x 4 moods x 3 ages, full 32 x 32, palette only', bad === 0 && cnt === 480, `${cnt} painted, ${bad} bad pixels`);
+  add(`portraits: ${NP} peoples x 4 looks x 4 moods x 3 ages, full 32 x 32, palette only`, bad === 0 && cnt === NP * 48, `${cnt} painted, ${bad} bad pixels`);
   add('portraits: 4 moods, 3 age steps and the injuries (scar, lost eye, bandage) each show', moodSame + ageSame + injSame === 0, `looks with a mood clash ${moodSame}, age clash ${ageSame}, injury clash ${injSame} (of 40)`);
 }
 
@@ -116,15 +117,15 @@ for (const [vi, vp] of vps.entries()) {
   await page.waitForFunction(() => window.__ecArt && window.__ecArt.ready, null, { timeout: 60000 }).catch(() => {});
   const res = await page.evaluate(async () => {
     const r = window.__ecArt || {};
-    const want = ['human', 'sylvari', 'deepforge', 'emberkin', 'murrow', 'tarnfolk', 'wendrel', 'lamplost', 'kilnfolk', 'greyborn'].map((a) => `colonist.${a}`);
+    const want = ['human', 'sylvari', 'deepforge', 'emberkin', 'murrow', 'tarnfolk', 'wendrel', 'lamplost', 'kilnfolk', 'greyborn', 'quillet', 'ostrel', 'rillkin', 'lithen', 'corvane'].map((a) => `colonist.${a}`);
     const art = { ready: !!r.ready, errors: (r.errors || ['no report']).slice(0, 5), drawn: r.drawn, keys: r.keys, undrawn: want.filter((k) => (r.missing || []).includes(k)) };
     const Po = await import('/js/engine/art/portrait.js');
     let onSheet = !!document.querySelector('[data-people-art]'), mounted = 0, sampleErrs = [];
     if (!onSheet) { const s = Po.peopleArtSamples(document); mounted = s.figures.length; sampleErrs = s.errors; }
     return { art, onSheet, mounted, sampleErrs };
   });
-  add(`contact sheet at ${tag}: 0 errors, all 10 colonist keys drawn`, res.art.ready && res.art.errors.length === 0 && res.art.undrawn.length === 0, `${res.art.drawn}/${res.art.keys} keys drawn; errors ${res.art.errors.join('; ') || 'none'}; undrawn ${res.art.undrawn.join(', ') || 'none'}`);
-  add(`people samples on the sheet at ${tag}: 0 errors`, (res.onSheet || res.mounted === 11) && res.sampleErrs.length === 0, res.onSheet ? 'in sheet.js' : `mounted ${res.mounted} figures here (sheet.js section pending); errors ${res.sampleErrs.join('; ') || 'none'}`);
+  add(`contact sheet at ${tag}: 0 errors, all ${NP} colonist keys drawn`, res.art.ready && res.art.errors.length === 0 && res.art.undrawn.length === 0, `${res.art.drawn}/${res.art.keys} keys drawn; errors ${res.art.errors.join('; ') || 'none'}; undrawn ${res.art.undrawn.join(', ') || 'none'}`);
+  add(`people samples on the sheet at ${tag}: 0 errors`, (res.onSheet || res.mounted === NP + 1) && res.sampleErrs.length === 0, res.onSheet ? 'in sheet.js' : `mounted ${res.mounted} figures here (sheet.js section pending); errors ${res.sampleErrs.join('; ') || 'none'}`);
   // sprites, the legacy painter, the portrait cache: on a plain same-origin page
   await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:8px;background:#22202e;color:#f1ead8;font:14px sans-serif"></body>');
   const sp = await page.evaluate(async () => {
@@ -149,7 +150,7 @@ for (const [vi, vp] of vps.entries()) {
     }
     return { n, bad, first, errors: errors.slice(0, 4), heights, rig: Object.fromEntries(Pe.ANC_IDS.map((a) => [a, Pe.rigOf(a).h])) };
   });
-  add(`sprites at ${tag}: 10 peoples x 4 looks x 12 frames x flip x cold bake, palette only`, sp.n === 10 * 4 * 12 * 4 && sp.bad === 0 && sp.errors.length === 0, `${sp.n} baked, ${sp.bad} off-palette px ${sp.first || ''} ${sp.errors.join('; ')}`);
+  add(`sprites at ${tag}: ${NP} peoples x 4 looks x 12 frames x flip x cold bake, palette only`, sp.n === NP * 4 * 12 * 4 && sp.bad === 0 && sp.errors.length === 0, `${sp.n} baked, ${sp.bad} off-palette px ${sp.first || ''} ${sp.errors.join('; ')}`);
   const hOk = Object.entries(sp.heights).every(([a, hs]) => hs.every((x) => Math.abs(x - sp.rig[a]) <= 3));
   add(`standing heights follow the rig at ${tag}`, hOk, Object.entries(sp.heights).map(([a, hs]) => `${a} ${Math.min(...hs)}-${Math.max(...hs)} (rig ${sp.rig[a]})`).join(', '));
   if (vi === 0) {

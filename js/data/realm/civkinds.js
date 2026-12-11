@@ -24,6 +24,12 @@ export const CIVKINDS = Object.freeze([
   { id: 'wardens', peoples: ['sylvari'], role: null, noun: 'Wardens', style: 'noun', aggr: 1 },
   { id: 'choir', peoples: ['greyborn'], role: null, noun: 'Choir', style: 'noun', aggr: 1 },
   { id: 'lamps', peoples: ['lamplost'], role: null, noun: 'Lamps', style: 'noun', aggr: 0 },
+  // PEOPLES3 (append-only): the five new peoples' own kinds; founded only in a gv 3 world (ROSTER3)
+  { id: 'burrows', peoples: ['quillet'], role: null, noun: 'Burrows', style: 'noun', aggr: 0 },
+  { id: 'roamers', peoples: ['ostrel'], role: null, noun: 'Roamers', style: 'noun', aggr: 1 },
+  { id: 'weirs', peoples: ['rillkin'], role: null, noun: 'Weirs', style: 'noun', aggr: 0 },
+  { id: 'lattice', peoples: ['lithen'], role: null, noun: 'Lattice', style: 'noun', aggr: 0 },
+  { id: 'eyries', peoples: ['corvane'], role: null, noun: 'Eyries', style: 'noun', aggr: 1 },
 ]);
 export const CIVKIND_INDEX = Object.freeze(Object.fromEntries(CIVKINDS.map((k, i) => [k.id, i])));
 
@@ -38,7 +44,18 @@ export const HISTORY_PEOPLES = Object.freeze({
   sylvari: { homeBiomes: { elderwood: 3, greenvale: 2, taiga: 2 }, settle: 'grove', lifespan: [30, 140, 220] },
   deepforge: { homeBiomes: { highcrag: 3, redscar: 3, moor: 1, tundra: 1 }, settle: 'hold', lifespan: [25, 110, 180], relief: 1, guard: 3 },
   emberkin: { homeBiomes: { ashlands: 3, redscar: 2, saltflat: 2 }, settle: 'town', lifespan: [16, 50, 75] },
+  // PEOPLES3: the same numbers as their js/data/ancestries.js rows; history founds them only in a gv 3 world (ROSTER3)
+  quillet: { homeBiomes: { saltflat: 3, redscar: 2, ashlands: 1 }, settle: 'warren', lifespan: [12, 40, 60], guard: 1 },
+  ostrel: { homeBiomes: { moor: 3, saltflat: 2, tundra: 2, greenvale: 1 }, settle: 'nomad', lifespan: [16, 55, 80] },
+  rillkin: { homeBiomes: { shore: 2, fen: 2, greenvale: 2, taiga: 2, elderwood: 1 }, settle: 'stilt', lifespan: [15, 50, 75], water: true },
+  lithen: { homeBiomes: { highcrag: 2, redscar: 2 }, settle: 'hold', lifespan: [50, 260, 400], relief: 1, guard: 4 },
+  corvane: { homeBiomes: { highcrag: 3, shore: 2, tundra: 1 }, settle: 'town', lifespan: [15, 60, 95], relief: 2, guard: 1 },
 });
+/**
+ * The peoples a gv 1 or gv 2 world's history knows, in their fixed order (the '*' roster pick draws from these, so those
+ * worlds regenerate CRC-identical). A gv 3 world (REALM_GEN.latest, params.js) draws from every HISTORY_PEOPLES key.
+ */
+export const HISTORY_PEOPLES_V1 = Object.freeze(['human', 'sylvari', 'deepforge', 'emberkin']);
 /** Biome fit of a biome no people lists (0-3 scale). */
 export const OTHER_FIT = 0.5;
 
@@ -51,6 +68,15 @@ export const ROSTER = Object.freeze([
   ['*', 'band'], ['human', 'pilgrims'], ['sylvari', 'wardens'], ['deepforge', 'realm'], ['human', 'clans'],
 ]);
 export const ROSTER_EXTRA = Object.freeze([['human', 'realm'], ['deepforge', 'realm'], ['emberkin', 'realm'], ['human', 'league'], ['*', 'band'], ['emberkin', 'clans']]);
+/**
+ * PEOPLES3: the opening roster of a gv 3 world: the same first seven rows (the four kingdoms and the five faction roles),
+ * then the new peoples' own civs, so a Normal world (9 civs) has Rillkin and Ostrel and a Many world (13) all five.
+ */
+export const ROSTER3 = Object.freeze([
+  ['human', 'realm'], ['deepforge', 'realm'], ['sylvari', 'realm'], ['emberkin', 'clans'], ['human', 'league'],
+  ['*', 'band'], ['human', 'pilgrims'], ['rillkin', 'weirs'], ['ostrel', 'roamers'], ['quillet', 'burrows'], ['corvane', 'eyries'], ['lithen', 'lattice'],
+]);
+export const ROSTER_EXTRA3 = Object.freeze([['human', 'realm'], ['deepforge', 'realm'], ['sylvari', 'wardens'], ['quillet', 'burrows'], ['rillkin', 'weirs'], ['corvane', 'eyries']]);
 
 /** The people each start preset needs a civ of within `GUARD.startReach` regions (1.4; 3.8). null: any civ; kind: a civ of that kind. */
 export const START_PEOPLE = Object.freeze({
@@ -77,6 +103,11 @@ export const PLACE_PARTS = Object.freeze({
   sylvari: { a: ['Ilw', 'Sael', 'Thes', 'Veyr', 'Ori', 'Fael', 'Lir', 'Nys'], b: ['wyn', 'aleth', 'ondel', 'irin', 'avel', 'esse'] },
   deepforge: { a: ['Dur', 'Kor', 'Hesk', 'Bram', 'Thra', 'Gis', 'Hold', 'Brok'], b: ['grund', 'delve', 'hall', 'vault', 'deep', 'karn'] },
   emberkin: { a: ['Ruk', 'Szar', 'Grosh', 'Vek', 'Taz', 'Krev', 'Zhan', 'Bor'], b: ['maw', 'kar', 'ash', 'tusk', 'zhar', 'gor'] },
+  quillet: { a: ['Tikk', 'Prisk', 'Skee', 'Quess', 'Rusk', 'Tess', 'Brakk', 'Sib'], b: ['dig', 'spine', 'sand', 'holt', 'burrow', 'quill'] },
+  ostrel: { a: ['Aiy', 'Kerr', 'Lio', 'Tava', 'Imr', 'Owen', 'Yarr', 'Selu'], b: ['ara', 'ithe', 'oya', 'enne', 'ara', 'ume'] },
+  rillkin: { a: ['Rill', 'Weir', 'Plash', 'Dabb', 'Merr', 'Wess', 'Cob', 'Tans'], b: ['water', 'ford', 'race', 'brook', 'pool', 'bank'] },
+  lithen: { a: ['Ohm', 'Lunn', 'Vael', 'Quor', 'Esk', 'Myrr', 'Hoon', 'Tyrr'], b: ['ar', 'esse', 'ion', 'umm', 'eth', 'aar'] },
+  corvane: { a: ['Kesk', 'Rhoa', 'Vorr', 'Ask', 'Kreel', 'Hekk', 'Ivr', 'Tolk'], b: ['crag', 'kaw', 'rook', 'scar', 'tor', 'ledge'] },
 });
 export const SITE_PARTS = Object.freeze({
   c: ['Thorn', 'Ash', 'Ember', 'Brook', 'Stone', 'Elm', 'Hollow', 'Raven', 'Salt', 'Cinder', 'Moss', 'Iron', 'Fern', 'Rush', 'Briar', 'Cold', 'Red', 'Grey', 'High', 'Mill'],
@@ -152,5 +183,6 @@ export const HISTORY_GEN2 = Object.freeze({
     normal: Object.freeze({ daughter: 0.04, minSize: 0, reach: 5, gap: 2, sites: 130, civMul: 1.25, claimPct: 55, wildMax: 170 }),
     crowded: Object.freeze({ daughter: 0.06, minSize: 0, reach: 6, gap: 2, sites: 160, civMul: 1.5, claimPct: 70, wildMax: 200 }),
   }),
-  civCap: Object.freeze({ realm: 12, league: 12, clans: 9, court: 9, synod: 9, band: 7, warren: 7, wardens: 7, choir: 7, drovers: 4, pilgrims: 4, lamps: 4, def: 7 }),
+  civCap: Object.freeze({ realm: 12, league: 12, clans: 9, court: 9, synod: 9, band: 7, warren: 7, wardens: 7, choir: 7, drovers: 4, pilgrims: 4, lamps: 4,
+    burrows: 7, roamers: 4, weirs: 7, lattice: 4, eyries: 5, def: 7 }),
 });

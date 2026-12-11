@@ -56,6 +56,13 @@ export const DATA = {
       flags: ['pump', 'lockable'], art: 'struct.pump', stage: '2',
       text: 'Lifts water one level: it draws from the water under it and pours out on the side it faces. A hauler works it; a water wheel within 6 tiles turns it alone. A lever can lock it.' },
     ...WINCH_ROWS,
+    // ---- WATER track (js/game/world/mist.js; art js/engine/art/water.js): fountains run on water from a pump, a channel or a source and make mist ----
+    { id: 'spraybasin', name: 'Spray basin', cat: 'utility', tags: ['civic'], kind: 'construct', size: [1, 1], cost: { block: 24 }, work: 150, hp: 300, band: 'village', tech: 'waterworks',
+      beauty: 6, art: 'struct.spraybasin', stage: '2',
+      text: 'A carved basin that plays when water reaches it: build it over water or let a pump pour into it. Its mist cools folk nearby and damps fires.' },
+    { id: 'tieredfountain', name: 'Tiered fountain', cat: 'utility', tags: ['civic'], kind: 'construct', size: [2, 2], cost: { block: 60, 'ingot:copper': 4 }, work: 320, hp: 600, band: 'village', tech: 'waterworks',
+      beauty: 14, art: 'struct.tieredfountain', stage: '2',
+      text: 'A tiered courtyard fountain. Fed by a pump or a channel, it throws a wide cool mist that folk love to stand in.' },
     // ---- W6.3 (EMBERCROWN-WORLD.md 5 P2 row 15, 6.3): air structures. The air sim (B js/game/world/air.js) reads the
     // flags: 'chimney' (no bench smoke in its 16 x 16 cell), 'vent' (-12 smoke, foul air and firedamp a step from its cell),
     // 'fan' (pushes its cell's air through open links). 'damplamp' is a sealed lamp: it lights, never ignites firedamp

@@ -12,6 +12,12 @@ export const PEOPLE_ETHIC = Object.freeze({
   sylvari: [2, -1, 0, 0, 1, 0, 0, 0],
   deepforge: [0, 2, 1, 0, 0, 1, 0, 0],
   emberkin: [-1, 0, 2, 0, -1, 0, 0, -1],
+  // PEOPLES3 (the same vectors as their ancestry rows' `ethic`)
+  quillet: [0, 1, 0, -1, 0, 1, 0, 1],
+  ostrel: [0, -2, 0, 1, 1, -1, 1, -1],
+  rillkin: [1, -1, 0, 1, 1, 0, 1, -1],
+  lithen: [0, 2, -1, 1, 0, 2, -1, 1],
+  corvane: [0, -1, 0, 0, 1, 1, 1, 0],
 });
 
 /**

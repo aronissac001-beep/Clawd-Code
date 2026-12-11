@@ -2,6 +2,7 @@
 // disables: 0-2 work types the colonist will never do; trait: a trait the story grants (Stage 1a
 // grants only the slice traits). title: the short label on the colonist card.
 const P2 = 'PEOPLES2';
+const P3 = 'PEOPLES3';
 export const DATA = {
   backstory: [
     // ---- Childhood ----
@@ -114,5 +115,41 @@ export const DATA = {
       text: 'Walked the Grey Path from shrine to shrine, counting the days in silence.' },
     { id: 'shroud_sewer', name: 'Shroud Sewer', slot: 'adult', title: 'Shrouder', anc: 'greyborn', gate: P2, skills: { medicine: 3, tailoring: 3, lore: 2 },
       text: 'Washed and wrapped the dead of the pilgrim roads.' },
+    // ---- PEOPLES3: 3 each, rolled only by that people (anc) and gated like the rows above.
+    // Quillet
+    { id: 'sand_gallery_child', name: 'Sand Gallery Child', slot: 'child', title: 'Gallery Child', anc: 'quillet', gate: P3, skills: { mining: 3, masonry: 2, lore: 2 },
+      text: 'Learned to count the galleries by the feel of the sand underfoot.' },
+    { id: 'shaft_reader', name: 'Shaft Reader', slot: 'adult', title: 'Shaft Reader', anc: 'quillet', gate: P3, skills: { mining: 4, lore: 3, construction: 1 },
+      text: 'Read the colour of each new cut and told the diggers where the ore would turn.' },
+    { id: 'spine_warden', name: 'Spine Warden', slot: 'adult', title: 'Spine Warden', anc: 'quillet', gate: P3, skills: { melee: 3, masonry: 3, mining: 2 },
+      text: 'Held the narrow mouth of the burrows with a short spear and a bristling back.' },
+    // Ostrel
+    { id: 'grass_runner', name: 'Grass Runner', slot: 'child', title: 'Runner', anc: 'ostrel', gate: P3, skills: { archery: 3, animals: 2, social: 2 },
+      text: 'Carried word between the camps faster than any horse could.' },
+    { id: 'wind_archer', name: 'Wind Archer', slot: 'adult', title: 'Wind Archer', anc: 'ostrel', gate: P3, skills: { archery: 5, animals: 2, tailoring: 1 },
+      text: 'Shot birds on the wing for the camp pot and read the wind by the grass.' },
+    { id: 'camp_speaker', name: 'Camp Speaker', slot: 'adult', title: 'Speaker', anc: 'ostrel', gate: P3, skills: { social: 4, lore: 2, animals: 2 },
+      text: 'Spoke for the long camp at every crossing, market and border stone.' },
+    // Rillkin
+    { id: 'weir_child', name: 'Weir Child', slot: 'child', title: 'Weir Child', anc: 'rillkin', gate: P3, skills: { cooking: 3, woodcraft: 2, animals: 2 },
+      text: 'Swam before walking and fished the mill-race before learning letters.' },
+    { id: 'boatwright', name: 'Boatwright', slot: 'adult', title: 'Boatwright', anc: 'rillkin', gate: P3, skills: { woodcraft: 5, construction: 2, cooking: 1 },
+      text: 'Built flat boats and weir gates for every village along the river.' },
+    { id: 'river_trader', name: 'River Trader', slot: 'adult', title: 'River Trader', anc: 'rillkin', gate: P3, skills: { social: 4, cooking: 2, woodcraft: 2 },
+      text: 'Poled a trading boat from source to sea and knew every landing by name.' },
+    // Lithen
+    { id: 'geode_born', name: 'Geode Born', slot: 'child', title: 'Geode Child', anc: 'lithen', gate: P3, skills: { masonry: 3, mining: 2, art: 2 },
+      text: 'Grew slowly in a hollow of the deep where the walls hum at night.' },
+    { id: 'facet_cutter', name: 'Facet Cutter', slot: 'adult', title: 'Facet Cutter', anc: 'lithen', gate: P3, skills: { art: 5, masonry: 2, lore: 1 },
+      text: 'Cut gems along the lines only their own people can hear.' },
+    { id: 'vein_singer', name: 'Vein Singer', slot: 'adult', title: 'Vein Singer', anc: 'lithen', gate: P3, skills: { mining: 4, lore: 2, masonry: 2 },
+      text: 'Found ore by tapping the rock and listening for the note that answers.' },
+    // Corvane
+    { id: 'ledge_fledgling', name: 'Ledge Fledgling', slot: 'child', title: 'Fledgling', anc: 'corvane', gate: P3, skills: { archery: 2, construction: 3, lore: 2 },
+      text: 'Learned the cliff paths with a rope round the waist and no fear of the drop.' },
+    { id: 'cliff_watcher', name: 'Cliff Watcher', slot: 'adult', title: 'Watcher', anc: 'corvane', gate: P3, skills: { archery: 4, lore: 2, social: 2 },
+      text: 'Kept the long watch from the eyrie and called down what was coming up the valley.' },
+    { id: 'eyrie_scribe', name: 'Eyrie Scribe', slot: 'adult', title: 'Scribe', anc: 'corvane', gate: P3, skills: { lore: 5, art: 2, construction: 1 },
+      text: 'Kept the roost-books: every birth, debt and storm the eyrie remembered.' },
   ],
 };

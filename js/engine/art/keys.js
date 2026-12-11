@@ -31,6 +31,8 @@ import { TRACK_ARTS } from './vertical.js';
 import { CHAIN_ARTS, MONUMENT_ARTS, TAVERN_ARTS, TAVERN_ITEMS, PERFORM_POSES, CITYSTYLE_ARTS } from './kit2.js';
 import { W6_ARTS } from './kit.js';
 import { TREE_ARTS } from './trees.js';
+import { WARE_ITEM_KEYS, WARE_STRUCTS } from './items2.js';
+import { WATER_STRUCTS } from './water.js';
 
 /** L.mat order (index = layer value); '' is no stone. */
 export const STONE_IDS = STONES;
@@ -193,6 +195,12 @@ add('item.spear', { kind: 'item', base: 'spearshaft', tint: 'mat', label: 'Spear
 // Stage T: the tavern's vessels (kit2.js 'vessels', drawn by key; more vessels as the stack grows)
 for (const k of TAVERN_ITEMS) add(`item.${k}`, { kind: 'item', base: 'vessels', tint: 'wood', label: k, stage: '2' });
 
+// Wares (the ITEMS track): every WARE_ITEMS row's own 16 px art (items2.js 'ware' base, drawn by key) and the wares structures
+for (const k of WARE_ITEM_KEYS) add(`item.${k}`, { kind: 'item', base: 'ware', tint: 'mat', label: k, stage: '2' });
+for (const [id, base, tint, w, h] of WARE_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+// WATER track: the mist fountains (water.js 'fountainwork' base)
+for (const [id, base, tint, w, h] of WATER_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+
 // Zones and designations (overlays, drawn above the darkness).
 add('overlay.stockpile', { kind: 'zone', base: 'zonetint', tint: PAL.gold, label: 'Stockpile' });
 add('overlay.growzone', { kind: 'zone', base: 'zonetint', tint: PAL.moss3, label: 'Growing zone', stage: '1b' });
@@ -215,6 +223,10 @@ add('colonist.wendrel', { kind: 'colonist', base: 'body.wendrel', props: ['hair'
 add('colonist.lamplost', { kind: 'colonist', base: 'body.lamplost', props: ['hair', 'clothes'], tint: 'look', label: 'Lamplost', stage: '2' });
 add('colonist.kilnfolk', { kind: 'colonist', base: 'body.kilnfolk', props: ['clothes'], tint: 'look', label: 'Kilnfolk', stage: '2' });
 add('colonist.greyborn', { kind: 'colonist', base: 'body.greyborn', props: ['hair', 'beard', 'clothes'], tint: 'look', label: 'Greyborn', stage: '2' });
+// PEOPLES3 peoples (the same data-driven rig; parts quills, crest, whiskers, facets, wings, beak)
+for (const [id, label] of [['quillet', 'Quillet'], ['ostrel', 'Ostrel'], ['rillkin', 'Rillkin'], ['lithen', 'Lithen'], ['corvane', 'Corvane']]) {
+  add(`colonist.${id}`, { kind: 'colonist', base: `body.${id}`, props: ['clothes'], tint: 'look', label, stage: '2' });
+}
 for (const [k, l] of [['miner', 'Miner'], ['cleric', 'Cleric'], ['runesmith', 'Runesmith']]) add(`look.${k}`, { kind: 'look', base: `outfit.${k}`, tint: 'look', label: `${l} look`, stage: '2' });
 /** Hair styles (look.hair 0-3) and their keys; beards (look.beard 0-4); clothes palettes (look.cloth 0-5). */
 export const HAIR_STYLES = Object.freeze(['cropped', 'braid', 'mane', 'topknot']);

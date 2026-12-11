@@ -194,6 +194,20 @@ export const DATA = {
       text: 'Printed sheets of the hold\'s news: within 20 tiles grumbling runs a tenth lower, and the hold\'s name travels faster.' },
     { id: 'clocktower', name: 'Clock tower', cat: 'civic', tags: ['civic'], kind: 'construct', size: [2, 2], cost: { block: 120, brass: 20, 'ingot:iron': 10 }, work: 900, hp: 2500, band: 'crownhold', tech: 'brass', gate: 'POWER',
       beauty: 4, art: 'tower', stage: '2', text: 'A brass clock and a bell over the square: the day\'s work keeps better time, and its bell carries the alarm across the hold.' },
+    // ---- Wares (the ITEMS track, append only): placed decor, crafted then installed, gated on WARES. Art struct.<id> is
+    // js/engine/art/items2.js WARE_STRUCTS. ----
+    { id: 'fountain', name: 'Fountain', cat: 'civic', tags: ['civic'], kind: 'furniture', size: [2, 2], band: 'village', beauty: 10, gate: 'WARES', art: 'struct.fountain', stage: '2',
+      text: 'A carved basin and spout: the finest centre a hall can have.' },
+    { id: 'displaycase', name: 'Display case', cat: 'civic', tags: ['civic'], kind: 'furniture', size: [1, 1], band: 'hamlet', beauty: 4, gate: 'WARES', flags: ['flammable'], art: 'struct.displaycase', stage: '2',
+      text: 'Glass panes over the hold\'s best work.' },
+    { id: 'rug', name: 'Woven rug', cat: 'civic', tags: ['civic'], kind: 'furniture', size: [1, 1], band: 'hamlet', beauty: 3, comfort: 10, gate: 'WARES', flags: ['flammable'], art: 'struct.rug', stage: '2',
+      text: 'A patterned rug: bedrooms and halls look finer with one.' },
+    { id: 'gamingtable', name: 'Gaming table', cat: 'civic', tags: ['civic'], kind: 'furniture', size: [2, 1], band: 'hamlet', beauty: 2, cap: 4, flags: ['table'], gate: 'WARES', art: 'struct.gamingtable', stage: '2',
+      text: 'A table with a game board in its top: seats four round it.' },
+    { id: 'bust', name: 'Bust', cat: 'civic', tags: ['civic'], kind: 'furniture', size: [1, 1], band: 'village', beauty: 5, gate: 'WARES', art: 'struct.bust', stage: '2',
+      text: 'A remembered face on a plinth: beauty by quality.' },
+    { id: 'obelisk', name: 'Obelisk', cat: 'civic', tags: ['civic'], kind: 'furniture', size: [1, 1], band: 'village', beauty: 9, gate: 'WARES', art: 'struct.obelisk', stage: '2',
+      text: 'A tall engraved needle of stone that marks the hold\'s years.' },
   ],
   // W6.3 room roles (EMBERCROWN-WORLD.md 5 row 14; B js/game/world/rooms.js matches them by `order` with the roles of
   // rooms.js). They name only W6.3 structures, so no older room changes role.

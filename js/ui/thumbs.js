@@ -6,7 +6,7 @@
 // (js/engine/art/portrait.js, cached per colonist; figures in an LRU of 32) at a whole number of device pixels
 // per art pixel, cropped round, in place of the scaled 16 px figure (medallions, party, letters, Annals).
 import { h } from './kit.js';
-import { kitSprite, drawArt, colonistSprite } from '../engine/art/index.js';
+import { kitSprite, drawArt, colonistSprite, itemKeyOf } from '../engine/art/index.js';
 import { artMeta } from '../engine/art/keys.js';
 import { colonistPortrait, figurePortrait, PORTRAIT_PX } from '../engine/art/portrait.js';
 import { officeOf } from '../game/colony/offices.js';
@@ -85,4 +85,31 @@ export function colonistThumb(c, size = 56, opt = {}) {
 /** A realm figure's portrait (Annals, letters, envoys): f a figure row; opt: { seed (the world seed), year, inset }. */
 export function figureThumb(f, size = 44, opt = {}) {
   try { const cv = figurePortrait(f, opt); return cv ? showPortrait(cv, size, opt.inset ?? 0) : null; } catch (_) { return null; }
+}
+
+const CROP = new Map();   // item art key -> its painted box in the baked sprite
+/** An item kind's 16 px art (items.js `art`, else `item.<id>`) in a size x size canvas, or null (the icon stands in). */
+export function itemThumb(d, size = 36, mat = null) {
+  if (!d) return null;
+  try {
+    const key = itemKeyOf(d.id, d);
+    if (!key || (key === 'item.stone' && d.id !== 'stone')) return null;   // no art of its own: the icon stands in
+    const sp = kitSprite(key, 2, { mat: mat || null, n: 3 }), out = surface(size);
+    if (!out || !sp || !sp.c) return null;
+    // an item's art sits small in the middle of its tile: crop to the painted pixels and fill the box
+    const g0 = sp.c.getContext('2d'), W = sp.c.width, H = sp.c.height;
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    const hit = CROP.get(key);
+    if (hit) [x0, y0, x1, y1] = hit;
+    else try {
+      const px = g0.getImageData(0, 0, W, H).data;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    } catch (_) { x1 = -1; }
+    if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+    CROP.set(key, [x0, y0, x1, y1]);
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, pad = 3, k = Math.min((size - pad * 2) / cw, (size - pad * 2) / ch);
+    const w = cw * k, hh = ch * k;
+    out.g.drawImage(sp.c, x0, y0, cw, ch, Math.round((size - w) / 2), Math.round((size - hh) / 2), w, hh);
+    return out.c;
+  } catch (_) { return null; }
 }

@@ -22,8 +22,12 @@ import { FOE_STATS } from '../../js/game/threat/stats.js';
 import { addMember, foeMoveSystem, waterEntry, netted, NET, WATER_RAIDERS } from '../../js/game/threat/raiders.js';
 
 const NEW_RAIDERS = ['wendrel_outrider', 'rootwarden_archer', 'rootwarden_warden', 'slagguard', 'netcaster', 'crown_levy', 'crown_knight', 'ash_zealot'];
-const NEW_VISITORS = ['preacher', 'herd_guard', 'pearl_diver', 'kiln_pilgrim', 'tax_clerk', 'cartographer', 'monster_hunter', 'world_bard'];
-const NEW_KINDS = ['warren', 'court', 'synod', 'drovers', 'wardens', 'lamps'];
+// v0.7.0 (PEOPLES3) appends five civ kinds, each with its own caravan and visitor (gate PEOPLES3)
+const NEW_VISITORS = ['preacher', 'herd_guard', 'pearl_diver', 'kiln_pilgrim', 'tax_clerk', 'cartographer', 'monster_hunter', 'world_bard',
+  'dune_prospector', 'wind_runner', 'river_pilot', 'facet_singer', 'cliff_scout'];
+const P3_KINDS = ['burrows', 'roamers', 'weirs', 'lattice', 'eyries'];
+const NEW_KINDS = ['warren', 'court', 'synod', 'drovers', 'wardens', 'lamps', ...P3_KINDS];
+const gateOfKind = (kind) => (P3_KINDS.includes(kind) ? 'PEOPLES3' : 'PEOPLES2');
 const kindOf = (id) => CIVKINDS.find((k) => k.id === id);
 const peoplesOfKind = (k) => (k.peoples.includes('*') ? CONTENT.every('ancestry').map((a) => a.id) : k.peoples);
 const keysPending = NEW_RAIDERS.some((id) => !hasArtKey(`foe.${id}`));
@@ -63,7 +67,7 @@ test('traders: one per new civ kind, gated, with goods, art and a cause', () => 
     const k = kindOf(kind), t = CONTENT.get('trader', row.trader);
     assert.ok(k && k.role === null, `${kind} is a civ kind that fills no role`);
     assert.ok(t, `trader ${row.trader}`);
-    assert.equal(t.gate, 'PEOPLES2');
+    assert.equal(t.gate, gateOfKind(kind));
     assert.equal(t.faction, undefined, `${t.id}: no faction row (its civ is c<n>)`);
     assert.ok(t.sells.length && t.buys.length && t.text.length > 20);
     assert.ok(k.peoples.includes(row.people), `${kind} is of ${row.people}`);
@@ -72,7 +76,7 @@ test('traders: one per new civ kind, gated, with goods, art and a cause', () => 
   }
   // flag off: all('trader') hides them; on: tradersNow and tradersFrom skip gated rows (trade.js), so no roll sees them
   if (!gateOpen('PEOPLES2')) assert.ok(!CONTENT.all('trader').some((t) => Object.values(CIV_TRADER).some((r) => r.trader === t.id)), 'legacy caravan rolls never see them');
-  else assert.ok(Object.values(CIV_TRADER).every((r) => CONTENT.get('trader', r.trader).gate === 'PEOPLES2'), 'gated, so the caravan rolls skip them');
+  else assert.ok(Object.entries(CIV_TRADER).every(([k, r]) => CONTENT.get('trader', r.trader).gate === gateOfKind(k)), 'gated, so the caravan rolls skip them');
 });
 
 test('visitors: the 8 of section 5 row 9, each from civ kinds, with a live cause and art', () => {

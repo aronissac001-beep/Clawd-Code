@@ -14,6 +14,7 @@
 // t-keys: tav.sub.* tav.open.* tav.hours.* tav.need.* tav.form.* tav.why.* tav.band.* tav.skill.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
+import { empty, tiles } from './widgets.js';
 import { def } from '../game/core/content.js';
 import { COMMANDS } from '../game/core/commands.js';
 import { dayOf } from '../game/core/time.js';
@@ -101,6 +102,7 @@ export function tavernPane(el, ctx) {
   mem.loc = loc.id;
   if (locs.length > 1) box.append(seg(t('tav.which'), locs.map((l) => [String(l.id), l.name]), String(loc.id), 'tav-loc', (k) => { mem.loc = +k; ctx.refreshSheet(); }));
   const n = guestsOf(s, loc).length;
+  box.append(tiles([{ ic: 'house', label: t('mx.tav.place'), value: loc.name }, { ic: 'pop', label: t('mx.tav.guests'), value: n, tone: n ? 'good' : '' }, { ic: 'crown', label: t('mx.tav.tier'), value: (loc.tier | 0) + 1 }]));
   const labs = { tavern: t('tav.sub.tavern'), guests: n ? t('tav.guestsN', { n }) : t('tav.sub.guests'), stage: t('tav.sub.stage'), works: t('tav.sub.works') };
   box.append(seg(t('hold.tab.tavern'), SUBS.map((k) => [k, labs[k]]), mem.sub, 'tav-sub', (k) => { mem.sub = k; ctx.refreshSheet(); }));
   const body = h('div', { 'data-sub': mem.sub });
@@ -134,7 +136,7 @@ function choosePane(box, ctx) {
       ctx.refreshSheet();
     }, { 'data-room': String(id) }));
   }
-  if (!shown) box.append(h('p.ec-note', { text: t('tav.noRooms') }));
+  if (!shown) box.append(empty('house', t('mx.tav.noneTitle'), t('tav.noRooms')));
 }
 
 // ---- Tavern ------------------------------------------------------------------------------------------------------

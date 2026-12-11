@@ -60,6 +60,12 @@ export const PREF_BY_ANC = Object.freeze({
   sylvari: { wood: 250, elderwood: 250, berries: 200, apple: 200, deer: 200, hare: 160, wine: 160, tapestry: 160 },
   emberkin: { basalt: 200, copper: 160, ruby: 200, garnet: 160, smokedmeat: 200, sword: 160 },
   human: { bread: 160, ale: 140, chair: 140 },
+  // PEOPLES3 (read only for a colonist of that people, so no other roll moves)
+  quillet: { sandstone: 250, garnet: 200, amber: 160, beetle: 200, honey: 160 },
+  ostrel: { wood: 160, berries: 200, deer: 200, hare: 200, shortbow: 200, banner: 160 },
+  rillkin: { wood: 200, fish: 300, ale: 160, boar: 100, table: 160 },
+  lithen: { marble: 250, granite: 200, sapphire: 250, emerald: 200, statue: 200, figurine: 200 },
+  corvane: { slate: 200, silver: 200, amber: 160, egg: 200, book: 200, ring: 160 },
 });
 /** The six slots in order: [kind, pools to draw from]. Slot 4 is a drink or an item kind. */
 export const PREF_SLOTS = Object.freeze([['material'], ['gem'], ['food'], ['drink', 'item'], ['creature'], ['dislike']]);
