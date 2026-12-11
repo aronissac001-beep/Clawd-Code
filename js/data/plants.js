@@ -54,6 +54,20 @@ export const DATA = {
     { id: 'woad', name: 'Woad', kind: 'crop', days: 11, yield: { woad: 4 }, minTemp: 2, sow: true },
     { id: 'madder', name: 'Madder', kind: 'crop', days: 12, yield: { madder: 4 }, minTemp: 6, sow: true },
     { id: 'hops', name: 'Hops', kind: 'crop', days: 10, yield: { herbs: 4 }, minTemp: 4, sow: true },
+    // ---- v0.8 FARM (docs/FEATURES-v08.md F5; append only). Sown only while FARM2 is on (js/data/farm2.js FARM2_CROPS;
+    // world/plants.js canSow refuses them with the flag off, and the crop picker hides them). seasons: the sow window
+    // (0 Thaw .. 3 Deepcold; open sky only); biomes: region biomes where it grows outdoors (empty = anywhere);
+    // irrig: sown only on an irrigated tile; ember: sown only on the ember layer's warm ground. Yields are existing goods.
+    { id: 'sunbarley', name: 'Sunbarley', kind: 'crop', days: 8, yield: { grain: 13 }, minTemp: 8, sow: true, seasons: [1], biomes: [],
+      text: 'A tall, pale barley that wants the long days of Highsun. Sow it at midsummer and it is in the barn before Ashfall.' },
+    { id: 'frostkale', name: 'Frostkale', kind: 'crop', days: 9, yield: { greens: 9 }, minTemp: -6, sow: true, seasons: [2, 3], biomes: [],
+      text: 'Blue, crinkled leaves that sweeten in the cold. It keeps growing down to six below and is sown in Ashfall and Deepcold.' },
+    { id: 'marsh_rice', name: 'Marsh rice', kind: 'crop', days: 11, yield: { grain: 16 }, minTemp: 8, sow: true, seasons: [0, 1], biomes: [], irrig: true,
+      text: 'A grain that stands with its feet in water. Sown in Thaw and Highsun on irrigated ground only, it gives more than any field grain.' },
+    { id: 'stonebean', name: 'Stonebean', kind: 'crop', days: 9, yield: { dimroot: 10 }, minTemp: 2, sow: true, underground: true,
+      text: 'A hard little bean that sprouts in the dark on cave loam or tilled ground under rock, in any season.' },
+    { id: 'emberpepper', name: 'Emberpepper', kind: 'crop', days: 7, yield: { herbs: 4 }, minTemp: 20, sow: true, underground: true, ember: true,
+      text: 'A red pod that ripens only on the warm ground of the ember layer. Cooks and healers both want it.' },
   ],
 };
 

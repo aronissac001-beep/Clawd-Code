@@ -143,3 +143,18 @@ export const MED_JSON_FIELDS = Object.freeze({ hp: ['inc', 'qb', 'immune', 'croo
 // deposit, left]] } (js/game/world/richveins.js; whole json, lazily).
 export const GEM_ITEM_FIELDS = Object.freeze(['set']);
 export const GEM_JSON_FIELDS = Object.freeze({ colony: ['rich'] });
+
+// ---- v0.8 TRD (trade depot and haggling) ----
+// No codec change: s.colony.trade is a json record that travels whole. A visit made while TRADE2 is on carries (plain JSON,
+// docs/FEATURES-v08.md F4): depot (the trade depot's building id, or -1), road ([start voxel, ...path voxels]), arr (the tick
+// it reaches the depot), wn (walkers), lots ([[itemId, n]]: its stock laid out, forbidden), sale ([[itemId, n]]: the hold's
+// goods laid out for it, forbidden), bring ([[k, m, n]]: the bring list), haggle ([tries, fails, pct]). Old visits have none.
+export const TRD_VISIT_FIELDS = Object.freeze(['depot', 'road', 'arr', 'wn', 'lots', 'sale', 'bring', 'haggle']);
+
+// ---- v0.8 FARM (animals and farming) ----
+// No codec change: the FARM2 fields live in json that travels whole, made only while FARM2 is on (docs/FEATURES-v08.md
+// F5). On s.colony: farm { v: 1, z: { <growZoneId>: { fert, irr, it [irrigated voxels], d } } (zone fields fert, irr),
+// a: { <animId>: { r role, c owner colId, z plough zone, b last foe barked at, n, kind } } (animal fields role, owner),
+// p: { <penId>: { breed 0/1, cap } } (pen fields breed, cap) } (js/game/world/plants.js, animals/roles.js, pens.js). On
+// col.gear (C2 json): pack (the id of the pack mule walking with the hauler; absent otherwise).
+export const FARM_JSON_FIELDS = Object.freeze({ colony: ['farm'], gear: ['pack'], zone: ['fert', 'irr'], anim: ['role', 'owner'], pen: ['breed', 'cap'] });

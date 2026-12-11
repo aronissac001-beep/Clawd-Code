@@ -171,6 +171,20 @@ if (flowsArg === 'hospital') {
   const { runHospitalFlows } = await import('./ui-phone-hospital.mjs');
   process.exit(await runHospitalFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 11111 }));
 }
+// ---- v0.8 TRD (trade depot and haggling) ----
+// --flows=trade (v0.8 TRD): the depot trade sheet (tabs or two columns, PRIZED and refused chips), trade a prized item,
+// haggle once, Bring goods to depot, at the eight W1 viewports on port 11120 (tools/ui-phone-trade.mjs)
+if (flowsArg === 'trade') {
+  const { runTradeFlows } = await import('./ui-phone-trade.mjs');
+  process.exit(await runTradeFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 11120 }));
+}
+// ---- v0.8 FARM (animals and farming) ----
+// --flows=farm (v0.8 FARM): the grow card (Fertility, Irrigated, Sow now / Next chips), adopt a dog as a pet from the pen card,
+// the Breed switch and cap, at the eight W1 viewports on port 11121 (tools/ui-phone-farm.mjs)
+if (flowsArg === 'farm') {
+  const { runFarmFlows } = await import('./ui-phone-farm.mjs');
+  process.exit(await runFarmFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 11121 }));
+}
 // ---- v0.8 ENC (the Guide) ----
 // --flows=guide: the Guide from the title's Help, Menu > Guide, a panel's "?", a building's "?", an item's "Read in the
 // Guide", search and back, at the eight W1 viewports (tools/ui-phone-guide.mjs); --port= (default 11110)

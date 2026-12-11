@@ -14,6 +14,7 @@ import { BUS } from '../core/bus.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { def } from '../colony/defs.js';
 import { animTile } from './spawn.js';
+import { farm2On, farmRec } from '../world/plants.js';
 
 export const PEN = Object.freeze({ tilesPerSize: 2 });
 const cache = new WeakMap();   // s.rt -> { key, tiles: Map(zoneId -> sorted tiles) }
@@ -80,9 +81,18 @@ export function penPathOk(s, a, path) {
 /** Tick system (slot 'animals'), daily: pens that went away release their animals; homeless tame animals find room. */
 export function pensSystem(s) {
   if (s.tick % TICKS_PER_DAY !== 0) return;
+  const F = farm2On() ? farmRec(s) : null;   // v0.8 FARM: pets and working animals live outside the pens
   for (const a of s.anim) {
     if (!a.tame) continue;
+    if (F && F.a && F.a[String(a.id)]) continue;
     if (a.pen !== null && !penOf(s, a)) a.pen = null;
     if (a.pen === null) { const p = penFor(s, a); if (p) a.pen = p.id; }
   }
+}
+
+// ---- v0.8 FARM (animals and farming; FARM2) ----
+/** A pen's breeding setting { breed: 0 | 1, cap (0 = no cap) }: Breed with no cap unless a penCfg set it, or FARM2 is off. */
+export function penBreed(s, id) {
+  const F = farm2On() ? farmRec(s) : null, p = F && F.p ? F.p[String(id)] : null;
+  return p ? { breed: p.breed ? 1 : 0, cap: p.cap | 0 } : { breed: 1, cap: 0 };
 }

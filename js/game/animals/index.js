@@ -12,6 +12,10 @@ import { breedingSystem } from './breeding.js';
 import { wildSpawnSystem } from './spawn.js';
 import { ANIMAL_GIVERS } from '../work/givers/animals.js';
 import { cavernLifeSystem } from './caverns.js';
+// ---- v0.8 FARM (animals and farming) ----
+import { installRoles } from './roles.js';
+import { FERT_GIVER } from '../work/givers/grow.js';
+import { installFarmZones } from '../world/plants.js';
 
 export * as spawn from './spawn.js';
 export * as wild from './wild.js';
@@ -38,4 +42,6 @@ export function installAnimals({ ai = false, giver = true } = {}) {
     reg('path', 'pen-guard', penGuard, 50);
   }
   if (giver) for (const g of ANIMAL_GIVERS) if (!BUS.workGivers.includes(g)) BUS.workGivers.push(g);
+  // ---- v0.8 FARM (animals and farming): roles, pen settings, the daily zone pass and the fertilise job (inert while FARM2 is off)
+  if (ai) { installRoles(); installFarmZones(); if (giver && !BUS.workGivers.includes(FERT_GIVER)) BUS.workGivers.push(FERT_GIVER); }
 }

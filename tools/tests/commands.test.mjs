@@ -21,7 +21,10 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'goDistrict', 'depotSend', // City C7.3, C7.4
   'foundDistrict', // City C7.5
   // ---- v0.8 MED (medicine) ----
-  'roomCfg']; // v0.8 MED
+  'roomCfg', // v0.8 MED
+  // ---- v0.8 TRD (trade depot and haggling) ----
+  'depotBring', 'haggle', // v0.8 TRD
+  'animalRole', 'penCfg']; // v0.8 FARM
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -90,6 +93,8 @@ const VALID = {
   goDistrict: { to: 2 },
   depotSend: { kinds: ['block', 'plank'] },
   roomCfg: { room: 2, quarantine: true }, // v0.8 MED
+  depotBring: { visitId: 1, k: 'ore', n: 4 }, haggle: { visitId: 1, pct: 10 }, // v0.8 TRD
+  animalRole: { animal: 3, role: 'pet', col: 1 }, penCfg: { zoneId: 2, breed: false, cap: 6 }, // v0.8 FARM
   foundDistrict: { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 5]] },
   expedition: { kind: 'raid', site: 2, squad: 1 },
   declareFree: {},
@@ -158,6 +163,8 @@ const INVALID = {
   goDistrict: [{}, { to: 0 }, { to: 1.5 }],
   depotSend: [{}, { kinds: 'block' }, { kinds: ['Bad Kind'] }],
   roomCfg: [{}, { room: 0 }, { room: 2, quarantine: 'yes' }], // v0.8 MED
+  depotBring: [{}, { visitId: 1, k: 'ore', n: -1 }, { visitId: 1, k: 'Bad Kind', n: 1 }], haggle: [{}, { visitId: 1, pct: 15 }, { visitId: -1, pct: 5 }], // v0.8 TRD
+  animalRole: [{}, { animal: 3, role: 'rider' }, { animal: 0, role: 'pet' }], penCfg: [{}, { zoneId: 2, cap: 41 }, { zoneId: 2, breed: 1 }], // v0.8 FARM
   foundDistrict: [{}, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3], goods: [] }, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 0]] }],
 };
 

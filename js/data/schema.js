@@ -131,6 +131,10 @@ export const DATA_FILES = Object.freeze([
   { path: 'text/guide.js', owner: 'ENC', reuse: true },   // the Guide's rule articles (GUIDE); read by js/ui/guideindex.js, not a registry kind
   // ---- v0.8 GEM (gems and magma) ----
   { path: 'gems.js', owner: 'GEM', group: 'workshops' },   // the magma workshops and their recipes, Set a gem (docs/FEATURES-v08.md F3)
+  // ---- v0.8 TRD (trade depot and haggling) ----
+  { path: 'trade2.js', owner: 'TRD', reuse: true },   // TRADE2 balance (docs/FEATURES-v08.md F4); read by colony/trade.js and haggle.js, not a registry kind
+  // ---- v0.8 FARM (animals and farming) ----
+  { path: 'farm2.js', owner: 'FARM', group: 'farming' },   // fertiliser, its compost recipes, pet thoughts (docs/FEATURES-v08.md F5)
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',
@@ -1105,3 +1109,21 @@ export const PLACE_NEEDS_V08 = Object.freeze(['emberPool']);
   };
   SCHEMAS.structure.fields.needs = opt(list(oneOf([...PLACE_NEEDS, ...PLACE_NEEDS_V08])));
 }
+
+// ---- v0.8 TRD (trade depot and haggling) ----
+// New optional trader fields (docs/FEATURES-v08.md F4, js/data/traders.js): `prizes` (item categories or item ids the people
+// pay TRADE2.prizePct for; tools/tests/trade2.test.mjs checks each names a category or an item) and `refuses` (item categories
+// they never buy). Added here so the trader row above keeps its line.
+SCHEMAS.trader.fields.prizes = opt(list(str(), 1, 8));
+SCHEMAS.trader.fields.refuses = opt(refs('itemCat', 0, 8));
+
+// ---- v0.8 FARM (animals and farming) ----
+// New optional plant fields (docs/FEATURES-v08.md F5; js/data/plants.js FARM rows, js/game/world/plants.js canSow while
+// FARM2 is on): `seasons` (the sow window, season indexes 0-3, open sky only), `biomes` (region biome ids where it grows
+// outdoors; empty = anywhere), `irrig` (sown only on irrigated ground), `ember` (sown only on the ember layer) and `text`.
+// Added here so the plant rows above keep their lines.
+SCHEMAS.plant.fields.seasons = opt(list(int(0, 3), 1, 4));
+SCHEMAS.plant.fields.biomes = opt(list(id(), 0, 16));
+SCHEMAS.plant.fields.irrig = opt(bool());
+SCHEMAS.plant.fields.ember = opt(bool());
+SCHEMAS.plant.fields.text = opt(text());
