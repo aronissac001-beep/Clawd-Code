@@ -7,7 +7,7 @@ import { def, all, structDef } from '../game/core/content.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
 import { untilTarget } from '../game/work/bills.js';
-import { addonLines } from '../game/work/addons.js';
+import { addonLines, settable, canSet, cutGemValue } from '../game/work/addons.js';
 import { t } from './strings.js';
 
 const MODES = Object.freeze([['count', t('billsui.count')], ['until', t('billsui.until')], ['forever', t('billsui.forever')]]);
@@ -17,7 +17,7 @@ const CAT = (k) => { const c = all('itemCat').find((x) => x.id === k); return c 
 /** Recipes this bench can work in this build. */
 export const benchRecipes = (b) => all('recipe').filter((r) => r.bench && r.bench.includes(b.def) && availableIn(r, STAGE));
 /** "Wood 35 > Bed" */
-export const recipeLine = (r) => `${r.in.map((x) => `${x.k ? ITEM(x.k) : CAT(x.cat)} ${x.n}`).join(', ')} > ${r.out.map((o) => (o.n > 1 ? `${o.n} ` : '') + ITEM(o.k)).join(', ')}`;
+export const recipeLine = (r) => (r.id === SET_GEM ? t('gem.line') : `${r.in.map((x) => `${x.k ? ITEM(x.k) : CAT(x.cat)} ${x.n}`).join(', ')} > ${r.out.map((o) => (o.n > 1 ? `${o.n} ` : '') + ITEM(o.k)).join(', ')}`);
 /**
  * Smart default for a new bill (5.7): the bench's own default when it has one for the recipe;
  * materials (blocks, ingots) "until 100"; furniture and everything else "count 1".
@@ -26,7 +26,8 @@ export function smartBill(b, r) {
   const d = structDef(b.def);
   const auto = d && d.workbench && d.workbench.autoBills && d.workbench.autoBills.find((a) => a.recipe === r.id);
   if (auto) return { recipe: r.id, mode: auto.mode, n: auto.n };
-  const out = def('item', r.out[0].k);
+  if (r.id === SET_GEM) return { recipe: r.id, mode: 'count', n: 1, ingredients: { of: null, gem: null } };   // v0.8 GEM: any kind, the best gem
+  const out = r.out[0] ? def('item', r.out[0].k) : null;
   if (out && ['blocks', 'ingots', 'cloth', 'leather'].includes(out.cat)) return { recipe: r.id, mode: 'until', n: 100 };
   if (out && out.cat === 'meals') return { recipe: r.id, mode: 'until', n: 2 };
   return { recipe: r.id, mode: 'count', n: 1 };
@@ -75,6 +76,7 @@ export function billsTab(el, ctx, b, ui) {
     const row = h('div.ec-bill', { 'data-bill': String(i) }, top,
       h('div.ec-bill-sub', { text: `${billText(s, bl)} · ${recipeLine(r)}` }),
       h('div.ec-bill-ctl', null, mode, minus, n, plus, pause, moreB));
+    if (bl.recipe === SET_GEM) row.append(setGemPickers(s, bl, (ing) => send('edit', { i, ingredients: ing })));   // v0.8 GEM
     if (ui.more.has(i)) {
       const mk = (label, act, fn, dis) => { const x = h('button.ec-tchip', { type: 'button', 'data-act': act, text: label, disabled: !!dis }); onTap(x, fn); return x; };
       row.append(h('div.ec-bill-more', null,
@@ -102,4 +104,48 @@ export function billsTab(el, ctx, b, ui) {
     }
     el.append(grid);
   }
+}
+
+// ---- v0.8 GEM (gems and magma; docs/FEATURES-v08.md F3) ----
+// The Set a gem bill: "Set a gem: [Iron spear v] with [Best cut gem v]". Two 44 pt pickers (native selects, 16 px text so
+// iOS does not zoom): the item kind (the kinds in the hold a gem can still go into, with how many; or Any) and the gem
+// (Best cut gem, then each cut gem in the hold, most valuable first, with how many). A change edits the bill's
+// ingredients ({ of, gem }), which the jeweller's job reads (js/game/work/givers/craft.js).
+const SET_GEM = 'set_gem';
+/** Item kinds in the hold a gem can still be set in: [[kind, count]] by name. */
+export function setKinds(s) {
+  const n = new Map();
+  for (const it of s.items) if (it && !it.f && settable(it.k) && canSet(it)) n.set(it.k, (n.get(it.k) || 0) + 1);
+  return [...n.entries()].sort((a, b) => ITEM(a[0]).localeCompare(ITEM(b[0])) || (a[0] < b[0] ? -1 : 1));
+}
+/** Cut gems in the hold by material, best first: [[mat, count, value]]. */
+export function cutGems(s) {
+  const n = new Map();
+  for (const it of s.items) {
+    if (!it || it.f || it.k !== 'cutgem' || !it.m) continue;   // (a gem of no stated stone: Best cut gem may take it)
+    const e = n.get(it.m) || [it.m, 0, 0];
+    e[1] += it.n; e[2] = Math.max(e[2], cutGemValue(it.m, it.q));
+    n.set(it.m, e);
+  }
+  return [...n.values()].sort((a, b) => b[2] - a[2] || String(a[0]).localeCompare(String(b[0])));
+}
+const MAT = (m) => { const d = m ? def('material', m) : null; return d ? d.name : t('gem.anyGem'); };
+function picker(act, label, opts, cur, onPick) {
+  const sel = h('select.ec-gem-pick', { 'data-act': act, 'aria-label': label });
+  for (const [v, text] of opts) { const o = h('option', { value: v, text }); if (v === cur) o.selected = true; sel.append(o); }
+  sel.addEventListener('change', () => onPick(sel.value || null));
+  return sel;
+}
+function setGemPickers(s, bl, edit) {
+  const ing = bl.ingredients || {}, of = ing.of || '', gem = ing.gem || '';
+  const kinds = setKinds(s), gems = cutGems(s);
+  const kOpts = [['', t('gem.anyKind')], ...kinds.map(([k, n]) => [k, t('gem.kindN', { name: ITEM(k), n })])];
+  if (of && !kinds.some(([k]) => k === of)) kOpts.push([of, t('gem.kindNone', { name: ITEM(of) })]);
+  const gOpts = [['', t('gem.bestGem')], ...gems.map(([m, n]) => [m, t('gem.gemN', { name: MAT(m), n })])];
+  if (gem && !gems.some(([m]) => m === gem)) gOpts.push([gem, t('gem.gemNone', { name: MAT(gem) })]);
+  const kp = picker('bill-gem-kind', t('gem.kindLabel'), kOpts, of, (v) => edit({ of: v, gem: gem || null }));
+  const gp = picker('bill-gem-gem', t('gem.gemLabel'), gOpts, gem, (v) => edit({ of: of || null, gem: v }));
+  const box = h('div.ec-gem-set', null, h('span.ec-gem-l', { text: t('gem.setA') }), kp, h('span.ec-gem-l', { text: t('gem.with') }), gp);
+  if (!kinds.length || !gems.length) box.append(h('p.ec-note.ec-gem-note', { text: !gems.length ? t('gem.noGems') : t('gem.noGoods') }));
+  return box;
 }

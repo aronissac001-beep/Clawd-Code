@@ -17,7 +17,8 @@ import { nextU32 } from '../../core/rand.js';
 import { TICKS_PER_MIN } from '../../core/time.js';
 import { mineTile } from '../../world/terrain.js';
 import { mineAllowed } from '../../world/support.js';
-import { layerOfStone, layerOfDepth, depositDef, stoneName } from '../../world/defs.js';
+import { layerOfStone, layerOfDepth, stoneName } from '../../world/defs.js';
+import { veinYield, richYieldPct } from '../../world/richveins.js';   // v0.8 GEM
 import { WORK, T, makeJob, registerEffect, keyTile, keyId } from '../jobs.js';
 import { spawn, spawnAt, stackAt, stackLimit, canHold } from '../items.js';
 import { colTile } from '../reserve.js';
@@ -77,13 +78,21 @@ export function dropStone(s, col, m, mined = -1) {
   return spawn(s, 'stone', m, 0, 1, cx, cy, { z: cz });
 }
 
+/**
+ * The deposit's goods at the miner for mined voxel i of deposit `ore` (v0.8 GEM): the worldgen row's item x yield (with
+ * GEMS2 on also the veins with no row: silver, gold, clay, gems), x3 in a rich pocket (js/game/world/richveins.js).
+ * With GEMS2 off this is exactly the old rule (a row's item x yield; nothing for the rest).
+ */
+export function oreYield(s, col, ore, i) {
+  const y = veinYield(ore);
+  if (!y || !(y.n > 0)) return;
+  const n = Math.floor((y.n * richYieldPct(s, i, ore, y.kind)) / 100);
+  if (n > 0) spawnAt(s, y.item, y.mat, 0, n, colTile(col));
+}
+
 /** What mining voxel i gave (r from B's mine write): the deposit at the miner, else rough stone on WORK.stoneYieldPct. */
 function mineYield(s, col, r, i) {
-  if (r.ore) {
-    const dep = depositDef(r.ore);
-    if (dep && dep.yield > 0) spawnAt(s, dep.item, dep.mat || null, 0, dep.yield, colTile(col));
-    return;
-  }
+  if (r.ore) { oreYield(s, col, r.ore, i); return; }
   if (nextU32(s, 'main') % 100 < WORK.stoneYieldPct) { const m = stoneName(r.mat); if (m) dropStone(s, col, m, i); }
 }
 // Z1 (E5): the Stairs, Ramp and Channel jobs (vdig.js) cut stone with the same work and yield
@@ -98,11 +107,7 @@ registerEffect('mine', (s, col, job) => {
   if (!r) return undefined;
   placePlannedSupport(s, i);
   if (r.rubble) return undefined;
-  if (r.ore) {
-    const dep = depositDef(r.ore);
-    if (dep && dep.yield > 0) { const ci = colTile(col); spawnAt(s, dep.item, dep.mat || null, 0, dep.yield, ci); }
-    return undefined;
-  }
+  if (r.ore) { oreYield(s, col, r.ore, i); return undefined; }
   if (nextU32(s, 'main') % 100 < WORK.stoneYieldPct) { const m = stoneName(r.mat); if (m) dropStone(s, col, m, i); }
   return undefined;
 });

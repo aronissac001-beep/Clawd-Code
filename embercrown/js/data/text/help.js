@@ -67,6 +67,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     peoples7: { title: 'Five new peoples', how: 'Quillet, Ostrel, Rillkin, Lithen and Corvane now live in new worlds. Each has its own build, needs and drawbacks; some may come to trade or join you.' },
     wares7: { title: 'New wares and benches', how: 'Weapons, armour, jewellery, toys, drinks, books and decor in every material. The bone carver, the still and the toymaker make them.' },
     water7: { title: 'Waterfalls and mist', how: 'Water that falls through a hole now pours as a fall and raises cool mist that cheers people and damps fires. Fountains do the same.' },
+    // ---- v0.8 W1-SHIP: v0.8.0, its own three-card set after v0.7.0
+    guide8: { title: 'The Guide', how: 'Every "?" now opens the Guide: search any people, ware, building, creature or rule. Menu > Guide opens it too. What you have not met stays hidden.' },
+    medicine8: { title: 'Doctors and the hospital', how: 'Bones break and need setting with a splint; deep wounds need surgery. Sickness spreads by room, touch, water and food. Mark a hospital and set a quarantine.' },
+    gems8: { title: 'Gems and magma', how: 'Set cut gems into fine goods at the jeweller. Build a magma smelter, kiln or glass furnace beside an ember pool: no fuel. Miners may strike a rich vein.' },
   }),
 });
 

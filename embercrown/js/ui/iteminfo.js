@@ -5,11 +5,12 @@
 //   itemUse(d)              one plain word for what the item is for (food, a weapon, building stuff ...)
 //   madeAt(k)               [{ bench, recipe }] structures whose bills make the kind (benches by name, once each)
 //   usedIn(k)               { recipes: [names], builds: [names] } recipes that take the kind, structures that cost it
-//   itemHero(s, it)         the hero card, the stat tiles and the made / used rows of one stack, for a sheet
+//   itemSheet(el, it, where) the hero card, the stat tiles and the made / used rows of one stack, for a sheet, and
+//                           (v0.8 ENC) "Read in the Guide", which opens the item's Guide article
 import { t } from './strings.js';
 import { def, all, structDef } from '../game/core/content.js';
 import { itemThumb } from './thumbs.js';
-import { heroCard, tiles, pill, secHead, irow } from './widgets.js';
+import { heroCard, tiles, pill, secHead, irow, openGuideAt, canOpenGuide } from './widgets.js';
 
 export function qualityOf(q, d = null) {
   // a stack's q indexes the quality rows (1 = Plain); only unique goods (furniture, gear, art) roll one
@@ -69,12 +70,18 @@ export function itemSheet(el, it, where = null) {
     d.mass ? { ic: 'stone', label: t('mx.weight'), value: d.mass * n } : null,
   ]));
   const ma = madeAt(it.k), us = usedIn(it.k, d.cat);
-  el.append(secHead('hammer', t('mx.madeAndUsed'), { help: t('mx.madeAndUsedHelp') }));
+  el.append(secHead('hammer', t('mx.madeAndUsed'), { help: t('mx.madeAndUsedHelp'), guide: 'rule.bills' }));
   el.append(irow({ ic: 'hammer', title: t('mx.madeAt'), sub: ma.length ? few(ma.map((x) => x.bench)) : t('mx.notMade') }));
   if (us.recipes.length) el.append(irow({ ic: 'gear', title: t('mx.usedFor'), sub: few(us.recipes) }));
   if (us.builds.length) el.append(irow({ ic: 'house', title: t('mx.builds'), sub: few(us.builds) }));
   if (!us.recipes.length && !us.builds.length) el.append(irow({ ic: 'info', title: t('mx.usedFor'), sub: itemUse(d) }));
   if (d.food && d.food.nutr) el.append(irow({ ic: 'food', title: t('mx.nourishes'), sub: t('mx.nutrition', { n: d.food.nutr }) }));
   if (d.shelfD) el.append(irow({ ic: 'moon', title: t('mx.keeps'), sub: t('mx.keepsDays', { n: d.shelfD }) }));
+  // v0.8 W1-SHIP: the gems set into this piece (item field `set`: [[gemMaterial, quality], ...], js/game/work/addons.js)
+  if (Array.isArray(it.set) && it.set.length) {
+    const gems = it.set.map((g) => { const gm = def('material', g[0]) || { name: g[0] }, gq = qualityOf(g[1]); return (gq ? gq.name + ' ' : '') + gm.name; });
+    el.append(irow({ ic: 'gold', title: t('ship.setWith'), sub: t('ship.setWithSub', { gems: gems.join(', ') }) }));
+  }
+  if (canOpenGuide()) el.append(irow({ ic: 'book', title: t('guide.read'), sub: t('guide.readSub', { name: d.name }), act: 'item-guide', fn: () => openGuideAt('item.' + (d.id || it.k)) }));
 }
 

@@ -127,3 +127,19 @@ export function unpackItems(p) {
   }
   return out;
 }
+
+// ---- v0.8 MED (medicine) ----
+// No codec change: the MEDICINE2 fields live in json fields that travel whole. On col.hp (C2 json): wounds of kind
+// 'fracture' with set (0/1), sa (the age it was set at) and crooked; w.ib (internal bleeding), w.op (operated);
+// hp.illness.known (0/1), hp.inc { id, at } (incubating), hp.qb (the bed held before quarantine), hp.immune [ids],
+// hp.crooked [parts], hp.tc (the last chat tick read). On s.colony: med { v: 1, quarantine: [roomId], at: [tile], lt }.
+export const MED_JSON_FIELDS = Object.freeze({ hp: ['inc', 'qb', 'immune', 'crooked', 'tc'], wound: ['set', 'sa', 'crooked', 'ib', 'op'], colony: ['med'] });
+
+// ---- v0.8 GEM (gems and magma) ----
+// Item field `set` (optional; js/game/core/schema.js items, default null): the gem settings of a finished piece,
+// [[gemMat, gemQuality], ...] (docs/FEATURES-v08.md F3). It travels in the item side table `xs` (packItems: only while
+// not null), so a hold with no set piece saves exactly as before; core/state.js leaves it out of the hash while null.
+// Carried and worn pieces keep it (work/items.js take and put, work/outfit.js). On s.colony: rich { v: 1, p: [[voxel,
+// deposit, left]] } (js/game/world/richveins.js; whole json, lazily).
+export const GEM_ITEM_FIELDS = Object.freeze(['set']);
+export const GEM_JSON_FIELDS = Object.freeze({ colony: ['rich'] });

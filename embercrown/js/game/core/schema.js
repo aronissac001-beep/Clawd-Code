@@ -122,6 +122,8 @@ export const FIELDS = {
     F('x', 'int', 0, true), F('y', 'int', 0, true), F('hp', 'int', 100), F('f', 'bool', false), F('age', 'int', 0),
     F('name', 'str', nul), F('maker', 'ref', nul),
     F('z', 'int', 0, true),
+    // ---- v0.8 GEM (gems and magma) ----
+    F('set', 'json', nul),                                       // gem settings [[gemMat, gemQuality], ...] (data/gems.js; null: none; not hashed while null)
   ],
   bld: [
     F('id', 'int', 0, true), F('def', 'str', '', true), F('x', 'int', 0, true), F('y', 'int', 0, true),

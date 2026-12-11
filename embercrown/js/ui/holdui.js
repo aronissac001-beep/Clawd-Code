@@ -52,6 +52,8 @@ import { TAV_KEY, tavUi, tavernPane } from './tavernui.js';
 import { COUNCIL_KEY, polUi, councilPane } from './councilui.js';
 import { researchPane } from './researchui.js';
 import { CHAR_KEY, charUi, characterPane } from './characterui.js';
+// ---- v0.8 MED (medicine) ----
+import { hospitalOn, openHospital, hospitalRow } from './hospitalui.js';
 
 const S2 = STAGE !== '1a' && STAGE !== '1b';
 export const HOLD_KEYS = Object.freeze(['overview', 'stock', 'research', 'offices']);
@@ -161,6 +163,8 @@ function overviewTab(el, ctx) {
     let vis = [];
     try { vis = visitorsOf(s); } catch (_) { vis = []; }
     el.append(line(vis.length ? t('hold.ov.visitors', { n: vis.length }) : t('hold.ov.noVisitors'), 'hold-halls', () => openHalls(ctx)));
+    // v0.8 MED: the Hospital card (Hold > Hospital, two taps from the map)
+    if (hospitalOn()) { const r = hospitalRow(s); el.append(line(r.text, 'hold-hospital', () => openHospital(ctx), r.tone)); }
   }
   const deeds = S2 ? all('deed') : [];
   el.append(line(deeds.length ? t('hold.ov.chronicle', { n: (s.colony.deeds || []).length, m: deeds.length }) : t('hold.chronicle'), 'hold-chronicle', () => openChronicle(ctx)));

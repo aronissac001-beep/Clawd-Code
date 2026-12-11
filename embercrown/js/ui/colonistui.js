@@ -32,6 +32,8 @@ import { scheduleName } from '../game/people/roles.js';
 import { describe as psyDescribe, prefLines, goalLine } from '../game/people/personality.js';
 import { lifeStage, parentsOf, childrenOf } from '../game/people/family.js';
 import { t as $t } from './strings.js';
+// ---- v0.8 MED (medicine) ----
+import { hospitalOn, medLines } from './hospitalui.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -115,7 +117,8 @@ function healthTab(el, ctx, c) {
   if (wounds.length) el.append(h('p.ec-note', { text: $t('colonistui.aDoctorCareWork') }));
   // Stage 2: illness, the Grey Taint, scars
   const ill = hp.illness;
-  if (ill) {
+  if (hospitalOn()) medLines(el, ctx, c);   // v0.8 MED: broken limbs, surgery, the illness known or not, the doctor
+  else if (ill) {
     const d = def('illness', ill.id) || def('incident', ill.id) || { name: ill.id === 'grey_cough' ? $t('colonistui.greyCough') : ill.id };
     el.append(h('h3.ec-sub', { text: $t('colonistui.illness') }), h('div.ec-facts', null,
       h('div.ec-fact', null, h('span', { text: d.name }), h('b', { text: $t('colonistui.severity', { v1: Math.round((ill.sev | 0) / FIX) }) })),

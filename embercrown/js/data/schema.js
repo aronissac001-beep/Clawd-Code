@@ -125,6 +125,12 @@ export const DATA_FILES = Object.freeze([
   { path: 'text/help.js', owner: 'G' },
   { path: 'text/incidents.js', owner: 'G' },
   { path: 'text/names-city.js', owner: 'G' },  // C5.1: city name grammar per people (6.3)
+  // ---- v0.8 MED (medicine) ----
+  { path: 'medicine.js', owner: 'MED', group: 'civic' },   // the medicine chest, the red rash thought (docs/FEATURES-v08.md F2)
+  // ---- v0.8 ENC (the Guide) ----
+  { path: 'text/guide.js', owner: 'ENC', reuse: true },   // the Guide's rule articles (GUIDE); read by js/ui/guideindex.js, not a registry kind
+  // ---- v0.8 GEM (gems and magma) ----
+  { path: 'gems.js', owner: 'GEM', group: 'workshops' },   // the magma workshops and their recipes, Set a gem (docs/FEATURES-v08.md F3)
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',
@@ -1079,3 +1085,23 @@ export function cityChecks(reg, errors, warnings = [], C = CITY) {
 
 /** Placeholder names used by a text template (for UI fill-in). */
 export function placeholders(t) { return [...String(t).matchAll(PLACEHOLDER_RE)].map((m) => m[1]); }
+
+// ---- v0.8 GEM (gems and magma) ----
+// New optional fields (docs/FEATURES-v08.md F3, js/data/gems.js): a recipe ingredient may be `{ tag: 'quality', n }` (one finished
+// item with quality of the bill's chosen kind: Set a gem; the generic bill code never gathers it), and such a recipe may have an
+// empty out list (the item comes back set). A structure may need 'emberPool' (built on a tile next to an ember pool, the Ember
+// forge's rule: js/game/work/addons.js). Added here so the rows above keep their lines.
+export const RECIPE_TAGS = Object.freeze(['quality']);
+export const PLACE_NEEDS_V08 = Object.freeze(['emberPool']);
+{
+  const R = SCHEMAS.recipe, check = R.check;
+  R.fields.in = list(obj({ k: opt(ref('item')), cat: opt(ref('itemCat')), n: int(1, 1000), mat: opt(ref('material')), tag: opt(oneOf(RECIPE_TAGS)) }), 1, 8);
+  R.fields.out = list(obj({ k: ref('item'), n: int(1, 1000), matFrom: opt(int(0, 7)), mat: opt(ref('material')) }), 0, 8);
+  R.check = (d, c) => {
+    const tagged = (d.in || []).some((x) => x && x.tag);
+    if (tagged) (d.in || []).forEach((x, i) => { if (x && x.tag && (x.k || x.cat)) c.err(`in[${i}]`, 'a tag ingredient has no k or cat'); });
+    if (!(d.out || []).length && !tagged) c.err('out', 'needs at least one product');
+    if (check) check({ ...d, in: (d.in || []).map((x) => (x && x.tag ? { ...x, k: 'tagged' } : x)) }, c);
+  };
+  SCHEMAS.structure.fields.needs = opt(list(oneOf([...PLACE_NEEDS, ...PLACE_NEEDS_V08])));
+}
