@@ -167,7 +167,8 @@ export const GEMS2 = true;
 // js/game/colony/haggle.js, js/game/work/tradedepot.js, colony/trade.js). Off until the W2-SHIP step: no visit gains the
 // new fields and every price and goodwill step is as before, so every hold plays and hashes as before. Tests and the debug
 // URL ?trade2=1 (js/ui/tradeui.js) turn it on with haggle.js setTrade2.
-export const TRADE2 = false;
+// On since v0.8.1 (W2-SHIP re-baselined the legacy hashes to tools/out/baseline-v081.json).
+export const TRADE2 = true;
 
 // ---- v0.8 FARM (animals and farming) ----
 // FARM2: crop seasons and biomes, the new crops, field fertility and fertiliser, irrigation within 3 tiles of water,
@@ -175,4 +176,5 @@ export const TRADE2 = false;
 // js/game/world/plants.js, work/givers/grow.js, animals/roles.js, breeding.js, pens.js). Off until the W2-SHIP step:
 // nothing is sown, harvested, carried or born differently and no record is made, so every hold plays and hashes as
 // before. Tests and the debug URL ?farm2=1 (js/ui/animalsui.js) turn it on with world/plants.js setFarm2.
-export const FARM2 = false;
+// On since v0.8.1 (W2-SHIP re-baselined the legacy hashes to tools/out/baseline-v081.json).
+export const FARM2 = true;

@@ -1,0 +1,103 @@
+{
+ "file": "v8-w2-trade.ecsave",
+ "what": "A real v0.8.1 save with a caravan at the trade depot: colony bot v4, seed 3, a 128 x 128 x 20 hold at the end of game day 20, then a finished trade depot placed south of the hold centre and an ironmonger caravan called; captured the tick it unloaded its goods by the depot (TRADE2 and FARM2 on).",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=trade --seed=3 --day=20 --out=tools/fixtures/v8-w2-trade.ecsave --root=<worktree of c02d6c4>",
+ "commit": "c02d6c4",
+ "dirty": true,
+ "bytes": 62433,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 3,
+ "tick": 291996,
+ "hashAtSave": "ebd0fce70a6aa0a5",
+ "at": {
+  "day": 20,
+  "depot": 147,
+  "visit": 3,
+  "trader": "ironmonger",
+  "lots": 15,
+  "roadTiles": 66,
+  "hash": "ebd0fce70a6aa0a5",
+  "tick": 291996
+ },
+ "colonists": [
+  "Isolde Dunmore",
+  "Cade Thorne",
+  "Juno Thorne",
+  "Isso Pale-Glass"
+ ],
+ "alive": 4,
+ "foes": 0,
+ "reavers": 0,
+ "items": 164,
+ "buildings": 148,
+ "raids": [],
+ "commands": 485,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {
+  "Isolde Dunmore": [
+   "cave_sense"
+  ]
+ },
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 292596,
+   "hash": "c5390e5fceb9d4d1",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Dunmore",
+     "mood": 3852,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Cade Thorne",
+     "mood": 5634,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Juno Thorne",
+     "mood": 5509,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Isso Pale-Glass",
+     "mood": 4010,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 306396,
+   "hash": "13f4f82d07ba1ec7"
+  },
+  "day2": {
+   "tick": 320796,
+   "hash": "730d9356f054e7c4"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 54870
+}

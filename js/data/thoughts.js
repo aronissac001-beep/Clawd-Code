@@ -272,5 +272,8 @@ export const DATA = {
     // ---- WATER track (js/game/world/mist.js): mist from falling water and fountains ----
     { id: 'mist_cool', label: 'Felt the cool mist', value: 3, durationH: 6, tags: ['environment', 'beauty', 'joy'], text: 'Spray from falling water drifted over them.' },
     { id: 'mist_cool_river', label: 'Felt the cool mist', value: 6, durationH: 8, tags: ['environment', 'beauty', 'joy'], text: 'Spray on the skin, as at home by the water.' },
+    // ---- v0.8 W2-SHIP (glue: FARM's pet thoughts, js/game/animals/roles.js) ----
+    { id: 'pet_near', label: 'My pet is close by', value: 4, durationH: 2, tags: ['social'], text: 'A dog at the heel or a cat on the bench: good company.' },
+    { id: 'pet_died', label: 'My pet died', value: -12, durationH: 120, tags: ['social'], text: 'The animal that kept them company is gone.' },
   ],
 };

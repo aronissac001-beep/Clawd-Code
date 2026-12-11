@@ -195,13 +195,13 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "510f1ac",
+  "commit": "c02d6c4",
   "dirty": true,
   "date": "2026-12-11",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; then v0.8.0 MEDICINE2 and GEMS2: illness spreads by touch, water and food with incubation, fractures, and gem and metal veins with no deposit row now yield goods (rich pockets x3), so the hashes move; moods within the drift",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; then v0.8.0 MEDICINE2 and GEMS2: illness spreads by touch, water and food with incubation, fractures, and gem and metal veins with no deposit row now yield goods (rich pockets x3), so the hashes move; moods within the drift; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move",
   "hour": {
    "tick": 868200,
-   "hash": "5466693dd1a3d47f",
+   "hash": "388ff712f06fda00",
    "moods": [
     {
      "id": 1,
@@ -327,7 +327,7 @@
   },
   "day": {
    "tick": 882000,
-   "hash": "bcfb1437b55c60ed"
+   "hash": "1d5e5a857dad0b17"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

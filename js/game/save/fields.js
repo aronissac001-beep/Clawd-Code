@@ -153,7 +153,7 @@ export const TRD_VISIT_FIELDS = Object.freeze(['depot', 'road', 'arr', 'wn', 'lo
 
 // ---- v0.8 FARM (animals and farming) ----
 // No codec change: the FARM2 fields live in json that travels whole, made only while FARM2 is on (docs/FEATURES-v08.md
-// F5). On s.colony: farm { v: 1, z: { <growZoneId>: { fert, irr, it [irrigated voxels], d } } (zone fields fert, irr),
+// F5). On s.colony: farm { v: 1, z: { <growZoneId>: { fert, irr, it [irrigated voxels], d, n tiles, h tiles reaped since the last fertility step (v0.8.1) } } (zone fields fert, irr),
 // a: { <animId>: { r role, c owner colId, z plough zone, b last foe barked at, n, kind } } (animal fields role, owner),
 // p: { <penId>: { breed 0/1, cap } } (pen fields breed, cap) } (js/game/world/plants.js, animals/roles.js, pens.js). On
 // col.gear (C2 json): pack (the id of the pack mule walking with the hauler; absent otherwise).

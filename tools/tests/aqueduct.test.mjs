@@ -13,7 +13,7 @@ import { setWorldStage } from '../../js/game/world/worldrec.js';
 import { plantCode } from '../../js/game/world/defs.js';
 import { link, setLever, GATE } from '../../js/game/world/mechanisms.js';
 import { activate, fluidStep, fluidBlocked, storedWater, activeCount } from '../../js/game/world/fluids.js';
-import { plantYield, irrigated, wetDitch, IRRIGATE } from '../../js/game/world/plants.js';
+import { plantYield, irrigated, wetDitch, IRRIGATE, setFarm2 } from '../../js/game/world/plants.js';
 
 const ZS = 6, ZT = ZS - 1;
 const dep = (s, x, y, z) => s.L.fluid[idx(x, y, z)] & 7;
@@ -110,7 +110,9 @@ function field(wetDitchOn = true) {
   return s;
 }
 
-test('irrigated yield +20 % within 3 tiles of a wet ditch only', () => {
+test('irrigated yield +20 % within 3 tiles of a wet ditch only', (t) => {
+  // the C4.2 ditch bonus (plantYield); with FARM2 on (since v0.8.1) a grow zone's irrigation replaces it (farm2.test.mjs)
+  setFarm2(false); t.after(() => setFarm2(null));
   const s = field(true), dry = field(false);
   assert.ok(wetDitch(s, idx(10, 10, 1)) && !wetDitch(s, idx(25, 25, 1)) && !wetDitch(dry, idx(10, 10, 1)));
   let inSum = 0, baseIn = 0, cells = 0;

@@ -554,6 +554,7 @@ function checkZone(s, zid, rec, tiles = growTilesOf(s, zid)) {
   const it = [];
   for (const i of tiles) if (wetNear(s, i)) it.push(i);
   rec.it = it; rec.irr = it.length; rec.d = Math.floor(s.tick / TICKS_PER_DAY);
+  rec.n = tiles.length;   // v0.8 W2-SHIP: the zone's size, for the per-harvest fertility step (farmHarvest)
 }
 const inSorted = (a, v) => { let lo = 0, hi = a.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m] === v) return true; if (a[m] < v) lo = m + 1; else hi = m - 1; } return false; };
 /** Is voxel i an irrigated tile of a grow zone (the cached daily check; false before the zone has a record)? */
@@ -563,7 +564,7 @@ export function farmIrrigated(s, i) {
   const r = F.z[String(zid)];
   return !!r && inSorted(r.it, i);
 }
-/** Yield of a harvest on grow zone tile i under FARM2: n x (50 + fert) / 110, +irrigPct % when irrigated; the zone loses fertHarvest. */
+/** Yield of a harvest on grow zone tile i under FARM2: n x (50 + fert) / 110, +irrigPct % when irrigated; the zone loses fertHarvest per zone's worth of tiles reaped. */
 export function farmHarvest(s, i, n) {
   const zid = s.L.zone[i], r = zid ? zoneFarm(s, zid) : null;
   if (!r || n <= 0) return n;
@@ -571,7 +572,11 @@ export function farmHarvest(s, i, n) {
   const num = n * (50 + r.fert) * (irr ? 100 + FARM2.irrigPct : 100), den = 110 * 100;
   const whole = Math.floor(num / den), rem = num - whole * den;
   const out = whole + ((hashT(i, s.tick ^ 0x7f4a7c15) % den) < rem ? 1 : 0);
-  r.fert = Math.max(0, r.fert - FARM2.fertHarvest);
+  // v0.8 W2-SHIP: a harvest of the zone takes fertHarvest, i.e. once as many tiles as the zone holds have been reaped
+  // (r.h counts them; r.n is the size the daily check saw), not one step per tile (a big field went to 0 in six tiles)
+  if (r.n === undefined) r.n = growTilesOf(s, zid).length;
+  r.h = (r.h | 0) + 1;
+  if (r.h >= Math.max(1, r.n | 0)) { r.h = 0; r.fert = Math.max(0, r.fert - FARM2.fertHarvest); }
   return Math.max(1, out);
 }
 /** Add `units` of fertiliser to grow zone zid (fertAdd each, at most fertMax). Returns the units used. */

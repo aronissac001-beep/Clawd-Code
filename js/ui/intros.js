@@ -26,6 +26,7 @@
 // fires you build, the hold falls only if everyone is lost (WHATSNEW_TEXT.cards.hearth).
 // v0.7.0 adds a three-card set 'v070' after it: five new peoples, new wares and benches, falling water and mist.
 // v0.8.0 adds a three-card set 'v080' after that: the Guide, medicine and the hospital, gems and magma.
+// v0.8.1 adds a three-card set 'v081' after that: the trade depot and haggling, crops by season, pets and work animals.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
@@ -229,6 +230,10 @@ export const DECK = Object.freeze([
   { id: 'guide8', set: 'v080', when: () => true },
   { id: 'medicine8', set: 'v080', when: () => true },
   { id: 'gems8', set: 'v080', when: () => true },
+  // ---- v0.8 W2-SHIP: v0.8.1, roads and fields (its own set after v0.8.0; a new hold starts with it seen)
+  { id: 'depot81', set: 'v081', when: () => true },
+  { id: 'fields81', set: 'v081', when: () => true },
+  { id: 'animals81', set: 'v081', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

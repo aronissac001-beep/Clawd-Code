@@ -58,7 +58,7 @@ test('TRD data: every trader prizes and refuses something; prizes name a categor
   assert.equal(CONTENT.get('structure', 'tradepost').name, 'Trade depot');
   assert.equal(TD.noDepotPct, 85); assert.equal(TD.prizePct, 140);
   assert.deepEqual([TD.haggle.base, TD.haggle.perSocial, TD.haggle.perPct, TD.haggle.tries], [60, 4, 3, 3]);
-  assert.equal(TRADE2, false, 'off until W2-SHIP');
+  assert.equal(TRADE2, true, 'on since v0.8.1 (W2-SHIP)');
 });
 
 test('TRD: a caravan walks from the map edge to the depot and unloads its stock there as forbidden lots', () => on(() => {
@@ -218,7 +218,7 @@ test('TRD: a save mid-visit (on the road, then unloaded with a bring list) reloa
 }));
 
 test('TRD off: a visit carries no new field, prices and the old drop are as before, the commands refuse', () => {
-  HG.setTrade2(null);
+  HG.setTrade2(false);   // on since v0.8.1: forced off here
   const s = colony('TRD-8'); depot(s);
   const h0 = stateHash(s);
   const v = T.arrive(s, 'ironmonger');
@@ -234,4 +234,5 @@ test('TRD off: a visit carries no new field, prices and the old drop are as befo
   T.arrive(s2, 'ironmonger');
   run(s, 1200); run(s2, 1200);
   assert.equal(stateHash(s2), stateHash(s));
+  HG.setTrade2(null);
 });

@@ -5,7 +5,7 @@
 // FARM2 is on (js/game/core/flags.js; tests and ?farm2=1 force it with world/plants.js setFarm2).
 //
 // Rows here are new content that nothing uses until a player orders it: the fertiliser item (its own item category,
-// Soil care, which no trader sells, so no stock roll changes), its three compost heap recipes, the pet thoughts and two
+// Soil care, which no trader sells, so no stock roll changes), its three compost heap recipes, two
 // Chronicle lines. The new crops themselves are rows of js/data/plants.js (the plant layer stores index + 1).
 
 /** Balance (F5). */
@@ -67,10 +67,7 @@ export const DATA = {
     { id: 'make_fertiliser_scraps', name: 'Fertiliser from scraps', bench: ['compost'], in: [{ cat: 'rawfood', n: 10 }], out: [{ k: 'fertiliser', n: 4 }],
       skill: 'growing', work: 30, minSkill: 0, quality: false, xp: 300, stage: '2', text: 'Ten raw food going soft, rotted down, make four fertiliser.' },
   ],
-  thought: [
-    { id: 'pet_near', label: 'My pet is close by', value: 4, durationH: 2, tags: ['social'], text: 'A dog at the heel or a cat on the bench: good company.' },
-    { id: 'pet_died', label: 'My pet died', value: -12, durationH: 120, tags: ['social'], text: 'The animal that kept them company is gone.' },
-  ],
+  // the pet thoughts (pet_near, pet_died) moved to js/data/thoughts.js at v0.8.1 (W2-SHIP glue)
   text: [
     { id: 'chron_dog_bark', text: '{dog} barked at {foe} coming near the hold.', vars: ['dog', 'foe'] },
     { id: 'chron_pet_died', text: '{name} lost {pet}, a faithful {kind}.', vars: ['name', 'pet', 'kind'] },

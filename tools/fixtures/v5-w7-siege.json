@@ -224,13 +224,13 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "6758b1c",
+  "commit": "c02d6c4",
   "dirty": true,
   "date": "2026-12-11",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move",
   "hour": {
    "tick": 734529,
-   "hash": "23151293378393a9",
+   "hash": "d0284bd09da0954a",
    "moods": [
     {
      "id": 1,
@@ -356,11 +356,11 @@
   },
   "day": {
    "tick": 748329,
-   "hash": "dd3e605cddd5dd1a"
+   "hash": "30bc10df677cd34d"
   },
   "day2": {
    "tick": 762729,
-   "hash": "19052b4045c63c12"
+   "hash": "09c710ee16456cd4"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

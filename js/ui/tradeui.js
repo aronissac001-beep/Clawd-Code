@@ -128,7 +128,7 @@ export function openTrade2(ctx, v) {
       el.append(bring);
     }
     el.append(h('p.ec-note', { text: `${tr.text || ''} ${t('trade2.note')}`.trim() }));
-  }, { back: true });
+  }, { back: true, guide: 'rule.trade_depot' });   // v0.8 W2-SHIP (glue): the "?" opens the depot article
 }
 
 /** The "Bring goods to depot" sheet: per stored good, -/+ the number wanted on the depot (command depotBring). */
@@ -151,5 +151,5 @@ export function openBring(ctx, v) {
       el.append(h('div.ec-trade-row', { 'data-k': g.k }, h('span.ec-trade-n', null, h('b', { text: goodName(g) }), h('span', { text: t('trade2.bringRow', { store: g.n, on }) })),
         prizedBy(tr, g.k) ? h('span.ec-trd-chip', { text: t('trade2.prized') }) : null, minus, h('b.ec-bill-n', { text: String(want) }), plus));
     }
-  }, { back: true });
+  }, { back: true, guide: 'rule.trade_depot' });
 }

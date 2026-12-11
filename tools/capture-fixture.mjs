@@ -94,6 +94,10 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
   ]);
   const v4 = bot === 'v4';
   const med = at === 'med' ? { health: (await mod('js/game/people/index.js')).health, disease: await mod('js/game/people/disease.js') } : null;   // v0.8 W1-SHIP
+  // v0.8 W2-SHIP: --at=trade (bot v4): a finished trade depot and an ironmonger caravan
+  const trd = at === 'trade' ? { centre: await mod('js/game/colony/centre.js'), apply: await mod('js/game/core/apply.js'), construct: await mod('js/game/work/construct.js'),
+    depot: await mod('js/game/work/tradedepot.js'), trade: await mod('js/game/colony/trade.js') } : null;
+  let trv = null;
   const fluids = v4 ? await mod('js/game/world/fluids.js') : null;
   const runBot = v4 ? (await mod('tools/lib/bot4.mjs')).runBot4 : runBot2;
   const breachDay = arg('breach-day', null) === null ? null : +arg('breach-day', '0');
@@ -146,6 +150,28 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
       const m = med.disease.ensureMed(s); m.quarantine.push(rm[i] | 0); m.at.push(i);
       return { day, fracture: c.name, quarantineRoom: rm[i] | 0, anchor: i };
     }
+    // ---- v0.8 W2-SHIP: --at=trade (bot v4): at the end of day --day a finished trade depot is placed south of the hold
+    // centre (the first free spot with an unloading spot, as tools/tests/trade2.test.mjs places one) and an ironmonger
+    // caravan arrives (TRADE2 on): the capture is the first tick its goods lie unloaded by the depot
+    if (at === 'trade') {
+      if (trv === null) {
+        if (d < day) return null;
+        const h = trd.centre.centrePlaza(s);
+        let b = null;
+        for (let dy = 4; dy < 24 && !b; dy++) for (let dx = -10; dx < 10 && !b; dx++) {
+          const x = h.x + dx, y = h.y + dy, r = trd.apply.checkPlace(s, 'tradepost', x, y, 0, h.z | 0);
+          if (r && (r.ok === false || r.why)) continue;
+          const nb = trd.apply.addBuilding(s, 'tradepost', x, y, 0, null, h.z ? { z: h.z } : {});
+          trd.construct.completeBuilding(s, nb);
+          if (trd.depot.depotSpot(s, nb) >= 0) b = nb;
+        }
+        if (!b) throw new Error('--at=trade: no room for a trade depot');
+        trv = trd.trade.arrive(s, 'ironmonger');
+        if (!trv || trv.depot !== b.id) throw new Error(`--at=trade: the caravan did not head for the depot (${trv ? trv.depot : 'no visit'})`);
+        return null;
+      }
+      return Array.isArray(trv.lots) ? { day, depot: trv.depot, visit: trv.id, trader: trv.trader, lots: trv.lots.length, roadTiles: trv.road.length - 1 } : null;
+    }
     if (at === 'pending') {
       for (const c of s.col) { if (!standing(c)) continue; const p = perks.pendingChoices(c); if (p.length) return { col: c.id, colName: c.name, choices: p, perks: c.perks.slice() }; }
       return null;
@@ -178,6 +204,7 @@ const WHAT = {
   flood: (o) => `A real Stage Z3 save with a flood in progress: colony bot v4, seed ${o.seed}, ${o.breachDay !== null ? `water let in from below (the rock under the first water voxel over mineable rock, lowest level first, mined out) at the start of day ${o.breachDay}, then ` : ''}the fluid active set at least ${o.fluidMin} for ${o.forTicks} ticks running.`,
   beast: (o) => `A real Stage Z3 save with a great beast loose: colony bot v4, seed ${o.seed}, a great beast on the map for ${o.forTicks} ticks running.`,
   med: (o) => `A real v0.8.0 save with medicine: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then a colonist's left leg broken (an unset fracture) and the first room by tile index marked a quarantine room (s.colony.med); MEDICINE2 and GEMS2 on.`,   // v0.8 W1-SHIP
+  trade: (o) => `A real v0.8.1 save with a caravan at the trade depot: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then a finished trade depot placed south of the hold centre and an ironmonger caravan called; captured the tick it unloaded its goods by the depot (TRADE2 and FARM2 on).`,   // v0.8 W2-SHIP
   pending: (o) => `A real Stage 2 save with an untaken perk choice: colony bot v2, seed ${o.seed}, difficulty ${o.difficulty || 'default'}, at the first tick a colonist reached a key-skill perk level (bot v2 never answers perk letters).`,
 };
 
@@ -202,7 +229,7 @@ async function main() {
     breachDay: arg('breach-day', null) === null ? null : +arg('breach-day', '0'), bot: arg('bot', 'v2'), fluidMin: +arg('fluid', '8'), forTicks: +arg('for', '30'),
   };
   if (!['v2', 'v4'].includes(o.bot)) { console.error(`capture-fixture: unknown --bot=${o.bot} (v2, v4)`); process.exit(2); }
-  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
+  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
   const days2 = o.bot === 'v4' || has('--days2');
   const t0 = Date.now();
   const { bytes, info, facts } = await capture(o);

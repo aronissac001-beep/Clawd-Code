@@ -55,18 +55,21 @@ const growZone = (s, x0 = 14, y0 = 14, x1 = 17, y1 = 17) => {
 };
 const atSeason = (s, k) => { s.tick = k * DAYS_PER_SEASON * TICKS_PER_DAY + 8 * TICKS_PER_HOUR; };
 
-test('FARM data: validates; the flag is off; the new crops are rows of plants.js and are not sown with it off', () => {
+test('FARM data: validates; the flag is on since v0.8.1; the new crops are rows of plants.js and are not sown with it off', () => {
   assert.deepEqual(validate(CONTENT, ENTRIES).errors || [], []);
-  assert.equal(FLAG, false);
+  assert.equal(FLAG, true, 'on since v0.8.1 (W2-SHIP)');
   for (const id of FARM2_CROPS) assert.ok(plantCode(id) > 0, id);
   assert.ok(CONTENT.get('item', 'fertiliser') && CONTENT.get('recipe', 'make_fertiliser'));
   assert.ok(CONTENT.get('structure', 'compost').workbench, 'the compost heap is a workbench');
-  const { s } = hold('FARM-OFF');
-  growZone(s);
-  atSeason(s, 1);
-  const i = idx(15, 15, Z);
-  assert.equal(P.canSow(s, i, plantCode('sunbarley')), 'not a sown plant');
-  assert.equal(P.canSow(s, i, plantCode('hearthroot')), null);
+  P.setFarm2(false);
+  try {
+    const { s } = hold('FARM-OFF');
+    growZone(s);
+    atSeason(s, 1);
+    const i = idx(15, 15, Z);
+    assert.equal(P.canSow(s, i, plantCode('sunbarley')), 'not a sown plant');
+    assert.equal(P.canSow(s, i, plantCode('hearthroot')), null);
+  } finally { P.setFarm2(null); }
 });
 
 test('a crop is not sown out of its season (FARM2 on); the zone rests and the window is known', () => on(() => {
@@ -90,9 +93,13 @@ test('fertility falls with each harvest and rises with fertiliser a grower sprea
   const r = P.zoneFarm(s, zid);
   assert.equal(r.fert, FARM2.fertStart);
   const i = idx(15, 15, Z);
+  // v0.8.1 (W2-SHIP): one harvest of the zone is as many tile reaps as the zone has tiles (r.n), not one per tile
+  assert.equal(r.n, 16, 'a 4 x 4 zone');
   const n1 = P.farmHarvest(s, i, 100);
-  assert.equal(r.fert, FARM2.fertStart - FARM2.fertHarvest);
-  for (let k = 0; k < 10; k++) P.farmHarvest(s, i, 100);
+  assert.equal(r.fert, FARM2.fertStart, 'one tile reaped: the field is not yet spent');
+  for (let k = 1; k < r.n; k++) P.farmHarvest(s, i, 100);
+  assert.equal(r.fert, FARM2.fertStart - FARM2.fertHarvest, 'a whole harvest of the zone');
+  for (let k = 0; k < 10 * r.n; k++) P.farmHarvest(s, i, 100);
   assert.equal(r.fert, 0, 'never below 0');
   const n0 = P.farmHarvest(s, i, 100);
   assert.ok(n0 < n1, `a spent field yields less (${n0} < ${n1})`);

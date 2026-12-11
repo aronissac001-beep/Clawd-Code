@@ -10,7 +10,7 @@
 //                                          the hold has seen changes)
 // The last article and the search text are per-viewer UI memory (localStorage, every access in try/catch).
 // Rows render 30 at a time (a sentinel loads the next 30 as it scrolls into view, or on a tap).
-// t-keys: guide.kind.* guide.one.* guide.f.* guide.l.* guide.v.* guide.ak.* guide.pk.*
+// t-keys: guide.kind.* guide.one.* guide.f.* guide.l.* guide.v.* guide.ak.* guide.pk.* ship.f.*
 import { h, clear, onTap, icon } from './kit.js';
 import { t } from './strings.js';
 import { registry, def } from '../game/core/content.js';

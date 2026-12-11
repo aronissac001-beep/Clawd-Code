@@ -1482,6 +1482,36 @@ async function w4Fixtures() {
   process.exit(bad.length ? 1 : 0);
 }
 
+// ---- v0.8 W2-SHIP (docs/FEATURES-v08.md F4, F5): the trade depot and crops by season ------------------------------------
+// The trade depot is the 'tradepost' row (shown as Trade depot since v0.8.1), so every policy above that builds a trade post
+// (makeCityBot's fairstead plan) builds a depot and caravans walk to it. makeFarm2Bot: sow only crops in season. Once a day
+// (hour 1) each grow zone under the open sky whose crop is out of its sow window (world/plants.js inWindow) is switched with
+// zoneCfg to the first sown crop, by id, that is in season and that canSow allows on the zone's first tile; it switches back
+// when the old crop's window opens again. Not part of the legacy run (bot v4 lets an out-of-season field rest).
+export async function makeFarm2Bot() {
+  const [{ applyCommand }, P, { seasonOf, TICKS_PER_DAY, TICKS_PER_HOUR }, { def, all }, { plantCode: code }] = await Promise.all([import('../js/game/core/commands.js'),
+    import('../js/game/world/plants.js'), import('../js/game/core/time.js'), import('../js/game/core/content.js'), import('../js/game/world/defs.js')]);
+  const X = { switched: 0, refused: 0, want: {} };
+  return {
+    X,
+    onTick(s) {
+      if (!P.farm2On() || s.tick % TICKS_PER_DAY !== TICKS_PER_HOUR) return;
+      const k = seasonOf(s.tick);
+      for (const z of s.zones) {
+        if (z.type !== 'grow' || !z.crop) continue;
+        const i = s.L.zone.indexOf(z.id);
+        if (i < 0) continue;
+        const want = X.want[z.id] || z.crop, wd = def('plant', want);
+        if (wd && P.inWindow(wd, k) && P.canSow(s, i, code(want)) === null) { if (z.crop !== want) { applyCommand(s, { t: 'zoneCfg', zoneId: z.id, patch: { crop: want } }).ok ? X.switched++ : X.refused++; } continue; }
+        if (P.canSow(s, i, code(z.crop)) !== 'out of season') continue;
+        X.want[z.id] = want;
+        const alt = all('plant').filter((p) => p.sow && p.id !== z.crop).sort((a, b) => (a.id < b.id ? -1 : 1)).find((p) => P.canSow(s, i, code(p.id)) === null);
+        if (alt) { if (applyCommand(s, { t: 'zoneCfg', zoneId: z.id, patch: { crop: alt.id } }).ok) X.switched++; else X.refused++; }
+      }
+    },
+  };
+}
+
 // ---- CLI -------------------------------------------------------------------------------------------
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const stage = arg('stage', '2');

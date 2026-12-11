@@ -2643,4 +2643,7 @@ export const EN = Object.freeze({
   'farm2.capHigher': 'Raise the cap',
   'farm2.working': 'Pets and working animals',
   'farm2.noneWorking': 'None yet. Open a tame dog, cat, mule or ox to give it a role.',
+  // ---- v0.8 W2-SHIP (glue): guideindex.js a people's page, what its caravans prize and refuse ----
+  'ship.f.prizes': 'Their caravans prize',
+  'ship.f.refuses': 'Their caravans refuse',
 });
