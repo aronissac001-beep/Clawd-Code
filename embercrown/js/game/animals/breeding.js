@@ -20,7 +20,9 @@ import { bump } from '../colony/ledger.js';
 import { addChron } from '../colony/chronicle.js';
 import { spawn as spawnItem, stacksOn, consume } from '../work/items.js';
 import { atCap, spawnAnimal, animTile, animVoxel, herdRec } from './spawn.js';
-import { penZones, penRoom, penTiles } from './pens.js';
+import { penZones, penRoom, penTiles, penBreed } from './pens.js';
+import { farm2On } from '../world/plants.js';
+import { FARM2, LIFE_D } from '../../data/farm2.js';
 
 export const BREED = Object.freeze({ adultD: 3, permille: 350, deepcold: 3 });
 export const grown = (a) => a.age >= BREED.adultD * TICKS_PER_DAY;
@@ -46,7 +48,8 @@ export function productsDue(a) {
   const d = def('animal', a.kind);
   if (!d || !d.products || !a.tame || !grown(a)) return [];
   const p = (a.st && a.st.prod) || {};
-  return d.products.filter((x) => (p[x.k] | 0) >= x.everyD).map((x) => ({ k: x.k, n: x.n }));
+  const old = farm2On() && isOld(a);   // v0.8 FARM: an old animal gives less
+  return d.products.filter((x) => (p[x.k] | 0) >= x.everyD).map((x) => ({ k: x.k, n: old ? Math.max(1, Math.floor((x.n * FARM2.oldYieldPct) / 100)) : x.n }));
 }
 /** A handler's product (milk, wool) is ready on this animal? */
 export const productReady = (a) => productsDue(a).some((x) => !LAY.has(x.k));
@@ -69,13 +72,15 @@ export function breedingSystem(s) {
     const p = a.st.prod || (a.st.prod = {});
     for (const x of d.products) {
       p[x.k] = (p[x.k] | 0) + 1;
-      if (LAY.has(x.k) && p[x.k] >= x.everyD && def('item', x.k)) { const i = animTile(a); spawnItem(s, x.k, null, 0, x.n, i % W, (i / W) | 0, D > 1 ? { z: a.z | 0 } : {}); p[x.k] = 0; }
+      if (LAY.has(x.k) && p[x.k] >= x.everyD && def('item', x.k)) { const i = animTile(a); spawnItem(s, x.k, null, 0, layN(a, x.n), i % W, (i / W) | 0, D > 1 ? { z: a.z | 0 } : {}); p[x.k] = 0; }
     }
   }
   // births, pen by pen and kind by kind (pens by id, kinds in data order)
   for (const z of penZones(s).sort((p, q) => p.id - q.id)) {
     const here = s.anim.filter((a) => a.tame && a.pen === z.id);
     if (!here.length || !fed(s, z.id, here.length)) continue;
+    const pb = farm2On() ? penBreed(s, z.id) : null;   // v0.8 FARM: No breeding, or the pen's cap reached
+    if (pb && (!pb.breed || (pb.cap > 0 && here.length >= pb.cap))) continue;
     const kinds = [];
     for (const a of here) if (!kinds.includes(a.kind)) kinds.push(a.kind);
     kinds.sort();
@@ -95,3 +100,10 @@ export function breedingSystem(s) {
     }
   }
 }
+
+// ---- v0.8 FARM (animals and farming; FARM2) ----
+/** Lifespan of a kind in days (js/data/farm2.js LIFE_D, else its default). */
+export const lifeDays = (kind) => LIFE_D[kind] || LIFE_D.default;
+/** Older than FARM2.oldPct % of its lifespan: it gives FARM2.oldYieldPct % of its products. */
+export const isOld = (a) => a.age > Math.floor((lifeDays(a.kind) * TICKS_PER_DAY * FARM2.oldPct) / 100);
+const layN = (a, n) => (farm2On() && isOld(a) ? Math.max(1, Math.floor((n * FARM2.oldYieldPct) / 100)) : n);

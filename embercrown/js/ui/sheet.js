@@ -26,6 +26,7 @@ import { panelArticle } from './guideindex.js';
 import { addonLines } from '../game/work/addons.js';
 import { keyBld } from '../game/work/jobs.js';
 import { all as allDefs } from '../game/core/content.js';
+import { farmUiOn, openAnimalSheet } from './animalsui.js';   // v0.8 W2-SHIP (glue): the animal sheet with its Role row
 
 // ---- the sheet engine ------------------------------------------------------------------------------------
 const SEEN_KEY = 'ec2.seen.';
@@ -268,6 +269,7 @@ export function openSubjectSheet(ctx, sel, tab = null) {
   if (sel.kind === 'animal') {
     const a = s.anim.find((x) => x.id === sel.id);
     if (!a) return;
+    if (a.tame && farmUiOn()) { openAnimalSheet(ctx, a); return; }   // v0.8 W2-SHIP (glue): a tame animal's sheet has FARM's Role row (FARM2)
     const d = def('animal', a.kind) || { name: a.kind };
     ctx.openSheet(a.name || d.name, (el) => animalInfo(el, ctx, a, d), { subject: sel, guide: 'animal.' + a.kind });
     return;

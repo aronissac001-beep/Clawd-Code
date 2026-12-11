@@ -36,6 +36,7 @@ import { petitionNote } from './councilui.js';
 import { threatViews } from '../game/threat/warnings.js';
 import { installA11y } from './a11y.js';
 import { t as $t } from './strings.js';
+import { tradeUiOn, openTrade2 } from './tradeui.js';   // v0.8 TRD: the depot trade sheet (TRADE2)
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -292,6 +293,7 @@ export function openTrade(ctx, visitId) {
   const s = ctx.s;
   const v = visitNow(s, visitId);
   if (!v) { ctx.toast('No trader is here. Traders come every few days; a trade post brings more.'); return; }
+  if (tradeUiOn() && Number.isInteger(v.depot)) { openTrade2(ctx, v); return; }   // v0.8 TRD: a visit made under TRADE2
   const tr = def('trader', v.trader) || { name: $t('letters.trader'), buys: [], sells: [] };
   const basket = { buy: new Map(), sell: new Map() };
   const key = (g) => g.k + '|' + (g.m || '') + '|' + (g.q || 0);

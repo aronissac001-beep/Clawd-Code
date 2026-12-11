@@ -18,6 +18,7 @@ import { GUIDE } from '../data/text/guide.js';
 import { LEVELS } from '../data/levels.js';
 import { OFFICES } from '../data/offices.js';
 import { PEOPLE } from '../data/needs.js';
+import { CIV_TRADER } from '../data/traders.js';   // v0.8 W2-SHIP: what each people's caravans prize and refuse
 
 export const KINDS = Object.freeze(['rule', 'ancestry', 'item', 'structure', 'animal', 'beast', 'plant', 'room', 'office', 'law', 'research', 'level', 'illness']);
 export const KIND_IC = Object.freeze({ rule: 'info', ancestry: 'pop', item: 'crate', structure: 'house', animal: 'eye', beast: 'wyrm', plant: 'farm',
@@ -182,6 +183,20 @@ export function buildGuide(reg, hold = null, opts = {}) {
     add({ id: 'illness.' + d.id, kind: 'illness', rid: d.id, title: d.name, aliases: [], text: GUIDE.illness[d.id] || '',
       facts: [fact('guide.f.contagious', d.contagionPct ? 1 : 0, d.contagionPct ? 'guide.v.yes' : 'guide.v.no'), fact('guide.f.workAt', d.workPct, 'guide.v.pct', { n: d.workPct })],
       links: [{ k: 'guide.l.see', ids: ['rule.illness', 'rule.health'] }] });
+  }
+
+  // ---- v0.8 W2-SHIP (glue, docs/FEATURES-v08.md F4): a people's page lists what its caravans prize and refuse ----
+  {
+    const word = (x) => nameOf('itemCat', x) || nameOf('item', x) || cap(String(x).replace(/_/g, ' '));
+    const traders = new Map(safeAll(reg, 'trader').map((d) => [d.id, d]));
+    for (const ct of Object.keys(CIV_TRADER).sort()) {
+      const c = CIV_TRADER[ct], d = traders.get(c.trader), e = entries.find((x) => x.id === 'ancestry.' + c.people);
+      if (!d || !e) continue;
+      if ((d.prizes || []).length) e.facts.push({ k: 'ship.f.prizes', v: d.prizes.map(word).join(', '), vk: null, vars: null });
+      if ((d.refuses || []).length) e.facts.push({ k: 'ship.f.refuses', v: d.refuses.map(word).join(', '), vk: null, vars: null });
+      const see = e.links.find((l) => l.k === 'guide.l.see');
+      if (see) see.ids.push('rule.trade_depot', 'rule.haggling'); else e.links.push({ k: 'guide.l.see', ids: ['rule.trade_depot', 'rule.haggling'] });
+    }
   }
 
   // search keys, the id map, kind lists sorted by title

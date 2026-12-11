@@ -605,7 +605,9 @@ export function bushSprite(v = 0, ripe = true) {
  */
 export const CROP_KINDS = Object.freeze(['hearthroot', 'grain', 'greens', 'flax', 'herb', 'glowcap', 'berry', 'apple',
   // W6.1 (append only): the biome plants and the five new crops
-  'thornbush', 'saltgrass', 'sedge', 'heather', 'reedmace', 'cloudberry', 'seakale', 'cinderweed', 'emberbloom', 'barley', 'turnip', 'woad', 'madder', 'hops']);
+  'thornbush', 'saltgrass', 'sedge', 'heather', 'reedmace', 'cloudberry', 'seakale', 'cinderweed', 'emberbloom', 'barley', 'turnip', 'woad', 'madder', 'hops',
+  // ---- v0.8 FARM (append only): the five FARM crops (js/data/plants.js; looks in CROPS2 below) ----
+  'sunbarley', 'frostkale', 'marsh_rice', 'stonebean', 'emberpepper']);
 export function cropSprite(kind = 'hearthroot', stage = 2) {
   const st = Math.max(0, Math.min(3, stage | 0));
   const kn = CROP_KINDS.includes(kind) ? kind : 'generic';
@@ -743,6 +745,32 @@ const CROPS2 = {
     if (st >= 2) for (const [x, y] of [[6, b - 4], [10, b - 6], [7, b - h + 1]]) { p.rect(x, y, 2, 2, ripe ? P.moss3 : P.moss2); if (ripe) p.px(x, y, P.sand); }
   },
 };
+
+// ---- v0.8 FARM (animals and farming): the looks of the five FARM crops ----
+Object.assign(CROPS2, {
+  sunbarley(p, st, b, h, ripe) { // tall pale stalks under heavy golden ears
+    for (const x of [4, 6, 9, 11, 13]) { p.vl(x, b - h - 1, h + 1, ripe ? P.sand : P.moss2); if (st >= 2) { p.rect(x - 1, b - h - 4, 2, 3, ripe ? P.gold : P.moss3); if (ripe) p.px(x, b - h - 5, P.bone); } }
+  },
+  frostkale(p, st, b, h, ripe, leaf) { // a crinkled blue-green rosette, rimed white when ripe
+    p.ellipse(8, b - 2, st === 1 ? 3 : 5, st === 1 ? 2 : 3, P.teal);
+    for (const [x, dx] of [[5, -2], [8, 0], [11, 2]]) leaf(x, b, dx, h - 1, P.shallow, P.teal);
+    if (st >= 2) for (const [x, y] of [[5, b - 4], [8, b - h], [11, b - 3], [7, b - 2]]) p.px(x, y, ripe ? P.mist : P.teal);
+  },
+  marsh_rice(p, st, b, h, ripe, leaf) { // thin stalks standing in a sheet of water, nodding ears
+    p.rect(2, b - 1, 12, 2, P.water); p.hl(3, b - 1, 10, P.shallow);
+    for (const [x, dx] of [[4, -1], [7, 0], [10, 1], [12, 2]]) leaf(x, b - 1, dx, h, P.moss2, st >= 2 ? (ripe ? P.sand : P.moss3) : null);
+    if (ripe) for (const x of [3, 7, 11, 13]) p.px(x, b - h - 1, P.tan);
+  },
+  stonebean(p, st, b, h, ripe) { // a low grey-green bush on cave loam with pale pods
+    p.ellipse(8, b - 2, st === 1 ? 3 : 5, st === 1 ? 2 : 3, P.moss0); p.dither(4, b - 5, 9, 4, P.slate2, 7);
+    if (st >= 2) for (const [x, y] of [[5, b - 3], [9, b - 4], [11, b - 2]]) { p.rect(x, y, 2, 1, ripe ? P.bone : P.moss2); if (ripe) p.px(x, y + 1, P.slate1); }
+  },
+  emberpepper(p, st, b, h, ripe, leaf) { // dark leaves on warm slate, hanging red pods
+    p.px(6, b + 1, P.ember0);
+    for (const [x, dx] of [[6, -2], [8, 0], [10, 2]]) leaf(x, b, dx, h - 1, P.moss1, P.moss2);
+    if (st >= 2) for (const [x, y] of [[5, b - 3], [9, b - 5], [11, b - 3]]) { p.vl(x, y, 3, ripe ? P.danger : P.moss3); if (ripe) p.px(x, y, P.ember1); }
+  },
+});
 
 // Stage 2 foes join the table once both FOES and ANIMALS exist (module order).
 Object.assign(FOES, FOES2);

@@ -54,6 +54,13 @@
 //   (takeCoins). Tribute is paid in coins at full value; what coins cannot cover is paid in goods at TREASURY.kindPct of
 //   their value (payTribute).
 //
+// v0.8 TRD (docs/FEATURES-v08.md F4, flag TRADE2 via haggle.js trade2On): a visit that arrives with the flag on is given a
+// depot by work/tradedepot.js startVisit (it walks from the map edge and unloads its stock as lots there; `depot: -1` when no
+// depot can be reached). For such a visit (haggle.js depotVisit): prices take buyPctOf / sellPctOf (no depot: worse; prized
+// goods: dearer; an agreed haggle), refused categories are not bought, only goods laid out on the depot (sale) are sold, bought
+// goods come off its lots and land by the depot, coins it cannot pay are a gift (no longer refused), and goodwill follows
+// haggle.js tradeGoodwill instead of the flat +1. A visit without `depot` (old saves, the flag off) runs every line as before.
+//
 // C5.3a (EMBERCROWN-CITY.md 6.2): the city type's trade bonuses, read through cityMod (M) and neutral with no type:
 // 'pricePct' (a Fairstead buys 10 % cheaper and sells 10 % dearer: cityPricePct) and 'caravansYear' (extra caravans a
 // year on hash-picked days: extraArrivals, caravans.js extraCaravanDays).
@@ -83,6 +90,9 @@ import { refusalOf, offend, diplomacyHour, installDiplomacy } from './diplomacy.
 import { REFUSE } from '../../data/realm/ethics.js';
 import { cityMod } from '../city/citytype.js';
 import { carrierLeft, carrierKey } from '../threat/know.js';   // City 1.2 (C1.3): the report leaves with its carrier
+// ---- v0.8 TRD (trade depot and haggling): every use below is behind haggle.js trade2On / depotVisit ----
+import { trade2On, depotVisit, buyPctOf, sellPctOf, refusedBy, tradeGoodwill, hagglePct, installHaggle } from './haggle.js';
+import { startVisit, depotTick, visitGone, onRoad, saleHave, saleTake, lotsTake, landing } from '../work/tradedepot.js';
 
 export const VISIT = Object.freeze({ campD: 12, hamletD: 8, stayD: 1, firstD: 4, kinds: [5, 8], coins: [300, 900], envoyD: 6, gutterkinCost: 200 });
 import { holdCentreBelow } from './centre.js';
@@ -90,18 +100,20 @@ import { holdCentreBelow } from './centre.js';
 /** C5.3a (EMBERCROWN-CITY.md 6.2): the city type's price bonus your way, percent (cityMod 'pricePct'; 0 with no type). */
 export const cityPricePct = (s) => Math.max(0, Math.min(50, cityMod(s, 'pricePct')));
 /** Price in tenths of a coin the colony pays for `n` of an item from a trader (`fac`: the visit's faction, visitFaction). */
-export function buyPrice(s, traderId, k, n, fac = null) {
+export function buyPrice(s, traderId, k, n, fac = null, v = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
   const p = Math.ceil((d.value * n * t.buyPct * goodwillPricePct(s, fac || t.faction) * (100 - envoyPct(s))) / 1000000);
-  return cityPricePct(s) ? Math.ceil(p * (100 - cityPricePct(s)) / 100) : p;   // C5.3a: a Fairstead buys 10 % cheaper
+  const q = cityPricePct(s) ? Math.ceil(p * (100 - cityPricePct(s)) / 100) : p;   // C5.3a: a Fairstead buys 10 % cheaper
+  return depotVisit(v) ? Math.ceil((q * buyPctOf(v)) / 100) : q;   // v0.8 TRD: no depot, an agreed haggle
 }
 /** Price the colony gets for `n` of an item. */
-export function sellPrice(s, traderId, k, n, fac = null) {
+export function sellPrice(s, traderId, k, n, fac = null, v = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
   const p = Math.floor((d.value * n * t.sellPct * (200 - goodwillPricePct(s, fac || t.faction)) * (100 + envoyPct(s))) / 1000000);
-  return cityPricePct(s) ? Math.floor(p * (100 + cityPricePct(s)) / 100) : p;   // C5.3a: and sells 10 % dearer
+  const q = cityPricePct(s) ? Math.floor(p * (100 + cityPricePct(s)) / 100) : p;   // C5.3a: and sells 10 % dearer
+  return depotVisit(v) ? Math.floor((q * sellPctOf(v, k)) / 100) : q;   // v0.8 TRD: no depot, prized, an agreed haggle
 }
 /** The faction a visit trades for: a realm caravan's `fac` (role key or 'c<n>'), else its trader type's faction. */
 export function visitFaction(s, v) {
@@ -200,6 +212,7 @@ export function arrive(s, traderId, src = null) {
   const rec = tradeRec(s);
   const v = { id: nextId(s, 'visit'), trader: t.id, until: s.tick + VISIT.stayD * TICKS_PER_DAY, stock: stockFor(s, t, src), coins: rint(s, VISIT.coins[0], VISIT.coins[1]) };
   if (src) { v.site = src.site; v.fac = src.fac; v.barge = src.barge === true; if (src.barge) v.coins = Math.floor(v.coins * REALM_CARAVAN.barge); }
+  if (trade2On()) startVisit(s, v);   // v0.8 TRD: the walk to the trade depot (or depot: -1)
   rec.visits.push(v);
   emit(s, 'letter', src ? { letterId: nextId(s, 'letter'), kind: 'trader', visitId: v.id, trader: t.id, site: src.site, civ: src.civ, barge: v.barge }
     : { letterId: nextId(s, 'letter'), kind: 'trader', visitId: v.id, trader: t.id });
@@ -295,24 +308,29 @@ export function checkTrade(s, c) {
   const v = visitById(s, c.visitId);
   if (!v || s.tick >= v.until) return { why: 'no trader is visiting' };
   const t = def('trader', v.trader), fac = visitFaction(s, v);
+  const dv = depotVisit(v) ? v : null, atDepot = !!dv && dv.depot >= 0;   // v0.8 TRD
+  if (atDepot && onRoad(s, dv)) return { why: `the ${t.name} is still on the road to the depot` };
   let pay = 0, get = 0;
   const refused = [];
   for (const g of c.buy || []) {
     const have = v.stock.filter((x) => x.k === g.k && (g.m === undefined || g.m === null || x.m === g.m)).reduce((n, x) => n + x.n, 0);
     if (have < g.n) return { why: `the ${t.name} has only ${have} of that` };
-    pay += buyPrice(s, t.id, g.k, g.n, fac);
+    pay += buyPrice(s, t.id, g.k, g.n, fac, dv);
   }
   for (const g of c.sell || []) {
+    if (dv && refusedBy(t, g.k)) return { why: `the ${t.name} will not take that`, refusedCat: true };   // v0.8 TRD: their people refuse it
     if (!dealsIn(t.buys, g.k)) return { why: `the ${t.name} does not buy that` };
-    if (haveN(s, g) < g.n) return { why: 'not enough of that in the stockpiles' };
-    get += sellPrice(s, t.id, g.k, g.n, fac);
+    if (atDepot ? saleHave(s, dv, g) < g.n : haveN(s, g) < g.n) return { why: atDepot ? 'not enough of that on the trade depot' : 'not enough of that in the stockpiles' };
+    get += sellPrice(s, t.id, g.k, g.n, fac, dv);
     const r = refusalOf(s, fac, g);   // W4.5: -1 unless diplomacy is live
     if (r >= 0) refused.push({ k: g.k, m: g.m ?? null, row: r, name: REFUSE[r].name });
   }
   const payC = Math.ceil(pay / 10), getC = Math.floor(get / 10);
   if (payC > getC && colonyCoins(s) < payC - getC) return { why: 'not enough coins' };
-  if (getC > payC && v.coins < getC - payC) return { why: `the ${t.name} cannot pay that much` };
-  return { why: null, payC, getC, refused };
+  if (getC > payC && v.coins < getC - payC && !dv) return { why: `the ${t.name} cannot pay that much` };
+  // v0.8 TRD: what the caravan cannot pay is a gift
+  const gift = dv && getC - payC > v.coins ? getC - payC - Math.max(0, v.coins) : 0;
+  return dv ? { why: null, payC, getC, refused, gift } : { why: null, payC, getC, refused };
 }
 /** The trade command applier. */
 export function tradeCmd(s, c) {
@@ -323,6 +341,7 @@ export function tradeCmd(s, c) {
     const o = offend(s, v, visitFaction(s, v), chk.refused[0].row);
     return { ok: true, refused: true, step: o ? o.step : 0, reason: o ? o.why : 'the trader refuses' };
   }
+  if (depotVisit(v)) return depotTradeCmd(s, c, v, t, chk);   // v0.8 TRD
   const [x, y] = dropSpot(s);
   for (const g of c.sell || []) { if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, visitFaction(s, v)) / 10)); takeGoods(s, g, g.n); noteTradeOut(s, g.k, g.m ?? null, g.n); /* Z2: a Keep mandate broken */ const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null)); if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n }); }
   for (const g of c.buy || []) {
@@ -341,6 +360,44 @@ export function tradeCmd(s, c) {
   if (envoy) didDeed(s, envoy, 'trades');
   addChron(s, 'trade', 'chron_trade', { trader: t.name, coins: net });
   return { ok: true, paid: chk.payC, got: chk.getC };
+}
+
+// ---- v0.8 TRD: a trade with a depot visit ----------------------------------------------------------------------
+/** The trade applier's TRADE2 branch (chk: checkTrade's answer, no refusal). Goods sold leave the depot (or the stockpiles
+ *  with no depot), bought goods come off the caravan's lots and land by the depot, a gift is not paid, goodwill by tradeGoodwill. */
+function depotTradeCmd(s, c, v, t, chk) {
+  const fac = visitFaction(s, v), at = v.depot >= 0 ? landing(s, v) : null;
+  const [x, y, z] = at || [...dropSpot(s), 0];
+  for (const g of c.sell || []) {
+    if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, fac, v) / 10));
+    if (v.depot >= 0) saleTake(s, v, g, g.n); else takeGoods(s, g, g.n);
+    noteTradeOut(s, g.k, g.m ?? null, g.n);
+    const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null));
+    if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n });
+  }
+  for (const g of c.buy || []) {
+    let left = g.n;
+    for (const e of v.stock) {
+      if (left <= 0) break;
+      if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m)) continue;
+      const n = Math.min(left, e.n); e.n -= n; left -= n;
+      if (v.depot >= 0) lotsTake(s, v, e.k, e.m, n);
+      spawn(s, e.k, e.m, e.q | 0, n, x, y, { z });
+    }
+    v.stock = v.stock.filter((e) => e.n > 0);
+  }
+  const net = chk.getC - chk.payC, paid = net > 0 ? net - (chk.gift | 0) : net;
+  if (paid < 0) takeCoins(s, -paid, 'trade');
+  else if (paid > 0) { if (treasuryOf(s)) treasuryIn(s, 'market', paid); else spawn(s, 'coins', null, 0, paid, x, y, { z }); }
+  v.coins -= paid;
+  const gw = tradeGoodwill(hagglePct(v), chk.gift | 0);
+  if (gw) addGoodwill(s, fac, gw);
+  if (Array.isArray(v.haggle)) v.haggle[2] = 0;   // the agreed ask is spent on this trade
+  bump(s, 'traded');
+  const envoy = chk.payC + chk.getC >= TRADE_DEED_COINS ? envoyOf(s) : null;
+  if (envoy) didDeed(s, envoy, 'trades');
+  addChron(s, 'trade', 'chron_trade', { trader: t.name, coins: paid });
+  return { ok: true, paid: chk.payC, got: chk.getC, gift: chk.gift | 0, goodwill: gw };
 }
 
 // ---- Envoys and the Gutterkin -------------------------------------------------------------------------------
@@ -368,11 +425,12 @@ export const gutterkinRaidPct = (s) => (s.colony.trade && s.colony.trade.paidGut
 
 /** Tick system (slot 'colony', every hour): caravans come and go, envoys ask and are answered. */
 export function tradeSystem(s) {
+  if (s.colony.trade && s.colony.trade.visits.length && trade2On()) depotTick(s);   // v0.8 TRD: caravans reach their depot
   if (s.tick % 600 !== 0) return;
   ensureBound(s);   // W3.3a: a realm hold's roles are bound once (no-op without a realm record)
   const rec = tradeRec(s);
   // departures
-  if (rec.visits.length) { const gone = rec.visits.filter((v) => v.until <= s.tick); rec.visits = rec.visits.filter((v) => v.until > s.tick); for (const v of gone) carrierLeft(s, carrierKey(s, visitFaction(s, v)), 'caravan', realmRec(s)); }
+  if (rec.visits.length) { const gone = rec.visits.filter((v) => v.until <= s.tick); rec.visits = rec.visits.filter((v) => v.until > s.tick); for (const v of gone) { if (Number.isInteger(v.depot) && v.depot >= 0) visitGone(s, v); /* v0.8 TRD */ carrierLeft(s, carrierKey(s, visitFaction(s, v)), 'caravan', realmRec(s)); } }
   // arrivals: from the realm's towns (W3.3a), else the legacy schedule
   const R = realmRec(s);
   if (R) realmArrivals(s, rec, R);
@@ -526,5 +584,5 @@ export function payTribute(s, value) {
 // C4.4: an old hold gains its treasury on load once ERAS2 is on (core/state.js runSubMigrations; dark until C4.7)
 registerSubMigration('treasury', (s) => { if (!s.colony || s.colony.treasury) return false; ensureTreasury(s); return true; }, { flag: 'ERAS2', order: 70 });
 
-export function installTradeCommands() { registerApplier('trade', tradeCmd); installDiplomacy(); }
+export function installTradeCommands() { registerApplier('trade', tradeCmd); installDiplomacy(); installHaggle({ visitById, envoyOf, facOf: visitFaction }); /* v0.8 TRD */ }
 void forEachItem;

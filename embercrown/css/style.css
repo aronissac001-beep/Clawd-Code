@@ -1595,3 +1595,30 @@ body.land .ec-sheet:has(.ec-gd-split) { width: calc(100vw - 112px - var(--sa-l))
   color: var(--text); background: var(--well); border: 1px solid var(--line-soft); border-radius: var(--r-lg, 10px); }
 .ec-gem-pick:focus { outline: 2px solid var(--brass-hi); outline-offset: 1px; }
 .ec-gem-note { flex-basis: 100%; margin: 2px 0 0; }
+/* ---- v0.8 TRD (trade depot and haggling): the trade sheet (js/ui/tradeui.js) ---- */
+.ec-trd-wrap { container-type: inline-size; min-width: 0; }
+.ec-trd-cols { display: block; min-width: 0; }
+.ec-trd-col { min-width: 0; }
+.ec-trd-col.off { display: none; }
+.ec-trd-chip { flex: none; padding: 2px 8px; border-radius: var(--r-pill, 999px); border: 1px solid var(--brass-hi); color: var(--brass-hi);
+  font-size: max(14px, var(--fs-1)); font-weight: 650; letter-spacing: 0.02em; }
+.ec-trd-chip.no { border-color: var(--line); color: var(--dim); font-weight: 500; }
+.ec-trd-refused { opacity: 0.8; }
+.ec-trd-bal { margin: 10px 0 4px; font-size: max(15px, var(--fs-3)); font-weight: 650; font-variant-numeric: tabular-nums; }
+.ec-trd-asks { display: flex; gap: 6px; flex-wrap: wrap; }
+.ec-trd-asks .ec-act { flex: 1 1 0; min-width: 88px; min-height: 44px; }
+.ec-trd-left { margin: 4px 0 8px; }
+.ec-trd-road { color: var(--brass-hi); }
+.ec-sheet .ec-wide + .ec-wide { margin-top: 8px; }
+@container (min-width: 700px) {
+  .ec-trd-tabs { display: none; }
+  .ec-trd-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .ec-trd-col.off { display: block; }
+}
+/* ---- v0.8 FARM (animals and farming): the grow card, the animal sheet, the pen's breeding (zonesui.js, animalsui.js) ---- */
+.ec-farm-roles .ec-seg-b { flex: 1 1 64px; font-size: max(14px, var(--fs-2)); }
+.ec-farm-owners .ec-row, .ec-farm-breed { min-height: 44px; width: 100%; }
+.ec-farm-owners .ec-row.on { border-color: var(--brass-hi); }
+.ec-farm-cap { min-height: 44px; }
+.ec-farm-step { min-width: 44px; min-height: 44px; }
+.ec-farm-rest { color: var(--brass-hi); }

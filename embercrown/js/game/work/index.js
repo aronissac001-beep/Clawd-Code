@@ -54,6 +54,8 @@ import { upgradeCmd } from './construct.js';
 import { registerApplier, DESIG_NAMES } from '../core/commands.js';
 import { SLICE_APPLIERS } from '../core/apply.js';
 import { worldStage2 } from '../world/worldrec.js';
+// ---- v0.8 TRD (trade depot and haggling) ----
+import { installTradeDepot } from './tradedepot.js';
 
 export * as items from './items.js';
 export * as jobs from './jobs.js';
@@ -144,6 +146,8 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   reg('colony', 'stock-recompute', (s) => { if (s.tick % WORK.stockRecompute === 0) recomputeStock(s); });
   installCarts();   // W6.6: mine-cart lines (quiet until a cart is built)
   installDepot();   // City C7.4: the district depot (quiet until a depot is built)
+  // ---- v0.8 TRD (trade depot and haggling) ----
+  installTradeDepot({ giver: givers !== false });   // the bring-to-depot haul, its toil and depotBring (quiet while TRADE2 is off)
   if (stubMove) { setMover(straightMover); reg('movement', 'stub-move', stubMovementSystem); }
   if (!checks) return () => {};
   const offs = [addTickCheck(checkReservations), addTickCheck(checkItems)];

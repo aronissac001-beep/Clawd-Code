@@ -13,6 +13,15 @@ import { card } from './architect.js';
 import { presets } from './toolbar.js';
 import { STAGE } from './stage.js';
 import { t } from './strings.js';
+// ---- v0.8 FARM (animals and farming): the grow card's seasons, fertility and irrigation; the pen's breeding ----
+import { farm2On, isFarm2Crop, inWindow, nextWindow, seasonName, cropWindow, farmRec, fertWanted, growTilesOf, holdBiome } from '../game/world/plants.js';
+import { ploughOf } from '../game/animals/roles.js';
+import { penBreeding, workingAnimals, openAnimalSheet } from './animalsui.js';
+import { meter } from './widgets.js';
+import { seasonOf } from '../game/core/time.js';
+import { FARM2 } from '../data/farm2.js';
+import { D, PLANE, zS, ROOF } from '../game/core/grid.js';
+import { coverAt } from '../game/world/vertical.js';
 
 export const PRIORITIES = Object.freeze([[t('zonesui.low'), 0], [t('zonesui.normal'), 1], [t('zonesui.preferred'), 2], [t('zonesui.critical'), 3]]);
 const S2 = STAGE !== '1a' && STAGE !== '1b';
@@ -28,7 +37,7 @@ const ZONE_TYPES = [
 const ZONE_WORD = { stockpile: t('zonesui.stockpile'), grow: t('zonesui.growZone'), pen: t('zonesui.pen'), dump: t('zonesui.dump'), home: t('zonesui.homeArea'), burial: t('zonesui.burial'), area: t('zonesui.allowedArea') };
 
 /** Crops a grow zone can sow (plants with `sow`), data order. */
-export const crops = () => all('plant').filter((p) => p.sow);
+export const crops = () => all('plant').filter((p) => p.sow && (farm2On() || !isFarm2Crop(p.id)));   // v0.8 FARM: new crops wait for FARM2
 export const cropName = (id) => (def('plant', id) || { name: t('zonesui.hearthroot') }).name;
 
 /** The preset a zone's filter matches (same category set), or null for a custom filter. */
@@ -155,6 +164,7 @@ function filterTree(el, ctx, z) {
 }
 
 function growSheet(el, ctx, z, tiles) {
+  if (farm2On()) return growSheet2(el, ctx, z, tiles);   // v0.8 FARM
   const cur = z.crop || 'hearthroot';
   el.append(h('p.ec-note', { text: t('zonesui.tilesGrowersSowTend', { tiles }) }));
   el.append(h('h3.ec-sub', { text: t('zonesui.crop') }));
@@ -175,14 +185,70 @@ function penSheet(el, ctx, z, tiles) {
   let room = null;
   try { room = penRoom(s, z.id); } catch (_) { room = null; }
   const inPen = s.anim.filter((a) => a.pen === z.id);
+  const f2 = farm2On();   // v0.8 FARM: rows open the animal sheet (roles); Breed and the cap; pets and working animals
   el.append(h('p.ec-note', { text: `${tiles} tiles${room ? t('zonesui.roomForUsed', { cap: room.cap, used: room.used }) : ''}. Handlers tame farm animals near the hold while a pen has room; fence it so they stay in.` }));
   el.append(h('h3.ec-sub', { text: inPen.length ? t('zonesui.animals') : t('zonesui.noAnimalsYet') }));
   for (const a of inPen) {
     const d = def('animal', a.kind) || { name: a.kind };
     const row = h('button.ec-row', { type: 'button', 'data-act': 'pen-animal' }, h('span.ec-row-n', { text: a.name || d.name }), h('span.ec-row-s', { text: d.name }));
-    onTap(row, () => { ctx.closeSheet(); ctx.centerOn(a.x, a.y); ctx.select({ kind: 'animal', id: a.id }); });
+    onTap(row, () => { if (f2) { openAnimalSheet(ctx, a); return; } ctx.closeSheet(); ctx.centerOn(a.x, a.y); ctx.select({ kind: 'animal', id: a.id }); });
     el.append(row);
   }
+  if (f2) { penBreeding(el, ctx, z); workingAnimals(el, ctx); }
+}
+
+// ---- v0.8 FARM (animals and farming; FARM2) ----
+/** Where a grow zone lies: { open (sky), under (underground), ember (the ember layer), biome, irr (tiles irrigated) }. */
+function zonePlace(s, z) {
+  const tl = growTilesOf(s, z.id), i = tl.length ? tl[tl.length >> 1] : -1;
+  const open = i >= 0 && (D > 1 ? coverAt(s, i) === 0 : s.L.roof[i] === ROOF.OPEN);
+  const F = farmRec(s), r = F && F.z ? F.z[String(z.id)] : null;
+  return { open, under: !open, ember: i >= 0 && D > 1 && ((i / PLANE) | 0) - zS === -12, biome: holdBiome(s), rec: r, tiles: tl.length };
+}
+/** Can crop d grow where this zone lies (ignoring the season)? */
+function fitsPlace(d, pl) {
+  if (d.ember && !pl.ember) return false;
+  if (!pl.open && !d.underground) return false;
+  const w = cropWindow(d);
+  if (pl.open && w.biomes.length && pl.biome && !w.biomes.includes(pl.biome)) return false;
+  if (d.irrig && !(pl.rec && pl.rec.irr > 0)) return false;
+  return true;
+}
+function growSheet2(el, ctx, z, tiles) {
+  const s = ctx.s, cur = z.crop || 'hearthroot', pl = zonePlace(s, z), k = seasonOf(s.tick);
+  el.append(h('p.ec-note', { text: t('zonesui.tilesGrowersSowTend', { tiles }) }));
+  const fert = pl.rec ? pl.rec.fert : FARM2.fertStart;
+  el.append(meter(t('farm2.fertility'), fert, { value: fert, ic: 'farm', tone: fert < 30 ? 'bad' : fert < 60 ? 'warn' : 'good' }));
+  const facts = h('div.ec-facts');
+  const row = (a, b) => facts.append(h('div.ec-fact', null, h('span', { text: a }), h('b', { text: b })));
+  row(t('farm2.yield'), `${Math.round(((50 + fert) * 100) / 110)}%`);
+  row(t('farm2.irrigated'), pl.rec ? (pl.rec.irr ? t('farm2.irrYes', { n: pl.rec.irr, of: pl.tiles }) : t('farm2.irrNo')) : t('farm2.irrSoon'));
+  const ox = ploughOf(s, z.id);
+  row(t('farm2.plough'), ox ? (ox.name || (def('animal', ox.kind) || { name: ox.kind }).name) : t('farm2.noPlough'));
+  el.append(facts);
+  el.append(h('p.ec-note', { text: fertWanted(s, z.id) ? t('farm2.wantsFert') : t('farm2.fertHelp') }));
+  const all1 = crops().filter((p) => fitsPlace(p, pl));
+  const now = all1.filter((p) => !pl.open || inWindow(p, k)), later = all1.filter((p) => pl.open && !inWindow(p, k));
+  const grid = (list, chipFn) => {
+    const g = h('div.ec-grid');
+    for (const p of list) {
+      const b = card(p.name, p.id === cur ? 'check' : 'farm', { sub: `${chipFn(p)} · ${t('zonesui.days', { days: p.days, v1: p.minTemp ? `, ${p.minTemp} C+` : '', v2: p.underground ? t('zonesui.underground') : '' })}`, act: 'crop-' + p.id, onPick: () => {
+        ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { crop: p.id } }, `${z.name}: ${p.name}.`);
+        ctx.refreshSheet();
+      } });
+      if (p.id === cur) b.classList.add('on');
+      g.append(b);
+    }
+    return g;
+  };
+  el.append(h('h3.ec-sub', { text: t('farm2.sowNowHead', { season: seasonName(k) }) }));
+  if (now.length) el.append(grid(now, () => t('farm2.sowNow'))); else el.append(h('p.ec-note', { text: t('farm2.rests') }));
+  if (later.length) {
+    el.append(h('h3.ec-sub', { text: t('farm2.laterHead') }));
+    el.append(grid(later, (p) => t('farm2.next', { season: seasonName(nextWindow(p, k)) })));
+  }
+  const cd = def('plant', cur);
+  if (cd && pl.open && !inWindow(cd, k)) el.append(h('p.ec-note.ec-farm-rest', { text: t('farm2.restsUntil', { crop: cd.name, season: seasonName(nextWindow(cd, k)) }) }));
 }
 
 export const zoneLabel = (z) => {

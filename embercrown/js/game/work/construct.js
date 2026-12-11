@@ -126,10 +126,15 @@ export function buildWork(b) {
   return Math.max(1, Math.floor((min * pct) / 100)) * TICKS_PER_MIN * 100;
 }
 
+// ---- v0.8 FARM (animals and farming) ----
+let carryHook = null;
+/** v0.8 FARM: fn(col) -> carry percent (animals/roles.js installRoles: mulePct with a pack mule while FARM2 is on). */
+export function setCarryHook(fn) { carryHook = typeof fn === 'function' ? fn : null; }
 /** Carry capacity in units of kind k for a colonist (5.6: 35 mass x Might factor). */
 export function capUnits(col, k) {
   const might = col.at ? col.at[0] | 0 : 2;
-  const massCap = Math.floor((Math.floor((WORK.carryMass * (100 + WORK.carryMightPct * (might - 2))) / 100) * carryPct(col)) / 100);   // W4.2: the people's carry
+  let massCap = Math.floor((Math.floor((WORK.carryMass * (100 + WORK.carryMightPct * (might - 2))) / 100) * carryPct(col)) / 100);   // W4.2: the people's carry
+  if (carryHook) massCap = Math.floor((massCap * carryHook(col)) / 100);   // v0.8 FARM: a pack mule (animals/roles.js; 100 unless FARM2)
   const m = itemDef(k).mass;
   if (!(m > 0)) return 1 << 20;
   return Math.max(1, Math.floor(massCap / m));

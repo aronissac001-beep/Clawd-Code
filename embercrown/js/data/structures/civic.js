@@ -28,8 +28,8 @@ export const DATA = {
     { id: 'tavern', name: 'Tavern', cat: 'civic', tags: ['civic'], kind: 'construct', size: [4, 3], cost: { wood: 140, block: 30 }, work: 540, hp: 900, band: 'hamlet', tech: 'brewing',
       flags: ['shell', 'flammable'], mods: [{ key: 'need.joy.rate', op: 'pct', value: 30, when: 'here' }, { key: 'mood.chat', op: 'pct', value: 100, when: 'here' }], art: 'house', stage: '2',
       text: 'A walled taproom that serves ale: joy a third faster, twice the talk, and wanderers come more often.' },
-    { id: 'tradepost', name: 'Trade post', cat: 'civic', tags: ['trade'], kind: 'construct', size: [3, 3], cost: { wood: 100, block: 20 }, work: 360, hp: 600, band: 'hamlet',
-      flags: ['flammable'], art: 'merchant', stage: '2', text: 'Caravans trade here, selling from the stock within 12 tiles.' },
+    { id: 'tradepost', name: 'Trade depot', cat: 'civic', tags: ['trade'], kind: 'construct', size: [3, 3], cost: { wood: 100, block: 20 }, work: 360, hp: 600, band: 'hamlet',
+      flags: ['flammable'], art: 'merchant', stage: '2', text: 'The trade depot: caravans come to it, and you trade the goods laid out here.' },   // v0.8 TRD: shown as Trade depot (id kept)
     { id: 'garden', name: 'Flower garden', cat: 'civic', tags: ['civic'], kind: 'zone', size: [1, 1], band: 'hamlet', tech: 'herbalism', beauty: 3, art: 'overlay.growzone', stage: '2',
       text: 'Flowers in planters and beds: beauty, and joy for a walk.' },
     { id: 'infirmary', name: 'Infirmary bed', cat: 'civic', tags: ['civic'], kind: 'furniture', size: [1, 2], item: 'medbed', band: 'hamlet', comfort: 80, roomRole: 'infirmary', cap: 1, flags: ['bed'],

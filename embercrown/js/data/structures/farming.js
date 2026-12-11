@@ -25,8 +25,10 @@ export const DATA = {
       flags: ['flammable'], art: 'farm', stage: '2', text: 'Flowers (beauty) or herbs, indoors or out.' },
     { id: 'mushbed', name: 'Mushroom bed', cat: 'farming', tags: ['food', 'deep'], kind: 'construct', size: [2, 2], cost: { wood: 20, block: 10 }, work: 60, band: 'hamlet', tech: 'herbalism', needs: ['underground'],
       mods: [{ key: 'yield.glowcap', op: 'pct', value: 30 }], art: 'farm', stage: '2', text: 'Glowcap in the dark underground, a third more each harvest.' },
+    // v0.8 FARM: a Grow workbench (js/data/farm2.js: fertiliser from bone, ash or old raw food); idle until given a bill
     { id: 'compost', name: 'Compost heap', cat: 'farming', kind: 'construct', size: [1, 1], cost: { wood: 10 }, work: 20, band: 'hamlet', beauty: -1,
-      mods: [{ key: 'yield.crop', op: 'pct', value: 20, when: 'near' }], art: 'farm', stage: '2', text: 'Spoilt food becomes compost: +20% fertility on a 5 x 5 patch.' },
+      workbench: { workType: 'grow' },
+      mods: [{ key: 'yield.crop', op: 'pct', value: 20, when: 'near' }], art: 'farm', stage: '2', text: 'Spoilt food becomes compost: +20% fertility on a 5 x 5 patch. Growers make fertiliser here.' },
     { id: 'pen', name: 'Animal pen', cat: 'farming', tags: ['food'], kind: 'zone', size: [1, 1], band: 'hamlet', tech: 'husbandry', flags: ['pen'], art: 'overlay.growzone', stage: '2',
       text: 'Penned animals graze and stay inside. Fence it in.' },
     { id: 'fence', name: 'Fence', cat: 'farming', kind: 'construct', size: [1, 1], cost: { wood: 2 }, work: 6, hp: 60, band: 'hamlet', tech: 'husbandry',

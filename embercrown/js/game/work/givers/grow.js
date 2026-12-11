@@ -50,7 +50,8 @@ const target = (s, col, i, what) => {
 };
 function growJob(s, col, t) {
   const key = keyTile(t.i);
-  const n = Math.max(1, t.what === 'sow' ? sowWork(s, t.i) : harvestWork(s, t.i)) * TICKS_PER_MIN;
+  let n = Math.max(1, t.what === 'sow' ? sowWork(s, t.i) : harvestWork(s, t.i)) * TICKS_PER_MIN;
+  if (t.what === 'sow' && farm2On() && ploughOf(s, s.L.zone[t.i])) n = Math.max(1, Math.floor((n * 100) / FARM2.oxSowPct));   // v0.8 FARM: a plough ox
   return { job: makeJob(t.what === 'sow' ? 'sow' : 'harvest', key, [T.goto(t.stand), T.work(n, { sk: 'growing', fx: t.what, key })], t.what === 'sow' ? { crop: cropCode(s, t.i) } : {}), claims: [[key, 0]] };
 }
 
@@ -79,6 +80,7 @@ export const HARVEST_GIVER = Object.freeze({
 registerEffect('harvest', (s, col, job) => {
   const i = keyId(job.target);
   const y = harvestPlant(s, i);
+  if (y && farm2On() && s.L.zone[i] && cropCode(s, i)) y.n = farmHarvest(s, i, y.n);   // v0.8 FARM: fertility and irrigation
   if (s.L.desig[i] & DESIG.HARVEST) clearDesig(s, i, DESIG.HARVEST);
   if (y && y.n > 0 && def('item', y.item)) {
     spawnAt(s, y.item, null, 0, y.n, i);
@@ -94,3 +96,69 @@ registerEffect('sow', (s, col, job) => {
 });
 
 export const GIVER = GROW_GIVER;
+
+// ---- v0.8 FARM (animals and farming; FARM2, docs/FEATURES-v08.md F5) ------------------------------------------
+// The fertilise job (Grow work, after the zones): a grow zone whose fertility is at or under fertMax - fertAdd wants
+// fertiliser; a grower fetches what it wants (one unit per fertAdd short of fertMax) from the nearest free stack, carries
+// it to the zone's first tile and spreads it (world/plants.js fertilise). The zone key (its first tile) is claimed so
+// one grower goes at a time. Off (no board) while FARM2 is off. A zone with a plough ox (animals/roles.js) sows faster.
+import { farm2On, farmHarvest, fertilise, fertWanted, growTilesOf } from '../../world/plants.js';
+import { ploughOf } from '../../animals/roles.js';
+import { FARM2 } from '../../../data/farm2.js';
+import { NEXT, registerToil, keyItem, WORK } from '../jobs.js';
+import { candidates as itemCandidates, anyCandidate, freeCount, carried } from '../items.js';
+import { colTile } from '../reserve.js';
+import { reachableFrom, distTo } from '../windex.js';
+import { capUnits } from '../construct.js';
+
+const FERT = 'fertiliser';
+const fertZones = (s) => s.zones.filter((z) => z.type === 'grow' && fertWanted(s, z.id) > 0);
+const fertTarget = (s, col, z) => {
+  if (!z || z.type !== 'grow' || !fertWanted(s, z.id)) return null;
+  const tiles = growTilesOf(s, z.id);
+  if (!tiles.length) return null;
+  const key = keyTile(tiles[0]);
+  if (!openTarget(s, col, key)) return null;
+  const st = standSpot(s, col, [tiles[0]], { onTarget: true });
+  return st.i < 0 ? null : { key, zid: z.id, i: tiles[0], stand: st.i, d: st.d, plan: null };
+};
+function fertJob(s, col, t) {
+  const want = fertWanted(s, t.zid);
+  if (!want) return null;
+  const src = itemCandidates(s, { k: FERT, holder: col.id, minN: 1 }, colTile(col), (i) => reachableFrom(s, col, i), WORK.candidatesK);
+  let it = null, bd = Infinity;
+  for (const c of src) { const d = distTo(s, col, idx(c.x, c.y, c.z | 0)); if (d < bd) { bd = d; it = c; } }
+  if (!it) return null;
+  const n = Math.min(want, capUnits(col, it.k), freeCount(s, it.id, col.id));
+  if (n <= 0) return null;
+  const toils = [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, n), T.carry(t.stand), { t: 'fertilise', z: t.zid }];
+  return { job: makeJob('fertilise', t.key, toils), claims: [[keyItem(it.id), n], [t.key, 0]] };
+}
+export const FERT_GIVER = Object.freeze({
+  id: 'fertilise', work: 'grow', order: 5,
+  board: (s) => farm2On() && s.zones.some((z) => z.type === 'grow') && fertZones(s).length > 0,
+  candidates(s, col, k) {
+    const out = [];
+    if (!farm2On() || !anyCandidate(s, { k: FERT, holder: col.id, minN: 1 }, (i) => reachableFrom(s, col, i))) return out;
+    for (const z of fertZones(s)) { const t = fertTarget(s, col, z); if (t && t.d !== Infinity) out.push(t); }
+    out.sort((p, q) => p.d - q.d || p.zid - q.zid);
+    return out.slice(0, k);
+  },
+  valid(s, col, t) {
+    if (!farm2On()) return false;
+    const z = s.zones.find((x) => x.id === t.zid);
+    if (!fertTarget(s, col, z)) return false;
+    t.plan = fertJob(s, col, t);
+    return !!t.plan;
+  },
+  make(s, col, t) { return t.plan; },
+  keyOf: (t) => t.key,
+});
+registerToil('fertilise', (s, col, job, toil) => {
+  const c = carried(col);
+  if (!c || c.k !== FERT) return NEXT;
+  const used = fertilise(s, toil.z, c.n);
+  c.n -= used;
+  if (c.n <= 0) job.carry = null;
+  return NEXT;
+});

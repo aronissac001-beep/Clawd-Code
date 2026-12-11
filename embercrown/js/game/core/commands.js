@@ -254,6 +254,16 @@ export const COMMANDS = Object.freeze({
   // ---- v0.8 MED (medicine) ----
   // Set or clear Quarantine on a hospital room (room: its id); applier in people/disease.js installMedicine (MEDICINE2)
   roomCfg: { fields: { room: int(1, 65535), quarantine: opt(bool) } },
+  // ---- v0.8 TRD (trade depot and haggling) ----
+  // Mark n of an item (material m) to bring to the visit's trade depot (n 0 drops it); applier in work/tradedepot.js (TRADE2)
+  depotBring: { fields: { visitId: nonNegId, k: id('item'), m: opt((v) => (typeof v === 'string' && ID_RE.test(v) ? null : 'must be a material id')), n: int(0, 9999) } },
+  // Ask a visiting caravan for a better deal by pct percent; applier in colony/haggle.js (TRADE2)
+  haggle: { fields: { visitId: nonNegId, pct: oneOf([5, 10, 20]) } },
+  // ---- v0.8 FARM (animals and farming) ----
+  // A tame animal's role (pet of col, pack with hauler col, plough grow zone `zone`, guard, none); applier in
+  // animals/roles.js installRoles (FARM2). penCfg: a pen's Breed / No breeding and its cap (0 = no cap).
+  animalRole: { fields: { animal: int(1, 65535), role: oneOf(['none', 'pet', 'pack', 'plough', 'guard']), col: opt(int(1, 65535)), zone: opt(int(1, 65535)) } },
+  penCfg: { fields: { zoneId: int(1, 65535), breed: opt(bool), cap: opt(int(0, 40)) } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

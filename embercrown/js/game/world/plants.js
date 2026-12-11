@@ -152,7 +152,8 @@ export function plantYield(s, i) {
   let n = Math.floor((full * g) / 255);
   if (g >= GROW.halfGrown && n < 1) n = 1;
   if (n <= 0) return null;
-  if (d.sow && irrigated(s, i)) {   // C4.2: an irrigated farm tile yields a fifth more (fraction by a hash of the tile)
+  if (d.sow && !farm2On() && irrigated(s, i)) {   // C4.2 (v0.8 FARM: with FARM2 on, grow.js farmHarvest's irrigation instead)
+    // C4.2: an irrigated farm tile yields a fifth more (fraction by a hash of the tile)
     const num = n * IRRIGATE.pct, whole = Math.floor(num / 100);
     n = whole + ((hashT(i, 0x6a09e667) % 100) < num - whole * 100 ? 1 : 0);
   }
@@ -203,7 +204,7 @@ export function canSow(s, i, code) {
   if (d.minTemp !== undefined && tempAt(s, i) < d.minTemp) return 'too cold to sow';
   if (worldStage2() && L.blight[i] > 0) return 'the soil is blighted';
   if (d.dark && s.rt.light && s.rt.light[i] > GROW.darkMax) return 'it grows only in the dark';
-  return null;
+  return farmSowRule(s, i, d);   // v0.8 FARM: seasons, biomes, irrigation, the ember layer (FARM2; new crops wait for it)
 }
 export function sowPlant(s, i, code) {
   if (canSow(s, i, code) !== null) return false;
@@ -287,7 +288,7 @@ export function plantsSystem(s) {
         if (st2 && L.blight[i] >= 64) continue;
         if (d.dark && s.rt.light[i] > GROW.darkMax) continue;
         let add = gain(i, s.tick, n, d.days);
-        if (wPct !== 100 && openSky(i) && !(dry && d.sow && irrigated(s, i))) add = Math.floor((add * wPct + (hashT(i, s.tick ^ 0x3c6ef372) % 100)) / 100);
+        if (wPct !== 100 && openSky(i) && !(dry && d.sow && (irrigated(s, i) || (farm2On() && farmIrrigated(s, i))))) add = Math.floor((add * wPct + (hashT(i, s.tick ^ 0x3c6ef372) % 100)) / 100);
         const ng = g + add;
         setGrowth(s, i, ng > 255 ? 255 : ng);
       } else if (D > 1 && CAVE.spread[d.id] && coverAt(s, i) > 0) {
@@ -469,3 +470,152 @@ export function seedBiomeFlora(s) {
   }
   return n;
 }
+
+// ---- v0.8 FARM (animals and farming; FARM2, docs/FEATURES-v08.md F5) ------------------------------------------
+// Every rule below runs only while FARM2 is on (flags.js; tests and ?farm2=1 use setFarm2), so a hold with it off sows,
+// grows and yields as before and never makes the record. The record is plain JSON on s.colony.farm, made lazily:
+//   { v: 1, z: { <growZoneId>: { fert 0-100, irr (irrigated tiles), it [sorted irrigated voxels], d (day checked) } },
+//     a: { <animId>: { r role, c colId | null, z zoneId | null, b last foe barked at } }, p: { <penId>: { breed 0/1, cap } } }
+//   seasons / biomes   canSow refuses a crop out of its sow window on open sky ('out of season') or outside its biomes
+//                      (the row's own fields, or js/data/farm2.js CROP_SEASONS for the older crops); FARM's new crops
+//                      (FARM2_CROPS) are not sown at all while the flag is off; irrig rows want an irrigated tile, ember
+//                      rows the ember layer.
+//   fertility          zone.fert starts at fertStart (fertField when most of the zone is a tilled field), a harvest
+//                      takes fertHarvest, fertiliser adds fertAdd (work/givers/grow.js); yield x (50 + fert) / 110.
+//   irrigation         once a day per zone (at hour zoneId % 24) the zone's tiles within irrigR (Chebyshev, same level)
+//                      of water (fluid depth >= 1 and not ember, or water terrain; a wet ditch counts) are cached in
+//                      zone.it: +irrigPct % yield and no drought loss. It replaces C4.2's ditch bonus while FARM2 is on.
+import { FARM2 as FARM2_FLAG } from '../core/flags.js';
+import { TICKS_PER_HOUR, SEASON_NAMES, SEASONS } from '../core/time.js';
+import { FARM2, FARM2_CROPS, CROP_SEASONS } from '../../data/farm2.js';
+import { bandOfRel } from '../../data/levels.js';
+
+let FARM_FORCE = null;
+/** Tests and the debug URL: true / false force FARM2 on or off; null follows flags.js. */
+export function setFarm2(on) { FARM_FORCE = on === null || on === undefined ? null : !!on; }
+export const farm2On = () => (FARM_FORCE === null ? FARM2_FLAG === true : FARM_FORCE);
+const FARM_NEW = new Set(FARM2_CROPS);
+/** FARM's own crops (sown only with FARM2 on). */
+export const isFarm2Crop = (id) => FARM_NEW.has(id);
+
+export const farmRec = (s) => (s.colony && s.colony.farm) || null;
+export function ensureFarm(s) { if (!s.colony.farm) s.colony.farm = { v: 1, z: {}, a: {}, p: {} }; return s.colony.farm; }
+
+/** A crop's sow window and biomes (the row's fields, else CROP_SEASONS), { seasons: [..] | null, biomes: [..] }. */
+export function cropWindow(d) {
+  if (!d) return { seasons: null, biomes: [] };
+  const o = CROP_SEASONS[d.id] || {};
+  return { seasons: d.seasons || o.seasons || null, biomes: d.biomes || o.biomes || [] };
+}
+/** Is season `k` (0-3) in the crop's sow window (any season when it has none)? */
+export const inWindow = (d, k) => { const w = cropWindow(d).seasons; return !w || w.includes(k); };
+/** The next season (0-3) at or after `k` in which the crop may be sown, or -1 (never on open sky). */
+export function nextWindow(d, k) {
+  const w = cropWindow(d).seasons;
+  if (!w) return k;
+  for (let j = 0; j < SEASONS.length; j++) { const q = (k + j) % SEASONS.length; if (w.includes(q)) return q; }
+  return -1;
+}
+export const seasonName = (k) => SEASON_NAMES[k] || '';
+
+/** Water for irrigation at voxel j: fluid water (depth >= 1, not ember) or water terrain. */
+const irrWater = (s, j) => waterAt(s, j) || isWaterT(s.L.terrain[j]);
+/** Water lies within irrigR tiles of voxel i (Chebyshev, same level): computed now (the daily pass caches it). */
+export function wetNear(s, i) {
+  const r = FARM2.irrigR, z0 = i - (i % PLANE), p = i % PLANE, x = p % W, y = (p / W) | 0;
+  const xa = x > r ? x - r : 0, xb = x + r < W ? x + r : W - 1, ya = y > r ? y - r : 0, yb = y + r < H ? y + r : H - 1;
+  for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) if (irrWater(s, z0 + yy * W + xx)) return true;
+  return false;
+}
+/** The voxels of grow zone `zid`, ascending (from the grow index: O(grow tiles)). */
+export function growTilesOf(s, zid) {
+  const out = [], P = s.rt.idx && s.rt.idx.plants, Z = s.L.zone;
+  if (Array.isArray(P)) { for (const list of P) if (list) for (const i of list) if (Z[i] === zid) out.push(i); }
+  else for (let i = 0; i < Z.length; i++) if (Z[i] === zid) out.push(i);
+  return out.sort((p, q) => p - q);
+}
+const zoneById = (s, zid) => { for (const z of s.zones) if (z.id === zid) return z; return null; };
+/** The farm record of grow zone `zid`, made (and checked once) on first use; null for no such grow zone. */
+export function zoneFarm(s, zid) {
+  const z = zoneById(s, zid);
+  if (!z || z.type !== 'grow') return null;
+  const F = ensureFarm(s), k = String(zid);
+  if (!F.z[k]) {
+    const tiles = growTilesOf(s, zid);
+    let tilled = 0;
+    for (const i of tiles) if (s.L.terrain[i] === TER.TILLED) tilled++;
+    F.z[k] = { fert: tiles.length && tilled * 2 > tiles.length ? FARM2.fertField : FARM2.fertStart, irr: 0, it: [], d: -1 };
+    checkZone(s, zid, F.z[k], tiles);
+  }
+  return F.z[k];
+}
+/** The daily irrigation check of one zone (caches it, irr and the day). */
+function checkZone(s, zid, rec, tiles = growTilesOf(s, zid)) {
+  const it = [];
+  for (const i of tiles) if (wetNear(s, i)) it.push(i);
+  rec.it = it; rec.irr = it.length; rec.d = Math.floor(s.tick / TICKS_PER_DAY);
+  rec.n = tiles.length;   // v0.8 W2-SHIP: the zone's size, for the per-harvest fertility step (farmHarvest)
+}
+const inSorted = (a, v) => { let lo = 0, hi = a.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m] === v) return true; if (a[m] < v) lo = m + 1; else hi = m - 1; } return false; };
+/** Is voxel i an irrigated tile of a grow zone (the cached daily check; false before the zone has a record)? */
+export function farmIrrigated(s, i) {
+  const F = farmRec(s), zid = s.L.zone[i];
+  if (!F || !zid) return false;
+  const r = F.z[String(zid)];
+  return !!r && inSorted(r.it, i);
+}
+/** Yield of a harvest on grow zone tile i under FARM2: n x (50 + fert) / 110, +irrigPct % when irrigated; the zone loses fertHarvest per zone's worth of tiles reaped. */
+export function farmHarvest(s, i, n) {
+  const zid = s.L.zone[i], r = zid ? zoneFarm(s, zid) : null;
+  if (!r || n <= 0) return n;
+  const irr = inSorted(r.it, i);
+  const num = n * (50 + r.fert) * (irr ? 100 + FARM2.irrigPct : 100), den = 110 * 100;
+  const whole = Math.floor(num / den), rem = num - whole * den;
+  const out = whole + ((hashT(i, s.tick ^ 0x7f4a7c15) % den) < rem ? 1 : 0);
+  // v0.8 W2-SHIP: a harvest of the zone takes fertHarvest, i.e. once as many tiles as the zone holds have been reaped
+  // (r.h counts them; r.n is the size the daily check saw), not one step per tile (a big field went to 0 in six tiles)
+  if (r.n === undefined) r.n = growTilesOf(s, zid).length;
+  r.h = (r.h | 0) + 1;
+  if (r.h >= Math.max(1, r.n | 0)) { r.h = 0; r.fert = Math.max(0, r.fert - FARM2.fertHarvest); }
+  return Math.max(1, out);
+}
+/** Add `units` of fertiliser to grow zone zid (fertAdd each, at most fertMax). Returns the units used. */
+export function fertilise(s, zid, units) {
+  const r = zoneFarm(s, zid);
+  if (!r || units <= 0) return 0;
+  const want = Math.ceil((FARM2.fertMax - r.fert) / FARM2.fertAdd), used = Math.max(0, Math.min(units, want));
+  r.fert = Math.min(FARM2.fertMax, r.fert + used * FARM2.fertAdd);
+  return used;
+}
+/** Units of fertiliser a grow zone wants now (0 while it is above fertMax - fertAdd). */
+export function fertWanted(s, zid) {
+  const F = farmRec(s), r = F && F.z[String(zid)];
+  const fert = r ? r.fert : FARM2.fertStart;
+  return fert > FARM2.fertMax - FARM2.fertAdd ? 0 : Math.ceil((FARM2.fertMax - fert) / FARM2.fertAdd);
+}
+/** FARM2 reasons canSow adds (null: no objection). */
+function farmSowRule(s, i, d) {
+  if (!farm2On()) return FARM_NEW.has(d.id) ? 'not a sown plant' : null;
+  const open = D > 1 ? coverAt(s, i) === 0 : s.L.roof[i] === ROOF.OPEN;
+  const w = cropWindow(d);
+  if (open && w.seasons && !w.seasons.includes(seasonOf(s.tick))) return 'out of season';
+  if (open && w.biomes.length) { const b = holdBiome(s); if (b && !w.biomes.includes(b)) return 'it does not grow in this land'; }
+  if (d.irrig) { const F = farmRec(s), r = F && s.L.zone[i] ? F.z[String(s.L.zone[i])] : null; if (!(r ? inSorted(r.it, i) : wetNear(s, i))) return 'it needs irrigated ground'; }
+  if (d.ember && (D === 1 || bandOfRel(((i / PLANE) | 0) - zS).id !== 'ember')) return 'it grows only on the ember layer';
+  return null;
+}
+/** Tick system (slot 'plants', after growth): each grow zone is checked once a day, at hour zoneId % 24; records of gone zones are dropped. */
+export function farmZoneSystem(s) {
+  if (!farm2On() || s.tick % TICKS_PER_HOUR !== 0) return;
+  const hr = Math.floor((s.tick % TICKS_PER_DAY) / TICKS_PER_HOUR);
+  const F = farmRec(s);
+  if (F && hr === 0) for (const k of Object.keys(F.z)) { const z = zoneById(s, +k); if (!z || z.type !== 'grow') delete F.z[k]; }
+  for (const z of s.zones) {
+    if (z.type !== 'grow' || z.id % 24 !== hr) continue;
+    const F2 = farmRec(s), had = F2 && F2.z[String(z.id)];
+    if (!had) { zoneFarm(s, z.id); continue; }
+    checkZone(s, z.id, had);
+  }
+}
+/** Register the daily zone pass (idempotent; js/game/animals/index.js installAnimals calls it). */
+export function installFarmZones() { if (!tickSystems().some((x) => x.slot === 'plants' && x.name === 'farm2-zones')) registerSystem('plants', 'farm2-zones', farmZoneSystem, 50); }

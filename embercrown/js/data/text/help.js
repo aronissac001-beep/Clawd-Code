@@ -71,6 +71,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     guide8: { title: 'The Guide', how: 'Every "?" now opens the Guide: search any people, ware, building, creature or rule. Menu > Guide opens it too. What you have not met stays hidden.' },
     medicine8: { title: 'Doctors and the hospital', how: 'Bones break and need setting with a splint; deep wounds need surgery. Sickness spreads by room, touch, water and food. Mark a hospital and set a quarantine.' },
     gems8: { title: 'Gems and magma', how: 'Set cut gems into fine goods at the jeweller. Build a magma smelter, kiln or glass furnace beside an ember pool: no fuel. Miners may strike a rich vein.' },
+    // ---- v0.8 W2-SHIP: v0.8.1, its own three-card set after v0.8.0
+    depot81: { title: 'The trade depot', how: 'Caravans now walk to your trade depot and lay out their goods. Haulers bring what you sell to the depot. Each people prizes some goods and refuses others, and you can haggle for a better price.' },
+    fields81: { title: 'Crops by season', how: 'Fields under the sky are sown only in their crop\'s seasons. Harvests tire the soil: spread fertiliser from the compost heap. Fields near water yield more. Five new crops.' },
+    animals81: { title: 'Pets and work animals', how: 'Open a tame animal to give it a role: a pet for one of your people, a guard dog, a pack mule for a hauler or a plough ox for a field. Each pen can stop breeding or cap its numbers.' },
   }),
 });
 
