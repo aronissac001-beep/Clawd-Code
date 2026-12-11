@@ -257,9 +257,9 @@ for (const vp of VPS) {
       await ev(() => { const sh = window.__ecUI.shell; sh.ctx.closeSheet(); sh.openMenu(); });
       await tapSel('[data-act=menu-settings]'); await shot('settings');
       await ev(() => window.__ecUI.shell.ctx.closeSheet());
-      // peek cards: an animal, a room tile, the Hearth
+      // peek cards: an animal, a room tile, a fire (v0.6.2: there is no Hearth; the first built fire, else any building)
       await ev(() => { const sh = window.__ecUI.shell, a = sh.state.anim[0]; if (a) sh.select({ kind: 'animal', id: a.id }); }); await shot('peek-animal');
-      await ev(() => { const sh = window.__ecUI.shell, h = sh.state.bld[sh.state.colony.hearth.id]; sh.select({ kind: 'building', id: h.id, x: h.x, y: h.y }); }); await shot('peek-hearth');
+      await ev(() => { const sh = window.__ecUI.shell, all = (sh.state.bld || []).filter((b) => b && b.st === 'done'), h = all.find((b) => /fire|brazier/.test(b.def || '')) || all[0]; if (h) sh.select({ kind: 'building', id: h.id, x: h.x, y: h.y }); }); await shot('peek-fire');
       await ev(() => window.__ecUI.shell.closePeek());
       // every alert jumps to its subject (10.6)
       const ids = await ev(() => { window.__ecUI.shell.uiSecond(); return window.__ecUI.shell.alerts.list().map((a) => a.id); });

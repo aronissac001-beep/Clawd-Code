@@ -14,7 +14,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { lzEncode, lzDecode } from '../../js/game/save/lz.js';
+import { lzEncode, lzDecode, lzhEncode, lzhDecode } from '../../js/game/save/lz.js';
 import * as C from '../../js/game/save/codec.js';
 import { snapshot, saveBlob, loadBlob, loadBlobSync, packRel, unpackRel, openEntities } from '../../js/game/save/colonysave.js';
 import * as slots from '../../js/game/save/slots.js';
@@ -49,6 +49,22 @@ test('lz.js: round trip of runs, text, random and empty bytes; a damaged stream 
   assert.equal(C.readHeader(blob).header.comp, C.COMP.LZ);
   assert.ok(same(C.decodeBlobSync(blob).payload, cases[3]));
   return C.decodeBlob(blob).then((d) => assert.ok(same(d.payload, cases[3])));
+});
+
+test('lz.js LZH (v0.8): round trip of runs, text, random, short and empty bytes; smaller than LZ on text; a damaged stream is refused', () => {
+  const r = rng(5), cases = [new Uint8Array(0), new Uint8Array(1), new Uint8Array(3).fill(9), new Uint8Array(100000), new TextEncoder().encode(JSON.stringify(Array.from({ length: 3000 }, (_, i) => [i % 17, 'thought_' + (i % 23), null])))];
+  const rand = new Uint8Array(70000); for (let i = 0; i < rand.length; i++) rand[i] = (r() * 256) | 0; cases.push(rand);
+  for (let k = 0; k < 200; k++) { const n = (r() * 3000) | 0, a = new Uint8Array(n), alpha = 1 + ((r() * 40) | 0); for (let i = 0; i < n; i++) a[i] = r() < 0.3 && i > 10 ? a[i - 1 - ((r() * 10) | 0)] : (r() * alpha) | 0; cases.push(a); }
+  for (const b of cases) assert.ok(same(lzhDecode(lzhEncode(b)), b), `round trip of ${b.length} bytes`);
+  assert.ok(lzhEncode(cases[4]).length < lzEncode(cases[4]).length, 'LZH beats LZ on JSON text');
+  assert.ok(lzhEncode(rand).length < rand.length + 512, 'random bytes are stored (a few hundred bytes of framing), not Huffman grown');
+  const z = lzhEncode(cases[4]);
+  assert.throws(() => lzhDecode(z.subarray(0, z.length - 3)), /damaged/);
+  const bad = z.slice(); bad[5] = 7; assert.throws(() => lzhDecode(bad), /damaged/);
+  const h = { stateVersion: 6, w: 8, h: 8, tick: 5 }, blob = C.encodeBlobSync(h, cases[4], C.COMP.LZH);
+  assert.equal(C.readHeader(blob).header.comp, C.COMP.LZH);
+  assert.ok(same(C.decodeBlobSync(blob).payload, cases[4]));
+  return C.decodeBlob(blob).then((d) => assert.ok(same(d.payload, cases[4])));
 });
 
 // the pre-C2.6 xorEncode (voxel-order map, per-bit bitset rows): the reference the new encoder must equal byte for byte
@@ -139,7 +155,7 @@ function soakShape(s) {
   return s;
 }
 /** The quick-save exactly as slots.quickSave writes it (the world record stored: not embedded). */
-const quickBlob = (s) => { const { header, payload } = snapshot(s, { embed: false }); return C.encodeBlobSync(header, payload, C.COMP.LZ); };
+const quickBlob = (s) => { const { header, payload } = snapshot(s, { embed: false }); return C.encodeBlobSync(header, payload, C.QUICK_COMP); };
 
 let S = null;
 const hold = () => S || (S = populated(192, 200));
@@ -159,7 +175,7 @@ test('the pagehide quick-save stays synchronous: CompressionStream never resolve
     const q = slots.peekQuick();
     assert.ok(q && q.colonyId === s.id && q.tick === s.tick, 'the record is in ec2.quick');
     const bytes = C.textToBlob(q.text);
-    assert.equal(C.readAnyHeader(bytes).header.comp, C.COMP.LZ, 'written with the LZ coder');
+    assert.equal(C.readAnyHeader(bytes).header.comp, C.COMP.LZH, 'written with the LZH coder (v0.8)');
     assert.equal(stateHash(loadBlobSync(bytes)), h, 'it loads (sync) to the saved hash');
   } finally { globalThis.CompressionStream = keep; slots.setBackends({ localStorage: null, resetIdb: true }); }
 });
@@ -172,7 +188,9 @@ test('soak-shaped save at 192 with 200 people: quick-save < 200 KB, slot blob < 
   const t0 = performance.now(); quickBlob(s); const qMs = performance.now() - t0;
   const b = await saveBlob(s);
   const rle = (() => { const { header, payload } = snapshot(s, { embed: false }); return C.encodeBlobSync(header, payload, C.COMP.RLE); })();
-  console.log(`# soak shape: ${live} people, ${Object.keys(s.rel).length} pairs; quick-save ${(q.length / KB).toFixed(1)} KB (text ${(text.length / KB).toFixed(1)} KB, ${qMs.toFixed(1)} ms; RLE would be ${(rle.length / KB).toFixed(1)} KB); slot blob ${(b.length / KB).toFixed(1)} KB`);
+  const lz = (() => { const { header, payload } = snapshot(s, { embed: false }); return C.encodeBlobSync(header, payload, C.COMP.LZ); })();
+  console.log(`# soak shape: ${live} people, ${Object.keys(s.rel).length} pairs; quick-save ${(q.length / KB).toFixed(1)} KB (text ${(text.length / KB).toFixed(1)} KB, ${qMs.toFixed(1)} ms; LZ (C2.6) would be ${(lz.length / KB).toFixed(1)} KB, RLE ${(rle.length / KB).toFixed(1)} KB); slot blob ${(b.length / KB).toFixed(1)} KB`);
+  assert.equal(stateHash(loadBlobSync(lz)), h, 'an LZ (C2.6) quick-save still loads to the hash');
   assert.ok(q.length < 200 * KB, `quick-save ${(q.length / KB).toFixed(1)} KB < 200 KB`);
   assert.ok(b.length < 150 * KB, `slot blob ${(b.length / KB).toFixed(1)} KB < 150 KB`);
   assert.equal(stateHash(loadBlobSync(q)), h, 'quick-save loads to the hash');

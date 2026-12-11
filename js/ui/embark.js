@@ -410,8 +410,10 @@ function openMap(ctx, realm, row) {
     // the band sheet takes more of a portrait screen than the card (its cards and steppers); the map keeps the rest
     const was = panel.style.maxHeight;
     if (!isLand) panel.style.maxHeight = '68%';   // the map keeps a usable third (H-play 9, H-ui 15)
+    const wasFlex = panel.style.flex;
+    if (isLand) panel.style.flex = '0 0 56%';   // UIART: landscape, the band's cards and steppers get more width, the map the rest
     const band = openBand(panel, { realm, rx: sel.rx, ry: sel.ry, starts: startRows(realm, sel.rx, sel.ry), difficulty: (ctx.pick || {}).difficulty || null,
-      onBack: () => { o.band = null; panel.style.maxHeight = was; strip(); },
+      onBack: () => { o.band = null; panel.style.maxHeight = was; panel.style.flex = wasFlex; strip(); },
       onFoundNow: (start) => found(ctx, realm, row, sel.rx, sel.ry, start, null, size),
       onFound: (prep, start) => found(ctx, realm, row, sel.rx, sel.ry, start, prep, size) });
     o.band = band;

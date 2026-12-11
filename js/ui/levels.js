@@ -126,7 +126,9 @@ export function mountLevels(root, ctx, hooks) {
     if (nz === z()) return false;
     hooks.setZ(nz, why);
     render();
-    if (why !== 'scrub') say(levelWord(nz), 1200);
+    // UIART: a level nobody has opened is all dark rock; say so and how to open it, instead of a silent black screen
+    const sm = st.sum, bare = sm && nz !== zS && !sm.dug[nz] && !sm.col[nz];
+    if (why !== 'scrub') say(bare ? $t('uiart.levelBare', { level: levelWord(nz) }) : levelWord(nz), bare ? 3200 : 1200);
     return true;
   }
   function step(dir) {

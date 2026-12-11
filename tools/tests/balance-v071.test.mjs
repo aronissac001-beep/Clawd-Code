@@ -101,3 +101,24 @@ test('history: a gv 4 world founds civs of the older peoples', () => {
   }
   assert.ok(got.has('murrow') && got.has('tarnfolk') && got.has('wendrel'), [...got].join(' '));
 });
+
+test('joiners: the by-name peoples with a civ in reach join through migrants; no world record, no change', async () => {
+  const { nearNamedPeoples, KIN_JOIN_PCT } = await import('../../js/game/threat/events2.js');
+  const { reachOf } = await import('../../js/game/realm/finder.js');
+  const { isEmbarkable, idx: ridx } = await import('../../js/game/realm/query.js');
+  assert.deepEqual(nearNamedPeoples({ rt: {}, realm: null }), { near: [], far: [], pct: 0 });
+  assert.ok(KIN_JOIN_PCT.far > 0 && KIN_JOIN_PCT.far < KIN_JOIN_PCT.near && KIN_JOIN_PCT.near < 50);
+  const R = world(7, 3, { size: 'standard', peoples: 'many' });
+  let hit = null;
+  for (let i = 0; i < R.n * R.n && !hit; i++) {
+    const rx = i % R.n, ry = (i - rx) / R.n;
+    if (!isEmbarkable(R, ridx(R, rx, ry))) continue;
+    if (reachOf(R, rx, ry).civs.some((r) => ['quillet', 'ostrel', 'rillkin', 'lithen', 'corvane'].includes(r.civ.people) && r.civ.fell === null)) hit = { rx, ry };
+  }
+  assert.ok(hit, 'a region in reach of a new people');
+  const got = nearNamedPeoples({ rt: { realm: R }, realm: hit });
+  assert.equal(got.pct, KIN_JOIN_PCT.near);
+  assert.ok(got.near.length >= 1 && got.near.every((p) => got.far.includes(p) && ['quillet', 'ostrel', 'rillkin', 'lithen', 'corvane'].includes(p)), got.near.join(' '));
+  // a gv 1 world has no such civs: no newcomer changes
+  assert.equal(nearNamedPeoples({ rt: { realm: world(11, 1, { size: 'small' }) }, realm: { rx: 5, ry: 5 } }).pct, 0);
+});

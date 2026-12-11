@@ -37,14 +37,15 @@ test('a new hold has a centre, no Hearth, no Hearth building, no grow zone; the 
 
 test('starterAid paints no field: the band gets spears and provisions, and the hold has no grow zone', () => {
   const s = hold('NH-2');
-  const n0 = s.items.reduce((n, it) => n + (it && it.k === 'grain' ? it.n : 0), 0);
+  // v0.7.1: the provisions are the Founding stores ('provisions', a day's food for one a unit), no longer grain
+  const n0 = s.items.reduce((n, it) => n + (it && it.k === 'provisions' ? it.n : 0), 0);
   const r = starterAid(s, { name: 'Starter field' });
   assert.deepEqual(r, { field: 0 });
   assert.equal(s.zones.length, 0);
   for (const c of s.col) assert.equal(c.gear.slots.weapon.k, 'spear');
-  const n1 = s.items.reduce((n, it) => n + (it && it.k === 'grain' ? it.n : 0), 0);
+  const n1 = s.items.reduce((n, it) => n + (it && it.k === 'provisions' ? it.n : 0), 0);
   assert.equal(n1 - n0, s.colony.aid.prov, 'provisions set down');
-  assert.ok(s.colony.aid.prov >= 200, `provisions ${s.colony.aid.prov}`);
+  assert.ok(s.colony.aid.prov * 33 >= 40 * 33 * s.col.length, `provisions ${s.colony.aid.prov}`);
 });
 
 test('an untended aid hold lives 20 days with no field (headless, deterministic)', () => {

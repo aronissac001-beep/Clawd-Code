@@ -42,12 +42,12 @@ import { ICON_NAMES } from './icons.js';
 import { weatherV2, forecast, weatherKind, weatherHoursLeft, WEATHER_NAMES } from '../game/world/weather.js';
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
-// t-keys: ov.* sky.* letter.*
+// t-keys: ov.* sky.* letter.* uiart.heatEven
 /** A string row with its {name} vars filled (strings-en.js rows, 'overlays.js' group). */
 export const say = (key, v) => t(key, v);
 /** The overlay words: every row is in strings-en.js now (C10.3 folded the C4.6b/C8 fallbacks in). */
 const word = (key, v) => say(key, v);
-/** The picker icon of an overlay (Reach borrows the Rooms icon until D draws 'ov.reach'). */
+/** The picker icon of an overlay ('ov.<kind>'; Power borrows the gear). */
 const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'gear' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
@@ -258,7 +258,7 @@ export function summaryLine(s, kind, z) {
   }
   if (st.kind !== kind || st.z !== z) return '';
   const n = st.n;
-  if (kind === 'heat') return st.floor ? say('ov.sum.heat', { lv, lo: st.lo, hi: st.hi }) : say('ov.sum.none', { lv });
+  if (kind === 'heat') return !st.floor ? say('ov.sum.none', { lv }) : st.lo === st.hi ? say('uiart.heatEven', { lv, t: st.lo }) : say('ov.sum.heat', { lv, lo: st.lo, hi: st.hi });
   if (kind === 'air') {
     if (!airOf(s)) return say('ov.sum.air.none');
     if (!st.floor || st.worstK === '' || (st.worstK !== 'gas' && st.worst <= AIR_CLEAN)) return say('ov.sum.air.clean', { lv });

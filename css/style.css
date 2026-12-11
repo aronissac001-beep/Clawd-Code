@@ -219,6 +219,7 @@ body.paused .ec-paused-frame { display: block; }
   background: rgba(40, 28, 12, 0.92); border: 1px solid rgba(240, 168, 48, 0.6); color: var(--amber); font-size: var(--fs-2); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
 }
 body.has-peek:not(.land) .ec-paused-tag, body.has-panel:not(.land) .ec-paused-tag { bottom: auto; top: 10px; }
+body.has-lvrow .ec-paused-tag { bottom: 62px; }   /* UIART: above the Levels chips (the tag covered "Down"); the tool hint keeps the top */
 
 /* bottom bar */
 .ec-bottom {
@@ -1343,7 +1344,7 @@ body.land .ec-ov-pick { top: calc(var(--sa-t) + var(--top) + 4px); left: auto; r
 .ec-ov-pick button.on { background: var(--sel); border-color: var(--brass-hi); color: var(--brass-hi); }
 .ec-ov-legend { position: fixed; z-index: 10; left: max(var(--sp-2), var(--sa-l)); right: max(var(--sp-2), var(--sa-r)); bottom: calc(var(--sa-b) + var(--bar) + 8px);
   display: flex; align-items: center; gap: var(--sp-2); padding: 6px 2px 6px 10px; background: var(--glass); border: 1px solid var(--line-soft); border-radius: var(--r-lg); box-shadow: var(--sh-1); font-size: var(--fs-1); color: var(--text); pointer-events: auto; }
-body.has-levels:not(.land) .ec-ov-legend { right: calc(max(var(--sp-2), var(--sa-r)) + 132px); }   /* clear of the level chip ("-1 Topsoil", H-ui 12) */
+body.has-levels:not(.land) .ec-ov-legend { right: calc(max(var(--sp-2), var(--sa-r)) + 124px * var(--ts) + 8px); }   /* clear of the level chip ("-1 Topsoil", H-ui 12), which grows with the text size */
 body:not(.has-levels):not(.land) .ec-ov-legend { bottom: calc(var(--sa-b) + var(--bar) + 60px); }
 body.has-peek:not(.land) .ec-ov-legend { bottom: calc(var(--sa-b) + var(--bar) + var(--peek) + 8px); }
 body.has-sheet .ec-ov-legend, body.has-panel:not(.land) .ec-ov-legend, body.tooling .ec-ov-legend, body.ec-ruin .ec-ov-legend { display: none; }
@@ -1504,6 +1505,8 @@ button.ec-irow.pressed { background: var(--tint); }
 .ec-binfo .ec-act:disabled { opacity: 0.45; }
 .ec-menu-row .ec-row-n { display: flex; flex-direction: column; gap: 1px; }
 body.land .ec-tiles.ec-tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body.land .ec-tiles.ec-tiles-4 .ec-tile-ic { display: none; }   /* UIART: four across, the icon cut the label to "Peo..." */
+body.land .ec-tiles.ec-tiles-4 .ec-tile { padding: 8px; }
 .ec-peek-ic.ec-peek-art { background: var(--well); border: 1px solid var(--line-soft); overflow: hidden; }
 .ec-peek-ic.ec-peek-art canvas { image-rendering: pixelated; }
 /* UIART: a tab strip fades only where tabs are hidden past its edge (sheet.js sets data-more) */

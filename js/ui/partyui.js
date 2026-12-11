@@ -116,7 +116,10 @@ export function openBand(panel, opt) {
   const sc = h('div.ec-embark-scroll.ec-band-body', { style: { flex: '1 1 auto', minHeight: '0', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '8px' } });
   const now = btn('.ec-found-now', 'found-now', T.foundNow, null, () => { if (st.busy) return; st.busy = true; now.disabled = true; go.disabled = true; opt.onFoundNow && opt.onFoundNow(st.prep.start); });
   const go = btn('.primary.ec-found-band', 'found-band', T.found, null, () => { if (st.busy) return; st.busy = true; now.disabled = true; go.disabled = true; opt.onFound && opt.onFound(normPrep(st.prep, { realm, rx, ry, difficulty }), st.prep.start); });
-  for (const b of [now, go]) Object.assign(b.style, { flex: '1 1 0', minWidth: '0', minHeight: '52px' });   // 52 pt: room for the segment on a 335 pt screen
+  // 52 pt: room for the segment on a 335 pt screen; landscape keeps 44 pt and one line, so the rows above get the height
+  const wide = typeof innerWidth === 'number' && innerWidth > innerHeight;
+  for (const b of [now, go]) Object.assign(b.style, { flex: '1 1 0', minWidth: '0', minHeight: wide ? '44px' : '52px', padding: wide ? '2px 8px' : '' });
+  if (wide) for (const b of [now, go]) Object.assign(b.firstChild.style, { fontSize: 'var(--fs-3, 16px)', lineHeight: '1.15' });
   const foot = h('div.ec-band-foot', { style: { display: 'flex', gap: '8px', flex: 'none' } }, now, go);
   panel.append(head, sc, foot);
 

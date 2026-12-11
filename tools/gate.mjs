@@ -780,7 +780,7 @@ async function c2Soak({ polity = false, defPop = C2_SOAK.pop, defDays = C2_SOAK.
   const tickMean = srt.length ? srt.reduce((a, b) => a + b, 0) / srt.length : null, tickP95 = srt.length ? srt[Math.floor(srt.length * 0.95)] : null;
   const blob = await saveBlob(s), h = stateHash(s);
   let quick = null, quickMs = null;
-  for (let k = 0; k < 4; k++) { const a = performance.now(); quick = saveBlobSync(s, codec.COMP.LZ); const m = performance.now() - a; if (k) quickMs = quickMs === null ? m : Math.min(quickMs, m); }
+  for (let k = 0; k < 4; k++) { const a = performance.now(); quick = saveBlobSync(s, codec.QUICK_COMP); const m = performance.now() - a; if (k) quickMs = quickMs === null ? m : Math.min(quickMs, m); }
   const reload = stateHash(await loadBlob(blob)) === h && stateHash(loadBlobSync(quick)) === h;
   const res = { days, pop, alive: living(), total: s.col.length, peak, relief, held, arrived, repelled, hash: h, tick: s.tick, tickMeanMs: r3(tickMean), tickP95Ms: r3(tickP95), tickMaxMs: srt.length ? r3(srt[srt.length - 1]) : null,
     blobKB: +(blob.length / 1024).toFixed(1), quickKB: +(quick.length / 1024).toFixed(1), quickMs: r3(quickMs), reload, errors, series, ms: Date.now() - t00 };

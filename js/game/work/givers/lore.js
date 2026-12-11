@@ -12,8 +12,8 @@
 
 import { discoveredByTablet } from '../../colony/verbs/discovery.js';
 import { benchGiver, workplaceGiver } from './craft.js';
-import { addLore, learn, hasTech, canResearch } from '../../colony/research.js';
-import { all } from '../../colony/defs.js';
+import { addLore, learn, hasTech, eraOpen } from '../../colony/research.js';
+import { all, def } from '../../colony/defs.js';
 import { didDeed, studied } from '../../people/coldeeds.js';
 import { DEED_RULES } from '../../../data/deeds-col.js';
 import { hasGrant } from '../../people/perkrules.js';
@@ -43,8 +43,18 @@ export const isTablet = (it) => !!it && it.k === TABLET.k && typeof it.name === 
 export function tabletTech(s) {
   const r = s.colony.research;
   if (r && r.cur && !hasTech(s, r.cur)) return r.cur;
-  let best = null;
-  for (const t of all('tech')) if (canResearch(s, t.id) === null && (best === null || (t.cost | 0) < (best.cost | 0))) best = t;
+  // PERF (v0.8): the same pick as `canResearch(s, t.id) === null && (best === null || cost < best's)` over every tech, with
+  // the pure gate asked only of a tech that would win on cost, and eraOpen (which counts the hold's adults for a scale
+  // era) asked once per era in this call; canResearch is null exactly when the tech exists, is not known and its era is
+  // open. Every think of every colonist asked this while a tablet lay on the map (10 % of a 200-person tick).
+  let best = null, eras = null;
+  for (const t of all('tech')) {
+    if (best !== null && !((t.cost | 0) < (best.cost | 0))) continue;
+    if (!def('tech', t.id) || hasTech(s, t.id)) continue;
+    let open = eras ? eras.get(t.era) : undefined;
+    if (open === undefined) { open = eraOpen(s, t.era); (eras || (eras = new Map())).set(t.era, open); }
+    if (open) best = t;
+  }
   return best ? best.id : null;
 }
 /** Read a tablet: learn its tech(s), mark it read, count the deed. Returns the techs learned. */

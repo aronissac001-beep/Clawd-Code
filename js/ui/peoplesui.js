@@ -297,8 +297,10 @@ export function civCard(ctx, R, id, opt = {}) {
 }
 
 /** The civs in card order: the liege, the other bound roles (in role order), then by travel days to their nearest site. */
-export function civOrder(s, R) {
-  const V = realmView(s, R), civs = R.tables.civs, roleOf = new Map();
+export function civOrder(s, R) { return civOrderOf(realmView(s, R), R); }
+/** civOrder's pure part, on a realm view V ({ liege, bind, sites, days(x, y) }): { live, groups: [{ people, ids }], fallen }. */
+export function civOrderOf(V, R) {
+  const civs = R.tables.civs, roleOf = new Map();
   ROLE_IDS.forEach((r, k) => { const b = V.bind[r]; if (Number.isInteger(b) && !roleOf.has(b)) roleOf.set(b, k); });
   const dist = new Map();
   for (const x of V.sites) if (x.civ !== null) { const d = V.days(x.x, x.y); if (!dist.has(x.civ) || d < dist.get(x.civ)) dist.set(x.civ, d); }

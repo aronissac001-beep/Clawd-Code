@@ -33,7 +33,8 @@ import { colById } from '../core/state.js';
 import { toPlain, fromPlain } from '../core/schema.js';
 import { addThought } from '../people/mood.js';
 import { damage, infect } from '../people/health.js';
-import { generateColonist, spawnColonist } from '../people/colonists.js';
+import { generateColonist, spawnColonist, namedOnly } from '../people/colonists.js';
+import { reachOf } from '../realm/finder.js';
 import { ignite, canBurn, burning } from '../world/fire.js';
 import { isBurning } from '../world/fuel.js';
 import { structDef, hasFlag } from '../world/defs.js';
@@ -195,9 +196,31 @@ const GUTTER = L({ start() { return null; } });   // retired (v0.6.2: no Hearth 
 
 // ---- Visitors and boons ---------------------------------------------------------------------------
 const cardOf = (c) => ({ id: c.id, name: c.name, anc: c.anc, age: c.age, traits: c.traits.slice(), bs: c.bs });
+/**
+ * v0.7.1 (BALANCE): the by-name peoples (PEOPLES3: Quillet, Ostrel, Rillkin, Lithen, Corvane) a newcomer may be of:
+ * { near, far, pct } where near are those with a living civ within reach of the hold (realm/finder.js reachOf) and
+ * far those with a living civ anywhere in the world, each sorted; none without a linked world record. Before, wanderers,
+ * migrants and refugees were always of the ten older peoples, so the new peoples never joined a hold: in the Quick
+ * start valleys of the balance runs no new people's civ was within 12 days. A newcomer is of a near people at
+ * KIN_JOIN_PCT.near %, else (none near) of a far one at KIN_JOIN_PCT.far % (word travels the roads).
+ */
+export const KIN_JOIN_PCT = Object.freeze({ near: 25, far: 10 });
+export function nearNamedPeoples(s) {
+  const R = s.rt && s.rt.realm, at = s.realm, none = { near: [], far: [], pct: 0 };
+  if (!R || !R.tables || !Array.isArray(R.tables.civs) || !at || !Number.isInteger(at.rx)) return none;
+  const ok = (c) => !!c && (c.fell === null || c.fell === undefined) && namedOnly(c.people) && !!def('ancestry', c.people);
+  const near = new Set(), far = new Set();
+  for (const r of reachOf(R, at.rx, at.ry).civs) if (ok(r.civ)) near.add(r.civ.people);
+  for (const c of R.tables.civs) if (ok(c)) far.add(c.people);
+  return near.size ? { near: [...near].sort(), far: [...far].sort(), pct: KIN_JOIN_PCT.near } : { near: [], far: [...far].sort(), pct: far.size ? KIN_JOIN_PCT.far : 0 };
+}
 function newcomers(s, n, hurt = false) {
-  const out = [];
-  for (let k = 0; k < n; k++) out.push(generateColonist(s, {}));
+  const out = [], K = nearNamedPeoples(s), kin = K.near.length ? K.near : K.far;
+  for (let k = 0; k < n; k++) {
+    // a by-name people at K.pct % (a hash of the seed and tick: no stream draw); a hold with none keeps every draw
+    const h = K.pct ? hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0 : 0;
+    out.push(generateColonist(s, K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {}));
+  }
   return out.map((c) => ({ card: cardOf(c), plain: toPlain('col', c), hurt }));
 }
 function ask(s, inc, k, people, vars, extra = {}) {
