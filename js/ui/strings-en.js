@@ -154,7 +154,7 @@ export const EN = Object.freeze({
   'settings.readFailed': 'The stored copies could not be read.',
   // ---- peopleui.js: the People sheet (W1.3a) ----
   'people.title': 'People',
-  'people.intro': 'Everyone in the hold. Tap a role chip to change the work; ">" opens the colonist. Grid sets work priorities one by one, Schedule the hours.',
+  'people.intro': 'Everyone in the hold. Tap a role chip to change the work, or the arrow to open the colonist. Grid sets work priorities one by one, Schedule the hours.',
   'people.filter.all': 'All', 'people.filter.soldiers': 'Soldiers', 'people.filter.children': 'Children', 'people.filter.visitors': 'Visitors', 'people.filter.animals': 'Animals',
   'people.filter.label': 'Show',
   'people.military': 'Military', 'people.military.alert': 'Military alert', 'people.squads': 'Squads',
@@ -1905,7 +1905,6 @@ export const EN = Object.freeze({
   'threatui.draftEveryoneAndBreak': 'Draft everyone and break the camp.',
   'threatui.theHollowAreGone': 'The Hollow are gone. Undraft to send everyone back to work.',
   'threatui.theRaidIsOver': 'The raid is over. Undraft to send everyone back to work.',
-  'threatui.omen': 'Omen: {v1}',
   'threatui.arrivesIn': 'Arrives in',
   'threatui.hours': '{hours} hours',
   'threatui.from': 'From',
@@ -2430,4 +2429,10 @@ export const EN = Object.freeze({
   'linkui.thatIsTheSource': 'That is the part you are linking from.',
   'linkui.tapATarget': 'Tap a gate, door, floodgate, bridge, pump, trap, rod line or counter.',
   'linkui.cannot': 'It will not link: {why}',
+  // ---- UIART (v0.7.x UI and art pass): the Peoples tab grouped by people, the band sheet's people lines ----
+  'uiart.realms': { one: '{n} realm', other: '{n} realms' },
+  'uiart.noLivingCivs': 'No realm of any people still stands in this world.',
+  'uiart.newPeople': 'New',
+  'uiart.newPeopleOpt': '{p} (new)',
+  'uiart.drawback': 'Quirk: {q}',
 });

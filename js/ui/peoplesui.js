@@ -11,7 +11,8 @@
 //   openCivPage(ctx, R, id, opt)  push "World / <civ>" with the card, Show on map and Annals
 //   crestCanvas(civ, k)           the civ's crest: a 12 x 14 pixel shield baked once, k CSS px per pixel
 // Strings: PEOPLES_TEXT below until the 'world.peoples.*' rows land in strings-en.js (G25; see the W3.9 report).
-import { h, onTap } from './kit.js';
+import { h, onTap, icon } from './kit.js';
+import { ICON_NAMES } from './icons.js';
 import { def } from '../game/core/content.js';
 import { TICKS_PER_DAY } from '../game/core/time.js';
 import { PAL } from '../engine/art/palette.js';
@@ -304,15 +305,28 @@ export function civOrder(s, R) {
   const live = civs.filter((c) => c && c.fell === null).map((c) => c.id);
   const key = (id) => [id === V.liege ? 0 : roleOf.has(id) ? 1 : 2, roleOf.has(id) ? roleOf.get(id) : 0, dist.has(id) ? dist.get(id) : Infinity, id];
   live.sort((a, b) => { const p = key(a), q = key(b); for (let k = 0; k < 4; k++) if (p[k] !== q[k]) return p[k] < q[k] ? -1 : 1; return 0; });
-  return { live, fallen: civs.filter((c) => c && c.fell !== null).map((c) => c.id) };
+  // UIART: grouped by people, each people where its first civ falls in that order (the liege's people first)
+  const groups = [], at = new Map();
+  for (const id of live) { const pp = civs[id].people || ''; if (!at.has(pp)) { at.set(pp, groups.length); groups.push({ people: pp, ids: [] }); } groups[at.get(pp)].ids.push(id); }
+  return { live: groups.flatMap((g) => g.ids), groups, fallen: civs.filter((c) => c && c.fell !== null).map((c) => c.id) };
+}
+/** A people's heading on the Peoples tab: its crest, name and how many realms, then its one-line description. */
+function peopleHead(people, n) {
+  const d = def('ancestry', people), crest = ICON_NAMES.includes('crest.' + people) ? 'crest.' + people : 'banner';
+  const head = h('h3.ec-people-head', { 'data-people': people, style: { display: 'flex', alignItems: 'center', gap: '10px', margin: '16px 0 4px', fontSize: 'var(--fs-3, 16px)', fontWeight: '700', color: 'var(--brass-hi, #f0c86a)' } },
+    h('span.ec-crest-ic', { html: icon(crest), style: { width: '32px', height: '32px' } }),
+    h('span', { text: peopleWord(people), style: { flex: '1 1 auto', minWidth: '0', overflowWrap: 'anywhere' } }),
+    h('span', { text: t('uiart.realms', { n }), style: { flex: 'none', fontSize: 'var(--fs-1, 14px)', fontWeight: '500', color: 'var(--dim, #d3c3a3)' } }));
+  return d && d.text ? [head, line(d.text, { margin: '0 0 8px', color: 'var(--dim, #d3c3a3)' })] : [head];
 }
 
 /** The Peoples tab: one card per living civ, then the fallen civs as rows that open their Annals record. */
 export function peoplesView(el, ctx, R, opt = {}) {
-  const { live, fallen } = civOrder(ctx.s, R);
+  const { live, groups, fallen } = civOrder(ctx.s, R);
   const box = h('div.ec-peoples', { 'data-civs': String(live.length) });
   if (realmView(ctx.s, R).liege === null) box.append(h('p.ec-note', { text: P.noLiege }));
-  for (const id of live) box.append(civCard(ctx, R, id, opt));
+  for (const g of groups) { box.append(...peopleHead(g.people, g.ids.length)); for (const id of g.ids) box.append(civCard(ctx, R, id, opt)); }
+  if (!live.length) box.append(h('p.ec-note', { text: t('uiart.noLivingCivs') }));
   if (fallen.length) {
     box.append(h('h3.ec-sub', { text: P.fallenHead(fallen.length) }));
     for (const id of fallen) {

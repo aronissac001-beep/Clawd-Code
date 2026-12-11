@@ -544,6 +544,12 @@ export const DATA = {
       text: 'Heavy iron-tipped bolts, a bundle at a time: the bolt battery looses nothing else.' },
     // ---- Wares (append only): the rows of WARE_ITEMS above, gated on WARES ----
     ...WARE_ITEMS,
+    // ---- v0.7.1 (BALANCE track, appended): the founding provisions of a hold founded from the title (people/forage.js
+    // starterAid, NEEDS.forage.prov). A few sacks, each unit a day's food for one: preserved (rats never reach them: the
+    // vermin incident spoils raw food and meals only), slow to spoil, at half the rate again under a roof (roofRotPct).
+    // Value 0: never bought, sold or counted as wealth, so no trader's stock roll or wealth sum changes. ----
+    { id: 'provisions', name: 'Founding stores', cat: 'preserved', stack: 40, mass: 1, value: 0, shelfD: 120, roofRotPct: 50, food: { kind: 'preserved', nutr: 33 }, art: 'crate',
+      text: 'Sealed sacks of hard bread, dried peas and salt pork packed for the road: a day\'s food for one each. Rats cannot get in; they keep a season and more, longer under a roof. They will not last: plant a field.' },
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,

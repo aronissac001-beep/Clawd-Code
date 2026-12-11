@@ -14,7 +14,7 @@
 //   then notes the hold in the world index (noteHold) and api.enter(s). W2.8 makes foundColony read realm/rx/ry.
 // Render-side only: generation reads no state and never touches s.rng (the realm is its own seeded generator).
 // Strings: the 'embark.*' rows of strings-en.js.
-import { h, clear, onTap } from './kit.js';
+import { h, clear, onTap, icon } from './kit.js';
 import { t } from './strings.js';
 import { createWorldMap } from './worldmap.js';
 import { createRegionPanel } from './regioncard.js';
@@ -151,6 +151,8 @@ const btn = (spec, act, label, sub, fn, attrs = {}) => {
   return b;
 };
 const ibtn = (act, text, label, fn, style = {}) => onTap(h('button.ec-ibtn', { type: 'button', 'data-act': act, 'aria-label': label, style: { minWidth: '44px', minHeight: '44px', fontSize: 'var(--fs-3, 16px)', fontWeight: '650', flex: 'none', ...style } }, text), fn);
+/** A pixel icon for an icon button (an 'x', '~' or '<' typed as a letter read as a stray character). */
+const ibIc = (n) => h('span', { html: icon(n), 'aria-hidden': 'true', style: { display: 'inline-flex', width: '20px', height: '20px' } });
 const bar = (...kids) => h('div.ec-embark-bar', { style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '44px', flex: 'none' } }, ...kids);
 
 // ---- the World step and the Worlds screen -------------------------------------------------------------------
@@ -232,7 +234,7 @@ export function openCreate(ctx) {
   for (const k of keys) p[k] = ROWS[k].def;
   p.name = worldName(p.seed);
   const body = h('div.ec-embark-body', { style: { flex: '1 1 auto', minHeight: '0', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '6px', paddingBottom: '8px' } });
-  const head = bar(ibtn('create-close', 'x', t('embark.close'), () => closeOverlay()),
+  const head = bar(ibtn('create-close', ibIc('x'), t('embark.close'), () => closeOverlay()),
     h('h2.ec-title-h', { text: t('embark.createTitle'), style: { margin: '0', flex: '1 1 auto' } }));
   const label = (text) => h('span.ec-embark-lab', { text, style: { flex: '0 0 76px', fontSize: 'var(--fs-2, 15px)', color: 'var(--dim, #d3c3a3)' } });
   const line = (...kids) => h('div.ec-embark-line', { style: { display: 'flex', alignItems: 'center', gap: '8px', minWidth: '0' } }, ...kids);
@@ -244,8 +246,8 @@ export function openCreate(ctx) {
   const nameIn = input('cw-name', p.name, 24, (v) => { p.name = v; p.named = true; });
   const seedIn = input('cw-seed', p.seed, 24, (v) => { p.seed = v; if (!p.named) { p.name = worldName(v || 1); nameIn.value = p.name; } });
   body.append(
-    line(label(t('embark.f.name')), nameIn, ibtn('cw-name-new', '~', t('embark.reName'), () => { p.name = worldName(randomSeedText()); p.named = true; nameIn.value = p.name; })),
-    line(label(t('embark.f.seed')), seedIn, ibtn('cw-seed-new', '~', t('embark.reSeed'), () => { p.seed = randomSeedText(); seedIn.value = p.seed; if (!p.named) { p.name = worldName(p.seed); nameIn.value = p.name; } })));
+    line(label(t('embark.f.name')), nameIn, ibtn('cw-name-new', ibIc('dice'), t('embark.reName'), () => { p.name = worldName(randomSeedText()); p.named = true; nameIn.value = p.name; })),
+    line(label(t('embark.f.seed')), seedIn, ibtn('cw-seed-new', ibIc('dice'), t('embark.reSeed'), () => { p.seed = randomSeedText(); seedIn.value = p.seed; if (!p.named) { p.name = worldName(p.seed); nameIn.value = p.name; } })));
   for (const [k, word] of gv2 ? [...FIELDS, ...FIELDS2] : FIELDS) {
     const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('embark.f.' + k), style: { flex: '1 1 auto', minWidth: '0', margin: '0' } });
     const paint = () => { for (const b of seg.children) { const on = b.dataset.v === String(p[k]); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } };
@@ -381,7 +383,7 @@ export function quickStart(ctx) {
 function openMap(ctx, realm, row) {
   const o = openOverlay(ctx, 'map');
   const used = (row && row.holds) || [];
-  const back = ibtn('map-back', '<', t('embark.back'), () => { closeOverlay(); ctx.refresh(); });
+  const back = ibtn('map-back', ibIc('back'), t('embark.back'), () => { closeOverlay(); ctx.refresh(); });
   const sub = row && row.year ? t('embark.year', { n: row.year }) : t('embark.unsettled');
   const titleBox = h('div', { style: { flex: '0 0 auto', maxWidth: land() ? '30%' : 'calc(100% - 60px)', minWidth: '0', display: 'flex', flexDirection: 'column' } },
     h('span.ec-embark-name', { text: realm.params.name, style: { fontSize: 'var(--fs-3, 16px)', fontWeight: '650', color: 'var(--brass-hi, #f0c86a)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }),

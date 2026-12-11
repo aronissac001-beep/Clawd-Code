@@ -13,7 +13,8 @@
 //   bandText               the strings below until the 'band.*' rows land in strings-en.js (G25; W4.6 report)
 // Render-side only: the cards come from setup.js prepParty, the same rolls foundColony makes from the record
 // (3.5 item 3: card n, reroll k on its own seeded streams, never s.rng). Nothing here touches a hold's state.
-import { h, clear, onTap } from './kit.js';
+import { h, clear, onTap, icon } from './kit.js';
+import { ICON_NAMES } from './icons.js';
 import { def } from '../game/core/content.js';
 import { SKILL_IDS } from '../game/core/schema.js';
 import { prepParty, normPrep, newPrep, liegeChoices, supplyRows, supplyCost, suppliesCost, defaultSupplies, SUPPLY_GROUPS } from '../game/core/setup.js';
@@ -80,6 +81,22 @@ export function cardLines(c) {
 /** Why a start row is off in this world (embark.js startRows gives the fit word; this adds the people of 3.8). */
 export const peopleWhy = (b) => (!b ? null : b.why === 'kind' ? T.kind(String(CIVKIND_WORDS[b.kind] || b.kind).toLowerCase()) : b.why === 'none' ? T.unavailable(peopleWord(b.people)) : T.far(peopleWord(b.people)));
 
+/** UIART: a people that has newly come to the founders' list (the PEOPLES3 rows a band can start with). */
+export const isNewPeople = (id) => { const d = def('ancestry', id); return !!(d && d.gate === 'PEOPLES3' && d.playable === 'start'); };
+/** The card's people block: the crest, the people's name (marked New for a new founder), what they are and their drawback. */
+const newTag = () => h('span.ec-new-tag', { text: $t('uiart.newPeople'), style: { display: 'inline-block', marginLeft: '6px', fontSize: 'var(--fs-1, 14px)', fontWeight: '700', padding: '0 8px', borderRadius: '10px', color: 'var(--on-primary, #2a1a10)', background: 'var(--brass-hi, #f0c86a)', verticalAlign: 'middle' } });
+export function peopleBox(id) {
+  const d = def('ancestry', id);
+  if (!d) return null;
+  const crest = ICON_NAMES.includes('crest.' + id) ? 'crest.' + id : 'banner';
+  const head = h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
+    h('span.ec-crest-ic', { html: icon(crest), style: { width: '16px', height: '16px', color: 'var(--brass-hi, #f0c86a)' } }),
+    h('b', { text: peopleWord(id), style: { fontSize: 'var(--fs-2, 15px)', color: 'var(--text, #f6ead2)' } }),
+    isNewPeople(id) ? newTag() : null);
+  return h('div.ec-band-people', { 'data-people': id, style: { display: 'flex', flexDirection: 'column', gap: '2px', paddingTop: '6px', borderTop: '1px solid var(--line-faint, rgba(201,151,62,0.18))' } },
+    head, d.text ? para(d.text) : null, d.quirk ? para($t('uiart.drawback', { q: d.quirk }), { color: 'var(--warn, #e8b04a)' }) : null);
+}
+
 /** Open the band sheet in `panel`. */
 export function openBand(panel, opt) {
   const { realm, rx, ry, starts = [], difficulty = null } = opt;
@@ -91,11 +108,11 @@ export function openBand(panel, opt) {
   clear(panel);
   const tabs = h('div.ec-seg.ec-band-tabs', { role: 'tablist', 'aria-label': T.title, style: { margin: '0', flex: '1 1 auto', minWidth: '0', display: 'flex' } });
   for (const k of ['liege', 'start', 'party', 'supplies']) {
-    const b = h('button.ec-seg-b', { type: 'button', role: 'tab', 'data-act': 'seg-' + k, dataset: { seg: k }, text: T.seg[k], style: { flex: '1 1 0', minWidth: '0', padding: '0 4px', whiteSpace: 'nowrap', fontSize: 'var(--fs-2, 15px)' } });
+    const b = h('button.ec-seg-b', { type: 'button', role: 'tab', 'data-act': 'seg-' + k, dataset: { seg: k }, text: T.seg[k], style: { flex: '1 1 auto', minWidth: '0', padding: '0 4px', whiteSpace: 'nowrap', fontSize: 'var(--fs-2, 15px)' } });
     onTap(b, () => { st.seg = k; paint(); });
     tabs.append(b);
   }
-  const head = h('div.ec-band-head', { style: { display: 'flex', alignItems: 'center', gap: '8px', flex: 'none' } }, ibtn('band-back', '<', T.back, () => opt.onBack && opt.onBack()), tabs);
+  const head = h('div.ec-band-head', { style: { display: 'flex', alignItems: 'center', gap: '8px', flex: 'none' } }, ibtn('band-back', h('span', { html: icon('back'), 'aria-hidden': 'true', style: { display: 'inline-flex', width: '20px', height: '20px' } }), T.back, () => opt.onBack && opt.onBack()), tabs);
   const sc = h('div.ec-embark-scroll.ec-band-body', { style: { flex: '1 1 auto', minHeight: '0', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '8px' } });
   const now = btn('.ec-found-now', 'found-now', T.foundNow, null, () => { if (st.busy) return; st.busy = true; now.disabled = true; go.disabled = true; opt.onFoundNow && opt.onFoundNow(st.prep.start); });
   const go = btn('.primary.ec-found-band', 'found-band', T.found, null, () => { if (st.busy) return; st.busy = true; now.disabled = true; go.disabled = true; opt.onFound && opt.onFound(normPrep(st.prep, { realm, rx, ry, difficulty }), st.prep.start); });
@@ -126,10 +143,10 @@ export function openBand(panel, opt) {
       const others = choices.filter((o) => o.id !== r.id), rel = others.map((o) => [o, relStatic(realm, r.id, o.id)]);
       const fr = rel.filter((x) => x[1] >= 30).map((x) => civName(x[0].civ)).slice(0, 2), fo = rel.filter((x) => x[1] < 0).map((x) => civName(x[0].civ)).slice(0, 2);
       const b = h('button.ec-btn.ec-liege-row', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'liege-' + r.id, dataset: { civ: String(r.id) },
-        style: { display: 'flex', alignItems: 'flex-start', gap: '10px', textAlign: 'left', borderColor: on ? 'var(--brass-hi, #f0c86a)' : '' } });
+        style: { display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: '10px', textAlign: 'left', borderColor: on ? 'var(--brass-hi, #f0c86a)' : '' } });
       b.classList.toggle('on', on);
       const words = h('span', { style: { display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', flex: '1 1 auto' } },
-        h('span.ec-btn-label', { text: civName(c) }),
+        h('span.ec-btn-label', { text: civName(c) }, isNewPeople(c.people) ? newTag() : null),
         h('span.ec-btn-sub', { text: T.civSub(peopleWord(c.people), String(CIVKIND_WORDS[kindOf(c)] || '').toLowerCase(), T.days(Math.ceil(r.days))) }),
         h('span.ec-btn-sub', { text: [E.strong, E.leans].filter(Boolean).join(' ') || T.noEthic }));
       if (fr.length || fo.length) words.append(h('span.ec-btn-sub', { text: [fr.length ? T.friends(joinW(fr)) : '', fo.length ? T.foes(joinW(fo)) : ''].filter(Boolean).join(' ') }));
@@ -171,7 +188,7 @@ export function openBand(panel, opt) {
         st.prep = { ...st.prep, nm }; reparty();
       });
       const sel = h('select.ec-band-anc', { 'data-act': 'band-anc-' + n, 'aria-label': T.people, style: { minHeight: '44px', fontSize: 'var(--fs-3, 16px)', flex: '1 1 auto', width: 'auto', minWidth: '120px', fontFamily: 'inherit', background: 'var(--surface-2, #261f23)', color: 'var(--text, #f6ead2)', border: '1px solid var(--line-soft, rgba(201,151,62,0.32))', borderRadius: '6px', padding: '0 8px' } });
-      for (const p of peoples[n]) { const o = h('option', { value: p, text: peopleWord(p) }); if (p === c.anc) o.selected = true; sel.append(o); }
+      for (const p of peoples[n]) { const o = h('option', { value: p, text: isNewPeople(p) ? $t('uiart.newPeopleOpt', { p: peopleWord(p) }) : peopleWord(p) }); if (p === c.anc) o.selected = true; sel.append(o); }
       if (peoples[n].length < 2) { sel.disabled = true; sel.title = T.onlyPeople(peopleWord(c.anc)); }
       sel.addEventListener('change', () => keep(() => { const anc = st.prep.anc.slice(); anc[n] = sel.value; st.prep = { ...st.prep, anc }; }));
       const re = btn('.ec-band-reroll', 'band-reroll-' + n, T.reroll, null, () => keep(() => { const rr = st.prep.rr.slice(); rr[n] = (rr[n] | 0) + 1; const nm = st.prep.nm.slice(); nm[n] = null; st.prep = { ...st.prep, rr, nm }; }), { 'aria-label': T.rerollAria(c.name) });
@@ -180,7 +197,7 @@ export function openBand(panel, opt) {
         h('div', { style: { display: 'flex', gap: '10px', alignItems: 'flex-start' } }, cv || h('span'),
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', flex: '1 1 auto' } }, name,
             para(L.who, { color: 'var(--text, #f6ead2)' }), para(L.skills), L.trait ? para(L.trait) : null, L.story ? para(L.story) : null)),
-        h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, sel, re));
+        h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, sel, re), peopleBox(c.anc));
       sc.append(card);
     });
   }

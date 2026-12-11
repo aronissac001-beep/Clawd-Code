@@ -13,10 +13,11 @@ import { DESIG } from '../../js/game/core/grid.js';
 import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
 import { aidOn, starterAid, storeDays, forageSystem, forageMarks, firewoodSystem, bandDefence } from '../../js/game/people/forage.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
+import { def } from '../../js/game/core/content.js';
 
 const hold = (seed) => { installSim({ stage: '2', reset: true }); return foundColony({ seed, name: 'Aid Hold' }); };
 const marks = (s) => { let n = 0; for (const v of s.L.desig) if (v & DESIG.HARVEST) n++; return n; };
-const emptyStores = (s) => { for (const it of s.items) if (it && /meal|hearthroot|berries|ration|grain/.test(it.k)) it.f = 1; };
+const emptyStores = (s) => { for (const it of s.items) if (it && /meal|hearthroot|berries|ration|grain|provisions/.test(it.k)) it.f = 1; };
 
 test('starve: a hold without the aid never forages and keeps its hash', () => {
   const a = hold('AID-1'), b = hold('AID-1');
@@ -111,6 +112,9 @@ test('starve: with no field of the player\'s own the food alert comes at 5 days,
   // trim the stores to about 4 days: under the 5-day line of an aid hold without a field of its own
   let guard = 0;
   while (foodDays(s) >= 4.5 && guard++ < 1000) { const it = s.items.find((x) => x && !x.f && /meal|hearthroot|berries|ration|grain/.test(x.k)); if (!it) break; it.f = 1; }
+  // v0.7.1: the provisions come in sacks of 40 person-days (Founding stores): keep one sack, trimmed to 4 days for the band
+  const sacks = s.items.filter((x) => x && !x.f && x.k === 'provisions');
+  sacks.forEach((x, k) => { if (k) x.f = 1; else x.n = Math.max(1, Math.floor((4 * 33 * s.col.filter((c) => !c.hp.dead).length) / def('item', 'provisions').food.nutr)); });
   const d = foodDays(s);
   assert.ok(d < 5 && d >= 1, `stores trimmed to ${d.toFixed(1)} days`);
   {

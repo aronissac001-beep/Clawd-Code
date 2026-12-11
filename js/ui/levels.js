@@ -19,7 +19,7 @@
 //   Done), one 44 pt tick per level holding that tool's designations; tapping a tick jumps to the level.
 // View level = the camera's `level` (UI memory, never sim state). mountLevels(root, ctx, hooks) -> api.
 //   hooks: getZ(), setZ(z, why) -> bool, showCtx(p, items), centerTile(x, y), alertLevels() -> [z], toolKind() -> kind|null
-import { h, clear, onTap } from './kit.js';
+import { h, clear, onTap, icon } from './kit.js';
 import { t, t as $t } from './strings.js';
 import { D, zS, TILE } from '../game/core/grid.js';
 import { bandOfRel } from '../data/levels.js';
@@ -61,7 +61,8 @@ export function mountLevels(root, ctx, hooks) {
   const st = { sum: null, range: { lo: 0, hi: D - 1, deepest: null }, interest: new Set([zS]), shown: null, ruler: false, ghostUntil: 0, ghostKind: null, ghostKey: '', bubbleT: 0, scrub: null };
 
   // ---- DOM ------------------------------------------------------------------------------------------
-  const badge = () => h('span.ec-lv-badge', { hidden: true, 'aria-hidden': 'true' }, h('b'), h('i.ec-lv-red'));
+  // the count reads as people (a small figure before it), not a stray number on the arrow (H-ui 12)
+  const badge = () => h('span.ec-lv-badge', { hidden: true, 'aria-hidden': 'true' }, h('span.ec-lv-pop', { html: icon('pop') }), h('b'), h('i.ec-lv-red'));
   const upB = h('button.ec-lv-btn.ec-lv-up', { type: 'button', 'data-act': 'level-up', 'aria-label': $t('levels.upOneLevel'), html: SVG_UP });
   const dnB = h('button.ec-lv-btn.ec-lv-down', { type: 'button', 'data-act': 'level-down', 'aria-label': $t('levels.downOneLevel'), html: SVG_DOWN });
   upB.append(badge()); dnB.append(badge());
@@ -304,6 +305,7 @@ export function mountLevels(root, ctx, hooks) {
     const bd = btn.querySelector('.ec-lv-badge');
     bd.hidden = !n && !red;
     bd.querySelector('b').textContent = n ? String(n) : '';
+    bd.querySelector('.ec-lv-pop').hidden = !n;
     bd.querySelector('.ec-lv-red').hidden = !red;
   }
   function render() {

@@ -274,7 +274,7 @@ export const SCHEMAS = {
   itemCat: { fields: { id: id(), name: str(), parent: opt(ref('itemCat')) } },
   item: {
     fields: { id: id(), name: str(), cat: ref('itemCat'), stack: int(1, 1000), mass: int(0, 1000), value: int(0, 1000000),
-      mat: opt(matGroups()), shelfD: opt(int(1, 1000)), food: opt(obj({ kind: oneOf(FOOD_KINDS), nutr: int(1, 100), joy: opt(int(0, 20)) })),
+      mat: opt(matGroups()), shelfD: opt(int(1, 1000)), roofRotPct: opt(pct(0, 100)), food: opt(obj({ kind: oneOf(FOOD_KINDS), nutr: int(1, 100), joy: opt(int(0, 20)) })),
       slot: opt(oneOf(APPAREL_SLOTS)), tags: opt(list(oneOf(ITEM_TAGS))), art: opt(str()), text: opt(text()),
       // Stage 2 (6.6): weapon stats (dmg per hit, speed percent, reach in tenths of a tile: 10 melee,
       // 15 a spear's reach, 80 a shortbow), worn protection (armour percent of damage stopped, insul

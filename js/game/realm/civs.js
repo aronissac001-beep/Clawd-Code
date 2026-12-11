@@ -1,7 +1,7 @@
 // Civs of the realm's history (EMBERCROWN-WORLD.md 2.2-2.3, 4.4-4.5; owner L): peoples and biome fit, ethic
 // vectors and relations, names and oaths, and the opening roster with capital placement. Pure helpers over a
 // history context H (history.js); every draw comes from H.R, the 'history' stream (1.2). Lint: tools/check-mapgen.mjs.
-import { HISTORY_PEOPLES, HISTORY_PEOPLES_V1, ROSTER3, ROSTER_EXTRA3, OTHER_FIT, CIVKINDS, CIVKIND_INDEX, ROSTER, ROSTER_EXTRA, PLACE_PARTS, SITE_PARTS, HISTORY_GEN, SETTLE_KINDS, SITE_KINDS } from '../../data/realm/civkinds.js';
+import { HISTORY_PEOPLES, HISTORY_PEOPLES_V1, HISTORY_PEOPLES_V3, ROSTER3, ROSTER_EXTRA3, ROSTER4, ROSTER_EXTRA4, NEWER_PEOPLES, OWN_KIND, OTHER_FIT, CIVKINDS, CIVKIND_INDEX, ROSTER, ROSTER_EXTRA, PLACE_PARTS, SITE_PARTS, HISTORY_GEN, SETTLE_KINDS, SITE_KINDS } from '../../data/realm/civkinds.js';
 import { PEOPLE_ETHIC, ETHIC_AXES, REL, OATH_PARTS } from '../../data/realm/ethics.js';
 import { REALM_BIOMES } from '../../data/realm/biomes.js';
 import { ri, rf } from './fields.js';
@@ -10,8 +10,12 @@ import { FLOW } from './rivers.js';
 
 /** The peoples a gv 1 or 2 world's history can found civs of, in a fixed order (PEOPLES3: pinned, so those worlds regenerate as before). */
 export const PEOPLES = HISTORY_PEOPLES_V1;
-/** Every people history knows (PEOPLES3: a gv 3 world's '*' pick and the fit fields). */
+/** Every people history knows (v0.7.1: a gv 4 world's '*' pick and the fit fields). */
 export const PEOPLES_ALL = Object.freeze(Object.keys(HISTORY_PEOPLES));
+/** The peoples of a gv 3 world's history (PEOPLES3, pinned at v0.7.0 so those worlds regenerate as before). */
+export const PEOPLES_V3 = HISTORY_PEOPLES_V3;
+/** The peoples history knows in a world of rules gv: v1 (gv 1-2), v3 (gv 3) or all (gv 4+). */
+export const peoplesOfGv = (gv) => ((gv | 0) >= 4 ? PEOPLES_ALL : (gv | 0) >= 3 ? PEOPLES_V3 : PEOPLES);
 /** Whether a history context runs the gv 3 roster (PEOPLES3: the five new peoples' civs). */
 export const rosterV3 = (H) => !!(H && H.realm && (H.realm.gv | 0) >= 3);
 const AX = ETHIC_AXES.length;
@@ -99,10 +103,13 @@ function kindFor(people, want) {
 
 /** The opening roster: [{ people, kind }] for `count` civs (ROSTER rows first, then seeded ROSTER_EXTRA rows). */
 export function rosterOf(H, count) {
-  const out = [];
+  const out = [], newer = NEWER_PEOPLES.slice();
   for (let k = 0; k < count; k++) {
-    const v3 = rosterV3(H), RO = v3 ? ROSTER3 : ROSTER, RX = v3 ? ROSTER_EXTRA3 : ROSTER_EXTRA, PP = v3 ? PEOPLES_ALL : PEOPLES;
+    const v3 = rosterV3(H), v4 = v3 && (H.realm.gv | 0) >= 4;
+    const RO = v4 ? ROSTER4 : v3 ? ROSTER3 : ROSTER, RX = v4 ? ROSTER_EXTRA4 : v3 ? ROSTER_EXTRA3 : ROSTER_EXTRA, PP = peoplesOfGv(H.realm && H.realm.gv);
     const row = k < RO.length ? RO[k] : RX[ri(H.R, 0, RX.length - 1)];
+    // v0.7.1 (gv 4): '+' is a seeded pick of a newer people not yet drawn, founded as its own kind
+    if (row[0] === '+') { const p = newer.splice(ri(H.R, 0, newer.length - 1), 1)[0]; out.push({ people: p, kind: kindFor(p, OWN_KIND[p]) }); continue; }
     const people = row[0] === '*' ? PP[ri(H.R, 0, PP.length - 1)] : row[0];
     out.push({ people, kind: kindFor(people, row[1]) });
   }

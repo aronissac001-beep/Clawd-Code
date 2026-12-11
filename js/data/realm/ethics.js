@@ -18,6 +18,10 @@ export const PEOPLE_ETHIC = Object.freeze({
   rillkin: [1, -1, 0, 1, 1, 0, 1, -1],
   lithen: [0, 2, -1, 1, 0, 2, -1, 1],
   corvane: [0, -1, 0, 0, 1, 1, 1, 0],
+  // ROSTER4 (v0.7.1; the same vectors as their ancestry rows' `ethic`): civs only in a gv 4 world
+  murrow: [0, -1, -1, 0, 0, 1, 1, 0],
+  tarnfolk: [0, 0, -1, 2, -1, 0, 0, 1],
+  wendrel: [0, -1, 0, 0, 1, 0, 1, -1],
 });
 
 /**

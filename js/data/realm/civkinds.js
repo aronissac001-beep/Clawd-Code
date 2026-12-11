@@ -50,12 +50,19 @@ export const HISTORY_PEOPLES = Object.freeze({
   rillkin: { homeBiomes: { shore: 2, fen: 2, greenvale: 2, taiga: 2, elderwood: 1 }, settle: 'stilt', lifespan: [15, 50, 75], water: true },
   lithen: { homeBiomes: { highcrag: 2, redscar: 2 }, settle: 'hold', lifespan: [50, 260, 400], relief: 1, guard: 4 },
   corvane: { homeBiomes: { highcrag: 3, shore: 2, tundra: 1 }, settle: 'town', lifespan: [15, 60, 95], relief: 2, guard: 1 },
+  // ROSTER4 (v0.7.1): the three older founding peoples, with their js/data/ancestries.js homeBiomes, settle and lifespan;
+  // history founds them only in a gv 4 world (a gv 3 world's history reads HISTORY_PEOPLES_V3, so it regenerates as in v0.7.0)
+  murrow: { homeBiomes: { greenvale: 3, fen: 2, moor: 2 }, settle: 'warren', lifespan: [14, 45, 70] },
+  tarnfolk: { homeBiomes: { fen: 3, shore: 3, greenvale: 1 }, settle: 'stilt', lifespan: [20, 80, 130], water: true },
+  wendrel: { homeBiomes: { moor: 3, saltflat: 3, highcrag: 2, tundra: 1 }, settle: 'nomad', lifespan: [20, 70, 110] },
 });
 /**
  * The peoples a gv 1 or gv 2 world's history knows, in their fixed order (the '*' roster pick draws from these, so those
  * worlds regenerate CRC-identical). A gv 3 world (REALM_GEN.latest, params.js) draws from every HISTORY_PEOPLES key.
  */
 export const HISTORY_PEOPLES_V1 = Object.freeze(['human', 'sylvari', 'deepforge', 'emberkin']);
+/** The peoples a gv 3 world's history knows (v0.7.0), pinned in their order so a gv 3 world regenerates CRC-identical. */
+export const HISTORY_PEOPLES_V3 = Object.freeze(['human', 'sylvari', 'deepforge', 'emberkin', 'quillet', 'ostrel', 'rillkin', 'lithen', 'corvane']);
 /** Biome fit of a biome no people lists (0-3 scale). */
 export const OTHER_FIT = 0.5;
 
@@ -77,6 +84,21 @@ export const ROSTER3 = Object.freeze([
   ['*', 'band'], ['human', 'pilgrims'], ['rillkin', 'weirs'], ['ostrel', 'roamers'], ['quillet', 'burrows'], ['corvane', 'eyries'], ['lithen', 'lattice'],
 ]);
 export const ROSTER_EXTRA3 = Object.freeze([['human', 'realm'], ['deepforge', 'realm'], ['sylvari', 'wardens'], ['quillet', 'burrows'], ['rillkin', 'weirs'], ['corvane', 'eyries']]);
+/**
+ * v0.7.1: the opening roster of a gv 4 world (REALM_GEN.latest): ROSTER3's first seven rows (the four kingdoms and the
+ * five faction roles), then '+' rows: each a seeded pick, without repeats, from NEWER_PEOPLES (the three older founding
+ * peoples, Murrow, Tarnfolk and Wendrel, and the five PEOPLES3 peoples), founded as its own kind (OWN_KIND). A Normal
+ * world (9 civs) has two of the eight, a Many world (13) six, a Few world (6) none, so every world differs; their
+ * presets (START_PEOPLE) can now find a civ of their people in reach. ROSTER3 is unchanged: gv 3 worlds regenerate as
+ * in v0.7.0. Past the rows a seeded ROSTER_EXTRA4 row, as before.
+ */
+export const NEWER_PEOPLES = Object.freeze(['murrow', 'tarnfolk', 'wendrel', 'quillet', 'ostrel', 'rillkin', 'lithen', 'corvane']);
+export const OWN_KIND = Object.freeze({ murrow: 'warren', tarnfolk: 'court', wendrel: 'drovers', quillet: 'burrows', ostrel: 'roamers', rillkin: 'weirs', lithen: 'lattice', corvane: 'eyries' });
+export const ROSTER4 = Object.freeze([
+  ['human', 'realm'], ['deepforge', 'realm'], ['sylvari', 'realm'], ['emberkin', 'clans'], ['human', 'league'],
+  ['*', 'band'], ['human', 'pilgrims'], ['+', null], ['+', null], ['+', null], ['+', null], ['+', null], ['+', null], ['+', null], ['+', null],
+]);
+export const ROSTER_EXTRA4 = Object.freeze([...ROSTER_EXTRA3, ['murrow', 'league'], ['tarnfolk', 'court'], ['wendrel', 'clans']]);
 
 /** The people each start preset needs a civ of within `GUARD.startReach` regions (1.4; 3.8). null: any civ; kind: a civ of that kind. */
 export const START_PEOPLE = Object.freeze({
@@ -108,6 +130,10 @@ export const PLACE_PARTS = Object.freeze({
   rillkin: { a: ['Rill', 'Weir', 'Plash', 'Dabb', 'Merr', 'Wess', 'Cob', 'Tans'], b: ['water', 'ford', 'race', 'brook', 'pool', 'bank'] },
   lithen: { a: ['Ohm', 'Lunn', 'Vael', 'Quor', 'Esk', 'Myrr', 'Hoon', 'Tyrr'], b: ['ar', 'esse', 'ion', 'umm', 'eth', 'aar'] },
   corvane: { a: ['Kesk', 'Rhoa', 'Vorr', 'Ask', 'Kreel', 'Hekk', 'Ivr', 'Tolk'], b: ['crag', 'kaw', 'rook', 'scar', 'tor', 'ledge'] },
+  // ROSTER4 (v0.7.1)
+  murrow: { a: ['Tumm', 'Bur', 'Pell', 'Hobb', 'Furr', 'Dimb', 'Mott', 'Sorr'], b: ['row', 'bank', 'hollow', 'den', 'furrow', 'mound'] },
+  tarnfolk: { a: ['Tarn', 'Mer', 'Sedg', 'Pell', 'Lith', 'Wae', 'Oss', 'Nimm'], b: ['mere', 'pool', 'shallow', 'reed', 'spring', 'wash'] },
+  wendrel: { a: ['Wend', 'Hask', 'Torv', 'Brae', 'Ulm', 'Garr', 'Skel', 'Rann'], b: ['fold', 'drove', 'heath', 'horn', 'moor', 'track'] },
 });
 export const SITE_PARTS = Object.freeze({
   c: ['Thorn', 'Ash', 'Ember', 'Brook', 'Stone', 'Elm', 'Hollow', 'Raven', 'Salt', 'Cinder', 'Moss', 'Iron', 'Fern', 'Rush', 'Briar', 'Cold', 'Red', 'Grey', 'High', 'Mill'],

@@ -19,7 +19,7 @@ import { EVENT_TYPES, EVENT_INDEX as E, EVENT_BYTES, NONE, DEATH, WAR_OUTCOME } 
 import { CIV_COUNT, GEN, historyRules, settleOf } from '../../data/realm/params.js';
 import { DATA as NAMES } from '../../data/names.js';
 import { stream, gen, ri, rf, isqrt } from './fields.js';
-import { PEOPLES, PEOPLES_ALL, fitField, ethicOf, ethicDistance, sharedHome, civName, siteName, oathOf, siteKind, rosterOf, placeCapital, SITE_KIND_INDEX } from './civs.js';
+import { PEOPLES, PEOPLES_ALL, peoplesOfGv, fitField, ethicOf, ethicDistance, sharedHome, civName, siteName, oathOf, siteKind, rosterOf, placeCapital, SITE_KIND_INDEX } from './civs.js';
 import { roadsStep } from './roads.js';
 import { initFigures, founders, yearFigures, kill, heroWeight, battleDeaths, plagueDeaths, siteRuined } from './figures.js';
 import { initBeasts, yearBeasts } from './beasts.js';
@@ -37,7 +37,7 @@ const AGGR = Object.fromEntries(CIVKINDS.map((k) => [k.id, k.aggr]));
 function context(realm, reroll) {
   const n = realm.n, N = n * n, sc = n / 64, P = realm.params, C = Math.min(G.caps.civsMax, CIV_COUNT[P.peoples] + G.caps.civsExtra);
   const fit = {};
-  for (const p of (realm.gv | 0) >= 3 ? PEOPLES_ALL : PEOPLES) fit[p] = fitField(realm, p);   // PEOPLES3: a gv 3 world fits every people
+  for (const p of peoplesOfGv(realm.gv)) fit[p] = fitField(realm, p);   // PEOPLES3: a gv 3 world fits its nine peoples; v0.7.1: gv 4 every people
   const evCap = G.caps.events;
   // history v2 (CITY 2.1): a gv >= 2 world's Settlement row; null runs the v1 rules unchanged (CRC-identical records)
   const V2 = historyRules(realm) === 2 ? HISTORY_GEN2.settle[settleOf(P)] : null;
@@ -535,7 +535,10 @@ export function checkHistory(realm) {
   const reach = Math.max(3, Math.round(G.guard.startReach * n / 64));
   for (const st of Object.keys(START_PEOPLE)) {
     const want = START_PEOPLE[st];
-    if (want && want.people && !HISTORY_PEOPLES[want.people]) continue;   // the people arrives in W4
+    // the people has no civs in this world's rules (v0.7.1: Murrow, Tarnfolk and Wendrel only from gv 4)
+    if (want && want.people && !peoplesOfGv(realm.gv).includes(want.people)) continue;
+    // gv 4: a people its seeded roster never drew has no civ to be near (the preset is off in this world, as before v0.7.1)
+    if (want && want.people && (realm.gv | 0) >= 4 && !T.civs.some((c) => c.people === want.people)) continue;
     const ok = (c) => c.fell === null && (!want || (want.people ? c.people === want.people : c.kind === want.kind));
     const src = T.sites.filter((s) => s.razed === null && s.civ !== null && ok(T.civs[s.civ]));
     let found = false;

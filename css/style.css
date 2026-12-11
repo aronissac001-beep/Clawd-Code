@@ -840,6 +840,11 @@ body.wgest .ec-levels, body.wgest .ec-levels * { pointer-events: none !important
 }
 .ec-lv-badge[hidden], .ec-lv-red[hidden] { display: none; }
 .ec-lv-badge b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ec-crest-ic { display: inline-flex; flex: none; }
+.ec-crest-ic svg { width: 100%; height: 100%; }
+.ec-lv-pop { display: inline-flex; width: 16px; height: 16px; color: var(--dim); }
+.ec-lv-pop[hidden] { display: none; }
+.ec-lv-pop svg { width: 16px; height: 16px; }
 .ec-lv-red { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); display: inline-block; }
 /* the band plate beside the chip (left of it in portrait, right in landscape) */
 .ec-lv-plate {
@@ -882,6 +887,8 @@ body.has-levels .ec-minimap[hidden] { display: none; }
   position: absolute; right: -6px; bottom: -6px; min-width: 22px; padding: 0 3px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--brass);
   color: var(--text); font-size: var(--fs-1); font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; pointer-events: none;
 }
+.ec-lvbadge.surf { display: inline-flex; align-items: center; justify-content: center; height: 20px; color: var(--brass-hi); }
+.ec-lvbadge.surf svg { width: 16px; height: 16px; }
 /* the Levels row of a tool (counts, Down | Up, the Stairs depths), clear of the capsule and the ghost column */
 .ec-lvrow {
   position: fixed; z-index: 12; left: calc(var(--sa-l) + 8px); right: calc(var(--sa-r) + 112px); bottom: calc(var(--sa-b) + var(--bar) + 8px);
@@ -1499,3 +1506,8 @@ button.ec-irow.pressed { background: var(--tint); }
 body.land .ec-tiles.ec-tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ec-peek-ic.ec-peek-art { background: var(--well); border: 1px solid var(--line-soft); overflow: hidden; }
 .ec-peek-ic.ec-peek-art canvas { image-rendering: pixelated; }
+/* UIART: a tab strip fades only where tabs are hidden past its edge (sheet.js sets data-more) */
+.ec-strip[data-more="none"] { -webkit-mask-image: none !important; mask-image: none !important; }
+.ec-strip[data-more="r"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent) !important; mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent) !important; }
+.ec-strip[data-more="l"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent) !important; mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent) !important; }
+.ec-strip[data-more="lr"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent) !important; mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent) !important; }

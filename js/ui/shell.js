@@ -43,6 +43,11 @@ import { Loupe } from './loupe.js';
 import { TILE, W, H, D, zS, PLANE, idx } from '../game/core/grid.js';
 import { mountLevels, levelWord } from './levels.js';
 import { levelText } from '../game/tools/levels.js';
+/** A rail portrait's or alert's level badge: the level number ("-3", "+2"), and for the surface a small up mark
+ *  instead of a lone "0" that read as a stray count (H-ui 12). */
+const lvBadge = (z) => (z === zS
+  ? h('span.ec-lvbadge.surf', { html: icon('up'), 'aria-hidden': 'true' })
+  : h('span.ec-lvbadge', { text: levelText(z), 'aria-hidden': 'true' }));
 import { dayOf, seasonOf, clockText, SEASONS, SEASON_NAMES, TPS } from '../game/core/time.js';
 import { step, BusyThrottle, livingCount } from '../game/core/sim.js';
 import { dispatch, on as onEvent } from '../game/core/events.js';
@@ -415,7 +420,7 @@ export function mountShell(root, api) {
     for (const c of shown) {
       const away = deep && (c.z | 0) !== vz;
       const b = h('button.ec-rail-btn', { type: 'button', role: 'listitem', 'data-act': 'colonist', 'data-col': String(c.id), 'aria-label': away ? `${c.name}, ${levelWord(c.z | 0)}` : c.name }, portrait(c),
-        away ? h('span.ec-lvbadge', { text: levelText(c.z | 0), 'aria-hidden': 'true' }) : null);
+        away ? lvBadge(c.z | 0) : null);
       if (ui.sel && ui.sel.kind === 'colonist' && ui.sel.id === c.id) b.classList.add('sel');
       onTap(b, () => {
         const again = ui.sel && ui.sel.kind === 'colonist' && ui.sel.id === c.id;
@@ -493,7 +498,7 @@ export function mountShell(root, api) {
     for (const a of vis) {
       const az = alertZ(a);
       const b = h('button.ec-ibtn.ec-alert' + (a.tone ? '.' + a.tone : ''), { type: 'button', 'data-act': 'alert', 'data-alert': a.id || a.icon, 'aria-label': a.text + (az !== null && !a.text.includes(levelWord(az)) ? `, ${levelWord(az)}` : ''), html: icon(a.icon) });
-      if (az !== null && az !== vz) b.append(h('span.ec-lvbadge', { text: levelText(az), 'aria-hidden': 'true' }));
+      if (az !== null && az !== vz) b.append(lvBadge(az));
       // long-press: explain and "snooze 1 day" (10.6); the explanation names the level (4.3)
       onTap(b, () => alertGo(a), { longpress: () => {
         const rc = b.getBoundingClientRect(), cv = canvas.getBoundingClientRect();

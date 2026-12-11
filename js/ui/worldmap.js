@@ -68,8 +68,8 @@ function prefersReduced() { try { return !!(window.matchMedia && window.matchMed
 function legendOf(def, realm) {
   const col = (name) => PAL[name] || name;
   if (def.kind === 'atlas') {
-    const stops = REALM_BIOMES.filter((b) => b.embark).map((b) => (ATLAS_BIOME[b.id] || ATLAS_BIOME.greenvale).r[2]);
-    return { lo: tx('worldmap.legend.biomes'), hi: '', stops };
+    // each biome by name beside its colour (a strip of twelve unnamed colours told a new player nothing: H-ui 14)
+    return { lead: tx('worldmap.legend.biomes'), cats: REALM_BIOMES.filter((b) => b.embark).map((b) => ({ c: (ATLAS_BIOME[b.id] || ATLAS_BIOME.greenvale).r[2], label: b.name })) };
   }
   if (def.kind === 'seq') {
     const stops = def.stops.map(col);
@@ -95,7 +95,7 @@ export function createWorldMap(host, realm, opts = {}) {
   // ---- DOM ------------------------------------------------------------------------------------------
   const root = h('div.ec-wmap', { 'data-wmap': readOnly ? 'view' : 'embark', style: { position: 'relative', display: 'flex', flexDirection: 'column', width: '100%', height: '100%', minHeight: '0', overflow: 'hidden', background: PAL.deep } });
   const chipRow = h('div.ec-wmap-chips', { role: 'toolbar', 'aria-label': tx('worldmap.layers'), style: { display: 'flex', gap: '6px', padding: '4px 8px', overflowX: 'auto', overflowY: 'hidden', flex: 'none', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } });
-  const legend = h('div.ec-wmap-legend', { 'aria-hidden': 'true', style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '0 12px 4px', minHeight: '20px', flex: 'none', fontSize: 'var(--fs-1, 14px)', color: 'var(--dim, #d3c3a3)', overflowX: 'auto', overflowY: 'hidden', whiteSpace: 'nowrap', scrollbarWidth: 'none' } });
+  const legend = h('div.ec-wmap-legend', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '0 12px 4px', minHeight: '20px', flex: 'none', fontSize: 'var(--fs-1, 14px)', color: 'var(--dim, #d3c3a3)', overflowX: 'auto', overflowY: 'hidden', whiteSpace: 'nowrap', scrollbarWidth: 'none' } });
   const stage = h('div.ec-wmap-stage', { style: { position: 'relative', flex: '1 1 auto', minHeight: '0', overflow: 'hidden', touchAction: 'none' } });
   const cv = h('canvas.ec-wmap-cv', { tabindex: '0', role: 'application', 'aria-label': tx('worldmap.label'), style: { position: 'absolute', left: '0', top: '0', touchAction: 'none', imageRendering: 'pixelated', outline: 'none' } });
   const live = h('div.ec-wmap-live', { 'aria-live': 'polite', style: { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' } });
@@ -174,6 +174,7 @@ export function createWorldMap(host, realm, opts = {}) {
   function resize() {
     const r = stage.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), hh = Math.max(1, Math.round(r.height));
     const nd = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    fadeLegend();
     if (w === W && hh === H && nd === d && cv.width) return;
     const first = !cv.width, a = anchorDefault(), wx = (a.x - view.ox) / view.scale, wy = (a.y - view.oy) / view.scale;
     W = w; H = hh; d = nd;
@@ -406,6 +407,18 @@ export function createWorldMap(host, realm, opts = {}) {
 
   // ---- layer chips and legend -----------------------------------------------------------------------
   const chips = {};
+  /** A legend wider than the map fades at the cut edge, so the names past it read as more to swipe to. */
+  function fadeLegend() {
+    if (legend.scrollHeight > legend.clientHeight + 2) {   // the World tab's legend wraps to two rows and scrolls down
+      const low = legend.scrollTop + legend.clientHeight >= legend.scrollHeight - 2, mv = low ? '' : 'linear-gradient(to bottom, #000 60%, transparent)';
+      legend.style.maskImage = mv; legend.style.webkitMaskImage = mv; return;
+    }
+    const more = legend.scrollWidth > legend.clientWidth + 2, end = legend.scrollLeft + legend.clientWidth >= legend.scrollWidth - 2, start = legend.scrollLeft <= 2;
+    const m = !more ? '' : start ? 'linear-gradient(to right, #000 calc(100% - 32px), transparent)' : end ? 'linear-gradient(to left, #000 calc(100% - 32px), transparent)'
+      : 'linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent)';
+    legend.style.maskImage = m; legend.style.webkitMaskImage = m;
+  }
+  legend.addEventListener('scroll', fadeLegend, { passive: true });
   function paintLegend() {
     clear(legend);
     const L = legendOf(layerDef(at.layer), realm);
@@ -415,9 +428,12 @@ export function createWorldMap(host, realm, opts = {}) {
       legend.append(h('span.ec-wmap-strip', { style: { display: 'flex', flex: '1 1 auto', minWidth: '96px', maxWidth: '280px', height: '14px', boxShadow: '0 0 0 1px ' + PAL.ink } }, L.stops.map((c) => sw(c))));
       if (L.hi) legend.append(h('span.ec-wmap-hi', { style: { flex: 'none' } }, L.hi));
     } else {
+      if (L.lead) legend.append(h('span.ec-wmap-lo', { style: { flex: 'none', color: 'var(--text, #f6ead2)', fontWeight: '600' } }, L.lead));
       for (const c of L.cats) legend.append(h('span.ec-wmap-cat', { style: { display: 'inline-flex', alignItems: 'center', gap: '4px', flex: 'none' } }, sw(c.c, '14px'), c.label));
     }
     legend.dataset.layer = at.layer;
+    legend.scrollLeft = 0;
+    fadeLegend();
   }
   for (const id of LAYER_IDS) {
     const b = onTap(h('button.ec-wmap-chip', { type: 'button', 'data-act': 'wm-layer-' + id, 'data-layer': id, 'aria-pressed': 'false',

@@ -16,7 +16,10 @@
 //   No starter field          v0.6.2: a new hold gets no grow zone or field; growing is the player's to start (the
 //                             food-days alert points at the Zones card). Instead starterAid sets down the watch's
 //                             provisions by the hold centre: NEEDS.forage.prov = [item, days], that many days of food
-//                             for the band (grain keeps two seasons), and wild food foraging carries it on.
+//                             for the band, and wild food foraging carries it on. v0.7.1: the provisions are
+//                             'provisions' (Founding stores, a few sacks, a day's food for one a unit): preserved, so
+//                             the vermin incident never touches them (it took a fifth of the grain every ten days),
+//                             slow to spoil and slower under a roof. A hold whose aid gave grain keeps it.
 //   Spears                    starterAid also gives each unarmed colonist of the band a spear (NEEDS.forage.arms).
 //   The band stands together   while hostiles are near (NEEDS.forage.draftR tiles of the hold centre or of a colonist
 //                             on their feet) and the player has nobody drafted, the fit (not badly hurt, tainted, ill
@@ -42,7 +45,7 @@ import { setDrafted, draftVeto } from './draft.js';
 import { TILE } from '../core/grid.js';
 
 const F_ = () => { const b = registry().get('balance', 'needs'); return ((b && b.values) || {}).forage || {}; };
-const DEF = Object.freeze({ belowDays: 3, marks: 10, r: 32, perDay: 33, prov: ['grain', 40], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25, woodDays: 2, woodN: 12, chop: 6 });
+const DEF = Object.freeze({ belowDays: 3, marks: 10, r: 32, perDay: 33, prov: ['provisions', 40], draftR: 14, standR: 24, every: 60, hurtBlood: 60, arms: ['spear', 'iron', 2], bindH: 2, bindPct: 15, taintMax: 25, woodDays: 2, woodN: 12, chop: 6 });
 const P = (k) => (F_()[k] !== undefined ? F_()[k] : DEF[k]);
 
 /** Is the starter aid on for this hold? */
