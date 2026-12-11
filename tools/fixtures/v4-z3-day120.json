@@ -229,149 +229,149 @@
  },
  "ms": 768828,
  "rebaselined": {
-  "commit": "fa8c0e8",
+  "commit": "6758b1c",
   "dirty": true,
-  "date": "2026-12-10",
-  "note": "v0.6.1 bug hunt: frost bites only living limbs (health.js)",
+  "date": "2026-12-11",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge",
   "hour": {
    "tick": 1732200,
-   "hash": "2abfc7bd8a4ce04f",
+   "hash": "8a1c1e0bbcac73f1",
    "moods": [
     {
      "id": 1,
      "name": "Isolde Dunmore",
-     "mood": 6403,
+     "mood": 6119,
      "dead": false
     },
     {
      "id": 2,
      "name": "Cade Thorne",
-     "mood": 5429,
+     "mood": 5145,
      "dead": false
     },
     {
      "id": 3,
      "name": "Juno Thorne",
-     "mood": 3011,
+     "mood": 2727,
      "dead": false
     },
     {
      "id": 6,
      "name": "Fenwick Ravel",
-     "mood": 3900,
+     "mood": 3615,
      "dead": false
     },
     {
      "id": 7,
      "name": "Rowena Pellam",
-     "mood": 6429,
+     "mood": 6145,
      "dead": false
     },
     {
      "id": 9,
      "name": "Saelor Willowmere",
-     "mood": 6728,
+     "mood": 6442,
      "dead": false
     },
     {
      "id": 10,
      "name": "Cade Coldwater",
-     "mood": 3731,
+     "mood": 3447,
      "dead": false
     },
     {
      "id": 11,
      "name": "Lirra Ashbough",
-     "mood": 6803,
+     "mood": 6519,
      "dead": false
     },
     {
      "id": 12,
      "name": "Saffi Thorne",
-     "mood": 6400,
+     "mood": 6117,
      "dead": false
     },
     {
      "id": 14,
      "name": "Maren Thorne",
-     "mood": 6250,
+     "mood": 5965,
      "dead": false
     },
     {
      "id": 15,
      "name": "Bramm Emberdelve",
-     "mood": 8825,
+     "mood": 8540,
      "dead": false
     },
     {
      "id": 16,
      "name": "Szara Smokeborn",
-     "mood": 5350,
+     "mood": 5065,
      "dead": false
     },
     {
      "id": 18,
      "name": "Wenna Coldwater",
-     "mood": 4500,
+     "mood": 4215,
      "dead": false
     },
     {
      "id": 21,
      "name": "Szara Ashfang",
-     "mood": 5107,
+     "mood": 4824,
      "dead": false
     },
     {
      "id": 26,
      "name": "Bramm Anvilborn",
-     "mood": 3981,
+     "mood": 3697,
      "dead": false
     },
     {
      "id": 27,
      "name": "Oriel Ashbough",
-     "mood": 5880,
+     "mood": 5597,
      "dead": false
     },
     {
      "id": 28,
      "name": "Veyra Willowmere",
-     "mood": 5029,
+     "mood": 4745,
      "dead": false
     },
     {
      "id": 29,
      "name": "Edda Sallow",
-     "mood": 4325,
+     "mood": 4040,
      "dead": false
     },
     {
      "id": 30,
      "name": "Cade Fallow",
-     "mood": 6578,
+     "mood": 6295,
      "dead": false
     },
     {
      "id": 31,
      "name": "Bramm Coalvein",
-     "mood": 3814,
+     "mood": 3531,
      "dead": false
     },
     {
      "id": 46,
      "name": "Cade Dunmore",
-     "mood": 5600,
+     "mood": 5315,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 1746000,
-   "hash": "24d0dc3410a3f692"
+   "hash": "b8ca9f5b1adacba9"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "4dd9abe579ab4afb"
+   "hash": "fb030a1532485fbf"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

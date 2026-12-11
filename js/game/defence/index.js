@@ -1,10 +1,9 @@
-// Defence (owner H): towers, traps, ballista, spire, the Hearth's night shot and the lit-tile bonus.
+// Defence (owner H): towers, traps, ballista, spire and the lit-tile bonus (v0.6.2: no Hearth night shot).
 // Importing has no side effects; installDefence() registers the tick systems (slot 'defence') and
-// the BUS.dmgMult light handler. Stage 1b turns on the Hearth shot and the brazier bonus; Stage 2
+// the BUS.dmgMult light handler. Stage 1b turns on the brazier bonus; Stage 2
 // (stage2()) the traps with their rearm giver, the ballista, tower range and cover, early warnings.
 
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
-import { hearthShotSystem } from './hearth.js';
 import { litBonus } from './braziers.js';
 import { towersSystem } from './towers.js';
 import { trapsSystem, installTraps } from './traps.js';
@@ -12,7 +11,6 @@ import { ballistaSystem } from './ballista.js';
 import { spireSystem } from './spire.js';
 import { enginesSystem } from './engines.js';
 
-export * as hearth from './hearth.js';
 export * as braziers from './braziers.js';
 export * as towers from './towers.js';
 export * as traps from './traps.js';
@@ -24,8 +22,7 @@ const has = (slot, name) => tickSystems().some((x) => x.slot === slot && x.name 
 const reg = (slot, name, fn, order = 0) => { if (!has(slot, name)) registerSystem(slot, name, fn, order); };
 
 /** Register H's defence systems (idempotent). */
-export function installDefence({ hearth = true, light = true } = {}) {
-  if (hearth) reg('defence', 'hearth-shot', hearthShotSystem);
+export function installDefence({ light = true } = {}) {
   reg('defence', 'towers', towersSystem, 10);
   reg('defence', 'traps', trapsSystem, 20);
   reg('defence', 'ballista', ballistaSystem, 30);

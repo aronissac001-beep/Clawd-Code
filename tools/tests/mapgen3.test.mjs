@@ -11,6 +11,7 @@ import { unsupportedCount, hangHeld, overAir } from '../../js/game/world/support
 import { regeneratePristine } from '../../js/game/save/pristine.js';
 import { crc32, PRISTINE_LAYERS } from '../../js/game/save/codec.js';
 import { lintAll } from '../check-mapgen.mjs';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '3' });
 const ZS = 14;
@@ -90,11 +91,11 @@ test('bands, fluids, the Seal, ramps and dormant rows (seed 3)', () => {
   assert.deepEqual([heightOf(1), heightOf(6), heightOf(7), heightOf(30), heightOf(200)], [1, 1, 2, 5, 5]);
 });
 
-test('generateWorld3: Hearth on the surface, nothing unsupported or hanging, start spots', () => {
+test('generateWorld3: the hold centre on the surface (no Hearth), nothing unsupported or hanging, start spots', () => {
   for (const seed of [1, 2]) {
     const s = fresh(seed), info = generateWorld3(s);
-    const h = s.bld[s.colony.hearth.id];
-    assert.equal(h.def, 'hearth'); assert.equal(h.z, ZS);
+    const h = centrePlaza(s);
+    assert.equal(h.z, ZS); assert.equal(s.bld.some((b) => b && b.def === 'hearth'), false);
     assert.equal(unsupportedCount(s), 0);
     let hang = 0;
     for (let i = 0; i < N; i++) if (overAir(s, i) && !hangHeld(s, i)) hang++;

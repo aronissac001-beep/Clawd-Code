@@ -59,7 +59,7 @@ const CART_LINE = new Set(['track', 'ramptrack', 'cartstop', 'minecart']);   // 
 export const PASS_PRESETS = Object.freeze({ OPEN, WALL, DOOR, POST, FURN, BLOCK: Object.freeze({ walk: 0, support: 0, opaque: 0 }) });
 
 // Data-driven (structure defs from G through world/defs.js): flags 'door' > DOOR, 'wall' > WALL,
-// 'support' (pillars, props) > POST, 'floor' > OPEN, other constructs (the Hearth, benches) block
+// 'support' (pillars, props) > POST, 'floor' > OPEN, other constructs (fire rings, benches) block
 // like a POST without support, furniture and storage buildings are walkable. Unknown defs fall back to the id text
 // (the Stage 0 stub ids: wall_stone, door_wood).
 const BLOCK = Object.freeze({ walk: 0, support: 0, opaque: 0 });

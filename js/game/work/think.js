@@ -11,7 +11,7 @@
 // Stage 2 adds two self-care steps between the urgent needs / schedule (F) and the work loop: the
 // fire emergency (givers/fire.js: a home fire within 25 tiles, or any for haulers) and dressing
 // (outfit.js: the best allowed gear, at most every DRESS_EVERY ticks), then a stack that has waited
-// URGENT_H hours for a haul (anyone with Haul enabled), after a Hearth under a day of fuel (refuel.js),
+// URGENT_H hours for a haul (anyone with Haul enabled),
 // after the emergencies of care.js (a downed colonist out of bed, a patient still bleeding: anyone). The fire emergency also ends ordinary jobs at
 // the staggered rethink.
 
@@ -23,7 +23,6 @@ import { beginJob, endJob, canClaim } from './reserve.js';
 import { fireDuty, fireInterrupts } from './givers/fire.js';
 import { dressJob } from './outfit.js';
 import { URGENT_HAUL_GIVER } from './givers/haul.js';
-import { URGENT_REFUEL_GIVER } from './givers/refuel.js';
 import { URGENT_RESCUE_GIVER, URGENT_TEND_GIVER, careEmergency } from './givers/care.js';
 import { able } from '../people/health.js';
 import { needsBed } from '../people/needjobs.js';
@@ -163,7 +162,6 @@ export function think(s, col, bo = 0) {
     const d = dressJob(s, col);
     if (d && startMade(s, col, d, 'dress')) return true;
     if (able(col) && !needsBed(col) && (tryGiver(s, col, URGENT_RESCUE_GIVER) || tryGiver(s, col, URGENT_TEND_GIVER))) return true;
-    if (col.prio[HAUL_W] > 0 && tryGiver(s, col, URGENT_REFUEL_GIVER)) return true;
     if (col.prio[HAUL_W] > 0 && tryGiver(s, col, URGENT_HAUL_GIVER)) return true;
   }
   for (let p = 1; p <= 4; p++) {

@@ -93,7 +93,7 @@ add('struct.mason', { kind: 'struct', base: 'bench', props: ['tool.mallet', 'too
 add('struct.sconce', { kind: 'struct', base: 'bracket', props: ['flame'], tint: 'wood', label: 'Torch sconce' });
 add('struct.prop', { kind: 'struct', base: 'post.wood', props: ['beam'], tint: 'wood', label: 'Wooden prop' });
 add('struct.pillar', { kind: 'struct', base: 'post.stone', props: ['capital'], tint: 'stone', label: 'Stone pillar' });
-add('struct.hearth', { kind: 'struct', base: 'hearthring', props: ['flame', 'kettle'], tint: 'stone', size: [3, 3], label: 'The Hearth' });
+add('struct.hearth', { kind: 'struct', base: 'hearthring', props: ['flame', 'kettle'], tint: 'stone', size: [3, 3], label: 'Great fire' });
 // Later structures: placeholders until their stage (generic kit frame with a sign).
 add('struct.campfire', { kind: 'struct', base: 'campfire', props: ['flame'], tint: 'stone', label: 'Campfire', stage: '1b' });
 add('struct.brazier', { kind: 'struct', base: 'brazier', props: ['flame'], tint: 'stone', label: 'Brazier', stage: '1b' });

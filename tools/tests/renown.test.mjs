@@ -36,6 +36,7 @@ import * as AD from '../../js/game/work/addons.js';
 import * as DISC from '../../js/game/colony/verbs/discovery.js';
 import * as WI from '../../js/game/colony/verbs/winch.js';
 import { TICK_IDS, verbsSystem } from '../../js/game/colony/verbs/index.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // the staged structure rows (G adds them to structures/workshops.js and utility.js; Z2.9 owns those files)
@@ -50,7 +51,7 @@ function colony(seed = 'K-Z24', d = 1) {
   installContent({ reg: REG });
   return foundColony({ seed, name: 'Renown Hold', d });
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function built(s, defId, x, y, z = 0, rot = 0) {
   const b = addBuilding(s, defId, x, y, rot, null, z ? { z } : {});
   completeBuilding(s, b);

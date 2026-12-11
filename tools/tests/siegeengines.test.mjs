@@ -18,13 +18,14 @@ import { structDef } from '../../js/game/world/defs.js';
 import { engines } from '../../js/game/defence/index.js';
 import { SIEGE } from '../../js/data/structures/defence.js';
 import * as TEMPMOD from '../../js/game/world/temperature.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const E = engines;
 function hold(seed = 'C94') {
   installSim({ stage: '2', reset: true, checks: true });
   return foundColony({ seed, name: 'Engine Hold' });
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function place(s, defId, dx, dy) {
   const hb = hearth(s), d = structDef(defId);
   const p = findSite(s, hb.x + dx, hb.y + dy, d.size[0], d.size[1], 0);

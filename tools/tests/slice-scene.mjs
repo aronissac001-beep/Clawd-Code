@@ -26,6 +26,7 @@ import { saveBlob, loadBlob } from '../../js/game/save/colonysave.js';
 import { TICKS_PER_DAY } from '../../js/game/core/time.js';
 import { mineTile, setOcc } from '../../js/game/world/terrain.js';
 import { spawn as spawnItem } from '../../js/game/work/items.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 
@@ -57,7 +58,7 @@ const R = (x0, y0, x1, y1) => ({ x0: Math.max(0, Math.min(W - 1, x0)), y0: Math.
 export function sliceLog(s, ticks = 6000, seed = 0x51ce) {
   const r = { rng: { m: seed >>> 0 } };
   const ri = (a, b) => rint(r, 'm', a, b);
-  const hb = s.colony.hearth && s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null;
+  const hb = centrePlaza(s);
   const hx = hb ? hb.x + 1 : W >> 1, hy = hb ? hb.y + 1 : H >> 1;
   const log = [];
   const t0 = s.tick;  // the log starts at the colony's tick (a new colony starts at 06:00)
@@ -200,7 +201,7 @@ export async function day5Colony(seed = 'DAY5-1', { logTicks = 3000, mine = 160,
   // mining: every Mine designation first (the tunnel and the carved halls), then nearest rock to the Hearth
   let n = 0;
   for (let i = 0; i < s.L.desig.length && n < mine; i++) if ((s.L.desig[i] & 1) && TER_MINEABLE[s.L.terrain[i]]) { mineTile(s, i, null); s.L.desig[i] &= ~1; n++; }
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   for (let r = 1; r < W && n < mine; r++) {
     for (let dy = -r; dy <= r && n < mine; dy++) for (let dx = -r; dx <= r && n < mine; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;

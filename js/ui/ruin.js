@@ -4,7 +4,7 @@
 // A hold falls when no colonist is free and able for 24 game hours. The fall is final: there is no
 // Reclaim, and the Fallen card offers no backup (Recover from a device problem lives in Settings >
 // Storage). What the player gets is the record:
-//   hearthColdView(el, summary, acts)   the final screen, "The Hearth goes cold": years lived, deeds, the
+//   hearthColdView(el, summary, acts)   the final screen, "The hold has fallen" (v0.6.2: once titled "The Hearth goes cold"): years lived, deeds, the
 //                                       dead with causes, the deepest distance into rock (levels in the
 //                                       fortress), named artifacts, great beasts slain, the last page
 //   annalsView(el, s)                   the Annals, read-only (Stage 2.9: the Chronicle, by year)
@@ -57,7 +57,7 @@ export function playDefeat() { try { audio.play('defeat', { vol: 0.9 }); } catch
 
 // ---- The final screen ------------------------------------------------------------------------------
 /**
- * Fill `el` with "The Hearth goes cold". summary: colony/fall.js fallSummary(s). acts: [{ label, sub?, act,
+ * Fill `el` with "The hold has fallen". summary: colony/fall.js fallSummary(s). acts: [{ label, sub?, act,
  * fn, primary? }] (View the ruin, Annals, Export, Back to the title), shown as full-width buttons.
  */
 export function hearthColdView(el, summary, acts = []) {

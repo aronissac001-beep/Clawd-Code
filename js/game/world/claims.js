@@ -1,7 +1,8 @@
 // Claimed land (owner B; doc 3.1). You can construct only on claimed tiles; designations (mine, chop,
 // haul) work anywhere explored.
-//   Sources: every finished building whose def has `claim: true` claims a disc of radius `claimR`
-//   around its centre (the Hearth 14; Waystones 9 from Stage 2). Stage 1a has the Hearth only.
+//   Sources: the hold centre (colony/centre.js) claims a disc of CENTRE_CLAIM_R (14) from founding, and
+//   every finished building whose def has `claim: true` a disc of radius `claimR` around its middle
+//   (Waystones 9 from Stage 2). v0.6.2: there is no Hearth; its old claim is the centre's.
 //   The hold grows as you dig: open tiles under a rock roof (mined floor, caverns) that a tunnel
 //   connects (4-way, through such tiles) to a claimed tile are claimed too.
 //
@@ -23,12 +24,16 @@ import { W, H, N, D, PLANE, TER, ROOF } from '../core/grid.js';
 import { upOK, downOK, coverRebuild } from './vertical.js';
 import { structDef, allOf } from './defs.js';
 import { WORLD } from '../../data/worldgen.js';
+import { holdCentre } from '../colony/centre.js';
 
 const cache = new WeakMap(); // s.rt -> { map: Uint8Array, stale: boolean }
 
-/** Claim sources: [cx, cy, r] for every finished claiming building, in id order. */
+/** The founding claim round the hold centre (the old Hearth's level-1 claim). */
+export const CENTRE_CLAIM_R = 14;
+/** Claim sources: [cx, cy, r]: the hold centre first, then every finished claiming building, in id order. */
 export function claimSources(s) {
   const out = [];
+  if (s.colony && (s.colony.centre || s.colony.hearth)) { const [cx, cy] = holdCentre(s); out.push([cx, cy, CENTRE_CLAIM_R]); }
   for (const b of s.bld) {
     if (!b || b.st !== 'done') continue;
     const d = structDef(b.def);

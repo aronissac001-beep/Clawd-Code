@@ -27,7 +27,7 @@
 //
 //   Sources and sinks (AIR.src; G's rows when they land in balance.js WORLD.air):
 //     smoke  a lit forge, kiln, smelter, bloomery, smokehouse, glassworks, stove or campfire (fuel.isBurning) in a cell
-//            with no chimney (flag 'chimney') +3; a burning tile +20; the Hearth +1. Sinks: the sky vent, a vent
+//            with no chimney (flag 'chimney') +3; a burning tile +20; a Great fire +1. Sinks: the sky vent, a vent
 //            shaft (flag 'vent') -12 a step, a fan (flag 'fan') pushing its cell's air through its held-open doors.
 //     foul   corpses and carcasses +2; refuse (E's filth) +1 per 4 units in the cell; a Hollow seep (dormant 'seep'
 //            row) +4; a cell with more than 6 colonists asleep +1 per sleeper above 6. Sinks: vents, decay (+10 %
@@ -67,7 +67,7 @@ export const AIR = Object.freeze({
   every: 20,                                  // ticks per step (2 game minutes)
   maxW: 4,                                    // exchange weight cap per cell pair
   decay: Object.freeze({ smoke: 32, foul: 32, foulSoap: 35, gas: 0 }),   // per 1024 of the value, per step
-  src: Object.freeze({ bench: 3, fire: 20, hearth: 1, corpse: 2, filthPer: 4, seep: 4, crowd: 6 }),
+  src: Object.freeze({ bench: 3, fire: 20, hearth: 1 /* a Great fire's ring: little smoke */, corpse: 2, filthPer: 4, seep: 4, crowd: 6 }),
   smokeDefs: Object.freeze(['forge', 'kiln', 'smelter', 'bloomery', 'smokehouse', 'glassworks', 'stove', 'campfire']),
   corpseKinds: Object.freeze(['corpse', 'carcass']),
   vent: Object.freeze({ shaft: 12, per: 16, wind: 64, max: 32 }),   // ventRate = 1 + open / per + speed / wind (cap max)
@@ -215,7 +215,7 @@ export const pocketsOf = (s) => rowsOf(s).v;
 // ---- the step ------------------------------------------------------------------------------------------------------
 const NO_OPTS = Object.freeze({});
 
-/** Mark the per-cell building flags (chimneys, vent shafts, fans, flames) and list the lit benches and the Hearth. Returns true with a soapworks. */
+/** Mark the per-cell building flags (chimneys, vent shafts, fans, flames) and list the lit benches and Great fires. Returns true with a soapworks. */
 // per state: building slot -> the record seen there, its kind and info (a slot reused by a new record is re-read)
 const slotMemo = new WeakMap();
 function scanBuildings(s, sc) {
@@ -233,7 +233,7 @@ function scanBuildings(s, sc) {
     if (e.k === K_SOAP) { soap = true; continue; }
     if (e.k === K_CHIMNEY || e.k === K_VENT || e.k === K_FAN) { touch(sc, c); sc.mark[c] |= e.k === K_CHIMNEY ? 1 : e.k === K_VENT ? 2 : 4; continue; }
     if (e.k === K_SEWER || e.k === K_PIT) { touch(sc, c); sc.mark[c] |= e.k === K_SEWER ? M_SEWER : M_PIT; continue; }
-    if ((kk & K_FUEL) && !isBurning(s, b)) continue;   // a fuelled light or the Hearth with no fuel is cold
+    if ((kk & K_FUEL) && !isBurning(s, b)) continue;   // a fuelled light or fire with no fuel is cold
     touch(sc, c);
     if (sc.flame[c] < 0) { sc.flame[c] = e.v; sc.fl[sc.nfl++] = c; }
     if (e.k === K_BENCH || e.k === K_HEARTH) { if (sc.nb === sc.bench.length) { const nb = new Int32Array(sc.nb * 2); nb.set(sc.bench); sc.bench = nb; } sc.bench[sc.nb++] = e.k === K_HEARTH ? -1 - c : c; }
@@ -419,7 +419,7 @@ export function blast(s, a, c, i) {
   ignite(s, i, 100);
   const hit = [];
   for (const b of s.bld) {
-    if (!b || (b.z | 0) !== z || b.st !== 'done' || b.def === 'hearth') continue;
+    if (!b || (b.z | 0) !== z || b.st !== 'done') continue;
     if (Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) > R) continue;
     hit.push(b);
   }

@@ -168,101 +168,101 @@
  },
  "ms": 218462,
  "rebaselined": {
-  "commit": "23d2ce7",
+  "commit": "6758b1c",
   "dirty": true,
-  "date": "2026-11-30",
-  "note": "W5.9: CLIMATE2 and AIR on",
+  "date": "2026-12-11",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge",
   "hour": {
    "tick": 565877,
-   "hash": "398cddfe1af7feec",
+   "hash": "57d9264f13546df9",
    "moods": [
     {
      "id": 1,
      "name": "Isolde Dunmore",
-     "mood": 4469,
+     "mood": 4183,
      "dead": false
     },
     {
      "id": 2,
      "name": "Cade Thorne",
-     "mood": 5820,
+     "mood": 5534,
      "dead": false
     },
     {
      "id": 3,
      "name": "Juno Thorne",
-     "mood": 5393,
+     "mood": 5108,
      "dead": false
     },
     {
      "id": 6,
      "name": "Fenwick Ravel",
-     "mood": 5600,
+     "mood": 5315,
      "dead": false
     },
     {
      "id": 7,
      "name": "Rowena Pellam",
-     "mood": 5060,
+     "mood": 4775,
      "dead": false
     },
     {
      "id": 9,
      "name": "Saelor Willowmere",
-     "mood": 5724,
+     "mood": 5441,
      "dead": false
     },
     {
      "id": 10,
      "name": "Cade Coldwater",
-     "mood": 5200,
+     "mood": 4915,
      "dead": false
     },
     {
      "id": 11,
      "name": "Lirra Ashbough",
-     "mood": 6470,
+     "mood": 6187,
      "dead": false
     },
     {
      "id": 12,
      "name": "Saffi Thorne",
-     "mood": 5825,
+     "mood": 5540,
      "dead": false
     },
     {
      "id": 14,
      "name": "Maren Thorne",
-     "mood": 5480,
+     "mood": 5195,
      "dead": false
     },
     {
      "id": 15,
      "name": "Bramm Emberdelve",
-     "mood": 5800,
+     "mood": 5515,
      "dead": false
     },
     {
      "id": 16,
      "name": "Szara Smokeborn",
-     "mood": 5820,
+     "mood": 5535,
      "dead": false
     },
     {
      "id": 18,
      "name": "Wenna Coldwater",
-     "mood": 6100,
+     "mood": 5815,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 579677,
-   "hash": "e5048a12c3bbc6c4"
+   "hash": "e9abe3c9d9e2ad83"
   },
   "day2": {
    "tick": 594077,
-   "hash": "f5e2eacbb2109089"
+   "hash": "a3cd74334c14b415"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

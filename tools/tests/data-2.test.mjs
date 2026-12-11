@@ -1,5 +1,5 @@
 // tools/tests/data-2.test.mjs (owner J; written by G for Stage 2, doc 14.8 row G). Headless checks of
-// the Camp, Hamlet and Village content: counts, eras and tiers, the Hearth levels, the food chain,
+// the Camp, Hamlet and Village content: counts, eras and tiers (v0.6.2: no Hearth levels), the food chain,
 // stage and tech consistency, deeds, and the 30 advice rules (pure, silent in a 1b build).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,17 +38,18 @@ test('research: Kindling, Hearth and Hold eras with Mechanisms; the first techs 
   for (const t of techs) if (t.discover) assert.ok(EVENT_NAMES.includes(t.discover.event), t.id);
 });
 
-test('tiers to Village and Hearth levels 1-3; the Hearth upgrade path is the hearthLevel table', () => {
+test('tiers to Village; no Hearth levels (v0.6.2): ranks ask for structures a Camp can build', () => {
   const tiers = all('tier').map((t) => t.id);
   assert.deepEqual(tiers.slice(0, 3), CHV);
-  const hl = all('hearthLevel');
-  assert.deepEqual(hl.map((h) => h.lvl), [1, 2, 3]);
-  const hearth = CONTENT.get('structure', 'hearth');
-  assert.equal(hearth.levels.length, 2);
-  hearth.levels.forEach((l, i) => assert.deepEqual(l.cost, hl[i + 1].cost));
-  // Hamlet needs Hearth 2, whose cost is Camp-reachable (blocks and iron: the 1b mason and bloomery)
-  assert.equal(CONTENT.get('tier', 'hamlet').hearth, 2);
-  for (const k of Object.keys(hl[1].cost)) assert.ok(['block', 'ingot:iron'].includes(k), k);
+  assert.equal(all('hearthLevel').length, 0);
+  const fire = CONTENT.get('structure', 'hearth');
+  assert.equal(fire.name, 'Great fire');
+  assert.equal(fire.levels, undefined);
+  assert.ok(!(fire.flags || []).includes('start'));
+  // Hamlet needs a finished forge, a Camp building (Kindling tech: Bloomery smelting)
+  assert.deepEqual(CONTENT.get('tier', 'hamlet').bld, ['forge']);
+  assert.equal(CONTENT.get('structure', 'forge').band, 'camp');
+  for (const t of all('tier')) assert.equal(t.hearth, undefined, t.id);
   for (let i = 1; i < all('tier').length; i++) assert.ok(all('tier')[i].wealth > all('tier')[i - 1].wealth);
 });
 

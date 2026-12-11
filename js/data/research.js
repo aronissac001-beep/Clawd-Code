@@ -6,12 +6,12 @@
 // The Crown era (Hold tier) is filled by C4.1 (EMBERCROWN-CITY.md 8.2): eight techs appended after Bloomery smelting.
 // An era may later carry `scale` (8.1: it opens at a tier OR a scale rank; Works and Gearwork, C8 and C9); Crown opens by tier.
 // Deviation from the 7.12 table: the bloomery's own tech, Bloomery smelting, is a Kindling tech
-// (the 1b bloomery is a Camp building, and Hearth level 2, which Hamlet needs, costs iron), free
-// on the first ore. Smelting stays the Hearth-era tech of 7.12 and opens the alloys (bronze).
+// (the 1b bloomery is a Camp building, and the forge Hamlet needs works its iron), free
+// on the first ore. Smelting stays the Forge-era (id 'hearth') tech of 7.12 and opens the alloys (bronze).
 export const DATA = {
   era: [
     { id: 'kindling', name: 'Kindling', tier: 'camp' },
-    { id: 'hearth', name: 'Hearth', tier: 'hamlet' },
+    { id: 'hearth', name: 'Forge', tier: 'hamlet' },   // v0.6.2: the id stays (saves, tablets); shown as the Forge era
     { id: 'hold', name: 'Hold', tier: 'village' },
     { id: 'crown', name: 'Crown', tier: 'hold' },
     // C8.1 (8.1): Works opens at the Crownhold tier OR the Town scale. Gated on POWER (dark until C8.8): all('era') leaves it

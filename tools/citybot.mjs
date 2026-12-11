@@ -136,7 +136,7 @@ function withPristine(X, s) {
 
 /** A stockpile of 6 x 6 by the Hearth (room for what the abstract days make) (the first free ring); its tiles. */
 function stockpile(X, s) {
-  const hb = s.bld[s.colony.hearth.id], z = hb.z | 0;
+  const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), z = hb.z | 0;
   for (let r = 4; r < 30; r++) for (const [dx, dy] of [[r, 0], [-r - 5, 0], [0, r], [0, -r - 5]]) {
     const x0 = hb.x + dx, y0 = hb.y + dy;
     const ok = X.CMD.applyCommand(s, { t: 'zone', op: 'new', type: 'stockpile', rect: { x0, y0, x1: x0 + 5, y1: y0 + 5, z }, preset: 'all' });
@@ -150,7 +150,7 @@ function stockpile(X, s) {
 }
 /** Free walkable tiles in rings around the Hearth (as tools/lib/populate.mjs sets people down). */
 function spotsOf(X, s) {
-  const hb = s.bld[s.colony.hearth.id], z = hb.z | 0, spots = [];
+  const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), z = hb.z | 0, spots = [];
   for (let rr = 2; spots.length < 40 && rr < 18; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
     const x = hb.x + dx, y = hb.y + dy; if (!X.G.inB(x, y, z)) continue;

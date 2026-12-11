@@ -2,7 +2,7 @@
 // light for the sim and the renderer: a flood from every light source, blocked by walls, closed
 // doors and rock, combined with daylight. rt.lit (Uint8 0/1) marks tiles at level >= LIT_MIN for
 // combat (the Hollow take more damage in light, 9.5).
-//   Sources: finished buildings whose def has `light: { lvl, r }` (the Hearth, sconces, braziers,
+//   Sources: finished buildings whose def has `light: { lvl, r }` (the Great fire, sconces, braziers,
 //   campfires; C8.5: the Works lens lantern, light 2 within 9 tiles on a candle, by its row alone: the flood takes any
 //   r up to 12), and lumenite ore in a wall (glow through rock comes in Stage 3). Level at octile
 //   distance d (tenths of a tile) from a source of level lvl and radius r: ceil(lvl * (10r + 10 - d)
@@ -42,7 +42,7 @@ import { D, PLANE, TER_UP, TER_DOWN, TER_OPAQUE } from '../core/grid.js';
 import { skyZRebuild } from './vertical.js';
 import { ensureWorld } from './worldrec.js';
 import { FLUID } from '../../data/levels.js';
-import { structDef, depositId, hearthLevelOf } from './defs.js';
+import { structDef, depositId } from './defs.js';
 import { isBurning } from './fuel.js';
 import { worldRec } from './worldrec.js';
 import { skyCap } from './weather.js';
@@ -54,18 +54,13 @@ export const DAY = Object.freeze({ day: 3, dawn: 1, dusk: 1, night: 0 });
 
 /**
  * Light def of a building ({ lvl, r } or null): only finished buildings shine, and from Stage 1b
- * only while they have fuel (fuel.js: a cold Hearth or an empty brazier gives no light). The Hearth
- * shines with its level's light (hearthLevel rows, 8.4).
+ * only while they have fuel (fuel.js: a cold fire or an empty brazier gives no light).
  */
 export function lightOf(s, b) {
   if (!b || b.st !== 'done') return null;
   const d = structDef(b.def);
   if (!d || !d.light) return null;
   if (!isBurning(s, b)) return null;
-  if (b.def === 'hearth' && s.colony && s.colony.hearth && s.colony.hearth.id === b.id) {
-    const lv = hearthLevelOf(s.colony.hearth.lvl | 0);
-    if (lv && lv.light) return lv.light;
-  }
   return d.light;
 }
 
@@ -124,7 +119,7 @@ function floodFrom(s, out, x, y, lvl, r, occ, base = 0) {
   // buckets by distance (0..R10): small, allocated per call (r <= 12 in data)
   const buckets = Array.from({ length: R10 + 1 }, () => []);
   best[src] = 0; seen[src] = gen; buckets[0].push(src);
-  // a source inside an opaque footprint (the Hearth body) still shines out of it
+  // a source inside an opaque footprint (a Great fire's ring) still shines out of it
   for (let dist = 0; dist <= R10; dist++) {
     const bk = buckets[dist];
     for (let k = 0; k < bk.length; k++) {

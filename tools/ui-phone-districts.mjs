@@ -77,7 +77,7 @@ const SETUP = async () => {
   for (let k = 0; k < 20 && !Fa.realmRec(s); k++) await new Promise((r) => setTimeout(r, 100));
   if (!Fa.realmRec(s)) s.rt.realm = realm;
   const C = await import('/js/game/core/commands.js'), IT = await import('/js/game/work/items.js');
-  const hb = s.bld[s.colony.hearth.id], z = hb.z | 0;
+  const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), z = hb.z | 0;
   let ok = null;
   for (let r = 4; r < 30 && !(ok && ok.ok); r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
     if (ok && ok.ok) break;
@@ -89,7 +89,7 @@ const SETUP = async () => {
 /** In the page: adults enough for Town. */
 const GROW = async () => {
   const s = window.__ec.state, Co = await import('/js/game/people/colonists.js'), Sc = await import('/js/game/city/scale.js');
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]);
   for (let k = 0; k < 60 && Sc.cityAdults(s) < 40; k++) Co.spawnColonist(s, Co.generateColonist(s, {}), hb.x + 1 + (k % 8), hb.y + 3 + ((k / 8) | 0), hb.z | 0);
   return Sc.cityAdults(s);
 };

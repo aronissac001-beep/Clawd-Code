@@ -24,8 +24,10 @@ export function foodDays(s) {
   const n = alive(s).length;
   return n ? pts / (FOOD_PER_DAY * n) : 99;
 }
-const hearthFuelDays = (s) => { const h = s.colony && s.colony.hearth; return h && h.id !== null && h.id !== undefined ? (h.fuel | 0) / DAY : 99; };
-/** The Hearth's stored fuel in wood units (charcoal and coal count double: world/fuel.js FUEL.value). */
+/** v0.6.2 (no Hearth): the hold's big fires (a Great fire, campfires): days of burn left in the lowest one, 99 with none. */
+const FIRES = Object.freeze(['hearth', 'campfire']);
+const hearthFuelDays = (s) => { let d = 99; for (const b of s.bld || []) if (b && b.st === 'done' && FIRES.includes(b.def)) d = Math.min(d, (b.fuel | 0) / DAY); return d; };
+/** The fires' stored fuel in wood units (charcoal and coal count double: world/fuel.js FUEL.value). */
 const hearthStock = (s) => stockOf(s, 'wood') + 2 * (stockOf(s, 'charcoal') + stockOf(s, 'coal'));
 const idleCount = (s) => alive(s).filter((c) => !c.drafted && !(c.hp && c.hp.down) && (!c.job || c.job.type === 'idle')).length;
 const beds = (s) => (s.bld || []).filter((b) => b && b.def === 'bed').length;
@@ -50,16 +52,15 @@ const wounded = (s) => alive(s).some((c) => c.hp && Array.isArray(c.hp.wounds) &
 const wild = (s) => (s.anim || []).some((a) => a && !a.tame);
 const tamed = (s) => (s.anim || []).filter((a) => a && a.tame).length;
 const hasCrop = (s, crop) => (s.zones || []).some((z) => z && z.type === 'grow' && z.crop === crop);
-const hearthLvl = (s) => ((s.colony && s.colony.hearth && s.colony.hearth.lvl) | 0) || 1;
 /** The Stage 2 sim is running: K's research has granted the free Kindling techs (it is not installed in 1b). */
 const researchOn = (s) => { const t = s.colony && s.colony.techs; if (!t) return false; for (let i = 0; i < t.length; i++) if (t[i]) return true; return false; };
 const hordeComing = (s) => ((s.st && s.st.queue) || []).some((q) => q && q.stage !== 'queued') || (s.raids || []).some((r) => r && r.stage !== 'ended');
 
 export const DATA = {
   advice: [
-    // F-sim (H-play 2): also warns days ahead, while the Hearth still burns, when the fuel stores (wood, and the
-    // charcoal and coal it takes when the wood is gone) hold under two days of burn
-    { id: 'hearth_fuel', text: 'The Hearth will run short: chop trees, or mine coal. It burns coal and charcoal when the wood is gone.',
+    // F-sim (H-play 2): also warns days ahead, while the fires still burn, when the fuel stores (wood, and the
+    // charcoal and coal they take when the wood is gone) hold under two days of burn (v0.6.2: the hold's fires, no Hearth)
+    { id: 'hearth_fuel', text: 'The fires will run short: chop trees, or mine coal. They burn coal and charcoal when the wood is gone.',
       when: (s) => hearthFuelDays(s) < 1 || (hearthFuelDays(s) < 99 && hearthStock(s) < 20),
       score: (s) => (hearthFuelDays(s) <= 0 ? 100 : hearthFuelDays(s) < 1 ? 90 : 80), go: { panel: 'hold' } },
     { id: 'first_stockpile', text: 'Mark a stockpile so haulers have somewhere to go.', when: (s) => !(s.zones || []).some((z) => z && z.type === 'stockpile'),
@@ -76,7 +77,7 @@ export const DATA = {
       score: () => 45, go: { panel: 'build' } },
     { id: 'ingots_forge', text: 'Ingots are ready: a forge makes spears for the first night.', when: (s) => stockOf(s, 'ingot') >= 12 && done(s, 'bloomery') && !planned(s, 'forge'),
       score: () => 40, go: { panel: 'build' } },
-    { id: 'horde_braziers', text: 'Raiders are on the way: build braziers by the Hearth and draft your fighters.', when: hordeComing,
+    { id: 'horde_braziers', text: 'Raiders are on the way: build braziers on their side and draft your fighters.', when: hordeComing,
       score: () => 85, go: { panel: 'build' }, cooldownD: 1 },
     { id: 'downed', text: 'Someone is down: a Doctor carries them to a bed.', when: (s) => alive(s).some((c) => c.hp && c.hp.down),
       score: () => 99, go: { panel: 'work' }, cooldownD: 0 },
@@ -90,8 +91,9 @@ export const DATA = {
       score: () => 42, go: { tool: 'place', def: 'study' }, stage: '2' },
     { id: 'pick_research', text: 'Nobody is researching: pick something to learn.', when: (s) => researchOn(s) && done(s, 'study') && !(s.colony && s.colony.research && s.colony.research.cur),
       score: () => 48, go: { panel: 'research' }, stage: '2' },
-    { id: 'hearth_upgrade', text: 'Bank the Hearth: blocks and iron are stocked, and Hamlet needs it.', when: (s) => researchOn(s) && hearthLvl(s) < 2 && stockOf(s, 'block') >= 80 && stockOf(s, 'ingot', 'iron') >= 20,
-      score: () => 62, go: { panel: 'hold' }, stage: '2' },
+    // v0.6.2: the rank gate that was the Banked Hearth is a finished forge (tiers.js); the id stays (dismissals)
+    { id: 'hearth_upgrade', text: 'Build a forge: Hamlet needs one, and iron is stocked.', when: (s) => researchOn(s) && tierI(s) < 1 && !planned(s, 'forge') && stockOf(s, 'ingot', 'iron') >= 10,
+      score: () => 62, go: { tool: 'place', def: 'forge' }, stage: '2' },
     { id: 'smelt_fuel', text: 'The bloomery has no fuel: mine coal, or burn wood in a charcoal kiln.', when: (s) => researchOn(s) && done(s, 'bloomery') && stockOf(s, 'ore') >= 10 && stockCat(s, ['coal', 'charcoal']) < 4,
       score: () => 50, go: { tool: 'place', def: 'charkiln' }, stage: '2' },
     { id: 'tables', text: 'There is no table: eating at one lifts the mood.', when: (s) => researchOn(s) && done(s, 'campfire') && count(s, 'table') + count(s, 'longtable') === 0,

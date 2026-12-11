@@ -1,22 +1,20 @@
-// Fuel for lights and the Hearth (owner B; doc 7.7, 8.4, 3.6, 12.3; Stage 1b).
+// Fuel for lights and fires (owner B; doc 7.7, 8.4, 3.6, 12.3; Stage 1b; v0.6.2: no Hearth).
 //
-//   A finished building whose def has `light.fuel: { k, perDay }` burns fuel while lit: the Hearth
-//   (10 wood a day), braziers (6), campfires (4) and torch sconces (2). Fuel is stored in TICKS OF
-//   BURN left (an integer): the Hearth's in s.colony.hearth.fuel (the field H's night shot reads),
-//   every other building's in b.fuel. One unit of fuel item k gives
+//   A finished building whose def has `light.fuel: { k, perDay }` burns fuel while lit: the Great
+//   fire (8 wood a day), braziers (6), campfires (4) and torch sconces (2). Fuel is stored in TICKS OF
+//   BURN left (an integer) on the building (b.fuel); an old save's Hearth fuel moved there on load
+//   (colony/centre.js migrateHearth). One unit of fuel item k gives
 //   TICKS_PER_DAY * FUEL.value[k] / perDay ticks (wood = 1; charcoal = 2, so "10 wood or 5 charcoal").
-//   A building with no fuel left is cold: no light (lightOf), no heat (temperature.js), and the Hearth
-//   fires no night shot (H). Buildings with a light but no `fuel` field (lumen lamps) always shine.
+//   A building with no fuel left is cold: no light (lightOf), no heat (temperature.js). Buildings with a light but no `fuel` field (lumen lamps) always shine.
 //
 //   Rules are ON from Stage 1b (installSim passes installWorld({ fuel: true })). With them off (the
 //   Stage 1a sandbox) every light shines and nothing burns, exactly as in 1a.
 //
 //   Burn: fuelSystem (tick slot 'fire') runs every FUEL.every ticks and takes FUEL.every ticks of burn
-//   from every fuelled building in id order (the Hearth first by id like any other). A building that
+//   from every fuelled building in id order. A building that
 //   goes cold, and one refuelled from cold, sets the light and temperature flags (C13: rt.light and
 //   rt.heat are pure functions of the saved fuel fields) and emits 'fuelOut' / nothing.
-//   New buildings: BUS.built gives a finished fuelled light its first load (FUEL.builtDays); a new
-//   colony's Hearth starts with FUEL.startDays (A's foundColony calls hearthStartFuel).
+//   New buildings: BUS.built gives a finished fuelled light its first load (FUEL.builtDays).
 //
 //   API for E's Refuel giver (Haul work type, 5.1) and I's cards / alerts:
 //     fuelEnabled()                 rules on?
@@ -30,7 +28,8 @@
 //     fuelWanted(s, b, k?)          { k, n } units to fill it to the cap, or null
 //     addFuel(s, b, k, n)           puts up to n units in (never past the cap); returns the units used
 //     refuelTargets(s)              ids of buildings that need refuel, in id order (the giver's candidates)
-//     hearthFuelDays(s)             the Hearth's fuel in days (the "Hearth fuel < 1 day" alert)
+//     fuelStockDays(s)              days the stored fuel and the fuel in place keep every fuelled light burning
+//                                   (99 with none): the Hold card's supplies line
 
 import { TICKS_PER_DAY } from '../core/time.js';
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
@@ -40,10 +39,9 @@ import { structDef, itemDefOf } from './defs.js';
 /** Tuning (moves to balance.js WORLD with G). */
 export const FUEL = Object.freeze({
   every: 60,            // burn cadence in ticks
-  capDays: 3,           // days of burn a light holds (an Ember Grate raises the Hearth's in Stage 2)
+  capDays: 3,           // days of burn a light holds
   refuelBelowDays: 2,   // haulers refuel below this (8.4)
   builtDays: 1,         // a newly finished light comes with one day of fuel
-  startDays: 3,         // a new colony's Hearth
   value: Object.freeze({ wood: 1, charcoal: 2, coal: 2 }), // units of the def's fuel kind per item
   // F-sim (H-play 2): what a refueller fetches when the def's own kind (wood) has no reachable stack, in order.
   // Wood stays first, so a hold with wood burns exactly what it did; coal is last (the smelters want it).
@@ -63,15 +61,14 @@ let rulesOn = false;
 export function setFuelRules(on) { rulesOn = !!on; }
 export const fuelEnabled = () => rulesOn;
 
-const isHearth = (s, b) => !!b && s.colony && s.colony.hearth && s.colony.hearth.id === b.id && b.def === 'hearth';
 /** The def's fuel spec { k, perDay } or null. */
 export function fuelSpec(b) {
   const d = b && structDef(b.def);
   return d && d.light && d.light.fuel && d.light.fuel.perDay > 0 ? d.light.fuel : null;
 }
 export const usesFuel = (s, b) => rulesOn && !!b && b.st === 'done' && !!fuelSpec(b);
-export const fuelTicks = (s, b) => (isHearth(s, b) ? s.colony.hearth.fuel | 0 : (b.fuel | 0));
-function setTicks(s, b, v) { if (isHearth(s, b)) s.colony.hearth.fuel = v; else b.fuel = v; }
+export const fuelTicks = (s, b) => b.fuel | 0;
+function setTicks(s, b, v) { b.fuel = v; }
 export const fuelCap = () => FUEL.capDays * TICKS_PER_DAY;
 export const fuelDays = (s, b) => fuelTicks(s, b) / TICKS_PER_DAY;
 export const isBurning = (s, b) => !!b && b.st === 'done' && (!usesFuel(s, b) || fuelTicks(s, b) > 0);
@@ -118,10 +115,20 @@ export function refuelTargets(s) {
   for (const b of s.bld) if (b && needsRefuel(s, b)) out.push(b.id);
   return out;
 }
-export function hearthFuelDays(s) {
-  const h = s.colony.hearth;
-  return h && h.id !== null ? (h.fuel | 0) / TICKS_PER_DAY : 0;
+/** Days the free stored fuel and the fuel already in place keep every finished fuelled light burning (99 with none). */
+export function fuelStockDays(s) {
+  let per = 0, have = 0;
+  for (const b of s.bld) {
+    const f = b && b.st === 'done' ? fuelSpec(b) : null;
+    if (!f) continue;
+    per += f.perDay; have += (fuelTicks(s, b) / TICKS_PER_DAY) * f.perDay;
+  }
+  if (per <= 0) return 99;
+  for (const it of s.items) if (it && !it.f && (it.holder === null || it.holder === undefined) && FUEL.value[it.k]) have += it.n * FUEL.value[it.k];
+  return Math.min(99, have / per);
 }
+/** @deprecated v0.6.2 (no Hearth): the Hold card's old name for fuelStockDays (the UI text pass moves it). */
+export const hearthFuelDays = fuelStockDays;
 
 /** The burn (tick slot 'fire'). */
 export function fuelSystem(s) {
@@ -141,12 +148,6 @@ function onBuilt(s, b) {
   if (!usesFuel(s, b) || fuelTicks(s, b) > 0) return;
   setTicks(s, b, Math.min(fuelCap(), FUEL.builtDays * TICKS_PER_DAY));
   coldChanged(s);
-}
-/** A new colony's Hearth fuel (foundColony). */
-export function hearthStartFuel(s) {
-  if (!rulesOn || !s.colony.hearth || s.colony.hearth.id === null) return;
-  s.colony.hearth.fuel = FUEL.startDays * TICKS_PER_DAY;
-  s.rt.dirty.light = true; s.rt.dirty.temperature = true;
 }
 
 export function installFuel() {

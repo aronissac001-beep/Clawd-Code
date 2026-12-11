@@ -3,7 +3,7 @@
 //
 //   rt.zoneFree  { rank: Int32Array(N), lists: [{ id, cells: [tile...] }] }
 //                rank[i] is the fill order of storage-zone tile i (-1 elsewhere): Chebyshev distance
-//                from the zone's door side (the zone tile nearest the Hearth), ties by tile index.
+//                from the zone's door side (the zone tile nearest the hold centre), ties by tile index.
 //                lists[] (by zone id) hold the zone's FREE cells (no stack, no building, open ground)
 //                sorted by rank. Kept exact incrementally: the item API reports every tile that gains
 //                or loses its stack (items.setCellHook), buildings report through BUS.placed /
@@ -53,6 +53,7 @@ import { registerIdxPart } from './jobs.js';
 import { registerApplier } from '../core/commands.js';
 import { SLICE_APPLIERS } from '../core/apply.js';
 import { depotRule } from './depot.js';
+import { holdCentre } from '../colony/centre.js';
 
 /** Zone types that store items. */
 export const STORAGE = Object.freeze(['stockpile', 'dump']);
@@ -176,11 +177,7 @@ export function cellFree(s, i, ignoreBld = -1) {
   if (ignoreBld >= 0) setRemoving(-1);
   return free;
 }
-function hearthAt(s) {
-  const h = s.colony.hearth;
-  const b = h && h.id !== null ? bldById(s, h.id) : null;
-  return b ? [b.x + 1, b.y + 1, b.z | 0] : [W >> 1, H >> 1, 0];
-}
+const centreAt = (s) => holdCentre(s);
 /** Tiles of every storage zone: Map zoneId -> sorted tile list (scan order). */
 function storageTiles(s) {
   const byId = new Map();
@@ -192,7 +189,7 @@ function storageTiles(s) {
 /** From-scratch rt.zoneFree (C13 rebuild). */
 export function rebuildZoneFree(s) {
   const rank = new Int32Array(N).fill(-1), lists = [];
-  const [hx, hy, hz] = hearthAt(s);
+  const [hx, hy, hz] = centreAt(s);
   const byId = storageTiles(s);
   const ids = [...byId.keys()].sort((a, b) => a - b);
   for (const id of ids) {

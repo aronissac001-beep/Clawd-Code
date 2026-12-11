@@ -9,8 +9,9 @@ import { makeJob, T } from '../../js/game/work/jobs.js';
 import { beginJob, endJob } from '../../js/game/work/reserve.js';
 import { spawnAt } from '../../js/game/work/items.js';
 import { ignite, burning } from '../../js/game/world/fire.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 const place = (c, x, y, z) => { c.x = x * 32 + 16; c.y = y * 32 + 16; c.z = z; };
 const tileOf = (c) => idx(Math.floor(c.x / 32), Math.floor(c.y / 32), c.z | 0);
 function openSpot(s, x0, y0, z) {

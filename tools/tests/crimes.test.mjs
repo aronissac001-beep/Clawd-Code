@@ -21,6 +21,7 @@ import { ENTRIES } from '../../js/data/index.js';
 import * as DLAWS from '../../js/data/laws.js';
 import * as DOFF from '../../js/data/offices.js';
 import * as J from '../../js/game/colony/justice.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const extra = ENTRIES.some((e) => e.path === 'laws.js') ? [] : [{ path: 'laws.js', owner: 'K', mod: DLAWS }];
 if (!ENTRIES.some((e) => e.path === 'offices.js')) extra.push({ path: 'offices.js', owner: 'K', mod: DOFF });
@@ -31,7 +32,7 @@ function colony(seed) {
   J.installJustice();
   return foundColony({ seed, name: 'Crime Hold', d: 1 });
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function site(s, x, y, w, h, z) {
   const ok = (x0, y0) => { for (let yy = y0 - 1; yy < y0 + h + 1; yy++) for (let xx = x0 - 1; xx < x0 + w + 1; xx++) { if (!inB(xx, yy, z)) return false; const i = idx(xx, yy, z), t = s.L.terrain[i]; if (!TER_BUILDABLE[t] || TER_WATER[t] || s.rt.occ[i] >= 0 || s.rt.itemAt[i] >= 0) return false; } return true; };
   for (let r = 0; r < 64; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && ok(x + dx, y + dy)) return [x + dx, y + dy];

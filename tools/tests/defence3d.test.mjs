@@ -20,6 +20,7 @@ import { shotClear, flyStep, flyerMay, onPerch, FORT } from '../../js/game/defen
 import { coverAt } from '../../js/game/defence/towers.js';
 import { digDown, digTicks } from '../../js/game/threat/sappers.js';
 import { skillIndex } from '../../js/game/people/skills.js';
+import { setHoldCentre } from '../../js/game/colony/centre.js';
 
 const H1 = TICKS_PER_HOUR, Z_TOP = 4, Z_HALL = 1, Z_GAL = 2;
 /**
@@ -45,8 +46,8 @@ function hold({ holes = true, shaft = false, seed = 'Z32' } = {}) {
   s.L.fog.fill(255);
   s.tick = 21 * H1;
   initRuntime(s);
-  const hb = addBuilding(s, 'hearth', 19, 7, 0, null, { st: 'done', z: Z_HALL });
-  s.colony.hearth = { id: hb.id, lvl: 1, fuel: 5000 };
+  const hb = addBuilding(s, 'hearth', 19, 7, 0, null, { st: 'done', z: Z_HALL, fuel: 5000 });   // a Great fire
+  setHoldCentre(s, 20, 8, Z_HALL);   // v0.6.2: the hold centre (was the Hearth's middle)
   initRuntime(s);
   return s;
 }

@@ -6,7 +6,7 @@
 //
 // API for the UI (js/ui/app.js):
 //   app                      { s, log, debug, persist, alerts, ready }
-//   newColony(seed?, opts?)  -> state      founds a colony (B's map, the Hearth, the band) and saves it at once
+//   newColony(seed?, opts?)  -> state      founds a colony (B's map, the hold centre, the band) and saves it at once
 //   continueColony(id)       -> Promise<state | null>   null when both slots are gone (eviction, 11.1);
 //                                          a damaged newest slot falls back to the older one
 //   saveNow(why?)            -> Promise<{ which, tick, size } | null>   async EC2 save into the older slot
@@ -46,7 +46,7 @@
 //   isRuin(s?)               has this (the open) colony fallen?
 //   checkFall()              -> summary | null   on the frame the open colony falls: saves it once and fires
 //                                          'ec2:fallen' ({ id, summary }: the final screen, the defeat stinger)
-//   ruinSummary(s?)          colony/fall.js fallSummary: what "The Hearth goes cold" and the Ruin card show
+//   ruinSummary(s?)          colony/fall.js fallSummary: what "The hold has fallen" and the Ruin card show
 //   openRuin(id)             -> Promise<state | null>   View the ruin: the colony at its final state, read-only
 //   Settings > Storage > Recover from a device problem:
 //   RECOVER_TEXT             { title, help, confirm, load, cancel, none, done }   the panel's words

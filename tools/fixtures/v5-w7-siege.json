@@ -224,143 +224,143 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "fa8c0e8",
+  "commit": "6758b1c",
   "dirty": true,
-  "date": "2026-12-10",
-  "note": "v0.6.1 bug hunt: frost bites only living limbs (health.js); continued by tools/gate.mjs --fixture-continue with its realm record",
+  "date": "2026-12-11",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record",
   "hour": {
    "tick": 734529,
-   "hash": "203892e877e37696",
+   "hash": "23151293378393a9",
    "moods": [
     {
      "id": 1,
      "name": "Merrow Wick",
-     "mood": 4700,
+     "mood": 4416,
      "dead": false
     },
     {
      "id": 2,
      "name": "Garrow Hollins",
-     "mood": 4600,
+     "mood": 4315,
      "dead": false
     },
     {
      "id": 3,
      "name": "Tamsin Briggs",
-     "mood": 6100,
+     "mood": 5816,
      "dead": false
     },
     {
      "id": 5,
      "name": "Hobb Burrow-of-Pellsey",
-     "mood": 4900,
+     "mood": 4617,
      "dead": false
     },
     {
      "id": 6,
      "name": "Tumm Hole-of-Marrowdean",
-     "mood": 5660,
+     "mood": 5375,
      "dead": false
     },
     {
      "id": 7,
      "name": "Hesse Low-Lamp",
-     "mood": 5920,
+     "mood": 5635,
      "dead": false
     },
     {
      "id": 8,
      "name": "Kesh of the Seven Horns",
-     "mood": 5203,
+     "mood": 4920,
      "dead": false
     },
     {
      "id": 9,
      "name": "Tavik of the Nine Bells",
-     "mood": 6100,
+     "mood": 5815,
      "dead": false
     },
     {
      "id": 10,
      "name": "Oska of the High Fold",
-     "mood": 5500,
+     "mood": 5216,
      "dead": false
     },
     {
      "id": 11,
      "name": "Tuff Under-Slate",
-     "mood": 4200,
+     "mood": 3915,
      "dead": false
     },
     {
      "id": 12,
      "name": "Zhanna Charmark",
-     "mood": 3903,
+     "mood": 3620,
      "dead": false
     },
     {
      "id": 13,
      "name": "Darro of the High Fold",
-     "mood": 5400,
+     "mood": 5116,
      "dead": false
     },
     {
      "id": 14,
      "name": "Brokk Anvilborn",
-     "mood": 4653,
+     "mood": 4370,
      "dead": false
     },
     {
      "id": 15,
      "name": "Hester Rushden",
-     "mood": 6500,
+     "mood": 6218,
      "dead": false
     },
     {
      "id": 16,
      "name": "Thessa Dewmantle",
-     "mood": 3920,
+     "mood": 3635,
      "dead": false
     },
     {
      "id": 18,
      "name": "Scoria In-Basalt",
-     "mood": 3175,
+     "mood": 2893,
      "dead": false
     },
     {
      "id": 19,
      "name": "Saelor Briarleaf",
-     "mood": 3848,
+     "mood": 3564,
      "dead": false
     },
     {
      "id": 20,
      "name": "Faelan Willowmere",
-     "mood": 5200,
+     "mood": 4916,
      "dead": false
     },
     {
      "id": 21,
      "name": "Sixth Ashes",
-     "mood": 4950,
+     "mood": 4808,
      "dead": false
     },
     {
      "id": 22,
      "name": "Oonra Yuulas",
-     "mood": 5055,
+     "mood": 4771,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 748329,
-   "hash": "0d6f20defa58e114"
+   "hash": "dd3e605cddd5dd1a"
   },
   "day2": {
    "tick": 762729,
-   "hash": "3e8964e340460595"
+   "hash": "19052b4045c63c12"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

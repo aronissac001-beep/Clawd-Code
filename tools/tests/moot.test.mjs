@@ -26,7 +26,7 @@ M.installMoot();
 const SK = (id) => SKILL_IDS.indexOf(id);
 function hold(pop, seed = 1) {
   const s = foundColony({ seed: `MOOT:${seed}`, name: 'Moot Hold', w: 128, d: 20 });
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   while (s.col.filter((c) => !c.hp.dead).length < pop) { const c = P.generateColonist(s); P.spawnColonist(s, c, hb.x, hb.y); c.z = hb.z; }
   const live = s.col.filter((c) => !c.hp.dead).sort((a, b) => a.id - b.id);
   live.forEach((c, k) => {
@@ -147,7 +147,7 @@ test('bargains swing one circle for one vote; the Moot rises below 30 adults aft
   const [cid] = M.seatsOf(s)[0];
   s.items.forEach((it, id) => { if (it && it.k === 'coins') destroy(s, id); });
   assert.equal(M.bargain(s, cid, 'gift').ok, false, 'no coins');
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   spawn(s, 'coins', null, 0, 200, hb.x + 2, hb.y + 2, { z: hb.z });
   assert.equal(M.bargain(s, cid, 'gift').ok, true);
   const left = s.items.reduce((n, it) => n + (it && it.k === 'coins' ? it.n : 0), 0);
@@ -180,6 +180,7 @@ test('daily step < 1 ms at 200 (desktop)', () => {
 // ---- C7.7: district seats and Reeves (5.5 "Districts") ---------------------------------------------------------------
 import * as R from '../../js/game/city/record.js';
 import { setLiveCity, tagDistrict } from '../../js/game/city/switch.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 /** The hold as the live district 1 of a city with abstract districts of the given adults (2, 3, ...). */
 function cityOf(s, adults, { capital = 1 } = {}) {
   const rec = R.makeCityRecord({ cityId: 7717, tick: s.tick, name: 'Test City', nextCol: s.next.col });

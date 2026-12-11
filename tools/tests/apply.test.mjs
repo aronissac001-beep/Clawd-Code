@@ -11,6 +11,7 @@ import { verifyCaches, dirtyClear } from '../../js/game/core/rtcontract.js';
 import { W, H, idx, inB, tx, ty, TER, TER_MINEABLE, TER_BUILDABLE, DESIG, getBit } from '../../js/game/core/grid.js';
 import { all, hasFlag, structDef, sizeOf } from '../../js/game/core/content.js';
 import { pillarPlan, checkPlace } from '../../js/game/core/apply.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '1a', checks: true });
 const fresh = (seed = 'APPLY-1') => foundColony({ seed });
@@ -19,7 +20,7 @@ const C = (s, cmd) => applyCommand(s, cmd);
 
 /** Top-left of the first w x h rect (scan from (x0, y0) outward) where pred(i) holds for every tile. */
 function findRect(s, w, h, pred, near = null) {
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   const [cx, cy] = near || [hb.x, hb.y];
   for (let r = 0; r < Math.max(W, H); r++) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -37,14 +38,15 @@ const openGround = (s) => (i) => TER_BUILDABLE[s.L.terrain[i]] === 1 && s.rt.occ
 const solidRock = (s) => (i) => s.L.terrain[i] === TER.ROCK;
 function settle(s) { tick(s); assert.deepEqual(verifyCaches(s), [], 'caches equal a rebuild after the tick'); assert.ok(dirtyClear(s.rt.dirty)); assert.deepEqual(checkState(s), []); }
 
-test('the new-colony flow: Hearth done, 3 colonists, start stock, valid state, explored start', () => {
+test('the new-colony flow: a hold centre and no Hearth, 3 colonists, start stock, valid state, explored start', () => {
   const s = fresh();
   assert.deepEqual(checkState(s), []);
-  const hb = s.bld[s.colony.hearth.id];
-  assert.equal(hb.def, 'hearth'); assert.equal(hb.st, 'done');
+  const hb = centrePlaza(s);
+  assert.ok(s.colony.centre && !('hearth' in s.colony), 'v0.6.2: a centre, no Hearth');
+  assert.equal(s.bld.some((b) => b && b.def === 'hearth'), false);
   assert.equal(s.col.length, 3);
   assert.ok(s.items.filter(Boolean).length > 0, 'start stock');
-  assert.equal(getBit(s.L.fog, idx(hb.x + 1, hb.y + 1)), 1, 'the Hearth is explored');
+  assert.equal(getBit(s.L.fog, idx(hb.x + 1, hb.y + 1)), 1, 'the centre is explored');
   assert.equal(stateHash(fresh()), stateHash(s), 'founding is deterministic');
   assert.notEqual(stateHash(fresh('APPLY-2')), stateHash(s));
   settle(s);
@@ -174,9 +176,6 @@ test('place, placeLine, cancel and deconstruct: lowest free building index, occu
   assert.equal(p.id, Math.min(ids[1], ids[2]));
   const dc = C(s, { t: 'deconstruct', ids: [ids[0]] });
   assert.ok(dc.ok); assert.equal(s.bld[ids[0]], null, 'a blueprint is removed at once');
-  const hb = s.colony.hearth.id;
-  const keep = C(s, { t: 'deconstruct', ids: [hb] });
-  assert.equal(keep.ok, false); assert.ok(s.bld[hb], 'the Hearth stays');
   settle(s);
 });
 

@@ -19,7 +19,7 @@ export function runAirBench({ batches = 200, per = 50 } = {}) {
   let rx = 0, ry = 0;
   for (let i = 0; i < realm.n * realm.n; i++) if (isEmbarkable(realm, i)) { rx = i % realm.n; ry = (i / realm.n) | 0; break; }
   const s = foundColony({ seed: 'BENCH-AIR', name: 'Bench Hold', realm, rx, ry, start: null, d: 20 });
-  const hb = s.bld[s.colony.hearth.id], cx = hb.x, cy = hb.y;
+  const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), cx = hb.x, cy = hb.y;
   let forges = 0;
   for (let k = 0; forges < 40 && k < 400; k++) {
     const x = Math.max(2, Math.min(W - 4, cx - 30 + (k % 20) * 3)), y = Math.max(2, Math.min(W - 4, cy - 30 + ((k / 20) | 0) * 3));

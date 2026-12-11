@@ -8,7 +8,7 @@
 //              (subject 'm<id>': it allows the major that nemesis leads)
 //   rumour     traders who visited this year, weighted by the gems, coins and art they saw in the hold
 //              (noted hourly while a visit is live: s.st.rumour = [[day, traderId, worth]], st.rumourVid)
-//   hunger     the Hollow's hunger: always present, heavier as the Hearth grows
+//   hunger     the Hollow's hunger: always present, heavier as the hold rises in rank
 //   winter     Deepcold, the end of Ashfall, the start of Thaw, and a cold snap
 //   carrion    (Z2b) raw meat, fish, carcasses and corpses in the hold (beasts any time of year)
 //   seep       D = 1: the deep breach's own condition (raids2 BREACH_LOGIC.requires); D > 1 (Z3.1): a woken seep, a
@@ -57,6 +57,8 @@ const factionName = (id) => { const f = (FACTIONS.faction || []).find((x) => x.i
 const kindOrder = (k) => CAUSE_KINDS.indexOf(k);
 
 /** The incidents a cause row allows for a subject (nemesis subjects: the major that nemesis leads). */
+/** How bright the hold shines to the Hollow, 1-3 (v0.6.2: by rank, as the old Hearth levels went: Camp 1, Hamlet 2, Hold 3). */
+const brightOf = (s) => { const r = (s.colony && s.colony.tier) | 0; return r >= 3 ? 3 : r >= 1 ? 2 : 1; };
 export function allowsOf(kind, subject) {
   const r = ROW[kind];
   if (!r) return [];
@@ -352,7 +354,7 @@ export function computeCauses(s) {
   for (const [, t, worth] of (s.st && s.st.rumour) || []) per.set(t, (per.get(t) | 0) + K.rumourBase + Math.min(K.rumourMax, Math.floor(worth / K.rumourWorth)));
   for (const [t, w] of per) add('rumour', t, w);
   // the Hollow's hunger: always, from the first night
-  add('hunger', 'hollow', K.hungerBase + ((s.colony && s.colony.hearth && s.colony.hearth.lvl) | 0));
+  add('hunger', 'hollow', K.hungerBase + brightOf(s));
   // hard winter
   add('winter', ['thaw', 'highsun', 'ashfall', 'deepcold'][seasonOf(s.tick)], winterWeight(s));
   // the scent of carrion (Z2b): beasts at the edges any time of year, once the camp has had its first season and a
@@ -441,7 +443,7 @@ export function causeLine(s, cause) {
     return t('cause_grievance_ashfang', { faction: factionName(subject), founder: founderOf(s, subject) || 'their founders' });
   }
   if (kind === 'rumour') { const d = def('trader', subject); return t('cause_rumour', { trader: d && d.name ? d.name.toLowerCase() : 'traders' }); }
-  if (kind === 'hunger') return t((s.colony && s.colony.hearth && s.colony.hearth.lvl | 0) >= 3 ? 'cause_hunger_bright' : 'cause_hunger');
+  if (kind === 'hunger') return t(brightOf(s) >= 3 ? 'cause_hunger_bright' : 'cause_hunger');
   if (kind === 'winter') return t(weatherKind(s) === 'coldsnap' ? 'cause_winter_snap' : 'cause_winter');
   if (kind === 'seep') return t('cause_seep');
   if (kind === 'carrion') return t('cause_carrion');

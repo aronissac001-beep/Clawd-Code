@@ -232,60 +232,60 @@
  },
  "ms": 850327,
  "rebaselined": {
-  "commit": "fa8c0e8",
+  "commit": "6758b1c",
   "dirty": true,
-  "date": "2026-12-10",
-  "note": "v0.6.1 bug hunt: frost bites only living limbs (health.js); continued by tools/gate.mjs --fixture-continue with its realm record",
+  "date": "2026-12-11",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record",
   "hour": {
    "tick": 1732200,
-   "hash": "ed0f2f4256370e48",
+   "hash": "49d34b0f675cc9f5",
    "moods": [
     {
      "id": 1,
      "name": "Isolde Coldwater",
-     "mood": 6974,
+     "mood": 6691,
      "dead": false
     },
     {
      "id": 2,
      "name": "Hester Dunmore",
-     "mood": 6976,
+     "mood": 6693,
      "dead": false
     },
     {
      "id": 3,
      "name": "Tobin Wick",
-     "mood": 6330,
+     "mood": 6045,
      "dead": false
     },
     {
      "id": 5,
      "name": "Isso Moss-Lamp",
-     "mood": 6380,
+     "mood": 6095,
      "dead": false
     },
     {
      "id": 6,
      "name": "Hish Thin-Wick",
-     "mood": 8756,
+     "mood": 8473,
      "dead": false
     },
     {
      "id": 8,
      "name": "Isso Still-Flame",
-     "mood": 7644,
+     "mood": 7359,
      "dead": false
     },
     {
      "id": 9,
      "name": "Mabbet Delve-of-Rushby",
-     "mood": 8321,
+     "mood": 8038,
      "dead": false
     },
     {
      "id": 10,
      "name": "Ishke Kilnheart",
-     "mood": 6939,
+     "mood": 6656,
      "dead": false
     },
     {
@@ -297,7 +297,7 @@
     {
      "id": 12,
      "name": "Pell Burrow-of-Pellsey",
-     "mood": 7829,
+     "mood": 7545,
      "dead": false
     },
     {
@@ -315,43 +315,43 @@
     {
      "id": 15,
      "name": "Ruul Neemur",
-     "mood": 6655,
+     "mood": 6369,
      "dead": false
     },
     {
      "id": 18,
      "name": "Hesse Far-Glow",
-     "mood": 6360,
+     "mood": 6075,
      "dead": false
     },
     {
      "id": 19,
      "name": "Oonra Weelorn",
-     "mood": 5955,
+     "mood": 5670,
      "dead": false
     },
     {
      "id": 20,
      "name": "Mabbet Mound-of-Tansy",
-     "mood": 4820,
+     "mood": 4535,
      "dead": false
     },
     {
      "id": 21,
      "name": "Vellen of the High Fold",
-     "mood": 5280,
+     "mood": 4996,
      "dead": false
     },
     {
      "id": 22,
      "name": "Kesh of the Grey Mane",
-     "mood": 5200,
+     "mood": 4915,
      "dead": false
     },
     {
      "id": 23,
      "name": "Hal Calder",
-     "mood": 7277,
+     "mood": 6993,
      "dead": false
     },
     {
@@ -363,30 +363,30 @@
     {
      "id": 28,
      "name": "Ashko of the Grey Mane",
-     "mood": 5566,
+     "mood": 5282,
      "dead": false
     },
     {
      "id": 35,
      "name": "Ishke Scorchhide",
-     "mood": 7760,
+     "mood": 7475,
      "dead": false
     },
     {
      "id": 49,
      "name": "Juno Briggs",
-     "mood": 5700,
+     "mood": 5415,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 1746000,
-   "hash": "8bf595e2985bdea0"
+   "hash": "0702e352d7f7e118"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "23425358b628c57e"
+   "hash": "549eaafe26cb2600"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

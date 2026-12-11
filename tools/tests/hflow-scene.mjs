@@ -14,6 +14,7 @@ import * as HF from '../../js/game/threat/hflow.js';
 import { createColony } from '../../js/game/core/state.js';
 import { generateWorld3 } from '../../js/game/world/mapgen3.js';
 import { stubFortress, digFortress } from './fortress-stub.mjs';
+import { setHoldCentre } from '../../js/game/colony/centre.js';
 
 const pct = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
 const r3 = (x) => Math.round(x * 1000) / 1000;
@@ -29,8 +30,8 @@ export function hflowScene(seed = 7, kind = 'stub') {
   digFortress(s);
   s.bld.length = 0; s.next.bld = 0;
   initRuntime(s);
-  const hb = addBuilding(s, 'hearth', 64, 58, 0, null, { st: 'done', z: 2 });
-  s.colony.hearth = { id: hb.id, lvl: 1, fuel: 5000 };
+  addBuilding(s, 'hearth', 64, 58, 0, null, { st: 'done', z: 2, fuel: 5000 });   // a Great fire on the plaza
+  setHoldCentre(s, 65, 59, 2);   // v0.6.2: the hold centre (was the Hearth's middle)
   initRuntime(s);
   return s;
 }
@@ -59,6 +60,7 @@ function measure(s, now, tag) {
   const used = [];
   let i = entry, reachHearth = false;
   for (let n = 0; n < 3000 && i >= 0; n++) {
+    if (goals.includes(i)) { reachHearth = true; break; }   // v0.6.2: the centre's 3 x 3 is open ground on a mapgen3 hold
     if (lab[i] && !used.includes(lab[i])) used.push(lab[i]);
     const j = HF.hStep(s, lvl, i);
     if (j >= 0 && !lab[j]) { reachHearth = goals.includes(j); break; }

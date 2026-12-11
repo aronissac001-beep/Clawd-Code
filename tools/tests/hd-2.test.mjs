@@ -25,13 +25,14 @@ import { traps, ballista, towers } from '../../js/game/defence/index.js';
 import { CONTENT } from '../../js/data/index.js';
 import { ART, KIT_PARTS, STAGE2_PARTS, artMeta, hasArtKey } from '../../js/engine/art/keys.js';
 import { logicOf } from '../../js/game/threat/incidents.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const H1 = TICKS_PER_HOUR;
 function colony(seed = 'HD-2', opts = {}) {
   installSim({ stage: '2', reset: true, checks: true });
   return foundColony({ seed, name: 'HD Hold', ...opts });
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 const stepTo = (s, t) => { if (t > s.tick) step(s, t - s.tick); };
 function built(s, defId, dx, dy, mat = null) {
   const hb = hearth(s), d = CONTENT.get('structure', defId);
@@ -165,7 +166,6 @@ test('H: a reaver warband breaks at 50% losses and flees; a downed reaver become
 test('H: an elite alive at dawn is named a nemesis with a grudge; when due it leads the next major with one more affix', () => {
   const s = colony('HD-NEM');
   stepTo(s, 21 * H1);
-  s.colony.hearth.fuel = 0;
   const e = raid(s, 'hollow_horde', ['gloom_hound', 'husk'], 'core', 1);
   e.plan.lead = 0; e.plan.aff = ['warden'];
   toArrival(s, e);
@@ -278,7 +278,6 @@ test('H: squads keep formation; Guard and Retreat are their own orders', () => {
 test('H: Hearthkeeper: raiders down colonists but never kill them with a blow', () => {
   const s = colony('HD-HK', { difficulty: 'hearthkeeper' });
   stepTo(s, 21 * H1);
-  s.colony.hearth.fuel = 0;
   const e = raid(s, 'hollow_horde', ['hollow_knight', 'hollow_knight', 'hollow_knight'], 'core', 1);
   toArrival(s, e);
   assert.equal(s.foes.length, 3);

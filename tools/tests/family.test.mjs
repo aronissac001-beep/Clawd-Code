@@ -30,6 +30,7 @@ import { ENTRIES, CONTENT } from '../../js/data/index.js';
 import { CAPS } from '../../js/data/balance.js';
 import * as DV from '../../js/data/visitors.js';
 import * as FM from '../../js/game/people/family.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const REG = buildRegistry([...ENTRIES, { path: 'visitors.js', owner: 'G', mod: DV }]);
 const SEASON = DAYS_PER_SEASON * TICKS_PER_DAY;
@@ -43,7 +44,7 @@ function colony(seed = 'F-Z28') {
   while (s.col.length < 5) spawnColonist(s, generateColonist(s), hb.x, hb.y + 2);
   return s;
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 const stopAll = (s) => { for (const c of s.col) { c.custom = true; c.prio = new Uint8Array(WORK_IDS.length); c.job = null; } s.rt.res = rebuildFromJobs(s); };
 /** A walled granite room (size x size) with furniture [[dx, dy, def]]; statues at q 6 make it fine. */
 function room(s, furn, size = 7, dx = 6, dy = 6) {

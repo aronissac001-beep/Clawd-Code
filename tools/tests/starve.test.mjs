@@ -1,15 +1,18 @@
 // STARVE (EMBERCROWN-CITY.md 12; js/game/people/forage.js): the starter aid of a hold founded from the title. A hold
 // without s.colony.aid (old saves, bot and tool holds) never forages or drafts itself; starterAid paints the starter
-// field, arms the band and turns the aid on; low stores bring Harvest marks on wild food near the Hearth and a cold Hearth Chop marks on trees; the band
+// field (v0.6.2: no field; provisions instead), arms the band and turns the aid on; low stores bring Harvest marks on wild food near the
+// hold centre and low-fuelled fires Chop marks on trees; the band
 // drafts itself only while the player has nobody drafted. Headless, a few game hours each.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { step } from '../../js/game/core/sim.js';
+import { addBuilding } from '../../js/game/core/apply.js';
 import { stateHash } from '../../js/game/core/state.js';
 import { DESIG } from '../../js/game/core/grid.js';
 import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
 import { aidOn, starterAid, storeDays, forageSystem, forageMarks, firewoodSystem, bandDefence } from '../../js/game/people/forage.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const hold = (seed) => { installSim({ stage: '2', reset: true }); return foundColony({ seed, name: 'Aid Hold' }); };
 const marks = (s) => { let n = 0; for (const v of s.L.desig) if (v & DESIG.HARVEST) n++; return n; };
@@ -25,20 +28,20 @@ test('starve: a hold without the aid never forages and keeps its hash', () => {
   assert.equal(stateHash(a), stateHash(b));
 });
 
-test('starve: starterAid paints the starter field, arms the band and turns the aid on, once', () => {
+test('starve: starterAid paints no field (v0.6.2), arms the band, sets down provisions and turns the aid on, once', () => {
   const s = hold('AID-2');
   const r = starterAid(s, { name: 'Starter field' });
   assert.equal(aidOn(s), true);
-  assert.ok(r.field >= 20, `starter field ${r.field} tiles`);
-  const z = s.zones.find((x) => x.id === s.colony.aid.field);
-  assert.ok(z && z.type === 'grow' && z.name === 'Starter field');
+  assert.equal(r.field, 0, 'no starter field');
+  assert.equal(s.zones.filter((x) => x.type === 'grow').length, 0, 'no grow zone');
+  assert.ok(s.colony.aid.prov > 0, 'provisions');
   for (const c of s.col) assert.equal(c.gear.slots.weapon.k, 'spear');
   const n = s.zones.length;
   assert.deepEqual(starterAid(s), { field: 0 });
   assert.equal(s.zones.length, n);
 });
 
-test('starve: low stores bring Harvest marks on wild food by the Hearth, capped; full stores none', () => {
+test('starve: low stores bring Harvest marks on wild food by the hold centre, capped; full stores none', () => {
   const s = hold('AID-3');
   starterAid(s);
   s.tick = 37;
@@ -71,7 +74,7 @@ test('starve: the band never drafts while the player has someone drafted; determ
   assert.equal(s.col.filter((c) => c.drafted).length, 0, 'and stands down');
 });
 
-test('starve: a cold Hearth with no wood in store brings Chop marks on the trees by it, capped; a fed Hearth none', () => {
+test('starve: low-fuelled fires with no wood in store bring Chop marks on the trees by the centre, capped; no fire, none', () => {
   const s = hold('AID-5');
   const chops = () => { let n = 0; for (const v of s.L.desig) if (v & DESIG.CHOP) n++; return n; };
   firewoodSystem(s);
@@ -80,8 +83,12 @@ test('starve: a cold Hearth with no wood in store brings Chop marks on the trees
   assert.equal(chops(), 0, 'no aid, no marks');
   starterAid(s);
   firewoodSystem(s);
-  assert.equal(chops(), 0, 'the Hearth starts fed');
-  s.colony.hearth.fuel = 0;
+  assert.equal(chops(), 0, 'no fire: nothing to feed');
+  const p = centrePlaza(s), g = addBuilding(s, 'hearth', p.x, p.y, 0, null, { st: 'done' });
+  g.fuel = 3 * 14400;
+  firewoodSystem(s);
+  assert.equal(chops(), 0, 'a fed fire with wood in store');
+  g.fuel = 600;
   for (const it of s.items) if (it && it.k === 'wood') it.f = 1;
   firewoodSystem(s);
   const n = chops();

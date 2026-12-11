@@ -154,6 +154,7 @@ test('rooms: hand-built fixtures get their role and tier', () => {
 function floorId(def) { return 1 + floorDefs().indexOf(def); }
 function floorDefs() { return ALL_FLOORS; }
 import { CONTENT } from '../../js/data/index.js';
+import { setHoldCentre } from '../../js/game/colony/centre.js';
 const ALL_FLOORS = CONTENT.all('structure').filter((d) => (d.flags || []).includes('floor')).map((d) => d.id);
 
 test('rooms: a cellar is recognised underground and holds 12 C', () => {
@@ -353,9 +354,9 @@ test('blight: infertile, cleansed by light and Waystones, Husk sites from unlit 
 test('waystones: must touch claimed land, and the tier limits how many', () => {
   fresh();
   const s = grass(64);
-  place(s, 'hearth', 10, 10);
+  setHoldCentre(s, 11, 11, 0);   // v0.6.2: the hold centre claims (no Hearth)
   tick(s);
-  assert.equal(waystoneWhy(s, 12, 12), null, 'inside the Hearth claim');
+  assert.equal(waystoneWhy(s, 12, 12), null, 'inside the centre claim');
   assert.match(waystoneWhy(s, 50, 50), /claimed land/);
   place(s, 'waystone', 12, 12);
   assert.match(waystoneWhy(s, 13, 13), /at this prosperity/, 'Camp keeps one');

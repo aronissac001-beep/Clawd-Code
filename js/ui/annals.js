@@ -20,7 +20,7 @@
 // lair, a lost artifact's place) calls state.showSite(rx, ry, key): the World sheet's Map tab with the site
 // selected (worldui.js). The realm record is read once per world from the store (holdRealm, 9.2 fallbacks).
 //
-// Years opens with the vale's pre-history ("Before the Hearth"), then the hold's years from the Chronicle and
+// Years opens with the vale's pre-history ("Before the hold"), then the hold's years from the Chronicle and
 // the legend records. Every entry is a short page with 44 pt links to related entries and, for a place or a
 // colonist the hold can see, "Show on map" (it sets the level). Pre-history places stay off the map until the
 // hold has found them (the fog bit), so the Annals never spoil a vault or a lair.

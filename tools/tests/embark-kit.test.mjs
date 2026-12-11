@@ -12,6 +12,7 @@ import { climateTable } from '../../js/game/world/weather.js';
 import { EMBARK_KIT } from '../../js/data/realm/params.js';
 import { WORLD } from '../../js/data/worldgen.js';
 import { DATA as STARTS } from '../../js/data/starts.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2' });
 const K = EMBARK_KIT, GM = WORLD.weather.climate.growMin;
@@ -55,7 +56,7 @@ test('a region hold has iron within REGION_GUARANTEE.ironNear of the Hearth', as
   let n = 0;
   for (let ry = 1; ry < realm.n && n < 6; ry += 7) for (let rx = 1; rx < realm.n && n < 6; rx += 7) {
     if (!isEmbarkable(realm, idx(realm, rx, ry))) continue;
-    const s = foundColony({ realm, rx, ry }), h = s.bld[s.colony.hearth.id], P = s.w * s.h;
+    const s = foundColony({ realm, rx, ry }), h = centrePlaza(s), P = s.w * s.h;
     let ok = false;
     for (let z = s.zS + G.levels[0]; z <= s.zS + G.levels[1] && !ok; z++) for (let c = 0; c < P && !ok; c++) {
       if (s.L.ore[z * P + c] === iron && Math.max(Math.abs((c % s.w) - (h.x + 1)), Math.abs(((c / s.w) | 0) - (h.y + 1))) <= G.r + 1) ok = true;

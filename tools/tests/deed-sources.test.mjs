@@ -107,6 +107,7 @@ import { applyCommand } from '../../js/game/core/commands.js';
 import { trade } from '../../js/game/colony/index.js';
 import { W, TER, DESIG, ctrW } from '../../js/game/core/grid.js';
 import { colTile } from '../../js/game/work/reserve.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PENDING = Object.freeze({});
@@ -148,7 +149,7 @@ function roughNear(s, col) {
   const i = ci + 2; s.L.terrain[i] = TER.ROUGH; s.L.floor[i] = 0;
   return i;
 }
-const hearthOf = (s) => s.bld[s.colony.hearth.id];
+const hearthOf = (s) => centrePlaza(s);
 function wallNear(s) {
   const hb = hearthOf(s), at = findSite(s, hb.x + 5, hb.y + 5, 1, 1, 1);
   const b = addBuilding(s, 'wall', at[0], at[1], 0, null);

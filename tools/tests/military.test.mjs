@@ -19,10 +19,11 @@ import { saveBlobSync, loadBlobSync } from '../../js/game/save/colonysave.js';
 import { CONTENT } from '../../js/data/index.js';
 import * as D from '../../js/game/people/draft.js';
 import { squadOrderCmd } from '../../js/game/people/draft.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const H1 = TICKS_PER_HOUR;
 function colony(seed) { installSim({ stage: '2', reset: true, checks: true }); return foundColony({ seed, name: 'Mil Hold' }); }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function built(s, defId, dx, dy) {
   const hb = hearth(s), d = CONTENT.get('structure', defId);
   const p = findSite(s, hb.x + dx, hb.y + dy, d.size[0], d.size[1], 0);

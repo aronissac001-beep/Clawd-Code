@@ -670,7 +670,7 @@ async function runViewport(vp) {
   // 2: Carve hall 9 x 9 over rock near the Hearth
   const rock = await page.evaluate(() => {
     const s = window.__ec.state, W = s.w, H = s.h, ROCK = 9, o = (s.zS | 0) * W * H;   // the surface level (E13: a new colony has depth)
-    const hb = s.bld[s.colony.hearth.id], hx = hb.x + 1, hy = hb.y + 1;
+    const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), hx = hb.x + 1, hy = hb.y + 1;
     let best = null, bd = 1e9;
     for (let y = 2; y < H - 11; y++) for (let x = 2; x < W - 11; x++) {
       const d = Math.abs(x + 4 - hx) + Math.abs(y + 4 - hy); if (d >= bd) continue;
@@ -711,7 +711,7 @@ async function runViewport(vp) {
   const site = await page.evaluate(() => {
     const s = window.__ec.state, W = s.w, H = s.h, o = (s.zS | 0) * W * H;
     const BUILD = [0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0];
-    const hb = s.bld[s.colony.hearth.id], hx = hb.x + 1, hy = hb.y + 1;
+    const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), hx = hb.x + 1, hy = hb.y + 1;
     let best = null, bd = 1e9;
     for (let y = 3; y < H - 8; y++) for (let x = 3; x < W - 9; x++) {
       const d = Math.abs(x + 2 - hx) + Math.abs(y + 2 - hy); if (d >= bd || d < 6) continue;
@@ -912,7 +912,7 @@ async function runOmenClock(vp) {
   // the coach's opening through its "Show me" buttons: chop, stockpile, 3x, carve, then a bedroom
   const plan = await page.evaluate(() => {
     const s = window.__ec.state, W = s.w, H = s.h, o = (s.zS | 0) * W * H;
-    const hb = s.bld[s.colony.hearth.id], hx = hb.x + 1, hy = hb.y + 1;
+    const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), hx = hb.x + 1, hy = hb.y + 1;
     const open = (w, h, d0) => { for (let r = d0; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = hx + dx, y = hy + dy; let ok = x > 1 && y > 1 && x + w < W - 1 && y + h < H - 1; for (let yy = y - 1; yy <= y + h && ok; yy++) for (let xx = x - 1; xx <= x + w && ok; xx++) { const i = o + yy * W + xx; if (![1, 2, 3].includes(s.L.terrain[i]) || s.rt.occ[i] >= 0 || s.L.plant[i] || s.L.zone[i] || s.rt.itemAt[i] >= 0) ok = false; } if (ok) return { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 }; } return null; };
     let rock = null, bd = 1e9;
     for (let y = 2; y < H - 11; y++) for (let x = 2; x < W - 11; x++) { const d = Math.abs(x + 4 - hx) + Math.abs(y + 4 - hy); if (d >= bd) continue; let ok = true; for (let yy = y; yy < y + 9 && ok; yy++) for (let xx = x; xx < x + 9 && ok; xx++) if (s.L.terrain[o + yy * W + xx] !== 9) ok = false; if (ok) { bd = d; rock = { x0: x, y0: y, x1: x + 8, y1: y + 8 }; } }
@@ -1757,7 +1757,7 @@ async function runIa(vp) {
   const subIs = (slot) => async () => { const n = await sheetNow(); const ok = n.open && n.depth === 1 && n.crumbs[0] === slot && n.count === 1; pushed.push({ slot, crumbs: n.crumbs.join(' / '), ok }); return ok; };
   const sheetIs = (title, sel = null) => async () => { const n = await sheetNow(); return n.open && n.title === title && n.count === 1 && (!sel || (await has(sel))); };
   const panelIs = (id, sel) => async () => (await ev(() => window.__ecUI.shell.ctx.ui.panel)) === id && (await has(sel));
-  const firstHearth = () => { const sh = window.__ecUI.shell, s = sh.state, hr = s.colony.hearth, b = hr && hr.id !== null ? s.bld[hr.id] : s.bld.find((x) => x && x.st === 'done'); if (b) sh.ctx.select({ kind: 'building', id: b.id }); };
+  const firstHearth = () => { const sh = window.__ecUI.shell, s = sh.state, b = s.bld.find((x) => x && x.st === 'done'); if (b) sh.ctx.select({ kind: 'building', id: b.id }); };
   const ROUTES = {
     build: [['[data-act=tab][data-tab=build]'], panelIs('build', '.ec-panel .ec-card')],
     orders: [['[data-act=tab][data-tab=mark]', '[data-act=mark-orders]'], panelIs('mark', '[data-act=order-mine]')],
@@ -2080,7 +2080,7 @@ async function runCoach(vp) {
   const spots = [];
   const openRect = (w, h) => ev(([w, h, used]) => {
     const s = window.__ec.state, W = s.w, H = s.h, o = (s.zS | 0) * W * H;
-    const hb = s.bld[s.colony.hearth.id], hx = hb.x + 1, hy = hb.y + 1;
+    const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), hx = hb.x + 1, hy = hb.y + 1;
     const clash = (x, y) => used.some((u) => x + w + 1 > u.x0 && x - 1 <= u.x1 && y + h + 1 > u.y0 && y - 1 <= u.y1);
     for (let r = 4; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -2091,7 +2091,7 @@ async function runCoach(vp) {
     }
     return null;
   }, [w, h, spots]);
-  const treesRect = () => ev(() => { const s = window.__ec.state, hb = s.bld[s.colony.hearth.id]; return { x0: hb.x - 7, y0: hb.y - 7, x1: hb.x + 9, y1: hb.y + 9 }; });
+  const treesRect = () => ev(() => { const s = window.__ec.state, hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]); return { x0: hb.x - 7, y0: hb.y - 7, x1: hb.x + 9, y1: hb.y + 9 }; });
   const tapTile = async (x, y) => { await focusTiles(page, { x0: x, y0: y, x1: x, y1: y }); const p = await tileScreen(page, x, y); await tapAt(page, p.x, p.y); };
   const dragRect = async (r) => { await focusTiles(page, r, 0.8); await dragWorld(page, await tileScreen(page, r.x0, r.y0), await tileScreen(page, r.x1, r.y1)); };
   /** The gesture for the armed tool. */
@@ -2106,7 +2106,7 @@ async function runCoach(vp) {
       await endTool();
     }
   };
-  const EXPECT = { 'Chop some trees': ['rect:chop'], 'Make a stockpile': ['zone:stockpile'], 'Give everyone a bed': ['place:carpenter', 'stamp:bedroom'], 'Feed the hold': ['place:campfire', 'zone:grow'], 'Dig down': ['vert:stairs'], 'Light the Hearth': ['place:brazier'] };
+  const EXPECT = { 'Chop some trees': ['rect:chop'], 'Make a stockpile': ['zone:stockpile'], 'Give everyone a bed': ['place:carpenter', 'stamp:bedroom'], 'Feed the hold': ['place:campfire', 'zone:grow'], 'Dig down': ['vert:stairs'], 'Light the camp': ['place:brazier'] };
   const log = [];
   let navTaps = 0, wrong = 0;
   for (let k = 0; k < 6; k++) {
@@ -2150,12 +2150,15 @@ async function runCoach(vp) {
   if (hint && hint.go) await tap(page, '[data-act=hint-go]');
   await page.waitForTimeout(200);
   const sel = await ev(() => { const sh = window.__ecUI.shell, s = sh.state, u = sh.ctx.ui.sel; return u && u.kind === 'building' && s.bld[u.id] ? s.bld[u.id].def : null; });
+  // v0.6.2 (no Hearth): Show me selects the fire lowest on fuel, or arms the Great fire's place tool when none is built
+  const toolNow = await tool();
+  if (toolNow) await endTool();
   const rec = await ev((id) => { try { return JSON.parse(localStorage.getItem('ec2.hints.' + id)) || []; } catch (_) { return []; } }, hid);
   await ev(() => { const sh = window.__ecUI.shell; sh.ctx.closePeek(); sh.ctx.select(null); });
   await page.waitForTimeout(1300);
   const again = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return !!(e && !e.hidden); });
-  flow('C4', 'the first night shows its hint once, with Show me', hint && /Hearth fed/.test(hint.text) && hint.go && sel === 'hearth' && rec.includes('night') && !again,
-    hint ? `"${hint.text.slice(0, 60)}" (${hint.h} pt); Show me selected ${sel || 'nothing'}; recorded ${rec.join(', ')}; shown again ${again}` : 'no hint by 21:00 on day 1');
+  flow('C4', 'the first night shows its hint once, with Show me', hint && /fire and keep it fed/.test(hint.text) && hint.go && (sel === 'brazier' || sel === 'campfire' || sel === 'hearth' || toolNow === 'place:hearth') && rec.includes('night') && !again,
+    hint ? `"${hint.text.slice(0, 60)}" (${hint.h} pt); Show me selected ${sel || 'nothing'}, tool ${toolNow || 'none'}; recorded ${rec.join(', ')}; shown again ${again}` : 'no hint by 21:00 on day 1');
   // C7: the city hints by need, each once (the state is set by hand: a petition, a sitting Moot, a held type)
   const cityHint = async (id, on, off) => {
     await ev(on);
@@ -2243,12 +2246,15 @@ async function runCoach(vp) {
   const crec = await dev((id) => { try { return JSON.parse(localStorage.getItem('ec2.whatsnew.' + id)) || []; } catch (_) { return []; } }, fid);
   const in3 = await toGame();
   await dp.waitForTimeout(1500);
+  // v0.6.2: the one-card Hearth deck ("The Hearth is gone") follows the city deck; close it, then a reload shows none
+  const hd = await deckNow(), hearthCard = !!(hd && /Hearth is gone/.test(hd.t));
+  if (hearthCard) { await dp.screenshot({ path: join(OUT, `coach-${vp.name}-hearthdeck.png`) }); await tap(dp, '[data-act=deck-ok]'); await toGame(); await dp.waitForTimeout(1500); }
   const deck3 = !!(await deckNow());
   await dctx.close();
   const cmax = city.length ? Math.max(...city.map((c) => c.share)) : 1;
-  flow('C6', 'the city What is new deck: 5 cards, each <= 20 % of the height, once', in2 && in3 && city.length === 5 && (!portrait || cmax <= 0.2) && ['arrivals', 'bigger', 'circles', 'types', 'districts'].every((x) => crec.includes(x)) && !deck3,
+  flow('C6', 'the city What is new deck: 5 cards, each <= 20 % of the height, once; then the Hearth card', in2 && in3 && hearthCard && city.length === 5 && (!portrait || cmax <= 0.2) && ['arrivals', 'bigger', 'circles', 'types', 'districts'].every((x) => crec.includes(x)) && !deck3,
     `${city.map((c) => `"${c.t}" ${c.h} pt`).join(' > ') || 'no city deck'}; max ${(cmax * 100).toFixed(1)} % of ${vp.height} pt; recorded ${crec.join(', ')}; after a reload ${deck3 ? 'shown again' : 'none'}`);
-  flow('C5', 'the What is new deck on an older hold, once', in1 && in2 && deck && seenCards.length >= 1 && seenCards.length <= 3 && drec.includes('menus') && !deck2 && Array.isArray(newDeck) && newDeck.length === 8,
+  flow('C5', 'the What is new deck on an older hold, once', in1 && in2 && deck && seenCards.length >= 1 && seenCards.length <= 3 && drec.includes('menus') && !deck2 && Array.isArray(newDeck) && newDeck.length === 9,
     `fixture day-120 hold${in1 ? '' : ' (not continued)'}: ${deck ? `"${deck.n}": ${seenCards.join(' > ')}` : 'no deck'}; recorded ${drec.join(', ')}; after a reload ${deck2 ? 'shown again' : 'none'}; new hold starts with ${Array.isArray(newDeck) ? newDeck.join(', ') : 'no record'} seen`);
   return done();
 }

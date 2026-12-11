@@ -100,7 +100,7 @@ test('foundColony size small: the shape, deterministic, runs and saves', () => {
   assert.equal(sizeOfHold(a), 'small');
   assert.deepEqual(checkState(a), []);
   assert.equal(pristineOf(a).genVersion, 2);
-  assert.ok(a.col.length > 0 && a.colony.hearth.id !== null);
+  assert.ok(a.col.length > 0 && !!a.colony.centre);
   assert.equal(stateHash(a), stateHash(b), 'size wins over d');
   assert.equal(stateHash(run(a, 4 * HOUR)), stateHash(run(b, 4 * HOUR)));
   const c = loadBlobSync(saveBlobSync(a));

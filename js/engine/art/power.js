@@ -14,7 +14,7 @@
 // The axle follows world/power.js: rot 0/2 runs north-south, rot 1/3 east-west. Frames alternate the shaft's iron
 // bands and the gear teeth by half a pitch, so a line of axles reads as turning with two baked sprites.
 
-import { PAL, RAMP } from './palette.js';
+import { PAL, RAMP, dith } from './palette.js';
 import { block, board } from './kit.js';
 
 const P = PAL, DW = RAMP.darkwood, WD = RAMP.wood, IR = RAMP.iron, ST = RAMP.steel, GR = RAMP.granite, WA = RAMP.water, GD = RAMP.gold;
@@ -99,7 +99,9 @@ const WORK = {
     const cx = W >> 1, cy = (Hh >> 1) - 4, r = Math.min(cx, Hh >> 1) - 1;
     p.shadow(cx, Hh - 3, cx - 2, 3, 8);
     p.line(cx - 10, Hh - 4, cx, cy, DW[0]); p.line(cx + 10, Hh - 4, cx, cy, DW[0]);
-    p.ellipse(cx, cy, r, r, P.umber0); p.dither(cx - r, cy - r, r * 2, r * 2, DW[1], 4);
+    p.ellipse(cx, cy, r, r, P.umber0);
+    // the slats' shade, dithered inside the wheel only (a square dither left specks at its corners)
+    for (let y = -r + 1; y < r; y++) for (let x = -r + 1; x < r; x++) if (x * x + y * y < (r - 1) * (r - 1) && dith(cx + x + p.ox, cy + y + p.oy, 4)) p.px(cx + x, cy + y, DW[1]);
     wheel(p, cx, cy, r, f, false);
     for (let a = 0; a < 12; a++) { const t = (a + f * 0.5) * (Math.PI / 6); p.px(Math.round(cx + Math.cos(t) * (r - 2)), Math.round(cy + Math.sin(t) * (r - 2)), WD[3]); }
     board(p, 2, Hh - 5, W - 4, 3, WD);

@@ -239,13 +239,13 @@
  },
  "ms": 727316,
  "rebaselined": {
-  "commit": "fa8c0e8",
+  "commit": "6758b1c",
   "dirty": true,
-  "date": "2026-12-10",
-  "note": "v0.6.1 bug hunt: frost bites only living limbs (health.js); continued by tools/gate.mjs --fixture-continue",
+  "date": "2026-12-11",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record",
   "hour": {
    "tick": 1732200,
-   "hash": "dd15cca4a94431ca",
+   "hash": "5c932a67b8adc1d9",
    "moods": [
     {
      "id": 1,
@@ -256,85 +256,85 @@
     {
      "id": 2,
      "name": "Cade Thorne",
-     "mood": 4376,
+     "mood": 4093,
      "dead": false
     },
     {
      "id": 3,
      "name": "Juno Thorne",
-     "mood": 4760,
+     "mood": 4476,
      "dead": false
     },
     {
      "id": 5,
      "name": "Kesh of the Far Pasture",
-     "mood": 4276,
+     "mood": 3993,
      "dead": false
     },
     {
      "id": 6,
      "name": "Meeli Lummaar",
-     "mood": 5457,
+     "mood": 5173,
      "dead": false
     },
     {
      "id": 7,
      "name": "Ulme of the Far Pasture",
-     "mood": 5845,
+     "mood": 5561,
      "dead": false
     },
     {
      "id": 8,
      "name": "Laavi Raalun",
-     "mood": 1921,
+     "mood": 1638,
      "dead": false
     },
     {
      "id": 9,
      "name": "Szara Charmark",
-     "mood": 3265,
+     "mood": 2983,
      "dead": false
     },
     {
      "id": 10,
      "name": "Rudd Delve-of-Rushby",
-     "mood": 6073,
+     "mood": 5790,
      "dead": false
     },
     {
      "id": 12,
      "name": "Lobb Root-of-Barrowmead",
-     "mood": 3905,
+     "mood": 3622,
      "dead": false
     },
     {
      "id": 14,
      "name": "Saelor Mossgleam",
-     "mood": 4464,
+     "mood": 4180,
      "dead": false
     },
     {
      "id": 15,
      "name": "Sorra Far-Glow",
-     "mood": 6433,
+     "mood": 6150,
      "dead": false
     },
     {
      "id": 16,
      "name": "Ansel Hearne",
-     "mood": 4670,
+     "mood": 4386,
      "dead": false
     },
     {
      "id": 17,
      "name": "Tuff After-Marl",
-     "mood": 4500,
+     "mood": 4217,
      "dead": false
     },
     {
      "id": 18,
      "name": "Tavrin Ashbough",
-     "mood": 4422,
+     "mood": 4138,
      "dead": false
     },
     {
@@ -346,48 +346,48 @@
     {
      "id": 21,
      "name": "Durm Charmark",
-     "mood": 1552,
+     "mood": 1268,
      "dead": false
     },
     {
      "id": 22,
      "name": "Seventh Mercy",
-     "mood": 4604,
+     "mood": 4463,
      "dead": false
     },
     {
      "id": 23,
      "name": "Wisse Low-Lamp",
-     "mood": 4417,
+     "mood": 4133,
      "dead": false
     },
     {
      "id": 24,
      "name": "Nyssa Hazelglen",
-     "mood": 2923,
+     "mood": 2640,
      "dead": false
     },
     {
      "id": 25,
      "name": "Oriel Willowmere",
-     "mood": 3319,
+     "mood": 3035,
      "dead": false
     },
     {
      "id": 50,
      "name": "Bramm Ironhand",
-     "mood": 6849,
+     "mood": 6565,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 1746000,
-   "hash": "181e51f0affe96ee"
+   "hash": "c039ee01329f660f"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "88af6fbf880ccfed"
+   "hash": "cb448e8eb9651580"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

@@ -27,6 +27,7 @@ import { applyRoles, suggestRole, WORK, schedulePreset, disabledWork } from './r
 import { STAGE1_TRAITS } from '../../data/traits.js';
 import { FIX } from '../core/schema.js';
 import { ancOf, ensureXNeeds } from './needs.js';
+import { holdCentre } from '../colony/centre.js';
 
 export const AGE = Object.freeze([18, 70]);
 export const ATTR_SUM = Object.freeze([8, 10]);
@@ -133,7 +134,7 @@ export function generateColonist(s, opts = {}) {
 export function spawnColonist(s, col, tx, ty, tz = null) {
   col.x = ctrW(tx); col.y = ctrW(ty);
   if (tz !== null) col.z = tz | 0;
-  else if (s.d > 1) { const h = s.colony.hearth, hb = h && h.id !== null ? s.bld[h.id] : null; col.z = hb ? hb.z | 0 : s.zS | 0; }   // Z1: the Hearth's level
+  else if (s.d > 1) col.z = holdCentre(s)[2];   // Z1: the hold centre's level
   s.col.push(col);
   s.col.sort((a, b) => a.id - b.id);
   requestThink(s, col.id);

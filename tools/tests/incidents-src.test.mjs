@@ -35,7 +35,7 @@ S.rt.realm = R;
 const EMB = structuredClone(S.realm.embark), LEG = S.legend, BLD = S.bld.length;
 const CROP = all('plant').findIndex((p) => p.kind === 'crop') + 1;
 const BESPOKE = ['fire', 'brawl', 'hollow_whisper', 'blight_surge', 'crop_blight', 'grey_cough', 'deep_tremor', 'cold_snap', 'drought', 'flood',
-  'vermin', 'ember_gutter', 'lost_cache'];
+  'vermin', 'lost_cache'];
 const isFood = (it) => { const d = it && def('item', it.k); return !!d && (d.cat === 'rawfood' || d.cat === 'meals'); };
 
 /** A quiet hold under the arrivals rules: no flame by fuel, no break, content people, untainted, clear and dry, no air, no
@@ -55,7 +55,6 @@ function quiet(s, day = 3) {
   for (let i = 0; i < N; i++) if (s.L.plant[i] === CROP) setPlant(s, i, 0, 0);
   for (const it of s.items.slice()) if (isFood(it)) destroy(s, it.id);
   for (const c of s.col) { c.mood = 60 * FIX; c.breakState = null; c.hp.illness = null; c.thoughts = []; }
-  s.colony.hearth.fuel = 5 * D1;
   s.st.letters = []; s.st.cooldowns = {}; s.st.dis = []; delete s.st.sim;
   return s;
 }
@@ -89,7 +88,7 @@ test('C1.5 data: every incident row has a src; the night hordes are retired; the
     assert.ok(INCIDENT_SRCS.includes(d.src), `${d.id}: src ${d.src}`);
     assert.deepEqual(checkIncident(d), [], d.id);
   }
-  assert.deepEqual(DINC.incident.filter((d) => d.src === 'retired').map((d) => d.id).sort(), ['hollow_horde', 'hollow_rift', 'lone_husks']);
+  assert.deepEqual(DINC.incident.filter((d) => d.src === 'retired').map((d) => d.id).sort(), ['ember_gutter', 'hollow_horde', 'hollow_rift', 'lone_husks']);
   for (const id of BESPOKE.concat(['starfall'])) assert.ok(SIM_SRCS.includes(incidentDef(id).src), `${id}: a sim source`);
   for (const id of SIM_ORDER) assert.ok(SIM_SRCS.includes(incidentDef(id).src), `${id}: every sim rule is a sim-sourced row`);
   for (const d of DINC.incident) if (SIM_SRCS.includes(d.src)) assert.ok(SIM_ORDER.includes(d.id), `${d.id}: a sim-sourced row has a rule`);
@@ -101,7 +100,7 @@ test('C1.5 legacy: below st.v 2 the sim rules never run (no record, no cooldown,
   const s = quiet(S);
   s.st.v = 1;
   assert.equal(simLive(s), false);
-  s.colony.hearth.fuel = 2 * H1;   // a condition that would fire
+  { const [fx, fy] = openTile(s, 70, 40); spawnItem(s, 'berries', null, 0, 75, fx, fy, { z: zS }); }   // a condition that would fire (vermin)
   const out = letters(s, () => { for (let h = 0; h < 48; h++) { s.tick = 3 * D1 + h * H1; simHour(s); } });
   assert.equal(s.st.sim, undefined);
   assert.deepEqual(s.st.cooldowns, {});
@@ -140,8 +139,8 @@ test('C1.5 scenes: each sim disaster fires on its condition, and only then', () 
     (x, out) => assert.ok(out.some((l) => l.inc === 'drought')));
   onOff(s, 'vermin', (x) => { const [fx, fy] = openTile(x, 70, 40); x.__food = spawnItem(x, 'berries', null, 0, 75, fx, fy, { z: zS }); },
     (x) => { for (const it of x.items.slice()) if (isFood(it)) destroy(x, it.id); }, (x, out) => assert.ok(out.some((l) => l.inc === 'vermin')));
-  onOff(s, 'ember_gutter', (x) => { x.colony.hearth.fuel = 4 * H1; }, (x) => { x.colony.hearth.fuel = 5 * D1; },
-    (x) => assert.equal(x.colony.hearth.fuel, 2 * H1));
+  // ember_gutter is retired (v0.6.2: no Hearth): its row never fires
+  assert.equal(incidentDef('ember_gutter').src, 'retired');
   // lost cache: a new deepest level, once per level
   quiet(s); simDay(s);
   assert.equal(s.st.sim.deep, zS);

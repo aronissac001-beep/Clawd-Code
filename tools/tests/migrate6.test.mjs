@@ -38,6 +38,9 @@ function keysOf(ent) {
 }
 const split = (k, span) => (Number.isInteger(k) && k >= 0 ? [Math.floor(k / span), k % span] : k);
 
+/** v0.6.2: the loaded hash after the Hearth conversion (was the save's hashAtSave). */
+const HEARTH_LOAD = Object.freeze({ 'v5-w7-day120': 'dbc77c862dfbf45c', 'v5-w7-siege': '8ae57586d50043f4', 'v5-w7-noworld': 'cadb9d3458a7eb52' });
+
 test('state v6: the version, migrations[4] and the spans', () => {
   assert.equal(S.STATE_VERSION, 6);
   assert.equal(migrations.length, 5);
@@ -119,12 +122,14 @@ for (const name of NAMES) {
     assert.equal(JSON.stringify(migrate(structuredClone(before), 5)), JSON.stringify(out));
   });
 
-  test(`${name}: loads at v6 and hashes as the v0.5.0 save did`, async () => {
+  test(`${name}: loads at v6 and hashes as the v0.5.0 save did (v0.6.2: plus the Hearth conversion on load)`, async () => {
     const meta = metaOf(name);
     const s = await loadBlob(bytesOf(name));
     assert.equal(s.v, 6);
     assert.deepEqual(checkState(s), []);
-    assert.equal(stateHash(s), meta.hashAtSave, 'the hash writes v6 keys in their v5 form');
+    // v0.6.2: every load turns the old Hearth into a Great fire and sets the hold centre (colony/centre.js migrateHearth),
+    // so the loaded hash is pinned per fixture (was meta.hashAtSave)
+    assert.equal(stateHash(s), HEARTH_LOAD[name] || meta.hashAtSave, 'the hash writes v6 keys in their v5 form');
     const rel = JSON.parse(entitiesJSON(s)).rel;
     assert.ok(Object.keys(s.rel).every((k) => +k % S.PAIR_SPAN < 1024 && +k >= 0), 's.rel is in v6 form');
     assert.equal(Object.keys(rel).length, Object.keys(s.rel).length);

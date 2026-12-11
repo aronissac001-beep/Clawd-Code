@@ -77,7 +77,7 @@ const SETUP = async () => {
   const sh = window.__ecUI && window.__ecUI.shell; if (sh && sh.setSpeed) sh.setSpeed(0);
   const Ap = await import('/js/game/core/apply.js'), Con = await import('/js/game/work/construct.js');
   const Grid = await import('/js/game/core/grid.js'), M = await import('/js/game/world/mechanisms.js');
-  const hb = s.bld[s.colony.hearth.id], z = hb.z | 0;
+  const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), z = hb.z | 0;
   const free = (x0, y0, w, hgt) => {
     for (let y = y0 - 1; y <= y0 + hgt; y++) for (let x = x0 - 1; x <= x0 + w; x++) {
       if (x < 0 || y < 0 || x >= Grid.W || y >= Grid.H) return false;

@@ -83,7 +83,7 @@ test('a -20 thought moves mood 75% of the way within 30 game minutes', () => {
   resetBus(); installPeople({ mood: true });
   const s = world();
   const c = newColonist(1, { mood: 50 * FIX }); s.col.push(c);
-  c.thoughts.push(['hearth_cold', -1, 1]);              // -15 condition thought (the sample data's largest)
+  c.thoughts.push(['terror', -1, 1]);                   // -18 condition thought (v0.6.2: hearth_cold is gone)
   const target = mood.moodTarget(s, c);
   step(s, 300);                                          // 30 game minutes
   const moved = (50 * FIX - c.mood) / (50 * FIX - target);

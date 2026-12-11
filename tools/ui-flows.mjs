@@ -130,7 +130,7 @@ async function runViewport(vp) {
     // open, explored, buildable ground near the Hearth: a 12 x 6 area, else two smaller ones
     const findOpen = (w, h, avoid) => ev(async ([w, h, avoid]) => {
       const { isTreeCode } = await import('./js/game/world/defs.js');
-      const s = window.__ec.state, W = s.w, hb = s.bld[s.colony.hearth.id];
+      const s = window.__ec.state, W = s.w, hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]);
       const open = (x, y) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) { if (xx < 1 || yy < 1 || xx >= W - 1 || yy >= s.h - 1) return false; if (avoid && xx >= avoid.x - 1 && xx <= avoid.x + avoid.w && yy >= avoid.y - 1 && yy <= avoid.y + avoid.h) return false; const i = yy * W + xx; if (s.rt.occ[i] >= 0 || s.rt.itemAt[i] >= 0 || isTreeCode(s.L.plant[i]) || ![1, 2, 3, 5].includes(s.L.terrain[i]) || s.L.zone[i] || !((s.L.fog[i >> 3] >> (i & 7)) & 1)) return false; } return true; };
       for (let r = 3; r < 60; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = hb.x + dx, y = hb.y + dy; if (open(x, y)) return { x, y, w, h }; }
       return null;
@@ -218,7 +218,7 @@ async function runViewport(vp) {
     }
     // ---- (2) Carve hall 9 x 9: mine designations and a pillar plan
     const rock = await ev(() => {
-      const s = window.__ec.state, W = s.w, hb = s.bld[s.colony.hearth.id];
+      const s = window.__ec.state, W = s.w, hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]);
       const all = (x, y, n) => { for (let yy = y; yy < y + n; yy++) for (let xx = x; xx < x + n; xx++) if (s.L.terrain[yy * W + xx] !== 9) return false; return true; };
       let best = null, bd = Infinity;
       for (let y = 2; y < s.h - 12; y++) for (let x = 2; x < W - 12; x++) { if (!all(x, y, 9)) continue; const d = (x - hb.x) ** 2 + (y - hb.y) ** 2; if (d < bd) { bd = d; best = { x, y }; } }

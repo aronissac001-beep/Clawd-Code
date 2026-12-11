@@ -363,7 +363,7 @@ if (scenes.includes('sizes')) {   // C2.0 (EMBERCROWN-CITY.md 3.1, 3.3, 11): war
   // a founded hold grown to `pop` people (generated colonists at the Hearth, 12 meals each), then one game hour run
   const populated = (w, pop, seed) => {
     const s = foundColony({ seed: `BENCH-SIZES:${w}:${seed}`, name: 'Bench Hold', w, d: D });
-    const hb = s.bld[s.colony.hearth.id], zs = FORTRESS_ZS, spots = [];
+    const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), zs = FORTRESS_ZS, spots = [];
     for (let rr = 2; spots.length < 60 && rr < 16; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
       const x = hb.x + dx, y = hb.y + dy; if (!G.inB(x, y)) continue;

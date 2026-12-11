@@ -90,14 +90,17 @@ export const PARTS2 = {
   kiln(p, o) {
     const W = o.W, Hh = o.H, k = k_(o), r = k === 'charkiln' ? RAMP.earth : k === 'blastfurnace' ? RAMP.iron : RAMP.red;
     const top = k === 'blastfurnace' ? -14 : -8, cx = W >> 1;
+    // the dome's half width at row y (the shade, bands and bricks stay inside it: no specks past the silhouette)
+    const half = (y) => Math.round((W / 2 - 2) * Math.min(1, 0.45 + ((y - top) / (Hh - 1 - top)) * 0.9));
     for (let y = top; y < Hh - 1; y++) {
-      const t = (y - top) / (Hh - 1 - top), hw = Math.round((W / 2 - 2) * Math.min(1, 0.45 + t * 0.9));
+      const hw = half(y);
       p.hl(cx - hw, y, hw * 2, dith(cx, y, 8) && y < top + 3 ? r[2] : r[1]);
+      // the shaded right half, dithered within the body (the old rect ran past the narrow top)
+      for (let x = cx; x < cx + hw - 1; x++) if (y >= top + 2 && y < Hh - 2 && dith(x + p.ox, y + p.oy, 5)) p.px(x, y, r[0]);
       p.px(cx - hw, y, r[2]); p.px(cx + hw - 1, y, r[0]);
     }
-    p.dither(cx, top + 2, (W >> 1) - 3, Hh - top - 4, r[0], 5);
-    if (k === 'blastfurnace') for (let y = top + 4; y < Hh - 4; y += 6) p.hl(cx - (W >> 1) + 3, y, W - 6, P.slate1);
-    if (k === 'kiln' || k === 'blastfurnace') for (let y = top + 3; y < Hh - 2; y += 3) for (let x = cx - 6; x < cx + 6; x += 4) p.px(x + ((y >> 1) & 2), y, r[0]);
+    if (k === 'blastfurnace') for (let y = top + 4; y < Hh - 4; y += 6) { const hw = half(y); p.hl(cx - hw + 1, y, hw * 2 - 2, P.slate1); }
+    if (k === 'kiln' || k === 'blastfurnace') for (let y = top + 3; y < Hh - 2; y += 3) { const hw = half(y); for (let x = cx - 6; x < cx + 6; x += 4) { const xx = x + ((y >> 1) & 2); if (xx > cx - hw && xx < cx + hw - 1) p.px(xx, y, r[0]); } }
     // the mouth and its glow
     p.rect(cx - 4, Hh - 9, 8, 6, P.ink); p.rect(cx - 3, Hh - 7, 6, 4, P.ember1); p.hl(cx - 2, Hh - 5, 4, P.orange); p.px(cx, Hh - 6, P.gold);
     p.rect(cx - 2, top - 3, 4, 3, r[0]); smoke(p, cx, top - 5);
@@ -396,8 +399,17 @@ export const PARTS2 = {
   },
   // Marks on a wall block by key: palisade stakes, the reinforced wall's iron bands, an arrow slit, a window pane.
   wallmark(p, o) {
-    const k = k_(o), cy = -8, fy = 8;
-    if (k === 'palisade') { for (let x = 1; x < 16; x += 4) { p.rect(x, cy - 3, 3, 3, RAMP.wood[2]); p.px(x + 1, cy - 4, RAMP.wood[3]); } return; }
+    const k = k_(o), cy = -8, fy = 8, m = o.mask | 0;
+    // stakes along the top end only (in a north-south run they poked into the cap of the piece above)
+    if (k === 'palisade') { if (!(m & 1)) for (let x = 1; x < 16; x += 4) { p.rect(x, cy - 3, 3, 3, RAMP.wood[2]); p.px(x + 1, cy - 4, RAMP.wood[3]); } return; }
+    // a piece with a wall to the south has no face (wallblock): the mark goes on the cap, seen from above. On the
+    // face rows it floated loose under the cap, or hid behind the next piece (a window in a north-south run vanished)
+    if (m & 4) {
+      if (k === 'rwall') { p.hl(0, cy + 3, 16, P.slate1); p.hl(0, cy + 11, 16, P.slate1); p.px(3, cy + 3, P.slate3); p.px(12, cy + 11, P.slate3); }
+      else if (k === 'embrasure') { p.rect(2, cy + 7, 12, 2, P.ink); p.rect(7, cy + 5, 2, 6, P.ink); }
+      else if (k === 'window') { p.rect(6, cy + 2, 4, 12, P.night); p.rect(7, cy + 3, 2, 10, P.shallow); p.hl(7, cy + 8, 2, P.slate1); p.px(7, cy + 3, P.mist); }
+      return;
+    }
     if (k === 'rwall') { p.hl(0, fy + 1, 16, P.slate1); p.hl(0, fy + 5, 16, P.slate1); p.px(3, fy + 1, P.slate3); p.px(12, fy + 5, P.slate3); return; }
     if (k === 'embrasure') { p.rect(7, fy, 2, 7, P.ink); p.hl(6, fy + 2, 4, P.ink); return; }
     if (k === 'window') { p.rect(4, fy, 8, 6, P.night); p.rect(5, fy + 1, 6, 4, P.shallow); p.vl(8, fy + 1, 4, P.slate1); p.px(5, fy + 1, P.mist); }

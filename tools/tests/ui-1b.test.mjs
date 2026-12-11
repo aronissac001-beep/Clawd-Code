@@ -1,5 +1,5 @@
 // Stage 1b UI logic (owner I; doc 9.4, 10.6, 10.10, 10.9): the threat chip view and the stage watcher,
-// the alert rules (starving, idle, raid, Hearth fuel) with snoozes, Next steps from G's advice rules,
+// the alert rules (starving, idle, raid; v0.6.2: no Hearth fuel) with snoozes, Next steps from G's advice rules,
 // and the A2HS rule. Headless: these read state only (localStorage is absent in Node: the per-colony
 // UI memory then lasts for the process, as in a private tab).
 import { test } from 'node:test';
@@ -33,24 +33,20 @@ test('threat chip: none until the threat is sighted (C1.7, owner decision: no om
   assert.equal(chipView(s).text, 'here');
 });
 
-test('alerts: Hearth fuel under a day, starving, raid on the map, idle after a game hour; snooze hides one for a day; no state change', () => {
+test('alerts: starving, raid on the map, idle after a game hour (v0.6.2: no Hearth fuel alert); snooze hides one for a day; no state change', () => {
   installSim({ stage: '1b', reset: true });
   const s = foundColony({ seed: 'UI1B-2', name: 'Alert Hold' });
   const tr = alertTracker(s);
   // the 1b rules stay, in this order, among the Stage 2 list (10.6)
-  assert.deepEqual(ALERT_RULES.map((r) => r.id).filter((id) => ['raid', 'starving', 'hearth', 'idle'].includes(id)), ['raid', 'starving', 'idle', 'hearth']);
+  assert.deepEqual(ALERT_RULES.map((r) => r.id).filter((id) => ['raid', 'starving', 'idle'].includes(id)), ['raid', 'starving', 'idle']);
   const h0 = stateHash(s);
   assert.deepEqual(tr.update().map((a) => a.id), [], 'a fresh colony has no alert');
   assert.equal(stateHash(s), h0, 'alerts never write state');
-  s.colony.hearth.fuel = 5 * TICKS_PER_HOUR;
   s.col[0].need[0] = 0;
   const ids = tr.update().map((a) => a.id);
-  assert.ok(ids.includes('hearth') && ids.includes('starving'), ids.join(','));
-  const hearth = tr.list().find((a) => a.id === 'hearth');
-  assert.equal(hearth.text, 'Hearth fuel: 5 h left');
-  assert.deepEqual(hearth.target, { building: s.colony.hearth.id });
-  tr.snooze('hearth');
-  assert.ok(!tr.update().some((a) => a.id === 'hearth'), 'snoozed for a day');
+  assert.ok(ids.includes('starving') && !ids.includes('hearth'), ids.join(','));
+  tr.snooze('starving');
+  assert.ok(!tr.update().some((a) => a.id === 'starving'), 'snoozed for a day');
   // idle: a colonist with no job for a game hour (the tracker times it on the UI side)
   const idleRule = ALERT_RULES.find((x) => x.id === 'idle');
   const c0 = s.col[1];

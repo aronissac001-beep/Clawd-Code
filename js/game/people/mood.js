@@ -124,8 +124,7 @@ function setCondition(s, col, id, on) {
 /**
  * Condition thoughts (durationH 0) follow the state (Stage 1b): per active need the thought of the
  * lowest threshold that holds (Hungry < 25, Ravenous < 10, Starving at 0; Tired, Exhausted; Uneasy,
- * Dread, Terror); the Hearth burning or cold (while the colony has a Hearth and fuel rules are on:
- * a Hearth without fuel rules always burns); in pain (untended damage >= NEEDS.painThought).
+ * Dread, Terror); in pain (untended damage >= NEEDS.painThought). (v0.6.2: no Hearth burning or cold.)
  */
 export function refreshConditions(s, col) {
   for (const id of activeNeeds()) {
@@ -142,13 +141,6 @@ export function refreshConditions(s, col) {
     let pick = null, lo = Infinity;
     for (const r of d.thoughts) if (v < r.below * FIX && r.below < lo) { lo = r.below; pick = r.thought; }
     for (const r of d.thoughts) setCondition(s, col, r.thought, r.thought === pick);
-  }
-  const h = s.colony && s.colony.hearth;
-  const hb = h && h.id !== null && h.id !== undefined ? bldById(s, h.id) : null;
-  if (hb && def('thought', 'hearth_lit')) {
-    const lit = !fuelEnabled() || isBurning(s, hb);
-    setCondition(s, col, 'hearth_lit', lit);
-    setCondition(s, col, 'hearth_cold', !lit);
   }
   if (def('thought', 'in_pain')) setCondition(s, col, 'in_pain', pain(col) >= (bal('needs').painThought || 15));
   // Z2 (2.6): Sweltering and Heatstroke from the temperature where they stand

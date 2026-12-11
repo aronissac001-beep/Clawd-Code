@@ -18,6 +18,7 @@ import { plantCode } from '../../js/game/world/defs.js';
 import { isClaimed, claimRebuild, claimMap } from '../../js/game/world/claims.js';
 import { roomOf, roomById, roomTiles } from '../../js/game/world/rooms.js';
 import { followPath, findPath, GOAL, installMovement, pathMover } from '../../js/game/systems/pathing.js';
+import { centrePlaza, setHoldCentre } from '../../js/game/colony/centre.js';
 
 const fresh = () => { resetBus(); installWorld(); };
 const B_KEYS = ['occ', 'walkCost', 'support', 'depth', 'region', 'regionH', 'regionGraph', 'light', 'lit', 'room', 'rooms'];
@@ -64,12 +65,13 @@ test('mapgen is deterministic and the massif guarantee holds per side', () => {
   }
 });
 
-test('a fresh world: Hearth done and lit, explored start, rock roofed by depth, every cache exact', () => {
+test('a fresh world: a hold centre (no Hearth), explored start, rock roofed by depth, every cache exact', () => {
   fresh();
   const s = createColony(11);
   const info = generateWorld(s);
-  const h = s.bld[s.colony.hearth.id];
-  assert.equal(h.def, 'hearth'); assert.equal(h.st, 'done');
+  const h = centrePlaza(s);
+  assert.deepEqual([h.x + 1, h.y + 1], [info.hearth.cx, info.hearth.cy], 'the centre is the founding site middle');
+  assert.equal(s.bld.some((b) => b && b.def === 'hearth'), false);
   const c = idx(info.hearth.cx, info.hearth.cy);
   assert.equal(getBit(s.L.fog, c), 1);
   assert.ok(isClaimed(s, c));
@@ -80,7 +82,6 @@ test('a fresh world: Hearth done and lit, explored start, rock roofed by depth, 
   }
   tick(s);
   assert.deepEqual(verifyCaches(s, B_KEYS), []);
-  assert.ok(lightAt(s, c + 3 * W) >= 2, 'the Hearth lights its ground');
 });
 
 // ---- regions at the end of the tick ------------------------------------------------------------------
@@ -232,13 +233,12 @@ test('trees grow deterministically, round-robin by cluster, and fell into wood',
 });
 
 // ---- claims ------------------------------------------------------------------------------------------
-test('claims: the Hearth claims radius 14; tunnels connected to claimed land are claimed', () => {
+test('claims: the hold centre claims radius 14; tunnels connected to claimed land are claimed', () => {
   fresh();
   const s = createColony('CLAIM', { w: 64 });
   for (let y = 0; y < 64; y++) for (let x = 40; x < 64; x++) s.L.terrain[idx(x, y)] = TER.ROCK;
   roofRockByDepth(s);
-  s.bld.push(newBuilding(0, 'hearth', 25, 30, 0, null, { st: 'done' }));
-  s.colony.hearth.id = 0;
+  setHoldCentre(s, 26, 31, 0);   // v0.6.2: the centre claims (was the Hearth at 25, 30)
   initRuntime(s);
   const c = idx(26, 31);
   assert.ok(isClaimed(s, c));

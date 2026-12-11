@@ -6,9 +6,9 @@
 // the time instead of killed (raiders.downFoe): it lies where it fell, out of its raid. When the raid
 // ends each captive becomes a letter with a backstory card (a deserter, a conscript, or 15% of the
 // time a spy) and three answers:
-//   Recruit  they join the hold (F's generateColonist, at the Hearth); a spy joins too, but the letter
+//   Recruit  they join the hold (F's generateColonist, at the hold centre); a spy joins too, but the letter
 //            said what they are (a spy steals and slips away in Stage 3)
-//   Ransom   coins from the Ashfang (30-80) at the Hearth
+//   Ransom   coins from the Ashfang (30-80) at the hold centre
 //   Release  goodwill with the Hearthwatch +3 (K's factions)
 // The default (no answer in 24 h) is Release. The downed foe leaves the map when the letter goes out.
 
@@ -21,10 +21,11 @@ import { didDeed } from '../people/coldeeds.js';
 import { spawn as spawnItem } from '../work/items.js';
 import { sendLetter, textOf, onChoice } from './letters.js';
 import { def } from './defs.js';
+import { holdCentreBelow } from '../colony/centre.js';
 
 export const STORIES = Object.freeze(['deserter', 'conscript', 'spy']);
 const foeById = (s, id) => s.foes.find((f) => f.id === id) || null;
-const hearthSpot = (s) => { const hb = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null; return hb ? [hb.x + 1, hb.y + 3] : [W >> 1, W >> 1]; };
+const hearthSpot = (s) => holdCentreBelow(s);   // v0.6.2: below the hold centre (was below the Hearth)
 
 /** Turn a raid's downed captives into letters and take them off the map. Returns the letters. */
 export function captivesOf(s, raid, live) {

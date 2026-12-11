@@ -515,7 +515,7 @@ export function emberJob(s, col) {
   const b = em.bench !== null ? bldById(s, em.bench) : null;
   const st = b ? standSpot(s, col, footprint(s, b)) : null;
   if (em.met < 0) {
-    // waiting for the materials: they stand by their bench (or the Hearth) and will not work
+    // waiting for the materials: they stand by their bench (or the hold centre) and will not work
     if (st && st.i >= 0) return makeJob('ember', -1, [T.goto(st.i), T.wait(TICKS_PER_HOUR)], { need: true });
     return null;
   }

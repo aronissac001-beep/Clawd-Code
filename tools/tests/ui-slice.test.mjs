@@ -14,6 +14,7 @@ import { roomAt, pastePlan, pasteCommand, pasteAnchor, templateSize } from '../.
 import { linePath, rectPath, MAX_LINE } from '../../js/game/tools/line.js';
 import { ghost, placeShape, anchorFor, nextRot, matChoices, costText } from '../../js/game/tools/place.js';
 import { strokeCommand, RECT_TOOLS } from '../../js/game/tools/rect.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 function colony(seed = 'UI-SLICE') {
   installSim({ stage: '1a' });
@@ -21,7 +22,7 @@ function colony(seed = 'UI-SLICE') {
 }
 /** An open w x h area (all buildable, no buildings) near the Hearth: its top-left tile, or null. */
 function openSpot(s, w, h) {
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   for (let r = 4; r < 60; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const x = hb.x + dx, y = hb.y + dy;
     if (!inB(x, y) || !inB(x + w - 1, y + h - 1)) continue;

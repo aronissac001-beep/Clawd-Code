@@ -34,6 +34,7 @@ import { cityRec } from '../city/citytype.js';
 import { foundingPeople } from '../city/circles.js';
 import { spawn } from '../work/items.js';
 import { sendLetter, fillText } from '../threat/letters.js';
+import { holdCentre } from './centre.js';
 
 export const PACTS_V = 1;
 /** Tribute (7.1): coins a season, base + perTier x the payer's tier (the hold's tier when the hold pays); the demand's
@@ -242,9 +243,8 @@ export function vassalLoyalty(s, civ, d) {
 }
 function payIn(s, n) {
   if (treasuryOf(s)) return treasuryIn(s, 'tribute', n);
-  const h = s.colony.hearth && s.bld.find((b) => b && b.id === s.colony.hearth.id);
-  if (!h) return 0;
-  spawn(s, 'coins', null, 0, n, h.x, h.y);
+  const [hx, hy, hz] = holdCentre(s);
+  spawn(s, 'coins', null, 0, n, hx - 1, hy - 1, (s.d || 1) > 1 ? { z: hz } : {});
   return n;
 }
 

@@ -29,6 +29,7 @@ import * as DR from '../../js/game/people/drink.js';
 import { KEG_GIVER, kegJob, TAVERN_GIVERS } from '../../js/game/work/givers/tavern.js';
 import { makeJob } from '../../js/game/work/jobs.js';
 import { hourOf } from '../../js/game/core/time.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const REG = buildRegistry(ENTRIES);
 function colony(seed = 'T2-tavern') {
@@ -40,7 +41,7 @@ function colony(seed = 'T2-tavern') {
   s.rt.res = rebuildFromJobs(s);
   return s;
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 /** A walled room (size x size) with furniture [[fx, fy, def, q]]; returns its tiles and walls. */
 function room(s, furn, dx, dy, size = 7) {
   const hb = hearth(s), z = hb.z | 0;

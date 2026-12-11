@@ -26,6 +26,7 @@
 import { LAYERS, setMapSize } from '../core/grid.js';
 import { STATE_VERSION, COLLECTIONS, fromRow, colonyToPlain, colonyFromPlain, storyToPlain, storyFromPlain } from '../core/schema.js';
 import { initRuntime, raidLive, migrate } from '../core/state.js';
+import { migrateHearth } from '../colony/centre.js';
 import {
   framePayload, unframePayload, encodeBlob, encodeBlobSync, decodeBlob, decodeBlobSync, COMP, fromBase64,
   blobKind, decodeAny, decodeAnySync, framePayload3, unframePayload3, LAYERS3, PRISTINE_LAYERS, layerLen3, chunkGeom, xorEncode, xorApply, ENC, FLAG_PRISTINE,
@@ -267,6 +268,7 @@ function build(ent, layers, runtime, fmt) {
 }
 function finish(s) {
   const rt = s._rt; delete s._rt;
+  migrateHearth(s);   // v0.6.2: an old hold's Hearth becomes an ordinary Great fire and its middle the hold centre
   initRuntime(s);
   for (const k of Object.keys(rt)) s.rt[k] = rt[k];
   return s;

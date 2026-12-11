@@ -15,6 +15,7 @@ import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../js/game/core/time.js';
 import * as aspawn from '../../js/game/animals/spawn.js';
 import * as pens from '../../js/game/animals/pens.js';
 import * as manhunter from '../../js/game/animals/manhunter.js';
+import { setHoldCentre } from '../../js/game/colony/centre.js';
 
 const Z = 4;
 function hold(seed) {
@@ -25,8 +26,8 @@ function hold(seed) {
   s.L.fog.fill(255);
   s.tick = 8 * TICKS_PER_HOUR;
   initRuntime(s);
-  const hb = addBuilding(s, 'hearth', 4, 4, 0, null, { st: 'done', z: Z });
-  s.colony.hearth = { id: hb.id, lvl: 1, fuel: 5000 };
+  const hb = addBuilding(s, 'hearth', 4, 4, 0, null, { st: 'done', z: Z, fuel: 5000 });   // a Great fire
+  setHoldCentre(s, 5, 5, Z);   // v0.6.2: the hold centre (was the Hearth's middle)
   aspawn.herdRec(s).seeded = 1;   // no wild arrivals
   initRuntime(s);
   const c = newColonist(s.next.col++, { name: 'Drover', x: ctrW(8), y: ctrW(8), z: Z });

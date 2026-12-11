@@ -7,6 +7,7 @@ globalThis.location = globalThis.location || { search: '?citytype=1' };   // the
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 const { installSim, foundColony } = await import('../../js/game/core/setup.js');
 const { stateHash, runSubMigrations } = await import('../../js/game/core/state.js');
 const { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_SEASON } = await import('../../js/game/core/time.js');
@@ -22,14 +23,14 @@ CT.installCityType();
 const SEASON = DAYS_PER_SEASON * TICKS_PER_DAY;
 function hold(pop, seed) {
   const s = foundColony({ seed: `CITYTYPE:${seed}`, name: 'Type Hold', w: 64, d: 20 });
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   while (s.col.filter((c) => !c.hp.dead).length < pop) { const c = P.generateColonist(s); P.spawnColonist(s, c, hb.x, hb.y); c.z = hb.z; }
   for (const c of s.col) c.age = 30;
   return s;
 }
 /** Shape hold s by a script: built [id, n, z?], peoples {anc: share of 20}, circles {key: [fam, pw]}, laws, renown, place. */
 function script(s, sc) {
-  const L = s.col.filter((c) => !c.hp.dead).sort((a, b) => a.id - b.id), hb = s.bld[s.colony.hearth.id];
+  const L = s.col.filter((c) => !c.hp.dead).sort((a, b) => a.id - b.id), hb = centrePlaza(s);
   let k = 0;
   for (const [anc, n] of Object.entries(sc.peoples)) for (let j = 0; j < n && k < L.length; j++) L[k++].anc = anc;
   let id = s.bld.length;

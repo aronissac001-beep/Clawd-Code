@@ -1,6 +1,6 @@
 # Embercrown: The Hold - how to play
 
-*The Hollow took the old kingdom's light. You lead a handful of named survivors to a vale under a mountain, kindle a Hearth, and dig: down through soil and stone, level by level, into caverns no one has seen. Your people grow by what they do, remember what they saw, quarrel, mourn, make masterworks in strange fevers and bury their dead. Nothing resets. There is no win: only the hold, its years, and the stories it leaves in the Annals.*
+*The Hollow took the old kingdom's light. You lead a handful of named survivors to a vale under a mountain, make camp, and dig: down through soil and stone, level by level, into caverns no one has seen. Your people grow by what they do, remember what they saw, quarrel, mourn, make masterworks in strange fevers and bury their dead. Nothing resets. There is no win: only the hold, its years, and the stories it leaves in the Annals.*
 
 A colony builder for iPhone Safari (it also plays in any modern browser). This page is for players. The design of record is [EMBERCROWN-COLONY.md](EMBERCROWN-COLONY.md) as amended by [EMBERCROWN-FORTRESS.md](EMBERCROWN-FORTRESS.md).
 
@@ -11,7 +11,7 @@ A colony builder for iPhone Safari (it also plays in any modern browser). This p
   - **the storyteller**: *The Steady Flame* (a major threat every 5 to 7 days, with long warnings; the default), *The Wandering Ember* (2 to 11 days apart, never two within 2 days) or *The Long Night* (for veterans: harder, more often, shorter warnings);
   - **the difficulty**: *Hearthkeeper* (gentle raids, kind weather), *Warden* (lighter threats), *Steadfast* (the hold as designed) or *Hard* (heavier raids);
   - the hold's name and its map.
-- A first-hold guide walks you through the first steps (chop trees, a stockpile, carve into the mountain, a bedroom, then a stair down 2 levels, switching levels and a store by the stairs, a campfire, needs, a grow zone, braziers, and holding by the Hearth on the first night). Fold it away any time.
+- A first-hold guide walks you through the first steps (chop trees, a stockpile, carve into the mountain, a bedroom, then a stair down 2 levels, switching levels and a store by the stairs, a campfire, needs, a grow zone, braziers, and holding a line by the camp on the first night). Fold it away any time.
 
 ## Controls (touch)
 
@@ -23,12 +23,12 @@ A colony builder for iPhone Safari (it also plays in any modern browser). This p
 
 ## The hold
 
-- **The Hearth** is the heart of the hold. Keep it fed with fuel; it lights and warms the ground around it and shoots at the Hollow at night.
+- **Your camp** starts with no fire and no field: you choose what to build first. Campfires, braziers, fireplaces and a big **Great fire** give light and warmth while you keep them fed with wood. The band carries some provisions and gathers wild berries and herbs while the stores run low, so paint a **grow zone** (Zones > Grow) early: nothing is planted for you.
 - **Dig** into the mountain and down into the ground for stone, coal, ore and gems (see *Levels and digging down*). Rock overhead needs support: leave pillars or build props, or a ceiling can fall into the level below.
 - **Build** walls, doors, beds, workshops and rooms. Rooms are judged by size, beauty and cleanliness, and a fine room lifts the mood of those who use it.
 - **Work** is given by roles and priorities (Colony > Work). Bills on a workshop say what to make and how many.
-- **Research** opens new structures and recipes (Colony > Research). The hold grows in rank (Camp, Hamlet, Village and beyond) as its wealth and people grow; each rank changes who comes to the hold.
-- **Threats** come on their own: Hollow hordes at night, reavers, thieves, beasts, deep breaches from the rock. A major threat is always warned of ahead: the chip at the top counts down, and a red marker on the map edge shows where it comes from. Draft your people (tap a portrait, then Draft) and tap the ground to hold a line by the Hearth.
+- **Research** opens new structures and recipes (Colony > Research). The hold grows in rank (Camp, Hamlet, Village and beyond) as its wealth, people and buildings grow (Hamlet and Village need a forge, Hold a blast furnace, the top ranks Crown-era learning); each rank changes who comes to the hold.
+- **Threats** come from the world around you: reavers, thieves, beasts, deep breaches from the rock. A major threat is always warned of ahead: the chip at the top counts down, and a red marker on the map edge shows where it comes from. Draft your people (tap a portrait, then Draft) and tap the ground to hold a line by your camp.
 
 ## Levels and digging down
 
@@ -123,9 +123,9 @@ Cave loam grows **glowcaps**, **greyshank** (fungus timber), **mere-reed** and l
 
 ## A hold can fall, and the fall stands
 
-There is no win and no game over screen to retry from. A colony goes on as long as someone lives to tend the Hearth.
+There is no win and no game over screen to retry from. A colony goes on as long as someone lives to hold it.
 
-- If no colonist is **free and able** for 24 game hours (everyone dead, downed with no one to carry them to a bed, or lost to a break), the hold **falls**. *The Hearth goes cold* shows how long it lasted, its deeds, the dead and how they died, and the last pages of its story.
+- If no colonist is **free and able** for 24 game hours (everyone dead, downed with no one to carry them to a bed, or lost to a break), the hold **falls**. *The hold has fallen* shows how long it lasted, its deeds, the dead and how they died, and the last pages of its story.
 - A fallen hold is a **Ruin**. Its card on the title screen is marked **Fallen**, with **Annals**, **View the ruin** (the map as it was, to look at but not change), **Export** (the save and the Annals as text) and **Delete**. There is no Continue.
 - A new colony is always a new map. Nothing carries over.
 
@@ -143,7 +143,16 @@ The hold's own customs are set in the game, not here: **Colony > Hold > Customs*
 
 Text size (100%, 115% or 130%), reduce motion, colour-blind safe overlays, pauses (when a raid is near, on letters, when someone is down), an advanced work grid, two-finger tap to pause, battery saver, a left-handed layout, the back-up prompt, sound, music and volume.
 
-## What changed in this release (water and quiet, Z4a)
+## What changed in this release (no Hearth, v0.6.2)
+
+- **The Hearth is gone.** A new hold starts as a camp with no fire and no field: warmth and light come from the fires
+  you build (a Great fire, campfires, fireplaces, braziers), and each burns wood you haul to it. An old hold's Hearth
+  burns on as an ordinary Great fire, with the fuel it had.
+- **No starter field.** The band brings provisions for about 40 days and forages; paint your own grow zone early.
+- **Ranks ask for buildings and learning** instead of Hearth levels: Hamlet and Village a forge, Hold a blast furnace.
+- **The fall is unchanged:** the hold falls only if everyone is lost (no one free and able for 24 game hours).
+
+## Earlier (water and quiet, Z4a)
 
 - **Hand pump.** Research Waterworks, build a pump over water and face it the way to fill. Haulers work it, a
   water wheel within 6 tiles on its level drives it, and a linked lever set to Locked stops it.

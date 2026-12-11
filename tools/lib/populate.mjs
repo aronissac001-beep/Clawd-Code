@@ -8,7 +8,7 @@ export async function populatedHold({ w = 128, pop = 200, seed = 'BENCH-POP200',
   const [{ foundColony, FORTRESS_ZS }, G, P] = await Promise.all([
     import(new URL('core/setup.js', base)), import(new URL('core/grid.js', base)), import(new URL('people/colonists.js', base))]);
   const s = foundColony({ seed: `${seed}:${w}`, name: 'Bench Hold', w, d: 20, ...(difficulty ? { difficulty } : {}) });
-  const zs = FORTRESS_ZS, hb = s.bld[s.colony.hearth.id], spots = [];
+  const zs = FORTRESS_ZS, hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), spots = [];
   for (let rr = 2; spots.length < 80 && rr < 18; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
     const x = hb.x + dx, y = hb.y + dy; if (!G.inB(x, y)) continue;

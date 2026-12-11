@@ -171,7 +171,7 @@ for (const [vi, vp] of vps.entries()) {
       }
       const cx = best % W, cy = (best / W) | 0;
       for (let y = cy - 16; y <= cy + 16; y++) for (let x = cx - 16; x <= cx + 16; x++) if (x >= 0 && y >= 0 && x < W && y < W) { TR.setKnown(s, zc * PLANE + y * W + x, true); TR.setExplored(s, zc * PLANE + y * W + x, true); }
-      const hb = s.bld[s.colony.hearth.id];
+      const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]);
       window.__fort = { zS, zc, cave: [cx, cy], open: bn, hb: [hb.x, hb.y] };
       return { s, at: { z: zS, x: hb.x, y: hb.y + 3 } };
     }, scenes: [

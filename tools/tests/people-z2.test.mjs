@@ -28,6 +28,7 @@ import { mood, social, perks } from '../../js/game/people/index.js';
 import { setKind, addOpinion } from '../../js/game/people/social.js';
 import { kill } from '../../js/game/people/health.js';
 import { peopleRec } from '../../js/game/people/peoplerec.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const sk = (id) => SKILL_IDS.indexOf(id);
 function colony(seed = 'F-Z2') {
@@ -40,7 +41,7 @@ function colony(seed = 'F-Z2') {
   return s;
 }
 const stopAll = (s) => { for (const c of s.col) { c.custom = true; c.prio = new Uint8Array(WORK_IDS.length); c.job = null; } s.rt.res = rebuildFromJobs(s); };
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function built(s, defId, dx = 4, dy = 4, mat = null) {
   const hb = hearth(s), d = CONTENT.get('structure', defId);
   const at = findSite(s, hb.x + dx, hb.y + dy, d.size[0], d.size[1], 1);

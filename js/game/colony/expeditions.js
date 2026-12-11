@@ -36,6 +36,7 @@ import { canSoldier } from '../people/family.js';
 import { level, SK, MAX_LVL } from '../people/skills.js';
 import { spawn as spawnItem } from '../work/items.js';
 import { pickEngines } from '../defence/engines.js';
+import { holdCentreBelow } from './centre.js';
 
 const D1 = TICKS_PER_DAY;
 const ROWS = DATA.expedition;
@@ -261,7 +262,7 @@ function placeName(s, R, e) {
   if (e.beast >= 0 && R && R.tables.beasts[e.beast]) return R.tables.beasts[e.beast].name || 'the wilds';
   return 'a far place';
 }
-function hearthTile(s) { const h = s.colony.hearth, hb = h && h.id !== null ? s.bld.find((b) => b && b.id === h.id) : null; return hb ? [hb.x + 1, hb.y + 3, hb.z | 0] : [s.w >> 1, s.h >> 1, 0]; }
+function hearthTile(s) { return holdCentreBelow(s); }   // v0.6.2: below the hold centre
 
 /** The squad is back: band, losses, gains, a letter. Returns the result. */
 function resolve(s, rec, e) {

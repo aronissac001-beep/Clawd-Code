@@ -1,7 +1,7 @@
 // Stage 1b acceptance for workstreams H and K (doc 14.7): the Steady Flame's first horde and its
 // three warnings (Omen, Sighted, Imminent) with the chip, edge and route-preview data; foes on the
 // map (flow field with wall smash costs, closing in, breaking walls); drafting with Move, Attack and
-// Hold through the engage step; the Hearth's night shot and the brazier lit-tile bonus; the dawn
+// Hold through the engage step; (v0.6.2: no Hearth night shot) the brazier lit-tile bonus; the dawn
 // retreat; saves mid-raid (Sighted, melee, retreat) continue identically (determinism b). K: tier
 // Camp; the Dawn Ledger counters roll at 06:00 and survive a save.
 import { test } from 'node:test';
@@ -20,13 +20,14 @@ import { drain } from '../../js/game/core/events.js';
 import { storyteller, raiders, raidplan, flow, warnings, fight, horde } from '../../js/game/threat/index.js';
 import { ledger, tiers } from '../../js/game/colony/index.js';
 import { CONTENT } from '../../js/data/index.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const H1 = TICKS_PER_HOUR;
 function colony(seed = 'HK-1B') {
   installSim({ stage: '1b', reset: true, checks: true });
   return foundColony({ seed, name: 'HK Hold' });
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 const at = (day, hour) => (day - 1) * TICKS_PER_DAY + hour * H1;
 const stepTo = (s, t) => { if (t > s.tick) step(s, t - s.tick); };
 /** A done structure of def near the Hearth (offset dx, dy). */
@@ -81,32 +82,20 @@ test('Steady Flame: first omen day 2 18:00, Sighted 17:00 and Imminent 20:00 on 
   assert.equal(s.foes.length, 3);
 });
 
-test('the Hearth night shot and the brazier bonus kill an undefended horde at the Hearth; repelled ends the raid with thought and ledger', () => {
+test('v0.6.2: no Hearth night shot; nothing fires on a foe by the hold centre on its own', async () => {
+  const { tickSystems } = await import('../../js/game/core/bus.js');
   const s = colony('HK-SHOT');
+  assert.equal(tickSystems().some((x) => x.name === 'hearth-shot'), false, 'no night shot system');
   stepTo(s, at(1, 21));
   horde_(s, ['husk'], 1);
   stepTo(s, at(1, 22));
   const f = s.foes[0];
   const hb = hearth(s);
   placeFoes(s, hb.x - 3, hb.y + 1);
+  for (const c of s.col) c.hp.dead = true;   // nobody to fight it
   const hp0 = f.hp.hp;
-  // the shot: 6 every 30 ticks, x1.25 on the Hearth's lit tiles
-  let hits = 0;
-  for (let k = 0; k < 60 && s.foes.length; k++) { const h = f.hp.hp; step(s, 1); if (f.hp.hp < h) hits++; }
-  assert.ok(hits >= 1 && hp0 - f.hp.hp >= 7, `shot ${hp0 - f.hp.hp}`);
-  assert.equal(product(BUS.dmgMult, s, null, f, 'fire'), 1.25, 'Hollow on a lit tile take +25%');
-  step(s, 600);
-  assert.equal(s.raids.length, 0, 'the Hearth alone killed one Husk');
-  assert.equal(s.st.history.at(-1).result, 'repelled');
-  assert.ok(s.col.every((c) => c.thoughts.some((t) => t[0] === 'raid_repelled')), 'Repelled the Hollow');
-  assert.equal(ledger.today(s, 'raidsRepelled'), 1); assert.ok(ledger.today(s, 'kills') >= 1);
-  // a cold Hearth does not fire
-  const s2 = colony('HK-COLD');
-  stepTo(s2, at(1, 21)); horde_(s2, ['husk'], 1); stepTo(s2, at(1, 22));
-  s2.colony.hearth.fuel = 0;
-  placeFoes(s2, hearth(s2).x - 3, hearth(s2).y + 1);
-  const h2 = s2.foes[0].hp.hp; step(s2, 40);
-  assert.ok(s2.foes[0].hp.hp === h2 || s2.foes[0].target !== null, 'no shot from a cold Hearth');
+  step(s, 60);
+  assert.equal(f.hp.hp, hp0, 'no shot');
 });
 
 test('a brazier lights its tiles: a drafted colonist deals +25% to the Hollow there', () => {
@@ -134,7 +123,6 @@ test('drafting: Move then Hold strikes what comes; Attack closes in and kills; u
   assert.equal(s.col[1].job.order, 'hold', 'drafted with no order: Hold where they stand');
   stepTo(s, at(1, 22));
   assert.equal(s.foes.length, 2);
-  s.colony.hearth.fuel = 0;   // no Hearth shot: the colonists do the work
   // the foes come to the colonist on Move/Hold: put them 2 tiles away
   placeFoes(s, spot[0] - 2, spot[1]);
   s.foes[1].x += 8;
@@ -172,7 +160,6 @@ test('a wall in the way: the field prices it by hp band, the Husk breaks it and 
   assert.ok(fl.f[raiders.foeTile(f)] < flow.FLOW_UNREACHED, 'the walled Hearth is reachable through a wall');
   const w = walls[0];
   assert.equal(flow.hostileCosts(s).cost[idx(w.x, w.y)], flow.SMASH.base + flow.SMASH.perBand * flow.hpBand(w));
-  s.colony.hearth.fuel = 0;                        // no Hearth shot
   for (const b of walls) b.hp = 20;                // weak walls (band 1): quick to break
   placeFoes(s, hb.x - 6, hb.y + 1);
   const n0 = walls.filter((b) => s.bld[b.id] === b).length;
@@ -184,7 +171,6 @@ test('a wall in the way: the field prices it by hp band, the Husk breaks it and 
 test('dawn retreat: at 05:00 the horde turns, burns in the open and leaves by the edge ("fled"); a save mid-retreat continues identically', () => {
   const s = colony('HK-DAWN');
   stepTo(s, at(1, 21));
-  s.colony.hearth.fuel = 0;                       // no night shot: the horde lives to dawn
   for (const c of s.col) { c.x = ctrW(5); c.y = ctrW(5); }
   horde_(s, ['husk', 'husk'], 1);
   stepTo(s, at(2, 4) + 30);
@@ -232,7 +218,7 @@ test('K: tier Camp; ledger counters roll at 06:00 into the Dawn Ledger and survi
   const s = colony('HK-LEDGER');
   assert.equal(s.colony.tier, 0);
   const tv = tiers.tierView(s);
-  assert.equal(tv.id, 'camp'); assert.equal(tv.next.id, 'hamlet'); assert.deepEqual(tv.next.hearth, [1, 2]);
+  assert.equal(tv.id, 'camp'); assert.equal(tv.next.id, 'hamlet'); assert.equal(tv.next.hearth, undefined); assert.deepEqual(tv.next.bld.map((x) => x.id), ['forge']);
   ledger.bump(s, 'built', 2); ledger.bump(s, 'mined');
   assert.equal(ledger.today(s, 'built'), 2);
   stepTo(s, at(1, 20));

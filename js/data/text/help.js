@@ -5,7 +5,7 @@ export const DATA = {
   text: [
     { id: 'help_mine', text: 'Drag over rock to mark it for mining. Miners dig it out and leave stone behind.' },
     { id: 'help_stockpile', text: 'Paint a stockpile so haulers know where to bring things.' },
-    { id: 'help_hearth', text: 'Keep the Hearth fed. A cold Hearth means no light, no warmth and no claim on the land.' },
+    { id: 'help_hearth', text: 'Build fires and keep them fed: a Great fire, a campfire or braziers give light and warmth.' },
   ],
 };
 
@@ -20,15 +20,15 @@ export const COACH_TEXT = Object.freeze({
   showMe: 'Show me',
   done: 'Done: {what}.',
   steps: Object.freeze({
-    chop: { title: 'Chop some trees', how: 'Wood builds walls, doors and beds, and feeds the fire.' },
-    stockpile: { title: 'Make a stockpile', how: 'Haulers bring what you gather to it. Put it by the Hearth.' },
+    chop: { title: 'Chop some trees', how: 'Wood builds walls, doors and beds, and feeds your fires.' },
+    stockpile: { title: 'Make a stockpile', how: 'Haulers bring what you gather to it. Put it near your camp.' },
     bed: { title: 'Give everyone a bed', how: "Build a carpenter's bench for the beds, then stamp a bedroom." },
     food: { title: 'Feed the hold', how: 'Cooks make meals at a campfire; grow zones sow hearthroot.' },
     dig: { title: 'Dig down', how: 'Stairs join the levels. Coal and iron lie below.' },
     carve: { title: 'Carve into the mountain', how: 'Drag over rock: the pillars are planned for you.' },
-    defend: { title: 'Light the Hearth', how: 'Two braziers by the Hearth: on lit ground foes are seen sooner.' },
+    defend: { title: 'Light the camp', how: 'Two braziers by the camp: on lit ground foes are seen sooner.' },
   }),
-  end: { title: 'Your hold has begun', how: 'Keep the Hearth fed and dig for coal and iron. Threats are known only once someone sees them.' },
+  end: { title: 'Your hold has begun', how: 'Keep the fires fed and dig for coal and iron. Threats are known only once someone sees them.' },
 });
 
 /** One-line hints, each shown once per hold the first time its moment comes (8.8), listed under Help / Hints. */
@@ -37,7 +37,7 @@ export const HINT_TEXT = Object.freeze({
   none: 'Hints show here once they have appeared in this hold.',
   label: 'Hint',
   rows: Object.freeze({
-    night: 'Keep the Hearth fed: nights are dark and cold',
+    night: 'Build a fire and keep it fed: nights are dark and cold',
     cavern: 'Wall off or watch the cavern: things live down there',
     flood: 'Close a door or a floodgate to stop the water',
     visitor: 'Visitors carry news of the world: see World / Letters',
@@ -61,6 +61,8 @@ export const WHATSNEW_TEXT = Object.freeze({
     world: { title: 'The world around your hold', how: 'Your hold now stands in a wider world of peoples, towns and old feuds. World shows its map, its years and the news that reaches you.' },
     menus: { title: 'The new menus', how: 'The bar is sorted by what you do: Build, Mark for orders and zones, People, Hold and World. Menu, at the top left, keeps saves and settings.' },
     air: { title: 'Weather fronts and air', how: 'The sky chip shows a front a day ahead: bring the harvest in before a storm. Smoke and foul air gather in closed halls; chimneys and vent shafts clear them.' },
+    // v0.6.2: the Hearth removal (its own one-card set, after the shell and city decks)
+    hearth: { title: 'The Hearth is gone', how: 'Warmth comes from the fires you build; your old Hearth burns on as a Great fire. Keep them fed. The hold falls only if everyone is lost.' },
   }),
 });
 

@@ -9,10 +9,10 @@
 // the pick waits up to the end of the first game day.
 //
 // What the faithful feel (the creed rows' tenets): ACTS names every act. Condition acts are checked every game hour
-// for each of the faithful and refresh a timed thought while they hold (the Hearth burns, rain, guests in the hold,
+// for each of the faithful and refresh a timed thought while they hold (a fire burns, rain, guests in the hold,
 // the dead unburied, ...). Event acts come from sim hooks: B's onMined (dig: the miner) and onCaveIn, BUS.designated
 // (fell: a Chop designation cleared with no tree left), and K's ledger tap of this tick's events (harvested: the
-// grower; fuelOut of the Hearth; emberTouched). A built shrine (the creed's altar, W6.3) gives its faithful
+// grower; fuelOut of a fire; emberTouched). A built shrine (the creed's altar, W6.3) gives its faithful
 // "A shrine of my creed". On the creed's day at RITE_HOUR the faithful keep the rite: "Kept the yearly rite" with a
 // built shrine, else "A rite with no altar".
 //
@@ -30,6 +30,7 @@
 //     credit, talks, conv, last (tick of the last talk, -1 none) }
 // Hooks: installCreeds() registers the system and the hooks (idempotent; code registries, never state).
 
+import { isBurning } from '../world/fuel.js';
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
 import { TICKS_PER_HOUR, hourOf, dayOf, seasonOf, dayOfSeason, SEASONS, SEASON_NAMES } from '../core/time.js';
 import { D, zS, DESIG } from '../core/grid.js';
@@ -126,11 +127,14 @@ function prune(s, rec) {
   rec.of = rec.of.filter((e) => ids.has(e[0]));
 }
 
+const FIRES = Object.freeze(['hearth', 'campfire', 'hearthfire']);
+/** Does any fire burn in the hold (a Great fire, a campfire or a fireplace, lit)? */
+const litFire = (s) => s.bld.some((b) => !!b && b.st === 'done' && FIRES.includes(b.def) && isBurning(s, b));
 // ---- acts ------------------------------------------------------------------------------------------------------
 const graveCount = (s) => { let n = 0; for (const g of peopleRec(s).graves || []) n += (g[1] || []).length; return n; };
 /** Condition acts: checked hourly for each of the faithful. */
 const COND = Object.freeze({
-  hearth_lit: (s, col) => hasThought(col, 'hearth_lit'),
+  hearth_lit: (s) => litFire(s),   // v0.6.2: a fire the hold keeps (no Hearth)
   graves: (s) => graveCount(s) > 0,
   unburied: (s) => (peopleRec(s).corpses || []).length > 0,
   rain: (s) => raining(s),
@@ -257,7 +261,7 @@ function onTapEvent(s, e) {
   if (!e || !creedsOn(s) || !creedRec(s)) return;
   const d = e.data || {};
   if (e.name === 'harvested' && Number.isInteger(d.colId)) creedAct(s, 'harvest', d.colId);
-  else if (e.name === 'fuelOut' && d.def === 'hearth') creedAct(s, 'flame_out');
+  else if (e.name === 'fuelOut' && FIRES.includes(d.def)) creedAct(s, 'flame_out');
   else if (e.name === 'emberTouched') creedAct(s, 'ember');
 }
 function onDesig(s, i, before, after) {

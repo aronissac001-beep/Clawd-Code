@@ -153,7 +153,7 @@ for (const [vi, vp] of vps.entries()) {
       }
       if (win) { win.b.def = 'window'; const c = s.col[0]; c.x = (win.j % s.w + 0.5) * 32; c.y = (((win.j / s.w) | 0) + 0.5) * 32; }
       // and one colonist out in the cold beside the Hearth (breath); the rest stay where the bot left them
-      { const c = s.col[1], hb0 = s.bld[s.colony.hearth.id]; c.x = (hb0.x + 4.5) * 32; c.y = (hb0.y + 1.5) * 32; if (c.job) c.job = null; }
+      { const c = s.col[1], hb0 = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]); c.x = (hb0.x + 4.5) * 32; c.y = (hb0.y + 1.5) * 32; if (c.job) c.job = null; }
       // smoky air in every cell (the doorways curl); a v1 air record is all the layer reads
       const C = GR.CW * GR.CH * GR.D;
       s.rt.air = { v: 1, smoke: new Uint8Array(C).fill(180), foul: new Uint8Array(C), gas: new Uint8Array(C), pk: [], vent: new Uint8Array(C), acc: new Uint8Array(C) };
@@ -178,7 +178,7 @@ for (const [vi, vp] of vps.entries()) {
     add(`${tag}: surface night: the aurora on a clear Deepcold night (day ${info.day})`, lists.aurora && S.aurora >= 1, `aurora ${lists.aurora}, pattern draws ${S.aurora}`);
     add(`${tag}: surface-night glow cost p95 <= 0.2 ms (6.8: smoke, steam, breath, shafts, windows)`, a.p95 <= 0.2, `p95 ${a.p95} ms, mean ${a.mean}, max ${a.max} over ${a.n} frames (panning)`);
     // 5 (surface half): smoke and breath rows, back at the Hearth
-    await page.evaluate(async () => { const sh = window.__ecUI.shell, s = sh.state, hb = s.bld[s.colony.hearth.id]; sh.camera.centerOn((hb.x + 1.5) * 32, (hb.y + 2) * 32, false); await window.__run(3, false); });
+    await page.evaluate(async () => { const sh = window.__ecUI.shell, s = sh.state, hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]); sh.camera.centerOn((hb.x + 1.5) * 32, (hb.y + 2) * 32, false); await window.__run(3, false); });
     const R = { d: await page.evaluate(() => window.__row({})), r: await page.evaluate(() => window.__row({ reduce: 1 })), b: await page.evaluate(() => window.__row({ battery: 1 })), s: await page.evaluate(() => window.__row({ zoom: 0.4 })) };
     report.browser[tag].surfaceRows = R;
     add(`${tag}: 6.7 smoke: on / static puffs / on / off`, R.d.puffs > 0 && !R.d.still && R.r.puffs > 0 && R.r.still && R.b.puffs > 0 && R.s.puffs === 0, `puffs ${R.d.puffs}/${R.r.puffs}/${R.b.puffs}/${R.s.puffs}; still ${R.d.still}/${R.r.still}`);

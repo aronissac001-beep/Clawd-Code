@@ -19,6 +19,7 @@
 import { W, H, N, TER, TER_BUILDABLE, TER_PASSABLE, TER_WATER, ROOF, idx } from '../../js/game/core/grid.js';
 import { fork, rint, rnd } from '../../js/game/core/rand.js';
 import { newBuilding } from '../../js/game/core/schema.js';
+import { holdCentre, setHoldCentre } from '../../js/game/colony/centre.js';
 import { initRuntime } from '../../js/game/core/state.js';
 import { GEN, DATA as GEN_DATA } from '../../js/data/worldgen.js';
 import { depthRebuild, chamfer, SUPPORT_RADIUS } from '../../js/game/world/pass.js';
@@ -746,12 +747,8 @@ function stage2Features(s, L, depth, caverns, hcx, hcy, sc) {
 export function generateWorld(s, opts = {}) {
   installWorld();
   const info = generateMap(s, opts);
-  const h = info.hearth;
-  if (structDef('hearth') && !s.bld.some((b) => b && b.def === 'hearth')) {
-    const id = s.bld.length;
-    s.bld.push(newBuilding(id, 'hearth', h.x, h.y, 0, null, { st: 'done' }));
-    s.colony.hearth.id = id;
-  }
+  const h = info.hearth;   // the founding site (cleared ground): its middle is the hold centre (v0.6.2: no Hearth)
+  setHoldCentre(s, h.cx, h.cy, 0);
   initRuntime(s);
   if (info.stage2) for (const [k, m, n, x, y, name] of info.stage2.loot) spawnItem(s, k, m, 0, n, x, y, name ? { name } : {});
   revealAround(s, idx(h.cx, h.cy), Math.round(GEN.site.revealR * Math.max(Math.min(W, H) / 128, 0.5)), true);
@@ -762,8 +759,7 @@ export function generateWorld(s, opts = {}) {
 
 /** n open tiles next to the Hearth for the starting band (deterministic ring order). */
 export function startSpots(s, n = 3) {
-  const h = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null;
-  const cx = h ? h.x + 1 : W >> 1, cy = h ? h.y + 1 : H >> 1;
+  const [cx, cy] = holdCentre(s);
   const out = [];
   for (let r = 2; r < 10 && out.length < n; r++) {
     for (let dy = -r; dy <= r && out.length < n; dy++) for (let dx = -r; dx <= r && out.length < n; dx++) {
@@ -784,7 +780,7 @@ export function startSpots(s, n = 3) {
  * @returns {{ edge: 'n'|'e'|'s'|'w', tiles: number[] }[]} in edge order n, e, s, w; tiles in border order
  */
 export function spawnEdges(s, side = 0) {
-  const h = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null;
+  const [hcx, hcy] = holdCentre(s), h = { x: hcx - 1, y: hcy - 1 };
   let ref = 0;
   if (h) {
     for (let dy = -1; dy <= 3 && !ref; dy++) for (let dx = -1; dx <= 3 && !ref; dx++) {

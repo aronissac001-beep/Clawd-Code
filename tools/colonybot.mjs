@@ -29,6 +29,7 @@ import { dirname, join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { runBot, TARGETS_1A, TARGETS_1B, findOpenSite } from './lib/bot.mjs';
 import { runBot2, summarise2, judgeSoak, balanceReport, TARGETS_2, SOAK } from './lib/bot2.mjs';
+import { holdCentre } from '../js/game/colony/centre.js';
 export * from './lib/bot.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1251,7 +1252,8 @@ function peoplesPolicy(s, z2, base, { N, G, skyOpen, def, level }) {
   W4_LAST = W4;
   const day = () => Math.floor(s.tick / TICKS_W4.day);
   const note = (t) => { if (W4.notes.length < 40) W4.notes.push(`d${day()} ${t}`); };
-  const hearth = () => { const h = s.colony.hearth; return h && h.id !== null && h.id !== undefined ? s.bld[h.id] : null; };
+  // v0.6.2: no Hearth. The anchor is the 3 x 3 founding plaza round the hold centre (corner x, y), where the bot's Great fire stands
+  const hearth = () => { const [x, y, z] = holdCentre(s); return { x: x - 1, y: y - 1, z }; };
   const dry = (i) => G.TER_PASSABLE[T[i]] === 1 && G.TER_WATER[T[i]] !== 1 && !(s.L.fluid && s.L.fluid[i]) && !bad.has(i);
   const wet = (i) => G.TER_WATER[T[i]] === 1 || !!(s.L.fluid && s.L.fluid[i] > 0);
   const near = (i) => { const x = G.tx(i), y = G.ty(i); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < G.W && ny < G.H && wet(i + dy * G.W + dx)) return true; } return false; };

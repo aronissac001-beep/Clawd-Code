@@ -195,18 +195,18 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "23d2ce7",
+  "commit": "6758b1c",
   "dirty": true,
-  "date": "2026-11-30",
-  "note": "W5.9: CLIMATE2 and AIR on",
+  "date": "2026-12-11",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge",
   "hour": {
    "tick": 868200,
-   "hash": "64cc8bab653e1a05",
+   "hash": "2fdfb786f4ba1858",
    "moods": [
     {
      "id": 1,
      "name": "Isolde Dunmore",
-     "mood": 5811,
+     "mood": 5525,
      "dead": false
     },
     {
@@ -224,31 +224,31 @@
     {
      "id": 4,
      "name": "Wenna Emberly",
-     "mood": 5032,
+     "mood": 4749,
      "dead": false
     },
     {
      "id": 5,
      "name": "Ruk Charmark",
-     "mood": 5609,
+     "mood": 5326,
      "dead": false
     },
     {
      "id": 6,
      "name": "Seren Briarleaf",
-     "mood": 6601,
+     "mood": 6319,
      "dead": false
     },
     {
      "id": 7,
      "name": "Thrain Hammerfall",
-     "mood": 5840,
+     "mood": 5557,
      "dead": false
     },
     {
      "id": 8,
      "name": "Tobin Coldwater",
-     "mood": 6291,
+     "mood": 6004,
      "dead": false
     },
     {
@@ -260,74 +260,74 @@
     {
      "id": 10,
      "name": "Muro Charmark",
-     "mood": 5643,
+     "mood": 5360,
      "dead": false
     },
     {
      "id": 11,
      "name": "Gisla Deepmantle",
-     "mood": 5585,
+     "mood": 5301,
      "dead": false
     },
     {
      "id": 12,
      "name": "Vekka Kilnheart",
-     "mood": 6160,
+     "mood": 5877,
      "dead": false
     },
     {
      "id": 13,
      "name": "Nyssa Dewmantle",
-     "mood": 5763,
+     "mood": 5480,
      "dead": false
     },
     {
      "id": 14,
      "name": "Zhanna Greytusk",
-     "mood": 5110,
+     "mood": 4827,
      "dead": false
     },
     {
      "id": 15,
      "name": "Nyssa Ashbough",
-     "mood": 6250,
+     "mood": 5966,
      "dead": false
     },
     {
      "id": 16,
      "name": "Durra Emberdelve",
-     "mood": 5489,
+     "mood": 5030,
      "dead": false
     },
     {
      "id": 17,
      "name": "Elowen Mossgleam",
-     "mood": 5224,
+     "mood": 4940,
      "dead": false
     },
     {
      "id": 22,
      "name": "Zhanna Kilnheart",
-     "mood": 6052,
+     "mood": 5769,
      "dead": false
     },
     {
      "id": 23,
      "name": "Korvin Anvilborn",
-     "mood": 5267,
+     "mood": 4983,
      "dead": false
     },
     {
      "id": 24,
      "name": "Tazh Smokeborn",
-     "mood": 6260,
+     "mood": 5976,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 882000,
-   "hash": "def5d9adeb4a070b"
+   "hash": "eb202d525c9e4f58"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

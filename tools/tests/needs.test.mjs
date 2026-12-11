@@ -17,13 +17,14 @@ import { JOY_STRIDE } from '../../js/game/people/joy.js';
 import { toilHandler } from '../../js/game/work/jobs.js';
 import { bal } from '../../js/game/people/defs.js';
 import * as WL from '../../js/game/colony/wealth.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2', reset: true, checks: false });
 
 function hold(pop, rules = 1, seed = 5) {
   const s = foundColony({ seed: `BENCH-SIZES:128:${seed}`, name: 'Needs Hold', w: 128, d: 20 });
   if (rules > 1) s.rules = rules;
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   while (s.col.length < pop) { const c = P.generateColonist(s); P.spawnColonist(s, c, hb.x + 2 + (s.col.length % 5), hb.y + 3); c.z = FORTRESS_ZS; }
   return s;
 }
@@ -92,7 +93,7 @@ test('rules 2: the joy toil adds the same exact sum, every JOY_STRIDE ticks', ()
 
 test('rules 2: wealth on a stride: exact at every stride tick, held between, check (e) green', () => {
   const s = run(hold(10, 2), 5);
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   let checked = 0;
   for (let t = 0; t < 3 * WL.WEALTH_STRIDE; t++) {
     if (t === 7) { const i = s.items.findIndex((x) => x); if (i >= 0) s.items[i].n += 25; }

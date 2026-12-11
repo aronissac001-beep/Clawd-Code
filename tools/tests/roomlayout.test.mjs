@@ -9,6 +9,7 @@ import { stampItems, sideOfDoor } from '../../js/game/core/apply.js';
 import { layoutRoom, frameOf, aisleCols, SIDES } from '../../js/game/core/roomlayout.js';
 import { stampPlan } from '../../js/game/tools/stamp.js';
 import { idx, inB, TER_BUILDABLE, getBit } from '../../js/game/core/grid.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2', checks: true });
 const benchOf = () => (all('structure').find((d) => d.workbench && d.id !== 'campfire') || {}).id;
@@ -83,7 +84,7 @@ test('symmetric layouts are deterministic and tidy: barracks beds in mirrored ro
 });
 
 function openRect(s, w, h) {
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   const ok = (i) => TER_BUILDABLE[s.L.terrain[i]] === 1 && s.rt.occ[i] < 0 && getBit(s.L.fog, i) === 1 && !s.L.plant[i];
   for (let r = 3; r < 60; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;

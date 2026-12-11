@@ -14,7 +14,7 @@ import { installWorld, mineTile, setOcc, lightAt, tempAt } from '../../js/game/w
 import { roofRockByDepth } from '../../js/game/world/stubmap.js';
 import {
   FUEL, setFuelRules, fuelTicks, fuelDays, isBurning, addFuel, fuelWanted, needsRefuel, refuelTargets, acceptsFuel,
-  hearthStartFuel, hearthFuelDays,
+  fuelStockDays,
 } from '../../js/game/world/fuel.js';
 import { outdoorTemp, TEMP } from '../../js/game/world/temperature.js';
 import { isRipe, harvestPlant, canSow, sowPlant, plantsSystem } from '../../js/game/world/plants.js';
@@ -22,6 +22,7 @@ import { plantCode } from '../../js/game/world/defs.js';
 import { generateWorld } from '../lib/mapgen1.js';
 import { saveBlob, loadBlob } from '../../js/game/save/colonysave.js';
 import { BUS } from '../../js/game/core/bus.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const KEYS = ['occ', 'walkCost', 'support', 'depth', 'region', 'regionH', 'light', 'lit', 'room', 'rooms', 'roomTemp', 'heat'];
 const NIGHT = 23 * TICKS_PER_HOUR;          // day 0, 23:00 (Thaw night)
@@ -97,36 +98,38 @@ test('the brazier tunnel goes dark when its fuel runs out and lights again when 
   assert.deepEqual(verifyCaches(s, KEYS), []);
 });
 
-test('the Hearth burns 10 wood a day; a cold Hearth gives no light; rules off (1a) every light shines', () => {
+test('a Great fire burns 8 wood a day; a cold fire gives no light; rules off (1a) every light shines (v0.6.2: no Hearth)', () => {
   fresh(true);
   const s = createColony(7, { w: 64 });
   generateWorld(s);
-  hearthStartFuel(s);
+  assert.equal(s.bld.some((b) => b && b.def === 'hearth'), false, 'no Hearth at founding');
+  assert.equal(fuelStockDays(s), 99, 'no fuelled light: nothing to count');
+  const p = centrePlaza(s), hb = newBuilding(s.bld.length, 'hearth', p.x, p.y, 0, null, { st: 'done' });
+  s.bld.push(hb); setOcc(s, hb, true);
+  hb.fuel = 3 * TICKS_PER_DAY; s.rt.dirty.light = true; s.rt.dirty.temperature = true;
   tick(s);
-  const hb = s.bld[s.colony.hearth.id];
   const c = idx(hb.x + 1, hb.y + 4);
-  assert.equal(hearthFuelDays(s), FUEL.startDays, 'a new colony starts with 3 days');
-  assert.ok(lightAt(s, c) >= 2, 'the Hearth lights its ground');
-  const f0 = s.colony.hearth.fuel;
+  assert.ok(lightAt(s, c) >= 2, 'the fire lights its ground');
+  const f0 = hb.fuel;
   step(s, TICKS_PER_DAY);
-  assert.equal(f0 - s.colony.hearth.fuel, TICKS_PER_DAY, 'one day of burn per day');
+  assert.equal(f0 - hb.fuel, TICKS_PER_DAY, 'one day of burn per day');
   assert.equal(fuelWanted(s, hb), null, 'at 2 days left: not yet');
   step(s, FUEL.every);
-  assert.deepEqual(fuelWanted(s, hb), { k: 'wood', n: 10 }, 'below 2 days: one day of wood (10) fills it');
-  s.colony.hearth.fuel = 61; s.rt.dirty.light = true;
+  assert.deepEqual(fuelWanted(s, hb), { k: 'wood', n: 8 }, 'below 2 days: one day of wood (8) fills it');
+  hb.fuel = 61; s.rt.dirty.light = true;
   s.tick = (Math.floor(s.tick / TICKS_PER_DAY) + 1) * TICKS_PER_DAY + 23 * TICKS_PER_HOUR - 1; // just before a burn, at night
   step(s, 180);
-  assert.equal(s.colony.hearth.fuel, 0, 'burnt out');
-  assert.equal(lightAt(s, c), 0, 'a cold Hearth at night: dark');
+  assert.equal(hb.fuel, 0, 'burnt out');
+  assert.equal(lightAt(s, c), 0, 'a cold fire at night: dark');
   assert.deepEqual(verifyCaches(s, KEYS), []);
   assert.equal(addFuel(s, hb, 'wood', 5), 5);
   tick(s);
   assert.ok(lightAt(s, c) >= 2, 'refuelled: lit');
   // Stage 1a rules: nothing burns, every finished light shines
   setFuelRules(false);
-  s.colony.hearth.fuel = 0; s.rt.dirty.light = true; tick(s);
+  hb.fuel = 0; s.rt.dirty.light = true; tick(s);
   assert.ok(lightAt(s, c) >= 2);
-  const f1 = s.colony.hearth.fuel; step(s, 600); assert.equal(s.colony.hearth.fuel, f1);
+  const f1 = hb.fuel; step(s, 600); assert.equal(hb.fuel, f1);
   setFuelRules(true);
 });
 

@@ -20,6 +20,7 @@ import { leaveMap } from '../../js/game/people/draft.js';
 import { generateColonist, spawnColonist } from '../../js/game/people/colonists.js';
 import { applyCommand } from '../../js/game/core/commands.js';
 import { spawn as spawnItem } from '../../js/game/work/items.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2' });
 const realm = buildRealm({ seed: 1 }, { history: true });
@@ -40,7 +41,7 @@ const [hx, hy] = pickHome();
 /** The home hold: the preset band plus 6 generated colonists, a stockpile by the Hearth holding 20 wood. */
 function home() {
   const s = foundColony({ seed: 'x', name: 'Ashmere', realm, rx: hx, ry: hy, d: 20, id: 'home' });
-  const hb = s.bld[s.colony.hearth.id], z = hb.z | 0;
+  const hb = centrePlaza(s), z = hb.z | 0;
   for (let k = 0; k < 6; k++) spawnColonist(s, generateColonist(s, {}), hb.x + 1 + k, hb.y + 3, z);
   let ok = null;
   for (let r = 4; r < 30 && !(ok && ok.ok); r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {

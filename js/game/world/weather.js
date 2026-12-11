@@ -44,6 +44,7 @@ export const skyOpen = (s, i) => (D > 1 ? ((i / PLANE) | 0) >= skyZAt(s, i) : s.
 import { registerSystem, tickSystems } from '../core/bus.js';
 import { WORLD } from '../../data/worldgen.js';
 import { worldRec, ensureWorld, worldStage2, hash3, emitIf } from './worldrec.js';
+import { holdCentre } from '../colony/centre.js';
 
 const WX = WORLD.weather;
 // W5.1: the front kinds that only a v2 record brings (6.2). offset, growthPct, light, fireOut and spreadPct as WX.kinds.
@@ -197,12 +198,12 @@ export function weatherSystem(s) {
   }
   if (s.tick % TICKS_PER_DAY === 0) freezeWater(s);
   // dry lightning in a drought: once a day at 15:00 a hashed chance to set a mature tree alight far
-  // from the Hearth (9.7: wildfire)
+  // from the hold centre (9.7: wildfire)
   if (weatherKind(s) === 'drought' && s.tick % TICKS_PER_DAY === 15 * TICKS_PER_HOUR && lightningFn && hash3(s.seed >>> 0, day, 0x11) % 100 < WX.lightningPct) {
-    const h = s.colony.hearth, hb = h && h.id !== null ? s.bld[h.id] : null;
+    const [hx, hy] = holdCentre(s), hb = { x: hx, y: hy };
     for (let k = 0; k < 40; k++) {
       const i = hash3(s.seed >>> 0, day, 0x20 + k) % N;
-      if (s.L.plant[i] && s.L.growth[i] === 255 && skyOpen(s, i) && (!hb || Math.max(Math.abs((i % s.w) - hb.x), Math.abs((((i % PLANE) / s.w) | 0) - hb.y)) > WX.lightningFar) && lightningFn(s, i)) break;
+      if (s.L.plant[i] && s.L.growth[i] === 255 && skyOpen(s, i) && (Math.max(Math.abs((i % s.w) - hb.x), Math.abs((((i % PLANE) / s.w) | 0) - hb.y)) > WX.lightningFar) && lightningFn(s, i)) break;
     }
   }
 }

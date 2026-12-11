@@ -18,6 +18,7 @@ import * as P from '../../js/game/people/colonists.js';
 import * as N from '../../js/game/people/needs.js';
 import { hash3 } from '../../js/game/people/peoplerec.js';
 import { def } from '../../js/game/people/defs.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2', reset: true, checks: false });
 
@@ -26,7 +27,7 @@ const DAYS = 30, POP = 24, DAWN_H = N.DAWN_SYNC / TICKS_PER_HOUR;
 /** A founded Standard hold with `pop` people (the social-scale scene), no ticks run. */
 function hold(pop, seed = 3) {
   const s = foundColony({ seed: `BENCH-SIZES:128:${seed}`, name: 'Amortise Hold', w: 128, d: 20 });
-  const hb = s.bld[s.colony.hearth.id], z = FORTRESS_ZS, spots = [];
+  const hb = centrePlaza(s), z = FORTRESS_ZS, spots = [];
   for (let rr = 3; spots.length < 90 && rr < 40; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr || spots.length >= 90) continue;
     const x = hb.x + dx, y = hb.y + dy; if (!G.inB(x, y)) continue;

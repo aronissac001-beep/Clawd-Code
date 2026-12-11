@@ -6,6 +6,7 @@
 // 2 days has the -4 thought; a Murrow in a 3 x 3 room has +3; Greyborn thoughts are halved.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 globalThis.location = { search: '?peoples=1' };
 const { installSim, foundColony, findSite } = await import('../../js/game/core/setup.js');
@@ -29,11 +30,15 @@ const P = await import('../../js/game/people/personality.js');
 const SO = await import('../../js/game/people/social.js');
 const { generateColonist, spawnColonist } = await import('../../js/game/people/colonists.js');
 
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function colony(seed = 'F-W42') {
   N.setPeoples2(null);
   installSim({ stage: '2', reset: true, checks: true });
-  return foundColony({ seed, name: 'W42 Hold' });
+  const s = foundColony({ seed, name: 'W42 Hold' });
+  // v0.6.2: no Hearth at founding: a lit Great fire on the plaza, as a player's first build (the heat source these oracles use)
+  const p = centrePlaza(s), g = addBuilding(s, 'hearth', p.x, p.y, 0, null, { st: 'done' });
+  g.fuel = 3 * 14400; s.rt.dirty.light = true; s.rt.dirty.temperature = true;
+  return s;
 }
 /** A colonist of people `anc`, standing at (dx, dy) from the Hearth, doing nothing. */
 function person(s, anc, dx = 5, dy = 0) {

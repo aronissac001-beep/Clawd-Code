@@ -4,7 +4,7 @@
 //
 // Think order (5.3):
 //   1. forced    dead or downed: hold (no job; the Care giver rescues the downed); a break's behaviour
-//                (Sulk: wander near the Hearth; Comfort binge: eat two meals, then sulk); Rest 0:
+//                (Sulk: wander near the hold centre; Comfort binge: eat two meals, then sulk); Rest 0:
 //                collapse asleep where they stand.
 //   2. urgent    Food < 25: eat; Rest < 15: sleep; Light < 15: walk to a lit tile; a bleeding wound:
 //                bed rest.
@@ -21,18 +21,18 @@
 //   seekLight goto the nearest lit tile (rt.light >= 2), bask until Light >= seekTo (at most 2 h).
 //   bedrest   [goto bed], bedrest: lie in bed while downed or a wound is untended (health.js tends
 //             wounds after an hour in bed and heals parts). The Care giver starts it for a rescued patient.
-//   sulk      goto a random tile within sulkR of the Hearth, wait sulkWaitMin (repeats while the break lasts).
+//   sulk      goto a random tile within sulkR of the hold centre, wait sulkWaitMin (repeats while the break lasts).
 // Stage 2 (people stage '2'):
 //   joy        joy.js: in Joy hours while Joy < 85 (schedule), and whenever Joy < 35 (fallback).
-//   seekWarmth Warmth < 25 (urgent): the nearest reachable tile at 14 C or warmer (a heated room, the
-//              Hearth's radius); bask until Warmth >= 70 (at most 2 h).
+//   seekWarmth Warmth < 25 (urgent): the nearest reachable tile at 14 C or warmer (a heated room, a
+//              fire's radius); bask until Warmth >= 70 (at most 2 h).
 //   breaks     hide (their own room), tantrum (smash 1-3 furniture or items), dark wander (into unlit
 //              tunnels), insult spree (cruel words to 1-3 colonists), Hollow-whispered (walk to the Grey
 //              Edge: taint when they reach it), catatonic (lie in bed), firestarter (Pyromaniacs set
 //              1-3 fires). Each is a plain saved job; the break state counts what is done.
 // W4.2 (EMBERCROWN-WORLD.md 4.2): a mineral eater (Kilnfolk, diet 'mineral') eats coal or charcoal, one unit for a
 // simple meal's food, never meals or raw food, with no table and no meal thoughts. A people with dormantH (Kilnfolk:
-// sleepH 0) never sleeps: the sleep job goes dormant beside the nearest lit forge, furnace, kiln or the Hearth (the
+// sleepH 0) never sleeps: the sleep job goes dormant beside the nearest lit forge, furnace, kiln or Great fire (the
 // hearth-niche), restoring Rest in dormantH hours instead of 8 (where they stand when no fire is in reach).
 // Every job here carries `need: true` (or `brk: true` for break behaviour) so the interrupt hook
 // leaves it alone. The makers are pure: nothing changes until beginJob claims and the toils run.
@@ -65,6 +65,7 @@ import { tempAt, compOf } from '../world/terrain.js';
 import { canBurn, ignite, burning } from '../world/fire.js';
 import { removeBuilding } from '../core/apply.js';
 import { addOpinion } from './social.js';
+import { holdCentre } from '../colony/centre.js';
 
 const N_ = () => bal('needs');
 const E_ = () => N_().eat || {};
@@ -272,16 +273,15 @@ export function startBedrest(s, patient, b) {
 }
 /**
  * Z3b: ground rest, the bed rest of a colonist who needs it (the Grey Taint, an infected wound, a bad illness) when no
- * bed is free. They lie down on a free floor tile by the Hearth (warm and lit; else where they stand), a doctor tends
+ * bed is free. They lie down on a free floor tile by the hold centre (else where they stand), a doctor tends
  * them there and the infection is held back as in a bed; the taint falls at half the bed rate (health.js). Before
  * this, an infected colonist with no free bed kept working until the infection killed them (v4 soak seed 1: three
  * joiners on day 104, with 6 beds for 15 colonists).
  */
 export function groundRestJob(s, col) {
-  const h = s.colony.hearth, hb = h && h.id !== null ? bldById(s, h.id) : null;
   let goal = -1;
-  if (hb) {
-    const cx = hb.x + 1, cy = hb.y + 1, z = hb.z | 0, R = 6;
+  {
+    const [cx, cy, z] = holdCentre(s), R = 6;
     for (let r = 2; r <= R && goal < 0; r++) for (let dy = -r; dy <= r && goal < 0; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !inB(cx + dx, cy + dy)) continue;
       const i = idx(cx + dx, cy + dy, z);
@@ -305,11 +305,9 @@ export const needsBed = (col) => (col.hp.taint | 0) > 0 || col.hp.wounds.some((w
   || (!!col.hp.illness && (col.hp.illness.sev | 0) >= 40 * FIX);
 
 // ---- Breaks ------------------------------------------------------------------------------------------------
-/** A sulk walk: a random open tile within sulkR of the Hearth (or of the colonist), then a wait. */
+/** A sulk walk: a random open tile within sulkR of the hold centre, then a wait. */
 export function sulkJob(s, col) {
-  const h = s.colony.hearth, hb = h && h.id !== null ? bldById(s, h.id) : null;
-  const c = colTile(col);
-  const cx = hb ? hb.x + 1 : tx(c), cy = hb ? hb.y + 1 : ty(c), R = N_().sulkR || 8;
+  const [cx, cy] = holdCentre(s), R = N_().sulkR || 8;
   let goal = -1;
   for (let k = 0; k < 12 && goal < 0; k++) {
     const x = cx + Math.floor(rnd(s, 'main') * (2 * R + 1)) - R, y = cy + Math.floor(rnd(s, 'main') * (2 * R + 1)) - R;
@@ -440,7 +438,7 @@ function hideJob(s, col) {
   if (b && reachableFrom(s, col, idx(b.x, b.y, b.z | 0))) return makeJob('hide', -1, [T.goto(idx(b.x, b.y, b.z | 0)), waitT()], { brk: true });
   return null;
 }
-/** Things a tantrum can smash within 15 tiles: furniture and benches (not walls, doors, the Hearth), nearest first. */
+/** Things a tantrum can smash within 15 tiles: furniture and benches (not walls, doors, fire rings), nearest first. */
 function smashJob(s, col) {
   const c = colTile(col), cx = tx(c), cy = ty(c);
   let best = null, bd = Infinity;

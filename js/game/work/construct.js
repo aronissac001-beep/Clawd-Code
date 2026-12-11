@@ -87,8 +87,7 @@ export const supplied = (b) => openNeeds(b).length === 0;
 
 // ---- Upgrades (Stage 2; doc 7.1, 8.4): a finished building with an open `need` is being upgraded ----------
 // to level b.lvl + 1 (its def's levels[b.lvl - 1]: cost, work, tier, tech). Haulers deliver the cost
-// like a frame's, a builder works levels[].work game minutes, then b.lvl rises (the Hearth's level
-// is s.colony.hearth.lvl: light, claim and night shot follow). The `upgrade` command starts it.
+// like a frame's, a builder works levels[].work game minutes, then b.lvl rises. The `upgrade` command starts it.
 /** The level a finished building would upgrade to next (its def's levels entry), or null. */
 export const nextLevel = (b) => { const d = structDef(b.def); return d && d.levels ? d.levels[(b.lvl | 0 || 1) - 1] || null : null; };
 /** Is b a finished building being upgraded? */
@@ -111,7 +110,6 @@ export function startUpgrade(s, b) {
 function finishUpgrade(s, b, col) {
   b.lvl = (b.lvl | 0 || 1) + 1;
   b.need = {}; b.got = {}; b.work = 0;
-  if (s.colony.hearth && s.colony.hearth.id === b.id) { s.colony.hearth.lvl = b.lvl; s.rt.dirty.light = true; }
   refreshBuildingIndex(s, b);
   emit(s, 'built', { bId: b.id, def: b.def, colId: col ? col.id : null });
 }

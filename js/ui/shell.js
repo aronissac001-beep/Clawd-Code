@@ -23,7 +23,7 @@
 // (subject sheets, Colony, Menu), colonistui.js, rolesui.js, billsui.js.
 // Stage 2.9 (EMBERCROWN-FORTRESS.md 1.3, 3.1): no perk picks (an earned perk is a toast, from the
 // Chronicle's perk lines), and the fall. When the colony falls (A's checkFall, 'ec2:fallen') the shell
-// plays the defeat stinger, opens "The Hearth goes cold" (ruin.js) and turns into the read-only ruin
+// plays the defeat stinger, opens "The hold has fallen" (ruin.js) and turns into the read-only ruin
 // viewer: no Build, Orders, Zones or speed; every command is refused; nothing ticks (tick() is a no-op
 // for a fallen colony). The camera, the peek cards and the subject sheets stay, and the bottom bar holds
 // Annals, The end, Export and Leave. A colony that has already fallen (View the ruin) opens this way.
@@ -79,6 +79,7 @@ import { mountPrompts } from './cards.js';
 import { mountLetters, openDemand, openTrade, openLetters, openChoice, cutsSeal, openSealLetter } from './letters.js';
 import { helpButton } from './help.js';
 import { isFallen, fallSummary } from '../game/colony/fall.js';
+import { holdCentre } from '../game/colony/centre.js';
 import { checkFall } from '../main.js';
 import { hearthColdView, annalsView, playDefeat, prepareRuinExport, shareRuinExport, exportedText, fellLine, RUIN_TEXT } from './ruin.js';
 import { weatherText } from '../game/world/weather.js';
@@ -1189,8 +1190,9 @@ export function mountShell(root, api) {
   BUS.draw.overlay.push(orderHook);
 
   // ---- go ------------------------------------------------------------------------------------------
-  const hearthB = s.colony && s.colony.hearth && Number.isInteger(s.colony.hearth.id) ? s.bld[s.colony.hearth.id] : null;
-  if (hearthB && (ruin.on || !s.col.length)) cam.centerOn((hearthB.x + 1) * TILE, (hearthB.y + 1) * TILE, false);   // a Ruin opens on its Hearth
+  // a Ruin (or a hold with no one in it) opens on the hold centre (colony/centre.js; v0.6.2: no Hearth)
+  const centre = ruin.on || !s.col.length ? holdCentre(s) : null;
+  if (centre) { if (deep && cam.setLevel) cam.setLevel(centre[2]); cam.centerOn((centre[0] + 0.5) * TILE, (centre[1] + 0.5) * TILE, false); }
   else if (s.col.length) cam.centerOn(s.col.reduce((a, c) => a + c.x, 0) / s.col.length, s.col.reduce((a, c) => a + c.y, 0) / s.col.length, false);
   else cam.centerOn((W * TILE) / 2, (H * TILE) / 2, false);
   layout();

@@ -40,7 +40,7 @@ const DEF_ICON = { wall: 'wall', door: 'door', f_planks: 'floor', f_flag: 'floor
   grave: 'skull', crypt: 'skull', sarcophagus: 'skull', well: 'gear', lever: 'gear', plate: 'gear', waystone: 'relic', shrine: 'shrine', temple: 'shrine', tradepost: 'merchant', tavern: 'house', dicetable: 'dice',
   stage: 'banner', banner: 'banner', statue: 'relic', bigstatue: 'relic', tapestry: 'banner', infirmary: 'heart', surgery: 'heart', memorial: 'relic', observatory: 'eye', arena: 'sword',
   hut: 'house', longhouse: 'house', stonehouse: 'house', barracks: 'barracks', spiketrap: 'trap', deadfall: 'trap', emberpit: 'flame', ballista: 'tower', barricade: 'wall', alarmbell: 'alert', wardstone: 'relic',
-  study: 'book', scriptorium: 'book', trainingyard: 'sword', quarry: 'quarry', woodyard: 'lumber', bellows: 'flame', headframe: 'pick', waterwheel: 'gear', hearthfire: 'flame' };
+  study: 'book', scriptorium: 'book', trainingyard: 'sword', quarry: 'quarry', woodyard: 'lumber', bellows: 'flame', headframe: 'pick', waterwheel: 'gear', hearthfire: 'flame', hearth: 'flame' };
 const STAMP_ICON = { guestbunks: 'bed', bedroom: 'bed', workshop: 'hammer', store: 'crate', plain: 'rooms', dorm: 'bed', dining: 'table', infirmary: 'heart', barracks: 'shield', kitchen: 'flame',
   storeroom: 'crate', foodstore: 'food', cellar: 'crate', shrine: 'shrine' };
 export const defIcon = (d) => { const ic = DEF_ICON[d.id] || (hasFlag(d, 'wall') ? 'wall' : hasFlag(d, 'trap') ? 'skull' : d.kind === 'furniture' ? 'chair' : 'hammer'); return ic === 'trap' ? 'skull' : ic; };
@@ -51,7 +51,7 @@ const STAMP_TEXT = {
   guestbunks: $t('architect.guestBunks'), embassy: $t('architect.embassy'),
 };
 
-/** Defs on a Build tab, in data order (available in this build, never zones, designations or the Hearth). */
+/** Defs on a Build tab, in data order (available in this build, never zones, designations or a start-only def). */
 export function tabDefs(tab) {
   const t = BUILD_TABS.find((x) => x.id === tab);
   if (!t || !t.pick) return [];

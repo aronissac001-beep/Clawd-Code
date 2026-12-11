@@ -21,6 +21,7 @@
 //   { b: { [key]: { hp (pct), met, fled, slain (day, -1), scars: [text] } }, on: { raid, key } | null, last (day),
 //     web: [[colId, untilTick, x, y]], tro: [key] }
 
+import { isBurning } from '../../world/fuel.js';
 import { BUS, registerSystem, tickSystems } from '../../core/bus.js';
 import { TER, W, H, PLANE, D } from '../../core/grid.js';
 import { hashString } from '../../core/rand.js';
@@ -92,8 +93,13 @@ export function sealMined(s, beasts = holdBeasts(s)) {
   }
   return false;
 }
-/** The Ember Seal is complete and the Hearth burns (3.11): the Hollow King cannot wake from time alone. */
-export const emberSealHolds = (s) => !!(s.bld && s.bld.some((b) => b && b.def === 'ember_seal' && b.st === 'done')) && ((s.colony && s.colony.hearth && s.colony.hearth.fuel) || 0) > 0;
+const SEAL_FIRES = Object.freeze(['hearth', 'campfire', 'hearthfire', 'brazier']);
+/**
+ * The Ember Seal is complete and a fire burns in the hold (3.11; v0.6.2: was "and the Hearth burns"; now any lit Great
+ * fire, campfire, fireplace or brazier the hold keeps): the Hollow King cannot wake from time alone.
+ */
+export const emberSealHolds = (s) => !!(s.bld && s.bld.some((b) => b && b.def === 'ember_seal' && b.st === 'done'))
+  && s.bld.some((b) => !!b && b.st === 'done' && SEAL_FIRES.includes(b.def) && isBurning(s, b));
 /** The cause that wakes beast b now: [kind, subject, weight] or null. */
 export function beastCause(s, b, cs = liveCauses(s)) {
   const rec = recOf(s, b.key);

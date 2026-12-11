@@ -57,6 +57,7 @@ import { isBurning } from '../world/fuel.js';
 import { sendLetter, onChoice, fillText } from '../threat/letters.js';
 import { scheduleIncident } from '../threat/storyteller.js';
 import { pactsHour } from './pacts.js';
+import { holdCentreBelow } from './centre.js';
 
 const D1 = TICKS_PER_DAY, H1 = TICKS_PER_HOUR;
 const HIST_MAX = 16;
@@ -363,7 +364,7 @@ export function answerLevy(s, demId, send) {
   return true;
 }
 onChoice('levy', (s, l, choice) => { answerLevy(s, l.data.dem, choice === 0); });
-/** A levy's season is over: they come home at the Hearth with more Melee, or died far away (hash roll). */
+/** A levy's season is over: they come home at the hold centre with more Melee, or died far away (hash roll). */
 function levyHome(s, R, a) {
   const row = DEMANDS[ROW_OF.liege_levy], rec = dipRec(s);
   rec.away.splice(rec.away.indexOf(a), 1);
@@ -376,8 +377,8 @@ function levyHome(s, R, a) {
   }
   const c = fromPlain('col', a.plain), i = SK.melee;
   if (i !== undefined && c.sk && c.sk[i]) c.sk[i][0] = Math.min(MAX_LVL, (c.sk[i][0] | 0) + (row.melee | 0));
-  const h = s.colony.hearth, hb = h && h.id !== null ? s.bld.find((b) => b && b.id === h.id) : null;
-  spawnColonist(s, c, hb ? hb.x + 1 : W >> 1, hb ? hb.y + 3 : H >> 1, hb ? hb.z | 0 : null);
+  const [hx, hy, hz] = holdCentreBelow(s);
+  spawnColonist(s, c, hx, hy, (s.d || 1) > 1 ? hz : null);
   sendLetter(s, 'minor', { title: fillText(TX.demandTitle, { civ: who }), text: fillText(TX.levyBack, { name: c.name, civ: who }), data: { colId: c.id } });
   return c;
 }

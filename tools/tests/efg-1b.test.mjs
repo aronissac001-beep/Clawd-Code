@@ -20,10 +20,11 @@ import { rtEqual, rebuilderOf } from '../../js/game/core/rtcontract.js';
 import { untilTarget, billWanted } from '../../js/game/work/bills.js';
 import { think } from '../../js/game/work/think.js';
 import { setGrowth } from '../../js/game/world/terrain.js';
-import { fuelWanted, hearthFuelDays } from '../../js/game/world/fuel.js';
+import { fuelWanted, fuelDays } from '../../js/game/world/fuel.js';
 import { mood, needs, health, breaks, draft, needjobs } from '../../js/game/people/index.js';
 import { CONTENT } from '../../js/data/index.js';
 import { foodDays } from '../../js/data/advice.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const F = (pts) => pts * FIX;
 /** A fresh Stage 1b colony with E's debug checks on; colonists idle at their spawn. */
@@ -31,7 +32,7 @@ function colony(seed = 'EFG-1B') {
   installSim({ stage: '1b', reset: true, checks: true });
   return foundColony({ seed, name: 'EFG Hold' });
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 /** Finished building of def at a free spot near the Hearth (offset dx, dy). */
 function built(s, defId, dx = 4, dy = 4) {
   const hb = hearth(s), d = CONTENT.get('structure', defId);
@@ -85,7 +86,7 @@ test('F: a -20 thought moves mood 75% of the way within 30 game minutes, and con
   c.need[needs.NEED.food] = F(18);
   step(s, 60);
   assert.ok(mood.hasThought(c, 'hungry') && !mood.hasThought(c, 'starving'));
-  assert.ok(mood.hasThought(c, 'hearth_lit'), 'the Hearth burns: +3');
+  assert.ok(!mood.hasThought(c, 'hearth_lit') && !mood.hasThought(c, 'hearth_cold'), 'v0.6.2: no Hearth thoughts');
 });
 
 test('F: needs fall by data (food always, rest awake, light in darkness) and sleep in a bed restores rest', () => {
@@ -235,16 +236,17 @@ test('E: the Grow giver sows a grow zone with hearthroot and harvests it ripe', 
   assert.ok(resEqual(s));
 });
 
-test('E: Refuel: a hauler brings wood to the Hearth when it burns below 2 days', () => {
+test('E: Refuel: a hauler brings wood to a Great fire when it burns below 2 days', () => {
   const s = colony('EFG-FUEL');
   stopAll(s);
   const h = s.col[0];
-  s.colony.hearth.fuel = Math.floor(0.5 * TICKS_PER_DAY);
-  assert.ok(fuelWanted(s, hearth(s)));
+  const g = built(s, 'hearth', 0, 0);
+  g.fuel = Math.floor(0.5 * TICKS_PER_DAY);
+  assert.ok(fuelWanted(s, g));
   setPrio(s, h, ['haul']);
-  const d0 = hearthFuelDays(s);
+  const d0 = fuelDays(s, g);
   step(s, TICKS_PER_DAY / 4);
-  assert.ok(hearthFuelDays(s) > d0 + 1, `refuelled from ${d0.toFixed(2)} to ${hearthFuelDays(s).toFixed(2)} days`);
+  assert.ok(fuelDays(s, g) > d0 + 1, `refuelled from ${d0.toFixed(2)} to ${fuelDays(s, g).toFixed(2)} days`);
   assert.ok(resEqual(s));
 });
 

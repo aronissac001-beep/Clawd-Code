@@ -2,9 +2,7 @@
 // floors, otherwise per structure; work is game minutes at speed 1.0 x the material work percent.
 // art is a key in the art registry (D, js/engine/art/keys.js). stage: the build stage that
 // introduces the def (schema STAGES; menus show availableIn(def, stage)).
-// Stage 2 (7.8, Camp to Village; floodgate and ore track are Stage 3). The Hearth's `levels` are its
-// upgrades to Hearth levels 2 and 3 (the costs of tiers.js hearthLevel; validate-data checks they
-// match). Mechanisms (B, 7.8): a lever links up to 4 lockable gates, doors and linkable traps; a
+// Stage 2 (7.8, Camp to Village; floodgate and ore track are Stage 3). Mechanisms (B, 7.8): a lever links up to 4 lockable gates, doors and linkable traps; a
 // pressure plate fires its links when a hostile steps on it.
 // Z2.9 (F27, ranks not unlocks): no row has a `tier` gate. `band` is the rank a row was written for (a
 // content label for menus and tests, never read by a placement gate); a row is paced by its materials,
@@ -14,13 +12,11 @@ import { WINCH_ROWS } from './workshops.js';   // Z2.4: the winch and shaft (2.3
 
 export const DATA = {
   structure: [
-    { id: 'hearth', name: 'The Hearth', cat: 'utility', kind: 'construct', size: [3, 3], hp: 3000, band: 'camp', claim: true, claimR: 14,
-      light: { lvl: 3, r: 8, fuel: { k: 'wood', perDay: 10 } }, heat: 600, flags: ['start', 'unique', 'light'], art: 'struct.hearth', stage: '1a',
-      levels: [
-        { name: 'Banked', tech: 'masonry', cost: { block: 80, 'ingot:iron': 20 }, work: 600 },
-        { name: 'Roaring', tech: 'steel', cost: { block: 120, 'ingot:steel': 30, 'ingot:silver': 20, cutgem: 2 }, work: 1200 },
-      ],
-      text: 'The heart of the hold: it claims land, lights the dark and fires on the Hollow at night. Bank it to reach Hamlet.' },
+    // v0.6.2: there is no Hearth. The row keeps its id (old saves' Hearths load as one, colony/centre.js migrateHearth;
+    // the art key stays) and is an ordinary large fire a player may build: warmth and light, wood for fuel.
+    { id: 'hearth', name: 'Great fire', cat: 'utility', kind: 'construct', size: [3, 3], cost: { wood: 50 }, work: 120, hp: 600, band: 'camp',
+      light: { lvl: 3, r: 8, fuel: { k: 'wood', perDay: 8 } }, heat: 600, flags: ['light'], art: 'struct.hearth', stage: '1b',
+      text: 'A ring of stones round a big fire: warmth and light for a wide yard. Burns 8 wood a day.' },
     { id: 'well', name: 'Well', cat: 'utility', tags: ['civic'], kind: 'construct', size: [1, 1], cost: { block: 20 }, work: 90, hp: 300, band: 'camp',
       needs: ['nearWater'], mods: [{ key: 'fire.fight', op: 'pct', value: 100, when: 'near' }], reach: { svc: 'water', r: 20 }, art: 'struct.well', stage: '2',
       text: 'Firefighters within 15 tiles on its level work twice as fast. On the surface it finds ground water; deeper, build it over water or on a seep.' },

@@ -1,6 +1,6 @@
 // Stage 2 integration fixes (X, 2.7): the rules the balance and play-test pass changed, one test each.
 // - the tainted, infected or badly ill rest in bed (taint falls only in bed), and patients doze there
-// - a Hearth under a day of fuel is refuelled before other work by anyone with Haul enabled
+// - (v0.6.2) no Hearth: no urgent refuel
 // - storage buildings (granary ...) are walked into, so food stored in one can be eaten
 // - a migrant group asks to join the day after a tier-up; refugees' pursuers keep the 2-day gap
 // - the Chronicle names the cause of a death; new bills fetch from anywhere
@@ -15,19 +15,18 @@ import { completeBuilding } from '../../js/game/work/construct.js';
 import { spawn } from '../../js/game/work/items.js';
 import { rebuildFromJobs } from '../../js/game/work/reserve.js';
 import { think } from '../../js/game/work/think.js';
-import { URGENT_REFUEL_GIVER } from '../../js/game/work/givers/refuel.js';
-import { hearthFuelDays } from '../../js/game/world/fuel.js';
 import { foodFor } from '../../js/game/people/needjobs.js';
 import { kill } from '../../js/game/people/health.js';
 import { chronLine } from '../../js/game/colony/chronicle.js';
 import { CONTENT } from '../../js/data/index.js';
 import { idx } from '../../js/game/core/grid.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 function colony(seed = 'X-2') {
   installSim({ stage: '2', reset: true, checks: true });
   return foundColony({ seed, name: 'X Hold' });
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function built(s, defId, dx = 4, dy = 4) {
   const hb = hearth(s), d = CONTENT.get('structure', defId);
   const at = findSite(s, hb.x + dx, hb.y + dy, d.size[0], d.size[1], 1);
@@ -53,20 +52,10 @@ test('a tainted colonist who can walk rests in bed, and the taint falls there', 
   assert.ok(!c.hp.dead);
 });
 
-test('a Hearth under a day of fuel is refuelled first, by anyone with Haul enabled', () => {
-  const s = colony();
-  const hb = hearth(s);
-  s.colony.hearth.fuel = Math.floor(TICKS_PER_DAY / 2);
-  assert.ok(hearthFuelDays(s) < 1);
-  spawn(s, 'wood', null, 0, 30, hb.x + 4, hb.y);
-  const c = s.col[0];
-  c.custom = true; c.prio = new Uint8Array(WORK_IDS.length); c.prio[HAUL] = 4;   // haul last of all
-  c.job = null; s.rt.res = rebuildFromJobs(s);
-  assert.equal(URGENT_REFUEL_GIVER.candidates(s, c, 4).length, 1, 'the Hearth is an urgent target');
-  think(s, c);
-  assert.ok(c.job && c.job.type === 'refuel' && c.job.giver === 'urgentRefuel', `job ${c.job && c.job.type}/${c.job && c.job.giver}`);
-  s.colony.hearth.fuel = 2 * TICKS_PER_DAY;
-  assert.equal(URGENT_REFUEL_GIVER.candidates(s, c, 4).length, 0, 'not urgent above a day');
+test('v0.6.2: there is no Hearth, so no urgent refuel giver: think.js no longer asks for one', async () => {
+  const R = await import('../../js/game/work/givers/refuel.js');
+  assert.equal(R.URGENT_REFUEL_GIVER, undefined);
+  assert.equal(R.URGENT_FUEL_DAYS, undefined);
 });
 
 test('storage buildings are walked into: food stored in the middle of a granary can be eaten', () => {

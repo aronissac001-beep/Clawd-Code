@@ -4,7 +4,6 @@
 export const DATA = {
   text: [
     { id: 'thought_ate_fine', text: 'Ate a fine meal' },
-    { id: 'thought_hearth_cold', text: 'The Hearth is cold' },
     { id: 'thought_friend_died', text: 'My friend {name} died', vars: ['name'] },
   ],
 };

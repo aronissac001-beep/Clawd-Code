@@ -27,7 +27,7 @@ const SK = (id) => SKILL_IDS.indexOf(id);
 const B = Object.fromEntries(UNREST.map((b) => [b.id, b.min]));
 function hold(pop, seed = 1) {
   const s = foundColony({ seed: `UNREST:${seed}`, name: 'Unrest Hold', w: 128, d: 20 });
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   while (s.col.filter((c) => !c.hp.dead).length < pop) { const c = P.generateColonist(s); P.spawnColonist(s, c, hb.x, hb.y); c.z = hb.z; }
   return s;
 }
@@ -127,7 +127,7 @@ test('walkout at 40 (work dropped for a day, then restored), not at 39', () => {
 test('riot at 55 (crime cases, loot, the thought), not at 54', () => {
   for (const [t, on] of [[B.riot - 1, false], [B.riot, true]]) {
     const s = political(); setUnrest(s, t);
-    const hb = s.bld[s.colony.hearth.id], zs = FORTRESS_ZS;
+    const hb = centrePlaza(s), zs = FORTRESS_ZS;
     applyCommand(s, { t: 'zone', op: 'new', type: 'stockpile', rect: { x0: hb.x - 3, y0: hb.y + 3, x1: hb.x + 3, y1: hb.y + 6, z: zs }, preset: 'all' });
     I.spawn(s, 'meal', null, 1, 40, hb.x, hb.y + 4, { z: zs });
     const stored = () => { let n = 0; I.forEachItem(s, (it) => { if (I.inStockpile(s, I.stackTile(it))) n += it.n; }); return n; };
@@ -220,6 +220,7 @@ test('deterministic: the same hold gives the same unrest record over 12 days at 
 // ---- C7.7: district secession (5.6 at 85, in a city) -----------------------------------------------------------------
 import * as R from '../../js/game/city/record.js';
 import { setLiveCity, tagDistrict } from '../../js/game/city/switch.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 /** A city of three districts: the hold is the live capital (1); 2 sits on a ruin (world site 2 at 11,10), 3 on open land. */
 function city(s, angry) {
   const rec = R.makeCityRecord({ cityId: 7707, tick: s.tick, name: 'Test City', nextCol: s.next.col });

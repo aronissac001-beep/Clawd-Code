@@ -300,7 +300,7 @@ export function checkRealmField(r) {
 
 export function newColonyRecord() {
   return {
-    tier: 0, hearth: { id: null, lvl: 1, fuel: 0 }, techs: new Uint8Array(TECH_BYTES), lore: 0,
+    tier: 0, centre: null, techs: new Uint8Array(TECH_BYTES), lore: 0,
     research: { cur: null, pts: 0 }, claims: [], factions: { league: 0, hearthwatch: 0, gutterkin: 0 }, deeds: [],
     storyteller: 'steady', difficulty: DEFAULT_DIFFICULTY, starts: 'remnant',
     tierSince: -1,          // K's tier streak start (tick, -1 none), 8.4

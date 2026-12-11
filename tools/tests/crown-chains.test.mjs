@@ -8,6 +8,7 @@ import { CONTENT as C } from '../../js/data/index.js';
 import { REALM_BIOMES } from '../../js/data/realm/biomes.js';
 import { GEN3 } from '../../js/data/worldgen.js';
 import { skillIndex } from '../../js/game/people/skills.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const cats = (k) => { const out = []; for (let c = (C.get('item', k) || {}).cat; c; c = (C.get('itemCat', c) || {}).parent) out.push(c); return out; };
 const CROWN = ['burn_lime', 'burn_lime_chalk', 'make_cruciblesteel'];
@@ -63,7 +64,7 @@ async function crownScene(seed, hours) {
   X.installSim({ stage: '2', reset: true, checks: true });
   const s = X.foundColony({ seed, name: 'Kiln Hold' });
   for (const t of ['lime', 'crucible']) X.research.learn(s, t);
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   const benches = {};
   let dx = -8;
   for (const id of ['limekiln', 'cruciblefurnace']) {
@@ -102,7 +103,7 @@ test('C4.5 oracle: a mortared wall of a stone has 1.5 x the hp of a plain wall o
   const X = await sim();
   X.installSim({ stage: '2', reset: true, checks: true });
   const s = X.foundColony({ seed: 'C45-WALL', name: 'Wall Hold' });
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   const out = [];
   for (const mat of ['granite', 'limestone', 'marble']) {
     const at = X.findSite(s, hb.x - 6 + out.length * 3, hb.y + 8, 2, 1, 1);

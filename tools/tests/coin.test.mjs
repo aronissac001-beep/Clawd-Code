@@ -16,6 +16,7 @@ import * as L from '../../js/game/city/laws.js';
 import * as T from '../../js/game/colony/trade.js';
 import * as R from '../../js/game/colony/research.js';
 import { spawn } from '../../js/game/work/items.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2', reset: true, checks: false });
 installCity();
@@ -25,7 +26,7 @@ const SK = (id) => SKILL_IDS.indexOf(id);
 const at = (s, day, hour) => { s.tick = day * TICKS_PER_DAY + hour * TICKS_PER_HOUR; };
 function hold(pop, seed = 1) {
   const s = foundColony({ seed: `COIN:${seed}`, name: 'Coin Hold', w: 128, d: 20 });
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   while (s.col.filter((c) => !c.hp.dead).length < pop) { const c = P.generateColonist(s); P.spawnColonist(s, c, hb.x, hb.y); c.z = hb.z; }
   s.col.filter((c) => !c.hp.dead).sort((a, b) => a.id - b.id).forEach((c, k) => {
     c.age = 30; c.anc = 'human';
@@ -121,7 +122,7 @@ test('oracle: tribute paid in coins at full value; what coins cannot cover is pa
   assert.equal(T.treasuryCoins(s), 20, 'the coffer pays first');
   assert.equal(stockCoins(s), st0, 'the coin stacks are untouched while the coffer can pay');
   // the coffer and the stacks short: goods make up the rest at half their value
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   for (const it of s.items) if (it && it.k === 'coins') it.f = true;   // put the coin stacks out of reach
   const coin = T.colonyCoins(s);
   assert.equal(coin, 20);

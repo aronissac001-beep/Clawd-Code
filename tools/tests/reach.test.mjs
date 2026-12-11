@@ -21,6 +21,7 @@ import { installContent, structDef } from '../../js/game/core/content.js';
 import * as M from '../../js/game/people/mood.js';
 import * as J from '../../js/game/colony/justice.js';
 import * as AR from '../../js/game/threat/arrivals.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2' });
 // the three reach thoughts (G's thoughts.js rows; stand-ins only while the rows have not landed)
@@ -49,7 +50,7 @@ const put = (s, id, x, y, z, fire = true) => {
   if (fire) for (const fn of BUS.built) if (fn.name === 'onReachChange') fn(s, b);
   return b;
 };
-const hb = BASE.bld[BASE.colony.hearth.id];
+const hb = centrePlaza(BASE);
 const X0 = Math.min(W - 60, Math.max(10, hb.x)), Y0 = Math.min(H - 20, Math.max(10, hb.y)), Z = zS;
 
 test('data: wells, shrines, temples, altars and watch posts carry a reach', () => {

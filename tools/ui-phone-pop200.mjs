@@ -170,7 +170,7 @@ async function runVp(browser, srv, which, vp) {
   const made = await page.evaluate(async (POP) => {
     const App = await import('/js/ui/app.js'), P = await import('/js/game/people/colonists.js');
     const s = await App.foundNew('pop200-ui');
-    const hb = s.bld[s.colony.hearth.id];
+    const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]);
     for (let k = 0; s.col.filter((c) => !c.hp.dead).length < POP && k < POP * 2; k++) {
       const c = P.generateColonist(s); P.spawnColonist(s, c, hb.x + (k % 7) - 3, hb.y + 2 + ((k / 7) | 0) % 4); c.z = hb.z | 0;
     }

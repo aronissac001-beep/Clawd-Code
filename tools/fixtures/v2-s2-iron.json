@@ -91,43 +91,43 @@
  },
  "ms": 13430,
  "rebaselined": {
-  "commit": "23d2ce7",
+  "commit": "6758b1c",
   "dirty": true,
-  "date": "2026-11-30",
-  "note": "W5.9: CLIMATE2 and AIR on",
+  "date": "2026-12-11",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge",
   "hour": {
    "tick": 121214,
-   "hash": "6974a7d61d12bdd4",
+   "hash": "8463ee6424e7f612",
    "moods": [
     {
      "id": 1,
      "name": "Isolde Dunmore",
-     "mood": 5820,
+     "mood": 5534,
      "dead": false
     },
     {
      "id": 2,
      "name": "Cade Thorne",
-     "mood": 5271,
+     "mood": 4989,
      "dead": false
     },
     {
      "id": 3,
      "name": "Juno Thorne",
-     "mood": 5102,
+     "mood": 4818,
      "dead": false
     },
     {
      "id": 4,
      "name": "Wenna Emberly",
-     "mood": 5311,
+     "mood": 5028,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 135014,
-   "hash": "ba1f0167240c64f9"
+   "hash": "1da58813de8d772d"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

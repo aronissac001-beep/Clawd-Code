@@ -27,7 +27,6 @@ import { disabledWork } from '../../js/game/people/roles.js';
 import { generateWorld3 } from '../../js/game/world/mapgen3.js';
 import { coverRebuild, skyZRebuild } from '../../js/game/world/vertical.js';
 import { planUnsupported, mineAllowed } from '../../js/game/world/support.js';
-import { hearthStartFuel } from '../../js/game/world/fuel.js';
 import { startingBand, spawnColonist } from '../../js/game/people/colonists.js';
 import { spawn as spawnItem } from '../../js/game/work/items.js';
 import { setBotLevel, levelCommand, hearthOf } from './bot.mjs';
@@ -65,7 +64,6 @@ export function foundFortress(seed, { storyteller = null, difficulty = null, nam
   // them on every terrain change, so the run is the same, only faster.)
   if (!s.rt.cover) s.rt.cover = coverRebuild(s);
   if (!s.rt.skyZ) s.rt.skyZ = skyZRebuild(s);
-  hearthStartFuel(s);
   const zs = FORT.zS, h = info.hearth;
   const band = st ? startingBand(s, st.id) : [];
   const spots = (info.spawn || []).map((i) => [i % W, ((i % PLANE) / W) | 0]);

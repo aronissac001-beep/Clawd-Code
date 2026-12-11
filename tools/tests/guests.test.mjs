@@ -34,12 +34,13 @@ import * as TV from '../../js/game/colony/tavern.js';
 import * as J from '../../js/game/colony/justice.js';
 import { composeWork } from '../../js/game/colony/works.js';
 import { headCount } from '../../js/game/people/family.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const REG = buildRegistry(ENTRIES);
 const worlds = new Map();
 const worldOf = (seed) => worlds.get(seed) || worlds.set(seed, buildRealm({ seed }, { history: true })).get(seed);
 const embarkables = (R) => { const a = []; for (let i = 0; i < R.n * R.n; i++) if (isEmbarkable(R, i)) a.push(i); return a; };
-const fakeLoc = (s, tier = 0) => ({ id: 1, kind: 'tav', name: 'The Patient Ox', at: idx(s.bld[s.colony.hearth.id].x, s.bld[s.colony.hearth.id].y + 2, s.bld[s.colony.hearth.id].z | 0),
+const fakeLoc = (s, tier = 0) => ({ id: 1, kind: 'tav', name: 'The Patient Ox', at: idx(centrePlaza(s).x, centrePlaza(s).y + 2, centrePlaza(s).z | 0),
   closed: false, rules: TV.defaultRules(), keeper: null, perf: [], rooms: [], renown: 0, tier, night: -1, kegs: [], sv: 0, bd: -1, dry: -1 });
 function realmHold(R, i, seed = 'T4') {
   installSim({ stage: '2', reset: true });
@@ -163,7 +164,7 @@ test('T.4 arrivals: guests carry src, path and why; kinds only from the told tie
   const civKey = String(party.civ);
   s.st.know[civKey][K.REPORT.tav] = 2;
   for (const g of V.guestsOf(s)) g.req = -2;
-  { const hb = s.bld[s.colony.hearth.id]; for (let k = 0; k < 6; k++) spawn(s, 'ale', null, 2, 25, hb.x - 3, hb.y - 3 - k); }
+  { const hb = centrePlaza(s); for (let k = 0; k < 6; k++) spawn(s, 'ale', null, 2, 25, hb.x - 3, hb.y - 3 - k); }
   let stayed = 0;
   for (let d = 1; d <= 12 && V.guestsOf(s).length; d++) { s.tick = (DAYS_PER_SEASON + d) * TICKS_PER_DAY + 8 * TICKS_PER_DAY / 24; V.visitorsDay(s); stayed++; }
   assert.equal(V.guestsOf(s).length, 0, 'all gone home');
@@ -249,7 +250,7 @@ function colony(seed) {
   return s;
 }
 function room(s, furn, dx, dy, size = 7) {
-  const hb = s.bld[s.colony.hearth.id], z = hb.z | 0;
+  const hb = centrePlaza(s), z = hb.z | 0;
   const [x0, y0] = findSite(s, hb.x + dx, hb.y + dy, size, size, 1);
   for (let x = x0; x < x0 + size; x++) for (let y = y0; y < y0 + size; y++) {
     if (x === x0 || y === y0 || x === x0 + size - 1 || y === y0 + size - 1) {

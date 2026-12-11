@@ -67,7 +67,7 @@ const SETUP = async () => {
   const sh = window.__ecUI && window.__ecUI.shell; if (sh && sh.setSpeed) sh.setSpeed(0);
   const Ap = await import('/js/game/core/apply.js'), Con = await import('/js/game/work/construct.js');
   const Sim = await import('/js/game/core/sim.js'), Grid = await import('/js/game/core/grid.js');
-  const hb = s.bld[s.colony.hearth.id], z = hb.z | 0;
+  const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), z = hb.z | 0;
   // a free buildable square on the hearth's level (setup.js findSite looks at level 0 only)
   const free = (x0, y0, size) => {
     for (let y = y0 - 1; y < y0 + size + 1; y++) for (let x = x0 - 1; x < x0 + size + 1; x++) {

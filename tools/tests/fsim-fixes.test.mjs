@@ -9,6 +9,8 @@ import { damage, healStep, PART } from '../../js/game/people/health.js';
 import { fuelKinds, ticksPerUnit, acceptsFuel } from '../../js/game/world/fuel.js';
 import { bldById } from '../../js/game/core/state.js';
 import { saveBlobSync, loadBlobSync } from '../../js/game/save/colonysave.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
+import { addBuilding } from '../../js/game/core/apply.js';
 
 installSim({ stage: '2' });
 
@@ -26,28 +28,32 @@ test('H-sys 4: a destroyed limb takes no new wounds, and healStep keeps one woun
   assert.ok(!c.hp.dead);
 });
 
-test('H-play 2: the Hearth takes charcoal and coal, after its own wood', () => {
+/** v0.6.2: no Hearth: a Great fire on the founding plaza, with fuel (as the bot builds first). */
+const greatFire = (s) => { const p = centrePlaza(s), g = addBuilding(s, 'hearth', p.x, p.y, 0, null, { st: 'done', ...(p.z ? { z: p.z } : {}) }); g.fuel = 3 * TICKS_PER_DAY; return g; };
+
+test('H-play 2: a Great fire takes charcoal and coal, after its own wood', () => {
   const s = foundColony({ seed: 'fsim-coal', name: 'Coal Hold' });
-  const b = bldById(s, s.colony.hearth.id);
+  const b = greatFire(s);
   assert.deepEqual(fuelKinds(b), ['wood', 'charcoal', 'coal']);
   assert.ok(acceptsFuel(s, b, 'coal'));
   assert.equal(ticksPerUnit(b, 'coal'), ticksPerUnit(b, 'charcoal'));
 });
 
-test('H-play 2: with no wood but coal in store, haulers keep the Hearth lit', () => {
+test('H-play 2: with no wood but coal in store, haulers keep a Great fire lit', () => {
   let s = foundColony({ seed: 'fsim-coal2', name: 'Coal Hold' });
+  const gid = greatFire(s).id;
   for (const it of s.items) if (it && it.k === 'wood') it.k = 'coal';
   // no trees for the aid either: the hold must burn coal (the round trip rebuilds the item indexes)
   for (let i = 0; i < s.L.plant.length; i++) s.L.plant[i] = 0;
   s = loadBlobSync(saveBlobSync(s));
   for (let t = 0; t < 4 * TICKS_PER_DAY; t++) step(s);
-  assert.ok(s.colony.hearth.fuel > 0, 'the Hearth still burns on day 4');
+  assert.ok(s.bld[gid].fuel > 0, 'the fire still burns on day 4');
   const coal = s.items.reduce((n, it) => n + (it && it.k === 'coal' ? it.n : 0), 0);
   assert.ok(coal < 300, 'coal was burnt');
 });
 
-test('H-play 2: the firewood aid marks trees on other levels when the Hearth level has none', async () => {
-  const { firewoodMarks, hearthOf } = await import('../../js/game/people/forage.js');
+test('H-play 2: the firewood aid marks trees on other levels when the centre level has none', async () => {
+  const { firewoodMarks, centreOf: hearthOf } = await import('../../js/game/people/forage.js');
   const { idx, DESIG } = await import('../../js/game/core/grid.js');
   const { isTreeCode } = await import('../../js/game/world/defs.js');
   const s = foundColony({ seed: 'fsim-wood', name: 'Wood Hold', w: 128, d: 20 });

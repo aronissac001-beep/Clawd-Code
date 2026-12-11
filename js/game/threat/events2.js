@@ -15,7 +15,7 @@
 //                   160 tiles; not under buildings); a quarter of the stacks there wash away; then the
 //                   land comes back (only tiles still shallow)
 //   vermin          a fifth of the food outside granaries, barrel racks and ice houses is spoiled
-//   ember_gutter    the Hearth loses 3 days of fuel
+//   ember_gutter    retired (v0.6.2: there is no Hearth; the row stays for old saves and does nothing)
 //   wanderer        a letter with the newcomer's card: Accept or Refuse (24 h, default Refuse)
 //   migrants        2-4 newcomers (Hamlet): Accept all or Refuse; also the day after each tier-up (X 2.7)
 //   refugees        2-5 wounded newcomers: accepting them brings a reaver warband in 1-2 days
@@ -23,7 +23,7 @@
 //   lost_cache      a crate of goods by an edge road; starfall: a lumenite-bright crater with gems
 //   (Z3.1, D > 1)   cavern_pack: an opened cavern's pack up its deep passages (raids2 beast logic, raidplan entry);
 //                   lamplost_thieves: thieves up the Mere passage (raids2 thief logic); lamplost_trade: the Lamplost
-//                   leave 2 of their goods (glowcap spirit, fish, gems) at the Hearth. All three need their cavern opened.
+//                   leave 2 of their goods (glowcap spirit, fish, gems) at the hold centre. All three need their cavern opened.
 
 import { headCount } from '../people/family.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_YEAR, dayOf, hourOf, yearOf, seasonOf } from '../core/time.js';
@@ -55,10 +55,11 @@ import { edgeTile, deepestTile } from './raidplan.js';
 import { cavernOpened, openedCaverns, passagesOf } from './causes.js';
 import { def, all, bal } from './defs.js';
 import { onStoryHour, scheduleIncident } from './storyteller.js';
+import { holdCentre } from '../colony/centre.js';
 
 const roll = (s, lo, hi) => lo + (nextU32(s, 'story') % (hi - lo + 1));
 const able = (c) => !c.hp.dead && !c.hp.down;
-const hearthAt = (s) => { const hb = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null; return hb ? [hb.x + 1, hb.y + 1] : [W >> 1, H >> 1]; };
+const hearthAt = (s) => holdCentre(s);   // v0.6.2: the hold centre (was the Hearth's middle)
 const near = (s) => { const [x, y] = hearthAt(s); return [x, y + 3]; };
 const disRec = (s) => s.st.dis || (s.st.dis = []);
 /** A plain incident letter from the incident's text with vars. */
@@ -190,7 +191,7 @@ const VERMIN = L({
     return null;
   },
 });
-const GUTTER = L({ start(s) { s.colony.hearth.fuel = Math.max(0, s.colony.hearth.fuel - 3 * TICKS_PER_DAY); note(s, 'ember_gutter'); return null; } });
+const GUTTER = L({ start() { return null; } });   // retired (v0.6.2: no Hearth to gutter)
 
 // ---- Visitors and boons ---------------------------------------------------------------------------
 const cardOf = (c) => ({ id: c.id, name: c.name, anc: c.anc, age: c.age, traits: c.traits.slice(), bs: c.bs });
@@ -238,8 +239,8 @@ const HERD = L({
   },
 });
 const CACHE_GOODS = Object.freeze([['coins', null, 20, 60], ['bandage', null, 3, 6], ['ration', null, 8, 16], ['ingot', 'iron', 4, 10], ['cloth', 'linen', 10, 20]]);
-// (Z3.1 fix) at D > 1 the goods land on the Hearth's level, not level 0
-const hearthZ = (s) => { const hb = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null; return hb ? hb.z | 0 : zS; };
+// (Z3.1 fix) at D > 1 the goods land on the hold centre's level, not level 0
+const hearthZ = (s) => holdCentre(s)[2];
 function dropNear(s, k, m, n) { if (!def('item', k)) return; const [x, y] = near(s); spawnItem(s, k, m, 0, n, x + (nextU32(s, 'story') % 5) - 2, y + 2, D > 1 ? { z: hearthZ(s) } : {}); }
 const CACHE = L({
   start(s) {
@@ -326,7 +327,7 @@ export function installEvents2() {
 // on the first st.v 2 hour. Sources of the other incidents (ladder, deep, wild, waves, ...) are the arrivals planner's.
 export const SIM = Object.freeze({
   hour: 7,            // the daily check (a game hour)
-  flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame (not the Hearth: it is built to hold its fire)
+  flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame (not a Great fire: its stone ring holds its fire)
   rivalOp: -20,       // a brawl: a colonist in a mood break and someone they think this little of
   whisperMood: 20,    // the Hollow's whisper: tainted land and someone this unhappy (mood 0..100)
   surgeTaint: 100,    // the Grey Edge surges in the wet only where the region's taint is this high
@@ -334,7 +335,6 @@ export const SIM = Object.freeze({
   foulH: 24,          // the grey cough: a colonist breathed foul air (AIR.levels.bad) this many hours in a row
   tremorZ: 2,         // a deep tremor: dug to within this many levels of the ember layer (z 0)
   verminN: 60,        // vermin: this much food lies outside granaries, barrel racks and ice houses
-  gutterH: 12,        // the Hearth gutters: fewer than this many hours of fuel left
   cacheLevels: 3,     // a lost cache: a new deepest level, at least this many levels down, turns one up
   starYears: 4,       // starfall: one year in this many is a star year (hash32 of the seed and the year)
 });
@@ -358,7 +358,7 @@ function flameSpot(s) {
   for (const b of s.bld) {
     if (!b || b.st !== 'done') continue;
     const d = structDef(b.def);
-    if (!d || (d.heat | 0) < SIM.flameHeat || hasFlag(d, 'start') || !isBurning(s, b)) continue;
+    if (!d || (d.heat | 0) < SIM.flameHeat || b.def === 'hearth' || !isBurning(s, b)) continue;
     const [w, h] = d.size || [1, 1], base = D > 1 ? (b.z | 0) * PLANE : 0;
     for (let y = b.y - 1; y <= b.y + h; y++) for (let x = b.x - 1; x <= b.x + w; x++) {
       if (x < 0 || y < 0 || x >= W || y >= H || (x >= b.x && x < b.x + w && y >= b.y && y < b.y + h)) continue;
@@ -436,10 +436,6 @@ export const SIM_RULES = Object.freeze({
     fire(s) { FLOOD.start(s); note(s, 'flood', { hours: 1 }); },
   },
   vermin: { when: (s) => (openFood(s) >= SIM.verminN ? 1 : null), fire(s) { VERMIN.start(s); } },
-  ember_gutter: {
-    when(s) { const h = s.colony.hearth; return h.id !== null && s.bld[h.id] && h.fuel > 0 && h.fuel < SIM.gutterH * TICKS_PER_HOUR ? 1 : null; },
-    fire(s) { s.colony.hearth.fuel >>= 1; note(s, 'ember_gutter'); },
-  },
   lost_cache: {
     when(s) { if (D === 1) return null; const z = deepestZ(s), r = simRec(s); return z < r.deep && zS - z >= SIM.cacheLevels ? z : null; },
     fire(s, z) { simRec(s).deep = z; CACHE.start(s); },

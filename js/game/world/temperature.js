@@ -13,8 +13,8 @@
 //   Cellars are rooms like any other: dug at depth 5+ they sit at a steady 12 C (good for casks).
 //   Rooms: rt.roomTemp[id] = the base of the room's majority tile + the heat of the burning heat
 //   sources standing in it / max(room tiles, 6), clamped to -30..45 C (a brazier gives 60 C x tiles,
-//   so it warms a 10-tile room by 6 C; the Hearth 600).
-//   Outdoors: rt.heat (Int8) adds heat / 20 within Chebyshev radius 3 (the Hearth: 6) of every
+//   so it warms a 10-tile room by 6 C; a Great fire 600).
+//   Outdoors: rt.heat (Int8) adds heat / 20 within Chebyshev radius 3 (a Great fire: 6) of every
 //   burning heat source that stands outdoors (room 0), on outdoor tiles only.
 //   A heat source burns when it is finished and, if it needs fuel, has some (fuel.js).
 //

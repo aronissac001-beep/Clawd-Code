@@ -128,7 +128,7 @@ export const TABLES = Object.freeze({
 export const ANNALS_TEXT = Object.freeze({
   title: 'Annals',
   tabs: ['Years', 'Figures', 'Artifacts', 'Places'],
-  prehistory: 'Before the Hearth',
+  prehistory: 'Before the hold',
   prehistoryNote: 'The vale\'s story before the hold, as the old tablets and the river folk tell it.',
   crownYear: (y) => `Crown year ${y}`,
   noFigures: 'No one of note yet.',

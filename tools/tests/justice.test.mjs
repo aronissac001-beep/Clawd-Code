@@ -31,6 +31,8 @@ import * as DOFF from '../../js/data/offices.js';
 import * as DLAWS from '../../js/data/laws.js';
 import { LOCKUP_ROLE } from '../../js/data/rooms.js';
 import * as J from '../../js/game/colony/justice.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
+import { spawn as spawnFood } from '../../js/game/work/items.js';
 
 // laws.js and the cell bed are G requests (DATA_FILES, structures/housing.js); until then, here
 const extra = [{ path: 'offices.js', owner: 'K', mod: DOFF }, { path: 'laws.js', owner: 'K', mod: DLAWS }];
@@ -40,16 +42,16 @@ if (!ENTRIES.some((e) => e.mod && e.mod.DATA && (e.mod.DATA.structure || []).som
 }
 const REG = buildRegistry([...ENTRIES.filter((e) => e.path !== 'laws.js'), ...extra]);
 
-function colony(seed = 'K-Z212', n = 0, d = 1) {
+function colony(seed = 'K-Z212', n = 0, d = 1, difficulty = null) {
   installSim({ stage: '2', reset: true });
   installContent({ reg: REG });
   if (!tickSystems().some((x) => x.name === 'offices')) registerSystem('colony', 'offices', O.officesSystem, 135);
   J.installJustice();
-  const s = foundColony({ seed, name: 'Law Hold', d });
+  const s = foundColony({ seed, name: 'Law Hold', d, ...(difficulty ? { difficulty } : {}) });
   while (s.col.length < n) addCol(s);
   return s;
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function addCol(s, dx = 0, dy = 2) { const h = hearth(s), c = generateColonist(s); spawnColonist(s, c, h.x + dx, h.y + dy); c.age = 30; return c; }
 /** findSite on the Hearth's level (setup.findSite looks at level 0 only). */
 function siteZ(s, x, y, w, h, z, m = 1) {
@@ -190,6 +192,9 @@ test('hearings: common judgement before the Warden opens; then cases wait (Lawle
 for (const D of [1, 20]) test(`confinement: on a Lockup cell bed for 2-5 days at most; commuted to a fine with no free cell; never a fall (D = ${D})`, () => {
   const s = colony('K-cell', 12, D);
   const z = hearth(s).z | 0;
+  // v0.6.2: no Hearth: the hold builds its Great fire on the plaza (warmth through the cold nights), as a player does first
+  { const p = hearth(s), g = addBuilding(s, 'hearth', p.x, p.y, 0, null, { z }); completeBuilding(s, g); g.fuel = 3 * TICKS_PER_DAY;
+    for (let k = 0; k < 10; k++) spawnFood(s, 'hearthroot', null, 0, 75, p.x - 4, p.y + k, { z }); }   // and food for 12 for the week
   // a walled cell with a door and a cell bed
   const hb = hearth(s);
   const at = siteZ(s, hb.x + 8, hb.y - 8, 5, 5, z);
@@ -218,6 +223,8 @@ for (const D of [1, 20]) test(`confinement: on a Lockup cell bed for 2-5 days at
   let inCell = 0, maxDays = 0, since = null;
   const start = s.tick;
   for (let t = 0; t < 6 * TICKS_PER_DAY; t++) {
+    // v0.6.2: no Hearth draws the raiders off any more; this undefended test hold is kept out of the threats (as burial.test does)
+    if (s.tick % TICKS_PER_HOUR === 0) s.st.queue.length = 0;
     tick(s);
     const sv = J.servingOf(s, a.id);
     if (sv && since === null) since = s.tick;

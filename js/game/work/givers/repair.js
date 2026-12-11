@@ -1,5 +1,5 @@
 // The Repair work giver (doc 5.1 "Build: construct, repair, deconstruct"; EMBERCROWN-FORTRESS.md 3.1 Siege
-// Engineer; owner E; Stage 2). Targets: finished structures with hit points (walls, doors, gates, the Hearth,
+// Engineer; owner E; Stage 2). Targets: finished structures with hit points (walls, doors, gates, fires,
 // defences) below REPAIR.belowPct of their full strength (the def's hit points: maxHp).
 // A builder stands beside the structure and works: every tick of work at speed 1.0 restores
 // full / (build work x REPAIR.workPct%) hit points, so a wall knocked to nothing takes half its build time to
@@ -41,12 +41,11 @@ export function maxHp(b) {
 }
 /**
  * Does b need repair? A finished structure of the hold with hit points, not being taken down, below belowPct.
- * Not the Hearth (blows only scar it: threat stats hearthMinHp) and not the old world's named structures
+ * Not the old world's named structures
  * (the ruins' and the vault's walls, mapgen), which are left as they were found.
  */
 export function needsRepair(b, s = null) {
-  if (!b || b.st !== 'done' || b.dcon || b.name || b.def === 'hearth') return false;
-  if (s && s.colony.hearth && s.colony.hearth.id === b.id) return false;
+  if (!b || b.st !== 'done' || b.dcon || b.name) return false;
   const m = maxHp(b);
   return m > 0 && (b.hp | 0) > 0 && (b.hp | 0) * 100 < m * REPAIR.belowPct;
 }

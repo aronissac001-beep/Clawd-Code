@@ -16,8 +16,6 @@ export const DATA = {
     { id: 'dread', label: 'Dread', value: -10, durationH: 0, tags: ['need', 'dark'] },
     { id: 'terror', label: 'Terror of the dark', value: -18, durationH: 0, tags: ['need', 'dark'] },
     // environment (condition)
-    { id: 'hearth_lit', label: 'The Hearth burns', value: 3, durationH: 0, tags: ['environment'] },
-    { id: 'hearth_cold', label: 'The Hearth is cold', value: -15, durationH: 0, tags: ['environment'] },
     // health (condition)
     { id: 'in_pain', label: 'In pain', value: -5, durationH: 0, tags: ['health'] },
     // food and rest (timed)
@@ -73,7 +71,7 @@ export const DATA = {
     { id: 'underground', label: 'Under the mountain', value: -2, durationH: 0, tags: ['environment'] },
     { id: 'open_sky', label: 'Missing the open sky', value: -1, durationH: 0, tags: ['environment'] },
     { id: 'near_fire', label: 'Warmth of the flame', value: 8, durationH: 0, tags: ['trait'] },
-    { id: 'hearth_too_warm', label: 'The Hearth feels too warm', value: -4, durationH: 0, tags: ['trait'] },
+    { id: 'hearth_too_warm', label: 'The fire feels too warm', value: -4, durationH: 0, tags: ['trait'] },
     { id: 'night_owl_day', label: 'Working in daylight', value: -6, durationH: 0, tags: ['trait'] },
     { id: 'passion_work', label: 'Doing what I love', value: 3, durationH: 0, tags: ['work'] },
     { id: 'passion_missed', label: 'Missing my craft', value: -4, durationH: 0, tags: ['work'], text: 'A burning passion not worked in three days.' },
@@ -119,7 +117,7 @@ export const DATA = {
     { id: 'prayed', label: 'Prayed', value: 3, durationH: 12, tags: ['joy', 'reverence'] },
     { id: 'played_games', label: 'Played a few games', value: 2, durationH: 8, tags: ['joy'] },
     { id: 'sparred', label: 'A good bout', value: 2, durationH: 8, tags: ['joy'] },
-    { id: 'by_the_hearth', label: 'Sat by the Hearth', value: 2, durationH: 8, tags: ['joy'] },
+    { id: 'by_the_hearth', label: 'Sat by the fire', value: 2, durationH: 8, tags: ['joy'] },
     { id: 'warmed_up', label: 'Warmed through', value: 2, durationH: 6, tags: ['need'] },
     { id: 'fine_table', label: 'Sat at a fine table', value: 2, durationH: 6, tags: ['food'] },
     { id: 'ate_fine_meal', label: 'A fine meal', value: 4, durationH: 8, tags: ['food'] },
@@ -175,7 +173,7 @@ export const DATA = {
     { id: 'drying_out', label: 'Drying out', value: -3, durationH: 0, tags: ['need'] },
     { id: 'parched_skin', label: 'Parched skin', value: -8, durationH: 0, tags: ['need'], text: 'Tarnfolk must stay damp: a pool, a bath or rain.' },
     { id: 'core_cooling', label: 'Core cooling', value: -3, durationH: 0, tags: ['need'] },
-    { id: 'ember_guttering', label: 'Ember guttering', value: -8, durationH: 0, tags: ['need'], text: 'Kilnfolk need a fire near: a forge, kiln or the Hearth.' },
+    { id: 'ember_guttering', label: 'Ember guttering', value: -8, durationH: 0, tags: ['need'], text: 'Kilnfolk need a fire near: a forge, kiln or a Great fire.' },
     // quirks of a people
     { id: 'snug_burrow', label: 'Snug as a burrow', value: 3, durationH: 0, tags: ['room', 'ancestry'], text: 'Murrow: a room of nine tiles or fewer.' },
     { id: 'hall_too_wide', label: 'The hall is too wide', value: -3, durationH: 0, tags: ['room', 'ancestry'], text: 'Murrow: a grand hall feels like open ground.' },

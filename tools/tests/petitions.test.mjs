@@ -16,6 +16,7 @@ import * as C from '../../js/game/city/circles.js';
 import * as PT from '../../js/game/city/petitions.js';
 import { letterById, answer } from '../../js/game/threat/letters.js';
 import { installJustice } from '../../js/game/colony/justice.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2', reset: true, checks: false });
 installCity();
@@ -25,7 +26,7 @@ PT.installPetitions();
 const SK = (id) => SKILL_IDS.indexOf(id);
 function hold(pop, seed = 1) {
   const s = foundColony({ seed: `PETITIONS:${seed}`, name: 'Plea Hold', w: 128, d: 20 });
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   while (s.col.filter((c) => !c.hp.dead).length < pop) { const c = P.generateColonist(s); P.spawnColonist(s, c, hb.x, hb.y); c.z = hb.z; }
   const L = s.col.filter((c) => !c.hp.dead).sort((a, b) => a.id - b.id);
   const ancs = ['human', 'human', 'human', 'deepforge', 'murrow', 'emberkin'];

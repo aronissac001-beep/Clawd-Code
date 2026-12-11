@@ -16,6 +16,7 @@ import { CAPS, CAPS2 } from '../../js/data/balance.js';
 import * as DV from '../../js/data/visitors.js';
 import * as FM from '../../js/game/people/family.js';
 import * as A from '../../js/game/threat/arrivals.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const REG = buildRegistry([...ENTRIES, { path: 'visitors.js', owner: 'G', mod: DV }]);
 function colony(seed = 'C28') {
@@ -24,7 +25,7 @@ function colony(seed = 'C28') {
   FM.installFamily();
   return foundColony({ seed, name: 'Cap Hold' });
 }
-const hb = (s) => s.bld[s.colony.hearth.id];
+const hb = (s) => centrePlaza(s);
 const fill = (s, n) => { const h = hb(s); while (FM.headCount(s) < n) spawnColonist(s, generateColonist(s), h.x, h.y + 2); };
 const sw = (s, o) => { s.st = s.st || {}; s.st.sw = { ...(s.st.sw || {}), ...o }; };
 const wave = (s, heads, extra = {}) => A.waveSize({ wave: 5, season: 9, rep: [1e6, 0, 0, 1000, 0], heads, cap: A.popCapOf(s),

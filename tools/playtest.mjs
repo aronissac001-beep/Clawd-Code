@@ -5,11 +5,11 @@
 // Playwright with iPhone touch emulation at 390 x 664, `index.html?debug=1`: the title, New hold, Quick start (taps
 // data-act 'new' then 'quick'), then nothing more: a plain Quick start (Steadfast, the default), no fields painted,
 // no orders, real Math.random (a new world each run; --seed=N seeds it, xorshift32, to repeat one). The STARVE step
-// made such a hold fair: it starts with a starter field by the Hearth, forages wild food when its stores run low and
+// made such a hold fair: it starts with 40 days of provisions (no starter field since v0.6.2), forages wild food when its stores run low and
 // stands together when hostiles close in (js/game/people/forage.js, s.colony.aid). A fallen hold stops ticking, so a
 // fall before --min-days (default 20, the Steadfast floor for an untended start) fails; a later fall passes with a
 // WARN and the days it lived. --tended plays the old light player (Hearthkeeper from the New hold options, three
-// 8 x 5 fields by the Hearth). Then window.__ec.step in chunks of 1,440 ticks, each chunk in its own setTimeout after
+// 8 x 5 fields by the hold centre). Then window.__ec.step in chunks of 1,440 ticks, each chunk in its own setTimeout after
 // an animation frame, so the render loop draws between chunks. Fails when the tick stalls for 15 s (the page is then
 // paused with the CDP Debugger and its stack printed; Chromium only), on any page error or console error, or on any
 // frame over 2 s (the longest gap between two animation frames, a chunk included). Prints the days reached, the
@@ -116,7 +116,8 @@ try {
     const days = fin.tick / TPD;
     const st = await Promise.race([p.evaluate(() => { const s = window.__ec.state, a = s.colony.aid || {}; return { alive: s.col.filter((c) => !(c.hp && c.hp.dead)).length, of: s.col.length, foraged: a.foraged | 0, starve: s.col.filter((c) => c.hp && c.hp.dead && /hunger|starv/.test(String(c.hp.cause || ''))).length }; }), new Promise((r) => setTimeout(() => r(null), 4000))]);
     console.log(`days reached: ${days.toFixed(2)} (tick ${fin.tick}); ${st ? `${st.alive} of ${st.of} alive, ${st.starve} starved, ${st.foraged} plants marked by foraging; ` : ''}frames drawn ${fin.frames}; slowest frame ${fin.maxGap.toFixed(0)} ms; slowest chunk ${fin.maxChunk.toFixed(0)} ms`);
-    if (st && st.starve) fails.push(`${st.starve} colonist(s) starved`);
+    // v0.6.2: an untended hold has no starter field (no grow zone at founding), so hunger after the floor is a WARN
+    if (st && st.starve) { if (TENDED || days < MIN_DAYS) fails.push(`${st.starve} colonist(s) starved`); else warns.push(`${st.starve} colonist(s) starved after the ${MIN_DAYS}-day floor (no starter field since v0.6.2)`); }
     if (fin.maxGap > FRAME_MAX) fails.push(`a frame took ${fin.maxGap.toFixed(0)} ms (> ${FRAME_MAX} ms)`);
     if (fin.tick < goal && !fails.length && !fellAt) fails.push(`stopped at day ${days.toFixed(2)}`);
   }

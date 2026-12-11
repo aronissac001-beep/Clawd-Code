@@ -28,6 +28,7 @@ import { ENTRIES, CONTENT } from '../../js/data/index.js';
 import { HALLS } from '../../js/data/rooms.js';
 import * as DV from '../../js/data/visitors.js';
 import * as VS from '../../js/game/colony/visitors.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const REG = buildRegistry([...ENTRIES, { path: 'visitors.js', owner: 'G', mod: DV }]);
 function colony(seed = 'K-Z28') {
@@ -41,7 +42,7 @@ function colony(seed = 'K-Z28') {
   return s;
 }
 const count = (s, k) => s.items.reduce((n, it) => n + (it && it.k === k ? it.n : 0), 0);
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function room(s, furn, dx, dy, size = 7) {
   const hb = hearth(s);
   const [x0, y0] = findSite(s, hb.x + dx, hb.y + dy, size, size, 1);
@@ -68,7 +69,7 @@ function ale(s, n = 20) {
   }
   for (let k = 0; k < 2; k++) tick(s);
 }
-const atDay = (s, d = 1) => { s.tick = (Math.floor(s.tick / TICKS_PER_DAY) + d) * TICKS_PER_DAY + DV.VISITS.hour * TICKS_PER_HOUR; VS.visitorsSystem(s); };
+const atDay = (s, d = 1) => { s.tick = (Math.floor(s.tick / TICKS_PER_DAY) + d) * TICKS_PER_DAY + DV.VISITS.hour * TICKS_PER_HOUR; s.rt.dirty.light = true; VS.visitorsSystem(s); };   // (a jump skips the day-phase tick that relights the sky)
 /** A visitor who will ask (petitionRoll); the others go home at once. */
 function asker(s, first, kind) {
   for (let k = 0; k < 50; k++) {

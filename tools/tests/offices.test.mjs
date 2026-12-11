@@ -25,6 +25,7 @@ import { buildRegistry } from '../../js/data/schema.js';
 import { ENTRIES, CONTENT } from '../../js/data/index.js';
 import * as DOFF from '../../js/data/offices.js';
 import * as O from '../../js/game/colony/offices.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 // the office thoughts are registered once offices.js is in DATA_FILES (G request); until then, here
 const REG = buildRegistry([...ENTRIES, { path: 'offices.js', owner: 'K', mod: DOFF }]);
@@ -37,7 +38,7 @@ function colony(seed = 'K-Z22', n = 0) {
   return s;
 }
 function addCol(s) { const h = hearth(s), c = generateColonist(s); spawnColonist(s, c, h.x, h.y + 2); return c; }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function built(s, defId, dx = 4, dy = 4, mat = null) {
   const hb = hearth(s), d = CONTENT.get('structure', defId);
   const at = findSite(s, hb.x + dx, hb.y + dy, d.size[0], d.size[1], 1);

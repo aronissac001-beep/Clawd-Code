@@ -7,7 +7,7 @@
 // chop orders, the workshop stamp, the campfire, the first grow zone and dorm, braziers, the smithy
 // and the ore tunnels, more stockpiles and dug rooms) runs under these rules:
 //   defence     draft at Imminent and while a raid is fresh (3 h), else only while a hostile is within
-//               16 tiles of the Hearth or of a colonist (stand down past 26): a far-off thief or a pack
+//               16 tiles of the hold centre or of a colonist (stand down past 26): a far-off thief or a pack
 //               lingering at the edge does not hold the whole hold drafted; only colonists the draft
 //               accepts (not in a break) and who are fit (not ill, infected or tainted); the line is kept
 //               full (the recovered rejoin) and the badly hurt are stood down; beasts are met in a dug room
@@ -22,7 +22,7 @@
 //   bills       per finished bench, 'until' bills from a stock-target table that scales with the
 //               colony (blocks, ingots, tools and weapons per colonist, clothes, bandages, leather,
 //               charcoal, ale, bread ...), only for recipes whose tech is known; what burns or carves
-//               wood waits while wood is short (it is the Hearth's fuel); trade goods and art (ashlar,
+//               wood waits while wood is short (it is the fires' fuel); trade goods and art (ashlar,
 //               furniture, pottery, statues, jewellery) grow with the days, a step more for every game
 //               day a tenth of the work hours went idle (a careful player keeps idle hands busy)
 //   workshops   the next bench whose tech, tier and materials allow (study first), one an hour
@@ -30,8 +30,7 @@
 //               floors in them were tried: over 9 seeds x 60 days they cost lives, 66 -> 42 alive)
 //   food        grow zones scaled by colonists (hearthroot, then herbs, flax and grain once the
 //               techs that use them are known); a second cook fire at 7 colonists
-//   animals     a pen zone by the Hearth from day 5, and a second at 6 animals
-//   hearth      the Hearth upgrade to Banked when blocks and iron allow (and Roaring at Village)
+//   animals     a pen zone by the hold centre from day 5, and a second at 6 animals
 //   ores        a new tunnel to the nearest vein when iron, copper, tin or coal run low
 //   burial      graves kept ahead of the corpses
 //   supply      (2.9b) stone without end: past the base's room budget one more room is dug whenever the
@@ -191,7 +190,7 @@ const lux = (Q, per, cap, free = false) => {
 };
 // bills: bench -> [[recipe, n(Q)]], 'until' bills (n 0: none)
 const BILLS = {
-  mason: [['cut_blocks', (Q) => 160 + (Q.hearthLvl < 2 ? 80 : 0) + Q.n * 10], ['make_millstone', (Q) => (Q.tech('milling') && !Q.has('windmill') ? 1 : 0)],
+  mason: [['cut_blocks', (Q) => 160 + Q.n * 10], ['make_millstone', (Q) => (Q.tech('milling') && !Q.has('windmill') ? 1 : 0)],
     ['ashlar_blocks', (Q) => lux(Q, 3, 400, true)], ['stone_table', (Q) => Math.ceil(Q.n / 4)], ['stone_endtable', (Q) => lux(Q, 0.4, 12)], ['make_pillar', (Q) => lux(Q, 0.05, 6)]],
   carpenter: [['make_chair', (Q) => Q.n], ['make_table', (Q) => Math.ceil(Q.n / 4)], ['make_endtable', (Q) => Math.ceil(Q.n / 2)], ['make_shelf', (Q) => lux(Q, 0.05, 6)],
     ['make_wardrobe', (Q) => lux(Q, 0.05, 6)], ['make_woodshield', (Q) => Q.n]],
@@ -247,7 +246,7 @@ function roleSlots(Q) {
   if (Q.food < 3 || Q.sowNow) { add('builder', 1); add('grower', 2); if (Q.food < 1 && n >= 4) add('grower', 4); add('cook', 3); }
   else { add('builder', 1); add('cook', 2); }
   if (Q.haulEarly) add('hauler', 3);   // bot v3's haul hand (bot3.mjs): never set by v2
-  // the first iron (the Hearth's Banked upgrade wants 20 ingots, Hamlet wants Banked): a smith before the
+  // the first iron (v0.6.2: tools and the forge Hamlet wants): a smith before the
   // miner while the hold has under 30 iron ingots and ore to smelt (X 2.7: a second-role smith never
   // smelted, mining always had work; seed 3 had 32 iron ore and no ingot for 100 days)
   const early = Q.has('bloomery') && Q.ingot('iron') < 30 && Q.ore('iron') > 0;
@@ -270,8 +269,8 @@ function roleSlots(Q) {
 export function makePolicy(s) {
   const base = makePlayer(s, '2', { policy: true, zoneMax: 6, maxDigs: 80 });
   const P = base.notes, api = base.api;
-  const Q = { n: 0, food: 9, busy: 1, push: false, riftSquad: null, idleW: [0, 0], idleDay: 0, day: 0, tier: 0, hearthLvl: 1, pens: 0, rooms: [], bedrooms: [], placed: new Map(), answered: new Set(), sched: new Map(), roleAt: 0, roleKey: '', groupKey: '',
-    benchAt: 0, growAt: 0, hearthAt: 0, oreAt: 0, billAt: 0, bedAt: 0, penAt: 0, graveAt: 0, grows: [], fire2: false, notes: P.notes };
+  const Q = { n: 0, food: 9, busy: 1, push: false, riftSquad: null, idleW: [0, 0], idleDay: 0, day: 0, tier: 0, pens: 0, rooms: [], bedrooms: [], placed: new Map(), answered: new Set(), sched: new Map(), roleAt: 0, roleKey: '', groupKey: '',
+    benchAt: 0, growAt: 0, oreAt: 0, billAt: 0, bedAt: 0, penAt: 0, graveAt: 0, grows: [], fire2: false, notes: P.notes };
   Q.tech = (id) => hasTech(s, id);
   Q.stock = (k) => totals(s, k);
   Q.ingot = (m) => totalsMat(s, 'ingot', m);
@@ -301,7 +300,7 @@ export function makePolicy(s) {
       Q.idleW = [0, 0]; Q.idleDay = d;
     }
     Q.realm = !!s.realm;
-    Q.n = L.length; Q.day = Math.floor(s.tick / TICKS_PER_DAY); Q.tier = s.colony.tier | 0; Q.hearthLvl = s.colony.hearth.lvl | 0;
+    Q.n = L.length; Q.day = Math.floor(s.tick / TICKS_PER_DAY); Q.tier = s.colony.tier | 0;
     Q.push = Q.tier === 1 && Q.n >= 9 && Q.day >= 40;
     Q.pens = s.zones.filter((z) => z.type === 'pen').length;
     Q.food = foodDays(s);
@@ -474,7 +473,7 @@ export function makePolicy(s) {
     }
     // rebuild: a bench the hold should have but has not (placed before its tech was known and refused,
     // or burnt and wrecked by a raid) is placed again (X 2.7: on seed 3 the bloomery was refused before
-    // iron was found, so no ingot, no Hearth upgrade and no Hamlet in 100 days)
+    // iron was found, so no ingot, no forge work and no Hamlet in 100 days)
     if (!cmds.length && s.tick >= (Q.rebuildAt | 0)) {
       Q.rebuildAt = s.tick + 6 * TICKS_PER_HOUR;
       const want = new Map();
@@ -508,13 +507,10 @@ export function makePolicy(s) {
       for (const [rid, nf] of BILLS[b.def]) {
         const r = def('recipe', rid);
         if (!r || !r.bench.includes(b.def) || (r.tech && !hasTech(s, r.tech))) continue;
-        // wood is fuel first (the Hearth, braziers, sconces, the campfire): what burns or carves wood
+        // wood is fuel first (the Great fire, braziers, sconces, the campfire): what burns or carves wood
         // waits while the stock is low
         const woody = WOODY.has(rid) && Q.stock('wood') < WOOD_RESERVE + Q.n * 20;
-        // the first 20 iron ingots go to the Hearth's Banked upgrade (Hamlet needs it): the forge waits
-        // (X 2.7: on seed 4 every early ingot became a pick or a helm, and the Hearth waited to day 21)
-        const ironHold = b.def === 'forge' && Q.hearthLvl < 2 && Q.ingot('iron') < 28;
-        let n = woody || ironHold ? 0 : Math.min(9999, Math.max(0, nf(Q) | 0));
+        let n = woody ? 0 : Math.min(9999, Math.max(0, nf(Q) | 0));
         // (2.9b) art and furniture made past the stockpiles' room lie about uncounted (an 'until' bill counts
         // the stockpiled stock), so the sculptors never stopped: 198 statues on seed 1 by day 165 for a
         // target of about 50. The target counts every finished piece the hold has, wherever it lies
@@ -604,21 +600,6 @@ export function makePolicy(s) {
     return [{ t: 'zone', op: 'new', type: 'pen', rect: r }];
   }
 
-  function hearth() {
-    if (s.tick < Q.hearthAt) return [];
-    Q.hearthAt = s.tick + 6 * TICKS_PER_HOUR;
-    const h = s.colony.hearth, b = h && h.id !== null ? s.bld[h.id] : null;
-    if (!b || b.st !== 'done') return [];
-    const lvlDef = all('hearthLevel').find((x) => x.lvl === h.lvl + 1);
-    if (!lvlDef || !lvlDef.cost) return [];
-    for (const [key, n] of Object.entries(lvlDef.cost)) {
-      const [k, m] = key.split(':');
-      if ((m ? totalsMat(s, k, m) : totals(s, k)) < n) return [];
-    }
-    note(`hearth upgrade to ${lvlDef.id}`);
-    return [{ t: 'upgrade', bId: b.id }];
-  }
-
   // ores: a new tunnel when a metal or coal runs low (at most one vein a game day)
   function ores() {
     if (s.tick < Q.oreAt || !P.smithy) return [];
@@ -679,8 +660,8 @@ export function makePolicy(s) {
     return [...(fresh.length ? [{ t: 'draft', colIds: fresh, on: true }] : []), { t: 'order', colIds: ids, kind: 'attack', target: { id: rf.id, kind: 'foe' } }];
   }
 
-  // (2.9b) beasts hunt people, not the Hearth: while every hostile on the map is a beast, the drafted
-  // go after them together (an Attack order on the beast nearest the Hearth) instead of holding the
+  // (2.9b) beasts hunt people, not the hold centre: while every hostile on the map is a beast, the drafted
+  // go after them together (an Attack order on the beast nearest the hold centre) instead of holding the
   // line while a pair of wolves pulls down whoever was working out at the edge (seed 1: 4 of 11 deaths
   // to a wolf pair by day 180)
   const beastFoe = (f) => { const d = def('raider', f.kind); return !!d && d.kind === 'beast'; };
@@ -696,8 +677,8 @@ export function makePolicy(s) {
     if (foes.every(beastFoe) && foes.length * 2 <= n) return go(foes.slice().sort((a, b) => d2(a) - d2(b) || a.id - b.id)[0], line);
     // (2.9b) raiders who hunt people (reavers, a hound) walk round a line that only holds its spot and
     // cut down whoever is outside it: on seed 1 day 60, six reavers killed seven of eighteen in bed (the
-    // hurt who had been stood down) while seventeen stood drafted at the Hearth five tiles away. A player
-    // sends the line after them: reavers are met together (the one nearest the Hearth first); against the
+    // hurt who had been stood down) while seventeen stood drafted at the hold centre five tiles away. A player
+    // sends the line after them: reavers are met together (the one nearest the hold centre first); against the
     // Hollow up to four of the line peel off after a raider that is on someone outside it
     const out = (f) => { const c = f.target !== null && f.target !== undefined ? s.col.find((x) => x.id === f.target) : null; return !!c && !c.hp.dead && !c.drafted; };
     const reaver = (f) => { const d = def('raider', f.kind); return !!d && (d.kind === 'reaver' || d.kind === 'beast'); };
@@ -765,7 +746,7 @@ export function makePolicy(s) {
     step() {
       refresh();
       // beasts (manhunters, wolves) hunt the colonists themselves: hold inside a dug room, where its
-      // 1-tile doorway lets one beast in at a time; everything else is met by the Hearth (v1's spot)
+      // 1-tile doorway lets one beast in at a time; everything else is met by the hold centre (v1's spot)
       if (P.holdAt && !Q.hold0) Q.hold0 = P.holdAt;
       const next = s.st.queue.find((e) => e.stage !== 'queued' && isHostile(incidentDef(e.inc)));
       const beast = next && (incidentDef(next.inc).tags || []).includes('beast');
@@ -783,7 +764,7 @@ export function makePolicy(s) {
       // remember the rooms the base digs (bedrooms later)
       for (const c of cmds) if (c.t === 'designate' && c.kind === 'mine' && c.add && (c.rect.x1 - c.rect.x0 + 1) * (c.rect.y1 - c.rect.y0 + 1) >= 9 && !(P.plan && c.rect === P.plan.tunnel)) Q.rooms.push({ rect: c.rect, use: null });
       cmds.push(...letters(), ...roles(), ...research(), ...rift(), ...hunt(), ...(s.tick % TICKS_PER_HOUR === 0 ? trade() : []));
-      if (s.tick % TICKS_PER_HOUR === 0 || P.phase === 1) cmds.push(...hearth(), ...workshops(), ...bills(), ...housing(), ...food(), ...animals(), ...ores(), ...burial(), ...soldiers(), ...supply());
+      if (s.tick % TICKS_PER_HOUR === 0 || P.phase === 1) cmds.push(...workshops(), ...bills(), ...housing(), ...food(), ...animals(), ...ores(), ...burial(), ...soldiers(), ...supply());
       return cmds;
     },
   };
@@ -879,7 +860,7 @@ function makeMeter2(s, opts = {}) {
     const maxSkill = Math.max(0, ...L.map((c) => Math.max(...c.sk.map((k) => k[0]))));
     const moodDay = X.moodH.slice(-24);
     const row = { day, alive: L.length, total: s.col.length, stacks: liveCount(s), bld: s.bld.filter(Boolean).length, zones: s.zones.length, anim: s.anim.length, tame: s.anim.filter((a) => a && a.tame).length,
-      wealth: computeWealth(s).total, tier: s.colony.tier | 0, hearth: s.colony.hearth.lvl | 0, mood: moodDay.length ? +(moodDay.reduce((a, b) => a + b, 0) / moodDay.length).toFixed(1) : null,
+      wealth: computeWealth(s).total, tier: s.colony.tier | 0, mood: moodDay.length ? +(moodDay.reduce((a, b) => a + b, 0) / moodDay.length).toFixed(1) : null,
       food: foodDays(s), maxSkill, tickP95: ms.length ? +p95(ms).toFixed(3) : null, tickMean: ms.length ? +(ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(3) : null, techs: X.researched.length };
     if (blobFn && opts.blobEvery && day % opts.blobEvery === 0) { const b = await blobFn(s); row.blobKB = +(b.length / 1024).toFixed(1); row.sizes = stateSizes(s); row.caps = capCounts(s); row.deadRec = deadRecs(s); }
     X.series.push(row);

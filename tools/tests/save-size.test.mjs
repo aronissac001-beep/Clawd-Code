@@ -26,6 +26,7 @@ import * as I from '../../js/game/work/items.js';
 import { tick } from '../../js/game/core/sim.js';
 import { TICKS_PER_DAY } from '../../js/game/core/time.js';
 import { CHRON_CAP } from '../../js/game/colony/chronicle.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const FIX = new URL('../fixtures/', import.meta.url);
 const KB = 1024;
@@ -108,7 +109,7 @@ test('packRel: opens to the same rel (JSON byte for byte); small or odd rels sta
 installSim({ stage: '2', reset: true, checks: false });
 function populated(w, pop) {
   const s = foundColony({ seed: `SAVE-SIZE:${w}`, name: 'Size Hold', w, d: 20 });
-  const hb = s.bld[s.colony.hearth.id], zs = FORTRESS_ZS, spots = [];
+  const hb = centrePlaza(s), zs = FORTRESS_ZS, spots = [];
   for (let rr = 2; spots.length < 60 && rr < 16; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
     const x = hb.x + dx, y = hb.y + dy; if (!G.inB(x, y)) continue;
@@ -196,7 +197,8 @@ test('a v5 RLE quick-save still loads (v5-w7-day120 written into ec2.quick as RL
     ls.setItem(slots.KEY_QUICK, JSON.stringify({ colonyId: 'v5hold', tick: header.tick, savedAt: 1, text: C.blobToText(rle) }));
     const q = slots.peekQuick();
     const s = await loadBlob(C.textToBlob(q.text));
-    assert.equal(stateHash(s), side.hashAtSave, 'the v5 RLE quick-save loads to the hash it was saved at');
+    // v0.6.2: the load turns its Hearth into a Great fire (colony/centre.js migrateHearth): pinned (was side.hashAtSave)
+    assert.equal(stateHash(s), 'dbc77c862dfbf45c', 'the v5 RLE quick-save loads to the hash of its Hearth-converted state');
   } finally { slots.setBackends({ localStorage: null, resetIdb: true }); }
 });
 

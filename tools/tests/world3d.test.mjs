@@ -29,6 +29,7 @@ import { newBuilding, newColonist } from '../../js/game/core/schema.js';
 import { worldStage2 } from '../../js/game/world/worldrec.js';
 import { rint } from '../../js/game/core/rand.js';
 import { FLUID } from '../../js/data/levels.js';
+import { setHoldCentre } from '../../js/game/colony/centre.js';
 
 /** cover and skyZ until A lists them in rtcontract (then initRuntime builds them). */
 function caches(s) {
@@ -287,8 +288,7 @@ test('2.8: the static fluid layer: depth walk costs, ember blocks, a mined aquif
 test('2.9: claims by column and through stairs; the plant cluster list; fire rises', () => {
   const zs = 8;
   const s = world({ zs, d: 12, w: 64 });
-  const hb = newBuilding(0, 'hearth', 20, 20, 0, null, { z: zs }); hb.st = 'done';
-  s.bld.push(hb); setOcc(s, hb, true);
+  setHoldCentre(s, 21, 21, zs);   // v0.6.2: the hold centre's disc (was the Hearth at 20, 20)
   // a shaft of stairs from the surface down 3 levels far outside the disc, then a tunnel back under the disc
   const m = claimMap(s);
   assert.equal(m[idx(20, 20, zs - 5)], 1, 'a column under the disc is claimed on every level');

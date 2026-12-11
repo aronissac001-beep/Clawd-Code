@@ -49,7 +49,7 @@ test('the hold of a region: its hold seed, its region inputs, s.realm valid', ()
   assert.deepEqual(r.embark, regionOpts(realm, rx, ry), 'embark is opts.region');
   assert.equal(pristineOf(s).genVersion, 2, 'a GEN3 v2 world');
   assert.ok(JSON.stringify(r).length < 2048, `s.realm is small (${JSON.stringify(r).length} B)`);
-  assert.ok(s.col.length > 0 && s.colony.hearth.id !== null, 'a band and a Hearth');
+  assert.ok(s.col.length > 0 && !!s.colony.centre, 'a band and a hold centre');
 });
 
 test('founding the same region twice gives identical hashes, also after 2 game hours', () => {

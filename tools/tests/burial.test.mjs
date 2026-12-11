@@ -16,12 +16,13 @@ import { rebuildFromJobs } from '../../js/game/work/reserve.js';
 import { CONTENT } from '../../js/data/index.js';
 import { health, social, death, mood } from '../../js/game/people/index.js';
 import { restLine, deadRows } from '../../js/ui/burialui.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 function colony(seed = 'F-Z26') {
   installSim({ stage: '2', reset: true, checks: true });
   return foundColony({ seed, name: 'F Hold' });
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 function built(s, defId, dx = 4, dy = 4) {
   const hb = hearth(s), d = CONTENT.get('structure', defId);
   const at = findSite(s, hb.x + dx, hb.y + dy, d.size[0], d.size[1], 1);

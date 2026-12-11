@@ -6,9 +6,9 @@
 // Tick system fightSystem (slot 'engage', after movement), in a fixed order:
 //   1. foes strike, in s.foes order: a foe of an active raid swings (or shoots, `ranged`) on ticks
 //      where (tick + 7 x id) % every == 0 (a stateless cadence): at its target colonist within reach
-//      and in line of sight (F's health.damage on a part drawn by weight on the 'combat' stream; +25%
-//      while the Hearth is cold; affixes add damage), else at the building it is breaking (foe.st.bt:
-//      wall or door hp; at 0 the building goes through A's removeBuilding; the Hearth only scars).
+//      and in line of sight (F's health.damage on a part drawn by weight on the 'combat' stream;
+//      affixes add damage), else at the building it is breaking (foe.st.bt:
+//      wall or door hp; at 0 the building goes through A's removeBuilding).
 //      Stage 2: a shot at a colonist in cover (beside a barricade, wall or embrasure) lands x0.6, at a
 //      colonist manning a tower x0.5; on Hearthkeeper a blow never takes the head or torso to 0 (the
 //      colonists are downed instead of killed, 9.1). Downed foes and the Rift never strike.
@@ -142,8 +142,7 @@ function strikeBuilding(s, f, st) {
   let near = false;
   for (const i of footprint(s, b)) if (((i / PLANE) | 0) === (f.z | 0) && cheb(fx, fy, i % W, ((i % PLANE) / W) | 0) <= 1) { near = true; break; }
   if (!near) return;
-  const dmg = Math.max(1, Math.floor((st.dmg * (s.colony.hearth.fuel > 0 ? 100 : COMBAT.coldHearthPct) * affixPct(f, 'dmgPct')) / 10000));
-  if (s.colony.hearth.id === b.id) { b.hp = Math.max(COMBAT.hearthMinHp, b.hp - dmg); return; }
+  const dmg = Math.max(1, Math.floor((st.dmg * affixPct(f, 'dmgPct')) / 100));
   b.hp -= dmg;
   if (b.hp <= 0) { f.st.bt = null; removeBuilding(s, b, true); }
 }
@@ -161,7 +160,7 @@ function foesStrike(s) {
       if (S2 && st.ranged) hit = Math.floor((hit * coverAt(s, c)) / 100);
       if (roll100(s) >= hit) continue;
       const part = pickPart(s);
-      let dmg = Math.max(1, Math.floor((st.dmg * (s.colony.hearth.fuel > 0 ? 100 : COMBAT.coldHearthPct) * (S2 ? affixPct(f, 'dmgPct') : 100)) / 10000));
+      let dmg = Math.max(1, Math.floor((st.dmg * (S2 ? affixPct(f, 'dmgPct') : 100)) / 100));
       // worn armour takes its share off the blow (Stage 2.9b: helms, mail and shields counted for nothing)
       if (S2) dmg = Math.max(1, Math.floor((dmg * (100 - armourPct(c, part, st.kind))) / 100));
       if (keeper && part <= 1) dmg = Math.max(1, Math.min(dmg, c.hp.parts[part] - 1));

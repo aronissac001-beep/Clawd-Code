@@ -13,6 +13,7 @@ import { installCity } from '../../js/game/city/index.js';
 import * as C from '../../js/game/city/circles.js';
 import * as L from '../../js/game/city/laws.js';
 import * as J from '../../js/game/colony/justice.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2', reset: true, checks: false });
 installCity();
@@ -21,7 +22,7 @@ L.installLaws();
 const SK = (id) => SKILL_IDS.indexOf(id);
 function hold(pop, seed = 1) {
   const s = foundColony({ seed: `LAWS:${seed}`, name: 'Law Hold', w: 128, d: 20 });
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   while (s.col.filter((c) => !c.hp.dead).length < pop) { const c = P.generateColonist(s); P.spawnColonist(s, c, hb.x, hb.y); c.z = hb.z; }
   const live = s.col.filter((c) => !c.hp.dead).sort((a, b) => a.id - b.id);
   live.forEach((c, k) => {

@@ -30,13 +30,14 @@ import { ignite, burning } from '../../js/game/world/fire.js';
 import { research, trade, deeds, ledger, chronicle, tiers } from '../../js/game/colony/index.js';
 import { spawn as aspawn, pens, manhunter, breeding } from '../../js/game/animals/index.js';
 import { CONTENT } from '../../js/data/index.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const H1 = TICKS_PER_HOUR;
 function colony(seed = 'EK-2') {
   installSim({ stage: '2', reset: true, checks: true });
   return foundColony({ seed, name: 'EK Hold' });
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 /** A finished building of def at a free spot near the Hearth (offset dx, dy). */
 function built(s, defId, dx = 4, dy = 4, mat = null) {
   const hb = hearth(s), d = CONTENT.get('structure', defId);
@@ -187,19 +188,19 @@ test('E: colonists dress in the best allowed piece, and the outfit command chang
   assert.equal(outfitOf(c), 'soldier');
 });
 
-test('E: the Hearth upgrade takes its materials and work, then Hearth level 2', () => {
+test('E: an upgrade (the mason to a Stoneyard) takes its materials and work, then level 2 (v0.6.2: no Hearth upgrade)', () => {
   const s = colony('EK-UPGRADE');
-  const hb = hearth(s);
-  spawn(s, 'block', 'granite', 0, 75, hb.x - 3, hb.y + 4); spawn(s, 'block', 'granite', 0, 10, hb.x - 4, hb.y + 4);
-  spawn(s, 'ingot', 'iron', 0, 20, hb.x - 3, hb.y + 5);
+  const p = hearth(s), hb = built(s, 'mason', 5, 5);
+  spawn(s, 'block', 'granite', 0, 50, p.x - 3, p.y + 4);
+  spawn(s, 'ingot', 'iron', 0, 20, p.x - 3, p.y + 5);
   const res = applyCommand(s, { t: 'upgrade', bId: hb.id });
   assert.ok(res.ok, res.reason);
   assert.ok(Object.keys(hb.need).length > 0);
   for (const c of living(s)) onlyWork(s, c, 'build');
-  for (let k = 0; k < 48 && s.colony.hearth.lvl < 2; k++) step(s, H1);
-  assert.equal(s.colony.hearth.lvl, 2, 'Hearth level 2');
-  assert.equal(hb.lvl, 2);
+  for (let k = 0; k < 48 && (hb.lvl | 0) < 2; k++) step(s, H1);
+  assert.equal(hb.lvl, 2, 'level 2');
   assert.match(String(startUpgrade(s, hb)), /no further level|tier|needs/);
+  assert.equal(CONTENT.get('structure', 'hearth').levels, undefined, 'a Great fire has no levels');
 });
 
 test('E: a cask works its batch unattended (waitH) and the drink comes out after', () => {
@@ -366,12 +367,13 @@ test('K: deeds with a kind (the first iron vein) count from the ledger kinds; ti
   assert.ok(s.chron.some((e) => e[2] === 'chron_founded'), 'the founding line');
 });
 
-test('K: the Hamlet tier comes after a full day of wealth, colonists and Hearth level 2', () => {
+test('K: the Hamlet tier comes after a full day of wealth, colonists and a finished forge (v0.6.2: no Hearth level)', () => {
   const s = colony('EK-TIER');
   const t = CONTENT.get('tier', 'hamlet');
-  assert.equal(tiers.meets(s, t, t.wealth), false, 'needs colonists and the Hearth');
+  assert.equal(tiers.meets(s, t, t.wealth), false, 'needs colonists and a forge');
   while (living(s).length < t.colonists) { const c = generateColonist(s, {}); spawnColonist(s, c, hearth(s).x + 1, hearth(s).y + 4); }
-  s.colony.hearth.lvl = 2;
+  assert.equal(tiers.meets(s, t, t.wealth), false, 'still needs a forge');
+  built(s, 'forge', 6, -6);
   assert.ok(tiers.meets(s, t, t.wealth));
   assert.equal(s.colony.tier, 0);
 });

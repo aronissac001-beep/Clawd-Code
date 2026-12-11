@@ -24,7 +24,7 @@ const GO = {
   iron_bloomery: { tool: { kind: 'place', def: 'bloomery' } },
   ingots_forge: { tool: { kind: 'place', def: 'forge' } },
   horde_braziers: { tool: { kind: 'place', def: 'brazier' } },
-  hearth_fuel: { hearth: true },
+  hearth_fuel: { fire: true },   // v0.6.2: the fire lowest on fuel (no Hearth)
   idle_hands: { colony: t('ledger.work') },
   downed: { colony: t('ledger.people') },
   // Stage 2 rules whose data names a bare tool: the zone each one means
@@ -35,7 +35,6 @@ const GO = {
   stockpile_more: { tool: { kind: 'zone', op: 'new', type: 'stockpile', preset: 'all' } },
   sow_grain: { tool: { kind: 'zone', op: 'new', type: 'grow', crop: 'grain' } },
   pick_research: { colony: t('ledger.research') },
-  hearth_upgrade: { hearth: true },
 };
 /** A data `go` (G's advice: { tool: 'place', def } or { tool: 'zone' }, { panel }) as a tool spec or a target. */
 function normGo(g) {
@@ -105,7 +104,13 @@ export function mountLedger(root, ctx, opts) {
     const g = normGo(step.go);
     api.hide();
     if (g.tool) ctx.startTool(g.tool);
-    else if (g.hearth) { const id = s.colony.hearth && s.colony.hearth.id; const b = id !== null && id !== undefined ? s.bld[id] : null; if (b) { ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id, x: b.x, y: b.y }); } }
+    else if (g.fire) {
+      // the finished fuelled fire lowest on fuel; with none, the chop tool (wood feeds them)
+      let b = null;
+      for (const x of s.bld) { const xd = x && x.st === 'done' ? def('structure', x.def) : null; if (xd && xd.light && xd.light.fuel && (!b || (x.fuel | 0) < (b.fuel | 0))) b = x; }
+      if (b) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
+      else ctx.startTool({ kind: 'rect', id: 'chop' });
+    }
     else if (g.colony) ctx.openColony(g.colony);
     else if (g.panel === 'work') ctx.openColony(t('ledger.work'));
     else if (g.panel === 'build' || g.panel === 'orders' || g.panel === 'zones') ctx.openPanel(g.panel);

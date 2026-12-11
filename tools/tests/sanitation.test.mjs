@@ -16,6 +16,7 @@ import { pristineOf, attachPristine } from '../../js/game/save/pristine.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../js/game/core/time.js';
 import * as A from '../../js/game/world/air.js';
 import * as HL from '../../js/game/people/health.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2' });
 const realm = buildRealm({ seed: 11 }, { history: false });
@@ -35,7 +36,7 @@ const vox = (x, y, z) => (z * H + y) * W + x;
 const put = (s, id, x, y, z) => { const b = newBuilding(s.bld.length, id, x, y, 0, 'granite', { st: 'done', z }); s.bld.push(b); return b; };
 const NOVENT = new Uint8Array(A.airCells());   // a roofed hold: no sky vent (isolates the sanitation sinks)
 // the scene's middle: 2 cells east of the Hearth's cell on the surface, so the cell has 4 neighbours on the map
-const hb = BASE.bld[BASE.colony.hearth.id];
+const hb = centrePlaza(BASE);
 const X0 = Math.min(W - 40, ((hb.x >> 4) << 4) + 8), Y0 = Math.min(H - 24, Math.max(24, ((hb.y >> 4) << 4) + 8)), Z = zS;
 
 test('a sewer clears foul -1 a step in its cell and its 4 planar neighbours, once each, and nowhere else', () => {

@@ -295,7 +295,7 @@ for (const vp of VPS) {
       });
       await page.waitForTimeout(400);
       flows.cold = await ev(() => ({ sheet: window.__ecUI.shell.ui.sheet, ruin: window.__ecUI.shell.ruin, tools: document.querySelectorAll('[data-act=tab]').length, ruinTabs: document.querySelectorAll('[data-act^=ruin-]').length }));
-      if (flows.cold.sheet !== 'The Hearth goes cold' || !flows.cold.ruin || flows.cold.tools) problems.push(`the fall: final screen ${flows.cold.sheet}, ruin ${flows.cold.ruin}, tool tabs ${flows.cold.tools}`);
+      if (flows.cold.sheet !== 'The hold has fallen' || !flows.cold.ruin || flows.cold.tools) problems.push(`the fall: final screen ${flows.cold.sheet}, ruin ${flows.cold.ruin}, tool tabs ${flows.cold.tools}`);
       await shot('hearth-cold');
       flows.refused = await ev(() => { const sh = window.__ecUI.shell, s = sh.state, t0 = s.tick, r = sh.ctx.send({ t: 'draft', colIds: [s.col[0].id], on: true }, null, true); return { ok: r.ok, reason: r.reason, sameTick: window.__ec.step(5) === t0 }; });
       if (flows.refused.ok || !flows.refused.sameTick) problems.push('the ruin took a command or ticked');

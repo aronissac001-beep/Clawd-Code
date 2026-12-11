@@ -11,6 +11,7 @@ import { CONTENT, validateContent } from '../../js/data/index.js';
 import { BIOME_FLORA } from '../../js/data/plants.js';
 import { BIOME_FAUNA } from '../../js/data/animals.js';
 import { REALM_BIOMES } from '../../js/data/realm/biomes.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const W62A_MATERIALS = ['chalk', 'gneiss', 'obsidian', 'jade', 'pearl', 'salt', 'birch', 'yew', 'felt', 'wax', 'paper', 'dye'];
 /** bench -> the chain's own products (new kinds, or an existing kind in a new material: [k, m]). */
@@ -165,7 +166,7 @@ async function chainScene(seed, hours, only = W62A_BENCHES) {
   const s = X.foundColony({ seed, name: 'Chain Hold' });
   for (const tch of ['weaving', 'husbandry', 'herbalism', 'lanterns', 'smokehouse', 'brewing']) X.research.learn(s, tch);
   const ONLY = Object.fromEntries(only.map((b) => [b, CHAINS[b]]));
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   const benches = {};
   let dx = -10;
   for (const id of only) {
@@ -244,7 +245,7 @@ test('W6.2a and W6.2b oracle: the bot makes one item of each chain by day 120', 
       if (first[bench] === undefined && s.items.some((it) => it && prods.some(([k, m]) => it.k === k && (!m || it.m === m)))) first[bench] = d;
     }
     if (d < 10) return;
-    const hb = s.bld[s.colony.hearth.id];
+    const hb = centrePlaza(s);
     for (const [id, tch] of Object.entries(NEED)) {
       const b = placed[id] !== undefined ? s.bld[placed[id]] : null;
       if (b && b.st === 'done' && !billed.has(id)) { billed.add(id); for (const [r, n] of EXTRA[id] || []) applyCommand(s, { t: 'bill', op: 'add', bId: b.id, bill: { recipe: r, mode: 'until', n } }); }

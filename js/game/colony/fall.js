@@ -20,7 +20,7 @@
 //   fallSystem(s)       slot 'colony' (last): the hourly check. installFall() registers it.
 //   holdsOn(s, col)     is this colonist free and able?
 //   isFallen(s)         has the colony fallen?
-//   fallSummary(s)      what the final screen and the Ruin card show ("The Hearth goes cold", 1.3)
+//   fallSummary(s)      what the final screen and the Ruin card show (the fall, 1.3)
 //
 // Pure and deterministic (14.1): reads only saved state; the hourly check runs on tick % hour.
 
@@ -84,7 +84,7 @@ export function fallClockHours(s) {
 }
 
 /**
- * What "The Hearth goes cold" shows (1.3): years lived, deeds, the dead with causes, the deepest
+ * What the fall screen shows (1.3): years lived, deeds, the dead with causes, the deepest
  * distance into rock (Stage 2.9; levels in the fortress), named artifacts, great beasts slain (none
  * before Z3) and the last Chronicle page. Never changes the state.
  * @returns {{ name, fallen, fellAt, fellText, daysLived, yearsLived, deeds: string[], dead: [{ name, cause, tick }],

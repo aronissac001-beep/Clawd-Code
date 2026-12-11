@@ -1,7 +1,7 @@
 // The Hold sheet (owner I; EMBERCROWN-WORLD.md 8.1 bar slot 4, 8.5, 11 item 28, step W1.3b). Tabs: Overview
-// (name, tier and year; wealth and renown; food and Hearth fuel days; the threat in sight; offices filled;
+// (name, tier and year; wealth and renown; food and fire fuel days; the threat in sight; offices filled;
 // visitors, which pushes "Hold / Halls": renown, the halls and their visitors; the Chronicle and deeds; the
-// tier's next step, the Hearth and its upgrade, the season), Stock, Research and Offices (Offices and Justice as
+// tier's next step (wealth, colonists, buildings and lore), the season), Stock, Research and Offices (Offices and Justice as
 // two segments, with the customs). Four tabs, so the strip is one row in portrait. Sub-screens push inside the
 // sheet ("Hold / Chronicle"); never a second sheet (G21). The paragraph of the tab on show is the sheet's "?"
 // (shown on the first visit only), so the Research and Stock cards sit above the fold (11 item 28).
@@ -18,7 +18,7 @@
 // t-keys: hold.tab.* hold.intro.* hold.seg.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
-import { def, all, structDef } from '../game/core/content.js';
+import { def, all } from '../game/core/content.js';
 import { dayOf, seasonOf, yearOf, SEASON_NAMES, dayOfSeason } from '../game/core/time.js';
 import { tierView } from '../game/colony/tiers.js';
 import { computeWealth } from '../game/colony/wealth.js';
@@ -28,7 +28,7 @@ import { progress as deedProgress } from '../game/colony/deeds.js';
 import { weatherText } from '../game/world/weather.js';
 import { outdoorTemp } from '../game/world/temperature.js';
 import { foodDays } from '../data/advice.js';   // the HUD chip's count, so the two agree
-import { hearthFuelDays } from '../game/world/fuel.js';
+import { fuelStockDays } from '../game/world/fuel.js';
 import { officesView } from '../game/colony/offices.js';
 import { hallsView, visitorsOf } from '../game/colony/visitors.js';
 import { renownLines } from '../game/colony/renown.js';
@@ -130,8 +130,8 @@ function overviewTab(el, ctx) {
   if (S2) {
     let food = 0, fuel = 0;
     try { food = Math.min(99, Math.floor(foodDays(s))); } catch (_) { food = 0; }
-    try { fuel = Math.floor(hearthFuelDays(s)); } catch (_) { fuel = 0; }
-    el.append(line(t('hold.ov.supplies', { food, fuel }), 'hold-supplies', null, food < 3 ? 'warn' : null));
+    try { fuel = Math.floor(fuelStockDays(s)); } catch (_) { fuel = 99; }
+    el.append(line(fuel >= 99 ? t('hold.ov.suppliesNoFire', { food }) : t('hold.ov.supplies', { food, fuel }), 'hold-supplies', null, food < 3 ? 'warn' : null));
   }
   // the threat in sight: the row jumps to the edge it comes from
   let th = null;
@@ -178,31 +178,20 @@ function creedsTab(el, ctx) {
   }
 }
 
-/** The tier and the next one; the Hearth and its upgrade; wealth (the old Hold tab's blocks). */
+/** The tier and the next one (wealth, colonists, the buildings and lore it asks for); wealth (the old Hold tab's blocks). */
 function tierBlock(el, ctx) {
   const s = ctx.s;
   const tv = tierView(s);
   el.append(h('div.ec-hold-tier', null, h('span.ec-letter-ic', { html: icon('crown') }), h('div', null, h('b', { text: tv.name || t('holdui.camp') }), h('p.ec-bio-d', { text: tv.text || '' }))));
   if (tv.next) {
     const n = tv.next;
-    el.append(banner('crown', t('holdui.toward', { name: n.name })), bar(t('holdui.wealth'), n.wealth[0], n.wealth[1]), bar(t('holdui.colonists'), n.colonists[0], n.colonists[1]), bar(t('holdui.hearthLevel'), n.hearth[0], n.hearth[1]),
-      h('p.ec-note', { text: t('holdui.allThreeMustHold') }));
-  }
-  const hr = s.colony.hearth, hb = hr && hr.id !== null && hr.id !== undefined ? s.bld[hr.id] : null;
-  if (hb) {
-    const d = structDef(hb.def) || {};
-    const lv = (d.levels || [])[(hb.lvl | 0) - 1] || null;
-    el.append(banner('flame', t('holdui.theHearthLevel', { v1: hb.lvl | 0 })));
-    const facts = h('div.ec-facts');
-    facts.append(h('div.ec-fact', null, h('span', { text: t('holdui.fuel') }), h('b', { text: t('holdui.hOfWood', { v1: Math.floor((hr.fuel | 0) / 600) }) })));
-    el.append(facts);
-    if (lv && S2) {
-      const need = Object.entries(lv.cost || {}).map(([k, n]) => { const [base, mat] = k.split(':'); const it = def('item', base); return `${n} ${mat ? mat + ' ' : ''}${((it && it.name) || base).toLowerCase()}`; }).join(', ');
-      const up = h('button.ec-act.ec-wide', { type: 'button', 'data-act': 'hearth-upgrade', text: lv.name ? t('holdui.upgradeToTheHearth', { name: lv.name }) : t('holdui.upgradeTheHearth') });
-      if (need) facts.append(h('div.ec-fact', null, h('span', { text: t('holdui.nextLevelNeeds') }), h('b', { text: need })));
-      onTap(up, () => ctx.send({ t: 'upgrade', bId: hb.id }, t('holdui.hearthUpgradePlannedBuilders')));
-      el.append(up);
-    }
+    el.append(banner('crown', t('holdui.toward', { name: n.name })), bar(t('holdui.wealth'), n.wealth[0], n.wealth[1]), bar(t('holdui.colonists'), n.colonists[0], n.colonists[1]));
+    // the buildings (finished) and the lore (known) the next rank asks for: one row each, built or not yet
+    const asks = h('div.ec-facts');
+    for (const b of n.bld || []) asks.append(h('div.ec-fact' + (b.done ? '' : '.warn'), { 'data-need': 'bld-' + b.id }, h('span', { text: b.name }), h('b', { text: b.done ? t('holdui.built') : t('holdui.notBuiltYet') })));
+    for (const x of n.techs || []) asks.append(h('div.ec-fact' + (x.done ? '' : '.warn'), { 'data-need': 'tech-' + x.id }, h('span', { text: x.name }), h('b', { text: x.done ? t('holdui.known') : t('holdui.notKnownYet') })));
+    if (asks.childNodes.length) el.append(asks);
+    el.append(h('p.ec-note', { text: t('holdui.allThreeMustHold') }));
   }
   let w = null;
   try { w = computeWealth(s); } catch (_) { w = null; }

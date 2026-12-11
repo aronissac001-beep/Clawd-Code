@@ -9,6 +9,7 @@ import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
 import { storyteller, raiders, raidplan } from '../../js/game/threat/index.js';
 import { armourPct, ARMOUR } from '../../js/game/threat/fight.js';
 import { hollowMorale, moraleTuning } from '../../js/game/threat/horde.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const H1 = TICKS_PER_HOUR;
 function colony(seed = 'H-29B', opts = {}) {
@@ -103,7 +104,7 @@ test('H 2.9b: the fire disaster never starts at a bed or beside a sleeper', asyn
   const { logicOf } = await import('../../js/game/threat/incidents.js');
   const { fireTiles } = await import('../../js/game/world/fire.js');
   const s = colony('H-29B-F');
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   const bed = addBuilding(s, 'bed', hb.x + 8, hb.y + 6, 0, 'wood', { st: 'done' });
   const bench = addBuilding(s, 'carpenter', hb.x - 12, hb.y + 6, 0, null, { st: 'done' });
   const sleeper = s.col[0];

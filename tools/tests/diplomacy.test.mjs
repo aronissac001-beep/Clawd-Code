@@ -23,6 +23,7 @@ import * as F from '../../js/game/colony/factions.js';
 import * as T from '../../js/game/colony/trade.js';
 import * as P from '../../js/game/colony/diplomacy.js';
 import { saveBlobSync, loadBlob } from '../../js/game/save/colonysave.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const H1 = TICKS_PER_HOUR, D1 = TICKS_PER_DAY;
 const R0 = buildRealm({ seed: 2 }, { history: true });
@@ -45,7 +46,7 @@ function hold({ realm = true, seed = 'W45' } = {}) {
 }
 /** A stockpile near the Hearth; returns a tile in it. */
 function stockpile(s) {
-  const h = s.bld.find((b) => b && b.id === s.colony.hearth.id);
+  const h = centrePlaza(s);
   for (let r = 4; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const x0 = h.x + dx, y0 = h.y + dy;
     if (x0 < 2 || y0 < 2 || x0 + 4 >= W - 2 || y0 + 4 >= H - 2) continue;

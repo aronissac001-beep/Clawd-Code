@@ -332,7 +332,7 @@ export function drillSite(s) {
 
 // ---- Where the squad goes -----------------------------------------------------------------------------------
 const xyzOf = (i) => { const z = (i / GPLANE) | 0, p = i - z * GPLANE; return { x: p % GW, y: (p / GW) | 0, z }; };
-/** The muster point: a barracks, else a drill site, else beside the Hearth (formation around it). */
+/** The muster point: a barracks, else a drill site, else beside the hold centre (formation around it). */
 export function musterPoint(s) {
   let b = null;
   for (const x of s.bld) if (x && x.def === 'barracks' && (x.st === undefined || x.st === 'done')) { b = x; break; }
@@ -626,15 +626,15 @@ export function leaveMap(s, col) {
   return { plain, rel, own };
 }
 /**
- * Bring a colonist taken off by leaveMap back on the map at the exit tile of `side` (the Hearth when the edge is closed):
+ * Bring a colonist taken off by leaveMap back on the map at the exit tile of `side` (the hold centre when the edge is closed):
  * its relations with those still in the hold and its rooms still free come back. Returns the colonist.
  */
 export function returnToMap(s, rec, side) {
   const c = fromPlain('col', rec.plain);
   c.drafted = false; c.job = null; c.path = null;
-  const t = exitTile(s, null, side), hb = s.colony.hearth && s.colony.hearth.id !== null ? bldById(s, s.colony.hearth.id) : null;
+  const t = exitTile(s, null, side), hb = holdCentreBelow(s);
   if (t) spawnColonist(s, c, t.x, t.y, GD > 1 ? t.z : null);
-  else spawnColonist(s, c, hb ? hb.x + 1 : GW >> 1, hb ? hb.y + 3 : GH >> 1, hb ? hb.z | 0 : null);
+  else spawnColonist(s, c, hb[0], hb[1], hb[2]);
   for (const [id, v] of rec.rel || []) if (colById(s, id)) s.rel[pairKey(c.id, id)] = v;
   for (const id of rec.own || []) { const b = bldById(s, id); if (b && (b.owner === null || b.owner === undefined)) b.owner = c.id; }
   return c;
@@ -644,3 +644,4 @@ import { skyZAt } from '../world/vertical.js';
 import { toPlain, fromPlain } from '../core/schema.js';
 import { pairKey, forget } from './social.js';
 import { spawnColonist } from './colonists.js';
+import { holdCentreBelow } from '../colony/centre.js';

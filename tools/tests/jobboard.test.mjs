@@ -19,6 +19,7 @@ import { postedIn } from '../../js/game/work/windex.js';
 import { URGENT_HAUL_GIVER } from '../../js/game/work/givers/haul.js';
 import { URGENT_RESCUE_GIVER, URGENT_TEND_GIVER } from '../../js/game/work/givers/care.js';
 import { saveBlobSync, loadBlobSync } from '../../js/game/save/colonysave.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2', reset: true, checks: false });
 const HOUR = 600;
@@ -27,7 +28,7 @@ const HOUR = 600;
 function hold(pop, rules, seed = 1) {
   const s = foundColony({ seed: `BENCH-SIZES:128:${seed}`, name: 'Board Hold', w: 128, d: 20 });
   if (rules > 1) s.rules = rules;
-  const hb = s.bld[s.colony.hearth.id], zs = FORTRESS_ZS, spots = [];
+  const hb = centrePlaza(s), zs = FORTRESS_ZS, spots = [];
   for (let rr = 2; spots.length < 60 && rr < 16; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
     const x = hb.x + dx, y = hb.y + dy; if (!G.inB(x, y)) continue;

@@ -50,7 +50,7 @@ import { foodDays } from '../../js/game/work/givers/animals.js';
 import { legendRecords } from '../../js/game/colony/legends.js';
 import { MINE_GIVER } from '../../js/game/work/givers/mine.js';
 import { CHOP_GIVER } from '../../js/game/work/givers/chop.js';
-import { hearthFuelDays } from '../../js/game/world/fuel.js';
+import { fuelStockDays } from '../../js/game/world/fuel.js';
 
 export const POP_CAP4 = 20;          // v2 keeps 16; v4 makes room for petitioners and children (Thane at 15, Lord at 20)
 // The 200-day run plays Warden, as the soak does (the difficulty a careful player should never lose on): at Steadfast
@@ -379,9 +379,8 @@ export function makeZ2(s, deep, base = null, opts = {}) {
     // room left on the slabs (six names each; a slab not yet built has all six)
     const room = slabs.reduce((n, b) => n + 6 - (b.st === 'done' ? slabNames(s, b.id).length : 0), 0);
     if (!lost || room >= lost || Z.slabs > have || !structDef('memorial_slab') || s.tick % (6 * TICKS_PER_HOUR) !== 0) return [];
-    const h = s.bld[s.colony.hearth.id];
-    if (!h) return [];
-    // a free, explored tile of open ground a few tiles from the Hearth (ring by ring)
+    const h = hearthOf(s).b;
+    // a free, explored tile of open ground a few tiles from the hold centre (ring by ring)
     for (let r = 4; r < 14; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
       const x = h.x + dx, y = h.y + dy;
@@ -508,8 +507,8 @@ export function makeZ2(s, deep, base = null, opts = {}) {
     return k === 0 ? 12 : Math.min(30, Math.max(12, k + 6));
   }
 
-  // (BIOME2) wood before the Hearth goes cold (a realm hold): every game hour while the wood on hand is under a day of
-  // the Hearth's and lights' burn and its fuel is under a day, up to two fit colonists on their work
+  // (BIOME2) wood before the fires go cold (a realm hold): every game hour while the wood on hand is under a day of
+  // the fires' and lights' burn and their fuel is under a day, up to two fit colonists on their work
   // hours who are not felling are set on the nearest marked trees. A player sends hands to the axe when the fire is
   // low; the role slots leave Chop at priority 2 to 4, and with wide winter fields the growers sowed and harvested
   // while 104 marked pines stood (realm 4:28,7, taiga: no wood from day 20, a cold Hearth all winter, 7 of 9 dead).
@@ -517,7 +516,7 @@ export function makeZ2(s, deep, base = null, opts = {}) {
   function woodcut() {
     if (!s.realm || !base || s.tick % TICKS_PER_HOUR !== 0 || s.raids.some((r) => r.stage === 'active')) return [];
     const burn = s.bld.reduce((a, b) => { const d = b && b.st === 'done' && b.fuel !== undefined && structDef(b.def); return a + (d && d.light && d.light.fuel ? d.light.fuel.perDay | 0 : 0); }, 10);
-    if (base.api.woodStock() >= burn || hearthFuelDays(s) >= 1) return [];
+    if (base.api.woodStock() >= burn || fuelStockDays(s) >= 1) return [];
     const cmds = [], taken = new Set();
     let n = s.col.filter((c) => !c.hp.dead && c.job && c.job.type === 'chop').length;
     for (const c of s.col) {

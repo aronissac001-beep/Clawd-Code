@@ -33,6 +33,7 @@ import { spawn as spawnItem } from '../work/items.js';
 import { makePristine, attachPristine, layerCrcs } from '../save/pristine.js';
 import { WORLD_KIND, PRISTINE_LAYERS, toBase64 } from '../save/codec.js';
 import { loadBlob } from '../save/colonysave.js';
+import { holdCentre } from '../colony/centre.js';
 
 /** The shape of a migrated world (5.4 step 1). */
 export const MIG4 = Object.freeze({ d: 20, zS: 14 });
@@ -106,12 +107,12 @@ function copyBits(dst, src, z) {
   for (let c = 0; c < PLANE; c++) if (getBit(src, c)) setBit(dst, base + c, 1);
 }
 
-/** The plane voxels of the save that hold the old start (the Hearth), for mapgen3's guarantees. */
+/** The plane voxels of the save that hold the old start (the hold centre), for mapgen3's guarantees. */
 function hearthCtx(s) {
-  const h = s.colony.hearth && s.colony.hearth.id !== null && s.colony.hearth.id !== undefined ? s.bld[s.colony.hearth.id] : null;
-  if (!h) return {};
+  if (!s.colony.centre && !s.colony.hearth) return {};
+  const [cx, cy] = holdCentre(s), h = { x: cx - 1, y: cy - 1 };
   const size = 20, x0 = Math.max(0, Math.min(W - size, h.x - (size >> 1))), y0 = Math.max(0, Math.min(H - size, h.y - (size >> 1)));
-  return { hx: h.x + 1, hy: h.y + 1, site: { x0, y0, size } };
+  return { hx: cx, hy: cy, site: { x0, y0, size } };
 }
 
 // ---- the migration --------------------------------------------------------------------------------------

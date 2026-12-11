@@ -49,6 +49,8 @@ import { disabledWork } from '../../js/game/people/roles.js';
 import { depositId } from '../../js/game/world/defs.js';
 import { isHostile, incidentDef } from '../../js/game/threat/incidents.js';
 import { draftVeto } from '../../js/game/people/draft.js';
+import { holdCentre } from '../../js/game/colony/centre.js';
+import { fuelStockDays } from '../../js/game/world/fuel.js';
 // The bot's level (Stage Z1, bot v3: tools/lib/bot3.mjs): every plan of v1 and v2 reads and orders on ONE level,
 // LZ, the surface of a fortress (zS) and 0 on a D = 1 map; idx(x, y) here is the voxel on that level. At D = 1
 // nothing changes (LZ 0 is grid.idx). v3 adds `z` to the commands that carry none (levelCommand).
@@ -93,7 +95,11 @@ const ORE_REACH = 30;              // the longest tunnel the bot digs to a vein 
 export const clampR = (x0, y0, x1, y1) => ({ x0: Math.max(0, Math.min(W - 1, Math.min(x0, x1))), y0: Math.max(0, Math.min(H - 1, Math.min(y0, y1))), x1: Math.max(0, Math.min(W - 1, Math.max(x0, x1))), y1: Math.max(0, Math.min(H - 1, Math.max(y0, y1))) });
 export const rectTiles = (r) => { const out = []; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) out.push(idx(x, y)); return out; };
 export const rectsOverlap = (a, b, m = 0) => !(a.x1 + m < b.x0 || b.x1 + m < a.x0 || a.y1 + m < b.y0 || b.y1 + m < a.y0);
-export const hearthOf = (s) => { const h = s.colony.hearth; const b = h && h.id !== null ? s.bld[h.id] : null; return b ? { x: b.x + 1, y: b.y + 1, b } : { x: W >> 1, y: H >> 1, b: null }; };
+/**
+ * The hold centre as the bot's anchor (v0.6.2: there is no Hearth): { x, y, b } with b the 3 x 3 founding plaza round it
+ * ({ x, y, z } of its corner; the bot keeps it clear and raises its Great fire there).
+ */
+export const hearthOf = (s) => { const [x, y, z] = holdCentre(s); return { x, y, b: { x: x - 1, y: y - 1, z } }; };
 
 /** Rings around (x, y): fn(x, y, r) -> truthy stops; returns that value. */
 export function rings(x, y, maxR, fn) {
@@ -212,12 +218,13 @@ export function makePlayer(s, stage = '1b', opts = {}) {
     // the dig plan first, so no stamp lands on the tunnel mouth
     P.plan = planDig(s);
     if (P.plan) { P.taken.push(clampR(P.plan.tunnel.x0 - 2, P.plan.tunnel.y0 - 2, P.plan.tunnel.x1 + 2, P.plan.tunnel.y1 + 2)); note(`dig plan: face ${P.plan.face} dir ${P.plan.dir} hall ${JSON.stringify(P.plan.hall)}`); }
-    // 1. a stockpile (preset All) by the Hearth
+    // 0. a Great fire on the founding plaza (warmth and light, as a player builds first; v0.6.2: no Hearth)
     const hb = hearthOf(s).b;
-    if (hb) P.taken.push({ x0: hb.x - 1, y0: hb.y - 1, x1: hb.x + 3, y1: hb.y + 3 });
+    if (hb) { P.taken.push({ x0: hb.x - 1, y0: hb.y - 1, x1: hb.x + 3, y1: hb.y + 3 }); cmds.push({ t: 'place', def: 'hearth', x: hb.x, y: hb.y, rot: 0, ...(s.d > 1 ? { z: hb.z } : {}) }); }
+    // 1. a stockpile (preset All) by the hold centre
     const sp = findOpenSite(s, hx - 3, hy + 4, 6, 5, P.taken);
     if (sp) { cmds.push({ t: 'zone', op: 'new', type: 'stockpile', rect: sp, preset: 'all' }); P.taken.push(sp); P.stock = sp; }
-    // 2. chop around the Hearth
+    // 2. chop around the hold centre
     cmds.push({ t: 'designate', kind: 'chop', rect: clampR(hx - P.chopR, hy - P.chopR, hx + P.chopR, hy + P.chopR), add: true });
     // 3. the tunnel and the carved hall (natural pillars: the plan leaves rock standing)
     if (P.plan) {
@@ -815,7 +822,7 @@ function evaluate1b(s, M, P) {
   // recipe coverage (G's 14.7 acceptance): every recipe of the stage but roast (meat is Stage 2)
   const stageRecipes = all('recipe').filter((x) => x.id !== 'roast' && (!x.stage || x.stage === '1a' || x.stage === '1b'));
   r.recipes = { counts: Object.fromEntries([...M.recipes].sort((a, b) => (a[0] < b[0] ? -1 : 1))), made: stageRecipes.filter((x) => M.recipes.has(x.id)).map((x) => x.id), missing: stageRecipes.filter((x) => !M.recipes.has(x.id)).map((x) => x.id), crafted: Object.fromEntries(M.crafted) };
-  r.hearthFuelDays = s.colony.hearth ? +((s.colony.hearth.fuel | 0) / TICKS_PER_DAY).toFixed(2) : null;
+  r.hearthFuelDays = +fuelStockDays(s).toFixed(2);   // v0.6.2: days of fuel for the hold's fires (the field keeps its name)
   r.checks = [
     ['colonists', alive.length >= T.colonists && s.col.length >= T.colonists, `${alive.length} of ${s.col.length} colonists alive (>= ${T.colonists})${r.deaths.length ? '; deaths ' + JSON.stringify(r.deaths) : ''}`],
     ['mined', M.minedBy >= T.mined, `${M.minedBy} tiles mined (>= ${T.mined})`],

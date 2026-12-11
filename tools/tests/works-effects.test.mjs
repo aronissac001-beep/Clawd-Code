@@ -7,6 +7,7 @@
 globalThis.location = globalThis.location || { search: '?power=1' };   // the Works rows' content gate (POWER is off until C8.8)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 const { installSim, foundColony, findSite } = await import('../../js/game/core/setup.js');
 const { tick } = await import('../../js/game/core/sim.js');
 const { addBuilding } = await import('../../js/game/core/apply.js');
@@ -58,7 +59,7 @@ function hold(seed) {
   for (const c of s.col) c.job = null;
   return s;
 }
-const hb = (s) => s.bld[s.colony.hearth.id];
+const hb = (s) => centrePlaza(s);
 function room(s, furn, dx, dy, size = 7) {
   const h = hb(s);
   const [x0, y0] = findSite(s, h.x + dx, h.y + dy, size, size, 1);

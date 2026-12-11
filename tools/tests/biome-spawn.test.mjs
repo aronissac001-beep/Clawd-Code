@@ -91,7 +91,7 @@ test('a founded hold of each biome shows >= 3 of its own plants and draws its ow
 
 // The legacy-hash rule: a realm-less hold, seed 7, after 3 days hashes as it did before W6.1 (measured on a81479b plus
 // the W6 tree before this step's edits). A later re-baseline step (12.1) updates this pin with its own baseline.
-const LEGACY = { seed: 7, days: 3, hash: '4751cc1e1134818c' };
+const LEGACY = { seed: 7, days: 3, hash: '63c8f227323707b9' };
 test('v1 worlds spawn as before: today\'s weights and first herds, the same hash after 3 days', () => {
   const s = foundColony({ seed: LEGACY.seed, name: 'Pin Hold', d: 20 });
   assert.equal(holdBiome(s), null);

@@ -18,6 +18,7 @@ import { roomInfoAt, bathAt, roomsWithRole } from '../../js/game/world/rooms.js'
 import * as A from '../../js/game/world/air.js';
 import { W6_ARTS, PARTS } from '../../js/engine/art/kit.js';
 import { xneedRate } from '../../js/game/people/needs.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const FURN = ['bathpool', 'hammock', 'nookbed', 'hearthniche', 'feltrug', 'reedscreen', 'shellbasin', 'lanternshrine', 'loomtapestry', 'musicstand', 'candlerack',
   'prayermat', 'totem', 'standingstone', 'altar_hearth', 'altar_delving', 'altar_green', 'altar_tide', 'altar_stones', 'altar_grey', 'altar_road'];
@@ -30,7 +31,7 @@ function colony(seed = 'W63') {
   s.rt.res = rebuildFromJobs(s);
   return s;
 }
-const hearth = (s) => s.bld[s.colony.hearth.id];
+const hearth = (s) => centrePlaza(s);
 const put = (s, d, x, y) => { const b = addBuilding(s, d, x, y, 0, 'granite'); completeBuilding(s, b); return b; };
 /** A walled 7 x 7 room (door-less: a closed room) with furniture [[dx, dy, def]] inside; ticks so the passes run. */
 function room(s, furn, dx, dy, size = 7) {

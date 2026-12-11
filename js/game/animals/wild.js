@@ -9,7 +9,7 @@
 //   graze    stands and eats until `until`, then picks a new goal
 //   wander   walking to its goal
 // Goals: a penned animal picks a tile of its pen (and walks back in when it finds itself outside);
-// a tame animal without a pen stays within TAME_R of the Hearth; a wild one roams WANDER_R around
+// a tame animal without a pen stays within TAME_R of the hold centre; a wild one roams WANDER_R around
 // itself. penGuard (slot 'path', right after A*) drops a fresh path that would take a penned animal
 // out of its pen before movement takes a step on it.
 
@@ -22,6 +22,7 @@ import { animVoxel } from './spawn.js';
 import { penOf, penTiles, penPathOk } from './pens.js';
 import { isCaveDweller, cavernOfZ, caveGoalOk } from './caverns.js';
 import { cavernLevels } from '../world/plants.js';
+import { holdCentre } from '../colony/centre.js';
 
 export const THINK_EVERY = 20;
 export const AI = Object.freeze({ wanderR: 10, tameR: 7, grazeMin: 150, grazeMax: 600, fleeTiles: 10 });
@@ -54,7 +55,7 @@ function caveTile(s, a, x, y, r, from) {
   }
   return -1;
 }
-const hearthTile = (s) => { const h = s.colony.hearth; const b = h && h.id !== null ? bldById(s, h.id) : null; return b ? idx(b.x + 1, b.y + 1, b.z | 0) : -1; };
+const centreTile = (s) => { const [x, y, z] = holdCentre(s); return idx(x, y, z); };
 const yOf = (i) => ((i % PLANE) / W) | 0;
 
 /** Where an animal wants to go next, or -1 (stay). */
@@ -68,7 +69,7 @@ function goalFor(s, a) {
     return -1;
   }
   if (a.tame) {
-    const h = hearthTile(s);
+    const h = centreTile(s);
     if (h >= 0) return nearTile(s, h % W, yOf(h), AI.tameR, at);
   }
   if (isCaveDweller(a)) return caveTile(s, a, ax, ay, AI.wanderR, at);

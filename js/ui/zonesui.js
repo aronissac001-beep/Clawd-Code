@@ -175,7 +175,7 @@ function penSheet(el, ctx, z, tiles) {
   let room = null;
   try { room = penRoom(s, z.id); } catch (_) { room = null; }
   const inPen = s.anim.filter((a) => a.pen === z.id);
-  el.append(h('p.ec-note', { text: `${tiles} tiles${room ? t('zonesui.roomForUsed', { cap: room.cap, used: room.used }) : ''}. Handlers tame farm animals near the Hearth while a pen has room; fence it so they stay in.` }));
+  el.append(h('p.ec-note', { text: `${tiles} tiles${room ? t('zonesui.roomForUsed', { cap: room.cap, used: room.used }) : ''}. Handlers tame farm animals near the hold while a pen has room; fence it so they stay in.` }));
   el.append(h('h3.ec-sub', { text: inPen.length ? t('zonesui.animals') : t('zonesui.noAnimalsYet') }));
   for (const a of inPen) {
     const d = def('animal', a.kind) || { name: a.kind };

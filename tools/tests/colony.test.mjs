@@ -58,7 +58,7 @@ test('ledger counters reset at 06:00 and survive a save', () => {
 test('a tier is reached when its conditions hold for one full day', () => {
   const s = createColony('K-T', { w: 32 });
   for (let id = 1; id <= 5; id++) s.col.push(newColonist(id));
-  s.colony.hearth.lvl = 2;
+  s.bld.push(newBuilding(s.bld.length, 'forge', 20, 20, 0, null, { st: 'done' }));   // v0.6.2: Hamlet asks for a finished forge (was Hearth 2)
   for (let k = 0; k < 9; k++) I.spawn(s, 'ingot', 'steel', 0, 75, k, 0);   // Hamlet needs 8,000 wealth
   assert.ok(wealth.computeWealth(s).total >= 8000, `wealth ${wealth.computeWealth(s).total}`);
   step(s, TICKS_PER_HOUR);

@@ -177,10 +177,10 @@ function peekBody(ctx, sel) {
     if (b.st === 'done' && (hasFlag(d, 'lever') || hasFlag(d, 'plate'))) { try { const n = linksOf(s, b.id).length; const m = mechState(s, b.id); sub = $t('peek.linked', { n, v1: hasFlag(d, 'lever') ? $t('peek.holdsThem', { v1: (GATE_WORD[m] || 'closed').toLowerCase() }) : '' }); } catch (_) { /* before Stage 2 */ } }
     // C9.6: a counter's number, a timer's hours, a rod line's source, and how many each drives
     { let ml = null; try { ml = mechLine(s, b); } catch (_) { ml = null; } if (ml) sub = ml; }
-    // the Hearth: its fuel first, since the alert "The Hearth is out" opens this card (H-ui 7)
-    if (b.st === 'done' && s.colony && s.colony.hearth && s.colony.hearth.id === b.id) {
-      const f = s.colony.hearth.fuel | 0;
-      sub = f <= 0 ? $t('peek.hearthOut') : $t('peek.hearthFuel', { hours: Math.floor(f / TICKS_PER_HOUR) });
+    // a fuelled fire (a Great fire, a brazier: v0.6.2, no Hearth): its fuel first, since the fires advice opens this card
+    if (b.st === 'done' && d.light && d.light.fuel) {
+      const f = b.fuel | 0;
+      sub = f <= 0 ? $t('peek.fuelOut') : $t('peek.fuelFor', { hours: Math.floor(f / TICKS_PER_HOUR) });
     }
     if (burning(s, idx(b.x, b.y, b.z | 0))) sub = $t('peek.onFire') + sub;
     const rw = b.st === 'done' && !hasFlag(d, 'wall') && !hasFlag(d, 'door') ? roomWord(s, idx(b.x, b.y, b.z | 0)) : null;

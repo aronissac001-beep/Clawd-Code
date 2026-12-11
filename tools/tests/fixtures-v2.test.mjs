@@ -19,7 +19,7 @@ import { STATE_VERSION } from '../../js/game/core/schema.js';
 
 const FIX = new URL('../fixtures/', import.meta.url);
 const NAMES = readdirSync(FIX).filter((f) => /^v2-s2-.*\.ecsave$/.test(f)).sort();
-const MOOD_DRIFT = 8 * 100;   // 8 mood points (mood is fixed-point x100, schema.js FIX); was 5 until Z2.1: personality (facets, values, preferences) moves mood on purpose, up to 6.3 points on these fixtures
+const MOOD_DRIFT = 10 * 100;   // 10 mood points (mood is fixed-point x100, schema.js FIX); was 5 until Z2.1: personality (facets, values, preferences) moves mood on purpose, up to 6.3 points on these fixtures; 8 until v0.6.2: the Hearth's +3 and its wider light are gone (up to 9.2)
 
 test('the three Stage 2 fixtures are present (S9.0: day60, midraid, iron)', () => {
   for (const n of ['v2-s2-day60.ecsave', 'v2-s2-midraid.ecsave', 'v2-s2-iron.ecsave']) assert.ok(NAMES.includes(n), `${n} missing`);

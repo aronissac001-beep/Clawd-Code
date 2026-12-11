@@ -66,8 +66,9 @@ test('Standard and Small worlds hash exactly as before the chunking (pinned from
     for (const seed of [1, 2]) { const s = shaped(seed, w, d); generateWorld3(s); out.push(stateHash(s)); }
   }
   out.push(stateHash(foundColony({ seed: 'x', name: 'Pin', realm, rx: 39, ry: 10 })));
-  assert.deepEqual(out, ['ec12077429d569fe', '55d27f58daeb35ca', '4e631c0188fa664b', '11c7c72624dbf114', 'b57441f86d63546a',
-    'aeea9b04ad02c5ee', '565e1f2351805745', '7a2cb07d9cb13a93', '2caedefeafd0bfe8']);
+  // re-pinned by v0.6.2 (no Hearth at founding: the hold centre)
+  assert.deepEqual(out, ['ae429aef2265481d', '3faeed73fe881285', '8c763582639230dc', 'f3227c69da89a1fb', '3531001ff0eb52e5',
+    '0a4abe95ebc125ff', '77f6bb662ac39d14', 'b6f9f02e276fedec', '030bd91f4ebba86d']);
 });
 
 test('the chunked world equals generateWorld3, and its runtime equals initRuntime key by key', () => {
@@ -139,7 +140,7 @@ test('foundColonyChunked founds foundColony\'s colony (Standard and Huge), and t
     assert.deepEqual(checkState(r.s), []);
     if (size === 'huge') {
       assert.equal(sizeOfHold(r.s), 'huge');
-      assert.ok(r.s.col.length > 0 && r.s.colony.hearth.id !== null);
+      assert.ok(r.s.col.length > 0 && !!r.s.colony.centre);
       assert.equal(stateHash(run(r.s, 2 * HOUR)), stateHash(run(a, 2 * HOUR)), 'runs identically');
     }
   }

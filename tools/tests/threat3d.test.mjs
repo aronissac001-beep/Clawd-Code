@@ -24,6 +24,7 @@ import * as HF from '../../js/game/threat/hflow.js';
 import { unroofed } from '../../js/game/threat/horde.js';
 import { link, setLever, GATE } from '../../js/game/world/mechanisms.js';
 import { hflowBench } from './hflow-scene.mjs';
+import { centrePlaza, setHoldCentre } from '../../js/game/colony/centre.js';
 
 const H1 = TICKS_PER_HOUR, Z_TOP = 4, Z_HALL = 1;
 /**
@@ -44,8 +45,8 @@ function hold({ gate = false, seed = 'E11' } = {}) {
   s.L.fog.fill(255);
   s.tick = 21 * H1;   // 21:00, night
   initRuntime(s);
-  const hb = addBuilding(s, 'hearth', 19, 7, 0, null, { st: 'done', z: Z_HALL });
-  s.colony.hearth = { id: hb.id, lvl: 1, fuel: 5000 };
+  const hb = addBuilding(s, 'hearth', 19, 7, 0, null, { st: 'done', z: Z_HALL, fuel: 5000 });   // a Great fire
+  setHoldCentre(s, 20, 8, Z_HALL);   // v0.6.2: the hold centre (was the Hearth's middle)
   if (gate) {
     const g = addBuilding(s, 'gate', 10, 8, 1, 'granite', { st: 'done', z: Z_HALL });
     const lv = addBuilding(s, 'lever', 20, 12, 0, 'iron', { st: 'done', z: Z_HALL });
@@ -109,18 +110,16 @@ test('E11: the flow walk from every hostile voxel ends at the goal, exactly wher
   assert.ok(reach > 300 && walked === reach, `walked ${walked} of ${reach}`);
 });
 
-test('E11: a horde reaches the Hearth on z-3 by the stairs', () => {
+test('E11: a horde reaches the hold centre on z-3 by the stairs (v0.6.2: no Hearth to claw)', () => {
   const s = hold();
   const e = horde(s, ['husk', 'husk', 'husk']);
   stepTo(s, e.arriveTick + 1);
   const route = flow.routeTiles(s, s.raids[0]);
   assert.ok(route.length > 20 && ((route[route.length - 1] / PLANE) | 0) === Z_HALL, 'the route preview goes down to the hall');
   let at = -1;
-  for (let t = 0; t < 4 * H1 && at < 0; t++) { step(s, 1); if (s.foes.some((f) => hearthNear(s, f) && f.st.bt === s.colony.hearth.id)) at = t; }
-  assert.ok(at >= 0, 'a husk claws the Hearth');
-  const hb = s.bld[s.colony.hearth.id];
+  for (let t = 0; t < 4 * H1 && at < 0; t++) { step(s, 1); if (s.foes.some((f) => hearthNear(s, f))) at = t; }
+  assert.ok(at >= 0, 'a husk reaches the centre');
   stepTo(s, s.tick + 200);
-  assert.ok(hb.hp < 3000, 'the Hearth is scarred');
   assert.ok(s.foes.every((f) => f.z === Z_HALL), 'every member came down');
 });
 

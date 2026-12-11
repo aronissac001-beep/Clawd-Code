@@ -112,7 +112,7 @@ function spriteKey(key, mat, vn) {
   let s = b.get(vn); if (!s) b.set(vn, (s = `kit:${key}:${mk}:${vn}`));
   return s;
 }
-const PO = { W: 16, H: 16, rot: 0, mask: 0, open: 0, v: 0, n: 0, cold: 0, mat: null, fam: 'wood', r: RAMP.wood, tint: '', key: '' };
+const PO = { W: 16, H: 16, rot: 0, mask: 0, open: 0, v: 0, n: 0, cold: 0, fill: 0, mat: null, fam: 'wood', r: RAMP.wood, tint: '', key: '' };
 /**
  * Cached pixel sprite of a structure, furniture or item key. o: { mat, rot, mask, open, v, n }.
  * Returns the sprites.js record { c, w, h, ax, ay } (world units): draw at (footprint x - ax, y - ay).
@@ -121,7 +121,9 @@ export function kitSprite(key, scale, o = {}) {
   const meta = ART[key];
   if (!meta) return null;
   const rot = (o.rot | 0) & 3, mask = (o.mask | 0) & 15, open = o.open ? 1 : 0, v = (o.v | 0) & 7, n = (o.n | 0) & 3, cold = o.cold ? 1 : 0;
-  const vn = rot | (mask << 2) | (open << 6) | (v << 7) | (n << 10) | (cold << 12);
+  // mask bit 4 (ROCK_S, wallMask): the south neighbour is natural rock, so a wall's cap runs down to it (no gap)
+  const fill = (o.mask | 0) & ROCK_S && mask & 4 ? 1 : 0;
+  const vn = rot | (mask << 2) | (open << 6) | (v << 7) | (n << 10) | (cold << 12) | (fill << 13);
   const sk = spriteKey(key, o.mat, vn), hit = peek(sk);
   if (hit) return hit;
   const [fw, fh] = meta.kind === 'item' ? [1, 1] : footOf(key, rot);
@@ -131,7 +133,7 @@ export function kitSprite(key, scale, o = {}) {
   const sp = bake(sk, Wd + M * 2, Hd + top + M * 2, M, M + top, (p) => {
     const q = new Px(p.g, M, M + top);
     const po = PO;
-    po.W = Wd; po.H = Hd; po.rot = rot; po.mask = mask; po.open = open; po.v = v; po.n = n; po.cold = cold; po.mat = o.mat || null;
+    po.W = Wd; po.H = Hd; po.rot = rot; po.mask = mask; po.open = open; po.v = v; po.n = n; po.cold = cold; po.mat = o.mat || null; po.fill = fill;
     po.fam = famFor(meta, o.mat); po.r = rampFor(meta, o.mat); po.tint = resolveTint(meta, o.mat); po.key = key;
     ALL_PARTS[meta.base](q, po);
     for (const pp of meta.props) if (pp !== 'flame') { q.fs = null; ALL_PARTS[pp](q, po); }
@@ -142,20 +144,31 @@ export function kitSprite(key, scale, o = {}) {
 
 const LINE_SET = new Set(LINE);   // W6.6 mine-cart line pieces (rails joined by mask)
 const WALLISH = new Set(['wall', 'mortarwall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'gate', 'fence', 'fencegate']);
+// Full-height pieces (wall blocks, doors, the gate): a wall block joins only these and rock. A fence is low, so
+// a wall beside one keeps its edge and its face (it used to drop its face over a fence: a strip of bare ground
+// between the cap and the rails); fences and doors still join every WALLISH piece.
+const FULL = new Set(['wall', 'mortarwall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'gate']);
+const BLOCKISH = new Set(['wall', 'mortarwall', 'palisade', 'rwall', 'embrasure', 'window']);
 const DOORISH = new Set(['door', 'stonedoor', 'gate', 'fencegate']);
-/** Neighbour mask of a wall or door: N 1, E 2, S 4, W 8 when that side is a wall, a door or natural rock. */
+/** wallMask bit 4: the south neighbour is natural rock (a wall block's cap then runs down to the rock's top). */
+export const ROCK_S = 16;
+/**
+ * Neighbour mask of a wall or door: N 1, E 2, S 4, W 8 when that side is a wall, a door or natural rock, plus ROCK_S
+ * when the south side is rock. Read on the bound level (a level view's plane layers on a D > 1 map).
+ */
 export function wallMask(s, b) {
   if (!s || !s.rt || !s.rt.occ) return 0;
-  const occ = s.rt.occ, L = s.L, x = b.x, y = b.y;
+  const occ = s.rt.occ, L = s.L, x = b.x, y = b.y, set = BLOCKISH.has(b.def) ? FULL : WALLISH;
   const join = (nx, ny) => {
-    if (nx < 0 || ny < 0 || nx >= W || ny >= H) return false;
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) return 0;
     const i = ny * W + nx;
-    if (L.terrain[i] === TER.ROCK) return true;
+    if (L.terrain[i] === TER.ROCK) return 2;
     const id = occ[i];
     const o = id >= 0 ? s.bld[id] : null;
-    return !!o && o.st !== 'bp' && WALLISH.has(o.def);
+    return !!o && o.st !== 'bp' && set.has(o.def) ? 1 : 0;
   };
-  return (join(x, y - 1) ? 1 : 0) | (join(x + 1, y) ? 2 : 0) | (join(x, y + 1) ? 4 : 0) | (join(x - 1, y) ? 8 : 0);
+  const sj = join(x, y + 1);
+  return (join(x, y - 1) ? 1 : 0) | (join(x + 1, y) ? 2 : 0) | (sj ? 4 : 0) | (join(x - 1, y) ? 8 : 0) | (sj === 2 ? ROCK_S : 0);
 }
 /** A door stands open while a colonist (or anything that walks) is on its tile. */
 function doorOpen(s, b) {

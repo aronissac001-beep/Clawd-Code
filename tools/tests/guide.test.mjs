@@ -10,10 +10,11 @@ import { isTreeCode } from '../../js/game/world/defs.js';
 import { GUIDE_STEPS, COACH_END_TICK } from '../../js/ui/guide.js';
 import { tick } from '../../js/game/core/sim.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../js/game/core/time.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const step = (id) => GUIDE_STEPS.find((g) => g.id === id);
 function open(s, w, h) {
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   for (let r = 4; r < 60; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const x = hb.x + dx, y = hb.y + dy;
     if (!inB(x - 1, y - 1) || !inB(x + w, y + h)) continue;

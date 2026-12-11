@@ -14,7 +14,7 @@
 //   Flags are only set when something they depend on changed (passability for regions, walls and
 //   opacity for rooms and light, roofs for light and temperature).
 //
-// FUEL (Stage 1b): fuel.js holds the Hearth and light fuel rules and E's refuel API (re-exported).
+// FUEL (Stage 1b): fuel.js holds the light and fire fuel rules and E's refuel API (re-exported).
 //
 // READS (for C, E, F, H): lightAt, tempAt, regionOf, regionDist, plus reachable, compOf,
 // passable, walkAt, depthAt, supportAt, roofAt, isKnown. All take (s, i[, side]); side 0 or 'col'
@@ -62,7 +62,7 @@ export { setWorldStage, worldStage2, worldRec } from './worldrec.js';
 export { linksOf, coverAt, skyZAt, upOK, downOK, canStair, canRamp, canChannel, stairKindAt, fallTarget, removeTarget, removeResult, isUpPiece } from './vertical.js';
 export {
   FUEL, fuelEnabled, usesFuel, fuelTicks, fuelCap, fuelDays, isBurning, acceptsFuel, needsRefuel, fuelWanted, addFuel,
-  refuelTargets, hearthFuelDays,
+  refuelTargets, fuelStockDays, hearthFuelDays,
 } from './fuel.js';
 
 // ---- Listeners ----------------------------------------------------------------------------------
@@ -278,7 +278,7 @@ export function setOcc(s, b, on = true) {
     if (wasOpaque !== isOpaque(s, i)) bits |= INV.LIGHT | INV.ROOMS | INV.TEMPERATURE;
     if (bits) invalidate(s, i, bits);
   }
-  // a light source (the Hearth, sconces) or a claiming building (the Hearth, waystones) changed
+  // a light source (fires, sconces) or a claiming building (waystones) changed
   if (d && d.light) s.rt.dirty.light = true;
   if (d && (d.heat || b.def === 'icehouse')) s.rt.dirty.temperature = true;
   if (d && d.claim) markClaimsDirty(s);

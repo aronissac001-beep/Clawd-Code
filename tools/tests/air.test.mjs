@@ -16,6 +16,7 @@ import { TER, PLANE, W, zS } from '../../js/game/core/grid.js';
 import { pristineOf, attachPristine } from '../../js/game/save/pristine.js';
 import { TICKS_PER_DAY } from '../../js/game/core/time.js';
 import * as A from '../../js/game/world/air.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2' });
 const realm = buildRealm({ seed: 11 }, { history: false });
@@ -97,7 +98,7 @@ test('a vented cell decays to 0 in ceil(v / ventRate) steps', () => {
 
 test('the blast rule: gas over 128 with a flame blows (fire, damage within 3, gas 0, listeners); 128 or no flame does not', () => {
   const s = clone(BASE), a = A.newAir(), z = zS;
-  const hb = s.bld[s.colony.hearth.id], x = Math.min(W - 8, hb.x + 6), y = hb.y, v = (z * 128 + y) * W + x;
+  const hb = centrePlaza(s), x = Math.min(W - 8, hb.x + 6), y = hb.y, v = (z * 128 + y) * W + x;
   const near = newBuilding(s.bld.length, 'wall', x + 2, y, 0, 'granite', { st: 'done', z, hp: 500 });
   s.bld.push(near);
   const far = newBuilding(s.bld.length, 'wall', x + 6, y, 0, 'granite', { st: 'done', z, hp: 500 });
@@ -144,7 +145,7 @@ test('a mined pocket opens once, at once (120-200 plus its first seep of +1)', (
 });
 
 test('smoke: a lit forge with no chimney in its cell adds 3 a step', () => {
-  const s = clone(BASE), z = zS, hb = s.bld[s.colony.hearth.id], x = Math.min(W - 8, hb.x + 6), y = hb.y, c = A.cellOf((z * 128 + y) * W + x);
+  const s = clone(BASE), z = zS, hb = centrePlaza(s), x = Math.min(W - 8, hb.x + 6), y = hb.y, c = A.cellOf((z * 128 + y) * W + x);
   s.bld.push(newBuilding(s.bld.length, 'forge', x, y, 0, null, { st: 'done', z }));
   const a = A.newAir(), none = new Uint8Array(A.airCells());
   const before = A.airSum(a, 'smoke');

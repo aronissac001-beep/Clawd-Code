@@ -28,7 +28,7 @@ installSim({ stage: '2', reset: true, checks: false });
 function hold(pop, rules = 1, seed = 2) {
   const s = foundColony({ seed: `BENCH-SIZES:128:${seed}`, name: 'Social Hold', w: 128, d: 20 });
   if (rules > 1) s.rules = rules;
-  const hb = s.bld[s.colony.hearth.id], zs = FORTRESS_ZS, spots = [];
+  const hb = centrePlaza(s), zs = FORTRESS_ZS, spots = [];
   for (let rr = 2; spots.length < 60 && rr < 16; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
     const x = hb.x + dx, y = hb.y + dy; if (!G.inB(x, y)) continue;
@@ -115,6 +115,7 @@ function clashesBrute(s) {
   return n;
 }
 import { p2Of as pOf } from '../../js/game/people/needs.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 test('rules 1: a 60-person hold over 3 days hashes the same as with the brute-force day loops', () => {
   const run = (brute) => {

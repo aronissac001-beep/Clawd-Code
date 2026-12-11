@@ -13,6 +13,7 @@ import * as P from '../../js/game/people/colonists.js';
 import { pairKey } from '../../js/game/people/social.js';
 import { installCity } from '../../js/game/city/index.js';
 import * as C from '../../js/game/city/circles.js';
+import { centrePlaza } from '../../js/game/colony/centre.js';
 
 installSim({ stage: '2', reset: true, checks: false });
 installCity();
@@ -20,7 +21,7 @@ installCity();
 const SK = (id) => SKILL_IDS.indexOf(id);
 function hold(pop, seed = 1) {
   const s = foundColony({ seed: `CIRCLES:${seed}`, name: 'Circle Hold', w: 128, d: 20 });
-  const hb = s.bld[s.colony.hearth.id];
+  const hb = centrePlaza(s);
   while (s.col.filter((c) => !c.hp.dead).length < pop) { const c = P.generateColonist(s); P.spawnColonist(s, c, hb.x, hb.y); c.z = hb.z; }
   return s;
 }

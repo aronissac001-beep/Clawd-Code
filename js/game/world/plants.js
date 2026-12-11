@@ -95,6 +95,7 @@ import { WORLD, GEN3 } from '../../data/worldgen.js';
 import { installSeeps } from './seeps.js';
 import { BIOME_FLORA, REGION_CAVE_FLORA, FLORA_CLEAR } from '../../data/plants.js';
 import { REALM_BIOMES } from '../../data/realm/biomes.js';
+import { holdCentre } from '../colony/centre.js';
 
 /** W5.1 (EMBERCROWN-WORLD.md 6.2): growth a crop loses per day of frost (tile under its minTemp) in Thaw or Highsun. */
 export const FROST = Object.freeze({ perDay: 64 });
@@ -441,8 +442,8 @@ export function seedBiomeFlora(s) {
   const L = s.L, sd = seedOf(s.seed) ^ 0x1f83d9ab, oak = plantCode('oak'), pine = plantCode('pine');
   const trees = F.trees && F.trees.length ? F.trees.map(([id, w]) => [plantCode(id), w]).filter(([c]) => c > 0) : null;
   const wild = [...F.wild, ...REGION_CAVE_FLORA].map(([id, hab, pm]) => [plantCode(id), hab, pm]).filter(([c]) => c > 0);
-  const hb = s.colony && s.colony.hearth && s.colony.hearth.id !== null && s.bld ? s.bld[s.colony.hearth.id] : null;
-  const hx = hb ? hb.x + 1 : -999, hy = hb ? hb.y + 1 : -999;
+  const hc = s.colony && (s.colony.centre || s.colony.hearth) ? holdCentre(s) : null;
+  const hx = hc ? hc[0] : -999, hy = hc ? hc[1] : -999;
   let n = 0;
   for (let z = 0; z < D; z++) {
     const base = z * PLANE;

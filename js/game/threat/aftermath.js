@@ -25,6 +25,7 @@ import { sendLetter, textOf, onChoice } from './letters.js';
 import { def } from './defs.js';
 import { captivesOf } from './capture.js';
 import { spawn as spawnItem, consume, totals } from '../work/items.js';
+import { holdCentre } from '../colony/centre.js';
 
 /** Pay coins from the colony's stacks (lowest index first). false (nothing paid) when short. */
 export function payCoins(s, n) {
@@ -92,10 +93,10 @@ registerAftermath('stolen_heirloom', (s, raid, live) => {
 onChoice('heirloom', (s, l, choice) => {
   if (choice !== 0) return;
   const { bundle, price } = l.data;
-  // pay from the coin stacks, then the goods come back at the Hearth
+  // pay from the coin stacks, then the goods come back at the hold centre
   if (!payCoins(s, price)) return;   // could not pay: nothing comes back
-  const hb = s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null;
-  if (hb) spawnItem(s, bundle.k, bundle.m, bundle.q, bundle.n, hb.x - 1, hb.y + 1, { name: bundle.name });
+  const [hx, hy, hz] = holdCentre(s);
+  spawnItem(s, bundle.k, bundle.m, bundle.q, bundle.n, hx - 2, hy, hz ? { name: bundle.name, z: hz } : { name: bundle.name });
 });
 
 // A Master's death (any cause) leaves a hero's memory (Stage 2).

@@ -5,7 +5,7 @@
 //                      H (threat, defence), K (colony, animals). Each install is idempotent; owners'
 //                      appliers registered later replace A's defaults. The tick order itself is
 //                      fixed by bus.TICK_ORDER, so the install order only decides who wins a hook.
-//   foundColony(opts)  a new colony: map, the Hearth, the starting band and their stock, ready to tick.
+//   foundColony(opts)  a new colony: map, the hold centre, the starting band and their stock, ready to tick.
 //                      With { realm, rx, ry } (EMBERCROWN-WORLD.md G2, 3.6, 9.1; step W2.8) the hold is founded in
 //                      region (rx, ry) of a world: its seed is the region's hold seed, mapgen3 reads opts.region and
 //                      the state carries s.realm (realmField). Without a realm the hold is the legacy one, unchanged.
@@ -34,7 +34,7 @@ import { DIFFICULTIES, REALM_FIELD_V, newIdCounters, newColonyRecord } from './s
 import { installContent, def, all, structDef, sizeOf } from './content.js';
 import { installCommands, addBuilding } from './apply.js';
 import { installWorld, setExplored } from '../world/terrain.js';
-import { hearthStartFuel } from '../world/fuel.js';
+import { holdCentre, setHoldCentre } from '../colony/centre.js';
 import { plantCode } from '../world/defs.js';
 import { buildStubMap } from '../world/stubmap.js';
 import { generateWorld3, generateWorld3Chunked } from '../world/mapgen3.js';
@@ -93,7 +93,7 @@ export function installSim({ stage = '1a', reset = false, checks = false } = {})
   const at = (st) => STAGES.indexOf(stage) >= STAGES.indexOf(st);
   installContent();
   installCommands();
-  installWorld({ fuel: at('1b') });   // Stage 1b: the Hearth and lights burn fuel (world/fuel.js)
+  installWorld({ fuel: at('1b') });   // Stage 1b: lights burn fuel (world/fuel.js)
   // Movement along paths is B's (A* through the saved queue, then walking); E's straight-line
   // stub mover is off.
   const removeChecks = installWork({ think: true, stubMove: false, checks });
@@ -115,10 +115,10 @@ export function installSim({ stage = '1a', reset = false, checks = false } = {})
 // ---- World generation -------------------------------------------------------------------------
 /**
  * The world generator: fn(s) on a fresh createColony state. Either
- *   - writes s.L only (before initRuntime) and returns { hearth: [x, y] } or null (foundColony then
- *     builds the runtime, finds a Hearth site and reveals the ground around it), or
- *   - builds the whole world itself and returns { done: true, spawn?: [tileIndex] }: the Hearth is
- *     placed, s.colony.hearth set, initRuntime run and the opening reveal done (B's generateWorld).
+ *   - writes s.L only (before initRuntime) and returns { hearth: [x, y] } (the founding site's corner) or null
+ *     (foundColony then builds the runtime, finds a clear site and reveals the ground around it), or
+ *   - builds the whole world itself and returns { done: true, spawn?: [tileIndex] }: the hold centre
+ *     (s.colony.centre) set, initRuntime run and the opening reveal done (B's generateWorld).
  * The default is B's mapgen (3.2, slice steps); 'stub' selects the provisional stub map.
  */
 // D = 1 worlds (one plane, the Stage 2 generator) are tools-only since Z2 (EMBERCROWN-FORTRESS.md 7.6): the
@@ -180,8 +180,8 @@ export function findSite(s, x, y, w, h, margin = 2) {
   }
   return null;
 }
-/** Where the provisional map wants its Hearth: on open ground about 12 tiles west of the rock face, mid-map. */
-function defaultHearthSpot(s) {
+/** Where the provisional map wants its centre: on open ground about 12 tiles west of the rock face, mid-map. */
+function defaultCentreSpot(s) {
   const y = H >> 1;
   let face = W - 1;
   for (let x = 0; x < W; x++) if (s.L.terrain[idx(x, y)] === TER.ROCK) { face = x; break; }
@@ -210,7 +210,7 @@ function freeTilesAround(s, cx, cy, n, z = 0) {
  *   difficulty: one of schema DIFFICULTIES (default steadfast; 'hard' is threat x1.4 with the normal save
  *   slots and backups: there is no Ironhold, EMBERCROWN-FORTRESS.md F9). storyteller: a storytellers.js id
  *   (default: the data's default).
- * @returns the state, runtime built, with the Hearth (done), the band and the start stock
+ * @returns the state, runtime built, with the hold centre, the band and the start stock
  */
 export const FORTRESS_D = 20, FORTRESS_ZS = 14;   // EMBERCROWN-FORTRESS.md 2.1
 /**
@@ -596,25 +596,17 @@ function* foundSteps({ seed, name = 'The Hold', start = null, w = 128, id, revea
     site = { done: true, spawn: r.info.spawn || null, info: r.info };
   } else site = gen(s) || {};
   if (chunked) yield { step: 'band', progress: 0.95, s };
-  const hd = structDef('hearth');
-  const [hw, hh] = sizeOf(hd, 0);
-  let at;
-  if (site.done) {
-    const hb = s.colony.hearth && s.colony.hearth.id !== null ? s.bld[s.colony.hearth.id] : null;
-    at = hb ? [hb.x, hb.y] : defaultHearthSpot(s);
-  } else {
+  // v0.6.2: no Hearth. The founding site's middle is the hold centre (colony/centre.js); a generator that builds the
+  // whole world sets it, else (the stub map) the first clear 3 x 3 site by the provisional spot does
+  const [hw, hh] = [3, 3];
+  if (!site.done) {
     initRuntime(s);
-    // the Hearth
-    const want = site.hearth || defaultHearthSpot(s);
-    at = site.hearthPlaced ? want : findSite(s, want[0], want[1], hw, hh) || want;
-    if (hd) {
-      const hearth = addBuilding(s, 'hearth', at[0], at[1], 0, null, { st: 'done' });
-      s.colony.hearth = { id: hearth.id, lvl: 1, fuel: 0 };
-    }
-  }
-  hearthStartFuel(s);   // Stage 1b: the Hearth starts with FUEL.startDays of fuel (no-op in 1a)
-  const cx = at[0] + (hw >> 1), cy = at[1] + (hh >> 1);
-  // explored ground around the Hearth when the generator left no fog data (B's fog reveals the rest)
+    const want = site.hearth || defaultCentreSpot(s);
+    const at = site.hearthPlaced ? want : findSite(s, want[0], want[1], hw, hh) || want;
+    setHoldCentre(s, at[0] + (hw >> 1), at[1] + (hh >> 1), 0);
+  } else if (!s.colony.centre) { const [x, y, z] = holdCentre(s); setHoldCentre(s, x, y, z); }
+  const [cx, cy] = holdCentre(s);
+  // explored ground around the centre when the generator left no fog data (B's fog reveals the rest)
   let anyFog = false;
   for (let k = 0; k < s.L.fog.length && !anyFog; k++) if (s.L.fog[k]) anyFog = true;
   if (!anyFog) {
@@ -622,13 +614,13 @@ function* foundSteps({ seed, name = 'The Hold', start = null, w = 128, id, revea
       if (inB(x, y) && (x - cx) * (x - cx) + (y - cy) * (y - cy) <= reveal * reveal) setExplored(s, idx(x, y), true);
     }
   }
-  // the band: the generator's start spots first, then free tiles below the Hearth
+  // the band: the generator's start spots first, then free tiles below the centre
   // C7.5: a district's founding party (foundDistrict) comes instead of the preset's band, stock and herd
   const band = party ? party.cols : !st ? [] : pr ? bandOf(s, seed >>> 0, st, pr, bandPeoples(realm, rx, ry, pr.liege)) : startingBand(s, st.id);
   const lz = deep ? zS : 0;
   const spots = (site.spawn || []).map((i) => [i % W, ((i % PLANE) / W) | 0]).concat(freeTilesAround(s, cx, cy + (hh >> 1) + 1, band.length + (pr ? 80 : 40), lz));
   band.forEach((c, k) => { const p = spots[k] || [cx, cy]; spawnColonist(s, c, p[0], p[1]); if (deep) c.z = lz; });
-  // the start stock, west of the Hearth (unknown kinds are skipped until G's items exist)
+  // the start stock, west of the centre (unknown kinds are skipped until G's items exist)
   // with a preparation record: its supply counts, and the crowns left over as coins (3.5 item 4)
   const items = party ? null : pr ? {} : (st && st.items) || null, herd = party ? null : pr ? {} : (st && st.animals) || null;
   if (pr) {
