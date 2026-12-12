@@ -61,6 +61,7 @@ export function strongest(s, colId, n = 5) {
 
 /** Drop every relation of a colonist who left the colony for good (not on death: grief needs them). */
 export function forget(s, colId) {
+  if (TALK_HOOK && TALK_HOOK.on()) TALK_HOOK.forget(s, colId);   // v0.8 SOC: their pairs' last words go too
   for (const c of s.col) if (c.id !== colId) delete s.rel[pairKey(colId, c.id)];
 }
 
@@ -141,6 +142,10 @@ export function clashes(s) {
   }
   return n;
 }
+// ---- v0.8 SOC (talk and thoughts): people/talk.js installTalk sets { on, tick, forget } (a hook, so social.js does not
+// import talk.js and change the module order); with TALK2 on its talks replace the hourly chat below.
+let TALK_HOOK = null;
+export function setTalkHook(h) { TALK_HOOK = h || null; }
 // City 5.4: the circles' rivalry opinion cost, set by city/index.js installCity (a hook, so people/ does
 // not import city/ and close an import cycle). It only applies once s.colony.polity exists.
 let rivalOpinionFn = null;
@@ -173,9 +178,12 @@ export function sinceChat(s, col) { const e = getKey(peopleRec(s).chat, col.id);
 /** Tick system (slot 'social'): chats (hourly per colonist), lovers (daily). */
 export function socialSystem(s) {
   if (!stage2()) return;
+  // ---- v0.8 SOC (talk and thoughts): with TALK2 the talks of people/talk.js take the old chat's place ----
+  const talkOn = !!TALK_HOOK && TALK_HOOK.on();
+  if (talkOn) TALK_HOOK.tick(s);
   const slot = s.tick % TICKS_PER_HOUR;
   const R = SO.chatR * 32;
-  for (const a of s.col) {
+  if (!talkOn) for (const a of s.col) {
     if ((a.id * 37) % TICKS_PER_HOUR !== slot || !social(a)) continue;
     for (const b of s.col) {
       if (b === a || !social(b) || Math.abs(a.x - b.x) > R || Math.abs(a.y - b.y) > R) continue;

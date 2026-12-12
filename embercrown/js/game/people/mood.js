@@ -46,23 +46,37 @@ import { registerSubMigration } from '../core/state.js';
 import { BUS } from '../core/bus.js';
 import { structDef, sizeOf } from '../world/defs.js';
 import { getKey } from './peoplerec.js';
+import { TALK2 } from '../core/flags.js';   // v0.8 SOC
 
 export const MOOD_MAX = 100 * FIX;
 const clampMood = (v) => (v < 0 ? 0 : v > MOOD_MAX ? MOOD_MAX : v);
 
-/** Add (or refresh, or stack) a thought by id. Unknown ids are ignored (returns false). */
-export function addThought(s, col, id) {
+// ---- v0.8 SOC (talk and thoughts): a thought's cause ----
+// While TALK2 is on a caller may pass a cause, kept as the entry's 4th field: [talkKind, otherColId, topic] (people/talk.js
+// indexes into js/data/talk.js TALK_KINDS and TOPICS; js/ui/thoughtsui.js words it). A refresh with no cause keeps the
+// old one. With TALK2 off the cause is never stored, so entries stay [id, ticksLeft, stack] and hash as before.
+let CAUSE_FORCE = null;
+const causesOn = () => (CAUSE_FORCE === null ? TALK2 : CAUSE_FORCE);
+/** people/talk.js setTalk2: store causes (true / false), or null for the flag. */
+export function setThoughtCauses(on) { CAUSE_FORCE = on === null || on === undefined ? null : !!on; }
+/** The cause of a thought entry, or null. */
+export const causeOf = (entry) => (entry && Array.isArray(entry[3]) ? entry[3] : null);
+
+/** Add (or refresh, or stack) a thought by id. Unknown ids are ignored (returns false). cause: v0.8 SOC, see above. */
+export function addThought(s, col, id, cause = null) {
   const d = def('thought', id);
   if (!d) return false;
   const ticks = d.durationH > 0 ? d.durationH * TICKS_PER_HOUR : -1;
+  const keep = cause && causesOn() ? cause : null;
   for (const t of col.thoughts) {
     if (t[0] !== id) continue;
     t[1] = ticks;
     if (d.stack) t[2] = Math.min(d.stack.max, t[2] + 1);
+    if (keep) t[3] = keep;
     onThought(s, col, id, d);
     return true;
   }
-  col.thoughts.push([id, ticks, 1]);
+  col.thoughts.push(keep ? [id, ticks, 1, keep] : [id, ticks, 1]);
   onThought(s, col, id, d);
   return true;
 }

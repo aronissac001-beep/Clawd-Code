@@ -273,6 +273,16 @@ export const COMMANDS = Object.freeze({
     rule: (c) => (c.op !== 'add' && c.id === undefined ? 'needs a plan id' : null) },
   defAlert: { fields: { plan: opt(int(1, 9999)) } },
   warAnimal: { fields: { animal: int(1, 65535), squad: opt(int(0, 9)) } },
+  // ---- v0.8 LIT (wall-mounted lights) ----
+  // Hang wall light `def` (a structure row with mount 'wall') on the wall voxel (x, y, z), on its face `face` (0 north,
+  // 1 east, 2 south, 3 west: the open side it lights); applier in tools/wallmount.js (LIGHTS2)
+  wallMount: { fields: { def: id('structure'), x: int(0, 65535), y: int(0, 65535), z: level, face: oneOf(ROTS) }, rule: (c) => (tileXY(c.x, c.y) ? null : 'off the map') },
+  // ---- v0.8 BRG (bridges over water) ----
+  // Plan a bridge from bank (x0, y0) across the water to bank (x1, y1) on level z in wood, stone or metal; take one down
+  // (id: the bridge, or bId: one of its decks). Appliers in work/bridges.js installBridges (BRIDGES2).
+  bridgePlan: { fields: { x0: int(0, 65535), y0: int(0, 65535), x1: int(0, 65535), y1: int(0, 65535), z: level, mat: oneOf(['wood', 'stone', 'metal']) },
+    rule: (c) => (tileXY(c.x0, c.y0) && tileXY(c.x1, c.y1) ? null : 'off the map') },
+  bridgeTake: { fields: { id: opt(int(1, 0x7fffffff)), bId: opt(nonNegId) }, rule: (c) => (c.id === undefined && c.bId === undefined ? 'needs a bridge or a deck' : null) },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

@@ -141,6 +141,12 @@ export const DATA_FILES = Object.freeze([
   { path: 'nobles2.js', owner: 'NOB' },   // demand and mood thoughts (docs/FEATURES-v08.md F7); NOB2 tables read by offices.js and seizures.js
   // ---- v0.8 CAV (exploring the caverns) ----
   { path: 'caverns2.js', owner: 'CAV' },   // cavern thoughts and Chronicle lines (docs/FEATURES-v08.md F8); CAV2 tables read by world/ruins.js and animals/caverns.js
+  // ---- v0.8 LIT (wall-mounted lights) ----
+  { path: 'lights2.js', owner: 'LIT', group: 'defence' },   // wall torch, wall sconce, wall lantern, crystal sconce (mount 'wall')
+  // ---- v0.8 BRG (bridges over water) ----
+  { path: 'bridges2.js', owner: 'BRG', group: 'walls' },   // the bridge deck rows (wood, stone, metal) and BRIDGE2 balance; logic in work/bridges.js (BRIDGES2)
+  // ---- v0.8 SOC (talk and thoughts) ----
+  { path: 'talk.js', owner: 'SOC' },   // talk thoughts; TALK2 balance, kinds and topics read by people/talk.js (docs/FEATURES-v08.md SOC)
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',
@@ -1138,3 +1144,16 @@ SCHEMAS.plant.fields.text = opt(text());
 // New optional animal field (docs/FEATURES-v08.md F8, js/data/animals.js CAV rows): `text`, the Guide's words for the
 // creature (js/ui/guideindex.js reads d.text). Added here so the animal row above keeps its line.
 SCHEMAS.animal.fields.text = opt(text());
+
+// ---- v0.8 LIT (wall-mounted lights) ----
+// New optional structure field (js/data/lights2.js): `mount: 'wall'`, a light that hangs on a wall face (js/game/tools/
+// wallmount.js): it takes no floor tile and lights the open side. Such a row is a 1 x 1 construct with a light.
+export const MOUNTS = Object.freeze(['wall']);
+{
+  const S = SCHEMAS.structure, check = S.check;
+  S.fields.mount = opt(oneOf(MOUNTS));
+  S.check = (d, c) => {
+    if (d.mount && (d.kind !== 'construct' || !d.light || !d.size || d.size[0] !== 1 || d.size[1] !== 1)) c.err('mount', 'a wall light is a 1 x 1 construct with a light');
+    if (check) check(d, c);
+  };
+}

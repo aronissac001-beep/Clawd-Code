@@ -218,3 +218,37 @@ export const CAVERNS2 = true;
 // the main thread ("Running on the main thread"; Settings > Storage shows the mode). Never read by the sim.
 // On since v0.8.4 (WRK: tools/worker-check.mjs and the worker determinism scene pass; no hash moves).
 export const WORKER = true;
+
+// ---- v0.8 BRG (bridges over water) ----
+// BRIDGES2: drag a straight bridge of wood, stone or metal across water (river, lake, the Mere, a cavern pool, any depth)
+// from a walkable bank to a walkable bank; a deck over shallow water stands on a pier and the run over deep water between
+// supports is at most 8 / 14 / 20 tiles. Builders lay it from the banks outward standing on finished deck; finished decks
+// are walked by everyone (carts ride them), water runs on underneath; taking it down returns half (js/data/bridges2.js,
+// js/game/work/bridges.js, js/game/tools/bridgetool.js). Off until the ship step: the bridge tool is never offered, the
+// bridge commands refuse and no record is made, so every hold plays and hashes as before. Tests and the debug URL
+// ?bridges2=1 (js/game/tools/bridgetool.js) turn it on with work/bridges.js setBridges2.
+// On since v0.8.6 (W6-SHIP): the legacy hashes re-baselined to baseline-v086.
+export const BRIDGES2 = true;
+
+// ---- v0.8 LIT (wall-mounted lights; no light needs fuel) ----
+// LIGHTS2: every light source shines with no fuel and makes no refuel job (torches, sconces, lanterns, candle racks,
+// shrines' candles, beacons, lens lanterns); a building that is also a heat source (campfire, brazier, hearth fires, the
+// Great fire, the forge, the warm shrine) shines without fuel but still burns fuel for its heat, so it is still refuelled.
+// A b.fuel already stored on a light is ignored, never cleared. Wall-mounted lights (js/data/lights2.js: wall torch, wall
+// sconce, wall lantern, crystal sconce) hang on a wall face, take no floor tile, light the open side and drop their
+// materials when their wall goes (js/game/tools/wallmount.js, js/game/colony/verbs/lightnet.js). Off until the ship step:
+// fuel and light run as before and the wall lights are not in the build menu, so every hold plays and hashes as before.
+// Tests and the debug URL ?lights2=1 (js/game/tools/wallmount.js) turn it on with world/fuel.js setLights2.
+// On since v0.8.6 (W6-SHIP): the legacy hashes re-baselined to baseline-v086.
+export const LIGHTS2 = true;
+
+// ---- v0.8 SOC (talk and thoughts) ----
+// TALK2: colonists near each other at rest, at joy, eating, drinking or working side by side start short talks picked by
+// hash from their personalities, skills, relation, needs, creed and recent events (chat, joke, story, shop talk, comfort,
+// argue, insult, flirt, reconcile, teach, gossip); each moves the pair's opinion and leaves thoughts that name who and
+// what about; the colonist sheet shows Thoughts and Relations tabs and a Recent talk feed; pixel speech bubbles show over
+// the talkers (js/game/people/talk.js, js/data/talk.js, js/ui/thoughtsui.js, js/engine/render/bubbles.js). Off until the
+// ship step: the old hourly chat runs, no record is made and no thought carries a cause, so every hold plays and hashes
+// as before. Tests and the debug URL ?talk2=1 (js/ui/thoughtsui.js) turn it on with people/talk.js setTalk2.
+// On since v0.8.6 (W6-SHIP): the legacy hashes re-baselined to baseline-v086.
+export const TALK2 = true;

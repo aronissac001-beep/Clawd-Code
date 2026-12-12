@@ -39,6 +39,9 @@ import { planUnsupported } from '../game/world/support.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
 import { t as $t } from './strings.js';
+import { bridgeTool } from '../game/tools/bridgetool.js';   // v0.8 BRG
+import { isMountId, wallMountTool } from '../game/tools/wallmount.js';   // v0.8 LIT
+import '../engine/art/lights2.js';   // v0.8 LIT: the wall lights' art
 
 const T = TILE;
 const UNDO_MS = 5000;
@@ -306,6 +309,18 @@ export function createTool(spec, ctx) {
       return p.ok ? `${stampLabel(opts(t.pending.rect, t.pending.door), p)}${Object.keys(p.need).length ? '. ' + needsText(p.need) : ''}` : stampLabel(opts(t.pending.rect), p);
     };
     return t;
+  }
+
+  // ---- v0.8 LIT: a wall light hangs on a wall face (js/game/tools/wallmount.js) ----
+  if (t.kind === 'place' && isMountId(t.def)) return wallMountTool(t, s, ctx, { S: { sideAuto: $t('lit2.sideAuto'), sides: [$t('lit2.side.north'), $t('lit2.side.east'), $t('lit2.side.south'), $t('lit2.side.west')],
+    hint: (name) => $t('lit2.hint', { name }), onFace: (name, side) => $t('lit2.onFace', { name, side }) }, sendOk, deep, zv, tileBox, OK_FILL, BAD_FILL, OK_LINE, BAD_LINE, costText });
+
+  // ---- v0.8 BRG: the Bridge tool, a straight deck from bank to bank over water (js/game/tools/bridgetool.js) ----
+  // t-keys: brg2.why.* brg2.mat.*
+  if (t.kind === 'bridge') {
+    return bridgeTool(t, s, ctx, { S: { title: $t('brg2.title'), mat: (m) => $t('brg2.mat.' + m), hint: (name, span) => $t('brg2.hint', { name, span }), tapHint: $t('brg2.tap'),
+      label: (name, n, cost, piers) => (piers ? $t('brg2.labelPiers', { label: $t('brg2.label', { name, n, cost }), piers: $t('brg2.piers', { n: piers }) }) : $t('brg2.label', { name, n, cost })), why: (k, v) => $t(k, v) },
+    sendOk, deep, zv, tileBox, OK_FILL, BAD_FILL, OK_LINE, BAD_LINE, WALL_LINE });
   }
 
   // ---- place / line / floor: one structure def --------------------------------------------------

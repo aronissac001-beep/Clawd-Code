@@ -308,7 +308,7 @@ export const DATA = {
     { id: 'cutgem', name: 'Cut gem', cat: 'gems', stack: 25, mass: 1, value: 30, mat: 'gem', tags: ['trade'], art: 'gold', text: 'A faceted gem: jewellery and Waystones.' },
     { id: 'ironbands', name: 'Iron bands', cat: 'parts', stack: 50, mass: 1, value: 110, tags: ['component'], art: 'gear', text: 'Strapping for reinforced walls and iron-bound gates.' },
     { id: 'jar', name: 'Jar', cat: 'parts', stack: 25, mass: 1, value: 15, tags: ['component'], art: 'crate', text: 'A clay jar for pickling.' },
-    { id: 'candle', name: 'Candles', cat: 'parts', stack: 50, mass: 1, value: 8, tags: ['component', 'fuel'], art: 'flame', text: 'Lantern fuel: one candle lasts a lantern two days.' },
+    { id: 'candle', name: 'Candles', cat: 'parts', stack: 50, mass: 1, value: 8, tags: ['component', 'fuel'], art: 'flame', text: 'Wax candles: a small, steady ware for trade and the home.' },
     { id: 'millstone', name: 'Millstone', cat: 'parts', stack: 1, mass: 40, value: 420, mat: 'stone', tags: ['component', 'unique'], art: 'wheel', text: 'A dressed grinding stone for a windmill or a watermill.' },
     { id: 'carpetkit', name: 'Carpet roll', cat: 'parts', stack: 10, mass: 2, value: 120, mat: 'cloth', tags: ['component'], art: 'floor', text: 'Lays one tile of carpet.' },
     // ---- Raw food (all in 'rawfood', see the header) ----

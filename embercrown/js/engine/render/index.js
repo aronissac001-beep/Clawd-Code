@@ -57,6 +57,7 @@ import { WeatherLayer } from './weather.js';
 import { ATMOS } from './atmos.js';
 import { seasonOf } from '../../game/core/time.js';
 import { installColonySounds } from '../audio.js';
+import { drawBubbles } from './bubbles.js';   // v0.8 SOC (talk and thoughts)
 
 export { renderConfig, patchRenderConfig, RENDER_DEFAULTS } from './config.js';
 export { PLANT } from './entities.js';
@@ -406,6 +407,7 @@ export class Renderer {
     this.weather.drawRumble(g, s, view, ctx);
     // 4. above the darkness: pips, overlays, plug-ins
     if (lod.strategic) this.entities.drawPips(g, ctx, z, ox, oy); else { this.entities.pipN = 0; this.entities.blobN = 0; }
+    if (!lod.strategic) drawBubbles(g, real, view, ctx, this.entities, s.__lvl);   // v0.8 SOC: talk bubbles over the talkers (the real state: the level view has no talk record)
     this.overlays.draw(g, s, view, ctx);
     this.threat.update(real);
     this.threat.draw(g, view, ctx, z, ox, oy, dpr);

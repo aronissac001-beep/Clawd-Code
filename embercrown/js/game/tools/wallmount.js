@@ -1,0 +1,145 @@
+// v0.8 LIT: placing wall-mounted lights (docs/FEATURES-v08.md, step LIT; flag LIGHTS2). Owner LIT.
+// A wall light hangs on a wall voxel (natural rock or a finished wall) on one face, the open side it lights, as a door
+// picks its side. The finger may tap the wall itself (the face is the chosen side when that is open, else the first open
+// side in the order south, east, west, north: the face you see first) or the floor in front of a wall (the light hangs
+// on the wall beside it, north first, so it lights the tapped floor). The sim side (no footprint, the giver, the wall
+// check) is js/game/colony/verbs/lightnet.js; the light itself is world/light.js.
+//   checkMount(s, defId, x, y, z, face)  the refusal of a wall light at wall (x, y, z) on `face`, or null
+//   resolveTap(s, defId, x, y, z, side)  { ok, why, x, y, face, wall, open } for a tap (side: null = auto, or 0-3)
+//   wallMountCmd(s, c)                   the `wallMount` applier (registered by installWallMountCmd)
+//   wallMountTool(t, s, ctx, h)          the Build tool for a wall light (js/ui/toolbar.js hands it its helpers)
+// Pure placement rules are Node-testable; the tool only reads state and sends commands.
+
+import { W, H, D, DX8, DY8, idx } from '../core/grid.js';
+import { registerApplier, COMMANDS } from '../core/commands.js';
+import { structDef } from '../core/content.js';
+import { addBuilding, atLevelOf } from '../core/apply.js';
+import { isOpaque } from '../world/pass.js';
+import { lights2On, setLights2 } from '../world/fuel.js';
+import { isMountDef, isWallVoxel, mountFace, wallMountTouched } from '../colony/verbs/lightnet.js';
+
+// ?lights2=1 opens LIGHTS2 for this page (tests and the debug build), never in a save
+try {
+  const q = typeof globalThis !== 'undefined' && globalThis.location && globalThis.location.search;
+  if (q && new URLSearchParams(q).get('lights2') === '1') setLights2(true);
+} catch (_) { /* no location */ }
+
+/** Faces in grid.js DX8 order: 0 north, 1 east, 2 south, 3 west. */
+export const FACE_NAMES = Object.freeze(['north', 'east', 'south', 'west']);
+/** The order an auto face is picked on a tapped wall: the face seen first (south), then east, west, north. */
+const WALL_ORDER = Object.freeze([2, 1, 3, 0]);
+/** The order a wall is looked for beside a tapped floor: the wall to its north first (its south face faces the view). */
+const FLOOR_ORDER = Object.freeze([0, 3, 1, 2]);
+
+/** Is defId a wall-light row? */
+export const isMountId = (defId) => isMountDef(structDef(defId));
+/** Is the voxel next to wall (x, y, z) on `face` open (in the map, not opaque)? */
+function faceOpen(s, x, y, z, face) {
+  const nx = x + DX8[face], ny = y + DY8[face];
+  if (nx < 0 || ny < 0 || nx >= W || ny >= H) return false;
+  return !isOpaque(s, idx(nx, ny, z));
+}
+
+/** Why wall light `defId` cannot hang on wall (x, y, z) facing `face`, or null when it can. */
+export function checkMount(s, defId, x, y, z = 0, face = 2) {
+  const d = structDef(defId);
+  if (!isMountDef(d)) return 'not a wall light';
+  if (!lights2On()) return 'wall lights are not available yet';
+  if (x < 0 || y < 0 || x >= W || y >= H || z < 0 || z >= D) return 'off the map';
+  if (!(face >= 0 && face <= 3)) return 'pick a side';
+  const i = idx(x, y, z);
+  if (!isWallVoxel(s, i)) return 'needs a wall: rock or a finished wall';
+  const f = s.L.fog;
+  if (f && f.length && !(f[i >> 3] & (1 << (i & 7))) && !faceKnown(s, x, y, z, face)) return 'unexplored ground';
+  if (!faceOpen(s, x, y, z, face)) return 'that side is not open';
+  for (const b of s.bld) if (b && b.x === x && b.y === y && (b.z | 0) === z && (b.rot | 0) === face && isMountDef(structDef(b.def))) return 'a light already hangs there';
+  return null;
+}
+function faceKnown(s, x, y, z, face) {
+  const j = idx(x + DX8[face], y + DY8[face], z), f = s.L.fog;
+  return !!(f[j >> 3] & (1 << (j & 7)));
+}
+
+/**
+ * The wall light a tap at (x, y, z) asks for: { ok, why, x, y, face, wall, open } (x, y: the wall voxel; open: the lit
+ * voxel). side: the side chip (null = auto).
+ */
+export function resolveTap(s, defId, x, y, z = 0, side = null) {
+  const out = (wx, wy, face) => {
+    const why = checkMount(s, defId, wx, wy, z, face);
+    return { ok: !why, why, x: wx, y: wy, face, wall: idx(wx, wy, z), open: idx(wx + DX8[face], wy + DY8[face], z) };
+  };
+  if (x < 0 || y < 0 || x >= W || y >= H) return { ok: false, why: 'off the map', x, y, face: 0, wall: -1, open: -1 };
+  const i = idx(x, y, z);
+  if (isWallVoxel(s, i)) {
+    if (side !== null && side !== undefined) return out(x, y, side);
+    for (const f of WALL_ORDER) if (faceOpen(s, x, y, z, f)) return out(x, y, f);
+    return out(x, y, 2);
+  }
+  // a floor: the wall beside it on the chosen side (or the first wall found), lighting this floor
+  const order = side !== null && side !== undefined ? [(side + 2) & 3] : FLOOR_ORDER;
+  for (const dir of order) {
+    const wx = x + DX8[dir], wy = y + DY8[dir];
+    if (wx < 0 || wy < 0 || wx >= W || wy >= H || !isWallVoxel(s, idx(wx, wy, z))) continue;
+    return out(wx, wy, (dir + 2) & 3);
+  }
+  return { ok: false, why: 'tap a wall, or the floor beside one', x, y, face: 0, wall: -1, open: -1 };
+}
+
+/** The `wallMount` applier: { def, x, y, z?, face } -> { ok, id } | { ok: false, reason }. */
+export function wallMountCmd(s, c) {
+  const z = c.z | 0;
+  const why = checkMount(s, c.def, c.x, c.y, z, c.face);
+  if (why) return { ok: false, reason: why };
+  const b = atLevelOf(z, () => addBuilding(s, c.def, c.x, c.y, c.face));
+  wallMountTouched();
+  return { ok: true, id: b.id };
+}
+/** Register the applier (installLights2 calls it). */
+export function installWallMountCmd() { if ('wallMount' in COMMANDS) registerApplier('wallMount', wallMountCmd); }
+
+// ---- The Build tool --------------------------------------------------------------------------------------------
+/**
+ * Turn toolbar tool `t` (kind 'place', def a wall light) into the wall-light tool. h: the toolbar's helpers
+ * { S: its strings (sideAuto, sides, hint, onFace), sendOk, deep, zv, tileBox, OK_FILL, BAD_FILL, OK_LINE, BAD_LINE, costText }.
+ */
+export function wallMountTool(t, s, ctx, h) {
+  const d = structDef(t.def);
+  t.name = d.name;
+  t.side = null;   // null: auto
+  t.shape = 'single';
+  const z = () => (h.deep ? h.zv() : 0);
+  const sideLabel = () => (t.side === null ? h.S.sideAuto : h.S.sides[t.side]);
+  t.chips = () => [{ id: 'side', icon: 'rotate', label: sideLabel(), on: t.side !== null, act: () => {
+    t.side = t.side === null ? 0 : t.side === 3 ? null : t.side + 1;
+    if (t.ghost) t.ghost = at(t.ghost.tile);
+    ctx.refreshBar(); ctx.hint(); ctx.redraw();
+  } }];
+  const at = (tile) => ({ tile, ...resolveTap(s, t.def, tile.x, tile.y, z(), t.side) });
+  const placeAt = (tile) => {
+    const g0 = at(tile);
+    if (!g0.ok) { ctx.toast(`${d.name}: ${g0.why}.`, 'bad'); return null; }
+    const cmd = { t: 'wallMount', def: t.def, x: g0.x, y: g0.y, face: g0.face };
+    if (h.deep) cmd.z = z();
+    return h.sendOk(cmd, (r) => (r.id !== undefined ? [{ t: 'deconstruct', ids: [r.id] }] : []));
+  };
+  t.tap = (tile) => { t.ghost = null; placeAt(tile); };
+  t.strokeStart = (a) => { t.stroke = { single: true }; t.ghost = at(a); };
+  t.strokeMove = (b) => { t.ghost = at(b); };
+  t.strokeEnd = (cancelled) => {
+    t.stroke = null;
+    const g0 = t.ghost; t.ghost = null;
+    if (!cancelled && g0) placeAt(g0.tile);
+  };
+  t.label = () => (t.ghost ? (t.ghost.ok ? h.S.onFace(d.name, h.S.sides[t.ghost.face]) : t.ghost.why) : '');
+  t.draw = (g, view) => {
+    const g0 = t.ghost;
+    if (!g0 || g0.wall < 0) return;
+    h.tileBox(g, view, g0.wall, g0.ok ? h.OK_FILL : h.BAD_FILL, g0.ok ? h.OK_LINE : h.BAD_LINE);
+    if (g0.open >= 0) h.tileBox(g, view, g0.open, g0.ok ? 'rgba(255,214,120,0.28)' : h.BAD_FILL, g0.ok ? 'rgba(255,214,120,0.9)' : h.BAD_LINE);
+  };
+  t.hintText = () => `${h.S.hint(d.name)} ${h.costText(d)}`;
+  return t;
+}
+
+export { mountFace };

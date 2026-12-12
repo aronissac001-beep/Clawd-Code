@@ -41,6 +41,7 @@ import { setWorldStage } from '../world/worldrec.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { installFamily, familySystem } from './family.js';
 import { installCreeds } from './creed.js';
+import { installTalk } from './talk.js';   // ---- v0.8 SOC (talk and thoughts)
 
 export * as colonists from './colonists.js';
 export * as skills from './skills.js';
@@ -103,6 +104,7 @@ export function installPeople({ needs = false, mood = false, breaks = false, hea
     reg('spatial', 'teaching', teachSystem, 50);
     installDeath();
     installCreeds();
+    installTalk();   // v0.8 SOC: the talk hook (quiet while TALK2 is off)
     bindRumbleLead((s) => (withGrant(s, 'caveSense').length ? CAVE_SENSE_H * TICKS_PER_HOUR : 0));
     if (!offCave) offCave = onCaveIn(caveInDamage);
     if (!offBurn) offBurn = onBurn((s, i, ids) => { burnDamage(s, i, ids); fleeFlames(s, i, ids); });   // (Z2b) and step out

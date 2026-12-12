@@ -7,10 +7,11 @@ import { idx, inB } from '../../core/grid.js';
 import { bldById } from '../../core/state.js';
 import { keyBld } from '../jobs.js';
 import { collect, standSpot, openTarget, postedIn } from '../windex.js';
-import { footprint, supplied, deliveryJob, constructJob, deconstructJob, upgrading } from '../construct.js';
+import { footprint, supplied, deliveryJob, constructJob, deconstructJob, upgrading, buildGateOk } from '../construct.js';
 
 const target = (s, col, b) => {
   if (!b || (b.st === 'done' && !b.dcon && !upgrading(b))) return null;
+  if (!buildGateOk(s, b)) return null;   // v0.8 BRG: a bridge deck is laid from its banks outward (work/bridges.js)
   if (!openTarget(s, col, keyBld(b.id))) return null;
   const st = standSpot(s, col, footprint(s, b));
   return st.i < 0 ? null : { key: keyBld(b.id), id: b.id, d: st.d, plan: null };
