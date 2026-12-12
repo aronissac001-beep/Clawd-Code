@@ -143,13 +143,12 @@ function peekBody(ctx, sel) {
     }
     const mood = Math.round(c.mood / FIX);
     const chip = h('span.ec-rolechip', { text: roleName(c.role[0]) });
+    const mp = moodPeek(ctx, c.id);   // v0.8 NOB (NOBLES2): the mood line replaces the job line, its card the third action
     const head = h('div.ec-peek-head', null, ctx.portrait(c),
       h('div.ec-peek-txt', null,
         h('div.ec-peek-name', null, h('b', { text: c.name }), chip),
-        h('div.ec-peek-sub', { text: ctx.deep ? `${peekJob(c)} · ${levelName(c.z | 0)}` : peekJob(c) }),
+        h('div.ec-peek-sub' + (mp ? '.ec-mood-sub' : ''), { text: ctx.deep ? `${mp ? mp.line : peekJob(c)} · ${levelName(c.z | 0)}` : mp ? mp.line : peekJob(c) }),   // v0.8 W3-SHIP: built with the mood line (no DOM query)
         h('div.ec-moodbar', { role: 'meter', 'aria-label': $t('peek.mood'), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
-    const mp = moodPeek(ctx, c.id);   // v0.8 NOB (NOBLES2): the mood line replaces the job line, its card the third action
-    if (mp) { const sub = head.querySelector('.ec-peek-sub'); sub.textContent = mp.line; sub.classList.add('ec-mood-sub'); }
     if (c.drafted) {
       // drafted (9.5, 10.2): tap the ground to move, a hostile to attack; Hold strikes what comes
       return { head, acts: [

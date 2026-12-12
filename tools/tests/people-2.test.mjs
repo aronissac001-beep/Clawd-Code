@@ -29,6 +29,7 @@ import {
   needs, health, breaks, embertouch, social, death, perks, skills, roles, draft, colonists, joy, mood,
 } from '../../js/game/people/index.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
+import { setNobles2 } from '../../js/game/people/seizures.js';   // v0.8 W3-SHIP
 
 const F = (pts) => pts * FIX;
 function colony(seed = 'F-2') {
@@ -160,7 +161,8 @@ function emberColony() {
   const forge = built(s, 'forge', 5, 2);
   return { s, c, forge };
 }
-test('Ember-touched: a met demand produces a named artifact, a level and "Made a thing of legend"', () => {
+test('Ember-touched: a met demand produces a named artifact, a level and "Made a thing of legend"', (t) => {
+  setNobles2(false); t.after(() => setNobles2(null));   // the pre-v0.8.2 mood (NOBLES2 on since v0.8.2: nobles2.test.mjs)
   const { s, c, forge } = emberColony();
   const em = embertouch.startEmber(s, c, 'smithing');
   assert.equal(em.bench, forge.id, 'claims the forge');

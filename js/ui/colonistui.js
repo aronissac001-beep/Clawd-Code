@@ -34,6 +34,8 @@ import { lifeStage, parentsOf, childrenOf } from '../game/people/family.js';
 import { t as $t } from './strings.js';
 // ---- v0.8 MED (medicine) ----
 import { hospitalOn, medLines } from './hospitalui.js';
+import { moodBanner } from './moodui.js';   // v0.8 W3-SHIP
+import { nobles2On, moodName, seizureKind } from '../game/people/seizures.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -143,7 +145,7 @@ const SCHED_WORD = { day: $t('colonistui.dayShift'), early: $t('colonistui.early
 const safeSched = (c) => { try { return scheduleName(c.sched); } catch (_) { return 'custom'; } };
 
 /** "Mining" / "Idle" / "Drafted": the colonist's current job in a few words. */
-export function jobText(c) {
+export function jobText(c, s = null) {   // s (v0.8 W3-SHIP): the state, for a strange mood's name
   if (c.hp && c.hp.dead) return $t('colonistui.dead');
   if (c.hp && c.hp.down) return $t('colonistui.downed');
   if (c.drafted) return (c.job && c.job.type === 'order' && ORDER_TEXT[c.job.order]) || $t('colonistui.drafted');
@@ -151,6 +153,13 @@ export function jobText(c) {
   // an idle colonist found nothing their roles allow (think fell through to wandering): say so, the
   // usual answer to "why is she standing there?" is a role (Colony > Work)
   if (!c.job || c.job.type === 'idle') { const r = c.role && c.role[0] && !c.custom ? def('role', c.role[0]) : null; return r ? $t('colonistui.idleNoWork', { name: r.name }) : $t('colonistui.idleNoRoleWork'); }
+  // ---- v0.8 W3-SHIP: the trade haul, military orders off duty (drill, kit, ammunition) and a strange mood's name
+  const j = c.job;
+  if (j.type === 'trade') return $t('ship3.job.trade');
+  if (j.type === 'order' && (j.mk === 'tr' || j.order === 'train')) return $t('ship3.job.train');   // threat/orders.js mk: tr drill, eq kit, am ammunition
+  if (j.type === 'order' && j.mk === 'eq') return $t('ship3.job.equip');
+  if (j.type === 'order' && j.mk === 'am') return $t('ship3.job.ammo');
+  if (j.type === 'ember' && nobles2On()) return moodName(s ? seizureKind(s) : 'ember');
   return JOB_TEXT[c.job.type] || c.job.type.charAt(0).toUpperCase() + c.job.type.slice(1);
 }
 /** "Mason, Apprentice": the profession title from the best skill, with its rank. */
@@ -173,7 +182,7 @@ export function colonistHeader(ctx, c, nav) {
     h('span.ec-medal', null, por),
     h('div.ec-chead-t', null,
       h('div.ec-chead-n', null, h('span.ec-ribbon', { text: profession(c) })),
-      h('div.ec-peek-sub', { text: `${c.age}, ${(def('ancestry', c.anc) || { name: '' }).name} · ${jobText(c)}` }),
+      h('div.ec-peek-sub', { text: `${c.age}, ${(def('ancestry', c.anc) || { name: '' }).name} · ${jobText(c, ctx.s)}` }),
       h('div.ec-moodbar.big', { role: 'meter', 'aria-label': $t('colonistui.mood2', { mood }), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
   let x0 = null;
   head.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
@@ -188,7 +197,9 @@ export function colonistHeader(ctx, c, nav) {
   // Stage 2: the Ember-touched demand, one tap away from the header
   const extra = [];
   const em = ctx.s.colony.ember;
-  if (em && em.colId === c.id && ctx.openDemand) extra.push(btn(emberMet(em) ? $t('colonistui.emberTouchedAtWork') : $t('colonistui.emberTouchedTheDemand'), 'col-demand', () => ctx.openDemand()));
+  const mb = moodBanner(ctx, c.id);   // v0.8 W3-SHIP: with NOBLES2 the strange mood banner (moodui.js) in place of the Ember-touched button
+  if (mb) extra.push(mb);
+  else if (em && em.colId === c.id && ctx.openDemand) extra.push(btn(emberMet(em) ? $t('colonistui.emberTouchedAtWork') : $t('colonistui.emberTouchedTheDemand'), 'col-demand', () => ctx.openDemand()));
   return h('div.ec-chead-wrap', null, head, roleChips(ctx, c), acts, extra.length ? h('div.ec-peek-acts', null, ...extra) : null);
 }
 

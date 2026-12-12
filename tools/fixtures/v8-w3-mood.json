@@ -1,0 +1,120 @@
+{
+ "file": "v8-w3-mood.ecsave",
+ "what": "A real v0.8.2 save with a strange mood mid-gather: colony bot v4, seed 3, a 128 x 128 x 20 hold at the end of game day 20, then the first colonist with a workshop of their craft seized by an Inspired mood (NOBLES2 on: it claims the bench) and its materials laid by the hold centre; captured the first tick some but not all were fetched (MIL2 and NOBLES2 on).",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=mood --seed=3 --day=20 --out=tools/fixtures/v8-w3-mood.ecsave --root=<worktree of e755db9>",
+ "commit": "e755db9",
+ "dirty": true,
+ "bytes": 62161,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 3,
+ "tick": 291860,
+ "hashAtSave": "c75f6976769abb90",
+ "at": {
+  "day": 20,
+  "colId": 1,
+  "skill": "smithing",
+  "bench": 91,
+  "got": 8,
+  "want": 21,
+  "demand": [
+   [
+    "ingot",
+    "iron",
+    8
+   ],
+   [
+    "ingot",
+    null,
+    12
+   ],
+   [
+    "gem",
+    "garnet",
+    1
+   ]
+  ],
+  "hash": "c75f6976769abb90",
+  "tick": 291860
+ },
+ "colonists": [
+  "Isolde Dunmore",
+  "Cade Thorne",
+  "Juno Thorne",
+  "Isso Pale-Glass"
+ ],
+ "alive": 4,
+ "foes": 0,
+ "reavers": 0,
+ "items": 149,
+ "buildings": 147,
+ "raids": [],
+ "commands": 494,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {
+  "Isolde Dunmore": [
+   "cave_sense"
+  ]
+ },
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 292460,
+   "hash": "593299a56d559eb7",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Dunmore",
+     "mood": 3950,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Cade Thorne",
+     "mood": 5580,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Juno Thorne",
+     "mood": 5517,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Isso Pale-Glass",
+     "mood": 4272,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 306260,
+   "hash": "588f3fcc52605d52"
+  },
+  "day2": {
+   "tick": 320660,
+   "hash": "9c14632bfc37dac5"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 80641
+}

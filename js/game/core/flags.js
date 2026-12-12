@@ -187,7 +187,8 @@ export const FARM2 = true;
 // people/draft.js). Off until the W3-SHIP step: no record is made and nothing is drafted, crewed or fired differently, so
 // every hold plays and hashes as before. Tests and the debug URL ?mil2=1 (js/ui/military.js) turn it on with
 // defence/plans.js setMil2.
-export const MIL2 = false;
+// On since v0.8.2 (W3-SHIP re-baselined the legacy hashes to tools/out/baseline-v082.json).
+export const MIL2 = true;
 
 // ---- v0.8 NOB (nobles' demands and strange moods) ----
 // NOBLES2: nobles of Thane rank or above raise demands (a room or a named item, with a reason and a 10-20 day deadline,
@@ -196,4 +197,5 @@ export const MIL2 = false;
 // and Grim mood, with no Hollow words (docs/FEATURES-v08.md F7; js/game/colony/offices.js, people/seizures.js). Off until
 // the W3-SHIP step: no demand opens and every mood runs as before, so every hold plays and hashes as before. Tests and the
 // debug URL ?nobles2=1 (js/ui/moodui.js) turn it on with people/seizures.js setNobles2.
-export const NOBLES2 = false;
+// On since v0.8.2 (W3-SHIP re-baselined the legacy hashes to tools/out/baseline-v082.json).
+export const NOBLES2 = true;

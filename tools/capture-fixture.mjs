@@ -98,6 +98,9 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
   const trd = at === 'trade' ? { centre: await mod('js/game/colony/centre.js'), apply: await mod('js/game/core/apply.js'), construct: await mod('js/game/work/construct.js'),
     depot: await mod('js/game/work/tradedepot.js'), trade: await mod('js/game/colony/trade.js') } : null;
   let trv = null;
+  // v0.8 W3-SHIP: --at=mood (bot v4): a strange mood (NOBLES2) started at the end of day --day, captured mid-gather
+  const nob = at === 'mood' ? { sz: await mod('js/game/people/seizures.js'), items: await mod('js/game/work/items.js'), centre: await mod('js/game/colony/centre.js') } : null;
+  let mood = null;
   const fluids = v4 ? await mod('js/game/world/fluids.js') : null;
   const runBot = v4 ? (await mod('tools/lib/bot4.mjs')).runBot4 : runBot2;
   const breachDay = arg('breach-day', null) === null ? null : +arg('breach-day', '0');
@@ -149,6 +152,28 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
       if (i < 0) return null;
       const m = med.disease.ensureMed(s); m.quarantine.push(rm[i] | 0); m.at.push(i);
       return { day, fracture: c.name, quarantineRoom: rm[i] | 0, anchor: i };
+    }
+    // ---- v0.8 W3-SHIP: --at=mood (bot v4): at the end of day --day the first standing colonist with a finished workshop of
+    // one of their mood skills (seizures.js EMBER_SKILLS order) is seized (startEmber: Inspired, NOBLES2 on, so the claim is
+    // made) and the demanded materials are laid by the hold centre (as tools/tests/nobles2.test.mjs does); the capture is the
+    // first tick the colonist has fetched some of them but not all (mid-gather)
+    if (at === 'mood') {
+      if (mood === null) {
+        if (d < day) return null;
+        const Z = nob.sz;
+        for (const c of s.col) {
+          if (mood || !c || !c.hp || c.hp.dead || c.hp.down || c.breakState) continue;
+          for (const sk of Z.EMBER_SKILLS) if (!mood && Z.claimBenchFor(s, c, sk) !== null) mood = Z.startEmber(s, c, sk);
+        }
+        if (!mood) throw new Error('--at=mood: nobody has a workshop of a mood skill');
+        const h = nob.centre.centrePlaza(s);
+        for (const [k, m, n] of mood.demand) if (k !== 'token') nob.items.spawn(s, k, m || (k === 'block' ? 'granite' : k === 'ingot' ? 'iron' : null), 0, n, h.x - 4, h.y + 4, h.z ? { z: h.z } : {});
+        return null;
+      }
+      const em = s.colony.ember;
+      if (!em || !Array.isArray(em.got)) throw new Error('--at=mood: the mood ended before any gathering');
+      const got = em.got.reduce((a, g) => a + g, 0), want = em.demand.reduce((a, r) => a + r[2], 0);
+      return got > 0 && got < want ? { day, colId: em.colId, skill: em.skill, bench: em.claim ?? em.bench, got, want, demand: em.demand.map((r) => r.slice()) } : null;
     }
     // ---- v0.8 W2-SHIP: --at=trade (bot v4): at the end of day --day a finished trade depot is placed south of the hold
     // centre (the first free spot with an unloading spot, as tools/tests/trade2.test.mjs places one) and an ironmonger
@@ -204,6 +229,7 @@ const WHAT = {
   flood: (o) => `A real Stage Z3 save with a flood in progress: colony bot v4, seed ${o.seed}, ${o.breachDay !== null ? `water let in from below (the rock under the first water voxel over mineable rock, lowest level first, mined out) at the start of day ${o.breachDay}, then ` : ''}the fluid active set at least ${o.fluidMin} for ${o.forTicks} ticks running.`,
   beast: (o) => `A real Stage Z3 save with a great beast loose: colony bot v4, seed ${o.seed}, a great beast on the map for ${o.forTicks} ticks running.`,
   med: (o) => `A real v0.8.0 save with medicine: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then a colonist's left leg broken (an unset fracture) and the first room by tile index marked a quarantine room (s.colony.med); MEDICINE2 and GEMS2 on.`,   // v0.8 W1-SHIP
+  mood: (o) => `A real v0.8.2 save with a strange mood mid-gather: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then the first colonist with a workshop of their craft seized by an Inspired mood (NOBLES2 on: it claims the bench) and its materials laid by the hold centre; captured the first tick some but not all were fetched (MIL2 and NOBLES2 on).`,   // v0.8 W3-SHIP
   trade: (o) => `A real v0.8.1 save with a caravan at the trade depot: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then a finished trade depot placed south of the hold centre and an ironmonger caravan called; captured the tick it unloaded its goods by the depot (TRADE2 and FARM2 on).`,   // v0.8 W2-SHIP
   pending: (o) => `A real Stage 2 save with an untaken perk choice: colony bot v2, seed ${o.seed}, difficulty ${o.difficulty || 'default'}, at the first tick a colonist reached a key-skill perk level (bot v2 never answers perk letters).`,
 };
@@ -229,7 +255,7 @@ async function main() {
     breachDay: arg('breach-day', null) === null ? null : +arg('breach-day', '0'), bot: arg('bot', 'v2'), fluidMin: +arg('fluid', '8'), forTicks: +arg('for', '30'),
   };
   if (!['v2', 'v4'].includes(o.bot)) { console.error(`capture-fixture: unknown --bot=${o.bot} (v2, v4)`); process.exit(2); }
-  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
+  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
   const days2 = o.bot === 'v4' || has('--days2');
   const t0 = Date.now();
   const { bytes, info, facts } = await capture(o);

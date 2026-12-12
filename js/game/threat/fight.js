@@ -51,6 +51,7 @@ import { shotClear } from '../defence/vertical.js';
 import { RIFT } from './rift.js';
 import { didDeed } from '../people/coldeeds.js';
 import { closeRift } from './raids2.js';
+import { spendAmmo } from '../defence/plans.js';   // v0.8 W3-SHIP: shots spend the soldier's ammunition (MIL2)
 
 const TW = 32;
 const d2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
@@ -189,6 +190,7 @@ function nearestFoe(s, col, from, tiles, reach = 0, shot = false) {
 function swing(s, col, f, w) {
   const ranged = !!w.ranged;
   awardXp(s, col, ranged ? 'archery' : 'melee', COMBAT.xpPerSwing);
+  if (ranged) spendAmmo(col);   // v0.8 W3-SHIP (MIL2): one round a shot
   if (roll100(s) >= hitPct(col, ranged && stage2())) return;
   if (ranged) didDeed(s, col, 'shots_hit');   // Fire Arrows (EMBERCROWN-FORTRESS.md 3.1)
   let dmg = w.dmg + Math.floor(level(col, ranged ? 'archery' : 'melee') / COMBAT.dmgPerLvl);

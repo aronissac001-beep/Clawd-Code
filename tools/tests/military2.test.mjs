@@ -62,9 +62,10 @@ function barracks(s, q, dx, dy) {
   return roomInfoAt(s, idx(x0 + 3, y0 + 3, c.z | 0));
 }
 
-test('MIL data: validates; MIL2 is off until W3-SHIP; the commands check their fields', () => {
+test('MIL data: validates; MIL2 is on since v0.8.2; the commands check their fields', () => {
   assert.deepEqual(validate(CONTENT, ENTRIES).errors || [], []);
-  assert.equal(FLAG, false, 'off until W3-SHIP');
+  assert.equal(FLAG, true, 'on since v0.8.2 (W3-SHIP)');
+  P.setMil2(false);   // forced off for the refusal below
   for (const id of ['kennel', 'archery_target']) assert.ok(CONTENT.get('structure', id), id);
   assert.ok(CONTENT.get('item', 'bolt') && CONTENT.get('recipe', 'make_bolts'));
   assert.deepEqual([MIL2.plans, MIL2.ammoKeep, MIL2.rangedKeep, MIL2.warTrainDays, MIL2.fineBarracksPct], [3, 20, 4, 5, 150]);
@@ -77,6 +78,7 @@ test('MIL data: validates; MIL2 is off until W3-SHIP; the commands check their f
   const r = applyCommand(s, { t: 'defPlan', op: 'add' });
   assert.equal(r.ok, false, 'MIL2 off: refused');
   assert.equal(s.colony.mil, undefined, 'and no record');
+  P.setMil2(null);
 });
 
 test('training: a squad drills in a barracks room; a Fine barracks teaches x1.5', () => on(() => {
@@ -252,8 +254,8 @@ test('save and reload with plans, kit and a war animal: the record round-trips a
   assert.equal(stateHash(a), stateHash(s), 'a load mid-alert continues identically');
 }));
 
-test('MIL2 off: no record, no crew rule, the squad kit ignored (the legacy-hash rule)', () => {
-  P.setMil2(null);
+test('MIL2 off: no record, no crew rule, the squad kit ignored (the legacy-hash rule)', (tt) => {
+  P.setMil2(false); tt.after(() => P.setMil2(null));   // on since v0.8.2: forced off here
   const s = colony('MIL2-OFF'), t = colony('MIL2-OFF');
   const b = built(s, 'ballista', 8, -8); built(t, 'ballista', 8, -8);
   squad(s, 1, 1); squad(t, 1, 1);
@@ -267,4 +269,29 @@ test('MIL2 off: no record, no crew rule, the squad kit ignored (the legacy-hash 
   assert.equal(operatorOf(s, b), c, 'the old crew rule');
   step(s, 400); step(t, 400);
   assert.equal(structDef('kennel').id, 'kennel');
+});
+
+// ---- v0.8 W3-SHIP: a ranged shot spends one round (fight.js swing -> plans.js spendAmmo) ----
+test('W3-SHIP: each ranged shot spends a round; the last one clears the ammo; MIL2 off spends nothing', () => {
+  const c = { gear: { ammo: ['bolt', 2] } };
+  on(() => { P.spendAmmo(c); assert.deepEqual(c.gear.ammo, ['bolt', 1]); P.spendAmmo(c); assert.equal(c.gear.ammo, undefined); P.spendAmmo(c); });
+  const d = { gear: { ammo: ['bolt', 2] } };
+  P.setMil2(false); try { P.spendAmmo(d); } finally { P.setMil2(null); }
+  assert.deepEqual(d.gear.ammo, ['bolt', 2]);
+});
+
+// ---- v0.8 W3-SHIP: the colony bot's W3 section keeps one defence plan, every squad on the muster point, auto-raised ----
+test('W3-SHIP colonybot makeW3Bot: one plan with every squad on the muster point and Auto-raise on', async () => {
+  const { makeW3Bot } = await import('../colonybot.mjs');
+  const B = await makeW3Bot();
+  const s = colony('MIL2-BOT');
+  squad(s, 1, 2);
+  s.tick = (Math.floor(s.tick / TICKS_PER_DAY) + 1) * TICKS_PER_DAY + 2 * H1;
+  B.onTick(s);
+  const m = s.colony.mil;
+  assert.equal(m.plans.length, 1);
+  assert.equal(m.auto, m.plans[0][0], 'Auto-raise on');
+  assert.ok(m.plans[0][2].some((r) => r[0] === 1 && r[1] === 'muster'), JSON.stringify(m.plans[0][2]));
+  B.onTick(s);
+  assert.equal(m.plans.length, 1, 'still one plan');
 });

@@ -130,7 +130,8 @@ test('demands: a missed demand fires the justice hook once and "My demand was ig
     assert.ok(has(thane, 'nob_demand_missed'));
     // the daily opening: never before the first year is out
     const r = O.officeRec(s);
-    for (let k = 0; k < 40; k++) { r.lastMandate[thane.id] = -100; atDay(s); }
+    // v0.8.2 (W3-SHIP): the first year is DAYS_PER_YEAR (40 days), so play every day up to its last
+    for (let k = 0; k < 60 && Math.floor(s.tick / TICKS_PER_DAY) < N2.NOB2.firstYearDays - 1; k++) { r.lastMandate[thane.id] = -100; atDay(s); }
     assert.ok(Math.floor(s.tick / TICKS_PER_DAY) < N2.NOB2.firstYearDays);
     assert.equal(O.mandatesOf(s).length, 0, 'none in the first year');
   } finally { SZ.setNobles2(null); }
@@ -264,4 +265,21 @@ test('realm store: records and world rows without arts read as empty; merge keep
   assert.deepEqual(RS.realmArtsOf({ wid: 1 }), []);
   const a = [['a1', 'Stonesong', 'Ama', 'Nob Hold', 12]];
   assert.deepEqual(RS.mergeArts(a, [['a1', 'Stonesong', 'Ama', 'Nob Hold', 12], ['a1', 'Ironvow', 'Bo', 'Other Hold', 14]]).length, 2);
+});
+
+// ---- v0.8 W3-SHIP: the v8-w3-mood fixture (a real bot v4 hold with a strange mood mid-gather) loads and plays on ----
+test('W3-SHIP fixture v8-w3-mood: loads mid-gather with its claim, and the mood view reads it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const side = JSON.parse(readFileSync(new URL('../fixtures/v8-w3-mood.json', import.meta.url), 'utf8'));
+  installSim({ stage: '2' });
+  const { loadBlob } = await import('../../js/game/save/colonysave.js');
+  const s = await loadBlob(new Uint8Array(readFileSync(new URL('../fixtures/v8-w3-mood.ecsave', import.meta.url))));
+  assert.equal(stateHash(s), side.hashAtSave);
+  const em = s.colony.ember;
+  assert.ok(em && Array.isArray(em.got) && em.claim !== undefined, 'a NOBLES2 mood record');
+  const got = em.got.reduce((a, g) => a + g, 0);
+  assert.equal(got, side.at.got);
+  const v = SZ.moodView(s);
+  assert.equal(v.phase, 'gather');
+  assert.equal(v.colId, side.at.colId);
 });

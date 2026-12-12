@@ -2745,4 +2745,13 @@ export const EN = Object.freeze({
   'mil2.squadN': 'Squad {id}',
   'mil2.trainStarted': '{name} starts training at the kennel.',
   'mil2.assigned': '{name} goes with {squad}.',
+  // ---- v0.8 W3-SHIP (glue): job words, the mood hint, the Annals' realm artifacts ----
+  'ship3.job.trade': 'Taking goods to the depot',
+  'ship3.job.train': 'Drilling',
+  'ship3.job.equip': 'Fetching kit',
+  'ship3.job.ammo': 'Fetching ammunition',
+  'ship3.hint.moodTitle': 'A strange mood',
+  'ship3.hint.mood': 'A crafter has claimed a workshop and is gathering what they need. Help them find it in time.',
+  'ship3.hint.moodGo': 'The checklist',
+  'ship3.annals.ofTheRealm': 'Of the realm',
 });

@@ -323,6 +323,12 @@ export function setKit(s, e, u) {
 }
 /** Ammunition col carries: { k, n }. */
 export const ammoOf = (col) => { const a = col.gear && col.gear.ammo; return a ? { k: a[0], n: a[1] | 0 } : { k: null, n: 0 }; };
+/** v0.8 W3-SHIP: a ranged shot spends one round of the ammunition col carries (MIL2 only); none left clears gear.ammo. */
+export function spendAmmo(col) {
+  const a = mil2On() && col.gear ? col.gear.ammo : null;
+  if (!a) return;
+  if ((a[1] | 0) > 1) a[1] = (a[1] | 0) - 1; else delete col.gear.ammo;
+}
 /** The stack col should fetch to top its ammunition up to MIL2.ammoKeep, and how many: { it, n } or null. */
 export function ammoNeed(s, col) {
   if (!mil2On() || !col.squad) return null;

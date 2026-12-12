@@ -33,6 +33,7 @@ import { PAL } from '../art/palette.js';
 import { kitSprite, drawScaffold, drawItem, itemDot, fireCold } from './kit.js';
 import { CritterLayer } from './critters.js';
 import { swayFrame, idleFrame } from '../art/critters.js';
+import { caravanAt } from '../../game/work/tradedepot.js';   // v0.8 W3-SHIP: walking caravans (TRADE2)
 
 const T = TILE;
 const TAU = Math.PI * 2;
@@ -199,6 +200,20 @@ export class EntityLayer {
       if (strategic) { this.pips.push(e, m, 0); continue; }
       const r = this.rec(); r.k = 'col'; r.e = e; r.m = m; r.y = lerp(m.py, m.y, ctx.alpha);
     }
+    // ---- v0.8 W3-SHIP: a caravan's wagon on its road to the trade depot, then standing by it until it leaves (TRADE2 visits
+    // with a road; tradedepot.js caravanAt); render-side only, interpolated between road tiles like any mover
+    const tr = s.colony && s.colony.trade;
+    if (!strategic && tr && Array.isArray(tr.visits)) for (const v of tr.visits) {
+      if (!v || !Array.isArray(v.road) || !v.road.length || tick >= v.until) continue;
+      const at = caravanAt(s, v);
+      if (at < 0) continue;
+      const p = at % PLANE, z = Math.floor(at / PLANE);
+      if (lz >= 0 && z !== lz) continue;
+      const wx = (p % W) * T + (T >> 1), wy = Math.floor(p / W) * T + (T >> 1);
+      const m = this.moved('w' + v.id, wx, wy, tick);
+      if (!inView(wx, wy, 48)) continue;
+      const r = this.rec(); r.k = 'wagon'; r.e = v; r.m = m; r.y = lerp(m.py, m.y, ctx.alpha) + 6;
+    }
     for (const a of s.anim) {
       if (off(a)) continue;
       const m = this.moved('a' + a.id, a.x, a.y, tick);
@@ -244,6 +259,7 @@ export class EntityLayer {
         case 'col': this.drawMover(g, s, r, ctx, 'villager', false); break;
         case 'anim': this.drawMover(g, s, r, ctx, 'hound', false); break;
         case 'foe': this.drawMover(g, s, r, ctx, 'husk', true); break;
+        case 'wagon': this.drawWagon(g, s, r, ctx); break;   // v0.8 W3-SHIP
         default: break;
       }
     }
@@ -389,6 +405,30 @@ export class EntityLayer {
   progressBar(g, x, y, p, color) {
     g.fillStyle = 'rgba(20,14,10,0.75)'; g.fillRect(x - 15, y - 2, 30, 5);
     g.fillStyle = color; g.fillRect(x - 14, y - 1, 28 * Math.max(0, Math.min(1, p)), 3);
+  }
+
+  /** v0.8 W3-SHIP: a trader's covered wagon and its draught ox (palette pixel shapes, 2-unit art pixels), facing its way. */
+  drawWagon(g, s, r, ctx) {
+    const m = r.m, a = ctx.alpha;
+    const x = snap(lerp(m.px, m.x, a)), y = snap(lerp(m.py, m.y, a)), f = m.face < 0 ? -1 : 1;
+    const bob = m.walk ? ((m.anim | 0) & 1) * 2 : 0;
+    g.save();
+    g.translate(x, y);
+    g.scale(f, 1);
+    g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(-18, 8, 40, 4);                       // shadow
+    // the ox in front
+    g.fillStyle = PAL.umber1; g.fillRect(10, -2 - bob, 12, 8); g.fillRect(20, -6 - bob, 6, 6);
+    g.fillStyle = PAL.bone; g.fillRect(24, -8 - bob, 2, 2); g.fillRect(20, -8 - bob, 2, 2);
+    g.fillStyle = PAL.umber0; g.fillRect(10, 6, 2, 4); g.fillRect(18, 6, 2, 4);
+    g.fillStyle = PAL.umber2; g.fillRect(4, 2, 8, 2);                                   // the shaft
+    // the wagon: a bed, a canvas hood and two wheels
+    g.fillStyle = PAL.umber2; g.fillRect(-16, 0, 22, 6);
+    g.fillStyle = PAL.umber3; g.fillRect(-16, 0, 22, 2);
+    g.fillStyle = PAL.bone; g.fillRect(-14, -12, 18, 12);
+    g.fillStyle = PAL.sand; g.fillRect(-14, -12, 18, 2); g.fillRect(-8, -12, 2, 12); g.fillRect(-2, -12, 2, 12);
+    g.fillStyle = PAL.ink; g.fillRect(-14, 6, 6, 6); g.fillRect(-2, 6, 6, 6);
+    g.fillStyle = PAL.umber3; g.fillRect(-12, 8, 2, 2); g.fillRect(0, 8, 2, 2);
+    g.restore();
   }
 
   drawItem(g, it, ctx, z) {

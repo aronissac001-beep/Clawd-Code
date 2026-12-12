@@ -269,7 +269,8 @@ test('Brooding unmet: Melancholy until a memorial is raised', () => {
   SZ.recordMemorial(s, 1e6 + 1, dead.id);
   assert.ok(!mood.hasThought(c, 'melancholy'));
 });
-test('Hollow-whispered: takes what it wants and makes a grey artifact; drafted mid-work, Grey-raging', () => {
+test('Hollow-whispered: takes what it wants and makes a grey artifact; drafted mid-work, Grey-raging', (t) => {
+  SZ.setNobles2(false); t.after(() => SZ.setNobles2(null));   // the pre-v0.8.2 mood (NOBLES2 on since v0.8.2: nobles2.test.mjs)
   const { s, c } = griefScene('F-Z2-GREY');
   const hb = hearth(s);
   spawn(s, 'block', 'granite', 0, 30, hb.x - 4, hb.y + 4);

@@ -4,7 +4,7 @@
 // touch emulation, at the eight W1 viewports. A hold is founded and paused; a mason's workshop is built, a colonist made
 // a mason and seized (an Inspired mood, through window.__ec's state and seizures.js), part of the demand put in stock,
 // and the colonist made Thane with an item demand open. Flows:
-//   M1 the colonist's peek card shows the mood line "Inspired: <name> claims the mason's bench - n of m materials" and an "Inspired n/m" action
+//   M1 the colonist's peek card shows the mood line "Inspired: <name> claims the mason's bench - n of m materials" (then " · <level>" in a deep hold, v0.8.2) and an "Inspired n/m" action
 //   M2 one tap on the banner opens the checklist card: a row per material, Wanted on the one not in stock, "Find in
 //      stock" on the one that is (one tap centres the map on it and closes the card)
 //   M3 Hold > Offices: the Demands list with the demand, its reason and a deadline bar
@@ -124,7 +124,7 @@ async function runVp(browser, srv, which, vp) {
     const b = [...document.querySelectorAll('[data-act=mood-card]')].find((x) => x.getBoundingClientRect().height > 0), l = [...document.querySelectorAll('.ec-mood-sub')].find((x) => x.getBoundingClientRect().height > 0);
     if (!b || !l) return null; const r = b.getBoundingClientRect(); return { t: l.textContent, a: b.textContent, h: r.height, fs: parseFloat(getComputedStyle(l).fontSize) };
   });
-  flow('M1', 'peek line "Inspired: .. claims the .. - n of m materials" and its action', ban && /^Inspired: .+ claims the .+ - \d+ of \d+ materials$/.test(ban.t) && /^Inspired \d+\/\d+$/.test(ban.a) && ban.h >= 43.5 && ban.fs >= 14, ban ? `${ban.t} | ${ban.a} (${Math.round(ban.h)} pt, ${ban.fs} px)` : 'no banner');
+  flow('M1', 'peek line "Inspired: .. claims the .. - n of m materials" and its action', ban && /^Inspired: .+ claims the .+ - \d+ of \d+ materials( · .+)?$/.test(ban.t) && /^Inspired \d+\/\d+$/.test(ban.a) && ban.h >= 43.5 && ban.fs >= 14, ban ? `${ban.t} | ${ban.a} (${Math.round(ban.h)} pt, ${ban.fs} px)` : 'no banner');
   await screen('peek');
 
   // M2: the checklist card

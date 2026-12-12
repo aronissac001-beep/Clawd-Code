@@ -1512,6 +1512,40 @@ export async function makeFarm2Bot() {
   };
 }
 
+// ---- v0.8 W3-SHIP (docs/FEATURES-v08.md F6, F7): a defence plan and the nobles' demands ------------------------------
+// makeW3Bot: once a day (hour 2), with MIL2 on and at least one squad, the bot keeps one defence plan ("Walls") with every
+// squad on the muster point (the nearest station to the hold) and the civilians at the refuge, and sets it to rise by
+// itself on the first sighting of a raid (defPlan auto). With NOBLES2 on, every open item demand with no bill yet gets
+// one, a count bill of 1 at the first bench that can make it (offices.js benchFor), as the Offices "Make it" button does.
+// Not part of the legacy run (bot v4 plays as before).
+export async function makeW3Bot() {
+  const [{ applyCommand }, { TICKS_PER_DAY, TICKS_PER_HOUR }, P, O, { squadList }] = await Promise.all([import('../js/game/core/commands.js'),
+    import('../js/game/core/time.js'), import('../js/game/defence/plans.js'), import('../js/game/colony/offices.js'), import('../js/game/people/draft.js')]);
+  const X = { plans: 0, rows: 0, bills: 0, billed: new Set() };
+  return {
+    X,
+    onTick(s) {
+      if (s.tick % TICKS_PER_DAY !== 2 * TICKS_PER_HOUR) return;
+      if (P.mil2On()) {
+        const sq = squadList(s);
+        if (sq.length) {
+          const m = s.colony.mil;
+          let plan = m && Array.isArray(m.plans) ? m.plans[0] : null;
+          if (!plan) { const r = applyCommand(s, { t: 'defPlan', op: 'add', name: 'Walls' }); if (r.ok) { X.plans++; plan = s.colony.mil.plans[0]; applyCommand(s, { t: 'defPlan', op: 'edit', id: plan[0], auto: true }); } }
+          if (plan) for (const q of sq) if (!plan[2].some((row) => row[0] === q.id) && applyCommand(s, { t: 'defPlan', op: 'edit', id: plan[0], row: [q.id, 'muster', 0] }).ok) X.rows++;
+        }
+      }
+      for (const md of O.mandatesOf(s)) {
+        if (md.kind !== 'item' || X.billed.has(md.id)) continue;
+        const p = O.benchFor(s, md.k, null);
+        if (!p) continue;
+        X.billed.add(md.id);
+        if (applyCommand(s, { t: 'bill', op: 'add', bId: p.b.id, bill: { recipe: p.r.id, mode: 'count', n: 1 } }).ok) X.bills++;
+      }
+    },
+  };
+}
+
 // ---- CLI -------------------------------------------------------------------------------------------
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const stage = arg('stage', '2');

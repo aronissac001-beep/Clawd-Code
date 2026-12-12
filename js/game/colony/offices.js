@@ -64,6 +64,7 @@ import { holdCentreBelow } from './centre.js';
 import { nobles2On } from '../people/seizures.js';
 import { NOB2, DEMAND_KINDS, REASONS, DEMAND_TEXT } from '../../data/nobles2.js';
 import { settable } from '../work/addons.js';
+import { addChron } from './chronicle.js';   // v0.8 W3-SHIP: met and missed demands in the Annals' Years
 
 export { OFFICES, NEEDS };
 export const OFFICE_IDS = Object.freeze(OFFICES.map((o) => o.id));
@@ -802,6 +803,7 @@ function closeDemand(s, md, met) {
     if (dom >= 0) r.bonus[dom] += NOB2.renownMet;
     if (md.office === 'lord') addGoodwill(s, 'hearthwatch', RULES.goodwillMet);
     letter(s, 'minor', DEMAND_TEXT.metTitle, DEMAND_TEXT.met, v);
+    addChron(s, 'noble', 'chron_demand_met', v);   // v0.8 W3-SHIP: the Annals' Years
   } else {
     addThought(s, noble, 'nob_demand_missed');
     r.brokenDay = dayOf(s.tick);
@@ -809,6 +811,7 @@ function closeDemand(s, md, met) {
     const handled = brokenHook ? !!brokenHook(s, md) : false;
     if (!handled) for (const c of s.col) if (alive(c) && c !== noble && orderValuing(s, c)) addThought(s, c, 'mandate_ignored');
     letter(s, 'minor', DEMAND_TEXT.missedTitle, DEMAND_TEXT.missed, v);
+    addChron(s, 'noble', 'chron_demand_missed', v);   // v0.8 W3-SHIP: the Annals' Years
   }
 }
 /** Tests: raise a demand now for the holder of `office` (bypassing the gap, the chance and the first year). */

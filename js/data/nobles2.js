@@ -7,7 +7,7 @@
 
 /** Demand balance (F7). Days are game days. */
 export const NOB2 = Object.freeze({
-  firstYearDays: 112,     // no demand in the hold's first year (DAYS_PER_YEAR; kept here so the data reads alone)
+  firstYearDays: 40,      // no demand in the hold's first year (DAYS_PER_YEAR, 40 days; kept here so the data reads alone; v0.8.2 W3-SHIP: was 112)
   dueMin: 10, dueMax: 20, // the deadline, by hash of the seed, the day and the noble
   roomPct: 30,            // of demands, the share that ask for a room (an unmet need of the office) when one is unmet
   gemPct: 40,             // of item demands, the share that want a gem set in the piece (when the hold has cut gems)
@@ -63,5 +63,10 @@ export const DATA = {
     { id: 'nob_demand_missed', label: 'My demand was ignored', value: -10, durationH: 240, tags: ['office'], text: 'What they asked for never came.' },
     { id: 'nob_grim_work', label: 'Grim mood', value: -2, durationH: 0, tags: ['ember'], text: 'A dark need to make something will not let go.' },
     { id: 'nob_grim_made', label: 'Made something grim', value: 2, durationH: 120, tags: ['ember'] },
+  ],
+  // ---- v0.8 W3-SHIP (glue): the Chronicle lines of a met or missed demand (offices.js closeDemand; the Annals' Years) ----
+  text: [
+    { id: 'chron_demand_met', text: '{name} had {what}, as they demanded.', vars: ['name', 'what'] },
+    { id: 'chron_demand_missed', text: 'The demand of {name} went unmet: {what}.', vars: ['name', 'what'] },
   ],
 };
