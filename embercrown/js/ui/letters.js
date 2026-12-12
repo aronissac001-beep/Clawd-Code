@@ -43,7 +43,7 @@ import { nobles2On } from '../game/people/seizures.js';
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
 const CAP = 40;
-const KIND_ICON = { choice: 'book', incident: 'omen', nemesis: 'skull', trader: 'merchant', envoy: 'banner', envoyMet: 'banner', envoyFailed: 'banner', omen: 'omen', minor: 'info', city: 'crown' };
+const KIND_ICON = { choice: 'book', incident: 'alert', nemesis: 'skull', trader: 'merchant', envoy: 'banner', envoyMet: 'banner', envoyFailed: 'banner', omen: 'omen', minor: 'info', city: 'crown' };
 const MINOR = new Set(['minor']);
 
 /** Words for letters whose event carries ids, not text (K's trade and envoys). Perks send no letter (EMBERCROWN-FORTRESS.md 3.1). */

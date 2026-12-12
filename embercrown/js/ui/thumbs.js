@@ -10,6 +10,7 @@ import { kitSprite, drawArt, colonistSprite, itemKeyOf } from '../engine/art/ind
 import { artMeta } from '../engine/art/keys.js';
 import { colonistPortrait, figurePortrait, PORTRAIT_PX } from '../engine/art/portrait.js';
 import { officeOf } from '../game/colony/offices.js';
+import { paintWallLightThumb } from '../engine/art/lights2.js';   // v0.8.7: the wall lights' build card pictures
 
 const TILE = 16;   // world units per tile (grid.js TILE)
 
@@ -34,7 +35,16 @@ function fitSprite(sp, size, pad = 2) {
   return out.c;
 }
 
-const keyOf = (d) => (d && d.art && artMeta(d.art) ? d.art : d && artMeta(d.id) ? d.id : null);
+// v0.8.7: the key the world draws a def with (index.js installKit): its data art when that is a kit key; a def whose
+// art is an icon standing in draws struct.<id>; the wall lights draw their own (lights2.js); else the icon stands in
+const DRAWN = new Set(['struct', 'item', 'floor', 'ground', 'ext']);
+const keyOf = (d) => {
+  if (!d) return null;
+  const m = d.art ? artMeta(d.art) : null;
+  if (m && DRAWN.has(m.kind)) return d.art;
+  if (artMeta(`struct.${d.id}`)) return `struct.${d.id}`;
+  return d.art && m ? d.art : artMeta(d.id) ? d.id : null;
+};
 
 /** A size x size canvas of a structure def's art (one tile of a floor or ground), or null. */
 export function defThumb(d, size = 44) {
@@ -42,6 +52,7 @@ export function defThumb(d, size = 44) {
     const key = keyOf(d);
     if (!key) return null;
     const meta = artMeta(key);
+    if (meta.kind === 'ext') { const out = surface(size); return out && paintWallLightThumb(out.g, key, size) ? out.c : null; }
     if (meta.kind === 'struct' || meta.kind === 'item') return fitSprite(kitSprite(key, 2, {}), size);
     if (meta.kind === 'floor' || meta.kind === 'ground') {
       const out = surface(size);

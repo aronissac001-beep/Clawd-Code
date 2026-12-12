@@ -186,7 +186,7 @@ export function colonistHeader(ctx, c, nav) {
   const mood = Math.round(c.mood / FIX);
   // the medallion: the colonist's own pixel figure in a brass ring (its colour the mood), the role ribbon under the name
   const por = ctx.portrait(c, 64), fig = colonistThumb(c, 64, { s: ctx.s });
-  if (fig) { por.classList.add('has-fig'); por.append(fig); }
+  if (fig) { for (const x of por.querySelectorAll('.ec-thumb')) x.remove(); por.classList.add('has-fig'); por.append(fig); }   // v0.8.7: ctx.portrait brings a small bust; the medal's own replaces it
   const head = h('div.ec-chead', { 'aria-label': $t('colonistui.swipeForTheNext', { name: c.name }) },
     h('span.ec-medal', null, por),
     h('div.ec-chead-t', null,

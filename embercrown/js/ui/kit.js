@@ -78,7 +78,8 @@ export function onTap(el, fn, { longpress = null, ms = 450 } = {}) {
   const end = (e, ok) => {
     if (!down || e.pointerId !== down.id) return;
     const d = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-    down = null; clearTimeout(t); el.classList.remove('pressed');
+    // v0.8.7: the pressed look lingers 90 ms after a quick tap, so a tap always shows (it lasted one frame)
+    down = null; clearTimeout(t); setTimeout(() => { if (!down) el.classList.remove('pressed'); }, ok ? 90 : 0);
     if (ok && !fired && d < 24 && !el.disabled && el.getAttribute('aria-disabled') !== 'true') fn(e);
   };
   el.addEventListener('pointerup', (e) => end(e, true));

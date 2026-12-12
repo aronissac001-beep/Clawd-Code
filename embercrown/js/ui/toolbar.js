@@ -129,10 +129,21 @@ export function createTool(spec, ctx) {
     const L0 = t.lv.last;
     if (!L0) return;
     const zs = stackPlan(s, L0.rect, L0.rect.z, L0.kind, L0.levels || 1, L0.dir).zs;
-    let n = 0;
-    for (const z of zs) { const r = ctx.send({ t: 'cancelRect', rect: { ...L0.rect, z }, kinds: [L0.kind] }, null, true); if (r && r.ok) n += r.n | 0 || 1; }
+    // v0.8.7: count the levels the sim really cancelled on, from each command's applied result (in the worker the
+    // send only says it queued; the result comes back with a patch), and toast once every level has answered
+    let done = 0, hit = 0;
+    const answer = (r) => {
+      done++; if (r && r.ok && (r.n | 0) > 0) hit++;
+      if (done < zs.length) return;
+      ctx.toast(hit ? $t('toolbar.cancelledOnLevels', { n: hit }) : $t('toolbar.nothingToCancelThere'));
+      ctx.redraw();
+    };
+    for (const z of zs) {
+      let got = false;
+      const r = ctx.send({ t: 'cancelRect', rect: { ...L0.rect, z }, kinds: [L0.kind] }, null, true, (x) => { if (!got) { got = true; answer(x); } });
+      if (!got && !(r && r.queued)) { got = true; answer(r); }   // a refusal that never reaches the sim (a fallen hold)
+    }
     t.lv.last = null; t.undo = null;
-    ctx.toast(n ? $t('toolbar.cancelledOnLevels', { length: zs.length }) : $t('toolbar.nothingToCancelThere'));
     ctx.refreshBar(); ctx.redraw();
   }
   /** After a Levels change: undo the last stroke and send it again with the new count (Mine 5 x 5 > Levels > 2). */

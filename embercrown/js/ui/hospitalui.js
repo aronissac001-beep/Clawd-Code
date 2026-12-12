@@ -3,7 +3,8 @@
 // Quarantine switch (a 44 pt button, command roomCfg). Shown only while MEDICINE2 is on (disease.js med2On); the debug
 // URL ?medicine2=1 turns the rules on for this page (never saved).
 // t-keys: med.*
-import { h, onTap } from './kit.js';
+import { h, onTap, icon } from './kit.js';
+import { colonistThumb } from './thumbs.js';   // v0.8.7
 import { t } from './strings.js';
 import { med2On, setMedicine2, hospitalsView, kitsOf, isDoctor, dangerOf, illDef } from '../game/people/disease.js';
 import { surgeryNeed, needsSetting } from '../game/people/health.js';
@@ -78,8 +79,10 @@ export function hospitalPane(el, ctx) {
       h('div.ec-fact', null, h('span', { text: t('med.kits') }), h('b', { text: String(kits.kits) }))));
     el.append(h('h3.ec-sub', { text: waiting.length ? t('med.waiting') : t('med.nobody') }));
     for (const p of waiting.slice(0, 12)) {
-      const b = h('button.ec-row.ec-med-row', { type: 'button', 'data-act': 'med-patient', 'data-col': String(p.id) },
-        h('span.ec-row-n', { text: t('med.waitRow', { name: p.name, what: waitingFor(p) }) }));
+      // v0.8.7: the patient's face beside the row, and a chevron: it opens their Health tab
+      const b = h('button.ec-row.ec-med-row', { type: 'button', 'data-act': 'med-patient', 'data-col': String(p.id), style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+        colonistThumb(p, 36, { s: ctx.s, inset: 0 }), h('span.ec-row-n', { text: t('med.waitRow', { name: p.name, what: waitingFor(p) }), style: { flex: '1 1 auto' } }),
+        h('span', { html: icon('chev'), 'aria-hidden': 'true', style: { color: 'var(--brass-hi)', display: 'inline-flex' } }));
       onTap(b, () => { if (ctx.openColonist) { ctx.closeSheet && ctx.closeSheet(); ctx.openColonist(p.id, t('colonistui.health')); } });
       el.append(b);
     }

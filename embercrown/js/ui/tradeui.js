@@ -5,6 +5,7 @@
 // and 44 pt -/+ buttons; then the balance line, Ask 5/10/20 % with the asks left, Offer, and "Bring goods to depot".
 // t-keys: trade2.*
 import { h, onTap, icon } from './kit.js';
+import { itemThumb } from './thumbs.js';   // v0.8.7: each good shows its picture
 import { t } from './strings.js';
 import { def, all } from '../game/core/content.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
@@ -14,6 +15,12 @@ import { buyPrice, sellPrice, colonyCoins, visitFaction, checkTrade } from '../g
 import { trade2On, setTrade2, prizedBy, refusedBy, haggleOf, haggleTriesLeft, hagglePct } from '../game/colony/haggle.js';
 import { saleHave } from '../game/work/tradedepot.js';
 import { TRADE2 as TD } from '../data/trade2.js';
+/** v0.8.7: a good's 16 px art in a small well (null when the kind has no art of its own). */
+function goodArt(g) {
+  const d = g && g.k ? def('item', String(g.k).split(':')[0]) : null;
+  const c = d ? itemThumb(d, 28, g.mat || null) : null;
+  return h('span.ec-trade-art', { 'aria-hidden': 'true' }, c);   // an empty well keeps the rows aligned
+}
 
 try { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('trade2') === '1') setTrade2(true); } catch (_) { /* no location */ }
 
@@ -72,12 +79,12 @@ export function openTrade2(ctx, v) {
       const k = key(g), cur = basket[side].get(k), n = cur ? cur.n : 0, step = have >= 50 ? 10 : 1;
       const p1 = price(side, g, 1), each = p1 % 10 ? (p1 / 10).toFixed(1) : String(p1 / 10);
       const name = h('span.ec-trade-n', null, h('b', { text: goodName(g) }), h('span', { text: t('trade2.each', { have, each }) }));
-      if (chip === 'refused') return h('div.ec-trade-row.ec-trd-refused', { 'data-k': g.k }, name, h('span.ec-trd-chip.no', { text: t('trade2.refused') }));
+      if (chip === 'refused') return h('div.ec-trade-row.ec-trd-refused', { 'data-k': g.k }, goodArt(g), name, h('span.ec-trd-chip.no', { text: t('trade2.refused') }));
       const minus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `${side}-minus`, 'aria-label': t('trade2.less'), html: icon('minus'), disabled: n <= 0 || road });
       const plus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `${side}-plus`, 'data-k': g.k, 'aria-label': t('trade2.more'), html: icon('plus'), disabled: n >= have || road });
       onTap(minus, () => { const m = Math.max(0, n - step); if (m) basket[side].set(k, { g, n: m }); else basket[side].delete(k); ctx.refreshSheet(); });
       onTap(plus, () => { basket[side].set(k, { g, n: Math.min(have, n + step) }); ctx.refreshSheet(); });
-      return h('div.ec-trade-row', { 'data-k': g.k }, name, chip === 'prized' ? h('span.ec-trd-chip', { text: t('trade2.prized') }) : null, minus, h('b.ec-bill-n', { text: String(n) }), plus);
+      return h('div.ec-trade-row', { 'data-k': g.k }, goodArt(g), name, chip === 'prized' ? h('span.ec-trd-chip', { text: t('trade2.prized') }) : null, minus, h('b.ec-bill-n', { text: String(n) }), plus);
     };
     // the two columns (tabs on a narrow screen)
     const tabs = h('div.ec-seg.ec-trd-tabs', { role: 'tablist' });
@@ -149,7 +156,7 @@ export function openBring(ctx, v) {
       const plus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': 'bring-plus', 'data-k': g.k, 'aria-label': t('trade2.more'), html: icon('plus'), disabled: want >= g.n + on });
       onTap(minus, () => send(Math.max(0, want - step)));
       onTap(plus, () => send(Math.min(g.n + on, want + step)));
-      el.append(h('div.ec-trade-row', { 'data-k': g.k }, h('span.ec-trade-n', null, h('b', { text: goodName(g) }), h('span', { text: t('trade2.bringRow', { store: g.n, on }) })),
+      el.append(h('div.ec-trade-row', { 'data-k': g.k }, goodArt(g), h('span.ec-trade-n', null, h('b', { text: goodName(g) }), h('span', { text: t('trade2.bringRow', { store: g.n, on }) })),
         prizedBy(tr, g.k) ? h('span.ec-trd-chip', { text: t('trade2.prized') }) : null, minus, h('b.ec-bill-n', { text: String(want) }), plus));
     }
   }, { back: true, guide: 'rule.trade_depot' });

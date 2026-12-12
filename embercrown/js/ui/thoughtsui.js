@@ -52,6 +52,20 @@ function saidLine(s, kind, speakerId, topic, cid) {
 }
 
 /** Thoughts tab. */
+// v0.8.7: each thought shows an icon for what it is about (a skull on every sad thought read as a death in the hold)
+const NEED_IC = Object.freeze({ hungry: 'hunger', ravenous: 'hunger', starving: 'hunger', tired: 'bed', exhausted: 'bed', chilly: 'deepcold', freezing: 'deepcold', bored: 'dice', joyless: 'dice' });
+const TAG_IC = Object.freeze([['grief', 'skull'], ['health', 'alert'], ['food', 'food'], ['rest', 'bed'], ['dark', 'moon'], ['social', 'pop'], ['circle', 'pop'],
+  ['air', 'wind'], ['weather', 'wx.cloud'], ['environment', 'wx.cloud'], ['room', 'rooms'], ['beauty', 'nova'], ['work', 'hammer'], ['v_craft', 'hammer'],
+  ['ember', 'flame'], ['joy', 'dice'], ['reverence', 'shrine'], ['ethic', 'shrine'], ['news', 'book'], ['memory', 'book'], ['wealth', 'crown'],
+  ['v_valour', 'shield'], ['event', 'banner'], ['ancestry', 'house'], ['comfort', 'house']]);
+/** The icon of a thought row: its need, else its first tag with an icon, else a heart (glad) or an omen cloud (sad). */
+export function thoughtIcon(d, val) {
+  if (d && NEED_IC[d.id]) return NEED_IC[d.id];
+  const tags = (d && d.tags) || [];
+  for (const [tag, ic] of TAG_IC) if (tags.includes(tag)) return ic;
+  return val < 0 ? 'wx.storm' : 'heart';
+}
+
 export function thoughtsTab(el, ctx, c) {
   const s = ctx.s, v = thoughtRows(s, c);
   const mood = Math.max(0, Math.min(100, Math.round(c.mood / FIX)));
@@ -66,7 +80,7 @@ export function thoughtsTab(el, ctx, c) {
   for (const r of v.rows) {
     const d = def('thought', r.id) || { label: r.id };
     const label = r.stack > 1 ? t('talk2.stack', { label: d.label || r.id, n: r.stack }) : d.label || r.id;
-    list.append(irow({ act: 'thought-' + r.id, ic: r.val < 0 ? 'skull' : 'heart', title: label, sub: `${causeText(s, r.id, r.cause, d)} · ${leftText(r.left)}`,
+    list.append(irow({ act: 'thought-' + r.id, ic: thoughtIcon(d, r.val), title: label, sub: `${causeText(s, r.id, r.cause, d)} · ${leftText(r.left)}`,
       right: sg(r.val), tone: r.val < 0 ? 'bad' : r.val > 0 ? 'good' : '' }));
   }
   el.append(list);

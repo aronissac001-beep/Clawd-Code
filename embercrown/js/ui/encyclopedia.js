@@ -124,7 +124,7 @@ function homeView(el, idx, nav, o = {}) {
   const input = h('input.ec-gd-search', { type: 'search', 'data-act': 'guide-search', placeholder: t('guide.search'), 'aria-label': t('guide.search'),
     autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', maxlength: '60', value: st.q });
   const clr = h('button.ec-ibtn.ec-gd-clear', { type: 'button', 'data-act': 'guide-clear', 'aria-label': t('guide.clear'), html: icon('x') });
-  const field = h('div.ec-gd-field', { role: 'search' }, h('span.ec-gd-lens', { html: icon('eye'), 'aria-hidden': 'true' }), input, clr);
+  const field = h('div.ec-gd-field', { role: 'search' }, h('span.ec-gd-lens', { html: icon('search'), 'aria-hidden': 'true' }), input, clr);
   const chips = h('div.ec-gd-chips', { role: 'tablist', 'aria-label': t('guide.kinds') });
   const res = h('div.ec-gd-res', { 'aria-live': 'polite' });
   const paintChips = () => {

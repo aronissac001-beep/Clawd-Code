@@ -177,11 +177,11 @@ export function worldsView(ctx, mode = 'new') {
       const holds = row.holds.filter((x) => nameOf(x[0]));
       const names = holds.map((x) => nameOf(x[0])).slice(0, 3).join(', ');
       const when = row.year ? t('embark.year', { n: row.year }) : t('embark.unsettled');
-      const sub = [t('embark.size.' + sizeName(row.size)), when, holds.length ? t('embark.holds', { n: holds.length, names }) : t('embark.noHolds')].join(' · ');
+      const sub = [t('embark.size.' + sizeName(row.size)), when, holds.length ? t('embark.holds', { n: holds.length, names }) : t('embark.noHolds')].map((x, k) => (k < 2 ? x.replace(/ /g, '\u00a0') : x)).join('\u00a0· ');
       const open = btn('', 'world-open', row.name, sub, () => openWorld(ctx, row), { dataset: { wid: String(row.wid) } });
       Object.assign(open.style, { flex: '1 1 auto', minWidth: '0', textAlign: 'left' });
       const del = btn('.ec-world-del', 'world-delete', t('embark.del'), null, null, { 'aria-label': t('embark.delAria', { name: row.name }) });
-      Object.assign(del.style, { flex: 'none', minWidth: '88px' });
+      Object.assign(del.style, { flex: 'none', minWidth: '88px', width: 'auto' });   // v0.8.7: .ec-btn is 100 % wide; the Delete button took the whole row
       let disarm = null, force = false;
       onTap(del, async () => {
         const lab = del.querySelector('.ec-btn-label');
@@ -299,8 +299,9 @@ export function generate(ctx, rawParams, { then = 'map' } = {}) {
     cv.style.width = side + 'px'; cv.style.height = side + 'px'; cv.style.alignSelf = 'center';
   };
   fit();
-  const show = (key, frac) => {
-    phase.textContent = t('embark.ph.' + key);
+  let shown = 0;
+  const show = (key, frac, y = null) => {
+    phase.textContent = key === 'history' && y ? t('embark.ph.history', { year: y.year | 0 }) : t('embark.ph.' + key);
     const n = Math.max(0, Math.min(100, Math.round(frac * 100)));
     fill.style.width = n + '%'; pct.textContent = t('embark.pct', { n }); track.setAttribute('aria-valuenow', String(n));
   };
@@ -321,7 +322,11 @@ export function generate(ctx, rawParams, { then = 'map' } = {}) {
       LOG.phases.push(y.phase);
       const f = y.fields || (y.rx && y.rx.f);   // a live field view when gen.js yields one (requested of L)
       if (f) { live = true; drawPreview(cv, f, N, y.seaLevel !== undefined ? y.seaLevel : y.rx && y.rx.seaLevel, y.bands || (y.rx && y.rx.bands), STAGE_OF[y.phase] || 0); }
-      show(y.phase, Math.min(0.9, (0.9 * steps) / y.of));
+      // v0.8.7: the land takes the first 40 % of the bar and the years of history the next 50 % (the bar sat near
+      // 19 % through the whole history, which counts years, not steps), never moving back
+      const frac = y.phase === 'history' ? 0.4 + 0.5 * Math.min(1, (y.year | 0) / Math.max(1, y.of)) : (0.4 * steps) / Math.max(1, y.of);
+      shown = Math.max(shown, Math.min(0.9, frac));
+      show(y.phase, shown, y);
       last = now(); LOG.frames.push(last - t0);
       raf(step);
       return;
