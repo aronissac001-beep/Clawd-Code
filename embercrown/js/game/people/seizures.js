@@ -46,6 +46,16 @@ import { ensurePeople, peopleRec, hash3, getKey, putKey, dropKey } from './peopl
 import { relation, FRIEND_OP } from './social.js';
 import { psyOf } from './personality.js';
 import { SEIZE, BROODING_DEMAND, WHISPER_TAKES, MEMORIAL_NAMES, GREY_NAMES, MEMORIAL_KIND, GREY_KIND } from '../../data/seizures.js';
+// ---- v0.8 NOB (strange moods) imports ----
+import { NOBLES2 as NOBLES2_FLAG } from '../core/flags.js';
+import { idx } from '../core/grid.js';
+import { yearOf } from '../core/time.js';
+import { keyItem, isReserved, isUnreachable } from '../work/jobs.js';
+import { reachableFrom } from '../work/windex.js';
+import { carried, freeCount } from '../work/items.js';
+import { chronLine } from '../colony/chronicle.js';
+import { recordRealmArt } from '../colony/legends.js';
+import { MOOD_NAMES, GRIM_NAMES } from '../../data/nobles2.js';
 
 const E = PEOPLE.ember;
 export const EMBER_SKILLS = Object.freeze(['smithing', 'woodcraft', 'masonry', 'tailoring', 'art', 'cooking']);
@@ -192,6 +202,7 @@ export function startEmber(s, col, skill = emberSkill(col, s) || emberSkill(col)
   const rec = ensurePeople(s);
   s.colony.ember = { kind: 'ember', colId: col.id, skill, bench: benchFor(s, col, skill), demand: rollDemand(s, col, skill), start: s.tick, deadline: s.tick + E.deadlineDays * TICKS_PER_DAY, met: -1, work: 0, days: 0 };
   rec.emberLast = s.tick;
+  if (nobles2On()) moodClaim(s, s.colony.ember, col);   // v0.8 NOB: Claim
   emit(s, 'emberTouched', { colId: col.id, bId: s.colony.ember.bench });
   return s.colony.ember;
 }
@@ -241,6 +252,7 @@ function countArtifact(s) { const rec = ensureSeize(s); rec.seizeN = (rec.seizeN
 function finish(s, em, col) {
   if (stage2()) ensureSeize(s);   // count the artifacts held before this one (older saves) first
   const kind = em.kind || 'ember';
+  if (nobles2On()) return finishN2(s, em, col);   // v0.8 NOB: a Legendary artifact for every mood
   if (kind === 'brooding') return finishMemorial(s, em, col);
   if (kind === 'whispered') return finishGrey(s, em, col);
   const i = spotFor(s, em, col);
@@ -262,6 +274,7 @@ function finish(s, em, col) {
   return id;
 }
 function fail(s, em, col) {
+  if (nobles2On()) return failN2(s, em, col);   // v0.8 NOB: as today, with the claim freed and no Hollow words
   removeThought(col, 'ember_touched');
   removeThought(col, 'unmade_work');
   if ((em.kind || 'ember') === 'brooding') {
@@ -333,6 +346,7 @@ export function startBrooding(s, col, dead = griefOf(s, col), skill = emberSkill
   ensurePeople(s).emberLast = s.tick;
   s.colony.ember = { kind: 'brooding', colId: col.id, skill, bench: benchFor(s, col, skill), demand, start: s.tick, deadline: s.tick + B.deadlineDays * TICKS_PER_DAY, met: -1, work: 0, days: 0, dead: dead.id };
   addThought(s, col, 'brooding');
+  if (nobles2On()) moodClaim(s, s.colony.ember, col);   // v0.8 NOB: Claim
   emit(s, 'emberTouched', { colId: col.id, bId: s.colony.ember.bench });
   return s.colony.ember;
 }
@@ -363,11 +377,12 @@ export function startWhispered(s, col, skill = emberSkill(col, s, SEIZE.whispere
   const W_ = SEIZE.whispered, take_ = [];
   for (const k of WHISPER_TAKES) {
     if (take_.length >= W_.takeStacks) break;
-    for (const it of s.items) if (it && !it.f && it.k === k && it.n > 0) { take_.push([it.k, it.m || null, Math.min(W_.takeN, it.n)]); break; }
+    for (const it of s.items) if (it && !it.f && it.k === k && it.n > 0 && (!nobles2On() || canFetch(s, col, it))) { take_.push([it.k, it.m || null, Math.min(W_.takeN, it.n)]); break; }
   }
   ensurePeople(s).emberLast = s.tick;
   s.colony.ember = { kind: 'whispered', colId: col.id, skill, bench: benchFor(s, col, skill), demand: take_, start: s.tick, deadline: s.tick + E.deadlineDays * TICKS_PER_DAY, met: -1, work: 0, days: 0 };
-  addThought(s, col, 'whispered_work');
+  if (nobles2On()) { addThought(s, col, 'nob_grim_work'); moodClaim(s, s.colony.ember, col); }   // v0.8 NOB: Grim mood, Claim
+  else addThought(s, col, 'whispered_work');
   emit(s, 'emberTouched', { colId: col.id, bId: s.colony.ember.bench });
   return s.colony.ember;
 }
@@ -388,6 +403,7 @@ function finishGrey(s, em, col) {
 }
 /** Hollow-whispered interrupted (drafted, or another break): Grey-raging, an extreme break; no artifact. */
 function greyRage(s, em, col) {
+  if (nobles2On()) return grimRage(s, em, col);   // v0.8 NOB
   removeThought(col, 'whispered_work');
   s.colony.ember = null;
   col.breakState = null;
@@ -419,7 +435,7 @@ export function emberStep(s) {
   if (!col || col.hp.dead) { s.colony.ember = null; return; }
   const kind = em.kind || 'ember';
   if (kind === 'whispered' && em.met >= 0 && (col.drafted || (col.breakState && col.breakState.id !== 'hollow_whispered'))) { greyRage(s, em, col); return; }
-  if (em.met < 0 && demandMet(s, em)) { consumeDemand(s, em); em.met = s.tick; }
+  if (em.met < 0 && (nobles2On() && em.got ? gathered(em) : demandMet(s, em))) { if (!em.got) consumeDemand(s, em); em.met = s.tick; }   // v0.8 NOB: Gather
   if (em.met >= 0) { if (em.work >= (kind === 'brooding' ? SEIZE.brooding.workH : kind === 'whispered' ? SEIZE.whispered.workH : E.workH) * TICKS_PER_HOUR) finish(s, em, col); return; }
   const day = Math.floor((s.tick - em.start) / TICKS_PER_DAY);
   if (day > em.days) { em.days = day; addThought(s, col, 'unmade_work'); }
@@ -514,6 +530,7 @@ export function emberJob(s, col) {
   if (!stage2() || !em || em.colId !== col.id) return null;
   const b = em.bench !== null ? bldById(s, em.bench) : null;
   const st = b ? standSpot(s, col, footprint(s, b)) : null;
+  if (em.met < 0 && nobles2On() && em.got) { const g = gatherJob(s, col, em, b, st); if (g) return g; }   // v0.8 NOB: Gather
   if (em.met < 0) {
     // waiting for the materials: they stand by their bench (or the hold centre) and will not work
     if (st && st.i >= 0) return makeJob('ember', -1, [T.goto(st.i), T.wait(TICKS_PER_HOUR)], { need: true });
@@ -528,3 +545,221 @@ registerToil('emberWork', (s, col, job, toil) => {
   em.work++;
   return ++job.work >= toil.n ? NEXT : RUN;
 });
+
+// ---- v0.8 NOB (strange moods; NOBLES2, docs/FEATURES-v08.md F7) --------------------------------------------------
+// While NOBLES2 is on (flags.js; tests and ?nobles2=1 force it with setNobles2) every seizure is a visible story in four
+// phases; with it off nothing below runs and every hold plays and hashes as before. Player names: Inspired (ember),
+// Grieving maker (brooding), Grim mood (whispered); no Hollow words. Saved (plain JSON on s.colony.ember, lazily):
+//   claim  the claimed workshop's building id (-1: none); its bills are paused while claimed (bill.mp = 1 marks the
+//          ones the mood paused, unpaused when the claim is freed), and every mood job claims the bench
+//   got    [n per demand row]: what the colonist has fetched themself (a haul job per stack: goto, pickup, carry to
+//          the bench, then the stack is used up); a row with nothing in stock is 'Wanted'
+// Make: as before (workH hours at the bench). The artifact is Legendary (q 5), named from js/data/text/artifacts.js
+// (art2_first + art2_second), described (materials, an image from a Chronicle line of this hold, the maker) in the people
+// record artD [[itemId, day, desc]], and added to the realm record (legends.js recordRealmArt: s.realm.arts).
+// Fail: as before (a break, Melancholy for a grieving maker), the claim freed. Old seizures (no `got`) continue as today.
+let NOB_FORCE = null;
+/** Tests and the debug URL: true / false force NOBLES2 on or off; null follows flags.js. */
+export function setNobles2(on) { NOB_FORCE = on === null || on === undefined ? null : !!on; }
+export const nobles2On = () => (NOB_FORCE === null ? NOBLES2_FLAG === true : NOB_FORCE);
+/** The player name of a seizure kind. */
+export const moodName = (kind) => MOOD_NAMES[kind || 'ember'] || MOOD_NAMES.ember;
+
+const benchDist = (s, col, b) => { const c = colTile(col); return Math.abs(b.x - tx(c)) + Math.abs(b.y - ty(c)) + 4 * Math.abs((b.z | 0) - (col.z | 0)); };
+/** The nearest finished workshop of the skill that no other colonist is using now (else the nearest), or null. */
+export function claimBenchFor(s, col, skill) {
+  const work = SKILL_WORK[skill];
+  let best = null, bd = Infinity, any = null, ad = Infinity;
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done') continue;
+    const d = structDef(b.def);
+    if (!d || !d.workbench || d.workbench.workType !== work) continue;
+    const dist = benchDist(s, col, b);
+    if (dist < ad) { ad = dist; any = b.id; }
+    if (!isReserved(s, keyBld(b.id), col.id) && dist < bd) { bd = dist; best = b.id; }
+  }
+  return best !== null ? best : any;
+}
+function holdBills(s, id, on) {
+  const b = id >= 0 ? bldById(s, id) : null;
+  if (!b || !Array.isArray(b.bills)) return;
+  for (const bill of b.bills) {
+    if (on && !bill.paused) { bill.paused = true; bill.mp = 1; }
+    else if (!on && bill.mp) { bill.paused = false; delete bill.mp; }
+  }
+}
+/** Claim: the colonist claims the nearest free workshop of their skill; its bills wait until the claim is freed. */
+function moodClaim(s, em, col) {
+  const id = claimBenchFor(s, col, em.skill);
+  em.claim = id === null ? -1 : id;
+  if (id !== null) em.bench = id;
+  em.got = em.demand.map(() => 0);
+  holdBills(s, em.claim, true);
+}
+function freeClaim(s, em) { if (em && em.claim !== undefined) holdBills(s, em.claim, false); }
+const gathered = (em) => em.demand.every(([, , n], r) => (em.got[r] | 0) >= n);
+/** Can col walk to the stack (not marked unreachable; its tile, or the building it lies on, in col's region)? */
+function canFetch(s, col, it) {
+  if (isUnreachable(s, col, keyItem(it.id))) return false;
+  const i = idx(it.x, it.y, it.z | 0);
+  return reachableFrom(s, col, i) || s.rt.occ[i] >= 0;
+}
+/** The nearest free stack of (k, m) for col (id order breaks ties), or null. */
+function nearestStack(s, col, k, m) {
+  const c = colTile(col);
+  let best = null, bd = Infinity;
+  for (const it of s.items) {
+    if (!it || it.k !== k || (m && it.m !== m) || it.f || freeCount(s, it.id, col.id) <= 0 || !canFetch(s, col, it)) continue;
+    const d = Math.abs(it.x - tx(c)) + Math.abs(it.y - ty(c)) + 4 * Math.abs((it.z | 0) - (col.z | 0));
+    if (d < bd) { bd = d; best = it; }
+  }
+  return best;
+}
+/** Gather: a haul job for the next row still short whose stuff is in stock, or null (they wait by the bench). */
+function gatherJob(s, col, em, b, st) {
+  for (let r = 0; r < em.demand.length; r++) {
+    const [k, m, n] = em.demand[r], left = n - (em.got[r] | 0);
+    if (left <= 0) continue;
+    const it = k === 'token' ? tokenItem(s, m | 0) : nearestStack(s, col, k, m);
+    if (!it || freeCount(s, it.id, col.id) <= 0 || !canFetch(s, col, it)) continue;
+    const take_ = Math.min(k === 'token' ? 1 : left, freeCount(s, it.id, col.id));
+    const toils = [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, take_)];
+    if (st && st.i >= 0) toils.push(T.carry(st.i));
+    toils.push({ t: 'moodGot', r });
+    const claims = [[keyItem(it.id), take_]];
+    if (b) claims.push([keyBld(b.id), 0]);
+    return { job: makeJob('ember', keyItem(it.id), toils, { need: true }), claims };
+  }
+  return null;
+}
+registerToil('moodGot', (s, col, job, toil) => {
+  const em = s.colony.ember, c = carried(col);
+  if (!em || em.colId !== col.id || !em.got || !c) return NEXT;
+  const row = em.demand[toil.r];
+  if (!row) return NEXT;
+  em.got[toil.r] = Math.min(row[2], (em.got[toil.r] | 0) + (row[0] === 'token' ? 1 : c.n));
+  job.carry = null;   // used up at the bench
+  if (em.met < 0 && gathered(em)) em.met = s.tick;
+  return NEXT;
+});
+
+const textV = (id) => { const d = def('text', id); return d ? d.variants || [d.text] : ['']; };
+const fillT = (t, v) => String(t).replace(/\{(\w+)\}/g, (m, k) => (v[k] !== undefined && v[k] !== null ? String(v[k]) : ''));
+const lowName = (k, m) => { const it = def('item', k), md = m ? def('material', m) : null; return `${md ? md.name.toLowerCase() + ' ' : ''}${(it ? it.name : k).toLowerCase()}`; };
+/** The artifact's name (art2 grammar, by hash). */
+export function artName(col, em) {
+  const a = textV('art2_first'), b = textV('art2_second');
+  const h = hash3(col.id, em.start, 0xa2);
+  return a[h % a.length] + b[(h >>> 8) % b.length];
+}
+/** A Chronicle line of this hold for the artifact's image ('' when the hold has none yet). */
+function chronImage(s, col, em) {
+  const pool = (s.chron || []).filter((e) => e && e[2] !== 'chron_artifact' && e[2] !== 'chron_founded');
+  if (!pool.length) return '';
+  let t = chronLine(pool[hash3(col.id, em.start, 0xd1) % pool.length]).replace(/[.!]+$/, '');
+  if (/^(The|A|An) /.test(t)) t = t[0].toLowerCase() + t.slice(1);
+  return /\{|chron_/.test(t) ? '' : t;
+}
+/** The description: make, materials, an image from the Chronicle, the maker (and the dead, for a grieving maker). */
+export function artDescription(s, em, col, ak, mat) {
+  const mats = [];
+  for (const [k, m] of em.demand) if (k !== 'token') { const w = m ? (def('material', m) || { name: m }).name.toLowerCase() : lowName(k, null); if (!mats.includes(w)) mats.push(w); }
+  const list = mats.length > 1 ? `${mats.slice(0, -1).join(', ')} and ${mats[mats.length - 1]}` : mats[0] || 'stone';
+  const year = s.realm && s.realm.year ? s.realm.year | 0 : yearOf(s.tick) + 1;
+  let out = fillT(textV('art2_desc')[0], { item: lowName(ak, mat), mats: list, maker: col.name, hold: s.name || 'the hold', year });
+  const ev = chronImage(s, col, em), h = hash3(col.id, em.start, 0xd2);
+  out += ' ' + (ev ? fillT(textV('art2_image')[h % textV('art2_image').length], { event: ev }) : textV('art2_noimage')[h % textV('art2_noimage').length]) + '.';
+  if ((em.kind || 'ember') === 'brooding') out += ' ' + fillT(textV('art2_grief')[0], { dead: deadName(s, em.dead) });
+  return out;
+}
+/** The description of a mood's artifact (item id), or null. */
+export const artDescOf = (s, itemId) => { const r = getKey((peopleRec(s).artD) || [], itemId); return r ? r[2] : null; };
+function finishN2(s, em, col) {
+  if (stage2()) ensureSeize(s);
+  const kind = em.kind || 'ember';
+  const i = spotFor(s, em, col);
+  const ak = (kind === 'brooding' ? MEMORIAL_KIND : kind === 'whispered' ? GREY_KIND : ARTIFACT_KIND)[em.skill] || 'figurine';
+  const mat = (em.demand.find((d) => d[1] && d[0] !== 'token') || [null, null])[1];
+  const base = kind === 'whispered' ? GRIM_NAMES[hash3(col.id, em.start, 0xc7) % GRIM_NAMES.length] : artName(col, em);
+  const name = kind === 'brooding' ? `${base}, in memory of ${deadName(s, em.dead)}` : base;
+  const desc = artDescription(s, em, col, ak, mat);
+  const id = spawnAt(s, ak, mat, 5, 1, i, { name, maker: col.id });
+  if (kind === 'ember') {
+    const sk = col.sk[SKILL_IDS.indexOf(em.skill)];
+    if (sk[0] < 19) { sk[0]++; sk[1] = 0; }
+    addThought(s, col, 'ember_made');
+    removeThought(col, 'ember_touched');
+    if (stage2()) countArtifact(s);
+  } else if (kind === 'brooding') {
+    removeThought(col, 'brooding');
+    addThought(s, col, 'memorial_made');
+    for (const c of s.col) {
+      if (c.hp.dead || c === col) continue;
+      const r = relation(s, c.id, em.dead);
+      if (r && (r[0] >= FRIEND_OP || r[1] === 'kin' || r[1] === 'lover' || r[1] === 'spouse')) addThought(s, c, 'memorial_raised');
+    }
+    recordMemorial(s, id, em.dead);
+  } else {
+    removeThought(col, 'nob_grim_work');
+    addThought(s, col, 'nob_grim_made');
+    countArtifact(s);
+  }
+  const rec = ensureSeize(s);
+  if (!Array.isArray(rec.artD)) rec.artD = [];
+  putKey(rec.artD, [id, dayOf(s.tick), desc]);
+  addChron(s, 'artifact', 'chron_artifact', { maker: col.name, item: name, kind: ak, colId: col.id });
+  emit(s, 'artifact', { itemId: id, colId: col.id, name });
+  recordRealmArt(s, id, name, col.name);
+  freeClaim(s, em);
+  s.colony.ember = null;
+  return id;
+}
+function failN2(s, em, col) {
+  freeClaim(s, em);
+  removeThought(col, 'ember_touched');
+  removeThought(col, 'unmade_work');
+  removeThought(col, 'nob_grim_work');
+  if ((em.kind || 'ember') === 'brooding') {
+    removeThought(col, 'brooding');
+    putKey(ensureSeize(s).melan, [col.id, em.dead]);
+    addThought(s, col, 'melancholy');
+    s.colony.ember = null;
+    return;
+  }
+  addThought(s, col, 'ember_failed');
+  startBreakOf(s, col, col.need[4] < 20 * FIX ? 'dark_wander' : 'tantrum', 'major');
+  s.colony.ember = null;
+}
+function grimRage(s, em, col) {
+  freeClaim(s, em);
+  removeThought(col, 'nob_grim_work');
+  s.colony.ember = null;
+  col.breakState = null;
+  startBreakOf(s, col, 'catatonic', 'extreme');
+}
+/**
+ * The mood card (pure): null, or { kind, name ('Inspired'...), colId, who, claim, bench (its name), phase ('gather' |
+ * 'make'), rows: [{ k, m, n, got, have, wanted }], done (rows complete), total, workPct, daysLeft }.
+ */
+export function moodView(s) {
+  const em = s.colony.ember;
+  if (!em) return null;
+  const col = s.col.find((c) => c.id === em.colId);
+  const kind = em.kind || 'ember';
+  const bid = em.claim !== undefined ? em.claim : em.bench;
+  const b = bid !== null && bid >= 0 ? bldById(s, bid) : null;
+  const rows = em.demand.map(([k, m, n], r) => {
+    const got = em.got ? Math.min(n, em.got[r] | 0) : (em.met >= 0 ? n : 0);
+    const have = k === 'token' ? tokenStock(s, m | 0) : stockOf(s, k, m);
+    const can = got >= n || !col ? true : k === 'token' ? (() => { const it = tokenItem(s, m | 0); return !!it && canFetch(s, col, it); })() : !!nearestStack(s, col, k, m);
+    return { k, m, n, got, have, wanted: got < n && !can };
+  });
+  const workH = kind === 'brooding' ? SEIZE.brooding.workH : kind === 'whispered' ? SEIZE.whispered.workH : E.workH;
+  return {
+    kind, name: moodName(kind), colId: em.colId, who: col ? String(col.name).split(' ')[0] : '', claim: b ? b.id : -1,
+    bench: b ? (structDef(b.def) || { name: b.def }).name : null, phase: em.met >= 0 ? 'make' : 'gather', rows,
+    done: rows.filter((x) => x.got >= x.n).length, total: rows.length, dead: em.dead !== undefined ? deadName(s, em.dead) : null,
+    workPct: em.met >= 0 ? Math.min(100, Math.floor((em.work * 100) / Math.max(1, workH * TICKS_PER_HOUR))) : 0,
+    daysLeft: Math.max(0, Math.ceil((em.deadline - s.tick) / TICKS_PER_DAY)),
+  };
+}

@@ -152,7 +152,8 @@ export const realmResolver = (colonyId) => ({ ref, embedded = null, params = nul
 
 // ---- World index ------------------------------------------------------------------------------------
 const cleanRow = (row) => ({ wid: row.wid >>> 0, name: String(row.name || 'Unnamed world').slice(0, 24), size: row.size | 0, year: row.year | 0,
-  holds: (Array.isArray(row.holds) ? row.holds : []).filter((x) => Array.isArray(x) && typeof x[0] === 'string').map((x) => [x[0], x[1] | 0, x[2] | 0]) });
+  holds: (Array.isArray(row.holds) ? row.holds : []).filter((x) => Array.isArray(x) && typeof x[0] === 'string').map((x) => [x[0], x[1] | 0, x[2] | 0]),
+  ...(Array.isArray(row.arts) && row.arts.length ? { arts: cleanArts(row.arts) } : {}) });   // v0.8 NOB: absent in older rows
 export async function readWorld(wid) {
   if (await B.useIdb()) { try { const v = await idbGet('meta', worldKey(wid)); return v ? cleanRow(v) : null; } catch (_) { return null; } }
   const l = B.ls(); if (!l) return null;
@@ -181,6 +182,7 @@ export async function listWorlds() {
 export async function noteHold(wid, slot, rx, ry, info = {}) {
   const row = (await readWorld(wid)) || { wid, name: info.name, size: info.size, year: info.year, holds: [] };
   for (const k of ['name', 'size', 'year']) if (info[k] !== undefined) row[k] = info[k];
+  if (Array.isArray(info.arts)) row.arts = mergeArts(row.arts, info.arts);   // v0.8 NOB: the hold's artifacts join the world's
   row.holds = row.holds.filter((x) => x[0] !== slot);
   row.holds.push([slot, rx | 0, ry | 0]);
   row.holds.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
@@ -298,3 +300,22 @@ export async function upgradeHold(s, { colonyId = (s && s.id) || null, embedded 
   adoptHistory(s, realm);
   return { from, realm };
 }
+
+// ---- v0.8 NOB (strange moods; docs/FEATURES-v08.md F7) ----------------------------------------------------------
+// The realm record of artifacts made in holds: s.realm.arts = [[key, name, maker, holdName, year]] (colony/legends.js
+// recordRealmArt, while NOBLES2 is on). It travels with the hold's s.realm; the world index row may carry the same rows
+// (`arts`, merged by noteHold(..., { arts })) so the world's other holds can list them. A record or row made before v0.8
+// has none and reads as empty: realmArtsOf(null | {}) is [].
+export const REALM_ARTS_MAX = 400;
+const cleanArt = (r) => (Array.isArray(r) && typeof r[0] === 'string' ? [r[0], String(r[1] || ''), String(r[2] || ''), String(r[3] || ''), r[4] | 0] : null);
+function cleanArts(a) { return (Array.isArray(a) ? a : []).map(cleanArt).filter(Boolean).slice(-REALM_ARTS_MAX); }
+/** The artifacts of a hold's s.realm (or a world row): [[key, name, maker, hold, year]], [] for older records. */
+export const realmArtsOf = (r) => cleanArts(r && r.arts);
+/** Old rows plus new ones, one per (key, hold), oldest first, capped. */
+export function mergeArts(old, add) {
+  const out = cleanArts(old);
+  for (const r of cleanArts(add)) if (!out.some((x) => x[0] === r[0] && x[3] === r[3])) out.push(r);
+  return out.slice(-REALM_ARTS_MAX);
+}
+/** Every artifact the world index knows for world `wid` ([] when none). */
+export async function worldArts(wid) { const row = await readWorld(wid); return row ? realmArtsOf(row) : []; }

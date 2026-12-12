@@ -59,6 +59,7 @@ export function crewOf(s, b) {
   for (const c of s.col) {
     if (out.length >= row.crew) break;
     if (!c.drafted || c.hp.dead || c.hp.down || c.away) continue;
+    if (crewHook && !crewHook(s, b, c)) continue;   // v0.8 MIL: with a defence plan, only its station crew
     if (beside(s, c, b)) out.push(c);
   }
   return out;
@@ -169,3 +170,10 @@ export function fieldWorks(s) {
   for (const b of s.bld) if (b && b.st === 'done' && SIEGE[b.def] && SIEGE[b.def].bulwark) v += SIEGE[b.def].bulwark;
   return v;
 }
+
+// ---- v0.8 MIL (military depth) ----
+// MIL2 (defence/plans.js crewOk): with any defence plan made, an engine is crewed only by members the raised plan stationed
+// on it. The hook is null until installPlans binds it, and crewOk passes everyone while MIL2 is off.
+let crewHook = null;
+/** Bind the crew filter fn(s, b, c) -> bool (defence/plans.js). */
+export function setCrewHook(fn) { crewHook = fn; }

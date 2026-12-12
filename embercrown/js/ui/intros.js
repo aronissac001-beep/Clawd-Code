@@ -27,6 +27,7 @@
 // v0.7.0 adds a three-card set 'v070' after it: five new peoples, new wares and benches, falling water and mist.
 // v0.8.0 adds a three-card set 'v080' after that: the Guide, medicine and the hospital, gems and magma.
 // v0.8.1 adds a three-card set 'v081' after that: the trade depot and haggling, crops by season, pets and work animals.
+// v0.8.2 adds a four-card set 'v082' after that: defence plans, war animals, nobles' demands, strange moods.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
@@ -50,6 +51,7 @@ import { cityTagOf } from '../game/city/outbox.js';
 import { openCouncil } from './councilui.js';
 import { openCharacter } from './characterui.js';
 import { t as $t } from './strings.js';
+import { nobles2On } from '../game/people/seizures.js';   // v0.8 W3-SHIP
 
 const KEY = 'ec2.intros';
 const living = (s) => s.col.filter((c) => !c.hp.dead);
@@ -71,7 +73,10 @@ export const INTROS = Object.freeze([
     go: { label: $t('intros.showThem'), fn: (ctx, s) => { const c = firstCol(s, (x) => (x.hp.taint | 0) > 0); if (c) { ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); } } } },
   { id: 'ember', urgent: true, title: 'Ember-touched',
     how: $t('intros.aCrafterIsSeized'),
-    when: (s) => !!s.colony.ember, go: { label: $t('intros.theDemand'), fn: (ctx) => openDemand(ctx) } },
+    when: (s) => !!s.colony.ember && !nobles2On(), go: { label: $t('intros.theDemand'), fn: (ctx) => openDemand(ctx) } },   // v0.8 W3-SHIP: with NOBLES2 the 'mood82' hint
+  // ---- v0.8 W3-SHIP: a strange mood (NOBLES2), its checklist card one tap away
+  { id: 'mood82', urgent: true, title: $t('ship3.hint.moodTitle'), how: $t('ship3.hint.mood'),
+    when: (s) => !!s.colony.ember && nobles2On(), go: { label: $t('ship3.hint.moodGo'), fn: (ctx) => openDemand(ctx) } },
   { id: 'fire', urgent: true, title: $t('intros.fire'),
     how: 'Something is burning. Colonists in the home area drop their work to beat it out. Stone does not burn; keep braziers and forges away from wood.',
     when: (s) => !!(s.colony.world && Array.isArray(s.colony.world.fire) && s.colony.world.fire.length), go: null },
@@ -234,6 +239,11 @@ export const DECK = Object.freeze([
   { id: 'depot81', set: 'v081', when: () => true },
   { id: 'fields81', set: 'v081', when: () => true },
   { id: 'animals81', set: 'v081', when: () => true },
+  // ---- v0.8 W3-SHIP: v0.8.2, arms and ambition (its own set after v0.8.1; a new hold starts with it seen)
+  { id: 'plans82', set: 'v082', when: () => true },
+  { id: 'war82', set: 'v082', when: () => true },
+  { id: 'demands82', set: 'v082', when: () => true },
+  { id: 'moods82', set: 'v082', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

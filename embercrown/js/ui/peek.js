@@ -37,6 +37,7 @@ import { tavPeek } from './tavernui.js';
 import { linkActs, mechLine } from './linkui.js';
 import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
+import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
 
 /** "Bedroom, Fine" for the room at tile i (B's roomInfo), or null. */
 export function roomWord(s, i) {
@@ -142,10 +143,11 @@ function peekBody(ctx, sel) {
     }
     const mood = Math.round(c.mood / FIX);
     const chip = h('span.ec-rolechip', { text: roleName(c.role[0]) });
+    const mp = moodPeek(ctx, c.id);   // v0.8 NOB (NOBLES2): the mood line replaces the job line, its card the third action
     const head = h('div.ec-peek-head', null, ctx.portrait(c),
       h('div.ec-peek-txt', null,
         h('div.ec-peek-name', null, h('b', { text: c.name }), chip),
-        h('div.ec-peek-sub', { text: ctx.deep ? `${peekJob(c)} · ${levelName(c.z | 0)}` : peekJob(c) }),
+        h('div.ec-peek-sub' + (mp ? '.ec-mood-sub' : ''), { text: ctx.deep ? `${mp ? mp.line : peekJob(c)} · ${levelName(c.z | 0)}` : mp ? mp.line : peekJob(c) }),   // v0.8 W3-SHIP: built with the mood line (no DOM query)
         h('div.ec-moodbar', { role: 'meter', 'aria-label': $t('peek.mood'), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
     if (c.drafted) {
       // drafted (9.5, 10.2): tap the ground to move, a hostile to attack; Hold strikes what comes
@@ -158,7 +160,7 @@ function peekBody(ctx, sel) {
     return { head, acts: [
       [c.hp.down ? $t('peek.downed') : $t('peek.draft'), () => (c.hp.down ? ctx.toast($t('peek.isDownSomeoneWith', { v1: c.name.split(' ')[0] })) : ctx.send({ t: 'draft', colIds: [c.id], on: true }, $t('peek.draftedTapTheGround'))), 'draft', !!c.hp.down],
       [$t('peek.role'), () => openRolePicker(ctx, c, 'primary'), 'role'],
-      [$t('peek.prioritise'), () => ctx.toast($t('peek.longPressAJob', { v1: c.name.split(' ')[0] })), 'prioritise'],
+      mp ? mp.act : [$t('peek.prioritise'), () => ctx.toast($t('peek.longPressAJob', { v1: c.name.split(' ')[0] })), 'prioritise'],
     ] };
   }
   if (sel.kind === 'building') {

@@ -60,6 +60,11 @@ import { addLegend } from './legends.js';
 import { HISTORY_PEOPLES } from '../../data/realm/civkinds.js';
 import { figureName, civText } from '../../data/text/realm.js';
 import { holdCentreBelow } from './centre.js';
+// ---- v0.8 NOB (nobles' demands) imports ----
+import { nobles2On } from '../people/seizures.js';
+import { NOB2, DEMAND_KINDS, REASONS, DEMAND_TEXT } from '../../data/nobles2.js';
+import { settable } from '../work/addons.js';
+import { addChron } from './chronicle.js';   // v0.8 W3-SHIP: met and missed demands in the Annals' Years
 
 export { OFFICES, NEEDS };
 export const OFFICE_IDS = Object.freeze(OFFICES.map((o) => o.id));
@@ -550,7 +555,7 @@ export function keepMandateFor(s, noble) {
   const [k, m] = pool[h32(s, 'kp', dayOf(s.tick), noble.id) % pool.length];
   return { kind: 'keep', k, m, n: 0 };
 }
-const mandateWhat = (md) => (md.kind === 'make' ? `${md.n} ${itemName(md.k, md.m, md.n)}` : itemName(md.k, md.m));
+const mandateWhat = (md) => (md.kind === 'item' || md.kind === 'room' ? demandWhat(md) : md.kind === 'make' ? `${md.n} ${itemName(md.k, md.m, md.n)}` : itemName(md.k, md.m));
 function openMandate(s, noble, office) {
   const r = ensureOffices(s), day = dayOf(s.tick);
   const keep = h32(s, 'kind', day, noble.id) % 100 < MANDATE.keepPct;
@@ -566,11 +571,12 @@ function openMandate(s, noble, office) {
   return rec;
 }
 /** Progress of a Make mandate: made so far (stock above the stock when it opened). */
-export const mandateMade = (s, md) => (md.kind === 'make' ? Math.max(0, heldCount(s, md.k, md.m) - md.base) : 0);
+export const mandateMade = (s, md) => (md.kind === 'item' ? Math.min(md.n, Math.max(0, demandHeld(s, md) - md.base)) : md.kind === 'room' ? (demandRoomMet(s, md) ? 1 : 0) : md.kind === 'make' ? Math.max(0, heldCount(s, md.k, md.m) - md.base) : 0);
 let brokenHook = null;
 /** Justice (Z2.12): fn(s, mandate) -> true when it opened a case for the broken mandate. */
 export function setMandateBrokenHook(fn) { brokenHook = fn || null; }
 function closeMandate(s, md, met) {
+  if (md.kind === 'item' || md.kind === 'room') return closeDemand(s, md, met);   // v0.8 NOB
   const r = ensureOffices(s), noble = colBy(s, md.by);
   s.colony.mandates.splice(s.colony.mandates.indexOf(md), 1);
   if (!alive(noble)) return;
@@ -602,7 +608,8 @@ export const mandateRenown = (s) => officeRec(s).bonus.slice();
 function mandateDay(s) {
   for (const md of mandatesOf(s).slice()) {
     if (!alive(colBy(s, md.by)) || holders(s)[md.office] !== md.by) { s.colony.mandates.splice(s.colony.mandates.indexOf(md), 1); continue; }
-    if (md.kind === 'make' && mandateMade(s, md) >= md.n) closeMandate(s, md, true);
+    if ((md.kind === 'item' || md.kind === 'room') && mandateMade(s, md) >= md.n) closeMandate(s, md, true);   // v0.8 NOB
+    else if (md.kind === 'make' && mandateMade(s, md) >= md.n) closeMandate(s, md, true);
     else if (md.kind === 'keep' && md.sold) closeMandate(s, md, false);
     else if (s.tick >= md.due) closeMandate(s, md, md.kind === 'keep');
   }
@@ -613,8 +620,9 @@ function mandateDay(s) {
     const last = r.lastMandate[c.id];
     const since = last === undefined ? Math.floor((s.tick - (r.holderSince[id] >= 0 ? r.holderSince[id] : s.tick)) / TICKS_PER_DAY) : day - last;
     if (since < MANDATE.gapDays) continue;
-    if (h32(s, 'open', day, c.id) % 100 < MANDATE.openPct) openMandate(s, c, id);
+    if (h32(s, 'open', day, c.id) % 100 < MANDATE.openPct) { if (nobles2On()) { if (day >= NOB2.firstYearDays) openDemand(s, c, id); } else openMandate(s, c, id); }   // v0.8 NOB: demands
   }
+  if (nobles2On()) artVisitDay(s);   // v0.8 NOB: a visitor asks to see an artifact
 }
 
 // ---- letters ---------------------------------------------------------------------------------------------------
@@ -724,8 +732,116 @@ export function officesView(s) {
       id: o.id, name: officeName(s, o.id), by: o.by, verb: o.verb, openText: o.open, open: officeOpen(s, o.id) || !!c,
       holder: c ? { id: c.id, name: c.name } : null, needs: needs[o.id] || o.needs.map((n) => ({ id: n, label: (NEEDS[n] || {}).label || n, met: false })),
       unmetDays: c && since >= 0 ? Math.floor((now - since) / TICKS_PER_DAY) : 0,
-      mandates: mandatesOf(s).filter((m) => m.office === o.id).map((m) => ({ ...m, what: mandateWhat(m), made: mandateMade(s, m), daysLeft: Math.max(0, Math.ceil((m.due - now) / TICKS_PER_DAY)) })),
+      mandates: mandatesOf(s).filter((m) => m.office === o.id).map((m) => ({ ...m, what: mandateWhat(m), made: mandateMade(s, m), daysLeft: Math.max(0, Math.ceil((m.due - now) / TICKS_PER_DAY)),
+        ...(m.why ? { reason: reasonText(m.why), days: Math.max(1, Math.round((m.due - m.open) / TICKS_PER_DAY)), timePct: Math.max(0, Math.min(100, Math.floor(((m.due - now) * 100) / Math.max(1, m.due - m.open)))) } : {}) })),
       score: o.id === 'thane' && c ? summedOpinion(s, c) : null,
     };
   });
+}
+
+// ---- v0.8 NOB (nobles' demands; NOBLES2, docs/FEATURES-v08.md F7) ------------------------------------------------
+// While NOBLES2 is on a noble (the Lord or the Thane) raises a demand where a mandate would open (the same gap and daily
+// chance; at most one open per noble; none before day NOB2.firstYearDays): a room (one of the office's needs still unmet)
+// or an item (a kind from DEMAND_KINDS the hold has a bench for, in the noble's liked material when a recipe makes it
+// of that and the hold has seen it, gem-set when settable and the hold holds a cut gem). It is a mandate row
+//   { id, by, office, kind: 'item' | 'room', k, m, n: 1, gem (0/1), need (room: the need id), base, open, due, why, sold }
+// with why a REASONS id and due 10-20 days on (a hash). Met (the item made after it opened, or the need met): the noble
+// "My demand was met" (+10), +NOB2.renownMet renown in the item's domain, a letter. Missed: "My demand was ignored"
+// (-10), the justice hook once (setMandateBrokenHook), "Mandate ignored" for the order-minded when nobody answered, a
+// letter. A visitor may ask to see a mood artifact (officeRec.nob = { seen: [itemId], vday }), a letter and +renown.
+const reasonText = (id) => (REASONS.find((r) => r.id === id) || REASONS[0]).text;
+function demandWhat(md) {
+  if (md.kind === 'room') return ((NEEDS[md.need] || {}).label || md.need || 'a room').replace(/^A /, 'a ').replace(/^An /, 'an ');
+  const name = itemName(md.k, md.m, 1);
+  return `${md.gem ? `a ${DEMAND_TEXT.gemSet} ` : /^[aeiou]/.test(name) ? 'an ' : 'a '}${name}`;
+}
+/** Items that answer an item demand: kind k, material m when set, a gem set when asked. */
+export function demandHeld(s, md) {
+  let n = 0;
+  forEachItem(s, (it) => { if (it.k === md.k && (!md.m || it.m === md.m) && (!md.gem || (Array.isArray(it.set) && it.set.length))) n += it.n; });
+  return n;
+}
+const demandRoomMet = (s, md) => ((needsView(s)[md.office] || []).find((x) => x.id === md.need) || { met: false }).met;
+/** The demand a noble would raise now, or null (pure). */
+export function demandFor(s, noble, office) {
+  const day = dayOf(s.tick), h = h32(s, 'dm', day, noble.id);
+  const unmet = (needsView(s)[office] || []).filter((x) => !x.met);
+  const due = NOB2.dueMin + (h32(s, 'due', day, noble.id) % (NOB2.dueMax - NOB2.dueMin + 1));
+  const why = REASONS[h32(s, 'why', day, noble.id) % REASONS.length].id;
+  if (unmet.length && h % 100 < NOB2.roomPct) return { kind: 'room', k: 'room', m: null, n: 1, gem: 0, need: unmet[(h >>> 8) % unmet.length].id, days: due, why };
+  const psy = psyOf(s, noble);
+  const liked = psy.p.filter((x) => x[0] === 'item').map((x) => x[1]);
+  const pool = (DEMAND_KINDS[office] || DEMAND_KINDS.thane).filter((k) => !!def('item', k) && !!benchFor(s, k, null));
+  if (!pool.length) return null;
+  const k = liked.find((x) => pool.includes(x)) || pool[(h >>> 4) % pool.length];
+  let m = null;
+  const lm = psy.p.find((x) => x[0] === 'material');
+  if (lm && all('recipe').some((r) => r.out && r.out[0] && r.out[0].k === k && r.out[0].matFrom !== undefined) && holdHasMaterial(s, lm[1])) m = lm[1];
+  const gem = settable(k) && heldCount(s, 'cutgem') > 0 && (h >>> 12) % 100 < NOB2.gemPct ? 1 : 0;
+  return { kind: 'item', k, m, n: 1, gem, days: due, why };
+}
+function openDemand(s, noble, office) {
+  const r = ensureOffices(s), d = demandFor(s, noble, office);
+  if (!d) return null;
+  const rec = { id: r.mandateId++, by: noble.id, office, kind: d.kind, k: d.k, m: d.m, n: 1, gem: d.gem, ...(d.need ? { need: d.need } : {}), base: 0,
+    open: s.tick, due: s.tick + d.days * TICKS_PER_DAY, why: d.why, sold: false };
+  if (d.kind === 'item') rec.base = demandHeld(s, rec);
+  s.colony.mandates.push(rec);
+  r.lastMandate[noble.id] = dayOf(s.tick);
+  const v = { title: office === 'lord' ? lordTitle(s) : 'Thane', name: noble.name, what: demandWhat(rec), why: reasonText(d.why), days: d.days };
+  letter(s, 'minor', DEMAND_TEXT.title, `${fill(DEMAND_TEXT[d.kind], v)} ${DEMAND_TEXT.stakes}`, v);
+  return rec;
+}
+function closeDemand(s, md, met) {
+  const r = ensureOffices(s), noble = colBy(s, md.by);
+  s.colony.mandates.splice(s.colony.mandates.indexOf(md), 1);
+  if (!alive(noble)) return;
+  const v = { what: demandWhat(md), name: noble.name };
+  if (met) {
+    addThought(s, noble, 'nob_demand_met');
+    const dom = RENOWN_DOMAINS.indexOf(md.kind === 'room' ? 'lore' : DOMAIN_OF[md.k] || 'smithing');
+    if (dom >= 0) r.bonus[dom] += NOB2.renownMet;
+    if (md.office === 'lord') addGoodwill(s, 'hearthwatch', RULES.goodwillMet);
+    letter(s, 'minor', DEMAND_TEXT.metTitle, DEMAND_TEXT.met, v);
+    addChron(s, 'noble', 'chron_demand_met', v);   // v0.8 W3-SHIP: the Annals' Years
+  } else {
+    addThought(s, noble, 'nob_demand_missed');
+    r.brokenDay = dayOf(s.tick);
+    if (md.office === 'lord') addGoodwill(s, 'hearthwatch', RULES.goodwillBroken);
+    const handled = brokenHook ? !!brokenHook(s, md) : false;
+    if (!handled) for (const c of s.col) if (alive(c) && c !== noble && orderValuing(s, c)) addThought(s, c, 'mandate_ignored');
+    letter(s, 'minor', DEMAND_TEXT.missedTitle, DEMAND_TEXT.missed, v);
+    addChron(s, 'noble', 'chron_demand_missed', v);   // v0.8 W3-SHIP: the Annals' Years
+  }
+}
+/** Tests: raise a demand now for the holder of `office` (bypassing the gap, the chance and the first year). */
+export function raiseDemandNow(s, office) { ensureOffices(s); const c = holderOf(s, office); return c && !mandatesOf(s).some((md) => md.by === c.id) ? openDemand(s, c, office) : null; }
+/** The open demands (kinds item and room), for the Offices screen: [{ ...row, what, reason, who, daysLeft, timePct }]. */
+export function demandsView(s) {
+  const now = s.tick;
+  return mandatesOf(s).filter((m) => m.kind === 'item' || m.kind === 'room').map((m) => {
+    const c = colBy(s, m.by);
+    return { ...m, what: demandWhat(m), reason: reasonText(m.why), who: c ? c.name : '', title: m.office === 'lord' ? lordTitle(s) : 'Thane', made: mandateMade(s, m),
+      daysLeft: Math.max(0, Math.ceil((m.due - now) / TICKS_PER_DAY)), timePct: Math.max(0, Math.min(100, Math.floor(((m.due - now) * 100) / Math.max(1, m.due - m.open)))) };
+  });
+}
+/** A visitor asks to see one of the hold's mood artifacts (daily; at most one a season, each artifact once). */
+function artVisitDay(s) {
+  const d = s.colony.people && s.colony.people.artD;
+  if (!Array.isArray(d) || !d.length) return;
+  const day = dayOf(s.tick), r = ensureOffices(s);
+  const nob = r.nob || { seen: [], vday: -1 };
+  if (nob.vday >= 0 && day - nob.vday < DAYS_PER_SEASON) return;
+  if (h32(s, 'visit', day) % 100 >= NOB2.visitPct) return;
+  for (const [id, made] of d) {
+    if (day - made < NOB2.visitAfterDays || nob.seen.includes(id)) continue;
+    const it = s.items[id];
+    if (!it || !it.name) continue;
+    const mk = colBy(s, it.maker);
+    r.nob = nob; nob.seen.push(id); nob.vday = day;
+    r.bonus[RENOWN_DOMAINS.indexOf('lore')] += NOB2.renownVisit;
+    const v = { art: it.name, maker: mk ? mk.name : 'a maker of the hold' };
+    letter(s, 'minor', DEMAND_TEXT.visitTitle, DEMAND_TEXT.visit, v);
+    return;
+  }
 }

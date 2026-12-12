@@ -14,6 +14,7 @@ import { def } from '../game/core/content.js';
 import { COMMANDS } from '../game/core/commands.js';
 import * as O from '../game/colony/offices.js';
 import { t } from './strings.js';
+import { nobles2On } from '../game/people/seizures.js';   // v0.8 NOB: the Demands list
 
 const ROW = { minHeight: '44px' };
 const CARD = { border: '1px solid var(--line-soft)', borderRadius: 'var(--r-lg)', padding: '10px 12px', margin: '10px 0', background: 'var(--surface-2)', boxShadow: 'var(--bevel)' };
@@ -49,6 +50,7 @@ export function officesPanel(el, s, ctx = null, st = { pick: null }) {
     mode = m;
     if (st.pick) { pickerView(box, s, ctx, st, draw); return; }
     box.append(h('p.ec-note', { text: t('officesui.officesGiveTheHold') }));
+    if (nobles2On()) box.append(demandsCard(s, ctx, draw));   // v0.8 NOB
     for (const o of O.officesView(s)) box.append(card(s, ctx, st, o, draw));
   };
   draw();
@@ -76,6 +78,7 @@ function card(s, ctx, st, o, draw) {
     if (o.holder && o.unmetDays > 0) el.append(h('p.ec-note', { text: t('officesui.unmetForDayAfter', { unmetDays: o.unmetDays, v1: o.unmetDays === 1 ? '' : 's' }) }));
   }
   for (const m of o.mandates) {
+    if (m.kind === 'item' || m.kind === 'room') continue;   // v0.8 NOB: demands are in the Demands list
     const line = m.kind === 'make' ? `Mandate: ${m.what}. Made ${Math.min(m.made, m.n)} of ${m.n}; ${m.daysLeft} day${m.daysLeft === 1 ? '' : 's'} left.` : t('officesui.mandateNoMayBe', { what: m.what, daysLeft: m.daysLeft });
     el.append(h('p.ec-bio-d', { text: line, style: { color: 'var(--brass-hi)' } }));
     if (ctx && m.kind === 'make') {
@@ -142,4 +145,31 @@ function pickerView(el, s, ctx, st, draw) {
     n++;
   }
   if (!n) el.append(h('p.ec-note', { text: t('officesui.nobodyCanTakeThis') }));
+}
+
+// ---- v0.8 NOB (nobles' demands; NOBLES2, docs/FEATURES-v08.md F7) ------------------------------------------------
+// The Demands list at the top of Offices: each open demand with who asks, what, the reason, a deadline bar (the share
+// of its time left) and, for an item, "Make it" (a bill at a bench that can make it).
+function demandsCard(s, ctx, draw) {
+  const el = h('div.ec-demands', { style: CARD });
+  el.append(h('h3.ec-sub', { text: t('nob2.demands'), style: { margin: '0 0 4px' } }));
+  const list = O.demandsView(s);
+  if (!list.length) { el.append(h('p.ec-note', { text: t('nob2.noDemands') })); return el; }
+  for (const m of list) {
+    const row = h('div.ec-demand', { 'data-demand': String(m.id) },
+      h('p.ec-bio-d', { text: t('nob2.demandLine', { title: m.title, who: m.who, what: m.what }), style: { margin: '0', fontWeight: '650', color: 'var(--brass-hi)' } }),
+      h('p.ec-bio-d', { text: t('nob2.because', { why: m.reason }), style: { margin: '2px 0' } }),
+      h('div.ec-deadline', { role: 'meter', 'aria-label': t('nob2.timeLeft'), 'aria-valuenow': String(m.timePct), 'aria-valuemin': '0', 'aria-valuemax': '100' },
+        h('i', { style: { width: m.timePct + '%' } })),
+      h('p.ec-bio-d', { text: m.made >= m.n ? t('nob2.doneWaiting') : t('nob2.daysLeft', { n: m.daysLeft }), style: { margin: '2px 0 0' } }));
+    if (ctx && m.kind === 'item' && m.made < m.n) {
+      const p = O.benchFor(s, m.k, null);
+      if (p) row.append(h('div.ec-rchips', { style: { justifyContent: 'flex-start' } }, btn(t('officesui.makeIt'), 'demand-make', () => {
+        send(ctx, { t: 'bill', op: 'add', bId: p.b.id, bill: { recipe: p.r.id, mode: 'count', n: 1 } }, t('officesui.aBillForAt', { what: m.what, v1: (def('structure', p.b.def) || { name: p.b.def }).name.toLowerCase() }));
+        draw();
+      }, true)));
+    }
+    el.append(row);
+  }
+  return el;
 }

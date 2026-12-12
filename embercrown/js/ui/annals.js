@@ -120,7 +120,7 @@ function row(label, sub, act, fn, tint = null) {
   onTap(b, fn);
   return b;
 }
-const TINT = { living: '#7fa05a', dead: '#8a6f6a', old: '#8f7f62', hold: '#c9973e' };
+const TINT = { living: '#7fa05a', dead: '#8a6f6a', old: '#8f7f62', hold: '#c9973e', world: '#9a86b8' };
 
 function yearsTab(el, s, index, open) {
   const pre = prehistoryOf(s);
@@ -149,7 +149,7 @@ function yearsTab(el, s, index, open) {
 
 function listTab(el, s, tab, index, open) {
   const items = [...index.values()].filter((e) => e.tab === tab);
-  const groups = tab === 'Figures' ? [['living', T.living], ['dead', T.dead], ['old', T.ofOld]] : [['hold', $t('annals.ofTheHold')], ['old', T.ofOld]];
+  const groups = tab === 'Figures' ? [['living', T.living], ['dead', T.dead], ['old', T.ofOld]] : [['hold', $t('annals.ofTheHold')], ['world', $t('ship3.annals.ofTheRealm')], ['old', T.ofOld]];   // v0.8 W3-SHIP: 'world' (legends.js nobArtifacts: other holds' mood artifacts)
   const empty = { Figures: T.noFigures, Artifacts: T.noArtifacts, Places: T.noPlaces }[tab];
   if (!items.some((e) => e.group !== 'old')) el.append(h('p.ec-note', { text: empty }));
   for (const [g, label] of groups) {

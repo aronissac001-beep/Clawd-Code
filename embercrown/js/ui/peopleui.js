@@ -114,7 +114,7 @@ function personRow(ctx, c) {
   const open = h('button.ec-ibtn', { type: 'button', 'data-act': 'person-open', 'data-col': String(c.id), 'aria-label': t('people.open', { name: c.name }), html: icon('chev') });
   onTap(open, () => pushColonist(ctx, c, t('peopleui.skills')));
   let job = '';
-  try { job = jobText(c); } catch (_) { job = ''; }
+  try { job = jobText(c, ctx.s); } catch (_) { job = ''; }   // ctx.s: v0.8 W3-SHIP (a mood's name)
   // as the peek card says it (peek.js peekJob; not imported: peek.js reaches sheet.js, a cycle at load)
   if (job === 'Idle: no role work' && c.role && c.role[0] && !c.custom && roleName(c.role[0]) !== 'None') job = t('peopleui.idleNoWork', { v1: roleName(c.role[0]) });
   const sk = topSkills(c);

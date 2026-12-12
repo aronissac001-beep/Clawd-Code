@@ -67,6 +67,10 @@ import * as m_medicine from './medicine.js';
 import * as m_gems from './gems.js';
 // ---- v0.8 FARM (animals and farming) ----
 import * as m_farm2 from './farm2.js';
+// ---- v0.8 MIL (military depth) ----
+import * as m_military2 from './military2.js';
+// ---- v0.8 NOB (nobles' demands and strange moods) ----
+import * as m_nobles2 from './nobles2.js';
 
 /** path -> module namespace, for every non-reuse DATA_FILES entry. */
 export const MODULES = Object.freeze({
@@ -132,6 +136,10 @@ export const MODULES = Object.freeze({
   'gems.js': m_gems,
   // ---- v0.8 FARM (animals and farming) ----
   'farm2.js': m_farm2,
+  // ---- v0.8 MIL (military depth) ----
+  'military2.js': m_military2,
+  // ---- v0.8 NOB (nobles' demands and strange moods) ----
+  'nobles2.js': m_nobles2,
 });
 
 /** Manifest entries with their modules, in DATA_FILES order. */

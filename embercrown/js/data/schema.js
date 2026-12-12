@@ -135,6 +135,10 @@ export const DATA_FILES = Object.freeze([
   { path: 'trade2.js', owner: 'TRD', reuse: true },   // TRADE2 balance (docs/FEATURES-v08.md F4); read by colony/trade.js and haggle.js, not a registry kind
   // ---- v0.8 FARM (animals and farming) ----
   { path: 'farm2.js', owner: 'FARM', group: 'farming' },   // fertiliser, its compost recipes, pet thoughts (docs/FEATURES-v08.md F5)
+  // ---- v0.8 MIL (military depth) ----
+  { path: 'military2.js', owner: 'MIL', group: 'defence' },   // kennel, archery target, crossbow bolts (docs/FEATURES-v08.md F6)
+  // ---- v0.8 NOB (nobles' demands and strange moods) ----
+  { path: 'nobles2.js', owner: 'NOB' },   // demand and mood thoughts (docs/FEATURES-v08.md F7); NOB2 tables read by offices.js and seizures.js
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',

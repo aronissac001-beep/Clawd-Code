@@ -37,6 +37,8 @@ import { threatViews } from '../game/threat/warnings.js';
 import { installA11y } from './a11y.js';
 import { t as $t } from './strings.js';
 import { tradeUiOn, openTrade2 } from './tradeui.js';   // v0.8 TRD: the depot trade sheet (TRADE2)
+import { openMoodCard } from './moodui.js';   // v0.8 W3-SHIP: the demand card is the mood card while NOBLES2 is on
+import { nobles2On } from '../game/people/seizures.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -232,6 +234,7 @@ export function nemesisOf(s, view) {
 
 // ---- The demand card (4.5) ----------------------------------------------------------------------------------
 export function openDemand(ctx, hooks = {}) {
+  if (nobles2On()) { openMoodCard(ctx); return; }   // v0.8 W3-SHIP: with NOBLES2 the strange mood's checklist card (moodui.js)
   const s = ctx.s;
   const em = s.colony.ember;
   if (!em) { ctx.toast($t('letters.nobodyIsEmberTouched')); return; }
