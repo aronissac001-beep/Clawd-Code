@@ -29,6 +29,7 @@
 // v0.8.1 adds a three-card set 'v081' after that: the trade depot and haggling, crops by season, pets and work animals.
 // v0.8.2 adds a four-card set 'v082' after that: defence plans, war animals, nobles' demands, strange moods.
 // v0.8.3 adds a three-card set 'v083' after that: the Reach awakens, lost ruins, a soundtrack of the hold's own.
+// v0.8.4 adds a one-card set 'v084' after that: smoother big holds (the sim on a second thread).
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
@@ -249,6 +250,8 @@ export const DECK = Object.freeze([
   { id: 'reach83', set: 'v083', when: () => true },
   { id: 'ruins83', set: 'v083', when: () => true },
   { id: 'music83', set: 'v083', when: () => true },
+  // ---- v0.8 WRK: v0.8.4, smoother big holds (its own set after v0.8.3; a new hold starts with it seen)
+  { id: 'smooth84', set: 'v084', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

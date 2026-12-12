@@ -15,7 +15,7 @@ import { h, clear, onTap, icon } from './kit.js';
 import { t } from './strings.js';
 import { SETTINGS } from '../game/save/settings.js';
 import { openMoveToApp } from './cards.js';
-import { recoveryList, recoverCopy, RECOVER_TEXT } from '../main.js';
+import { recoveryList, recoverCopy, RECOVER_TEXT, simMode } from '../main.js';
 import { isFallen } from '../game/colony/fall.js';
 import { arrivalsUi, threatSettings } from './threatsheet.js';
 
@@ -145,6 +145,7 @@ const SND_ROWS = Object.freeze({ musicLevel: musicLevelRow, musicVolume: volumeR
 function storageGroup(box, ctx, api, standalone) {
   const info = h('p.ec-bio-d', { role: 'status', text: t('settings.checking') });
   box.append(info);
+  box.append(modeRow());   // v0.8 WRK
   if (!standalone) {
     const mv = h('button.ec-row', { type: 'button', 'data-act': 'menu-move' }, h('span.ec-menu-ic', { html: icon('share') }), h('span.ec-row-n', null, t('settings.move'), h('span.ec-row-help', { text: t('settings.moveHelp') })));
     onTap(mv, () => openMoveToApp(ctx, api));
@@ -158,6 +159,14 @@ function storageGroup(box, ctx, api, standalone) {
       mine && mine.size ? t('settings.thisHold', { size: kb(mine.size) }) : '', used ? t('settings.siteUses', { size: used }) : '',
       x.max ? t('settings.holdCount', { n: x.count || (x.colonies || []).length, max: x.max }) : ''].filter(Boolean).join(' ');
   }).catch(() => { info.textContent = t('settings.infoFailed'); });
+}
+
+// ---- v0.8 WRK (the sim in a worker): where the hold runs (Storage group, in the game) ----
+// t-keys: wrk.modeWorker wrk.modeMain
+function modeRow() {
+  const w = simMode() === 'worker';
+  return h('div.ec-row.ec-setmode', { 'data-set': 'simMode', 'data-mode': w ? 'worker' : 'main' },
+    h('span.ec-row-n', null, t('wrk.mode'), h('span.ec-row-help', { text: t(w ? 'wrk.modeWorker' : 'wrk.modeMain') })));
 }
 
 /**
