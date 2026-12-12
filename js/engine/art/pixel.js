@@ -172,7 +172,7 @@ export function pixelRim(sp, ci = 0) {
   c.width = w + 2; c.height = h + 2;
   const g = c.getContext('2d');
   let data = null;
-  try { data = src.getContext('2d').getImageData(0, 0, w, h).data; } catch (_) { data = null; }
+  try { data = SP.readPixels(src, w, h); } catch (_) { data = null; }   // v0.8.8: through the willReadFrequently canvas
   const out = { c, w: (w + 2) * NPX, h: (h + 2) * NPX, m: NPX, t: 0 };
   if (!sp.rim) sp.rim = [null, null, null];
   sp.rim[ci] = out;

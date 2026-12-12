@@ -224,10 +224,10 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "a7b318a",
+  "commit": "7733c2a",
   "dirty": true,
   "date": "2026-12-12",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.3 CAVERNS2: the Reach's dens fill once with gloom hounds and grey bats, puffballs and mirebloom are seeded once, and old vaults and barrows become lost ruins found on sight, so the hashes move; then v0.8.6 LIGHTS2, BRIDGES2 and TALK2: no light burns fuel (a fire burns fuel for its heat only), wall lights and bridges can be built, and colonists talk (thoughts with causes, opinions moved by each talk, most in a tavern or dining hall), so the hashes move",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.3 CAVERNS2: the Reach's dens fill once with gloom hounds and grey bats, puffballs and mirebloom are seeded once, and old vaults and barrows become lost ruins found on sight, so the hashes move; then v0.8.6 LIGHTS2, BRIDGES2 and TALK2: no light burns fuel (a fire burns fuel for its heat only), wall lights and bridges can be built, and colonists talk (thoughts with causes, opinions moved by each talk, most in a tavern or dining hall), so the hashes move; then v0.8.8 the talk tuning: colonists look for a talk six times an hour and find partners further off (at rest, eating, warming at a fire or working side by side), hard words are milder and a fresh grievance cools the next quarrel, so the hashes move",
   "hour": {
    "tick": 734529,
    "hash": "b9c97dbc3c8a31ca",
@@ -356,11 +356,11 @@
   },
   "day": {
    "tick": 748329,
-   "hash": "4f24343f0a176fb9"
+   "hash": "5661d51a1af9d4ec"
   },
   "day2": {
    "tick": 762729,
-   "hash": "8fd5902b3c35e4f9"
+   "hash": "f604a96b6ccb3785"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

@@ -373,7 +373,7 @@ export const EN = Object.freeze({
   'worldmap.legend.elev.lo': 'Low', 'worldmap.legend.elev.hi': 'High', 'worldmap.legend.rain.lo': 'Dry', 'worldmap.legend.rain.hi': 'Wet',
   'worldmap.legend.drain.lo': 'Boggy', 'worldmap.legend.drain.hi': 'Well drained', 'worldmap.legend.ember.lo': 'Cold', 'worldmap.legend.ember.hi': 'Hot',
   'worldmap.legend.hollow.lo': 'Faint', 'worldmap.legend.hollow.hi': 'Strong', 'worldmap.legend.wild.lo': 'Tame', 'worldmap.legend.wild.hi': 'Wild',
-  'worldmap.legend.unclaimed': 'Unclaimed',
+  'worldmap.legend.unclaimed': 'Unclaimed', 'worldmap.legend.more': 'More', 'worldmap.legend.less': 'Less',
   'worldmap.rock.0': 'Soft stone', 'worldmap.rock.1': 'Old granite', 'worldmap.rock.2': 'Basalt', 'worldmap.rock.3': 'Folded rock', 'worldmap.rock.4': 'Ash field',
   // ---- embark.js (W2.7a) ----
   'embark.worlds': 'Worlds', 'embark.chooseWorld': 'Choose a world',

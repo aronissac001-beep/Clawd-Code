@@ -95,6 +95,9 @@ export const WHATSNEW_TEXT = Object.freeze({
     // ---- v0.8.7: polish, its own two-card set after v0.8.6
     look87: { title: 'A more finished hold', how: 'Every Build card now shows the thing you will build, wall lights too, and the portrait rail shows faces. The Build tabs stay in view while you scroll, and the Menu opens tall so Settings and the Guide are in reach.' },
     fixes87: { title: 'Smaller fixes', how: 'Cancel on all levels now says how many levels it really cleared. Thoughts show what they are about, busy work sounds are gentler, and a new world shows the years of its history as they pass.' },
+    // ---- v0.8.8: fixes, its own two-card set after v0.8.7
+    talk88: { title: 'More talk, milder quarrels', how: 'Your people now talk a few times an hour when they rest, eat or work side by side, so speech bubbles show often. Hard words sting less, fade sooner and no longer feed on each other.' },
+    fixes88: { title: 'Fixes', how: 'Mine and Carve hall with Levels 2 to 5 now mark every level, not just the one in view, and Undo clears them all. Build cards show their whole cost, Mark cards match them, and the colonist sheet header is smaller.' },
   }),
 });
 

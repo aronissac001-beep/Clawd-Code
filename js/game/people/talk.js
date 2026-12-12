@@ -131,11 +131,8 @@ export function weights(s, a, b, working = false) {
   if (op < -5) w[K.reconcile] = 3 + (kindA ? 8 : 0) + Math.max(0, soc) * 3;
   if (skillLvl(a, Math.max(0, bs)) >= TB.teachMin) w[K.teach] = working ? 16 : 8;
   w[K.gossip] = 6 + Math.max(0, soc) * 2;
-  // v0.8.8: a fresh grievance (an argument, an insult, an insult spree's cruel words) cools quarrels, warms peace-making
-  if (aggrieved(a) || aggrieved(b)) {
-    w[K.argue] = Math.floor((w[K.argue] * TB.calmPct) / 100); w[K.insult] = Math.floor((w[K.insult] * TB.calmPct) / 100);
-    if (op < -5) w[K.reconcile] += TB.calmReconcile;
-  }
+  // v0.8.8: a fresh grievance (an argument, an insult, an insult spree's cruel words) cools the next quarrel
+  if (aggrieved(a) || aggrieved(b)) { w[K.argue] = Math.floor((w[K.argue] * TB.calmPct) / 100); w[K.insult] = Math.floor((w[K.insult] * TB.calmPct) / 100); }
   // a cold pair has little small talk: chat, joke, story and gossip fall to nothing at -50
   if (op < 0) { const f = Math.max(0, 100 + 2 * op); for (const k of [K.chat, K.joke, K.story, K.gossip, K.shop]) w[k] = Math.floor((w[k] * f) / 100); w[K.argue] += (-op) >> 2; }
   for (let k = 0; k < w.length; k++) if (w[k] < 0) w[k] = 0;

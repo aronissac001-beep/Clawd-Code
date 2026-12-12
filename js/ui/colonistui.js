@@ -171,8 +171,25 @@ export function jobText(c, s = null) {   // s (v0.8 W3-SHIP): the state, for a s
   if (j.type === 'ember' && nobles2On()) return moodName(s ? seizureKind(s) : 'ember');
   return JOB_TEXT[c.job.type] || c.job.type.charAt(0).toUpperCase() + c.job.type.slice(1);
 }
-/** "Mason, Apprentice": the profession title from the best skill, with its rank. */
+/**
+ * "Cook, Apprentice": the colonist's title. v0.8.8: it comes from the primary role, the same source as the role chip
+ * (it came from the best skill, so a Cook could read "Miner, Apprentice"), with the rank of their best skill among the
+ * role's first-priority work (a Soldier's among melee and archery; a Generalist's among all). With no role: the best
+ * skill's calling, as before.
+ */
 export function profession(c) {
+  const r = c.role && c.role[0] ? def('role', c.role[0]) : null;
+  if (r) {
+    const works = r.all || r.soldier ? null : Object.keys(r.prio || {}).filter((w) => r.prio[w] === 1);
+    let lvl = 0;
+    SKILL_IDS.forEach((id, k) => {
+      const sd = def('skill', id);
+      const fits = r.soldier ? id === 'melee' || id === 'archery' : !works || !works.length || (sd && (sd.work || []).some((w) => works.includes(w)));
+      if (fits && c.sk[k] && c.sk[k][0] > lvl) lvl = c.sk[k][0];
+    });
+    const rank = rankOf(lvl);
+    return rank ? `${r.name}, ${rank}` : r.name;
+  }
   const best = bestSkill(c), d = def('skill', best);
   const lvl = c.sk[SKILL_IDS.indexOf(best)][0];
   const prof = { mining: $t('colonistui.miner'), construction: $t('colonistui.builder'), woodcraft: $t('colonistui.carpenter'), masonry: $t('colonistui.mason'), smithing: $t('colonistui.smith'), tailoring: $t('colonistui.tailor'), cooking: $t('colonistui.cook'),
@@ -185,7 +202,7 @@ export function profession(c) {
 export function colonistHeader(ctx, c, nav) {
   const mood = Math.round(c.mood / FIX);
   // the medallion: the colonist's own pixel figure in a brass ring (its colour the mood), the role ribbon under the name
-  const por = ctx.portrait(c, 64), fig = colonistThumb(c, 64, { s: ctx.s });
+  const por = ctx.portrait(c, 48), fig = colonistThumb(c, 48, { s: ctx.s });   // v0.8.8: a smaller medallion (the compact header)
   if (fig) { for (const x of por.querySelectorAll('.ec-thumb')) x.remove(); por.classList.add('has-fig'); por.append(fig); }   // v0.8.7: ctx.portrait brings a small bust; the medal's own replaces it
   const head = h('div.ec-chead', { 'aria-label': $t('colonistui.swipeForTheNext', { name: c.name }) },
     h('span.ec-medal', null, por),
@@ -196,12 +213,15 @@ export function colonistHeader(ctx, c, nav) {
   let x0 = null;
   head.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
   head.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) nav(e.clientX < x0 ? 1 : -1); x0 = null; });
-  const acts = h('div.ec-peek-acts');
+  // v0.8.8: the compact header: Draft, Follow and Locate are 44 pt icon buttons on the role chips' row (the header took
+  // about half the sheet); each names itself (aria-label, and a toast on a long-press)
+  const acts = h('div.ec-chead-acts');
+  const ibtn = (label, ic, act, on, fn) => { const b = h('button.ec-ibtn' + (on ? '.on' : ''), { type: 'button', 'data-act': act, 'aria-label': label, 'aria-pressed': on ? 'true' : 'false', title: label, html: icon(ic) }); onTap(b, fn, { longpress: () => ctx.toast && ctx.toast(label) }); return b; };
   const btn = (label, act, fn) => { const b = h('button.ec-act', { type: 'button', 'data-act': act, text: label }); onTap(b, fn); return b; };
   acts.append(
-    btn(c.drafted ? $t('colonistui.undraft') : $t('colonistui.draft'), 'draft', () => { ctx.send({ t: 'draft', colIds: [c.id], on: !c.drafted }, c.drafted ? $t('colonistui.backToWork') : $t('colonistui.drafted2')); ctx.refreshSheet(); }),
-    btn(ctx.following() === c.id ? $t('colonistui.unfollow') : $t('colonistui.follow'), 'follow', () => { ctx.follow(ctx.following() === c.id ? null : c.id); ctx.refreshSheet(); }),
-    btn($t('colonistui.locate'), 'locate', () => { ctx.closeSheet(); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); }),
+    ibtn(c.drafted ? $t('colonistui.undraft') : $t('colonistui.draft'), 'sword', 'draft', !!c.drafted, () => { ctx.send({ t: 'draft', colIds: [c.id], on: !c.drafted }, c.drafted ? $t('colonistui.backToWork') : $t('colonistui.drafted2')); ctx.refreshSheet(); }),
+    ibtn(ctx.following() === c.id ? $t('colonistui.unfollow') : $t('colonistui.follow'), 'eye', 'follow', ctx.following() === c.id, () => { ctx.follow(ctx.following() === c.id ? null : c.id); ctx.refreshSheet(); }),
+    ibtn($t('colonistui.locate'), 'search', 'locate', false, () => { ctx.closeSheet(); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); }),
   );
   // Stage 2: the Ember-touched demand, one tap away from the header
   const extra = [];
@@ -209,7 +229,7 @@ export function colonistHeader(ctx, c, nav) {
   const mb = moodBanner(ctx, c.id);   // v0.8 W3-SHIP: with NOBLES2 the strange mood banner (moodui.js) in place of the Ember-touched button
   if (mb) extra.push(mb);
   else if (em && em.colId === c.id && ctx.openDemand) extra.push(btn(emberMet(em) ? $t('colonistui.emberTouchedAtWork') : $t('colonistui.emberTouchedTheDemand'), 'col-demand', () => ctx.openDemand()));
-  return h('div.ec-chead-wrap', null, head, roleChips(ctx, c), acts, extra.length ? h('div.ec-peek-acts', null, ...extra) : null);
+  return h('div.ec-chead-wrap', null, head, h('div.ec-chead-row', null, roleChips(ctx, c), acts), extra.length ? h('div.ec-peek-acts', null, ...extra) : null);
 }
 
 /** Fill one tab of the colonist sheet. */

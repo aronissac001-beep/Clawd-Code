@@ -34,6 +34,7 @@
 // answers in the worker).
 // v0.8.6 adds a three-card set 'v086' after that: lights need no fuel (and wall lights), bridges, talk and thoughts.
 // v0.8.7 adds a two-card set 'v087' after that: a more finished hold (build pictures, portraits), smaller fixes.
+// v0.8.8 adds a two-card set 'v088' after that: more talk with milder quarrels, and fixes (Levels marks every level).
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
@@ -266,6 +267,9 @@ export const DECK = Object.freeze([
   // ---- v0.8.7: polish (its own set after v0.8.6; a new hold starts with it seen)
   { id: 'look87', set: 'v087', when: () => true },
   { id: 'fixes87', set: 'v087', when: () => true },
+  // ---- v0.8.8: fixes (its own set after v0.8.7; a new hold starts with it seen)
+  { id: 'talk88', set: 'v088', when: () => true },
+  { id: 'fixes88', set: 'v088', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

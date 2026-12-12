@@ -232,24 +232,24 @@
  },
  "ms": 850327,
  "rebaselined": {
-  "commit": "a7b318a",
+  "commit": "7733c2a",
   "dirty": true,
   "date": "2026-12-12",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.3 CAVERNS2: the Reach's dens fill once with gloom hounds and grey bats, puffballs and mirebloom are seeded once, and old vaults and barrows become lost ruins found on sight, so the hashes move; then v0.8.6 LIGHTS2, BRIDGES2 and TALK2: no light burns fuel (a fire burns fuel for its heat only), wall lights and bridges can be built, and colonists talk (thoughts with causes, opinions moved by each talk, most in a tavern or dining hall), so the hashes move",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.3 CAVERNS2: the Reach's dens fill once with gloom hounds and grey bats, puffballs and mirebloom are seeded once, and old vaults and barrows become lost ruins found on sight, so the hashes move; then v0.8.6 LIGHTS2, BRIDGES2 and TALK2: no light burns fuel (a fire burns fuel for its heat only), wall lights and bridges can be built, and colonists talk (thoughts with causes, opinions moved by each talk, most in a tavern or dining hall), so the hashes move; then v0.8.8 the talk tuning: colonists look for a talk six times an hour and find partners further off (at rest, eating, warming at a fire or working side by side), hard words are milder and a fresh grievance cools the next quarrel, so the hashes move",
   "hour": {
    "tick": 1732200,
-   "hash": "ffed19c7ab55c905",
+   "hash": "775c4366c514a764",
    "moods": [
     {
      "id": 1,
      "name": "Isolde Coldwater",
-     "mood": 6691,
+     "mood": 6575,
      "dead": false
     },
     {
      "id": 2,
      "name": "Hester Dunmore",
-     "mood": 6693,
+     "mood": 6845,
      "dead": false
     },
     {
@@ -261,7 +261,7 @@
     {
      "id": 5,
      "name": "Isso Moss-Lamp",
-     "mood": 6095,
+     "mood": 6146,
      "dead": false
     },
     {
@@ -273,7 +273,7 @@
     {
      "id": 8,
      "name": "Isso Still-Flame",
-     "mood": 7359,
+     "mood": 7514,
      "dead": false
     },
     {
@@ -285,7 +285,7 @@
     {
      "id": 10,
      "name": "Ishke Kilnheart",
-     "mood": 6656,
+     "mood": 6809,
      "dead": false
     },
     {
@@ -315,7 +315,7 @@
     {
      "id": 15,
      "name": "Ruul Neemur",
-     "mood": 6369,
+     "mood": 6254,
      "dead": false
     },
     {
@@ -333,7 +333,7 @@
     {
      "id": 20,
      "name": "Mabbet Mound-of-Tansy",
-     "mood": 4535,
+     "mood": 4586,
      "dead": false
     },
     {
@@ -351,7 +351,7 @@
     {
      "id": 23,
      "name": "Hal Calder",
-     "mood": 6993,
+     "mood": 7087,
      "dead": false
     },
     {
@@ -375,18 +375,18 @@
     {
      "id": 49,
      "name": "Juno Briggs",
-     "mood": 5415,
+     "mood": 5570,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 1746000,
-   "hash": "bfd85b55f5b76323"
+   "hash": "261b76bcae698682"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "0ae9bb87a4c5fbe5"
+   "hash": "3d0ef5cf95b84a1d"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

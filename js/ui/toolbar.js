@@ -122,7 +122,12 @@ export function createTool(spec, ctx) {
   const withLevels = (cmd, canUp = true) => {
     if (!deep) return cmd;
     cmd.rect = zr(cmd.rect);
-    if (t.lv.n > 1) { cmd.levels = t.lv.n; cmd.dir = canUp ? t.lv.dir : 'down'; }
+    if (t.lv.n > 1) {
+      cmd.dir = canUp ? t.lv.dir : 'down';
+      // v0.8.8: the stack the loupe line shows (it ends where a column meets water, the map edge or unmineable stone)
+      const n = stackPlan(s, cmd.rect, cmd.rect.z, 'mine', t.lv.n, cmd.dir).zs.length;
+      if (n > 1) cmd.levels = n; else delete cmd.dir;
+    }
     return cmd;
   };
   function cancelAllLevels() {

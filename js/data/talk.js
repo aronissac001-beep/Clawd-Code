@@ -28,10 +28,9 @@ export const TALK2 = Object.freeze({
   gossipShift: 3,       // ... and the listener's opinion of them moves this far
   bubbleTicks: 180,     // how long a speech bubble shows (about three seconds at normal speed)
   // v0.8.8: hard words stay modest and do not feed on themselves. A colonist who carries a fresh grievance (an argument,
-  // an insult or an insult spree's cruel words) is slow to start another quarrel (calmPct of the weight) and quick to
-  // make peace (calmReconcile more weight); a pair already at coldOp or worse moves only half as far on hard words.
+  // an insult or an insult spree's cruel words) is slow to start another quarrel (calmPct of the weight), and a pair
+  // already at coldOp or worse moves only half as far on hard words.
   calmPct: 50,
-  calmReconcile: 0,
   coldOp: -30,
   // ---- v0.8 W6-SHIP glue: the tavern and the dining hall are where people talk ----
   venuePct: 160,        // two at rest in a Tavern or Dining hall room start a talk this percent as often

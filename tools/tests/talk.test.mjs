@@ -93,10 +93,9 @@ test('friendships form over good talks, grudges over bad ones', () => withTalk(t
     const r1 = TK.talk(s, a, b); if (r1.d > 0) warm++;
     const r2 = TK.talk(s, c, d); if (r2.d < 0) cold++;
   }
-  // v0.8.8: hard words are milder and a fresh grievance cools the next quarrel, so fewer of a cold pair's talks go bad
-  assert.ok(warm > 30 && cold > 6, `warm ${warm} cold ${cold}`);
+  assert.ok(warm > 30 && cold > 20, `warm ${warm} cold ${cold}`);
   assert.ok(['friend', 'lover'].includes(kindOf(s, a.id, b.id)), `${opinion(s, a.id, b.id)} ${kindOf(s, a.id, b.id)}`);
-  assert.ok(opinion(s, c.id, d.id) < 0, `the cold pair stays cold: ${opinion(s, c.id, d.id)}`);
+  assert.equal(kindOf(s, c.id, d.id), 'rival', String(opinion(s, c.id, d.id)));
 }));
 
 test('comfort goes to the grieving; flirting respects lovers and kin', () => withTalk(true, () => {

@@ -107,9 +107,15 @@ export function createWorldMap(host, realm, opts = {}) {
     zbtn('wm-fit', tx('worldmap.fit'), tx('worldmap.fitLabel'), () => api.fit()),
     zbtn('wm-in', '+', tx('worldmap.zoomIn'), () => api.zoomIn()));
   stage.append(cv, hint, zoomBox, live);
+  // v0.8.8: a legend that wraps past two rows (the World tab) gets a More / Less button beside it that shows every row
+  // (it faded after two rows and read as cut off)
+  const legMore = h('button.ec-wmap-more', { type: 'button', 'data-act': 'wm-legend-more', hidden: true, 'aria-expanded': 'false' }, tx('worldmap.legend.more'));
+  onTap(legMore, () => { const open = !legend.classList.contains('open'); legend.classList.toggle('open', open); legMore.setAttribute('aria-expanded', open ? 'true' : 'false'); legMore.textContent = tx(open ? 'worldmap.legend.less' : 'worldmap.legend.more'); fadeLegend(); });
+  const legRow = h('div.ec-wmap-legrow', { style: { display: 'flex', alignItems: 'flex-start', flex: 'none', minWidth: '0' } }, legend, legMore);
+  legend.style.flex = '1 1 auto'; legend.style.minWidth = '0';
   if (opts.chips !== false) {
-    if (opts.chipsInto) { chipRow.style.flex = '1 1 auto'; chipRow.style.minWidth = '0'; chipRow.style.padding = '0 4px'; opts.chipsInto.append(chipRow); root.append(legend); }
-    else root.append(chipRow, legend);
+    if (opts.chipsInto) { chipRow.style.flex = '1 1 auto'; chipRow.style.minWidth = '0'; chipRow.style.padding = '0 4px'; opts.chipsInto.append(chipRow); root.append(legRow); }
+    else root.append(chipRow, legRow);
   }
   root.append(stage);
   host.append(root);
@@ -409,10 +415,10 @@ export function createWorldMap(host, realm, opts = {}) {
   const chips = {};
   /** A legend wider than the map fades at the cut edge, so the names past it read as more to swipe to. */
   function fadeLegend() {
-    if (legend.scrollHeight > legend.clientHeight + 2) {   // the World tab's legend wraps to two rows and scrolls down
-      const low = legend.scrollTop + legend.clientHeight >= legend.scrollHeight - 2, mv = low ? '' : 'linear-gradient(to bottom, #000 60%, transparent)';
-      legend.style.maskImage = mv; legend.style.webkitMaskImage = mv; return;
-    }
+    // the World tab's legend wraps; past two rows the More button shows the rest (v0.8.8: no fade, no hidden scroll)
+    const wraps = legend.classList.contains('open') || legend.scrollHeight > legend.clientHeight + 2;
+    legMore.hidden = !wraps;
+    if (wraps) { legend.style.maskImage = ''; legend.style.webkitMaskImage = ''; return; }
     const more = legend.scrollWidth > legend.clientWidth + 2, end = legend.scrollLeft + legend.clientWidth >= legend.scrollWidth - 2, start = legend.scrollLeft <= 2;
     const m = !more ? '' : start ? 'linear-gradient(to right, #000 calc(100% - 32px), transparent)' : end ? 'linear-gradient(to left, #000 calc(100% - 32px), transparent)'
       : 'linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent)';
@@ -433,7 +439,9 @@ export function createWorldMap(host, realm, opts = {}) {
     }
     legend.dataset.layer = at.layer;
     legend.scrollLeft = 0;
+    legend.classList.remove('open'); legMore.setAttribute('aria-expanded', 'false'); legMore.textContent = tx('worldmap.legend.more');
     fadeLegend();
+    requestAnimationFrame(fadeLegend);   // once laid out (the sheet may still be opening)
   }
   for (const id of LAYER_IDS) {
     const b = onTap(h('button.ec-wmap-chip', { type: 'button', 'data-act': 'wm-layer-' + id, 'data-layer': id, 'aria-pressed': 'false',

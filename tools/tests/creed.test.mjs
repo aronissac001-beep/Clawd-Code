@@ -167,5 +167,5 @@ test('legacy-hash rule: a realm-less hold never gets a creed; seed 7 after 3 day
   while (s.tick < 3 * TICKS_PER_DAY) tick(s);
   assert.equal(s.colony.creed, undefined);
   assert.ok(!s.col.some((c) => c.thoughts.some((t) => String(t[0]).startsWith('creed_'))));
-  assert.equal(stateHash(s), '1a887f7a4c216df8', 'biome-spawn.test.mjs LEGACY pin (v0.8.6 re-baseline: TALK2, LIGHTS2)');
+  assert.equal(stateHash(s), '4f1d2cb6f8992e20', 'biome-spawn.test.mjs LEGACY pin (v0.8.8 re-baseline: the talk tuning)');
 });

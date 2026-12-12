@@ -91,10 +91,10 @@
  },
  "ms": 13430,
  "rebaselined": {
-  "commit": "a7b318a",
+  "commit": "7733c2a",
   "dirty": true,
   "date": "2026-12-12",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.2 MIL2 and NOBLES2: squads drill in barracks, keep and spend ammunition and follow defence plans, nobles raise demands after the first year and strange moods claim a bench and fetch their own materials, so the hashes move; then v0.8.6 LIGHTS2, BRIDGES2 and TALK2: no light burns fuel (a fire burns fuel for its heat only), wall lights and bridges can be built, and colonists talk (thoughts with causes, opinions moved by each talk, most in a tavern or dining hall), so the hashes move",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.2 MIL2 and NOBLES2: squads drill in barracks, keep and spend ammunition and follow defence plans, nobles raise demands after the first year and strange moods claim a bench and fetch their own materials, so the hashes move; then v0.8.6 LIGHTS2, BRIDGES2 and TALK2: no light burns fuel (a fire burns fuel for its heat only), wall lights and bridges can be built, and colonists talk (thoughts with causes, opinions moved by each talk, most in a tavern or dining hall), so the hashes move; then v0.8.8 the talk tuning: colonists look for a talk six times an hour and find partners further off (at rest, eating, warming at a fire or working side by side), hard words are milder and a fresh grievance cools the next quarrel, so the hashes move",
   "hour": {
    "tick": 121214,
    "hash": "8463ee6424e7f612",
@@ -127,7 +127,7 @@
   },
   "day": {
    "tick": 135014,
-   "hash": "a14b72fcf83da306"
+   "hash": "60bdd25a362129f4"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

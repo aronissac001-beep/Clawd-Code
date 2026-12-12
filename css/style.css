@@ -882,8 +882,9 @@ body.wgest .ec-levels, body.wgest .ec-levels * { pointer-events: none !important
 body.has-peek:not(.land) .ec-lv-bubble { bottom: calc(var(--sa-b) + var(--bar) + var(--peek) + 100px); }
 body.land .ec-lv-bubble { right: auto; left: calc(var(--sa-l) + 60px); bottom: calc(var(--sa-b) + 102px); }
 /* the alert stack sits above the capsule after a 12 pt gap (portrait); the map button goes to the top right */
-body.has-levels:not(.land) .ec-alerts { top: auto; bottom: calc(var(--sa-b) + var(--bar) + 8px + 148px + 12px); flex-direction: column-reverse; transition: bottom 180ms ease; }
-body.has-levels.has-peek:not(.land) .ec-alerts { bottom: calc(var(--sa-b) + var(--bar) + var(--peek) + 8px + 148px + 12px); }
+/* v0.8.8: 26 pt, not 12: the up arrow's people badge and an alert's level badge each reach 6 pt past their buttons */
+body.has-levels:not(.land) .ec-alerts { top: auto; bottom: calc(var(--sa-b) + var(--bar) + 8px + 148px + 26px); flex-direction: column-reverse; transition: bottom 180ms ease; }
+body.has-levels.has-peek:not(.land) .ec-alerts { bottom: calc(var(--sa-b) + var(--bar) + var(--peek) + 8px + 148px + 26px); }
 body.has-levels:not(.land) .ec-mapbtn { left: auto; right: calc(var(--sa-r) + 8px); bottom: auto; top: calc(var(--sa-t) + var(--top) + var(--rail) + 8px); }
 body.has-levels:not(.land) .ec-minimap { left: auto; right: calc(var(--sa-r) + 8px); bottom: auto; top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }
 body.has-levels.land .ec-mapbtn { left: auto; right: calc(var(--sa-r) + var(--side) + 8px); bottom: calc(var(--sa-b) + 8px); }
@@ -904,6 +905,8 @@ body.has-levels .ec-minimap[hidden] { display: none; }
 /* v0.8.7: on a rail portrait the badge sits inside the rail (the rail clips below 52 pt: it was cut in half) */
 .ec-rail .ec-lvbadge { right: -5px; bottom: 0; line-height: 16px; }
 .ec-rail .ec-lvbadge.surf { height: 18px; }
+/* v0.8.8: a drafted colonist's red mark moves to the portrait's top left on the rail, clear of the level badge */
+.ec-rail .ec-portrait.drafted::after { right: auto; bottom: auto; left: -2px; top: -2px; z-index: 2; }
 /* the Levels row of a tool (counts, Down | Up, the Stairs depths), clear of the capsule and the ghost column */
 .ec-lvrow {
   position: fixed; z-index: 12; left: calc(var(--sa-l) + 8px); right: calc(var(--sa-r) + 112px); bottom: calc(var(--sa-b) + var(--bar) + 8px);
@@ -1122,6 +1125,18 @@ body.land .ec-bstrip .ec-strip-tab .ic { display: block; }
 .ec-medal .ec-portrait.has-fig .ec-portrait-i { display: none; }
 .ec-medal .ec-thumb { display: block; image-rendering: pixelated; transform: scale(1.5) translateY(10%); }
 .ec-chead-n { margin-bottom: 4px; }
+/* v0.8.8: the compact header (it took about half the sheet): a 56 pt medallion, tighter padding, and the role chips
+   and the Draft / Follow / Locate icon buttons on one row */
+.ec-chead-wrap { gap: 6px; padding-bottom: 6px; }
+.ec-chead { padding: 6px 8px 6px 6px; margin-bottom: 0; gap: 10px; }
+.ec-medal { width: 56px; height: 56px; }
+.ec-chead-t { gap: 2px; }
+.ec-chead-n { margin-bottom: 0; }
+.ec-chead-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.ec-chead-row .ec-rchips { flex: 1 1 auto; min-width: 0; }
+.ec-chead-row .ec-rchip { max-width: 140px; }
+.ec-chead-acts { display: flex; gap: 6px; margin-left: auto; flex: none; }
+.ec-chead-acts .ec-ibtn .ic, .ec-chead-acts .ec-ibtn svg { width: 22px; height: 22px; }
 .ec-ribbon {
   position: relative; display: inline-block; padding: 3px 14px 3px 10px; font-size: var(--fs-2); font-weight: 700; color: var(--text);
   background: linear-gradient(#8a3a2a, #6e2419); border-top: 1px solid #c25a3e; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
@@ -1233,6 +1248,11 @@ body.land .ec-ribbon { padding: 1px 14px 1px 8px; }
   font-size: var(--fs-3); font-weight: 600; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .ec-crumb-sep { flex: none; margin: 0 6px 0 0; color: var(--dim); font-size: var(--fs-3); }
+/* v0.8.8: the current page in full (two lines at most), the parent's crumb shrinks first, "..." folds the rest */
+.ec-crumbs h2 { flex: 0 1 auto; min-width: 40%; white-space: normal; overflow-wrap: anywhere; line-height: 1.15;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-overflow: clip; }
+.ec-crumbs .ec-crumb { flex: 0 1 auto; flex-shrink: 4; }
+.ec-crumbs .ec-crumb-more { flex: none; max-width: none; min-width: 44px; padding: 0 8px; }
 .ec-sheet-head .ec-head-r, .ec-sheet-head > .ec-ibtn { pointer-events: auto; }
 .ec-sheet-head [data-act="sheet-intro"][aria-expanded="true"] { background: var(--sel); border-color: var(--line); }
 .ec-sheet-intro { margin: 2px 0 8px; padding: 8px 10px; border-radius: var(--r-md); background: var(--well); font-size: var(--fs-2); line-height: 1.4; color: var(--text); }
@@ -1273,6 +1293,13 @@ body .ec-card.ec-bc { display: flex; align-items: center; gap: 5px; min-width: 0
 .ec-bc .ec-card-n { font-size: var(--fs-1); font-weight: 700; color: var(--text); }
 .ec-bc .ec-card-sub { font-size: var(--fs-1); color: var(--brass-hi); }
 .ec-bc .ec-card-why { font-size: var(--fs-1); color: #ffd08a; }
+/* v0.8.8: the line under a card's name wraps (a cost such as "Blocks 5 or Wood 8 per tile" was cut to "Blocks 5 or ..."),
+   and a long name wraps too; the Orders and Zones cards share this form, two to a row in both orientations */
+.ec-bc .ec-card-n, .ec-bc .ec-card-sub, .ec-bc .ec-card-why { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.ec-bc .ec-card-n .ec-tier { margin-left: 4px; }
+.ec-grid > .ec-card.ec-bc { min-height: 52px; }
+body.land .ec-grid:has(> .ec-card.ec-bc) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+body:not(.land) .ec-grid:has(> .ec-card.ec-bc) { gap: 5px; }
 .ec-bc.locked { background: var(--surface-2); border-style: dashed; }
 .ec-bc.locked .ec-thumb { filter: grayscale(0.85) brightness(0.65); }
 .ec-bc .ec-bcard-lock { position: absolute; right: -2px; bottom: -2px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 4px; background: var(--surface); color: #ffd08a; }
@@ -1397,6 +1424,11 @@ body:not(.land) .ec-strip:has(> :nth-child(6)):has(+ .ec-sheet-body > .ec-world-
 .ec-world-map .ec-wmap-legend { flex-wrap: wrap !important; row-gap: 4px; line-height: 1.3; max-height: calc(2.6em + 8px); overflow-x: hidden !important; overflow-y: auto !important;
   overscroll-behavior: contain; touch-action: pan-y; white-space: normal !important; }   /* two rows at most: a long list (Peoples) scrolls down, never off the right */
 .ec-world-map .ec-wmap-cat { white-space: nowrap; }
+/* v0.8.8: More shows every row of a long legend (Peoples, Biomes); Less folds it back to two */
+.ec-world-map .ec-wmap-legend.open { max-height: 40vh !important; }
+.ec-wmap-more[hidden] { display: none; }
+.ec-wmap-more { flex: none; min-width: 64px; height: 44px; margin: 0 8px 4px 0; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line-soft);
+  background: var(--surface-2); color: var(--brass-hi); font-size: var(--fs-1); font-weight: 600; }
 .ec-world-map .ec-wmap-chips { padding-right: 28px !important; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 /* C1 gate: the Hold sheet gained Threats (five tabs); at 100 % text in portrait they share one row, so the first
    Research card and Stock row stay above the fold (I5). A sixth tab (Creeds) or larger text keeps the grid. */

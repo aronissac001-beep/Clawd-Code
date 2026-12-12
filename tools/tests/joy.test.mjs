@@ -12,7 +12,7 @@ import { PEOPLE } from '../../js/game/people/defs.js';
 import { joyJob, joyPerHour, JOY_KINDS } from '../../js/game/people/joy.js';
 
 installSim({ stage: '2' });
-const LEGACY = { seed: 7, days: 3, hash: '1a887f7a4c216df8' };   // v0.8.6 re-baseline (TALK2, LIGHTS2), as biome-spawn.test.mjs
+const LEGACY = { seed: 7, days: 3, hash: '4f1d2cb6f8992e20' };   // v0.8.8 re-baseline (the talk tuning), as biome-spawn.test.mjs
 
 test('the joy kinds are unchanged; listening takes the games rate', () => {
   assert.deepEqual([...JOY_KINDS], ['drink', 'shrine', 'games', 'spar', 'hearth']);

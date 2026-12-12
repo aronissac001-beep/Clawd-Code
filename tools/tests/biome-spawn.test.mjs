@@ -93,7 +93,9 @@ test('a founded hold of each biome shows >= 3 of its own plants and draws its ow
 // the W6 tree before this step's edits). A later re-baseline step (12.1) updates this pin with its own baseline.
 // v0.8 W4-SHIP re-baselined it: CAVERNS2 (the Reach's dens and the new cavern flora, the new ruin rows) moves the hash.
 // v0.8.6 W6-SHIP re-baselined it: TALK2 (talks, thoughts with causes) and LIGHTS2 (no light burns fuel) move the hash.
-const LEGACY = { seed: 7, days: 3, hash: '1a887f7a4c216df8' };
+// v0.8.8 re-baselined it: the talk tuning (more talk, milder quarrels) moves the hash (with v0.8.7's talk.js and
+// data/talk.js the v0.8.8 tree still hashes 1a887f7a4c216df8).
+const LEGACY = { seed: 7, days: 3, hash: '4f1d2cb6f8992e20' };
 test('v1 worlds spawn as before: today\'s weights and first herds, the same hash after 3 days', () => {
   const s = foundColony({ seed: LEGACY.seed, name: 'Pin Hold', d: 20 });
   assert.equal(holdBiome(s), null);
