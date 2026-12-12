@@ -909,12 +909,12 @@ body.has-levels .ec-minimap[hidden] { display: none; }
 .ec-rail .ec-portrait.drafted::after { right: auto; bottom: auto; left: -2px; top: -2px; z-index: 2; }
 /* the Levels row of a tool (counts, Down | Up, the Stairs depths), clear of the capsule and the ghost column */
 .ec-lvrow {
-  position: fixed; z-index: 12; left: calc(var(--sa-l) + 8px); right: calc(var(--sa-r) + 112px); bottom: calc(var(--sa-b) + var(--bar) + 8px);
-  display: flex; gap: 4px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none;
+  position: fixed; z-index: 12; left: calc(var(--sa-l) + 8px); right: calc(var(--sa-r) + var(--lvw, 104px) + 16px); bottom: calc(var(--sa-b) + var(--bar) + 8px);
+  display: flex; flex-wrap: wrap; align-content: flex-end; gap: 4px;   /* v0.8.9: wraps upward instead of hiding chips under the level control */
 }
 .ec-lvrow[hidden] { display: none; }
 .ec-lvrow::-webkit-scrollbar { display: none; }
-body.land .ec-lvrow { left: calc(var(--sa-l) + 112px); right: calc(var(--sa-r) + var(--side) + 8px); bottom: calc(var(--sa-b) + 8px); }
+body.land .ec-lvrow { left: calc(var(--sa-l) + var(--lvw, 104px) + 16px); right: calc(var(--sa-r) + var(--side) + 8px); bottom: calc(var(--sa-b) + 8px); }
 .ec-lvchip {
   flex: none; min-width: 64px; height: 44px; padding: 0 8px; border-radius: var(--r-pill); border: 1px solid var(--line-soft); background: var(--glass); box-shadow: var(--sh-1);
   color: var(--dim); font-size: var(--fs-2); white-space: nowrap; font-variant-numeric: tabular-nums;
