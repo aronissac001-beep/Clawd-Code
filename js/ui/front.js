@@ -70,7 +70,8 @@ export function cardLine(c) {
   const parts = [when, t('front.pop', { n: c.pop || 0 })];
   // Stage Z1 (EMBERCROWN-FORTRESS.md 4.6): a hold with depth says how deep it has dug
   if ((c.d || 1) > 1 && (c.deepest | 0) < 0) parts.push(t('front.deepest', { n: c.deepest | 0 }));
-  return parts.join(' · ');
+  // v0.8.7: each part keeps together on one line ("5 colonists" was split over two)
+  return parts.map((x) => x.replace(/ /g, '\u00a0')).join('\u00a0· ');
 }
 /** Cards newest first, the newest standing hold (Continue) and the Ruin to lead the title (fell last). */
 export function frontPlan(cards) {

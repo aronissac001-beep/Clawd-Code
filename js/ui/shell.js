@@ -32,6 +32,7 @@
 // tools send their rectangles with its z, the rail and the alerts carry level badges and jump to the level,
 // Follow follows a colonist across levels, the alert stack sits above the capsule and the map button moves to
 // the top right (portrait). Long-press Orders reopens the last Orders tool (Recent). A D = 1 colony is unchanged.
+import { colonistThumb } from './thumbs.js';   // v0.8.7: rail portraits
 import { militaryTap, militaryPicking } from './military.js';
 import { SHELL2_ON, openPeople, railMore } from './peopleui.js';
 import { openWorld } from './worldui.js';
@@ -385,6 +386,9 @@ export function mountShell(root, api) {
     const look = c.look || {};
     const p = h('span.ec-portrait', { style: { width: size + 'px', height: size + 'px', '--ring': ring, '--cloth': CLOTH[(look.cloth | 0) % CLOTH.length], '--skin': SKIN[(look.skin | 0) % SKIN.length], '--ink': (look.skin | 0) % SKIN.length >= 4 ? '#f6ead2' : '#1a0f08' } },
       h('span.ec-portrait-i', { text: (c.name || '?').slice(0, 1) }));
+    // v0.8.7: the colonist's own pixel bust inside the mood ring (the initial stays under it if there is no art)
+    const fig = colonistThumb(c, size, { s, inset: size >= 40 ? 4 : 0 });
+    if (fig) { p.classList.add('has-fig'); p.append(fig); }
     if (c.drafted) p.classList.add('drafted');
     return p;
   }

@@ -212,6 +212,7 @@ function infoCard(ctx, d, close) {
   return h('div.ec-span.ec-binfo', { role: 'region', 'aria-label': d.name }, heroCard({ art: defThumb(d, 52), ic: defIcon(d), title: d.name, sub: locked ? t('mx.bi.lockedSub') : t('mx.bi.readySub'), chips, text: d.text || null }), h('div.ec-peek-acts', null, x, go));
 }
 
+const STAMP_THUMB = Object.freeze({ workshop: 'carpenter', store: 'shelf', plain: 'door' });
 /** The Rooms tab: the stamps (open ones in the grid; locked ones returned for "More later") and the copied rooms. */
 function roomCards(grid, ctx) {
   const shut = [];
@@ -221,7 +222,8 @@ function roomCards(grid, ctx) {
     // its reason (X 2.7 play-test: it built an empty "Hall" with no word why)
     let locked = null;
     for (const f of sd.furnish || []) { const fd = def('structure', f.def); if (fd && fd.kind !== 'zone' && (locked = lockedWhy(ctx.s, fd))) break; }
-    const main = (sd.furnish || []).map((f) => def('structure', f.def)).find((fd) => fd && fd.kind !== 'zone');
+    // v0.8.7: a stamp with no furniture of its own shows the piece it is for (a bench, a shelf, a door), not an icon
+    const main = (sd.furnish || []).map((f) => def('structure', f.def)).find((fd) => fd && fd.kind !== 'zone') || def('structure', STAMP_THUMB[sd.id]);
     const mk = () => buildCard(sd.name, { thumb: main ? defThumb(main, 32) : null, ic: STAMP_ICON[sd.id] || 'rooms', cost: STAMP_TEXT[sd.id] || t('build.stamp'), locked, act: 'stamp-' + sd.id,
       text: STAMP_TEXT[sd.id], toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'stamp', stamp: sd.id }) });
     if (locked) shut.push(mk); else grid.append(mk());

@@ -92,6 +92,9 @@ export const WHATSNEW_TEXT = Object.freeze({
     lamps86: { title: 'Lights need no fuel', how: 'Torches, sconces and lanterns now shine for good once built, and no one is sent to refill them. New wall lights hang on a wall and take no floor: Build > Light, then tap a wall.' },
     bridges86: { title: 'Bridges', how: 'Drag a bridge of wood, stone or iron across a river, a lake or a cavern pool: Build > Structure > Bridge. Everyone walks it, carts too, and the water runs on underneath.' },
     talk86: { title: 'Talk and thoughts', how: 'Your people now chat, joke, argue, comfort and teach, most of all in the tavern and at table. Open someone and choose Thoughts to see why they feel as they do, or Relations for friends and rivals.' },
+    // ---- v0.8.7: polish, its own two-card set after v0.8.6
+    look87: { title: 'A more finished hold', how: 'Every Build card now shows the thing you will build, wall lights too, and the portrait rail shows faces. The Build tabs stay in view while you scroll, and the Menu opens tall so Settings and the Guide are in reach.' },
+    fixes87: { title: 'Smaller fixes', how: 'Cancel on all levels now says how many levels it really cleared. Thoughts show what they are about, busy work sounds are gentler, and a new world shows the years of its history as they pass.' },
   }),
 });
 

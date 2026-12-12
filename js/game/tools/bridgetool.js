@@ -28,7 +28,7 @@ export function bridgeTool(t, s, ctx, h) {
   const { S } = h;
   t.mat = BRIDGE2.mats.includes(t.mat) ? t.mat : MEM.mat;
   t.name = S.title;
-  t.chips = () => BRIDGE2.mats.map((m) => ({ id: 'mat-' + m, icon: m === 'wood' ? 'wood' : m === 'stone' ? 'stone' : 'wall', label: S.mat(m), on: t.mat === m,
+  t.chips = () => BRIDGE2.mats.map((m) => ({ id: 'mat-' + m, icon: m === 'wood' ? 'wood' : m === 'stone' ? 'stone' : 'gear', label: S.mat(m), on: t.mat === m,
     act: () => { t.mat = m; MEM.mat = m; if (t.stroke) t.stroke.plan = plan(t.stroke.a, t.stroke.b); ctx.refreshBar(); ctx.redraw(); } }));
   const plan = (a, b) => planSpan(s, a, b, h.deep ? h.zv() : 0, t.mat);
   t.tap = () => { ctx.toast(S.tapHint); };

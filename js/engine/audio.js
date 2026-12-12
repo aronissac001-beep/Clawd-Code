@@ -38,7 +38,10 @@ import { TILE, W as MAP_W } from '../game/core/grid.js';
 import { SCORE, MODES, INSTRUMENTS } from './audio/themes.js';
 import { phrase, resolution, makePool, scoreParams, scoreSeed, PHRASE_BARS } from './audio/composer.js';
 
-const SFX_GAP = { warhorn: 2.5, drums: 1.6, bellows: 0.8, dig: 0.09, ore: 0.12, saw: 0.16, chisel: 0.09, door: 0.25, rockfall: 0.12, slay: 0.08, streak: 0.25, lump: 0.5, hammer: 0.09, chop: 0.1, pick: 0.1, clash: 0.05, bow: 0.06, bite: 0.07, gain: 0.15, thud: 0.08, impact: 0.05, death: 0.05, bolt: 0.08, spawn: 0.12, hit: 0.06 };
+// v0.8.7: the work sounds a busy hold repeats (pick, hammer, chisel, axe, saw) are spaced a little wider and each
+// strike varies a little in loudness (WORK_SFX), so ten miners read as a hold at work, not a machine gun
+const SFX_GAP = { warhorn: 2.5, drums: 1.6, bellows: 0.8, dig: 0.14, ore: 0.14, saw: 0.22, chisel: 0.14, door: 0.25, rockfall: 0.12, slay: 0.08, streak: 0.25, lump: 0.5, hammer: 0.14, chop: 0.15, pick: 0.15, clash: 0.05, bow: 0.06, bite: 0.07, gain: 0.15, thud: 0.08, impact: 0.05, death: 0.05, bolt: 0.08, spawn: 0.12, hit: 0.06 };
+const WORK_SFX = new Set(['dig', 'ore', 'saw', 'chisel', 'hammer', 'chop', 'pick']);
 const PRIORITY = { warhorn: 5, drums: 5, click: 3, ok: 3, error: 3, horn: 4, blood: 4, nova: 4, banner: 4, dawn: 4, defeat: 5, build: 3, place: 3, coin: 3, hearth: 4, trained: 3, slay: 3, streak: 3, lump: 3 };
 const LOOKAHEAD = 0.5;    // seconds of music scheduled ahead of the audio clock (F9: 0.5 s)
 const MUSIC_VOICES = 24;  // music notes sounding at once (F9); low-priority voices drop first near the cap
@@ -162,7 +165,7 @@ class AudioEngine {
     if (this.voiceEnds.length >= this.maxVoices + 4) return;
     this.last[name] = now;
     const out = c.createGain();
-    out.gain.value = opts.vol ?? 1;
+    out.gain.value = (opts.vol ?? 1) * (WORK_SFX.has(name) ? 0.78 + Math.random() * 0.22 : 1);
     let node = out;
     if (opts.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, opts.pan)); out.connect(p); node = p; }
     node.connect(this.sfxBus);

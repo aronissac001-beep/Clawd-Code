@@ -48,7 +48,7 @@ export function openMenu(ctx, api) {
     const S = ctx.s;
     if (S) el.append(heroCard({ ic: 'castle', title: S.name || t('menu.title'), sub: t('mx.menu.when', { day: dayOf(S.tick) + 1, season: SEASON_NAMES[seasonOf(S.tick)], year: yearOf(S.tick) + 1 }), chips: [pill(t('mx.menu.people', { n: S.col.filter((c) => c && !(c.hp && c.hp.dead)).length }), 'brass'), last ? pill(t('menu.savedAt', { time: clock(last) }), 'good') : pill(t('mx.menu.notSaved'), 'warn')] }));
     el.append(store, app);
-  }, { help: t('menu.title') });   // the "?" opens the Guide at saving (GUIDE.panels.Menu)
+  }, { help: t('menu.title'), detent: 'large' });   // v0.8.7: tall, so Settings, Guide, Help and Quit show without a scroll. The "?" opens the Guide at saving (GUIDE.panels.Menu)
 }
 
 /** Back up through A's backupColony (share sheet with the .ecsave file, else a download); called inside the tap. */
