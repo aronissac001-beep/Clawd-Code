@@ -232,13 +232,13 @@
  },
  "ms": 850327,
  "rebaselined": {
-  "commit": "f646c80",
+  "commit": "a7b318a",
   "dirty": true,
   "date": "2026-12-12",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.3 CAVERNS2: the Reach's dens fill once with gloom hounds and grey bats, puffballs and mirebloom are seeded once, and old vaults and barrows become lost ruins found on sight, so the hashes move",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.3 CAVERNS2: the Reach's dens fill once with gloom hounds and grey bats, puffballs and mirebloom are seeded once, and old vaults and barrows become lost ruins found on sight, so the hashes move; then v0.8.6 LIGHTS2, BRIDGES2 and TALK2: no light burns fuel (a fire burns fuel for its heat only), wall lights and bridges can be built, and colonists talk (thoughts with causes, opinions moved by each talk, most in a tavern or dining hall), so the hashes move",
   "hour": {
    "tick": 1732200,
-   "hash": "bed9592ef2a2f6ac",
+   "hash": "ffed19c7ab55c905",
    "moods": [
     {
      "id": 1,
@@ -382,11 +382,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "e7965578282cf3b2"
+   "hash": "bfd85b55f5b76323"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "c26d3bac2e2a59da"
+   "hash": "0ae9bb87a4c5fbe5"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

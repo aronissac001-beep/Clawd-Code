@@ -1,0 +1,110 @@
+{
+ "file": "v8-w6-lamps.ecsave",
+ "what": "A real v0.8.6 save with a wall torch and talk: colony bot v4, seed 3, a 128 x 128 x 20 hold at the end of game day 20 (LIGHTS2, BRIDGES2 and TALK2 on: its people have been talking), then a finished wall torch hung on the first rock or wall face beside the hold centre that takes one (ring order from the centre); captured the next tick.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=lamps --seed=3 --day=20 --out=tools/fixtures/v8-w6-lamps.ecsave --root=<worktree of a7b318a>",
+ "commit": "a7b318a",
+ "dirty": true,
+ "bytes": 62623,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 3,
+ "tick": 291601,
+ "hashAtSave": "00405bdd761e983b",
+ "at": {
+  "day": 20,
+  "lamp": {
+   "id": 149,
+   "x": 52,
+   "y": 58,
+   "z": 14,
+   "face": 2
+  },
+  "talkLines": 8,
+  "talkPairs": 5,
+  "hash": "00405bdd761e983b",
+  "tick": 291601
+ },
+ "colonists": [
+  "Isolde Dunmore",
+  "Cade Thorne",
+  "Juno Thorne",
+  "Liira Laarwen",
+  "Meeli Lummaar"
+ ],
+ "alive": 5,
+ "foes": 0,
+ "reavers": 0,
+ "items": 125,
+ "buildings": 150,
+ "raids": [],
+ "commands": 557,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 292201,
+   "hash": "740c7deabac92fec",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Dunmore",
+     "mood": 4176,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Cade Thorne",
+     "mood": 5300,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Juno Thorne",
+     "mood": 5200,
+     "dead": false
+    },
+    {
+     "id": 5,
+     "name": "Liira Laarwen",
+     "mood": 3524,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Meeli Lummaar",
+     "mood": 3567,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 306001,
+   "hash": "0ae2d6c2845067ec"
+  },
+  "day2": {
+   "tick": 320401,
+   "hash": "87369c7fd3f77d31"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 98453
+}

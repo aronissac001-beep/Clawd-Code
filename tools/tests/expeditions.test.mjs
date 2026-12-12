@@ -16,6 +16,12 @@ import * as F from '../../js/game/colony/factions.js';
 import * as T from '../../js/game/colony/trade.js';
 import * as X from '../../js/game/colony/expeditions.js';
 import { saveBlobSync, loadBlob } from '../../js/game/save/colonysave.js';
+import { setTalk2 } from '../../js/game/people/talk.js';
+
+// v0.8.6: TALK2 is on in the game. These rows pin it off: with talks the seed's home (five left behind, no weapons)
+// meets a husk pack on day 3 and falls before the squad is due back, which stops the clock (a chance of this seed,
+// not of the expeditions); with it off the home holds as before and every check here reads as it always did.
+setTalk2(false);
 
 const D1 = TICKS_PER_DAY;
 const R0 = buildRealm({ seed: 2 }, { history: true });

@@ -88,6 +88,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     smooth84: { title: 'Smoother big holds', how: 'Your hold now thinks on a second thread, so the map stays smooth at 3x even with a crowd of 200. Nothing in play changes. Settings > Storage shows where your hold runs.' },
     // ---- v0.8.5: its own one-card set after v0.8.4
     fixes85: { title: 'Fixes and balance', how: 'Newcomers no longer arrive inside a tower or a wall by the hold centre, where they could not walk out and went hungry. Haggling, trades, undo and a new field\'s crop now work as they should on the second thread.' },
+    // ---- v0.8 W6-SHIP: v0.8.6, its own three-card set after v0.8.5
+    lamps86: { title: 'Lights need no fuel', how: 'Torches, sconces and lanterns now shine for good once built, and no one is sent to refill them. New wall lights hang on a wall and take no floor: Build > Light, then tap a wall.' },
+    bridges86: { title: 'Bridges', how: 'Drag a bridge of wood, stone or iron across a river, a lake or a cavern pool: Build > Structure > Bridge. Everyone walks it, carts too, and the water runs on underneath.' },
+    talk86: { title: 'Talk and thoughts', how: 'Your people now chat, joke, argue, comfort and teach, most of all in the tavern and at table. Open someone and choose Thoughts to see why they feel as they do, or Relations for friends and rivals.' },
   }),
 });
 

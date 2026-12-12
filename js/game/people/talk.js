@@ -40,6 +40,8 @@ import { creedIdOf } from './creed.js';
 import { pairKey, relation, opinion, kindOf, addOpinion, relOffset, FRIEND_OP, setTalkHook } from './social.js';
 import { curToil } from '../work/jobs.js';
 import { TALK2 as TB, TALK_KINDS, TALK_KIND_IDS, TOPICS, SKILL_TOPIC, IDLE_TOPICS, GRIEF_THOUGHTS } from '../../data/talk.js';
+import { roomInfo } from '../world/rooms.js';   // v0.8 W6-SHIP: tavern and dining talk
+import { idx as tileIdx, W as GW, H as GH } from '../core/grid.js';
 
 let FORCE = null;
 /** Is TALK2 on (the flag, or a test or debug override)? */
@@ -138,15 +140,31 @@ const pickW = (w, h) => {
 };
 const topicOfSkill = (id) => TOPIC[SKILL_TOPIC[id] || 'work'];
 
+// ---- v0.8 W6-SHIP glue: tavern and dining talk ----
+// Two at rest in a Tavern room start talks more often (TB.venuePct), talk of drink there and of food in a Dining hall,
+// and a warm talk there counts a little more (TB.venueOp). The room is looked up only when a talk could start, so the
+// cost per tick is unchanged.
+/** 'tavern', 'dining' or null: the room role under the colonist, for a talk venue. */
+export function venueOf(s, c) {
+  const room = s.rt && s.rt.room;
+  if (!room) return null;
+  const x = Math.min(GW - 1, Math.max(0, Math.floor(c.x / 32))), y = Math.min(GH - 1, Math.max(0, Math.floor(c.y / 32)));
+  const id = room[tileIdx(x, y, c.z | 0)] | 0;
+  if (!id) return null;
+  const r = roomInfo(s, id);
+  return r && (r.role === 'tavern' || r.role === 'dining') ? r.role : null;
+}
+
 /**
  * One talk started by a with b (both free to talk). Returns { kind, d, topic, c } (c: the third colonist's id or -1).
  * Deterministic: hashes of the pair and the tick only.
  */
-export function talk(s, a, b, working = false) {
+export function talk(s, a, b, working = false, venue = null) {
   const lo = Math.min(a.id, b.id), hi = Math.max(a.id, b.id);
   const h1 = hash3(lo, hi, s.tick ^ 0x7a1c), h2 = hash3(a.id, b.id, s.tick ^ 0x51d3), h3 = hash3(hi, lo, s.tick ^ 0x0b1e);
   let kind = pickW(weights(s, a, b, working), h1);
   let topic = TOPIC[IDLE_TOPICS[h2 % IDLE_TOPICS.length]], third = null, skill = -1;
+  if (venue && (h2 & 4)) topic = venue === 'tavern' ? TOPIC.drink : TOPIC.food;   // W6-SHIP: talk of the room they sit in
   // the expensive checks only for the kind picked; a kind that does not hold falls back to a chat
   if (kind === K.flirt && (takenBy(s, a, b) || takenBy(s, b, a))) kind = K.chat;
   if (kind === K.teach) { skill = teachSkill(a, b); if (skill < 0) kind = K.chat; }
@@ -173,6 +191,7 @@ export function talk(s, a, b, working = false) {
     d += relOffset(a, b);
     const abr = (traitFlag(a, 'mood.abrasive') ? 1 : 0) + (traitFlag(b, 'mood.abrasive') ? 1 : 0);
     if (abr) d = (d >> 1) - 2 * abr;
+    if (venue && d > 0) d += TB.venueOp;   // W6-SHIP: a good evening in the tavern or at table
   }
   const op = addOpinion(s, a.id, b.id, d);
   // gossip: the listener's opinion of the third follows the starter's
@@ -246,7 +265,10 @@ export function talkTick(s) {
       pm = Math.floor((pm * drinkChatPct(s, a)) / 100);
       if (sa === 2) pm = Math.floor((pm * TB.workPct) / 100);
       if (traitFlag(a, 'mood.loner')) pm >>= 1;
-      if (hash3(a.id, b.id, s.tick) % 1000 < pm) { talk(s, a, b, sa === 2); talkStats.talks++; }
+      const roll = hash3(a.id, b.id, s.tick) % 1000;
+      // W6-SHIP: at rest, the room is looked up only when a talk could start (or could start in a tavern or dining hall)
+      const venue = sa === 1 && roll < Math.floor((pm * TB.venuePct) / 100) ? venueOf(s, a) : null;
+      if (roll < pm || venue) { talk(s, a, b, sa === 2, venue); talkStats.talks++; }
       break;   // one partner looked at per turn, as the old chat
     }
   }

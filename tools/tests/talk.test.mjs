@@ -48,8 +48,10 @@ test('data: kinds, thoughts and bubbles are registered', () => {
 });
 
 test('flag off: the old chat runs, no record, no causes, same hash as the flag forced off', () => {
+  // TALK2 is on since v0.8.6: the flag-off rows hold with the flag forced off (setTalk2(false) and the flags.js value off
+  // play identically: both read talk2On / causesOn)
   const a = hold(12), b = hold(12);
-  run(a, TICKS_PER_DAY / 2);
+  withTalk(false, () => run(a, TICKS_PER_DAY / 2));
   withTalk(false, () => run(b, TICKS_PER_DAY / 2));
   assert.equal(a.colony.talk, undefined);
   assert.ok(a.col.every((c) => c.thoughts.every((t) => t.length === 3)));

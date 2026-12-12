@@ -24,6 +24,7 @@ import { formationTile } from '../../js/game/threat/orders.js';
 import { traps, ballista, towers } from '../../js/game/defence/index.js';
 import { CONTENT } from '../../js/data/index.js';
 import { ART, KIT_PARTS, STAGE2_PARTS, artMeta, hasArtKey } from '../../js/engine/art/keys.js';
+import { LIGHT2_ART } from '../../js/engine/art/lights2.js';
 import { logicOf } from '../../js/game/threat/incidents.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
 
@@ -310,6 +311,8 @@ test('D: every Stage 2 structure, crop, animal and foe resolves to an art key dr
   const missing = [];
   for (const d of CONTENT.all('structure')) {
     if (!tiers.has(d.band || d.tier) || d.kind === 'zone' || d.stage === '3' || d.cat === 'prestige') continue;
+    // v0.8 LIT: a wall light's key is kind 'ext': drawn by its own module (js/engine/art/lights2.js LIGHT2_ART, registerArt)
+    if (artMeta(d.art) && artMeta(d.art).kind === 'ext') { if (!LIGHT2_ART.includes(d.art)) missing.push(d.id); continue; }
     const k = artMeta(d.art) && ['struct', 'floor'].includes(artMeta(d.art).kind) ? d.art : `struct.${d.id}`;
     if (!ART[k] || ART[k].placeholder) missing.push(d.id);
   }

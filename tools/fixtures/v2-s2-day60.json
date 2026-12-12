@@ -195,13 +195,13 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "e755db9",
+  "commit": "a7b318a",
   "dirty": true,
-  "date": "2026-12-11",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; then v0.8.0 MEDICINE2 and GEMS2: illness spreads by touch, water and food with incubation, fractures, and gem and metal veins with no deposit row now yield goods (rich pockets x3), so the hashes move; moods within the drift; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.2 MIL2 and NOBLES2: squads drill in barracks, keep and spend ammunition and follow defence plans, nobles raise demands after the first year and strange moods claim a bench and fetch their own materials, so the hashes move",
+  "date": "2026-12-12",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; then v0.8.0 MEDICINE2 and GEMS2: illness spreads by touch, water and food with incubation, fractures, and gem and metal veins with no deposit row now yield goods (rich pockets x3), so the hashes move; moods within the drift; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.2 MIL2 and NOBLES2: squads drill in barracks, keep and spend ammunition and follow defence plans, nobles raise demands after the first year and strange moods claim a bench and fetch their own materials, so the hashes move; then v0.8.6 LIGHTS2, BRIDGES2 and TALK2: no light burns fuel (a fire burns fuel for its heat only), wall lights and bridges can be built, and colonists talk (thoughts with causes, opinions moved by each talk, most in a tavern or dining hall), so the hashes move",
   "hour": {
    "tick": 868200,
-   "hash": "388ff712f06fda00",
+   "hash": "5e70ab8c2bcedf66",
    "moods": [
     {
      "id": 1,
@@ -327,7 +327,7 @@
   },
   "day": {
    "tick": 882000,
-   "hash": "4c3bbd7e12416e44"
+   "hash": "25ddf8e80727f1da"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

@@ -45,7 +45,7 @@ export const DATA = {
     { id: 'emberpit', name: 'Ember pit', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { block: 10, tallow: 5 }, work: 60, hp: 80, band: 'village', tech: 'mechanisms',
       flags: ['trap', 'linkable'], light: { lvl: 2, r: 2, fuel: { k: 'tallow', perDay: 1 } }, art: 'flame', stage: '2', text: 'Flares for 10 seconds under a hostile; refuelled with tallow.' },
     { id: 'lantern', name: 'Lantern post', cat: 'defence', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 4, glass: 4 }, work: 40, hp: 120, band: 'village', tech: 'lanterns',
-      light: { lvl: 2, r: 5, fuel: { k: 'candle', perDay: 1 } }, flags: ['light'], art: 'brazier', stage: '2', text: 'A glass lantern: light 2 within 5 tiles on one candle every two days.' },
+      light: { lvl: 2, r: 5, fuel: { k: 'candle', perDay: 1 } }, flags: ['light'], art: 'brazier', stage: '2', text: 'A glass lantern: light 2 within 5 tiles; it needs no fuel.' },
     { id: 'wardstone', name: 'Ward stone', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { block: 40, cutgem: 1 }, work: 240, hp: 800, band: 'village', tech: 'lanterns',
       mods: [{ key: 'threat.phase', op: 'flag', value: false, when: 'near' }], art: 'beacon', stage: '2', text: 'Shades cannot phase through rock within 6 tiles; blight falls back within 9.' },
     { id: 'beacon', name: 'Signal beacon', cat: 'defence', tags: ['defence'], kind: 'construct', size: [2, 2], cost: { wood: 60, block: 40 }, work: 240, hp: 500, band: 'village', tech: 'lanterns', needs: ['openSky'],
@@ -57,7 +57,7 @@ export const DATA = {
     // ---- C8.1 (EMBERCROWN-CITY.md 8.2 Lenses, append only; gated on POWER, dark until C8.8) ----
     { id: 'lenslantern', name: 'Lens lantern', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 6, glass: 2, lens: 1 }, work: 60, hp: 150, band: 'crownhold', tech: 'lenses',
       gate: 'POWER', light: { lvl: 2, r: 9, fuel: { k: 'candle', perDay: 1 } }, flags: ['light'], art: 'brazier', stage: '2',
-      text: 'A lantern with a lens before the flame: light 2 within 9 tiles on the same candle.' },
+      text: 'A lantern with a lens before the flame: light 2 within 9 tiles, and no fuel.' },
     // ---- C9.1 (EMBERCROWN-CITY.md 8.2 Siege engines, Field fortification; append only, gated on GEARWORK, dark until C9.7).
     // H's defence (C9.4) reads the SIEGE table below; icons stand in as art until D registers struct.<id> (C9.5). ----
     { id: 'stonethrower', name: 'Stonethrower', cat: 'defence', tags: ['defence'], kind: 'construct', size: [3, 3], cost: { wood: 120, 'ingot:iron': 20, gears: 2 }, work: 600, hp: 900, band: 'crownhold',

@@ -58,9 +58,9 @@ const done = (s, def, x, y, rot = 0, init = {}) => {
 };
 const light = (s) => lightRebuild(s);
 
-test('LIT data: four wall lights, validated, no fuel, mount wall; the flag is off until the ship step', () => {
+test('LIT data: four wall lights, validated, no fuel, mount wall; the flag is on since v0.8.6', () => {
   assert.deepEqual(validate(CONTENT, ENTRIES).errors || [], []);
-  assert.equal(FLAG, false, 'off until the ship step');
+  assert.equal(FLAG, true, 'on since v0.8.6 (W6 ship)');
   for (const id of WALLS) {
     const d = CONTENT.get('structure', id);
     assert.ok(d, id);

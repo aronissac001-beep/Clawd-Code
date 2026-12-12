@@ -40,7 +40,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=
 const has = (f) => process.argv.includes(f);
 // W0-W7 (EMBERCROWN-WORLD.md 12.1, G31) come after Z3
 // C1-C10 (EMBERCROWN-CITY.md 12.1, H33; step C1.1) come after W7; T (docs/TAVERN.md 7, the tavern; T.6) after C2
-const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', '3'];
+const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', /* ---- v0.8.6 W6-SHIP (lamps, bridges and talk) ---- */ 'v086', '3'];
 const stage = arg('stage', '2.9');    // the current stage (14.8; EMBERCROWN-FORTRESS.md 8.2); pass --stage=2, 1b, 1a or 0 for the earlier sets
 if (!STAGES.includes(stage)) { console.error(`gate: unknown stage ${stage} (${STAGES.join(', ')})`); process.exit(2); }
 const atLeast = (s) => STAGES.indexOf(stage) >= STAGES.indexOf(s);
@@ -345,6 +345,12 @@ const CHECKS = [
   // and the worker determinism scene in the Determinism (browser) row.
   { name: 'WORKER on (v0.8.4)', starts: 'v084', fn: () => flagRow('WORKER', 'the sim runs in a module worker; the main thread draws from its mirror', 'WRK flips it') },
   { name: 'Worker (determinism, save, fallback, 200 people)', starts: 'v084', file: 'tools/worker-check.mjs', args: [`--browser=${browser}`], browser: true, timeout: 1800000 },
+  // ---- v0.8.6 W6-SHIP (wall lights and no light fuel, bridges over water, talk and thoughts) ----
+  // The three W6 flags are on; their unit tests (lights2, bridges2, talk, ship086) run in Unit tests. Re-baseline:
+  // tools/out/baseline-v086.json (the legacy row from v086: the legacy seeds now talk, and lights burn no fuel).
+  { name: 'LIGHTS2 on (v0.8.6)', starts: 'v086', fn: () => flagRow('LIGHTS2', 'no light needs fuel; wall-mounted lights', 'W6-SHIP flips it') },
+  { name: 'BRIDGES2 on (v0.8.6)', starts: 'v086', fn: () => flagRow('BRIDGES2', 'bridges of wood, stone or iron over water', 'W6-SHIP flips it') },
+  { name: 'TALK2 on (v0.8.6)', starts: 'v086', fn: () => flagRow('TALK2', 'colonists talk; Thoughts and Relations tabs', 'W6-SHIP flips it') },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120

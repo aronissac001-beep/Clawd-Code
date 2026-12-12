@@ -23,6 +23,7 @@ import { generateWorld } from '../lib/mapgen1.js';
 import { saveBlob, loadBlob } from '../../js/game/save/colonysave.js';
 import { BUS } from '../../js/game/core/bus.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
+import { setLights2 } from '../../js/game/world/fuel.js';   // v0.8.6: LIGHTS2 is on; these rows pin the fuelled-light rules with it off
 
 const KEYS = ['occ', 'walkCost', 'support', 'depth', 'region', 'regionH', 'light', 'lit', 'room', 'rooms', 'roomTemp', 'heat'];
 const NIGHT = 23 * TICKS_PER_HOUR;          // day 0, 23:00 (Thaw night)
@@ -72,7 +73,10 @@ test('a brazier lights its tunnel and not the next one (1-tile rock wall, at nig
   assert.deepEqual(verifyCaches(t, KEYS), []);
 });
 
-test('the brazier tunnel goes dark when its fuel runs out and lights again when refuelled', () => {
+// v0.8.6 (W6-SHIP): with LIGHTS2 on a light shines without fuel (lights2.test.mjs covers a cold brazier that still
+// shines); these two rows keep the fuelled-light rules covered with the flag forced off
+const lights2Off = (fn) => () => { setLights2(false); try { return fn(); } finally { setLights2(null); } };
+test('the brazier tunnel goes dark when its fuel runs out and lights again when refuelled', lights2Off(() => {
   const s = tunnels([10, 12]);
   const b = place(s, 'brazier', 16, 10); finish(s, b);
   assert.equal(fuelTicks(s, b), FUEL.builtDays * TICKS_PER_DAY, 'built with one day of fuel');
@@ -96,9 +100,9 @@ test('the brazier tunnel goes dark when its fuel runs out and lights again when 
   assert.ok(lightAt(s, idx(17, 10)) >= 2, 'lit again');
   assert.equal(refuelTargets(s).length, 0);
   assert.deepEqual(verifyCaches(s, KEYS), []);
-});
+}));
 
-test('a Great fire burns 8 wood a day; a cold fire gives no light; rules off (1a) every light shines (v0.6.2: no Hearth)', () => {
+test('a Great fire burns 8 wood a day; a cold fire gives no light; rules off (1a) every light shines (v0.6.2: no Hearth)', lights2Off(() => {
   fresh(true);
   const s = createColony(7, { w: 64 });
   generateWorld(s);
@@ -131,7 +135,7 @@ test('a Great fire burns 8 wood a day; a cold fire gives no light; rules off (1a
   assert.ok(lightAt(s, c) >= 2);
   const f1 = hb.fuel; step(s, 600); assert.equal(hb.fuel, f1);
   setFuelRules(true);
-});
+}));
 
 test('fuel and light survive a save mid-burn and continue identically', async () => {
   const s = tunnels([10, 12]);

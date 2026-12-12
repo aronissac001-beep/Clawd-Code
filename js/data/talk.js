@@ -23,6 +23,9 @@ export const TALK2 = Object.freeze({
   gossipOp: 30,         // a third colonist talked about is felt at least this strongly
   gossipShift: 3,       // ... and the listener's opinion of them moves this far
   bubbleTicks: 150,     // how long a speech bubble shows (about two and a half seconds at normal speed)
+  // ---- v0.8 W6-SHIP glue: the tavern and the dining hall are where people talk ----
+  venuePct: 160,        // two at rest in a Tavern or Dining hall room start a talk this percent as often
+  venueOp: 1,           // ... and a warm talk there adds this much more to the pair's opinion
 });
 
 /**

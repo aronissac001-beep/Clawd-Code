@@ -227,7 +227,8 @@ export const WORKER = true;
 // js/game/work/bridges.js, js/game/tools/bridgetool.js). Off until the ship step: the bridge tool is never offered, the
 // bridge commands refuse and no record is made, so every hold plays and hashes as before. Tests and the debug URL
 // ?bridges2=1 (js/game/tools/bridgetool.js) turn it on with work/bridges.js setBridges2.
-export const BRIDGES2 = false;
+// On since v0.8.6 (W6-SHIP): the legacy hashes re-baselined to baseline-v086.
+export const BRIDGES2 = true;
 
 // ---- v0.8 LIT (wall-mounted lights; no light needs fuel) ----
 // LIGHTS2: every light source shines with no fuel and makes no refuel job (torches, sconces, lanterns, candle racks,
@@ -238,7 +239,8 @@ export const BRIDGES2 = false;
 // materials when their wall goes (js/game/tools/wallmount.js, js/game/colony/verbs/lightnet.js). Off until the ship step:
 // fuel and light run as before and the wall lights are not in the build menu, so every hold plays and hashes as before.
 // Tests and the debug URL ?lights2=1 (js/game/tools/wallmount.js) turn it on with world/fuel.js setLights2.
-export const LIGHTS2 = false;
+// On since v0.8.6 (W6-SHIP): the legacy hashes re-baselined to baseline-v086.
+export const LIGHTS2 = true;
 
 // ---- v0.8 SOC (talk and thoughts) ----
 // TALK2: colonists near each other at rest, at joy, eating, drinking or working side by side start short talks picked by
@@ -248,4 +250,5 @@ export const LIGHTS2 = false;
 // the talkers (js/game/people/talk.js, js/data/talk.js, js/ui/thoughtsui.js, js/engine/render/bubbles.js). Off until the
 // ship step: the old hourly chat runs, no record is made and no thought carries a cause, so every hold plays and hashes
 // as before. Tests and the debug URL ?talk2=1 (js/ui/thoughtsui.js) turn it on with people/talk.js setTalk2.
-export const TALK2 = false;
+// On since v0.8.6 (W6-SHIP): the legacy hashes re-baselined to baseline-v086.
+export const TALK2 = true;

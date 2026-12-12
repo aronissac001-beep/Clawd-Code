@@ -32,6 +32,7 @@
 // v0.8.4 adds a one-card set 'v084' after that: smoother big holds (the sim on a second thread).
 // v0.8.5 adds a one-card set 'v085' after that: fixes and balance (newcomers never arrive walled in, trade and haggle
 // answers in the worker).
+// v0.8.6 adds a three-card set 'v086' after that: lights need no fuel (and wall lights), bridges, talk and thoughts.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
@@ -257,6 +258,10 @@ export const DECK = Object.freeze([
   { id: 'smooth84', set: 'v084', when: () => true },
   // ---- v0.8.5: fixes and balance (its own set after v0.8.4; a new hold starts with it seen)
   { id: 'fixes85', set: 'v085', when: () => true },
+  // ---- v0.8 W6-SHIP: v0.8.6, lamps, bridges and talk (its own set after v0.8.5; a new hold starts with it seen)
+  { id: 'lamps86', set: 'v086', when: () => true },
+  { id: 'bridges86', set: 'v086', when: () => true },
+  { id: 'talk86', set: 'v086', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

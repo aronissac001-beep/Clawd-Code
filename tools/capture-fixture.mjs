@@ -104,6 +104,11 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
   // v0.8 W4-SHIP: --at=ruin (bot v4): a lost ruin (CAVERNS2) sighted at the end of day --day, captured the tick it is found
   const cav = at === 'ruin' ? { ru: await mod('js/game/world/ruins.js') } : null;
   let ruin = null;
+  // v0.8 W6-SHIP: --at=lamps (bot v4): at the end of day --day a finished wall torch is hung on the first rock or wall face
+  // beside the hold centre that takes one (LIGHTS2; ring order from the centre, then the wallmount tool's face order), in a
+  // hold whose people have been talking (TALK2: s.colony.talk); captured the next tick, its light laid
+  const lit = at === 'lamps' ? { wm: await mod('js/game/tools/wallmount.js'), apply: await mod('js/game/core/apply.js'), centre: await mod('js/game/colony/centre.js'), light: await mod('js/game/world/light.js') } : null;
+  let lamp = null;
   const fluids = v4 ? await mod('js/game/world/fluids.js') : null;
   const runBot = v4 ? (await mod('tools/lib/bot4.mjs')).runBot4 : runBot2;
   const breachDay = arg('breach-day', null) === null ? null : +arg('breach-day', '0');
@@ -195,6 +200,27 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
       const L = R.lootOf(s, ruin);
       return { day, key: ruin.key, kind: ruin.kind, band: ruin.band, name: ruin.name, goods: L.goods, book: L.book, art: L.art, guard: L.guard, found: R.ruinsRec(s).found.map((f) => f.slice()) };
     }
+    if (at === 'lamps') {
+      if (lamp === null) {
+        if (d < day) return null;
+        const h = lit.centre.centrePlaza(s), z = h.z | 0;
+        for (let r = 1; r < 40 && !lamp; r++) for (let dy = -r; dy <= r && !lamp; dy++) for (let dx = -r; dx <= r && !lamp; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          for (const face of [2, 1, 3, 0]) {
+            if (lit.wm.checkMount(s, 'wall_torch', h.x + dx, h.y + dy, z, face)) continue;
+            const b = lit.apply.atLevelOf(z, () => lit.apply.addBuilding(s, 'wall_torch', h.x + dx, h.y + dy, face, null, { st: 'done', z }));
+            s.rt.dirty.light = true;
+            lamp = { id: b.id, x: b.x, y: b.y, z, face };
+            break;
+          }
+        }
+        if (!lamp) throw new Error('--at=lamps: no wall face near the hold centre takes a wall torch');
+        return null;
+      }
+      const t = s.colony.talk;
+      if (!t || !t.log.length) return null;
+      return { day, lamp, talkLines: t.log.length, talkPairs: t.said.length };
+    }
     // ---- v0.8 W2-SHIP: --at=trade (bot v4): at the end of day --day a finished trade depot is placed south of the hold
     // centre (the first free spot with an unloading spot, as tools/tests/trade2.test.mjs places one) and an ironmonger
     // caravan arrives (TRADE2 on): the capture is the first tick its goods lie unloaded by the depot
@@ -252,6 +278,7 @@ const WHAT = {
   ruin: (o) => `A real v0.8.3 save with a lost ruin just found: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then the first unfound cavern ruin (a ruin_* row in dormant-row order) marked explored in the fog as a sighting would; captured the tick the ruins system found it, its letter sent and its loot laid (CAVERNS2 on).`,   // v0.8 W4-SHIP
   mood: (o) => `A real v0.8.2 save with a strange mood mid-gather: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then the first colonist with a workshop of their craft seized by an Inspired mood (NOBLES2 on: it claims the bench) and its materials laid by the hold centre; captured the first tick some but not all were fetched (MIL2 and NOBLES2 on).`,   // v0.8 W3-SHIP
   trade: (o) => `A real v0.8.1 save with a caravan at the trade depot: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then a finished trade depot placed south of the hold centre and an ironmonger caravan called; captured the tick it unloaded its goods by the depot (TRADE2 and FARM2 on).`,   // v0.8 W2-SHIP
+  lamps: (o) => `A real v0.8.6 save with a wall torch and talk: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (LIGHTS2, BRIDGES2 and TALK2 on: its people have been talking), then a finished wall torch hung on the first rock or wall face beside the hold centre that takes one (ring order from the centre); captured the next tick.`,
   pending: (o) => `A real Stage 2 save with an untaken perk choice: colony bot v2, seed ${o.seed}, difficulty ${o.difficulty || 'default'}, at the first tick a colonist reached a key-skill perk level (bot v2 never answers perk letters).`,
 };
 
@@ -276,7 +303,7 @@ async function main() {
     breachDay: arg('breach-day', null) === null ? null : +arg('breach-day', '0'), bot: arg('bot', 'v2'), fluidMin: +arg('fluid', '8'), forTicks: +arg('for', '30'),
   };
   if (!['v2', 'v4'].includes(o.bot)) { console.error(`capture-fixture: unknown --bot=${o.bot} (v2, v4)`); process.exit(2); }
-  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
+  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
   const days2 = o.bot === 'v4' || has('--days2');
   const t0 = Date.now();
   const { bytes, info, facts } = await capture(o);
