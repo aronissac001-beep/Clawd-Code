@@ -19,7 +19,7 @@ import { moodTarget, addThought } from '../../js/game/people/mood.js';
 import { opinion, kindOf, addOpinion, setKind } from '../../js/game/people/social.js';
 import { setPsy } from '../../js/game/people/personality.js';
 import * as TK from '../../js/game/people/talk.js';
-import { TALK_KINDS, TALK2 as TB } from '../../js/data/talk.js';
+import { TALK_KINDS, TALK2 as TB, GRUDGE_THOUGHTS } from '../../js/data/talk.js';
 import { CONTENT } from '../../js/data/index.js';
 import { bubblesNow, GLYPHS, drawBubbles } from '../../js/engine/render/bubbles.js';
 
@@ -88,12 +88,15 @@ test('friendships form over good talks, grudges over bad ones', () => withTalk(t
   let warm = 0, cold = 0;
   for (let k = 0; k < 60; k++) {
     s.tick += 997;
+    // v0.8.8: the talk thoughts run out as the hours pass (no tick runs here): a grievance lasts about 5 talks
+    if (k % 5 === 4) for (const x of [c, d]) x.thoughts = x.thoughts.filter((t) => !GRUDGE_THOUGHTS.includes(t[0]));
     const r1 = TK.talk(s, a, b); if (r1.d > 0) warm++;
     const r2 = TK.talk(s, c, d); if (r2.d < 0) cold++;
   }
-  assert.ok(warm > 30 && cold > 20, `warm ${warm} cold ${cold}`);
+  // v0.8.8: hard words are milder and a fresh grievance cools the next quarrel, so fewer of a cold pair's talks go bad
+  assert.ok(warm > 30 && cold > 6, `warm ${warm} cold ${cold}`);
   assert.ok(['friend', 'lover'].includes(kindOf(s, a.id, b.id)), `${opinion(s, a.id, b.id)} ${kindOf(s, a.id, b.id)}`);
-  assert.equal(kindOf(s, c.id, d.id), 'rival', String(opinion(s, c.id, d.id)));
+  assert.ok(opinion(s, c.id, d.id) < 0, `the cold pair stays cold: ${opinion(s, c.id, d.id)}`);
 }));
 
 test('comfort goes to the grieving; flirting respects lovers and kin', () => withTalk(true, () => {

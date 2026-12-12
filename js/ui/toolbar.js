@@ -230,8 +230,9 @@ export function createTool(spec, ctx) {
       const cmd = carveCommand(opts(p.rect));
       return sendOk(cmd, (r) => {
         if (cmd.levels > 1) t.lv.last = { rect0: p.rect, rect: cmd.rect, kind: 'mine', levels: cmd.levels, dir: cmd.dir };
-        const inv = [{ t: 'cancelRect', rect: cmd.rect, kinds: ['mine', 'smooth'] }];
-        if (cmd.smooth) inv.push({ t: 'cancelRect', rect: { x0: Math.max(0, cmd.rect.x0 - 1), y0: Math.max(0, cmd.rect.y0 - 1), x1: Math.min(W - 1, cmd.rect.x1 + 1), y1: Math.min(s.h - 1, cmd.rect.y1 + 1) }, kinds: ['smooth'] });
+        const lv = cmd.levels > 1 ? { levels: cmd.levels, dir: cmd.dir } : {};   // v0.8.8: undo every level of the stack
+        const inv = [{ t: 'cancelRect', rect: cmd.rect, kinds: ['mine', 'smooth'], ...lv }];
+        if (cmd.smooth) inv.push({ t: 'cancelRect', rect: { x0: Math.max(0, cmd.rect.x0 - 1), y0: Math.max(0, cmd.rect.y0 - 1), x1: Math.min(W - 1, cmd.rect.x1 + 1), y1: Math.min(s.h - 1, cmd.rect.y1 + 1), z: cmd.rect.z }, kinds: ['smooth'], ...lv });
         if (r.built && r.built.length) inv.push({ t: 'deconstruct', ids: r.built.slice() });
         return inv;
       });

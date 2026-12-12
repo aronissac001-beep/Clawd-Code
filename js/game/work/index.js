@@ -52,7 +52,7 @@ import { batchSystem } from './bills.js';
 import { installOutfits } from './outfit.js';
 import { upgradeCmd } from './construct.js';
 import { registerApplier, DESIG_NAMES } from '../core/commands.js';
-import { SLICE_APPLIERS } from '../core/apply.js';
+import { SLICE_APPLIERS, levelsOfCmd } from '../core/apply.js';
 import { worldStage2 } from '../world/worldrec.js';
 // ---- v0.8 TRD (trade depot and haggling) ----
 import { installTradeDepot } from './tradedepot.js';
@@ -111,7 +111,8 @@ const VERT_KINDS_LIVE = () => DESIG_NAMES.some((k) => k in VD_NAMES);
 function designateWithLevels(s, c) { return c.kind in VD_NAMES ? designateVertical(s, c) : SLICE_APPLIERS.designate(s, c); }
 function cancelWithLevels(s, c) {
   const vk = c.kinds.filter((k) => k in VD_NAMES), rest = c.kinds.filter((k) => !(k in VD_NAMES));
-  let n = vk.length ? cancelVertical(s, c.rect, vk) : 0;
+  let n = 0;
+  if (vk.length) for (const z of levelsOfCmd(c)) n += cancelVertical(s, { ...c.rect, z }, vk);   // v0.8.8: every level of a Levels count
   if (rest.length) { const r = SLICE_APPLIERS.cancelRect(s, { ...c, kinds: rest }); if (r && r.ok) n += r.n | 0; else if (!n) return r; }
   return n ? { ok: true, n } : { ok: false, reason: 'nothing to cancel there' };
 }

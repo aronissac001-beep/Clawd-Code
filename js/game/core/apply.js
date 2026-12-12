@@ -16,7 +16,7 @@
 // Results: { ok: true, ...detail } or { ok: false, reason } (a player-readable toast).
 
 import {
-  W, H, N, idx as gidx, tx, ty, inB, TER, TER_MINEABLE, TER_BUILDABLE, TER_PASSABLE, TER_WATER, TER_FERTILE, DESIG, DESIG_KINDS, ZONE_MAX, getBit, PLANE, tz,
+  W, H, N, idx as gidx, tx, ty, inB, TER, TER_MINEABLE, TER_BUILDABLE, TER_PASSABLE, TER_WATER, TER_FERTILE, DESIG, DESIG_KINDS, ZONE_MAX, getBit, PLANE, tz, D,
 } from './grid.js';
 import { newBuilding, newZone, newBill, WORK_IDS } from './schema.js';
 import { BUS, first as firstHook } from './bus.js';
@@ -767,7 +767,36 @@ function prioritise(s, c) {
 // the appliers that act on a level run with AZ set to the command's level (owners who wrap them, as E's
 // designateWithLevels does, get the levelled version)
 const LEVELLED = new Set(['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 'copyRoom', 'paste', 'deconstruct', 'zone', 'forbid']);
-const levelled = (o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, LEVELLED.has(k) ? (s, c) => atLevel(levelOfCmd(c), () => f(s, c)) : f]));
+/**
+ * v0.8.8: the levels a command with a Levels count reaches, its own level first: `levels` (1-10, default 1) from
+ * the rect's level, down or (dir 'up') up, clipped to the map. Before v0.8.8 the slice appliers read only the
+ * rect's level, so Mine (and Chop, Risky, Carve, Cancel) with Levels 3 marked the level in view alone.
+ */
+export function levelsOfCmd(c) {
+  const z = levelOfCmd(c), n = Math.max(1, c.levels | 0), out = [];
+  for (let k = 0; k < n; k++) { const zz = c.dir === 'up' ? z + k : z - k; if (zz < 0 || zz >= D) break; out.push(zz); }
+  return out.length ? out : [z];
+}
+/** The appliers that honour a Levels count, and how one level's results merge into the whole stack's. */
+const MULTI = {
+  designate: (a, b) => ({ ok: true, n: (a.n | 0) + (b.n | 0) }),
+  cancelRect: (a, b) => ({ ok: true, n: (a.n | 0) + (b.n | 0) }),
+  carve: (a, b) => ({ ...b, ok: true, mined: (a.mined | 0) + (b.mined | 0), pillars: [...a.pillars, ...b.pillars], natural: [...a.natural, ...b.natural], built: [...a.built, ...b.built], planIds: [...(a.planIds || [a.planId]), b.planId] }),
+};
+/** Apply f once per level of c (each at its level, with rect.z set); ok when any level took it. */
+function overLevels(name, f, s, c) {
+  const zs = levelsOfCmd(c);
+  if (zs.length === 1) return atLevel(zs[0], () => f(s, c));
+  let acc = null, firstFail = null;
+  for (const z of zs) {
+    const cz = c.rect ? { ...c, rect: { ...c.rect, z }, levels: undefined, dir: undefined } : c;
+    const r = atLevel(z, () => f(s, cz));
+    if (r && r.ok) acc = acc ? MULTI[name](acc, r) : r;
+    else if (!firstFail) firstFail = r;
+  }
+  return acc || firstFail;
+}
+const levelled = (o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, !LEVELLED.has(k) ? f : k in MULTI ? (s, c) => overLevels(k, f, s, c) : (s, c) => atLevel(levelOfCmd(c), () => f(s, c))]));
 export const SLICE_APPLIERS = Object.freeze(levelled({
   designate, cancelRect, place, placeLine, stamp, carve, copyRoom, paste, deconstruct,
   zone, zoneCfg, bill, prio, sched, forbid, prioritise, assign,

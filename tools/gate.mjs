@@ -542,12 +542,21 @@ async function legacySeed(seed, days) {
   const pb = POLITY_OPEN() ? await (await import('./colonybot.mjs')).makePolityBot() : null;
   const CB5 = CITYTYPE_OPEN() ? await import('./colonybot.mjs') : null;
   const cb = CB5 ? await CB5.makeCityBot({ target: CB5.CITY_PLAN[seed] || null }) : null;
-  const onTick = tb || pb || cb ? (s) => { if (tb) tb.onTick(s); if (pb) pb.onTick(s); if (cb) cb.onTick(s); } : null;
+  // v0.8.8: --talk=0 plays the seed with TALK2 forced off (the talk on / off comparison); the breaks by kind are counted
+  if (arg('talk', null) === '0') (await import('../js/game/people/talk.js')).setTalk2(false);
+  const breaks = {}, brk = new Map();
+  let talks = 0;
+  const TKS = (await import('../js/game/people/talk.js')).talkStats;
+  const countBreaks = (s) => {
+    talks += TKS.talks | 0; TKS.talks = 0;
+    for (const c of s.col) if (c.breakState && brk.get(c.id) !== c.breakState) { brk.set(c.id, c.breakState); breaks[c.breakState.id] = (breaks[c.breakState.id] || 0) + 1; }
+  };
+  const onTick = (s) => { countBreaks(s); if (tb) tb.onTick(s); if (pb) pb.onTick(s); if (cb) cb.onTick(s); };
   const r = await runBot4({ seed, days, onTick, onDay: (s, d) => { if (tavDay === null && s.colony.tav) tavDay = d; if (marks.has(d)) hashes[d] = stateHash(s); } });
   const m = r.metrics, ser = (m.series || []).filter((x) => x.tickP95 !== undefined), f = (r.z2 && r.z2.report && r.z2.report.first) || {};
   const err = m.checks.filter((c) => !c.ok && !c.info && !c.na && /exception|state valid/.test(c.name)).map((c) => `${c.name}: ${c.detail}`);
   return {
-    seed, days, hash: r.hash, hashes, tavDay, ms: r.ms, errors: err,
+    seed, days, hash: r.hash, hashes, tavDay, ms: r.ms, errors: err, breaks, talks,
     alive: m.colonists.alive, total: m.colonists.total, peak: m.colonists.peak, fallen: r.s.colony.fallen === true, deathCauses: m.deathCauses,
     hamletDay: m.hamletDay ?? null, villageDay: m.villageDay ?? null, thaneDay: f.thane ?? null, lordDay: f.lord ?? null,
     idleWork: m.idle ? m.idle.work : null, idle10: m.idle10 ?? null,
