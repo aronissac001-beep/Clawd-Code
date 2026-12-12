@@ -124,8 +124,17 @@ export const footprint = (s, b) => footprintOf(s, b);
 // ---- Per-tile computations ------------------------------------------------------------------------
 const bldAt = (s, occ, i) => { const id = occ[i]; return id >= 0 ? s.bld[id] || null : null; };
 
+// ---- v0.8 BRG (bridges over water): a finished bridge deck (js/data/bridges2.js rows, js/game/work/bridges.js) is walked at
+// DECK_WALK10 by everyone whatever lies under it (deep water, a pool); keyed by structure id, so a hold without a bridge
+// deck walks exactly as before. Water is not touched: fluids.js sees no wall, door or floor there.
+export const DECK_DEFS = Object.freeze(new Set(['bridge_wood', 'bridge_stone', 'bridge_metal']));
+export const DECK_WALK10 = 10;
+/** The finished bridge deck on tile i (from `occ`), or null. */
+export const deckAt = (s, i, occ = s.rt.occ) => { const id = occ[i]; const b = id >= 0 ? s.bld[id] : null; return b && b.st === 'done' && DECK_DEFS.has(b.def) ? b : null; };
+
 /** walkCost of tile i from terrain and the building in `occ` (rt.occ or a rebuilt one). */
 export function walkOf(s, i, occ = s.rt.occ) {
+  if (occ[i] >= 0 && deckAt(s, i, occ)) return DECK_WALK10;   // v0.8 BRG
   let t = TER_WALK10[s.L.terrain[i]];
   if (t === 0) return 0;
   const fl = s.L.fluid;

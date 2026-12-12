@@ -33,6 +33,7 @@
 // v0.8.5 adds a one-card set 'v085' after that: fixes and balance (newcomers never arrive walled in, trade and haggle
 // answers in the worker).
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
+import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
 import { openHelp } from './help.js';
@@ -162,7 +163,7 @@ export const HINTS = Object.freeze([
     go: { fn: (ctx, s) => {
       // v0.6.2 (no Hearth): the finished fire lowest on fuel; with none, the place tool for a Great fire (or a campfire)
       let b = null;
-      for (const x of s.bld) { const xd = x && x.st === 'done' ? def('structure', x.def) : null; if (xd && xd.light && xd.light.fuel && (!b || (x.fuel | 0) < (b.fuel | 0))) b = x; }
+      for (const x of s.bld) { const xd = x && x.st === 'done' ? def('structure', x.def) : null; if (xd && xd.light && fuelSpec(x) && (!b || (x.fuel | 0) < (b.fuel | 0))) b = x; }
       if (b) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
       else ctx.startTool({ kind: 'place', def: hasDef('structure', 'hearth') ? 'hearth' : 'campfire' });
     } } },

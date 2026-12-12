@@ -232,8 +232,19 @@ export function constructJob(s, col, b) {
   if (st.i < 0) return null;
   return { job: makeJob('construct', keyBld(b.id), [T.goto(st.i), { t: 'construct', b: b.id, sk: 'construction' }]), claims: [[keyBld(b.id), 0]] };
 }
+// ---- v0.8 BRG (bridges over water): work/bridges.js plugs in the deck rules (builders lay a bridge from its banks
+// outward; one job takes a whole bridge down from a bank). Unset, every building builds and comes down as before.
+let buildGateFn = null, deconHookFn = null;
+/** fn(s, b) -> false when the Build giver must not offer b now (work/bridges.js buildGate). */
+export function setBuildGate(fn) { buildGateFn = typeof fn === 'function' ? fn : null; }
+/** fn(s, col, b) -> a job plan, null (no job now) or undefined (the plain deconstruct job) (work/bridges.js deconHook). */
+export function setDeconHook(fn) { deconHookFn = typeof fn === 'function' ? fn : null; }
+/** May the Build giver offer b now? */
+export const buildGateOk = (s, b) => !buildGateFn || buildGateFn(s, b) !== false;
+
 /** A deconstruct job for a finished building marked dcon. */
 export function deconstructJob(s, col, b) {
+  if (deconHookFn) { const r = deconHookFn(s, col, b); if (r !== undefined) return r; }   // v0.8 BRG
   const st = standSpot(s, col, footprint(s, b));
   if (st.i < 0) return null;
   const n = Math.max(1, Math.floor(buildWork(b) / 200));   // half the build work, in ticks

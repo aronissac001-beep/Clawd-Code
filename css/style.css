@@ -1682,3 +1682,12 @@ body.land .ec-sheet:has(.ec-gd-split) { width: calc(100vw - 112px - var(--sa-l))
 .ec-snd-range::-moz-range-track { height: 8px; border-radius: 4px; background: var(--well); }
 .ec-snd-range::-moz-range-thumb { width: 40px; height: 40px; border-radius: 50%; background: var(--sel); border: 2px solid var(--brass-hi); }
 .ec-snd-n { min-width: 3ch; text-align: right; font-size: max(14px, var(--fs-2)); }
+
+/* ---- v0.8 SOC (talk and thoughts): the colonist sheet's Thoughts and Relations lists and the Recent talk feed ---- */
+.ec-talk-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.ec-talk-list .ec-irow-s { white-space: normal; overflow-wrap: anywhere; font-size: max(14px, var(--fs-2)); }
+.ec-talk-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px;
+  border: 1px solid var(--line-soft); border-radius: var(--r-lg, 10px); background: var(--surface-2); color: var(--text); font-size: max(14px, var(--fs-2)); }
+.ec-talk-line.bad { border-color: var(--bad); }
+.ec-talk-l { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ec-talk-ago { flex: 0 0 auto; font-size: 14px; color: var(--dim); }

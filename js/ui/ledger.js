@@ -7,6 +7,7 @@
 //     and, once the coach has ended, Next steps: the top 3 advice rules by score whose `when` holds and
 //     that were not dismissed in the last cooldownD game days (default 2), each with a Go button.
 // UI only: it reads the state; dismissals are per colony in localStorage ('ec2.advice.<id>', game ticks).
+import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
 import { all, def } from '../game/core/content.js';
 import { dayOf, TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
@@ -107,7 +108,7 @@ export function mountLedger(root, ctx, opts) {
     else if (g.fire) {
       // the finished fuelled fire lowest on fuel; with none, the chop tool (wood feeds them)
       let b = null;
-      for (const x of s.bld) { const xd = x && x.st === 'done' ? def('structure', x.def) : null; if (xd && xd.light && xd.light.fuel && (!b || (x.fuel | 0) < (b.fuel | 0))) b = x; }
+      for (const x of s.bld) { const xd = x && x.st === 'done' ? def('structure', x.def) : null; if (xd && xd.light && fuelSpec(x) && (!b || (x.fuel | 0) < (b.fuel | 0))) b = x; }
       if (b) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
       else ctx.startTool({ kind: 'rect', id: 'chop' });
     }

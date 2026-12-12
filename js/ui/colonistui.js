@@ -36,6 +36,15 @@ import { t as $t } from './strings.js';
 import { hospitalOn, medLines } from './hospitalui.js';
 import { moodBanner } from './moodui.js';   // v0.8 W3-SHIP
 import { nobles2On, moodName, seizureKind } from '../game/people/seizures.js';
+// ---- v0.8 SOC (talk and thoughts): with TALK2 a Thoughts tab after Needs, and Relations (with Recent talk) in Social's place ----
+import { talk2On, thoughtsTab, relationsTab } from './thoughtsui.js';
+const TAB_THOUGHTS = $t('talk2.tab.thoughts'), TAB_RELATIONS = $t('talk2.tab.relations');
+function talkTabs(tabs) {
+  if (!talk2On()) return tabs;
+  const out = tabs.map((x) => (x === $t('colonistui.social') ? TAB_RELATIONS : x));
+  out.splice(Math.max(0, out.indexOf($t('colonistui.needs'))) + 1, 0, TAB_THOUGHTS);
+  return out;
+}
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -133,7 +142,7 @@ function healthTab(el, ctx, c) {
   if (hp.scars && hp.scars.length) el.append(h('p.ec-note', { text: $t('colonistui.scarsEachSlowsWork', { v1: hp.scars.map((p) => (PART_NAME[PART_IDS[p]] || '').toLowerCase()).join(', ') }) }));
 }
 
-export const COLONIST_TABS = Object.freeze([$t('colonistui.needs'), $t('colonistui.skills'), $t('colonistui.health'), $t('colonistui.gear'), $t('colonistui.social'), $t('colonistui.log'), $t('colonistui.bio')]);
+export const COLONIST_TABS = Object.freeze(talkTabs([$t('colonistui.needs'), $t('colonistui.skills'), $t('colonistui.health'), $t('colonistui.gear'), $t('colonistui.social'), $t('colonistui.log'), $t('colonistui.bio')]));   // v0.8 SOC: talkTabs
 const LATER = {};
 const JOB_TEXT = { tame: $t('colonistui.taming'), hunt: $t('colonistui.hunting'), milk: $t('colonistui.milking'), shear: $t('colonistui.shearing'), slaughter: $t('colonistui.slaughtering'), clean: $t('colonistui.cleaning'), firefight: $t('colonistui.fightingAFire'), tend: $t('colonistui.tendingTheHurt'),
   research: $t('colonistui.studying'), lore: $t('colonistui.studying'), art: $t('colonistui.makingArt'), tailor: $t('colonistui.tailoring'), brew: $t('colonistui.brewing'), smith: $t('colonistui.smithing'), joy: $t('colonistui.relaxing'), chat: $t('colonistui.chatting'), dress: $t('colonistui.changingClothes'), ember: $t('colonistui.seizedByTheEmber'),
@@ -205,6 +214,8 @@ export function colonistHeader(ctx, c, nav) {
 
 /** Fill one tab of the colonist sheet. */
 export function colonistTab(el, ctx, c, tab) {
+  if (tab === TAB_THOUGHTS) return thoughtsTab(el, ctx, c);    // v0.8 SOC
+  if (tab === TAB_RELATIONS) return relationsTab(el, ctx, c);   // v0.8 SOC
   if (tab === 'Skills') return skillsTab(el, ctx, c);
   if (tab === 'Bio') return bioTab(el, ctx, c);
   if (tab === 'Needs') return needsTab(el, ctx, c);

@@ -10,6 +10,7 @@
 // selected and a target under the finger: "Prioritise: Mine here").
 // Stage Z1 (EMBERCROWN-FORTRESS.md 4.2, 4.3): with levels the colonist line names the level ("Mining granite ·
 // -5 Middle", the HUD's level words) and a stair or ramp tile offers Go up / Go down (the view follows).
+import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, icon, onTap } from './kit.js';
 import { defThumb, itemThumb } from './thumbs.js';
 import { t, t as $t } from './strings.js';
@@ -181,7 +182,7 @@ function peekBody(ctx, sel) {
     // C9.6: a counter's number, a timer's hours, a rod line's source, and how many each drives
     { let ml = null; try { ml = mechLine(s, b); } catch (_) { ml = null; } if (ml) sub = ml; }
     // a fuelled fire (a Great fire, a brazier: v0.6.2, no Hearth): its fuel first, since the fires advice opens this card
-    if (b.st === 'done' && d.light && d.light.fuel) {
+    if (b.st === 'done' && d.light && fuelSpec(b)) {   // v0.8 LIT: no fuel line for a light that needs none
       const f = b.fuel | 0;
       sub = f <= 0 ? $t('peek.fuelOut') : $t('peek.fuelFor', { hours: Math.floor(f / TICKS_PER_HOUR) });
     }

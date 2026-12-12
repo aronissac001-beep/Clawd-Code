@@ -56,6 +56,10 @@ import { SLICE_APPLIERS } from '../core/apply.js';
 import { worldStage2 } from '../world/worldrec.js';
 // ---- v0.8 TRD (trade depot and haggling) ----
 import { installTradeDepot } from './tradedepot.js';
+// ---- v0.8 BRG (bridges over water) ----
+import { installBridges } from './bridges.js';
+// ---- v0.8 LIT (wall-mounted lights) ----
+import { installLights2 } from '../colony/verbs/lightnet.js';
 
 export * as items from './items.js';
 export * as jobs from './jobs.js';
@@ -148,6 +152,10 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   installDepot();   // City C7.4: the district depot (quiet until a depot is built)
   // ---- v0.8 TRD (trade depot and haggling) ----
   installTradeDepot({ giver: givers !== false });   // the bring-to-depot haul, its toil and depotBring (quiet while TRADE2 is off)
+  // ---- v0.8 LIT (wall-mounted lights) ----
+  installLights2({ giver: givers !== false });   // no footprint for wall lights, their build giver, the wall check, wallMount (quiet with none built)
+  // ---- v0.8 BRG (bridges over water) ----
+  installBridges();   // bridgePlan / bridgeTake, the deck build gate, the take-down job and tick (quiet while BRIDGES2 is off)
   if (stubMove) { setMover(straightMover); reg('movement', 'stub-move', stubMovementSystem); }
   if (!checks) return () => {};
   const offs = [addTickCheck(checkReservations), addTickCheck(checkItems)];

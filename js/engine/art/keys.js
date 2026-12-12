@@ -33,6 +33,8 @@ import { W6_ARTS } from './kit.js';
 import { TREE_ARTS } from './trees.js';
 import { WARE_ITEM_KEYS, WARE_STRUCTS } from './items2.js';
 import { WATER_STRUCTS } from './water.js';
+// ---- v0.8 BRG (bridges over water) ----
+import { BRIDGE2_STRUCTS } from './bridges2.js';
 
 /** L.mat order (index = layer value); '' is no stone. */
 export const STONE_IDS = STONES;
@@ -200,6 +202,10 @@ for (const k of WARE_ITEM_KEYS) add(`item.${k}`, { kind: 'item', base: 'ware', t
 for (const [id, base, tint, w, h] of WARE_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 // WATER track: the mist fountains (water.js 'fountainwork' base)
 for (const [id, base, tint, w, h] of WATER_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+// ---- v0.8 BRG (bridges over water): the decks (bridges2.js 'bridgedeck' base, drawn by key) ----
+for (const [id, base, tint, w, h] of BRIDGE2_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+// ---- v0.8 LIT (wall-mounted lights): drawn by art/lights2.js (render registerArt), so a kind installKit and the sheet skip ----
+for (const id of ['wall_torch', 'wall_sconce', 'wall_lantern', 'crystal_sconce']) add(`lit2.${id}`, { kind: 'ext', base: 'bracket', props: ['flame'], tint: 'wood', stage: '2', label: id });
 
 // Zones and designations (overlays, drawn above the darkness).
 add('overlay.stockpile', { kind: 'zone', base: 'zonetint', tint: PAL.gold, label: 'Stockpile' });

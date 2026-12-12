@@ -43,7 +43,8 @@ import { skyZRebuild } from './vertical.js';
 import { ensureWorld } from './worldrec.js';
 import { FLUID } from '../../data/levels.js';
 import { structDef, depositId } from './defs.js';
-import { isBurning } from './fuel.js';
+import { isBurning, lights2On } from './fuel.js';
+import { idx } from '../core/grid.js';
 import { worldRec } from './worldrec.js';
 import { skyCap } from './weather.js';
 import { WORLD } from '../../data/worldgen.js';
@@ -60,8 +61,33 @@ export function lightOf(s, b) {
   if (!b || b.st !== 'done') return null;
   const d = structDef(b.def);
   if (!d || !d.light) return null;
+  // v0.8 LIT: with LIGHTS2 a light shines without fuel (a fire that also heats still burns fuel for its heat);
+  // a trap's light (the ember pit) shows only while it flares (b.fuel >= 2, defence/traps.js)
+  if (lights2On()) return d.flags && d.flags.includes('trap') ? ((b.fuel | 0) >= 2 ? d.light : null) : d.light;
   if (!isBurning(s, b)) return null;
   return d.light;
+}
+// ---- v0.8 LIT: wall-mounted lights (rows with mount 'wall'; colony/verbs/lightnet.js has the rest) ----
+/** Is d a wall-mounted light row? */
+export const isMountDef = (d) => !!d && d.mount === 'wall';
+/** The voxel a wall light (on wall voxel b.x, b.y, b.z, face b.rot: 0 north, 1 east, 2 south, 3 west) lights from, or -1. */
+export function mountFace(b) {
+  const f = (b.rot | 0) & 3, x = b.x + DX8[f], y = b.y + DY8[f];
+  if (x < 0 || y < 0 || x >= W || y >= H) return -1;
+  return idx(x, y, b.z | 0);
+}
+/**
+ * The tile a building's light floods from, [x, y], or null when it gives none there: the centre of its footprint;
+ * v0.8 LIT: a wall-mounted light floods from the open tile its wall face looks onto (none while that tile is shut).
+ */
+function sourceTile(s, b, d, occ) {
+  if (isMountDef(d)) {
+    const f = mountFace(b);
+    if (f < 0 || isOpaque(s, f, occ)) return null;
+    return [f % W, ((f % PLANE) / W) | 0];
+  }
+  const w = d.size ? d.size[(b.rot | 0) & 1] : 1, h = d.size ? d.size[((b.rot | 0) & 1) ^ 1] : 1;
+  return [b.x + (w >> 1), b.y + (h >> 1)];
 }
 
 let opq = null, best = null, qa = null, qb = null, seen = null, gen = 0;
@@ -100,8 +126,8 @@ export function lightRebuild(s, occ = s.rt.occ) {
   for (const b of s.bld) {
     const l = lightOf(s, b);
     if (!l) continue;
-    const d = structDef(b.def), w = d.size ? d.size[(b.rot | 0) & 1] : 1, h = d.size ? d.size[((b.rot | 0) & 1) ^ 1] : 1;
-    floodFrom(s, out, b.x + (w >> 1), b.y + (h >> 1), l.lvl | 0, l.r | 0, occ);
+    const at = sourceTile(s, b, structDef(b.def), occ);
+    if (at) floodFrom(s, out, at[0], at[1], l.lvl | 0, l.r | 0, occ);
   }
   // flames (fire.js, Stage 2) shine like a small campfire, in tile order
   const FL = WORLD.fire.light;
@@ -200,14 +226,15 @@ function levelOpq(s, z, occ) {
   for (let i = b0; i < b1; i++) opq[i] = TER_OPAQUE[ter[i]] === 1 ? 1 : occ[i] < 0 ? 0 : isOpaque(s, i, occ) ? 1 : 0;
 }
 /** Light sources by level: z -> [[kind, x, y, lvl, r]] (buildings by id, flames by tile), with a signature string. */
-export function lightSources(s) {
+export function lightSources(s, occ = s.rt.occ) {
   const by = Array.from({ length: D }, () => []);
   for (const b of s.bld) {
     const l = lightOf(s, b);
     if (!l) continue;
-    const d = structDef(b.def), w = d.size ? d.size[(b.rot | 0) & 1] : 1, h = d.size ? d.size[((b.rot | 0) & 1) ^ 1] : 1;
+    const at = sourceTile(s, b, structDef(b.def), occ);
+    if (!at) continue;
     const z = Math.max(0, Math.min(D - 1, b.z | 0));
-    by[z].push([0, b.x + (w >> 1), b.y + (h >> 1), l.lvl | 0, l.r | 0]);
+    by[z].push([0, at[0], at[1], l.lvl | 0, l.r | 0]);
   }
   const FLm = WORLD.fire.light;
   for (const e of worldRec(s).fire) { const z = (e[0] / PLANE) | 0; by[z].push([1, e[0] % W, ((e[0] % PLANE) / W) | 0, FLm.lvl, FLm.r]); }
@@ -274,7 +301,7 @@ function finalLevel(s, z, out, pl, occ, nz) {
 /** D > 1 light map from scratch (every level), with the planar light (rt.light.pl) and source signature (rt.light.sig) attached. */
 export function lightRebuild3(s, occ = s.rt.occ) {
   bufs3();
-  const out = new Uint8Array(N), pl = new Uint8Array(N), nz = new Int32Array(D), skyZ = skyZRebuild(s), src = lightSources(s), rec = lightQueue(s);
+  const out = new Uint8Array(N), pl = new Uint8Array(N), nz = new Int32Array(D), skyZ = skyZRebuild(s), src = lightSources(s, occ), rec = lightQueue(s);
   for (let z = 0; z < D; z++) planar(s, z, occ, skyZ, src, rec, pl, nz);
   for (let z = 0; z < D; z++) finalLevel(s, z, out, pl, occ, nz);
   const fz = new Int32Array(D);

@@ -35,6 +35,24 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
 import { emit } from '../core/events.js';
 import { structDef, itemDefOf } from './defs.js';
+import { LIGHTS2 } from '../core/flags.js';
+
+// ---- v0.8 LIT: no light needs fuel (LIGHTS2) ----
+// While LIGHTS2 is on, a light that is not also a heat source (no `heat` in its row) has no fuel spec: it burns
+// nothing, is never refuelled, gets no first load, and shines while finished (isBurning). Its stored b.fuel is left as
+// it is (ignored, not deleted), so turning the flag off again gives back exactly the old state. A light that is also a
+// heat source keeps its fuel rules for its heat; light.js lightOf lets its light shine without fuel. Traps keep their
+// own use of b.fuel (defence/traps.js): with LIGHTS2 the burn no longer touches it, and an ember pit glows while it flares.
+let lights2Forced = null;
+/** Force LIGHTS2 on or off (tests, ?lights2=1); null goes back to the flags.js value. */
+export function setLights2(v) { lights2Forced = v === null || v === undefined ? null : !!v; }
+/** Is LIGHTS2 on? */
+export const lights2On = () => (lights2Forced === null ? LIGHTS2 === true : lights2Forced);
+/** LIGHTS2: does b's def give light only (a light row with no heat)? Such a light needs no fuel. */
+export function lightOnly(b) {
+  const d = b && structDef(b.def);
+  return !!d && !!d.light && !(d.heat > 0);
+}
 
 /** Tuning (moves to balance.js WORLD with G). */
 export const FUEL = Object.freeze({
@@ -64,7 +82,9 @@ export const fuelEnabled = () => rulesOn;
 /** The def's fuel spec { k, perDay } or null. */
 export function fuelSpec(b) {
   const d = b && structDef(b.def);
-  return d && d.light && d.light.fuel && d.light.fuel.perDay > 0 ? d.light.fuel : null;
+  if (!(d && d.light && d.light.fuel && d.light.fuel.perDay > 0)) return null;
+  if (lights2On() && !(d.heat > 0)) return null;   // v0.8 LIT: a light-only row burns nothing
+  return d.light.fuel;
 }
 export const usesFuel = (s, b) => rulesOn && !!b && b.st === 'done' && !!fuelSpec(b);
 export const fuelTicks = (s, b) => b.fuel | 0;

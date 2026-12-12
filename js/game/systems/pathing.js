@@ -52,7 +52,7 @@
 
 import { W, H, N, D, PLANE, TILE, TER, TER_WALK10, idx, DX8, DY8, TER_UP, TER_DOWN } from '../core/grid.js';
 import { newPath } from '../core/schema.js';
-import { stepCost, passW, sideOf, SIDE, FL, WALK_DOOR, structPass } from '../world/pass.js';
+import { stepCost, passW, sideOf, SIDE, FL, WALK_DOOR, structPass, deckAt } from '../world/pass.js';
 import { FLUID } from '../../data/levels.js';
 import { ancField, gateOpen } from '../../data/schema.js';
 import { def } from '../core/content.js';
@@ -99,12 +99,14 @@ export function canSwim(e) {
 }
 /** Water a swimmer swims in: SHALLOW or DEEP terrain, or fluid over walkable terrain (never ember). */
 export function swimWater(s, i) {
+  if (s.rt.occ[i] >= 0 && deckAt(s, i)) return false;   // v0.8 BRG: a finished bridge deck is dry footing
   const t = s.L.terrain[i], fl = s.L.fluid, v = fl ? fl[i] : 0;
   if ((v & FL.EMBER) && (v & FL.DEPTH)) return false;
   return t === TER.DEEP || t === TER.SHALLOW || ((v & FL.DEPTH) !== 0 && TER_WALK10[t] !== 0);
 }
 /** Deep water (a walker cannot stand in it): DEEP terrain, or fluid too deep to walk (not ember). */
 export function deepWater(s, i) {
+  if (s.rt.occ[i] >= 0 && deckAt(s, i)) return false;   // v0.8 BRG: no one drowns on a finished bridge deck
   if (s.L.terrain[i] === TER.DEEP) return true;
   const fl = s.L.fluid, v = fl ? fl[i] : 0, dep = v & FL.DEPTH;
   return dep !== 0 && !(v & FL.EMBER) && !FLUID.walkPct[dep];

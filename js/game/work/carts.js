@@ -37,6 +37,7 @@ import { W, H, PLANE, idx, tx, ty, tz } from '../core/grid.js';
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
 import { bldById, zoneById } from '../core/state.js';
 import { structDef } from '../core/content.js';
+import { DECK_DEFS } from '../world/pass.js';   // v0.8 BRG
 import { stacksOn, getItem, take, put, putAt, freeCount, countOn, capAt } from './items.js';
 import { curPri, zoneAccepts } from './stockpiles.js';
 import { rampLinks, rampTrackWhy } from '../world/vertical.js';
@@ -57,7 +58,8 @@ export const CART = Object.freeze({
 export const LINE = Object.freeze(['track', 'ramptrack', 'cartstop', 'minecart']);
 const LINE_SET = new Set(LINE);
 export const isLineDef = (id) => LINE_SET.has(id);
-const isPiece = (b) => !!b && b.st === 'done' && LINE_SET.has(b.def);
+// v0.8 BRG: a finished bridge deck (world/pass.js DECK_DEFS) carries the line across water like a track piece
+const isPiece = (b) => !!b && b.st === 'done' && (LINE_SET.has(b.def) || DECK_DEFS.has(b.def));
 const isCart = (b) => !!b && b.st === 'done' && b.def === 'minecart';
 /** The finished line piece on voxel i, or null. */
 export function pieceAt(s, i) {

@@ -17,6 +17,10 @@ import { heroCard, pill } from './widgets.js';
 import { t, list, t as $t } from './strings.js';
 
 import { STAGE } from './stage.js';
+import { bridges2On } from '../game/tools/bridgetool.js';   // v0.8 BRG (and ?bridges2=1)
+import { DECK_DEFS } from '../game/world/pass.js';   // v0.8 BRG
+import { lights2On } from '../game/world/fuel.js';   // v0.8 LIT
+import '../game/tools/wallmount.js';   // v0.8 LIT: ?lights2=1
 export { STAGE };
 const notZone = (d) => d.kind !== 'zone' && d.kind !== 'designation';
 /** Build tabs (doc 10.3 order); each picks its defs. */
@@ -29,7 +33,8 @@ export const BUILD_TABS = Object.freeze([
   { id: 'workshops', label: $t('architect.workshops'), icon: 'hammer', pick: (d) => d.cat === 'workshops', help: $t('architect.benchesMakeWhatTheir') },
   { id: 'furniture', label: $t('architect.furniture'), icon: 'chair', pick: (d) => d.cat === 'civic' && d.kind === 'furniture', help: $t('architect.tablesChairsStatuesAnd') },
   { id: 'defence', label: $t('architect.defence'), icon: 'shield', pick: (d) => d.cat === 'defence' && !hasFlag(d, 'light'), help: 'Traps, towers, barricades and the ballista. Hostiles break walls; towers warn earlier.' },
-  { id: 'light', label: $t('architect.light'), icon: 'flame', pick: (d) => hasFlag(d, 'light') && d.cat !== 'workshops' && !hasFlag(d, 'start'), help: $t('architect.theHollowHateLight') },
+  // v0.8 LIT: wall lights (mount 'wall', js/data/lights2.js) are listed while LIGHTS2 is on, with the no-fuel help line
+  { id: 'light', label: $t('architect.light'), icon: 'flame', pick: (d) => hasFlag(d, 'light') && d.cat !== 'workshops' && !hasFlag(d, 'start') && (!d.mount || lights2On()), get help() { return lights2On() ? $t('lit2.menuHelp') : $t('architect.theHollowHateLight'); } },
   { id: 'utility', label: $t('architect.utility'), icon: 'gear', pick: (d) => d.cat === 'utility' && notZone(d) && !hasFlag(d, 'start') && !hasFlag(d, 'light'), help: $t('architect.wellsGravesLeversPlates') },
   { id: 'civic', label: $t('architect.civic'), icon: 'house', pick: (d) => d.cat === 'civic' && d.kind !== 'furniture' && notZone(d) && !hasFlag(d, 'light'), help: $t('architect.shrinesTavernsTheTrade') },
 ]);
@@ -44,7 +49,7 @@ const DEF_ICON = { wall: 'wall', door: 'door', f_planks: 'floor', f_flag: 'floor
   study: 'book', scriptorium: 'book', trainingyard: 'sword', quarry: 'quarry', woodyard: 'lumber', bellows: 'flame', headframe: 'pick', waterwheel: 'gear', hearthfire: 'flame', hearth: 'flame' };
 const STAMP_ICON = { guestbunks: 'bed', bedroom: 'bed', workshop: 'hammer', store: 'crate', plain: 'rooms', dorm: 'bed', dining: 'table', infirmary: 'heart', barracks: 'shield', kitchen: 'flame',
   storeroom: 'crate', foodstore: 'food', cellar: 'crate', shrine: 'shrine' };
-export const defIcon = (d) => { const ic = DEF_ICON[d.id] || (hasFlag(d, 'wall') ? 'wall' : hasFlag(d, 'trap') ? 'skull' : d.kind === 'furniture' ? 'chair' : 'hammer'); return ic === 'trap' ? 'skull' : ic; };
+export const defIcon = (d) => { const ic = DEF_ICON[d.id] || (d.mount ? 'flame' : null) || (hasFlag(d, 'wall') ? 'wall' : hasFlag(d, 'trap') ? 'skull' : d.kind === 'furniture' ? 'chair' : 'hammer'); return ic === 'trap' ? 'skull' : ic; };
 const STAMP_TEXT = {
   bedroom: $t('architect.wallsADoorFloor'), workshop: $t('architect.wallsADoorFloor2'), store: $t('architect.wallsADoorFloor3'), plain: $t('architect.wallsADoorAnd'),
   dining: $t('architect.tablesAndChairsFor'), kitchen: $t('architect.aCampfireToCook'), barracks: $t('architect.aBunkPer8'), storeroom: $t('architect.aStockpileAndShelves'), foodstore: $t('architect.aFoodStockpile'),
@@ -56,7 +61,7 @@ const STAMP_TEXT = {
 export function tabDefs(tab) {
   const t = BUILD_TABS.find((x) => x.id === tab);
   if (!t || !t.pick) return [];
-  return all('structure').filter((d) => availableIn(d, STAGE) && d.kind !== 'zone' && d.kind !== 'designation' && !hasFlag(d, 'start') && t.pick(d));
+  return all('structure').filter((d) => availableIn(d, STAGE) && d.kind !== 'zone' && d.kind !== 'designation' && !hasFlag(d, 'start') && !DECK_DEFS.has(d.id) && t.pick(d));   // v0.8 BRG: decks come from the Bridge tool
 }
 
 /**
@@ -177,8 +182,15 @@ export function buildCard(label, o) {
 }
 
 function defCard(ctx, d, info = null) {
+  if (d.id === 'bridge' && bridges2On()) return bridgeCard(ctx);   // v0.8 BRG: the Bridge card starts the bridge tool
   return buildCard(d.name, { thumb: defThumb(d, 32), ic: defIcon(d), cost: emberBadge(d) ? `${emberBadge(d)} \u00b7 ${costText(d)}` : costText(d), locked: lockedWhy(ctx.s, d), badge: tierBadge(d), act: 'build-' + d.id, text: d.text, toast: ctx.toast,
     info: info ? () => info(d) : null, onPick: () => ctx.startTool({ kind: 'place', def: d.id }) });
+}
+// ---- v0.8 BRG (bridges over water): while BRIDGES2 is on the Bridge card drags a whole bridge (js/game/tools/bridgetool.js) ----
+function bridgeCard(ctx) {
+  const d = structDef('bridge_wood');
+  return buildCard(t('brg2.title'), { thumb: d ? defThumb(d, 32) : null, ic: 'floor', cost: t('brg2.cardCost'), act: 'build-bridge', text: t('brg2.cardText'), toast: ctx.toast,
+    onPick: () => ctx.startTool({ kind: 'bridge' }) });
 }
 /** The card held down (v0.7.0 menus): its art, what it does, cost, work, size, beauty and why it is locked, with Place and Close. */
 function infoCard(ctx, d, close) {
