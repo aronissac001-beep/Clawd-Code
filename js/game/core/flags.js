@@ -207,4 +207,5 @@ export const NOBLES2 = true;
 // Chronicle line and loot (docs/FEATURES-v08.md F8; js/game/world/ruins.js, animals/caverns.js). Off until the W4-SHIP
 // step: no den, seeding, record or dormant row is made, so every hold plays, generates and hashes as before. Tests and
 // the debug URL ?caverns2=1 (js/ui/cavernui.js) turn it on with world/ruins.js setCaverns2.
-export const CAVERNS2 = false;
+// On since v0.8.3 (W4-SHIP re-baselined the legacy hashes to tools/out/baseline-v083.json).
+export const CAVERNS2 = true;

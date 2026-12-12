@@ -178,13 +178,13 @@
  },
  "ms": 270037,
  "rebaselined": {
-  "commit": "e755db9",
+  "commit": "f646c80",
   "dirty": true,
-  "date": "2026-12-11",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; moods unchanged; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.2 MIL2 and NOBLES2: squads drill in barracks, keep and spend ammunition and follow defence plans, nobles raise demands after the first year and strange moods claim a bench and fetch their own materials, so the hashes move",
+  "date": "2026-12-12",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; moods unchanged; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.2 MIL2 and NOBLES2: squads drill in barracks, keep and spend ammunition and follow defence plans, nobles raise demands after the first year and strange moods claim a bench and fetch their own materials, so the hashes move; then v0.8.3 CAVERNS2: the Reach's dens fill once with gloom hounds and grey bats, puffballs and mirebloom are seeded once, and old vaults and barrows become lost ruins found on sight, so the hashes move",
   "hour": {
    "tick": 676229,
-   "hash": "d302fdba8d84d424",
+   "hash": "b9046f00d7b4a2c6",
    "moods": [
     {
      "id": 1,
@@ -274,11 +274,11 @@
   },
   "day": {
    "tick": 690029,
-   "hash": "63ac27da2a82e9e4"
+   "hash": "bc093f055faf6527"
   },
   "day2": {
    "tick": 704429,
-   "hash": "91f302c10d3643e7"
+   "hash": "64c4cf54867fa50a"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

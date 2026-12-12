@@ -81,7 +81,9 @@ test('bands, fluids, the Seal, ramps and dormant rows (seed 3)', () => {
   const has = (name, z0, z1) => { const o = depositId(name); for (let i = z0 * PLANE; i < (z1 + 1) * PLANE; i++) if (L.ore[i] === o) return true; return false; };
   assert.ok(has('iron', 9, D - 1) && has('gold', 0, 6) && has('lumenite', ZS - 11, ZS - 11) && has('heartstone', 0, ZS - 11));
   const kinds = new Set(info.meta.dormant.map((r) => r[0]));
-  for (const k of ['passage', 'spring', 'vault', 'seep', 'sleep', 'seal', 'lair', 'lair_gloomwyrm', 'lair_colossus', 'lamplost', 'den_glowbeetle', 'den_gloom_hound', 'husk_barrow', 'forge_site', 'crypt']) assert.ok(kinds.has(k), `dormant ${k}`);
+  for (const k of ['passage', 'spring', 'vault', 'seep', 'sleep', 'seal', 'lair', 'lair_gloomwyrm', 'lair_colossus', 'lamplost', 'den_glowbeetle', 'den_gloom_hound', 'sealed_barrow', 'forge_site', 'crypt']) assert.ok(kinds.has(k), `dormant ${k}`);
+  // v0.8 W4-SHIP: CAVERNS2 on, the Reach's barrow row is 'sealed_barrow' (was 'husk_barrow') and new lost ruins are written
+  assert.ok(!kinds.has('husk_barrow') && [...kinds].some((k) => k.startsWith('ruin_')), 'sealed barrows and ruin rows (CAVERNS2)');
   for (const [k, v, sd] of info.meta.dormant) assert.ok(typeof k === 'string' && Number.isInteger(v) && v >= 0 && v < N && Number.isInteger(sd), `row ${k}`);
   // the Reach starts blighted; the heights rise 1..5 levels
   const zr = ZS - 13;

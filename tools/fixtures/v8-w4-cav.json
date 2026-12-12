@@ -1,0 +1,124 @@
+{
+ "file": "v8-w4-cav.ecsave",
+ "what": "A real v0.8.3 save with a lost ruin just found: colony bot v4, seed 3, a 128 x 128 x 20 hold at the end of game day 20, then the first unfound cavern ruin (a ruin_* row in dormant-row order) marked explored in the fog as a sighting would; captured the tick the ruins system found it, its letter sent and its loot laid (CAVERNS2 on).",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=ruin --seed=3 --day=20 --out=tools/fixtures/v8-w4-cav.ecsave --root=<worktree of f646c80>",
+ "commit": "f646c80",
+ "dirty": true,
+ "bytes": 62716,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 3,
+ "tick": 291630,
+ "hashAtSave": "da2a67e2f188dd6c",
+ "at": {
+  "day": 20,
+  "key": "ruin_shrine@116807",
+  "kind": "ruin_shrine",
+  "band": "hollows",
+  "name": "the Lantern Shrine",
+  "goods": [
+   [
+    "coins",
+    25
+   ],
+   [
+    "cutgem",
+    1
+   ]
+  ],
+  "book": false,
+  "art": null,
+  "guard": false,
+  "found": [
+   [
+    "ruin_shrine@116807",
+    20
+   ]
+  ],
+  "hash": "da2a67e2f188dd6c",
+  "tick": 291630
+ },
+ "colonists": [
+  "Isolde Dunmore",
+  "Cade Thorne",
+  "Juno Thorne",
+  "Siv Far-Glow",
+  "Orrin Down-of-Hollin"
+ ],
+ "alive": 5,
+ "foes": 0,
+ "reavers": 0,
+ "items": 130,
+ "buildings": 145,
+ "raids": [],
+ "commands": 552,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 292230,
+   "hash": "b7ac9a9019ab7f72",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Dunmore",
+     "mood": 4120,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Cade Thorne",
+     "mood": 5423,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Juno Thorne",
+     "mood": 4967,
+     "dead": false
+    },
+    {
+     "id": 5,
+     "name": "Siv Far-Glow",
+     "mood": 5535,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Orrin Down-of-Hollin",
+     "mood": 4703,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 306030,
+   "hash": "cf9436f7cf828825"
+  },
+  "day2": {
+   "tick": 320430,
+   "hash": "703fab2bd5b2283d"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 42751
+}

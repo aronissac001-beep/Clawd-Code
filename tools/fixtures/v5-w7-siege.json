@@ -224,13 +224,13 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "c02d6c4",
+  "commit": "f646c80",
   "dirty": true,
-  "date": "2026-12-11",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move",
+  "date": "2026-12-12",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; continued by tools/gate.mjs --fixture-continue with its realm record; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.3 CAVERNS2: the Reach's dens fill once with gloom hounds and grey bats, puffballs and mirebloom are seeded once, and old vaults and barrows become lost ruins found on sight, so the hashes move",
   "hour": {
    "tick": 734529,
-   "hash": "d0284bd09da0954a",
+   "hash": "0c4509c8437ee9b6",
    "moods": [
     {
      "id": 1,
@@ -356,11 +356,11 @@
   },
   "day": {
    "tick": 748329,
-   "hash": "30bc10df677cd34d"
+   "hash": "a9e08fed778a6607"
   },
   "day2": {
    "tick": 762729,
-   "hash": "09c710ee16456cd4"
+   "hash": "f69e2084ed8efc16"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

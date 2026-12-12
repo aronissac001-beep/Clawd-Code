@@ -249,6 +249,7 @@ export function mountShell(root, api) {
   const onVis = () => { if (document.hidden) audio.suspend(); else audio.resume(); };
   document.addEventListener('visibilitychange', onVis);
   const ambKind = () => { const rel = deep ? viewZ() - zS : 0; return ambienceBand(rel, bandOfRel(rel)); };
+  const ambBand = () => { if (!deep) return ''; const b = bandOfRel(viewZ() - zS); return b && b.id ? b.id : ''; };   // v0.8 W4-SHIP
   const applyLive = (st) => { if (!st) return; r.settings.reduceMotion = !!st.reduceMotion; r.settings.colorblind = !!st.colourSafe; flags.saver = !!st.batterySaver; applyAudio(st); };
   applyLive(api.readSettings ? api.readSettings() : null);
   const onSettings = (e) => { applyLive(e && e.detail ? e.detail.settings : null); dirtyChrome = true; layout(); };
@@ -275,7 +276,7 @@ export function mountShell(root, api) {
       if (ui.map) drawMini();
       if (levels) levels.frame();
       if (ov) ov.frame();
-      amb.tick(ambKind(), seasonOf(s.tick));
+      amb.tick(ambKind(), seasonOf(s.tick), null, ambBand());   // v0.8 W4-SHIP: the band picks the Reach's theme
       peekT += dt;
       if (peekT > 1 && ui.peek && !ui.sheet) { peekT = 0; renderPeek(true); }
     },

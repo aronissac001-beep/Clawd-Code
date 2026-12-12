@@ -80,6 +80,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     war82: { title: 'War animals', how: 'Build a kennel and give a tame dog or wolf to a squad. Once trained, it follows the squad leader into battle and bites foes nearby.' },
     demands82: { title: 'Nobles\' demands', how: 'After the first year your Lord and Thane may demand a room or a fine item, with a reason and a deadline. Offices > Demands shows them; meet them for renown.' },
     moods82: { title: 'Strange moods', how: 'An inspired, grieving or grim crafter claims a workshop, fetches what they need and makes a Legendary artifact with its own story. Tap their mood line for the checklist.' },
+    // ---- v0.8 W4-SHIP: v0.8.3, its own three-card set after v0.8.2
+    reach83: { title: 'The Reach awakens', how: 'Each cavern has its own life and dangers: puffballs in the Hollows, deep water and mire gas in the Mere, and in the cold Reach gloom hounds and grey bats. Levels > About shows what your people have seen.' },
+    ruins83: { title: 'Lost ruins', how: 'Shrines, treasuries, drowned halls and sealed barrows lie in the caverns. Sight one to find it: a letter, old coins and goods, sometimes a lost book or an old-world artifact, and now and then a guardian.' },
+    music83: { title: 'A song of your own', how: 'Your hold now has its own soundtrack, composed from its seed. It follows the season and the depth you view, and turns to war only when a foe is sighted. Settings > Sound sets the music and effects apart.' },
   }),
 });
 

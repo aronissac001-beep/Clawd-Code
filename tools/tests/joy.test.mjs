@@ -12,7 +12,7 @@ import { PEOPLE } from '../../js/game/people/defs.js';
 import { joyJob, joyPerHour, JOY_KINDS } from '../../js/game/people/joy.js';
 
 installSim({ stage: '2' });
-const LEGACY = { seed: 7, days: 3, hash: '63c8f227323707b9' };
+const LEGACY = { seed: 7, days: 3, hash: '02f2798ffa7f9da1' };
 
 test('the joy kinds are unchanged; listening takes the games rate', () => {
   assert.deepEqual([...JOY_KINDS], ['drink', 'shrine', 'games', 'spar', 'hearth']);

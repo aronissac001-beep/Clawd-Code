@@ -171,5 +171,5 @@ test('legacy-hash rule: a realm-less hold never holds a festival; seed 7 after 3
   while (s.tick < 3 * TICKS_PER_DAY) tick(s);
   assert.equal(s.colony.fest, undefined);
   assert.ok(!s.col.some((c) => c.thoughts.some((t) => String(t[0]).startsWith('festival'))));
-  assert.equal(stateHash(s), '63c8f227323707b9', 'biome-spawn.test.mjs LEGACY pin');
+  assert.equal(stateHash(s), '02f2798ffa7f9da1', 'biome-spawn.test.mjs LEGACY pin');
 });

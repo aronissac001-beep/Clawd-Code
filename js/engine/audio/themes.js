@@ -111,6 +111,16 @@ export const SCORE = Object.freeze({
     arp: ['.3...1..', '..2...0.', '.....3..'], bass: ['1.......'], ten: ['1.5.1.5.'], nite: ['......1.'],
     perc: [{ i: 'drip', cells: ['..x...-.', '.-..x...', '....-..x'], lv: 0.35, pitched: true }],
   }),
+  // ---- v0.8 W4-SHIP (glue): the Hollow Reach, the caverns' theme at a lower register and a slower pulse ----
+  reach: T({
+    name: 'Reach', mode: 'dorian', roots: [31, 36], tempo: [50, 58], spb: 2, bar: 8, reg: [57, 79], bassReg: [24, 43],
+    rhythm: 'sparse8', rest: 30, leap: 30, prog: [[0, 4, 0, 3], [0, 6, 4, 0], [0, 3, 6, 4]],
+    pad: { lo: 300, hi: 760, lfo: 0.05, mix: [0.56, 0.26, 0.2, 0.08], power: true },
+    lv: { pad: 0.28, pulse: 0.85, mel: 1.2, ten: 0.45, nite: 0.36 },
+    v: { mel: 'chime', bass: 'drone', arp: 'drip', ten: 'bass', nite: 'bell' },
+    arp: ['.3...1..', '..2...0.', '.....3..'], bass: ['1.......'], ten: ['1.5.1.5.'], nite: ['......1.'],
+    perc: [{ i: 'drip', cells: ['..x...-.', '.-..x...', '....-..x'], lv: 0.3, pitched: true }],
+  }),
   // ember: a low drone, metallic hits
   ember: T({
     name: 'Ember', mode: 'phrygian', roots: [31, 36], tempo: [60, 70], spb: 4, bar: 16, reg: [55, 74], bassReg: [24, 43],
@@ -133,7 +143,7 @@ export const SCORE = Object.freeze({
       { i: 'snare', cells: ['....x.......x...'], lv: 0.3 }, { i: 'hat', cells: ['-.-.-.-.-.-.-.-.'], lv: 0.16 }],
   }),
 });
-export const SCORE_KEYS = Object.freeze(['thaw', 'highsun', 'ashfall', 'deepcold', 'stone', 'caverns', 'ember', 'war']);
+export const SCORE_KEYS = Object.freeze(['thaw', 'highsun', 'ashfall', 'deepcold', 'stone', 'caverns', 'ember', /* v0.8 W4-SHIP */ 'reach', 'war']);
 export const SEASON_KEYS = Object.freeze(['thaw', 'highsun', 'ashfall', 'deepcold']);
 /** The theme of a viewed band: the surface and the soil follow the season. */
 export const DEPTH_KEYS = Object.freeze({ surface: null, soil: null, stone: 'stone', caverns: 'caverns', ember: 'ember' });
@@ -151,3 +161,5 @@ export const INSTRUMENTS = Object.freeze({
   // a struck bar of metal: inharmonic partials, a hammer's noise
   anvil: T({ base: 220, secs: 1.4, att: 0.001, parts: [[1, 0.7, 3], [2.76, 0.6, 4], [5.4, 0.45, 6], [8.93, 0.25, 9], [13.3, 0.12, 12]], noise: [0.4, 60] }),
 });
+// ---- v0.8 W4-SHIP (glue): a level band (js/data/levels.js id) whose theme differs from its kind's: the Reach ----
+export const BAND_KEYS = Object.freeze({ reach: 'reach' });

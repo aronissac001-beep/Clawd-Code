@@ -28,6 +28,7 @@
 // v0.8.0 adds a three-card set 'v080' after that: the Guide, medicine and the hospital, gems and magma.
 // v0.8.1 adds a three-card set 'v081' after that: the trade depot and haggling, crops by season, pets and work animals.
 // v0.8.2 adds a four-card set 'v082' after that: defence plans, war animals, nobles' demands, strange moods.
+// v0.8.3 adds a three-card set 'v083' after that: the Reach awakens, lost ruins, a soundtrack of the hold's own.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
@@ -244,6 +245,10 @@ export const DECK = Object.freeze([
   { id: 'war82', set: 'v082', when: () => true },
   { id: 'demands82', set: 'v082', when: () => true },
   { id: 'moods82', set: 'v082', when: () => true },
+  // ---- v0.8 W4-SHIP: v0.8.3, the deep and its song (its own set after v0.8.2; a new hold starts with it seen)
+  { id: 'reach83', set: 'v083', when: () => true },
+  { id: 'ruins83', set: 'v083', when: () => true },
+  { id: 'music83', set: 'v083', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

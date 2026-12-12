@@ -229,13 +229,13 @@
  },
  "ms": 768828,
  "rebaselined": {
-  "commit": "e755db9",
+  "commit": "f646c80",
   "dirty": true,
-  "date": "2026-12-11",
-  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; then v0.8.0 MEDICINE2 and GEMS2: illness spreads by touch, water and food with incubation, fractures, and gem and metal veins with no deposit row now yield goods (rich pockets x3), so the hashes move; moods within the drift; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.2 MIL2 and NOBLES2: squads drill in barracks, keep and spend ammunition and follow defence plans, nobles raise demands after the first year and strange moods claim a bench and fetch their own materials, so the hashes move",
+  "date": "2026-12-12",
+  "note": "v0.6.2 the Hearth removal: an old Hearth loads as a Great fire, the hold centre at its middle (colony/centre.js migrateHearth); no night shot, no Hearth moods, ranks by forge; then v0.7.0 WARES: caravans now roll some of their stock from the new wares (at most a third of the lines; js/game/colony/trade.js stockFor), so the hashes move; then v0.8.0 MEDICINE2 and GEMS2: illness spreads by touch, water and food with incubation, fractures, and gem and metal veins with no deposit row now yield goods (rich pockets x3), so the hashes move; moods within the drift; then v0.8.1 TRADE2 and FARM2: caravans walk to a trade depot and haggle, crops keep sow seasons, fields keep a fertility and irrigation, animals take roles (FARM2 also replaces the ditch bonus with zone irrigation), so the hashes move; then v0.8.2 MIL2 and NOBLES2: squads drill in barracks, keep and spend ammunition and follow defence plans, nobles raise demands after the first year and strange moods claim a bench and fetch their own materials, so the hashes move; then v0.8.3 CAVERNS2: the Reach's dens fill once with gloom hounds and grey bats, puffballs and mirebloom are seeded once, and old vaults and barrows become lost ruins found on sight, so the hashes move",
   "hour": {
    "tick": 1732200,
-   "hash": "ebc5199c2fdb6862",
+   "hash": "9db4f66e86f63230",
    "moods": [
     {
      "id": 1,
@@ -367,11 +367,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "85dd92fdb1ba80cf"
+   "hash": "36cc6e2ca1685092"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "cdce4537e6ee9381"
+   "hash": "c146a79b82e45339"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

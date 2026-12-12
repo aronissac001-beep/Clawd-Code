@@ -139,8 +139,11 @@ test('a puffball bursts underfoot; cavern sights are recorded; save and reload k
 
 test('CAVERNS2 off: no Reach life, no record, no new rows, and the hash of the legacy run', () => {
   try {
-    const a = fortress('CAV-OFF', 1, false), b = fortress('CAV-OFF', 1, null);
+    // v0.8 W4-SHIP: CAVERNS2 is on since v0.8.3, so the default run (null: follow the flag) now has the Reach's life and
+    // differs from the forced-off one; the forced-off run is still the legacy rules, the same twice
+    const a = fortress('CAV-OFF', 1, false), b = fortress('CAV-OFF', 1, false), c = fortress('CAV-OFF', 1, null);
     assert.equal(stateHash(a), stateHash(b));
+    assert.ok(c.colony.herd.cav.reach && stateHash(c) !== stateHash(a), 'CAVERNS2 on by default since v0.8.3');
     assert.equal(a.colony.ruins, undefined);
     assert.equal(a.colony.herd.cav.reach, undefined);
     assert.ok(a.anim.every((x) => x.kind !== 'gloom_hound' && x.kind !== 'grey_bat'));
@@ -148,4 +151,34 @@ test('CAVERNS2 off: no Reach life, no record, no new rows, and the hash of the l
     assert.ok(rowsOf(a).some((r) => r[0] === 'husk_barrow') && rowsOf(a).every((r) => !RUIN_KINDS[r[0]] || !r[0].startsWith('ruin_')));
     void ZS;
   } finally { RU.setCaverns2(null); }
+});
+
+// ---- v0.8 W4-SHIP: the glue (each cavern band's music theme) and the v8-w4-cav fixture (a real bot v4 hold, a ruin found) ----
+test('W4-SHIP glue: the Hollows and the Mere play the caverns theme, the Reach its lower one, the ember band its own', async () => {
+  const { scoreTheme, ambienceBand, musicLayers, newScene } = await import('../../js/engine/audio/ambience.js');
+  const { SCORE } = await import('../../js/engine/audio/themes.js');
+  const { LEVELS } = await import('../../js/data/levels.js');
+  const want = { hollows: 'caverns', mere: 'caverns', reach: 'reach', ember: 'ember' };
+  for (const b of LEVELS) {
+    if (!(b.id in want)) continue;
+    const kind = ambienceBand(b.rel[0], b);
+    assert.equal(scoreTheme(kind, 1, b.id), want[b.id], b.id);
+    const sc = newScene(); sc.kind = kind; sc.band = b.id; sc.season = 1;
+    assert.equal(musicLayers(sc).mode, want[b.id], b.id);
+  }
+  assert.equal(scoreTheme('surface', 2, 'reach'), 'ashfall', 'only a cavern kind takes a band theme');
+  assert.ok(SCORE.reach.reg[1] < SCORE.caverns.reg[1] && SCORE.reach.roots[1] < SCORE.caverns.roots[1] && SCORE.reach.pad.power, 'the Reach: the caverns theme at a lower register');
+});
+
+test('W4-SHIP fixture v8-w4-cav: loads with its ruin found and plays on', async () => {
+  const { readFileSync } = await import('node:fs');
+  const side = JSON.parse(readFileSync(new URL('../fixtures/v8-w4-cav.json', import.meta.url), 'utf8'));
+  installSim({ stage: '2' });
+  const { loadBlob } = await import('../../js/game/save/colonysave.js');
+  const s = await loadBlob(new Uint8Array(readFileSync(new URL('../fixtures/v8-w4-cav.ecsave', import.meta.url))));
+  assert.equal(stateHash(s), side.hashAtSave);
+  assert.ok(RU.isFound(s, side.at.key), side.at.key);
+  assert.deepEqual(RU.ruinsRec(s).found, side.at.found);
+  for (let t = 0; t < 600; t++) tick(s);
+  assert.ok(RU.isFound(s, side.at.key));
 });

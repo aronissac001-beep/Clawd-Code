@@ -38,7 +38,7 @@
 
 import { TILE, W, H, PLANE, D, zS, TER, TER_WATER } from '../../game/core/grid.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_YEAR, seasonOf } from '../../game/core/time.js';
-import { SEASON_KEYS, DEPTH_KEYS } from './themes.js';
+import { SEASON_KEYS, DEPTH_KEYS, BAND_KEYS } from './themes.js';
 
 export const AMBIENCE_KINDS = Object.freeze(['surface', 'soil', 'stone', 'caverns', 'ember']);
 const FADE = 2.5;
@@ -92,6 +92,7 @@ export function newScene() {
     water: 0, waterPan: 0, fire: 0, firePan: 0, forge: 0, forgePan: 0, steam: 0, foul: 0,
     tension: 0, bustle: 0, front: '', frontKey: -1, kids: 0, dead: 0, beast: 0, ok: 0,
     seed: 0, war: 0, foes: 0,   // v0.8 SND: the hold's seed, a sighted foe on the map, how many
+    band: '',   // v0.8 W4-SHIP: the viewed level band's id (js/data/levels.js), for the Reach's theme
   };
 }
 
@@ -286,7 +287,9 @@ const THEME_OF = SEASON_KEYS;
 /** The season's theme (audio/themes.js SCORE). */
 export const seasonTheme = (season) => THEME_OF[((season | 0) % 4 + 4) % 4];
 /** v0.8 SND: the theme of a viewed band (ambienceBand) in a season: the surface and the soil follow the season. */
-export const scoreTheme = (kind, season) => DEPTH_KEYS[kind] || seasonTheme(season);
+// v0.8 W4-SHIP (glue): band, the viewed level band's id, picks a cavern's own theme (the Reach: 'reach', the caverns'
+// theme at a lower register); the Hollows and the Mere play 'caverns', the ember band 'ember'.
+export const scoreTheme = (kind, season, band = '') => (kind === 'caverns' && band && BAND_KEYS[band]) || DEPTH_KEYS[kind] || seasonTheme(season);
 /**
  * The score's layers from the scene: { mode, pulse, tension, night, depth, intensity, war } (0-1 each). mode: the war
  * theme while a sighted foe is on the map, else the viewed band's theme. depth: the soil band muffles the season's
@@ -294,7 +297,7 @@ export const scoreTheme = (kind, season) => DEPTH_KEYS[kind] || seasonTheme(seas
  */
 export function musicLayers(sc, out = {}) {
   out.war = sc.war ? 1 : 0;
-  out.mode = out.war ? 'war' : scoreTheme(sc.kind, sc.season);
+  out.mode = out.war ? 'war' : scoreTheme(sc.kind, sc.season, sc.band);
   out.night = clamp01(sc.night);
   out.pulse = clamp01(0.25 + 0.75 * sc.bustle) * (1 - 0.6 * out.night);
   out.tension = clamp01(sc.tension);
@@ -337,7 +340,7 @@ export class Ambience {
   setMusic(on) { this.musicOn = on !== false; if (!this.musicOn) this.quiet(); }
   quiet() { if (this.eng && this.eng.mode !== 'silent' && this.eng.setMode) this.eng.setMode('silent'); }
   /** Call every frame (cheap: it works 4 times a second, 2 under Battery saver). scene: tests pass one. */
-  tick(kind, season, scene = null) {
+  tick(kind, season, scene = null, band = '') {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
     // the score is pumped while it plays or while decks still fade out (they are released by the pump)
@@ -357,6 +360,7 @@ export class Ambience {
     let sc = scene;
     if (!sc) { sc = this.scene; if (s) sceneOf(s, r, sc); else { sc.ok = 0; sc.surface = kind === 'surface' ? 1 : 0; sc.season = season | 0; } }
     sc.kind = kind; sc.surface = kind === 'surface' ? 1 : 0;
+    if (!scene) sc.band = band || '';   // v0.8 W4-SHIP
     this.bustle = this.eng.takeBustle ? Math.min(1, this.bustle * Math.exp(-dt / 20) + this.eng.takeBustle() / 12) : 0;
     if (!scene) sc.bustle = this.bustle;
     this.beds(sc, now);
