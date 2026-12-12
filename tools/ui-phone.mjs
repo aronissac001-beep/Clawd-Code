@@ -809,13 +809,16 @@ async function runViewport(vp) {
     await screen('omen');
     // C1 (owner decision): no omens. A threat is known only once someone sees it, so at the old first-omen hour of a
     // new hold there is no chip, no letter and the game is not paused for one
-    flow(7, 'no omen: no chip and no letter for an unseen threat', !r7.chip && !/^Omen/.test(r7.sheet || ''),
+    // (new holds take a random seed: on some, someone has already sighted a real arrival by then, and its chip is
+    // correct; the flow fails only on a chip with nothing sighted)
+    flow(7, 'no omen: no chip and no letter for an unseen threat', (!r7.chip || r7.queue.includes('sighted')) && !/^Omen/.test(r7.sheet || ''),
       `chip "${r7.chip}" (${r7.chipText.trim()}); sheet "${r7.sheet}"; speed ${r7.speed}; queue ${r7.queue.join(',')}`);
     await page.evaluate(() => { const sh = window.__ecUI.shell; sh.ctx.closeSheet(); sh.setSpeed(0); if (sh.ledger) sh.ledger.hide(); if (sh.prompts) sh.prompts.hide(); });
 
     // 8: draft > move order (tap a portrait, Draft, tap the ground)
     let d8 = '';
-    const col = await page.evaluate(() => window.__ec.state.col.find((c) => !c.hp.dead && !c.hp.down).id);
+    // (one who can be drafted: on some random seeds a colonist is in a mood break by day 2, and the draft is refused)
+    const col = await page.evaluate(() => (window.__ec.state.col.find((c) => !c.hp.dead && !c.hp.down && !c.breakState) || window.__ec.state.col.find((c) => !c.hp.dead && !c.hp.down)).id);
     await page.evaluate(() => { const sh = window.__ecUI.shell; sh.closePeek(); });
     // the portrait on the rail; where the new shell's rail has folded it into "+N" (landscape), the colonist itself on
     // the map, as a player would select it
