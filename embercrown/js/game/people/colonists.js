@@ -19,7 +19,7 @@
 
 import { newColonist, SKILL_IDS, PASSION } from '../core/schema.js';
 import { nextId } from '../core/state.js';
-import { ctrW } from '../core/grid.js';
+import { ctrW, idx, inB, W, H } from '../core/grid.js';
 import { nextU32 } from '../core/rand.js';
 import { requestThink } from '../work/jobs.js';
 import { all, def, stage2 } from './defs.js';
@@ -145,6 +145,20 @@ export function spawnColonist(s, col, tx, ty, tz = null) {
   col.x = ctrW(tx); col.y = ctrW(ty);
   if (tz !== null) col.z = tz | 0;
   else if (s.d > 1) col.z = holdCentre(s)[2];   // Z1: the hold centre's level
+  // v0.8.5: never into a blocked tile (a tower, a wall or a bench built on the arrival spot by the hold centre): such a
+  // newcomer could never walk out, and starved beside full stores. The nearest open tile within 8 on the level instead.
+  const wc = s.rt && s.rt.walkCost, z = col.z | 0;
+  if (wc && wc.length && inB(tx, ty, z) && wc[idx(tx, ty, z)] === 0) {
+    let to = null;
+    for (let r = 1; r <= 8 && !to; r++) {
+      for (let dy = -r; dy <= r && !to; dy++) for (let dx = -r; dx <= r && !to; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const x = tx + dx, y = ty + dy;
+        if (x >= 0 && y >= 0 && x < W && y < H && wc[idx(x, y, z)] !== 0) to = [x, y];
+      }
+    }
+    if (to) { col.x = ctrW(to[0]); col.y = ctrW(to[1]); }
+  }
   s.col.push(col);
   s.col.sort((a, b) => a.id - b.id);
   requestThink(s, col.id);

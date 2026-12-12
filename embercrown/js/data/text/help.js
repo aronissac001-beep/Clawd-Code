@@ -86,6 +86,8 @@ export const WHATSNEW_TEXT = Object.freeze({
     music83: { title: 'A song of your own', how: 'Your hold now has its own soundtrack, composed from its seed. It follows the season and the depth you view, and turns to war only when a foe is sighted. Settings > Sound sets the music and effects apart.' },
     // ---- v0.8 WRK: v0.8.4, its own one-card set after v0.8.3
     smooth84: { title: 'Smoother big holds', how: 'Your hold now thinks on a second thread, so the map stays smooth at 3x even with a crowd of 200. Nothing in play changes. Settings > Storage shows where your hold runs.' },
+    // ---- v0.8.5: its own one-card set after v0.8.4
+    fixes85: { title: 'Fixes and balance', how: 'Newcomers no longer arrive inside a tower or a wall by the hold centre, where they could not walk out and went hungry. Haggling, trades, undo and a new field\'s crop now work as they should on the second thread.' },
   }),
 });
 

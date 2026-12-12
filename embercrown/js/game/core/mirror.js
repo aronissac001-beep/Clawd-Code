@@ -19,7 +19,7 @@
 //   lay               changed 16 x 16 chunks of each typed layer (s.L and the typed arrays of s.rt), as one typed
 //                     array per layer (transferable): a shadow copy in the worker finds the chunks
 //   marks             the voxels the terrain API asked to redraw (world/terrain.js onRenderDirty)
-//   acks              [[command id, ok, reason]] of the commands applied since the last post
+//   acks              [[command id, ok, reason, data?]] of the commands applied since the last post (data: ackData)
 // Nothing here writes the source state, draws from a stream or reads the clock in the sim: the hash cannot move.
 
 import { clockNow as now } from '../../engine/loop.js';
@@ -228,6 +228,24 @@ export function applyDiff(obj, d) {
 }
 const applyChange = (holder, k, r) => { if ('d' in r) { if (!holder[k] || typeof holder[k] !== 'object') holder[k] = r.d.n !== undefined ? [] : {}; applyDiff(holder[k], r.d); } else holder[k] = r.v; };
 
+/**
+ * v0.8.5: the plain fields of a command's result (numbers, strings, booleans and arrays of them: a haggle's `won`, a
+ * trade's `refused`, a placement's `ids`), so a sheet that reads them works in the worker too (WorkerHost send's `then`).
+ * Anything else (a state object, a function) stays in the worker: it could not be posted.
+ */
+export function ackData(r) {
+  if (!r || typeof r !== 'object') return null;
+  let out = null;
+  const prim = (v) => v === null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean';
+  for (const k of Object.keys(r)) {
+    if (k === 'ok' || (k === 'reason' && !r.ok)) continue;   // a refusal's reason travels in the ack itself
+    const v = r[k];
+    if (prim(v)) (out || (out = {}))[k] = v;
+    else if (Array.isArray(v) && v.length <= 4096 && v.every(prim)) (out || (out = {}))[k] = v.slice();
+  }
+  return out;
+}
+
 // ---- the worker side ---------------------------------------------------------------------------------------------
 /**
  * Tracks what the mirror already holds and collects what changed. `s` is the worker's live state; `opts.bus` (the
@@ -262,7 +280,7 @@ export class MirrorSource {
   dispose() { for (const f of this.unhook) f(); this.unhook = []; }
   /** Events drained from the sim since the last post (the worker calls this after each tick). */
   addEvents(list) { for (const e of list) this.events.push(e); }
-  ack(id, r) { this.acks.push([id, !!(r && r.ok), r && !r.ok ? String(r.reason || '') : null]); }
+  ack(id, r) { const x = ackData(r); this.acks.push(x ? [id, !!(r && r.ok), r && !r.ok ? String(r.reason || '') : null, x] : [id, !!(r && r.ok), r && !r.ok ? String(r.reason || '') : null]); }
 
   /**
    * A record due (or full): its change since the last send as { v } (the whole value) or { d } (a nested diff of a

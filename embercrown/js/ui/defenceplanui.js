@@ -44,9 +44,8 @@ export function plansTab(el, ctx) {
   const s = ctx.s, plans = planList(s), m = s.colony.mil || {};
   if (sel === null || !plans.some((p) => p.id === sel)) sel = m.plan || (plans[0] ? plans[0].id : null);
   const newBtn = () => btn('.ec-act.ec-mil2-new', t('mil2.newPlan'), 'mil2-plan-new', () => {
-    const r = ctx.send({ t: 'defPlan', op: 'add' }, t('mil2.planMade'));
-    if (r && r.planId) sel = r.planId;
-    else { const l = planList(ctx.s); if (l.length) sel = l[l.length - 1].id; }
+    // v0.8.5: the new plan's id comes with the applied result (in the worker, a patch later)
+    ctx.send({ t: 'defPlan', op: 'add' }, t('mil2.planMade'), false, (r) => { if (r && r.ok && r.planId) { sel = r.planId; ctx.refreshSheet(); } });
     open = null;
     ctx.refreshSheet();
   });

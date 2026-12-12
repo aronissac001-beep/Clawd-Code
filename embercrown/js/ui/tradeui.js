@@ -108,8 +108,8 @@ export function openTrade2(ctx, v) {
     for (const p of TD.haggle.asks) {
       const b = h('button.ec-act', { type: 'button', 'data-act': `ask-${p}`, text: t('trade2.ask', { n: p }), disabled: !left || road || !Number.isInteger(v.depot) });
       onTap(b, () => {
-        const r = ctx.send({ t: 'haggle', visitId: v.id, pct: p });
-        if (r && r.ok) ctx.toast(r.won ? t('trade2.won', { n: r.pct }) : t('trade2.lost'));
+        // v0.8.5: the ask's outcome is read when the sim has made it (in the worker, a patch later)
+        ctx.send({ t: 'haggle', visitId: v.id, pct: p }, null, false, (r) => { if (r && r.ok) { ctx.toast(r.won ? t('trade2.won', { n: r.pct }) : t('trade2.lost')); ctx.refreshSheet(); } });
         ctx.refreshSheet();
       });
       asks.append(b);
@@ -117,9 +117,10 @@ export function openTrade2(ctx, v) {
     el.append(asks, h('p.ec-note.ec-trd-left', { text: done ? t('trade2.noAsks') : t('trade2.asksLeft', { n: left }) + (pct ? ' - ' + t('trade2.agreed', { n: pct }) : '') }));
     const offer = h('button.ec-act.primary.ec-wide', { type: 'button', 'data-act': 'trade-offer', text: !basket.buy.size && !basket.sell.size ? t('trade2.offer') : net >= 0 ? t('trade2.offerGet', { n: net }) : t('trade2.offerPay', { n: -net }), disabled: (!basket.buy.size && !basket.sell.size) || road });
     onTap(offer, () => {
-      const r = ctx.send(cmd());
-      if (r && r.ok && r.refused) { const why = String(r.reason || ''); ctx.toast(cap(why) + (/[.!?]$/.test(why) ? '' : '.')); ctx.closeSheet(); return; }
-      if (r && r.ok) { ctx.toast(t('trade2.done')); basket.buy.clear(); basket.sell.clear(); ctx.refreshSheet(); }
+      ctx.send(cmd(), null, false, (r) => {
+        if (r && r.ok && r.refused) { const why = String(r.reason || ''); ctx.toast(cap(why) + (/[.!?]$/.test(why) ? '' : '.')); ctx.closeSheet(); return; }
+        if (r && r.ok) { ctx.toast(t('trade2.done')); basket.buy.clear(); basket.sell.clear(); ctx.refreshSheet(); }
+      });
     });
     el.append(offer);
     if (atDepot) {

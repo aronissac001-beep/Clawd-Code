@@ -38,7 +38,8 @@ export function workerSupported() {
 
 export class MainHost {
   constructor(s, { log = [] } = {}) { this.mode = 'main'; this.state = s; this.log = log; this.frames = []; }
-  send(cmd) { return applyCommand(this.state, cmd, this.log); }
+  /** then(result): the command's full result (here at once; the worker calls it when the command is applied). */
+  send(cmd, then = null) { const r = applyCommand(this.state, cmd, this.log); if (then) { try { then(r); } catch (_) { /* the UI's */ } } return r; }
   step(n = 1) { const s = this.state; stepSim(s, n); dispatch(s); return s.tick; }
   save(opts = {}) { return saveBlob(this.state, undefined, opts); }
   hash() { return stateHash(this.state); }
@@ -56,7 +57,7 @@ export class WorkerHost {
    */
   constructor(m, { debug = false, mark = null, onAck = null, onFail = null, url = null } = {}) {
     this.mode = 'worker'; this.state = m; this.debug = debug; this.mark = mark; this.onAck = onAck; this.onFail = onFail;
-    this.url = url; this.w = null; this.seq = 0; this.pending = new Map(); this.frames = [];
+    this.url = url; this.w = null; this.seq = 0; this.pending = new Map(); this.frames = []; this.thens = new Map();
     this.speed = -1; this.hidden = false; this.dead = false; this.ready = false;
     this.lastAt = 0; this.lastTick = m.tick; this.applyMs = []; this.patches = 0; this.bytes = 0; this.bytesSince = now();
     this.checks = []; this.checkAt = new Map(); this.nextCheck = (Math.floor(m.tick / CHECK_EVERY) + 1) * CHECK_EVERY; this.checking = false;
@@ -98,6 +99,14 @@ export class WorkerHost {
       this.patches++; this.bytes += d.bytes || 0;
       this.lastAt = now(); this.lastTick = d.tick;
       if (d.check) this.checkAt.set(d.check, { hash: stateHash(this.state), tick: this.state.tick });
+      if (d.acks && this.thens.size) {
+        for (const [id, ok, reason, data] of d.acks) {
+          const fn = this.thens.get(id);
+          if (!fn) continue;
+          this.thens.delete(id);
+          try { fn({ ...(data || {}), ok, ...(ok ? {} : { reason: reason || '' }) }); } catch (_) { /* the UI's */ }
+        }
+      }
       if (d.acks && this.onAck) { try { this.onAck(d.acks); } catch (_) { /* the UI's */ } }
       for (const fn of this.frames) { try { fn(d); } catch (_) { /* a listener */ } }
       if (this.debug && !this.checking && d.tick >= this.nextCheck) { this.nextCheck = (Math.floor(d.tick / CHECK_EVERY) + 1) * CHECK_EVERY; this.check().catch(() => null); }
@@ -115,12 +124,17 @@ export class WorkerHost {
     const id = ++this.seq;
     return new Promise((resolve, reject) => { this.pending.set(id, { resolve, reject }); this.w.postMessage({ t, id, ...extra }); });
   }
-  /** Validate against the mirror and queue: { ok, queued } now; the worker's own result comes back with a patch. */
-  send(cmd) {
-    if (this.dead || !this.w) return { ok: false, reason: 'the hold is not running' };
+  /**
+   * Validate against the mirror and queue: { ok, queued } now; the worker's own result comes back with a patch, and
+   * then(result) is called with it (its plain fields, mirror.js ackData) once the worker has applied the command.
+   */
+  send(cmd, then = null) {
+    const no = (r) => { if (then) { try { then(r); } catch (_) { /* the UI's */ } } return r; };
+    if (this.dead || !this.w) return no({ ok: false, reason: 'the hold is not running' });
     const reason = validateCommand(this.state, cmd);
-    if (reason) return { ok: false, reason };
+    if (reason) return no({ ok: false, reason });
     const id = ++this.seq;
+    if (then) { if (this.thens.size > 256) this.thens.clear(); this.thens.set(id, then); }
     this.w.postMessage({ t: 'cmd', id, cmd: JSON.parse(JSON.stringify(cmd)) });
     return { ok: true, queued: true, id };
   }

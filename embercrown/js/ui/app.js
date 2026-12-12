@@ -123,7 +123,8 @@ export async function enter(sOrPromise, opts = {}) {
   ui.shell = mountShell(document.getElementById('hud'), {
     state: s,
     demo: ui.demo,
-    send: (cmd) => (app.host && app.host.state === s ? app.host.send(cmd) : applyCommand(s, cmd, app.log)),
+    // then(result): the command's full result, at once on the main thread, when the worker has applied it there (v0.8.5)
+    send: (cmd, then = null) => { if (app.host && app.host.state === s) return app.host.send(cmd, then); const r = applyCommand(s, cmd, app.log); if (then) then(r); return r; },
     resumed: !!opts.resumed,
     saveNow: () => saveCity(),
     exportBlob: (id) => exportBlob(id),
