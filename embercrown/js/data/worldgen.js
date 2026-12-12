@@ -199,9 +199,16 @@ export const GEN3 = Object.freeze({
   dormant: {
     hollows: [['den_glowbeetle', 2, 3], ['den_cave_spider', 2, 2], ['den_great_spider', 1, 1], ['den_blindfish', 1, 2]],
     mere: [['den_blindfish', 2, 2], ['den_mire_leech', 2, 2], ['den_shellback', 2, 2]],
-    reach: [['den_gloom_hound', 2, 3], ['husk_barrow', 2, 3], ['den_grey_bat', 1, 1]],
+    reach: [['den_gloom_hound', 2, 3], ['sealed_barrow', 2, 3], ['den_grey_bat', 1, 1]],
     beasts: [4, 6],
   },
+  // ---- v0.8 CAV (exploring the caverns; docs/FEATURES-v08.md F8) ----
+  // The Reach's barrow row is a sealed barrow (a ruin; it never raises anything). mapgen3 writes it under its pre-v0.8.3
+  // name 'husk_barrow' while CAVERNS2 is off, so the dormant rows of every world stay byte-identical until W4-SHIP.
+  // ruins2: the new lost ruins of a NEW hold (CAVERNS2 on): `count` ruin rows per cavern band (kinds by weight from
+  // js/data/caverns2.js CAV2_BANDS), at least `minD` tiles from every other dormant row, from their own stream
+  // ('gen3:ruins2'), after every other dormant row (so nothing else moves).
+  ruins2: { count: [1, 3], minD: 12 },
   // the guarantees (2.2 step 9): a failing step re-rolls at most `rerolls` times
   guarantee: { rerolls: 4, oreNearLevels: 3, oreNearTiles: 40, ironAboveZ: 8 },
   // ---- GEN3 v2: region inputs (EMBERCROWN-WORLD.md 1.3, 3.6; W2.3) ----------------------------------------------

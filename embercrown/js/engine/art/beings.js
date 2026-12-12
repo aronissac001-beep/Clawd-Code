@@ -16,6 +16,7 @@
 
 import { PAL, RAMP, dith } from './palette.js';
 import { bake, skey, peek } from './pixel.js';
+import { caveAnimalSprite, cavePlantSprite } from './caverns.js'; // v0.8 W4 gate: the Reach's animals and plants
 
 const P = PAL;
 const H = RAMP.hollow;
@@ -264,6 +265,7 @@ const FOES = {
 // ---- Animals -----------------------------------------------------------------------------------------
 /** An animal sprite (cached). */
 export function animalSprite(kind, frame = 0, flip = false) {
+  if (CAVE2_ANIMALS.has(kind)) return caveAnimalSprite(kind, frame, flip);
   const k = ANIMALS[kind] ? kind : 'wolf', f = frame & 3;
   const key = skey(k, f * 2 + (flip ? 1 : 0)), hit = peek(key);
   if (hit) return hit;
@@ -276,7 +278,10 @@ export function animalSprite(kind, frame = 0, flip = false) {
 /** Kinds with a small contact shadow. */
 const SMALL = new Set(['hen', 'hare', 'beetle', 'heron', 'ash_beetle', 'mere_eel', 'moor_grouse', 'fen_toad', 'cave_cricket', 'salt_lizard', 'hawk', 'cat', 'beehive']);
 /** True when an animal kind has its own sprite (an unknown kind draws the wolf). */
-export const animalDrawn = (kind) => Object.prototype.hasOwnProperty.call(ANIMALS, kind);
+export const animalDrawn = (kind) => Object.prototype.hasOwnProperty.call(ANIMALS, kind) || CAVE2_ANIMALS.has(kind);
+/** v0.8 CAV animal rows drawn by caveAnimalSprite (js/engine/art/caverns.js). */
+const CAVE2_ANIMALS = new Set(['gloom_hound', 'grey_bat']);
+const CAVE2_PLANTS = new Set(['puffball', 'mirebloom']);
 const ANIMALS = {
   hen(p, f) {
     const st = f === 1 || f === 2;
@@ -607,8 +612,11 @@ export const CROP_KINDS = Object.freeze(['hearthroot', 'grain', 'greens', 'flax'
   // W6.1 (append only): the biome plants and the five new crops
   'thornbush', 'saltgrass', 'sedge', 'heather', 'reedmace', 'cloudberry', 'seakale', 'cinderweed', 'emberbloom', 'barley', 'turnip', 'woad', 'madder', 'hops',
   // ---- v0.8 FARM (append only): the five FARM crops (js/data/plants.js; looks in CROPS2 below) ----
-  'sunbarley', 'frostkale', 'marsh_rice', 'stonebean', 'emberpepper']);
+  'sunbarley', 'frostkale', 'marsh_rice', 'stonebean', 'emberpepper',
+  // ---- v0.8 CAV (append only): cavern plants drawn by cavePlantSprite ----
+  'puffball', 'mirebloom']);
 export function cropSprite(kind = 'hearthroot', stage = 2) {
+  if (CAVE2_PLANTS.has(kind)) return cavePlantSprite(kind, stage);
   const st = Math.max(0, Math.min(3, stage | 0));
   const kn = CROP_KINDS.includes(kind) ? kind : 'generic';
   const key = skey(kind === 'hearthroot' ? 'crop' : `crop:${kn}`, st), hit = peek(key);

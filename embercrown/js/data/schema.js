@@ -139,6 +139,8 @@ export const DATA_FILES = Object.freeze([
   { path: 'military2.js', owner: 'MIL', group: 'defence' },   // kennel, archery target, crossbow bolts (docs/FEATURES-v08.md F6)
   // ---- v0.8 NOB (nobles' demands and strange moods) ----
   { path: 'nobles2.js', owner: 'NOB' },   // demand and mood thoughts (docs/FEATURES-v08.md F7); NOB2 tables read by offices.js and seizures.js
+  // ---- v0.8 CAV (exploring the caverns) ----
+  { path: 'caverns2.js', owner: 'CAV' },   // cavern thoughts and Chronicle lines (docs/FEATURES-v08.md F8); CAV2 tables read by world/ruins.js and animals/caverns.js
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',
@@ -1131,3 +1133,8 @@ SCHEMAS.plant.fields.biomes = opt(list(id(), 0, 16));
 SCHEMAS.plant.fields.irrig = opt(bool());
 SCHEMAS.plant.fields.ember = opt(bool());
 SCHEMAS.plant.fields.text = opt(text());
+
+// ---- v0.8 CAV (exploring the caverns) ----
+// New optional animal field (docs/FEATURES-v08.md F8, js/data/animals.js CAV rows): `text`, the Guide's words for the
+// creature (js/ui/guideindex.js reads d.text). Added here so the animal row above keeps its line.
+SCHEMAS.animal.fields.text = opt(text());

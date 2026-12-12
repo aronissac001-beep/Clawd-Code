@@ -22,13 +22,27 @@
 // themes crossfade over 2 bars, and their layers move with a 2-bar time constant. sting(name) plays a short motif
 // in the playing key: season, snow, storm, birth, death, beast. The colony's work events feed takeBustle(); the
 // sim's lightning queues a cue for the ambience's thunder.
+//
+// v0.8 SND (docs/FEATURES-v08.md F9): the hold's score is composed, not written out. The season themes, the depth themes
+// (stone, caverns, ember) and the war theme are rows of audio/themes.js SCORE; a composed deck asks audio/composer.js
+// for an 8-bar phrase (a pooled record, once per phrase) from the hold's seed, the season and the theme, and schedules
+// its events on the layers above (mel and arp on mel, bass and percussion on pulse, ten, nite). setHold(seed, season)
+// names the hold; setMode(key) picks the theme (the same key and seed keep the deck). Leaving the war theme resolves it:
+// a 4-bar close to the tonic while it fades. At most MUSIC_VOICES music notes sound at once (the lowest priority drops
+// first); notes are scheduled LOOKAHEAD ahead on the audio clock and release their nodes through one shared handler.
+// audioMix(settings) maps Sound, Music, Music: Off / Quiet / Full, Music volume, Effects volume, Battery saver and
+// Reduce motion (softer stingers, no drum fills) onto applyMix; old settings with one Volume give it to both.
 
 import { on as onEvent } from '../game/core/events.js';
 import { TILE, W as MAP_W } from '../game/core/grid.js';
+import { SCORE, MODES, INSTRUMENTS } from './audio/themes.js';
+import { phrase, resolution, makePool, scoreParams, scoreSeed, PHRASE_BARS } from './audio/composer.js';
 
 const SFX_GAP = { warhorn: 2.5, drums: 1.6, bellows: 0.8, dig: 0.09, ore: 0.12, saw: 0.16, chisel: 0.09, door: 0.25, rockfall: 0.12, slay: 0.08, streak: 0.25, lump: 0.5, hammer: 0.09, chop: 0.1, pick: 0.1, clash: 0.05, bow: 0.06, bite: 0.07, gain: 0.15, thud: 0.08, impact: 0.05, death: 0.05, bolt: 0.08, spawn: 0.12, hit: 0.06 };
 const PRIORITY = { warhorn: 5, drums: 5, click: 3, ok: 3, error: 3, horn: 4, blood: 4, nova: 4, banner: 4, dawn: 4, defeat: 5, build: 3, place: 3, coin: 3, hearth: 4, trained: 3, slay: 3, streak: 3, lump: 3 };
-const LOOKAHEAD = 0.45;   // seconds of music scheduled ahead of the audio clock
+const LOOKAHEAD = 0.5;    // seconds of music scheduled ahead of the audio clock (F9: 0.5 s)
+const MUSIC_VOICES = 24;  // music notes sounding at once (F9); low-priority voices drop first near the cap
+const QUIET = 0.4;        // Music: Quiet scales the score by this
 const FADE = 2.6;         // crossfade length between modes
 
 class AudioEngine {
@@ -54,6 +68,20 @@ class AudioEngine {
     this.cues = [];           // colony cues for the ambience (lightning), drained by Ambience.tick
     this.bustleN = 0;         // work events since the last takeBustle()
     this.r = null;            // the colony renderer (installColonySounds)
+    this.hold = { seed: 0, season: 0 };   // v0.8 SND: the hold the score is composed for (setHold)
+    this.modeSeed = 0;        // the composed seed of the playing mode
+    this.musicLevel = 'full'; // Music: off | quiet | full (audioMix)
+    this.calm = false;        // Reduce motion: softer stingers, no drum fills
+    this.peak = 0;            // the most music voices seen at once (stats, tests)
+    this.dropped = 0;         // music notes dropped by the voice cap
+    this.vEnd = new Float64Array(MUSIC_VOICES);   // the voice table (note): when each slot frees
+    const eng = this;
+    this.endNote = function endNote(ev) {   // one shared onended handler: no closure per note
+      const src = (ev && ev.target) || this;
+      eng.live -= 2;
+      try { src.disconnect(); if (src.ecG) src.ecG.disconnect(); } catch (_) { /* gone */ }
+      src.ecG = null;
+    };
   }
 
   unlock() {
@@ -81,12 +109,12 @@ class AudioEngine {
     this.comp.threshold.value = -14; this.comp.ratio.value = 4;
     this.master.connect(this.comp); this.comp.connect(c.destination);
     this.sfxBus = c.createGain(); this.sfxBus.gain.value = this.vol.sfx; this.sfxBus.connect(this.master);
-    this.musicBus = c.createGain(); this.musicBus.gain.value = this.vol.music * 0.42; this.musicBus.connect(this.master);
+    this.musicBus = c.createGain(); this.musicBus.gain.value = this.musicGain(); this.musicBus.connect(this.master);
     const len = c.sampleRate;
     this.noise = c.createBuffer(1, len, c.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    this.stingBus = null; this.decks = [];
+    this.stingBus = null; this.decks = []; this.vEnd.fill(0);
     const m = this.mode; this.mode = null;
     this.setMode(m, true);
   }
@@ -99,12 +127,23 @@ class AudioEngine {
     const p = this.ctx.resume();
     if (p && p.catch) p.catch(() => { /* needs a gesture: dom.js unlocks on the next tap */ });
   }
+  musicGain() { return this.vol.music * 0.42 * (this.musicLevel === 'quiet' ? QUIET : this.musicLevel === 'off' ? 0 : 1); }
   setVolumes(music, sfx) {
     this.vol.music = music; this.vol.sfx = sfx;
     if (!this.ctx) return;
-    this.musicBus.gain.setTargetAtTime(music * 0.42, this.ctx.currentTime, 0.05);
+    this.musicBus.gain.setTargetAtTime(this.musicGain(), this.ctx.currentTime, 0.05);
     this.sfxBus.gain.setTargetAtTime(sfx, this.ctx.currentTime, 0.05);
   }
+  /** v0.8 SND: apply audioMix(settings): volumes, mute, Music: Off / Quiet / Full, Reduce motion. */
+  applyMix(m) {
+    if (!m) return;
+    this.musicLevel = m.level === 'off' || m.level === 'quiet' ? m.level : 'full';
+    this.calm = !!m.calm;
+    this.setVolumes(m.music, m.sfx);
+    this.setMuted(!!m.muted);
+  }
+  /** v0.8 SND: the hold the score is composed for (its seed) and the season; the playing theme follows on setMode. */
+  setHold(seed, season) { this.hold.seed = seed >>> 0; this.hold.season = ((season | 0) % 4 + 4) % 4; }
   setMuted(m) {
     this.muted = m;
     if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.03);
@@ -277,17 +316,26 @@ class AudioEngine {
   // ---- Music ---------------------------------------------------------------------------
   /** menu | day | dusk | night | blood | boss-gloomwyrm | boss-colossus | boss-hollowking | silent */
   setMode(mode, instant = false) {
-    if (mode === this.mode) return;
+    // v0.8 SND: a composed theme is its key plus the hold's seed and season (the same pair keeps the deck)
+    const seed = SCORE[mode] ? scoreSeed(this.hold.seed, this.hold.season, mode) : 0;
+    if (mode === this.mode && seed === this.modeSeed) return;
     const wasBoss = !!(this.mode && THEMES[this.mode] && THEMES[this.mode].boss);
-    this.mode = mode;
-    const theme = mode === 'silent' ? null : (THEMES[mode] || THEMES.night);
+    this.mode = mode; this.modeSeed = seed;
+    const theme = mode === 'silent' ? null : SCORE[mode] ? composedTheme(mode, seed) : (THEMES[mode] || THEMES.night);
     if (theme && theme.boss && !wasBoss) this.bossPhase = 1;
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     // a season theme of the hold crosses over 2 of its bars (6.6); other modes over FADE
-    const fade = instant ? 0.05 : theme && theme.hold ? barsDur(theme, 2) : FADE;
+    let fade = instant ? 0.05 : theme && theme.hold ? barsDur(theme, 2) : FADE;
+    // leaving the war theme (the last sighted foe is gone): it resolves over 4 bars while the next theme comes in
+    const live = this.decks.length ? this.decks[this.decks.length - 1] : null;
+    const resolve = !instant && live && !live.endT && live.th.war && !(theme && theme.war);
+    if (resolve) fade = live.resolve(t);
     // silence also shortens a long crossfade already under way
-    for (const d of this.decks) if (!d.endT || (!theme && d.endT > t + FADE)) d.fadeOut(t, instant ? 0.05 : theme && theme.hold ? fade : FADE * 0.8);
+    for (const d of this.decks) {
+      if (resolve && d === live) continue;
+      if (!d.endT || (!theme && d.endT > t + FADE)) d.fadeOut(t, instant ? 0.05 : theme && theme.hold ? fade : FADE * 0.8);
+    }
     while (this.decks.length > 2) this.decks.shift().destroy();
     if (theme) this.decks.push(new Deck(this, theme, t + 0.06, fade));
   }
@@ -306,12 +354,12 @@ class AudioEngine {
     const c = this.ctx, now = c.currentTime;
     if (now - this.lastSting < 4) return false;
     this.lastSting = now;
-    const d = this.decks[this.decks.length - 1], th = d && !d.endT && d.th.hold ? d.th : THEMES.thaw;
+    const d = this.decks[this.decks.length - 1], th = d && !d.endT && d.th.hold ? d.th : (this.stingTh || (this.stingTh = composedTheme('thaw', scoreSeed(this.hold.seed, 0, 'thaw'))));
     if (!this.stingBus) { this.stingBus = c.createGain(); this.stingBus.gain.value = 0.9; this.stingBus.connect(this.musicBus); }
-    const sd = 60 / th.bpm / 2, a = this.inst[S.inst];
+    const sd = 60 / th.bpm / 2, a = this.inst[S.inst], lv = S.lv * (this.calm ? 0.6 : 1);
     for (const [at, dg, len] of S.n) {
       const t = now + 0.05 + at * sd, m = degMidi(th, dg) + S.oct;
-      this.note(a, midiHz(m) / a.base, t, S.lv, this.stingBus, a.sus ? t + len * sd : t + len * sd + 0.6, a.sus ? 0.2 : 0.5);
+      this.note(a, midiHz(m) / a.base, t, lv, this.stingBus, a.sus ? t + len * sd : t + len * sd + 0.6, a.sus ? 0.2 : 0.5, 3);
     }
     return true;
   }
@@ -320,8 +368,17 @@ class AudioEngine {
   /** Boss fight phase 1-3: raises the intensity floor and the tempo; phase 3 lifts the key. */
   setBossPhase(p) { this.bossPhase = Math.max(1, Math.min(3, p | 0)); }
   /** Debug/test counters for the music system. */
-  stats() { return { mode: this.mode, decks: this.decks.length, live: this.live, made: this.made, intensity: +this.intensity.toFixed(3), phase: this.bossPhase, state: this.ctx ? this.ctx.state : 'none', layers: { ...this.layers } }; }
+  stats() {
+    const d = this.decks.length ? this.decks[this.decks.length - 1] : null, th = d && !d.endT ? d.th : null;
+    return { mode: this.mode, decks: this.decks.length, live: this.live, made: this.made, intensity: +this.intensity.toFixed(3), phase: this.bossPhase, state: this.ctx ? this.ctx.state : 'none', layers: { ...this.layers },
+      // v0.8 SND: the composed theme playing, its tempo and tonic, the phrase, the voices and the settings applied
+      theme: th ? th.key || this.mode : null, name: th && th.def ? th.def.name : null, seed: th && th.composed ? th.seed : null, bpm: th ? th.bpm : null, root: th ? th.root : null,
+      phrase: d && d.th.composed ? d.pp : null, war: !!(th && th.war), resolving: this.decks.some((x) => x.resBar >= 0), voices: this.voicesNow(), peak: this.peak, dropped: this.dropped,
+      level: this.musicLevel, calm: this.calm, vol: { ...this.vol }, hold: { ...this.hold } };
+  }
 
+  /** Music voices sounding now (the voice table). */
+  voicesNow() { const t = this.ctx ? this.ctx.currentTime : 0; let n = 0; for (let i = 0; i < MUSIC_VOICES; i++) if (this.vEnd[i] > t) n++; return n; }
   makeInstruments() { if (this.ctx && !this.inst) this.inst = renderInstruments(this.ctx); }
 
   /** Called every frame. Cheap: it only schedules what falls inside the lookahead. */
@@ -343,8 +400,18 @@ class AudioEngine {
     for (const d of this.decks) d.run(until, now);
   }
 
-  /** One music note: a buffer source and its gain, both released when it ends. */
-  note(ins, rate, t, vel, out, end = 0, rel = 0.1) {
+  /**
+   * One music note: a buffer source and its gain, both released when it ends (one shared handler). pr: priority 1-3;
+   * near MUSIC_VOICES the low ones drop first, at the cap every note does. Returns false when dropped.
+   */
+  note(ins, rate, t, vel, out, end = 0, rel = 0.1, pr = 2) {
+    // the voice table: the end time of each of MUSIC_VOICES slots (a note holds one from its start to its end)
+    const ve = this.vEnd;
+    let busy = 0, free = -1;
+    for (let i = 0; i < MUSIC_VOICES; i++) { if (ve[i] > t) busy++; else if (free < 0) free = i; }
+    if (free < 0 || (pr < 2 && busy >= MUSIC_VOICES - 4) || (pr < 3 && busy >= MUSIC_VOICES - 2)) { this.dropped++; return false; }
+    ve[free] = end ? end + rel : t + ins.buf.duration / Math.max(0.05, rate);
+    if (busy + 1 > this.peak) this.peak = busy + 1;
     const c = this.ctx;
     const src = c.createBufferSource(); src.buffer = ins.buf; src.playbackRate.value = rate;
     const g = c.createGain(); g.gain.value = vel;
@@ -355,12 +422,15 @@ class AudioEngine {
       src.stop(end + rel + 0.01);
     }
     this.live += 2; this.made += 2;
-    src.onended = () => { this.live -= 2; try { src.disconnect(); g.disconnect(); } catch (_) { /* gone */ } };
+    src.ecG = g;
+    src.onended = this.endNote;
+    return true;
   }
 }
 
 // ---- Decks: one playing theme with its three layers ----------------------------------------
 const VEL = { x: 1, o: 0.62, '-': 0.32 };
+const VOICE_LV = Object.freeze({ mel: 0.28, arp: 0.2, bass: 0.4, ten: 0.4, nite: 0.17 });   // composed voices' note levels
 const CHORD_TONE = [0, 2, 4, 7];
 const BOSS_FLOOR = [0.45, 0.7, 0.92];
 
@@ -391,6 +461,9 @@ class Deck {
     }
     this.lfo.start(t0);
     this.n = 0; this.nextT = t0; this.endT = 0; this.applied = -1; this.firstChord = true; this.lsig = '';
+    // v0.8 SND: a composed deck keeps one pooled phrase record (pp: its phrase index, -2 the resolution; pi: the next
+    // event); resBar >= 0 once the war theme resolves from that bar
+    this.pool = theme.composed ? makePool() : null; this.pp = -1; this.pi = 0; this.resBar = -1;
     this.setChord(theme.prog[0], t0);
     this.applyLevel(t0, true);
   }
@@ -455,6 +528,21 @@ class Deck {
     this.firstChord = false;
   }
 
+  /**
+   * The war theme's close (v0.8 SND): from the next bar a 4-bar cadence to the tonic, holding its level for 2 bars and
+   * fading over the last 2. Returns the seconds the next theme takes to come in (4 bars).
+   */
+  resolve(t) {
+    const th = this.th, B = th.bar, sd = this.stepDur(), four = barsDur(th, 4);
+    const bar = Math.ceil(this.n / B), tb = Math.max(t, this.nextT + (bar * B - this.n) * sd);
+    this.resBar = bar;
+    const g = this.out.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0.9, tb + four / 2); g.linearRampToValueAtTime(0, tb + four);
+    this.endT = tb + four + 0.05;
+    return four;
+  }
+
   fadeOut(t, dur) {
     const g = this.out.gain;
     g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + dur);
@@ -483,7 +571,48 @@ class Deck {
     }
   }
 
+  /** v0.8 SND: one step of a composed deck: compose once per phrase, then play the events that fall on this step. */
+  stepC(n, t, silent) {
+    const th = this.th, B = th.bar, s = n % B, bar = Math.floor(n / B), pool = this.pool;
+    let at;
+    if (this.resBar >= 0 && bar >= this.resBar) {
+      if (bar - this.resBar >= 4) return;
+      if (this.pp !== -2) { resolution(th.seed, th.def, pool); this.pp = -2; this.pi = 0; }
+      at = (bar - this.resBar) * B + s;
+    } else {
+      const p = Math.floor(bar / PHRASE_BARS);
+      if (p !== this.pp) { phrase(th.seed, th.def, bar, pool); this.pp = p; this.pi = 0; }
+      at = (bar % PHRASE_BARS) * B + s;
+    }
+    if (s === 0) this.setChord(pool.chords[Math.min(7, (at / B) | 0)], t);
+    const e = this.eng, L = e.layers, deep = L.depth > 0.5, solo = e.solo, sd = this.stepDur(), ev = pool.ev;
+    while (this.pi < pool.n && ev[this.pi].time <= at) {
+      const x = ev[this.pi++];
+      if (silent || x.time < at) continue;
+      this.playEv(x, t, sd, L, deep, solo);
+    }
+  }
+  /** Route one composed event to its layer (the depth layer drops the arpeggio and lowers the melody). */
+  playEv(x, t, sd, L, deep, solo) {
+    const e = this.eng, tr = this.shift(), v = x.voice;
+    let g, lv, pr, oct = 0;
+    if (v === 'mel') { g = 'mel'; lv = VOICE_LV.mel; pr = 3; if (deep) oct = -12; }
+    else if (v === 'arp') { if (deep) return; g = 'mel'; lv = VOICE_LV.arp; pr = 1; }
+    else if (v === 'bass') { g = 'pulse'; lv = VOICE_LV.bass; pr = 3; }
+    else if (v === 'perc') { if (x.fill && e.calm) return; g = 'pulse'; lv = 1; pr = 2; }
+    else if (v === 'ten') { if (L.tension <= 0.04) return; g = 'ten'; lv = VOICE_LV.ten; pr = 2; }
+    else if (v === 'nite') { if (L.night <= 0.04) return; g = 'nite'; lv = VOICE_LV.nite; pr = 1; if (deep) oct = -12; }
+    else return;
+    if (solo && solo !== g) return;
+    const a = e.inst[x.inst];
+    if (!a) return;
+    const rate = x.pitch ? midiHz(x.pitch + oct + tr) / a.base : x.rate;
+    const end = v === 'perc' ? 0 : a.sus ? t + x.dur * sd * 0.94 : t + Math.min(x.dur * sd + 0.5, a.buf.duration);
+    e.note(a, rate, t, x.vel * lv, this.g[g], end, a.sus ? 0.14 : 0.4, pr);
+  }
+
   step(n, t, silent) {
+    if (this.th.composed) { this.stepC(n, t, silent); return; }
     const th = this.th, e = this.eng, B = th.bar, s = n % B, bar = Math.floor(n / B);
     const ci = Math.floor(bar / th.bpc) % th.prog.length, deg = th.prog[ci];
     if (s === 0 && bar % th.bpc === 0) this.setChord(deg, t);
@@ -661,71 +790,7 @@ export const THEMES = {
     bass: { p: '1.......1.1.....', lv: 0.5 },
     mel: { inst: 'brass', oct: 24, bars: 2, order: 'ABCD', lv: 0.3, double: 0.75, ph: { A: '7/8! 8/8 7/4 6/4 4/8', B: '7/8! 8/8 9/4 8/4 7/8', C: '6/8! 7/4 8/4 9/8 8/8', D: '11/8! 10/8 8/8 7/8' } },
   },
-  // ---- The hold's season themes (W5.7; 6.6 and 11 item 22). hold: true marks the layered score: lv.ten and lv.nite
-  // are the tension and night layers; ten is a low ostinato (1 2 3 5 8: chord tones, as the bass), nite a sparse
-  // line (0-3: chord tones, as the arpeggio).
-  // "Meltwater Road" (Thaw): F lydian, a plucked arpeggio and a flute over a light frame drum.
-  thaw: {
-    hold: true, bpm: 78, spb: 4, bar: 16, root: 41, scale: SC.lydian, prog: [0, 1, 4, 0], bpc: 2,
-    pad: { lo: 520, hi: 1300, lfo: 0.08, mix: [0.45, 0.22, 0.18, 0.15] },
-    lv: { pad: 0.22, pulse: 0.95, mel: 0.55, ten: 0.45, nite: 0.32 },
-    drums: [
-      { i: 'kick', p: 'x.......o.......', lv: 0.45 },
-      { i: 'shaker', p: '..-...-...-...-.', lv: 0.25 },
-      { i: 'tom', p: '..............o.', lv: 0.25, min: 0.4, rate: 1.2 },
-    ],
-    bass: { p: '1.......5.......', lv: 0.38 },
-    arp: { inst: 'pluck', p: '0...1...2...3.2.', oct: 24, lv: 0.18 },
-    mel: { inst: 'lead', oct: 12, bars: 2, order: 'AB-CAD--', lv: 0.26, ph: { A: '4/4! 5/2 6/2 7/8 6/4 4/4 2/8', B: '2/4! 4/4 5/4 4/2 2/2 1/8 -/8', C: '7/4! 8/4 9/6 8/2 7/4 6/4 4/8', D: '5/2 6/2 7/4! 6/4 4/4 2/4 0/12' } },
-    ten: { inst: 'bass', p: '1.1.....1.2.....', oct: 0, lv: 0.4 },
-    nite: { inst: 'bell', p: '..2.........1...', oct: 24, lv: 0.18 },
-  },
-  // "Long Light" (Highsun): A mixolydian, a bright pluck and a busy shaker.
-  highsun: {
-    hold: true, bpm: 92, spb: 4, bar: 16, root: 45, scale: SC.mixo, prog: [0, 3, 6, 4], bpc: 2,
-    pad: { lo: 640, hi: 1600, lfo: 0.1, mix: [0.45, 0.2, 0.18, 0.16] },
-    lv: { pad: 0.2, pulse: 0.95, mel: 0.52, ten: 0.42, nite: 0.3 },
-    drums: [
-      { i: 'kick', p: 'x...o...x...o...', lv: 0.5 },
-      { i: 'shaker', p: '-.o.-.o.-.o.-.o.', lv: 0.22 },
-      { i: 'snare', p: '....o.......o...', lv: 0.2, min: 0.35 },
-      { i: 'tom', p: '............o.o.', lv: 0.28, min: 0.55, rate: 1.4 },
-    ],
-    bass: { p: '1...5...8...5...', lv: 0.4 },
-    arp: { inst: 'pluck', p: '0.2.1.3.0.2.1.3.', oct: 24, lv: 0.2 },
-    mel: { inst: 'lead', oct: 12, bars: 2, order: 'ABCDAB--', lv: 0.26, ph: { A: '7/2! 9/2 11/4 9/2 7/2 8/4 9/8 -/8', B: '4/2! 5/2 7/4 5/2 4/2 2/4 4/8 -/8', C: '9/4! 8/2 7/2 5/4 7/4 8/8 -/8', D: '11/2! 10/2 9/2 7/2 9/4 7/4 4/16' } },
-    ten: { inst: 'bass', p: '1.1.1.1.2.2.1...', oct: 0, lv: 0.38 },
-    nite: { inst: 'bell', p: '0.......2.......', oct: 24, lv: 0.16 },
-  },
-  // "Ember Leaves" (Ashfall): E aeolian, a slow heartbeat and falling bells.
-  ashfall: {
-    hold: true, bpm: 70, spb: 4, bar: 16, root: 40, scale: SC.aeolian, prog: [0, 5, 2, 6], bpc: 2,
-    pad: { lo: 400, hi: 1000, lfo: 0.11, mix: [0.5, 0.24, 0.2, 0.12] },
-    lv: { pad: 0.24, pulse: 1.0, mel: 0.7, ten: 0.45, nite: 0.32 },
-    drums: [
-      { i: 'kick', p: 'x.....o.........', lv: 0.55 },
-      { i: 'hat', p: '..-...-...-...-.', lv: 0.15, min: 0.3 },
-      { i: 'tom', p: '........o.......', lv: 0.28, min: 0.45, rate: 0.9 },
-    ],
-    bass: { p: '1.......1...5...', lv: 0.4 },
-    mel: { inst: 'bell', oct: 12, bars: 2, order: 'ABCD-A-D', lv: 0.3, ph: { A: '4/6! 3/2 2/8 0/8 -/8', B: '5/6! 4/2 3/4 4/4 2/8 -/8', C: '7/6! 6/2 5/4 3/4 4/12 -/4', D: '2/4! 3/4 4/4 6/4 5/8 -/8' } },
-    ten: { inst: 'bass', p: '1..1..1.2..2..1.', oct: 0, lv: 0.42 },
-    nite: { inst: 'pluck', p: '...0.......2....', oct: 24, lv: 0.14 },
-  },
-  // "Under Snow" (Deepcold): C dorian, slow and spare, a low drum and a high bell.
-  deepcold: {
-    hold: true, bpm: 54, spb: 2, bar: 8, root: 36, scale: SC.dorian, prog: [0, 3, 5, 0], bpc: 2,
-    pad: { lo: 300, hi: 820, lfo: 0.05, mix: [0.52, 0.22, 0.18, 0.14] },
-    lv: { pad: 0.26, pulse: 1.1, mel: 0.95, ten: 0.5, nite: 0.36 },
-    drums: [
-      { i: 'tom', p: 'x.......', lv: 0.3, rate: 0.7 },
-      { i: 'shaker', p: '....-...', lv: 0.18, min: 0.3 },
-    ],
-    bass: { p: '1.......', lv: 0.36 },
-    mel: { inst: 'bell', oct: 24, bars: 2, order: 'AB-CD---', lv: 0.28, ph: { A: '4/4! 2/2 1/2 0/8', B: '6/4! 5/2 4/2 2/8', C: '3/2! 4/2 6/4 4/8', D: '-/8 2/4! 0/4' } },
-    ten: { inst: 'bass', p: '1...2...', oct: 0, lv: 0.4, len: 3 },
-    nite: { inst: 'pluck', p: '..1.....', oct: 24, lv: 0.14 },
-  },
+  // ---- The hold's season themes (W5.7) are composed since v0.8 SND: audio/themes.js SCORE and composedTheme below.
   // "Crown of Ash" (the Hollow King): F# harmonic minor, driving, bells over a choir pad.
   'boss-hollowking': {
     bpm: 124, spb: 4, bar: 16, root: 42, scale: SC.harm, prog: [0, 5, 3, 4], bpc: 2, boss: true,
@@ -745,7 +810,9 @@ export const THEMES = {
 };
 // Parse phrases into per-step lookups: index = step within the phrase -> [degree, steps, accent].
 for (const k in THEMES) {
-  const M = THEMES[k].mel, size = M.bars * THEMES[k].bar;
+  const M = THEMES[k].mel;
+  if (!M) continue;
+  const size = M.bars * THEMES[k].bar;
   for (const p in M.ph) {
     const arr = new Array(size).fill(null);
     let at = 0;
@@ -757,6 +824,17 @@ for (const k in THEMES) {
     }
     M.ph[p] = arr; M.ph[p].steps = at;
   }
+}
+
+/**
+ * v0.8 SND: the deck's theme record of a composed theme (audio/themes.js SCORE row `key`) for one seed: the hold's
+ * tempo and tonic, the pad, the levels. hold: true (the layered score); composed: true (composer.js writes its notes).
+ */
+export function composedTheme(key, seed) {
+  const d = SCORE[key];
+  if (!d) return null;
+  const { bpm, root } = scoreParams(seed >>> 0, d);
+  return { hold: true, composed: true, key, seed: seed >>> 0, def: d, war: !!d.war, bpm, spb: d.spb, bar: d.bar, root, scale: MODES[d.mode], prog: [0], bpc: 1, pad: d.pad, lv: d.lv };
 }
 
 /** Seconds of n bars of a theme. */
@@ -772,6 +850,23 @@ const STINGS = Object.freeze({
 });
 export const STING_NAMES = Object.freeze(Object.keys(STINGS));
 export const SEASON_THEMES = Object.freeze(['thaw', 'highsun', 'ashfall', 'deepcold']);
+
+/**
+ * v0.8 SND: the settings (js/game/save/settings.js) as the mix: { music, sfx, ambience (0-1 levels), score (the
+ * composed music on), level ('off' | 'quiet' | 'full'), saver, calm, muted }. Music volume and Effects volume are -1
+ * (or absent) in older settings: both then take the old single Volume. The Music switch silences music and ambience;
+ * Music: Off silences only the score; Battery saver keeps the score off (the ambience runs at half rate).
+ */
+export function audioMix(st) {
+  const o = st && typeof st === 'object' ? st : {};
+  const master = typeof o.volume === 'number' ? o.volume : 80;
+  const vol = (k) => { const v = typeof o[k] === 'number' && o[k] >= 0 ? o[k] : master; return Math.max(0, Math.min(100, v)) / 100; };
+  const mv = vol('musicVolume'), fv = vol('effectsVolume');
+  const level = o.musicLevel === 'off' || o.musicLevel === 'quiet' ? o.musicLevel : 'full';
+  const musicOn = o.music !== false, soundOn = o.sound !== false;
+  return { music: musicOn ? mv : 0, sfx: soundOn ? fv : 0, ambience: musicOn ? mv : 0, score: musicOn && level !== 'off' && !o.batterySaver,
+    level, saver: !!o.batterySaver, calm: !!o.reduceMotion, muted: !soundOn && !musicOn };
+}
 
 function degMidi(th, d) { const sc = th.scale, o = Math.floor(d / 7); return th.root + 12 * o + sc[((d % 7) + 7) % 7]; }
 function midiHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
@@ -827,6 +922,22 @@ function renderInstruments(c) {
     return mk(1.8, (d, n) => { let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 220 * (1 - 0.025 * Math.exp(-t * 25)) / sr; ph -= Math.floor(ph); const b = Math.min(1, t / 0.07) * (0.35 + 0.65 * Math.exp(-t * 2.2)); d[i] = (look(dk, ph) * (1 - b) + look(br, ph) * b) * Math.min(1, t / 0.04) * Math.exp(-t * 0.8); } });
   })() };
   I.bass = { base: 55, buf: tone(1.4, 55, [1, 0.6, 0.35, 0.2, 0.1, 0.05], (t) => Math.min(1, t / 0.006) * Math.exp(-t * 2.2)) };
+  // v0.8 SND: the score's own voices from their recipes (audio/themes.js INSTRUMENTS): additive partials and envelopes
+  for (const k in INSTRUMENTS) {
+    const R = INSTRUMENTS[k], P = R.parts;
+    I[k] = { base: R.base, sus: !!R.sus, buf: mk(R.secs, (d, n) => {
+      const ph = new Float64Array(P.length);
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        const vib = R.vib && t >= R.vib[2] ? 1 + R.vib[1] * Math.sin(TAU * R.vib[0] * t) : 1;
+        const bend = R.drop ? 1 + R.drop[0] * Math.exp(-t * R.drop[1]) : 1;
+        let v = 0;
+        for (let q = 0; q < P.length; q++) { ph[q] += (R.base * P[q][0] * vib * bend) / sr; ph[q] -= Math.floor(ph[q]); v += P[q][1] * Math.exp(-t * P[q][2]) * Math.sin(TAU * ph[q]); }
+        if (R.noise) v += rnd() * R.noise[0] * Math.exp(-t * R.noise[1]);
+        d[i] = v * Math.min(1, t / Math.max(0.0005, R.att));
+      }
+    }) };
+  }
   return I;
 }
 
@@ -899,8 +1010,9 @@ export function installColonySounds(renderer) {
 
 /**
  * Test helper: render a music mode (or one layer of it) offline and measure it.
- * opts: { seconds, layer: 'pad'|'pulse'|'mel'|null, intensity, phase, sampleRate }
- * Resolves to { rms, peak, notes } (notes = note nodes created).
+ * opts: { seconds, layer: 'pad'|'pulse'|'mel'|'ten'|'nite'|null, intensity, phase, sampleRate; v0.8 SND composed themes:
+ * seed (the hold), season, layers ({ pulse, tension, night, depth }) }
+ * Resolves to { rms, peak, notes, voices } (notes = note nodes created; voices = the most music notes at once).
  */
 export async function renderMusicOffline(mode, opts = {}) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -910,6 +1022,8 @@ export async function renderMusicOffline(mode, opts = {}) {
   eng.solo = opts.layer || null;
   eng.iTarget = eng.intensity = opts.intensity ?? 0.5;
   eng.mode = null; eng.build(); eng.makeInstruments();
+  eng.setHold(opts.seed ?? 1, opts.season ?? 0);
+  eng.setLayers(opts.layers || { pulse: 0.7, tension: 0.4, night: 0.4, depth: 0 });
   eng.setMode(mode, true);
   eng.setBossPhase(opts.phase || 1);
   eng.decks.forEach((d) => d.applyLevel(0, true));
@@ -918,7 +1032,7 @@ export async function renderMusicOffline(mode, opts = {}) {
   const ch = buf.getChannelData(0), skip = Math.floor(sr * 0.5);
   let sum = 0, pk = 0;
   for (let i = skip; i < ch.length; i++) { const v = ch[i]; sum += v * v; if (Math.abs(v) > pk) pk = Math.abs(v); }
-  return { rms: Math.sqrt(sum / Math.max(1, ch.length - skip)), peak: pk, notes: eng.made / 2 };
+  return { rms: Math.sqrt(sum / Math.max(1, ch.length - skip)), peak: pk, notes: eng.made / 2, voices: eng.peak };
 }
 
 /**

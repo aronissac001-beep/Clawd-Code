@@ -18,6 +18,8 @@ import { FERT_GIVER } from '../work/givers/grow.js';
 import { installFarmZones } from '../world/plants.js';
 // ---- v0.8 MIL (military depth) ----
 import { installWar } from './war.js';
+// ---- v0.8 CAV (exploring the caverns) ----
+import { ruinsSystem } from '../world/ruins.js';
 
 export * as spawn from './spawn.js';
 export * as wild from './wild.js';
@@ -48,4 +50,6 @@ export function installAnimals({ ai = false, giver = true } = {}) {
   if (ai) { installRoles(); installFarmZones(); if (giver && !BUS.workGivers.includes(FERT_GIVER)) BUS.workGivers.push(FERT_GIVER); }
   // ---- v0.8 MIL (military depth): the warAnimal applier and the war animal system (inert while MIL2 is off)
   if (ai) installWar();
+  // ---- v0.8 CAV (exploring the caverns): lost ruins, sightings, puffballs and bats (inert while CAVERNS2 is off)
+  if (ai) reg('animals', 'ruins', ruinsSystem, 3);
 }

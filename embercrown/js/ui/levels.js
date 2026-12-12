@@ -26,6 +26,8 @@ import { bandOfRel } from '../data/levels.js';
 import { routeChevrons } from './threatui.js';
 import { mountSection } from './section.js';
 import { levelSummary, exploredRange, interestingLevels, nextInteresting, rulerRows, Scrub, levelText, toolLevels, nearestStair } from '../game/tools/levels.js';
+// ---- v0.8 CAV (exploring the caverns) ----
+import { cavernRowFor } from './cavernui.js';
 
 const HOLD_MS = 450;
 const GHOST_KEEP_MS = 3000;
@@ -270,6 +272,9 @@ export function mountLevels(root, ctx, hooks) {
         h('span.ec-ruler-t', null, h('b', { text: levelText(zz) }), ` ${b.short}`, zz === cur ? h('span.ec-lvlist-here', { text: t('level.you') }) : null), dots, h('span.ec-ruler-sub', { text: sub.join(' \u00b7 ') }));
       onTap(b0, () => { closeRuler(); go(zz, 'ruler'); });
       rulerList.append(b0);
+      // ---- v0.8 CAV (exploring the caverns): under a discovered cavern band's top level, its card (CAVERNS2 on)
+      const cav = cavernRowFor(ctx, zz);
+      if (cav) rulerList.append(cav);
     }
   }
 

@@ -68,6 +68,12 @@ export const DATA = {
       text: 'A hard little bean that sprouts in the dark on cave loam or tilled ground under rock, in any season.' },
     { id: 'emberpepper', name: 'Emberpepper', kind: 'crop', days: 7, yield: { herbs: 4 }, minTemp: 20, sow: true, underground: true, ember: true,
       text: 'A red pod that ripens only on the warm ground of the ember layer. Cooks and healers both want it.' },
+    // ---- v0.8 CAV (exploring the caverns; docs/FEATURES-v08.md F8; append only): placed once on cavern ground while
+    // CAVERNS2 is on (js/game/animals/caverns.js seedCaverns2). A puffball bursts when someone walks on it (world/ruins.js).
+    { id: 'puffball', name: 'Spore puffball', kind: 'wild', days: 10, yield: { herbs: 1 }, minTemp: 2, sow: false, underground: true,
+      text: 'A grey puffball of the Glowcap Hollows. Step on a ripe one and it bursts in a choking cloud: an unpleasant cough at best, the Grey Cough at worst.' },
+    { id: 'mirebloom', name: 'Mirebloom', kind: 'wild', days: 12, yield: { woad: 3 }, minTemp: 2, sow: false, underground: true, perennial: true,
+      text: 'A pale blue flower of the Sunless Mere\'s shores. Its petals give a deep blue dye.' },
   ],
 };
 

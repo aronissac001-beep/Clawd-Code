@@ -176,3 +176,11 @@ export const MIL_JSON_FIELDS = Object.freeze({ mil: ['plans', 'pseq', 'auto', 'p
 // description]]. On a bill: mp (1 while a mood's claim pauses it). On s.realm: arts [[key, name, maker, hold, year]]
 // (colony/legends.js recordRealmArt; save/realmstore.js realmArtsOf reads an older record with none as []).
 export const NOB_JSON_FIELDS = Object.freeze({ ember: ['claim', 'got'], mandate: ['gem', 'need', 'why'], officeRec: ['nob'], people: ['artD'], bill: ['mp'], realm: ['arts'] });
+
+// ---- v0.8 CAV (exploring the caverns) ----
+// No codec change: the CAVERNS2 fields live in json that travels whole, made only while CAVERNS2 is on (docs/FEATURES-v08.md
+// F8). On s.colony: ruins { v: 1, found [[key, day]], looted [key], seen [`${band}:${id}`] } (world/ruins.js; key =
+// `${dormant kind}@${voxel}`). On s.colony.herd.cav: reach (1 once the Reach's dens were filled), flora2 (puffballs and
+// mirebloom planted; animals/caverns.js seedCaverns2). Pristine meta dormant rows of a new hold: ruin_shrine, ruin_vault,
+// ruin_camp, ruin_drowned, and 'sealed_barrow' for the Reach's barrows (older worlds: 'husk_barrow', read the same way).
+export const CAV_JSON_FIELDS = Object.freeze({ colony: ['ruins'], herdCav: ['reach', 'flora2'] });

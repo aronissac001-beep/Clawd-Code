@@ -58,6 +58,9 @@ import { EMBARK_KIT, REGION_GUARANTEE } from '../../data/realm/params.js';
 import { DATA as START_DATA } from '../../data/starts.js';
 import { gasRows } from './amend/1.js';
 import { allAmendments } from './amend/index.js';
+// ---- v0.8 CAV (exploring the caverns) ----
+import { cav2On } from './ruins.js';
+import { CAV2_BANDS } from '../../data/caverns2.js';
 
 /** The plane index of (x, y). */
 const ix = (x, y) => y * W + x;
@@ -1567,7 +1570,7 @@ function dormant(L, seed, hgt, prot, rows) {
   const caves = { hollows: GEN3.caverns.hollows, mere: GEN3.caverns.mere, reach: GEN3.caverns.reach };
   const floors = {};
   for (const [id, C] of Object.entries(caves)) floors[id] = zOf(C.floor) >= 0 ? floorCells(L, zOf(C.floor)) : [];
-  for (const id of Object.keys(caves)) for (const [kind, lo, hi] of T[id]) { const k = ri(R, lo, hi); for (const v of spread(R, floors[id], RG ? scalePct(k, RG.richPct) : k, 10, taken)) rows.push([kind, v, rowSeed(kind, v, seed)]); }
+  for (const id of Object.keys(caves)) for (const [kind0, lo, hi] of T[id]) { const kind = rowKind(kind0); const k = ri(R, lo, hi); for (const v of spread(R, floors[id], RG ? scalePct(k, RG.richPct) : k, 10, taken)) rows.push([kind, v, rowSeed(kind, v, seed)]); }
   // the Lamplost camp on a ledge of the Mere
   const mereLedge = floorCells(L, zOf(GEN3.caverns.mere.ledge), true);
   for (const v of spread(R, mereLedge, 1, 1, taken)) rows.push(['lamplost', v, rowSeed('lamplost', v, seed)]);
@@ -1592,6 +1595,27 @@ function dormant(L, seed, hgt, prot, rows) {
     const v = idx(cx, cy, zc);
     rows.push(['lair_colossus', v, rowSeed('lair_colossus', v, seed)]);
     break;
+  }
+  // ---- v0.8 CAV (exploring the caverns): a new hold's lost ruins, last, from their own stream (nothing above moves)
+  if (cav2On()) ruins2(L, seed, floors, taken, rows);
+}
+// ---- v0.8 CAV (exploring the caverns; docs/FEATURES-v08.md F8) ------------------------------------------------------
+/** The Reach's barrow row under its pre-v0.8.3 name while CAVERNS2 is off (every world's rows stay byte-identical). */
+const rowKind = (k) => (k === 'sealed_barrow' && !cav2On() ? 'husk_barrow' : k);
+/** GEN3.ruins2 count ruin rows per cavern band, kinds by weight (js/data/caverns2.js CAV2_BANDS), spread from the rest. */
+function ruins2(L, seed, floors, taken, rows) {
+  const G = GEN3.ruins2, R = gen(st(seed, 'ruins2'));
+  for (const b of CAV2_BANDS) {
+    const cells = floors[b.band] || [];
+    if (!cells.length || !b.ruins.length) continue;
+    let tw = 0;
+    for (const [, w] of b.ruins) tw += w;
+    const k = ri(R, G.count[0], G.count[1]);
+    for (const v of spread(R, cells, k, G.minD, taken)) {
+      let p = ri(R, 0, tw - 1), kind = b.ruins[0][0];
+      for (const [id, w] of b.ruins) { if (p < w) { kind = id; break; } p -= w; }
+      rows.push([kind, v, rowSeed(kind, v, seed)]);
+    }
   }
 }
 

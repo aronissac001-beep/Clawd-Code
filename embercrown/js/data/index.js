@@ -71,6 +71,8 @@ import * as m_farm2 from './farm2.js';
 import * as m_military2 from './military2.js';
 // ---- v0.8 NOB (nobles' demands and strange moods) ----
 import * as m_nobles2 from './nobles2.js';
+// ---- v0.8 CAV (exploring the caverns) ----
+import * as m_caverns2 from './caverns2.js';
 
 /** path -> module namespace, for every non-reuse DATA_FILES entry. */
 export const MODULES = Object.freeze({
@@ -140,6 +142,8 @@ export const MODULES = Object.freeze({
   'military2.js': m_military2,
   // ---- v0.8 NOB (nobles' demands and strange moods) ----
   'nobles2.js': m_nobles2,
+  // ---- v0.8 CAV (exploring the caverns) ----
+  'caverns2.js': m_caverns2,
 });
 
 /** Manifest entries with their modules, in DATA_FILES order. */
