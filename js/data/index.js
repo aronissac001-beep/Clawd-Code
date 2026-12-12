@@ -79,6 +79,10 @@ import * as m_lights2 from './lights2.js';
 import * as m_bridges2 from './bridges2.js';
 // ---- v0.8 SOC (talk and thoughts) ----
 import * as m_talk from './talk.js';
+// ---- v0.8 ENG (Engrave and Prospect) ----
+import * as m_engrave from './engrave.js';
+// ---- v0.8 FSH (fishing and the early-food advisor) ----
+import * as m_fish from './fish.js';
 
 /** path -> module namespace, for every non-reuse DATA_FILES entry. */
 export const MODULES = Object.freeze({
@@ -156,6 +160,10 @@ export const MODULES = Object.freeze({
   'bridges2.js': m_bridges2,
   // ---- v0.8 SOC (talk and thoughts) ----
   'talk.js': m_talk,
+  // ---- v0.8 ENG (Engrave and Prospect) ----
+  'engrave.js': m_engrave,
+  // ---- v0.8 FSH (fishing and the early-food advisor) ----
+  'fish.js': m_fish,
 });
 
 /** Manifest entries with their modules, in DATA_FILES order. */

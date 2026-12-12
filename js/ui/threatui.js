@@ -26,6 +26,8 @@ import { DATA as CAUSES } from '../data/causes.js';
 import { levelText } from '../game/tools/levels.js';
 import { levelName } from './levels.js';
 import { t as $t } from './strings.js';
+import { areas2On, insideOn } from '../game/world/areas.js';   // v0.8 ZON
+import { toggleInside } from './zonesui.js';   // v0.8 ZON
 
 // ---- Stage Z3.5: threats on levels (EMBERCROWN-FORTRESS.md 4.x, 2.10) ---------------------------------
 //   threatZ(v)               the level (absolute z) a threat enters at (its edge voxel), null at D = 1
@@ -252,7 +254,8 @@ export function threatPeek(ctx, sel) {
   return { head, acts: [
     [$t('threatui.draftAll'), () => draftAll(ctx), 'draft-all'],
     [z !== null && z !== zS ? $t('threatui.goTo', { v1: levelName(z) }) : $t('threatui.jumpToEdge'), () => jumpToEdge(ctx, v), 'jump-edge'],
-    [$t('threatui.close'), () => ctx.closePeek(), 'close-peek'],
+    areas2On() ? [insideOn(s) ? $t('zon2.insideBack') : $t('zon2.insideAct'), () => { toggleInside(ctx); ctx.closePeek(); }, 'all-inside']   // v0.8 ZON: Everyone inside in Close's place
+      : [$t('threatui.close'), () => ctx.closePeek(), 'close-peek'],
   ] };
 }
 

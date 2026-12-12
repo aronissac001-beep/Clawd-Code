@@ -28,6 +28,8 @@ import { able } from '../people/health.js';
 import { needsBed } from '../people/needjobs.js';
 import { worldStage2 } from '../world/worldrec.js';
 import { beginSpotScope, endSpotScope, beginBoardScope, endBoardScope, setWorkPostedHook, setWakeHook } from './windex.js';
+// ---- v0.8 ZON (allowed areas): a job with a walk goal outside the colonist's area is refused; idle outside it, walk back ----
+import { jobAllowed, keyAllowed, areaReturnJob, colArea } from '../world/areas.js';
 
 /** Counters for the bench and tests (never read by the sim). */
 export const thinkStats = { thinks: 0, tries: 0, skips: 0 };
@@ -120,12 +122,14 @@ function tryGiverNow(s, col, g) {
   for (const t of cands) {
     const key = g.keyOf ? g.keyOf(t) : typeof t === 'number' ? t : -1;
     if (key >= 0 && isUnreachable(s, col, key)) continue;
+    if (key >= 0 && !keyAllowed(s, col, key)) continue;   // v0.8 ZON: the target lies outside the colonist's area
     if (!g.valid(s, col, t)) continue;
     const made = g.make(s, col, t);
     if (!made) continue;
     const job = made.toils ? made : made.job;
     const claims = made.toils ? [] : made.claims || [];
     if (!job.giver) job.giver = g.id;
+    if (!jobAllowed(s, col, job)) continue;   // v0.8 ZON: outside the colonist's allowed area
     if (beginJob(s, col, job, claims)) return true;
   }
   return false;
@@ -172,6 +176,7 @@ export function think(s, col, bo = 0) {
   }
   // 5: any need below the fallback line, then the idle wait
   if (H.fallback) { const r = H.fallback(s, col); if (r && r !== HOLD && startMade(s, col, r, 'fallback')) return true; }
+  if (colArea(s, col)) { const r = areaReturnJob(s, col); if (r && startMade(s, col, r, 'areaReturn')) return true; }   // v0.8 ZON
   if (backoffOn(s)) beginJob(s, col, makeJob('idle', -1, [{ t: 'idlewait', n: waitOf(bo), bo }]));
   else beginJob(s, col, makeJob('idle', -1, [T.wait(WORK.idleWaitTicks)]));
   return false;

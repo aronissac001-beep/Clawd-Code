@@ -199,6 +199,13 @@ if (flowsArg === 'military') {
   const { runMilitaryFlows } = await import('./ui-phone-military.mjs');
   process.exit(await runMilitaryFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 11130 }));
 }
+// ---- v0.8 ZON (allowed areas and the full stockpile filter) ----
+// --flows=areas (v0.8 ZON): Zones > Allowed area, paint Safe, a colonist's area (sheet and Gear row), Everyone inside, the
+// stockpile's quick preset, Copy / Paste, kinds and freshness, at the eight W1 viewports on port 11171 (tools/ui-phone-areas.mjs)
+if (flowsArg === 'areas') {
+  const { runAreasFlows } = await import('./ui-phone-areas.mjs');
+  process.exit(await runAreasFlows({ which, only, viewports: W1_VPS, port: +arg('port', 0) || 11171 }));
+}
 // ---- v0.8 ENC (the Guide) ----
 // --flows=guide: the Guide from the title's Help, Menu > Guide, a panel's "?", a building's "?", an item's "Read in the
 // Guide", search and back, at the eight W1 viewports (tools/ui-phone-guide.mjs); --port= (default 11110)

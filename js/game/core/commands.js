@@ -283,6 +283,23 @@ export const COMMANDS = Object.freeze({
   bridgePlan: { fields: { x0: int(0, 65535), y0: int(0, 65535), x1: int(0, 65535), y1: int(0, 65535), z: level, mat: oneOf(['wood', 'stone', 'metal']) },
     rule: (c) => (tileXY(c.x0, c.y0) && tileXY(c.x1, c.y1) ? null : 'off the map') },
   bridgeTake: { fields: { id: opt(int(1, 0x7fffffff)), bId: opt(nonNegId) }, rule: (c) => (c.id === undefined && c.bId === undefined ? 'needs a bridge or a deck' : null) },
+  // ---- v0.8 ZON (allowed areas) ----
+  // Allowed areas (AREAS2): new / rename / delete / clear an area, paint (on) or erase a rectangle of it on rect.z, assign
+  // colonists (colIds), a tame animal or a pen group to area id (0 Anywhere), Everyone inside on / off. Applier in
+  // world/areas.js installAreas.
+  area2: { fields: { op: oneOf(['new', 'rename', 'delete', 'clear', 'paint', 'assign', 'animal', 'pen', 'inside']), id: opt(int(0, 8)), name: opt(text(24)),
+    rect: opt(rect), on: opt(bool), colIds: opt(colIds), animal: opt(int(1, 0x7fffffff)), zoneId: opt(int(1, 65535)) },
+    rule: (c) => (c.op === 'paint' && !c.rect ? 'paint needs a rectangle' : c.op === 'assign' && !c.colIds ? 'assign needs colonists' : c.op === 'animal' && !c.animal ? 'needs an animal'
+      : c.op === 'pen' && !c.zoneId ? 'needs a pen' : ['rename', 'delete', 'clear', 'paint'].includes(c.op) && !c.id ? 'needs an area' : null) },
+  // ---- v0.8 ENG (Engrave and Prospect) ----
+  // Mark (add) or clear the Engrave order on the rock walls and floors of rect (its z on a map with levels), or the Prospect
+  // order on its rock. Appliers in work/engrave.js and work/prospect.js (ENGRAVE2).
+  engrave: { fields: { rect, add: bool } },
+  prospect: { fields: { rect, add: bool } },
+  // ---- v0.8 FSH (fishing and the early-food advisor) ----
+  // Mark (add) or clear the Fishing spot on the fishable water tiles of rect (its z on a map with levels). Applier in
+  // work/fishing.js (FISH2).
+  fish2: { fields: { rect, add: bool } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

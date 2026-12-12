@@ -22,6 +22,14 @@ import { seasonOf } from '../game/core/time.js';
 import { FARM2 } from '../data/farm2.js';
 import { D, PLANE, zS, ROOF } from '../game/core/grid.js';
 import { coverAt } from '../game/world/vertical.js';
+// ---- v0.8 ZON (allowed areas and the full stockpile filter; AREAS2) ----
+import { areas2On, areaList, areaCount, insideOn, areasRec, AREA_MAX, SAFE_ID } from '../game/world/areas.js';
+import { AREA_TINT } from '../game/tools/areatool.js';
+import { catChain } from '../game/work/stockpiles.js';
+import { categoryOf } from '../game/work/items.js';
+import { secHead } from './widgets.js';
+// ---- v0.8 FSH (fishing; FISH2): the Fishing spot card (js/ui/fishui.js) ----
+import { fishCard } from './fishui.js';
 
 export const PRIORITIES = Object.freeze([[t('zonesui.low'), 0], [t('zonesui.normal'), 1], [t('zonesui.preferred'), 2], [t('zonesui.critical'), 3]]);
 const S2 = STAGE !== '1a' && STAGE !== '1b';
@@ -62,10 +70,12 @@ export function zonesPanel(el, ctx, state) {
   const grid = h('div.ec-grid');
   grid.append(h('p.ec-note.ec-span.ec-help-line', { text: t('zonesui.zonesTellColonistsWhere') }));
   for (const z of ZONE_TYPES) {
+    if (z.id === 'area' && areas2On()) { grid.append(card(z.label, z.icon, { sub: t('zon2.cardSub'), act: 'zone-area', onPick: () => openAreas(ctx) })); continue; }   // v0.8 ZON
     const locked = z.locked || (z.stage2 && !S2 ? t('zonesui.comesInALater') : null);
     grid.append(card(z.label, z.icon, { sub: z.sub || null, locked, act: 'zone-' + z.id, toast: ctx.toast,
       onPick: () => { if (z.tool) { ctx.startTool(z.tool); return; } state.pick = true; ctx.reopenPanel(); } }));
   }
+  { const fc = fishCard(ctx); if (fc) grid.append(fc); }   // v0.8 FSH: the Fishing spot card (null while FISH2 is off)
   const hasZones = ctx.s.zones.length > 0;
   const why = hasZones ? null : t('zonesui.makeAZoneFirst');
   grid.append(
@@ -107,8 +117,10 @@ export function zoneSheet(el, ctx, z, ui = {}) {
   }
   el.append(seg);
   if (!S2) { el.append(card(t('zonesui.customise'), 'gear', { locked: t('zonesui.theFullFilterComes'), toast: ctx.toast, act: 'zone-customise' })); return; }
+  if (areas2On()) quickFilter(el, ctx, z);   // v0.8 ZON: Food / Stone / Wood / Weapons / Everything, Copy and Paste
   el.append(h('h3.ec-sub', { text: cur ? t('zonesui.customise') : t('zonesui.customiseCustomFilter') }));
   filterTree(el, ctx, z);
+  if (areas2On()) fullFilter(el, ctx, z, ui);   // v0.8 ZON: item kinds, materials, freshness
 }
 
 /**
@@ -120,28 +132,28 @@ function filterTree(el, ctx, z) {
   const tops = cats.filter((c) => !c.parent);
   const on = new Set(z.filter.cats);
   const has = (c) => on.has(c.id) || (c.parent && on.has(c.parent));
-  const send = (next) => { ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { filter: { cats: [...next].sort(), mats: (z.filter.mats || []).slice(), q: z.filter.q.slice() } } }); ctx.refreshSheet(); };
+  const send = (next) => { ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { filter: { cats: [...next].sort(), mats: (z.filter.mats || []).slice(), q: z.filter.q.slice(), ...keepExtra(z.filter) } } }); ctx.refreshSheet(); };
   const tree = h('div.ec-tree', { role: 'list' });
-  for (const t of tops) {
-    const kids = cats.filter((c) => c.parent === t.id);
-    const all1 = on.has(t.id) || (kids.length && kids.every((k) => on.has(k.id)));
+  for (const top of tops) {   // v0.8 ZON: was `t`, which hid the strings function (the tree threw on open)
+    const kids = cats.filter((c) => c.parent === top.id);
+    const all1 = on.has(top.id) || (kids.length && kids.every((k) => on.has(k.id)));
     const some = !all1 && kids.some((k) => on.has(k.id));
-    const row = h('button.ec-row.ec-toggle.ec-tree-top', { type: 'button', role: 'switch', 'aria-checked': all1 ? 'true' : 'false', 'data-act': 'cat-' + t.id },
-      h('span.ec-row-n', { text: t.name }), h('span.ec-row-s', { text: all1 ? t('zonesui.all') : some ? t('zonesui.some') : t('zonesui.none') }));
+    const row = h('button.ec-row.ec-toggle.ec-tree-top', { type: 'button', role: 'switch', 'aria-checked': all1 ? 'true' : 'false', 'data-act': 'cat-' + top.id },
+      h('span.ec-row-n', { text: top.name }), h('span.ec-row-s', { text: all1 ? t('zonesui.all') : some ? t('zonesui.some') : t('zonesui.none') }));
     onTap(row, () => {
       const next = new Set(on);
-      if (all1) { next.delete(t.id); for (const k of kids) next.delete(k.id); } else { next.add(t.id); for (const k of kids) next.delete(k.id); }
+      if (all1) { next.delete(top.id); for (const k of kids) next.delete(k.id); } else { next.add(top.id); for (const k of kids) next.delete(k.id); }
       send(next);
     });
     tree.append(row);
-    if (kids.length && (some || all1 || on.has(t.id) === false)) {
+    if (kids.length && (some || all1 || on.has(top.id) === false)) {
       const chips = h('div.ec-chipset');
       for (const k of kids) {
         const kon = has(k);
         const c = h('button.ec-tchip' + (kon ? '.on' : ''), { type: 'button', 'aria-pressed': kon ? 'true' : 'false', 'data-act': 'cat-' + k.id, text: k.name });
         onTap(c, () => {
           const next = new Set(on);
-          if (on.has(t.id)) { next.delete(t.id); for (const o of kids) if (o.id !== k.id) next.add(o.id); }
+          if (on.has(top.id)) { next.delete(top.id); for (const o of kids) if (o.id !== k.id) next.add(o.id); }
           else if (kon) next.delete(k.id); else next.add(k.id);
           send(next);
         });
@@ -159,7 +171,7 @@ function filterTree(el, ctx, z) {
     onTap(minus, () => fn(v - 1)); onTap(plus, () => fn(v + 1));
     return h('div.ec-bill-line', null, h('span', { text: `${label}: ${Q[v] || v}` }), minus, plus);
   };
-  const setQ = (a, b) => { ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { filter: { cats: z.filter.cats.slice(), mats: (z.filter.mats || []).slice(), q: [a, b] } } }); ctx.refreshSheet(); };
+  const setQ = (a, b) => { ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { filter: { cats: z.filter.cats.slice(), mats: (z.filter.mats || []).slice(), q: [a, b], ...keepExtra(z.filter) } } }); ctx.refreshSheet(); };
   el.append(h('h3.ec-sub', { text: t('zonesui.quality') }), qrow(t('zonesui.from'), 'q0', q0, (v) => setQ(v, q1), 0, q1), qrow(t('zonesui.to'), 'q1', q1, (v) => setQ(q0, v), q0, 6));
 }
 
@@ -259,3 +271,195 @@ export const zoneLabel = (z) => {
 };
 export const zoneWord = (type) => ZONE_WORD[type] || t('zonesui.zone');
 void availableIn;
+
+// ---- v0.8 ZON (allowed areas and the full stockpile filter; AREAS2) ----
+// t-keys: zon2.kind.home zon2.kind.safe zon2.kind.inside zon2.preset.* zon2.fresh.*
+/** An area's name: its own, else the standing name, else "Area n". */
+export const areaName = (a) => (a.name || (a.kind === 'custom' ? t('zon2.areaN', { n: a.id }) : t('zon2.kind.' + a.kind)));
+const areaOpts = (s) => [[0, t('zon2.anywhere')], ...areaList(s).map((a) => [a.id, areaName(a)])];
+/** A compact <select> of Anywhere and the areas (iOS shows its own wheel). */
+function areaPick(s, act, label, cur, onPick) {
+  const sel = h('select.ec-gem-pick.ec-area-pick', { 'data-act': act, 'aria-label': label });
+  for (const [v, text] of areaOpts(s)) { const o = h('option', { value: String(v), text }); if (v === (cur || 0)) o.selected = true; sel.append(o); }
+  sel.addEventListener('change', () => onPick(Number(sel.value) | 0));
+  return sel;
+}
+/** The colonist sheet's compact row: "Allowed area [Anywhere v]" (js/ui/colonistui.js Gear tab, AREAS2). */
+export function areaRow(el, ctx, c) {
+  if (!areas2On()) return;
+  const cur = c.area && areaList(ctx.s).some((a) => a.id === c.area) ? c.area : 0;
+  const sel = areaPick(ctx.s, 'col-area', t('zon2.colLabel'), cur, (id) => { ctx.send({ t: 'area2', op: 'assign', id, colIds: [c.id] }); ctx.refreshSheet(); });
+  el.append(h('div.ec-bill-line.ec-area-row', null, h('span', { text: t('zon2.colLabel') }), sel));
+}
+/** Everyone inside: on gives all the Safe area during danger, off puts their areas back (the threat peek and the Areas sheet). */
+export function toggleInside(ctx) {
+  const on = !insideOn(ctx.s);
+  ctx.send({ t: 'area2', op: 'inside', on }, on ? t('zon2.insideOn') : t('zon2.insideOff'));
+}
+/** The Areas sheet. */
+export function openAreas(ctx) {
+  const ui = { rename: 0 };
+  ctx.openSheet(t('zon2.title'), (el) => areasSheet(el, ctx, ui), { push: true });
+}
+function areasSheet(el, ctx, ui) {
+  const s = ctx.s, list = areaList(s), inside = insideOn(s);
+  el.append(h('p.ec-note', { text: t('zon2.intro') }));
+  const safeN = areaCount(s, SAFE_ID);
+  const tog = h('button.ec-row.ec-toggle' + (inside ? '.on' : ''), { type: 'button', role: 'switch', 'aria-checked': inside ? 'true' : 'false', 'data-act': 'area-inside' },
+    h('span.ec-row-n', { text: t('zon2.inside') }), h('span.ec-row-s', { text: inside ? t('zon2.insideNow') : safeN ? t('zon2.insideHelp') : t('zon2.insideNeedsSafe') }));
+  onTap(tog, () => { if (!inside && !safeN) { ctx.toast(t('zon2.insideNeedsSafe'), 'bad'); return; } toggleInside(ctx); ctx.refreshSheet(); });
+  el.append(tog);
+  el.append(secHead('map', t('zon2.areas'), { count: list.length }));
+  for (const a of list) {
+    const n = areaCount(s, a.id), tint = AREA_TINT[a.id] || AREA_TINT[1];
+    const row = h('div.ec-area-card', { role: 'group', 'aria-label': areaName(a) },
+      h('div.ec-area-head', null, h('span.ec-area-sw', { style: { background: tint[0], borderColor: tint[1] } }),
+        h('b.ec-area-n', { text: areaName(a) }), h('span.ec-row-s', { text: n ? t('zon2.tiles', { n }) : t('zon2.empty') })));
+    if (ui.rename === a.id) {
+      const inp = h('input.ec-input.ec-area-name', { type: 'text', value: areaName(a), maxLength: '24', 'aria-label': t('zon2.rename'), 'data-act': 'area-name-input' });
+      const ok = h('button.ec-act', { type: 'button', 'data-act': 'area-name-ok', text: t('zon2.save') });
+      onTap(ok, () => { ctx.send({ t: 'area2', op: 'rename', id: a.id, name: inp.value.slice(0, 24) }); ui.rename = 0; ctx.refreshSheet(); });
+      row.append(h('div.ec-area-acts', null, inp, ok));
+    } else {
+      const act = (label, key, fn, dis = false) => { const b = h('button.ec-act.ec-area-b', { type: 'button', 'data-act': 'area-' + key + '-' + a.id, text: label, disabled: dis }); onTap(b, fn); return b; };
+      row.append(h('div.ec-area-acts', null,
+        act(t('zon2.paint'), 'paint', () => { ctx.closeSheet(); ctx.startTool({ kind: 'area', area: a.id }); }),
+        act(t('zon2.erase'), 'erase', () => { ctx.closeSheet(); ctx.startTool({ kind: 'area', area: a.id, erase: true }); }, !n),
+        act(t('zon2.rename'), 'rename', () => { ui.rename = a.id; ctx.refreshSheet(); }),
+        a.kind === 'custom' ? act(t('zon2.delete'), 'delete', () => { ctx.send({ t: 'area2', op: 'delete', id: a.id }, t('zon2.deleted', { name: areaName(a) })); ctx.refreshSheet(); })
+          : act(t('zon2.clear'), 'clear', () => { ctx.send({ t: 'area2', op: 'clear', id: a.id }); ctx.refreshSheet(); }, !n)));
+    }
+    el.append(row);
+  }
+  if (list.length < AREA_MAX) {
+    const add = h('button.ec-act.ec-wide', { type: 'button', 'data-act': 'area-new', text: t('zon2.new') });
+    onTap(add, () => { ctx.send({ t: 'area2', op: 'new' }); ctx.refreshSheet(); });
+    el.append(add);
+  }
+  // colonists: everyone at once, then one compact row each
+  const cols = s.col.filter((c) => !(c.hp && c.hp.dead));
+  el.append(secHead('pop', t('zon2.colonists'), { count: cols.length, help: t('zon2.colHelp') }));
+  if (cols.length) {
+    el.append(h('div.ec-bill-line.ec-area-row', null, h('span', { text: t('zon2.everyone') }),
+      areaPick(s, 'area-all', t('zon2.everyone'), -1, (id) => { ctx.send({ t: 'area2', op: 'assign', id, colIds: cols.slice(0, 200).map((c) => c.id) }); ctx.refreshSheet(); })));
+    for (const c of cols) {
+      el.append(h('div.ec-bill-line.ec-area-row', null, h('span.ec-area-who', { text: c.name }),
+        areaPick(s, 'area-col-' + c.id, c.name, c.area || 0, (id) => { ctx.send({ t: 'area2', op: 'assign', id, colIds: [c.id] }); ctx.refreshSheet(); })));
+    }
+  }
+  // tame animals: pen groups, then the animals outside pens
+  const rec = areasRec(s), pens = s.zones.filter((z) => z.type === 'pen'), free = s.anim.filter((a) => a.tame && (a.pen === null || a.pen === undefined));
+  if (pens.length || free.length) {
+    el.append(secHead('gate', t('zon2.animals'), { help: t('zon2.animHelp') }));
+    for (const z of pens) {
+      el.append(h('div.ec-bill-line.ec-area-row', null, h('span.ec-area-who', { text: t('zon2.penGroup', { name: z.name || t('zonesui.pen') }) }),
+        areaPick(s, 'area-pen-' + z.id, z.name || t('zonesui.pen'), rec ? rec.pen[String(z.id)] || 0 : 0, (id) => { ctx.send({ t: 'area2', op: 'pen', id, zoneId: z.id }); ctx.refreshSheet(); })));
+    }
+    for (const a of free.slice(0, 60)) {
+      const nm = a.name || (def('animal', a.kind) || { name: a.kind }).name;
+      el.append(h('div.ec-bill-line.ec-area-row', null, h('span.ec-area-who', { text: nm }),
+        areaPick(s, 'area-anim-' + a.id, nm, rec ? rec.anim[String(a.id)] || 0 : 0, (id) => { ctx.send({ t: 'area2', op: 'animal', id, animal: a.id }); ctx.refreshSheet(); })));
+    }
+  }
+}
+
+// ---- The full stockpile filter (AREAS2) ----------------------------------------------------------------------------
+/** Filter keys the old sends dropped (excluded categories, kinds, freshness): kept by every send while AREAS2 is on. */
+function keepExtra(f) {
+  if (!areas2On() || !f) return {};
+  const o = {};
+  for (const k of ['x', 'k', 'xk']) if (f[k] && f[k].length) o[k] = f[k].slice();
+  if (f.fr) o.fr = f.fr;
+  return o;
+}
+const ALL_KEEP = ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods', 'chunks', 'corpses'];
+/** Quick presets (zon2): a filter each; the zone keeps its priority. */
+export const QUICK = Object.freeze([
+  { id: 'food', icon: 'food', cats: ['food'] }, { id: 'stone', icon: 'stone', cats: ['stone', 'blocks'] }, { id: 'wood', icon: 'wood', cats: ['wood'] },
+  { id: 'weapons', icon: 'sword', cats: ['weapons'] }, { id: 'everything', icon: 'crate', cats: ALL_KEEP },
+]);
+let CLIP = null;   // the copied filter and priority (UI memory for this page, never saved)
+function quickFilter(el, ctx, z) {
+  el.append(h('h3.ec-sub', { text: t('zon2.quick') }));
+  const row = h('div.ec-chipset.ec-area-chips');
+  const cur = [...z.filter.cats].sort().join(',');
+  for (const p of QUICK) {
+    const has = [...p.cats].filter((c) => !!def('itemCat', c)).sort().join(',') === cur && !z.filter.k && !z.filter.xk && !z.filter.x;
+    const b = h('button.ec-tchip' + (has ? '.on' : ''), { type: 'button', 'aria-pressed': has ? 'true' : 'false', 'data-act': 'quick-' + p.id, text: t('zon2.preset.' + p.id) });
+    onTap(b, () => { ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { filter: { cats: p.cats.filter((c) => !!def('itemCat', c)), mats: [], q: [0, 6] } } }, `${z.name || t('zonesui.stockpile')}: ${t('zon2.preset.' + p.id)}.`); ctx.refreshSheet(); });
+    row.append(b);
+  }
+  el.append(row);
+  const copy = h('button.ec-act', { type: 'button', 'data-act': 'filter-copy', text: t('zon2.copy') });
+  onTap(copy, () => { CLIP = { filter: JSON.parse(JSON.stringify(z.filter)), pri: z.pri, from: z.name || t('zonesui.stockpile') }; ctx.toast(t('zon2.copied', { name: CLIP.from })); ctx.refreshSheet(); });
+  const paste = h('button.ec-act', { type: 'button', 'data-act': 'filter-paste', text: CLIP ? t('zon2.pasteFrom', { name: CLIP.from }) : t('zon2.paste'), disabled: !CLIP });
+  onTap(paste, () => {
+    if (!CLIP) return;
+    const f = CLIP.filter;
+    ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { filter: { cats: f.cats.slice(), mats: (f.mats || []).slice(), q: (f.q || [0, 6]).slice(), ...keepExtra(f) }, pri: CLIP.pri } }, t('zon2.pasted'));
+    ctx.refreshSheet();
+  });
+  el.append(h('div.ec-area-acts', null, copy, paste));
+}
+function sendFilter(ctx, z, patch) {
+  const f = z.filter, nf = { cats: f.cats.slice(), mats: (f.mats || []).slice(), q: f.q.slice(), ...keepExtra(f), ...patch };
+  for (const k of ['x', 'k', 'xk']) if (nf[k] && !nf[k].length) delete nf[k];
+  if (!nf.fr) delete nf.fr;
+  ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { filter: nf } });
+  ctx.refreshSheet();
+}
+/** Does the zone's category list take kind k (before its kind lists)? */
+const catTakes = (f, k) => { for (const c of catChain(categoryOf(k))) { if (f.x && f.x.includes(c)) return false; if (f.cats.includes(c)) return true; } return false; };
+const kindOn = (f, k) => (f.xk && f.xk.includes(k) ? false : f.k && f.k.includes(k) ? true : catTakes(f, k));
+function fullFilter(el, ctx, z, ui) {
+  const s = ctx.s, f = z.filter;
+  // item kinds of one category: chips that override the category (on: in k, off: in xk)
+  el.append(secHead('crate', t('zon2.kinds'), { help: t('zon2.kindsHelp') }));
+  const cats = all('itemCat');
+  const kcat = ui.kcat && cats.some((c) => c.id === ui.kcat) ? ui.kcat : (f.cats[0] || 'raw');
+  const sel = h('select.ec-gem-pick', { 'data-act': 'kinds-cat', 'aria-label': t('zon2.kinds') });
+  for (const c of cats) { const o = h('option', { value: c.id, text: c.parent ? `${(def('itemCat', c.parent) || { name: '' }).name}: ${c.name}` : c.name }); if (c.id === kcat) o.selected = true; sel.append(o); }
+  sel.addEventListener('change', () => { ui.kcat = sel.value; ctx.refreshSheet(); });
+  el.append(sel);
+  const kinds = all('item').filter((d) => d.cat && !d.hidden && catChain(d.cat).includes(kcat)).slice(0, 48);
+  const chips = h('div.ec-chipset.ec-area-chips');
+  for (const d of kinds) {
+    const onK = kindOn(f, d.id);
+    const b = h('button.ec-tchip' + (onK ? '.on' : ''), { type: 'button', 'aria-pressed': onK ? 'true' : 'false', 'data-act': 'kind-' + d.id, text: d.name });
+    onTap(b, () => {
+      const k = (f.k || []).filter((x) => x !== d.id), xk = (f.xk || []).filter((x) => x !== d.id);
+      if (onK) { if (catTakes(f, d.id)) xk.push(d.id); } else if (!catTakes(f, d.id)) k.push(d.id);
+      sendFilter(ctx, z, { k: k.sort(), xk: xk.sort() });
+    });
+    chips.append(b);
+  }
+  if (!kinds.length) chips.append(h('p.ec-note', { text: t('zon2.noKinds') }));
+  el.append(chips);
+  // materials: Any, or the materials of goods in the hold this filter takes (and the ones already chosen)
+  el.append(secHead('stone', t('zon2.mats'), { help: t('zon2.matsHelp') }));
+  const seen = new Set(f.mats || []);
+  for (const it of s.items) { if (seen.size >= 30) break; if (it && it.m && catTakes({ cats: f.cats, x: f.x }, it.k)) seen.add(it.m); }
+  const mrow = h('div.ec-chipset.ec-area-chips');
+  const anyB = h('button.ec-tchip' + (!(f.mats || []).length ? '.on' : ''), { type: 'button', 'data-act': 'mat-any', text: t('zon2.anyMat') });
+  onTap(anyB, () => sendFilter(ctx, z, { mats: [] }));
+  mrow.append(anyB);
+  for (const m of [...seen].sort()) {
+    const md = def('material', m);
+    if (!md) continue;
+    const onM = (f.mats || []).includes(m);
+    const b = h('button.ec-tchip' + (onM ? '.on' : ''), { type: 'button', 'aria-pressed': onM ? 'true' : 'false', 'data-act': 'mat-' + m, text: md.name });
+    onTap(b, () => sendFilter(ctx, z, { mats: onM ? f.mats.filter((x) => x !== m) : [...(f.mats || []), m].sort() }));
+    mrow.append(b);
+  }
+  el.append(mrow);
+  // freshness
+  el.append(secHead('food', t('zon2.freshHead'), { help: t('zon2.freshHelp') }));
+  const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('zon2.freshHead') });
+  for (const [v, key] of [[0, 'any'], [1, 'fresh'], [2, 'old']]) {
+    const on = (f.fr | 0) === v;
+    const b = h('button.ec-seg-b' + (on ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'fresh-' + key, text: t('zon2.fresh.' + key) });
+    onTap(b, () => sendFilter(ctx, z, { fr: v }));
+    seg.append(b);
+  }
+  el.append(seg);
+}

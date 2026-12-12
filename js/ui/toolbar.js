@@ -41,6 +41,9 @@ import { STAGE } from './stage.js';
 import { t as $t } from './strings.js';
 import { bridgeTool } from '../game/tools/bridgetool.js';   // v0.8 BRG
 import { isMountId, wallMountTool } from '../game/tools/wallmount.js';   // v0.8 LIT
+import { eng2Tool } from './engraveui.js';   // v0.8 ENG
+import { areaTool } from '../game/tools/areatool.js';   // v0.8 ZON
+import { fish2Tool } from './fishui.js';   // v0.8 FSH
 import '../engine/art/lights2.js';   // v0.8 LIT: the wall lights' art
 
 const T = TILE;
@@ -339,6 +342,21 @@ export function createTool(spec, ctx) {
       label: (name, n, cost, piers) => (piers ? $t('brg2.labelPiers', { label: $t('brg2.label', { name, n, cost }), piers: $t('brg2.piers', { n: piers }) }) : $t('brg2.label', { name, n, cost })), why: (k, v) => $t(k, v) },
     sendOk, deep, zv, tileBox, OK_FILL, BAD_FILL, OK_LINE, BAD_LINE, WALL_LINE });
   }
+
+  // ---- v0.8 ZON: the Allowed area tool, paint or erase an area on the view level (js/game/tools/areatool.js) ----
+  // t-keys: zon2.hint zon2.hintErase zon2.label zon2.labelErase
+  if (t.kind === 'area') {
+    const areaName = (a) => a.name || (a.kind === 'custom' ? $t('zon2.areaN', { n: a.id }) : $t('zon2.kind.' + a.kind));   // t-keys: zon2.kind.home zon2.kind.safe zon2.kind.inside
+    return areaTool(t, s, ctx, { S: { title: $t('zon2.tool'), name: (a) => areaName(a), paint: $t('zon2.paint'), erase: $t('zon2.erase'),
+      hint: (name, erase) => $t(erase ? 'zon2.hintErase' : 'zon2.hint', { name }), label: (name, r, erase) => $t(erase ? 'zon2.labelErase' : 'zon2.label', { name, r }) },
+    sendOk, deep, zv });
+  }
+
+  // ---- v0.8 ENG: Orders > Engrave and Prospect, drag over rock walls and floors (js/ui/engraveui.js) ----
+  if (t.kind === 'engrave2') return eng2Tool(t, s, ctx, { deep, zv, sendOk });
+
+  // ---- v0.8 FSH: Zones > Fishing spot, drag over water (js/ui/fishui.js) ----
+  if (t.kind === 'fish2') return fish2Tool(t, s, ctx, { deep, zv, sendOk });
 
   // ---- place / line / floor: one structure def --------------------------------------------------
   if (t.kind === 'place') {

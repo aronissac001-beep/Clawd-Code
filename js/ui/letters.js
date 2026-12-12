@@ -37,6 +37,7 @@ import { threatViews } from '../game/threat/warnings.js';
 import { installA11y } from './a11y.js';
 import { t as $t } from './strings.js';
 import { tradeUiOn, openTrade2 } from './tradeui.js';   // v0.8 TRD: the depot trade sheet (TRADE2)
+import { adviceNote } from './fishui.js';   // v0.8 FSH: the early-food letter's tool buttons
 import { openMoodCard } from './moodui.js';   // v0.8 W3-SHIP: the demand card is the mood card while NOBLES2 is on
 import { nobles2On } from '../game/people/seizures.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
@@ -130,6 +131,7 @@ export function openChoice(ctx, l, hooks = {}) {
     requestNote(el, ctx, l);   // T.5: a guest's request: where they stay (the Guests tab)
     petitionNote(el, ctx, l);  // C3.7: a petition: heard this season, and the Council
     termsNote(el, ctx, l);     // C6.7: a terms letter: the war score, their aim, what each answer does
+    adviceNote(el, ctx, l);    // v0.8 FSH: the early-food letter: a button for each tool
     if (l.data && l.data.k === 'warTerms') pactsLink(el, ctx);
   }, { onClose: () => { if (restore) restore(); }, letter: true, back: !!hooks.back });
 }

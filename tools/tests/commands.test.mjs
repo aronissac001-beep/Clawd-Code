@@ -27,7 +27,10 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'animalRole', 'penCfg', // v0.8 FARM
   'defPlan', 'defAlert', 'warAnimal', // v0.8 MIL
   'bridgePlan', 'bridgeTake', // v0.8 BRG
-  'wallMount']; // v0.8 LIT
+  'area2', // v0.8 ZON
+  'wallMount', // v0.8 LIT
+  'engrave', 'prospect', // v0.8 ENG
+  'fish2']; // v0.8 FSH
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -100,7 +103,10 @@ const VALID = {
   animalRole: { animal: 3, role: 'pet', col: 1 }, penCfg: { zoneId: 2, breed: false, cap: 6 }, // v0.8 FARM
   defPlan: { op: 'edit', id: 1, row: [1, 'tower', 4], auto: true }, defAlert: { plan: 1 }, warAnimal: { animal: 3, squad: 1 }, // v0.8 MIL
   bridgePlan: { x0: 3, y0: 4, x1: 9, y1: 4, mat: 'stone' }, bridgeTake: { id: 1 }, // v0.8 BRG
+  area2: { op: 'paint', id: 2, rect: { x0: 1, y0: 1, x1: 4, y1: 4 }, on: true }, // v0.8 ZON
   wallMount: { def: 'wall_torch', x: 3, y: 4, face: 2 }, // v0.8 LIT
+  engrave: { rect: { x0: 1, y0: 1, x1: 4, y1: 4 }, add: true }, prospect: { rect: { x0: 1, y0: 1, x1: 4, y1: 4 }, add: false }, // v0.8 ENG
+  fish2: { rect: { x0: 1, y0: 1, x1: 4, y1: 4 }, add: true }, // v0.8 FSH
   foundDistrict: { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 5]] },
   expedition: { kind: 'raid', site: 2, squad: 1 },
   declareFree: {},
@@ -173,7 +179,10 @@ const INVALID = {
   animalRole: [{}, { animal: 3, role: 'rider' }, { animal: 0, role: 'pet' }], penCfg: [{}, { zoneId: 2, cap: 41 }, { zoneId: 2, breed: 1 }], // v0.8 FARM
   defPlan: [{}, { op: 'edit' }, { op: 'add', row: [1, 'tower'] }], defAlert: [{ plan: 0 }, { plan: 'walls' }], warAnimal: [{}, { animal: 0 }, { animal: 3, squad: 12 }], // v0.8 MIL
   bridgePlan: [{}, { x0: 3, y0: 4, x1: 9, y1: 4, mat: 'gold' }, { x0: 3, y0: 4, x1: 99999, y1: 4, mat: 'wood' }], bridgeTake: [{}, { id: 0 }, { bId: -1 }], // v0.8 BRG
+  area2: [{}, { op: 'paint', id: 2 }, { op: 'assign', id: 9, colIds: [1] }], // v0.8 ZON
   wallMount: [{}, { def: 'wall_torch', x: 3, y: 4, face: 5 }, { def: 'wall_torch', x: -1, y: 4, face: 0 }], // v0.8 LIT
+  engrave: [{ rect: R }, { rect: { x0: 0, y0: 0, x1: 500, y1: 1 }, add: true }], prospect: [{ add: true }, { rect: R, add: 'yes' }], // v0.8 ENG
+  fish2: [{ rect: R }, { add: true }, { rect: { x0: 0, y0: 0, x1: 500, y1: 1 }, add: true }], // v0.8 FSH
   foundDistrict: [{}, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3], goods: [] }, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 0]] }],
 };
 

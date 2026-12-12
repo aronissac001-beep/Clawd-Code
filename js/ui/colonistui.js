@@ -38,6 +38,7 @@ import { moodBanner } from './moodui.js';   // v0.8 W3-SHIP
 import { nobles2On, moodName, seizureKind } from '../game/people/seizures.js';
 // ---- v0.8 SOC (talk and thoughts): with TALK2 a Thoughts tab after Needs, and Relations (with Recent talk) in Social's place ----
 import { talk2On, thoughtsTab, relationsTab } from './thoughtsui.js';
+import { areaRow } from './zonesui.js';   // v0.8 ZON
 const TAB_THOUGHTS = $t('talk2.tab.thoughts'), TAB_RELATIONS = $t('talk2.tab.relations');
 function talkTabs(tabs) {
   if (!talk2On()) return tabs;
@@ -324,6 +325,7 @@ const SLOT_IC = { body: 'shield', outer: 'shield', head: 'crown', feet: 'up', ha
 const SLOT_NAME = { body: $t('colonistui.body'), outer: $t('colonistui.outer'), head: $t('colonistui.head'), feet: $t('colonistui.feet'), hands: $t('colonistui.hands'), trinket: $t('colonistui.trinket'), weapon: $t('colonistui.weapon') };
 /** Gear (6.6): the worn slots, the outfit picker (Worker, Soldier, Any) and soldier duty. */
 function gearTab(el, ctx, c) {
+  areaRow(el, ctx, c);   // v0.8 ZON: the allowed area (a compact row; only with AREAS2)
   const g = c.gear || { slots: {}, outfit: null };
   const slots = g.slots || {};
   let worth = 0, worn = 0;

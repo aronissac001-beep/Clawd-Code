@@ -54,6 +54,8 @@ import { registerApplier } from '../core/commands.js';
 import { SLICE_APPLIERS } from '../core/apply.js';
 import { depotRule } from './depot.js';
 import { holdCentre } from '../colony/centre.js';
+import { areas2On } from '../world/areas.js';   // v0.8 ZON
+import { TICKS_PER_DAY } from '../core/time.js';   // v0.8 ZON
 
 /** Zone types that store items. */
 export const STORAGE = Object.freeze(['stockpile', 'dump']);
@@ -91,7 +93,16 @@ export function filterAccepts(f, it) {
   if (f.mats && f.mats.length && !f.mats.includes(it.m)) return false;
   const q = it.q | 0;
   if (f.q && (q < f.q[0] || q > f.q[1])) return false;
+  if (f.fr && !freshOk(f.fr, it)) return false;   // v0.8 ZON
   return true;
+}
+// ---- v0.8 ZON (the full stockpile filter): freshness. fr 1 takes only fresh food (under half its shelf life), fr 2 only
+// food going off (half or more); goods that never rot pass either. Written only by AREAS2's filter (absent = any).
+export function freshOk(fr, it) {
+  const d = def('item', it.k);
+  if (!d || !d.shelfD) return true;
+  const half = (d.shelfD * TICKS_PER_DAY) >> 1, old = (it.age | 0) >= half;
+  return fr === 1 ? !old : old;
 }
 export const zoneAccepts = (z, it) => isStorage(z) && filterAccepts(z.filter, it);
 /** Category list test (store.cats): the item's chain meets the list. */
@@ -235,7 +246,7 @@ export function cellChanged(s, i, ignoreBld = -1) {
 // ---- Filter groups and distance fields --------------------------------------------------------------
 const filterKey = (z) => {
   const f = z.filter || { cats: [], mats: [], q: [0, 6] };
-  return `${z.pri}|${[...f.cats].sort().join(',')}|${[...(f.mats || [])].sort().join(',')}|${(f.q || [0, 6]).join(',')}|${(f.x || []).join(',')}|${(f.k || []).join(',')}|${(f.xk || []).join(',')}`;
+  return `${z.pri}|${[...f.cats].sort().join(',')}|${[...(f.mats || [])].sort().join(',')}|${(f.q || [0, 6]).join(',')}|${(f.x || []).join(',')}|${(f.k || []).join(',')}|${(f.xk || []).join(',')}${f.fr ? '|fr' + f.fr : ''}`;   // v0.8 ZON: fr
 };
 /** Groups of storage zones (no fields), in order of their first zone id. */
 export function zoneGroups(s) {
@@ -257,6 +268,7 @@ export function zoneGroups(s) {
     if (!g) {
       const f = z.filter, gf = { cats: [...f.cats].sort(), mats: [...(f.mats || [])].sort(), q: (f.q || [0, 6]).slice() };
       for (const k of ['x', 'k', 'xk']) if (f[k] && f[k].length) gf[k] = [...f[k]].sort();
+      if (f.fr) gf.fr = f.fr;   // v0.8 ZON
       g = { key, pri: z.pri, filter: gf, zones: [], open: [] };
       groups.push(g);
     }
@@ -538,6 +550,11 @@ export function cleanFilter(f) {
   if (!listOk(f.mats, 'material')) return 'unknown material in the filter';
   const out = { cats: f.cats.slice(), mats: f.mats.slice(), q: f.q.slice() };
   for (const key of ['x', 'k', 'xk']) if (f[key] && f[key].length) out[key] = f[key].slice().sort();
+  if (f.fr !== undefined && f.fr !== 0) {   // v0.8 ZON: freshness (AREAS2 only)
+    if (!areas2On()) return 'the freshness filter is not available yet';
+    if (f.fr !== 1 && f.fr !== 2) return 'bad freshness';
+    out.fr = f.fr;
+  }
   return out;
 }
 /** zoneCfg (C3) with the filter tree: A's slice applier, then the tree keys it does not copy. */

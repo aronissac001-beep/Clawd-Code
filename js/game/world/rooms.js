@@ -255,6 +255,9 @@ export function installRooms() {
 //                C = 10 + clean / 2
 //              banded by rooms.js roomTier `min`: Squalid 0, Plain 20, Decent 40, Fine 65, Grand 90,
 //              Majestic 130
+// ---- v0.8 ENG (Engrave and Prospect) ----
+/** fn(s, rec, id) -> null | { beauty, wealth10 }: extra room beauty and wealth (work/engrave.js: engraved floors and walls). */
+export const ROOM_EXTRA = { fn: null };
 export const ROOM_STATS = Object.freeze({ corpseBeauty: -10, blightBeauty: -2, corpseClean: 25, blightClean: 5, bigRoom: 200 });
 const isqrt = (v) => (v <= 0 ? 0 : Math.floor(Math.sqrt(v)));
 
@@ -335,6 +338,7 @@ export function roomInfo(s, id) {
     }
   }
   if (wins) for (const id2 of [...wins].sort((p, q) => p - q)) beauty += buildingBeauty(s.bld[id2]);
+  if (ROOM_EXTRA.fn) { const x = ROOM_EXTRA.fn(s, rec, id); if (x) { beauty += x.beauty | 0; wealth10 += x.wealth10 | 0; } }   // v0.8 ENG: engravings
   for (const b of contents) {
     wealth10 += buildingValue(b);
     beauty += buildingBeauty(b);
