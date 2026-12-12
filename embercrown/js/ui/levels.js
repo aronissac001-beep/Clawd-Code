@@ -75,6 +75,10 @@ export function mountLevels(root, ctx, hooks) {
   const ghost = h('div.ec-lv-ghost', { hidden: true, role: 'group', 'aria-label': $t('levels.levelsWithDesignations') });
   const bubble = h('div.ec-lv-bubble', { hidden: true, role: 'status' });
   const el = h('div.ec-levels', null, ghost, capsule);   // portrait: ghost, capsule (right); landscape reversed
+  // v0.8.9: the Levels chip row (shell .ec-lvrow) stops short of this control, however wide the level pill grows
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => { const w = Math.ceil(el.getBoundingClientRect().width); if (w > 0) document.documentElement.style.setProperty('--lvw', w + 'px'); }).observe(el);
+  }
   // the level list (11 item 26): a sheet with one 52 pt row per level, its band name, and its two buttons on top
   const rulerList = h('div.ec-ruler-list.ec-lvlist', { role: 'list' });
   const rulerHead = h('p.ec-lvlist-head');
