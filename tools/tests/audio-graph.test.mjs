@@ -3,8 +3,10 @@
 // ambience at half rate). Plus the pure mix rows of 6.6.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { audio, THEMES, SEASON_THEMES, STING_NAMES } from '../../js/engine/audio.js';
-import { Ambience, newScene, sceneOf, bedTargets, eventRates, musicLayers, seasonTheme, AMBIENCE_KINDS, ambienceParams } from '../../js/engine/audio/ambience.js';
+import { audio, SEASON_THEMES, STING_NAMES, composedTheme, audioMix } from '../../js/engine/audio.js';
+import { Ambience, newScene, sceneOf, bedTargets, eventRates, musicLayers, seasonTheme, scoreTheme, dangerOf, AMBIENCE_KINDS, ambienceParams } from '../../js/engine/audio/ambience.js';
+import { SCORE, SCORE_KEYS, SEASON_KEYS } from '../../js/engine/audio/themes.js';
+import { scoreSeed } from '../../js/engine/audio/composer.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_SEASON } from '../../js/game/core/time.js';
 
 // ---- a fake AudioContext: counts live nodes (connected, not yet disconnected) and ends sources on the clock ----
@@ -62,6 +64,7 @@ function freshEngine() {
   const c = new FakeCtx();
   audio.ctx = c; audio.mode = 'silent'; audio.inst = null; audio.muted = false; audio.vol = { music: 0.6, sfx: 0.8 };
   audio.r = null; audio.cues.length = 0; audio.bustleN = 0; audio.lastSting = -99; audio.made = 0; audio.live = 0;
+  audio.peak = 0; audio.dropped = 0; audio.vEnd.fill(0); audio.calm = false; audio.musicLevel = 'full'; audio.setHold(0, 0); audio.modeSeed = 0; audio.layers = { pulse: 0.5, tension: 0, night: 0, depth: 0 };
   audio.build(); audio.makeInstruments();
   return c;
 }
@@ -100,11 +103,84 @@ test('6.6 events: dawn chorus 05:00-08:00, Highsun crickets, owls, frogs near fe
 
 test('6.6 score: season themes, layers keyed to state, stingers named', () => {
   assert.deepEqual([0, 1, 2, 3].map(seasonTheme), SEASON_THEMES);
-  for (const k of SEASON_THEMES) { const th = THEMES[k]; assert.ok(th.hold && th.ten && th.nite && th.lv.ten > 0 && th.lv.nite > 0, k); for (const p in th.mel.ph) assert.ok(th.mel.ph[p].steps <= th.mel.bars * th.bar, `${k} ${p}`); }
+  assert.deepEqual([...SEASON_THEMES], [...SEASON_KEYS]);
+  for (const k of SCORE_KEYS) {
+    const th = composedTheme(k, scoreSeed(99, 1, k)), d = SCORE[k];
+    assert.ok(th.hold && th.composed && th.lv.ten > 0 && th.lv.nite > 0, k);
+    assert.ok(th.bpm >= d.tempo[0] && th.bpm <= d.tempo[1] && th.root >= d.roots[0] && th.root <= d.roots[1], `${k} tempo ${th.bpm} root ${th.root}`);
+  }
   const L = musicLayers(sceneWith({ season: 2, tension: 0.8, night: 1, depth: 8, bustle: 1 }));
-  assert.equal(L.mode, 'ashfall'); assert.equal(L.tension, 0.8); assert.equal(L.night, 1); assert.equal(L.depth, 1);
+  assert.equal(L.mode, 'ashfall'); assert.equal(L.tension, 0.8); assert.equal(L.night, 1); assert.equal(L.depth, 0);
   assert.ok(musicLayers(sceneWith({ bustle: 1 })).pulse > musicLayers(sceneWith({ bustle: 0 })).pulse, 'pulse follows bustle');
   assert.deepEqual([...STING_NAMES].sort(), ['beast', 'birth', 'death', 'season', 'snow', 'storm']);
+});
+
+test('v0.8 SND: depth themes follow the viewed band; the war theme only for a sighted foe on the map', () => {
+  assert.deepEqual(['surface', 'soil', 'stone', 'caverns', 'ember'].map((k) => scoreTheme(k, 3)), ['deepcold', 'deepcold', 'stone', 'caverns', 'ember']);
+  const at = (o) => musicLayers(sceneWith(o));
+  assert.equal(at({ kind: 'caverns', season: 1 }).mode, 'caverns');
+  assert.equal(at({ kind: 'ember', season: 0 }).mode, 'ember');
+  assert.equal(at({ kind: 'soil', season: 1 }).mode, 'highsun'); assert.equal(at({ kind: 'soil', season: 1 }).depth, 0.6);
+  assert.equal(at({ kind: 'stone', war: 1, tension: 1 }).mode, 'war');
+  // dangerOf: unseen arrivals never count; sighted and imminent raise tension; foes on the map bring war
+  const st = (queue, raids = [], gb = null) => ({ st: { queue, gb: { on: gb } }, raids });
+  assert.deepEqual(dangerOf(st([{ stage: 'queued' }, { stage: 'omen' }])), { tension: 0, war: 0, foes: 0, beast: 0 }, 'the arrivals queue stays secret');
+  assert.equal(dangerOf(st([{ stage: 'sighted' }])).tension, 0.55);
+  assert.equal(dangerOf(st([{ stage: 'imminent' }, { stage: 'queued' }])).tension, 0.85);
+  const w = dangerOf(st([], [{ stage: 'active', members: [4, 5, 6] }]));
+  assert.equal(w.war, 1); assert.equal(w.foes, 3); assert.equal(w.tension, 1);
+  assert.equal(dangerOf(st([], [{ stage: 'active', members: [] }])).war, 0, 'the last foe gone: no war');
+  assert.equal(dangerOf(st([], [{ stage: 'retreat', members: [9] }])).war, 1, 'fleeing foes are still on the map');
+  assert.equal(dangerOf(st([], [], { raid: 1, key: 'x' })).war, 1, 'a great beast on the map');
+});
+
+test('v0.8 SND: settings map to the mix (old saves: Volume for both; Off, Quiet, saver, reduce motion)', () => {
+  const old = audioMix({ sound: true, music: true, volume: 50 });
+  assert.equal(old.music, 0.5); assert.equal(old.sfx, 0.5); assert.equal(old.level, 'full'); assert.equal(old.score, true);
+  const two = audioMix({ volume: 50, musicVolume: 20, effectsVolume: 90 });
+  assert.equal(two.music, 0.2); assert.equal(two.sfx, 0.9);
+  assert.equal(audioMix({ musicVolume: -1, volume: 70 }).music, 0.7, '-1 follows Volume');
+  const off = audioMix({ musicLevel: 'off' });
+  assert.equal(off.score, false); assert.ok(off.ambience > 0, 'Music: Off keeps the ambience');
+  assert.equal(audioMix({ musicLevel: 'quiet' }).level, 'quiet');
+  assert.equal(audioMix({ batterySaver: true }).score, false);
+  const mute = audioMix({ music: false, sound: false });
+  assert.equal(mute.music + mute.ambience + mute.sfx, 0); assert.equal(mute.muted, true);
+  assert.equal(audioMix({ reduceMotion: true }).calm, true);
+  // the engine: Quiet scales the music bus, Off silences it
+  const c = freshEngine();
+  audio.applyMix(audioMix({ volume: 100, musicLevel: 'quiet' })); const q = audio.musicBus.gain.value;
+  audio.applyMix(audioMix({ volume: 100 })); const f = audio.musicBus.gain.value;
+  audio.applyMix(audioMix({ volume: 100, musicLevel: 'off' })); const o = audio.musicBus.gain.value;
+  assert.ok(q > 0 && q < f * 0.5 && o === 0, `quiet ${q} full ${f} off ${o}`);
+  audio.applyMix(audioMix({ volume: 80 })); c.advance(0);
+});
+
+test('v0.8 SND: composed decks: one pooled phrase per 8 bars, at most 24 voices, the war theme resolves over 4 bars', () => {
+  const c = freshEngine();
+  audio.setHold(1234, 2); audio.setLayers({ pulse: 1, tension: 1, night: 1, depth: 0 }); audio.setIntensity(1);
+  for (const k of SCORE_KEYS) {
+    audio.setMode(k); const d = audio.decks[audio.decks.length - 1], pool = d.pool;
+    for (let f = 0; f < 60 * 20; f++) { c.advance(1 / 60); audio.update(); }
+    assert.equal(d.pool, pool, `${k}: the deck keeps one phrase record`);
+    assert.ok(d.pp >= 0 && pool.n > 0 && pool.n <= pool.cap, `${k}: phrase ${d.pp}, ${pool.n} events`);
+    assert.equal(audio.stats().theme, k);
+  }
+  assert.ok(audio.peak <= 24 && audio.peak >= 6, `peak voices ${audio.peak} (dropped ${audio.dropped})`);
+  // same key and seed: the deck stays; a new season: a new deck
+  const n0 = audio.decks.length; audio.setMode('war'); assert.equal(audio.decks.length, n0, 'same theme and hold: no new deck');
+  // leave the war theme: it resolves over 4 of its bars
+  const war = audio.decks[audio.decks.length - 1], th = war.th, bar = (th.bar * 60) / th.bpm / th.spb;
+  audio.setMode('thaw');
+  assert.ok(war.resBar >= 0, 'the war deck resolves');
+  const left = war.endT - c.currentTime;
+  assert.ok(left >= 4 * bar && left <= 5 * bar + 0.6, `resolves over 4 bars from the next bar (${left.toFixed(2)} s, a bar ${bar.toFixed(2)} s)`);
+  let sawRes = false;
+  for (let f = 0; f < 60 * 12; f++) { c.advance(1 / 60); audio.update(); if (war.pp === -2) sawRes = true; }
+  assert.ok(sawRes, 'the resolution phrase played');
+  assert.ok(!audio.decks.includes(war), 'the war deck is released');
+  console.log(`# composed: peak ${audio.peak} voices, ${audio.dropped} dropped, ${audio.made / 2} notes`);
+  audio.setMode('silent'); c.advance(10); audio.pump(c.currentTime);
 });
 
 test('sceneOf reads a front forecast, raids, births, deaths and local sources (read-only)', () => {
@@ -117,10 +193,12 @@ test('sceneOf reads a front forecast, raids, births, deaths and local sources (r
   const r = { view: { x0: 0, y0: 0, x1: 20 * 32, y1: 12 * 32 }, d3: false, viewZ: 0 };
   const sc = sceneOf(s, r);
   assert.equal(JSON.stringify(s), before, 'reads only');
-  assert.equal(sc.front, 'storm'); assert.ok(sc.tension > 0.5 && sc.tension < 1, 'a storm 6 h out: tension rising');
+  assert.equal(sc.front, 'storm'); assert.equal(sc.tension, 0, 'v0.8 SND: a storm is no foe: the tension layer stays');
   assert.equal(sc.kids, 1); assert.equal(sc.dead, 1); assert.ok(sc.fire > 0 && sc.firePan < 0, 'a flame on the left of the view');
-  s.raids.push({ stage: 'active' });
-  assert.equal(sceneOf(s, r).tension, 1, 'a raid here');
+  s.st.queue.push({ stage: 'queued' });
+  assert.equal(sceneOf(s, r).tension, 0, 'the arrivals queue is never heard');
+  s.raids.push({ stage: 'active', members: [7] });
+  assert.equal(sceneOf(s, r).tension, 1, 'a raid here'); assert.equal(sceneOf(s, r).war, 1);
 });
 
 test('oracle: no node leak after 100 bed changes (ambience only)', () => {
@@ -175,9 +253,10 @@ test('oracle: no node leak after 100 score changes (season themes, layers, sting
 
 test('season themes crossfade over 2 bars; the depth layer drops the high voices', () => {
   const c = freshEngine();
-  audio.setMode('thaw'); c.advance(0.1);
+  audio.setHold(7, 1); audio.setMode('thaw'); c.advance(0.1);
   audio.setMode('highsun');
-  const [old, neu] = audio.decks.slice(-2), th = THEMES.highsun, two = (2 * th.bar * 60) / th.bpm / th.spb;
+  const [old, neu] = audio.decks.slice(-2), th = composedTheme('highsun', scoreSeed(7, 1, 'highsun')), two = (2 * th.bar * 60) / th.bpm / th.spb;
+  assert.equal(neu.th.bpm, th.bpm);
   assert.ok(Math.abs(old.endT - c.currentTime - two - 0.05) < 1e-6, 'outgoing over 2 bars');
   audio.setLayers({ depth: 1, night: 0, tension: 0 });
   neu.applyLevel(c.currentTime, true);

@@ -19,18 +19,26 @@
 //    threat on its way or a front forecast; night the clock; depth the view level (deeper levels drop the high voices).
 //    Stingers: season turn, first snow of the year, storm warning, birth, death, a great beast. Crossfade over 2 bars.
 // 5. Battery saver (setSaver): music stays off, and the ambience runs at half rate (2 Hz ticks, half the events).
+// 6. v0.8 SND (docs/FEATURES-v08.md F9): the score is composed for this hold (audio.js setHold(seed, season)); the theme
+//    follows the VIEWED band (scoreTheme: surface and soil the season's theme, stone, caverns, ember their own); the
+//    tension layer and the war theme follow only threats the hold has sighted (dangerOf: the queue's sighted and
+//    imminent entries, as the threat chip shows them, raids on the map with foes left, a great beast on the map; never
+//    the unseen arrivals). The war theme plays while foes are on the map and resolves over 4 bars once they are gone.
+//    A weather front no longer raises the tension layer (it keeps its storm stinger).
 //
 // API:
 //   ambienceBand(rel, band)        -> 'surface' | 'soil' | 'stone' | 'caverns' | 'ember' (pure; band: the level row)
 //   ambienceParams(kind, season)   -> the band bed's numbers (pure, tests)
 //   newScene(), sceneOf(s, r, out) -> the soundscape inputs read from saved state and the renderer (pure reads)
 //   bedTargets(scene, out), eventRates(scene, saver, out), musicLayers(scene, out), seasonTheme(season)   (pure)
+//   scoreTheme(kind, season), dangerOf(s, out)   (pure; v0.8 SND)
 //   new Ambience(engine)           .setEnabled(on), .setLevel(v), .setSaver(on), .setMusic(on),
 //                                  .tick(kind, season, scene?), .stop(); .st counters (tests, the frame log)
 // Render-time only: nothing here writes sim state; the event timing uses its own LCG, never the sim RNG.
 
 import { TILE, W, H, PLANE, D, zS, TER, TER_WATER } from '../../game/core/grid.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_YEAR, seasonOf } from '../../game/core/time.js';
+import { SEASON_KEYS, DEPTH_KEYS } from './themes.js';
 
 export const AMBIENCE_KINDS = Object.freeze(['surface', 'soil', 'stone', 'caverns', 'ember']);
 const FADE = 2.5;
@@ -68,8 +76,6 @@ export function ambienceParams(kind, season = 0) {
 
 // ---- the soundscape inputs (6.6) -------------------------------------------------------------------------------
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-/** Fronts that raise the tension layer while forecast or in force. */
-const SEVERE = Object.freeze({ storm: 1, blizzard: 1, coldsnap: 0.6, heatwave: 0.6, ashfall: 0.8, drought: 0.4 });
 const LETTER_FRONTS = Object.freeze({ storm: 1, blizzard: 1 });
 const SHOW_H = 24;   // weather.js FR.showH: a front is known 24 h before it arrives
 // v1 stand-ins when the renderer's director is absent (tests, a headless shell): [rain, snow, wind, fog]
@@ -85,6 +91,7 @@ export function newScene() {
     wind: 0, gust: 1, rain: 0, snow: 0, storm: 0, fog: 0, wet: 0, fen: 0,
     water: 0, waterPan: 0, fire: 0, firePan: 0, forge: 0, forgePan: 0, steam: 0, foul: 0,
     tension: 0, bustle: 0, front: '', frontKey: -1, kids: 0, dead: 0, beast: 0, ok: 0,
+    seed: 0, war: 0, foes: 0,   // v0.8 SND: the hold's seed, a sighted foe on the map, how many
   };
 }
 
@@ -117,23 +124,13 @@ export function sceneOf(s, r = null, out = newScene()) {
     out.depth = rel < 0 ? -rel : 0; out.surface = rel >= 0 ? 1 : 0; out.strategic = 0;
   }
   out.storm = clamp01((out.rain - 0.5) * 2) * clamp01((out.wind - 0.4) / 0.4);
-  // the front: forecast (24 h ahead) or in force
+  // the front: forecast (24 h ahead) or in force (the storm stinger; v0.8 SND: no longer the tension layer)
   out.front = ''; out.frontKey = -1;
-  let ft = 0;
   const f = wx && wx.v >= 2 ? wx.front : null;
-  if (f && typeof f.arrive === 'number' && tick >= f.arrive - SHOW_H * TICKS_PER_HOUR && tick < f.leave) {
-    out.front = f.k; out.frontKey = f.arrive | 0;
-    const sev = SEVERE[f.k] || 0, hrs = Math.max(0, (f.arrive - tick) / TICKS_PER_HOUR);
-    ft = sev * (tick >= f.arrive ? 1 : 0.5 + 0.5 * (1 - hrs / SHOW_H));
-  }
-  // threats: raids warned, sighted or here; a great beast warned or on the map
-  let th = 0;
-  const raids = s.raids || [];
-  for (let k = 0; k < raids.length; k++) { const q = raids[k]; if (!q || q.stage === 'ended') continue; th = Math.max(th, q.stage === 'warned' ? 0.6 : 1); }
-  if (s.st && s.st.queue && s.st.queue.length) th = Math.max(th, 0.5);
-  out.beast = s.st && s.st.gb && s.st.gb.on ? 1 : 0;
-  if (out.beast) th = 1;
-  out.tension = Math.max(th, ft);
+  if (f && typeof f.arrive === 'number' && tick >= f.arrive - SHOW_H * TICKS_PER_HOUR && tick < f.leave) { out.front = f.k; out.frontKey = f.arrive | 0; }
+  // threats (v0.8 SND): only what the hold has sighted
+  out.seed = (s.seed >>> 0) || 0;
+  dangerOf(s, out);
   // births and deaths (stingers)
   const fam = s.colony && s.colony.family;
   out.kids = fam && fam.kids ? fam.kids.length : 0;
@@ -143,6 +140,29 @@ export function sceneOf(s, r = null, out = newScene()) {
   out.dead = dead;
   out.fen = s.biome === 'fen' || (s.realm && s.realm.biome === 'fen') ? 1 : 0;
   localSources(s, r, out);
+  return out;
+}
+
+/**
+ * v0.8 SND: the danger the hold can see (reads only): out.tension 0-1 (a threat sighted 0.55, imminent 0.85, foes on
+ * the map 1, fleeing 0.7), out.war (1 while a sighted foe is on the map), out.foes (how many), out.beast (a great beast
+ * on the map). The queue's unseen stages ('queued', and a legacy hold's 'omen') never count: the arrivals stay secret.
+ */
+export function dangerOf(s, out = {}) {
+  let t = 0, war = 0, foes = 0;
+  const q = s && s.st && s.st.queue;
+  if (q) for (let k = 0; k < q.length; k++) { const e = q[k]; if (!e) continue; if (e.stage === 'sighted') t = Math.max(t, 0.55); else if (e.stage === 'imminent') t = Math.max(t, 0.85); }
+  const raids = (s && s.raids) || [];
+  for (let k = 0; k < raids.length; k++) {
+    const r = raids[k];
+    if (!r || (r.stage !== 'active' && r.stage !== 'retreat')) continue;
+    const n = r.members ? r.members.length : 0;
+    if (n <= 0) continue;
+    foes += n; war = 1; t = Math.max(t, r.stage === 'active' ? 1 : 0.7);
+  }
+  const beast = s && s.st && s.st.gb && s.st.gb.on ? 1 : 0;
+  if (beast) { war = 1; t = 1; if (!foes) foes = 1; }
+  out.tension = t; out.war = war; out.foes = foes; out.beast = beast;
   return out;
 }
 
@@ -262,16 +282,23 @@ export function eventRates(sc, saver = false, out = {}) {
   return out;
 }
 
-const THEME_OF = Object.freeze(['thaw', 'highsun', 'ashfall', 'deepcold']);
-/** The season's theme (audio.js THEMES). */
+const THEME_OF = SEASON_KEYS;
+/** The season's theme (audio/themes.js SCORE). */
 export const seasonTheme = (season) => THEME_OF[((season | 0) % 4 + 4) % 4];
-/** The score's layers from the scene: { mode, pulse, tension, night, depth, intensity } (0-1 each). */
+/** v0.8 SND: the theme of a viewed band (ambienceBand) in a season: the surface and the soil follow the season. */
+export const scoreTheme = (kind, season) => DEPTH_KEYS[kind] || seasonTheme(season);
+/**
+ * The score's layers from the scene: { mode, pulse, tension, night, depth, intensity, war } (0-1 each). mode: the war
+ * theme while a sighted foe is on the map, else the viewed band's theme. depth: the soil band muffles the season's
+ * theme (the deeper bands have their own, already low, themes).
+ */
 export function musicLayers(sc, out = {}) {
-  out.mode = seasonTheme(sc.season);
+  out.war = sc.war ? 1 : 0;
+  out.mode = out.war ? 'war' : scoreTheme(sc.kind, sc.season);
   out.night = clamp01(sc.night);
   out.pulse = clamp01(0.25 + 0.75 * sc.bustle) * (1 - 0.6 * out.night);
   out.tension = clamp01(sc.tension);
-  out.depth = clamp01(sc.depth / 8);
+  out.depth = sc.kind === 'soil' ? 0.6 : 0;
   out.intensity = 0.6 * out.tension;
   return out;
 }
@@ -375,7 +402,8 @@ export class Ambience {
     const e = this.eng, L = musicLayers(sc, this.lay);
     if (e.setLayers) e.setLayers(L);
     if (e.setIntensity) e.setIntensity(L.intensity);
-    if (e.mode !== L.mode && e.setMode) e.setMode(L.mode);
+    if (e.setHold && sc.ok) e.setHold(sc.seed, sc.season);
+    if (e.setMode) e.setMode(L.mode);   // the engine keeps the deck while the theme and the hold's seed stay
     // stingers: state changes seen between two ticks of the same hold
     const P = this.prev;
     if (s && this.stateRef === s && P) {

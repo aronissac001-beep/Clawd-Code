@@ -22,7 +22,7 @@ import { arrivalsUi, threatSettings } from './threatsheet.js';
 export const SETTING_GROUPS = Object.freeze([
   ['display', ['textSize', 'reduceMotion', 'batterySaver', 'colourSafe']],
   ['play', ['autoPauseImminent', 'autoPauseLetter', 'autoPauseDowned', 'advancedGrid']],
-  ['sound', ['sound', 'music', 'volume']],
+  ['sound', ['sound', 'music', 'musicLevel', 'musicVolume', 'effectsVolume']],   // v0.8 SND: Volume stays as the old fallback
   ['storage', ['backupPrompt']],
   ['access', ['leftHanded', 'twoFingerPause']],
 ]);
@@ -79,6 +79,7 @@ export function settingsList(el, o) {
       const d = SETTINGS[key];
       if (!d) continue;
       const v = st[key] === undefined ? d.def : st[key];
+      if (SND_ROWS[key]) { el.append(SND_ROWS[key](key, d, v, st, o)); continue; }   // v0.8 SND
       if (d.type === 'bool') el.append(switchRow(key, d, v, key !== 'backupPrompt' || app, o));
       else if (d.type === 'enum') el.append(enumRow(key, d, v, o));
       else if (d.type === 'int') el.append(intRow(key, d, v, o));
@@ -111,6 +112,34 @@ function intRow(key, d, v0, o) {
   onTap(plus, () => set(v + step));
   return h('div.ec-row.ec-setint', null, h('span.ec-row-n', { text: d.label }), minus, n, plus);
 }
+
+// ---- v0.8 SND (sound and music): Music: Off / Quiet / Full, and the Music and Effects volume sliders (44 pt) ----
+// t-keys: snd.level.* snd.musicVol snd.musicVolHelp snd.fxVol snd.fxVolHelp
+/** Music: Off / Quiet / Full (a segmented choice; writes musicLevel). */
+function musicLevelRow(key, d, v, st, o) {
+  const seg = h('div.ec-seg.ec-snd-level', { role: 'radiogroup', 'aria-label': t('snd.level') });
+  const pick = (x) => { for (const b of seg.children) { const on = b.dataset.v === x; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } };
+  for (const x of d.vals) {
+    const b = h('button.ec-seg-b' + (v === x ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': v === x ? 'true' : 'false', 'data-act': `set-${key}-${x}`, 'data-v': x, text: t('snd.level.' + x) });
+    onTap(b, () => { o.write({ [key]: x }); pick(x); });
+    seg.append(b);
+  }
+  return h('div.ec-setenum.ec-snd-row', { 'data-set': key }, h('span.ec-row-n', null, t('snd.level'), h('span.ec-row-help', { text: t('snd.levelHelp') })), seg);
+}
+/** A 0-100 slider (Music volume, Effects volume): -1 (older settings) shows and starts from Volume. */
+function volumeRow(key, d, v, st, o) {
+  const music = key === 'musicVolume';
+  const start = v >= 0 ? v : (typeof st.volume === 'number' ? st.volume : 80);
+  const label = t(music ? 'snd.musicVol' : 'snd.fxVol');
+  const n = h('b.ec-snd-n', { text: String(start) });
+  const input = h('input.ec-snd-range', { type: 'range', min: '0', max: '100', step: '5', value: String(start), 'data-act': 'set-' + key, 'aria-label': label });
+  const set = () => { const x = Math.max(0, Math.min(100, Math.round(+input.value || 0))); n.textContent = String(x); o.write({ [key]: x }); };
+  input.addEventListener('input', set);
+  input.addEventListener('change', set);
+  return h('div.ec-setenum.ec-snd-row', { 'data-set': key }, h('span.ec-row-n', null, label, h('span.ec-row-help', { text: t(music ? 'snd.musicVolHelp' : 'snd.fxVolHelp') })),
+    h('div.ec-snd-slide', null, input, n));
+}
+const SND_ROWS = Object.freeze({ musicLevel: musicLevelRow, musicVolume: volumeRow, effectsVolume: volumeRow });
 
 /** Settings / Storage in the game: whether the browser keeps the saves, the use, Back up and Move to the app. */
 function storageGroup(box, ctx, api, standalone) {

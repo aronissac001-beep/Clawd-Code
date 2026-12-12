@@ -3,8 +3,9 @@
 // and the same bake cache, so the renderer can draw them exactly as it draws animalSprite and cropSprite. Pure render
 // code: no sim state, no randomness.
 //
-//   caveAnimalSprite(kind, frame, flip)  great_spider | blindfish | mire_leech | shellback; frame 0-3 (walk cycle)
-//   cavePlantSprite(kind, stage)         greyshank | merereed | lichen | dimroot; stage 0-3 (sprout .. mature)
+//   caveAnimalSprite(kind, frame, flip)  great_spider | blindfish | mire_leech | shellback | gloom_hound | grey_bat; frame 0-3
+//   cavePlantSprite(kind, stage)         greyshank | merereed | lichen | dimroot | puffball | mirebloom; stage 0-3
+//   ruinSprite(kind, variant)            v0.8 CAV: a lost ruin's marker tile (16 x 20, anchor 8, 17) by ruin kind
 //   CAVE_ANIMAL_KINDS, CAVE_PLANT_KINDS  the kinds drawn here (art index routes animal.<kind> / plant.<kind> to them)
 //   caveGlow(kind)                       [radius px, colour] of a faint light pool for glowing kinds, or null
 // Original designs: a pale long-legged spider, an eyeless white fish, a banded leech, a domed armoured crab, a giant
@@ -13,8 +14,8 @@ import { PAL } from './palette.js';
 import { bake, skey, peek } from './pixel.js';
 
 const P = PAL;
-export const CAVE_ANIMAL_KINDS = Object.freeze(['great_spider', 'blindfish', 'mire_leech', 'shellback']);
-export const CAVE_PLANT_KINDS = Object.freeze(['greyshank', 'merereed', 'lichen', 'dimroot']);
+export const CAVE_ANIMAL_KINDS = Object.freeze(['great_spider', 'blindfish', 'mire_leech', 'shellback', 'gloom_hound', 'grey_bat']);
+export const CAVE_PLANT_KINDS = Object.freeze(['greyshank', 'merereed', 'lichen', 'dimroot', 'puffball', 'mirebloom']);
 
 const ANIMALS = {
   great_spider(p, f) {
@@ -47,6 +48,26 @@ const ANIMALS = {
     p.hl(7, 14, 10, P.slate2); p.hl(8, 12, 8, P.mist); p.px(12, 13, P.slate1); p.px(9, 13, P.slate1); p.px(15, 13, P.slate1);
     p.rect(3, 13 - st, 3, 2, P.stone1); p.rect(18, 13 + st, 3, 2, P.stone1); p.px(4, 12 - st, P.mist); p.px(19, 12 + st, P.mist);
     p.px(11, 11, P.ink); p.px(13, 11, P.ink);
+  },
+  // ---- v0.8 CAV: the Reach's life (original designs: a lean grey hound with wide ears and milky eyes; a small ash bat)
+  gloom_hound(p, f) {
+    // low and lean, head forward, the legs in a trot; tall cupped ears; pale blind eyes
+    const a = f & 1 ? 1 : 0, b = f === 2 ? 1 : 0;
+    p.vl(7 + a, 17, 3, P.slate1); p.vl(9 - a, 17, 3, P.slate1); p.vl(15 + b, 17, 3, P.slate1); p.vl(17 - b, 17, 3, P.slate1);
+    p.rect(6, 13, 13, 4, P.slate2); p.hl(7, 12, 11, P.slate3); p.hl(6, 16, 13, P.slate1);
+    p.line(5, 13, 2, 10 + a, P.slate2);   // the tail
+    p.rect(17, 10, 5, 4, P.slate2); p.hl(18, 9, 4, P.slate3); p.rect(21, 12, 2, 2, P.slate1);   // the head and muzzle
+    p.vl(18, 6, 3, P.slate3); p.vl(20, 6, 3, P.slate3); p.px(18, 7, P.rose); p.px(20, 7, P.rose);   // the ears
+    p.px(19, 11, P.frost); p.px(22, 12, P.ink);
+    for (let x = 8; x <= 16; x += 2) p.px(x, 13, P.slate1);   // ribs in the coat
+  },
+  grey_bat(p, f) {
+    // a small bat in flight, the wings up, level and down; lifted off the ground (its shadow is far below)
+    const w = [0, -2, 0, 2][f & 3];
+    p.ellipse(12, 10, 2, 2, P.slate2); p.px(11, 8, P.slate3); p.px(13, 8, P.slate3); p.px(11, 10, P.frost); p.px(13, 10, P.frost);
+    p.line(10, 10, 4, 8 + w, P.slate1); p.line(4, 8 + w, 6, 11, P.slate1); p.line(6, 11, 10, 11, P.slate1);
+    p.line(14, 10, 20, 8 + w, P.slate1); p.line(20, 8 + w, 18, 11, P.slate1); p.line(18, 11, 14, 11, P.slate1);
+    p.px(7, 9 + (w >> 1), P.slate2); p.px(17, 9 + (w >> 1), P.slate2);
   },
 };
 
@@ -92,6 +113,26 @@ const PLANTS = {
     p.vl(8, b - 3 - st, st + 1, P.slate3);
     if (st === 3) { p.ellipse(8, b, 3, 1, P.peach); p.px(7, b, P.bone); }
   },
+  // ---- v0.8 CAV: puffballs of the Hollows and mirebloom of the Mere's shores
+  puffball(p, st, b) {
+    // a cluster of grey puffballs; the ripe ones swell, with a dark pore on top
+    const r = [1, 2, 3, 4][st];
+    p.ellipse(8, b - r, r, r, P.slate2); p.ellipse(7, b - r - 1, Math.max(1, r - 1), Math.max(1, r - 1), P.slate3);
+    if (st >= 1) { p.ellipse(12, b - 1, 1 + (st >> 1), 1 + (st >> 1), P.slate2); p.px(12, b - 2 - (st >> 1), P.mist); }
+    if (st >= 2) { p.ellipse(4, b - 1, 1, 1, P.slate2); p.px(7, b - 2 * r + 1, P.slate0); }
+    if (st === 3) { p.px(6, b - 2 * r, P.mist); p.px(10, b - 2 * r + 1, P.mist); p.px(9, b - 2 * r - 1, P.slate1); }
+  },
+  mirebloom(p, st, b) {
+    // a slender stem from the wet shore with a pale blue five-petalled flower; buds before it opens
+    const hgt = [2, 5, 8, 9][st];
+    p.hl(3, b, 10, P.shallow);
+    p.vl(8, b - hgt, hgt, P.leaf); p.px(7, b - 2, P.moss2); p.px(9, b - 3, P.moss2);
+    if (st < 2) { p.px(8, b - hgt - 1, P.water); return; }
+    const y = b - hgt - 1;
+    for (const [dx, dy] of [[0, -2], [-2, 0], [2, 0], [-1, 2], [1, 2]]) p.px(8 + dx, y + dy, P.shallow);
+    for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]) p.px(8 + dx, y + dy, P.mist);
+    p.px(8, y, st === 3 ? P.gold : P.tan);
+  },
 };
 
 /** A cavern plant sprite (16 x 20, anchor 8, 17): stage 0 sprout .. 3 mature. Unknown kinds draw as greyshank. */
@@ -103,6 +144,47 @@ export function cavePlantSprite(kind, stage = 2) {
     const b = 15;
     if (k !== 'merereed') { p.rect(3, b + 1, 10, 2, P.moss0); p.hl(4, b, 8, P.slate0); }   // cave floor under it
     PLANTS[k](p, st, b);
+  });
+}
+
+// ---- v0.8 CAV: lost ruins (docs/FEATURES-v08.md F8) -------------------------------------------------------------
+// A found ruin's marker tile, drawn over its voxel by render/critters.js on the view level: worn worked stone in the
+// palette's greys with a kind mark (a shrine's niche, a vault's lintel, a barrow's capstone, a camp's cold lantern, a
+// drowned hall's broken column in water). variant 0-2 shifts the wear; a looted ruin (variant + 3) shows it emptied.
+export const RUIN_KINDS_ART = Object.freeze(['shrine', 'vault', 'barrow', 'camp', 'drowned']);
+const RUIN_OF = Object.freeze({ ruin_shrine: 'shrine', ruin_vault: 'vault', vault: 'vault', sealed_barrow: 'barrow', husk_barrow: 'barrow', ruin_camp: 'camp', ruin_drowned: 'drowned' });
+const RUINS = {
+  shrine(p, b, v) {
+    p.rect(3, b - 10, 10, 11, P.stone0); p.rect(4, b - 9, 8, 9, P.stone1); p.rect(6, b - 7, 4, 6, P.slate0);   // a niche
+    p.hl(3, b - 11, 10, P.mist); p.px(8, b - 5, v === 1 ? P.teal : P.gold);
+  },
+  vault(p, b, v) {
+    p.vl(3, b - 10, 11, P.stone1); p.vl(12, b - 10, 11, P.stone1); p.rect(2, b - 12, 12, 2, P.mist);   // posts, a lintel
+    p.rect(4, b - 9, 8, 10, P.ink); p.hl(4, b - 9, 8, P.slate0); p.px(5 + v, b - 12, P.slate2);
+  },
+  barrow(p, b, v) {
+    p.ellipse(8, b - 2, 7, 3, P.moss0); p.ellipse(8, b - 3, 6, 2, P.stone0);
+    p.rect(4, b - 7, 8, 3, P.slate2); p.hl(4, b - 8, 8, P.slate3); p.px(6 + v, b - 6, P.slate0);   // the capstone, sealed
+  },
+  camp(p, b, v) {
+    p.line(3, b, 8, b - 9, P.umber1); p.line(13, b, 8, b - 9, P.umber1); p.line(5, b - 4, 11, b - 4, P.umber2);   // a fallen frame
+    p.rect(10 - v, b - 3, 3, 3, P.slate1); p.px(11 - v, b - 2, P.ink);   // a cold lantern
+  },
+  drowned(p, b, v) {
+    p.ellipse(8, b - 1, 7, 2, P.water); p.hl(3, b - 1, 10, P.shallow);
+    p.rect(6, b - 11 + v, 3, 10 - v, P.stone1); p.vl(6, b - 11 + v, 10 - v, P.mist); p.hl(5, b - 12 + v, 5, P.slate3);   // a broken column
+  },
+};
+/** The marker of a ruin kind (a dormant row kind or an art kind); variant 0-2, +3 for a looted ruin. */
+export function ruinSprite(kind, variant = 0) {
+  const k = RUINS[kind] ? kind : RUIN_OF[kind] || 'shrine', v = Math.max(0, Math.min(5, variant | 0));
+  const key = skey(`ruin:${k}`, v), hit = peek(key);
+  if (hit) return hit;
+  return bake(key, 16, 20, 8, 17, (p) => {
+    const b = 16;
+    p.rect(2, b, 12, 2, P.slate0);
+    RUINS[k](p, b, v % 3);
+    if (v >= 3) { p.px(4, b - 1, P.tan); p.px(11, b - 1, P.tan); }   // looted: the dust of things dragged away
   });
 }
 

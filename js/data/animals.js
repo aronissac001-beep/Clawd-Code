@@ -47,6 +47,13 @@ export const DATA = {
     { id: 'pack_wolf', name: 'Pack wolf', kind: 'beast', hp: 65, speed: 135, size: 2, tame: 9, hostile: true, pts: 25, butcher: { meat: 25, pelt: 1, bone: 4 } },
     { id: 'marsh_boar', name: 'Marsh boar', kind: 'wild', hp: 90, speed: 105, size: 2, tame: 10, pts: 22, butcher: { meat: 50, pelt: 1, bone: 5, tallow: 4 } },
     { id: 'hawk', name: 'Hawk', kind: 'wild', hp: 10, speed: 160, size: 1, tame: 6, butcher: { meat: 2, bone: 1 } },
+    // ---- v0.8 CAV (exploring the caverns; docs/FEATURES-v08.md F8; append only): the life of the Hollow Reach (Cavern
+    // III), shipped from its dormant dens while CAVERNS2 is on (js/game/animals/caverns.js DEN). Gloom hounds hunt in
+    // packs by sound; grey bats are harmless but a swarm flying past a colonist gives a small fright (world/ruins.js).
+    { id: 'gloom_hound', name: 'Gloom hound', kind: 'cave', hp: 70, speed: 135, size: 2, tame: 14, hostile: true, pts: 30, butcher: { meat: 14, pelt: 1, bone: 3 },
+      text: 'A lean, grey-furred hunter of the Reach with wide ears and milky eyes. It hunts in packs by sound, so a quiet tread and a lit hall keep it off.' },
+    { id: 'grey_bat', name: 'Grey bat', kind: 'cave', hp: 6, speed: 160, size: 1, butcher: { meat: 1 },
+      text: 'Small ash-grey bats that roost in the Reach in their hundreds. Harmless, but a swarm boiling past in the dark startles anyone.' },
   ],
 };
 

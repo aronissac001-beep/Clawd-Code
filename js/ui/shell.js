@@ -62,7 +62,7 @@ import { foodDays } from '../data/advice.js';
 import { def } from '../game/core/content.js';
 import { Renderer } from '../engine/render/index.js';
 import { installFluidRender } from '../engine/render/fluids.js';
-import { audio } from '../engine/audio.js';
+import { audio, audioMix } from '../engine/audio.js';
 import { Ambience, ambienceBand } from '../engine/audio/ambience.js';
 import { bandOfRel } from '../data/levels.js';
 let fluidHook = null;
@@ -239,10 +239,10 @@ export function mountShell(root, api) {
   const applyAudio = (st) => {
     if (!st) return;
     snd.st = st;
-    const v = Math.max(0, Math.min(100, st.volume === undefined ? 80 : st.volume)) / 100;
-    audio.setVolumes(st.music !== false ? v : 0, st.sound !== false ? v : 0);
-    audio.setMuted(st.sound === false && st.music === false);
-    amb.setLevel(v); amb.setSaver(!!st.batterySaver); amb.setEnabled(st.music !== false && v > 0);
+    // v0.8 SND: Music and Effects volume, Music: Off / Quiet / Full, Reduce motion (audio.js audioMix)
+    const m = audioMix(st);
+    audio.applyMix(m);
+    amb.setLevel(m.ambience); amb.setSaver(m.saver); amb.setMusic(m.score); amb.setEnabled(m.ambience > 0);
   };
   const unlockAudio = () => { if (audio.ready) return; try { const fresh = !audio.ctx; audio.unlock(); if (fresh && snd.st) applyAudio(snd.st); } catch (_) { /* no Web Audio */ } };
   for (const ev of ['pointerdown', 'touchend', 'click']) window.addEventListener(ev, unlockAudio, { capture: true, passive: true });

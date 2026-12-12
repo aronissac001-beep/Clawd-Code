@@ -21,19 +21,30 @@ import { pristineOf } from '../save/pristine.js';
 import { cavernLevels, seedCavernFlora } from '../world/plants.js';
 import { FL } from '../world/pass.js';
 import { herdRec, spawnAnimal } from './spawn.js';
+// ---- v0.8 CAV (exploring the caverns) ----
+import { cav2On, cavBandOfZ } from '../world/ruins.js';
+import { CAV2 } from '../../data/caverns2.js';
+import { PLANT_CODE } from '../../data/plants.js';
+import { setPlant } from '../world/terrain.js';
+import { coverAt } from '../world/vertical.js';
+import { seedOf } from '../core/rand.js';
 
 export const CAVE_LIFE = Object.freeze({ max: 24, capRoom: 12, hour: 3 });
-/** Den kind (dormant row) -> [animal kind, animals per den]. Cavern III's dens (hounds, bats) and barrows are Z3.1's. */
+/** Den kind (dormant row) -> [animal kind, animals per den]. Cavern III's dens (hounds, bats): DEN2, while CAVERNS2 is on. */
 export const DEN = Object.freeze({
   den_glowbeetle: ['beetle', 2], den_cave_spider: ['spider', 1], den_great_spider: ['great_spider', 1],
   den_blindfish: ['blindfish', 2], den_mire_leech: ['mire_leech', 2], den_shellback: ['shellback', 1],
 });
 const WATER_KINDS = new Set(['blindfish']);
+/** v0.8 CAV: the Reach's dens (CAVERNS2 on). Its barrows ('sealed_barrow', older 'husk_barrow') are ruins, never dens. */
+export const DEN2 = Object.freeze({ den_gloom_hound: ['gloom_hound', CAV2.dens.den_gloom_hound], den_grey_bat: ['grey_bat', CAV2.dens.den_grey_bat] });
+const denOf = (k) => DEN[k] || (cav2On() ? DEN2[k] : null) || null;
 
-/** The cavern ('hollows' | 'mere') whose levels hold z, or null. */
+/** The cavern ('hollows' | 'mere'; 'reach' too while CAVERNS2 is on) whose levels hold z, or null. */
 export function cavernOfZ(z) {
   const lv = cavernLevels();
   for (const id of Object.keys(lv)) if (lv[id].includes(z)) return id;
+  if (cav2On() && D > 1 && cavBandOfZ(z) === 'reach') return 'reach';
   return null;
 }
 /** Is animal a a cavern creature (kind 'cave', living on a level of Caverns I or II)? */
@@ -55,8 +66,9 @@ export function caveGoalOk(s, kind, i) {
 export function cavernDens(s) {
   const p = pristineOf(s), rows = (p && p.meta && p.meta.dormant) || [], out = [];
   for (const r of rows) {
-    if (!Array.isArray(r) || !DEN[r[0]]) continue;
-    const [kind, n] = DEN[r[0]], cav = cavernOfZ((r[1] / PLANE) | 0);
+    const dn = Array.isArray(r) ? denOf(r[0]) : null;
+    if (!dn) continue;
+    const [kind, n] = dn, cav = cavernOfZ((r[1] / PLANE) | 0);
     if (cav && def('animal', kind)) out.push({ kind, n, at: r[1] | 0, cav });
   }
   return out;
@@ -95,10 +107,11 @@ function census(s) {
   return { by, n };
 }
 
-/** Fill every den (the first run). Returns the animals spawned. */
-export function populateDens(s) {
+/** Fill every den (the first run; `only(den)` limits it, v0.8 CAV: the Reach's dens alone). Returns the animals spawned. */
+export function populateDens(s, only = null) {
   let { n } = census(s), made = 0;
   for (const den of cavernDens(s)) {
+    if (only && !only(den)) continue;
     for (let k = 0; k < den.n && room(s, n); k++) {
       const i = denSpot(s, den);
       if (i < 0 || !spawnAt(s, den.kind, i)) break;
@@ -138,8 +151,44 @@ export function cavernLifeSystem(s) {
     h.cav.seeded = 1;
     h.cav.flora = seedCavernFlora(s);
     populateDens(s);
+    if (cav2On()) { h.cav.reach = 1; h.cav.flora2 = seedCaverns2(s); }
     return;
   }
+  // v0.8 CAV: a hold seeded before CAVERNS2 gets the Reach's dens and the new flora once (the dens fill as on day one)
+  if (cav2On() && !h.cav.reach) { h.cav.reach = 1; h.cav.flora2 = seedCaverns2(s); populateDens(s, (d) => d.cav === 'reach'); return; }
   if (s.tick % TICKS_PER_DAY !== CAVE_LIFE.hour * TICKS_PER_HOUR) return;
   refillDens(s, Math.floor(s.tick / TICKS_PER_DAY));
+}
+
+// ---- v0.8 CAV (exploring the caverns; docs/FEATURES-v08.md F8) ------------------------------------------------------
+function hashV(i, t) {
+  let h = (Math.imul(i | 0, 0x9e3779b1) ^ Math.imul(t | 0, 0x85ebca77)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return (h ^ (h >>> 15)) >>> 0;
+}
+const freeGround = (s, i) => { const L = s.L; return !L.plant[i] && !L.floor[i] && !L.zone[i] && !L.desig[i] && s.rt.occ[i] < 0 && s.rt.itemAt[i] < 0 && !waterAt(s, i); };
+/**
+ * Once per hold while CAVERNS2 is on: puffballs on the Hollows' cave moss and mirebloom on the Mere's shores (natural
+ * ground beside water), CAV2.floraPermille per voxel by hash of the voxel and the seed (no stream draw). Returns the count.
+ */
+export function seedCaverns2(s) {
+  if (D === 1) return 0;
+  const lv = cavernLevels(), sd = seedOf(s.seed) ^ 0x3c6ef372, L = s.L, P = CAV2.floraPermille;
+  const rows = [['hollows', 'puffball', (i) => L.terrain[i] === TER.MOSS], ['mere', 'mirebloom', (i, x, y) => (L.terrain[i] === TER.MOSS || L.terrain[i] === TER.ROUGH)
+    && ((x > 0 && waterAt(s, i - 1)) || (x < W - 1 && waterAt(s, i + 1)) || (y > 0 && waterAt(s, i - W)) || (y < H - 1 && waterAt(s, i + W)))]];
+  let n = 0;
+  for (const [cid, id, ok] of rows) {
+    const code = PLANT_CODE[id] | 0;
+    if (!code) continue;
+    for (const z of lv[cid] || []) {
+      const base = z * PLANE;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = base + y * W + x;
+        if (hashV(i, sd) % 1000 >= P[id] || coverAt(s, i) === 0 || !freeGround(s, i) || !ok(i, x, y)) continue;
+        setPlant(s, i, code, 128 + (hashV(i, sd ^ 0x6a09e667) & 127)); n++;
+      }
+    }
+  }
+  return n;
 }

@@ -199,3 +199,12 @@ export const MIL2 = true;
 // debug URL ?nobles2=1 (js/ui/moodui.js) turn it on with people/seizures.js setNobles2.
 // On since v0.8.2 (W3-SHIP re-baselined the legacy hashes to tools/out/baseline-v082.json).
 export const NOBLES2 = true;
+
+// ---- v0.8 CAV (exploring the caverns) ----
+// CAVERNS2: the Reach awakens (gloom hounds and grey bats at its dens), puffballs in the Hollows and mirebloom on the
+// Mere's shores, dangers and creatures known only once sighted, and lost ruins (old holds: their vaults and sealed
+// barrows; new holds: 1-3 ruin rows per cavern band from mapgen3's dormant step) found on sight, with a letter, a
+// Chronicle line and loot (docs/FEATURES-v08.md F8; js/game/world/ruins.js, animals/caverns.js). Off until the W4-SHIP
+// step: no den, seeding, record or dormant row is made, so every hold plays, generates and hashes as before. Tests and
+// the debug URL ?caverns2=1 (js/ui/cavernui.js) turn it on with world/ruins.js setCaverns2.
+export const CAVERNS2 = false;

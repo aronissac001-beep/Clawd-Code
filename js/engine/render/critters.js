@@ -22,12 +22,17 @@
 // drought, ash in an ashfall) that wrap at the view edges and move with the wind; surface only, off under Reduce
 // motion, Battery saver and the strategic zoom.
 // Cost: a few loops over typed arrays and one drawImage per drawn sprite from one sheet; no allocation per frame.
+// v0.8 CAV: drawRuins(g) (called from drawShadows, under the entities) marks each found lost ruin on the view level with
+// its art/caverns.js ruinSprite (looted ones emptied), while CAVERNS2 is on; at any zoom, Reduce motion included.
 
 import { TILE, W, H, TER, ROOF, getBit } from '../../game/core/grid.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_SEASON } from '../../game/core/time.js';
 import { bandOfLevel } from '../art/vertical.js';
 import { critterLayout, critterSheet, CF } from '../art/critters.js';
 import { kindOf } from './atmos.js';
+// ---- v0.8 CAV (exploring the caverns) ----
+import { cav2On, ruinsOf, ruinsRec } from '../../game/world/ruins.js';
+import { ruinSprite } from '../art/caverns.js';
 
 const T = TILE, NPX = 2;
 export const CRIT_MAX = 48, CRIT_SAVER = 12, DEBRIS_MAX = 32;
@@ -452,8 +457,25 @@ export class CritterLayer {
   }
   inView(i, pad) { const v = this.v, x = this.x[i], y = this.y[i] - this.alt[i]; return x > v.x0 - pad && x < v.x1 + pad && y > v.y0 - pad && y < v.y1 + pad + this.alt[i]; }
 
+  /** v0.8 CAV: the found ruins of the view level (ground marks, under the entities). */
+  drawRuins(g) {
+    const s = this.s, r = s && s.colony && cav2On() ? ruinsRec(s) : null;
+    this.st.ruins = 0;
+    if (!r || !r.found.length || this.lvl < 0) return;
+    const v = this.v, T2 = T * 2;
+    for (const ru of ruinsOf(s)) {
+      if (ru.z !== this.lvl) continue;
+      const x = ((ru.at % W) + 0.5) * T, y = ((((ru.at % (W * H)) / W) | 0) + 0.5) * T;
+      if (x < v.x0 - T2 || x > v.x1 + T2 || y < v.y0 - T2 || y > v.y1 + T2) continue;
+      if (!r.found.some((f) => f[0] === ru.key)) continue;
+      const sp = ruinSprite(ru.kind, (ru.seed % 3) + (r.looted.includes(ru.key) ? 3 : 0));
+      g.drawImage(sp.c, Math.round(x - sp.ax), Math.round(y + 8 - sp.ay), sp.w, sp.h);
+      this.st.ruins++;
+    }
+  }
   /** Ground shadows of what flies (under the entities). */
   drawShadows(g) {
+    this.drawRuins(g);   // v0.8 CAV
     if (!this.on || !this.st.live) return;
     if (!this.sheet && !(this.sheet = critterSheet())) return;
     // the shadow frame is an ink checker (a baked 50 % dither): drawn opaque, no alpha state change per frame

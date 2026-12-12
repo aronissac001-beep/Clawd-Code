@@ -15,6 +15,9 @@
 //      first pan's slowest frame, which bakes the sprites, <= 8 ms); a re-placement after a terrain write <= 3 ms;
 //   8. a contact sheet of every kind x variant x frame (and the glow masks): every cell has pixels;
 //   9. no console errors. Screenshots go to tools/out/render/caverns-*.png.
+//  10. v0.8 CAV: a contact sheet of the cavern life (every caveAnimalSprite kind x 4 frames, gloom hound and grey bat
+//      included), the cavern plants (x 4 stages, puffball and mirebloom included) and the ruin markers (every kind x
+//      3 variants, looted too): every cell has pixels; caverns-cav2.png.
 // render/index.js calls levels.drawDress itself; the page wraps it only to time it.
 // Exit 0 pass, 1 fail, 2 browser unavailable.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -239,6 +242,29 @@ for (const [vi, vp] of vps.entries()) {
     await page.screenshot({ path: join(OUT, 'caverns-sheet.png') });
     R.sheet = sheet;
     add('contact sheet: every kind x variant x frame and every glow mask has pixels', sheet.empty.length === 0, `${sheet.cells} cells, empty: ${sheet.empty.join(', ') || 'none'}; caverns-sheet.png`);
+    // ---- v0.8 CAV: the cavern life and the ruin markers
+    const cav2 = await page.evaluate(async () => {
+      const C = await import('/js/engine/art/caverns.js');
+      for (const el of document.querySelectorAll('.cav2-sheet')) el.remove();
+      const div = document.createElement('div');
+      div.className = 'cav2-sheet';
+      div.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#22202e;overflow:auto;padding:8px;color:#f1ead8;font:14px sans-serif';
+      const Sc = 3, cw = 24 * Sc + 6, ch = 24 * Sc + 6, rows = C.CAVE_ANIMAL_KINDS.length + C.CAVE_PLANT_KINDS.length + C.RUIN_KINDS_ART.length;
+      const cv = document.createElement('canvas'); cv.width = cw * 6; cv.height = ch * rows; cv.style.width = cv.width / 2 + 'px';
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+      const has = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; };
+      const empty = []; let cells = 0, r = 0;
+      const put = (sp, col, name) => { cells++; if (!has(sp.c)) empty.push(name); g.drawImage(sp.c, col * cw + 3, r * ch + 3, sp.w * Sc / 2, sp.h * Sc / 2); };
+      for (const k of C.CAVE_ANIMAL_KINDS) { for (let f = 0; f < 4; f++) put(C.caveAnimalSprite(k, f, f === 3), f, `${k}/${f}`); r++; }
+      for (const k of C.CAVE_PLANT_KINDS) { for (let st = 0; st < 4; st++) put(C.cavePlantSprite(k, st), st, `${k}/${st}`); r++; }
+      for (const k of C.RUIN_KINDS_ART) { for (let v = 0; v < 6; v++) put(C.ruinSprite(k, v), v, `ruin ${k}/${v}`); r++; }
+      div.appendChild(cv); document.body.appendChild(div);
+      return { cells, empty, kinds: [...C.CAVE_ANIMAL_KINDS, ...C.CAVE_PLANT_KINDS, ...C.RUIN_KINDS_ART] };
+    });
+    await page.screenshot({ path: join(OUT, 'caverns-cav2.png') });
+    R.cav2 = cav2;
+    const want = ['gloom_hound', 'grey_bat', 'puffball', 'mirebloom', 'shrine', 'vault', 'barrow', 'camp', 'drowned'];
+    add('v0.8 CAV contact sheet: cavern life, plants and ruin markers all have pixels', cav2.empty.length === 0 && want.every((k) => cav2.kinds.includes(k)), `${cav2.cells} cells, empty: ${cav2.empty.join(', ') || 'none'}; caverns-cav2.png`);
   }
   add(`${tag}: no console errors`, errs.length === 0, errs.slice(0, 3).join(' | ') || 'none');
   await ctx.close();

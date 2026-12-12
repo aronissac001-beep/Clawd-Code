@@ -28,6 +28,13 @@ export const SETTINGS = Object.freeze({
   sound: B(true, 'Sound', 'Sound effects.'),
   music: B(true, 'Music', 'Music and ambience.'),
   volume: Object.freeze({ type: 'int', def: 80, min: 0, max: 100, label: 'Volume', help: 'Master volume, 0 to 100.' }),
+  // ---- v0.8 SND (sound and music) ----
+  // Music: Off / Quiet / Full (the composed score; the Music switch still silences music and ambience together).
+  // Music volume and Effects volume: -1 (the default, and every older settings object) follows Volume, so an old
+  // setting maps to both (engine/audio.js audioMix).
+  musicLevel: Object.freeze({ type: 'enum', def: 'full', vals: ['off', 'quiet', 'full'], label: 'Music level', help: 'Off, quiet or full.' }),
+  musicVolume: Object.freeze({ type: 'int', def: -1, min: -1, max: 100, label: 'Music volume', help: 'Music and ambience, 0 to 100 (-1 follows Volume).' }),
+  effectsVolume: Object.freeze({ type: 'int', def: -1, min: -1, max: 100, label: 'Effects volume', help: 'Sound effects, 0 to 100 (-1 follows Volume).' }),
 });
 export const SETTING_KEYS = Object.freeze(Object.keys(SETTINGS));
 
