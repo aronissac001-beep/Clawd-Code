@@ -337,9 +337,10 @@ export function openTrade(ctx, visitId) {
     for (const g of sell) el.append(row('sell', g, g.n));
     const deal = h('button.ec-act.primary.ec-wide', { type: 'button', 'data-act': 'trade-deal', text: net >= 0 ? $t('letters.dealYouGetCoins', { net }) : $t('letters.dealYouPayCoins', { v1: -net }), disabled: !basket.buy.size && !basket.sell.size });
     onTap(deal, () => {
-      const r = ctx.send(basketCmd());
-      if (r && r.ok && r.refused) { const why = String(r.reason || $t('letters.theTraderRefuses')); ctx.toast(why.charAt(0).toUpperCase() + why.slice(1) + (/[.!?]$/.test(why) ? '' : '.')); ctx.closeSheet(); return; }
-      if (r && r.ok) { ctx.toast($t('letters.tradedTheGoodsLand')); basket.buy.clear(); basket.sell.clear(); ctx.refreshSheet(); }
+      ctx.send(basketCmd(), null, false, (r) => {
+        if (r && r.ok && r.refused) { const why = String(r.reason || $t('letters.theTraderRefuses')); ctx.toast(why.charAt(0).toUpperCase() + why.slice(1) + (/[.!?]$/.test(why) ? '' : '.')); ctx.closeSheet(); return; }
+        if (r && r.ok) { ctx.toast($t('letters.tradedTheGoodsLand')); basket.buy.clear(); basket.sell.clear(); ctx.refreshSheet(); }
+      });
     });
     el.append(deal, h('p.ec-note', { text: `${tr.text || ''} Goodwill with their faction lowers prices; an envoy with Social bargains better.`.trim() }));
   }, { back: true });

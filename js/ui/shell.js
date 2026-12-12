@@ -718,11 +718,13 @@ export function mountShell(root, api) {
   }
 
   let sealYes = false;   // the Seal letter's yes is being sent (no second letter)
-  function send(cmd, okText = null, quiet = false) {
+  // then(result) (v0.8.5): the command's full result (a haggle won, a trade refused, the ids placed) once the sim has
+  // applied it: at once on the main thread, with the worker's next patch in the worker (send itself returns { queued })
+  function send(cmd, okText = null, quiet = false, then = null) {
     // the Seal asks first (owner decision 3): an order that would cut the Seal-stone waits for the letter's yes
-    if (deep && !ruin.on && !sealYes && cutsSeal(s, cmd)) { openSealLetter(ctx, () => { sealYes = true; try { send(cmd, okText, quiet); } finally { sealYes = false; } }); return { ok: false, reason: $t('shell.theSealAsksFirst'), asked: true }; }
+    if (deep && !ruin.on && !sealYes && cutsSeal(s, cmd)) { openSealLetter(ctx, () => { sealYes = true; try { send(cmd, okText, quiet, then); } finally { sealYes = false; } }); return { ok: false, reason: $t('shell.theSealAsksFirst'), asked: true }; }
     // a fallen hold is read-only (1.3): nothing reaches the sim (A's send refuses too)
-    const res = ruin.on || isFallen(s) ? { ok: false, reason: RUIN_TEXT.readOnly } : api.send(cmd);
+    const res = ruin.on || isFallen(s) ? { ok: false, reason: RUIN_TEXT.readOnly } : api.send(cmd, then);
     ui.lastCmd = cmd; ui.lastRes = res;
     if (!res || !res.ok) {
       // validator reasons are lower-case fragments ("something is already there"): show a sentence

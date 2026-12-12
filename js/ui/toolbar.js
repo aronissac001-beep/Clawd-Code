@@ -96,11 +96,8 @@ export function createTool(spec, ctx) {
     for (const c of t.undo.cmds) ctx.send(c);
     t.undo = null; ctx.toast($t('toolbar.undone')); ctx.refreshBar(); ctx.redraw();
   };
-  const sendOk = (cmd, inverse) => {
-    const r = ctx.send(cmd);
-    if (r && r.ok) undoable(inverse ? inverse(r) : null);
-    return r;
-  };
+  // v0.8.5: the undo is made from the applied result (the ids placed), which the worker returns a patch later
+  const sendOk = (cmd, inverse) => ctx.send(cmd, null, false, (r) => { if (r && r.ok) undoable(inverse ? inverse(r) : null); });
   const deconIds = (r) => (r && r.ids && r.ids.length ? [{ t: 'deconstruct', ids: r.ids.slice() }] : []);
   // ---- levels (Stage Z1): the view level and the Levels chip ----------------------------------------
   const deep = !!ctx.deep;
@@ -411,10 +408,15 @@ export function createTool(spec, ctx) {
         return ctx.send({ t: 'zone', op: 'delete', zoneId: z }, $t('toolbar.zoneDeleted'));
       }
       if (t.op === 'new' && !erase) {
-        const r0 = sendOk(newCmd(rect), (r) => { if (r.zoneId) { t.lastZone = r.zoneId; return [{ t: 'zone', op: 'delete', zoneId: r.zoneId }]; } return []; });
-        // the crop chip: a new grow zone sows that crop (zoneCfg; hearthroot is the default)
-        if (grow && r0 && r0.ok && r0.zoneId && t.crop && t.crop !== 'hearthroot') ctx.send({ t: 'zoneCfg', zoneId: r0.zoneId, patch: { crop: t.crop } }, null, true);
-        return r0;
+        const crop = t.crop;
+        return sendOk(newCmd(rect), (r) => {
+          if (!r.zoneId) return [];
+          t.lastZone = r.zoneId;
+          // the crop chip: a new grow zone sows that crop (zoneCfg; hearthroot is the default). v0.8.5: sent once the zone
+          // exists (in the worker its id comes a patch later; before, the chip was lost there)
+          if (grow && crop && crop !== 'hearthroot') ctx.send({ t: 'zoneCfg', zoneId: r.zoneId, patch: { crop } }, null, true);
+          return [{ t: 'zone', op: 'delete', zoneId: r.zoneId }];
+        });
       }
       let zid = t.zoneId || zoneUnder(start) || 0;
       if (!zid) {   // the zone with the most tiles under the rectangle (lowest id on a tie), else the last one made

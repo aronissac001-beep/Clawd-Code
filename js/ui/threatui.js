@@ -288,7 +288,7 @@ export function linkCandidates(s, id, max = 6) {
 export function leverActs(ctx, b) {
   if (!b || b.st !== 'done' || !isLever(b)) return [];
   return [
-    [$t('threatui.pull'), () => { const r = ctx.send({ t: 'lever', bId: b.id }, null, true); if (r && r.ok) ctx.toast($t('threatui.leverPulledGates', { v1: MODE_WORD[r.mode] || 'closed' })); else ctx.toast($t('threatui.itWillNotMove', { v1: r && r.reason ? ': ' + r.reason : '' }), 'bad'); }, 'lever-pull'],
+    [$t('threatui.pull'), () => { ctx.send({ t: 'lever', bId: b.id }, null, true, (r) => { if (r && r.ok) ctx.toast($t('threatui.leverPulledGates', { v1: MODE_WORD[r.mode] || 'closed' })); else ctx.toast($t('threatui.itWillNotMove', { v1: r && r.reason ? ': ' + r.reason : '' }), 'bad'); }); }, 'lever-pull'],
     [$t('threatui.links'), () => openLeverLinks(ctx, b.id), 'lever-links'],
   ];
 }

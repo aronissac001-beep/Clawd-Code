@@ -302,13 +302,13 @@ function peekBody(ctx, sel) {
 /** Copy a room as a template (10.11) and say where to paste it. */
 export function copyRoom(ctx, rid) {
   if (!rid) { ctx.toast($t('peek.selectAWallDoor')); return null; }
-  const r = ctx.send({ t: 'copyRoom', roomId: rid });
-  if (r && r.ok) {
+  // v0.8.5: the template id comes with the applied result (in the worker, a patch later)
+  return ctx.send({ t: 'copyRoom', roomId: rid }, null, false, (r) => {
+    if (!r || !r.ok) return;
     // straight into pasting (10.11: paste at the finger); later pastes come from Build > Rooms
     if (ctx.startTool && r.templateId !== undefined) { ctx.startTool({ kind: 'paste', templateId: r.templateId }); ctx.toast($t('peek.roomCopiedTapWhere')); }
     else ctx.toast($t('peek.roomCopiedPasteIt'));
-  }
-  return r;
+  });
 }
 
 /** Haul now: the nearest able colonist hauls this stack first (prioritise haul). */
