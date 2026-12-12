@@ -96,6 +96,10 @@ import { backupDue, dawnIndex, seasonKey, PERSIST_TEXT, MOVE_STEPS, MOVED_TEXT, 
 import { randomSeedText } from './engine/rng.js';
 import { setClimate2 } from './game/world/weather.js';
 import { setAir } from './game/world/air.js';
+// ---- v0.8 WRK (the sim in a worker) ----
+import { MainHost, WorkerHost, workerSupported } from './game/core/simhost.js';
+import { WORKER } from './game/core/flags.js';
+import { quickSaveBytes } from './game/save/slots.js';
 
 export { onStorageAlert, readSettings, PERSIST_TEXT, MOVE_STEPS, MOVED_TEXT, promptOn, canTurnOffPrompt, colonyRoom, SETTINGS };
 
@@ -114,7 +118,7 @@ export function applySettings(settings = readSettings()) {
 
 const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
 
-export const app = { s: null, deepened: null, log: [], debug: false, persist: 'unknown', alerts: [], ready: null, lastSave: null, saving: 0, backupDue: null, backupFile: null, ruin: false };
+export const app = { s: null, deepened: null, log: [], debug: false, persist: 'unknown', alerts: [], ready: null, lastSave: null, saving: 0, backupDue: null, backupFile: null, ruin: false, host: null, modeWhy: null };
 
 /** Register every system once (content, appliers, world, work, people, threat, colony). */
 export function ensureSim() { return installSim({ stage: '1a' }); }
@@ -207,6 +211,7 @@ export async function loadBackup(id) {
 }
 /** The open colony is now `s` (a ruin when it has fallen). */
 function setOpen(s) {
+  if (app.host && app.host.state !== s) stopHost();
   app.s = s; app.log = []; app.ruin = isFallen(s); lastYear = yearOf(s.tick); lastDawn = dawnIndex(s.tick);
   fallSeen = app.ruin ? s.id : null;
 }
@@ -301,7 +306,8 @@ export async function saveDawn() {
   if (isDeep(s)) await ensurePristineStored(s);
   const rec = liveCity();
   if (rec) { try { liveDawn(rec, s); } catch (_) { /* the history misses a day; the rates still capture */ } }
-  const bytes = await saveBlob(s, undefined, { embed: true });
+  const h = workerOf(s);
+  const bytes = h ? await h.save({ embed: true }) : await saveBlob(s, undefined, { embed: true });
   const r = await writeDawn(s.id, bytes, rec ? { city: rec } : {});
   try { window.dispatchEvent(new CustomEvent('ec2:dawn', { detail: { id: s.id, tick: s.tick, ok: !!r } })); } catch (_) { /* Node, old browsers */ }
   return r;
@@ -483,7 +489,8 @@ async function writeNow(s, why) {
     if (isDeep(s)) await ensurePristineStored(s);   // the first EC3 save waits for the verified pristine record
     const rec = Number.isInteger(s.cityId) ? liveCity() : null;   // C7.3: a district writes its city record with it
     if (rec) commitCity(rec, s);
-    const bytes = await saveBlob(s);
+    const h = workerOf(s);   // v0.8 WRK: the worker serialises its hold; this thread alone writes IndexedDB
+    const bytes = h ? await h.save() : await saveBlob(s);
     const r = await writeSlot(s.id, bytes, cardOf(s), rec ? { city: rec } : {});
     app.lastSave = { ...r, why };
     if (app.persist === 'unknown') persistState().then((v) => { app.persist = v; }).catch(() => null);
@@ -495,7 +502,8 @@ async function writeNow(s, why) {
 export function send(cmd) {
   if (!app.s) return { ok: false, reason: 'no colony' };
   if (isFallen(app.s)) return { ok: false, reason: 'This hold has fallen: the ruin can be read, not changed.' };
-  const r = applyCommand(app.s, cmd, app.log);
+  const h = workerOf(app.s);
+  const r = h ? h.send(cmd) : applyCommand(app.s, cmd, app.log);
   if (r.ok && cmd.t === 'letter') saveSoon('letter');   // 11.4: after each letter is answered
   return r;
 }
@@ -503,7 +511,7 @@ export function send(cmd) {
 /** Save and forget the current colony (Quit to title). */
 export async function closeColony() {
   if (!app.s) return;
-  try { await saveNow('quit'); } finally { app.s = null; app.log = []; app.ruin = false; setLiveCity(null); }
+  try { await saveNow('quit'); } finally { stopHost(); app.s = null; app.log = []; app.ruin = false; setLiveCity(null); }
 }
 
 // ---- Event-driven saves (11.4): tier-up, raid end, colonist death, the year turn, letters -----------
@@ -539,9 +547,71 @@ let lastDawnId = null;
 export function lifecycleSave(kind) {
   if (!app.s) return false;
   let ok = false;
-  try { ok = quickSave(app.s); } catch (_) { ok = false; }
+  const h = workerOf(app.s);
+  // v0.8 WRK: the worker's state cannot be serialised synchronously here: the newest blob it posted is the quick-save
+  try { ok = h ? (h.lastBlob ? quickSaveBytes(app.s.id, h.lastBlob.tick, h.lastBlob.bytes) : false) : quickSave(app.s); } catch (_) { ok = false; }
   if (kind === 'hidden') saveNow('hidden').catch(() => null);
   return ok;
+}
+
+// ---- v0.8 WRK (the sim in a worker; docs/FEATURES-v08.md F10) ------------------------------------------------
+/** The worker host running hold s, or null (main mode, or another hold). */
+export function workerOf(s) { const h = app.host; return h && h.mode === 'worker' && !h.dead && s && h.state === s ? h : null; }
+/** 'worker' | 'main': where the open hold's sim runs (Settings shows it). */
+export const simMode = () => (workerOf(app.s) ? 'worker' : 'main');
+/**
+ * Where should a hold run? ?worker=0 forces the main thread and ?worker=1 the worker; with ?debug=1 the default is
+ * the main thread (every tool reads window.__ec synchronously); otherwise the WORKER flag decides.
+ */
+export function wantWorker(search = IN_BROWSER ? location.search : '', debug = app.debug) {
+  let w = null;
+  try { w = new URLSearchParams(search || '').get('worker'); } catch (_) { w = null; }
+  if (w === '0') return false;
+  if (w === '1') return true;
+  return debug ? false : WORKER === true;
+}
+/** Stop the open hold's worker (Quit, another hold). */
+export function stopHost() { const h = app.host; app.host = null; if (h) h.stop(); }
+/**
+ * Start the sim host for hold s (js/ui/app.js enter): the worker when wanted and possible, else the main thread.
+ * o: { stage, mark(i), onAck(acks), onFail(why) }. A city district and a ruin stay on the main thread (the city
+ * record is written with the hold; a ruin never ticks). Resolves { mode, why }: why names the fallback (no module
+ * workers, a worker error, no 'ready' within 3 s); the caller shows "Running on the main thread".
+ */
+export async function startHost(s, o = {}) {
+  stopHost();
+  const onMain = (why = null) => { app.host = new MainHost(s, { log: app.log }); app.modeWhy = why; return { mode: 'main', why }; };
+  if (!s || !wantWorker() || isFallen(s) || Number.isInteger(s.cityId)) return onMain();
+  if (!workerSupported()) return onMain('no module workers');
+  const h = new WorkerHost(s, { debug: app.debug, mark: o.mark || null, onAck: o.onAck || null, onFail: (why) => { if (o.onFail) o.onFail(why); } });
+  try {
+    const p = pristineOf(s);
+    const q = IN_BROWSER ? new URLSearchParams(location.search) : new URLSearchParams('');
+    const flags = { climate: q.get('climate') === '1' ? true : null, air: q.get('air') === '1' ? true : null };
+    await h.start({ bytes: await saveBlob(s), pristine: p, realm: (s.rt && s.rt.realm) || null, stage: o.stage || '2', flags, id: s.id });
+    if (app.s !== s) { h.stop(); return { mode: 'main', why: 'closed' }; }
+    app.host = h; app.modeWhy = null;
+    return { mode: 'worker', why: null };
+  } catch (e) { h.stop(); return onMain(String((e && e.message) || e)); }
+}
+/**
+ * The worker died while the hold played: the newest blob (the worker's last save, else the newest slot) loads on
+ * the main thread and becomes the open hold. Returns the new state (the caller re-enters the shell on it), or null.
+ */
+export async function fallbackToMain(why) {
+  const s = app.s, h = app.host;
+  if (!s || !h || h.state !== s) return null;
+  app.host = null; h.stop();
+  let bytes = h.lastBlob ? h.lastBlob.bytes : null, tick = h.lastBlob ? h.lastBlob.tick : -1;
+  try { const slot = await readSlot(s.id); if (slot && slot.tick > tick) { bytes = slot.bytes; tick = slot.tick; } } catch (_) { /* no store */ }
+  let s2 = null;
+  if (bytes) { try { s2 = await loadBlob(bytes, { pristine: pristineResolver(s.id) }); s2.id = s.id; } catch (_) { s2 = null; } }
+  if (!s2) { try { s2 = await continueColony(s.id); } catch (_) { s2 = null; } }
+  if (!s2) return null;
+  await attachRealm(s2);
+  setOpen(s2);
+  app.host = new MainHost(s2, { log: app.log }); app.modeWhy = why || 'the worker stopped';
+  return s2;
 }
 
 function installDebugHook() {
@@ -549,16 +619,23 @@ function installDebugHook() {
   window.__ec = {
     get state() { return app.s; },
     get app() { return app; },
+    // v0.8 WRK: 'worker' while the open hold runs in the worker: step, hash, stats and reload return Promises there
+    get mode() { return workerOf(app.s) ? 'worker' : 'main'; },
+    get host() { return app.host; },
     send,
-    step: (n = 1) => { if (app.s) { step(app.s, n); dispatch(app.s); checkFall(); } return app.s ? app.s.tick : 0; },
-    stats: () => (app.s ? { tick: app.s.tick, hash: stateHash(app.s), col: app.s.col.length, bld: app.s.bld.filter(Boolean).length, items: app.s.items.filter(Boolean).length, errors: checkState(app.s).length } : null),
-    hash: () => (app.s ? stateHash(app.s) : null),
+    step: (n = 1) => { const h = workerOf(app.s); if (h) return h.step(n).then((t) => { checkFall(); return t; }); if (app.s) { step(app.s, n); dispatch(app.s); checkFall(); } return app.s ? app.s.tick : 0; },
+    stats: () => { const h = workerOf(app.s); if (h) return h.stats(); return app.s ? { tick: app.s.tick, hash: stateHash(app.s), col: app.s.col.length, bld: app.s.bld.filter(Boolean).length, items: app.s.items.filter(Boolean).length, errors: checkState(app.s).length } : null; },
+    hash: () => { const h = workerOf(app.s); if (h) return h.hash(); return app.s ? stateHash(app.s) : null; },
     newColony, saveNow, continueColony, closeColony, lifecycleSave,
     saveDawn, loadBackup, checkBackup, backupColony, prepareBackup, moveToApp, pasteColonyFromSafari, importColonyFile, storageInfo, isStandalone,
     applySettings, writeSettings, exportClassicSaves, clearClassicSaves, colonyRoom,
     checkFall, isRuin, ruinSummary, openRuin, recoveryList, recoverCopy, RECOVER_TEXT,
     snapshotMs: () => { if (!app.s) return null; const t0 = performance.now(); const { payload } = snapshot(app.s); return { ms: performance.now() - t0, rawBytes: payload.length }; },
-    reload: async () => { if (!app.s) return null; const h = stateHash(app.s); const t = await loadBlob(await saveBlob(app.s), { pristine: pristineResolver(app.s.id) }); t.id = app.s.id; app.s = t; return { same: stateHash(t) === h, hash: h }; },
+    reload: async () => {
+      if (!app.s) return null;
+      const w = workerOf(app.s);
+      if (w) { const r = await w.snapshot(); const p = pristineOf(app.s); const t = await loadBlob(r.bytes, p ? { pristine: p } : {}); return { same: stateHash(t) === r.hash, hash: r.hash, tick: r.tick }; }
+      const h = stateHash(app.s); const t = await loadBlob(await saveBlob(app.s), { pristine: pristineResolver(app.s.id) }); t.id = app.s.id; app.s = t; return { same: stateHash(t) === h, hash: h }; },
     // tests (Stage Z1 E8): open a state built in the page (a stub fortress) as the colony; its pristine world
     // is attached if it has none
     adopt: (s) => { if (isDeep(s) && !pristineOf(s)) attachPristine(s, buildPristine(s, { worldKind: WORLD_KIND.NATIVE })); setOpen(s); return s.id; },
@@ -585,6 +662,7 @@ function boot() {
   // Lifecycle: no simulation while hidden (the loop pauses); save at once on hide and on leave.
   // On return the game is always paused (2.2): the in-game shell listens for 'ec2:resume'.
   document.addEventListener('visibilitychange', () => {
+    { const h = workerOf(app.s); if (h) h.setHidden(document.hidden); }   // v0.8 WRK: no simulation while hidden
     if (document.hidden) lifecycleSave('hidden');
     else if (app.s) { try { window.dispatchEvent(new CustomEvent('ec2:resume', { detail: { tick: app.s.tick } })); } catch (_) { /* old browsers */ } }
   });

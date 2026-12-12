@@ -116,6 +116,20 @@ function loadKit() {
 /** Resolves when the kit is installed (or failed): tests and the bench wait on it. */
 export const artKitReady = () => loadKit();
 
+// ---- v0.8 WRK (the sim in a worker): the chunk dirty API ----
+/**
+ * The worker mirror (js/game/core/mirror.js applyPatch) calls this for each voxel the worker's terrain API asked to
+ * redraw, as world/terrain.js onRenderDirty does on the main thread: every live renderer patches the voxel's chunks
+ * (D > 1: its level and the levels next to it). i < 0: everything changed (a resync): every held chunk rebakes.
+ */
+export function markWorldDirty(i) {
+  for (const r of kitUsers) {
+    if (!r.state) continue;
+    if (i < 0) { r.terrain.rebakeAll(); continue; }
+    if (r.d3) r.markVoxel(i); else r.markDirty(i % W, (i / W) | 0);
+  }
+}
+
 const FOOT = new Map();
 /** Footprint [w, h] in tiles after rotation: the def's data size, else the old art's square size, else 1 x 1. Cached (no allocation per call). */
 export function footOf(b) {

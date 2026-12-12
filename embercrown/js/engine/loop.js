@@ -32,6 +32,7 @@ export class Loop {
     this.freezeUntil = 0;       // hit-stop: no picture motion until this timestamp
     this.nextStopAt = 0;        // hit-stops never chain back to back
     this.alpha = 0;             // interpolation of the last drawn picture (kept while frozen)
+    this.host = null;           // v0.8 WRK: a worker sim host (core/simhost.js): it ticks; this loop only draws
     this.stops = 0;             // hit-stops played (tests)
     this._frame = this._frame.bind(this);
   }
@@ -72,6 +73,7 @@ export class Loop {
     this.last = now;
     if (dt > 0.25) dt = 0.25; // tab was asleep: don't fast-forward
     this.fps += (1 / Math.max(dt, 0.001) - this.fps) * 0.05;
+    if (this.host && this.host.mode === 'worker') { this._hostFrame(now, dt); return; }
     this.acc += dt * this.timeScale;
     if (now < this.freezeUntil) {
       // Frozen: the same picture again (no time passes for particles or animation). The
@@ -102,6 +104,28 @@ export class Loop {
     } else this.skipped++;
     requestAnimationFrame(this._frame);
   }
+  /**
+   * v0.8 WRK: the sim runs in a worker (its own clock at the chosen speed): the time scale goes to the host, the
+   * picture interpolates by the time since the last patch, and nothing ticks here (`update` is never called).
+   */
+  _hostFrame(now, dt) {
+    const h = this.host;
+    h.setSpeed(this.timeScale);
+    this.acc = 0;
+    if (now >= this.freezeUntil) { const a = h.alpha(now); this.alpha = a === null ? 1 : a; }
+    this.renderDt += dt;
+    const t1 = performance.now();
+    if (this._due(now)) {
+      const rdt = now < this.freezeUntil ? 0 : Math.min(0.25, this.renderDt);
+      this.renderDt = 0;
+      this._draw(now, this.alpha, rdt);
+      const ms = performance.now() - t1;
+      this.frameMs += (ms - this.frameMs) * 0.1;
+      (this.frameLog || (this.frameLog = [])).push(ms);
+      if (this.frameLog.length > 600) this.frameLog.shift();
+    } else this.skipped++;
+    requestAnimationFrame(this._frame);
+  }
 }
 
 /**
@@ -118,4 +142,47 @@ export function fpsTarget(f, fps = { active: 60, idle: 30, paused: 10, saver: 30
   if (f.saver) v = Math.min(v, fps.saver);
   if (f.fast) v = Math.min(v, fps.fast);
   return v;
+}
+
+// ---- v0.8 WRK (the sim in a worker): the clocks of js/game/core/simworker.js and simhost.js ---------------------------
+// The sim modules never read the clock or start a timer (tools/check-imports.mjs, sim purity); the host and the worker's
+// fixed-step clock live here, beside the main thread's Loop, and are handed to them.
+/** Real time in ms (performance.now where there is one). */
+export const clockNow = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+/** A timer: later(fn, ms) -> handle; cancel(handle). */
+export const later = (fn, ms) => setTimeout(fn, ms);
+export const cancel = (h) => clearTimeout(h);
+
+/**
+ * The worker's fixed-step clock (as Loop, without frames): every slice it adds the real time passed x `speed` to an
+ * accumulator and runs `update()` once per `step` seconds owed, at most `maxTicks` a slice (a slow hold drops time
+ * rather than spiral, as Loop does); then `after(n)` with the ticks run. Speed 0 or hidden: no time accrues.
+ * Speed is not sim state, so the ticks are the main thread's ticks whatever the speed.
+ */
+export class TickClock {
+  constructor({ step, update, after = null, maxTicks = 10, sliceMs = 8, idleMs = 30 }) {
+    this.step = step; this.update = update; this.after = after; this.maxTicks = maxTicks; this.sliceMs = sliceMs; this.idleMs = idleMs;
+    this.speed = 0; this.hidden = false; this.held = 0; this.acc = 0; this.last = 0; this.h = 0; this.running = false;
+    this._slice = this._slice.bind(this);
+  }
+  start() { if (this.running) return; this.running = true; this.last = clockNow(); this._arm(); }
+  stop() { this.running = false; if (this.h) cancel(this.h); this.h = 0; }
+  /** Run a slice at once (a command arrived: it is applied at this tick boundary). */
+  poke() { if (!this.running) return; if (this.h) cancel(this.h); this.h = later(this._slice, 0); }
+  _arm() { if (this.running && !this.h) this.h = later(this._slice, this.speed > 0 && !this.hidden ? this.sliceMs : this.idleMs); }
+  _slice() {
+    this.h = 0;
+    if (!this.running) return;
+    const t = clockNow();
+    let dt = (t - this.last) / 1000;
+    this.last = t;
+    if (dt > 0.25) dt = 0.25;
+    const run = this.hidden || this.held > 0 ? 0 : this.speed;   // held: a save is being made (no tick may slip in)
+    this.acc += dt * run;
+    let n = 0;
+    while (this.acc >= this.step && n < this.maxTicks) { this.update(); this.acc -= this.step; n++; }
+    if (n === this.maxTicks || run === 0) this.acc = 0;
+    if (this.after) this.after(n, t);
+    this._arm();
+  }
 }

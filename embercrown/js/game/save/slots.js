@@ -384,6 +384,23 @@ export function quickSave(s) {
     throw e;
   }
 }
+// ---- v0.8 WRK (the sim in a worker): save from bytes ----
+/**
+ * The quick-save of a hold whose sim runs in a worker (js/game/core/simhost.js): the main thread cannot serialise the
+ * worker's state synchronously, so pagehide stores the newest blob the worker posted (the hourly checkpoint or a
+ * later save). Same record as quickSave; promoteQuick writes it into the older slot on the next launch when it is
+ * newer than the newest slot. Returns false when there is no storage or no bytes.
+ */
+export function quickSaveBytes(colonyId, tick, bytes) {
+  const l = ls(); if (!l || !colonyId || !bytes || !bytes.length) return false;
+  try {
+    l.setItem(KEY_QUICK, JSON.stringify({ colonyId, tick: tick | 0, savedAt: now(), text: blobToText(bytes) }));
+    return true;
+  } catch (e) {
+    if (isQuota(e)) { try { l.removeItem(KEY_QUICK); } catch (_) { /* nothing to free */ } alert('quota'); return false; }
+    throw e;
+  }
+}
 /** The pending quick-save record, or null. */
 export function peekQuick() {
   const l = ls(); if (!l) return null;

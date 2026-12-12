@@ -209,3 +209,12 @@ export const NOBLES2 = true;
 // the debug URL ?caverns2=1 (js/ui/cavernui.js) turn it on with world/ruins.js setCaverns2.
 // On since v0.8.3 (W4-SHIP re-baselined the legacy hashes to tools/out/baseline-v083.json).
 export const CAVERNS2 = true;
+
+// ---- v0.8 WRK (the sim in a worker) ----
+// WORKER: the sim runs in a module worker (js/game/core/simworker.js) and the main thread renders and handles input from
+// a read-only mirror of its state (core/mirror.js; docs/FEATURES-v08.md F10). No sim change: the same ticks, commands and
+// hashes as the main thread (tools/worker-check.mjs). ?worker=1 / ?worker=0 force a mode; with ?debug=1 the default
+// is the main thread. Where module workers are missing, the worker fails or is not ready in 3 s, the hold plays on
+// the main thread ("Running on the main thread"; Settings > Storage shows the mode). Never read by the sim.
+// On since v0.8.4 (WRK: tools/worker-check.mjs and the worker determinism scene pass; no hash moves).
+export const WORKER = true;

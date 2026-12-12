@@ -2781,4 +2781,9 @@ export const EN = Object.freeze({
   'snd.musicVolHelp': 'Music and ambience.',
   'snd.fxVol': 'Effects volume',
   'snd.fxVolHelp': 'Digging, building, fighting and the interface.',
+  // ---- v0.8 WRK (the sim in a worker): js/ui/app.js fallback toast, js/ui/settingsui.js Storage mode row ----
+  'wrk.mainThread': 'Running on the main thread.',
+  'wrk.mode': 'The hold runs',
+  'wrk.modeWorker': 'On a second thread: the picture stays smooth while a big hold thinks.',
+  'wrk.modeMain': 'On the main thread: this browser or this hold cannot use a second thread.',
 });

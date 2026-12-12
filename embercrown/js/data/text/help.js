@@ -84,6 +84,8 @@ export const WHATSNEW_TEXT = Object.freeze({
     reach83: { title: 'The Reach awakens', how: 'Each cavern has its own life and dangers: puffballs in the Hollows, deep water and mire gas in the Mere, and in the cold Reach gloom hounds and grey bats. Levels > About shows what your people have seen.' },
     ruins83: { title: 'Lost ruins', how: 'Shrines, treasuries, drowned halls and sealed barrows lie in the caverns. Sight one to find it: a letter, old coins and goods, sometimes a lost book or an old-world artifact, and now and then a guardian.' },
     music83: { title: 'A song of your own', how: 'Your hold now has its own soundtrack, composed from its seed. It follows the season and the depth you view, and turns to war only when a foe is sighted. Settings > Sound sets the music and effects apart.' },
+    // ---- v0.8 WRK: v0.8.4, its own one-card set after v0.8.3
+    smooth84: { title: 'Smoother big holds', how: 'Your hold now thinks on a second thread, so the map stays smooth at 3x even with a crowd of 200. Nothing in play changes. Settings > Storage shows where your hold runs.' },
   }),
 });
 
