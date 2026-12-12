@@ -15,6 +15,21 @@ export function spriteMemory() { return bytes; }
 export function spriteFrame() { clock++; }
 export function clearSprites() { cache.clear(); bytes = 0; resetFast(); }
 
+// v0.8.8: a baked sprite is read back more than once (its outline, its rim, an item thumbnail's crop), which drew the
+// browser's willReadFrequently warning. Second and later reads go through one scratch canvas made for repeated reads:
+// a same-size drawImage copies the stored pixels exactly, so the data is the sprite's own.
+let READ = null;
+/** The RGBA bytes of canvas src (w x h from its top left), read through the shared willReadFrequently canvas. */
+export function readPixels(src, w = src.width, h = src.height) {
+  if (!READ) { const c = document.createElement('canvas'); READ = { c, g: c.getContext('2d', { willReadFrequently: true }) }; }
+  const { c, g } = READ;
+  if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy';
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  return g.getImageData(0, 0, w, h).data;
+}
+
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
@@ -101,7 +116,7 @@ export function rimOf(sp, key, scale, ci = 0) {
     // 2. The sprite's brightest pixels (eyes), with a one-pixel halo.
     const W = sp.c.width, H = sp.c.height;
     let data = null;
-    try { data = sp.c.getContext('2d').getImageData(0, 0, W, H).data; } catch (_) { data = null; }
+    try { data = readPixels(sp.c, W, H); } catch (_) { data = null; }
     if (!data) return;
     const eyes = makeCanvas(W, H), eg = eyes.getContext('2d');
     const img = eg.createImageData(W, H), d = img.data;

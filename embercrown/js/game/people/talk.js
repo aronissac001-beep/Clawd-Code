@@ -39,7 +39,7 @@ import { lifeStage } from './family.js';
 import { creedIdOf } from './creed.js';
 import { pairKey, relation, opinion, kindOf, addOpinion, relOffset, FRIEND_OP, setTalkHook } from './social.js';
 import { curToil } from '../work/jobs.js';
-import { TALK2 as TB, TALK_KINDS, TALK_KIND_IDS, TOPICS, SKILL_TOPIC, IDLE_TOPICS, GRIEF_THOUGHTS } from '../../data/talk.js';
+import { TALK2 as TB, TALK_KINDS, TALK_KIND_IDS, TOPICS, SKILL_TOPIC, IDLE_TOPICS, GRIEF_THOUGHTS, GRUDGE_THOUGHTS } from '../../data/talk.js';
 import { roomInfo } from '../world/rooms.js';   // v0.8 W6-SHIP: tavern and dining talk
 import { idx as tileIdx, W as GW, H as GH } from '../core/grid.js';
 
@@ -64,7 +64,10 @@ export function ensureTalk(s) {
 /** Probe for tests and the bench: colonists looked at by the last talkTick, and talks started. */
 export const talkStats = { checks: 0, starters: 0, talks: 0 };
 
-const REST_JOBS = new Set(['idle', 'joy', 'eat']);
+const REST_JOBS = new Set(['idle', 'joy', 'eat', 'seekWarmth', 'funeral']);
+// v0.8.8: the toils of work at a bench, a seam or a field (the craft and study toils were missing, so crafters at
+// their benches never talked)
+const WORK_TOILS = new Set(['work', 'useBench', 'craft', 'shift', 'emberWork', 'repair']);
 const alive = (c) => !c.hp.dead && !c.hp.down && !c.drafted && !c.breakState;
 /** 1 at rest, 2 at work (a work or bench toil), 0 not free to talk. */
 export function talkState(c) {
@@ -72,11 +75,12 @@ export function talkState(c) {
   const j = c.job;
   if (!j || REST_JOBS.has(j.type)) return 1;
   const t = curToil(j);
-  return t && (t.t === 'work' || t.t === 'useBench') ? 2 : 0;
+  return t && WORK_TOILS.has(t.t) ? 2 : 0;
 }
 const sinceTalk = (s, c) => { const e = getKey(ensurePeople(s).chat, c.id); return e ? s.tick - e[1] : Infinity; };
 const skillLvl = (c, k) => (c.sk[k] ? c.sk[k][0] | 0 : 0);
 const grieving = (c) => c.thoughts.some((t) => GRIEF_THOUGHTS.includes(t[0]));
+const aggrieved = (c) => c.thoughts.some((t) => GRUDGE_THOUGHTS.includes(t[0]));
 const upset = (c) => grieving(c) || c.mood < TB.upsetMood * FIX;
 const adult = (c) => lifeStage(c) === 'adult';
 /** Does the colonist have a living lover or spouse other than `other`? */
@@ -120,12 +124,15 @@ export function weights(s, a, b, working = false) {
   if (SKILL_IDS[bs] === 'lore' || SKILL_IDS[bs] === 'art') w[K.story] += 8;
   if (bs >= 0 && skillLvl(a, bs) >= 4 && skillLvl(b, bs) >= 4) w[K.shop] = working ? 30 : 18;
   if (upset(b) && op > -20) w[K.comfort] = 50 + (kindA ? 20 : 0) + (op >= FRIEND_OP ? 20 : 0);
-  w[K.argue] += (op < 0 ? 8 : 0) + Math.max(0, tem) * 4 + (a.mood < TB.upsetMood * FIX ? 6 : 0) + (creedIdOf(s, a.id) !== creedIdOf(s, b.id) ? 3 : 0) - (kindA ? 2 : 0);
-  w[K.insult] = (op <= -20 ? 6 : 0) + (abr ? 8 : 0) + (tem >= 2 ? 3 : 0);
+  // v0.8.8: a little milder than v0.8.6 (a low mood weighs less toward a quarrel)
+  w[K.argue] += (op < 0 ? 6 : 0) + Math.max(0, tem) * 4 + (a.mood < TB.upsetMood * FIX ? 3 : 0) + (creedIdOf(s, a.id) !== creedIdOf(s, b.id) ? 3 : 0) - (kindA ? 2 : 0);
+  w[K.insult] = (op <= -20 ? 5 : 0) + (abr ? 6 : 0) + (tem >= 2 ? 3 : 0);
   if (!working && op >= TB.flirtOp && adult(a) && adult(b) && kindOf(s, a.id, b.id) !== 'kin') w[K.flirt] = 5 + (op >= FRIEND_OP ? 6 : 0);
   if (op < -5) w[K.reconcile] = 3 + (kindA ? 8 : 0) + Math.max(0, soc) * 3;
   if (skillLvl(a, Math.max(0, bs)) >= TB.teachMin) w[K.teach] = working ? 16 : 8;
   w[K.gossip] = 6 + Math.max(0, soc) * 2;
+  // v0.8.8: a fresh grievance (an argument, an insult, an insult spree's cruel words) cools the next quarrel
+  if (aggrieved(a) || aggrieved(b)) { w[K.argue] = Math.floor((w[K.argue] * TB.calmPct) / 100); w[K.insult] = Math.floor((w[K.insult] * TB.calmPct) / 100); }
   // a cold pair has little small talk: chat, joke, story and gossip fall to nothing at -50
   if (op < 0) { const f = Math.max(0, 100 + 2 * op); for (const k of [K.chat, K.joke, K.story, K.gossip, K.shop]) w[k] = Math.floor((w[k] * f) / 100); w[K.argue] += (-op) >> 2; }
   for (let k = 0; k < w.length; k++) if (w[k] < 0) w[k] = 0;
@@ -192,7 +199,7 @@ export function talk(s, a, b, working = false, venue = null) {
     const abr = (traitFlag(a, 'mood.abrasive') ? 1 : 0) + (traitFlag(b, 'mood.abrasive') ? 1 : 0);
     if (abr) d = (d >> 1) - 2 * abr;
     if (venue && d > 0) d += TB.venueOp;   // W6-SHIP: a good evening in the tavern or at table
-  }
+  } else if (d < 0 && opinion(s, a.id, b.id) <= TB.coldOp) d = -((-d + 1) >> 1);   // v0.8.8: a cold pair cools no faster
   const op = addOpinion(s, a.id, b.id, d);
   // gossip: the listener's opinion of the third follows the starter's
   if (third) addOpinion(s, b.id, third.id, opinion(s, a.id, third.id) > 0 ? TB.gossipShift : -TB.gossipShift);
@@ -245,7 +252,8 @@ export function talkTick(s) {
   if (!stage2()) return;
   const every = TB.everyTicks, slot = s.tick % every;
   const n = s.col.length;
-  for (let i = 0; i < n; i++) {
+  let started = 0;
+  for (let i = 0; i < n && started < TB.tickMax; i++) {
     const a = s.col[i];
     if ((a.id * 37 + 7) % every !== slot) continue;
     const sa = talkState(a);
@@ -257,18 +265,21 @@ export function talkTick(s) {
       if (b === a) continue;
       talkStats.checks++;
       if ((b.z | 0) !== za) continue;
-      const R = (sa === 2 ? TB.workR : TB.restR) * 32;
-      if (Math.abs(a.x - b.x) > R || Math.abs(a.y - b.y) > R) continue;
+      const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      if (dx > TB.restR * 32 || dy > TB.restR * 32) continue;
       const sb = talkState(b);
-      if (sb !== sa || sinceTalk(s, b) < TB.coolTicks) continue;
+      if (!sb || sinceTalk(s, b) < TB.coolTicks) continue;
+      // both at rest: restR; at work (either one, v0.8.8: one at rest may talk to one at work beside them): workR
+      const working = sa === 2 || sb === 2;
+      if (working && (dx > TB.workR * 32 || dy > TB.workR * 32)) continue;
       let pm = Math.floor((TB.startPermille * psyChatPct(s, a)) / 100);
       pm = Math.floor((pm * drinkChatPct(s, a)) / 100);
-      if (sa === 2) pm = Math.floor((pm * TB.workPct) / 100);
+      if (working) pm = Math.floor((pm * TB.workPct) / 100);
       if (traitFlag(a, 'mood.loner')) pm >>= 1;
       const roll = hash3(a.id, b.id, s.tick) % 1000;
       // W6-SHIP: at rest, the room is looked up only when a talk could start (or could start in a tavern or dining hall)
-      const venue = sa === 1 && roll < Math.floor((pm * TB.venuePct) / 100) ? venueOf(s, a) : null;
-      if (roll < pm || venue) { talk(s, a, b, sa === 2, venue); talkStats.talks++; }
+      const venue = !working && roll < Math.floor((pm * TB.venuePct) / 100) ? venueOf(s, a) : null;
+      if (roll < pm || venue) { talk(s, a, b, working, venue); talkStats.talks++; started++; }
       break;   // one partner looked at per turn, as the old chat
     }
   }

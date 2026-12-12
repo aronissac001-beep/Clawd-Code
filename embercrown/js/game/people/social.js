@@ -193,9 +193,22 @@ export function socialSystem(s) {
     }
   }
   if (s.tick % TICKS_PER_DAY !== 0) return;
-  DAY.lovers(s);
-  DAY.clashes(s);
-  DAY.weddings(s);
+  // v0.8.8: the pairs of s.rel are read once for the midnight (lovers, then weddings re-reading each pair's live
+  // opinion and kind): with talk more frequent a hold keeps more relations, and building the list twice cost the most
+  DAY_PAIRS = { s, tick: s.tick, col: s.col, n: s.col.length, at: null, pairs: null };
+  try {
+    DAY.lovers(s);
+    DAY.clashes(s);
+    DAY.weddings(s);
+  } finally { DAY_PAIRS = null; }
+}
+let DAY_PAIRS = null;
+/** The midnight's shared relPairs (with each pair's s.rel key last), or a fresh list outside socialSystem's midnight. */
+function dayPairs(s) {
+  const d = DAY_PAIRS;
+  if (!d || d.s !== s || d.tick !== s.tick || d.col !== s.col || d.n !== s.col.length) { const at = colIndex(s); return { at, pairs: relPairs(s, at, true), shared: false }; }
+  if (!d.pairs) { d.at = colIndex(s); d.pairs = relPairs(s, d.at, true); }
+  return { at: d.at, pairs: d.pairs, shared: true };
 }
 // the day loops; tools/tests/social-scale.test.mjs swaps in the brute-force references to compare hashes (never sim state)
 const LIVE_DAY = { lovers: (s) => lovers(s), clashes: (s) => clashes(s), weddings: (s) => weddings(s), venue: (s) => weddingVenue(s) };
@@ -209,15 +222,25 @@ export function __setDayLoops(o) { DAY = o ? { ...LIVE_DAY, ...o } : LIVE_DAY; }
 // every hash roll and the result equal the brute-force loops (tools/tests/social-scale.test.mjs on 500 states).
 /** Map colonist id -> index in s.col. */
 function colIndex(s) { const m = new Map(); for (let i = 0; i < s.col.length; i++) m.set(s.col[i].id, i); return m; }
-/** The pairs of s.rel between two colonists in s.col as [ia, ib, op, kind] (s.col indices; s.col[ia].id < s.col[ib].id). */
-function relPairs(s, at) {
+/**
+ * The pairs of s.rel between two colonists in s.col as [ia, ib, op, kind] (s.col indices; s.col[ia].id < s.col[ib].id),
+ * v0.8.8: only those lovers and weddings read (a lover or spouse, or opinion >= loverOp; weddingOp is above it).
+ */
+function relPairs(s, at, withKey = false) {
   const out = [];
+  // v0.8.8: ids to s.col indices through a flat array (the Map lookups were most of the cost at a few thousand pairs)
+  let top = 0;
+  for (const c of s.col) if (c.id > top) top = c.id;
+  const ix = new Int32Array(top + 1).fill(-1);
+  for (const [id, i] of at) if (id >= 0 && id <= top) ix[id] = i;
   for (const key in s.rel) {
     const k = +key, a = Math.floor(k / PAIR_SPAN), b = k - a * PAIR_SPAN;
-    const ia = at.get(a), ib = at.get(b);
-    if (ia === undefined || ib === undefined || a >= b) continue;   // pairKey always puts the lower id first
+    const ia = a <= top && a >= 0 ? ix[a] : -1, ib = b <= top && b >= 0 ? ix[b] : -1;
+    if (ia < 0 || ib < 0 || a >= b) continue;   // pairKey always puts the lower id first
     const r = s.rel[key];
-    out.push([ia, ib, r[0], r[1]]);
+    // only the pairs lovers and weddings can act on: a lover or spouse (taken; a wedding) or warm enough to fall in love
+    if (r[1] !== 'lover' && r[1] !== 'spouse' && r[0] < SO.loverOp) continue;
+    out.push(withKey ? [ia, ib, r[0], r[1], key] : [ia, ib, r[0], r[1]]);
   }
   return out;
 }
@@ -237,9 +260,9 @@ export function loversBrute(s) {
 }
 /** Once a day: a pair at opinion >= loverOp, neither with a living lover or spouse, may fall in love. */
 export function lovers(s) {
-  const cs = s.col, at = colIndex(s), n = cs.length;
+  const cs = s.col, n = cs.length;
   const taken = new Uint8Array(n), cand = new Array(n);
-  for (const [ia, ib, op, kind] of relPairs(s, at)) {
+  for (const [ia, ib, op, kind] of dayPairs(s).pairs) {
     const a = cs[ia], b = cs[ib];
     if (kind === 'lover' || kind === 'spouse') { if (!b.hp.dead) taken[ia] = 1; if (!a.hp.dead) taken[ib] = 1; }
     if (op >= SO.loverOp && !a.hp.dead && !b.hp.dead) (cand[ia] || (cand[ia] = [])).push(ib);
@@ -276,8 +299,12 @@ export function weddingVenue(s) {
  * Spouses who sleep in different beds feel "Sleeping apart" (surround.js).
  */
 function weddings(s) {
-  const cs = s.col, at = colIndex(s), list = [];
-  for (const p of relPairs(s, at)) {
+  const cs = s.col, list = [], dp = dayPairs(s);
+  for (const q of dp.pairs) {
+    // the shared list was read before lovers and clashes: each pair's opinion and kind as they stand now
+    const r = dp.shared ? s.rel[q[4]] : null;
+    if (dp.shared && !r) continue;
+    const p = dp.shared ? [q[0], q[1], r[0], r[1]] : q;
     if (p[3] !== 'lover' || p[2] < SO.weddingOp || cs[p[0]].hp.dead || cs[p[1]].hp.dead) continue;
     list.push(p);
   }

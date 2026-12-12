@@ -161,7 +161,7 @@ const hours = (v) => (Array.isArray(v) && v.length === 24 && v.every((h) => isIn
  */
 export const COMMANDS = Object.freeze({
   designate: { fields: { kind: oneOf(DESIG_NAMES), rect, add: bool, levels: opt(int(1, 10)), dir: opt(oneOf(['down', 'up'])) }, rule: (c) => (D === 1 && VERT_DESIG_NAMES.includes(c.kind) ? 'this map has no levels' : levelsIn(c)) },
-  cancelRect: { fields: { rect, kinds: (v) => (Array.isArray(v) && v.length && v.every((k) => CANCEL_KINDS.includes(k)) ? null : `kinds must be from ${CANCEL_KINDS.join(', ')}`) } },
+  cancelRect: { fields: { rect, kinds: (v) => (Array.isArray(v) && v.length && v.every((k) => CANCEL_KINDS.includes(k)) ? null : `kinds must be from ${CANCEL_KINDS.join(', ')}`), levels: opt(int(1, 10)), dir: opt(oneOf(['down', 'up'])) }, rule: levelsIn },
   place: { fields: { def: id('structure'), x: int(0, 65535), y: int(0, 65535), z: level, rot: oneOf(ROTS), mat: opt(id('material')) }, rule: (c) => (tileXY(c.x, c.y) ? null : 'off the map') },
   placeLine: { fields: { def: id('structure'), path: linePath, mat: opt(id('material')) } },
   stamp: { fields: { kind: id('stamp'), rect, wallMat: opt(id('material')), floorMat: opt(id('material')), door: opt(tile), furnish: bool, bench: opt(id('structure')), doorSide: opt(oneOf(['N', 'E', 'S', 'W'])), layout: opt(oneOf(['sym'])) } },

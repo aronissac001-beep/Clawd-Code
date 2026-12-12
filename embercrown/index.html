@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,6 +14,20 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./css/style.css">
   <title>Embercrown: The Hold</title>
+  <style>
+    /* No browser zoom: no pinch zoom, no double-tap zoom, no zoom on focusing a text box (the game zooms the map itself). */
+    * { touch-action: pan-x pan-y; }
+    input, select, textarea { font-size: max(16px, 1em); }
+  </style>
+  <script>
+    (function () {
+      var stop = function (e) { e.preventDefault(); };
+      var opt = { passive: false };
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, stop, opt); });
+      document.addEventListener('dblclick', stop, opt);
+      document.addEventListener('touchmove', function (e) { if (e.scale !== undefined && e.scale !== 1) e.preventDefault(); }, opt);
+    })();
+  </script>
 </head>
 <body>
   <div id="root">

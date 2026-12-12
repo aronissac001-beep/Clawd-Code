@@ -12,6 +12,7 @@
 // grey fungus with a ribbed stalk, pale reeds, glowing lichen crusts and a tuber's leaf rosette.
 import { PAL } from './palette.js';
 import { bake, skey, peek } from './pixel.js';
+import { readPixels } from '../sprites.js';
 
 const P = PAL;
 export const CAVE_ANIMAL_KINDS = Object.freeze(['great_spider', 'blindfish', 'mire_leech', 'shellback', 'gloom_hound', 'grey_bat']);
@@ -324,7 +325,7 @@ function bakeDressGlow(key, k, v, f) {
   const src = caveDressSprite(k, v, f), c = GLOW_COL[k];
   const sp = bake(key, 16, 24, 8, B, (p) => {
     let d = null;
-    try { d = src.c.getContext('2d').getImageData(0, 0, src.c.width, src.c.height).data; } catch (_) { d = null; }
+    try { d = readPixels(src.c); } catch (_) { d = null; }   // v0.8.8: through the willReadFrequently canvas
     if (!d) return;
     const w = src.c.width, h = src.c.height, lit = new Uint8Array(w * h);
     // lit pixels only (no halo: a dithered rim read as a flat silhouette in the dark): crystals their pale facets and

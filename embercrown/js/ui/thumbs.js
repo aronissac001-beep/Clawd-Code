@@ -8,6 +8,7 @@
 import { h } from './kit.js';
 import { kitSprite, drawArt, colonistSprite, itemKeyOf } from '../engine/art/index.js';
 import { artMeta } from '../engine/art/keys.js';
+import { readPixels } from '../engine/sprites.js';
 import { colonistPortrait, figurePortrait, PORTRAIT_PX } from '../engine/art/portrait.js';
 import { officeOf } from '../game/colony/offices.js';
 import { paintWallLightThumb } from '../engine/art/lights2.js';   // v0.8.7: the wall lights' build card pictures
@@ -99,6 +100,7 @@ export function figureThumb(f, size = 44, opt = {}) {
 }
 
 const CROP = new Map();   // item art key -> its painted box in the baked sprite
+
 /** An item kind's 16 px art (items.js `art`, else `item.<id>`) in a size x size canvas, or null (the icon stands in). */
 export function itemThumb(d, size = 36, mat = null) {
   if (!d) return null;
@@ -108,12 +110,12 @@ export function itemThumb(d, size = 36, mat = null) {
     const sp = kitSprite(key, 2, { mat: mat || null, n: 3 }), out = surface(size);
     if (!out || !sp || !sp.c) return null;
     // an item's art sits small in the middle of its tile: crop to the painted pixels and fill the box
-    const g0 = sp.c.getContext('2d'), W = sp.c.width, H = sp.c.height;
+    const W = sp.c.width, H = sp.c.height;
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
     const hit = CROP.get(key);
     if (hit) [x0, y0, x1, y1] = hit;
     else try {
-      const px = g0.getImageData(0, 0, W, H).data;
+      const px = readPixels(sp.c, W, H);   // v0.8.8: through the willReadFrequently canvas
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     } catch (_) { x1 = -1; }
     if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }

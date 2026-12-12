@@ -155,7 +155,17 @@ function laterRow(grid, ctx, state, make, redraw) {
 export function card(label, ic, { sub = null, locked = null, act, onPick, toast, badge = null, thumb = undefined } = {}) {
   // build cards (thumb given, even null) show the item's pixel art in a well, its cost and a lock badge
   const art = thumb !== undefined;
-  const pic = art ? h('span.ec-card-ic.ec-bcard-art', thumb ? null : { html: icon(ic) }, thumb || null) : h('span.ec-card-ic', { html: icon(ic) });
+  if (!art) {
+    // v0.8.8: the Orders and Zones cards take the Build cards' form (an icon in a small well, the name, the line under it)
+    const well = h('span.ec-bc-art', { html: icon(ic) });
+    const line = locked || sub || '';
+    const b = h('button.ec-card.ec-bc' + (locked ? '.locked' : ''), { type: 'button', 'data-act': act || 'card', 'aria-disabled': locked ? 'true' : null },
+      well, h('span.ec-bc-t', null, h('span.ec-card-n', null, label, badge ? h('span.ec-tier', { text: badge }) : null),
+        line ? h('span.' + (locked ? 'ec-card-why' : 'ec-card-sub'), { text: line }) : null));
+    onTap(b, () => (locked ? toast && toast(`${label}: ${locked}`) : onPick && onPick()));
+    return b;
+  }
+  const pic = h('span.ec-card-ic.ec-bcard-art', thumb ? null : { html: icon(ic) }, thumb || null);
   if (art && locked) pic.append(h('span.ec-bcard-lock', { html: icon('lock') }));
   const b = h('button.ec-card' + (art ? '.ec-bcard' : '') + (locked ? '.locked' : ''), { type: 'button', 'data-act': act || 'card', 'aria-disabled': locked ? 'true' : null },
     pic, h('span.ec-card-n', null, label, badge ? h('span.ec-tier', { text: badge }) : null),

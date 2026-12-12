@@ -171,14 +171,35 @@ export function createSheets(el, hooks = {}) {
       onTap(bk, () => back());
       row.append(bk);
     }
+    // v0.8.8: the current page's title shows in full (it wraps to a second line before it is cut); the earlier levels
+    // fold into one "..." crumb (back to the first page) and the parent's crumb, and the parent's crumb goes too when
+    // the title needs its room (deep in the Guide every crumb was cut to a letter: "M... / G... / Altar of the An...")
     const nav = h('nav.ec-crumbs', { 'aria-label': tx('sheet.crumbs') });
-    const from = Math.max(0, stack.length - 2);   // the last two levels: narrow phones keep the title readable
-    for (let i = from; i < stack.length; i++) {
-      const c = h('button.ec-crumb', { type: 'button', 'data-act': 'sheet-crumb', 'data-depth': String(i), text: crumbOf(stack[i]) });
-      onTap(c, () => popTo(i));
-      nav.append(c, h('span.ec-crumb-sep', { 'aria-hidden': 'true', text: '/' }));
+    if (stack.length >= 2) {
+      const more = h('button.ec-crumb.ec-crumb-more', { type: 'button', 'data-act': 'sheet-crumb', 'data-depth': '0', 'aria-label': tx('sheet.backTo', { title: crumbOf(stack[0]) }), text: '\u2026' });
+      onTap(more, () => popTo(0));
+      nav.append(more, h('span.ec-crumb-sep', { 'aria-hidden': 'true', text: '/' }));
     }
-    nav.append(h('h2', { text: stack.length ? crumbOf(cur) : cur.title }));
+    let parent = null, psep = null;
+    if (stack.length) {
+      const i = stack.length - 1;
+      parent = h('button.ec-crumb', { type: 'button', 'data-act': 'sheet-crumb', 'data-depth': String(i), text: crumbOf(stack[i]) });
+      psep = h('span.ec-crumb-sep', { 'aria-hidden': 'true', text: '/' });
+      onTap(parent, () => popTo(i));
+      nav.append(parent, psep);
+    }
+    const title = h('h2', { text: stack.length ? crumbOf(cur) : cur.title });
+    nav.append(title);
+    if (parent) {
+      // once laid out: the parent's crumb gives way when the title would wrap or the row overflows
+      // (it stays while it shows its whole word or at least about six letters)
+      const fit = () => {
+        if (!parent.isConnected) return;
+        const pw = parent.getBoundingClientRect().width, need = Math.min(parent.scrollWidth, 96);
+        if (title.getBoundingClientRect().height > 40 || pw + 1 < need) { parent.remove(); psep.remove(); }
+      };
+      requestAnimationFrame(fit);
+    }
     const x = h('button.ec-ibtn.ec-close', { type: 'button', 'data-act': 'close-sheet', 'aria-label': tx('sheet.close'), html: icon('x') });
     onTap(x, () => close());
     const ii = introOf(cur);

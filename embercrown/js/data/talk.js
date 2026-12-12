@@ -7,11 +7,15 @@
 
 /** Balance. Ticks are sim ticks (600 a game hour). */
 export const TALK2 = Object.freeze({
-  everyTicks: 300,      // each colonist looks for someone to talk to once in this many ticks (staggered by id)
-  coolTicks: 1200,      // ... and not again until this long after their last talk
-  restR: 3,             // tiles apart for two colonists at rest (idle, eating, at joy, drinking)
-  workR: 2,             // tiles apart for two colonists working side by side
-  startPermille: 550,   // chance a meeting turns into a talk (x the starter's sociability and drink percents)
+  // v0.8.8: talk was rare (about one a day in a small hold): colonists now look six times an hour, talk again after
+  // three quarters of an hour, find a partner a little further off, and one at rest may talk to one at work nearby;
+  // tickMax bounds the talks of one tick (the cost at 200 colonists)
+  everyTicks: 60,       // each colonist looks for someone to talk to once in this many ticks (staggered by id)
+  coolTicks: 360,       // ... and not again until this long after their last talk
+  restR: 6,             // tiles apart for two colonists at rest (idle, eating, at joy, drinking, warming at a fire)
+  workR: 3,             // tiles apart for two colonists working side by side (or one at rest beside one at work)
+  tickMax: 2,           // at most this many talks start in one tick
+  startPermille: 650,   // chance a meeting turns into a talk (x the starter's sociability and drink percents)
   workPct: 50,          // ... halved while working
   logMax: 40,           // the hold's recent talk feed (newest last)
   saidMax: 400,         // pairs remembered with their last words (the oldest are dropped)
@@ -22,7 +26,12 @@ export const TALK2 = Object.freeze({
   teachXp: 400,         // XP ticks the learner gains
   gossipOp: 30,         // a third colonist talked about is felt at least this strongly
   gossipShift: 3,       // ... and the listener's opinion of them moves this far
-  bubbleTicks: 150,     // how long a speech bubble shows (about two and a half seconds at normal speed)
+  bubbleTicks: 180,     // how long a speech bubble shows (about three seconds at normal speed)
+  // v0.8.8: hard words stay modest and do not feed on themselves. A colonist who carries a fresh grievance (an argument,
+  // an insult or an insult spree's cruel words) is slow to start another quarrel (calmPct of the weight), and a pair
+  // already at coldOp or worse moves only half as far on hard words.
+  calmPct: 50,
+  coldOp: -30,
   // ---- v0.8 W6-SHIP glue: the tavern and the dining hall are where people talk ----
   venuePct: 160,        // two at rest in a Tavern or Dining hall room start a talk this percent as often
   venueOp: 1,           // ... and a warm talk there adds this much more to the pair's opinion
@@ -38,8 +47,8 @@ export const TALK_KINDS = Object.freeze([
   Object.freeze({ id: 'story', w: 8, op: [2, 4], a: 'talk_story', b: 'talk_story', bubble: 'chat', joy: true }),
   Object.freeze({ id: 'shop', w: 0, op: [3, 5], a: 'talk_shop', b: 'talk_shop', bubble: 'teach', joy: true }),
   Object.freeze({ id: 'comfort', w: 0, op: [4, 7], a: 'talk_comforter', b: 'talk_comforted', bubble: 'comfort', joy: true }),
-  Object.freeze({ id: 'argue', w: 3, op: [-7, -3], a: 'talk_argued', b: 'talk_argued', bubble: 'anger', joy: false }),
-  Object.freeze({ id: 'insult', w: 0, op: [-10, -6], a: null, b: 'talk_insulted', bubble: 'anger', joy: false }),
+  Object.freeze({ id: 'argue', w: 3, op: [-6, -3], a: 'talk_argued', b: 'talk_argued', bubble: 'anger', joy: false }),
+  Object.freeze({ id: 'insult', w: 0, op: [-9, -5], a: null, b: 'talk_insulted', bubble: 'anger', joy: false }),
   Object.freeze({ id: 'flirt', w: 0, op: [4, 7], a: 'talk_flirted', b: 'talk_flirted', bubble: 'heart', joy: true }),
   Object.freeze({ id: 'reconcile', w: 0, op: [6, 10], a: 'talk_reconciled', b: 'talk_reconciled', bubble: 'comfort', joy: true }),
   Object.freeze({ id: 'teach', w: 0, op: [2, 4], a: 'talk_taught', b: 'talk_learned', bubble: 'teach', joy: false }),
@@ -61,6 +70,8 @@ export const SKILL_TOPIC = Object.freeze({ mining: 'mines', construction: 'build
 export const IDLE_TOPICS = Object.freeze(['weather', 'old_days', 'family', 'food', 'work', 'drink', 'the_dark']);
 /** Thoughts that mark someone as grieving (a friend may comfort them). */
 export const GRIEF_THOUGHTS = Object.freeze(['friend_died', 'lover_died', 'kin_died', 'colonist_died']);
+/** v0.8.8: thoughts of a fresh grievance (TALK2.calmPct): the holder is slow to quarrel again. */
+export const GRUDGE_THOUGHTS = Object.freeze(['talk_argued', 'talk_insulted', 'insulted']);
 
 export const DATA = {
   thought: [
@@ -70,10 +81,10 @@ export const DATA = {
     { id: 'talk_shop', label: 'Talked shop', value: 2, durationH: 8, tags: ['social', 'v_craft'] },
     { id: 'talk_comforted', label: 'Was comforted', value: 6, durationH: 24, tags: ['social'] },
     { id: 'talk_comforter', label: 'Comforted someone', value: 2, durationH: 12, tags: ['social', 'v_kin'] },
-    { id: 'talk_argued', label: 'Had an argument', value: -4, durationH: 12, stack: { max: 3, decay: 50 }, tags: ['social'] },
-    { id: 'talk_insulted', label: 'Was insulted', value: -6, durationH: 24, stack: { max: 3, decay: 50 }, tags: ['social'] },
+    { id: 'talk_argued', label: 'Had an argument', value: -2, durationH: 8, stack: { max: 2, decay: 50 }, tags: ['social'] },
+    { id: 'talk_insulted', label: 'Was insulted', value: -3, durationH: 12, stack: { max: 2, decay: 50 }, tags: ['social'] },
     { id: 'talk_flirted', label: 'A sweet word', value: 4, durationH: 12, tags: ['social'] },
-    { id: 'talk_rebuffed', label: 'Turned down', value: -3, durationH: 24, tags: ['social'] },
+    { id: 'talk_rebuffed', label: 'Turned down', value: -2, durationH: 12, tags: ['social'] },
     { id: 'talk_reconciled', label: 'Made peace', value: 3, durationH: 24, tags: ['social'] },
     { id: 'talk_taught', label: 'Taught a little', value: 2, durationH: 12, tags: ['social', 'v_craft'] },
     { id: 'talk_learned', label: 'Learned something', value: 2, durationH: 12, tags: ['social', 'v_craft'] },
