@@ -327,8 +327,9 @@ const R = {
     c.globalCompositeOperation = 'multiply'; c.fillStyle = this.fx > 1 ? mg : rgbS(grade.top.map((v, i) => (v + grade.bot[i]) / 2)); c.fillRect(0, 0, this.w, this.h);
     c.globalCompositeOperation = 'lighter';
     if (this.fx > 1 && grade.hazeA > 0.01 && !env.dust) { const hz = c.createLinearGradient(0, 0, 0, this.h * 0.42), hc = grade.haze.map(x => x | 0).join(','); hz.addColorStop(0, 'rgba(' + hc + ',' + (grade.hazeA * (0.5 + 0.5 * (1 - z / 2.6))).toFixed(3) + ')'); hz.addColorStop(1, 'rgba(' + hc + ',0)'); c.fillStyle = hz; c.fillRect(0, 0, this.w, this.h * 0.42); }
-    // morning frost mist: a cool, pale veil over the low ground while the sun is low before noon (with the haze, on the top tier)
-    if (grade.am && grade.dusk > 0.03 && !env.dust && this.fx > 1) { const mk = grade.dusk * (1 - grade.night), mz = c.createLinearGradient(0, this.h * 0.25, 0, this.h); mz.addColorStop(0, 'rgba(' + PAL.grade.morning.mist + ',0)'); mz.addColorStop(1, 'rgba(' + PAL.grade.morning.mist + ',' + (0.2 * mk).toFixed(3) + ')'); c.globalCompositeOperation = 'screen'; c.fillStyle = mz; c.fillRect(0, this.h * 0.25, this.w, this.h * 0.75); c.globalCompositeOperation = 'lighter'; }
+    // morning frost mist: a cool, pale veil over the lower half of the view while the sun is low before noon (every tier but
+    // Battery, and only from mid zoom in, where the ground fills the view and the skipped sky pays for it)
+    if (grade.am && grade.dusk > 0.03 && !env.dust && this.fx > 0 && z >= 0.6) { const mk = grade.dusk * (1 - grade.night), mz = c.createLinearGradient(0, this.h * 0.5, 0, this.h); mz.addColorStop(0, 'rgba(' + PAL.grade.morning.mist + ',0)'); mz.addColorStop(1, 'rgba(' + PAL.grade.morning.mist + ',' + (0.16 * mk).toFixed(3) + ')'); c.fillStyle = mz; c.fillRect(0, this.h * 0.5, this.w, this.h * 0.5); }
     // lights come on at night and in storms; buildings without power stay dark
     const night = Math.max(1 - Math.min(1, sun / 0.25), (env.dust || 0) * 0.7);
     if (night > 0.05) {

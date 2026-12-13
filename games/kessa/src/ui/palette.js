@@ -23,7 +23,7 @@ const PAL = {
   grade: {
     day: { mul: [[246, 244, 250], [255, 250, 240]], haze: ['255,214,170', 0.10], light: '255,246,230' },
     // morning is its own light: cool lilac above, pale peach at the ground, a whitish frost mist; dusk is hot rust and rose
-    morning: { mul: [[160, 172, 240], [236, 206, 214]], haze: ['222,214,255', 0.22], light: '255,232,214', mist: '214,220,255' },
+    morning: { mul: [[146, 160, 240], [232, 198, 214]], haze: ['222,214,255', 0.22], light: '255,232,214', mist: '214,220,255' },
     dusk: { mul: [[214, 130, 140], [240, 162, 112]], haze: ['255,140,90', 0.16], light: '255,170,110' },
     night: { mul: [[48, 58, 108], [62, 70, 118]], haze: ['80,110,190', 0.06], light: '140,160,230' },
     storm: { mul: [[214, 156, 104], [196, 136, 92]], haze: ['200,140,84', 0.3], light: '255,200,140' },

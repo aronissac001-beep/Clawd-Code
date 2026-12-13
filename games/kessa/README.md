@@ -31,7 +31,7 @@ node games/kessa/tools/balance.mjs [diff] [from] [to] # bot balance: seeds e-<fr
   - `hazards.js` dust storms, meteors, cold waves, quakes, system failures · `goals.js` milestones, independence, defeat, score
   - `economy.js` stipend, payroll, confidence, prices, contracts, purchases · `politics.js` the council · `assembly.js` the Colony Assembly · `terra.js` Reshaping Kessa · `events.js` decisions and the four mysteries · `world.js` rival colonies, the race, trade, remote sites and expeditions (its own random stream) · `rail.js` the monorail: track networks, trains, commuting, shared drones, freight · `advice.js` advisor, auto-connect, ark checks
   - `save.js` JSON with run-length encoded grids; text export `KESSA1:` + base64
-- `src/ui/` canvas rendering and DOM UI: `palette.js` (the one colour palette and the scene colour grades), `render.js` (terrain cache, world, overlays, lighting, weather, picking), `art.js` (drawing primitives and the building catalogue), `art2.js` (domes, construction, damage, vehicles, rockets, people, deposits, the sprite cache), `art3.js` (the Expedition Pad and its skimmer, Rail Stations, the guideway and trains, the three 2.1 wonders),
+- `src/ui/` canvas rendering and DOM UI: `palette.js` (the one colour palette, including every tone the building and vehicle art uses, and the scene colour grades), `render.js` (terrain cache, world, overlays, lighting, weather, picking), `art.js` (drawing primitives and the building catalogue), `art2.js` (domes, construction, damage, vehicles, rockets, people, deposits, the sprite cache), `art3.js` (the Expedition Pad and its skimmer, Rail Stations, the guideway and trains, the three 2.1 wonders),
   `input.js` (tap, drag, pinch, wheel), `app.js` (loop and time), `hud.js`, `panels.js`, `panels2.js`, `menus.js`, `world.js` (the World tab and its drawn map, the station and pad panels), `tips.js` (the guide and the intros), `audio.js`, `storage.js`, `style.css`
 - `tools/` build, tests, and `bot.js`, an automated player used only by the tests. It plays through the same public actions as the UI
   (`place`, `placeLine`, `addModule`, `orderRocket`, `queueResearch`, `moveVehicle`...).
@@ -384,10 +384,10 @@ Art, playability and small fixes; no rules or balance changed (the engine only w
   - **Every inline colour in `art.js`, `art2.js` and `art3.js` now lives in `palette.js`:** 286 one-off hex values were snapped to the nearest material within a small distance or gathered into `PAL.tone` (107 named tones by family, dark to light). New materials (`PAL.mat`: pads, hazard yellow, painted frames, pipes, tanks, ice, kiln, rare ore, crates, the utility yellow) and small lamps (`PAL.lamp`).
   - **Trains redesigned:** a dark bogie skirt on the beam, a bone body with a continuous glazed band (lit at night), a teal livery stripe with an orange pinstripe, a door on each flank, a rounded roof cap with equipment pods, a raked glass nose with an orange chin and twin headlamps on the lead car, and red tail lamps on the last car.
   - **The Drone Crawler redesigned:** tracks with road wheels and tread, a two-tier utility hull, a hazard-striped bumper, a drone deck with a cyan landing ring and split bay doors, a glazed cab with a light bar, and a mast with a small dish and the beacon.
-  - **Morning has its own grade:** cool lilac above and pale peach at the ground, with a frost mist over the low ground while the sun is low before noon; dusk keeps its hot rust and rose (`PAL.grade.morning`, `sceneGrade(..., am)`, `PAL.sky.morning`).
+  - **Morning has its own grade:** cool lilac above and pale peach at the ground, and a pale frost mist over the lower half of the view while the sun is low before noon (every tier but Battery, from mid zoom in); dusk keeps its hot rust and rose (`PAL.grade.morning`, `sceneGrade(..., am)`, `PAL.sky.morning`).
   - **The map edge at far zoom:** the terrain bitmap was filled down to its bottom below the front edges, which streaked into a tall banded curtain; the edge is now a clean slab wall in six strata with a lit lip, and the two back edges are smoothed (no pixel staircase up close).
   - **The power chip after loading a save** read 0 (and research 0/h) until the first hour ran: the network totals are now worked out on a copy of the colony at load, so the HUD is right at once and the colony itself is untouched.
-  - **Lit windows on more buildings:** the hub, extractors, ice drill, refinery, sinterer, Drone Assembler, Fuel Generator, Frost Condenser, Revival Vault and Seed Ark, the train's glazed band and the crawler's cab.
+  - **Lit windows on more buildings:** the hub's cab and deck, the Ore and Rare Ore Extractors, the Ice Drill's pump house, the refinery's control room, the sinterer's booth, the Drone Assembler, Fuel Generator, Frost Condenser, Revival Vault and Seed Ark, and the train's glazed band; the crawler has a light bar.
 - **Played like a player** (a scripted tapper that follows the guide and the advisor's shortcuts for 30 sols, and a walk through every screen of a 150-sol colony). Quick wins:
   1. The guide scrolls a highlighted card or button into view when it sits below the fold of a sheet (the Air Tank card, "+ Add module" and the Hydroponics card were off screen).
   2. "Bring people" waits for beds: while the Living Quarters are still being built it says so instead of pointing at Launch and a warning.
@@ -401,9 +401,24 @@ Art, playability and small fixes; no rules or balance changed (the engine only w
   10. Plurals: "1 tiles", "1 colonists have no bed", "1 colonists are starving", "1 more Battery Banks".
   11. The Free Kessa goals, the milestone list and finished research use the drawn check instead of text glyphs.
   12. The power and research chips are right straight after loading (see above).
-- **Performance:** the sky's full-screen gradient is skipped whenever the ground covers the whole view (every zoom people play at), which pays for the richer buildings.
+- **Performance, to pay for the richer art:** the sky is painted only where the ground does not cover it (the map's diamond is cut out of the fill, and the fill is skipped when the ground covers the whole view, which is every zoom people play at); far away a wind turbine's three blades are one fill.
 
 ## Latest test results
+
+- **2.3** (polish round; the engine only words a few advisor lines better):
+  - `test-engine.mjs`: 869 checks passed, 0 failed (24 maps, 6 bot colonies in 224 s; the winnable run reaches Independence on sol 98, as before).
+  - `test-ui.mjs`: 127 checks passed, 0 failed. New: the clock fits "Sol 15x" with the Independence flag and the hour at 375 px, the power chip has the real balance right after loading a save, and the advisor's Order food fills the cargo and opens Rockets → Cargo. The Build → Base check now waits for the tab to render (on a machine loaded by other work it once looked before the cards were there).
+  - `soak.mjs` (420 sols): 14 checks passed, 0 failed.
+  - **Bot balance over 200 sols:** unchanged from 2.1 and 2.2, game for game: Frontier 6/8 won (sols 95-124), Brink 3/5 won (sols 116, 121, 149), Settled 3/3 won (sols 77, 78, 114), none lost.
+  - **Frame time**, the same saved colony in both pages (seed `perf-1` grown 150 sols by the bot, 346 buildings on the map), 390x844 at 3x. This time the measure is the page's **main-thread CPU time** per frame (Chrome's `ThreadTime`, which includes the canvas raster), with the two pages open side by side and measured in alternating rounds of 20 frames, 7 rounds each: wall-clock times on this shared machine swung by 5-10 ms between runs, CPU time by about 1 ms. Median of the rounds, 2.2 → 2.3, zoom 0.35 / 0.8 / 1.6:
+
+    | Tier | Day | Night | Storm at night | Morning |
+    |---|---|---|---|---|
+    | Balanced, top tier (what headless reaches with this measure) | 17.4 → 15.7 / 19.6 → 18.1 / 21.4 → 20.8 | 25.1 → 24.5 / 27.5 → 25.2 / 26.5 → 25.9 | 23.4 → 22.8 / 22.8 → 21.8 / 25.0 → 23.5 | 17.5 → 17.0 / 20.4 → 20.2 / 22.2 → 22.2 |
+    | Balanced, middle tier | 16.7 → 15.8 / 17.1 → 16.4 / 21.1 → 19.5 | 20.5 → 20.1 / 24.1 → 23.3 / 26.5 → 25.4 | 19.7 → 20.0 / 19.9 → 19.7 / 24.7 → 21.5 | 16.7 → 16.5 / 18.3 → 17.7 / 21.3 → 21.1 |
+
+    Every cell is the same or faster within the run-to-run spread (about 1 ms): the remodelled buildings cost a little more to draw, and skipping the sky behind the ground pays for it and more.
+  - Built page: about 820 KB (2.2: 786 KB).
 
 - **2.2** (art, palette and UI pass; the engine is unchanged):
   - `test-engine.mjs`: 869 checks passed, 0 failed (24 maps, 6 bot colonies in 332 s; the winnable run reaches Independence on sol 98).

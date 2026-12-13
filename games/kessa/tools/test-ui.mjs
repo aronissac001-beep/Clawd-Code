@@ -350,6 +350,7 @@ await page.evaluate(() => Sheet.close && Sheet.close()); await shot('28-reshaped
 // ---------- 2.1: the monorail: two stations, Lay track from a station, a train runs ----------
 {
   await page.tap('[data-tab=build]'); await page.tap('#sheet .tabs button[data-k=infra]'); await page.waitForTimeout(150);
+  await page.waitForSelector('[data-build=xpad]', { timeout: 3000 }).catch(() => {}); // a loaded machine can be slow to render the tab
   check(await page.isVisible('[data-build=station]') && await page.isVisible('[data-build=xpad]'), 'Build → Base offers the Rail Station and the Expedition Pad');
   await page.tap('#sheet .tabs button[data-k=lines]'); await page.waitForTimeout(100);
   check(await page.isVisible('[data-build=rail]'), 'Build → Grids offers monorail track');
