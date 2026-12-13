@@ -416,7 +416,7 @@ export function findInteract(p) {
   if (p.ladder) { let l = null; Build.interacts(p, o => { l = o; }); return l; } // on a ladder: only "Let go"
   if (p.ride) { const v = p.ride.v; if (v && !v.dead && !v.driver && v.netDriver == null) return { s: 0, kind: 'vehicle', o: { act: 'wheel' }, label: (v.kind === 'horse' ? 'Take the reins' : v.kind === 'moto' || v.kind === 'motorcycle' ? 'Take the handlebars' : v.boat && v.kind === 'rowboat' ? 'Take the oars' : 'Take the wheel') + ' (jump gets out)', icon: 'hand' }; return { s: 0, kind: 'vehicle', o: { act: 'unseat' }, label: 'Get out', icon: 'hand' }; }
   const out = []; const fx = Math.cos(p.ang), fz = Math.sin(p.ang);
-  const score = (x, z, r) => { const d = dist(p.x, p.z, x, z); if (d > r) return null; const ang = Math.abs(angDiff(p.yaw ?? p.ang, Math.atan2(z - p.z, x - p.x))); if (ang > 0.85 && d > 0.9) return null; return d * 0.6 + ang * 1.6; };
+  const score = (x, z, r) => { const dx = x - p.x, dz = z - p.z; if (dx > r || dx < -r || dz > r || dz < -r) return null; const d = Math.sqrt(dx * dx + dz * dz); if (d > r) return null; const ang = Math.abs(angDiff(p.yaw ?? p.ang, Math.atan2(z - p.z, x - p.x))); if (ang > 0.85 && d > 0.9) return null; return d * 0.6 + ang * 1.6; }; // (cheap box reject first: this runs over every crate, node and door on the island each frame)
   const push = (o) => { if (o.s !== null && o.s !== undefined) out.push(o); };
   // doors
   for (const d of G.doors) {
@@ -592,6 +592,16 @@ export function craft(p, r, n = 1) {
   const time = Math.max(1, 1.5 + r.wb * 1.5 + (ITEMS[r.out].cat === 'gun' ? 4 : 0)) * n * 0.6;
   p.queue.push({ r, n, t: 0, time }); Sfx.craft(); return true;
 }
+/** take a job off the crafting queue and give back what it cost (it goes to your pockets; what doesn't fit is dropped) */
+export function cancelCraft(p, i) {
+  const q = p.queue[i]; if (!q) return false;
+  p.queue.splice(i, 1);
+  for (const [k, v] of Object.entries(craftCost(q.r, q.n))) give(p, k, v);
+  Sfx.click && Sfx.click(); return true;
+}
+/** the queue as plain data for the save, and back (resources were already spent: a reload must not lose them) */
+export function queueToJSON(p) { return (p.queue || []).map(q => [q.r.id, q.n, Math.round(q.t * 10) / 10, Math.round(q.time * 10) / 10]); }
+export function queueFrom(list) { const out = []; for (const e of Array.isArray(list) ? list : []) { const r = RECIPE[e && e[0]]; if (r && Number.isFinite(+e[1]) && +e[1] > 0) out.push({ r, n: Math.min(99, e[1] | 0), t: Math.max(0, +e[2] || 0), time: Math.max(0.5, +e[3] || 1) }); } return out; }
 export function updateCrafting(p, dt) {
   const q = p.queue[0]; if (!q) return;
   q.t += dt; if (q.t >= q.time) { p.queue.shift(); give(p, q.r.out, q.r.n * q.n); Sfx.pickup(); if (G.onCraft) G.onCraft(q.r.out); }

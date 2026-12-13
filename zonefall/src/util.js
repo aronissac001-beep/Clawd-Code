@@ -51,14 +51,23 @@ export function makeNoise(seed) {
   return n2;
 }
 
-// tiny binary min-heap keyed by Float64Array costs
+// tiny binary min-heap keyed by Float64Array costs (sift with a hole: no swaps, no temporary arrays —
+// the raider flow field and the nav search push tens of thousands of entries)
 export class Heap {
   constructor() { this.a = []; this.k = []; }
   get size() { return this.a.length; }
-  push(v, key) { const a = this.a, k = this.k; a.push(v); k.push(key); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= k[i]) break; [a[p], a[i]] = [a[i], a[p]]; [k[p], k[i]] = [k[i], k[p]]; i = p; } }
+  push(v, key) {
+    const a = this.a, k = this.k; let i = a.length; a.push(v); k.push(key);
+    while (i > 0) { const p = (i - 1) >> 1, kp = k[p]; if (kp <= key) break; a[i] = a[p]; k[i] = kp; i = p; }
+    a[i] = v; k[i] = key;
+  }
   pop() {
-    const a = this.a, k = this.k; const top = a[0]; const lv = a.pop(), lk = k.pop();
-    if (a.length) { a[0] = lv; k[0] = lk; let i = 0; for (; ;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < a.length && k[l] < k[m]) m = l; if (r < a.length && k[r] < k[m]) m = r; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; [k[m], k[i]] = [k[i], k[m]]; i = m; } }
+    const a = this.a, k = this.k; const top = a[0]; const lv = a.pop(), lk = k.pop(); const n = a.length;
+    if (n) {
+      let i = 0;
+      for (; ;) { const l = i * 2 + 1; if (l >= n) break; const r = l + 1; const m = r < n && k[r] < k[l] ? r : l; if (k[m] >= lk) break; a[i] = a[m]; k[i] = k[m]; i = m; }
+      a[i] = lv; k[i] = lk;
+    }
     return top;
   }
 }

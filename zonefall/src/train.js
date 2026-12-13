@@ -77,12 +77,17 @@ export class Railway {
     for (const o of [-0.72, 0.72]) { const r = new THREE.Mesh(strip(o, 0.09, 0.1, RAIL_TOP, 2), steel); r.castShadow = false; this.group.add(r); }
     // sleepers every ~0.9 m (instanced)
     const per = Math.max(1, Math.round(this.step / 0.9)), count = n * per;
-    const sl = new THREE.InstancedMesh(M.box(0.24, 0.12, 2.5, 1), M.surf('plank_dark'), count);
-    const d = new THREE.Object3D(); let k = 0;
-    for (let i = 0; i < n; i++) for (let q = 0; q < per; q++) {
-      const p = this.sample(i * this.step + q * this.step / per); d.position.set(p.x, p.y - RAIL_TOP + 0.14, p.z); d.rotation.set(0, -p.ang, 0); d.updateMatrix(); sl.setMatrixAt(k++, d.matrix);
+    // in runs of ~150 m along the loop, each with its own bounding sphere, so only the stretch in view is drawn
+    const geo = M.box(0.24, 0.12, 2.5, 1), mat = M.surf('plank_dark'), RUN = 160;
+    const d = new THREE.Object3D();
+    for (let k0 = 0; k0 < count; k0 += RUN) {
+      const m = Math.min(RUN, count - k0), sl = new THREE.InstancedMesh(geo, mat, m);
+      for (let k = 0; k < m; k++) {
+        const i = Math.floor((k0 + k) / per), q = (k0 + k) % per;
+        const p = this.sample(i * this.step + q * this.step / per); d.position.set(p.x, p.y - RAIL_TOP + 0.14, p.z); d.rotation.set(0, -p.ang, 0); d.updateMatrix(); sl.setMatrixAt(k, d.matrix);
+      }
+      sl.instanceMatrix.needsUpdate = true; sl.computeBoundingSphere(); sl.receiveShadow = true; this.group.add(sl);
     }
-    sl.instanceMatrix.needsUpdate = true; sl.computeBoundingSphere(); sl.receiveShadow = true; this.group.add(sl);
   }
   buildStations() {
     const conc = M.surf('concrete'), dark = M.surf('concrete_dark'), roofM = M.surf('corrugated_red'), post = M.surf('metal_dark'), yellow = M.mat('#ffc928');

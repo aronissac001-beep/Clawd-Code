@@ -14,7 +14,7 @@ import { Save } from './save.js';
 import { Build } from './build.js';
 import { $, el, clamp, dist, fmtTime, pick } from './util.js';
 import { buildMapCanvas } from './gfx/terrain.js';
-import { useItem, refreshLook, refreshHeld, heldStack, craft, canCraft, haveCount, spend, quickHeal, startReload, countAmmo, tryPlace, canAfford, give, lookPoint, sightReticle, gunKick } from './player.js';
+import { useItem, refreshLook, refreshHeld, heldStack, craft, cancelCraft, canCraft, haveCount, spend, quickHeal, startReload, countAmmo, tryPlace, canAfford, give, lookPoint, sightReticle, gunKick } from './player.js';
 import { canAttach, attachTo, detachFrom, stackExtra } from './inventory.js';
 import { Live } from './world/live.js';
 import { WORLD } from './world/gen.js';
@@ -211,6 +211,7 @@ export const UI = {
     if (Input.wheel && !G.buildMode && !G.uiBlock) { const p2 = G.player; for (let k = 0; k < 6; k++) { const n = (p2.sel + (Input.wheel > 0 ? 1 : 5) * (k + 1)) % 6; if (p2.inv.belt.slots[n]) { this.selectSlot(n); break; } } }
     if (this.sheetOpen && this.sheetRefresh) { this.srT = (this.srT || 0) - dt; if (this.srT <= 0) { this.srT = 0.5; this.sheetRefresh(); } }
     if (this.sheetOpen && this.rcOpen) this.rcBarTick();
+    if (G.netWorld) G.netWorld.lockTick(); // co-op: hand a box back once its window closes
   },
   updateHud() {
     const p = G.player; if (!p) return;
@@ -344,12 +345,13 @@ export const UI = {
         g.font = 'italic 900 13px "Avenir Next Condensed","Arial Black",system-ui'; g.lineWidth = 4; g.strokeStyle = '#120c10'; g.strokeText(nm, s.x, s.y - 6); g.fillStyle = a.boss ? '#ffc928' : '#fff6e2'; g.fillText(nm, s.x, s.y - 6);
       }
     }
-    for (const o of [...Build.edges.values(), ...G.doors, ...Build.deploys]) {
-      if (!o.hitT || o.dead) continue; o.hitT -= dt * 0.25; if (o.hitT <= 0) { o.hitT = 0; continue; }
+    const hpBar = o => {
+      if (!o.hitT || o.dead) return; o.hitT -= dt * 0.25; if (o.hitT <= 0) { o.hitT = 0; return; }
       const x = o.x ?? (o.mesh ? o.mesh.position.x : 0), z = o.z ?? (o.mesh ? o.mesh.position.z : 0);
-      const s = R.project(x, (o.base ?? o.y ?? 0) + 2.8, z); if (!s.vis) continue;
+      const s = R.project(x, (o.base ?? o.y ?? 0) + 2.8, z); if (!s.vis) return;
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(s.x - 22, s.y, 44, 6); g.fillStyle = '#e0c040'; g.fillRect(s.x - 21, s.y + 1, 42 * Math.max(0, o.hp / o.maxhp), 4);
-    }
+    };
+    for (const o of Build.edges.values()) hpBar(o); for (const o of G.doors) hpBar(o); for (const o of Build.deploys) hpBar(o); // (no per-frame copy of every wall)
     // floating damage numbers (comic pop-ups)
     if (this.dmgNums && this.dmgNums.length) {
       g.textAlign = 'center'; g.lineJoin = 'round';
@@ -436,6 +438,10 @@ export const UI = {
   },
   drawMinimap() {
     const g = this.mg, c = this.mini, p = G.player; if (!G.mapCanvas || !p) return;
+    // redraw at ~20 Hz, or sooner when you've moved or turned enough to notice (it's a full canvas redraw)
+    const now = performance.now(), L = this._mmL || (this._mmL = { t: 0, x: 0, z: 0, a: 0 });
+    if (now - L.t < 50 && Math.abs(p.x - L.x) + Math.abs(p.z - L.z) < 0.4 && Math.abs(p.ang - L.a) < 0.03) return;
+    L.t = now; L.x = p.x; L.z = p.z; L.a = p.ang;
     const S = c.width, R = 70; const sc = G.mapCanvas.width / WORLD;
     g.save(); g.clearRect(0, 0, S, S); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 7); g.clip();
     g.imageSmoothingEnabled = true; g.drawImage(G.mapCanvas, (p.x - R) * sc, (p.z - R) * sc, R * 2 * sc, R * 2 * sc, 0, 0, S, S);
@@ -850,7 +856,7 @@ export const UI = {
     if (['armor', 'helmet', 'bag'].includes(def.cat)) A('Equip', () => { this.equipFrom(inv, i, def.cat); this.sel = null; }, 'primary');
     if (def.cat === 'art') A('Equip', () => { const k = p.inv.arts[0] ? (p.inv.arts[1] ? 0 : 1) : 0; this.equipFrom(inv, i, 'art' + k); this.sel = null; }, 'primary');
     if (def.cat === 'bp') A('Learn', () => { if (!G.run.bps.includes(def.teach)) { G.run.bps.push(def.teach); this.toast('Learned ' + nm(RECIPE[def.teach].out), 'good'); Sfx.win(); } inv.slots[i] = null; this.sel = null; }, 'primary');
-    if (W && (s.ammo || 0) > 0) A('Unload', () => { p.inv.add(s.ammoId || W.ammo, s.ammo); s.ammo = 0; });
+    if (W && (s.ammo || 0) > 0) A('Unload', () => { const aid = s.ammoId || W.ammo, lo = p.inv.add(aid, s.ammo); s.ammo = 0; if (lo > 0) { Live.dropItem(p.x, p.z, aid, lo); this.toast('No room: dropped ' + lo + ' ' + nm(aid)); } }); // (a full inventory used to swallow them)
     if (W && s.att) A('Strip attachments', () => { for (const k of ATT_SLOTS) if (s.att && s.att[k]) this.detachAtt(s, k); });
     if (s.n > 1) {
       const split = h2 => { const k = inv.slots.indexOf(null); if (k < 0) { this.toast('No empty slot'); return; } s.n -= h2; inv.slots[k] = { id: s.id, n: h2 }; };
@@ -901,7 +907,8 @@ export const UI = {
     if (search > 0.05) { this.searchBar(search, go); } else go();
   },
   searchBar(t, done) { const p = $('#prog'); p.classList.remove('hidden'); p.querySelector('i').style.width = '0'; const t0 = performance.now(); const tick = () => { const k = (performance.now() - t0) / 1000 / t; p.querySelector('i').style.width = Math.min(100, k * 100) + '%'; if (k >= 1) { p.classList.add('hidden'); done(); } else requestAnimationFrame(tick); }; tick(); },
-  openStorage(d, title) {
+  openStorage(d, title) { G.netWorld.useDeploy(d, () => this._openStorage(d, title)); },
+  _openStorage(d, title) {
     Sfx.rummage();
     const extra = d.type === 'tc' ? (right) => {
       // upkeep: what the base costs per day, how long the stock lasts, and whether it is decaying
@@ -920,7 +927,8 @@ export const UI = {
     } : null;
     this.openInventory({ inv: d.inv, title, extra });
   },
-  openOven(d) {
+  openOven(d) { G.netWorld.useDeploy(d, () => this._openOven(d)); },
+  _openOven(d) {
     const O = OVENS[DEPLOY[d.type].oven];
     this.openInventory({
       inv: d.inv, noDeposit: true, title: DEPLOY[d.type].name + (d.state.lit ? ' (burning)' : ''), extra: right => {
@@ -956,7 +964,11 @@ export const UI = {
         list.appendChild(row);
       }
       body.appendChild(list);
-      if (p.queue.length) { const q = el('div', 'queue'); q.innerHTML = 'Queue: ' + p.queue.map(x => nm(x.r.out) + (x.n > 1 ? ' ×' + x.n : '')).join(', '); body.appendChild(q); }
+      if (p.queue.length) { // the queue: tap ✕ to cancel a job and get its materials back
+        const q = el('div', 'queue'); q.appendChild(el('span', '', 'Queue: '));
+        p.queue.forEach((x, i) => { const b = el('button', 'mini', nm(x.r.out) + (x.n > 1 ? ' ×' + x.n : '') + (i === 0 ? ' ' + Math.round(x.t / x.time * 100) + '%' : '') + ' ✕'); b.title = 'Cancel (refund)'; b.onclick = e => { e.stopPropagation(); cancelCraft(p, i); this.rebuild(); }; q.appendChild(b); });
+        body.appendChild(q);
+      }
     }, { cls: 'wide', tabs: [{ label: 'Inventory', fn: () => this.openInventory() }, { label: 'Craft', on: true, fn: () => this.openCraft() }, { label: 'Tech tree', fn: () => this.openTech() }] });
     this.sheetRefresh = () => { if (G.player.queue.length) this.rebuild(); };
   },
@@ -1374,7 +1386,7 @@ export const UI = {
     }
     if (o.hp < o.maxhp) { const base = Build.devBuild() ? {} : o.sk === 'door' ? DOORS[o.kind].cost : o.sk === 'deploy' ? DEPLOY[o.type].cost : Build.costOf(o.hw || o.type, o.tier); const cost = {}; for (const [a, b] of Object.entries(base)) cost[a] = Math.max(1, Math.ceil(b * 0.5 * (1 - o.hp / o.maxhp))); A('Repair (' + Object.entries(cost).map(([a, b]) => b + ' ' + shortName(a)).join(' ') + ')', () => { if (!canAfford(p, cost)) { this.toast('Not enough resources'); return; } spend(p, cost); o.hp = o.maxhp; Sfx.build(); }, '', !canAfford(p, cost)); }
     if (o.sk === 'door') A('Flip hinge', () => { o.flip = !o.flip; o.mesh.root.rotation.y += Math.PI; });
-    if (o.sk === 'deploy' && o.type !== 'ladder') A('Rotate', () => { o.ry = (o.ry + Math.PI / 2) % (Math.PI * 2); o.mesh.rotation.y = -o.ry; });
+    if (o.sk === 'deploy' && o.type !== 'ladder') A('Rotate', () => Build.rotateDeploy(o, ((o.ry || 0) + Math.PI / 2) % (Math.PI * 2)));
     if (o.sk === 'piece' && o.type === 'stairs') A('Rotate', () => { o.dir = ((o.dir || 0) + 1) % 4; Build._rebuild(o); });
     A('Remove (50% refund)', () => {
       const base = Build.devBuild() ? {} : o.sk === 'door' ? DOORS[o.kind].cost : o.sk === 'deploy' ? DEPLOY[o.type].cost : Build.costOf(o.hw || o.type, o.tier);
