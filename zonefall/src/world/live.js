@@ -346,7 +346,9 @@ export const Live = {
   },
   hitNode(n, amount) {
     n.hp -= amount; const k = clamp(n.hp / n.maxhp, 0, 1);
-    n.mesh.scale.setScalar((n.s || 1) * (0.45 + 0.55 * k));
+    // it shrinks as it's mined; each hit also gives it a quick squash and a nudge so the hit reads
+    const sc = (n.s || 1) * (0.45 + 0.55 * k), m = n.mesh, ry = n._ry ?? (n._ry = m.rotation.y); m.scale.set(sc * 1.07, sc * 0.9, sc * 1.07); m.rotation.y = ry + (Math.random() - 0.5) * 0.06;
+    clearTimeout(n._sq); n._sq = setTimeout(() => { m.scale.setScalar(sc); m.rotation.y = ry; }, 85);
     if (n.hp <= 0) { n.gone = true; n.mesh.visible = false; n.col.off = true; n.respawnAt = G.t + 720; return true; }
     return false;
   },

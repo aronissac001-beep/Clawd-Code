@@ -806,7 +806,7 @@ export const Bots = {
   /** satchels needed to blow a way to your cupboard (the cheapest way in), plus one spare; recomputed once a day */
   raidNeed() {
     if (!Build.tc) return Infinity;
-    if (!this._need || this._need.day !== G.day || this._need.tc !== Build.tc.id || G.t - this._need.t > 240) this._need = { day: G.day, tc: Build.tc.id, t: G.t, n: Build.raidCost(Build.tc) + 1 };
+    if (!this._need || this._need.day !== G.day || this._need.tc !== Build.tc.id || (this._need.rev !== Build.rev && G.t - this._need.t > 60) || G.t - this._need.t > 600) this._need = { day: G.day, tc: Build.tc.id, t: G.t, rev: Build.rev, n: Build.raidCost(Build.tc) + 1 }; // (a 150 m flow field: only when the base changed)
     return Math.max(RAID_MIN_BOOM, this._need.n);
   },
   wantsBoom(b) { return this.raider(b) && G.day >= RAID_FIRST_DAY - 2 && !!Build.tc && this.boom(b) < this.raidNeed(); },

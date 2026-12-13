@@ -14,7 +14,7 @@ import { Physics } from './physics.js';
 import { generateWorld, WORLD } from './world/gen.js';
 import { buildTerrain, buildMapCanvas } from './gfx/terrain.js';
 import { Renderer } from './gfx/renderer.js';
-import { FX } from './gfx/fx.js';
+import { FX, makeLampGlow } from './gfx/fx.js';
 import { CullGrid } from './gfx/cullgrid.js';
 import { Precip } from './gfx/precip.js';
 import { Railway } from './train.js';
@@ -35,7 +35,7 @@ import { updateProjectiles, updateThrowns, updateTurrets, hurt, explode, actorHe
 import { WEAPONS } from './data.js';
 import { Live, rollInto } from './world/live.js';
 import { PlayerInv, Inv } from './inventory.js';
-import { makePlayer, starterKit, updatePlayer, refreshLook, refreshHeld, findInteract, doInteract, updateCrafting, meleeWorld, adsFovK, gunLight } from './player.js';
+import { makePlayer, starterKit, updatePlayer, refreshLook, refreshHeld, findInteract, doInteract, updateCrafting, meleeWorld, adsFovK, gunLight, queueToJSON, queueFrom } from './player.js';
 import { Save } from './save.js';
 import { Bots } from './bots.js';
 import { spawnHeli, updateHeli, Events } from './events.js';
@@ -90,6 +90,7 @@ export const Game = {
     G.clock = G.run.clock; G.day = 1;
     Bots.init(null);
     this.afterSpawn(true);
+    Build.bakeAll(); // the survivors' bases: merged now, not in a burst of slow frames once you're playing
     G.ui.toast('Day 1 — gather wood and stone, then build a shelter', 'good');
     this.save();
   },
@@ -103,11 +104,12 @@ export const Game = {
     Bots.init(s.bots);
     const inv = PlayerInv.from(s.player.inv);
     G.player = makePlayer(s.player.x, s.player.z, inv);
-    Object.assign(G.player, { hp: s.player.hp, food: s.player.food, water: s.player.water, rad: s.player.rad || 0, sel: s.player.sel || 0 });
+    Object.assign(G.player, { hp: s.player.hp, food: s.player.food, water: s.player.water, rad: s.player.rad || 0, sel: s.player.sel || 0, queue: queueFrom(s.player.queue) });
     refreshLook(G.player); refreshHeld(G.player);
     G.clock = s.run.clock; G.day = s.run.day; G.t = s.run.t || 0;
     for (const d of s.drops || []) Live.dropInv(d.x, d.z, Inv.from(d.inv, 30), d.kind, 900);
     this.afterSpawn(true);
+    Build.bakeAll();
     G.ui.toast('Day ' + G.day + ' — welcome back', 'good');
   },
   /** re-dress the player after their inventory was swapped (co-op restore) */
@@ -148,6 +150,7 @@ export const Game = {
     G.train = null; if (G.W.railway && G.W.railway.hs) { try { G.train = new Railway(G.W, G.scene); } catch (e) { console.error('railway failed', e); G.train = null; } }
     G.infra = Infra; try { Infra.build(G.W, G.scene); } catch (e) { console.error('infrastructure failed', e); }
     try { Bunker.setup(); } catch (e) { console.error('bunker failed', e); } // the Nuclear Bunker's moving parts (its layout came with the monuments)
+    G.lampGlow = null; try { G.lampGlow = makeLampGlow(G.lights); G.scene.add(G.lampGlow.pts); } catch (e) { console.warn('lamp glow', e); }
     G.mapCanvas = buildMapCanvas(G.W, 640);
     G.raid = null; G.t = 0; G.mode = 'play'; G.buildMode = null;
     G.airdrop = null; G.worldUsed = false;
@@ -163,7 +166,7 @@ export const Game = {
     if (G.netGuest || G.run.coop) return; // a co-op guest's run lives on the host's island; their solo save stays untouched (even after the host leaves)
     const p = G.player; G.run.clock = G.clock; G.run.day = G.day; G.run.t = G.t;
     G.run.rcy = Recycler.serialize(); // what's in the monument recyclers (placed ones save with the base)
-    const pd = p.dead ? null : { x: p.x, z: p.z, hp: p.hp, food: p.food, water: p.water, rad: p.rad, sel: p.sel, inv: p.inv.toJSON() };
+    const pd = p.dead ? null : { x: p.x, z: p.z, hp: p.hp, food: p.food, water: p.water, rad: p.rad, sel: p.sel, inv: p.inv.toJSON(), queue: queueToJSON(p) };
     const drops = G.drops.filter(d => d.kind === 'bag' && !d.inv.empty()).slice(0, 6).map(d => ({ x: d.x, z: d.z, kind: d.kind, inv: d.inv.toJSON() }));
     const data = { v: VERSION, run: G.run, base: Build.serialize(), player: pd || (G.lastPlayerSave || null), drops, bots: Bots.serialize() };
     if (pd) G.lastPlayerSave = pd;
@@ -225,6 +228,7 @@ export const Game = {
     };
     G.onKill = (a, src) => {
       a.dead = true; a.deadT = 0; a.st.aim = false;
+      if (src && src.owner === G.player && a !== G.player && G.ui && G.ui.killMarker) G.ui.killMarker();
       if (a.heli) { if (src && src.owner === G.player) { G.run.kills++; G.ui.killFeed('Patrol Gunship'); } return; }
       if (a === G.player) { Net.died(src && src.owner); this.playerDied(src); return; }
       if (src && src.owner && src.owner.remote !== undefined && Net.active) { const nm = (Net.players.get(src.owner.remote) || {}).name || 'A friend'; const t = nm + ' ✕ ' + (a.bot ? a.bot.name : a.name || a.def.name); G.ui.killFeed(t); Net.kf(t); }
@@ -477,6 +481,7 @@ export const Game = {
       G.precip.update(dt, cam, G.weather || 0, G.W && G.W.biomeAt(cam.x, cam.z) === 5, sheltered, (G.night || 0) > 0.5);
     }
     if (G.water) G.water.update(this.envT, G.rend.sunDir, G.rend.scene.fog.color, G.night || 0, G.rend.sky);
+    if (G.lampGlow) { G.rend.r.getDrawingBufferSize(_buf); G.lampGlow.update(G.night || 0, G.rend.camera, _buf.y, G.rend.scene.fog.far); }
     else if (G.terrain && G.terrain.seaTex) { G.terrain.seaTex.offset.x += dt * 0.01; G.terrain.seaTex.offset.y += dt * 0.006; }
     this.lodT = (this.lodT || 0) - dt;
     if (this.lodT <= 0) {
@@ -490,7 +495,9 @@ export const Game = {
     const p = G.player; const R = G.rend;
     if (G.mode === 'play' && p) {
       // ---- camera at the eyes
-      let eye = p.eye + (p.airY || 0) - (p.landT || 0) * 0.07, roll = 0;
+      // landing: the view dips quickly and eases back up, deeper the harder you came down
+      const lu = 1 - (p.landT || 0), ldip = p.landT > 0 ? (lu < 0.18 ? lu / 0.18 : (1 - (lu - 0.18) / 0.82) ** 2) * 0.085 * (p.landK || 0.6) : 0;
+      let eye = p.eye + (p.airY || 0) - ldip, roll = 0;
       const veh = p.vehicle;
       this.bobT = (this.bobT || 0) + dt * (p.speedNow > 0.3 && !(p.airY > 0) && !veh ? p.speedNow * 1.9 : 0);
       const bobA = veh ? 0 : Math.min(1, p.speedNow / 4.5) * (p.ads > 0.5 ? 0.25 : 1);
@@ -514,13 +521,18 @@ export const Game = {
       this.inK = (this.inK || 0) + (inside - (this.inK || 0)) * Math.min(1, dt * 2.5);
       if (this.inK > 0.01) { const k = this.inK * night; R.hemi.intensity *= 1 - 0.55 * k; R.sun.intensity *= 1 - 0.8 * k; }
       if (night > 0.05) {
-        for (const l of G.lights) if (!l.night || night > 0.3) src.push({ x: l.x, y: l.y, z: l.z, color: l.color, intensity: l.intensity * night * 1.4, range: l.range });
+        for (const l of G.lights) if ((!l.night || night > 0.3) && (l.x - cx) ** 2 + (l.z - cz) ** 2 < 6400) src.push({ x: l.x, y: l.y, z: l.z, color: l.color, intensity: l.intensity * night * (l.mon ? 4.2 : 1.4), range: l.range * (l.mon ? 1.15 : 1), decay: l.mon ? 1.25 : undefined }); // (only lamps the pool can reach: the island has hundreds. Monument lamps hang high: bright enough to pool on the ground)
         for (const d of Build.deploys) { const D = DEPLOY[d.type], L = D.light; if (!L || !isLit(d)) continue; // powered lights only when powered (power.js isLit)
           const col = D.lightCol || (d.type === 'floodlight' ? '#fff2d0' : '#ffa050'), fl = 0.95 + Math.random() * 0.05, nk = Math.max(0.35, night);
           if (d.type === 'floodlight') { // the light lands where the beam does: a strong pool out in front, and a little at the lamp
             const c = Math.cos(d.ry || 0), sn = Math.sin(d.ry || 0);
             src.push({ x: d.x + c * 4.2, y: d.y + 2.6, z: d.z + sn * 4.2, color: col, intensity: 9 * fl * nk, range: 17, decay: 1.1 });
-          } else if (D.elec) src.push({ x: d.x, y: d.y + (D.lightY ?? 1.2), z: d.z, color: col, intensity: (D.lightK || 2.2) * 2.0 * fl * nk, range: L * 1.05, decay: 1.25 }); // ceiling lights: a bright pool under them, falling off toward the walls
+          } else if (D.elec) { // ceiling lights: a bright pool under them, falling off toward the walls
+            // upstairs, stop short of the floor below (point lights shine through floors): the glow belongs to the floor under the lamp
+            if (!(d._gapT > G.t)) { d._gapT = G.t + 3; const raised = d.y - Build.floorY(d.x, d.z); d._gap = raised > 1 ? Math.min(raised, 2.8) : 99; }
+            const ly = D.lightY ?? 1.2;
+            src.push({ x: d.x, y: d.y + ly, z: d.z, color: col, intensity: (D.lightK || 2.2) * (d._gap < 99 ? 2.3 : 2.0) * fl * nk, range: Math.min(L * 1.05, ly + d._gap - 0.3), decay: 1.25 });
+          }
           else src.push({ x: d.x, y: d.y + (D.lightY ?? 1.2), z: d.z, color: col, intensity: (D.lightK || 2.2) * fl * nk, range: L * 1.2 });
         }
       } else for (const d of Build.deploys) { if (DEPLOY[d.type].oven && d.state.lit) src.push({ x: d.x, y: d.y + 0.8, z: d.z, color: '#ffa050', intensity: 1.2, range: 5 }); }
@@ -562,5 +574,5 @@ export const Game = {
     R.render();
   },
 };
-const _fwd = new THREE.Vector3(), _mz = new THREE.Vector3();
+const _fwd = new THREE.Vector3(), _mz = new THREE.Vector3(), _buf = new THREE.Vector2();
 void ENEMIES; void MONUMENTS; void fmtTime; void syncRig;

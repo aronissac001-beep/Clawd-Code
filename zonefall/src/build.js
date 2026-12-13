@@ -83,7 +83,10 @@ export const Build = {
   triEdges: new Map(), // edge key (no storey) -> Set of triangle cells on that edge
   triGrid: new Map(),  // "i,j" -> Set of triangle cells overlapping that grid cell
   tc: null,
-  dirty: true,        // flow field needs rebuild
+  _dirty: true,       // flow field needs rebuild
+  rev: 0,             // bumps whenever the base changes (anything that dirties the flow field)
+  get dirty() { return this._dirty; },
+  set dirty(v) { this._dirty = v; if (v) this.rev++; },
   ff: null,
   reset() {
     for (const p of this.allPieces()) this._kill(p, true);
@@ -693,6 +696,14 @@ export const Build = {
     Home.onPlace(d, opts); // power sockets + cable id, planter plots, cooking pot
     return d;
   },
+  /** turn a deployable (hammer Rotate, a co-op update): the mesh and a box collider turn with it */
+  rotateDeploy(d, ry) {
+    const was = Math.abs(Math.round((d.ry || 0) / (Math.PI / 2))) % 2, now = Math.abs(Math.round(ry / (Math.PI / 2))) % 2;
+    d.ry = ry; if (d.mesh) d.mesh.rotation.y = -ry;
+    const c = d.col; if (!c || c.t !== 'b' || was === now) return;
+    const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, hw = (c.z1 - c.z0) / 2, hd = (c.x1 - c.x0) / 2;
+    G.phys.remove(c); const n = G.phys.addBox(cx - hw, cz - hd, cx + hw, cz + hd, { h: c.h, kind: 'deploy', ref: d, opaque: c.opaque, y0: c.y0 }); n.ylo = c.ylo; n.yhi = c.yhi; d.col = n;
+  },
   makeColliders(p) {
     for (const c of p.cols) G.phys.remove(c); p.cols = [];
     if (p.type === 'foundation' || p.type === 'ceiling' || p.tk) return;
@@ -795,11 +806,16 @@ export const Build = {
     if (!r.dirty) { r.dirty = true; if (r.baked) { G.scene.remove(r.baked); disposeBaked(r.baked); r.baked = null; } for (const q of r.pieces) if (q.mesh) q.mesh.visible = true; }
     r.t = 0;
   },
+  /** merge every pending region now (while a run is being set up: the survivor bases, a loaded base) */
+  bakeAll() { for (const r of this.regions.values()) if (r.dirty) r.t = 1e9; for (let k = this.regions.size; k > 0; k--) this.tickRegions(0); },
   tickRegions(dt) {
+    // merging a region costs several ms: at most one a frame (a new run has a dozen survivor bases to bake, a raid can dirty several at once)
+    let baked = false;
     for (const r of this.regions.values()) {
-      if (!r.dirty) continue; r.t += dt; if (r.t < 0.45) continue;
+      if (!r.dirty) continue; r.t += dt; if (r.t < 0.45 || baked) continue;
       r.dirty = false; const objs = [...r.pieces].filter(q => !q.dead && q.mesh).map(q => q.mesh);
       if (objs.length < 3) continue; // not worth it
+      baked = true;
       r.baked = bakeObjects(objs); if (!r.baked) continue; G.scene.add(r.baked);
       for (const o of objs) o.visible = false;
     }

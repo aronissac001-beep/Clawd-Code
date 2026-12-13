@@ -127,6 +127,8 @@ export const Sfx = {
   nadeWhoosh(x, z) { const v = this.vol(x, z, 30); this.noise(0.18, 1800, 1, 0.12 * v, 'bandpass', 0, 0.4, false, null, 0.04); },
   hit(x, z) { const v = this.vol(x, z); this.noise(0.05, 2200, 1.6, 0.3 * v, 'bandpass'); this.noise(0.08, 500, 1, 0.25 * v, 'lowpass'); },
   hitmark(crit) { this.tone(crit ? 1650 : 1180, 0.035, 0.06, 'square'); this.noise(0.03, 5000, 2, 0.06, 'bandpass'); if (crit) this.tone(2400, 0.06, 0.04, 'triangle', 0.03); },
+  /** you killed it: a heavier two-note confirm under the hit tick */
+  killmark() { this.tone(980, 0.05, 0.07, 'square'); this.tone(620, 0.16, 0.07, 'triangle', 0.05, 0.75); this.tone(90, 0.14, 0.14, 'sine', 0, 0.6); },
   thud(x, z) { const v = this.vol(x, z); this.noise(0.12, 450, 1, 0.42 * v, 'lowpass'); this.tone(85, 0.1, 0.18 * v, 'sine', 0, 0.6); },
   clang(x, z) { const v = this.vol(x, z); this.tone(rand(700, 900), 0.22, 0.16 * v, 'triangle', 0, 0.9); this.tone(rand(1900, 2300), 0.12, 0.05 * v, 'sine'); this.noise(0.05, 4000, 3, 0.25 * v, 'bandpass'); },
   swing() { this.noise(0.14, 2400, 1, 0.15, 'bandpass', 0, 0.35, false, null, 0.03); },
@@ -173,6 +175,8 @@ export const Sfx = {
   eat() { for (let i = 0; i < 3; i++) this.noise(0.06, 1200, 2, 0.2, 'bandpass', i * 0.16); },
   drink() { for (let i = 0; i < 3; i++) this.tone(420 + i * 60, 0.08, 0.1, 'sine', i * 0.15, 0.7); },
   splash(x, z) { const v = this.vol(x, z); this.noise(0.35, 1400, 0.8, 0.3 * v, 'lowpass', 0, 0.45); this.noise(0.25, 3200, 1.2, 0.08 * v, 'bandpass', 0.05, 0.6); },
+  /** opening a crate, a box or a loot bag: a latch click and a rummage */
+  rummage() { this.tone(1900, 0.025, 0.05, 'square'); this.noise(0.22, 1600, 0.9, 0.09, 'bandpass', 0.03, 0.6, false, null, 0.03); this.noise(0.12, 700, 1, 0.07, 'lowpass', 0.12); },
   doorOpen(x, z, metal) { const v = this.vol(x, z, 40); if (metal) { this.noise(0.4, 1100, 4, 0.25 * v, 'bandpass', 0, 0.6); this.tone(90, 0.3, 0.12 * v, 'sawtooth', 0, 1.3); } else { this.tone(rand(380, 460), 0.35, 0.08 * v, 'sawtooth', 0, 1.35); this.noise(0.08, 900, 2, 0.2 * v, 'bandpass'); } },
   doorClose(x, z, metal) { const v = this.vol(x, z, 40); this.noise(0.12, metal ? 900 : 500, 1, 0.45 * v, 'lowpass', 0, 0, true); this.tone(metal ? 160 : 110, 0.1, 0.2 * v, 'triangle'); this.noise(0.04, 3000, 3, 0.2 * v, 'bandpass', 0.06); },
   locked(x, z) { const v = this.vol(x, z, 30); for (let i = 0; i < 2; i++) this.noise(0.05, 2400, 3, 0.25 * v, 'bandpass', i * 0.09); },

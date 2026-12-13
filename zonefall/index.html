@@ -45,7 +45,7 @@ button.mini{padding:4px 8px;font-size:11px;border-bottom-width:3px}
 .bar .tr b{position:absolute;inset:0;font-size:9.5px;line-height:11px;text-align:center;text-shadow:0 1px 0 #000,0 0 3px #000;font-weight:800}
 .bar.low .tr{animation:pulse 1s infinite}
 #chips{display:flex;gap:3px;flex-wrap:wrap}
-.st{font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:4px;background:#2c2a3a;letter-spacing:.4px}
+.st{font-size:11px;line-height:1.15;font-weight:800;padding:1px 5px;border-radius:4px;background:#2c2a3a;letter-spacing:.4px}
 .st.bad{background:#8a1a24}.st.rad{background:#4a5a10}.st.good{background:#1a5a3a}
 @keyframes pulse{50%{opacity:.55}}
 #topc{position:absolute;left:50%;top:calc(48px + var(--sat));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;width:min(46vw,470px)}
@@ -53,6 +53,7 @@ button.mini{padding:4px 8px;font-size:11px;border-bottom-width:3px}
 #clock img{width:16px;height:16px}
 #tut{font-size:12.5px;line-height:1.3;color:#1a1208;background:linear-gradient(#ffe48a,#f2b14a);border:2px solid #1a1208;border-radius:9px;padding:5px 9px;box-shadow:0 3px 0 #1a1208;display:flex;gap:7px;align-items:flex-start;font-weight:600}
 #tut:empty{display:none}
+#tut .pg{display:inline-block;font-weight:800;font-size:.92em;background:rgba(26,18,8,.14);border-radius:4px;padding:0 5px;white-space:nowrap}
 #tut .n{background:#1a1208;color:#ffe48a;border-radius:4px;padding:0 5px;font-size:10.5px;flex:none;margin-top:1px;font-weight:800}
 #tut .sk{margin-left:auto;font-size:10.5px;opacity:.7;text-decoration:underline;flex:none;cursor:pointer}
 #topr{position:absolute;right:calc(8px + var(--sar));top:calc(6px + var(--sat));display:flex;gap:6px;align-items:flex-start}
@@ -250,6 +251,7 @@ body.building #hotbar,body.building #acts,body.building #tut{display:none}
 #xhair .hm{display:none;width:20px;height:20px;left:-10px;top:-10px;background:none;box-shadow:none;
   background:linear-gradient(45deg,transparent 45%,#fff 45%,#fff 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#fff 45%,#fff 55%,transparent 55%)}
 #xhair.hit .hm{display:block}#xhair.crit .hm{filter:hue-rotate(-40deg) saturate(6) brightness(1.1);background:linear-gradient(45deg,transparent 42%,#ff5a3a 42%,#ff5a3a 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#ff5a3a 42%,#ff5a3a 58%,transparent 58%)}
+#xhair.kill .hm{width:30px;height:30px;left:-15px;top:-15px;animation:xkill .45s ease-out}@keyframes xkill{0%{transform:scale(1.6) rotate(-12deg)}30%{transform:scale(1) rotate(0)}100%{opacity:.4}}
 #xhair.melee .l,#xhair.melee .r,#xhair.melee .t,#xhair.melee .b{display:none}
 #xhair.ads .l,#xhair.ads .r,#xhair.ads .t,#xhair.ads .b{opacity:.55}
 #xhair.scope i:not(.hm){display:none}
@@ -279,6 +281,8 @@ body.building #pad .ab:not(#b-fire),body.building #b-fire2,body.building #ammo,b
 body.building #pad{bottom:calc(146px + var(--sab));transform:none}
 body.building #b-fire{right:4px!important;bottom:4px!important;width:66px!important;height:66px!important}body.building #b-fire img{width:34px!important;height:34px!important}
 body.building #toasts{bottom:calc(150px + var(--sab))}
+/* touch: keep toasts in the band between the move stick and the button pad, so a long one never covers the hand button's label */
+body.touch #toasts{left:calc(50% - 60px + (var(--sal) - var(--sar)) / 2)}body.touch .toast{max-width:max(210px,calc(100vw - 470px - var(--sal) - var(--sar)))}
 #hotbar{bottom:calc(8px + var(--sab))}
 @media (max-height:430px){ #b-fire{width:74px!important;height:74px!important} #pad{transform:scale(.92);transform-origin:bottom right} }
 /* ---------------- comic skin (bright cel-shaded look) ---------------- */
@@ -479,7 +483,7 @@ body.touch.driving #prompt{display:none!important}
 .tt-col{display:flex;flex-direction:column;align-items:stretch;min-width:0}
 .tt-link{align-self:center;flex:none;width:6px;height:10px;background:#4a3e58;border-left:2px solid var(--ink);border-right:2px solid var(--ink)}
 .tt-link.on{background:#86e64a}.tt-link.top{height:8px;background:var(--amber)}
-.tt-br{text-align:center;font-size:9.5px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:1px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-br{text-align:center;font-size:11px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:var(--dim);margin:1px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tt-n{display:flex;align-items:center;gap:6px;padding:4px 6px;min-height:46px;text-align:left;border:2px solid var(--ink);border-bottom-width:4px;border-radius:6px;background:#2e2638;box-shadow:2px 2px 0 var(--ink);min-width:0;width:100%}
 .tt-n img{width:30px;height:30px;flex:none}
 .tt-n span{min-width:0;display:flex;flex-direction:column}
@@ -558,8 +562,8 @@ body.touch.driving #prompt{display:none!important}
 <div id="loading"><div class="spin"></div><p>Loading Zonefall…</p></div>
 <div id="rotate"><div class="ph"></div><h2>ROTATE YOUR PHONE</h2><p>Zonefall plays in landscape.</p></div>
 <noscript><p style="padding:20px">Zonefall needs JavaScript.</p></noscript>
-<script src="./js/art_core.js?v=5.2.2"></script>
-<script src="./js/art_icons.js?v=5.2.2"></script>
-<script type="module" src="./src/main.js?v=5.2.2"></script>
+<script src="./js/art_core.js?v=5.3.0"></script>
+<script src="./js/art_icons.js?v=5.3.0"></script>
+<script type="module" src="./src/main.js?v=5.3.0"></script>
 </body>
 </html>
