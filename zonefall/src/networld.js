@@ -370,6 +370,7 @@ export const NW = {
   useDeploy(d, go) {
     if (!G.net || !G.net.role) return go();
     const k = deployKey(d);
+    if (this.myLock && this.myLock.k !== k) this.release(); // (never hold two)
     if (this.host) {
       const who = this.locks.get(k); if (who !== undefined && who !== 0) { G.ui.toast('Someone else is using that', 'bad'); return; }
       this.locks.set(k, 0); this.myLock = { k, inv: d.inv }; return go();
@@ -397,7 +398,10 @@ export const NW = {
   lockTick() {
     const L = this.myLock; if (!L) return;
     const ui = G.ui; if (ui && ui.sheetOpen && ui.curSide && ui.curSide.inv === L.inv && G.player && !G.player.dead) return;
-    this.myLock = null;
+    this.release();
+  },
+  release() {
+    const L = this.myLock; if (!L) return; this.myLock = null;
     if (!G.net || !G.net.role) return;
     if (this.host) { if (this.locks.get(L.k) === 0) this.locks.delete(L.k); }
     else { this.flush(); G.net.send({ t: 'dclose', k: L.k }); }
