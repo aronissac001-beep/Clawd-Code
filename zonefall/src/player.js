@@ -416,7 +416,7 @@ export function findInteract(p) {
   if (p.ladder) { let l = null; Build.interacts(p, o => { l = o; }); return l; } // on a ladder: only "Let go"
   if (p.ride) { const v = p.ride.v; if (v && !v.dead && !v.driver && v.netDriver == null) return { s: 0, kind: 'vehicle', o: { act: 'wheel' }, label: (v.kind === 'horse' ? 'Take the reins' : v.kind === 'moto' || v.kind === 'motorcycle' ? 'Take the handlebars' : v.boat && v.kind === 'rowboat' ? 'Take the oars' : 'Take the wheel') + ' (jump gets out)', icon: 'hand' }; return { s: 0, kind: 'vehicle', o: { act: 'unseat' }, label: 'Get out', icon: 'hand' }; }
   const out = []; const fx = Math.cos(p.ang), fz = Math.sin(p.ang);
-  const score = (x, z, r) => { const d = dist(p.x, p.z, x, z); if (d > r) return null; const ang = Math.abs(angDiff(p.yaw ?? p.ang, Math.atan2(z - p.z, x - p.x))); if (ang > 0.85 && d > 0.9) return null; return d * 0.6 + ang * 1.6; };
+  const score = (x, z, r) => { const dx = x - p.x, dz = z - p.z; if (dx > r || dx < -r || dz > r || dz < -r) return null; const d = Math.sqrt(dx * dx + dz * dz); if (d > r) return null; const ang = Math.abs(angDiff(p.yaw ?? p.ang, Math.atan2(z - p.z, x - p.x))); if (ang > 0.85 && d > 0.9) return null; return d * 0.6 + ang * 1.6; }; // (cheap box reject first: this runs over every crate, node and door on the island each frame)
   const push = (o) => { if (o.s !== null && o.s !== undefined) out.push(o); };
   // doors
   for (const d of G.doors) {

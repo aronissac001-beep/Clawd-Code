@@ -83,7 +83,10 @@ export const Build = {
   triEdges: new Map(), // edge key (no storey) -> Set of triangle cells on that edge
   triGrid: new Map(),  // "i,j" -> Set of triangle cells overlapping that grid cell
   tc: null,
-  dirty: true,        // flow field needs rebuild
+  _dirty: true,       // flow field needs rebuild
+  rev: 0,             // bumps whenever the base changes (anything that dirties the flow field)
+  get dirty() { return this._dirty; },
+  set dirty(v) { this._dirty = v; if (v) this.rev++; },
   ff: null,
   reset() {
     for (const p of this.allPieces()) this._kill(p, true);
@@ -796,10 +799,13 @@ export const Build = {
     r.t = 0;
   },
   tickRegions(dt) {
+    // merging a region costs several ms: at most one a frame (a new run has a dozen survivor bases to bake, a raid can dirty several at once)
+    let baked = false;
     for (const r of this.regions.values()) {
-      if (!r.dirty) continue; r.t += dt; if (r.t < 0.45) continue;
+      if (!r.dirty) continue; r.t += dt; if (r.t < 0.45 || baked) continue;
       r.dirty = false; const objs = [...r.pieces].filter(q => !q.dead && q.mesh).map(q => q.mesh);
       if (objs.length < 3) continue; // not worth it
+      baked = true;
       r.baked = bakeObjects(objs); if (!r.baked) continue; G.scene.add(r.baked);
       for (const o of objs) o.visible = false;
     }

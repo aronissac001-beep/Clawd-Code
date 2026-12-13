@@ -340,12 +340,13 @@ export const UI = {
         g.font = 'italic 900 13px "Avenir Next Condensed","Arial Black",system-ui'; g.lineWidth = 4; g.strokeStyle = '#120c10'; g.strokeText(nm, s.x, s.y - 6); g.fillStyle = a.boss ? '#ffc928' : '#fff6e2'; g.fillText(nm, s.x, s.y - 6);
       }
     }
-    for (const o of [...Build.edges.values(), ...G.doors, ...Build.deploys]) {
-      if (!o.hitT || o.dead) continue; o.hitT -= dt * 0.25; if (o.hitT <= 0) { o.hitT = 0; continue; }
+    const hpBar = o => {
+      if (!o.hitT || o.dead) return; o.hitT -= dt * 0.25; if (o.hitT <= 0) { o.hitT = 0; return; }
       const x = o.x ?? (o.mesh ? o.mesh.position.x : 0), z = o.z ?? (o.mesh ? o.mesh.position.z : 0);
-      const s = R.project(x, (o.base ?? o.y ?? 0) + 2.8, z); if (!s.vis) continue;
+      const s = R.project(x, (o.base ?? o.y ?? 0) + 2.8, z); if (!s.vis) return;
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(s.x - 22, s.y, 44, 6); g.fillStyle = '#e0c040'; g.fillRect(s.x - 21, s.y + 1, 42 * Math.max(0, o.hp / o.maxhp), 4);
-    }
+    };
+    for (const o of Build.edges.values()) hpBar(o); for (const o of G.doors) hpBar(o); for (const o of Build.deploys) hpBar(o); // (no per-frame copy of every wall)
     // floating damage numbers (comic pop-ups)
     if (this.dmgNums && this.dmgNums.length) {
       g.textAlign = 'center'; g.lineJoin = 'round';
@@ -432,6 +433,10 @@ export const UI = {
   },
   drawMinimap() {
     const g = this.mg, c = this.mini, p = G.player; if (!G.mapCanvas || !p) return;
+    // redraw at ~20 Hz, or sooner when you've moved or turned enough to notice (it's a full canvas redraw)
+    const now = performance.now(), L = this._mmL || (this._mmL = { t: 0, x: 0, z: 0, a: 0 });
+    if (now - L.t < 50 && Math.abs(p.x - L.x) + Math.abs(p.z - L.z) < 0.4 && Math.abs(p.ang - L.a) < 0.03) return;
+    L.t = now; L.x = p.x; L.z = p.z; L.a = p.ang;
     const S = c.width, R = 70; const sc = G.mapCanvas.width / WORLD;
     g.save(); g.clearRect(0, 0, S, S); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 7); g.clip();
     g.imageSmoothingEnabled = true; g.drawImage(G.mapCanvas, (p.x - R) * sc, (p.z - R) * sc, R * 2 * sc, R * 2 * sc, 0, 0, S, S);

@@ -121,10 +121,18 @@ function buildPowerlines(W, scene) {
   // pylons: one instanced mesh per material
   const proto = pylonGeo(); const meshes = [];
   const all = lines.flatMap(l => l.poles);
-  proto.traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, Math.max(1, all.length)); im.castShadow = true; im.receiveShadow = true; meshes.push(im); });
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
-  all.forEach((p, i) => { q.setFromAxisAngle(up, -Math.atan2(p.uz, p.ux)); m4.compose(new THREE.Vector3(p.x, p.y - 0.05, p.z), q, one); for (const im of meshes) im.setMatrixAt(i, m4); });
-  for (const im of meshes) { im.count = all.length; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); }
+  // ...per 240 m cell, so each batch has a tight bounding sphere: the camera (and the small shadow box) only draws the
+  // pylons near it, not all ~160 of them (~800 triangles each) every frame
+  const cells = new Map();
+  for (const p of all) { const k = Math.floor(p.x / 240) + ',' + Math.floor(p.z / 240); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3();
+  for (const list of cells.values()) {
+    proto.traverse(o => {
+      if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, list.length); im.castShadow = true; im.receiveShadow = true;
+      list.forEach((p, i) => { q.setFromAxisAngle(up, -Math.atan2(p.uz, p.ux)); m4.compose(at.set(p.x, p.y - 0.05, p.z), q, one); im.setMatrixAt(i, m4); });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); meshes.push(im);
+    });
+  }
   // cables: both sides of every span as sagging polylines in one draw call
   const pos = [];
   for (const l of lines) for (let i = 0; i < l.poles.length - 1; i++) {

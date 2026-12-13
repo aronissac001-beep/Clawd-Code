@@ -514,7 +514,7 @@ export const Game = {
       this.inK = (this.inK || 0) + (inside - (this.inK || 0)) * Math.min(1, dt * 2.5);
       if (this.inK > 0.01) { const k = this.inK * night; R.hemi.intensity *= 1 - 0.55 * k; R.sun.intensity *= 1 - 0.8 * k; }
       if (night > 0.05) {
-        for (const l of G.lights) if (!l.night || night > 0.3) src.push({ x: l.x, y: l.y, z: l.z, color: l.color, intensity: l.intensity * night * 1.4, range: l.range });
+        for (const l of G.lights) if ((!l.night || night > 0.3) && (l.x - cx) ** 2 + (l.z - cz) ** 2 < 6400) src.push({ x: l.x, y: l.y, z: l.z, color: l.color, intensity: l.intensity * night * 1.4, range: l.range }); // (only lamps the pool can reach: the island has hundreds)
         for (const d of Build.deploys) { const D = DEPLOY[d.type], L = D.light; if (!L || !isLit(d)) continue; // powered lights only when powered (power.js isLit)
           const col = D.lightCol || (d.type === 'floodlight' ? '#fff2d0' : '#ffa050'), fl = 0.95 + Math.random() * 0.05, nk = Math.max(0.35, night);
           if (d.type === 'floodlight') { // the light lands where the beam does: a strong pool out in front, and a little at the lamp
