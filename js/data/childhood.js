@@ -10,13 +10,15 @@
 // craft on faster while the two work side by side. When they come of age the childhood leaves its mark: a trait, a small
 // head start in a skill and a short "Grew up..." line on their sheet and in the Chronicle.
 //
-// The Lesson bench row is stage '4' while CHILD2 is off, so no menu shows it; the ship step sets it to '2'.
+// The Lesson bench row is stage '2' (v0.9.3 ship; it was '4' while CHILD2 was off).
 // Original names and text only.
 
 /** Balance. Minutes are game minutes; percents are integers. */
 export const CHILD2 = Object.freeze({
   playMin: 60,          // one play job: an hour
   playR: 16,            // a playmate, a toy or an adult to copy within this many tiles (same level)
+  snowPack: 24,         // v0.9.3: snow play once the snowpack (SEASONS2) reaches a dusting (SEA2.pack.light)
+  snowR: 8,             // v0.9.3: a snow tile under the open sky this far from a parent (or the hold centre) at most
   exploreR: 6,          // exploring: a tile this far from a parent (or the hold centre) at most
   mimicXp: 20,          // copying an adult at work for an hour: XP ticks in that adult's skill
   joyPerPlay: 18,       // joy (whole points) a finished play gives
@@ -51,7 +53,7 @@ export const APPRENTICE_SKILLS = Object.freeze(['mining', 'construction', 'woodc
   'growing', 'animals', 'medicine', 'lore', 'art']);
 /** Play kinds (the play toil and its thought). */
 export const PLAY_KINDS = Object.freeze(['friends', 'toy', 'explore', 'mimic']);
-export const PLAY_THOUGHT = Object.freeze({ friends: 'kid2_played_friends', toy: 'kid2_played_toy', explore: 'kid2_explored', mimic: 'kid2_copied_work' });
+export const PLAY_THOUGHT = Object.freeze({ friends: 'kid2_played_friends', toy: 'kid2_played_toy', explore: 'kid2_explored', mimic: 'kid2_copied_work', snow: 'kid2_snow', watch: 'kid2_watched' });
 
 /**
  * The marks, in priority order: the first that fits the childhood gives the trait and the line. {teacher}: who taught
@@ -72,7 +74,7 @@ export const MARKS = Object.freeze([
 export const DATA = {
   structure: [
     { id: 'school_bench', name: 'Lesson bench', cat: 'civic', tags: ['lore'], kind: 'construct', size: [2, 1], cost: { wood: 30 }, work: 60, hp: 150, band: 'camp',
-      flags: ['flammable'], art: 'struct.bench', stage: '4',
+      flags: ['flammable'], art: 'struct.bench', stage: '2',
       text: 'A long bench and a slate. In the morning an elder or a scholar teaches the children here; a teen can be apprenticed to a master instead.' },
   ],
   room: [
@@ -84,6 +86,9 @@ export const DATA = {
     { id: 'kid2_played_toy', label: 'Played with a toy', value: 4, durationH: 8, tags: ['joy'], text: 'A toy from the toymaker.' },
     { id: 'kid2_explored', label: 'Explored the hold', value: 2, durationH: 6, tags: ['joy'], text: 'Poked into every corner near home.' },
     { id: 'kid2_copied_work', label: 'Played at grown-up work', value: 2, durationH: 6, tags: ['joy', 'v_craft'], text: 'Copied an adult at work.' },
+    // ---- v0.9.3 ship glue: snow play (SEASONS2) and watching a performance
+    { id: 'kid2_snow', label: 'Played in the snow', value: 4, durationH: 8, tags: ['joy'], text: 'Snowballs and snow forts out under the sky.' },
+    { id: 'kid2_watched', label: 'Watched a show', value: 3, durationH: 8, tags: ['joy'], text: 'Sat up front for the music and the dancing.' },
     { id: 'kid2_lesson', label: 'Learned something at lessons', value: 3, durationH: 12, tags: ['v_craft'], text: 'A morning of lessons with a teacher.' },
     { id: 'kid2_taught', label: 'Taught the children', value: 3, durationH: 12, tags: ['social', 'v_craft'], text: 'Passed on what they know.' },
     { id: 'kid2_apprentice', label: 'Proud of my apprentice', value: 2, durationH: 24, tags: ['v_craft'], text: 'A teen learns the trade from them.' },

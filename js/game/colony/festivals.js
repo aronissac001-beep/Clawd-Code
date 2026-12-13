@@ -57,6 +57,12 @@ import { cityMod } from '../city/citytype.js';
 import { fairToday, storesGood } from '../world/seasons2.js';   // v0.9 SEA
 
 export const FEST_V = 1;
+// ---- v0.9.3 ship glue: guests at the harvest festivals (colony/guests.js binds festGuests; it checks GUESTS2) ----
+export const HARVEST_FESTS = Object.freeze(['harvest_home', 'leaf_fall_fair']);
+const GUEST_PERFORMERS = Object.freeze(['bard', 'world_bard', 'facet_singer', 'poet', 'dancer']);
+let festGuests = null;
+/** colony/guests.js binds fn(s, f, note) -> [staying guest visitors] (it notes the festival in each guest's deeds). */
+export function bindFestGuests(fn) { festGuests = typeof fn === 'function' ? fn : null; }
 export const FEST_HOUR = 12, FEST_LAST = 20;
 export const FOOD_HEAD = 12, DRINK_HEAD = 3;
 export const MUSIC_EACH = 15, MUSIC_Q = 1, MUSIC_HALL = 25;
@@ -244,7 +250,12 @@ export function participants(s, f) {
 export function holdFestival(s, f) {
   const who = participants(s, f);
   if (!who.length) return null;
-  const raw = rawInputs(s, who.length), sc = scores(raw), q = cityQuality(s, festivalQuality(f, sc)), th = tierThought(f, q);
+  // v0.9.3 ship glue: staying guests (GUESTS2) join the harvest festivals: they eat at it (heads), and each performer
+  // among them adds TAV.venue.perPerformer to the music
+  const gs = festGuests && HARVEST_FESTS.includes(f.id) ? festGuests(s, f, true) : [];
+  const raw = rawInputs(s, who.length + gs.length);
+  if (gs.length) { const perf = gs.filter((v) => GUEST_PERFORMERS.includes(v.kind)).length; if (perf) raw.venueMusic = (raw.venueMusic | 0) + perf * TAV.venue.perPerformer; }
+  const sc = scores(raw), q = cityQuality(s, festivalQuality(f, sc)), th = tierThought(f, q);
   let opened = null;
   if (raw.venue !== undefined && f.on !== 'creed') { const w = bestWork(s); if (w) { onFestival(s, w.id); opened = w.id; } }
   if (th) for (const c of who) addThought(s, c, th);
@@ -261,6 +272,7 @@ export function holdFestival(s, f) {
   while (r.hist.length > HIST_CAP) r.hist.shift();
   emitIf(s, 'festival', { fest: f.id, q, n: who.length });
   const res = { id: f.id, q, n: who.length, thought: th, renown: pts, scores: sc };
+  if (gs.length) res.guests = gs.length;
   if (raw.venue !== undefined) { res.venue = raw.venue; res.work = opened; }
   return res;
 }

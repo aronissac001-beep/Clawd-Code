@@ -232,13 +232,13 @@
  },
  "ms": 850327,
  "rebaselined": {
-  "commit": "de0d1d7",
+  "commit": "1c2deb2",
   "dirty": true,
   "date": "2026-12-13",
-  "note": "v0.9.2: a lost limb keeps one settled wound",
+  "note": "v0.9.3: CHILD2, SEASONS2 and GUESTS2 on (the snowpack record from the first hour, children's play, guests' stays); continued with its realm record (tools/gate.mjs --fixture-continue, as fixtures-v5.test.mjs does)",
   "hour": {
    "tick": 1732200,
-   "hash": "94add8dc644f61ae",
+   "hash": "8441af0c3beb38d2",
    "moods": [
     {
      "id": 1,
@@ -382,11 +382,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "f4bdf3e9c72270af"
+   "hash": "70b6f77788d60909"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "f015820d36b878f3"
+   "hash": "74030ca280e7c74c"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

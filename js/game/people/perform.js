@@ -289,3 +289,18 @@ export function performByGuest(s, loc, scene, v, form, movingAt = 101) {
   if (performHook) performHook(s, loc, res);
   return res;
 }
+
+// ---- v0.9.3 ship glue: where a show is on this hour (children go and watch; people/childhood.js) -------------------
+/**
+ * The open locations (open to colonists, with a room) where a show is on or due this hour: a colonist performer is
+ * posted (listenLocs), or a staying guest performer (GUESTS2: v.g2.st 'stay', a performing kind) has not yet played
+ * today. Pure; in tav.locs order.
+ */
+export function showLocs(s, hour = hourOf(s.tick)) {
+  const tav = s.colony && s.colony.tav;
+  if (!tav || !tav.locs || !tav.locs.length) return [];
+  const day = dayOf(s.tick), vis = (s.colony && s.colony.visitors) || [];
+  return tav.locs.filter((l) => openNow(l, hour) && openToColonists(l) && s.rt.room[l.at] > 0 && ((l.perf && l.perf.length)
+    || vis.some((v) => v && v.g2 && v.g2.st === 'stay' && GUEST_PERF_KINDS.includes(v.kind) && v.g2.pd !== day && (v.loc === l.id || (v.loc === undefined && v.at === l.at)))));
+}
+const GUEST_PERF_KINDS = Object.freeze(['bard', 'world_bard', 'facet_singer', 'poet', 'dancer']);   // data/guests.js GUEST_FORMS keys

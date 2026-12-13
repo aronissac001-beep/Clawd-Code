@@ -96,7 +96,8 @@ test('a founded hold of each biome shows >= 3 of its own plants and draws its ow
 // v0.8.8 re-baselined it: the talk tuning (more talk, milder quarrels) moves the hash (with v0.8.7's talk.js and
 // data/talk.js the v0.8.8 tree still hashes 1a887f7a4c216df8).
 // v0.9.0 W7-SHIP re-baselined it: FISH2's early-food advisor sends its letter in this hold on day 1 (6 days of food left).
-const LEGACY = { seed: 7, days: 3, hash: '3f7d2b73ac4194d5' };
+// v0.9.3 re-baselined it: SEASONS2 keeps its snowpack record (s.colony.world.sea2) from the first hour.
+const LEGACY = { seed: 7, days: 3, hash: '442f24a4644f6b96' };
 test('v1 worlds spawn as before: today\'s weights and first herds, the same hash after 3 days', () => {
   const s = foundColony({ seed: LEGACY.seed, name: 'Pin Hold', d: 20 });
   assert.equal(holdBiome(s), null);

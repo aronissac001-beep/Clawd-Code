@@ -134,9 +134,9 @@ const SHORT = Object.freeze({
   reaver: $t('threatui.draftYourFightersBehind'), thief: $t('threatui.draftAFewTo'), beast: $t('threatui.draftEveryoneTogetherIn'),
   sapper: $t('threatui.draftEveryoneWhereTheir'), siege: $t('threatui.draftEveryoneAndBreak'),
 });
-export const imminentAdvice = (v) => SHORT[tagOf(v)] || SHORT.hollow;
-/** The raid-over toast: the Hollow flee, the others are gone. */
-export const endText = (v) => (!tagOf(v) || HOLLOWISH.has(tagOf(v)) ? $t('threatui.theHollowAreGone') : $t('threatui.theRaidIsOver'));
+export const imminentAdvice = (v) => SHORT[tagOf(v)] || SHORT.beast;   // v0.9.3: an untagged raid: together in a doorway (was the Hollow's fire)
+/** The raid-over toast: the Hollow flee, the others are gone (v0.9.3: an untagged raid no longer says Hollow). */
+export const endText = (v) => (tagOf(v) && HOLLOWISH.has(tagOf(v)) ? $t('threatui.theHollowAreGone') : $t('threatui.theRaidIsOver'));
 
 /** The omen letter (10.6: a card sheet with text and choices). onClose() resumes the speed. */
 export function omenLetter(ctx, v, opts = {}) {

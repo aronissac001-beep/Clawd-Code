@@ -67,7 +67,7 @@ const atHour = (s, h) => { s.tick = (Math.floor(s.tick / TICKS_PER_DAY) + 1) * T
 test('KID data: the Lesson bench, the Schoolroom, the thoughts and the Chronicle line register', () => {
   installSim({ stage: '2', reset: true });
   assert.ok(def('structure', 'school_bench'));
-  assert.equal(def('structure', 'school_bench').stage, '4', 'hidden until the ship step');
+  assert.equal(def('structure', 'school_bench').stage, '2', 'shown from v0.9.3 (the ship step)');
   assert.ok(def('room', 'schoolroom'));
   for (const id of ['kid2_played_friends', 'kid2_played_toy', 'kid2_explored', 'kid2_copied_work', 'kid2_lesson', 'kid2_taught', 'kid2_apprentice']) assert.ok(def('thought', id), id);
   assert.ok(def('text', 'chron_grew_up'));

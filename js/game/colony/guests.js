@@ -44,6 +44,8 @@ import { performByGuest, bindGuestStage } from '../people/perform.js';
 import { bindGuests2, visitorById, hallsOf, taleOf, huntedBeast, askRequest, guestLeaves, guestJoins, roomForOne, guestKindRow, visitorHistory } from './visitors.js';
 import { GUESTS2, GUEST_KINDS, GUEST_ACTS, GUEST_FORMS, GUEST_WORDS as GW } from '../../data/guests.js';
 import { REQUESTS, TIERS } from '../../data/tavern.js';
+import { packOf } from '../world/weather.js';                       // v0.9.3 ship glue: snowed in
+import { bindFestGuests } from './festivals.js';                    // v0.9.3 ship glue: the harvest festivals
 import { WORDS } from '../../data/visitors.js';
 import { civText, yearText, eventsOf, eventText, worldKey, SITE_WORDS } from '../../data/text/realm.js';
 
@@ -140,7 +142,7 @@ export function didText(list) {
   for (const d of list || []) {
     const tpl = GW.did[d[0]];
     if (!tpl) continue;
-    const vars = d[0] === 'perf' ? { n: d[2], q: d[3] } : d[0] === 'theft' ? { n: d[2] } : d[0] === 'book' ? { book: d[2] } : { beast: d[2] || 'a beast' };
+    const vars = d[0] === 'perf' ? { n: d[2], q: d[3] } : d[0] === 'theft' ? { n: d[2] } : d[0] === 'book' ? { book: d[2] } : d[0] === 'fest' ? { fest: d[2] || 'a festival' } : { beast: d[2] || 'a beast' };
     out.push(fillText(tpl, vars));
   }
   if (!out.length) return GW.did.none;
@@ -292,6 +294,12 @@ export function guestDay(s, v, loc, day = dayOf(s.tick)) {
   else if (act === 'kin' && !g.kn && d >= GUESTS2.kinDay) { g.kn = 1; speakForKin(s, v, day); }
   if (!visitorById(s, v.id)) return true;              // gone on a hunt (the request answered at once)
   if (d > 0 && hash32(seedOf(s), 'gst2', 'trouble', v.id, day) % 1000 < GUESTS2.troublePermille && makeTrouble(s, v, loc, day)) return true;
+  // v0.9.3 ship glue: deep snow on the roads (SEASONS2) keeps a guest through the turn of the season, a day at a time
+  if (day >= v.leave && v.req < 0 && (g.sn | 0) < GUESTS2.snowMaxDays && packOf(s) >= GUESTS2.snowPack) {
+    if (!g.sn) did(v, 'snow', day);
+    g.sn = (g.sn | 0) + 1; v.leave = day + 1;
+    return true;
+  }
   if (day >= v.leave && v.req < 0) {
     if (petitionRoll2(s, v) && roomForOne(s)) askToJoin(s, v, loc);
     else guestLeaves(s, v);
@@ -345,4 +353,14 @@ export function installGuests2() {
     huntDone,
   });
   bindGuestStage(guestStage);
+  bindFestGuests(festGuests);
+}
+
+// ---- v0.9.3 ship glue: staying guests join the harvest festivals (festivals.js HARVEST_FESTS) -------------------------
+/** festivals.js: the staying guests who join festival `f` now (id order), noting it in what they did. [] when off. */
+export function festGuests(s, f, note = false) {
+  if (!guests2On()) return [];
+  const out = ((s.colony && s.colony.visitors) || []).filter((v) => v && v.g2 && v.g2.st === 'stay').sort((a, b) => a.id - b.id);
+  if (note) for (const v of out) { did(v, 'fest', dayOf(s.tick), f.name || f.id); }
+  return out;
 }

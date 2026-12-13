@@ -41,7 +41,13 @@ import { TOWER_DEFS } from '../defence/towers.js';
 import { hash32 } from '../core/rand.js';
 import { dayOf, yearOf, SEASONS } from '../core/time.js';
 import { incidentDef, isHostile, logicOf, registerIncidentLogic } from './incidents.js';
-import { sendLetter, textOf } from './letters.js';   // v0.9.3 MIG
+import { sendLetter, textOf, onChoice } from './letters.js';   // v0.9.3 MIG
+import { spawnColonist } from '../people/colonists.js';   // v0.9.3 ship: the wave's own join
+import { addThought } from '../people/mood.js';
+import { fromPlain } from '../core/schema.js';
+import { spawn as spawnItem } from '../work/items.js';
+import { holdCentre } from '../colony/centre.js';
+import { NEEDS } from '../../data/balance.js';
 import { generateColonist } from '../people/colonists.js';
 import { toPlain } from '../core/schema.js';
 import { nearNamedPeoples } from './events2.js';
@@ -708,9 +714,33 @@ export function waveArrive(s, e) {
   if (!w) return null;
   const p = waveNewcomers(s, Math.min(w.n, Math.max(1, popCapOf(s) - headCount(s))));
   const inc = incidentDef('migrants');
-  sendLetter(s, 'choice', { inc: 'migrants', text: textOf(inc ? inc.letter : '', { n: p.length }), choices: ['Accept', 'Refuse'], deflt: w.deflt, data: { k: 'join', people: p, wave: w.wave } });
+  sendLetter(s, 'choice', { inc: 'migrants', text: textOf(inc ? inc.letter : '', { n: p.length }), choices: ['Accept', 'Refuse'], deflt: w.deflt, data: { k: 'joinw', people: p, wave: w.wave } });
   return null;
 }
+// v0.9.3 ship (the year-long Chromium play): an untended Quick start took two waves of 3 by day 23 on 40 days of
+// founding stores for 3, and starved in Deepcold (day 35). Settlers now come with their own stores: a planner wave that
+// joins ('joinw', answered as events2's 'join') sets down WAVE_STORE_DAYS days of the founding provisions a head by the
+// hold centre (NEEDS.forage.prov's item and perDay). Old saves' pending 'join' letters answer as before.
+export const WAVE_STORE_DAYS = 20;
+export function waveStores(s, n) {
+  const F = NEEDS.forage || {}, prov = F.prov, pd = prov && defRow('item', prov[0]), fd = pd && pd.food;
+  if (!fd || !(fd.nutr > 0) || !(n > 0)) return 0;
+  const k = Math.ceil((WAVE_STORE_DAYS * (F.perDay | 0) * n) / fd.nutr), [x, y, z] = holdCentre(s);
+  if (k > 0) spawnItem(s, prov[0], null, 1, k, x + 3, y + 1, { z });
+  return k;
+}
+onChoice('joinw', (s, l, choice) => {
+  if (choice !== 0) return;
+  const [x, y] = holdCentre(s);
+  let n = 0;
+  for (const p of l.data.people) {
+    const c = fromPlain('col', p.plain);
+    spawnColonist(s, c, x, y + 3);
+    addThought(s, c, 'new_arrival');
+    n++;
+  }
+  waveStores(s, n);
+});
 /** Wrap the 'migrants' incident logic (idempotent; installThreat calls it after events2 registers the base). */
 export function installMigrantWaves() {
   const base = logicOf('migrants');

@@ -30,6 +30,7 @@ import { ENTRIES, CONTENT } from '../../js/data/index.js';
 import { CAPS } from '../../js/data/balance.js';
 import * as DV from '../../js/data/visitors.js';
 import * as FM from '../../js/game/people/family.js';
+import { setChild2 } from '../../js/game/people/childhood.js';   // v0.9.3: the teen oracle pins the pre-CHILD2 rule
 import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const REG = buildRegistry([...ENTRIES, { path: 'visitors.js', owner: 'G', mod: DV }]);
@@ -140,7 +141,10 @@ test('no birth without a Fine bedroom, with births off, or past the hard cap', (
   assert.ok(FM.birthPermille(s) > 0, 'room for a half');
 });
 
-test('oracle: a teen works at half speed and never soldiers; a child is off work until 12', () => {
+// v0.9.3: CHILD2 is on; this oracle pins the rule it replaces (setChild2(false)): with CHILD2 a teen's roles come back
+// limited to haul, grow and animals (custom) and coming of age writes chron_grew_up (tools/tests/childhood.test.mjs).
+test('oracle: a teen works at half speed and never soldiers; a child is off work until 12', (t) => {
+  setChild2(false); t.after(() => setChild2(null));
   const s = colony('F-Z28-teen');
   const [a, ch] = s.col;
   const toil = { sk: 'construction' };

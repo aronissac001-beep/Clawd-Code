@@ -63,7 +63,7 @@ test('MIG an untended hold takes its first wave: n people join when the letter e
   assert.ok(days <= 2 * DAYS_PER_SEASON, `wave 1 arrives within two seasons (${days.toFixed(1)} days)`);
   runTo(s, e.arriveTick);
   assert.ok(!s.st.queue.includes(e), 'the entry left the queue on arrival');
-  const l = (s.st.letters || []).find((x) => x.inc === 'migrants' && x.data && x.data.k === 'join');
+  const l = (s.st.letters || []).find((x) => x.inc === 'migrants' && x.data && (x.data.k === 'join' || x.data.k === 'joinw'));
   assert.ok(l, 'the join letter was sent');
   assert.equal(l.deflt, 0, 'its default is Accept');
   assert.equal(l.data.people.length, e.n, 'the wave brings its n people');

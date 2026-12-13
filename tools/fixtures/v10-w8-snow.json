@@ -1,0 +1,152 @@
+{
+ "file": "v10-w8-snow.ecsave",
+ "what": "A real v0.9.3 save in Deepcold (W8 wave fixture): colony bot v4 (every Z3 system on), seed 3, a 128 x 128 x 20 hold at the end of game day 35 with CHILD2, SEASONS2 and GUESTS2 on: a snowpack on open ground, frozen shallow water, settlers who came with their own stores.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=day --seed=3 --day=35 --out=tools/fixtures/v10-w8-snow.ecsave --root=.",
+ "commit": "1c2deb2",
+ "dirty": true,
+ "bytes": 70418,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 3,
+ "tick": 507600,
+ "hashAtSave": "bb761cf3fe4cf839",
+ "at": {
+  "day": 35,
+  "hash": "bb761cf3fe4cf839",
+  "tick": 507600
+ },
+ "colonists": [
+  "Isolde Dunmore",
+  "Cade Thorne",
+  "Juno Thorne",
+  "Fenna Hole-of-Marrowdean",
+  "Grit Beside-Iron",
+  "Hesk Emberdelve",
+  "Siddo of the Red Fleece",
+  "Brin Delve-of-Rushby",
+  "Lobb Root-of-Barrowmead",
+  "Ash Under-Brick",
+  "Korvin Coalvein",
+  "Tavik of the Far Pasture"
+ ],
+ "alive": 12,
+ "foes": 0,
+ "reavers": 0,
+ "items": 245,
+ "buildings": 185,
+ "raids": [
+  "thieves:sighted"
+ ],
+ "commands": 1310,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 508200,
+   "hash": "f7f3f7ae06e1260c",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Dunmore",
+     "mood": 3254,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Cade Thorne",
+     "mood": 4640,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Juno Thorne",
+     "mood": 4400,
+     "dead": false
+    },
+    {
+     "id": 5,
+     "name": "Fenna Hole-of-Marrowdean",
+     "mood": 7100,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Grit Beside-Iron",
+     "mood": 6982,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Hesk Emberdelve",
+     "mood": 4699,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Siddo of the Red Fleece",
+     "mood": 5543,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Brin Delve-of-Rushby",
+     "mood": 5065,
+     "dead": false
+    },
+    {
+     "id": 12,
+     "name": "Lobb Root-of-Barrowmead",
+     "mood": 5281,
+     "dead": false
+    },
+    {
+     "id": 13,
+     "name": "Ash Under-Brick",
+     "mood": 4802,
+     "dead": false
+    },
+    {
+     "id": 14,
+     "name": "Korvin Coalvein",
+     "mood": 4611,
+     "dead": false
+    },
+    {
+     "id": 15,
+     "name": "Tavik of the Far Pasture",
+     "mood": 5178,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 522000,
+   "hash": "77e672e778a13791"
+  },
+  "day2": {
+   "tick": 536400,
+   "hash": "ab5a9da3a9136bf9"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 92333
+}

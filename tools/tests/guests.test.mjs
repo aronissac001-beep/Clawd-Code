@@ -31,6 +31,7 @@ import * as K from '../../js/game/threat/know.js';
 import * as V from '../../js/game/colony/visitors.js';
 import * as F from '../../js/game/colony/festivals.js';
 import * as TV from '../../js/game/colony/tavern.js';
+import { setGuests2 } from '../../js/game/colony/guests.js';   // v0.9.3: the T.4 oracle pins the pre-GUESTS2 stay
 import * as J from '../../js/game/colony/justice.js';
 import { composeWork } from '../../js/game/colony/works.js';
 import { headCount } from '../../js/game/people/family.js';
@@ -132,7 +133,10 @@ test('T.4 a tier unreported draws nothing new: Hall of Song built, no guest leav
   assert.equal(A.guestSources(s2, R, ctxOf(s2, R)).length, 0, 'no tavern: no guest source');
 });
 
-test('T.4 arrivals: guests carry src, path and why; kinds only from the told tier; residents never pass the cap', () => {
+// v0.9.3: GUESTS2 is on; this oracle pins the tavern stay it extends (setGuests2(false): no stay letter, no extra kinds;
+// tools/tests/guests2.test.mjs covers GUESTS2's kinds, letters and stays).
+test('T.4 arrivals: guests carry src, path and why; kinds only from the told tier; residents never pass the cap', (t) => {
+  setGuests2(false); t.after(() => setGuests2(null));
   const { s, R } = holds(1)[0];
   const loc = fakeLoc(s, 0);
   s.colony.tav = { v: 1, seq: 2, locs: [loc], works: [], stat: [0, 0, 0, 0] };

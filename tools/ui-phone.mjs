@@ -2420,12 +2420,22 @@ async function runCoach(vp) {
     if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
   }
   if (v92.length) { await toGame(); await dp.waitForTimeout(1500); }
+  // ---- v0.9.3: the four-card set (growing up, the turning year, guests with tales, settlers) follows the v0.9.2 set
+  const v93 = [];
+  for (let k = 0; k < 5; k++) {
+    const d = await deckNow();
+    if (!d) break;
+    v93.push(d.t);
+    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v093deck.png`) });
+    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
+  }
+  if (v93.length) { await toGame(); await dp.waitForTimeout(1500); }
   const deck3 = !!(await deckNow());
   await dctx.close();
   const cmax = city.length ? Math.max(...city.map((c) => c.share)) : 1;
-  flow('C6', 'the city What is new deck: 5 cards, each <= 20 % of the height, once; then the Hearth card, the v0.7.0, v0.8.0, v0.8.1, v0.8.2, v0.8.3, v0.8.4, v0.8.5, v0.8.6, v0.8.7, v0.8.8, v0.9.0, v0.9.1 and v0.9.2 sets', in2 && in3 && hearthCard && v7.length === 3 && v8.length === 3 && v81.length === 3 && v82.length === 4 && v83.length === 3 && v845.length === 2 && v86.length === 3 && v87.length === 2 && v88.length === 2 && v90.length === 3 && v91.length === 2 && v92.length === 2 && city.length === 5 && (!portrait || cmax <= 0.2) && ['arrivals', 'bigger', 'circles', 'types', 'districts'].every((x) => crec.includes(x)) && !deck3,
+  flow('C6', 'the city What is new deck: 5 cards, each <= 20 % of the height, once; then the Hearth card, the v0.7.0, v0.8.0, v0.8.1, v0.8.2, v0.8.3, v0.8.4, v0.8.5, v0.8.6, v0.8.7, v0.8.8, v0.9.0, v0.9.1, v0.9.2 and v0.9.3 sets', in2 && in3 && hearthCard && v7.length === 3 && v8.length === 3 && v81.length === 3 && v82.length === 4 && v83.length === 3 && v845.length === 2 && v86.length === 3 && v87.length === 2 && v88.length === 2 && v90.length === 3 && v91.length === 2 && v92.length === 2 && v93.length === 4 && city.length === 5 && (!portrait || cmax <= 0.2) && ['arrivals', 'bigger', 'circles', 'types', 'districts'].every((x) => crec.includes(x)) && !deck3,
     `${city.map((c) => `"${c.t}" ${c.h} pt`).join(' > ') || 'no city deck'}; max ${(cmax * 100).toFixed(1)} % of ${vp.height} pt; recorded ${crec.join(', ')}; after a reload ${deck3 ? 'shown again' : 'none'}`);
-  flow('C5', 'the What is new deck on an older hold, once', in1 && in2 && deck && seenCards.length >= 1 && seenCards.length <= 3 && drec.includes('menus') && !deck2 && Array.isArray(newDeck) && newDeck.length === 41,
+  flow('C5', 'the What is new deck on an older hold, once', in1 && in2 && deck && seenCards.length >= 1 && seenCards.length <= 3 && drec.includes('menus') && !deck2 && Array.isArray(newDeck) && newDeck.length === 45,
     `fixture day-120 hold${in1 ? '' : ' (not continued)'}: ${deck ? `"${deck.n}": ${seenCards.join(' > ')}` : 'no deck'}; recorded ${drec.join(', ')}; after a reload ${deck2 ? 'shown again' : 'none'}; new hold starts with ${Array.isArray(newDeck) ? newDeck.join(', ') : 'no record'} seen`);
   return done();
 }

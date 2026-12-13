@@ -298,7 +298,7 @@ export const FISH2 = true;
 // js/engine/art/children.js: smaller child and teen sprites). Off until the ship step: no play or lesson job, no record,
 // teens keep their old work and coming of age writes the old line, so every hold plays and hashes as before. Tests and
 // the debug URL ?child2=1 turn it on with people/childhood.js setChild2. The ship step sets the Lesson bench to stage '2'.
-export const CHILD2 = false;
+export const CHILD2 = true;
 
 // ---- v0.9 SEA (seasons you can see and feel) ----
 // SEASONS2: the four seasons show and are felt: a snowpack builds on open ground through Deepcold (drawn as a dusting
@@ -309,7 +309,7 @@ export const CHILD2 = false;
 // world/weather.js, colony/festivals.js, engine/render/terrain.js, ui/worldmap.js). Off until the ship step: no record
 // is made and every hook answers as before, so every hold plays and hashes as before. Tests and the debug URL
 // ?seasons2=1 turn it on with world/weather.js setSeasons2.
-export const SEASONS2 = false;
+export const SEASONS2 = true;
 
 // ---- v0.9 VIS (visitors with stories) ----
 // GUESTS2: guests who come down the roads to an open tavern (threat/arrivals.js planGuests: known, friendly sites only;
@@ -321,4 +321,4 @@ export const SEASONS2 = false;
 // by a warden while the laws are on). Hold > Halls shows a Guests list (js/game/colony/guests.js, js/data/guests.js,
 // js/ui/guestsui.js, js/engine/art/guests.js). Off until the ship step: no hook runs and no record is made, so every hold
 // plays and hashes as before. Tests and the debug URL ?guests2=1 turn it on with colony/guests.js setGuests2.
-export const GUESTS2 = false;
+export const GUESTS2 = true;

@@ -178,13 +178,13 @@
  },
  "ms": 270037,
  "rebaselined": {
-  "commit": "bb5472b",
+  "commit": "1c2deb2",
   "dirty": true,
-  "date": "2026-12-12",
-  "note": "v0.9.0 W7-SHIP: FISH2 on (the early-food advisor letter is sent in this hold)",
+  "date": "2026-12-13",
+  "note": "v0.9.3: CHILD2, SEASONS2 and GUESTS2 on (the snowpack record from the first hour, children's play, guests' stays)",
   "hour": {
    "tick": 676229,
-   "hash": "4635bd3afdb44220",
+   "hash": "83d63b633be38811",
    "moods": [
     {
      "id": 1,
@@ -274,11 +274,11 @@
   },
   "day": {
    "tick": 690029,
-   "hash": "a4c7629a627a5118"
+   "hash": "b8e369c5fca5b723"
   },
   "day2": {
    "tick": 704429,
-   "hash": "525b31c7a2d0d895"
+   "hash": "2394d60695c67e7c"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

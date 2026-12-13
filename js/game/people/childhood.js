@@ -40,7 +40,7 @@ import { colTile } from '../work/reserve.js';
 import { standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
 import { walkOf } from '../world/pass.js';
-import { roomInfo } from '../world/rooms.js';
+import { roomInfo, roomTiles } from '../world/rooms.js';
 import { holdCentre } from '../colony/centre.js';
 import { addChron } from '../colony/chronicle.js';
 import { bldById } from '../core/state.js';
@@ -51,6 +51,8 @@ import { addThought } from './mood.js';
 import { applyRoles } from './roles.js';
 import { getKey, putKey, dropKey, hash3 } from './peoplerec.js';
 import { FAMILY } from '../../data/visitors.js';
+import { packOf, skyOpen } from '../world/weather.js';   // v0.9.3 ship glue: snow play
+import { showLocs } from './perform.js';                 // v0.9.3 ship glue: watching a show
 import { CHILD2, SCHOOL_DEFS, TOYS, TEEN_WORK, APPRENTICE_SKILLS, PLAY_KINDS, PLAY_THOUGHT, MARKS } from '../../data/childhood.js';
 
 let FORCE = null;
@@ -213,6 +215,40 @@ const TRIES = {
     const st = standSpot(s, col, [colTile(o)]);
     return st.i >= 0 ? playJob(s, col, 'mimic', st.i, { sk: workSkill(o) }) : null;
   },
+  // ---- v0.9.3 ship glue: snow play (SEASONS2 snow on the ground) and watching a show (perform.js showLocs) ----
+  snow(s, col) {
+    if (packOf(s) < CHILD2.snowPack) return null;
+    let anchor = null;
+    const me = colTile(col);
+    for (const pid of parentIds(s, col.id)) {
+      const p = colById(s, pid);
+      if (alive(p) && sameZ(p, col)) { const t = colTile(p); if (anchor === null || cheb(me, t) < cheb(me, anchor)) anchor = t; }
+    }
+    if (anchor === null) { const [x, y, z] = holdCentre(s); if ((z | 0) !== (col.z | 0)) anchor = me; else anchor = idx(x, y, z | 0); }
+    const R = CHILD2.snowR, z = col.z | 0;
+    for (let k = 0; k < 8; k++) {
+      const h = hash3(col.id, s.tick, 0x5e0 + k), x = tx(anchor) + (h % (2 * R + 1)) - R, y = ty(anchor) + ((h >>> 8) % (2 * R + 1)) - R;
+      if (!inB(x, y, z)) continue;
+      const i = idx(x, y, z);
+      if (i === me || walkOf(s, i) === 0 || !skyOpen(s, i)) continue;
+      const st = standSpot(s, col, [i], { onTarget: true });
+      if (st.i >= 0) return playJob(s, col, 'snow', st.i);
+    }
+    return null;
+  },
+  watch(s, col) {
+    const locs = showLocs(s);
+    if (!locs.length) return null;
+    const loc = locs[hash3(col.id, dayOf(s.tick), 0x7a7c) % locs.length];
+    const tiles = roomTiles(s, s.rt.room[loc.at]);
+    for (let k = 0; tiles.length && k < 12; k++) {
+      const i = tiles[hash3(col.id, s.tick, 0x7a70 + k) % tiles.length];
+      if (walkOf(s, i) === 0 || s.rt.occ[i] >= 0) continue;
+      const st = standSpot(s, col, [i], { onTarget: true });
+      if (st.i >= 0) return playJob(s, col, 'watch', st.i);
+    }
+    return null;
+  },
 };
 /** The lesson or play job for a child now, or null (CHILD2 off, not a child, nothing to do). */
 export function childJob(s, col) {
@@ -222,6 +258,10 @@ export function childJob(s, col) {
     if (nb) return makeJob('lesson2', keyBld(nb.b.id), [T.goto(nb.stand), { t: 'lesson2', n: CHILD2.lessonMin * TICKS_PER_MIN }], { bench: nb.b.id });
   }
   const h = hash3(col.id, dayOf(s.tick), hourOf(s.tick) + 0x6b1d), n = PLAY_KINDS.length;
+  // v0.9.3 ship glue: a show on now comes first; snow on the ground is played in on about half the hours
+  const w = TRIES.watch(s, col);
+  if (w) return w;
+  if ((h & 1) === 0) { const j = TRIES.snow(s, col); if (j) return j; }
   for (let k = 0; k < n; k++) {
     const j = TRIES[PLAY_KINDS[(h + k) % n]](s, col);
     if (j) return j;

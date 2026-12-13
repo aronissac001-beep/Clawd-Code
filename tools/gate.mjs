@@ -40,7 +40,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=
 const has = (f) => process.argv.includes(f);
 // W0-W7 (EMBERCROWN-WORLD.md 12.1, G31) come after Z3
 // C1-C10 (EMBERCROWN-CITY.md 12.1, H33; step C1.1) come after W7; T (docs/TAVERN.md 7, the tavern; T.6) after C2
-const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', /* ---- v0.8.6 W6-SHIP (lamps, bridges and talk) ---- */ 'v086', /* ---- v0.9.0 W7-SHIP (fish, engravings and finished corners) ---- */ 'v090', /* ---- v0.9.2 (long-play fixes) ---- */ 'v092', '3'];
+const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', /* ---- v0.8.6 W6-SHIP (lamps, bridges and talk) ---- */ 'v086', /* ---- v0.9.0 W7-SHIP (fish, engravings and finished corners) ---- */ 'v090', /* ---- v0.9.2 (long-play fixes) ---- */ 'v092', /* ---- v0.9.3 W8-SHIP (growing up, the turning year, guests with tales) ---- */ 'v093', '3'];
 const stage = arg('stage', '2.9');    // the current stage (14.8; EMBERCROWN-FORTRESS.md 8.2); pass --stage=2, 1b, 1a or 0 for the earlier sets
 if (!STAGES.includes(stage)) { console.error(`gate: unknown stage ${stage} (${STAGES.join(', ')})`); process.exit(2); }
 const atLeast = (s) => STAGES.indexOf(stage) >= STAGES.indexOf(s);
@@ -360,6 +360,13 @@ const CHECKS = [
   // ---- v0.9.2 (long-play fixes: a lost limb keeps one settled wound, a deeper colonist mirror diff, the warmth scan) ----
   // No flag; its unit tests (v092) run in Unit tests. Re-baseline: tools/out/baseline-v092.json (the legacy row from v092:
   // v0.9.2's wound rule moves 4 fixtures (v4-z3-day120 and the three v5-w7) and 2 of the 14 seed checkpoints).
+  // ---- v0.9.3 W8-SHIP (children's lives, seasons you can see and feel, guests with stories; the migrant fix has no flag) ----
+  // The three W8 flags are on; their unit tests (childhood, seasons2, guests2, migrants093, ship093) run in Unit tests.
+  // Re-baseline: tools/out/baseline-v093.json (the legacy row from v093: SEASONS2 keeps its snowpack record from the first
+  // hour and the seeds' children play, so every checkpoint and fixture moves). Wave fixture: tools/fixtures/v10-w8-snow (Deepcold day 35, ship093.test.mjs).
+  { name: 'CHILD2 on (v0.9.3)', starts: 'v093', fn: () => flagRow('CHILD2', 'children play, go to lessons and watch shows; teens apprentice; coming of age leaves a mark', 'W8-SHIP flips it') },
+  { name: 'SEASONS2 on (v0.9.3)', starts: 'v093', fn: () => flagRow('SEASONS2', 'the snowpack, ice, the Thaw flood, Highsun heat, the Leaf-Fall Fair, the seasonal world map', 'W8-SHIP flips it') },
+  { name: 'GUESTS2 on (v0.9.3)', starts: 'v093', fn: () => flagRow('GUESTS2', 'guests stay the season, perform, write, pray, tell their stories and may join', 'W8-SHIP flips it') },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120

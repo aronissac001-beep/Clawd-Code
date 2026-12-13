@@ -108,6 +108,11 @@ export const WHATSNEW_TEXT = Object.freeze({
     // ---- v0.9.2: long-play fixes, its own two-card set
     wounds92: { title: 'Old wounds', how: 'A lost arm or leg no longer gathers wound after wound. Once tended, it keeps one, so a veteran\'s Health tab stays short and long-lived holds save and run lighter.' },
     fixes92: { title: 'Long-play fixes', how: 'In a big hold, the Relations tab lists the 20 strongest friends and rivals and counts the rest. Big holds also update the screen more smoothly and find warm ground faster in winter.' },
+    // ---- v0.9.3: growing up, the turning year and guests with tales, its own four-card set
+    kids93: { title: 'Growing up', how: 'Children play, go to lessons at a Lesson bench and watch shows in the tavern. Teens learn a trade from a master. At 16 how they grew up gives them a trait and a head start.' },
+    seasons93: { title: 'The turning year', how: 'Snow piles up in Deepcold and slows walkers outside, still water freezes, and crops under the sky rest. Thaw brings mud and a spring flood, Highsun heat, and Ashfall the Leaf-Fall Fair.' },
+    guests93: { title: 'Guests with tales', how: 'Guests at your tavern ask to stay the season. Bards, poets and dancers perform, scholars write books, and each has a life story. Hold, then Halls, lists them under Guests.' },
+    settlers93: { title: 'Settlers come again', how: 'Settlers now join the hold unless you turn them away (an unanswered letter used to send them home), and they bring food of their own. World, then On the roads, says when more will come.' },
   }),
 });
 

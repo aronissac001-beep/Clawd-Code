@@ -30,6 +30,8 @@ export const GUESTS2 = Object.freeze({
   theftCoins: Object.freeze([5, 20]),
   pastCap: 16,           // guests remembered in the Guests list after they go
   didCap: 8,             // deeds kept per guest
+  snowPack: 120,         // v0.9.3: a guest whose stay ends while the snowpack (SEASONS2) is this deep stays on, a day at a time
+  snowMaxDays: 10,       // v0.9.3: ... for at most this many days
 });
 
 /**
@@ -97,6 +99,8 @@ export const GUEST_WORDS = Object.freeze({
     kin: 'spoke for their kin\'s trade',
     rowdy: 'made trouble in the tavern',
     theft: 'stole {n} coins',
+    fest: 'joined {fest}',
+    snow: 'was snowed in for the turn of the season',
     none: 'drank, talked and paid their way',
   }),
 });

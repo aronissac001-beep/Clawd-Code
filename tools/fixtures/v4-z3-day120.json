@@ -229,13 +229,13 @@
  },
  "ms": 768828,
  "rebaselined": {
-  "commit": "de0d1d7",
+  "commit": "1c2deb2",
   "dirty": true,
   "date": "2026-12-13",
-  "note": "v0.9.2: a lost limb keeps one settled wound",
+  "note": "v0.9.3: CHILD2, SEASONS2 and GUESTS2 on (the snowpack record from the first hour, children's play, guests' stays)",
   "hour": {
    "tick": 1732200,
-   "hash": "e826d68102334d67",
+   "hash": "bc3dafb9ab1aea93",
    "moods": [
     {
      "id": 1,
@@ -367,11 +367,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "c1d665cb293ad0cd"
+   "hash": "f5a1a4a7300f5d59"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "fccae70fac74ef69"
+   "hash": "831682eae7fc656c"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
