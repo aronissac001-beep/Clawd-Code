@@ -342,8 +342,8 @@ function runOrder(G, u) {
     return r.steps;
   }
   if (o.t === 'auto' && UNITS[u.type].trade) {
-    const from = u.tile, had = G.routes.length; u.ai = u.ai || {}; aiCaravan(G, u);
-    if (!G.units.includes(u) && G.routes.length > had && G.players[u.owner].human) { const r = G.routes[G.routes.length - 1], a = cityById(G, r.from), b = cityById(G, r.to); logEvent(G, u.owner, `🚚 A convoy opened a route${a && b ? ' from ' + a.name + ' to ' + b.name : ''}.`, b ? b.tile : -1); }
+    const from = u.tile; u.ai = u.ai || {}; aiCaravan(G, u);
+    // establishRoute already logs the new route for a human owner
     return G.units.includes(u) && u.tile !== from ? [u.tile] : [];
   }
   if (o.t === 'auto') { const from = u.tile; aiBuilder(G, u); return G.units.includes(u) && u.tile !== from ? [u.tile] : []; }
@@ -595,7 +595,7 @@ function fillDefaults(G) {
 }
 var HX = {
   version: HX_VERSION, defaultConfig, makeGame, serializeGame, deserializeGame,
-  findPath, reachableTiles, issueMove, runOrder, setOrder, unitsNeedingOrders, disbandUnit,
+  findPath, reachableTiles, issueMove, findExploreTarget, runOrder, setOrder, unitsNeedingOrders, disbandUnit,
   canFoundCity, foundCity, foundCheck, beginPlayerTurn, endPlayerTurn, computeVisibility,
   unitsAt, unitById, cityById, tileYield, siteScore, cityYieldPotential, stepCost, randomSeedString, maxMoves,
 };

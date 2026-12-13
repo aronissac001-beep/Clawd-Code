@@ -123,7 +123,7 @@ function aiWarPlanner(G, pid) {
       if (!Q.human) { if (peaceAcceptable(G, pid, Q.id).ok) makePeace(G, pid, Q.id); }
       else if (!G.offers.some(o => o.from === pid && o.to === Q.id && o.kind === 'peace')) {
         G.offers.push({ id: G.nextId++, kind: 'peace', from: pid, to: Q.id, turn: G.turn });
-        logEvent(G, Q.id, `The ${CIVS[P.civ].name} offer peace. Answer in Diplomacy (🤝).`, -1);
+        logEvent(G, Q.id, `The ${CIVS[P.civ].name} offer peace. Answer in Diplomacy.`, -1);
       }
     }
   }

@@ -56,7 +56,7 @@ function checkTips() {
     let ok = false; try { ok = T.when(G, P); } catch (e) { ok = false; }
     if (!ok) continue;
     const done = () => { el.remove(); Settings.set('tipsSeen', (Settings.get('tipsSeen') || []).concat(T.id)); };
-    const el = h('div', { id: 'tip', class: 'tip' }, h('div', { class: 't' }, '💡 ' + T.title), h('div', { class: 'x' }, T.text),
+    const el = h('div', { id: 'tip', class: 'tip' }, h('div', { class: 't' }, T.title), h('div', { class: 'x' }, T.text),
       h('div', { class: 'bar' }, h('button', { onclick: () => { done(); Settings.set('tips', false); toast('Tips off. Turn them back on in Settings.'); } }, 'No more tips'), h('button', { class: 'pri', onclick: () => { done(); setTimeout(checkTips, 400); } }, 'Got it')));
     $('hud').append(el); UI.tipCount = (UI.tipCount || 0) + 1;
     return;

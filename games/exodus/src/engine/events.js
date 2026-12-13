@@ -188,7 +188,7 @@ function eclipseRound(G) {
   if (st.key === 'eclipse_dark') E.darkUntil = G.turn + 6;
   for (const P of majorPlayers(G)) {
     if (!P.alive) continue;
-    if (P.human) logEvent(G, P.id, `🌑 ${Ev.title}: the ${['first', 'second', 'third'][E.stage - 1]} omen of the Eclipse Cycle.`, -1);
+    if (P.human) logEvent(G, P.id, `${Ev.title}: the ${['first', 'second', 'third'][E.stage - 1]} omen of the Eclipse Cycle.`, -1);
     if (G.pendingEvents && G.pendingEvents[P.id]) { P.eclipseDue = st.key; continue; }
     fireEvent(G, P.id, Ev, Ev.setup(G, P.id));
   }

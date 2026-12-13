@@ -96,7 +96,8 @@ All the art is procedural: painted once per size into cached sprites (`src/ui/ar
     - Lattice builds gold frames, sensor eyes, rail guns, hover craft and shielded hulls;
     - Lineage trains crimson armor with crests, plumes, shields, bikes and battleships.
   - The fauna are distinct creatures: the Skitter swarm, the burrowing Delver, the Spinemaw, the six-legged Ravager, the plated Titanoth and the Tidewyrm's coils.
-  - Explorers, Riggers, convoys, agents, the five visionaries and satellites on the pad are drawn too.
+  - Explorers, Riggers, convoys, agents and satellites on the pad are drawn too. Each of the five visionaries has a silhouette of its own: the Pioneer Scholar with a seeker drone, the Master Fabricator in a work frame with a crane arm and welder, the Trade Magnate under a wide hat beside a hovering cargo crate, the Muse under arcs of light-paint, and the Field Marshal under a tall standard.
+  - A unit garrisoned in a colony stands as a smaller figure at the colony's edge, so the colony stays visible; it turns into a token only when zoomed out.
   - Zoomed out, units fall back to the heraldic shield tokens. The *Drawn units* setting keeps the tokens at every zoom.
 - **Colonies:**
   - A colony grows from a landing pad with a few habitats into a cluster, then towers, then an arcology. It is built in its faction's leading philosophy:
@@ -105,12 +106,15 @@ All the art is procedural: painted once per size into cached sprites (`src/ui/ar
     - faceted gold blocks, light-seamed spires and a ziggurat under a floating ring for Lattice;
     - red-roofed terraces, keeps with flags and a stepped citadel for Lineage.
   - The capital keeps the landed ark. Science, industry, harbor and garden buildings show on the pad, and walls rise as an energy fence whose pylons grow with each upgrade.
+  - At night the windows light up: a lit version of the colony sprite, with warm lamps on every habitat, tower and arcology, fades in over the day version. Colony thumbnails in panels always show the colony at dusk, with stars and its affinity's light pooled under it.
+- **Sites:**
+  - Crash sites (a lander on its side in a scorched furrow), Precursor ruins (two leaning monoliths under a broken arch, glyph seams lit), Echo Vaults (an obsidian lens in a ring of fins), fauna nests (a ribbed living mound with glowing eggs, gold ones for a hoard) and supply pods (half buried, chute trailing) are painted sprites like the units, each with a light that pulses over it from one cached glow sprite.
   - Wonders and victory projects stand around the colony as their own buildings: each has a shape and palette on a gold plinth.
 - **Improvements:**
   - Drawn structures: hydro farms with a greenhouse, drill-rig derricks, quarries, harvest camps, herd pens, bloom gardens, spore mills, kelp nets with floats, bio-wells, nexus pylons, terraces and forts.
   - Roads are packed paths with glowing waystones; maglev is a dark bed with a running light.
 - **Panels:**
-  - The same sprites appear in the city screen's production cards and its Built list, the unit, colony and tile panels, and the codex: units, buildings, wonders, satellites, visionaries, natural wonders, improvements and terrain.
+  - The same sprites appear in the city screen's production cards and its Built list, the unit, colony and tile panels, and the codex: units, buildings, wonders, satellites, visionaries, sites, nests, supply pods, natural wonders, improvements and terrain. The colony screen's title and the Empire screen's colony list show each colony's thumbnail.
 
 ## Design system
 
@@ -131,6 +135,7 @@ All the art is procedural: painted once per size into cached sprites (`src/ui/ar
 - **Icons** (`src/ui/icons.js`):
   - One family of 24×24 line icons drawn as inline SVG: the six yields, the three affinities, the HUD and map buttons, Veil, storm, colony, citizens, satellite, shield, sword, fire and laurel.
   - Yield and affinity emoji in any text are swapped for these icons as the UI renders. On the map the same paths are drawn as cached canvas sprites with a dark halo: every resource has its own icon, as do the improvements, convoys, pins, the walls-down fire and each colony banner's current build (a unit icon for units, a building icon otherwise). Credits (💠) and Lattice (⬢) no longer share a glyph.
+  - Log entries and toasts drop any emoji that has no drawn icon (`plainMsg` in `icons.js`), since those render in a different font on every phone; 🤝 is drawn as the Diplomacy button's icon.
 - **Scene art:**
   - `sceneArt()` paints an alien horizon from a seed: aurora in a chosen tint, twin moons, crystal ridges, glowing fungal forest, and optionally the ark coming down or a storm.
   - It is used for the main-menu hero, the chosen sponsor's landing preview, the headers of story, event and landfall dialogs, and the end screen.
@@ -146,6 +151,18 @@ All the art is procedural: painted once per size into cached sprites (`src/ui/ar
 - An Explorer with nothing left to explore goes to sleep instead of asking for orders every turn, and a new convoy sets out for its best route on its own (open a route yourself to choose).
 - Computer players route around Veil storms and step out of them.
 - A tip suggests spending credits when they pile up.
+- The research counter wraps a long tech name onto two lines, and on a phone the credit change sits under the treasury, so the name is not cut to a few letters.
+- Toasts are one line of text with their icons inline. Tapping a deal or tribute toast opens Diplomacy; tapping "needs something to build" opens that colony.
+- A unit with nothing left it can reach to explore no longer offers Explore (an Explorer says why), so it is not put to sleep with a toast every turn.
+- A Fabricator or Muse outside your colonies offers "Go to (nearest colony)".
+- The Colony Pod's site value says how good it is (poor, fair, good or excellent), and the colony screen shows what it is producing as art, with "1 turn" in the singular.
+
+## Rendering performance
+
+- Steady frames on a turn-150 medium map take about 1 to 3 ms in headless Chromium.
+- After a zoom change the old terrain sprites keep drawing, scaled, while the new set is painted a few terrains per frame and swapped in when complete (`buildSprites`/`spriteStep` in `render.js`).
+- Each frame also has a 9 ms budget for painting new art sprites (`ART_DEADLINE` in `art.js`). Past it, the nearest size of the same piece already painted stands in, scaled, and the renderer asks for another frame. Every sprite remembers the size it was painted at (`.q`) and is drawn with `artBlit`.
+- The first frame after a zoom change went from a median of about 85–140 ms to about 25 ms.
 
 ## Balance
 

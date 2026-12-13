@@ -431,7 +431,7 @@ function festivalStatus(G, pid) {
 function holdFestival(G, pid) {
   const st = festivalStatus(G, pid); if (!st.ok) return false;
   const P = G.players[pid]; P.gold -= st.cost; P.festUntil = G.turn + FESTIVAL.turns; P.festReady = G.turn + FESTIVAL.turns + FESTIVAL.rest;
-  if (P.human) logEvent(G, pid, `🎉 A Landfall Festival: +${FESTIVAL.happy} morale for ${FESTIVAL.turns} turns.`, -1);
+  if (P.human) logEvent(G, pid, `A Landfall Festival: +${FESTIVAL.happy} morale for ${FESTIVAL.turns} turns.`, -1);
   return true;
 }
 function connections(G, pid) {

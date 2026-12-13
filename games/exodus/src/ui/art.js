@@ -3,11 +3,26 @@
 // structures for buildings and wonders, and tile improvements. Painters work in a unit box (feet or base at y = 0,
 // about one unit tall) and the sprite helpers add a dark sticker outline so they read on any terrain.
 const ART_CACHE = new Map();
-function artCached(key, make) {
+// Sprites of one piece at different sizes form a family (the key without its size). While the map draws, painting new
+// sprites has a time budget (ART_DEADLINE): past it, a sprite of the nearest size already painted stands in, scaled,
+// and ART_DEFERRED asks the renderer for another frame, so the first frame after a zoom change no longer stalls.
+const ART_FAM = new Map();
+let ART_DEADLINE = Infinity, ART_DEFERRED = 0;
+function artCached(key, make, fam, px) {
   let c = ART_CACHE.get(key);
-  if (!c) { c = make(); ART_CACHE.set(key, c); if (ART_CACHE.size > 1400) ART_CACHE.delete(ART_CACHE.keys().next().value); }
+  if (c !== undefined) return c;
+  if (fam && performance.now() > ART_DEADLINE) {
+    const m = ART_FAM.get(fam);
+    if (m) { let best = null, bd = Infinity; for (const [q, cv] of m) { const d = Math.abs(Math.log(q / px)); if (d < bd) { bd = d; best = cv; } } if (best) { ART_DEFERRED++; return best; } }
+  }
+  c = make() || null;
+  if (c) { c.q = px; c.fam = fam; if (fam) { let m = ART_FAM.get(fam); if (!m) ART_FAM.set(fam, m = new Map()); m.set(px, c); } }
+  ART_CACHE.set(key, c);
+  if (ART_CACHE.size > 1400) { const k0 = ART_CACHE.keys().next().value, old = ART_CACHE.get(k0); ART_CACHE.delete(k0); if (old && old.fam && ART_FAM.has(old.fam)) ART_FAM.get(old.fam).delete(old.q); }
   return c;
 }
+// Draw a cached sprite so that its size-px box covers css pixels (sprites keep the size they were painted at in .q).
+function artBlit(ctx, img, x, y, css, dpr) { const k = css / (img.q || css) / dpr; ctx.drawImage(img, x - img.ax * k, y - img.ay * k, img.width * k, img.height * k); }
 function artCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
 // Paint with fn into a w x h canvas (anchor ax, ay, scale u), then wrap it in a dark outline of o pixels.
 function artSprite(w, h, ax, ay, u, fn, o, ink) {
@@ -417,7 +432,7 @@ function unitFigure(type, px, dpr, team) {
     const u = px * dpr * (sp.big || 1), w = u * 2.4, h = u * 1.8;
     const o = Object.assign({}, sp.o, { team: team || '#8ff5dc' });
     return artSprite(w, h, w / 2, h * 0.88, u, x => sp.f(x, o), Math.max(1, dpr * Math.min(1.6, px / 22)));
-  });
+  }, `u|${type}|${dpr}|${team || ''}`, px);
 }
 function hasFigure(type) { return !!unitFigSpec(type); }
 
@@ -506,7 +521,7 @@ function naturalArt(key, px, dpr) {
     const fn = NATURAL_ART[key]; if (!fn) return null;
     const u = px * dpr / 2, w = u * 2.3, h = u * 1.75;
     return artSprite(w, h, w / 2, h * 0.86, u, fn, Math.max(1, dpr * 0.9), 'rgba(10,6,22,.85)');
-  });
+  }, `n|${key}|${dpr}`, px);
 }
 
 // ---- structures: buildings and wonders as small standing pieces (base at y = 0, about one unit tall) ----
@@ -567,19 +582,22 @@ function structureArt(key, px, dpr) {
       if (great) { fell(x, 0, 0.02, 0.6, 0.16, '#2c2442'); fell(x, 0, -0.02, 0.56, 0.13, lgrad(x, -0.5, 0, 0.5, 0, ['#fff0a0', '#c79a2a', '#7a5a14'])); fell(x, 0, -0.04, 0.46, 0.09, '#3d3560'); }
       fn(x, [s[1], s[2], s[3]]);
     }, Math.max(1, dpr * 0.8), 'rgba(10,6,22,.85)');
-  });
+  }, `s|${key}|${dpr}`, px);
 }
 // Mini art for panels: the piece on a small round plate, as a canvas element sized in CSS pixels.
-function artThumb(make, css, bg, at) {
+function artThumb(make, css, bg, at, under) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), s = Math.round(css * dpr), c = artCanvas(s, s); c.style.width = c.style.height = css + 'px'; c.className = 'artthumb';
   const x = c.getContext('2d');
   x.fillStyle = rgrad(x, s * 0.5, s * 0.35, s * 0.05, s * 0.75, bg || ['#3d3560', '#1a1430']); x.beginPath(); x.arc(s / 2, s / 2, s / 2, 0, 6.283); x.fill();
+  if (under) { x.save(); x.beginPath(); x.arc(s / 2, s / 2, s / 2, 0, 6.283); x.clip(); under(x); x.restore(); }
   x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(s / 2, s * 0.8, s * 0.32, s * 0.08, 0, 0, 6.283); x.fill();
+  ART_DEADLINE = Infinity; // thumbnails are drawn at the size they ask for, never a stand-in
   const sp = make(dpr); if (sp) { x.save(); x.beginPath(); x.arc(s / 2, s / 2, s / 2, 0, 6.283); x.clip(); x.drawImage(sp, s / 2 - sp.ax, s * (at || 0.8) - sp.ay); x.restore(); }
   return c;
 }
 function buildingThumb(key, css) { return artThumb(dpr => structureArt(key, css * 0.66, dpr), css, HX.isWonder(key) || HX.isProject(key) ? ['#5a4a20', '#1e1608'] : null); }
-function unitThumb(type, css, bg) { return artThumb(dpr => unitFigure(type, css * 0.66, dpr, '#8ff5dc'), css, bg ? bg : UNITS[type] && UNITS[type].fauna ? ['#5a2050', '#1e0818'] : UNITS[type] && UNITS[type].aff ? [hexA(AFFINITIES[AFFI[UNITS[type].aff]].color, 0.5), '#14102a'] : null); }
+function unitThumb(type, css, bg) { const vis = !!GP_LOOK[type]; /* visionaries carry banners, cranes and crates: a little smaller so the plate holds them */
+  return artThumb(dpr => unitFigure(type, css * (vis ? 0.56 : 0.66), dpr, '#8ff5dc'), css, bg ? bg : UNITS[type] && UNITS[type].fauna ? ['#5a2050', '#1e0818'] : UNITS[type] && UNITS[type].aff ? [hexA(AFFINITIES[AFFI[UNITS[type].aff]].color, 0.5), '#14102a'] : null, vis ? 0.88 : 0.8); }
 function naturalThumb(key, css) { return artThumb(dpr => naturalArt(key, css * 1.05, dpr), css, ['#1e4a50', '#0c1420']); }
 
 // ---- colonies: habitats that grow from a landing pad to an arcology, in the style of the colony's philosophy ----
@@ -657,12 +675,20 @@ function colonySpec(G, c, live) {
   return { aff: owner.minor || owner.barbarian ? null : primaryAff(owner), pop: c.p, walls: has('bastion') ? 3 : has('castle') ? 2 : has('walls') ? 1 : 0, cap: !!c.cap,
     sci: has('university') || has('observatory') || has('laboratory'), ind: has('factory') || has('power_plant'), harbor: has('harbor'), garden: has('gaia_node') || has('symbiont_garden'), arco: has('arcology'), color: CIVS[owner.civ].color, tilt: 1 };
 }
-function colonyThumb(G, c, live, css) { return artThumb(dpr => colonyArt(colonySpec(G, c, live), css * 0.36, dpr), css, [shade(CIVS[G.players[c.o].civ].color, 0.15), CIVS[G.players[c.o].civ].dark], 0.6); }
+function colonyThumb(G, c, live, css) {
+  const sp = colonySpec(G, c, live), civ = CIVS[G.players[c.o].civ]; sp.lit = true;
+  const cv = artThumb(dpr => colonyArt(sp, css * 0.36, dpr), css, [shade(civ.color, -0.25), '#0c0820'], 0.6, x => { // dusk: a few stars and the colony's light pooled under it
+    const s = x.canvas.width, glow = sp.aff === 'communion' ? '#3aa877' : sp.aff === 'lattice' ? '#e0b040' : sp.aff === 'lineage' ? '#e07080' : '#4ac7d8';
+    for (let i = 0; i < 7; i++) fcirc(x, s * (0.18 + ((i * 37) % 64) / 100), s * (0.1 + ((i * 23) % 30) / 100), s * (i % 3 ? 0.008 : 0.013), 'rgba(255,255,255,.75)');
+    fcirc(x, s * 0.5, s * 0.62, s * 0.42, rgrad(x, s * 0.5, s * 0.62, 0, s * 0.42, [hexA(glow, 0.55), hexA(glow, 0.15), hexA(glow, 0)]));
+  });
+  return cv;
+}
 // spec: { aff, pop, walls, cap, sci, ind, harbor, garden, arco, color, tilt }. px is the pad radius in CSS pixels.
 function colonyArt(sp, px, dpr) {
   px = Math.max(6, Math.round(px));
   const tier = sp.pop <= 3 ? 1 : sp.pop <= 7 ? 2 : sp.pop <= 12 ? 3 : 4, tl = sp.tilt || 1;
-  const key = `c|${sp.aff}|${tier}|${Math.min(8, Math.floor(sp.pop / 2))}|${sp.walls}|${sp.cap ? 1 : 0}${sp.sci ? 1 : 0}${sp.ind ? 1 : 0}${sp.harbor ? 1 : 0}${sp.garden ? 1 : 0}${sp.arco ? 1 : 0}|${sp.color}|${px}|${dpr}|${tl}`;
+  const base = `c|${sp.aff}|${tier}|${Math.min(8, Math.floor(sp.pop / 2))}|${sp.walls}|${sp.cap ? 1 : 0}${sp.sci ? 1 : 0}${sp.ind ? 1 : 0}${sp.harbor ? 1 : 0}${sp.garden ? 1 : 0}${sp.arco ? 1 : 0}|${sp.color}`, key = `${base}|${px}|${dpr}|${tl}${sp.lit ? '|L' : ''}`, fam = `${base}|${dpr}|${tl}${sp.lit ? '|L' : ''}`;
   return artCached(key, () => {
     const u = px * dpr, w = u * 2.8, h = u * 3.2;
     return artSprite(w, h, w / 2, h * 0.7, u, x => {
@@ -671,14 +697,16 @@ function colonyArt(sp, px, dpr) {
       fell(x, 0.1, 0.62 * tl + 0.1, 1.05, 0.32, 'rgba(0,0,0,.3)');
       hp(1.0, sp.color, 0.12); hp(0.92, '#2b2440', 0.12); hp(0.76, '#3d3560', 0.12);
       x.beginPath(); for (let k = 0; k < 6; k++) { const a = (60 * k - 30) * Math.PI / 180; x.lineTo(Math.cos(a) * 0.58, 0.12 + Math.sin(a) * 0.58 * tl); } x.closePath(); x.lineWidth = 0.025; x.strokeStyle = 'rgba(140,255,230,.35)'; x.stroke();
-      const items = [], add = (y, f) => items.push({ y, f });
+      // sp.lit: the night version, with warm windows glowing on each piece (painted with the piece, so nearer pieces cover them)
+      const lamp = (lx, ly, r) => { glowAt(x, lx, ly, r * 2.2, '#ffb050'); glowAt(x, lx, ly, r * 0.9, '#ffe6a0'); fcirc(x, lx, ly, r * 0.32, '#fffbe8'); };
+      const items = [], add = (y, f, lights) => items.push({ y, f: sp.lit && lights ? () => { f(); for (const l of lights) lamp(l[0], l[1], l[2] || 0.1); } : f });
       const n = Math.min(8, 1 + Math.floor(sp.pop / 2.2)), spots = [[-0.45, 0.14], [0.45, 0.14], [-0.22, 0.48], [0.24, 0.48], [-0.62, -0.18], [0.62, -0.18], [0, 0.64], [-0.06, -0.32]];
       const hr = 0.2 + (tier >= 3 ? 0.03 : 0);
-      spots.slice(0, n).forEach((p, i) => add(p[1], () => colonyHab(x, sp.aff, p[0], p[1] * tl + 0.08, hr, i)));
-      if (tier <= 2 || !sp.arco) add(0.02, () => colonyHab(x, sp.aff, 0, 0.06 * tl + 0.08, 0.3 + Math.min(0.1, sp.pop * 0.01), 9));
+      spots.slice(0, n).forEach((p, i) => add(p[1], () => colonyHab(x, sp.aff, p[0], p[1] * tl + 0.08, hr, i), [[p[0] - hr * 0.35, p[1] * tl + 0.08 - hr * 0.4, 0.08], [p[0] + hr * 0.4, p[1] * tl + 0.08 - hr * 0.3, 0.07]]));
+      if (tier <= 2 || !sp.arco) add(0.02, () => colonyHab(x, sp.aff, 0, 0.06 * tl + 0.08, 0.3 + Math.min(0.1, sp.pop * 0.01), 9), [[-0.12, 0.06 * tl - 0.08, 0.1], [0.14, 0.06 * tl - 0.04, 0.09], [0.0, 0.06 * tl - 0.2, 0.08]]);
       const towers = tier >= 4 ? 2 : tier === 3 ? 2 : tier === 2 ? 1 : 0;
-      for (let k = 0; k < towers; k++) add(-0.5 - k * 0.01, () => colonyTower(x, sp.aff, k ? 0.24 : -0.22, -0.18 * tl + 0.06, 0.1, 0.62 + k * 0.2, k));
-      if (tier >= 4 || sp.arco) add(-0.2, () => colonyArcology(x, sp.aff, 0.0, 0.0 * tl + 0.06, 0.62));
+      for (let k = 0; k < towers; k++) add(-0.5 - k * 0.01, () => colonyTower(x, sp.aff, k ? 0.24 : -0.22, -0.18 * tl + 0.06, 0.1, 0.62 + k * 0.2, k), [0.25, 0.5, 0.75].map(f => [k ? 0.24 : -0.22, -0.18 * tl + 0.06 - (0.62 + k * 0.2) * f, 0.07]));
+      if (tier >= 4 || sp.arco) add(-0.2, () => colonyArcology(x, sp.aff, 0.0, 0.0 * tl + 0.06, 0.62), [[-0.12, -0.2, 0.09], [0.12, -0.36, 0.09], [-0.06, -0.56, 0.08], [0.08, -0.74, 0.08]]);
       if (sp.cap) add(-0.9, () => { // the landed ark, standing upright with a beacon
         const px0 = 0.36, py0 = -0.34 * tl + 0.04, w0 = 0.13, hh = 0.85;
         fpoly(x, [[px0 - w0, py0], [px0 - w0, py0 - hh * 0.75], [px0, py0 - hh * 1.05], [px0 + w0, py0 - hh * 0.75], [px0 + w0, py0]], lgrad(x, px0 - w0, 0, px0 + w0, 0, ['#f0f2fa', '#c8cde0', '#7a7f98']));
@@ -700,7 +728,7 @@ function colonyArt(sp, px, dpr) {
         if (sp.walls >= 3) { x.beginPath(); x.ellipse(0, 0.12, 1.0, 1.05, 0, Math.PI, 0); x.fillStyle = 'rgba(140,255,240,.08)'; x.fill(); x.lineWidth = 0.02; x.strokeStyle = 'rgba(160,255,240,.4)'; x.stroke(); }
       }
     }, Math.max(1, dpr * 0.8), 'rgba(10,6,22,.8)');
-  });
+  }, fam, px);
 }
 
 // ---- tile improvements (base at y = 0, about two units wide) ----
@@ -738,7 +766,7 @@ function improvArt(key, px, dpr) {
     const fn = IMPROV_ART[key]; if (!fn) return null;
     const u = px * dpr / 2, w = u * 2.2, h = u * 1.6;
     return artSprite(w, h, w / 2, h * 0.82, u, fn, Math.max(1, dpr * 0.7), 'rgba(10,6,22,.75)');
-  });
+  }, `i|${key}|${dpr}`, px);
 }
 // ---- excavation sites, nests and supply pods: painted once per size (base at y = 0, about 2 units wide) ----
 const SITE_ART = {
@@ -795,13 +823,13 @@ const SITE_ART = {
 // kind: wreck, ruin, vault, nest, hoard (a nest with gold eggs) or pod; px is the width in CSS pixels
 function siteArt(kind, px, dpr) {
   px = Math.max(8, Math.round(px));
-  return artCached(`s|${kind}|${px}|${dpr}`, () => {
+  return artCached(`x|${kind}|${px}|${dpr}`, () => {
     const fn = kind === 'hoard' ? x => SITE_ART.nest(x, true) : SITE_ART[kind]; if (!fn) return null;
     const u = px * dpr / 2, w = u * 2.2, h = u * 1.6;
     return artSprite(w, h, w / 2, h * 0.82, u, fn, Math.max(1, dpr * 0.7), 'rgba(10,6,22,.75)');
-  });
+  }, `x|${kind}|${dpr}`, px);
 }
-function siteThumb(kind, css) { return artThumb(dpr => siteArt(kind, css * 0.95, dpr), css, kind === 'nest' ? ['#4a2050', '#160a1a'] : ['#3d3560', '#1a1430'], 0.8); }
+function siteThumb(kind, css) { return artThumb(dpr => siteArt(kind, css * (kind === 'pod' ? 2 : 1.15), dpr), css, kind === 'nest' || kind === 'hoard' ? ['#4a2050', '#160a1a'] : ['#3d3560', '#1a1430'], 0.76); }
 // Sprite sizes are quantized to 12% steps so pinch-zooming reuses sprites instead of painting new ones every frame.
 function artQ(px) { const k = Math.round(Math.log(Math.max(4, px)) / 0.1133); return Math.round(Math.exp(k * 0.1133)); }
 // A terrain tile as it looks on the map (flat view, with its forest, ridges or peaks), for the codex.

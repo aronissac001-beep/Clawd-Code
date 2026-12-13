@@ -23,13 +23,20 @@ function humanCiv() { return CIVS[UI.G.players[UI.pid].civ]; }
 function refreshAll() { if (!UI.G) return; renderSel(); updateHUD(); renderer.request(); }
 
 // ---------- toasts ----------
-function toastEl(msg, onTap) { return h('div', { class: 'toast tap', onclick: e => { e.currentTarget.remove(); onTap(); } }, msg); }
-function toast(msg, tile, ms) {
+function toastEl(msg, onTap) { return h('div', { class: 'toast tap', onclick: e => { e.currentTarget.remove(); onTap(); } }, h('span', null, msg)); }
+function toast(msg, tile, ms, act) {
   const box = $('toasts');
   while (box.children.length >= 3) box.firstChild.remove();
-  const el = h('div', { class: 'toast', onclick: () => { if (tile >= 0 && UI.G) renderer.centerOn(tile, true); el.remove(); } }, msg);
+  const el = h('div', { class: 'toast' + (act ? ' tap' : ''), onclick: () => { el.remove(); if (act && UI.G) return act(); if (tile >= 0 && UI.G) renderer.centerOn(tile, true); } }, h('span', null, plainMsg(msg))); // one inline run, so icons sit in the text instead of in a column
   box.append(el);
   setTimeout(() => el.remove(), ms || 3800);
+}
+// What tapping a log toast does beyond showing the place: offers open Diplomacy, an idle colony opens its production.
+function logAction(e) {
+  const G = UI.G; if (!G) return null;
+  if (/Answer in Diplomacy|propose a deal|demand tribute/.test(e.msg)) return () => showDiplomacy();
+  if (/needs something to build/.test(e.msg)) { const c = G._cityAt.get(e.tile); if (c && c.owner === UI.pid) return () => showCity(c); }
+  return null;
 }
 // One sound per batch of events, the most important first.
 const LOG_SOUNDS = [[/won a .* victory|Victory!/, null], [/declared war/, 'war'], [/completed the|is complete in/, 'wonder'], [/Peace with|made peace/, 'peace'],
@@ -45,7 +52,7 @@ function flushLog() {
   G.uiLogIdx = G.log.length;
   logSound(items.map(e => e.msg));
   const show = items.length > 3 ? items.slice(-2) : items;
-  show.forEach((e, k) => setTimeout(() => toast(e.msg, e.tile), k * 250));
+  show.forEach((e, k) => setTimeout(() => toast(e.msg, e.tile, 0, logAction(e)), k * 250));
   if (items.length > 3) setTimeout(() => { const el = toastEl(`${items.length - 2} more events. Tap to open the log.`, () => showLog()); $('toasts').append(el); setTimeout(() => el.remove(), 4500); }, 520);
 }
 
@@ -103,7 +110,7 @@ function updateHUD() {
   const info = new Map();
   for (const { c, r } of rep.cities) {
     const need = HX.growthNeed(G, c.pop);
-    info.set(c.id, { item: c.build, grow: c.food / need, prod: c.build ? (typeof itemGlyph === 'function' ? itemGlyph(c.build) : '⚙️') : '❗', turns: c.build ? prodTurns(c, r) : '' });
+    info.set(c.id, { item: c.build, grow: c.food / need, prod: c.build ? (typeof itemGlyph === 'function' ? itemGlyph(c.build) : '⚙️') : '❗', turns: c.build ? (n => n === 'size 2' ? '…' : n)(prodTurns(c, r)) : '' });
   }
   renderer.cityInfo = info;
 }
@@ -203,7 +210,7 @@ function renderUnitPanel(box, u, close) {
         const chk = HX.canFoundCity(G, u);
         acts.push(h('button', { class: 'pri', disabled: !chk.ok, onclick: () => doFound(u) }, 'Found colony'));
         if (!chk.ok) kids.push(h('div', { class: 'why' }, chk.why));
-        else kids.push(h('div', { class: 'info' }, `Site value ${HX.siteScore(G.map, G._grid, u.tile).toFixed(0)}. Food, production, fresh water and coast raise it.`));
+        else { const sv = HX.siteScore(G.map, G._grid, u.tile); kids.push(h('div', { class: 'info' }, `Site value ${sv.toFixed(0)} (${sv >= 50 ? 'excellent' : sv >= 44 ? 'good' : sv >= 36 ? 'fair' : 'poor'}). Food, production, fresh water and coast raise it.`)); }
       }
       if (U.charges && !U.recon && !u.order) builderButtons(u, acts, kids);
       if (U.recon && !u.order) explorerButtons(u, acts, kids);
@@ -220,7 +227,10 @@ function renderUnitPanel(box, u, close) {
         acts.push(h('button', { onclick: () => doOrder(u, 'wake') }, u.order.t === 'goto' ? 'Cancel move' : u.order.t === 'auto' ? 'Stop automation' : 'Wake'));
       } else {
         if (U.charges && !U.recon) acts.push(h('button', { onclick: () => doOrder(u, 'auto') }, 'Auto'));
-        if (!U.orbital && (U.recon || (!U.founds && !U.charges && !U.trade && !U.great))) acts.push(h('button', { onclick: () => doOrder(u, 'explore') }, 'Explore'));
+        if (!U.orbital && (U.recon || (!U.founds && !U.charges && !U.trade && !U.great))) { // only offered while there is somewhere left to go
+          if (u.moves > 0 && HX.findExploreTarget(G, u) < 0) { if (U.recon) kids.push(h('div', { class: 'info' }, 'Nothing left that this unit can reach to explore.')); }
+          else acts.push(h('button', { onclick: () => doOrder(u, 'explore') }, 'Explore'));
+        }
         if (U.canFortify) acts.push(h('button', { onclick: () => doOrder(u, 'fortify') }, 'Fortify'));
         else if (!U.orbital) acts.push(h('button', { onclick: () => doOrder(u, 'sleep') }, 'Sleep'));
         if (U.military && u.hp < 100) acts.push(h('button', { onclick: () => doOrder(u, 'heal') }, 'Heal'));
@@ -275,14 +285,20 @@ function greatButtons(u, acts, kids) {
   const G = UI.G, k = UNITS[u.type].great, info = HX.GREAT[k], st = HX.greatAction(G, u);
   kids.push(h('div', { class: 'info' }, info.desc));
   if (!info.act) return;
-  acts.push(h('button', { class: 'pri', disabled: !st.ok || u.moves <= 0, onclick: () => { if (HX.useGreat(G, u)) { Sound.play(k === 'merchant' ? 'deal' : k === 'artist' ? 'policy' : k === 'scientist' ? 'tech' : 'build'); setSel(null); flushLog(); updateHUD(); refreshAll(); selectNextUnit(); } } }, info.act));
+  // a Fabricator or Muse outside a colony: one tap sends it to the nearest of yours it can reach
+  if (!st.ok && (k === 'engineer' || k === 'artist') && !(G._cityAt.get(u.tile) && G._cityAt.get(u.tile).owner === u.owner) && u.moves > 0) {
+    let best = null, bt = Infinity;
+    for (const c of HX.ownCities(G, u.owner).sort((a, b) => G._grid.dist(a.tile, u.tile) - G._grid.dist(b.tile, u.tile)).slice(0, 5)) { const p = HX.findPath(G, u, c.tile); if (p && p.length && p[p.length - 1].turn < bt) { bt = p[p.length - 1].turn; best = c; } }
+    if (best) acts.push(h('button', { class: 'pri', onclick: () => doMove(u, best.tile) }, `Go to ${best.name}` + (bt > 0 ? ` (${bt + 1} turns)` : '')));
+  }
+  acts.push(h('button', { class: st.ok ? 'pri' : '', disabled: !st.ok || u.moves <= 0, onclick: () => { if (HX.useGreat(G, u)) { Sound.play(k === 'merchant' ? 'deal' : k === 'artist' ? 'policy' : k === 'scientist' ? 'tech' : 'build'); setSel(null); flushLog(); updateHUD(); refreshAll(); selectNextUnit(); } } }, info.act));
   kids.push(h('div', { class: st.ok ? 'info' : 'why' }, st.ok ? st.text + '.' : st.why));
 }
 function explorerButtons(u, acts, kids) {
   const G = UI.G, ds = HX.digStatus(G, u), st = HX.studyStatus(G, u), site = HX.siteAt(G, u.tile);
   if (site) {
     const K = HX.SITE_KINDS[site.kind];
-    kids.push(h('div', { class: ds.ok ? 'info' : 'why' }, `${K.glyph} ${K.name}. ` + (ds.ok ? `${ds.text} Takes ${ds.turns} turn${ds.turns > 1 ? 's' : ''} and one kit.` : ds.why)));
+    kids.push(h('div', { class: ds.ok ? 'info' : 'why' }, `${K.name}. ` + (ds.ok ? `${ds.text} Takes ${ds.turns} turn${ds.turns > 1 ? 's' : ''} and one kit.` : ds.why)));
     if (ds.ok) acts.unshift(h('button', { class: 'pri', onclick: () => { if (HX.startDig(G, u)) { Sound.play('build'); flushLog(); refreshAll(); afterUnitAction(u, 100); } } }, '⛏ Excavate'));
   } else if (!st) kids.push(h('div', { class: 'info' }, `Explorers excavate crash sites, Precursor ruins and Echo Vaults, and study fauna nests from next door. ${u.charges || 0} expedition kit${u.charges === 1 ? '' : 's'} left; refill in a colony with a Field Lab.`));
   if (st) acts.unshift(h('button', { class: 'pri', disabled: !st.ok, onclick: () => { if (HX.studyNest(G, u)) { Sound.play('tech'); flushLog(); refreshAll(); afterUnitAction(u, 100); } } }, '🔍 Study nest'));
@@ -363,7 +379,7 @@ function renderCityPanel(box, c, s, close) {
     const need = HX.growthNeed(G, c.pop), grow = r.foodNet > 0 ? Math.ceil((need - c.food) / r.foodNet) : null;
     kids.push(h('div', { class: 'info' }, h('b', null, `🌾${fmtSigned(r.foodNet)} ⚙️${fmtN(r.prod)} 💠${fmtN(r.gold - r.upkeep)} 🔬${fmtN(r.sci)} 🎭${fmtN(r.cul)}`),
       ' · ', grow ? `grows in ${grow}` : r.foodNet < 0 ? 'starving' : 'not growing'));
-    kids.push(h('div', { class: 'info' }, c.build ? ['Building ', h('b', null, HX.itemName(c.build)), ` · ${prodTurns(c, r)} turns`] : h('span', { class: 'neg' }, 'Nothing in production')));
+    kids.push(h('div', { class: 'info' }, c.build ? ['Building ', h('b', null, HX.itemName(c.build)), ` · ${prodTurnsText(c, r)}`] : h('span', { class: 'neg' }, 'Nothing in production')));
     const mx = HX.cityMaxHp(G, c);
     kids.push(h('div', { class: 'info' }, `🛡️ Defense ${HX.cityStrength(G, c).toFixed(0)} · ❤️ ${c.hp}/${mx}` + (c.unrest > 0 ? ` · Unrest for ${c.unrest} turn${c.unrest > 1 ? 's' : ''}` : '')));
     const proj = c.buildings.find(k => HX.isProject(k)); if (proj) { const B = BUILDINGS[BLDI[proj]], vp = HX.victoryProgress(G, UI.pid)[B.victory]; kids.push(h('div', { class: 'info' }, `⏳ ${B.name}: ${vp.clock} of ${vp.need} turns held.`)); }
@@ -383,7 +399,7 @@ function siegeBlock(c) {
   const G = UI.G, si = HX.siegeInfo(G, c, UI.pid), war = HX.atWar(G, UI.pid, c.owner), out = [];
   const pct = Math.max(0, Math.min(100, si.hp / si.max * 100));
   out.push(h('div', { class: 'siegebar' + (si.breached ? ' down' : '') }, h('i', { style: `width:${pct}%` }), h('span', null, si.breached ? `🔥 Walls down · ${si.hp}/${si.max}` : `🛡️ Defense ${si.str.toFixed(0)} · ❤️ ${si.hp}/${si.max}`)));
-  if (!war) { out.push(h('div', { class: 'info' }, 'At peace. Declare war in Diplomacy (🤝) to lay siege.')); return out; }
+  if (!war) { out.push(h('div', { class: 'info' }, 'At peace. Declare war in Diplomacy to lay siege.')); return out; }
   if (si.next) out.push(h('div', { class: 'pos' }, `🏳️ Your ${UNITS[si.next.type].name} is at the walls: the colony falls to it when your next turn begins, unless they drive it off.`));
   else if (si.breached) out.push(h('div', { class: 'info' }, 'The walls are down. Move a healthy melee soldier next to it: the colony falls when your next turn begins. Or attack with a melee unit now.'));
   else out.push(h('div', { class: 'info' }, `Siege: bring its health to 1 with ranged units and siege engines, then keep a melee soldier next to it.${si.heals ? ' It repairs 15 a turn when not attacked for two turns.' : ' It cannot repair while under attack.'}`));
@@ -409,7 +425,7 @@ function renderTilePanel(box, t, close) {
   if (nw) lines.push(h('div', { class: 'info' }, `✨ Natural wonder. ${nw.desc} Inside your borders it also gives +1 morale.`));
   if (m.veil[t]) lines.push(h('div', { class: 'why' }, '🌫️ Spore Veil. Units without protection lose 10 health each turn here. Riggers can scour it (Biocontainment); Communion learns to live with it.'));
   { const sm = HX.stormAt(G, t); if (sm) lines.push(h('div', { class: 'why veilwarn' }, `⛈️ Veil storm overhead for ${Math.max(0, sm.until - G.turn)} more turn${sm.until - G.turn === 1 ? '' : 's'}: units in the open lose ${HX.STORM.dmg} health a turn unless Veil-adapted; colonies under it gain science but lose some food. It drifts.`)); }
-  const site = HX.siteAt(G, t); if (site) { const K = HX.SITE_KINDS[site.kind]; lines.push(h('div', { class: 'info' }, `${K.glyph} ${K.name}. ${K.desc}` + (site.kind === 'vault' && P.vaults.includes(site.id) ? ' You have decoded it.' : ''))); }
+  const site = HX.siteAt(G, t); if (site) { const K = HX.SITE_KINDS[site.kind]; lines.push(h('div', { class: 'info' }, `${K.name}. ${K.desc}` + (site.kind === 'vault' && P.vaults.includes(site.id) ? ' You have decoded it.' : ''))); }
   if (HX.ruinAt(G, t)) lines.push(h('div', { class: 'info' }, '📦 Supply pod from the arks. Any land unit that reaches it opens it.'));
   for (const st of HX.satsOver(G, t)) lines.push(h('div', { class: 'info' }, `${HX.SATS[st.type].glyph} ${HX.SATS[st.type].name} (${CIVS[G.players[st.owner].civ].adj}) overhead for ${st.until - G.turn} more turns.`));
   const extra = [];
@@ -511,7 +527,7 @@ function onTap(t) {
         const path = HX.findPath(G, u, t);
         if (!path || !path.length) {
           const o = G.map.owner[t];
-          if (!UNITS[u.type].orbital) toast(HX.bordersClosed(G, u, t) ? `The ${CIVS[G.players[o].civ].name} have closed their borders. Trade for open borders in Diplomacy (🤝), or declare war.` : 'No known route to that tile.');
+          if (!UNITS[u.type].orbital) toast(HX.bordersClosed(G, u, t) ? `The ${CIVS[G.players[o].civ].name} have closed their borders. Trade for open borders in Diplomacy, or declare war.` : 'No known route to that tile.');
           return;
         }
         UI.preview = t; renderer.path = { from: u.tile, steps: path, ok: true };
@@ -640,9 +656,11 @@ function showPendingEvent() {
 function prodTurns(c, r) {
   if (!c.build) return '–';
   const rate = HX.itemRate(r, c.build), left = HX.itemCost(UI.G, c.build, c.owner) - c.prod;
-  if (c.build.k === 'u' && c.build.key === 'settler' && c.pop < 2 && left <= 0) return 'waits for size 2,';
+  if (c.build.k === 'u' && c.build.key === 'settler' && c.pop < 2 && left <= 0) return 'size 2';
   return rate > 0 ? Math.max(1, Math.ceil(left / rate)) : '∞';
 }
+// The same as words: "1 turn", "5 turns", "waits for size 2" or "no production".
+function prodTurnsText(c, r) { const n = prodTurns(c, r); return n === 'size 2' ? 'waits for size 2' : n === '∞' ? 'no production' : n === '–' ? n : `${n} turn${n === 1 ? '' : 's'}`; }
 function endTurn() {
   const G = UI.G; if (!G || UI.busy) return;
   const blk = turnBlocker(); if (blk) return blk.act();

@@ -27,6 +27,7 @@ function shade(hex, amt) {
 }
 function lcg(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
 
+let PROP_LIST = null;
 class Renderer {
   constructor(cv) {
     this.cv = cv; this.ctx = cv.getContext('2d');
@@ -169,48 +170,47 @@ class Renderer {
   }
 
   // ---- sprites ----
-  buildSprites() {
+  // Terrain and 3D prop sprites for the current zoom. The first set (and a change of tilt) is built at once; after a zoom
+  // change the old set keeps drawing, scaled, while the new one is painted a few terrains per frame (spriteStep) and
+  // swapped in when it is complete, so the first frame after a pinch no longer stalls.
+  buildSprites(progressive) {
+    if (!PROP_LIST) PROP_LIST = [...PROP_T];
     const z = this.cam.z, R = HEX_R * z * this.dpr;
-    const sw = Math.ceil(SQ3 * R) + 4, sh = Math.ceil(2 * R) + 4;
-    this.sprites = []; this.grays = []; this.spriteZ = z; this.spriteW = sw; this.spriteH = sh;
-    // tiles are painted straight down and squashed only when drawn, so the hexes meet without gaps in the 3D view
-    const keepTilt = TILT; TILT = 1;
-    for (let t = 0; t < TERRAIN.length; t++) {
-      const row = [], grow = [];
+    const job = { z, R, sw: Math.ceil(SQ3 * R) + 4, sh: Math.ceil(2 * R) + 4, tilt: this.tilt, sprites: [], grays: [], props: new Map(), propGrays: new Map(), t: 0, p: 0 };
+    if (this.tilt < 1) { job.pw = Math.ceil(SQ3 * R) + 8; job.ph = Math.ceil(2.9 * R); }
+    this.spriteJob = job;
+    if (!progressive) while (!this.spriteStep(job));
+  }
+  // One step of a sprite job: a terrain's variants (and their faded copies), or one prop row. True when the job is done.
+  spriteStep(job) {
+    const gray = (c, w, h) => { const g = document.createElement('canvas'); g.width = w; g.height = h; const gx = g.getContext('2d'); gx.drawImage(c, 0, 0);
+      gx.globalCompositeOperation = 'saturation'; gx.fillStyle = 'rgb(128,128,128)'; gx.fillRect(0, 0, w, h); gx.globalCompositeOperation = 'destination-in'; gx.drawImage(c, 0, 0); return g; };
+    if (job.t < TERRAIN.length) {
+      // tiles are painted straight down and squashed only when drawn, so the hexes meet without gaps in the 3D view
+      const keepTilt = TILT; TILT = 1; const row = [], grow = [], t = job.t++;
       for (let v = 0; v < VARIANTS; v++) {
-        const c = document.createElement('canvas'); c.width = sw; c.height = sh;
-        const x = c.getContext('2d'); x.translate(sw / 2, sh / 2);
-        drawTerrainSprite(x, t, v, R, this.tilt < 1);
-        row.push(c);
-        // faded copy for tiles seen before but not in view now
-        const g = document.createElement('canvas'); g.width = sw; g.height = sh;
-        const gx = g.getContext('2d'); gx.drawImage(c, 0, 0);
-        gx.globalCompositeOperation = 'saturation'; gx.fillStyle = 'rgb(128,128,128)'; gx.fillRect(0, 0, sw, sh);
-        gx.globalCompositeOperation = 'destination-in'; gx.drawImage(c, 0, 0);
-        grow.push(g);
+        const c = document.createElement('canvas'); c.width = job.sw; c.height = job.sh;
+        const x = c.getContext('2d'); x.translate(job.sw / 2, job.sh / 2); drawTerrainSprite(x, t, v, job.R, job.tilt < 1);
+        row.push(c); grow.push(gray(c, job.sw, job.sh)); // faded copy for tiles seen before but not in view now
       }
-      this.sprites.push(row); this.grays.push(grow);
+      TILT = keepTilt; job.sprites.push(row); job.grays.push(grow); return false;
     }
-    TILT = keepTilt;
     // 3D props: taller canvases with the tile centre at (pw/2, ph*0.72)
-    this.props = new Map(); this.propGrays = new Map();
-    if (this.tilt < 1) {
-      const pw = Math.ceil(SQ3 * R) + 8, ph = Math.ceil(2.9 * R); this.propW = pw; this.propH = ph;
-      for (const t of PROP_T) {
-        const row = [], grow = [];
-        for (let v = 0; v < VARIANTS; v++) {
-          const c = document.createElement('canvas'); c.width = pw; c.height = ph;
-          const x = c.getContext('2d'); x.translate(pw / 2, ph * 0.72); drawPropSprite(x, t, v, R); row.push(c);
-          const g = document.createElement('canvas'); g.width = pw; g.height = ph;
-          const gx = g.getContext('2d'); gx.drawImage(c, 0, 0); gx.globalCompositeOperation = 'saturation'; gx.fillStyle = 'rgb(128,128,128)'; gx.fillRect(0, 0, pw, ph);
-          gx.globalCompositeOperation = 'destination-in'; gx.drawImage(c, 0, 0); grow.push(g);
-        }
-        this.props.set(t, row); this.propGrays.set(t, grow);
+    if (job.tilt < 1 && job.p < PROP_LIST.length) {
+      const t = PROP_LIST[job.p++], row = [], grow = [];
+      for (let v = 0; v < VARIANTS; v++) {
+        const c = document.createElement('canvas'); c.width = job.pw; c.height = job.ph;
+        const x = c.getContext('2d'); x.translate(job.pw / 2, job.ph * 0.72); drawPropSprite(x, t, v, job.R); row.push(c); grow.push(gray(c, job.pw, job.ph));
       }
+      job.props.set(t, row); job.propGrays.set(t, grow); return false;
     }
-    this.spriteTilt = this.tilt; this.skirts = new Map();
+    // done: swap the new set in
+    this.sprites = job.sprites; this.grays = job.grays; this.spriteZ = job.z; this.spriteW = job.sw; this.spriteH = job.sh;
+    this.props = job.props; this.propGrays = job.propGrays; if (job.pw) { this.propW = job.pw; this.propH = job.ph; }
+    this.spriteTilt = job.tilt; this.skirts = new Map(); this.spriteJob = null;
     this.fogCv = this.fogCv || document.createElement('canvas');
     this.glyphs.clear(); this.banners.clear();
+    return true;
   }
   // The two front cliff faces of a raised tile, shaded as if lit from the upper left. Cached per terrain, height and seen state.
   skirt(t, ev, dimmed) {
@@ -251,23 +251,26 @@ class Renderer {
     if (!c) { c = iconCanvas(name, px, this.dpr, tint); this.glyphs.set(key, c); }
     const s = c.width / this.dpr; this.ctx.drawImage(c, x - s / 2, y - s / 2, s, s);
   }
+  // A soft pulsing light, from one cached radial sprite per color.
+  pulseSprite(col) {
+    const key = '*' + col; let c = this.glyphs.get(key); if (c) return c;
+    c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, hexA(col, 0.85)); g.addColorStop(0.4, hexA(col, 0.3)); g.addColorStop(1, hexA(col, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    this.glyphs.set(key, c); return c;
+  }
+  drawPulse(col, x, y, r, a) { if (a <= 0.01) return; const ctx = this.ctx; ctx.globalAlpha *= a; ctx.drawImage(this.pulseSprite(col), x - r, y - r, r * 2, r * 2); ctx.globalAlpha /= a; }
+  // Sites, nests and supply pods are painted sprites from art.js (siteArt), with a light that pulses over them.
+  drawSiteArt(kind, x, y, w, alpha) {
+    const img = siteArt(kind, artQ(w), this.dpr); if (!img) return;
+    this.ctx.globalAlpha = alpha; artBlit(this.ctx, img, x, y, w, this.dpr); this.ctx.globalAlpha = 1;
+  }
   // A supply pod from the arks, half buried, with a blinking beacon: something worth a detour.
   drawRuin(x, y, rs, alpha, now) {
-    const ctx = this.ctx, k = rs / 30;
-    if (k < 0.25) return;
-    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(k, k);
-    const tw = (Math.sin((now || 0) / 400 + x * 0.05) + 1) / 2;
-    const gl = ctx.createRadialGradient(0, -6, 2, 0, -6, 22); gl.addColorStop(0, `rgba(120,255,220,${0.2 + 0.25 * tw})`); gl.addColorStop(1, 'rgba(120,255,220,0)');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -6, 22, 0, 6.283); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(1, 7, 15, 5, 0, 0, 6.283); ctx.fill();
-    const g = ctx.createLinearGradient(-10, 0, 10, 0); g.addColorStop(0, '#e8ecf5'); g.addColorStop(0.6, '#a9b0c6'); g.addColorStop(1, '#6a7088');
-    ctx.fillStyle = g; ctx.strokeStyle = '#1b1830'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(-10, 6); ctx.lineTo(-10, -6); ctx.quadraticCurveTo(-10, -16, 0, -16); ctx.quadraticCurveTo(10, -16, 10, -6); ctx.lineTo(10, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#3a8f86'; ctx.fillRect(-10, -3, 20, 3);
-    ctx.fillStyle = '#1b1830'; ctx.fillRect(-4, 0, 8, 5);
-    ctx.strokeStyle = '#6a7088'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(4, -15); ctx.lineTo(7, -22); ctx.stroke();
-    ctx.fillStyle = `rgba(120,255,220,${0.35 + 0.65 * tw})`; ctx.beginPath(); ctx.arc(7, -23, 2.3, 0, 6.283); ctx.fill();
-    ctx.restore();
+    if (rs < 7.5) return;
+    const w = rs * 1.9, tw = (Math.sin((now || 0) / 400 + x * 0.05) + 1) / 2;
+    this.ctx.globalAlpha = alpha; this.drawPulse('#78ffdc', x, y - w * 0.12, w * 0.4, 0.25 + 0.3 * tw);
+    this.drawSiteArt('pod', x, y + rs * 0.2, w, alpha);
+    this.ctx.globalAlpha = alpha; this.drawPulse('#78ffdc', x + w * 0.2, y + rs * 0.2 - w * 0.42, Math.max(3, w * 0.07), 0.4 + 0.6 * tw); this.ctx.globalAlpha = 1;
   }
   // The Spore Veil: a stain on the ground, a low mist and a higher, fainter layer drifting the other way, with spores rising.
   veilPuff(seen, high) {
@@ -387,47 +390,23 @@ class Renderer {
     if (this.cam.z > 0.75) { const left = st.until - this.G.turn; ctx.font = `700 ${Math.max(9, rs * 0.24)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#000a'; ctx.strokeText(String(left), ox + rs * 0.36, oy - rs * 0.28); ctx.fillStyle = '#c8fff0'; ctx.fillText(String(left), ox + rs * 0.36, oy - rs * 0.28); }
     ctx.restore();
   }
-  // Wreckage, Precursor ruins and Echo Vaults, each drawn small and distinct.
+  // Wreckage, Precursor ruins and Echo Vaults, each a painted set piece with its own light.
   drawSite(st, x, y, rs, alpha, now, done) {
-    const ctx = this.ctx, k = rs / 30; if (k < 0.25) return;
-    ctx.save(); ctx.globalAlpha = alpha * (done ? 0.5 : 1); ctx.translate(x, y); ctx.scale(k, k);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(1, 7, 16, 5, 0, 0, 6.283); ctx.fill();
-    const tw = (Math.sin((now || 0) / 480 + x * 0.05) + 1) / 2;
-    if (st.kind === 'wreck') {
-      ctx.fillStyle = '#5b6070'; ctx.strokeStyle = '#1c1a26'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-15, 5); ctx.lineTo(-6, -8); ctx.lineTo(10, -4); ctx.lineTo(14, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#8a90a2'; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(-2, -16); ctx.lineTo(4, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#2b2f3c'; ctx.fillRect(-4, -3, 8, 5);
-      ctx.fillStyle = `rgba(255,150,80,${0.4 + 0.6 * tw})`; ctx.beginPath(); ctx.arc(8, -6, 2.4, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = 'rgba(200,200,220,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -12); ctx.quadraticCurveTo(-14, -20, -8, -26); ctx.stroke();
-    } else if (st.kind === 'ruin') {
-      const g = ctx.createRadialGradient(0, -6, 2, 0, -6, 22); g.addColorStop(0, 'rgba(160,255,230,.35)'); g.addColorStop(1, 'rgba(160,255,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -6, 22, 0, 6.283); ctx.fill();
-      ctx.fillStyle = '#4c4470'; ctx.strokeStyle = '#1a1430'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-14, 6); ctx.lineTo(-11, -16); ctx.lineTo(-6, -18); ctx.lineTo(-5, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(4, 6); ctx.lineTo(6, -12); ctx.lineTo(13, -9); ctx.lineTo(14, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(-1, -14, 11, Math.PI * 1.05, Math.PI * 1.9); ctx.lineWidth = 3.5; ctx.strokeStyle = '#4c4470'; ctx.stroke();
-      ctx.fillStyle = `rgba(140,255,230,${0.5 + 0.5 * tw})`; for (const [px, py] of [[-9, -6], [9, -2], [-8, 1]]) { ctx.beginPath(); ctx.arc(px, py, 1.6, 0, 6.283); ctx.fill(); }
-    } else {
-      const g = ctx.createRadialGradient(0, -8, 2, 0, -8, 26); g.addColorStop(0, `rgba(200,140,255,${0.35 + 0.3 * tw})`); g.addColorStop(1, 'rgba(200,140,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -8, 26, 0, 6.283); ctx.fill();
-      ctx.fillStyle = '#2a2050'; ctx.strokeStyle = '#d0b0ff'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(12, -6); ctx.lineTo(9, 6); ctx.lineTo(-9, 6); ctx.lineTo(-12, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = `rgba(230,200,255,${0.6 + 0.4 * tw})`; ctx.beginPath(); ctx.arc(0, -6, 4, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = 'rgba(230,200,255,.6)'; ctx.lineWidth = 1; for (let r = 8; r <= 16; r += 4) { ctx.beginPath(); ctx.arc(0, -6, r + tw * 2, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
-    }
-    ctx.restore();
+    if (rs < 7.5) return;
+    const w = rs * 1.4, tw = (Math.sin((now || 0) / 480 + x * 0.05) + 1) / 2, a = alpha * (done ? 0.5 : 1), by = y + rs * 0.22;
+    this.drawSiteArt(st.kind, x, by, w, a);
+    this.ctx.globalAlpha = a;
+    if (st.kind === 'wreck') this.drawPulse('#ff9a50', x - w * 0.39, by - w * 0.06, w * 0.2, 0.3 + 0.7 * tw);
+    else if (st.kind === 'ruin') this.drawPulse('#8ff5e0', x, by - w * 0.3, w * 0.45, 0.15 + 0.35 * tw);
+    else if (!done) this.drawPulse('#c58cff', x, by - w * 0.23, w * 0.5, 0.25 + 0.45 * tw);
+    this.ctx.globalAlpha = 1;
   }
-  // A fauna nest: an organic mound with glowing eggs.
+  // A fauna nest: a living mound with glowing eggs (gold ones for a hoard); smaller at the edge when a beast stands on it.
   drawNest(x, y, rs, cp, occupied, now, alpha) {
-    const ctx = this.ctx, k = rs / 30; if (k < 0.22) return;
-    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(occupied ? x - rs * 0.42 : x, occupied ? y + rs * 0.4 : y + rs * 0.1); ctx.scale(occupied ? k * 0.6 : k, occupied ? k * 0.6 : k);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(1, 6, 17, 6, 0, 0, 6.283); ctx.fill();
-    const g = ctx.createLinearGradient(0, -14, 0, 6); g.addColorStop(0, '#8a3f78'); g.addColorStop(1, '#3a1434');
-    ctx.fillStyle = g; ctx.strokeStyle = '#1a0614'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(-16, 6); ctx.quadraticCurveTo(-14, -12, 0, -14); ctx.quadraticCurveTo(14, -12, 16, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#c9408a'; ctx.lineWidth = 1.5; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 5, -10 + Math.abs(i) * 2); ctx.quadraticCurveTo(i * 7, -18, i * 9 + 2, -20 + Math.abs(i)); ctx.stroke(); }
-    const tw = (Math.sin((now || 0) / 700 + x * 0.03) + 1) / 2;
-    for (const [px, py] of [[-6, -2], [0, -5], [6, -1]]) { const eg = ctx.createRadialGradient(px, py, 0, px, py, 5); eg.addColorStop(0, `rgba(255,${cp.hoard ? 230 : 160},${cp.hoard ? 120 : 230},${0.6 + 0.4 * tw})`); eg.addColorStop(1, 'rgba(255,120,220,0)'); ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(px, py, 5, 0, 6.283); ctx.fill(); }
-    ctx.restore();
+    if (rs < 6.6) return;
+    const w = rs * (occupied ? 0.8 : 1.3), nx = occupied ? x - rs * 0.42 : x, ny = occupied ? y + rs * 0.46 : y + rs * 0.26, tw = (Math.sin((now || 0) / 700 + x * 0.03) + 1) / 2;
+    this.drawSiteArt(cp.hoard ? 'hoard' : 'nest', nx, ny, w, alpha);
+    this.ctx.globalAlpha = alpha; this.drawPulse(cp.hoard ? '#ffe08a' : '#ff8ad8', nx, ny - w * 0.15, w * 0.3, 0.2 + 0.4 * tw); this.ctx.globalAlpha = 1;
   }
   drawGlyph(ch, x, y, px) { const c = this.glyph(ch, px), s = c.width / this.dpr; this.ctx.drawImage(c, x - s / 2, y - s / 2, s, s); }
 
@@ -439,7 +418,9 @@ class Renderer {
     ctx.fillStyle = '#07040f'; ctx.fillRect(0, 0, this.w, this.h);
     const G = this.G; if (!G) return;
     const z = this.cam.z;
-    if (!this.sprites || this.spriteTilt !== this.tilt || (!this.gesturing && Math.abs(z / this.spriteZ - 1) > 0.12)) this.buildSprites();
+    const t0 = performance.now(); ART_DEADLINE = t0 + 9; ART_DEFERRED = 0; // painting new sprites gets a time budget each frame
+    if (!this.sprites || this.spriteTilt !== this.tilt) { if (!this.spriteJob || this.spriteJob.tilt !== this.tilt || this.sprites) this.buildSprites(false); else while (!this.spriteStep(this.spriteJob)); }
+    else if (!this.gesturing && Math.abs(z / this.spriteZ - 1) > 0.12 && (!this.spriteJob || Math.abs(z / this.spriteJob.z - 1) > 0.12)) this.buildSprites(true);
     const m = G.map, W = m.W, H = m.H, P = G.players[this.pid], ex = P.explored, vis = P._vis, nb = G._grid.nb;
     const rs = HEX_R * z, k = z / this.spriteZ, sw = this.spriteW / dpr * k, sh = this.spriteH / dpr * k;
     const [lx, ty] = this.screenToWorld(0, 0), [rx, by] = this.screenToWorld(this.w, this.h);
@@ -519,10 +500,10 @@ class Renderer {
         ctx.beginPath();
         for (let q = -2; q <= 3; q++) { ctx.moveTo(x - rs, y + rs * (0.02 + q * 0.13)); ctx.lineTo(x + rs, y + rs * (-0.12 + q * 0.13)); }
         ctx.stroke(); ctx.restore();
-        if (rs >= 20) { const pw = rs * 0.62, q = artQ(pw), img = improvArt('farm', q, this.dpr); if (img) { const k = pw / q / this.dpr; ctx.drawImage(img, x + rs * 0.3 - img.ax * k, y + rs * 0.5 * TILT - img.ay * k, img.width * k, img.height * k); } }
+        if (rs >= 20) { const pw = rs * 0.62, img = improvArt('farm', artQ(pw), this.dpr); if (img) artBlit(ctx, img, x + rs * 0.3, y + rs * 0.5 * TILT, pw, this.dpr); }
       } else if (rs >= 16 && IMPROV_ART[I.key]) { // drawn structures when zoomed in
-        const pw = rs * 1.15, q = artQ(pw), img = improvArt(I.key, q, this.dpr);
-        if (img) { const k = pw / q / this.dpr; ctx.drawImage(img, x - rs * 0.3 - img.ax * k, y + rs * 0.55 * TILT - img.ay * k, img.width * k, img.height * k); }
+        const pw = rs * 1.15, img = improvArt(I.key, artQ(pw), this.dpr);
+        if (img) artBlit(ctx, img, x - rs * 0.3, y + rs * 0.55 * TILT, pw, this.dpr);
       } else {
         const gx = x - rs * 0.42, gy = y + rs * 0.42;
         ctx.fillStyle = 'rgba(20,24,30,.78)'; ctx.beginPath(); ctx.arc(gx, gy, Math.max(7, rs * 0.25), 0, 6.283); ctx.fill();
@@ -584,8 +565,8 @@ class Renderer {
       const gl = ctx.createRadialGradient(nx, ny, r * 0.2, nx, ny, r * 1.9); gl.addColorStop(0, 'rgba(140,255,230,.4)'); gl.addColorStop(1, 'rgba(140,255,230,0)');
       ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(nx, ny, r * 1.9, r * 1.9 * TILT, 0, 0, 6.283); ctx.fill();
       // each natural wonder is its own set piece standing on the tile
-      const pw = Math.max(18, rs * 1.9), q = artQ(pw), img = naturalArt(n.key, q, this.dpr);
-      if (img) { const k = pw / q / this.dpr; ctx.drawImage(img, nx - img.ax * k, ny + rs * 0.42 * TILT - img.ay * k, img.width * k, img.height * k); }
+      const pw = Math.max(18, rs * 1.9), img = naturalArt(n.key, artQ(pw), this.dpr);
+      if (img) artBlit(ctx, img, nx, ny + rs * 0.42 * TILT, pw, this.dpr);
       else this.drawGlyph(N.glyph, nx, ny, r * 1.15);
       if (z > 0.9) { ctx.font = `600 ${Math.max(10, 11 * z)}px -apple-system, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(N.name, nx, ny + rs * 0.5); ctx.fillStyle = '#c8fff0'; ctx.fillText(N.name, nx, ny + rs * 0.5); }
     }
@@ -705,6 +686,10 @@ class Renderer {
         ctx.globalAlpha = 1;
       }
     }
+    // the rest of this frame's budget goes to the next zoom level's terrain; sprites that had to wait get another frame
+    if (this.spriteJob && !this.gesturing) { do { if (this.spriteStep(this.spriteJob)) break; } while (performance.now() - t0 < 12); }
+    const more = !!this.spriteJob || ART_DEFERRED > 0; ART_DEADLINE = Infinity; ART_DEFERRED = 0;
+    if (more) this.request();
   }
 
   drawCityTiles(c, rs, managing) {
@@ -758,14 +743,17 @@ class Renderer {
     if (!remembered && z > 0.35) { const nl = this.nightLevel(performance.now(), this.ambientOn()), gr = ctx.createRadialGradient(x, y, s * 0.2, x, y, s * 2.1); gr.addColorStop(0, hexA(glow, 0.18 + 0.32 * nl)); gr.addColorStop(1, hexA(glow, 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, s * 2.1, 0, 6.283); ctx.fill(); ctx.restore(); }
     // the colony itself: domes, then towers, then an arcology, built in its philosophy's style (a cached sprite)
     sp.tilt = TILT; const q = artQ(s), img = colonyArt(sp, q, this.dpr);
-    if (img) { const k = s / q / this.dpr; ctx.drawImage(img, x - img.ax * k, y - img.ay * k, img.width * k, img.height * k); }
+    if (img) artBlit(ctx, img, x, y, s, this.dpr);
+    // at night the windows light up: the lit version of the same sprite fades in over it
+    const nl = remembered || z < 0.45 ? 0 : this.nightLevel(performance.now(), this.ambientOn());
+    if (img && nl > 0.35) { sp.lit = true; const li = colonyArt(sp, q, this.dpr); if (li) { ctx.globalAlpha = Math.min(1, (nl - 0.35) / 0.4); artBlit(ctx, li, x, y, s, this.dpr); ctx.globalAlpha = 1; } }
     // wonders and projects stand around the colony as their own buildings
     if (live && z > 0.45) {
       const ws = live.buildings.filter(k => BUILDINGS[BLDI[k]].wonder || BUILDINGS[BLDI[k]].project);
       const ring = [[0.98, 0.62], [-0.98, 0.62], [1.2, -0.02], [-1.2, -0.02], [0.55, 1.0], [-0.55, 1.0]];
       ws.slice(0, 6).forEach((k, i) => {
-        const [ox, oy] = ring[i], wx = x + ox * s, wy = y + oy * s * TILT + s * 0.2, ph = s * 0.8, wq = artQ(ph), wi = structureArt(k, wq, this.dpr);
-        if (wi) { const kk = ph / wq / this.dpr; ctx.drawImage(wi, wx - wi.ax * kk, wy - wi.ay * kk, wi.width * kk, wi.height * kk); }
+        const [ox, oy] = ring[i], wx = x + ox * s, wy = y + oy * s * TILT + s * 0.2, ph = s * 0.8, wi = structureArt(k, artQ(ph), this.dpr);
+        if (wi) artBlit(ctx, wi, wx, wy, ph, this.dpr);
       });
     }
     ctx.globalAlpha = 1;
@@ -847,8 +835,8 @@ class Renderer {
         const pq = artQ(br * 2), img = this.plinth(civ, ready ? '#ffffff' : UF.aff ? AFFINITIES[AFFI[UF.aff]].color : null, pq), k = br * 2 / pq / this.dpr;
         ctx.drawImage(img, x - img.ax * k, by - img.ay * k, img.width * k, img.height * k);
       }
-      const fh = rad * (water ? 2.5 : civilian ? 2.2 : 2.45), q = artQ(fh), img = unitFigure(u.type, q, this.dpr, civ.color);
-      if (img) { const k = fh / q / this.dpr; ctx.drawImage(img, x - img.ax * k, by - img.ay * k, img.width * k, img.height * k); }
+      const fh = rad * (water ? 2.5 : civilian ? 2.2 : 2.45), img = unitFigure(u.type, artQ(fh), this.dpr, civ.color);
+      if (img) artBlit(ctx, img, x, by, fh, this.dpr);
       top = by - fh * (UF.colossus ? 1.25 : 1.0); bot = by + br * 0.5;
     } else {
       const shape = () => {

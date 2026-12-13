@@ -79,8 +79,15 @@ function icon(name, size, color) {
 }
 // Emoji in the game's text that have a drawn icon. Text across the UI is scanned and these are swapped for icons,
 // so yields and affinities look the same everywhere without rewriting every string.
-const EMOJI_ICON = { '🎴': 'virtues', '🛰️': 'sat', '🛰': 'sat', '⛏️': 'drill', '⛏': 'drill', '💧': 'drop', '🌊': 'wave', '🛬': 'landing', '🎯': 'goals', '🥕': 'root', '🦕': 'beast', '🦎': 'lizard', '🐠': 'fish', '🪨': 'rock', '🐚': 'shell', '🔷': 'crystal', '🕸️': 'web', '🕸': 'web', '💎': 'crystal', '🌺': 'flower', '🫧': 'pearl', '🚚': 'convoy', '👥': 'citizens', '🌾': 'food', '⚙️': 'prod', '⚙': 'prod', '💠': 'credits', '🔬': 'science', '🎭': 'culture', '🌿': 'communion', '⬢': 'lattice', '🧬': 'lineage', '🌫️': 'veil', '🌫': 'veil', '⛈️': 'storm', '⛈': 'storm', '🔥': 'fire' };
-const EMOJI_RE = /(🎴|🛰️|🛰|⛏️|⛏|💧|🌊|🛬|🎯|🥕|🦕|🦎|🐠|🪨|🐚|🔷|🕸️|🕸|💎|🌺|🫧|🚚|👥|⚙️|⚙|🌾|💠|🔬|🎭|🌿|⬢|🧬|🌫️|🌫|⛈️|⛈|🔥)/;
+const EMOJI_ICON = { '🎴': 'virtues', '🛰️': 'sat', '🛰': 'sat', '⛏️': 'drill', '⛏': 'drill', '💧': 'drop', '🌊': 'wave', '🛬': 'landing', '🎯': 'goals', '🥕': 'root', '🦕': 'beast', '🦎': 'lizard', '🐠': 'fish', '🪨': 'rock', '🐚': 'shell', '🔷': 'crystal', '🕸️': 'web', '🕸': 'web', '💎': 'crystal', '🌺': 'flower', '🫧': 'pearl', '🚚': 'convoy', '👥': 'citizens', '🌾': 'food', '⚙️': 'prod', '⚙': 'prod', '💠': 'credits', '🔬': 'science', '🎭': 'culture', '🌿': 'communion', '⬢': 'lattice', '🧬': 'lineage', '🌫️': 'veil', '🌫': 'veil', '⛈️': 'storm', '⛈': 'storm', '🔥': 'fire', '🤝': 'diplomacy' };
+// Log and toast text: emoji that have no drawn icon are dropped (they render as a different font on every phone), and so are
+// the brackets and spaces they leave behind. Emoji with an icon stay and become that icon when the text is shown.
+const STRAY_EMOJI = /(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF](?=\uFE0F)|[\u26A0-\u26FF\u2728\u2753-\u2757\u2B50\u23F3])\uFE0F?(?:\u200D(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF])\uFE0F?)*/gu;
+function plainMsg(s) {
+  if (typeof s !== 'string' || Settings.get('emojiIcons') === true) return s;
+  return s.replace(STRAY_EMOJI, m => EMOJI_ICON[m] || EMOJI_ICON[m.replace(/\uFE0F/g, '')] ? m : '').replace(/\(\s*\)/g, '').replace(/^[\s:·]+/, '').replace(/ {2,}/g, ' ').replace(/ ([.,:;])/g, '$1');
+}
+const EMOJI_RE = /(🎴|🛰️|🛰|⛏️|⛏|💧|🌊|🛬|🎯|🥕|🦕|🦎|🐠|🪨|🐚|🔷|🕸️|🕸|💎|🌺|🫧|🚚|👥|⚙️|⚙|🌾|💠|🔬|🎭|🌿|⬢|🧬|🌫️|🌫|⛈️|⛈|🔥|🤝)/;
 function iconizeNode(root) {
   if (!root || Settings.get('emojiIcons') === true) return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => EMOJI_RE.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest('textarea,input,svg,.noicon')) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });

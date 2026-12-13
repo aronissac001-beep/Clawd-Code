@@ -26,7 +26,9 @@ function showCodex(back, tab) {
       h('div', { class: 'k', style: 'margin-top:10px' }, 'Ark loadouts'), ['colonists', 'cargo', 'ships'].map(g => HX.LOADOUT[g].map(L => card(L.glyph, L.name, g, L.text)))];
   } else if (tab === 'world') {
     list = [card('🌫️', 'The Spore Veil', 'Planetary hazard', 'A creeping pink haze of spores. Units starting a turn in it lose 10 health unless adapted. It spreads from nests and old growth; Riggers scour it and Veil Scrubbers burn it away. Communion learns to live in it and profit from it.'),
-      Object.values(HX.SITE_KINDS).map(K => card(K.glyph, K.name, 'Site', K.desc)),
+      Object.entries(HX.SITE_KINDS).map(([k, K]) => card(siteThumb(k, 40), K.name, 'Site', K.desc)),
+      card(siteThumb('nest', 40), 'Fauna nest', 'Site', 'A living mound where native beasts breed and from which they roam. Explorers can study a nest from the next tile for science; destroying one pays salvage but angers the wild. A hoard nest has gold eggs: it is better guarded and pays double, with an artifact inside.'),
+      card(siteThumb('pod', 40), 'Supply pod', 'Site', 'A cargo pod the arks dropped ahead of landfall. Walk a land unit onto it to open it: credits, culture, affinity, an artifact, a map of the area, a new unit or combat training, and now and then an ambush.'),
       relicCodex(card), h('div', { class: 'k', style: 'margin-top:10px' }, 'Natural wonders'), HX.NATURAL.map(N => card(naturalThumb(N.key, 40), N.name, 'Natural wonder', N.desc + ' The first to discover it earns a reward.')),
       h('div', { class: 'k', style: 'margin-top:10px' }, 'Resources'), RES.map(R0 => card(R0.glyph, R0.name, R0.kind + (R0.reveal ? ` · revealed by ${techName(R0.reveal)}` : ''), R0.desc)),
       h('div', { class: 'k', style: 'margin-top:10px' }, 'Improvements'), IMPROV.filter(Boolean).map(I => card(improvThumb(I.key, 40), I.name, `Built by a Rigger · ${techName(I.tech)}`, I.desc)),

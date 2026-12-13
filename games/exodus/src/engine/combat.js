@@ -278,7 +278,7 @@ function siegeRound(G, pid) {
     const def = c.owner, gm = G._mil.get(c.tile), name = c.name;
     if (gm && gm.owner === def) killUnit(G, gm, pid);
     captureCity(G, c, pid); moveAfterKill(G, u, c.tile);
-    for (const Q of G.players) if (Q.human && (Q.id === pid || Q.id === def)) logEvent(G, Q.id, Q.id === pid ? `🏳️ The walls of ${name} were down and your ${UNITS[u.type].name} marched in. ${name} is yours.` : `🏳️ ${name} fell: its walls were down and enemy soldiers marched in.`, c.tile);
+    for (const Q of G.players) if (Q.human && (Q.id === pid || Q.id === def)) logEvent(G, Q.id, Q.id === pid ? `The walls of ${name} were down and your ${UNITS[u.type].name} marched in. ${name} is yours.` : `${name} fell: its walls were down and enemy soldiers marched in.`, c.tile);
     computeVisibility(G, pid);
   }
 }

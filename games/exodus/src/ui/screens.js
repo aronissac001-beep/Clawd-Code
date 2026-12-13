@@ -44,7 +44,7 @@ function showCity(c) {
     const pct = cur ? Math.min(100, c.prod / HX.itemCost(G, cur, c.owner) * 100) : 0;
     const routes = G.routes.filter(x => x.from === c.id || x.to === c.id);
     const el = screen(
-      h('h2', null, backBtn(backToMap), h('span', { onclick: () => renameDlg(c, render), style: 'cursor:pointer' }, (c.capital ? '★ ' : '') + c.name + ' ✎'), h('span', { class: 'badge', style: 'font-size:13px' }, `Size ${c.pop}`)),
+      h('h2', null, backBtn(backToMap), colonyThumb(G, { o: c.owner, p: c.pop, cap: c.capital }, c, 40), h('span', { class: 'cname', onclick: () => renameDlg(c, render), style: 'cursor:pointer' }, (c.capital ? '★ ' : '') + c.name + ' ✎'), h('span', { class: 'badge', style: 'font-size:13px' }, `Size ${c.pop}`)),
       h('div', { class: 'grid2' },
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Food'), h('div', { class: 'v' }, h('span', { class: r.foodNet >= 0 ? 'pos' : 'neg' }, `🌾 ${fmtSigned(r.foodNet)}`)),
           h('div', { class: 'prog food' }, h('i', { style: `width:${Math.min(100, Math.max(0, c.food / need * 100))}%` })),
@@ -58,7 +58,7 @@ function showCity(c) {
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Veil'), h('div', { class: 'v' }, `🌫️ ${c.tiles.filter(t => G.map.veil[t]).length}`), h('div', { class: 's' }, 'Veil tiles in this colony\'s land'))),
       h('h3', null, 'Producing'),
       h('div', { class: 'card' },
-        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemGlyph(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurns(c, r)} turns`))),
+        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic' }, cur.k === 'u' ? unitPortrait(cur.key, 40) : buildingThumb(cur.key, 40)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurnsText(c, r)}`))),
           h('div', { class: 'prog' }, h('i', { style: `width:${pct}%` })),
           h('div', { class: 'row' }, h('button', { class: 'grow', disabled: !buy.ok || UI.busy, onclick: () => { HX.buyItem(G, c); flushLog(); render(); } }, buy.cost !== undefined ? `Buy now for ${buy.cost}💠` : 'Buy'),
             h('button', { onclick: () => { c.build = c.queue.shift() || null; render(); } }, 'Remove'))]
@@ -183,9 +183,10 @@ function showEmpire() {
         h('div', { class: 's' }, `${pts}/${need}` + (k === 'general' ? ' · earned in battle' : rate > 0 ? ` · +${fmtN(rate)} per turn, about ${Math.ceil((need - pts) / rate)} turns` : ' · build ' + { scientist: 'Field Labs and Xeno Institutes', engineer: 'Fab Foundries and Drill Rigs', merchant: 'Credit Exchanges and convoy routes', artist: 'Commons Domes and Concord Forums' }[k]))); })),
     h('h3', null, 'Colonies'),
     rep.cities.map(({ c, r }) => h('button', { class: 'cityrow', onclick: () => showCity(c) },
+      colonyThumb(G, { o: c.owner, p: c.pop, cap: c.capital }, c, 40),
       h('div', { class: 'tx' }, h('b', null, (c.capital ? '★ ' : '') + c.name + ` · ${c.pop}`),
         h('div', { class: 'b' }, `🌾${fmtSigned(r.foodNet)} ⚙️${fmtN(r.prod)} 💠${fmtSigned(r.gold - r.upkeep)} 🔬${fmtN(r.sci)} 🎭${fmtN(r.cul)}`),
-        h('div', { class: 'b' }, c.build ? `${HX.itemName(c.build)} · ${prodTurns(c, r)} turns` + (rep.conn.road.has(c.id) ? ' · 🛣️ linked' : '') : 'Nothing in production')),
+        h('div', { class: 'b' }, c.build ? `${HX.itemName(c.build)} · ${prodTurnsText(c, r)}` + (rep.conn.road.has(c.id) ? ' · road link' : '') : 'Nothing in production')),
       h('span', null, '›'))),
     h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: backToMap }, 'Back to map'))));
 }
@@ -222,7 +223,7 @@ function showLog(back) {
   showScreen(screen(
     h('h2', null, backBtn(back || backToMap), 'Event log'),
     rows.length ? rows.map(e => h('button', { class: 'logrow', onclick: () => { if (e.tile >= 0) { closeScreens(); refreshAll(); renderer.centerOn(e.tile, true); } } },
-      h('span', { class: 't' }, 'T' + e.turn), h('span', null, e.msg), e.tile >= 0 ? h('span', { style: 'margin-left:auto;color:var(--mut)' }, '›') : null)) : h('p', null, 'Nothing has happened yet.'),
+      h('span', { class: 't' }, 'T' + e.turn), h('span', null, plainMsg(e.msg)), e.tile >= 0 ? h('span', { style: 'margin-left:auto;color:var(--mut)' }, '›') : null)) : h('p', null, 'Nothing has happened yet.'),
     h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Back'))));
 }
 
