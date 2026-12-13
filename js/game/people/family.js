@@ -60,6 +60,8 @@ import { psyOf, setPsy } from './personality.js';
 import { addChron } from '../colony/chronicle.js';
 import { addLegend, legendEvent } from '../colony/legends.js';
 import { sendLetter, fillText } from '../threat/letters.js';
+// ---- v0.9 KID (children's lives): play, lessons, apprentices and upbringing (quiet while CHILD2 is off) ----
+import { child2On, childDay, teenWork, comeOfAge, installChildhood } from './childhood.js';
 
 const F = FAMILY;
 const SEASON_TICKS = DAYS_PER_SEASON * TICKS_PER_DAY;
@@ -299,11 +301,12 @@ export function familyDay(s) {
     if (!c || c.hp.dead) continue;
     const st = lifeStage(c), stage = st === 'child' ? 0 : st === 'teen' ? 1 : 2;
     if (stage === 0) quietChild(c);
-    else if (k[4] === 0) { c.custom = false; applyRoles(s, c); }
+    else if (k[4] === 0) { c.custom = false; applyRoles(s, c); if (stage === 1 && child2On()) teenWork(s, c); }   // v0.9 KID: light work
     if (stage < 2) { c.soldier = false; c.drafted = false; }
-    if (stage === 2 && k[4] < 2) addChron(s, 'people', 'chron_grown', { name: c.name, colId: c.id });
+    if (stage === 2 && k[4] < 2) { if (child2On()) comeOfAge(s, c); else addChron(s, 'people', 'chron_grown', { name: c.name, colId: c.id }); }   // v0.9 KID: the marks
     k[4] = stage;
   }
+  childDay(s);   // v0.9 KID: homes, raids seen and masters (quiet while CHILD2 is off)
 }
 /** The 'social' slot system: the season's roll and the daily step. */
 export function familySystem(s) {
@@ -350,4 +353,5 @@ export function installFamily() {
   }
   if (!BUS.kill.includes(familyKill)) BUS.kill.push(familyKill);
   if ('births' in COMMANDS) registerApplier('births', (s, c) => setBirths(s, c.on));
+  installChildhood();   // v0.9 KID: the play and teach think hooks, the apprentice XP hook, the lost-parent listener
 }

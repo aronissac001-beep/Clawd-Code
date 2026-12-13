@@ -18,7 +18,7 @@
 // The switches and caps are sim state: s.st.sw = { off: [switch ids], pop, strict } (lazy; absent = all on, the
 // default caps), changed only by the command { t: 'arrivalSet', key, on } / { t: 'arrivalSet', key: 'pop' | 'strict', n }
 // (requests to A: commands.js; H: the applier and the planner reading s.st.sw). Show thresholds is a viewer setting.
-// t-keys: threats.stage.* threats.sw.* threats.host.* threats.side.* threats.fame.* threats.noise.* threats.anger.* threats.cap.* threats.act.* threats.swHelp.* threats.capHelp.*
+// t-keys: threats.stage.* threats.sw.* threats.host.* threats.side.* threats.fame.* threats.noise.* threats.anger.* threats.cap.* threats.act.* threats.swHelp.* threats.capHelp.* mig.outlook.* mig.host.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
 import { tiles, empty } from './widgets.js';
@@ -27,7 +27,7 @@ import { ARRIVAL_SWITCHES } from '../game/core/commands.js';
 import { TICKS_PER_DAY } from '../game/core/time.js';
 import { knowLive, reportOf, knowers, measure, deepNoise, wildAnger, REPORT } from '../game/threat/know.js';
 import { civRow, nextThreshold, STAGES, CIV } from '../game/threat/ladder.js';
-import { roadsView, civSources } from '../game/threat/arrivals.js';
+import { roadsView, civSources, migrantOutlook } from '../game/threat/arrivals.js';
 import { DIFFICULTY } from '../data/arrivals.js';
 import { realmRecord, figureName } from '../game/threat/nemesis.js';
 import { liegeOf, realmSites, groupDigits } from '../game/threat/causes.js';
@@ -186,7 +186,8 @@ export function roadsModel(s, R = realmOf(s)) {
     const home = site ? t('threats.fromSite', { site: site.name }) : t('threats.fromSide', { side: t('threats.side.' + (v.side || 'n')) });
     const path = Array.isArray(e.path) && Number.isInteger(e.path[0]) ? e.path.slice() : null;
     const at = v.pos !== null && v.pos !== undefined && n ? { rx: v.pos % n, ry: (v.pos / n) | 0 } : site ? { rx: site.x, ry: site.y } : null;
-    out.push({ id: v.id, key, host: v.host, title: t('threats.host.' + (HOST_WORD[v.host] || 'raid'), { who }), home: home + (leader ? t('threats.ledBy', { name: leader }) : ''),
+    const peaceful = v.host === 'migrants' || v.host === 'refugees';   // v0.9.3 MIG: settlers are not a raiding party
+    out.push({ id: v.id, key, host: v.host, peaceful, title: peaceful ? t('mig.host.' + v.host, { n: e.n | 0 }) : t('threats.host.' + (HOST_WORD[v.host] || 'raid'), { who }), home: home + (leader ? t('threats.ledBy', { name: leader }) : ''),
       days: v.days, daysText: v.days < 1 ? t('threats.underDay') : t('threats.days', { n: v.days }), why: v.why || '', side: v.side, rx: at ? at.rx : null, ry: at ? at.ry : null, path });
   }
   return out.sort((a, b) => a.days - b.days || a.id - b.id);
@@ -208,12 +209,15 @@ export function roadsPane(el, ctx, show) {
   const s = ctx.s, box = h('div.ec-roads', { 'data-pane': 'roads' });
   el.append(box);
   const rows = arrivalsUi(s) ? roadsModel(s, realmOf(s, again(ctx))) : [];
+  // v0.9.3 MIG: one plain line on settlers: on the way, or why no one comes
+  const mo = arrivalsUi(s) ? migrantOutlook(s) : null;
+  if (mo) box.append(h('p.ec-bio-d.ec-mig-outlook', { 'data-mig': mo.key, text: t('mig.outlook.' + mo.key, mo.vars) + (mo.crisis ? ' ' + t('mig.outlook.crisis') : ''), style: { margin: '0 0 8px' } }));
   if (!rows.length) { box.append(h('div', { 'data-roads': 'empty' }, empty('map', t('mx.roads.noneTitle'), t('threats.roadsEmpty')))); return; }
   box.append(tiles([{ ic: 'alert', label: t('mx.roads.bands'), value: rows.length, tone: 'warn' }, { ic: 'moon', label: t('mx.roads.soonest'), value: rows.reduce((m, r) => Math.min(m, r.days | 0), 99), sub: t('mx.days') }]));
   for (const r of rows) {
     const item = h('div.ec-road', { 'data-act': null, 'data-host': String(r.id), 'data-days': String(r.days), style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '8px 0', borderBottom: '1px solid var(--line-soft, rgba(201,151,62,0.32))', minHeight: '64px' } });
     item.append(h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
-      h('span.bad', { html: icon('alert'), 'aria-hidden': 'true', style: { flex: 'none', width: '24px', display: 'inline-flex' } }),
+      h(r.peaceful ? 'span' : 'span.bad', { html: icon(r.peaceful ? 'pop' : 'alert'), 'aria-hidden': 'true', style: { flex: 'none', width: '24px', display: 'inline-flex' } }),
       h('b.ec-road-t', { text: r.title, style: { flex: '1 1 auto', minWidth: '0', overflowWrap: 'anywhere', fontSize: 'var(--fs-3, 16px)' } }),
       h('b.ec-road-d', { text: r.daysText, style: { flex: 'none' } })),
       h('p.ec-road-home.ec-bio-d', { text: r.home, style: { margin: '0' } }));

@@ -289,3 +289,36 @@ export const AREAS2 = true;
 // The ship step also drops stage '4' from the Fishery row and its recipes (js/data/fish.js).
 // On since v0.9.0 (W7-SHIP): the legacy hashes re-baselined to baseline-v090.
 export const FISH2 = true;
+
+// ---- v0.9 KID (children's lives) ----
+// CHILD2: children play (with other children, with a toymaker's toys, exploring near home, copying adults at work) and go
+// to lessons at a Lesson bench (or the School or a study desk) where an elder or a scholar teaches; teens do light work
+// and may be apprenticed to a master, who passes the craft on faster side by side; coming of age leaves a trait, a skill
+// head start and a "Grew up..." line (js/game/people/childhood.js, hooks in people/family.js, js/data/childhood.js,
+// js/engine/art/children.js: smaller child and teen sprites). Off until the ship step: no play or lesson job, no record,
+// teens keep their old work and coming of age writes the old line, so every hold plays and hashes as before. Tests and
+// the debug URL ?child2=1 turn it on with people/childhood.js setChild2. The ship step sets the Lesson bench to stage '2'.
+export const CHILD2 = false;
+
+// ---- v0.9 SEA (seasons you can see and feel) ----
+// SEASONS2: the four seasons show and are felt: a snowpack builds on open ground through Deepcold (drawn as a dusting
+// then full cover, slows walking outdoors, outdoor crops rest) and melts in Thaw into mud and, once a year, a mild river
+// flood with a letter; Highsun heat leaves 'Parched in the heat' on those out under the sky and fire spreads a little
+// faster; Ashfall drops leaf litter under the trees and holds the Leaf-Fall Fair when the stores are good; the world
+// map shows the season, the snow line and storms (js/game/world/seasons2.js, js/data/seasons2.js, hooks in
+// world/weather.js, colony/festivals.js, engine/render/terrain.js, ui/worldmap.js). Off until the ship step: no record
+// is made and every hook answers as before, so every hold plays and hashes as before. Tests and the debug URL
+// ?seasons2=1 turn it on with world/weather.js setSeasons2.
+export const SEASONS2 = false;
+
+// ---- v0.9 VIS (visitors with stories) ----
+// GUESTS2: guests who come down the roads to an open tavern (threat/arrivals.js planGuests: known, friendly sites only;
+// scholars need a library, pilgrims a shrine) ask in a short letter to stay the season; staying, bards, poets and dancers
+// perform in the tavern (people/perform.js: thoughts by skill and instrument), scholars write a book for the library that
+// gives research, adventurers ask after the country's beasts and may go after a known one, pilgrims pray at the shrine,
+// merchants' kin speak for their kin's trade; each has a home and a short life story from the world's history; at the
+// season's end they may ask to join the hold or go home, with a Chronicle line; rarely one makes trouble (theft is caught
+// by a warden while the laws are on). Hold > Halls shows a Guests list (js/game/colony/guests.js, js/data/guests.js,
+// js/ui/guestsui.js, js/engine/art/guests.js). Off until the ship step: no hook runs and no record is made, so every hold
+// plays and hashes as before. Tests and the debug URL ?guests2=1 turn it on with colony/guests.js setGuests2.
+export const GUESTS2 = false;

@@ -54,6 +54,7 @@ import { addChron } from './chronicle.js';
 import { worksOf, onFestival } from './works.js';
 import { addRenown as addTavRenown } from './tavern.js';
 import { cityMod } from '../city/citytype.js';
+import { fairToday, storesGood } from '../world/seasons2.js';   // v0.9 SEA
 
 export const FEST_V = 1;
 export const FEST_HOUR = 12, FEST_LAST = 20;
@@ -280,6 +281,19 @@ export function festivalSystem(s) {
     if (!festivalToday(f, s.tick, found < 0 ? 0 : found) || lastYear(s, f.id) >= year) continue;
     holdFestival(s, f);
   }
+  seasonFair(s, year);
+}
+/**
+ * v0.9 SEA: the Leaf-Fall Fair (js/data/seasons2.js FAIR, not a registry row) on its Ashfall day while SEASONS2 is on,
+ * once a year, only when the stores' food score reaches SEA2.fair.minFood (else it waits for the next hour of the day,
+ * so food cooked by evening still counts). Returns the holdFestival result or null.
+ */
+export function seasonFair(s, year = yearOf(s.tick)) {
+  const f = fairToday(s);
+  if (!f || lastYear(s, f.id) >= year) return null;
+  const who = participants(s, f);
+  if (!who.length || !storesGood(scores(rawInputs(s, who.length)).food)) return null;
+  return holdFestival(s, f);
 }
 /** Register the festival system (idempotent). installColony calls it with the Z2 systems (request to K's index). */
 export function installFestivals() {

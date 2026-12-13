@@ -40,7 +40,11 @@ import { structDef } from '../world/defs.js';
 import { TOWER_DEFS } from '../defence/towers.js';
 import { hash32 } from '../core/rand.js';
 import { dayOf, yearOf, SEASONS } from '../core/time.js';
-import { incidentDef, isHostile, logicOf } from './incidents.js';
+import { incidentDef, isHostile, logicOf, registerIncidentLogic } from './incidents.js';
+import { sendLetter, textOf } from './letters.js';   // v0.9.3 MIG
+import { generateColonist } from '../people/colonists.js';
+import { toPlain } from '../core/schema.js';
+import { nearNamedPeoples } from './events2.js';
 import { caravanSources } from '../colony/caravans.js';
 import { measure, adultsOf, knowers, LOCAL } from './know.js';
 import { headCount, popCapOf as famPopCap, softCapOf } from '../people/family.js';
@@ -294,6 +298,7 @@ export function setArrival(s, key, { on, n } = {}) {
 }
 /** Register the arrivalSet applier (idempotent). */
 export function installArrivalCommand() {
+  installMigrantWaves();   // v0.9.3 MIG: after installEvents2 (installThreat registers the incidents first)
   if ('arrivalSet' in COMMANDS) registerApplier('arrivalSet', (s, c) => (setArrival(s, c.key, c) ? { ok: true } : { ok: false, reason: 'arrivalSet' }));
 }
 
@@ -601,11 +606,16 @@ export function bedsAccepted(s, peoples = []) {
 /** The wave after its beds: the housed part whole, the rest at half (at least 1). Pure. */
 export const bedBand = (n, ok) => (n <= 0 ? 0 : ok >= n ? n : Math.max(1, ok + Math.ceil((n - ok) / 2)));
 
-/** Food or beds in crisis (1.4: the wave comes at half size). */
+/** Food or beds in crisis (1.4: the wave comes at half size). v0.9.3 MIG: beds are the finished bed places of every
+ *  BED_DEFS kind (a hold sleeping on bedrolls was always "in crisis"); in a hold with a reach record the beds are left to
+ *  the housing bands (bedBand), so a hold with no beds is not halved twice (a fixed wave of 3 came as 1). */
 export function inCrisis(s) {
-  const alive = s.col.filter((c) => c && !c.hp.dead).length;
-  const beds = s.bld.filter((b) => b && b.def === 'bed').length;
-  return foodDays(s) < SOURCE.migrants.crisisFoodDays || beds < alive;
+  if (foodDays(s) < SOURCE.migrants.crisisFoodDays) return true;
+  if (reachOn(s)) return false;
+  const alive = s.col.filter((c) => c && !c.hp.dead && !c.gone).length;
+  let beds = 0;
+  for (const b of s.bld) if (b && b.st === 'done') { const base = String(b.def).split(':')[0]; if (BED_DEFS.includes(base)) beds += bedCap(base); }
+  return beds < alive;
 }
 
 /** The friendly civs within `reach` travel days (the liege first): [{ civ, site, days, people }] by civ id, liege kept. */
@@ -668,6 +678,79 @@ function planMigrants(s, schedule, R, ctx) {
 }
 const EDGES4 = Object.freeze(['n', 'e', 's', 'w']);
 const LEGACY_DAYS = 8;
+
+// ---- v0.9.3 MIG: a wave that reaches the hold -----------------------------------------------------------------------
+// Bug (seed-7 Quick start, untended): every planned wave reached the hold, but events2's tier-up migrants logic took it:
+// it rolled 2-4 people (not the wave's n) and sent a choice letter whose default, taken after 24 hours, was Refuse. An
+// untended hold turned every wave away, so it stayed at its founders while 'migrants' entries kept appearing in the
+// queue (each season planned the next wave). Now a planner wave (src and n set) brings its n people and its letter
+// defaults to Accept: they came down the road to settle (1.4); the player may still refuse. The legacy tier-up group
+// (no src, the old storyteller) keeps its roll and its Refuse default, draw for draw. events2's 'join' answer spawns them.
+export const WAVE_DEFAULT = 0;   // the choice index taken when the letter expires: 0 Accept
+/** The terms of a planner wave entry ({ n, deflt, wave }), or null for any other migrants entry. Pure. */
+export function waveTerms(e) {
+  if (!e || !Array.isArray(e.src) || !Number.isInteger(e.n) || e.n <= 0) return null;
+  return { n: e.n, deflt: WAVE_DEFAULT, wave: (e.wave | 0) || null };
+}
+const cardOfCol = (c) => ({ id: c.id, name: c.name, anc: c.anc, age: c.age, traits: c.traits.slice(), bs: c.bs });
+/** The wave's people (events2 newcomers, the same kin rule and draws per head). */
+function waveNewcomers(s, n) {
+  const out = [], K = nearNamedPeoples(s), kin = K.near.length ? K.near : K.far;
+  for (let k = 0; k < n; k++) {
+    const h = K.pct ? hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0 : 0;
+    out.push(generateColonist(s, K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {}));
+  }
+  return out.map((c) => ({ card: cardOfCol(c), plain: toPlain('col', c), hurt: false }));
+}
+/** The arrival of a planner wave: its n people ask to join; the letter's default is Accept. */
+export function waveArrive(s, e) {
+  const w = waveTerms(e);
+  if (!w) return null;
+  const p = waveNewcomers(s, Math.min(w.n, Math.max(1, popCapOf(s) - headCount(s))));
+  const inc = incidentDef('migrants');
+  sendLetter(s, 'choice', { inc: 'migrants', text: textOf(inc ? inc.letter : '', { n: p.length }), choices: ['Accept', 'Refuse'], deflt: w.deflt, data: { k: 'join', people: p, wave: w.wave } });
+  return null;
+}
+/** Wrap the 'migrants' incident logic (idempotent; installThreat calls it after events2 registers the base). */
+export function installMigrantWaves() {
+  const base = logicOf('migrants');
+  if (!base || base.wave) return;
+  registerIncidentLogic('migrants', Object.freeze({ ...base, wave: true, start(s, e) { return waveTerms(e) ? waveArrive(s, e) : base.start(s, e); } }));
+}
+
+// ---- v0.9.3 MIG: why no one comes (the On the roads line; pure) --------------------------------------------------------
+/**
+ * What the hold can expect of migrants now, for the player: { key, vars, crisis } or null (arrivals rules off).
+ * key: 'onRoad' (a wave is seen on the road), 'expected' (a wave set out, not yet seen), 'founders' (the fixed waves are
+ * still due), 'full' (the population cap), 'noFriends' (no liege or friendly civ within reach), 'unknown' (no
+ * neighbour has word of the hold), 'word' (word of the hold is below the wave rule: vars need, fame, wealth, fameNow),
+ * 'season' (the rule is met; waves leave in Thaw and Highsun). crisis: food (or, with no housing bands, beds) is short,
+ * so a wave would come at half size. Mirrors planMigrants; reads only (no draw, no write).
+ */
+export function migrantOutlook(s) {
+  if (!s || !s.st || !knowLive(s) || !incidentDef('migrants')) return null;
+  const M = SOURCE.migrants, crisis = inCrisis(s);
+  const q = (s.st.queue || []).filter((e) => e.inc === 'migrants' && waveTerms(e));
+  const seen = q.find((e) => e.stage !== 'queued');
+  if (seen) return { key: 'onRoad', vars: { n: seen.n }, crisis };
+  if (q.length) return { key: 'expected', vars: { n: q[0].n }, crisis };
+  if (headCount(s) >= popCapOf(s)) return { key: 'full', vars: { cap: popCapOf(s) }, crisis };
+  const R = realmRecord(s), wave = (s.st.waves | 0) + 1, season = seasonIndex(s.tick);
+  let keys;
+  if (R && s.realm) {
+    const sites = realmSites(s, R), tf = travelField(R, s.realm.rx, s.realm.ry, M.reach);
+    const f = friendlySites(s, R, tf, M.reach, sites);
+    if (!f.rows.length) return { key: 'noFriends', vars: { days: M.reach }, crisis };
+    keys = f.rows.map((r) => String(r.civ));
+  } else keys = knowers(s);
+  if (wave <= M.fixedWaves && season < M.fixedSeasons) return { key: 'founders', vars: {}, crisis };
+  const rep = bestReport(s, keys);
+  if (!rep) return { key: 'unknown', vars: {}, crisis };
+  const need = thrOf(s, M.wealthPer * wave), fame = thrOf(s, M.fame);
+  const w = rep[REPORT.wealth] | 0, f = rep[REPORT.fame] | 0;
+  if (!(w >= need || f >= fame)) return { key: 'word', vars: { need, fame, wealth: w, fameNow: f }, crisis };
+  return { key: 'season', vars: {}, crisis };
+}
 
 // ---- refugees ------------------------------------------------------------------------------------------------------
 /** Sites razed or taken this season within reach, not by a civ at war with the hold or its liege: [{ ev, site, days }]. */

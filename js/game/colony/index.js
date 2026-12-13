@@ -40,6 +40,9 @@ import './migrate-tav.js';   // registers the 'tav' sub-record migration (old ta
 import { performSystem } from '../people/perform.js';
 import { worksSeason } from './works.js';
 import { TICKS_PER_DAY, DAYS_PER_SEASON, dayOf } from '../core/time.js';
+// ---- v0.9 SEA (seasons you can see and feel) ----
+import { installSeasons2 } from '../world/seasons2.js';
+import { installGuests2 } from './guests.js';   // ---- v0.9 VIS (visitors with stories) ----
 
 /** Works lose fame once a season (no-op with no tavern record). */
 const worksSeasonSystem = (s) => { if (s.colony && s.colony.tav && s.tick % TICKS_PER_DAY === 0 && dayOf(s.tick) % DAYS_PER_SEASON === 0) worksSeason(s); };
@@ -77,6 +80,7 @@ export function installColony({ tiers = false, research = false, charters = fals
   if (ledger) { installLedger(); reg('colony', 'ledger', ledgerSystem, 140); }
   if (deeds) reg('colony', 'deeds', deedsSystem, 150);
   if (chronicle) installChronicle();
+  installSeasons2();   // ---- v0.9 SEA: the hourly snowpack, flood and heat step (quiet while SEASONS2 is off) ----
   if (commands) { installResearchCommands(); installTradeCommands(); installCaravanCommands(); }
   installExpeditions();   // C6.5: inert without s.colony.exped
   if (!hasApplier('declareFree')) registerApplier('declareFree', (s) => { const r = declareFree(s); return r.ok ? r : { ok: false, reason: r.why }; });   // C6.4
@@ -88,6 +92,7 @@ export function installColony({ tiers = false, research = false, charters = fals
     installVisitors(); reg('colony', 'visitors', visitorsSystem, 136);
     installJustice();                                  // 'justice' at 137
     installTavern(); reg('colony', 'perform', performSystem, 139); reg('colony', 'works', worksSeasonSystem, 149); // 'tavern' at 138
+    installGuests2();   // ---- v0.9 VIS: GUESTS2 hooks into visitors.js and perform.js (inert while the flag is off) ----
     installRenown(); reg('colony', 'renown', renownSystem, 145);
     installLegends(); onTap(legendTap); reg('colony', 'legends', legendSystem, 146);
     installDiscovery(); installWinch(); installAddons();

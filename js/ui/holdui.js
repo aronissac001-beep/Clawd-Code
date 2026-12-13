@@ -48,6 +48,7 @@ import { factionsBlock } from './worldui.js';
 import { STAGE } from './stage.js';
 import { creedRec, creedsView } from '../game/people/creed.js';
 import { arrivalsUi, threatsPane } from './threatsheet.js';
+import { guestsSection } from './guestsui.js';   // v0.9 VIS (visitors with stories)
 import { TAV_KEY, tavUi, tavernPane } from './tavernui.js';
 import { COUNCIL_KEY, polUi, councilPane } from './councilui.js';
 import { researchPane } from './researchui.js';
@@ -285,6 +286,7 @@ function hallsTab(el, ctx) {
   if (!hv.length) { el.append(h('p.ec-note', { text: t('hold.halls.none') })); return; }
   el.append(banner('merchant', t('holdui.hallsAndVisitors')));
   for (const x of hv) el.append(h('div.ec-thought.' + (x.count ? 'good' : 'bad'), null, h('span.ec-thought-n', { text: x.name }), h('span.ec-thought-w', { text: x.visitors.length ? x.visitors.map((v) => `${v.name} (${v.kind.toLowerCase()})`).join(', ') : x.count ? t('holdui.noVisitorsNow') : t('holdui.noneYet') }), h('b', { text: String(x.count) })));
+  guestsSection(el, ctx);   // v0.9 VIS: the Guests list (GUESTS2 only)
 }
 
 // ---- Research: by era, in js/ui/researchui.js (C4.6) -----------------------------------------------------------

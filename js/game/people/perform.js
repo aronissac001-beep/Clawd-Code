@@ -40,6 +40,7 @@ import { level, awardXp } from './skills.js';
 import { addThought } from './mood.js';
 import { isDrunk } from './drink.js';
 import { workById, worksOf, onPerformed, composeWork } from '../colony/works.js';
+import { fromPlain } from '../core/schema.js';   // v0.9 VIS: a guest performer's colonist row
 
 const P = TAV.perform;
 /** Bands (F's choice; whole quality points). */
@@ -203,7 +204,12 @@ export function performSystem(s) {
   const tav = s.colony && s.colony.tav;
   if (!tav || !tav.locs || !tav.locs.length) return null;
   const hour = hourOf(s.tick), out = [];
-  for (const loc of tav.locs) if (openNow(loc, hour)) { const r = performHour(s, loc); if (r) out.push(r); }
+  for (const loc of tav.locs) if (openNow(loc, hour)) {
+    const sc = sceneOf(s, loc);
+    let r = performScene(s, loc, sc);
+    if (!r && guestStage) r = guestStage(s, loc, sc);                    // v0.9 VIS: a guest performs when no colonist does
+    if (r) out.push(r);
+  }
   return out;
 }
 
@@ -255,3 +261,31 @@ registerToil('compose', (s, col, job, toil) => {
   return NEXT;
 });
 export { workById };
+
+// ---- v0.9 VIS (visitors with stories): guest performers (GUESTS2; colony/guests.js binds the stage) ----------------
+let guestStage = null;
+/** colony/guests.js binds fn(s, loc, scene) -> result | null: the hour's guest performance when no colonist performs. */
+export function bindGuestStage(fn) { guestStage = typeof fn === 'function' ? fn : null; }
+/**
+ * A guest gives the room a performance of `form` (pure but for thoughts and the perform hook). The audience is every
+ * colonist in the room and the other guests; quality is perfQuality from the guest's skill, the room's best instrument
+ * for the form, and the room's tier. Colonists take the form's thought (or "A wretched performance"), and at q >=
+ * movingAt also "A guest's art moved me". Returns { loc, by: guest id, guest: true, form, work: null, q, listeners,
+ * guests } or null (too few listeners).
+ */
+export function performByGuest(s, loc, scene, v, form, movingAt = 101) {
+  if (!scene || !v || !v.plain || !FORM[form]) return null;
+  const others = scene.guests.filter((g) => g !== v), cols = scene.present;
+  const listeners = cols.length + others.length;
+  if (listeners < P.minListeners) return null;
+  let col;
+  try { col = fromPlain('col', v.plain); } catch (_) { return null; }
+  const day = dayOf(s.tick), hour = hourOf(s.tick), inst = instFor(scene, form, null);
+  const q = perfQuality({ skill: perfSkill(col, form), instQ: inst ? instScore(inst.q) : 0, workQ: 0, roomTier: scene.tier, drunk: false, noInst: form === 'song' && !inst },
+    hash32(seedOf(s), 'gst2', 'q', loc.id, v.id, day, hour));
+  const band = q < PERF.wretchedBelow ? 'tav_wretched' : FORM[form].thought;
+  for (const c of cols) { addThought(s, c, band); if (q >= movingAt) addThought(s, c, 'gst2_moved'); }
+  const res = { loc: loc.id, by: v.id, guest: true, musician: null, form, work: null, q, listeners, guests: others.length, inst: inst ? inst.k : null };
+  if (performHook) performHook(s, loc, res);
+  return res;
+}

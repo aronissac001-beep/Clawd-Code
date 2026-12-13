@@ -30,6 +30,7 @@ import { standingOf, goodwill, GOODWILL_IDS } from '../game/colony/factions.js';
 import { fullName } from '../game/threat/nemesis.js';
 import { annalsView, holdRealm, pushEntry } from './annals.js';
 import { createWorldMap } from './worldmap.js';
+import { worldWeather } from './seasons2ui.js';   // v0.9 SEA
 import { cityMarks } from '../engine/render/atlas.js';
 import { WORLD_TEXT as WT, civText, civName, SITE_WORDS } from '../data/text/realm.js';
 import { REALM_BIOMES } from '../data/realm/biomes.js';
@@ -142,6 +143,7 @@ function mapTab(el, ctx, showSite) {
   let cityRec = null;
   try { cityRec = ctx.cityRecord || (ctx.liveCity ? ctx.liveCity() : null); } catch (_) { cityRec = null; }
   liveMap.setCity(cityMarks(cityRec || null, { hosts: hosts.pins }));
+  try { liveMap.setWeather(worldWeather(s, realm)); } catch (_) { /* v0.9 SEA: no weather layer */ }
   if (V) liveMap.setMarks({
     pins: [{ ...home, kind: 'home' }, ...V.rows.map((r) => ({ rx: r.x, ry: r.y, kind: r.role === 'liege' ? 'liege' : 'near' }))],
     routes: [...V.routes.map((r) => r.path), ...hosts.routes],
