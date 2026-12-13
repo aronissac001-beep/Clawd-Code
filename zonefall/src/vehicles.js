@@ -442,7 +442,10 @@ export class Vehicles {
     const d = P && P.vehicle;
     if (d) {
       this.sndT -= dt;
-      if (d.kind === 'buggy' && this.sndT <= 0) { this.sndT = 0.11; const k = Math.min(1, Math.abs(d.speed) / 18); Sfx.noise(0.14, 90 + k * 220, 2, 0.05 + k * 0.05, 'lowpass'); }
+      if (d.kind === 'buggy' && this.sndT <= 0 && d.fuel > 0) { // a rough four: the note climbs with speed and revs when you floor it
+        const k = Math.min(1, Math.max(Math.abs(d.speed) / 18, (d.thrIn || 0) * 0.35)); this.sndT = lerp(0.11, 0.055, k);
+        Sfx.noise(0.13, 90 + k * 240, 2, 0.045 + k * 0.05, 'lowpass'); Sfx.tone(38 + k * 80, 0.1, 0.016 + k * 0.022, 'sawtooth', 0, 1.05);
+      }
       if (d.kind === 'moto' && this.sndT <= 0 && d.rpm > 0.05) { // a thumping flat twin
         const k = d.rpm; this.sndT = lerp(0.1, 0.042, k);
         Sfx.noise(0.09, 110 + k * 300, 2.4, 0.035 + k * 0.05, 'bandpass'); Sfx.tone(34 + k * 72, 0.08, 0.02 + k * 0.03, 'sawtooth', 0, 1.06);
@@ -472,6 +475,7 @@ export class Vehicles {
     const P = v.driver; let thr = 0, st = 0;
     if (P && !G.uiBlock) { const mv = Input().moveVec(); thr = mv.y; st = mv.x; }
     if (v.fuel <= 0 && thr !== 0) { thr = 0; if (!v.dryT || G.t > v.dryT) { v.dryT = G.t + 4; G.ui.toast('Out of fuel — carry low-grade fuel and get back in', 'bad'); } }
+    v.thrIn = Math.abs(thr); // the engine note revs with the pedal
     const W = G.W, h0 = this.carGround(v.x, v.z, v.y), b = W.biomeAt(v.x, v.z);
     const road = W.isRoad(v.x, v.z) || W.isFlat(v.x, v.z) || h0 > W.height(v.x, v.z) + 0.15; // roads, pads, bridges, decks
     const vmax = h0 < -0.25 ? 4 : road ? 21 : b === 1 ? 10 : b === 5 ? 9 : 14;
@@ -490,7 +494,7 @@ export class Vehicles {
     else {
       const p = { x: v.x, z: v.z }; const bumped = G.phys.move(p, dx, dz, v.K.r, c => SOLID(c) && (c.top === undefined || (c.y0 ?? -99) < v.y + 1.4));
       const want = Math.hypot(dx, dz), got = Math.hypot(p.x - v.x, p.z - v.z);
-      if (bumped && got < want * 0.6) { const hit = Math.abs(v.speed); if (hit > 5) this.damage(v, hit * 3.2, 'crash'); if (hit > 2) Sfx.noise(0.25, 260, 1, Math.min(0.5, hit / 30), 'lowpass'); v.speed *= -0.25; }
+      if (bumped && got < want * 0.6) { const hit = Math.abs(v.speed); if (hit > 5) this.damage(v, hit * 3.2, 'crash'); if (hit > 2) { Sfx.noise(0.25, 260, 1, Math.min(0.5, hit / 30), 'lowpass'); this.bump(v, hit, true); } v.speed *= -0.25; }
       v.x = p.x; v.z = p.z;
     }
     this.place(v);
@@ -555,13 +559,13 @@ export class Vehicles {
       const deck = Build.floorY(nx, nz, v.y + HELI_TOP - 0.9);
       if (deck > v.y + 0.5 && deck > G.W.height(nx, nz) + 0.3 && deck > WATER_Y + 0.3) blocked = { deck };
     }
-    if (blocked) { const sp = Math.hypot(v.vx, v.vz); if (sp > 6) this.damage(v, sp * 4, 'crash'); if (sp > 2) Sfx.noise(0.3, 300, 1, Math.min(0.5, sp / 30), 'lowpass'); v.vx *= -0.3; v.vz *= -0.3; }
+    if (blocked) { const sp = Math.hypot(v.vx, v.vz); if (sp > 6) this.damage(v, sp * 4, 'crash'); if (sp > 2) { Sfx.noise(0.3, 300, 1, Math.min(0.5, sp / 30), 'lowpass'); this.bump(v, sp, true); } v.vx *= -0.3; v.vz *= -0.3; }
     else { v.x = clamp(nx, 5, G.W.size - 5); v.z = clamp(nz, 5, G.W.size - 5); }
     // a deck or roof overhead stops the climb (the rotor would hit it)
     if (v.vy > 0) { const lid = Build.floorY(v.x, v.z, v.y + v.vy * dt + HELI_TOP - 0.9); if (lid > v.y + HELI_TOP - 0.02 && lid > G.W.height(v.x, v.z) + 0.3) { if (v.vy > 3) { this.damage(v, v.vy * 3, 'crash'); Sfx.noise(0.3, 300, 1, 0.3, 'lowpass'); } v.vy = -0.4; } }
     v.y = Math.min(150, v.y + v.vy * dt);
     const g2 = under(v.x, v.z);
-    if (v.y < g2) { if (v.vy < -6.5) { this.damage(v, (-v.vy - 5) * 14, 'crash'); Sfx.noise(0.35, 240, 1, Math.min(0.6, -v.vy / 20), 'lowpass'); } v.y = g2; v.vy = Math.max(0, v.vy); }
+    if (v.y < g2) { if (v.vy < -6.5) { this.damage(v, (-v.vy - 5) * 14, 'crash'); Sfx.noise(0.35, 240, 1, Math.min(0.6, -v.vy / 20), 'lowpass'); } else if (v.vy < -2.5) this.bump(v, -v.vy * 0.8, false); /* a firm touchdown */ v.y = g2; v.vy = Math.max(0, v.vy); }
     if (v.y <= g2 + 0.02) { v.pitch *= 0.85; v.roll *= 0.85; }
     // rotor wash kicks up dust (or spray over water) when you're low
     if (v.rpm > 0.6 && v.y - g2 < 7 && G.fx && (v.washT = (v.washT || 0) - dt) <= 0) {
@@ -679,7 +683,7 @@ export class Vehicles {
         if ((bumped || blocked) && got < want * 0.6) {
           const hit = Math.abs(v.speed);
           if (hit > (K.horse ? 6 : 5)) this.damage(v, (hit - (K.horse ? 4 : 2)) * (K.horse ? 4 : 3.2), 'crash');
-          if (hit > 2) { const vol = P === G.player ? 1 : Sfx.vol(v.x, v.z, 50); Sfx.noise(0.25, K.horse ? 160 : 260, 1, Math.min(0.5, hit / 30) * vol, 'lowpass'); if (K.horse && hit > 4) this.voice(v, 'whinny'); }
+          if (hit > 2) { const vol = P === G.player ? 1 : Sfx.vol(v.x, v.z, 50); Sfx.noise(0.25, K.horse ? 160 : 260, 1, Math.min(0.5, hit / 30) * vol, 'lowpass'); if (K.horse && hit > 4) this.voice(v, 'whinny'); this.bump(v, hit, !K.horse); }
           v.speed *= K.horse ? 0.25 : -0.25;
         }
         v.x = clamp(p.x, 4, G.W.size - 4); v.z = clamp(p.z, 4, G.W.size - 4);
@@ -895,7 +899,7 @@ export class Vehicles {
     }
     const k = Math.exp(-dt * (deeper ? 0.7 : 3.2) * v.ground); v.vx *= k; v.vz *= k; // dragging through the shallows (pushing off is easier)
     if (impact > 1.5) {
-      Sfx.noise(0.25, 300, 1, Math.min(0.5, impact / 25), 'lowpass');
+      Sfx.noise(0.25, 300, 1, Math.min(0.5, impact / 25), 'lowpass'); this.bump(v, impact, false);
       if (impact > 5.5) this.damage(v, (impact - 4) * 5, 'crash');
       if (hitN && hitN.boat && impact > 5.5) this.damage(hitN.boat, (impact - 4) * 4, 'crash');
     }
@@ -1039,6 +1043,12 @@ export class Vehicles {
       const ang = Math.atan2(a.z - v.z, a.x - v.x); a.x += Math.cos(ang) * 1.6; a.z += Math.sin(ang) * 1.6; if (a.st) a.st.flinch = 1;
       if (v.kind === 'buggy') v.speed *= 0.82; if (v.mount) v.speed *= v.K.horse ? 0.7 : 0.8; if (v.boat) { v.vx *= 0.85; v.vz *= 0.85; } Sfx.hit(a.x, a.z);
     }
+  }
+  /** a knock that doesn't wreck anything: the driver feels it (a little camera shake), and a car or bike clanks */
+  bump(v, hit, metal) {
+    if (v.driver !== G.player) return;
+    if (G.rend) G.rend.shake = Math.max(G.rend.shake || 0, Math.min(0.55, hit / 22));
+    if (metal && hit > 3.5) Sfx.clang(v.x, v.z);
   }
   damage(v, n, why) {
     if (v.dead || !(n > 0)) return;
