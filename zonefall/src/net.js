@@ -24,7 +24,7 @@ import { Live } from './world/live.js';
 import { Inv, PlayerInv } from './inventory.js';
 import { Cargo } from './cargo.js';
 G.netWorld = NW;
-const NO_RELAY = new Set(['wset', 'ahit', 'copen', 'cbreak', 'boom', 'asig', 'hack', 'venter', 'vdmg', 'gsave', 'rcop', 'bkop', 'nkreq']); // guest -> host requests (the host re-broadcasts the results itself)
+const NO_RELAY = new Set(['dopen', 'dclose', 'wset', 'ahit', 'copen', 'cbreak', 'boom', 'asig', 'hack', 'venter', 'vdmg', 'gsave', 'rcop', 'bkop', 'nkreq']); // guest -> host requests (the host re-broadcasts the results itself)
 import { clamp, lerp, rand } from './util.js';
 
 const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -126,7 +126,7 @@ export const Net = {
     c.on('close', () => this.dropGuest(c)); c.on('error', () => this.dropGuest(c));
   },
   dropGuest(c) {
-    if (!this.conns.has(c.zfId)) return; this.conns.delete(c.zfId); NW.sent.delete(c.zfId);
+    if (!this.conns.has(c.zfId)) return; this.conns.delete(c.zfId); NW.sent.delete(c.zfId); NW.dropLocks(c.zfId);
     const pl = this.players.get(c.zfId); this.removePlayer(c.zfId);
     this.broadcast({ t: 'leave', id: c.zfId }); if (pl) G.ui.toast(pl.name + ' left', 'bad');
     this.changed();
@@ -287,6 +287,8 @@ export const Net = {
       case 'ast': if (this.role === 'guest' && Array.isArray(m.a)) NW.mirrorStates(m.a); break;
       case 'ahold': if (this.role === 'guest') NW.mirrorHeld(m); break; // an NPC / survivor changed what it holds (or its gun's attachments)
       case 'nshot': if (this.role === 'guest') NW.mirrorShot(m); break;
+      case 'dopen': if (this.role === 'host' && fromGuest) NW.hostLock(m, m.id); else if (this.role === 'guest' && !fromGuest) NW.lockReply(m); break;
+      case 'dclose': if (this.role === 'host' && fromGuest) NW.hostLock(m, m.id); break;
       case 'copen': if (this.role === 'host') { const c = G.containers.find(q => q.id === m.cid); if (c && !c.gone) { Live.lootOf(c); if (!c.openedAt) c.openedAt = G.t; } NW.diffT = 0; } break;
       case 'gthrow': if (G.throwGhost) G.throwGhost(m); break; // someone else's grenade: see it fly, hear it bounce, NPCs dodge it (throwing.js)
       case 'rcop': if (this.role === 'host' && G.recycler) G.recycler.hostOp(m, m.id); break; // a guest put things in / took things out of a recycler

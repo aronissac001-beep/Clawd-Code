@@ -207,6 +207,7 @@ export const UI = {
     if (Input.wheel && !G.buildMode && !G.uiBlock) { const p2 = G.player; for (let k = 0; k < 6; k++) { const n = (p2.sel + (Input.wheel > 0 ? 1 : 5) * (k + 1)) % 6; if (p2.inv.belt.slots[n]) { this.selectSlot(n); break; } } }
     if (this.sheetOpen && this.sheetRefresh) { this.srT = (this.srT || 0) - dt; if (this.srT <= 0) { this.srT = 0.5; this.sheetRefresh(); } }
     if (this.sheetOpen && this.rcOpen) this.rcBarTick();
+    if (G.netWorld) G.netWorld.lockTick(); // co-op: hand a box back once its window closes
   },
   updateHud() {
     const p = G.player; if (!p) return;
@@ -902,7 +903,8 @@ export const UI = {
     if (search > 0.05) { this.searchBar(search, go); } else go();
   },
   searchBar(t, done) { const p = $('#prog'); p.classList.remove('hidden'); p.querySelector('i').style.width = '0'; const t0 = performance.now(); const tick = () => { const k = (performance.now() - t0) / 1000 / t; p.querySelector('i').style.width = Math.min(100, k * 100) + '%'; if (k >= 1) { p.classList.add('hidden'); done(); } else requestAnimationFrame(tick); }; tick(); },
-  openStorage(d, title) {
+  openStorage(d, title) { G.netWorld.useDeploy(d, () => this._openStorage(d, title)); },
+  _openStorage(d, title) {
     const extra = d.type === 'tc' ? (right) => {
       // upkeep: what the base costs per day, how long the stock lasts, and whether it is decaying
       const u = Build.upkeep(d); const box = el('div', 'upkeep'); const res = Object.keys(u.perDay);
@@ -920,7 +922,8 @@ export const UI = {
     } : null;
     this.openInventory({ inv: d.inv, title, extra });
   },
-  openOven(d) {
+  openOven(d) { G.netWorld.useDeploy(d, () => this._openOven(d)); },
+  _openOven(d) {
     const O = OVENS[DEPLOY[d.type].oven];
     this.openInventory({
       inv: d.inv, noDeposit: true, title: DEPLOY[d.type].name + (d.state.lit ? ' (burning)' : ''), extra: right => {

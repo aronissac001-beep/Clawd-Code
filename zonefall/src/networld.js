@@ -68,7 +68,7 @@ export const NW = {
   deployKey,
   get host() { return G.net && G.net.role === 'host'; },
   get guest() { return G.net && G.net.role === 'guest'; },
-  reset() { this.known = null; this.vknown = new Map(); this.sent.clear(); this.hk.clear(); for (const a of this.mirrors.values()) removeActor(a); this.mirrors.clear(); this.pendingOpen.clear(); this.dropCrate = null; },
+  reset() { this.locks.clear(); this.myLock = null; this.pendingUse = null; this.known = null; this.vknown = new Map(); this.sent.clear(); this.hk.clear(); for (const a of this.mirrors.values()) removeActor(a); this.mirrors.clear(); this.pendingOpen.clear(); this.dropCrate = null; },
   // ---------------------------------------------------------------- world state
   collect() {
     const s = { p: new Map(), d: new Map(), c: new Map(), r: new Map(), o: new Map(), u: new Map(), n: new Set(), v: new Set() };
@@ -354,6 +354,54 @@ export const NW = {
     setTimeout(() => { if (this.pendingOpen.get(k) === cb) { this.pendingOpen.delete(k); G.ui.toast('The host didn\'t answer — try again', 'bad'); } }, 6000);
   },
   newDropId() { return 'g' + (G.net ? G.net.me : 0) + '-' + (++this.gid); },
+  // ---------------------------------------------------------------- one player at a time in a box / furnace / cupboard
+  // (the world diff is last-writer-wins: two people taking from the same box at once each got everything in it)
+  locks: new Map(),       // host: deploy key -> who has it open (0 = the host)
+  myLock: null,           // both: { k, inv } the box I have open
+  pendingUse: null,       // guest: { k, go } waiting for the host's answer
+  /** send my world changes now (before a lock changes hands, so whoever opens it next sees what I left) */
+  flush() {
+    if (!G.net || !G.net.role) return;
+    const cur = this.collect(); const d = this.diff(this.known, cur);
+    if (d) { if (this.host) G.net.broadcast(Object.assign({ t: 'wd' }, d)); else G.net.send(Object.assign({ t: 'wset' }, d)); }
+    this.known = cur;
+  },
+  /** open a deployable's inventory through the lock: go() runs once it is ours */
+  useDeploy(d, go) {
+    if (!G.net || !G.net.role) return go();
+    const k = deployKey(d);
+    if (this.host) {
+      const who = this.locks.get(k); if (who !== undefined && who !== 0) { G.ui.toast('Someone else is using that', 'bad'); return; }
+      this.locks.set(k, 0); this.myLock = { k, inv: d.inv }; return go();
+    }
+    this.pendingUse = { k, go, inv: d.inv }; G.net.send({ t: 'dopen', k });
+    setTimeout(() => { if (this.pendingUse && this.pendingUse.k === k) { this.pendingUse = null; G.ui.toast('The host didn\'t answer — try again', 'bad'); } }, 5000);
+  },
+  /** host: a guest asks for a box (or lets it go) */
+  hostLock(m, id) {
+    const k = String(m.k || ''); if (!k) return;
+    if (m.t === 'dclose') { if (this.locks.get(k) === id) this.locks.delete(k); return; }
+    const who = this.locks.get(k), ok = who === undefined || who === id;
+    if (ok) { this.locks.set(k, id); this.flush(); } // my latest changes first, then the answer (same ordered channel)
+    G.net.sendTo(id, { t: 'dopen', k, ok: ok ? 1 : 0 });
+  },
+  /** guest: the host's answer */
+  lockReply(m) {
+    const P = this.pendingUse; if (!P || P.k !== m.k) { if (m.ok) G.net.send({ t: 'dclose', k: m.k }); return; }
+    this.pendingUse = null;
+    if (!m.ok) { G.ui.toast('Someone else is using that', 'bad'); return; }
+    this.myLock = { k: P.k, inv: P.inv }; P.go();
+  },
+  dropLocks(id) { for (const [k, who] of [...this.locks]) if (who === id) this.locks.delete(k); },
+  /** every frame: let go of the box once its window is closed */
+  lockTick() {
+    const L = this.myLock; if (!L) return;
+    const ui = G.ui; if (ui && ui.sheetOpen && ui.curSide && ui.curSide.inv === L.inv && G.player && !G.player.dead) return;
+    this.myLock = null;
+    if (!G.net || !G.net.role) return;
+    if (this.host) { if (this.locks.get(L.k) === 0) this.locks.delete(L.k); }
+    else { this.flush(); G.net.send({ t: 'dclose', k: L.k }); }
+  },
 };
 /** a short key for what an actor holds (to notice a change) */
 function heldKey(h) { return (h.held || '') + '|' + (h.att ? ATT_SLOTS.map(s => h.att[s] || '').join(',') : ''); }
