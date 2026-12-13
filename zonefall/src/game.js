@@ -520,7 +520,12 @@ export const Game = {
           if (d.type === 'floodlight') { // the light lands where the beam does: a strong pool out in front, and a little at the lamp
             const c = Math.cos(d.ry || 0), sn = Math.sin(d.ry || 0);
             src.push({ x: d.x + c * 4.2, y: d.y + 2.6, z: d.z + sn * 4.2, color: col, intensity: 9 * fl * nk, range: 17, decay: 1.1 });
-          } else if (D.elec) src.push({ x: d.x, y: d.y + (D.lightY ?? 1.2), z: d.z, color: col, intensity: (D.lightK || 2.2) * 2.0 * fl * nk, range: L * 1.05, decay: 1.25 }); // ceiling lights: a bright pool under them, falling off toward the walls
+          } else if (D.elec) { // ceiling lights: a bright pool under them, falling off toward the walls
+            // upstairs, stop short of the floor below (point lights shine through floors): the glow belongs to the floor under the lamp
+            if (!(d._gapT > G.t)) { d._gapT = G.t + 3; const raised = d.y - Build.floorY(d.x, d.z); d._gap = raised > 1 ? Math.min(raised, 2.8) : 99; }
+            const ly = D.lightY ?? 1.2;
+            src.push({ x: d.x, y: d.y + ly, z: d.z, color: col, intensity: (D.lightK || 2.2) * (d._gap < 99 ? 2.3 : 2.0) * fl * nk, range: Math.min(L * 1.05, ly + d._gap - 0.3), decay: 1.25 });
+          }
           else src.push({ x: d.x, y: d.y + (D.lightY ?? 1.2), z: d.z, color: col, intensity: (D.lightK || 2.2) * fl * nk, range: L * 1.2 });
         }
       } else for (const d of Build.deploys) { if (DEPLOY[d.type].oven && d.state.lit) src.push({ x: d.x, y: d.y + 0.8, z: d.z, color: '#ffa050', intensity: 1.2, range: 5 }); }
