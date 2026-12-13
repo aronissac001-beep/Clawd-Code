@@ -58,6 +58,7 @@ button.gold { background: linear-gradient(180deg, #ffe08f, #f6bd4c 55%, #dc9b2c)
   box-shadow: 0 1px 0 rgba(255, 255, 255, .55) inset, 0 6px 20px rgba(246, 189, 76, .25); }
 button.danger { color: #ffd0d7; border-color: rgba(255, 107, 129, .45); background: linear-gradient(180deg, #47172b, #33101f); }
 button.ghost { background: transparent; border-color: transparent; box-shadow: none; }
+button.dangertext { color: #ff9aa9; }
 button.on { border-color: var(--acc); background: linear-gradient(180deg, rgba(98, 212, 255, .24), rgba(98, 212, 255, .1)); color: #f0fbff; box-shadow: 0 0 16px rgba(98, 212, 255, .18); }
 button:disabled { opacity: .42; transform: none; filter: none; box-shadow: none; }
 button.icon { padding: 0; width: 44px; }
@@ -264,7 +265,7 @@ svg.flip { transform: scaleX(-1); opacity: .5; }
 .hero .row { gap: 4px; margin-top: 6px; }
 .toast .go { pointer-events: auto; margin: -6px -8px -6px 8px; width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 10px; color: var(--acc-2); background: rgba(98, 212, 255, .1); border-color: rgba(98, 212, 255, .3); box-shadow: none; }
 .toast .go svg.i { width: 18px; height: 18px; }
-#vbanner { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--sat) + 106px); z-index: 3; max-width: calc(100% - 120px); border-radius: 22px; padding: 0 14px; font-size: 13px; font-weight: 680;
+#vbanner { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--sat) + 106px); z-index: 3; max-width: calc(100% - 120px); border-radius: 22px; padding: 0 14px; font-size: 13px; font-weight: 600;
   background: linear-gradient(180deg, rgba(96, 42, 20, .96), rgba(60, 22, 14, .96)); border-color: #e08a4a; color: #ffe1c2; box-shadow: var(--e2), 0 0 18px rgba(224, 138, 74, .3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; animation: breathe 2.6s ease-in-out infinite; }
 @keyframes breathe { 50% { box-shadow: var(--e2), 0 0 26px rgba(224, 138, 74, .55); } }
 #vbanner.conv { background: linear-gradient(180deg, rgba(24, 66, 98, .96), rgba(14, 38, 64, .96)); border-color: var(--acc); color: #dcf6ff; animation: none; }
@@ -299,6 +300,8 @@ svg.flip { transform: scaleX(-1); opacity: .5; }
 .res .v.bump.up { --bc: var(--good); } .res .v.bump.down { --bc: var(--bad); }
 @keyframes bump { 30% { transform: scale(1.18); color: var(--bc); text-shadow: 0 0 8px var(--bc); } }
 .res .v { display: inline-block; }
+#vbanner b { font-weight: 760; }
+#vbanner .who { font-weight: 700; }
 #vbanner svg.i { display: inline-block; vertical-align: -3px; width: 15px; height: 15px; margin-right: 6px; }
 .tally { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 10px 0 4px; background: rgba(255, 255, 255, .08); box-shadow: 0 1px 2px rgba(0, 0, 0, .4) inset; }
 .tally i { display: block; height: 100%; transition: width .4s var(--ease); }
@@ -1678,6 +1681,9 @@ function scaleCost(G, e, cost, kind) {
   return out;
 }
 function canAfford(e, cost) { for (const r in cost) if ((e.res[r] || 0) < cost[r]) return false; return true; }
+// names the first missing resource and how much more is needed: "Need 45 more minerals"
+function lackText(e, cost) { for (const r in cost) { const miss = cost[r] - (e.res[r] || 0); if (miss > 0) return `Need ${Math.ceil(miss)} more ${RES_INFO[r].name.toLowerCase()}`; } return 'Not enough resources'; }
+SW.lackText = lackText;
 function pay(e, cost, f) { for (const r in cost) e.res[r] -= cost[r] * (f || 1); dirty(e); }
 SW.canAfford = canAfford; SW.scaleCost = scaleCost;
 function buildDays(G, e, d) { return Math.max(10, Math.round(d / (1 + mv(empMods(G, e), 'buildSpeed%') / 100))); }
@@ -1695,15 +1701,15 @@ function canQueue(G, e, p, kind, key) {
     const caps = distCaps(p), have = (c.dist[key] || 0) + c.queue.filter(q => q.k === 'd' && q.key === key).length;
     if (distTotal(c) >= p.size) return 'No district space left';
     if (have >= caps[key]) return 'No room for more ' + DISTRICTS[key].name.toLowerCase() + ' districts';
-    if (!canAfford(e, scaleCost(G, e, DISTRICTS[key].cost))) return 'Not enough resources';
+    if (!canAfford(e, scaleCost(G, e, DISTRICTS[key].cost))) return lackText(e, scaleCost(G, e, DISTRICTS[key].cost));
   } else if (kind === 'b') {
     if (!bldAvailable(G, e, p, key)) return 'Not available';
     if (bldUsed(c) >= bldSlots(p)) return 'No free building slot (grows with pops)';
-    if (!canAfford(e, scaleCost(G, e, BUILDINGS[key].cost))) return 'Not enough resources';
+    if (!canAfford(e, scaleCost(G, e, BUILDINGS[key].cost))) return lackText(e, scaleCost(G, e, BUILDINGS[key].cost));
   } else if (kind === 'a') {
     const A = ARMIES[key]; if (!A || (A.tech && !e.techs[A.tech])) return 'Not available';
     if (c.pops < 3) return 'Needs 3 pops';
-    if (!canAfford(e, A.cost)) return 'Not enough resources';
+    if (!canAfford(e, A.cost)) return lackText(e, A.cost);
   }
   return null;
 }
@@ -2232,7 +2238,7 @@ function canStation(G, e, pid) {
   if (!p.dep || p.station) return 'No deposit to exploit';
   if (PLANET_TYPES[p.type].hab) return 'Habitable worlds are colonized, not mined';
   if (G.fleets.some(g => g.owner === e.id && g.order && g.order.t === 'station' && g.order.planet === pid)) return 'Already ordered';
-  if (!canAfford(e, STATION_COST)) return 'Not enough minerals';
+  if (!canAfford(e, STATION_COST)) return lackText(e, STATION_COST);
   return null;
 }
 SW.canStation = canStation;
@@ -2385,7 +2391,7 @@ function canSbUpgrade(G, e, sid) {
   if (sb.dis) return 'Starbase is disabled';
   const t = sbLevelTech(sb.lvl + 1); if (!e.techs[t]) return 'Requires ' + TECHS[t].name;
   if (sb.lvl === 0 && sbUsed(G, e) >= sbCap(G, e)) return 'Starbase capacity reached (' + sbCap(G, e) + ')';
-  if (!canAfford(e, scaleCost(G, e, SB_LEVELS[sb.lvl + 1].cost))) return 'Not enough alloys';
+  if (!canAfford(e, scaleCost(G, e, SB_LEVELS[sb.lvl + 1].cost))) return lackText(e, scaleCost(G, e, SB_LEVELS[sb.lvl + 1].cost));
   return null;
 }
 function canSbModule(G, e, sid, key) {
@@ -2393,7 +2399,7 @@ function canSbModule(G, e, sid, key) {
   if (!SB_MODULES[key]) return 'Unknown';
   if (sb.dis) return 'Starbase is disabled';
   if (sb.mods.length + sb.queue.filter(q => q.k === 'mod').length >= SB_LEVELS[sb.lvl].slots) return 'No free module slot';
-  if (!canAfford(e, scaleCost(G, e, SB_MODULES[key].cost))) return 'Not enough alloys';
+  if (!canAfford(e, scaleCost(G, e, SB_MODULES[key].cost))) return lackText(e, scaleCost(G, e, SB_MODULES[key].cost));
   return null;
 }
 function sbQueue(G, e, sid, k, key, then) {
@@ -2418,7 +2424,7 @@ function canBuildShip(G, e, sid, designId) {
   if (!hullAvailable(e, d.hull)) return 'Hull not available';
   if (sb.queue.filter(q => q.k === 'ship').length >= 10) return 'Queue is full';
   const st = designStats(G, e, d);
-  if (!canAfford(e, st.cost)) return 'Not enough ' + (st.civ ? 'minerals' : 'alloys');
+  if (!canAfford(e, st.cost)) return lackText(e, st.cost);
   if (d.hull === 'colony' && !colonies(G, e).length) return 'Needs a colony';
   return null;
 }
@@ -2430,6 +2436,11 @@ SW.shipyards = shipyards;
 function sbBuildDay(G) {
   for (const s of G.systems) {
     const sb = s.sb; if (!sb) continue;
+    // a disabled starbase whose orbit is clear of enemies is patched up and comes back online at half hull
+    if (sb.dis && G.day % 5 === 0 && (!G._fight || !G._fight[s.id]) && orbitClear(G, sb.owner, s.id)) {
+      const st = sbStats(G, s); sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.02);
+      if (sb.hp >= st.hull * 0.5) { sb.dis = 0; const e = G.empires[sb.owner]; if (e && !e.ai) log(G, e.id, `The starbase at ${s.name} is back online.`, s.id, 'good'); }
+    }
     if (!sb.queue.length) {
       if (!sb.dis && G.day % 5 === 0) { const st = sbStats(G, s); if (sb.hp < st.hull || sb.sh < st.shield) if (!G._fight || !G._fight[s.id]) { sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.05); sb.sh = Math.min(st.shield, sb.sh + st.shield * 0.15); } }
       continue;
@@ -2636,10 +2647,10 @@ function battle(G, s, fl) {
     const ev = t.sb ? 0 : t.st.evasion;
     const hitP = clamp((w.acc + (u.st.acc || 0) - ev) / 100, 0.1, 0.97);
     let hit = rnd(G) < hitP;
-    if (hit && w.type === 'mis' && t.st.pd && rnd(G) < t.st.pd) hit = false;
+    let pd = 0; if (hit && w.type === 'mis' && t.st.pd && rnd(G) < t.st.pd) { hit = false; pd = 1; }
     const hadShield = t.sh.sh > 0 ? 1 : 0;
     if (hit) applyHit(t.sh, w.dmg * (0.85 + rnd(G) * 0.3) * (u.md && G.empires[t.owner].kind !== 'major' ? u.md : 1), w.type);
-    if (shots.length < 40) shots.push({ a: srcRef, b: t.sb ? 'sb' : t.f.id + ':' + t.i, ty: w.type, h: hit ? 1 : 0, o: u.owner, sh: hadShield });
+    if (shots.length < 40) shots.push({ a: srcRef, b: t.sb ? 'sb' : t.f.id + ':' + t.i, ty: w.type, h: hit ? 1 : 0, o: u.owner, sh: hadShield, pd, hv: w.dmg >= 25 ? 2 : w.dmg >= 14 ? 1 : 0 });
   };
   for (const u of shooters) for (const w of u.st.weapons) fire(u, w, u.f.id + ':' + u.i);
   if (sbU && sbU.st.dmg > 0) {
@@ -3118,7 +3129,7 @@ function addDeposit(G, pid, r, n) { const p = G.planets[pid]; if (!p || PLANET_T
 
 var EVENTS = {
   // ---------------- anomalies ----------------
-  derelict: { title: 'The Silent Derelict', art: 'ship', anomaly: 1,
+  derelict: { title: 'The Silent Derelict', art: 'derelict', anomaly: 1,
     text: (G, e, c) => `Drifting in the outer dark of ${sysName(G, c)} hangs a vessel of unknown make, kilometers long and utterly silent. Its hull bears no markings we recognize. The airlocks look like they were built for something much larger than us.`,
     opts: (G, e, c) => [
       { t: 'Board it and search the archives', ai: 2, fx: () => { if (rnd(G) < 0.65) return { next: 'derelict_archive', delay: 30 }; return { next: 'derelict_trap', delay: 20 }; } },
@@ -3196,7 +3207,7 @@ var EVENTS = {
       { t: `Quarantine and fund a cure (-${RW(G, 150)} energy)`, ai: 2, fx: () => { e.res.energy = Math.max(0, e.res.energy - RW(G, 150)); } },
       { t: 'Let it burn out (-10 capital stability for 4 years)', ai: 1, fx: () => { e.flags.plague = G.day + 1440; dirty(e); } },
     ] },
-  hollow_rock: { title: 'Hollow Asteroid', art: 'ship', anomaly: 1,
+  hollow_rock: { title: 'Hollow Asteroid', art: 'rock', anomaly: 1,
     text: (G, e, c) => `One of the rocks in ${sysName(G, c)} is hollow. Inside is a hidden dock, recently used, packed with stolen cargo.`,
     opts: (G, e, c) => [
       { t: `Seize the cargo (+${RW(G, 150)} energy, +${RW(G, 100)} minerals)`, ai: 2, fx: () => { giveAll(G, e, { energy: RW(G, 150), minerals: RW(G, 100) }); if (rnd(G) < 0.5) return { next: 'raiders_return', delay: 120 }; } },
@@ -4383,6 +4394,8 @@ const ICON_PATHS = {
   play: ['currentColor', 'M5 3l8 5-8 5z'],
   dna: ['currentColor', 'M5 1.5c0 4 6 4.5 6 8.5s-6 3.5-6 4.5M11 1.5c0 4-6 4.5-6 8.5M5.5 4h5M5.5 12h5'],
 };
+// "1 ship", "3 ships", "2 armies"
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
 function icon(name, cls) {
   const d = ICON_PATHS[name] || ICON_PATHS.help, filled = /^(energy|unity|star|alloys|food|play|bolt)$/.test(name);
   const color = d[0];
@@ -4684,9 +4697,9 @@ const Art = (() => {
     }
     return { col, land, glow, gcol };
   }
+  const planetKey = (p, S) => { const T = PLANET_TYPES[p.type], lit = !!(p.col && T.hab) || p.type === 'relic'; return p.id + ':' + p.type + ':' + S + (lit ? ':c' : ''); };
   function planet(p, S) {
-    const T = PLANET_TYPES[p.type], lit = !!(p.col && T.hab) || p.type === 'relic';
-    const key = p.id + ':' + p.type + ':' + S + (lit ? ':c' : '');
+    const T = PLANET_TYPES[p.type], key = planetKey(p, S), lit = !!(p.col && T.hab) || p.type === 'relic';
     if (planetCache.has(key)) return planetCache.get(key);
     const c = mk(S), g = c.getContext('2d');
     if (T.tex === 'belt') { planetCache.set(key, c); return c; }
@@ -4803,7 +4816,7 @@ const Art = (() => {
     return c;
   }
   // ---- event scenes ----
-  const ART_TINT = { ship: 220, crystal: 280, void: 260, vault: 200, alien: 170, planet: 210, storm: 20, library: 190, map: 45, egg: 120, fleet: 0, beacon: 190, riot: 10, harvest: 90, science: 200, refugee: 30, envoy: 300, prim: 140, hollow: 280, contact: 180, war: 355 };
+  const ART_TINT = { ship: 220, derelict: 215, rock: 30, crystal: 280, void: 260, vault: 200, alien: 170, planet: 210, storm: 20, library: 190, map: 45, egg: 120, fleet: 0, beacon: 190, riot: 10, harvest: 90, science: 200, refugee: 30, envoy: 300, prim: 140, hollow: 280, contact: 180, war: 355 };
   function scene(kind, W, H, seed) {
     const c = mk(W, H), g = c.getContext('2d'), hue = kind.startsWith('nebula_') ? +kind.slice(7) : ART_TINT[kind] ?? 220, s = seed || 7;
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, `hsl(${hue},45%,10%)`); bg.addColorStop(1, `hsl(${(hue + 40) % 360},40%,4%)`); g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -4853,22 +4866,55 @@ const Art = (() => {
     } else if (kind === 'vault') {
       g.strokeStyle = acc; g.lineWidth = 3; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx, cy, 20 + k * 15, k, k + Math.PI * 1.6); g.stroke(); }
       glow(cx, cy, 30, 'rgba(255,255,255,.4)');
-    } else if (kind === 'ship' || kind === 'fleet' || kind === 'war') {
-      const n = kind === 'ship' ? 1 : 6;
-      for (let k = 0; k < n; k++) {
-        const x = n === 1 ? cx : 40 + hash(k, 1, s) * (W - 80), y = n === 1 ? cy : 30 + hash(k, 2, s) * (H - 60), sc = n === 1 ? 1.6 : 0.6 + hash(k, 3, s) * 0.4;
-        g.save(); g.translate(x, y); g.scale(sc, sc); g.rotate(kind === 'war' ? -0.2 : 0.15);
-        glow(-64, 0, 26, `hsla(${hue},90%,70%,.55)`); glow(-60, -7, 10, 'rgba(255,255,255,.7)'); glow(-60, 7, 10, 'rgba(255,255,255,.7)');
-        const hg = g.createLinearGradient(0, -16, 0, 16); hg.addColorStop(0, '#5a6488'); hg.addColorStop(0.45, '#2a3150'); hg.addColorStop(1, '#0d1020');
-        g.fillStyle = hg; g.strokeStyle = acc; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(66, 0); g.lineTo(18, -12); g.lineTo(-8, -18); g.lineTo(-30, -12); g.lineTo(-56, -11); g.lineTo(-62, 0); g.lineTo(-56, 11); g.lineTo(-30, 12); g.lineTo(-8, 18); g.lineTo(18, 12); g.closePath(); g.fill(); g.stroke();
-        g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(66, 0); g.lineTo(18, -12); g.lineTo(-8, -18); g.stroke();
-        g.fillStyle = 'rgba(10,12,24,.8)'; g.fillRect(-40, -4, 50, 8);
-        g.fillStyle = acc; for (let j = 0; j < 6; j++) { g.globalAlpha = 0.6 + hash(j, k, s) * 0.4; g.fillRect(-38 + j * 8, -1.5, 4, 3); } g.globalAlpha = 1;
-        if (kind === 'war') { g.strokeStyle = 'rgba(255,90,110,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(60, 0); g.lineTo(200, -30 + k * 10); g.stroke(); }
-        g.restore();
+    } else if (kind === 'derelict' || kind === 'ship') {
+      // a vessel kilometers long drifting past the frame: ribbed plating lit from one side by a far star, breaches that show
+      // its girders, a few cold running lights and an airlock built for something far larger than the survey ship beside it
+      glow(W * 0.06, H * 0.1, 170, `hsla(${hue + 30},70%,75%,.28)`);
+      g.translate(cx, cy + 6); g.rotate(-0.1);
+      const L = W * 1.25, th = kind === 'ship' ? 44 : 62, segs = 26, x0 = -L / 2, sl = L / segs;
+      const halfAt = i => th * (0.55 + 0.45 * Math.sin(Math.PI * (i + 0.5) / segs)) * (i > segs - 4 ? 0.7 : 1);
+      for (let i = 0; i < segs; i++) {
+        const x = x0 + i * sl, hh = halfAt(i), broken = (kind === 'ship' ? hash(i, 3, s) < 0.3 : hash(i, 3, s) < 0.12) && i > 2;
+        if (broken) { g.strokeStyle = 'rgba(120,128,150,.8)'; g.lineWidth = 1.5; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x + k * sl / 4, -hh * 0.8); g.lineTo(x + k * sl / 4 + sl / 6, hh * 0.8); g.stroke(); }
+          g.strokeStyle = 'rgba(70,76,96,.9)'; g.beginPath(); g.moveTo(x, -hh * 0.3); g.lineTo(x + sl, -hh * 0.3); g.moveTo(x, hh * 0.3); g.lineTo(x + sl, hh * 0.3); g.stroke(); continue; }
+        const v = 0.75 + hash(i, 4, s) * 0.35, hg = g.createLinearGradient(0, -hh, 0, hh);
+        hg.addColorStop(0, `rgb(${120 * v | 0},${126 * v | 0},${146 * v | 0})`); hg.addColorStop(0.18, `rgb(${62 * v | 0},${66 * v | 0},${84 * v | 0})`); hg.addColorStop(0.7, `rgb(${26 * v | 0},${28 * v | 0},${40 * v | 0})`); hg.addColorStop(1, '#07080f');
+        g.fillStyle = hg; g.beginPath(); g.moveTo(x, -hh); g.lineTo(x + sl + 1, -halfAt(i + 1)); g.lineTo(x + sl + 1, halfAt(i + 1)); g.lineTo(x, hh); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(6,7,14,.9)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, -hh); g.lineTo(x, hh); g.stroke(); // rib seams
+        g.strokeStyle = 'rgba(200,210,235,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, -hh); g.lineTo(x + sl, -halfAt(i + 1)); g.stroke();
+        if (hash(i, 5, s) < 0.5) { g.fillStyle = 'rgba(10,12,20,.55)'; g.fillRect(x + sl * 0.2, -hh * 0.45, sl * 0.6, hh * 0.18); }
+        if (hash(i, 6, s) < 0.3) { const ly = (hash(i, 7, s) - 0.5) * hh; glow(x + sl / 2, ly, 7, `hsla(${hue + 160},90%,75%,.55)`); g.fillStyle = `hsl(${hue + 160},80%,85%)`; g.fillRect(x + sl / 2 - 1, ly - 1, 2, 2); }
+        if (hash(i, 8, s) < 0.22) { g.strokeStyle = 'rgba(110,118,140,.8)'; g.lineWidth = 1.2; const up = hash(i, 9, s) < 0.5 ? -1 : 1; g.beginPath(); g.moveTo(x + sl / 2, up * hh); g.lineTo(x + sl / 2 + 6, up * (hh + 14 + hash(i, 10, s) * 16)); g.stroke(); }
       }
-      if (kind === 'fleet') for (let k = 0; k < 20; k++) { g.fillStyle = 'rgba(180,190,220,.6)'; g.fillRect(hash(k, 7, s) * W, hash(k, 8, s) * H, 3, 2); }
+      // the airlock, three times the height of the survey ship that has come to look
+      const ax = x0 + sl * 15.5, ah = th * 0.95;
+      g.fillStyle = '#05060b'; g.fillRect(ax - 9, -ah * 0.5, 18, ah); g.strokeStyle = 'rgba(255,190,110,.85)'; g.lineWidth = 1.5; g.strokeRect(ax - 9, -ah * 0.5, 18, ah);
+      glow(ax, 0, 26, 'rgba(255,170,80,.25)'); for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,200,130,.8)'; g.fillRect(ax - 12, -ah * 0.4 + k * ah * 0.2, 2, 3); }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      const sv = Art.ship ? Art.ship('surveyor', '#6fc3ff', 64) : null, sx = W * 0.6, sy = H * 0.8;
+      if (sv) { glow(sx - 17, sy + 6, 12, 'rgba(120,200,255,.75)'); g.save(); g.translate(sx, sy); g.rotate(-0.35); g.drawImage(sv, -16, -16, 32, 32); g.restore(); }
+      for (let k = 0; k < 26; k++) { const x = hash(k, 11, s) * W, y = hash(k, 12, s) * H, r = 0.8 + hash(k, 13, s) * 2.6; g.fillStyle = `rgba(${150 + hash(k, 14, s) * 60 | 0},${150 + hash(k, 14, s) * 50 | 0},170,.8)`; g.save(); g.translate(x, y); g.rotate(hash(k, 15, s) * 6); g.fillRect(-r, -r * 0.6, r * 2, r * 1.2); g.restore(); }
+      if (kind === 'ship') { // a shimmering bubble of slowed time around the wreck
+        g.strokeStyle = `hsla(${hue + 140},90%,75%,.35)`; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, W * 0.36, H * 0.42, -0.1, 0, 7); g.stroke();
+        g.strokeStyle = `hsla(${hue + 140},90%,80%,.15)`; g.lineWidth = 8; g.stroke(); }
+    } else if (kind === 'rock') {
+      // a hollowed asteroid with a lit dock cut into it and a raider slipping out
+      glow(cx + 40, cy, 150, `hsla(${hue},60%,50%,.2)`);
+      const rr = 92, ac = g.createRadialGradient(cx - 30, cy - 34, 8, cx, cy, rr); ac.addColorStop(0, '#8a7f74'); ac.addColorStop(0.55, '#4a433d'); ac.addColorStop(1, '#16130f');
+      g.fillStyle = ac; g.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, r = rr * (0.82 + hash(k, 1, s) * 0.2) * (k % 2 ? 1 : 0.96); g.lineTo(cx + Math.cos(a) * r * 1.25, cy + Math.sin(a) * r * 0.85); } g.closePath(); g.fill();
+      for (let k = 0; k < 9; k++) { const x = cx + (hash(k, 2, s) - 0.5) * rr * 1.8, y = cy + (hash(k, 3, s) - 0.5) * rr, r = 5 + hash(k, 4, s) * 12; g.fillStyle = 'rgba(20,16,12,.45)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(170,160,150,.25)'; g.beginPath(); g.arc(x, y, r, Math.PI * 1.1, Math.PI * 1.8); g.stroke(); }
+      g.fillStyle = '#07070c'; g.beginPath(); g.ellipse(cx + 30, cy + 8, 30, 18, 0, 0, 7); g.fill(); glow(cx + 30, cy + 8, 34, 'rgba(255,190,110,.45)');
+      for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(255,214,150,.9)'; g.fillRect(cx + 8 + k * 8, cy + 20, 3, 2); }
+      const rd = Art.monster ? Art.monster('scavenger', 96) : null; if (rd) { g.save(); g.translate(cx + 150, cy + 40); g.rotate(0.3); g.drawImage(rd, -26, -26, 52, 52); g.restore(); glow(cx + 128, cy + 33, 12, 'rgba(255,160,80,.7)'); }
+    } else if (kind === 'fleet' || kind === 'war') {
+      // warships in formation drawn with the same sprites as in play; at war, a second line answers with beams
+      const hulls = ['monarch', 'warden', 'lancer', 'lancer', 'picket', 'picket', 'picket'], col = kind === 'war' ? '#ff6b81' : `hsl(${hue},70%,62%)`;
+      const sideF = (dx, dy, dir, color, n, sc) => { for (let k = 0; k < n; k++) { const row = Math.floor(Math.sqrt(k)), c = k - row * row, x = dx - dir * row * 46 * sc, y = dy + (c - row) * 30 * sc, hl = hulls[Math.min(hulls.length - 1, k)], sz = { monarch: 74, warden: 56, lancer: 44, picket: 36 }[hl] * sc;
+        glow(x - dir * sz * 0.5, y, sz * 0.32, 'rgba(120,200,255,.6)'); const sp = Art.ship ? Art.ship(hl, color, 128) : null; if (sp) { g.save(); g.translate(x, y); if (dir < 0) g.scale(-1, 1); g.drawImage(sp, -sz / 2, -sz / 2, sz, sz); g.restore(); } } };
+      if (kind === 'war') {
+        sideF(W * 0.3, cy, 1, '#6fc3ff', 6, 0.85); sideF(W * 0.72, cy, -1, col, 6, 0.85);
+        for (let k = 0; k < 6; k++) { const y1 = cy + (hash(k, 1, s) - 0.5) * 70, y2 = cy + (hash(k, 2, s) - 0.5) * 70; g.strokeStyle = k % 2 ? 'rgba(255,107,129,.85)' : 'rgba(111,195,255,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(W * 0.36, y1); g.lineTo(W * 0.64, y2); g.stroke(); glow(k % 2 ? W * 0.36 : W * 0.64, k % 2 ? y1 : y2, 9, 'rgba(255,230,200,.8)'); }
+      } else { sideF(W * 0.62, cy, 1, col, 7, 0.95); for (let k = 0; k < 24; k++) { g.fillStyle = 'rgba(180,190,220,.55)'; g.fillRect(hash(k, 7, s) * W, hash(k, 8, s) * H, 3, 1.5); } }
     } else if (kind === 'storm') {
       glow(cx - 80, cy, 120, 'rgba(255,170,80,.6)');
       g.strokeStyle = 'rgba(255,220,160,.8)'; g.lineWidth = 1.5;
@@ -4908,7 +4954,17 @@ const Art = (() => {
     const vg = g.createRadialGradient(cx, cy, Math.min(W, H) * 0.3, cx, cy, Math.max(W, H) * 0.7); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
     return c;
   }
-  return { star, planet, portrait, scene, fbm, hash, mk, ringBands };
+  // planet textures cost a few ms each, so they are built ahead in idle time (one per slice) instead of on the first frame
+  const preQ = [];
+  function pumpPrebuild(dl) {
+    let n = 0; while (preQ.length && (n === 0 || (dl && dl.timeRemaining && dl.timeRemaining() > 6))) { const [p, S] = preQ.shift(); if (!planetCache.has(planetKey(p, S))) { planet(p, S); n++; } }
+    if (preQ.length) schedule();
+  }
+  let pending = false;
+  function schedule() { if (pending) return; pending = true; const run = dl => { pending = false; pumpPrebuild(dl); }; if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 300 }); else setTimeout(run, 40); }
+  const planetReady = (p, S) => planetCache.has(planetKey(p, S));
+  function prebuild(list) { for (const x of list) if (!planetReady(x[0], x[1]) && !preQ.some(q => q[0] === x[0] && q[1] === x[1])) preQ.push(x); if (preQ.length) schedule(); }
+  return { star, planet, planetReady, prebuild, portrait, scene, fbm, hash, mk, ringBands };
 })();
 
 // ===== shipart.js : procedural sprites for ships, monsters and starbases (cached per design and color) =====
@@ -5368,10 +5424,34 @@ function makeRenderer(canvas) {
     return [L.cx + Math.cos(a) * p.r * L.k, L.cy + Math.sin(a) * p.r * L.k * 0.62];
   }
   const planetPx = (p, L) => clamp((PLANET_TYPES[p.type].big ? 38 : 13 + p.size * 1.15) * L.k * (p.moonOf >= 0 ? 0.45 : 1), 6, 54);
-  function fleetAnchor(G, f, L, i, n) { const a = -Math.PI * 0.15 + i * (Math.PI * 1.4 / Math.max(1, n)); return [L.cx + Math.cos(a) * L.maxR * 0.42 * L.k, L.cy + Math.sin(a) * L.maxR * 0.42 * L.k * 0.56 - 10]; }
-  function shipPositions(G, f, ax, ay, gap) {
-    const out = []; const n = f.ships.length, dx = gap || 9, dy = (gap || 9) * 0.78;
-    for (let i = 0; i < n; i++) { const row = Math.floor(Math.sqrt(i)), col = i - row * row; out.push([ax - row * dx + col * dx - (col > row ? (col - row) * dx : 0), ay + row * dy - (col > row ? (col - row) * dy : 0)]); }
+  // the starbase's ring: the innermost orbit gap with room for it (or the roomiest one), so it never sits on the star or a planet
+  function sysRings(G, s, L, sp) {
+    const key = s.id + ':' + L.k.toFixed(4) + ':' + sp.toFixed(1) + ':' + (s.sb ? s.sb.lvl : -1) + ':' + R.w;
+    if (R._rings && R._rings.key === key) return R._rings;
+    const bodies = [];
+    for (const id of s.planets) { const p = G.planets[id]; if (p.moonOf >= 0) continue;
+      let px = PLANET_TYPES[p.type].tex === 'belt' ? p.r * L.k * 0.08 + 3 : planetPx(p, L) + 4;
+      for (const mid of s.planets) { const m = G.planets[mid]; if (m.moonOf === p.id) px = Math.max(px, m.r * L.k * 0.9 + planetPx(m, L) + 2); }
+      bodies.push([p.r, px]); }
+    const r0 = sp * 1.25 / L.k, rMax = Math.max(r0 + 10, (R.w / 2 - 34) / (0.94 * L.k));
+    const clear = r => Math.min(r * L.k - sp * 1.2, (rMax - r) * L.k + 30, ...bodies.map(([br, px]) => Math.abs(r - br) * L.k - px));
+    const edges = [r0, ...bodies.map(x => x[0]).filter(r => r > r0 && r < rMax).sort((x, y) => x - y), rMax];
+    const cands = []; for (let i = 0; i + 1 < edges.length; i++) { const m = (edges[i] + edges[i + 1]) / 2; cands.push({ r: m, c: clear(m) }); }
+    if (!cands.length) cands.push({ r: r0 + 20, c: 12 });
+    const want = s.sb ? (34 + s.sb.lvl * 12) / 2 + 4 : 0;
+    const sbC = cands.find(c => c.c >= want) || cands.reduce((x, y) => (y.c > x.c ? y : x));
+    R._rings = { key, sbR: sbC.r, sbSize: s.sb ? clamp(2 * (sbC.c - 3), 30, want * 2 - 8) : 0, sbAng: -0.38 };
+    return R._rings;
+  }
+  // a missile's point on its arc: a quadratic curve bent to one side of the straight line
+  function misAt(x, g) { const mx = (x.a[0] + x.b[0]) / 2, my = (x.a[1] + x.b[1]) / 2, d = Math.max(1, hyp(x.b[0] - x.a[0], x.b[1] - x.a[1])), nx = -(x.b[1] - x.a[1]) / d, ny = (x.b[0] - x.a[0]) / d, cx = mx + nx * x.bend, cy = my + ny * x.bend, u = 1 - g; return [u * u * x.a[0] + 2 * u * g * cx + g * g * x.b[0], u * u * x.a[1] + 2 * u * g * cy + g * g * x.b[1]]; }
+  const ringXY = (L, r, a) => [L.cx + Math.cos(a) * r * L.k, L.cy + Math.sin(a) * r * L.k * 0.62];
+  const wrapA = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+  // a wedge pointing along the heading: the lead ship in front, each row behind one wider
+  function formation(n, ax, ay, h, gap) {
+    const out = [], c = Math.cos(h), sn = Math.sin(h);
+    for (let i = 0; i < n; i++) { const row = Math.floor(Math.sqrt(i)), col = i - row * row, fwd = -row * gap * 0.82, lat = (col - row) * gap * 0.72;
+      out.push([ax + c * fwd - sn * lat, ay + (sn * fwd + c * lat) * 0.8]); }
     return out;
   }
   const sysFleets = (G, s) => G.fleets.filter(f => f.sys === s.id && (!f.path.length || f.prog === 0) && (f.owner === UI.pid || R.visible(G, s.id)));
@@ -5385,8 +5465,8 @@ function makeRenderer(canvas) {
     if (!v) { const d = SW.designById(e, sh.d); v = { hull: d ? d.hull : 'picket', max: d ? SW.designStats(G, e, d).hull : 0 }; c.set(k, v); if (c.size > 3000) c.clear(); }
     return { spr: Art.ship(v.hull, e.color), size: HULL_PX[v.hull] || 15, max: v.max, hull: v.hull };
   }
-  function drawShip(G, f, sh, x, y, ang, now) {
-    const L = shipLook(G, f, sh), sz = L.size;
+  function drawShip(G, f, sh, x, y, ang, now, sc) {
+    const L = shipLook(G, f, sh), sz = L.size * (sc || 1);
     ctx.save(); ctx.translate(x, y); ctx.rotate(L.up ? 0 : ang);
     if (L.hull && !R.still) { // engine flames flicker
       const eng = Art.SHIP_ENGINES[L.hull], gl = Art.glow('rgba(110,200,255,.85)'); ctx.globalCompositeOperation = 'lighter';
@@ -5405,7 +5485,7 @@ function makeRenderer(canvas) {
   // overlaps nothing placed before it (selected and colonized worlds first); minor labels give way rather than overlap
   function placeTags(tags, L) {
     const boxes = [], hit = b => boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
-    for (const p of R._planetHits || []) boxes.push({ x: p.x - p.r * 0.7, y: p.y - p.r * 0.7, w: p.r * 1.4, h: p.r * 1.4 });
+    for (const p of (R._planetHits || []).concat(R._fleetHits || [])) { const k = p.f ? 0.55 : 0.7; boxes.push({ x: p.x - p.r * k, y: p.y - p.r * k, w: p.r * k * 2, h: p.r * k * 2 }); }
     tags.sort((a, b) => a.prio - b.prio);
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const t of tags) {
@@ -5460,7 +5540,8 @@ function makeRenderer(canvas) {
     for (const id of s.planets) { const p = G.planets[id]; if (p.moonOf >= 0) continue; if (p.col) { ctx.save(); ctx.strokeStyle = G.empires[p.col.owner].color; ctx.globalAlpha = 0.32; ctx.lineWidth = 1.4; } ctx.beginPath(); ctx.ellipse(L.cx, L.cy, p.r * L.k, p.r * L.k * 0.62, 0, 0, 7); ctx.stroke(); if (p.col) ctx.restore(); }
     // planets back to front by y
     const items = s.planets.map(id => G.planets[id]).map(p => ({ p, pos: planetPos(G, p, L, t) })).sort((a, b) => a.pos[1] - b.pos[1]);
-    R._planetHits = []; const tags = [];
+    R._planetHits = []; const tags = []; let built = false;
+    if (R._preSys !== s.id) { R._preSys = s.id; R.prewarm(G, s.id); }
     for (const { p, pos: [x, y] } of items) {
       const T = PLANET_TYPES[p.type];
       if (T.tex === 'belt') {
@@ -5474,11 +5555,13 @@ function makeRenderer(canvas) {
         if (Settings.get('names')) tags.push({ lines: [[p.name, '10px system-ui', 'rgba(200,205,235,.75)']], x, y, r: 2, prio: 5 });
         continue;
       }
-      const pr = planetPx(p, L);
-      const img = Art.planet(p, pr * R.dpr > 52 ? 128 : 64);
+      const pr = planetPx(p, L), S = pr * R.dpr > 52 ? 128 : 64, S2 = S === 128 ? 64 : 128;
+      // at most one new texture per frame; the rest come from the idle-time prebuild, with a shaded disc until then
+      let img = Art.planetReady(p, S) ? Art.planet(p, S) : !built ? (built = true, Art.planet(p, S)) : Art.planetReady(p, S2) ? Art.planet(p, S2) : null;
+      if (!img) { const c0 = T.cols[1] || T.cols[0], gr = ctx.createRadialGradient(x - pr * 0.35, y - pr * 0.35, pr * 0.1, x, y, pr); gr.addColorStop(0, c0); gr.addColorStop(1, '#05060f'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.fill(); }
       const ringed = T.big && p.seed % 3 === 0, rt = p.type === 'icegas' ? '190,225,245' : '226,206,176';
       if (ringed) Art.ringBands(ctx, x, y, pr, pr * 0.3, -0.3, 'back', p.seed, rt);
-      ctx.drawImage(img, x - pr, y - pr, pr * 2, pr * 2);
+      if (img) ctx.drawImage(img, x - pr, y - pr, pr * 2, pr * 2);
       if (ringed) Art.ringBands(ctx, x, y, pr, pr * 0.3, -0.3, 'front', p.seed, rt);
       if (p.type === 'beacon') { const pulse = 0.5 + 0.5 * Math.sin(now / 400); const gr = ctx.createRadialGradient(x, y, 0, x, y, pr * 3); gr.addColorStop(0, `rgba(120,220,255,${0.3 + pulse * 0.3})`); gr.addColorStop(1, 'rgba(120,220,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, pr * 3, 0, 7); ctx.fill(); }
       if (p.col) { ctx.strokeStyle = G.empires[p.col.owner].color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, pr + 3, 0, 7); ctx.stroke(); }
@@ -5495,12 +5578,12 @@ function makeRenderer(canvas) {
       }
     }
     // starbase
-    R._sbHit = null;
+    R._sbHit = null; R._sbPos = null;
     if (s.sb) {
-      const x = L.cx + 46 * L.k + sp * 0.4, y = L.cy - 30 * L.k - sp * 0.25, col = G.empires[s.sb.owner].color, r = 17 + s.sb.lvl * 6;
-      const spr = Art.starbase(s.sb.lvl, s.sb.mods, col), size = 34 + s.sb.lvl * 12;
+      const RG = sysRings(G, s, L, sp), [x, y] = ringXY(L, RG.sbR, RG.sbAng), col = G.empires[s.sb.owner].color, size = RG.sbSize, r = size * 0.4;
+      const spr = Art.starbase(s.sb.lvl, s.sb.mods, col);
       ctx.save(); ctx.translate(x, y); ctx.rotate(R.still ? 0 : now / 9000);
-      if (s.sb.dis) ctx.globalAlpha = 0.45; ctx.drawImage(spr, -size / 2, -size / 2, size, size); ctx.globalAlpha = 1;
+      if (s.sb.dis) ctx.globalAlpha = 0.6; ctx.drawImage(spr, -size / 2, -size / 2, size, size); ctx.globalAlpha = 1;
       const nb = s.sb.mods.filter(m => m === 'battery').length; for (let k = 0; k < nb; k++) { const a = -now / 2500 + k * Math.PI; ctx.fillStyle = col; ctx.fillRect(Math.cos(a) * (size * 0.55) - 2, Math.sin(a) * (size * 0.55) - 2, 4, 4); }
       ctx.restore();
       if (s.sb.dis) { ctx.strokeStyle = 'rgba(255,107,129,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x + 7, y - 7); ctx.lineTo(x - 7, y + 7); ctx.stroke(); }
@@ -5508,74 +5591,154 @@ function makeRenderer(canvas) {
       R._sbPos = [x, y];
       if (Settings.get('names')) tags.push({ lines: [[SB_LEVELS[s.sb.lvl].name + (s.sb.dis ? ' (disabled)' : ''), '10px system-ui', nameCol(col)]], x, y, r, prio: 2 });
     }
-    // fleets
-    const fl = sysFleets(G, s);
-    R._fleetHits = []; const shipXY = {};
-    const byOwner = new Map(); for (const f of fl) { if (!byOwner.has(f.owner)) byOwner.set(f.owner, []); byOwner.get(f.owner).push(f); }
+    // fleets: each unit flies as a wedge on the fleet ring, turning smoothly toward where it is going; idle fleets
+    // patrol slowly, fleets in a battle form two lines facing each other, and fleets entering or leaving fly along their lane
+    const fl = sysFleets(G, s), dt = Math.min(100, now - (R._lastNow || now)); R._lastNow = now;
+    R._fleetHits = []; const shipXY = {}, fleetC = {};
+    // warships and civilian ships group separately: more than three fleets of one kind and owner fly as one formation
+    const byOwner = new Map(); for (const f of fl) { const k = f.owner + (f.kind === 'war' || f.kind === 'monster' ? 'a' : 'c'); if (!byOwner.has(k)) byOwner.set(k, []); byOwner.get(k).push(f); }
     const units = [];
-    for (const [o, fs] of byOwner) { if (fs.length > 3) units.push({ fleets: fs, cluster: true }); else for (const f of fs) units.push({ fleets: [f] }); }
-    units.forEach((u, i) => {
+    for (const [o, fs] of byOwner) { if (fs.length > 3) units.push({ fleets: fs, cluster: true, key: 'c' + o }); else for (const f of fs) units.push({ fleets: [f], key: 'f' + f.id }); }
+    // fleets hold station in the open space above and below the orbits: idle ones drift back and forth along their row
+    // (turning at each end), and in a battle your side holds the lower row and the enemy the upper, facing each other
+    const fight = !!(G._fight && G._fight[s.id]), ref = units.some(u => u.fleets[0].owner === UI.pid) ? UI.pid : s.sb ? s.sb.owner : units.length ? units[0].fleets[0].owner : -1;
+    const side = u => (ref >= 0 && u.fleets[0].owner !== ref && SW.hostile(G, ref, u.fleets[0].owner) ? 1 : 0);
+    let diskR = 60; for (const id of s.planets) { const p = G.planets[id]; if (p.moonOf < 0) diskR = Math.max(diskR, p.r); }
+    const diskRy = diskR * L.k * 0.62, yDn = clamp(L.cy + diskRy + 40, L.cy + 40, R.h - R.botPad - 34), yUp = clamp(L.cy - diskRy - 34, R.topPad + 30, L.cy - 40);
+    const rows = [[], []];
+    units.forEach((u, i) => { u.row = fight ? side(u) : (u.fleets[0].owner === UI.pid || ref !== UI.pid ? (i % 2) : 1); rows[u.row].push(u); });
+    if (!fight && !rows[0].length && rows[1].length > 1) rows[0].push(...rows[1].splice(0, rows[1].length >> 1)); // keep both rows in use
+    rows.forEach((list, r) => { const m = list.length, sp = Math.min(118, (R.w - 70) / Math.max(1, m)); list.forEach((u, j) => {
+      const ph = j * 1.9 + r * 2.4 + (u.fleets[0].id % 7), drift = fight || R.still ? 0 : 1;
+      const x0 = L.cx + (j - (m - 1) / 2) * sp, amp = Math.min(22, sp * 0.22) * drift;
+      u.tx = x0 + Math.sin(t * 0.045 + ph) * amp; u.ty = (r ? yUp : yDn) + Math.sin(t * 0.03 + ph * 1.3) * 4 * drift;
+      u.vx = Math.cos(t * 0.045 + ph) * amp; // which way it drifts, for its heading
+    }); });
+    // fleets on a lane next to this system: the first and last quarter of the jump is drawn here
+    const lanes = [], U = R._uPos || (R._uPos = new Map());
+    for (const f of G.fleets) {
+      if (!f.path.length || f.lockDays || !(f.owner === UI.pid || R.visible(G, s.id))) continue;
+      const dep = f.sys === s.id && f.prog > 0, arr = f.path[0] === s.id && f.sys !== s.id; if (!dep && !arr) continue;
+      const a = G.systems[f.sys], b = G.systems[f.path[0]], len = Math.max(1, hyp(a.x - b.x, a.y - b.y)), tt = clamp(f.prog + frac * SW.fleetSpeed(G, f) / len, 0, 1);
+      const k = dep ? tt / 0.25 : (tt - 0.75) / 0.25; if (k < 0 || k > 1) continue;
+      const o = dep ? b : a, dir = Math.atan2(o.y - s.y, o.x - s.x), far = Math.max(R.w, R.h) * 0.75, ex = L.cx + Math.cos(dir) * far, ey = L.cy + Math.sin(dir) * far;
+      const prev = U.get('f' + f.id), near = prev && prev.sys === s.id ? (prev.l0 || (prev.l0 = [prev.x, prev.y])) : [L.cx + Math.cos(dir) * diskR * L.k * 0.5, Math.sin(dir) > 0 ? yDn : yUp];
+      const e2 = dep ? k * k : 1 - (1 - k) * (1 - k);
+      lanes.push({ fleets: [f], key: 'f' + f.id, lane: true, tx: dep ? near[0] + (ex - near[0]) * e2 : ex + (near[0] - ex) * e2, ty: dep ? near[1] + (ey - near[1]) * e2 : ey + (near[1] - ey) * e2, th: dep ? dir : dir + Math.PI });
+    }
+    const seen = new Set(), ease = 1 - Math.exp(-dt / 420), turn = 1 - Math.exp(-dt / 300);
+    const cen = units; // unit centers for facing
+    for (const u of units.concat(lanes)) {
       const f = u.fleets[0];
-      const [ax, ay] = fleetAnchor(G, f, L, i, units.length);
+      // target heading: the lane, the nearest enemy in a battle, or along the patrol ring
+      let th = u.th;
+      if (th == null) {
+        if (fight) { let best = null, bd = 1e9; for (const v of cen) if (v !== u && SW.hostile(G, f.owner, v.fleets[0].owner)) { const d = hyp(v.tx - u.tx, v.ty - u.ty); if (d < bd) { bd = d; best = v; } }
+          if (!best && R._sbPos && s.sb && SW.hostile(G, f.owner, s.sb.owner)) best = { tx: R._sbPos[0], ty: R._sbPos[1] }; th = best ? Math.atan2(best.ty - u.ty, best.tx - u.tx) : 0; }
+        else th = u.vx >= 0 ? 0 : Math.PI;
+      }
+      let st = U.get(u.key);
+      if (!st || st.sys !== s.id) st = { x: u.tx, y: u.ty, h: th, sys: s.id };
+      if (u.lane) { st.x = u.tx; st.y = u.ty; }
+      else { st.l0 = null; const dx = u.tx - st.x, dy = u.ty - st.y; st.x += dx * ease; st.y += dy * ease; if (hyp(dx, dy) > 8) th = Math.atan2(dy, dx); }
+      st.h += wrapA(th - st.h) * turn; U.set(u.key, st); seen.add(u.key); u.st = st;
+    }
+    for (const k of U.keys()) if (!seen.has(k)) U.delete(k);
+    units.concat(lanes).forEach((u, i) => {
+      const f = u.fleets[0], { x: ax, y: ay, h: hd } = u.st;
       const ships = []; for (const g of u.fleets) g.ships.forEach((sh, j) => ships.push([g, sh, j]));
-      const shown = ships.slice(0, 24), gap = Math.max(11, ...shown.slice(0, 6).map(([g, sh]) => shipLook(G, g, sh).size * 0.72)), pos = shipPositions(G, { ships: shown }, ax, ay, gap);
-      const bob = Math.sin(now / 900 + i) * 1.5;
-      shown.forEach(([g, sh, j], q) => { const [x, y] = pos[q]; shipXY[g.id + ':' + j] = [x, y + bob]; drawShip(G, g, sh, x, y + bob, g.owner === UI.pid ? -0.3 : Math.PI - 0.3, now); });
+      // big formations shrink so a doomstack stays about as wide as a planet's orbit gap
+      const shown = ships.slice(0, 24), gap0 = Math.max(11, ...shown.slice(0, 6).map(([g, sh]) => shipLook(G, g, sh).size * 0.72)), sc = clamp(54 / (gap0 * Math.sqrt(shown.length)), 0.5, 1), gap = gap0 * sc, pos = formation(shown.length, ax, ay, hd, gap);
+      let mx = 0, my = 0;
+      shown.forEach(([g, sh, j], q) => { const wob = R.still ? 0 : Math.sin(now / 1100 + q * 1.7 + i) * 1.1, x = pos[q][0] + wob * 0.6, y = pos[q][1] + wob; shipXY[g.id + ':' + j] = [x, y]; mx += x; my += y; drawShip(G, g, sh, x, y, hd, now, sc); });
+      mx /= Math.max(1, shown.length); my /= Math.max(1, shown.length);
       for (let q = shown.length; q < ships.length; q++) { const [g, , j] = ships[q]; shipXY[g.id + ':' + j] = pos[q % pos.length]; }
-      const sel = u.fleets.some(g => g.id === UI.selFleet);
-      const rr = 14 + Math.sqrt(shown.length) * 6;
-      if (sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ax - 6, ay + 6, rr, 0, 7); ctx.stroke(); }
-      ctx.fillStyle = G.empires[f.owner].color; ctx.font = '600 10.5px system-ui'; ctx.textAlign = 'center';
+      for (const g of u.fleets) fleetC[g.id] = [mx, my];
+      const sel = u.fleets.some(g => g.id === UI.selFleet), rr = 12 + Math.sqrt(shown.length) * 6;
+      if (sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, rr, 0, 7); ctx.stroke(); }
       const fpw = sum(u.fleets, g => g.kind === 'war' || g.kind === 'monster' ? pw(G, g) : 0);
-      tags.push({ lines: [[u.cluster ? `${u.fleets.length} fleets · ${fmt(fpw)}` : f.name + (fpw ? ' · ' + fmt(fpw) : ''), '600 10.5px system-ui', nameCol(G.empires[f.owner].color)]], x: ax - 6, y: ay + 2, r: 10 + Math.sqrt(shown.length) * 4, prio: sel ? 0 : 2, up: true });
-      R._fleetHits.push({ f, cluster: u.cluster, x: ax - 6, y: ay + 4, r: 22 + Math.sqrt(shown.length) * 4 });
+      if (!u.lane || sel) tags.push({ lines: [[u.cluster ? `${u.fleets.length} fleets` + (fpw ? ' · ' + fmt(fpw) : '') : f.name + (fpw ? ' · ' + fmt(fpw) : ''), '600 10.5px system-ui', nameCol(G.empires[f.owner].color)]], x: mx, y: my, r: rr - 4, prio: sel ? 0 : 2, up: true });
+      R._fleetHits.push({ f, cluster: u.cluster, x: mx, y: my, r: 18 + Math.sqrt(shown.length) * 5 });
     });
-    if (Settings.get('names')) placeTags(tags, L);
-    // combat effects: new shots each day
-    const shots = G._shots && G._shots[s.id];
+    // combat effects: each weapon family has its own look. Kinetic slugs are bursts of tracers, beams a steady lance in the
+    // firing empire's color, missiles arc out on smoke trails and point defence answers them with short cyan bursts
+    const shots = G._shots && G._shots[s.id], prevXY = R._shipXY && R._shipXYsys === s.id ? R._shipXY : {}; R._shipXY = shipXY; R._shipXYsys = s.id;
     if (Settings.get('effects') && shots && R.lastShotDay !== G.day) {
       R.lastShotDay = G.day;
-      for (const sh of shots.slice(0, 24)) {
-        const a = sh.a === 'sb' ? R._sbPos : shipXY[sh.a]; const b = sh.b === 'sb' ? R._sbPos : shipXY[sh.b];
+      for (const sh of shots.slice(0, 28)) {
+        const a = sh.a === 'sb' ? R._sbPos : shipXY[sh.a] || prevXY[sh.a], b = sh.b === 'sb' ? R._sbPos : shipXY[sh.b] || prevXY[sh.b]; // a ship destroyed today is shot where it was last drawn
         if (!a || !b) continue;
-        const t0 = now + Math.random() * 400;
-        R.fx.push({ t0, life: sh.ty === 'mis' ? 700 : sh.ty === 'beam' ? 320 : 360, ty: sh.ty, a: a.slice(), b: b.slice(), hit: sh.h, col: G.empires[sh.o] ? G.empires[sh.o].color : '#fff' });
-        if (sh.h && sh.sh) R.fx.push({ t0: t0 + (sh.ty === 'mis' ? 650 : 120), life: 300, ty: 'shield', a: b.slice(), ang: Math.atan2(a[1] - b[1], a[0] - b[0]) });
+        const t0 = now + Math.random() * 420, d = hyp(b[0] - a[0], b[1] - a[1]), an = Math.atan2(b[1] - a[1], b[0] - a[0]), hv = sh.hv || 0, col = G.empires[sh.o] ? G.empires[sh.o].color : '#fff';
+        const off = sh.h ? 0 : (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 10), end = sh.h ? b.slice() : [b[0] + Math.cos(an) * 26 - Math.sin(an) * off, b[1] + Math.sin(an) * 26 + Math.cos(an) * off];
+        if (sh.ty === 'kin') for (let k = 0; k < 2 + hv; k++) R.fx.push({ t0: t0 + k * 70, life: clamp(d * 1.3, 140, 420), ty: 'kin', a: a.slice(), b: end, hit: sh.h, hv });
+        else if (sh.ty === 'mis') R.fx.push({ t0, life: 820 + Math.random() * 260, ty: 'mis', a: a.slice(), b: end, hit: sh.h, pd: sh.pd, bend: (Math.random() < 0.5 ? -1 : 1) * (18 + Math.random() * 22), hv });
+        else R.fx.push({ t0, life: 360 + hv * 70, ty: 'beam', a: a.slice(), b: end, hit: sh.h, col, hv });
+        if (sh.pd) R.fx.push({ t0: t0 + 380, life: 300, ty: 'pd', a: b.slice(), b: misAt({ a, b: end, bend: R.fx[R.fx.length - 1].bend }, 0.74) });
+        const lag = sh.ty === 'mis' ? 780 : sh.ty === 'kin' ? clamp(d * 1.3, 140, 420) : 90;
+        if (sh.h && sh.sh) R.fx.push({ t0: t0 + lag, life: 320, ty: 'shield', a: b.slice(), ang: Math.atan2(a[1] - b[1], a[0] - b[0]) });
+        else if (sh.h) R.fx.push({ t0: t0 + lag, life: sh.ty === 'mis' ? 520 : 260, ty: sh.ty === 'mis' ? 'pop' : 'impact', a: b.slice(), hv });
       }
       if (shots.length && UI.speed > 0) { if (Math.random() < 0.6) Sound.play('laser'); }
     }
     // explosions when ship counts drop
-    const counts = {}; for (const f of fl) counts[f.id] = f.ships.length; const oldIdx = R._unitIdx || new Map(); R._unitIdx = new Map(); units.forEach((u, i) => u.fleets.forEach(g => R._unitIdx.set(g.id, [i, units.length])));
+    const counts = {}; for (const f of fl) counts[f.id] = f.ships.length; const oldC = R._fleetC || {}; R._fleetC = fleetC;
     for (const id in R.prevCounts) {
       const before = R.prevCounts[id], after = counts[id] || 0;
-      if (after < before && Settings.get('effects')) { const ui2 = oldIdx.get(+id) || R._unitIdx.get(+id); const [ax, ay] = ui2 ? fleetAnchor(G, null, L, ui2[0], ui2[1]) : [L.cx, L.cy]; for (let q = 0; q < before - after && q < 4; q++) { const bx = ax + (Math.random() - 0.5) * 20, by = ay + (Math.random() - 0.5) * 14; R.fx.push({ t0: now + q * 120, life: 900, ty: 'boom', a: [bx, by] }); for (let k = 0; k < 7; k++) { const an = Math.random() * 6.28; R.fx.push({ t0: now + q * 120, life: 700 + Math.random() * 400, ty: 'spark', a: [bx, by], v: [Math.cos(an), Math.sin(an)] }); } } Sound.play('boom'); }
+      if (after < before && Settings.get('effects')) { const [ax, ay] = fleetC[id] || oldC[id] || [L.cx, L.cy]; for (let q = 0; q < before - after && q < 4; q++) { const bx = ax + (Math.random() - 0.5) * 20, by = ay + (Math.random() - 0.5) * 14; R.fx.push({ t0: now + q * 120, life: 900, ty: 'boom', a: [bx, by] }); for (let k = 0; k < 7; k++) { const an = Math.random() * 6.28; R.fx.push({ t0: now + q * 120, life: 700 + Math.random() * 400, ty: 'spark', a: [bx, by], v: [Math.cos(an), Math.sin(an)] }); } } Sound.play('boom'); }
     }
     R.prevCounts = counts; R.prevSys = s.id;
+    ctx.lineCap = 'round';
     for (let i = R.fx.length - 1; i >= 0; i--) {
       const x = R.fx[i], age = (now - x.t0) / x.life;
       if (age > 1) { R.fx.splice(i, 1); continue; } if (age < 0) continue;
       if (x.ty === 'boom') { const r = 4 + age * 26; const gr = ctx.createRadialGradient(x.a[0], x.a[1], 0, x.a[0], x.a[1], r); gr.addColorStop(0, `rgba(255,240,200,${1 - age})`); gr.addColorStop(0.4, `rgba(255,150,60,${0.8 * (1 - age)})`); gr.addColorStop(1, 'rgba(255,60,30,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], r, 0, 7); ctx.fill(); continue; }
       if (x.ty === 'spark') { const r = 1 + (1 - age) * 2; ctx.fillStyle = `rgba(255,${180 + 60 * (1 - age)},120,${1 - age})`; ctx.fillRect(x.a[0] + x.v[0] * age * 30 - r / 2, x.a[1] + x.v[1] * age * 30 - r / 2, r, r); continue; }
-      if (x.ty === 'shield') { ctx.strokeStyle = `rgba(120,200,255,${0.8 * (1 - age)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], 9 + age * 4, x.ang - 0.9, x.ang + 0.9); ctx.stroke(); continue; }
-      const tx = x.hit ? x.b[0] : x.b[0] + 14, ty = x.hit ? x.b[1] : x.b[1] - 10;
-      if (x.ty === 'beam') {
-        const fade = age < 0.15 ? age / 0.15 : 1 - (age - 0.15) / 0.85;
-        ctx.globalAlpha = fade * 0.35; ctx.strokeStyle = x.col; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x.a[0], x.a[1]); ctx.lineTo(tx, ty); ctx.stroke();
-        ctx.globalAlpha = fade; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1;
-        if (x.hit && age > 0.1 && age < 0.4) { ctx.fillStyle = 'rgba(255,240,210,.9)'; ctx.beginPath(); ctx.arc(tx, ty, 3 + (0.4 - age) * 8, 0, 7); ctx.fill(); }
-      } else {
-        const px = x.a[0] + (tx - x.a[0]) * age, py = x.a[1] + (ty - x.a[1]) * age - (x.ty === 'mis' ? Math.sin(age * Math.PI) * 18 : 0);
-        if (x.ty === 'mis') { const qx = x.a[0] + (tx - x.a[0]) * Math.max(0, age - 0.12), qy = x.a[1] + (ty - x.a[1]) * Math.max(0, age - 0.12) - Math.sin(Math.max(0, age - 0.12) * Math.PI) * 18; ctx.strokeStyle = 'rgba(255,200,120,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke(); ctx.fillStyle = '#ffd27a'; ctx.fillRect(px - 1.5, py - 1.5, 3, 3); }
-        else { const dx = (tx - x.a[0]) * 0.06, dy = (ty - x.a[1]) * 0.06; ctx.strokeStyle = 'rgba(235,240,255,.9)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(px - dx, py - dy); ctx.lineTo(px, py); ctx.stroke(); }
-        if (age > 0.9 && x.hit) { ctx.fillStyle = 'rgba(255,200,120,.85)'; ctx.beginPath(); ctx.arc(tx, ty, 3.5, 0, 7); ctx.fill(); }
+      if (x.ty === 'shield') { ctx.strokeStyle = `rgba(120,200,255,${0.85 * (1 - age)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], 9 + age * 5, x.ang - 0.9, x.ang + 0.9); ctx.stroke(); ctx.globalAlpha = 0.25 * (1 - age); ctx.lineWidth = 5; ctx.stroke(); ctx.globalAlpha = 1; continue; }
+      if (x.ty === 'impact') { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - age; ctx.drawImage(Art.glow('rgba(255,190,110,.95)'), x.a[0] - 6 - x.hv * 2, x.a[1] - 6 - x.hv * 2, 12 + x.hv * 4, 12 + x.hv * 4); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; continue; }
+      if (x.ty === 'pop') { const r = 3 + age * (12 + x.hv * 4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - age; ctx.drawImage(Art.glow('rgba(255,170,80,.95)'), x.a[0] - r, x.a[1] - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; continue; }
+      if (x.ty === 'kin') { // a bright slug with a short tracer tail, flying straight and fast
+        const px = x.a[0] + (x.b[0] - x.a[0]) * age, py = x.a[1] + (x.b[1] - x.a[1]) * age, tl = 0.18, qx = x.a[0] + (x.b[0] - x.a[0]) * Math.max(0, age - tl), qy = x.a[1] + (x.b[1] - x.a[1]) * Math.max(0, age - tl);
+        ctx.strokeStyle = 'rgba(255,214,140,.55)'; ctx.lineWidth = 1.2 + x.hv * 0.5; ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke();
+        ctx.fillStyle = '#fff6dc'; ctx.fillRect(px - 1 - x.hv * 0.4, py - 1 - x.hv * 0.4, 2 + x.hv * 0.8, 2 + x.hv * 0.8);
+        if (age < 0.15) { ctx.fillStyle = `rgba(255,220,150,${0.9 - age * 5})`; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], 2.5 + x.hv, 0, 7); ctx.fill(); }
+        continue;
       }
-      if (age < 0.12) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], 2.2, 0, 7); ctx.fill(); } // muzzle flash
+      if (x.ty === 'beam') { // a lance that flares on, holds and fades, flickering in width; it burns a bright spot where it lands
+        const fade = age < 0.12 ? age / 0.12 : 1 - (age - 0.12) / 0.88, w = 1 + x.hv * 0.7, fl = 1 + 0.25 * Math.sin(now / 23 + x.t0);
+        ctx.globalAlpha = fade * 0.22; ctx.strokeStyle = x.col; ctx.lineWidth = (5 + x.hv * 2.5) * fl; ctx.beginPath(); ctx.moveTo(x.a[0], x.a[1]); ctx.lineTo(x.b[0], x.b[1]); ctx.stroke();
+        ctx.globalAlpha = fade * 0.75; ctx.lineWidth = 2 * w; ctx.stroke(); ctx.globalAlpha = fade; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.9 * w; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fade; const gs = 8 + x.hv * 3; ctx.drawImage(Art.glow(x.col), x.a[0] - gs / 2, x.a[1] - gs / 2, gs, gs);
+        if (x.hit) ctx.drawImage(Art.glow('rgba(255,245,225,.95)'), x.b[0] - gs * 0.7, x.b[1] - gs * 0.7, gs * 1.4, gs * 1.4);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        continue;
+      }
+      if (x.ty === 'pd') { // point defence: three short cyan bursts from the target toward the incoming missile
+        for (let k = 0; k < 3; k++) { const g = clamp((age - k * 0.18) / 0.5, 0, 1); if (g <= 0 || g >= 1) continue; const px = x.a[0] + (x.b[0] - x.a[0]) * g, py = x.a[1] + (x.b[1] - x.a[1]) * g, dx = (x.b[0] - x.a[0]) * 0.07, dy = (x.b[1] - x.a[1]) * 0.07;
+          ctx.strokeStyle = 'rgba(150,240,255,.95)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(px - dx, py - dy); ctx.lineTo(px, py); ctx.stroke(); }
+        if (age > 0.6) { const r = 2 + (age - 0.6) * 22; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - age) * 2.2; ctx.drawImage(Art.glow('rgba(170,240,255,.95)'), x.b[0] - r, x.b[1] - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+        continue;
+      }
+      if (x.ty === 'mis') { // an arcing missile with an engine glow and a fading smoke trail; intercepted ones stop short
+        const stop = x.pd ? 0.74 : 1; if (age > stop) continue;
+        for (let k = 6; k >= 1; k--) { const ga = age - k * 0.035; if (ga <= 0) continue; const [sx, sy] = misAt(x, ga); ctx.fillStyle = `rgba(190,185,200,${0.32 * (1 - k / 7)})`; ctx.beginPath(); ctx.arc(sx, sy, 1 + k * 0.45, 0, 7); ctx.fill(); }
+        const [px, py] = misAt(x, age); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(Art.glow('rgba(255,180,90,.95)'), px - 4 - x.hv, py - 4 - x.hv, 8 + x.hv * 2, 8 + x.hv * 2); ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#ffe9c2'; ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4);
+        continue;
+      }
     }
+    ctx.lineCap = 'butt';
+    if (Settings.get('names')) placeTags(tags, L); // labels last, so shots never cover them
     // header
     ctx.textAlign = 'center'; ctx.font = '600 13px system-ui'; ctx.fillStyle = s.owner >= 0 ? G.empires[s.owner].color : 'rgba(220,225,250,.9)';
     label(s.name + ' · ' + STAR_TYPES[s.star].name + (s.nebula ? ' · nebula' : ''), R.w / 2, R.h - R.botPad - (surveyed ? 14 : 32), s.owner >= 0 ? G.empires[s.owner].color : 'rgba(220,225,250,.9)');
     if (!surveyed) { ctx.font = '12px system-ui'; label('Unsurveyed: send a surveyor to learn about these worlds', R.w / 2, R.h - R.botPad - 14, 'rgba(220,225,250,.7)'); }
   }
+  // queue the textures a system view will need, largest first, so entering it does not stall on building them
+  R.prewarm = (G, sid) => {
+    const s = G.systems[sid]; if (!s) return; const L = sysLayout(G, s), list = [];
+    for (const id of s.planets) { const p = G.planets[id]; if (PLANET_TYPES[p.type].tex === 'belt') continue; const pr = planetPx(p, L); list.push([p, pr * R.dpr > 52 ? 128 : 64, pr]); }
+    Art.prebuild(list.sort((a, b) => b[2] - a[2]).map(x => [x[0], x[1]]));
+  };
   R.topPad = 110; R.botPad = 70;
   try { const mq = matchMedia('(prefers-reduced-motion: reduce)'); R.still = mq.matches; mq.addEventListener && mq.addEventListener('change', () => { R.still = mq.matches; }); } catch (e) { R.still = false; }
   R.draw = (G, frac) => {
@@ -5759,7 +5922,11 @@ function flushLog() {
   const pri = ['war', 'major', 'bad', 'event', 'peace', 'good', 'tech', 'trad', 'diplo', 'build', 'info'];
   items.sort((a, b) => pri.indexOf(a.k) - pri.indexOf(b.k));
   const s = LOG_SOUND[items[0].k]; if (s) Sound.play(s);
-  const show = items.filter(e => e.k !== 'info' || items.length < 3).slice(0, 2);
+  // the same warning (armies landing, a retreat) is toasted at most once in 60 days; the log keeps every entry
+  const seen = UI.toastSeen || (UI.toastSeen = new Map());
+  const fresh = items.filter(e => { const d = seen.get(e.m); if (d != null && G.day - d < 60 && G.day >= d) return false; seen.set(e.m, G.day); return true; });
+  if (seen.size > 400) seen.clear();
+  const show = fresh.filter(e => e.k !== 'info' || fresh.length < 3).slice(0, 2);
   const actFor = e => e.k === 'tech' && /Research complete/.test(e.m) ? () => openScreen('research') : e.k === 'trad' ? () => openScreen('empire', 'traditions') : e.k === 'diplo' || e.k === 'peace' ? () => openScreen('diplomacy') : null;
   show.forEach((e, i) => setTimeout(() => toast(e.m, e.k, e.s, actFor(e)), i * 200));
 }
@@ -5853,9 +6020,9 @@ function updateVictoryHUD() {
   const G = UI.G, b = $('vbanner'); if (!G) return;
   const th = victoryThreats(G);
   let text = null, cls = '';
-  if (th.length) { const t = th[0]; text = `${yrs(t.left)} yr${yrs(t.left) === 1 ? '' : 's'}: ${t.x.id === UI.pid ? 'your' : nameOf(G, t.x) + '’s'} ${t.kind === 'beacon' ? 'Beacon vigil' : 'dominion'}`; cls = t.x.id === UI.pid ? 'mine' : ''; }
+  if (th.length) { const t = th[0]; text = [h('b', null, `${yrs(t.left)} yr${yrs(t.left) === 1 ? '' : 's'}`), ` ${t.kind === 'beacon' ? 'vigil' : 'dominion'}: `, h('span', { class: 'who' }, t.x.id === UI.pid ? 'yours' : nameOf(G, t.x))]; cls = t.x.id === UI.pid ? 'mine' : ''; }
   else if (G.convergence && G.endDay - G.day < DAYS_YEAR * 60) { text = `The Convergence · ${yrs(G.endDay - G.day)} years until the final count`; cls = 'conv'; }
-  b.hidden = !text; if (text) { b.replaceChildren(icon(cls === 'conv' ? 'beacon' : 'clock'), text); b.className = cls; }
+  b.hidden = !text; if (text) { b.replaceChildren(icon(cls === 'conv' ? 'beacon' : 'clock'), ...[].concat(text)); b.className = cls; }
   $('hud').classList.toggle('hasbanner', !!text);
   const pip = document.querySelector('#btnVictory .pip'); if (pip) pip.hidden = !th.some(t => t.x.id !== UI.pid);
 }
@@ -5908,7 +6075,7 @@ function alerts() {
   }
   for (const p of SW.colonies(G, e)) {
     if ((p.col.stab ?? 60) < 30) out.push({ t: `${p.name}: low stability (${p.col.stab})`, a: () => openPlanet(p.id) });
-    if (!p.col.auto && !p.col.queue.length && G.day > 60) { const rep = SW.planetReport(G, p); if (rep.unemployed >= 2) out.push({ t: `${p.name}: ${rep.unemployed} unemployed pops`, a: () => openPlanet(p.id) }); }
+    if (!p.col.auto && !p.col.queue.length && G.day > 60) { const rep = SW.planetReport(G, p); if (rep.unemployed >= 2) out.push({ t: `${p.name}: ${plural(rep.unemployed, 'pop')} without jobs: add a district or building, or Automate it`, a: () => openPlanet(p.id) }); }
   }
   if (TRADITION_KEYS.some(k => !SW.canTradition(G, e, k))) out.push({ t: 'A tradition can be adopted', a: () => openScreen('empire', 'traditions') });
   if ((e.perks || []).length < SW.perkSlots(e)) out.push({ t: 'An Ascension perk can be chosen', a: () => openScreen('empire', 'traditions') });
@@ -6006,7 +6173,7 @@ function tipsCheck() {
 }
 
 // ---------- selection ----------
-function selectSystem(sid) { UI.selSys = sid; UI.selPlanet = null; renderSel(); renderer.request(); }
+function selectSystem(sid) { UI.selSys = sid; UI.selPlanet = null; renderSel(); renderer.request(); if (renderer.prewarm && UI.G) renderer.prewarm(UI.G, sid); }
 function selectFleet(fid, center) {
   const f = SW.fleetById(UI.G, fid); if (!f) return;
   UI.selFleet = fid; UI.selSys = null; UI.selPlanet = null; UI.moveMode = false; $('hint').hidden = true;
@@ -6110,7 +6277,7 @@ function systemPanel(s) {
   return h('div', null,
     h('div', { class: 'hd' }, h('span', { class: 'dot', style: `color:${STAR_TYPES[s.star].color};background:${STAR_TYPES[s.star].color}` }), h('div', { class: 'grow' }, h('div', { class: 'tt' }, s.name), h('div', { class: 'st' }, sysDesc(G, s))), closeBtn()),
     spec && (surveyed || s.special === 'beacon' || s.special === 'rift') ? h('div', { class: 'chip gold', style: 'margin-top:6px;white-space:normal' }, spec) : null,
-    s.anom && s.anom.by === UI.pid && !s.anom.done ? h('div', { class: 'chip', style: 'margin-top:6px;border-color:#7a52c4;white-space:normal' }, '? Anomaly: ' + EVENTS[s.anom.key].title + ' — send a surveyor to study it') : null,
+    s.anom && s.anom.by === UI.pid && !s.anom.done ? h('div', { class: 'chip', style: 'margin-top:6px;border-color:#7a52c4;white-space:normal' }, icon('eye'), 'Anomaly: ' + EVENTS[s.anom.key].title + '. Send a surveyor to study it.') : null,
     h('div', { class: 'acts' }, acts),
     quick.length ? h('div', { class: 'acts' }, quick) : null,
     h('div', { class: 'sub' }, 'Planets'), rows,
@@ -6118,7 +6285,7 @@ function systemPanel(s) {
 }
 function quickBtn(kind, order, sid, label, err, sub) {
   const G = UI.G, P = P_(), f = SW.nearestCivilian(G, P, kind, sid);
-  const who = f ? `${f.name}, ~${SW.etaDays(G, f, sid)} days` : `builds a ${HULLS[kind === 'survey' ? 'surveyor' : kind].name} first`;
+  const eta = f ? SW.etaDays(G, f, sid) : 0, who = f ? (eta < 1 ? `${f.name}, already here` : `${f.name}, ~${plural(eta, 'day')}`) : `builds a ${HULLS[kind === 'survey' ? 'surveyor' : kind].name} first`;
   return h('button', { disabled: !!err, style: 'flex-direction:column;align-items:flex-start;line-height:1.2;padding:6px 12px', onclick: () => {
     const r = SW.quickCivilian(G, P, kind, order, sid);
     if (r.err) { toast(r.err, 'bad'); Sound.play('alert'); } else { Sound.play('order'); toast(r.fleet ? `${r.fleet.name} is on its way.` : `A ship is queued at ${G.systems[r.queued].name}; it will set out when launched.`, 'good'); }
@@ -6139,7 +6306,7 @@ function fleetGlyph(G, f) {
 }
 function fleetRow(f) {
   const G = UI.G, e = G.empires[f.owner];
-  const st = f.kind === 'war' || f.kind === 'monster' ? `${f.ships.length} ships · power ${fmt(SW.fleetPower(G, f))}` : f.kind === 'army' ? `${f.ships.length} armies` : (f.order ? orderLabel(f) : f.path.length ? 'Moving' : 'Idle');
+  const st = f.kind === 'war' || f.kind === 'monster' ? `${plural(f.ships.length, 'ship')} · power ${fmt(SW.fleetPower(G, f))}` : f.kind === 'army' ? plural(f.ships.length, 'army', 'armies') : (f.order ? orderLabel(f) : f.path.length ? 'Moving' : 'Idle');
   return h('div', { class: 'item', onclick: () => selectFleet(f.id) }, fleetGlyph(G, f), h('div', { class: 'grow' }, h('div', { class: 'nm' }, f.name), h('div', { class: 'ds' }, (f.owner === UI.pid ? '' : e.name + ' · ') + st)));
 }
 function orderLabel(f) {
@@ -6179,18 +6346,23 @@ function fleetPanel(f) {
   if (f.kind === 'builder') acts.push(h('button', { class: f.auto ? 'on' : '', onclick: () => { f.auto = ((f.auto || 0) + 1) % 3; renderSel(); } }, ['Automate: off', 'Auto: stations', 'Auto: expand + stations'][f.auto || 0]));
   if (f.kind === 'war') {
     const others = G.fleets.filter(g => g !== f && g.owner === UI.pid && g.kind === 'war' && g.sys === f.sys && !g.prog && !f.prog);
-    if (others.length) acts.push(h('button', { onclick: () => { let err = null; for (const g of others) { err = SW.mergeFleets(G, f, g) || err; } if (err) toast(err, 'bad'); renderSel(); renderer.request(); } }, 'Merge (' + others.length + ')'));
+    if (others.length) { // only offer what fits under the command limit
+      let room = SW.cmdLimit(G, e) - SW.fleetCmd(G, f), fit = 0; for (const g of others.slice().sort((a, b) => SW.fleetCmd(G, a) - SW.fleetCmd(G, b))) { const c = SW.fleetCmd(G, g); if (c <= room) { room -= c; fit++; } }
+      acts.push(fit ? h('button', { onclick: () => { let n = 0; for (const g of others.slice().sort((a, b) => SW.fleetCmd(G, a) - SW.fleetCmd(G, b))) if (!SW.mergeFleets(G, f, g)) n++; toast(n < others.length ? `Merged ${plural(n, 'fleet')}; the rest would pass the command limit (${SW.cmdLimit(G, e)}).` : `Merged ${plural(n, 'fleet')}.`, 'good'); renderSel(); renderer.request(); } }, `Merge (${fit})`)
+        : h('button', { disabled: true, title: 'Fleet command limit reached' }, 'Merge: command full'));
+    }
     if (f.ships.length > 1) acts.push(h('button', { onclick: () => { const g = SW.splitFleet(G, f); if (typeof g === 'string') toast(g, 'bad'); renderSel(); renderer.request(); } }, 'Split'));
     const rc = SW.refitCost(G, e, f);
     if (rc.n) acts.push(h('button', { onclick: () => { const err = SW.refitFleet(G, f); toast(err || 'Fleet upgraded to the newest designs.', err ? 'bad' : 'good'); renderSel(); } }, `Upgrade ${rc.n} (${rc.alloys} alloys)`));
-    acts.push(h('button', { onclick: () => { f.stance = f.stance === 'passive' ? 'aggressive' : 'passive'; renderSel(); } }, f.stance === 'passive' ? 'Stance: cautious' : 'Stance: hold'));
+    acts.push(h('button', { onclick: () => { f.stance = f.stance === 'passive' ? 'aggressive' : 'passive'; toast(f.stance === 'passive' ? `${f.name} will retreat after light losses.` : `${f.name} will hold until losses are heavy.`, 'good'); renderSel(); } }, f.stance === 'passive' ? 'Retreats early' : 'Holds the line'));
   }
   if (f.kind === 'army' && f.ships.length) { const others = G.fleets.filter(g => g !== f && g.owner === UI.pid && g.kind === 'army' && g.sys === f.sys && !g.prog && !f.prog); if (others.length) acts.push(h('button', { onclick: () => { for (const g of others) SW.mergeFleets(G, f, g); renderSel(); } }, 'Merge armies')); }
   acts.push(h('button', { onclick: () => { const s = G_capSys(); const err = SW.moveTo(G, f, s); if (err) toast(err, 'bad'); else Sound.play('order'); renderSel(); } }, icon('home'), 'Home'));
-  acts.push(h('button', { class: 'danger', onclick: () => confirmDlg('Disband ' + f.name + '?', 'The ships will be scrapped. This cannot be undone.', 'Disband', () => { SW.disbandFleet(G, f); clearSel(); }, true) }, 'Disband'));
   out.push(h('div', { class: 'acts' }, acts));
   const target = UI.selSys != null ? UI.selSys : (f.path.length ? null : f.sys);
   if (target != null) out.push(ordersFor(f, G.systems[target]));
+  // scrapping is rare and cannot be undone, so it sits apart at the bottom as a quiet button
+  out.push(h('div', { class: 'acts', style: 'justify-content:flex-end' }, h('button', { class: 'small ghost dangertext', onclick: () => confirmDlg('Disband ' + f.name + '?', 'The ships will be scrapped. This cannot be undone.', 'Disband', () => { SW.disbandFleet(G, f); clearSel(); }, true) }, 'Disband fleet')));
   return h('div', null, out);
 }
 function ordersFor(f, s) {
@@ -6224,11 +6396,12 @@ function planetPanel(p) {
     if (p.col) { kv.push('Owner', G.empires[p.col.owner].name, 'Species', G.species[p.col.sp].name, 'Pops', String(p.col.pops)); if (p.col.owner !== UI.pid) kv.push('Defense', `${Math.round(p.col.def)} · fortification ${Math.round(p.col.fort)}%`); }
     if (p.prim) kv.push('Natives', `${p.prim.name}, ${['stone age', 'bronze age', 'industrial', 'atomic age'][p.prim.stage]}`, 'Population', String(p.prim.pops), 'Observed by', p.prim.observed >= 0 ? G.empires[p.prim.observed].name : 'no one');
     if (p.siege) kv.push('Siege', `${G.empires[p.siege.att].name}: ${p.siege.armies.length} armies landed`);
-    if (p.type === 'beacon') kv.push('Wake Beacon', 'Hold three, each with a Keep or better, after Wakefield Theory to win');
+    if (p.type === 'beacon') kv.push('Wake Beacon', `Hold ${G.convergence ? 'two' : 'three'}, each with a Keep or better, after Wakefield Theory to start a vigil`);
   }
   out.push(h('div', { class: 'kv', style: 'margin-top:8px' }, kv.map(x => h('span', null, x))));
   const acts = [];
   if (p.col && p.col.owner === UI.pid) acts.push(h('button', { class: 'pri', onclick: () => openPlanet(p.id) }, 'Open colony'));
+  else if (surveyed && T.hab && !p.col && !p.prim) { const err = SW.canColonize(G, P, p.id); if (!err) acts.push(h('button', { class: 'pri', onclick: () => quickColonize(p) }, 'Colonize')); }
   acts.push(h('button', { onclick: () => { UI.selPlanet = null; renderSel(); } }, 'System'));
   out.push(h('div', { class: 'acts' }, acts));
   return h('div', null, out);
@@ -6308,7 +6481,7 @@ SCREENS.planet = (S) => {
     h('div', { class: 'row wrap', style: 'margin-top:6px' }, h('span', { class: 'chip' }, icon('pops'), `${c.pops}/${rep.housing} housing`), h('span', { class: 'chip ' + (rep.stab >= 50 ? 'good' : rep.stab < 30 ? 'bad' : '') }, icon('stab'), 'Stability ' + rep.stab), h('span', { class: 'chip ' + (rep.amen >= rep.demand ? '' : 'bad') }, `Amenities ${rep.amen}/${rep.demand}`)))),
     h('div', { style: 'margin-top:8px;font-size:12px' }, rep.gRate > 0 ? `Growth ${fmt(c.grow)}/${rep.gNeed} (+${rep.gRate.toFixed(1)}/month)` : rep.free <= 0 ? 'Growth halted: no free housing' : 'Growth halted'),
     bar(c.grow / rep.gNeed, 'green'),
-    h('div', { class: 'row', style: 'margin-top:10px' }, h('select', { onchange: ev => { SW.setDesignation(G, e, p, ev.target.value); rerender(); } }, Object.keys(DESIGNATIONS).map(k => h('option', { value: k, selected: c.desig === k }, DESIGNATIONS[k].name + ' — ' + DESIGNATIONS[k].desc))),
+    h('div', { class: 'row', style: 'margin-top:10px' }, h('select', { onchange: ev => { SW.setDesignation(G, e, p, ev.target.value); rerender(); } }, Object.keys(DESIGNATIONS).map(k => h('option', { value: k, selected: c.desig === k }, k === 'auto' ? 'Designation: Balanced (no bonus)' : DESIGNATIONS[k].name + ' — ' + DESIGNATIONS[k].desc))),
       h('button', { class: c.auto ? 'on' : '', onclick: () => { c.auto = !c.auto; if (c.auto) SW.autoPlanet(G, e, p); rerender(); } }, c.auto ? 'Automated' : 'Automate')));
   const dists = h('div', { class: 'grid3' }, DISTRICT_KEYS.map(k => {
     const D = DISTRICTS[k], n = c.dist[k] || 0, q = c.queue.filter(x => x.k === 'd' && x.key === k).length, err = SW.canQueue(G, e, p, 'd', k);
@@ -6386,7 +6559,7 @@ SCREENS.research = (S) => {
     return h('div', { class: 'card' },
       h('div', { class: 'row sp' }, h('div', { class: 'row' }, icon(k), h('h3', { style: 'margin:0' }, STREAM_NAMES[k])), h('span', { class: 'pos' }, '+' + fmt(net[k] || 0) + '/month')),
       h('div', { class: 'mut', style: 'font-size:12.5px;margin:4px 0 8px' }, RES_INFO[k].desc),
-      cur ? h('div', { style: 'margin-bottom:8px' }, h('div', { class: 'row sp', style: 'font-size:13px' }, h('span', null, 'Researching ', h('b', null, cur.name)), h('span', { class: 'mut' }, `${fmt(r.prog)}/${fmt(cost)} · ${m === Infinity ? '∞' : m + ' mo'}`)), bar(r.prog / cost)) : h('div', { class: 'warnc', style: 'font-size:13px;margin-bottom:8px' }, `Choose a ${STREAM_NAMES[k]} project. Stored progress: ${fmt(r.prog)}`),
+      cur ? h('div', { style: 'margin-bottom:8px' }, h('div', { class: 'row sp', style: 'font-size:13px' }, h('span', null, 'Researching ', h('b', null, cur.name)), h('span', { class: 'mut' }, `${fmt(r.prog)}/${fmt(cost)} · ${m === Infinity ? 'no progress' : m >= 24 ? '~' + Math.round(m / 12) + ' yrs' : m + ' mo'}`)), bar(r.prog / cost)) : h('div', { class: 'warnc', style: 'font-size:13px;margin-bottom:8px' }, `Choose a ${STREAM_NAMES[k]} project. Stored progress: ${fmt(r.prog)}`),
       r.opts.map(id => { const t = SW.techInfo(id); return h('div', { class: 'tech' + (r.cur === id ? ' cur' : ''), onclick: () => { SW.chooseTech(G, e, k, id); Sound.play('select'); rerender(); } },
         h('span', { class: 'tier' }, t.rep ? 'repeatable' : 'tier ' + t.tier + ' · ' + fmt(SW.techCost(G, e, id))), h('div', { class: 'tn' }, t.name), h('div', { class: 'td' }, t.rep ? modsText(t.un.mods) : techDesc(t))); }));
   })));
@@ -6436,13 +6609,14 @@ SCREENS.empire = (S) => {
   } else if (tab === 'edicts') {
     const act2 = SW.activeEdicts(G, e);
     body = [h('div', { class: 'card row sp' }, h('div', null, 'Influence ', h('b', null, fmt(e.res.influence))), h('div', null, `Slots ${act2.length}/${SW.edictSlots(G, e)}`)),
+      act2.length >= SW.edictSlots(G, e) ? h('p', { class: 'mut', style: 'font-size:13px;margin:0 4px 8px' }, 'Every edict slot is in use. End an edict to start another; traditions and technologies add slots.') : null,
       Object.keys(EDICTS).map(k => { const E = EDICTS[k], on = e.edicts[k] > G.day, err = SW.canEdict(G, e, k);
         return h('div', { class: 'item' + (on ? ' sel' : '') }, h('div', { class: 'grow' }, h('div', { class: 'nm' }, E.name), h('div', { class: 'ds' }, E.desc), on ? h('div', { class: 'ds pos' }, 'Active until ' + SW.dateStr(e.edicts[k])) : null),
           on ? h('button', { class: 'small', onclick: act(() => SW.cancelEdict(G, e, k)) }, 'End') : h('button', { class: 'small ' + (err ? '' : 'pri'), disabled: !!err, onclick: act(() => SW.enactEdict(G, e, k)) }, fmt(SW.edictCost(G, e, k)) + ' influence')); })];
   } else if (tab === 'market') {
     body = [h('div', { class: 'card' }, h('div', null, 'Energy ', h('b', null, fmt(e.res.energy))), h('p', { class: 'mut', style: 'font-size:13px' }, 'Trade surplus for what you lack. Energy is the currency of the galactic market.' + (e.ethos.includes('mercantile') ? ' Your Mercantile ethos gets better prices.' : ''))),
       Object.keys(MARKET).map(r => h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', { class: 'row' }, icon(r), h('b', null, RES_INFO[r].name), h('span', { class: 'mut' }, fmt(e.res[r]))), h('span', { class: 'mut', style: 'font-size:12px' }, `buy ${SW.marketPrice(G, e, r, true).toFixed(2)} · sell ${SW.marketPrice(G, e, r, false).toFixed(2)}`)),
-        h('div', { class: 'row', style: 'margin-top:8px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res.energy < Math.ceil(SW.marketPrice(G, e, r, true) * n), onclick: act(() => SW.marketTrade(G, e, r, n, true)) }, `Buy ${fmt(n)}`))), h('div', { class: 'row', style: 'margin-top:6px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res[r] < n, onclick: act(() => SW.marketTrade(G, e, r, n, false)) }, `Sell ${fmt(n)}`)))))];
+        h('div', { class: 'row', style: 'margin-top:8px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res.energy < Math.ceil(SW.marketPrice(G, e, r, true) * n), onclick: act(() => SW.marketTrade(G, e, r, n, true)) }, `Buy ${n}`))), h('div', { class: 'row', style: 'margin-top:6px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res[r] < n, onclick: act(() => SW.marketTrade(G, e, r, n, false)) }, `Sell ${n}`)))))];
   } else {
     const all = SW.alive(G).map(x => ({ x, s: SW.scoreOf(G, x).total })).sort((a, b) => b.s - a.s);
     const need = SW.homeworldsNeeded(G), held = SW.homeworldsHeld(G, e);
@@ -6546,8 +6720,8 @@ SCREENS.military = (S) => {
   let body;
   if (tab === 'fleets') {
     const fl = G.fleets.filter(f => f.owner === UI.pid);
-    body = [h('div', { class: 'card' }, kvs([['Naval capacity', `${fmt(SW.navalUsed(G, e))}/${SW.navalCap(G, e)}` + (SW.navalUsed(G, e) > SW.navalCap(G, e) ? ' (over: higher upkeep)' : '')], ['Fleet command limit', String(SW.cmdLimit(G, e))], ['Total power', fmt(SW.empirePower(G, e))]])),
-      ['war', 'army', 'survey', 'builder', 'colony'].map(k => { const list = fl.filter(f => f.kind === k); if (!list.length) return null; return [h('div', { class: 'sub' }, { war: 'Warfleets', army: 'Armies', survey: 'Surveyors', builder: 'Constructors', colony: 'Colony arks' }[k]), list.map(f => h('div', { class: 'item', onclick: () => selectFleet(f.id, true) }, fleetGlyph(G, f), h('div', { class: 'grow' }, h('div', { class: 'nm' }, f.name), h('div', { class: 'ds' }, shipSummary(G, f) + ' · ' + orderLabel(f) + ' · at ' + G.systems[f.sys].name)), f.kind === 'war' ? h('span', { class: 'chip' }, fmt(SW.fleetPower(G, f))) : null))]; })];
+    body = [h('div', { class: 'card' }, kvs([['Naval capacity', SW.navalUsed(G, e) > SW.navalCap(G, e) ? h('span', { class: 'neg' }, `${fmt(SW.navalUsed(G, e))}/${SW.navalCap(G, e)}`) : `${fmt(SW.navalUsed(G, e))}/${SW.navalCap(G, e)}`], ['Fleet command limit', String(SW.cmdLimit(G, e))], ['Total power', fmt(SW.empirePower(G, e))]]), SW.navalUsed(G, e) > SW.navalCap(G, e) ? h('p', { class: 'neg', style: 'font-size:13px;margin:8px 0 0' }, 'Over naval capacity: every ship costs more upkeep. Add Anchorages or research naval technologies.') : null),
+      ['war', 'army', 'survey', 'builder', 'colony'].map(k => { const list = fl.filter(f => f.kind === k); if (!list.length) return null; return [h('div', { class: 'sub' }, { war: 'Warfleets', army: 'Armies', survey: 'Surveyors', builder: 'Constructors', colony: 'Colony arks' }[k]), list.map(f => h('div', { class: 'item', onclick: () => selectFleet(f.id, true) }, fleetGlyph(G, f), h('div', { class: 'grow' }, h('div', { class: 'nm' }, f.name), h('div', { class: 'ds' }, shipSummary(G, f) + ' · ' + (f.order || f.path.length ? orderLabel(f) : 'Idle at ' + G.systems[f.sys].name))), f.kind === 'war' ? h('span', { class: 'chip' }, fmt(SW.fleetPower(G, f))) : null))]; })];
   } else if (tab === 'yards') {
     const yards = SW.shipyards(G, e);
     body = [yards.length ? yards.map(sid => { const s = G.systems[sid]; return h('div', { class: 'item', onclick: () => openStarbase(sid) }, h('span', { class: 'fico', style: `--c:${e.color}` }, icon('starbase')), h('div', { class: 'grow' }, h('div', { class: 'nm' }, s.name), h('div', { class: 'ds' }, s.sb.queue.filter(q => q.k === 'ship').length + ' ships queued · tap to build'))); }) : emptyState('yard', 'No shipyards. Add a Shipyard module to an upgraded starbase.'),
@@ -6693,7 +6867,7 @@ function startNew() {
 }
 function startGame(G, fresh) {
   UI.G = G; UI.pid = G.empires.findIndex(e => e.kind === 'major' && !e.ai); if (UI.pid < 0) UI.pid = 0;
-  UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; UI.resLast = null; UI.lastAuto = G.day; UI.logSeen = G.log.length; G.uiLog = G.log.length;
+  UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; UI.resLast = null; UI.toastSeen = null; UI.lastAuto = G.day; UI.logSeen = G.log.length; G.uiLog = G.log.length;
   renderer.resetCaches(); renderer.mode = 'galaxy'; renderer.resize && 0;
   closeScreen(); $('screens').replaceChildren(); closeModal();
   $('hud').hidden = false; $('hint').hidden = true;
