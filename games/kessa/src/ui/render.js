@@ -250,10 +250,12 @@ const R = {
     const SK = PAL.sky, skyC = i => { const a = rgbOf(SK.day[i]), b = rgbOf((grade.am ? SK.morning : SK.dusk)[i]), n = rgbOf(SK.night[i]), st = rgbOf(SK.storm[i]); return a.map((v, k) => { let o = v + (b[k] - v) * grade.dusk; o += (n[k] - o) * grade.night; o += (st[k] * (1 - grade.night * 0.7) - o) * clamp(env.dust || 0, 0, 1) * 0.7; return o | 0; }).join(','); };
     const sky = c.createLinearGradient(0, 0, 0, this.h);
     sky.addColorStop(0, 'rgb(' + skyC(0) + ')'); sky.addColorStop(1, 'rgb(' + skyC(1) + ')');
-    // 2.3: when the map covers the whole view (every corner of the screen lies over the ground), the sky is never seen, so
-    // its full-screen gradient is skipped (one less full-screen fill at the zooms people play at)
+    // 2.3: the sky is only painted where the ground does not cover it: the map's diamond (shrunk by a tile, so the ground
+    // always overlaps it) is cut out of the fill, and when the ground covers the whole view the fill is skipped
+    const zc = this.cam.z, sp = (x, y) => [(isoX(x, y) - this.cam.x) * zc + this.w / 2, (isoY(x, y, 0) - this.cam.y) * zc + this.h / 2];
+    const dm = [sp(1, 1), sp(MAP_N - 1, 1), sp(MAP_N - 1, MAP_N - 1), sp(1, MAP_N - 1)];
     const inMap = (sx, sy) => { const [wx, wy] = this.screenToWorld(sx, sy), u = wx / (TW / 2), v = wy / (TH / 2), tx = (u + v) / 2, ty = (v - u) / 2; return tx > 1 && ty > 1 && tx < MAP_N - 1 && ty < MAP_N - 1; };
-    if (!(inMap(0, 0) && inMap(this.w, 0) && inMap(0, this.h) && inMap(this.w, this.h))) { c.fillStyle = sky; c.fillRect(0, 0, this.w, this.h); }
+    if (!(inMap(0, 0) && inMap(this.w, 0) && inMap(0, this.h) && inMap(this.w, this.h))) { c.fillStyle = sky; c.beginPath(); c.rect(0, 0, this.w, this.h); c.moveTo(dm[0][0], dm[0][1]); for (let k = 3; k >= 1; k--) c.lineTo(dm[k][0], dm[k][1]); c.closePath(); c.fill('evenodd'); }
     if (grade.night > 0.3 && this.cam.z < 0.75 && !env.dust) drawStars(c, this.w, this.h, (grade.night - 0.3) / 0.7, t);
     const quake = KC.hazardActive(G, 'quake');
     const sh = quake ? 3 * quake.sev : 0;

@@ -344,6 +344,8 @@ const ART = {
     },
     a(c, x, y, s, z, t, b, g) {
       const base = P(x + 0.5, y + 0.5, z), top = [base[0], base[1] - 46], a = (g && g.windAngle !== undefined && t ? g.windAngle : t * 3) * (b && b.broken ? 0 : 1) + (b ? b.id : 0), L = 17;
+      // far away the three blades are one fill in one colour (the shading and the hub are below a pixel there)
+      if (ARTV.lod < 0.6) { c.fillStyle = TONE.sand17; c.beginPath(); for (let k = 0; k < 3; k++) { const ang = a + k * 2.094, ca = Math.cos(ang), sa = Math.sin(ang) * 0.92, nx = -sa, ny = ca; c.moveTo(top[0] + nx * 1.8, top[1] + ny * 1.8); c.lineTo(top[0] + ca * L + nx * 0.6, top[1] + sa * L + ny * 0.6); c.lineTo(top[0] + ca * L - nx * 0.4, top[1] + sa * L - ny * 0.4); c.lineTo(top[0] - nx * 1.2, top[1] - ny * 1.2); c.closePath(); } c.fill(); if (ARTV.night > 0.3) light(c, top[0] + 4, top[1] - 2, TONE.red4, t + (b ? b.id : 0), 1.4); return; }
       for (let k = 0; k < 3; k++) {
         const ang = a + k * 2.094, ca = Math.cos(ang), sa = Math.sin(ang) * 0.92, nx = -sa, ny = ca;
         c.fillStyle = k ? TONE.sand17 : TONE.sand18; c.beginPath(); c.moveTo(top[0] + nx * 1.8, top[1] + ny * 1.8); c.lineTo(top[0] + ca * L + nx * 0.6, top[1] + sa * L + ny * 0.6); c.lineTo(top[0] + ca * L - nx * 0.4, top[1] + sa * L - ny * 0.4); c.lineTo(top[0] - nx * 1.2, top[1] - ny * 1.2); c.closePath(); c.fill();

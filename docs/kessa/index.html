@@ -4994,6 +4994,8 @@ const ART = {
     },
     a(c, x, y, s, z, t, b, g) {
       const base = P(x + 0.5, y + 0.5, z), top = [base[0], base[1] - 46], a = (g && g.windAngle !== undefined && t ? g.windAngle : t * 3) * (b && b.broken ? 0 : 1) + (b ? b.id : 0), L = 17;
+      // far away the three blades are one fill in one colour (the shading and the hub are below a pixel there)
+      if (ARTV.lod < 0.6) { c.fillStyle = TONE.sand17; c.beginPath(); for (let k = 0; k < 3; k++) { const ang = a + k * 2.094, ca = Math.cos(ang), sa = Math.sin(ang) * 0.92, nx = -sa, ny = ca; c.moveTo(top[0] + nx * 1.8, top[1] + ny * 1.8); c.lineTo(top[0] + ca * L + nx * 0.6, top[1] + sa * L + ny * 0.6); c.lineTo(top[0] + ca * L - nx * 0.4, top[1] + sa * L - ny * 0.4); c.lineTo(top[0] - nx * 1.2, top[1] - ny * 1.2); c.closePath(); } c.fill(); if (ARTV.night > 0.3) light(c, top[0] + 4, top[1] - 2, TONE.red4, t + (b ? b.id : 0), 1.4); return; }
       for (let k = 0; k < 3; k++) {
         const ang = a + k * 2.094, ca = Math.cos(ang), sa = Math.sin(ang) * 0.92, nx = -sa, ny = ca;
         c.fillStyle = k ? TONE.sand17 : TONE.sand18; c.beginPath(); c.moveTo(top[0] + nx * 1.8, top[1] + ny * 1.8); c.lineTo(top[0] + ca * L + nx * 0.6, top[1] + sa * L + ny * 0.6); c.lineTo(top[0] + ca * L - nx * 0.4, top[1] + sa * L - ny * 0.4); c.lineTo(top[0] - nx * 1.2, top[1] - ny * 1.2); c.closePath(); c.fill();
@@ -6392,10 +6394,12 @@ const R = {
     const SK = PAL.sky, skyC = i => { const a = rgbOf(SK.day[i]), b = rgbOf((grade.am ? SK.morning : SK.dusk)[i]), n = rgbOf(SK.night[i]), st = rgbOf(SK.storm[i]); return a.map((v, k) => { let o = v + (b[k] - v) * grade.dusk; o += (n[k] - o) * grade.night; o += (st[k] * (1 - grade.night * 0.7) - o) * clamp(env.dust || 0, 0, 1) * 0.7; return o | 0; }).join(','); };
     const sky = c.createLinearGradient(0, 0, 0, this.h);
     sky.addColorStop(0, 'rgb(' + skyC(0) + ')'); sky.addColorStop(1, 'rgb(' + skyC(1) + ')');
-    // 2.3: when the map covers the whole view (every corner of the screen lies over the ground), the sky is never seen, so
-    // its full-screen gradient is skipped (one less full-screen fill at the zooms people play at)
+    // 2.3: the sky is only painted where the ground does not cover it: the map's diamond (shrunk by a tile, so the ground
+    // always overlaps it) is cut out of the fill, and when the ground covers the whole view the fill is skipped
+    const zc = this.cam.z, sp = (x, y) => [(isoX(x, y) - this.cam.x) * zc + this.w / 2, (isoY(x, y, 0) - this.cam.y) * zc + this.h / 2];
+    const dm = [sp(1, 1), sp(MAP_N - 1, 1), sp(MAP_N - 1, MAP_N - 1), sp(1, MAP_N - 1)];
     const inMap = (sx, sy) => { const [wx, wy] = this.screenToWorld(sx, sy), u = wx / (TW / 2), v = wy / (TH / 2), tx = (u + v) / 2, ty = (v - u) / 2; return tx > 1 && ty > 1 && tx < MAP_N - 1 && ty < MAP_N - 1; };
-    if (!(inMap(0, 0) && inMap(this.w, 0) && inMap(0, this.h) && inMap(this.w, this.h))) { c.fillStyle = sky; c.fillRect(0, 0, this.w, this.h); }
+    if (!(inMap(0, 0) && inMap(this.w, 0) && inMap(0, this.h) && inMap(this.w, this.h))) { c.fillStyle = sky; c.beginPath(); c.rect(0, 0, this.w, this.h); c.moveTo(dm[0][0], dm[0][1]); for (let k = 3; k >= 1; k--) c.lineTo(dm[k][0], dm[k][1]); c.closePath(); c.fill('evenodd'); }
     if (grade.night > 0.3 && this.cam.z < 0.75 && !env.dust) drawStars(c, this.w, this.h, (grade.night - 0.3) / 0.7, t);
     const quake = KC.hazardActive(G, 'quake');
     const sh = quake ? 3 * quake.sev : 0;
