@@ -34,6 +34,9 @@ const RT_SKIP = new Set(['events', 'render', 'dirty', 'realm', 'regionGraph']);
 const RT_WORDS = 600000;                 // the typed arrays of s.rt: at most this many words compared per post (round robin)
 const SLOW_MS = 0.3;                     // a record whose check takes longer is checked less often (x ms / SLOW_MS, <= 30x)
 const BY_ID = ['col', 'anim', 'foes', 'raids', 'zones'];
+// v0.9.2: colonists are compared 4 levels down (col.hp.wounds[k].age), not 2: every wound ages every 20 ticks, so the
+// whole wound list of every hurt colonist went in each patch (180 people: 120+ KB a patch, over the 300 KB/s budget)
+const COL_DEPTH = 4;
 const SLOTS = ['items', 'bld'];
 const ROOT_SKIP = new Set(['L', 'rt', 'colony', 'st', ...BY_ID, ...SLOTS]);
 const ROOT_EVERY_POST = new Set(['tick', 'rng', 'next', 'speed']);
@@ -328,7 +331,7 @@ export class MirrorSource {
       let row = st.rows.get(id);
       const fresh = !row;
       if (fresh) { row = newNode(); row.kids = new Map(); st.rows.set(id, row); }
-      const d = diffObj(row, e, 2);
+      const d = diffObj(row, e, key === 'col' ? COL_DEPTH : 2);
       if (d || fresh) out.up.push([id, d || {}, fresh ? 1 : 0]);
     }
     return out.ids || out.up.length ? out : null;

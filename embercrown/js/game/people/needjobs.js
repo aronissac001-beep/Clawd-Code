@@ -61,7 +61,7 @@ import { hurt } from './health.js';
 import { joyJob, wantsJoy, lowJoy } from './joy.js';
 import { roomThoughtsAfterSleep, roomThoughtsAfterMeal } from './surround.js';
 import { emberJob } from './embertouch.js';
-import { tempAt, compOf } from '../world/terrain.js';
+import { tempAt, compOf, outdoorTemp } from '../world/terrain.js';
 import { canBurn, ignite, burning } from '../world/fire.js';
 import { removeBuilding } from '../core/apply.js';
 import { addOpinion } from './social.js';
@@ -557,7 +557,8 @@ export function nearestWarm(s, col) {
   // component test (cheap) before the temperature (PERF2: the same tile is found)
   const z = col.z | 0, comp = compOf(s, c, 0), T = seekTempOf(col);
   if (comp === 0) return -1;
-  const ok = (x, y) => { if (!inB(x, y)) return -1; const i = idx(x, y, z); return passTile(s, i) && s.rt.occ[i] < 0 && compOf(s, i, 0) === comp && tempAt(s, i) >= T ? i : -1; };
+  const out = outdoorTemp(s.tick, s);   // v0.9.2: once per scan, not per tile (the scan reads up to 81 x 81 tiles)
+  const ok = (x, y) => { if (!inB(x, y)) return -1; const i = idx(x, y, z); return passTile(s, i) && s.rt.occ[i] < 0 && compOf(s, i, 0) === comp && tempAt(s, i, out) >= T ? i : -1; };
   for (let r = 0; r <= Wm.seekR; r++) {
     for (let dy = -r; dy <= r; dy++) {
       const y = cy + dy;
