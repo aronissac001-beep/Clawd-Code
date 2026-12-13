@@ -491,7 +491,9 @@ export const Game = {
     const p = G.player; const R = G.rend;
     if (G.mode === 'play' && p) {
       // ---- camera at the eyes
-      let eye = p.eye + (p.airY || 0) - (p.landT || 0) * 0.07, roll = 0;
+      // landing: the view dips quickly and eases back up, deeper the harder you came down
+      const lu = 1 - (p.landT || 0), ldip = p.landT > 0 ? (lu < 0.18 ? lu / 0.18 : (1 - (lu - 0.18) / 0.82) ** 2) * 0.085 * (p.landK || 0.6) : 0;
+      let eye = p.eye + (p.airY || 0) - ldip, roll = 0;
       const veh = p.vehicle;
       this.bobT = (this.bobT || 0) + dt * (p.speedNow > 0.3 && !(p.airY > 0) && !veh ? p.speedNow * 1.9 : 0);
       const bobA = veh ? 0 : Math.min(1, p.speedNow / 4.5) * (p.ads > 0.5 ? 0.25 : 1);

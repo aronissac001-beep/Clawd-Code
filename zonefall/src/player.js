@@ -184,8 +184,8 @@ export function updatePlayer(p, dt) {
   const wantCrouch = !!Input.held.crouch && !riding;
   p.crouch = wantCrouch;
   if (Input.pressed.jump && !blocked && !riding && p.airY <= 0 && !p.crouch) { p.vy = 4.7; p.airY = 0.001; Sfx.noise(0.08, 500, 1, 0.08, 'lowpass'); }
-  if (p.airY > 0) { p.airY += p.vy * dt; p.vy -= 13.5 * dt; if (p.airY <= 0) { const v = p.vy; p.airY = 0; p.vy = 0; p.landT = 1; Sfx.step(stepSurface(p)); Sfx.step(stepSurface(p)); if (v < -11 && !p.zipSoft) { hurt(p, Math.round((-v - 11) * 6), { kind: 'fall' }); if (G.rend) G.rend.shake = Math.max(G.rend.shake || 0, 0.6); } p.zipSoft = false; } }
-  p.landT = Math.max(0, (p.landT || 0) - dt * 4);
+  if (p.airY > 0) { p.airY += p.vy * dt; p.vy -= 13.5 * dt; if (p.airY <= 0) { const v = p.vy; p.airY = 0; p.vy = 0; p.landT = 1; p.landK = clamp(-v / 8, 0.35, 1.6); Sfx.step(stepSurface(p)); Sfx.step(stepSurface(p)); if (v < -7.5) Sfx.noise(0.12, 260, 1, Math.min(0.35, (-v - 6) * 0.05), 'lowpass'); /* a heavier landing thumps */ if (v < -11 && !p.zipSoft) { hurt(p, Math.round((-v - 11) * 6), { kind: 'fall' }); if (G.rend) G.rend.shake = Math.max(G.rend.shake || 0, 0.6); } p.zipSoft = false; } }
+  p.landT = Math.max(0, (p.landT || 0) - dt * 3.2);
   // ---- ADS
   const wantAds = !blocked && !G.buildMode && isGun && !!Input.held.ads && p.reloadT < 0;
   p.throwShort = isThrow && !blocked && !!Input.held.ads; // with a throwable the aim button picks a short underhand toss (no zoom)
