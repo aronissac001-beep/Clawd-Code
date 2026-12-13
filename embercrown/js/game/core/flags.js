@@ -252,3 +252,40 @@ export const LIGHTS2 = true;
 // as before. Tests and the debug URL ?talk2=1 (js/ui/thoughtsui.js) turn it on with people/talk.js setTalk2.
 // On since v0.8.6 (W6-SHIP): the legacy hashes re-baselined to baseline-v086.
 export const TALK2 = true;
+
+// ---- v0.8 ENG (Engrave and Prospect: the two Orders cards) ----
+// ENGRAVE2: Orders > Engrave marks rock walls and floors of the hold; a worker with Art smooths rough rock first (Masonry),
+// then carves an engraving whose quality comes from skill and whose subject is drawn by hash from the hold's own story
+// (the founding, deaths, artifacts, masterworks, raids, the vale's legends) or a pattern, with plain words for the peek
+// card. Engravings add beauty and value to rooms and give passers-by 'Admired a fine engraving'. Orders > Prospect marks
+// rock; a miner surveys it from an adjacent tile and reads ores, gems, rich pockets and water or ember within a small
+// radius through the rock, then sends a short letter (js/game/work/engrave.js, js/game/work/prospect.js,
+// js/data/engrave.js). Off until the ship step: the two cards stay locked, the commands refuse and no record is made, so
+// every hold plays and hashes as before. Tests and the debug URL ?engrave2=1 turn it on with work/engrave.js setEngrave2.
+// On since v0.9.0 (W7-SHIP): the legacy hashes re-baselined to baseline-v090.
+export const ENGRAVE2 = true;
+
+// ---- v0.8 ZON (allowed areas and the full stockpile filter) ----
+// AREAS2: allowed areas (Home, Safe, Inside and up to 5 custom areas, painted on any level; each colonist, tame animal
+// and pen group gets an area or Anywhere; colonists take jobs, haul and idle only inside it, needs and orders ignore it;
+// "Everyone inside" gives all the Safe area and back; js/game/world/areas.js, hooks in work/think.js and animals/wild.js)
+// and the full stockpile filter (item kinds, materials, fresh or going off, presets Food / Stone / Wood / Weapons /
+// Everything, Copy and Paste; js/ui/zonesui.js, work/stockpiles.js). Off until the ship step: area2 refuses, no record
+// is made, every hook answers "allowed" and the filter keeps its old keys, so every hold plays and hashes as before.
+// Tests and the debug URL ?areas2=1 (js/ui/zonesui.js) turn it on with world/areas.js setAreas2.
+// On since v0.9.0 (W7-SHIP): the legacy hashes re-baselined to baseline-v090.
+export const AREAS2 = true;
+
+// ---- v0.8 FSH (fishing and the early-food advisor) ----
+// FISH2: Zones > Fishing spot paints water (river, lake, pond, shore, the Mere, a cavern pool; a frozen tile is fished
+// through the ice); a Cook stands at the edge (bank, shallows or bridge deck) and tries for a catch every half hour of
+// work: the fish by water, biome and season (js/data/fish.js SPECIES), the chance by Cooking skill, and each water body
+// keeps a fish stock that a catch lowers and a day slowly refills (living blindfish and mere eels count), so a small pond
+// fished hard runs empty. The raw catch is cleaned into fish at a new Fishery (which also dries fish on racks). The
+// early-food advisor sends one letter when the stores hold 10 days of food or less, saying plainly what to do with
+// buttons to each tool (js/game/work/fishing.js, js/game/colony/advisor.js, js/ui/fishui.js, js/engine/art/fish.js).
+// Off until the ship step: the fish2 command refuses, the giver has no target, the advisor stays quiet and no record is
+// made, so every hold plays and hashes as before. Tests and the debug URL ?fish2=1 turn it on with work/fishing.js setFish2.
+// The ship step also drops stage '4' from the Fishery row and its recipes (js/data/fish.js).
+// On since v0.9.0 (W7-SHIP): the legacy hashes re-baselined to baseline-v090.
+export const FISH2 = true;

@@ -38,6 +38,7 @@ import { moodBanner } from './moodui.js';   // v0.8 W3-SHIP
 import { nobles2On, moodName, seizureKind } from '../game/people/seizures.js';
 // ---- v0.8 SOC (talk and thoughts): with TALK2 a Thoughts tab after Needs, and Relations (with Recent talk) in Social's place ----
 import { talk2On, thoughtsTab, relationsTab } from './thoughtsui.js';
+import { areaRow } from './zonesui.js';   // v0.8 ZON
 const TAB_THOUGHTS = $t('talk2.tab.thoughts'), TAB_RELATIONS = $t('talk2.tab.relations');
 function talkTabs(tabs) {
   if (!talk2On()) return tabs;
@@ -169,6 +170,8 @@ export function jobText(c, s = null) {   // s (v0.8 W3-SHIP): the state, for a s
   if (j.type === 'order' && j.mk === 'eq') return $t('ship3.job.equip');
   if (j.type === 'order' && j.mk === 'am') return $t('ship3.job.ammo');
   if (j.type === 'ember' && nobles2On()) return moodName(s ? seizureKind(s) : 'ember');
+  // v0.9.0 W7-SHIP: the W7 jobs in words (not "Fish2")
+  if (j.type === 'fish2' || j.type === 'engrave2' || j.type === 'prospect' || j.type === 'areaReturn') return $t('ship090.job.' + j.type);   // t-keys: ship090.job.fish2 ship090.job.engrave2 ship090.job.prospect ship090.job.areaReturn
   return JOB_TEXT[c.job.type] || c.job.type.charAt(0).toUpperCase() + c.job.type.slice(1);
 }
 /**
@@ -324,6 +327,7 @@ const SLOT_IC = { body: 'shield', outer: 'shield', head: 'crown', feet: 'up', ha
 const SLOT_NAME = { body: $t('colonistui.body'), outer: $t('colonistui.outer'), head: $t('colonistui.head'), feet: $t('colonistui.feet'), hands: $t('colonistui.hands'), trinket: $t('colonistui.trinket'), weapon: $t('colonistui.weapon') };
 /** Gear (6.6): the worn slots, the outfit picker (Worker, Soldier, Any) and soldier duty. */
 function gearTab(el, ctx, c) {
+  areaRow(el, ctx, c);   // v0.8 ZON: the allowed area (a compact row; only with AREAS2)
   const g = c.gear || { slots: {}, outfit: null };
   const slots = g.slots || {};
   let worth = 0, worn = 0;

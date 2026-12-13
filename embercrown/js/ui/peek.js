@@ -39,6 +39,8 @@ import { linkActs, mechLine } from './linkui.js';
 import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
 import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
+import { engravePeek } from './engraveui.js';   // v0.8 ENG: the engraving's words
+import { engrave2On } from '../game/work/engrave.js';   // v0.8 ENG
 
 /** "Bedroom, Fine" for the room at tile i (B's roomInfo), or null. */
 export function roomWord(s, i) {
@@ -271,8 +273,11 @@ function peekBody(ctx, sel) {
   if (tv && tv.sub) sub.unshift(tv.sub);
   const fd = s.L.floor[i] ? floorDefOf(s.L.floor[i]) : null;
   const name = tree ? $t('peek.tree') : fd ? fd.name : TER_NAMES[t];
+  const eng = engrave2On() ? engravePeek(s, i) : null;   // v0.8 ENG: "Engraved wall, Fine" as the name and the engraving's words under it
+  if (eng && !eng.text) sub.unshift(eng.sub);
   const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(rock ? 'stone' : tree ? 'axe' : 'region') }),
-    h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: name })), h('div.ec-peek-sub', { text: sub.length ? sub.join(' · ') : $t('peek.tile', { x: sel.x, y: sel.y }) })));
+    h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: eng && eng.text ? eng.sub : name })),
+      eng && eng.text ? h('div.ec-eng2-desc', { text: eng.text, title: eng.full || eng.text }) : h('div.ec-peek-sub', { text: sub.length ? sub.join(' · ') : $t('peek.tile', { x: sel.x, y: sel.y }) })));
   const one = { x0: sel.x, y0: sel.y, x1: sel.x, y1: sel.y };
   if (ctx.deep) one.z = ctx.z();
   const acts = [];

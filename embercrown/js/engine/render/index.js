@@ -58,6 +58,8 @@ import { ATMOS } from './atmos.js';
 import { seasonOf } from '../../game/core/time.js';
 import { installColonySounds } from '../audio.js';
 import { drawBubbles } from './bubbles.js';   // v0.8 SOC (talk and thoughts)
+import { drawEngravings } from '../art/engrave.js';   // v0.8 ENG (Engrave and Prospect)
+import { drawFishing } from '../art/fish.js';   // v0.8 FSH (fishing)
 
 export { renderConfig, patchRenderConfig, RENDER_DEFAULTS } from './config.js';
 export { PLANT } from './entities.js';
@@ -385,6 +387,8 @@ export class Renderer {
     g.imageSmoothingEnabled = !this.pixelPerfect;
     ctx.chunkSize = cfg.bands[this.terrain.band].chunk * T;
     // 2. entities, y-sorted
+    if (!lod.strategic) drawEngravings(g, real, view, ctx);   // v0.8 ENG: engraved and smoothed rock of the view level (under the entities)
+    if (!lod.strategic) drawFishing(g, real, view, ctx);   // v0.8 FSH: Fishing spots and the fishers' lines (quiet with no spot marked)
     this.entities.draw(g, s, view, ctx);
     for (const f of BUS.draw.world) f(g, real, view, this.time);
     // Stage 2: fire and smoke on burning tiles (their light is the sim's, in the light texture)

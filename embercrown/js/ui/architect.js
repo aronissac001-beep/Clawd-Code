@@ -21,6 +21,7 @@ import { bridges2On } from '../game/tools/bridgetool.js';   // v0.8 BRG (and ?br
 import { DECK_DEFS } from '../game/world/pass.js';   // v0.8 BRG
 import { lights2On } from '../game/world/fuel.js';   // v0.8 LIT
 import '../game/tools/wallmount.js';   // v0.8 LIT: ?lights2=1
+import { engrave2On } from '../game/work/engrave.js';   // v0.8 ENG (and ?engrave2=1)
 export { STAGE };
 const notZone = (d) => d.kind !== 'zone' && d.kind !== 'designation';
 /** Build tabs (doc 10.3 order); each picks its defs. */
@@ -256,8 +257,9 @@ export const ORDERS = Object.freeze([
   { id: 'hunt', label: $t('architect.hunt'), icon: 'sword', tool: { kind: 'pick', id: 'hunt' }, stage: '2' },
   { id: 'tame', label: $t('architect.tame'), icon: 'heart', tool: { kind: 'pick', id: 'tame' }, stage: '2' },
   { id: 'smooth', label: $t('architect.smooth'), icon: 'stone', tool: { kind: 'rect', id: 'smooth' }, stage: '2' },
-  { id: 'engrave', label: $t('architect.engrave'), icon: 'hammer', locked: $t('architect.comesWithTheSculptor') },
-  { id: 'prospect', label: $t('architect.prospect'), icon: 'eye', locked: $t('architect.comesWithTheSurvey') },
+  // v0.8 ENG: open while ENGRAVE2 is on (js/game/work/engrave.js, prospect.js; the tool in js/ui/engraveui.js)
+  { id: 'engrave', label: $t('architect.engrave'), icon: 'hammer', locked: $t('architect.comesWithTheSculptor'), eng2: true, tool: { kind: 'engrave2', id: 'engrave' } },
+  { id: 'prospect', label: $t('architect.prospect'), icon: 'eye', locked: $t('architect.comesWithTheSurvey'), eng2: true, tool: { kind: 'engrave2', id: 'prospect' } },
   { id: 'deconstruct', label: $t('architect.deconstruct'), icon: 'trash', tool: { kind: 'rect', id: 'deconstruct' } },
   { id: 'forbid', label: $t('architect.forbidAllow'), icon: 'lock', tool: { kind: 'rect', id: 'forbid' } },
   { id: 'cancel', label: $t('architect.cancel'), icon: 'x', tool: { kind: 'rect', id: 'cancel' } },
@@ -274,7 +276,8 @@ export const LEVEL_ORDERS = Object.freeze([
 export const ordersFor = (deep, blast = false) => (deep ? [ORDERS[0], LEVEL_ORDERS[0], ORDERS[1], LEVEL_ORDERS[2], LEVEL_ORDERS[1], LEVEL_ORDERS[3], ...(blast ? [LEVEL_ORDERS[4]] : []), ...ORDERS.slice(2)] : ORDERS);
 const ORDER_SUB = { stairs: $t('architect.tapAStairDown'), ramp: $t('architect.joinsALevelTo'), channel: $t('architect.opensAFloorTo'), removestairs: $t('architect.stairOrRampTo'), blast: $t('architect.blastSub'), mine: $t('architect.dragOverRock'), carve: $t('architect.aHallWithIts'), chop: $t('architect.dragOverTrees'), harvest: $t('architect.ripeCropsAndWild'), haul: $t('architect.tapAStackCarried'),
   hunt: $t('architect.tapAnAnimalMeat'), tame: $t('architect.tapAnAnimalInto'), smooth: $t('architect.smoothStoneWallsAnd'), cancel: $t('architect.clearMarksAndPlans'),
-  deconstruct: $t('architect.takeStructuresDown'), forbid: $t('architect.keepItemsUntouched') };
+  deconstruct: $t('architect.takeStructuresDown'), forbid: $t('architect.keepItemsUntouched'),
+  engrave: $t('eng2.sub.engrave'), prospect: $t('eng2.sub.prospect') };   // v0.8 ENG
 const ORDER_LATER = { harvest: $t('architect.comesWithFarming'), hunt: $t('architect.comesWithAnimals'), tame: $t('architect.comesWithAnimals'), smooth: $t('architect.comesWithStoneworking') };
 export function ordersPanel(el, ctx) {
   const grid = h('div.ec-grid');
@@ -284,7 +287,8 @@ export function ordersPanel(el, ctx) {
   if (rec) grid.append(card($t('architect.again', { label: rec.label }), rec.icon, { sub: $t('architect.theLastOrder'), act: 'order-recent', toast: ctx.toast, onPick: () => ctx.startTool(ctx.ui.recentOrder) }));
   for (const o of ordersFor(!!ctx.deep, !!ctx.s && hasTech(ctx.s, 'blasting'))) {
     const later = o.stage && !availableIn(o, STAGE) ? ORDER_LATER[o.id] || $t('architect.comesLater') : null;
-    grid.append(card(o.label, o.icon, { sub: ORDER_SUB[o.id], locked: o.locked || later, act: 'order-' + o.id, toast: ctx.toast, onPick: () => ctx.startTool(o.tool) }));
+    const lock = o.eng2 && engrave2On() ? null : o.locked;   // v0.8 ENG: Engrave and Prospect open with ENGRAVE2
+    grid.append(card(o.label, o.icon, { sub: ORDER_SUB[o.id], locked: lock || later, act: 'order-' + o.id, toast: ctx.toast, onPick: () => ctx.startTool(o.tool) }));
   }
   el.append(grid);
 }

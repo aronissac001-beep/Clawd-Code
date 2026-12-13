@@ -1745,3 +1745,26 @@ body.land .ec-sheet:has(.ec-gd-split) { width: calc(100vw - 112px - var(--sa-l))
    and What is new cards) balance their lines; running text avoids a one-word last line where the browser can. ---- */
 h1, h2, h3, .ec-btn-label, .ec-btn-sub, .ec-toast, .ec-empty, .ec-guide-t, .ec-hint, .ec-sheet-intro { text-wrap: balance; }
 p, .ec-row-help, .ec-card-sub, .ec-cover, .ec-note, .ec-letter-t, .ec-fact span { text-wrap: pretty; }
+/* ---- v0.8 ENG (Engrave and Prospect): the engraving's words in the peek card (js/ui/peek.js, js/ui/engraveui.js) ---- */
+.ec-eng2-desc { font-size: 14px; line-height: 1.3; color: var(--dim); font-style: italic; white-space: normal; margin-top: 1px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
+/* ---- v0.8 ZON (allowed areas and the full stockpile filter): the Areas sheet, the colonist row, the filter chips ---- */
+.ec-area-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: max(14px, var(--fs-2)); }
+.ec-area-row > span { flex: 1 1 110px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.ec-area-pick { flex: 0 1 170px; }
+.ec-area-card { border: 1px solid var(--line-faint); border-radius: 8px; padding: 8px; margin: 6px 0; background: var(--surface-1, transparent); }
+.ec-area-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.ec-area-sw { width: 20px; height: 20px; flex: none; border-radius: 4px; border: 2px solid; }
+.ec-area-n { flex: 1 1 auto; min-width: 0; font-size: max(15px, var(--fs-3)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-area-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ec-area-acts > .ec-act { flex: 1 1 80px; min-height: 44px; min-width: 0; font-size: max(14px, var(--fs-2)); }
+.ec-area-name { flex: 3 1 160px; min-width: 0; min-height: 44px; font-size: 16px; box-sizing: border-box; }
+.ec-area-chips { padding-left: 0; }
+@media (max-height: 460px) { .ec-eng2-desc { -webkit-line-clamp: 1; } }
+/* ---- v0.8 FSH (fishing and the early-food advisor): the Fishing sheet's actions and water rows, the advice letter's buttons ---- */
+.ec-fsh2-acts, .ec-fsh2-advice { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.ec-fsh2-acts > .ec-act, .ec-fsh2-advice > .ec-act { flex: 1 1 140px; min-height: 48px; min-width: 0; font-size: max(14px, var(--fs-2)); white-space: normal; }
+.ec-fsh2-body { border: 1px solid var(--line-faint); border-radius: 8px; padding: 8px; margin: 6px 0; background: var(--surface-1, transparent); }
+.ec-fsh2-head { display: flex; align-items: baseline; gap: 8px; min-height: 28px; font-size: max(15px, var(--fs-3)); }
+.ec-fsh2-head > b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-fsh2-body .ec-note { margin: 4px 0 0; font-size: max(14px, var(--fs-2)); }

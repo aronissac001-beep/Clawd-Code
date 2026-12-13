@@ -58,8 +58,16 @@ import { worldStage2 } from '../world/worldrec.js';
 import { installTradeDepot } from './tradedepot.js';
 // ---- v0.8 BRG (bridges over water) ----
 import { installBridges } from './bridges.js';
+// ---- v0.8 ZON (allowed areas) ----
+import { installAreas } from '../world/areas.js';
 // ---- v0.8 LIT (wall-mounted lights) ----
 import { installLights2 } from '../colony/verbs/lightnet.js';
+// ---- v0.8 ENG (Engrave and Prospect) ----
+import { installEngrave } from './engrave.js';
+import { installProspect } from './prospect.js';
+// ---- v0.8 FSH (fishing and the early-food advisor) ----
+import { installFishing } from './fishing.js';
+import { installAdvisor } from '../colony/advisor.js';
 
 export * as items from './items.js';
 export * as jobs from './jobs.js';
@@ -157,6 +165,14 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   installLights2({ giver: givers !== false });   // no footprint for wall lights, their build giver, the wall check, wallMount (quiet with none built)
   // ---- v0.8 BRG (bridges over water) ----
   installBridges();   // bridgePlan / bridgeTake, the deck build gate, the take-down job and tick (quiet while BRIDGES2 is off)
+  // ---- v0.8 ENG (Engrave and Prospect) ----
+  installEngrave({ giver: givers !== false });    // the engrave command and giver, room beauty, the admire tick (quiet while ENGRAVE2 is off)
+  installProspect({ giver: givers !== false });   // the prospect command, giver and mark index (quiet while ENGRAVE2 is off)
+  // ---- v0.8 ZON (allowed areas) ----
+  installAreas();   // area2 (refuses while AREAS2 is off)
+  // ---- v0.8 FSH (fishing and the early-food advisor) ----
+  installFishing({ giver: givers !== false });   // the fish2 command and giver, the 'fish2' toil (quiet while FISH2 is off)
+  installAdvisor();   // the hourly early-food check (quiet while FISH2 is off)
   if (stubMove) { setMover(straightMover); reg('movement', 'stub-move', stubMovementSystem); }
   if (!checks) return () => {};
   const offs = [addTickCheck(checkReservations), addTickCheck(checkItems)];

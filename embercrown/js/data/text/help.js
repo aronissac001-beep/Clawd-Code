@@ -98,6 +98,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     // ---- v0.8.8: fixes, its own two-card set after v0.8.7
     talk88: { title: 'More talk, milder quarrels', how: 'Your people now talk a few times an hour when they rest, eat or work side by side, so speech bubbles show often. Hard words sting less, fade sooner and no longer feed on each other.' },
     fixes88: { title: 'Fixes', how: 'Mine and Carve hall with Levels 2 to 5 now mark every level, not just the one in view, and Undo clears them all. Build cards show their whole cost, Mark cards match them, and the colonist sheet header is smaller.' },
+    // ---- v0.9.0 W7-SHIP: its own three-card set after v0.8.8
+    fish90: { title: 'Fishing', how: 'Mark water with Zones > Fishing spot and your cooks fish from the bank. Build a Fishery to clean the catch, which spoils in two days. A small pond fished hard runs empty for a while.' },
+    engrave90: { title: 'Engrave and prospect', how: 'Orders > Engrave carves scenes from your hold\'s story into rock walls and floors, making rooms finer. Orders > Prospect has a miner read the rock nearby for ore, gems and hidden water.' },
+    areas90: { title: 'Allowed areas and filters', how: 'Zones > Allowed area keeps people to the places you paint. Everyone inside, also on the Military tab, keeps all in the Safe area. Stockpile filters now pick single items, materials and freshness.' },
   }),
 });
 

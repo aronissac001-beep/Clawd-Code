@@ -23,6 +23,8 @@ import { penOf, penTiles, penPathOk } from './pens.js';
 import { isCaveDweller, cavernOfZ, caveGoalOk } from './caverns.js';
 import { cavernLevels } from '../world/plants.js';
 import { holdCentre } from '../colony/centre.js';
+// ---- v0.8 ZON (allowed areas): a tame animal with an area (its own or its pen's) wanders inside it, not its pen ----
+import { animArea, areaCount, areaNth, inArea } from '../world/areas.js';
 
 export const THINK_EVERY = 20;
 export const AI = Object.freeze({ wanderR: 10, tameR: 7, grazeMin: 150, grazeMax: 600, fleeTiles: 10 });
@@ -61,6 +63,13 @@ const yOf = (i) => ((i % PLANE) / W) | 0;
 /** Where an animal wants to go next, or -1 (stay). */
 function goalFor(s, a) {
   const at = animVoxel(a), ax = at % W, ay = yOf(at);
+  const ar = animArea(s, a);   // v0.8 ZON
+  if (ar) {
+    const n = areaCount(s, ar);
+    if (!n) return -1;
+    for (let k = 0; k < 4; k++) { const i = areaNth(s, ar, roll(s, n)); if (open(s, i)) return i; }
+    return -1;
+  }
   const pen = a.tame ? penOf(s, a) : null;
   if (pen) {
     const t = penTiles(s, pen.id);
@@ -96,8 +105,9 @@ export function animalThink(s, a) {
   if (a.path && a.path.i === -1) { a.path = null; st.mode = 'graze'; st.until = s.tick + 60; return; }
   if (a.path || pathPending(s, 'a', a.id)) return;
   if (st.mode === 'flee' && s.tick < st.until) return;
-  const pen = a.tame ? penOf(s, a) : null;
-  const outside = pen && s.L.zone[animVoxel(a)] !== pen.id;
+  const ar = animArea(s, a);   // v0.8 ZON: an area replaces the pen
+  const pen = a.tame && !ar ? penOf(s, a) : null;
+  const outside = ar ? !inArea(s, ar, animVoxel(a)) : pen && s.L.zone[animVoxel(a)] !== pen.id;
   if (!outside && st.mode !== 'wander' && s.tick < st.until) return;
   if (st.mode === 'wander' && !outside) { st.mode = 'graze'; st.until = s.tick + AI.grazeMin + roll(s, AI.grazeMax - AI.grazeMin); return; }
   const g = goalFor(s, a);
@@ -118,6 +128,7 @@ export function wildSystem(s) {
 export function penGuard(s) {
   for (const a of s.anim) {
     if (!a.tame || a.pen === null || !a.path || a.path.i !== 0) continue;
+    if (animArea(s, a)) continue;   // v0.8 ZON: an area replaces the pen
     if (s.L.zone[animVoxel(a)] !== a.pen) continue;   // walking back in: any path
     if (!penPathOk(s, a, a.path)) { a.path = null; if (a.st) { a.st.mode = 'graze'; a.st.until = s.tick + 40; } }
   }

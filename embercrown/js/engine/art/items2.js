@@ -284,7 +284,8 @@ export const WARE_ITEM_KEYS = Object.freeze(Object.keys(ITEM_ART));
 /** [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
 export const WARE_STRUCTS = Object.freeze([['bonecarver', 'wareshop', 'wood', 2, 1], ['distillery', 'wareshop', 'stone', 2, 2], ['toymaker', 'wareshop', 'wood', 2, 1],
   ['fountain', 'waredecor', 'stone', 2, 2], ['displaycase', 'waredecor', 'wood', 1, 1], ['rug', 'waredecor', 'wood', 1, 1], ['gamingtable', 'waredecor', 'wood', 2, 1],
-  ['bust', 'waredecor', 'stone', 1, 1], ['obelisk', 'waredecor', 'stone', 1, 1]]);
+  ['bust', 'waredecor', 'stone', 1, 1], ['obelisk', 'waredecor', 'stone', 1, 1],
+  ['fishery', 'wareshop', 'wood', 2, 2]]);   // v0.9.0 W7-SHIP: the Fishery's own picture (its data art 'farm' is an icon)
 const kOf = (o) => (o.key || '').replace(/^(item|struct)\./, '');
 /** A workbench top: a plank board w wide at y with legs, lit edge. */
 function bench(p, x, y, w, r = WOOD) { p.rect(x, y, w, 3, r[1]); p.hl(x, y, w, r[3]); p.hl(x, y + 2, w, r[0]); p.vl(x + 1, y + 3, 4, r[0]); p.vl(x + w - 2, y + 3, 4, r[0]); }
@@ -306,6 +307,20 @@ export const WARE_PARTS = Object.freeze({
       p.rect(9, Hh - 29, 3, 5, RAMP.copper[1]); p.line(11, Hh - 29, 22, Hh - 24, RAMP.copper[2]); p.line(11, Hh - 28, 22, Hh - 23, RAMP.copper[1]);
       for (let y = Hh - 22; y < Hh - 8; y += 3) { p.ellipse(25, y, 4, 1.2, RAMP.copper[2]); p.px(28, y, RAMP.copper[0]); }
       p.rect(22, Hh - 6, 6, 5, WOOD[1]); p.hl(22, Hh - 6, 6, WOOD[3]); p.ellipse(25, Hh - 6, 2.5, 0.8, P.gold);
+      return;
+    }
+    if (k === 'fishery') {
+      // v0.9.0 W7-SHIP: a drying rack of split fish behind, a gutting table with a fish and a knife, a basket of catch
+      const r = o.r || WOOD, FISH = [P.slate2, P.mist, P.shallow];
+      p.shadow(W / 2, Hh - 2, W / 2 - 2, 2, 6);
+      p.vl(3, Hh - 30, 22, r[1]); p.vl(4, Hh - 30, 22, r[0]); p.vl(W - 5, Hh - 30, 22, r[1]); p.vl(W - 4, Hh - 30, 22, r[0]);
+      p.hl(2, Hh - 30, W - 4, r[2]); p.hl(2, Hh - 29, W - 4, r[0]);
+      for (let x = 7; x < W - 6; x += 4) { p.vl(x, Hh - 28, 1, P.bone); p.rect(x - 1, Hh - 27, 3, 6, FISH[(x >> 2) % 3]); p.px(x, Hh - 26, P.orange); p.px(x - 1, Hh - 21, FISH[0]); p.px(x + 1, Hh - 21, FISH[0]); }
+      bench(p, 2, Hh - 11, W - 12, r);
+      p.ellipse(10, Hh - 13, 5, 1.6, FISH[1]); p.px(5, Hh - 13, FISH[0]); p.px(14, Hh - 14, P.ink); p.hl(7, Hh - 12, 6, FISH[2]);
+      p.line(16, Hh - 13, 19, Hh - 14, IRON[2]); p.px(20, Hh - 14, WOOD[1]);
+      p.ellipse(W - 6, Hh - 5, 4, 3, WOOD[2]); p.ellipse(W - 6, Hh - 7, 4, 1.4, WOOD[1]); p.hl(W - 9, Hh - 5, 6, WOOD[0]);
+      p.px(W - 7, Hh - 8, FISH[1]); p.px(W - 5, Hh - 8, FISH[2]); p.px(W - 6, Hh - 9, FISH[1]);
       return;
     }
     const r = o.r || WOOD;

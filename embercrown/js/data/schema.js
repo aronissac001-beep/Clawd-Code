@@ -147,6 +147,9 @@ export const DATA_FILES = Object.freeze([
   { path: 'bridges2.js', owner: 'BRG', group: 'walls' },   // the bridge deck rows (wood, stone, metal) and BRIDGE2 balance; logic in work/bridges.js (BRIDGES2)
   // ---- v0.8 SOC (talk and thoughts) ----
   { path: 'talk.js', owner: 'SOC' },   // talk thoughts; TALK2 balance, kinds and topics read by people/talk.js (docs/FEATURES-v08.md SOC)
+  // ---- v0.8 ENG (Engrave and Prospect) ----
+  { path: 'engrave.js', owner: 'ENG' },   // the admire thoughts; ENG2 balance, patterns and subject grammar read by work/engrave.js and work/prospect.js  // ---- v0.8 FSH (fishing and the early-food advisor) ----
+  { path: 'fish.js', owner: 'FSH' },   // the raw catch, the Fishery and its recipes; FISH2 balance, SPECIES and the advice letter read by work/fishing.js and colony/advisor.js
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',
@@ -884,7 +887,8 @@ function stage2Checks(reg, errors, warnings, stg) {
   // of that stage or earlier at a bench of that stage or earlier.
   const parentOf = new Map(reg.all('itemCat').map((c) => [c.id, c.parent || null]));
   const under = (cat, root) => { for (let c = cat; c; c = parentOf.get(c)) if (c === root) return true; return false; };
-  const raw = (it) => under(it.cat, 'raw') || (it.food && it.food.kind === 'raw') || it.cat === 'gems' || it.cat === 'corpses' || it.cat === 'coins';
+  // v0.9.0 W7-SHIP: the raw catch (cat 'catch', FISH2) comes from fishing spots, not a recipe
+  const raw = (it) => under(it.cat, 'raw') || (it.food && it.food.kind === 'raw') || it.cat === 'gems' || it.cat === 'corpses' || it.cat === 'coins' || it.cat === 'catch';
   const madeBy = new Map();
   for (const r of reg.all('recipe')) {
     const bs = (r.bench || []).map((b) => reg.get('structure', b)).filter(Boolean);
