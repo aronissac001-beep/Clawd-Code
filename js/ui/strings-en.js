@@ -3038,4 +3038,9 @@ export const EN = Object.freeze({
   'fsh2.adv.hunt': 'Hunt game',
   'fsh2.adv.forage': 'Forage wild plants',
   'fsh2.adv.trade': 'Caravans and peoples',
+  // ---- v0.9.0 W7-SHIP (glue and polish) ----
+  'ship090.job.fish2': 'Fishing',
+  'ship090.job.engrave2': 'Engraving',
+  'ship090.job.prospect': 'Prospecting',
+  'ship090.job.areaReturn': 'Going back to their area',
 });

@@ -10,8 +10,8 @@
 // The catch is raw (cat 'catch': it cannot be eaten as it is); a Fishery cleans it into fish, which every kitchen already
 // cooks into meals, the smokehouse smokes, the saltworks salts and the Fishery's racks dry.
 //
-// The Fishery row and its two recipes are stage '4' while FISH2 is off, so no menu or bill list shows them (js/data/schema.js
-// availableIn); the ship step drops that stage. While the flag is on the Fishing spot sheet offers the Fishery, and a new
+// The Fishery row and its two recipes were stage '4' while FISH2 was off, so no menu or bill list showed them (js/data/schema.js
+// availableIn); v0.9.0 (W7-SHIP) set it to '2' to show them. The Fishing spot sheet also offers the Fishery, and a new
 // Fishery comes with its two bills (autoBills: clean every catch; dry fish until 20 are stored). Original names and text only.
 
 /** Balance. Minutes are game minutes; percents are integers. */
@@ -95,13 +95,13 @@ export const DATA = {
   ],
   structure: [
     { id: 'fishery', name: 'Fishery', cat: 'workshops', tags: ['food'], kind: 'construct', size: [2, 2], cost: { wood: 30 }, work: 90, hp: 250, band: 'camp',
-      workbench: { workType: 'cook', autoBills: [{ recipe: 'clean_catch', mode: 'forever', n: 1 }, { recipe: 'rack_dry_fish', mode: 'until', n: 20 }] }, flags: ['flammable'], art: 'farm', stage: '4',
+      workbench: { workType: 'cook', autoBills: [{ recipe: 'clean_catch', mode: 'forever', n: 1 }, { recipe: 'rack_dry_fish', mode: 'until', n: 20 }] }, flags: ['flammable'], art: 'farm', stage: '2',
       text: 'A gutting table and drying racks. A Cook cleans the raw catch into fish for the kitchen, and hangs fish on the racks to dry.' },
   ],
   recipe: [
     { id: 'clean_catch', name: 'Clean fish', bench: ['fishery'], in: [{ cat: 'catch', n: 4 }], out: [{ k: 'fish', n: 4 }],
-      skill: 'cooking', work: 15, minSkill: 0, quality: false, xp: 150, stage: '4', text: 'Gut, scale and fillet the raw catch: fish for the kitchen, the smokehouse or the salt.' },
+      skill: 'cooking', work: 15, minSkill: 0, quality: false, xp: 150, stage: '2', text: 'Gut, scale and fillet the raw catch: fish for the kitchen, the smokehouse or the salt.' },
     { id: 'rack_dry_fish', name: 'Dry fish on racks', bench: ['fishery'], in: [{ k: 'fish', n: 10 }], out: [{ k: 'smokedfish', n: 7 }],
-      skill: 'cooking', work: 30, minSkill: 0, quality: false, xp: 300, stage: '4', waitH: 24, text: 'Fillets hung in the wind for a day: they keep for weeks. A smokehouse wastes less.' },
+      skill: 'cooking', work: 30, minSkill: 0, quality: false, xp: 300, stage: '2', waitH: 24, text: 'Fillets hung in the wind for a day: they keep for weeks. A smokehouse wastes less.' },
   ],
 };

@@ -205,7 +205,8 @@ test('H: letters: a wanderer asks to join (Accept adds them); an unanswered lett
   assert.equal(s.col.length, n0 + 1);
   storyteller.scheduleIncident(s, 'wanderer', s.tick, s.tick + H1);
   stepTo(s, s.tick + 27 * H1);
-  assert.equal(letters.pendingLetters(s).length, 0, 'expired');
+  // v0.9.0 W7-SHIP: this hold is short of food, so FISH2's early-food advice letter may also wait (it keeps 72 h); not counted
+  assert.equal(letters.pendingLetters(s).filter((x) => !(x.data && x.data.k === 'fsh2Advice')).length, 0, 'expired');
   assert.equal(s.col.length, n0 + 1, 'refused by default');
 });
 

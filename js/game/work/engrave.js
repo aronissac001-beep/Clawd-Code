@@ -181,6 +181,10 @@ export function smoothForEngrave(s, col, i) {
 // ---- subjects ---------------------------------------------------------------------------------------------------
 const fill = (t, a) => t.replace(/\{(\w+)\}/g, (m, k) => (a && a[k] !== undefined && a[k] !== null && a[k] !== '' ? String(a[k]) : 'someone'));
 const lowerFirst = (t) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+// v0.9.0 W7-SHIP: a tale that starts with a name keeps its capital ("Thulrak the Ember Crawler went..."); only a common
+// first word is lowered ("The war..." reads "an old tale: the war...")
+const COMMON_START = new Set(['the', 'a', 'an', 'in', 'on', 'at', 'when', 'once', 'after', 'before', 'long', 'for', 'there', 'it', 'two', 'three', 'many', 'some', 'all']);
+const taleStart = (t) => { const w = String(t || '').split(/[\s,]/)[0].toLowerCase(); return COMMON_START.has(w) ? lowerFirst(t) : t; };
 const noStop = (t) => String(t || '').replace(/[.\s]+$/, '');
 /** The hold's own story as subject phrases, oldest first (from the Chronicle). */
 export function holdSubjects(s) {
@@ -196,6 +200,9 @@ export function holdSubjects(s) {
       case 'chron_tier': if (a.name) out.push(['tier', fill(SUBJECTS.tier, { hold, name: lowerFirst(a.name) })]); break;
       case 'chron_research': if (a.name) out.push(['research', fill(SUBJECTS.research, { hold, name: lowerFirst(a.name) })]); break;
       case 'chron_tamed': if (a.tamer && a.kind) out.push(['tamed', fill(SUBJECTS.tamed, { tamer: a.tamer, kind: String(a.kind).replace(/_/g, ' ') })]); break;
+      // v0.9.0 W7-SHIP: fishing feats (work/fishing.js fishFeat)
+      case 'chron_fish_first': if (a.fisher && a.fish) out.push(['fish', fill(SUBJECTS.fish, { fisher: a.fisher, fish: lowerFirst(a.fish), hold })]); break;
+      case 'chron_fish_many': if (a.n) out.push(['fishmany', fill(SUBJECTS.fishmany, { n: a.n, hold })]); break;
       default: break;
     }
   }
@@ -208,7 +215,7 @@ export function legendSubjects(s) {
   try { pre = prehistoryOf(s); } catch (_) { pre = null; }
   if (!pre) return out;
   for (const f of pre.figures || []) if (f && f.name) out.push(['figure', fill(SUBJECTS.figure, { name: f.name, title: lowerFirst(f.title || 'of old') })]);
-  for (const e of pre.events || []) if (e && e.text) out.push(['tale', fill(SUBJECTS.tale, { text: lowerFirst(noStop(e.text)) })]);
+  for (const e of pre.events || []) if (e && e.text) out.push(['tale', fill(SUBJECTS.tale, { text: taleStart(noStop(e.text)) })]);
   return out;
 }
 const seedKey = (s) => (typeof s.seed === 'number' ? s.seed >>> 0 : String(s.seed));

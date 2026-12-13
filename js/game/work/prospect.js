@@ -149,22 +149,24 @@ export function prospectAt(s, col, i, r = prospectRadius(col)) {
 }
 const list = (pairs) => pairs.map(([n, c]) => `${n} (${c})`).join(', ');
 /** The letter's title. */
-export function prospectTitle(o) {
+export function prospectTitle(o) {   // v0.9.0 W7-SHIP: no colon (a toast reads "title: text")
   if (o.rich.length) return `A rich vein of ${o.rich[0]} found`;
-  if (o.gems.length) return `Gems found: ${o.gems[0][0]}`;
-  if (o.ores.length) return `Ore found: ${o.ores[0][0]}`;
-  return 'A survey of the rock';
+  if (o.gems.length) return `${o.gems[0][0]} found`;
+  if (o.ores.length) return `${o.ores[0][0]} found`;
+  if (o.ember) return 'Ember behind the rock';
+  if (o.water) return 'Water behind the rock';
+  return 'Only plain stone';
 }
 /** The letter's words (plain, short). */
 export function prospectText(s, col, o) {
-  const who = col ? col.name : 'A miner', parts = [`${who} surveyed the rock and read ${o.known} faces that were not known before.`];
+  const who = col ? col.name : 'A miner', parts = [`${who} surveyed the rock around the mark, and the hold now knows ${o.known} more tiles of it.`];
   if (o.ores.length) parts.push(`Ore: ${list(o.ores)}.`);
   if (o.gems.length) parts.push(`Gems: ${list(o.gems)}.`);
   if (o.rich.length) parts.push(`Signs of a rich pocket of ${o.rich.join(' and ')}: the first blow there may open it.`);
   if (o.water) parts.push(`Water lies close behind the rock (${o.water} tiles). Dig with care.`);
   if (o.ember) parts.push(`Ember glows behind the rock (${o.ember} tiles). Dig with great care.`);
   if (!o.ores.length && !o.gems.length && !o.water && !o.ember) parts.push('Nothing but plain stone here.');
-  parts.push('The finds are marked on the map.');
+  else parts.push('The finds are marked on the map.');
   return parts.join(' ');
 }
 registerEffect('prospect', (s, col, job) => {

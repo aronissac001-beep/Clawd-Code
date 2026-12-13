@@ -80,9 +80,9 @@ test('FSH off: the command refuses, the giver has no target and nothing is recor
     for (let k = 0; k < 2 * TICKS_PER_HOUR; k++) A.adviceTick(s);
     assert.equal(s.colony.fadv, undefined, 'no advice while off');
     assert.equal(stateHash(s), h0);
-    // the new rows stay out of every menu while the flag is off (stage 4)
-    assert.equal(def('structure', 'fishery').stage, '4');
-    assert.ok(all('recipe').filter((x) => x.bench.includes('fishery')).every((x) => x.stage === '4'));
+    // v0.9.0 (W7-SHIP): the Fishery row and its recipes are stage '2' now that FISH2 is on (stage '4' hid them before)
+    assert.equal(def('structure', 'fishery').stage, '2');
+    assert.ok(all('recipe').filter((x) => x.bench.includes('fishery')).every((x) => x.stage === '2'));
   } finally { F.setFish2(null); }
 });
 

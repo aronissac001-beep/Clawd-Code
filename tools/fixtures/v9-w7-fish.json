@@ -1,0 +1,122 @@
+{
+ "file": "v9-w7-fish.ecsave",
+ "what": "A real v0.9.0 save with fishing: colony bot v4, seed 3, a 128 x 128 x 20 hold at the end of game day 20 (ENGRAVE2, AREAS2 and FISH2 on), then the water nearest the hold centre on its level marked a fishing spot and the Safe area painted around the centre; captured the first tick a catch was landed.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=fish --seed=3 --day=20 --out=tools/fixtures/v9-w7-fish.ecsave --root=<worktree of bb5472b>",
+ "commit": "bb5472b",
+ "dirty": true,
+ "bytes": 63624,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 3,
+ "tick": 298209,
+ "hashAtSave": "2613f6b1f79adc0f",
+ "at": {
+  "day": 20,
+  "spot": {
+   "x": 73,
+   "y": 45,
+   "z": 14,
+   "n": 15,
+   "safe": 81
+  },
+  "catches": 1,
+  "species": [
+   "trout"
+  ],
+  "bodies": [
+   [
+    229450,
+    159,
+    160,
+    20,
+    512,
+    0
+   ]
+  ],
+  "hash": "2613f6b1f79adc0f",
+  "tick": 298209
+ },
+ "colonists": [
+  "Isolde Dunmore",
+  "Cade Thorne",
+  "Juno Thorne",
+  "Fenna Hole-of-Marrowdean",
+  "Grit Beside-Iron"
+ ],
+ "alive": 5,
+ "foes": 0,
+ "reavers": 0,
+ "items": 136,
+ "buildings": 144,
+ "raids": [],
+ "commands": 606,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 298809,
+   "hash": "97320a5bcee5b8f1",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Dunmore",
+     "mood": 4789,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Cade Thorne",
+     "mood": 5169,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Juno Thorne",
+     "mood": 5302,
+     "dead": false
+    },
+    {
+     "id": 5,
+     "name": "Fenna Hole-of-Marrowdean",
+     "mood": 6036,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Grit Beside-Iron",
+     "mood": 4700,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 312609,
+   "hash": "3c033ce059319d8a"
+  },
+  "day2": {
+   "tick": 327009,
+   "hash": "eee36665d6b87c27"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 53856
+}

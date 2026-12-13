@@ -58,6 +58,8 @@ export const SUBJECTS = Object.freeze({
   tier: 'the day {hold} grew into a {name}',
   research: 'the scholars of {hold} learning {name}',
   tamed: '{tamer} taming a {kind}',
+  fish: '{fisher} landing the first {fish} ever caught at {hold}',   // v0.9.0 W7-SHIP
+  fishmany: 'the fishers of {hold} hauling in their {n}th catch',   // v0.9.0 W7-SHIP
   figure: '{name}, {title}',
   tale: 'an old tale: {text}',
 });

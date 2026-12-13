@@ -68,7 +68,7 @@ function engraveOne(s, col, x, y) {
   return E.engravingAt(s, y * W + x);
 }
 
-test('ENG off: the commands refuse, the giver has nothing, no record is made', () => {
+test('ENG off: the commands refuse, the giver has nothing, no record is made', () => { E.setEngrave2(false); try {
   const { s, col, room } = scene();
   assert.equal(applyCommand(s, { t: 'engrave', rect: room, add: true }).ok, false);
   assert.equal(applyCommand(s, { t: 'prospect', rect: room, add: true }).ok, false);
@@ -76,7 +76,7 @@ test('ENG off: the commands refuse, the giver has nothing, no record is made', (
   assert.deepEqual(E.ENGRAVE2_GIVER.candidates(s, col, 4), []);
   assert.equal(P.PROSPECT_GIVER.board(s), false);
   assert.equal(s.colony.engr, undefined);
-});
+} finally { E.setEngrave2(null); } });
 
 test('ENG off is legacy-identical: a run with the flag off hashes as a run with it on and no order given', () => {
   const run = (flag) => { E.setEngrave2(flag); try { const { s } = scene('ENG-legacy'); for (let k = 0; k < 1500; k++) tick(s); return [stateHash(s), s.colony.engr]; } finally { E.setEngrave2(null); } };
@@ -200,7 +200,7 @@ test('ENG prospect: a miner surveys from the face; only rock within the radius b
   assert.equal(L.desig[fi] & DESIG.PROSPECT, 0); assert.equal(L.desig[fi + W] & DESIG.PROSPECT, 0, 'the marks inside the circle are cleared');
   const letters = s.rt.events.slice(ev0).filter((e) => e.name === 'letter');
   assert.equal(letters.length, 1, 'one letter');
-  assert.match(letters[0].data.text, /surveyed the rock/);
+  assert.match(letters[0].data.text, /surveyed the rock around the mark/);
   assert.equal(P.PROSPECT_GIVER.board(s), false, 'nothing left to survey');
 }));
 

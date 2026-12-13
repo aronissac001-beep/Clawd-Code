@@ -262,7 +262,8 @@ export const TALK2 = true;
 // radius through the rock, then sends a short letter (js/game/work/engrave.js, js/game/work/prospect.js,
 // js/data/engrave.js). Off until the ship step: the two cards stay locked, the commands refuse and no record is made, so
 // every hold plays and hashes as before. Tests and the debug URL ?engrave2=1 turn it on with work/engrave.js setEngrave2.
-export const ENGRAVE2 = false;
+// On since v0.9.0 (W7-SHIP): the legacy hashes re-baselined to baseline-v090.
+export const ENGRAVE2 = true;
 
 // ---- v0.8 ZON (allowed areas and the full stockpile filter) ----
 // AREAS2: allowed areas (Home, Safe, Inside and up to 5 custom areas, painted on any level; each colonist, tame animal
@@ -272,7 +273,8 @@ export const ENGRAVE2 = false;
 // Everything, Copy and Paste; js/ui/zonesui.js, work/stockpiles.js). Off until the ship step: area2 refuses, no record
 // is made, every hook answers "allowed" and the filter keeps its old keys, so every hold plays and hashes as before.
 // Tests and the debug URL ?areas2=1 (js/ui/zonesui.js) turn it on with world/areas.js setAreas2.
-export const AREAS2 = false;
+// On since v0.9.0 (W7-SHIP): the legacy hashes re-baselined to baseline-v090.
+export const AREAS2 = true;
 
 // ---- v0.8 FSH (fishing and the early-food advisor) ----
 // FISH2: Zones > Fishing spot paints water (river, lake, pond, shore, the Mere, a cavern pool; a frozen tile is fished
@@ -285,4 +287,5 @@ export const AREAS2 = false;
 // Off until the ship step: the fish2 command refuses, the giver has no target, the advisor stays quiet and no record is
 // made, so every hold plays and hashes as before. Tests and the debug URL ?fish2=1 turn it on with work/fishing.js setFish2.
 // The ship step also drops stage '4' from the Fishery row and its recipes (js/data/fish.js).
-export const FISH2 = false;
+// On since v0.9.0 (W7-SHIP): the legacy hashes re-baselined to baseline-v090.
+export const FISH2 = true;

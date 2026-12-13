@@ -80,6 +80,9 @@ const FALLBACK = Object.freeze({
   chron_envoy: 'An envoy of the {faction} came asking for {what}.',
   chron_born: 'A {kind} was born in the pens.',
   chron_manhunt: 'A {kind} turned on the hold.',
+  // v0.9.0 W7-SHIP: fishing feats (work/fishing.js fishFeat)
+  chron_fish_first: '{fisher} landed the first {fish} of the hold.',
+  chron_fish_many: 'The fishers brought in their {n}th catch.',
 });
 /** One Chronicle entry as text: G's template when it exists, else the stand-in above. */
 export function chronLine(entry) {

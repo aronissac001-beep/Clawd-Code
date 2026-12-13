@@ -18,7 +18,7 @@
 // eels within FISH2.ambientR tiles of the spot count as stock: each is one more catch (and the catch takes it).
 //
 // Saved state (lazy: absent until the first spot is marked):
-//   s.colony.fish2 = { v: 1, t: [[voxel, key]], b: [[key, stock, cap, day, size, kind]], n: catches }
+//   s.colony.fish2 = { v: 1, t: [[voxel, key]], b: [[key, stock, cap, day, size, kind]], n: catches, sp?: [species ids caught] }
 //   t sorted by voxel; b sorted by key; kind an index of js/data/fish.js WATERS; day: the day stock was last refilled to.
 // Stock refills lazily (refill(): regenPct of the cap per whole day since `day`), so nothing ticks.
 
@@ -40,6 +40,8 @@ import { cavernOfZ } from '../animals/caverns.js';
 import { removeAnimal } from '../animals/spawn.js';
 import { skillLevel } from './quality.js';
 import { FISH2, WATERS, SPECIES, FALLBACK, AMBIENT } from '../../data/fish.js';
+import { addChron } from '../colony/chronicle.js';
+import { colArea, inArea, keyAllowed } from '../world/areas.js';   // v0.9.0 W7-SHIP: fishing spots respect allowed areas   // v0.9.0 W7-SHIP: fishing feats in the Chronicle (engravings draw on them)
 
 let FORCE = null;
 /** Is FISH2 on (the flag, or a test or debug override)? */
@@ -244,7 +246,11 @@ function target(s, col, i) {
   if (!openTarget(s, col, keyTile(i))) return null;
   let st = standSpot(s, col, [i], { onTarget: true });
   if (st.i < 0) st = standSpot(s, col, [i]);
-  return st.i < 0 ? null : { key: keyTile(i), i, stand: st.i, d: st.d };
+  if (st.i < 0) return null;
+  // v0.9.0 W7-SHIP: a colonist kept to an allowed area fishes only from a standing spot inside it
+  const area = colArea(s, col);
+  if (area && !inArea(s, area, st.i)) return null;
+  return { key: keyTile(i), i, stand: st.i, d: st.d };
 }
 export const FISH2_GIVER = Object.freeze({
   id: 'fish2', work: 'cook', order: 5,
@@ -255,7 +261,11 @@ export const FISH2_GIVER = Object.freeze({
     if (!list.length) return [];
     const from = colTile(col), fx = tx(from), fy = ty(from), fz = tz(from);
     // nearest first by a cheap distance (other levels after), then the standing spot for the closest few
-    const near = list.map((e) => [Math.abs(tx(e[0]) - fx) + Math.abs(ty(e[0]) - fy) + Math.abs(tz(e[0]) - fz) * 64, e[0]]);
+    const near = [];
+    for (const e of list) {
+      if (!keyAllowed(s, col, keyTile(e[0]))) continue;   // v0.9.0 W7-SHIP: spots outside the colonist's allowed area are skipped before the nearest few
+      near.push([Math.abs(tx(e[0]) - fx) + Math.abs(ty(e[0]) - fy) + Math.abs(tz(e[0]) - fz) * 64, e[0]]);
+    }
     near.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
     const out = [];
     for (let j = 0; j < near.length && j < FISH2.scanK && out.length < k; j++) { const t = target(s, col, near[j][1]); if (t) out.push(t); }
@@ -305,7 +315,22 @@ export function tryCatch(s, col, i) {
   const rec = ensureRec(s);
   rec.n = (rec.n | 0) + 1;
   spawnAt(s, f.item, null, 0, f.n, col ? colTile(col) : i);
+  fishFeat(s, rec, col, f);
   return f;
+}
+
+// ---- v0.9.0 W7-SHIP: fishing feats ---------------------------------------------------------------------------------
+// The first catch of each kind of fish (rec.sp, made on the first catch) and the hold's 100th, 500th and 1000th catch go
+// into the Chronicle, so the Engrave order can carve them like any other moment of the hold's story.
+export const FISH_FEAT_N = Object.freeze([100, 500, 1000]);
+function fishFeat(s, rec, col, f) {
+  const it = def('item', f.item), fish = it ? it.name : f.id;
+  if (!Array.isArray(rec.sp)) rec.sp = [];
+  if (!rec.sp.includes(f.id)) {
+    rec.sp.push(f.id);
+    addChron(s, 'fish', 'chron_fish_first', { fisher: col ? col.name : null, fish, sp: f.id });
+  }
+  if (FISH_FEAT_N.includes(rec.n)) addChron(s, 'fish', 'chron_fish_many', { n: rec.n, hold: s.name || null });
 }
 
 // 'fish2': stand at the water; a try every `per` of work (x100 fixed point, as the workplace shift).

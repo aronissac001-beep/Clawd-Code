@@ -85,6 +85,7 @@ export function militaryTab(el, ctx) {
   }
   const level = alertLevel(s);
   el.append(h('h3.ec-sub', { text: t('military.alert') }), alertSwitch(ctx, () => ctx.refreshSheet()), h('p.ec-note', { text: ALERT_TEXT[level] }));
+  if (areas2On()) el.append(insideToggle(ctx, 'mil-inside'));   // v0.9.0 W7-SHIP: Everyone inside sits under the alert
   if (pick) {
     el.append(h('p.ec-note', { text: t('military.pickingSet', { v1: pick.kind === 'patrol' ? t('military.patrolPoints') : t('military.aStation'), length: pick.pts.length }) }),
       h('div.ec-row', null, pick.kind === 'patrol' && pick.pts.length >= 2 ? btn(t('military.done'), 'pick-done', () => { finishPick(ctx); ctx.refreshSheet(); }) : null,
@@ -151,6 +152,8 @@ export function militaryTab(el, ctx) {
 // and Sleep in the barracks. Changes go through the `squad` command's uniform object (mode, ammo, sleep).
 import { mil2On, setMil2, kitOf } from '../game/defence/plans.js';
 import { plansTab, animalsTab } from './defenceplanui.js';
+import { areas2On } from '../game/world/areas.js';   // v0.9.0 W7-SHIP
+import { insideToggle } from './zonesui.js';   // v0.9.0 W7-SHIP
 try { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mil2') === '1') setMil2(true); } catch (_) { /* no location */ }
 let milTab = 'squads';
 function kitRows(card, ctx, id) {

@@ -887,7 +887,8 @@ function stage2Checks(reg, errors, warnings, stg) {
   // of that stage or earlier at a bench of that stage or earlier.
   const parentOf = new Map(reg.all('itemCat').map((c) => [c.id, c.parent || null]));
   const under = (cat, root) => { for (let c = cat; c; c = parentOf.get(c)) if (c === root) return true; return false; };
-  const raw = (it) => under(it.cat, 'raw') || (it.food && it.food.kind === 'raw') || it.cat === 'gems' || it.cat === 'corpses' || it.cat === 'coins';
+  // v0.9.0 W7-SHIP: the raw catch (cat 'catch', FISH2) comes from fishing spots, not a recipe
+  const raw = (it) => under(it.cat, 'raw') || (it.food && it.food.kind === 'raw') || it.cat === 'gems' || it.cat === 'corpses' || it.cat === 'coins' || it.cat === 'catch';
   const madeBy = new Map();
   for (const r of reg.all('recipe')) {
     const bs = (r.bench || []).map((b) => reg.get('structure', b)).filter(Boolean);

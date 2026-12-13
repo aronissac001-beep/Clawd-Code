@@ -55,10 +55,10 @@ export const GUIDE = Object.freeze({
       see: ['rule.levels', 'rule.fire', 'structure.ember_forge'] },
     { id: 'rule.stockpiles', title: 'Stockpiles and filters', kind: 'rule', aliases: ['stockpile', 'storage', 'haul', 'hauling', 'shelf', 'filter'],
       text: 'Zones > Stockpile: pick a preset and drag an area. Haulers bring loose things to the nearest pile that will take them.\n\nCustomise on a pile\'s card to set which kinds and qualities it takes, and its priority. Shelves and racks hold several stacks per tile; food keeps longer in a cold store.',
-      see: ['structure.stockpile', 'structure.shelf', 'rule.zones', 'rule.food'] },
+      see: ['structure.stockpile', 'structure.shelf', 'rule.stockfilter', 'rule.zones', 'rule.food'] },
     { id: 'rule.zones', title: 'Zones', kind: 'rule', aliases: ['zone', 'home area', 'pen zone', 'mark'],
       text: 'Zones tell your people where things go: stockpiles take what their filter allows, grow zones sow one crop, pens hold tamed animals and the home area is where fires are fought and floors are cleaned.\n\nMark holds Orders and Zones together. Both are drag tools that stay armed until you tap Done.',
-      see: ['rule.stockpiles', 'rule.farming', 'rule.animals', 'rule.orders'] },
+      see: ['rule.stockpiles', 'rule.farming', 'rule.animals', 'rule.orders', 'rule.areas', 'rule.fishing'] },
     { id: 'rule.orders', title: 'Orders', kind: 'rule', aliases: ['order', 'chop', 'cut', 'hunt', 'tame', 'designate'],
       text: 'Orders mark work: mine, chop, cut plants, haul, hunt, tame, deconstruct. People whose roles cover the work pick it up.\n\nLong-press, then drag, removes marks. Hunt, Tame and Haul take a tap on the target.',
       see: ['rule.digging', 'rule.animals', 'rule.roles'] },
@@ -209,7 +209,7 @@ export const GUIDE = Object.freeze({
       see: ['rule.mood', 'rule.needs', 'rule.schedule', 'rule.rooms'] },
     // ---- v0.8 ENG (Engrave and Prospect) ----
     { id: 'rule.engrave', title: 'Engraving', kind: 'rule', aliases: ['engrave', 'engraving', 'carve', 'carving', 'smooth', 'smoothing', 'sculptor', 'art', 'beauty'],
-      text: 'Orders > Engrave. Drag over the rock walls and stone floors of the hold. A worker with Art goes to each tile; rough rock is smoothed first, which trains Masonry, and then the engraving is carved, which trains Art.\n\nEvery engraving shows something: a scene from the hold\'s own story (its founding, the dead, artifacts and masterworks, raids thrown back), a figure or tale from the legends of the vale, or a pattern. Its quality, from Crude to Legendary, comes from the carver\'s skill. Tap an engraved tile to read what it shows.\n\nEngravings make a room more beautiful and more valuable, so its tier rises. People who walk past a Fine or better engraving are glad of it for a few hours. Mining an engraved wall away destroys the engraving.',
+      text: 'Orders > Engrave. Drag over the rock walls and stone floors of the hold. A worker with Art goes to each tile; rough rock is smoothed first, which trains Masonry, and then the engraving is carved, which trains Art.\n\nEvery engraving shows something: a scene from the hold\'s own story (its founding, the dead, artifacts and masterworks, raids thrown back, the first of each kind of fish landed), a figure or tale from the legends of the vale, or a pattern. Its quality, from Crude to Legendary, comes from the carver\'s skill. Tap an engraved tile to read what it shows.\n\nEngravings make a room more beautiful and more valuable, so its tier rises. People who walk past a Fine or better engraving are glad of it for a few hours. Mining an engraved wall away destroys the engraving.',
       see: ['rule.rooms', 'rule.mood', 'rule.chronicle', 'rule.orders'] },
     { id: 'rule.prospect', title: 'Prospecting', kind: 'rule', aliases: ['prospect', 'prospecting', 'survey', 'ore', 'veins', 'find ore', 'rich vein'],
       text: 'Orders > Prospect. Drag over rock. A miner stands at an open face of the marked rock and studies it for an hour, then reads the stone within 5 tiles through the rock (6 for a miner of skill 10 or more), and on a map with levels one level up and down as well.\n\nEverything read is shown on the map: the stone, ores and gems, and pockets of water or ember hidden behind the rock. A short letter sums up the finds, including signs of a rich vein where the first blow may open one.\n\nMarks inside the circle already read are cleared. Prospecting changes no rock; it only tells you where to dig, and where not to.',
@@ -221,6 +221,13 @@ export const GUIDE = Object.freeze({
     { id: 'rule.earlyfood', title: 'Food in the first season', kind: 'rule', aliases: ['hunger', 'starving', 'provisions', 'running out of food', 'food runs out', 'early food', 'advisor'],
       text: 'A new hold brings about forty days of provisions and no field. When about ten days of food are left, a letter says so and offers a button for each way to more food.\n\nPlant a field (Zones > Grow): crops take most of a season, so start early. Fish (Zones > Fishing spot, and a Fishery to clean the catch). Hunt (Orders > Hunt) on the wild game. Forage (Orders > Harvest) on berry bushes and wild plants. Caravans that call sell food for coin.\n\nA hold that does nothing about food starves some weeks after the sacks run out.',
       see: ['rule.food', 'rule.farming', 'rule.fishing', 'rule.animals', 'rule.trade'] },
+    // ---- v0.9.0 W7-SHIP (allowed areas, stockpile filters) ----
+    { id: 'rule.areas', title: 'Allowed areas', kind: 'rule', aliases: ['area', 'areas', 'allowed area', 'restrict', 'restriction', 'safe area', 'inside', 'everyone inside', 'keep inside', 'home'],
+      text: 'Zones > Allowed area opens the Areas sheet. Every hold has three areas, Home, Safe and Inside, and you can add up to five of your own. Tap Paint under an area and drag over the map, on any level; Erase takes tiles off again.\n\nGive each person an area at the bottom of the sheet, or on their Gear tab. Animals and whole pens can have one too. Someone kept to an area only takes work, hauls and wanders inside it, and walks back in when idle. Eating, sleeping, fighting fires, orders you give by hand and drafted squads ignore areas, so no one starves behind a line.\n\nEveryone inside: paint the Safe area over the rooms you can shut, then turn the switch on when danger is near. Everyone keeps to the Safe area until you turn it off, and their own areas come back. The switch is on the Areas sheet, under the alert on the Military tab, and on a threat\'s card as All inside.',
+      see: ['rule.zones', 'rule.threats', 'rule.military', 'rule.animals'] },
+    { id: 'rule.stockfilter', title: 'Stockpile filters', kind: 'rule', aliases: ['stockpile filter', 'filter', 'presets', 'copy filter', 'paste filter', 'fresh only', 'going off', 'material'],
+      text: 'Tap a stockpile, then Customise. The quick presets set the whole filter at once: Food, Stone, Wood, Weapons or Everything.\n\nBelow them, turn whole categories on or off, then pick single kinds of item inside a category, and the materials it takes (Any, or the ones your hold has). Freshness keeps a food pile to Fresh only (under half its keeping time) or to food Going off, so a cook can use it first.\n\nCopy filter copies a pile\'s whole filter and its priority; Paste filter on another pile makes it the same. Haulers move things to the highest priority pile that takes them.',
+      see: ['rule.stockpiles', 'rule.zones', 'rule.food'] },
   ]),
   panels: Object.freeze({
     Build: 'rule.build', Orders: 'rule.orders', Zones: 'rule.zones', 'Mark: Orders, Zones': 'rule.zones', Mark: 'rule.zones',
@@ -230,6 +237,8 @@ export const GUIDE = Object.freeze({
     Council: 'rule.justice', 'The dead': 'rule.burial', Help: 'rule.start', Guide: 'rule.start',
     // ---- v0.8 W1-SHIP ----
     Hospital: 'rule.hospital',
+    // ---- v0.9.0 W7-SHIP ----
+    'Allowed areas': 'rule.areas', Fishing: 'rule.fishing',
   }),
   levels: Object.freeze({
     heights: 'Crags and ledges above the valley: wind, sky and a long view of whatever comes.',

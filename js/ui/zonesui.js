@@ -296,19 +296,25 @@ export function toggleInside(ctx) {
   const on = !insideOn(ctx.s);
   ctx.send({ t: 'area2', op: 'inside', on }, on ? t('zon2.insideOn') : t('zon2.insideOff'));
 }
+/** The Everyone inside switch row (the Areas sheet, and the Military tab under the alert: v0.9.0 W7-SHIP). */
+export function insideToggle(ctx, act = 'area-inside') {
+  const s = ctx.s, inside = insideOn(s), safeN = areaCount(s, SAFE_ID);
+  // v0.9.0 W7-SHIP: a real switch (the council's switch row), with its help line under the label
+  const tog = h('button.ec-row.ec-toggle.ec-swrow' + (inside ? '.on' : ''), { type: 'button', role: 'switch', 'aria-checked': inside ? 'true' : 'false', 'data-act': act },
+    h('span.ec-row-n', null, t('zon2.inside'), h('span.ec-row-help', { text: inside ? t('zon2.insideNow') : safeN ? t('zon2.insideHelp') : t('zon2.insideNeedsSafe') })),
+    h('span.ec-switch', { 'aria-hidden': 'true' }, h('i')));
+  onTap(tog, () => { if (!inside && !safeN) { ctx.toast(t('zon2.insideNeedsSafe'), 'bad'); if (act !== 'area-inside') openAreas(ctx); return; } toggleInside(ctx); ctx.refreshSheet(); });
+  return tog;
+}
 /** The Areas sheet. */
 export function openAreas(ctx) {
   const ui = { rename: 0 };
   ctx.openSheet(t('zon2.title'), (el) => areasSheet(el, ctx, ui), { push: true });
 }
 function areasSheet(el, ctx, ui) {
-  const s = ctx.s, list = areaList(s), inside = insideOn(s);
+  const s = ctx.s, list = areaList(s);
   el.append(h('p.ec-note', { text: t('zon2.intro') }));
-  const safeN = areaCount(s, SAFE_ID);
-  const tog = h('button.ec-row.ec-toggle' + (inside ? '.on' : ''), { type: 'button', role: 'switch', 'aria-checked': inside ? 'true' : 'false', 'data-act': 'area-inside' },
-    h('span.ec-row-n', { text: t('zon2.inside') }), h('span.ec-row-s', { text: inside ? t('zon2.insideNow') : safeN ? t('zon2.insideHelp') : t('zon2.insideNeedsSafe') }));
-  onTap(tog, () => { if (!inside && !safeN) { ctx.toast(t('zon2.insideNeedsSafe'), 'bad'); return; } toggleInside(ctx); ctx.refreshSheet(); });
-  el.append(tog);
+  el.append(insideToggle(ctx));
   el.append(secHead('map', t('zon2.areas'), { count: list.length }));
   for (const a of list) {
     const n = areaCount(s, a.id), tint = AREA_TINT[a.id] || AREA_TINT[1];

@@ -109,6 +109,11 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
   // hold whose people have been talking (TALK2: s.colony.talk); captured the next tick, its light laid
   const lit = at === 'lamps' ? { wm: await mod('js/game/tools/wallmount.js'), apply: await mod('js/game/core/apply.js'), centre: await mod('js/game/colony/centre.js'), light: await mod('js/game/world/light.js') } : null;
   let lamp = null;
+  // v0.9.0 W7-SHIP: --at=fish (bot v4): at the end of day --day the water nearest the hold centre on its level (ring order)
+  // that has an edge is marked a fishing spot (a 5 x 5 drag, FISH2) and the Safe area painted 9 x 9 around the centre
+  // (AREAS2); captured the first tick a catch has been landed
+  const fsh = at === 'fish' ? { F: await mod('js/game/work/fishing.js'), cmd: await mod('js/game/core/commands.js'), centre: await mod('js/game/colony/centre.js') } : null;
+  let spot = null;
   const fluids = v4 ? await mod('js/game/world/fluids.js') : null;
   const runBot = v4 ? (await mod('tools/lib/bot4.mjs')).runBot4 : runBot2;
   const breachDay = arg('breach-day', null) === null ? null : +arg('breach-day', '0');
@@ -200,6 +205,28 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
       const L = R.lootOf(s, ruin);
       return { day, key: ruin.key, kind: ruin.kind, band: ruin.band, name: ruin.name, goods: L.goods, book: L.book, art: L.art, guard: L.guard, found: R.ruinsRec(s).found.map((f) => f.slice()) };
     }
+    if (at === 'fish') {
+      if (spot === null) {
+        if (d < day) return null;
+        const h = fsh.centre.centrePlaza(s), z = h.z | 0;
+        for (let r = 1; r < 60 && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const x = h.x + dx, y = h.y + dy;
+          if (x < 2 || y < 2 || x >= grid.W - 2 || y >= grid.H - 2) continue;
+          const i = grid.idx(x, y, z);
+          if (!fsh.F.waterAt(s, i) || !fsh.F.hasEdge(s, i)) continue;
+          const res = fsh.cmd.applyCommand(s, { t: 'fish2', rect: { x0: x - 2, y0: y - 2, x1: x + 2, y1: y + 2, z }, add: true });
+          if (res.ok) spot = { x, y, z, n: res.n };
+        }
+        if (!spot) throw new Error('--at=fish: no water with an edge near the hold centre');
+        const a = fsh.cmd.applyCommand(s, { t: 'area2', op: 'paint', id: 2, rect: { x0: h.x - 4, y0: h.y - 4, x1: h.x + 4, y1: h.y + 4, z } });
+        spot.safe = a.ok ? a.n : 0;
+        return null;
+      }
+      const f = s.colony.fish2;
+      if (!f || !(f.n >= 1)) return null;
+      return { day, spot, catches: f.n, species: (f.sp || []).slice(), bodies: f.b.map((b) => b.slice()) };
+    }
     if (at === 'lamps') {
       if (lamp === null) {
         if (d < day) return null;
@@ -279,6 +306,7 @@ const WHAT = {
   mood: (o) => `A real v0.8.2 save with a strange mood mid-gather: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then the first colonist with a workshop of their craft seized by an Inspired mood (NOBLES2 on: it claims the bench) and its materials laid by the hold centre; captured the first tick some but not all were fetched (MIL2 and NOBLES2 on).`,   // v0.8 W3-SHIP
   trade: (o) => `A real v0.8.1 save with a caravan at the trade depot: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then a finished trade depot placed south of the hold centre and an ironmonger caravan called; captured the tick it unloaded its goods by the depot (TRADE2 and FARM2 on).`,   // v0.8 W2-SHIP
   lamps: (o) => `A real v0.8.6 save with a wall torch and talk: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (LIGHTS2, BRIDGES2 and TALK2 on: its people have been talking), then a finished wall torch hung on the first rock or wall face beside the hold centre that takes one (ring order from the centre); captured the next tick.`,
+  fish: (o) => `A real v0.9.0 save with fishing: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (ENGRAVE2, AREAS2 and FISH2 on), then the water nearest the hold centre on its level marked a fishing spot and the Safe area painted around the centre; captured the first tick a catch was landed.`,   // v0.9.0 W7-SHIP
   pending: (o) => `A real Stage 2 save with an untaken perk choice: colony bot v2, seed ${o.seed}, difficulty ${o.difficulty || 'default'}, at the first tick a colonist reached a key-skill perk level (bot v2 never answers perk letters).`,
 };
 
@@ -303,7 +331,7 @@ async function main() {
     breachDay: arg('breach-day', null) === null ? null : +arg('breach-day', '0'), bot: arg('bot', 'v2'), fluidMin: +arg('fluid', '8'), forTicks: +arg('for', '30'),
   };
   if (!['v2', 'v4'].includes(o.bot)) { console.error(`capture-fixture: unknown --bot=${o.bot} (v2, v4)`); process.exit(2); }
-  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
+  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps' || o.at === 'fish') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
   const days2 = o.bot === 'v4' || has('--days2');
   const t0 = Date.now();
   const { bytes, info, facts } = await capture(o);
