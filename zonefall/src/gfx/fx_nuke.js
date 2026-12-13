@@ -24,14 +24,21 @@ function d0(cam) { return Math.max(60, Math.min(170, cam.far * 0.5)); }
 function pull(out, P, cam, D) { out.copy(P).sub(cam); const d = out.length(); if (d <= D) { out.copy(P); return 1; } const k = D / d; out.multiplyScalar(k).add(cam); return k; }
 /** draw past the far plane: a vertex beyond it gets the depth of a point just inside it (the sky draws first with no
  *  depth, so it stays behind; anything really drawn in front still hides it). Also switches fog off. */
-function farDepth(m) {
+function farDepth(m, fu) {
   m.fog = false;
   m.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { float pz = projectionMatrix[2][2], pw = projectionMatrix[3][2], fz = pw / (pz + 1.0) * 0.993;
-        float zc = -pz + pw / fz; if (gl_Position.z > zc * gl_Position.w) gl_Position.z = zc * gl_Position.w; }`);
+        float zc = -pz + pw / fz; if (gl_Position.z > zc * gl_Position.w) gl_Position.z = zc * gl_Position.w; }` + (fu ? '\n vFY = (modelMatrix * vec4(transformed, 1.0)).y;' : ''));
+    if (fu) {
+      // fade the foot of the cloud out (world height uFY0 -> uFY1): when the blast is past the drawn terrain its foot
+      // would otherwise hang against the sky with a hard edge where the ground stops
+      sh.uniforms.uFY0 = fu.y0; sh.uniforms.uFY1 = fu.y1;
+      sh.vertexShader = 'varying float vFY;\n' + sh.vertexShader;
+      sh.fragmentShader = 'uniform float uFY0, uFY1; varying float vFY;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a *= smoothstep(uFY0, uFY1, vFY);');
+    }
   };
-  m.customProgramCacheKey = () => 'fardepth';
+  m.customProgramCacheKey = () => fu ? 'fardepth-fy' : 'fardepth';
   return m;
 }
 /** the day's light on big smoke (dim at night, warm at dusk) */
@@ -68,7 +75,8 @@ export class NukeFX {
     const B = { x, y, z, t: 0, group: new THREE.Group(), parts: {}, seed: Math.random() * 100 };
     const g = B.group; g.position.set(x, y, z); this.scene.add(g);
     const lam = (col, o = {}) => { const m = new THREE.MeshLambertMaterial({ color: col, fog: false }); if (o.emissive) m.emissive = new THREE.Color(o.emissive); return m; };
-    const add = (geo, mat, ro = 3) => { farDepth(mat); const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = ro; g.add(m); return m; };
+    B.fu = { y0: { value: -1e4 }, y1: { value: -1e4 + 1 } }; // the foot fade (see farDepth), set each frame in drawBlast
+    const add = (geo, mat, ro = 3) => { farDepth(mat, mat.isMeshLambertMaterial ? B.fu : null); const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = ro; g.add(m); return m; };
     const P = B.parts;
     P.flash = add(this.sphere, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), 10);
     P.fireMat = lam('#3a2010', { emissive: '#ffffff' }); P.fire = add(this.sphere, P.fireMat, 4);
@@ -133,7 +141,7 @@ export class NukeFX {
     const t = B.t, P = B.parts, g = B.group, END = 180; void D;
     if (t > END) return true;
     // at its real place and size (farDepth keeps the parts past the far plane drawn, behind anything nearer)
-    g.position.set(B.x, B.y, B.z); g.scale.setScalar(1); void C;
+    g.position.set(B.x, B.y, B.z); g.scale.setScalar(1);
     const e = (x, tau) => 1 - Math.exp(-x / tau), fade = t > END - 50 ? Math.max(0, (END - t) / 50) : 1, sd = B.seed;
     // the flash
     const fk = Math.max(0, 1 - t / 0.45); P.flash.visible = fk > 0; P.flash.scale.setScalar(20 + t * 260); P.flash.material.opacity = fk;
@@ -161,7 +169,10 @@ export class NukeFX {
     P.rimMat.color.setRGB(0.42 * L, 0.34 * L, 0.29 * L); P.rimMat.emissive.setRGB(hotR * 0.85, hotR * 0.28, hotR * 0.04);
     P.stemMat.color.setRGB(0.5 * L, 0.45 * L, 0.4 * L); P.stemMat.emissive.setRGB(hot * 0.35, hot * 0.12, 0);
     P.skirtMat.color.setRGB(0.6 * L, 0.52 * L, 0.4 * L);
-    for (const m of [P.capMat, P.rimMat, P.stemMat, P.skirtMat]) { const op = m === P.skirtMat ? fade * Math.max(0, Math.min(1, (120 - t) / 40)) : fade; m.transparent = op < 1; m.opacity = op; m.depthWrite = op >= 1; }
+    // past the drawn terrain (the far plane) nothing hides the foot of the cloud: fade it out from the ground up, more the farther it is
+    const far = this.far || 300, bd = Math.hypot(B.x - C.x, B.z - C.z), fq = Math.max(0, Math.min(1, (bd - far * 0.85) / (far * 0.6))), foot = fq > 0.01;
+    B.fu.y0.value = B.y - 20 + fq * 10; B.fu.y1.value = B.y - 19.9 + fq * (cy * 0.55 + 20);
+    for (const m of [P.capMat, P.rimMat, P.stemMat, P.skirtMat]) { const op = m === P.skirtMat ? fade * Math.max(0, Math.min(1, (120 - t) / 40)) : fade; m.transparent = op < 1 || (foot && m !== P.capMat); m.opacity = op; m.depthWrite = !m.transparent; }
     if (B.scorch) B.scorch.material.opacity = t > 120 ? Math.max(0, 1 - (t - 120) / 60) : 1;
     return false;
   }
