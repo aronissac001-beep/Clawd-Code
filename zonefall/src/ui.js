@@ -126,7 +126,9 @@ export const UI = {
     }
     return best;
   },
-  hitMarker(crit) { this.hm = { t: 0, crit }; if (Sfx.hitmark) Sfx.hitmark(crit); },
+  hitMarker(crit) { if (this.hm && this.hm.kill && this.hm.t < 0.3) return; this.hm = { t: 0, crit }; if (Sfx.hitmark) Sfx.hitmark(crit); },
+  /** kill confirm: a bigger red cross held a little longer, and its own sound */
+  killMarker() { this.hm = { t: 0, crit: true, kill: true }; if (Sfx.killmark) Sfx.killmark(); },
   toggleChat(on) {
     const box = $('#chatbox'); const show = on === undefined ? box.classList.contains('hidden') : on;
     box.classList.toggle('hidden', !show);
@@ -404,7 +406,7 @@ export const UI = {
     x.style.setProperty('--gap', (p.ads > 0.6 && W ? Math.max(2, gap * 0.3) : gap).toFixed(1) + 'px');
     x.classList.toggle('melee', !W); x.classList.toggle('ads', p.ads > 0.6 && !!W); x.classList.toggle('scope', sightReticle(p)); // scopes and holo sights bring their own reticle
     x.classList.toggle('hidden', p.dead || !!G.buildMode && false);
-    if (this.hm) { this.hm.t += dt; x.classList.toggle('hit', this.hm.t < 0.18); x.classList.toggle('crit', this.hm.t < 0.18 && this.hm.crit); }
+    if (this.hm) { const H = this.hm; H.t += dt; const on = H.t < (H.kill ? 0.45 : 0.18); x.classList.toggle('hit', on); x.classList.toggle('crit', on && H.crit); x.classList.toggle('kill', on && !!H.kill); }
     $('#scope').classList.toggle('hidden', !!G.vm || !(p.ads > 0.85 && s && s.id === 'hunting')); // the viewmodel draws its own scope
   },
   drawCompass(g, p) {

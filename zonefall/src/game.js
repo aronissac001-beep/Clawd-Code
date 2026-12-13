@@ -225,6 +225,7 @@ export const Game = {
     };
     G.onKill = (a, src) => {
       a.dead = true; a.deadT = 0; a.st.aim = false;
+      if (src && src.owner === G.player && a !== G.player && G.ui && G.ui.killMarker) G.ui.killMarker();
       if (a.heli) { if (src && src.owner === G.player) { G.run.kills++; G.ui.killFeed('Patrol Gunship'); } return; }
       if (a === G.player) { Net.died(src && src.owner); this.playerDied(src); return; }
       if (src && src.owner && src.owner.remote !== undefined && Net.active) { const nm = (Net.players.get(src.owner.remote) || {}).name || 'A friend'; const t = nm + ' ✕ ' + (a.bot ? a.bot.name : a.name || a.def.name); G.ui.killFeed(t); Net.kf(t); }
