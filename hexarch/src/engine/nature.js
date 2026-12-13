@@ -6,8 +6,8 @@ const NATURAL = [
   { key: 'glass_sea', name: 'Glass Sea', glyph: '🔮', on: [T.DESERT], y: { g: 3, s: 1 }, find: { g: 60 }, desc: 'Dunes fused into a mirror. +3 gold, +1 science.' },
   { key: 'frost_mirror', name: 'Frost Mirror', glyph: '❄️', on: [T.TUNDRA], y: { c: 3, f: 1 }, find: { c: 25 }, desc: 'A frozen lake that never thaws. +3 culture, +1 food.' },
   { key: 'ember_caldera', name: 'Ember Caldera', glyph: '🌋', on: [T.HILLS], y: { p: 3, s: 1 }, find: { s: 30 }, desc: 'A sleeping fire mountain. +3 production, +1 science.' },
-  { key: 'singing_stones', name: 'Singing Stones', glyph: '🪨', on: [T.PLAINS, T.GRASS, T.HILLS], y: { c: 2, fa: 1, p: 1 }, find: { fa: 25 }, desc: 'Wind sings through standing stones. +2 culture, +1 faith, +1 production.' },
-  { key: 'sunken_pillars', name: 'Sunken Pillars', glyph: '🏛️', on: [T.COAST], y: { g: 2, c: 2 }, find: { c: 25 }, desc: 'Ruins of a drowned city. +2 gold, +2 culture.' },
+  { key: 'singing_stones', name: 'Singing Stones', glyph: '🎶', on: [T.PLAINS, T.GRASS, T.HILLS], y: { c: 2, fa: 1, p: 1 }, find: { fa: 25 }, desc: 'Wind sings through standing stones. +2 culture, +1 faith, +1 production.' },
+  { key: 'sunken_pillars', name: 'Sunken Pillars', glyph: '🫧', on: [T.COAST], y: { g: 2, c: 2 }, find: { c: 25 }, desc: 'Ruins of a drowned city. +2 gold, +2 culture.' },
   { key: 'pearl_lagoon', name: 'Pearl Lagoon', glyph: '🦪', on: [T.COAST], y: { f: 2, g: 2 }, find: { g: 60 }, desc: 'Warm shallows full of pearls. +2 food, +2 gold.' },
   { key: 'thunder_peak', name: 'Thunder Peak', glyph: '⛰️', on: [T.HILLS], y: { fa: 3, p: 1 }, find: { fa: 25 }, desc: 'Storms circle its summit. +3 faith, +1 production.' },
 ];

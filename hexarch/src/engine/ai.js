@@ -513,5 +513,10 @@ HX.aiChooseProduction = aiChooseProduction; HX.aiRankProduction = aiRankProducti
 HX.aiChooseResearch = aiChooseResearch;
 
 HX.aiTakeTurn = aiTakeTurn;
+// The advisor's pick of where a (human) settler should found its city, or null.
+HX.suggestSite = (G, u) => {
+  const had = 'ai' in u, ai = u.ai; u.ai = Object.assign({}, ai || {});
+  try { return aiPickSite(G, u, G.cities.filter(c => c.owner === u.owner)); } finally { if (had) u.ai = ai; else delete u.ai; }
+};
 HX.aiCityBombard = aiCityBombard;
 HX.aiBestAttack = aiBestAttack;

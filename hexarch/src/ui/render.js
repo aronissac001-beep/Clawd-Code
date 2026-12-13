@@ -248,8 +248,9 @@ class Renderer {
     if (!c) {
       const s = Math.ceil(px * 1.35 * this.dpr);
       c = document.createElement('canvas'); c.width = s; c.height = s;
-      const x = c.getContext('2d'); x.font = `${px * this.dpr}px ${EMOJI_FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(ch, s / 2, s / 2 + px * this.dpr * 0.06);
+      const x = c.getContext('2d'), gn = glyphName(ch);
+      if (gn) { x.translate(s / 2, s / 2); paintGlyph(x, gn, px * this.dpr * 1.08); }
+      else { x.font = `${px * this.dpr}px ${EMOJI_FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, s / 2, s / 2 + px * this.dpr * 0.06); }
       this.glyphs.set(key, c);
     }
     return c;
@@ -670,7 +671,7 @@ class Renderer {
     if (rel) this.drawGlyph(rel.glyph, bx + pw + fs * 0.25 + tw + fs * 0.75, cy, fs * 0.95);
     if (info && info.prod) {
       const gx = bx + pw + fs * 0.25 + tw + fs * 0.55 + relW;
-      this.drawGlyph(info.prod, gx + fs * 0.45, cy, fs * 0.9);
+      if (info.unit && UNIT_ICON[info.unit]) this.drawIcon(info.unit, gx + fs * 0.45, cy, fs * 0.42); else this.drawGlyph(info.prod, gx + fs * 0.45, cy, fs * 0.9);
       ctx.font = `600 ${fs * 0.85}px -apple-system, system-ui, sans-serif`; ctx.fillStyle = '#e8c26a';
       ctx.fillText(prodLabel, gx + fs * 1.05, cy + 0.5);
     }
@@ -880,45 +881,90 @@ const VARIANTS = 4;
 // Things stand up out of the ground, so the tops reach well above the tile.
 const PROP_T = new Set();
 function drawPropSprite(x, t, v, R) {
-  const rnd = lcg(t * 131 + v * 29 + 3), base = TERRAIN[t].color, F = VIEW_TILT;
+  const rnd = lcg(t * 131 + v * 29 + 3), F = VIEW_TILT, pal = GROUND[t];
+  const lw = Math.max(1, R * 0.028), ink = 'rgba(24,20,14,.55)';
   const spots = (n, spread) => { const a = []; for (let i = 0; i < n; i++) { const ang = rnd() * 6.283, d = Math.sqrt(rnd()) * spread; a.push([Math.cos(ang) * d * R, Math.sin(ang) * d * R * F]); } return a.sort((p, q) => p[1] - q[1]); };
-  const shadow = (px, py, w) => { x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(px + w * 0.35, py + w * 0.08, w * 0.95, w * 0.32, 0, 0, 6.283); x.fill(); };
+  const shadow = (px, py, w, a) => { x.fillStyle = `rgba(0,0,0,${a || 0.26})`; x.beginPath(); x.ellipse(px + w * 0.3, py + w * 0.06, w * 0.95, w * 0.3, 0, 0, 6.283); x.fill(); };
+  x.lineJoin = 'round'; x.lineCap = 'round';
   if (t === T.FOREST) {
+    // trees back to front: layered conifers, or broadleaf crowns of three puffs, each lit from the upper left
     for (const [px, py] of spots(7 + (v % 2) * 2, 0.62)) {
-      const s = R * (0.2 + rnd() * 0.08), conifer = v < 2 ? true : rnd() < 0.35;
-      shadow(px, py, s * 0.8);
-      x.fillStyle = '#4b3420'; x.fillRect(px - s * 0.07, py - s * 0.5, s * 0.14, s * 0.55);
-      if (conifer) for (let k = 0; k < 3; k++) {
-        const yy = py - s * (0.35 + k * 0.42), ww = s * (0.62 - k * 0.14);
-        const g = x.createLinearGradient(px - ww, 0, px + ww, 0); g.addColorStop(0, shade(base, -0.05 + k * 0.05)); g.addColorStop(0.5, shade(base, -0.28)); g.addColorStop(1, shade(base, -0.45));
-        x.fillStyle = g; x.beginPath(); x.moveTo(px, yy - s * 0.7); x.lineTo(px + ww, yy + s * 0.12); x.lineTo(px - ww, yy + s * 0.12); x.closePath(); x.fill();
+      const s = R * (0.2 + rnd() * 0.08), conifer = v < 2 ? rnd() < 0.85 : rnd() < 0.3, hue = rnd() * 0.12 - 0.06;
+      shadow(px, py, s * 0.75);
+      x.fillStyle = '#4b3420'; x.fillRect(px - s * 0.07, py - s * 0.55, s * 0.14, s * 0.6);
+      if (conifer) {
+        for (let k = 0; k < 3; k++) {
+          const yy = py - s * (0.35 + k * 0.42), ww = s * (0.64 - k * 0.15), tip = yy - s * 0.72, bot = yy + s * 0.12;
+          x.beginPath(); x.moveTo(px, tip); x.quadraticCurveTo(px + ww * 0.55, yy - s * 0.1, px + ww, bot); x.quadraticCurveTo(px, bot + s * 0.1, px - ww, bot); x.quadraticCurveTo(px - ww * 0.55, yy - s * 0.1, px, tip); x.closePath();
+          x.fillStyle = shade(pal[1], -0.18 + hue + k * 0.04); x.fill(); x.strokeStyle = 'rgba(14,30,12,.55)'; x.lineWidth = lw; x.stroke();
+          // the lit left flank
+          x.beginPath(); x.moveTo(px, tip); x.quadraticCurveTo(px - ww * 0.55, yy - s * 0.1, px - ww, bot); x.quadraticCurveTo(px - ww * 0.4, bot + s * 0.06, px - ww * 0.05, bot - s * 0.02); x.closePath();
+          x.fillStyle = shade(pal[0], 0.02 + hue + k * 0.05); x.fill();
+        }
       } else {
-        const g = x.createRadialGradient(px - s * 0.25, py - s * 1.2, s * 0.1, px, py - s * 0.9, s * 0.75); g.addColorStop(0, shade(base, 0.05)); g.addColorStop(1, shade(base, -0.42));
-        x.fillStyle = g; x.beginPath(); x.ellipse(px, py - s * 0.95, s * 0.58, s * 0.62, 0, 0, 6.283); x.fill();
+        const puffs = [[-0.32, -0.78, 0.42], [0.3, -0.8, 0.42], [0, -1.12, 0.48]];
+        for (const [ox, oy, r] of puffs) { x.beginPath(); x.arc(px + ox * s, py + oy * s, r * s + lw * 0.8, 0, 6.283); x.fillStyle = 'rgba(14,30,12,.55)'; x.fill(); }
+        for (const [ox, oy, r] of puffs) {
+          const g = x.createRadialGradient(px + (ox - 0.18) * s, py + (oy - 0.2) * s, r * s * 0.1, px + ox * s, py + oy * s, r * s);
+          g.addColorStop(0, shade(pal[0], 0.16 + hue)); g.addColorStop(0.6, shade(pal[1], hue)); g.addColorStop(1, shade(pal[2], -0.1 + hue));
+          x.fillStyle = g; x.beginPath(); x.arc(px + ox * s, py + oy * s, r * s, 0, 6.283); x.fill();
+        }
+        x.fillStyle = 'rgba(255,255,220,.22)'; x.beginPath(); x.arc(px - s * 0.2, py - s * 1.3, s * 0.12, 0, 6.283); x.fill();
       }
     }
   } else if (t === T.HILLS) {
-    const hs = v % 2 ? [[-0.34, 0.18, 0.48], [0.32, 0.22, 0.4], [0.02, -0.28, 0.4]] : [[-0.2, 0.0, 0.54], [0.36, 0.3, 0.36], [-0.32, -0.4, 0.3]];
+    // rolling mounds: a crest set toward the light, a shaded lee side, contour lines, grass tufts and a few stones
+    const hs = v % 2 ? [[-0.34, 0.16, 0.5], [0.34, 0.24, 0.42], [0.02, -0.3, 0.4]] : [[-0.18, 0.02, 0.56], [0.38, 0.32, 0.36], [-0.36, -0.38, 0.32]];
     for (const [hx, hy, hr] of hs.sort((a, b) => a[1] - b[1])) {
-      const cx = hx * R, cy = hy * R * F + R * 0.08, rx = hr * R, ry = hr * R * 0.85;
-      shadow(cx, cy, rx * 0.9);
-      const g = x.createLinearGradient(cx - rx, cy - ry, cx + rx * 0.6, cy);
-      g.addColorStop(0, shade(base, 0.3)); g.addColorStop(0.5, shade(base, 0.0)); g.addColorStop(1, shade(base, -0.35));
-      x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, Math.PI, 0); x.closePath(); x.fill();
-      x.strokeStyle = 'rgba(0,0,0,.15)'; x.lineWidth = Math.max(1, R * 0.03); x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.15, Math.PI * 1.85); x.stroke();
+      const cx = hx * R, cy = hy * R * F + R * 0.1, rx = hr * R, ry = hr * R * (0.64 + rnd() * 0.12), kx = cx - rx * 0.18;
+      shadow(cx, cy, rx * 0.95, 0.3);
+      const mound = () => { x.beginPath(); x.moveTo(cx - rx, cy); x.bezierCurveTo(cx - rx * 0.8, cy - ry * 0.7, kx - rx * 0.35, cy - ry, kx, cy - ry); x.bezierCurveTo(kx + rx * 0.45, cy - ry, cx + rx * 0.85, cy - ry * 0.55, cx + rx, cy); x.quadraticCurveTo(cx, cy + ry * 0.12, cx - rx, cy); x.closePath(); };
+      const g = x.createLinearGradient(cx - rx, cy - ry, cx + rx * 0.5, cy + ry * 0.1);
+      g.addColorStop(0, shade(pal[0], 0.22)); g.addColorStop(0.55, pal[1]); g.addColorStop(1, pal[2]);
+      mound(); x.fillStyle = g; x.fill();
+      // lee side in shadow
+      x.save(); mound(); x.clip();
+      x.fillStyle = 'rgba(40,30,10,.28)'; x.beginPath(); x.moveTo(kx, cy - ry * 1.1); x.bezierCurveTo(kx + rx * 0.3, cy - ry * 0.5, kx + rx * 0.1, cy - ry * 0.1, kx + rx * 0.35, cy + ry * 0.2); x.lineTo(cx + rx * 1.2, cy + ry * 0.2); x.lineTo(cx + rx * 1.2, cy - ry * 1.1); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(60,48,20,.28)'; x.lineWidth = lw;
+      for (let k = 1; k <= 2; k++) { const f = k * 0.32; x.beginPath(); x.moveTo(cx - rx * (1 - f * 0.5), cy - ry * f * 0.35); x.quadraticCurveTo(kx, cy - ry * (1 - f) - ry * 0.05, cx + rx * (1 - f * 0.4), cy - ry * f * 0.25); x.stroke(); }
+      x.restore();
+      mound(); x.strokeStyle = ink; x.lineWidth = lw; x.stroke();
+      // sunlit ridge
+      x.strokeStyle = 'rgba(255,250,210,.45)'; x.lineWidth = lw * 1.3; x.beginPath(); x.moveTo(cx - rx * 0.72, cy - ry * 0.55); x.bezierCurveTo(cx - rx * 0.6, cy - ry * 0.85, kx - rx * 0.25, cy - ry * 0.98, kx + rx * 0.05, cy - ry * 0.98); x.stroke();
+      // tufts and stones
+      x.strokeStyle = shade(pal[2], -0.15); x.lineWidth = lw * 0.9;
+      for (let k = 0; k < 4; k++) { const tx = cx + (rnd() - 0.6) * rx * 1.2, ty = cy - ry * (0.15 + rnd() * 0.45); x.beginPath(); x.moveTo(tx - R * 0.025, ty); x.lineTo(tx - R * 0.01, ty - R * 0.05); x.moveTo(tx + R * 0.012, ty); x.lineTo(tx + R * 0.03, ty - R * 0.045); x.stroke(); }
+      if (rnd() < 0.7) { const sx = cx + (rnd() - 0.2) * rx * 0.8, sy = cy - ry * 0.12; x.fillStyle = '#a39a8a'; x.strokeStyle = ink; x.lineWidth = lw * 0.8; x.beginPath(); x.ellipse(sx, sy, R * 0.045, R * 0.03, 0, 0, 6.283); x.fill(); x.stroke(); }
     }
   } else if (t === T.MOUNTAIN) {
+    // faceted peaks: a jagged ridge line, a lit west face and a shaded east face with strata, snow that follows the facets, scree at the foot
     const peaks = v % 2 ? [[-0.32, -0.1, 0.5], [0.3, 0.05, 0.44], [0, 0.32, 0.62]] : [[-0.2, -0.2, 0.58], [0.34, 0.1, 0.46], [-0.38, 0.32, 0.34]];
     for (const [px0, py0, hgt] of peaks.sort((a, b) => a[1] - b[1])) {
-      const bx = px0 * R, by = py0 * R * F + R * 0.15, top = by - hgt * R * 2.0, hw = hgt * R * 0.85;
-      shadow(bx, by, hw);
-      x.fillStyle = '#4e4945'; x.beginPath(); x.moveTo(bx - hw, by); x.lineTo(bx, top); x.lineTo(bx + hw, by); x.closePath(); x.fill();
-      const lg = x.createLinearGradient(bx - hw, top, bx, by); lg.addColorStop(0, '#b3aca3'); lg.addColorStop(1, '#7d766e');
-      x.fillStyle = lg; x.beginPath(); x.moveTo(bx - hw, by); x.lineTo(bx, top); x.lineTo(bx + hw * 0.1, by); x.closePath(); x.fill();
-      x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = Math.max(1, R * 0.03);
-      x.beginPath(); x.moveTo(bx, top); x.lineTo(bx + hw * 0.18, top + (by - top) * 0.55); x.lineTo(bx + hw * 0.05, by); x.stroke();
-      x.fillStyle = '#f4f7f9'; x.beginPath(); x.moveTo(bx, top); x.lineTo(bx + hw * 0.32, top + (by - top) * 0.32); x.lineTo(bx + hw * 0.08, top + (by - top) * 0.26); x.lineTo(bx - hw * 0.1, top + (by - top) * 0.36); x.lineTo(bx - hw * 0.34, top + (by - top) * 0.3); x.closePath(); x.fill();
-      x.fillStyle = 'rgba(200,215,230,.6)'; x.beginPath(); x.moveTo(bx, top); x.lineTo(bx + hw * 0.32, top + (by - top) * 0.32); x.lineTo(bx + hw * 0.08, top + (by - top) * 0.26); x.closePath(); x.fill();
+      const bx = px0 * R, by = py0 * R * F + R * 0.15, H = hgt * R * 2.0, top = by - H, hw = hgt * R * 0.86, sx = bx + hw * (rnd() * 0.16 - 0.08);
+      const j = () => (rnd() - 0.5) * hw * 0.12;
+      const L = [[bx - hw, by], [bx - hw * 0.62 + j(), by - H * 0.38], [bx - hw * 0.34 + j(), by - H * 0.58], [bx - hw * 0.16, by - H * 0.84], [sx, top]];
+      const Rr = [[sx, top], [bx + hw * 0.2, by - H * 0.78], [bx + hw * 0.42 + j(), by - H * 0.6], [bx + hw * 0.66, by - H * 0.34], [bx + hw, by]];
+      const ridge = [[sx, top], [sx + hw * 0.1, by - H * 0.62], [sx - hw * 0.04, by - H * 0.3], [sx + hw * 0.12, by]];
+      const poly = (pts, close) => { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (close) x.closePath(); };
+      shadow(bx, by, hw, 0.32);
+      // east (shadow) face: whole silhouette first
+      poly(L.concat(Rr.slice(1)), true); const dg = x.createLinearGradient(sx, top, bx + hw, by); dg.addColorStop(0, '#6e6760'); dg.addColorStop(1, '#4a4541'); x.fillStyle = dg; x.fill();
+      // west (lit) face up to the ridge
+      poly(L.concat(ridge.slice(1)).concat([[bx - hw, by]]), true); const lg = x.createLinearGradient(bx - hw, top, sx, by); lg.addColorStop(0, '#bcb5ab'); lg.addColorStop(1, '#8a837a'); x.fillStyle = lg; x.fill();
+      // strata on the shaded face, cracks on the lit one
+      x.strokeStyle = 'rgba(30,26,22,.35)'; x.lineWidth = lw;
+      for (let k = 1; k <= 3; k++) { const f = 0.35 + k * 0.16; x.beginPath(); x.moveTo(sx + hw * 0.12 * f, by - H * (1 - f)); x.lineTo(bx + hw * (0.5 + f * 0.3), by - H * (1 - f) * 0.7 + (rnd() - 0.5) * R * 0.03); x.stroke(); }
+      x.strokeStyle = 'rgba(60,54,48,.35)'; x.beginPath(); x.moveTo(bx - hw * 0.36, by - H * 0.5); x.lineTo(bx - hw * 0.5, by - H * 0.18); x.moveTo(bx - hw * 0.2, by - H * 0.3); x.lineTo(bx - hw * 0.28, by - H * 0.06); x.stroke();
+      // snow cap, lit and shaded halves, with a ragged lower edge
+      const sl = 0.33 + rnd() * 0.08, snowL = [[sx, top], [bx - hw * 0.16, by - H * 0.84], [bx - hw * 0.3, by - H * (1 - sl)], [bx - hw * 0.18, by - H * (1 - sl * 0.75)], [bx - hw * 0.08, by - H * (1 - sl * 1.05)], [sx + hw * 0.02, by - H * (1 - sl * 0.8)]];
+      const snowR = [[sx, top], [sx + hw * 0.02, by - H * (1 - sl * 0.8)], [bx + hw * 0.14, by - H * (1 - sl * 0.95)], [bx + hw * 0.26, by - H * (1 - sl * 0.7)], [bx + hw * 0.2, by - H * 0.78]];
+      poly(snowR, true); x.fillStyle = '#c5d1dd'; x.fill();
+      poly(snowL, true); x.fillStyle = '#f4f7f9'; x.fill();
+      // outline and ridge
+      poly(L.concat(Rr.slice(1)), false); x.strokeStyle = 'rgba(22,18,14,.6)'; x.lineWidth = lw * 1.1; x.stroke();
+      poly(ridge, false); x.strokeStyle = 'rgba(30,26,22,.3)'; x.lineWidth = lw; x.stroke();
+      // scree
+      for (let k = 0; k < 3; k++) { const rx0 = bx + (rnd() - 0.5) * hw * 1.6, ry0 = by - R * 0.01 + rnd() * R * 0.03; x.fillStyle = k % 2 ? '#8a837a' : '#6e6760'; x.beginPath(); x.ellipse(rx0, ry0, R * 0.04, R * 0.025, 0, 0, 6.283); x.fill(); }
     }
   }
 }

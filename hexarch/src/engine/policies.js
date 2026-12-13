@@ -25,7 +25,7 @@ const POLICY_TREES = [
       { key: 'drill_grounds', name: 'Drill Grounds', fx: { milProdPct: 25, xp: 15 }, text: '+25% production toward military units. New units start with 15 experience.' },
       { key: 'martial_honor', name: 'Martial Honor', fx: { garrisonCul: 2 }, text: '+2 culture in cities with a military unit inside.' },
     ], finisher: { fx: { garrisonGold: 2, combatPct: 15 }, text: '+2 gold in cities with a military unit inside. +15% combat strength.' } },
-  { key: 'commerce', name: 'Commerce', glyph: '💰', era: 1, desc: 'Gold, trade and markets.',
+  { key: 'commerce', name: 'Commerce', glyph: '👛', era: 1, desc: 'Gold, trade and markets.',
     policies: [
       { key: 'commerce', name: 'Commerce', entry: true, fx: { capGoldPct: 25 }, text: 'Capital +25% gold.' },
       { key: 'trade_guilds', name: 'Trade Guilds', fx: { routes: 1 }, text: '+1 trade route.' },
@@ -41,7 +41,7 @@ const POLICY_TREES = [
       { key: 'tithe', name: 'Tithe', fx: { templeGold: 2 }, text: 'Temples +2 gold.' },
       { key: 'festivals', name: 'Festivals', fx: { venueHappy: 1 }, text: 'Amphitheaters and Arenas +1 happiness each.', h: 1 },
     ], finisher: { fx: { culPct: 15, faithPct: 15 }, text: '+15% culture and +15% faith in all cities.' } },
-  { key: 'enlightenment', name: 'Enlightenment', glyph: '📜', era: 2, desc: 'Science and scholarship.',
+  { key: 'enlightenment', name: 'Enlightenment', glyph: '🪶', era: 2, desc: 'Science and scholarship.',
     policies: [
       { key: 'enlightenment', name: 'Enlightenment', entry: true, fx: { sciPct: 10 }, text: '+10% science in all cities.' },
       { key: 'scholasticism', name: 'Scholasticism', fx: { libSci: 1 }, text: 'Libraries and Universities +1 science each.' },

@@ -13,7 +13,7 @@ node games/starwake/tools/test-engine.mjs      # galaxy generation, commands, tw
 node games/starwake/tools/test-ui.mjs [dir]    # drives the page at iPhone 14 size with touch; optional screenshot dir
 node games/starwake/tools/sim.mjs [games] [size] [years] [seed]   # all-AI games: winners by archetype, victory types, wars
 node games/starwake/tools/balance.mjs [games] [small,medium] [workers] [seed]  # parallel all-AI games: win share, conquest years, mid-game strength
-node games/starwake/tools/playtest.mjs [years] [dir] [size]  # a scripted human plays through the UI by tapping; screenshots every 5 years
+node games/starwake/tools/playtest.mjs [years] [dir] [size]  # a scripted human plays through the UI by tapping; screenshots every 5 years (PT_SAVE=file.json keeps the final game)
 ```
 
 ## Layout
@@ -79,6 +79,20 @@ All UI styling lives in `src/ui/style.css`, built on tokens defined at its top:
 
 Measured after the pass (headless Chromium, DPR 3, same busy machine, two runs each): galaxy panning averages 4.7–7.1 ms per frame against 4.9–7.0 ms before, and the system view 9.0–9.8 ms against 9.7–10.0 ms.
 
+- **Round 6 polish** (a scripted player at 390×844 and 375×667 over 40 years and in a year-135 game):
+  - Disabled starbases now come back online: once no enemy holds the orbit they are patched up (2% hull every 5 days) and return at half hull, with a message. Before, a starbase disabled by a raid, a monster or a war stayed disabled for the rest of the game (16 of them in one year-60 galaxy, the player's capital shipyard among them).
+  - Cost errors name what is missing: "Need 45 more minerals" instead of "Not enough resources" (districts, buildings, armies, stations, starbase upgrades and modules, ships).
+  - Fleet panel: Merge only offers the fleets that fit under the command limit (or shows "Merge: command full"), the stance button says what it does ("Holds the line" / "Retreats early") and confirms with a toast, and Disband moved to a quiet text button at the bottom, away from Move and Home.
+  - The victory banner leads with the countdown ("18 yrs vigil: Vornis Covenant") so the number is never cut off at 390 px.
+  - A planet selected in the system view has its own Colonize button; quick orders say "already here" instead of "~0 days"; "1 ship", "2 armies" plurals.
+  - Research shows long projects in years ("~27 yrs", not "328 mo"); naval capacity over the limit is red with its own explanation line instead of a wrapped "(over: higher upkeep)"; edicts explain why every button is off when all slots are taken; the market reads Buy 1000, not 1.0k; the Military list drops the redundant "at X" after an order; the designation menu reads "Designation: Balanced (no bonus)".
+  - The unemployment alert names the fix; the Beacon planet note follows the Convergence (two Beacons, not three); the anomaly chip uses the eye icon instead of a "?" glyph.
+- **System view, round 6**:
+  - Fleets fly as wedges that point where they are going and turn smoothly (heading eased over ~0.3 s). They hold station in the open space above and below the orbits instead of on top of the star and planets: idle fleets drift back and forth along their row and turn at each end; in a battle your side takes the lower row and the enemy the upper, facing each other, and both glide into place. Fleets entering or leaving the system fly along their lane for the first and last quarter of the jump. Big stacks shrink so a 24-ship formation stays about 60 px wide; warships and civilian ships cluster separately.
+  - Weapons each have their own look: kinetic weapons fire bursts of two to four bright slugs with tracer tails; beams flare on in the firing empire's color with a white core and flickering width and burn a spot where they land; missiles arc out on fading smoke trails and pop on impact; point defence answers an intercepted missile with three cyan bursts that end in a flash short of the target. Heavier weapons draw thicker. Misses fly past the target. Ships destroyed today are still shot where they were last drawn, and labels are drawn after the effects so shots never cover them.
+  - The starbase sits on its own ring: the innermost orbit gap with room for it, or the roomiest gap shrunk to fit, so it no longer overlaps the star or an inner planet in tight systems.
+  - Planet textures are built off the critical path: selecting a star queues its planets' textures for idle time (largest first, one per idle slice), and the system view builds at most one missing texture per frame, drawing a shaded disc until the rest arrive.
+
 ## Art (all procedural: canvas and inline SVG, no image files)
 
 - **Ships** (`src/ui/shipart.js`): a distinct silhouette for each hull, drawn once per hull and empire color and then reused. The Picket is a winged dart, the Lancer a spear with twin engine pods, the Warden an armored wedge with four turrets, and the Monarch a capital ship with a lit bridge, six turrets and four engines. The civilian ships are a Surveyor with a sensor dish, a Constructor with crane arms, a Colony Ark with a habitat ring and an Army transport with drop pods. Each has plated metal shading, empire-color trim lines and nozzles. Engine flames flicker live, and ships below 55% hull burn and smoke. At close galaxy zoom a fleet shows its biggest ship in a ringed badge; farther out the vector chevrons stay for legibility. All sprites for the empires in play are drawn when a game starts.
@@ -96,6 +110,7 @@ Measured after the pass (headless Chromium, DPR 3, same busy machine, two runs e
   - A key light behind the head.
   - Five clothing cuts (robe, armored pauldrons, high-collared coat, sash with a brooch, glowing tech suit) trimmed in the empire color.
   - Used everywhere a species appears: species picks, the new-game preview, diplomacy, envoys and first contact.
+- **Event pictures with ships** use the in-game sprites: The Silent Derelict is a ribbed hull kilometers long, lit from one side, with breaches showing its girders, cold running lights and an amber airlock that dwarfs the survey ship beside it; The Slow Ship is a broken wreck inside a shimmering time bubble; the Hollow Asteroid is a cratered rock with a lit dock and a scavenger slipping out; fleet events show a formation of Monarch, Warden, Lancer and Picket sprites, and war two lines trading beams.
 - **UI**: illustrated empty states (no warships, no contact, a galaxy at peace, nothing in force, no shipyards, an empty log), corner ticks on cards and an accent edge on pressed or selected rows.
 
 ## Rendering

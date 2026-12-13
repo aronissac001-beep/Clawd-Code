@@ -90,9 +90,9 @@ const Art = (() => {
     }
     return { col, land, glow, gcol };
   }
+  const planetKey = (p, S) => { const T = PLANET_TYPES[p.type], lit = !!(p.col && T.hab) || p.type === 'relic'; return p.id + ':' + p.type + ':' + S + (lit ? ':c' : ''); };
   function planet(p, S) {
-    const T = PLANET_TYPES[p.type], lit = !!(p.col && T.hab) || p.type === 'relic';
-    const key = p.id + ':' + p.type + ':' + S + (lit ? ':c' : '');
+    const T = PLANET_TYPES[p.type], key = planetKey(p, S), lit = !!(p.col && T.hab) || p.type === 'relic';
     if (planetCache.has(key)) return planetCache.get(key);
     const c = mk(S), g = c.getContext('2d');
     if (T.tex === 'belt') { planetCache.set(key, c); return c; }
@@ -209,7 +209,7 @@ const Art = (() => {
     return c;
   }
   // ---- event scenes ----
-  const ART_TINT = { ship: 220, crystal: 280, void: 260, vault: 200, alien: 170, planet: 210, storm: 20, library: 190, map: 45, egg: 120, fleet: 0, beacon: 190, riot: 10, harvest: 90, science: 200, refugee: 30, envoy: 300, prim: 140, hollow: 280, contact: 180, war: 355 };
+  const ART_TINT = { ship: 220, derelict: 215, rock: 30, crystal: 280, void: 260, vault: 200, alien: 170, planet: 210, storm: 20, library: 190, map: 45, egg: 120, fleet: 0, beacon: 190, riot: 10, harvest: 90, science: 200, refugee: 30, envoy: 300, prim: 140, hollow: 280, contact: 180, war: 355 };
   function scene(kind, W, H, seed) {
     const c = mk(W, H), g = c.getContext('2d'), hue = kind.startsWith('nebula_') ? +kind.slice(7) : ART_TINT[kind] ?? 220, s = seed || 7;
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, `hsl(${hue},45%,10%)`); bg.addColorStop(1, `hsl(${(hue + 40) % 360},40%,4%)`); g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -259,22 +259,55 @@ const Art = (() => {
     } else if (kind === 'vault') {
       g.strokeStyle = acc; g.lineWidth = 3; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx, cy, 20 + k * 15, k, k + Math.PI * 1.6); g.stroke(); }
       glow(cx, cy, 30, 'rgba(255,255,255,.4)');
-    } else if (kind === 'ship' || kind === 'fleet' || kind === 'war') {
-      const n = kind === 'ship' ? 1 : 6;
-      for (let k = 0; k < n; k++) {
-        const x = n === 1 ? cx : 40 + hash(k, 1, s) * (W - 80), y = n === 1 ? cy : 30 + hash(k, 2, s) * (H - 60), sc = n === 1 ? 1.6 : 0.6 + hash(k, 3, s) * 0.4;
-        g.save(); g.translate(x, y); g.scale(sc, sc); g.rotate(kind === 'war' ? -0.2 : 0.15);
-        glow(-64, 0, 26, `hsla(${hue},90%,70%,.55)`); glow(-60, -7, 10, 'rgba(255,255,255,.7)'); glow(-60, 7, 10, 'rgba(255,255,255,.7)');
-        const hg = g.createLinearGradient(0, -16, 0, 16); hg.addColorStop(0, '#5a6488'); hg.addColorStop(0.45, '#2a3150'); hg.addColorStop(1, '#0d1020');
-        g.fillStyle = hg; g.strokeStyle = acc; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(66, 0); g.lineTo(18, -12); g.lineTo(-8, -18); g.lineTo(-30, -12); g.lineTo(-56, -11); g.lineTo(-62, 0); g.lineTo(-56, 11); g.lineTo(-30, 12); g.lineTo(-8, 18); g.lineTo(18, 12); g.closePath(); g.fill(); g.stroke();
-        g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(66, 0); g.lineTo(18, -12); g.lineTo(-8, -18); g.stroke();
-        g.fillStyle = 'rgba(10,12,24,.8)'; g.fillRect(-40, -4, 50, 8);
-        g.fillStyle = acc; for (let j = 0; j < 6; j++) { g.globalAlpha = 0.6 + hash(j, k, s) * 0.4; g.fillRect(-38 + j * 8, -1.5, 4, 3); } g.globalAlpha = 1;
-        if (kind === 'war') { g.strokeStyle = 'rgba(255,90,110,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(60, 0); g.lineTo(200, -30 + k * 10); g.stroke(); }
-        g.restore();
+    } else if (kind === 'derelict' || kind === 'ship') {
+      // a vessel kilometers long drifting past the frame: ribbed plating lit from one side by a far star, breaches that show
+      // its girders, a few cold running lights and an airlock built for something far larger than the survey ship beside it
+      glow(W * 0.06, H * 0.1, 170, `hsla(${hue + 30},70%,75%,.28)`);
+      g.translate(cx, cy + 6); g.rotate(-0.1);
+      const L = W * 1.25, th = kind === 'ship' ? 44 : 62, segs = 26, x0 = -L / 2, sl = L / segs;
+      const halfAt = i => th * (0.55 + 0.45 * Math.sin(Math.PI * (i + 0.5) / segs)) * (i > segs - 4 ? 0.7 : 1);
+      for (let i = 0; i < segs; i++) {
+        const x = x0 + i * sl, hh = halfAt(i), broken = (kind === 'ship' ? hash(i, 3, s) < 0.3 : hash(i, 3, s) < 0.12) && i > 2;
+        if (broken) { g.strokeStyle = 'rgba(120,128,150,.8)'; g.lineWidth = 1.5; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x + k * sl / 4, -hh * 0.8); g.lineTo(x + k * sl / 4 + sl / 6, hh * 0.8); g.stroke(); }
+          g.strokeStyle = 'rgba(70,76,96,.9)'; g.beginPath(); g.moveTo(x, -hh * 0.3); g.lineTo(x + sl, -hh * 0.3); g.moveTo(x, hh * 0.3); g.lineTo(x + sl, hh * 0.3); g.stroke(); continue; }
+        const v = 0.75 + hash(i, 4, s) * 0.35, hg = g.createLinearGradient(0, -hh, 0, hh);
+        hg.addColorStop(0, `rgb(${120 * v | 0},${126 * v | 0},${146 * v | 0})`); hg.addColorStop(0.18, `rgb(${62 * v | 0},${66 * v | 0},${84 * v | 0})`); hg.addColorStop(0.7, `rgb(${26 * v | 0},${28 * v | 0},${40 * v | 0})`); hg.addColorStop(1, '#07080f');
+        g.fillStyle = hg; g.beginPath(); g.moveTo(x, -hh); g.lineTo(x + sl + 1, -halfAt(i + 1)); g.lineTo(x + sl + 1, halfAt(i + 1)); g.lineTo(x, hh); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(6,7,14,.9)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, -hh); g.lineTo(x, hh); g.stroke(); // rib seams
+        g.strokeStyle = 'rgba(200,210,235,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, -hh); g.lineTo(x + sl, -halfAt(i + 1)); g.stroke();
+        if (hash(i, 5, s) < 0.5) { g.fillStyle = 'rgba(10,12,20,.55)'; g.fillRect(x + sl * 0.2, -hh * 0.45, sl * 0.6, hh * 0.18); }
+        if (hash(i, 6, s) < 0.3) { const ly = (hash(i, 7, s) - 0.5) * hh; glow(x + sl / 2, ly, 7, `hsla(${hue + 160},90%,75%,.55)`); g.fillStyle = `hsl(${hue + 160},80%,85%)`; g.fillRect(x + sl / 2 - 1, ly - 1, 2, 2); }
+        if (hash(i, 8, s) < 0.22) { g.strokeStyle = 'rgba(110,118,140,.8)'; g.lineWidth = 1.2; const up = hash(i, 9, s) < 0.5 ? -1 : 1; g.beginPath(); g.moveTo(x + sl / 2, up * hh); g.lineTo(x + sl / 2 + 6, up * (hh + 14 + hash(i, 10, s) * 16)); g.stroke(); }
       }
-      if (kind === 'fleet') for (let k = 0; k < 20; k++) { g.fillStyle = 'rgba(180,190,220,.6)'; g.fillRect(hash(k, 7, s) * W, hash(k, 8, s) * H, 3, 2); }
+      // the airlock, three times the height of the survey ship that has come to look
+      const ax = x0 + sl * 15.5, ah = th * 0.95;
+      g.fillStyle = '#05060b'; g.fillRect(ax - 9, -ah * 0.5, 18, ah); g.strokeStyle = 'rgba(255,190,110,.85)'; g.lineWidth = 1.5; g.strokeRect(ax - 9, -ah * 0.5, 18, ah);
+      glow(ax, 0, 26, 'rgba(255,170,80,.25)'); for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,200,130,.8)'; g.fillRect(ax - 12, -ah * 0.4 + k * ah * 0.2, 2, 3); }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      const sv = Art.ship ? Art.ship('surveyor', '#6fc3ff', 64) : null, sx = W * 0.6, sy = H * 0.8;
+      if (sv) { glow(sx - 17, sy + 6, 12, 'rgba(120,200,255,.75)'); g.save(); g.translate(sx, sy); g.rotate(-0.35); g.drawImage(sv, -16, -16, 32, 32); g.restore(); }
+      for (let k = 0; k < 26; k++) { const x = hash(k, 11, s) * W, y = hash(k, 12, s) * H, r = 0.8 + hash(k, 13, s) * 2.6; g.fillStyle = `rgba(${150 + hash(k, 14, s) * 60 | 0},${150 + hash(k, 14, s) * 50 | 0},170,.8)`; g.save(); g.translate(x, y); g.rotate(hash(k, 15, s) * 6); g.fillRect(-r, -r * 0.6, r * 2, r * 1.2); g.restore(); }
+      if (kind === 'ship') { // a shimmering bubble of slowed time around the wreck
+        g.strokeStyle = `hsla(${hue + 140},90%,75%,.35)`; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, W * 0.36, H * 0.42, -0.1, 0, 7); g.stroke();
+        g.strokeStyle = `hsla(${hue + 140},90%,80%,.15)`; g.lineWidth = 8; g.stroke(); }
+    } else if (kind === 'rock') {
+      // a hollowed asteroid with a lit dock cut into it and a raider slipping out
+      glow(cx + 40, cy, 150, `hsla(${hue},60%,50%,.2)`);
+      const rr = 92, ac = g.createRadialGradient(cx - 30, cy - 34, 8, cx, cy, rr); ac.addColorStop(0, '#8a7f74'); ac.addColorStop(0.55, '#4a433d'); ac.addColorStop(1, '#16130f');
+      g.fillStyle = ac; g.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, r = rr * (0.82 + hash(k, 1, s) * 0.2) * (k % 2 ? 1 : 0.96); g.lineTo(cx + Math.cos(a) * r * 1.25, cy + Math.sin(a) * r * 0.85); } g.closePath(); g.fill();
+      for (let k = 0; k < 9; k++) { const x = cx + (hash(k, 2, s) - 0.5) * rr * 1.8, y = cy + (hash(k, 3, s) - 0.5) * rr, r = 5 + hash(k, 4, s) * 12; g.fillStyle = 'rgba(20,16,12,.45)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(170,160,150,.25)'; g.beginPath(); g.arc(x, y, r, Math.PI * 1.1, Math.PI * 1.8); g.stroke(); }
+      g.fillStyle = '#07070c'; g.beginPath(); g.ellipse(cx + 30, cy + 8, 30, 18, 0, 0, 7); g.fill(); glow(cx + 30, cy + 8, 34, 'rgba(255,190,110,.45)');
+      for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(255,214,150,.9)'; g.fillRect(cx + 8 + k * 8, cy + 20, 3, 2); }
+      const rd = Art.monster ? Art.monster('scavenger', 96) : null; if (rd) { g.save(); g.translate(cx + 150, cy + 40); g.rotate(0.3); g.drawImage(rd, -26, -26, 52, 52); g.restore(); glow(cx + 128, cy + 33, 12, 'rgba(255,160,80,.7)'); }
+    } else if (kind === 'fleet' || kind === 'war') {
+      // warships in formation drawn with the same sprites as in play; at war, a second line answers with beams
+      const hulls = ['monarch', 'warden', 'lancer', 'lancer', 'picket', 'picket', 'picket'], col = kind === 'war' ? '#ff6b81' : `hsl(${hue},70%,62%)`;
+      const sideF = (dx, dy, dir, color, n, sc) => { for (let k = 0; k < n; k++) { const row = Math.floor(Math.sqrt(k)), c = k - row * row, x = dx - dir * row * 46 * sc, y = dy + (c - row) * 30 * sc, hl = hulls[Math.min(hulls.length - 1, k)], sz = { monarch: 74, warden: 56, lancer: 44, picket: 36 }[hl] * sc;
+        glow(x - dir * sz * 0.5, y, sz * 0.32, 'rgba(120,200,255,.6)'); const sp = Art.ship ? Art.ship(hl, color, 128) : null; if (sp) { g.save(); g.translate(x, y); if (dir < 0) g.scale(-1, 1); g.drawImage(sp, -sz / 2, -sz / 2, sz, sz); g.restore(); } } };
+      if (kind === 'war') {
+        sideF(W * 0.3, cy, 1, '#6fc3ff', 6, 0.85); sideF(W * 0.72, cy, -1, col, 6, 0.85);
+        for (let k = 0; k < 6; k++) { const y1 = cy + (hash(k, 1, s) - 0.5) * 70, y2 = cy + (hash(k, 2, s) - 0.5) * 70; g.strokeStyle = k % 2 ? 'rgba(255,107,129,.85)' : 'rgba(111,195,255,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(W * 0.36, y1); g.lineTo(W * 0.64, y2); g.stroke(); glow(k % 2 ? W * 0.36 : W * 0.64, k % 2 ? y1 : y2, 9, 'rgba(255,230,200,.8)'); }
+      } else { sideF(W * 0.62, cy, 1, col, 7, 0.95); for (let k = 0; k < 24; k++) { g.fillStyle = 'rgba(180,190,220,.55)'; g.fillRect(hash(k, 7, s) * W, hash(k, 8, s) * H, 3, 1.5); } }
     } else if (kind === 'storm') {
       glow(cx - 80, cy, 120, 'rgba(255,170,80,.6)');
       g.strokeStyle = 'rgba(255,220,160,.8)'; g.lineWidth = 1.5;
@@ -314,5 +347,15 @@ const Art = (() => {
     const vg = g.createRadialGradient(cx, cy, Math.min(W, H) * 0.3, cx, cy, Math.max(W, H) * 0.7); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
     return c;
   }
-  return { star, planet, portrait, scene, fbm, hash, mk, ringBands };
+  // planet textures cost a few ms each, so they are built ahead in idle time (one per slice) instead of on the first frame
+  const preQ = [];
+  function pumpPrebuild(dl) {
+    let n = 0; while (preQ.length && (n === 0 || (dl && dl.timeRemaining && dl.timeRemaining() > 6))) { const [p, S] = preQ.shift(); if (!planetCache.has(planetKey(p, S))) { planet(p, S); n++; } }
+    if (preQ.length) schedule();
+  }
+  let pending = false;
+  function schedule() { if (pending) return; pending = true; const run = dl => { pending = false; pumpPrebuild(dl); }; if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 300 }); else setTimeout(run, 40); }
+  const planetReady = (p, S) => planetCache.has(planetKey(p, S));
+  function prebuild(list) { for (const x of list) if (!planetReady(x[0], x[1]) && !preQ.some(q => q[0] === x[0] && q[1] === x[1])) preQ.push(x); if (preQ.length) schedule(); }
+  return { star, planet, planetReady, prebuild, portrait, scene, fbm, hash, mk, ringBands };
 })();

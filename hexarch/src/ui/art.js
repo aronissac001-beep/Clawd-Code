@@ -218,7 +218,7 @@ function paintCity(x, S, o) {
   };
   if (wall) { for (const k of [3, 4, 5]) wallSeg(k); for (const k of [3, 4, 5, 0]) tower(k); }
   // buildings on a jittered grid, back to front
-  const n = Math.min(14, 3 + Math.floor(o.pop / 1.4));
+  const n = era >= 5 ? Math.min(11, 3 + Math.floor(o.pop / 2)) : Math.min(14, 3 + Math.floor(o.pop / 1.4)); // fewer, taller blocks in a modern skyline
   const spots = [[0, -0.18], [-0.32, -0.08], [0.32, -0.08], [-0.16, 0.18], [0.18, 0.18], [-0.44, 0.2], [0.46, 0.2], [0, 0.42], [-0.3, -0.38], [0.3, -0.38], [-0.3, 0.44], [0.3, 0.44], [0, -0.48], [-0.55, -0.12]];
   const items = [];
   for (let i = 0; i < n; i++) { const [px, py] = spots[i]; items.push({ x: (px + (rnd() - 0.5) * 0.06) * S, y: (py + (rnd() - 0.5) * 0.05) * S * tl, i, kind: 'house' }); }
@@ -247,12 +247,23 @@ function paintCity(x, S, o) {
         x.fillStyle = '#3a2a1a'; x.fillRect(bx - r * 0.25, by - r * 0.55, r * 0.5, r * 0.55);
         continue;
       }
-      if (st.kind === 'tower') { // modern: glass and concrete towers, taller in big cities
-        const w = S * (main ? 0.2 : 0.14 + rnd() * 0.04), h = S * (0.3 + rnd() * 0.25 + (main ? Math.min(0.7, o.pop * 0.035) : Math.min(0.35, o.pop * 0.015)));
-        const glass = x.createLinearGradient(bx - w / 2, by - h, bx + w / 2, by); glass.addColorStop(0, it.i % 2 ? '#cfe2f0' : '#d8d2c4'); glass.addColorStop(1, it.i % 2 ? '#6e8aa4' : '#9a948a');
-        box(bx, by, w, h, glass, it.i % 2 ? '#5a7088' : '#7a746a', w * 0.4);
-        x.fillStyle = 'rgba(255,240,180,.55)'; for (let r = 0; r < Math.floor(h / (S * 0.07)); r++) for (let c = 0; c < 3; c++) if ((r * 3 + c + it.i) % 4) x.fillRect(bx - w / 2 + w * (0.12 + c * 0.3), by - h + S * 0.035 + r * S * 0.07, w * 0.16, S * 0.025);
-        if (main) { x.strokeStyle = '#3a4048'; x.lineWidth = lw; x.beginPath(); x.moveTo(bx, by - h); x.lineTo(bx, by - h - S * 0.18); x.stroke(); x.fillStyle = '#ff5a4a'; x.beginPath(); x.arc(bx, by - h - S * 0.18, S * 0.02, 0, 6.283); x.fill(); }
+      if (st.kind === 'tower') { // modern: a skyline that rises toward the back, low podium blocks in front
+        const back = Math.max(0, Math.min(1, (0.5 - by / (S * tl)) / 0.95)), front = by > S * 0.3 * tl;
+        const glassy = it.i % 3 !== 1, w = S * (main ? 0.2 : front ? 0.2 + rnd() * 0.04 : 0.13 + rnd() * 0.04);
+        const h = front && !main ? S * (0.1 + rnd() * 0.06) : S * (0.2 + back * 0.32 + rnd() * 0.08 + (main ? Math.min(0.55, o.pop * 0.028) : Math.min(0.2, o.pop * 0.01)));
+        const g = x.createLinearGradient(bx - w / 2, by - h, bx + w / 2, by);
+        if (glassy) { g.addColorStop(0, '#d6e8f4'); g.addColorStop(0.55, '#9ab8d0'); g.addColorStop(1, '#6a86a0'); } else { g.addColorStop(0, '#e2dccf'); g.addColorStop(1, '#a8a294'); }
+        const dy = box(bx, by, w, h, g, glassy ? '#566c84' : '#7c766a', w * 0.4);
+        // calm facades: a few floor bands and one sky reflection, no dotted window grid
+        x.strokeStyle = glassy ? 'rgba(40,60,80,.28)' : 'rgba(80,72,60,.3)'; x.lineWidth = Math.max(0.6, lw * 0.6);
+        const bands = Math.max(1, Math.min(5, Math.floor(h / (S * 0.12))));
+        x.beginPath(); for (let r = 1; r <= bands; r++) { const yy = by - h * r / (bands + 1); x.moveTo(bx - w / 2, yy); x.lineTo(bx + w / 2, yy); } x.stroke();
+        if (glassy) { x.fillStyle = 'rgba(255,255,255,.32)'; x.beginPath(); x.moveTo(bx - w * 0.36, by - h); x.lineTo(bx - w * 0.2, by - h); x.lineTo(bx - w * 0.36, by - h * 0.35); x.closePath(); x.fill(); }
+        else { x.fillStyle = 'rgba(245,215,122,.6)'; for (let r = 0; r < bands; r++) if ((r + it.i) % 2 === 0) x.fillRect(bx - w * 0.3, by - h * (r + 1.55) / (bands + 1), w * 0.6, Math.max(1, S * 0.018)); }
+        // a lighter roof cap, and a setback crown on the tall ones
+        artPoly(x, [[bx - w / 2, by - h], [bx + w / 2, by - h], [bx + w / 2 + w * 0.4, by - h - dy], [bx - w / 2 + w * 0.4, by - h - dy]], glassy ? '#b8cad8' : '#d4cec0', ink, lw);
+        if (main && h > S * 0.5) { const cw = w * 0.55; box(bx - w * 0.05, by - h, cw, S * 0.06, glassy ? '#c4d8e6' : '#d8d2c4', glassy ? '#5a7088' : '#7a746a', cw * 0.4); }
+        if (main) { const tt = by - h - (h > S * 0.5 ? S * 0.06 : 0); x.strokeStyle = '#3a4048'; x.lineWidth = lw; x.beginPath(); x.moveTo(bx, tt); x.lineTo(bx, tt - S * 0.16); x.stroke(); x.fillStyle = '#ff5a4a'; x.beginPath(); x.arc(bx, tt - S * 0.16, S * 0.02, 0, 6.283); x.fill(); }
         continue;
       }
       const w = S * (main ? 0.22 : 0.15 + rnd() * 0.04), h = S * (main ? (big ? 0.32 : 0.22) : 0.14 + rnd() * 0.06) * (st.kind === 'brick' ? 1.4 : 1);

@@ -67,10 +67,10 @@ function battle(G, s, fl) {
     const ev = t.sb ? 0 : t.st.evasion;
     const hitP = clamp((w.acc + (u.st.acc || 0) - ev) / 100, 0.1, 0.97);
     let hit = rnd(G) < hitP;
-    if (hit && w.type === 'mis' && t.st.pd && rnd(G) < t.st.pd) hit = false;
+    let pd = 0; if (hit && w.type === 'mis' && t.st.pd && rnd(G) < t.st.pd) { hit = false; pd = 1; }
     const hadShield = t.sh.sh > 0 ? 1 : 0;
     if (hit) applyHit(t.sh, w.dmg * (0.85 + rnd(G) * 0.3) * (u.md && G.empires[t.owner].kind !== 'major' ? u.md : 1), w.type);
-    if (shots.length < 40) shots.push({ a: srcRef, b: t.sb ? 'sb' : t.f.id + ':' + t.i, ty: w.type, h: hit ? 1 : 0, o: u.owner, sh: hadShield });
+    if (shots.length < 40) shots.push({ a: srcRef, b: t.sb ? 'sb' : t.f.id + ':' + t.i, ty: w.type, h: hit ? 1 : 0, o: u.owner, sh: hadShield, pd, hv: w.dmg >= 25 ? 2 : w.dmg >= 14 ? 1 : 0 });
   };
   for (const u of shooters) for (const w of u.st.weapons) fire(u, w, u.f.id + ':' + u.i);
   if (sbU && sbU.st.dmg > 0) {

@@ -139,7 +139,7 @@ Object.assign(Panels, {
   },
   applicantsBody(pick) {
     const G = UI.G, o = UI.order, out = [];
-    if (pick) out.push(h('div', { class: 'row', style: 'margin-bottom:6px' }, h('span', { class: 'grow small' }, o.ark.size + ' / ' + KC.arkSize(G) + ' selected · ark ' + KC.arkPrice(G) + ' ¤'), h('button', { 'data-pick': '1', onclick: () => { o.ark = new Set(bestApplicants(G).map(a => a.aid)); Sheet.render(); } }, 'Pick best'), h('button', { onclick: () => { o.ark.clear(); Sheet.render(); } }, 'Clear')));
+    if (pick) out.push(h('div', { class: 'row', style: 'margin-bottom:6px' }, h('span', { class: 'grow small' }, o.ark.size + ' / ' + KC.arkSize(G) + ' selected · ark ' + KC.arkPrice(G) + ' ¤'), h('button', { 'data-pick': '1', onclick: () => { o.ark = new Set(bestApplicants(G).map(a => a.aid)); if (o.ark.size < KC.arkSize(G) && o.ark.size < G.applicants.length) HUD.toast('Picked ' + o.ark.size + ': one for every free bed.', 'info'); Sheet.render(); } }, 'Pick best'), h('button', { onclick: () => { o.ark.clear(); Sheet.render(); } }, 'Clear')));
     else out.push(h('p', { class: 'small mut' }, 'People at home waiting for a seat. Choose them in Rockets → Ark. The pool changes every 5 sols.'));
     const list = h('div', { class: 'list' });
     for (const a of G.applicants) {
@@ -174,7 +174,7 @@ Object.assign(Panels, {
           if (done) return;
           if (avail) { KC.setResearch(G, t.id); Sound.play('tech'); } else if (KC.queueResearch(G, t.id)) { Sound.play('tap'); HUD.toast('Queued with prerequisites.', 'good'); }
           Sheet.render();
-        } }, h('div', { class: 'row' }, h('b', { class: 'grow' }, (t.tier ? 'T' + t.tier + ' · ' : '') + t.name), h('span', { class: 'small' }, done ? '✓' : isCur ? Math.round(100 * pr / t.cost) + '%' : fmt(t.cost) + ' ⚛')),
+        } }, h('div', { class: 'row' }, h('b', { class: 'grow' }, (t.tier ? 'T' + t.tier + ' · ' : '') + t.name), h('span', { class: 'small' + (done ? ' good' : '') }, done ? ic('check') : isCur ? Math.round(100 * pr / t.cost) + '%' : fmt(t.cost) + ' ⚛')),
           h('div', { class: 'small mut' }, t.desc + (!done && t.req.length && !avail ? ' · needs ' + t.req.filter(r => !KC.techDone(G, r)).map(r => KC.TECHS[r].name).join(', ') : '')),
           pr > 0 && !done && !isCur ? barEl(pr / t.cost) : null));
       }
@@ -197,7 +197,10 @@ Object.assign(Panels, {
         h('div', { class: 'row', style: 'margin-top:6px' }, h('button', { class: 'grow', onclick: () => { o.cargo = {}; o.ark.clear(); Sheet.render(); } }, 'Clear'),
           h('button', { class: 'pri grow', 'data-launch': '1', disabled: !free, onclick: () => {
             const probs = o.ark.size ? KC.arkCheck(G, o.ark.size, (o.cargo.food || 0) * 20) : [];
-            if (probs.length && !o.force) { Modal.show('Ready for ' + o.ark.size + ' more people?', [h('p', null, 'The colony may not support them yet:'), ...probs.map(p => h('p', { class: 'warnc' }, '• ' + p)), h('p', { class: 'small mut' }, 'They arrive in about ' + KC.travelTime(G) + ' hours. You can still fix things before then.')], [['Wait'], ['Launch anyway', () => { o.force = true; $('[data-launch]').click(); }, 'danger']]); return; }
+            if (probs.length && !o.force) { Modal.show('Ready for ' + o.ark.size + ' more people?', [h('p', null, 'The colony may not support them yet:'), ...probs.map(p => h('p', { class: 'warnc' }, '• ' + p)), h('p', { class: 'small mut' }, 'They arrive in about ' + KC.travelTime(G) + ' hours. You can still fix things before then.')], [['Wait'], ...(probs.some(p => p.startsWith('Food')) && KC.cargoUnlocked(G, 'food') ? [['Add food', () => { // 2.3: one tap packs enough food crates for the newcomers (within the rocket's capacity)
+              let n = o.cargo.food || 0; const cap = KC.orderSummary(G, o.cargo, [...o.ark]).cap;
+              while (KC.arkCheck(G, o.ark.size, n * 20).some(p => p.startsWith('Food')) && KC.orderSummary(G, Object.assign({}, o.cargo, { food: n + 1 }), [...o.ark]).w <= cap) n++;
+              const added = n - (o.cargo.food || 0); o.cargo.food = n; Sheet.render(); HUD.toast(added ? 'Added ' + added + ' food crate' + (added > 1 ? 's' : '') + ' to the cargo. Tap Launch when ready.' : 'No room for more food on this rocket.', added ? 'good' : 'warn'); }, 'pri']] : []), ['Launch anyway', () => { o.force = true; $('[data-launch]').click(); }, 'danger']]); return; }
             o.force = false;
             const r = KC.orderRocket(G, o.cargo, [...o.ark]);
             if (r.err) { HUD.toast(r.err, 'bad'); Sound.play('error'); return; }
@@ -284,7 +287,7 @@ Object.assign(Panels, {
       this._gt = k; if (k === 'reshape') return Panels.reshapeBody();
       const out = [];
       out.push(h('div', { class: 'card' }, h5t('star', 'res-funds', 'Independence'), h('p', null, 'Become a self-governing world: meet every condition at once.'), ...KC.independence(G).map(c => h('div', { class: 'goal' + (c.ok ? ' ok' : '') }, h('div', { class: 'row small' }, h('span', { class: 'gk' }, c.ok ? ic('check') : null), h('span', { class: 'grow' }, c.name), h('span', null, Math.floor(c.have) + ' / ' + c.need)), barEl(c.have / c.need, c.ok ? '' : 'warn')))));
-      if (G.ms.independence) out.push(h('div', { class: 'card', style: 'margin-top:8px' }, h5t('star', 'res-oxygen', 'Free Kessa'), h('p', null, 'Kessa is independent. Keep building: these goals each add 250 to your score.'), ...KC.freeGoals(G).map(c => h('div', null, h('div', { class: 'row small' }, h('span', { class: 'grow' }, (c.ok ? '✓ ' : '○ ') + c.name), h('span', null, Math.min(c.have, c.need) + ' / ' + c.need)), barEl(Math.min(1, c.have / c.need), c.ok ? '' : 'warn')))));
+      if (G.ms.independence) out.push(h('div', { class: 'card', style: 'margin-top:8px' }, h5t('star', 'res-oxygen', 'Free Kessa'), h('p', null, 'Kessa is independent. Keep building: these goals each add 250 to your score.'), ...KC.freeGoals(G).map(c => h('div', { class: 'goal' + (c.ok ? ' ok' : '') }, h('div', { class: 'row small' }, h('span', { class: 'gk' }, c.ok ? ic('check') : null), h('span', { class: 'grow' }, c.name), h('span', null, Math.min(c.have, c.need) + ' / ' + c.need)), barEl(Math.min(1, c.have / c.need), c.ok ? '' : 'warn')))));
       out.push(kv('Score', String(KC.score(G))));
       const st = G.myst ? G.myst.stage : 0;
       out.push(h('div', { class: 'card', style: 'margin-top:8px' }, h5t('star', 'res-oxygen', 'The Choir of the Wardens' + (st >= 4 ? ' · solved' : '')), h('p', null, st === 0 ? 'Something about the basalt Wardens is odd. Investigate Wardens and repeating signals with the Pathfinder.' : KC.MYSTERY[Math.min(3, st - 1)]), h('p', null, ['', 'Next: research Warden Harmonics (Breakthroughs).', 'Next: send the Pathfinder to The Choir.', 'Next: build the Resonance Array (Science).', ''][st])));
@@ -304,7 +307,7 @@ Object.assign(Panels, {
       out.push(h('div', { class: 'small mut' }, h('span', { style: 'color:#8fdc8a' }, '— colonists  '), h('span', { style: 'color:#b48cff' }, '— research per sol  '), h('span', { style: 'color:#f6e27a' }, '— funding'), ' (each scaled to its peak)'));
       out.push(sec('Milestones'));
       const list = h('div', { class: 'list' });
-      for (const [k, m] of Object.entries(KC.MILESTONES)) list.appendChild(h('div', { class: 'it' }, h('div', { style: 'font-size:18px;width:22px' }, G.ms[k] ? '✓' : '○'), h('div', { class: 'grow' }, h('div', { class: G.ms[k] ? 'good' : '' }, m.name), h('div', { class: 'sub' }, m.desc + (m.grant ? ' · grant ' + m.grant : ''))), h('span', { class: 'small mut' }, G.ms[k] ? 'sol ' + G.ms[k] : '')));
+      for (const [k, m] of Object.entries(KC.MILESTONES)) list.appendChild(h('div', { class: 'it' }, h('span', { class: 'gk' + (G.ms[k] ? ' on' : '') }, G.ms[k] ? ic('check') : null), h('div', { class: 'grow' }, h('div', { class: G.ms[k] ? 'good' : '' }, m.name), h('div', { class: 'sub' }, m.desc + (m.grant ? ' · grant ' + m.grant : ''))), h('span', { class: 'small mut' }, G.ms[k] ? 'sol ' + G.ms[k] : '')));
       out.push(list);
       out.push(sec('Statistics'));
       out.push(kv('Births / deaths', G.st.births + ' / ' + G.st.deaths)); out.push(kv('Arrived / left', G.st.arrived + ' / ' + G.st.left)); out.push(kv('Anomalies investigated', String(G.st.anomalies)));
@@ -329,6 +332,8 @@ Object.assign(Panels, {
         if (act && act.k === 'tab') acts.push(h('button', { onclick: () => ({ rockets: () => Panels.rockets(act.tab === 'rockets' && (G.contracts.offer || G.contracts.active) ? 'sponsor' : undefined), exports: () => Panels.rockets('exports'), sponsor: () => Panels.rockets('sponsor'), people: () => { if (act.filter) Panels._pf = act.filter; Panels.people(act.sub); }, research: () => Panels.research(), goals: () => Panels.goals(), world: () => Panels.world(act.sub) })[act.tab]() }, 'Open ' + act.tab));
         if (act && act.k === 'prio') acts.push(h('button', { class: 'pri', onclick: () => { for (const id of act.ids) KC.setPrio(G, id, 2); KC.assignJobs(G); Sound.play('tap'); HUD.toast('Set to High priority: workers move there first.', 'good'); Sheet.render(); } }, act.label || 'High priority'));
         if (act && act.k === 'crisis') acts.push(h('button', { class: act.what === 'unration' ? '' : 'pri', 'data-crisis': act.what, onclick: () => { const r = act.what === 'candles' ? KC.burnCandles(G) : act.what === 'shelter' ? KC.takeShelter(G) : act.what === 'drop' ? KC.emergencyDrop(G) : KC.setRation(G, act.what === 'ration'); if (r.err) HUD.toast(r.err, 'warn'); else { Sound.play('place'); KC.assignJobs(G); HUD.update(); } Sheet.render(); } }, act.label));
+        // 2.3: starving colonists get a one-tap food order: crates for about five sols go into the cargo and Rockets → Cargo opens
+        if (act && act.k === 'food') acts.push(h('button', { class: 'pri', 'data-advfood': '1', onclick: () => { UI.order = UI.order || { cargo: {}, ark: new Set() }; const o = UI.order, need = Math.max(2, Math.ceil(G.colonists.length * 5 / 20)), cap = KC.orderSummary(G, o.cargo, [...o.ark]).cap; let n = o.cargo.food || 0; while (n < need && KC.orderSummary(G, Object.assign({}, o.cargo, { food: n + 1 }), [...o.ark]).w <= cap) n++; o.cargo.food = n; Sound.play('open'); Panels.rockets('cargo'); HUD.toast(n + ' food crates are in the cargo: tap Launch to send them.', 'info'); } }, 'Order food'));
         if (act && act.k === 'event') acts.push(h('button', { class: 'pri', onclick: () => Screens.event() }, 'Decide'));
         if (act && act.k === 'show' && act.what === 'reserve') acts.push(h('button', { onclick: () => Panels.resource('parts') }, 'Reserve'));
         out.push(h('div', { class: 'advi' }, h('div', { class: 'dot', style: 'background:' + col[a.sev] }, ic(SEV_ICON[a.sev])), h('div', { class: 'grow' }, a.text, acts.length ? h('div', { class: 'acts' }, ...acts) : null)));
@@ -388,7 +393,9 @@ function bestApplicants(G) {
   const want = { engineer: 3, scientist: 2.6, botanist: 3, geologist: 2.2, medic: 1.2, security: 1.2, none: 1.5 }, have = {};
   for (const c of G.colonists) have[c.spec] = (have[c.spec] || 0) + 1;
   const sc = a => a.traits.reduce((s, t) => s + (TRAITS[t].good ? 2 : -3), 0) + want[a.spec] / (1 + (have[a.spec] || 0) / 6) - (a.age > 50 ? 1.5 : 0);
-  return G.applicants.slice().sort((a, b) => sc(b) - sc(a)).slice(0, KC.arkSize(G));
+  // 2.3: never more than there are free beds (counting people already on the way), so Pick best does not trip the ark check
+  const homes = [...(G._domes || new Map()).values()].reduce((s, I) => s + I.cap, 0), inbound = G.rockets.reduce((s, r) => s + (r.st === 'out' ? r.ark.length : 0), 0), free = homes - G.colonists.length - inbound;
+  return G.applicants.slice().sort((a, b) => sc(b) - sc(a)).slice(0, free > 0 ? Math.min(KC.arkSize(G), free) : KC.arkSize(G));
 }
 function drawHistory(cv, G) {
   const c = cv.getContext('2d'), W = cv.width, H = cv.height, hs = G.hist;

@@ -42,7 +42,7 @@ for (const [list, kind] of [[PANTHEONS, 'pantheon'], [FOUNDER_BELIEFS, 'founder'
 const RELIGION_NAMES = [
   { name: 'Way of Embers', glyph: '🔥' }, { name: 'Path of Tides', glyph: '🌊' }, { name: 'Circle of Leaves', glyph: '🍃' },
   { name: 'Order of the Sun', glyph: '☀️' }, { name: 'Veil of Stars', glyph: '✨' }, { name: 'Hearth Covenant', glyph: '🕯️' },
-  { name: 'Moonward Faith', glyph: '🌙' }, { name: 'Stonebound Creed', glyph: '🗿' },
+  { name: 'Moonward Faith', glyph: '🌙' }, { name: 'Stonebound Creed', glyph: '💠' },
 ];
 const REL = { unbeliefPop: 25, decay: 0.97, base: 6, holyMul: 2, self: 3, range: 10, route: 4, unbelief: 40, missionary: 250, prophetSpread: 500, foundPts: 400 };
 

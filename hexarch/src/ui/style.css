@@ -51,6 +51,7 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 .stat { background: #121a24; border-color: #26323f; padding: 0 9px; font-size: 14px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
 .stat.grow { flex: 1; min-width: 0; justify-content: flex-start; overflow: hidden; }
 .stat.grow span { overflow: hidden; text-overflow: ellipsis; }
+.stat .tn { flex: none; color: #9fb4c8; font-weight: 600; padding-left: 5px; border-left: 1px solid #2c3a4a; margin-left: 1px; }
 .stat .pos { color: var(--good); } .stat .neg { color: var(--bad); }
 .stat.warn { border-color: #8a5a20; color: #f3c27a; }
 #turnInfo { color: var(--mut); font-size: 12px; white-space: nowrap; text-align: right; line-height: 1.15; }
@@ -64,7 +65,7 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 #toasts { position: absolute; left: 0; right: 58px; top: calc(var(--sat) + 62px); display: flex; flex-direction: column; align-items: center;
   gap: 6px; padding: 0 12px; pointer-events: none; }
 .toast { pointer-events: none; max-width: 440px; width: 100%; background: rgba(20, 28, 38, .96); border: 1px solid var(--line);
-  border-left: 4px solid var(--acc); border-radius: 12px; padding: 10px 12px; font-size: 14px; box-shadow: 0 6px 20px #0008;
+  border-left: 4px solid var(--acc); border-radius: 12px; padding: 7px 12px; font-size: 13.5px; line-height: 1.3; box-shadow: 0 6px 20px #0008;
   animation: tin .2s ease-out; min-height: 44px; display: flex; align-items: center; }
 @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
 #busy { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--sat) + 62px); background: rgba(20, 28, 38, .96);
@@ -102,7 +103,9 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 .belief { display: block; width: 100%; text-align: left; padding: 8px 10px; margin-top: 6px; min-height: 52px; }
 .belief .a { font-weight: 600; } .belief .b { font-size: 12px; color: var(--mut); }
 .belief.on { border-color: var(--acc); background: #2a2412; }
-.belief:disabled .a::after { content: ' · taken'; color: #9d8a62; font-weight: 400; font-size: 12px; }
+.belief:disabled:not(.named) .a::after, .belief .taken { content: ' · taken'; color: #b49a68; font-weight: 400; font-size: 12px; }
+.belief, .belief-card { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; }
+.belief .bi .ico, .belief-card .bi .ico { width: 28px; height: 28px; }
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .names button { text-align: left; padding: 6px 10px; }
 .names button.on { border-color: var(--acc); background: #2a2412; }
@@ -112,7 +115,13 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 .screen.menu { background: radial-gradient(120% 80% at 50% 0%, rgba(20,32,48,.85), rgba(7,10,14,.95) 70%); }
 .screen.menu .wrap { position: relative; }
 #turnbar { display: flex; gap: 8px; }
-#turnbar .wide { flex: 1; min-height: 50px; font-size: 16px; }
+#turnbar .wide { flex: 1; min-height: 50px; font-size: 16px; white-space: nowrap; padding-left: 8px; padding-right: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* small phones (iPhone SE and mini): tighter HUD so labels stay on one line */
+@media (max-width: 380px) {
+  #top { gap: 4px; } .stat { padding: 0 7px; gap: 4px; font-size: 13.5px; }
+  #turnbar .wide { font-size: 15px; }
+  .ygrid { gap: 5px; } .ygrid .kv { padding: 6px 6px 7px; } .ygrid .kv .v { font-size: 15px; }
+}
 #turnbar.left { flex-direction: row-reverse; }
 .yl { display: inline-flex; gap: 8px; }
 
@@ -169,6 +178,12 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 
 .pos { color: var(--good); } .neg { color: var(--bad); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ygrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ygrid .kv { padding: 7px 7px 8px; min-width: 0; }
+.ygrid .kv .k { font-size: 10px; letter-spacing: .05em; }
+.ygrid .kv .v { font-size: 16px; gap: 4px; white-space: nowrap; }
+.ygrid .kv .s { font-size: 11px; line-height: 1.25; margin-top: 2px; }
+.ygrid .kv .prog { margin: 4px 0 2px; }
 .kv { background: #111821; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 .kv .k { font-size: 12px; color: var(--mut); }
 .kv .v { font-size: 17px; font-weight: 650; }
@@ -243,9 +258,14 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 .reason.me { color: #f0d690; font-weight: 650; }
 details summary { cursor: pointer; color: var(--mut); font-size: 13px; padding: 12px 0 8px; min-height: 44px; }
 .chartbox .seg { margin-bottom: 8px; } .chart { display: block; border-radius: 10px; border: 1px solid var(--line); max-width: 100%; }
+.chip canvas.portrait { width: 20px !important; height: 20px !important; vertical-align: middle; margin: -4px 1px -4px -2px; }
+.item .ic .ico { width: 26px; height: 26px; }
+.pold summary { min-height: 44px; display: flex; align-items: center; color: var(--mut); font-size: 13px; cursor: pointer; }
 .chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 5px; vertical-align: 1px; }
-.wonder { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: #111821; opacity: .6; }
-.wonder.open { opacity: 1; border-color: #3a5577; } .wonder.mine { opacity: 1; border-color: #6b5a2a; background: #1c180e; } .wonder.taken { opacity: .75; }
+.wonder { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: #111821; }
+.wonder.open { border-color: #3a5577; } .wonder.mine { border-color: #6b5a2a; background: #1c180e; }
+/* out of reach: dim the picture and title, keep the requirement text readable */
+.wonder:not(.open):not(.mine) .wg { opacity: .55; } .wonder:not(.open):not(.mine) .a { color: #aab4c0; } .wonder:not(.open):not(.mine) .b { color: #a9b3bf; }
 .wonder .wg { font-size: 26px; width: 34px; text-align: center; } .wonder .tx { flex: 1; min-width: 0; }
 .wonder .a { font-weight: 650; } .wonder .b { font-size: 12px; color: #c3ccd7; } .wonder .c { font-size: 12px; color: var(--mut); margin-top: 2px; }
 .endhead { text-align: center; padding: 18px 8px 6px; } .endhead .big { font-size: 64px; line-height: 1; } .endhead h2 { justify-content: center; font-size: 30px; margin: 8px 0 4px; }

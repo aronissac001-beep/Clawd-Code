@@ -324,3 +324,11 @@ body.sheet-open #toasts { top: auto !important; bottom: calc(var(--sab, 0px) + 7
 @media (max-width: 380px) { .clock { padding: 0 6px; } .clock b { font-size: 13.5px; letter-spacing: 0; } #topRow { gap: 4px; } }
 /* toasts that point at a place on the map say so */
 .toast.go { padding-right: 26px; } .toast.go::after { content: '›'; position: absolute; right: 11px; top: 50%; transform: translateY(-52%); font-size: 18px; color: var(--ink3); }
+/* 2.3: the Independence flag beside the sol */
+.clock b .ic { width: 13px; height: 13px; margin-left: 4px; vertical-align: -1px; color: var(--good); } .clock b .ic.recalled { color: var(--bad); }
+/* 2.3: "01:00 night" and "Sol 151" fit the clock at 390 px; at 380 px and below the sun/moon icon gives way to the text */
+#topRow { gap: 5px; } .clock { padding: 0 7px; } .clock span { gap: 2px; letter-spacing: -.01em; } .clock span .ic { width: 11px; height: 11px; }
+@media (max-width: 380px) { .clock span .ic { display: none; } .clock { padding: 0 5px; } .clock span { font-size: 10.5px; } .clock b { font-size: 13px; letter-spacing: -.01em; } .clock b .ic { width: 11px; height: 11px; margin-left: 2px; } }
+/* 2.3: milestone rows use the same drawn check as the Independence and Free Kessa lists */
+.it > .gk { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ln2); display: inline-flex; align-items: center; justify-content: center; }
+.it > .gk.on { border-color: var(--good); background: var(--goodbg); color: var(--good); } .it > .gk .ic { width: 12px; height: 12px; stroke-width: 2.6; }

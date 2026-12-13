@@ -354,7 +354,7 @@ function upgradeInfo(G, u) {
   else if (T2.res && T2.res !== U.res && resourceRoom(G, u.owner, T2.res).free < 1) why = `Needs a spare ${RES[RESI[T2.res]].name}.`;
   else if (!inOwnLand(G, u)) why = 'Upgrade inside your own territory.';
   else if (u.moves <= 0) why = 'No moves left this turn.';
-  else if (P.gold < cost) why = `Costs ${cost} gold.`;
+  else if (P.gold < cost) why = `Costs ${cost} gold; you have ${Math.floor(P.gold)}.`;
   return { to, cost, ok: !why, why, visible: unitBuildable(G, u.owner, to) };
 }
 function upgradeUnit(G, u) {

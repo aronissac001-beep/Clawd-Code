@@ -78,6 +78,8 @@ const ICON_PATHS = {
   play: ['currentColor', 'M5 3l8 5-8 5z'],
   dna: ['currentColor', 'M5 1.5c0 4 6 4.5 6 8.5s-6 3.5-6 4.5M11 1.5c0 4-6 4.5-6 8.5M5.5 4h5M5.5 12h5'],
 };
+// "1 ship", "3 ships", "2 armies"
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
 function icon(name, cls) {
   const d = ICON_PATHS[name] || ICON_PATHS.help, filled = /^(energy|unity|star|alloys|food|play|bolt)$/.test(name);
   const color = d[0];

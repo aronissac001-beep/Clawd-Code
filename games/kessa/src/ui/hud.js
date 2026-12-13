@@ -16,7 +16,9 @@ const HUD = {
   },
   update() {
     const G = UI.G; if (!G) return;
-    $('#clockSol').textContent = 'Sol ' + KC.solOf(G.tick) + (G.over ? (G.over.win ? ' · Independent' : ' · Recalled') : '');
+    // the status after Independence (or a recall) is a small flag beside the sol, so "Sol 151" never truncates
+    const solK = KC.solOf(G.tick) + '|' + (G.over ? (G.over.win ? 'w' : 'l') : ''), cs = $('#clockSol');
+    if (cs._k !== solK) { cs._k = solK; cs.textContent = 'Sol ' + KC.solOf(G.tick); if (G.over) { const f = ic(G.over.win ? 'flag' : 'warn', G.over.win ? 'free' : 'recalled'); f.setAttribute('aria-label', G.over.win ? 'Independent' : 'Recalled'); cs.appendChild(f); } }
     const hr = KC.hourOf(G.tick), env = G._env || KC.envNow(G);
     const ch = $('#clockHour'), ck = hr + '|' + (env.sun > 0.05) + '|' + env.shift;
     if (ch._k !== ck) { ch._k = ck; ch.textContent = ''; ch.appendChild(ic(env.sun > 0.05 ? 'sun' : 'moon')); ch.appendChild(document.createTextNode(String(hr).padStart(2, '0') + ':00 ' + ['day', 'eve', 'night'][env.shift])); $('#clock').setAttribute('aria-label', 'Sol ' + KC.solOf(G.tick) + ', ' + String(hr).padStart(2, '0') + ':00, ' + ['day', 'evening', 'night'][env.shift] + ' shift (' + 'ABC'[env.shift] + '). Time and hazards'); }
@@ -44,8 +46,8 @@ const HUD = {
     if (G.candles && G.candles.until > G.tick) items.push(h('span', { class: 'hz' }, ic('fuel'), 'Candles ' + (G.candles.until - G.tick) + 'h'));
     if (G.ration) items.push(h('span', { class: 'hz' }, ic('food'), 'Rationing'));
     { const sh = G.colonists.filter(c => c.shelter > G.tick).length; if (sh) items.push(h('span', { class: 'hz' }, ic('home'), sh + ' in shelter')); }
-    for (const a of G.hz.active) items.push(h('span', { class: 'hz active' }, ic(HZ_ICON[a.kind] || 'warn'), (a.great ? 'Great Storm' : KC.HAZARDS[a.kind].name) + (a.kind === 'dust' || a.kind === 'cold' ? ' · ' + Math.max(0, a.end - G.tick) + 'h' : '')));
-    for (const u of G.hz.upcoming) items.push(h('span', { class: 'hz' }, ic(HZ_ICON[u.kind] || 'warn'), (u.great ? 'Great Storm' : KC.HAZARDS[u.kind].name) + ' in ' + Math.max(0, u.at - G.tick) + 'h'));
+    for (const a of G.hz.active) items.push(h('span', { class: 'hz active' }, ic(HZ_ICON[a.kind] || 'warn'), (a.great ? 'Great Storm' : KC.HAZARDS[a.kind].name) + (a.kind === 'dust' || a.kind === 'cold' ? (a.end - G.tick > 0 ? ' · ' + (a.end - G.tick) + 'h' : ' · ending') : '')));
+    for (const u of G.hz.upcoming) items.push(h('span', { class: 'hz' }, ic(HZ_ICON[u.kind] || 'warn'), (u.great ? 'Great Storm' : KC.HAZARDS[u.kind].name) + (u.at - G.tick > 0 ? ' in ' + (u.at - G.tick) + 'h' : ' now')));
     const key = items.map(e => e.textContent).join('|');
     if (key !== this.hzKey) { this.hzKey = key; hz.innerHTML = ''; items.forEach(e => hz.appendChild(e)); hz.hidden = !items.length; }
     // advisor badge

@@ -87,7 +87,9 @@ const R = {
     for (let px = 0; px < W; px++) {
       const k = (px - this.oX + 0.5) / (TW / 2);
       const sMax = Math.min(2 * n - k, 2 * n + k) - 1e-4, sMin = Math.max(-k, k);
-      let ybuf = H;
+      // nothing is painted below the front edge of the map: the skirt is drawn as its own wall (a fill down to the bottom of
+      // the bitmap streaked the edge columns into a tall banded curtain at far zoom)
+      let ybuf = H, first = true;
       for (let s = sMax; s >= sMin; s -= ds) {
         const x = (s + k) / 2 * GR, y = (s - k) / 2 * GR;
         const ix = x | 0, iy = y | 0, u = x - ix, v = y - iy, i0 = iy * gn + ix, i1 = i0 + 1, i2 = i0 + gn, i3 = i2 + 1;
@@ -95,6 +97,7 @@ const R = {
         const a = (1 - u) * (1 - v), bb = u * (1 - v) * ix1, cc = (1 - u) * v * iy1, d = u * v * ix1 * iy1, ws = a + bb + cc + d;
         const hh = (gH[i0] * a + (ix1 ? gH[i1] * bb : 0) + (iy1 ? gH[i2] * cc : 0) + (ix1 && iy1 ? gH[i3] * d : 0)) / ws;
         const sy = Math.round(s * TH / 2 - hh + this.oY);
+        if (first) { first = false; ybuf = Math.min(H, sy + 2); }
         if (sy >= ybuf) continue;
         let r = (gR[i0] * a + (ix1 ? gR[i1] * bb : 0) + (iy1 ? gR[i2] * cc : 0) + (ix1 && iy1 ? gR[i3] * d : 0)) / ws;
         let g = (gG[i0] * a + (ix1 ? gG[i1] * bb : 0) + (iy1 ? gG[i2] * cc : 0) + (ix1 && iy1 ? gG[i3] * d : 0)) / ws;
@@ -109,15 +112,25 @@ const R = {
       }
     }
     c.putImageData(img, 0, 0);
-    // skirt along the two front edges
-    for (let i = 0; i < n; i++) {
-      for (const side of [0, 1]) {
-        const a = side ? [i, n] : [n, i], b = side ? [i + 1, n] : [n, i + 1];
-        const za = cz[a[1]][a[0]], zb = cz[b[1]][b[0]];
-        const pts = [[isoX(a[0], a[1]), isoY(a[0], a[1], za)], [isoX(b[0], b[1]), isoY(b[0], b[1], zb)], [isoX(b[0], b[1]), isoY(b[0], b[1], -40)], [isoX(a[0], a[1]), isoY(a[0], a[1], -40)]];
-        const g = c.createLinearGradient(0, pts[0][1], 0, pts[3][1]); g.addColorStop(0, side ? PAL.skirt[0] : shade(PAL.skirt[0], -0.18)); g.addColorStop(0.5, side ? PAL.skirt[1] : shade(PAL.skirt[1], -0.18)); g.addColorStop(1, PAL.skirt[2]);
-        poly(c, pts, g);
+    // smooth the two back edges: the per-column fill leaves a pixel staircase there that shows when zoomed in
+    c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(isoX(0, n), -this.oY - 10);
+    for (let i = n; i >= 0; i--) c.lineTo(isoX(0, i), isoY(0, i, cz[i][0]) - 0.6);
+    for (let i = 1; i <= n; i++) c.lineTo(isoX(i, 0), isoY(i, 0, cz[0][i]) - 0.6);
+    c.lineTo(isoX(n, 0), -this.oY - 10); c.closePath(); c.fill(); c.restore();
+    // the skirt along the two front edges: one continuous wall per side in stacked strata (no per-tile seams, which banded
+    // at far zoom), lighter at the lip and falling into shadow at the foot
+    const SKD = 40, layers = 6;
+    for (const side of [0, 1]) {
+      const edge = []; for (let i = 0; i <= n; i++) { const a = side ? [i, n] : [n, i]; edge.push([isoX(a[0], a[1]), isoY(a[0], a[1], cz[a[1]][a[0]])]); }
+      const foot = edge.map((p, i) => { const a = side ? [i, n] : [n, i]; return [p[0], isoY(a[0], a[1], -SKD)]; });
+      for (let k = 0; k < layers; k++) {
+        const f = k / layers, col = k < layers / 2 ? mixHex(PAL.skirt[0], PAL.skirt[1], f * 2) : mixHex(PAL.skirt[1], PAL.skirt[2], (f - 0.5) * 2);
+        c.beginPath(); edge.forEach((p, i) => { const y = p[1] + (foot[i][1] - p[1]) * f + (k ? Math.sin(i * 0.7 + k * 2.1) * 1.2 : 0); i ? c.lineTo(p[0], y) : c.moveTo(p[0], y); });
+        for (let i = n; i >= 0; i--) c.lineTo(foot[i][0], foot[i][1]); c.closePath();
+        c.fillStyle = side ? col : shade(col, -0.18); c.fill();
       }
+      // a lit lip where the ground meets the cut
+      c.strokeStyle = side ? 'rgba(' + PAL.grain.light + ',.22)' : 'rgba(' + PAL.grain.light + ',.12)'; c.lineWidth = 1.4; c.beginPath(); edge.forEach((p, i) => i ? c.lineTo(p[0], p[1] + 0.8) : c.moveTo(p[0], p[1] + 0.8)); c.stroke();
     }
     const tAt = (x, y) => T.terr[clamp(y | 0, 0, n - 1) * n + clamp(x | 0, 0, n - 1)];
     const ZP = (x, y) => [isoX(x, y), isoY(x, y, this.zSmooth(x, y))];
@@ -233,11 +246,14 @@ const R = {
     // the colour grade of this moment (day, dusk, night, storm, cold) drives the sky, shadows, the tint and the lights
     // effects tier: 0 Battery, 2 Sharp; Balanced starts at 2 and steps down to 1 while frames run slow (and back up when they recover)
     const qs = Settings.get('quality'), ft = (typeof UI !== 'undefined' && UI.ft) || 0; this.fx = qs === 'low' ? 0 : qs === 'high' ? 2 : this.fx === 1 ? (ft && ft < 17 ? 2 : 1) : (ft > 26 ? 1 : 2);
-    const grade = sceneGrade(sun, env.dust || 0, env.cold); this.grade = grade;
-    const SK = PAL.sky, skyC = i => { const a = rgbOf(SK.day[i]), b = rgbOf(SK.dusk[i]), n = rgbOf(SK.night[i]), st = rgbOf(SK.storm[i]); return a.map((v, k) => { let o = v + (b[k] - v) * grade.dusk; o += (n[k] - o) * grade.night; o += (st[k] * (1 - grade.night * 0.7) - o) * clamp(env.dust || 0, 0, 1) * 0.7; return o | 0; }).join(','); };
+    const grade = sceneGrade(sun, env.dust || 0, env.cold, hourF < 12); this.grade = grade;
+    const SK = PAL.sky, skyC = i => { const a = rgbOf(SK.day[i]), b = rgbOf((grade.am ? SK.morning : SK.dusk)[i]), n = rgbOf(SK.night[i]), st = rgbOf(SK.storm[i]); return a.map((v, k) => { let o = v + (b[k] - v) * grade.dusk; o += (n[k] - o) * grade.night; o += (st[k] * (1 - grade.night * 0.7) - o) * clamp(env.dust || 0, 0, 1) * 0.7; return o | 0; }).join(','); };
     const sky = c.createLinearGradient(0, 0, 0, this.h);
     sky.addColorStop(0, 'rgb(' + skyC(0) + ')'); sky.addColorStop(1, 'rgb(' + skyC(1) + ')');
-    c.fillStyle = sky; c.fillRect(0, 0, this.w, this.h);
+    // 2.3: when the map covers the whole view (every corner of the screen lies over the ground), the sky is never seen, so
+    // its full-screen gradient is skipped (one less full-screen fill at the zooms people play at)
+    const inMap = (sx, sy) => { const [wx, wy] = this.screenToWorld(sx, sy), u = wx / (TW / 2), v = wy / (TH / 2), tx = (u + v) / 2, ty = (v - u) / 2; return tx > 1 && ty > 1 && tx < MAP_N - 1 && ty < MAP_N - 1; };
+    if (!(inMap(0, 0) && inMap(this.w, 0) && inMap(0, this.h) && inMap(this.w, this.h))) { c.fillStyle = sky; c.fillRect(0, 0, this.w, this.h); }
     if (grade.night > 0.3 && this.cam.z < 0.75 && !env.dust) drawStars(c, this.w, this.h, (grade.night - 0.3) / 0.7, t);
     const quake = KC.hazardActive(G, 'quake');
     const sh = quake ? 3 * quake.sev : 0;
@@ -309,6 +325,8 @@ const R = {
     c.globalCompositeOperation = 'multiply'; c.fillStyle = this.fx > 1 ? mg : rgbS(grade.top.map((v, i) => (v + grade.bot[i]) / 2)); c.fillRect(0, 0, this.w, this.h);
     c.globalCompositeOperation = 'lighter';
     if (this.fx > 1 && grade.hazeA > 0.01 && !env.dust) { const hz = c.createLinearGradient(0, 0, 0, this.h * 0.42), hc = grade.haze.map(x => x | 0).join(','); hz.addColorStop(0, 'rgba(' + hc + ',' + (grade.hazeA * (0.5 + 0.5 * (1 - z / 2.6))).toFixed(3) + ')'); hz.addColorStop(1, 'rgba(' + hc + ',0)'); c.fillStyle = hz; c.fillRect(0, 0, this.w, this.h * 0.42); }
+    // morning frost mist: a cool, pale veil over the low ground while the sun is low before noon (with the haze, on the top tier)
+    if (grade.am && grade.dusk > 0.03 && !env.dust && this.fx > 1) { const mk = grade.dusk * (1 - grade.night), mz = c.createLinearGradient(0, this.h * 0.25, 0, this.h); mz.addColorStop(0, 'rgba(' + PAL.grade.morning.mist + ',0)'); mz.addColorStop(1, 'rgba(' + PAL.grade.morning.mist + ',' + (0.2 * mk).toFixed(3) + ')'); c.globalCompositeOperation = 'screen'; c.fillStyle = mz; c.fillRect(0, this.h * 0.25, this.w, this.h * 0.75); c.globalCompositeOperation = 'lighter'; }
     // lights come on at night and in storms; buildings without power stay dark
     const night = Math.max(1 - Math.min(1, sun / 0.25), (env.dust || 0) * 0.7);
     if (night > 0.05) {

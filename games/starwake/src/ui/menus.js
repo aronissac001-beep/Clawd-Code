@@ -94,7 +94,7 @@ function startNew() {
 }
 function startGame(G, fresh) {
   UI.G = G; UI.pid = G.empires.findIndex(e => e.kind === 'major' && !e.ai); if (UI.pid < 0) UI.pid = 0;
-  UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; UI.resLast = null; UI.lastAuto = G.day; UI.logSeen = G.log.length; G.uiLog = G.log.length;
+  UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; UI.resLast = null; UI.toastSeen = null; UI.lastAuto = G.day; UI.logSeen = G.log.length; G.uiLog = G.log.length;
   renderer.resetCaches(); renderer.mode = 'galaxy'; renderer.resize && 0;
   closeScreen(); $('screens').replaceChildren(); closeModal();
   $('hud').hidden = false; $('hint').hidden = true;

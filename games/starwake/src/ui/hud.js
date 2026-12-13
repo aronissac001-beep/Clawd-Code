@@ -63,7 +63,11 @@ function flushLog() {
   const pri = ['war', 'major', 'bad', 'event', 'peace', 'good', 'tech', 'trad', 'diplo', 'build', 'info'];
   items.sort((a, b) => pri.indexOf(a.k) - pri.indexOf(b.k));
   const s = LOG_SOUND[items[0].k]; if (s) Sound.play(s);
-  const show = items.filter(e => e.k !== 'info' || items.length < 3).slice(0, 2);
+  // the same warning (armies landing, a retreat) is toasted at most once in 60 days; the log keeps every entry
+  const seen = UI.toastSeen || (UI.toastSeen = new Map());
+  const fresh = items.filter(e => { const d = seen.get(e.m); if (d != null && G.day - d < 60 && G.day >= d) return false; seen.set(e.m, G.day); return true; });
+  if (seen.size > 400) seen.clear();
+  const show = fresh.filter(e => e.k !== 'info' || fresh.length < 3).slice(0, 2);
   const actFor = e => e.k === 'tech' && /Research complete/.test(e.m) ? () => openScreen('research') : e.k === 'trad' ? () => openScreen('empire', 'traditions') : e.k === 'diplo' || e.k === 'peace' ? () => openScreen('diplomacy') : null;
   show.forEach((e, i) => setTimeout(() => toast(e.m, e.k, e.s, actFor(e)), i * 200));
 }
@@ -157,9 +161,9 @@ function updateVictoryHUD() {
   const G = UI.G, b = $('vbanner'); if (!G) return;
   const th = victoryThreats(G);
   let text = null, cls = '';
-  if (th.length) { const t = th[0]; text = `${yrs(t.left)} yr${yrs(t.left) === 1 ? '' : 's'}: ${t.x.id === UI.pid ? 'your' : nameOf(G, t.x) + '’s'} ${t.kind === 'beacon' ? 'Beacon vigil' : 'dominion'}`; cls = t.x.id === UI.pid ? 'mine' : ''; }
+  if (th.length) { const t = th[0]; text = [h('b', null, `${yrs(t.left)} yr${yrs(t.left) === 1 ? '' : 's'}`), ` ${t.kind === 'beacon' ? 'vigil' : 'dominion'}: `, h('span', { class: 'who' }, t.x.id === UI.pid ? 'yours' : nameOf(G, t.x))]; cls = t.x.id === UI.pid ? 'mine' : ''; }
   else if (G.convergence && G.endDay - G.day < DAYS_YEAR * 60) { text = `The Convergence · ${yrs(G.endDay - G.day)} years until the final count`; cls = 'conv'; }
-  b.hidden = !text; if (text) { b.replaceChildren(icon(cls === 'conv' ? 'beacon' : 'clock'), text); b.className = cls; }
+  b.hidden = !text; if (text) { b.replaceChildren(icon(cls === 'conv' ? 'beacon' : 'clock'), ...[].concat(text)); b.className = cls; }
   $('hud').classList.toggle('hasbanner', !!text);
   const pip = document.querySelector('#btnVictory .pip'); if (pip) pip.hidden = !th.some(t => t.x.id !== UI.pid);
 }
@@ -212,7 +216,7 @@ function alerts() {
   }
   for (const p of SW.colonies(G, e)) {
     if ((p.col.stab ?? 60) < 30) out.push({ t: `${p.name}: low stability (${p.col.stab})`, a: () => openPlanet(p.id) });
-    if (!p.col.auto && !p.col.queue.length && G.day > 60) { const rep = SW.planetReport(G, p); if (rep.unemployed >= 2) out.push({ t: `${p.name}: ${rep.unemployed} unemployed pops`, a: () => openPlanet(p.id) }); }
+    if (!p.col.auto && !p.col.queue.length && G.day > 60) { const rep = SW.planetReport(G, p); if (rep.unemployed >= 2) out.push({ t: `${p.name}: ${plural(rep.unemployed, 'pop')} without jobs: add a district or building, or Automate it`, a: () => openPlanet(p.id) }); }
   }
   if (TRADITION_KEYS.some(k => !SW.canTradition(G, e, k))) out.push({ t: 'A tradition can be adopted', a: () => openScreen('empire', 'traditions') });
   if ((e.perks || []).length < SW.perkSlots(e)) out.push({ t: 'An Ascension perk can be chosen', a: () => openScreen('empire', 'traditions') });
@@ -310,7 +314,7 @@ function tipsCheck() {
 }
 
 // ---------- selection ----------
-function selectSystem(sid) { UI.selSys = sid; UI.selPlanet = null; renderSel(); renderer.request(); }
+function selectSystem(sid) { UI.selSys = sid; UI.selPlanet = null; renderSel(); renderer.request(); if (renderer.prewarm && UI.G) renderer.prewarm(UI.G, sid); }
 function selectFleet(fid, center) {
   const f = SW.fleetById(UI.G, fid); if (!f) return;
   UI.selFleet = fid; UI.selSys = null; UI.selPlanet = null; UI.moveMode = false; $('hint').hidden = true;
@@ -414,7 +418,7 @@ function systemPanel(s) {
   return h('div', null,
     h('div', { class: 'hd' }, h('span', { class: 'dot', style: `color:${STAR_TYPES[s.star].color};background:${STAR_TYPES[s.star].color}` }), h('div', { class: 'grow' }, h('div', { class: 'tt' }, s.name), h('div', { class: 'st' }, sysDesc(G, s))), closeBtn()),
     spec && (surveyed || s.special === 'beacon' || s.special === 'rift') ? h('div', { class: 'chip gold', style: 'margin-top:6px;white-space:normal' }, spec) : null,
-    s.anom && s.anom.by === UI.pid && !s.anom.done ? h('div', { class: 'chip', style: 'margin-top:6px;border-color:#7a52c4;white-space:normal' }, '? Anomaly: ' + EVENTS[s.anom.key].title + ' — send a surveyor to study it') : null,
+    s.anom && s.anom.by === UI.pid && !s.anom.done ? h('div', { class: 'chip', style: 'margin-top:6px;border-color:#7a52c4;white-space:normal' }, icon('eye'), 'Anomaly: ' + EVENTS[s.anom.key].title + '. Send a surveyor to study it.') : null,
     h('div', { class: 'acts' }, acts),
     quick.length ? h('div', { class: 'acts' }, quick) : null,
     h('div', { class: 'sub' }, 'Planets'), rows,
@@ -422,7 +426,7 @@ function systemPanel(s) {
 }
 function quickBtn(kind, order, sid, label, err, sub) {
   const G = UI.G, P = P_(), f = SW.nearestCivilian(G, P, kind, sid);
-  const who = f ? `${f.name}, ~${SW.etaDays(G, f, sid)} days` : `builds a ${HULLS[kind === 'survey' ? 'surveyor' : kind].name} first`;
+  const eta = f ? SW.etaDays(G, f, sid) : 0, who = f ? (eta < 1 ? `${f.name}, already here` : `${f.name}, ~${plural(eta, 'day')}`) : `builds a ${HULLS[kind === 'survey' ? 'surveyor' : kind].name} first`;
   return h('button', { disabled: !!err, style: 'flex-direction:column;align-items:flex-start;line-height:1.2;padding:6px 12px', onclick: () => {
     const r = SW.quickCivilian(G, P, kind, order, sid);
     if (r.err) { toast(r.err, 'bad'); Sound.play('alert'); } else { Sound.play('order'); toast(r.fleet ? `${r.fleet.name} is on its way.` : `A ship is queued at ${G.systems[r.queued].name}; it will set out when launched.`, 'good'); }
@@ -443,7 +447,7 @@ function fleetGlyph(G, f) {
 }
 function fleetRow(f) {
   const G = UI.G, e = G.empires[f.owner];
-  const st = f.kind === 'war' || f.kind === 'monster' ? `${f.ships.length} ships · power ${fmt(SW.fleetPower(G, f))}` : f.kind === 'army' ? `${f.ships.length} armies` : (f.order ? orderLabel(f) : f.path.length ? 'Moving' : 'Idle');
+  const st = f.kind === 'war' || f.kind === 'monster' ? `${plural(f.ships.length, 'ship')} · power ${fmt(SW.fleetPower(G, f))}` : f.kind === 'army' ? plural(f.ships.length, 'army', 'armies') : (f.order ? orderLabel(f) : f.path.length ? 'Moving' : 'Idle');
   return h('div', { class: 'item', onclick: () => selectFleet(f.id) }, fleetGlyph(G, f), h('div', { class: 'grow' }, h('div', { class: 'nm' }, f.name), h('div', { class: 'ds' }, (f.owner === UI.pid ? '' : e.name + ' · ') + st)));
 }
 function orderLabel(f) {
@@ -483,18 +487,23 @@ function fleetPanel(f) {
   if (f.kind === 'builder') acts.push(h('button', { class: f.auto ? 'on' : '', onclick: () => { f.auto = ((f.auto || 0) + 1) % 3; renderSel(); } }, ['Automate: off', 'Auto: stations', 'Auto: expand + stations'][f.auto || 0]));
   if (f.kind === 'war') {
     const others = G.fleets.filter(g => g !== f && g.owner === UI.pid && g.kind === 'war' && g.sys === f.sys && !g.prog && !f.prog);
-    if (others.length) acts.push(h('button', { onclick: () => { let err = null; for (const g of others) { err = SW.mergeFleets(G, f, g) || err; } if (err) toast(err, 'bad'); renderSel(); renderer.request(); } }, 'Merge (' + others.length + ')'));
+    if (others.length) { // only offer what fits under the command limit
+      let room = SW.cmdLimit(G, e) - SW.fleetCmd(G, f), fit = 0; for (const g of others.slice().sort((a, b) => SW.fleetCmd(G, a) - SW.fleetCmd(G, b))) { const c = SW.fleetCmd(G, g); if (c <= room) { room -= c; fit++; } }
+      acts.push(fit ? h('button', { onclick: () => { let n = 0; for (const g of others.slice().sort((a, b) => SW.fleetCmd(G, a) - SW.fleetCmd(G, b))) if (!SW.mergeFleets(G, f, g)) n++; toast(n < others.length ? `Merged ${plural(n, 'fleet')}; the rest would pass the command limit (${SW.cmdLimit(G, e)}).` : `Merged ${plural(n, 'fleet')}.`, 'good'); renderSel(); renderer.request(); } }, `Merge (${fit})`)
+        : h('button', { disabled: true, title: 'Fleet command limit reached' }, 'Merge: command full'));
+    }
     if (f.ships.length > 1) acts.push(h('button', { onclick: () => { const g = SW.splitFleet(G, f); if (typeof g === 'string') toast(g, 'bad'); renderSel(); renderer.request(); } }, 'Split'));
     const rc = SW.refitCost(G, e, f);
     if (rc.n) acts.push(h('button', { onclick: () => { const err = SW.refitFleet(G, f); toast(err || 'Fleet upgraded to the newest designs.', err ? 'bad' : 'good'); renderSel(); } }, `Upgrade ${rc.n} (${rc.alloys} alloys)`));
-    acts.push(h('button', { onclick: () => { f.stance = f.stance === 'passive' ? 'aggressive' : 'passive'; renderSel(); } }, f.stance === 'passive' ? 'Stance: cautious' : 'Stance: hold'));
+    acts.push(h('button', { onclick: () => { f.stance = f.stance === 'passive' ? 'aggressive' : 'passive'; toast(f.stance === 'passive' ? `${f.name} will retreat after light losses.` : `${f.name} will hold until losses are heavy.`, 'good'); renderSel(); } }, f.stance === 'passive' ? 'Retreats early' : 'Holds the line'));
   }
   if (f.kind === 'army' && f.ships.length) { const others = G.fleets.filter(g => g !== f && g.owner === UI.pid && g.kind === 'army' && g.sys === f.sys && !g.prog && !f.prog); if (others.length) acts.push(h('button', { onclick: () => { for (const g of others) SW.mergeFleets(G, f, g); renderSel(); } }, 'Merge armies')); }
   acts.push(h('button', { onclick: () => { const s = G_capSys(); const err = SW.moveTo(G, f, s); if (err) toast(err, 'bad'); else Sound.play('order'); renderSel(); } }, icon('home'), 'Home'));
-  acts.push(h('button', { class: 'danger', onclick: () => confirmDlg('Disband ' + f.name + '?', 'The ships will be scrapped. This cannot be undone.', 'Disband', () => { SW.disbandFleet(G, f); clearSel(); }, true) }, 'Disband'));
   out.push(h('div', { class: 'acts' }, acts));
   const target = UI.selSys != null ? UI.selSys : (f.path.length ? null : f.sys);
   if (target != null) out.push(ordersFor(f, G.systems[target]));
+  // scrapping is rare and cannot be undone, so it sits apart at the bottom as a quiet button
+  out.push(h('div', { class: 'acts', style: 'justify-content:flex-end' }, h('button', { class: 'small ghost dangertext', onclick: () => confirmDlg('Disband ' + f.name + '?', 'The ships will be scrapped. This cannot be undone.', 'Disband', () => { SW.disbandFleet(G, f); clearSel(); }, true) }, 'Disband fleet')));
   return h('div', null, out);
 }
 function ordersFor(f, s) {
@@ -528,11 +537,12 @@ function planetPanel(p) {
     if (p.col) { kv.push('Owner', G.empires[p.col.owner].name, 'Species', G.species[p.col.sp].name, 'Pops', String(p.col.pops)); if (p.col.owner !== UI.pid) kv.push('Defense', `${Math.round(p.col.def)} · fortification ${Math.round(p.col.fort)}%`); }
     if (p.prim) kv.push('Natives', `${p.prim.name}, ${['stone age', 'bronze age', 'industrial', 'atomic age'][p.prim.stage]}`, 'Population', String(p.prim.pops), 'Observed by', p.prim.observed >= 0 ? G.empires[p.prim.observed].name : 'no one');
     if (p.siege) kv.push('Siege', `${G.empires[p.siege.att].name}: ${p.siege.armies.length} armies landed`);
-    if (p.type === 'beacon') kv.push('Wake Beacon', 'Hold three, each with a Keep or better, after Wakefield Theory to win');
+    if (p.type === 'beacon') kv.push('Wake Beacon', `Hold ${G.convergence ? 'two' : 'three'}, each with a Keep or better, after Wakefield Theory to start a vigil`);
   }
   out.push(h('div', { class: 'kv', style: 'margin-top:8px' }, kv.map(x => h('span', null, x))));
   const acts = [];
   if (p.col && p.col.owner === UI.pid) acts.push(h('button', { class: 'pri', onclick: () => openPlanet(p.id) }, 'Open colony'));
+  else if (surveyed && T.hab && !p.col && !p.prim) { const err = SW.canColonize(G, P, p.id); if (!err) acts.push(h('button', { class: 'pri', onclick: () => quickColonize(p) }, 'Colonize')); }
   acts.push(h('button', { onclick: () => { UI.selPlanet = null; renderSel(); } }, 'System'));
   out.push(h('div', { class: 'acts' }, acts));
   return h('div', null, out);

@@ -50,7 +50,7 @@ function dangers(G) {
     out.push({ id: 'dome-' + key, text: (g.domes > 1 ? g.domes + ' domes are' : 'A dome is') + ' short of ' + key + ' right now: ' + g.res + ' residents could die in about ' + hoursText(g.hrs) + '. ' + fix, extra: { at: g.at, act: { k: 'build', type: g.lack[0][1] } } });
   }
   const pop = G.colonists.length;
-  if (pop && G.res.food < 1) out.push({ id: 'starving', text: 'Food has run out: ' + pop + ' colonists are starving. Order food by rocket and get farms staffed.', extra: { act: { k: 'tab', tab: 'rockets' } } });
+  if (pop && G.res.food < 1) out.push({ id: 'starving', text: 'Food has run out: ' + (pop === 1 ? '1 colonist is' : pop + ' colonists are') + ' starving. Order food by rocket and get farms staffed.', extra: { act: { k: 'food' } } });
   const sick = G.colonists.filter(c => c.health < 70);
   if (sick.length && !out.length) out.push({ id: 'sick', text: sick.length + ' colonist' + (sick.length > 1 ? 's are' : ' is') + ' in poor health (lowest ' + Math.round(Math.min(...sick.map(c => c.health))) + '). Check their dome\'s life support, food and clinic.', extra: { act: { k: 'tab', tab: 'people' } } });
   return out;
@@ -148,11 +148,11 @@ function advice(G) {
   const pb = powerBudget(G);
   if (pb.demand > 0) {
     const wipTxt = pb.planned ? ' (' + pb.planned + ' power site' + (pb.planned > 1 ? 's' : '') + ' under construction)' : '';
-    if (pb.daily < pb.demand * 24 * 1.05) add(dem > prod + sto + 0.5 ? 'bad' : 'warn', 'power', 'Power: you use about ' + Math.round(pb.demand * 24) + ' a sol but make only ' + Math.round(pb.daily) + wipTxt + '. Build about ' + Math.max(1, Math.ceil((pb.demand * 24 * 1.15 - pb.daily) / pb.perSolar)) + ' more Solar Arrays (or Wind Masts).', { act: { k: 'build', type: 'solar' } });
-    else if (pb.night > pb.cap * 0.95) add(dem > prod + sto + 0.5 ? 'bad' : 'warn', 'night', 'Nights need about ' + Math.round(pb.night) + ' stored power but batteries hold ' + Math.round(pb.cap) + wipTxt + '. Build about ' + Math.max(1, Math.ceil((pb.night * 1.1 - pb.cap) / 60)) + ' more Battery Banks.', { act: { k: 'build', type: 'battery' } });
+    if (pb.daily < pb.demand * 24 * 1.05) add(dem > prod + sto + 0.5 ? 'bad' : 'warn', 'power', (pb.daily >= pb.demand * 24 ? 'Power is tight: you make about ' + Math.round(pb.daily) + ' a sol and use ' + Math.round(pb.demand * 24) + wipTxt + ', under 5% to spare. Build about ' : 'Power: you use about ' + Math.round(pb.demand * 24) + ' a sol but make only ' + Math.round(pb.daily) + wipTxt + '. Build about ') + plural(Math.max(1, Math.ceil((pb.demand * 24 * 1.15 - pb.daily) / pb.perSolar)), 'more Solar Array', 'more Solar Arrays') + ' (or Wind Masts).', { act: { k: 'build', type: 'solar' } });
+    else if (pb.night > pb.cap * 0.95) add(dem > prod + sto + 0.5 ? 'bad' : 'warn', 'night', 'Nights need about ' + Math.round(pb.night) + ' stored power but batteries hold ' + Math.round(pb.cap) + wipTxt + '. Build about ' + plural(Math.max(1, Math.ceil((pb.night * 1.1 - pb.cap) / 60)), 'more Battery Bank', 'more Battery Banks') + '.', { act: { k: 'build', type: 'battery' } });
   }
   const up = G.hz.upcoming.find(u => u.kind === 'dust');
-  if (up) add('warn', 'dust', 'Dust storm in ' + Math.max(0, up.at - G.tick) + ' h: solar will collapse. Wind Masts and Fuel Generators keep running; consider turning off factories (lower their priority).', { act: { k: 'build', type: 'wind' } });
+  if (up) add('warn', 'dust', 'Dust storm ' + (up.at - G.tick > 0 ? 'in ' + (up.at - G.tick) + ' h' : 'arriving now') + ': solar will collapse. Wind Masts and Fuel Generators keep running; consider turning off factories (lower their priority).', { act: { k: 'build', type: 'wind' } });
   // food
   if (pop > 0) {
     const eatPerSol = pop * Math.max(0.4, 1 + M(G, 'foodUse')), r = rate('food');
@@ -161,7 +161,7 @@ function advice(G) {
     // homes and jobs
     const info = G._domes || domeInfo(G), homes = [...info.values()].reduce((s, I) => s + I.cap, 0);
     const homesPlanned = G.buildings.some(b => !b.built && (b.t === 'quarters' || b.t === 'apartments' || (!b.mod && BUILDINGS[b.t].dome)));
-    if (homes - pop < 3 && !homesPlanned) { const fd = freeDome(G, 1); add(homes < pop ? 'warn' : 'info', 'homes', (homes < pop ? (pop - homes) + ' colonists have no bed.' : 'Homes are nearly full.') + (fd ? ' Add Living Quarters to a dome.' : ' Every dome is full: build a new dome.'), { act: fd ? { k: 'module', dome: fd.id, type: 'quarters' } : { k: 'build', type: 'dome_s' } }); }
+    if (homes - pop < 3 && !homesPlanned) { const fd = freeDome(G, 1); add(homes < pop ? 'warn' : 'info', 'homes', (homes < pop ? (pop - homes === 1 ? '1 colonist has no bed.' : (pop - homes) + ' colonists have no bed.') : 'Homes are nearly full.') + (fd ? ' Add Living Quarters to a dome.' : ' Every dome is full: build a new dome.'), { act: fd ? { k: 'module', dome: fd.id, type: 'quarters' } : { k: 'build', type: 'dome_s' } }); }
     const idle = G.colonists.filter(c => canWork(c) && !c.job).length;
     if (idle >= 4) add('info', 'idle', idle + ' adults have no job. Build workplaces near their domes, open more shifts, or move them (People → Unemployed has one-tap fixes).', { act: { k: 'tab', tab: 'people', filter: 'idle' } });
     let open = 0; for (const b of G.buildings) { if (!b.built || !b.jobs || !b.on) continue; const d = def(b); for (let s2 = 0; s2 < 2; s2++) if (b.shifts[s2]) open += Math.max(0, staffSlots(G, d) - b.jobs[s2].length); }
@@ -252,6 +252,8 @@ function autoConnect(G, id, dryRun) {
   return { ok: true, tiles: path.length, cost, path };
 }
 // will the colony support n more colonists? returns a list of problems
+// '1 more Battery Bank', '3 more Battery Banks'
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 function arkCheck(G, n, foodIn) {
   const T = lifeTotals(G), probs = [];
   const o = T.o.prod - T.o.dem - n * 0.1 * (1 + M(G, 'o2Use')), w = T.w.prod - T.w.dem - n * 0.07;

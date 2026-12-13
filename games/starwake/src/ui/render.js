@@ -330,10 +330,34 @@ function makeRenderer(canvas) {
     return [L.cx + Math.cos(a) * p.r * L.k, L.cy + Math.sin(a) * p.r * L.k * 0.62];
   }
   const planetPx = (p, L) => clamp((PLANET_TYPES[p.type].big ? 38 : 13 + p.size * 1.15) * L.k * (p.moonOf >= 0 ? 0.45 : 1), 6, 54);
-  function fleetAnchor(G, f, L, i, n) { const a = -Math.PI * 0.15 + i * (Math.PI * 1.4 / Math.max(1, n)); return [L.cx + Math.cos(a) * L.maxR * 0.42 * L.k, L.cy + Math.sin(a) * L.maxR * 0.42 * L.k * 0.56 - 10]; }
-  function shipPositions(G, f, ax, ay, gap) {
-    const out = []; const n = f.ships.length, dx = gap || 9, dy = (gap || 9) * 0.78;
-    for (let i = 0; i < n; i++) { const row = Math.floor(Math.sqrt(i)), col = i - row * row; out.push([ax - row * dx + col * dx - (col > row ? (col - row) * dx : 0), ay + row * dy - (col > row ? (col - row) * dy : 0)]); }
+  // the starbase's ring: the innermost orbit gap with room for it (or the roomiest one), so it never sits on the star or a planet
+  function sysRings(G, s, L, sp) {
+    const key = s.id + ':' + L.k.toFixed(4) + ':' + sp.toFixed(1) + ':' + (s.sb ? s.sb.lvl : -1) + ':' + R.w;
+    if (R._rings && R._rings.key === key) return R._rings;
+    const bodies = [];
+    for (const id of s.planets) { const p = G.planets[id]; if (p.moonOf >= 0) continue;
+      let px = PLANET_TYPES[p.type].tex === 'belt' ? p.r * L.k * 0.08 + 3 : planetPx(p, L) + 4;
+      for (const mid of s.planets) { const m = G.planets[mid]; if (m.moonOf === p.id) px = Math.max(px, m.r * L.k * 0.9 + planetPx(m, L) + 2); }
+      bodies.push([p.r, px]); }
+    const r0 = sp * 1.25 / L.k, rMax = Math.max(r0 + 10, (R.w / 2 - 34) / (0.94 * L.k));
+    const clear = r => Math.min(r * L.k - sp * 1.2, (rMax - r) * L.k + 30, ...bodies.map(([br, px]) => Math.abs(r - br) * L.k - px));
+    const edges = [r0, ...bodies.map(x => x[0]).filter(r => r > r0 && r < rMax).sort((x, y) => x - y), rMax];
+    const cands = []; for (let i = 0; i + 1 < edges.length; i++) { const m = (edges[i] + edges[i + 1]) / 2; cands.push({ r: m, c: clear(m) }); }
+    if (!cands.length) cands.push({ r: r0 + 20, c: 12 });
+    const want = s.sb ? (34 + s.sb.lvl * 12) / 2 + 4 : 0;
+    const sbC = cands.find(c => c.c >= want) || cands.reduce((x, y) => (y.c > x.c ? y : x));
+    R._rings = { key, sbR: sbC.r, sbSize: s.sb ? clamp(2 * (sbC.c - 3), 30, want * 2 - 8) : 0, sbAng: -0.38 };
+    return R._rings;
+  }
+  // a missile's point on its arc: a quadratic curve bent to one side of the straight line
+  function misAt(x, g) { const mx = (x.a[0] + x.b[0]) / 2, my = (x.a[1] + x.b[1]) / 2, d = Math.max(1, hyp(x.b[0] - x.a[0], x.b[1] - x.a[1])), nx = -(x.b[1] - x.a[1]) / d, ny = (x.b[0] - x.a[0]) / d, cx = mx + nx * x.bend, cy = my + ny * x.bend, u = 1 - g; return [u * u * x.a[0] + 2 * u * g * cx + g * g * x.b[0], u * u * x.a[1] + 2 * u * g * cy + g * g * x.b[1]]; }
+  const ringXY = (L, r, a) => [L.cx + Math.cos(a) * r * L.k, L.cy + Math.sin(a) * r * L.k * 0.62];
+  const wrapA = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+  // a wedge pointing along the heading: the lead ship in front, each row behind one wider
+  function formation(n, ax, ay, h, gap) {
+    const out = [], c = Math.cos(h), sn = Math.sin(h);
+    for (let i = 0; i < n; i++) { const row = Math.floor(Math.sqrt(i)), col = i - row * row, fwd = -row * gap * 0.82, lat = (col - row) * gap * 0.72;
+      out.push([ax + c * fwd - sn * lat, ay + (sn * fwd + c * lat) * 0.8]); }
     return out;
   }
   const sysFleets = (G, s) => G.fleets.filter(f => f.sys === s.id && (!f.path.length || f.prog === 0) && (f.owner === UI.pid || R.visible(G, s.id)));
@@ -347,8 +371,8 @@ function makeRenderer(canvas) {
     if (!v) { const d = SW.designById(e, sh.d); v = { hull: d ? d.hull : 'picket', max: d ? SW.designStats(G, e, d).hull : 0 }; c.set(k, v); if (c.size > 3000) c.clear(); }
     return { spr: Art.ship(v.hull, e.color), size: HULL_PX[v.hull] || 15, max: v.max, hull: v.hull };
   }
-  function drawShip(G, f, sh, x, y, ang, now) {
-    const L = shipLook(G, f, sh), sz = L.size;
+  function drawShip(G, f, sh, x, y, ang, now, sc) {
+    const L = shipLook(G, f, sh), sz = L.size * (sc || 1);
     ctx.save(); ctx.translate(x, y); ctx.rotate(L.up ? 0 : ang);
     if (L.hull && !R.still) { // engine flames flicker
       const eng = Art.SHIP_ENGINES[L.hull], gl = Art.glow('rgba(110,200,255,.85)'); ctx.globalCompositeOperation = 'lighter';
@@ -367,7 +391,7 @@ function makeRenderer(canvas) {
   // overlaps nothing placed before it (selected and colonized worlds first); minor labels give way rather than overlap
   function placeTags(tags, L) {
     const boxes = [], hit = b => boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
-    for (const p of R._planetHits || []) boxes.push({ x: p.x - p.r * 0.7, y: p.y - p.r * 0.7, w: p.r * 1.4, h: p.r * 1.4 });
+    for (const p of (R._planetHits || []).concat(R._fleetHits || [])) { const k = p.f ? 0.55 : 0.7; boxes.push({ x: p.x - p.r * k, y: p.y - p.r * k, w: p.r * k * 2, h: p.r * k * 2 }); }
     tags.sort((a, b) => a.prio - b.prio);
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const t of tags) {
@@ -422,7 +446,8 @@ function makeRenderer(canvas) {
     for (const id of s.planets) { const p = G.planets[id]; if (p.moonOf >= 0) continue; if (p.col) { ctx.save(); ctx.strokeStyle = G.empires[p.col.owner].color; ctx.globalAlpha = 0.32; ctx.lineWidth = 1.4; } ctx.beginPath(); ctx.ellipse(L.cx, L.cy, p.r * L.k, p.r * L.k * 0.62, 0, 0, 7); ctx.stroke(); if (p.col) ctx.restore(); }
     // planets back to front by y
     const items = s.planets.map(id => G.planets[id]).map(p => ({ p, pos: planetPos(G, p, L, t) })).sort((a, b) => a.pos[1] - b.pos[1]);
-    R._planetHits = []; const tags = [];
+    R._planetHits = []; const tags = []; let built = false;
+    if (R._preSys !== s.id) { R._preSys = s.id; R.prewarm(G, s.id); }
     for (const { p, pos: [x, y] } of items) {
       const T = PLANET_TYPES[p.type];
       if (T.tex === 'belt') {
@@ -436,11 +461,13 @@ function makeRenderer(canvas) {
         if (Settings.get('names')) tags.push({ lines: [[p.name, '10px system-ui', 'rgba(200,205,235,.75)']], x, y, r: 2, prio: 5 });
         continue;
       }
-      const pr = planetPx(p, L);
-      const img = Art.planet(p, pr * R.dpr > 52 ? 128 : 64);
+      const pr = planetPx(p, L), S = pr * R.dpr > 52 ? 128 : 64, S2 = S === 128 ? 64 : 128;
+      // at most one new texture per frame; the rest come from the idle-time prebuild, with a shaded disc until then
+      let img = Art.planetReady(p, S) ? Art.planet(p, S) : !built ? (built = true, Art.planet(p, S)) : Art.planetReady(p, S2) ? Art.planet(p, S2) : null;
+      if (!img) { const c0 = T.cols[1] || T.cols[0], gr = ctx.createRadialGradient(x - pr * 0.35, y - pr * 0.35, pr * 0.1, x, y, pr); gr.addColorStop(0, c0); gr.addColorStop(1, '#05060f'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.fill(); }
       const ringed = T.big && p.seed % 3 === 0, rt = p.type === 'icegas' ? '190,225,245' : '226,206,176';
       if (ringed) Art.ringBands(ctx, x, y, pr, pr * 0.3, -0.3, 'back', p.seed, rt);
-      ctx.drawImage(img, x - pr, y - pr, pr * 2, pr * 2);
+      if (img) ctx.drawImage(img, x - pr, y - pr, pr * 2, pr * 2);
       if (ringed) Art.ringBands(ctx, x, y, pr, pr * 0.3, -0.3, 'front', p.seed, rt);
       if (p.type === 'beacon') { const pulse = 0.5 + 0.5 * Math.sin(now / 400); const gr = ctx.createRadialGradient(x, y, 0, x, y, pr * 3); gr.addColorStop(0, `rgba(120,220,255,${0.3 + pulse * 0.3})`); gr.addColorStop(1, 'rgba(120,220,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, pr * 3, 0, 7); ctx.fill(); }
       if (p.col) { ctx.strokeStyle = G.empires[p.col.owner].color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, pr + 3, 0, 7); ctx.stroke(); }
@@ -457,12 +484,12 @@ function makeRenderer(canvas) {
       }
     }
     // starbase
-    R._sbHit = null;
+    R._sbHit = null; R._sbPos = null;
     if (s.sb) {
-      const x = L.cx + 46 * L.k + sp * 0.4, y = L.cy - 30 * L.k - sp * 0.25, col = G.empires[s.sb.owner].color, r = 17 + s.sb.lvl * 6;
-      const spr = Art.starbase(s.sb.lvl, s.sb.mods, col), size = 34 + s.sb.lvl * 12;
+      const RG = sysRings(G, s, L, sp), [x, y] = ringXY(L, RG.sbR, RG.sbAng), col = G.empires[s.sb.owner].color, size = RG.sbSize, r = size * 0.4;
+      const spr = Art.starbase(s.sb.lvl, s.sb.mods, col);
       ctx.save(); ctx.translate(x, y); ctx.rotate(R.still ? 0 : now / 9000);
-      if (s.sb.dis) ctx.globalAlpha = 0.45; ctx.drawImage(spr, -size / 2, -size / 2, size, size); ctx.globalAlpha = 1;
+      if (s.sb.dis) ctx.globalAlpha = 0.6; ctx.drawImage(spr, -size / 2, -size / 2, size, size); ctx.globalAlpha = 1;
       const nb = s.sb.mods.filter(m => m === 'battery').length; for (let k = 0; k < nb; k++) { const a = -now / 2500 + k * Math.PI; ctx.fillStyle = col; ctx.fillRect(Math.cos(a) * (size * 0.55) - 2, Math.sin(a) * (size * 0.55) - 2, 4, 4); }
       ctx.restore();
       if (s.sb.dis) { ctx.strokeStyle = 'rgba(255,107,129,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x + 7, y - 7); ctx.lineTo(x - 7, y + 7); ctx.stroke(); }
@@ -470,74 +497,154 @@ function makeRenderer(canvas) {
       R._sbPos = [x, y];
       if (Settings.get('names')) tags.push({ lines: [[SB_LEVELS[s.sb.lvl].name + (s.sb.dis ? ' (disabled)' : ''), '10px system-ui', nameCol(col)]], x, y, r, prio: 2 });
     }
-    // fleets
-    const fl = sysFleets(G, s);
-    R._fleetHits = []; const shipXY = {};
-    const byOwner = new Map(); for (const f of fl) { if (!byOwner.has(f.owner)) byOwner.set(f.owner, []); byOwner.get(f.owner).push(f); }
+    // fleets: each unit flies as a wedge on the fleet ring, turning smoothly toward where it is going; idle fleets
+    // patrol slowly, fleets in a battle form two lines facing each other, and fleets entering or leaving fly along their lane
+    const fl = sysFleets(G, s), dt = Math.min(100, now - (R._lastNow || now)); R._lastNow = now;
+    R._fleetHits = []; const shipXY = {}, fleetC = {};
+    // warships and civilian ships group separately: more than three fleets of one kind and owner fly as one formation
+    const byOwner = new Map(); for (const f of fl) { const k = f.owner + (f.kind === 'war' || f.kind === 'monster' ? 'a' : 'c'); if (!byOwner.has(k)) byOwner.set(k, []); byOwner.get(k).push(f); }
     const units = [];
-    for (const [o, fs] of byOwner) { if (fs.length > 3) units.push({ fleets: fs, cluster: true }); else for (const f of fs) units.push({ fleets: [f] }); }
-    units.forEach((u, i) => {
+    for (const [o, fs] of byOwner) { if (fs.length > 3) units.push({ fleets: fs, cluster: true, key: 'c' + o }); else for (const f of fs) units.push({ fleets: [f], key: 'f' + f.id }); }
+    // fleets hold station in the open space above and below the orbits: idle ones drift back and forth along their row
+    // (turning at each end), and in a battle your side holds the lower row and the enemy the upper, facing each other
+    const fight = !!(G._fight && G._fight[s.id]), ref = units.some(u => u.fleets[0].owner === UI.pid) ? UI.pid : s.sb ? s.sb.owner : units.length ? units[0].fleets[0].owner : -1;
+    const side = u => (ref >= 0 && u.fleets[0].owner !== ref && SW.hostile(G, ref, u.fleets[0].owner) ? 1 : 0);
+    let diskR = 60; for (const id of s.planets) { const p = G.planets[id]; if (p.moonOf < 0) diskR = Math.max(diskR, p.r); }
+    const diskRy = diskR * L.k * 0.62, yDn = clamp(L.cy + diskRy + 40, L.cy + 40, R.h - R.botPad - 34), yUp = clamp(L.cy - diskRy - 34, R.topPad + 30, L.cy - 40);
+    const rows = [[], []];
+    units.forEach((u, i) => { u.row = fight ? side(u) : (u.fleets[0].owner === UI.pid || ref !== UI.pid ? (i % 2) : 1); rows[u.row].push(u); });
+    if (!fight && !rows[0].length && rows[1].length > 1) rows[0].push(...rows[1].splice(0, rows[1].length >> 1)); // keep both rows in use
+    rows.forEach((list, r) => { const m = list.length, sp = Math.min(118, (R.w - 70) / Math.max(1, m)); list.forEach((u, j) => {
+      const ph = j * 1.9 + r * 2.4 + (u.fleets[0].id % 7), drift = fight || R.still ? 0 : 1;
+      const x0 = L.cx + (j - (m - 1) / 2) * sp, amp = Math.min(22, sp * 0.22) * drift;
+      u.tx = x0 + Math.sin(t * 0.045 + ph) * amp; u.ty = (r ? yUp : yDn) + Math.sin(t * 0.03 + ph * 1.3) * 4 * drift;
+      u.vx = Math.cos(t * 0.045 + ph) * amp; // which way it drifts, for its heading
+    }); });
+    // fleets on a lane next to this system: the first and last quarter of the jump is drawn here
+    const lanes = [], U = R._uPos || (R._uPos = new Map());
+    for (const f of G.fleets) {
+      if (!f.path.length || f.lockDays || !(f.owner === UI.pid || R.visible(G, s.id))) continue;
+      const dep = f.sys === s.id && f.prog > 0, arr = f.path[0] === s.id && f.sys !== s.id; if (!dep && !arr) continue;
+      const a = G.systems[f.sys], b = G.systems[f.path[0]], len = Math.max(1, hyp(a.x - b.x, a.y - b.y)), tt = clamp(f.prog + frac * SW.fleetSpeed(G, f) / len, 0, 1);
+      const k = dep ? tt / 0.25 : (tt - 0.75) / 0.25; if (k < 0 || k > 1) continue;
+      const o = dep ? b : a, dir = Math.atan2(o.y - s.y, o.x - s.x), far = Math.max(R.w, R.h) * 0.75, ex = L.cx + Math.cos(dir) * far, ey = L.cy + Math.sin(dir) * far;
+      const prev = U.get('f' + f.id), near = prev && prev.sys === s.id ? (prev.l0 || (prev.l0 = [prev.x, prev.y])) : [L.cx + Math.cos(dir) * diskR * L.k * 0.5, Math.sin(dir) > 0 ? yDn : yUp];
+      const e2 = dep ? k * k : 1 - (1 - k) * (1 - k);
+      lanes.push({ fleets: [f], key: 'f' + f.id, lane: true, tx: dep ? near[0] + (ex - near[0]) * e2 : ex + (near[0] - ex) * e2, ty: dep ? near[1] + (ey - near[1]) * e2 : ey + (near[1] - ey) * e2, th: dep ? dir : dir + Math.PI });
+    }
+    const seen = new Set(), ease = 1 - Math.exp(-dt / 420), turn = 1 - Math.exp(-dt / 300);
+    const cen = units; // unit centers for facing
+    for (const u of units.concat(lanes)) {
       const f = u.fleets[0];
-      const [ax, ay] = fleetAnchor(G, f, L, i, units.length);
+      // target heading: the lane, the nearest enemy in a battle, or along the patrol ring
+      let th = u.th;
+      if (th == null) {
+        if (fight) { let best = null, bd = 1e9; for (const v of cen) if (v !== u && SW.hostile(G, f.owner, v.fleets[0].owner)) { const d = hyp(v.tx - u.tx, v.ty - u.ty); if (d < bd) { bd = d; best = v; } }
+          if (!best && R._sbPos && s.sb && SW.hostile(G, f.owner, s.sb.owner)) best = { tx: R._sbPos[0], ty: R._sbPos[1] }; th = best ? Math.atan2(best.ty - u.ty, best.tx - u.tx) : 0; }
+        else th = u.vx >= 0 ? 0 : Math.PI;
+      }
+      let st = U.get(u.key);
+      if (!st || st.sys !== s.id) st = { x: u.tx, y: u.ty, h: th, sys: s.id };
+      if (u.lane) { st.x = u.tx; st.y = u.ty; }
+      else { st.l0 = null; const dx = u.tx - st.x, dy = u.ty - st.y; st.x += dx * ease; st.y += dy * ease; if (hyp(dx, dy) > 8) th = Math.atan2(dy, dx); }
+      st.h += wrapA(th - st.h) * turn; U.set(u.key, st); seen.add(u.key); u.st = st;
+    }
+    for (const k of U.keys()) if (!seen.has(k)) U.delete(k);
+    units.concat(lanes).forEach((u, i) => {
+      const f = u.fleets[0], { x: ax, y: ay, h: hd } = u.st;
       const ships = []; for (const g of u.fleets) g.ships.forEach((sh, j) => ships.push([g, sh, j]));
-      const shown = ships.slice(0, 24), gap = Math.max(11, ...shown.slice(0, 6).map(([g, sh]) => shipLook(G, g, sh).size * 0.72)), pos = shipPositions(G, { ships: shown }, ax, ay, gap);
-      const bob = Math.sin(now / 900 + i) * 1.5;
-      shown.forEach(([g, sh, j], q) => { const [x, y] = pos[q]; shipXY[g.id + ':' + j] = [x, y + bob]; drawShip(G, g, sh, x, y + bob, g.owner === UI.pid ? -0.3 : Math.PI - 0.3, now); });
+      // big formations shrink so a doomstack stays about as wide as a planet's orbit gap
+      const shown = ships.slice(0, 24), gap0 = Math.max(11, ...shown.slice(0, 6).map(([g, sh]) => shipLook(G, g, sh).size * 0.72)), sc = clamp(54 / (gap0 * Math.sqrt(shown.length)), 0.5, 1), gap = gap0 * sc, pos = formation(shown.length, ax, ay, hd, gap);
+      let mx = 0, my = 0;
+      shown.forEach(([g, sh, j], q) => { const wob = R.still ? 0 : Math.sin(now / 1100 + q * 1.7 + i) * 1.1, x = pos[q][0] + wob * 0.6, y = pos[q][1] + wob; shipXY[g.id + ':' + j] = [x, y]; mx += x; my += y; drawShip(G, g, sh, x, y, hd, now, sc); });
+      mx /= Math.max(1, shown.length); my /= Math.max(1, shown.length);
       for (let q = shown.length; q < ships.length; q++) { const [g, , j] = ships[q]; shipXY[g.id + ':' + j] = pos[q % pos.length]; }
-      const sel = u.fleets.some(g => g.id === UI.selFleet);
-      const rr = 14 + Math.sqrt(shown.length) * 6;
-      if (sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ax - 6, ay + 6, rr, 0, 7); ctx.stroke(); }
-      ctx.fillStyle = G.empires[f.owner].color; ctx.font = '600 10.5px system-ui'; ctx.textAlign = 'center';
+      for (const g of u.fleets) fleetC[g.id] = [mx, my];
+      const sel = u.fleets.some(g => g.id === UI.selFleet), rr = 12 + Math.sqrt(shown.length) * 6;
+      if (sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, rr, 0, 7); ctx.stroke(); }
       const fpw = sum(u.fleets, g => g.kind === 'war' || g.kind === 'monster' ? pw(G, g) : 0);
-      tags.push({ lines: [[u.cluster ? `${u.fleets.length} fleets · ${fmt(fpw)}` : f.name + (fpw ? ' · ' + fmt(fpw) : ''), '600 10.5px system-ui', nameCol(G.empires[f.owner].color)]], x: ax - 6, y: ay + 2, r: 10 + Math.sqrt(shown.length) * 4, prio: sel ? 0 : 2, up: true });
-      R._fleetHits.push({ f, cluster: u.cluster, x: ax - 6, y: ay + 4, r: 22 + Math.sqrt(shown.length) * 4 });
+      if (!u.lane || sel) tags.push({ lines: [[u.cluster ? `${u.fleets.length} fleets` + (fpw ? ' · ' + fmt(fpw) : '') : f.name + (fpw ? ' · ' + fmt(fpw) : ''), '600 10.5px system-ui', nameCol(G.empires[f.owner].color)]], x: mx, y: my, r: rr - 4, prio: sel ? 0 : 2, up: true });
+      R._fleetHits.push({ f, cluster: u.cluster, x: mx, y: my, r: 18 + Math.sqrt(shown.length) * 5 });
     });
-    if (Settings.get('names')) placeTags(tags, L);
-    // combat effects: new shots each day
-    const shots = G._shots && G._shots[s.id];
+    // combat effects: each weapon family has its own look. Kinetic slugs are bursts of tracers, beams a steady lance in the
+    // firing empire's color, missiles arc out on smoke trails and point defence answers them with short cyan bursts
+    const shots = G._shots && G._shots[s.id], prevXY = R._shipXY && R._shipXYsys === s.id ? R._shipXY : {}; R._shipXY = shipXY; R._shipXYsys = s.id;
     if (Settings.get('effects') && shots && R.lastShotDay !== G.day) {
       R.lastShotDay = G.day;
-      for (const sh of shots.slice(0, 24)) {
-        const a = sh.a === 'sb' ? R._sbPos : shipXY[sh.a]; const b = sh.b === 'sb' ? R._sbPos : shipXY[sh.b];
+      for (const sh of shots.slice(0, 28)) {
+        const a = sh.a === 'sb' ? R._sbPos : shipXY[sh.a] || prevXY[sh.a], b = sh.b === 'sb' ? R._sbPos : shipXY[sh.b] || prevXY[sh.b]; // a ship destroyed today is shot where it was last drawn
         if (!a || !b) continue;
-        const t0 = now + Math.random() * 400;
-        R.fx.push({ t0, life: sh.ty === 'mis' ? 700 : sh.ty === 'beam' ? 320 : 360, ty: sh.ty, a: a.slice(), b: b.slice(), hit: sh.h, col: G.empires[sh.o] ? G.empires[sh.o].color : '#fff' });
-        if (sh.h && sh.sh) R.fx.push({ t0: t0 + (sh.ty === 'mis' ? 650 : 120), life: 300, ty: 'shield', a: b.slice(), ang: Math.atan2(a[1] - b[1], a[0] - b[0]) });
+        const t0 = now + Math.random() * 420, d = hyp(b[0] - a[0], b[1] - a[1]), an = Math.atan2(b[1] - a[1], b[0] - a[0]), hv = sh.hv || 0, col = G.empires[sh.o] ? G.empires[sh.o].color : '#fff';
+        const off = sh.h ? 0 : (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 10), end = sh.h ? b.slice() : [b[0] + Math.cos(an) * 26 - Math.sin(an) * off, b[1] + Math.sin(an) * 26 + Math.cos(an) * off];
+        if (sh.ty === 'kin') for (let k = 0; k < 2 + hv; k++) R.fx.push({ t0: t0 + k * 70, life: clamp(d * 1.3, 140, 420), ty: 'kin', a: a.slice(), b: end, hit: sh.h, hv });
+        else if (sh.ty === 'mis') R.fx.push({ t0, life: 820 + Math.random() * 260, ty: 'mis', a: a.slice(), b: end, hit: sh.h, pd: sh.pd, bend: (Math.random() < 0.5 ? -1 : 1) * (18 + Math.random() * 22), hv });
+        else R.fx.push({ t0, life: 360 + hv * 70, ty: 'beam', a: a.slice(), b: end, hit: sh.h, col, hv });
+        if (sh.pd) R.fx.push({ t0: t0 + 380, life: 300, ty: 'pd', a: b.slice(), b: misAt({ a, b: end, bend: R.fx[R.fx.length - 1].bend }, 0.74) });
+        const lag = sh.ty === 'mis' ? 780 : sh.ty === 'kin' ? clamp(d * 1.3, 140, 420) : 90;
+        if (sh.h && sh.sh) R.fx.push({ t0: t0 + lag, life: 320, ty: 'shield', a: b.slice(), ang: Math.atan2(a[1] - b[1], a[0] - b[0]) });
+        else if (sh.h) R.fx.push({ t0: t0 + lag, life: sh.ty === 'mis' ? 520 : 260, ty: sh.ty === 'mis' ? 'pop' : 'impact', a: b.slice(), hv });
       }
       if (shots.length && UI.speed > 0) { if (Math.random() < 0.6) Sound.play('laser'); }
     }
     // explosions when ship counts drop
-    const counts = {}; for (const f of fl) counts[f.id] = f.ships.length; const oldIdx = R._unitIdx || new Map(); R._unitIdx = new Map(); units.forEach((u, i) => u.fleets.forEach(g => R._unitIdx.set(g.id, [i, units.length])));
+    const counts = {}; for (const f of fl) counts[f.id] = f.ships.length; const oldC = R._fleetC || {}; R._fleetC = fleetC;
     for (const id in R.prevCounts) {
       const before = R.prevCounts[id], after = counts[id] || 0;
-      if (after < before && Settings.get('effects')) { const ui2 = oldIdx.get(+id) || R._unitIdx.get(+id); const [ax, ay] = ui2 ? fleetAnchor(G, null, L, ui2[0], ui2[1]) : [L.cx, L.cy]; for (let q = 0; q < before - after && q < 4; q++) { const bx = ax + (Math.random() - 0.5) * 20, by = ay + (Math.random() - 0.5) * 14; R.fx.push({ t0: now + q * 120, life: 900, ty: 'boom', a: [bx, by] }); for (let k = 0; k < 7; k++) { const an = Math.random() * 6.28; R.fx.push({ t0: now + q * 120, life: 700 + Math.random() * 400, ty: 'spark', a: [bx, by], v: [Math.cos(an), Math.sin(an)] }); } } Sound.play('boom'); }
+      if (after < before && Settings.get('effects')) { const [ax, ay] = fleetC[id] || oldC[id] || [L.cx, L.cy]; for (let q = 0; q < before - after && q < 4; q++) { const bx = ax + (Math.random() - 0.5) * 20, by = ay + (Math.random() - 0.5) * 14; R.fx.push({ t0: now + q * 120, life: 900, ty: 'boom', a: [bx, by] }); for (let k = 0; k < 7; k++) { const an = Math.random() * 6.28; R.fx.push({ t0: now + q * 120, life: 700 + Math.random() * 400, ty: 'spark', a: [bx, by], v: [Math.cos(an), Math.sin(an)] }); } } Sound.play('boom'); }
     }
     R.prevCounts = counts; R.prevSys = s.id;
+    ctx.lineCap = 'round';
     for (let i = R.fx.length - 1; i >= 0; i--) {
       const x = R.fx[i], age = (now - x.t0) / x.life;
       if (age > 1) { R.fx.splice(i, 1); continue; } if (age < 0) continue;
       if (x.ty === 'boom') { const r = 4 + age * 26; const gr = ctx.createRadialGradient(x.a[0], x.a[1], 0, x.a[0], x.a[1], r); gr.addColorStop(0, `rgba(255,240,200,${1 - age})`); gr.addColorStop(0.4, `rgba(255,150,60,${0.8 * (1 - age)})`); gr.addColorStop(1, 'rgba(255,60,30,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], r, 0, 7); ctx.fill(); continue; }
       if (x.ty === 'spark') { const r = 1 + (1 - age) * 2; ctx.fillStyle = `rgba(255,${180 + 60 * (1 - age)},120,${1 - age})`; ctx.fillRect(x.a[0] + x.v[0] * age * 30 - r / 2, x.a[1] + x.v[1] * age * 30 - r / 2, r, r); continue; }
-      if (x.ty === 'shield') { ctx.strokeStyle = `rgba(120,200,255,${0.8 * (1 - age)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], 9 + age * 4, x.ang - 0.9, x.ang + 0.9); ctx.stroke(); continue; }
-      const tx = x.hit ? x.b[0] : x.b[0] + 14, ty = x.hit ? x.b[1] : x.b[1] - 10;
-      if (x.ty === 'beam') {
-        const fade = age < 0.15 ? age / 0.15 : 1 - (age - 0.15) / 0.85;
-        ctx.globalAlpha = fade * 0.35; ctx.strokeStyle = x.col; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x.a[0], x.a[1]); ctx.lineTo(tx, ty); ctx.stroke();
-        ctx.globalAlpha = fade; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1;
-        if (x.hit && age > 0.1 && age < 0.4) { ctx.fillStyle = 'rgba(255,240,210,.9)'; ctx.beginPath(); ctx.arc(tx, ty, 3 + (0.4 - age) * 8, 0, 7); ctx.fill(); }
-      } else {
-        const px = x.a[0] + (tx - x.a[0]) * age, py = x.a[1] + (ty - x.a[1]) * age - (x.ty === 'mis' ? Math.sin(age * Math.PI) * 18 : 0);
-        if (x.ty === 'mis') { const qx = x.a[0] + (tx - x.a[0]) * Math.max(0, age - 0.12), qy = x.a[1] + (ty - x.a[1]) * Math.max(0, age - 0.12) - Math.sin(Math.max(0, age - 0.12) * Math.PI) * 18; ctx.strokeStyle = 'rgba(255,200,120,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke(); ctx.fillStyle = '#ffd27a'; ctx.fillRect(px - 1.5, py - 1.5, 3, 3); }
-        else { const dx = (tx - x.a[0]) * 0.06, dy = (ty - x.a[1]) * 0.06; ctx.strokeStyle = 'rgba(235,240,255,.9)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(px - dx, py - dy); ctx.lineTo(px, py); ctx.stroke(); }
-        if (age > 0.9 && x.hit) { ctx.fillStyle = 'rgba(255,200,120,.85)'; ctx.beginPath(); ctx.arc(tx, ty, 3.5, 0, 7); ctx.fill(); }
+      if (x.ty === 'shield') { ctx.strokeStyle = `rgba(120,200,255,${0.85 * (1 - age)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], 9 + age * 5, x.ang - 0.9, x.ang + 0.9); ctx.stroke(); ctx.globalAlpha = 0.25 * (1 - age); ctx.lineWidth = 5; ctx.stroke(); ctx.globalAlpha = 1; continue; }
+      if (x.ty === 'impact') { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - age; ctx.drawImage(Art.glow('rgba(255,190,110,.95)'), x.a[0] - 6 - x.hv * 2, x.a[1] - 6 - x.hv * 2, 12 + x.hv * 4, 12 + x.hv * 4); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; continue; }
+      if (x.ty === 'pop') { const r = 3 + age * (12 + x.hv * 4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - age; ctx.drawImage(Art.glow('rgba(255,170,80,.95)'), x.a[0] - r, x.a[1] - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; continue; }
+      if (x.ty === 'kin') { // a bright slug with a short tracer tail, flying straight and fast
+        const px = x.a[0] + (x.b[0] - x.a[0]) * age, py = x.a[1] + (x.b[1] - x.a[1]) * age, tl = 0.18, qx = x.a[0] + (x.b[0] - x.a[0]) * Math.max(0, age - tl), qy = x.a[1] + (x.b[1] - x.a[1]) * Math.max(0, age - tl);
+        ctx.strokeStyle = 'rgba(255,214,140,.55)'; ctx.lineWidth = 1.2 + x.hv * 0.5; ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke();
+        ctx.fillStyle = '#fff6dc'; ctx.fillRect(px - 1 - x.hv * 0.4, py - 1 - x.hv * 0.4, 2 + x.hv * 0.8, 2 + x.hv * 0.8);
+        if (age < 0.15) { ctx.fillStyle = `rgba(255,220,150,${0.9 - age * 5})`; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], 2.5 + x.hv, 0, 7); ctx.fill(); }
+        continue;
       }
-      if (age < 0.12) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(x.a[0], x.a[1], 2.2, 0, 7); ctx.fill(); } // muzzle flash
+      if (x.ty === 'beam') { // a lance that flares on, holds and fades, flickering in width; it burns a bright spot where it lands
+        const fade = age < 0.12 ? age / 0.12 : 1 - (age - 0.12) / 0.88, w = 1 + x.hv * 0.7, fl = 1 + 0.25 * Math.sin(now / 23 + x.t0);
+        ctx.globalAlpha = fade * 0.22; ctx.strokeStyle = x.col; ctx.lineWidth = (5 + x.hv * 2.5) * fl; ctx.beginPath(); ctx.moveTo(x.a[0], x.a[1]); ctx.lineTo(x.b[0], x.b[1]); ctx.stroke();
+        ctx.globalAlpha = fade * 0.75; ctx.lineWidth = 2 * w; ctx.stroke(); ctx.globalAlpha = fade; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.9 * w; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fade; const gs = 8 + x.hv * 3; ctx.drawImage(Art.glow(x.col), x.a[0] - gs / 2, x.a[1] - gs / 2, gs, gs);
+        if (x.hit) ctx.drawImage(Art.glow('rgba(255,245,225,.95)'), x.b[0] - gs * 0.7, x.b[1] - gs * 0.7, gs * 1.4, gs * 1.4);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        continue;
+      }
+      if (x.ty === 'pd') { // point defence: three short cyan bursts from the target toward the incoming missile
+        for (let k = 0; k < 3; k++) { const g = clamp((age - k * 0.18) / 0.5, 0, 1); if (g <= 0 || g >= 1) continue; const px = x.a[0] + (x.b[0] - x.a[0]) * g, py = x.a[1] + (x.b[1] - x.a[1]) * g, dx = (x.b[0] - x.a[0]) * 0.07, dy = (x.b[1] - x.a[1]) * 0.07;
+          ctx.strokeStyle = 'rgba(150,240,255,.95)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(px - dx, py - dy); ctx.lineTo(px, py); ctx.stroke(); }
+        if (age > 0.6) { const r = 2 + (age - 0.6) * 22; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - age) * 2.2; ctx.drawImage(Art.glow('rgba(170,240,255,.95)'), x.b[0] - r, x.b[1] - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+        continue;
+      }
+      if (x.ty === 'mis') { // an arcing missile with an engine glow and a fading smoke trail; intercepted ones stop short
+        const stop = x.pd ? 0.74 : 1; if (age > stop) continue;
+        for (let k = 6; k >= 1; k--) { const ga = age - k * 0.035; if (ga <= 0) continue; const [sx, sy] = misAt(x, ga); ctx.fillStyle = `rgba(190,185,200,${0.32 * (1 - k / 7)})`; ctx.beginPath(); ctx.arc(sx, sy, 1 + k * 0.45, 0, 7); ctx.fill(); }
+        const [px, py] = misAt(x, age); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(Art.glow('rgba(255,180,90,.95)'), px - 4 - x.hv, py - 4 - x.hv, 8 + x.hv * 2, 8 + x.hv * 2); ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#ffe9c2'; ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4);
+        continue;
+      }
     }
+    ctx.lineCap = 'butt';
+    if (Settings.get('names')) placeTags(tags, L); // labels last, so shots never cover them
     // header
     ctx.textAlign = 'center'; ctx.font = '600 13px system-ui'; ctx.fillStyle = s.owner >= 0 ? G.empires[s.owner].color : 'rgba(220,225,250,.9)';
     label(s.name + ' · ' + STAR_TYPES[s.star].name + (s.nebula ? ' · nebula' : ''), R.w / 2, R.h - R.botPad - (surveyed ? 14 : 32), s.owner >= 0 ? G.empires[s.owner].color : 'rgba(220,225,250,.9)');
     if (!surveyed) { ctx.font = '12px system-ui'; label('Unsurveyed: send a surveyor to learn about these worlds', R.w / 2, R.h - R.botPad - 14, 'rgba(220,225,250,.7)'); }
   }
+  // queue the textures a system view will need, largest first, so entering it does not stall on building them
+  R.prewarm = (G, sid) => {
+    const s = G.systems[sid]; if (!s) return; const L = sysLayout(G, s), list = [];
+    for (const id of s.planets) { const p = G.planets[id]; if (PLANET_TYPES[p.type].tex === 'belt') continue; const pr = planetPx(p, L); list.push([p, pr * R.dpr > 52 ? 128 : 64, pr]); }
+    Art.prebuild(list.sort((a, b) => b[2] - a[2]).map(x => [x[0], x[1]]));
+  };
   R.topPad = 110; R.botPad = 70;
   try { const mq = matchMedia('(prefers-reduced-motion: reduce)'); R.still = mq.matches; mq.addEventListener && mq.addEventListener('change', () => { R.still = mq.matches; }); } catch (e) { R.still = false; }
   R.draw = (G, frac) => {

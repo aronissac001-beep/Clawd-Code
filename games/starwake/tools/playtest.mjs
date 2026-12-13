@@ -1,5 +1,5 @@
 // Scripted "human" playthrough through the real UI (taps, not engine calls) with screenshots.
-// Run: node games/starwake/tools/playtest.mjs [years=40] [screenshotDir] [size=medium]
+// Run: node games/starwake/tools/playtest.mjs [years=40] [screenshotDir] [size=medium]   (PT_SAVE=file.json also writes the final game)
 // Time is advanced in 30-day steps; every decision is made by tapping buttons the way a player would.
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -64,6 +64,7 @@ for (let month = 1; month <= YEARS * 12; month++) {
 const sum = await page.evaluate(() => { const G = UI.G, e = G.empires[UI.pid]; const rank = SW.alive(G).map(x => SW.scoreOf(G, x).total).sort((a, b) => b - a).indexOf(SW.scoreOf(G, e).total) + 1;
   return { date: SW.dateStr(G.day), alive: e.alive, colonies: SW.colonies(G, e).length, systems: SW.ownedSystems(G, e).length, pops: SW.totalPops(G, e), techs: e.stats.techs, power: SW.empirePower(G, e), rank, of: SW.alive(G).length, wars: G.log.filter(l => /declared war on the/.test(l.m) && l.m.includes(e.name)).length, over: G.over && G.winner }; });
 console.log('result', JSON.stringify(sum));
+if (process.env.PT_SAVE) { (await import('node:fs')).writeFileSync(process.env.PT_SAVE, await page.evaluate(() => SW.serializeGame(UI.G))); console.log('saved the game to', process.env.PT_SAVE); }
 console.log('taps', JSON.stringify(taps), 'total', Object.values(taps).reduce((a, b) => a + b, 0));
 console.log('red toasts seen:', JSON.stringify([...badToasts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)));
 console.log('blocked taps:', blocked.length, JSON.stringify(blocked.slice(0, 6)));

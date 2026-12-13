@@ -11,7 +11,7 @@ function h(tag, attrs, ...kids) {
   }
   for (const c of kids.flat()) {
     if (c == null || c === false) continue;
-    if (typeof c === 'string') { const tx = c.indexOf(' sols') > 0 ? c.replace(/(^|[^\d.])1 sols\b/g, (m, a) => a + '1 sol') : c; const r = tx.length > 1 && typeof richText === 'function' ? richText(tx) : null; el.appendChild(r || document.createTextNode(tx)); }
+    if (typeof c === 'string') { const tx = c.indexOf(' sols') > 0 || c.indexOf(' tiles') > 0 ? c.replace(/(^|[^\d.])1 (sol|tile)s\b/g, (m, a, w) => a + '1 ' + w) : c; const r = tx.length > 1 && typeof richText === 'function' ? richText(tx) : null; el.appendChild(r || document.createTextNode(tx)); }
     else el.appendChild(typeof c === 'number' ? document.createTextNode(String(c)) : c);
   }
   return el;
@@ -21,6 +21,9 @@ const fmtSigned = v => (v > 0.05 ? '+' : '') + fmt(v);
 const UI = {
   G: null, speed: 1, prevSpeed: 1, acc: 0, last: 0, lastDraw: 0, lastHud: 0, mode: null, input: null, logSeen: 0, techPip: false,
   start(G) {
+    // a loaded colony has no network totals until its first hour runs, so the power chip read 0: work them out on a copy
+    // (the colony itself is untouched, so loading stays deterministic)
+    if (!G._pnets && G.tick > 0) { try { const P0 = KC.deserialize(KC.serialize(G)); P0._fx = []; KC.step(P0); G._pnets = P0._pnets; if (!G._rp) G._rp = P0._rp; } catch (e) { /* the chip fills in after the first hour */ } }
     this.G = G; R.setGame(G); this.acc = 0; this.mode = null; R.sel = null; R.ghost = null; R.overlay = 'none';
     this.logSeen = G.log.length;
     $('#hud').hidden = false; Screens.closeAll(); Sheet.close();

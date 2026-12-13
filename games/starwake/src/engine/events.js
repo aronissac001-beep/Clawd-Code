@@ -11,7 +11,7 @@ function addDeposit(G, pid, r, n) { const p = G.planets[pid]; if (!p || PLANET_T
 
 var EVENTS = {
   // ---------------- anomalies ----------------
-  derelict: { title: 'The Silent Derelict', art: 'ship', anomaly: 1,
+  derelict: { title: 'The Silent Derelict', art: 'derelict', anomaly: 1,
     text: (G, e, c) => `Drifting in the outer dark of ${sysName(G, c)} hangs a vessel of unknown make, kilometers long and utterly silent. Its hull bears no markings we recognize. The airlocks look like they were built for something much larger than us.`,
     opts: (G, e, c) => [
       { t: 'Board it and search the archives', ai: 2, fx: () => { if (rnd(G) < 0.65) return { next: 'derelict_archive', delay: 30 }; return { next: 'derelict_trap', delay: 20 }; } },
@@ -89,7 +89,7 @@ var EVENTS = {
       { t: `Quarantine and fund a cure (-${RW(G, 150)} energy)`, ai: 2, fx: () => { e.res.energy = Math.max(0, e.res.energy - RW(G, 150)); } },
       { t: 'Let it burn out (-10 capital stability for 4 years)', ai: 1, fx: () => { e.flags.plague = G.day + 1440; dirty(e); } },
     ] },
-  hollow_rock: { title: 'Hollow Asteroid', art: 'ship', anomaly: 1,
+  hollow_rock: { title: 'Hollow Asteroid', art: 'rock', anomaly: 1,
     text: (G, e, c) => `One of the rocks in ${sysName(G, c)} is hollow. Inside is a hidden dock, recently used, packed with stolen cargo.`,
     opts: (G, e, c) => [
       { t: `Seize the cargo (+${RW(G, 150)} energy, +${RW(G, 100)} minerals)`, ai: 2, fx: () => { giveAll(G, e, { energy: RW(G, 150), minerals: RW(G, 100) }); if (rnd(G) < 0.5) return { next: 'raiders_return', delay: 120 }; } },

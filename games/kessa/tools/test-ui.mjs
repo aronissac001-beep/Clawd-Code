@@ -405,8 +405,22 @@ await page.evaluate(() => Sheet.close && Sheet.close()); await shot('28-reshaped
     if (r.tabs || r.wide || r.small.length || r.doc > 375) bad.push(js + ' ' + JSON.stringify(r));
   }
   check(bad.length === 0, 'at 375 px every tab row fits, nothing overflows and targets are 44 px' + (bad.length ? ': ' + bad.join(' | ') : ''));
+  // 2.3: the clock fits a three-digit sol with the Independence flag at 375 px
+  { const ck = await p2.evaluate(() => { const G = UI.G, t0 = G.tick, o0 = G.over, e0 = G._env; G.tick = 150 * 24 + 1; G._env = KC.envNow(G); G.over = { win: true, continued: true }; HUD.update(); const b = $('#clockSol'), s = $('#clockHour'), r = { sol: b.textContent, fit: b.scrollWidth <= b.clientWidth + 0.5, hour: s.textContent, hfit: s.getBoundingClientRect().right <= $('#clock').getBoundingClientRect().right + 0.5 }; G.tick = t0; G._env = e0; G.over = o0; HUD.update(); return r; });
+    check(ck.fit && ck.hfit && /^Sol 15\d$/.test(ck.sol), 'at 375 px "' + ck.sol + '" with the Independence flag and "' + ck.hour + '" fit the clock'); }
   if (shots) await p2.screenshot({ path: path.join(shots, '27-375-research.png') });
   await p2.close();
+}
+// 2.3: a loaded colony shows its power balance at once, and starving colonists get a one-tap food order from the advisor
+{
+  const r = await G(() => { UI.setSpeed(0); const s = KC.serialize(UI.G); UI.start(KC.deserialize(s)); UI.setSpeed(0); HUD.update(); const T = HUD.totals(); return { nets: !!UI.G._pnets, prod: T.power.prod, chip: $('[data-res=power] .v').textContent }; });
+  check(r.nets && r.prod > 0, 'right after loading a save the power chip has the real balance (' + r.chip + ', production ' + Math.round(r.prod) + '/h)');
+  await G(() => { const G = UI.G; G.res.food = 0; G.event = null; UI.order = { cargo: {}, ark: new Set() }; Sheet.close(); });
+  await page.tap('#btnAdvice'); await page.waitForTimeout(250);
+  const has = await page.isVisible('#sheet [data-advfood]');
+  if (has) { await page.tap('#sheet [data-advfood]'); await page.waitForTimeout(250); }
+  check(has && await G(() => UI.order.cargo.food >= 2 && Sheet.cur && Sheet.cur.tab === 'rockets' && Sheet.cur.tabK === 'cargo'), 'the advisor\'s Order food fills the cargo with food crates and opens Rockets → Cargo');
+  await G(() => { UI.order = { cargo: {}, ark: new Set() }; Sheet.close(); });
 }
 check(errors.length === 0, 'no page errors or network requests' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
 console.log(`\n${oks} passed, ${fails} failed`);

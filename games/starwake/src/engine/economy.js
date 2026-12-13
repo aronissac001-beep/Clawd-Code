@@ -269,6 +269,9 @@ function scaleCost(G, e, cost, kind) {
   return out;
 }
 function canAfford(e, cost) { for (const r in cost) if ((e.res[r] || 0) < cost[r]) return false; return true; }
+// names the first missing resource and how much more is needed: "Need 45 more minerals"
+function lackText(e, cost) { for (const r in cost) { const miss = cost[r] - (e.res[r] || 0); if (miss > 0) return `Need ${Math.ceil(miss)} more ${RES_INFO[r].name.toLowerCase()}`; } return 'Not enough resources'; }
+SW.lackText = lackText;
 function pay(e, cost, f) { for (const r in cost) e.res[r] -= cost[r] * (f || 1); dirty(e); }
 SW.canAfford = canAfford; SW.scaleCost = scaleCost;
 function buildDays(G, e, d) { return Math.max(10, Math.round(d / (1 + mv(empMods(G, e), 'buildSpeed%') / 100))); }
@@ -286,15 +289,15 @@ function canQueue(G, e, p, kind, key) {
     const caps = distCaps(p), have = (c.dist[key] || 0) + c.queue.filter(q => q.k === 'd' && q.key === key).length;
     if (distTotal(c) >= p.size) return 'No district space left';
     if (have >= caps[key]) return 'No room for more ' + DISTRICTS[key].name.toLowerCase() + ' districts';
-    if (!canAfford(e, scaleCost(G, e, DISTRICTS[key].cost))) return 'Not enough resources';
+    if (!canAfford(e, scaleCost(G, e, DISTRICTS[key].cost))) return lackText(e, scaleCost(G, e, DISTRICTS[key].cost));
   } else if (kind === 'b') {
     if (!bldAvailable(G, e, p, key)) return 'Not available';
     if (bldUsed(c) >= bldSlots(p)) return 'No free building slot (grows with pops)';
-    if (!canAfford(e, scaleCost(G, e, BUILDINGS[key].cost))) return 'Not enough resources';
+    if (!canAfford(e, scaleCost(G, e, BUILDINGS[key].cost))) return lackText(e, scaleCost(G, e, BUILDINGS[key].cost));
   } else if (kind === 'a') {
     const A = ARMIES[key]; if (!A || (A.tech && !e.techs[A.tech])) return 'Not available';
     if (c.pops < 3) return 'Needs 3 pops';
-    if (!canAfford(e, A.cost)) return 'Not enough resources';
+    if (!canAfford(e, A.cost)) return lackText(e, A.cost);
   }
   return null;
 }

@@ -265,7 +265,7 @@ function canStation(G, e, pid) {
   if (!p.dep || p.station) return 'No deposit to exploit';
   if (PLANET_TYPES[p.type].hab) return 'Habitable worlds are colonized, not mined';
   if (G.fleets.some(g => g.owner === e.id && g.order && g.order.t === 'station' && g.order.planet === pid)) return 'Already ordered';
-  if (!canAfford(e, STATION_COST)) return 'Not enough minerals';
+  if (!canAfford(e, STATION_COST)) return lackText(e, STATION_COST);
   return null;
 }
 SW.canStation = canStation;
@@ -418,7 +418,7 @@ function canSbUpgrade(G, e, sid) {
   if (sb.dis) return 'Starbase is disabled';
   const t = sbLevelTech(sb.lvl + 1); if (!e.techs[t]) return 'Requires ' + TECHS[t].name;
   if (sb.lvl === 0 && sbUsed(G, e) >= sbCap(G, e)) return 'Starbase capacity reached (' + sbCap(G, e) + ')';
-  if (!canAfford(e, scaleCost(G, e, SB_LEVELS[sb.lvl + 1].cost))) return 'Not enough alloys';
+  if (!canAfford(e, scaleCost(G, e, SB_LEVELS[sb.lvl + 1].cost))) return lackText(e, scaleCost(G, e, SB_LEVELS[sb.lvl + 1].cost));
   return null;
 }
 function canSbModule(G, e, sid, key) {
@@ -426,7 +426,7 @@ function canSbModule(G, e, sid, key) {
   if (!SB_MODULES[key]) return 'Unknown';
   if (sb.dis) return 'Starbase is disabled';
   if (sb.mods.length + sb.queue.filter(q => q.k === 'mod').length >= SB_LEVELS[sb.lvl].slots) return 'No free module slot';
-  if (!canAfford(e, scaleCost(G, e, SB_MODULES[key].cost))) return 'Not enough alloys';
+  if (!canAfford(e, scaleCost(G, e, SB_MODULES[key].cost))) return lackText(e, scaleCost(G, e, SB_MODULES[key].cost));
   return null;
 }
 function sbQueue(G, e, sid, k, key, then) {
@@ -451,7 +451,7 @@ function canBuildShip(G, e, sid, designId) {
   if (!hullAvailable(e, d.hull)) return 'Hull not available';
   if (sb.queue.filter(q => q.k === 'ship').length >= 10) return 'Queue is full';
   const st = designStats(G, e, d);
-  if (!canAfford(e, st.cost)) return 'Not enough ' + (st.civ ? 'minerals' : 'alloys');
+  if (!canAfford(e, st.cost)) return lackText(e, st.cost);
   if (d.hull === 'colony' && !colonies(G, e).length) return 'Needs a colony';
   return null;
 }
@@ -463,6 +463,11 @@ SW.shipyards = shipyards;
 function sbBuildDay(G) {
   for (const s of G.systems) {
     const sb = s.sb; if (!sb) continue;
+    // a disabled starbase whose orbit is clear of enemies is patched up and comes back online at half hull
+    if (sb.dis && G.day % 5 === 0 && (!G._fight || !G._fight[s.id]) && orbitClear(G, sb.owner, s.id)) {
+      const st = sbStats(G, s); sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.02);
+      if (sb.hp >= st.hull * 0.5) { sb.dis = 0; const e = G.empires[sb.owner]; if (e && !e.ai) log(G, e.id, `The starbase at ${s.name} is back online.`, s.id, 'good'); }
+    }
     if (!sb.queue.length) {
       if (!sb.dis && G.day % 5 === 0) { const st = sbStats(G, s); if (sb.hp < st.hull || sb.sh < st.shield) if (!G._fight || !G._fight[s.id]) { sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.05); sb.sh = Math.min(st.shield, sb.sh + st.shield * 0.15); } }
       continue;

@@ -368,6 +368,41 @@ Visual quality and small UI fixes only; no rules or balance changed.
   - Map status badges use the drawn icon set instead of emoji.
   - The top bar, tabs, sheets, cards and build banners take the new palette (a warm hairline, a glow under the active tab, card highlights, rust banners).
 
+## Version 2.3: polish round
+
+Art, playability and small fixes; no rules or balance changed (the engine only words a few advisor lines better).
+
+- **Closing the 2.2 gaps:**
+  - **The most common buildings remodelled one by one** on the 2.2 primitives and palette, with new detail primitives in `art.js` (railings and ring railings, caged ladders, louvres, rooftop air handlers, banded exhaust stacks, inclined conveyors on trusses, hazard striping, and `litGlass`, a pane that reflects the sky by day and is recorded as a lit window at night):
+    - **Drone Hub:** a hangar deck with three striped landing pads on its roof, a two-storey control cab with lit windows, a railed roof, a mast with the turning dish and a charging rack.
+    - **Water Tank:** a ribbed, banded tank on a concrete ring, a level gauge that fills with the stored water, a caged ladder, a ring railing, a roof hatch and vent, and a manifold at the foot.
+    - **Air Tank:** a pressure sphere on four legs over a small plinth, with a girth ring, a teal band, a valve crown and a cyan status lamp at night.
+    - **Ore Extractor:** a painted steel headframe with bracing and a sheave deck, a winding house with lit windows and a roof unit, and a conveyor on a truss up to an ore bin.
+    - **Rare Ore Extractor, Ice Drill and Auto-Extractor:** a lit operator cab and conveyor; a derrick over the bore, a frost-capped melt tank and a pump house with lit windows; louvres and a hazard-striped skirt.
+    - **Machine Works:** a real sawtooth roof (lit slopes and clerestory glass that glows softly at night), a loading bay with a roll-up door and striping, a banded stack, and a door that glows while it works.
+    - **Refinery, Sinterer, Polymer Plant, Foundry, Air Synthesizer:** ring catwalks and ladders on the columns, a lit control room and louvres; a feed hopper, stack and control booth on the kiln; railings and a caged ladder on the distillation column; roof air handlers; a ladder and railing on the tall stack.
+  - **Every inline colour in `art.js`, `art2.js` and `art3.js` now lives in `palette.js`:** 286 one-off hex values were snapped to the nearest material within a small distance or gathered into `PAL.tone` (107 named tones by family, dark to light). New materials (`PAL.mat`: pads, hazard yellow, painted frames, pipes, tanks, ice, kiln, rare ore, crates, the utility yellow) and small lamps (`PAL.lamp`).
+  - **Trains redesigned:** a dark bogie skirt on the beam, a bone body with a continuous glazed band (lit at night), a teal livery stripe with an orange pinstripe, a door on each flank, a rounded roof cap with equipment pods, a raked glass nose with an orange chin and twin headlamps on the lead car, and red tail lamps on the last car.
+  - **The Drone Crawler redesigned:** tracks with road wheels and tread, a two-tier utility hull, a hazard-striped bumper, a drone deck with a cyan landing ring and split bay doors, a glazed cab with a light bar, and a mast with a small dish and the beacon.
+  - **Morning has its own grade:** cool lilac above and pale peach at the ground, with a frost mist over the low ground while the sun is low before noon; dusk keeps its hot rust and rose (`PAL.grade.morning`, `sceneGrade(..., am)`, `PAL.sky.morning`).
+  - **The map edge at far zoom:** the terrain bitmap was filled down to its bottom below the front edges, which streaked into a tall banded curtain; the edge is now a clean slab wall in six strata with a lit lip, and the two back edges are smoothed (no pixel staircase up close).
+  - **The power chip after loading a save** read 0 (and research 0/h) until the first hour ran: the network totals are now worked out on a copy of the colony at load, so the HUD is right at once and the colony itself is untouched.
+  - **Lit windows on more buildings:** the hub, extractors, ice drill, refinery, sinterer, Drone Assembler, Fuel Generator, Frost Condenser, Revival Vault and Seed Ark, the train's glazed band and the crawler's cab.
+- **Played like a player** (a scripted tapper that follows the guide and the advisor's shortcuts for 30 sols, and a walk through every screen of a 150-sol colony). Quick wins:
+  1. The guide scrolls a highlighted card or button into view when it sits below the fold of a sheet (the Air Tank card, "+ Add module" and the Hydroponics card were off screen).
+  2. "Bring people" waits for beds: while the Living Quarters are still being built it says so instead of pointing at Launch and a warning.
+  3. The guide walks through Cargo and food for the first ark (at least two crates), so the first settlers do not starve while the farms start.
+  4. The ark warning offers **Add food**: one tap packs enough crates for the newcomers within the rocket's capacity.
+  5. **Pick best** picks no more people than there are free beds (it picked 10 for 8 beds, so the guided first ark always tripped the warning).
+  6. Starving colonists get an **Order food** shortcut in the advisor: crates for about five sols go into the cargo and Rockets → Cargo opens. Before, "Open rockets" could open the Sponsor tab, and Launch then said "The rocket is empty".
+  7. The clock: "Sol 151 · Independent" truncated to "Sol 15…"; Independence (or a recall) is now a small flag beside the sol, and "01:00 night" fits at 390 px and 375 px.
+  8. Hazard chips said "Meteor shower in 0h" and "Dust storm · 0h"; they now say "now" and "ending", and the advisor says "Dust storm arriving now".
+  9. The power advice no longer says "you use 15086 a sol but make only 15726": when the margin is tight but positive it says "Power is tight ... under 5% to spare".
+  10. Plurals: "1 tiles", "1 colonists have no bed", "1 colonists are starving", "1 more Battery Banks".
+  11. The Free Kessa goals, the milestone list and finished research use the drawn check instead of text glyphs.
+  12. The power and research chips are right straight after loading (see above).
+- **Performance:** the sky's full-screen gradient is skipped whenever the ground covers the whole view (every zoom people play at), which pays for the richer buildings.
+
 ## Latest test results
 
 - **2.2** (art, palette and UI pass; the engine is unchanged):

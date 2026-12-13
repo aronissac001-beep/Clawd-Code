@@ -40,7 +40,13 @@ function ico(name, label) {
   return i;
 }
 const EMOJI_ICON = { '💰': 'gold', '🔬': 'science', '🌾': 'food', '⚙': 'prod', '🎭': 'culture', '🙏': 'faith', '👥': 'citizens', '🙂': 'happy', '😟': 'unhappy', '😡': 'angry', '✨': 'golden', '🗺': 'map', '👁': 'lens', '🤝': 'diplomacy', '🏆': 'victory', '📜': 'quest', '⚔': 'swords', '🚀': 'rocket', '🏅': 'medal', '🕊': 'diplomacy', '❤': 'heart' };
-const EMOJI_RE = /(💰|🔬|🌾|⚙|🎭|🙏|👥|🙂|😟|😡|✨|🗺|👁|🤝|🏆|📜|⚔|🚀|🏅|🕊|❤)️?/u;
+let EMOJI_RE = /(💰|🔬|🌾|⚙|🎭|🙏|👥|🙂|😟|😡|✨|🗺|👁|🤝|🏆|📜|⚔|🚀|🏅|🕊|❤)️?/u;
+// More emoji -> icon pairs (glyphs.js adds buildings, relics, wonders and markers); longest first so nothing is cut short.
+function registerEmojiIcons(map) {
+  Object.assign(EMOJI_ICON, map);
+  const keys = Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  EMOJI_RE = new RegExp('(' + keys.join('|') + ')\uFE0F?', 'u');
+}
 const WHOLE_ICON = { '☰': 'menu', '‹': 'back', '✕': 'close' };
 // Resource emoji become the same painted objects as the map medallions.
 const RES_EMOJI = { '🐄': 'cattle', '🦌': 'deer', '🐟': 'fish', '🪨': 'stone', '🐎': 'horses', '⚒': 'iron', '🧂': 'saltpeter', '🧵': 'silk', '🌶': 'spices', '💎': 'gems', '🍇': 'wine', '🦊': 'furs', '🐚': 'pearls' };

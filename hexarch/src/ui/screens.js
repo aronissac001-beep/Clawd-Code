@@ -3,12 +3,15 @@ function backToMap() { closeScreens(); refreshAll(); }
 function itemGlyph(it) {
   if (it.k === 'u') return UNITS[it.key].glyph;
   const B0 = BUILDINGS[BLDI[it.key]]; if (B0 && B0.glyph) return B0.glyph;
-  return { walls: '🧱', castle: '🏰', bastion: '🛡️', barracks: '⛺', armory: '🗡️', shrine: '🛐', grand_temple: '🕍', monument: '🗿', granary: '🌾', library: '📚', market: '🏪', temple: '⛩️', amphitheater: '🎭', arena: '🏟️', harbor: '⚓', courthouse: '⚖️',
-    aqueduct: '🚰', workshop: '🔧', university: '🎓', lighthouse: '🗼', bank: '🏦', printing: '📰', observatory: '🔭', opera: '🎼', museum: '🖼️',
-    factory: '🏭', laboratory: '⚗️', hospital: '🏥', stock_exchange: '📈', power_plant: '🔌', research_lab: '🧬', broadcast_tower: '📡', stadium: '🏟️', supermarket: '🛒' }[it.key] || '🏛';
+  // each building's emoji is unique and becomes its drawn icon (glyphs.js) wherever it is shown
+  return { walls: '🧱', castle: '🏰', bastion: '🔰', barracks: '🥾', armory: '🪓', shrine: '🛐', grand_temple: '🕍', monument: '🗿', granary: '🫙', library: '📚', market: '🏪', temple: '⛩️', amphitheater: '🎟️', arena: '🏟️', harbor: '⚓', courthouse: '⚖️',
+    aqueduct: '🚰', workshop: '🪚', university: '🎓', lighthouse: '🗼', bank: '🏦', printing: '📰', observatory: '🔭', opera: '🎼', museum: '🖼️',
+    factory: '🏭', laboratory: '⚗️', hospital: '🏥', stock_exchange: '📈', power_plant: '🔌', research_lab: '🧬', broadcast_tower: '📡', stadium: '⚽', supermarket: '🛒', palace: '👑' }[it.key] || '🏛';
 }
+// The item's picture for lists: a unit's figure, a wonder's landmark, or a building's drawn icon.
+function itemIcon(it, px) { return it.k === 'u' ? unitPortrait(it.key, null, px) : wonderPortrait(it.key, px) || itemGlyph(it); }
 function itemDesc(it) {
-  if (it.k === 'b') { const B = BUILDINGS[BLDI[it.key]]; return B.desc + (B.upkeep ? ` Upkeep ${B.upkeep}💰.` : ''); }
+  if (it.k === 'b') { const B = BUILDINGS[BLDI[it.key]]; return B.desc + (B.upkeep ? ` Upkeep ${B.upkeep} 💰` : ''); }
   const U = UNITS[it.key];
   if (U.military && U.cls !== 'recon') {
     const kind = { melee: 'Melee', ranged: 'Ranged', mounted: 'Mounted', siege: 'Siege, +100% vs cities', naval_melee: 'Naval melee', naval_ranged: 'Naval ranged' }[U.cls];
@@ -37,9 +40,9 @@ function showCity(c) {
     const turnsFor = it => { const n = Math.max(1, Math.ceil(Math.max(0, HX.itemCost(G, it, c.owner) - c.prod) / Math.max(0.01, rate(it)))); return rate(it) > 0 ? `${n} turn${n > 1 ? 's' : ''}` : '–'; };
     const pick = (it, queue) => { HX.setBuild(G, c, it, queue); render(); };
     const itemRow = it => h('div', { class: 'rowbtns' },
-      h('button', { class: 'item' + (HX.isWonder(it.key) || HX.isProject(it.key) ? ' great' : ''), onclick: () => pick(it, false) }, h('div', { class: 'ic' }, it.k === 'u' ? unitPortrait(it.key) : wonderPortrait(it.key) || itemGlyph(it)),
+      h('button', { class: 'item' + (HX.isWonder(it.key) || HX.isProject(it.key) ? ' great' : ''), onclick: () => pick(it, false) }, h('div', { class: 'ic' }, itemIcon(it)),
         h('div', { class: 'tx' }, h('div', { class: 'a' }, HX.itemName(it), advised(it) ? h('span', { class: 'advice' }, '⭐ Advisor') : null), h('div', { class: 'b' }, itemDesc(it))),
-        h('div', { class: 'tn' }, turnsFor(it), h('div', { style: 'color:#7b8796;font-size:11px' }, `${HX.itemCost(G, it, c.owner)}⚙️`))),
+        h('div', { class: 'tn' }, turnsFor(it), h('div', { style: 'color:#929eac;font-size:11px' }, `${HX.itemCost(G, it, c.owner)}⚙️`))),
       c.build ? h('button', { class: 'q', 'aria-label': 'Add to queue', onclick: () => pick(it, true) }, '+') : null);
     const buy = HX.canBuy(G, c);
     const cur = c.build;
@@ -47,21 +50,22 @@ function showCity(c) {
     const routes = G.routes.filter(x => x.from === c.id || x.to === c.id);
     const el = screen(
       h('h2', null, backBtn(backToMap), h('span', { onclick: () => renameDlg(c, render), style: 'cursor:pointer' }, (c.capital ? '★ ' : '') + c.name + ' ✎'), h('span', { class: 'badge', style: 'font-size:13px' }, `Size ${c.pop}`)),
-      h('div', { class: 'grid2' },
+      // a compact yield strip, so what the city is producing shows without scrolling
+      h('div', { class: 'ygrid' },
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Food'), h('div', { class: 'v' }, h('span', { class: r.foodNet >= 0 ? 'pos' : 'neg' }, `🌾 ${fmtSigned(r.foodNet)}`)),
           h('div', { class: 'prog food' }, h('i', { style: `width:${Math.min(100, Math.max(0, c.food / need * 100))}%` })),
-          h('div', { class: 's' }, grow ? `Grows in ${grow} turn${grow > 1 ? 's' : ''} (${fmtN(c.food)}/${need})` : r.foodNet < 0 ? 'Starving' : 'Not growing'), r.growthNote ? h('div', { class: 's neg' }, r.growthNote) : null),
-        h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Production'), h('div', { class: 'v' }, `⚙️ ${fmtN(r.prod)}`), h('div', { class: 's' }, r.prodBld !== r.prod ? `${fmtN(r.prodBld)} toward buildings` : 'per turn')),
-        h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Gold'), h('div', { class: 'v' }, `💰 ${fmtSigned(r.gold - r.upkeep)}`), h('div', { class: 's' }, `${fmtN(r.gold)} earned, ${r.upkeep} upkeep` + (r.connG ? `, ${r.connG} from road link` : ''))),
+          h('div', { class: 's' }, grow ? `Grows in ${grow} turn${grow > 1 ? 's' : ''}` : r.foodNet < 0 ? 'Starving' : 'Not growing'), r.growthNote ? h('div', { class: 's neg' }, r.growthNote) : null),
+        h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Prod.'), h('div', { class: 'v' }, `⚙️ ${fmtN(r.prod)}`), h('div', { class: 's' }, r.prodBld !== r.prod ? `${fmtN(r.prodBld)} for buildings` : 'per turn')),
+        h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Gold'), h('div', { class: 'v' }, `💰 ${fmtSigned(r.gold - r.upkeep)}`), h('div', { class: 's' }, `${fmtN(r.gold)} in, ${r.upkeep} upkeep` + (r.connG ? `, ${r.connG} road link` : ''))),
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Science'), h('div', { class: 'v' }, `🔬 ${fmtN(r.sci)}`), h('div', { class: 's' }, 'per turn')),
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Culture'), h('div', { class: 'v' }, `🎭 ${fmtN(r.cul)}`),
-          h('div', { class: 's' }, bturns > 0 ? `New tile in ${bturns} turn${bturns > 1 ? 's' : ''}` : 'Borders are not growing')),
-        h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Citizens'), h('div', { class: 'v' }, `👥 ${c.pop}`), h('div', { class: 's' }, `${c.worked.length} working ${c.worked.length === 1 ? 'tile' : 'tiles'}` + (r.spec ? `, ${r.spec} scholar${r.spec > 1 ? 's' : ''}` : ''))),
-        h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Faith'), h('div', { class: 'v' }, `🙏 ${fmtN(r.faith)}`), h('div', { class: 's' }, `${fmtN(G.players[c.owner].faith)} stored empire-wide`)),
+          h('div', { class: 's' }, bturns > 0 ? `New tile in ${bturns} turn${bturns > 1 ? 's' : ''}` : 'Borders not growing')),
+        h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Faith'), h('div', { class: 'v' }, `🙏 ${fmtN(r.faith)}`), h('div', { class: 's' }, `${fmtN(G.players[c.owner].faith)} stored`)),
+        h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Citizens'), h('div', { class: 'v' }, `👥 ${c.pop}`), h('div', { class: 's' }, `${c.worked.length} on tiles` + (r.spec ? `, ${r.spec} scholar${r.spec > 1 ? 's' : ''}` : ''))),
         religionKv(G, c)),
       h('h3', null, 'Producing'),
       h('div', { class: 'card' },
-        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemGlyph(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurns(c, r)} turns`))),
+        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemIcon(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurns(c, r)} turns`))),
           h('div', { class: 'prog' }, h('i', { style: `width:${pct}%` })),
           h('div', { class: 'row' }, h('button', { class: 'grow', disabled: !buy.ok || UI.busy, onclick: () => { HX.buyItem(G, c); flushLog(); render(); } }, buy.cost !== undefined ? `Buy now for ${buy.cost}💰` : 'Buy'),
             h('button', { onclick: () => { c.build = c.queue.shift() || null; render(); } }, 'Remove'))]
@@ -99,7 +103,7 @@ function techUnlocks(t) {
   const out = [];
   for (const B of BUILDINGS) if (B.tech === t.key && !B.hidden) out.push([itemGlyph({ k: 'b', key: B.key }) + ' ' + B.name, false, B.wonder || B.project]);
   for (let i = 1; i < IMPROV.length; i++) if (IMPROV[i].tech === t.key) out.push(['🛠️ ' + IMPROV[i].name, false]);
-  for (const k of BUILDABLE_UNITS) if (UNITS[k].tech === t.key) out.push([UNITS[k].glyph + ' ' + UNITS[k].name, false]);
+  for (const k of BUILDABLE_UNITS) if (UNITS[k].tech === t.key) out.push([[unitPortrait(k, null, 22), ' ' + UNITS[k].name], false]);
   for (const R0 of RES) if (R0.reveal === t.key) out.push([R0.glyph + ' Reveals ' + R0.name, false]);
   if (t.key === 'railroad') out.push(['🛤️ Railroad', false]);
   const fx = t.fx || {};
@@ -165,8 +169,8 @@ function showEmpire() {
     h('table', { class: 'tbl' },
       row('Treasury', `💰 ${fmtN(P.gold)}`),
       row('Earned by cities', fmtSigned(rep.gold), 'pos'),
-      row('Building upkeep', fmtSigned(-rep.upkeep), 'neg'),
-      row(`Unit upkeep (${nUnits} units, ${Math.max(0, free)} free)`, fmtSigned(-rep.unitUpkeep), rep.unitUpkeep ? 'neg' : ''),
+      row('Building upkeep', rep.upkeep ? '−' + rep.upkeep : '0', rep.upkeep ? 'neg' : ''),
+      row(`Unit upkeep (${nUnits} units, ${Math.max(0, free)} free)`, rep.unitUpkeep ? '−' + rep.unitUpkeep : '0', rep.unitUpkeep ? 'neg' : ''),
       row('Net per turn', fmtSigned(rep.goldNet), rep.goldNet >= 0 ? 'pos' : 'neg')),
     h('h3', null, 'Happiness'),
     h('table', { class: 'tbl' },
@@ -175,7 +179,7 @@ function showEmpire() {
       row('Buildings', '+' + hp.bld),
       row(`Cities (${hp.cities})`, '−' + hp.cities * ECON.perCityUnhappy),
       row(`Population (${hp.pop})`, '−' + Math.floor(hp.pop * ECON.perPopUnhappy)),
-      row('Net', String(hp.net), hp.net >= 0 ? 'pos' : 'neg')),
+      row('Net', fmtSigned(hp.net), hp.net >= 0 ? 'pos' : 'neg')),
     h('p', null, effect + ' Each improved luxury type adds ' + ECON.luxHappy + '.'),
     P.golden > G.turn ? h('div', { class: 'card gold' }, h('b', null, '✨ Golden Age'), h('div', { class: 's' }, `+20% production and gold in every city until turn ${P.golden}.`))
       : h('div', { class: 'kv' }, h('div', { class: 'k' }, '✨ Toward a Golden Age'), h('div', { class: 'prog' }, h('i', { style: `width:${Math.min(100, (P.goldenPts || 0) / HX.goldenNeed(G, P) * 100)}%` })),
@@ -185,7 +189,7 @@ function showEmpire() {
       row('Science per turn', `🔬 ${fmtN(rep.sci)}`),
       row('Culture per turn', `🎭 ${fmtN(rep.cul)}`),
       row('Trade routes', `🐪 ${used}/${cap}`),
-      row('Policies', `🎭 ${P.policies.length} adopted, ${P.treesDone.length} trees done`),
+      row('Policies', `${P.policies.length} adopted, ${P.treesDone.length} trees done`),
       row('Faith per turn', `🙏 ${fmtN(rep.faith)} (${fmtN(P.faith)} stored)`),
       row('Strategic resources', `🐎${strat.horses} ⚒️${strat.iron} 🧂${strat.saltpeter}`)),
     relicSection(G, UI.pid),
@@ -225,14 +229,14 @@ function showPolicies(back) {
       return h('div', { class: 'card tree' },
         h('div', { class: 'hdr' }, h('span', { class: 'g' }, tr.glyph), h('div', null, h('div', { class: 'n' }, tr.name), h('div', { class: 'note', style: 'margin:0' }, tr.desc)), h('span', { class: 'c' }, `${done}/5`)),
         era < tr.era ? h('div', { class: 'note' }, `Opens in the ${ERAS[tr.era]} era.`) : null,
-        tr.policies.map(p => {
+        (list => fin ? h('details', { class: 'pold' }, h('summary', null, 'Show the five policies'), list) : list)(tr.policies.map(p => {
           const st = HX.policyStatus(G, UI.pid, p.key), adopted = P.policies.includes(p.key);
           const cls = 'pol ' + (adopted ? 'done' : st.ok ? 'ready' : 'locked');
           return h('button', { class: cls, disabled: adopted, onclick: () => {
             if (st.ok) confirmDlg(`Adopt ${p.name}?`, `${p.text} Costs ${st.cost} culture.`, 'Adopt', () => { HX.adoptPolicy(G, UI.pid, p.key); flushLog(); render(); updateHUD(); });
             else toast(st.why);
           } }, h('div', { class: 'tx' }, h('div', { class: 'a' }, p.name), h('div', { class: 'b' }, p.text)), !adopted && st.ok ? h('span', { class: 'tn' }, 'Adopt') : null);
-        }),
+        })),
         h('div', { class: 'fin' + (fin ? ' got' : '') }, (fin ? '✓ Completed: ' : 'Complete all five: ') + tr.finisher.text),
         tr.later ? h('div', { class: 'note' }, tr.later) : null);
     };
@@ -242,7 +246,8 @@ function showPolicies(back) {
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Culture stored'), h('div', { class: 'v' }, `🎭 ${fmtN(P.culturePool)}`), h('div', { class: 's' }, `+${fmtN(cul)} per turn`)),
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Next policy'), h('div', { class: 'v' }, `${cost}`), h('div', { class: 's' }, turns === 0 ? 'Ready to adopt' : turns === Infinity ? 'No culture income' : `In ${turns} turn${turns > 1 ? 's' : ''}`))),
       h('p', null, `Each policy raises the cost of the next; more cities raise it too. Trees completed: ${P.treesDone.length}. A Culture victory needs four completed trees, then the Grand Exhibition.`),
-      POLICY_TREES.map(tree),
+      // finished trees fold up and move to the end, so what can still be adopted comes first
+      POLICY_TREES.filter(tr => !P.treesDone.includes(tr.key)).map(tree), POLICY_TREES.filter(tr => P.treesDone.includes(tr.key)).map(tree),
       h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Done')));
     showScreen(el); el.scrollTop = top;
   };
@@ -252,7 +257,8 @@ function showPolicies(back) {
 // ---------- world map ----------
 function showWorld() {
   const G = UI.G; if (!G) return;
-  const w = Math.min(window.innerWidth - 32, 520), hgt = Math.round(w * (G.map.H * 1.5) / (G.map.W * SQ3 + 0.5 * SQ3));
+  const w = Math.min(window.innerWidth - 78, 520), // modal padding 20 + dialog padding 18 on each side, plus borders
+    hgt = Math.round(w * (G.map.H * 1.5) / (G.map.W * SQ3 + 0.5 * SQ3));
   const cv = h('canvas', { 'aria-label': 'World map' });
   const wrap = h('div', { class: 'worldwrap' }, cv);
   const scale = renderer.drawWorld(cv, w, hgt);
@@ -285,20 +291,21 @@ function religionKv(G, c) {
   const segs = [];
   let n = 0;
   for (const k in cr.followers) { const rel = HX.relById(G, +k); if (!rel) continue; segs.push(h('i', { style: `width:${cr.followers[k] / c.pop * 100}%;background:${relColor(rel)}` })); n += cr.followers[k]; }
-  return h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Religion'), h('div', { class: 'v', style: 'font-size:15px' }, maj ? `${maj.glyph} ${maj.name}` : 'No majority'),
-    h('div', { class: 'relbar' }, segs), h('div', { class: 's' }, n ? Object.keys(cr.followers).map(k => { const rel = HX.relById(G, +k); return rel ? `${rel.glyph}${cr.followers[k]}` : ''; }).join(' ') + ` of ${c.pop}` : 'Nobody follows a religion yet'));
+  return h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Religion'), h('div', { class: 'v', style: 'font-size:13px;white-space:normal;overflow-wrap:anywhere;line-height:1.2' }, maj ? `${maj.glyph} ${maj.name}` : 'None'),
+    h('div', { class: 'relbar' }, segs), h('div', { class: 's' }, n ? Object.keys(cr.followers).map(k => { const rel = HX.relById(G, +k); return rel ? `${rel.glyph}${cr.followers[k]}` : ''; }).join(' ') + ` of ${c.pop}` : 'No followers yet'));
 }
 function faithBuySection(G, c, render) {
   const opts = HX.faithBuyOptions(G, c); if (!opts.length) return null;
   return [h('h3', null, `Buy with faith · 🙏 ${fmtN(G.players[c.owner].faith)}`),
     h('div', { class: 'col' }, opts.map(o => h('button', { class: 'item', disabled: !o.ok || UI.busy, onclick: () => { if (HX.buyWithFaith(G, c, o)) { flushLog(); render(); } } },
-      h('div', { class: 'ic' }, itemGlyph(o)), h('div', { class: 'tx' }, h('div', { class: 'a' }, HX.itemName(o)), h('div', { class: 'b' }, o.k === 'u' ? itemDesc(o) : BUILDINGS[BLDI[o.key]].desc), o.why ? h('div', { class: 'b', style: 'color:#f0b37a' }, o.why) : null),
+      h('div', { class: 'ic' }, itemIcon(o)), h('div', { class: 'tx' }, h('div', { class: 'a' }, HX.itemName(o)), h('div', { class: 'b' }, o.k === 'u' ? itemDesc(o) : BUILDINGS[BLDI[o.key]].desc), o.why ? h('div', { class: 'b', style: 'color:#f0b37a' }, o.why) : null),
       h('div', { class: 'tn' }, `${o.cost}🙏`))))];
 }
 function beliefList(keys, chosen, onPick, all) {
   return all.map(b => h('button', { class: 'belief' + (chosen === b.key ? ' on' : ''), disabled: !keys.includes(b.key), onclick: () => onPick(b.key) },
-    h('div', { class: 'a' }, b.name), h('div', { class: 'b' }, b.text)));
+    beliefIcon(b.key), h('div', null, h('div', { class: 'a' }, b.name), h('div', { class: 'b' }, b.text))));
 }
+function beliefIcon(key) { const n = BELIEF_ICON[key]; return n ? h('div', { class: 'bi' }, glyphEl(n)) : h('div', { class: 'bi' }); }
 function foundDlg(u) {
   const G = UI.G, names = HX.freeReligionNames(G);
   const st = { name: names[0], founder: null, follower: null };
@@ -351,12 +358,12 @@ function showReligion(back) {
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Faith stored'), h('div', { class: 'v' }, `🙏 ${fmtN(P.faith)}`), h('div', { class: 's' }, `+${fmtN(faith)} per turn`)),
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Next'), next)),
       h('h3', null, 'Pantheon'),
-      P.pantheon ? h('div', { class: 'card' }, h('b', null, BELIEF[P.pantheon].name), h('div', { class: 'note' }, BELIEF[P.pantheon].text))
+      P.pantheon ? h('div', { class: 'card belief-card' }, beliefIcon(P.pantheon), h('div', null, h('b', null, BELIEF[P.pantheon].name), h('div', { class: 'note' }, BELIEF[P.pantheon].text)))
         : [h('p', null, ps.ok ? 'Choose the pantheon your people worship. Each can belong to only one civilization.' : ps.why),
           PANTHEONS.map(pt => {
             const owner = G.players.find(Q => Q.pantheon === pt.key);
-            return h('button', { class: 'belief', disabled: !!owner || !ps.ok, onclick: () => confirmDlg(`Worship ${pt.name}?`, pt.text, 'Choose', () => { HX.pickPantheon(G, UI.pid, pt.key); flushLog(); render(); updateHUD(); }) },
-              h('div', { class: 'a' }, pt.name + (owner ? ` · ${owner.id === UI.pid ? 'yours' : P.met.includes(owner.id) ? CIVS[owner.civ].adj : 'taken'}` : '')), h('div', { class: 'b' }, pt.text));
+            return h('button', { class: 'belief named', disabled: !!owner || !ps.ok, onclick: () => confirmDlg(`Worship ${pt.name}?`, pt.text, 'Choose', () => { HX.pickPantheon(G, UI.pid, pt.key); flushLog(); render(); updateHUD(); }) },
+              beliefIcon(pt.key), h('div', null, h('div', { class: 'a' }, pt.name, owner ? h('span', { class: 'taken' }, ` · ${owner.id === UI.pid ? 'yours' : P.met.includes(owner.id) ? CIVS[owner.civ].adj : 'taken'}`) : null), h('div', { class: 'b' }, pt.text)));
           })],
       h('h3', null, `Religions of the world · ${G.religions.length} of ${HX.maxReligions(G)} founded`),
       stats.length ? stats.map(({ rel, cities, followers }) => {

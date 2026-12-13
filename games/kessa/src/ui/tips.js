@@ -9,6 +9,7 @@ function buildPath(cat, type) {
   if (sh) return '#sheet .sh-head button[aria-label=Close]';
   return '[data-tab=build]';
 }
+const tipBeds = G => [...(G._domes || new Map()).values()].reduce((a, I) => a + I.cap, 0);
 const tipHas = (G, t, n) => G.buildings.filter(b => b.t === t).length >= (n || 1);
 const TIPS = [
   { id: 'welcome', title: 'Welcome to Kessa', text: 'Your lander is down on a cold, thin-aired world. Drag to look around, pinch to zoom, tap anything to inspect it. Time runs at the top: pause or speed it up whenever you like. The advisor (the bulb at the top) always lists problems and what to build next.', done: () => false, manual: true },
@@ -28,8 +29,15 @@ const TIPS = [
     hl: G => { const d = tipDome(G); if (!d || !d.built) return null; const sh = !$('#sheet').hidden && Sheet.cur; if (sh && $('[data-mod]')) return '[data-mod=' + (tipHas(G, 'quarters') ? (tipHas(G, 'canteen') ? 'hydro' : 'canteen') : 'quarters') + ']'; if (sh && $('#sheet button.pri.grow')) return '#sheet button.pri.grow'; return null; },
     show: G => { const d = tipDome(G); if (!d) return; R.centerOn(d.x + d.s / 2, d.y + d.s / 2); R.sel = { k: 'b', id: d.id }; if (d.built) Panels.addModule(d); else { Panels.building(d); HUD.toast('The dome is still being built. Add modules when it is done.', 'warn'); } } },
   { id: 'research', title: 'Research', text: 'Open Research and pick a technology. Until you have labs and scientists it is slow, but it never stops.', done: G => !!G.research.cur || G.research.queue.length > 0, hl: () => $('#sheet').hidden ? '[data-tab=research]' : !Sheet.cur || Sheet.cur.tab !== 'research' ? '#sheet .sh-head button[aria-label=Close]' : '[data-tech]:not(.done)', show: () => Panels.research() },
-  { id: 'ark', title: 'Bring people', text: 'Once the dome has beds, power, water and oxygen, open Rockets → Ark, tap Pick best, add some food in Cargo, and Launch. If something is missing, the rocket panel says what.',
-    done: G => G.st.everColonists || G.rockets.some(r => r.ark.length), hl: () => $('#sheet').hidden ? '[data-tab=rockets]' : !Sheet.cur || Sheet.cur.tab !== 'rockets' ? '#sheet .sh-head button[aria-label=Close]' : $('#sheet button:not(.on)[data-k=ark]') ? '#sheet .tabs button[data-k=ark]' : UI.order && !UI.order.ark.size && $('[data-pick]') ? '[data-pick]' : '[data-launch]', show: () => Panels.rockets('ark') },
+  { id: 'ark', title: 'Bring people', text: G => (tipBeds(G) ? '' : 'The Living Quarters are still being built: wait for beds before you bring anyone (speed up time if you like). ') + 'Once the dome has beds, power, water and oxygen, open Rockets → Ark, tap Pick best, add two or more food crates in Cargo (farms take a while to start), and Launch. If something is missing, the rocket panel says what.',
+    done: G => G.st.everColonists || G.rockets.some(r => r.ark.length),
+    // 2.3: the pointer waits for beds, and walks through Cargo → food when the newcomers would go hungry, instead of pointing at
+    // Launch and a warning
+    hl: G => { if (!tipBeds(G)) return null; if ($('#sheet').hidden) return '[data-tab=rockets]'; if (!Sheet.cur || Sheet.cur.tab !== 'rockets') return '#sheet .sh-head button[aria-label=Close]';
+      const o = UI.order; if (!o || !o.ark.size) return $('#sheet button:not(.on)[data-k=ark]') ? '#sheet .tabs button[data-k=ark]' : $('[data-pick]') ? '[data-pick]' : null;
+      // the first ark takes at least two food crates (about five sols for the first settlers), whatever the forecast says
+      if (((o.cargo.food || 0) < 2 && !G.st.everColonists) || KC.arkCheck(G, o.ark.size, (o.cargo.food || 0) * 20).some(p => p.startsWith('Food'))) return Sheet.cur.tabK !== 'cargo' ? '#sheet .tabs button[data-k=cargo]' : '[data-add=food]';
+      return '[data-launch]'; }, show: () => Panels.rockets('ark') },
   { id: 'jobs', title: 'Work and homes', text: 'Colonists take jobs near their dome. Build a Machine Works and an Ore Extractor so you make your own parts and metals. In People you can see who is unemployed, homeless or unhappy, and fix it with one tap.', done: G => tipHas(G, 'works'), hl: () => buildPath('industry', 'works'), show: () => UI.beginBuild('works') },
   { id: 'goal', title: 'The long game', text: 'Open Goals to see what Independence needs. Expand with more domes, labs and industry, sell your surplus, and watch the hazard warnings. Good luck, Commander.', done: () => false, manual: true },
 ];
@@ -54,7 +62,11 @@ const Tips = {
   hl(sel) {
     const el = sel ? $(sel) : null;
     if (this._hl && this._hl !== el) this._hl.classList.remove('guide-hl');
-    if (el && el.offsetParent !== null) { el.classList.add('guide-hl'); this._hl = el; } else this._hl = null;
+    if (el && el.offsetParent !== null) {
+      // a highlighted card below the fold of a scrolling sheet is brought into view once, so the next step is never hidden
+      if (this._hl !== el && el.closest('#sheet')) { const r = el.getBoundingClientRect(), sb = $('#sheet').getBoundingClientRect(); if (r.bottom > Math.min(innerHeight, sb.bottom) - 8 || r.top < sb.top) try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(false); } }
+      el.classList.add('guide-hl'); this._hl = el;
+    } else this._hl = null;
   },
   // the next system intro due, once the first-colony guide is finished or switched off
   intro(G) {
