@@ -27,6 +27,7 @@ import { addonLines } from '../game/work/addons.js';
 import { keyBld } from '../game/work/jobs.js';
 import { all as allDefs } from '../game/core/content.js';
 import { farmUiOn, openAnimalSheet } from './animalsui.js';   // v0.8 W2-SHIP (glue): the animal sheet with its Role row
+import { wsh2BuildingSection, wsh2RoomSection } from './workshop2ui.js';   // v0.9 WSH (WORKSHOP2 only)
 
 // ---- the sheet engine ------------------------------------------------------------------------------------
 const SEEN_KEY = 'ec2.seen.';
@@ -327,6 +328,7 @@ export function roomTab(el, ctx, rid) {
   row(tx('sheet.light'), inf.stats.light + '%');
   if (rec) row(tx('sheet.roof'), rec.roofed ? tx('sheet.roofed') : rec.under ? tx('sheet.underTheMountain') : tx('sheet.partlyOpen'));
   el.append(facts, h('p.ec-note', { text: tx('sheet.wealthBeautySpaceAnd', { v1: role.text ? role.text + ' ' : '' }) }));
+  wsh2RoomSection(el, ctx, rid);   // v0.9 WSH: the room's furniture by quality
 }
 
 /** An animal: kind, tame or wild, its pen, health. */
@@ -405,6 +407,7 @@ function buildingInfo(el, ctx, b, d) {
       el.append(meter(dd.name, ((have * 100) / Math.max(1, need[k] | 0)), { value: `${have}/${need[k] | 0}`, tone: have >= (need[k] | 0) ? 'good' : 'warn' }));
     }
   }
+  wsh2BuildingSection(el, ctx, b, d);   // v0.9 WSH: furniture make and wear; a workshop's worker, odds, products, repairs
 }
 
 export const COLONY_TABS = TABS;

@@ -43,6 +43,7 @@ import { TICKS_PER_DAY, DAYS_PER_SEASON, dayOf } from '../core/time.js';
 // ---- v0.9 SEA (seasons you can see and feel) ----
 import { installSeasons2 } from '../world/seasons2.js';
 import { installGuests2 } from './guests.js';   // ---- v0.9 VIS (visitors with stories) ----
+import { installGoals2 } from './goals.js';   // ---- v0.9 GOL (hold-wide goals) ----
 
 /** Works lose fame once a season (no-op with no tavern record). */
 const worksSeasonSystem = (s) => { if (s.colony && s.colony.tav && s.tick % TICKS_PER_DAY === 0 && dayOf(s.tick) % DAYS_PER_SEASON === 0) worksSeason(s); };
@@ -93,6 +94,7 @@ export function installColony({ tiers = false, research = false, charters = fals
     installJustice();                                  // 'justice' at 137
     installTavern(); reg('colony', 'perform', performSystem, 139); reg('colony', 'works', worksSeasonSystem, 149); // 'tavern' at 138
     installGuests2();   // ---- v0.9 VIS: GUESTS2 hooks into visitors.js and perform.js (inert while the flag is off) ----
+    installGoals2();    // ---- v0.9 GOL: the hourly goal check and the gol2 command (inert while GOALS2 is off) ----
     installRenown(); reg('colony', 'renown', renownSystem, 145);
     installLegends(); onTap(legendTap); reg('colony', 'legends', legendSystem, 146);
     installDiscovery(); installWinch(); installAddons();

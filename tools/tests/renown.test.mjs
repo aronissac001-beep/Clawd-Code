@@ -99,7 +99,8 @@ test('Z2.4 oracle: no structure or recipe reads renown (data and code)', () => {
   // code: renown.js is imported only by steering readers (visitors, causes, letters, UI) and the colony index
   const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
   // festivals.js only adds renown (a source: P2 row 17's renown deed); it never reads it
-  const ALLOWED = /colony\/(index|visitors|renown|festivals)\.js$|threat\/(causes|storyteller|letters)\.js$|^js\/ui\//;
+  // goals.js (v0.9.4 GOL) only adds renown when a hold goal is reached; it never reads it
+  const ALLOWED = /colony\/(index|visitors|renown|festivals|goals)\.js$|threat\/(causes|storyteller|letters)\.js$|^js\/ui\//;
   for (const f of walk(join(ROOT, 'js')).filter((p) => p.endsWith('.js'))) {
     const rel = relative(ROOT, f).split('\\').join('/');
     const src = readFileSync(f, 'utf8');

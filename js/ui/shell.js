@@ -77,6 +77,7 @@ import { peekContent, contextItems } from './peek.js';
 import { openSubjectSheet, openColony, openMenu, createSheets, selectionPoint } from './sheet.js';
 import { mountGuide } from './guide.js';
 import { chipView, threatWatch, omenLetter, jumpToEdge, foeAt, draftAll, draftedIds, orderDrafted, firstOmen, imminentAdvice, endText } from './threatui.js';
+import { goalChip } from './goalsui.js';   // v0.9 GOL (hold-wide goals)
 import { alertTracker } from './alerts.js';
 import { cityLetters } from './characterui.js';
 import { mountLedger } from './ledger.js';
@@ -1107,6 +1108,9 @@ export function mountShell(root, api) {
   const ruinTag = h('button.ec-chip.ec-ruin-tag', { type: 'button', 'data-act': 'ruin-tag', hidden: true });
   top.querySelector('.ec-top-flex').append(ruinTag);
   onTap(ruinTag, () => toast.show(`${s.name}: ${fellLine(s.colony.fallenAt)}. ${RUIN_TEXT.readOnly}`));
+  // ---- v0.9 GOL (hold-wide goals): the first pinned goal's chip (GOALS2 only; hidden while the threat chip needs the room) ----
+  const golChip = goalChip(() => ctx, () => ruin.on || (!threat.hidden && !ui.landscape && innerWidth < 600), (text) => toast.show(text, 'good'));
+  top.querySelector('.ec-top-flex').append(golChip.el);
   /** Turn the shell into the read-only ruin viewer; fresh: the colony fell just now (stinger and the final screen). */
   function enterRuin(fresh) {
     const was = ruin.on;

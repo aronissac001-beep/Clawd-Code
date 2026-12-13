@@ -156,6 +156,14 @@ export const DATA_FILES = Object.freeze([
   { path: 'seasons2.js', owner: 'SEA' },   // the heat thought; SEA2 balance, the Leaf-Fall Fair row and the flood letter read by world/seasons2.js and colony/festivals.js
   // ---- v0.9 VIS (visitors with stories) ----
   { path: 'guests.js', owner: 'VIS' },   // the guest thoughts and Chronicle lines; GUESTS2 balance, GUEST_KINDS, acts, props and words read by colony/guests.js
+  // ---- v0.9 CMB (better combat) ----
+  { path: 'combat2.js', owner: 'CMB' },   // the fight thoughts and the battle Chronicle line; COMBAT2 balance and CMB2_WORDS read by threat/morale.js, wear.js and battlelog.js
+  // ---- v0.9 WSH (deeper workshops) ----
+  { path: 'workshops2.js', owner: 'WSH' },   // the named-masterwork and broken-gear Chronicle lines; WORKSHOP2 balance, REPAIR_MAT, REPAIR_WORK and MW_WORDS read by work/repair.js and work/masterworks.js
+  // ---- v0.9 ECO (trade and economy) ----
+  { path: 'economy.js', owner: 'ECO', reuse: true },   // ECON2 balance (price indexes, drift, auto-sell); read by colony/economy.js, not a registry kind
+  // ---- v0.9 GOL (hold-wide goals) ----
+  { path: 'goals.js', owner: 'GOL' },   // the goal thought and Chronicle line; GOALS2 balance, GOALS and CRAFT_SKILLS read by colony/goals.js
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',

@@ -52,6 +52,11 @@ import { RIFT } from './rift.js';
 import { didDeed } from '../people/coldeeds.js';
 import { closeRift } from './raids2.js';
 import { spendAmmo } from '../defence/plans.js';   // v0.8 W3-SHIP: shots spend the soldier's ammunition (MIL2)
+// v0.9 CMB (COMBAT2): armour wear, morale and battle reports (js/game/threat/wear.js, morale.js, battlelog.js)
+import { combat2On, addWear, wearArmourPct } from './wear.js';
+import { moraleStep } from './morale.js';
+import { noteBlow, noteBroke, battleStep, installBattleLog } from './battlelog.js';
+import { COMBAT2 } from '../../data/combat2.js';
 
 const TW = 32;
 const d2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
@@ -123,7 +128,8 @@ function pieceArmour(b) {
   const d = k ? def('item', k) : null;
   if (!d || !d.wear || !d.wear.armour) return 0;
   const q = all('quality')[(b && b.q) | 0];
-  return Math.floor(((d.wear.armour | 0) * (q && q.armour ? q.armour : 100)) / 100);
+  const a = Math.floor(((d.wear.armour | 0) * (q && q.armour ? q.armour : 100)) / 100);
+  return combat2On() && b && typeof b === 'object' ? Math.floor((a * wearArmourPct(b)) / 100) : a;   // v0.9 CMB: worn gear guards less
 }
 /** The percent a blow of `kind` to part `pi` of col loses to worn armour (0 when none). */
 export function armourPct(col, pi, kind = 'cut') {
@@ -163,9 +169,12 @@ function foesStrike(s) {
       const part = pickPart(s);
       let dmg = Math.max(1, Math.floor((st.dmg * (S2 ? affixPct(f, 'dmgPct') : 100)) / 100));
       // worn armour takes its share off the blow (Stage 2.9b: helms, mail and shields counted for nothing)
+      const raw = dmg;
       if (S2) dmg = Math.max(1, Math.floor((dmg * (100 - armourPct(c, part, st.kind))) / 100));
+      if (S2 && raw > dmg && combat2On()) wearArmour(s, c, part, raw - dmg, f.raid);   // v0.9 CMB: the blocked blow wears the armour
       if (keeper && part <= 1) dmg = Math.max(1, Math.min(dmg, c.hp.parts[part] - 1));
       if (keeper && part <= 1 && c.hp.parts[part] <= 1) continue;
+      if (combat2On()) noteBlow(s, f, c, part, dmg, 1);   // v0.9 CMB: before the blow (a killing blow closes nothing)
       const res = damageCol(s, c, part, st.kind, dmg, f);
       if (res.down) liveRecord(s, f.raid).downed++;
       continue;
@@ -195,6 +204,7 @@ function swing(s, col, f, w) {
   if (ranged) didDeed(s, col, 'shots_hit');   // Fire Arrows (EMBERCROWN-FORTRESS.md 3.1)
   let dmg = w.dmg + Math.floor(level(col, ranged ? 'archery' : 'melee') / COMBAT.dmgPerLvl);
   if (w.beast && isBeast(f)) dmg = Math.floor((dmg * COMBAT.beastPct) / 100);
+  if (combat2On()) noteBlow(s, col, f, null, dmg, 0);   // v0.9 CMB
   damageFoe(s, f, dmg, w.kind, col);
 }
 const standing = (col) => { const j = col.job; const t = j && j.toils[j.i]; return !!t && t.t === 'stand'; };
@@ -249,9 +259,27 @@ function colonistFights(s, col) {
 
 /** Tick system (slot 'engage'). */
 export function fightSystem(s) {
+  if (combat2On()) { installBattleLog(); moraleStep(s); }   // v0.9 CMB: routs, breaks and flights before the blows
   if (s.foes.length) foesStrike(s);
   for (const col of s.col) {
     if (!col.drafted || col.hp.dead || col.hp.down) continue;
     colonistFights(s, col);
+  }
+  if (combat2On()) battleStep(s);   // v0.9 CMB: a fight that ended becomes a battle report
+}
+
+// ---- v0.9 CMB (COMBAT2): armour wear -----------------------------------------------------------------------------
+/** A blow of which `blocked` damage was stopped by armour on part pi: each covering piece (and a shield) wears; a piece
+ *  at wear 100 breaks and falls from its slot (js/game/threat/wear.js). */
+function wearArmour(s, col, pi, blocked, raidId) {
+  const sl = col.gear && col.gear.slots;
+  if (!sl) return;
+  const W2 = COMBAT2.wear, n = Math.max(1, Math.floor((blocked * W2.perBlockPct) / 100));
+  for (const slot of [...ARMOUR_SLOTS, 'hands']) {
+    const b = sl[slot];
+    if (!b || typeof b !== 'object' || (slot !== 'hands' && !ARMOUR_COVER[slot].includes(pi))) continue;
+    const d = def('item', b.k);
+    if (!d || !d.wear || !d.wear.armour) continue;
+    if (addWear(b, slot === 'hands' ? Math.max(1, Math.floor((n * W2.shieldPct) / 100)) : n)) { sl[slot] = null; noteBroke(s, col, b.k, raidId); }
   }
 }

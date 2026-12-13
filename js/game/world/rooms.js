@@ -342,6 +342,7 @@ export function roomInfo(s, id) {
   for (const b of contents) {
     wealth10 += buildingValue(b);
     beauty += buildingBeauty(b);
+    if (ROOM_FURN.fn) { const x = ROOM_FURN.fn(s, b); if (x) { beauty += x.beauty | 0; wealth10 += x.wealth10 | 0; } }   // v0.9 WSH: furniture quality and wear
     // space counts the floor left free: furniture and benches take their footprint
     for (const i of footprint(s, b)) if (a[i] === id) blocked++;
   }
@@ -402,4 +403,20 @@ export function roomsWithRole(s, role) {
 export function tierThought(role, tierIdx) {
   for (const r of roomRoles()) if (r.id === role) return r.thoughts ? r.thoughts[tierIdx] | 0 : 0;
   return 0;
+}
+
+// ---- v0.9 WSH (deeper workshops) ----
+/**
+ * fn(s, b) -> null | { beauty, wealth10 }: the WORKSHOP2 change to a furniture's room beauty and wealth (its quality
+ * weighs more, a badly worn or broken piece less). Set by work/repair.js installWorkshop2; null while WORKSHOP2 is off.
+ */
+export const ROOM_FURN = { fn: null };
+/** The furniture of room id (finished buildings of kind furniture), by id: [{ id, def, q, maker, name, mat }]. Pure. */
+export function roomFurniture(s, id) {
+  const out = [];
+  for (const b of roomContents(s, id)) {
+    const d = structDef(b.def);
+    if (d && d.kind === 'furniture') out.push({ id: b.id, def: b.def, q: b.q | 0, maker: b.maker ?? null, name: b.name || null, mat: b.mat || null });
+  }
+  return out;
 }

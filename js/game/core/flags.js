@@ -322,3 +322,50 @@ export const SEASONS2 = true;
 // js/ui/guestsui.js, js/engine/art/guests.js). Off until the ship step: no hook runs and no record is made, so every hold
 // plays and hashes as before. Tests and the debug URL ?guests2=1 turn it on with colony/guests.js setGuests2.
 export const GUESTS2 = true;
+
+// ---- v0.9 CMB (better combat) ----
+// COMBAT2: visible wounds (bleeding, limping and bandaged marks on colonists and foes; the health tab lists wounds by body
+// part in plain words), armour wear (blocked blows wear the covering pieces and shields, which protect less as they wear
+// and break at wear 100; worn gear is flagged for repair: js/game/threat/wear.js wearOf), morale for both sides (wounds,
+// fallen allies, numbers, leaders, a fortress in sight, brave/steady/craven; broken foes rout off the map, civilians flee
+// to safety and drafted soldiers hold unless their morale breaks: js/game/threat/morale.js), the squad Retreat order to
+// the Safe area or the hold centre (people/draft.js), and a battle report after each fight: a letter, a Chronicle line and
+// the Battles list under People > Squads (js/game/threat/battlelog.js, js/ui/battleui.js). Off until the ship step: no
+// hook runs and no record is made, so every hold plays and hashes as before. Tests and the debug URL ?combat2=1 turn it on
+// with threat/morale.js setCombat2.
+export const COMBAT2 = false;
+
+// ---- v0.9 WSH (deeper workshops) ----
+// WORKSHOP2: furniture keeps and shows its crafted quality and maker; rooms list their furniture by quality and weigh it
+// more in their beauty and wealth; Fine and better furniture draws with small trims; a Masterwork piece of furniture gets a
+// name, a short description (maker, material, a decoration from the hold's history) and a Chronicle line; clothes,
+// armour, weapons, tools and furniture wear with use (0-100: the item's hp, CMB's shared js/game/threat/wear.js helper),
+// work worse when badly worn and break at 100; a Repair job at the matching workshop (smith, tailor, craft) restores them
+// with a little material, with a 'Repair worn gear' toggle and a repair bill per workshop; each workshop card shows its
+// worker, current job, quality odds from the worker's skill and recent products (js/game/work/repair.js,
+// js/game/work/masterworks.js, js/game/work/wear.js, js/data/workshops2.js, js/ui/workshop2ui.js,
+// js/engine/art/furniture2.js). Off until the ship step: no hook runs and no record is made, so every hold plays and
+// hashes as before. Tests and the debug URL ?workshop2=1 turn it on with work/repair.js setWorkshop2.
+export const WORKSHOP2 = false;
+
+// ---- v0.9 GOL (hold-wide goals) ----
+// GOALS2: optional hold-wide milestones the player can browse and pin in Hold > Goals (about thirty across three tiers:
+// a great hall, a hundred souls, a gem vault, deep delvers, master craftsfolk, well fed, three generations...). Progress
+// is read from the records the hold already keeps, one goal each in-game hour in turn (js/game/colony/goals.js,
+// js/data/goals.js, js/ui/goalsui.js, js/engine/art/goals.js); reaching one writes a Chronicle line, gives the whole hold
+// a good thought and renown, and the list keeps the day; the first pinned goal shows a progress chip in the top bar. No
+// goal is required and none ends the game. Off until the ship step: no system runs, the gol2 command refuses and no
+// record is made, so every hold plays and hashes as before. Tests and the debug URL ?goals2=1 turn it on with
+// colony/goals.js setGoals2.
+export const GOALS2 = false;
+
+// ---- v0.9 ECO (trade and economy) ----
+// ECON2: prices that move (each market keeps a price index per goods category that rises with what it lacks, its wars
+// and the season and falls when the hold floods it with one good, drifting back each dawn; the trade sheet shows the
+// trend, "They want ..." and "They have plenty of ..."), export goods (kinds marked for export are hauled to the trade
+// depot when a caravan comes), coin as items (caravans and the mint pay in coin stacks for a Treasury chest), auto-sell
+// of crafted goods up to a limit a visit, and the Treasury section on Hold > Stock (income and spending by season, net
+// worth). js/game/colony/economy.js, js/data/economy.js, js/ui/treasuryui.js. Off until the ship step: no hook runs and
+// no record is made, so every hold plays and hashes as before. Tests and the debug URL ?econ2=1 turn it on with
+// colony/economy.js setEcon2.
+export const ECON2 = false;

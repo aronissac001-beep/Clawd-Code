@@ -543,6 +543,7 @@ export function squadOrderCmd(s, c) {
   if (c.kind === 'patrol' && (pts.length < 2 || pts.length > 4)) return { ok: false, reason: 'a patrol needs 2 to 4 points' };
   if ((c.kind === 'station' || c.kind === 'move' || c.kind === 'guard') && pts.length < 1) return { ok: false, reason: 'needs a point' };
   if (c.kind === 'attack') return { ok: false, reason: 'order an attack on its members' };
+  if (c.kind === 'retreat' && combat2On()) return retreatSquad(s, n);   // v0.9 CMB: Retreat to the safe point
   const m = ensureMil(s), e = squadMil(s, n, true);
   if (c.kind === 'hold' || c.kind === 'retreat' || c.kind === 'sally') {
     e[3] = null;
@@ -675,4 +676,24 @@ function milSite(s, ranged) {
   if (ranged) { const t = archeryTarget(s); return t ? Object.assign(Object.create(null), t, { pct: 100 }) : null; }
   const d = drillSite(s);
   return d ? Object.assign(Object.create(null), d, { pct: 100 }) : null;
+}
+
+// ---- v0.9 CMB (better combat) ----
+// COMBAT2 (threat/morale.js combat2On): a squad's Retreat (the `order` command with squad and kind 'retreat') sends every
+// drafted, standing member to the safe point (morale.js safePoint: the Safe area, else a Shelter zone, else the hold
+// centre) in formation. Each holds a player Retreat order (by 'p': the military system leaves it, and fight.js lets a
+// retreating colonist strike only what is in reach); the squad's standing order is cleared. Any new order replaces it.
+import { combat2On, safePoint } from '../threat/morale.js';
+export function retreatSquad(s, n) {
+  const p = safePoint(s);
+  if (!p) return { ok: false, reason: 'there is no safe place to fall back to' };
+  const e = squadMil(s, n, true);
+  e[3] = null;
+  let k = 0;
+  for (const id of squadMembers(s, n)) {
+    const col = colById(s, id);
+    if (!col || !col.drafted || col.hp.dead || col.hp.down) continue;
+    if (milOrder(s, col, 'retreat', formationTile(s, p.x, p.y, k, p.z | 0), { mk: 'rt' })) { col.job.by = 'p'; k++; }
+  }
+  return k ? { ok: true } : { ok: false, reason: 'nobody in the squad is drafted' };
 }

@@ -30,7 +30,10 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'area2', // v0.8 ZON
   'wallMount', // v0.8 LIT
   'engrave', 'prospect', // v0.8 ENG
-  'fish2']; // v0.8 FSH
+  'fish2', // v0.8 FSH
+  'wsh2', // v0.9 WSH
+  'econ', // v0.9 ECO
+  'gol2']; // v0.9 GOL
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -107,6 +110,9 @@ const VALID = {
   wallMount: { def: 'wall_torch', x: 3, y: 4, face: 2 }, // v0.8 LIT
   engrave: { rect: { x0: 1, y0: 1, x1: 4, y1: 4 }, add: true }, prospect: { rect: { x0: 1, y0: 1, x1: 4, y1: 4 }, add: false }, // v0.8 ENG
   fish2: { rect: { x0: 1, y0: 1, x1: 4, y1: 4 }, add: true }, // v0.8 FSH
+  wsh2: { op: 'bill', bId: 3, on: true }, // v0.9 WSH
+  gol2: { op: 'pin', id: 'first_child' }, // v0.9 GOL
+  econ: { op: 'export', k: 'wood', keep: 10 }, // v0.9 ECO
   foundDistrict: { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 5]] },
   expedition: { kind: 'raid', site: 2, squad: 1 },
   declareFree: {},
@@ -183,6 +189,9 @@ const INVALID = {
   wallMount: [{}, { def: 'wall_torch', x: 3, y: 4, face: 5 }, { def: 'wall_torch', x: -1, y: 4, face: 0 }], // v0.8 LIT
   engrave: [{ rect: R }, { rect: { x0: 0, y0: 0, x1: 500, y1: 1 }, add: true }], prospect: [{ add: true }, { rect: R, add: 'yes' }], // v0.8 ENG
   fish2: [{ rect: R }, { add: true }, { rect: { x0: 0, y0: 0, x1: 500, y1: 1 }, add: true }], // v0.8 FSH
+  wsh2: [{ op: 'bill', on: true }, { op: 'auto' }, { op: 'fix', on: true }], // v0.9 WSH
+  econ: [{ op: 'export', k: 'wood' }, { op: 'auto' }, { op: 'mint', n: 1 }], // v0.9 ECO
+  gol2: [{ op: 'pin' }, { id: 'first_child' }, { op: 'star', id: 'first_child' }, { op: 'pin', id: 7 }], // v0.9 GOL
   foundDistrict: [{}, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3], goods: [] }, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 0]] }],
 };
 
