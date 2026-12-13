@@ -279,6 +279,8 @@ body.building #pad .ab:not(#b-fire),body.building #b-fire2,body.building #ammo,b
 body.building #pad{bottom:calc(146px + var(--sab));transform:none}
 body.building #b-fire{right:4px!important;bottom:4px!important;width:66px!important;height:66px!important}body.building #b-fire img{width:34px!important;height:34px!important}
 body.building #toasts{bottom:calc(150px + var(--sab))}
+/* touch: keep toasts in the band between the move stick and the button pad, so a long one never covers the hand button's label */
+body.touch #toasts{left:calc(50% - 60px + (var(--sal) - var(--sar)) / 2)}body.touch .toast{max-width:max(210px,calc(100vw - 470px - var(--sal) - var(--sar)))}
 #hotbar{bottom:calc(8px + var(--sab))}
 @media (max-height:430px){ #b-fire{width:74px!important;height:74px!important} #pad{transform:scale(.92);transform-origin:bottom right} }
 /* ---------------- comic skin (bright cel-shaded look) ---------------- */

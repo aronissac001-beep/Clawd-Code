@@ -1110,6 +1110,17 @@ export class Vehicles {
       push({ s: d * 0.5 - 0.3, kind: 'vehicle', o: { act: 'enter', v }, label, icon: 'hand' });
     }
   }
+  /** how-to-drive tip: short on touch (no key names), shown the first two times per vehicle kind in a session */
+  tip(v) {
+    const k = v.K.horse ? 'horse' : v.kind; this._tips = this._tips || {}; if ((this._tips[k] = (this._tips[k] || 0) + 1) > 2) return;
+    const T = !!INPUT.touchMode;
+    G.ui.toast(k === 'heli' ? (T ? 'Stick flies · look to turn · ▲ climb · ▼ descend · let go to hover' : 'WASD flies forward and sideways · look to turn · Space climb · C descend · let go and she hovers · E to get out')
+      : k === 'rowboat' ? (T ? 'Stick to row and turn · pull back to back-water' : 'WASD to row · A/D to turn · S to back-water · E to get out')
+        : k === 'motorboat' ? (T ? 'Stick to drive · pull back to slow and reverse · get out near shore' : 'WASD to drive · S to slow and reverse · E to get out near shore')
+          : k === 'horse' ? (T ? 'Stick to walk and trot · push it all the way to gallop · pull back to stop' : 'WASD to walk and trot · Shift to gallop · S to stop and back up · E to get off')
+            : k === 'moto' ? (T ? 'Stick to ride · pull back to brake and reverse' : 'WASD to ride · S to brake and reverse · E to get off')
+              : (T ? 'Stick to drive · pull back to brake and reverse' : 'WASD to drive · S to brake and reverse · E to get out'));
+  }
   interact(p, o) {
     if (o.act === 'exit') return this.exit(p);
     if (o.act === 'seat') return this.takeSeat(p, o.v, o.i);
@@ -1126,12 +1137,7 @@ export class Vehicles {
     if (G.vm) G.vm.hidden = true; document.body.classList.add('driving'); document.body.classList.toggle('flying', v.kind === 'heli');
     Sfx.noise(0.3, 200, 1, 0.15, 'lowpass');
     if (v.K.fuel > 0 && v.fuel <= 0) G.ui.toast('No fuel — find low-grade fuel (oil barrels, crates)', 'bad');
-    else G.ui.toast(v.kind === 'heli' ? 'Stick flies forward and sideways · look to turn · ▲ climb · ▼ descend (Space / C) · let go and she hovers · E to get out'
-      : v.kind === 'rowboat' ? 'Stick/WASD to row · left/right to turn · pull back to back-water · E to get out'
-        : v.kind === 'motorboat' ? 'Stick/WASD to drive · pull back to slow and reverse · E to get out near shore'
-          : v.K.horse ? 'Stick/WASD to walk and trot · push the stick all the way (or Shift) to gallop · pull back to stop and back up · E to get off'
-            : v.kind === 'moto' ? 'Stick/WASD to ride · pull back to brake and reverse · E to get off'
-              : 'Stick/WASD to drive · pull back to brake and reverse · E to get out');
+    else this.tip(v);
     if (G.onVehicle) G.onVehicle(v);
     if (G.net && G.net.role === 'guest') G.net.send({ t: 'venter', nid: v.nid }); // the host confirms (or turns us away if a friend got in first)
   }
@@ -1294,7 +1300,7 @@ export class Vehicles {
     p.zip = null; p.airY = 0; p.vy = 0;
     if (v.boat) Sfx.splash(v.x, v.z); else Sfx.noise(0.25, 220, 1, 0.12, 'lowpass');
     this.seatCarry(p);
-    G.ui.toast('Riding as a passenger · you can still shoot · Jump or E to get out', 'good');
+    G.ui.toast(INPUT.touchMode ? 'Riding as a passenger · you can still shoot · Jump to get out' : 'Riding as a passenger · you can still shoot · Space or E to get out', 'good');
   }
   freeMySeat(p) { const R = p.ride; if (R && R.v.seats && R.v.seats[R.i] && R.v.seats[R.i].who === 'me') R.v.seats[R.i] = null; }
   /** keep a passenger in their seat; the view turns with the vehicle */

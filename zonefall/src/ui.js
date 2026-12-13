@@ -91,7 +91,9 @@ export const UI = {
   // ---------------------------------------------------------------- feedback
   toast(msg, kind = '') {
     const t = el('div', 'toast ' + kind, msg); $('#toasts').appendChild(t);
-    setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3100);
+    // longer messages stay up longer so they can be read (2.6 s for a short one, up to ~6 s)
+    const ms = 2600 + clamp(String(msg).length - 40, 0, 80) * 45;
+    setTimeout(() => t.classList.add('out'), ms); setTimeout(() => t.remove(), ms + 500);
     while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
   },
   banner(big, small) { const b = $('#banner'); b.innerHTML = '<b>' + big + '</b><small>' + (small || '') + '</small>'; b.classList.remove('hidden'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; clearTimeout(this._bt); this._bt = setTimeout(() => b.classList.add('hidden'), 3600); },
