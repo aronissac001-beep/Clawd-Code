@@ -93,6 +93,8 @@ Measured after the pass (headless Chromium, DPR 3, same busy machine, two runs e
   - The starbase sits on its own ring: the innermost orbit gap with room for it, or the roomiest gap shrunk to fit, so it no longer overlaps the star or an inner planet in tight systems.
   - Planet textures are built off the critical path: selecting a star queues its planets' textures for idle time (largest first, one per idle slice), and the system view builds at most one missing texture per frame, drawing a shaded disc until the rest arrive.
 
+Measured after round 6 (headless Chromium, DPR 3, year-135 medium galaxy, draw time per frame, the two quietest of six runs on a shared machine, before → after): entering a system nobody has drawn yet 23–30 → 12–13 ms for the first frame, entering it after tapping its star 15–16 → 4–5 ms; the system view with fleets at 1× averages 0.7–1.0 → 0.7–0.8 ms (p95 1.1–2.4 → 1.2 ms); galaxy panning averages 2.0–2.2 → 1.7–1.9 ms at mid zoom and 1.0–1.1 → 0.8–0.9 ms close up.
+
 ## Art (all procedural: canvas and inline SVG, no image files)
 
 - **Ships** (`src/ui/shipart.js`): a distinct silhouette for each hull, drawn once per hull and empire color and then reused. The Picket is a winged dart, the Lancer a spear with twin engine pods, the Warden an armored wedge with four turrets, and the Monarch a capital ship with a lit bridge, six turrets and four engines. The civilian ships are a Surveyor with a sensor dish, a Constructor with crane arms, a Colony Ark with a habitat ring and an Army transport with drop pods. Each has plated metal shading, empire-color trim lines and nozzles. Engine flames flicker live, and ships below 55% hull burn and smoke. At close galaxy zoom a fleet shows its biggest ship in a ringed badge; farther out the vector chevrons stay for legibility. All sprites for the empires in play are drawn when a game starts.
@@ -121,22 +123,23 @@ Measured in headless Chromium at DPR 3 on a large galaxy at year 60, panning 25 
 
 ## Balance (`balance.mjs`, all-AI, 200 years, small and medium galaxies alternating)
 
-| Archetype | Round 1 (48 games) | Round 2 (64 games) | Round 3 (60 games) | Now (60 games) |
+| Archetype | Round 1 (48 games) | Round 2 (64 games) | Round 3 (60 games) | Round 5 (60 games) | Now (60 games) |
+|---|---|---|---|---|---|
+| Expansionist | 35% (46% on small maps) | 19% | 22% | 25% | 28% |
+| Mercantile | 19% | 23% | 17% | 20% | 22% |
+| Militarist | 19% | 14% | 15% | 18% | 17% |
+| Isolationist | 4% | 20% | 8% | 18% | 12% |
+| Zealot | 19% | 14% | 22% | 12% | 15% |
+| Scholarly | 4% | 9% | 17% | 7% | 7% |
+
+| Victory type | Round 2 (64 games) | Round 3 (60 games) | Round 5 (60 games) | Now (60 games) |
 |---|---|---|---|---|
-| Expansionist | 35% (46% on small maps) | 19% | 22% | 25% |
-| Mercantile | 19% | 23% | 17% | 20% |
-| Militarist | 19% | 14% | 15% | 18% |
-| Isolationist | 4% | 20% | 8% | 18% |
-| Zealot | 19% | 14% | 22% | 12% |
-| Scholarly | 4% | 9% | 17% | 7% |
+| Score | 46 (72%) | 24 (40%) | 28 (47%) | 28 (47%) |
+| Wake Beacons | 10 (16%) | 31 (52%) | 30 (50%) | 28 (47%) |
+| Conquest | 8 (12%) | 5 (8%) | 2 (3%) | 4 (7%) |
 
-| Victory type | Round 2 (64 games) | Round 3 (60 games) | Now (60 games) |
-|---|---|---|---|
-| Score | 46 (72%) | 24 (40%) | 28 (47%) |
-| Wake Beacons | 10 (16%) | 31 (52%) | 30 (50%) |
-| Conquest | 8 (12%) | 5 (8%) | 2 (3%) |
-
-- Now: Beacon wins come in years 74–182, only 2 of 30 before year 85 (round 3: 8 of 31 in years 48–84); someone starts a vigil in 45 of 60 games; conquest wins in years 108 and 130. About 32 wars and 32 peace deals per game; the Hollow Choir is defeated in 56 of 60 games.
+- Round 6 (the only engine change that touches play is that disabled starbases come back online once their orbit is clear): every archetype at or under 28%, score 47%, conquest wins in years 102, 140, 144 and 155, about 33 wars and 33 peace deals per game, the Hollow Choir defeated in 52 of 60 games.
+- Round 5: Beacon wins come in years 74–182, only 2 of 30 before year 85 (round 3: 8 of 31 in years 48–84); someone starts a vigil in 45 of 60 games; conquest wins in years 108 and 130. About 32 wars and 32 peace deals per game; the Hollow Choir is defeated in 56 of 60 games.
 - Variance check: the same 60 seeds with scholarly fleets set 15% larger gave score 53%, scholarly 13%, isolationist 13%, militarist 5%, so a single archetype moves by 5–10 points between near-identical runs. That variant was not kept.
 - Round 5 changes: the Concord of Stars, a vigil begun before year 80 runs half a year longer for each year earlier, the Convergence at 65% of the game (was 70%), isolationists govern as a Directorate (+1 influence, +1 edict, +10% build speed), scholars build a second colony ark from year 4, civilian ships avoid guarded systems, and AIs do not open a second war on a human.
 - Round 3 changes: the Convergence (two Beacons suffice, shorter clocks, AIs contest Beacons and pile on anyone with a countdown, a 60% chance to declare even for peaceful archetypes), a 15-year Beacon vigil (was 18), Beacon Keeps outside starbase capacity, Great Projects; scholars favor Wakefield Theory, claim Beacons first, fortify Beacon starbases with batteries, take Adaptable and the Expanse tradition early and run two constructors from the start; the Lattice of Minds gives +18% research.
