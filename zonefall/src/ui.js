@@ -1377,7 +1377,7 @@ export const UI = {
     }
     if (o.hp < o.maxhp) { const base = Build.devBuild() ? {} : o.sk === 'door' ? DOORS[o.kind].cost : o.sk === 'deploy' ? DEPLOY[o.type].cost : Build.costOf(o.hw || o.type, o.tier); const cost = {}; for (const [a, b] of Object.entries(base)) cost[a] = Math.max(1, Math.ceil(b * 0.5 * (1 - o.hp / o.maxhp))); A('Repair (' + Object.entries(cost).map(([a, b]) => b + ' ' + shortName(a)).join(' ') + ')', () => { if (!canAfford(p, cost)) { this.toast('Not enough resources'); return; } spend(p, cost); o.hp = o.maxhp; Sfx.build(); }, '', !canAfford(p, cost)); }
     if (o.sk === 'door') A('Flip hinge', () => { o.flip = !o.flip; o.mesh.root.rotation.y += Math.PI; });
-    if (o.sk === 'deploy' && o.type !== 'ladder') A('Rotate', () => { o.ry = (o.ry + Math.PI / 2) % (Math.PI * 2); o.mesh.rotation.y = -o.ry; });
+    if (o.sk === 'deploy' && o.type !== 'ladder') A('Rotate', () => Build.rotateDeploy(o, ((o.ry || 0) + Math.PI / 2) % (Math.PI * 2)));
     if (o.sk === 'piece' && o.type === 'stairs') A('Rotate', () => { o.dir = ((o.dir || 0) + 1) % 4; Build._rebuild(o); });
     A('Remove (50% refund)', () => {
       const base = Build.devBuild() ? {} : o.sk === 'door' ? DOORS[o.kind].cost : o.sk === 'deploy' ? DEPLOY[o.type].cost : Build.costOf(o.hw || o.type, o.tier);

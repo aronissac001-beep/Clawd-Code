@@ -153,7 +153,7 @@ export const NW = {
     const [type, x, z, ry, owner, hp, state, inv, y] = r;
     if (!cur) { cur = Build.placeDeploy(type, x, z, ry, owner, { y: typeof y === 'number' ? y + 0.05 : undefined, state: state || undefined }); if (!cur) return; }
     else if (typeof y === 'number' && Math.abs((cur.y ?? y) - y) > 0.3 && type !== 'ladder') Build.dropDeploy(cur);
-    cur.hp = hp; if ((cur.ry || 0) !== ry) { cur.ry = ry; if (cur.mesh) cur.mesh.rotation.y = -ry; }
+    cur.hp = hp; if ((cur.ry || 0) !== ry) Build.rotateDeploy(cur, ry);
     if (type === 'recycler') { if (state && this.guest) Recycler.applyRecord(cur, [state.on, state.pg, inv || null, state.dn]); return; } // the host keeps its own (guests send 'rcop')
     if (state && cur.state) Object.assign(cur.state, state);
     if (inv && cur.inv) setInv(cur.inv, inv);

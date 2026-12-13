@@ -696,6 +696,14 @@ export const Build = {
     Home.onPlace(d, opts); // power sockets + cable id, planter plots, cooking pot
     return d;
   },
+  /** turn a deployable (hammer Rotate, a co-op update): the mesh and a box collider turn with it */
+  rotateDeploy(d, ry) {
+    const was = Math.abs(Math.round((d.ry || 0) / (Math.PI / 2))) % 2, now = Math.abs(Math.round(ry / (Math.PI / 2))) % 2;
+    d.ry = ry; if (d.mesh) d.mesh.rotation.y = -ry;
+    const c = d.col; if (!c || c.t !== 'b' || was === now) return;
+    const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, hw = (c.z1 - c.z0) / 2, hd = (c.x1 - c.x0) / 2;
+    G.phys.remove(c); const n = G.phys.addBox(cx - hw, cz - hd, cx + hw, cz + hd, { h: c.h, kind: 'deploy', ref: d, opaque: c.opaque, y0: c.y0 }); n.ylo = c.ylo; n.yhi = c.yhi; d.col = n;
+  },
   makeColliders(p) {
     for (const c of p.cols) G.phys.remove(c); p.cols = [];
     if (p.type === 'foundation' || p.type === 'ceiling' || p.tk) return;
