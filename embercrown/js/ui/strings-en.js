@@ -2994,7 +2994,7 @@ export const EN = Object.freeze({
   'eng2.label.engrave': { one: '{n} tile to engrave', other: '{n} tiles to engrave' },
   'eng2.label.prospect': { one: '{n} rock tile to survey', other: '{n} rock tiles to survey' },
   'eng2.hint.engrave': 'Drag over rock walls and floors of the hold. A worker with Art smooths rough rock first, then engraves it.',
-  'eng2.hint.prospect': 'Drag over rock. A miner surveys from an open face and reads ore, gems and water within 5 tiles.',
+  'eng2.hint.prospect': 'Drag over rock faces beside a tunnel, room or cave. A miner surveys from there and reads ore, gems and water within 5 tiles.',
   'eng2.peek.wall': 'Engraved wall, {q}',
   'eng2.peek.floor': 'Engraved floor, {q}',
   'eng2.peek.smoothed': 'Smoothed wall',

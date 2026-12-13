@@ -17,13 +17,16 @@
 /** Balance. Minutes are game minutes; percents are integers. */
 export const FISH2 = Object.freeze({
   shiftMin: 120,        // one fishing job: two hours at the water, then the fisher thinks again
-  tryMin: 30,           // a try for a catch every 30 minutes of work (skill speeds the work)
-  chanceBase: 35,       // the chance of a bite on one try at skill 0 ...
-  chancePerSkill: 3,    // ... plus this per skill level ...
-  chanceMax: 90,        // ... at most this
+  // v0.9.1: tuned down (one river fed a whole hold): a skilled fisher on a good spot now feeds about 2-3 people
+  tryMin: 45,           // a try for a catch every 45 minutes of work (skill speeds the work)
+  chanceBase: 18,       // the chance of a bite on one try at skill 0 ...
+  chancePerSkill: 2,    // ... plus this per skill level ...
+  chanceMax: 55,        // ... at most this
+  fullMin: 25,          // an emptying body bites less: the chance scales from fullMin % (empty) to 100 % (full)
   iceMinus: 15,         // fishing through the ice: this much less
   // a water body's stock (catches): cap = clamp(tiles x capPer / 10, capMin, capMax); it refills regenPct of the cap a day
-  capPer: 8, capMin: 3, capMax: 160, regenPct: 8,
+  // (v0.9.1: was 8 / 3 / 160 / 8 %: a river held 160 catches and gave 12 back a day; now 30 and 6)
+  capPer: 3, capMin: 3, capMax: 30, regenPct: 20,
   bodyMax: 600,         // the flood fill that measures a body stops here (tiles)
   lakeMin: 60,          // a closed body this big is a lake, a smaller one a pond
   fluidMin: 2,          // a cavern pool or flooded tile needs this fluid depth to hold fish

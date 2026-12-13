@@ -102,6 +102,9 @@ export const WHATSNEW_TEXT = Object.freeze({
     fish90: { title: 'Fishing', how: 'Mark water with Zones > Fishing spot and your cooks fish from the bank. Build a Fishery to clean the catch, which spoils in two days. A small pond fished hard runs empty for a while.' },
     engrave90: { title: 'Engrave and prospect', how: 'Orders > Engrave carves scenes from your hold\'s story into rock walls and floors, making rooms finer. Orders > Prospect has a miner read the rock nearby for ore, gems and hidden water.' },
     areas90: { title: 'Allowed areas and filters', how: 'Zones > Allowed area keeps people to the places you paint. Everyone inside, also on the Military tab, keeps all in the Safe area. Stockpile filters now pick single items, materials and freshness.' },
+    // ---- v0.9.1: fixes after v0.9.0, its own two-card set
+    fish91: { title: 'Fishing retuned', how: 'Bites are rarer and each river or lake holds fewer fish, refilling slowly. A skilled fisher on good water now feeds two or three people, so fishing helps but fields still feed the hold.' },
+    fixes91: { title: 'Fixes', how: 'A prospecting order now sends one letter for all its finds, and none when it finds nothing new. Marks deep in the rock are refused, engravings sit on the wall face, and the engraving card opens with a tap.' },
   }),
 });
 

@@ -6,6 +6,12 @@
 // inset border; Fine a border and a motif; Superior a double border, the motif and corner studs; Masterwork the same in
 // a gold-touched line; Legendary with the motif inlaid in gold. The motif (one of six 8 x 8 original glyphs) is picked by
 // the voxel, so a carved hall reads as many scenes. A smoothed wall face gets a faint polish and a highlight edge.
+// v0.9.1: a wall is carved on its VISIBLE face only, not over its whole top: the front face toward the viewer (rows 10-15
+// of the rock art when the tile south of it is open: art/ground.js drawRock), else a narrow band along its open side (west
+// or east), else the lit rim along the top (north). The wall carving is a frieze (grooves, small glyphs, studs) that fits
+// a face only 6 art pixels tall; floors keep the full-tile carving.
+
+import { TER } from '../../game/core/grid.js';
 
 const T = 32, P = 2;   // world units per tile, per art pixel
 /** 8 x 8 motif glyphs ('x' set). Original. */
@@ -52,10 +58,59 @@ export function drawEngraving(g, x, y, q, i) {
   if (q >= 2) motif(g, x, y, rows, q >= 5 ? GOLD : light, dark);
   if (q >= 3) for (const [cx, cy] of [[1, 1], [14, 1], [1, 14], [14, 14]]) { g.fillStyle = gold ? GOLD : LIGHT; g.fillRect(x + cx * P, y + cy * P, P, P); }
 }
-/** A smoothed wall face: a faint polish and a highlight edge. */
-export function drawSmoothed(g, x, y) {
-  g.fillStyle = 'rgba(255,240,220,0.07)'; g.fillRect(x + P, y + P, T - 2 * P, T - 2 * P);
-  g.fillStyle = 'rgba(255,240,220,0.16)'; g.fillRect(x + P, y + P, T - 2 * P, P / 2);
+/** A smoothed wall face: a faint polish and a highlight edge (mask: the wall's open sides, 1 N 2 E 4 S 8 W; 0 = whole tile). */
+export function drawSmoothed(g, x, y, mask = 0) {
+  const f = mask ? faceOf(mask) : [1, 1, 14, 14];
+  g.fillStyle = 'rgba(255,240,220,0.07)'; g.fillRect(x + f[0] * P, y + f[1] * P, f[2] * P, f[3] * P);
+  g.fillStyle = 'rgba(255,240,220,0.16)'; g.fillRect(x + f[0] * P, y + f[1] * P, f[2] * P, P / 2);
+}
+
+/** 3 x 3 frieze glyphs for wall faces ('x' set). Original. */
+export const GLYPHS = Object.freeze([['x.x', '.x.', 'x.x'], ['.x.', 'xxx', '.x.'], ['xxx', 'x.x', 'xxx'], ['x..', '.x.', '..x'], ['.x.', 'x.x', '.x.'], ['xx.', '.xx', '..x']]);
+/**
+ * The visible face of a wall with open sides `mask` as an art-pixel rect [ax, ay, w, h] inside the tile: the front face
+ * (south open), else the band along the open west or east side, else the top rim (north open; a pillar: its front).
+ */
+export function faceOf(mask) {
+  if ((mask & 15) === 15) return [3, 8, 10, 5];
+  if (mask & 4) return [1, 11, 14, 4];
+  if (mask & 8) return [1, 2, 3, 12];
+  if (mask & 2) return [12, 2, 3, 12];
+  return [1, 1, 14, 3];
+}
+/** One wall engraving of quality q (0-5) on the visible face of the wall at (x, y) world units; i picks the glyphs. */
+export function drawWallEngraving(g, x, y, q, i, mask) {
+  const [ax, ay, w, h] = faceOf(mask), gold = q >= 4, light = gold ? GOLD : LIGHT, dark = gold ? GOLD_D : DARK, wide = w >= h;
+  if (q <= 0) {   // a few scratches
+    if (wide) { groove(g, x, y, ax + 2, ay + 1, 3, 1, LIGHT, DARK); groove(g, x, y, ax + w - 6, ay + h - 2, 4, 1, LIGHT, DARK); }
+    else { groove(g, x, y, ax + 1, ay + 2, 1, 3, LIGHT, DARK); groove(g, x, y, ax + 1, ay + h - 5, 1, 3, LIGHT, DARK); }
+    return 0;
+  }
+  // the frieze lines along the long sides of the face
+  if (wide) { groove(g, x, y, ax, ay, w, 1, light, dark); if (h >= 3) groove(g, x, y, ax, ay + h - 1, w, 1, light, dark); }
+  else { groove(g, x, y, ax, ay, 1, h, light, dark); if (w >= 3) groove(g, x, y, ax + w - 1, ay, 1, h, light, dark); }
+  if (q >= 2 && Math.min(w, h) >= 3) {   // small glyphs along the face
+    const gl = GLYPHS[motifOf(i) % GLYPHS.length], col = q >= 5 ? GOLD : light, len = wide ? w : h, step = 5;
+    for (let o = 1; o + 3 <= len - 1; o += step) {
+      const gx = wide ? ax + o : ax + ((w - 3) >> 1), gy = wide ? ay + ((h - 3) >> 1) : ay + o;
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+        if (gl[r][c] !== 'x') continue;
+        g.fillStyle = dark; g.fillRect(x + (gx + c) * P, y + (gy + r) * P, P, P);
+        g.fillStyle = col; g.fillRect(x + (gx + c) * P - P / 2, y + (gy + r) * P - P / 2, P, P);
+      }
+    }
+  }
+  if (q >= 3) {   // studs at the ends
+    g.fillStyle = gold ? GOLD : LIGHT;
+    if (wide) { g.fillRect(x + ax * P, y + (ay + (h >> 1)) * P, P, P); g.fillRect(x + (ax + w - 1) * P, y + (ay + (h >> 1)) * P, P, P); }
+    else { g.fillRect(x + (ax + (w >> 1)) * P, y + ay * P, P, P); g.fillRect(x + (ax + (w >> 1)) * P, y + (ay + h - 1) * P, P, P); }
+  }
+  return 1;
+}
+/** The open sides of rock voxel v (plane width w, height h): 1 N, 2 E, 4 S, 8 W (as the rock art reads them). */
+export function wallMask(ter, v, w, h) {
+  const p = v % (w * h), x = p % w, y = (p / w) | 0, rock = (j) => ter[j] === TER.ROCK;
+  return (y > 0 && !rock(v - w) ? 1 : 0) | (x < w - 1 && !rock(v + 1) ? 2 : 0) | (y < h - 1 && !rock(v + w) ? 4 : 0) | (x > 0 && !rock(v - 1) ? 8 : 0);
 }
 
 function lower(a, v, get) {
@@ -71,16 +126,19 @@ export function drawEngravings(g, s, view, ctx) {
   const tx0 = Math.max(0, Math.floor(view.x0 / T) - 1), tx1 = Math.min(w - 1, Math.ceil(view.x1 / T) + 1);
   const ty0 = Math.max(0, Math.floor(view.y0 / T) - 1), ty1 = Math.min(h - 1, Math.ceil(view.y1 / T) + 1);
   let n = 0;
+  const ter = s.L && s.L.terrain;
   const lo = b0 + ty0 * w, hi = Math.min(b1, b0 + (ty1 + 1) * w);
   for (let k = lower(r.sm, lo, (v) => v); k < r.sm.length && r.sm[k] < hi; k++) {
     const p = r.sm[k] - b0, x = p % w, y = (p / w) | 0;
     if (x < tx0 || x > tx1) continue;
-    drawSmoothed(g, x * T, y * T); n++;
+    drawSmoothed(g, x * T, y * T, ter ? wallMask(ter, r.sm[k], w, h) || 4 : 0); n++;
   }
   for (let k = lower(r.list, lo, (e) => e[0]); k < r.list.length && r.list[k][0] < hi; k++) {
     const e = r.list[k], p = e[0] - b0, x = p % w, y = (p / w) | 0;
     if (x < tx0 || x > tx1) continue;
-    drawEngraving(g, x * T, y * T, e[1] | 0, e[0]); n++;
+    if (e[5] === 1 && ter && ter[e[0]] === TER.ROCK) drawWallEngraving(g, x * T, y * T, e[1] | 0, e[0], wallMask(ter, e[0], w, h) || 4);   // v0.9.1: the face only
+    else drawEngraving(g, x * T, y * T, e[1] | 0, e[0]);
+    n++;
   }
   return n;
 }
