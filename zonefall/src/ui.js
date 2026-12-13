@@ -902,6 +902,7 @@ export const UI = {
   },
   searchBar(t, done) { const p = $('#prog'); p.classList.remove('hidden'); p.querySelector('i').style.width = '0'; const t0 = performance.now(); const tick = () => { const k = (performance.now() - t0) / 1000 / t; p.querySelector('i').style.width = Math.min(100, k * 100) + '%'; if (k >= 1) { p.classList.add('hidden'); done(); } else requestAnimationFrame(tick); }; tick(); },
   openStorage(d, title) {
+    Sfx.rummage();
     const extra = d.type === 'tc' ? (right) => {
       // upkeep: what the base costs per day, how long the stock lasts, and whether it is decaying
       const u = Build.upkeep(d); const box = el('div', 'upkeep'); const res = Object.keys(u.perDay);
