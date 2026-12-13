@@ -208,6 +208,7 @@ export function healthSystem(s) {
       if (w.ib) { if (w.age >= PEOPLE.health.ibClotH * TICKS_PER_HOUR) w.ib = 0; else ib++; }
     }
     if (broke) mendFractures(s, col);
+    if (hp.wounds.length > 1 && hp.parts.includes(0)) pruneLostPart(col);
     if (med2) {
       if (hp.inc) incubate(s, col);
       if (hp.illness) touchSpread(s, col);
@@ -499,6 +500,29 @@ export function healStep(col) {
 }
 
 /** Full health (tests, debug, new arrivals). */
+/**
+ * v0.9.2: a destroyed limb keeps one wound (its oldest) plus any that still matter: untended, infected (or not yet
+ * rolled for infection), bleeding inside or a fracture. Blows to a lost arm or leg added wounds that healStep never
+ * shrinks (destroyed parts do not heal), so a veteran carried dozens for ever: a long Health tab, a bigger save and a
+ * mirror patch that grew with them. Head and torso are never pruned (at 0 the colonist is dead).
+ */
+export function pruneLostPart(col) {
+  const hp = col.hp, seen = new Set();
+  let drop = false;
+  for (const w of hp.wounds) {
+    if (hp.parts[w.part] !== 0 || lethalPart(w.part)) continue;
+    if (!seen.has(w.part)) { seen.add(w.part); continue; }
+    if (settledWound(w)) { drop = true; break; }
+  }
+  if (!drop) return;
+  seen.clear();
+  hp.wounds = hp.wounds.filter((w) => {
+    if (hp.parts[w.part] !== 0 || lethalPart(w.part)) return true;
+    if (!seen.has(w.part)) { seen.add(w.part); return true; }
+    return !settledWound(w);
+  });
+}
+const settledWound = (w) => w.kind !== 'fracture' && w.tended > 0 && !(w.infected > 0) && !w.ib && (w.rolled || !INFECTS.has(w.kind));
 export function healAll(col) { col.hp = { parts: PART_HP.slice(), blood: 100 * FIX, wounds: [], taint: 0, illness: null }; }
 
 // ---- v0.8 MED (medicine; MEDICINE2) ---------------------------------------------------------------------------

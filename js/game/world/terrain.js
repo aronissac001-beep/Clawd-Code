@@ -430,11 +430,14 @@ export const supported = (s, i) => s.L.roof[i] === ROOF.OPEN || s.rt.support[i] 
 export { TEMP, outdoorTemp } from './temperature.js';
 /** Base temperature of tile i (C, integer): outdoor, or blended toward 12 C under rock. */
 export const baseTempAt = (s, i) => baseTemp(s, i);
-/** Temperature at tile i (C, integer): the room's temperature when it has one, else base + rt.heat. */
-export function tempAt(s, i) {
+/**
+ * Temperature at tile i (C, integer): the room's temperature when it has one, else base + rt.heat. `out` (optional):
+ * outdoorTemp(s.tick, s) worked out once by a caller that reads many tiles in one tick (the same value).
+ */
+export function tempAt(s, i, out) {
   const rt = s.rt, room = rt.room[i];
   if (room && rt.roomTemp[room] !== undefined && rt.roomTemp[room] !== null) return rt.roomTemp[room];
-  const v = baseTemp(s, i) + rt.heat[i];
+  const v = (out === undefined ? baseTemp(s, i) : baseTemp(s, i, s.rt.depth, out)) + rt.heat[i];
   return v < TEMP_.MIN ? TEMP_.MIN : v > TEMP_.MAX ? TEMP_.MAX : v;
 }
 

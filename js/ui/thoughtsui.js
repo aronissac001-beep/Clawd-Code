@@ -86,7 +86,9 @@ export function thoughtsTab(el, ctx, c) {
   el.append(list);
 }
 
-/** Every tie of the colonist, grouped: [{ key, rows: [{ o, op, word }] }] (s.col order within a group). */
+/** Rows listed per group of the Relations tab (the strongest first; the count shows them all). */
+export const REL_ROWS = 20;
+/** Every tie of the colonist, grouped: [{ key, n, rows: [{ o, op, word }] }] (s.col order within a group; n: all of them). */
 export function relationGroups(s, c) {
   const par = new Set(parentsOf(s, c.id)), kids = new Set(childrenOf(s, c.id));
   const G = { lovers: [], family: [], friends: [], rivals: [], others: [] };
@@ -103,7 +105,9 @@ export function relationGroups(s, c) {
   }
   for (const k of ['friends', 'rivals', 'others']) G[k].sort((x, y) => Math.abs(y.op) - Math.abs(x.op) || x.o.id - y.o.id);
   G.others.length = Math.min(G.others.length, 8);
-  return ['lovers', 'family', 'friends', 'rivals', 'others'].map((key) => ({ key, rows: G[key] })).filter((g) => g.rows.length);
+  // v0.9.2: in a big old hold one colonist can count a hundred friends (2,000 nodes, a 10,000 px tab): the strongest
+  // REL_ROWS of a group are listed, the rest counted ("and 84 more")
+  return ['lovers', 'family', 'friends', 'rivals', 'others'].map((key) => ({ key, n: G[key].length, rows: G[key].slice(0, REL_ROWS) })).filter((g) => g.rows.length);
 }
 
 /** Relations tab, then the Recent talk feed. */
@@ -113,7 +117,7 @@ export function relationsTab(el, ctx, c) {
   const go = (o) => { ctx.select({ kind: 'colonist', id: o.id }, false, true); ctx.closeSheet(); ctx.centerOn(o.x, o.y); };
   let firstGroup = true;
   for (const g of groups) {
-    el.append(secHead(g.key === 'rivals' ? 'skull' : g.key === 'lovers' ? 'heart' : 'pop', t('talk2.rel.' + g.key), firstGroup ? { count: g.rows.length, help: t('talk2.relHelp') } : { count: g.rows.length }));
+    el.append(secHead(g.key === 'rivals' ? 'skull' : g.key === 'lovers' ? 'heart' : 'pop', t('talk2.rel.' + g.key), firstGroup ? { count: g.n, help: t('talk2.relHelp') } : { count: g.n }));
     firstGroup = false;
     const list = h('div.ec-talk-list', { role: 'list', 'data-row': 'talk-rel-' + g.key });
     for (const { o, op, word } of g.rows) {
@@ -125,6 +129,7 @@ export function relationsTab(el, ctx, c) {
         fn: o.hp && o.hp.dead ? undefined : () => go(o) }));
     }
     el.append(list);
+    if (g.n > g.rows.length && g.key !== 'others') el.append(h('p.ec-note', { 'data-row': 'talk-rel-more', text: t('mx.andMore', { n: g.n - g.rows.length }) }));
   }
   recentFeed(el, ctx, c);
 }

@@ -105,6 +105,9 @@ export const WHATSNEW_TEXT = Object.freeze({
     // ---- v0.9.1: fixes after v0.9.0, its own two-card set
     fish91: { title: 'Fishing retuned', how: 'Bites are rarer and each river or lake holds fewer fish, refilling slowly. A skilled fisher on good water now feeds two or three people, so fishing helps but fields still feed the hold.' },
     fixes91: { title: 'Fixes', how: 'A prospecting order now sends one letter for all its finds, and none when it finds nothing new. Marks deep in the rock are refused, engravings sit on the wall face, and the engraving card opens with a tap.' },
+    // ---- v0.9.2: long-play fixes, its own two-card set
+    wounds92: { title: 'Old wounds', how: 'A lost arm or leg no longer gathers wound after wound. Once tended, it keeps one, so a veteran\'s Health tab stays short and long-lived holds save and run lighter.' },
+    fixes92: { title: 'Long-play fixes', how: 'In a big hold, the Relations tab lists the 20 strongest friends and rivals and counts the rest. Big holds also update the screen more smoothly and find warm ground faster in winter.' },
   }),
 });
 
