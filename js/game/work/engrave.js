@@ -257,11 +257,12 @@ registerEffect('eng2carve', (s, col, job) => (carveEngraving(s, col, keyId(job.t
 
 // ---- the tile changing under a record -----------------------------------------------------------------------
 // The hook is put in only once the rule is on (or a record is made), so a hold with ENGRAVE2 off pays nothing per write.
-function hookWrites() { if (!offWrite) offWrite = onTileWrite(onWrite); }
-function onWrite(s, i, layer) {
-  if (layer !== 'terrain' && layer !== 'floor') return;
-  const r = engrRec(s);
-  if (!r) return;
+// v0.9.1: a 'solid' hook (terrain and floor writes only: the fog's many 'known' writes never call it), and it returns
+// at once while the hold has no engraving and no smoothed wall face
+function hookWrites() { if (!offWrite) offWrite = onTileWrite(onWrite, { solid: true }); }
+function onWrite(s, i) {
+  const r = s.colony && s.colony.engr;
+  if (!r || (!r.list.length && !r.sm.length)) return;
   const t = s.L.terrain[i];
   const j = findN(r.sm, i);
   if (r.sm[j] === i && t !== TER.ROCK) r.sm.splice(j, 1);

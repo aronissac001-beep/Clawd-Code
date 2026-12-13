@@ -6,11 +6,12 @@
 import { TER, PLANE, W, DESIG } from '../game/core/grid.js';
 import { rectOf } from '../game/tools/rect.js';
 import { engravingAt, engraveFits, wallSmoothed, KIND } from '../game/work/engrave.js';
+import { prospectFits } from '../game/work/prospect.js';
 import { QUALITY_NAMES } from '../game/work/quality.js';
 import { t as $t } from './strings.js';
 
 // t-keys: eng2.tool.engrave eng2.tool.prospect eng2.label.engrave eng2.label.prospect eng2.hint.engrave eng2.hint.prospect eng2.peek.wall eng2.peek.floor
-const fits = (s, id, i) => (id === 'prospect' ? s.L.terrain[i] === TER.ROCK : engraveFits(s, i));
+const fits = (s, id, i) => (id === 'prospect' ? prospectFits(s, i) : engraveFits(s, i));   // v0.9.1: open rock faces only
 
 /** The tool session for Orders > Engrave / Prospect. h: { deep, zv, sendOk } from toolbar.js. */
 export function eng2Tool(t, s, ctx, h) {

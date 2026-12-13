@@ -113,6 +113,8 @@ test('FSH catch: a Cook takes the spot, catches raw fish, deterministic for the 
     assert.ok(tryGiver(s, col, F.FISH2_GIVER), 'the cook goes fishing');
     assert.equal(col.job.type, 'fish2');
     runJob(s, col);
+    // v0.9.1: bites are rarer now; a few more shifts at the water make the first catch certain for this hold
+    for (let k = 0; k < 8 && !F.catchesOf(s) && tryGiver(s, col, F.FISH2_GIVER); k++) runJob(s, col);
     return { s, n: catchOnGround(s), caught: F.catchesOf(s), hash: stateHash(s) };
   };
   const a = run(), b = run();

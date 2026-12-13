@@ -160,13 +160,21 @@ export function fogSystem(s) {
   const st = FOG_SKIP.stats;
   cur = c;
   try {
-    for (const col of s.col) {
+    // v0.9.1: each colonist's last voxel and the clock it was settled at (by its index in s.col): standing on the same
+    // voxel with nothing bumped since, the answer is the same as last round (the clock moves on every terrain change)
+    const li = c.li, lc = c.lc;
+    for (let ci = 0; ci < s.col.length; ci++) {
+      const col = s.col[ci];
       if (!col || (col.hp && col.hp.dead)) continue;
       const i = tileOf(col);
+      if (li[ci] === i && lc[ci] === c.clock) { st.same++; continue; }
+      li[ci] = i; lc[ci] = c.clock;
       const r = D > 1 ? (coverAt(s, i) === 0 ? SIGHT.surface : SIGHT.roofed) : (s.L.roof[i] === ROOF.OPEN ? SIGHT.surface : SIGHT.roofed);
       const key = i * 2 + (r === SIGHT.surface ? 1 : 0), rec = c.memo.get(key);
       if (rec && clean(c, rec)) { st.same++; continue; }
-      if (allSealed(s, c, i, r)) { st.sealed++; continue; }
+      // v0.9.1: a spot found all sealed stays sealed while nothing is bumped (only a bump turns a sealed cluster back)
+      if (c.smemo.get(key) === c.clock) { st.sealed++; continue; }
+      if (allSealed(s, c, i, r)) { if (c.smemo.size >= MEMO_CAP) c.smemo.clear(); c.smemo.set(key, c.clock); st.sealed++; continue; }
       st.sights++;
       depStart(c);
       depBox(c, i, r);
@@ -207,7 +215,7 @@ function cacheOf(s) {
   let c = caches.get(s);
   if (c && c.rt === s.rt && c.fog === s.L.fog && c.n === CLUSTERS) return c;
   c = { rt: s.rt, fog: s.L.fog, n: CLUSTERS, ver: new Uint32Array(CLUSTERS), clock: 1, seal: new Uint8Array(CLUSTERS),
-    mark: new Uint32Array(CLUSTERS), gen: 0, dl: new Int32Array(64), dn: 0, dref: null, dpos: 0, memo: new Map() };
+    mark: new Uint32Array(CLUSTERS), gen: 0, dl: new Int32Array(64), dn: 0, dref: null, dpos: 0, memo: new Map(), smemo: new Map(), li: [], lc: [] };
   caches.set(s, c);
   return c;
 }
@@ -238,7 +246,8 @@ function drain(s, c) {
   for (let k = c.dpos; k < t.length; k++) bump(c, t[k]);
   c.dpos = t.length;
 }
-const clean = (c, rec) => { const v = c.ver, d = rec.deps; for (let k = 0; k < d.length; k++) if (v[d[k]] > rec.stamp) return false; return true; };
+// v0.9.1: nothing bumped since the sight (the clock has not moved): clean without reading its clusters
+const clean = (c, rec) => { if (rec.stamp >= c.clock) return true; const v = c.ver, d = rec.deps; for (let k = 0; k < d.length; k++) if (v[d[k]] > rec.stamp) return false; return true; };
 function depStart(c) { if (++c.gen >= 0xffffffff) { c.mark.fill(0); c.gen = 1; } c.dn = 0; }
 function depOne(c, k) {
   if (c.mark[k] === c.gen) return;
@@ -256,6 +265,7 @@ function depBox(c, i, r) {
 /** Every cluster a sight from i (radius r) could reach is sealed: the sight would add nothing. */
 function allSealed(s, c, i, r) {
   if (isOpaque(s, i)) return false;   // a colonist inside rock (knows its own voxel): always look
+  if (!sealed(s, c, clusterOf(i))) return false;   // v0.9.1: its own cluster is open: no need to gather the rest
   depStart(c);
   depBox(c, i, r);
   if (D > 1) {

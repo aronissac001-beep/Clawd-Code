@@ -75,10 +75,20 @@ const minedHooks = [];
 /** Sim-side hook after a tile is mined: fn(s, i, colId, ore) (F's Seam Follower). Returns an unsubscribe. */
 export function onMined(fn) { minedHooks.push(fn); return () => { const k = minedHooks.indexOf(fn); if (k >= 0) minedHooks.splice(k, 1); }; }
 
-const writeHooks = [];
-/** Sim-side write hook: fn(s, i, layer, before, after) after a layer write. Returns an unsubscribe. */
-export function onTileWrite(fn) { writeHooks.push(fn); return () => { const k = writeHooks.indexOf(fn); if (k >= 0) writeHooks.splice(k, 1); }; }
-const hook = (s, i, layer, before, after) => { for (let k = 0; k < writeHooks.length; k++) writeHooks[k](s, i, layer, before, after); };
+const writeHooks = [], solidHooks = [];
+/**
+ * Sim-side write hook: fn(s, i, layer, before, after) after a layer write. Returns an unsubscribe. v0.9.1: with
+ * { solid: true } the hook hears only 'terrain' and 'floor' writes, so the hot fog writes ('known') never call it.
+ */
+export function onTileWrite(fn, { solid = false } = {}) {
+  const list = solid ? solidHooks : writeHooks;
+  list.push(fn);
+  return () => { const k = list.indexOf(fn); if (k >= 0) list.splice(k, 1); };
+}
+const hook = (s, i, layer, before, after) => {
+  for (let k = 0; k < writeHooks.length; k++) writeHooks[k](s, i, layer, before, after);
+  if (solidHooks.length && (layer === 'terrain' || layer === 'floor')) for (let k = 0; k < solidHooks.length; k++) solidHooks[k](s, i, layer, before, after);
+};
 
 // ---- Dirty helpers ---------------------------------------------------------------------------------
 /** Flag bits for invalidate(): which end-of-tick passes a change feeds. */
@@ -154,7 +164,7 @@ function mineAs(s, i, ter, colId) {
   // depth is unchanged: the mined tile keeps a rock roof, so it is not a depth source
   invalidate(s, i, INV.REGIONS | INV.ROOMS | INV.TEMPERATURE | INV.LIGHT | INV.RENDER);
   if (D > 1 && i + PLANE < N) markRender(i + PLANE);          // the level above shows the opening (6.3)
-  if (writeHooks.length) { hook(s, i, 'terrain', t, ter); if (ore) hook(s, i, 'ore', ore, 0); }
+  if (writeHooks.length || solidHooks.length) { hook(s, i, 'terrain', t, ter); if (ore) hook(s, i, 'ore', ore, 0); }
   emit(s, 'mined', { i, mat, ore, colId });
   for (let k = 0; k < minedHooks.length; k++) minedHooks[k](s, i, colId, ore);
   if (worldStage2()) discoverAround(s, i);
@@ -203,7 +213,7 @@ export function setTerrain(s, i, ter, mat = s.L.mat[i]) {
   markClaimsDirty(s);
   invalidate(s, i, bits);
   if (D > 1 && i + PLANE < N) markRender(i + PLANE);
-  if (writeHooks.length) hook(s, i, 'terrain', before, ter);
+  if (writeHooks.length || solidHooks.length) hook(s, i, 'terrain', before, ter);
   if (lost) checkCollapse(s, i);
   if (ter === TER.AIR && before !== TER.AIR) fallFrom(s, i);
   return true;
@@ -215,7 +225,7 @@ export function setFloor(s, i, floor) {
   if (before === floor) return false;
   s.L.floor[i] = floor;
   invalidate(s, i, INV.ROOMS | INV.RENDER);
-  if (writeHooks.length) hook(s, i, 'floor', before, floor);
+  if (writeHooks.length || solidHooks.length) hook(s, i, 'floor', before, floor);
   return true;
 }
 

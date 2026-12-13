@@ -36,6 +36,7 @@
 // v0.8.7 adds a two-card set 'v087' after that: a more finished hold (build pictures, portraits), smaller fixes.
 // v0.8.8 adds a two-card set 'v088' after that: more talk with milder quarrels, and fixes (Levels marks every level).
 // v0.9.0 adds a three-card set 'v090' after that: fishing, engrave and prospect, allowed areas and stockpile filters.
+// v0.9.1 adds a two-card set 'v091' after that: fishing retuned (a supplement, not a farm), and fixes.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
@@ -275,6 +276,9 @@ export const DECK = Object.freeze([
   { id: 'fish90', set: 'v090', when: () => true },
   { id: 'engrave90', set: 'v090', when: () => true },
   { id: 'areas90', set: 'v090', when: () => true },
+  // ---- v0.9.1: fixes after v0.9.0 (its own set after v0.9.0; a new hold starts with it seen)
+  { id: 'fish91', set: 'v091', when: () => true },
+  { id: 'fixes91', set: 'v091', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

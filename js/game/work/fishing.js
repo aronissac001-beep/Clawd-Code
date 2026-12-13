@@ -12,7 +12,7 @@
 // The giver (Cook, order 5): a fisher goes to the nearest marked tile with fish in its body and stands at its edge for
 // FISH2.shiftMin minutes (toil 'fish2'). Every FISH2.tryMin minutes of work (skill and tools speed the work) is one try:
 // the chance is chanceBase + chancePerSkill x Cooking (at most chanceMax, less through ice) scaled by how full the body
-// is (50 % .. 100 %), drawn from hash32(seed, 'fsh2', colonist, tick) (no stream draw). A catch lowers the body's stock by
+// is (FISH2.fullMin % .. 100 %), drawn from hash32(seed, 'fsh2', colonist, tick) (no stream draw). A catch lowers the body's stock by
 // one and drops raw catch at the fisher's feet: the fish by pickSpecies (water, biome, season; hash32 of the voxel and
 // tick). A body with no stock left gives nothing until it refills; while its stock is empty, living blindfish and mere
 // eels within FISH2.ambientR tiles of the spot count as stock: each is one more catch (and the catch takes it).
@@ -289,7 +289,8 @@ export function catchChance(s, col, i) {
   let pct = Math.min(FISH2.chanceMax, FISH2.chanceBase + FISH2.chancePerSkill * lvl);
   if (waterAt(s, i) === 'ice') pct -= FISH2.iceMinus;
   const full = b[2] > 0 ? Math.min(100, Math.floor((Math.max(0, b[1]) * 100) / b[2])) : 0;
-  return Math.max(5, Math.floor((pct * (50 + (full >> 1))) / 100));
+  const lo = FISH2.fullMin;   // v0.9.1: stronger depletion (was 50 % .. 100 %)
+  return Math.max(5, Math.floor((pct * (lo + Math.floor((full * (100 - lo)) / 100))) / 100));
 }
 /**
  * One try for a catch at spot voxel i by col (the toil, also for tests). Returns the species row caught, null for no bite,

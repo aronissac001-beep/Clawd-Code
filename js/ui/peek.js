@@ -40,6 +40,21 @@ import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
 import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
 import { engravePeek } from './engraveui.js';   // v0.8 ENG: the engraving's words
+/** v0.9.1: the engraving's words, clamped to two lines (one in short landscape); a tap shows them all (and the full text). */
+function engDesc(eng) {
+  const d = h('div.ec-eng2-desc', { text: eng.text, title: eng.full || eng.text, tabindex: '0', 'aria-expanded': 'false' });
+  onTap(d, () => {
+    const open = !d.classList.contains('ec-open');
+    d.classList.toggle('ec-open', open);
+    d.textContent = open ? eng.full || eng.text : eng.text;
+    d.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const card = d.closest('.ec-peek');
+    if (card) card.classList.toggle('ec-eng2-open', open);   // the card grows to hold the words (short landscape too)
+  });
+  // the tap reads the words; it does not open the tile's sheet (the name plate's tap)
+  for (const ev of ['pointerdown', 'pointerup', 'click']) d.addEventListener(ev, (e) => e.stopPropagation());
+  return d;
+}
 import { engrave2On } from '../game/work/engrave.js';   // v0.8 ENG
 
 /** "Bedroom, Fine" for the room at tile i (B's roomInfo), or null. */
@@ -277,7 +292,7 @@ function peekBody(ctx, sel) {
   if (eng && !eng.text) sub.unshift(eng.sub);
   const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(rock ? 'stone' : tree ? 'axe' : 'region') }),
     h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: eng && eng.text ? eng.sub : name })),
-      eng && eng.text ? h('div.ec-eng2-desc', { text: eng.text, title: eng.full || eng.text }) : h('div.ec-peek-sub', { text: sub.length ? sub.join(' · ') : $t('peek.tile', { x: sel.x, y: sel.y }) })));
+      eng && eng.text ? engDesc(eng) : h('div.ec-peek-sub', { text: sub.length ? sub.join(' · ') : $t('peek.tile', { x: sel.x, y: sel.y }) })));
   const one = { x0: sel.x, y0: sel.y, x1: sel.x, y1: sel.y };
   if (ctx.deep) one.z = ctx.z();
   const acts = [];
