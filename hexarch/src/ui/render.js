@@ -464,7 +464,8 @@ class Renderer {
       ctx.fillStyle = 'rgba(20,24,30,.82)'; ctx.strokeStyle = '#f0d690'; ctx.lineWidth = Math.max(1.5, 2.5 * z);
       ctx.beginPath(); ctx.arc(nx, ny, r, 0, 6.283); ctx.fill(); ctx.stroke();
       this.drawGlyph(N.glyph, nx, ny, r * 1.15);
-      if (z > 0.9) { ctx.font = `600 ${Math.max(10, 11 * z)}px -apple-system, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(N.name, nx, ny + r * 1.1); ctx.fillStyle = '#f6e7b8'; ctx.fillText(N.name, nx, ny + r * 1.1); }
+      // the name goes above the medallion: a city banner from the row below would cover it underneath
+      if (z > 0.9) { ctx.font = `600 ${Math.max(10, 11 * z)}px -apple-system, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(N.name, nx, ny - r * 1.12); ctx.fillStyle = '#f6e7b8'; ctx.fillText(N.name, nx, ny - r * 1.12); }
     }
     for (let j = 0; j < lens.length; j += 3) this.drawPips(lens[j + 1], lens[j + 2] - rs * 0.05, tileOutput(G, this.pid, lens[j], null), rs);
     if (anyDim) { ctx.fillStyle = hi ? 'rgba(8,12,18,.34)' : 'rgba(8,12,18,.46)'; ctx.fill(dim); }

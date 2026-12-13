@@ -69,6 +69,27 @@ Everything is painted procedurally on canvas or as inline SVG; there are no imag
 - **Improvements and props** (`art.js`): farms are a patchwork of fields with hedgerows and plantations rows of bushes, both baked into the tile sprite; mines, quarries, lumber mills, pastures with sheep, hunting camps, fishing boats and forts are small vignettes; barbarian camps are a palisade, hide tent and skull banner; resources are painted medallions ringed by kind (green bonus, orange strategic, violet luxury).
 - **Caching**: terrain, grey and dimmed tiles, improvements, figures, cities, wonders and icons are painted once and reused. Art keeps a stale copy across zoom changes and repaints a few items per frame (6 ms budget), so pinching never stalls on repainting everything. Measured in headless Chromium at 390x844 @2x, steady frame times are equal to or slightly below the previous renderer in 3D, flat and battery modes.
 - **UI** (`style.css`, `icons.js`): colour tokens (surfaces, ink, gold accent, blue focus), a type scale (11-40 px) with tabular numbers, 44 px minimum tap targets, visible focus rings, and `prefers-reduced-motion` support (CSS animations off; map animations start off on such devices). `icons.js` holds a drawn SVG icon set (gold, science, food, production, culture, faith, citizens, moods, golden age, map, lens, policies, diplomacy, victory, quest, swords, rocket, medal, heart, menu, back, close); a MutationObserver swaps those emoji for the icons in every screen, keeping the emoji as visually hidden text for screen readers.
+- **Glyphs** (`glyphs.js`): about a hundred more drawn icons in the same ink-outlined family, defined once as layered paths that paint both as SVG (DOM) and through Path2D (canvas): every building, all 21 relics, the 10 natural wonders, the policy trees, religion marks, pantheons and beliefs (each shows the icon of what it does), plus markers such as Insight, railroad, trade route, quests, boons, omens and curses. Their emoji register with `iconize`, and the map renderer's `glyph()` paints the drawn icon for any emoji that has one, so city banners, natural wonder medallions and religion marks use them too. Each building, relic and natural wonder has a unique emoji key so no two share an icon. Units in lists and tech chips show their drawn figure.
+- **3D hills, forests and mountains** (`render.js` `drawPropSprite`): hills are rolling mounds with a crest toward the light, a shaded lee side, contour lines, a sunlit ridge, grass tufts and stones; mountains are faceted peaks with a jagged ridge, a lit west and shaded east face, strata and cracks, a two-tone snow cap with a ragged edge and scree at the foot; conifers have curved tiers with a lit flank and broadleaf trees three-puff crowns, all with a thin ink outline. They are pre-rendered per terrain and variant like before, so they cost nothing per frame.
+- **Modern skylines** (`art.js`): fewer, taller blocks that rise toward the back of the city with low podiums in front, calm facades (a few floor bands and one sky reflection instead of a dotted window grid), lighter roof caps and a crowned main tower with its antenna.
+
+## Polish round (UI quick wins)
+Found by playing 60 turns with scripted taps at 390x844 and 375x667 and by walking every screen of a turn-180 huge-map save:
+- City screen: the eight yield cards are a compact four-column strip, so what the city is producing shows on the first screen.
+- Settlers whose tile cannot hold a city get a "Go to best site (n turns)" button that sends them to the advisor's pick (`HX.suggestSite`).
+- A tappable reminder when a policy becomes affordable or a pantheon can be founded (the pips on the map buttons were easy to miss).
+- Last turn's toasts are cleared when the turn ends, and toasts are a little more compact.
+- The research pill keeps the turns count visible when a long tech name is cut short.
+- Disband moved from its own row into the unit panel header.
+- "Tap an enemy to see the odds" only shows when an enemy or camp is within three tiles.
+- Upgrade hints say how much gold you have ("Costs 65 gold; you have 48").
+- Completed policy trees fold up and move to the end of the list.
+- Pantheons no longer all read "taken" while you cannot afford one, and taken ones no longer say "taken · taken".
+- Empire screen: zero upkeep is neutral instead of a red "+0"; net happiness is signed; negative numbers use a real minus sign everywhere.
+- The World map dialog no longer runs off the right edge of the screen.
+- 375 px: the end-turn button never wraps to two lines, the HUD and yield strip tighten, long religion names wrap inside their card.
+- Units in the city build card and in tech unlock chips show their drawn figure instead of an emoji; building upkeep no longer wraps a lone "." onto its own line.
+- Contrast: every text element on the menu, HUD, city, research, policies, religion, empire, diplomacy, victory, codex, settings, pause, log and help screens now meets WCAG AA (4.5:1, 3:1 for large text); item costs and locked wonder requirements were below it.
 
 ## Arcade
 The site root (docs/index.html) is a launcher for four games: Hexarch, Starwake (games/starwake), Kessa Colony (games/kessa) and Hexarch: Exodus (games/exodus). Each game has its own README, build and tests; `hexarch/tools/deploy-pages.sh` publishes the hub and every built game.

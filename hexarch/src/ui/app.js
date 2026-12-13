@@ -26,6 +26,8 @@ function refreshAll() { if (!UI.G) return; renderSel(); updateHUD(); renderer.re
 function toastEl(msg, onTap) { return h('div', { class: 'toast tap', onclick: e => { e.currentTarget.remove(); onTap(); } }, msg); }
 function toast(msg, tile, ms) {
   const box = $('toasts');
+  // the same news twice just refreshes the one already showing
+  for (const o of box.children) if (o.textContent === msg && !o.classList.contains('tap')) { o.remove(); break; }
   while (box.children.length >= 3) box.firstChild.remove();
   const el = h('div', { class: 'toast', onclick: () => { if (tile >= 0 && UI.G) renderer.centerOn(tile, true); el.remove(); } }, msg);
   box.append(el);
@@ -44,6 +46,11 @@ function flushLog() {
   for (let i = G.uiLogIdx; i < G.log.length; i++) { const e = G.log[i]; if (e.pid === UI.pid || e.pid === -1) items.push(e); }
   G.uiLogIdx = G.log.length;
   logSound(items.map(e => e.msg));
+  // several attacks on the same city become one toast with the latest health
+  const hits = {};
+  for (const e of items) { const m = /^(.+) is under attack \((\d+) health left\)\.$/.exec(e.msg); if (m) hits[m[1]] = (hits[m[1]] || 0) + 1; }
+  for (let i = items.length - 1; i >= 0; i--) { const m = /^(.+) is under attack \((\d+) health left\)\.$/.exec(items[i].msg); if (!m) continue;
+    if (hits[m[1]] === 0) items.splice(i, 1); else { if (hits[m[1]] > 1) items[i] = Object.assign({}, items[i], { msg: `${m[1]} was attacked ${hits[m[1]]} times (${m[2]} health left).` }); hits[m[1]] = 0; } }
   const show = items.length > 3 ? items.slice(-2) : items;
   show.forEach((e, k) => setTimeout(() => toast(e.msg, e.tile), k * 250));
   if (items.length > 3) setTimeout(() => { const el = toastEl(`${items.length - 2} more events. Tap to open the log.`, () => showLog()); $('toasts').append(el); setTimeout(() => el.remove(), 4500); }, 520);
@@ -226,7 +233,12 @@ function renderUnitPanel(box, u, close) {
         acts.push(h('button', { onclick: () => doOrder(u, 'wake') }, u.order.t === 'goto' ? 'Cancel move' : u.order.t === 'auto' ? 'Stop automation' : 'Wake'));
       } else {
         if (U.charges) acts.push(h('button', { onclick: () => doOrder(u, 'auto') }, 'Auto'));
-        if (U.recon || (!U.founds && !U.charges && !U.trade && !U.religious && !U.great)) acts.push(h('button', { onclick: () => doOrder(u, 'explore') }, 'Explore'));
+        if (U.recon || (!U.founds && !U.charges && !U.trade && !U.religious && !U.great)) {
+          // no point offering Explore when nothing unexplored is in reach (it used to just toast the same notice again)
+          const none = u.moves > 0 && HX.findExploreTarget(G, u) < 0;
+          acts.push(h('button', { disabled: none, onclick: () => doOrder(u, 'explore') }, 'Explore'));
+          if (none && U.recon) kids.push(h('div', { class: 'info' }, 'Nothing unexplored is in reach.'));
+        }
         if (U.canFortify) acts.push(h('button', { onclick: () => doOrder(u, 'fortify') }, 'Fortify'));
         else acts.push(h('button', { onclick: () => doOrder(u, 'sleep') }, 'Sleep'));
         if (U.military && u.hp < 100) acts.push(h('button', { onclick: () => doOrder(u, 'heal') }, 'Heal'));
@@ -385,7 +397,7 @@ function renderTilePanel(box, t, close) {
   const TT = TERRAIN[m.terrain[t]], y0 = HX.tileOutput(G, UI.pid, t, null), y = { f: y0.f, p: y0.p, g: y0.g };
   const nw = HX.naturalAt(G, t);
   const name = nw ? nw.name : m.lake[t] ? 'Lake' : TT.name;
-  const more = [y0.s ? `${y0.s}🔬` : '', y0.c ? `${y0.c}🎭` : '', y0.fa ? `${y0.fa}🙏` : ''].filter(Boolean).join(' ');
+  const more = [y0.s ? `🔬${y0.s}` : '', y0.c ? `🎭${y0.c}` : '', y0.fa ? `🙏${y0.fa}` : ''].filter(Boolean).join('  '); // icon first, like the other yields
   const lines = [h('div', { class: 'info' }, 'Yields ', h('b', null, yieldsText(y) + (more ? ' ' + more : '')))];
   if (nw) lines.push(h('div', { class: 'info' }, `✨ Natural wonder. ${nw.desc} Inside your borders it also gives +1 happiness.`));
   const extra = [];

@@ -575,7 +575,7 @@ function migrateFrom1(G) {
 
 var HX = {
   version: HX_VERSION, defaultConfig, makeGame, serializeGame, deserializeGame,
-  findPath, reachableTiles, issueMove, runOrder, setOrder, unitsNeedingOrders, disbandUnit,
+  findPath, reachableTiles, findExploreTarget, issueMove, runOrder, setOrder, unitsNeedingOrders, disbandUnit,
   canFoundCity, foundCity, foundCheck, beginPlayerTurn, endPlayerTurn, computeVisibility,
   unitsAt, unitById, cityById, tileYield, siteScore, cityYieldPotential, stepCost, randomSeedString,
 };

@@ -129,6 +129,8 @@ const GLYPH = {
   testtube: [['M9.4 3h5.2v14.2a2.6 2.6 0 0 1-5.2 0z', GK.white], ['M9.4 11.2h5.2v6a2.6 2.6 0 0 1-5.2 0z', GK.teal, 0], ['M9.4 3h5.2v14.2a2.6 2.6 0 0 1-5.2 0z', 'none', 1.4], [gR(8.4, 2.2, 7.2, 1.8), GK.stone, 1.1], [gC(11.2, 14, .7) + gC(13, 16.4, .6), '#fff', 0]],
   palette: [['M12 3c5.6 0 9.6 3.6 9.6 8 0 3-2.4 3.6-4 3.2-1.6-.4-2.6.8-2 2.4.7 1.8-.6 3.9-3.6 3.9-5.4 0-9.6-3.9-9.6-8.9C2.4 6.8 6.8 3 12 3z', '#e0b878'], [gC(7.4, 10, 1.6), GK.red, 1], [gC(11, 6.6, 1.6), GK.gold, 1], [gC(15.6, 7.2, 1.6), GK.blue, 1], [gC(7.8, 14.6, 1.6), GK.green, 1], [gC(12.8, 15.4, 1.5), '#1b2230', 1]],
   mountain: [[gP(2.4, 19.6, 9, 6, 12.4, 11, 15, 8, 21.6, 19.6), GK.stone], [gP(7.2, 9.4, 9, 6, 10.8, 9.2, 9, 8.6), GK.white, 0.9], [gP(13.4, 10.2, 15, 8, 16.8, 10.6, 15, 10), GK.white, 0.9], [gL(2.4, 19.6, 21.6, 19.6), 'none', 1.4]],
+  trash: [['M6 7.4h12l-1 13a1.4 1.4 0 0 1-1.4 1.2H8.4A1.4 1.4 0 0 1 7 20.4z', '#e8a49b'], [gR(4, 5, 16, 2.6), '#e8a49b'], ['M9.6 5V3.6h4.8V5', 'none', 1.4], [gL(10, 10.4, 10.4, 18.6) + gL(14, 10.4, 13.6, 18.6), 'none', 1.1, '#8a3a32']],
+  pin: [...gRod(gL(12, 13.4, 12, 21.6), GK.stoneD, 1.2), [gC(12, 8.4, 5.4), GK.red], ['M9.6 6.6a2.6 2.6 0 0 1 2.4-1.6', 'none', 1.2, '#ffc4bc']],
   totem: [[gR(8.6, 3, 6.8, 18.4), GK.wood], [gP(3, 7.6, 8.6, 6.4, 8.6, 10.2), GK.red, 1.1], [gP(21, 7.6, 15.4, 6.4, 15.4, 10.2), GK.red, 1.1], [gL(8.6, 11.6, 15.4, 11.6) + gL(8.6, 16.4, 15.4, 16.4), 'none', 1.1], [gC(10.6, 8, .9) + gC(13.4, 8, .9) + gC(10.6, 13.6, .9) + gC(13.4, 13.6, .9), GI, 0], [gR(10.4, 18.4, 3.2, 1.2), GK.gold, 0]],
 };
 // Emoji that become these icons in text, and what each stands for.
@@ -143,7 +145,7 @@ const GLYPH_EMOJI = {
   '🔥': 'flame', '🌊': 'wave', '🍃': 'leaf', '☀': 'sun', '🕯': 'candle', '🌙': 'moon', '💠': 'rune',
   '👑': 'crown', '🧭': 'compass', '👛': 'purse', '🪶': 'quill',
   '🛠': 'tools', '🛤': 'rail', '🐪': 'camel', '💡': 'bulb', '⭐': 'star', '⛵': 'boat', '🪵': 'logs', '❗': 'alert', '🏕': 'tent', '🏙': 'city', '🗽': 'statue', '🏴': 'flag',
-  '🧺': 'basket', '📯': 'horn', '⛏': 'pick', '🗡': 'sword', '🏺': 'amphora', '🎒': 'backpack', '🌑': 'darkmoon', '🧪': 'testtube', '🎨': 'palette',
+  '🧺': 'basket', '🗑': 'trash', '📌': 'pin', '📯': 'horn', '⛏': 'pick', '🗡': 'sword', '🏺': 'amphora', '🎒': 'backpack', '🌑': 'darkmoon', '🧪': 'testtube', '🎨': 'palette',
 };
 // Beliefs have no glyph of their own: each shows the icon of what it does.
 const BELIEF_ICON = { sun_altar: 'g_sun', forest_spirits: 'g_leaf', mountain_kin: 'g_mountain', river_blessing: 'g_emerald_falls', sea_spirits: 'g_wave', herd_totem: 'g_totem', fertility_rites: 'food',

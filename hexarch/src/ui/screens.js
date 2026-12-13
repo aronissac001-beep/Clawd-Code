@@ -351,7 +351,7 @@ function showReligion(back) {
     else if (P.religion === null) next = h('div', { class: 's' }, P.techs.includes('philosophy') ? `Prophet at ${prcost}` : 'Prophets need Philosophy');
     else if (!myRel.enhancer) next = h('div', { class: 's' }, P.techs.includes('theology') ? `Prophet to enhance at ${prcost}` : 'Enhancing needs Theology');
     else next = h('div', { class: 's' }, 'Spend faith on Missionaries, Inquisitors and temples.');
-    const beliefLine = k => k ? h('div', { class: 'b' }, h('b', null, BELIEF[k].name + ': '), BELIEF[k].text) : null;
+    const beliefLine = k => k ? h('div', { class: 'b bl' }, BELIEF_ICON[k] ? glyphEl(BELIEF_ICON[k]) : null, h('b', null, ' ' + BELIEF[k].name + ': '), BELIEF[k].text) : null;
     const el = screen(
       h('h2', null, backBtn(back || backToMap), 'Religion'),
       h('div', { class: 'grid2' },

@@ -260,6 +260,7 @@ details summary { cursor: pointer; color: var(--mut); font-size: 13px; padding: 
 .chartbox .seg { margin-bottom: 8px; } .chart { display: block; border-radius: 10px; border: 1px solid var(--line); max-width: 100%; }
 .chip canvas.portrait { width: 20px !important; height: 20px !important; vertical-align: middle; margin: -4px 1px -4px -2px; }
 .item .ic .ico { width: 26px; height: 26px; }
+.b.bl .ico { width: 18px; height: 18px; vertical-align: -4px; }
 .pold summary { min-height: 44px; display: flex; align-items: center; color: var(--mut); font-size: 13px; cursor: pointer; }
 .chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 5px; vertical-align: 1px; }
 .wonder { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: #111821; }
