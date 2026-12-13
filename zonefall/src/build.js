@@ -798,6 +798,8 @@ export const Build = {
     if (!r.dirty) { r.dirty = true; if (r.baked) { G.scene.remove(r.baked); disposeBaked(r.baked); r.baked = null; } for (const q of r.pieces) if (q.mesh) q.mesh.visible = true; }
     r.t = 0;
   },
+  /** merge every pending region now (while a run is being set up: the survivor bases, a loaded base) */
+  bakeAll() { for (const r of this.regions.values()) if (r.dirty) r.t = 1e9; for (let k = this.regions.size; k > 0; k--) this.tickRegions(0); },
   tickRegions(dt) {
     // merging a region costs several ms: at most one a frame (a new run has a dozen survivor bases to bake, a raid can dirty several at once)
     let baked = false;

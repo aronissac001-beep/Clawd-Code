@@ -90,6 +90,7 @@ export const Game = {
     G.clock = G.run.clock; G.day = 1;
     Bots.init(null);
     this.afterSpawn(true);
+    Build.bakeAll(); // the survivors' bases: merged now, not in a burst of slow frames once you're playing
     G.ui.toast('Day 1 — gather wood and stone, then build a shelter', 'good');
     this.save();
   },
@@ -108,6 +109,7 @@ export const Game = {
     G.clock = s.run.clock; G.day = s.run.day; G.t = s.run.t || 0;
     for (const d of s.drops || []) Live.dropInv(d.x, d.z, Inv.from(d.inv, 30), d.kind, 900);
     this.afterSpawn(true);
+    Build.bakeAll();
     G.ui.toast('Day ' + G.day + ' — welcome back', 'good');
   },
   /** re-dress the player after their inventory was swapped (co-op restore) */
