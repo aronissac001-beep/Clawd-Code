@@ -14,7 +14,7 @@ import { Physics } from './physics.js';
 import { generateWorld, WORLD } from './world/gen.js';
 import { buildTerrain, buildMapCanvas } from './gfx/terrain.js';
 import { Renderer } from './gfx/renderer.js';
-import { FX } from './gfx/fx.js';
+import { FX, makeLampGlow } from './gfx/fx.js';
 import { CullGrid } from './gfx/cullgrid.js';
 import { Precip } from './gfx/precip.js';
 import { Railway } from './train.js';
@@ -150,6 +150,7 @@ export const Game = {
     G.train = null; if (G.W.railway && G.W.railway.hs) { try { G.train = new Railway(G.W, G.scene); } catch (e) { console.error('railway failed', e); G.train = null; } }
     G.infra = Infra; try { Infra.build(G.W, G.scene); } catch (e) { console.error('infrastructure failed', e); }
     try { Bunker.setup(); } catch (e) { console.error('bunker failed', e); } // the Nuclear Bunker's moving parts (its layout came with the monuments)
+    G.lampGlow = null; try { G.lampGlow = makeLampGlow(G.lights); G.scene.add(G.lampGlow.pts); } catch (e) { console.warn('lamp glow', e); }
     G.mapCanvas = buildMapCanvas(G.W, 640);
     G.raid = null; G.t = 0; G.mode = 'play'; G.buildMode = null;
     G.airdrop = null; G.worldUsed = false;
@@ -479,6 +480,7 @@ export const Game = {
       G.precip.update(dt, cam, G.weather || 0, G.W && G.W.biomeAt(cam.x, cam.z) === 5, sheltered, (G.night || 0) > 0.5);
     }
     if (G.water) G.water.update(this.envT, G.rend.sunDir, G.rend.scene.fog.color, G.night || 0, G.rend.sky);
+    if (G.lampGlow) { G.rend.r.getDrawingBufferSize(_buf); G.lampGlow.update(G.night || 0, G.rend.camera, _buf.y, G.rend.scene.fog.far); }
     else if (G.terrain && G.terrain.seaTex) { G.terrain.seaTex.offset.x += dt * 0.01; G.terrain.seaTex.offset.y += dt * 0.006; }
     this.lodT = (this.lodT || 0) - dt;
     if (this.lodT <= 0) {
@@ -516,7 +518,7 @@ export const Game = {
       this.inK = (this.inK || 0) + (inside - (this.inK || 0)) * Math.min(1, dt * 2.5);
       if (this.inK > 0.01) { const k = this.inK * night; R.hemi.intensity *= 1 - 0.55 * k; R.sun.intensity *= 1 - 0.8 * k; }
       if (night > 0.05) {
-        for (const l of G.lights) if ((!l.night || night > 0.3) && (l.x - cx) ** 2 + (l.z - cz) ** 2 < 6400) src.push({ x: l.x, y: l.y, z: l.z, color: l.color, intensity: l.intensity * night * 1.4, range: l.range }); // (only lamps the pool can reach: the island has hundreds)
+        for (const l of G.lights) if ((!l.night || night > 0.3) && (l.x - cx) ** 2 + (l.z - cz) ** 2 < 6400) src.push({ x: l.x, y: l.y, z: l.z, color: l.color, intensity: l.intensity * night * (l.mon ? 4.2 : 1.4), range: l.range * (l.mon ? 1.15 : 1), decay: l.mon ? 1.25 : undefined }); // (only lamps the pool can reach: the island has hundreds. Monument lamps hang high: bright enough to pool on the ground)
         for (const d of Build.deploys) { const D = DEPLOY[d.type], L = D.light; if (!L || !isLit(d)) continue; // powered lights only when powered (power.js isLit)
           const col = D.lightCol || (d.type === 'floodlight' ? '#fff2d0' : '#ffa050'), fl = 0.95 + Math.random() * 0.05, nk = Math.max(0.35, night);
           if (d.type === 'floodlight') { // the light lands where the beam does: a strong pool out in front, and a little at the lamp
@@ -564,5 +566,5 @@ export const Game = {
     R.render();
   },
 };
-const _fwd = new THREE.Vector3(), _mz = new THREE.Vector3();
+const _fwd = new THREE.Vector3(), _mz = new THREE.Vector3(), _buf = new THREE.Vector2();
 void ENEMIES; void MONUMENTS; void fmtTime; void syncRig;

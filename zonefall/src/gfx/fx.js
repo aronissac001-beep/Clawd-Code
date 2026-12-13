@@ -225,3 +225,40 @@ export class FX {
     void cam;
   }
 }
+
+/**
+ * Night glow on the island's fixed lamps (monument lamp posts, station lights): one additive point cloud, so a lit
+ * monument reads from across the valley at night even though only the nearest few lamps get a real light.
+ * glow.update(night, camera, bufferHeight) each frame; one draw call, nothing at all by day.
+ */
+export function makeLampGlow(lights) {
+  const L = lights.filter(l => l.night && !l.train);
+  const pos = new Float32Array(L.length * 3), col = new Float32Array(L.length * 3), sz = new Float32Array(L.length);
+  const c = new THREE.Color();
+  L.forEach((l, i) => { pos[i * 3] = l.x; pos[i * 3 + 1] = l.y; pos[i * 3 + 2] = l.z; c.set(l.color || '#ffd9a0'); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; sz[i] = Math.min(3.4, Math.max(1.5, (l.range || 12) * 0.16)) * Math.min(1.4, Math.max(0.7, l.intensity || 1.2)); });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('size', new THREE.BufferAttribute(sz, 1));
+  geo.computeBoundingSphere();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uProj: { value: 400 }, uK: { value: 0 }, uFar: { value: 150 } },
+    vertexShader: `attribute float size; attribute vec3 color; uniform float uProj; uniform float uFar; varying vec3 vCol; varying float vFade;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); float d = -mv.z; gl_Position = projectionMatrix * mv;
+        vCol = color; vFade = 1.0 - smoothstep(uFar * 0.55, uFar, d);                // lamps shine a little past the fog, then go
+        gl_PointSize = d > 0.0 ? clamp(size * uProj / d, 0.0, 90.0) : 0.0; if (vFade <= 0.0) gl_PointSize = 0.0; }`,
+    fragmentShader: `uniform float uK; varying vec3 vCol; varying float vFade;
+      void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard;
+        float a = pow(1.0 - r, 2.4) * 0.85 + smoothstep(0.22, 0.0, r) * 0.9;     // soft halo + a hot core
+        gl_FragColor = vec4(vCol * a * uK * vFade, 1.0); }`,
+    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false,
+  });
+  mat.toneMapped = false;
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 5; pts.visible = false; pts.name = 'lamp-glow';
+  return {
+    pts, count: L.length,
+    update(night, cam, bufH, fogFar) {
+      const k = Math.min(1, Math.max(0, (night - 0.3) / 0.4)); pts.visible = k > 0.01 && L.length > 0; if (!pts.visible) return;
+      mat.uniforms.uK.value = k * 1.15; mat.uniforms.uFar.value = fogFar * 1.35;
+      mat.uniforms.uProj.value = bufH * 0.5 / Math.tan(cam.fov * Math.PI / 360);
+    },
+  };
+}

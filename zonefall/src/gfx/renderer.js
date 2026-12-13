@@ -10,7 +10,7 @@ import { InkPass } from './ink.js';
 const tmpV = new THREE.Vector3(), tmp2 = new THREE.Vector2();
 // reusable colours (setTime runs every frame)
 const C = k => new THREE.Color(k);
-const COL = { sunDay: C('#fff4e0'), sunDusk: C('#ff9a52'), moon: C('#a8bcf0'), dusk: C('#ffc890'), fogDay: C('#c4dcea'), fogDusk: C('#f0b890'), fogRain: C('#9aa6ae'), fogNight: C('#2a3658') };
+const COL = { sunDay: C('#fff4e0'), sunDusk: C('#ff9a52'), moon: C('#a8bcf0'), dusk: C('#ffc890'), fogDay: C('#c4dcea'), fogDusk: C('#f0b890'), fogRain: C('#9aa6ae'), fogNight: C('#2a3658'), hemiDay: C('#dcecff'), hemiNight: C('#8ea4e6'), gndDay: C('#a08e6c'), gndNight: C('#44486a') };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _c3 = new THREE.Color();
 
 export const GFX_LEVELS = {
@@ -114,11 +114,13 @@ export class Renderer {
       else this.sunDir.set(Math.cos(az) * 0.6, 0.85, 0.35).normalize();
     }
     // bright, saturated comic lighting: strong sun, generous sky fill, readable nights
-    if (day > 0.02) this.sun.color.copy(COL.sunDay).lerp(COL.sunDusk, dusk * 0.85); else this.sun.color.copy(COL.moon);
-    this.sun.intensity = day > 0.02 ? lerp(0.9, 2.7, day) * (1 - w * 0.45) : 0.75;
+    // sun -> moon light: blended over the last of the twilight (it used to snap from warm to blue in one frame)
+    const sk = clamp(day / 0.22, 0, 1), sm = sk * sk * (3 - 2 * sk);
+    _c3.copy(COL.sunDay).lerp(COL.sunDusk, dusk * 0.85); this.sun.color.copy(COL.moon).lerp(_c3, sm);
+    this.sun.intensity = lerp(0.75, lerp(0.9, 2.7, day) * (1 - w * 0.45), sm);
     this.hemi.intensity = lerp(1.15, 1.65, day) * (1 - w * 0.2);
-    this.hemi.color.set(day > 0.02 ? '#dcecff' : '#8ea4e6').lerp(COL.dusk, dusk * 0.35);
-    this.hemi.groundColor.set(day > 0.02 ? '#a08e6c' : '#44486a');
+    this.hemi.color.copy(COL.hemiNight).lerp(COL.hemiDay, sm).lerp(COL.dusk, dusk * 0.35);
+    this.hemi.groundColor.copy(COL.gndNight).lerp(COL.gndDay, sm);
     if (this.sun.shadow.intensity !== undefined) this.sun.shadow.intensity = 1 - w * 0.75; // overcast: soft, faint shadows
     let fc;
     if (this.sky && this.sky.horizon) fc = this.sky.horizon;
