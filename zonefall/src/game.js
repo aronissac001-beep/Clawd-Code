@@ -35,7 +35,7 @@ import { updateProjectiles, updateThrowns, updateTurrets, hurt, explode, actorHe
 import { WEAPONS } from './data.js';
 import { Live, rollInto } from './world/live.js';
 import { PlayerInv, Inv } from './inventory.js';
-import { makePlayer, starterKit, updatePlayer, refreshLook, refreshHeld, findInteract, doInteract, updateCrafting, meleeWorld, adsFovK, gunLight } from './player.js';
+import { makePlayer, starterKit, updatePlayer, refreshLook, refreshHeld, findInteract, doInteract, updateCrafting, meleeWorld, adsFovK, gunLight, queueToJSON, queueFrom } from './player.js';
 import { Save } from './save.js';
 import { Bots } from './bots.js';
 import { spawnHeli, updateHeli, Events } from './events.js';
@@ -104,7 +104,7 @@ export const Game = {
     Bots.init(s.bots);
     const inv = PlayerInv.from(s.player.inv);
     G.player = makePlayer(s.player.x, s.player.z, inv);
-    Object.assign(G.player, { hp: s.player.hp, food: s.player.food, water: s.player.water, rad: s.player.rad || 0, sel: s.player.sel || 0 });
+    Object.assign(G.player, { hp: s.player.hp, food: s.player.food, water: s.player.water, rad: s.player.rad || 0, sel: s.player.sel || 0, queue: queueFrom(s.player.queue) });
     refreshLook(G.player); refreshHeld(G.player);
     G.clock = s.run.clock; G.day = s.run.day; G.t = s.run.t || 0;
     for (const d of s.drops || []) Live.dropInv(d.x, d.z, Inv.from(d.inv, 30), d.kind, 900);
@@ -166,7 +166,7 @@ export const Game = {
     if (G.netGuest || G.run.coop) return; // a co-op guest's run lives on the host's island; their solo save stays untouched (even after the host leaves)
     const p = G.player; G.run.clock = G.clock; G.run.day = G.day; G.run.t = G.t;
     G.run.rcy = Recycler.serialize(); // what's in the monument recyclers (placed ones save with the base)
-    const pd = p.dead ? null : { x: p.x, z: p.z, hp: p.hp, food: p.food, water: p.water, rad: p.rad, sel: p.sel, inv: p.inv.toJSON() };
+    const pd = p.dead ? null : { x: p.x, z: p.z, hp: p.hp, food: p.food, water: p.water, rad: p.rad, sel: p.sel, inv: p.inv.toJSON(), queue: queueToJSON(p) };
     const drops = G.drops.filter(d => d.kind === 'bag' && !d.inv.empty()).slice(0, 6).map(d => ({ x: d.x, z: d.z, kind: d.kind, inv: d.inv.toJSON() }));
     const data = { v: VERSION, run: G.run, base: Build.serialize(), player: pd || (G.lastPlayerSave || null), drops, bots: Bots.serialize() };
     if (pd) G.lastPlayerSave = pd;

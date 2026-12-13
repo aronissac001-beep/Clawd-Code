@@ -14,7 +14,7 @@ import { Save } from './save.js';
 import { Build } from './build.js';
 import { $, el, clamp, dist, fmtTime, pick } from './util.js';
 import { buildMapCanvas } from './gfx/terrain.js';
-import { useItem, refreshLook, refreshHeld, heldStack, craft, canCraft, haveCount, spend, quickHeal, startReload, countAmmo, tryPlace, canAfford, give, lookPoint, sightReticle, gunKick } from './player.js';
+import { useItem, refreshLook, refreshHeld, heldStack, craft, cancelCraft, canCraft, haveCount, spend, quickHeal, startReload, countAmmo, tryPlace, canAfford, give, lookPoint, sightReticle, gunKick } from './player.js';
 import { canAttach, attachTo, detachFrom, stackExtra } from './inventory.js';
 import { Live } from './world/live.js';
 import { WORLD } from './world/gen.js';
@@ -852,7 +852,7 @@ export const UI = {
     if (['armor', 'helmet', 'bag'].includes(def.cat)) A('Equip', () => { this.equipFrom(inv, i, def.cat); this.sel = null; }, 'primary');
     if (def.cat === 'art') A('Equip', () => { const k = p.inv.arts[0] ? (p.inv.arts[1] ? 0 : 1) : 0; this.equipFrom(inv, i, 'art' + k); this.sel = null; }, 'primary');
     if (def.cat === 'bp') A('Learn', () => { if (!G.run.bps.includes(def.teach)) { G.run.bps.push(def.teach); this.toast('Learned ' + nm(RECIPE[def.teach].out), 'good'); Sfx.win(); } inv.slots[i] = null; this.sel = null; }, 'primary');
-    if (W && (s.ammo || 0) > 0) A('Unload', () => { p.inv.add(s.ammoId || W.ammo, s.ammo); s.ammo = 0; });
+    if (W && (s.ammo || 0) > 0) A('Unload', () => { const aid = s.ammoId || W.ammo, lo = p.inv.add(aid, s.ammo); s.ammo = 0; if (lo > 0) { Live.dropItem(p.x, p.z, aid, lo); this.toast('No room: dropped ' + lo + ' ' + nm(aid)); } }); // (a full inventory used to swallow them)
     if (W && s.att) A('Strip attachments', () => { for (const k of ATT_SLOTS) if (s.att && s.att[k]) this.detachAtt(s, k); });
     if (s.n > 1) {
       const split = h2 => { const k = inv.slots.indexOf(null); if (k < 0) { this.toast('No empty slot'); return; } s.n -= h2; inv.slots[k] = { id: s.id, n: h2 }; };
@@ -959,7 +959,11 @@ export const UI = {
         list.appendChild(row);
       }
       body.appendChild(list);
-      if (p.queue.length) { const q = el('div', 'queue'); q.innerHTML = 'Queue: ' + p.queue.map(x => nm(x.r.out) + (x.n > 1 ? ' ×' + x.n : '')).join(', '); body.appendChild(q); }
+      if (p.queue.length) { // the queue: tap ✕ to cancel a job and get its materials back
+        const q = el('div', 'queue'); q.appendChild(el('span', '', 'Queue: '));
+        p.queue.forEach((x, i) => { const b = el('button', 'mini', nm(x.r.out) + (x.n > 1 ? ' ×' + x.n : '') + (i === 0 ? ' ' + Math.round(x.t / x.time * 100) + '%' : '') + ' ✕'); b.title = 'Cancel (refund)'; b.onclick = e => { e.stopPropagation(); cancelCraft(p, i); this.rebuild(); }; q.appendChild(b); });
+        body.appendChild(q);
+      }
     }, { cls: 'wide', tabs: [{ label: 'Inventory', fn: () => this.openInventory() }, { label: 'Craft', on: true, fn: () => this.openCraft() }, { label: 'Tech tree', fn: () => this.openTech() }] });
     this.sheetRefresh = () => { if (G.player.queue.length) this.rebuild(); };
   },
