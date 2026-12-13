@@ -1777,3 +1777,21 @@ body.land .ec-chipset .ec-tchip { width: auto; min-width: 56px; max-width: none;
 .ec-peek.ec-eng2-open, body.land .ec-peek.ec-eng2-open { height: auto; max-height: calc(100vh - var(--sa-t, 0px) - 120px); }
 .ec-peek.ec-eng2-open .ec-peek-head { height: auto; min-height: 44px; align-items: flex-start; padding-top: 2px; }
 .ec-peek.ec-eng2-open .ec-peek-name b { white-space: normal; }
+/* ---- v0.9 KID (children's lives): the colonist sheet's Growing up section (js/ui/childui.js) ---- */
+.ec-kid2 .ec-bio-t, .ec-kid2 .ec-bio-d { font-size: max(14px, var(--fs-2)); }
+.ec-kid2 .ec-bio-t { font-style: italic; }
+/* ---- v0.9 SEA (seasons you can see and feel): the world map's season badge (js/ui/seasons2ui.js, worldmap.js) ---- */
+.ec-wmap-season { position: absolute; top: 8px; right: 8px; padding: 4px 12px; border-radius: var(--r-pill, 22px); background: var(--glass, rgba(34,27,30,0.9));
+  border: 1px solid var(--line-soft, rgba(201,151,62,0.32)); color: var(--text, #f6ead2); font-size: max(14px, var(--fs-1, 14px)); pointer-events: none; white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
+/* ---- v0.9 VIS (visitors with stories): the Guests list on Hold > Halls (js/ui/guestsui.js) ---- */
+.ec-gst2 { margin-top: 12px; }
+.ec-gst2-row { border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
+.ec-gst2-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 4px; background: none; border: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.ec-gst2-ic { flex: 0 0 40px; width: 40px; height: 40px; }
+.ec-gst2-t { display: flex; flex-direction: column; min-width: 0; }
+.ec-gst2-n { font-size: max(15px, var(--fs-2)); font-weight: 600; }
+.ec-gst2-s, .ec-gst2-story, .ec-gst2-did { font-size: max(14px, var(--fs-2)); }
+.ec-gst2-s { opacity: .8; }
+.ec-gst2-body { padding: 0 4px 10px 54px; }
+.ec-gst2-story { font-style: italic; margin: 0 0 6px; }
+.ec-gst2-did { margin: 0; }

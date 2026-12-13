@@ -34,6 +34,8 @@ import { kitSprite, drawScaffold, drawItem, itemDot, fireCold } from './kit.js';
 import { CritterLayer } from './critters.js';
 import { swayFrame, idleFrame } from '../art/critters.js';
 import { caravanAt } from '../../game/work/tradedepot.js';   // v0.8 W3-SHIP: walking caravans (TRADE2)
+import { youthSprite } from '../art/children.js';   // v0.9 KID (children's lives)
+import { guestSprite } from '../art/guests.js';   // v0.9 VIS (visitors with stories)
 
 const T = TILE;
 const TAU = Math.PI * 2;
@@ -497,6 +499,8 @@ export class EntityLayer {
         else if (tool) frame = ((ctx.time * 3 + e.id * 0.37) | 0) % 2 ? 3 : 4;
         else frame = m.walk ? WALK_CYCLE[step] : (K.restFrame ? K.restFrame(e, ctx.time) : 0);
         sp = K.colonistSprite(e, frame, flip, ctx.scale, tool);
+        sp = youthSprite(sp, e);   // v0.9 KID: children and teens stand shorter (CHILD2 only)
+        sp = guestSprite(sp, e, s);   // v0.9 VIS: a tavern guest carries their kind's prop (GUESTS2 only)
       }
       const sel = ctx.select;
       if (sel && sel.kind === 'colonist' && sel.id === e.id && K.selectRing) { const rg = K.selectRing(!!e.drafted); g.drawImage(rg.c, snap(x) - rg.ax, snap(y) - rg.ay, rg.w, rg.h); }

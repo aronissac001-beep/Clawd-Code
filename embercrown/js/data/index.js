@@ -83,6 +83,12 @@ import * as m_talk from './talk.js';
 import * as m_engrave from './engrave.js';
 // ---- v0.8 FSH (fishing and the early-food advisor) ----
 import * as m_fish from './fish.js';
+// ---- v0.9 KID (children's lives) ----
+import * as m_childhood from './childhood.js';
+// ---- v0.9 SEA (seasons you can see and feel) ----
+import * as m_seasons2 from './seasons2.js';
+// ---- v0.9 VIS (visitors with stories) ----
+import * as m_guests from './guests.js';
 
 /** path -> module namespace, for every non-reuse DATA_FILES entry. */
 export const MODULES = Object.freeze({
@@ -164,6 +170,12 @@ export const MODULES = Object.freeze({
   'engrave.js': m_engrave,
   // ---- v0.8 FSH (fishing and the early-food advisor) ----
   'fish.js': m_fish,
+  // ---- v0.9 KID (children's lives) ----
+  'childhood.js': m_childhood,
+  // ---- v0.9 SEA (seasons you can see and feel) ----
+  'seasons2.js': m_seasons2,
+  // ---- v0.9 VIS (visitors with stories) ----
+  'guests.js': m_guests,
 });
 
 /** Manifest entries with their modules, in DATA_FILES order. */

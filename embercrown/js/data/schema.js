@@ -150,6 +150,12 @@ export const DATA_FILES = Object.freeze([
   // ---- v0.8 ENG (Engrave and Prospect) ----
   { path: 'engrave.js', owner: 'ENG' },   // the admire thoughts; ENG2 balance, patterns and subject grammar read by work/engrave.js and work/prospect.js  // ---- v0.8 FSH (fishing and the early-food advisor) ----
   { path: 'fish.js', owner: 'FSH' },   // the raw catch, the Fishery and its recipes; FISH2 balance, SPECIES and the advice letter read by work/fishing.js and colony/advisor.js
+  // ---- v0.9 KID (children's lives) ----
+  { path: 'childhood.js', owner: 'KID' },   // the Lesson bench, the Schoolroom role, play and lesson thoughts, the coming-of-age line; CHILD2 balance and MARKS read by people/childhood.js
+  // ---- v0.9 SEA (seasons you can see and feel) ----
+  { path: 'seasons2.js', owner: 'SEA' },   // the heat thought; SEA2 balance, the Leaf-Fall Fair row and the flood letter read by world/seasons2.js and colony/festivals.js
+  // ---- v0.9 VIS (visitors with stories) ----
+  { path: 'guests.js', owner: 'VIS' },   // the guest thoughts and Chronicle lines; GUESTS2 balance, GUEST_KINDS, acts, props and words read by colony/guests.js
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',

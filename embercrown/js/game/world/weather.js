@@ -45,8 +45,26 @@ import { registerSystem, tickSystems } from '../core/bus.js';
 import { WORLD } from '../../data/worldgen.js';
 import { worldRec, ensureWorld, worldStage2, hash3, emitIf } from './worldrec.js';
 import { holdCentre } from '../colony/centre.js';
+import { SEA2 } from '../../data/seasons2.js';   // v0.9 SEA
 
 const WX = WORLD.weather;
+
+// ---- v0.9 SEA (seasons you can see and feel) ----
+// SEASONS2 switch and the snowpack read (the logic is js/game/world/seasons2.js; kept here so the effects below read
+// them with no import cycle). Off: packOf is 0 and growthPct / spreadPct / moveSpeedPct answer as before.
+let SEA2_DEBUG = null;
+/** Tests and ?seasons2=1: force on (true) or off (false); null follows the flag. */
+export function setSeasons2(on) { SEA2_DEBUG = on === null || on === undefined ? null : !!on; }
+export const seasons2On = () => (SEA2_DEBUG === null ? FLAGS.SEASONS2 === true : SEA2_DEBUG);
+try { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('seasons2') === '1') SEA2_DEBUG = true; } catch (_) { /* no URL */ }
+/** The SEASONS2 record s.colony.world.sea2, or null (never created by a read). */
+export const sea2Rec = (s) => (s && s.colony && s.colony.world && s.colony.world.sea2) || null;
+/** The seasonal snowpack on open ground (0-255; 0 while SEASONS2 is off or before its record exists). */
+export const packOf = (s) => { if (!seasons2On()) return 0; const r = sea2Rec(s); return r ? r.pack | 0 : 0; };
+/** Daytime season point (C) of a climate { mean, amp } for season k (the realm curve; the world map's snow line). */
+export const seasonPoint = (mean, amp, k) => clampC((mean | 0) + (amp | 0) * CL.curve[k & 3] + CL.realm.tilt[k & 3]);
+/** Does rain fall as snow at this season point? */
+export const snowsAt = (c) => c <= CL.snowMax;
 // W5.1: the front kinds that only a v2 record brings (6.2). offset, growthPct, light, fireOut and spreadPct as WX.kinds.
 // (G: these rows belong in js/data/worldgen.js WORLD.weather.kinds; until they move they live here.)
 const KINDS2 = Object.freeze({
@@ -122,7 +140,8 @@ export function weatherKind(s, tick = s.tick) {
 }
 const kindDef = (s) => KINDS[weatherKind(s)] || KINDS.clear;
 export const weatherOffset = (s, tick = s.tick) => (KINDS[weatherKind(s, tick)] || KINDS.clear).offset | 0;
-export const growthPct = (s) => kindDef(s).growthPct;
+/** Growth on open sky (percent); v0.9 SEA: 0 in Deepcold while SEASONS2 is on (outdoor crops rest under the snow). */
+export const growthPct = (s) => (seasons2On() && seasonOf(s.tick) === 3 ? 0 : kindDef(s).growthPct);
 /** The daylight cap: the kind's row on a v1 record; on a v2 record it follows `cloud` (overcast 2, storm 1) and thick fog. */
 export function skyCap(s) {
   const w = weatherV2(s);
@@ -133,7 +152,7 @@ export function skyCap(s) {
   return cap;
 }
 export const fireOutPermille = (s) => kindDef(s).fireOut;
-export const spreadPct = (s) => kindDef(s).spreadPct;
+export const spreadPct = (s) => (seasons2On() && seasonOf(s.tick) === 1 ? Math.floor((kindDef(s).spreadPct * (100 + SEA2.fire.highsunPct)) / 100) : kindDef(s).spreadPct);
 export const raining = (s) => { const k = weatherKind(s); return k === 'rain' || k === 'snow'; };
 /** Hours left of the current spell (0 when clear). */
 export function weatherHoursLeft(s) {
@@ -384,10 +403,12 @@ export const wetLevel = (s) => { const w = weatherV2(s); return w ? w.wet : 0; }
  * snow) -10 %; 100 indoors and on a v1 record. A speed factor of followPath, never a path cost (F25).
  */
 export function moveSpeedPct(s, i) {
-  const w = weatherV2(s);
-  if (!w || (w.snow <= FR.slow[1][0] && w.wet <= FR.mud[0]) || i < 0 || i >= N || !skyOpen(s, i)) return 100;
-  for (const [lvl, pct] of FR.slow) if (w.snow > lvl) return pct;
-  return w.wet > FR.mud[0] ? FR.mud[1] : 100;
+  const w = weatherV2(s), pk = packOf(s);   // v0.9 SEA: the seasonal snowpack counts as snow (0 while SEASONS2 is off)
+  if (!w && !pk) return 100;
+  const snow = w && w.snow > pk ? w.snow : pk, wet = w ? w.wet : 0;
+  if ((snow <= FR.slow[1][0] && wet <= FR.mud[0]) || i < 0 || i >= N || !skyOpen(s, i)) return 100;
+  for (const [lvl, pct] of FR.slow) if (snow > lvl) return pct;
+  return wet > FR.mud[0] ? FR.mud[1] : 100;
 }
 
 /** Fire spread weight (percent) toward the neighbour at (dx, dy) on open sky: downwind up to 220, upwind down to 30. */

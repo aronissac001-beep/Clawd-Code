@@ -32,6 +32,7 @@ import { PAL } from '../engine/art/palette.js';
 import { ATLAS_LAYERS, ATLAS_BIOME, TINCTURES, layerDef } from '../engine/art/atlas.js';
 import { createAtlas, setLayer as bakeLayer, drawAtlas, drawFrame, drawLoupe, regionAt, releaseAtlas } from '../engine/render/atlas.js';
 import { REALM_BIOMES } from '../data/realm/biomes.js';
+import { drawWeather } from './seasons2ui.js';   // v0.9 SEA: the season and weather layer
 
 const tx = t;
 
@@ -130,6 +131,8 @@ export function createWorldMap(host, realm, opts = {}) {
   if (readOnly && home && !sel) sel = { ...home };
   let marks = { pins: [], routes: [], wars: [] };
   let loupe = null, matches = [], snap = null, raf = 0, idle = 0, dead = false;
+  let wxLayer = null;   // v0.9 SEA: seasons2ui.js worldWeather (null: none)
+  const wxBadge = h('div.ec-wmap-season', { hidden: true, 'data-wmap-season': '' });
   let city = null;   // C7.8: the city model (render/atlas.js cityMarks), or null
   const cityMoves = () => !!(city && (city.flows.length || city.districts.some((m) => m.role === 'stronghold')));
   const times = [], counts = { draws: 0, layer: 0 };
@@ -229,6 +232,7 @@ export function createWorldMap(host, realm, opts = {}) {
         g.fillStyle = PAL.gold; g.fillRect(cx - (pip >> 1), cy - (pip >> 1), pip, pip);
       }
     }
+    if (wxLayer) drawWeather(g, wxLayer, view, d, n);   // v0.9 SEA: over the atlas, under the marks and the frame
     if (marks.routes.length || marks.wars.length || marks.pins.length) drawMarks();
     if (home && readOnly) drawFrame(g, at, view, home.rx, home.ry, 0);
     else if (sel) drawFrame(g, at, view, sel.rx, sel.ry, tPulse);
@@ -487,6 +491,13 @@ export function createWorldMap(host, realm, opts = {}) {
     // the seen hosts are drawn by the city layer (C7.8) but still read as 'host' pins here
     marks: () => ({ pins: [...marks.pins.map((p) => ({ ...p })), ...(city ? city.hosts.map((q) => ({ rx: q.rx, ry: q.ry, kind: 'host' })) : [])], routes: marks.routes.map((r) => r.slice()), wars: marks.wars.map((w) => ({ ...w })) }),
     setCity(m) { city = m || null; request(); },
+    /** v0.9 SEA: the season and weather layer (seasons2ui.js worldWeather) and its badge; null hides both. */
+    setWeather(w) {
+      wxLayer = w || null;
+      wxBadge.hidden = !wxLayer; wxBadge.textContent = wxLayer ? wxLayer.text : '';
+      if (wxLayer && !wxBadge.isConnected) stage.append(wxBadge);
+      request();
+    },
     setMatches(list) { matches = (list || []).map((m) => (typeof m === 'number' ? { rx: m % n, ry: Math.floor(m / n) } : { rx: m.rx, ry: m.ry })); request(); },
     reveal(rx, ry) { reveal(rx, ry); request(); },
     /** Set the camera ({ ox, oy, scale } CSS px; scale clamped to fit..8x); the level becomes the nearest one. */

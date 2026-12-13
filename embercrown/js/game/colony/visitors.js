@@ -106,6 +106,7 @@ import { ensureLore, LORE, scholarHalves, addManuscript, loreCandidates, setKinL
 import { foundingPeople } from '../city/circles.js';
 import { colonyCoins, takeStock } from './trade.js';
 import { civTitle } from './diplomacy.js';
+import { GUEST_KINDS } from '../../data/guests.js';   // v0.9 VIS (visitors with stories)
 
 export { HALLS, VISITOR_KINDS };
 const V = VISITS;
@@ -557,7 +558,7 @@ const GW = Object.freeze({
   rumour: 'A tale in the tavern',
 });
 const textRow = (id) => { const d = def('text', id); return d ? d.text : ''; };
-const kindAny = (id) => kindDef(id) || CIV_VISITOR_KINDS.find((k) => k.id === id) || null;
+const kindAny = (id) => kindDef(id) || CIV_VISITOR_KINDS.find((k) => k.id === id) || GUEST_KINDS.find((k) => k.id === id) || null;
 const FIG_ROLES = Object.freeze({ world_bard: ['bard'], monster_hunter: ['hero'], cartographer: ['scholar'], herd_guard: ['hero'], tax_clerk: ['envoy'] });
 const civKindOf = (c) => (!c ? null : typeof c.kind === 'number' ? (CIVKINDS[c.kind] || {}).id || null : c.kind || null);
 export const guestsOf = (s) => visitorsOf(s).filter((v) => v.loc !== undefined);
@@ -597,6 +598,7 @@ export function guestKinds(s, R, party) {
     if (any && !open.has(k.id) && k.hall !== 'tavern' && !libKinds.includes(k.id)) continue;   // '*': the civ's kinds who would take a tavern
     out.push(k);
   }
+  if (g2On()) out.push(...G2.kinds(s, R, party));                         // v0.9 VIS: GUESTS2 kinds at their told tier
   return out;
 }
 function figFor(s, R, kindId, civ, h) {
@@ -655,12 +657,14 @@ export function arriveGuests(s, party) {
     if (v.room >= 0) addChron(s, 'tavern', 'tav_chron_rented', { name: c.name, kind: kd.name, tavern: loc.name });
     else addChron(s, 'visitor', 'chron_visitor', { kind: kd.name, name: c.name, entry: WORDS.entry.edge, hall: loc.name });
     out.push(v);
+    if (g2On()) G2.arrived(s, v, loc);                                  // v0.9 VIS: the stay letter and the story
   }
   return out;
 }
 /** A guest leaves for home (sim): works heard gain fame, renown for a Fine+ room, and the report with the tier. */
 export function guestLeaves(s, v, tell = true) {
   const loc = locById(s, v.loc), R = realmRec(s), list = s.colony.visitors, k = list.indexOf(v);
+  if (v.g2 && G2) G2.gone(s, v, 'left');                                // v0.9 VIS: the Guests list remembers them
   if (k >= 0) list.splice(k, 1);
   s.colony.visitRec.left++;
   if (loc) {
@@ -727,6 +731,7 @@ export function guestJoins(s, v, res = null) {
   const kd = kindAny(v.kind) || { name: v.kind };
   if (res) addChron(s, 'tavern', 'tav_chron_resident', { name: v.name, kind: kd.name, post: res.k });
   else addChron(s, 'people', 'chron_petition', { name: v.name, kind: kd.name, colId: c.id });
+  if (v.g2 && G2) G2.gone(s, v, 'joined');                              // v0.9 VIS
   const list = s.colony.visitors;
   list.splice(list.indexOf(v), 1);
   s.colony.visitRec.accepted++;
@@ -773,6 +778,7 @@ function startHunt(s, v, loc) {
   const slain = hash32(seedOf(s), 'tav', 'hunt', v.id, hb.beast.id) % 100 < huntOdds(melee, hb.beast) ? 1 : 0;
   if (!Array.isArray(rec.hunts)) rec.hunts = [];
   rec.hunts.push([v.id, hb.beast.id, back, v.name, slain, loc.id, Number.isInteger(v.fig) ? v.fig : -1]);
+  if (v.g2 && G2) G2.gone(s, v, 'hunt', hb.beast);                      // v0.9 VIS
   const list = s.colony.visitors;
   list.splice(list.indexOf(v), 1);
   vLetter(s, GW.hunt, GW.huntOff, { name: v.name, beast: hb.beast.name }, v);
@@ -791,6 +797,7 @@ function huntsDay(s) {
       addChron(s, 'tavern', 'tav_annals_hunt', { name: h[3], tavern: loc ? loc.name : '', beast });
       if (slayHook && b) slayHook(s, h[1], h[6]);
     } else sendLetter(s, 'minor', { title: GW.hunt, text: fillText(textRow('tav_hunt_failed'), { name: h[3], beast }), data: { k: 'visitor', visitorId: h[0] } });
+    if (G2) G2.huntDone(s, h[0], h[4], beast);                           // v0.9 VIS (a no-op without the record)
   }
   rec.hunts = keep;
 }
@@ -902,6 +909,7 @@ export function guestsDay(s) {
     if (n > 0 && def('item', 'coins')) { spawn(s, 'coins', null, 0, n, x, y, { z }); v.paid += n; }
     if (v.gp) addRenown(loc, Math.floor((level(fromPlain('col', v.plain), 'art') * TAV.perform.skillMul) / TAV.renown.perfQDiv));
     if (R && s.realm && Number.isInteger(v.fig) && v.told === null && day - v.day >= 1) tellTale(s, R, v);
+    if (v.g2 && G2 && G2.day(s, v, loc, day)) continue;                 // v0.9 VIS: GUESTS2 runs the stay, the acts and the end
     if (v.req === -1 && day - v.day === requestDay(s, v)) { if (willAsk(s, v) && requestFor(s, v, loc)) askRequest(s, v); else v.req = -2; }
     if (day >= v.leave && v.req < 0) guestLeaves(s, v);
   }
@@ -1023,3 +1031,14 @@ export function figureJoined(s, figId) {
   const r = ensureVisits(s);
   r.joined = [...(Array.isArray(r.joined) ? r.joined : []), figId];
 }
+
+// ---- v0.9 VIS (visitors with stories): GUESTS2 hooks, bound by colony/guests.js installGuests2 ----------------------
+// Each hook runs only while G2.on() (the flag) or on a guest carrying v.g2 (made only while it was on), so with the flag
+// off nothing here changes play or the hash.
+let G2 = null;
+/** colony/guests.js binds { on, kinds, arrived, day, gone, huntDone } here. */
+export function bindGuests2(h) { G2 = h && typeof h === 'object' ? h : null; }
+const g2On = () => !!G2 && G2.on();
+/** A guest kind row by id (visitor kinds, civ kinds and GUESTS2 kinds). */
+export const guestKindRow = (id) => kindAny(id);
+export { historyOf as visitorHistory };

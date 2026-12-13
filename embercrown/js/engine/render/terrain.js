@@ -31,6 +31,10 @@ import { PAL, RAMP, STONE_RAMP } from '../art/palette.js';
 import { seasonTile, seasonGround } from './weather.js';
 import { ATMOS } from './atmos.js';
 import { snowEdge } from '../art/ground.js';
+// ---- v0.9 SEA (seasons you can see and feel) ----
+import { seasons2On, packOf } from '../../game/world/weather.js';
+import { plantDef } from '../../game/world/defs.js';
+import { SEA2 } from '../../data/seasons2.js';
 import { bandOfLevel, voidColour, voidPattern, paintVoid, paintDim, paintLip, paintHatch, paintStair, paintRamp, dimmed } from '../art/vertical.js';
 
 const T = TILE;
@@ -87,11 +91,54 @@ let SEASON = 0;
 let WET = 0;
 export const WET_ON = 0.5, WET_OFF = 0.3;
 /** Set the look paintTerrain uses outside a layer (benches, contact sheets): season 0-3, wet 0 | 1. A layer resets it. */
-export function setPaintLook(season, wet) { SEASON = season | 0; WET = wet ? 1 : 0; }
+export function setPaintLook(season, wet, cover = -1) { SEASON = season | 0; WET = wet ? 1 : 0; COVER = cover | 0; }
+// v0.9 SEA: the snow cover the chunks paint while SEASONS2 is on (from the sim's snowpack, world/seasons2.js):
+// -1 the legacy look (snow exactly in Deepcold), 0 bare, 1 a patchy dusting (3 tiles in 5 by a hash), 2 full cover.
+// Deepcold with no cover yet paints the Ashfall brown; Thaw keeps the snow until it has melted; Ashfall paints leaf
+// litter under grown trees. Static pixels baked into the chunks (Reduce motion and Battery saver need nothing more);
+// a change rebakes the held chunks in place one per frame, like the season.
+let COVER = -1;
+/** The cover stage of a hold now (-1 while SEASONS2 is off). */
+export function coverNow(s) {
+  if (!s || !seasons2On()) return -1;
+  const p = packOf(s);
+  return p >= SEA2.pack.deep ? 2 : p >= SEA2.pack.light ? 1 : 0;
+}
+const dust = (x, y) => ((((x * 73856093) ^ (y * 19349663)) >>> 0) % 5) < 3;
+/** Is tile (x, y) under snow in the look being painted? */
+const snowAt = (x, y) => (COVER < 0 ? SEASON === 3 : COVER === 2 || (COVER === 1 && dust(x, y)));
+/** The season overlay look of a tile: 3 under snow, else the season (Deepcold without snow: the Ashfall brown). */
+const lookAt = (snowy) => (snowy ? 3 : COVER >= 0 && SEASON === 3 ? 2 : SEASON);
+const LITTER = [PAL.rust, PAL.ember1, PAL.gold, PAL.umber2];
+/** A grown tree on tile j or a side neighbour (the litter falls under it). */
+function underTree(L, x, y) {
+  if (!L.plant) return false;
+  for (let d = -1; d < 4; d++) {
+    const nx = d < 0 ? x : x + NB_DX[d], ny = d < 0 ? y : y + NB_DY[d];
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+    const j = ny * W + nx, c = L.plant[j];
+    if (!c || L.growth[j] !== 255) continue;
+    const pd = plantDef(c);
+    if (pd && pd.kind === 'tree') return true;
+  }
+  return false;
+}
+/** Ashfall leaf litter: 3-5 one-pixel leaves in the tile, placed by a hash (16 art px a tile). */
+function paintLitter(g, x, y, bx, by) {
+  const px = T / 16;
+  let hsh = (((x * 2654435761) ^ (y * 40503)) >>> 0);
+  const n = 3 + (hsh % 3);
+  for (let k = 0; k < n; k++) {
+    hsh = (Math.imul(hsh ^ (hsh >>> 15), 2246822507) + 0x9e3779b9) >>> 0;
+    g.fillStyle = LITTER[hsh & 3];
+    g.fillRect(bx + ((hsh >>> 4) & 15) * px, by + ((hsh >>> 8) & 15) * px, px * (1 + ((hsh >>> 12) & 1)), px);
+  }
+}
 /** Snow cover class of a tile for the Deepcold drift: 0 green (densest), 1 soil, 2 sand, 3 none (rock, water, floor, roofed). */
 function snowKind(L, j) {
   const t = L.terrain[j];
   if (L.roof[j] !== ROOF.OPEN || L.floor[j] || !seasonGround(t)) return 3;
+  if (COVER >= 0 && !snowAt(j % W, (j / W) | 0)) return 3;
   return t === TER.SAND ? 2 : t === TER.DIRT || t === TER.RICH || t === TER.TILLED ? 1 : 0;
 }
 const SEASON_FLAT = [null, null, PAL.umber3, PAL.mist];
@@ -107,7 +154,10 @@ export function tileColour(s, pal, i) {
   if (t === TER.ROCK) return L.roof[i] === ROOF.OPEN || getBit(L.known, i) ? TAB.stone[L.mat[i]] || STONE_FALLBACK : UNKNOWN_ROCK;
   if (t === TER.ROUGH) return TAB.floorOf[L.mat[i]] || PAL.stone0;
   // the season shows on the tile-colour texture too (minimap, placeholder): snow, autumn grass
-  if (SEASON >= 2 && L.roof[i] === ROOF.OPEN && seasonGround(t) && (SEASON === 3 || t === TER.GRASS || t === TER.MEADOW)) return SEASON_FLAT[SEASON];
+  if (L.roof[i] === ROOF.OPEN && seasonGround(t)) {
+    const lk = COVER < 0 ? SEASON : lookAt(snowAt(i % W, (i / W) | 0));
+    if (lk === 3 || (lk === 2 && (t === TER.GRASS || t === TER.MEADOW))) return SEASON_FLAT[lk];
+  }
   return PLAIN[t] || PAL.night;
 }
 
@@ -228,12 +278,14 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
     if (!isRock(t) && y > 0 && isRock(L.terrain[i - W]) && GROUND) GROUND.shadowN(g, x, y);
     if (L.blight[i] && GROUND) GROUND.blight(g, x, y, L.blight[i]);
     // season palettes (Stage 2): Highsun dries the green, Ashfall drops leaves, Deepcold snows on open ground
-    if (SEASON && !fl && L.roof[i] === ROOF.OPEN) {
-      const sv = (x * 7 + y * 13) & 3;
-      let sc = seasonTile(SEASON, sv, t);
+    if ((SEASON || COVER > 0) && !fl && L.roof[i] === ROOF.OPEN) {
+      const sv = (x * 7 + y * 13) & 3, snowy = snowAt(x, y), lk = lookAt(snowy);
+      let sc = lk ? seasonTile(lk, sv, t) : null;
+      // v0.9 SEA: Ashfall leaf litter under grown trees (SEASONS2 only)
+      if (COVER >= 0 && SEASON === 2 && detail && seasonGround(t) && underTree(L, x, y)) { if (sc) g.drawImage(sc, bx, by, T, T); sc = null; paintLitter(g, x, y, bx, by); }
       // W7.2: Deepcold drift on a thinner cover toward a denser neighbour (sides, and corners no side covers),
       // composited with the cover into one cached canvas
-      if (sc && SEASON === 3 && detail) {
+      if (sc && snowy && detail) {
         const k = snowKind(L, i);
         let mask = 0;
         if (k) for (let d = 0; d < 8; d++) {
@@ -288,6 +340,7 @@ export class TerrainLayer {
     this.sig = null;           // bake signature per tile at its last paint (skip patches that change nothing baked)
     this.phVer = 0;            // bumped when the tile-colour texture changes (minimap)
     this.season = 0;           // the season held chunks were painted for; stale chunks rebake in place
+    this.cover = -1;           // v0.9 SEA: the snow cover held chunks were painted for (-1: SEASONS2 off)
     this.wet = 0;              // W7.2: wet ground painted (1) or dry (0); a change rebakes in place like the season
     // levels (D > 1): the view level, the level views, per-level { sig, ph, phg, phImg } (LRU of 6 placeholders)
     this.d3 = false; this.z = 0; this.views = null; this.lvls = new Map();
@@ -305,8 +358,9 @@ export class TerrainLayer {
   setSeason(se) {
     se = se | 0;
     this.pollWet();
-    if (se === this.season) return false;
-    this.season = se; SEASON = se;
+    const cv = coverNow(this.s);   // v0.9 SEA: the snow cover rebakes like a season change
+    if (se === this.season && cv === this.cover) return false;
+    this.season = se; SEASON = se; this.cover = cv; COVER = cv;
     if (this.s && this.ph) {
       if (this.d3) { // a snapshot of the levels: buildPlaceholder re-inserts each one (LRU touch), so walking the live
         // Map would revisit them forever (the day-10 season-change freeze)
@@ -331,6 +385,7 @@ export class TerrainLayer {
     for (let b = 0; b < this.held.length; b++) { this.releaseBand(b, Infinity); this.uni[b].clear(); }
     this.s = s; this.pal = pal;
     this.season = season | 0; SEASON = this.season; WET = this.wet;
+    this.cover = coverNow(s); COVER = this.cover;
     this.band = -1; this.prevBand = -1;
     this.patchQ.length = 0; this.patchSet.clear();
     resetTileTables();
@@ -494,7 +549,7 @@ export class TerrainLayer {
     const ms = performance.now() - t0;
     this.st.bakes++; this.st.bakeMs += ms; if (ms > this.st.bakeMax) this.st.bakeMax = ms;
     if (this.onBake) this.onBake(ms, b);
-    return { c, g, cx, cy, z, season: this.season, wet: this.wet };
+    return { c, g, cx, cy, z, season: this.season, wet: this.wet, cover: this.cover };
   }
 
   /** Drop every held chunk (new tile art): they rebake one per frame, the placeholder covering them. */
@@ -590,7 +645,7 @@ export class TerrainLayer {
    */
   draw(g, view, z, camX, camY) {
     const cfg = this.cfg, d3 = this.d3, lz = this.z;
-    SEASON = this.season; WET = this.wet;
+    SEASON = this.season; WET = this.wet; COVER = this.cover;
     this.now = performance.now();
     const nb = bandFor(this.bands, z, this.band, cfg.hysteresis);
     if (nb !== this.band) { if (this.band >= 0) this.prevBand = this.band; this.band = nb; }
@@ -627,7 +682,7 @@ export class TerrainLayer {
       visible++;
       const tw = Math.min(n, W - cx * n), th = Math.min(n, H - cy * n);
       if (e) {
-        if ((e.season !== this.season || e.wet !== this.wet) && stale < 0) stale = key;
+        if ((e.season !== this.season || e.wet !== this.wet || e.cover !== this.cover) && stale < 0) stale = key;
         m.delete(key); m.set(key, e); // LRU touch
         g.drawImage(e.c, 0, 0, tw * T * B.tscale, th * T * B.tscale, cx * size, cy * size, tw * T, th * T);
       } else if (d3 && this.uniformOf(this.band, lz, cx, cy)) {

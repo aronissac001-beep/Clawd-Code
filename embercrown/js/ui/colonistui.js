@@ -39,6 +39,7 @@ import { nobles2On, moodName, seizureKind } from '../game/people/seizures.js';
 // ---- v0.8 SOC (talk and thoughts): with TALK2 a Thoughts tab after Needs, and Relations (with Recent talk) in Social's place ----
 import { talk2On, thoughtsTab, relationsTab } from './thoughtsui.js';
 import { areaRow } from './zonesui.js';   // v0.8 ZON
+import { childSection } from './childui.js';   // v0.9 KID
 const TAB_THOUGHTS = $t('talk2.tab.thoughts'), TAB_RELATIONS = $t('talk2.tab.relations');
 function talkTabs(tabs) {
   if (!talk2On()) return tabs;
@@ -432,6 +433,7 @@ function bioTab(el, ctx, c) {
       par.length ? h('p.ec-bio-d', { text: $t('colonistui.childOf', { v1: par.map(nameOfId).join(' and ') }) }) : null,
       kids.length ? h('p.ec-bio-d', { text: $t('colonistui.children', { v1: kids.map((k) => nameOfId(typeof k === 'object' ? k.id : k)).join(', ') }) }) : null));
   }
+  childSection(el, ctxS, c);   // v0.9 KID: play, lessons, master; the Grew up line (only with CHILD2)
   const bs = (c.bs || []).map((id) => def('backstory', id)).filter(Boolean);
   el.append(sec($t('colonistui.story'), ...bs.map((b) => h('div.ec-bio-item', null, h('b', { text: `${b.slot === 'child' ? $t('colonistui.childhood') : $t('colonistui.adulthood')}: ${b.name}` }), h('p.ec-bio-d', { text: b.text || '' }),
     b.disables && b.disables.length ? h('p.ec-bio-warn', { text: $t('colonistui.willNot', { v1: b.disables.map((w) => ((def('worktype', w) || { name: w }).name).toLowerCase()).join(' or ') }) }) : null))));
