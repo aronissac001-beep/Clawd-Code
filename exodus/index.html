@@ -491,6 +491,18 @@ button.civ.sponsor.on { border-color: var(--acc); border-left-color: var(--civ);
 .sponsor .suu b { color: var(--text); }
 .sponsor .slore { margin-top: 8px; font-size: var(--fs-s); color: var(--dim); font-style: italic; border-top: 1px solid var(--line); padding-top: 8px; }
 .stat.grow > span:not(.tl) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the research name wraps onto two short lines instead of being cut to a few letters on a phone */
+#stSci > span:not(.tl) { white-space: normal; font-size: 13px; line-height: 1.12; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: left; }
+#stSci .tl::before { content: none; } #stSci .tl { margin-left: 0; }
+/* phones: the credit change sits under the treasury in small type, which leaves the research name room for a whole word */
+@media (max-width: 430px) {
+  #stGold { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 5px; row-gap: 0; align-content: center; padding: 0 9px; }
+  #stGold svg.ico { grid-row: 1 / span 2; align-self: center; }
+  #stGold .num { line-height: 1.05; text-align: left; }
+  #stGold .num + .num { display: block !important; font-size: 11px; }
+  #stSci { padding: 0 8px; gap: 5px; }
+}
+@media (max-width: 380px) { #stSci > span:not(.tl) { font-size: 12px; } }
 .stat.grow > .tl { flex: none; overflow: visible; }
 .grid2 > .kv:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .dlg .evk { text-transform: uppercase; }
@@ -529,6 +541,10 @@ button.civ.sponsor.on { border-color: var(--acc); border-left-color: var(--civ);
 .chip.art { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; }
 .item .ic:has(.artthumb), .codex .cx-ic:has(.artthumb) { background: transparent; }
 #sel .gl .artthumb { width: 40px !important; height: 40px !important; }
+
+/* colony screen title: thumbnail, then the name on one line (cut with an ellipsis on narrow phones) */
+.screen h2 .cname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen h2 .artthumb { border-radius: 50%; }
 
 </style>
 </head>
@@ -1975,8 +1991,8 @@ function runOrder(G, u) {
     return r.steps;
   }
   if (o.t === 'auto' && UNITS[u.type].trade) {
-    const from = u.tile, had = G.routes.length; u.ai = u.ai || {}; aiCaravan(G, u);
-    if (!G.units.includes(u) && G.routes.length > had && G.players[u.owner].human) { const r = G.routes[G.routes.length - 1], a = cityById(G, r.from), b = cityById(G, r.to); logEvent(G, u.owner, `🚚 A convoy opened a route${a && b ? ' from ' + a.name + ' to ' + b.name : ''}.`, b ? b.tile : -1); }
+    const from = u.tile; u.ai = u.ai || {}; aiCaravan(G, u);
+    // establishRoute already logs the new route for a human owner
     return G.units.includes(u) && u.tile !== from ? [u.tile] : [];
   }
   if (o.t === 'auto') { const from = u.tile; aiBuilder(G, u); return G.units.includes(u) && u.tile !== from ? [u.tile] : []; }
@@ -2228,7 +2244,7 @@ function fillDefaults(G) {
 }
 var HX = {
   version: HX_VERSION, defaultConfig, makeGame, serializeGame, deserializeGame,
-  findPath, reachableTiles, issueMove, runOrder, setOrder, unitsNeedingOrders, disbandUnit,
+  findPath, reachableTiles, issueMove, findExploreTarget, runOrder, setOrder, unitsNeedingOrders, disbandUnit,
   canFoundCity, foundCity, foundCheck, beginPlayerTurn, endPlayerTurn, computeVisibility,
   unitsAt, unitById, cityById, tileYield, siteScore, cityYieldPotential, stepCost, randomSeedString, maxMoves,
 };
@@ -2719,7 +2735,7 @@ function festivalStatus(G, pid) {
 function holdFestival(G, pid) {
   const st = festivalStatus(G, pid); if (!st.ok) return false;
   const P = G.players[pid]; P.gold -= st.cost; P.festUntil = G.turn + FESTIVAL.turns; P.festReady = G.turn + FESTIVAL.turns + FESTIVAL.rest;
-  if (P.human) logEvent(G, pid, `🎉 A Landfall Festival: +${FESTIVAL.happy} morale for ${FESTIVAL.turns} turns.`, -1);
+  if (P.human) logEvent(G, pid, `A Landfall Festival: +${FESTIVAL.happy} morale for ${FESTIVAL.turns} turns.`, -1);
   return true;
 }
 function connections(G, pid) {
@@ -4192,7 +4208,7 @@ function siegeRound(G, pid) {
     const def = c.owner, gm = G._mil.get(c.tile), name = c.name;
     if (gm && gm.owner === def) killUnit(G, gm, pid);
     captureCity(G, c, pid); moveAfterKill(G, u, c.tile);
-    for (const Q of G.players) if (Q.human && (Q.id === pid || Q.id === def)) logEvent(G, Q.id, Q.id === pid ? `🏳️ The walls of ${name} were down and your ${UNITS[u.type].name} marched in. ${name} is yours.` : `🏳️ ${name} fell: its walls were down and enemy soldiers marched in.`, c.tile);
+    for (const Q of G.players) if (Q.human && (Q.id === pid || Q.id === def)) logEvent(G, Q.id, Q.id === pid ? `The walls of ${name} were down and your ${UNITS[u.type].name} marched in. ${name} is yours.` : `${name} fell: its walls were down and enemy soldiers marched in.`, c.tile);
     computeVisibility(G, pid);
   }
 }
@@ -5633,7 +5649,7 @@ function aiWarPlanner(G, pid) {
       if (!Q.human) { if (peaceAcceptable(G, pid, Q.id).ok) makePeace(G, pid, Q.id); }
       else if (!G.offers.some(o => o.from === pid && o.to === Q.id && o.kind === 'peace')) {
         G.offers.push({ id: G.nextId++, kind: 'peace', from: pid, to: Q.id, turn: G.turn });
-        logEvent(G, Q.id, `The ${CIVS[P.civ].name} offer peace. Answer in Diplomacy (🤝).`, -1);
+        logEvent(G, Q.id, `The ${CIVS[P.civ].name} offer peace. Answer in Diplomacy.`, -1);
       }
     }
   }
@@ -6157,7 +6173,7 @@ function eclipseRound(G) {
   if (st.key === 'eclipse_dark') E.darkUntil = G.turn + 6;
   for (const P of majorPlayers(G)) {
     if (!P.alive) continue;
-    if (P.human) logEvent(G, P.id, `🌑 ${Ev.title}: the ${['first', 'second', 'third'][E.stage - 1]} omen of the Eclipse Cycle.`, -1);
+    if (P.human) logEvent(G, P.id, `${Ev.title}: the ${['first', 'second', 'third'][E.stage - 1]} omen of the Eclipse Cycle.`, -1);
     if (G.pendingEvents && G.pendingEvents[P.id]) { P.eclipseDue = st.key; continue; }
     fireEvent(G, P.id, Ev, Ev.setup(G, P.id));
   }
@@ -7006,8 +7022,15 @@ function icon(name, size, color) {
 }
 // Emoji in the game's text that have a drawn icon. Text across the UI is scanned and these are swapped for icons,
 // so yields and affinities look the same everywhere without rewriting every string.
-const EMOJI_ICON = { '🎴': 'virtues', '🛰️': 'sat', '🛰': 'sat', '⛏️': 'drill', '⛏': 'drill', '💧': 'drop', '🌊': 'wave', '🛬': 'landing', '🎯': 'goals', '🥕': 'root', '🦕': 'beast', '🦎': 'lizard', '🐠': 'fish', '🪨': 'rock', '🐚': 'shell', '🔷': 'crystal', '🕸️': 'web', '🕸': 'web', '💎': 'crystal', '🌺': 'flower', '🫧': 'pearl', '🚚': 'convoy', '👥': 'citizens', '🌾': 'food', '⚙️': 'prod', '⚙': 'prod', '💠': 'credits', '🔬': 'science', '🎭': 'culture', '🌿': 'communion', '⬢': 'lattice', '🧬': 'lineage', '🌫️': 'veil', '🌫': 'veil', '⛈️': 'storm', '⛈': 'storm', '🔥': 'fire' };
-const EMOJI_RE = /(🎴|🛰️|🛰|⛏️|⛏|💧|🌊|🛬|🎯|🥕|🦕|🦎|🐠|🪨|🐚|🔷|🕸️|🕸|💎|🌺|🫧|🚚|👥|⚙️|⚙|🌾|💠|🔬|🎭|🌿|⬢|🧬|🌫️|🌫|⛈️|⛈|🔥)/;
+const EMOJI_ICON = { '🎴': 'virtues', '🛰️': 'sat', '🛰': 'sat', '⛏️': 'drill', '⛏': 'drill', '💧': 'drop', '🌊': 'wave', '🛬': 'landing', '🎯': 'goals', '🥕': 'root', '🦕': 'beast', '🦎': 'lizard', '🐠': 'fish', '🪨': 'rock', '🐚': 'shell', '🔷': 'crystal', '🕸️': 'web', '🕸': 'web', '💎': 'crystal', '🌺': 'flower', '🫧': 'pearl', '🚚': 'convoy', '👥': 'citizens', '🌾': 'food', '⚙️': 'prod', '⚙': 'prod', '💠': 'credits', '🔬': 'science', '🎭': 'culture', '🌿': 'communion', '⬢': 'lattice', '🧬': 'lineage', '🌫️': 'veil', '🌫': 'veil', '⛈️': 'storm', '⛈': 'storm', '🔥': 'fire', '🤝': 'diplomacy' };
+// Log and toast text: emoji that have no drawn icon are dropped (they render as a different font on every phone), and so are
+// the brackets and spaces they leave behind. Emoji with an icon stay and become that icon when the text is shown.
+const STRAY_EMOJI = /(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF](?=\uFE0F)|[\u26A0-\u26FF\u2728\u2753-\u2757\u2B50\u23F3])\uFE0F?(?:\u200D(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF])\uFE0F?)*/gu;
+function plainMsg(s) {
+  if (typeof s !== 'string' || Settings.get('emojiIcons') === true) return s;
+  return s.replace(STRAY_EMOJI, m => EMOJI_ICON[m] || EMOJI_ICON[m.replace(/\uFE0F/g, '')] ? m : '').replace(/\(\s*\)/g, '').replace(/^[\s:·]+/, '').replace(/ {2,}/g, ' ').replace(/ ([.,:;])/g, '$1');
+}
+const EMOJI_RE = /(🎴|🛰️|🛰|⛏️|⛏|💧|🌊|🛬|🎯|🥕|🦕|🦎|🐠|🪨|🐚|🔷|🕸️|🕸|💎|🌺|🫧|🚚|👥|⚙️|⚙|🌾|💠|🔬|🎭|🌿|⬢|🧬|🌫️|🌫|⛈️|⛈|🔥|🤝)/;
 function iconizeNode(root) {
   if (!root || Settings.get('emojiIcons') === true) return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => EMOJI_RE.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest('textarea,input,svg,.noicon')) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
@@ -7408,6 +7431,7 @@ function shade(hex, amt) {
 }
 function lcg(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
 
+let PROP_LIST = null;
 class Renderer {
   constructor(cv) {
     this.cv = cv; this.ctx = cv.getContext('2d');
@@ -7550,48 +7574,47 @@ class Renderer {
   }
 
   // ---- sprites ----
-  buildSprites() {
+  // Terrain and 3D prop sprites for the current zoom. The first set (and a change of tilt) is built at once; after a zoom
+  // change the old set keeps drawing, scaled, while the new one is painted a few terrains per frame (spriteStep) and
+  // swapped in when it is complete, so the first frame after a pinch no longer stalls.
+  buildSprites(progressive) {
+    if (!PROP_LIST) PROP_LIST = [...PROP_T];
     const z = this.cam.z, R = HEX_R * z * this.dpr;
-    const sw = Math.ceil(SQ3 * R) + 4, sh = Math.ceil(2 * R) + 4;
-    this.sprites = []; this.grays = []; this.spriteZ = z; this.spriteW = sw; this.spriteH = sh;
-    // tiles are painted straight down and squashed only when drawn, so the hexes meet without gaps in the 3D view
-    const keepTilt = TILT; TILT = 1;
-    for (let t = 0; t < TERRAIN.length; t++) {
-      const row = [], grow = [];
+    const job = { z, R, sw: Math.ceil(SQ3 * R) + 4, sh: Math.ceil(2 * R) + 4, tilt: this.tilt, sprites: [], grays: [], props: new Map(), propGrays: new Map(), t: 0, p: 0 };
+    if (this.tilt < 1) { job.pw = Math.ceil(SQ3 * R) + 8; job.ph = Math.ceil(2.9 * R); }
+    this.spriteJob = job;
+    if (!progressive) while (!this.spriteStep(job));
+  }
+  // One step of a sprite job: a terrain's variants (and their faded copies), or one prop row. True when the job is done.
+  spriteStep(job) {
+    const gray = (c, w, h) => { const g = document.createElement('canvas'); g.width = w; g.height = h; const gx = g.getContext('2d'); gx.drawImage(c, 0, 0);
+      gx.globalCompositeOperation = 'saturation'; gx.fillStyle = 'rgb(128,128,128)'; gx.fillRect(0, 0, w, h); gx.globalCompositeOperation = 'destination-in'; gx.drawImage(c, 0, 0); return g; };
+    if (job.t < TERRAIN.length) {
+      // tiles are painted straight down and squashed only when drawn, so the hexes meet without gaps in the 3D view
+      const keepTilt = TILT; TILT = 1; const row = [], grow = [], t = job.t++;
       for (let v = 0; v < VARIANTS; v++) {
-        const c = document.createElement('canvas'); c.width = sw; c.height = sh;
-        const x = c.getContext('2d'); x.translate(sw / 2, sh / 2);
-        drawTerrainSprite(x, t, v, R, this.tilt < 1);
-        row.push(c);
-        // faded copy for tiles seen before but not in view now
-        const g = document.createElement('canvas'); g.width = sw; g.height = sh;
-        const gx = g.getContext('2d'); gx.drawImage(c, 0, 0);
-        gx.globalCompositeOperation = 'saturation'; gx.fillStyle = 'rgb(128,128,128)'; gx.fillRect(0, 0, sw, sh);
-        gx.globalCompositeOperation = 'destination-in'; gx.drawImage(c, 0, 0);
-        grow.push(g);
+        const c = document.createElement('canvas'); c.width = job.sw; c.height = job.sh;
+        const x = c.getContext('2d'); x.translate(job.sw / 2, job.sh / 2); drawTerrainSprite(x, t, v, job.R, job.tilt < 1);
+        row.push(c); grow.push(gray(c, job.sw, job.sh)); // faded copy for tiles seen before but not in view now
       }
-      this.sprites.push(row); this.grays.push(grow);
+      TILT = keepTilt; job.sprites.push(row); job.grays.push(grow); return false;
     }
-    TILT = keepTilt;
     // 3D props: taller canvases with the tile centre at (pw/2, ph*0.72)
-    this.props = new Map(); this.propGrays = new Map();
-    if (this.tilt < 1) {
-      const pw = Math.ceil(SQ3 * R) + 8, ph = Math.ceil(2.9 * R); this.propW = pw; this.propH = ph;
-      for (const t of PROP_T) {
-        const row = [], grow = [];
-        for (let v = 0; v < VARIANTS; v++) {
-          const c = document.createElement('canvas'); c.width = pw; c.height = ph;
-          const x = c.getContext('2d'); x.translate(pw / 2, ph * 0.72); drawPropSprite(x, t, v, R); row.push(c);
-          const g = document.createElement('canvas'); g.width = pw; g.height = ph;
-          const gx = g.getContext('2d'); gx.drawImage(c, 0, 0); gx.globalCompositeOperation = 'saturation'; gx.fillStyle = 'rgb(128,128,128)'; gx.fillRect(0, 0, pw, ph);
-          gx.globalCompositeOperation = 'destination-in'; gx.drawImage(c, 0, 0); grow.push(g);
-        }
-        this.props.set(t, row); this.propGrays.set(t, grow);
+    if (job.tilt < 1 && job.p < PROP_LIST.length) {
+      const t = PROP_LIST[job.p++], row = [], grow = [];
+      for (let v = 0; v < VARIANTS; v++) {
+        const c = document.createElement('canvas'); c.width = job.pw; c.height = job.ph;
+        const x = c.getContext('2d'); x.translate(job.pw / 2, job.ph * 0.72); drawPropSprite(x, t, v, job.R); row.push(c); grow.push(gray(c, job.pw, job.ph));
       }
+      job.props.set(t, row); job.propGrays.set(t, grow); return false;
     }
-    this.spriteTilt = this.tilt; this.skirts = new Map();
+    // done: swap the new set in
+    this.sprites = job.sprites; this.grays = job.grays; this.spriteZ = job.z; this.spriteW = job.sw; this.spriteH = job.sh;
+    this.props = job.props; this.propGrays = job.propGrays; if (job.pw) { this.propW = job.pw; this.propH = job.ph; }
+    this.spriteTilt = job.tilt; this.skirts = new Map(); this.spriteJob = null;
     this.fogCv = this.fogCv || document.createElement('canvas');
     this.glyphs.clear(); this.banners.clear();
+    return true;
   }
   // The two front cliff faces of a raised tile, shaded as if lit from the upper left. Cached per terrain, height and seen state.
   skirt(t, ev, dimmed) {
@@ -7632,23 +7655,26 @@ class Renderer {
     if (!c) { c = iconCanvas(name, px, this.dpr, tint); this.glyphs.set(key, c); }
     const s = c.width / this.dpr; this.ctx.drawImage(c, x - s / 2, y - s / 2, s, s);
   }
+  // A soft pulsing light, from one cached radial sprite per color.
+  pulseSprite(col) {
+    const key = '*' + col; let c = this.glyphs.get(key); if (c) return c;
+    c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, hexA(col, 0.85)); g.addColorStop(0.4, hexA(col, 0.3)); g.addColorStop(1, hexA(col, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    this.glyphs.set(key, c); return c;
+  }
+  drawPulse(col, x, y, r, a) { if (a <= 0.01) return; const ctx = this.ctx; ctx.globalAlpha *= a; ctx.drawImage(this.pulseSprite(col), x - r, y - r, r * 2, r * 2); ctx.globalAlpha /= a; }
+  // Sites, nests and supply pods are painted sprites from art.js (siteArt), with a light that pulses over them.
+  drawSiteArt(kind, x, y, w, alpha) {
+    const img = siteArt(kind, artQ(w), this.dpr); if (!img) return;
+    this.ctx.globalAlpha = alpha; artBlit(this.ctx, img, x, y, w, this.dpr); this.ctx.globalAlpha = 1;
+  }
   // A supply pod from the arks, half buried, with a blinking beacon: something worth a detour.
   drawRuin(x, y, rs, alpha, now) {
-    const ctx = this.ctx, k = rs / 30;
-    if (k < 0.25) return;
-    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(k, k);
-    const tw = (Math.sin((now || 0) / 400 + x * 0.05) + 1) / 2;
-    const gl = ctx.createRadialGradient(0, -6, 2, 0, -6, 22); gl.addColorStop(0, `rgba(120,255,220,${0.2 + 0.25 * tw})`); gl.addColorStop(1, 'rgba(120,255,220,0)');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -6, 22, 0, 6.283); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(1, 7, 15, 5, 0, 0, 6.283); ctx.fill();
-    const g = ctx.createLinearGradient(-10, 0, 10, 0); g.addColorStop(0, '#e8ecf5'); g.addColorStop(0.6, '#a9b0c6'); g.addColorStop(1, '#6a7088');
-    ctx.fillStyle = g; ctx.strokeStyle = '#1b1830'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(-10, 6); ctx.lineTo(-10, -6); ctx.quadraticCurveTo(-10, -16, 0, -16); ctx.quadraticCurveTo(10, -16, 10, -6); ctx.lineTo(10, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#3a8f86'; ctx.fillRect(-10, -3, 20, 3);
-    ctx.fillStyle = '#1b1830'; ctx.fillRect(-4, 0, 8, 5);
-    ctx.strokeStyle = '#6a7088'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(4, -15); ctx.lineTo(7, -22); ctx.stroke();
-    ctx.fillStyle = `rgba(120,255,220,${0.35 + 0.65 * tw})`; ctx.beginPath(); ctx.arc(7, -23, 2.3, 0, 6.283); ctx.fill();
-    ctx.restore();
+    if (rs < 7.5) return;
+    const w = rs * 1.9, tw = (Math.sin((now || 0) / 400 + x * 0.05) + 1) / 2;
+    this.ctx.globalAlpha = alpha; this.drawPulse('#78ffdc', x, y - w * 0.12, w * 0.4, 0.25 + 0.3 * tw);
+    this.drawSiteArt('pod', x, y + rs * 0.2, w, alpha);
+    this.ctx.globalAlpha = alpha; this.drawPulse('#78ffdc', x + w * 0.2, y + rs * 0.2 - w * 0.42, Math.max(3, w * 0.07), 0.4 + 0.6 * tw); this.ctx.globalAlpha = 1;
   }
   // The Spore Veil: a stain on the ground, a low mist and a higher, fainter layer drifting the other way, with spores rising.
   veilPuff(seen, high) {
@@ -7768,47 +7794,23 @@ class Renderer {
     if (this.cam.z > 0.75) { const left = st.until - this.G.turn; ctx.font = `700 ${Math.max(9, rs * 0.24)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#000a'; ctx.strokeText(String(left), ox + rs * 0.36, oy - rs * 0.28); ctx.fillStyle = '#c8fff0'; ctx.fillText(String(left), ox + rs * 0.36, oy - rs * 0.28); }
     ctx.restore();
   }
-  // Wreckage, Precursor ruins and Echo Vaults, each drawn small and distinct.
+  // Wreckage, Precursor ruins and Echo Vaults, each a painted set piece with its own light.
   drawSite(st, x, y, rs, alpha, now, done) {
-    const ctx = this.ctx, k = rs / 30; if (k < 0.25) return;
-    ctx.save(); ctx.globalAlpha = alpha * (done ? 0.5 : 1); ctx.translate(x, y); ctx.scale(k, k);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(1, 7, 16, 5, 0, 0, 6.283); ctx.fill();
-    const tw = (Math.sin((now || 0) / 480 + x * 0.05) + 1) / 2;
-    if (st.kind === 'wreck') {
-      ctx.fillStyle = '#5b6070'; ctx.strokeStyle = '#1c1a26'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-15, 5); ctx.lineTo(-6, -8); ctx.lineTo(10, -4); ctx.lineTo(14, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#8a90a2'; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(-2, -16); ctx.lineTo(4, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#2b2f3c'; ctx.fillRect(-4, -3, 8, 5);
-      ctx.fillStyle = `rgba(255,150,80,${0.4 + 0.6 * tw})`; ctx.beginPath(); ctx.arc(8, -6, 2.4, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = 'rgba(200,200,220,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -12); ctx.quadraticCurveTo(-14, -20, -8, -26); ctx.stroke();
-    } else if (st.kind === 'ruin') {
-      const g = ctx.createRadialGradient(0, -6, 2, 0, -6, 22); g.addColorStop(0, 'rgba(160,255,230,.35)'); g.addColorStop(1, 'rgba(160,255,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -6, 22, 0, 6.283); ctx.fill();
-      ctx.fillStyle = '#4c4470'; ctx.strokeStyle = '#1a1430'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-14, 6); ctx.lineTo(-11, -16); ctx.lineTo(-6, -18); ctx.lineTo(-5, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(4, 6); ctx.lineTo(6, -12); ctx.lineTo(13, -9); ctx.lineTo(14, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(-1, -14, 11, Math.PI * 1.05, Math.PI * 1.9); ctx.lineWidth = 3.5; ctx.strokeStyle = '#4c4470'; ctx.stroke();
-      ctx.fillStyle = `rgba(140,255,230,${0.5 + 0.5 * tw})`; for (const [px, py] of [[-9, -6], [9, -2], [-8, 1]]) { ctx.beginPath(); ctx.arc(px, py, 1.6, 0, 6.283); ctx.fill(); }
-    } else {
-      const g = ctx.createRadialGradient(0, -8, 2, 0, -8, 26); g.addColorStop(0, `rgba(200,140,255,${0.35 + 0.3 * tw})`); g.addColorStop(1, 'rgba(200,140,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -8, 26, 0, 6.283); ctx.fill();
-      ctx.fillStyle = '#2a2050'; ctx.strokeStyle = '#d0b0ff'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(12, -6); ctx.lineTo(9, 6); ctx.lineTo(-9, 6); ctx.lineTo(-12, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = `rgba(230,200,255,${0.6 + 0.4 * tw})`; ctx.beginPath(); ctx.arc(0, -6, 4, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = 'rgba(230,200,255,.6)'; ctx.lineWidth = 1; for (let r = 8; r <= 16; r += 4) { ctx.beginPath(); ctx.arc(0, -6, r + tw * 2, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
-    }
-    ctx.restore();
+    if (rs < 7.5) return;
+    const w = rs * 1.4, tw = (Math.sin((now || 0) / 480 + x * 0.05) + 1) / 2, a = alpha * (done ? 0.5 : 1), by = y + rs * 0.22;
+    this.drawSiteArt(st.kind, x, by, w, a);
+    this.ctx.globalAlpha = a;
+    if (st.kind === 'wreck') this.drawPulse('#ff9a50', x - w * 0.39, by - w * 0.06, w * 0.2, 0.3 + 0.7 * tw);
+    else if (st.kind === 'ruin') this.drawPulse('#8ff5e0', x, by - w * 0.3, w * 0.45, 0.15 + 0.35 * tw);
+    else if (!done) this.drawPulse('#c58cff', x, by - w * 0.23, w * 0.5, 0.25 + 0.45 * tw);
+    this.ctx.globalAlpha = 1;
   }
-  // A fauna nest: an organic mound with glowing eggs.
+  // A fauna nest: a living mound with glowing eggs (gold ones for a hoard); smaller at the edge when a beast stands on it.
   drawNest(x, y, rs, cp, occupied, now, alpha) {
-    const ctx = this.ctx, k = rs / 30; if (k < 0.22) return;
-    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(occupied ? x - rs * 0.42 : x, occupied ? y + rs * 0.4 : y + rs * 0.1); ctx.scale(occupied ? k * 0.6 : k, occupied ? k * 0.6 : k);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(1, 6, 17, 6, 0, 0, 6.283); ctx.fill();
-    const g = ctx.createLinearGradient(0, -14, 0, 6); g.addColorStop(0, '#8a3f78'); g.addColorStop(1, '#3a1434');
-    ctx.fillStyle = g; ctx.strokeStyle = '#1a0614'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(-16, 6); ctx.quadraticCurveTo(-14, -12, 0, -14); ctx.quadraticCurveTo(14, -12, 16, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#c9408a'; ctx.lineWidth = 1.5; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 5, -10 + Math.abs(i) * 2); ctx.quadraticCurveTo(i * 7, -18, i * 9 + 2, -20 + Math.abs(i)); ctx.stroke(); }
-    const tw = (Math.sin((now || 0) / 700 + x * 0.03) + 1) / 2;
-    for (const [px, py] of [[-6, -2], [0, -5], [6, -1]]) { const eg = ctx.createRadialGradient(px, py, 0, px, py, 5); eg.addColorStop(0, `rgba(255,${cp.hoard ? 230 : 160},${cp.hoard ? 120 : 230},${0.6 + 0.4 * tw})`); eg.addColorStop(1, 'rgba(255,120,220,0)'); ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(px, py, 5, 0, 6.283); ctx.fill(); }
-    ctx.restore();
+    if (rs < 6.6) return;
+    const w = rs * (occupied ? 0.8 : 1.3), nx = occupied ? x - rs * 0.42 : x, ny = occupied ? y + rs * 0.46 : y + rs * 0.26, tw = (Math.sin((now || 0) / 700 + x * 0.03) + 1) / 2;
+    this.drawSiteArt(cp.hoard ? 'hoard' : 'nest', nx, ny, w, alpha);
+    this.ctx.globalAlpha = alpha; this.drawPulse(cp.hoard ? '#ffe08a' : '#ff8ad8', nx, ny - w * 0.15, w * 0.3, 0.2 + 0.4 * tw); this.ctx.globalAlpha = 1;
   }
   drawGlyph(ch, x, y, px) { const c = this.glyph(ch, px), s = c.width / this.dpr; this.ctx.drawImage(c, x - s / 2, y - s / 2, s, s); }
 
@@ -7820,7 +7822,9 @@ class Renderer {
     ctx.fillStyle = '#07040f'; ctx.fillRect(0, 0, this.w, this.h);
     const G = this.G; if (!G) return;
     const z = this.cam.z;
-    if (!this.sprites || this.spriteTilt !== this.tilt || (!this.gesturing && Math.abs(z / this.spriteZ - 1) > 0.12)) this.buildSprites();
+    const t0 = performance.now(); ART_DEADLINE = t0 + 9; ART_DEFERRED = 0; // painting new sprites gets a time budget each frame
+    if (!this.sprites || this.spriteTilt !== this.tilt) { if (!this.spriteJob || this.spriteJob.tilt !== this.tilt || this.sprites) this.buildSprites(false); else while (!this.spriteStep(this.spriteJob)); }
+    else if (!this.gesturing && Math.abs(z / this.spriteZ - 1) > 0.12 && (!this.spriteJob || Math.abs(z / this.spriteJob.z - 1) > 0.12)) this.buildSprites(true);
     const m = G.map, W = m.W, H = m.H, P = G.players[this.pid], ex = P.explored, vis = P._vis, nb = G._grid.nb;
     const rs = HEX_R * z, k = z / this.spriteZ, sw = this.spriteW / dpr * k, sh = this.spriteH / dpr * k;
     const [lx, ty] = this.screenToWorld(0, 0), [rx, by] = this.screenToWorld(this.w, this.h);
@@ -7900,10 +7904,10 @@ class Renderer {
         ctx.beginPath();
         for (let q = -2; q <= 3; q++) { ctx.moveTo(x - rs, y + rs * (0.02 + q * 0.13)); ctx.lineTo(x + rs, y + rs * (-0.12 + q * 0.13)); }
         ctx.stroke(); ctx.restore();
-        if (rs >= 20) { const pw = rs * 0.62, q = artQ(pw), img = improvArt('farm', q, this.dpr); if (img) { const k = pw / q / this.dpr; ctx.drawImage(img, x + rs * 0.3 - img.ax * k, y + rs * 0.5 * TILT - img.ay * k, img.width * k, img.height * k); } }
+        if (rs >= 20) { const pw = rs * 0.62, img = improvArt('farm', artQ(pw), this.dpr); if (img) artBlit(ctx, img, x + rs * 0.3, y + rs * 0.5 * TILT, pw, this.dpr); }
       } else if (rs >= 16 && IMPROV_ART[I.key]) { // drawn structures when zoomed in
-        const pw = rs * 1.15, q = artQ(pw), img = improvArt(I.key, q, this.dpr);
-        if (img) { const k = pw / q / this.dpr; ctx.drawImage(img, x - rs * 0.3 - img.ax * k, y + rs * 0.55 * TILT - img.ay * k, img.width * k, img.height * k); }
+        const pw = rs * 1.15, img = improvArt(I.key, artQ(pw), this.dpr);
+        if (img) artBlit(ctx, img, x - rs * 0.3, y + rs * 0.55 * TILT, pw, this.dpr);
       } else {
         const gx = x - rs * 0.42, gy = y + rs * 0.42;
         ctx.fillStyle = 'rgba(20,24,30,.78)'; ctx.beginPath(); ctx.arc(gx, gy, Math.max(7, rs * 0.25), 0, 6.283); ctx.fill();
@@ -7965,8 +7969,8 @@ class Renderer {
       const gl = ctx.createRadialGradient(nx, ny, r * 0.2, nx, ny, r * 1.9); gl.addColorStop(0, 'rgba(140,255,230,.4)'); gl.addColorStop(1, 'rgba(140,255,230,0)');
       ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(nx, ny, r * 1.9, r * 1.9 * TILT, 0, 0, 6.283); ctx.fill();
       // each natural wonder is its own set piece standing on the tile
-      const pw = Math.max(18, rs * 1.9), q = artQ(pw), img = naturalArt(n.key, q, this.dpr);
-      if (img) { const k = pw / q / this.dpr; ctx.drawImage(img, nx - img.ax * k, ny + rs * 0.42 * TILT - img.ay * k, img.width * k, img.height * k); }
+      const pw = Math.max(18, rs * 1.9), img = naturalArt(n.key, artQ(pw), this.dpr);
+      if (img) artBlit(ctx, img, nx, ny + rs * 0.42 * TILT, pw, this.dpr);
       else this.drawGlyph(N.glyph, nx, ny, r * 1.15);
       if (z > 0.9) { ctx.font = `600 ${Math.max(10, 11 * z)}px -apple-system, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(N.name, nx, ny + rs * 0.5); ctx.fillStyle = '#c8fff0'; ctx.fillText(N.name, nx, ny + rs * 0.5); }
     }
@@ -8053,8 +8057,8 @@ class Renderer {
     }
     for (const [u, x, y, moving] of drawn) {
       const civ = isCivilianUnit(u), both = !moving && G._mil.has(u.tile) && G._civ.has(u.tile);
-      if (!moving && G._cityAt.has(u.tile)) { // garrison: a smaller token at the city's edge so the city stays visible
-        this.drawUnit(u, x + (civ ? -rs * 0.5 : rs * 0.5), y + rs * 0.42, rs * 0.62, civ); continue;
+      if (!moving && G._cityAt.has(u.tile)) { // garrison: a smaller figure at the city's edge so the city stays visible (a token only when zoomed out)
+        this.drawUnit(u, x + (civ ? -rs * 0.5 : rs * 0.5), y + rs * 0.42, rs * 0.7, civ, rs); continue;
       }
       const px = both ? (civ ? x - rs * 0.3 : x + rs * 0.16) : x, py = both ? (civ ? y + rs * 0.26 : y - rs * 0.1) : y + rs * 0.04;
       this.drawUnit(u, px, py, rs, civ);
@@ -8086,6 +8090,10 @@ class Renderer {
         ctx.globalAlpha = 1;
       }
     }
+    // the rest of this frame's budget goes to the next zoom level's terrain; sprites that had to wait get another frame
+    if (this.spriteJob && !this.gesturing) { do { if (this.spriteStep(this.spriteJob)) break; } while (performance.now() - t0 < 12); }
+    const more = !!this.spriteJob || ART_DEFERRED > 0; ART_DEADLINE = Infinity; ART_DEFERRED = 0;
+    if (more) this.request();
   }
 
   drawCityTiles(c, rs, managing) {
@@ -8139,14 +8147,17 @@ class Renderer {
     if (!remembered && z > 0.35) { const nl = this.nightLevel(performance.now(), this.ambientOn()), gr = ctx.createRadialGradient(x, y, s * 0.2, x, y, s * 2.1); gr.addColorStop(0, hexA(glow, 0.18 + 0.32 * nl)); gr.addColorStop(1, hexA(glow, 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, s * 2.1, 0, 6.283); ctx.fill(); ctx.restore(); }
     // the colony itself: domes, then towers, then an arcology, built in its philosophy's style (a cached sprite)
     sp.tilt = TILT; const q = artQ(s), img = colonyArt(sp, q, this.dpr);
-    if (img) { const k = s / q / this.dpr; ctx.drawImage(img, x - img.ax * k, y - img.ay * k, img.width * k, img.height * k); }
+    if (img) artBlit(ctx, img, x, y, s, this.dpr);
+    // at night the windows light up: the lit version of the same sprite fades in over it
+    const nl = remembered || z < 0.45 ? 0 : this.nightLevel(performance.now(), this.ambientOn());
+    if (img && nl > 0.35) { sp.lit = true; const li = colonyArt(sp, q, this.dpr); if (li) { ctx.globalAlpha = Math.min(1, (nl - 0.35) / 0.4); artBlit(ctx, li, x, y, s, this.dpr); ctx.globalAlpha = 1; } }
     // wonders and projects stand around the colony as their own buildings
     if (live && z > 0.45) {
       const ws = live.buildings.filter(k => BUILDINGS[BLDI[k]].wonder || BUILDINGS[BLDI[k]].project);
       const ring = [[0.98, 0.62], [-0.98, 0.62], [1.2, -0.02], [-1.2, -0.02], [0.55, 1.0], [-0.55, 1.0]];
       ws.slice(0, 6).forEach((k, i) => {
-        const [ox, oy] = ring[i], wx = x + ox * s, wy = y + oy * s * TILT + s * 0.2, ph = s * 0.8, wq = artQ(ph), wi = structureArt(k, wq, this.dpr);
-        if (wi) { const kk = ph / wq / this.dpr; ctx.drawImage(wi, wx - wi.ax * kk, wy - wi.ay * kk, wi.width * kk, wi.height * kk); }
+        const [ox, oy] = ring[i], wx = x + ox * s, wy = y + oy * s * TILT + s * 0.2, ph = s * 0.8, wi = structureArt(k, artQ(ph), this.dpr);
+        if (wi) artBlit(ctx, wi, wx, wy, ph, this.dpr);
       });
     }
     ctx.globalAlpha = 1;
@@ -8201,13 +8212,13 @@ class Renderer {
     ctx.globalAlpha = 1;
   }
 
-  drawUnit(u, x, y, rs, civilian) {
+  drawUnit(u, x, y, rs, civilian, figRs) {
     const ctx = this.ctx, civ = CIVS[this.G.players[u.owner].civ], own = u.owner === this.pid;
     const rad = rs * (civilian ? 0.3 : 0.38);
     const ready = own && u.moves > 0 && !u.order && !u.skip;
     const emb = isEmbarked(this.G, u), tnow = performance.now(), UF = UNITS[u.type];
     // Close enough to see them: drawn figures standing on a base in the owner's colors. Further out: heraldic tokens.
-    const mini = rs >= 21 && Settings.get('unitArt') !== false && hasFigure(u.type);
+    const mini = (figRs || rs) >= 21 && Settings.get('unitArt') !== false && hasFigure(u.type);
     if (UF.fauna && Settings.get('anim') !== 'off') y += Math.sin(tnow / 520 + u.id * 1.3) * rad * (UF.colossus ? 0.06 : 0.1);
     if (own && this.G.map.veil[u.tile] && !UF.orbital && HX.veilImmune && !HX.veilImmune(this.G, u)) {
       const pul = 0.5 + 0.5 * Math.sin(tnow / 330);
@@ -8228,8 +8239,8 @@ class Renderer {
         const pq = artQ(br * 2), img = this.plinth(civ, ready ? '#ffffff' : UF.aff ? AFFINITIES[AFFI[UF.aff]].color : null, pq), k = br * 2 / pq / this.dpr;
         ctx.drawImage(img, x - img.ax * k, by - img.ay * k, img.width * k, img.height * k);
       }
-      const fh = rad * (water ? 2.5 : civilian ? 2.2 : 2.45), q = artQ(fh), img = unitFigure(u.type, q, this.dpr, civ.color);
-      if (img) { const k = fh / q / this.dpr; ctx.drawImage(img, x - img.ax * k, by - img.ay * k, img.width * k, img.height * k); }
+      const fh = rad * (water ? 2.5 : civilian ? 2.2 : 2.45), img = unitFigure(u.type, artQ(fh), this.dpr, civ.color);
+      if (img) artBlit(ctx, img, x, by, fh, this.dpr);
       top = by - fh * (UF.colossus ? 1.25 : 1.0); bot = by + br * 0.5;
     } else {
       const shape = () => {
@@ -8511,11 +8522,26 @@ function drawTerrainSprite(x, t, v, R, ground) {
 // structures for buildings and wonders, and tile improvements. Painters work in a unit box (feet or base at y = 0,
 // about one unit tall) and the sprite helpers add a dark sticker outline so they read on any terrain.
 const ART_CACHE = new Map();
-function artCached(key, make) {
+// Sprites of one piece at different sizes form a family (the key without its size). While the map draws, painting new
+// sprites has a time budget (ART_DEADLINE): past it, a sprite of the nearest size already painted stands in, scaled,
+// and ART_DEFERRED asks the renderer for another frame, so the first frame after a zoom change no longer stalls.
+const ART_FAM = new Map();
+let ART_DEADLINE = Infinity, ART_DEFERRED = 0;
+function artCached(key, make, fam, px) {
   let c = ART_CACHE.get(key);
-  if (!c) { c = make(); ART_CACHE.set(key, c); if (ART_CACHE.size > 1400) ART_CACHE.delete(ART_CACHE.keys().next().value); }
+  if (c !== undefined) return c;
+  if (fam && performance.now() > ART_DEADLINE) {
+    const m = ART_FAM.get(fam);
+    if (m) { let best = null, bd = Infinity; for (const [q, cv] of m) { const d = Math.abs(Math.log(q / px)); if (d < bd) { bd = d; best = cv; } } if (best) { ART_DEFERRED++; return best; } }
+  }
+  c = make() || null;
+  if (c) { c.q = px; c.fam = fam; if (fam) { let m = ART_FAM.get(fam); if (!m) ART_FAM.set(fam, m = new Map()); m.set(px, c); } }
+  ART_CACHE.set(key, c);
+  if (ART_CACHE.size > 1400) { const k0 = ART_CACHE.keys().next().value, old = ART_CACHE.get(k0); ART_CACHE.delete(k0); if (old && old.fam && ART_FAM.has(old.fam)) ART_FAM.get(old.fam).delete(old.q); }
   return c;
 }
+// Draw a cached sprite so that its size-px box covers css pixels (sprites keep the size they were painted at in .q).
+function artBlit(ctx, img, x, y, css, dpr) { const k = css / (img.q || css) / dpr; ctx.drawImage(img, x - img.ax * k, y - img.ay * k, img.width * k, img.height * k); }
 function artCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
 // Paint with fn into a w x h canvas (anchor ax, ay, scale u), then wrap it in a dark outline of o pixels.
 function artSprite(w, h, ax, ay, u, fn, o, ink) {
@@ -8844,13 +8870,43 @@ function figCivil(x, o) {
     fline(x, [[0, -0.56], [0, -0.72]], 0.025, p.M); glowAt(x, 0, -0.74, 0.09, o.glow || '#8ff5dc');
   }
 }
+// The five visionaries, each with a silhouette of their own: a scientist with a seeker drone and a sample flask, an engineer
+// in a work frame with a crane arm and a sparking welder, a merchant with a wide hat and a hovering cargo crate, an
+// artist under arcs of floating light-paint, and a general under a tall standard.
 const GP_ITEM = {
   great_scientist: (x, cx, cy) => { fpoly(x, [[cx - 0.03, cy - 0.16], [cx + 0.03, cy - 0.16], [cx + 0.03, cy - 0.06], [cx + 0.1, cy + 0.06], [cx - 0.1, cy + 0.06], [cx - 0.03, cy - 0.06]], '#e8f6ff'); fpoly(x, [[cx - 0.07, cy], [cx + 0.07, cy], [cx + 0.1, cy + 0.06], [cx - 0.1, cy + 0.06]], '#7ff5a0'); glowAt(x, cx, cy, 0.1, '#7ff5a0'); },
-  great_engineer: (x, cx, cy) => { for (let j = 0; j < 8; j++) { const a = j * 0.785; fcirc(x, cx + Math.cos(a) * 0.09, cy + Math.sin(a) * 0.09, 0.03, '#f0a050'); } fcirc(x, cx, cy, 0.08, '#f0a050'); fcirc(x, cx, cy, 0.03, '#3a2a18'); },
-  great_merchant: (x, cx, cy) => { fpoly(x, [[cx, cy - 0.12], [cx + 0.1, cy], [cx, cy + 0.12], [cx - 0.1, cy]], '#f2d264'); glowAt(x, cx, cy, 0.12, '#f2d264'); },
-  great_artist: (x, cx, cy) => { fell(x, cx, cy, 0.12, 0.08, '#e8d8c0', -0.3); for (const [dx, c] of [[-0.05, '#ff6f80'], [0.0, '#5fe0a0'], [0.05, '#7fb8ff']]) fcirc(x, cx + dx, cy - 0.01, 0.025, c); },
-  great_general: (x, cx, cy) => { fline(x, [[cx - 0.04, cy + 0.12], [cx - 0.04, cy - 0.3]], 0.025, '#c9d3e6'); fpoly(x, [[cx - 0.03, cy - 0.3], [cx + 0.2, cy - 0.24], [cx - 0.03, cy - 0.14]], '#ff6f80'); },
+  great_engineer: (x, cx, cy) => { x.save(); x.translate(cx, cy); x.rotate(-0.7); frect(x, -0.04, -0.03, 0.26, 0.06, '#5a5468', 0.02); frect(x, 0.18, -0.05, 0.08, 0.1, '#3a3448', 0.02); x.restore(); const tx = cx + 0.2, ty = cy - 0.17; glowAt(x, tx, ty, 0.13, '#ffd27a'); fcirc(x, tx, ty, 0.03, '#ffffff'); for (const a of [-2.6, -1.4, -0.4, 0.5]) fline(x, [[tx + Math.cos(a) * 0.05, ty + Math.sin(a) * 0.05], [tx + Math.cos(a) * 0.13, ty + Math.sin(a) * 0.13]], 0.018, '#ffe6a0'); },
+  great_merchant: (x, cx, cy) => { x.save(); x.translate(cx, cy); x.rotate(-0.25); frect(x, -0.1, -0.08, 0.2, 0.15, '#2a2238', 0.02); frect(x, -0.08, -0.06, 0.16, 0.11, '#f2d264', 0.015); for (let j = 0; j < 3; j++) frect(x, -0.06, -0.04 + j * 0.035, 0.12 - j * 0.03, 0.015, '#6a4a12'); x.restore(); glowAt(x, cx, cy, 0.14, '#f2d264'); },
+  great_artist: (x, cx, cy) => { fline(x, [[cx - 0.08, cy + 0.08], [cx + 0.12, cy - 0.2]], 0.03, '#c8a070'); glowAt(x, cx + 0.13, cy - 0.22, 0.09, '#ff9ae0'); fcirc(x, cx + 0.13, cy - 0.22, 0.03, '#fff0fa'); },
+  great_general: null,
 };
+const GP_LOOK = {
+  great_scientist: { helm: 'dome', back: 'cape', capeCol: '#dfe8f2', chest: 'core', pal: { A: '#8fb0cc', D: '#33506a', V: '#8ff5dc', M: '#e6eef6', G: '#7ff5a0' } },
+  great_engineer: { helm: 'dome', back: 'pack', chest: 'plates', bulk: 1.22, pads: '#f0b050', pal: { A: '#d88a3a', D: '#5a3012', V: '#ffe6a0', M: '#e6d8c0', G: '#ffd27a' } },
+  great_merchant: { helm: 'dome', back: 'cape', capeCol: '#8a6a1a', pal: { A: '#4a7a8a', D: '#1a3a44', V: '#f2d264', M: '#f2e6c0', G: '#f2d264' } },
+  great_artist: { helm: 'dome', back: 'cape', capeCol: '#7a3a9a', pal: { A: '#b07ac8', D: '#4a2260', V: '#ffd0f4', M: '#f0e0ff', G: '#ff9ae0' } },
+  great_general: { helm: 'plume', weapon: 'sword', back: 'cape', capeCol: '#7a2030', chest: 'plates', bulk: 1.12, pads: '#f2d264', crestCol: '#ff6f80', pal: { A: '#6a7088', D: '#262a3c', V: '#ffe6a8', M: '#e6eaf2', G: '#ffd27a' } },
+};
+function figVisionary(x, o) {
+  const k = o.kind, b = (o.bulk || 1) * 1.08, shY = -0.4 - 0.34 * b, hx = 0.02, hy = shY - 0.15, team = o.team || '#8ff5dc';
+  // behind the body
+  if (k === 'great_general') { fline(x, [[-0.3, 0.0], [-0.3, shY - 0.62]], 0.035, '#c9b27a'); fcirc(x, -0.3, shY - 0.64, 0.035, '#f2d264');
+    fpoly(x, [[-0.28, shY - 0.6], [0.12, shY - 0.56], [0.04, shY - 0.4], [0.12, shY - 0.24], [-0.28, shY - 0.28]], lgrad(x, -0.28, 0, 0.12, 0, [team, dk(team, 0.35)]));
+    fpoly(x, [[-0.2, shY - 0.5], [-0.08, shY - 0.42], [-0.2, shY - 0.34]], '#ffffff'); }
+  if (k === 'great_engineer') { fline(x, [[-0.22, shY + 0.06], [-0.4, shY - 0.34], [-0.06, shY - 0.5]], 0.05, '#4a4458'); fline(x, [[-0.22, shY + 0.06], [-0.4, shY - 0.34], [-0.06, shY - 0.5]], 0.025, '#f0a050');
+    fline(x, [[-0.06, shY - 0.5], [-0.06, shY - 0.36]], 0.015, '#c9d3e6'); fcurve(x, [-0.06, shY - 0.36], [-0.02, shY - 0.3], [-0.08, shY - 0.3], 0.02, '#c9d3e6'); }
+  if (k === 'great_merchant') { const cy = shY - 0.06; glowAt(x, -0.5, cy + 0.36, 0.14, '#f2d264'); fell(x, -0.5, cy + 0.36, 0.14, 0.03, 'rgba(255,230,160,.6)');
+    frect(x, -0.66, cy, 0.32, 0.26, lgrad(x, 0, cy, 0, cy + 0.26, ['#e8c45a', '#a07a1a', '#5a420a']), 0.03); frect(x, -0.66, cy + 0.1, 0.32, 0.04, team); frect(x, -0.54, cy - 0.02, 0.08, 0.3, 'rgba(60,40,10,.45)'); }
+  figHuman(x, o);
+  // in front
+  if (k === 'great_scientist') { const dx = 0.38, dy = hy - 0.2; fell(x, dx, dy + 0.13, 0.04, 0.012, 'rgba(127,245,160,.5)'); fline(x, [[dx - 0.12, dy - 0.06], [dx + 0.12, dy - 0.06]], 0.02, '#c9d3e6');
+    fell(x, dx, dy, 0.09, 0.07, lgrad(x, dx, dy - 0.07, dx, dy + 0.07, ['#f2f6fa', '#8c96aa'])); fcirc(x, dx + 0.03, dy + 0.01, 0.035, '#14202a'); glowAt(x, dx + 0.03, dy + 0.01, 0.06, '#7ff5a0'); fcirc(x, dx + 0.03, dy + 0.01, 0.014, '#ffffff');
+    x.setLineDash([0.03, 0.03]); fline(x, [[dx + 0.02, dy + 0.06], [0.26, shY + 0.16]], 0.012, 'rgba(127,245,160,.8)'); x.setLineDash([]); }
+  if (k === 'great_merchant') { fell(x, hx, hy - 0.09, 0.24, 0.05, '#3a2a14'); frect(x, hx - 0.12, hy - 0.26, 0.24, 0.18, lgrad(x, 0, hy - 0.26, 0, hy - 0.08, ['#6a4a20', '#3a2a14']), 0.05); frect(x, hx - 0.12, hy - 0.14, 0.24, 0.035, '#f2d264'); }
+  if (k === 'great_artist') { fell(x, hx - 0.02, hy - 0.11, 0.15, 0.06, '#5a2a7a', -0.2); fcirc(x, hx + 0.06, hy - 0.17, 0.025, '#ff9ae0');
+    for (const [c, r, a0, a1] of [['rgba(255,111,128,.85)', 0.42, -2.9, -1.2], ['rgba(95,224,160,.85)', 0.5, -2.7, -0.9], ['rgba(127,184,255,.85)', 0.58, -2.5, -0.7]]) { x.beginPath(); x.arc(0.0, shY + 0.1, r, a0, a1); x.lineWidth = 0.035; x.strokeStyle = c; x.stroke(); }
+    for (const [sx, sy, c] of [[0.36, shY - 0.3, '#ffd0f4'], [-0.36, shY - 0.22, '#c8f0ff'], [0.1, shY - 0.46, '#fff0a0']]) glowAt(x, sx, sy, 0.05, c); }
+}
 // Which painter and options draw each unit type.
 function unitFigSpec(type) {
   const U = UNITS[type]; if (!U) return null;
@@ -8883,7 +8939,7 @@ function unitFigSpec(type) {
     skitter: { f: figFauna, o: { kind: 'skitter' }, big: 1.15 }, delver: { f: figFauna, o: { kind: 'delver' } }, spinemaw: { f: figFauna, o: { kind: 'spinemaw' } }, ravager: { f: figFauna, o: { kind: 'ravager' } }, titanoth: { f: figFauna, o: { kind: 'titanoth' }, big: 1.2 }, tidewyrm: { f: figFauna, o: { kind: 'tidewyrm' }, big: 1.1 },
   };
   if (S[type]) return S[type];
-  if (GP_ITEM[type]) return H({ helm: 'hood', weapon: 'item', item: GP_ITEM[type], back: 'hood', capeCol: { great_scientist: '#2a6a8a', great_engineer: '#8a5a2a', great_merchant: '#8a6a1a', great_artist: '#6a2a7a', great_general: '#7a2030' }[type], pal: Object.assign({}, FIG_PAL.base, { A: '#d8d0e8', D: '#6a6280' }) });
+  if (GP_LOOK[type]) return { f: figVisionary, o: Object.assign({ kind: type, weapon: GP_ITEM[type] ? 'item' : 'sword', item: GP_ITEM[type] }, GP_LOOK[type], { pal: Object.assign({}, FIG_PAL.base, GP_LOOK[type].pal) }) };
   if (SATS[type]) return { f: figCivil, o: { pal, kind: 'sat', glow: { sat_helio: '#ffd27a', sat_survey: '#8ff5dc', sat_sentinel: '#ff8f8f', sat_scrubber: '#c8b0ff', sat_seeder: '#ff9ae0', sat_relay: '#f2c94c', sat_haven: '#ffe6a8' }[type] } };
   return S[base] || null;
 }
@@ -8895,7 +8951,7 @@ function unitFigure(type, px, dpr, team) {
     const u = px * dpr * (sp.big || 1), w = u * 2.4, h = u * 1.8;
     const o = Object.assign({}, sp.o, { team: team || '#8ff5dc' });
     return artSprite(w, h, w / 2, h * 0.88, u, x => sp.f(x, o), Math.max(1, dpr * Math.min(1.6, px / 22)));
-  });
+  }, `u|${type}|${dpr}|${team || ''}`, px);
 }
 function hasFigure(type) { return !!unitFigSpec(type); }
 
@@ -8984,7 +9040,7 @@ function naturalArt(key, px, dpr) {
     const fn = NATURAL_ART[key]; if (!fn) return null;
     const u = px * dpr / 2, w = u * 2.3, h = u * 1.75;
     return artSprite(w, h, w / 2, h * 0.86, u, fn, Math.max(1, dpr * 0.9), 'rgba(10,6,22,.85)');
-  });
+  }, `n|${key}|${dpr}`, px);
 }
 
 // ---- structures: buildings and wonders as small standing pieces (base at y = 0, about one unit tall) ----
@@ -9045,19 +9101,22 @@ function structureArt(key, px, dpr) {
       if (great) { fell(x, 0, 0.02, 0.6, 0.16, '#2c2442'); fell(x, 0, -0.02, 0.56, 0.13, lgrad(x, -0.5, 0, 0.5, 0, ['#fff0a0', '#c79a2a', '#7a5a14'])); fell(x, 0, -0.04, 0.46, 0.09, '#3d3560'); }
       fn(x, [s[1], s[2], s[3]]);
     }, Math.max(1, dpr * 0.8), 'rgba(10,6,22,.85)');
-  });
+  }, `s|${key}|${dpr}`, px);
 }
 // Mini art for panels: the piece on a small round plate, as a canvas element sized in CSS pixels.
-function artThumb(make, css, bg, at) {
+function artThumb(make, css, bg, at, under) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), s = Math.round(css * dpr), c = artCanvas(s, s); c.style.width = c.style.height = css + 'px'; c.className = 'artthumb';
   const x = c.getContext('2d');
   x.fillStyle = rgrad(x, s * 0.5, s * 0.35, s * 0.05, s * 0.75, bg || ['#3d3560', '#1a1430']); x.beginPath(); x.arc(s / 2, s / 2, s / 2, 0, 6.283); x.fill();
+  if (under) { x.save(); x.beginPath(); x.arc(s / 2, s / 2, s / 2, 0, 6.283); x.clip(); under(x); x.restore(); }
   x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(s / 2, s * 0.8, s * 0.32, s * 0.08, 0, 0, 6.283); x.fill();
+  ART_DEADLINE = Infinity; // thumbnails are drawn at the size they ask for, never a stand-in
   const sp = make(dpr); if (sp) { x.save(); x.beginPath(); x.arc(s / 2, s / 2, s / 2, 0, 6.283); x.clip(); x.drawImage(sp, s / 2 - sp.ax, s * (at || 0.8) - sp.ay); x.restore(); }
   return c;
 }
 function buildingThumb(key, css) { return artThumb(dpr => structureArt(key, css * 0.66, dpr), css, HX.isWonder(key) || HX.isProject(key) ? ['#5a4a20', '#1e1608'] : null); }
-function unitThumb(type, css, bg) { return artThumb(dpr => unitFigure(type, css * 0.66, dpr, '#8ff5dc'), css, bg ? bg : UNITS[type] && UNITS[type].fauna ? ['#5a2050', '#1e0818'] : UNITS[type] && UNITS[type].aff ? [hexA(AFFINITIES[AFFI[UNITS[type].aff]].color, 0.5), '#14102a'] : null); }
+function unitThumb(type, css, bg) { const vis = !!GP_LOOK[type]; /* visionaries carry banners, cranes and crates: a little smaller so the plate holds them */
+  return artThumb(dpr => unitFigure(type, css * (vis ? 0.56 : 0.66), dpr, '#8ff5dc'), css, bg ? bg : UNITS[type] && UNITS[type].fauna ? ['#5a2050', '#1e0818'] : UNITS[type] && UNITS[type].aff ? [hexA(AFFINITIES[AFFI[UNITS[type].aff]].color, 0.5), '#14102a'] : null, vis ? 0.88 : 0.8); }
 function naturalThumb(key, css) { return artThumb(dpr => naturalArt(key, css * 1.05, dpr), css, ['#1e4a50', '#0c1420']); }
 
 // ---- colonies: habitats that grow from a landing pad to an arcology, in the style of the colony's philosophy ----
@@ -9135,12 +9194,20 @@ function colonySpec(G, c, live) {
   return { aff: owner.minor || owner.barbarian ? null : primaryAff(owner), pop: c.p, walls: has('bastion') ? 3 : has('castle') ? 2 : has('walls') ? 1 : 0, cap: !!c.cap,
     sci: has('university') || has('observatory') || has('laboratory'), ind: has('factory') || has('power_plant'), harbor: has('harbor'), garden: has('gaia_node') || has('symbiont_garden'), arco: has('arcology'), color: CIVS[owner.civ].color, tilt: 1 };
 }
-function colonyThumb(G, c, live, css) { return artThumb(dpr => colonyArt(colonySpec(G, c, live), css * 0.36, dpr), css, [shade(CIVS[G.players[c.o].civ].color, 0.15), CIVS[G.players[c.o].civ].dark], 0.6); }
+function colonyThumb(G, c, live, css) {
+  const sp = colonySpec(G, c, live), civ = CIVS[G.players[c.o].civ]; sp.lit = true;
+  const cv = artThumb(dpr => colonyArt(sp, css * 0.36, dpr), css, [shade(civ.color, -0.25), '#0c0820'], 0.6, x => { // dusk: a few stars and the colony's light pooled under it
+    const s = x.canvas.width, glow = sp.aff === 'communion' ? '#3aa877' : sp.aff === 'lattice' ? '#e0b040' : sp.aff === 'lineage' ? '#e07080' : '#4ac7d8';
+    for (let i = 0; i < 7; i++) fcirc(x, s * (0.18 + ((i * 37) % 64) / 100), s * (0.1 + ((i * 23) % 30) / 100), s * (i % 3 ? 0.008 : 0.013), 'rgba(255,255,255,.75)');
+    fcirc(x, s * 0.5, s * 0.62, s * 0.42, rgrad(x, s * 0.5, s * 0.62, 0, s * 0.42, [hexA(glow, 0.55), hexA(glow, 0.15), hexA(glow, 0)]));
+  });
+  return cv;
+}
 // spec: { aff, pop, walls, cap, sci, ind, harbor, garden, arco, color, tilt }. px is the pad radius in CSS pixels.
 function colonyArt(sp, px, dpr) {
   px = Math.max(6, Math.round(px));
   const tier = sp.pop <= 3 ? 1 : sp.pop <= 7 ? 2 : sp.pop <= 12 ? 3 : 4, tl = sp.tilt || 1;
-  const key = `c|${sp.aff}|${tier}|${Math.min(8, Math.floor(sp.pop / 2))}|${sp.walls}|${sp.cap ? 1 : 0}${sp.sci ? 1 : 0}${sp.ind ? 1 : 0}${sp.harbor ? 1 : 0}${sp.garden ? 1 : 0}${sp.arco ? 1 : 0}|${sp.color}|${px}|${dpr}|${tl}`;
+  const base = `c|${sp.aff}|${tier}|${Math.min(8, Math.floor(sp.pop / 2))}|${sp.walls}|${sp.cap ? 1 : 0}${sp.sci ? 1 : 0}${sp.ind ? 1 : 0}${sp.harbor ? 1 : 0}${sp.garden ? 1 : 0}${sp.arco ? 1 : 0}|${sp.color}`, key = `${base}|${px}|${dpr}|${tl}${sp.lit ? '|L' : ''}`, fam = `${base}|${dpr}|${tl}${sp.lit ? '|L' : ''}`;
   return artCached(key, () => {
     const u = px * dpr, w = u * 2.8, h = u * 3.2;
     return artSprite(w, h, w / 2, h * 0.7, u, x => {
@@ -9149,14 +9216,16 @@ function colonyArt(sp, px, dpr) {
       fell(x, 0.1, 0.62 * tl + 0.1, 1.05, 0.32, 'rgba(0,0,0,.3)');
       hp(1.0, sp.color, 0.12); hp(0.92, '#2b2440', 0.12); hp(0.76, '#3d3560', 0.12);
       x.beginPath(); for (let k = 0; k < 6; k++) { const a = (60 * k - 30) * Math.PI / 180; x.lineTo(Math.cos(a) * 0.58, 0.12 + Math.sin(a) * 0.58 * tl); } x.closePath(); x.lineWidth = 0.025; x.strokeStyle = 'rgba(140,255,230,.35)'; x.stroke();
-      const items = [], add = (y, f) => items.push({ y, f });
+      // sp.lit: the night version, with warm windows glowing on each piece (painted with the piece, so nearer pieces cover them)
+      const lamp = (lx, ly, r) => { glowAt(x, lx, ly, r * 2.2, '#ffb050'); glowAt(x, lx, ly, r * 0.9, '#ffe6a0'); fcirc(x, lx, ly, r * 0.32, '#fffbe8'); };
+      const items = [], add = (y, f, lights) => items.push({ y, f: sp.lit && lights ? () => { f(); for (const l of lights) lamp(l[0], l[1], l[2] || 0.1); } : f });
       const n = Math.min(8, 1 + Math.floor(sp.pop / 2.2)), spots = [[-0.45, 0.14], [0.45, 0.14], [-0.22, 0.48], [0.24, 0.48], [-0.62, -0.18], [0.62, -0.18], [0, 0.64], [-0.06, -0.32]];
       const hr = 0.2 + (tier >= 3 ? 0.03 : 0);
-      spots.slice(0, n).forEach((p, i) => add(p[1], () => colonyHab(x, sp.aff, p[0], p[1] * tl + 0.08, hr, i)));
-      if (tier <= 2 || !sp.arco) add(0.02, () => colonyHab(x, sp.aff, 0, 0.06 * tl + 0.08, 0.3 + Math.min(0.1, sp.pop * 0.01), 9));
+      spots.slice(0, n).forEach((p, i) => add(p[1], () => colonyHab(x, sp.aff, p[0], p[1] * tl + 0.08, hr, i), [[p[0] - hr * 0.35, p[1] * tl + 0.08 - hr * 0.4, 0.08], [p[0] + hr * 0.4, p[1] * tl + 0.08 - hr * 0.3, 0.07]]));
+      if (tier <= 2 || !sp.arco) add(0.02, () => colonyHab(x, sp.aff, 0, 0.06 * tl + 0.08, 0.3 + Math.min(0.1, sp.pop * 0.01), 9), [[-0.12, 0.06 * tl - 0.08, 0.1], [0.14, 0.06 * tl - 0.04, 0.09], [0.0, 0.06 * tl - 0.2, 0.08]]);
       const towers = tier >= 4 ? 2 : tier === 3 ? 2 : tier === 2 ? 1 : 0;
-      for (let k = 0; k < towers; k++) add(-0.5 - k * 0.01, () => colonyTower(x, sp.aff, k ? 0.24 : -0.22, -0.18 * tl + 0.06, 0.1, 0.62 + k * 0.2, k));
-      if (tier >= 4 || sp.arco) add(-0.2, () => colonyArcology(x, sp.aff, 0.0, 0.0 * tl + 0.06, 0.62));
+      for (let k = 0; k < towers; k++) add(-0.5 - k * 0.01, () => colonyTower(x, sp.aff, k ? 0.24 : -0.22, -0.18 * tl + 0.06, 0.1, 0.62 + k * 0.2, k), [0.25, 0.5, 0.75].map(f => [k ? 0.24 : -0.22, -0.18 * tl + 0.06 - (0.62 + k * 0.2) * f, 0.07]));
+      if (tier >= 4 || sp.arco) add(-0.2, () => colonyArcology(x, sp.aff, 0.0, 0.0 * tl + 0.06, 0.62), [[-0.12, -0.2, 0.09], [0.12, -0.36, 0.09], [-0.06, -0.56, 0.08], [0.08, -0.74, 0.08]]);
       if (sp.cap) add(-0.9, () => { // the landed ark, standing upright with a beacon
         const px0 = 0.36, py0 = -0.34 * tl + 0.04, w0 = 0.13, hh = 0.85;
         fpoly(x, [[px0 - w0, py0], [px0 - w0, py0 - hh * 0.75], [px0, py0 - hh * 1.05], [px0 + w0, py0 - hh * 0.75], [px0 + w0, py0]], lgrad(x, px0 - w0, 0, px0 + w0, 0, ['#f0f2fa', '#c8cde0', '#7a7f98']));
@@ -9178,7 +9247,7 @@ function colonyArt(sp, px, dpr) {
         if (sp.walls >= 3) { x.beginPath(); x.ellipse(0, 0.12, 1.0, 1.05, 0, Math.PI, 0); x.fillStyle = 'rgba(140,255,240,.08)'; x.fill(); x.lineWidth = 0.02; x.strokeStyle = 'rgba(160,255,240,.4)'; x.stroke(); }
       }
     }, Math.max(1, dpr * 0.8), 'rgba(10,6,22,.8)');
-  });
+  }, fam, px);
 }
 
 // ---- tile improvements (base at y = 0, about two units wide) ----
@@ -9216,8 +9285,70 @@ function improvArt(key, px, dpr) {
     const fn = IMPROV_ART[key]; if (!fn) return null;
     const u = px * dpr / 2, w = u * 2.2, h = u * 1.6;
     return artSprite(w, h, w / 2, h * 0.82, u, fn, Math.max(1, dpr * 0.7), 'rgba(10,6,22,.75)');
-  });
+  }, `i|${key}|${dpr}`, px);
 }
+// ---- excavation sites, nests and supply pods: painted once per size (base at y = 0, about 2 units wide) ----
+const SITE_ART = {
+  wreck: x => { // a lander that came down hard: a scorched furrow, a broken hull on its side, a snapped fin and scattered plates
+    fell(x, -0.1, 0.02, 0.95, 0.2, 'rgba(30,14,10,.55)'); fell(x, -0.5, 0.0, 0.42, 0.09, 'rgba(70,30,20,.6)');
+    for (const [dx, dy, w, h, r, c] of [[-0.86, -0.04, 0.16, 0.06, 0.5, '#7a8094'], [0.74, -0.02, 0.12, 0.05, -0.4, '#5b6070'], [-0.62, 0.04, 0.1, 0.04, 0.2, '#9aa0b2'], [0.52, 0.06, 0.08, 0.04, 0.9, '#7a8094']]) { x.save(); x.translate(dx, dy); x.rotate(r); frect(x, -w / 2, -h / 2, w, h, c, 0.01); x.restore(); }
+    x.save(); x.translate(0.02, -0.26); x.rotate(-0.32);
+    fpoly(x, [[-0.66, 0.2], [-0.5, -0.18], [0.36, -0.24], [0.66, -0.02], [0.52, 0.22]], lgrad(x, 0, -0.24, 0, 0.22, ['#c9cfdc', '#7a8094', '#3e4252']));
+    fpoly(x, [[0.36, -0.24], [0.66, -0.02], [0.52, 0.0], [0.3, -0.16]], 'rgba(255,255,255,.3)');
+    fpoly(x, [[0.32, -0.16], [0.56, -0.04], [0.46, 0.04], [0.26, -0.06]], lgrad(x, 0.3, -0.16, 0.5, 0.04, ['#bff6ff', '#3a8aa0', '#1a3040']));
+    fline(x, [[0.36, -0.12], [0.44, -0.02], [0.4, 0.02]], 0.015, 'rgba(255,255,255,.8)');
+    for (let j = 0; j < 4; j++) fline(x, [[-0.44 + j * 0.18, -0.16], [-0.46 + j * 0.18, 0.18]], 0.015, 'rgba(30,26,40,.55)');
+    frect(x, -0.4, -0.04, 0.52, 0.05, '#ff8a4a'); fpoly(x, [[-0.5, -0.18], [-0.66, -0.5], [-0.44, -0.46], [-0.34, -0.2]], '#8a90a2'); fpoly(x, [[-0.66, -0.5], [-0.58, -0.44], [-0.44, -0.46]], '#c9cfdc');
+    fpoly(x, [[-0.66, 0.2], [-0.78, 0.12], [-0.74, -0.06], [-0.6, -0.02]], '#2b2f3c'); x.restore();
+    glowAt(x, -0.78, -0.12, 0.22, '#ff8a4a'); fcirc(x, -0.78, -0.12, 0.04, '#ffe0a0');
+    fell(x, -0.4, 0.06, 0.14, 0.04, '#2b2f3c'); fell(x, 0.32, 0.08, 0.1, 0.03, '#2b2f3c');
+  },
+  ruin: x => { // Precursor ruins: two leaning monoliths of violet stone under a broken arch, glyph seams still lit
+    fell(x, 0, 0.02, 0.92, 0.2, '#3a3256'); for (const [rx, ry, r] of [[-0.62, 0.0, 0.1], [0.66, 0.02, 0.08], [0.18, 0.08, 0.07], [-0.2, 0.1, 0.06]]) fcirc(x, rx, ry - r * 0.5, r, '#5a5080');
+    const stone = (x0, x1, top, lean) => { fpoly(x, [[x0, 0.02], [x0 + lean, -top], [x1 + lean, -top - 0.06], [x1, 0.02]], lgrad(x, x0, 0, x1, 0, ['#8a80b8', '#5a5088', '#2e2650'])); fpoly(x, [[x0 + lean, -top], [x1 + lean, -top - 0.06], [x1 + lean - 0.02, -top + 0.02], [x0 + lean + 0.03, -top + 0.06]], '#a89ed0'); };
+    stone(-0.56, -0.24, 0.98, 0.06); stone(0.22, 0.52, 0.78, -0.05);
+    x.beginPath(); x.arc(-0.06, -0.74, 0.38, Math.PI * 1.02, Math.PI * 1.62); x.lineWidth = 0.13; x.strokeStyle = '#6a6098'; x.stroke(); x.lineWidth = 0.04; x.strokeStyle = '#a89ed0'; x.stroke();
+    fpoly(x, [[0.04, -1.1], [0.16, -1.02], [0.1, -0.96], [-0.02, -1.04]], '#5a5088');
+    for (const [gx, y0, y1] of [[-0.42, -0.3, -0.8], [0.36, -0.2, -0.62]]) { fline(x, [[gx, y0], [gx, y1]], 0.035, '#8ff5e0'); for (let j = 0; j < 3; j++) fline(x, [[gx - 0.06, y0 - 0.1 - j * 0.15], [gx + 0.06, y0 - 0.1 - j * 0.15]], 0.025, '#8ff5e0'); glowAt(x, gx, (y0 + y1) / 2, 0.22, '#8ff5e0'); }
+    fpoly(x, [[-0.14, 0.04], [0.12, 0.04], [0.16, -0.06], [-0.1, -0.1]], '#4a4070');
+  },
+  vault: x => { // an Echo Vault: a sealed obsidian lens set in a ring of standing fins, humming violet
+    fell(x, 0, 0.02, 0.9, 0.22, '#2a2048'); fell(x, 0, 0.0, 0.66, 0.15, '#3d2f6a');
+    for (const [fx, h] of [[-0.74, 0.5], [-0.46, 0.72], [0.46, 0.72], [0.74, 0.5]]) fpoly(x, [[fx - 0.07, 0.0], [fx, -h], [fx + 0.07, 0.0]], lgrad(x, fx - 0.07, 0, fx + 0.07, 0, ['#c8b0ff', '#5a3e9a', '#22163e']));
+    fpoly(x, [[0, -1.0], [0.36, -0.56], [0.3, -0.04], [-0.3, -0.04], [-0.36, -0.56]], lgrad(x, -0.36, -1, 0.36, 0, ['#5a4890', '#241a44', '#120c24']));
+    fpoly(x, [[0, -1.0], [0.36, -0.56], [0.0, -0.5]], 'rgba(220,200,255,.35)'); fline(x, [[0, -1.0], [0.36, -0.56], [0.3, -0.04], [-0.3, -0.04], [-0.36, -0.56], [0, -1.0]], 0.03, '#d0b0ff');
+    glowAt(x, 0, -0.46, 0.34, '#c58cff'); fcirc(x, 0, -0.46, 0.1, '#e6d0ff'); fcirc(x, 0, -0.46, 0.05, '#ffffff');
+    for (const r of [0.18, 0.26]) { x.beginPath(); x.arc(0, -0.46, r, Math.PI * 1.1, Math.PI * 1.9); x.lineWidth = 0.02; x.strokeStyle = 'rgba(230,200,255,.8)'; x.stroke(); }
+  },
+  nest: (x, hoard) => { // a fauna nest: a ribbed living mound, tendrils curling up, eggs glowing in its mouth
+    fell(x, 0, 0.02, 0.9, 0.2, '#2a0c24');
+    for (const s of [-1, 1]) for (let j = 0; j < 2; j++) fcurve(x, [s * (0.5 + j * 0.2), 0.0], [s * (0.9 + j * 0.1), -0.2], [s * (0.86 + j * 0.06), -0.46 - j * 0.1], 0.05, '#7a2a64');
+    fpoly(x, [[-0.8, 0.02], [-0.66, -0.5], [-0.3, -0.8], [0.3, -0.8], [0.66, -0.5], [0.8, 0.02]], lgrad(x, 0, -0.8, 0, 0.02, ['#b0558f', '#6a2058', '#2a0c24']));
+    for (let j = -3; j <= 3; j++) fcurve(x, [j * 0.2, 0.0], [j * 0.24, -0.5], [j * 0.1, -0.78], 0.035, 'rgba(255,150,220,.35)');
+    for (let i = -2; i <= 2; i++) fcurve(x, [i * 0.2, -0.74], [i * 0.3, -1.06], [i * 0.38 + 0.08, -1.12 + Math.abs(i) * 0.06], 0.045, '#c9408a');
+    fell(x, 0, -0.3, 0.42, 0.2, '#1a0614');
+    const egg = hoard ? ['#fff4c0', '#f2c94c', '#8a6010'] : ['#ffe0fa', '#ff8ad8', '#7a1a60'];
+    for (const [ex, ey, r] of [[-0.22, -0.3, 0.12], [0.02, -0.36, 0.14], [0.24, -0.28, 0.11], [-0.06, -0.2, 0.1]]) { glowAt(x, ex, ey, r * 2, egg[1]); fell(x, ex, ey, r * 0.8, r, lgrad(x, ex - r, ey - r, ex + r, ey + r, egg)); fcirc(x, ex - r * 0.3, ey - r * 0.4, r * 0.2, 'rgba(255,255,255,.7)'); }
+  },
+  pod: x => { // a supply pod from the arks, half buried, chute still trailing
+    fell(x, 0, 0.02, 0.7, 0.16, 'rgba(20,14,30,.5)'); fcurve(x, [-0.34, -0.3], [-0.8, -0.2], [-0.74, 0.02], 0.1, 'rgba(240,240,255,.55)');
+    x.save(); x.translate(0, -0.06); x.rotate(0.18);
+    fpoly(x, [[-0.36, 0.06], [-0.36, -0.36], [-0.2, -0.62], [0.2, -0.62], [0.36, -0.36], [0.36, 0.06]], lgrad(x, -0.36, 0, 0.36, 0, ['#f0f4fa', '#a9b0c6', '#5a6078']));
+    frect(x, -0.36, -0.22, 0.72, 0.08, '#3ad0c0'); frect(x, -0.12, -0.12, 0.24, 0.16, '#1b1830', 0.03); frect(x, -0.08, -0.48, 0.16, 0.12, lgrad(x, 0, -0.48, 0, -0.36, ['#bff6ff', '#2a6a80']), 0.03);
+    fline(x, [[0.16, -0.6], [0.26, -0.84]], 0.03, '#8a90a2'); x.restore();
+    fell(x, 0, 0.04, 0.5, 0.1, '#5a4a3a');
+  },
+};
+// kind: wreck, ruin, vault, nest, hoard (a nest with gold eggs) or pod; px is the width in CSS pixels
+function siteArt(kind, px, dpr) {
+  px = Math.max(8, Math.round(px));
+  return artCached(`x|${kind}|${px}|${dpr}`, () => {
+    const fn = kind === 'hoard' ? x => SITE_ART.nest(x, true) : SITE_ART[kind]; if (!fn) return null;
+    const u = px * dpr / 2, w = u * 2.2, h = u * 1.6;
+    return artSprite(w, h, w / 2, h * 0.82, u, fn, Math.max(1, dpr * 0.7), 'rgba(10,6,22,.75)');
+  }, `x|${kind}|${dpr}`, px);
+}
+function siteThumb(kind, css) { return artThumb(dpr => siteArt(kind, css * (kind === 'pod' ? 2 : 1.15), dpr), css, kind === 'nest' || kind === 'hoard' ? ['#4a2050', '#160a1a'] : ['#3d3560', '#1a1430'], 0.76); }
 // Sprite sizes are quantized to 12% steps so pinch-zooming reuses sprites instead of painting new ones every frame.
 function artQ(px) { const k = Math.round(Math.log(Math.max(4, px)) / 0.1133); return Math.round(Math.exp(k * 0.1133)); }
 // A terrain tile as it looks on the map (flat view, with its forest, ridges or peaks), for the codex.
@@ -9341,13 +9472,20 @@ function humanCiv() { return CIVS[UI.G.players[UI.pid].civ]; }
 function refreshAll() { if (!UI.G) return; renderSel(); updateHUD(); renderer.request(); }
 
 // ---------- toasts ----------
-function toastEl(msg, onTap) { return h('div', { class: 'toast tap', onclick: e => { e.currentTarget.remove(); onTap(); } }, msg); }
-function toast(msg, tile, ms) {
+function toastEl(msg, onTap) { return h('div', { class: 'toast tap', onclick: e => { e.currentTarget.remove(); onTap(); } }, h('span', null, msg)); }
+function toast(msg, tile, ms, act) {
   const box = $('toasts');
   while (box.children.length >= 3) box.firstChild.remove();
-  const el = h('div', { class: 'toast', onclick: () => { if (tile >= 0 && UI.G) renderer.centerOn(tile, true); el.remove(); } }, msg);
+  const el = h('div', { class: 'toast' + (act ? ' tap' : ''), onclick: () => { el.remove(); if (act && UI.G) return act(); if (tile >= 0 && UI.G) renderer.centerOn(tile, true); } }, h('span', null, plainMsg(msg))); // one inline run, so icons sit in the text instead of in a column
   box.append(el);
   setTimeout(() => el.remove(), ms || 3800);
+}
+// What tapping a log toast does beyond showing the place: offers open Diplomacy, an idle colony opens its production.
+function logAction(e) {
+  const G = UI.G; if (!G) return null;
+  if (/Answer in Diplomacy|propose a deal|demand tribute/.test(e.msg)) return () => showDiplomacy();
+  if (/needs something to build/.test(e.msg)) { const c = G._cityAt.get(e.tile); if (c && c.owner === UI.pid) return () => showCity(c); }
+  return null;
 }
 // One sound per batch of events, the most important first.
 const LOG_SOUNDS = [[/won a .* victory|Victory!/, null], [/declared war/, 'war'], [/completed the|is complete in/, 'wonder'], [/Peace with|made peace/, 'peace'],
@@ -9363,7 +9501,7 @@ function flushLog() {
   G.uiLogIdx = G.log.length;
   logSound(items.map(e => e.msg));
   const show = items.length > 3 ? items.slice(-2) : items;
-  show.forEach((e, k) => setTimeout(() => toast(e.msg, e.tile), k * 250));
+  show.forEach((e, k) => setTimeout(() => toast(e.msg, e.tile, 0, logAction(e)), k * 250));
   if (items.length > 3) setTimeout(() => { const el = toastEl(`${items.length - 2} more events. Tap to open the log.`, () => showLog()); $('toasts').append(el); setTimeout(() => el.remove(), 4500); }, 520);
 }
 
@@ -9421,7 +9559,7 @@ function updateHUD() {
   const info = new Map();
   for (const { c, r } of rep.cities) {
     const need = HX.growthNeed(G, c.pop);
-    info.set(c.id, { item: c.build, grow: c.food / need, prod: c.build ? (typeof itemGlyph === 'function' ? itemGlyph(c.build) : '⚙️') : '❗', turns: c.build ? prodTurns(c, r) : '' });
+    info.set(c.id, { item: c.build, grow: c.food / need, prod: c.build ? (typeof itemGlyph === 'function' ? itemGlyph(c.build) : '⚙️') : '❗', turns: c.build ? (n => n === 'size 2' ? '…' : n)(prodTurns(c, r)) : '' });
   }
   renderer.cityInfo = info;
 }
@@ -9521,7 +9659,7 @@ function renderUnitPanel(box, u, close) {
         const chk = HX.canFoundCity(G, u);
         acts.push(h('button', { class: 'pri', disabled: !chk.ok, onclick: () => doFound(u) }, 'Found colony'));
         if (!chk.ok) kids.push(h('div', { class: 'why' }, chk.why));
-        else kids.push(h('div', { class: 'info' }, `Site value ${HX.siteScore(G.map, G._grid, u.tile).toFixed(0)}. Food, production, fresh water and coast raise it.`));
+        else { const sv = HX.siteScore(G.map, G._grid, u.tile); kids.push(h('div', { class: 'info' }, `Site value ${sv.toFixed(0)} (${sv >= 50 ? 'excellent' : sv >= 44 ? 'good' : sv >= 36 ? 'fair' : 'poor'}). Food, production, fresh water and coast raise it.`)); }
       }
       if (U.charges && !U.recon && !u.order) builderButtons(u, acts, kids);
       if (U.recon && !u.order) explorerButtons(u, acts, kids);
@@ -9538,7 +9676,10 @@ function renderUnitPanel(box, u, close) {
         acts.push(h('button', { onclick: () => doOrder(u, 'wake') }, u.order.t === 'goto' ? 'Cancel move' : u.order.t === 'auto' ? 'Stop automation' : 'Wake'));
       } else {
         if (U.charges && !U.recon) acts.push(h('button', { onclick: () => doOrder(u, 'auto') }, 'Auto'));
-        if (!U.orbital && (U.recon || (!U.founds && !U.charges && !U.trade && !U.great))) acts.push(h('button', { onclick: () => doOrder(u, 'explore') }, 'Explore'));
+        if (!U.orbital && (U.recon || (!U.founds && !U.charges && !U.trade && !U.great))) { // only offered while there is somewhere left to go
+          if (u.moves > 0 && HX.findExploreTarget(G, u) < 0) { if (U.recon) kids.push(h('div', { class: 'info' }, 'Nothing left that this unit can reach to explore.')); }
+          else acts.push(h('button', { onclick: () => doOrder(u, 'explore') }, 'Explore'));
+        }
         if (U.canFortify) acts.push(h('button', { onclick: () => doOrder(u, 'fortify') }, 'Fortify'));
         else if (!U.orbital) acts.push(h('button', { onclick: () => doOrder(u, 'sleep') }, 'Sleep'));
         if (U.military && u.hp < 100) acts.push(h('button', { onclick: () => doOrder(u, 'heal') }, 'Heal'));
@@ -9593,14 +9734,20 @@ function greatButtons(u, acts, kids) {
   const G = UI.G, k = UNITS[u.type].great, info = HX.GREAT[k], st = HX.greatAction(G, u);
   kids.push(h('div', { class: 'info' }, info.desc));
   if (!info.act) return;
-  acts.push(h('button', { class: 'pri', disabled: !st.ok || u.moves <= 0, onclick: () => { if (HX.useGreat(G, u)) { Sound.play(k === 'merchant' ? 'deal' : k === 'artist' ? 'policy' : k === 'scientist' ? 'tech' : 'build'); setSel(null); flushLog(); updateHUD(); refreshAll(); selectNextUnit(); } } }, info.act));
+  // a Fabricator or Muse outside a colony: one tap sends it to the nearest of yours it can reach
+  if (!st.ok && (k === 'engineer' || k === 'artist') && !(G._cityAt.get(u.tile) && G._cityAt.get(u.tile).owner === u.owner) && u.moves > 0) {
+    let best = null, bt = Infinity;
+    for (const c of HX.ownCities(G, u.owner).sort((a, b) => G._grid.dist(a.tile, u.tile) - G._grid.dist(b.tile, u.tile)).slice(0, 5)) { const p = HX.findPath(G, u, c.tile); if (p && p.length && p[p.length - 1].turn < bt) { bt = p[p.length - 1].turn; best = c; } }
+    if (best) acts.push(h('button', { class: 'pri', onclick: () => doMove(u, best.tile) }, `Go to ${best.name}` + (bt > 0 ? ` (${bt + 1} turns)` : '')));
+  }
+  acts.push(h('button', { class: st.ok ? 'pri' : '', disabled: !st.ok || u.moves <= 0, onclick: () => { if (HX.useGreat(G, u)) { Sound.play(k === 'merchant' ? 'deal' : k === 'artist' ? 'policy' : k === 'scientist' ? 'tech' : 'build'); setSel(null); flushLog(); updateHUD(); refreshAll(); selectNextUnit(); } } }, info.act));
   kids.push(h('div', { class: st.ok ? 'info' : 'why' }, st.ok ? st.text + '.' : st.why));
 }
 function explorerButtons(u, acts, kids) {
   const G = UI.G, ds = HX.digStatus(G, u), st = HX.studyStatus(G, u), site = HX.siteAt(G, u.tile);
   if (site) {
     const K = HX.SITE_KINDS[site.kind];
-    kids.push(h('div', { class: ds.ok ? 'info' : 'why' }, `${K.glyph} ${K.name}. ` + (ds.ok ? `${ds.text} Takes ${ds.turns} turn${ds.turns > 1 ? 's' : ''} and one kit.` : ds.why)));
+    kids.push(h('div', { class: ds.ok ? 'info' : 'why' }, `${K.name}. ` + (ds.ok ? `${ds.text} Takes ${ds.turns} turn${ds.turns > 1 ? 's' : ''} and one kit.` : ds.why)));
     if (ds.ok) acts.unshift(h('button', { class: 'pri', onclick: () => { if (HX.startDig(G, u)) { Sound.play('build'); flushLog(); refreshAll(); afterUnitAction(u, 100); } } }, '⛏ Excavate'));
   } else if (!st) kids.push(h('div', { class: 'info' }, `Explorers excavate crash sites, Precursor ruins and Echo Vaults, and study fauna nests from next door. ${u.charges || 0} expedition kit${u.charges === 1 ? '' : 's'} left; refill in a colony with a Field Lab.`));
   if (st) acts.unshift(h('button', { class: 'pri', disabled: !st.ok, onclick: () => { if (HX.studyNest(G, u)) { Sound.play('tech'); flushLog(); refreshAll(); afterUnitAction(u, 100); } } }, '🔍 Study nest'));
@@ -9681,7 +9828,7 @@ function renderCityPanel(box, c, s, close) {
     const need = HX.growthNeed(G, c.pop), grow = r.foodNet > 0 ? Math.ceil((need - c.food) / r.foodNet) : null;
     kids.push(h('div', { class: 'info' }, h('b', null, `🌾${fmtSigned(r.foodNet)} ⚙️${fmtN(r.prod)} 💠${fmtN(r.gold - r.upkeep)} 🔬${fmtN(r.sci)} 🎭${fmtN(r.cul)}`),
       ' · ', grow ? `grows in ${grow}` : r.foodNet < 0 ? 'starving' : 'not growing'));
-    kids.push(h('div', { class: 'info' }, c.build ? ['Building ', h('b', null, HX.itemName(c.build)), ` · ${prodTurns(c, r)} turns`] : h('span', { class: 'neg' }, 'Nothing in production')));
+    kids.push(h('div', { class: 'info' }, c.build ? ['Building ', h('b', null, HX.itemName(c.build)), ` · ${prodTurnsText(c, r)}`] : h('span', { class: 'neg' }, 'Nothing in production')));
     const mx = HX.cityMaxHp(G, c);
     kids.push(h('div', { class: 'info' }, `🛡️ Defense ${HX.cityStrength(G, c).toFixed(0)} · ❤️ ${c.hp}/${mx}` + (c.unrest > 0 ? ` · Unrest for ${c.unrest} turn${c.unrest > 1 ? 's' : ''}` : '')));
     const proj = c.buildings.find(k => HX.isProject(k)); if (proj) { const B = BUILDINGS[BLDI[proj]], vp = HX.victoryProgress(G, UI.pid)[B.victory]; kids.push(h('div', { class: 'info' }, `⏳ ${B.name}: ${vp.clock} of ${vp.need} turns held.`)); }
@@ -9701,7 +9848,7 @@ function siegeBlock(c) {
   const G = UI.G, si = HX.siegeInfo(G, c, UI.pid), war = HX.atWar(G, UI.pid, c.owner), out = [];
   const pct = Math.max(0, Math.min(100, si.hp / si.max * 100));
   out.push(h('div', { class: 'siegebar' + (si.breached ? ' down' : '') }, h('i', { style: `width:${pct}%` }), h('span', null, si.breached ? `🔥 Walls down · ${si.hp}/${si.max}` : `🛡️ Defense ${si.str.toFixed(0)} · ❤️ ${si.hp}/${si.max}`)));
-  if (!war) { out.push(h('div', { class: 'info' }, 'At peace. Declare war in Diplomacy (🤝) to lay siege.')); return out; }
+  if (!war) { out.push(h('div', { class: 'info' }, 'At peace. Declare war in Diplomacy to lay siege.')); return out; }
   if (si.next) out.push(h('div', { class: 'pos' }, `🏳️ Your ${UNITS[si.next.type].name} is at the walls: the colony falls to it when your next turn begins, unless they drive it off.`));
   else if (si.breached) out.push(h('div', { class: 'info' }, 'The walls are down. Move a healthy melee soldier next to it: the colony falls when your next turn begins. Or attack with a melee unit now.'));
   else out.push(h('div', { class: 'info' }, `Siege: bring its health to 1 with ranged units and siege engines, then keep a melee soldier next to it.${si.heals ? ' It repairs 15 a turn when not attacked for two turns.' : ' It cannot repair while under attack.'}`));
@@ -9727,7 +9874,7 @@ function renderTilePanel(box, t, close) {
   if (nw) lines.push(h('div', { class: 'info' }, `✨ Natural wonder. ${nw.desc} Inside your borders it also gives +1 morale.`));
   if (m.veil[t]) lines.push(h('div', { class: 'why' }, '🌫️ Spore Veil. Units without protection lose 10 health each turn here. Riggers can scour it (Biocontainment); Communion learns to live with it.'));
   { const sm = HX.stormAt(G, t); if (sm) lines.push(h('div', { class: 'why veilwarn' }, `⛈️ Veil storm overhead for ${Math.max(0, sm.until - G.turn)} more turn${sm.until - G.turn === 1 ? '' : 's'}: units in the open lose ${HX.STORM.dmg} health a turn unless Veil-adapted; colonies under it gain science but lose some food. It drifts.`)); }
-  const site = HX.siteAt(G, t); if (site) { const K = HX.SITE_KINDS[site.kind]; lines.push(h('div', { class: 'info' }, `${K.glyph} ${K.name}. ${K.desc}` + (site.kind === 'vault' && P.vaults.includes(site.id) ? ' You have decoded it.' : ''))); }
+  const site = HX.siteAt(G, t); if (site) { const K = HX.SITE_KINDS[site.kind]; lines.push(h('div', { class: 'info' }, `${K.name}. ${K.desc}` + (site.kind === 'vault' && P.vaults.includes(site.id) ? ' You have decoded it.' : ''))); }
   if (HX.ruinAt(G, t)) lines.push(h('div', { class: 'info' }, '📦 Supply pod from the arks. Any land unit that reaches it opens it.'));
   for (const st of HX.satsOver(G, t)) lines.push(h('div', { class: 'info' }, `${HX.SATS[st.type].glyph} ${HX.SATS[st.type].name} (${CIVS[G.players[st.owner].civ].adj}) overhead for ${st.until - G.turn} more turns.`));
   const extra = [];
@@ -9829,7 +9976,7 @@ function onTap(t) {
         const path = HX.findPath(G, u, t);
         if (!path || !path.length) {
           const o = G.map.owner[t];
-          if (!UNITS[u.type].orbital) toast(HX.bordersClosed(G, u, t) ? `The ${CIVS[G.players[o].civ].name} have closed their borders. Trade for open borders in Diplomacy (🤝), or declare war.` : 'No known route to that tile.');
+          if (!UNITS[u.type].orbital) toast(HX.bordersClosed(G, u, t) ? `The ${CIVS[G.players[o].civ].name} have closed their borders. Trade for open borders in Diplomacy, or declare war.` : 'No known route to that tile.');
           return;
         }
         UI.preview = t; renderer.path = { from: u.tile, steps: path, ok: true };
@@ -9958,9 +10105,11 @@ function showPendingEvent() {
 function prodTurns(c, r) {
   if (!c.build) return '–';
   const rate = HX.itemRate(r, c.build), left = HX.itemCost(UI.G, c.build, c.owner) - c.prod;
-  if (c.build.k === 'u' && c.build.key === 'settler' && c.pop < 2 && left <= 0) return 'waits for size 2,';
+  if (c.build.k === 'u' && c.build.key === 'settler' && c.pop < 2 && left <= 0) return 'size 2';
   return rate > 0 ? Math.max(1, Math.ceil(left / rate)) : '∞';
 }
+// The same as words: "1 turn", "5 turns", "waits for size 2" or "no production".
+function prodTurnsText(c, r) { const n = prodTurns(c, r); return n === 'size 2' ? 'waits for size 2' : n === '∞' ? 'no production' : n === '–' ? n : `${n} turn${n === 1 ? '' : 's'}`; }
 function endTurn() {
   const G = UI.G; if (!G || UI.busy) return;
   const blk = turnBlocker(); if (blk) return blk.act();
@@ -10127,7 +10276,7 @@ function showCity(c) {
     const pct = cur ? Math.min(100, c.prod / HX.itemCost(G, cur, c.owner) * 100) : 0;
     const routes = G.routes.filter(x => x.from === c.id || x.to === c.id);
     const el = screen(
-      h('h2', null, backBtn(backToMap), h('span', { onclick: () => renameDlg(c, render), style: 'cursor:pointer' }, (c.capital ? '★ ' : '') + c.name + ' ✎'), h('span', { class: 'badge', style: 'font-size:13px' }, `Size ${c.pop}`)),
+      h('h2', null, backBtn(backToMap), colonyThumb(G, { o: c.owner, p: c.pop, cap: c.capital }, c, 40), h('span', { class: 'cname', onclick: () => renameDlg(c, render), style: 'cursor:pointer' }, (c.capital ? '★ ' : '') + c.name + ' ✎'), h('span', { class: 'badge', style: 'font-size:13px' }, `Size ${c.pop}`)),
       h('div', { class: 'grid2' },
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Food'), h('div', { class: 'v' }, h('span', { class: r.foodNet >= 0 ? 'pos' : 'neg' }, `🌾 ${fmtSigned(r.foodNet)}`)),
           h('div', { class: 'prog food' }, h('i', { style: `width:${Math.min(100, Math.max(0, c.food / need * 100))}%` })),
@@ -10141,7 +10290,7 @@ function showCity(c) {
         h('div', { class: 'kv' }, h('div', { class: 'k' }, 'Veil'), h('div', { class: 'v' }, `🌫️ ${c.tiles.filter(t => G.map.veil[t]).length}`), h('div', { class: 's' }, 'Veil tiles in this colony\'s land'))),
       h('h3', null, 'Producing'),
       h('div', { class: 'card' },
-        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemGlyph(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurns(c, r)} turns`))),
+        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic' }, cur.k === 'u' ? unitPortrait(cur.key, 40) : buildingThumb(cur.key, 40)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurnsText(c, r)}`))),
           h('div', { class: 'prog' }, h('i', { style: `width:${pct}%` })),
           h('div', { class: 'row' }, h('button', { class: 'grow', disabled: !buy.ok || UI.busy, onclick: () => { HX.buyItem(G, c); flushLog(); render(); } }, buy.cost !== undefined ? `Buy now for ${buy.cost}💠` : 'Buy'),
             h('button', { onclick: () => { c.build = c.queue.shift() || null; render(); } }, 'Remove'))]
@@ -10266,9 +10415,10 @@ function showEmpire() {
         h('div', { class: 's' }, `${pts}/${need}` + (k === 'general' ? ' · earned in battle' : rate > 0 ? ` · +${fmtN(rate)} per turn, about ${Math.ceil((need - pts) / rate)} turns` : ' · build ' + { scientist: 'Field Labs and Xeno Institutes', engineer: 'Fab Foundries and Drill Rigs', merchant: 'Credit Exchanges and convoy routes', artist: 'Commons Domes and Concord Forums' }[k]))); })),
     h('h3', null, 'Colonies'),
     rep.cities.map(({ c, r }) => h('button', { class: 'cityrow', onclick: () => showCity(c) },
+      colonyThumb(G, { o: c.owner, p: c.pop, cap: c.capital }, c, 40),
       h('div', { class: 'tx' }, h('b', null, (c.capital ? '★ ' : '') + c.name + ` · ${c.pop}`),
         h('div', { class: 'b' }, `🌾${fmtSigned(r.foodNet)} ⚙️${fmtN(r.prod)} 💠${fmtSigned(r.gold - r.upkeep)} 🔬${fmtN(r.sci)} 🎭${fmtN(r.cul)}`),
-        h('div', { class: 'b' }, c.build ? `${HX.itemName(c.build)} · ${prodTurns(c, r)} turns` + (rep.conn.road.has(c.id) ? ' · 🛣️ linked' : '') : 'Nothing in production')),
+        h('div', { class: 'b' }, c.build ? `${HX.itemName(c.build)} · ${prodTurnsText(c, r)}` + (rep.conn.road.has(c.id) ? ' · road link' : '') : 'Nothing in production')),
       h('span', null, '›'))),
     h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: backToMap }, 'Back to map'))));
 }
@@ -10305,7 +10455,7 @@ function showLog(back) {
   showScreen(screen(
     h('h2', null, backBtn(back || backToMap), 'Event log'),
     rows.length ? rows.map(e => h('button', { class: 'logrow', onclick: () => { if (e.tile >= 0) { closeScreens(); refreshAll(); renderer.centerOn(e.tile, true); } } },
-      h('span', { class: 't' }, 'T' + e.turn), h('span', null, e.msg), e.tile >= 0 ? h('span', { style: 'margin-left:auto;color:var(--mut)' }, '›') : null)) : h('p', null, 'Nothing has happened yet.'),
+      h('span', { class: 't' }, 'T' + e.turn), h('span', null, plainMsg(e.msg)), e.tile >= 0 ? h('span', { style: 'margin-left:auto;color:var(--mut)' }, '›') : null)) : h('p', null, 'Nothing has happened yet.'),
     h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Back'))));
 }
 
@@ -10824,7 +10974,7 @@ function checkTips() {
     let ok = false; try { ok = T.when(G, P); } catch (e) { ok = false; }
     if (!ok) continue;
     const done = () => { el.remove(); Settings.set('tipsSeen', (Settings.get('tipsSeen') || []).concat(T.id)); };
-    const el = h('div', { id: 'tip', class: 'tip' }, h('div', { class: 't' }, '💡 ' + T.title), h('div', { class: 'x' }, T.text),
+    const el = h('div', { id: 'tip', class: 'tip' }, h('div', { class: 't' }, T.title), h('div', { class: 'x' }, T.text),
       h('div', { class: 'bar' }, h('button', { onclick: () => { done(); Settings.set('tips', false); toast('Tips off. Turn them back on in Settings.'); } }, 'No more tips'), h('button', { class: 'pri', onclick: () => { done(); setTimeout(checkTips, 400); } }, 'Got it')));
     $('hud').append(el); UI.tipCount = (UI.tipCount || 0) + 1;
     return;
@@ -10884,7 +11034,9 @@ function showCodex(back, tab) {
       h('div', { class: 'k', style: 'margin-top:10px' }, 'Ark loadouts'), ['colonists', 'cargo', 'ships'].map(g => HX.LOADOUT[g].map(L => card(L.glyph, L.name, g, L.text)))];
   } else if (tab === 'world') {
     list = [card('🌫️', 'The Spore Veil', 'Planetary hazard', 'A creeping pink haze of spores. Units starting a turn in it lose 10 health unless adapted. It spreads from nests and old growth; Riggers scour it and Veil Scrubbers burn it away. Communion learns to live in it and profit from it.'),
-      Object.values(HX.SITE_KINDS).map(K => card(K.glyph, K.name, 'Site', K.desc)),
+      Object.entries(HX.SITE_KINDS).map(([k, K]) => card(siteThumb(k, 40), K.name, 'Site', K.desc)),
+      card(siteThumb('nest', 40), 'Fauna nest', 'Site', 'A living mound where native beasts breed and from which they roam. Explorers can study a nest from the next tile for science; destroying one pays salvage but angers the wild. A hoard nest has gold eggs: it is better guarded and pays double, with an artifact inside.'),
+      card(siteThumb('pod', 40), 'Supply pod', 'Site', 'A cargo pod the arks dropped ahead of landfall. Walk a land unit onto it to open it: credits, culture, affinity, an artifact, a map of the area, a new unit or combat training, and now and then an ambush.'),
       relicCodex(card), h('div', { class: 'k', style: 'margin-top:10px' }, 'Natural wonders'), HX.NATURAL.map(N => card(naturalThumb(N.key, 40), N.name, 'Natural wonder', N.desc + ' The first to discover it earns a reward.')),
       h('div', { class: 'k', style: 'margin-top:10px' }, 'Resources'), RES.map(R0 => card(R0.glyph, R0.name, R0.kind + (R0.reveal ? ` · revealed by ${techName(R0.reveal)}` : ''), R0.desc)),
       h('div', { class: 'k', style: 'margin-top:10px' }, 'Improvements'), IMPROV.filter(Boolean).map(I => card(improvThumb(I.key, 40), I.name, `Built by a Rigger · ${techName(I.tech)}`, I.desc)),
