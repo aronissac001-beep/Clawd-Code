@@ -58,10 +58,10 @@ const run = (s, n, until) => { for (let t = 0; t < n; t++) { step(s); if (until 
 const toHour = (s) => run(s, 600 - (s.tick % 600));
 const coinItems = (s) => s.items.reduce((n, it) => n + (it && it.k === 'coins' ? it.n : 0), 0);
 
-test('ECO data and flag: balance keys, off until the ship step, data validates', () => {
+test('ECO data and flag: balance keys, on since the ship step (v0.9.4), data validates', () => {
   assert.deepEqual(validate(CONTENT, ENTRIES).errors || [], []);
-  assert.equal(ECON2, false);
-  assert.equal(EC.econ2On(), false);
+  assert.equal(ECON2, true);
+  assert.equal(EC.econ2On(), true);
   for (const c of E.cats) assert.ok(CONTENT.has('itemCat', c), c);
   for (const c of E.craftCats) assert.ok(E.cats.includes(c), c);
   assert.equal(E.season.length, 4);
@@ -205,7 +205,7 @@ test('ECO save: a hold mid-visit with moved prices, exports and auto-sell reload
 }));
 
 test('ECO off: no record, legacy prices, the coffer takes caravan coins, the command refuses, hashes match', () => {
-  HG.setTrade2(false);
+  HG.setTrade2(false); EC.setEcon2(false);   // v0.9.4: the flag is on; forced off here
   try {
     const run1 = () => {
       const s = colony('ECO-8');
@@ -228,5 +228,5 @@ test('ECO off: no record, legacy prices, the coffer takes caravan coins, the com
     for (const f of ['exb', 'aub', 'aus']) assert.equal(v[f], undefined, f);
     const s2 = run1();
     assert.equal(stateHash(s2) === stateHash(run1()), true);
-  } finally { HG.setTrade2(null); }
+  } finally { HG.setTrade2(null); EC.setEcon2(null); }
 });

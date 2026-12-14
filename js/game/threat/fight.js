@@ -33,7 +33,7 @@
 //        tower mans it: +3 tiles of range (the def's dmg.range), ranged hits on them halved, and a
 //        bowless colonist shoots the tower's own bow.
 
-import { W, PLANE, tileOfW, cheb } from '../core/grid.js';
+import { W, PLANE, tileOfW, cheb, tx, ty, tz } from '../core/grid.js';
 import { colById } from '../core/state.js';
 import { nextU32 } from '../core/rand.js';
 import { removeBuilding } from '../core/apply.js';
@@ -54,6 +54,8 @@ import { closeRift } from './raids2.js';
 import { spendAmmo } from '../defence/plans.js';   // v0.8 W3-SHIP: shots spend the soldier's ammunition (MIL2)
 // v0.9 CMB (COMBAT2): armour wear, morale and battle reports (js/game/threat/wear.js, morale.js, battlelog.js)
 import { combat2On, addWear, wearArmourPct } from './wear.js';
+import { put as putItem } from '../work/items.js';   // v0.9.4 W9-SHIP: a broken piece falls
+import { colTile } from '../work/reserve.js';
 import { moraleStep } from './morale.js';
 import { noteBlow, noteBroke, battleStep, installBattleLog } from './battlelog.js';
 import { COMBAT2 } from '../../data/combat2.js';
@@ -280,6 +282,12 @@ function wearArmour(s, col, pi, blocked, raidId) {
     if (!b || typeof b !== 'object' || (slot !== 'hands' && !ARMOUR_COVER[slot].includes(pi))) continue;
     const d = def('item', b.k);
     if (!d || !d.wear || !d.wear.armour) continue;
-    if (addWear(b, slot === 'hands' ? Math.max(1, Math.floor((n * W2.shieldPct) / 100)) : n)) { sl[slot] = null; noteBroke(s, col, b.k, raidId); }
+    if (addWear(b, slot === 'hands' ? Math.max(1, Math.floor((n * W2.shieldPct) / 100)) : n)) {
+      // v0.9.4 W9-SHIP glue: the broken piece falls at the wearer's feet (as a WSH break does), so a workshop can repair it
+      delete sl[slot];
+      const ci = colTile(col);
+      putItem(s, b, tx(ci), ty(ci), { z: tz(ci) });
+      noteBroke(s, col, b.k, raidId);
+    }
   }
 }

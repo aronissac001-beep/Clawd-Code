@@ -224,143 +224,143 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "1c2deb2",
+  "commit": "64de2a3",
   "dirty": true,
-  "date": "2026-12-13",
-  "note": "v0.9.3: CHILD2, SEASONS2 and GUESTS2 on (the snowpack record from the first hour, children's play, guests' stays); continued with its realm record (tools/gate.mjs --fixture-continue, as fixtures-v5.test.mjs does)",
+  "date": "2026-12-14",
+  "note": "v0.9.4: COMBAT2, WORKSHOP2, GOALS2 and ECON2 on (goals measured each hour, gear and furniture wear from the first day, workshops take repairs, coin stacks and moving prices, morale and battle reports); the realm continuation tools/gate.mjs --fixture-continue runs",
   "hour": {
    "tick": 734529,
-   "hash": "12fa973fb6c7d259",
+   "hash": "a18451e1d8c63bc7",
    "moods": [
     {
      "id": 1,
      "name": "Merrow Wick",
-     "mood": 4416,
+     "mood": 4593,
      "dead": false
     },
     {
      "id": 2,
      "name": "Garrow Hollins",
-     "mood": 4315,
+     "mood": 4492,
      "dead": false
     },
     {
      "id": 3,
      "name": "Tamsin Briggs",
-     "mood": 5816,
+     "mood": 5993,
      "dead": false
     },
     {
      "id": 5,
      "name": "Hobb Burrow-of-Pellsey",
-     "mood": 4617,
+     "mood": 4793,
      "dead": false
     },
     {
      "id": 6,
      "name": "Tumm Hole-of-Marrowdean",
-     "mood": 5375,
+     "mood": 5552,
      "dead": false
     },
     {
      "id": 7,
      "name": "Hesse Low-Lamp",
-     "mood": 5635,
+     "mood": 5812,
      "dead": false
     },
     {
      "id": 8,
      "name": "Kesh of the Seven Horns",
-     "mood": 4920,
+     "mood": 5096,
      "dead": false
     },
     {
      "id": 9,
      "name": "Tavik of the Nine Bells",
-     "mood": 5815,
+     "mood": 5991,
      "dead": false
     },
     {
      "id": 10,
      "name": "Oska of the High Fold",
-     "mood": 5216,
+     "mood": 5393,
      "dead": false
     },
     {
      "id": 11,
      "name": "Tuff Under-Slate",
-     "mood": 3915,
+     "mood": 4092,
      "dead": false
     },
     {
      "id": 12,
      "name": "Zhanna Charmark",
-     "mood": 3620,
+     "mood": 3796,
      "dead": false
     },
     {
      "id": 13,
      "name": "Darro of the High Fold",
-     "mood": 5116,
+     "mood": 5293,
      "dead": false
     },
     {
      "id": 14,
      "name": "Brokk Anvilborn",
-     "mood": 4370,
+     "mood": 4546,
      "dead": false
     },
     {
      "id": 15,
      "name": "Hester Rushden",
-     "mood": 6218,
+     "mood": 6393,
      "dead": false
     },
     {
      "id": 16,
      "name": "Thessa Dewmantle",
-     "mood": 3635,
+     "mood": 3812,
      "dead": false
     },
     {
      "id": 18,
      "name": "Scoria In-Basalt",
-     "mood": 2893,
+     "mood": 3068,
      "dead": false
     },
     {
      "id": 19,
      "name": "Saelor Briarleaf",
-     "mood": 3564,
+     "mood": 3739,
      "dead": false
     },
     {
      "id": 20,
      "name": "Faelan Willowmere",
-     "mood": 4916,
+     "mood": 5093,
      "dead": false
     },
     {
      "id": 21,
      "name": "Sixth Ashes",
-     "mood": 4808,
+     "mood": 4897,
      "dead": false
     },
     {
      "id": 22,
      "name": "Oonra Yuulas",
-     "mood": 4771,
+     "mood": 4947,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 748329,
-   "hash": "126c63564de20af8"
+   "hash": "dbee2226a35e2148"
   },
   "day2": {
    "tick": 762729,
-   "hash": "23ccaffa142b4564"
+   "hash": "a6d4549eea703e5c"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

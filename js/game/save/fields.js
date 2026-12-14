@@ -191,6 +191,9 @@ export const CAV_JSON_FIELDS = Object.freeze({ colony: ['ruins'], herdCav: ['rea
 // 100 - hp; js/game/threat/wear.js), so worn pieces (col.gear.slots) carry no new field. Orders and flight use existing
 // job fields (an order's mk 'c2r' or 'rt'; a 'cmb2Flee' need job).
 export const CMB_JSON_FIELDS = Object.freeze({ colony: ['battles2'] });
+// v0.9.4 W9-SHIP (optional, json): battles2.won (battles won, counted from v0.9.4); s.colony.wsh2.rs (workshops seen, each
+// taking repairs from the start); a foe's st.rt (routed by morale), st.lt and st.sk (its tile and ticks there while
+// routed) and st.bay (cornered: it fights on; js/game/threat/raiders.js routedStuck). Foes' st travels whole already.
 
 // ---- v0.9 ECO (trade and economy) ----
 // No codec change: the ECON2 state is json that travels whole, made only while ECON2 is on. On s.colony: econ { v: 1,

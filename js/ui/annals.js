@@ -136,14 +136,20 @@ function yearsTab(el, s, index, open) {
   for (const r of holdYears(s)) lines.push({ day: r.day, text: r.text, key: r.key });
   for (const r of workYearLines(s)) lines.push(r);   // T.5: "Mott Ashby composed The Lament for Old Ketta, a song on ..."
   lines.sort((a, b) => a.day - b.day);
+  // v0.9.4 W9-SHIP (performance): a long-lived hold's years run to thousands of lines; they are drawn YEARS_PAGE at a
+  // time with a "Show N more" button (a year's heading goes with its first line)
   let year = null;
   for (const l of lines) {
     const y = l.yr !== null && l.yr !== undefined ? l.yr : Math.floor(l.day / DAYS_PER_YEAR);
-    if (y !== year) { year = y; el.append(h('h3.ec-sub', { text: $t('annals.year', { v1: y + 1 }) })); }
-    const line = h('div.ec-log', null, h('span.ec-log-d', { text: l.sum ? $t('annals.summary') : dayText(l.day).replace(/^Year \d+, /, '') }), h('span.ec-log-t', { text: l.text }));
-    if (l.key && index.has(l.key)) { const b = h('button.ec-annals-ev', { type: 'button', 'data-act': 'annals-ev', style: ROW }, line); onTap(b, () => open(l.key)); el.append(b); }
-    else el.append(line);
+    l.hd = y !== year ? y : null;
+    year = y;
   }
+  paged(el, lines, (l) => {
+    const line = h('div.ec-log', null, h('span.ec-log-d', { text: l.sum ? $t('annals.summary') : dayText(l.day).replace(/^Year \d+, /, '') }), h('span.ec-log-t', { text: l.text }));
+    let node = line;
+    if (l.key && index.has(l.key)) { node = h('button.ec-annals-ev', { type: 'button', 'data-act': 'annals-ev', style: ROW }, line); onTap(node, () => open(l.key)); }
+    return l.hd === null ? node : h('div', null, h('h3.ec-sub', { text: $t('annals.year', { v1: l.hd + 1 }) }), node);
+  }, YEARS_PAGE, 'annals-more');
   if (!lines.length) el.append(h('p.ec-note', { text: $t('annals.theHoldSOwn') }));
 }
 
@@ -270,6 +276,7 @@ export function noteHoldRealm(realm) { if (realm && Number.isInteger(realm.wid))
 const isWorldPage = (key) => isWorldKey(key) || (typeof key === 'string' && key.startsWith('wl:'));
 const hasHistory = (realm) => !!(realm && realm.tables && realm.tables.civs && realm.tables.civs.length);
 const PAGE = 40;
+const YEARS_PAGE = 100;   // v0.9.4: Years tab lines drawn at a time
 const SECTIONS = ['eras', 'civs', 'peoples', 'sites', 'figures', 'artifacts', 'beasts'];
 const ERA_YEARS = 50;
 
@@ -319,11 +326,11 @@ function group(el, label, list, mk) {
   paged(el, list, mk);
 }
 /** Rows PAGE at a time with a "Show N more" button (rendering is lazy, 2.6). */
-function paged(el, list, mk, size = PAGE) {
+function paged(el, list, mk, size = PAGE, act = 'world-more') {
   const box = h('div.ec-wlist');
   el.append(box);
   let at = 0;
-  const more = h('button.ec-rchip', { type: 'button', 'data-act': 'world-more', style: { marginTop: '6px' } });
+  const more = h('button.ec-rchip', { type: 'button', 'data-act': act, style: { marginTop: '6px' } });
   const step = () => {
     const end = Math.min(list.length, at + size);
     for (; at < end; at++) box.append(mk(list[at], at));

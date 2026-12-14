@@ -239,13 +239,13 @@
  },
  "ms": 727316,
  "rebaselined": {
-  "commit": "1c2deb2",
+  "commit": "64de2a3",
   "dirty": true,
-  "date": "2026-12-13",
-  "note": "v0.9.3: CHILD2, SEASONS2 and GUESTS2 on (the snowpack record from the first hour, children's play, guests' stays)",
+  "date": "2026-12-14",
+  "note": "v0.9.4: COMBAT2, WORKSHOP2, GOALS2 and ECON2 on (goals measured each hour, gear and furniture wear from the first day, workshops take repairs, coin stacks and moving prices, morale and battle reports); the realm continuation tools/gate.mjs --fixture-continue runs",
   "hour": {
    "tick": 1732200,
-   "hash": "9f5fedaebde70ca0",
+   "hash": "a2bdf70cc3dfb43a",
    "moods": [
     {
      "id": 1,
@@ -383,11 +383,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "d9fa128eef7376ac"
+   "hash": "b92d0692616697d4"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "3b16e5bcb5ba08ca"
+   "hash": "442954408d2db236"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

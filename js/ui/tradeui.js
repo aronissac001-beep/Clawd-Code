@@ -47,7 +47,9 @@ try { if (typeof location !== 'undefined' && new URLSearchParams(location.search
 export const tradeUiOn = () => trade2On();
 const ITEM = (k) => (def('item', k) || { name: k }).name;
 const cap = (x) => x.replace(/^./, (c) => c.toUpperCase());
-const goodName = (g) => cap(`${g.m ? (def('material', g.m) || { name: g.m }).name + ' ' : ''}${ITEM(g.k)}`);
+// v0.9.4 W9-SHIP (ECON2): goods rows name their quality ("Masterwork oak table"), priced by it
+const qualName = (g) => { if (!econ2On() || !g.q) return ''; const r = all('quality')[g.q]; return r ? r.name + ' ' : ''; };
+const goodName = (g) => cap(`${qualName(g)}${g.m ? (def('material', g.m) || { name: g.m }).name.toLowerCase() + ' ' : ''}${ITEM(g.k)}`);
 const hoursTo = (s, tick) => Math.max(0, Math.ceil((tick - s.tick) / TICKS_PER_HOUR));
 const catsOf = (k) => { const out = []; let c = (def('item', k) || {}).cat; const cats = all('itemCat'); while (c) { out.push(c); const r = cats.find((x) => x.id === c); c = r && r.parent; } return out; };
 const deals = (tr, k) => catsOf(k).some((c) => (tr.buys || []).includes(c));
@@ -57,15 +59,15 @@ function storeGoods(s, tr) {
   for (const it of s.items) {
     if (!it || it.f || it.k === 'coins' || !(deals(tr, it.k) || refusedBy(tr, it.k))) continue;
     if (!inStockpile(s, idx(it.x, it.y, it.z | 0))) continue;
-    const key = it.k + '|' + (it.m || '');
+    const key = it.k + '|' + (it.m || '') + (econ2On() ? '|' + (it.q | 0) : '');   // v0.9.4 (ECON2): by quality
     tot.set(key, (tot.get(key) || 0) + it.n);
   }
-  return [...tot].map(([key, n]) => { const [k, m] = key.split('|'); return { k, m: m || null, n }; }).sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
+  return [...tot].map(([key, n]) => { const [k, m, q] = key.split('|'); return q === undefined ? { k, m: m || null, n } : { k, m: m || null, q: +q, n }; }).sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
 }
 /** The hold's goods laid out on the depot for visit v, summed by kind and material. */
 function depotGoods(s, v) {
   const seen = new Map();
-  for (const [id] of v.sale || []) { const it = s.items[id]; if (it && it.f) seen.set(it.k + '|' + (it.m || ''), { k: it.k, m: it.m || null }); }
+  for (const [id] of v.sale || []) { const it = s.items[id]; if (it && it.f) seen.set(it.k + '|' + (it.m || '') + (econ2On() ? '|' + (it.q | 0) : ''), econ2On() ? { k: it.k, m: it.m || null, q: it.q | 0 } : { k: it.k, m: it.m || null }); }
   return [...seen.values()].map((g) => ({ ...g, n: saleHave(s, v, g) })).filter((g) => g.n > 0).sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
 }
 
@@ -80,8 +82,8 @@ export function openTrade2(ctx, v) {
   ctx.openSheet(t('trade2.title', { name: tr.name }), (el) => {
     const live = s.colony.trade && s.colony.trade.visits.includes(v) && s.tick < v.until;
     if (!live) { el.append(h('p.ec-note', { text: t('trade2.none') })); return; }
-    const price = (side, g, n) => { try { return side === 'buy' ? buyPrice(s, v.trader, g.k, n, fac, v) : sellPrice(s, v.trader, g.k, n, fac, v); } catch (_) { return 0; } };
-    const cmd = () => ({ t: 'trade', visitId: v.id, buy: [...basket.buy.values()].map((x) => ({ k: x.g.k, m: x.g.m || null, q: x.g.q || 0, n: x.n })), sell: [...basket.sell.values()].map((x) => ({ k: x.g.k, m: x.g.m || null, n: x.n })) });
+    const price = (side, g, n) => { try { return side === 'buy' ? buyPrice(s, v.trader, g.k, n, fac, v, g) : sellPrice(s, v.trader, g.k, n, fac, v, g); } catch (_) { return 0; } };
+    const cmd = () => ({ t: 'trade', visitId: v.id, buy: [...basket.buy.values()].map((x) => ({ k: x.g.k, m: x.g.m || null, q: x.g.q || 0, n: x.n })), sell: [...basket.sell.values()].map((x) => (x.g.q === undefined ? { k: x.g.k, m: x.g.m || null, n: x.n } : { k: x.g.k, m: x.g.m || null, q: x.g.q | 0, n: x.n })) });
     let cost = 0, gain = 0;
     for (const [, x] of basket.buy) cost += price('buy', x.g, x.n);
     for (const [, x] of basket.sell) gain += price('sell', x.g, x.n);
@@ -98,13 +100,15 @@ export function openTrade2(ctx, v) {
     const row = (side, g, have, chip) => {
       const k = key(g), cur = basket[side].get(k), n = cur ? cur.n : 0, step = have >= 50 ? 10 : 1;
       const p1 = price(side, g, 1), each = p1 % 10 ? (p1 / 10).toFixed(1) : String(p1 / 10);
-      const name = h('span.ec-trade-n', null, h('b', { text: goodName(g) }), h('span', { text: t('trade2.each', { have, each }) }));
+      // v0.9.4 polish: the prized and trend chips sit under the name, so a narrow phone keeps room for the name
+      const tags = [chip === 'prized' ? h('span.ec-trd-chip', { text: t('trade2.prized') }) : null, chip === 'refused' ? null : trendChip(s, v, fac, g.k)].filter(Boolean);
+      const name = h('span.ec-trade-n', null, h('b', { text: goodName(g) }), h('span', { text: t('trade2.each', { have, each }) }), tags.length ? h('span.ec-trd-tags', null, ...tags) : null);
       if (chip === 'refused') return h('div.ec-trade-row.ec-trd-refused', { 'data-k': g.k }, goodArt(g), name, h('span.ec-trd-chip.no', { text: t('trade2.refused') }));
       const minus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `${side}-minus`, 'aria-label': t('trade2.less'), html: icon('minus'), disabled: n <= 0 || road });
       const plus = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': `${side}-plus`, 'data-k': g.k, 'aria-label': t('trade2.more'), html: icon('plus'), disabled: n >= have || road });
       onTap(minus, () => { const m = Math.max(0, n - step); if (m) basket[side].set(k, { g, n: m }); else basket[side].delete(k); ctx.refreshSheet(); });
       onTap(plus, () => { basket[side].set(k, { g, n: Math.min(have, n + step) }); ctx.refreshSheet(); });
-      return h('div.ec-trade-row', { 'data-k': g.k }, goodArt(g), name, chip === 'prized' ? h('span.ec-trd-chip', { text: t('trade2.prized') }) : null, trendChip(s, v, fac, g.k), minus, h('b.ec-bill-n', { text: String(n) }), plus);
+      return h('div.ec-trade-row', { 'data-k': g.k }, goodArt(g), name, minus, h('b.ec-bill-n', { text: String(n) }), plus);
     };
     // the two columns (tabs on a narrow screen)
     const tabs = h('div.ec-seg.ec-trd-tabs', { role: 'tablist' });

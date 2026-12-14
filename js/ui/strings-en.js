@@ -3176,7 +3176,7 @@ export const EN = Object.freeze({
   'eco2.stacks': 'in stored stacks',
   'eco2.worth': 'Net worth',
   'eco2.worthSub': 'goods, buildings, skill',
-  'eco2.thisSeason': 'This season',
+  'eco2.thisSeason': 'Season',
   'eco2.inOut': 'in {a}, out {b}',
   'eco2.quiet': 'no trade yet',
   'eco2.vault': 'Move {n} coffer coins to the vault',

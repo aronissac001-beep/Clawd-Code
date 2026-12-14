@@ -17,6 +17,10 @@ import * as T from '../../js/game/colony/trade.js';
 import * as R from '../../js/game/colony/research.js';
 import { spawn } from '../../js/game/work/items.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
+// v0.9.4 W9-SHIP: ECON2 is on (prices move, caravans and the mint pay in coin stacks); this file's oracles pin the rules
+// it extends, so it plays with ECON2 off (tools/tests/economy.test.mjs covers it on)
+import { setEcon2 } from '../../js/game/colony/economy.js';
+setEcon2(false);
 
 installSim({ stage: '2', reset: true, checks: false });
 installCity();

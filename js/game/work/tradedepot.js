@@ -144,6 +144,8 @@ export function unload(s, v) {
 export function depotTick(s) {
   for (const v of visitsOf(s)) if (Number.isInteger(v.arr) && v.depot >= 0 && !v.lots && s.tick >= v.arr) unload(s, v);
 }
+// v0.9.4 W9-SHIP (ECON2): a goods row that names its quality (g.q set) takes only stacks of that quality
+const qOk = (g, it) => g.q === undefined || g.q === null || (it.q | 0) === (g.q | 0);
 const lotMatch = (it, k, m) => it && it.f && it.k === k && (m === undefined || m === null || it.m === m);
 /** Take n of { k, m } from the visit's lots (bought goods); returns how many came off the ground. */
 export function lotsTake(s, v, k, m, n) {
@@ -161,7 +163,7 @@ export function lotsTake(s, v, k, m, n) {
 /** Units of { k, m } the hold has laid out for sale at the visit's depot. */
 export function saleHave(s, v, g) {
   let n = 0;
-  for (const l of v.sale || []) { const it = getItem(s, l[0]); if (lotMatch(it, g.k, g.m)) n += Math.min(l[1], it.n); }
+  for (const l of v.sale || []) { const it = getItem(s, l[0]); if (lotMatch(it, g.k, g.m) && qOk(g, it)) n += Math.min(l[1], it.n); }
   return n;
 }
 /** Take n of { k, m } from the goods laid out for sale; returns how many were taken. */
@@ -170,7 +172,7 @@ export function saleTake(s, v, g, n) {
   for (const l of v.sale || []) {
     if (left <= 0) break;
     const it = getItem(s, l[0]);
-    if (!lotMatch(it, g.k, g.m)) continue;
+    if (!lotMatch(it, g.k, g.m) || !qOk(g, it)) continue;
     const b = take(s, it.id, Math.min(left, l[1], it.n));
     if (b) { l[1] -= b.n; left -= b.n; }
   }

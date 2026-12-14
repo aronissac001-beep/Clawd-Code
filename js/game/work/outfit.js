@@ -63,6 +63,7 @@ export function dressJob(s, col) {
   for (const cat of WEAR_CATS) {
     for (const it of itemCandidates(s, { cat, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i) || !!storeBldAt(s, i), 16)) {
       if (!allowed(col, it.k)) continue;
+      if (it.hp !== undefined && it.hp !== null && (it.hp | 0) <= 0) continue;   // v0.9.4 W9-SHIP: a broken piece (wear 100) waits for repair
       const slot = slotOf(it.k);
       const dg = gearScore(it) - gearScore(g.slots[slot] || null);
       if (dg < gain) continue;

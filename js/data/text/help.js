@@ -113,6 +113,12 @@ export const WHATSNEW_TEXT = Object.freeze({
     seasons93: { title: 'The turning year', how: 'Snow piles up in Deepcold and slows walkers outside, still water freezes, and crops under the sky rest. Thaw brings mud and a spring flood, Highsun heat, and Ashfall the Leaf-Fall Fair.' },
     guests93: { title: 'Guests with tales', how: 'Guests at your tavern ask to stay the season. Bards, poets and dancers perform, scholars write books, and each has a life story. Hold, then Halls, lists them under Guests.' },
     settlers93: { title: 'Settlers come again', how: 'Settlers now join the hold unless you turn them away (an unanswered letter used to send them home), and they bring food of their own. World, then On the roads, says when more will come.' },
+    // ---- v0.9.4: steel, craft, coin and ambition, its own five-card set
+    combat94: { title: 'Wounds, morale and retreat', how: 'You can see who is bleeding, bandaged or limping. Armour wears as it stops blows. Foes who lose heart run, and Retreat on a squad card pulls your soldiers back to safety.' },
+    reports94: { title: 'Battle reports', how: 'After each fight a short report says who fought, the hardest blows, the wounded and the fallen. People, then Squads, keeps the list.' },
+    craft94: { title: 'Workshops, wear and repair', how: 'Furniture shows its quality and maker, and a masterwork piece gets a name. Gear and furniture wear out, and the forge, tailor and carpenter mend them.' },
+    goals94: { title: 'Goals', how: 'Hold, then Goals, lists ambitions for the hold: a great hall, a hundred souls, battles won, full coffers. Pin one to watch it in the top bar. None is required.' },
+    coin94: { title: 'Trade and the treasury', how: 'Prices now rise and fall with what each market wants. Better quality sells for more. Coins are real stacks, and Hold, then Stock, shows the Treasury.' },
   }),
 });
 

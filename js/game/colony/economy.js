@@ -190,27 +190,27 @@ function exportRows(s, r, v) {
 function craftedStock(s, t) {
   const tot = new Map();
   for (const it of s.items) {
-    if (!it || it.f || it.k === 'coins') continue;
+    if (!it || it.f || it.k === 'coins' || it.name) continue;   // v0.9.4: a named piece is never sold off unasked
     const cat = rootOf(it.k);
     if (!cat || !E.craftCats.includes(cat) || !dealsIn(t, it.k) || refusedBy(t, it.k)) continue;
     if (!inStockpile(s, idx(it.x, it.y, it.z | 0))) continue;
-    const key = it.k + '|' + (it.m || '');
+    const key = it.k + '|' + (it.m || '') + '|' + (it.q | 0);   // v0.9.4: by quality, priced as such
     tot.set(key, (tot.get(key) || 0) + it.n);
   }
-  return [...tot.keys()].sort().map((key) => { const [k, m] = key.split('|'); return { k, m: m || null, n: tot.get(key) }; });
+  return [...tot.keys()].sort().map((key) => { const [k, m, q] = key.split('|'); return { k, m: m || null, q: +q, n: tot.get(key) }; });
 }
 /** Crafted goods the hold has laid out on visit v's depot: [{ k, m, n }]. */
 function craftedOnDepot(s, v, t) {
   const tot = new Map();
   for (const [id, n] of v.sale || []) {
     const it = s.items[id];
-    if (!it || !it.f) continue;
+    if (!it || !it.f || it.name) continue;
     const cat = rootOf(it.k);
     if (!cat || !E.craftCats.includes(cat) || refusedBy(t, it.k)) continue;
-    const key = it.k + '|' + (it.m || '');
+    const key = it.k + '|' + (it.m || '') + '|' + (it.q | 0);   // v0.9.4: by quality, priced as such
     tot.set(key, (tot.get(key) || 0) + Math.min(n, it.n));
   }
-  return [...tot.keys()].sort().map((key) => { const [k, m] = key.split('|'); return { k, m: m || null, n: tot.get(key) }; });
+  return [...tot.keys()].sort().map((key) => { const [k, m, q] = key.split('|'); return { k, m: m || null, q: +q, n: tot.get(key) }; });
 }
 /** One auto-sale to visit v (at most one kind an hour). */
 function autoSell(s, r, v) {
@@ -227,7 +227,7 @@ function autoSell(s, r, v) {
     for (const g of craftedStock(s, t)) {
       if (worth >= room) break;
       if (rows.some((x) => x[0] === g.k && x[1] === g.m)) continue;
-      const each = Math.max(1, Math.floor(hooks.sellPrice(s, t.id, g.k, 1, fac, v) / 10));
+      const each = Math.max(1, Math.floor(hooks.sellPrice(s, t.id, g.k, 1, fac, v, g) / 10));
       const n = Math.max(1, Math.min(g.n, Math.ceil((room - worth) / each)));
       rows.push([g.k, g.m, n]); worth += n * each;
     }
@@ -235,11 +235,11 @@ function autoSell(s, r, v) {
   }
   const goods = depot ? craftedOnDepot(s, v, t) : craftedStock(s, t);
   for (const g of goods) {
-    const each = hooks.sellPrice(s, t.id, g.k, 1, fac, v);
+    const each = hooks.sellPrice(s, t.id, g.k, 1, fac, v, g);
     if (!(each >= 10)) continue;
     const n = Math.min(g.n, Math.floor((room * 10) / each), Math.floor((Math.max(0, v.coins | 0) * 10) / each));
     if (n <= 0) continue;
-    const c = { t: 'trade', visitId: v.id, sell: [{ k: g.k, m: g.m, n }] };
+    const c = { t: 'trade', visitId: v.id, sell: [{ k: g.k, m: g.m, q: g.q, n }] };
     const chk = hooks.checkTrade(s, c);
     if (!chk || chk.why || (chk.refused && chk.refused.length) || chk.gift) continue;
     const res = hooks.tradeCmd(s, c, true);

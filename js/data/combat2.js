@@ -13,7 +13,7 @@ export const COMBAT2 = Object.freeze({
     shieldPct: 150,      // a shield in the hands takes this share of that wear (it meets the blow first)
     floorPct: 40,        // a piece at wear 100 still gives this share of its armour (the protection falls linearly to it)
     repairAt: 40,        // wear at or above this flags the piece for repair
-    breakAt: 100,        // wear at this breaks the piece: it falls off the slot and is lost
+    breakAt: 100,        // wear at this breaks the piece: it falls at the wearer's feet (v0.9.4), to be repaired
   }),
   // morale (js/game/threat/morale.js): base + modifiers, clamped 0-100
   morale: Object.freeze({
@@ -36,7 +36,7 @@ export const COMBAT2 = Object.freeze({
     beast: -5,           // beasts break more easily
     breakAt: 25,         // morale under this breaks: foes rout, drafted soldiers fall back, civilians flee
     rallyAt: 45,         // a broken colonist rallies at or above this
-    fleeHours: 1,        // a fleeing civilian keeps to safety this long, then looks again
+    fleeHours: 1,        // a fleeing civilian keeps to safety this long, then looks again (v0.9.4 tried 15 minutes: worse)
   }),
   // battle reports (js/game/threat/battlelog.js)
   report: Object.freeze({

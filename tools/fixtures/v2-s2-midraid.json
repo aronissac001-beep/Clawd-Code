@@ -148,13 +148,13 @@
  },
  "ms": 33664,
  "rebaselined": {
-  "commit": "1c2deb2",
+  "commit": "64de2a3",
   "dirty": true,
   "date": "2026-12-13",
-  "note": "v0.9.3: CHILD2, SEASONS2 and GUESTS2 on (the snowpack record from the first hour, children's play, guests' stays)",
+  "note": "v0.9.4: COMBAT2, WORKSHOP2, GOALS2 and ECON2 on (goals measured each hour, gear and furniture wear from the first day, workshops take repairs, coin stacks and moving prices, morale and battle reports)",
   "hour": {
    "tick": 417133,
-   "hash": "66086ca755779aa5",
+   "hash": "d83d0b81f7597f4f",
    "moods": [
     {
      "id": 1,
@@ -238,7 +238,7 @@
   },
   "day": {
    "tick": 430933,
-   "hash": "f7cacee8013c54d2"
+   "hash": "3c06b08818f71e6e"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

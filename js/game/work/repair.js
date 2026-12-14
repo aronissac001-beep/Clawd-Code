@@ -6,6 +6,7 @@
 //   auto  1: 'Repair worn gear' (a worn piece a colonist wears is set down for repair while a workshop of its kind has
 //         its repair bill on), 0: off
 //   rb    ids of the workshops whose repair bill is on (ascending)
+//   rs    ids of the workshops the daily pass has seen finished (v0.9.4: each takes repairs from the start; ascending)
 //   bw    furniture wear { <buildingId>: [wear, defId] } (js/game/work/wear.js)
 //   rp    recent products { <workshopId>: [[kind, quality, makerId, day], ...] } (newest last, WORKSHOP2.recentCap)
 //   mw    named masterworks [[name, kind, material, maker, day, decoration]] (work/masterworks.js)
@@ -65,6 +66,7 @@ export function ensureRec(s) {
   if (!r.bw || typeof r.bw !== 'object') r.bw = {};
   if (!r.rp || typeof r.rp !== 'object') r.rp = {};
   if (!Array.isArray(r.mw)) r.mw = [];
+  if (!Array.isArray(r.rs)) r.rs = [];
   return r;
 }
 
@@ -139,10 +141,19 @@ export function wsh2Day(s) {
     const w = furnWear(s, b);
     if (w < WORKSHOP2.breakAt) setFurnWear(s, b, w + per.furniture);
   }
+  // v0.9.4 W9-SHIP: a workshop that can repair takes repairs from the start (its bill on the first time the pass sees it
+  // finished; rs keeps the ids seen, so a bill the player turned off stays off). Without this nothing was ever mended in
+  // a hold whose player never opened a workshop card, and worn armour cost lives.
+  for (const b of s.bld) {
+    if (!b || b.st !== 'done' || b.dcon || !canRepairAt(b) || rec.rs.includes(b.id)) continue;
+    rec.rs.push(b.id); rec.rs.sort((p, q) => p - q);
+    if (!rec.rb.includes(b.id)) { rec.rb.push(b.id); rec.rb.sort((p, q) => p - q); }
+  }
   // stale rows: furniture wear and recent products of buildings that are gone
   for (const key of Object.keys(rec.bw)) { const b = bldById(s, +key); if (!b || b.def !== rec.bw[key][1]) delete rec.bw[key]; }
   for (const key of Object.keys(rec.rp)) { const b = bldById(s, +key); if (!b || !structDef(b.def) || !structDef(b.def).workbench) delete rec.rp[key]; }
   rec.rb = rec.rb.filter((id) => { const b = bldById(s, id); return !!b && !!workOfBench(b); });
+  rec.rs = rec.rs.filter((id) => { const b = bldById(s, id); return !!b && !!workOfBench(b); });
 }
 
 // ---- The events tap: recent products and named masterworks --------------------------------------------------------

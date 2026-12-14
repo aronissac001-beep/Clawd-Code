@@ -40,6 +40,9 @@ export const GOALS = Object.freeze([
   { id: 'first_lore', tier: 1, m: 'researched', n: 5, dom: 'lore', rn: 20, icon: 'scroll', name: 'Scholars\' beginning', text: 'Finish five pieces of research.' },
   { id: 'herd_keepers', tier: 1, m: 'tamed', n: 5, dom: 'growing', rn: 20, icon: 'paw', name: 'Herd keepers', text: 'Tame five animals.' },
   { id: 'into_stone', tier: 1, m: 'depth', n: 5, dom: 'delving', rn: 20, icon: 'pick', name: 'Into the stone', text: 'Dig down five levels below the surface, to the Middle Stone.' },
+  // ---- v0.9.4 W9-SHIP glue: battles won (CMB), named masterworks (WSH), the treasury (ECO) ----
+  { id: 'first_battle', tier: 1, m: 'battles', n: 1, dom: 'arms', rn: 25, icon: 'shield', name: 'A battle won', text: 'Win a fight with raiders: they are driven off, flee or break and run. People, then Squads, keeps the battle report.' },
+  { id: 'first_coffer', tier: 1, m: 'coins', n: 500, dom: 'trade', rn: 20, icon: 'coin', name: 'Coin in the coffer', text: 'Hold 500 coins, in the coffer or in coin stacks.' },
   // ---- tier 2: a growing hold ----
   { id: 'great_hall', tier: 2, m: 'dining', n: 20, dom: 'trade', rn: 40, icon: 'hall', name: 'A great hall', text: 'Furnish a dining hall of Fine value or better with twenty seats.' },
   { id: 'fifty_souls', tier: 2, m: 'pop', n: 50, dom: 'trade', rn: 40, icon: 'people', name: 'Fifty souls', text: 'Have fifty people living in the hold.' },
@@ -55,6 +58,10 @@ export const GOALS = Object.freeze([
   { id: 'ten_raids', tier: 2, m: 'raids', n: 10, dom: 'arms', rn: 50, icon: 'shield', name: 'Ten raids turned back', text: 'Drive off ten raids on the hold.' },
   { id: 'rich_hold', tier: 2, m: 'wealth', n: 100000, dom: 'trade', rn: 40, icon: 'coin', name: 'A rich hold', text: 'Raise the hold\'s wealth to 100,000.' },
   { id: 'five_years', tier: 2, m: 'years', n: 5, dom: 'delving', rn: 50, icon: 'sun', name: 'Five years', text: 'Keep the hold going for five years.' },
+  // ---- v0.9.4 W9-SHIP glue ----
+  { id: 'battle_hardened', tier: 2, m: 'battles', n: 5, dom: 'arms', rn: 50, icon: 'shield', name: 'Battle-hardened', text: 'Win five fights with raiders.' },
+  { id: 'named_furniture', tier: 2, m: 'namedmw', n: 3, dom: 'smithing', rn: 50, icon: 'star', name: 'Named furniture', text: 'Make three masterwork pieces of furniture that earn names of their own.' },
+  { id: 'full_coffers', tier: 2, m: 'coins', n: 5000, dom: 'trade', rn: 40, icon: 'coin', name: 'Full coffers', text: 'Hold 5,000 coins, in the coffer or in coin stacks.' },
   // ---- tier 3: the work of years ----
   { id: 'deep_delvers', tier: 3, m: 'depth', n: 12, dom: 'delving', rn: 80, icon: 'flame', name: 'Deep delvers', text: 'Dig down twelve levels, to the Ember Layer.' },
   { id: 'master_craftsfolk', tier: 3, m: 'grand', n: 5, dom: 'smithing', rn: 80, icon: 'hammer', name: 'Master craftsfolk', text: 'Five crafters reach Grandmaster, the height of their craft.' },

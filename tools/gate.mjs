@@ -40,7 +40,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=
 const has = (f) => process.argv.includes(f);
 // W0-W7 (EMBERCROWN-WORLD.md 12.1, G31) come after Z3
 // C1-C10 (EMBERCROWN-CITY.md 12.1, H33; step C1.1) come after W7; T (docs/TAVERN.md 7, the tavern; T.6) after C2
-const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', /* ---- v0.8.6 W6-SHIP (lamps, bridges and talk) ---- */ 'v086', /* ---- v0.9.0 W7-SHIP (fish, engravings and finished corners) ---- */ 'v090', /* ---- v0.9.2 (long-play fixes) ---- */ 'v092', /* ---- v0.9.3 W8-SHIP (growing up, the turning year, guests with tales) ---- */ 'v093', '3'];
+const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', /* ---- v0.8.6 W6-SHIP (lamps, bridges and talk) ---- */ 'v086', /* ---- v0.9.0 W7-SHIP (fish, engravings and finished corners) ---- */ 'v090', /* ---- v0.9.2 (long-play fixes) ---- */ 'v092', /* ---- v0.9.3 W8-SHIP (growing up, the turning year, guests with tales) ---- */ 'v093', /* ---- v0.9.4 W9-SHIP (steel, craft, coin and ambition) ---- */ 'v094', '3'];
 const stage = arg('stage', '2.9');    // the current stage (14.8; EMBERCROWN-FORTRESS.md 8.2); pass --stage=2, 1b, 1a or 0 for the earlier sets
 if (!STAGES.includes(stage)) { console.error(`gate: unknown stage ${stage} (${STAGES.join(', ')})`); process.exit(2); }
 const atLeast = (s) => STAGES.indexOf(stage) >= STAGES.indexOf(s);
@@ -367,6 +367,16 @@ const CHECKS = [
   { name: 'CHILD2 on (v0.9.3)', starts: 'v093', fn: () => flagRow('CHILD2', 'children play, go to lessons and watch shows; teens apprentice; coming of age leaves a mark', 'W8-SHIP flips it') },
   { name: 'SEASONS2 on (v0.9.3)', starts: 'v093', fn: () => flagRow('SEASONS2', 'the snowpack, ice, the Thaw flood, Highsun heat, the Leaf-Fall Fair, the seasonal world map', 'W8-SHIP flips it') },
   { name: 'GUESTS2 on (v0.9.3)', starts: 'v093', fn: () => flagRow('GUESTS2', 'guests stay the season, perform, write, pray, tell their stories and may join', 'W8-SHIP flips it') },
+  // ---- v0.9.4 W9-SHIP (better combat, deeper workshops, hold-wide goals, trade and economy; the warmth memo and the Annals
+  // pages have no flag) ----
+  // The four W9 flags are on; their unit tests (combat2, workshops2, goals, economy, ship094) run in Unit tests.
+  // Re-baseline: tools/out/baseline-v094.json (the legacy row from v094: furniture and gear wear from the first day,
+  // caravans pay in coin stacks and prices move, goals are measured each hour, so every checkpoint and fixture moves).
+  // Wave fixture: tools/fixtures/v11-w9-coin (ship094.test.mjs).
+  { name: 'COMBAT2 on (v0.9.4)', starts: 'v094', fn: () => flagRow('COMBAT2', 'visible wounds, armour wear, morale and rout, the squad Retreat order, battle reports', 'W9-SHIP flips it') },
+  { name: 'WORKSHOP2 on (v0.9.4)', starts: 'v094', fn: () => flagRow('WORKSHOP2', 'furniture quality and makers, named masterworks, wear and repair, the workshop card', 'W9-SHIP flips it') },
+  { name: 'GOALS2 on (v0.9.4)', starts: 'v094', fn: () => flagRow('GOALS2', 'hold-wide goals in Hold > Goals, pins and the top-bar chip', 'W9-SHIP flips it') },
+  { name: 'ECON2 on (v0.9.4)', starts: 'v094', fn: () => flagRow('ECON2', 'moving prices, exports, coin stacks, auto-sell and the Treasury', 'W9-SHIP flips it') },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120

@@ -73,9 +73,21 @@ export function openGoals(ctx, push = true) {
  * The top bar chip. getCtx(): the shell ctx; crowded(): true while the bar has no room for it; say(text): a toast.
  * Returns { el, render() }; it re-renders itself every second while on the page (UI only, never the sim).
  */
+const roomKey = () => (typeof innerWidth === 'number' ? innerWidth : 0);
+/** Does the chip overlap another item of the bar, or push the bar past its width? */
+function overlapsSibling(el) {
+  const p = el.parentElement;
+  if (!p || typeof el.getBoundingClientRect !== 'function') return false;
+  const r = el.getBoundingClientRect();
+  if (!(r.width > 0)) return false;
+  if (p.scrollWidth > p.clientWidth + 1) return true;
+  const hit = (q) => { if (!q || q === el || q.hidden) return false; const b = q.getBoundingClientRect(); return b.width > 0 && b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom && b.bottom > r.top; };
+  for (const q of p.parentElement ? p.parentElement.querySelectorAll('.ec-clock, .ec-chip, button') : []) if (hit(q) && !el.contains(q)) return true;
+  return false;
+}
 export function goalChip(getCtx, crowded = () => false, say = null) {
   const el = h('button.ec-chip.ec-gol2-chip', { type: 'button', 'data-act': 'gol2-chip', hidden: true });
-  let last = '', seen = -1, timer = null, was = false;
+  let last = '', seen = -1, timer = null, was = false, noRoomAt = null;
   onTap(el, () => { const ctx = getCtx(); if (ctx) openGoals(ctx, false); });
   function render() {
     const ctx = getCtx(), s = ctx && ctx.s;
@@ -86,13 +98,18 @@ export function goalChip(getCtx, crowded = () => false, say = null) {
     seen = n;
     let v = null;
     try { v = pinnedChip(s); } catch (_) { v = null; }
-    if (!v || crowded()) { el.hidden = true; return; }
+    if (!v || crowded() || (noRoomAt !== null && noRoomAt === roomKey())) { el.hidden = true; return; }
     el.hidden = false;
     const key = `${v.id}:${v.have}/${v.n}`;
-    if (key === last) return;
-    last = key;
-    el.replaceChildren(h('span.ec-gol2-cic', null, goalIcon(v.icon, 20, false)), h('span.ec-chip-t', { text: `${short(v.have)}/${short(v.n)}` }));
-    el.setAttribute('aria-label', $t('gol2.chipAria', { name: v.name, have: v.have, n: v.n }));
+    if (key !== last) {
+      last = key;
+      el.replaceChildren(h('span.ec-gol2-cic', null, goalIcon(v.icon, 20, false)), h('span.ec-chip-t', { text: `${short(v.have)}/${short(v.n)}` }));
+      el.setAttribute('aria-label', $t('gol2.chipAria', { name: v.name, have: v.have, n: v.n }));
+    }
+    // v0.9.4 W9-SHIP polish: a narrow top bar (a phone held upright) has no room for the chip beside the clock and the
+    // food chip: it would cover the time. Hide it while the screen keeps that width.
+    if (overlapsSibling(el)) { noRoomAt = roomKey(); el.hidden = true; }
+    else noRoomAt = null;
   }
   if (typeof setInterval !== 'undefined') {
     timer = setInterval(() => {

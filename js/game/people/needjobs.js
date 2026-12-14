@@ -551,6 +551,35 @@ registerToil('setFire', (s, col, job, toil) => {
 /** The nearest reachable tile at seekTemp or warmer (ring scan up to seekR), or -1. */
 /** The temperature a cold colonist looks for: seekTemp (14 C), moved with the people's comfort band (4.2). */
 export const seekTempOf = (col) => PEOPLE.warmth.seekTemp + (warmBelow(col) - PEOPLE.warmth.below);
+// v0.9.4 W9-SHIP (performance): in a cold, unsheltered hold most warmth scans find nothing, and each read up to 81 x 81
+// tiles (about 1 ms a tick at 200 people in Deepcold). A block of WARM_BLOCK x WARM_BLOCK tiles remembers when no tile
+// of its colonists' component within seekR of any tile of the block is warm enough (a scan of the block grown by seekR,
+// ignoring who stands where): every scan from that block then fails, so it is skipped. The memo lives for one set of
+// temperatures and one region graph (both caches are replaced, never mutated, when they change: temperature.js
+// temperaturePass, regions.js), and for one outdoor temperature and seek temperature. It changes speed, never results,
+// so a reload (an empty memo) plays on to the same hash.
+const WARM_BLOCK = 8;
+const warmMemo = new WeakMap();   // rt.heat -> { g: rt.regionGraph, m: Map(key -> 1 provably cold | 0 not provable) }
+let WARM_MEMO = true;
+/** Benches and tests: turn the memo off (false) or on (true). */
+export function setWarmMemo(on) { WARM_MEMO = on !== false; }
+function provablyCold(s, z, comp, T, out, cx, cy) {
+  const heat = s.rt.heat;
+  if (!WARM_MEMO || !heat || typeof heat !== 'object') return false;
+  const g = s.rt.regionGraph;
+  let e = warmMemo.get(heat);
+  if (!e || e.g !== g) { e = { g, m: new Map() }; warmMemo.set(heat, e); }
+  const bx = Math.floor(cx / WARM_BLOCK), by = Math.floor(cy / WARM_BLOCK), key = `${z},${bx},${by},${comp},${T},${out}`;
+  let v = e.m.get(key);
+  if (v === undefined) {
+    v = 1;
+    const R = PEOPLE.warmth.seekR, x0 = Math.max(0, bx * WARM_BLOCK - R), x1 = Math.min(W - 1, bx * WARM_BLOCK + WARM_BLOCK - 1 + R);
+    const y0 = Math.max(0, by * WARM_BLOCK - R), y1 = Math.min(H - 1, by * WARM_BLOCK + WARM_BLOCK - 1 + R);
+    scan: for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = idx(x, y, z); if (compOf(s, i, 0) === comp && tempAt(s, i, out) >= T) { v = 0; break scan; } }
+    e.m.set(key, v);
+  }
+  return v === 1;
+}
 export function nearestWarm(s, col) {
   const Wm = PEOPLE.warmth, c = colTile(col), cx = tx(c), cy = ty(c);
   // the ring of radius r in row order (dy, then dx), as the full square filtered to the ring visited it; the
@@ -558,6 +587,7 @@ export function nearestWarm(s, col) {
   const z = col.z | 0, comp = compOf(s, c, 0), T = seekTempOf(col);
   if (comp === 0) return -1;
   const out = outdoorTemp(s.tick, s);   // v0.9.2: once per scan, not per tile (the scan reads up to 81 x 81 tiles)
+  if (provablyCold(s, z, comp, T, out, cx, cy)) return -1;   // v0.9.4: nothing warm within reach of this block
   const ok = (x, y) => { if (!inB(x, y)) return -1; const i = idx(x, y, z); return passTile(s, i) && s.rt.occ[i] < 0 && compOf(s, i, 0) === comp && tempAt(s, i, out) >= T ? i : -1; };
   for (let r = 0; r <= Wm.seekR; r++) {
     for (let dy = -r; dy <= r; dy++) {

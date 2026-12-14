@@ -10,7 +10,7 @@
 //   noteBroke(s, col, k)                     fight.js: a piece of armour broke
 //   BUS.kill                                 deaths on either side (kills by colonist)
 // Saved state (plain JSON, made on the first blow with COMBAT2 on):
-//   s.colony.battles2 = { v: 1, n: reports made, open: [Rec], list: [Report] (newest last, COMBAT2.report.keep) }
+//   s.colony.battles2 = { v: 1, n: reports made, open: [Rec], list: [Report] (newest last, COMBAT2.report.keep), won: battles won (v0.9.4, optional) }
 //   Rec = { r: raidId, inc, t0, fk: [[foeKind, n]], cols: [[colId, name]], blows: [[dmg, side, who, whom, part]],
 //           wn: wounds on colonists, dead: [name], kills: [[colId, name, n]], fled, rt: [colId], broke: [[name, k]], loot }
 //   Report = { id, day, inc, title, result, lines: [text] }
@@ -145,6 +145,7 @@ function close(s, b, rec) {
   b.n++;
   const rep = { id: b.n, day: dayOf(s.tick), inc: rec.inc, title, result, lines };
   b.list.push(rep);
+  if (result === 'repelled' || result === 'routed' || result === 'fled') b.won = (b.won | 0) + 1;   // v0.9.4 W9-SHIP: battles won (Goals)
   if (b.list.length > R.keep) b.list.splice(0, b.list.length - R.keep);
   sendLetter(s, 'minor', { title, text: `${WD.result[result] || WD.result.ended}. ${lines.join('. ')}.`, data: { k: 'cmb2Report', id: rep.id } });
   const tally = [rec.dead.length ? fillText(WD.dead, { names: list(rec.dead) }) : null, rec.kills.length ? fillText(WD.kills, { list: list(rec.kills.map((x) => `${x[1].split(' ')[0]} ${x[2]}`)) }) : null].filter(Boolean).join('. ');

@@ -35,6 +35,7 @@ import { foeStats } from './stats.js';
 import { def } from './defs.js';
 import { battlesRec, noteFled, noteRout } from './battlelog.js';
 import { COMBAT2 } from '../../data/combat2.js';
+import { reachableFrom } from '../work/windex.js';   // v0.9.4 W9-SHIP: flee away from the foe
 export { combat2On, setCombat2 } from './wear.js';
 import { combat2On } from './wear.js';
 
@@ -145,6 +146,8 @@ export function foeMorale(s, f) {
 export const moraleOf = (s, e) => (isCol(e) ? colMorale(s, e) : foeMorale(s, e));
 
 const due = (s, id) => (s.tick + 3 * id) % M.every === 0;
+/** v0.9.4: a foe that never routs (a Hollow thing: kind 'hollow'). */
+const fearless = (f) => { const d = def('raider', f.kind); return !!d && d.kind === 'hollow'; };
 function foeIsNear(s, col) {
   const R = M.radius * TW;
   for (const f of s.foes) if (foeUp(s, f) && !(f.st && f.st.flee) && near(f, col, R)) return true;
@@ -158,6 +161,39 @@ function colIsNear(s, f) {
 const atSafe = (col, p) => !!p && (col.z | 0) === p.z && Math.abs(tileOfW(col.x) - p.x) <= 2 && Math.abs(tileOfW(col.y) - p.y) <= 2;
 const broken = (col) => !!(col.job && col.job.type === 'order' && col.job.mk === 'c2r');
 
+// ---- v0.9.4 W9-SHIP: where a broken colonist runs ------------------------------------------------------------------
+// The safe point falls back to the hold centre when no Safe area or Shelter zone is painted, and raiders make for the
+// hold centre: a colonist who broke there ran into the raid (the legacy bot's holds lost a third of their people). With
+// nothing painted, a colonist whose nerve breaks runs FLEE_TILES away from the nearest foe instead, to a tile it can reach.
+const FLEE_TILES = 14;
+/** The painted safe point (a Safe area, else a Shelter zone), or null when none is painted. */
+function paintedSafe(s) {
+  if (areas2On() && areaCount(s, SAFE_ID) > 0) return safePoint(s);
+  if (s.zones.some((z) => z && (z.type === 'refuge' || z.type === 'shelter'))) return safePoint(s);
+  return null;
+}
+/** Where col runs: the painted safe point, else a reachable tile away from the nearest foe (null: nowhere better). */
+function runTo(s, col, painted) {
+  if (painted) return painted;
+  let f = null, bd = Infinity;
+  for (const g of s.foes) {
+    if (!foeUp(s, g) || (g.z | 0) !== (col.z | 0)) continue;
+    const d = Math.abs(g.x - col.x) + Math.abs(g.y - col.y);
+    if (d < bd) { bd = d; f = g; }
+  }
+  if (!f) return null;
+  const dx = col.x - f.x, dy = col.y - f.y, len = Math.max(1, Math.abs(dx) + Math.abs(dy));
+  const cx = tileOfW(col.x) + Math.round((FLEE_TILES * dx) / len), cy = tileOfW(col.y) + Math.round((FLEE_TILES * dy) / len), z = col.z | 0;
+  for (let r = 0; r <= 4; r++) {
+    for (let oy = -r; oy <= r; oy++) for (let ox = -r; ox <= r; ox++) {
+      if (Math.max(Math.abs(ox), Math.abs(oy)) !== r) continue;
+      const x = cx + ox, y = cy + oy;
+      if (!inB(x, y, z)) continue;
+      if (reachableFrom(s, col, idx(x, y, z))) return { x, y, z };
+    }
+  }
+  return null;
+}
 /** A drafted colonist breaks: a Retreat to the safe point that the military system leaves alone. */
 function soldierBreaks(s, col, p) {
   if (!p) return;
@@ -188,14 +224,15 @@ export function moraleStep(s) {
     return;
   }
   let p;
-  const safe = () => (p === undefined ? (p = safePoint(s)) : p);
+  const safe = () => (p === undefined ? (p = paintedSafe(s)) : p);   // v0.9.4: null when nothing is painted (runTo)
   // foes rout
   for (const f of s.foes) {
-    if (!due(s, f.id) || !foeUp(s, f) || (f.st && f.st.flee) || foeStats(f.kind).still) continue;
+    if (!due(s, f.id) || !foeUp(s, f) || (f.st && (f.st.flee || f.st.bay)) || foeStats(f.kind).still) continue;   // v0.9.4: at bay
     if (!colIsNear(s, f)) continue;
+    if (fearless(f)) continue;   // v0.9.4: the Hollow's husks and shades know no fear (they fight on, as before COMBAT2)
     if (foeMorale(s, f) < M.breakAt) {
       if (!f.st) f.st = { prey: null, bt: null };
-      f.st.flee = true; f.target = null; f.st.bt = null;
+      f.st.flee = true; f.st.rt = 1; f.target = null; f.st.bt = null;   // v0.9.4: rt marks a rout (raiders.js routedStuck)
       noteFled(s, f);
     }
   }
@@ -205,10 +242,10 @@ export function moraleStep(s) {
     if (col.drafted) {
       if (broken(col)) { if (colMorale(s, col) >= M.rallyAt) { holdHere(s, col); } continue; }
       if (!foeIsNear(s, col)) continue;
-      if (colMorale(s, col) < M.breakAt) soldierBreaks(s, col, safe());
+      if (colMorale(s, col) < M.breakAt) soldierBreaks(s, col, runTo(s, col, safe()));
       continue;
     }
     if (!foeIsNear(s, col)) continue;
-    if (colMorale(s, col) < M.breakAt) civilianFlees(s, col, safe());
+    if (colMorale(s, col) < M.breakAt) civilianFlees(s, col, runTo(s, col, safe()));
   }
 }

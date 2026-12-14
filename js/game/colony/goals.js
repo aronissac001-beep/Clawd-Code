@@ -36,6 +36,10 @@ import { engrRec } from '../work/engrave.js';
 import { roomInfo } from '../world/rooms.js';
 import { depthOf } from '../threat/know.js';
 import { GOALS2, GOALS, CRAFT_SKILLS } from '../../data/goals.js';
+// ---- v0.9.4 W9-SHIP glue: battles won (CMB), named masterworks (WSH), the treasury (ECO) ----
+import { battlesRec } from '../threat/battlelog.js';
+import { wsh2Rec } from '../work/repair.js';
+import { colonyCoins } from './trade.js';
 
 let FORCE = null;
 /** Is GOALS2 on (the flag, or a test or debug override)? */
@@ -164,6 +168,10 @@ export const MEASURES = Object.freeze({
   wealth: (s) => computeWealth(s).total | 0,
   generations,
   tier: (s) => s.colony.tier | 0,
+  // v0.9.4 W9-SHIP glue
+  battles: (s) => { const b = battlesRec(s); return b ? b.won | 0 : 0; },
+  namedmw: (s) => { const r = wsh2Rec(s); return r && Array.isArray(r.mw) ? r.mw.length : 0; },
+  coins: (s) => colonyCoins(s) | 0,
 });
 /** The current count of goal row g (0 when its measure cannot be read). */
 export function measure(s, g) {

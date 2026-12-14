@@ -333,7 +333,7 @@ export const GUESTS2 = true;
 // the Battles list under People > Squads (js/game/threat/battlelog.js, js/ui/battleui.js). Off until the ship step: no
 // hook runs and no record is made, so every hold plays and hashes as before. Tests and the debug URL ?combat2=1 turn it on
 // with threat/morale.js setCombat2.
-export const COMBAT2 = false;
+export const COMBAT2 = true;
 
 // ---- v0.9 WSH (deeper workshops) ----
 // WORKSHOP2: furniture keeps and shows its crafted quality and maker; rooms list their furniture by quality and weigh it
@@ -346,7 +346,7 @@ export const COMBAT2 = false;
 // js/game/work/masterworks.js, js/game/work/wear.js, js/data/workshops2.js, js/ui/workshop2ui.js,
 // js/engine/art/furniture2.js). Off until the ship step: no hook runs and no record is made, so every hold plays and
 // hashes as before. Tests and the debug URL ?workshop2=1 turn it on with work/repair.js setWorkshop2.
-export const WORKSHOP2 = false;
+export const WORKSHOP2 = true;
 
 // ---- v0.9 GOL (hold-wide goals) ----
 // GOALS2: optional hold-wide milestones the player can browse and pin in Hold > Goals (about thirty across three tiers:
@@ -357,7 +357,7 @@ export const WORKSHOP2 = false;
 // goal is required and none ends the game. Off until the ship step: no system runs, the gol2 command refuses and no
 // record is made, so every hold plays and hashes as before. Tests and the debug URL ?goals2=1 turn it on with
 // colony/goals.js setGoals2.
-export const GOALS2 = false;
+export const GOALS2 = true;
 
 // ---- v0.9 ECO (trade and economy) ----
 // ECON2: prices that move (each market keeps a price index per goods category that rises with what it lacks, its wars
@@ -368,4 +368,4 @@ export const GOALS2 = false;
 // worth). js/game/colony/economy.js, js/data/economy.js, js/ui/treasuryui.js. Off until the ship step: no hook runs and
 // no record is made, so every hold plays and hashes as before. Tests and the debug URL ?econ2=1 turn it on with
 // colony/economy.js setEcon2.
-export const ECON2 = false;
+export const ECON2 = true;

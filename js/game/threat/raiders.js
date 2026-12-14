@@ -433,11 +433,38 @@ function walkOut(s, f, r, sp, i) {
   }
   const fl = fieldFor(s, 'edge');
   if (fl && fl.f[i] !== FLOW_UNREACHED) {
-    const j = flowStep(fl.f, i, s);
+    let j = flowStep(fl.f, i, s);
+    if (f.st.rt && (j < 0 || !openFor(s, j))) j = openStepDown(s, fl.f, i);   // v0.9.4: a routed foe goes round what blocks it
     if (j >= 0 && openFor(s, j)) steer(s, f, ctrW(j % W), ctrW((j / W) | 0), sp);
     return;
   }
   if (r && r.edge) steer(s, f, ctrW(r.edge.i % W), ctrW((r.edge.i / W) | 0), sp);
+}
+// ---- v0.9.4 W9-SHIP: a routed foe (COMBAT2 morale, f.st.rt) that cannot get away ----------------------------------------
+// The edge field can step onto a tile a foe cannot enter (deep water): a routed foe stood there for ever and its raid never
+// ended. It now takes the open neighbour lowest on the field; one that has not left its tile for BAY_TICKS turns at bay
+// (f.st.bay: it fights again and morale leaves it alone), so the fight ends either way.
+const BAY_TICKS = 600;
+function openStepDown(s, f, i) {
+  const x = i % W, y = (i / W) | 0;
+  let best = -1, bv = f[i];
+  for (let d = 0; d < 8; d++) {
+    const nx = x + DX8[d], ny = y + DY8[d];
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+    const j = ny * W + nx;
+    if (f[j] >= bv || !openFor(s, j)) continue;
+    bv = f[j]; best = j;
+  }
+  return best;
+}
+/** Count the ticks a routed foe stays on tile i; true once it turns at bay. */
+function routedStuck(f, i) {
+  if (!f.st.rt) return false;
+  if (f.st.lt !== i) { f.st.lt = i; f.st.sk = 0; return false; }
+  f.st.sk = (f.st.sk | 0) + 1;
+  if (f.st.sk < BAY_TICKS) return false;
+  f.st.flee = false; f.st.rt = 0; f.st.bay = 1; f.st.sk = 0;
+  return true;
 }
 /** A thief at a goal stack takes it (up to a carry load) and runs. */
 function steal(s, f, i) {
@@ -484,6 +511,7 @@ export function foeMoveSystem(s) {
     if (r.stage === 'retreat' || f.st.flee) {
       f.target = null; f.st.bt = null; f.st.dig = null;
       if (onEdge(i)) { (gone || (gone = [])).push(f); continue; }
+      if (r.stage !== 'retreat' && routedStuck(f, i)) continue;   // v0.9.4: cornered, it turns at bay
       walkOut(s, f, r, sp, i);
       continue;
     }
