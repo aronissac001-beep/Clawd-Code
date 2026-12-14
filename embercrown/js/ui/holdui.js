@@ -49,6 +49,8 @@ import { STAGE } from './stage.js';
 import { creedRec, creedsView } from '../game/people/creed.js';
 import { arrivalsUi, threatsPane } from './threatsheet.js';
 import { guestsSection } from './guestsui.js';   // v0.9 VIS (visitors with stories)
+import { treasurySection } from './treasuryui.js';   // v0.9 ECO (trade and economy)
+import { goalsLine, openGoals } from './goalsui.js';   // v0.9 GOL (hold-wide goals)
 import { TAV_KEY, tavUi, tavernPane } from './tavernui.js';
 import { COUNCIL_KEY, polUi, councilPane } from './councilui.js';
 import { researchPane } from './researchui.js';
@@ -166,6 +168,8 @@ function overviewTab(el, ctx) {
     el.append(line(vis.length ? t('hold.ov.visitors', { n: vis.length }) : t('hold.ov.noVisitors'), 'hold-halls', () => openHalls(ctx)));
     // v0.8 MED: the Hospital card (Hold > Hospital, two taps from the map)
     if (hospitalOn()) { const r = hospitalRow(s); el.append(line(r.text, 'hold-hospital', () => openHospital(ctx), r.tone)); }
+    // v0.9 GOL: the Goals row (Hold > Goals; GOALS2 only)
+    { const gl = goalsLine(s); if (gl) el.append(line(gl, 'hold-goals', () => openGoals(ctx))); }
   }
   const deeds = S2 ? all('deed') : [];
   el.append(line(deeds.length ? t('hold.ov.chronicle', { n: (s.colony.deeds || []).length, m: deeds.length }) : t('hold.chronicle'), 'hold-chronicle', () => openChronicle(ctx)));
@@ -296,6 +300,7 @@ const researchTab = (el, ctx) => researchPane(el, ctx);
 const CAT_IC = { raw: 'wood', materials: 'stone', food: 'food', gems: 'nova', goods: 'crate', manufactured: 'hammer', weapons: 'sword', armour: 'shield', apparel: 'shield', furniture: 'house', art: 'nova', medicine: 'plus', fuel: 'flame', tools: 'pick' };
 function stockTab(el, ctx) {
   const s = ctx.s;
+  treasurySection(el, ctx);   // v0.9 ECO: the Treasury (ECON2 only)
   const tot = new Map();
   for (const it of s.items) if (it && !it.f) tot.set(it.k, (tot.get(it.k) || 0) + it.n);
   if (!tot.size) { el.append(empty('crate', t('mx.emptyStock'), t('holdui.nothingInStock'))); return; }

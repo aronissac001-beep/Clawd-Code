@@ -184,3 +184,19 @@ export const NOB_JSON_FIELDS = Object.freeze({ ember: ['claim', 'got'], mandate:
 // mirebloom planted; animals/caverns.js seedCaverns2). Pristine meta dormant rows of a new hold: ruin_shrine, ruin_vault,
 // ruin_camp, ruin_drowned, and 'sealed_barrow' for the Reach's barrows (older worlds: 'husk_barrow', read the same way).
 export const CAV_JSON_FIELDS = Object.freeze({ colony: ['ruins'], herdCav: ['reach', 'flora2'] });
+
+// ---- v0.9 CMB (better combat) ----
+// No codec change: the COMBAT2 state is json that travels whole, made only while COMBAT2 is on. On s.colony: battles2
+// { v: 1, n, open: [Rec], list: [Report] } (js/game/threat/battlelog.js). Armour wear is the item's existing hp (wear =
+// 100 - hp; js/game/threat/wear.js), so worn pieces (col.gear.slots) carry no new field. Orders and flight use existing
+// job fields (an order's mk 'c2r' or 'rt'; a 'cmb2Flee' need job).
+export const CMB_JSON_FIELDS = Object.freeze({ colony: ['battles2'] });
+// v0.9.4 W9-SHIP (optional, json): battles2.won (battles won, counted from v0.9.4); s.colony.wsh2.rs (workshops seen, each
+// taking repairs from the start); a foe's st.rt (routed by morale), st.lt and st.sk (its tile and ticks there while
+// routed) and st.bay (cornered: it fights on; js/game/threat/raiders.js routedStuck). Foes' st travels whole already.
+
+// ---- v0.9 ECO (trade and economy) ----
+// No codec change: the ECON2 state is json that travels whole, made only while ECON2 is on. On s.colony: econ { v: 1,
+// dev [[fac, cat, dev]], exp [[k, keep]], auto, led [[season, in, out, mint, auto]] } (js/game/colony/economy.js). On a
+// visit (s.colony.trade.visits[]): exb, aub (1 once its export / auto-sell bring rows were set), aus (coins auto-sold).
+export const ECO_JSON_FIELDS = Object.freeze({ colony: ['econ'], visit: ['exb', 'aub', 'aus'] });

@@ -610,3 +610,48 @@ export function operate(s, doctor, patient) {
   return { ok, wound: k };
 }
 export { illDef };
+
+// ---- v0.9 CMB (better combat): wounds in plain words by body part, and the marks a sprite shows ----
+// woundsByPart(col): [{ part: PART_IDS id, name, lines: ['a deep cut, bleeding', ...] }] for the parts that carry a wound,
+// head to legs, each wound sized by its damage (COMBAT2 words, js/data/combat2.js CMB2_WORDS). woundMarks(e): the marks
+// a sprite shows { bleed, limp, bandage } for a colonist (bleed: an untended wound that bleeds or internal bleeding;
+// bandage: a tended wound; limp: a leg under half its hp or a broken leg) or a foe (bleed under 60% hp, limp under 30%).
+// Read-only; the UI and the renderer call them only while COMBAT2 is on.
+import { CMB2_WORDS } from '../../data/combat2.js';
+const sizeWord = (d) => CMB2_WORDS.size[d >= 16 ? 3 : d >= 9 ? 2 : d >= 4 ? 1 : 0];
+/** One wound in plain words. */
+export function woundWords(w) {
+  const W2 = CMB2_WORDS, st = W2.state, kind = W2.kind[w.kind] || w.kind;
+  if (w.kind === 'fracture') return `a ${kind}, ${w.set ? st.set : st.unset}`;
+  const head = `${sizeWord(w.dmg | 0)} ${kind}`;
+  const state = (w.infected | 0) > 0 ? st.infected : w.ib ? st.inside : w.tended > 0 ? st.bandaged : w.bleed > 0 ? st.bleeding : st.healing;
+  return `${head}, ${state}`;
+}
+export function woundsByPart(col) {
+  const out = [];
+  const ws = (col && col.hp && col.hp.wounds) || [];
+  PART_IDS.forEach((p, k) => {
+    const lines = [];
+    for (const w of ws) if ((w.part | 0) === k) lines.push(woundWords(w));
+    if (lines.length) out.push({ part: p, name: CMB2_WORDS.part[p], lines });
+  });
+  return out;
+}
+export function woundMarks(e) {
+  if (!e || !e.hp) return null;
+  if (Array.isArray(e.hp.parts)) {
+    if (e.hp.dead) return null;
+    let bleed = false, bandage = false, limp = false;
+    for (const w of e.hp.wounds || []) {
+      if ((w.tended === 0 && w.bleed > 0) || w.ib) bleed = true;
+      if (w.tended > 0 && w.kind !== 'fracture') bandage = true;
+      if (w.kind === 'fracture' && (w.part === 4 || w.part === 5)) limp = true;
+    }
+    for (const k of [4, 5]) if ((e.hp.parts[k] | 0) * 2 < PART_HP[k]) limp = true;
+    return bleed || bandage || limp ? { bleed, limp, bandage } : null;
+  }
+  const max = e.hp.max | 0, hp = e.hp.hp | 0;
+  if (max <= 0 || hp >= max) return null;
+  const bleed = hp * 100 < max * 60, limp = hp * 100 < max * 30;
+  return bleed || limp ? { bleed, limp, bandage: false } : null;
+}

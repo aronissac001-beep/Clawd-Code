@@ -43,3 +43,23 @@ export function rollQuality(s, lvl, benchLvl = 1, bonusX100 = 0) {
   }
   return q;
 }
+
+// ---- v0.9 WSH (deeper workshops) ----
+/** Standard normal CDF (Abramowitz and Stegun 7.1.26; display only, never in the sim). */
+function phi(z) {
+  const a = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * a);
+  const e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496735) * t + 0.254829592) * t * Math.exp(-a * a);
+  return z >= 0 ? (1 + e) / 2 : (1 - e) / 2;
+}
+/**
+ * The odds (whole percents, Crude..Legendary, summing to about 100) of each quality for a maker of skill `lvl` at a
+ * workshop of level benchLvl: rollQuality's normal roll over its bands. For the workshop card (js/ui/workshop2ui.js).
+ */
+export function qualityOdds(lvl, benchLvl = 1, bonusX100 = 0) {
+  const b = bal();
+  const mu = (lvl | 0) * 100 + Math.max(0, (benchLvl | 0) - 1) * b.tierBonus * 100 + bonusX100, sd = Math.max(1, b.rollSdX100);
+  const cdf = (x) => phi((x - mu) / sd);
+  const p = [cdf(BANDS[0]), cdf(BANDS[1]) - cdf(BANDS[0]), cdf(BANDS[2]) - cdf(BANDS[1]), cdf(BANDS[3]) - cdf(BANDS[2]), 1 - cdf(BANDS[3]), 0];
+  if ((lvl | 0) >= b.legendaryMinLvl) { const top = (1 - cdf(BANDS[4])) * (b.legendaryChancePct / 100); p[4] -= top; p[5] = top; }
+  return p.map((x) => Math.round(Math.max(0, x) * 100));
+}

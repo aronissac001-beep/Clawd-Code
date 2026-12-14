@@ -39,6 +39,7 @@
 // v0.9.1 adds a two-card set 'v091' after that: fishing retuned (a supplement, not a farm), and fixes.
 // v0.9.2 adds a two-card set 'v092' after that: lost limbs keep one wound, and long-play fixes.
 // v0.9.3 adds a four-card set 'v093' after that: growing up, the turning year, guests with tales, settlers come again.
+// v0.9.4 adds a five-card set 'v094' after that: wounds and morale, battle reports, workshops and repair, goals, trade and the treasury.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
@@ -289,6 +290,12 @@ export const DECK = Object.freeze([
   { id: 'seasons93', set: 'v093', when: () => true },
   { id: 'guests93', set: 'v093', when: () => true },
   { id: 'settlers93', set: 'v093', when: () => true },
+  // ---- v0.9.4: steel, craft, coin and ambition (its own set after v0.9.3; a new hold starts with it seen)
+  { id: 'combat94', set: 'v094', when: () => true },
+  { id: 'reports94', set: 'v094', when: () => true },
+  { id: 'craft94', set: 'v094', when: () => true },
+  { id: 'goals94', set: 'v094', when: () => true },
+  { id: 'coin94', set: 'v094', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

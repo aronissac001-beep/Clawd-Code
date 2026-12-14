@@ -40,6 +40,7 @@ import { nobles2On, moodName, seizureKind } from '../game/people/seizures.js';
 import { talk2On, thoughtsTab, relationsTab } from './thoughtsui.js';
 import { areaRow } from './zonesui.js';   // v0.8 ZON
 import { childSection } from './childui.js';   // v0.9 KID
+import { woundsSection } from './battleui.js';   // v0.9 CMB
 const TAB_THOUGHTS = $t('talk2.tab.thoughts'), TAB_RELATIONS = $t('talk2.tab.relations');
 function talkTabs(tabs) {
   if (!talk2On()) return tabs;
@@ -120,8 +121,9 @@ function healthTab(el, ctx, c) {
   });
   el.append(h('h3.ec-sub', { text: $t('colonistui.body') }), body);
   const wounds = hp.wounds || [];
-  el.append(h('h3.ec-sub', { text: wounds.length ? $t('colonistui.wounds') : $t('colonistui.noWounds') }));
-  for (const w of wounds) {
+  const cmb2 = woundsSection(el, c);   // v0.9 CMB: wounds by body part in plain words (COMBAT2 only)
+  if (!cmb2) el.append(h('h3.ec-sub', { text: wounds.length ? $t('colonistui.wounds') : $t('colonistui.noWounds') }));
+  if (!cmb2) for (const w of wounds) {
     const inf = (w.infected | 0) > 0;
     const tended = inf ? $t('colonistui.infected', { v1: Math.round((w.infected | 0) / FIX) || w.infected }) : w.tended > 0 ? 'tended' : w.bleed > 0 ? 'bleeding' : 'untended';
     el.append(h('div.ec-thought.' + (w.tended > 0 && !inf ? 'good' : 'bad'), null, h('span.ec-thought-n', { text: `${WOUND_NAME[w.kind] || w.kind}, ${(PART_NAME[PART_IDS[w.part]] || '').toLowerCase()}` }),

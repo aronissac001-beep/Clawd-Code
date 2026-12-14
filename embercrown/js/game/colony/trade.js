@@ -93,27 +93,37 @@ import { carrierLeft, carrierKey } from '../threat/know.js';   // City 1.2 (C1.3
 // ---- v0.8 TRD (trade depot and haggling): every use below is behind haggle.js trade2On / depotVisit ----
 import { trade2On, depotVisit, buyPctOf, sellPctOf, refusedBy, tradeGoodwill, hagglePct, installHaggle } from './haggle.js';
 import { startVisit, depotTick, visitGone, onRoad, saleHave, saleTake, lotsTake, landing } from '../work/tradedepot.js';
+// ---- v0.9 ECO (trade and economy): every use below is behind economy.js econ2On ----
+import { econ2On, econPrice, noteTrade, flow as econFlow, econHour, installEconomy } from './economy.js';
 
 export const VISIT = Object.freeze({ campD: 12, hamletD: 8, stayD: 1, firstD: 4, kinds: [5, 8], coins: [300, 900], envoyD: 6, gutterkinCost: 200 });
 import { holdCentreBelow } from './centre.js';
 
 /** C5.3a (EMBERCROWN-CITY.md 6.2): the city type's price bonus your way, percent (cityMod 'pricePct'; 0 with no type). */
 export const cityPricePct = (s) => Math.max(0, Math.min(50, cityMod(s, 'pricePct')));
+// ---- v0.9.4 W9-SHIP glue (ECON2): goods are priced by their quality (js/data/quality.js value: Fine 150 %, Masterwork
+// 500 %, Legendary 1000 %), as the hold's wealth counts them; `g` is the goods row ({ k, m, q }); q null/absent: plain
+export const qualValPct = (q) => { if (!q) return 100; const l = allContent('quality'); return l && l[q] ? l[q].value | 0 : 100; };
+const qPrice = (p, g, up) => (g && g.q ? (up ? Math.ceil((p * qualValPct(g.q)) / 100) : Math.floor((p * qualValPct(g.q)) / 100)) : p);
+/** Does a stack or stock row of quality q fit goods row g? (ECON2: a row names its quality; else any quality.) */
+export const qFits = (g, q) => !econ2On() || !g || g.q === undefined || g.q === null || (q | 0) === (g.q | 0);
 /** Price in tenths of a coin the colony pays for `n` of an item from a trader (`fac`: the visit's faction, visitFaction). */
-export function buyPrice(s, traderId, k, n, fac = null, v = null) {
+export function buyPrice(s, traderId, k, n, fac = null, v = null, g = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
   const p = Math.ceil((d.value * n * t.buyPct * goodwillPricePct(s, fac || t.faction) * (100 - envoyPct(s))) / 1000000);
   const q = cityPricePct(s) ? Math.ceil(p * (100 - cityPricePct(s)) / 100) : p;   // C5.3a: a Fairstead buys 10 % cheaper
-  return depotVisit(v) ? Math.ceil((q * buyPctOf(v)) / 100) : q;   // v0.8 TRD: no depot, an agreed haggle
+  const r = depotVisit(v) ? Math.ceil((q * buyPctOf(v)) / 100) : q;   // v0.8 TRD: no depot, an agreed haggle
+  return econ2On() ? econPrice(s, v, fac || t.faction, k, qPrice(r, g, true), 'buy') : r;   // v0.9 ECO: the market's price index (v0.9.4: and quality)
 }
 /** Price the colony gets for `n` of an item. */
-export function sellPrice(s, traderId, k, n, fac = null, v = null) {
+export function sellPrice(s, traderId, k, n, fac = null, v = null, g = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
   const p = Math.floor((d.value * n * t.sellPct * (200 - goodwillPricePct(s, fac || t.faction)) * (100 + envoyPct(s))) / 1000000);
   const q = cityPricePct(s) ? Math.floor(p * (100 + cityPricePct(s)) / 100) : p;   // C5.3a: and sells 10 % dearer
-  return depotVisit(v) ? Math.floor((q * sellPctOf(v, k)) / 100) : q;   // v0.8 TRD: no depot, prized, an agreed haggle
+  const r = depotVisit(v) ? Math.floor((q * sellPctOf(v, k)) / 100) : q;   // v0.8 TRD: no depot, prized, an agreed haggle
+  return econ2On() ? econPrice(s, v, fac || t.faction, k, qPrice(r, g, false), 'sell') : r;   // v0.9 ECO: the market's price index (v0.9.4: and quality)
 }
 /** The faction a visit trades for: a realm caravan's `fac` (role key or 'c<n>'), else its trader type's faction. */
 export function visitFaction(s, v) {
@@ -281,7 +291,7 @@ function extraArrivals(s, rec, R) {
 function colonyStacks(s, g) {
   const out = [];
   const a = s.rt.idx.items[g.k];
-  if (a) for (const id of a) { const it = s.items[id]; if (!it.f && inStockpile(s, idx(it.x, it.y, it.z | 0)) && (g.m === undefined || g.m === null || it.m === g.m) && (g.q === undefined || g.q === null || it.q === g.q)) out.push(it); }
+  if (a) for (const id of a) { const it = s.items[id]; if (!it.f && inStockpile(s, idx(it.x, it.y, it.z | 0)) && (g.m === undefined || g.m === null || it.m === g.m) && (g.q === undefined || g.q === null || (it.q | 0) === (g.q | 0))) out.push(it); }
   return out;
 }
 const haveN = (s, g) => colonyStacks(s, g).reduce((n, it) => n + it.n, 0);
@@ -313,15 +323,15 @@ export function checkTrade(s, c) {
   let pay = 0, get = 0;
   const refused = [];
   for (const g of c.buy || []) {
-    const have = v.stock.filter((x) => x.k === g.k && (g.m === undefined || g.m === null || x.m === g.m)).reduce((n, x) => n + x.n, 0);
+    const have = v.stock.filter((x) => x.k === g.k && (g.m === undefined || g.m === null || x.m === g.m) && qFits(g, x.q)).reduce((n, x) => n + x.n, 0);
     if (have < g.n) return { why: `the ${t.name} has only ${have} of that` };
-    pay += buyPrice(s, t.id, g.k, g.n, fac, dv);
+    pay += buyPrice(s, t.id, g.k, g.n, fac, dv, g);
   }
   for (const g of c.sell || []) {
     if (dv && refusedBy(t, g.k)) return { why: `the ${t.name} will not take that`, refusedCat: true };   // v0.8 TRD: their people refuse it
     if (!dealsIn(t.buys, g.k)) return { why: `the ${t.name} does not buy that` };
     if (atDepot ? saleHave(s, dv, g) < g.n : haveN(s, g) < g.n) return { why: atDepot ? 'not enough of that on the trade depot' : 'not enough of that in the stockpiles' };
-    get += sellPrice(s, t.id, g.k, g.n, fac, dv);
+    get += sellPrice(s, t.id, g.k, g.n, fac, dv, g);
     const r = refusalOf(s, fac, g);   // W4.5: -1 unless diplomacy is live
     if (r >= 0) refused.push({ k: g.k, m: g.m ?? null, row: r, name: REFUSE[r].name });
   }
@@ -333,7 +343,7 @@ export function checkTrade(s, c) {
   return dv ? { why: null, payC, getC, refused, gift } : { why: null, payC, getC, refused };
 }
 /** The trade command applier. */
-export function tradeCmd(s, c) {
+export function tradeCmd(s, c, auto = false) {
   const chk = checkTrade(s, c);
   if (chk.why) return { ok: false, reason: chk.why };
   const v = visitById(s, c.visitId), t = def('trader', v.trader);
@@ -341,18 +351,20 @@ export function tradeCmd(s, c) {
     const o = offend(s, v, visitFaction(s, v), chk.refused[0].row);
     return { ok: true, refused: true, step: o ? o.step : 0, reason: o ? o.why : 'the trader refuses' };
   }
-  if (depotVisit(v)) return depotTradeCmd(s, c, v, t, chk);   // v0.8 TRD
+  const eco = econ2On() ? econLists(s, c, v, t) : null;   // v0.9 ECO: the goods' coins at this trade's prices
+  if (depotVisit(v)) return depotTradeCmd(s, c, v, t, chk, eco, auto);   // v0.8 TRD
   const [x, y] = dropSpot(s);
-  for (const g of c.sell || []) { if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, visitFaction(s, v)) / 10)); takeGoods(s, g, g.n); noteTradeOut(s, g.k, g.m ?? null, g.n); /* Z2: a Keep mandate broken */ const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null)); if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n }); }
+  for (const g of c.sell || []) { if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, visitFaction(s, v), null, g) / 10)); takeGoods(s, g, g.n); noteTradeOut(s, g.k, g.m ?? null, g.n); /* Z2: a Keep mandate broken */ const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null) && qFits(g, e.q)); if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n }); }
   for (const g of c.buy || []) {
     let left = g.n;
-    for (const e of v.stock) { if (left <= 0) break; if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m)) continue; const n = Math.min(left, e.n); e.n -= n; left -= n; spawn(s, e.k, e.m, e.q | 0, n, x, y); }
+    for (const e of v.stock) { if (left <= 0) break; if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m) || !qFits(g, e.q)) continue; const n = Math.min(left, e.n); e.n -= n; left -= n; spawn(s, e.k, e.m, e.q | 0, n, x, y); }
     v.stock = v.stock.filter((e) => e.n > 0);
   }
   const net = chk.getC - chk.payC;
   if (net < 0) takeCoins(s, -net, 'trade');
-  else if (net > 0) { if (treasuryOf(s)) treasuryIn(s, 'market', net); else spawn(s, 'coins', null, 0, net, x, y); }
+  else if (net > 0) { if (treasuryOf(s) && !eco) treasuryIn(s, 'market', net); else spawn(s, 'coins', null, 0, net, x, y); }   // v0.9 ECO: coin stacks
   v.coins -= net;
+  if (eco) noteTrade(s, visitFaction(s, v), eco[0], eco[1], Math.max(0, net), Math.max(0, -net), auto);
   addGoodwill(s, visitFaction(s, v), 1);
   bump(s, 'traded');
   // a bargain worth the name (TRADE_DEED_COINS or more changed hands) is the envoy's deed; a token swap is not
@@ -365,21 +377,21 @@ export function tradeCmd(s, c) {
 // ---- v0.8 TRD: a trade with a depot visit ----------------------------------------------------------------------
 /** The trade applier's TRADE2 branch (chk: checkTrade's answer, no refusal). Goods sold leave the depot (or the stockpiles
  *  with no depot), bought goods come off the caravan's lots and land by the depot, a gift is not paid, goodwill by tradeGoodwill. */
-function depotTradeCmd(s, c, v, t, chk) {
+function depotTradeCmd(s, c, v, t, chk, eco = null, auto = false) {
   const fac = visitFaction(s, v), at = v.depot >= 0 ? landing(s, v) : null;
   const [x, y, z] = at || [...dropSpot(s), 0];
   for (const g of c.sell || []) {
-    if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, fac, v) / 10));
+    if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, fac, v, g) / 10));
     if (v.depot >= 0) saleTake(s, v, g, g.n); else takeGoods(s, g, g.n);
     noteTradeOut(s, g.k, g.m ?? null, g.n);
-    const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null));
+    const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null) && qFits(g, e.q));
     if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n });
   }
   for (const g of c.buy || []) {
     let left = g.n;
     for (const e of v.stock) {
       if (left <= 0) break;
-      if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m)) continue;
+      if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m) || !qFits(g, e.q)) continue;
       const n = Math.min(left, e.n); e.n -= n; left -= n;
       if (v.depot >= 0) lotsTake(s, v, e.k, e.m, n);
       spawn(s, e.k, e.m, e.q | 0, n, x, y, { z });
@@ -388,8 +400,9 @@ function depotTradeCmd(s, c, v, t, chk) {
   }
   const net = chk.getC - chk.payC, paid = net > 0 ? net - (chk.gift | 0) : net;
   if (paid < 0) takeCoins(s, -paid, 'trade');
-  else if (paid > 0) { if (treasuryOf(s)) treasuryIn(s, 'market', paid); else spawn(s, 'coins', null, 0, paid, x, y, { z }); }
+  else if (paid > 0) { if (treasuryOf(s) && !eco) treasuryIn(s, 'market', paid); else spawn(s, 'coins', null, 0, paid, x, y, { z }); }   // v0.9 ECO: coin stacks
   v.coins -= paid;
+  if (eco) noteTrade(s, fac, eco[0], eco[1], Math.max(0, paid), Math.max(0, -paid), auto);
   const gw = tradeGoodwill(hagglePct(v), chk.gift | 0);
   if (gw) addGoodwill(s, fac, gw);
   if (Array.isArray(v.haggle)) v.haggle[2] = 0;   // the agreed ask is spent on this trade
@@ -398,6 +411,13 @@ function depotTradeCmd(s, c, v, t, chk) {
   if (envoy) didDeed(s, envoy, 'trades');
   addChron(s, 'trade', 'chron_trade', { trader: t.name, coins: paid });
   return { ok: true, paid: chk.payC, got: chk.getC, gift: chk.gift | 0, goodwill: gw };
+}
+
+// ---- v0.9 ECO: the goods of a trade at its prices, [[k, coins]] sold and bought (before the goods move) ------------------
+function econLists(s, c, v, t) {
+  const fac = visitFaction(s, v), dv = depotVisit(v) ? v : null;
+  return [(c.sell || []).map((g) => [g.k, Math.floor(sellPrice(s, t.id, g.k, g.n, fac, dv, g) / 10)]),
+    (c.buy || []).map((g) => [g.k, Math.ceil(buyPrice(s, t.id, g.k, g.n, fac, dv, g) / 10)])];
 }
 
 // ---- Envoys and the Gutterkin -------------------------------------------------------------------------------
@@ -468,6 +488,7 @@ export function tradeSystem(s) {
   if (cityMod(s, 'caravansYear') > 0) extraArrivals(s, rec, R);   // C5.3a: a Fairstead's extra caravans
   if (s.colony.treasury) treasuryHour(s);   // C4.4: the season's levies (only a hold that keeps a treasury)
   diplomacyHour(s);   // W4.5: demands, levies and oaths (a no-op unless diplomacy is live)
+  if (econ2On()) econHour(s, rec.visits);   // v0.9 ECO: prices drift back, export goods, auto-sell (only with s.colony.econ)
 }
 
 // ---- The treasury (C4.4) -----------------------------------------------------------------------------------
@@ -525,7 +546,10 @@ export function treasuryLedger(s) {
   return { open: t.open[1] | 0, in: inn, out, coins: t.coins | 0, balanced: (t.open[1] | 0) + inn - out === (t.coins | 0), inBy: { ...t.inn }, outBy: { ...t.out } };
 }
 /** The mint (E's bill hook): struck coins go into the coffer when the hold keeps a treasury. false: spawn them as before. */
-export function mintCoins(s, n) { return treasuryIn(s, 'mint', n) > 0; }
+export function mintCoins(s, n) {
+  if (econ2On()) { econFlow(s, 3, n); return false; }   // v0.9 ECO: struck coins are coin stacks at the mint (the ledger counts them)
+  return treasuryIn(s, 'mint', n) > 0;
+}
 BILL_HOOKS.mint = mintCoins;   // bills.js spawnProducts: struck coins go to the coffer once a treasury exists
 /** Guild wages, road projects and the like: n coins out of the coffer only. Returns what was paid. */
 export const spendTreasury = (s, cause, n) => treasuryOut(s, cause, n);
@@ -584,5 +608,6 @@ export function payTribute(s, value) {
 // C4.4: an old hold gains its treasury on load once ERAS2 is on (core/state.js runSubMigrations; dark until C4.7)
 registerSubMigration('treasury', (s) => { if (!s.colony || s.colony.treasury) return false; ensureTreasury(s); return true; }, { flag: 'ERAS2', order: 70 });
 
-export function installTradeCommands() { registerApplier('trade', tradeCmd); installDiplomacy(); installHaggle({ visitById, envoyOf, facOf: visitFaction }); /* v0.8 TRD */ }
+export function installTradeCommands() { registerApplier('trade', tradeCmd); installDiplomacy(); installHaggle({ visitById, envoyOf, facOf: visitFaction }); /* v0.8 TRD */
+  installEconomy({ visitFaction, stockCount, checkTrade, tradeCmd, sellPrice, treasuryOut, dropSpot: (s) => dropSpot(s) }); /* v0.9 ECO */ }
 void forEachItem;

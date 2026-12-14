@@ -96,6 +96,7 @@ export function militaryTab(el, ctx) {
   if (lacks.length) el.append(h('div.ec-facts', null, ...lacks.map((x) => h('div.ec-fact.bad', null, h('span', { html: icon('shield') }), h('b', { text: x.text })))));
   if (!squads.length) {
     el.append(h('p.ec-note', { text: t('military.noSquadsYetGive') }));
+    battlesSection(el, ctx);   // v0.9 CMB
     return;
   }
   const season = seasonOf(s.tick);
@@ -113,7 +114,8 @@ export function militaryTab(el, ctx) {
         btn(t('military.station'), `sq${sq.id}-station`, () => startPick(ctx, sq.id, 'station')),
         btn(t('military.patrol'), `sq${sq.id}-patrol`, () => startPick(ctx, sq.id, 'patrol')),
         btn(t('military.refuge'), `sq${sq.id}-refuge`, () => { ctx.send({ t: 'order', kind: 'defendRefuge', squad: sq.id }, t('military.theyStandAtThe')); ctx.refreshSheet(); }),
-        o ? btn(t('military.relieve'), `sq${sq.id}-relieve`, () => { ctx.send({ t: 'order', kind: 'hold', squad: sq.id }, t('military.relievedOffDutyAt')); ctx.refreshSheet(); }) : null));
+        o ? btn(t('military.relieve'), `sq${sq.id}-relieve`, () => { ctx.send({ t: 'order', kind: 'hold', squad: sq.id }, t('military.relievedOffDutyAt')); ctx.refreshSheet(); }) : null,
+        retreatButton(ctx, sq.id)));   // v0.9 CMB: Retreat to the Safe area (COMBAT2 only)
     // the uniform
     const grid = h('div.ec-facts');
     for (const key of UNIFORM_KEYS) {
@@ -144,6 +146,7 @@ export function militaryTab(el, ctx) {
     el.append(card);
   }
   if (squads.length < maxSquads(s)) el.append(h('p.ec-note', { text: t('military.upToSquadsNew', { v1: maxSquads(s), v2: maxSquads(s) < 6 ? '; a War Room allows 6' : '' }) }));
+  battlesSection(el, ctx);   // v0.9 CMB: the Battles list (COMBAT2 only)
 }
 
 // ---- v0.8 MIL (military depth) ----
@@ -154,6 +157,7 @@ import { mil2On, setMil2, kitOf } from '../game/defence/plans.js';
 import { plansTab, animalsTab } from './defenceplanui.js';
 import { areas2On } from '../game/world/areas.js';   // v0.9.0 W7-SHIP
 import { insideToggle } from './zonesui.js';   // v0.9.0 W7-SHIP
+import { battlesSection, retreatButton } from './battleui.js';   // v0.9 CMB (better combat)
 try { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mil2') === '1') setMil2(true); } catch (_) { /* no location */ }
 let milTab = 'squads';
 function kitRows(card, ctx, id) {

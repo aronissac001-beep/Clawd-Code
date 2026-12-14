@@ -67,6 +67,8 @@ import { installEngrave } from './engrave.js';
 import { installProspect } from './prospect.js';
 // ---- v0.8 FSH (fishing and the early-food advisor) ----
 import { installFishing } from './fishing.js';
+// ---- v0.9 WSH (deeper workshops) ----
+import { installWorkshop2 } from './repair.js';
 import { installAdvisor } from '../colony/advisor.js';
 
 export * as items from './items.js';
@@ -173,6 +175,8 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   // ---- v0.8 FSH (fishing and the early-food advisor) ----
   installFishing({ giver: givers !== false });   // the fish2 command and giver, the 'fish2' toil (quiet while FISH2 is off)
   installAdvisor();   // the hourly early-food check (quiet while FISH2 is off)
+  // ---- v0.9 WSH (deeper workshops) ----
+  installWorkshop2({ giver: givers !== false });   // the wsh2 command, the repair givers and toils, the daily wear pass and the events tap (quiet while WORKSHOP2 is off)
   if (stubMove) { setMover(straightMover); reg('movement', 'stub-move', stubMovementSystem); }
   if (!checks) return () => {};
   const offs = [addTickCheck(checkReservations), addTickCheck(checkItems)];

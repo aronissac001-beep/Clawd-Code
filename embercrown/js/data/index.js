@@ -89,6 +89,12 @@ import * as m_childhood from './childhood.js';
 import * as m_seasons2 from './seasons2.js';
 // ---- v0.9 VIS (visitors with stories) ----
 import * as m_guests from './guests.js';
+// ---- v0.9 CMB (better combat) ----
+import * as m_combat2 from './combat2.js';
+// ---- v0.9 WSH (deeper workshops) ----
+import * as m_workshops2 from './workshops2.js';
+// ---- v0.9 GOL (hold-wide goals) ----
+import * as m_goals from './goals.js';
 
 /** path -> module namespace, for every non-reuse DATA_FILES entry. */
 export const MODULES = Object.freeze({
@@ -176,6 +182,12 @@ export const MODULES = Object.freeze({
   'seasons2.js': m_seasons2,
   // ---- v0.9 VIS (visitors with stories) ----
   'guests.js': m_guests,
+  // ---- v0.9 CMB (better combat) ----
+  'combat2.js': m_combat2,
+  // ---- v0.9 WSH (deeper workshops) ----
+  'workshops2.js': m_workshops2,
+  // ---- v0.9 GOL (hold-wide goals) ----
+  'goals.js': m_goals,
 });
 
 /** Manifest entries with their modules, in DATA_FILES order. */

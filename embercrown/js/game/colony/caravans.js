@@ -158,3 +158,20 @@ export function extraCaravanDays(seed, y, n) {
   for (let d = 0; out.length < n && d < DAYS_PER_YEAR; d += G) if (far(d)) out.push(d);
   return out.sort((a, b) => a - b);
 }
+
+// ---- v0.9 ECO (trade and economy; pricing part, read only while ECON2 is on) --------------------------------------
+/**
+ * The market a realm caravan comes from, for colony/economy.js price targets: { civ, people, biome, war } (war: its civ
+ * is at war with anyone now), or null for a visit with no realm site (a legacy trader: its row alone sets the targets).
+ * Pure reads of the realm record and s.realm.wars.
+ */
+export function marketOf(s, v) {
+  const R = v && Number.isInteger(v.site) ? realmRec(s) : null, x = R ? R.tables.sites[v.site] : null;
+  if (!x || !Number.isInteger(x.civ)) return null;
+  const c = R.tables.civs[x.civ];
+  if (!c) return null;
+  const biome = Number.isInteger(x.x) && Number.isInteger(x.y) ? (REALM_BIOMES[R.fields.biome[x.y * R.n + x.x]] || {}).id || null : null;
+  let war = false;
+  for (const p of warPairs(s, R)) { const [a, b] = p.split(':'); if (+a === x.civ || +b === x.civ) { war = true; break; } }
+  return { civ: x.civ, people: c.people || null, biome, war };
+}

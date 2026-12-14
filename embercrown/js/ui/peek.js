@@ -56,6 +56,7 @@ function engDesc(eng) {
   return d;
 }
 import { engrave2On } from '../game/work/engrave.js';   // v0.8 ENG
+import { wsh2PeekSub } from './workshop2ui.js';   // v0.9 WSH: a furniture's quality, maker and wear
 
 /** "Bedroom, Fine" for the room at tile i (B's roomInfo), or null. */
 export function roomWord(s, i) {
@@ -204,6 +205,7 @@ function peekBody(ctx, sel) {
       sub = f <= 0 ? $t('peek.fuelOut') : $t('peek.fuelFor', { hours: Math.floor(f / TICKS_PER_HOUR) });
     }
     if (burning(s, idx(b.x, b.y, b.z | 0))) sub = $t('peek.onFire') + sub;
+    { const w2 = wsh2PeekSub(s, b, d); if (w2) sub = `${w2} · ${sub}`; }   // v0.9 WSH (WORKSHOP2 only)
     const rw = b.st === 'done' && !hasFlag(d, 'wall') && !hasFlag(d, 'door') ? roomWord(s, idx(b.x, b.y, b.z | 0)) : null;
     if (rw) sub = `${sub} · ${rw}`;
     const tv = rw ? tavPeek(ctx, rid) : null;   // T.5: a tavern's room: its name and Open (or Make tavern)

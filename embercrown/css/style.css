@@ -1795,3 +1795,73 @@ body.land .ec-chipset .ec-tchip { width: auto; min-width: 56px; max-width: none;
 .ec-gst2-body { padding: 0 4px 10px 54px; }
 .ec-gst2-story { font-style: italic; margin: 0 0 6px; }
 .ec-gst2-did { margin: 0; }
+/* ---- v0.9 CMB (better combat): the Battles list, wounds by body part (js/ui/battleui.js) ---- */
+.ec-cmb2 { margin-top: 12px; }
+.ec-cmb2-row { border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
+.ec-cmb2-head { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 6px 4px; background: none; border: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.ec-cmb2-t { display: flex; flex-direction: column; min-width: 0; }
+.ec-cmb2-n { font-size: max(15px, var(--fs-2, 15px)); font-weight: 600; }
+.ec-cmb2-s { font-size: max(14px, var(--fs-1, 14px)); opacity: .8; }
+.ec-cmb2-body { padding: 0 4px 10px 12px; }
+.ec-cmb2-line { margin: 0 0 4px; font-size: max(14px, var(--fs-1, 14px)); }
+.ec-cmb2-part { padding: 6px 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
+.ec-cmb2-pn { display: block; font-size: max(15px, var(--fs-2, 15px)); }
+.ec-cmb2-w { margin: 2px 0 0; font-size: max(14px, var(--fs-1, 14px)); }
+.ec-cmb2-w.bad { color: var(--bad, #dc3a3a); }
+.ec-cmb2-retreat { min-height: 44px; }
+
+/* ---- v0.9 WSH (deeper workshops): js/ui/workshop2ui.js ---- */
+.ec-wsh2-mw { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--brass, #cc9d4a); border-radius: 8px; background: rgba(204, 157, 74, .08); }
+.ec-wsh2-mw b { display: block; font-size: max(16px, var(--fs-2, 15px)); color: var(--brass-hi, #f0c86a); }
+.ec-wsh2-mw p { margin: 4px 0 0; font-size: max(14px, var(--fs-1, 14px)); line-height: 1.4; }
+/* ---- v0.9 GOL (hold-wide goals): Hold > Goals and the pinned goal chip (js/ui/goalsui.js) ---- */
+.ec-gol2-intro, .ec-gol2-sum { font-size: max(14px, var(--fs-2)); }
+.ec-gol2-sum { margin: 4px 0 8px; font-weight: 600; }
+.ec-gol2-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
+.ec-gol2-ic { flex: 0 0 40px; width: 40px; height: 40px; }
+.ec-gol2-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.ec-gol2-n { font-size: max(15px, var(--fs-2)); font-weight: 600; }
+.ec-gol2-d, .ec-gol2-when, .ec-gol2-num { font-size: max(14px, var(--fs-2)); }
+.ec-gol2-d { opacity: .85; }
+.ec-gol2-when { color: var(--good, #9fcf6a); }
+.ec-gol2-meter { display: flex; align-items: center; gap: 8px; }
+.ec-gol2-bar { flex: 1 1 auto; height: 8px; border-radius: 4px; background: var(--line, rgba(255,255,255,.12)); overflow: hidden; max-width: 220px; }
+.ec-gol2-bar i { display: block; height: 100%; background: var(--brass-hi, #e0b45a); }
+.ec-gol2-num { white-space: nowrap; font-weight: 600; }
+.ec-gol2-pin { flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 52px; min-height: 48px; padding: 2px 6px;
+  border-radius: 10px; border: 1px solid var(--line-soft, rgba(201,151,62,0.32)); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.ec-gol2-pin .ic, .ec-gol2-pin svg { width: 18px; height: 18px; }
+.ec-gol2-pin.on { background: var(--brass, rgba(201,151,62,0.25)); border-color: var(--brass-hi, #e0b45a); }
+.ec-gol2-pin[disabled] { opacity: .4; }
+.ec-gol2-row.done .ec-gol2-n { color: var(--brass-hi, #e0b45a); }
+.ec-gol2-chip { gap: 4px; }
+.ec-gol2-cic { display: inline-flex; width: 20px; height: 20px; flex: 0 0 20px; }
+/* ---- v0.9 ECO (trade and economy): js/ui/treasuryui.js and the price trends on the trade sheet ---- */
+.ec-eco2 { margin-bottom: 14px; }
+.ec-eco2-trend { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px; border-radius: var(--r-pill, 999px);
+  font-size: max(14px, var(--fs-1)); font-weight: 650; font-variant-numeric: tabular-nums; border: 1px solid var(--line); }
+.ec-eco2-trend.up { color: var(--good, #9fcf6a); border-color: var(--good, #9fcf6a); }
+.ec-eco2-trend.down { color: var(--warn, #e0a05a); border-color: var(--warn, #e0a05a); }
+.ec-eco2-ar { display: inline-flex; width: 14px; height: 14px; }
+.ec-eco2-ar svg, .ec-eco2-ar .ic { width: 14px; height: 14px; }
+.ec-eco2-trend.down .ec-eco2-ar { transform: rotate(180deg); }
+.ec-eco2-mkt { margin: 6px 0; font-size: max(14px, var(--fs-2)); }
+.ec-eco2-mkt p { margin: 2px 0; }
+.ec-eco2-mn { margin: 8px 0 0; font-weight: 650; font-size: max(15px, var(--fs-2)); }
+.ec-eco2-led { display: flex; flex-direction: column; font-size: max(14px, var(--fs-2)); font-variant-numeric: tabular-nums; }
+.ec-eco2-lr { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center; min-height: 32px;
+  border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
+.ec-eco2-lr > :not(:first-child) { text-align: right; }
+.ec-eco2-lr.hd { color: var(--dim); font-weight: 600; }
+.ec-eco2-lr .neg { color: var(--warn, #e0a05a); }
+.ec-eco2-step { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.ec-eco2-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.ec-eco2-chip { min-height: 44px; font-size: max(14px, var(--fs-2)); }
+
+/* ---- v0.9.4 W9-SHIP polish: trade rows keep their chips under the name ---- */
+.ec-trade-n .ec-trd-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.ec-trade-n .ec-trd-tags > span { font-size: max(14px, var(--fs-1)); }
+.ec-trade-n .ec-trd-tags .ec-trd-chip { color: var(--brass-hi); }
+.ec-trade-n .ec-trd-tags .ec-eco2-trend.up { color: var(--good, #9fcf6a); }
+.ec-trade-n .ec-trd-tags .ec-eco2-trend.down { color: var(--warn, #e0a05a); }
+.ec-trade-n .ec-trd-tags .ec-eco2-trend span { color: inherit; font-size: inherit; }

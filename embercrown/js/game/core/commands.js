@@ -300,6 +300,18 @@ export const COMMANDS = Object.freeze({
   // Mark (add) or clear the Fishing spot on the fishable water tiles of rect (its z on a map with levels). Applier in
   // work/fishing.js (FISH2).
   fish2: { fields: { rect, add: bool } },
+  // ---- v0.9 WSH (deeper workshops) ----
+  // Repair worn gear on / off (op 'auto'), or a workshop's repair bill on / off (op 'bill', bId). Applier in work/repair.js
+  // installWorkshop2 (WORKSHOP2).
+  wsh2: { fields: { op: oneOf(['auto', 'bill']), on: bool, bId: opt(nonNegId) }, rule: (c) => (c.op === 'bill' && c.bId === undefined ? 'needs a workshop' : null) },
+  // ---- v0.9 ECO (trade and economy) ----
+  // The Treasury: mark item k for export keeping `keep` at home (-1 drops it), set the auto-sell limit n (coins a visit),
+  // or move n coffer coins to coin stacks by the Treasury chest. Applier in colony/economy.js installEconomy (ECON2).
+  econ: { fields: { op: oneOf(['export', 'auto', 'vault']), k: opt(id('item')), keep: opt(int(-1, 9999)), n: opt(int(0, 99999)) },
+    rule: (c) => (c.op === 'export' && (!c.k || c.keep === undefined) ? 'export needs goods and keep' : c.op !== 'export' && c.n === undefined ? 'needs n' : null) },
+  // ---- v0.9 GOL (hold-wide goals) ----
+  // Pin or unpin a hold goal (js/data/goals.js id). Applier in colony/goals.js installGoals2 (GOALS2).
+  gol2: { fields: { op: oneOf(['pin', 'unpin']), id: text(48) } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

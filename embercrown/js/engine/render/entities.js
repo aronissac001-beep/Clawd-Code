@@ -36,6 +36,8 @@ import { swayFrame, idleFrame } from '../art/critters.js';
 import { caravanAt } from '../../game/work/tradedepot.js';   // v0.8 W3-SHIP: walking caravans (TRADE2)
 import { youthSprite } from '../art/children.js';   // v0.9 KID (children's lives)
 import { guestSprite } from '../art/guests.js';   // v0.9 VIS (visitors with stories)
+import { drawFurnTrim } from '../art/furniture2.js';   // v0.9 WSH (deeper workshops)
+import { marksOf, limpDip, drawMarks } from '../art/combat2.js';   // v0.9 CMB (better combat)
 
 const T = TILE;
 const TAU = Math.PI * 2;
@@ -326,6 +328,7 @@ export class EntityLayer {
   drawBuilding(g, s, r, ctx) {
     if (r.e.st === 'bp') { g.globalAlpha = 0.38; this.drawBuildingArt(g, s, r, ctx); g.globalAlpha = 1; return; }
     this.drawBuildingArt(g, s, r, ctx);
+    if (r.e.st === 'done') drawFurnTrim(g, s, r.e, r.w, r.h, T);   // v0.9 WSH: quality trims and a broken crack (WORKSHOP2 only)
   }
   drawBuildingArt(g, s, r, ctx) {
     const b = r.e, w = r.w, h = r.h;
@@ -520,11 +523,13 @@ export class EntityLayer {
       // W5.5 idle pose (7.2 item 8): a still animal grazes about a third of the time (render time, hashed by id)
       if (!m.walk && this.idleOn && !(e.st && e.st.mode === 'manhunt')) { const ph = ctx.time * 0.23 + e.id * 0.618; if (ph - Math.floor(ph) < 0.35) sp = idleFrame(sp, flip); }
     }
-    const dx = snap(x) - sp.ax, dy = snap(y) - sp.ay;
+    const cmb = (type === 'villager' || foe) && !(e.hp && e.hp.down) ? marksOf(e) : null;   // v0.9 CMB: wound marks (COMBAT2 only)
+    const dx = snap(x) - sp.ax, dy = snap(y) - sp.ay + limpDip(cmb, m.walk, ctx.time, e.id, sp);
     // colonists and foes are drawn again over the darkness at partial alpha (drawOverDark): a fight in
     // an unlit tunnel stays readable (the Hollow keep their glowing rim on top)
     if (type === 'villager' || foe) { const tx = Math.floor(x / T), ty = Math.floor(y / T); this.lit.push(sp, dx, dy, tx >= 0 && ty >= 0 && tx < W && ty < H ? ty * W + tx : -1); }
     g.drawImage(sp.c, dx, dy, sp.w, sp.h);
+    if (cmb) drawMarks(g, cmb, dx, dy, sp, ctx.time, e.id, !!ctx.reduceMotion);   // v0.9 CMB
     if (e.hitT > 0) {
       const f = sp.flash || SP.flashOf(sp, sp.k || `mv:${type}:${e.kind}:${frame}:${flip ? 1 : 0}`, 0.5);
       g.globalAlpha = Math.min(1, e.hitT / 0.08) * 0.95; g.drawImage(f.c, dx, dy, sp.w, sp.h); g.globalAlpha = 1;
