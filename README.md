@@ -7,7 +7,7 @@
 
 > ## Rentopia (3D property-trading board game)
 > Buy the city, bankrupt your friends: a 3D board game for iPhone, solo against bots or peer-to-peer with friends.
-> **Play:** `https://<username>.github.io/<repo-name>/rentopia/`. Source, rules and setup: **[rentopia-src/README.md](rentopia-src/README.md)**.
+> **Play:** in the Clawd Arcade at `https://<username>.github.io/<repo-name>/`, or directly at `/<repo-name>/rentopia/`. Source, rules and setup: **[rentopia-src/README.md](rentopia-src/README.md)**.
 
 <div align="center">
 

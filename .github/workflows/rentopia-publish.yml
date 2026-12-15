@@ -1,7 +1,7 @@
 name: Publish Rentopia
 
-# GitHub Pages serves this repository straight from the main branch. When the game's
-# source (rentopia-src/) changes on main, rebuild it and commit the output to rentopia/.
+# GitHub Pages serves the gh-pages branch (the Clawd Arcade). When the game's source
+# (rentopia-src/) changes on main, rebuild it into gh-pages/rentopia/ and push.
 on:
   push:
     branches: [main]
@@ -23,6 +23,10 @@ jobs:
         working-directory: rentopia-src
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -30,16 +34,17 @@ jobs:
           cache-dependency-path: rentopia-src/package-lock.json
       - run: npm ci
       - run: npm test
-      - name: Build into rentopia/
+      - name: Build into gh-pages/rentopia/
         run: npm run publish
         env:
+          OUT_DIR: ${{ github.workspace }}/site/rentopia
           REPO_NAME: ${{ github.event.repository.name }}
           # Optional TURN relay (see rentopia-src/README.md). Empty secrets are ignored.
           VITE_TURN_URL: ${{ secrets.VITE_TURN_URL }}
           VITE_TURN_USERNAME: ${{ secrets.VITE_TURN_USERNAME }}
           VITE_TURN_CREDENTIAL: ${{ secrets.VITE_TURN_CREDENTIAL }}
-      - name: Commit the build
-        working-directory: .
+      - name: Commit the build to gh-pages
+        working-directory: site
         run: |
           git add -A rentopia
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi

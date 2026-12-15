@@ -4,7 +4,7 @@ A polished 3D property-trading board game for the phone, built with Vite, TypeSc
 Three.js. Play solo against bots or host friends peer-to-peer from your own phone. It's
 all static files on GitHub Pages: no server to run, nothing to pay for.
 
-**Play:** `https://<user>.github.io/<repo-name>/rentopia/`
+**Play:** `https://<user>.github.io/<repo-name>/rentopia/`, or from the Clawd Arcade at the site root
 (for this repository: <https://aronissac001-beep.github.io/Clawd-Code/rentopia/>)
 
 Rentopia is an original game. The city of Port Lumen, its streets, stations, the Glow and
@@ -136,16 +136,16 @@ unlocking it: it should reconnect and catch up.
 
 ## Deploying
 
-GitHub Pages serves this repository straight from the `main` branch (Settings → Pages →
-Deploy from a branch → `main` / root), alongside the other games at the root. The game's
-source lives in `rentopia-src/`; the built game is committed to `rentopia/` and served at
-`/<repo-name>/rentopia/`.
+GitHub Pages serves this repository's `gh-pages` branch: the **Clawd Arcade** hub at the
+root, with each game in its own folder. Rentopia's source lives in `rentopia-src/` on
+`main`; the built game lives in `gh-pages/rentopia/` and has a card in the arcade
+(`gh-pages/index.html`).
 
 * **Automatic:** the **Publish Rentopia** workflow runs on every push to `main` that touches
-  `rentopia-src/`. It runs the unit tests, builds, and commits the result to `rentopia/`.
-* **By hand:** `cd rentopia-src && npm run publish`, then commit `rentopia/`.
-
-Don't edit files in `rentopia/` directly: they're overwritten on the next publish.
+  `rentopia-src/`. It runs the unit tests, builds with `base = /<repo-name>/rentopia/`, and
+  pushes the result to `gh-pages/rentopia/`.
+* **By hand:** check out `gh-pages` somewhere, then
+  `cd rentopia-src && OUT_DIR=/path/to/gh-pages/rentopia npm run publish` and commit there.
 
 ## Performance notes
 

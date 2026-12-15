@@ -356,11 +356,18 @@ export class HostCore {
     try {
       const data: HostSave = { v: 1, code: this.lobby.code, lobby: this.lobby, state: this.state, savedAt: Date.now() };
       localStorage.setItem(this.saveKey, JSON.stringify(data));
+      // Summary for the Clawd Arcade hub ("Saved · turn N" on the Rentopia card).
+      if (this.state && this.state.phase.k !== 'gameover') {
+        localStorage.setItem('rentopia.meta', JSON.stringify({ date: Date.now(), turn: this.state.turn }));
+      }
     } catch { /* storage full or private mode */ }
   }
 
   clearSave() {
-    try { localStorage.removeItem(this.saveKey); } catch { /* ignore */ }
+    try {
+      localStorage.removeItem(this.saveKey);
+      localStorage.removeItem('rentopia.meta');
+    } catch { /* ignore */ }
   }
 
   static load(key: string): HostSave | null {
