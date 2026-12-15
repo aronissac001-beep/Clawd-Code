@@ -56,7 +56,8 @@ const shortWords = (t) => { const x = String(t).replace(/(\.)\s+It is [^.]*\.$/,
 export function engravePeek(s, i) {
   const e = engravingAt(s, i);
   // the name line says the quality, so the words drop their last sentence ("It is finely made.") to fit two lines
-  if (e) return { sub: $t(e.kind === KIND.WALL ? 'eng2.peek.wall' : 'eng2.peek.floor', { q: QUALITY_NAMES[e.q] || '' }), text: shortWords(e.text), full: e.text };
+  // v0.9.6: noun and quality apart too, so a narrow card keeps "Engraved wall" whole and lets the quality go
+  if (e) return { sub: $t(e.kind === KIND.WALL ? 'eng2.peek.wall' : 'eng2.peek.floor', { q: QUALITY_NAMES[e.q] || '' }), noun: e.kind === KIND.WALL ? $t('eng2.peek.wallN') : $t('eng2.peek.floorN'), q: QUALITY_NAMES[e.q] || '', text: shortWords(e.text), full: e.text };
   if (s.L.terrain[i] === TER.ROCK && wallSmoothed(s, i)) return { sub: $t('eng2.peek.smoothed'), text: null };
   if (s.L.desig[i] & DESIG.ENGRAVE) return { sub: $t('eng2.peek.marked'), text: null };
   if (s.L.desig[i] & DESIG.PROSPECT) return { sub: $t('eng2.peek.prospect'), text: null };

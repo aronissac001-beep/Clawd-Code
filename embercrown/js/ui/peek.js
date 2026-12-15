@@ -72,6 +72,8 @@ const GATE_WORD = [$t('peek.closed'), $t('peek.heldOpen'), $t('peek.locked')];
 
 const MAT = (m) => (m ? (def('material', m) || { name: m }).name : '');
 const ITEM = (k) => (def('item', k) || { name: k }).name;
+import { remaining, needFilter } from '../game/work/construct.js';
+import { frameWhy, billWhy, needName } from './why.js';
 const QUALITY = [$t('peek.awful'), $t('peek.plain'), $t('peek.fine'), $t('peek.superior'), $t('peek.masterwork'), $t('peek.legendary'), $t('peek.legendary')];
 
 /** "Granite wall", "Wooden door", "Mason's bench": the material leads only for walls, doors and floors. */
@@ -84,16 +86,22 @@ export function bldName(b, d) {
 /** Building status line: blueprint needs, frame, deconstruct mark, or the current bill. */
 export function buildingStatus(s, b) {
   if (b.st === 'bp' || b.st === 'frame') {
-    const need = b.need || {}, got = b.got || {};
-    const left = Object.keys(need).sort().map((k) => { const n = (need[k] | 0) - (got[k] | 0); return n > 0 ? `${ITEM(k.split(':')[0])} ${n}` : null; }).filter(Boolean);
+    const need = b.need || {};
+    // v0.9.6: what is left by need key (got is kept by kind: 'ingot:iron' counts the ingots delivered, construct.js gotFor)
+    const open = Object.keys(need).sort().filter((k) => remaining(b, k) > 0);
+    const left = open.map((k) => `${remaining(b, k)} ${needName(needFilter(k, b))}`);
     if (!left.length) return b.st === 'frame' ? $t('peek.beingBuilt') : $t('peek.blueprintReadyToBuild');
-    return $t('peek.blueprintNeeds', { v1: left.join(', '), v2: madeWhere(s, Object.keys(need).filter((k) => (need[k] | 0) > (got[k] | 0)).map((k) => k.split(':')[0])) });
+    const w = frameWhy(s, b);
+    const v = { v1: left.join(', '), v2: w ? $t('why.peekShort') : madeWhere(s, open.map((k) => k.split(':')[0])) };
+    return b.st === 'frame' ? $t('why.frameNeeds', v) : $t('peek.blueprintNeeds', v);
   }
   if (b.dcon) return $t('peek.markedToTakeDown');
   const d = structDef(b.def);
   if (d && d.workbench) {
     const bl = b.bills.find((x) => !x.paused);
-    return bl ? `${(def('recipe', bl.recipe) || { name: bl.recipe }).name}: ${billText(s, bl)}` : $t('peek.noBills');
+    if (!bl) return $t('peek.noBills');
+    const w = b.st === 'done' ? billWhy(s, b, bl) : null;   // v0.9.6: a bill that cannot start says what it waits for
+    return `${(def('recipe', bl.recipe) || { name: bl.recipe }).name}: ${w ? $t('why.shortWaits', { what: needName(w.f) }) : billText(s, bl)}`;
   }
   if (b.owner !== null && b.owner !== undefined) { const c = s.col.find((x) => x.id === b.owner); if (c) return $t('peek.owner', { name: c.name }); }
   // walls, doors and floors already name their material ("Wooden wall")
@@ -293,8 +301,8 @@ function peekBody(ctx, sel) {
   const eng = engrave2On() ? engravePeek(s, i) : null;   // v0.8 ENG: "Engraved wall, Fine" as the name and the engraving's words under it
   if (eng && !eng.text) sub.unshift(eng.sub);
   const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(rock ? 'stone' : tree ? 'axe' : 'region') }),
-    h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: eng && eng.text ? eng.sub : name })),
-      eng && eng.text ? engDesc(eng) : h('div.ec-peek-sub', { text: sub.length ? sub.join(' · ') : $t('peek.tile', { x: sel.x, y: sel.y }) })));
+    h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: eng && eng.text ? (eng.noun || eng.sub) : name })),
+      eng && eng.text ? engDesc(eng.noun && eng.q ? { ...eng, text: $t('eng2.peek.qWords', { q: eng.q, words: eng.text }) } : eng) : h('div.ec-peek-sub', { text: sub.length ? sub.join(' · ') : $t('peek.tile', { x: sel.x, y: sel.y }) })));
   const one = { x0: sel.x, y0: sel.y, x1: sel.x, y1: sel.y };
   if (ctx.deep) one.z = ctx.z();
   const acts = [];

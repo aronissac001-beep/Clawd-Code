@@ -77,7 +77,8 @@ export function chipView(s) {
   const z = threatZ(v), cause = causeName(s, v);
   const deep = z !== null && z !== zS;
   const lvl = z !== null ? levelName(z) : '';
-  return { text: deep ? `${short} ${levelText(z)}` : short, label: label + (lvl ? `, ${lvl}` : '') + (cause ? $t('threatui.cause', { cause }) : ''), stage: v.stage, hours: v.hours, tone, view: v, z, cause };
+  // v0.9.6: on another level an active threat shows just its level ("here +3" ran out of its pill on a phone); the red chip says it is here
+  return { text: deep ? (v.stage === 'active' ? levelText(z) : `${short} ${levelText(z)}`) : short, label: label + (lvl ? `, ${lvl}` : '') + (cause ? $t('threatui.cause', { cause }) : ''), stage: v.stage, hours: v.hours, tone, view: v, z, cause };
 }
 
 const LKEY = (s) => 'ec2.letters.' + (s.id || 'colony');

@@ -106,7 +106,7 @@ export function militaryTab(el, ctx) {
     const names = sq.members.map((id) => { const c = s.col.find((x) => x.id === id); return c ? c.name.split(' ')[0] : '?'; });
     card.append(h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon('sword') }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: sq.name }), squadDrilled(s, sq.id) ? h('span.ec-row-s', { text: t('military.drilled'), style: { color: 'var(--good)', fontWeight: '600' } }) : null),
-        h('div.ec-peek-sub', { text: names.length ? names.join(', ') : t('military.nobodyYet') }))));
+        h('div.ec-peek-sub.ec-squad-names', { text: names.length ? names.join(', ') : t('military.nobodyYet') }))));
     // the standing order
     const ord = o ? `${ORDER_TEXT[o.kind] || o.kind}${o.pts && o.pts.length ? ': ' + o.pts.map(pt).join(' > ') : ''}` : t('military.noStandingOrderOn');
     card.append(h('p.ec-note', { text: ord }),

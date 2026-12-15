@@ -18,6 +18,7 @@ import { zS } from '../game/core/grid.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
 import { levelName } from './levels.js';
 import { announce } from './a11y.js';
+import { holdWaits } from './why.js';
 
 // Z3.5: a threat that enters below the surface (a breach up a seep, a cavern pack, the Lamplost) is the
 // 'breach' alert with its level; the 'raid' alert keeps the surface threats. Flood and ember: the moving
@@ -176,9 +177,13 @@ export const ALERT_RULES = Object.freeze([
     id: 'cold', icon: 'deepcold', tone: 'warn',
     test(s) {
       if (!stage2(s)) return null;
-      const c = alive(s).find((x) => x.need && x.need[NEED.warmth] !== undefined && x.need[NEED.warmth] < 15 * FIX);
-      if (!c) return null;
-      return { text: $t('alerts.isFreezing', { v1: first(c) }), why: $t('alerts.coldHurtsBuildWalls'), target: { colonist: c.id } };
+      const cold = alive(s).filter((x) => x.need && x.need[NEED.warmth] !== undefined && x.need[NEED.warmth] < 15 * FIX);
+      if (!cold.length) return null;
+      // v0.9.6: seekWarmth is urgent below 25 warmth, so a freezing colonist standing idle has no warm tile in reach
+      const stuck = cold.find((x) => !x.drafted && (!x.job || x.job.type === 'idle'));   // idle while freezing: seekWarmth found nothing
+      const c = stuck || cold[0];
+      return { text: cold.length === 1 ? $t('alerts.isFreezing', { v1: first(c) }) : $t('why.freezingMany', { n: cold.length }),
+        why: stuck ? $t('why.coldNoWarm') : $t('alerts.coldHurtsBuildWalls'), target: { colonist: c.id } };
     },
   },
   {
@@ -224,8 +229,10 @@ export const ALERT_RULES = Object.freeze([
     test(s, view) {
       const idle = alive(s).filter((c) => isIdle(c) && view.idleSince.has(c.id) && s.tick - view.idleSince.get(c.id) >= IDLE_TICKS);
       if (!idle.length) return null;
+      // v0.9.6: the reason names what the hold waits on (why.js), and the tap opens the Idle sheet
+      const waits = safe(() => holdWaits(s, 3), []) || [];
       return { text: idle.length === 1 ? $t('alerts.isIdle', { v1: first(idle[0]) }) : $t('alerts.colonistsAreIdle', { length: idle.length }),
-        why: $t('alerts.nothingTheirRolesAllow'), target: { colonist: idle[0].id } };
+        why: waits.length ? $t('why.idleWhy', { list: waits.map((w) => w.short).join(', ') }) : $t('alerts.nothingTheirRolesAllow'), target: { open: 'idle' } };
     },
   },
   {

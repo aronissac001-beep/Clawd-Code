@@ -9,6 +9,7 @@ import { STAGE } from './stage.js';
 import { untilTarget } from '../game/work/bills.js';
 import { addonLines, settable, canSet, cutGemValue } from '../game/work/addons.js';
 import { t } from './strings.js';
+import { billWhy } from './why.js';
 
 const MODES = Object.freeze([['count', t('billsui.count')], ['until', t('billsui.until')], ['forever', t('billsui.forever')]]);
 const ITEM = (k) => (def('item', k) || { name: k }).name;
@@ -76,6 +77,8 @@ export function billsTab(el, ctx, b, ui) {
     const row = h('div.ec-bill', { 'data-bill': String(i) }, top,
       h('div.ec-bill-sub', { text: `${billText(s, bl)} · ${recipeLine(r)}` }),
       h('div.ec-bill-ctl', null, mode, minus, n, plus, pause, moreB));
+    const why = billWhy(s, b, bl);   // v0.9.6: a bill that cannot start says what it waits for and where that comes from
+    if (why) row.insertBefore(h('p.ec-note.ec-why', { role: 'status', 'data-why': 'bill', text: why.text }), row.lastChild);
     if (bl.recipe === SET_GEM) row.append(setGemPickers(s, bl, (ing) => send('edit', { i, ingredients: ing })));   // v0.8 GEM
     if (ui.more.has(i)) {
       const mk = (label, act, fn, dis) => { const x = h('button.ec-tchip', { type: 'button', 'data-act': act, text: label, disabled: !!dis }); onTap(x, fn); return x; };

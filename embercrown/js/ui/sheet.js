@@ -28,6 +28,8 @@ import { keyBld } from '../game/work/jobs.js';
 import { all as allDefs } from '../game/core/content.js';
 import { farmUiOn, openAnimalSheet } from './animalsui.js';   // v0.8 W2-SHIP (glue): the animal sheet with its Role row
 import { wsh2BuildingSection, wsh2RoomSection } from './workshop2ui.js';   // v0.9 WSH (WORKSHOP2 only)
+import { remaining, needFilter } from '../game/work/construct.js';
+import { frameWhy, needName } from './why.js';   // v0.9.6: what a frame waits for
 
 // ---- the sheet engine ------------------------------------------------------------------------------------
 const SEEN_KEY = 'ec2.seen.';
@@ -402,10 +404,13 @@ function buildingInfo(el, ctx, b, d) {
     const need = b.need || {}, got = b.got || {};
     el.append(secHead('crate', tx('mx.materials')));
     for (const k of Object.keys(need).sort()) {
-      const dd = def('item', k.split(':')[0]) || { name: k };
-      const have = Math.min(need[k] | 0, got[k] | 0);
-      el.append(meter(dd.name, ((have * 100) / Math.max(1, need[k] | 0)), { value: `${have}/${need[k] | 0}`, tone: have >= (need[k] | 0) ? 'good' : 'warn' }));
+      // v0.9.6: delivered units by need key (got is kept by kind, construct.js gotFor), named with their material
+      const nm = needName(needFilter(k, b));
+      const have = Math.min(need[k] | 0, (need[k] | 0) - remaining(b, k));
+      el.append(meter(nm.charAt(0).toUpperCase() + nm.slice(1), ((have * 100) / Math.max(1, need[k] | 0)), { value: `${have}/${need[k] | 0}`, tone: have >= (need[k] | 0) ? 'good' : 'warn' }));
     }
+    const w = frameWhy(ctx.s, b);
+    if (w) el.append(h('p.ec-note.ec-why', { role: 'status', 'data-why': 'frame', text: w.text }));
   }
   wsh2BuildingSection(el, ctx, b, d);   // v0.9 WSH: furniture make and wear; a workshop's worker, odds, products, repairs
 }

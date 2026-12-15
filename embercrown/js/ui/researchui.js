@@ -9,6 +9,7 @@
 // Crown tech, so a v0.5.3 hold sees no change while the era is dark.
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
+import { groupDigits } from '../game/threat/causes.js';
 import { def, all } from '../game/core/content.js';
 import { hasTech, costOf, eraOpen } from '../game/colony/research.js';
 import { tierView } from '../game/colony/tiers.js';
@@ -71,7 +72,7 @@ export function researchPane(el, ctx) {
   if (cur) {
     const cost = Math.max(1, costOf(s, cur)), pct = Math.min(100, Math.round((r.pts * 100) / cost));
     el.append(h('div.ec-research-cur', null, h('b', { text: t('holdui.researching', { name: cur.name }) }), h('span.ec-skill-bar', null, h('i', { style: { width: pct + '%' } })), h('span', { text: t('holdui.ofLore', { pts: r.pts, cost }) })));
-  } else el.append(h('div.ec-cover.warn', { role: 'status' }, h('span', { html: icon('book') }), h('span', { text: study ? t('hold.research.none', { lore: s.colony.lore | 0 }) : t('hold.research.noStudy') })));
+  } else el.append(h('div.ec-cover.warn', { role: 'status' }, h('span', { html: icon('book') }), h('span', { text: study ? t('hold.research.none', { lore: groupDigits(s.colony.lore | 0) }) : t('hold.research.noStudy') })));
   if (cur && !study) el.append(h('p.ec-note', { text: t('hold.research.noStudy') }));
 
   const eras = eraView(s);
