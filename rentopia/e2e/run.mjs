@@ -28,6 +28,7 @@ async function launch() {
 }
 
 const results = [];
+const allErrors = [];
 async function test(name, fn) {
   if (only.length && !only.includes(name)) return;
   const t0 = Date.now();
@@ -38,13 +39,15 @@ async function test(name, fn) {
   } catch (e) {
     results.push([name, 'FAIL', Date.now() - t0, e.message]);
     console.log(`FAIL ${name}: ${e.message}`);
+    if (allErrors.length) console.log('  page errors:\n  ' + allErrors.slice(-8).join('\n  '));
   }
 }
 
 function watchErrors(page, label) {
   const errors = [];
-  page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${label} console: ${m.text()}`); });
+  const push = (x) => { errors.push(x); allErrors.push(x); };
+  page.on('pageerror', (e) => push(`${label}: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') push(`${label} ${m.type()}: ${m.text()}`); });
   return errors;
 }
 
