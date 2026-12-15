@@ -113,4 +113,14 @@ rentopia/
 6. [ ] iPhone polish, performance pass, README, e2e.
 
 ## Progress log
-- (milestones are ticked above as they land)
+- M1: Vite + Three.js scaffold; Pages workflow assembles the existing root site plus /rentopia/.
+- M2: engine (rent, sets, building, stations, utilities, mortgages, jail, cards, debt, bankruptcy,
+  auctions, trades, speed die, time limit, turn timer) with 53 Vitest tests, incl. full bot games
+  for 2/4/6 players. Bots got escalating set-completing offers after stalemates showed up in tests.
+- M3: canvas board/table textures, 6 procedural tokens, keyframed dice, hops, dust, coins, Payday
+  glow, deed flight, instanced buildings, jail bars, tip-over, podium + confetti, WebAudio SFX/music.
+- M4: Trystero + BroadcastChannel transports, HostCore (authoritative, saves every action, bots,
+  timeouts, AFK auto-play), ClientCore (watchdog, rejoin, resync), lobby with QR/share.
+- M5: trade editor/counter, auctions, debt flow, end screen; all fast rules toggleable.
+- Verified: e2e lobby (SE + Pro Max), bot game to completion, two-tab multiplayer with soft drop,
+  tab close/rejoin and host reload (Chromium here; WebKit in CI).

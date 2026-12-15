@@ -33,6 +33,11 @@ jobs:
       - name: Build Rentopia
         working-directory: rentopia
         run: npm run build
+        env:
+          # Optional TURN relay (see rentopia/README.md). Empty secrets are ignored.
+          VITE_TURN_URL: ${{ secrets.VITE_TURN_URL }}
+          VITE_TURN_USERNAME: ${{ secrets.VITE_TURN_USERNAME }}
+          VITE_TURN_CREDENTIAL: ${{ secrets.VITE_TURN_CREDENTIAL }}
       - name: Assemble site
         # Everything already served from the repository root (Embercrown,
         # zonefall/, ...) is published unchanged; Rentopia goes in /rentopia/.

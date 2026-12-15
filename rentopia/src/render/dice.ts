@@ -111,7 +111,7 @@ export class Dice {
       const m = this.dice[k];
       m.visible = k < 2 || three;
       this.shadows[k].visible = m.visible;
-      const face = k < 2 ? WHITE_FACES.indexOf(d[k]) : SPEED_FACES.indexOf(s as number | string);
+      const face = k < 2 ? WHITE_FACES.indexOf(d[k]) : Math.max(0, SPEED_FACES.indexOf(s as number | string));
       const end = this.restPos(k, three);
       end.x += Math.sin(d[0] * 3.1 + k) * 0.12;
       end.z += Math.cos(d[1] * 2.3 + k) * 0.12;

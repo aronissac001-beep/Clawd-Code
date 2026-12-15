@@ -97,7 +97,9 @@ export class GameUI implements Stage {
     const s = this.shown;
     if (!s) return;
     const latest = this.s ?? s;
-    if (this.players.children.length !== s.players.length) {
+    const chipKey = `${s.players.length}:${this.me}`;
+    if (this.players.dataset.key !== chipKey) {
+      this.players.dataset.key = chipKey;
       clear(this.players);
       s.players.forEach((p, k) => {
         const chip = h('div', { class: 'pchip', 'data-seat': k, style: { ['--c' as string]: TOKENS[p.token].color } as Partial<CSSStyleDeclaration> },

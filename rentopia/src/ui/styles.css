@@ -372,7 +372,7 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
   padding: 0 14px;
 }
 .field.code { text-align: center; letter-spacing: 0.3em; font-size: 26px; text-transform: uppercase; }
-.tokens { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.tokens { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .tokpick {
   aspect-ratio: 1;
   border-radius: 14px;
@@ -502,6 +502,10 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
 @media (min-aspect-ratio: 1/1) {
   #sheet { left: auto; width: min(440px, 46vw); right: 0; background: none; }
   #feed { left: auto; right: calc(min(440px, 46vw) / 2); transform: translateX(50%); }
+}
+@media (max-width: 360px) {
+  .screen { padding-left: calc(var(--sal) + 12px); padding-right: calc(var(--sar) + 12px); }
+  .card { padding: 12px; }
 }
 @media (max-height: 640px) {
   .rollbtn { width: 82px; height: 82px; font-size: 17px; }
