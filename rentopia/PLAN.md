@@ -124,3 +124,13 @@ rentopia/
 - M5: trade editor/counter, auctions, debt flow, end screen; all fast rules toggleable.
 - Verified: e2e lobby (SE + Pro Max), bot game to completion, two-tab multiplayer with soft drop,
   tab close/rejoin and host reload (Chromium here; WebKit in CI).
+- M6: icons + manifest + A2HS hint, safe areas / dvh / gesture guards, SE layout fixes, debug
+  overlay (?debug), turbo/autoplay test flags, README. A scripted human-vs-bots playthrough
+  (roll, buy, auction, bus, jail, deeds, trade editor) led to: owner label "you" on deeds,
+  stacked auction bid buttons, "Your turn" in the feed, chips rebuilt when the seat is known.
+  Bundle: ~250 KB gzipped JS+CSS (Trystero lazy-loaded), 2 render passes max per idle frame.
+
+## Known limits
+- Real WebRTC signalling (public Nostr relays) can't be reached from the build sandbox, so
+  P2P was verified through the same code paths over BroadcastChannel; test on devices.
+- Cellular players need TURN credentials (see README).

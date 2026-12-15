@@ -259,7 +259,7 @@ export class GameUI implements Stage {
         add(h('div', { class: 'row' },
           ...incs.map((inc) => {
             const amt = ph.high + inc;
-            const b = btn(`+$${inc}`, 'green', { t: 'bid', amount: amt }, money(amt));
+            const b = btn(money(amt), 'green stack', { t: 'bid', amount: amt }, `+${inc}`);
             if (amt > p.cash || leading) b.setAttribute('disabled', '');
             return b;
           }),
@@ -456,7 +456,7 @@ export class GameUI implements Stage {
         h('span', {}, `Price ${money(t.price!)}`),
         t.houseCost ? h('span', {}, `House ${money(t.houseCost)}`) : null,
         h('span', {}, `Mortgage ${money(mortgageValue(tile))}`)),
-      h('div', { class: 'owner' }, owner ? `Owned by ${owner.name}` : 'For sale', ps?.mortgaged ? ' · ' : '', ps?.mortgaged ? h('span', { class: 'stamp' }, 'MORTGAGED') : null),
+      h('div', { class: 'owner' }, owner ? `Owned by ${owner.id === this.me ? 'you' : owner.name}` : 'For sale', ps?.mortgaged ? ' · ' : '', ps?.mortgaged ? h('span', { class: 'stamp' }, 'MORTGAGED') : null),
     );
   }
 

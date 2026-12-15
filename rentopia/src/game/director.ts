@@ -80,7 +80,7 @@ export class Director {
     const me = this.mySeat();
     for (let k = 0; k < events.length; k++) {
       const e = events[k];
-      const line = describe(e, next);
+      const line = e.t === 'turn' && e.p === me ? 'Your turn' : describe(e, next);
       if (line) this.stage.feed(line);
       switch (e.t) {
         case 'turn':
