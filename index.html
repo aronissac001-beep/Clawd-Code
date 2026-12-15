@@ -62,6 +62,8 @@ const GAMES = [
     desc: 'The homeworld is gone. Land on a living alien planet, choose what humanity becomes, and claim it before the others do.', save: 'exodus.', art: 'alien' },
   { key: 'zonefall', path: 'zonefall/', name: 'Zonefall', tag: 'First-person survival · Build · Raid', k: '#f2b14a', k2: '#ffd58a',
     desc: 'Wash up on a bright comic-book island with a rock. In first person: gather, build a real base with power, lights and crops, loot monuments, the offshore oil rig and a nuclear bunker with a launchable missile, fit scopes and silencers to your guns, drive buggies, fly a minicopter, ride the island train, raid the cargo ship, drive boats, zipline the power lines, explore caves, go fishing, gamble at the casino, and team up with friends on one shared island against other survivors.', save: 'zonefall_', art: 'island' },
+  { key: 'rentopia', path: 'rentopia/', name: 'Rentopia', tag: '3D board game · Property trading · Multiplayer', k: '#e8a332', k2: '#ffd66e',
+    desc: 'Buy the city, bankrupt your friends. Roll, buy streets, build houses and hotels, trade and bid at auction in a 20–30 minute game against bots, or host friends from your phone with a room code.', save: 'rentopia.', art: 'board' },
 ];
 const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 function lastPlayed(g) {
@@ -156,6 +158,32 @@ function drawArt(cv, kind, g) {
     // monument dish + a raider torch line
     const mx = w * 0.74, my = h * 0.47; x.fillStyle = '#a9a69e'; x.fillRect(mx - 14, my - 4, 28, 14); x.strokeStyle = '#d8d4c8'; x.lineWidth = 2; x.beginPath(); x.arc(mx, my - 8, 10, Math.PI * 1.1, Math.PI * 1.9); x.stroke();
     for (let i = 0; i < 4; i++) { x.fillStyle = '#ff9a40'; x.beginPath(); x.arc(w * 0.14 + i * 9, h * 0.8 - i * 4, 1.8, 0, 7); x.fill(); }
+  } else if (kind === 'board') {
+    // walnut table under a warm lamp, a tilted game board, dice and a little house
+    const tb = x.createLinearGradient(0, 0, 0, h); tb.addColorStop(0, '#3a2416'); tb.addColorStop(1, '#20140d'); x.fillStyle = tb; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#ffffff08' : '#00000014'; x.fillRect(i * w / 9, 0, w / 9, h); }
+    const lamp = x.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.45, w * 0.55); lamp.addColorStop(0, '#ffcf8a30'); lamp.addColorStop(1, '#0000'); x.fillStyle = lamp; x.fillRect(0, 0, w, h);
+    const cx = w * 0.5, cy = h * 0.56, bw = Math.min(w * 0.3, 150), bh = bw * 0.48;
+    const P = (u, v) => [cx + u * bw - v * bw * 0.28, cy + v * bh - u * bh * 0.18]; // u,v in -1..1, a skewed square
+    const quad = (a, b, c, d, fill) => { x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.lineTo(...c); x.lineTo(...d); x.closePath(); x.fillStyle = fill; x.fill(); };
+    quad(P(-1.06, -1.06), P(1.06, -1.06), P(1.06, 1.12), P(-1.06, 1.12), '#0008');
+    quad(P(-1.04, -1.04), P(1.04, -1.04), P(1.04, 1.04), P(-1.04, 1.04), '#7a4a2c');
+    quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), '#f6ecd6');
+    quad(P(-0.7, -0.7), P(0.7, -0.7), P(0.7, 0.7), P(-0.7, 0.7), '#1d5b58');
+    const cols = ['#8a5a3b', '#8fd0ee', '#e0569b', '#f29530', '#e23d3d', '#f6d13b', '#2fa866', '#2b4fb8'];
+    for (let i = 0; i < 9; i++) { const u0 = -0.7 + i * (1.4 / 9), u1 = u0 + 1.4 / 9 - 0.02;
+      quad(P(u0, 0.7), P(u1, 0.7), P(u1, 0.76), P(u0, 0.76), cols[i % 8]);
+      quad(P(u0, -0.76), P(u1, -0.76), P(u1, -0.7), P(u0, -0.7), cols[(i + 4) % 8]);
+      quad(P(-0.76, u0), P(-0.7, u0), P(-0.7, u1), P(-0.76, u1), cols[(i + 2) % 8]);
+      quad(P(0.7, u0), P(0.76, u0), P(0.76, u1), P(0.7, u1), cols[(i + 6) % 8]); }
+    x.save(); const [tx, ty] = P(0, 0); x.translate(tx, ty); x.rotate(-0.28); x.font = `900 ${Math.round(bw * 0.17)}px -apple-system, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#e8c26a'; x.fillText('RENTOPIA', 0, 0); x.restore();
+    const die = (dx, dy, n, rot) => { x.save(); x.translate(dx, dy); x.rotate(rot); x.fillStyle = '#0006'; x.fillRect(-9, -7, 20, 20); x.fillStyle = '#fbf6ec'; x.beginPath(); x.roundRect(-10, -10, 20, 20, 4); x.fill(); x.fillStyle = '#2b211b';
+      const pip = { 1: [[0, 0]], 3: [[-5, -5], [0, 0], [5, 5]], 5: [[-5, -5], [5, -5], [0, 0], [-5, 5], [5, 5]], 6: [[-5, -6], [5, -6], [-5, 0], [5, 0], [-5, 6], [5, 6]] }[n];
+      for (const [a, b] of pip) { x.beginPath(); x.arc(a, b, 1.9, 0, 7); x.fill(); } x.restore(); };
+    die(w * 0.8, h * 0.72, 5, 0.3); die(w * 0.87, h * 0.62, 3, -0.4);
+    const hx = w * 0.17, hy = h * 0.74; x.fillStyle = '#0006'; x.fillRect(hx - 8, hy + 2, 24, 5); x.fillStyle = '#3fae5a'; x.fillRect(hx - 9, hy - 10, 18, 12); x.fillStyle = '#2d8a45'; x.beginPath(); x.moveTo(hx - 11, hy - 10); x.lineTo(hx, hy - 20); x.lineTo(hx + 11, hy - 10); x.fill();
+    const [kx, ky] = P(0.62, 0.86); x.fillStyle = '#0006'; x.beginPath(); x.ellipse(kx + 2, ky + 3, 8, 3, 0, 0, 7); x.fill(); x.fillStyle = '#f5c63c'; x.beginPath(); x.ellipse(kx, ky - 5, 8, 6, 0, 0, 7); x.fill(); x.beginPath(); x.arc(kx + 5, ky - 12, 4.5, 0, 7); x.fill(); x.fillStyle = '#f08a24'; x.beginPath(); x.moveTo(kx + 9, ky - 13); x.lineTo(kx + 14, ky - 11); x.lineTo(kx + 9, ky - 10); x.fill();
+    for (let i = 0; i < 5; i++) { x.fillStyle = '#f2c44f'; x.beginPath(); x.ellipse(w * 0.08 + i * 3, h * 0.3 - i * 3, 7, 2.6, 0, 0, 7); x.fill(); x.strokeStyle = '#8a6215'; x.lineWidth = 0.8; x.stroke(); }
   } else if (kind === 'alien') {
     const sky = x.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#16102e'); sky.addColorStop(1, '#0b1c22'); x.fillStyle = sky; x.fillRect(0, 0, w, h);
     hexField(['#2f8f7e', '#3aa38f', '#5a4a9a', '#6b5ab0', '#2c6c78', '#8a3f8f'], ['#14455a', '#123b52'], '#9ffcf0');
