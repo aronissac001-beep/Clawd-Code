@@ -81,7 +81,7 @@ Then either:
 1. **Edit** [`src/config/ice.ts`](src/config/ice.ts) and fill in the marked TURN slot, or
 2. **Use repository secrets** (no code change): add `VITE_TURN_URL` (comma-separated
    `turn:`/`turns:` URLs), `VITE_TURN_USERNAME` and `VITE_TURN_CREDENTIAL` as Actions
-   secrets. The Pages workflow passes them to the build.
+   secrets. The **Publish Rentopia** workflow passes them to the build.
 
 Anything compiled into a static site is visible to anyone who loads it, so use credentials
 that are limited to TURN (and ideally short-lived or rate-limited).
@@ -89,7 +89,7 @@ that are limited to TURN (and ideally short-lived or rate-limited).
 ## Run locally
 
 ```bash
-cd rentopia
+cd rentopia-src
 npm install
 npm run dev          # http://localhost:5173  (also on your LAN with --host)
 npm test             # rules-engine unit tests (Vitest)
@@ -136,10 +136,16 @@ unlocking it: it should reconnect and catch up.
 
 ## Deploying
 
-`.github/workflows/pages.yml` runs the unit tests, builds Rentopia with Vite (`base` is
-`/<repo-name>/rentopia/`) and publishes it together with everything else this repository
-already serves from its root. One-time setup: **Settings → Pages → Build and deployment →
-Source: GitHub Actions**.
+GitHub Pages serves this repository straight from the `main` branch (Settings → Pages →
+Deploy from a branch → `main` / root), alongside the other games at the root. The game's
+source lives in `rentopia-src/`; the built game is committed to `rentopia/` and served at
+`/<repo-name>/rentopia/`.
+
+* **Automatic:** the **Publish Rentopia** workflow runs on every push to `main` that touches
+  `rentopia-src/`. It runs the unit tests, builds, and commits the result to `rentopia/`.
+* **By hand:** `cd rentopia-src && npm run publish`, then commit `rentopia/`.
+
+Don't edit files in `rentopia/` directly: they're overwritten on the next publish.
 
 ## Performance notes
 

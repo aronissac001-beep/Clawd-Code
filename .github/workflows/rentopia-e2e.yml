@@ -2,7 +2,7 @@ name: Rentopia E2E smoke tests
 
 on:
   push:
-    paths: ['rentopia/**', '.github/workflows/rentopia-e2e.yml']
+    paths: ['rentopia-src/**', '.github/workflows/rentopia-e2e.yml']
   workflow_dispatch:
 
 jobs:
@@ -14,14 +14,14 @@ jobs:
       BASE_PATH: /
     defaults:
       run:
-        working-directory: rentopia
+        working-directory: rentopia-src
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: rentopia/package-lock.json
+          cache-dependency-path: rentopia-src/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -36,4 +36,4 @@ jobs:
         if: always()
         with:
           name: rentopia-screenshots
-          path: rentopia/e2e/out/
+          path: rentopia-src/e2e/out/
