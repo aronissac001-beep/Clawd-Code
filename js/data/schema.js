@@ -164,6 +164,8 @@ export const DATA_FILES = Object.freeze([
   { path: 'economy.js', owner: 'ECO', reuse: true },   // ECON2 balance (price indexes, drift, auto-sell); read by colony/economy.js, not a registry kind
   // ---- v0.9 GOL (hold-wide goals) ----
   { path: 'goals.js', owner: 'GOL' },   // the goal thought and Chronicle line; GOALS2 balance, GOALS and CRAFT_SKILLS read by colony/goals.js
+  // ---- v0.9 FLU (liquid physics polish) ----
+  { path: 'fluids2.js', owner: 'FLU', reuse: true },   // FLUIDS2 balance (levelling, pressure, magma, evaporation, rain, Drain orders); read by world/fluids.js and world/fluids2.js, not a registry kind
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',

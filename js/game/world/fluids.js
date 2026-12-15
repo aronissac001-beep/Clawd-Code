@@ -57,6 +57,28 @@ import { weatherV2, surgeOn, surgeEnd, skyOpen } from './weather.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { powerShare } from './power.js';
 import { installMist } from './mist.js';
+import * as FLAGS from '../core/flags.js';
+import { FLU2 } from '../../data/fluids2.js';
+
+// ---- v0.9 FLU (liquid physics polish) -------------------------------------------------------------------------------
+// FLUIDS2 (core/flags.js): the stepCell2 rules below replace stepCell while the flag is on (tests and ?fluids2=1 turn it on
+// with setFluids2). Off, not one line of the legacy step runs differently, so every hold steps and hashes as before.
+//   levelling   a water voxel that cannot spread locally moves one depth step to the nearest voxel of its pool (planar BFS
+//               through wet voxels, FLU2.levelReach nodes) that is lower by >= 2: a pool settles to within 1 everywhere and
+//               no move ever goes back (each move lowers the sum of squared depths), so there is no flicker at equal levels;
+//   lips        even a film (depth 1) runs over the edge into a hole, a down stair or a ramp top whose voxel below is open;
+//               a ramp top (TER.RAMP_TOP) is a hole for water, so water runs down ramps into the level below;
+//   pressure    a full source (7, the source bit; a river breach) or water falling onto a full voxel pushes one depth step
+//               through the full voxels it touches (BFS down, sideways, up through holes, FLU2.pressReach nodes) to the
+//               first voxel that is not full and no higher than (source level - 1): U-shapes fill, bounded and cheap;
+//               a breach's source level is the river above it (zS), so breach water rises to zS - 1;
+//   magma       ember spreads one depth step at a time (and still steps every FLOW.ember ticks); water meeting ember makes
+//               obsidian (the ember voxel turns to rock) and boils one depth step of the water: a steam puff (steamEvents);
+//   evaporation, rain and Drain orders are hourly sweeps in world/fluids2.js.
+let F2_DEBUG = null;
+/** Tools and tests: force FLUIDS2 on (true), off (false) or back to the flag (null). */
+export function setFluids2(on) { F2_DEBUG = on === null || on === undefined ? null : !!on; }
+export const fluids2On = () => (F2_DEBUG === null ? FLAGS.FLUIDS2 === true : F2_DEBUG);
 
 export const FLOW = Object.freeze({ water: 4, ember: 16, perStep: 2048, maxActive: 4096, idle: 8, maxQueue: 65536, alertDepth: 4 });
 

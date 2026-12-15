@@ -369,3 +369,14 @@ export const GOALS2 = true;
 // no record is made, so every hold plays and hashes as before. Tests and the debug URL ?econ2=1 turn it on with
 // colony/economy.js setEcon2.
 export const ECON2 = true;
+
+// ---- v0.9 FLU (liquid physics polish) ----
+// FLUIDS2: water levels settle flat with no flicker at equal depths, run over lips into holes, down stairs and ramps, and
+// rise in U-shapes under pressure from a source or a fall (never above the source level - 1); magma spreads slowly and
+// turns to obsidian where water meets it (a steam puff); shallow outdoor puddles dry in Highsun and rain tops them up; a
+// Drain order marks a flooded area for the bucket line; pumps report their flow an hour and whether they are powered; the
+// flood list names where the water is coming from; water draws its depth in seven bands with flow marks, magma glows
+// (world/fluids.js, world/fluids2.js, world/pumps.js, js/data/fluids2.js, render/fluids.js). Off until the ship step: the
+// legacy step runs, no record is made and the flu2 command refuses, so every hold plays and hashes as before. Tests and
+// the debug URL ?fluids2=1 turn it on with world/fluids.js setFluids2.
+export const FLUIDS2 = false;
