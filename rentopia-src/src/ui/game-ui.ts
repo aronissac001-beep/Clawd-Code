@@ -723,6 +723,8 @@ export class GameUI implements Stage {
     sound.addEventListener('click', () => { setMuted(!isMuted()); sound.textContent = isMuted() ? '🔇 Sound off' : '🔊 Sound on'; });
     const music = h('button', { class: 'btn ghost wide' }, isMusicOn() ? '🎵 Music on' : '🎵 Music off');
     music.addEventListener('click', () => { setMusic(!isMusicOn()); music.textContent = isMusicOn() ? '🎵 Music on' : '🎵 Music off'; });
+    const city = h('button', { class: 'btn ghost wide' }, this.world.ambient ? '✨ Animated city on' : '✨ Animated city off');
+    city.addEventListener('click', () => { this.world.setAmbient(!this.world.ambient); city.textContent = this.world.ambient ? '✨ Animated city on' : '✨ Animated city off'; });
     const code = this.session.lobby?.code;
     this.openModal('menu', [
       h('h2', {}, 'Menu'),
@@ -731,7 +733,7 @@ export class GameUI implements Stage {
         s.settings.speedDie ? 'Speed die' : null, s.settings.timeLimitMin ? `${s.settings.timeLimitMin} min limit` : null,
         s.settings.turnTimerSec ? `${s.settings.turnTimerSec}s turns` : null, s.settings.quickAuction ? '10s auctions' : null,
       ].filter(Boolean).join(' · ')) : null,
-      h('div', { class: 'card' }, sound, music,
+      h('div', { class: 'card' }, sound, music, city,
         h('button', { class: 'btn ghost wide', onclick: () => this.openLog() }, '📜 Game log'),
         h('button', { class: 'btn ghost wide', onclick: () => this.openRules() }, '📖 How to play')),
       h('div', { style: { height: '8px' } }),

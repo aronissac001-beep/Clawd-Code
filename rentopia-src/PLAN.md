@@ -129,6 +129,16 @@ rentopia-src/       (source; the build is published to gh-pages/rentopia/)
   matches) and tapping fast-forwards anyone else's turn; bolder owner plates; game log in the
   menu; crown on the richest player.
 
+- Graphics overhaul: a living city inside the board (render/city.ts). Each property has a plot
+  whose building grows a floor per house and becomes a tower with a gold spire as a hotel;
+  roofs and flags take the owner's colour; unowned plots show For Sale signs. Stations,
+  Works, Town Hall, Fortune (spinning carousels), City Levy (bank) and Yacht Fee (bobbing
+  yacht in a marina) have landmarks. Ring road with cars, park with swaying trees, shimmering
+  lake, waving flags and drifting cloud shadows; buildings pop up on purchase and floors drop
+  in on build; landing tiles glow; camera flies in at the start. ~20 extra draw calls (all
+  instanced/merged). Ambient life runs at 30 fps, can be turned off in the menu, and pauses
+  itself if the device can't keep up. Animations now keep real-time pace on slow frames.
+
 ## Known limits
 - Real WebRTC signalling (public Nostr relays) can't be reached from the build sandbox, so
   P2P was verified through the same code paths over BroadcastChannel; test on devices.

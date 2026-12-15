@@ -282,6 +282,7 @@ class App {
   }
 
   teardown() {
+    this.world.leaveGame();
     this.ui?.dispose();
     this.ui = null;
     this.director = null;

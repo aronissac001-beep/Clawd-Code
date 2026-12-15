@@ -106,7 +106,7 @@ export class Director {
           break;
         case 'deal':
           view.players[e.p] && e.tiles.forEach((t) => { view.props[t].owner = e.p; });
-          w.markers.sync(view);
+          w.syncProps(view);
           await wait(250);
           break;
         case 'dice':
@@ -127,6 +127,7 @@ export class Director {
             else sfx.hop(_tile);
           });
           view.players[e.p].pos = e.to;
+          w.landGlow.flash(e.to);
           break;
         }
         case 'warp':
@@ -178,23 +179,24 @@ export class Director {
           view.props[e.tile].owner = e.p;
           sfx.buy();
           w.markers.sync(view);
+          w.buildings.sync(view, { tile: e.tile, kind: 'buy' });
           await w.deed.play(e.tile, this.stage.chipNdc(e.p));
           break;
         case 'build': case 'sell-house':
           view.props[e.tile].houses = e.houses;
           if (e.t === 'build') sfx.build();
           else sfx.pay();
-          await (w.buildings.sync(view, e.t === 'build' ? { tile: e.tile, houses: e.houses } : undefined) ?? wait(150));
+          await (w.buildings.sync(view, e.t === 'build' ? { tile: e.tile, kind: 'build' } : undefined) ?? wait(150));
           break;
         case 'mortgage':
           view.props[e.tile].mortgaged = e.on;
-          w.markers.sync(view);
+          w.syncProps(view);
           sfx.coin();
           break;
         case 'transfer':
           view.props[e.tile].owner = e.to;
           if (e.to == null) { view.props[e.tile].houses = 0; view.props[e.tile].mortgaged = false; }
-          w.markers.sync(view);
+          w.syncProps(view);
           await wait(120);
           break;
         case 'card':
@@ -212,6 +214,7 @@ export class Director {
           if (e.winner != null) {
             view.props[e.tile].owner = e.winner;
             w.markers.sync(view);
+            w.buildings.sync(view, { tile: e.tile, kind: 'buy' });
             sfx.buy();
             await w.deed.play(e.tile, this.stage.chipNdc(e.winner));
           }

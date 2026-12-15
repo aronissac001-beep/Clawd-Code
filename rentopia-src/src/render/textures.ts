@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { GROUP_COLORS, GROUP_LABEL, TILES } from '../engine/board';
 import type { TileDef } from '../engine/types';
-import { C, H, JAIL_CELL, S, W, tileRect } from './layout';
+import { LAKE, LOT_V, ROAD_R, ROAD_W } from './city';
+import { C, H, JAIL_CELL, S, W, tileLocal, tileRect } from './layout';
 
 export const PALETTE = {
   board: '#f6ecd6',
@@ -399,72 +400,141 @@ function drawCorner(ctx: CanvasRenderingContext2D, t: TileDef, k: number) {
 }
 
 function drawCentre(ctx: CanvasRenderingContext2D, k: number, size: number) {
-  const x0 = C * k;
-  const w = size - 2 * C * k;
-  // Felt panel.
-  const g = ctx.createRadialGradient(size / 2, size / 2, w * 0.1, size / 2, size / 2, w * 0.72);
-  g.addColorStop(0, '#24706b');
-  g.addColorStop(1, PALETTE.feltDark);
-  ctx.fillStyle = g;
-  ctx.fillRect(x0, x0, w, w);
-  // Fine diamond pattern.
+  // World (x, z) -> canvas px.
+  const X = (x: number) => (x + H) * k;
+  const inner = H - C; // 4.5
+  const rr = (x: number, y: number, w: number, h: number, r: number) => roundRect(ctx, X(x), X(y), w * k, h * k, r * k);
+
+  // City band: warm paving stones.
+  ctx.fillStyle = '#d8cfbd';
+  ctx.fillRect(X(-inner), X(-inner), 2 * inner * k, 2 * inner * k);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(x0, x0, w, w);
+  ctx.rect(X(-inner), X(-inner), 2 * inner * k, 2 * inner * k);
   ctx.clip();
-  ctx.strokeStyle = 'rgba(255,255,255,0.045)';
-  ctx.lineWidth = k * 0.02;
-  for (let d = -w; d < w * 2; d += k * 0.45) {
-    ctx.beginPath(); ctx.moveTo(x0 + d, x0); ctx.lineTo(x0 + d + w, x0 + w); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x0 + d, x0 + w); ctx.lineTo(x0 + d + w, x0); ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,100,80,0.12)';
+  ctx.lineWidth = Math.max(1, k * 0.012);
+  for (let d = -inner; d < inner; d += 0.25) {
+    ctx.beginPath(); ctx.moveTo(X(d), X(-inner)); ctx.lineTo(X(d), X(inner)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(-inner), X(d)); ctx.lineTo(X(inner), X(d)); ctx.stroke();
   }
   ctx.restore();
-  // Gold inlay border.
-  ctx.strokeStyle = PALETTE.gold;
-  ctx.lineWidth = k * 0.05;
-  ctx.strokeRect(x0 + k * 0.18, x0 + k * 0.18, w - k * 0.36, w - k * 0.36);
-  ctx.lineWidth = k * 0.015;
-  ctx.strokeRect(x0 + k * 0.28, x0 + k * 0.28, w - k * 0.56, w - k * 0.56);
 
-  // Title, diagonal.
+  // Plots: a lawn pad with a kerb in the colour of the set, next to every tile.
+  for (const t of TILES) {
+    const r = tileRect(t.i);
+    if (r.corner) continue;
+    const c = tileLocal(t.i, 0, LOT_V);
+    ctx.save();
+    ctx.translate(X(c.x), X(c.z));
+    ctx.rotate(r.side * (Math.PI / 2));
+    const s = 0.86 * k;
+    let fill = '#8cc775';
+    if (t.kind === 'station') fill = '#bdb5a5';
+    else if (t.kind === 'tax' && t.i === 38) fill = '#3f88b8';
+    else if (t.kind === 'tax') fill = '#cfc6b3';
+    else if (t.kind === 'townhall') fill = '#b9d6a8';
+    else if (t.kind === 'fortune') fill = '#e8d7a4';
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    roundRect(ctx, -s / 2 + k * 0.02, -s / 2 + k * 0.03, s, s, k * 0.08);
+    ctx.fill();
+    ctx.fillStyle = fill;
+    roundRect(ctx, -s / 2, -s / 2, s, s, k * 0.08);
+    ctx.fill();
+    if (t.group) {
+      ctx.fillStyle = GROUP_COLORS[t.group];
+      roundRect(ctx, -s / 2, s / 2 - k * 0.09, s, k * 0.09, k * 0.03);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Ring road with a dashed centre line.
+  const ro = ROAD_R + ROAD_W / 2;
+  const ri = ROAD_R - ROAD_W / 2;
+  ctx.fillStyle = '#9a9488';
+  rr(-ro - 0.06, -ro - 0.06, (ro + 0.06) * 2, (ro + 0.06) * 2, 0.9);
+  ctx.fill();
+  ctx.fillStyle = '#4b4b52';
+  rr(-ro, -ro, ro * 2, ro * 2, 0.85);
+  ctx.fill();
+  ctx.strokeStyle = '#f2d27a';
+  ctx.lineWidth = k * 0.03;
+  ctx.setLineDash([k * 0.16, k * 0.14]);
+  rr(-ROAD_R, -ROAD_R, ROAD_R * 2, ROAD_R * 2, 0.6);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Park.
+  const pg = ctx.createRadialGradient(X(0), X(0), k * 0.5, X(0), X(0), k * ri * 1.4);
+  pg.addColorStop(0, '#8fd07a');
+  pg.addColorStop(1, '#5da353');
+  ctx.fillStyle = '#9a9488';
+  rr(-ri, -ri, ri * 2, ri * 2, 0.3);
+  ctx.fill();
+  ctx.fillStyle = pg;
+  rr(-ri + 0.06, -ri + 0.06, (ri - 0.06) * 2, (ri - 0.06) * 2, 0.26);
+  ctx.fill();
+  // Mowing stripes.
   ctx.save();
-  ctx.translate(size / 2, size / 2);
+  rr(-ri + 0.06, -ri + 0.06, (ri - 0.06) * 2, (ri - 0.06) * 2, 0.26);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  for (let d = -ri; d < ri; d += 0.5) ctx.fillRect(X(d), X(-ri), 0.25 * k, 2 * ri * k);
+  ctx.restore();
+
+  // Paths: a cross from the plaza to the road.
+  ctx.fillStyle = '#e6d6ae';
+  ctx.fillRect(X(-0.16), X(-ri + 0.06), 0.32 * k, (ri - 0.06) * 2 * k);
+  ctx.fillRect(X(-ri + 0.06), X(-0.16), (ri - 0.06) * 2 * k, 0.32 * k);
+
+  // Lake with a sandy shore.
+  ctx.fillStyle = '#e6d6ae';
+  ctx.beginPath();
+  ctx.ellipse(X(LAKE.x), X(LAKE.z), (LAKE.rx + 0.1) * k, (LAKE.rz + 0.1) * k, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const lg = ctx.createRadialGradient(X(LAKE.x - 0.2), X(LAKE.z - 0.15), k * 0.1, X(LAKE.x), X(LAKE.z), k * LAKE.rx);
+  lg.addColorStop(0, '#6cb8e0');
+  lg.addColorStop(1, '#2f74a6');
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.ellipse(X(LAKE.x), X(LAKE.z), LAKE.rx * k, LAKE.rz * k, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Central plaza where the dice land.
+  ctx.fillStyle = '#efe3c6';
+  ctx.beginPath();
+  ctx.arc(X(0), X(0.15), 1.65 * k, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = k * 0.04;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(160,120,60,0.25)';
+  ctx.lineWidth = k * 0.012;
+  for (let r = 0.4; r < 1.6; r += 0.3) {
+    ctx.beginPath();
+    ctx.arc(X(0), X(0.15), r * k, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Title on the plaza, diagonal.
+  ctx.save();
+  ctx.translate(X(0), X(0.15));
   ctx.rotate(-Math.PI / 4);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `900 ${k * 1.25}px ${FONT}`;
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.fillText('RENTOPIA', k * 0.05, k * 0.08);
-  const tg = ctx.createLinearGradient(0, -k * 0.6, 0, k * 0.6);
-  tg.addColorStop(0, PALETTE.goldLight);
-  tg.addColorStop(1, PALETTE.gold);
+  ctx.font = `900 ${k * 0.52}px ${FONT}`;
+  ctx.fillStyle = 'rgba(90,60,20,0.25)';
+  ctx.fillText('RENTOPIA', k * 0.03, k * 0.04 - k * 0.55);
+  const tg = ctx.createLinearGradient(0, -k * 0.8, 0, -k * 0.3);
+  tg.addColorStop(0, '#e9b94f');
+  tg.addColorStop(1, '#b5782a');
   ctx.fillStyle = tg;
-  ctx.fillText('RENTOPIA', 0, 0);
-  ctx.font = `700 ${k * 0.26}px ${FONT}`;
-  ctx.fillStyle = 'rgba(243,212,136,0.75)';
-  ctx.fillText('·  THE CITY OF PORT LUMEN  ·', 0, k * 0.95);
+  ctx.fillText('RENTOPIA', 0, -k * 0.55);
+  ctx.font = `800 ${k * 0.13}px ${FONT}`;
+  ctx.fillStyle = 'rgba(110,80,40,0.7)';
+  ctx.fillText('THE CITY OF PORT LUMEN', 0, -k * 0.18);
   ctx.restore();
-
-  // Card deck slots.
-  const slot = (cx: number, cy: number, rot: number, label: string, color: string) => {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(rot);
-    ctx.setLineDash([k * 0.08, k * 0.06]);
-    ctx.strokeStyle = 'rgba(243,212,136,0.55)';
-    ctx.lineWidth = k * 0.025;
-    roundRect(ctx, -k * 0.95, -k * 0.6, k * 1.9, k * 1.2, k * 0.12);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = color;
-    ctx.font = `800 ${k * 0.2}px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, 0, 0);
-    ctx.restore();
-  };
-  slot(size / 2 - k * 2.2, size / 2 - k * 2.2, -Math.PI / 4, 'FORTUNE', 'rgba(243,212,136,0.7)');
-  slot(size / 2 + k * 2.2, size / 2 + k * 2.2, -Math.PI / 4, 'TOWN HALL', 'rgba(170,205,240,0.75)');
 }
 
 // ---------------------------------------------------------------- table

@@ -8,7 +8,8 @@ import { CameraRig } from './camera';
 import { Dice } from './dice';
 import { Coins, Confetti, DeedFlight, Dust, Glow } from './fx';
 import { BOARD_TOP, C, H, S, W, tileLocal, tokenSpot } from './layout';
-import { Buildings, JailBars, OwnerMarkers } from './pieces';
+import { City } from './city';
+import { JailBars, OwnerMarkers } from './pieces';
 import { canvasTexture, drawBlob, drawBoard, drawTable } from './textures';
 import { Token, buildTokenModel } from './tokens';
 import { ease, stepTweens, tween, tweensActive } from './tween';
@@ -47,7 +48,14 @@ export class World {
   rig: CameraRig;
   dice!: Dice;
   tokens: Token[] = [];
-  buildings!: Buildings;
+  buildings!: City;
+  landGlow!: Glow;
+  /** Ambient city life (cars, trees, water...). Off = fully static between animations. */
+  ambient = localStorage.getItem('rentopia:ambient') !== '0';
+  private inGame = false;
+  private tick30 = false;
+  private slowAvg = 33;
+  private slowFrames = 0;
   markers!: OwnerMarkers;
   bars!: JailBars;
   dust!: Dust;
@@ -174,7 +182,8 @@ export class World {
 
     this.dice = new Dice(this.shadowTex);
     this.scene.add(this.dice.group);
-    this.buildings = new Buildings(this.scene);
+    this.buildings = new City(this.scene, this.shadowTex);
+    this.landGlow = new Glow(this.scene, '255,245,210', 1.7);
     this.markers = new OwnerMarkers(this.scene);
     this.bars = new JailBars(this.scene);
     this.dust = new Dust(this.scene);
@@ -206,6 +215,8 @@ export class World {
   // ---------------------------------------------------------------- tokens
 
   setPlayers(s: GameState) {
+    if (!this.tokens.length || !this.inGame) this.rig.intro();
+    this.inGame = true;
     for (const t of this.tokens) this.scene.remove(t.root);
     this.tokens = s.players.map((p) => {
       const t = new Token(p.token, this.shadowTex);
@@ -366,6 +377,22 @@ export class World {
     this.wake();
   }
 
+  setAmbient(on: boolean) {
+    this.ambient = on;
+    localStorage.setItem('rentopia:ambient', on ? '1' : '0');
+    this.wake();
+  }
+
+  leaveGame() {
+    this.inGame = false;
+  }
+
+  /** Re-sync properties (owner plates + city buildings) to a state. */
+  syncProps(s: GameState) {
+    this.markers.sync(s);
+    this.buildings.sync(s);
+  }
+
   clearPodium() {
     if (this.podium) this.scene.remove(this.podium);
     this.podium = null;
@@ -397,11 +424,29 @@ export class World {
   private frame = (now: number) => {
     this.raf = 0;
     if (this.hidden) return;
-    const dtMs = Math.min(100, now - this.last);
+    const dtMs = Math.min(250, now - this.last);
+    const busy0 = tweensActive() || this.confetti.running;
+    const live = this.ambient && this.inGame;
+    // Ambient-only frames run at 30 fps to save battery.
+    this.tick30 = !this.tick30;
+    if (live && !busy0 && this.idleFrames <= 0 && this.tick30) {
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     this.last = now;
+    // Too slow for ambient life (old phone, software rendering)? Switch it off for this
+    // session so the game itself stays smooth.
+    if (live && dtMs > 0) {
+      this.slowAvg = this.slowAvg * 0.95 + dtMs * 0.05;
+      if (++this.slowFrames > 90 && this.slowAvg > 75) {
+        this.ambient = false;
+        console.info('Rentopia: animated city paused (low frame rate)');
+      }
+    }
     stepTweens(dtMs);
     const camMoving = this.rig.update(dtMs / 1000);
     this.confetti.step(dtMs / 1000, now);
+    if (live) this.buildings.update(dtMs / 1000);
     this.renderer.render(this.scene, this.camera);
     this.frames++;
     if (now - this.fpsT > 1000) {
@@ -416,7 +461,7 @@ export class World {
     const busy = tweensActive() || camMoving || this.confetti.running;
     if (busy) this.idleFrames = 2;
     else this.idleFrames--;
-    if (this.idleFrames > 0) this.raf = requestAnimationFrame(this.frame);
+    if (this.idleFrames > 0 || live) this.raf = requestAnimationFrame(this.frame);
     else this.stats.fps = 0;
   };
 }

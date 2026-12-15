@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { S } from './layout';
 
-const OVERVIEW_PHI = 0.5;
+const OVERVIEW_PHI = 0.6;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export class CameraRig {
@@ -44,8 +44,9 @@ export class CameraRig {
     const vfov = THREE.MathUtils.degToRad(this.camera.fov);
     const usable = 1 - this.bottomInset - this.topInset;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
-    const half = (S * 0.5 + 0.7);
-    const byWidth = half / Math.tan(hfov / 2) + half * Math.sin(OVERVIEW_PHI) * 0.5;
+    const half = S * 0.5 + 0.35;
+    // The near edge is closer to the camera (looks wider), hence the small depth term.
+    const byWidth = half / Math.tan(hfov / 2) + half * Math.sin(OVERVIEW_PHI) * 0.15;
     const projectedDepth = S * Math.cos(OVERVIEW_PHI) + 1.2;
     const byHeight = (projectedDepth / 2) / Math.tan((vfov * usable) / 2) + half * 0.5;
     return Math.max(byWidth, byHeight);
@@ -82,6 +83,15 @@ export class CameraRig {
     this.want.target.copy(p);
     this.want.radius = radius;
     this.want.phi = phi;
+  }
+
+  /** Start far out and swing in to the overview. */
+  intro() {
+    this.overview(true);
+    this.radius = this.want.radius * 1.9;
+    this.theta = -1.1;
+    this.phi = 1.05;
+    this.apply();
   }
 
   snap() {

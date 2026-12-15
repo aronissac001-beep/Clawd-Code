@@ -99,11 +99,11 @@ export class Coins {
 
 export class Glow {
   private mesh: THREE.Mesh;
-  constructor(parent: THREE.Object3D) {
+  constructor(parent: THREE.Object3D, rgb = '255,200,90', size = 2.6) {
     this.mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.6, 2.6),
+      new THREE.PlaneGeometry(size, size),
       new THREE.MeshBasicMaterial({
-        map: canvasTexture(drawBlob(128, '255,200,90')), transparent: true, opacity: 0,
+        map: canvasTexture(drawBlob(128, rgb)), transparent: true, opacity: 0,
         blending: THREE.AdditiveBlending, depthWrite: false,
       }),
     );
