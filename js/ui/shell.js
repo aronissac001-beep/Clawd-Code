@@ -79,6 +79,7 @@ import { mountGuide } from './guide.js';
 import { chipView, threatWatch, omenLetter, jumpToEdge, foeAt, draftAll, draftedIds, orderDrafted, firstOmen, imminentAdvice, endText } from './threatui.js';
 import { goalChip } from './goalsui.js';   // v0.9 GOL (hold-wide goals)
 import { alertTracker } from './alerts.js';
+import { openIdle } from './why.js';   // v0.9.6: the idle alert's sheet
 import { cityLetters } from './characterui.js';
 import { mountLedger } from './ledger.js';
 import { mountIntros } from './intros.js';
@@ -491,6 +492,7 @@ export function mountShell(root, api) {
     if (t.open === 'colony') { openColony(ctx, $t('shell.people')); return; }
     if (t.open === 'stock') { openColony(ctx, $t('shell.stock')); return; }
     if (t.open === 'build') { openPanel('build'); }
+    if (t.open === 'idle') { openIdle(ctx); }
   }
   function renderAlerts(force = true) {
     const list = ruin.on ? [] : (api.demo && api.demo.alerts) || tracker.list();

@@ -119,6 +119,9 @@ export const WHATSNEW_TEXT = Object.freeze({
     craft94: { title: 'Workshops, wear and repair', how: 'Furniture shows its quality and maker, and a masterwork piece gets a name. Gear and furniture wear out, and the forge, tailor and carpenter mend them.' },
     goals94: { title: 'Goals', how: 'Hold, then Goals, lists ambitions for the hold: a great hall, a hundred souls, battles won, full coffers. Pin one to watch it in the top bar. None is required.' },
     coin94: { title: 'Trade and the treasury', how: 'Prices now rise and fall with what each market wants. Better quality sells for more. Coins are real stacks, and Hold, then Stock, shows the Treasury.' },
+    // ---- v0.9.6: polish, its own two-card set
+    why96: { title: 'Why people stand idle', how: 'Tap the idle alert to see who has nothing to do and what the hold waits for. A bill or a frame now says what it is short of and where to get it: mine, harvest, add a bill or buy from a caravan.' },
+    fixes96: { title: 'Smaller fixes', how: 'The cold alert says when nobody can reach a warm place. Frames count iron ingots right. The Treasury notes coins not yet in a stockpile. Long squad lists, export chips, halls and engravings no longer get cut off.' },
   }),
 });
 

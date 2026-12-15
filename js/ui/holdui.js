@@ -289,7 +289,7 @@ function hallsTab(el, ctx) {
   try { hv = hallsView(s); } catch (_) { hv = []; }
   if (!hv.length) { el.append(h('p.ec-note', { text: t('hold.halls.none') })); return; }
   el.append(banner('merchant', t('holdui.hallsAndVisitors')));
-  for (const x of hv) el.append(h('div.ec-thought.' + (x.count ? 'good' : 'bad'), null, h('span.ec-thought-n', { text: x.name }), h('span.ec-thought-w', { text: x.visitors.length ? x.visitors.map((v) => `${v.name} (${v.kind.toLowerCase()})`).join(', ') : x.count ? t('holdui.noVisitorsNow') : t('holdui.noneYet') }), h('b', { text: String(x.count) })));
+  for (const x of hv) el.append(h('div.ec-thought.ec-hall.' + (x.count ? 'good' : 'bad'), null, h('span.ec-thought-n', { text: x.name }), h('span.ec-thought-w', { text: x.visitors.length ? x.visitors.map((v) => `${v.name} (${v.kind.toLowerCase()})`).join(', ') : x.count ? t('holdui.noVisitorsNow') : t('holdui.noneYet') }), h('b', { text: String(x.count) })));
   guestsSection(el, ctx);   // v0.9 VIS: the Guests list (GUESTS2 only)
 }
 

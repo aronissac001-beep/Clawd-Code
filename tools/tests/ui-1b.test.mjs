@@ -53,7 +53,7 @@ test('alerts: starving, raid on the map, idle after a game hour (v0.6.2: no Hear
   c0.job = null; c0.drafted = false;
   assert.equal(idleRule.test(s, { idleSince: new Map([[c0.id, s.tick - 10]]) }), null, 'not after 10 ticks');
   const a = idleRule.test(s, { idleSince: new Map([[c0.id, s.tick - TICKS_PER_HOUR]]) });
-  assert.ok(a && a.target.colonist === c0.id, 'after a game hour');
+  assert.ok(a && a.target.open === 'idle', 'after a game hour (v0.9.6: the tap opens the Idle sheet)');
   // raid: run to the arrival
   const s2 = foundColony({ seed: 'UI1B-3', name: 'Raid Hold' });
   const tr2 = alertTracker(s2);
