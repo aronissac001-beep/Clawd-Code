@@ -64,6 +64,8 @@ const GAMES = [
     desc: 'Wash up on a bright comic-book island with a rock. In first person: gather, build a real base with power, lights and crops, loot monuments, the offshore oil rig and a nuclear bunker with a launchable missile, fit scopes and silencers to your guns, drive buggies, fly a minicopter, ride the island train, raid the cargo ship, drive boats, zipline the power lines, explore caves, go fishing, gamble at the casino, and team up with friends on one shared island against other survivors.', save: 'zonefall_', art: 'island' },
   { key: 'rentopia', path: 'rentopia/', name: 'Rentopia', tag: '3D board game · Property trading · Multiplayer', k: '#e8a332', k2: '#ffd66e',
     desc: 'Buy the city, bankrupt your friends. Roll, buy streets, build houses and hotels, trade and bid at auction in a 20–30 minute game against bots, or host friends from your phone with a room code.', save: 'rentopia.', art: 'board' },
+  { key: 'embercrown', path: 'embercrown/', name: 'Embercrown: The Hold', tag: 'Colony builder · Dig deep · True z-levels', k: '#ff8a3c', k2: '#ffc27a',
+    desc: 'Dig a hold under the mountain and raise named colonists with their own thoughts, friendships and grudges. Farm, fish, forge and trade, engrave your history into the stone, and keep your fires lit through a world with its own peoples and past.', save: 'embercrown.', note: 'Saves on this device', art: 'hold' },
 ];
 const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 function lastPlayed(g) {
@@ -85,7 +87,7 @@ for (const g of GAMES) {
       el('div', { class: 'tag' }, g.tag),
       el('div', { class: 'row' }, el('div', { class: 'name' }, g.name), last ? el('span', { class: 'badge' }, 'Saved') : null),
       el('div', { class: 'desc' }, g.desc),
-      el('div', { class: 'meta' }, el('div', { class: 'cont' }, last || 'New game'), el('span', { class: 'play' }, last ? 'Continue' : 'Play'))));
+      el('div', { class: 'meta' }, el('div', { class: 'cont' }, last || g.note || 'New game'), el('span', { class: 'play' }, last ? 'Continue' : 'Play'))));
   list.append(card);
   requestAnimationFrame(() => drawArt(cv, g.art, g));
 }
@@ -184,6 +186,26 @@ function drawArt(cv, kind, g) {
     const hx = w * 0.17, hy = h * 0.74; x.fillStyle = '#0006'; x.fillRect(hx - 8, hy + 2, 24, 5); x.fillStyle = '#3fae5a'; x.fillRect(hx - 9, hy - 10, 18, 12); x.fillStyle = '#2d8a45'; x.beginPath(); x.moveTo(hx - 11, hy - 10); x.lineTo(hx, hy - 20); x.lineTo(hx + 11, hy - 10); x.fill();
     const [kx, ky] = P(0.62, 0.86); x.fillStyle = '#0006'; x.beginPath(); x.ellipse(kx + 2, ky + 3, 8, 3, 0, 0, 7); x.fill(); x.fillStyle = '#f5c63c'; x.beginPath(); x.ellipse(kx, ky - 5, 8, 6, 0, 0, 7); x.fill(); x.beginPath(); x.arc(kx + 5, ky - 12, 4.5, 0, 7); x.fill(); x.fillStyle = '#f08a24'; x.beginPath(); x.moveTo(kx + 9, ky - 13); x.lineTo(kx + 14, ky - 11); x.lineTo(kx + 9, ky - 10); x.fill();
     for (let i = 0; i < 5; i++) { x.fillStyle = '#f2c44f'; x.beginPath(); x.ellipse(w * 0.08 + i * 3, h * 0.3 - i * 3, 7, 2.6, 0, 0, 7); x.fill(); x.strokeStyle = '#8a6215'; x.lineWidth = 0.8; x.stroke(); }
+  } else if (kind === 'hold') {
+    const sky = x.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#1a1430'); sky.addColorStop(0.6, '#4a2430'); sky.addColorStop(1, '#2a1612'); x.fillStyle = sky; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,236,200,${0.3 + R() * 0.5})`; x.fillRect(R() * w, R() * h * 0.45, 1.2, 1.2); }
+    const px = 4, ridge = (base, amp, f, ph, col) => { x.fillStyle = col; for (let i = 0; i < w; i += px) { const t = base - Math.abs(Math.sin(i * f + ph)) * amp - Math.sin(i * f * 3.1 + ph) * amp * 0.15; x.fillRect(i, Math.round(t / px) * px, px, h); } };
+    ridge(h * 0.62, h * 0.22, 0.011, 1.3, '#2b2238');
+    // the mountain of the hold, with a snow cap
+    const mx = w * 0.56, top = h * 0.14;
+    for (let i = 0; i < w; i += px) { const d = Math.abs(i - mx) / (w * 0.42), y = top + d * d * h * 0.9 + Math.sin(i * 0.09) * 3; const yy = Math.round(y / px) * px;
+      x.fillStyle = '#3a2f3f'; x.fillRect(i, yy, px, h); if (yy < top + h * 0.12) { x.fillStyle = '#d9d4e6'; x.fillRect(i, yy, px, px * 2); } x.fillStyle = '#463949'; if ((i / px) % 3 === 0) x.fillRect(i, yy + px * 3, px, px); }
+    x.fillStyle = '#1d1712'; x.fillRect(0, h * 0.8, w, h);
+    // the great door, glowing
+    const dx = mx - 16, dy = h * 0.58;
+    const gl = x.createRadialGradient(mx, dy + 22, 2, mx, dy + 22, 70); gl.addColorStop(0, '#ffb04ccc'); gl.addColorStop(0.4, '#ff6a2455'); gl.addColorStop(1, '#0000'); x.fillStyle = gl; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#6b5a4c'; x.fillRect(dx - 8, dy - 8, 48, 8); x.fillRect(dx - 8, dy, 8, 44); x.fillRect(dx + 32, dy, 8, 44);
+    x.fillStyle = '#ffcf7a'; x.fillRect(dx, dy, 32, 44); x.fillStyle = '#ff8a3c'; x.fillRect(dx + 4, dy + 8, 24, 36); x.fillStyle = '#c24a1c'; x.fillRect(dx + 12, dy + 20, 8, 24);
+    // braziers and little folk
+    for (const bx of [dx - 22, dx + 50]) { x.fillStyle = '#4a3a30'; x.fillRect(bx, dy + 30, 8, 14); x.fillStyle = '#ffd27a'; x.fillRect(bx + 2, dy + 22, 4, 8); x.fillStyle = '#ff7a2c'; x.fillRect(bx, dy + 26, 8, 4); }
+    const folk = (fx, c) => { x.fillStyle = '#0008'; x.fillRect(fx - 1, h * 0.8 + 8, 10, 2); x.fillStyle = c; x.fillRect(fx, h * 0.8 - 6, 8, 12); x.fillStyle = '#e8c39a'; x.fillRect(fx + 2, h * 0.8 - 12, 4, 6); };
+    folk(w * 0.2, '#7a4a8a'); folk(w * 0.27, '#3f6f9a'); folk(w * 0.84, '#9a5a2a');
+    x.fillStyle = '#ffb04c'; for (let i = 0; i < 14; i++) x.fillRect(mx - 30 + R() * 60, dy - 10 - R() * 40, 2, 2);
   } else if (kind === 'alien') {
     const sky = x.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#16102e'); sky.addColorStop(1, '#0b1c22'); x.fillStyle = sky; x.fillRect(0, 0, w, h);
     hexField(['#2f8f7e', '#3aa38f', '#5a4a9a', '#6b5ab0', '#2c6c78', '#8a3f8f'], ['#14455a', '#123b52'], '#9ffcf0');
