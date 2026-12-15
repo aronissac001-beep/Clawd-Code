@@ -9,6 +9,9 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Serve at / for the tests (build and preview both read this).
+      BASE_PATH: /
     defaults:
       run:
         working-directory: rentopia
@@ -22,8 +25,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-        env:
-          BASE_PATH: /
       - name: Install Playwright WebKit
         run: npm install --no-save playwright && npx playwright install --with-deps webkit
       - name: Smoke tests (WebKit, iPhone emulation)
