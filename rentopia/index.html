@@ -3,10 +3,36 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Rentopia" />
+  <meta name="theme-color" content="#160e0b" />
+  <meta name="description" content="Rentopia: a 3D property-trading board game for your phone. Play against bots or host friends peer-to-peer." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>Rentopia</title>
+  <style>
+    html, body { margin: 0; background: #160e0b; height: 100%; }
+    #loader { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      background: radial-gradient(120% 70% at 50% 20%, #3e2214, #160e0b 70%); transition: opacity .5s; font-family: "Avenir Next", "Trebuchet MS", system-ui, sans-serif; }
+    #loader.done { opacity: 0; pointer-events: none; }
+    #loader .t { font-size: 52px; font-weight: 900; background: linear-gradient(180deg, #fff2c2, #e2ad4b 70%, #b5782a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    #loader .bar { width: 160px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+    #loader .bar i { display: block; width: 40%; height: 100%; background: #e2ad4b; border-radius: 3px; animation: ld 1.1s ease-in-out infinite; }
+    #loader .d { width: 54px; height: 54px; border-radius: 12px; background: #fbf6ec; box-shadow: 0 6px 0 #b88a3e; animation: tumble 1.2s ease-in-out infinite;
+      background-image: radial-gradient(circle, #2b211b 6px, transparent 7px), radial-gradient(circle, #2b211b 6px, transparent 7px), radial-gradient(circle, #2b211b 6px, transparent 7px);
+      background-size: 54px 54px; background-position: -13px -13px, 0 0, 13px 13px; background-repeat: no-repeat; }
+    @keyframes ld { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+    @keyframes tumble { 50% { transform: translateY(-14px) rotate(180deg); } 100% { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
+  <div id="loader"><div class="d"></div><div class="t">Rentopia</div><div class="bar"><i></i></div></div>
   <canvas id="gl"></canvas>
+  <div id="screens"></div>
+  <noscript><p style="color:#f1e4c6;padding:20px;font-family:sans-serif">Rentopia needs JavaScript.</p></noscript>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
