@@ -204,9 +204,10 @@ function lettersTab(el, ctx) {
   }
   let list = [];
   try { list = L ? L.list() : []; } catch (_) { list = []; }
+  // nothing at all: one empty state (no zero tiles, no heading that repeats it)
+  if (!list.length && !waiting.length) { el.append(empty('book', t('world.letters.none'), t('world.letters.noneText'))); return; }
   el.append(tiles([{ ic: 'book', label: t('mx.let.waiting'), value: waiting.length, tone: waiting.length ? 'warn' : '' }, { ic: 'banner', label: t('mx.let.session'), value: list.length }, { ic: 'eye', label: t('mx.let.unread'), value: list.filter((r) => !r.read).length }]));
-  el.append(h('h3.ec-sub', { text: list.length ? t('world.letters.session') : t('world.letters.none') }));
-  if (!list.length) el.append(empty('book', t('world.letters.none'), t('world.letters.noneText')));
+  if (list.length) el.append(h('h3.ec-sub', { text: t('world.letters.session') }));
   for (const rec of list) {
     const b = h('button.ec-row' + (rec.read ? '' : '.unread'), { type: 'button', 'data-act': 'letter-read' }, h('span', { html: icon(KIND_ICON[rec.kind] || 'book') }),
       h('span.ec-row-n', { text: rec.title || (rec.text || '').slice(0, 40) || t('world.letters.untitled') }), h('span.ec-row-s', { text: t('world.letters.day', { n: Math.floor(rec.tick / TICKS_PER_DAY) + 1 }) }));

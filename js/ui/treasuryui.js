@@ -16,6 +16,7 @@ import { wealthOf } from '../game/colony/wealth.js';
 import { econ2On, treasuryReport, seasonIdx, rootOf } from '../game/colony/economy.js';
 import { ECON2 as E } from '../data/economy.js';
 import { marketLine } from './tradeui.js';
+import { groupDigits } from '../game/threat/causes.js';
 
 const ITEM = (k) => (def('item', k) || { name: k }).name;
 const seasonName = (q) => t('eco2.season', { season: SEASON_NAMES[((q % 4) + 4) % 4], year: Math.floor(q / 4) + 1 });
@@ -49,8 +50,8 @@ export function treasurySection(el, ctx) {
   const coins = colonyCoins(s), coffer = treasuryCoins(s);
   const cur = rep.seasons.find((x) => x.q === seasonIdx(s.tick));
   sec.append(tiles([
-    { ic: 'crown', label: t('eco2.coins'), value: String(coins), sub: coffer ? t('eco2.inCoffer', { n: coffer }) : t('eco2.stacks') },
-    { ic: 'banner', label: t('eco2.worth'), value: String(wealthOf(s)), sub: t('eco2.worthSub') },
+    { ic: 'crown', label: t('eco2.coins'), value: groupDigits(coins), sub: coffer ? t('eco2.inCoffer', { n: coffer }) : t('eco2.stacks') },
+    { ic: 'banner', label: t('eco2.worth'), value: groupDigits(wealthOf(s)), sub: t('eco2.worthSub') },
     { ic: 'up', label: t('eco2.thisSeason'), value: sgn(cur ? cur.net : 0), tone: cur && cur.net < 0 ? 'warn' : null, sub: cur ? t('eco2.inOut', { a: cur.in + cur.mint, b: cur.out }) : t('eco2.quiet') },
   ], { cls: 'ec-eco2-tiles' }));
   if (coffer > 0) {

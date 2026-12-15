@@ -1462,7 +1462,7 @@ button.ec-tile.pressed { transform: translateY(1px); }
 .ec-tile-top { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .ec-tile-ic { color: var(--brass); flex: none; display: inline-flex; }
 .ec-tile-ic .ic { width: 16px; height: 16px; }
-.ec-tile-l { font-size: var(--fs-1); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ec-tile-l { font-size: var(--fs-1); color: var(--dim); line-height: 1.2; overflow: hidden; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ec-tile-v { font-size: var(--fs-5); font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ec-tile-s { font-size: var(--fs-1); color: var(--faint); line-height: 1.25; max-width: 100%; }
 .ec-tile.good .ec-tile-v { color: var(--good); } .ec-tile.warn .ec-tile-v { color: var(--warn); } .ec-tile.bad .ec-tile-v { color: var(--bad-text); }
@@ -1856,7 +1856,7 @@ body.land .ec-chipset .ec-tchip { width: auto; min-width: 56px; max-width: none;
 .ec-eco2-lr .neg { color: var(--warn, #e0a05a); }
 .ec-eco2-step { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .ec-eco2-add { display: flex; flex-wrap: wrap; gap: 6px; }
-.ec-eco2-chip { min-height: 44px; font-size: max(14px, var(--fs-2)); }
+.ec-eco2-chip { flex: 1 1 auto; height: auto; min-height: 44px; padding: 6px 12px; white-space: nowrap; font-size: max(14px, var(--fs-2)); }
 
 /* ---- v0.9.4 W9-SHIP polish: trade rows keep their chips under the name ---- */
 .ec-trade-n .ec-trd-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
