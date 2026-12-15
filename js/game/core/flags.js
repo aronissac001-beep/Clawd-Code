@@ -380,3 +380,15 @@ export const ECON2 = true;
 // legacy step runs, no record is made and the flu2 command refuses, so every hold plays and hashes as before. Tests and
 // the debug URL ?fluids2=1 turn it on with world/fluids.js setFluids2.
 export const FLUIDS2 = false;
+
+// ---- v0.9 HEAT (heat and temperature you can manage) ----
+// HEAT2: a clear room temperature model (each enclosed room: its ground or outdoor base, plus the heat of its fires and
+// vents spread over its floor, minus what leaks out through doors, windows, open sky and thin built walls; rock and
+// panelled walls hold heat, rugs and tapestries cut the leak; a door to the outside lets the outdoor air in as a draft),
+// heat tools (the heat vent passes a forge's heat through a wall, the padded door, the draft curtain for an open
+// doorway, the panelled wall; an ice house keeps any dug room cool), a fire mode per fire (Keep lit / Only when cold /
+// Off: the heat2Mode command), colonists who look for the nearest warm room and dress warmly when cold, and the read
+// API for the UI: tempAt, roomTempInfo, coldPeople (js/game/world/temperature.js, fuel.js, js/game/people/needjobs.js,
+// js/data/heat2.js, js/ui/heat2text.js). Off until the ship step: the legacy model runs, no record is made and the
+// heat2Mode command refuses, so every hold plays and hashes as before. Tests turn it on with world/fuel.js setHeat2.
+export const HEAT2 = false;

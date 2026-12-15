@@ -1,0 +1,247 @@
+// v0.9 FLU (FLUIDS2, js/data/fluids2.js): liquid physics polish. Oracle: a pool settles flat (max - min <= 1) and then
+// stops changing; water runs down holes, stairs and ramps (even a film at the lip); a source pushes water up a U-shape
+// to (source level - 1) and no higher; magma meeting water turns to obsidian with a steam puff; floodgates and closed
+// doors hold; a pump moves water and reports its flow an hour; Drain orders bail; puddles dry in Highsun; activeFloods
+// names the river; flag off is the legacy step exactly; the step stays cheap; save and load mid-flood agree.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createColony, initRuntime, stateHash } from '../../js/game/core/state.js';
+import { resetBus } from '../../js/game/core/bus.js';
+import { idx, TER, N, PLANE, TER_MINEABLE } from '../../js/game/core/grid.js';
+import { newBuilding } from '../../js/game/core/schema.js';
+import { step } from '../../js/game/core/sim.js';
+import { applyCommand } from '../../js/game/core/commands.js';
+import { TICKS_PER_DAY, DAYS_PER_SEASON } from '../../js/game/core/time.js';
+import { installWorld, mineTile, refreshBuilding } from '../../js/game/world/terrain.js';
+import { setWorldStage } from '../../js/game/world/worldrec.js';
+import { setWorldContent, stoneId } from '../../js/game/world/defs.js';
+import { CONTENT } from '../../js/data/index.js';
+import { link, setLever, GATE } from '../../js/game/world/mechanisms.js';
+import { FLOW, activate, activeCount, fluidStep, setFluids2, fluids2On, steamEvents } from '../../js/game/world/fluids.js';
+import { waterAt, activeFloods, floodWarning, skySweep, drainInfo, flu2Rec } from '../../js/game/world/fluids2.js';
+import { pumpInfo, pumpStroke } from '../../js/game/world/pumps.js';
+import { installSim, foundColony } from '../../js/game/core/setup.js';
+import { saveBlob, loadBlob } from '../../js/game/save/colonysave.js';
+
+const EXTRA = {
+  floodgate: { id: 'floodgate', name: 'Floodgate', kind: 'construct', size: [1, 1], flags: ['wall', 'lockable', 'floodgate'] },
+};
+setWorldContent({ get: (k, id) => (k === 'structure' && EXTRA[id]) || CONTENT.get(k, id) });
+
+const ZS = 4, ZT = ZS - 1;
+/** 32 x 32 x 6: rock below zS, grass on zS with a river strip (x 0-12, y 10); `edit(L)` carves before the runtime. */
+function world(seed = 'F2', edit = null, river = true) {
+  resetBus(); setWorldStage('3'); installWorld();
+  const s = createColony(seed, { w: 32, d: 6, zS: ZS });
+  const L = s.L;
+  L.fluid = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const z = (i / PLANE) | 0; L.terrain[i] = z < ZS ? TER.ROCK : z === ZS ? TER.GRASS : TER.AIR; }
+  if (river) for (let x = 0; x <= 12; x++) L.terrain[idx(x, 10, ZS)] = TER.SHALLOW;
+  if (edit) edit(L);
+  initRuntime(s);
+  return s;
+}
+const dep = (s, x, y, z) => s.L.fluid[idx(x, y, z)] & 7;
+const vol = (s) => { let n = 0; for (let i = 0; i < N; i++) if (!(s.L.fluid[i] & 8)) n += s.L.fluid[i] & 7; return n; };
+function place(s, def, x, y, z, rot = 0) {
+  const b = newBuilding(s.bld.length, def, x, y, rot, null, { z, st: 'done' });
+  s.bld.push(b); refreshBuilding(s, b); return b;
+}
+const floor = (L, x, y, z) => { L.terrain[idx(x, y, z)] = TER.ROUGH; };
+const pour = (s, x, y, z, d) => { s.L.fluid[idx(x, y, z)] = d; activate(s, idx(x, y, z)); };
+const F2 = (fn) => { setFluids2(true); try { return fn(); } finally { setFluids2(null); } };
+
+test('flag off: the legacy step exactly (slope 19 - x, FLUIDS2 off by default)', () => {
+  assert.equal(fluids2On(), false);
+  const s = world('LEG');
+  for (let x = 2; x <= 16; x++) mineTile(s, idx(x, 10, ZT));
+  step(s, 400);
+  for (let x = 13; x <= 16; x++) assert.equal(dep(s, x, 10, ZT), 19 - x, `legacy slope at x ${x}`);
+});
+
+test('a pool settles flat (max - min <= 1), keeps its volume and then stops changing (no flicker)', () => F2(() => {
+  const s = world('FLAT', (L) => { for (let x = 4; x <= 20; x++) for (let y = 4; y <= 6; y++) floor(L, x, y, ZT); }, false);
+  for (let y = 4; y <= 6; y++) for (let x = 4; x <= 6; x++) pour(s, x, y, ZT, 7);
+  const v0 = vol(s);
+  let settled = -1;
+  for (let k = 0; k < 600 && settled < 0; k++) { fluidStep(s, 'water'); if (!activeCount(s)) settled = k; }
+  assert.ok(settled >= 0, 'the active set empties (it settles)');
+  assert.equal(vol(s), v0, 'volume kept');
+  let lo = 9, hi = 0;
+  for (let y = 4; y <= 6; y++) for (let x = 4; x <= 20; x++) { const d = dep(s, x, y, ZT); lo = Math.min(lo, d); hi = Math.max(hi, d); }
+  assert.ok(hi - lo <= 1, `flat: ${lo}..${hi}`);
+  // legacy leaves a slope in the same room
+  setFluids2(false);
+  const t = world('FLAT', (L) => { for (let x = 4; x <= 20; x++) for (let y = 4; y <= 6; y++) floor(L, x, y, ZT); }, false);
+  for (let y = 4; y <= 6; y++) for (let x = 4; x <= 6; x++) pour(t, x, y, ZT, 7);
+  for (let k = 0; k < 600; k++) fluidStep(t, 'water');
+  let l2 = 9, h2 = 0;
+  for (let y = 4; y <= 6; y++) for (let x = 4; x <= 20; x++) { const d = dep(t, x, y, ZT); l2 = Math.min(l2, d); h2 = Math.max(h2, d); }
+  assert.ok(h2 - l2 >= 2, `legacy slope ${l2}..${h2}`);
+  // a re-woken settled pool does not move (no oscillation)
+  setFluids2(true);
+  const snap = s.L.fluid.slice();
+  for (let x = 4; x <= 20; x++) activate(s, idx(x, 5, ZT));
+  for (let k = 0; k < 40; k++) fluidStep(s, 'water');
+  assert.deepEqual(s.L.fluid, snap, 'a woken flat pool stays put');
+}));
+
+test('water runs down a hole, a down stair and a ramp top into the level below; a film runs over the lip', () => F2(() => {
+  const s = world('DOWN', (L) => {
+    for (let x = 4; x <= 14; x++) floor(L, x, 5, ZT);
+    for (let x = 4; x <= 14; x++) floor(L, x, 5, ZT - 1);
+    L.terrain[idx(8, 5, ZT)] = TER.AIR;          // a hole
+    L.terrain[idx(11, 5, ZT)] = TER.RAMP_TOP;    // a ramp top over a ramp
+    L.terrain[idx(11, 5, ZT - 1)] = TER.RAMP;
+    L.terrain[idx(14, 5, ZT)] = TER.STAIR_D; L.terrain[idx(14, 5, ZT - 1)] = TER.STAIR_U;
+  }, false);
+  pour(s, 4, 5, ZT, 7); pour(s, 5, 5, ZT, 7);
+  for (let k = 0; k < 400; k++) fluidStep(s, 'water');
+  let up = 0, down = 0;
+  for (let x = 4; x <= 14; x++) { up += dep(s, x, 5, ZT); down += dep(s, x, 5, ZT - 1); }
+  assert.equal(up + down, 14);
+  assert.ok(down >= 12, `most water ran down (${down} below, ${up} above)`);
+  // a lone film beside a hole goes over the lip
+  const t = world('LIP', (L) => { floor(L, 6, 6, ZT); L.terrain[idx(7, 6, ZT)] = TER.AIR; floor(L, 7, 6, ZT - 1); }, false);
+  pour(t, 6, 6, ZT, 1);
+  for (let k = 0; k < 20; k++) fluidStep(t, 'water');
+  assert.equal(dep(t, 6, 6, ZT), 0); assert.equal(dep(t, 7, 6, ZT - 1), 1);
+}));
+
+test('pressure: a source pushes water up a U-shape to (source level - 1) and never higher', () => F2(() => {
+  // source chamber (2, 5, 3); a shaft at x 3 down to z 1; a tunnel at z 1 to x 8; an open shaft at x 8 up past z 4
+  const s = world('PRESS', (L) => {
+    floor(L, 2, 5, 3); L.terrain[idx(3, 5, 3)] = TER.AIR; L.terrain[idx(3, 5, 2)] = TER.AIR;
+    for (let x = 3; x <= 8; x++) floor(L, x, 5, 1);
+    for (let z = 2; z <= 4; z++) L.terrain[idx(8, 5, z)] = TER.AIR;
+  }, false);
+  s.L.fluid[idx(2, 5, 3)] = 16 | 7; activate(s, idx(2, 5, 3));
+  for (let k = 0; k < 800; k++) fluidStep(s, 'water');
+  assert.equal(dep(s, 8, 5, 1), 7, 'the bottom fills');
+  assert.equal(dep(s, 8, 5, 2), 7, 'the far arm rises to source level - 1');
+  assert.equal(dep(s, 8, 5, 3), 0, 'and no higher');
+  assert.equal(dep(s, 8, 5, 4), 0);
+  // legacy: no pressure, the far arm only gets the floor
+  setFluids2(false);
+  const t = world('PRESS', (L) => {
+    floor(L, 2, 5, 3); L.terrain[idx(3, 5, 3)] = TER.AIR; L.terrain[idx(3, 5, 2)] = TER.AIR;
+    for (let x = 3; x <= 8; x++) floor(L, x, 5, 1);
+    for (let z = 2; z <= 4; z++) L.terrain[idx(8, 5, z)] = TER.AIR;
+  }, false);
+  t.L.fluid[idx(2, 5, 3)] = 16 | 7; activate(t, idx(2, 5, 3));
+  for (let k = 0; k < 800; k++) fluidStep(t, 'water');
+  assert.equal(dep(t, 8, 5, 2), 0, 'legacy water never rises');
+}));
+
+test('magma spreads slowly and turns to obsidian where water meets it, with a steam puff', () => F2(() => {
+  const s = world('MAG', (L) => { for (let x = 4; x <= 16; x++) floor(L, x, 5, ZT); }, false);
+  pour(s, 4, 5, ZT, 8 | 7);
+  for (let k = 0; k < 6; k++) fluidStep(s, 'all');
+  let reach = 0;
+  for (let x = 5; x <= 16; x++) if (dep(s, x, 5, ZT)) reach = x;
+  assert.ok(reach <= 8, `magma creeps (reached x ${reach})`);
+  pour(s, 12, 5, ZT, 7);
+  for (let k = 0; k < 200; k++) fluidStep(s, 'all');
+  const ob = stoneId('obsidian');
+  let rocks = 0;
+  for (let x = 5; x <= 16; x++) if (s.L.terrain[idx(x, 5, ZT)] === TER.ROCK) { rocks++; assert.equal(s.L.mat[idx(x, 5, ZT)], ob, 'obsidian'); }
+  assert.ok(rocks >= 1, 'obsidian formed');
+  assert.ok(steamEvents(s).length >= 1, 'a steam puff');
+  assert.equal(waterAt(s, idx(4, 5, ZT)).kind, 'magma');
+}));
+
+test('a closed floodgate and a closed door hold water; the lever opens the gate', () => F2(() => {
+  const s = world('GATE');
+  for (let x = 2; x <= 24; x++) mineTile(s, idx(x, 10, ZT));
+  const gate = place(s, 'floodgate', 14, 10, ZT), lever = place(s, 'lever', 14, 12, ZT + 2);
+  place(s, 'door', 20, 10, ZT);
+  assert.equal(link(s, gate.id, lever.id), null);
+  step(s, 400);
+  assert.ok(dep(s, 13, 10, ZT) > 0);
+  for (let x = 15; x <= 24; x++) assert.equal(dep(s, x, 10, ZT), 0, `gate holds at x ${x}`);
+  setLever(s, lever.id, GATE.OPEN);
+  step(s, 600);
+  assert.ok(dep(s, 19, 10, ZT) > 0, 'released up to the door');
+  for (let x = 21; x <= 24; x++) assert.equal(dep(s, x, 10, ZT), 0, `door holds at x ${x}`);
+  const fl = activeFloods(s);
+  assert.ok(fl.length >= 1 && fl[0].from === 'river', `flood named (${fl[0] && fl[0].from})`);
+  const w = floodWarning(s);
+  assert.ok(w && w.key === 'flu2.warn.river' && w.tile.length === 3);
+}));
+
+test('a pump moves water and reports its flow an hour; waterAt reads depth and flow', () => F2(() => {
+  const ZB = ZS - 2;
+  const s = world('PUMP', null, false);
+  for (const [x, z] of [[10, ZB], [10, ZT], [11, ZT]]) mineTile(s, idx(x, 10, z));
+  s.L.fluid[idx(10, 10, ZB)] = 5;
+  const pump = place(s, 'pump', 10, 10, ZT, 1);
+  const info = pumpInfo(s, pump);
+  assert.equal(info.state, 'ok'); assert.equal(info.powered, false); assert.equal(info.needsWorker, true); assert.equal(info.perHour, 30);
+  assert.ok(pumpStroke(s, pump));
+  assert.equal(dep(s, 10, 10, ZB), 4); assert.equal(dep(s, 11, 10, ZT), 1);
+  const a = waterAt(s, idx(10, 10, ZB));
+  assert.equal(a.depth, 4); assert.equal(a.kind, 'water'); assert.equal(a.source, false);
+  assert.equal(waterAt(s, idx(5, 5, ZT)).kind, 'none');
+}));
+
+test('Drain orders bail a flooded room; puddles dry in Highsun; rain tops them up', () => F2(() => {
+  const s = world('DRAIN', (L) => { for (let x = 4; x <= 8; x++) floor(L, x, 5, ZT); }, false);
+  for (let x = 4; x <= 8; x++) pour(s, x, 5, ZT, 3);
+  s.col.push({ id: 1, x: 0, y: 0, z: ZT });
+  assert.equal(applyCommand(s, { t: 'flu2', op: 'drain', rect: { x0: 4, y0: 5, x1: 8, y1: 5, z: ZT } }).ok, true);
+  assert.equal(drainInfo(s)[0].water, 15);
+  step(s, 50 * 20);
+  assert.ok(vol(s) < 15, `bailed (${vol(s)} left)`);
+  step(s, 50 * 30);
+  assert.equal(vol(s), 0);
+  assert.equal(flu2Rec(s), null, 'the mark clears itself and the record goes');
+  // Highsun: an open-sky puddle on the surface dries
+  const t = world('SUN', null, false);
+  t.tick = DAYS_PER_SEASON * TICKS_PER_DAY;
+  for (let x = 2; x <= 30; x++) t.L.fluid[idx(x, 20, ZS)] = 1;
+  let n = 0;
+  for (let h = 0; h < 6; h++) { n += skySweep(t, ZS, 'evap'); t.tick += 600; }
+  assert.ok(n >= 10, `puddles dried (${n})`);
+  const r = skySweep(t, ZS, 'rain');
+  assert.ok(r >= 0);
+  // flag off: the command refuses
+  setFluids2(false);
+  assert.equal(applyCommand(s, { t: 'flu2', op: 'drain', rect: { x0: 4, y0: 5, x1: 8, y1: 5, z: ZT } }).ok, false);
+}));
+
+test('tick cost: the FLUIDS2 step stays within a small bound of the legacy step (4,096 active)', () => {
+  const run = (on) => {
+    setFluids2(on);
+    const s = world('COST', (L) => { for (let x = 1; x <= 30; x++) for (let y = 1; y <= 30; y++) { floor(L, x, y, ZT); floor(L, x, y, ZT - 1); } }, false);
+    for (let x = 1; x <= 30; x++) for (let y = 1; y <= 30; y++) { if ((x + y) % 3 === 0) pour(s, x, y, ZT, 7); if ((x * y) % 4 === 1) pour(s, x, y, ZT - 1, 6); }
+    for (let k = 0; k < 10; k++) fluidStep(s, 'water');
+    const t0 = performance.now();
+    let n = 0;
+    for (let k = 0; k < 200; k++) n += fluidStep(s, 'water').done;
+    const ms = performance.now() - t0;
+    setFluids2(null);
+    return { ms: ms / 200, n };
+  };
+  const off = run(false), on = run(true);
+  console.log(`# fluid step: legacy ${off.ms.toFixed(3)} ms, FLUIDS2 ${on.ms.toFixed(3)} ms per step`);
+  assert.ok(on.ms < Math.max(off.ms * 6, 1.5), `FLUIDS2 ${on.ms.toFixed(3)} ms vs legacy ${off.ms.toFixed(3)} ms`);
+});
+
+test('save and load mid-flood (FLUIDS2, a Drain mark) continue identically', async () => {
+  setFluids2(true);
+  try {
+    installSim({ stage: '2', reset: true, checks: false });
+    const s = foundColony({ seed: 'FLU2S', name: 'Wet Hold', d: 20 });
+    let hole = -1;
+    for (let i = PLANE; i < s.L.fluid.length && hole < 0; i++) if ((s.L.fluid[i] & 7) >= 2 && TER_MINEABLE[s.L.terrain[i - PLANE]]) hole = i - PLANE;
+    assert.ok(hole >= 0);
+    mineTile(s, hole);
+    step(s, 60);
+    const z = (hole / PLANE) | 0, x = hole % s.w, y = ((hole % PLANE) / s.w) | 0;
+    assert.equal(applyCommand(s, { t: 'flu2', op: 'drain', rect: { x0: Math.max(0, x - 2), y0: Math.max(0, y - 2), x1: x + 2, y1: y + 2, z } }).ok, true);
+    assert.ok(activeCount(s) > 0);
+    const loaded = await loadBlob(await saveBlob(s));
+    assert.equal(stateHash(loaded), stateHash(s));
+    for (let k = 0; k < 3; k++) { step(s, 150); step(loaded, 150); assert.equal(stateHash(loaded), stateHash(s), `differs at +${(k + 1) * 150}`); }
+  } finally { setFluids2(null); }
+});

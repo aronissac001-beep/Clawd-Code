@@ -38,7 +38,7 @@
 // (above 35 / 45 C) and Heatstroke (above 50 C) can read them.
 //   levelBand(z) is the C5 v3 read of the band row of a level.
 
-import { W, H, N, D, PLANE, zS, ROOF, TER } from '../core/grid.js';
+import { W, H, N, D, PLANE, zS, ROOF, TER, TER_OPAQUE, DX4, DY4 } from '../core/grid.js';
 import { bandOfRel, TEMP3, FLUID } from '../../data/levels.js';
 import { coverRebuild } from './vertical.js';
 import { emberVoxels } from './pass.js';
@@ -48,7 +48,11 @@ import { registerEndOfTick, registerSystem, tickSystems } from '../core/bus.js';
 import { structDef, sizeOf } from './defs.js';
 import { occRebuild, walkRebuild, depthRebuild } from './pass.js';
 import { roomsBuild } from './rooms.js';
-import { isBurning } from './fuel.js';
+import { isBurning, heat2On, isFire, fireModeEntry, fireHeld, fuelTicks, usesFuel, FUEL } from './fuel.js';
+import { HEAT2 as H2 } from '../../data/heat2.js';
+import { hasFlag } from './defs.js';
+import { registerApplier, COMMANDS } from '../core/commands.js';
+import { BUS } from '../core/bus.js';
 import { weatherOffset, seasonBase, windChill } from './weather.js';
 import { TEMP as BAL } from '../../data/balance.js';
 
@@ -139,8 +143,8 @@ export function heatSources(s) {
 }
 
 /** { roomTemp, heat } from the given room labels (a pure function of saved state and s.tick). */
-export function tempBuild(s, room, rooms, depth = s.rt.depth) {
-  if (D > 1) return tempBuild3(s, room, rooms, depth && depth.isCover ? depth : coverOf(s));
+export function tempBuild(s, room, rooms, depth = s.rt.depth, occ = s.rt.occ) {
+  if (D > 1) return tempBuild3(s, room, rooms, depth && depth.isCover ? depth : coverOf(s), occ);
   const out = outdoorTemp(s.tick, s);
   const roomTemp = new Array(rooms.length).fill(null);
   const heat = new Int8Array(N);
@@ -160,10 +164,11 @@ export function tempBuild(s, room, rooms, depth = s.rt.depth) {
     roomTemp[id] = best;
   }
   const sum = new Array(rooms.length).fill(0);
+  const h2 = heat2On() ? [] : null;   // v0.9 HEAT: [roomId, src] of the sources in rooms
   for (const src of heatSources(s)) {
     const ci = src.cy * W + src.cx;
     const id = src.cx >= 0 && src.cy >= 0 && src.cx < W && src.cy < H ? room[ci] : 0;
-    if (id > 0 && rooms[id]) { sum[id] += src.heat; continue; }
+    if (id > 0 && rooms[id]) { sum[id] += src.heat; if (h2) h2.push([id, src]); continue; }
     const add = Math.trunc(src.heat / TEMP.OUT_DIV);
     if (!add) continue;
     for (let y = Math.max(0, src.cy - src.r); y <= Math.min(H - 1, src.cy + src.r); y++) {
@@ -176,6 +181,7 @@ export function tempBuild(s, room, rooms, depth = s.rt.depth) {
     }
   }
   const ice = iceRooms(s, room, rooms, depth);
+  if (h2) { h2All(s, room, rooms, roomTemp, ice, h2, out, occ); return { roomTemp, heat }; }
   for (let id = 1; id < rooms.length; id++) {
     if (roomTemp[id] === null) continue;
     const base = ice[id] !== undefined ? ice[id] : roomTemp[id];
@@ -207,7 +213,7 @@ function iceRooms(s, room, rooms, depth) {
 }
 
 // ---- Levels (D > 1) ----------------------------------------------------------------------------------------
-function tempBuild3(s, room, rooms, cover) {
+function tempBuild3(s, room, rooms, cover, occ = s.rt.occ) {
   const out = outdoorTemp(s.tick, s);
   const roomTemp = new Array(rooms.length).fill(null);
   const heat = new Int8Array(N), ter = s.L.terrain;
@@ -226,12 +232,13 @@ function tempBuild3(s, room, rooms, cover) {
     roomTemp[id] = best;
   }
   const sum = new Array(rooms.length).fill(0);
+  const h2 = heat2On() ? [] : null;   // v0.9 HEAT: [roomId, src] of the sources in rooms
   const addHeat = (i, add) => { const v = heat[i] + add; heat[i] = v > 127 ? 127 : v; };
   for (const src of heatSources(s)) {
     const b0 = Math.max(0, Math.min(D - 1, src.z)) * PLANE;
     const inMap = src.cx >= 0 && src.cy >= 0 && src.cx < W && src.cy < H;
     const id = inMap ? room[b0 + src.cy * W + src.cx] : 0;
-    if (id > 0 && rooms[id]) { sum[id] += src.heat; continue; }
+    if (id > 0 && rooms[id]) { sum[id] += src.heat; if (h2) h2.push([id, src]); continue; }
     const add = Math.trunc(src.heat / TEMP.OUT_DIV);
     if (!add) continue;
     for (let y = Math.max(0, src.cy - src.r); y <= Math.min(H - 1, src.cy + src.r); y++) {
@@ -246,6 +253,7 @@ function tempBuild3(s, room, rooms, cover) {
     }
   }
   const ice = iceRooms3(s, room, rooms, cover);
+  if (h2) { h2All(s, room, rooms, roomTemp, ice, h2, out, occ); return { roomTemp, heat }; }
   for (let id = 1; id < rooms.length; id++) {
     if (roomTemp[id] === null) continue;
     const base = ice[id] !== undefined ? ice[id] : roomTemp[id];
@@ -270,8 +278,8 @@ function iceRooms3(s, room, rooms, cover) {
 /** From scratch (C13 rebuild): rooms and depth rebuilt from saved state too. */
 export function tempRebuild(s) {
   const occ = occRebuild(s), r = roomsBuild(s, occ, walkRebuild(s, occ));
-  if (D > 1) return tempBuild3(s, r.room, r.rooms, coverRebuild(s));
-  return tempBuild(s, r.room, r.rooms, depthRebuild(s));
+  if (D > 1) return tempBuild3(s, r.room, r.rooms, coverRebuild(s), occ);
+  return tempBuild(s, r.room, r.rooms, depthRebuild(s), occ);
 }
 
 /** The endOfTick 'temperature' pass. */
@@ -294,4 +302,5 @@ export function installTemperature() {
   registerRebuild('heat', (s) => tempRebuild(s).heat);
   registerEndOfTick('temperature', (s) => temperaturePass(s));
   if (!tickSystems().some((x) => x.slot === 'weather' && x.name === 'temp-base')) registerSystem('weather', 'temp-base', tempBaseSystem, 0);
+  installHeat2();
 }

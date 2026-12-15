@@ -35,7 +35,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
 import { emit } from '../core/events.js';
 import { structDef, itemDefOf } from './defs.js';
-import { LIGHTS2 } from '../core/flags.js';
+import { LIGHTS2, HEAT2 as HEAT2_FLAG } from '../core/flags.js';
 
 // ---- v0.8 LIT: no light needs fuel (LIGHTS2) ----
 // While LIGHTS2 is on, a light that is not also a heat source (no `heat` in its row) has no fuel spec: it burns
@@ -52,6 +52,35 @@ export const lights2On = () => (lights2Forced === null ? LIGHTS2 === true : ligh
 export function lightOnly(b) {
   const d = b && structDef(b.def);
   return !!d && !!d.light && !(d.heat > 0);
+}
+
+// ---- v0.9 HEAT (fire modes; HEAT2) ----
+// While HEAT2 is on a fire (a fuelled heat source) has a mode: 'on' Keep lit (the default: no record), 'cold' Only when
+// cold, 'off'. The modes live in s.colony.heat2 = { v: 1, m: [[bId, def, mode, banked 0/1]] } (sorted by bId, made on the
+// first heat2Mode command; an entry whose building is gone or rebuilt as another def is ignored and dropped). A fire that
+// is Off, or banked in Only-when-cold mode, is not burning: no heat, no light, no fuel burnt; an Off fire is not
+// refuelled. temperature.js thermostatSystem banks and lights the Only-when-cold fires.
+let heat2Forced = null;
+/** Force HEAT2 on or off (tests); null goes back to the flags.js value. */
+export function setHeat2(v) { heat2Forced = v === null || v === undefined ? null : !!v; }
+/** Is HEAT2 on? */
+export const heat2On = () => (heat2Forced === null ? HEAT2_FLAG === true : heat2Forced);
+/** The fire-mode entry of b ([bId, def, mode, banked]) or null. */
+export function fireModeEntry(s, b) {
+  const r = s && s.colony && s.colony.heat2;
+  if (!r || !b) return null;
+  for (const e of r.m) if (e[0] === b.id) return e[1] === b.def ? e : null;
+  return null;
+}
+/** Is b a fire with a mode (a heat source that burns fuel)? */
+export function isFire(b) { const d = b && structDef(b.def); return !!d && d.heat > 0 && !!fuelSpec(b); }
+/** The mode of fire b: 'on' (Keep lit), 'cold' (Only when cold) or 'off'; always 'on' with HEAT2 off. */
+export function fireMode(s, b) { if (!heat2On()) return 'on'; const e = fireModeEntry(s, b); return e ? e[2] : 'on'; }
+/** HEAT2: is fire b held unlit (Off, or banked while Only when cold)? */
+export function fireHeld(s, b) {
+  if (!heat2On() || !s || !s.colony || !s.colony.heat2) return false;
+  const e = fireModeEntry(s, b);
+  return !!e && (e[2] === 'off' || (e[2] === 'cold' && e[3] === 1));
 }
 
 /** Tuning (moves to balance.js WORLD with G). */
@@ -91,7 +120,7 @@ export const fuelTicks = (s, b) => b.fuel | 0;
 function setTicks(s, b, v) { b.fuel = v; }
 export const fuelCap = () => FUEL.capDays * TICKS_PER_DAY;
 export const fuelDays = (s, b) => fuelTicks(s, b) / TICKS_PER_DAY;
-export const isBurning = (s, b) => !!b && b.st === 'done' && (!usesFuel(s, b) || fuelTicks(s, b) > 0);
+export const isBurning = (s, b) => !!b && b.st === 'done' && !fireHeld(s, b) && (!usesFuel(s, b) || fuelTicks(s, b) > 0);
 
 /** Ticks of burn one unit of item k gives building b (0 when k cannot fuel it). */
 export function ticksPerUnit(b, k) {
@@ -102,7 +131,7 @@ export function ticksPerUnit(b, k) {
   return Math.floor((TICKS_PER_DAY * v) / f.perDay);
 }
 export const acceptsFuel = (s, b, k) => usesFuel(s, b) && ticksPerUnit(b, k) > 0;
-export const needsRefuel = (s, b) => usesFuel(s, b) && fuelTicks(s, b) < FUEL.refuelBelowDays * TICKS_PER_DAY;
+export const needsRefuel = (s, b) => usesFuel(s, b) && fuelTicks(s, b) < FUEL.refuelBelowDays * TICKS_PER_DAY && fireMode(s, b) !== 'off';
 
 /** Units of k (default: the def's own fuel kind) that fill b to its cap, or null when not needed. */
 export function fuelWanted(s, b, k = null) {
@@ -155,6 +184,7 @@ export function fuelSystem(s) {
   if (!rulesOn || s.tick % FUEL.every !== 0) return;
   for (const b of s.bld) {
     if (!b || b.st !== 'done' || !fuelSpec(b)) continue;
+    if (fireHeld(s, b)) continue;   // v0.9 HEAT: an Off or banked fire burns nothing
     const t = fuelTicks(s, b);
     if (t <= 0) continue;
     const nt = t > FUEL.every ? t - FUEL.every : 0;

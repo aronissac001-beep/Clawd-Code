@@ -312,6 +312,10 @@ export const COMMANDS = Object.freeze({
   // ---- v0.9 GOL (hold-wide goals) ----
   // Pin or unpin a hold goal (js/data/goals.js id). Applier in colony/goals.js installGoals2 (GOALS2).
   gol2: { fields: { op: oneOf(['pin', 'unpin']), id: text(48) } },
+  // ---- v0.9 FLU (liquid physics polish) ----
+  // Mark a flooded area for draining (the bucket line bails it; pumps with their intake there are listed), or clear the
+  // marks a rect touches (undrain). Applier in world/fluids2.js installFluids2 (FLUIDS2).
+  flu2: { fields: { op: oneOf(['drain', 'undrain']), rect: rect } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 
