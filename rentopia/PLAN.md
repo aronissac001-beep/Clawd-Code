@@ -1,0 +1,116 @@
+# Rentopia — plan
+
+A 3D, mobile-first (iPhone portrait) property-trading board game that follows the classic
+property-trading rules, with player-hosted peer-to-peer multiplayer. Static files only,
+deployed to GitHub Pages.
+
+The name, board (city of **Port Lumen**), streets, stations, utilities, card decks
+(**Fortune** and **Town Hall**), tokens, art, sound and music are all original.
+
+## Hosting layout
+
+This repository already serves two games from the root of `main` (Embercrown at `/`,
+Zonefall at `/zonefall/`). Rentopia lives in `rentopia/` and is built by Vite. The Pages
+workflow (`.github/workflows/pages.yml`) assembles one site:
+
+```
+_site/              <- every existing root file, unchanged (Embercrown, zonefall/, ...)
+_site/rentopia/     <- vite build output (base = /<repo-name>/rentopia/)
+```
+
+The Vite `base` comes from `GITHUB_REPOSITORY` in CI (`/<repo-name>/rentopia/`), and is
+`/` for local dev. Pages source must be set to **GitHub Actions** once (Settings > Pages).
+
+## Architecture
+
+```
+            +--------------------- host phone ----------------------+
+ intents    |  HostCore  --apply-->  engine (pure TS, seeded RNG)    |
+ --------->  |     |  persist -> localStorage                       |
+ (P2P)      |     |  bots / timeouts / auction timer (tick)          |
+            |     +--> broadcast {seq, state, events, now}           |
+            +--------------------------|---------------------------- +
+                                       v
+       every device: Session -> Director (plays events: dice, hops, coins...) -> sync(state)
+                                   \-> HUD / action sheet derived from state + my seat
+```
+
+* **engine/** — pure TypeScript: no DOM, no three, no network. `applyIntent(state, seat,
+  intent, now)` returns `{state, events}` or an error; `tick(state, now)` handles timers
+  (auction close, turn timeout, game time limit). RNG (mulberry32) state lives inside the
+  game state, so the host is deterministic and the state is a plain JSON snapshot.
+* **net/** — `Transport` interface with two implementations: Trystero (WebRTC, public
+  Nostr relays for signalling) and BroadcastChannel (same-browser tabs, for tests and
+  `?net=local`). `HostCore` is authoritative; `ClientSession` only sends intents and
+  renders what the host broadcasts.
+* **render/** — Three.js scene: procedural board (Canvas texture), table, tokens, dice,
+  instanced houses, effects, camera rig. Renders on demand only.
+* **ui/** — DOM overlay (HUD strip, action sheet, deed cards, trade, auction, lobby, end
+  screen). **audio/** — synthesised SFX and generative music via WebAudio.
+
+### Why Trystero over PeerJS
+
+| | PeerJS | Trystero (nostr strategy) |
+|---|---|---|
+| Signalling | one public PeerServer (`0.peerjs.com`), a single point of failure with no SLA | many public Nostr relays in parallel; any one working is enough |
+| Host reload | must re-claim the same peer id; the server can hold the old id for a while ("ID taken") | rooms are just names; rejoining is instant |
+| Size | ~100 KB | ~30 KB for one strategy |
+| ICE config | `config.iceServers` | `rtcConfig.iceServers` |
+
+Room codes are 5 characters; the Trystero room id is `rentopia-<CODE>`. Topology is a star:
+clients talk only to the host even though Trystero could mesh.
+
+### Protocol (JSON over one data channel action)
+
+client -> host: `hello {clientId, name, token}`, `intent {clientId, intent}`, `sync {}`
+host -> client: `lobby {...}`, `welcome {seat}`, `state {seq, state, events, now}`,
+`ping {seq, now}`. A client that sees a gap in `seq`, or no ping for 8 s, asks for a full
+snapshot / rejoins the room. A client keeps its `clientId` in localStorage so it maps back
+to the same seat.
+
+### Resilience
+* Host saves `{room, state, seats, seq}` to localStorage after every action and offers
+  "Resume" after a reload (or auto-resumes from `?room=CODE&host=1`).
+* Disconnected seats auto-play after 10 s; every seat auto-acts when the turn timer runs
+  out (safe bot logic: roll, buy if affordable, end turn, raise cash, otherwise bankrupt).
+* Screen Wake Lock during games, re-requested on `visibilitychange`.
+
+## Rules summary (classic, with fast-game toggles)
+Board of 40 spaces: 22 streets in 8 colour groups, 4 stations, 2 utilities, 2 taxes,
+3 Fortune + 3 Town Hall, 4 corners. Classic prices/rents, doubled rent on unimproved full
+sets, even building, 32 houses / 12 hotels, mortgages at 50 % (+10 % to lift), jail (three
+doubles, doubles to leave, $50 fine, Bail Pass, forced fine after three tries), bankruptcy
+to a player (assets transfer) or to the bank (properties return), auctions and trades.
+
+Fast-game toggles (lobby, all on by default): 2 dealt properties each, speed die
+(1/2/3/Bus/Express×2), 25-minute limit (net worth wins), 30 s turn timer, 10 s auctions.
+
+## File layout
+```
+rentopia/
+  PLAN.md README.md index.html vite.config.ts tsconfig.json package.json
+  public/            manifest, icons (generated by scripts/icons.mjs, committed)
+  src/
+    main.ts          boot, loading screen, screen routing
+    config/ice.ts    STUN/TURN servers (one place)
+    engine/          types, board, cards, rng, engine, bots, worth
+    net/             transport, trystero, local, protocol, host, client
+    game/            session (local / host / client), persistence, director
+    render/          scene, boardTexture, board, tokens, dice, houses, fx, camera, tween
+    ui/              hud, sheet, deed, trade, auction, lobby, end, toast, styles.css
+    audio/           sfx, music
+    debug.ts         ?debug overlay (fps, draw calls, network)
+  tests/             vitest engine tests
+  e2e/               playwright smoke scripts (webkit or chromium, iPhone emulation)
+```
+
+## Milestones
+1. [ ] Scaffold, Pages workflow, placeholder scene.
+2. [ ] Rules engine + tests; single-device play on a basic 3D board.
+3. [ ] 3D art pass and all animations.
+4. [ ] P2P multiplayer, lobby, reconnection, bots.
+5. [ ] Fast-game rules, trading, auctions, end-game screen.
+6. [ ] iPhone polish, performance pass, README, e2e.
+
+## Progress log
+- (milestones are ticked above as they land)
