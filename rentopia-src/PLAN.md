@@ -124,6 +124,11 @@ rentopia-src/       (source; the build is published to gh-pages/rentopia/)
   stacked auction bid buttons, "Your turn" in the feed, chips rebuilt when the seat is known.
   Bundle: ~250 KB gzipped JS+CSS (Trystero lazy-loaded), 2 render passes max per idle frame.
 
+- Improvements round 1: buy prompt with set progress, rent preview and cash-after; dice total
+  and rent/tax/Payday amounts float over the board; bot turns play 1.4x faster (host pacing
+  matches) and tapping fast-forwards anyone else's turn; bolder owner plates; game log in the
+  menu; crown on the richest player.
+
 ## Known limits
 - Real WebRTC signalling (public Nostr relays) can't be reached from the build sandbox, so
   P2P was verified through the same code paths over BroadcastChannel; test on devices.

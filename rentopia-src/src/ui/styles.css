@@ -513,3 +513,50 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
   .pchip .av { width: 28px; height: 28px; }
   .pchip .av svg { width: 22px; height: 22px; }
 }
+
+/* floating amounts over the board */
+.pop {
+  position: fixed;
+  z-index: 24;
+  pointer-events: none;
+  font-weight: 900;
+  font-size: 18px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: rgba(20, 13, 10, 0.82);
+  color: #fff3cf;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+}
+.pop.good { color: #9ff5a8; }
+.pop.bad { color: #ff9a8a; }
+.pop.gold { color: #ffd66e; }
+.pop.big { font-size: 38px; padding: 2px 18px; background: rgba(20, 13, 10, 0.7); color: #fff3cf; text-shadow: 0 2px 0 rgba(0,0,0,0.4); }
+
+/* leader crown */
+.pchip.leader .av::before { content: "👑"; position: absolute; top: -13px; left: 50%; transform: translateX(-50%); font-size: 14px; filter: drop-shadow(0 1px 1px #0008); }
+
+/* buy prompt */
+.buyinfo {
+  border: 0;
+  text-align: left;
+  color: var(--cream);
+  background: rgba(255, 255, 255, 0.07);
+  border-left: 6px solid var(--c, #888);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.buyinfo small { color: var(--cream-dim); font-weight: 600; font-size: 12px; }
+.buyinfo .ok { color: #9ff5a8; }
+
+/* game log */
+.log { display: flex; flex-direction: column; gap: 4px; max-height: 55dvh; overflow-y: auto; margin-bottom: 12px; font-size: 14px; font-weight: 600; color: var(--cream-dim); }
+.log div { padding: 6px 10px; background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
+.log div:first-child { color: var(--cream); }

@@ -34,12 +34,17 @@ export class GameUI implements Stage {
   onPlayAgain: (() => void) | null = null;
   private feedTimer: ReturnType<typeof setTimeout> | null = null;
   private lastTick = -1;
+  private history: string[] = [];
 
   constructor(private world: World, private session: Session) {
     this.root = h('div', { id: 'game-ui' });
     this.build();
     document.body.append(this.root);
-    world.onTileTap = (tile) => this.openDeed(tile);
+    world.onTileTap = (tile) => {
+      if (this.hurryIfWatching()) return;
+      this.openDeed(tile);
+    };
+    document.getElementById('gl')?.addEventListener('pointerdown', () => { this.hurryIfWatching(); });
     this.timer = setInterval(() => this.tickTimers(), 250);
     session.onError((e) => this.toast(e));
   }
@@ -112,11 +117,19 @@ export class GameUI implements Stage {
         this.players.append(chip);
       });
     }
+    let leader = -1;
+    let best = -1;
+    latest.players.forEach((p, k) => {
+      if (p.bankrupt) return;
+      const w = netWorth(latest, k);
+      if (w > best) { best = w; leader = k; } else if (w === best) leader = -1;
+    });
     s.players.forEach((p, k) => {
       const chip = this.players.children[k] as HTMLElement;
       chip.classList.toggle('turn', latest.current === k && latest.phase.k !== 'gameover');
       chip.classList.toggle('out', latest.players[k].bankrupt);
       chip.classList.toggle('away', !latest.players[k].connected && !latest.players[k].bot);
+      chip.classList.toggle('leader', k === leader);
       const ring = chip.querySelector('.ring') as HTMLElement;
       ring.style.display = latest.current === k && latest.deadline ? '' : 'none';
     });
@@ -174,6 +187,43 @@ export class GameUI implements Stage {
     this.setCash(cash, true);
     sfx.coin();
     setTimeout(() => { coins.forEach((c) => c.remove()); num.remove(); }, 1300);
+  }
+
+  /** Tap during someone else's animations: fast-forward them. */
+  private hurryIfWatching(): boolean {
+    const d = this.director;
+    const s = d?.shown;
+    if (!d?.busy || !s || s.current === this.me) return false;
+    if (!d.hurry) {
+      d.hurry = true;
+      this.feed('Fast-forwarding…');
+    }
+    return true;
+  }
+
+  pop(text: string, tile: number | null, tone: 'good' | 'bad' | 'gold') {
+    const at = this.world.screenOf(tile);
+    const el = h('div', { class: `pop ${tone}${tile == null ? ' big' : ''}` }, text);
+    el.style.left = `${at.x}px`;
+    el.style.top = `${at.y}px`;
+    document.body.append(el);
+    el.animate([
+      { opacity: 0, transform: 'translate(-50%, -30%) scale(0.5)' },
+      { opacity: 1, transform: 'translate(-50%, -80%) scale(1.15)', offset: 0.2 },
+      { opacity: 1, transform: 'translate(-50%, -110%) scale(1)', offset: 0.7 },
+      { opacity: 0, transform: 'translate(-50%, -150%) scale(0.95)' },
+    ], { duration: tile == null ? 1100 : 1500, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    setTimeout(() => el.remove(), 1600);
+  }
+
+  log(line: string) {
+    this.history.push(line);
+    if (this.history.length > 120) this.history.shift();
+  }
+
+  private openLog() {
+    const list = h('div', { class: 'log' }, ...[...this.history].reverse().map((l) => h('div', {}, l)));
+    this.openModal('log', [h('h2', {}, 'Game log'), list, h('button', { class: 'btn wide', onclick: () => this.closeModal() }, 'Close')]);
   }
 
   feed(text: string) {
@@ -304,10 +354,20 @@ export class GameUI implements Stage {
         const t = TILES[ph.tile];
         const color = t.group ? GROUP_COLORS[t.group] : '#bbb';
         add(title(`Buy <b style="color:${color}">${t.name}</b>?`));
+        const set = t.group ? GROUPS[t.group] : BUYABLE.filter((i) => TILES[i].kind === t.kind);
+        const have = set.filter((i) => s.props[i].owner === me).length;
+        const label = t.group ? `${GROUP_LABEL[t.group]} set` : t.kind === 'station' ? 'stations' : 'Works';
+        const others = set.filter((i) => i !== ph.tile && s.props[i].owner != null && s.props[i].owner !== me).length;
+        const hint = have + 1 === set.length ? `<b class="ok">Completes your ${label}!</b>`
+          : others && !have ? `${others} of the ${label} already owned by others`
+          : `You'd own ${have + 1} of ${set.length} ${label}`;
+        const base = t.kind === 'street' ? `Rent ${money(t.rent![0])} · ${money(t.rent![0] * 2)} with the set · ${money(t.rent![5])} with a hotel`
+          : t.kind === 'station' ? 'Rent $25 – $200 by stations owned' : 'Rent 4× or 10× the dice';
+        const strip = h('button', { class: 'buyinfo', style: { ['--c' as string]: color } as Partial<CSSStyleDeclaration>, onclick: () => this.openDeed(ph.tile) },
+          h('div', { html: hint }), h('small', {}, base), h('small', {}, `Cash after: ${money(p.cash - t.price!)} · tap for deed`));
         const buy = btn(`Buy ${money(t.price!)}`, 'green', { t: 'buy' });
         if (p.cash < t.price!) buy.setAttribute('disabled', '');
-        add(h('div', { class: 'row' }, buy, btn('Auction', 'ghost', { t: 'decline' })),
-          h('div', { class: 'row' }, btn('View deed', 'ghost small', () => this.openDeed(ph.tile))));
+        add(strip, h('div', { class: 'row' }, buy, btn('Auction', 'ghost', { t: 'decline' })));
         break;
       }
       case 'debt': {
@@ -671,7 +731,9 @@ export class GameUI implements Stage {
         s.settings.speedDie ? 'Speed die' : null, s.settings.timeLimitMin ? `${s.settings.timeLimitMin} min limit` : null,
         s.settings.turnTimerSec ? `${s.settings.turnTimerSec}s turns` : null, s.settings.quickAuction ? '10s auctions' : null,
       ].filter(Boolean).join(' · ')) : null,
-      h('div', { class: 'card' }, sound, music, h('button', { class: 'btn ghost wide', onclick: () => this.openRules() }, '📖 How to play')),
+      h('div', { class: 'card' }, sound, music,
+        h('button', { class: 'btn ghost wide', onclick: () => this.openLog() }, '📜 Game log'),
+        h('button', { class: 'btn ghost wide', onclick: () => this.openRules() }, '📖 How to play')),
       h('div', { style: { height: '8px' } }),
       h('button', { class: 'btn red wide', onclick: () => this.confirmLeave() }, 'Leave game'),
       h('div', { style: { height: '8px' } }),

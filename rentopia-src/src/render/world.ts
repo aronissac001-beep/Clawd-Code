@@ -7,7 +7,7 @@ import type { GameState, SpeedFace } from '../engine/types';
 import { CameraRig } from './camera';
 import { Dice } from './dice';
 import { Coins, Confetti, DeedFlight, Dust, Glow } from './fx';
-import { BOARD_TOP, C, H, S, W, tokenSpot } from './layout';
+import { BOARD_TOP, C, H, S, W, tileLocal, tokenSpot } from './layout';
 import { Buildings, JailBars, OwnerMarkers } from './pieces';
 import { canvasTexture, drawBlob, drawBoard, drawTable } from './textures';
 import { Token, buildTokenModel } from './tokens';
@@ -310,6 +310,20 @@ export class World {
       t.tip.rotation.x = (Math.PI / 2) * k;
       t.tip.position.y = 0.17 * k;
     }, ease.outBounce);
+  }
+
+  /** Screen pixel position of a tile centre (or of the dice when tile is null). */
+  screenOf(tile: number | null): { x: number; y: number } {
+    let p: THREE.Vector3;
+    if (tile == null) {
+      p = this.dice.dice[0].position.clone().add(this.dice.dice[1].position).multiplyScalar(0.5);
+      p.y += 0.5;
+    } else {
+      const l = tileLocal(tile, 0, 0);
+      p = new THREE.Vector3(l.x, BOARD_TOP + 0.4, l.z);
+    }
+    p.project(this.camera);
+    return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight };
   }
 
   tokenScreen(seat: number): THREE.Vector3 {

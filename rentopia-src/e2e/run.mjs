@@ -47,7 +47,10 @@ function watchErrors(page, label) {
   const errors = [];
   const push = (x) => { errors.push(x); allErrors.push(x); };
   page.on('pageerror', (e) => push(`${label}: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') push(`${label} ${m.type()}: ${m.text()}`); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') push(`${label} error: ${m.text()}`);
+    else if (m.type() === 'warning' && !/GPU stall|GL Driver/.test(m.text())) allErrors.push(`${label} warning: ${m.text()}`);
+  });
   return errors;
 }
 

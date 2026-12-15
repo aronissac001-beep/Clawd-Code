@@ -92,8 +92,8 @@ export class OwnerMarkers {
   private color = new THREE.Color();
   private grey = new THREE.Color('#8a8580');
   constructor(parent: THREE.Object3D) {
-    const geo = new THREE.BoxGeometry(0.78, 0.035, 0.1);
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.1 }), BUYABLE.length);
+    const geo = new THREE.BoxGeometry(0.86, 0.05, 0.17);
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.15, emissive: '#ffffff', emissiveIntensity: 0.08 }), BUYABLE.length);
     this.mesh.frustumCulled = false;
     BUYABLE.forEach((tile, k) => {
       const p = ownerSpot(tile);

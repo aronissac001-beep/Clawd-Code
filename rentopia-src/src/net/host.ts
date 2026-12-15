@@ -5,7 +5,7 @@ import { decide } from '../engine/bots';
 import { animEstimateMs, applyIntent, createGame, pendingActors, setConnected, tick } from '../engine/engine';
 import type { BotLevel, GameEvent, GameState, Intent, Settings } from '../engine/types';
 import { DEFAULT_SETTINGS } from '../engine/types';
-import { AUTOPLAY, TURBO } from '../config/flags';
+import { AUTOPLAY, BOT_SPEED, TURBO } from '../config/flags';
 import type { ClientMsg, LobbyState, Msg, SeatInfo } from './protocol';
 import type { Transport } from './transport';
 
@@ -279,9 +279,11 @@ export class HostCore {
   }
 
   private commit(state: GameState, events: GameEvent[], now: number) {
+    const actor = this.state?.players[this.state.current];
+    const speed = actor?.bot ? BOT_SPEED : 1;
     this.state = state;
     this.lastActionAt = now;
-    this.busyUntil = now + (animEstimateMs(events) + 250) / TURBO;
+    this.busyUntil = now + (animEstimateMs(events) + 250) / (TURBO * speed);
     this.save();
     this.broadcastState(events, false);
   }

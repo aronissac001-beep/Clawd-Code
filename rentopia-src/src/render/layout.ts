@@ -79,6 +79,6 @@ export const JAIL_CELL = { u: -0.32, v: -0.32, size: 0.92 };
 
 /** Owner marker: a strip along the outer edge of the tile. */
 export function ownerSpot(i: number): { x: number; z: number; rot: number } {
-  const p = tileLocal(i, 0, C / 2 - 0.07);
+  const p = tileLocal(i, 0, C / 2 - 0.11);
   return { ...p, rot: tileRect(i).rot };
 }

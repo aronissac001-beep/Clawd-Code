@@ -6,7 +6,7 @@ import { GO_SALARY } from '../engine/board';
 import type { GameEvent, GameState } from '../engine/types';
 import { tileLocal } from '../render/layout';
 import { flushTweens, timeScale, wait } from '../render/tween';
-import { TURBO } from '../config/flags';
+import { BOT_SPEED, TURBO } from '../config/flags';
 import type { World } from '../render/world';
 import { describe } from './describe';
 import type { SessionUpdate } from './session';
@@ -19,6 +19,9 @@ export interface Stage {
   banner(text: string): void;
   card(deck: 'fortune' | 'townhall', text: string, mine: boolean): Promise<void>;
   chipNdc(seat: number): { x: number; y: number };
+  /** Floating text over a board tile (or over the dice when tile is null). */
+  pop(text: string, tile: number | null, tone: 'good' | 'bad' | 'gold'): void;
+  log(line: string): void;
   refresh(): void;
   gameOver(state: GameState): void;
 }
@@ -29,6 +32,8 @@ export class Director {
   private queue: SessionUpdate[] = [];
   private cash: number[] = [];
   throwPower = 1;
+  /** Set when the player taps to fast-forward someone else's turn. */
+  hurry = false;
 
   constructor(private world: World, private stage: Stage, private mySeat: () => number) {}
 
@@ -43,10 +48,14 @@ export class Director {
     this.stage.refresh();
     while (this.queue.length) {
       // Fall behind (bots playing fast, or coming back from the background)? Speed up.
-      timeScale.value = TURBO * (this.queue.length > 3 ? 3 : this.queue.length > 1 ? 1.7 : 1);
       const u = this.queue.shift()!;
       const next = u.state!;
       const prev = this.shown;
+      const actor = prev?.players[prev.current];
+      const others = !!prev && prev.current !== this.mySeat();
+      if (!others) this.hurry = false;
+      timeScale.value = TURBO * (this.queue.length > 2 ? 3 : this.queue.length > 0 ? 1.7 : 1)
+        * (actor?.bot ? BOT_SPEED : 1) * (others && this.hurry ? 2.5 : 1);
       const players = prev && prev.players.length === next.players.length;
       if (!prev || !players || u.resync || this.queue.length > 6) {
         flushTweens();
@@ -81,7 +90,10 @@ export class Director {
     for (let k = 0; k < events.length; k++) {
       const e = events[k];
       const line = e.t === 'turn' && e.p === me ? 'Your turn' : describe(e, next);
-      if (line) this.stage.feed(line);
+      if (line) {
+        this.stage.feed(line);
+        this.stage.log(line);
+      }
       switch (e.t) {
         case 'turn':
           w.rig.releaseUser();
@@ -101,6 +113,10 @@ export class Director {
           sfx.shake();
           await w.rollDice(e.d, e.s, this.throwPower, (n) => sfx.diceHit(n));
           this.throwPower = 1;
+          {
+            const extra = typeof e.s === 'number' && !view.players[e.p].inJail ? e.s : 0;
+            this.stage.pop(String(e.d[0] + e.d[1] + extra), null, 'gold');
+          }
           if (e.doubles && !view.players[e.p].inJail) this.stage.banner('Doubles!');
           await wait(250);
           break;
@@ -141,12 +157,18 @@ export class Director {
             w.glow.flash(0);
             w.coins.burst(go.x, go.z);
             if (e.to === me) this.stage.banner(`Payday! +$${GO_SALARY}`);
+            this.stage.pop(`+$${GO_SALARY}`, 0, e.to === me ? 'good' : 'gold');
           } else if (e.reason.startsWith('rent:')) {
             sfx.pay();
+            this.stage.pop(`Rent $${e.amount}`, Number(e.reason.slice(5)), e.from === me ? 'bad' : e.to === me ? 'good' : 'gold');
           } else if (e.to != null && e.from == null) {
             sfx.coin();
           } else {
             sfx.pay();
+            const quiet = e.reason.startsWith('buy:') || e.reason === 'build' || e.reason === 'lift mortgage' || e.reason === 'auction';
+            if (e.from != null && e.to == null && !quiet) {
+              this.stage.pop(`-$${e.amount}`, view.players[e.from].pos, e.from === me ? 'bad' : 'gold');
+            }
           }
           if (!e.reason.startsWith('buy:')) await this.stage.money(e.from, e.to, e.amount, [...this.cash]);
           else this.stage.setCash(this.cash, true);
