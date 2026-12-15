@@ -107,6 +107,15 @@ export function needOf(d, mat) {
  * Why `defId` cannot be planned with its top-left at (x, y), or null when it can.
  * opts.reuse: tiles already holding a wall or rock count as fine for walls (stamps).
  */
+/** v0.9.5: a floor plan (not yet laid) covering voxel i: floor plans under objects do not hold the tile in rt.occ. */
+function floorPlanAt(s, i) {
+  for (const b of s.bld) {
+    if (!b || b.st === 'done') continue;
+    const d = structDef(b.def);
+    if (d && hasFlag(d, 'floor') && tilesOf(d, b.x, b.y, b.rot | 0).some((t) => t + (b.z | 0) * PLANE === i)) return true;
+  }
+  return false;
+}
 export function checkPlace(s, defId, x, y, rot = 0, z = null) {
   if (z !== null && z !== undefined && (z | 0) !== AZ) return atLevel(z, () => checkPlace(s, defId, x, y, rot));
   const d = structDef(defId);
@@ -122,7 +131,12 @@ export function checkPlace(s, defId, x, y, rot = 0, z = null) {
     const t = s.L.terrain[i];
     if (!TER_BUILDABLE[t]) return t === TER.ROCK || t === TER.RUBBLE ? 'solid rock: mine it first' : TER_WATER[t] ? 'water' : 'cannot build there';
     if (!explored(s, i)) return 'unexplored ground';
-    if (s.rt.occ[i] >= 0) return 'something is already there';
+    if (s.rt.occ[i] >= 0) {
+      // v0.9.5: a floor may be laid under furniture and workshops; never under a wall, fence or window, or another floor plan
+      const o = isFloor ? s.bld[s.rt.occ[i]] : null, od = o ? structDef(o.def) : null;
+      if (!od || ['wall', 'fence', 'window', 'floor'].some((f) => hasFlag(od, f))) return 'something is already there';
+      if (floorPlanAt(s, i)) return 'a floor is already planned there';
+    }
     if (isFloor && s.L.floor[i] === floorIdOf(defId)) return 'that floor is already laid';
   }
   const r = firstHook(BUS.canPlace, s, d, x, y, rot, AZ);   // Z2: the level (add-ons, the winch)

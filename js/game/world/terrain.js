@@ -279,10 +279,11 @@ export function setExplored(s, i, on = true) {
  */
 export function setOcc(s, b, on = true) {
   const rt = s.rt, d = structDef(b.def), lost = [];
+  const under = !!d && (d.flags || []).includes('floor');   // v0.9.5: a floor plan under an object leaves the object its tile
   for (const i of footprint(s, b)) {
     if (i < 0 || i >= N) continue;
     const wasSupport = isSupport(s, i), wasOpaque = isOpaque(s, i);
-    if (on) rt.occ[i] = b.id; else if (rt.occ[i] === b.id) rt.occ[i] = -1;
+    if (on) { if (!(under && rt.occ[i] >= 0 && rt.occ[i] !== b.id)) rt.occ[i] = b.id; } else if (rt.occ[i] === b.id) rt.occ[i] = -1;
     let bits = refreshWalk(s, i);
     if (wasSupport !== isSupport(s, i)) { refreshSupport(s, i); if (wasSupport) lost.push(i); }
     if (wasOpaque !== isOpaque(s, i)) bits |= INV.LIGHT | INV.ROOMS | INV.TEMPERATURE;
