@@ -168,6 +168,8 @@ export const DATA_FILES = Object.freeze([
   { path: 'heat2.js', owner: 'HEAT' },   // heat vent, padded door, draft curtain, panelled wall; HEAT2 balance read by world/temperature.js
   // ---- v0.9 FLU (liquid physics polish) ----
   { path: 'fluids2.js', owner: 'FLU', reuse: true },   // FLUIDS2 balance (levelling, pressure, magma, evaporation, rain, Drain orders); read by world/fluids.js and world/fluids2.js, not a registry kind
+  // ---- v0.9 ATM (atmospherics) ----
+  { path: 'atmos2.js', owner: 'ATM' },   // the Smoky room and Stale, damp air thoughts; ATMOS2 balance read by world/atmos2.js and render/atmos2fx.js
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',

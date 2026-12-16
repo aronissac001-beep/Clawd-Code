@@ -11,6 +11,9 @@
 // dishes, books, instruments, toys ...) with its own colours and details, so every kind reads apart at 16 px.
 
 import { PAL as P, RAMP } from './palette.js';
+// ---- v0.9.7 ITM: retired kinds (js/data/items.js RETIRED_ITEMS) lose their item.<id> key while flags.js RETIRE_ITEMS is on ----
+import { RETIRE_ITEMS } from '../../game/core/flags.js';
+import { RETIRED_ITEMS } from '../../data/items.js';
 
 const IRON = RAMP.iron, STEEL = RAMP.steel, WOOD = RAMP.wood, DARK = RAMP.darkwood, GOLD = RAMP.gold, PALE = RAMP.pale;
 const LEATHER = Object.freeze([P.umber0, P.umber1, P.umber2, P.umber3]);
@@ -277,8 +280,9 @@ const ITEM_ART = {
   canvas: (p) => { shadow(p); p.box(2, 2, 12, 12, WOOD); p.rect(3, 3, 10, 10, P.bone); p.px(4, 4, P.mist); p.hl(3, 12, 10, P.sand); },
   bonesplinters: (p) => { shadow(p); for (const [x, y] of [[3, 6], [6, 9], [9, 5], [8, 11]]) { p.rect(x, y, 4, 2, BONE[2]); p.px(x, y, BONE[3]); p.px(x + 3, y + 1, BONE[1]); } },
 };
-/** Every item kind drawn here (keys.js registers item.<id> for each). */
-export const WARE_ITEM_KEYS = Object.freeze(Object.keys(ITEM_ART));
+/** Every item kind drawn here (keys.js registers item.<id> for each); v0.9.7 ITM: a retired kind's drawing stays for the
+ *  ship step to delete, its key goes with the row. */
+export const WARE_ITEM_KEYS = Object.freeze(Object.keys(ITEM_ART).filter((k) => !(RETIRE_ITEMS && Object.hasOwn(RETIRED_ITEMS, k))));
 
 // ---- structures -------------------------------------------------------------------------------------------------
 /** [id, base, tint, w, h] as keys.js registers them (struct.<id>). */

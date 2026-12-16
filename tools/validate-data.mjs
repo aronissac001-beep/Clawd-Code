@@ -120,6 +120,41 @@ async function envChecks(reg, entries, errors, warnings, notes) {
   // 10. Rule hooks: the names are the C11 list (schema.js RULE_IDS); code registries come with F, E, K.
   const rules = new Set([...reg.all('addon').flatMap((sp) => (sp.adds && sp.adds.rules) || []), ...reg.all('perk').map((p) => p.grants && p.grants.rule).filter(Boolean)]);
   if (rules.size) notes.push(`rule hooks named by content (implementation not yet checked): ${[...rules].sort().join(', ')}`);
+  // ---- v0.9.7 ITM: the retired kinds and recipes (js/data/items.js RETIRED_ITEMS, recipes.js RETIRED_RECIPES) ----
+  // Each retired row exists while flags.js RETIRE_ITEMS is off and is gone once it is on; each merge target is a kept row
+  // (a merged recipe shares a bench with the one it replaces); no kept row needs a retired kind or recipe.
+  try {
+    const { RETIRED_ITEMS } = await imp('js/data/items.js');
+    const { RETIRED_RECIPES } = await imp('js/data/recipes.js');
+    const { RETIRE_ITEMS } = await imp('js/game/core/flags.js');
+    const all = (kind) => (reg.every ? reg.every(kind) : reg.all(kind));
+    const items = new Map(all('item').map((d) => [d.id, d])), recipes = new Map(all('recipe').map((r) => [r.id, r]));
+    const gone = (k) => Object.hasOwn(RETIRED_ITEMS, k), goneR = (k) => Object.hasOwn(RETIRED_RECIPES, k);
+    for (const [k, to] of Object.entries(RETIRED_ITEMS)) {
+      if (RETIRE_ITEMS === items.has(k)) errors.push(`items.js: retired item '${k}' ${RETIRE_ITEMS ? 'is still a row' : 'is not a row'}`);
+      if (to !== 'coins' && (!items.has(to) || gone(to))) errors.push(`items.js: retired item '${k}' merges into '${to}', which is not a kept item`);
+    }
+    for (const [id, to] of Object.entries(RETIRED_RECIPES)) {
+      const r = recipes.get(id);
+      if (!RETIRE_ITEMS && !r && !id.startsWith('mg_')) errors.push(`recipes.js: retired recipe '${id}' is not a row`);
+      if (RETIRE_ITEMS && r) errors.push(`recipes.js: retired recipe '${id}' is still a row`);
+      if (r && r.out.some((o) => !gone(o.k))) errors.push(`recipes.js: retired recipe '${id}' makes a kept item`);
+      if (to === null) continue;
+      const m = recipes.get(to);
+      if (!m || goneR(to)) { errors.push(`recipes.js: retired recipe '${id}' merges into '${to}', which is not a kept recipe`); continue; }
+      if (r && !r.bench.some((b) => m.bench.includes(b))) errors.push(`recipes.js: retired recipe '${id}' merges into '${to}' on another bench`);
+    }
+    for (const r of recipes.values()) {
+      if (goneR(r.id) || (r.out.length && r.out.every((o) => gone(o.k)))) continue;
+      for (const x of [...r.in, ...r.out]) if (x.k && gone(x.k)) errors.push(`recipes.js: kept recipe '${r.id}' names retired item '${x.k}'`);
+    }
+    for (const s of all('structure')) {
+      for (const k of Object.keys(s.cost || {})) if (gone(k.split(':')[0])) errors.push(`structure '${s.id}': cost names retired item '${k}'`);
+      if (s.item && gone(s.item)) errors.push(`structure '${s.id}': installs retired item '${s.item}'`);
+      for (const a of (s.workbench && s.workbench.autoBills) || []) if (goneR(a.recipe)) errors.push(`structure '${s.id}': auto-bill for retired recipe '${a.recipe}'`);
+    }
+    for (const a of all('addon')) for (const id of (a.adds && a.adds.recipes) || []) if (goneR(id)) errors.push(`addon '${a.id}': adds retired recipe '${id}'`);
+  } catch (err) { warnings.push(`retired items not checked (${err.message})`); }
 }
 
 /** Self-test: a broken data set must produce the expected errors. */

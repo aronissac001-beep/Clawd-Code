@@ -39,6 +39,8 @@
 import { TILE, W, H, PLANE, D, zS, TER, TER_WATER } from '../../game/core/grid.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_YEAR, seasonOf } from '../../game/core/time.js';
 import { SEASON_KEYS, DEPTH_KEYS, BAND_KEYS } from './themes.js';
+// ---- v0.9 ATM (atmospherics) ----
+import { atmos2On } from '../../game/world/atmos2.js';
 
 export const AMBIENCE_KINDS = Object.freeze(['surface', 'soil', 'stone', 'caverns', 'ember']);
 const FADE = 2.5;
@@ -93,6 +95,7 @@ export function newScene() {
     tension: 0, bustle: 0, front: '', frontKey: -1, kids: 0, dead: 0, beast: 0, ok: 0,
     seed: 0, war: 0, foes: 0,   // v0.8 SND: the hold's seed, a sighted foe on the map, how many
     band: '',   // v0.8 W4-SHIP: the viewed level band's id (js/data/levels.js), for the Reach's theme
+    atm2: 0,    // v0.9 ATM: 1 while ATMOS2 is on (weather heard muffled under a ceiling, thunder rumbles below)
   };
 }
 
@@ -141,6 +144,7 @@ export function sceneOf(s, r = null, out = newScene()) {
   out.dead = dead;
   out.fen = s.biome === 'fen' || (s.realm && s.realm.biome === 'fen') ? 1 : 0;
   localSources(s, r, out);
+  out.atm2 = atmos2On() ? 1 : 0;   // v0.9 ATM
   return out;
 }
 
@@ -255,6 +259,12 @@ export function bedTargets(sc, out = {}) {
   out.water.g = 0.28 * sc.water * (1 + 0.5 * sc.wet); out.water.f = 700 + 500 * sc.water; out.water.pan = sc.waterPan;
   out.fire.g = 0.34 * sc.fire; out.fire.f = 420 + 300 * sc.fire; out.fire.pan = sc.firePan;
   out.forge.g = 0.3 * sc.forge; out.forge.f = 200 + 120 * sc.forge; out.forge.pan = sc.forgePan;
+  if (sc.atm2 && !sc.surface && sc.depth <= 2) {   // v0.9 ATM: the weather through the rock near the surface, muffled
+    const near = sc.depth <= 1 ? 0.35 : 0.15;
+    out.drizzle.g = near * 0.32 * sc.rain * (1 - sc.storm); out.drizzle.f = 600;
+    out.storm.g = near * 0.55 * sc.storm; out.storm.f = 320;
+    out.wind.f = Math.min(out.wind.f, 260);
+  }
   return out;
 }
 
@@ -276,6 +286,7 @@ export function eventRates(sc, saver = false, out = {}) {
   } else {
     const p = ambienceParams(sc.kind, se);
     if (p.ev in out) out[p.ev] = p.evPerMin;
+    if (sc.atm2 && sc.depth <= 2 && sc.storm > 0.3) out.thunder = 0.6 * sc.storm;   // v0.9 ATM: a rumble through the rock
   }
   out.hiss = 6 * sc.steam;
   out.cough = 2 * sc.foul;

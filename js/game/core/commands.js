@@ -316,6 +316,9 @@ export const COMMANDS = Object.freeze({
   // Mark a flooded area for draining (the bucket line bails it; pumps with their intake there are listed), or clear the
   // marks a rect touches (undrain). Applier in world/fluids2.js installFluids2 (FLUIDS2).
   flu2: { fields: { op: oneOf(['drain', 'undrain']), rect: rect } },
+  // ---- v0.9 HEAT (heat and temperature you can manage) ----
+  // Set fire bId's mode: 'on' Keep lit, 'cold' Only when cold, 'off'. Applier in world/temperature.js installHeat2 (HEAT2).
+  heat2Mode: { fields: { bId: nonNegId, mode: oneOf(['on', 'cold', 'off']) } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

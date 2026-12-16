@@ -143,9 +143,19 @@ export function waterAt(s, i) {
   out.source = sourceAt(s, i);
   if (!d) return out;
   out.depth = d; out.kind = v & FL.EMBER ? 'magma' : 'water';
-  if (out.kind === 'water' && fallsAt(s, i)) { out.flowDir = 4; out.moving = true; return out; }
-  if (!movingAt(s, i)) return out;
-  out.moving = true;
+  out.flowDir = flowDirAt(s, i);
+  out.moving = out.flowDir >= 0 || movingAt(s, i);
+  return out;
+}
+/**
+ * The way the fluid at voxel i runs now, allocation-free (the renderer calls it per visible tile): 4 down (a fall), 0-3
+ * toward the lowest open planar neighbour (DX4/DY4 order) when the voxel moved on its last step, else -1 (still).
+ */
+export function flowDirAt(s, i) {
+  const fl = s.L.fluid, v = fl[i], d = v & FL.DEPTH;
+  if (!d) return -1;
+  if (!(v & FL.EMBER) && fallsAt(s, i)) return 4;
+  if (!movingAt(s, i)) return -1;
   const p = i % PLANE, x = p % W, y = (p / W) | 0;
   let best = -1, low = d;
   for (let k = 0; k < 4; k++) {
@@ -156,8 +166,7 @@ export function waterAt(s, i) {
     const dj = fl[j] & FL.DEPTH;
     if (dj < low) { low = dj; best = k; }
   }
-  out.flowDir = best;
-  return out;
+  return best;
 }
 /** Where the water of the active voxel i comes from: 'river' | 'spring' | 'above' | null. */
 function originOf(s, i) {

@@ -200,3 +200,22 @@ export const CMB_JSON_FIELDS = Object.freeze({ colony: ['battles2'] });
 // dev [[fac, cat, dev]], exp [[k, keep]], auto, led [[season, in, out, mint, auto]] } (js/game/colony/economy.js). On a
 // visit (s.colony.trade.visits[]): exb, aub (1 once its export / auto-sell bring rows were set), aus (coins auto-sold).
 export const ECO_JSON_FIELDS = Object.freeze({ colony: ['econ'], visit: ['exb', 'aub', 'aus'] });
+
+// ---- v0.9 FLU (liquid physics polish) ----
+// No codec change: the FLUIDS2 state is json that travels whole in the world record, made only by a Drain order while
+// FLUIDS2 is on and dropped again when the last mark clears. On s.colony.world: flu2 { drain [[z, x0, y0, x1, y1]] }
+// (js/game/world/fluids2.js). Steam puffs are runtime only (never saved).
+export const FLU_JSON_FIELDS = Object.freeze({ world: ['flu2'] });
+
+// ---- v0.9 HEAT (heat and temperature you can manage) ----
+// No codec change: the HEAT2 state is json that travels whole, made only on the first heat2Mode command while HEAT2 is on.
+// On s.colony: heat2 { v: 1, m: [[bId, def, mode 'cold' | 'off', banked 0/1]] } (sorted by bId; js/game/world/fuel.js
+// fireMode, temperature.js thermostatSystem). On col.gear (C2 json): wc (the tick before which a cold colonist does not
+// dress for warmth again; people/needjobs.js dressWarmJob).
+export const HEAT_JSON_FIELDS = Object.freeze({ colony: ['heat2'], gear: ['wc'] });
+
+// ---- v0.9 ATM (atmospherics) ----
+// No codec change: the ATMOS2 state is json that travels whole in the world record, made only by the room air step while
+// ATMOS2 is on and a room has smoke or damp. On s.colony.world: atm2 { v: 1, rm [[first voxel, smoke, damp]] }
+// (js/game/world/atmos2.js).
+export const ATM_JSON_FIELDS = Object.freeze({ world: ['atm2'] });

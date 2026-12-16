@@ -192,7 +192,7 @@ export function activateBuilding(s, b, tiles) { if (s.L.fluid) for (const i of t
 // ---- The step --------------------------------------------------------------------------------------
 // Scratch for one step (never read across steps): the layers in locals, the written voxels, and the
 // activations raised while the active set is being walked (applied after the walk).
-let T = null, OCC = null, FLU = null, changed = null, pend = null, alerts = 0, F2 = false;
+let T = null, OCC = null, FLU = null, changed = null, pend = null, alerts = 0, F2 = false, IDLE = 0;
 const blk = (s, j) => SOLID_T[T[j]] === 1 || (OCC[j] >= 0 && bldBlocks(s, j));
 function put(s, i, v) { if (setFluid(s, i, v)) changed.push(i); }
 function cinder(s, i, w = -1) {
@@ -317,6 +317,12 @@ function scratch() {
   if (!SEEN || SEEN.length !== N) { SEEN = new Uint32Array(N); GEN = 0; QU = new Int32Array(Math.max(FLU2.pressReach, FLU2.levelReach) * 6 + 8); }
   if (++GEN >= 0xfffffff0) { SEEN.fill(0); GEN = 1; }
 }
+/**
+ * FLUIDS2: run a far search (levelling, pressure) this step? Only when the voxel is fresh (idle 0: it or a neighbour just
+ * changed) or on its last idle step before it leaves the active set: the same unchanged neighbourhood gives the same
+ * answer, so the steps between are skipped (the search budget of a settled pool is two searches, not FLOW.idle).
+ */
+const search = () => IDLE === 0 || IDLE === FLOW.idle - 1;
 /** FLUIDS2: voxel i (depth dep) has an open planar neighbour of depth dep - 1 (a gradient a levelling search can follow). */
 function onSlope(s, i, dep) {
   const x = i % W, y = ((i % PLANE) / W) | 0, want = dep - 1;
@@ -391,7 +397,7 @@ function stepCell2(s, i) {
     if (i >= PLANE && hole2(s, i) && !blk(s, i - PLANE)) {                                   // 1. fall
       const j = i - PLANE, u = FLU[j];
       if (!em && (u & FL.DEPTH) >= 7 && !(u & FL.EMBER)) {                                      // onto full water: pressure
-        if (!src) {
+        if (!src && search()) {
           const t = pressTarget(s, j, z - 1, i);
           if (t >= 0) { const m = moveInto(s, i, v, t, 1); if (m < 0) return; if (m > 0) { v = lessen(s, i, v, m); dep = v & FL.DEPTH; moved = true; } }
         }
@@ -423,14 +429,14 @@ function stepCell2(s, i) {
         if (m > 0) { v = lessen(s, i, v, m); dep = v & FL.DEPTH; moved = true; }
       }
     }
-    if (!moved && !em && dep >= 2 && onSlope(s, i, dep)) {                                     // 3. level the pool
+    if (!moved && !em && dep >= 2 && search() && onSlope(s, i, dep)) {                                     // 3. level the pool
       const t = levelTarget(s, i, dep);
       if (t >= 0) { const m = moveInto(s, i, v, t, 1); if (m < 0) return; if (m > 0) { v = lessen(s, i, v, m); dep = v & FL.DEPTH; moved = true; } }
     }
   }
   if (src) {
     if (dep < 7) put(s, i, (v & (FL.EMBER | FL.SOURCE)) | 7);                                 // 4. sources refill
-    else if (!em && !moved) {                                                                   // 5. a full source presses
+    else if (!em && !moved && search()) {                                                       // 5. a full source presses
       const t = pressTarget(s, i, surf ? zS - 1 : z - 1);
       if (t >= 0) moveInto(s, i, v, t, 1);
     }
@@ -458,6 +464,7 @@ export function fluidStep(s, kind = 'all') {
     const i = a[c], v = FLU[i], em = (v & FL.EMBER) !== 0 && (v & FL.DEPTH) !== 0;
     if (em ? wantE : wantW) {
       const before = changed.length;
+      IDLE = idle[c];
       cell(s, i);
       if (changed.length > before) idle[c] = 0;
       else if (++idle[c] >= FLOW.idle) { idle[c] = -1; drop++; }

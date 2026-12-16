@@ -55,7 +55,9 @@ import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
 import { bal, def, traitFlag, PEOPLE, stage2 } from './defs.js';
 import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, MINERAL_FOOD, HEAT_DEFS, warmBelow } from './needs.js';
-import { isBurning } from '../world/fuel.js';
+import { isBurning, heat2On } from '../world/fuel.js';
+import { dressJob } from '../work/outfit.js';   // v0.9 HEAT: dress warmly when cold
+import { insulation } from './needs.js';
 import { addThought } from './mood.js';
 import { hurt } from './health.js';
 import { joyJob, wantsJoy, lowJoy } from './joy.js';
@@ -600,7 +602,8 @@ export function nearestWarm(s, col) {
   return -1;
 }
 export function seekWarmthJob(s, col) {
-  const i = nearestWarm(s, col);
+  let i = nearestWarm(s, col);
+  if (i < 0 && heat2On()) i = nearestWarmRoom(s, col);   // v0.9 HEAT: never stranded beside a heated room out of the ring
   if (i < 0) return null;
   return makeJob('seekWarmth', i, [T.goto(i), { t: 'warm', n: 2 * TICKS_PER_HOUR }], { need: true });
 }
@@ -635,7 +638,10 @@ export function urgentHook(s, col) {
   // is tended where they stand; X 2.7 soak: sending every scratched survivor to bed after a beast
   // fight left the downed to bleed out with nobody up to carry them.
   if (stage2() && needsBed(col) && !col.drafted) { const j = bedrestJob(s, col); return j || groundRestJob(s, col); }
-  if (needActive('warmth') && below(col, 'warmth', PEOPLE.warmth.seekBelow) && tempAt(s, colTile(col)) < seekTempOf(col)) { const j = seekWarmthJob(s, col); if (j) return j; }
+  if (needActive('warmth') && below(col, 'warmth', PEOPLE.warmth.seekBelow) && tempAt(s, colTile(col)) < seekTempOf(col)) {
+    const j = seekWarmthJob(s, col); if (j) return j;
+    if (heat2On()) { const d = dressWarmJob(s, col); if (d) return d; }   // v0.9 HEAT: no warm place: put on warmer clothes
+  }
   return null;
 }
 export function scheduleHook(s, col) {
@@ -662,4 +668,81 @@ export function interruptHook(s, col) {
 export function installNeedJobs(on = true) {
   if (!on) { clearThinkHooks(); return; }
   setThinkHooks({ forced: forcedHook, urgent: urgentHook, schedule: scheduleHook, fallback: fallbackHook, interrupt: interruptHook });
+}
+
+// ---- v0.9 HEAT (seekWarmth: the nearest warm room, warm clothes; coldPeople) -------------------------------------
+// HEAT2 only. When the ring scan (nearestWarm, seekR tiles) finds no warm tile, a cold colonist walks to the nearest
+// room at their seek temperature in their walk component, however far: the warm rooms are listed once per set of room
+// temperatures (rt.roomTemp is replaced, never mutated, when temperatures change), the closest few by their bounds are
+// tried, and the free tile nearest the colonist in the first that has one is the goal. With no warm place at all a
+// freezing colonist dresses (work/outfit.js dressJob, which weighs warmth with armour) at most once in WARM_DRESS ticks.
+const WARM_ROOMS_TRY = 8, WARM_DRESS = 2 * TICKS_PER_HOUR;
+const warmRoomMemo = new WeakMap();   // rt.roomTemp -> Map(T -> [room ids at T or warmer])
+function warmRoomIds(s, T) {
+  const rt = s.rt.roomTemp, rooms = s.rt.rooms;
+  if (!rt || !rooms) return [];
+  let e = warmRoomMemo.get(rt);
+  if (!e) { e = new Map(); warmRoomMemo.set(rt, e); }
+  let list = e.get(T);
+  if (!list) {
+    list = [];
+    for (let id = 1; id < rooms.length && id < rt.length; id++) if (rooms[id] && rt[id] !== null && rt[id] !== undefined && rt[id] >= T) list.push(id);
+    e.set(T, list);
+  }
+  return list;
+}
+/** HEAT2: a free tile in the nearest room at the colonist's seek temperature in their component, or -1. */
+export function nearestWarmRoom(s, col) {
+  const c = colTile(col), cx = tx(c), cy = ty(c), z = col.z | 0, comp = compOf(s, c, 0);
+  if (comp === 0) return -1;
+  const ids = warmRoomIds(s, seekTempOf(col));
+  if (!ids.length) return -1;
+  const dist = (r) => Math.max(Math.max(r.x0 - cx, 0, cx - r.x1), Math.max(r.y0 - cy, 0, cy - r.y1)) + Math.abs((r.z | 0) - z) * 8;
+  const near = ids.map((id) => [dist(s.rt.rooms[id]), id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, WARM_ROOMS_TRY);
+  const room = s.rt.room;
+  for (const [, id] of near) {
+    const r = s.rt.rooms[id], rz = r.z | 0;
+    let best = -1, bd = Infinity;
+    for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) {
+      const i = idx(x, y, rz);
+      if (room[i] !== id || !passTile(s, i) || s.rt.occ[i] >= 0 || compOf(s, i, 0) !== comp) continue;
+      const d = Math.max(Math.abs(x - cx), Math.abs(y - cy));
+      if (d < bd) { bd = d; best = i; }
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+/** HEAT2: a dressing job now (warmer clothes), at most once in WARM_DRESS ticks; null when nothing better is at hand. */
+export function dressWarmJob(s, col) {
+  const g = col.gear || (col.gear = { slots: {}, outfit: null });
+  if ((g.wc | 0) > s.tick) return null;
+  g.wc = s.tick + WARM_DRESS;
+  const chk = g.chk;
+  g.chk = 0;
+  const j = dressJob(s, col);
+  if (!j) g.chk = chk;
+  return j;
+}
+/**
+ * UI read: who is cold and why. [{ id, temp, warmth (0-100), insul (clothes points), room (room id or 0), reason }],
+ * reasons: 'seeking' (on the way to warmth), 'noWarmPlace' (nothing warm they can reach: build a fire in a closed room),
+ * 'working' (cold, not yet low: they work on), 'drafted', 'down', 'warming' (warm now, warmth coming back), in id order.
+ */
+export function coldPeople(s) {
+  const out = [];
+  for (const col of s.col) {
+    if (!col || !col.hp || col.hp.dead) continue;
+    const i = colTile(col), t = tempAt(s, i), w = Math.floor(col.need[NEED.warmth] / FIX), low = w < PEOPLE.warmth.seekBelow;
+    if (t >= warmBelow(col) && !low) continue;
+    let reason;
+    if (col.job && col.job.type === 'seekWarmth') reason = 'seeking';
+    else if (col.hp.down) reason = 'down';
+    else if (col.drafted) reason = 'drafted';
+    else if (t >= seekTempOf(col)) reason = 'warming';
+    else if (!low) reason = 'working';
+    else reason = nearestWarm(s, col) >= 0 || (heat2On() && nearestWarmRoom(s, col) >= 0) ? 'seeking' : 'noWarmPlace';
+    out.push({ id: col.id, temp: t, warmth: w, insul: insulation(col), room: s.rt.room[i] | 0, reason });
+  }
+  return out;
 }

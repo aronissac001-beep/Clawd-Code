@@ -15,7 +15,7 @@
 // saver: no ripples, spray or splashes, and the haze is one fill per tile. Allocation-free per frame: fixed typed
 // arrays, colour strings built at load, the fountain list rebuilt only when s.bld changes length.
 
-import { TILE, W, H, PLANE, N, TER } from '../../game/core/grid.js';
+import { TILE, W, H, PLANE, N, TER, DX4, DY4 } from '../../game/core/grid.js';
 import { PAL } from '../art/palette.js';
 import { structDef } from '../../game/world/defs.js';
 
@@ -73,10 +73,12 @@ export class WaterFx {
   }
 
   /** Flow streaks, wet edges and ripples for the water tile (x, y) of depth d at voxel i. */
-  flow(g, fl, ter, i, x, y, d, time) {
+  flow(g, fl, ter, i, x, y, d, time, dir = -2) {
     const l = x > 0 ? fl[i - 1] & 7 : d, r = x < W - 1 ? fl[i + 1] & 7 : d, u = y > 0 ? fl[i - W] & 7 : d, dn = y < H - 1 ? fl[i + W] & 7 : d;
-    const ex = (x > 0 && !SOLID_T[ter[i - 1]] ? l : d) - (x < W - 1 && !SOLID_T[ter[i + 1]] ? r : d);
-    const ey = (y > 0 && !SOLID_T[ter[i - W]] ? u : d) - (y < H - 1 && !SOLID_T[ter[i + W]] ? dn : d);
+    // v0.9 FLU (FLUIDS2): `dir` is the sim's flow (fluids2.flowDirAt: -1 still, 0-3 DX4/DY4): streaks only on water that
+    // moved, along the way it runs, so a settled pool lies calm; -2 (legacy) reads the depth slope as before
+    const ex = dir >= 0 && dir < 4 ? DX4[dir] : dir === -2 ? (x > 0 && !SOLID_T[ter[i - 1]] ? l : d) - (x < W - 1 && !SOLID_T[ter[i + 1]] ? r : d) : 0;
+    const ey = dir >= 0 && dir < 4 ? DY4[dir] : dir === -2 ? (y > 0 && !SOLID_T[ter[i - W]] ? u : d) - (y < H - 1 && !SOLID_T[ter[i + W]] ? dn : d) : 0;
     const px = x * T, py = y * T, hh = h8(x, y);
     // wet edges on dry, open neighbours
     g.fillStyle = WETEDGE;

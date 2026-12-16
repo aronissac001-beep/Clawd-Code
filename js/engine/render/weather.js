@@ -39,6 +39,9 @@ import { tileCanvas } from '../art/pixel.js';
 import { fxLayout, fxTint, fxSheet, noiseField, cloudSheet, fogSheet, rainSheet, puddleGrid, snowGrid, driftGrid, bakeLevels } from '../art/fx.js';
 import { ATMOS } from './atmos.js';
 import { weatherKind } from '../../game/world/weather.js';
+// ---- v0.9 ATM (atmospherics) ----
+import { atmos2On } from '../../game/world/atmos2.js';
+import { drawHaze, drawMotes, fogBoost } from './atmos2fx.js';
 
 const T = TILE;
 const NAT = new Uint8Array(32);
@@ -328,6 +331,7 @@ export class WeatherLayer {
   /** Flames, scorch and smoke over burning tiles in view (world transform); then the sky's shade (before the darkness). */
   drawFire(g, s, view, ctx) {
     this.drawFlames(g, s, view, ctx);
+    if (atmos2On()) drawHaze(g, s, view, ctx);   // v0.9 ATM: room smoke haze and steam
     this.drawShade(g, s, view, ctx);
   }
   drawFlames(g, s, view, ctx) {
@@ -560,6 +564,7 @@ export class WeatherLayer {
         const mist = m < 510 ? 0.3 : (0.3 * (600 - m)) / 90;
         if (mist > fog) fog = mist;
       }
+      if (atmos2On()) { const fb = fogBoost(s, A, se, m); if (fb > fog) fog = fb; }   // v0.9 ATM: Thaw morning fog banks
     }
     if (surf && fog > 0.08 && this.open) {
       const d = fog < 0.35 ? 0 : fog < 0.65 ? 1 : 2, still = !!(A.reduce || A.battery);
@@ -592,6 +597,7 @@ export class WeatherLayer {
       }
     }
     this.drawPrecip(g, s, view, ctx, A);
+    if (atmos2On() && surf) drawMotes(g, s, view, ctx);   // v0.9 ATM: wind motes
     this.drawLightning(g, view, A, surf && (kind === 'storm' || (A.rain > 0.75 && A.cloud > 0.8)));
     g.imageSmoothingEnabled = sm;
   }

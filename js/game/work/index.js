@@ -70,6 +70,8 @@ import { installFishing } from './fishing.js';
 // ---- v0.9 WSH (deeper workshops) ----
 import { installWorkshop2 } from './repair.js';
 import { installAdvisor } from '../colony/advisor.js';
+// ---- v0.9.7 ITM (remove useless items): registers the 'items.retire' sub-record migration (flag RETIRE_ITEMS) ----
+import '../core/migrate-items.js';
 
 export * as items from './items.js';
 export * as jobs from './jobs.js';

@@ -1874,3 +1874,32 @@ body.land .ec-chipset .ec-tchip { width: auto; min-width: 56px; max-width: none;
 .ec-hall .ec-thought-n { grid-column: 1; grid-row: 1; font-weight: 600; }
 .ec-hall .ec-thought-w { grid-column: 1; grid-row: 2; white-space: normal; }
 .ec-hall > b { grid-column: 2; grid-row: 1 / span 2; text-align: right; }
+/* ---- v0.9.7 UX (UX2): the legend's how-it-works line, the Rooms switch, the Inspect card, the hint card ---- */
+.ec-ux2-lg { cursor: pointer; min-height: 44px; min-width: min(220px, 60%); display: flex; flex-direction: column; justify-content: center; }
+.ec-ov-legend:has(.ec-ux2-seg) { flex-wrap: wrap; }
+.ec-ux2-lg .ec-ux2-how { font-size: var(--fs-1); color: var(--text-2, var(--text)); margin: 2px 0 0; }
+.ec-ov-legend .ec-ux2-seg { display: flex; gap: 4px; flex: none; }
+.ec-ux2-seg button { height: 44px; min-width: 44px; padding: 0 10px; border-radius: var(--r-pill); font-size: var(--fs-1); font-weight: 600; color: var(--text); background: var(--raised); border: 1px solid var(--line-soft); }
+.ec-ux2-seg button.on { background: var(--sel); border-color: var(--brass-hi); color: var(--brass-hi); }
+.ec-ux2-in { margin: 0 0 var(--sp-2); display: grid; gap: 6px; }
+.ec-ux2-in-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-2); }
+.ec-ux2-in-row dt { display: flex; align-items: center; gap: 6px; font-weight: 650; color: var(--text); }
+.ec-ux2-in-row dt .ic { width: 18px; height: 18px; }
+.ec-ux2-in-row dd { margin: 0; display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ec-ux2-in-row dd small { font-size: var(--fs-1); opacity: 0.85; }
+.ec-ux2-in-row.cold dd > span { color: #9fd0ff; }
+.ec-ux2-in-row.hot dd > span, .ec-ux2-in-row.bad dd > span { color: #ef8a6b; }
+.ec-ux2-in-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ec-ux2-in-acts .ec-act { flex: 1 1 140px; min-height: 44px; height: auto; padding: 6px 10px; }
+.ec-ux2-suggest { background: linear-gradient(180deg, #a8742a, #7c531b); border-color: var(--brass-hi); }
+.ec-ux2-ovsheet p { font-size: var(--fs-2); margin: 0 0 var(--sp-2); }
+.ec-ux2-peekline { font-size: var(--fs-1); }
+.ec-ux2-hint { position: fixed; z-index: 13; top: calc(var(--sa-t) + var(--top) + var(--rail) + 8px); left: max(var(--sp-2), var(--sa-l)); right: max(var(--sp-2), var(--sa-r));
+  display: flex; align-items: flex-start; gap: var(--sp-2); padding: 8px 2px 8px 12px; background: var(--panel); border: 1px solid var(--brass-hi); border-radius: var(--r-lg); box-shadow: var(--sh-2); color: var(--text); font-size: var(--fs-2); }
+body.land .ec-ux2-hint { top: calc(var(--sa-t) + var(--top) + 8px); left: calc(var(--sa-l) + 124px); right: calc(var(--sa-r) + var(--side) + 64px); max-width: 520px; }
+.ec-ux2-hint[hidden] { display: none; }
+.ec-ux2-hint-body { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ec-ux2-hint-body p { margin: 0; font-size: var(--fs-1); }
+.ec-ux2-hint-fix { justify-self: start; height: 44px; padding: 0 14px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--brass-hi); color: var(--brass-hi); font-weight: 650; font-size: var(--fs-2); }
+.ec-ux2-hint-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--text); }
+body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }

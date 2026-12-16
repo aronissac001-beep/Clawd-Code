@@ -304,3 +304,259 @@ export function installTemperature() {
   if (!tickSystems().some((x) => x.slot === 'weather' && x.name === 'temp-base')) registerSystem('weather', 'temp-base', tempBaseSystem, 0);
   installHeat2();
 }
+
+// ---- v0.9 HEAT (HEAT2: a room model you can read and manage) ----------------------------------------------------
+// js/data/heat2.js has the rule in full. Each room: temp = base + heat - lost, every term an integer the UI can show
+// (roomTempInfo): the base (outdoor air, the ground's blend toward the rock's warmth, or an ice house's hold), the heat of
+// each kind of fire and of the vents (heat x gainPct / 100 / max(tiles, 6), per kind, truncated), and what is lost: the
+// heat's leak through doors, windows, open sky and thin built walls (cut by rugs and tapestries), the draft of the
+// outdoor air through the openings to the outside, and the heat a vent takes from the room. A pure function of saved
+// state and the tick (C13): the rebuilds hold. A fire's mode (fuel.js) is kept by thermostatSystem below.
+export { tempAt } from './terrain.js';   // the UI's read of one voxel (rooms, fires, weather)
+const COOL_ROOM = 4;   // C: the most an ice house's dug room reads (not deep enough to hold ICE.under)
+const h2Leak = (d) => (hasFlag(d, 'window') ? H2.leak.window : H2.leak[d.id] !== undefined ? H2.leak[d.id] : H2.doorDefault);
+const h2Size = (rec) => Math.max(rec.n, TEMP.ROOM_MIN_TILES);
+const h2C = (heat, rec) => Math.trunc(Math.trunc((heat * H2.gainPct) / 100) / h2Size(rec));
+/** Split integer `total` over integer weights (largest remainder, ties to the first): the parts sum to total. */
+function h2Alloc(total, w) {
+  const sum = w.reduce((a, b) => a + b, 0), out = w.map(() => 0);
+  if (!total || sum <= 0) return out;
+  const sg = total < 0 ? -1 : 1, t = Math.abs(total);
+  let left = t;
+  for (let k = 0; k < w.length; k++) { out[k] = Math.floor((t * w[k]) / sum); left -= out[k]; }
+  const order = w.map((_, k) => k).filter((k) => w[k] > 0).sort((p, q) => ((t * w[q]) % sum) - ((t * w[p]) % sum) || p - q);
+  for (let k = 0; left > 0; k = (k + 1) % order.length, left--) out[order[k]]++;
+  return out.map((v) => v * sg);
+}
+const isVent = (b) => !!b && b.st === 'done' && b.def === H2.vent.def;
+
+/** Vents, across rooms: { vin[id], vout[id], vn[id] (vents feeding room id) }. srcs: [roomId, src] of room sources. */
+function h2Vents(s, room, rooms, srcs) {
+  const len = rooms.length, rem = new Array(len).fill(0), vin = new Array(len).fill(0), vout = new Array(len).fill(0), vn = new Array(len).fill(0);
+  let any = false;
+  for (const b of s.bld) if (isVent(b)) { any = true; break; }
+  if (!any) return { vin, vout, vn };
+  // forge heat: burning heat sources that burn no fuel (forges, furnaces, kilns, stoves)
+  for (const [id, src] of srcs) if (src.b && !usesFuel(s, src.b)) rem[id] += src.heat;
+  for (const b of s.bld) {
+    if (!isVent(b)) continue;
+    const z = b.z | 0, b0 = z * PLANE, a = room[b0 + b.y * W + b.x];
+    if (!a || !rooms[a]) continue;
+    for (let k = 0; k < 4; k++) {
+      const x1 = b.x + DX4[k], y1 = b.y + DY4[k], x2 = b.x + 2 * DX4[k], y2 = b.y + 2 * DY4[k];
+      if (x2 < 0 || y2 < 0 || x2 >= W || y2 >= H) continue;
+      if (room[b0 + y1 * W + x1]) continue;                 // the wall between
+      const bb = room[b0 + y2 * W + x2];
+      if (!bb || bb === a || !rooms[bb] || rem[bb] <= 0) continue;
+      const mv = Math.min(H2.vent.max, Math.trunc((rem[bb] * H2.vent.pct) / 100));
+      if (mv <= 0) continue;
+      rem[bb] -= mv; vin[a] += mv; vout[bb] += mv; vn[a]++;
+      break;
+    }
+  }
+  return { vin, vout, vn };
+}
+
+/** The bounds of room id: its openings, walls and insulation. */
+function h2Bounds(s, id, rec, room, occ) {
+  const b0 = (rec.z | 0) * PLANE, ter = s.L.terrain, seen = new Set(), opened = new Set(), insSeen = new Set();
+  const r = { door: 0, doorN: 0, doorOut: 0, window: 0, windowN: 0, windowOut: 0, lined: 0, thin: 0, cut: 0, insN: 0 };
+  for (let y = rec.y0; y <= rec.y1; y++) for (let x = rec.x0; x <= rec.x1; x++) {
+    const c = b0 + y * W + x;
+    if (room[c] !== id) continue;
+    const bin = occ[c];
+    if (bin >= 0 && !insSeen.has(bin)) {
+      insSeen.add(bin);
+      const bi = s.bld[bin];
+      if (bi && bi.st === 'done' && H2.insul[bi.def]) { r.cut += H2.insul[bi.def]; r.insN++; }
+    }
+    for (let k = 0; k < 4; k++) {
+      const nx = x + DX4[k], ny = y + DY4[k];
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = b0 + ny * W + nx;
+      if (room[j] === id || seen.has(j)) continue;
+      seen.add(j);
+      const bid = occ[j], b = bid >= 0 ? s.bld[bid] : null, d = b && b.st === 'done' ? structDef(b.def) : null;
+      if (d && (hasFlag(d, 'door') || hasFlag(d, 'window'))) {
+        if (opened.has(bid)) continue;
+        opened.add(bid);
+        const fx = nx + DX4[k], fy = ny + DY4[k];
+        const far = fx >= 0 && fy >= 0 && fx < W && fy < H ? room[b0 + fy * W + fx] : 0;
+        const inner = far > 0 && far !== id;
+        const lk = inner ? h2Leak(d) >> 1 : h2Leak(d);
+        if (hasFlag(d, 'window')) { r.window += lk; r.windowN++; if (!inner) r.windowOut += lk; } else { r.door += lk; r.doorN++; if (!inner) r.doorOut += lk; }
+      } else if (TER_OPAQUE[ter[j]]) r.lined++;
+      else if (d && hasFlag(d, 'wall')) { if (H2.lined.includes(d.id)) r.lined++; else r.thin++; }
+    }
+  }
+  r.cut = Math.min(H2.insulMax, r.cut);
+  return r;
+}
+
+/** One room: { temp, base, baseKind, sources, losses, insulPct, leakPct }. groups: [{ def, n, heat }] in first-id order. */
+function h2Room(s, id, rec, base, baseKind, groups, v, bnd, out) {
+  const sources = [];
+  let G = 0;
+  for (const g of groups) { const c = h2C(g.heat, rec); sources.push({ kind: 'fire', def: g.def, n: g.n, heat: g.heat, c }); G += c; }
+  if (v.vin[id]) { const c = h2C(v.vin[id], rec); sources.push({ kind: 'vent', def: H2.vent.def, n: v.vn[id], heat: v.vin[id], c }); G += c; }
+  const ventOut = v.vout[id] ? h2C(v.vout[id], rec) : 0;
+  const sky = (rec.sky | 0) * H2.leak.sky;
+  const wall = bnd.thin + bnd.lined > 0 ? Math.trunc((H2.wallLeak * bnd.thin) / (bnd.thin + bnd.lined)) : 0;
+  const raw = bnd.door + bnd.window + sky + wall, outRaw = bnd.doorOut + bnd.windowOut + sky + wall;
+  const keep = 100 - bnd.cut;
+  const leak = Math.min(H2.leakMax, Math.trunc((raw * keep) / 100));
+  const net = G - ventOut;
+  const heatLoss = net > 0 ? Math.trunc((net * leak) / 100) : 0;
+  const draftPct = baseKind === 'ice' ? 0 : Math.min(H2.draftMax, Math.trunc((Math.trunc((outRaw * keep) / 100) * H2.draftPct) / 100));
+  const draft = Math.trunc(((base - out) * draftPct) / 100);
+  const a = h2Alloc(heatLoss, [bnd.door, bnd.window, sky, wall]), b = h2Alloc(draft, [bnd.doorOut, bnd.windowOut, sky, wall]);
+  const losses = [];
+  const KINDS = ['door', 'window', 'sky', 'wall'], NS = [bnd.doorN, bnd.windowN, rec.sky | 0, bnd.thin];
+  for (let k = 0; k < 4; k++) if (a[k] || b[k]) losses.push({ kind: KINDS[k], n: NS[k], c: a[k] + b[k], heat: a[k], draft: b[k] });
+  if (ventOut) losses.push({ kind: 'vent', n: 1, c: ventOut, heat: ventOut, draft: 0 });
+  const temp = clampT(base + net - heatLoss - draft);
+  return { temp, base, baseKind, sources, losses, insulPct: bnd.cut, insulN: bnd.insN, leakPct: leak, draftPct, gain: G };
+}
+
+/** Group the sources of each room by def, in first-id order: groups[id] = [{ def, n, heat }]. */
+function h2Groups(srcs, len) {
+  const groups = new Array(len);
+  for (const [id, src] of srcs) {
+    const def = src.b ? src.b.def : 'ember_pool';
+    const list = groups[id] || (groups[id] = []);
+    let g = list.find((x) => x.def === def);
+    if (!g) list.push((g = { def, n: 0, heat: 0 }));
+    g.n++; g.heat += src.heat;
+  }
+  return groups;
+}
+/** Ice-house rooms (any, not only deep ones): room id -> true. */
+function h2IceHouses(s, room) {
+  const out = new Set();
+  for (const b of s.bld) if (b && b.st === 'done' && b.def === H2.coolDef) { const id = room[(b.z | 0) * PLANE + b.y * W + b.x]; if (id) out.add(id); }
+  return out;
+}
+function h2BaseOf(id, rec, base, ice, cool, out) {
+  if (ice[id] !== undefined) return [ice[id], 'ice'];
+  if (cool.has(id) && rec.under) return [Math.min(base, COOL_ROOM), 'ice'];
+  return [base, base === out ? 'outdoor' : 'ground'];
+}
+/** The HEAT2 pass over every room: roomTemp[id] (holding each room's majority base) becomes its temperature. */
+function h2All(s, room, rooms, roomTemp, ice, srcs, out, occ) {
+  const v = h2Vents(s, room, rooms, srcs), groups = h2Groups(srcs, rooms.length), cool = h2IceHouses(s, room);
+  for (let id = 1; id < rooms.length; id++) {
+    if (roomTemp[id] === null || !rooms[id]) continue;
+    const [base, kind] = h2BaseOf(id, rooms[id], roomTemp[id], ice, cool, out);
+    roomTemp[id] = h2Room(s, id, rooms[id], base, kind, groups[id] || [], v, h2Bounds(s, id, rooms[id], room, occ), out).temp;
+  }
+}
+
+/** The comfort word of a temperature: 'freezing' (< 0), 'cold' (< cool), 'cool' (< comfort), 'comfortable', 'hot' (> hot). */
+export function comfortOf(t) { return t < 0 ? 'freezing' : t < H2.cool ? 'cold' : t < H2.comfort ? 'cool' : t > H2.hot ? 'hot' : 'comfortable'; }
+
+/**
+ * UI read: why room `roomId` is as warm as it is. { id, temp, outdoor, base, baseKind ('outdoor' | 'ground' | 'ice'),
+ * sources: [{ kind 'fire' | 'vent', def, n, heat, c (C) }], losses: [{ kind 'door' | 'window' | 'sky' | 'wall' | 'vent',
+ * n, c (C, negative when the outdoor air warms the room) }], insulPct, leakPct, comfort, comfortAt } or null. With HEAT2
+ * on, temp = base + sum(sources c) - sum(losses c), clamped, and equals the live room temperature.
+ */
+export function roomTempInfo(s, roomId) {
+  const rooms = s.rt.rooms, room = s.rt.room, rec = rooms && roomId > 0 ? rooms[roomId] : null;
+  if (!rec) return null;
+  const out = outdoorTemp(s.tick, s), b0 = (rec.z | 0) * PLANE, depth = D > 1 ? coverOf(s) : s.rt.depth;
+  const count = new Map();
+  for (let y = rec.y0; y <= rec.y1; y++) for (let x = rec.x0; x <= rec.x1; x++) {
+    const i = b0 + y * W + x;
+    if (room[i] !== roomId) continue;
+    const v = D > 1 ? baseTemp3(s, i, depth, out) : baseTemp(s, i, depth, out);
+    count.set(v, (count.get(v) || 0) + 1);
+  }
+  let base = out, bn = -1;
+  for (const [v, n] of count) if (n > bn || (n === bn && v < base)) { base = v; bn = n; }
+  const srcs = [];
+  for (const src of heatSources(s)) {
+    if (src.cx < 0 || src.cy < 0 || src.cx >= W || src.cy >= H) continue;
+    const id = room[Math.max(0, Math.min(D - 1, src.z)) * PLANE + src.cy * W + src.cx];
+    if (id > 0 && rooms[id]) srcs.push([id, src]);
+  }
+  const ice = D > 1 ? iceRooms3(s, room, rooms, depth) : iceRooms(s, room, rooms, depth);
+  const groups = h2Groups(srcs, rooms.length)[roomId] || [];
+  let r;
+  if (heat2On()) {
+    const [b, kind] = h2BaseOf(roomId, rec, base, ice, h2IceHouses(s, room), out);
+    r = h2Room(s, roomId, rec, b, kind, groups, h2Vents(s, room, rooms, srcs), h2Bounds(s, roomId, rec, room, s.rt.occ), out);
+  } else {
+    const b = ice[roomId] !== undefined ? ice[roomId] : base, size = h2Size(rec);
+    r = { temp: s.rt.roomTemp[roomId] !== undefined && s.rt.roomTemp[roomId] !== null ? s.rt.roomTemp[roomId] : b, base: b, baseKind: ice[roomId] !== undefined ? 'ice' : b === out ? 'outdoor' : 'ground',
+      sources: groups.map((g) => ({ kind: 'fire', def: g.def, n: g.n, heat: g.heat, c: Math.trunc(g.heat / size) })), losses: [], insulPct: 0, insulN: 0, leakPct: 0, draftPct: 0 };
+  }
+  return { id: roomId, outdoor: out, comfort: comfortOf(r.temp), comfortAt: H2.comfort, ...r };
+}
+
+// ---- Fire modes (thermostat) ----
+/** Would fire b's room (or its spot outdoors) be below comfort without it? */
+export function fireWanted(s, b) {
+  const d = structDef(b.def);
+  if (!d) return false;
+  const [w, h] = sizeOf(d, b.rot | 0), cx = b.x + (w >> 1), cy = b.y + (h >> 1), i = (b.z | 0) * PLANE + cy * W + cx;
+  const id = s.rt.room && s.rt.room[i];
+  if (!id) return baseTemp(s, i) < H2.comfort;
+  const info = roomTempInfo(s, id);
+  if (!info) return false;
+  let own = 0;
+  if (isBurning(s, b)) own = Math.trunc((h2C(d.heat | 0, s.rt.rooms[id]) * (100 - info.leakPct)) / 100);
+  return info.temp - own < H2.comfort;
+}
+/** Tick system (slot 'fire', after the burn): drops entries of gone fires; banks or lights the Only-when-cold fires. */
+export function thermostatSystem(s) {
+  if (!heat2On() || s.tick % FUEL.every !== 0) return;
+  const r = s.colony && s.colony.heat2;
+  if (!r || !r.m.length) return;
+  const keep = r.m.filter((e) => { const b = s.bld[e[0]]; return !!b && b.def === e[1]; });
+  if (keep.length !== r.m.length) r.m = keep;
+  for (const e of r.m) {
+    if (e[2] !== 'cold') continue;
+    const b = s.bld[e[0]];
+    if (b.st !== 'done') continue;
+    const nb = fireWanted(s, b) ? 0 : 1;
+    if (nb !== e[3]) { e[3] = nb; s.rt.dirty.temperature = true; s.rt.dirty.light = true; }
+  }
+}
+function heat2ModeCmd(s, c) {
+  if (!heat2On()) return { ok: false, reason: 'heat2Mode: not available yet' };
+  const b = s.bld[c.bId];
+  if (!b || !isFire(b)) return { ok: false, reason: 'heat2Mode: not a fire' };
+  let r = s.colony.heat2;
+  const k = r ? r.m.findIndex((e) => e[0] === b.id) : -1;
+  if (c.mode === 'on') { if (k >= 0) r.m.splice(k, 1); } else {
+    if (!r) r = s.colony.heat2 = { v: 1, m: [] };
+    const e = [b.id, b.def, c.mode, 0];
+    if (k >= 0) r.m[k] = e; else { r.m.push(e); r.m.sort((p, q) => p[0] - q[0]); }
+    if (c.mode === 'cold' && b.st === 'done') e[3] = fireWanted(s, b) ? 0 : 1;
+  }
+  s.rt.dirty.temperature = true; s.rt.dirty.light = true;
+  return { ok: true };
+}
+/** The mode of fire b for the UI ('on' | 'cold' | 'off'), and whether it burns now. */
+export function fireModeInfo(s, b) {
+  const e = heat2On() ? fireModeEntry(s, b) : null;
+  return { fire: isFire(b), mode: e ? e[2] : 'on', burning: isBurning(s, b), held: fireHeld(s, b), fuel: usesFuel(s, b) ? fuelTicks(s, b) : null };
+}
+
+const H2_DEFS = new Set([H2.vent.def, ...Object.keys(H2.insul)]);
+function h2Touch(s, b) { if (heat2On() && b && H2_DEFS.has(b.def)) s.rt.dirty.temperature = true; }
+function h2Removed(s, b) {
+  h2Touch(s, b);
+  const r = s.colony && s.colony.heat2;
+  if (!r || !b) return;
+  const k = r.m.findIndex((e) => e[0] === b.id);
+  if (k >= 0) r.m.splice(k, 1);
+}
+const h2Placed = (s, b) => { if (b && b.st === 'done') h2Touch(s, b); };
+function installHeat2() {
+  if (!tickSystems().some((x) => x.slot === 'fire' && x.name === 'thermostat')) registerSystem('fire', 'thermostat', thermostatSystem, 5);
+  if ('heat2Mode' in COMMANDS) registerApplier('heat2Mode', heat2ModeCmd);
+  if (!BUS.built.includes(h2Touch)) BUS.built.push(h2Touch);
+  if (!BUS.placed.includes(h2Placed)) BUS.placed.push(h2Placed);
+  if (!BUS.removed.includes(h2Removed)) BUS.removed.push(h2Removed);
+}

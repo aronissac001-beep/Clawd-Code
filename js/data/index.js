@@ -97,6 +97,8 @@ import * as m_workshops2 from './workshops2.js';
 import * as m_goals from './goals.js';
 // ---- v0.9 HEAT (heat and temperature you can manage) ----
 import * as m_heat2 from './heat2.js';
+// ---- v0.9 ATM (atmospherics) ----
+import * as m_atmos2 from './atmos2.js';
 
 /** path -> module namespace, for every non-reuse DATA_FILES entry. */
 export const MODULES = Object.freeze({
@@ -192,6 +194,8 @@ export const MODULES = Object.freeze({
   'goals.js': m_goals,
   // ---- v0.9 HEAT (heat and temperature you can manage) ----
   'heat2.js': m_heat2,
+  // ---- v0.9 ATM (atmospherics) ----
+  'atmos2.js': m_atmos2,
 });
 
 /** Manifest entries with their modules, in DATA_FILES order. */

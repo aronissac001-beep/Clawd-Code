@@ -392,3 +392,33 @@ export const FLUIDS2 = false;
 // js/data/heat2.js, js/ui/heat2text.js). Off until the ship step: the legacy model runs, no record is made and the
 // heat2Mode command refuses, so every hold plays and hashes as before. Tests turn it on with world/fuel.js setHeat2.
 export const HEAT2 = false;
+
+// ---- v0.9 ATM (atmospherics) ----
+// ATMOS2: the room air model (smoke from forges, kilns, stoves and fires gathers in a closed room with no chimney, vent
+// shaft or fan and clears through its doors and open sky; a deep dead-end room with still air goes damp and stale),
+// the 'Smoky room', 'Choking on smoke' and 'Stale, damp air' thoughts, slower work in smoke, and the read API for the UI
+// (airAt, roomAirInfo, weatherNow); in the renderer room haze, steam where water meets magma, drifting wind motes and
+// Thaw morning fog banks; in the ambience muffled rain and thunder under a ceiling near an opening
+// (js/game/world/atmos2.js, js/data/atmos2.js, js/engine/render/atmos2fx.js, js/ui/atmos2text.js). Off until the ship
+// step: the system returns at once, no record is made and no hook wraps the work speed, so every hold plays and hashes
+// as before. Tests and the debug URL ?atmos2=1 turn it on with world/atmos2.js setAtmos2.
+export const ATMOS2 = false;
+
+// ---- v0.9.7 ITM (remove useless items) ----
+// RETIRE_ITEMS: the item clean-up (docs/ITEMS-AUDIT.md): 34 item kinds that nothing used (unconsumed parts, near-duplicate
+// books, beads and trinkets, the per-people trade goods no trader asks for) and the 42 recipes that made them leave the data
+// (js/data/items.js RETIRED_ITEMS, js/data/recipes.js RETIRED_RECIPES). An old hold converts on load (core/migrate-items.js,
+// sub-record migration 'items.retire'): each stack becomes its merge target (an almanac a book, tapers candles) or its value in
+// coins, bills for a retired recipe become the merged recipe's bill or go. Off until the ship step: every row stays and no
+// migration runs, so every hold plays and hashes as before. Tests build the trimmed registry with migrate-items.js retiredEntries.
+export const RETIRE_ITEMS = false;
+
+// ---- v0.9.7 UX (easier to understand and manipulate) ----
+// UX2: one Overlays button with clear modes (Temperature with a C scale and the comfort line, Water with floods named,
+// Air with smoke and damp, Light, Rooms by use or quality, Areas) each with a one-line legend and a tap for details;
+// tap-and-hold any tile for the Inspect card (what is here, temperature and why, air and the fix, water, light, room,
+// who is here, one suggested action); one-time hints the first time the hold meets cold, smoke, a flood or a stuck
+// bill (Settings > Hints); long-press any icon button for its name (js/ui/inspect.js, js/ui/explain.js,
+// js/ui/overlays.js). UI only: nothing here touches the sim or the save. Off until the ship step: the overlays, the
+// long-press menu and the settings are as before. Tests and the debug URL ?ux2=1 turn it on with explain.js setUx2.
+export const UX2 = false;

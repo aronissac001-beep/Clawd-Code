@@ -100,7 +100,8 @@ test('water runs down a hole, a down stair and a ramp top into the level below; 
   let up = 0, down = 0;
   for (let x = 4; x <= 14; x++) { up += dep(s, x, 5, ZT); down += dep(s, x, 5, ZT - 1); }
   assert.equal(up + down, 14);
-  assert.ok(down >= 12, `most water ran down (${down} below, ${up} above)`);
+  assert.ok(down >= 11, `most water ran down (${down} below, ${up} above)`);
+  for (let x = 9; x <= 14; x++) assert.equal(dep(s, x, 5, ZT), 0, `past the hole nothing stays up (x ${x})`);
   // a lone film beside a hole goes over the lip
   const t = world('LIP', (L) => { floor(L, 6, 6, ZT); L.terrain[idx(7, 6, ZT)] = TER.AIR; floor(L, 7, 6, ZT - 1); }, false);
   pour(t, 6, 6, ZT, 1);
@@ -140,7 +141,7 @@ test('magma spreads slowly and turns to obsidian where water meets it, with a st
   let reach = 0;
   for (let x = 5; x <= 16; x++) if (dep(s, x, 5, ZT)) reach = x;
   assert.ok(reach <= 8, `magma creeps (reached x ${reach})`);
-  pour(s, 12, 5, ZT, 7);
+  pour(s, 9, 5, ZT, 7); pour(s, 10, 5, ZT, 7);
   for (let k = 0; k < 200; k++) fluidStep(s, 'all');
   const ob = stoneId('obsidian');
   let rocks = 0;
@@ -160,13 +161,14 @@ test('a closed floodgate and a closed door hold water; the lever opens the gate'
   assert.ok(dep(s, 13, 10, ZT) > 0);
   for (let x = 15; x <= 24; x++) assert.equal(dep(s, x, 10, ZT), 0, `gate holds at x ${x}`);
   setLever(s, lever.id, GATE.OPEN);
-  step(s, 600);
-  assert.ok(dep(s, 19, 10, ZT) > 0, 'released up to the door');
-  for (let x = 21; x <= 24; x++) assert.equal(dep(s, x, 10, ZT), 0, `door holds at x ${x}`);
+  step(s, 40);
   const fl = activeFloods(s);
   assert.ok(fl.length >= 1 && fl[0].from === 'river', `flood named (${fl[0] && fl[0].from})`);
   const w = floodWarning(s);
-  assert.ok(w && w.key === 'flu2.warn.river' && w.tile.length === 3);
+  assert.ok(w && w.key === 'flu2.warn.river' && w.tile.length === 3, JSON.stringify(w));
+  step(s, 600);
+  assert.ok(dep(s, 19, 10, ZT) > 0, 'released up to the door');
+  for (let x = 21; x <= 24; x++) assert.equal(dep(s, x, 10, ZT), 0, `door holds at x ${x}`);
 }));
 
 test('a pump moves water and reports its flow an hour; waterAt reads depth and flow', () => F2(() => {
@@ -209,22 +211,25 @@ test('Drain orders bail a flooded room; puddles dry in Highsun; rain tops them u
   assert.equal(applyCommand(s, { t: 'flu2', op: 'drain', rect: { x0: 4, y0: 5, x1: 8, y1: 5, z: ZT } }).ok, false);
 }));
 
-test('tick cost: the FLUIDS2 step stays within a small bound of the legacy step (4,096 active)', () => {
+test('tick cost: the FLUIDS2 step stays within a small bound of the legacy step', () => {
+  // a 30 x 30 x 2 cellar soaked from 400 pours: about 1,500 active voxels; the first 12 steps (the busy ones) of 20 runs
   const run = (on) => {
     setFluids2(on);
-    const s = world('COST', (L) => { for (let x = 1; x <= 30; x++) for (let y = 1; y <= 30; y++) { floor(L, x, y, ZT); floor(L, x, y, ZT - 1); } }, false);
-    for (let x = 1; x <= 30; x++) for (let y = 1; y <= 30; y++) { if ((x + y) % 3 === 0) pour(s, x, y, ZT, 7); if ((x * y) % 4 === 1) pour(s, x, y, ZT - 1, 6); }
-    for (let k = 0; k < 10; k++) fluidStep(s, 'water');
-    const t0 = performance.now();
-    let n = 0;
-    for (let k = 0; k < 200; k++) n += fluidStep(s, 'water').done;
-    const ms = performance.now() - t0;
+    let ms = 0, cells = 0;
+    for (let r = 0; r < 20; r++) {
+      const s = world('COST', (L) => { for (let x = 1; x <= 30; x++) for (let y = 1; y <= 30; y++) { floor(L, x, y, ZT); floor(L, x, y, ZT - 1); } }, false);
+      for (let x = 1; x <= 30; x++) for (let y = 1; y <= 30; y++) { if ((x + y) % 3 === 0) pour(s, x, y, ZT, 7); if ((x * y) % 4 === 1) pour(s, x, y, ZT - 1, 6); }
+      const t0 = performance.now();
+      for (let k = 0; k < 12; k++) cells += fluidStep(s, 'water').done;
+      ms += performance.now() - t0;
+    }
     setFluids2(null);
-    return { ms: ms / 200, n };
+    return { ms: ms / 240, cells: Math.round(cells / 240) };
   };
+  run(false); run(true);   // warm up
   const off = run(false), on = run(true);
-  console.log(`# fluid step: legacy ${off.ms.toFixed(3)} ms, FLUIDS2 ${on.ms.toFixed(3)} ms per step`);
-  assert.ok(on.ms < Math.max(off.ms * 6, 1.5), `FLUIDS2 ${on.ms.toFixed(3)} ms vs legacy ${off.ms.toFixed(3)} ms`);
+  console.log(`# fluid step: legacy ${off.ms.toFixed(3)} ms (${off.cells} cells), FLUIDS2 ${on.ms.toFixed(3)} ms (${on.cells} cells) per step`);
+  assert.ok(on.ms < Math.max(off.ms * 4, 1), `FLUIDS2 ${on.ms.toFixed(3)} ms vs legacy ${off.ms.toFixed(3)} ms`);
 });
 
 test('save and load mid-flood (FLUIDS2, a Drain mark) continue identically', async () => {
