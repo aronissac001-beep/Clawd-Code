@@ -11,6 +11,7 @@
 // Stage Z1 (EMBERCROWN-FORTRESS.md 4.2, 4.3): with levels the colonist line names the level ("Mining granite ·
 // -5 Middle", the HUD's level words) and a stair or ramp tile offers Go up / Go down (the view follows).
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
+import { w10PeekSub } from './w10ui.js';   // v0.9.7 W10-SHIP
 import { h, icon, onTap } from './kit.js';
 import { defThumb, itemThumb } from './thumbs.js';
 import { t, t as $t } from './strings.js';
@@ -56,6 +57,9 @@ function engDesc(eng) {
   return d;
 }
 import { engrave2On } from '../game/work/engrave.js';   // v0.8 ENG
+import { ux2On } from './explain.js';   // v0.9.7 UX
+import { peekLine } from './inspect.js';   // v0.9.7 UX
+const s0 = (ctx) => ctx.s;
 import { wsh2PeekSub } from './workshop2ui.js';   // v0.9 WSH: a furniture's quality, maker and wear
 
 /** "Bedroom, Fine" for the room at tile i (B's roomInfo), or null. */
@@ -153,6 +157,13 @@ export function peekContent(ctx, sel) {
   const open = h('button.ec-peek-open', { type: 'button', 'data-act': 'peek-open', 'aria-label': t('peek.openFull') }, h('span.ec-peek-open-t', { text: t('peek.open') }), h('span', { html: icon('chev') }));
   onTap(open, () => openSubjectSheet(ctx, sel));
   c.head.append(open);
+  // v0.9.7 UX (UX2): the tile's temperature, air and water in one line under the name (tap and hold for the full card)
+  if (ux2On() && sel.kind !== 'colonist' && sel.kind !== 'animal') {
+    const i = sel.tile !== undefined ? sel.tile : sel.kind === 'building' && s0(ctx).bld[sel.id] ? idx(s0(ctx).bld[sel.id].x, s0(ctx).bld[sel.id].y, s0(ctx).bld[sel.id].z | 0) : -1;
+    const ln = i >= 0 ? peekLine(ctx.s, i) : '';
+    const txt = c.head.querySelector('.ec-peek-txt');
+    if (ln && txt) txt.append(h('div.ec-peek-sub.ec-ux2-peekline', { 'data-ux2': 'env', text: ln }));
+  }
   return c;
 }
 function peekBody(ctx, sel) {
@@ -214,6 +225,7 @@ function peekBody(ctx, sel) {
     }
     if (burning(s, idx(b.x, b.y, b.z | 0))) sub = $t('peek.onFire') + sub;
     { const w2 = wsh2PeekSub(s, b, d); if (w2) sub = `${w2} · ${sub}`; }   // v0.9 WSH (WORKSHOP2 only)
+    { const w10 = w10PeekSub(s, b); if (w10) sub = `${w10} · ${sub}`; }   // v0.9.7: a fire's mode, a pump's flow
     const rw = b.st === 'done' && !hasFlag(d, 'wall') && !hasFlag(d, 'door') ? roomWord(s, idx(b.x, b.y, b.z | 0)) : null;
     if (rw) sub = `${sub} · ${rw}`;
     const tv = rw ? tavPeek(ctx, rid) : null;   // T.5: a tavern's room: its name and Open (or Make tavern)

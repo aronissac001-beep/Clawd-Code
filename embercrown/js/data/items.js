@@ -17,6 +17,28 @@
 //   - Smelting fuel is cat 'fuel' (coal, charcoal): the bloomery and blast furnace take { cat: 'fuel' }.
 //   - Components (cat 'parts': iron bands, jars, candles, millstones, carpet kits) are never eaten,
 //     worn or smelted; recipes and structure costs name them by kind.
+// ---- v0.9.7 ITM: the retired kinds (RETIRED_ITEMS below) leave WARE_ITEMS and DATA.item while flags.js RETIRE_ITEMS is on ----
+import { RETIRE_ITEMS } from '../game/core/flags.js';
+// ---- v0.9.7 ITM (remove useless items; docs/ITEMS-AUDIT.md) ----
+// Item kinds retired by the clean-up: nothing consumed, placed, wore, ate, demanded or prized them (no recipe input, no
+// build cost, no need, noble, guest, goal, festival or trader row). kind -> what an old hold's stacks become on load
+// (core/migrate-items.js): another kind, one for one (a near-duplicate: every book becomes a book), or 'coins' (the
+// stack's value: n x value / 10 coins). While flags.js RETIRE_ITEMS is off the rows stay, so every hold plays as before.
+export const RETIRED_ITEMS = Object.freeze({
+  // books and papers: one Book and one Scroll do the work of nine
+  almanac: 'book', herbal: 'book', songbook: 'book', bestiary: 'book', treatise: 'book', primer: 'book', atlas: 'book',
+  chart: 'scroll', ledger: 'scroll', waxtablet: 'scroll',
+  // candles, soap, tea, bricks and pots that nothing burned or used: the plain kind does it
+  taper: 'candle', scentcandle: 'candle', mourncandle: 'candle', herbsoap: 'soap',
+  urn: 'finepottery', cruciblepot: 'finepottery',
+  // trade filler with no buyer of its own: its value in coins
+  bonebeads: 'coins', bonecomb: 'coins', dice: 'coins', whistle: 'coins', inlaybox: 'coins', pearlbox: 'coins',
+  grovecharm: 'coins', glassbeads: 'coins', marbles: 'coins', cutglassbowl: 'coins', glowlantern: 'coins',
+  glasslantern: 'coins', handlamp: 'coins', firejar: 'coins', gravenbar: 'coins', seedbundle: 'coins',
+  saddlecloth: 'coins', paintedware: 'coins',
+});
+/** v0.9.7 ITM: a row list without the retired rows while RETIRE_ITEMS is on (frozen, as before). */
+const keptRows = (rows) => Object.freeze(RETIRE_ITEMS ? rows.filter((d) => !Object.hasOwn(RETIRED_ITEMS, d.id)) : rows);
 // ---- Wares (the ITEMS track, append only): weapons and armour in every metal, tools, decor, jewellery and crafts,
 // dishes, preserves, drinks and spirits, medicine, instruments, toys and games, books and scrolls, a trade good for each
 // people and coloured building blocks. Every row is gated on WARES (js/game/core/flags.js, js/data/schema.js GATES): many
@@ -32,7 +54,7 @@ const worn = (id, name, cat, mass, value, mat, slot, wear, text, mods) => ware(i
 const tool = (id, name, mass, value, key, pct, text) => ware(id, name, 'tools', 1, mass, value, { mat: 'metal', tags: TOOL, mods: [{ key, op: 'pct', value: pct }] }, text);
 const dish = (id, name, cat, stack, value, shelfD, kind, nutr, joy, text) => ware(id, name, cat, stack, 1, value, { shelfD, food: joy ? { kind, nutr, joy } : { kind, nutr } }, text);
 const salve = (id, name, value, shelfD, med, text) => ware(id, name, 'medicine', 25, 1, value, { ...(shelfD ? { shelfD } : {}), tags: MED, med }, text);
-export const WARE_ITEMS = Object.freeze([
+export const WARE_ITEMS = keptRows([
   // Weapons: forged in any metal (the ingots' material), quality by the smith; wood for the staff, the bow and the club
   wpn('shortsword', 'Short sword', 2, 380, 'metal', { dmg: 10, speed: 115, reach: 10 }, 'A short, quick blade: the first sword most smiths learn.'),
   wpn('greatsword', 'Greatsword', 5, 1150, 'metal', { dmg: 16, speed: 70, reach: 12, mods: [{ key: 'dmg.parry', op: 'add', value: 5 }] }, 'Two hands and a long reach; slow, but each cut ends a fight.'),
@@ -577,3 +599,5 @@ export const STAGED = { item: [] };
 export const INSTRUMENT_KINDS = Object.freeze(['reedpipes', 'handdrum', 'boneflute', 'fiddle', 'lapharp', 'brasshorn',
   // Wares (gated on WARES: a closed gate leaves these kinds out of every stock, so nothing counts them)
   'lute', 'handbells', 'zither', 'ocarina', 'wardrum', 'glasschimes']);
+// ---- v0.9.7 ITM: the retired rows outside the wares lists leave too ----
+if (RETIRE_ITEMS) DATA.item = DATA.item.filter((d) => !Object.hasOwn(RETIRED_ITEMS, d.id));

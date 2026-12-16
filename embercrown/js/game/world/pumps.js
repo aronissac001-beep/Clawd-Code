@@ -24,6 +24,7 @@
 
 import { W, H, D, PLANE, zS, idx, DX4, DY4 } from '../core/grid.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
+import { TICKS_PER_HOUR } from '../core/time.js';
 import { FL, setFluid } from './pass.js';
 import { structDef, hasFlag } from './defs.js';
 import { activate, fluidBlocked } from './fluids.js';
@@ -117,4 +118,18 @@ export function wellNear(s, i) {
 export function installPumps() {
   installPower();
   if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'pumps')) registerSystem('mechanisms', 'pumps', pumpSystem, 25);
+}
+
+// ---- v0.9 FLU (liquid physics polish): the pump card's read-out (pure; works with FLUIDS2 off too) --------------------
+/**
+ * What a hand pump does: { state (pumpState), powered (its network or a water wheel turns it), perHour (strokes, so depth
+ * steps of water moved, in an hour at its pace: driven at its period, else a worker at PUMP.stroke), running (state 'ok'),
+ * needsWorker (not driven: someone with Haul must man it), intake, outlet }.
+ */
+export function pumpInfo(s, b) {
+  const state = pumpState(s, b);
+  if (state === 'unbuilt') return { state, powered: false, perHour: 0, running: false, needsWorker: false, intake: -1, outlet: -1 };
+  const p = pumpPeriod(s, b), powered = p > 0;
+  const perHour = Math.floor(TICKS_PER_HOUR / (powered ? p : PUMP.stroke));
+  return { state, powered, perHour, running: state === 'ok', needsWorker: !powered, intake: pumpIntake(b), outlet: pumpOutlet(b) };
 }

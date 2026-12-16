@@ -47,7 +47,8 @@ const DEF_ICON = { wall: 'wall', door: 'door', f_planks: 'floor', f_flag: 'floor
   grave: 'skull', crypt: 'skull', sarcophagus: 'skull', well: 'gear', lever: 'gear', plate: 'gear', waystone: 'relic', shrine: 'shrine', temple: 'shrine', tradepost: 'merchant', tavern: 'house', dicetable: 'dice',
   stage: 'banner', banner: 'banner', statue: 'relic', bigstatue: 'relic', tapestry: 'banner', infirmary: 'heart', surgery: 'heart', memorial: 'relic', observatory: 'eye', arena: 'sword',
   hut: 'house', longhouse: 'house', stonehouse: 'house', barracks: 'barracks', spiketrap: 'trap', deadfall: 'trap', emberpit: 'flame', ballista: 'tower', barricade: 'wall', alarmbell: 'alert', wardstone: 'relic',
-  study: 'book', scriptorium: 'book', trainingyard: 'sword', quarry: 'quarry', woodyard: 'lumber', bellows: 'flame', headframe: 'pick', waterwheel: 'gear', hearthfire: 'flame', hearth: 'flame' };
+  study: 'book', scriptorium: 'book', trainingyard: 'sword', quarry: 'quarry', woodyard: 'lumber', bellows: 'flame', headframe: 'pick', waterwheel: 'gear', hearthfire: 'flame', hearth: 'flame',
+  heat_vent: 'flame', padded_door: 'door', draft_curtain: 'door', panel_wall: 'wall' };   // v0.9.7 HEAT
 const STAMP_ICON = { guestbunks: 'bed', bedroom: 'bed', workshop: 'hammer', store: 'crate', plain: 'rooms', dorm: 'bed', dining: 'table', infirmary: 'heart', barracks: 'shield', kitchen: 'flame',
   storeroom: 'crate', foodstore: 'food', cellar: 'crate', shrine: 'shrine' };
 export const defIcon = (d) => { const ic = DEF_ICON[d.id] || (d.mount ? 'flame' : null) || (hasFlag(d, 'wall') ? 'wall' : hasFlag(d, 'trap') ? 'skull' : d.kind === 'furniture' ? 'chair' : 'hammer'); return ic === 'trap' ? 'skull' : ic; };
@@ -260,6 +261,8 @@ export const ORDERS = Object.freeze([
   // v0.8 ENG: open while ENGRAVE2 is on (js/game/work/engrave.js, prospect.js; the tool in js/ui/engraveui.js)
   { id: 'engrave', label: $t('architect.engrave'), icon: 'hammer', locked: $t('architect.comesWithTheSculptor'), eng2: true, tool: { kind: 'engrave2', id: 'engrave' } },
   { id: 'prospect', label: $t('architect.prospect'), icon: 'eye', locked: $t('architect.comesWithTheSurvey'), eng2: true, tool: { kind: 'engrave2', id: 'prospect' } },
+  // v0.9.7 W10-SHIP: mark flooded tiles for the bucket line (the flu2 command; js/ui/w10ui.js drainTool)
+  { id: 'drain', label: $t('flu2.drain.label'), icon: 'ov.water', tool: { kind: 'drain2' } },
   { id: 'deconstruct', label: $t('architect.deconstruct'), icon: 'trash', tool: { kind: 'rect', id: 'deconstruct' } },
   { id: 'forbid', label: $t('architect.forbidAllow'), icon: 'lock', tool: { kind: 'rect', id: 'forbid' } },
   { id: 'cancel', label: $t('architect.cancel'), icon: 'x', tool: { kind: 'rect', id: 'cancel' } },
@@ -277,7 +280,8 @@ export const ordersFor = (deep, blast = false) => (deep ? [ORDERS[0], LEVEL_ORDE
 const ORDER_SUB = { stairs: $t('architect.tapAStairDown'), ramp: $t('architect.joinsALevelTo'), channel: $t('architect.opensAFloorTo'), removestairs: $t('architect.stairOrRampTo'), blast: $t('architect.blastSub'), mine: $t('architect.dragOverRock'), carve: $t('architect.aHallWithIts'), chop: $t('architect.dragOverTrees'), harvest: $t('architect.ripeCropsAndWild'), haul: $t('architect.tapAStackCarried'),
   hunt: $t('architect.tapAnAnimalMeat'), tame: $t('architect.tapAnAnimalInto'), smooth: $t('architect.smoothStoneWallsAnd'), cancel: $t('architect.clearMarksAndPlans'),
   deconstruct: $t('architect.takeStructuresDown'), forbid: $t('architect.keepItemsUntouched'),
-  engrave: $t('eng2.sub.engrave'), prospect: $t('eng2.sub.prospect') };   // v0.8 ENG
+  engrave: $t('eng2.sub.engrave'), prospect: $t('eng2.sub.prospect'),   // v0.8 ENG
+  drain: $t('w10.drain.sub') };   // v0.9.7
 const ORDER_LATER = { harvest: $t('architect.comesWithFarming'), hunt: $t('architect.comesWithAnimals'), tame: $t('architect.comesWithAnimals'), smooth: $t('architect.comesWithStoneworking') };
 export function ordersPanel(el, ctx) {
   const grid = h('div.ec-grid');

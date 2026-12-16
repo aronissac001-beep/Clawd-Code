@@ -40,15 +40,26 @@ import { reachOn, servicesAt } from '../game/people/mood.js';
 import { buildTopology, sourceMake, isCarrier, footprint, POWER } from '../game/world/power.js';
 import { ICON_NAMES } from './icons.js';
 import { weatherV2, forecast, weatherKind, weatherHoursLeft, WEATHER_NAMES } from '../game/world/weather.js';
+// ---- v0.9.7 UX (UX2) imports ----
+import { ux2On, explainLine } from './explain.js';
+import { floodWarningText, floodLines } from './fluids2text.js';
+import { roomTempLine } from './heat2text.js';
+import { roomAirLine } from './atmos2text.js';
+import { roomTempInfo } from '../game/world/temperature.js';
+import { roomAirInfo } from '../game/world/atmos2.js';
+import { flowDirAt } from '../game/world/fluids2.js';
+import { BUS } from '../game/core/bus.js';
+import { TILE } from '../game/core/grid.js';
+import { HEAT2 as HEAT2_DATA } from '../data/heat2.js';
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
-// t-keys: ov.* sky.* letter.* uiart.heatEven
+// t-keys: ov.* sky.* letter.* uiart.heatEven ux2.ov.* ux2.ex.*
 /** A string row with its {name} vars filled (strings-en.js rows, 'overlays.js' group). */
 export const say = (key, v) => t(key, v);
 /** The overlay words: every row is in strings-en.js now (C10.3 folded the C4.6b/C8 fallbacks in). */
 const word = (key, v) => say(key, v);
 /** The picker icon of an overlay ('ov.<kind>'; Power borrows the gear). */
-const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'gear' : 'ov.' + k);
+const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'gear' : k === 'zones' ? 'zones' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
 export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power']);
@@ -56,7 +67,20 @@ export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms',
 export const powerOn = (s) => { for (const b of (s && s.bld) || []) if (isCarrier(b)) return true; return false; };
 /** The overlays a hold offers: Reach only in a hold with a reach record (C4.6b, ERAS2), Power only with a carrier (C8.7),
  *  so an old hold's picker is as before. */
-export const overlaysFor = (s) => OVERLAYS.filter((k) => (k !== 'reach' || reachOn(s)) && (k !== 'power' || powerOn(s)));
+export const overlaysFor = (s) => {
+  const list = OVERLAYS.filter((k) => (k !== 'reach' || reachOn(s)) && (k !== 'power' || powerOn(s)));
+  if (!ux2On()) return list;
+  // UX2: the six everyday views first (Temperature, Water, Air, Light, Rooms, Areas), then the rest; Beauty folds into
+  // Rooms (By quality) but stays reachable on its own
+  const main = UX2_MAIN.filter((k) => k === 'zones' || list.includes(k));
+  return [...main, ...list.filter((k) => !main.includes(k))];
+};
+/** UX2: the everyday overlays, in picker order ('zones' is the Areas view: zones and areas outlined). */
+export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'zones']);
+/** UX2: an overlay's picker and legend name. */
+export const ovName = (k) => (ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
+/** UX2: the heat classes in degrees (the very cuts fillField uses). */
+export const heatRangeWord = (c) => t('ux2.ov.heat.' + c);
 /** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */
 const paletteOf = (kind) => (FIELD_RGBA[kind] ? kind : kind === 'reach' ? 'beauty' : kind);
 /** Legend classes of each field (the air legend shows the base shade of each kind; heavy shades share its word). */
@@ -301,8 +325,9 @@ export function legendOf(kind, s = null, z = 0) {
     if (!on.size || on.has('hall')) out.push({ word: say('ov.room.other'), css: ROOM_COLOUR.hall });
     return out;
   }
+  if (kind === 'zones') return [];
   const rgba = FIELD_RGBA[paletteOf(kind)];
-  return (LEGEND[kind] || []).map((c) => ({ word: word(`ov.c.${kind}.${c}`), css: `rgb(${rgba[c][0]}, ${rgba[c][1]}, ${rgba[c][2]})` }));
+  return (LEGEND[kind] || []).map((c) => ({ word: kind === 'heat' && ux2On() ? heatRangeWord(c) : word(`ov.c.${kind}.${c}`), css: `rgb(${rgba[c][0]}, ${rgba[c][1]}, ${rgba[c][2]})` }));
 }
 
 // ---- the sky chip ----------------------------------------------------------------------------------------------
@@ -399,6 +424,74 @@ export function postLetter(letters, rec, toast) {
   return true;
 }
 
+// ---- v0.9.7 UX (UX2): the legend's lines and the details sheet ----------------------------------------------------
+/** The ids of the rooms on level z (id order). */
+function roomsOnLevel(s, z) {
+  const R = s.rt.room, ids = new Set();
+  if (R) for (let p = 0, b = z * PLANE; p < PLANE; p++) { const id = R[b + p]; if (id) ids.add(id); }
+  return [...ids].sort((a, b) => a - b);
+}
+/** UX2: the legend's plain lines for kind: [how it works, the comfort line or the flood line ...]. */
+export function ux2LegendLines(s, kind) {
+  const out = [explainLine('ov.' + kind)];
+  if (kind === 'heat') out.push(t('ux2.ov.comfort', { c: (HEAT2_DATA && HEAT2_DATA.comfort) || 14 }));
+  if (kind === 'water') { let w = null; try { w = floodWarningText(s); } catch (_) { w = null; } if (w) out.push(w.text); }
+  return out;
+}
+/** UX2: the details sheet's lines for kind on level z (tap the legend): the reading, then room by room where it helps. */
+export function overlayDetails(s, kind, z) {
+  const out = [explainLine('ov.' + kind + '.more')];
+  const sum = summaryLine(s, kind, z);
+  if (sum) out.push(sum);
+  const rooms = roomsOnLevel(s, z);
+  if (kind === 'heat') {
+    const rows = [];
+    for (const id of rooms) { let inf = null; try { inf = roomTempInfo(s, id); } catch (_) { inf = null; } if (inf) rows.push([inf.temp, id]); }
+    rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const [, id] of rows.slice(0, 6)) { let ln = ''; try { ln = roomTempLine(s, id); } catch (_) { ln = ''; } if (ln) out.push(ln); }
+  } else if (kind === 'air') {
+    const rows = [];
+    for (const id of rooms) { let inf = null; try { inf = roomAirInfo(s, id); } catch (_) { inf = null; } if (inf && (inf.level !== 'clear' || inf.damp >= 60)) rows.push([-(inf.smoke + inf.damp), id]); }
+    rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const [, id] of rows.slice(0, 6)) { let ln = ''; try { ln = roomAirLine(s, id); } catch (_) { ln = ''; } if (ln) out.push(ln); }
+    if (!rows.length) out.push(t('ux2.ov.air.allClear'));
+  } else if (kind === 'water') {
+    let fl = [];
+    try { fl = floodLines(s); } catch (_) { fl = []; }
+    for (const f of fl.slice(0, 6)) out.push(f.text);
+    if (!fl.length) out.push(t('ux2.ov.water.noFlood'));
+  }
+  return out;
+}
+
+/** UX2: flow arrows over the water on the view level while the Water overlay is on (a draw hook; UI only). */
+function waterArrows(s, getZ) {
+  return (g, st, view) => {
+    const z = getZ(), fl = s.L.fluid;
+    if (!fl || view.z < 0.6) return;
+    const x0 = Math.max(0, Math.floor(view.x0 / TILE)), x1 = Math.min(W - 1, Math.ceil(view.x1 / TILE));
+    const y0 = Math.max(0, Math.floor(view.y0 / TILE)), y1 = Math.min(H - 1, Math.ceil(view.y1 / TILE));
+    g.save();
+    g.strokeStyle = 'rgba(232, 246, 255, 0.85)'; g.lineWidth = 2; g.lineCap = 'round';
+    let n = 0;
+    for (let y = y0; y <= y1 && n < 600; y++) for (let x = x0; x <= x1 && n < 600; x++) {
+      const i = z * PLANE + y * W + x;
+      if (!(fl[i] & FL.DEPTH) || fl[i] & FL.EMBER) continue;
+      let d = -1;
+      try { d = flowDirAt(s, i); } catch (_) { d = -1; }
+      if (d < 0 || d > 3) continue;
+      n++;
+      const cx = (x + 0.5) * TILE, cy = (y + 0.5) * TILE, dx = [0, 1, 0, -1][d], dy = [-1, 0, 1, 0][d], k = TILE * 0.28;
+      g.beginPath();
+      g.moveTo(cx - dx * k, cy - dy * k); g.lineTo(cx + dx * k, cy + dy * k);
+      g.moveTo(cx + dx * k - (dx + dy) * k * 0.5, cy + dy * k - (dy - dx) * k * 0.5); g.lineTo(cx + dx * k, cy + dy * k);
+      g.lineTo(cx + dx * k - (dx - dy) * k * 0.5, cy + dy * k - (dy + dx) * k * 0.5);
+      g.stroke();
+    }
+    g.restore();
+  };
+}
+
 // ---- the mount -------------------------------------------------------------------------------------------------
 let last = null;
 /** Tests: the mounted handle (UI memory only). */
@@ -417,7 +510,17 @@ export function mountOverlays(hooks) {
   const pick = h('div.ec-ov-pick', { hidden: true, role: 'menu', 'aria-label': say('ov.button') });
   const legend = h('div.ec-ov-legend', { hidden: true, role: 'status', 'aria-live': 'polite' });
   hooks.root.append(box, pick, legend);
-  const st = { kind: null, open: false, skyKey: '', minute: -1, hour: -1, z: -1, sumKey: '', land: false, seen: new Set() };
+  const st = { kind: null, open: false, skyKey: '', minute: -1, hour: -1, z: -1, sumKey: '', land: false, seen: new Set(), roomMode: 'use', lastKind: 'heat' };
+  let arrowHook = null;   // UX2: the water arrows' draw hook while Water is on
+  /** UX2: the details sheet of the overlay on show. */
+  function openDetails() {
+    if (!st.kind) return;
+    const z = ctx.z ? ctx.z() : 0, k = st.kind === 'rooms' && st.roomMode === 'quality' ? 'beauty' : st.kind;
+    ctx.openSheet(ovName(st.kind), (el) => {
+      el.classList.add('ec-ux2-ovsheet');
+      for (const ln of overlayDetails(s, k, z)) el.append(h('p', { text: ln }));
+    }, { detent: 'medium' });
+  }
 
   function renderSky() {
     const v = skyView(s);
@@ -461,14 +564,15 @@ export function mountOverlays(hooks) {
     for (const k of [...overlaysFor(s), 'off']) {
       const on = k === 'off' ? st.kind === null : st.kind === k;
       const b = h('button' + (on ? '.on' : ''), { type: 'button', role: 'menuitemradio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'ov', 'data-ov': k },
-        k === 'off' ? null : h('span', { html: ovIcon(k), 'aria-hidden': 'true' }), h('span', { text: word(k === 'off' ? 'ov.off' : 'ov.name.' + k) }));
+        k === 'off' ? null : h('span', { html: ovIcon(k), 'aria-hidden': 'true' }), h('span', { text: k === 'off' ? word('ov.off') : ovName(k) }));
       onTap(b, () => { set(k === 'off' ? null : k); closePick(); });
       pick.append(b);
     }
   }
   function openPick() { st.open = true; renderPick(); pick.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
   function closePick() { if (!st.open) return; st.open = false; pick.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
-  onTap(btn, () => { if (st.open) closePick(); else openPick(); });
+  // UX2: a long-press on the button turns the last overlay on or off at once (no picker)
+  onTap(btn, () => { if (st.open) closePick(); else openPick(); }, ux2On() ? { longpress: () => { closePick(); set(st.kind ? null : st.lastKind); } } : undefined);
   // a touch anywhere else closes the picker (the touch still does what it does)
   const outside = (e) => { if (st.open && !pick.contains(e.target) && !btn.contains(e.target)) closePick(); };
   document.addEventListener('pointerdown', outside, true);
@@ -480,11 +584,29 @@ export function mountOverlays(hooks) {
     if (!force && key === st.sumKey) return;
     st.sumKey = key;
     clear(legend);
-    const row = h('div.ec-ov-lg-row', null, h('span.ec-ov-lg-t', { text: word('ov.name.' + st.kind) }),
-      legendOf(st.kind, s, z).map((e) => h('span.ec-ov-sw', null, h('i', { style: { background: e.css }, 'aria-hidden': 'true' }), h('span', { text: e.word }))));
+    const row = h('div.ec-ov-lg-row', null, h('span.ec-ov-lg-t', { text: ovName(st.kind) }),
+      legendOf(st.kind === 'rooms' && st.roomMode === 'quality' ? 'beauty' : st.kind, s, z).map((e) => h('span.ec-ov-sw', null, h('i', { style: { background: e.css }, 'aria-hidden': 'true' }), h('span', { text: e.word }))));
     const x = h('button.ec-ov-x', { type: 'button', 'data-act': 'ov-off', 'aria-label': say('ov.close'), html: icon('x') });
     onTap(x, () => set(null));
-    legend.append(h('div.ec-ov-lg-body', null, row, sum ? h('p.ec-ov-lg-sum', { text: sum }) : null), x);
+    if (ux2On()) {
+      // UX2: one plain line on how it works (and the comfort or flood line), a Rooms By use / By quality switch, and a
+      // tap anywhere on the strip opens the details
+      const lines = ux2LegendLines(s, st.kind);
+      const body = h('div.ec-ov-lg-body.ec-ux2-lg', { role: 'button', tabindex: '0', 'data-act': 'ov-details', 'aria-label': t('ux2.ov.details', { name: ovName(st.kind) }) }, row,
+        h('p.ec-ov-lg-sum.ec-ux2-how', { text: lines.join(' ') }), sum ? h('p.ec-ov-lg-sum', { text: sum }) : null);
+      onTap(body, () => openDetails());
+      const extra = [];
+      if (st.kind === 'rooms') {
+        const seg = h('div.ec-ux2-seg', { role: 'radiogroup', 'aria-label': ovName('rooms') });
+        for (const m of ['use', 'quality']) {
+          const b = h('button' + (st.roomMode === m ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': st.roomMode === m ? 'true' : 'false', 'data-act': 'ov-rooms-' + m, text: t('ux2.ov.rooms.' + m) });
+          onTap(b, () => { st.roomMode = m; set('rooms'); });
+          seg.append(b);
+        }
+        extra.push(seg);
+      }
+      legend.append(body, ...extra, x);
+    } else legend.append(h('div.ec-ov-lg-body', null, row, sum ? h('p.ec-ov-lg-sum', { text: sum }) : null), x);
     legend.dataset.ov = st.kind;
     legend.hidden = false;
     document.body.classList.add('ec-ovlg');
@@ -493,11 +615,17 @@ export function mountOverlays(hooks) {
   function set(kind) {
     const k = kind && overlaysFor(s).includes(kind) ? kind : null;
     st.kind = k;
-    hooks.setOverlay('field', k && k !== 'rooms' ? fieldSpec(k) : null);
+    if (k) st.lastKind = k;
+    const quality = k === 'rooms' && ux2On() && st.roomMode === 'quality';
+    hooks.setOverlay('field', quality ? fieldSpec('beauty') : k && k !== 'rooms' && k !== 'zones' ? fieldSpec(k) : null);
     if (!hooks.roomsBusy || !hooks.roomsBusy()) hooks.setOverlay('rooms', k === 'rooms');
+    if (ux2On() && (!hooks.zonesBusy || !hooks.zonesBusy())) hooks.setOverlay('zones', k === 'zones');
+    // UX2: flow arrows on the water
+    if (arrowHook) { const j = BUS.draw.overlay.indexOf(arrowHook); if (j >= 0) BUS.draw.overlay.splice(j, 1); arrowHook = null; }
+    if (k === 'water' && ux2On()) { arrowHook = waterArrows(s, () => (ctx.z ? ctx.z() : 0)); BUS.draw.overlay.push(arrowHook); }
     btn.classList.toggle('on', !!k);
     btn.innerHTML = ovIcon(k || 'heat');
-    btn.setAttribute('aria-label', k ? `${say('ov.button')}: ${word('ov.name.' + k)}` : say('ov.button'));
+    btn.setAttribute('aria-label', k ? `${say('ov.button')}: ${ovName(k)}` : say('ov.button'));
     if (st.open) renderPick();
     st.sumKey = '';
     renderLegend(true);
@@ -536,7 +664,10 @@ export function mountOverlays(hooks) {
     set, current: () => st.kind, isOpen: () => st.open, closePick, openSky,
     /** The rooms outline the shell should show when nothing of its own needs it. */
     roomsOn: () => st.kind === 'rooms',
-    destroy() { for (const f of offs) f(); document.removeEventListener('pointerdown', outside, true); box.remove(); pick.remove(); legend.remove(); document.body.classList.remove('ec-ovlg'); if (hooks.rail) hooks.rail.style.paddingRight = ''; if (last === api) last = null; },
+    /** UX2: the Areas view wants the zones outline. */
+    zonesOn: () => st.kind === 'zones',
+    openDetails,
+    destroy() { if (arrowHook) { const j = BUS.draw.overlay.indexOf(arrowHook); if (j >= 0) BUS.draw.overlay.splice(j, 1); arrowHook = null; } for (const f of offs) f(); document.removeEventListener('pointerdown', outside, true); box.remove(); pick.remove(); legend.remove(); document.body.classList.remove('ec-ovlg'); if (hooks.rail) hooks.rail.style.paddingRight = ''; if (last === api) last = null; },
   };
   last = api;
   renderSky();

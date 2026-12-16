@@ -57,6 +57,29 @@ import { weatherV2, surgeOn, surgeEnd, skyOpen } from './weather.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { powerShare } from './power.js';
 import { installMist } from './mist.js';
+import * as FLAGS from '../core/flags.js';
+import { FLU2 } from '../../data/fluids2.js';
+import { installFluids2 } from './fluids2.js';
+
+// ---- v0.9 FLU (liquid physics polish) -------------------------------------------------------------------------------
+// FLUIDS2 (core/flags.js): the stepCell2 rules below replace stepCell while the flag is on (tests and ?fluids2=1 turn it on
+// with setFluids2). Off, not one line of the legacy step runs differently, so every hold steps and hashes as before.
+//   levelling   a water voxel that cannot spread locally moves one depth step to the nearest voxel of its pool (planar BFS
+//               through wet voxels, FLU2.levelReach nodes) that is lower by >= 2: a pool settles to within 1 everywhere and
+//               no move ever goes back (each move lowers the sum of squared depths), so there is no flicker at equal levels;
+//   lips        even a film (depth 1) runs over the edge into a hole, a down stair or a ramp top whose voxel below is open;
+//               a ramp top (TER.RAMP_TOP) is a hole for water, so water runs down ramps into the level below;
+//   pressure    a full source (7, the source bit; a river breach) or water falling onto a full voxel pushes one depth step
+//               through the full voxels it touches (BFS down, sideways, up through holes, FLU2.pressReach nodes) to the
+//               first voxel that is not full and no higher than (source level - 1): U-shapes fill, bounded and cheap;
+//               a breach's source level is the river above it (zS), so breach water rises to zS - 1;
+//   magma       ember spreads one depth step at a time (and still steps every FLOW.ember ticks); water meeting ember makes
+//               obsidian (the ember voxel turns to rock) and boils one depth step of the water: a steam puff (steamEvents);
+//   evaporation, rain and Drain orders are hourly sweeps in world/fluids2.js.
+let F2_DEBUG = null;
+/** Tools and tests: force FLUIDS2 on (true), off (false) or back to the flag (null). */
+export function setFluids2(on) { F2_DEBUG = on === null || on === undefined ? null : !!on; }
+export const fluids2On = () => (F2_DEBUG === null ? FLAGS.FLUIDS2 === true : F2_DEBUG);
 
 export const FLOW = Object.freeze({ water: 4, ember: 16, perStep: 2048, maxActive: 4096, idle: 8, maxQueue: 65536, alertDepth: 4 });
 
@@ -134,6 +157,8 @@ export function fallsAt(s, i) {
 }
 /** A voxel at zS-1 under surface water: the river breach source. */
 const surfSource = (s, i) => D > 1 && ((i / PLANE) | 0) === zS - 1 && SURF_T[s.L.terrain[i + PLANE]] === 1;
+/** Voxel i refills on its own: the source bit (a seep, a spring) or a river breach under surface water. */
+export const sourceAt = (s, i) => !!(s.L.fluid && (s.L.fluid[i] & FL.SOURCE)) || surfSource(s, i);
 
 // ---- Activation -------------------------------------------------------------------------------------
 /** Add voxel i to the active set (or the queue when full). */
@@ -167,18 +192,45 @@ export function activateBuilding(s, b, tiles) { if (s.L.fluid) for (const i of t
 // ---- The step --------------------------------------------------------------------------------------
 // Scratch for one step (never read across steps): the layers in locals, the written voxels, and the
 // activations raised while the active set is being walked (applied after the walk).
-let T = null, OCC = null, FLU = null, changed = null, pend = null, alerts = 0;
+let T = null, OCC = null, FLU = null, changed = null, pend = null, alerts = 0, F2 = false, IDLE = 0;
 const blk = (s, j) => SOLID_T[T[j]] === 1 || (OCC[j] >= 0 && bldBlocks(s, j));
 function put(s, i, v) { if (setFluid(s, i, v)) changed.push(i); }
-function cinder(s, i) {
+function cinder(s, i, w = -1) {
+  if (F2) {   // FLUIDS2: obsidian, and the water boils one step (a steam puff for the renderer)
+    const m = stoneId(FLU2.obsidian) || stoneId('cinderstone');
+    setFluid(s, i, 0); changed.push(i);
+    setTerrain(s, i, TER.ROCK, m || s.L.mat[i]);
+    if (w >= 0) { const u = FLU[w], d = (u & FL.DEPTH) - 1; put(s, w, d > 0 || (u & FL.SOURCE) ? (u & ~FL.DEPTH) | (d > 0 ? d : 0) : 0); }
+    steamPuff(s, w >= 0 ? w : i);
+    return;
+  }
   const m = stoneId('cinderstone');
   setFluid(s, i, 0); changed.push(i);
   setTerrain(s, i, TER.ROCK, m || s.L.mat[i]);
 }
+// ---- FLUIDS2 steam puffs (runtime only, never saved or hashed): where water met magma, newest last ----
+const STEAM = new WeakMap();
+function steamPuff(s, i) {
+  let a = STEAM.get(s);
+  if (!a) { a = []; STEAM.set(s, a); }
+  a.push({ i, tick: s.tick });
+  if (a.length > FLU2.steamMax) a.splice(0, a.length - FLU2.steamMax);
+  emit(s, 'steam', { i });   // v0.9.7: the worker's mirror gets the puff as an event (noteSteam on the main thread)
+}
+/** v0.9.7: record a puff the worker posted (a 'steam' event) on the main thread's mirror state, once. */
+export function noteSteam(s, i, tick) {
+  let a = STEAM.get(s);
+  if (!a) { a = []; STEAM.set(s, a); }
+  if (a.some((e) => e.i === i && e.tick === tick)) return;
+  a.push({ i, tick });
+  if (a.length > FLU2.steamMax) a.splice(0, a.length - FLU2.steamMax);
+}
+/** FLUIDS2: the steam puffs raised at or after tick `since` ([{ i: voxel, tick }], oldest first). For UX and atmos. */
+export function steamEvents(s, since = 0) { const a = STEAM.get(s); return a ? a.filter((e) => e.tick >= since) : []; }
 /** Move up to `amt` of the fluid in i (byte v) into j; returns the amount moved (-1: cinderstone formed). */
 function moveInto(s, i, v, j, amt) {
   const u = FLU[j], dj = u & FL.DEPTH, ember = v & FL.EMBER;
-  if (dj && (u & FL.EMBER) !== ember) { cinder(s, ember ? i : j); return -1; }   // water meets ember
+  if (dj && (u & FL.EMBER) !== ember) { cinder(s, ember ? i : j, ember ? j : i); return -1; }   // water meets ember
   const room = 7 - dj;
   const m = amt < room ? amt : room;
   if (m <= 0) return 0;
@@ -256,6 +308,150 @@ function stepCell(s, i) {
   if (src && dep < 7) put(s, i, (v & (FL.EMBER | FL.SOURCE)) | 7);                   // 3. sources refill
 }
 
+// ---- FLUIDS2: stepCell2 (see the v0.9 FLU note at the top) ---------------------------------------------------------
+const HOLE2_T = new Uint8Array(32);
+HOLE2_T[TER.AIR] = 1; HOLE2_T[TER.STAIR_D] = 1; HOLE2_T[TER.STAIR_UD] = 1; HOLE2_T[TER.RAMP_TOP] = 1;
+/** FLUIDS2: voxel j has no floor for water (a hole, a down stair or a ramp top, not under a built floor or span). */
+function hole2(s, j) {
+  if (!HOLE2_T[s.L.terrain[j]]) return false;
+  const id = s.rt.occ[j];
+  if (id >= 0) { const b = s.bld[id]; if (b && b.st === 'done' && (FLUID_FLOOR.has(b.def) || hasFlag(structDef(b.def), 'floor'))) return false; }
+  return true;
+}
+/** FLUIDS2: water at j would fall on: a hole over an open voxel that is not full. */
+const sinkAt = (s, j) => j >= PLANE && hole2(s, j) && !blk(s, j - PLANE) && (FLU[j - PLANE] & FL.DEPTH) < 7;
+// BFS scratch (reused; a stamp per visit so nothing is cleared between searches)
+let SEEN = null, GEN = 0, QU = null;
+function scratch() {
+  if (!SEEN || SEEN.length !== N) { SEEN = new Uint32Array(N); GEN = 0; QU = new Int32Array(Math.max(FLU2.pressReach, FLU2.levelReach) * 6 + 8); }
+  if (++GEN >= 0xfffffff0) { SEEN.fill(0); GEN = 1; }
+}
+/**
+ * FLUIDS2: run a far search (levelling, pressure) this step? Only when the voxel is fresh (idle 0: it or a neighbour just
+ * changed) or on its last idle step before it leaves the active set: the same unchanged neighbourhood gives the same
+ * answer, so the steps between are skipped (the search budget of a settled pool is two searches, not FLOW.idle).
+ */
+const search = () => IDLE === 0 || IDLE === FLOW.idle - 1;
+/** FLUIDS2: voxel i (depth dep) has an open planar neighbour of depth dep - 1 (a gradient a levelling search can follow). */
+function onSlope(s, i, dep) {
+  const x = i % W, y = ((i % PLANE) / W) | 0, want = dep - 1;
+  if (y > 0 && (FLU[i - W] & 15) === want && !blk(s, i - W)) return true;
+  if (x > 0 && (FLU[i - 1] & 15) === want && !blk(s, i - 1)) return true;
+  if (x < W - 1 && (FLU[i + 1] & 15) === want && !blk(s, i + 1)) return true;
+  return y < H - 1 && (FLU[i + W] & 15) === want && !blk(s, i + W);
+}
+/** FLUIDS2 levelling: the nearest voxel of i's pool (same level) lower than dep by >= 2, or -1. */
+function levelTarget(s, i, dep) {
+  scratch();
+  const z0 = ((i / PLANE) | 0) * PLANE, want = dep - 2;
+  let h = 0, t = 0, seen = 1;
+  QU[t++] = i; SEEN[i] = GEN;
+  while (h < t) {
+    const a = QU[h++], p = a - z0, x = p % W, y = (p / W) | 0;
+    for (let k = 0; k < 4; k++) {
+      let b;
+      if (k === 0) { if (y === 0) continue; b = a - W; } else if (k === 1) { if (x === 0) continue; b = a - 1; }
+      else if (k === 2) { if (x === W - 1) continue; b = a + 1; } else { if (y === H - 1) continue; b = a + W; }
+      if (SEEN[b] === GEN) continue;
+      SEEN[b] = GEN;
+      const u = FLU[b];
+      if ((u & FL.EMBER) || blk(s, b)) continue;
+      const d = u & FL.DEPTH;
+      if (d <= want) return b;
+      if (d && seen < FLU2.levelReach) { QU[t++] = b; seen++; }
+    }
+  }
+  return -1;
+}
+/** FLUIDS2 pressure: from full voxel a, the first voxel past full water that is not full and no higher than maxZ, or -1. */
+function pressTarget(s, a, maxZ, from = -1) {
+  if (maxZ < 0) return -1;
+  scratch();
+  let h = 0, t = 0, seen = 1;
+  QU[t++] = a; SEEN[a] = GEN;
+  if (from >= 0) SEEN[from] = GEN;
+  while (h < t) {
+    const c = QU[h++], z = (c / PLANE) | 0, p = c % PLANE, x = p % W, y = (p / W) | 0;
+    for (let k = 0; k < 6; k++) {
+      let b;
+      if (k === 0) { if (z === 0 || !hole2(s, c)) continue; b = c - PLANE; }
+      else if (k === 1) { if (y === 0) continue; b = c - W; } else if (k === 2) { if (x === 0) continue; b = c - 1; }
+      else if (k === 3) { if (x === W - 1) continue; b = c + 1; } else if (k === 4) { if (y === H - 1) continue; b = c + W; }
+      else { if (z + 1 >= D || !hole2(s, c + PLANE)) continue; b = c + PLANE; }
+      if (SEEN[b] === GEN) continue;
+      SEEN[b] = GEN;
+      const u = FLU[b];
+      if ((u & FL.EMBER) || blk(s, b)) continue;
+      if ((u & FL.DEPTH) < 7) { if (((b / PLANE) | 0) <= maxZ) return b; continue; }
+      if (seen < FLU2.pressReach) { QU[t++] = b; seen++; }
+    }
+  }
+  return -1;
+}
+/** Take m depth steps out of voxel i (byte v); returns the new byte. */
+function lessen(s, i, v, m) {
+  const d = (v & FL.DEPTH) - m;
+  const nv = d > 0 || (v & FL.SOURCE) ? (v & ~FL.DEPTH) | (d > 0 ? d : 0) : 0;
+  put(s, i, nv);
+  return nv;
+}
+function stepCell2(s, i) {
+  let v = FLU[i], dep = v & FL.DEPTH;
+  const srcBit = (v & FL.SOURCE) !== 0, surf = !srcBit && surfSource(s, i), src = srcBit || surf;
+  if (!dep && !src) return;
+  if (blk(s, i)) return;
+  const em = (v & FL.EMBER) !== 0, z = (i / PLANE) | 0;
+  let moved = false;
+  if (dep) {
+    if (i >= PLANE && hole2(s, i) && !blk(s, i - PLANE)) {                                   // 1. fall
+      const j = i - PLANE, u = FLU[j];
+      if (!em && (u & FL.DEPTH) >= 7 && !(u & FL.EMBER)) {                                      // onto full water: pressure
+        if (!src && search()) {
+          const t = pressTarget(s, j, z - 1, i);
+          if (t >= 0) { const m = moveInto(s, i, v, t, 1); if (m < 0) return; if (m > 0) { v = lessen(s, i, v, m); dep = v & FL.DEPTH; moved = true; } }
+        }
+      } else {
+        const m = moveInto(s, i, v, j, dep);
+        if (m < 0) return;
+        if (m > 0) { v = lessen(s, i, v, m); dep = v & FL.DEPTH; moved = true; }
+      }
+    }
+    if (!moved && dep && OCC[i] >= 0 && chanAt(s, i)) {                                       // 1b. run (C4.2)
+      const j = runTo(s, i);
+      if (j >= 0) { const m = moveInto(s, i, v, j, dep); if (m < 0) return; if (m > 0) { v = lessen(s, i, v, m); dep = v & FL.DEPTH; moved = true; } }
+    }
+    if (!moved && dep) {                                                                       // 2. spread
+      const x = i % W, y = ((i % PLANE) / W) | 0;
+      for (let k = 0; k < 4 && dep; k++) {
+        let j;
+        if (k === 0) { if (y === 0) continue; j = i - W; } else if (k === 1) { if (x === 0) continue; j = i - 1; }
+        else if (k === 2) { if (x === W - 1) continue; j = i + 1; } else { if (y === H - 1) continue; j = i + W; }
+        if (blk(s, j)) continue;
+        const u = FLU[j], dj = u & FL.DEPTH;
+        if (dj && (u & FL.EMBER) !== (v & FL.EMBER)) { moveInto(s, i, v, j, 1); return; }    // water meets magma
+        let amt = 0;
+        if (dep - dj >= 2) amt = em ? FLU2.magmaStep : (dep - dj) >> 1;
+        else if (!em && !dj && sinkAt(s, j)) amt = 1;                                          // a film runs over the lip
+        if (!amt) continue;
+        const m = moveInto(s, i, v, j, amt);
+        if (m < 0) return;
+        if (m > 0) { v = lessen(s, i, v, m); dep = v & FL.DEPTH; moved = true; }
+      }
+    }
+    if (!moved && !em && dep >= 2 && search() && onSlope(s, i, dep)) {                                     // 3. level the pool
+      const t = levelTarget(s, i, dep);
+      if (t >= 0) { const m = moveInto(s, i, v, t, 1); if (m < 0) return; if (m > 0) { v = lessen(s, i, v, m); dep = v & FL.DEPTH; moved = true; } }
+    }
+  }
+  if (src) {
+    if (dep < 7) put(s, i, (v & (FL.EMBER | FL.SOURCE)) | 7);                                 // 4. sources refill
+    else if (!em && !moved && search()) {                                                       // 5. a full source presses
+      const t = pressTarget(s, i, surf ? zS - 1 : z - 1);
+      if (t >= 0) moveInto(s, i, v, t, 1);
+    }
+  }
+}
+
 /**
  * One fluid step over the active set (`kind`: 'water' steps water voxels, 'ember' ember voxels, 'all' both).
  * Returns { done, changed } for tests and benches.
@@ -269,14 +465,16 @@ export function fluidStep(s, kind = 'all') {
   }
   const a = r.act, idle = r.idle, n0 = a.length;
   if (!n0) { r.cur = 0; return { done: 0, changed: 0 }; }
-  T = s.L.terrain; OCC = s.rt.occ; FLU = s.L.fluid; changed = []; pend = []; alerts = 0;
+  T = s.L.terrain; OCC = s.rt.occ; FLU = s.L.fluid; changed = []; pend = []; alerts = 0; F2 = fluids2On();
+  const cell = F2 ? stepCell2 : stepCell;
   const todo = n0 < FLOW.perStep ? n0 : FLOW.perStep, wantW = kind !== 'ember', wantE = kind !== 'water';
   let c = r.cur >= n0 ? 0 : r.cur, drop = 0;
   for (let k = 0; k < todo; k++) {
     const i = a[c], v = FLU[i], em = (v & FL.EMBER) !== 0 && (v & FL.DEPTH) !== 0;
     if (em ? wantE : wantW) {
       const before = changed.length;
-      stepCell(s, i);
+      IDLE = idle[c];
+      cell(s, i);
       if (changed.length > before) idle[c] = 0;
       else if (++idle[c] >= FLOW.idle) { idle[c] = -1; drop++; }
     }
@@ -289,7 +487,7 @@ export function fluidStep(s, kind = 'all') {
     a.length = w; idle.length = w;
   }
   const wrote = changed, late = pend;
-  T = OCC = FLU = null; changed = null; pend = null;
+  T = OCC = FLU = null; changed = null; pend = null; F2 = false;
   for (const i of wrote) activateAround(s, i);
   for (const i of late) activate(s, i);
   r.cur = nextStart < 0 ? 0 : lowerBound(a, nextStart);
@@ -471,6 +669,11 @@ export function stackStroke(s, st) {
   activate(s, a); activate(s, o);
   return true;
 }
+/** v0.9 FLU: a screw stack's card read-out: { state, powered, perHour (depth steps lifted an hour), levels }. */
+export function stackInfo(s, st) {
+  const state = stackState(s, st), p = stackPeriod(s, st);
+  return { state, powered: p > 0, perHour: p > 0 ? Math.floor(TICKS_PER_HOUR / p) : 0, levels: st.levels, running: state === 'ok' };
+}
 /** Every tick: each stack (bottom pumps in bld order) strokes when the tick falls on its period. */
 export function screwSystem(s) {
   if (D <= 1 || !s.L.fluid) return;
@@ -490,6 +693,7 @@ export function installFluids(footprintOf) {
   if (!BUS.built.some((f) => f.screwHook)) { const f = (s) => markScrewDirty(s); f.screwHook = 1; BUS.built.push(f); }
   if (!BUS.removed.some((f) => f.screwHook)) { const f = (s) => markScrewDirty(s); f.screwHook = 1; BUS.removed.push(f); }
   if (!unWrite) unWrite = onTileWrite(onWrite);
+  installFluids2();   // v0.9 FLU: evaporation, rain and Drain orders (inert while FLUIDS2 is off)
   installMist();   // TRACK WATER: the mist field (mist.js), slot 'mechanisms' after the fluid step
   const tiles = (s, b) => (footprintOf ? footprintOf(s, b) : []);
   if (!BUS.built.some((f) => f.fluidHook)) { const f = (s, b) => { if (s.L.fluid && D > 1) activateBuilding(s, b, tiles(s, b)); }; f.fluidHook = 1; BUS.built.push(f); }

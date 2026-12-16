@@ -41,6 +41,7 @@
 // v0.9.3 adds a four-card set 'v093' after that: growing up, the turning year, guests with tales, settlers come again.
 // v0.9.4 adds a five-card set 'v094' after that: wounds and morale, battle reports, workshops and repair, goals, trade and the treasury.
 // v0.9.6 adds a two-card set 'v096' after that: why people stand idle, and smaller fixes.
+// v0.9.7 adds a five-card set 'v097' after that: hold a finger to look, heat, water, smoke and air, fewer goods.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
@@ -300,6 +301,12 @@ export const DECK = Object.freeze([
   // ---- v0.9.6: polish (its own set after v0.9.4; a new hold starts with it seen)
   { id: 'why96', set: 'v096', when: () => true },
   { id: 'fixes96', set: 'v096', when: () => true },
+  // ---- v0.9.7: air, water and warmth you can read and steer (its own set after v0.9.6; a new hold starts with it seen)
+  { id: 'look97', set: 'v097', when: () => true },
+  { id: 'heat97', set: 'v097', when: () => true },
+  { id: 'water97', set: 'v097', when: () => true },
+  { id: 'air97', set: 'v097', when: () => true },
+  { id: 'goods97', set: 'v097', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

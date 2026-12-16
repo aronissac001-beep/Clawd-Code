@@ -60,6 +60,7 @@ import { worldRec, findKey, putKey } from './worldrec.js';
 import { ignite } from './fire.js';
 import { checkHanging } from './support.js';
 import { pristineOf } from '../save/pristine.js';
+import { installAtmos2 } from './atmos2.js';   // v0.9 ATM: the room air model (inert while ATMOS2 is off)
 
 export const AIR_V = 1;
 // (G: rows for js/data/balance.js WORLD.air; they live here until that request lands.)
@@ -451,6 +452,7 @@ export function airSystem(s) {
 }
 export function installAir() {
   if (!tickSystems().some((x) => x.slot === 'weather' && x.name === 'air')) registerSystem('weather', 'air', airSystem, 10);
+  installAtmos2();   // v0.9 ATM
 }
 
 /** Sum of one value over all cells (tests and the bench). */

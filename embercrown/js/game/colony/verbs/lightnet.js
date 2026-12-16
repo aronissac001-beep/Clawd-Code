@@ -87,7 +87,9 @@ const target = (s, col, b) => {
   if (!b || !isMount(b) || (b.st === 'done' && !b.dcon)) return null;
   if (!openTarget(s, col, keyBld(b.id))) return null;
   const f = mountFace(b);
-  if (f < 0 || isOpaque(s, f)) return null;
+  // v0.9.7: a door on the face is a way in, not a wall (a closed door is opaque, and lights facing one were never built)
+  const fo = f >= 0 && s.rt.occ ? s.rt.occ[f] : -1, fd = fo >= 0 && s.bld[fo] ? structDef(s.bld[fo].def) : null;
+  if (f < 0 || (isOpaque(s, f) && !(fd && hasFlag(fd, 'door')))) return null;
   const st = standSpot(s, col, [f], { onTarget: true });
   return st.i < 0 ? null : { key: keyBld(b.id), id: b.id, stand: st.i, d: st.d, plan: null };
 };

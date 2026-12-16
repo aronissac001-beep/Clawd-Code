@@ -52,6 +52,7 @@ const lvBadge = (z) => (z === zS
 import { dayOf, seasonOf, clockText, SEASONS, SEASON_NAMES, TPS } from '../game/core/time.js';
 import { step, BusyThrottle, livingCount } from '../game/core/sim.js';
 import { dispatch, on as onEvent } from '../game/core/events.js';
+import { noteSteam } from '../game/world/fluids.js';   // v0.9.7 W10-SHIP
 import { BUS } from '../game/core/bus.js';
 import { FIX } from '../game/core/schema.js';
 import { pickAt, footRect } from '../game/tools/pick.js';
@@ -93,6 +94,8 @@ import { hearthColdView, annalsView, playDefeat, prepareRuinExport, shareRuinExp
 import { weatherText } from '../game/world/weather.js';
 import { outdoorTemp } from '../game/world/temperature.js';
 import { mountOverlays } from './overlays.js';
+import { openInspect } from './inspect.js';   // v0.9.7 UX (UX2): tap-and-hold Inspect
+import { ux2On, mountExplain, mountLabels } from './explain.js';   // v0.9.7 UX (UX2): hints and long-press labels
 import { t as $t } from './strings.js';
 import { announce } from './a11y.js';
 
@@ -646,7 +649,7 @@ export function mountShell(root, api) {
       r.setOverlay('preview', { rect, ok: true, sel: true });
     }
     else r.setOverlay('preview', null);
-    r.setOverlay('zones', ui.panel === 'zones' || (ui.panel === 'mark' && ui.markSeg === 'zones') || (ui.tool && ui.tool.overlay === 'zones') ? true : sel && sel.kind === 'zone' ? sel.id : false);
+    r.setOverlay('zones', ui.panel === 'zones' || (ui.panel === 'mark' && ui.markSeg === 'zones') || (ui.tool && ui.tool.overlay === 'zones') ? true : sel && sel.kind === 'zone' ? sel.id : !!(ov && ov.zonesOn && ov.zonesOn()));
     // room outlines (Stage 2, by role): every room while building; the selected room, brighter, otherwise
     const selRoom = sel && sel.tile !== undefined ? roomAt(s, sel.tile) : sel && sel.kind === 'building' && s.bld[sel.id] ? roomAt(s, idx(s.bld[sel.id].x, s.bld[sel.id].y, s.bld[sel.id].z | 0)) : 0;
     const building = ui.panel === 'build' || (ui.tool && (ui.tool.kind === 'stamp' || ui.tool.kind === 'paste' || ui.tool.kind === 'place'));
@@ -706,7 +709,7 @@ export function mountShell(root, api) {
     canvas.setAttribute('aria-label', $t('a11y.map'));
     ui.peek = null; ui.sel = null; peek.hidden = true;
     r.setOverlay('preview', null); r.setOverlay('rooms', !!(ov && ov.roomsOn()));
-    if (!ui.panel && !(ui.tool && ui.tool.overlay)) r.setOverlay('zones', false);
+    if (!ui.panel && !(ui.tool && ui.tool.overlay)) r.setOverlay('zones', !!(ov && ov.zonesOn && ov.zonesOn()));
     dirtyChrome = true;
     if (sync) syncChrome();
   }
@@ -904,6 +907,12 @@ export function mountShell(root, api) {
       const wpt = worldAt(p);
       const prevCol = ui.sel && ui.sel.kind === 'colonist' ? ui.sel.id : null;
       const target = pickAt(s, wpt.x, wpt.y, cam.zoom, null, undefined, deep ? viewZ() : null);
+      // v0.9.7 UX (UX2): the Inspect card of the tile, with the long-press menu's actions under its facts
+      if (ux2On()) {
+        const tl = tileZ(wpt.x, wpt.y), ti = idx(tl.x, tl.y, deep ? tl.z : 0);
+        openInspect(ctx, ti, target ? contextItems(ctx, target, target.kind !== 'colonist' ? prevCol : null) : []);
+        return;
+      }
       if (!target) return;
       // with a colonist selected, a job under the finger offers "Prioritise: <work> here"
       const items = contextItems(ctx, target, target.kind !== 'colonist' ? prevCol : null);
@@ -1056,10 +1065,15 @@ export function mountShell(root, api) {
   ov = mountOverlays({
     root, top, rail, ctx, setOverlay: (k, v) => r.setOverlay(k, v), poke: () => loop.poke(),
     roomsBusy: () => !!(ui.sel || ui.panel === 'build' || (ui.tool && (ui.tool.kind === 'stamp' || ui.tool.kind === 'paste' || ui.tool.kind === 'place'))),
+    zonesBusy: () => !!(ui.panel === 'zones' || ui.panel === 'mark' || (ui.tool && ui.tool.overlay === 'zones') || (ui.sel && ui.sel.kind === 'zone')),   // v0.9.7 UX
   });
+  // v0.9.7 UX (UX2): the one-time hints (cold, smoke, a flood, a stuck bill) and long-press names of icon buttons
+  const explain = !ux2On() ? null : mountExplain(root, ctx, { busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || intros.open || (prompts.el && !prompts.el.hidden) || !guide.ended()) });   // v0.9.7: and not while the first days' coach runs
+  const labels = ux2On() ? mountLabels(root, (txt) => toast.show(txt)) : null;
   layout();
   const openLetterNow = (l) => openChoice(ctx, l, letterHooks);
   // downed: pause with the setting on (10.9 auto-pause rules); the C8 'downed' event
+  const offSteam = onEvent('steam', (e) => { if (e && e.data) noteSteam(s, e.data.i | 0, e.tick | 0); });   // v0.9.7: steam where water meets magma, from the worker
   const offDowned = onEvent('downed', () => { const st = api.readSettings ? api.readSettings() : {}; if (st.autoPauseDowned && ui.speed > 0) { setSpeed(0); speed.render(); toast.show($t('shell.someoneIsDownPaused'), 'bad'); } });
   const watch = threatWatch(s);
   let letterSpeed = null;
@@ -1178,6 +1192,7 @@ export function mountShell(root, api) {
     letters.check(!ui.sheet && !ui.tool && !ledger.open && !ui.panel);
     if (!ui.sheet && !ui.tool && !ledger.open && !ui.panel) prompts.check();   // never over an open menu
     intros.check();
+    if (explain) explain.check();   // v0.9.7 UX
     renderThreat();
   }
   const guideT = setInterval(uiSecond, 1000);
@@ -1220,7 +1235,7 @@ export function mountShell(root, api) {
   else if (api.resumed) onResume();
 
   const shell = {
-    state: s, renderer: r, camera: cam, loop, ui, speed, loupe, toast, ctx, guide, ledger, prompts, alerts: tracker, letters, ambience: amb, overlays: ov,
+    state: s, renderer: r, camera: cam, loop, ui, speed, loupe, toast, ctx, guide, ledger, prompts, alerts: tracker, letters, ambience: amb, overlays: ov, explain,
     get levels() { return levels; }, viewZ, setLevel: (z) => setZ(z, 'test'),
     alertGo: (id) => { const a = tracker.list().find((x) => x.id === id); if (a) alertGo(a); return !!a; },
     get ruin() { return ruin.on; }, showEnd: () => showEnd(), openAnnals: () => openAnnals(false),
@@ -1234,7 +1249,7 @@ export function mountShell(root, api) {
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
       loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
-      letters.destroy(); if (ov) ov.destroy(); offDowned(); window.removeEventListener('ec2:settings', onSettings);
+      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); offDowned(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }

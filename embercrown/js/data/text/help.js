@@ -122,6 +122,12 @@ export const WHATSNEW_TEXT = Object.freeze({
     // ---- v0.9.6: polish, its own two-card set
     why96: { title: 'Why people stand idle', how: 'Tap the idle alert to see who has nothing to do and what the hold waits for. A bill or a frame now says what it is short of and where to get it: mine, harvest, add a bill or buy from a caravan.' },
     fixes96: { title: 'Smaller fixes', how: 'The cold alert says when nobody can reach a warm place. Frames count iron ingots right. The Treasury notes coins not yet in a stockpile. Long squad lists, export chips, halls and engravings no longer get cut off.' },
+    // ---- v0.9.7: air, water and warmth you can read and steer, its own five-card set
+    look97: { title: 'Hold a finger to look', how: 'Hold a finger on any tile to see how warm it is and why, its air, any water, the light and who is there, with one thing to do about it. The Overlays button now starts with Temperature, Water and Air.' },
+    heat97: { title: 'Heat you can steer', how: 'A room is as warm as its rock or the weather, plus its fires, minus what leaks out. Padded doors, draft curtains, panelled walls and rugs keep heat in; a heat vent brings a forge\'s heat through a wall. Set a fire to burn only when cold.' },
+    water97: { title: 'Water that settles', how: 'Water now settles flat, runs down holes, stairs and ramps, and rises under pressure. A flood says where it comes in. Shut a floodgate, then Mark, Orders, Drain to bail it out. Magma meeting water turns to obsidian with a puff of steam.' },
+    air97: { title: 'Smoke and air', how: 'Forges, kilns and fires fill a closed room with smoke, which slows work. A chimney takes it away; a vent shaft, a fan or a door helps. Wind, fog and steam now show on the map.' },
+    goods97: { title: 'Fewer, clearer goods', how: 'Goods nothing used are gone: seven kinds of book are one Book, tapers are candles, and trinkets no trader wanted are no longer made. An older hold turns them into the kept kind or coins.' },
   }),
 });
 

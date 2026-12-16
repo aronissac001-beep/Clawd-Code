@@ -44,6 +44,7 @@ import { isMountId, wallMountTool } from '../game/tools/wallmount.js';   // v0.8
 import { eng2Tool } from './engraveui.js';   // v0.8 ENG
 import { areaTool } from '../game/tools/areatool.js';   // v0.8 ZON
 import { fish2Tool } from './fishui.js';   // v0.8 FSH
+import { drainTool } from './w10ui.js';   // v0.9.7 W10-SHIP: Orders > Drain
 import '../engine/art/lights2.js';   // v0.8 LIT: the wall lights' art
 
 const T = TILE;
@@ -354,6 +355,9 @@ export function createTool(spec, ctx) {
 
   // ---- v0.8 ENG: Orders > Engrave and Prospect, drag over rock walls and floors (js/ui/engraveui.js) ----
   if (t.kind === 'engrave2') return eng2Tool(t, s, ctx, { deep, zv, sendOk });
+
+  // ---- v0.9.7 W10-SHIP: Orders > Drain, drag over flooded tiles for the bucket line (js/ui/w10ui.js) ----
+  if (t.kind === 'drain2') return drainTool(t, s, ctx, { deep, zv, sendOk });
 
   // ---- v0.8 FSH: Zones > Fishing spot, drag over water (js/ui/fishui.js) ----
   if (t.kind === 'fish2') return fish2Tool(t, s, ctx, { deep, zv, sendOk });

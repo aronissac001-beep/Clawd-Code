@@ -18,6 +18,7 @@ import { openMoveToApp } from './cards.js';
 import { recoveryList, recoverCopy, RECOVER_TEXT, simMode } from '../main.js';
 import { isFallen } from '../game/colony/fall.js';
 import { arrivalsUi, threatSettings } from './threatsheet.js';
+import { ux2On, hintsRow } from './explain.js';   // v0.9.7 UX
 
 export const SETTING_GROUPS = Object.freeze([
   ['display', ['textSize', 'reduceMotion', 'batterySaver', 'colourSafe']],
@@ -84,6 +85,7 @@ export function settingsList(el, o) {
       else if (d.type === 'enum') el.append(enumRow(key, d, v, o));
       else if (d.type === 'int') el.append(intRow(key, d, v, o));
     }
+    if (g === 'play' && ux2On()) el.append(hintsRow());   // v0.9.7 UX (UX2): Settings > Play > Hints
     if (g === 'storage' && o.storage) { const box = h('div.ec-setstore'); el.append(box); o.storage(box); }
     if (g === 'threats' && o.threats) { const box = h('div.ec-setthreats', { 'data-group-body': 'threats' }); el.append(box); o.threats(box); }
   }

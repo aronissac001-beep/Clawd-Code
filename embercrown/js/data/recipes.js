@@ -15,6 +15,28 @@
 // chains test (tools/tests/wares.test.mjs) proves each new item is made from them. Three new benches: the bone carver
 // (bones, shell craft and charms), the still (spirits) and the toymaker (toys and games). Weapons, armour and tools take
 // the material of their ingots (matFrom 0), so each comes in every metal; quality: true rows roll the maker's quality.
+// ---- v0.9.7 ITM: the retired recipes (RETIRED_RECIPES below) leave WARE_RECIPES and DATA.recipe while flags.js RETIRE_ITEMS is on ----
+import { RETIRE_ITEMS } from '../game/core/flags.js';
+// ---- v0.9.7 ITM (remove useless items; docs/ITEMS-AUDIT.md) ----
+// Recipes retired with the kinds they made (js/data/items.js RETIRED_ITEMS), magma-bench twins (js/data/gems.js mg_*)
+// included. recipe -> the recipe an old hold's bill for it becomes (same bench, same mode and count; core/migrate-items.js),
+// or null: the bill goes. While flags.js RETIRE_ITEMS is off the rows stay.
+export const RETIRED_RECIPES = Object.freeze({
+  write_almanac: 'copy_book_paper', write_herbal: 'copy_book_paper', write_songbook: 'copy_book_paper', write_bestiary: 'copy_book_paper',
+  write_treatise: 'copy_book_paper', write_primer: 'copy_book_paper', bind_atlas: 'copy_book_paper', draw_chart: 'write_scroll',
+  bind_ledger: null, make_waxtablet: null,
+  roll_tapers: 'pour_wax_candles', make_scentcandle: 'pour_wax_candles', dip_mourncandle: 'dip_candles', herb_soap: 'boil_soap',
+  make_storage_urn: 'fine_pottery', mg_make_storage_urn: 'mg_fine_pottery',
+  fire_crucibles: null, mg_fire_crucibles: 'mg_fine_pottery', paint_crockery: 'fine_pottery', mg_paint_crockery: 'mg_fine_pottery',
+  carve_bonebeads: null, carve_bonecomb: null, carve_dice: null, bore_whistle: null, make_inlaybox: null, make_pearlbox: null,
+  tie_grovecharm: null, wind_glassbeads: 'blow_glassfigurine', mg_wind_glassbeads: 'mg_blow_glassfigurine',
+  make_marbles: 'blow_glassfigurine', mg_make_marbles: 'mg_blow_glassfigurine', cut_glassbowl: 'blow_glassfigurine',
+  mg_cut_glassbowl: 'mg_blow_glassfigurine', make_glowlantern: 'blow_glassfigurine', mg_make_glowlantern: 'mg_blow_glassfigurine',
+  make_glass_lantern: 'blow_glassfigurine', mg_make_glass_lantern: 'mg_blow_glassfigurine', make_handlamp: null, seal_firejar: null,
+  engrave_bar: null, wrap_seedbundle: null, felt_saddlecloth: 'full_felt',
+});
+/** v0.9.7 ITM: a row list without the retired rows while RETIRE_ITEMS is on (frozen, as before). */
+const keptRows = (rows) => Object.freeze(RETIRE_ITEMS ? rows.filter((d) => !Object.hasOwn(RETIRED_RECIPES, d.id)) : rows);
 const WG = 'WARES';
 const ri = (k, n, mat) => (mat ? { k, mat, n } : { k, n });
 const rc = (cat, n) => ({ cat, n });
@@ -24,7 +46,7 @@ const rw = (id, name, bench, inp, out, skill, work, minSkill, quality, tech, tex
 const smith = (id, name, inp, k, work, minSkill, tech = 'smithing', text) => rw(id, name, 'forge', inp, [ro(k, 1, 0)], 'smithing', work, minSkill, true, tech, text);
 const sew = (id, name, inp, k, work, minSkill = 0, text) => rw(id, name, 'tailor', inp, [ro(k, 1, 0)], 'tailoring', work, minSkill, true, 'tailoring', text);
 const cook = (id, name, inp, out, work, tech = 'cooking', text) => rw(id, name, 'stove', inp, out, 'cooking', work, 0, false, tech, text);
-export const WARE_RECIPES = Object.freeze([
+export const WARE_RECIPES = keptRows([
   // ---- Forge: weapons in any metal ----
   smith('forge_shortsword', 'Short sword', [rc('ingots', 12)], 'shortsword', 80, 0),
   smith('forge_greatsword', 'Greatsword', [rc('ingots', 28), ri('leather', 1)], 'greatsword', 200, 4, 'steel', 'A long blade, a long grip wrapped in leather.'),
@@ -725,3 +747,5 @@ export const DATA = {
 // Stage Z2.4 recipes once STAGED: moved into DATA.recipe above at the Z2 switch (the export stays, empty, for old readers).
 export const STAGED = { recipe: [] };
 
+// ---- v0.9.7 ITM: the retired rows outside the wares lists leave too ----
+if (RETIRE_ITEMS) DATA.recipe = DATA.recipe.filter((r) => !Object.hasOwn(RETIRED_RECIPES, r.id));
