@@ -33,7 +33,9 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'fish2', // v0.8 FSH
   'wsh2', // v0.9 WSH
   'econ', // v0.9 ECO
-  'gol2']; // v0.9 GOL
+  'gol2', // v0.9 GOL
+  'flu2', // v0.9 FLU
+  'heat2Mode']; // v0.9 HEAT
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -113,6 +115,8 @@ const VALID = {
   wsh2: { op: 'bill', bId: 3, on: true }, // v0.9 WSH
   gol2: { op: 'pin', id: 'first_child' }, // v0.9 GOL
   econ: { op: 'export', k: 'wood', keep: 10 }, // v0.9 ECO
+  flu2: { op: 'drain', rect: { x0: 1, y0: 1, x1: 4, y1: 4 } }, // v0.9 FLU
+  heat2Mode: { bId: 3, mode: 'cold' }, // v0.9 HEAT
   foundDistrict: { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 5]] },
   expedition: { kind: 'raid', site: 2, squad: 1 },
   declareFree: {},
@@ -192,6 +196,7 @@ const INVALID = {
   wsh2: [{ op: 'bill', on: true }, { op: 'auto' }, { op: 'fix', on: true }], // v0.9 WSH
   econ: [{ op: 'export', k: 'wood' }, { op: 'auto' }, { op: 'mint', n: 1 }], // v0.9 ECO
   gol2: [{ op: 'pin' }, { id: 'first_child' }, { op: 'star', id: 'first_child' }, { op: 'pin', id: 7 }], // v0.9 GOL
+  flu2: [{ rect: R }, { op: 'fill', rect: R }], heat2Mode: [{ bId: 3 }, { bId: 3, mode: 'warm' }], // v0.9 FLU, HEAT
   foundDistrict: [{}, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3], goods: [] }, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 0]] }],
 };
 

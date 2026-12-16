@@ -37,7 +37,7 @@ export const HEAT2 = Object.freeze({
 export const DATA = {
   structure: [
     { id: 'heat_vent', name: 'Heat vent', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 4, block: 2 }, work: 60, hp: 300, band: 'hamlet',
-      needs: ['wallAdjacent'], art: 'gear', stage: '2',
+      needs: ['wallAdjacent'], art: 'struct.chimney', stage: '2',
       text: 'An iron grate against a wall: half the heat of a forge, furnace or kiln in the room behind that wall comes through into this room. It burns nothing.' },
     { id: 'padded_door', name: 'Padded door', cat: 'walls', kind: 'construct', size: [1, 1], cost: { wood: 20, cloth: 4 }, work: 40, hp: 150, band: 'hamlet',
       flags: ['door', 'flammable'], art: 'struct.door', stage: '2',
