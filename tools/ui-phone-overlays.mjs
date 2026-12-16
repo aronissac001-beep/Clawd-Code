@@ -120,7 +120,10 @@ async function runVp(browser, srv, which, vp, groups) {
     const pk = await page.evaluate(() => [...document.querySelectorAll('.ec-ov-pick:not([hidden]) [data-act=ov]')].map((b) => b.dataset.ov));
     await screen('picker');
     // a title-founded hold keeps a reach record (ERAS2, as main.js newColony), so Reach may join the row before Off
-    flow('O1', 'the overlay button opens the picker: 7 overlays and Off', pk.filter((k) => k !== 'reach').join() === [...KINDS, 'off'].join(), `choices ${pk.join(',')}`);
+    // v0.9.7 (UX2 on): the six everyday modes first (Temperature, Water, Air, Light, Rooms, Areas), then Beauty and Danger
+    const UX2_ORDER = ['heat', 'water', 'air', 'light', 'rooms', 'zones', 'beauty', 'danger', 'off'];
+    const ux2 = await page.evaluate(async () => (await import('/js/ui/explain.js')).ux2On());
+    flow('O1', `the overlay button opens the picker: ${ux2 ? 'the six everyday modes first, then Beauty, Danger' : '7 overlays'} and Off`, pk.filter((k) => k !== 'reach').join() === (ux2 ? UX2_ORDER : [...KINDS, 'off']).join(), `choices ${pk.join(',')}`);
     // O2 + O3
     const bad2 = [], bad3 = [];
     const rows = [];
@@ -156,8 +159,9 @@ async function runVp(browser, srv, which, vp, groups) {
       const a = A.airOf(s);
       if (a && at >= 0) a.smoke[A.cellOf(at)] = 180;
       sh.setLevel(z); ov.set('air'); sh.loop.poke(); await wait(); ov.frame(); await wait();
-      const lgd = document.querySelector('.ec-ov-legend .ec-ov-lg-sum');
-      out.air = { ...r.overlays.fieldStats(), z, sum: lgd ? lgd.textContent : '', hasAir: !!a };
+      // v0.9.7 (UX2): the legend's how-it-works line comes first, the reading after it
+      const lgd = [...document.querySelectorAll('.ec-ov-legend .ec-ov-lg-sum')].map((e) => e.textContent).join(' ');
+      out.air = { ...r.overlays.fieldStats(), z, sum: lgd, hasAir: !!a };
       if (a && at >= 0) a.smoke[A.cellOf(at)] = 0;
       sh.setLevel(G.zS);
       return out;

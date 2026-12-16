@@ -44,9 +44,9 @@ function person(s, x, y, warmth) {
   return c;
 }
 
-test('the flag ships off and the switch follows it', () => {
-  assert.equal(UX2, false);
-  assert.equal(ux2On(), false);
+test('the flag ships on (v0.9.7) and the switch follows it', () => {
+  assert.equal(UX2, true);
+  assert.equal(ux2On(), true);
   assert.equal(on(() => ux2On()), true);
 });
 
@@ -104,7 +104,7 @@ test('inspect: what is here, temperature and why, air, water, light, room, who, 
     s.L.fluid[i] = 5;
     const w = inspectInfo(s, i);
     assert.ok(w.rows.some((r) => r.k === 'water'), 'the water row');
-    assert.ok(['drain', 'showWater'].includes(w.suggest.id));
+    assert.equal(w.suggest.id, 'drain');
     assert.ok(w.suggest.label.length > 2);
     assert.match(peekLine(s, i), /Water 5\/7/);
     s.L.fluid[i] = 0;

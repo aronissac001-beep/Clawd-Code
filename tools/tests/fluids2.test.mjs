@@ -17,7 +17,7 @@ import { setWorldStage } from '../../js/game/world/worldrec.js';
 import { setWorldContent, stoneId } from '../../js/game/world/defs.js';
 import { CONTENT } from '../../js/data/index.js';
 import { link, setLever, GATE } from '../../js/game/world/mechanisms.js';
-import { FLOW, activate, activeCount, fluidStep, setFluids2, fluids2On, steamEvents } from '../../js/game/world/fluids.js';
+import { FLOW, activate, activeCount, fluidStep, setFluids2, fluids2On, steamEvents, noteSteam } from '../../js/game/world/fluids.js';
 import { waterAt, activeFloods, floodWarning, skySweep, drainInfo, flu2Rec } from '../../js/game/world/fluids2.js';
 import { pumpInfo, pumpStroke } from '../../js/game/world/pumps.js';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
@@ -51,12 +51,15 @@ const floor = (L, x, y, z) => { L.terrain[idx(x, y, z)] = TER.ROUGH; };
 const pour = (s, x, y, z, d) => { s.L.fluid[idx(x, y, z)] = d; activate(s, idx(x, y, z)); };
 const F2 = (fn) => { setFluids2(true); try { return fn(); } finally { setFluids2(null); } };
 
-test('flag off: the legacy step exactly (slope 19 - x, FLUIDS2 off by default)', () => {
-  assert.equal(fluids2On(), false);
+test('flag off: the legacy step exactly (slope 19 - x; FLUIDS2 ships on from v0.9.7)', () => {
+  assert.equal(fluids2On(), true);
+  setFluids2(false);
+  try {
   const s = world('LEG');
   for (let x = 2; x <= 16; x++) mineTile(s, idx(x, 10, ZT));
   step(s, 400);
   for (let x = 13; x <= 16; x++) assert.equal(dep(s, x, 10, ZT), 19 - x, `legacy slope at x ${x}`);
+  } finally { setFluids2(null); }
 });
 
 test('a pool settles flat (max - min <= 1), keeps its volume and then stops changing (no flicker)', () => F2(() => {
@@ -148,6 +151,12 @@ test('magma spreads slowly and turns to obsidian where water meets it, with a st
   for (let x = 5; x <= 16; x++) if (s.L.terrain[idx(x, 5, ZT)] === TER.ROCK) { rocks++; assert.equal(s.L.mat[idx(x, 5, ZT)], ob, 'obsidian'); }
   assert.ok(rocks >= 1, 'obsidian formed');
   assert.ok(steamEvents(s).length >= 1, 'a steam puff');
+  // v0.9.7 W10-SHIP: each puff is also a 'steam' event, so the worker's mirror can draw it (noteSteam, once per puff)
+  const ev = s.rt.events.filter((e) => e.name === 'steam');
+  assert.ok(ev.length >= steamEvents(s).length && ev.length >= 1, 'a steam event for each puff');
+  const m = { tick: s.tick };
+  for (const e of ev) { noteSteam(m, e.data.i, e.tick); noteSteam(m, e.data.i, e.tick); }
+  assert.equal(steamEvents(m).length, steamEvents(s).length, 'the mirror records each puff once');
   assert.equal(waterAt(s, idx(4, 5, ZT)).kind, 'magma');
 }));
 

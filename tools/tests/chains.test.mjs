@@ -12,10 +12,16 @@ import { BIOME_FLORA } from '../../js/data/plants.js';
 import { BIOME_FAUNA } from '../../js/data/animals.js';
 import { REALM_BIOMES } from '../../js/data/realm/biomes.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
+import { RETIRED_ITEMS } from '../../js/data/items.js';
+import { RETIRED_RECIPES } from '../../js/data/recipes.js';
+import { RETIRE_ITEMS } from '../../js/game/core/flags.js';
+// v0.9.7: with RETIRE_ITEMS on, the retired kinds (waxtablet, taper, ledger ...) and their recipes leave the chains
+const liveK = (a) => (RETIRE_ITEMS ? a.filter((k) => !Object.hasOwn(RETIRED_ITEMS, Array.isArray(k) ? k[0] : k)) : a);
+const liveR = (a) => (RETIRE_ITEMS ? a.filter((r) => !Object.hasOwn(RETIRED_RECIPES, r)) : a);
 
 const W62A_MATERIALS = ['chalk', 'gneiss', 'obsidian', 'jade', 'pearl', 'salt', 'birch', 'yew', 'felt', 'wax', 'paper', 'dye'];
 /** bench -> the chain's own products (new kinds, or an existing kind in a new material: [k, m]). */
-const CHAINS = {
+const CHAINS = Object.fromEntries(Object.entries({
   dyer: [['bluedye'], ['reddye'], ['yellowdye'], ['browndye'], ['cloth', 'dye'], ['cloth', 'felt']],
   apiary: [['hiveframe'], ['honeycomb'], ['waxtablet']],
   chandler: [['rushlight'], ['taper'], ['scentcandle'], ['handlamp'], ['figurine', 'wax']],
@@ -27,14 +33,14 @@ const CHAINS = {
   luthier: [['strings'], ['reedpipes'], ['handdrum'], ['boneflute'], ['fiddle'], ['lapharp'], ['brasshorn'],
     // Wares (gated on WARES; tools/tests/wares.test.mjs): six more instruments from the same bench
     ['lute'], ['handbells'], ['zither'], ['ocarina'], ['wardrum'], ['glasschimes']],
-};
+}).map(([b, l]) => [b, liveK(l)]));
 const W62A_BENCHES = ['dyer', 'apiary', 'chandler', 'soapworks'], W62B_BENCHES = ['papermill', 'saltworks', 'cooper', 'luthier'];
-const W62B_ITEMS = ['pulp', 'paper', 'ink', 'ledger', 'chart', 'salt', 'saltmeat', 'saltfish', 'stave', 'hoop', 'barrel', 'strings',
-  'handdrum', 'boneflute', 'reedpipes', 'lapharp', 'fiddle', 'brasshorn'];
+const W62B_ITEMS = liveK(['pulp', 'paper', 'ink', 'ledger', 'chart', 'salt', 'saltmeat', 'saltfish', 'stave', 'hoop', 'barrel', 'strings',
+  'handdrum', 'boneflute', 'reedpipes', 'lapharp', 'fiddle', 'brasshorn']);
 /** W6.2b recipes on existing benches: paper feeds the scriptorium, barrels the casks, salted food the stove. */
-const W62B_ELSEWHERE = ['copy_book_paper', 'draw_chart', 'barrel_ale', 'barrel_mead', 'barrel_wine', 'cured_meal'];
-const W62A_ITEMS = ['woad', 'madder', 'bluedye', 'reddye', 'yellowdye', 'browndye', 'hiveframe', 'honeycomb', 'honeycake', 'waxtablet',
-  'rushlight', 'taper', 'scentcandle', 'handlamp', 'potash', 'herbsoap'];
+const W62B_ELSEWHERE = liveR(['copy_book_paper', 'draw_chart', 'barrel_ale', 'barrel_mead', 'barrel_wine', 'cured_meal']);
+const W62A_ITEMS = liveK(['woad', 'madder', 'bluedye', 'reddye', 'yellowdye', 'browndye', 'hiveframe', 'honeycomb', 'honeycake', 'waxtablet',
+  'rushlight', 'taper', 'scentcandle', 'handlamp', 'potash', 'herbsoap']);
 const C = CONTENT;
 const cats = (k) => { const out = []; for (let c = (C.get('item', k) || {}).cat; c; c = (C.get('itemCat', c) || {}).parent) out.push(c); return out; };
 
@@ -49,11 +55,11 @@ test('W6.2a rows: 12 materials, 16 items, the four workshops with their recipes,
     const d = C.get('structure', b);
     assert.ok(d && d.workbench && d.cat === 'workshops', `workshop ${b}`);
     const rs = C.all('recipe').filter((r) => r.bench.includes(b));
-    assert.ok(rs.length >= 4, `${b} has ${rs.length} recipes`);
+    assert.ok(rs.length >= (RETIRE_ITEMS ? 3 : 4), `${b} has ${rs.length} recipes`);   // v0.9.7: the apiary keeps 3
     n += rs.length;
     for (const a of d.workbench.autoBills || []) assert.ok(C.get('recipe', a.recipe).bench.includes(b), `${b} auto-bill ${a.recipe} is its own`);
   }
-  assert.ok(n >= 26, `${n} recipes on the four benches`);
+  assert.ok(n >= (RETIRE_ITEMS ? 23 : 26), `${n} recipes on the four benches`);
   // every new kind has a maker or a raw source (woad and madder are field crops)
   for (const k of W62A_ITEMS) {
     const made = C.all('recipe').some((r) => r.out.some((o) => o.k === k));
@@ -179,7 +185,7 @@ async function chainScene(seed, hours, only = W62A_BENCHES) {
   }
   const bill = (b, recipe, n) => assert.ok(X.applyCommand(s, { t: 'bill', op: 'add', bId: b.id, bill: { recipe, mode: 'until', n } }).ok, recipe);
   if (benches.dyer) { bill(benches.dyer, 'steep_heather', 4); bill(benches.soapworks, 'leach_lye', 6); bill(benches.soapworks, 'boil_soapwort', 4);
-    bill(benches.chandler, 'roll_tapers', 4); }
+    bill(benches.chandler, RETIRE_ITEMS ? 'dip_candles' : 'roll_tapers', 4); }
   if (benches.papermill) {
     // with three founders nobody hauls while an 'until' bill stays short (bills.js counts stockpiled goods), so the
     // first default bill would run on forever: here every bill of the four benches makes two batches, then the next
@@ -241,7 +247,7 @@ test('W6.2a and W6.2b oracle: the bot makes one item of each chain by day 120', 
   };
   const NEED = { dyer: 'weaving', apiary: 'husbandry', chandler: 'herbalism', soapworks: 'herbalism',
     papermill: 'weaving', saltworks: 'smokehouse', cooper: 'brewing', luthier: 'carpentry' };
-  const EXTRA = { dyer: [['steep_heather', 4]], soapworks: [['leach_lye', 6], ['boil_soapwort', 4]], chandler: [['roll_tapers', 4]] };
+  const EXTRA = { dyer: [['steep_heather', 4]], soapworks: [['leach_lye', 6], ['boil_soapwort', 4]], chandler: [[RETIRE_ITEMS ? 'dip_candles' : 'roll_tapers', 4]] };
   const onDay = (s, d) => {
     for (const [bench, prods] of Object.entries(CHAINS)) {
       if (first[bench] === undefined && s.items.some((it) => it && prods.some(([k, m]) => it.k === k && (!m || it.m === m)))) first[bench] = d;

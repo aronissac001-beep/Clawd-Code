@@ -1,0 +1,156 @@
+{
+ "file": "v12-w10-flood.ecsave",
+ "what": "A real v0.9.7 save (W10 wave fixture): colony bot v4 (every Z3 system on), seed 3, a 128 x 128 x 20 hold with FLUIDS2, HEAT2, ATMOS2, RETIRE_ITEMS and UX2 on; water let in from below at the start of day 40 (the rock under the first water voxel over mineable rock, lowest level first, mined out), captured once the fluid active set held at least 8 for 30 ticks: a FLUIDS2 flood in progress, rooms with their HEAT2 temperatures and ATMOS2 air records.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=flood --seed=3 --breach-day=40 --out=tools/fixtures/v12-w10-flood.ecsave --root=. (the v0.9.7 ship tree)",
+ "commit": "0fc659e",
+ "dirty": true,
+ "bytes": 72581,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 3,
+ "tick": 565277,
+ "hashAtSave": "1f9098a36c20ac5d",
+ "at": {
+  "fluidActive": 19,
+  "fluidMin": 8,
+  "forTicks": 30,
+  "breach": {
+   "tick": 565200,
+   "voxel": 16883,
+   "x": 115,
+   "y": 3,
+   "z": 1
+  },
+  "hash": "1f9098a36c20ac5d",
+  "tick": 565277
+ },
+ "colonists": [
+  "Isolde Dunmore",
+  "Cade Thorne",
+  "Juno Thorne",
+  "Meeli Lummaar",
+  "Thessa Willowmere",
+  "Borak Kilnheart",
+  "Corin Thorne",
+  "Sixth Silence",
+  "Liira Neemur",
+  "Szara Cindermaw",
+  "Vekka Charmark"
+ ],
+ "alive": 11,
+ "foes": 0,
+ "reavers": 0,
+ "items": 211,
+ "buildings": 194,
+ "raids": [],
+ "commands": 1390,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {
+  "Isolde Dunmore": [
+   "cave_sense"
+  ]
+ },
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 19,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 565877,
+   "hash": "079e4bca00063324",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Isolde Dunmore",
+     "mood": 2800,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Cade Thorne",
+     "mood": 4444,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Juno Thorne",
+     "mood": 4702,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Meeli Lummaar",
+     "mood": 5173,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Thessa Willowmere",
+     "mood": 4786,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Borak Kilnheart",
+     "mood": 5000,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Corin Thorne",
+     "mood": 5209,
+     "dead": false
+    },
+    {
+     "id": 12,
+     "name": "Sixth Silence",
+     "mood": 4991,
+     "dead": false
+    },
+    {
+     "id": 13,
+     "name": "Liira Neemur",
+     "mood": 4285,
+     "dead": false
+    },
+    {
+     "id": 14,
+     "name": "Szara Cindermaw",
+     "mood": 5495,
+     "dead": false
+    },
+    {
+     "id": 15,
+     "name": "Vekka Charmark",
+     "mood": 4485,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 579677,
+   "hash": "4278e929ccb47797"
+  },
+  "day2": {
+   "tick": 594077,
+   "hash": "3d23ab536cae8bed"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 138707
+}

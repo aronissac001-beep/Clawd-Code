@@ -46,6 +46,8 @@ export const EVENTS = Object.freeze({
   rite: ['creed', 'n', 'kept'],                 // a creed's yearly rite was held; n = faithful present
   creedTalk: ['a', 'b', 'creed', 'converted'],  // two colonists talked creed; converted = b took a's creed
   festival: ['fest', 'q', 'n'],                 // W6.4b: a festival was held; q quality 0-100, n participants
+  // v0.9.7 W10-SHIP: water met magma at voxel i (FLUIDS2; world/fluids.js): the main thread's renderer draws a steam puff
+  steam: ['i'],
 });
 export const EVENT_NAMES = Object.freeze(Object.keys(EVENTS));
 

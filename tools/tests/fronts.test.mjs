@@ -24,7 +24,7 @@ import { outdoorTemp } from '../../js/game/world/temperature.js';
 import { ignite, burning, fireSystem } from '../../js/game/world/fire.js';
 import { plantsSystem, FROST } from '../../js/game/world/plants.js';
 import { findPath, followPath } from '../../js/game/systems/pathing.js';
-import { surgeStep, surgeEdge, SURGE } from '../../js/game/world/fluids.js';
+import { surgeStep, surgeEdge, SURGE, setFluids2 } from '../../js/game/world/fluids.js';
 
 const HOUR = TICKS_PER_HOUR, DAY = TICKS_PER_DAY;
 const EXTRA = { lightning_rod: { id: 'lightning_rod', name: 'Lightning rod', kind: 'construct', size: [1, 1], flags: ['rod'] } };
@@ -298,7 +298,8 @@ test('fog, wet and snow reads for the other owners', () => {
   assert.equal(WX.skyCap(t), 2); assert.deepEqual(WX.windOf(t), [0, 0]); assert.equal(WX.forecast(t), null);
 });
 
-test('river surge: a storm adds water at the river inflow edge for 6-24 h, then the river carries it off', () => {
+// v0.9.7: the legacy step's numbers (an edge held at 7, a 1-per-tile slope); FLUIDS2 settles the surge flat (fluids2.test.mjs)
+test('river surge: a storm adds water at the river inflow edge for 6-24 h, then the river carries it off', () => { setFluids2(false); try {
   const s = world('FR-surge', true);
   s.realm = { embark: { river: { in: 'w', out: 'e', cls: 1 } } };
   assert.deepEqual(surgeEdge(s), [idx(0, 10, ZS)]);
@@ -329,6 +330,7 @@ test('river surge: a storm adds water at the river inflow edge for 6-24 h, then 
   wxOf(m).snow = 200;
   step(m, 2 * HOUR);
   assert.ok(wxOf(m).surge > m.tick && wxOf(m).surge <= m.tick + 24 * HOUR, 'melt surge');
+  } finally { setFluids2(null); }
 });
 
 test('determinism: a full hold on v2 weather continues identically after a save and load', async () => {

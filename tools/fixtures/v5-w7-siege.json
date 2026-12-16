@@ -224,10 +224,10 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "64de2a3",
+  "commit": "0fc659e",
   "dirty": true,
-  "date": "2026-12-14",
-  "note": "v0.9.4: COMBAT2, WORKSHOP2, GOALS2 and ECON2 on (goals measured each hour, gear and furniture wear from the first day, workshops take repairs, coin stacks and moving prices, morale and battle reports); the realm continuation tools/gate.mjs --fixture-continue runs",
+  "date": "2026-12-16",
+  "note": "v0.9.7: FLUIDS2, HEAT2, ATMOS2, RETIRE_ITEMS and UX2 on (water settles and evaporates, rooms keep their own temperature and fire modes, smoke gathers and slows work, the retired goods convert on load and leave the caravans' stock) (continued with the embedded realm record, gate.mjs --fixture-continue)",
   "hour": {
    "tick": 734529,
    "hash": "a18451e1d8c63bc7",
@@ -356,16 +356,15 @@
   },
   "day": {
    "tick": 748329,
-   "hash": "dbee2226a35e2148"
+   "hash": "b43cd849230eb857"
   },
   "day2": {
    "tick": 762729,
-   "hash": "a6d4549eea703e5c"
+   "hash": "258b55b92d9d151f"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
    "stateValidAtDay": true,
-   "errs": [],
    "reloadAtHourSameDay2Hash": true
   }
  }

@@ -12,7 +12,7 @@ import { installWorld, refreshBuilding } from '../../js/game/world/terrain.js';
 import { setWorldStage } from '../../js/game/world/worldrec.js';
 import { plantCode } from '../../js/game/world/defs.js';
 import { link, setLever, GATE } from '../../js/game/world/mechanisms.js';
-import { activate, fluidStep, fluidBlocked, storedWater, activeCount } from '../../js/game/world/fluids.js';
+import { activate, fluidStep, fluidBlocked, storedWater, activeCount, fluids2On } from '../../js/game/world/fluids.js';
 import { plantYield, irrigated, wetDitch, IRRIGATE, setFarm2 } from '../../js/game/world/plants.js';
 
 const ZS = 6, ZT = ZS - 1;
@@ -47,7 +47,11 @@ test('water crosses a 6-tile gap on a span and nowhere else', () => {
   for (let x = 12; x <= 17; x++) assert.ok(dep(on, x, 10, ZT) > 0, `span x ${x} carries water`);
   for (let x = 18; x <= 22; x++) assert.ok(dep(on, x, 10, ZT) > 0, `far ledge x ${x} wet across the span`);
   for (let z = 1; z < ZT; z++) for (let x = 12; x <= 17; x++) assert.equal(dep(on, x, 10, z), 0, 'nothing falls through a span');
-  for (let x = 18; x <= 26; x++) assert.equal(dep(off, x, 10, ZT), 0, `no span: far ledge x ${x} stays dry`);
+  // v0.9.7 (FLUIDS2 on): a river breach presses on, so with no span the pit fills to the river's level - 1 and then
+  // overflows onto the far ledge; the water never jumps the gap: the far ledge is wet only once the pit below is full
+  let pitFull = true;
+  for (let z = 1; z < ZT; z++) for (let x = 12; x <= 17; x++) if (dep(off, x, 10, z) < 7) pitFull = false;
+  if (!fluids2On() || !pitFull) for (let x = 18; x <= 26; x++) assert.equal(dep(off, x, 10, ZT), 0, `no span: far ledge x ${x} stays dry`);
   let pit = 0;
   for (let z = 1; z <= ZT; z++) for (let x = 12; x <= 17; x++) pit += dep(off, x, 10, z);
   assert.ok(pit > 0, 'no span: the water falls into the gap');

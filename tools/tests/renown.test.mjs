@@ -5,6 +5,7 @@
 // measured by the step's report run with the dark modules wired in by hand: Known for something by day 150 on 4
 // of 5 seeds; the winch used >= 50 times by day 100 needs haul.js and bot v4.)
 import { test } from 'node:test';
+import { RETIRED_RECIPES } from '../../js/data/recipes.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
@@ -112,7 +113,7 @@ test('Z2.4 oracle: no structure or recipe reads renown (data and code)', () => {
 test('Z2.4 chains: every new recipe names real items, benches and techs; the add-on recipes are dark (stage 3)', () => {
   const ids = ['grind_lens', 'make_glass_lantern', 'make_storage_urn', 'render_ash', 'make_lye', 'make_soap', 'carve_bonecraft', 'carve_shellcraft',
     'dimroot_wort', 'glowcap_spirit', 'weave_silk', 'harden_lamellar', 'shell_lamellar', 'make_embersteel', 'forge_emberward', 'make_electrum', 'melt_weapons'];
-  for (const id of ids) assert.ok(REG.get('recipe', id), id);
+  for (const id of ids) if (!Object.hasOwn(RETIRED_RECIPES, id)) assert.ok(REG.get('recipe', id), id);   // v0.9.7: less the retired ones
   for (const r of REG.all('recipe')) if (r.addon && r.id !== 'ashlar_blocks') assert.equal(r.stage, '3', `${r.id}: an add-on recipe waits for its add-on structure`);
   for (const m of ['shankwood', 'spidersilk', 'shell', 'electrum', 'embersteel']) assert.ok(REG.get('material', m), m);
   assert.equal(REG.get('recipe', 'make_embersteel').out[0].mat, 'embersteel');

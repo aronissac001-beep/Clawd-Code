@@ -23,7 +23,7 @@ import { generateWorld } from '../lib/mapgen1.js';
 import { saveBlob, loadBlob } from '../../js/game/save/colonysave.js';
 import { BUS } from '../../js/game/core/bus.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
-import { setLights2 } from '../../js/game/world/fuel.js';   // v0.8.6: LIGHTS2 is on; these rows pin the fuelled-light rules with it off
+import { setLights2, setHeat2 } from '../../js/game/world/fuel.js';   // v0.8.6: LIGHTS2 is on; these rows pin the fuelled-light rules with it off
 
 const KEYS = ['occ', 'walkCost', 'support', 'depth', 'region', 'regionH', 'light', 'lit', 'room', 'rooms', 'roomTemp', 'heat'];
 const NIGHT = 23 * TICKS_PER_HOUR;          // day 0, 23:00 (Thaw night)
@@ -151,7 +151,8 @@ test('fuel and light survive a save mid-burn and continue identically', async ()
 });
 
 // ---- temperature (3.6, constant seasons) ------------------------------------------------------------------
-test('temperature: seasons are constants, night is 4 C colder, deep rooms are 12 C, a brazier warms its room', () => {
+// v0.9.7: HEAT2 ships on; this row pins the legacy room model (heat2.test.mjs owns the HEAT2 one, gainPct 150 %)
+test('temperature: seasons are constants, night is 4 C colder, deep rooms are 12 C, a brazier warms its room', () => { setHeat2(false); try {
   assert.equal(outdoorTemp(12 * TICKS_PER_HOUR), 10);
   assert.equal(outdoorTemp(10 * TICKS_PER_DAY + 12 * TICKS_PER_HOUR), 22);
   assert.equal(outdoorTemp(20 * TICKS_PER_DAY + 23 * TICKS_PER_HOUR), 4);
@@ -172,6 +173,7 @@ test('temperature: seasons are constants, night is 4 C colder, deep rooms are 12
   b.fuel = 0; s.rt.dirty.temperature = true; s.rt.dirty.light = true; tick(s);
   assert.equal(tempAt(s, idx(15, 10)), 12, 'a cold brazier gives no heat');
   assert.deepEqual(verifyCaches(s, KEYS), []);
+  } finally { setHeat2(null); }
 });
 
 test('temperature: an outdoor fire warms tiles within 3 by heat / 20; the base follows night and season exactly (C13)', () => {

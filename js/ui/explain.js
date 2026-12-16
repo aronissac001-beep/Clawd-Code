@@ -18,8 +18,7 @@ import { t } from './strings.js';
 import { W, PLANE, TILE } from '../game/core/grid.js';
 import { coldPeople } from '../game/people/needjobs.js';
 import { roomAirInfo } from '../game/world/atmos2.js';
-import { floodWarning, waterAt } from '../game/world/fluids2.js';
-import { airAt as cellAir, AIR } from '../game/world/air.js';
+import { floodWarning } from '../game/world/fluids2.js';
 import { billWhy } from './why.js';
 import { openSubjectSheet } from './sheet.js';
 
@@ -51,6 +50,8 @@ export const hintsOn = () => !load().off;
 export function setHintsOn(on) { load().off = !on; save(); }
 export const hintSeen = (id) => load().seen.includes(id);
 export function markHint(id) { const m = load(); if (!m.seen.includes(id)) { m.seen.push(id); save(); } }
+/** v0.9.7: a hint put away before it was read (something opened over it) can show again. */
+export function unmarkHint(id) { const m = load(), k = m.seen.indexOf(id); if (k >= 0) { m.seen.splice(k, 1); save(); } }
 /** Tests: forget every hint seen and turn hints back on. */
 export function resetHints() { mem = { seen: [], off: false }; save(); }
 
@@ -61,32 +62,32 @@ const alive = (s) => s.col.filter((c) => c && !(c.hp && (c.hp.dead || c.hp.down 
 /** Someone is cold now: { tile } or null. */
 export function coldNow(s) {
   let list = [];
-  try { list = typeof coldPeople === 'function' ? coldPeople(s) : []; } catch (_) { list = []; }
+  try { list = coldPeople(s); } catch (_) { list = []; }
   const e = list.find((x) => x.reason !== 'warming');
   if (!e) return null;
   const c = s.col.find((x) => x.id === e.id);
   return { tile: c ? colTile(c) : -1, room: e.room | 0 };
 }
-/** Someone is in smoke now (a smoky room under ATMOS2, else the coarse air cell past its bad line). */
+/** Someone is in a smoky room now (the ATMOS2 room air). */
 export function smokeNow(s) {
   const seen = new Set();
   for (const c of alive(s)) {
     const i = colTile(c), id = s.rt.room ? s.rt.room[i] | 0 : 0;
-    if (id && !seen.has(id)) {
-      seen.add(id);
-      let a = null;
-      try { a = typeof roomAirInfo === 'function' ? roomAirInfo(s, id) : null; } catch (_) { a = null; }
-      if (a && a.level !== 'clear') return { tile: i, room: id, fix: a.reason };
-    }
-    try { const v = cellAir(s, i); if (v && v[0] > AIR.levels.bad) return { tile: i, room: id, fix: 'nochimney' }; } catch (_) { /* no air */ }
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    let a = null;
+    try { a = roomAirInfo(s, id); } catch (_) { a = null; }
+    if (a && a.level !== 'clear') return { tile: i, room: id, fix: a.reason };
   }
   return null;
 }
-/** A flood: the FLUIDS2 warning, else someone standing in deep water. */
+/** A flood: the FLUIDS2 warning (the worst flood, where its water comes in). */
 export function floodNow(s) {
-  try { const w = typeof floodWarning === 'function' ? floodWarning(s) : null; if (w && w.tile) { const [x, y, z] = w.tile; return { tile: z * PLANE + y * W + x }; } } catch (_) { /* no record */ }
-  for (const c of alive(s)) { const i = colTile(c); try { const w = waterAt(s, i); if (w.kind === 'water' && w.depth >= 4) return { tile: i }; } catch (_) { /* no fluid */ } }
-  return null;
+  let w = null;
+  try { w = floodWarning(s); } catch (_) { w = null; }
+  if (!w || !w.tile) return null;
+  const [x, y, z] = w.tile;
+  return { tile: z * PLANE + y * W + x };
 }
 /** A bill that cannot start: { tile, bld } or null. */
 export function billNow(s) {
@@ -115,9 +116,10 @@ export function dueHint(s) {
 
 /** The fix button of a hint: [label, fn(ctx, hit)]. */
 const FIX = {
-  cold: [() => t('ux2.hint.cold.fix'), (ctx) => ctx.startTool({ kind: 'place', def: 'brazier' })],
-  smoke: [() => t('ux2.hint.smoke.fix'), (ctx) => ctx.startTool({ kind: 'place', def: 'chimney' })],
-  flood: [() => t('ux2.hint.flood.fix'), (ctx, hit) => { if (ctx.overlays) ctx.overlays.set('water'); goTile(ctx, hit.tile); }],
+  cold: [() => t('ux2.hint.cold.fix'), (ctx, hit) => { if (ctx.overlays) ctx.overlays.set('heat'); goTile(ctx, hit.tile); ctx.startTool({ kind: 'place', def: 'brazier' }); }],
+  smoke: [() => t('ux2.hint.smoke.fix'), (ctx, hit) => { goTile(ctx, hit.tile); ctx.startTool({ kind: 'place', def: 'chimney' }); }],
+  // v0.9.7 W10-SHIP: the flood hint opens the Water overlay at the breach and the Drain order
+  flood: [() => t('ux2.hint.flood.fix'), (ctx, hit) => { if (ctx.overlays) ctx.overlays.set('water'); goTile(ctx, hit.tile); ctx.startTool({ kind: 'drain2' }); }],
   bill: [() => t('ux2.hint.bill.fix'), (ctx, hit) => { const b = ctx.s.bld[hit.bld]; if (b) { goTile(ctx, hit.tile); openSubjectSheet(ctx, { kind: 'building', id: b.id, x: b.x, y: b.y, tile: hit.tile }); } }],
 };
 function goTile(ctx, i) {
@@ -152,7 +154,9 @@ export function mountExplain(root, ctx, hooks = {}) {
   const api = {
     el, show, hide, current: () => (cur ? cur.id : null),
     check() {
-      if (!ux2On() || !hintsOn() || cur) return null;
+      if (!ux2On() || !hintsOn()) return null;
+      // v0.9.7 W10-SHIP: a panel, sheet or tool opened over a hint: put it away unread, to show again later
+      if (cur) { if (hooks.busy && hooks.busy()) { unmarkHint(cur.id); hide(); } return null; }
       if (n++ % 4) return null;
       if (hooks.busy && hooks.busy()) return null;
       const d = dueHint(ctx.s);
@@ -176,7 +180,9 @@ export function hintsRow() {
 
 // ---- long-press labels ---------------------------------------------------------------------------------------------
 // buttons that already do something on a long-press keep it (the rail portraits, alerts, the stock chip, Orders, Mark)
-const OWN_LP = '.ec-rail button, .ec-alerts button, [data-act="stock"], [data-act="tab-orders"], [data-act="tab-mark"], [data-act="overlay"]';
+// v0.9.7 W10-SHIP: the speed button (hold for the fan) and the level arrows and chip (hold to jump, hold for the menu)
+// keep their own long-press too
+const OWN_LP = '.ec-rail button, .ec-alerts button, [data-act="stock"], [data-act="tab-orders"], [data-act="tab-mark"], [data-act="overlay"], [data-act="speed"], .ec-fan-btn, [data-act="level-up"], [data-act="level-down"], [data-act="level-chip"]';
 /** The name of an icon-only button, or '' (a button that shows its own words needs no label). */
 export function labelOf(b) {
   if (!b || b.tagName !== 'BUTTON') return '';

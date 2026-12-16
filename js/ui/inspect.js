@@ -19,12 +19,11 @@ import { tempAt } from '../game/world/terrain.js';
 import { roomTempInfo, comfortOf } from '../game/world/temperature.js';
 import { roomAirInfo } from '../game/world/atmos2.js';
 import { waterAt } from '../game/world/fluids2.js';
-import { fluids2On } from '../game/world/fluids.js';
-import { roomTempLine } from './heat2text.js';
+import { roomTempLine, roomName } from './heat2text.js';
 import { roomAirLine, airLine } from './atmos2text.js';
 import { waterLine } from './fluids2text.js';
 import { roomWord, bldName } from './peek.js';
-import { zoneLabel } from './zonesui.js';
+import { zoneLabel, zoneWord } from './zonesui.js';
 import { HEAT2 } from '../data/heat2.js';
 import { FLU2 } from '../data/fluids2.js';
 
@@ -42,7 +41,8 @@ export function hereText(s, i) {
   const im = it >= 0 && s.items ? s.items[it] : null;
   if (im) { const d = def('item', im.k); if (d) out.push(im.n > 1 ? `${d.name} x${im.n}` : d.name); }
   const zid = s.L.zone ? s.L.zone[i] : 0;
-  if (zid) { const z = s.zones.find((x) => x.id === zid); if (z) out.push(safe(() => zoneLabel(z), '')); }
+  // v0.9.7: a stockpile reads "Stockpile (All · Normal)", not just its filter and priority
+  if (zid) { const z = s.zones.find((x) => x.id === zid); if (z) out.push(safe(() => (z.type === 'grow' || z.type === 'pen' || z.type === 'home' ? zoneLabel(z) : `${zoneWord(z.type)} (${zoneLabel(z)})`), '')); }
   if (!out.length) out.push(TER_NAMES[s.L.terrain[i]] || t('ux2.in.ground'));
   return out.filter(Boolean).join(', ');
 }
@@ -75,7 +75,9 @@ export function inspectInfo(s, i) {
   }
   // air, and the fix
   const air = room ? safe(() => roomAirInfo(s, room)) : null;
-  const airTxt = air ? safe(() => roomAirLine(s, room), '') : safe(() => airLine(s, i), '');
+  let airTxt = air ? safe(() => roomAirLine(s, room), '') : safe(() => airLine(s, i), '');
+  // v0.9.7: the Room row names the room, so the air line drops its "Storeroom: " lead
+  { const rn = air ? safe(() => roomName(s, room), '') : ''; if (rn && airTxt.startsWith(rn + ': ')) { airTxt = airTxt.slice(rn.length + 2); airTxt = airTxt.charAt(0).toUpperCase() + airTxt.slice(1); } }
   if (airTxt) rows.push({ k: 'air', text: airTxt, tone: air && air.level !== 'clear' ? 'bad' : '' });
   // water
   const w = safe(() => waterAt(s, i), { depth: 0, kind: 'none' });
@@ -91,7 +93,7 @@ export function inspectInfo(s, i) {
   if (who) rows.push({ k: 'who', text: who });
   // one suggestion: water first, then smoke, then cold
   let suggest = null;
-  if (w.kind === 'water' && w.depth >= 2) suggest = fluids2On() ? { id: 'drain' } : { id: 'showWater' };
+  if (w.kind === 'water' && w.depth >= 2) suggest = { id: 'drain' };
   else if (air && air.level !== 'clear' && !air.chimney) suggest = { id: 'chimney' };
   else if (air && air.reason === 'damp') suggest = { id: 'brazier' };
   else if (tv !== null && tv !== undefined && tv < COMFORT() && (s.L.terrain && TER_NAMES[s.L.terrain[i]] !== undefined)) suggest = { id: 'brazier' };
@@ -112,7 +114,6 @@ export function runSuggest(ctx, id, i) {
   if (id === 'brazier') return ctx.startTool({ kind: 'place', def: 'brazier' });
   if (id === 'chimney') return ctx.startTool({ kind: 'place', def: 'chimney' });
   if (id === 'drain') return ctx.send({ t: 'flu2', op: 'drain', rect: drainRect(ctx.s, i) }, t('ux2.act.drained'));
-  if (id === 'showWater' && ctx.overlays) return ctx.overlays.set('water');
   return null;
 }
 

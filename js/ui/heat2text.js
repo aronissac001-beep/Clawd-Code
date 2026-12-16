@@ -31,11 +31,15 @@ export function roomTempLine(s, roomId) {
   if (info.baseKind === 'ground' || info.baseKind === 'ice') parts.push(t('heat2.base.' + info.baseKind, { base: info.base }));
   const gains = info.sources.filter((x) => x.c).map((x) => t('heat2.src', { n: x.n, name: plural(nameOf(x.def), x.n), c: sign(x.c) }));
   const losses = info.losses.filter((x) => x.c).map((x) => t('heat2.loss.' + x.kind, { n: x.n, c: sign(-x.c) }));
-  const mid = [];
-  if (gains.length) mid.push(t('heat2.heatFrom', { list: list(gains) }));
-  if (losses.length) mid.push(t('heat2.lostThrough', { list: list(losses) }));
-  if (!gains.length && !info.sources.length) mid.push(t('heat2.noFire'));
-  if (mid.length) parts.push(t('heat2.sentence', { text: mid.join(t('heat2.comma')) }));
+  if (gains.length) {
+    const mid = [t('heat2.heatFrom', { list: list(gains) })];
+    if (losses.length) mid.push(t('heat2.lostThrough', { list: list(losses) }));
+    parts.push(t('heat2.sentence', { text: mid.join(t('heat2.comma')) }));
+  } else {
+    // v0.9.7: no fire is its own sentence, and the loss reads as one too ("No fire. Heat leaks through 4 doors -1.")
+    if (!info.sources.length) parts.push(t('heat2.sentence', { text: t('heat2.noFire') }));
+    if (losses.length) parts.push(t('heat2.sentence', { text: t('heat2.lostOnly', { list: list(losses) }) }));
+  }
   parts.push(t('heat2.comfortAt', { at: info.comfortAt }));
   return parts.join(' ');
 }

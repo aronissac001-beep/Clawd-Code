@@ -11,6 +11,7 @@
 // Stage Z1 (EMBERCROWN-FORTRESS.md 4.2, 4.3): with levels the colonist line names the level ("Mining granite ·
 // -5 Middle", the HUD's level words) and a stair or ramp tile offers Go up / Go down (the view follows).
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
+import { w10PeekSub } from './w10ui.js';   // v0.9.7 W10-SHIP
 import { h, icon, onTap } from './kit.js';
 import { defThumb, itemThumb } from './thumbs.js';
 import { t, t as $t } from './strings.js';
@@ -224,6 +225,7 @@ function peekBody(ctx, sel) {
     }
     if (burning(s, idx(b.x, b.y, b.z | 0))) sub = $t('peek.onFire') + sub;
     { const w2 = wsh2PeekSub(s, b, d); if (w2) sub = `${w2} · ${sub}`; }   // v0.9 WSH (WORKSHOP2 only)
+    { const w10 = w10PeekSub(s, b); if (w10) sub = `${w10} · ${sub}`; }   // v0.9.7: a fire's mode, a pump's flow
     const rw = b.st === 'done' && !hasFlag(d, 'wall') && !hasFlag(d, 'door') ? roomWord(s, idx(b.x, b.y, b.z | 0)) : null;
     if (rw) sub = `${sub} · ${rw}`;
     const tv = rw ? tavPeek(ctx, rid) : null;   // T.5: a tavern's room: its name and Open (or Make tavern)

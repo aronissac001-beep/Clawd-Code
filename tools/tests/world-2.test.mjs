@@ -4,6 +4,7 @@
 // fixtures; fire spreads only on flammable tiles; a lever locks a linked gate and the hostile region
 // set changes; a fireplace in a 10-tile room adds 12 C.
 import { test } from 'node:test';
+import { setHeat2 } from '../../js/game/world/fuel.js';   // v0.9.7
 import assert from 'node:assert/strict';
 import { createColony, initRuntime, stateHash } from '../../js/game/core/state.js';
 import { tick, step } from '../../js/game/core/sim.js';
@@ -170,7 +171,8 @@ test('rooms: a cellar is recognised underground and holds 12 C', () => {
 });
 
 // ---- temperature, seasons and weather ------------------------------------------------------------------------
-test('temperature: a fireplace in a 10-tile room adds 12 C (acceptance)', () => {
+// v0.9.7: HEAT2 ships on; this row pins the legacy room model (heat2.test.mjs owns the HEAT2 one, gainPct 150 %)
+test('temperature: a fireplace in a 10-tile room adds 12 C (acceptance)', () => { setHeat2(false); try {
   fresh();
   const s = grass(32);
   const r = walledRoom(s, 5, 5, 9, 6);                     // 5 x 2 = 10 tiles
@@ -182,6 +184,7 @@ test('temperature: a fireplace in a 10-tile room adds 12 C (acceptance)', () => 
   assert.equal(roomOf(s, idx(6, 5)), r);
   assert.equal(s.rt.rooms[r].n - 2, 8, 'the fireplace stands in the room (its 2 tiles are blocked)');
   assert.equal(tempAt(s, idx(8, 6)) - before, 12);
+  } finally { setHeat2(null); }
 });
 test('weather: a cold snap takes 15 C off the outdoor base, then ends; the caches follow', () => {
   fresh();

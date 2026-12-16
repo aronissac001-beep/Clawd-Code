@@ -215,6 +215,15 @@ function steamPuff(s, i) {
   if (!a) { a = []; STEAM.set(s, a); }
   a.push({ i, tick: s.tick });
   if (a.length > FLU2.steamMax) a.splice(0, a.length - FLU2.steamMax);
+  emit(s, 'steam', { i });   // v0.9.7: the worker's mirror gets the puff as an event (noteSteam on the main thread)
+}
+/** v0.9.7: record a puff the worker posted (a 'steam' event) on the main thread's mirror state, once. */
+export function noteSteam(s, i, tick) {
+  let a = STEAM.get(s);
+  if (!a) { a = []; STEAM.set(s, a); }
+  if (a.some((e) => e.i === i && e.tick === tick)) return;
+  a.push({ i, tick });
+  if (a.length > FLU2.steamMax) a.splice(0, a.length - FLU2.steamMax);
 }
 /** FLUIDS2: the steam puffs raised at or after tick `since` ([{ i: voxel, tick }], oldest first). For UX and atmos. */
 export function steamEvents(s, since = 0) { const a = STEAM.get(s); return a ? a.filter((e) => e.tick >= since) : []; }

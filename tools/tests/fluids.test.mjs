@@ -14,7 +14,10 @@ import { setWorldStage } from '../../js/game/world/worldrec.js';
 import { setWorldContent } from '../../js/game/world/defs.js';
 import { CONTENT } from '../../js/data/index.js';
 import { link, setLever, GATE } from '../../js/game/world/mechanisms.js';
-import { FLOW, fluidRec, activate, fluidStep, activeCount, fluidBlocked, wadeOut } from '../../js/game/world/fluids.js';
+import { FLOW, fluidRec, activate, fluidStep, activeCount, fluidBlocked, wadeOut, setFluids2 } from '../../js/game/world/fluids.js';
+// v0.9.7: FLUIDS2 ships on; this file pins the legacy step (Z3.4) it was written for. tools/tests/fluids2.test.mjs owns
+// the FLUIDS2 rules (settling flat, pressure, magma, drains) and its flag-off row keeps this legacy step exact.
+setFluids2(false);
 import { passable } from '../../js/game/world/terrain.js';
 
 const EXTRA = {

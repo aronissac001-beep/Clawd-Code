@@ -40,7 +40,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=
 const has = (f) => process.argv.includes(f);
 // W0-W7 (EMBERCROWN-WORLD.md 12.1, G31) come after Z3
 // C1-C10 (EMBERCROWN-CITY.md 12.1, H33; step C1.1) come after W7; T (docs/TAVERN.md 7, the tavern; T.6) after C2
-const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', /* ---- v0.8.6 W6-SHIP (lamps, bridges and talk) ---- */ 'v086', /* ---- v0.9.0 W7-SHIP (fish, engravings and finished corners) ---- */ 'v090', /* ---- v0.9.2 (long-play fixes) ---- */ 'v092', /* ---- v0.9.3 W8-SHIP (growing up, the turning year, guests with tales) ---- */ 'v093', /* ---- v0.9.4 W9-SHIP (steel, craft, coin and ambition) ---- */ 'v094', '3'];
+const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', /* ---- v0.8.6 W6-SHIP (lamps, bridges and talk) ---- */ 'v086', /* ---- v0.9.0 W7-SHIP (fish, engravings and finished corners) ---- */ 'v090', /* ---- v0.9.2 (long-play fixes) ---- */ 'v092', /* ---- v0.9.3 W8-SHIP (growing up, the turning year, guests with tales) ---- */ 'v093', /* ---- v0.9.4 W9-SHIP (steel, craft, coin and ambition) ---- */ 'v094', /* ---- v0.9.7 W10-SHIP (air, water and warmth you can read and steer) ---- */ 'v097', '3'];
 const stage = arg('stage', '2.9');    // the current stage (14.8; EMBERCROWN-FORTRESS.md 8.2); pass --stage=2, 1b, 1a or 0 for the earlier sets
 if (!STAGES.includes(stage)) { console.error(`gate: unknown stage ${stage} (${STAGES.join(', ')})`); process.exit(2); }
 const atLeast = (s) => STAGES.indexOf(stage) >= STAGES.indexOf(s);
@@ -377,6 +377,16 @@ const CHECKS = [
   { name: 'WORKSHOP2 on (v0.9.4)', starts: 'v094', fn: () => flagRow('WORKSHOP2', 'furniture quality and makers, named masterworks, wear and repair, the workshop card', 'W9-SHIP flips it') },
   { name: 'GOALS2 on (v0.9.4)', starts: 'v094', fn: () => flagRow('GOALS2', 'hold-wide goals in Hold > Goals, pins and the top-bar chip', 'W9-SHIP flips it') },
   { name: 'ECON2 on (v0.9.4)', starts: 'v094', fn: () => flagRow('ECON2', 'moving prices, exports, coin stacks, auto-sell and the Treasury', 'W9-SHIP flips it') },
+  // ---- v0.9.7 W10-SHIP (liquid physics, heat you can manage, atmospherics, fewer goods, overlays and Inspect) ----
+  // The five W10 flags are on; their unit tests (fluids2, heat2, atmos2, items097, ux097, ship097) run in Unit tests.
+  // Re-baseline: tools/out/baseline-v097.json (the legacy row from v097: water settles and evaporates, rooms keep their
+  // own temperature, smoke gathers and slows work, the retired goods convert on load and leave the caravans' stock, so
+  // every checkpoint and fixture moves). Wave fixture: tools/fixtures/v12-w10-flood (ship097.test.mjs).
+  { name: 'FLUIDS2 on (v0.9.7)', starts: 'v097', fn: () => flagRow('FLUIDS2', 'water settles flat, runs down and rises under pressure; magma to obsidian; Drain orders; pump flow', 'W10-SHIP flips it') },
+  { name: 'HEAT2 on (v0.9.7)', starts: 'v097', fn: () => flagRow('HEAT2', 'the room temperature model, heat vents, padded doors, draft curtains, panelled walls and fire modes', 'W10-SHIP flips it') },
+  { name: 'ATMOS2 on (v0.9.7)', starts: 'v097', fn: () => flagRow('ATMOS2', 'room smoke and damp, their thoughts and work speed, haze, steam, wind motes and fog', 'W10-SHIP flips it') },
+  { name: 'RETIRE_ITEMS on (v0.9.7)', starts: 'v097', fn: () => flagRow('RETIRE_ITEMS', '34 unused goods and 42 recipes retired; old holds convert on load', 'W10-SHIP flips it') },
+  { name: 'UX2 on (v0.9.7)', starts: 'v097', fn: () => flagRow('UX2', 'the overlay list and legends, the Inspect card, one-time hints, button names', 'W10-SHIP flips it') },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120

@@ -62,9 +62,9 @@ function person(s, x, y, warmth) {
   return c;
 }
 
-test('HEAT data: four rows, validated; the flag is off until the ship step', () => {
+test('HEAT data: four rows, validated; the flag ships on (v0.9.7)', () => {
   assert.deepEqual(validate(CONTENT, ENTRIES).errors || [], []);
-  assert.equal(FLAG, false);
+  assert.equal(FLAG, true);   // v0.9.7 ships it on
   for (const id of ['heat_vent', 'padded_door', 'draft_curtain', 'panel_wall']) assert.ok(CONTENT.get('structure', id), id);
   assert.ok(HEAT2.leak.padded_door < HEAT2.leak.door && HEAT2.leak.draft_curtain < HEAT2.leak.door);
 });

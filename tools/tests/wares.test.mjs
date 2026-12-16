@@ -185,7 +185,7 @@ async function benchScene(seed, hours) {
   }
   const bill = (b, recipe, n) => assert.ok(applyCommand(s, { t: 'bill', op: 'add', bId: b.id, bill: { recipe, mode: 'count', n } }).ok, recipe);
   bill(benches.distillery, 'still_grainspirit', 1);
-  bill(benches.bonecarver, 'carve_dice', 1);
+  bill(benches.bonecarver, 'carve_bonering', 1);   // v0.9.7: carve_dice retired (RETIRE_ITEMS); the ring needs bone splinters too
   for (const hand of s.col.filter(Boolean)) for (const w of ['art', 'cook', 'craft']) applyCommand(s, { t: 'prio', colId: hand.id, work: w, p: 1 });
   const at = findSite(s, hb.x + 2, hb.y - 6, 4, 1, 0);
   I.spawn(s, 'wood', 'pine', 0, 40, at[0], at[1]); I.spawn(s, 'bone', null, 0, 20, at[0] + 1, at[1]); I.spawn(s, 'ale', null, 0, 8, at[0] + 2, at[1]); I.spawn(s, 'charcoal', null, 0, 6, at[0] + 3, at[1]);

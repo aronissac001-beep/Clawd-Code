@@ -58,9 +58,9 @@ function person(s, x, y) {
 }
 const has = (c, id) => c.thoughts.some((t) => t[0] === id);
 
-test('ATM data: two thought rows, validated; the flag is off until the ship step', () => {
+test('ATM data: two thought rows, validated; the flag ships on (v0.9.7)', () => {
   assert.deepEqual(validate(CONTENT, ENTRIES).errors || [], []);
-  assert.equal(FLAG, false);
+  assert.equal(FLAG, true);   // v0.9.7 ships it on
   for (const id of ['smoky_room', 'damp_room', 'choking_smoke', 'fresh_air']) assert.ok(CONTENT.get('thought', id), id);
 });
 

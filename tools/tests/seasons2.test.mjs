@@ -13,7 +13,7 @@ import { installWorld } from '../../js/game/world/terrain.js';
 import { setWorldStage, ensureWorld } from '../../js/game/world/worldrec.js';
 import * as WX from '../../js/game/world/weather.js';
 import * as S2 from '../../js/game/world/seasons2.js';
-import { surgeStep, SURGE } from '../../js/game/world/fluids.js';
+import { surgeStep, SURGE, setFluids2 } from '../../js/game/world/fluids.js';
 import { SEA2, FAIR } from '../../js/data/seasons2.js';
 import { TerrainLayer, coverNow } from '../../js/engine/render/terrain.js';
 
@@ -96,7 +96,8 @@ test('shallow still water freezes to walkable ice in Deepcold and melts in Thaw'
   assert.equal(s.L.terrain[pond], TER.SHALLOW, 'thawed');
 }));
 
-test('Thaw flood: a deep pack raises the river once (bounded hours, a letter), and the river carries it off', () => on(() => {
+// v0.9.7: the band bound is the legacy step's slope on this 32 x 32 test map; FLUIDS2 settles a surge flat (fluids2.test.mjs)
+test('Thaw flood: a deep pack raises the river once (bounded hours, a letter), and the river carries it off', () => on(() => { setFluids2(false); try {
   const s = world('SEA-flood', true, 4 * SEASON - HOUR);
   s.realm = { embark: { river: { in: 'w', out: 'e', cls: 1 } } };
   const r = S2.sea2Rec(s) || (s.colony.world.sea2 = { v: 1, pack: 200, fy: -1, hy: -1 });
@@ -123,6 +124,7 @@ test('Thaw flood: a deep pack raises the river once (bounded hours, a letter), a
   assert.equal(left, 0, 'drained');
   assert.equal(w.surge, surge0, 'no second flood this year');
   assert.equal(surgeStep(s), 0);
+  } finally { setFluids2(null); }
 }));
 
 test('Highsun: the heat thought on a hot afternoon outdoors, and fire spreads a little faster', () => on(() => {

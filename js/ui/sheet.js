@@ -30,6 +30,7 @@ import { farmUiOn, openAnimalSheet } from './animalsui.js';   // v0.8 W2-SHIP (g
 import { wsh2BuildingSection, wsh2RoomSection } from './workshop2ui.js';   // v0.9 WSH (WORKSHOP2 only)
 import { remaining, needFilter } from '../game/work/construct.js';
 import { frameWhy, needName } from './why.js';   // v0.9.6: what a frame waits for
+import { w10BuildingSection, w10RoomSection } from './w10ui.js';   // v0.9.7 W10-SHIP: fire modes, pump flow, room heat and air
 
 // ---- the sheet engine ------------------------------------------------------------------------------------
 const SEEN_KEY = 'ec2.seen.';
@@ -331,6 +332,7 @@ export function roomTab(el, ctx, rid) {
   if (rec) row(tx('sheet.roof'), rec.roofed ? tx('sheet.roofed') : rec.under ? tx('sheet.underTheMountain') : tx('sheet.partlyOpen'));
   el.append(facts, h('p.ec-note', { text: tx('sheet.wealthBeautySpaceAnd', { v1: role.text ? role.text + ' ' : '' }) }));
   wsh2RoomSection(el, ctx, rid);   // v0.9 WSH: the room's furniture by quality
+  w10RoomSection(el, ctx, rid);    // v0.9.7: the room's temperature and air, and why
 }
 
 /** An animal: kind, tame or wild, its pen, health. */
@@ -413,6 +415,7 @@ function buildingInfo(el, ctx, b, d) {
     if (w) el.append(h('p.ec-note.ec-why', { role: 'status', 'data-why': 'frame', text: w.text }));
   }
   wsh2BuildingSection(el, ctx, b, d);   // v0.9 WSH: furniture make and wear; a workshop's worker, odds, products, repairs
+  w10BuildingSection(el, ctx, b, d);    // v0.9.7: a fire's mode and its room's temperature; a pump's flow
 }
 
 export const COLONY_TABS = TABS;

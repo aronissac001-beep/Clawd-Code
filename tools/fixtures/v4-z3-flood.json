@@ -168,13 +168,13 @@
  },
  "ms": 218462,
  "rebaselined": {
-  "commit": "64de2a3",
+  "commit": "0fc659e",
   "dirty": true,
-  "date": "2026-12-13",
-  "note": "v0.9.4: COMBAT2, WORKSHOP2, GOALS2 and ECON2 on (goals measured each hour, gear and furniture wear from the first day, workshops take repairs, coin stacks and moving prices, morale and battle reports)",
+  "date": "2026-12-16",
+  "note": "v0.9.7: FLUIDS2, HEAT2, ATMOS2, RETIRE_ITEMS and UX2 on (water settles and evaporates, rooms keep their own temperature and fire modes, smoke gathers and slows work, the retired goods convert on load and leave the caravans' stock)",
   "hour": {
    "tick": 565877,
-   "hash": "bf93ecc417b8b7a6",
+   "hash": "e2cffb9f7de3bdf9",
    "moods": [
     {
      "id": 1,
@@ -258,11 +258,11 @@
   },
   "day": {
    "tick": 579677,
-   "hash": "4823336094c83512"
+   "hash": "bfc2db42b5af8880"
   },
   "day2": {
    "tick": 594077,
-   "hash": "f09099d5e47ca6af"
+   "hash": "4427fee0655dcaf2"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
