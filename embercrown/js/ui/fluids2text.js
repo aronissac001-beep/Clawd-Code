@@ -12,6 +12,34 @@ import { levelName } from './levels.js';
 import { floodWarning, activeFloods, waterAt } from '../game/world/fluids2.js';
 import { pumpInfo } from '../game/world/pumps.js';
 import { W, PLANE } from '../game/core/grid.js';
+import { fluidRec, FLOW } from '../game/world/fluids.js';
+
+/**
+ * v0.9.9: deep water moving in or by the hold (a room, a zone, or within NEAR tiles of a building on its level), as a
+ * voxel index, or -1. A river settling at the map's edge on a new hold is not a flood the player has to act on, so the
+ * flood alert and hint only speak of water where the hold is.
+ */
+const NEAR = 3;
+export function holdFloodVoxel(s, ember = false) {
+  const r = fluidRec(s), fl = s && s.L && s.L.fluid;
+  if (!r || !fl || !r.act.length) return -1;
+  let byZ = null;
+  const near = (i) => {
+    if (s.rt && s.rt.room && s.rt.room[i]) return true;
+    if (s.L.zone && s.L.zone[i]) return true;
+    if (!byZ) { byZ = new Map(); for (const b of s.bld) if (b) { const z = b.z | 0; if (!byZ.has(z)) byZ.set(z, []); byZ.get(z).push(b); } }
+    const z = (i / PLANE) | 0, p = i % PLANE, x = p % W, y = (p / W) | 0, list = byZ.get(z);
+    if (list) for (const b of list) if (Math.abs(b.x - x) <= NEAR + 1 && Math.abs(b.y - y) <= NEAR + 1) return true;
+    return false;
+  };
+  for (const i of r.act) {
+    const v = fl[i];
+    if (v & 16) continue;   // a source (the river itself)
+    if (ember ? !(v & 8) || !(v & 7) : (v & 8) || (v & 7) < FLOW.alertDepth) continue;
+    if (near(i)) return i;
+  }
+  return -1;
+}
 
 function fromText(from, lvl, x, y) {
   if (from === 'river') return t('flu2.warn.river', { lvl, x, y });

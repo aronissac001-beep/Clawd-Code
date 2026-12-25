@@ -271,12 +271,14 @@ export const ORDERS = Object.freeze([
 export const LEVEL_ORDERS = Object.freeze([
   { id: 'stairs', label: $t('architect.stairs'), icon: 'up', tool: { kind: 'vert', id: 'stairs' } },
   { id: 'ramp', label: $t('architect.ramp'), icon: 'region', tool: { kind: 'vert', id: 'ramp' } },
-  { id: 'channel', label: $t('architect.channel'), icon: 'pick', tool: { kind: 'vert', id: 'channel' } },
+  { id: 'channel', label: $t('architect.channel'), icon: 'floor', tool: { kind: 'vert', id: 'channel' } },
   { id: 'removestairs', label: $t('architect.removeStairs'), icon: 'minus', tool: { kind: 'vert', id: 'removestairs' } },
-  { id: 'blast', label: $t('architect.blast'), icon: 'minus', tool: { kind: 'vert', id: 'blast' } },
+  { id: 'blast', label: $t('architect.blast'), icon: 'flame', tool: { kind: 'vert', id: 'blast' } },
 ]);
-/** The Orders list for this colony: with levels, Stairs beside Mine (first row, both orientations), then Carve hall, Channel, Ramp, Remove stairs. */
-export const ordersFor = (deep, blast = false) => (deep ? [ORDERS[0], LEVEL_ORDERS[0], ORDERS[1], LEVEL_ORDERS[2], LEVEL_ORDERS[1], LEVEL_ORDERS[3], ...(blast ? [LEVEL_ORDERS[4]] : []), ...ORDERS.slice(2)] : ORDERS);
+/** The Orders list for this colony: with levels, Stairs beside Mine (first row, both orientations), then Chop and Harvest
+ *  (v0.9.9: the everyday orders, and the coach's first step, were below the fold behind four level orders), then Carve
+ *  hall, Channel, Ramp, Remove stairs. */
+export const ordersFor = (deep, blast = false) => (deep ? [ORDERS[0], LEVEL_ORDERS[0], ORDERS[2], ORDERS[3], ORDERS[1], LEVEL_ORDERS[2], LEVEL_ORDERS[1], LEVEL_ORDERS[3], ...(blast ? [LEVEL_ORDERS[4]] : []), ...ORDERS.slice(4)] : ORDERS);
 const ORDER_SUB = { stairs: $t('architect.tapAStairDown'), ramp: $t('architect.joinsALevelTo'), channel: $t('architect.opensAFloorTo'), removestairs: $t('architect.stairOrRampTo'), blast: $t('architect.blastSub'), mine: $t('architect.dragOverRock'), carve: $t('architect.aHallWithIts'), chop: $t('architect.dragOverTrees'), harvest: $t('architect.ripeCropsAndWild'), haul: $t('architect.tapAStackCarried'),
   hunt: $t('architect.tapAnAnimalMeat'), tame: $t('architect.tapAnAnimalInto'), smooth: $t('architect.smoothStoneWallsAnd'), cancel: $t('architect.clearMarksAndPlans'),
   deconstruct: $t('architect.takeStructuresDown'), forbid: $t('architect.keepItemsUntouched'),

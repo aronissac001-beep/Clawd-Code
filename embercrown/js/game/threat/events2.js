@@ -361,6 +361,7 @@ export const SIM = Object.freeze({
   verminN: 60,        // vermin: this much food lies outside granaries, barrel racks and ice houses
   cacheLevels: 3,     // a lost cache: a new deepest level, at least this many levels down, turns one up
   starYears: 4,       // starfall: one year in this many is a star year (hash32 of the seed and the year)
+  quietDays: 2,       // v0.9.9: no disaster from the sim on a new hold's first days (rats, locusts and a river surge all came on day 1 at 07:00)
 });
 export const simLive = (s) => !!s && !!s.st && (s.st.v | 0) >= 2;
 function simRec(s) {
@@ -485,6 +486,7 @@ export function simDay(s) {
     if (!d || !SIM_SRCS.includes(d.src)) continue;
     const until = cd[`inc:${id}`];
     if (until !== undefined && day < until) continue;
+    if (d.cat === 'disaster' && day < SIM.quietDays) continue;   // v0.9.9: a quiet start
     // v0.9.8 (fewer fires): a stray spark from an open flame catches on SIM.firePct % of the days it could, not every one
     if (id === 'fire' && !sparkDay(s, day)) continue;
     const t = SIM_RULES[id].when(s);

@@ -281,7 +281,8 @@ export function openSubjectSheet(ctx, sel, tab = null) {
     const bench = !!(d.workbench && benchRecipes(b).length);
     const rid = s.rt.room ? s.rt.room[b.y * s.w + b.x] : 0;
     const tabs = [bench ? tx('sheet.bills') : null, tx('sheet.info'), rid ? tx('sheet.room') : null].filter(Boolean);
-    ctx.openSheet(d.name, (el, t) => (t === 'Bills' ? billsTab(el, ctx, b, ui) : t === 'Room' ? roomTab(el, ctx, rid) : buildingInfo(el, ctx, b, d)), { tabs: tabs.length > 1 ? tabs : null, tab: tab || tabs[0], subject: sel, guide: 'structure.' + b.def });
+    const unbuilt = b.st === 'bp' || b.st === 'frame';   // v0.9.9: a frame opens on Info (its materials and what it waits for)
+    ctx.openSheet(d.name, (el, t) => (t === 'Bills' ? billsTab(el, ctx, b, ui) : t === 'Room' ? roomTab(el, ctx, rid) : buildingInfo(el, ctx, b, d)), { tabs: tabs.length > 1 ? tabs : null, tab: tab || (unbuilt ? tx('sheet.info') : tabs[0]), subject: sel, guide: 'structure.' + b.def });
     return;
   }
   if (sel.kind === 'zone') {
@@ -407,7 +408,7 @@ function buildingInfo(el, ctx, b, d) {
     el.append(secHead('crate', tx('mx.materials')));
     for (const k of Object.keys(need).sort()) {
       // v0.9.6: delivered units by need key (got is kept by kind, construct.js gotFor), named with their material
-      const nm = needName(needFilter(k, b));
+      const nm = needName(needFilter(k, b), need[k] | 0);
       const have = Math.min(need[k] | 0, (need[k] | 0) - remaining(b, k));
       el.append(meter(nm.charAt(0).toUpperCase() + nm.slice(1), ((have * 100) / Math.max(1, need[k] | 0)), { value: `${have}/${need[k] | 0}`, tone: have >= (need[k] | 0) ? 'good' : 'warn' }));
     }

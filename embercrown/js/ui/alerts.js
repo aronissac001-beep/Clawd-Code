@@ -18,7 +18,8 @@ import { zS } from '../game/core/grid.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
 import { levelName } from './levels.js';
 import { announce } from './a11y.js';
-import { holdWaits } from './why.js';
+import { holdWaits, foodCutOff } from './why.js';
+import { holdFloodVoxel } from './fluids2text.js';
 
 // Z3.5: a threat that enters below the surface (a breach up a seep, a cavern pack, the Lamplost) is the
 // 'breach' alert with its level; the 'raid' alert keeps the surface threats. Flood and ember: the moving
@@ -99,9 +100,9 @@ export const ALERT_RULES = Object.freeze([
   {
     id: 'flood', icon: 'alert', tone: 'bad',
     test(s) {
-      const f = D > 1 ? movingFluid(s, false) : null;
-      if (!f) return null;
-      const t = tileTarget(f.i);
+      const i = D > 1 ? holdFloodVoxel(s, false) : -1;   // v0.9.9: only water in or by the hold (not a river settling at the edge)
+      if (i < 0) return null;
+      const t = tileTarget(i);
       return { text: $t('alerts.floodingAt', { v1: levelName(t[2]) }), why: $t('alerts.waterIsRunningInto'), target: { tile: t } };
     },
   },
@@ -128,6 +129,9 @@ export const ALERT_RULES = Object.freeze([
     test(s) {
       const c = alive(s).find((x) => x.need && x.need[0] <= 0);
       if (!c) return null;
+      // v0.9.9: food the hold has but cannot reach (a flooded storeroom) says so, and the tap goes to it
+      const cut = safe(() => foodCutOff(s, c), null);
+      if (cut && cut.cols.includes(c)) return { text: $t('alerts.isStarving', { v1: first(c) }), why: cut.text, target: { tile: cut.tile } };
       return { text: $t('alerts.isStarving', { v1: first(c) }), why: $t('alerts.noFoodHealthDrains'), target: { colonist: c.id } };
     },
   },

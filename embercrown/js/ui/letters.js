@@ -1,4 +1,5 @@
 // Letters, the nemesis card, the demand card and the trade sheet (owner I; doc 9.8, 9.10, 4.5, 10.6).
+// t-keys: letters.inc.*
 //   Letters (10.6): every incident speaks through the C8 `letter` event. Choice letters (a wanderer,
 //   refugees, a captive, a stolen heirloom: H's s.st.letters) open as a card sheet with their choices
 //   (the `letter` command) and an "If you do not answer" line; incident and nemesis letters wait as
@@ -35,7 +36,7 @@ import { requestNote } from './tavernui.js';
 import { petitionNote } from './councilui.js';
 import { threatViews } from '../game/threat/warnings.js';
 import { installA11y } from './a11y.js';
-import { t as $t } from './strings.js';
+import { t as $t, has as hasText } from './strings.js';
 import { tradeUiOn, openTrade2 } from './tradeui.js';   // v0.8 TRD: the depot trade sheet (TRADE2)
 import { adviceNote } from './fishui.js';   // v0.8 FSH: the early-food letter's tool buttons
 import { openMoodCard } from './moodui.js';   // v0.8 W3-SHIP: the demand card is the mood card while NOBLES2 is on
@@ -57,7 +58,7 @@ function letterWords(s, e) {
   if (d.kind === 'envoy') { const f = def('faction', d.faction) || { name: d.faction }, it = def('item', d.k) || { name: d.k }; return { title: $t('letters.anEnvoyOfThe', { name: f.name }), text: $t('letters.theyAskForKeep', { n: d.n, v1: it.name.toLowerCase() }) }; }
   if (d.kind === 'envoyMet') { const f = def('faction', d.faction) || { name: d.faction }; return { title: $t('letters.theEnvoyIsPleased'), text: $t('letters.theTookWhatThey', { name: f.name }) }; }
   if (d.kind === 'envoyFailed') { const f = def('faction', d.faction) || { name: d.faction }; return { title: $t('letters.theEnvoyLeftEmpty'), text: $t('letters.theWillRememberIt', { name: f.name }) }; }
-  return { title: d.title || (def('incident', d.inc) || {}).name || $t('letters.aLetter'), text: d.text || '' };
+  return { title: d.title || (def('incident', d.inc) || {}).name || incTitle(d.inc) || $t('letters.aLetter'), text: d.text || '' };
 }
 
 /**
@@ -187,6 +188,8 @@ export function openLetter(ctx, rec, hooks = {}) {
 }
 
 // ---- C6.7: terms and expedition letters (CITY 7.2, 7.6, 9.1) ----------------------------------------------------
+/** v0.9.9: an incident's letter title ('Rats in the stores'), or null. */
+function incTitle(id) { const k = 'letters.inc.' + id; return id && hasText(k) ? $t(k) : null; }
 /** The pact family of a letter: 'expedition' | 'war' | 'pact' (H's event carries data.k once asked; the title until then), or null. */
 const pactKind = (rec) => {
   const k = rec && rec.data && rec.data.k;

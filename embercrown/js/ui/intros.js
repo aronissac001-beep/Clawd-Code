@@ -43,6 +43,7 @@
 // v0.9.6 adds a two-card set 'v096' after that: why people stand idle, and smaller fixes.
 // v0.9.7 adds a five-card set 'v097' after that: hold a finger to look, heat, water, smoke and air, fewer goods.
 // v0.9.8 adds a three-card set 'v098' after that: ores you can recognise, finding ore, smaller changes.
+// v0.9.9 adds a two-card set 'v099' after that: food out of reach and floods by the hold, smaller changes.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
@@ -312,6 +313,9 @@ export const DECK = Object.freeze([
   { id: 'ores98', set: 'v098', when: () => true },
   { id: 'find98', set: 'v098', when: () => true },
   { id: 'fixes98', set: 'v098', when: () => true },
+  // ---- v0.9.9: polish (its own set after v0.9.8; a new hold starts with it seen)
+  { id: 'food99', set: 'v099', when: () => true },
+  { id: 'fixes99', set: 'v099', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

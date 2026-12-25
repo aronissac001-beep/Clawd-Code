@@ -6,6 +6,8 @@
 // - frameWhy(s, b): the reason a blueprint or frame waits (a material the hold does not have enough of), or null.
 // - holdWaits(s): what the hold waits on, most telling first: blocked bills, waiting frames, benches with no bills, no
 //   research chosen. (A field with no crop set grows hearthroot, grow.js DEFAULT_CROP: not a wait.) Used by the idle alert's reason and the Idle sheet.
+// - foodCutOff(s): v0.9.9: hungry people with no food in reach while the hold has some (a flooded storeroom): who, how
+//   much food, whether it lies under water, and where; the first row of holdWaits and the starving alert's reason.
 // - openIdle(ctx): the Idle sheet the idle alert opens: who stands idle and what the hold waits on, each row a tap away.
 // Words why.* (js/ui/strings-en.js). t-keys: why.*
 import { def, all, structDef } from '../game/core/content.js';
@@ -16,16 +18,33 @@ import { t } from './strings.js';
 import { h } from './kit.js';
 import { irow, empty, secHead } from './widgets.js';
 import { oreWhyTail } from './ores.js';   // v0.9.8 ORE: where the ore a need comes from lies
+import { colonistThumb } from './thumbs.js';   // v0.9.9: the idle list shows faces, as the People list does
+import { foodFor } from '../game/people/needjobs.js';   // v0.9.9: food out of reach
+import { NEED, NEED_MAX, mineralEater } from '../game/people/needs.js';
+import { fluidAt, fluidWalk } from '../game/world/pass.js';
+import { idx, zS } from '../game/core/grid.js';
+import { levelText } from '../game/tools/levels.js';
 
 const ITEM = (k) => (def('item', k) || { name: k }).name;
 const MAT = (m) => (def('material', m) || { name: m }).name;
 const CAT = (c) => { const x = all('itemCat').find((q) => q.id === c); return x ? x.name : c; };
 const lc = (x) => String(x).charAt(0).toLowerCase() + String(x).slice(1);
 /** "iron ore", "iron ingots", "raw food", "wood". */
-export function needName(f) {
+export function needName(f, count = 1) {
   if (f.cat) return lc(CAT(f.cat));
-  const n = lc(ITEM(f.k));
+  const n = (count | 0) > 1 ? plural(f.k, lc(ITEM(f.k))) : lc(ITEM(f.k));
   return f.m ? `${lc(MAT(f.m))} ${n}` : n;
+}
+/** v0.9.9: "unfired mugs" for more than one of a countable item (stacks of 25 or fewer: mugs, hides, gems, meals,
+ *  tools); bulk goods (wood, ore, clay) and names already plural ("Iron ingots", "Berries") stay as they are. */
+export function plural(k, name) {
+  const d = def('item', k);
+  if (!d || (d.stack | 0) > 25 || k === 'stone' || /s$/.test(name)) return name;
+  if (/(sh|ch|x|z)$/.test(name)) return name + 'es';
+  if (/[^aeiou]y$/.test(name)) return name.slice(0, -1) + 'ies';
+  if (/fe$/.test(name)) return name.slice(0, -2) + 'ves';
+  if (/lf$/.test(name)) return name.slice(0, -1) + 'ves';
+  return name + 's';
 }
 const fits = (it, f) => (f.k ? it.k === f.k : categoryOf(it.k) === f.cat) && (f.m === undefined || f.m === null || it.m === f.m);
 /** Units of f anywhere in the hold, not forbidden (stockpiled or lying about: haulers fetch either). */
@@ -59,7 +78,7 @@ export function sourceOf(s, f, depth = 0) {
       const miss = r.in.find((x) => haveOf(s, inFilter(x)) < x.n);
       if (miss) {
         const mf = inFilter(miss);
-        return t('why.srcFromNone', { bench: BENCH(b.def), made: needName(f), what: needName(mf) }) + ' ' + sourceOf(s, mf, 1);
+        return t('why.srcFromNone', { bench: BENCH(b.def), made: needName(f, 2), what: needName(mf, 2) }) + ' ' + sourceOf(s, mf, 1);
       }
     }
     const billed = s.bld.some((x) => x && x.st === 'done' && r.bench.includes(x.def) && (x.bills || []).some((bl) => !bl.paused && rs.some((q) => q.id === bl.recipe)));
@@ -69,10 +88,11 @@ export function sourceOf(s, f, depth = 0) {
 }
 /** "Waits for iron ore: 0 of 10 in the hold. Mine for it, or buy it from a caravan." */
 export function needReason(s, f, n, have = haveOf(s, f)) {
-  return withOre(s, f, t('why.waits', { what: needName(f), have, n }) + ' ' + sourceOf(s, f));
+  return withOre(s, f, t('why.waits', { what: needName(f, n), have, n }) + ' ' + sourceOf(s, f));
 }
 /** v0.9.8 ORE: a need that comes from an ore the hold has none of and has not marked ends with where that ore lies. */
-const withOre = (s, f, text) => { const w = oreWhyTail(s, f); return w ? text + ' ' + w : text; };
+// v0.9.9: with that line the "(Mark > Prospect shows where)" hint goes (it read "Prospect" next to "Iron ore is known")
+const withOre = (s, f, text) => { const w = oreWhyTail(s, f); return w ? text.replace(t('why.srcOre'), t('why.srcOreBuy')) + ' ' + w : text; };
 
 /** Why a bill of a finished bench cannot start (an ingredient short), or null (it can, it is done, or it is paused). */
 export function billWhy(s, b, bl) {
@@ -91,10 +111,40 @@ export function frameWhy(s, b) {
   if (!b || (b.st !== 'bp' && b.st !== 'frame')) return null;
   for (const key of openNeeds(b)) {
     const f = needFilter(key, b), left = remaining(b, key), have = haveOf(s, f);
-    if (have < left) return { f, n: left, have, text: withOre(s, f, t('why.needsMore', { n: left, what: needName(f), have }) + ' ' + sourceOf(s, f)) };
+    if (have < left) return { f, n: left, have, text: withOre(s, f, t('why.needsMore', { n: left, what: needName(f, left), have }) + ' ' + sourceOf(s, f)) };
   }
   return null;
 }
+const FOOD_CATS = new Set(['meals', 'rawfood', 'preserved']);
+/**
+ * v0.9.9: hungry people who cannot reach any food while the hold has some (a flood over the storeroom, a way cut off):
+ * { cols, n (food units in the hold), wet (units under water too deep to wade), z (the level of the nearest such
+ * stack), tile, text } or null. Mineral eaters are left out (their coal is another matter).
+ */
+export function foodCutOff(s, lead = null) {
+  const lim = Math.floor((NEED_MAX || 10000) * 0.3);
+  const cols = s.col.filter((c) => c.hp && !c.hp.dead && !c.hp.down && c.need && c.need[NEED.food] < lim && !mineralEater(c));
+  if (!cols.length) return null;
+  const stuck = cols.filter((c) => { try { return !foodFor(s, c); } catch (_) { return false; } });
+  if (!stuck.length) return null;
+  if (lead && stuck.includes(lead)) { stuck.splice(stuck.indexOf(lead), 1); stuck.unshift(lead); }   // the alert's starving one first
+  let n = 0, wet = 0, at = null, wetAt = null;
+  for (const it of s.items) {
+    if (!it || it.f || !FOOD_CATS.has(categoryOf(it.k))) continue;
+    const d = def('item', it.k);
+    if (!d || !d.food || !(d.food.nutr > 0)) continue;
+    n += it.n | 0;
+    const i = idx(it.x, it.y, it.z | 0);
+    if (fluidAt(s, i) && fluidWalk(fluidAt(s, i), 10) === 0) { wet += it.n | 0; if (!wetAt) wetAt = it; } else if (!at) at = it;
+  }
+  if (!n) return null;   // no food at all: the food alert says so
+  const it = wetAt || at;
+  const who = stuck.length === 1 ? stuck[0].name.split(' ')[0] : t('why.foodWho', { name: stuck[0].name.split(' ')[0], n: stuck.length - 1 });
+  const text = wet ? t('why.foodWet', { who, n: wet, lvl: levelWord(s, it.z | 0) }) : t('why.foodFar', { who, n });
+  return { cols: stuck, n, wet, z: it.z | 0, tile: [it.x, it.y, it.z | 0], text };
+}
+const levelWord = (s, z) => (z === zS ? t('why.surface') : levelText(z));
+
 /** Benches whose work needs bills (not storage, light or furniture), finished, with none. */
 const billBench = (b) => { const d = structDef(b.def); return !!(d && d.workbench && b.st === 'done' && !(b.bills || []).length && all('recipe').some((r) => r.bench && r.bench.includes(b.def))); };
 
@@ -105,9 +155,12 @@ const billBench = (b) => { const d = structDef(b.def); return !!(d && d.workbenc
 export function holdWaits(s, max = 12) {
   const out = [];
   const seen = new Set();
+  let fc = null;
+  try { fc = foodCutOff(s); } catch (_) { fc = null; }
+  if (fc) out.push({ kind: 'food', tile: fc.tile, wet: fc.wet > 0, title: t('why.foodTitle'), text: fc.text, short: t('why.shortFood') });
   for (const b of s.bld) {
     const w = b && frameWhy(s, b);
-    if (w) out.push({ kind: 'frame', b, title: BENCH(b.def), text: w.text, short: needName(w.f), f: w.f });
+    if (w) out.push({ kind: 'frame', b, title: BENCH(b.def), text: w.text, short: needName(w.f, w.n), f: w.f });
   }
   const later = [];   // 'forever' bills wait for their input as a matter of course: listed after the rest
   for (const b of s.bld) {
@@ -118,7 +171,7 @@ export function holdWaits(s, max = 12) {
       const key = b.def + '|' + bl.recipe;
       if (seen.has(key)) break;
       seen.add(key);
-      (bl.mode === 'forever' ? later : out).push({ kind: 'bill', b, title: `${BENCH(b.def)}: ${(def('recipe', bl.recipe) || { name: bl.recipe }).name}`, text: w.text, short: needName(w.f), f: w.f });
+      (bl.mode === 'forever' ? later : out).push({ kind: 'bill', b, title: `${BENCH(b.def)}: ${(def('recipe', bl.recipe) || { name: bl.recipe }).name}`, text: w.text, short: needName(w.f, w.n), f: w.f });
       break;
     }
   }
@@ -134,15 +187,25 @@ export function holdWaits(s, max = 12) {
 const isIdle = (c) => !c.hp.dead && !c.drafted && !c.hp.down && !c.breakState && (!c.job || c.job.type === 'idle');
 /** Living colonists standing idle now. */
 export const idleNow = (s) => s.col.filter(isIdle);
-const ROW_IC = { bill: 'alert', frame: 'crate', nobills: 'hammer', research: 'book' };
+/** v0.9.9: the food row goes to the food; under water it opens the Water overlay and the Drain order. */
+export function goFood(ctx, r) {
+  const [x, y, z] = r.tile;
+  ctx.closeSheet();
+  if (ctx.setLevel) ctx.setLevel(z);
+  ctx.centerOn((x + 0.5) * 32, (y + 0.5) * 32);
+  if (r.wet) { if (ctx.overlays && ctx.overlays.set) ctx.overlays.set('water'); if (ctx.startTool) ctx.startTool({ kind: 'drain2' }); }
+}
+const ROW_IC = { food: 'hunger', bill: 'alert', frame: 'crate', nobills: 'hammer', research: 'book' };
 /** The Idle sheet (the idle alert's tap). */
 export function openIdle(ctx) {
   ctx.openSheet(t('why.idleTitle'), (el) => {
     const s = ctx.s, idle = idleNow(s);
     el.append(h('p.ec-note', { text: t('why.idleHelp') }));
     el.append(secHead('pop', idle.length ? t('why.idleNow', { n: idle.length }) : t('why.idleNone')));
+    let cut = null;
+    try { cut = foodCutOff(s); } catch (_) { cut = null; }
     for (const c of idle) {
-      el.append(irow({ act: 'idle-col', ic: 'pop', title: c.name, fn: () => { ctx.closeSheet(); if (ctx.setLevel) ctx.setLevel(c.z | 0); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); } }));
+      el.append(irow({ act: 'idle-col', art: colonistThumb(c, 40, { s }) || undefined, ic: 'pop', title: c.name, sub: cut && cut.cols.includes(c) ? t('why.subNoFood') : undefined, fn: () => { ctx.closeSheet(); if (ctx.setLevel) ctx.setLevel(c.z | 0); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); } }));
     }
     el.append(secHead('alert', t('why.waitsHead')));
     let rows = [];
@@ -151,7 +214,8 @@ export function openIdle(ctx) {
     for (const r of rows) {
       const b = r.b;
       const fn = b ? () => { ctx.closeSheet(); if (ctx.setLevel) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
-        : r.kind === 'research' ? () => ctx.openColony(t('hold.tab.research')) : null;
+        : r.kind === 'research' ? () => ctx.openColony(t('hold.tab.research'))
+        : r.kind === 'food' && r.tile ? () => goFood(ctx, r) : null;
       el.append(irow({ act: 'idle-wait-' + r.kind, ic: ROW_IC[r.kind] || 'alert', title: r.title, sub: r.text, fn }));
     }
   }, {});

@@ -94,7 +94,7 @@ export function buildingStatus(s, b) {
     const need = b.need || {};
     // v0.9.6: what is left by need key (got is kept by kind: 'ingot:iron' counts the ingots delivered, construct.js gotFor)
     const open = Object.keys(need).sort().filter((k) => remaining(b, k) > 0);
-    const left = open.map((k) => `${remaining(b, k)} ${needName(needFilter(k, b))}`);
+    const left = open.map((k) => `${remaining(b, k)} ${needName(needFilter(k, b), remaining(b, k))}`);
     if (!left.length) return b.st === 'frame' ? $t('peek.beingBuilt') : $t('peek.blueprintReadyToBuild');
     const w = frameWhy(s, b);
     const v = { v1: left.join(', '), v2: w ? $t('why.peekShort') : madeWhere(s, open.map((k) => k.split(':')[0])) };
@@ -106,7 +106,7 @@ export function buildingStatus(s, b) {
     const bl = b.bills.find((x) => !x.paused);
     if (!bl) return $t('peek.noBills');
     const w = b.st === 'done' ? billWhy(s, b, bl) : null;   // v0.9.6: a bill that cannot start says what it waits for
-    return `${(def('recipe', bl.recipe) || { name: bl.recipe }).name}: ${w ? $t('why.shortWaits', { what: needName(w.f) }) : billText(s, bl)}`;
+    return `${(def('recipe', bl.recipe) || { name: bl.recipe }).name}: ${w ? $t('why.shortWaits', { what: needName(w.f, w.n) }) : billText(s, bl)}`;
   }
   if (b.owner !== null && b.owner !== undefined) { const c = s.col.find((x) => x.id === b.owner); if (c) return $t('peek.owner', { name: c.name }); }
   // walls, doors and floors already name their material ("Wooden wall")

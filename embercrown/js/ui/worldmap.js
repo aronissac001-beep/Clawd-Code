@@ -184,6 +184,9 @@ export function createWorldMap(host, realm, opts = {}) {
     const r = stage.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), hh = Math.max(1, Math.round(r.height));
     const nd = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
     fadeLegend();
+    // v0.9.9: on a small map (the site card in world creation) the zoom buttons shrink to - and + in a corner
+    // (Fit is the same as zooming all the way out), so they no longer cover a third of the map
+    root.classList.toggle('ec-wmap-small', w < 360 || hh < 260);
     if (w === W && hh === H && nd === d && cv.width) return;
     const first = !cv.width, a = anchorDefault(), wx = (a.x - view.ox) / view.scale, wy = (a.y - view.oy) / view.scale;
     W = w; H = hh; d = nd;
