@@ -497,6 +497,7 @@ export function mountShell(root, api) {
     if (t.open === 'stock') { openColony(ctx, $t('shell.stock')); return; }
     if (t.open === 'build') { openPanel('build'); }
     if (t.open === 'idle') { openIdle(ctx); }
+    if (t.open === 'research') { openColony(ctx, $t('hold.tab.research')); }   // v0.10 TREE
   }
   function renderAlerts(force = true) {
     const list = ruin.on ? [] : (api.demo && api.demo.alerts) || tracker.list();

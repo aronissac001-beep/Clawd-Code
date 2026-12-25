@@ -11,6 +11,12 @@
 //   cards      the Help cards (help.js HELP_CARDS, in order) -> the rule article each one stands for
 // Later waves add rows in their own marked section at the end of `articles` (F1: "appear automatically").
 
+import * as FLAGS from '../../game/core/flags.js';
+
+// ---- v0.10 TREE: how research works while KNOW2 is on (owner TUI) ----
+const KNOW2_ON = FLAGS.KNOW2 === true;
+const LEARN_TEXT = 'Nobody buys a technology. The hold learns it, in four ways.\n\nBy doing: smelting, building, growing and fighting teach the next step. Every technology can be learned this way alone.\n\nFrom newcomers: a settler who knows a craft shares it with the hold.\n\nFrom beaten enemies: their weapons, papers and prisoners show how they do things.\n\nFrom documents: books, scrolls and tablets come from caravans, ruins and enemies. A scholar reads them at a study.\n\nHold > Research shows the three technologies you are closest to and what to do now. Each one needs the technologies above it in the tree first. What you learn early is kept until those are known.';
+
 export const GUIDE = Object.freeze({
   articles: Object.freeze([
     { id: 'rule.start', title: 'Your first days', kind: 'rule', aliases: ['start', 'begin', 'how to play', 'basics'],
@@ -90,7 +96,7 @@ export const GUIDE = Object.freeze({
       text: 'An illness grows worse day by day while the body builds its defence. Whichever wins first decides how it ends. Bed rest and a doctor\'s care slow the illness.\n\nSome illnesses pass between people who sleep in the same room. Each illness has its own page in this Guide.',
       see: ['rule.health', 'room.infirmary'] },
     { id: 'rule.research', title: 'Research', kind: 'rule', aliases: ['tech', 'lore', 'scholar', 'study', 'era', 'discover'],
-      text: 'Scholars at a study earn lore. Colony > Research: pick a research and lore flows into it. Finding things, such as a new ore or a tamed animal, can make a research cheaper or free.\n\nNew eras open as the hold rises in rank. Every research page in this Guide lists what it unlocks.',
+      text: KNOW2_ON ? LEARN_TEXT : 'Scholars at a study earn lore. Colony > Research: pick a research and lore flows into it. Finding things, such as a new ore or a tamed animal, can make a research cheaper or free.\n\nNew eras open as the hold rises in rank. Every research page in this Guide lists what it unlocks.',
       see: ['structure.study', 'rule.hold', 'rule.build'] },
     { id: 'rule.trade', title: 'Trade', kind: 'rule', aliases: ['trader', 'caravan', 'merchant', 'coins', 'goodwill', 'sell', 'buy'],
       text: 'Traders and caravans come from the world: from towns, from the realms of other peoples, and from passing pedlars. They stay a day or so.\n\nThe trade sheet buys and sells for coins, item by item. Every fair trade raises goodwill with their people, which lowers their prices. Some peoples will not take goods that go against their ways.',

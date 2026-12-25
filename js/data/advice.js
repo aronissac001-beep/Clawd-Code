@@ -89,7 +89,7 @@ export const DATA = {
       score: () => 58, go: { tool: 'place', def: 'carpenter' }, stage: '2' },
     { id: 'study_desk', text: 'A study desk lets a scholar research new crafts.', when: (s) => researchOn(s) && !planned(s, 'study') && (s.tick | 0) >= 3 * DAY,
       score: () => 42, go: { tool: 'place', def: 'study' }, stage: '2' },
-    { id: 'pick_research', text: 'Nobody is researching: pick something to learn.', when: (s) => researchOn(s) && done(s, 'study') && !(s.colony && s.colony.research && s.colony.research.cur),
+    { id: 'pick_research', text: 'Nobody is researching: pick something to learn.', when: (s) => researchOn(s) && !s.colony.know2 && done(s, 'study') && !(s.colony && s.colony.research && s.colony.research.cur),
       score: () => 48, go: { panel: 'research' }, stage: '2' },
     // v0.6.2: the rank gate that was the Banked Hearth is a finished forge (tiers.js); the id stays (dismissals)
     { id: 'hearth_upgrade', text: 'Build a forge: Hamlet needs one, and iron is stocked.', when: (s) => researchOn(s) && tierI(s) < 1 && !planned(s, 'forge') && stockOf(s, 'ingot', 'iron') >= 10,

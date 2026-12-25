@@ -41,6 +41,7 @@ import { tradeUiOn, openTrade2 } from './tradeui.js';   // v0.8 TRD: the depot t
 import { adviceNote } from './fishui.js';   // v0.8 FSH: the early-food letter's tool buttons
 import { openMoodCard } from './moodui.js';   // v0.8 W3-SHIP: the demand card is the mood card while NOBLES2 is on
 import { nobles2On } from '../game/people/seizures.js';
+import { learnedLetters, openLearned } from './techtree.js';   // v0.10 TREE: what was learned, as one letter
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -84,6 +85,7 @@ export function mountLetters(ctx, hooks = {}) {
   });
   const offEmber = on('emberTouched', (e) => { const d = e.data || {}; pendingDemand = d.colId === undefined ? true : d.colId; });
   let pendingDemand = null;
+  const offTech = learnedLetters(ctx, list, CAP);   // v0.10 TREE
   const api = {
     list: () => list,
     unread: () => list.filter((x) => !x.read),
@@ -101,7 +103,7 @@ export function mountLetters(ctx, hooks = {}) {
     },
     open(rec) { rec.read = true; openLetter(ctx, rec, hooks); },
     openNewest() { const u = api.unread()[0] || list[0]; if (u) api.open(u); else ctx.toast($t('letters.noLetters')); },
-    destroy() { off(); offEmber(); },
+    destroy() { off(); offEmber(); offTech(); },
   };
   return api;
 }
@@ -169,6 +171,7 @@ export function openLetter(ctx, rec, hooks = {}) {
   const s = ctx.s;
   if (rec.kind === 'choice') { const l = letterById(s, rec.id); if (l) { openChoice(ctx, l, hooks); return; } }
   if (rec.kind === 'trader') { openTrade(ctx, rec.data.visitId); return; }
+  if (rec.kind === 'tech') { openLearned(ctx, rec.data.ids, { back: !!hooks.back }); return; }   // v0.10 TREE
   const threat = rec.kind === 'omen' ? omenView(s, rec) : rec.data && (rec.data.edge || rec.data.side) ? rec.data : null;
   ctx.openSheet(rec.title || $t('letters.aLetter'), (el) => {
     el.classList.add('ec-letter');

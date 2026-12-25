@@ -9,6 +9,9 @@ import { t } from './strings.js';
 import { openGuide, primeGuide } from './encyclopedia.js';
 import { panelArticle } from './guideindex.js';
 import { setGuideOpener } from './widgets.js';
+import * as FLAGS from '../game/core/flags.js';
+
+const KNOW2_ON = FLAGS.KNOW2 === true;   // v0.10 TREE: the shipped flag (help cards are built once, at load)
 
 /** Menu > Help: the cards, in reading order (the hooks of section 1 first). */
 export const HELP_CARDS = Object.freeze([
@@ -23,7 +26,7 @@ export const HELP_CARDS = Object.freeze([
   [t('help.fire'), 'Wood, plants and wooden floors burn; stone does not. Colonists fight fires in the home area (Zones > Home area). Keep fires and braziers away from timber.'],
   [t('help.health'), 'Doctors (Care) tend wounds; an untended cut infects after 12 hours. Beds and an infirmary heal faster. Bandages and salves make tending better.'],
   [t('help.needsAndMood'), 'Food, rest, joy, warmth and light. Thoughts add up to mood; low mood means breaks. Joy hours (Colony > Schedule), good meals and fine rooms keep it up.'],
-  [t('help.research'), 'Scholars at a study earn lore. Colony > Research: pick a tech; finding things (ore, a tamed animal) can make a tech cheaper. New eras open with the hold\'s tier.'],
+  [t('help.research'), KNOW2_ON ? t('tree.helpCard') : 'Scholars at a study earn lore. Colony > Research: pick a tech; finding things (ore, a tamed animal) can make a tech cheaper. New eras open with the hold\'s tier.'],
   [t('help.animals'), 'Orders > Tame on a wild animal: it goes to a pen (Zones > Pen) with room. Pens breed; hens lay, goats milk, sheep give wool. Orders > Hunt for meat. Boars and wolves fight back.'],
   [t('help.tradeAndFactions'), t('help.tradersVisitEveryFew')],
   [t('help.lightAndTheHollow'), t('help.anOmenWarnsOf')],

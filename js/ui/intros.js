@@ -48,6 +48,7 @@
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
+import { know2 } from './techtree.js';   // v0.10 TREE
 import { openHelp } from './help.js';
 import { openWorld } from './worldui.js';
 import { SHELL2_ON } from './peopleui.js';
@@ -105,7 +106,7 @@ export const INTROS = Object.freeze([
     how: $t('intros.someoneIsIllThey'),
     when: (s) => living(s).some((c) => !!c.hp.illness), go: { label: $t('intros.people'), colony: $t('intros.people') } },
   { id: 'research', title: $t('intros.research'),
-    how: $t('intros.theStudyDeskIs'),
+    get how() { return $t(know2() ? 'tree.studyIntro' : 'intros.theStudyDeskIs'); },   // v0.10 TREE
     when: (s) => done(s, 'study'), go: { label: $t('intros.research'), colony: $t('intros.research') } },
   { id: 'rooms', title: $t('intros.rooms'),
     how: 'Walls, a door and a roof make a room. What is inside sets its role (bedroom, dining hall, workshop); wealth, beauty, space and light set its tier. Fine rooms lift the mood.',

@@ -16,6 +16,7 @@ import { tierView } from '../game/colony/tiers.js';
 import { whenOf } from '../game/colony/verbs/discovery.js';
 import { STAGE } from './stage.js';
 import * as FLAGS from '../game/core/flags.js';
+import { know2, treePane } from './techtree.js';   // v0.10 TREE: the research tree while KNOW2 is on
 
 const S2 = STAGE !== '1a' && STAGE !== '1b';
 /** UI memory (never saved): the era on show; null picks the era of the current research or the first unfinished. */
@@ -66,6 +67,7 @@ function pickEra(s, eras) {
 export function researchPane(el, ctx) {
   const s = ctx.s;
   if (!S2) { el.append(h('p.ec-note', { text: t('holdui.researchComesWithThe') })); return; }
+  if (know2()) { treePane(el, ctx); return; }   // v0.10 TREE
   const r = s.colony.research || { cur: null, pts: 0 };
   const cur = r.cur ? def('tech', r.cur) : null;
   const study = s.bld.some((b) => b && b.st === 'done' && (b.def === 'study' || b.def === 'scriptorium'));
