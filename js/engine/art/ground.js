@@ -30,7 +30,7 @@
 
 import { TILE, W, H, TER, ROOF } from '../../game/core/grid.js';
 import { hash2 } from '../rng.js';
-import { PAL, RAMP, STONE_RAMP, ORE_PX, rampOf, dith } from './palette.js';
+import { PAL, RAMP, STONE_RAMP, ORE_KEY, rampOf, dith } from './palette.js';
 import { tileCanvas, tilePeek, skey } from './pixel.js';
 import { STONE_IDS, ORE_IDS } from './keys.js';
 import { PARTS2 } from './kit2.js';
@@ -125,17 +125,67 @@ function drawPillar(p, r, b) {
   p.vl(7, 7, 3, lo); p.px(8, 10, lo);
 }
 
-// ---- Ore glints -----------------------------------------------------------------------------------------
+// ---- Ore glints ----------------------------------------------------------------------------------------
+// v0.9.8 (ores you can find and recognise): every deposit has its own SHAPE as well as its own colours, so it reads at
+// phone zoom and without hue (colour-blind safe): coal black lumps, copper nuggets with green patina, tin pale diamonds,
+// iron rust bands, silver wires, gold dust and flakes, lumenite glow stars, clay a wavy seam; the gems as cut stones:
+// amber drops, garnet berry clusters, a sapphire brilliant, emerald prisms, ruby triangles and a heartstone heart.
+// Sprites: x outline, b body, h highlight, t accent ('.' clear). ORE_ART[name] = { sp, n } (n copies; 'band' and 'seam'
+// are drawn by hand).
+const ORE_ART = Object.freeze({
+  coal: { n: 3, sp: ['.xxx.', 'xbbhx', 'xbbbx', '.xxx.'] },
+  copper: { n: 3, sp: ['.xx..', 'xhbx.', 'xbbxt', '.xx.t'] },
+  tin: { n: 3, sp: ['..x..', '.xhx.', 'xhbbx', '.xbx.', '..x..'] },
+  iron: { n: 2, band: true },
+  silver: { n: 2, sp: ['h.....', 'xh...h', '.xh.hx', '..xhx.', '...x..'] },
+  gold: { n: 2, dust: true, sp: ['.xx.', 'xhbx', 'xbbx', '.xx.'] },
+  lumenite: { n: 2, sp: ['t...t', '.tht.', '..h..', '.tht.', 't...t'] },
+  clay: { n: 1, seam: true },
+  amber: { n: 2, sp: ['..x..', '.xhx.', 'xhbbx', 'xbbbx', '.xxx.'] },
+  garnet: { n: 2, sp: ['.xx.xx.', 'xhbxhbx', 'xbbxbbx', '.xhbxx.', '.xbbx..', '..xx...'] },
+  sapphire: { n: 1, sp: ['.xxxxx.', 'xhhbbbx', 'xbbbbbx', '.xbbbx.', '..xbx..', '...x...'] },
+  emerald: { n: 2, sp: ['.xx.', 'xhbx', 'xhbx', 'xhbx', 'xbbx', '.xx.'] },
+  ruby: { n: 2, sp: ['..x..', '.xhx.', '.xbx.', 'xhbbx', 'xxxxx'] },
+  heartstone: { n: 1, sp: ['.xx.xx.', 'xhbxbbx', 'xbbbbbx', '.xbbbx.', '..xbx..', '...x...'] },
+});
+/** Where the copies of a motif go (top-left corners), by count and variant: spread over the rock's top. */
+function oreSlots(n, w, h, yMax, R) {
+  const xs = n === 1 ? [((16 - w) / 2) | 0] : n === 2 ? [2, 15 - w - 2] : [1, ((16 - w) / 2) | 0, 15 - w];
+  const ys = n === 1 ? [Math.max(2, ((yMax - h) / 2) | 0)] : n === 2 ? [2, Math.max(2, yMax - h - 1)] : [2, Math.max(2, yMax - h - 1), Math.max(2, ((yMax - h) / 2) | 0)];
+  return xs.map((x, k) => [Math.max(0, Math.min(16 - w, x + ri(R, 3) - 1)), Math.max(1, Math.min(yMax - h, ys[k] + ri(R, 2)))]);
+}
 function oreCanvas(ore, v, low) {
   return tileCanvas(`o:${ore}:${v}:${low}`, (p) => {
-    const c = ORE_PX[ore] || [PAL.slate2, PAL.mist, PAL.bone];
+    const c = ORE_KEY[ore] || ORE_KEY.tin, a = ORE_ART[ore] || ORE_ART.tin;
     const R = rng(strId(ore), v, 7);
-    const yMax = low ? 9 : 13;
-    for (let k = 0; k < 3; k++) {
-      const x = 2 + ri(R, 11), y = 3 + ri(R, yMax - 4);
-      if (ore === 'coal') { p.rect(x, y, 3, 2, c[0]); p.px(x + 1, y, c[1]); p.px(x, y, c[2]); continue; }
-      if (k === 2) { p.px(x, y, c[2]); continue; } // a lone 1 px sparkle
-      p.rect(x, y, 2, 2, c[1]); p.px(x + 1, y + 1, c[0]); p.px(x, y, c[2]);
+    const yMax = low ? 10 : 14;
+    const col = (ch) => (ch === 'x' ? c.x : ch === 'b' ? c.b : ch === 'h' ? c.h : ch === 't' ? c.t : null);
+    if (a.band) {
+      // banded iron: two rust stripes running up to the right, a dark edge under each and pale flecks
+      for (let k = 0; k < a.n; k++) {
+        const y0 = 4 + k * 5 + ri(R, 2);
+        for (let x = 0; x < 16; x++) {
+          const y = y0 + ((12 - x) >> 2);
+          if (y < 1 || y + 2 >= yMax) continue;
+          p.px(x, y, c.b); p.px(x, y + 1, c.b); p.px(x, y + 2, c.x);
+          if (((x + k * 3) & 3) === 0) p.px(x, y, c.h);
+        }
+      }
+      return;
+    }
+    if (a.seam) {
+      // clay: one soft wavy seam across the rock
+      let y = 3 + ri(R, Math.max(1, yMax - 8));
+      for (let x = 0; x < 16; x++) { p.px(x, y - 1, c.x); p.px(x, y, c.b); p.px(x, y + 1, c.b); p.px(x, y + 2, c.x); if (x % 4 === 1) p.px(x, y, c.h); if (x % 5 === 4) y += R() < 0.5 ? -1 : 1; y = Math.max(2, Math.min(yMax - 4, y)); }
+      return;
+    }
+    if (a.dust) {
+      // gold: a scatter of bright flakes round the nuggets
+      for (let k = 0; k < 9; k++) { const x = ri(R, 16), y = 1 + ri(R, yMax - 2); p.px(x, y, k % 3 ? c.b : c.h); }
+    }
+    const sp = a.sp, h = sp.length, w = sp[0].length;
+    for (const [x0, y0] of oreSlots(a.n, w, h, yMax, R)) {
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const cc = col(sp[y][x]); if (cc) p.px(x0 + x, y0 + y, cc); }
     }
   });
 }

@@ -97,6 +97,26 @@ export const ORE_PX = Object.freeze({
   ruby: [P.ember0, P.danger, P.peach], heartstone: [P.ember1, P.orange, P.flame],
 });
 
+/** v0.9.8 ore and gem looks (ground.js oreCanvas): x outline, b body, h highlight, t accent. Each deposit also has its own
+ *  SHAPE there (lumps, nuggets, crystals, bands, wires, dust, stars, drops ...), so no two read apart by hue alone. The
+ *  body colour is the Ores overlay tint and the key card's swatch. */
+export const ORE_KEY = Object.freeze({
+  coal: Object.freeze({ x: P.ink, b: P.night, h: P.slate3, t: P.bone }),
+  copper: Object.freeze({ x: P.ember0, b: P.orange, h: P.flame, t: P.teal }),
+  tin: Object.freeze({ x: P.slate0, b: P.mist, h: P.bone, t: P.slate2 }),
+  iron: Object.freeze({ x: P.ember0, b: P.ember1, h: P.tan, t: P.umber2 }),
+  silver: Object.freeze({ x: P.slate0, b: P.mist, h: P.bone, t: P.frost }),
+  gold: Object.freeze({ x: P.umber1, b: P.gold, h: P.flame, t: P.gold }),
+  lumenite: Object.freeze({ x: P.deep, b: P.teal, h: P.bone, t: P.teal }),
+  clay: Object.freeze({ x: P.umber2, b: P.tan, h: P.sand, t: P.umber3 }),
+  amber: Object.freeze({ x: P.umber1, b: P.orange, h: P.gold, t: P.flame }),
+  garnet: Object.freeze({ x: P.ink, b: P.ember1, h: P.danger, t: P.peach }),
+  sapphire: Object.freeze({ x: P.ink, b: P.shallow, h: P.mist, t: P.deep }),
+  emerald: Object.freeze({ x: P.ink, b: P.moss2, h: P.moss3, t: P.leaf }),
+  ruby: Object.freeze({ x: P.ink, b: P.danger, h: P.peach, t: P.ember1 }),
+  heartstone: Object.freeze({ x: P.plum0, b: P.rose, h: P.flame, t: P.peach }),
+});
+
 /** Ramps of the materials in js/data/materials.js (by id); others fall back by family. */
 const MAT_RAMP = {
   wood: RAMP.wood, sandstone: RAMP.sandy, limestone: RAMP.warmgrey, granite: RAMP.granite, slate: RAMP.slate,

@@ -330,6 +330,8 @@ export function mountLevels(root, ctx, hooks) {
       dnB.setAttribute('aria-label', $t('levels.downOneLevel2', { v1: cb ? $t('levels.colonistsBelow', { cb }) : '', v2: fb ? $t('levels.hostilesBelow') : '' }));
     }
     upB.classList.toggle('end', cur >= st.range.hi); dnB.classList.toggle('end', cur <= st.range.lo);
+    // v0.9.8 ORE: with the Ores overlay on, an arrow with known ore that way wears a small gem mark (the legend lists the levels)
+    { let ol = null; try { ol = hooks.oreLevels ? hooks.oreLevels() : null; } catch (_) { ol = null; } upB.classList.toggle('ore', !!ol && ol.some((x) => x > cur)); dnB.classList.toggle('ore', !!ol && ol.some((x) => x < cur)); }
     if (key === st.shown) return;
     st.shown = key;
     chipN.textContent = cur === zS ? '' : levelText(cur);

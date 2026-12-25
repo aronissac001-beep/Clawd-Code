@@ -18,7 +18,7 @@ import { setWorldContent, stoneId } from '../../js/game/world/defs.js';
 import { CONTENT } from '../../js/data/index.js';
 import { link, setLever, GATE } from '../../js/game/world/mechanisms.js';
 import { FLOW, activate, activeCount, fluidStep, setFluids2, fluids2On, steamEvents, noteSteam } from '../../js/game/world/fluids.js';
-import { waterAt, activeFloods, floodWarning, skySweep, drainInfo, flu2Rec } from '../../js/game/world/fluids2.js';
+import { waterAt, activeFloods, floodWarning, skySweep, drainInfo, flu2Rec, bailMark } from '../../js/game/world/fluids2.js';
 import { pumpInfo, pumpStroke } from '../../js/game/world/pumps.js';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { saveBlob, loadBlob } from '../../js/game/save/colonysave.js';
@@ -201,9 +201,15 @@ test('Drain orders bail a flooded room; puddles dry in Highsun; rain tops them u
   s.col.push({ id: 1, x: 0, y: 0, z: ZT });
   assert.equal(applyCommand(s, { t: 'flu2', op: 'drain', rect: { x0: 4, y0: 5, x1: 8, y1: 5, z: ZT } }).ok, true);
   assert.equal(drainInfo(s)[0].water, 15);
+  // v0.9.8: nobody bails by magic any more: the mark waits for a bucket carrier (givers/bail.js)
   step(s, 50 * 20);
-  assert.ok(vol(s) < 15, `bailed (${vol(s)} left)`);
-  step(s, 50 * 30);
+  assert.equal(vol(s), 15, 'no one carried a bucket');
+  assert.equal(drainInfo(s)[0].bailers, 0);
+  // a carrier's beats (the bail toil calls bailMark once every FLU2.drain.every ticks) empty it; the beat then drops the mark
+  const m = flu2Rec(s).drain[0];
+  for (let k = 0; k < 15; k++) assert.ok(bailMark(s, m) >= 0);
+  assert.equal(bailMark(s, m), -1);
+  step(s, 50 * 2);
   assert.equal(vol(s), 0);
   assert.equal(flu2Rec(s), null, 'the mark clears itself and the record goes');
   // Highsun: an open-sky puddle on the surface dries

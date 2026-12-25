@@ -496,6 +496,7 @@ export const W6_ARTS = Object.freeze([
   ['altar_stones', 'furnish', 'stone', 2, 1], ['altar_grey', 'furnish', 'stone', 2, 1], ['altar_road', 'furnish', 'wood', 2, 1],
   ['chimney', 'airwork', 'stone', 1, 1], ['ventshaft', 'airwork', 'stone', 1, 1], ['bellowsfan', 'airwork', 'wood', 1, 1], ['damplamp', 'airwork', 'metal', 1, 1],
   ['lightningrod', 'airwork', 'metal', 1, 1],
+  ['heat_vent', 'airwork', 'metal', 1, 1],   // v0.9.8: its own look (it borrowed the chimney's)
 ]);
 const kOf = (o) => (o.key || '').replace(/^struct\./, '');
 const G = () => RAMP.granite, Wd = () => RAMP.wood;
@@ -605,6 +606,15 @@ PARTS.airwork = (p, o) => {
   if (k === 'lightningrod') { // a thin iron mast on a stone foot, a point and a ground wire
     p.shadow(8, 14, 4, 1.2, 8); block(p, 5, 9, 6, 5, g); p.vl(8, -22, 31, P.slate2); p.vl(7, -22, 31, P.slate3);
     p.px(7, -23, P.mist); p.px(8, -24, P.bone); p.hl(6, -14, 4, P.slate1); p.line(9, 12, 14, 14, P.orange); return;
+  }
+  if (k === 'heat_vent') { // v0.9.8: a squat iron grate box against the wall, glowing slats and a wavering heat haze over it
+    p.shadow(8, 14, 6, 1.4, 8);
+    p.rect(1, 1, 14, 13, P.ink); p.rect(2, 2, 12, 11, P.slate1); p.hl(2, 2, 12, P.slate3); p.vl(2, 2, 11, P.slate2);
+    p.rect(3, 4, 10, 7, P.night);
+    for (let y = 5; y < 11; y += 2) { p.hl(4, y, 8, P.ember1); p.px(6, y, P.orange); p.px(10, y, P.gold); }
+    p.rect(1, 12, 14, 2, P.slate0); p.px(3, 13, P.slate2); p.px(12, 13, P.slate2);
+    for (const x of [4, 8, 12]) { p.px(x, -1, P.peach); p.px(x - 1, -3, P.peach); p.px(x, -5, P.mist); }
+    return;
   }
   board(p, 2, 4, 12, 9, w);
 };

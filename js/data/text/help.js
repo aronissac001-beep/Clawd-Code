@@ -128,6 +128,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     water97: { title: 'Water that settles', how: 'Water now settles flat, runs down holes, stairs and ramps, and rises under pressure. A flood says where it comes in. Shut a floodgate, then Mark, Orders, Drain to bail it out. Magma meeting water turns to obsidian with a puff of steam.' },
     air97: { title: 'Smoke and air', how: 'Forges, kilns and fires fill a closed room with smoke, which slows work. A chimney takes it away; a vent shaft, a fan or a door helps. Wind, fog and steam now show on the map.' },
     goods97: { title: 'Fewer, clearer goods', how: 'Goods nothing used are gone: seven kinds of book are one Book, tapers are candles, and trinkets no trader wanted are no longer made. An older hold turns them into the kept kind or coins.' },
+    // ---- v0.9.8: ores you can find and recognise, its own three-card set
+    ores98: { title: 'Ores you can recognise', how: 'Every ore and gem has its own shape and colour in the rock: iron is rust-red bands, copper orange nuggets with green spots, tin pale diamonds, coal black lumps. Zoom in to read their names; hold a finger on one to see what it is for.' },
+    find98: { title: 'Finding ore', how: 'Overlays, then Ores, lights up known ore and dims plain rock; the level arrows show which levels have some. Hold, Stock, Minerals lists each deposit with Go to and Mine all. Work that waits for ore says where that ore usually lies.' },
+    fixes98: { title: 'Smaller changes', how: 'The Mine tool has an Ore only chip that marks just the ore in the area. Draining is now done by people carrying buckets, and the Air overlay says how bad the smoke is in words. The heat vent has its own look.' },
   }),
 });
 

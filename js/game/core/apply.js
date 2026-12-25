@@ -205,15 +205,19 @@ function desigFits(s, i, bit) {
     default: return false;
   }
 }
+// v0.9.8 ORE: `ore` on a Mine mark keeps it to known ore and gem rock (the Mine tool's Ore only chip, the Minerals list's
+// Mine all): 255 any known deposit, else that L.ore id only. Unknown rock is never marked, so nothing hidden is told.
+const oreFits = (s, i, ore) => s.L.terrain[i] === TER.ROCK && s.L.ore[i] !== 0 && (ore === 255 || s.L.ore[i] === ore) && (!s.L.known || getBit(s.L.known, i) === 1);
 function designate(s, c) {
   const bit = DESIG_KINDS[c.kind];
+  const ore = bit === DESIG.MINE && c.ore ? c.ore | 0 : 0;
   let n = 0;
   forRect(c.rect, (i) => {
     const v = s.L.desig[i];
-    if (c.add) { if (!(v & bit) && desigFits(s, i, bit) && writeDesig(s, i, v | bit)) n++; }
-    else if (v & bit) { writeDesig(s, i, v & ~bit); n++; }
+    if (c.add) { if (!(v & bit) && desigFits(s, i, bit) && (!ore || oreFits(s, i, ore)) && writeDesig(s, i, v | bit)) n++; }
+    else if (v & bit && (!ore || oreFits(s, i, ore))) { writeDesig(s, i, v & ~bit); n++; }
   });
-  if (!n) return fail(c.add ? `nothing to ${c.kind} there` : 'nothing to remove');
+  if (!n) return fail(c.add ? (ore ? 'no known ore there' : `nothing to ${c.kind} there`) : 'nothing to remove');
   return { ok: true, n };
 }
 

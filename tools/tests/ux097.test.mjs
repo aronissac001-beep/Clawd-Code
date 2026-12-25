@@ -64,7 +64,7 @@ test('overlays: six everyday modes first, Areas added, Temperature in C with the
   const s = hold();
   on(() => {
     const list = overlaysFor(s);
-    assert.deepEqual(list.slice(0, 6), UX2_MAIN.slice());
+    assert.deepEqual(list.slice(0, UX2_MAIN.length), UX2_MAIN.slice());   // v0.9.8: Ores joins the everyday views
     for (const k of ['beauty', 'danger']) assert.ok(list.includes(k), 'nothing is removed: ' + k);
     assert.equal(ovName('heat'), 'Temperature');
     assert.equal(ovName('zones'), 'Areas');
@@ -122,7 +122,7 @@ test('hints: due once, never again, and the Hints switch silences them', () => {
   s.tick = 22 * TICKS_PER_HOUR;
   const cold = coldNow(s);
   assert.ok(cold, 'a frozen person in a 12 C room at night is cold');
-  assert.deepEqual(HINTS, ['cold', 'smoke', 'flood', 'bill']);
+  assert.deepEqual(HINTS, ['cold', 'smoke', 'flood', 'ore', 'bill']);   // v0.9.8: where to find the ore work waits for
   if (cold) {
     const d = dueHint(s);
     assert.equal(d.id, 'cold');

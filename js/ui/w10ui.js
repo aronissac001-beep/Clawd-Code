@@ -15,7 +15,7 @@ import { fireModeInfo, roomTempInfo } from '../game/world/temperature.js';
 import { roomAirInfo } from '../game/world/atmos2.js';
 import { fireModeLine, fireModeLabel, roomTempLine } from './heat2text.js';
 import { roomAirLine } from './atmos2text.js';
-import { pumpLine } from './fluids2text.js';
+import { pumpLine, drainLine } from './fluids2text.js';
 import { HEAT2 } from '../data/heat2.js';
 import { W, PLANE } from '../game/core/grid.js';
 import { rectOf } from '../game/tools/rect.js';
@@ -105,8 +105,10 @@ export function drainTool(tl, s, ctx, hk) {
   };
   tl.preview = () => (tl.stroke ? { rect: tl.stroke.rect, ok: !(tl.stroke.erase || tl.mode === 'remove') && !big(tl.stroke.rect) } : null);
   tl.hintText = () => {
-    const n = safe(() => drainInfo(ctx.s).length, 0);
-    return n ? t('w10.drain.hintN', { help: t('flu2.drain.help'), n }) : t('flu2.drain.help');
+    const info = safe(() => drainInfo(ctx.s), []), n = info.length;
+    // v0.9.8: the progress of the marks (water left, who is bailing), the view level's first
+    const z = hk.deep ? hk.zv() : 0, m = info.find((x) => x.z === z) || info[0];
+    return n ? t('w10.drain.hintN', { help: t('flu2.drain.help'), n }) + ' ' + safe(() => drainLine(m), '') : t('flu2.drain.help');
   };
   return tl;
 }

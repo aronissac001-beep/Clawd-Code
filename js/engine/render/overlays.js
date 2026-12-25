@@ -24,7 +24,8 @@
 
 import { TILE, W, H, PLANE, DESIG } from '../../game/core/grid.js';
 import * as SP from '../sprites.js';
-import { PAL } from '../art/palette.js';
+import { PAL, ORE_KEY } from '../art/palette.js';
+import { DEPOSITS } from '../../data/worldgen.js';
 import { roomInfo } from '../../game/world/rooms.js';
 
 /** Room outline colour by role (doc 7.11): what a room is for reads at a glance. */
@@ -45,7 +46,16 @@ export const FIELD_RGBA = Object.freeze({
   // C8.7 Power (EMBERCROWN-CITY.md 8.4): each drive part by its network's load: not linked, light, near full, overloaded,
   // no drive (I's js/ui/overlays.js fills the classes from B's world/power.js)
   power: [null, [170, 165, 150, 0.5], [120, 210, 110, 0.6], [240, 200, 80, 0.62], [240, 70, 50, 0.66], [110, 120, 190, 0.6]],
+  // v0.9.8 Ores: each known deposit (class = its L.ore id) in its own body colour (palette.js ORE_KEY), lightly, so the
+  // rock art's shapes still read through; class 15 dims the plain rock
+  ores: oreRgba(),
 });
+function oreRgba() {
+  const rgb = (x) => [parseInt(x.slice(1, 3), 16), parseInt(x.slice(3, 5), 16), parseInt(x.slice(5, 7), 16)];
+  const out = [null];
+  for (let k = 1; k < 16; k++) out.push(k === 15 ? [12, 10, 18, 0.62] : DEPOSITS[k] && ORE_KEY[DEPOSITS[k]] ? [...rgb(ORE_KEY[DEPOSITS[k]].b), 0.32] : null);
+  return out;
+}
 /** The packed RGBA words of each kind's classes (little-endian ImageData order), made once. */
 const FIELD_WORD = {};
 for (const k of Object.keys(FIELD_RGBA)) FIELD_WORD[k] = Uint32Array.from(FIELD_RGBA[k], (c) => (c ? ((Math.round(c[3] * 255) << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0 : 0));

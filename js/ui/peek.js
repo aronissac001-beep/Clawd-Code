@@ -21,6 +21,7 @@ import { FIX, WORK_IDS } from '../game/core/schema.js';
 import { isTreeCode } from '../game/world/defs.js';
 import { roomAt, roomSize } from '../game/tools/copy.js';
 import { floorDefOf } from '../game/core/apply.js';
+import { oreAtTile, oreTitle, oreUse } from './ores.js';   // v0.9.8 ORE
 import { jobText } from './colonistui.js';
 import { roleName, openRolePicker } from './rolesui.js';
 import { zoneLabel, presetOf } from './zonesui.js';
@@ -309,7 +310,9 @@ function peekBody(ctx, sel) {
   const tv = rid ? tavPeek(ctx, rid) : null;   // T.5: "The Banked Coal, Wayhouse, 3 guests" and Open, or Make tavern
   if (tv && tv.sub) sub.unshift(tv.sub);
   const fd = s.L.floor[i] ? floorDefOf(s.L.floor[i]) : null;
-  const name = tree ? $t('peek.tree') : fd ? fd.name : TER_NAMES[t];
+  const oreN = rock ? oreAtTile(s, i) : null;   // v0.9.8 ORE: a known ore or gem names itself and says what it is for
+  if (oreN) sub.unshift(oreUse(oreN));
+  const name = tree ? $t('peek.tree') : fd ? fd.name : oreN ? oreTitle(oreN) : TER_NAMES[t];
   const eng = engrave2On() ? engravePeek(s, i) : null;   // v0.8 ENG: "Engraved wall, Fine" as the name and the engraving's words under it
   if (eng && !eng.text) sub.unshift(eng.sub);
   const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(rock ? 'stone' : tree ? 'axe' : 'region') }),

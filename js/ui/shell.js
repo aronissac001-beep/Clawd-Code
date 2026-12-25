@@ -96,6 +96,7 @@ import { outdoorTemp } from '../game/world/temperature.js';
 import { mountOverlays } from './overlays.js';
 import { openInspect } from './inspect.js';   // v0.9.7 UX (UX2): tap-and-hold Inspect
 import { ux2On, mountExplain, mountLabels } from './explain.js';   // v0.9.7 UX (UX2): hints and long-press labels
+import { oreLabels, oreLevels, mountOreKey } from './ores.js';   // v0.9.8 ORE: map labels, the key card, the level ticks
 import { t as $t } from './strings.js';
 import { announce } from './a11y.js';
 
@@ -1038,6 +1039,8 @@ export function mountShell(root, api) {
       showCtx: (p, items) => { const cv = canvas.getBoundingClientRect(); showCtx({ x: p.x - cv.left, y: p.y - cv.top }, items); },
       centerTile: (x, y) => centerOn((x + 0.5) * TILE, (y + 0.5) * TILE),
       alertLevels: () => tracker.list().map(alertZ).filter((z) => z !== null),
+      // v0.9.8 ORE: while the Ores overlay is on, the ghost column ticks each level with known ore
+      oreLevels: () => (ov && ov.current() === 'ores' ? oreLevels(s) : null),
     });
   }
 
@@ -1070,6 +1073,10 @@ export function mountShell(root, api) {
   // v0.9.7 UX (UX2): the one-time hints (cold, smoke, a flood, a stuck bill) and long-press names of icon buttons
   const explain = !ux2On() ? null : mountExplain(root, ctx, { busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || intros.open || (prompts.el && !prompts.el.hidden) || !guide.ended()) });   // v0.9.7: and not while the first days' coach runs
   const labels = ux2On() ? mountLabels(root, (txt) => toast.show(txt)) : null;
+  // v0.9.8 ORE: the deposit names on the map when zoomed in, and the one-time key card the first time ore is known
+  const oreHook = oreLabels(s, viewZ);
+  BUS.draw.overlay.push(oreHook);
+  const oreKey = !ux2On() ? null : mountOreKey(root, ctx, { busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || intros.open || (prompts.el && !prompts.el.hidden) || !guide.ended() || (explain && explain.current())) });
   layout();
   const openLetterNow = (l) => openChoice(ctx, l, letterHooks);
   // downed: pause with the setting on (10.9 auto-pause rules); the C8 'downed' event
@@ -1193,6 +1200,7 @@ export function mountShell(root, api) {
     if (!ui.sheet && !ui.tool && !ledger.open && !ui.panel) prompts.check();   // never over an open menu
     intros.check();
     if (explain) explain.check();   // v0.9.7 UX
+    if (oreKey) oreKey.check();   // v0.9.8 ORE
     renderThreat();
   }
   const guideT = setInterval(uiSecond, 1000);
@@ -1235,7 +1243,7 @@ export function mountShell(root, api) {
   else if (api.resumed) onResume();
 
   const shell = {
-    state: s, renderer: r, camera: cam, loop, ui, speed, loupe, toast, ctx, guide, ledger, prompts, alerts: tracker, letters, ambience: amb, overlays: ov, explain,
+    state: s, renderer: r, camera: cam, loop, ui, speed, loupe, toast, ctx, guide, ledger, prompts, alerts: tracker, letters, ambience: amb, overlays: ov, explain, oreKey,
     get levels() { return levels; }, viewZ, setLevel: (z) => setZ(z, 'test'),
     alertGo: (id) => { const a = tracker.list().find((x) => x.id === id); if (a) alertGo(a); return !!a; },
     get ruin() { return ruin.on; }, showEnd: () => showEnd(), openAnnals: () => openAnnals(false),
@@ -1249,7 +1257,7 @@ export function mountShell(root, api) {
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
       loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
-      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); offDowned(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
+      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }
