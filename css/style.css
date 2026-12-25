@@ -1922,3 +1922,4 @@ body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
 .ec-ore-card .ec-ore-acts .ec-ux2-hint-fix { flex: 1 1 auto; }
 .ec-lv-tick.ore i { background: #3cc8b4; }
 .ec-lv-cap button.ore::after, .ec-lv-up.ore::after, .ec-lv-down.ore::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; background: #3cc8b4; transform: rotate(45deg); border: 1px solid #15131c; }
+.ec-ov-legend .ec-ux2-seg.ec-ore-lv { flex: 1 1 100%; flex-wrap: wrap; }

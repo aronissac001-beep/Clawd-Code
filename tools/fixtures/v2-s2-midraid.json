@@ -148,10 +148,10 @@
  },
  "ms": 33664,
  "rebaselined": {
-  "commit": "64de2a3",
+  "commit": "c7df011",
   "dirty": true,
-  "date": "2026-12-13",
-  "note": "v0.9.4: COMBAT2, WORKSHOP2, GOALS2 and ECON2 on (goals measured each hour, gear and furniture wear from the first day, workshops take repairs, coin stacks and moving prices, morale and battle reports)",
+  "date": "2026-12-25",
+  "note": "v0.9.8: fires start and spread less (spread 70 to 55 per mille, a spark from an open flame on a third of the days, the fire disaster rarer, lightning less), a Drain mark waits for a bucket carrier",
   "hour": {
    "tick": 417133,
    "hash": "d83d0b81f7597f4f",
@@ -238,7 +238,7 @@
   },
   "day": {
    "tick": 430933,
-   "hash": "3c06b08818f71e6e"
+   "hash": "607b6026da153848"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

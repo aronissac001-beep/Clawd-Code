@@ -636,8 +636,8 @@ export function mountOverlays(hooks) {
         const seg = h('div.ec-ux2-seg.ec-ore-lv', { role: 'group', 'aria-label': t('ore.ov.levels') });
         let zs = [];
         try { zs = oreLevels(s).filter((x) => x !== z); } catch (_) { zs = []; }
-        for (const x of zs.slice(0, 5)) {
-          const lb = h('button', { type: 'button', 'data-act': 'ov-ore-level', 'data-z': String(x), 'aria-label': t('ore.ov.tick', { v1: levelPhrase(x) }), text: levelText(x) });
+        for (const x of zs.slice(0, 4)) {
+          const lb = h('button', { type: 'button', 'data-act': 'ov-ore-level', 'data-z': String(x), 'aria-label': t('ore.ov.tick', { v1: levelPhrase(x) }), text: x === zS ? t('levels.surface') : levelText(x) });
           onTap(lb, () => { if (ctx.setLevel) ctx.setLevel(x); });
           seg.append(lb);
         }

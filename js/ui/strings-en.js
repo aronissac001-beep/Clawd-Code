@@ -3481,4 +3481,9 @@ export const EN = Object.freeze({
   'ux2.ex.ov.ores': 'Known ore and gems in their colours; plain rock is dimmed.',
   'ux2.ex.ov.ores.more': 'Ore shows once its rock is known. Tap Minerals list for every deposit, or prospect rock faces to find more.',
   'ux2.ov.name.ores': 'Ores', 'ov.name.ores': 'Ores',
+  // ---- v0.9.8: rebuild destroyed buildings (settingsui.js) ----
+  'rebuild.set': 'Rebuild destroyed buildings',
+  'rebuild.setHelp': 'When fire, a raid, a beast or a collapse destroys a building or furniture, a blueprint of it goes back on the same spot once it is safe, and builders put it back. Not for things you remove yourself. Saved with this hold.',
+  'rebuild.on': 'Destroyed buildings will be rebuilt.',
+  'rebuild.off': 'Destroyed buildings stay gone.',
 });

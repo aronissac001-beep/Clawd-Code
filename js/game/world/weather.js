@@ -310,7 +310,7 @@ export const FR = Object.freeze({
   slow: Object.freeze([[192, 75], [96, 90]]), mud: Object.freeze([160, 90]),
   fireWet: 128, fogThick: 128,
   surgeH: Object.freeze([6, 24]), surgeSnow: 96,
-  strike: Object.freeze({ pct: 50, rod: 8, cell: 16 }),
+  strike: Object.freeze({ pct: 25, rod: 8, cell: 16 }),   // v0.9.8: a storm's hourly strike chance 50 -> 25 %
 });
 const TPH = TICKS_PER_HOUR;
 

@@ -13,7 +13,7 @@ import { FIX, newBuilding } from '../../js/game/core/schema.js';
 import { hash32 } from '../../js/game/core/rand.js';
 import { storyteller } from '../../js/game/threat/index.js';
 import { incidentList, incidentDef, checkIncident, INCIDENT_SRCS, SIM_SRCS } from '../../js/game/threat/incidents.js';
-import { SIM, SIM_RULES, SIM_ORDER, simDay, simHour, simLive } from '../../js/game/threat/events2.js';
+import { SIM, SIM_RULES, SIM_ORDER, simDay, simHour, simLive, sparkDay } from '../../js/game/threat/events2.js';
 import { all, def } from '../../js/game/threat/defs.js';
 import { setWeather, weatherToV2 } from '../../js/game/world/weather.js';
 import { ensureWorld } from '../../js/game/world/worldrec.js';
@@ -114,6 +114,8 @@ test('C1.5 scenes: each sim disaster fires on its condition, and only then', () 
     x.bld.push(b);
     x.__wood = spawnItem(x, 'wood', null, 0, 20, fx - 1, fy, { z: zS });
     x.__at = surf(fx - 1, fy);
+    // v0.9.8: a spark catches only on some days (events2.js sparkDay): move to the next such day
+    while (!sparkDay(x, Math.floor(x.tick / D1))) x.tick += D1;
   }, (x) => { destroy(x, x.__wood.id); }, (x) => assert.ok(burning(x, x.__at), 'the wood by the forge burns'));
   onOff(s, 'brawl', (x) => {
     const [a, b] = x.col.filter((c) => !c.hp.dead).sort((p, q) => p.id - q.id);

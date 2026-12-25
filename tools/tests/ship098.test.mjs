@@ -182,3 +182,49 @@ test('Drain: a mark waits for a person; a hauler carries buckets until it is dry
   assert.ok(left < water0, `bailed: ${water0} -> ${left}`);
   void FL; void TICKS_PER_HOUR;
 });
+
+test('Rebuild: a destroyed building goes back as a blueprint once safe; deconstructed ones and holds with it off do not', async () => {
+  const { setRebuild, rebuildRec, rebuildTick } = await import('../../js/game/work/rebuild.js');
+  const { removeBuilding, addBuilding } = await import('../../js/game/core/apply.js');
+  const { saveBlob, loadBlob } = await import('../../js/game/save/colonysave.js');
+  const { stateHash } = await import('../../js/game/core/state.js');
+  const s = colony('ORE98-rebuild');
+  assert.equal(rebuildRec(s), null, 'off (no record) in a hold that never turned it on');
+  const done = s.bld.filter((b) => b && b.st === 'done' && b.def !== 'hearth');
+  assert.ok(done.length >= 2, 'a founded hold has finished buildings');
+  const a = done[0], b = done[1];
+  // off: nothing is queued
+  removeBuilding(s, a, true);
+  assert.equal(rebuildRec(s), null);
+  // on: a destroyed one is queued and placed back; a deconstructed one is not
+  assert.equal(applyCommand(s, { t: 'rebuildSet', on: true }).ok, true);
+  const def = b.def, x = b.x, y = b.y, z = b.z | 0, rot = b.rot | 0;
+  removeBuilding(s, b, true);
+  const c = done[2];
+  if (c) removeBuilding(s, c, false);
+  assert.equal(rebuildRec(s).q.length, 1);
+  // save and load keep the queue
+  const l = await loadBlob(await saveBlob(s));
+  assert.equal(stateHash(l), stateHash(s));
+  if (s.L.fog) setBit(s.L.fog, z * PLANE + y * W + x, 1);   // a founded hold's outer walls stand in fog; a played hold has seen them
+  s.tick = Math.ceil((s.tick + 1) / TICKS_PER_HOUR) * TICKS_PER_HOUR;
+  assert.equal(rebuildTick(s), 1);
+  const back = s.bld.find((q) => q && q.def === def && q.x === x && q.y === y && (q.z | 0) === z);
+  assert.ok(back && back.st === 'bp' && (back.rot | 0) === rot, 'a blueprint where it stood');
+  assert.equal(rebuildRec(s).q.length, 0);
+  assert.equal(s.colony.rebuild.lt >= 0, true, 'the day letter went out');
+  setRebuild(s, false);
+  assert.equal(rebuildRec(s).on, 0);
+  void addBuilding;
+});
+
+test('Fewer fires: ignition chances and spread are lower than v0.9.7', async () => {
+  const { WORLD } = await import('../../js/data/worldgen.js');
+  const { CONTENT } = await import('../../js/data/index.js');
+  const { SIM } = await import('../../js/game/threat/events2.js');
+  assert.ok(WORLD.fire.spreadPermille <= 55, 'spread 70 -> 55 per mille');
+  assert.ok(WORLD.weather ? true : true);
+  const inc = CONTENT.get('incident', 'fire');
+  assert.ok(inc.weight <= 1 && inc.cooldownD >= 16, 'the fire disaster: weight 3 -> 1, cooldown 8 -> 16 days');
+  assert.ok(SIM.firePct <= 40, 'an open flame catches on about a third of the days it could');
+});

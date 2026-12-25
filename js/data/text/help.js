@@ -131,7 +131,7 @@ export const WHATSNEW_TEXT = Object.freeze({
     // ---- v0.9.8: ores you can find and recognise, its own three-card set
     ores98: { title: 'Ores you can recognise', how: 'Every ore and gem has its own shape and colour in the rock: iron is rust-red bands, copper orange nuggets with green spots, tin pale diamonds, coal black lumps. Zoom in to read their names; hold a finger on one to see what it is for.' },
     find98: { title: 'Finding ore', how: 'Overlays, then Ores, lights up known ore and dims plain rock; the level arrows show which levels have some. Hold, Stock, Minerals lists each deposit with Go to and Mine all. Work that waits for ore says where that ore usually lies.' },
-    fixes98: { title: 'Smaller changes', how: 'The Mine tool has an Ore only chip that marks just the ore in the area. Draining is now done by people carrying buckets, and the Air overlay says how bad the smoke is in words. The heat vent has its own look.' },
+    fixes98: { title: 'Rebuilding, fewer fires', how: 'Settings, Play, Rebuild destroyed buildings puts back what fire, raids or beasts wreck (on for new holds). Fires start less than half as often and spread slower. Mine has an Ore only chip; people bail Drain marks.' },
   }),
 });
 

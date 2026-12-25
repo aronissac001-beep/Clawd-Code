@@ -87,7 +87,8 @@ export const WORLD = Object.freeze({
       drought: { offset: 4, growthPct: 40, light: 3, fireOut: 0, spreadPct: 200 },
     },
     frostKillBelow: 8,      // annual crops die when the tile is this many degrees under their minTemp
-    lightningPct: 15, lightningFar: 20,   // a drought day may set a tree alight (percent), at least this far from the hold centre
+    lightningPct: 6, lightningFar: 20,   // v0.9.8: 15 -> 6
+      // a drought day may set a tree alight (percent), at least this far from the hold centre
     freezeSeason: 3,        // shallow water freezes to ice in Deepcold and thaws in Thaw
     // Regional climate (EMBERCROWN-WORLD.md 6.2, W2.4; read by weather.js, temperature.js and plants.js). A hold's
     // daytime outdoor base on a day is its season point eased by day: point[k] = mean + amp * curve[k] + tilt[k],
@@ -118,7 +119,8 @@ export const WORLD = Object.freeze({
   // of its fuel, damages what stands there and may spread to each flammable 8-neighbour with
   // spreadPermille (x the weather's spreadPct). Overhead mountain roofs never catch from outside.
   fire: {
-    every: 20, spreadPermille: 70, max: 256, heat: 60,
+    every: 20, spreadPermille: 55, max: 256,   // v0.9.8: spread 70 -> 55 per mille (fires creep slower)
+    heat: 60,
     fuel: { plant: 400, grass: 160, bld: 900, item: 300 },   // ticks a flame burns on each kind of fuel
     bldDmg: 6, colDmg: 4, light: { lvl: 2, r: 3 }, startHeat: 40,
     extinguish: 40,          // fuel ticks removed per beat of a firefighter (E's fire emergency)

@@ -232,7 +232,7 @@ test('fire: spreads through a wood but never over bare ground, and burns it away
   for (let y = 10; y < 16; y++) for (let x = 4; x < 10; x++) setPlant(s, idx(x, y), oak, 200);
   for (let y = 10; y < 16; y++) for (let x = 13; x < 19; x++) setPlant(s, idx(x, y), oak, 200);
   assert.equal(canBurn(s, idx(11, 12)), false, 'bare grass cannot burn');
-  assert.ok(ignite(s, idx(4, 10)));
+  assert.ok(ignite(s, idx(6, 12)));   // v0.9.8: spread is slower (55 per mille): light it inside the wood, not at a corner
   let maxFires = 0;
   for (let k = 0; k < 4 * TICKS_PER_HOUR; k++) {
     tick(s);

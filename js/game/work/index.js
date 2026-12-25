@@ -66,6 +66,7 @@ import { installLights2 } from '../colony/verbs/lightnet.js';
 // ---- v0.8 ENG (Engrave and Prospect) ----
 import { installEngrave } from './engrave.js';
 import { installProspect } from './prospect.js';
+import { installRebuild } from './rebuild.js';   // v0.9.8: rebuild destroyed buildings (a hold setting)
 // ---- v0.8 FSH (fishing and the early-food advisor) ----
 import { installFishing } from './fishing.js';
 // ---- v0.9 WSH (deeper workshops) ----
@@ -173,6 +174,7 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   // ---- v0.8 ENG (Engrave and Prospect) ----
   installEngrave({ giver: givers !== false });    // the engrave command and giver, room beauty, the admire tick (quiet while ENGRAVE2 is off)
   installProspect({ giver: givers !== false });   // the prospect command, giver and mark index (quiet while ENGRAVE2 is off)
+  installRebuild();   // v0.9.8: quiet until the hold turns the setting on
   // ---- v0.8 ZON (allowed areas) ----
   installAreas();   // area2 (refuses while AREAS2 is off)
   // ---- v0.8 FSH (fishing and the early-food advisor) ----

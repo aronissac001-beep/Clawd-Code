@@ -19,6 +19,7 @@ import { recoveryList, recoverCopy, RECOVER_TEXT, simMode } from '../main.js';
 import { isFallen } from '../game/colony/fall.js';
 import { arrivalsUi, threatSettings } from './threatsheet.js';
 import { ux2On, hintsRow } from './explain.js';   // v0.9.7 UX
+import { rebuildOn } from '../game/work/rebuild.js';   // v0.9.8
 
 export const SETTING_GROUPS = Object.freeze([
   ['display', ['textSize', 'reduceMotion', 'batterySaver', 'colourSafe']],
@@ -40,7 +41,8 @@ export function openSettings(ctx, api) {
     settingsList(el, { read: () => (api.readSettings ? api.readSettings() : {}), write: (patch) => { if (api.writeSettings) api.writeSettings(patch); },
       toast: ctx.toast, standalone, storage: (box) => storageGroup(box, ctx, api, standalone),
       // C1.7 (CITY 1.6, 9.1): Settings > Threats in a hold on the arrivals rules: the switches, the caps, Show thresholds
-      threats: ctx.s && arrivalsUi(ctx.s) ? (box) => threatSettings(box, { ...ctx, api }) : null });
+      threats: ctx.s && arrivalsUi(ctx.s) ? (box) => threatSettings(box, { ...ctx, api }) : null,
+      rebuild: ctx.s && ctx.send ? ctx : null });   // v0.9.8: a hold setting, saved with the hold
   }, { push: true, detent: 'large', help: t('settingsui.settings') });
 }
 
@@ -86,9 +88,24 @@ export function settingsList(el, o) {
       else if (d.type === 'int') el.append(intRow(key, d, v, o));
     }
     if (g === 'play' && ux2On()) el.append(hintsRow());   // v0.9.7 UX (UX2): Settings > Play > Hints
+    if (g === 'play' && o.rebuild) el.append(rebuildRow(o.rebuild));   // v0.9.8: Settings > Play > Rebuild destroyed buildings
     if (g === 'storage' && o.storage) { const box = h('div.ec-setstore'); el.append(box); o.storage(box); }
     if (g === 'threats' && o.threats) { const box = h('div.ec-setthreats', { 'data-group-body': 'threats' }); el.append(box); o.threats(box); }
   }
+}
+/** v0.9.8: Rebuild destroyed buildings, a switch saved with the hold (the rebuildSet command), not a device setting. */
+function rebuildRow(ctx) {
+  let on = false;
+  try { on = rebuildOn(ctx.s); } catch (_) { on = false; }
+  const b = h('button.ec-row.ec-toggle.ec-swrow', { type: 'button', role: 'switch', 'aria-checked': on ? 'true' : 'false', 'data-act': 'set-rebuild' },
+    h('span.ec-row-n', null, t('rebuild.set'), h('span.ec-row-help', { text: t('rebuild.setHelp') })),
+    h('span.ec-switch', { 'aria-hidden': 'true' }, h('i')));
+  onTap(b, () => {
+    on = !on;
+    ctx.send({ t: 'rebuildSet', on }, on ? t('rebuild.on') : t('rebuild.off'));
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  return b;
 }
 /** A segmented choice (Text size: 100 %, 115 %, 130 %): one tap picks. */
 function enumRow(key, d, v, o) {

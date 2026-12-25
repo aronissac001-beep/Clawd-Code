@@ -239,10 +239,10 @@
  },
  "ms": 727316,
  "rebaselined": {
-  "commit": "0fc659e",
+  "commit": "c7df011",
   "dirty": true,
-  "date": "2026-12-16",
-  "note": "v0.9.7: FLUIDS2, HEAT2, ATMOS2, RETIRE_ITEMS and UX2 on (water settles and evaporates, rooms keep their own temperature and fire modes, smoke gathers and slows work, the retired goods convert on load and leave the caravans' stock)",
+  "date": "2026-12-25",
+  "note": "v0.9.8: fires start and spread less (spread 70 to 55 per mille, a spark from an open flame on a third of the days, the fire disaster rarer, lightning less), a Drain mark waits for a bucket carrier",
   "hour": {
    "tick": 1732200,
    "hash": "078030c1eff0e49f",
@@ -387,7 +387,7 @@
   },
   "day2": {
    "tick": 1760400,
-   "hash": "302d2d73c29391cd"
+   "hash": "ff5ead18c81f03fa"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
