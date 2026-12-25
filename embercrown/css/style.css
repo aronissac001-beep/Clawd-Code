@@ -1903,3 +1903,23 @@ body.land .ec-ux2-hint { top: calc(var(--sa-t) + var(--top) + 8px); left: calc(v
 .ec-ux2-hint-fix { justify-self: start; height: 44px; padding: 0 14px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--brass-hi); color: var(--brass-hi); font-weight: 650; font-size: var(--fs-2); }
 .ec-ux2-hint-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--text); }
 body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
+/* ---- v0.9.8 ORE: the ore key, the Minerals list, the key card, the Ores ticks on the level control ---- */
+.ec-ore-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0 0 var(--sp-2); }
+.ec-ore-cell { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); }
+.ec-ore-art { flex: none; image-rendering: pixelated; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.5); }
+.ec-ore-cap { display: grid; gap: 1px; min-width: 0; font-size: var(--fs-1); }
+.ec-ore-cap b { font-size: var(--fs-2); font-weight: 650; }
+.ec-ore-cap small, .ec-ore-cap span { font-size: var(--fs-1); opacity: 0.88; overflow-wrap: anywhere; }
+.ec-ore-dep { display: grid; gap: 6px; padding: 8px; margin: 0 0 var(--sp-2); border-radius: var(--r-lg); background: var(--raised); border: 1px solid var(--line-soft); }
+.ec-ore-dep.miss { opacity: 0.95; border-style: dashed; }
+.ec-ore-head { display: flex; align-items: center; gap: 10px; }
+.ec-ore-use { margin: 0; font-size: var(--fs-1); }
+.ec-ore-marked { color: var(--brass-hi); }
+.ec-ore-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ec-ore-acts .ec-act { flex: 1 1 130px; min-height: 44px; height: auto; padding: 6px 10px; }
+.ec-ore-card .ec-ore-key { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin: 2px 0; }
+.ec-ore-card .ec-ore-cell { min-height: 44px; padding: 2px 4px; }
+.ec-ore-card .ec-ore-acts .ec-ux2-hint-fix { flex: 1 1 auto; }
+.ec-lv-tick.ore i { background: #3cc8b4; }
+.ec-lv-cap button.ore::after, .ec-lv-up.ore::after, .ec-lv-down.ore::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; background: #3cc8b4; transform: rotate(45deg); border: 1px solid #15131c; }
+.ec-ov-legend .ec-ux2-seg.ec-ore-lv { flex: 1 1 100%; flex-wrap: wrap; }

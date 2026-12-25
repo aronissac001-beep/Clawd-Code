@@ -15,6 +15,7 @@ import { billWanted } from '../game/work/bills.js';
 import { t } from './strings.js';
 import { h } from './kit.js';
 import { irow, empty, secHead } from './widgets.js';
+import { oreWhyTail } from './ores.js';   // v0.9.8 ORE: where the ore a need comes from lies
 
 const ITEM = (k) => (def('item', k) || { name: k }).name;
 const MAT = (m) => (def('material', m) || { name: m }).name;
@@ -68,8 +69,10 @@ export function sourceOf(s, f, depth = 0) {
 }
 /** "Waits for iron ore: 0 of 10 in the hold. Mine for it, or buy it from a caravan." */
 export function needReason(s, f, n, have = haveOf(s, f)) {
-  return t('why.waits', { what: needName(f), have, n }) + ' ' + sourceOf(s, f);
+  return withOre(s, f, t('why.waits', { what: needName(f), have, n }) + ' ' + sourceOf(s, f));
 }
+/** v0.9.8 ORE: a need that comes from an ore the hold has none of and has not marked ends with where that ore lies. */
+const withOre = (s, f, text) => { const w = oreWhyTail(s, f); return w ? text + ' ' + w : text; };
 
 /** Why a bill of a finished bench cannot start (an ingredient short), or null (it can, it is done, or it is paused). */
 export function billWhy(s, b, bl) {
@@ -88,7 +91,7 @@ export function frameWhy(s, b) {
   if (!b || (b.st !== 'bp' && b.st !== 'frame')) return null;
   for (const key of openNeeds(b)) {
     const f = needFilter(key, b), left = remaining(b, key), have = haveOf(s, f);
-    if (have < left) return { f, n: left, have, text: t('why.needsMore', { n: left, what: needName(f), have }) + ' ' + sourceOf(s, f) };
+    if (have < left) return { f, n: left, have, text: withOre(s, f, t('why.needsMore', { n: left, what: needName(f), have }) + ' ' + sourceOf(s, f)) };
   }
   return null;
 }
@@ -104,7 +107,7 @@ export function holdWaits(s, max = 12) {
   const seen = new Set();
   for (const b of s.bld) {
     const w = b && frameWhy(s, b);
-    if (w) out.push({ kind: 'frame', b, title: BENCH(b.def), text: w.text, short: needName(w.f) });
+    if (w) out.push({ kind: 'frame', b, title: BENCH(b.def), text: w.text, short: needName(w.f), f: w.f });
   }
   const later = [];   // 'forever' bills wait for their input as a matter of course: listed after the rest
   for (const b of s.bld) {
@@ -115,7 +118,7 @@ export function holdWaits(s, max = 12) {
       const key = b.def + '|' + bl.recipe;
       if (seen.has(key)) break;
       seen.add(key);
-      (bl.mode === 'forever' ? later : out).push({ kind: 'bill', b, title: `${BENCH(b.def)}: ${(def('recipe', bl.recipe) || { name: bl.recipe }).name}`, text: w.text, short: needName(w.f) });
+      (bl.mode === 'forever' ? later : out).push({ kind: 'bill', b, title: `${BENCH(b.def)}: ${(def('recipe', bl.recipe) || { name: bl.recipe }).name}`, text: w.text, short: needName(w.f), f: w.f });
       break;
     }
   }

@@ -160,7 +160,7 @@ const hours = (v) => (Array.isArray(v) && v.length === 24 && v.every((h) => isIn
  * perks are earned by what the hold does, and great beasts come only when a cause holds.
  */
 export const COMMANDS = Object.freeze({
-  designate: { fields: { kind: oneOf(DESIG_NAMES), rect, add: bool, levels: opt(int(1, 10)), dir: opt(oneOf(['down', 'up'])) }, rule: (c) => (D === 1 && VERT_DESIG_NAMES.includes(c.kind) ? 'this map has no levels' : levelsIn(c)) },
+  designate: { fields: { kind: oneOf(DESIG_NAMES), rect, add: bool, levels: opt(int(1, 10)), dir: opt(oneOf(['down', 'up'])), ore: opt(int(0, 255)) }, rule: (c) => (D === 1 && VERT_DESIG_NAMES.includes(c.kind) ? 'this map has no levels' : levelsIn(c)) },
   cancelRect: { fields: { rect, kinds: (v) => (Array.isArray(v) && v.length && v.every((k) => CANCEL_KINDS.includes(k)) ? null : `kinds must be from ${CANCEL_KINDS.join(', ')}`), levels: opt(int(1, 10)), dir: opt(oneOf(['down', 'up'])) }, rule: levelsIn },
   place: { fields: { def: id('structure'), x: int(0, 65535), y: int(0, 65535), z: level, rot: oneOf(ROTS), mat: opt(id('material')) }, rule: (c) => (tileXY(c.x, c.y) ? null : 'off the map') },
   placeLine: { fields: { def: id('structure'), path: linePath, mat: opt(id('material')) } },
@@ -316,6 +316,7 @@ export const COMMANDS = Object.freeze({
   // Mark a flooded area for draining (the bucket line bails it; pumps with their intake there are listed), or clear the
   // marks a rect touches (undrain). Applier in world/fluids2.js installFluids2 (FLUIDS2).
   flu2: { fields: { op: oneOf(['drain', 'undrain']), rect: rect } },
+  rebuildSet: { fields: { on: bool } },   // v0.9.8: rebuild destroyed buildings (work/rebuild.js)
   // ---- v0.9 HEAT (heat and temperature you can manage) ----
   // Set fire bId's mode: 'on' Keep lit, 'cold' Only when cold, 'off'. Applier in world/temperature.js installHeat2 (HEAT2).
   heat2Mode: { fields: { bId: nonNegId, mode: oneOf(['on', 'cold', 'off']) } },

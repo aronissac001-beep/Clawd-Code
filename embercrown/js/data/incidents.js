@@ -58,7 +58,7 @@ export const DATA = {
     { id: 'brawl', cat: 'minor', src: 'mood', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 6, warnH: [0, 0], arrive: 'any', cast: { pair: 'rivalPair' }, letter: 'inc_brawl' },
     { id: 'hollow_whisper', cat: 'minor', src: 'taint', minTier: 'camp', seasons: 'TBAD', weight: 3, cooldownD: 8, warnH: [0, 0], arrive: 'night', cast: { dreamer: 'lowestMood' }, letter: 'inc_hollow_whisper' },
     // ---- Disasters (9.7) ----
-    { id: 'fire', cat: 'disaster', src: 'fire', minTier: 'camp', seasons: 'BA', weight: 3, cooldownD: 8, warnH: [0, 0], arrive: 'any', tags: ['fire'], letter: 'inc_fire' },
+    { id: 'fire', cat: 'disaster', src: 'fire', minTier: 'camp', seasons: 'BA', weight: 1, cooldownD: 16, warnH: [0, 0], arrive: 'any', tags: ['fire'], letter: 'inc_fire' },
     { id: 'blight_surge', cat: 'disaster', src: 'wet', minTier: 'camp', seasons: 'A', weight: 4, cooldownD: 10, warnH: [24, 24], arrive: 'dusk', tags: ['blight'], letter: 'inc_blight_surge' },
     { id: 'crop_blight', cat: 'disaster', src: 'wet', minTier: 'camp', seasons: 'TB', weight: 3, cooldownD: 10, warnH: [0, 0], arrive: 'day', tags: ['blight'], letter: 'inc_crop_blight' },
     { id: 'grey_cough', cat: 'disaster', src: 'air', minTier: 'camp', seasons: 'TBAD', weight: 2, cooldownD: 20, warnH: [0, 0], arrive: 'any', letter: 'inc_grey_cough' },

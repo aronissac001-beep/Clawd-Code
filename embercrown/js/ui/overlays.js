@@ -42,15 +42,18 @@ import { ICON_NAMES } from './icons.js';
 import { weatherV2, forecast, weatherKind, weatherHoursLeft, WEATHER_NAMES } from '../game/world/weather.js';
 // ---- v0.9.7 UX (UX2) imports ----
 import { ux2On, explainLine } from './explain.js';
-import { floodWarningText, floodLines } from './fluids2text.js';
+import { floodWarningText, floodLines, drainLine } from './fluids2text.js';
 import { roomTempLine } from './heat2text.js';
 import { roomAirLine } from './atmos2text.js';
 import { roomTempInfo } from '../game/world/temperature.js';
 import { roomAirInfo } from '../game/world/atmos2.js';
-import { flowDirAt } from '../game/world/fluids2.js';
+import { flowDirAt, drainInfo } from '../game/world/fluids2.js';
 import { BUS } from '../game/core/bus.js';
 import { TILE } from '../game/core/grid.js';
 import { HEAT2 as HEAT2_DATA } from '../data/heat2.js';
+// ---- v0.9.8 ORE ----
+import { fillOres, oreLevels, oreTitle, oreColour, ORE_PLAIN, openMinerals } from './ores.js';
+import { DEPOSITS } from '../data/worldgen.js';
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
 // t-keys: ov.* sky.* letter.* uiart.heatEven ux2.ov.* ux2.ex.*
@@ -59,10 +62,10 @@ export const say = (key, v) => t(key, v);
 /** The overlay words: every row is in strings-en.js now (C10.3 folded the C4.6b/C8 fallbacks in). */
 const word = (key, v) => say(key, v);
 /** The picker icon of an overlay ('ov.<kind>'; Power borrows the gear). */
-const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'gear' : k === 'zones' ? 'zones' : 'ov.' + k);
+const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'gear' : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
-export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power']);
+export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power', 'ores']);
 /** C8.7: the hold has a drive to show (a finished axle or gearbox: no network can exist without one). */
 export const powerOn = (s) => { for (const b of (s && s.bld) || []) if (isCarrier(b)) return true; return false; };
 /** The overlays a hold offers: Reach only in a hold with a reach record (C4.6b, ERAS2), Power only with a carrier (C8.7),
@@ -76,7 +79,7 @@ export const overlaysFor = (s) => {
   return [...main, ...list.filter((k) => !main.includes(k))];
 };
 /** UX2: the everyday overlays, in picker order ('zones' is the Areas view: zones and areas outlined). */
-export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'zones']);
+export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'zones', 'ores']);
 /** UX2: an overlay's picker and legend name. */
 export const ovName = (k) => (ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
 /** UX2: the heat classes in degrees (the very cuts fillField uses). */
@@ -84,9 +87,9 @@ export const heatRangeWord = (c) => t('ux2.ov.heat.' + c);
 /** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */
 const paletteOf = (kind) => (FIELD_RGBA[kind] ? kind : kind === 'reach' ? 'beauty' : kind);
 /** Legend classes of each field (the air legend shows the base shade of each kind; heavy shades share its word). */
-const LEGEND = Object.freeze({ heat: [1, 2, 3, 4, 5], air: [1, 2, 4, 6], light: [1, 2, 3, 4], water: [1, 2, 3, 4], beauty: [1, 2, 3, 4], danger: [1, 2, 3], reach: [1, 2, 3, 4], power: [1, 2, 3, 4, 5] });
+const LEGEND = Object.freeze({ heat: [1, 2, 3, 4, 5], air: [1, 2, 4, 6], light: [1, 2, 3, 4], water: [1, 2, 3, 4], beauty: [1, 2, 3, 4], danger: [1, 2, 3], reach: [1, 2, 3, 4], power: [1, 2, 3, 4, 5], ores: [] });
 /** Seconds between re-fills (C's layer re-fills only when the tick moved, too). */
-const EVERY = Object.freeze({ heat: 0.5, air: 0.25, light: 0.25, water: 0.25, beauty: 1, danger: 0.5, reach: 1, power: 1 });
+const EVERY = Object.freeze({ heat: 0.5, air: 0.25, light: 0.25, water: 0.25, beauty: 1, danger: 0.5, reach: 1, power: 1, ores: 1 });
 const ROOM_ROLES = Object.freeze(['bedroom', 'dining', 'kitchen', 'workshop', 'storeroom', 'infirmary', 'temple', 'tavern', 'tomb']);
 // thresholds (heat in C; air and water from B's lines)
 const HEAT = Object.freeze([0, 10, 22, 33]);
@@ -94,7 +97,7 @@ const BEAUTY = Object.freeze([0, 1, 3]);
 const AIR_CLEAN = 32;
 
 /** The reading of the last fill (one object, reused): the legend's second line. */
-export const FIELD_STAT = { kind: null, z: -1, tick: -1, floor: 0, n: new Int32Array(8), lo: 0, hi: 0, worst: 0, worstK: '', worstI: -1, deep: 0, room: 0, roomB: 0, rooms: 0,
+export const FIELD_STAT = { kind: null, z: -1, tick: -1, floor: 0, n: new Int32Array(16), lo: 0, hi: 0, worst: 0, worstK: '', worstI: -1, deep: 0, room: 0, roomB: 0, rooms: 0,
   nets: 0, make: 0, use: 0, over: 0 };
 const roomMemo = new Map();
 
@@ -163,6 +166,7 @@ export function fillField(kind, s, z, out) {
   const a = kind === 'air' || kind === 'danger' ? airOf(s) : null;
   const fl = L.fluid || null, n = st.n;
   if (kind === 'power') return fillPower(s, z, out, st);
+  if (kind === 'ores') return fillOres(s, z, out, st);   // v0.9.8 ORE
   if (kind === 'beauty' || kind === 'reach') roomMemo.clear();
   if (kind === 'reach') { st.lo = 0; st.hi = 0; }   // rooms fully served, rooms lacking one or more
   for (let p = 0; p < PLANE; p++) {
@@ -286,8 +290,10 @@ export function summaryLine(s, kind, z) {
   if (kind === 'air') {
     if (!airOf(s)) return say('ov.sum.air.none');
     if (!st.floor || st.worstK === '' || (st.worstK !== 'gas' && st.worst <= AIR_CLEAN)) return say('ov.sum.air.clean', { lv });
+    // v0.9.8: plain words, not the raw smoke number
     const v = st.worstK === 'gas' ? st.worst - 256 : st.worst;
-    return say('ov.sum.air', { lv, what: say('ov.air.' + st.worstK), v, src: airSource(s, st.worstI, st.worstK) });
+    const how = st.worstK === 'gas' ? say('ov.air.how.gas') : say('ov.air.how.' + (v > AIR.levels.worse ? 3 : v > AIR.levels.bad ? 2 : 1));
+    return say('ov.sum.air', { lv, how, what: say('ov.air.' + st.worstK), src: airSource(s, st.worstI, st.worstK) });
   }
   if (kind === 'light') return st.floor ? say('ov.sum.light', { lv, p: Math.round((n[1] * 100) / st.floor) }) : say('ov.sum.none', { lv });
   if (kind === 'water') {
@@ -303,6 +309,14 @@ export function summaryLine(s, kind, z) {
   }
   if (kind === 'reach') return st.rooms ? word('ov.sum.reach', { lv, a: st.lo, b: st.hi }) : word('ov.sum.reach.none', { lv });
   if (kind === 'power') return st.nets ? word('ov.sum.power', { lv, n: st.nets, m: st.make, u: st.use, o: st.over }) : word('ov.sum.power.none', { lv });
+  if (kind === 'ores') {
+    // v0.9.8 ORE: the known ore here, else the levels that have some
+    let k = 0;
+    for (let c = 1; c < ORE_PLAIN; c++) k += n[c];
+    if (k) return t('ore.ov.sum', { n: k, lv });
+    const zs = oreLevels(s);
+    return t('ore.ov.none', { lv, where: zs.length ? t('ore.ov.elsewhere', { list: zs.slice(0, 5).map((x) => levelPhrase(x)).join(', ') }) : t('ore.ov.nowhere') });
+  }
   if (kind === 'danger') return n[1] + n[2] + n[3] ? say('ov.sum.danger', { lv, d: n[3], x: n[2], r: n[1] }) : say('ov.sum.danger.none', { lv });
   return '';
 }
@@ -326,6 +340,13 @@ export function legendOf(kind, s = null, z = 0) {
     return out;
   }
   if (kind === 'zones') return [];
+  if (kind === 'ores') {
+    // v0.9.8 ORE: the ores present on the view level (from the last fill), then plain rock
+    const st = FIELD_STAT, out = [];
+    if (st.kind === 'ores' && st.z === z) for (let c = 1; c < ORE_PLAIN; c++) if (st.n[c] && DEPOSITS[c]) out.push({ word: oreTitle(DEPOSITS[c]), css: oreColour(DEPOSITS[c]) });
+    out.push({ word: t('ore.ov.plain'), css: 'rgb(40, 36, 50)' });
+    return out;
+  }
   const rgba = FIELD_RGBA[paletteOf(kind)];
   return (LEGEND[kind] || []).map((c) => ({ word: kind === 'heat' && ux2On() ? heatRangeWord(c) : word(`ov.c.${kind}.${c}`), css: `rgb(${rgba[c][0]}, ${rgba[c][1]}, ${rgba[c][2]})` }));
 }
@@ -460,6 +481,10 @@ export function overlayDetails(s, kind, z) {
     try { fl = floodLines(s); } catch (_) { fl = []; }
     for (const f of fl.slice(0, 6)) out.push(f.text);
     if (!fl.length) out.push(t('ux2.ov.water.noFlood'));
+    // v0.9.8: the Drain marks and who is bailing them
+    let dr = [];
+    try { dr = drainInfo(s); } catch (_) { dr = []; }
+    for (const m of dr.slice(0, 4)) { try { out.push(drainLine(m)); } catch (_) { /* no line */ } }
   }
   return out;
 }
@@ -515,6 +540,7 @@ export function mountOverlays(hooks) {
   /** UX2: the details sheet of the overlay on show. */
   function openDetails() {
     if (!st.kind) return;
+    if (st.kind === 'ores') { openMinerals(ctx); return; }   // v0.9.8 ORE: the Minerals list is the details
     const z = ctx.z ? ctx.z() : 0, k = st.kind === 'rooms' && st.roomMode === 'quality' ? 'beauty' : st.kind;
     ctx.openSheet(ovName(st.kind), (el) => {
       el.classList.add('ec-ux2-ovsheet');
@@ -603,6 +629,21 @@ export function mountOverlays(hooks) {
           onTap(b, () => { st.roomMode = m; set('rooms'); });
           seg.append(b);
         }
+        extra.push(seg);
+      }
+      if (st.kind === 'ores') {
+        // v0.9.8 ORE: the other levels with known ore (a tap goes there), and the Minerals list
+        const seg = h('div.ec-ux2-seg.ec-ore-lv', { role: 'group', 'aria-label': t('ore.ov.levels') });
+        let zs = [];
+        try { zs = oreLevels(s).filter((x) => x !== z); } catch (_) { zs = []; }
+        for (const x of zs.slice(0, 4)) {
+          const lb = h('button', { type: 'button', 'data-act': 'ov-ore-level', 'data-z': String(x), 'aria-label': t('ore.ov.tick', { v1: levelPhrase(x) }), text: x === zS ? t('levels.surface') : levelText(x) });
+          onTap(lb, () => { if (ctx.setLevel) ctx.setLevel(x); });
+          seg.append(lb);
+        }
+        const b = h('button', { type: 'button', 'data-act': 'ov-minerals', text: t('ore.min.open') });
+        onTap(b, () => openMinerals(ctx));
+        seg.append(b);
         extra.push(seg);
       }
       legend.append(body, ...extra, x);

@@ -175,6 +175,7 @@ export function jobText(c, s = null) {   // s (v0.8 W3-SHIP): the state, for a s
   if (j.type === 'ember' && nobles2On()) return moodName(s ? seizureKind(s) : 'ember');
   // v0.9.0 W7-SHIP: the W7 jobs in words (not "Fish2")
   if (j.type === 'fish2' || j.type === 'engrave2' || j.type === 'prospect' || j.type === 'areaReturn') return $t('ship090.job.' + j.type);   // t-keys: ship090.job.fish2 ship090.job.engrave2 ship090.job.prospect ship090.job.areaReturn
+  if (j.type === 'bail') return $t('w10.bail.job');   // v0.9.8: a Drain mark's bucket carrier
   return JOB_TEXT[c.job.type] || c.job.type.charAt(0).toUpperCase() + c.job.type.slice(1);
 }
 /**

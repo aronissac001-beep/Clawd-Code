@@ -351,6 +351,7 @@ export function installEvents2() {
 export const SIM = Object.freeze({
   hour: 7,            // the daily check (a game hour)
   flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame (not a Great fire: its stone ring holds its fire)
+  firePct: 35,        // v0.9.8: a day that could start a fire from an open flame does so only this often (a hash of seed and day)
   rivalOp: -20,       // a brawl: a colonist in a mood break and someone they think this little of
   whisperMood: 20,    // the Hollow's whisper: tainted land and someone this unhappy (mood 0..100)
   surgeTaint: 100,    // the Grey Edge surges in the wet only where the region's taint is this high
@@ -473,6 +474,8 @@ export const SIM_RULES = Object.freeze({
   ...Object.fromEntries(SIM_W6.map((id) => [id, w6Rule(id)])),
 });
 export const SIM_ORDER = Object.freeze(Object.keys(SIM_RULES));
+/** v0.9.8: may an open flame start a fire on this day? (SIM.firePct % of days, a hash of the seed and the day) */
+export const sparkDay = (s, day) => hash32(typeof s.seed === 'number' ? s.seed >>> 0 : String(s.seed), day, 0x5f1e) % 100 < SIM.firePct;
 /** The daily check (st.v >= 2): fires every sim incident whose condition holds and whose cooldown is over. Returns their ids. */
 export function simDay(s) {
   const day = dayOf(s.tick), cd = s.st.cooldowns, out = [];
@@ -482,6 +485,8 @@ export function simDay(s) {
     if (!d || !SIM_SRCS.includes(d.src)) continue;
     const until = cd[`inc:${id}`];
     if (until !== undefined && day < until) continue;
+    // v0.9.8 (fewer fires): a stray spark from an open flame catches on SIM.firePct % of the days it could, not every one
+    if (id === 'fire' && !sparkDay(s, day)) continue;
     const t = SIM_RULES[id].when(s);
     if (t === null || t === undefined) continue;
     cd[`inc:${id}`] = day + (d.cooldownD | 0);

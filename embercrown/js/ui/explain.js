@@ -19,7 +19,9 @@ import { W, PLANE, TILE } from '../game/core/grid.js';
 import { coldPeople } from '../game/people/needjobs.js';
 import { roomAirInfo } from '../game/world/atmos2.js';
 import { floodWarning } from '../game/world/fluids2.js';
-import { billWhy } from './why.js';
+import { billWhy, holdWaits } from './why.js';
+import { oreNeedNow, prospectAt, mineAll, oreTitle, knownOf as oreDeposit } from './ores.js';   // v0.9.8 ORE
+import { levelText } from '../game/tools/levels.js';
 import { openSubjectSheet } from './sheet.js';
 
 // ---- the switch ------------------------------------------------------------------------------------------------------
@@ -33,7 +35,7 @@ try { if (typeof location !== 'undefined' && new URLSearchParams(location.search
 export const explainLine = (kind) => t('ux2.ex.' + kind);
 
 // ---- the hint memory (localStorage, UI only) -------------------------------------------------------------------------
-export const HINTS = Object.freeze(['cold', 'smoke', 'flood', 'bill']);
+export const HINTS = Object.freeze(['cold', 'smoke', 'flood', 'ore', 'bill']);   // v0.9.8: 'ore' (where to find the ore work waits for)
 const KEY = 'ec2.ux2.hints';
 let mem = null;   // { seen: [], off: bool }
 function store() {
@@ -101,7 +103,17 @@ export function billNow(s) {
   }
   return null;
 }
-const COND = { cold: coldNow, smoke: smokeNow, flood: floodNow, bill: billNow };
+/** v0.9.8 ORE: work waits for an ore the hold has none of and has not marked: { tile, ore, z, known, msg } or null. */
+export function oreNow(s) {
+  let rows = [];
+  try { rows = holdWaits(s, 30); } catch (_) { rows = []; }
+  const n = oreNeedNow(s, rows);
+  if (!n) return null;
+  const b = n.row && n.row.b;
+  return { tile: b ? (b.z | 0) * PLANE + b.y * W + b.x : -1, ore: n.name, z: n.plan.z, known: !!n.plan.known,
+    title: t('ore.need.title', { name: oreTitle(n.name).toLowerCase() }), msg: (n.row && n.row.text ? n.row.title + ': ' : '') + n.plan.text };
+}
+const COND = { cold: coldNow, smoke: smokeNow, flood: floodNow, ore: oreNow, bill: billNow };
 
 /** The first unseen hint whose condition holds now (null when hints are off or none is due). */
 export function dueHint(s) {
@@ -120,6 +132,11 @@ const FIX = {
   smoke: [() => t('ux2.hint.smoke.fix'), (ctx, hit) => { goTile(ctx, hit.tile); ctx.startTool({ kind: 'place', def: 'chimney' }); }],
   // v0.9.7 W10-SHIP: the flood hint opens the Water overlay at the breach and the Drain order
   flood: [() => t('ux2.hint.flood.fix'), (ctx, hit) => { if (ctx.overlays) ctx.overlays.set('water'); goTile(ctx, hit.tile); ctx.startTool({ kind: 'drain2' }); }],
+  // v0.9.8 ORE: a known deposit: go there and mark it to mine; else go to the level where it usually lies and prospect
+  ore: [(hit) => (hit && hit.known ? t('ore.need.fixKnown', { lv: levelText(hit.z) }) : hit && hit.z !== undefined ? t('ore.need.fix', { lv: levelText(hit.z) }) : t('ux2.hint.ore.fix')), (ctx, hit) => {
+    if (hit.known) { const dep = oreDeposit(ctx.s, hit.ore); if (dep) { mineAll(ctx, dep); const lv = dep.levels.slice().sort((a, b) => a.d - b.d)[0]; goTile(ctx, lv.tiles[0]); return; } }
+    prospectAt(ctx, hit.z);
+  }],
   bill: [() => t('ux2.hint.bill.fix'), (ctx, hit) => { const b = ctx.s.bld[hit.bld]; if (b) { goTile(ctx, hit.tile); openSubjectSheet(ctx, { kind: 'building', id: b.id, x: b.x, y: b.y, tile: hit.tile }); } }],
 };
 function goTile(ctx, i) {
@@ -143,11 +160,11 @@ export function mountExplain(root, ctx, hooks = {}) {
     cur = { id, ...hit };
     markHint(id);   // shown once: never again, even if closed without reading
     const [lab, fn] = FIX[id];
-    const fix = h('button.ec-ux2-hint-fix', { type: 'button', 'data-act': 'hint-fix', text: lab() });
+    const fix = h('button.ec-ux2-hint-fix', { type: 'button', 'data-act': 'hint-fix', text: lab(hit) });
     const x = h('button.ec-ux2-hint-x', { type: 'button', 'data-act': 'hint-x', 'aria-label': t('ux2.hint.close'), html: icon('x') });
     onTap(fix, () => { const c = cur; hide(); fn(ctx, c || hit); });
     onTap(x, hide);
-    el.replaceChildren(h('div.ec-ux2-hint-body', null, h('b', { text: t('ux2.hint.' + id + '.title') }), h('p', { text: t('ux2.hint.' + id + '.text') }), fix), x);
+    el.replaceChildren(h('div.ec-ux2-hint-body', null, h('b', { text: hit.title || t('ux2.hint.' + id + '.title') }), h('p', { text: hit.msg || t('ux2.hint.' + id + '.text') }), fix), x);
     el.dataset.hint = id;
     el.hidden = false;
   }

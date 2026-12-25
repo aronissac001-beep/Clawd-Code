@@ -53,8 +53,10 @@ export function waterLine(s, i) {
 }
 export function drainLine(m) {
   const lvl = levelName(m.z);
-  if (m.pumps.length) return t('flu2.drain.pumps', { lvl, n: m.water, p: m.pumps.length });
-  return t('flu2.drain.left', { lvl, n: m.water });
+  // v0.9.8: and who is carrying buckets (people bail now, so a mark with nobody free waits)
+  const who = ' ' + t('w10.bail.who', { n: m.bailers | 0 });
+  if (m.pumps.length) return t('flu2.drain.pumps', { lvl, n: m.water, p: m.pumps.length }) + who;
+  return t('flu2.drain.left', { lvl, n: m.water }) + who;
 }
 /** The Drain tool's label and help (for the UX tool bar). */
 export const drainTool = () => ({ label: t('flu2.drain.label'), help: t('flu2.drain.help') });

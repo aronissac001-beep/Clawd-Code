@@ -100,6 +100,7 @@ import { setAir } from './game/world/air.js';
 import { MainHost, WorkerHost, workerSupported } from './game/core/simhost.js';
 import { WORKER } from './game/core/flags.js';
 import { quickSaveBytes } from './game/save/slots.js';
+import { setRebuild } from './game/work/rebuild.js';   // v0.9.8
 
 export { onStorageAlert, readSettings, PERSIST_TEXT, MOVE_STEPS, MOVED_TEXT, promptOn, canTurnOffPrompt, colonyRoom, SETTINGS };
 
@@ -134,6 +135,7 @@ export function newColony(seed = randomSeedText(), opts = {}) {
   if (POLITY) ensurePolity(app.s);   // C3.8: a new hold keeps a polity record
   if (ERAS2) { ensureTreasury(app.s); if (POLITY) ensureCodes(app.s); ensureReach(app.s); }   // C4.7: a new hold keeps its treasury, law codes and reach records
   if (CITYTYPE) ensureCity(app.s);   // C5.6: a new hold keeps a city record (its first type can hold after 2 seasons)
+  setRebuild(app.s, true);   // v0.9.8: a new hold rebuilds what is destroyed (Settings > Play; an older hold starts with it off)
   // a world with depth keeps its pristine world from this moment (EMBERCROWN-FORTRESS.md 5.1): built once,
   // before any tick, and stored before the first EC3 save (writeNow)
   if (isDeep(app.s) && !pristineOf(app.s)) attachPristine(app.s, buildPristine(app.s, { worldKind: WORLD_KIND.NATIVE, genVersion: app.s.genVersion | 0 }));

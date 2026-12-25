@@ -26,6 +26,7 @@ import { roomWord, bldName } from './peek.js';
 import { zoneLabel, zoneWord } from './zonesui.js';
 import { HEAT2 } from '../data/heat2.js';
 import { FLU2 } from '../data/fluids2.js';
+import { oreAtTile, oreUse, oreTitle, openMinerals } from './ores.js';   // v0.9.8 ORE
 
 const COMFORT = () => (HEAT2 && HEAT2.comfort) || 14;
 const tileXYZ = (i) => [i % W, ((i % PLANE) / W) | 0, (i / PLANE) | 0];
@@ -43,7 +44,7 @@ export function hereText(s, i) {
   const zid = s.L.zone ? s.L.zone[i] : 0;
   // v0.9.7: a stockpile reads "Stockpile (All · Normal)", not just its filter and priority
   if (zid) { const z = s.zones.find((x) => x.id === zid); if (z) out.push(safe(() => (z.type === 'grow' || z.type === 'pen' || z.type === 'home' ? zoneLabel(z) : `${zoneWord(z.type)} (${zoneLabel(z)})`), '')); }
-  if (!out.length) out.push(TER_NAMES[s.L.terrain[i]] || t('ux2.in.ground'));
+  if (!out.length) { const o = safe(() => oreAtTile(s, i), null); out.push(o ? oreTitle(o) : TER_NAMES[s.L.terrain[i]] || t('ux2.in.ground')); }   // v0.9.8: 'Iron ore', not 'Rock'
   return out.filter(Boolean).join(', ');
 }
 
@@ -64,6 +65,9 @@ export function whoText(s, i) {
 export function inspectInfo(s, i) {
   const rows = [], room = s.rt.room ? s.rt.room[i] | 0 : 0;
   rows.push({ k: 'here', text: hereText(s, i) });
+  // v0.9.8 ORE: a known ore or gem says what it is and what it is for, in plain words
+  const oreN = safe(() => oreAtTile(s, i), null);
+  if (oreN) rows.push({ k: 'rock', text: oreUse(oreN) });
   // temperature, and why
   const temp = safe(() => tempAt(s, i), null);
   const info = room ? safe(() => roomTempInfo(s, room)) : null;
@@ -94,10 +98,11 @@ export function inspectInfo(s, i) {
   // one suggestion: water first, then smoke, then cold
   let suggest = null;
   if (w.kind === 'water' && w.depth >= 2) suggest = { id: 'drain' };
+  else if (oreN) suggest = { id: 'minerals' };   // v0.9.8 ORE
   else if (air && air.level !== 'clear' && !air.chimney) suggest = { id: 'chimney' };
   else if (air && air.reason === 'damp') suggest = { id: 'brazier' };
   else if (tv !== null && tv !== undefined && tv < COMFORT() && (s.L.terrain && TER_NAMES[s.L.terrain[i]] !== undefined)) suggest = { id: 'brazier' };
-  if (suggest) suggest.label = t('ux2.act.' + suggest.id);
+  if (suggest) suggest.label = suggest.id === 'minerals' ? t('ore.min.open') : t('ux2.act.' + suggest.id);
   return { tile: tileXYZ(i), room, rows, suggest };
 }
 
@@ -113,11 +118,12 @@ export function drainRect(s, i) {
 export function runSuggest(ctx, id, i) {
   if (id === 'brazier') return ctx.startTool({ kind: 'place', def: 'brazier' });
   if (id === 'chimney') return ctx.startTool({ kind: 'place', def: 'chimney' });
+  if (id === 'minerals') return openMinerals(ctx);   // v0.9.8 ORE
   if (id === 'drain') return ctx.send({ t: 'flu2', op: 'drain', rect: drainRect(ctx.s, i) }, t('ux2.act.drained'));
   return null;
 }
 
-const ROW_IC = { here: 'search', temp: 'ov.heat', air: 'ov.air', water: 'ov.water', light: 'ov.light', room: 'ov.rooms', who: 'pop' };
+const ROW_IC = { rock: 'pick', here: 'search', temp: 'ov.heat', air: 'ov.air', water: 'ov.water', light: 'ov.light', room: 'ov.rooms', who: 'pop' };
 
 /** The Inspect card: a medium sheet with the facts, one suggestion and the long-press menu's actions. */
 export function openInspect(ctx, i, items = []) {
@@ -127,7 +133,7 @@ export function openInspect(ctx, i, items = []) {
     const list = h('dl.ec-ux2-in');
     for (const r of inf.rows) {
       list.append(h('div.ec-ux2-in-row' + (r.tone ? '.' + r.tone : ''), { 'data-row': r.k },
-        h('dt', null, h('span', { html: icon(ROW_IC[r.k] || 'info'), 'aria-hidden': 'true' }), h('span', { text: t('ux2.in.k.' + r.k) })),
+        h('dt', null, h('span', { html: icon(ROW_IC[r.k] || 'info'), 'aria-hidden': 'true' }), h('span', { text: r.k === 'rock' ? t('ore.in.k') : t('ux2.in.k.' + r.k) })),
         h('dd', null, h('span', { text: r.text }), r.sub ? h('small', { text: r.sub }) : null)));
     }
     el.append(list);

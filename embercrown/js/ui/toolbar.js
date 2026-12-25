@@ -45,6 +45,8 @@ import { eng2Tool } from './engraveui.js';   // v0.8 ENG
 import { areaTool } from '../game/tools/areatool.js';   // v0.8 ZON
 import { fish2Tool } from './fishui.js';   // v0.8 FSH
 import { drainTool } from './w10ui.js';   // v0.9.7 W10-SHIP: Orders > Drain
+/** v0.9.8 ORE: the Mine tool's Ore only chip (UI memory for the session). */
+let oreOnly = false;
 import '../engine/art/lights2.js';   // v0.8 LIT: the wall lights' art
 
 const T = TILE;
@@ -174,12 +176,15 @@ export function createTool(spec, ctx) {
       const out = [];
       if (leveled) out.push(levelsChip(true));
       if (tool.cmd !== 'cancel') out.push({ id: 'mode', icon: t.mode === 'add' ? 'plus' : 'minus', label: t.id === 'forbid' ? (t.mode === 'add' ? $t('toolbar.forbid') : $t('toolbar.allow')) : t.id === 'deconstruct' ? (t.mode === 'add' ? $t('toolbar.remove') : $t('toolbar.keep')) : (t.mode === 'add' ? $t('toolbar.add') : $t('toolbar.remove')), on: t.mode === 'remove', act: () => { t.mode = t.mode === 'add' ? 'remove' : 'add'; ctx.refreshBar(); ctx.hint(); } });
+      // v0.9.8 ORE: Ore only marks just the known ore and gem tiles of the dragged area (remembered for the session)
+      if (t.id === 'mine') out.push({ id: 'oreonly', icon: 'pick', label: $t('ore.tool.oreOnly'), on: oreOnly, act: () => { oreOnly = !oreOnly; ctx.refreshBar(); ctx.toast(oreOnly ? $t('ore.tool.oreOnlyOn') : $t('ore.tool.oreOnlyOff')); } });
       if (t.id === 'mine') out.push({ id: 'risky', icon: 'alert', label: $t('toolbar.risky'), on: t.risky, act: () => { t.risky = !t.risky; ctx.refreshBar(); ctx.toast(t.risky ? $t('toolbar.riskyMiningTilesThat') : $t('toolbar.safeMiningUnsupportedTiles')); } });
       return out;
     };
     function apply(rect, erase) {
       const mode = erase ? 'remove' : t.mode;
       const cmd = strokeCommand(t.id, rect, mode);
+      if (t.id === 'mine' && oreOnly && cmd && cmd.t === 'designate') cmd.ore = 255;   // v0.9.8 ORE
       if (deep) {
         if (cmd.t === 'designate') withLevels(cmd);
         else if (cmd.rect) cmd.rect = zr(cmd.rect);

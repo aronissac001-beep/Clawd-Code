@@ -18,6 +18,7 @@
 // t-keys: hold.tab.* hold.intro.* hold.seg.*
 import { h, onTap, icon } from './kit.js';
 import { tiles, secHead, irow, empty } from './widgets.js';
+import { knownDeposits, openMinerals } from './ores.js';   // v0.9.8 ORE
 import { itemThumb } from './thumbs.js';
 import { itemValue, itemUse } from './iteminfo.js';
 import { t } from './strings.js';
@@ -301,6 +302,9 @@ const CAT_IC = { raw: 'wood', materials: 'stone', food: 'food', gems: 'nova', go
 function stockTab(el, ctx) {
   const s = ctx.s;
   treasurySection(el, ctx);   // v0.9 ECO: the Treasury (ECON2 only)
+  // v0.9.8 ORE: the Minerals list (every known deposit, Go to and Mine all)
+  { let n = 0; try { n = knownDeposits(ctx.s).length; } catch (_) { n = 0; }
+    el.append(irow({ act: 'stock-minerals', ic: 'pick', title: t('ore.min.row'), sub: t('ore.min.rowSub', { n }), fn: () => { ctx.closeSheet(); openMinerals(ctx); } })); }
   const tot = new Map();
   for (const it of s.items) if (it && !it.f) tot.set(it.k, (tot.get(it.k) || 0) + it.n);
   if (!tot.size) { el.append(empty('crate', t('mx.emptyStock'), t('holdui.nothingInStock'))); return; }
