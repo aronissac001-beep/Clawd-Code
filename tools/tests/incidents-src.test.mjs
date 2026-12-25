@@ -166,7 +166,7 @@ test('C1.5 property: over 300 days a sim incident fires exactly when its conditi
   const count = Object.fromEntries(SIM_ORDER.map((id) => [id, 0]));
   for (let day = 0; day < 300; day++) {
     s.tick = day * D1 + SIM.hour * H1;
-    const due = SIM_ORDER.filter((id) => { const u = s.st.cooldowns[`inc:${id}`]; return (u === undefined || day >= u) && SIM_RULES[id].when(s) !== null; });
+    const due = SIM_ORDER.filter((id) => { const u = s.st.cooldowns[`inc:${id}`]; return (u === undefined || day >= u) && !(incidentDef(id).cat === 'disaster' && day < SIM.quietDays) && SIM_RULES[id].when(s) !== null; });
     const fired = simDay(s);
     assert.deepEqual(fired, due, `day ${day}`);
     for (const id of fired) count[id]++;

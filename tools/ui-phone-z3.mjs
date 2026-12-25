@@ -148,6 +148,7 @@ async function run(vp) {
     const { ensureWorld } = await import('/js/game/world/worldrec.js');
     const a = G.idx(30, 40, zS - 3), b = G.idx(50, 60, zS - 9);
     s.L.fluid[a] = 5; s.L.fluid[b] = 8 | 3;
+    if (s.rt.room) s.rt.room[a] = 1;   // v0.9.9: the flood alert speaks of water in or by the hold (here: in a room)
     ensureWorld(s).fluid = { act: [a, b].sort((p, q) => p - q), idle: [0, 0], q: [], cur: 0 };
     window.__z3.fl = [a, b];
   });

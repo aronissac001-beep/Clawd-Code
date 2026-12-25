@@ -64,6 +64,7 @@ test('Z3.5 flood and ember alerts name the level of the moving fluid; sources do
   const w = ensureWorld(s);
   const a = idx(20, 20, zS - 3), b = idx(30, 30, zS - 9), src = idx(5, 5, zS - 1);
   s.L.fluid[src] = 16 | 7; s.L.fluid[a] = 5; s.L.fluid[b] = 8 | 3;
+  if (s.rt.room) s.rt.room[a] = 1;   // v0.9.9: the flood alert speaks of water in or by the hold (here: in a room)
   w.fluid = { act: [src, a, b].sort((p, q) => p - q), idle: [0, 0, 0], q: [], cur: 0 };
   const f = rule('flood').test(s), e = rule('ember').test(s);
   assert.deepEqual(f.target.tile, [20, 20, zS - 3]);

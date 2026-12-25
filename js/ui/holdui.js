@@ -285,7 +285,7 @@ function hallsTab(el, ctx) {
   try { rl = renownLines(s); } catch (_) { rl = []; }
   const known = rl.filter((r) => r[4]).map((r) => r[1]);
   const lead = rl.filter((r) => !r[4] && r[2] > 0).sort((a, b) => b[2] - a[2])[0];
-  el.append(h('p.ec-note', { text: known.length ? t('holdui.knownForRenownSteers', { v1: known.join(', ').toLowerCase() }) : lead ? `Not yet known for anything; closest: ${lead[1].toLowerCase()} (${lead[2]} of ${lead[3]}).` : t('holdui.notYetKnownFor') }));
+  el.append(h('p.ec-note', { text: known.length ? t('holdui.knownForRenownSteers', { v1: known.join(', ').toLowerCase() }) : lead ? t('holdui.notYetKnownClosest', { v1: lead[1].toLowerCase(), v2: lead[2], v3: lead[3] }) : t('holdui.notYetKnownFor') }));
   let hv = [];
   try { hv = hallsView(s); } catch (_) { hv = []; }
   if (!hv.length) { el.append(h('p.ec-note', { text: t('hold.halls.none') })); return; }

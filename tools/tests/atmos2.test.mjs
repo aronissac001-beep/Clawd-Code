@@ -166,7 +166,7 @@ test('weatherNow and its line', () => on(() => {
   assert.equal(typeof w.kind, 'string'); assert.equal(typeof w.temp, 'number');
   assert.ok(w.wind.from >= 0 && w.wind.from < 8 && w.wind.speed >= 0 && w.wind.speed <= 255);
   assert.ok(w.next === null || (typeof w.next.kind === 'string' && w.next.hours >= 0));
-  assert.match(weatherLine(s), / C/);
+  assert.match(weatherLine(s), /\sC/);
 }));
 
 test('weather particles are bounded and thin under Battery saver, none under Reduce motion', () => {

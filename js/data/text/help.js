@@ -132,6 +132,8 @@ export const WHATSNEW_TEXT = Object.freeze({
     ores98: { title: 'Ores you can recognise', how: 'Every ore and gem has its own shape and colour in the rock: iron is rust-red bands, copper orange nuggets with green spots, tin pale diamonds, coal black lumps. Zoom in to read their names; hold a finger on one to see what it is for.' },
     find98: { title: 'Finding ore', how: 'Overlays, then Ores, lights up known ore and dims plain rock; the level arrows show which levels have some. Hold, Stock, Minerals lists each deposit with Go to and Mine all. Work that waits for ore says where that ore usually lies.' },
     fixes98: { title: 'Rebuilding, fewer fires', how: 'Settings, Play, Rebuild destroyed buildings puts back what fire, raids or beasts wreck (on for new holds). Fires start less than half as often and spread slower. Mine has an Ore only chip; people bail Drain marks.' },
+    food99: { title: 'Food out of reach, floods by the hold', how: 'When people cannot reach the food (a flooded storeroom), the starving alert and the Idle sheet say where it lies and open Drain. The flood alert speaks only of water by the hold. A new hold has two quiet days before rats or locusts.' },
+    fixes99: { title: 'Smaller changes', how: 'Letters are named for what happened. Chop and Harvest sit near the top of Mark. A building still going up opens on Info. The Idle sheet shows faces, and waiting lines count properly: 4 unfired mugs.' },
   }),
 });
 

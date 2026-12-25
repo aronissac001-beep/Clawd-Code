@@ -254,7 +254,7 @@ test('the one-line explanation and the fire-mode words', () => on(() => {
   settle(s);
   const line = roomTempLine(s, rid(s, 3, 3));
   console.log('# ' + line);
-  assert.match(line, /: -?\d+ C\. Outside -?\d+ C\. .*Heat from 1 Great fire \+\d+ and 2 Braziers \+\d+, lost through 1 door -\d+\. Comfortable at 14\+\./);
+  assert.match(line, /: -?\d+\sC\. Outside -?\d+\sC\. .*Heat from 1 Great fire \+\d+ and 2 Braziers \+\d+, lost through 1 door -\d+\. Comfortable at 14\+\./);
   assert.ok(!/heat2\./.test(line), 'no missing key');
   assert.equal(fireModeLine(s, br), 'Keep lit: burning');
   applyCommand(s, { t: 'heat2Mode', bId: br.id, mode: 'off' });

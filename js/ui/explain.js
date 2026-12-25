@@ -19,6 +19,7 @@ import { W, PLANE, TILE } from '../game/core/grid.js';
 import { coldPeople } from '../game/people/needjobs.js';
 import { roomAirInfo } from '../game/world/atmos2.js';
 import { floodWarning } from '../game/world/fluids2.js';
+import { holdFloodVoxel } from './fluids2text.js';
 import { billWhy, holdWaits } from './why.js';
 import { oreNeedNow, prospectAt, mineAll, oreTitle, knownOf as oreDeposit } from './ores.js';   // v0.9.8 ORE
 import { levelText } from '../game/tools/levels.js';
@@ -88,6 +89,9 @@ export function floodNow(s) {
   let w = null;
   try { w = floodWarning(s); } catch (_) { w = null; }
   if (!w || !w.tile) return null;
+  let i = -1;
+  try { i = holdFloodVoxel(s); } catch (_) { i = -1; }
+  if (i < 0) return null;   // v0.9.9: water only at the river's edge, away from the hold, needs no card
   const [x, y, z] = w.tile;
   return { tile: z * PLANE + y * W + x };
 }

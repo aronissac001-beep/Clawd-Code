@@ -1927,3 +1927,12 @@ body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
 .ec-lv-tick.ore i { background: #3cc8b4; }
 .ec-lv-cap button.ore::after, .ec-lv-up.ore::after, .ec-lv-down.ore::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; background: #3cc8b4; transform: rotate(45deg); border: 1px solid #15131c; }
 .ec-ov-legend .ec-ux2-seg.ec-ore-lv { flex: 1 1 100%; flex-wrap: wrap; }
+/* v0.9.9: a small map keeps only - and + as a slim pair in the corner */
+.ec-wmap-small .ec-wmap-zoom { left: auto !important; right: 4px; bottom: 4px !important; gap: 2px !important; }
+.ec-wmap-small .ec-wmap-zb[data-act="wm-fit"] { display: none; }
+.ec-wmap-small .ec-wmap-zb { opacity: 0.92 !important; }
+/* v0.9.9: the overlay picker is opaque: a coach or hint card under it no longer shows through between the chips */
+.ec-ov-pick { background: rgb(30, 25, 29); }
+/* v0.9.9: a legend with a second row (Ores levels, Rooms modes) keeps its close button top right, not alone on a third row */
+.ec-ov-legend:has(.ec-ux2-seg) { padding-right: 52px; }
+.ec-ov-legend:has(.ec-ux2-seg) > .ec-ov-x { position: absolute; top: 4px; right: 4px; }

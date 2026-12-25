@@ -74,7 +74,7 @@ test('overlays: six everyday modes first, Areas added, Temperature in C with the
     assert.deepEqual(legendOf('zones'), []);
     const lines = ux2LegendLines(s, 'heat');
     assert.equal(lines[0], explainLine('ov.heat'));
-    assert.match(lines[1], /comfortable at 14 C/);
+    assert.match(lines[1], /comfortable at 14\sC/);
     for (const k of UX2_MAIN) { const ln = explainLine('ov.' + k); assert.ok(ln && ln.length < 120, 'one short line: ' + k); }
     const det = overlayDetails(s, 'heat', Z);
     assert.ok(det.length >= 2, 'the details name the rooms');
@@ -94,7 +94,7 @@ test('inspect: what is here, temperature and why, air, water, light, room, who, 
     const keys = inf.rows.map((r) => r.k);
     for (const k of ['here', 'temp', 'air', 'light', 'room', 'who']) assert.ok(keys.includes(k), 'row ' + k + ' in ' + keys);
     const temp = inf.rows.find((r) => r.k === 'temp');
-    assert.match(temp.text, /^-?\d+ C, /);
+    assert.match(temp.text, /^-?\d+\sC, /);
     assert.ok(temp.sub && temp.sub.length > 10, 'why it is that warm');
     assert.match(inf.rows.find((r) => r.k === 'who').text, new RegExp(c.name));
     assert.deepEqual(inf.tile, [6, 5, Z]);
@@ -110,7 +110,7 @@ test('inspect: what is here, temperature and why, air, water, light, room, who, 
     s.L.fluid[i] = 0;
     const r = drainRect(s, i);
     assert.equal(r.z, Z); assert.ok(r.x0 <= 6 && r.x1 >= 6 && r.y0 <= 5 && r.y1 >= 5);
-    assert.match(peekLine(s, i), / C, /);
+    assert.match(peekLine(s, i), /\sC, /);
   });
   assert.equal(stateHash(s), h0, 'inspect reads only');
 });
