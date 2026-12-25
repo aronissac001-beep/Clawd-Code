@@ -48,6 +48,8 @@ import { packOf } from '../world/weather.js';                       // v0.9.3 sh
 import { bindFestGuests } from './festivals.js';                    // v0.9.3 ship glue: the harvest festivals
 import { WORDS } from '../../data/visitors.js';
 import { civText, yearText, eventsOf, eventText, worldKey, SITE_WORDS } from '../../data/text/realm.js';
+import { srcOn, scholarDoc, guestLine } from './knowsources.js';   // v0.9.9 SRC
+import { discoveredByScholar } from './verbs/discovery.js';   // v0.9.9 SRC
 
 let FORCE = null;
 /** Is GUESTS2 on (the flag, or a test or debug override)? */
@@ -212,12 +214,14 @@ function writeGuestBook(s, v, day) {
   const lib = hallsOf(s).find((h) => h.id === 'library');
   if (!lib) return false;
   const R = realmRec(s), t = R && Number.isInteger(v.civ) ? taleOf(s, R, v.civ, hash32(seedOf(s), 'gst2', 'book', v.id)) : null;
-  const name = t ? `A History of ${cap1(t.title)}` : fillText(WORDS.bookName, { who: v.name });
+  const doc = scholarDoc(s, v);   // v0.9.9 SRC: under KNOW2 a scholar writes of what they know
+  const name = doc || (t ? `A History of ${cap1(t.title)}` : fillText(WORDS.bookName, { who: v.name }));
   const [x, y, z] = tileOf(lib.first);
   if (def('item', 'book')) spawn(s, 'book', null, 2, 1, x, y, { z, name });
   if (s.colony.visitRec) s.colony.visitRec.books = (s.colony.visitRec.books | 0) + 1;
   addChron(s, 'visitor', 'chron_book', { name: v.name, book: name });
-  if (s.colony.research) addLore(s, GUESTS2.bookLore);
+  if (srcOn()) { if (v.kind === 'scholar') discoveredByScholar(s); }   // v0.9.9 SRC: the scholar's lesson, a way of its own (Medicine II, Waterworks)
+  else if (s.colony.research) addLore(s, GUESTS2.bookLore);
   const room = s.rt.room[lib.first] | 0;
   if (room) for (const c of s.col) if (c && !c.hp.dead && s.rt.room[idx(Math.min(W - 1, Math.max(0, Math.floor(c.x / 32))), Math.floor(c.y / 32), c.z | 0)] === room) addThought(s, c, 'gst2_new_book');
   v.g2.book = 1;
@@ -273,7 +277,7 @@ export function makeTrouble(s, v, loc, day = dayOf(s.tick)) {
 function askToJoin(s, v, loc) {
   v.g2.st = 'pet';
   if (!s.st) return;
-  const l = sendLetter(s, 'choice', { title: GW.petTitle, text: fillText(GW.petText, { name: v.name, kind: kindName(v), tavern: loc ? loc.name : 'the tavern', did: didText(v.g2.did) }),
+  const l = sendLetter(s, 'choice', { title: GW.petTitle, text: fillText(GW.petText, { name: v.name, kind: kindName(v), tavern: loc ? loc.name : 'the tavern', did: didText(v.g2.did) }) + guestLine(s, v, v.g2.home),   // v0.9.9 SRC: what they would bring
     choices: GW.petChoices.slice(), deflt: 1, hours: GUESTS2.petitionHours, data: { k: 'gst2pet', visitorId: v.id } });
   v.g2.l = l.id;
 }

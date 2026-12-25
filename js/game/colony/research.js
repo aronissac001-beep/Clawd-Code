@@ -38,6 +38,7 @@ import { lifeStage } from '../people/family.js';
 import { awardXp, bindClockHook } from '../people/skills.js';
 import { forEachItem } from '../work/items.js';
 import { bindTechCheck } from '../world/mechanisms.js';
+import { know2On, know2Rec, missingPre, learnReady, forgetProgress, waitFor, knowSystem, knowTap } from './knowledge.js';   // v0.9.9 TREE (KNOW2)
 
 export const techIndex = (id) => all('tech').findIndex((t) => t.id === id);
 const bitOf = (s, id) => { const i = techIndex(id); return i >= 0 && i < TECH_BYTES * 8 && getBit(s.colony.techs, i) === 1; };
@@ -45,8 +46,11 @@ const bitOf = (s, id) => { const i = techIndex(id); return i >= 0 && i < TECH_BY
 export function hasTech(s, id) {
   if (bitOf(s, id)) return true;
   const t = def('tech', id);
+  if (know2On()) return !!t && t.cost === 0;   // v0.9.9 TREE: known from the start, whatever the tier
   return !!t && costOf(s, t) === 0 && eraOpen(s, t.era);
 }
+/** v0.9.9 TREE: known by the rules before KNOW2 (an old hold's conversion, knowledge.js). */
+export const legacyKnown = (s, t) => bitOf(s, t.id) || (legacyCost(s, t) === 0 && legacyOpen(s, t.era));
 export function grantTech(s, id) { const i = techIndex(id); if (i < 0 || i >= TECH_BYTES * 8) return false; setBit(s.colony.techs, i, 1); return true; }
 // 8.1: an era opens at its tier OR its scale (city/scale.js: adults across the city). C8.1: an era whose row is gated (Works
 // on POWER, Gearwork on GEARWORK) is closed while its flag is off, so a dark era is never researched, discovered or read
@@ -54,11 +58,16 @@ export function grantTech(s, id) { const i = techIndex(id); if (i < 0 || i >= TE
 const scaleAtLeast = (s, id) => { const k = SCALE_IDS.indexOf(id); return k >= 0 && scaleIdx(s) >= k; };
 const eraDark = (eraId) => { const r = registry(); return !!(r && r.gated && r.gated('era', eraId)); };
 export function eraOpen(s, eraId) {
+  if (know2On()) return !!def('era', eraId) && !eraDark(eraId);   // v0.9.9 TREE: eras are only a label
+  return legacyOpen(s, eraId);
+}
+function legacyOpen(s, eraId) {
   const e = def('era', eraId);
   return !!e && !eraDark(eraId) && (atLeast(s, e.tier) || (!!e.scale && scaleAtLeast(s, e.scale)));
 }
 /** Cost now, after discoveries ('free' 0, 'half' 50%) and lore trade (C6.6: the cheapest of them; none stack). */
-export function costOf(s, t) {
+export const costOf = (s, t) => (know2On() ? t.cost : legacyCost(s, t));   // v0.9.9 TREE: nothing is bought; the plain number
+function legacyCost(s, t) {
   const r = s.colony.research;
   const d = (r.disc || []).includes(t.id) && t.discover ? t.discover.effect : null;
   const c = d === 'free' ? 0 : d === 'half' ? Math.floor(t.cost / 2) : t.cost;
@@ -116,13 +125,18 @@ export function canResearch(s, id) {
   const t = def('tech', id);
   if (!t) return 'no such tech';
   if (hasTech(s, id)) return 'already known';
+  if (know2On()) return 'technologies are learned by doing now, not bought';   // v0.9.9 TREE
   if (!eraOpen(s, t.era)) return 'that era is not open yet';
   return null;
 }
 /** Learn a tech now (research done, a lore tablet, a discovery that makes it free). */
 export function learn(s, id) {
-  if (bitOf(s, id) || !grantTech(s, id)) return false;
+  if (bitOf(s, id)) return false;
+  const k2 = know2On();
+  if (k2 && missingPre(s, id).length) { waitFor(s, id); return false; }   // v0.9.9 TREE: understood; learned when they are known
+  if (!grantTech(s, id)) return false;
   emit(s, 'researched', { tech: id });
+  if (k2 && know2Rec(s)) { forgetProgress(s, id); learnReady(s); }
   return true;
 }
 /**
@@ -137,6 +151,7 @@ export function cityLore(s, pts) {
 }
 /** Add lore points to the current research; grants it at its cost. Returns the granted id or null. */
 export function addLore(s, pts) {
+  if (know2On()) return null;   // v0.9.9 TREE: there is no lore to bank; a Study desk makes practice count more (knowledge.js)
   pts = cityLore(s, pts);
   const r = s.colony.research;
   if (r.cur && hasTech(s, r.cur)) { s.colony.lore += r.pts; r.cur = null; r.pts = 0; }
@@ -164,6 +179,7 @@ export function startResearch(s, id) {
 }
 /** An event that may discover techs (sim-side call; kind narrows tech.discover.k). */
 export function discover(s, eventName, kind = null) {
+  if (know2On()) return;   // v0.9.9 TREE: the discoveries are learn rows (knowTap)
   const r = s.colony.research;
   for (const t of all('tech')) {
     if (!t.discover || t.discover.event !== eventName || bitOf(s, t.id)) continue;
@@ -178,8 +194,10 @@ export function discover(s, eventName, kind = null) {
 
 /** Tick system (slot 'colony'): free techs of open eras, hourly. */
 export function researchSystem(s) {
-  if (s.tick % TICKS_PER_HOUR !== 0) return;
-  for (const t of all('tech')) if (costOf(s, t) === 0 && !bitOf(s, t.id) && eraOpen(s, t.era)) learn(s, t.id);
+  const k2 = know2On(), hour = s.tick % TICKS_PER_HOUR === 0;
+  if (k2) knowSystem(s, hour);
+  if (!hour) return;
+  if (!k2) for (const t of all('tech')) if (costOf(s, t) === 0 && !bitOf(s, t.id) && eraOpen(s, t.era)) learn(s, t.id);
   if (s.tick % TICKS_PER_DAY === WORKS_FX.schoolHour * TICKS_PER_HOUR) schoolDay(s);
 }
 
@@ -263,7 +281,7 @@ const techName = (id) => { const t = def('tech', id); return t ? t.name : id; };
 export function lockedWhy(s, d) {
   if (!d) return null;
   if (d.tier && !atLeast(s, d.tier)) return `needs the ${tierName(d.tier)} tier`;
-  if (d.tech && !hasTech(s, d.tech)) return `needs ${techName(d.tech)} (research)`;
+  if (d.tech && !hasTech(s, d.tech)) return know2On() ? `needs ${techName(d.tech)}` : `needs ${techName(d.tech)} (research)`;
   return null;
 }
 const canPlaceGate = (s, d) => { const why = lockedWhy(s, d); return why ? { ok: false, reason: why } : null; };
@@ -273,14 +291,14 @@ let gatesOn = false;
 /** Turn on the Stage 2 gates and the discovery tap (idempotent; installColony with research). */
 export function installResearchGates() {
   if (!BUS.canPlace.includes(canPlaceGate)) BUS.canPlace.push(canPlaceGate);
-  onTap(discTap);
+  onTap(discTap); onTap(knowTap);
   setUpgradeGate((s, lv) => lockedWhy(s, lv));
   setRecipeGate((s, r) => !r.tech || hasTech(s, r.tech));
   gatesOn = true;
 }
 /** Turn them off (a Stage 1 install after a Stage 2 one in the same process). */
 export function uninstallResearchGates() {
-  offTap(discTap); setUpgradeGate(null); setRecipeGate(null); gatesOn = false;
+  offTap(discTap); offTap(knowTap); setUpgradeGate(null); setRecipeGate(null); gatesOn = false;
 }
 export const researchGatesOn = () => gatesOn;
 

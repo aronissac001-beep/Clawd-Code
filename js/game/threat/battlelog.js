@@ -25,6 +25,7 @@ import { addChron } from '../colony/chronicle.js';
 import { addThought } from '../people/mood.js';
 import { combat2On } from './wear.js';
 import { COMBAT2, CMB2_WORDS as WD } from '../../data/combat2.js';
+import { foeReportLine } from '../colony/knowsources.js';   // v0.9.9 SRC
 
 const R = COMBAT2.report;
 /** The record, or null (never created by a read). */
@@ -141,6 +142,8 @@ export function reportLines(rec) {
 function close(s, b, rec) {
   const result = resultOf(s, rec);
   const lines = reportLines(rec);
+  const learned = foeReportLine(s, rec.r);   // v0.9.9 SRC: what the hold learned from them
+  if (learned) lines.push(learned);
   const title = fillText(WD.title, { foes: foesText(rec) });
   b.n++;
   const rep = { id: b.n, day: dayOf(s.tick), inc: rec.inc, title, result, lines };

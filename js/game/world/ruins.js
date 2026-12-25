@@ -38,6 +38,7 @@ import { addChron } from '../colony/chronicle.js';
 import { addLore } from '../colony/research.js';
 import { sendLetter } from '../threat/letters.js';
 import { spawnAnimal } from '../animals/spawn.js';
+import { srcOn, ruinDoc } from '../colony/knowsources.js';   // v0.9.9 SRC
 
 // ---- the flag ------------------------------------------------------------------------------------------------
 let FORCE = null;
@@ -103,7 +104,9 @@ export function lootOf(s, ruin) {
 }
 function layLoot(s, ruin, L) {
   for (const [k, n] of L.goods) if (def('item', k)) spawnItemAt(s, k, null, 0, n, ruin.at);
-  if (L.book) spawnItemAt(s, 'book', null, 3, 1, ruin.at, { name: LOOT.bookName });
+  const doc = L.book ? ruinDoc(s, ruin.seed ^ ruin.at) : null;   // v0.9.9 SRC: a book about a technology (KNOW2)
+  if (doc) spawnItemAt(s, 'book', null, doc.q, 1, ruin.at, { name: doc.name });
+  else if (L.book) spawnItemAt(s, 'book', null, 3, 1, ruin.at, { name: LOOT.bookName });
   if (L.art && def('item', LOOT.artItem)) spawnItemAt(s, LOOT.artItem, null, 5, 1, ruin.at, { name: L.art[1] || null });
 }
 
@@ -161,7 +164,7 @@ export function lootCheck(s) {
   for (const ruin of ruinsOf(s)) {
     if (!isFound(s, ruin.key) || r.looted.includes(ruin.key) || !emptied(s, ruin)) continue;
     r.looted.push(ruin.key); n++;
-    if (lootOf(s, ruin).book && s.colony.research) addLore(s, LOOT.lore);
+    if (lootOf(s, ruin).book && s.colony.research && !srcOn()) addLore(s, LOOT.lore);
     addChron(s, 'ruin', 'chron_ruin_looted', { ruin: ruin.name });
   }
   return n;

@@ -29,6 +29,7 @@ import { learn, hasTech, eraOpen } from '../research.js';
 import { def, all } from '../defs.js';
 import { stoneName } from '../../world/defs.js';
 import { getItem } from '../../work/items.js';
+import { know2On, lesson } from '../knowledge.js';   // v0.9.9 TREE: with KNOW2 on these rows are learn rows (js/data/research.js)
 
 /** The "discovered when" rows (11 of the 33 techs: a third). */
 export const WHEN = Object.freeze([
@@ -74,7 +75,7 @@ function count(s, k, need) {
 }
 /** The events tap (ledger onTap): mined and crafted deeds. */
 export function discoveryTap(s, e) {
-  if (e.name !== 'mined' && e.name !== 'crafted') return;
+  if ((e.name !== 'mined' && e.name !== 'crafted') || know2On()) return;
   const d = e.data || {};
   let mat = null, kind = null;
   if (e.name === 'mined') mat = typeof d.mat === 'number' ? stoneName(d.mat) : d.mat;
@@ -90,14 +91,14 @@ export function discoveryTap(s, e) {
 }
 function firstOf(s, by) { for (const w of WHEN) if (w.by === by && !hasTech(s, w.tech) && !(s.colony.byDoing && s.colony.byDoing.found.includes(w.tech))) return w.tech; return null; }
 /** A vault lore tablet was read: the first tablet tech the hold lacks is discovered. Returns its id or null. */
-export function discoveredByTablet(s) { const id = firstOf(s, 'tablet'); return id && discoverByDoing(s, id) ? id : null; }
+export function discoveredByTablet(s) { if (know2On()) return lesson(s, 'document'); const id = firstOf(s, 'tablet'); return id && discoverByDoing(s, id) ? id : null; }
 /** A visiting scholar taught: the first scholar tech the hold lacks is discovered. Returns its id or null. */
-export function discoveredByScholar(s) { const id = firstOf(s, 'scholar'); return id && discoverByDoing(s, id) ? id : null; }
+export function discoveredByScholar(s) { if (know2On()) return lesson(s, 'scholar'); const id = firstOf(s, 'scholar'); return id && discoverByDoing(s, id) ? id : null; }
 
 /** Hourly: learn found techs whose era has opened (WHEN order). */
 function tick(s) {
   const r = s.colony.byDoing;
-  if (!r || !r.found.length || s.tick % TICKS_PER_HOUR !== 0) return;
+  if (know2On() || !r || !r.found.length || s.tick % TICKS_PER_HOUR !== 0) return;
   const keep = [];
   for (const id of r.found) {
     const t = def('tech', id);

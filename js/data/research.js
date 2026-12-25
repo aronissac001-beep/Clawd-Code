@@ -97,3 +97,263 @@ export const DATA = {
     { id: 'emberforge', name: 'Ember forging', era: 'gearwork', cost: 900, text: 'The ember furnace, built on the Ember Layer where the rock runs hot: ember-iron, which no fire softens.' },
   ],
 };
+
+// ---- v0.9.9 TREE: the branching tree and learning by doing (behind KNOW2; js/game/colony/knowledge.js) ----------------
+// Each technology above gains (merged below, so ids and row order never move):
+//   branch  the part of the tree it is drawn in (TECH_BRANCHES)
+//   pre     the technologies it builds on: it is open when all are known, whatever the hold tier (eras are only a label)
+//   learn   the ways the hold comes to understand it, each { by, ev, k?, mat?, any?, n, give?, text }:
+//             by    'do' (practice), 'document' (an Old Crown tablet) or 'scholar' (a visitor)
+//             ev    the event that counts (js/game/core/events.js); 'tablet' and 'scholar' for the other two
+//             k     the kind (an item, a structure, a deposit, a raid's result), mat its material, any: one of several kinds
+//                   or materials (a k or mat that is in `any` is only the example a screen points to)
+//             n     how many times for the whole of it; give: how much understanding that is (of 1000; 1000 when left out)
+// Ways add up. Every technology has a 'do' way worth 1000 that needs nothing but its prerequisites: tools/validate-data.mjs
+// proves it, so no hold can get stuck. The old `discover` and "discovered when" rows live on as ways.
+export const TECH_BRANCHES = Object.freeze(['stone', 'fire', 'water', 'air', 'craft', 'life', 'war']);
+const FURNITURE = ['bed', 'chair', 'table', 'stool', 'bench', 'shelf', 'wardrobe', 'endtable', 'doublebed', 'longtable', 'bunk', 'cradle', 'beam'];
+const MEALS = ['meal', 'finemeal', 'feast', 'stew', 'porridge', 'bread', 'flatbread', 'rootroast', 'mushbroth', 'omelette', 'meatpie', 'fishpie'];
+const GEMS = ['amber', 'garnet', 'sapphire', 'emerald', 'ruby', 'heartstone'];
+const TREE = {
+  masonry: { branch: 'stone', pre: [], learn: [
+    { by: 'do', ev: 'mined', n: 20, text: 'Mine 20 tiles of rock.' },
+  ] },
+  carpentry: { branch: 'craft', pre: [], learn: [
+    { by: 'do', ev: 'built', n: 10, text: 'Build 10 things.' },
+  ] },
+  smelting: { branch: 'fire', pre: ['bloomery'], learn: [
+    { by: 'do', ev: 'crafted', k: 'ingot', n: 16, text: 'Smelt 16 loads of ingots.' },
+    { by: 'do', ev: 'oreFound', n: 1, give: 300, text: 'Find ore or coal in the rock.' },
+  ] },
+  cooking: { branch: 'life', pre: [], learn: [
+    { by: 'do', ev: 'crafted', k: 'meal', any: MEALS, n: 5, text: 'Cook 5 meals.' },
+  ] },
+  fletching: { branch: 'war', pre: ['carpentry'], learn: [
+    { by: 'do', ev: 'crafted', k: 'woodshield', any: ['woodshield', 'club', 'quarterstaff', 'spikedclub', 'kiteshield', 'spear'], n: 12, text: 'Make 12 wooden shields, clubs, staves or spears.' },
+  ] },
+  tanning: { branch: 'life', pre: ['cooking'], learn: [
+    { by: 'do', ev: 'butchered', n: 1, text: 'Butcher an animal.' },
+    { by: 'do', ev: 'crafted', k: 'meal', any: MEALS, n: 60, text: 'Cook 60 meals.' },
+  ] },
+  pottery: { branch: 'fire', pre: ['masonry'], learn: [
+    { by: 'do', ev: 'oreFound', k: 'clay', n: 1, give: 500, text: 'Find a vein of clay.' },
+    { by: 'do', ev: 'mined', mat: 'clay', n: 20, text: 'Dig 20 tiles of clay.' },
+    { by: 'do', ev: 'crafted', k: 'block', n: 80, text: 'Cut 80 loads of blocks.' },
+  ] },
+  charcoal: { branch: 'fire', pre: [], learn: [
+    { by: 'do', ev: 'crafted', k: 'meal', any: MEALS, n: 60, text: 'Cook 60 meals over a fire.' },
+    { by: 'do', ev: 'mined', mat: 'coal', n: 20, text: 'Mine 20 tiles of coal.' },
+  ] },
+  hunting: { branch: 'life', pre: ['cooking'], learn: [
+    { by: 'do', ev: 'butchered', k: 'meat', n: 4, text: 'Butcher 4 animals.' },
+    { by: 'do', ev: 'harvested', k: 'berries', any: ['berries', 'herbs'], n: 40, text: 'Pick 40 berry bushes or herbs.' },
+    { by: 'do', ev: 'tamed', n: 6, text: 'Tame 6 animals.' },
+  ] },
+  herbalism: { branch: 'life', pre: [], learn: [
+    { by: 'do', ev: 'harvested', k: 'herbs', n: 1, give: 500, text: 'Pick herbs for the first time.' },
+    { by: 'do', ev: 'harvested', k: 'herbs', n: 12, text: 'Pick herbs 12 times.' },
+    { by: 'do', ev: 'harvested', n: 250, text: 'Bring in 250 harvests.' },
+  ] },
+  roofing: { branch: 'stone', pre: ['carpentry'], learn: [
+    { by: 'do', ev: 'built', k: 'wall', any: ['wall', 'door', 'palisade'], n: 25, text: 'Build 25 walls or doors.' },
+  ] },
+  smithing: { branch: 'fire', pre: ['bloomery'], learn: [
+    { by: 'do', ev: 'crafted', k: 'ingot', mat: 'iron', n: 12, text: 'Smelt 12 loads of iron.' },
+    { by: 'do', ev: 'crafted', k: 'pick', any: ['pick', 'spear'], n: 15, text: 'Forge 15 picks or spears.' },
+  ] },
+  brewing: { branch: 'life', pre: ['cooking'], learn: [
+    { by: 'do', ev: 'harvested', k: 'grain', any: ['grain', 'berries'], n: 40, text: 'Bring in 40 harvests of grain or berries.' },
+    { by: 'do', ev: 'crafted', k: 'meal', any: MEALS, n: 220, text: 'Cook 220 meals.' },
+  ] },
+  milling: { branch: 'air', pre: ['masonry', 'cooking'], learn: [
+    { by: 'do', ev: 'harvested', k: 'grain', n: 60, text: 'Bring in 60 harvests of grain.' },
+    { by: 'do', ev: 'crafted', k: 'meal', any: MEALS, n: 400, text: 'Cook 400 meals.' },
+  ] },
+  weaving: { branch: 'craft', pre: ['carpentry'], learn: [
+    { by: 'do', ev: 'harvested', k: 'flax', n: 15, text: 'Bring in 15 harvests of flax.' },
+    { by: 'do', ev: 'crafted', k: 'chair', any: FURNITURE, n: 50, text: 'Make 50 pieces of furniture.' },
+  ] },
+  tailoring: { branch: 'craft', pre: ['weaving'], learn: [
+    { by: 'do', ev: 'crafted', k: 'cloth', n: 20, text: 'Weave 20 bolts of cloth.' },
+    { by: 'do', ev: 'crafted', k: 'leather', n: 20, text: 'Tan 20 loads of leather.' },
+  ] },
+  husbandry: { branch: 'life', pre: ['hunting'], learn: [
+    { by: 'do', ev: 'tamed', n: 1, give: 500, text: 'Tame an animal.' },
+    { by: 'do', ev: 'tamed', n: 10, text: 'Tame 10 animals.' },
+    { by: 'do', ev: 'harvested', n: 400, text: 'Bring in 400 harvests.' },
+  ] },
+  smokehouse: { branch: 'air', pre: ['cooking', 'masonry'], learn: [
+    { by: 'do', ev: 'butchered', k: 'meat', n: 10, text: 'Butcher 10 animals.' },
+    { by: 'do', ev: 'crafted', k: 'meal', any: MEALS, n: 450, text: 'Cook 450 meals.' },
+  ] },
+  supports: { branch: 'stone', pre: ['masonry'], learn: [
+    { by: 'do', ev: 'caveRumble', n: 1, text: 'Hear the rock crack before a cave-in.' },
+    { by: 'do', ev: 'built', k: 'pillar', any: ['pillar', 'prop'], n: 8, text: 'Set 8 pillars or props.' },
+    { by: 'do', ev: 'mined', n: 500, text: 'Mine 500 tiles of rock.' },
+  ] },
+  watchtowers: { branch: 'war', pre: ['fletching'], learn: [
+    { by: 'do', ev: 'crafted', k: 'shortbow', any: ['shortbow', 'longbow'], n: 16, text: 'Make 16 bows.' },
+    { by: 'do', ev: 'built', k: 'spiketrap', any: ['spiketrap', 'barricade', 'tower'], n: 15, text: 'Build 15 spike traps, barricades or towers.' },
+    { by: 'do', ev: 'raidEnd', k: 'repelled', n: 6, text: 'Drive off 6 raids.' },
+  ] },
+  steel: { branch: 'fire', pre: ['smelting', 'smithing', 'charcoal', 'pottery'], learn: [
+    { by: 'do', ev: 'crafted', mat: 'iron', n: 60, text: 'Make 60 iron things.' },
+  ] },
+  glassblowing: { branch: 'fire', pre: ['pottery', 'charcoal'], learn: [
+    { by: 'do', ev: 'mined', mat: 'sand', n: 30, text: 'Dig 30 tiles of sand.' },
+    { by: 'do', ev: 'crafted', k: 'brick', n: 25, text: 'Fire 25 loads of bricks.' },
+  ] },
+  jewellery: { branch: 'stone', pre: ['smithing'], learn: [
+    { by: 'do', ev: 'oreFound', k: 'amber', any: GEMS, n: 1, give: 500, text: 'Uncover a gem.' },
+    { by: 'do', ev: 'mined', mat: 'amber', any: GEMS, n: 12, text: 'Mine 12 tiles of gems.' },
+    { by: 'do', ev: 'crafted', k: 'bonecraft', any: ['bonecraft', 'bonering', 'figurine'], n: 30, text: 'Carve 30 trinkets of bone or shell.' },
+  ] },
+  sculpture: { branch: 'stone', pre: ['masonry'], learn: [
+    { by: 'do', ev: 'mined', mat: 'marble', n: 20, text: 'Dig 20 tiles of marble.' },
+    { by: 'do', ev: 'crafted', k: 'block', n: 250, text: 'Cut 250 loads of blocks.' },
+  ] },
+  medicine2: { branch: 'life', pre: ['herbalism', 'smithing'], learn: [
+    { by: 'do', ev: 'crafted', k: 'poultice', any: ['poultice', 'bandage', 'splint', 'tonic', 'salve', 'calmingtea'], n: 80, text: 'Make 80 remedies: poultices, bandages, splints or tonics.' },
+    { by: 'scholar', ev: 'scholar', n: 1, give: 1000, text: 'A visiting scholar teaches it.' },
+  ] },
+  prospecting: { branch: 'stone', pre: ['bloomery'], learn: [
+    { by: 'do', ev: 'mined', mat: 'iron', any: ['copper', 'tin', 'iron', 'silver', 'gold'], n: 80, text: 'Mine 80 tiles of metal ore.' },
+    { by: 'do', ev: 'discovery', k: 'vault', n: 1, text: 'Open an Old Crown vault.' },
+  ] },
+  waterworks: { branch: 'water', pre: ['milling', 'smithing'], learn: [
+    { by: 'do', ev: 'crafted', k: 'flour', n: 50, text: 'Grind 50 loads of flour.' },
+    { by: 'do', ev: 'built', k: 'well', n: 2, give: 400, text: 'Dig 2 wells.' },
+    { by: 'scholar', ev: 'scholar', n: 1, give: 1000, text: 'A visiting scholar teaches it.' },
+  ] },
+  masonry2: { branch: 'stone', pre: ['masonry', 'smithing'], learn: [
+    { by: 'do', ev: 'crafted', k: 'block', n: 120, text: 'Cut 120 loads of blocks.' },
+  ] },
+  siegecraft: { branch: 'war', pre: ['watchtowers', 'smithing'], learn: [
+    { by: 'do', ev: 'crafted', k: 'shortbow', any: ['shortbow', 'longbow'], n: 40, text: 'Make 40 bows.' },
+    { by: 'do', ev: 'built', k: 'spiketrap', any: ['spiketrap', 'barricade', 'tower', 'platform', 'deadfall'], n: 40, text: 'Build 40 traps, barricades or towers.' },
+    { by: 'do', ev: 'raidEnd', k: 'repelled', n: 15, text: 'Drive off 15 raids.' },
+    { by: 'document', ev: 'tablet', n: 1, give: 1000, text: 'Read an Old Crown tablet.' },
+  ] },
+  lanterns: { branch: 'fire', pre: ['glassblowing', 'smithing'], learn: [
+    { by: 'do', ev: 'crafted', k: 'glass', n: 16, text: 'Make 16 batches of glass.' },
+  ] },
+  mechanisms: { branch: 'craft', pre: ['smithing', 'carpentry'], learn: [
+    { by: 'do', ev: 'crafted', k: 'ironbands', any: ['ironbands', 'nails', 'needles'], n: 30, text: 'Forge 30 loads of iron bands, nails or needles.' },
+    { by: 'do', ev: 'built', k: 'door', any: ['door', 'spiketrap', 'deadfall', 'stonedoor'], n: 30, text: 'Build 30 doors, traps or deadfalls.' },
+    { by: 'document', ev: 'tablet', n: 1, give: 1000, text: 'Read an Old Crown tablet.' },
+  ] },
+  bloomery: { branch: 'fire', pre: [], learn: [
+    { by: 'do', ev: 'oreFound', n: 1, text: 'Find ore or coal in the rock.' },
+    { by: 'do', ev: 'mined', n: 120, text: 'Mine 120 tiles of rock.' },
+  ] },
+  coinage: { branch: 'craft', pre: ['prospecting', 'smithing'], learn: [
+    { by: 'do', ev: 'crafted', k: 'ingot', any: ['silver', 'gold'], n: 15, text: 'Smelt 15 loads of silver or gold.' },
+  ] },
+  lawcodes: { branch: 'craft', pre: ['masonry2', 'weaving'], learn: [
+    { by: 'do', ev: 'crafted', k: 'book', any: ['book', 'scroll'], n: 15, text: 'Write 15 books or scrolls.' },
+  ] },
+  guildcharters: { branch: 'craft', pre: ['smelting', 'carpentry', 'masonry'], learn: [
+    { by: 'do', ev: 'crafted', n: 1200, text: 'Finish 1200 pieces of work.' },
+    { by: 'do', ev: 'masterwork', n: 5, text: 'Make 5 masterworks.' },
+  ] },
+  aqueducts: { branch: 'water', pre: ['waterworks', 'lime'], learn: [
+    { by: 'do', ev: 'built', k: 'pump', any: ['pump', 'well', 'waterwheel', 'watermill'], n: 6, text: 'Build 6 pumps, wells or water wheels.' },
+    { by: 'do', ev: 'crafted', k: 'lime', n: 40, text: 'Burn 40 loads of lime.' },
+  ] },
+  irrigation: { branch: 'water', pre: ['waterworks'], learn: [
+    { by: 'do', ev: 'harvested', n: 600, text: 'Bring in 600 harvests.' },
+    { by: 'do', ev: 'built', k: 'pump', n: 4, text: 'Build 4 pumps.' },
+  ] },
+  sanitation: { branch: 'water', pre: ['herbalism', 'lime'], learn: [
+    { by: 'do', ev: 'crafted', k: 'soap', n: 25, text: 'Boil 25 loads of soap.' },
+    { by: 'do', ev: 'crafted', k: 'poultice', any: ['poultice', 'bandage', 'splint', 'tonic', 'salve', 'calmingtea'], n: 150, text: 'Make 150 remedies.' },
+  ] },
+  crucible: { branch: 'fire', pre: ['steel'], learn: [
+    { by: 'do', ev: 'crafted', mat: 'steel', n: 60, text: 'Make 60 steel things.' },
+  ] },
+  lime: { branch: 'stone', pre: ['masonry2', 'pottery'], learn: [
+    { by: 'do', ev: 'crafted', k: 'brick', n: 45, text: 'Fire 45 loads of bricks.' },
+    { by: 'do', ev: 'mined', mat: 'limestone', n: 350, text: 'Mine 350 tiles of limestone.' },
+  ] },
+  axles: { branch: 'craft', pre: ['mechanisms', 'waterworks'], learn: [
+    { by: 'do', ev: 'built', k: 'lever', any: ['lever', 'plate', 'floodgate', 'liftbridge'], n: 6, text: 'Build 6 levers, pressure plates or floodgates.' },
+    { by: 'do', ev: 'built', k: 'waterwheel', any: ['waterwheel', 'watermill', 'windmill'], n: 3, text: 'Build 3 water wheels or mills.' },
+  ] },
+  treadwheel: { branch: 'craft', pre: ['axles'], learn: [
+    { by: 'do', ev: 'built', k: 'axle', any: ['axle', 'gearbox'], n: 10, text: 'Set 10 axles or gearboxes.' },
+  ] },
+  triphammer: { branch: 'craft', pre: ['axles'], learn: [
+    { by: 'do', ev: 'crafted', mat: 'iron', any: ['iron', 'steel'], n: 150, text: 'Make 150 iron or steel things.' },
+  ] },
+  sawmill: { branch: 'craft', pre: ['axles'], learn: [
+    { by: 'do', ev: 'crafted', k: 'chair', any: FURNITURE, n: 120, text: 'Make 120 pieces of furniture.' },
+  ] },
+  lenses: { branch: 'fire', pre: ['glassblowing', 'smithing'], learn: [
+    { by: 'do', ev: 'crafted', k: 'lens', any: ['lens', 'vials', 'goblet', 'glassfigurine'], n: 20, text: 'Make 20 lenses, vials or goblets.' },
+  ] },
+  alchemy: { branch: 'life', pre: ['medicine2', 'glassblowing', 'smokehouse'], learn: [
+    { by: 'do', ev: 'crafted', k: 'vials', n: 1, give: 500, text: 'Blow the first glass vials.' },
+    { by: 'do', ev: 'crafted', k: 'vials', n: 12, text: 'Blow 12 batches of glass vials.' },
+    { by: 'do', ev: 'crafted', k: 'lye', any: ['lye', 'potash', 'soap'], n: 40, text: 'Make 40 loads of lye, potash or soap.' },
+  ] },
+  blasting: { branch: 'stone', pre: ['alchemy', 'supports', 'weaving'], learn: [
+    { by: 'do', ev: 'caveIn', n: 1, give: 500, text: 'Live through a cave-in.' },
+    { by: 'do', ev: 'crafted', k: 'saltpetre', any: ['saltpetre', 'acid'], n: 15, text: 'Make 15 loads of saltpetre or acid.' },
+    { by: 'do', ev: 'mined', n: 2500, text: 'Mine 2500 tiles of rock.' },
+  ] },
+  printing: { branch: 'craft', pre: ['weaving', 'mechanisms'], learn: [
+    { by: 'do', ev: 'crafted', k: 'paper', n: 60, text: 'Make 60 loads of paper.' },
+    { by: 'do', ev: 'crafted', k: 'book', any: ['book', 'scroll'], n: 25, text: 'Write 25 books or scrolls.' },
+  ] },
+  broadsheets: { branch: 'craft', pre: ['printing'], learn: [
+    { by: 'do', ev: 'crafted', k: 'book', n: 20, text: 'Print or write 20 books.' },
+    { by: 'do', ev: 'crafted', k: 'paper', n: 120, text: 'Make 120 loads of paper.' },
+  ] },
+  brass: { branch: 'fire', pre: ['smelting', 'charcoal', 'herbalism'], learn: [
+    { by: 'do', ev: 'crafted', mat: 'copper', any: ['copper', 'tin', 'bronze'], n: 60, text: 'Make 60 things of copper, tin or bronze.' },
+  ] },
+  linkage: { branch: 'craft', pre: ['axles', 'brass'], learn: [
+    { by: 'do', ev: 'crafted', k: 'brass', n: 15, text: 'Melt 15 loads of brass.' },
+    { by: 'do', ev: 'built', k: 'lever', any: ['lever', 'plate', 'axle', 'gearbox'], n: 14, text: 'Build 14 levers, plates, axles or gearboxes.' },
+  ] },
+  hoists: { branch: 'craft', pre: ['linkage'], learn: [
+    { by: 'do', ev: 'crafted', k: 'gears', n: 12, text: 'Cut 12 sets of gears.' },
+    { by: 'do', ev: 'built', k: 'winch', n: 4, text: 'Build 4 winches.' },
+  ] },
+  cartways: { branch: 'craft', pre: ['linkage'], learn: [
+    { by: 'do', ev: 'built', k: 'track', any: ['track', 'ramptrack'], n: 80, text: 'Lay 80 tiles of cart track.' },
+    { by: 'do', ev: 'crafted', k: 'gears', n: 20, text: 'Cut 20 sets of gears.' },
+  ] },
+  steam: { branch: 'air', pre: ['linkage', 'steel'], learn: [
+    { by: 'do', ev: 'built', k: 'waterwheel', any: ['waterwheel', 'watermill', 'windmill', 'treadwheel'], n: 8, text: 'Build 8 mills, water wheels or treadwheels.' },
+    { by: 'do', ev: 'crafted', k: 'gears', n: 30, text: 'Cut 30 sets of gears.' },
+  ] },
+  pumpworks: { branch: 'water', pre: ['waterworks', 'linkage'], learn: [
+    { by: 'do', ev: 'built', k: 'pump', n: 8, text: 'Build 8 pumps.' },
+    { by: 'do', ev: 'crafted', k: 'gears', n: 16, text: 'Cut 16 sets of gears.' },
+  ] },
+  siegeengines: { branch: 'war', pre: ['siegecraft', 'linkage', 'steel'], learn: [
+    { by: 'do', ev: 'built', k: 'ballista', n: 4, text: 'Build 4 ballistas.' },
+    { by: 'do', ev: 'crafted', k: 'crossbow', any: ['crossbow', 'bolt'], n: 30, text: 'Make 30 crossbows or loads of bolts.' },
+    { by: 'do', ev: 'raidEnd', k: 'repelled', n: 25, text: 'Drive off 25 raids.' },
+  ] },
+  fieldworks: { branch: 'war', pre: ['siegecraft', 'masonry2'], learn: [
+    { by: 'do', ev: 'built', k: 'rwall', any: ['rwall', 'gate', 'stonetower'], n: 40, text: 'Build 40 reinforced walls, gates or stone towers.' },
+    { by: 'do', ev: 'raidEnd', k: 'repelled', n: 18, text: 'Drive off 18 raids.' },
+  ] },
+  emberforge: { branch: 'fire', pre: ['crucible'], learn: [
+    { by: 'do', ev: 'crafted', mat: 'cruciblesteel', n: 50, text: 'Make 50 crucible steel things.' },
+  ] },
+};
+for (const t of DATA.tech) Object.assign(t, TREE[t.id]);
+
+/** Understanding: 1000 is a technology learned. Percents and counts; integers. */
+export const KNOW = Object.freeze({
+  v: 1, full: 1000,
+  deskPct: 25,        // a finished Study desk: practice counts a quarter more
+  scholarPct: 25,     // and a quarter more with a scholar in the hold (neither is needed)
+  // Old holds: banked lore becomes a head start, once
+  bankDone: 3,        // at most this many technologies finished
+  bankPart: 600,      // the most any other gets
+  srcCap: 120,        // remembered sources
+});

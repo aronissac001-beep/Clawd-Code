@@ -155,6 +155,47 @@ async function envChecks(reg, entries, errors, warnings, notes) {
     }
     for (const a of all('addon')) for (const id of (a.adds && a.adds.recipes) || []) if (goneR(id)) errors.push(`addon '${a.id}': adds retired recipe '${id}'`);
   } catch (err) { warnings.push(`retired items not checked (${err.message})`); }
+  await techTree(reg, errors, warnings, notes);
+}
+
+// ---- v0.9.9 TREE: the technology tree (js/data/research.js TREE; tools/lib/techreach.mjs) ----
+// Every technology has a branch, prerequisites that exist and never circle, and ways whose events, kinds and materials
+// exist; one 'do' way is worth the whole 1000; and playing the tree on the data by doing alone, with only what was unlocked
+// before (and, stricter, with only the technology's own prerequisites), learns every technology.
+async function techTree(reg, errors, warnings, notes) {
+  const bad = (t, m) => errors.push(`research.js: tech '${t.id}' ${m}`);
+  try {
+    const { EVENT_NAMES } = await imp('js/game/core/events.js');
+    const { STONES, DEPOSITS } = await imp('js/data/worldgen.js');
+    const { cycleIn, techReach, idleUnlocks } = await imp('tools/lib/techreach.mjs');
+    const ground = new Set([...STONES, ...DEPOSITS].filter(Boolean)), LESSONS = ['tablet', 'scholar'];
+    let broken = false;
+    for (const t of reg.all('tech')) {
+      if (!t.branch) bad(t, 'has no branch');
+      for (const p of t.pre || []) if (!reg.has('tech', p)) { bad(t, `builds on '${p}', which is not a technology`); broken = true; }
+      if (t.cost === 0 && (t.pre || []).length) bad(t, 'is known from the start, so it cannot build on another');
+      if (!(t.learn || []).some((w) => w.by === 'do' && (w.give === undefined || w.give === 1000))) bad(t, "has no 'do' way worth the whole 1000");
+      const texts = (t.learn || []).map((w) => w.text);
+      if (new Set(texts).size !== texts.length) bad(t, 'says the same way twice');
+      for (const w of t.learn || []) {
+        if (!(w.by === 'do' ? EVENT_NAMES : LESSONS).includes(w.ev)) bad(t, `way '${w.text}': '${w.ev}' is not an event`);
+        if (w.by === 'do' && w.n > 1 && !w.text.includes(String(w.n))) bad(t, `way '${w.text}' does not say its count ${w.n}`);
+        for (const x of [w.k, w.mat, ...(w.any || [])].filter(Boolean)) {
+          if (w.ev === 'raidEnd' || w.ev === 'discovery') continue;
+          const ok = w.ev === 'built' ? reg.has('structure', x) : w.ev === 'mined' || w.ev === 'oreFound' ? ground.has(x) : reg.has('item', x) || reg.has('material', x);
+          if (!ok) bad(t, `way '${w.text}': there is no '${x}'`);
+        }
+      }
+    }
+    if (broken) return;
+    const c = cycleIn(reg);
+    if (c) { errors.push(`research.js: the tree circles: ${c.join(' -> ')}`); return; }
+    const raw = { mats: ground }, r = techReach(reg, raw);
+    for (const id of r.stuck) errors.push(`research.js: tech '${id}' cannot be learned by doing alone with what is unlocked before it`);
+    for (const id of r.alone) if (!r.stuck.includes(id)) errors.push(`research.js: tech '${id}' has no way by doing that its own prerequisites allow`);
+    for (const [id, how, ids] of idleUnlocks(reg, raw)) if (how === 'all') notes.push(`research.js: '${id}' unlocks ${ids.join(', ')}, which need goods from another branch as well`);
+    notes.push(`technology tree: ${reg.all('tech').length} technologies, every one learned by doing alone (${r.order.length} steps)`);
+  } catch (err) { errors.push(`technology tree not checked (${err.message})`); }
 }
 
 /** Self-test: a broken data set must produce the expected errors. */

@@ -169,6 +169,7 @@ export const DATA_FILES = Object.freeze([
   // ---- v0.9 FLU (liquid physics polish) ----
   { path: 'fluids2.js', owner: 'FLU', reuse: true },   // FLUIDS2 balance (levelling, pressure, magma, evaporation, rain, Drain orders); read by world/fluids.js and world/fluids2.js, not a registry kind
   // ---- v0.9 ATM (atmospherics) ----
+  { path: 'knowsources.js', owner: 'SRC', reuse: true },   // v0.9.9 SRC: what settlers, beaten foes and books teach; read by colony/knowsources.js, not a registry kind
   { path: 'atmos2.js', owner: 'ATM' },   // the Smoky room and Stale, damp air thoughts; ATMOS2 balance read by world/atmos2.js and render/atmos2fx.js
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
@@ -1181,3 +1182,12 @@ export const MOUNTS = Object.freeze(['wall']);
     if (check) check(d, c);
   };
 }
+
+// ---- v0.9.9 TREE (the branching tree and learning by doing) ----
+// New technology fields (js/data/research.js TREE, read by js/game/colony/knowledge.js while KNOW2 is on): `branch`, `pre`
+// (technologies it builds on) and `learn` (the ways to understand it). tools/validate-data.mjs checks the tree as a whole
+// (no cycle; every technology can be learned by doing alone).
+SCHEMAS.tech.fields.branch = opt(oneOf(['stone', 'fire', 'water', 'air', 'craft', 'life', 'war']));
+SCHEMAS.tech.fields.pre = opt(refs('tech'));
+SCHEMAS.tech.fields.learn = opt(list(obj({ by: oneOf(['do', 'document', 'scholar']), ev: str(), k: opt(str()), mat: opt(str()),
+  any: opt(list(str(), 1, 16)), n: int(1, 10000), give: opt(int(1, 1000)), text: text() }), 1, 6));

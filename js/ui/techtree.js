@@ -14,7 +14,7 @@
 //   unlocksOf(id)              { builds, makes, leads }
 //   tierHold(s)                the one building or technology the next tier still waits for, or null
 //   scholarsIdle(s)            { scholars, docs, study }
-// t-keys: tree.br.* tree.st.* tree.way.*
+// t-keys: tree.*
 import { h, onTap, icon } from './kit.js';
 import { secHead, irow, empty } from './widgets.js';
 import { t, list } from './strings.js';
@@ -24,6 +24,9 @@ import { def, all } from '../game/core/content.js';
 import { on } from '../game/core/events.js';
 import { hasTech, lockedWhy } from '../game/colony/research.js';
 import { tierView } from '../game/colony/tiers.js';
+import { PLANE, W, TILE } from '../game/core/grid.js';
+import { ORE_ORDER, oreTitle, knownOf, wherePlan, mineAll, prospectAt, oresWanted } from './ores.js';
+import { billWhy, needName } from './why.js';
 import * as K from '../game/colony/knowledge.js';
 
 export const BRANCHES = Object.freeze(['stone', 'fire', 'water', 'air', 'craft', 'life', 'war']);
@@ -84,60 +87,100 @@ export function nextUp(s, n = 3) {
     .sort((a, b) => b.u - a.u || a.i - b.i).slice(0, n).map((x) => x.id);
 }
 const learnRow = (id, way) => { const L = (def('tech', id) || {}).learn || []; return L.find((r) => r.text === way.text) || L.find((r) => r.by === way.by) || null; };
-/** The doing that is furthest along and not finished. */
-function bestWay(k) {
-  const w = (k.ways || []).filter((x) => x.by === 'do' && (x.done | 0) < (x.need | 0));
-  return w.sort((a, b) => (b.done / b.need) - (a.done / a.need))[0] || null;
+/** Things that happen to a hold: a way to learn, but never the advice. */
+const LUCK = new Set(['caveRumble', 'caveIn', 'raidEnd', 'discovery', 'masterwork']);
+/** The doing to suggest: the one furthest along; then one with a tool or bench at hand; then the shorter one. */
+export function bestWay(s, id, k) {
+  let best = null, top = -1;
+  (k.ways || []).forEach((w, i) => {
+    if (w.by !== 'do' || (w.done | 0) >= (w.need | 0)) return;
+    const r = learnRow(id, w), go = safe(() => goFor(s, r), null), full = w.give === undefined || w.give >= 1000;
+    const v = 200 * ((w.done | 0) / w.need) + (r && LUCK.has(r.ev) ? 0 : 60) + (go ? (go.needs ? 20 : 40) : 0) + (full ? 10 : 0) - Math.min(8, Math.log2(w.need)) - 4 * i;   // a row's first way is the usual one
+    if (v > top) { top = v; best = { way: w, go }; }
+  });
+  return best;
 }
-/** "Smelt 20 loads of iron" with 12 done: "Smelt 8 more loads of iron". */
-export function moreText(way) {
-  const left = Math.max(0, (way.need | 0) - (way.done | 0));
-  if (!(way.done > 0) || !left) return way.text;
+/** How many more of a doing finish the technology: what is left of the count, or less when the rest came another way. */
+export function leftOf(way, u = 0) {
+  const need = way.need | 0, give = way.give === undefined ? 1000 : way.give, left = Math.max(0, need - (way.done | 0));
+  return Math.max(left ? 1 : 0, Math.min(left, Math.ceil(((1000 - u) * need) / Math.max(1, give))));
+}
+/** "Smelt 20 loads of iron" with 8 to go: "Smelt 8 more loads of iron". */
+export function moreText(way, left = leftOf(way)) {
+  if (!left || left >= way.need) return way.text;
+  if (left === 1) return t('tree.leftTail', { text: String(way.text).replace(/\.$/, ''), left });   // never "1 more blocks"
   const re = new RegExp('(^|[^0-9])' + way.need + '(?![0-9])');
   return re.test(way.text) ? way.text.replace(re, (m, a) => a + t('tree.more', { left })) : t('tree.leftTail', { text: String(way.text).replace(/\.$/, ''), left });
 }
-const PICK = Object.freeze({ hunted: { kind: 'pick', id: 'hunt' }, butchered: { kind: 'pick', id: 'hunt' }, tamed: { kind: 'pick', id: 'tame' } });
-const RECT = Object.freeze({ mined: 'mine', oreFound: 'mine', dug: 'mine', chopped: 'chop', felled: 'chop', smoothed: 'smooth' });
-const builtOf = (s, ids) => s.bld.find((b) => b && b.st === 'done' && ids.includes(b.def)) || null;
+const PICK = Object.freeze({ butchered: 'hunt', tamed: 'tame' });
+const WILD = new Set(['berries', 'herbs']);   // growing wild: the Harvest order; the rest is sown
+const ORE_WORD = (n) => lc(oreTitle(n));
+const builtOf = (s, ids) => { for (const id of ids) { const b = s.bld.find((x) => x && x.st === 'done' && x.def === id); if (b) return b; } return null; };
 const plannedOf = (s, ids) => s.bld.find((b) => b && b.st !== 'done' && ids.includes(b.def)) || null;
-/** The button for a doing: open the bench, build the missing building, or take up the tool. */
+/** The recipes a learn row counts: { list, any } (any: it names a material only, "40 iron things"). */
+function recipesFor(r) {
+  const names = [r.k, ...(r.any || [])].filter(Boolean), kinds = names.filter((x) => def('item', x));
+  const mats = [r.mat, ...(r.any || [])].filter((x) => x && def('material', x) && !def('item', x));
+  const fits = (q, strict) => (kinds.length ? (q.out || []).some((o) => kinds.includes(o.k) && (!strict || !mats.length || mats.includes(o.m) || (q.in || []).some((i) => mats.includes(i.mat))))
+    : (q.in || []).some((i) => mats.includes(i.mat) || (i.k === 'ingot' && !i.mat)));
+  const rs = all('recipe').filter((q) => fits(q, true)), list2 = rs.length ? rs : all('recipe').filter((q) => fits(q, false));
+  return { list: list2, any: !kinds.length };
+}
+/** The benches that make what a learn row counts. */
+function benchesFor(r) {
+  const { list: rs, any } = recipesFor(r);
+  // the bench with the most of these recipes first; a count of "iron things" means that bench alone (not the odd kiln recipe)
+  const n = new Map();
+  for (const q of rs) for (const b of q.bench || []) n.set(b, (n.get(b) || 0) + 1);
+  const ids = [...n.keys()].sort((a, b) => n.get(b) - n.get(a));
+  return any ? ids.slice(0, 1) : ids;
+}
+/** A finished bench: open it, or, when its order waits for something, say what and go for the ore it needs. */
+function benchGo(s, b, r) {
+  const bench = lc(def('structure', b.def).name), ids = new Set(recipesFor(r).list.map((q) => q.id)), go = { label: t('tree.go.open', { x: bench }), building: b.id };
+  const bills = (b.bills || []).filter((bl) => ids.has(bl.recipe) && !bl.paused);
+  if (!bills.length) return { ...go, note: t('tree.noOrder', { x: bench }) };
+  const waits = bills.map((bl) => billWhy(s, b, bl));
+  if (waits.some((w) => !w)) return go;
+  const f = waits[0].f, note = t('tree.benchWaits', { x: bench, what: needName(f, 2) }), ore = (oresWanted(f) || []).find((x) => wherePlan(s, x));
+  return ore ? { label: t(knownOf(s, ore) ? 'tree.go.ore' : 'tree.go.look', { x: ORE_WORD(ore) }), ore, note } : { ...go, note };
+}
+/** The button for a doing (a learn row): open the bench, build the missing building, or take up the right tool. */
 export function goFor(s, r) {
   if (!r) return null;
-  let ids = [];
-  if (r.ev === 'built' && def('structure', r.k)) ids = [r.k];
-  else {
-    const at = r.bench || r.at || null;
-    if (at) ids = [].concat(at);
-    else if (r.k && def('structure', r.k)) ids = [r.k];
-    else if (r.k || r.mat) {
-      ids = [...new Set(all('recipe').filter((q) => (q.out || []).some((o) => (!r.k || o.k === r.k) && (!r.mat || o.m === r.mat || (q.in || []).some((i) => i.mat === r.mat))))
-        .flatMap((q) => q.bench || []))];
-      if (r.ev === 'mined' || r.ev === 'oreFound' || r.ev === 'harvested') ids = [];
-    }
+  if (PICK[r.ev]) return { label: t(r.ev === 'tamed' ? 'tree.go.tame' : 'tree.go.hunt'), tool: { kind: 'pick', id: PICK[r.ev] } };
+  if (r.ev === 'harvested') return WILD.has(r.k) ? { label: t('tree.go.wild', { x: lc((def('item', r.k) || { name: r.k }).name) }), tool: { kind: 'rect', id: 'harvest' } } : { label: t('tree.go.field'), tool: { kind: 'zone', op: 'new', type: 'grow' } };
+  if (r.ev === 'mined' || r.ev === 'oreFound') {
+    const names = [...new Set([r.mat, ...(r.any || []), r.ev === 'oreFound' ? r.k : null])].filter((x) => x && ORE_ORDER.includes(x));
+    const hit = names.find((x) => knownOf(s, x));
+    if (hit && r.ev === 'mined') return { label: t('tree.go.ore', { x: ORE_WORD(hit) }), ore: hit };
+    const look = names.find((x) => wherePlan(s, x));
+    if (look) return { label: t('tree.go.look', { x: ORE_WORD(look) }), ore: look };
+    return { label: t('tree.go.mine'), tool: { kind: 'rect', id: 'mine' } };
   }
-  if (ids.length) {
+  if (r.ev === 'built' || r.ev === 'crafted') {
+    if (!r.k && !r.mat) return { label: t('tree.go.panel'), panel: 'build' };
+    const ids = r.ev === 'built' ? [...new Set([r.k, ...(r.any || [])])] : benchesFor(r);
     const b = r.ev === 'built' ? null : builtOf(s, ids);
-    if (b) return { label: t('tree.go.open', { x: lc(def('structure', b.def).name) }), building: b.id };
-    const p = plannedOf(s, ids);
+    if (b) return benchGo(s, b, r);
+    const p = r.ev === 'built' ? null : plannedOf(s, ids);
     if (p) return { label: t('tree.go.see', { x: lc(def('structure', p.def).name) }), building: p.id, waits: def('structure', p.def).name };
     const d = ids.map((i) => def('structure', i)).find((x) => x && !lockedWhy(s, x));
     if (d) return { label: t('tree.go.build', { x: an(d.name) }), tool: { kind: 'place', def: d.id }, needs: r.ev === 'built' ? null : d.name };
-    return null;
   }
-  if (PICK[r.ev]) return { label: t(r.ev === 'tamed' ? 'tree.go.tame' : 'tree.go.hunt'), tool: PICK[r.ev] };
-  if (r.ev === 'harvested') return { label: t('tree.go.field'), tool: { kind: 'zone', op: 'new', type: 'grow' } };
-  if (RECT[r.ev]) return { label: t(RECT[r.ev] === 'chop' ? 'tree.go.chop' : RECT[r.ev] === 'smooth' ? 'tree.go.smooth' : 'tree.go.mine'), tool: { kind: 'rect', id: RECT[r.ev] } };
   return null;
 }
 /** One plain sentence for what to do now, and its button (null when there is no single place to go). */
 export function nextStep(s, id) {
-  const { k } = techState(s, id), way = bestWay(k);
-  if (!way) return { text: t('tree.wait'), go: null };
-  const go = safe(() => goFor(s, learnRow(id, way)), null), text = moreText(way).replace(/\.?$/, '.');
+  const { k } = techState(s, id), best = bestWay(s, id, k);
+  if (!best) return { text: t('tree.wait'), go: null };
+  const go = best.go, text = moreText(best.way, leftOf(best.way, k.u | 0)).replace(/\.?$/, '.');
   if (go && go.needs) return { text: t('tree.buildFirst', { x: an(go.needs), text: lc(text) }), go };
   if (go && go.waits) return { text: t('tree.finishFirst', { x: lc(go.waits), text: lc(text) }), go };
-  return { text, go };
+  return { text: go && go.note ? text + ' ' + go.note : text, go };
 }
+/** The data line without the old rules about cost ("Half cost after the first taming."). */
+export const plainText = (d) => String((d && d.text) || '').split(/(?<=\.)\s+/).filter((q) => !/^(Half cost|Free (after|once|on)|Half the cost)\b/i.test(q)).join(' ');
 /** What a technology opens: structures, goods and the technologies that build on it. */
 export function unlocksOf(id) {
   const builds = all('structure').filter((d) => d.tech === id);
@@ -163,7 +206,7 @@ export function tierHold(s) {
 export function tierStep(s) {
   const w = tierHold(s);
   if (!w) return null;
-  const x = an(w.name), text = w.kind === 'tech' ? t('tree.tier.tech', { tier: w.tier, x: w.name }) : t('tree.tier.bld', { tier: w.tier, x });
+  const x = an(w.name), text = t('tree.tier.only', { tier: w.tier, x: w.kind === 'tech' ? w.name : x });
   if (w.bp !== null) return { text, why: t('tree.tier.finish', { x: lc(w.name) }), label: t('tree.go.see', { x: lc(w.name) }), building: w.bp };
   if (w.tech) return { text, why: t('tree.tier.learn', { x: name(w.tech) }), label: t('tree.go.learn', { x: name(w.tech) }), tech: w.tech };
   return { text, why: t('tree.tier.build', { x }), label: t('tree.go.build', { x }), tool: { kind: 'place', def: w.id } };
@@ -186,7 +229,7 @@ export function scholarsIdle(s) {
 export function scholarLine(s) {
   const v = scholarsIdle(s), who = list(v.scholars.map((c) => c.name.split(' ')[0]), 3);
   if (v.docs && !v.study) return { title: t('tree.docs', { n: v.docs }), text: t('tree.noStudy'), tool: { kind: 'place', def: 'study' }, label: t('tree.go.build', { x: an((def('structure', 'study') || { name: 'study' }).name) }) };
-  if (v.docs && !v.scholars.length) return { title: t('tree.docs', { n: v.docs }), text: t('tree.noScholar') };
+  if (v.docs && !v.scholars.length) return { title: t('tree.docs', { n: v.docs }), text: t('tree.noScholar'), people: true, label: t('tree.go.people') };
   if (v.docs) return { title: t('tree.docs', { n: v.docs }), text: t('tree.reading', { who }), ok: true };
   if (v.scholars.length) return { title: t('tree.nothing', { n: v.scholars.length, who }), text: t('tree.getDocs') };
   return null;
@@ -198,11 +241,23 @@ export function runGo(ctx, g) {
   if (!g) return;
   if (g.tool) { ctx.closeSheet(); ctx.startTool(g.tool); return; }
   if (g.tech) { openTech(ctx, g.tech); return; }
+  if (g.people) { ctx.closeSheet(); ctx.openPeople(); return; }
+  if (g.panel) { ctx.closeSheet(); ctx.openPanel(g.panel); return; }
+  if (g.ore) {   // known: mark all of it and go there; else the Prospect tool on the level where it usually lies
+    const dep = knownOf(ctx.s, g.ore);
+    ctx.closeSheet();
+    if (!dep) { const p = wherePlan(ctx.s, g.ore); if (p) prospectAt(ctx, p.z); return; }
+    mineAll(ctx, dep);
+    const lv = dep.levels.slice().sort((a, b) => a.d - b.d)[0], i = lv.tiles[0] % PLANE;
+    if (ctx.setLevel) ctx.setLevel(lv.z);
+    ctx.centerOn(((i % W) + 0.5) * TILE, (((i / W) | 0) + 0.5) * TILE);
+    return;
+  }
   const b = g.building !== undefined ? ctx.s.bld[g.building] : null;
   if (!b) return;
   ctx.closeSheet();
   if (ctx.setLevel) ctx.setLevel(b.z | 0);
-  ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32);
+  ctx.centerOn((b.x + 1) * TILE, (b.y + 1) * TILE);
   const sel = { kind: 'building', id: b.id, x: b.x, y: b.y };
   ctx.select(sel);
   // the bench's bills open at once (sheet.js is loaded late: it imports half the shell)
@@ -215,7 +270,7 @@ const goBtn = (ctx, g, act, primary = false) => {
 };
 const barEl = (pct, label) => h('span.ec-tt-bar', { role: 'meter', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('i', { style: { width: pct + '%' } }));
 const ST_IC = Object.freeze({ known: 'check', learning: 'book', open: 'plus', needs: 'lock' });
-const stateText = (v) => (v.st === 'needs' ? (v.missing.length ? t('tree.st.needs', { x: list(v.missing.map(name), 2) }) : t('tree.st.closed')) : t('tree.st.' + v.st, { pct: v.pct }));
+const stateText = (v, short = false) => (v.st === 'needs' ? (v.missing.length ? t('tree.st.needs', { x: short && v.missing.length > 1 ? t('tree.plus', { x: name(v.missing[0]), n: v.missing.length - 1 }) : list(v.missing.map(name)) }) : t('tree.st.closed')) : t('tree.st.' + v.st, { pct: v.pct }));
 
 // ---- the screen ------------------------------------------------------------------------------------------------
 /** Which branch opens first: the last one looked at, else the one of the closest technology. */
@@ -229,7 +284,7 @@ export function treePane(el, ctx) {
   const box = h('div.ec-tt' + (land ? '.land' : ''));
   el.append(box);
   const ts = safe(() => tierStep(s), null);
-  if (ts) box.append(h('div.ec-tt-tier', { 'data-row': 'tree-tier' }, h('span', { html: icon('crown') }), h('div', null, h('b', { text: ts.text }), h('p', { text: ts.why })), goBtn(ctx, ts, 'tree-tier-go', true)));
+  if (ts) box.append(h('div.ec-tt-tier', { 'data-row': 'tree-tier' }, h('span', { html: icon('crown') }), h('div', null, h('b', { text: ts.text })), goBtn(ctx, ts, 'tree-tier-go', true)));
   // 1. what is closest
   box.append(secHead('book', t('tree.next'), { help: t('tree.help'), guide: 'rule.research' }));
   if (!next.length) box.append(empty('check', t('tree.allKnown'), t('tree.allKnownText')));
@@ -238,7 +293,7 @@ export function treePane(el, ctx) {
   if (next.length) box.append(cards);
   // 2. scholars and documents
   const sl = safe(() => scholarLine(s), null);
-  if (sl) box.append(h('div.ec-tt-read' + (sl.ok ? '.ok' : ''), { 'data-row': 'tree-read' }, h('span', { html: icon('book') }), h('div', null, h('b', { text: sl.title }), h('p', { text: sl.text })), sl.tool ? goBtn(ctx, sl, 'tree-read-go') : null));
+  if (sl) box.append(h('div.ec-tt-read' + (sl.ok ? '.ok' : ''), { 'data-row': 'tree-read' }, h('span', { html: icon('book') }), h('div', null, h('b', { text: sl.title }), h('p', { text: sl.text })), sl.label ? goBtn(ctx, sl, 'tree-read-go') : null));
   // 3. the tree
   box.append(secHead('gear', t('tree.tree'), { count: `${techs().filter((x) => hasTech(s, x.id)).length}/${techs().length}` }));
   const cur = pickBranch(next);
@@ -274,10 +329,10 @@ function nextCard(ctx, id) {
   return h('div.ec-tt-card', { 'data-row': 'tree-next-' + id }, top, h('p.ec-tt-do', { text: st.text }), st.go ? goBtn(ctx, st.go, 'tree-go-' + id) : null);
 }
 function node(ctx, id) {
-  const v = techState(ctx.s, id), txt = stateText(v);
+  const v = techState(ctx.s, id), txt = stateText(v), shown = stateText(v, true);
   const b = h('button.ec-tt-node.' + v.st, { type: 'button', 'data-act': 'tree-tech-' + id, 'aria-label': `${name(id)}. ${txt}` },
     techIcon(id, 40, v.st),
-    h('span.ec-tt-nt', null, h('b', { text: name(id) }), h('span.ec-tt-ns', null, h('span.ec-tt-si', { html: icon(ST_IC[v.st]) }), h('span', { text: txt })),
+    h('span.ec-tt-nt', null, h('b', { text: name(id) }), h('span.ec-tt-ns', null, h('span.ec-tt-si', { html: icon(ST_IC[v.st]) }), h('span', { text: shown })),
       v.st !== 'known' && v.pct > 0 ? barEl(v.pct, name(id)) : null));
   onTap(b, () => openTech(ctx, id));
   return b;
@@ -296,7 +351,7 @@ function outline(ctx, br) {
   }
   return box;
 }
-const CW = 206, CH = 74, NW = 178, NH = 64;
+const CW = 240, CH = 66, NW = 212, NH = 58;
 /** Landscape: the branch drawn left to right, its lines on one SVG under the technologies. */
 function band(ctx, br) {
   const rows = branchTree(br), at = new Map(rows.map((r) => [r.id, r]));
@@ -323,7 +378,16 @@ function band(ctx, br) {
 }
 
 // ---- one technology --------------------------------------------------------------------------------------------
-const thumbs = (rows) => h('div.ec-tt-pics', { role: 'list' }, ...rows.map(([pic, n]) => h('div.ec-tt-pic', { role: 'listitem' }, h('span', null, pic || h('span', { html: icon('hammer') })), h('span', { text: n }))));
+/** Pictures with names: those with art of their own first, at most `max`, then how many more. */
+const CAT_IC = Object.freeze({ weapons: 'sword', armour: 'shield', apparel: 'shield', meals: 'food', food: 'food', medicine: 'heart', tools: 'pick', furniture: 'bed', art: 'relic' });
+const catIcon = (d) => { for (let c = d.cat, k = 0; c && k < 4; k++) { if (CAT_IC[c]) return CAT_IC[c]; const q = all('itemCat').find((x) => x.id === c); c = q && q.parent; } return 'crate'; };
+function pictures(un, max) {
+  const rows = [...un.builds.map((b) => [defThumb(b, 44), b.name, 'build', 0]), ...un.makes.map((d) => [itemThumb(d, 44), d.name, catIcon(d), 1])];
+  rows.sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || a[3] - b[3]);
+  const left = rows.length - max;
+  return [h('div.ec-tt-pics', { role: 'list' }, ...rows.slice(0, max).map(([pic, n, ic]) => h('div.ec-tt-pic', { role: 'listitem' }, h('span', null, pic || h('span', { html: icon(ic) })), h('span', { text: n })))),
+    left > 0 ? h('p.ec-note', { text: t('tree.moreGoods', { n: left }) }) : null].filter(Boolean);
+}
 const WAY_IC = Object.freeze({ do: 'hammer', settler: 'pop', foe: 'sword', document: 'book', scholar: 'book' });
 export function openTech(ctx, id) {
   const d = def('tech', id);
@@ -332,7 +396,7 @@ export function openTech(ctx, id) {
     const s = ctx.s, v = techState(s, id), k = v.k, un = unlocksOf(id);
     const box = h('div.ec-tt');
     el.append(box);
-    box.append(h('div.ec-tt-hero', null, techIcon(id, 60, v.st), h('div', null, h('span.ec-tt-ns.' + v.st, null, h('span.ec-tt-si', { html: icon(ST_IC[v.st]) }), h('span', { text: stateText(v) })), h('p', { text: d.text || '' }))));
+    box.append(h('div.ec-tt-hero', null, techIcon(id, 60, v.st), h('div', null, h('span.ec-tt-ns.' + v.st, null, h('span.ec-tt-si', { html: icon(ST_IC[v.st]) }), h('span', { text: stateText(v) })), h('p', { text: plainText(d) }))));
     if (v.st !== 'known') {
       box.append(h('div.ec-tt-cb', null, barEl(v.pct, d.name), h('span', { text: t('tree.pct', { pct: v.pct }) })));
       if (v.pct >= 100 && v.missing.length) box.append(h('p.ec-note', { text: t('tree.full', { x: list(v.missing.map(name)) }) }));
@@ -343,7 +407,7 @@ export function openTech(ctx, id) {
       }
     }
     if (un.builds.length || un.makes.length) {
-      box.append(secHead('hammer', t(v.st === 'known' ? 'tree.opened' : 'tree.opens')), thumbs([...un.builds.map((b) => [defThumb(b, 44), b.name]), ...un.makes.map((i) => [itemThumb(i, 44), i.name])]));
+      box.append(secHead('hammer', t(v.st === 'known' ? 'tree.opened' : 'tree.opens')), ...pictures(un, 12));
     }
     const link = (x) => { const q = techState(s, x); return irow({ act: 'tree-tech-' + x, art: techIcon(x, 36, q.st), title: name(x), sub: stateText(q), fn: () => openTech(ctx, x) }); };
     if ((d.pre || []).length) box.append(secHead('lock', t('tree.needs')), ...d.pre.map(link));
@@ -354,10 +418,11 @@ export function openTech(ctx, id) {
         const pct = cnt ? Math.min(100, Math.floor(((w.done | 0) * 100) / w.need)) : 0;
         box.append(h('div.ec-tt-way', { 'data-row': 'tree-way-' + w.by }, h('span', { html: icon(WAY_IC[w.by] || 'book') }), h('div', null, h('b', { text: t('tree.way.' + (WAY_IC[w.by] ? w.by : 'do')) }), h('p', { text: w.text }), cnt ? h('div.ec-tt-cb', null, barEl(pct, w.text), h('span', { text: t('tree.of', { done: Math.min(w.done | 0, w.need), need: w.need }) })) : null)));
       }
+      box.append(h('p.ec-note', { text: t('tree.also') }));
     }
     if ((k.sources || []).length) {
       box.append(secHead('map', t('tree.from')));
-      for (const r of k.sources.slice().sort((a, b) => (b.day | 0) - (a.day | 0)).slice(0, 12)) box.append(h('div.ec-tt-src', null, h('span', { html: icon(WAY_IC[r.from] || 'book') }), h('span', { text: r.label }), h('b', { text: t('tree.src', { pct: pctOf(r.amount), day: r.day | 0 }) })));
+      for (const r of k.sources.slice().sort((a, b) => (b.day | 0) - (a.day | 0)).slice(0, 12)) box.append(h('div.ec-tt-src', null, h('span', { html: icon(WAY_IC[r.from] || 'book') }), h('span', { text: r.label }), h('b', { text: t('tree.src', { pct: pctOf(r.amount), day: (r.day | 0) + 1 }) })));
     }
     if (un.leads.length) box.append(secHead('chev', t('tree.leads')), ...un.leads.map(link));
   }, { push: true, guide: 'research.' + id });
@@ -375,9 +440,8 @@ export function openLearned(ctx, ids, o = {}) {
     el.append(box);
     for (const id of ids) {
       const d = def('tech', id), un = unlocksOf(id);
-      box.append(h('div.ec-tt-hero', null, techIcon(id, 48, 'known'), h('div', null, h('b', { text: name(id) }), h('p', { text: d.text || '' }))));
-      const pics = [...un.builds.map((b) => [defThumb(b, 44), b.name]), ...un.makes.map((i) => [itemThumb(i, 44), i.name])];
-      if (pics.length) box.append(h('p.ec-tt-now', { text: t('tree.let.now') }), thumbs(pics.slice(0, ids.length > 1 ? 4 : 8)));
+      box.append(h('div.ec-tt-hero', null, techIcon(id, 48, 'known'), h('div', null, h('b', { text: name(id) }), h('p', { text: plainText(d) }))));
+      if (un.builds.length || un.makes.length) box.append(h('p.ec-tt-now', { text: t('tree.let.now') }), ...pictures(un, ids.length > 1 ? 4 : 8));
     }
     const acts = h('div.ec-choices'), b = firstBuild(ctx.s, ids);
     if (b) acts.append(goBtn(ctx, { label: t('tree.go.build', { x: an(b.name) }), tool: { kind: 'place', def: b.id } }, 'tree-let-build', true));
@@ -392,8 +456,8 @@ export function openLearned(ctx, ids, o = {}) {
  * tracker's list (newest first). Returns the unsubscribe function.
  */
 export function learnedLetters(ctx, letters, cap = 40) {
-  let seq = 0;
-  return on('researched', (e) => {
+  let seq = 0, timer = 0;
+  const off = on('researched', (e) => {
     const id = e.data && e.data.tech;
     if (!know2() || !id || !def('tech', id)) return;
     let rec = letters.find((x) => x.kind === 'tech' && !x.read);
@@ -404,6 +468,9 @@ export function learnedLetters(ctx, letters, cap = 40) {
     rec.text = list(rec.data.ids.map(name));
     letters.unshift(rec);
     while (letters.length > cap) letters.pop();
-    ctx.toast(t('tree.let.toast', { x: name(id) }));
+    // one toast for everything learned in the same moment
+    clearTimeout(timer);
+    timer = setTimeout(() => ctx.toast(t('tree.let.toast', { title: rec.title })), 500);
   });
+  return () => { off(); clearTimeout(timer); };
 }

@@ -107,6 +107,9 @@ import { foundingPeople } from '../city/circles.js';
 import { colonyCoins, takeStock } from './trade.js';
 import { civTitle } from './diplomacy.js';
 import { GUEST_KINDS } from '../../data/guests.js';   // v0.9 VIS (visitors with stories)
+import { srcOn, scholarDoc, guestLine, settlerJoins, pactScholar, pactScholarText, pactBookText, newDoc, layDoc } from './knowsources.js';   // v0.9.9 SRC
+import { KSRC } from '../../data/knowsources.js';   // v0.9.9 SRC
+import { holdCentre } from './centre.js';   // v0.9.9 SRC
 
 export { HALLS, VISITOR_KINDS };
 const V = VISITS;
@@ -380,6 +383,7 @@ function bookTitle(s, v) {
 /** A scholar writes their book (sim; the daily step on scholarBookDay; tests call it): a world scholar charts a lost thing. */
 export function writeBook(s, v) {
   const [x, y, z] = tileOf(v.at), t = bookTitle(s, v);
+  t.name = scholarDoc(s, v) || t.name;   // v0.9.9 SRC: under KNOW2 a scholar writes of what they know
   if (def('item', 'book')) spawn(s, 'book', null, 2, 1, x, y, { z, name: t.name });
   s.colony.visitRec.books++;
   addChron(s, 'visitor', 'chron_book', { name: v.name, book: t.name });
@@ -409,7 +413,7 @@ export function canPetition(s, v) {
 }
 function askToStay(s, v) {
   const kd = kindDef(v.kind);
-  const text = fillText(WORDS.petitionText, { name: v.name, kind: kd.name, days: dayOf(s.tick) - v.day, hall: WORDS.halls[v.hall] || v.hall, history: historyOf(s, v) });
+  const text = fillText(WORDS.petitionText, { name: v.name, kind: kd.name, days: dayOf(s.tick) - v.day, hall: WORDS.halls[v.hall] || v.hall, history: historyOf(s, v) }) + guestLine(s, v);   // v0.9.9 SRC
   const l = sendLetter(s, 'choice', { title: WORDS.petitionTitle, text, choices: WORDS.petitionChoices.slice(), deflt: 1, hours: V.petitionHours, data: { k: 'petition', visitorId: v.id } });
   v.asked = l.id;
   return l;
@@ -423,6 +427,7 @@ export function answerPetition(s, visitorId, yes) {
   const [x, y, z] = tileOf(v.at);
   spawnColonist(s, c, x, y, z);
   addThought(s, c, 'new_arrival');
+  settlerJoins(s, c, v.ks);   // v0.9.9 SRC
   const key = addLegend(s, 'c', c.id, { links: Number.isInteger(v.fig) ? ['v' + b36(v.id), 'wf' + v.fig] : ['v' + b36(v.id)], text: historyOf(s, v) });
   if (Number.isInteger(v.fig)) { const r = s.colony.visitRec; r.joined = [...(Array.isArray(r.joined) ? r.joined : []), v.fig]; }
   legendEvent(s, 'petition', [key]);
@@ -702,7 +707,7 @@ export function askRequest(s, v, r = requestFor(s, v)) {
   const vars = { name: v.name, kind: kd.name, site, civ: R && Number.isInteger(v.civ) ? civOfV(R, v) : String(v.civ || 'the roads'), days: dayOf(s.tick) - v.day,
     tavern: loc.name, history: historyOf(s, v), skill: kd.skill, coins: r.coins || 0, beast: hb ? hb.beast.name : '', away: hb ? hb.days : 0 };
   const choices = r.buttons.map((b) => REQUEST_BUTTONS[b]);
-  const l = sendLetter(s, 'choice', { title: r.name, text: fillText(textRow(r.text), vars), choices, deflt: r.buttons.indexOf('notnow'), hours: TAV.request.waitH,
+  const l = sendLetter(s, 'choice', { title: r.name, text: fillText(textRow(r.text), vars) + (r.buttons.some((b) => b === 'join' || b === 'resident') || r.effect === 'join' ? guestLine(s, v) : ''), choices, deflt: r.buttons.indexOf('notnow'), hours: TAV.request.waitH,
     data: { k: 'tavreq', visitorId: v.id, req: r.id, buttons: r.buttons.slice(), beast: hb ? hb.beast.id : -1 } });
   v.req = l.id;
   return l;
@@ -723,6 +728,7 @@ export function guestJoins(s, v, res = null) {
   const c = fromPlain('col', v.plain), [x, y, z] = tileOf(v.at);
   spawnColonist(s, c, x, y, z);
   addThought(s, c, 'new_arrival');
+  settlerJoins(s, c, v.ks);   // v0.9.9 SRC
   c.guest = 1;
   if (res) c.res = res;
   const key = addLegend(s, 'c', c.id, { links: Number.isInteger(v.fig) ? ['v' + b36(v.id), 'wf' + v.fig] : ['v' + b36(v.id)], text: historyOf(s, v) });
@@ -832,7 +838,7 @@ function residentsDay(s) {
     const r = c.res;
     if (r.k === RESIDENT.kinds.study && day % DAYS_PER_SEASON === 0 && day > 0) {
       const loc = locById(s, r.loc), at = loc ? loc.at : null;
-      if (at !== null && def('item', 'book')) { const [x, y, z] = tileOf(at); spawn(s, 'book', null, 2, 1, x, y, { z, name: bookTitle(s, { id: c.id, name: c.name }).name }); s.colony.visitRec.books++; }
+      if (at !== null && def('item', 'book')) { const [x, y, z] = tileOf(at); spawn(s, 'book', null, 2, 1, x, y, { z, name: scholarDoc(s, { id: c.id, name: c.name }) || bookTitle(s, { id: c.id, name: c.name }).name }); s.colony.visitRec.books++; }
       if (day % DAYS_PER_YEAR === 0) { const R = realmRec(s); if (R && s.realm) tellTale(s, R, { id: c.id, name: c.name, civ: r.civ, fig: 0, day }); }
     }
     if (day < r.until || (Number.isInteger(r.ask) && r.ask >= 0)) continue;
@@ -990,6 +996,26 @@ export function loreSeason(s, R = realmRec(s)) {
     const pact = pactOf(s, c.id);
     if (!LORE_PACTS.includes(pact)) continue;
     const knows = ancKnows(c.people);
+    // v0.9.9 SRC (KNOW2): no discounts; an ally's scholar teaches once a year, a pact people offers a book
+    if (srcOn()) {
+      const h = hash32(seedOf(s), 'lore', 'src', c.id, pact === 'alliance' ? year : q);
+      if (pact === 'alliance') {
+        const last = L.last.find((r) => r[0] === c.id);
+        if (last && last[1] >= year) continue;
+        const rows = pactScholar(s, knows, civCap(R, c.id), h);
+        if (!rows.length) continue;
+        if (last) last[1] = year; else L.last.push([c.id, year]);
+        sendLetter(s, 'minor', { title: LW.title, text: pactScholarText(civCap(R, c.id), rows), data: { k: 'lore', civ: c.id, tech: rows[0][0] } });
+        out.push([c.id, 'scholar', rows[0][0]]);
+      } else {
+        const book = newDoc(s, knows, h);
+        if (!book) continue;
+        sendLetter(s, 'choice', { title: LW.title, text: pactBookText('msText', civCap(R, c.id), book, LORE.msCoins),
+          choices: LW.msChoices.slice(), deflt: 1, hours: 48, data: { k: 'lorems', civ: c.id, tech: null, book, n: LORE.msCoins } });
+        out.push([c.id, 'ms', book]);
+      }
+      continue;
+    }
     if (pact === 'alliance') {
       const last = L.last.find((r) => r[0] === c.id);
       if (last && last[1] >= year) continue;
@@ -1017,7 +1043,16 @@ export function buyManuscript(s, civ, tech, n = LORE.msCoins) {
   loreLetter(s, 'msBought', { tech: techName2(tech) }, { civ, tech });
   return true;
 }
-onChoice('lorems', (s, l, choice) => { if (choice === 0) buyManuscript(s, l.data.civ, l.data.tech, l.data.n); });
+/** v0.9.9 SRC: buy the book a pact people offers. True when bought (it lies by the hold centre). */
+export function buyPactBook(s, civ, book, n = LORE.msCoins) {
+  if (colonyCoins(s) < n) { loreLetter(s, 'msPoor', { n, tech: book }, { civ }); return false; }
+  const [x, y, z] = holdCentre(s);
+  if (!layDoc(s, book, KSRC.doc.q.pact, x, y + 2, z | 0)) return false;
+  takeStock(s, { k: 'coins' }, n);
+  sendLetter(s, 'minor', { title: LW.title, text: pactBookText('msBought', '', book, n), data: { k: 'lore', civ } });
+  return true;
+}
+onChoice('lorems', (s, l, choice) => { if (choice === 0 && l.data.book) buyPactBook(s, l.data.civ, l.data.book, l.data.n); else if (choice === 0) buyManuscript(s, l.data.civ, l.data.tech, l.data.n); });
 /** The daily lore step (visitorsDay, where the pact record exists): kin lore daily; embassies and trade each season. */
 export function loreDay(s) {
   setKinLore(s, kinKnows(s));

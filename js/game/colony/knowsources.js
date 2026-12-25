@@ -12,18 +12,17 @@
 //              (work/givers/lore.js); readDoc teaches once and adds " (read)": an ordinary book from then on. A lore tablet
 //              ("... tablet") goes the same way and teaches the best technology of the frontier when it is read.
 // Which technology: pickTechs. Never one already known or fully understood while another fits; the fewest missing
-// prerequisites first (the frontier), then the source's own order, then a hash of the source.
+// prerequisites first (on the frontier or one step from it counts the same), then the source's own order, then a hash of the source.
 //
 // Saved (plain JSON, made on first use with KNOW2 on; absent otherwise):
 //   s.colony.ksrc = { v: 1, n: settlers taught from, foe: [[raid id, line]] lessons waiting for their battle report }
-//   s.st.live[raid].kp = { p: people id | null, n: name, k: [foe kinds] } while a raid is on the map
+//   s.st.live[raid].kp = { p: people id | null, n: name, k: [foe kinds], t?: [tech ids] } while a raid is on the map
 //   an accepted letter's people carry `know: [[tech, amount]]`; a guest carries v.ks (the same rows)
 // Determinism: hash32 of the seed and ids; no stream is drawn, so nothing else in the sim shifts.
 
 import { hash32 } from '../core/rand.js';
 import { W, PLANE } from '../core/grid.js';
-import { SKILL_IDS } from '../core/schema.js';
-import { fromPlain } from '../core/state.js';
+import { SKILL_IDS, fromPlain } from '../core/schema.js';
 import { def, all, registry } from './defs.js';
 import * as K from './knowledge.js';
 import { hasTech } from './research.js';
@@ -32,7 +31,7 @@ import { hasGrant } from '../people/perkrules.js';
 import { spawn, getItem } from '../work/items.js';
 import { ancKnows } from '../../data/ancestries.js';
 import { CIVKINDS } from '../../data/realm/civkinds.js';
-import { KSRC, KSRC_WORDS as WD, SKILL_TECHS, GEAR_TECHS, SIEGE_TECHS, BEAST_TECHS, ROLE_PEOPLES, FOE_ROLE } from '../../data/knowsources.js';
+import { KSRC, KSRC_WORDS as WD, SKILL_TECHS, GEAR_TECHS, SIEGE_TECHS, BEAST_TECHS, HOST_TECHS, ROLE_PEOPLES, FOE_ROLE } from '../../data/knowsources.js';
 
 const FULL = 1000;
 const seedOf = (s) => (s.seed >>> 0) || 1;
@@ -66,13 +65,13 @@ function covered(s) {
   return out;
 }
 /**
- * Up to n technologies of `list` (the source's own order) the hold can still learn, nearest to the frontier first.
+ * Up to n technologies of `list` (the source's own order) the hold can still learn, nearest to the frontier first (0 or 1 step away alike).
  * o.any: when none of the list fits, the frontier itself. o.skip: ids to leave for later (still taken when nothing else fits).
  */
 export function pickTechs(s, list, n = 1, o = {}) {
   const memo = new Map(), h = o.h >>> 0, skip = o.skip || new Set();
   const rank = (ids) => [...new Set(ids)].filter((id) => teachable(s, id))
-    .map((id, k) => ({ id, sk: skip.has(id) ? 1 : 0, d: stepsTo(s, id, memo), k }))
+    .map((id, k) => ({ id, sk: skip.has(id) ? 1 : 0, d: Math.max(0, stepsTo(s, id, memo) - 1), k }))   // open now or one step away counts the same
     .sort((a, b) => a.sk - b.sk || a.d - b.d || a.k - b.k).map((x) => x.id);
   const out = rank(list).slice(0, n);
   if (!out.length && o.any) {
@@ -113,11 +112,11 @@ export function settlerRows(s, c, ahead = 0) {
   if (more) rows.push([more, amount(more, best, S.secondPct)]);
   return rows;
 }
-const jobOf = (c) => { const b = def('backstory', (c.bs || [])[1]) || def('backstory', (c.bs || [])[0]), t = ((b && b.title) || 'traveller').toLowerCase(); return `${/^[aeiou]/.test(t) ? 'an' : 'a'} ${t}`; };
+const jobOf = (c) => { const b = def('backstory', (c.bs || [])[1]) || def('backstory', (c.bs || [])[0]), t = ((b && b.title) || 'traveller').toLowerCase(); return `${/^([aeiou]|heir|hour)/.test(t) ? 'an' : 'a'} ${t}`; };
 /** "Bekka was a smith in Merwick: Smelting +300." ('' when they bring nothing). home: a place name, else their people. */
 export function settlerLine(s, c, rows, home = null) {
   if (!rows.length) return '';
-  const where = home ? fill(WD.where, { home }) : fill(WD.among, { people: (def('ancestry', c.anc) || { name: 'travellers' }).name });
+  const where = home ? fill(WD.where, { home }) : c.anc === 'human' ? WD.human : fill(WD.among, { people: (def('ancestry', c.anc) || { name: 'travellers' }).name });
   return fill(WD.settler, { who: String(c.name).split(' ')[0], job: jobOf(c), where, techs: techList(rows) });
 }
 /** The place a raid, wave or guest set out from (src = [civ, site id, ...]), or null. */
@@ -172,13 +171,13 @@ export function noteRaidSrc(s, raid, entry, live, civ = null) {
   const kinds = [...new Set((entry && entry.plan && entry.plan.members) || [])].sort();
   const R = s.rt && s.rt.realm, key = entry && Array.isArray(entry.src) ? String(entry.src[0]) : null;
   let row = civ ? civ.civ : key !== null && /^\d+$/.test(key) && R && R.tables ? R.tables.civs[+key] : null;
-  let p = null, n = null;
+  let p = null, n = null, techs = null;
   if (row) { p = row.people || null; n = row.name.startsWith('the ') ? row.name : `the ${row.name}`; }
   else {
     const role = ROLE_PEOPLES[key] || ROLE_PEOPLES[kinds.map((k) => FOE_ROLE[(def('raider', k) || {}).kind]).find((x) => x)] || null;
-    if (role) { p = role.people; n = role.name; }
+    if (role) { p = role.people; n = role.name; techs = role.techs || null; }
   }
-  live.kp = { p, n, k: kinds };
+  live.kp = { p, n, k: kinds, ...(techs ? { t: techs.slice() } : {}) };
 }
 /** Percent of a raid that was beaten: fell or was taken, and half of those who broke and ran. Pure. */
 export const beatenPct = (n0, lost, fled = 0) => (n0 > 0 ? Math.min(100, Math.floor((100 * lost + 50 * Math.min(fled, Math.max(0, n0 - lost))) / n0)) : 0);
@@ -203,7 +202,8 @@ export function foeLesson(s, raid, live, { gear = () => null, fled = 0, report =
   if (men.length && kp.n) {
     const captain = !!(live.leadDown || live.captainDown), n = foeAmount({ pct, captain, captives: (live.captives || []).length, siege });
     const arms = []; for (const d of men) arms.push(...(GEAR_TECHS[gear(d.id)] || []));
-    const ids = pickTechs(s, [...(siege ? SIEGE_TECHS : []), ...peopleProfile(kp.p), ...arms], siege || pct >= F.secondAt ? 2 : 1, { any: true, h });
+    const ids = siege ? pickTechs(s, SIEGE_TECHS, 1) : [];
+    for (const id of pickTechs(s, hostTechs(kp, arms), 2, { any: true, h })) if (ids.length < (siege || pct >= F.secondAt ? 2 : 1) && !ids.includes(id)) ids.push(id);
     rows = ids.map((id, k) => [id, k ? r10((n * F.secondPct) / 100) : n]);
     if (siege) text = WD.siege;
     if (captain && h % 100 < F.officerBookPct) officerBook(s, kp, live, h);
@@ -221,10 +221,12 @@ export function foeLesson(s, raid, live, { gear = () => null, fled = 0, report =
   else if (tell) tell(WD.foeTitle, line + '.');
   return { rows: got, line };
 }
+/** Everything a host can teach, its own crafts first, then the common kit. */
+function hostTechs(kp, arms) { const own = [...peopleProfile(kp.p), ...(kp.t || []), ...arms]; return [...own, ...HOST_TECHS]; }
 function officerBook(s, kp, live, h) {
   const at = (live.fell || [])[live.fell ? live.fell.length - 1 : 0];
   if (!Number.isInteger(at)) return;
-  const name = newDoc(s, [...peopleProfile(kp.p), ...GEAR_TECHS.sword], h >>> 7);
+  const name = newDoc(s, hostTechs(kp, GEAR_TECHS.sword), h >>> 7);
   if (name && layDoc(s, name, KSRC.doc.q.officer, at % W, ((at % PLANE) / W) | 0, (at / PLANE) | 0)) live.kb = name;
 }
 /** The lesson line of a raid's battle report (battlelog.js), once, or null. */
@@ -251,11 +253,26 @@ export function docOf(it) {
   return techByName(t) || techByName(t.replace(/, by .*$/, ''));
 }
 export const isDocTablet = (it) => !!it && it.k === 'book' && typeof it.name === 'string' && it.name.endsWith(TABLET_SUFFIX);
+/** The technology whose own way is reading a tablet (js/data/research.js learn rows, ev 'tablet'), next in line, or null. */
+function tabletWay(s) {
+  for (const t of all('tech')) for (const w of t.learn || []) if (w.ev === 'tablet' && teachable(s, t.id)) return { tech: t.id, amount: w.give || FULL, why: WD.whyTablet, way: true };
+  return null;
+}
 /** What reading this item would teach now: { tech, amount, why } or null (TREE's knowledge.js readable may call it). */
 export function docReadable(s, it) {
-  if (isDocTablet(it)) { const id = pickTechs(s, [], 1, { any: true, h: hash32(seedOf(s), 'ksrc', 'tablet', it.name) })[0]; return id ? { tech: id, amount: KSRC.doc.tablet, why: WD.whyTablet } : null; }
+  if (isDocTablet(it)) {
+    const w = tabletWay(s);
+    if (w) return w;
+    const id = pickTechs(s, [], 1, { any: true, h: hash32(seedOf(s), 'ksrc', 'tablet', it.name) })[0]; return id ? { tech: id, amount: KSRC.doc.tablet, why: WD.whyTablet } : null;
+  }
   const id = docOf(it);
   return id && teachable(s, id) ? { tech: id, amount: KSRC.doc.base + KSRC.doc.perQ * (it.q | 0), why: WD.whyDoc } : null;
+}
+/** Would reading this item teach anything now? (the cheap test the work giver asks of every book, every tick) */
+export function docTeaches(s, it) {
+  if (isDocTablet(it)) { for (const x of all('tech')) if (teachable(s, x.id)) return true; return false; }
+  const id = docOf(it);
+  return !!id && teachable(s, id);
 }
 /** A new document's title: about the best of `list` (else the frontier), not one already on a shelf unread. null: all known. */
 export function newDoc(s, list, h, who = null) {
@@ -276,9 +293,13 @@ export function ruinDoc(s, seed) { if (!srcOn()) return null; const name = newDo
 export function readDoc(s, col, it) {
   const r = docReadable(s, it);
   if (!r) return [];
-  const book = it.name, n = hasGrant(col, 'deep_reader') ? r10((r.amount * (100 + KSRC.doc.deepPct)) / 100) : r.amount;
+  const book = it.name, deep = hasGrant(col, 'deep_reader'), src = { from: 'document', label: fill(WD.labelDoc, { book }) };
   it.name = book + WD.read;
-  return teach(s, [[r.tech, n]], { from: 'document', label: fill(WD.labelDoc, { book }) });
+  if (r.way) {   // a tablet's own lesson counts on its way (knowledge.js lesson); a Deep Reader makes out more of it
+    const id = K.lesson(s, 'document'), more = deep ? pickTechs(s, [], 1, { any: true, h: hash32(book, s.tick) }) : [];
+    return [...(id ? [[id, r.amount]] : []), ...teach(s, more.map((x) => [x, KSRC.doc.tablet / 2]), src)];
+  }
+  return teach(s, [[r.tech, deep ? r10((r.amount * (100 + KSRC.doc.deepPct)) / 100) : r.amount]], src);
 }
 export const readLine = (book, rows) => fill(WD.readLog, { book, techs: techList(rows) || '-' });
 

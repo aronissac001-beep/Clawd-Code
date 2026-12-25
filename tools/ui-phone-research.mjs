@@ -1,12 +1,11 @@
 // ui-phone --flows=research (EMBERCROWN-CITY.md 8.1, step C4.6 Test and Oracle; owner I, with js/ui/researchui.js).
 //   node tools/ui-phone.mjs --flows=research [--browser=chromium|webkit] [--vp=name,...]
-// The real app with ?debug=1&eras2=1 (the Crown era on show before ERAS2 flips at C4.7), fresh storage per viewport,
+// The real app with ?debug=1&know2=1, fresh storage per viewport,
 // touch emulation, at the eight W1 viewports. A hold is founded at the Camp tier and paused. Flows:
-//   R1 Hold > Research in 2 taps from the map: the era strip has one segment per era (Kindling, Hearth, Hold, Crown)
-//   R2 any tech reachable in 2 taps from the tab: for every era, tap its segment (1) and its every tech card is on
-//      show (the tap on the card is 2); a card of an open era starts research in that tap
-//   R3 a locked era shows its opening rule: the Crown segment says Locked, its pane names the Hold tier; tapping a
-//      locked card starts nothing
+//   R1 Hold > Research in 2 taps from the map: 1 to 3 "You could learn next" cards, each with a bar and a sentence, and a
+//      tab per branch (v0.10 TREE, js/ui/techtree.js; opened with &know2=1)
+//   R2 any technology reachable in 2 taps from the tab: its branch (1), then the technology (2) opens its own screen
+//   R3 a technology that needs another says which in words, and opening it teaches nothing
 // Plus the 14.4 probe (no horizontal overflow, targets >= 44 pt, text >= 14 px, no console errors) on every screen.
 // Screenshots: tools/out/ui-phone/research-<vp>-<screen>.png. Exit 0 pass, 1 fail, 2 browser unavailable.
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -61,9 +60,8 @@ const SETUP = async () => {
   const App = await import('/js/ui/app.js');
   await App.enter(App.foundNew('research-1', { aid: false }));
   const sh = window.__ecUI && window.__ecUI.shell; if (sh && sh.setSpeed) sh.setSpeed(0);
-  const C = await import('/js/game/core/content.js'), R = await import('/js/game/colony/research.js');
-  const s = window.__ec.state;
-  return { eras: C.all('era').map((e) => ({ id: e.id, open: R.eraOpen(s, e.id), techs: C.all('tech').filter((x) => x.era === e.id).map((x) => x.id) })) };
+  const C = await import('/js/game/core/content.js'), T = await import('/js/ui/techtree.js');
+  return { branches: T.BRANCHES.map((id) => ({ id, techs: C.all('tech').filter((x) => x.branch === id).map((x) => x.id) })) };
 };
 
 async function runVp(browser, srv, which, vp) {
@@ -83,51 +81,52 @@ async function runVp(browser, srv, which, vp) {
     await page.screenshot({ path: join(OUT, `research-${vp.name}-${name}.png`) });
   };
   const q = vp.safe ? `&safe=${vp.safe}` : '';
-  await page.goto(srv.url + '?debug=1&eras2=1' + q);
+  await page.goto(srv.url + '?debug=1&know2=1' + q);
   await page.waitForTimeout(700);
   const made = await page.evaluate(SETUP);
   await page.waitForTimeout(500);
 
-  // R1: Hold > Research in 2 taps, an era strip with a segment per era
+  const sheet = '.ec-sheet:not([hidden]) ';
+  // R1: Hold > Research in 2 taps: what is closest, and the branches
   let taps = 0;
   if (await tapSel(page, '[data-act=tab][data-tab=hold]')) taps++;
   await page.waitForTimeout(300);
   if (await tapSel(page, '[data-act=sheet-tab][data-tab=Research]')) taps++;
-  const segs = await page.evaluate(() => [...document.querySelectorAll('.ec-sheet:not([hidden]) [data-row=era-strip] [data-act^=era-]')].map((b) => b.dataset.act.slice(4)));
-  flow('R1', 'Hold > Research in 2 taps: an era strip with a segment per era', taps === 2 && segs.join() === made.eras.map((e) => e.id).join(), `${taps} taps; strip ${segs.join(', ')}`);
+  const top = await page.evaluate((q) => ({
+    cards: [...document.querySelectorAll(q + '.ec-tt-card')].map((c) => ({ bar: !!c.querySelector('[role=meter]'), text: (c.querySelector('.ec-tt-do') || {}).textContent || '' })),
+    tabs: [...document.querySelectorAll(q + '[data-branch]')].map((b) => b.dataset.branch) }), sheet);
+  flow('R1', 'Hold > Research in 2 taps: the closest technologies and a tab per branch', taps === 2 && top.cards.length >= 1 && top.cards.length <= 3 && top.cards.every((c) => c.bar && /\w.*\.$/.test(c.text)) && top.tabs.join() === made.branches.map((b) => b.id).join(), `${taps} taps; "${top.cards.map((c) => c.text).join('" "')}"; ${top.tabs.join(', ')}`);
   await screen('tab');
 
-  // R2: every tech in 2 taps from the tab (its era, then its card); one open card starts research
-  const seen = [], miss = [];
-  for (const e of made.eras) {
-    await tapSel(page, `[data-act=era-${e.id}]`);
-    const cards = await page.evaluate(() => [...document.querySelectorAll('.ec-sheet:not([hidden]) .ec-grid .ec-tech')].filter((b) => b.getBoundingClientRect().height > 0).map((b) => b.dataset.act.slice(5)));
-    for (const id of e.techs) (cards.includes(id) ? seen : miss).push(id);
-    await screen('era-' + e.id);
+  // R2: every technology is on show after its branch's tap, and a tap opens it
+  const miss = [];
+  let seen = 0;
+  for (const b of made.branches) {
+    await tapSel(page, `[data-act=tree-branch-${b.id}]`);
+    await page.waitForTimeout(350);
+    const on = await page.evaluate((q) => [...document.querySelectorAll(q + '.ec-tt-node')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.dataset.act.slice(10)), sheet);
+    for (const id of b.techs) if (on.includes(id)) seen++; else miss.push(id);
+    await screen('branch-' + b.id);
   }
-  await tapSel(page, '[data-act=era-kindling]');
-  const target = await page.evaluate(async () => {
-    const R = await import('/js/game/colony/research.js'), C = await import('/js/game/core/content.js'); const s = window.__ec.state;
-    const tc = C.all('tech').find((x) => x.era === 'kindling' && !R.hasTech(s, x.id) && R.costOf(s, x) > 0); return tc ? tc.id : null;
-  });
-  const tapped = target ? await tapSel(page, `[data-act=tech-${target}]`) : null;
-  const cur = await page.evaluate(() => window.__ec.state.colony.research.cur);
-  const total = made.eras.reduce((a, e) => a + e.techs.length, 0);
-  flow('R2', 'any tech reachable in 2 taps (era, card); an open card starts research', !miss.length && seen.length === total && tapped && cur === target, `${seen.length}/${total} techs on show after their era's tap${miss.length ? '; missing ' + miss.join(',') : ''}; tapped ${target} -> research ${cur}`);
-  await screen('started');
+  const total = made.branches.reduce((a, b) => a + b.techs.length, 0);
+  await tapSel(page, '[data-act=tree-branch-stone]');
+  await page.waitForTimeout(350);
+  await tapSel(page, '[data-act=tree-tech-supports]');
+  const opened = await page.evaluate((q) => { const e = document.querySelector(q + '.ec-tt-hero'); return !!e && !!document.querySelector(q + '.ec-tt-way') && !!document.querySelector(q + '.ec-tt-pic'); }, sheet);
+  flow('R2', 'any technology in 2 taps (branch, technology): what it opens and the ways to learn it', !miss.length && seen === total && opened, `${seen}/${total} on show${miss.length ? '; missing ' + miss.join(',') : ''}; supports ${opened ? 'opened' : 'not opened'}`);
+  await screen('technology');
+  await tapSel(page, sheet + '[data-act=sheet-back]');
 
-  // R3: a locked era shows its opening rule
-  const locked = made.eras.filter((e) => !e.open).map((e) => e.id);
-  const lk = locked.includes('crown') ? 'crown' : locked[0];
-  await tapSel(page, `[data-act=era-${lk}]`);
-  const seg = await page.evaluate((id) => { const b = document.querySelector(`[data-act=era-${id}]`); return b ? b.textContent : null; }, lk);
-  const rule = await page.evaluate(() => { const r = document.querySelector('.ec-sheet:not([hidden]) [data-row=era-rule]'); return r ? r.textContent : null; });
-  await screen('locked');
-  const before = await page.evaluate(() => window.__ec.state.colony.research.cur);
-  const lt = made.eras.find((e) => e.id === lk).techs[0];
-  await tapSel(page, `[data-act=tech-${lt}]`);
-  const after = await page.evaluate(() => window.__ec.state.colony.research.cur);
-  flow('R3', 'a locked era shows its opening rule; its cards start nothing', lk && /Locked/.test(seg || '') && /opens when the hold reaches the Hold tier/.test(rule || '') && before === after, `${locked.length} locked (${locked.join(', ')}); ${lk} segment "${seg}"; rule "${rule}"; research ${before} -> ${after}`);
+  // R3: "Needs X first" in words; opening it teaches nothing
+  await tapSel(page, '[data-act=tree-branch-fire]');
+  await page.waitForTimeout(350);
+  const words = await page.evaluate((q) => (document.querySelector(q + '[data-act=tree-tech-steel]') || { textContent: '' }).textContent, sheet);
+  const count = () => page.evaluate(async () => { const R = await import('/js/game/colony/research.js'), C = await import('/js/game/core/content.js'); return C.all('tech').filter((x) => R.hasTech(window.__ec.state, x.id)).length; });
+  const before = await count();
+  await tapSel(page, '[data-act=tree-tech-steel]');
+  await screen('needs');
+  const after = await count();
+  flow('R3', 'a technology that needs another says so in words; opening it teaches nothing', /Needs .* first/.test(words) && before === after, `"${words}"; known ${before} -> ${after}`);
 
   await bctx.close();
   return { vp: vp.name, flows, screens, problems: [...errs, ...problems] };

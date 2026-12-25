@@ -422,3 +422,12 @@ export const RETIRE_ITEMS = true;
 // js/ui/overlays.js). UI only: nothing here touches the sim or the save. Off until the ship step: the overlays, the
 // long-press menu and the settings are as before. Tests and the debug URL ?ux2=1 turn it on with explain.js setUx2.
 export const UX2 = true;
+
+// ---- v0.9.9 TREE (the branching tree and learning by doing) ----
+// KNOW2: there is no lore to spend any more. Technologies form a branching tree (js/data/research.js TREE: branch, pre,
+// learn): one is open when the technologies it builds on are known, whatever the hold tier, and the hold learns it by
+// understanding it (0-1000): by doing, from newcomers, from beaten foes and from documents scholars read
+// (js/game/colony/knowledge.js, knowsources.js, js/ui/techtree.js). An old hold keeps what it knows, and its banked lore
+// becomes a head start once. Off until the ship step: the old research runs, no record is made, and every hold plays and
+// hashes as before. Tests and the debug URL ?know2=1 turn it on with colony/knowledge.js setKnow2.
+export const KNOW2 = false;

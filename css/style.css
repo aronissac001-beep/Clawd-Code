@@ -1959,6 +1959,8 @@ body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
 .ec-tt.land .ec-tt-card { align-content: space-between; }
 .ec-tt.land .ec-tt-card .ec-tt-go { padding: 8px; }
 /* the tier and the scholars' line */
+.ec-tt.land .ec-tt-tier { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; }
+.ec-tt.land .ec-tt-tier .ec-tt-go { grid-column: auto; margin: 0; }
 .ec-tt-tier, .ec-tt-read { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px 10px; align-items: start; padding: 10px; margin: 0 0 10px; border-radius: var(--r-lg); background: var(--surface-2); border: 1px solid var(--line-soft); }
 .ec-tt-tier { border-color: var(--line); background: var(--sel); }
 .ec-tt-tier .ic, .ec-tt-read .ic { width: 24px; height: 24px; color: var(--brass-hi); }
@@ -2003,8 +2005,10 @@ body.land .ec-sheet:has(.ec-tt.land) { width: calc(100vw - 72px - var(--sa-l)); 
 .ec-tt-band { flex: none; }
 .ec-tt-bh { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--brass-hi); }
 .ec-tt-field { position: relative; }
-.ec-tt-field svg { position: absolute; inset: 0; }
+.ec-tt-field > svg { position: absolute; inset: 0; }
 .ec-tt-field .ec-tt-node { position: absolute; min-height: 0; padding: 3px 6px 3px 5px; gap: 7px; }
+.ec-tt-field .ec-tt-nt b { font-size: var(--fs-1); }
+.ec-tt-field .ec-tt-ns > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .ec-tt-ln { stroke: var(--faint); stroke-width: 2; }
 .ec-tt-ln.side { stroke-dasharray: 3 4; opacity: 0.7; }
 .ec-tt-ln.lit { stroke: var(--brass-hi); }
@@ -2013,7 +2017,7 @@ body.land .ec-sheet:has(.ec-tt.land) { width: calc(100vw - 72px - var(--sa-l)); 
 .ec-tt-hero > div { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
 .ec-tt-hero b { font-size: var(--fs-4); }
 .ec-tt-hero .ec-tt-ns { font-weight: 600; }
-.ec-tt-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin: 4px 0 8px; }
+.ec-tt-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 4px 0 8px; }
 .ec-tt-pic { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px 4px; text-align: center; border-radius: var(--r-md); background: var(--well); font-size: var(--fs-1); line-height: 1.15; overflow-wrap: anywhere; }
 .ec-tt-pic > span:first-child { min-height: 44px; display: flex; align-items: center; }
 .ec-tt-way { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line-faint); }

@@ -106,7 +106,7 @@ export const INTROS = Object.freeze([
     how: $t('intros.someoneIsIllThey'),
     when: (s) => living(s).some((c) => !!c.hp.illness), go: { label: $t('intros.people'), colony: $t('intros.people') } },
   { id: 'research', title: $t('intros.research'),
-    get how() { return $t(know2() ? 'tree.studyIntro' : 'intros.theStudyDeskIs'); },   // v0.10 TREE
+    get how() { return know2() ? $t('tree.studyIntro') : $t('intros.theStudyDeskIs'); },   // v0.10 TREE
     when: (s) => done(s, 'study'), go: { label: $t('intros.research'), colony: $t('intros.research') } },
   { id: 'rooms', title: $t('intros.rooms'),
     how: 'Walls, a door and a roof make a room. What is inside sets its role (bedroom, dining hall, workshop); wealth, beauty, space and light set its tier. Fine rooms lift the mood.',

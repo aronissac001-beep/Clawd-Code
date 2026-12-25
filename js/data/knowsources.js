@@ -30,7 +30,7 @@ export const KSRC = Object.freeze({
     beast: 60, beastPer: 1, beastMax: 150,   // beasts: hunting or medicine at most
   }),
   doc: Object.freeze({
-    base: 200, perQ: 50,       // a book teaches 200 + 50 a quality step: Plain 200, Fine 300, Masterwork 350
+    base: 200, perQ: 50,       // a book teaches 200 + 50 a quality step: Plain 250, Fine 300, Superior 350
     tablet: 500,               // an Old Crown tablet
     readMin: 180,              // game minutes at the desk
     deepPct: 50,               // a Deep Reader gets this much more from it
@@ -70,11 +70,13 @@ export const GEAR_TECHS = Object.freeze({
   pick: Object.freeze(['supports', 'blasting', 'prospecting']),
 });
 export const SIEGE_TECHS = Object.freeze(['siegecraft', 'mechanisms', 'siegeengines', 'fieldworks']);
+/** What any host's kit may teach when its people's own crafts are known already. */
+export const HOST_TECHS = Object.freeze(['smithing', 'fletching', 'watchtowers', 'siegecraft', 'steel', 'mechanisms', 'fieldworks', 'tailoring', 'crucible', 'siegeengines', 'blasting', 'alchemy', 'triphammer', 'cartways']);
 export const BEAST_TECHS = Object.freeze(['hunting', 'herbalism', 'medicine2']);
-/** The legacy raid roles (a hold with no world record): the people behind each and its name. */
+/** The legacy raid roles (a hold with no world record): the people behind each (or their own crafts) and its name. */
 export const ROLE_PEOPLES = Object.freeze({
   ashfang: Object.freeze({ people: 'emberkin', name: 'the Ashfang Clans' }),
-  gutterkin: Object.freeze({ people: null, name: 'the Gutterkin' }),
+  gutterkin: Object.freeze({ people: null, techs: Object.freeze(['supports', 'mechanisms', 'blasting', 'cartways', 'alchemy', 'hoists']), name: 'the Gutterkin' }),
   crown: Object.freeze({ people: 'human', name: 'the Crown' }),
 });
 /** Foe kind (js/data/raiders.js `kind`) -> its role when the raid names no people. */
@@ -83,7 +85,7 @@ export const FOE_ROLE = Object.freeze({ reaver: 'ashfang', gutterkin: 'gutterkin
 /** Words. {n} amounts are understanding out of 1000. */
 export const KSRC_WORDS = Object.freeze({
   settler: '{who} was {job} {where}: {techs}.',
-  where: 'in {home}', among: 'among the {people}',
+  where: 'in {home}', among: 'among the {people}', human: 'in the old towns',
   more: { one: 'One more brings a trade of their own.', other: '{n} more bring trades of their own.' },
   tech: '{tech} +{n}',
   foe: 'From the arms of {people} the hold learned: {techs}',

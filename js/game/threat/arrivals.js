@@ -71,6 +71,7 @@ import { roomInfo } from '../world/rooms.js';
 import { cityMod, cityOn, typeOf, worldEffect } from '../city/citytype.js';
 import { scaleOf } from '../city/scale.js';
 import { creedIdOf, civCreed, peopleCreed } from '../people/creed.js';
+import { newcomersLine, settlerJoins, placeOf } from '../colony/knowsources.js';   // v0.9.9 SRC
 
 const KIND_ID = CIVKINDS.map((k) => k.id);
 const kindOf = (c) => (typeof c.kind === 'number' ? KIND_ID[c.kind] : c.kind);
@@ -714,7 +715,8 @@ export function waveArrive(s, e) {
   if (!w) return null;
   const p = waveNewcomers(s, Math.min(w.n, Math.max(1, popCapOf(s) - headCount(s))));
   const inc = incidentDef('migrants');
-  sendLetter(s, 'choice', { inc: 'migrants', text: textOf(inc ? inc.letter : '', { n: p.length }), choices: ['Accept', 'Refuse'], deflt: w.deflt, data: { k: 'joinw', people: p, wave: w.wave } });
+  const know = newcomersLine(s, p, placeOf(s, e.src));   // v0.9.9 SRC: what each brings ('' with KNOW2 off)
+  sendLetter(s, 'choice', { inc: 'migrants', text: textOf(inc ? inc.letter : '', { n: p.length }) + know, choices: ['Accept', 'Refuse'], deflt: w.deflt, data: { k: 'joinw', people: p, wave: w.wave } });
   return null;
 }
 // v0.9.3 ship (the year-long Chromium play): an untended Quick start took two waves of 3 by day 23 on 40 days of
@@ -737,6 +739,7 @@ onChoice('joinw', (s, l, choice) => {
     const c = fromPlain('col', p.plain);
     spawnColonist(s, c, x, y + 3);
     addThought(s, c, 'new_arrival');
+    settlerJoins(s, c, p.know);   // v0.9.9 SRC
     n++;
   }
   waveStores(s, n);

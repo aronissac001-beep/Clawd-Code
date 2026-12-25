@@ -22,6 +22,7 @@ import { spawn as spawnItem } from '../work/items.js';
 import { sendLetter, textOf, onChoice } from './letters.js';
 import { def } from './defs.js';
 import { holdCentreBelow } from '../colony/centre.js';
+import { settlerJoins } from '../colony/knowsources.js';   // v0.9.9 SRC
 
 export const STORIES = Object.freeze(['deserter', 'conscript', 'spy']);
 const foeById = (s, id) => s.foes.find((f) => f.id === id) || null;
@@ -52,6 +53,7 @@ onChoice('captive', (s, l, choice) => {
     const envoy = envoyOf(s); if (envoy) didDeed(s, envoy, 'persuaded');   // the envoy talked them round (Silver Tongue)
     const col = generateColonist(s, {});
     spawnColonist(s, col, x, y);
+    settlerJoins(s, col);   // v0.9.9 SRC: a recruited captive knows a trade too
     if (l.data.story === 'spy') { const t = s.st.spies || (s.st.spies = []); t.push(col.id); }
   } else if (choice === 1) {
     const n = 30 + (nextU32(s, 'story') % 51);
