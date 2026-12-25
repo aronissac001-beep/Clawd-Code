@@ -422,6 +422,10 @@ body.land .ec-card-why { grid-column: 1; }
 .ec-tchip:disabled { opacity: 0.4; }
 .ec-tchips.tight .ec-tchip { min-width: 52px; padding: 0 6px; }
 .ec-tchips.tight .ec-tchip span + .ec-tchip-l { display: none; }
+.ec-tchips.tighter { gap: 3px; }
+.ec-tchips.tighter .ec-tchip { min-width: 44px; width: 44px; padding: 0; }
+.ec-toolbar.tighter { gap: 4px; }
+.ec-toolbar.tighter .ec-tdone { min-width: 60px; padding: 0 8px; }
 .ec-tdone { flex: none; }
 .ec-undo { flex: none; }
 body.land .ec-tchips { flex-direction: column; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; flex: 1; justify-content: flex-end; width: 56px; }
