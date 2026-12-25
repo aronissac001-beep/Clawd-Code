@@ -849,7 +849,7 @@ export function mountShell(root, api) {
     chips.addEventListener('scroll', fade, { passive: true });
     // portrait: chips that do not fit show their icons only (their names stay in aria-label and the toasts), so Risky,
     // Smooth and the pattern sit in view instead of behind Undo and Done (H-ui 8); still too wide: the fade
-    const tight = () => { if (ui.landscape) return; chips.classList.remove('tight'); if (chips.scrollWidth > chips.clientWidth + 1) chips.classList.add('tight'); fade(); };
+    const tight = () => { if (ui.landscape) return; chips.classList.remove('tight', 'tighter'); toolbar.classList.remove('tighter'); if (chips.scrollWidth > chips.clientWidth + 1) chips.classList.add('tight'); if (chips.scrollWidth > chips.clientWidth + 1) { chips.classList.add('tighter'); toolbar.classList.add('tighter'); } fade(); };   // v0.9.8: a narrower step when icon chips still do not fit (four chips on Mine)
     requestAnimationFrame(tight);
   }
   function showHint() { if (ui.tool) hint.textContent = ui.tool.hintText(); }
