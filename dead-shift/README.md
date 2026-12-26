@@ -13,6 +13,8 @@ A multiplayer space-station game for phone browsers. You take a job on Overdue S
 
 Installing it as an app and playing solo offline need HTTPS, so use a host as below.
 
+**Build your own station** from the title screen. It is saved on the device; share it as a file, or host it.
+
 ## Put it online for free (Render)
 
 Render's free plan costs nothing and is reported to need no payment card. You need an account.
@@ -50,6 +52,7 @@ In development, `npm run dev` and a solo shift show a **Minds** button: what eac
 | `node tests/e2e/slow.mjs` | Walking at 200 ms ping with 3% of packets resent |
 | `node tests/e2e/load.mjs <url> <players> <seconds> <shifts>` | How evenly a running server keeps up with many players |
 | `npm run check-map` | Rooms, doors, lights, power, air, cameras |
+| `npm run e2e:edit [size]` | Draws a station by touch, checks it, plays it and hosts it for a second phone |
 | `npm run soak` | A full crew for 20 minutes: tick time and traffic |
 | `npm run shift [minutes] [seed] [chat]` | A shift with nobody but bots: power, meals, deaths, stuck crew, and what they said |
 | `npm run trouble [seed] [chat]` | The same with a casualty, a hull breach, a blackout and a fire. `INFERNO=1` for a much worse fire |

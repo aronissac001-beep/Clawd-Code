@@ -41,3 +41,9 @@
 | A blow asked for during the cooldown waits its turn | Nobody can tap in time with a cooldown they cannot see |
 | Blows and shots look back to what the attacker's screen showed, 0.4 s at most | Lag compensation within a cap, as the brief asks. Damage and rates are unchanged |
 | Upright, the view slides up in a fight | Opponents beside you were hidden under the buttons |
+| The editor draws rooms, not walls; walls, wiring, pipes, lights and alarms are worked out | A fingertip cannot lay cable, and a station that cannot be wired wrong is one that runs |
+| A room never grows next to another room's floor | The tile between becomes their wall, so rooms cannot join by accident |
+| A faulty station can still be played; only one with nowhere to stand is refused | Watching it fail is half the fun |
+| A station file is rebuilt from known parts wherever it is opened, and friends are sent the server's own copy | Files come from strangers |
+| Custom stations open only the jobs that have a room, with a crew sized to the floor space, 24 at most | People with nowhere to work stand about |
+| A second room of a kind is a spare: the crew's routines use the first | Keeps their routes simple |

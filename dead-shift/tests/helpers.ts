@@ -6,7 +6,8 @@ import { PROTO_IDS } from '../sim/content.ts';
 import { HUMAN_INDEX, decodeSnapshot, encodeInputs } from '../sim/wire.ts';
 
 export const MAP = JSON.parse(readFileSync(new URL('../content/maps/overdue.json', import.meta.url), 'utf8')) as StationMap;
-export const room = (o: Partial<RoomOptions> = {}) => new Room(MAP, { code: 'TEST', seed: 42, crew: 24, ...o });
+export const file = (id: string) => readFileSync(new URL(`../content/maps/${id}.station.json`, import.meta.url), 'utf8');
+export const room = (o: Partial<RoomOptions> = {}, map = MAP) => new Room(map, { code: 'TEST', seed: 42, crew: map === MAP ? 24 : undefined, ...o });
 
 /** A device with no screen: keeps everything it is sent, exactly as a browser would receive it. */
 export class Phone {

@@ -10,6 +10,7 @@ import { applySettings, buzz, glyph, h, settings } from './dom.ts';
 import { portrait } from './atlas.ts';
 import { personLayers } from './view.ts';
 import { hasServer, keep, store } from './net.ts';
+import { savedText, saves } from './editor.ts';
 import { play, setVolume, wakeAudio } from './audio.ts';
 
 export interface Character { name: string; look: Look; job: string }
@@ -35,7 +36,7 @@ export function gearOf(job: string, body: 'm' | 'f') {
 }
 const picture = (c: Character, dir = 0) => portrait(personLayers({ n: '', l: c.look, w: gearOf(c.job, c.look.body), h: [] }), dir);
 
-export interface Go { solo(): void; join(code: string): void; host(o: { public: boolean; name: string }): Promise<void> }
+export interface Go { solo(plan?: string): void; edit(): void; join(code: string): void; host(o: { public: boolean; name: string; station?: string }): Promise<void> }
 let go: Go;
 export function setGo(g: Go) { go = g; }
 
@@ -46,18 +47,22 @@ export function title(note = '') {
     h('div', { class: 'sign' }, h('h1', {}, BRAND.game), h('p', {}, `${BRAND.station}, a ${BRAND.company} workplace`)),
     note ? h('p', { class: 'note' }, note) : null,
     h('button', { class: 'who', onclick: () => { buzz(6); character(() => title()); } }, picture(me), h('span', {}, h('b', {}, me.name), h('small', {}, 'Change how you look'))),
-    btn('Play alone', () => go.solo(), 'wide main'),
+    btn('Play alone', () => { if (saves().length) soloScreen(); else go.solo(); }, 'wide main'),
     hasServer ? btn('Host a shift', () => hostScreen()) : null,
     hasServer ? h('form', { class: 'join', onsubmit: (e: Event) => { e.preventDefault(); if (code.value.length === 4) { wakeAudio(); go.join(code.value); } } }, code, h('button', { class: 'wide' }, 'Join')) : h('p', { class: 'hint' }, 'This copy plays alone with a full stand-in crew. To play with friends, run the online host; the project notes say how.'),
+    btn('Build a station', () => go.edit()),
     rooms,
     h('nav', {}, btn('How to play', () => help(() => title()), 'link'), btn('Settings', () => settingsScreen(() => title()), 'link'), btn('Credits', () => void credits(), 'link')));
-  if (hasServer) void fetch('/api/rooms').then((r) => r.json()).then((m) => { if (m.rooms?.length && rooms.isConnected) rooms.replaceChildren(h('h3', {}, 'Open shifts'), ...m.rooms.map((r: any) => h('button', { class: 'room', onclick: () => { wakeAudio(); go.join(r.code); } }, h('b', {}, r.name), h('span', {}, `${r.humans} playing, ${Math.floor(r.clock / 60)} min in`)))); }).catch(() => { /* no host: solo still works */ });
+  if (hasServer) void fetch('/api/rooms').then((r) => r.json()).then((m) => { if (m.rooms?.length && rooms.isConnected) rooms.replaceChildren(h('h3', {}, 'Open shifts'), ...m.rooms.map((r: any) => h('button', { class: 'room', onclick: () => { wakeAudio(); go.join(r.code); } }, h('b', {}, r.name, r.station && r.station !== BRAND.station ? h('small', {}, r.station) : null), h('span', {}, `${r.humans} playing, ${Math.floor(r.clock / 60)} min in`)))); }).catch(() => { /* no host: solo still works */ });
 }
 
-function hostScreen() {
+/** Which station to play on: ours, or one drawn on this device. */
+function stations(chosen: string, pick: (id: string) => void) { return h('div', { class: 'joblist' }, [{ id: '', name: BRAND.station }, ...saves().sort((a, b) => b.at - a.at)].map((s) => h('button', { class: s.id === chosen ? 'on' : '', onclick: () => { buzz(6); pick(s.id); } }, s.name, h('small', {}, s.id ? 'Yours' : 'Full crew')))); }
+function soloScreen(chosen = '') { screen('', () => title(), 'Play alone', h('h3', {}, 'Station'), stations(chosen, soloScreen), btn('Start', () => go.solo(chosen ? savedText(chosen) : ''), 'wide main')); }
+export function hostScreen(plan = '', back = () => title(), chosen = '') {
   const name = h('input', { value: `${me.name.split(' ')[0]}'s shift`, maxLength: 32, 'aria-label': 'Shift name' }), pub = h('input', { type: 'checkbox' }), err = h('p', { class: 'note', hidden: true });
-  screen('', () => title(), 'Host a shift', h('label', {}, 'Name', name), h('label', { class: 'check' }, pub, 'Show it in the list of open shifts'), h('p', { class: 'hint' }, 'You get a four-letter code to share. Empty jobs are filled by stand-ins, up to a crew of 24.'), err,
-    btn('Open the shift', (e) => { const b = e.target as HTMLButtonElement; b.disabled = true; go.host({ public: pub.checked, name: name.value }).catch((x) => { err.textContent = String(x.message ?? x); err.hidden = false; b.disabled = false; }); }, 'wide main'));
+  screen('', back, 'Host a shift', h('label', {}, 'Name', name), !plan && saves().length ? h('h3', {}, 'Station') : null, !plan && saves().length ? stations(chosen, (id) => hostScreen('', back, id)) : null, h('label', { class: 'check' }, pub, 'Show it in the list of open shifts'), h('p', { class: 'hint' }, 'You get a four-letter code to share. Empty jobs are filled by stand-ins, up to a full crew.'), err,
+    btn('Open the shift', (e) => { const b = e.target as HTMLButtonElement; b.disabled = true; go.host({ public: pub.checked, name: name.value, station: plan || (chosen ? savedText(chosen) : undefined) }).catch((x) => { err.textContent = String(x.message ?? x); err.hidden = false; b.disabled = false; }); }, 'wide main'));
 }
 
 export function character(back: () => void) {

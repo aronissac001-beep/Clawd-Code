@@ -7,19 +7,22 @@ import { PROTOS, PROTO_INDEX } from '../sim/content.ts';
 import { DT } from '../sim/move.ts';
 import type { MoveInput } from '../sim/move.ts';
 import { HUMAN_INDEX, POS, S, Writer, encodeSnapshot } from '../sim/wire.ts';
-import { MAP, State, areaAt, fabric } from './state.ts';
+import { MAP, State, areaAt, fabric, useMap } from './state.ts';
 import type { Person, Thing } from './state.ts';
+import { finish, readDraft } from '../sim/station.ts';
 import { View } from './view.ts';
 import { loadAtlas } from './atlas.ts';
 import { Hud } from './hud.ts';
 import { $, applySettings, buzz, h, settings } from './dom.ts';
-import { hideMenu, jobs, me, setGo, settingsScreen, title } from './menu.ts';
+import { hideMenu, hostScreen, jobs, me, setGo, settingsScreen, title } from './menu.ts';
+import { Editor } from './editor.ts';
 import { hasServer, online, solo } from './net.ts';
 import type { Link } from './net.ts';
 import { play, setVolume, wakeAudio } from './audio.ts';
 
 const st = new State(), view = new View();
 let link: Link | null = null, hud: Hud | null = null, playing = false, lost = false, joinCode = '';
+let editor: Editor | null = null, drawing = false; // `drawing`: this shift was started from the editor, so go back there after it
 const act = (i: object) => link?.send(JSON.stringify({ t: 'act', i })), ask = (m: object) => link?.send(JSON.stringify(m));
 
 // ---- the station seen from the title screen: the same map, with nobody in it ------------------
@@ -29,7 +32,7 @@ function backdrop() {
   st.snapshot(encodeSnapshot(new Writer(), { tick: 1, ack: 0, x: 0, y: 0, factor: 1, dir: 0, updates, removed: [] }));
 }
 const SCENES = [[37, 21], [55, 30], [22, 40], [78, 34], [60, 52]];
-let sceneAt = 0;
+let sceneAt = 0, stationId = 'home';
 
 // ---- connecting ---------------------------------------------------------------------------------
 function connect(make: (ev: any) => Link) {
@@ -47,11 +50,19 @@ function screenWait(text: string) { const m = $('#menu'); m.hidden = false; m.cl
 function leave(note = '') {
   if (link && !note) link.send('{"t":"leave"}');
   link?.close(); link = null; hud = null; playing = false; lost = false; $('#hud').replaceChildren(); $('#hud').hidden = true;
-  view.shiftY = view.shiftX = 0; history.replaceState(null, '', location.pathname); backdrop(); title(note);
+  view.shiftY = view.shiftX = 0; history.replaceState(null, '', location.pathname); home();
+  if (drawing) { edit(note); return; } title(note);
 }
+function edit(note = '') {
+  drawing = false; hideMenu(); editor ??= new Editor({ st, view, root: $('#editor'), play: (plan) => { drawing = true; home(); connect((ev) => solo(ev, plan)); }, host: (plan) => { home(); hostScreen(plan, () => edit()); }, leave: () => { home(); title(); } });
+  editor.open(); if (note) editor.say(note);
+}
+/** Back to our own station behind the title. */
+function home() { stationId = 'home'; if (useMap()) view.station(); backdrop(); }
 
 function message(m: any) {
   switch (m.t) {
+    case 'station': stationId = m.id; if (useMap(m.plan ? finish(readDraft(m.plan)).map : undefined)) { st.reset(st.me); view.station(); } break;
     case 'lobby': joinCode = m.code; if (!m.solo) history.replaceState(null, '', `?join=${m.code}`); jobs(m, () => { ask({ t: 'join', name: me.name, job: me.job, look: me.look }); }, () => leave()); break;
     case 'welcome': welcome(m); break;
     case 'inv': hud?.setInv(m); break;
@@ -271,6 +282,7 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; drawn = now;
   stats.fps += (1 / Math.max(dt, 0.001) - stats.fps) * 0.05;
   view.reduce = settings.reduce;
+  if (editor?.on) { editor.frame(now, dt); return; }
   if (!playing) {
     if (now - sceneAt > 14000 || !sceneAt) sceneAt = now;
     const k = Math.floor(now / 14000) % SCENES.length, f = settings.reduce ? 0.5 : (now % 14000) / 14000; const [x, y] = SCENES[k];
@@ -295,15 +307,15 @@ async function start() {
   await Promise.all([view.start($('#game')), document.fonts.load('600 20px "Barlow Condensed"')]);
   listen(view.canvas); $('#hud').addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('#hands')) handTouched = true; wakeAudio(); });
   setGo({
-    solo: () => connect((ev) => solo(ev)),
-    join: (c) => connect((ev) => online(c, ev)),
-    host: async (o) => { const r = await fetch('/api/rooms', { method: 'POST', body: JSON.stringify(o) }).catch(() => { throw new Error('No online host is answering here.'); }); const m = await r.json().catch(() => ({ error: 'No online host is answering here.' })); if (!m.code) throw new Error(m.error); connect((ev) => online(m.code, ev)); },
+    solo: (plan) => connect((ev) => solo(ev, plan)), edit: () => edit(),
+    join: (c) => connect((ev) => online(c, ev, () => stationId)),
+    host: async (o) => { const r = await fetch('/api/rooms', { method: 'POST', body: JSON.stringify(o) }).catch(() => { throw new Error('No online host is answering here.'); }); const m = await r.json().catch(() => ({ error: 'No online host is answering here.' })); if (!m.code) throw new Error(m.error); connect((ev) => online(m.code, ev, () => stationId)); },
   });
   backdrop(); $('#load').remove(); requestAnimationFrame(frame);
   const code = new URLSearchParams(location.search).get('join')?.toUpperCase();
-  if (code && hasServer) connect((ev) => online(code, ev)); else title();
+  if (code && hasServer) connect((ev) => online(code, ev, () => stationId)); else title();
   if ('serviceWorker' in navigator && import.meta.env.PROD && hasServer) navigator.serviceWorker.register('./sw.js').catch(() => { /* play without offline support */ });
 }
 start().catch((e) => { console.error(e); $('#load').replaceChildren(h('p', {}, 'The game could not start on this browser. It needs WebGL, which may be turned off.')); });
-(window as any).deadshift = { st, view, stats, MAP, fabric, act, ask, get hud() { return hud; } };
+(window as any).deadshift = { get editor() { return editor; }, st, view, stats, get MAP() { return MAP; }, fabric, act, ask, get hud() { return hud; } };
 void HUMAN_INDEX; void joinCode;

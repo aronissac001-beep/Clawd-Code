@@ -265,7 +265,7 @@ export class World {
     const litter = ['FoodPacketRaisinsTrash', 'FoodPacketChocolateTrash', 'TrashBananaPeel', 'DrinkColaCanTrash', 'FoodPacketCnDsTrash', 'Eggshells', 'FoodPlateTrash'].filter((p) => PROTOS[p]?.item);
     for (let i = 0; i < 12 && halls.length; i++) { const [tx, ty] = r.pick(halls); this.create(r.pick(litter), tx + r.range(0.2, 0.8), ty + r.range(0.2, 0.8)); }
     // A crate or two dragged into the tunnels, never sealing one.
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 5 && maint.length; i++) {
       const [tx, ty] = r.pick(maint);
       const ways = [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([dx, dy]) => !this.blocked(tx + dx, ty + dy)).length;
       const door = [...this.near(tx + 0.5, ty + 0.5, 1.2)].some((e) => e.door);

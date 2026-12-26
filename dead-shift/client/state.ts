@@ -9,7 +9,9 @@ import { WINDOW_WALLS, dirOf, wallKindOf } from '../sim/map.ts';
 import { HUMAN_INDEX, POS, S, decodeSnapshot, doorOpen, encodeInputs } from '../sim/wire.ts';
 import mapJson from '../content/maps/overdue.json' with { type: 'json' };
 
-export const MAP = mapJson as unknown as StationMap;
+const HOME = mapJson as unknown as StationMap;
+/** The station being drawn: ours, or one a player built. */
+export let MAP = HOME;
 export const HUMAN = { id: 'Human', name: 'person', desc: '', sprite: [] } as Proto;
 
 export interface Person { n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; h: ([string, number] | 0)[]; lit?: string }
@@ -21,10 +23,12 @@ export interface ItemView { id: number; p: string; n: string; c?: number; on?: n
 
 const kindOf = (v: number) => wallKindOf(MAP.walls[v - 1]);
 /** This device's copy of the station's fabric: the plans, plus every change it has been shown. */
-export const fabric = { floor: Uint8Array.from(MAP.floor), wall: Uint8Array.from(MAP.wall), under: Uint8Array.from(MAP.under), grille: new Uint8Array(MAP.wall.length), cracks: new Uint8Array(MAP.wall.length) };
-const wallKind = new Uint8Array(MAP.wall.length);
-function plans() { fabric.floor.set(MAP.floor); fabric.wall.set(MAP.wall); fabric.under.set(MAP.under); fabric.cracks.fill(0); MAP.wall.forEach((v, k) => { wallKind[k] = kindOf(v); fabric.grille[k] = v && WINDOW_WALLS.has(MAP.walls[v - 1]) ? 1 : 0; }); }
+export const fabric = { floor: new Uint8Array(0), wall: new Uint8Array(0), under: new Uint8Array(0), grille: new Uint8Array(0), cracks: new Uint8Array(0) };
+let wallKind = new Uint8Array(0);
+function plans() { const n = MAP.wall.length; if (wallKind.length !== n) { wallKind = new Uint8Array(n); for (const k of Object.keys(fabric) as (keyof typeof fabric)[]) fabric[k] = new Uint8Array(n); } fabric.floor.set(MAP.floor); fabric.wall.set(MAP.wall); fabric.under.set(MAP.under); fabric.cracks.fill(0); MAP.wall.forEach((v, k) => { wallKind[k] = kindOf(v); fabric.grille[k] = v && WINDOW_WALLS.has(MAP.walls[v - 1]) ? 1 : 0; }); }
 plans();
+/** Switches to another station; nothing given means ours. Whoever draws it must start again if this says so. */
+export function useMap(m: StationMap = HOME): boolean { if (m === MAP) return false; MAP = m; plans(); return true; }
 export const inside = (tx: number, ty: number) => tx >= 0 && ty >= 0 && tx < MAP.w && ty < MAP.h;
 export const wallAt = (tx: number, ty: number) => (inside(tx, ty) ? wallKind[ty * MAP.w + tx] : 0);
 export const floorAt = (tx: number, ty: number) => (inside(tx, ty) ? fabric.floor[ty * MAP.w + tx] : 0);
@@ -50,7 +54,7 @@ export class State {
   // Clock: which server tick should be on screen now.
   private offset = 0; private jitter = 1; private haveClock = false;
 
-  reset(me: number) { this.gone.push(...this.things.keys()); this.things.clear(); this.changed.clear(); this.me = me; plans(); this.redraw = [-1]; this.air.clear(); this.solid.fill(0); this.dark = Uint8Array.from(wallKind, (v) => (v === 1 ? 1 : 0)); this.sightVer++; this.waiting = []; this.seq = 0; this.synced = false; this.haveClock = false; }
+  reset(me: number) { this.gone.push(...this.things.keys()); this.things.clear(); this.changed.clear(); this.me = me; plans(); this.redraw = [-1]; this.air.clear(); this.solid = new Uint8Array(MAP.w * MAP.h); this.dark = Uint8Array.from(wallKind, (v) => (v === 1 ? 1 : 0)); this.sightVer++; this.waiting = []; this.seq = 0; this.synced = false; this.haveClock = false; }
 
   blocked = (tx: number, ty: number) => tx < 1 || ty < 1 || tx >= MAP.w - 1 || ty >= MAP.h - 1 || wallKind[ty * MAP.w + tx] > 0 || this.solid[ty * MAP.w + tx] > 0;
   opaque = (tx: number, ty: number) => inside(tx, ty) && this.dark[ty * MAP.w + tx] > 0;

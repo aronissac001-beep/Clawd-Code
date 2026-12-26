@@ -11,6 +11,8 @@ import type { WebSocket } from 'ws';
 import { Room } from '../sim/room.ts';
 import type { Conn, Session } from '../sim/room.ts';
 import type { StationMap } from '../sim/map.ts';
+import { build } from '../sim/blueprint.ts';
+import { LIMIT, blueprint, readDraft, trim, writeDraft } from '../sim/station.ts';
 import { clean } from '../sim/actions.ts';
 import { mask } from '../sim/filter.ts';
 import { startWit } from './wit.ts';
@@ -27,11 +29,12 @@ interface Live { room: Room; log: ReturnType<typeof createWriteStream> }
 const rooms = new Map<string, Live>();
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so no accidental words
 
-function openRoom(o: { isPublic: boolean; name: string; crew: number }): string {
+function openRoom(o: { isPublic: boolean; name: string; crew?: number }, plan = ''): string {
   let code = '';
   do code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
   const log = createWriteStream(join(LOGS, `${new Date().toISOString().replace(/[:.]/g, '-')}-${code}.jsonl`), { flags: 'a' });
-  const room = new Room(map, { code, seed: randomInt(2 ** 31), ...o, said: wit ? (n, t) => wit.said(n, t) : undefined, log: (e) => log.write(JSON.stringify(e) + '\n') });
+  const own = plan ? readDraft(plan) : null; if (own) plan = writeDraft(own); // what others are sent is our own reading of it, never the file itself
+  const room = new Room(own ? build(blueprint(trim(own))).map : map, { code, seed: randomInt(2 ** 31), ...o, plan, said: wit ? (n, t) => wit.said(n, t) : undefined, log: (e) => log.write(JSON.stringify(e) + '\n') });
   rooms.set(code, { room, log });
   return code;
 }
@@ -57,16 +60,18 @@ const json = (r: ServerResponse, code: number, body: object) => { r.writeHead(co
 const http = createServer((q, r) => {
   const url = new URL(q.url ?? '/', 'http://x');
   if (url.pathname === '/healthz') return json(r, 200, { ok: true, rooms: rooms.size, behindMs: Math.round(dropped) });
-  if (url.pathname === '/api/rooms' && q.method === 'GET') return json(r, 200, { rooms: [...rooms.values()].filter(({ room }) => room.opt.isPublic && !room.locked && room.humans < room.opt.maxHumans).map(({ room }) => ({ code: room.opt.code, name: room.opt.name, humans: room.humans, max: room.opt.maxHumans, crew: room.w.bodies.size, clock: Math.floor(room.w.seconds) })) });
+  if (url.pathname === '/api/rooms' && q.method === 'GET') return json(r, 200, { rooms: [...rooms.values()].filter(({ room }) => room.opt.isPublic && !room.locked && room.humans < room.opt.maxHumans).map(({ room }) => ({ code: room.opt.code, name: room.opt.name, station: room.w.map.name, humans: room.humans, max: room.opt.maxHumans, crew: room.w.bodies.size, clock: Math.floor(room.w.seconds) })) });
   if (url.pathname === '/api/rooms' && q.method === 'POST') {
     if (!allow(`make:${ipOf(q)}`, 1 / 30, 4)) return json(r, 429, { error: 'Too many new shifts. Wait a minute.' });
     if (rooms.size >= MAX_ROOMS) return json(r, 503, { error: 'This server is running all the shifts it can.' });
     let body = '';
-    q.on('data', (d) => { body += d; if (body.length > 1000) q.destroy(); });
+    q.on('data', (d) => { body += d; if (body.length > LIMIT.file * 1.2) q.destroy(); });
     q.on('end', () => {
       let m: any = {}; try { m = JSON.parse(body || '{}') ?? {}; } catch { /* defaults */ }
-      const crew = process.env.EMPTY_STATION === '1' ? 0 : Math.max(12, Math.min(40, Math.round(Number(m.crew)) || 24));
-      json(r, 200, { code: openRoom({ isPublic: m.public === true, name: mask(clean(m.name, 32)) || 'Unnamed shift', crew }) });
+      const plan = typeof m.station === 'string' ? m.station : '', crew = process.env.EMPTY_STATION === '1' ? 0 : plan ? undefined : Math.max(12, Math.min(40, Math.round(Number(m.crew)) || 24));
+      const o = { isPublic: m.public === true, name: mask(clean(m.name, 32)) || 'Unnamed shift', ...(crew != null && { crew }) };
+      let code = ''; try { code = openRoom(o, plan); } catch (e) { return json(r, 400, { error: plan ? (e as Error).message.slice(0, 120) : 'That did not work.' }); }
+      json(r, 200, { code });
     });
     return;
   }
@@ -117,7 +122,7 @@ function attach(ws: WebSocket, code: string) {
     if (!s) {
       if (binary) return;
       let m: any; try { m = JSON.parse(d.toString()); } catch { return; }
-      if (m?.t === 'hello' && typeof m.token === 'string' && /^[\w-]{20,64}$/.test(m.token)) { s = live.room.connect(m.token, conn); if (s) ws.on('close', () => live.room.disconnect(s!, conn)); }
+      if (m?.t === 'hello' && typeof m.token === 'string' && /^[\w-]{20,64}$/.test(m.token)) { s = live.room.connect(m.token, conn, String(m.have ?? '')); if (s) ws.on('close', () => live.room.disconnect(s!, conn)); }
       return;
     }
     live.room.receive(s, binary ? new Uint8Array(d.buffer, d.byteOffset, d.length) : d.toString());

@@ -19,6 +19,8 @@ const PATHS: Record<string, string> = {
   swap: 'M4 9h13l-4-4M20 15H7l4 4', use: 'M9 21v-7L6 11.5l1.5-1.5L10 12V4.5a1.5 1.5 0 0 1 3 0V10l5 1.5V17l-2 4z', drop: 'M12 3v11M7 10l5 5 5-5M5 20h14', throw: 'M4 18C6 9 12 6 18 7M14 3l5 4-4 5M4 21h4',
   fight: 'M5 4l11 11M16 11l-5 5M14 14l5 5M19 4l-4 4M9 13l-5 5M4 15l5 5', build: 'M14 4l6 6-3 3-2-2-8 9-3-3 9-8-2-2zM4 7h4', air: 'M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 17h7',
   close: 'M6 6l12 12M18 6L6 18', send: 'M4 12l16-8-6 16-3-6z', back: 'M14 5l-7 7 7 7',
+  look: 'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3', room: 'M4 5h16v14h-6M4 5v14h5M12 5v6M12 11H9', door: 'M6 21V4h12v17M3 21h18M14 12v2', window: 'M4 4h16v16H4zM12 4v16M4 12h16', chair: 'M7 3v10h10V9M7 13v8M17 13v8M7 9h10',
+  erase: 'M9 20h11M5 15l9-10 6 5-9 10H8z', undo: 'M8 4L4 8l4 4M4 8h10a6 6 0 0 1 0 12H8', redo: 'M16 4l4 4-4 4M20 8H10a6 6 0 0 0 0 12h6', check: 'M4 13l5 5L20 6', play: 'M7 4l13 8-13 8z',
 };
 export function glyph(n: string): SVGElement {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');

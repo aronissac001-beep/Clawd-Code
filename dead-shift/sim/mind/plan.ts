@@ -7,6 +7,8 @@ import { wallKindOf } from '../map.ts';
 import type { StationMap } from '../map.ts';
 import type { SeenTile } from './types.ts';
 
+const PUBLIC = [/^hall/, /^(evac|arrivals$|bar|lockers)/, /./];
+const STAND_IN: [RegExp, RegExp[]][] = [[/^med/, [/^med/, /^cmo/]], [/^sec/, [/^sec/, /^(warden|hos)/, ...PUBLIC]], [/^cargo/, [/^cargo/, /^qm/]], [/^eng/, [/^eng/, /^(smes|ce)/]], [/^(hall|arrivals|bar|foyer|dorms|lockers|evac)/, PUBLIC]];
 export interface Fixture { p: string; x: number; y: number; k: number; area: string }
 export class Plan {
   map: StationMap; w: number; h: number;
@@ -27,6 +29,11 @@ export class Plan {
   }
   private areaNear(k: number) { for (const o of [0, this.w, -this.w, 1, -1]) { const a = this.map.area[k + o]; if (a) return this.map.areas[a - 1].id; } return ''; }
   areaAt(x: number, y: number): string { const a = this.map.area[Math.floor(y) * this.w + Math.floor(x)]; return a ? this.map.areas[a - 1].id : ''; }
+  /** Not every station has every room. The nearest thing to the one meant, or nothing. */
+  real(id: string): string {
+    if (this.tiles.has(id)) return id; const from = STAND_IN.find(([re]) => re.test(id))?.[1] ?? [];
+    for (const re of from) for (const a of this.tiles.keys()) if (re.test(a) && !this.maint(a)) return a; return '';
+  }
   nameOf(id: string) { return this.map.areas.find((a) => a.id === id)?.name ?? 'outside'; }
   dept(id: string) { return this.map.areas.find((a) => a.id === id)?.dept ?? ''; }
   maint(id: string) { return this.map.areas.find((a) => a.id === id)?.maint ?? false; }

@@ -32,7 +32,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
 /** Doors are not in what they track, so they feel for the one in front of them. */
 function* doorAt(m: Mind, x: number, y: number): Task<number> { m.body.act({ t: 'tile', x, y }); yield 2; const d = m.doors(x, y); return d; }
 export function* goTo(m: Mind, area: string, run = false): Task {
-  const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
+  area = m.plan.real(area); const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
   for (let i = 0; i < 4; i++) { const k = m.r.pick(t); if (m.way.risky(k, m.now)) continue; if (yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 0.7, run)) return true; if (m.why === 'locked') return false; }
   return false;
 }

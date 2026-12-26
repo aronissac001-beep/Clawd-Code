@@ -18,6 +18,7 @@ import { HEAR, Sound, View, garble } from './perception.ts';
 import { HUMAN_INDEX, POS, Writer, decodeInputs, encodeSnapshot, stateOf } from './wire.ts';
 import type { Delta } from './wire.ts';
 import { crewJobs } from './bots.ts';
+import { crewFor } from './station.ts';
 import { Senses } from './senses.ts';
 import { sheetOf } from './sheet.ts';
 import { mask, rude } from './filter.ts';
@@ -25,7 +26,7 @@ import names from '../content/ours/names.json' with { type: 'json' };
 import looks from '../content/ours/looks.json' with { type: 'json' };
 
 export interface Conn { send(data: string | Uint8Array): void; close(reason: string): void; buffered(): number }
-export interface RoomOptions { code: string; seed: number; crew?: number; maxHumans?: number; isPublic?: boolean; name?: string; solo?: boolean; log?: (entry: Record<string, unknown>) => void; /** Told when a person, not one of the crew, says something. */ said?: (name: string, text: string) => void }
+export interface RoomOptions { code: string; seed: number; crew?: number; maxHumans?: number; isPublic?: boolean; name?: string; solo?: boolean; log?: (entry: Record<string, unknown>) => void; /** Told when a person, not one of the crew, says something. */ said?: (name: string, text: string) => void; /** The file of a station a player built, passed on to everyone who joins. */ plan?: string }
 interface Rec { x: number; y: number; state: number; extra: string; still: boolean; tile: number; at: number; body: boolean }
 
 const TAKEOVER = 10 * TICK_RATE, MAX_QUEUE = 10, BACKLOG = 60_000;
@@ -52,13 +53,14 @@ export class Room {
   private vote: { target: number; name: string; yes: Set<string>; until: number } | null = null;
   private lastVote = new Map<string, number>();
   host = '';
-  locked = false;
+  locked = false; private planId = 'home';
   emptyFor = 0;
   /** Extra cached per entity so its JSON is only built when it changes. */
   private extras = new Map<number, { ver: string; s: string }>();
 
   constructor(map: StationMap, opt: RoomOptions) {
-    this.opt = { crew: 24, maxHumans: 24, isPublic: false, name: '', solo: false, ...opt };
+    this.opt = { crew: 24, maxHumans: 24, isPublic: false, name: '', solo: false, plan: '', ...opt }; if (opt.crew == null) this.opt.crew = map.id === 'custom' ? crewFor(map) : 24;
+    if (opt.plan) { let h = 0; for (let i = 0; i < opt.plan.length; i++) h = (Math.imul(h, 31) + opt.plan.charCodeAt(i)) | 0; this.planId = `${opt.plan.length}.${h >>> 0}`; }
     this.w = new World(map, opt.seed);
     this.rng = new Rng(opt.seed ^ 0x5bd1e995);
     for (const job of crewJobs(map.slots, this.opt.crew, this.rng)) this.addBot(job);
@@ -115,7 +117,7 @@ export class Room {
 
   // ---- connections -------------------------------------------------------------
   /** A device says hello. Returns null if it may not come in. */
-  connect(token: string, conn: Conn): Session | null {
+  connect(token: string, conn: Conn, have = ''): Session | null {
     if (this.banned.has(token)) { this.refuse(conn, 'You were removed from this shift.'); return null; }
     let s = this.sessions.get(token);
     if (!s) {
@@ -127,11 +129,12 @@ export class Room {
     s.conn = conn;
     if (!this.host || !this.sessions.get(this.host)?.conn) this.host = token;
     s.queue = []; s.expect = -1; s.credit = 3; s.last = { dx: 0, dy: 0, run: false };
+    if (have !== this.planId) this.send(s, { t: 'station', id: this.planId, plan: this.opt.plan || null });
     if (s.body && this.w.get(s.body)) this.resume(s); else this.lobby(s);
     return s;
   }
   private refuse(conn: Conn, why: string) { conn.send(JSON.stringify({ t: 'refused', why })); conn.close(why); }
-  private lobby(s: Session) { this.send(s, { t: 'lobby', code: this.opt.code, name: this.opt.name, crew: this.crew().length, humans: this.humans, open: this.openings(), clock: Math.floor(this.w.seconds), solo: this.opt.solo }); }
+  private lobby(s: Session) { this.send(s, { t: 'lobby', code: this.opt.code, name: this.opt.name, crew: this.crew().length, humans: this.humans, open: this.openings(), clock: Math.floor(this.w.seconds), solo: this.opt.solo, station: this.w.map.name }); }
 
   disconnect(s: Session, conn: Conn) {
     if (s.conn !== conn) return;

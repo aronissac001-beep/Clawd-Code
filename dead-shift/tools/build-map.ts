@@ -43,13 +43,14 @@ export function read(d: Drawing, rng: Rng, problems: string[]): Blueprint {
 }
 const bare = (r: Room): BlueRoom => ({ id: r.id, name: r.name, dept: r.dept, floor: r.floor, ...(r.sign && { sign: r.sign }), ...(r.jobs && { jobs: r.jobs }), ...(r.light && { light: r.light }), ...(r.rwall && { rwall: true }), ...(r.shuttle && { shuttle: true }), ...(r.maint && { maint: true }) });
 
+const plans: [string, Blueprint][] = [];
 const out = new URL('../content/maps/', import.meta.url); mkdirSync(out, { recursive: true });
 for (const d of [overdue, starter] as unknown as Drawing[]) {
   const problems: string[] = [], rng = new Rng(20260101), b = read(d, rng, problems), blank = JSON.stringify(b), r = build(b, rng);
   for (const p of r.problems) problems.push(`${p.text}${p.k != null ? ` at ${p.k % b.w},${Math.floor(p.k / b.w)}` : ''}`);
   if (problems.length) { console.error(problems.join('\n')); process.exitCode = 1; }
   if (d.ID === 'overdue') writeFileSync(new URL('overdue.json', out), JSON.stringify(r.map));
-  writeFileSync(new URL(`${d.ID}.plan.json`, out), blank);
+  plans.push([d.ID, JSON.parse(blank)]);
   console.log(`${d.NAME}: ${b.rooms.length} rooms, ${r.map.entities.length} things, ${r.hull} windows onto space, ${problems.length} problems`);
 }
 
@@ -60,10 +61,18 @@ const doorOf = (r: Room) => { if (PICK[r.id]) return PICK[r.id]; // the door mos
   const n = new Map<string, number>(); for (const [id, x, y] of overdue.DOORS) if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => inside.has(`${x + a},${y + b}`))) n.set(id, (n.get(id) ?? 0) + (/Maint/.test(id) && !r.maint ? 0.1 : 1));
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Airlock';
 };
+// Rooms that are the same kind of thing are offered once; a second one drawn takes the next name.
+const GROUPS: Record<string, [string, string[]]> = { hallN: ['Hallway', ['hallS', 'hallW', 'hallE']], cellA: ['Cell', ['cellB', 'cellC']], podE: ['Escape Pod', ['podW']], maintC: ['Maintenance', ['maintW', 'maintNW', 'maintMed', 'maintSci', 'maintE', 'maintEvac', 'maintSW', 'maintS']] };
+const PLAIN: Record<string, string> = { bar: 'Bar', maintStore: 'Storage', podE: 'Escape Pod' };
 const kinds = overdue.ROOMS.map((r) => {
   const cells: [string, number, number][] = [], put = (what: string | string[], x: number, y: number) => { for (const p of Array.isArray(what) ? what : [what]) cells.push([p === 'plant' ? 'PottedPlant8' : p === 'toilet' ? 'ToiletEmpty' : p, x, y]); };
   r.rows?.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') put(r.key?.[ch] ?? overdue.KEY[ch], x, y); }));
   if (r.rows) for (const [what, x, y] of r.put ?? []) put(what, x - r.x, y - r.y);
-  return { ...bare(r), door: doorOf(r), ...(r.rows && { w: r.rows[0].length, h: r.rows.length, cells }) };
+  const g = GROUPS[r.id], of = Object.entries(GROUPS).find(([, l]) => l[1].includes(r.id))?.[0];
+  return { ...bare(r), ...(PLAIN[r.id] && { name: PLAIN[r.id] }), ...(g && { name: g[0], also: g[1] }), ...(of && { of }), door: doorOf(r), ...(r.rows && { w: r.rows[0].length, h: r.rows.length, cells }) };
 });
 writeFileSync(new URL('../content/ours/rooms.json', import.meta.url), `[\n${kinds.map((k) => ` ${JSON.stringify(k)}`).join(',\n')}\n]\n`);
+
+// The stations as files the editor can open.
+const { draftOf, writeDraft } = await import('../sim/station.ts');
+for (const [id, b] of plans) writeFileSync(new URL(`${id}.station.json`, out), writeDraft(draftOf(b)));

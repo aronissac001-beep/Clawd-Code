@@ -78,3 +78,5 @@ export function portrait(layers: { key: string; color?: string }[], dir = 0): HT
   const el = document.createElement('canvas'); el.width = el.height = 32; el.className = 'ico';
   const c = el.getContext('2d')!; for (const l of layers) paint(c, l.key, dir, l.color); return el;
 }
+/** One floor tile, for the editor's choices. */
+export function tilePic(id: string): HTMLCanvasElement { const el = document.createElement('canvas'); el.width = el.height = 32; paint(el.getContext('2d')!, `tile#${id}`, 0); return el; }

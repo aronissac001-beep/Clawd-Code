@@ -98,6 +98,8 @@ export class View {
   private lampPool: Lamp[] = [];
   private selfLamp = new Lamp();
   scale = 40; cx = 0; cy = 0; shiftY = 0; shiftX = 0; private sx = 0; private sy = 0;
+  /** For the station editor: bright and flat, at whatever size it asks for. */
+  plain = false;
   lampVer = -1; menu = false; private glowPics = new Map<Sprite, Sprite>();
   reduce = false;
 
@@ -131,8 +133,12 @@ export class View {
     this.lightPic.texture = this.lightTex; old.destroy(true);
   }
 
+  /** Another station has been loaded: throw the old picture away. */
+  redoors() { const old = this.doorTiles; this.doorTiles = new Set(); for (const e of MAP.entities) if (PROTOS[e.p]?.door) this.doorTiles.add(e.y * MAP.w + e.x); const out: number[] = []; for (const k of old) if (!this.doorTiles.has(k)) out.push(k); for (const k of this.doorTiles) if (!old.has(k)) out.push(k); return out; }
+  station() { for (const c of this.chunks) c.c.destroy({ children: true }); this.chunks.length = 0; this.tables.clear(); this.lampVer = -1; this.buildStation(); }
   /** Floors and walls are drawn in blocks, and a block is redrawn only when something in it changes. */
   private buildStation() {
+    this.doorTiles.clear();
     for (const e of MAP.entities) if (PROTOS[e.p]?.door) this.doorTiles.add(e.y * MAP.w + e.x);
     for (let y = 0; y < MAP.h; y += CHUNK) for (let x = 0; x < MAP.w; x += CHUNK) { const c = new Container(); this.floors.addChild(c); this.chunks.push({ c, x, y }); }
     this.chunks.forEach((_, i) => this.buildChunk(i));
@@ -352,9 +358,9 @@ export class View {
         a.box.position.set(x + ux, y + uy); a.glow.position.copyFrom(a.box.position);
       }
       if (a.alpha < 1) a.alpha = Math.min(1, a.alpha + dt * 8); a.box.alpha = a.alpha;
-      this.light(a, t, st, x, y);
+      if (this.plain) this.dropLamp(a); else this.light(a, t, st, x, y);
     }
-    this.drawLight(st, x0, y0, x1, y1, self);
+    this.lightPic.visible = !this.plain; if (!this.plain) this.drawLight(st, x0, y0, x1, y1, self);
     if (this.menu) this.shade.mesh.visible = false;
     else { this.shade.mesh.visible = true; this.shade.update(sweep(st.opaque, self[0], self[1], 15), self[0], self[1]); }
     this.app.render();

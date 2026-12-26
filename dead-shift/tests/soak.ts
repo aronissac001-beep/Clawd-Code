@@ -1,12 +1,13 @@
 // A whole shift with no people in it, and a report on how the crew managed.
-// node tests/soak.ts [minutes] [seed] [chat] [name-or-job to follow]
+// node tests/soak.ts [minutes] [seed] [chat] [name-or-job to follow]    STATION=starter for the small one
 import { pathToFileURL } from 'node:url';
-import { room } from './helpers.ts';
+import { file, room } from './helpers.ts';
+import { finish, readDraft } from '../sim/station.ts';
 import { wounds } from '../sim/life.ts';
 
 export interface Report { minutes: number; msPerTick: number; worst: number; lit: number; smes: number; deaths: string[]; did: Record<string, number>; crashes: string[]; stuck: string[]; idle: string[]; lines: number; repeats: number; goals: Record<string, number>; failed: Record<string, number>; hungry: number; thirsty: number; untreated: number }
-export function shift(minutes: number, seed: number, o: { chat?: boolean; follow?: string; each?: (r: ReturnType<typeof room>, tick: number) => void } = {}): Report {
-  const r = room({ seed, solo: true }), w = r.w; (r as any).sessions.set('watch', { conn: null, body: 0, stand: null, lostAt: 0, chat: [], muted: new Set(), missed: [] }); Object.defineProperty(r, 'connected', { get: () => 1 });
+export function shift(minutes: number, seed: number, o: { chat?: boolean; follow?: string; station?: string; each?: (r: ReturnType<typeof room>, tick: number) => void } = {}): Report {
+  const r = room({ seed, solo: true }, o.station ? finish(readDraft(file(o.station))).map : undefined), w = r.w; (r as any).sessions.set('watch', { conn: null, body: 0, stand: null, lostAt: 0, chat: [], muted: new Set(), missed: [] }); Object.defineProperty(r, 'connected', { get: () => 1 });
   const out: Report = { minutes, msPerTick: 0, worst: 0, lit: 0, smes: 0, deaths: [], did: {}, crashes: [], stuck: [], idle: [], lines: 0, repeats: 0, goals: {}, failed: {}, hungry: 0, thirsty: 0, untreated: 0 };
   const said: string[] = [], dead = new Set<number>(), at = new Map<number, { x: number; y: number; since: number }>(), last = new Map<number, string>(); let spent = 0; const lights = [...w.ents.values()].filter((e) => /light/i.test(e.p) && !e.def.item && e.def.light && !e.broken);
   const speech = (r as any).speech.bind(r); (r as any).speech = (h: any, ...rest: any[]) => { if (h.k === 'say') { said.push(h.text.toLowerCase()); out.lines++; } if (o.chat) console.log(`${stamp(w.tick)} ${h.k === 'say' ? `[${h.ch}] ${h.name}: ` : `* ${h.name} `}${h.text}`); speech(h, ...rest); };
@@ -26,4 +27,4 @@ export function shift(minutes: number, seed: number, o: { chat?: boolean; follow
   out.repeats = said.length - new Set(said).size; out.msPerTick = Math.round(spent / (minutes * 1200) * 1000) / 1000; out.worst = Math.round(out.worst * 10) / 10; return out;
 }
 function stamp(t: number) { return `${String(Math.floor(t / 1200)).padStart(2, '0')}:${String(Math.floor(t / 20) % 60).padStart(2, '0')}`; }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) { const [, , m = '30', s = '1', c = '', f = ''] = process.argv; const r = shift(+m, +s, { chat: c === 'chat', follow: f }); const { goals, ...rest } = r; console.log(JSON.stringify(rest, null, 1)); console.log(Object.entries(goals).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v}x ${k}`).join(', ')); }
+if (import.meta.url === pathToFileURL(process.argv[1]).href) { const [, , m = '30', s = '1', c = '', f = ''] = process.argv; const r = shift(+m, +s, { chat: c === 'chat', follow: f, station: process.env.STATION }); const { goals, ...rest } = r; console.log(JSON.stringify(rest, null, 1)); console.log(Object.entries(goals).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v}x ${k}`).join(', ')); }

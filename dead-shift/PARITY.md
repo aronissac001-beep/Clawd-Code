@@ -18,6 +18,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Sight, darkness, hearing through walls | partial | own system | Sound path is ours |
 | Examine, radial menu, pointing | done | verbs | Only actions that exist |
 | Station map | partial | original | One map, 74 rooms, about the size of a small SS14 station. Lights, stock, litter and tunnel blockages vary each shift |
+| Station editor | partial | own system (SS14 has a mapping mode) | Rooms, doors, windows and furniture by finger; wiring, pipes and fittings are automatic and cannot be placed by hand. No turning or mirroring of rooms. Up to 90 rooms and 1,500 things |
 | Jobs | partial | `Roles/Jobs` | Starting gear, access, slots and spawn points for the imported jobs. Extended access applies below 15 human players, as in SS14. No duties |
 | Crew bots | partial | own system | Senses, fading memory, opinions, needs, moods, 11 traits and 68 quirks drive what they do. They run the power, mend hulls, fight fires, treat patients, cook, serve, farm, clean and patrol. No arrests, investigations or cargo orders. Science, cargo and command have only light routines |
 | Conversation | partial | own system | Bots understand common greetings, questions, orders, accusations, threats and trades in English by pattern, and answer from memory. Unusual wording gets a short question back |
@@ -25,7 +26,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Dropped connection, stand-in, return | done | own system |  |
 | Solo play | partial | own system | Not saved on reload |
 | Prediction, area filtering, delta snapshots | done | own system |  |
-| Lag compensation | missing |  | Shots use the server's present positions, so a slow connection has to lead a moving target. Mild aim assist hides some of it |
+| Lag compensation | done | own system | Blows and shots look back to what the attacker saw, 0.4 s at most |
 | Filter, limits, mute, report, vote-kick, host controls, logs | done | own system | Reports go to the server log only |
 | PDA | partial | `PDA` | Crew, map, notes, guide. No messages, objectives or programs |
 | Guidebook | partial | own text | Thirteen pages |

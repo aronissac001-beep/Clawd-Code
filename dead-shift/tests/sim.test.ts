@@ -7,7 +7,7 @@ import { act, canReach, equip, takeOffer, verbsFor } from '../sim/actions.ts';
 import { step, walk } from '../sim/systems.ts';
 import { View, garble } from '../sim/perception.ts';
 import { decodeInputs, decodeSnapshot, encodeInputs, encodeSnapshot, Writer } from '../sim/wire.ts';
-import { checkMap } from '../tools/check-map.ts';
+import { checkMap } from '../sim/check.ts';
 import { mask } from '../sim/filter.ts';
 import { MAP, Phone, clearing, meet, room, run } from './helpers.ts';
 
