@@ -23,6 +23,10 @@ const check = (c, m) => { if (!c) { fails++; console.log('FAIL:', m); } else con
 const shot = async n => { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); };
 // World map, lens, virtues, affinity, diplomacy, victory, goals and directive live in the command menu: open it, then tap
 const tray = async sel => { await page.tap('#btnHub'); await page.waitForSelector(sel, { state: 'visible' }); await page.tap(sel); };
+// Taps a map tile the way a player would: once the camera has stopped and no message covers the map
+// (tapping a message opens the place it is about, so a message that appears under the tap would move the camera instead).
+const tapTile = async tile => { await page.waitForFunction(() => !renderer.camAnim); const [x, y] = await page.evaluate(t => { document.querySelectorAll('#toasts .toast').forEach(e => e.remove()); return renderer.posOf(t); }, tile); await page.touchscreen.tap(x, y); };
+const shows = sel => page.waitForSelector(sel, { state: 'visible', timeout: 8000 }).then(() => true, () => false);
 const noOverflow = async where => check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && Array.from(document.querySelectorAll('.screen, .dlg')).every(e => e.scrollWidth <= e.clientWidth + 2)), 'no horizontal overflow: ' + where);
 // closing a screen lets a waiting story or event pop up, as it should for a player; the test answers it and moves on
 const settle = async () => { await page.waitForTimeout(350); await page.evaluate(() => { if (!UI.G) return; while (HX.pendingStory(UI.G, UI.pid)) HX.resolveStory(UI.G, UI.pid, 0); if (HX.pendingEvent(UI.G, UI.pid)) HX.resolveEvent(UI.G, UI.pid, 0); closeModal(); }); };
@@ -99,11 +103,10 @@ const moved = await page.evaluate(async () => {
   return { t, x, y, from: u.tile, id: u.id };
 });
 if (!moved.skipped) {
-  await page.touchscreen.tap(moved.x, moved.y);
-  await page.waitForTimeout(150);
-  check(await page.isVisible('#sel button:has-text("Move here")'), 'first tap shows route preview');
+  await tapTile(moved.t);
+  check(await shows('#sel button:has-text("Move here")'), 'first tap shows route preview');
   await shot('05-preview');
-  await page.touchscreen.tap(moved.x, moved.y);
+  await tapTile(moved.t);
   await page.waitForTimeout(700);
   check(await page.evaluate(id => HX.unitById(UI.G, id).tile, moved.id) === moved.t, 'second tap moves the unit');
   await page.evaluate(id => { if (UI.undo) UI.undo.explored = exploredCount(UI.G); setSel({ k: 'unit', id }); }, moved.id);
@@ -227,7 +230,7 @@ await page.tap('button:has-text("Manage tiles")');
 await page.waitForSelector('#sel.manage');
 await page.waitForTimeout(400);
 const pin = await page.evaluate(() => { const c = HX.cityById(UI.G, UI.manage); const t = HX.workableTiles(UI.G, c).find(x => !c.worked.includes(x)) ?? HX.workableTiles(UI.G, c)[0]; const [x, y] = renderer.posOf(t); return { t, x, y }; });
-await page.touchscreen.tap(pin.x, pin.y); await page.waitForTimeout(150);
+await tapTile(pin.t); await page.waitForTimeout(150);
 check(await page.evaluate(t => HX.cityById(UI.G, UI.manage).locked.includes(t), pin.t), 'tapping a tile on the map pins it');
 await page.tap('#sel button:has-text("Done")');
 await page.waitForSelector('.screen h2');
@@ -296,7 +299,7 @@ await page.waitForTimeout(300);
 await page.tap('#sel button:has-text("Choose launch site")'); await page.waitForTimeout(200);
 const nSat = await page.evaluate(() => UI.G.sats.filter(s => s.owner === UI.pid).length);
 const lt = await page.evaluate(async () => { const t = UI.launch.targets.find(x => UI.G._grid.dist(x, HX.ownCities(UI.G, UI.pid)[0].tile) === 2) ?? UI.launch.targets[0]; renderer.centerOn(t, true); await new Promise(r => setTimeout(r, 500)); const [x, y] = renderer.posOf(t); return { t, x, y }; });
-await page.touchscreen.tap(lt.x, lt.y); await page.waitForTimeout(200);
+await tapTile(lt.t); await page.waitForTimeout(200);
 if (await page.isVisible('.dlg button:has-text("Launch")')) await page.tap('.dlg button:has-text("Launch")');
 await page.waitForTimeout(300);
 check(await page.evaluate(n => UI.G.sats.filter(s => s.owner === UI.pid).length === n + 1, nSat), 'satellite launched from the map');
@@ -322,9 +325,8 @@ const setup = await page.evaluate(() => {
   return { them: them.id, foeTile: foe.tile, foeId: foe.id, mine: mine.id };
 });
 await page.waitForTimeout(400);
-let fp = await page.evaluate(t => renderer.posOf(t), setup.foeTile);
-await page.touchscreen.tap(fp[0], fp[1]); await page.waitForTimeout(150);
-check(await page.isVisible('#sel button:has-text("Declare war")'), 'tapping a unit at peace offers to declare war');
+await tapTile(setup.foeTile);
+check(await shows('#sel button:has-text("Declare war")'), 'tapping a unit at peace offers to declare war');
 await page.tap('#sel button:has-text("Cancel")');
 // diplomacy: an AI offer waits in the inbox
 const gold0 = await page.evaluate(t => { const G = UI.G; G.players[t].gold = 300; G.players[UI.pid].gold = 400; G.offers.push({ id: G.nextId++, kind: 'deal', from: t, to: UI.pid, items: [{ by: t, kind: 'gold', amount: 40 }], turn: G.turn }); updateHUD(); return G.players[UI.pid].gold; }, setup.them);
@@ -353,11 +355,10 @@ check(await page.evaluate(t => HX.atWar(UI.G, UI.pid, t), setup.them), 'declare 
 check(await page.evaluate(t => !HX.hasOB(UI.G, UI.pid, t), setup.them), 'war cancels open borders');
 await page.tap('.screen .bar button:has-text("Done")'); await settle();
 await page.evaluate(id => setSel({ k: 'unit', id }, true), setup.mine); await page.waitForTimeout(800);
-fp = await page.evaluate(t => renderer.posOf(t), setup.foeTile);
-await page.touchscreen.tap(fp[0], fp[1]); await page.waitForTimeout(150);
-check(await page.isVisible('#sel button:has-text("Attack")'), 'first tap on an enemy shows the attack preview');
+await tapTile(setup.foeTile);
+check(await shows('#sel button:has-text("Attack")'), 'first tap on an enemy shows the attack preview');
 await shot('24-attack-preview');
-await page.touchscreen.tap(fp[0], fp[1]); await page.waitForTimeout(900);
+await tapTile(setup.foeTile); await page.waitForTimeout(900);
 check(await page.evaluate(id => { const f = HX.unitById(UI.G, id); return !f || f.hp < 100; }, setup.foeId), 'second tap attacks');
 // siege feedback: an enemy colony with its walls down shows the siege panel
 const sg = await page.evaluate(t => { const G = UI.G, c = G.cities.find(x => x.owner === t); if (!c) return null; c.hp = 1; G.players[UI.pid]._vis[c.tile] = 1; G.players[UI.pid].explored[c.tile] = 1; renderer.centerOn(c.tile, true); setSel({ k: 'city', id: c.id, t: c.tile }, true); return c.id; }, setup.them);
