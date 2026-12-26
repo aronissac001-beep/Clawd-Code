@@ -191,7 +191,7 @@ arms that is no longer possible says so.
 
 - **Win rate when present** (20% would be even): Forgeborn 32%, Ironveil 28%, Kestrel 26%, Brightwater 24%, Choir 15%, Pathfinder 12%, Tidecall 12%, Halcyon 10%. Each faction played 122 to 130 games, so a figure can be off by about 7 points by chance. The gap between the top and the bottom is larger than that, so it is real: Halcyon, Pathfinder and Tidecall are the harder picks. The two 100-game runs before this one put Brightwater at 15% and 7%, and Forgeborn at 27% and 35%, which shows how little 100 games can tell.
 - **Victory types:** Rootsong 23%, Dominion 22%, Genesis 20%, Convergence 18%, Awakening 16%, Legacy 3%. Winners split across affinities as Lineage 78, Communion 66, Lattice 56.
-- **Game length:** the median game ends on turn 205 (range 115 to 351).
+- **Game length:** the median game ends on turn 206 (range 111 to 351).
 
 The report also lists, per game, the most conquest points any one faction held at once.
 
