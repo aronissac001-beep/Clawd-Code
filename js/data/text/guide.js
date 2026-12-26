@@ -30,6 +30,13 @@ const KNOWLEDGE = [
     see: ['rule.research', 'structure.study', 'rule.ruins', 'rule.trade'] },
 ];
 
+// ---- v0.10.1 MUI: machines and links ----
+const MACHINES = [
+  { id: 'rule.machines', title: 'Levers, sensors and links', kind: 'rule', aliases: ['mechanism', 'mechanisms', 'machine', 'machines', 'lever', 'link', 'links', 'wire', 'wires', 'sensor', 'flood alarm', 'control'],
+    text: 'A lever or a sensor works other parts from afar: gates, doors, floodgates, bridges, pumps and bells.\n\nTo link from the lever, tap it, tap Link, then tap each part it should work. To link from the gate, tap it, tap Control, then pick a lever. What can be linked is outlined and the rest goes dark. Undo takes the last link back.\n\nA sensor reads as a sentence: when water is deeper than 3, close the West gate. Tap any piece of it to change it.\n\nSomething does nothing? Tap it. It says why, with one button that fixes it. The Wires overlay shows every link; an arrow on a line leads to another level, and a tap takes you there.\n\nBuild > Machines has three ready-made setups to start with.',
+    see: ['structure.lever', 'structure.plate', 'structure.floodgate', 'structure.alarmbell', 'rule.water2'] },
+];
+
 export const GUIDE = Object.freeze({
   articles: Object.freeze([
     { id: 'rule.start', title: 'Your first days', kind: 'rule', aliases: ['start', 'begin', 'how to play', 'basics'],
@@ -109,6 +116,7 @@ export const GUIDE = Object.freeze({
       text: 'An illness grows worse day by day while the body builds its defence. Whichever wins first decides how it ends. Bed rest and a doctor\'s care slow the illness.\n\nSome illnesses pass between people who sleep in the same room. Each illness has its own page in this Guide.',
       see: ['rule.health', 'room.infirmary'] },
     ...KNOWLEDGE,
+    ...MACHINES,   // v0.10.1 MUI
     { id: 'rule.trade', title: 'Trade', kind: 'rule', aliases: ['trader', 'caravan', 'merchant', 'coins', 'goodwill', 'sell', 'buy'],
       text: 'Traders and caravans come from the world: from towns, from the realms of other peoples, and from passing pedlars. They stay a day or so.\n\nThe trade sheet buys and sells for coins, item by item. Every fair trade raises goodwill with their people, which lowers their prices. Some peoples will not take goods that go against their ways.',
       see: ['structure.tradepost', 'rule.world', 'rule.letters'] },

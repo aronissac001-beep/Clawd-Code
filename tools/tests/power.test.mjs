@@ -14,6 +14,9 @@ import { hash32 } from '../../js/game/core/rand.js';
 import { CONTENT } from '../../js/data/index.js';
 import { POWER, buildTopology, powerNets, powerShare, benchPower, markPowerDirty, sourceMake, POWER_MAX } from '../../js/game/world/power.js';
 import { pumpPeriod, pumpDriven, wheelDriven, PUMP } from '../../js/game/world/pumps.js';
+import { setMech2 } from '../../js/game/world/mech2flag.js';
+
+setMech2(false);   // v0.10.1 MEC: these hold the rules from before MECH2 (mech2.test.mjs has the new ones)
 
 const ZS = 4, ZT = ZS - 1, ZB = ZS - 2;
 function world(seed = 'PWR') {

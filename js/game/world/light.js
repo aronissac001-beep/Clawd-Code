@@ -37,7 +37,7 @@ import { W, H, N, ROOF, TER, DX8, DY8 } from '../core/grid.js';
 import { registerRebuild } from '../core/rtcontract.js';
 import { registerEndOfTick, registerSystem, tickSystems } from '../core/bus.js';
 import { phaseOf } from '../core/time.js';
-import { isOpaque, occRebuild, addDirtyLevels, emberVoxels } from './pass.js';
+import { isOpaque, occRebuild, addDirtyLevels, emberVoxels, doorMode } from './pass.js';
 import { D, PLANE, TER_UP, TER_DOWN, TER_OPAQUE } from '../core/grid.js';
 import { skyZRebuild } from './vertical.js';
 import { ensureWorld } from './worldrec.js';
@@ -61,6 +61,7 @@ export function lightOf(s, b) {
   if (!b || b.st !== 'done') return null;
   const d = structDef(b.def);
   if (!d || !d.light) return null;
+  if (doorMode(s, b) === 2) return null;   // v0.10.1 MEC: a lever or sensor holds this lamp out (no lamp has a mode while MECH2 is off)
   // v0.8 LIT: with LIGHTS2 a light shines without fuel (a fire that also heats still burns fuel for its heat);
   // a trap's light (the ember pit) shows only while it flares (b.fuel >= 2, defence/traps.js)
   if (lights2On()) return d.flags && d.flags.includes('trap') ? ((b.fuel | 0) >= 2 ? d.light : null) : d.light;

@@ -14,6 +14,9 @@ import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
 import { hash32 } from '../../js/game/core/rand.js';
 import { POWER, BOILER, powerNets, markPowerDirty, sourceMake, boilerHour, boilerFeed, boilerFuelWanted, boilerState, boilerWater, boilerSystem } from '../../js/game/world/power.js';
 import { screwStack, stackStroke, stackState, stackPeriod, screwSystem, markScrewDirty, STACK } from '../../js/game/world/fluids.js';
+import { setMech2 } from '../../js/game/world/mech2flag.js';
+
+setMech2(false);   // v0.10.1 MEC: these hold the rules from before MECH2 (mech2.test.mjs has the new ones)
 
 const ZS = 5;
 function world(seed = 'STEAM') {

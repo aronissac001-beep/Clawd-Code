@@ -94,6 +94,7 @@ import { hearthColdView, annalsView, playDefeat, prepareRuinExport, shareRuinExp
 import { weatherText } from '../game/world/weather.js';
 import { outdoorTemp } from '../game/world/temperature.js';
 import { mountOverlays } from './overlays.js';
+import { mountMech } from './mechui.js';   // v0.10.1 MUI
 import { openInspect } from './inspect.js';   // v0.9.7 UX (UX2): tap-and-hold Inspect
 import { ux2On, mountExplain, mountLabels } from './explain.js';   // v0.9.7 UX (UX2): hints and long-press labels
 import { oreLabels, oreLevels, mountOreKey } from './ores.js';   // v0.9.8 ORE: map labels, the key card, the level ticks
@@ -638,7 +639,18 @@ export function mountShell(root, api) {
     if (!quiet) closeSheet(false);
     renderPeek();
     updateSelOverlay();
+    if (!quiet) clearOfCard(sel);
     dirtyChrome = true; loop.poke();
+  }
+  /** v0.10.1 MUI: a machine's taller card never hides the machine: the map slides until it stands clear. */
+  function clearOfCard(sel) {
+    const b = sel.kind === 'building' ? s.bld[sel.id] : null;
+    if (!b || peek.hidden || !peek.classList.contains('ec-mech-peek')) return;
+    // from where the camera is gliding to, not from where it is
+    const f = cam.focus || cam, rc = canvas.getBoundingClientRect(), k = peek.getBoundingClientRect(), M = 84;
+    const x = rc.left + ((b.x + 0.5) * TILE - f.x) * cam.zoom + cam.vw / 2, y = rc.top + ((b.y + 0.5) * TILE - f.y) * cam.zoom + cam.vh / 2;
+    if (y < k.top - M || x < k.left - M) return;
+    cam.focus = ui.landscape ? { x: f.x + (x - k.left + M) / cam.zoom, y: f.y } : { x: f.x, y: f.y + (y - k.top + M) / cam.zoom };
   }
   function updateSelOverlay() {
     const sel = ui.sel;
@@ -667,7 +679,7 @@ export function mountShell(root, api) {
     if (live && peekDown) return;
     const c = peekContent(ctx, sel);
     if (!c) { closePeek(); return; }
-    const key = `${sel.kind}:${sel.id}:${c.head.textContent}:${c.head.querySelector('.ec-moodbar i') ? c.head.querySelector('.ec-moodbar i').style.width : ''}:${c.acts.map((a) => a[0] + (a[3] ? '-' : '')).join('|')}`;
+    const key = `${sel.kind}:${sel.id}:${c.head.textContent}:${c.head.querySelector('.ec-moodbar i') ? c.head.querySelector('.ec-moodbar i').style.width : ''}:${c.acts.map((a) => a[0] + (a[3] ? '-' : '')).join('|')}${c.body ? c.body.outerHTML : ''}`;   // v0.10.1 MUI: a machine's body
     if (live && key === peekKey && !peek.hidden) return;
     const said = selText(c.head);
     if (!live && said) announce($t('a11y.selected', { what: said }));
@@ -684,6 +696,9 @@ export function mountShell(root, api) {
       row.append(b);
     }
     peek.append(grab, c.head, row);
+    // v0.10.1 MUI: a machine's sentence and controls stand between the name and the actions; the card grows to hold them
+    if (c.body) row.before(c.body);
+    peek.classList.toggle('ec-mech-peek', !!c.body);
     if (!ui.sheet) peek.hidden = false;
     ui.peek = sel.kind;
     let y0 = null;
@@ -725,6 +740,8 @@ export function mountShell(root, api) {
     body.classList.toggle('has-sheet', !!ui.sheet);
     if (covered) { ui.stockOpen = false; strip.hidden = true; }
     if (deep) renderAlerts(false);   // the stack above the capsule shows 2 with the peek card (4.1)
+    // v0.10.1 MUI: what stands above the card (levels, alerts, legend) clears a taller one
+    if (showPeek && peek.classList.contains('ec-mech-peek') && !ui.landscape) body.style.setProperty('--peek', peek.offsetHeight + 'px'); else body.style.removeProperty('--peek');
     updateSelOverlay();
     loop.poke();
   }
@@ -924,6 +941,7 @@ export function mountShell(root, api) {
       if (speed.isOpen) { speed.close(); return; }
       if (!ctxMenu.hidden) { hideCtx(); return; }
       const wpt = worldAt(p);
+      if (mech.tap(wpt)) { loop.poke(); return; }   // v0.10.1 MUI: a wire's up or down mark
       if (ui.tool) { ui.tool.tap(tileZ(wpt.x, wpt.y)); showHint(); renderBar(); loop.poke(); return; }
       if (levels && levels.rulerOpen) { levels.closeRuler(); return; }
       // Z2.5: a squad's Station or Patrol pick takes the tapped tile on the level shown
@@ -1075,6 +1093,7 @@ export function mountShell(root, api) {
   const explain = !ux2On() ? null : mountExplain(root, ctx, { busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || intros.open || (prompts.el && !prompts.el.hidden) || !guide.ended()) });   // v0.9.7: and not while the first days' coach runs
   const labels = ux2On() ? mountLabels(root, (txt) => toast.show(txt)) : null;
   // v0.9.8 ORE: the deposit names on the map when zoomed in, and the one-time key card the first time ore is known
+  const mech = mountMech(ctx);   // v0.10.1 MUI: the wires overlay
   const oreHook = oreLabels(s, viewZ);
   BUS.draw.overlay.push(oreHook);
   const oreKey = !ux2On() ? null : mountOreKey(root, ctx, { busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || intros.open || (prompts.el && !prompts.el.hidden) || !guide.ended() || (explain && explain.current())) });
@@ -1258,7 +1277,7 @@ export function mountShell(root, api) {
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
       loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
-      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
+      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }

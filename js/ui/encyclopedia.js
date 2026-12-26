@@ -29,6 +29,7 @@ export function primeGuide() {
 }
 import { GUIDE } from '../data/text/guide.js';
 import { oreKeyGrid } from './ores.js';   // v0.9.8 ORE
+import { mechGuideArt } from './mechui.js';   // v0.10.1 MUI
 
 const LS_KEY = 'ec2.guide';
 const PAGE = 30;
@@ -205,6 +206,7 @@ function articleView(el, e, idx, nav) {
     h('div.ec-hero-t', null, h('b.ec-hero-n', { text: titleOf(e) }), h('span.ec-hero-chips', null, h('span.ec-pill.brass', null, h('span', { text: kindOne(e) }))))));
   if (e.unseen) { art.append(h('p.ec-gd-p', { text: t('guide.notSeenText') })); el.append(art); return art; }
   for (const p of String(e.text || '').split(/\n\n+/)) if (p.trim()) art.append(h('p.ec-gd-p', { text: p.trim() }));
+  if (e.id === 'rule.machines') { try { art.append(mechGuideArt()); } catch (_) { /* no art here */ } }   // v0.10.1 MUI
   if (e.id === 'rule.ores') art.append(oreKeyGrid());   // v0.9.8 ORE: the key, in the rock's own art
   if (e.facts.length) {
     art.append(h('h3.ec-sub', { text: t('guide.facts') }));

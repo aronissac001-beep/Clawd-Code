@@ -38,6 +38,7 @@ import { vdigAt, VD } from '../game/work/vdig.js';
 import { levelName } from './levels.js';
 import { tavPeek } from './tavernui.js';
 import { linkActs, mechLine } from './linkui.js';
+import { mechPeek } from './mechui.js';   // v0.10.1 MUI
 import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
 import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
@@ -246,6 +247,8 @@ function peekBody(ctx, sel) {
     else acts.push([$t('peek.copy'), () => copyRoom(ctx, rid), 'copy', !rid]);
     // C9.6: a finished lever, plate, rod line, timer or counter: Link (tap targets on the map), then Pull or Set
     const la = linkActs(ctx, b);
+    // v0.10.1 MUI: a machine reads as one sentence with its controls, says what is wrong and has the one fix (MECH2 only)
+    { let m2 = null; try { m2 = mechPeek(ctx, b, [...la, ...acts]); } catch (_) { m2 = null; } if (m2) { if (m2.sub) head.querySelector('.ec-peek-sub').textContent = m2.sub; return { head, body: m2.body, acts: m2.acts }; } }
     if (la.length) return { head, acts: [...la, acts.find((a) => a[2] === 'details' || a[2] === 'bills')].filter(Boolean).slice(0, 3) };
     return { head, acts: acts.slice(0, 3) };
   }

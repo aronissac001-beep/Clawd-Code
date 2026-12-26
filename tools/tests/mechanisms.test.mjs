@@ -18,6 +18,9 @@ import { link, setLever, pullLever, gateMode, isGate, GATE } from '../../js/game
 import { fluidBlocked, bridgeRaised } from '../../js/game/world/fluids.js';
 import { PARTS2, TOP2 } from '../../js/engine/art/kit2.js';
 import { Px } from '../../js/engine/art/pixel.js';
+import { setMech2 } from '../../js/game/world/mech2flag.js';
+
+setMech2(false);   // v0.10.1 MEC: these hold the rules from before MECH2 (mech2.test.mjs has the new ones)
 
 const ZS = 4, ZT = ZS - 1, BX = 16;   // the surface, the channel level under it, the bridge's column
 /** 32 x 32 x 6: rock below zS, grass on zS with a river strip (x 0-12, y 10); a 3-wide channel y 9-11 at zT. */

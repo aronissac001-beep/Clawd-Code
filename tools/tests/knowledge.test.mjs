@@ -7,7 +7,7 @@ import { tick } from '../../js/game/core/sim.js';
 import { stateHash } from '../../js/game/core/state.js';
 import { emit } from '../../js/game/core/events.js';
 import { applyCommand } from '../../js/game/core/commands.js';
-import { all, def } from '../../js/game/core/content.js';
+import { all, def, registry } from '../../js/game/core/content.js';
 import { CONTENT } from '../../js/data/index.js';
 import { STONES, DEPOSITS } from '../../js/data/worldgen.js';
 import { KNOW, TECH_BRANCHES } from '../../js/data/research.js';
@@ -28,8 +28,8 @@ const hold = (seed = 7) => foundColony({ seed });
 const deed = (s, name, data, n = 1) => { for (let k = 0; k < n; k++) { s.rt.events.length = 0; emit(s, name, data); tapEvents(s); } s.rt.events.length = 0; };
 const FULL = KNOW.full;
 
-test('the tree: 58 technologies, a branch each, no circle, and doing alone learns every one', () => {
-  assert.equal(all('tech').length, 58);
+test('the tree: 58 technologies (59 with MECH2), a branch each, no circle, and doing alone learns every one', () => {
+  assert.equal(all('tech').length, def('tech', 'simplemachines') && !registry().gated('tech', 'simplemachines') ? 59 : 58);
   for (const t of all('tech')) {
     assert.ok(TECH_BRANCHES.includes(t.branch), t.id);
     assert.ok(t.learn.some((w) => w.by === 'do' && w.give === undefined), t.id);
@@ -39,7 +39,7 @@ test('the tree: 58 technologies, a branch each, no circle, and doing alone learn
   const r = techReach(CONTENT, RAW);
   assert.deepEqual(r.stuck, []);
   assert.deepEqual(r.alone, []);
-  assert.equal(r.order.length, 58 - all('tech').filter((t) => t.cost === 0).length);
+  assert.equal(r.order.length, all('tech').length - all('tech').filter((t) => t.cost === 0).length);
 });
 
 test('the reachability check sees a dead end and a circle', () => {

@@ -47,8 +47,8 @@ export const SCHEMA_VERSION = 1;
 // and guest bunk stamp); A adds flags.js TAVERN (false until T.6); until then flags.TAVERN is undefined: the gate is closed.
 // CITYTYPE, POWER, GEARWORK (EMBERCROWN-CITY.md H31, C5.1): the signature structures (structures/civic.js). A adds the
 // flags in C5.6 (CITYTYPE), C8.8 (POWER) and C9.7 (GEARWORK); until then the flag is undefined and the gate is closed.
-export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS', 'PEOPLES3', 'WARES']);
-const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts', PEOPLES3: 'peoples3', WARES: 'wares' });
+export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS', 'PEOPLES3', 'WARES', 'MECH2']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts', PEOPLES3: 'peoples3', WARES: 'wares', MECH2: 'mech2' });
 /** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
 export function gateOpen(g, flags = FLAGS) {
   if (!g) return true;
@@ -188,7 +188,7 @@ export const PLACE_NEEDS = Object.freeze(['shore', 'underground', 'roofed', 'roc
 // (holds stacks: see `store`), workplace (no bills: a work spot), pen (an animal enclosure), burial.
 export const STRUCT_FLAGS = Object.freeze(['wall', 'door', 'floor', 'roof', 'support', 'shell', 'start', 'unique', 'flammable', 'bed', 'seat', 'table', 'trap', 'tower', 'prestige', 'trophy', 'grave', 'light',
   'fence', 'window', 'road', 'bridge', 'lever', 'plate', 'lockable', 'linkable', 'storage', 'pen', 'burial', 'arrival',
-  'floodgate', 'liftbridge', 'pump', 'bath', 'chimney', 'vent', 'fan', 'damplamp', 'rod', 'overair']);   // Z3.4 water control (fluids.js), Z4 pumps (pumps.js)
+  'floodgate', 'liftbridge', 'pump', 'bath', 'chimney', 'vent', 'fan', 'damplamp', 'rod', 'overair', 'step']);   // step: walked over (MECH2 pressure plates)   // Z3.4 water control (fluids.js), Z4 pumps (pumps.js)
 export const APPAREL_SLOTS = Object.freeze(['body', 'outer', 'head', 'feet', 'hands', 'trinket']);
 export const ITEM_TAGS = Object.freeze(['seed', 'fuel', 'medicine', 'tool', 'weapon', 'ranged', 'unique', 'installable', 'art', 'trade', 'corpse', 'deep', 'component', 'feed']);
 export const FOOD_KINDS = Object.freeze(['raw', 'meal', 'drink', 'preserved']);
@@ -741,6 +741,12 @@ export function buildRegistry(entries, { flags = FLAGS } = {}) {
     /** True when the row exists but its gate is closed (all() leaves it out). */
     gated: (kind, x) => { const d = by.get(kind) && by.get(kind).get(x); return !!(d && d.gate && open.get(d.gate) !== true); },
     srcOf: (kind, x) => src.get(`${kind}:${x}`) || null,
+    /** v0.10.1: open or close a gate after the build (setMech2 in tests): the lists are refilled in place, in file order. */
+    setGate: (g, on) => {
+      if (!open.has(g) || open.get(g) === !!on) return;
+      open.set(g, !!on);
+      for (const [k, l] of lists) { l.length = 0; for (const d of every.get(k)) if (!d.gate || open.get(d.gate) === true) l.push(d); }
+    },
     kinds: () => [...by.keys()],
   };
 }

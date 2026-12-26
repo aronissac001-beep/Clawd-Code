@@ -15,6 +15,9 @@ import { buildRegistry, DATA_FILES } from '../../js/data/schema.js';
 import { POWER } from '../../js/data/structures/utility.js';
 import { LATER_TECH } from '../../js/data/city/citytypes.js';
 import { POWER as POWER_ON } from '../../js/game/core/flags.js';   // C8.8 flips it: the dark-era checks then become open-era checks
+import { setMech2 } from '../../js/game/world/mech2flag.js';
+
+setMech2(false);   // v0.10.1 MEC: these hold the rules from before MECH2 (mech2.test.mjs has the new ones)
 
 installSim({ stage: '2' });
 const FIX = new URL('../fixtures/', import.meta.url);

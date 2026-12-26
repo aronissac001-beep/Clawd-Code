@@ -432,3 +432,12 @@ export const UX2 = true;
 // from the code, so this row records the change (tools/gate.mjs, stage v0100) and runs the 'know2'
 // sub-record migration that converts an old hold on load.
 export const KNOW2 = true;
+
+// ---- v0.10.1 MEC (early machines, sensors, and wires the player can read) ----
+// MECH2: simple wooden machines from the first days (the tech 'Simple machines': a wooden lever, a wooden gate, a treadwheel
+// with wooden shafts), sensors (water, heat, bad air, a foe near) that work gates, pumps, fans, lamps and bells
+// (js/game/world/sensors.js), a read of what works what and why a part does nothing (mechGraph, mechWhy), automatic links that
+// stay inside one space, and gates that wait for people. The data rows are gated MECH2 or patched by it
+// (js/data/structures/utility.js mech2Rows, js/data/research.js mech2Tech). Off until the ship step: every hold plays and
+// hashes as before. Tests turn it on with sensors.js setMech2(on), the debug URL is ?mech2=1.
+export const MECH2 = false;

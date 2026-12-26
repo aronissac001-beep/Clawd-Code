@@ -45,6 +45,7 @@ import { foodDays } from '../data/advice.js';
 const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field | 0 : 0; return (s.zones || []).some((z) => z && z.type === 'grow' && z.id !== sf); };
 import { fallClockHours, FALL_HOURS, isFallen } from '../game/colony/fall.js';
 import { t as $t } from './strings.js';
+import { mineralEater } from '../game/people/needs.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -133,7 +134,8 @@ export const ALERT_RULES = Object.freeze([
       // v0.9.9: food the hold has but cannot reach (a flooded storeroom) says so, and the tap goes to it
       const cut = safe(() => foodCutOff(s, c), null);
       if (cut && cut.cols.includes(c)) return { text: $t('alerts.isStarving', { v1: first(c) }), why: cut.text, target: { tile: cut.tile } };
-      return { text: $t('alerts.isStarving', { v1: first(c) }), why: $t('alerts.noFoodHealthDrains'), target: { colonist: c.id } };
+      // v0.10.1 BAL: a coal eater (Kilnfolk) starves beside a full larder: say what they eat
+      return { text: $t('alerts.isStarving', { v1: first(c) }), why: mineralEater(c) ? $t('alerts.noCoalToEat', { v1: first(c) }) : $t('alerts.noFoodHealthDrains'), target: { colonist: c.id } };
     },
   },
   {

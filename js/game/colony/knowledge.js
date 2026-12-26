@@ -197,7 +197,16 @@ export function lesson(s, by) {
 export function knowSystem(s, hour) {
   if (!s.colony.know2) ensureKnow2(s); else if (!hour) return;
   for (const t of all('tech')) if (t.cost === 0) learn(s, t.id);   // free from the start (their bits)
+  creditShorter(s);
   learnReady(s);
+}
+/** v0.10.1 BAL: a hold saved while a way asked for more (Tailoring: 20 batches of cloth, now 6) gets its worth once the count it kept is enough. */
+function creditShorter(s) {
+  const r = s.colony.know2;
+  for (const t of all('tech')) {
+    const n = r.n[t.id];
+    if (n && !hasTech(s, t.id)) t.learn.forEach((w, k) => { const lack = giveOf(w) - (r.u[t.id] || 0); if ((n[k] || 0) >= w.n * UNIT && lack > 0) gain(s, r, t.id, lack, w.by, k); });
+  }
 }
 
 // ---- old holds ---------------------------------------------------------------------------------------------------------------

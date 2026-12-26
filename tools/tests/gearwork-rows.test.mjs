@@ -28,7 +28,7 @@ const UNLOCKS = {
 const RECIPES = { cut_gears: 'linkage', make_siegebolts: 'siegeengines', make_emberiron: 'emberforge' };
 
 test('append-only: positions 0-49 unchanged, the Gearwork eight follow at 50-57 in 8.2 order', () => {
-  const ids = all('tech').map((t) => t.id);
+  const ids = all('tech').map((t) => t.id).filter((id) => id !== 'simplemachines');   // v0.10.1 MEC: MECH2's row follows them
   assert.equal(ids.length, N_OLD + 8);
   assert.deepEqual(ids.slice(N_OLD), Object.keys(GEAR));
   assert.equal(ids[N_OLD - 1], 'brass');

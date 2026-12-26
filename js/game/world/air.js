@@ -60,6 +60,7 @@ import { worldRec, findKey, putKey } from './worldrec.js';
 import { ignite } from './fire.js';
 import { checkHanging } from './support.js';
 import { pristineOf } from '../save/pristine.js';
+import { fanPct } from './power.js';   // v0.10.1 MEC
 import { installAtmos2 } from './atmos2.js';   // v0.9 ATM: the room air model (inert while ATMOS2 is off)
 
 export const AIR_V = 1;
@@ -232,6 +233,7 @@ function scanBuildings(s, sc) {
     else { kk = kindOf(b.def); e = kk === K_NONE ? null : bInfo(b); m.b[k] = b; m.k[k] = kk; m.e[k] = e; if (!e) continue; }
     const c = e.c;
     if (e.k === K_SOAP) { soap = true; continue; }
+    if (e.k === K_FAN && fanPct(s, b) <= 0) continue;   // v0.10.1 MEC: held still, or its shaft stands
     if (e.k === K_CHIMNEY || e.k === K_VENT || e.k === K_FAN) { touch(sc, c); sc.mark[c] |= e.k === K_CHIMNEY ? 1 : e.k === K_VENT ? 2 : 4; continue; }
     if (e.k === K_SEWER || e.k === K_PIT) { touch(sc, c); sc.mark[c] |= e.k === K_SEWER ? M_SEWER : M_PIT; continue; }
     if ((kk & K_FUEL) && !isBurning(s, b)) continue;   // a fuelled light or fire with no fuel is cold

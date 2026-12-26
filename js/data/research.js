@@ -95,6 +95,8 @@ export const DATA = {
     { id: 'siegeengines', name: 'Siege engines', era: 'gearwork', cost: 600, text: 'The stonethrower, the bolt battery and the siege workshop: engines for the walls and for squads sent abroad.' },
     { id: 'fieldworks', name: 'Field fortification', era: 'gearwork', cost: 350, text: 'Earthworks, sally ports and murder holes, and the Star Bastion, whose points cover each other.' },
     { id: 'emberforge', name: 'Ember forging', era: 'gearwork', cost: 900, text: 'The ember furnace, built on the Ember Layer where the rock runs hot: ember-iron, which no fire softens.' },
+    // ---- v0.10.1 MEC (gated MECH2; always the last row: a technology's place is its saved bit) ----
+    { id: 'simplemachines', name: 'Simple machines', era: 'kindling', cost: 60, gate: 'MECH2', text: 'Wooden levers and gates, a treadwheel to walk, and wooden shafts and gears to carry its turn. No iron needed.' },
   ],
 };
 
@@ -174,8 +176,8 @@ const TREE = {
     { by: 'do', ev: 'crafted', k: 'chair', any: FURNITURE, n: 50, text: 'Make 50 pieces of furniture.' },
   ] },
   tailoring: { branch: 'craft', pre: ['weaving'], learn: [
-    { by: 'do', ev: 'crafted', k: 'cloth', n: 20, text: 'Weave 20 bolts of cloth.' },
-    { by: 'do', ev: 'crafted', k: 'leather', n: 20, text: 'Tan 20 loads of leather.' },
+    { by: 'do', ev: 'crafted', k: 'cloth', n: 6, text: 'Weave 6 batches of cloth.' },   // v0.10.1 BAL: was 20 (160 cloth nothing else uses); bandages wait for this
+    { by: 'do', ev: 'crafted', k: 'leather', n: 8, text: 'Tan 8 batches of leather.' },
   ] },
   husbandry: { branch: 'life', pre: ['hunting'], learn: [
     { by: 'do', ev: 'tamed', n: 1, give: 500, text: 'Tame an animal.' },
@@ -344,6 +346,11 @@ const TREE = {
   emberforge: { branch: 'fire', pre: ['crucible'], learn: [
     { by: 'do', ev: 'crafted', mat: 'cruciblesteel', n: 50, text: 'Make 50 crucible steel things.' },
   ] },
+  // ---- v0.10.1 MEC ----
+  simplemachines: { branch: 'craft', pre: ['carpentry'], learn: [
+    { by: 'do', ev: 'built', k: 'door', any: ['door', 'woodgate', 'fencegate', 'stonedoor', 'gate'], n: 6, text: 'Build 6 doors.' },
+    { by: 'do', ev: 'crafted', k: 'chair', any: FURNITURE, n: 20, text: 'Make 20 pieces of furniture.' },
+  ] },
 };
 for (const t of DATA.tech) Object.assign(t, TREE[t.id]);
 
@@ -357,3 +364,22 @@ export const KNOW = Object.freeze({
   bankPart: 600,      // the most any other gets
   srcCap: 120,        // remembered sources
 });
+
+// ---- v0.10.1 MEC (MECH2: the technologies the simple machines move) ----
+// While MECH2 is on: Mechanisms builds on Simple machines, and the texts say what each step now brings. mech2Tech(on) puts
+// the changes in or takes them out, in place (js/game/world/sensors.js setMech2; at import when the flag or ?mech2=1 is on).
+const MECH2_TECH = Object.freeze({
+  mechanisms: { pre: ['smithing', 'carpentry', 'simplemachines'], text: 'A lever works four things, not two. Pressure plates, water gauges, listening horns, floodgates and raising bridges.' },
+  axles: { text: 'Iron-shod shafts and brass bearings: shafts and gears carry any load. The Mill Race.' },
+  treadwheel: { text: 'A better treadwheel, geared and greased: each one gives a third more power.' },
+  linkage: { text: 'Rod lines, repeaters, counters and the water clock: one lever works up to eight things, and gates open by the hour.' },
+});
+const techWas = {};
+export function mech2Tech(on) {
+  for (const [id, p] of Object.entries(MECH2_TECH)) {
+    const t = DATA.tech.find((x) => x.id === id);
+    if (!t) continue;
+    if (!techWas[id]) techWas[id] = Object.fromEntries(Object.keys(p).map((k) => [k, t[k]]));
+    Object.assign(t, on ? p : techWas[id]);
+  }
+}

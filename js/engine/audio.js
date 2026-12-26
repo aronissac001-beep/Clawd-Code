@@ -36,11 +36,12 @@
 import { on as onEvent } from '../game/core/events.js';
 import { TILE, W as MAP_W } from '../game/core/grid.js';
 import { SCORE, MODES, INSTRUMENTS } from './audio/themes.js';
+import { machineVoice, MACHINE_SFX } from './audio/machines.js';   // v0.10.1 MART (machine sounds)
 import { phrase, resolution, makePool, scoreParams, scoreSeed, PHRASE_BARS } from './audio/composer.js';
 
 // v0.8.7: the work sounds a busy hold repeats (pick, hammer, chisel, axe, saw) are spaced a little wider and each
 // strike varies a little in loudness (WORK_SFX), so ten miners read as a hold at work, not a machine gun
-const SFX_GAP = { warhorn: 2.5, drums: 1.6, bellows: 0.8, dig: 0.14, ore: 0.14, saw: 0.22, chisel: 0.14, door: 0.25, rockfall: 0.12, slay: 0.08, streak: 0.25, lump: 0.5, hammer: 0.14, chop: 0.15, pick: 0.15, clash: 0.05, bow: 0.06, bite: 0.07, gain: 0.15, thud: 0.08, impact: 0.05, death: 0.05, bolt: 0.08, spawn: 0.12, hit: 0.06 };
+const SFX_GAP = { clunk: 0.12, gateshut: 0.15, machbell: 0.6, warhorn: 2.5, drums: 1.6, bellows: 0.8, dig: 0.14, ore: 0.14, saw: 0.22, chisel: 0.14, door: 0.25, rockfall: 0.12, slay: 0.08, streak: 0.25, lump: 0.5, hammer: 0.14, chop: 0.15, pick: 0.15, clash: 0.05, bow: 0.06, bite: 0.07, gain: 0.15, thud: 0.08, impact: 0.05, death: 0.05, bolt: 0.08, spawn: 0.12, hit: 0.06 };
 const WORK_SFX = new Set(['dig', 'ore', 'saw', 'chisel', 'hammer', 'chop', 'pick']);
 const PRIORITY = { warhorn: 5, drums: 5, click: 3, ok: 3, error: 3, horn: 4, blood: 4, nova: 4, banner: 4, dawn: 4, defeat: 5, build: 3, place: 3, coin: 3, hearth: 4, trained: 3, slay: 3, streak: 3, lump: 3 };
 const LOOKAHEAD = 0.5;    // seconds of music scheduled ahead of the audio clock (F9: 0.5 s)
@@ -311,6 +312,8 @@ class AudioEngine {
       case 'dawn': [523, 659, 784, 1046].forEach((f, i) => this.osc('sine', f, f, t + i * 0.12, 1.6, out, 0.09, 0.08)); return 2.1;
       case 'hearth': this.osc('sine', 70, 40, t, 0.4, out, 0.4); this.noiseBurst(t, 0.3, out, 0.2, 'lowpass', 400, 100, 1); return 0.4;
       case 'defeat': [392, 349, 311, 233].forEach((f, i) => this.osc('triangle', f, f * 0.99, t + i * 0.35, 1.1, out, 0.13, 0.03)); return 2.5;
+      // ---- v0.10.1 MART: the machine voices (audio/machines.js) ----
+      case 'clunk': case 'gateshut': case 'machbell': return machineVoice(this, name, out, t);
       default: this.osc('sine', 600, 500, t, 0.05, out, 0.08); return 0.06;
     }
   }
@@ -947,7 +950,7 @@ function renderInstruments(c) {
 /** Every sound effect name voice() knows (the colony slice: dig, ore, saw, chisel, door, rockfall, hammer; 1b: warhorn, drums, clash, bite, thud, bellows). */
 export const SFX_NAMES = Object.freeze(['click', 'ok', 'error', 'hammer', 'dig', 'ore', 'saw', 'chisel', 'door', 'rockfall', 'chop', 'pick', 'coin', 'gain', 'bow', 'bolt',
   'clash', 'bite', 'thud', 'impact', 'slay', 'streak', 'lump', 'death', 'fall', 'spawn', 'place', 'demolish', 'build', 'trained', 'nova', 'banner', 'horn', 'blood',
-  'dawn', 'hearth', 'defeat', 'warhorn', 'drums', 'bellows']);
+  'dawn', 'hearth', 'defeat', 'warhorn', 'drums', 'bellows', ...MACHINE_SFX]);
 
 export const audio = new AudioEngine();
 

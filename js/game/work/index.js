@@ -35,6 +35,7 @@ import { CARE_GIVER, TEND_GIVER, TALK_GIVER, FEED_GIVER, CARE_BENCH_GIVER } from
 import { REFUEL_GIVER } from './givers/refuel.js';
 import { GIVER as TAILOR_GIVER } from './givers/tailor.js';
 import { GIVER as ART_GIVER } from './givers/art.js';
+import { installTread } from './givers/tread.js';   // v0.10.1 MEC
 import { STUDY_GIVER, LORE_BENCH_GIVER, TABLET_GIVER, DOC_GIVER } from './givers/lore.js';
 import { FISH_GIVER } from './givers/cook.js';
 import { QUARRY_GIVER } from './givers/mine.js';
@@ -182,6 +183,8 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   installAdvisor();   // the hourly early-food check (quiet while FISH2 is off)
   // ---- v0.9 WSH (deeper workshops) ----
   installWorkshop2({ giver: givers !== false });   // the wsh2 command, the repair givers and toils, the daily wear pass and the events tap (quiet while WORKSHOP2 is off)
+  // ---- v0.10.1 MEC (the treadwheel's walker) ----
+  installTread({ giver: givers !== false });   // quiet while MECH2 is off
   if (stubMove) { setMover(straightMover); reg('movement', 'stub-move', stubMovementSystem); }
   if (!checks) return () => {};
   const offs = [addTickCheck(checkReservations), addTickCheck(checkItems)];

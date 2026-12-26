@@ -320,6 +320,10 @@ export const COMMANDS = Object.freeze({
   // ---- v0.9 HEAT (heat and temperature you can manage) ----
   // Set fire bId's mode: 'on' Keep lit, 'cold' Only when cold, 'off'. Applier in world/temperature.js installHeat2 (HEAT2).
   heat2Mode: { fields: { bId: nonNegId, mode: oneOf(['on', 'cold', 'off']) } },
+  // ---- v0.10.1 MEC (sensors; MECH2) ----
+  // Set sensor bId: at = its threshold, dir = the side it is on at, act = what its targets do while it is on. Applier in
+  // world/sensors.js installSensors (refused while MECH2 is off).
+  setSensor: { fields: { bId: nonNegId, at: opt(int(-99, 999)), dir: opt(oneOf(['above', 'below'])), act: opt(oneOf(['open', 'close', 'lock', 'run', 'stop', 'ring'])) } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

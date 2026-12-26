@@ -1788,12 +1788,19 @@ async function runIa(vp) {
   const q = await ev(() => { const p = document.querySelector('.ec-sheet .ec-sheet-intro'); return p ? p.textContent : null; });
   flow('I5', 'Research and Stock cards above the fold', fold.r1.ok && fold.s1.ok && fold.r2.ok && fold.s2.ok && intro0 && !intro1 && !intro2 && /stack/.test(q || ''),
     `first visit (paragraph ${intro0 ? 'shown' : 'not shown'} on Overview, ${intro1 ? 'still shown' : 'behind ?'} on Research): research ${fold.r1.why}, stock ${fold.s1.why}; later (${intro2 ? 'shown' : 'behind ?'}): research ${fold.r2.why}, stock ${fold.s2.why}; "?" shows "${(q || '').slice(0, 30)}"`);
+  // v0.10.1 BAL: the Treasury is a segment of Stock; the wealth tile opens it, and Stock opens on the goods again
+  await tap(page, '[data-act=hold-seg-treasury]'); await page.waitForTimeout(150);
+  const tr1 = await has('.ec-sheet [data-row=eco2]') && !(await has('.ec-sheet [data-act^=stock-]'));
+  await screen('hold-treasury');
+  await toMap(); await go([HOLD, tab('Overview'), '[data-act=hold-tile-wealth]']); const tr2 = await has('.ec-sheet [data-row=eco2]');
+  await toMap(); await go([HOLD, tab('Stock')]); const tr3 = await has('.ec-sheet [data-act^=stock-]');
+  flow('I8', 'the Treasury is a segment of Stock', tr1 && tr2 && tr3, `one tap from the goods ${tr1}; from the wealth tile ${tr2}; Stock opens on the goods ${tr3}`);
   // I1-I4: the four screens and their taps from the map
   const four = [
     ['I1', 'Annals', [WORLD, tab('Annals')], '.ec-sheet .ec-annals [data-act^=annals-]', 'World'],
     ['I2', 'Offices', [HOLD, tab('Offices')], '.ec-sheet .ec-office', 'Hold'],
     ['I3', 'Stock', [HOLD, tab('Stock')], '.ec-sheet [data-act^=stock-]', 'Hold'],
-    ['I4', 'Letters', [WORLD, tab('Letters')], '.ec-sheet [data-world=letters] .ec-sub', 'World'],
+    ['I4', 'Letters', [WORLD, tab('Letters')], '.ec-sheet [data-world=letters] .ec-sub, .ec-sheet [data-world=letters] .ec-empty', 'World'],
   ];
   for (const [id, name, path, sel, title] of four) {
     await toMap();
@@ -1836,7 +1843,7 @@ async function runIa(vp) {
     dead: [[WORLD, tab('The dead')], sheetIs('World', '.ec-sheet [data-world=dead] p')],
     menu: [['[data-act=menu]'], sheetIs('Menu', '.ec-sheet [data-act=menu-settings]')],
     settings: [['[data-act=menu]', '[data-act=menu-settings]'], async () => (await sheetNow()).count === 1 && (await has('.ec-sheet .ec-swrow, .ec-sheet [role=switch]'))],
-    help: [['[data-act=menu]', '[data-act=menu-help]'], async () => (await sheetNow()).count === 1 && (await has('.ec-sheet .ec-helpcard'))],
+    help: [['[data-act=menu]', '[data-act=menu-help]'], async () => (await sheetNow()).count === 1 && (await has('.ec-sheet .ec-gd-search'))],
     'holds-and-ruins': [['[data-act=menu]'], async () => has('.ec-sheet [data-act=menu-holds]')],
     peek: [['[data-act=colonist]'], async () => has('.ec-peek [data-act=peek-open]')],
     building: [[firstHearth, '[data-act=peek-open]'], async () => { const n = await sheetNow(); return n.open && n.count === 1 && (await ev(() => { const sh = window.__ecUI.shell; return !!(sh.ctx.ui.sel && sh.ctx.ui.sel.kind === 'building'); })); }],

@@ -6,6 +6,7 @@
 // Pure Canvas 2D rectangles (pixel art), no sprites to load.
 
 import { registerArt } from '../render/index.js';
+import { lampOut } from './machines2.js';   // v0.10.1 MART
 
 const T = 32;
 const PX = 2;   // world units per art pixel (pixel.js NPX: every kit sprite's pixel)
@@ -59,7 +60,7 @@ function drawLocal(g, look, step, cold, done) {
     rect(g, C.frame, 1, -7, 4, 1); rect(g, C.frame, 1, -3, 4, 1); rect(g, C.frame, 1, -7, 1, 5); rect(g, C.frame, 4, -7, 1, 5);
     rect(g, C.glass, 2, -6, 2, 3);
     if (!cold) { rect(g, C.f1, 2, -5 - (tall ? 1 : 0), 2, 2); rect(g, C.f0, 2 + (lean > 0 ? 1 : 0), -5, 1, 1); }
-  } else {
+  } else if (cold) { rect(g, C.c3, -2, -3, 4, 2); rect(g, C.c3, -1, -6, 2, 5); rect(g, C.frame, 0, -7, 1, 5); } else {
     // the crystal: a faceted shard with a slow pulse in its core
     rect(g, C.c3, -2, -3, 4, 2); rect(g, C.c2, -1, -6, 2, 5); rect(g, C.c1, 0, -7, 1, 5);
     rect(g, step >= 2 ? C.c0 : C.c1, 0, -5 + (step === 3 ? -1 : 0), 1, 2);
@@ -86,7 +87,7 @@ function entry(key) {
       if (f === 0) g.translate(0, 10);
       if (f === 1 || f === 3) g.translate(0, 6);
       g.scale(PX, PX);
-      drawLocal(g, look, step, false, b.st === 'done');
+      drawLocal(g, look, step, lampOut((ctx && ctx.state) || null, b), b.st === 'done');   // v0.10.1 MART: out while a lever or sensor holds it
       g.scale(1 / PX, 1 / PX);
       if (b.dcon && ctx && ctx.kit && ctx.kit.markSprite) { const mk = ctx.kit.markSprite('cancel'); g.drawImage(mk.c, -mk.w / 2, -mk.h, mk.w, mk.h); }
       g.restore();

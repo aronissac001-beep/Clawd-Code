@@ -226,3 +226,11 @@ export const ATM_JSON_FIELDS = Object.freeze({ world: ['atm2'] });
 // day]] (capped), bank?: { day, lore, done [tech], part [tech] } (an old hold's lore, turned into a head start) }. A known
 // technology keeps only its src rows (js/game/colony/knowledge.js).
 export const TREE_JSON_FIELDS = Object.freeze({ colony: ['know2'] });
+
+// ---- v0.10.1 MEC (machines; MECH2) ----
+// No codec change: json that travels whole in the world record. In s.colony.world.mech: a sensor [id, on 0/1, at, dir (1 above,
+// 0 below), act (SENSOR_ACTS index)], a treadwheel [id, walked 0/1], a gate waiting for someone to step out of it
+// [id, mode, wanted mode], a fan or lamp held still [id, 2]. On s.colony.world: mech2 { v: 1, a [[bId, source]] links made by
+// themselves, x [bId] parts the player unlinked, sh [[gateId, since tick, told 0/1]] gates with people shut behind them,
+// rg [[bellId, tick]] last letters, bell: 1 while a bell holds the alert, told: 1 after the first automatic link's letter }.
+export const MECH2_JSON_FIELDS = Object.freeze({ world: ['mech2'] });

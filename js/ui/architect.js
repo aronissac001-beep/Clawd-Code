@@ -22,6 +22,7 @@ import { DECK_DEFS } from '../game/world/pass.js';   // v0.8 BRG
 import { lights2On } from '../game/world/fuel.js';   // v0.8 LIT
 import '../game/tools/wallmount.js';   // v0.8 LIT: ?lights2=1
 import { engrave2On } from '../game/work/engrave.js';   // v0.8 ENG (and ?engrave2=1)
+import { MACHINE_TAB, isMachineDef, setupCards, mech2On } from './mechui.js';   // v0.10.1 MUI: the Machines group
 export { STAGE };
 const notZone = (d) => d.kind !== 'zone' && d.kind !== 'designation';
 /** Build tabs (doc 10.3 order); each picks its defs. */
@@ -36,9 +37,11 @@ export const BUILD_TABS = Object.freeze([
   { id: 'defence', label: $t('architect.defence'), icon: 'shield', pick: (d) => d.cat === 'defence' && !hasFlag(d, 'light'), help: 'Traps, towers, barricades and the ballista. Hostiles break walls; towers warn earlier.' },
   // v0.8 LIT: wall lights (mount 'wall', js/data/lights2.js) are listed while LIGHTS2 is on, with the no-fuel help line
   { id: 'light', label: $t('architect.light'), icon: 'flame', pick: (d) => hasFlag(d, 'light') && d.cat !== 'workshops' && !hasFlag(d, 'start') && (!d.mount || lights2On()), get help() { return lights2On() ? $t('lit2.menuHelp') : $t('architect.theHollowHateLight'); } },
-  { id: 'utility', label: $t('architect.utility'), icon: 'gear', pick: (d) => d.cat === 'utility' && notZone(d) && !hasFlag(d, 'start') && !hasFlag(d, 'light'), help: $t('architect.wellsGravesLeversPlates') },
+  { id: 'utility', label: $t('architect.utility'), icon: 'gear', pick: (d) => d.cat === 'utility' && !(mech2On() && isMachineDef(d)) && notZone(d) && !hasFlag(d, 'start') && !hasFlag(d, 'light'), help: $t('architect.wellsGravesLeversPlates') },
   { id: 'civic', label: $t('architect.civic'), icon: 'house', pick: (d) => d.cat === 'civic' && d.kind !== 'furniture' && notZone(d) && !hasFlag(d, 'light'), help: $t('architect.shrinesTavernsTheTrade') },
 ]);
+/** v0.10.1 MUI: with MECH2 on the Machines group stands beside Utility (its defs leave Utility). */
+export const buildTabs = () => (mech2On() ? BUILD_TABS.flatMap((x) => (x.id === 'utility' ? [MACHINE_TAB, x] : [x])) : BUILD_TABS);
 /** Card icons by def id or flag (icons.js and kit.js glyphs). */
 const DEF_ICON = { wall: 'wall', door: 'door', f_planks: 'floor', f_flag: 'floor', f_brick: 'floor', f_carpet: 'floor', road: 'floor', bridge: 'floor', prop: 'prop', pillar: 'pillar', bed: 'bed', table: 'table', chair: 'chair',
   carpenter: 'saw', mason: 'hammer', sconce: 'flame', campfire: 'flame', brazier: 'brazier', lantern: 'flame', beacon: 'beacon', tower: 'tower', stonetower: 'tower', platform: 'tower',
@@ -61,7 +64,7 @@ const STAMP_TEXT = {
 
 /** Defs on a Build tab, in data order (available in this build, never zones, designations or a start-only def). */
 export function tabDefs(tab) {
-  const t = BUILD_TABS.find((x) => x.id === tab);
+  const t = buildTabs().find((x) => x.id === tab);
   if (!t || !t.pick) return [];
   return all('structure').filter((d) => availableIn(d, STAGE) && d.kind !== 'zone' && d.kind !== 'designation' && !hasFlag(d, 'start') && !DECK_DEFS.has(d.id) && t.pick(d));   // v0.8 BRG: decks come from the Bridge tool
 }
@@ -113,12 +116,13 @@ export function buildPanel(el, ctx, state) {
     state.tab = id;
     for (const b of strip.children) { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
     while (grid.firstChild) grid.removeChild(grid.firstChild);
-    const tb = BUILD_TABS.find((x) => x.id === id);
+    const tb = buildTabs().find((x) => x.id === id);
     if (tb && tb.help && firstVisit('build.' + id)) grid.append(h('p.ec-note.ec-span.ec-help-line', { text: tb.help }));
     let shut = [];
     const info = (d) => { state.info = d.id; show(id, true); const pn = grid.closest('.ec-panel'); if (pn) pn.scrollTop = 0; };
     const sel = state.info ? structDef(state.info) : null;
     if (sel && id !== 'rooms' && tabDefs(id).includes(sel)) grid.append(infoCard(ctx, sel, () => { state.info = null; show(id, true); }));
+    if (id === MACHINE_TAB.id) grid.append(...setupCards(ctx, buildCard));   // v0.10.1 MUI
     if (id === 'rooms') shut = roomCards(grid, ctx);
     else {
       // cards the hold can place first; the locked ones collapse into "More later (N)"
@@ -127,7 +131,7 @@ export function buildPanel(el, ctx, state) {
     if (shut.length) laterRow(grid, ctx, state, shut, () => show(id, true));
     if (!grid.children.length) grid.append(h('p.ec-note', { text: t('build.empty') }));
   };
-  for (const tb of BUILD_TABS) {
+  for (const tb of buildTabs()) {
     if (tb.pick && !tabDefs(tb.id).length) continue;
     const b = h('button.ec-strip-tab', { type: 'button', role: 'tab', 'data-tab': tb.id, 'data-act': 'build-tab-' + tb.id }, h('span', { html: icon(tb.icon) }), h('span', { text: tb.label }));
     onTap(b, () => { show(tb.id); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
