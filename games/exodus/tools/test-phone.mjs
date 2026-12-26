@@ -91,6 +91,18 @@ await page.waitForTimeout(500); await ev(() => quiet());
   const hit = (a, c) => a[0] < c[2] && c[0] < a[2] && a[1] < c[3] - .5 && c[1] < a[3] - .5;
   check(b.busy && b.toasts.length === 3 && !b.toasts.some(t => hit(t, b.busy) || hit(t, b.bar)) && !b.toasts.some((t, i) => b.toasts.some((o, j) => j > i && hit(t, o))), 'the busy line, three messages and the turn bar never cover each other');
   await shot('phone-5-messages'); await ev(() => { $('busy').hidden = true; $('toasts').replaceChildren(); });
+  // messages use the drawn icons, step aside for an open menu, and come back when it closes
+  for (const [btn, menu] of [['#btnHub', '#hub'], ['#btnOrders', '#orders']]) {
+    await ev(() => { $('toasts').replaceChildren(); for (const m of ['🔍 The Nest: leave offerings at the nest.', '🦗 Blood on the Steppe: study the carcass.', 'Granite Hollow needs something to build.']) toast(m, 5, 1200); });
+    await page.waitForFunction(() => document.querySelectorAll('#toasts svg').length === 2, null, { timeout: 5000 }).catch(() => {});
+    check(await ev(() => document.querySelectorAll('#toasts svg').length === 2 && !/\p{Extended_Pictographic}/u.test($('toasts').textContent)), 'messages use the drawn icons, not emoji');
+    const look = () => ev(sel => { const covered = [...document.querySelectorAll(sel + ' button')].filter(b => b.offsetParent).filter(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !e || !b.contains(e); }).length; return { open: !document.querySelector(sel).hidden, seen: [...document.querySelectorAll('#toasts .toast')].filter(t => getComputedStyle(t).visibility !== 'hidden').length, kept: document.querySelectorAll('#toasts .toast').length, covered }; }, menu);
+    await page.tap(btn); await page.waitForTimeout(150); const m0 = await look(); await page.waitForTimeout(1500); const m = await look(); // at once, and after the messages would have run out
+    check(m0.open && m0.kept === 3 && m0.seen === 0 && m0.covered === 0 && m.seen === 0, `messages do not cover the open menu ${menu} (${JSON.stringify(m0)})`);
+    await ev(sel => { (sel === '#hub' ? openHub : openOrders)(false); }, menu);
+    check(m.kept === 3 && await ev(() => [...document.querySelectorAll('#toasts .toast')].every(t => getComputedStyle(t).visibility === 'visible')), 'the messages come back when the menu closes');
+  }
+  await ev(() => { $('toasts').replaceChildren(); });
   // a message about a place takes the camera there
   const moved = await ev(async () => { const G = UI.G, c = G.cities.find(x => x.owner === 0), far = G._grid.N - 40; renderer.cam.x = renderer.tileWX(far); renderer.cam.y = renderer.tileWY(far); renderer.camAnim = null; toast('Something happened here.', c.tile); return c.tile; });
   await page.tap('#toasts .toast'); await page.waitForTimeout(700);

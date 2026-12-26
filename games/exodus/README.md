@@ -148,7 +148,7 @@ All the art is procedural: painted once per size into cached sprites (`src/ui/ar
 
 - One command menu button opens a tray with every screen and map tool; its dot shows when something inside wants attention, and the most urgent items also show as small alerts beside it.
 - The orders menu gives every idle unit the same order at once: fortify, sleep or skip. Civilians are left alone unless you include them, sleeping and fortified units wake when an enemy comes near, and Wake all undoes it.
-- Messages have their own place above the bottom bar and never cover the "rivals are moving" note. They also show on top of full screens. Tapping one that names a place goes there.
+- Messages have their own place at the top of the map and never cover the "rivals are moving" note; while a menu is open they wait behind it. They also show on top of full screens. Tapping one that names a place goes there.
 - Ground nobody has explored is drawn as a dim orbital scan with a faint hex lattice. The pattern is the same on every planet and says nothing about the terrain. Ground seen before but not in view now stays grayed-out terrain.
 - The opening view is zoomed to fit the land around the ark.
 - When the last human player is out, or a finished game is loaded, the result screen opens.

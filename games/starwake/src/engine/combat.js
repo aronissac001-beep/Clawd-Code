@@ -139,7 +139,7 @@ function starbaseDefeated(G, s, by) {
   sb.ko = G.day - (sb.koT ?? -1e9) < DAYS_YEAR * 10 ? (sb.ko || 0) + 1 : 1; sb.koT = G.day;
   if (!B || B.kind === 'fauna') {
     sb.dis = 1; sb.hp = 0;
-    if (!E.ai) log(G, old, `The starbase at ${s.name} has been disabled${B ? ' by hostile creatures' : ''}!`, s.id, 'bad');
+    if (!E.ai) log(G, old, `The starbase at ${s.name} has been disabled${B ? ' by hostile creatures' : ''}!`, s.id, sb.lvl > 0 ? 'bad' : 'info'); // a bare outpost repairs itself: a note is enough
     return;
   }
   const hasCol = s.planets.some(pid => G.planets[pid].col && G.planets[pid].col.owner === old);

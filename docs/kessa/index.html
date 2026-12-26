@@ -107,7 +107,10 @@ input[type=range] { width: 100%; min-height: 44px; accent-color: var(--amber); }
 .hz { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-sm); padding: 4px 11px 4px 8px; border-radius: 999px; background: var(--warnbg); border: 1px solid rgba(245, 199, 106, .4); color: #ffe2a8; white-space: nowrap; min-height: 30px; font-weight: 550; }
 .hz .ic { width: 15px; height: 15px; }
 .hz.active { background: #3c1a10; border-color: #e8794a; color: #ffd0b4; }
-.hz.danger { background: #6e1410; border-color: #ff6a55; color: #fff; cursor: pointer; min-height: 32px; animation: glow 1.6s var(--ease) infinite; }
+.hz.danger { background: #6e1410; border-color: #ff6a55; color: #fff; cursor: pointer; animation: glow 1.6s var(--ease) infinite; }
+/* a danger that is a whole sentence may take two lines; anything that opens the advisor is a full-size button */
+button.hz { min-height: 44px; border-radius: 16px; text-align: left; line-height: 1.2; } button.hz.long { max-width: min(76vw, 340px); white-space: normal; }
+#hzBar:has(button.hz) { align-items: center; }
 
 /* ---------- HUD: bottom tabs ---------- */
 #bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 0; z-index: 6;
@@ -352,7 +355,7 @@ input[type=range] { width: 100%; min-height: 44px; accent-color: var(--amber); }
 .it > .gk { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ln2); display: inline-flex; align-items: center; justify-content: center; }
 .it > .gk.on { border-color: var(--good); background: var(--goodbg); color: var(--good); } .it > .gk .ic { width: 12px; height: 12px; stroke-width: 2.6; }
 
-.tick { width: 26px; color: var(--ink2); } .tick .ic { width: 22px; height: 22px; display: block; } .tick.on { color: var(--amber2); }
+.tbox { width: 26px; color: var(--ink2); } .tbox .ic { width: 22px; height: 22px; display: block; } .tbox.on { color: var(--amber2); }
 
 </style>
 </head>
@@ -7590,8 +7593,8 @@ const HUD = {
     set('rp', fmt(G._rp || 0) + '/h', G.research.cur ? Math.round(100 * (G.research.prog[G.research.cur] || 0) / KC.techCost(G, G.research.cur)) + '%' : 'idle', G.research.cur ? '' : 'warn');
     // hazards
     const hz = $('#hzBar'), items = [];
-    const dz = KC.dangers(G); if (dz.length) items.push(h('span', { class: 'hz active danger', onclick: () => Panels.advice() }, ic('danger'), (dz.length === 1 ? dz[0].text.split(':')[0].split('.')[0] : dz.length + ' dangers to colonists')));
-    if (G.colonists.length) { const F = KC.lifeForecast(G); for (const [k, n, i] of [['o', 'Air', 'oxygen'], ['w', 'Water', 'water']]) if (F[k].hrs < 30) items.push(h('span', { class: 'hz' + (F[k].hrs < 12 ? ' active danger' : ''), onclick: () => Panels.advice() }, ic(i), n + ' runs out in ' + Math.max(1, Math.round(F[k].hrs)) + 'h')); }
+    const dz = KC.dangers(G); if (dz.length) { const say = dz.length === 1 ? dz[0].text.split(':')[0].split('.')[0] : dz.length + ' dangers to colonists'; items.push(h('button', { class: 'hz active danger' + (say.length > 30 ? ' long' : ''), onclick: () => Panels.advice() }, ic('danger'), h('span', null, say))); }
+    if (G.colonists.length) { const F = KC.lifeForecast(G); for (const [k, n, i] of [['o', 'Air', 'oxygen'], ['w', 'Water', 'water']]) if (F[k].hrs < 30) items.push(h('button', { class: 'hz' + (F[k].hrs < 12 ? ' active danger' : ''), onclick: () => Panels.advice() }, ic(i), n + ' runs out in ' + Math.max(1, Math.round(F[k].hrs)) + 'h')); }
     if (G.candles && G.candles.until > G.tick) items.push(h('span', { class: 'hz' }, ic('fuel'), 'Candles ' + (G.candles.until - G.tick) + 'h'));
     if (G.ration) items.push(h('span', { class: 'hz' }, ic('food'), 'Rationing'));
     { const sh = G.colonists.filter(c => c.shelter > G.tick).length; if (sh) items.push(h('span', { class: 'hz' }, ic('home'), sh + ' in shelter')); }
@@ -7620,7 +7623,7 @@ const HUD = {
     if (box.className !== mode) box.className = mode;
     const topB = $('#hud').hidden ? 0 : $('#top').getBoundingClientRect().bottom | 0;
     if (mode === 'map') { box.style.top = topB + 6 + 'px'; box.style.bottom = ''; }
-    else if (mode === 'above') { const y = sh.getBoundingClientRect().top | 0; box.style.top = ''; box.style.bottom = innerHeight - y + 6 + 'px'; box.style.maxHeight = Math.max(40, y - topB - 10) + 'px'; }
+    else if (mode === 'above') { const y = (sh.offsetParent ? sh.offsetParent.getBoundingClientRect().top : 0) + sh.offsetTop | 0; /* where the panel comes to rest, not where its slide-in is now */ box.style.top = ''; box.style.bottom = innerHeight - y + 6 + 'px'; box.style.maxHeight = Math.max(40, y - topB - 10) + 'px'; }
     else { box.style.top = box.style.bottom = ''; }
     if (mode !== 'above') box.style.maxHeight = ''; if (mode !== 'map') while (box.children.length > 1) box.firstChild.remove();
   },
@@ -8203,7 +8206,7 @@ Object.assign(Panels, {
     for (const a of G.applicants) {
       const on = o && o.ark.has(a.aid);
       list.appendChild(h('div', { class: 'it' + (pick ? ' tap' : ''), onclick: pick ? () => { if (on) o.ark.delete(a.aid); else if (o.ark.size < KC.arkSize(G)) o.ark.add(a.aid); else { HUD.toast('The ark is full.', 'warn'); return; } Sound.play('tap'); Sheet.render(); } : null },
-        pick ? h('div', { class: 'tick' + (on ? ' on' : ''), 'aria-label': on ? 'Selected' : 'Not selected' }, ic(on ? 'boxOn' : 'box')) : null,
+        pick ? h('div', { class: 'tbox' + (on ? ' on' : ''), 'aria-label': on ? 'Selected' : 'Not selected' }, ic(on ? 'boxOn' : 'box')) : null,
         h('div', { class: 'avatar' }, ic(a.spec, 'sp-' + a.spec)),
         h('div', { class: 'grow' }, h('div', { class: 'ell' }, a.name + ' · ' + Math.floor(a.age) + ' · ' + SPECS[a.spec].name), h('div', null, ...a.traits.map(t => h('span', { class: 'chip ' + (TRAITS[t].good ? 'good' : 'bad') }, TRAITS[t].name))))));
     }

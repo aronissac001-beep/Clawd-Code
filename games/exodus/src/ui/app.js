@@ -28,8 +28,11 @@ function toast(msg, tile, ms, act) {
   while (box.children.length >= 3) box.firstChild.remove();
   const el = h('div', { class: 'toast' + (act || tile >= 0 ? ' tap' : ''), onclick: () => { el.remove(); if (act && UI.G) return act(); if (tile >= 0 && UI.G) renderer.centerOn(tile, true); } }, h('span', null, plainMsg(msg))); // one inline run, so icons sit in the text instead of in a column
   box.append(el);
-  setTimeout(() => el.remove(), ms || 3800);
+  const gone = () => { if (menuOpen()) setTimeout(gone, 1200); else el.remove(); }; // a message hidden behind an open menu waits for it
+  setTimeout(gone, ms || 3800);
 }
+const menuOpen = () => !$('hub').hidden || !$('orders').hidden;
+function holdToasts() { $('toasts').classList.toggle('held', menuOpen()); }
 // What tapping a log toast does beyond showing the place: offers open Diplomacy, an idle colony opens its production.
 function logAction(e) {
   const G = UI.G; if (!G) return null;
@@ -121,7 +124,7 @@ function updateHUD() {
 // Whatever wants attention (a dot in the menu) also gets its own button under it: one tap, gone once it is dealt with.
 const HUB = [['btnWorld', 'world', () => showWorld()], ['btnLens', 'lens', () => toggleLens()], ['btnLog', 'scroll', () => showLog()], ['btnPolicy', 'virtues', () => showPolicies()], ['btnFaith', 'affinity', () => showAffinity()],
   ['btnDip', 'diplomacy', () => showDiplomacy()], ['btnVic', 'victory', () => showVictory()], ['btnGoals', 'goals', () => showGoals()], ['btnQuest', 'flag', () => showQuestDlg()]];
-function openHub(on) { $('hub').hidden = !on; $('btnHub').setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) openOrders(false); }
+function openHub(on) { $('hub').hidden = !on; $('btnHub').setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) openOrders(false); holdToasts(); }
 function toggleLens() {
   const next = lensMode() === 'off' ? 'yields' : 'off';
   Settings.set('lens', next); updateHUD(); renderer.request();
@@ -144,7 +147,7 @@ function updateAlerts(G) {
 // ---------- orders for many units at once ----------
 function unitWords(list) { const n = {}; for (const u of list) { const k = UNITS[u.type].name; n[k] = (n[k] || 0) + 1; } return Object.entries(n).map(([k, c]) => `${c} ${k}${c > 1 && !/s$/.test(k) ? 's' : ''}`).join(', '); }
 function openOrders(on) {
-  const box = $('orders'), G = UI.G; box.hidden = !on; $('btnOrders').setAttribute('aria-expanded', on ? 'true' : 'false');
+  const box = $('orders'), G = UI.G; box.hidden = !on; $('btnOrders').setAttribute('aria-expanded', on ? 'true' : 'false'); holdToasts();
   if (!on || !G) { box.replaceChildren(); return; }
   openHub(false);
   const gr = HX.orderGroups(G, UI.pid), all = UI.ordersAll ? gr.soldiers.concat(gr.others) : gr.soldiers, n = all.length, who = `${n} unit${n === 1 ? '' : 's'}`;

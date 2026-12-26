@@ -94,7 +94,10 @@ input[type=range] { width: 100%; min-height: 44px; accent-color: var(--amber); }
 .hz { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-sm); padding: 4px 11px 4px 8px; border-radius: 999px; background: var(--warnbg); border: 1px solid rgba(245, 199, 106, .4); color: #ffe2a8; white-space: nowrap; min-height: 30px; font-weight: 550; }
 .hz .ic { width: 15px; height: 15px; }
 .hz.active { background: #3c1a10; border-color: #e8794a; color: #ffd0b4; }
-.hz.danger { background: #6e1410; border-color: #ff6a55; color: #fff; cursor: pointer; min-height: 32px; animation: glow 1.6s var(--ease) infinite; }
+.hz.danger { background: #6e1410; border-color: #ff6a55; color: #fff; cursor: pointer; animation: glow 1.6s var(--ease) infinite; }
+/* a danger that is a whole sentence may take two lines; anything that opens the advisor is a full-size button */
+button.hz { min-height: 44px; border-radius: 16px; text-align: left; line-height: 1.2; } button.hz.long { max-width: min(76vw, 340px); white-space: normal; }
+#hzBar:has(button.hz) { align-items: center; }
 
 /* ---------- HUD: bottom tabs ---------- */
 #bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 0; z-index: 6;
@@ -339,4 +342,4 @@ input[type=range] { width: 100%; min-height: 44px; accent-color: var(--amber); }
 .it > .gk { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ln2); display: inline-flex; align-items: center; justify-content: center; }
 .it > .gk.on { border-color: var(--good); background: var(--goodbg); color: var(--good); } .it > .gk .ic { width: 12px; height: 12px; stroke-width: 2.6; }
 
-.tick { width: 26px; color: var(--ink2); } .tick .ic { width: 22px; height: 22px; display: block; } .tick.on { color: var(--amber2); }
+.tbox { width: 26px; color: var(--ink2); } .tbox .ic { width: 22px; height: 22px; display: block; } .tbox.on { color: var(--amber2); }

@@ -61,8 +61,8 @@ const HUD = {
     set('rp', fmt(G._rp || 0) + '/h', G.research.cur ? Math.round(100 * (G.research.prog[G.research.cur] || 0) / KC.techCost(G, G.research.cur)) + '%' : 'idle', G.research.cur ? '' : 'warn');
     // hazards
     const hz = $('#hzBar'), items = [];
-    const dz = KC.dangers(G); if (dz.length) items.push(h('span', { class: 'hz active danger', onclick: () => Panels.advice() }, ic('danger'), (dz.length === 1 ? dz[0].text.split(':')[0].split('.')[0] : dz.length + ' dangers to colonists')));
-    if (G.colonists.length) { const F = KC.lifeForecast(G); for (const [k, n, i] of [['o', 'Air', 'oxygen'], ['w', 'Water', 'water']]) if (F[k].hrs < 30) items.push(h('span', { class: 'hz' + (F[k].hrs < 12 ? ' active danger' : ''), onclick: () => Panels.advice() }, ic(i), n + ' runs out in ' + Math.max(1, Math.round(F[k].hrs)) + 'h')); }
+    const dz = KC.dangers(G); if (dz.length) { const say = dz.length === 1 ? dz[0].text.split(':')[0].split('.')[0] : dz.length + ' dangers to colonists'; items.push(h('button', { class: 'hz active danger' + (say.length > 30 ? ' long' : ''), onclick: () => Panels.advice() }, ic('danger'), h('span', null, say))); }
+    if (G.colonists.length) { const F = KC.lifeForecast(G); for (const [k, n, i] of [['o', 'Air', 'oxygen'], ['w', 'Water', 'water']]) if (F[k].hrs < 30) items.push(h('button', { class: 'hz' + (F[k].hrs < 12 ? ' active danger' : ''), onclick: () => Panels.advice() }, ic(i), n + ' runs out in ' + Math.max(1, Math.round(F[k].hrs)) + 'h')); }
     if (G.candles && G.candles.until > G.tick) items.push(h('span', { class: 'hz' }, ic('fuel'), 'Candles ' + (G.candles.until - G.tick) + 'h'));
     if (G.ration) items.push(h('span', { class: 'hz' }, ic('food'), 'Rationing'));
     { const sh = G.colonists.filter(c => c.shelter > G.tick).length; if (sh) items.push(h('span', { class: 'hz' }, ic('home'), sh + ' in shelter')); }
@@ -91,7 +91,7 @@ const HUD = {
     if (box.className !== mode) box.className = mode;
     const topB = $('#hud').hidden ? 0 : $('#top').getBoundingClientRect().bottom | 0;
     if (mode === 'map') { box.style.top = topB + 6 + 'px'; box.style.bottom = ''; }
-    else if (mode === 'above') { const y = sh.getBoundingClientRect().top | 0; box.style.top = ''; box.style.bottom = innerHeight - y + 6 + 'px'; box.style.maxHeight = Math.max(40, y - topB - 10) + 'px'; }
+    else if (mode === 'above') { const y = (sh.offsetParent ? sh.offsetParent.getBoundingClientRect().top : 0) + sh.offsetTop | 0; /* where the panel comes to rest, not where its slide-in is now */ box.style.top = ''; box.style.bottom = innerHeight - y + 6 + 'px'; box.style.maxHeight = Math.max(40, y - topB - 10) + 'px'; }
     else { box.style.top = box.style.bottom = ''; }
     if (mode !== 'above') box.style.maxHeight = ''; if (mode !== 'map') while (box.children.length > 1) box.firstChild.remove();
   },

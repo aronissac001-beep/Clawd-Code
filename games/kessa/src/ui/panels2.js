@@ -145,7 +145,7 @@ Object.assign(Panels, {
     for (const a of G.applicants) {
       const on = o && o.ark.has(a.aid);
       list.appendChild(h('div', { class: 'it' + (pick ? ' tap' : ''), onclick: pick ? () => { if (on) o.ark.delete(a.aid); else if (o.ark.size < KC.arkSize(G)) o.ark.add(a.aid); else { HUD.toast('The ark is full.', 'warn'); return; } Sound.play('tap'); Sheet.render(); } : null },
-        pick ? h('div', { class: 'tick' + (on ? ' on' : ''), 'aria-label': on ? 'Selected' : 'Not selected' }, ic(on ? 'boxOn' : 'box')) : null,
+        pick ? h('div', { class: 'tbox' + (on ? ' on' : ''), 'aria-label': on ? 'Selected' : 'Not selected' }, ic(on ? 'boxOn' : 'box')) : null,
         h('div', { class: 'avatar' }, ic(a.spec, 'sp-' + a.spec)),
         h('div', { class: 'grow' }, h('div', { class: 'ell' }, a.name + ' · ' + Math.floor(a.age) + ' · ' + SPECS[a.spec].name), h('div', null, ...a.traits.map(t => h('span', { class: 'chip ' + (TRAITS[t].good ? 'good' : 'bad') }, TRAITS[t].name))))));
     }

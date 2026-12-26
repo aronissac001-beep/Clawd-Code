@@ -183,7 +183,7 @@ function iconizeNode(root) {
 }
 let _iconQ = new Set(), _iconT = 0;
 function watchIcons() {
-  const roots = ['hud', 'screens', 'modal', 'sel'].map(id => document.getElementById(id)).filter(Boolean);
+  const roots = ['hud', 'screens', 'toasts', 'modal', 'sel'].map(id => document.getElementById(id)).filter(Boolean);
   const mo = new MutationObserver(muts => {
     for (const m of muts) for (const nd of m.addedNodes) if (nd.nodeType === 1 || nd.nodeType === 3) _iconQ.add(nd.nodeType === 3 ? nd.parentNode : nd);
     if (!_iconT) _iconT = requestAnimationFrame(() => { _iconT = 0; const q = Array.from(_iconQ); _iconQ.clear(); for (const r of q) if (r && r.isConnected) iconizeNode(r); });

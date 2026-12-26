@@ -451,6 +451,9 @@ for (const [w, hh] of [[390, 844], [375, 667]]) {
       await E(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); });
     }
     check(!bad.length, w + ' px: messages show on every panel and cover no control' + (bad.length ? ': ' + bad.join(' | ') : '')); await E(() => { UI.start(UI.G); UI.setSpeed(0); }); }
+  // a danger is one 44 px button that shows its whole sentence
+  { const r = await E(() => { const D0 = KC.dangers; KC.dangers = () => [{ text: 'A dome is short of oxygen and water and power right now: 8 residents could die.' }]; HUD.update(); const e = document.querySelector('#hzBar button.danger'), q = e.getBoundingClientRect(), t = e.querySelector('span'); const o = { h: Math.round(q.height), right: Math.round(q.right), cut: t.scrollWidth > t.clientWidth + 1 && getComputedStyle(t).display !== 'inline', text: t.textContent }; KC.dangers = D0; HUD.update(); return o; });
+    check(r.h >= 44 && r.right <= w && !r.cut && /right now$/.test(r.text), w + ' px: a danger shows its whole sentence in a 44 px button ' + JSON.stringify(r)); }
   // buttons that lead to another tab
   { const on = () => E(() => (document.querySelector('#sheet .tabs button.on') || {}).textContent || ''), out = [];
     for (const [t, want] of [['Order cargo', 'cargo'], ['Send colonists', 'ark'], ['Exports', 'exports']]) { await E(() => Panels.rockets('fleet')); await p3.waitForTimeout(350); await p3.tap('#sheet .sh-body button:has-text("' + t + '")'); await p3.waitForTimeout(80); if (await E(() => Sheet.cur.tabK) !== want) out.push(t + ' -> ' + await on()); }
