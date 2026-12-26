@@ -19,7 +19,8 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Examine, radial menu, pointing | done | verbs | Only actions that exist |
 | Station map | partial | original | One map, 74 rooms, about the size of a small SS14 station. Lights, stock, litter and tunnel blockages vary each shift |
 | Jobs | partial | `Roles/Jobs` | Starting gear, access, slots and spawn points for the imported jobs. Extended access applies below 15 human players, as in SS14. No duties |
-| Crew bots | partial | own system | Stand-ins: walk, sit, greet, answer, take items. In danger they put on tanks, roll, call for help and leave. They do not repair, treat or fight. No memory or plans |
+| Crew bots | partial | own system | Senses, fading memory, opinions, needs, moods, 11 traits and 68 quirks drive what they do. They run the power, mend hulls, fight fires, treat patients, cook, serve, farm, clean and patrol. No arrests, investigations or cargo orders. Science, cargo and command have only light routines |
+| Conversation | partial | own system | Bots understand common greetings, questions, orders, accusations, threats and trades in English by pattern, and answer from memory. Unusual wording gets a short question back |
 | Online rooms, codes, public list | done | own system |  |
 | Dropped connection, stand-in, return | done | own system |  |
 | Solo play | partial | own system | Not saved on reload |
@@ -43,5 +44,8 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Building and repair | partial | `Recipes/Construction` | Girders, walls, reinforced walls, grilles, windows, tables, floors, lattice, cable. No airlocks, machines, boards, pipes or furniture |
 | Wire hacking | missing |  | |
 | Falling into space | partial | | You drift and need a wall or a push. No jetpacks |
-| Chemistry, science, cargo, cooking, botany, silicon | missing |  | Milestones 3 to 5 |
+| Food and drink | partial | `Nutrition`, `Kitchen` | Hunger, thirst, cooking in ovens, drinks machines, vending, drunkenness. A small set of recipes |
+| Botany | partial | `Botany` | Plant, water, harvest. No mutations, pests or fertiliser |
+| Medicine by injection | partial | `Injector` | Single-use pens and pills, with overdoses. No syringes, hyposprays or mixing |
+| Chemistry, science, cargo, silicon | missing |  | Milestone 5 |
 | Antagonists, director, objectives, shuttle, round end, ghosts | missing |  | Milestones 4 and 6 |

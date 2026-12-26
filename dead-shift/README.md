@@ -1,7 +1,7 @@
 # Dead Shift
 
 A multiplayer space-station game for phone browsers. You take a job on Overdue Station and bots fill the rest of the crew.
-**Status: milestone 2 of 7, "It can kill you".** Air, fire, power, wounds, medicine, weapons and basic building work. There are no antagonists, objectives or round end yet, and bots do not repair or treat. See `PARITY.md` for exactly what exists.
+**Status: milestone 3 of 7, "Living crew".** Bots with jobs, memories, moods and opinions keep the station lit, fed and patched up, and you can talk to them. Air, fire, power, wounds, weapons and basic building work. There are no antagonists, objectives or round end yet. See `PARITY.md` for exactly what exists.
 
 ## Play
 
@@ -35,6 +35,10 @@ Restarting or redeploying ends every running shift.
 
 Settings: `PORT`, `MAX_ROOMS`, `LOG_DIR` (action logs, one JSON line each), `TRUST_PROXY=1` only behind a proxy, `IP_HEADER` if the host puts the visitor's address in its own header.
 
+Optional AI small talk, off by default and **not free**: set `ANTHROPIC_API_KEY` and `WIT_BUDGET_USD` (for example `2`) on the server. It can reword a bot's reply and sort a message the bots did not understand, which sends that message to Anthropic, so tell your players. It stops at the budget, counted in `LOG_DIR`; on a host that wipes its disk, such as Render's free plan, the count starts again after each restart, so also set a spending limit in the Anthropic Console. `WIT_MODEL` changes the model from `claude-opus-5-6`, which requires 30-day data retention.
+
+In development, `npm run dev` and a solo shift show a **Minds** button: what each bot senses, believes, plans, and why. Public builds do not contain it.
+
 ## Checks
 
 | Command | What it covers |
@@ -47,6 +51,9 @@ Settings: `PORT`, `MAX_ROOMS`, `LOG_DIR` (action logs, one JSON line each), `TRU
 | `node tests/e2e/load.mjs <url> <players> <seconds> <shifts>` | How evenly a running server keeps up with many players |
 | `npm run check-map` | Rooms, doors, lights, power, air, cameras |
 | `npm run soak` | A full crew for 20 minutes: tick time and traffic |
+| `npm run shift [minutes] [seed] [chat]` | A shift with nobody but bots: power, meals, deaths, stuck crew, and what they said |
+| `npm run trouble [seed] [chat]` | The same with a casualty, a hull breach, a blackout and a fire. `INFERNO=1` for a much worse fire |
+| `npm run e2e:shift [minutes]` | A real-time shift on a phone-sized screen, visiting and talking to the crew |
 
 ## Layout
 

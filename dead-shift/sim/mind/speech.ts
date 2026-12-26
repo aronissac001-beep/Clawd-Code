@@ -93,7 +93,7 @@ export function understand(raw: string, me: string, speaker: string, crew: strin
   if (has(/\b(bye|goodbye|see (you|ya)|later|cya|good night)\b/)) return mean('bye');
   if (has(/\b(knock knock|to die for ask|pension plan dont|clause about escape|told atmos a joke|engineers to change|a power joke|why did the|walks into a bar|heard the one)\b/)) return mean('joke');
   if (has(/\b(haha|hah|lol|lmao|heh|rofl)\w*\b/)) return mean('laugh');
-  if (has(/\b(still here then|there you are|good to see you|hi|hey|hello|yo|morning|sup|howdy|greetings|evening|hiya|good day)\b/)) return mean('greet');
+  if (has(/\b(still here then|there you are|good to see you|hi|hey|hello|yo|morning|sup|howdy|greetings|evening|hiya|good day|(my|me) friend)\b/)) return mean('greet');
   if (/^\W*(\w+ )?(yes|yeah|yep|sure|ok|okay|aye|mhm|deal|fine|right)\W*$/.test(t)) return mean('yes');
   if (/^\W*(\w+ )?(no|nope|nah|never)\W*$/.test(t)) return mean('no');
   return mean(q ? 'question' : 'unknown');

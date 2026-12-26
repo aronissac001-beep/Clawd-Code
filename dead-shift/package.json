@@ -1,7 +1,7 @@
 {
   "name": "dead-shift",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -21,7 +21,10 @@
     "atlas": "node tools/build-atlas.ts",
     "map": "node tools/build-map.ts && node tools/check-map.ts",
     "check-map": "node tools/check-map.ts",
-    "soak": "node tools/soak.ts"
+    "soak": "node tools/soak.ts",
+    "shift": "node tests/soak.ts",
+    "trouble": "node tests/trouble.ts",
+    "e2e:shift": "node tests/e2e/shift.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

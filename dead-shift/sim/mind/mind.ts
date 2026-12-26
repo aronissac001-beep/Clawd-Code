@@ -25,7 +25,7 @@ const HZ = 20;
 
 export class Mind {
   body: Body; plan: Plan; way: Way; mem = new Memory(); r: Rng; nature: Nature; voice: Voice; caretaker: boolean;
-  t = 0; now = 0; f!: Feel; here: SeenPerson[] = []; crew: { n: string; j: string }[] = []; area = ''; lit = true;
+  t = 0; now = 0; routed = -1; f!: Feel; here: SeenPerson[] = []; crew: { n: string; j: string }[] = []; area = ''; lit = true;
   route: [number, number][] = []; run = false; arrived = false; brave = false;
   goal: Goal | null = null; task: Task | null = null; private wake = 0; steps: string[] = []; log: Decision[] = []; lastGoals: [string, number][] = [];
   cool = new Map<string, number>(); own = new Map<number, Item & { in: number }>(); searched = false; missed = new Map<number, number>();

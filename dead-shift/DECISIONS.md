@@ -23,7 +23,17 @@
 | Glass tapped on a bare grille makes a window without the build menu | The most urgent repair should be one tap |
 | New construction stops when you are hit or crushed by pressure; suffocating, burning or bleeding does not stop it | SS14's own rule, checked in its source |
 | Engineers can use air alarms while fewer than 15 people play | SS14's extended access |
-| The engine starts running | Nobody is there to start it until bots have jobs |
+| The engine starts cold again | Starting it is the engineers' first job, as in SS14. In a shift with no engineer, a head asks somebody to |
 | Red flashes and shake are mild, and off with "calm motion" | Photosensitivity |
 | Sounds without a usable licence are synthesised | Non-commercial assets are refused |
 | The free server opens at most two shifts | Two busy ones already run about a tenth slow in the measured limit |
+| A bot's mind receives only a `Body`: what it sees, feels, hears and may do | "Its code must have no route to hidden game state." Tests scan the imports and replay a recorded shift into a mind with no station behind it |
+| Bots think about once a second each and search for at most one route a tick | Average cost about 0.6 ms a tick for 24 bots, within the free host's limit |
+| A drinks machine pours 10 units a press | SS14 lets you choose the amount in a window; one tap suits a thumb |
+| Medicine is limited to single-use pens and pills | Mixing and syringes come with chemistry in milestone 5 |
+| Somebody unconscious keeps losing breath, as in SS14, and epinephrine is the cure in every survival box | Without it no critically hurt patient could be saved |
+| Medics who cannot open a door ask on the radio, and somebody with access carries the patient out | They follow the same access rules as players |
+| A radio call takes a bot up to six seconds to act on | Otherwise everybody answers at once |
+| Bots do not arrest or charge anyone yet | It needs crimes, cells and records from milestone 4 |
+| AI small talk is off, needs both `ANTHROPIC_API_KEY` and `WIT_BUDGET_USD`, and never sees player text when rewording | Hosting must be free, and the offline lines must stand alone |
+| Player words are sent to the AI service only to sort a message the offline reader did not understand | Smallest use that helps. The host should tell players if it is on |

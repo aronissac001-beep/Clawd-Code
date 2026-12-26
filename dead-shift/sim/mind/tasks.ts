@@ -19,6 +19,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
   m.why = ''; for (let i = 0; i < 5; i++) {
     m.f = m.body.feel(); if (m.f.busy) { yield 5; continue; }
     if (dist(m, x, y) <= r && m.way.clear(m.f.x, m.f.y, x, y)) return true;
+    if (m.routed === m.t) yield 1; m.routed = m.t; // one route search a tick each, so a hard one never holds up the station
     const p = m.way.path(m.f.x, m.f.y, x, y, r, m.now, m.brave); if (!p) return false;
     if (m.f.seat && p.length) { m.body.act({ t: 'verb', id: m.f.seat, v: 'sit' }); yield 4; }
     if (!p.length) return true;
