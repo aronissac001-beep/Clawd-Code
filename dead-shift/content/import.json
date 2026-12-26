@@ -45,9 +45,13 @@
   "Science",
   "Security",
   "Service",
-  "Supply"
+  "Supply",
+  "Syndicate"
  ],
- "datasets": [],
+ "datasets": [
+  "Adjectives",
+  "Verbs"
+ ],
  "tiles": [
   "Plating",
   "PlatingDamaged",
@@ -278,7 +282,8 @@
    "CryoPod",
    "Jukebox",
    "CryogenicSleepUnit",
-   "DisposalUnit"
+   "DisposalUnit",
+   "BrigTimer"
   ],
   "wall": [
    "APCBasic",
@@ -561,6 +566,27 @@
    "GasMinerOxygenStation",
    "GasMinerNitrogenStation",
    "GasOutletInjector"
+  ],
+  "steal": [
+   "Hypospray",
+   "HandheldCrewMonitor",
+   "ClothingOuterHardsuitRd",
+   "HandTeleporter",
+   "WeaponEnergyMagnum",
+   "ClothingShoesBootsMagAdv",
+   "BoxFolderQmClipboard",
+   "ClothingHandsKnuckleDustersQM",
+   "CaptainIDCard",
+   "JetpackCaptainFilled",
+   "WeaponAntiqueLaser",
+   "NukeDisk"
+  ],
+  "security": [
+   "Handcuffs",
+   "Zipties",
+   "ForensicScanner",
+   "ForensicPad",
+   "Soap"
   ]
  },
  "graphs": {
@@ -593,5 +619,48 @@
    "SheetRGlass",
    "SheetGlass"
   ]
- }
+ },
+ "uplink": [
+  "UplinkPistolViper",
+  "UplinkPistolCobra",
+  "UplinkEsword",
+  "UplinkEnergyDagger",
+  "UplinkGlovesKnuckleDusters",
+  "UplinkRifleMosin",
+  "UplinkC20R",
+  "UplinkBulldog",
+  "UplinkPistol9mmMagazine",
+  "UplinkMagazinePistolSubMachineGun",
+  "UplinkMagazineShotgunPellet",
+  "UplinkMagazinePistolCaselessRifle",
+  "UplinkMosinAmmo",
+  "UplinkExplosiveGrenade",
+  "UplinkSyndieMiniBomb",
+  "UplinkC4",
+  "UplinkC4Bundle",
+  "UplinkEmpGrenade",
+  "UplinkEmag",
+  "UplinkAccessBreaker",
+  "UplinkSyndicateJawsOfLife",
+  "UplinkSoapSyndie",
+  "UplinkToolbox",
+  "UplinkCombatMedkit",
+  "UplinkCombatMedipen",
+  "UplinkStimpack",
+  "UplinkStimkit",
+  "UplinkAgentIDCard",
+  "UplinkHeadsetEncryptionKey",
+  "UplinkDecoyDisk",
+  "UplinkBribe",
+  "UplinkFreedomImplanter",
+  "UplinkClothingNoSlipsShoes",
+  "UplinkChestRig",
+  "UplinkHardsuitSyndie",
+  "UplinkEVASyndie",
+  "UplinkClothingOuterVestWeb",
+  "UplinkClothingConductingGloves",
+  "UplinkOutlawHat",
+  "UplinkScarfSyndieRed",
+  "UplinkBalloon"
+ ]
 }

@@ -83,6 +83,34 @@
    "Circuitboard"
   ]
  },
+ "AccessBreaker": {
+  "id": "AccessBreaker",
+  "name": "authentication disruptor",
+  "desc": "A hacked access configurator, specialized to unlock and erase access from digital locks.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/access_breaker.rsi",
+    "state": "syndi-icon"
+   }
+  ],
+  "depth": "Items",
+  "price": 2000,
+  "emag": {
+   "type": "Access",
+   "charges": 3,
+   "refill": 90
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/access_breaker.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "AccessConfigurator": {
   "id": "AccessConfigurator",
   "name": "access configurator",
@@ -106,6 +134,52 @@
    "quickEquip": false
   },
   "layers": []
+ },
+ "AgentIDCard": {
+  "id": "AgentIDCard",
+  "name": "passenger ID card",
+  "desc": "A card necessary to access various areas aboard the station.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "default"
+   },
+   {
+    "rsi": "Interface/Misc/job_icons.rsi",
+    "state": "Passenger",
+    "offset": [
+     -0.09375,
+     0.0625
+    ]
+   }
+  ],
+  "depth": "Items",
+  "access": [
+   "Maintenance",
+   "SyndicateAgent"
+  ],
+  "agent": true,
+  "idCard": {},
+  "tags": [
+   "DoorBumpOpener"
+  ],
+  "clothing": {
+   "slots": [
+    "id"
+   ],
+   "sprite": "Objects/Misc/id_cards.rsi",
+   "quickEquip": true
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "default",
+   "sprite": "Objects/Misc/id_cards.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "lock": {
+   "locked": false
+  }
  },
  "AirAlarm": {
   "id": "AirAlarm",
@@ -175,6 +249,13 @@
   "layers": [
    "MachineLayer"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 100,
+   "vacuum": true
+  },
   "price": 200,
   "reader": [
    [
@@ -206,7 +287,19 @@
    }
   ],
   "depth": "Items",
+  "primeSound": "/Audio/Items/smoke_grenade_prime.ogg",
+  "fuse": {
+   "sec": 3,
+   "beep": 1
+  },
   "price": 350,
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  },
   "hp": {
    "n": 45
   },
@@ -4691,6 +4784,13 @@
     }
    ]
   },
+  "bomb": {
+   "type": "Default",
+   "total": 0,
+   "slope": 5,
+   "max": 60,
+   "vacuum": true
+  },
   "supply": 0
  },
  "AmeJar": {
@@ -4897,7 +4997,14 @@
    "size": "Small",
    "sprite": "Objects/Devices/cartridge.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "AtmosIDCard": {
   "id": "AtmosIDCard",
@@ -5423,7 +5530,12 @@
   "tags": [
    "BaseballBat"
   ],
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
+  }
  },
  "Basketball": {
   "id": "Basketball",
@@ -5571,7 +5683,12 @@
   "tags": [
    "Bedsheet"
   ],
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "BenchComfy": {
   "id": "BenchComfy",
@@ -5812,6 +5929,7 @@
    }
   ],
   "depth": "Items",
+  "implant": "BikeHornImplant",
   "tags": [
    "Trash"
   ],
@@ -5941,7 +6059,14 @@
    "n": 15,
    "sound": "MetalBreak"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "BookEngineersHandbook": {
   "id": "BookEngineersHandbook",
@@ -7608,6 +7733,68 @@
   "price": 10,
   "layers": []
  },
+ "BoxEncryptionKeySyndie": {
+  "id": "BoxEncryptionKeySyndie",
+  "name": "Undersigned encryption key box",
+  "desc": "Two Undersigned encryption keys for the price of one. Miniaturized for ease of use.",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/boxes.rsi",
+    "state": "box"
+   },
+   {
+    "rsi": "Objects/Storage/boxes.rsi",
+    "state": "encryptokey"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     2
+    ]
+   ],
+   "sprite": "Objects/Storage/boxes.rsi"
+  },
+  "fill": {
+   "type": "item",
+   "id": "EncryptionKeySyndie",
+   "min": 2,
+   "max": 2
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     2,
+     2
+    ]
+   ],
+   "maxSize": "Small",
+   "whitelistComps": [
+    "EncryptionKey"
+   ]
+  },
+  "graph": {
+   "id": "BoxCardboard",
+   "node": "boxcardboard"
+  },
+  "tags": [
+   "BoxCardboard"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "BoxEvidenceMarkers": {
   "id": "BoxEvidenceMarkers",
   "name": "evidence marker box",
@@ -7824,7 +8011,14 @@
    "HighRiskItem"
   ],
   "price": 15,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "BoxForensicPad": {
   "id": "BoxForensicPad",
@@ -9414,6 +9608,259 @@
   },
   "layers": []
  },
+ "BriefcaseSyndieLobbyingBundleFilled": {
+  "id": "BriefcaseSyndieLobbyingBundleFilled",
+  "name": "brown briefcase",
+  "desc": "Useful for carrying items in your hands.",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/Briefcases/briefcase_brown.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "ClothingOuterCoatJensenSyndie",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ClothingUniformJumpsuitTacticool",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ClothingEyesGlassesSunglasses",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "SpaceCash30000",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "EncryptionKeySyndie",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "RubberStampTrader",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PhoneInstrumentSyndicate",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ClothingHandsGlovesCombat",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ClothingMaskNeckGaiter",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "item": {
+   "size": "Huge",
+   "sprite": "Objects/Storage/Briefcases/briefcase_brown.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     5,
+     3
+    ]
+   ]
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 8
+   },
+   "rate": 1
+  },
+  "layers": []
+ },
+ "BriefcaseWeaponBulldogFilled": {
+  "id": "BriefcaseWeaponBulldogFilled",
+  "name": "secure bulldog case",
+  "desc": "Useful for aspiring mercenaries, whether you're fighting for a company, a nation or anyone else. Or just making a really big omelette.",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/Briefcases/weapon_case.rsi",
+    "state": "icon",
+    "key": "base"
+   },
+   {
+    "rsi": "Objects/Storage/Briefcases/weapon_case.rsi",
+    "state": "locked",
+    "glow": true,
+    "key": "LockVisualLayers.Lock"
+   },
+   {
+    "rsi": "Objects/Storage/Briefcases/weapon_case.rsi",
+    "state": "unlocked",
+    "glow": true,
+    "key": "light"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "item",
+   "id": "WeaponShotgunBulldog",
+   "min": 1,
+   "max": 1
+  },
+  "item": {
+   "size": "Large",
+   "sprite": "Objects/Storage/Briefcases/weapon_case.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     3,
+     1
+    ]
+   ],
+   "maxSize": "Large"
+  },
+  "lock": {
+   "locked": true
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 8
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "BriefcaseWeaponC20Filled": {
+  "id": "BriefcaseWeaponC20Filled",
+  "name": "secure C-20r case",
+  "desc": "Useful for aspiring mercenaries, whether you're fighting for a company, a nation or anyone else. Or just making a really big omelette.",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/Briefcases/weapon_case.rsi",
+    "state": "icon",
+    "key": "base"
+   },
+   {
+    "rsi": "Objects/Storage/Briefcases/weapon_case.rsi",
+    "state": "locked",
+    "glow": true,
+    "key": "LockVisualLayers.Lock"
+   },
+   {
+    "rsi": "Objects/Storage/Briefcases/weapon_case.rsi",
+    "state": "unlocked",
+    "glow": true,
+    "key": "light"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "item",
+   "id": "WeaponSubMachineGunC20r",
+   "min": 1,
+   "max": 1
+  },
+  "item": {
+   "size": "Large",
+   "sprite": "Objects/Storage/Briefcases/weapon_case.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     3,
+     1
+    ]
+   ],
+   "maxSize": "Large"
+  },
+  "lock": {
+   "locked": true
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 8
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "BrigTimer": {
+  "id": "BrigTimer",
+  "name": "brig timer",
+  "desc": "It's a timer for brig cells.",
+  "sprite": [
+   {
+    "rsi": "Structures/Wallmounts/signalscreen.rsi",
+    "state": "signalscreen"
+   },
+   {
+    "rsi": "Structures/Wallmounts/signalscreen.rsi",
+    "state": "finished",
+    "glow": true,
+    "key": "TimerVisualLayers.Light"
+   }
+  ],
+  "depth": "WallMountedItems",
+  "reader": [
+   [
+    "Security"
+   ]
+  ],
+  "graph": {
+   "id": "Timer",
+   "node": "brig"
+  },
+  "hp": {
+   "n": 50,
+   "mod": "SteelMod",
+   "sound": "MetalGlassBreak"
+  },
+  "power": {
+   "load": 100
+  },
+  "tags": [
+   "Structure"
+  ],
+  "layers": []
+ },
  "BrokenBottle": {
   "id": "BrokenBottle",
   "name": "broken bottle",
@@ -9443,6 +9890,36 @@
    "sprite": "Objects/Misc/broken_bottle.rsi"
   },
   "layers": []
+ },
+ "BruteAutoInjector": {
+  "id": "BruteAutoInjector",
+  "name": "brute auto-injector",
+  "desc": "A single-dose, non-refillable medipen containing Polypryrylium and tranexamic acid, used to quickly and easily treat simple physical injuries. Commonly used as a combat medicine.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/medipen.rsi",
+    "state": "bicpen",
+    "key": "SolutionContainerLayers.Fill"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Medical/medipen.rsi"
+  },
+  "soln": {
+   "max": 20,
+   "has": {
+    "PolypyryliumOligomers": 15,
+    "TranexamicAcid": 5
+   }
+  },
+  "inject": true,
+  "price": 75,
+  "layers": [],
+  "comps": [
+   "Injector"
+  ]
  },
  "Brutepack": {
   "id": "Brutepack",
@@ -9610,6 +10087,24 @@
   },
   "layers": []
  },
+ "BulletCaselessRifle": {
+  "id": "BulletCaselessRifle",
+  "name": "bullet (.25 caseless)",
+  "desc": "If you can see this you're probably dead!",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Projectiles/projectiles2.rsi",
+    "state": "bullet",
+    "glow": true
+   }
+  ],
+  "bullet": {
+   "damage": {
+    "Piercing": 19
+   }
+  },
+  "layers": []
+ },
  "BulletDisabler": {
   "id": "BulletDisabler",
   "name": "disabler bolt",
@@ -9764,6 +10259,36 @@
   },
   "layers": []
  },
+ "BurnAutoInjector": {
+  "id": "BurnAutoInjector",
+  "name": "burn auto-injector",
+  "desc": "A single-dose, non-refillable medipen containing dermaline and leporazine, used to quickly and easily treat non-chemical burns. Commonly used as a combat medicine.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/medipen.rsi",
+    "state": "dermpen",
+    "key": "SolutionContainerLayers.Fill"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Medical/medipen.rsi"
+  },
+  "soln": {
+   "max": 20,
+   "has": {
+    "Dermaline": 10,
+    "Leporazine": 10
+   }
+  },
+  "inject": true,
+  "price": 75,
+  "layers": [],
+  "comps": [
+   "Injector"
+  ]
+ },
  "ButchCleaver": {
   "id": "ButchCleaver",
   "name": "butcher's cleaver",
@@ -9797,6 +10322,60 @@
   "comps": [
    "Utensil"
   ]
+ },
+ "C4": {
+  "id": "C4",
+  "name": "composition C-4",
+  "desc": "Used to put holes in specific areas without too much extra hole. A saboteur's favorite.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Bombs/c4.rsi",
+    "state": "icon",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Objects/Weapons/Bombs/c4.rsi",
+   "quickEquip": false
+  },
+  "price": 625,
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Bombs/c4.rsi"
+  },
+  "hp": {
+   "n": 50
+  },
+  "bomb": {
+   "type": "DemolitionCharge",
+   "total": 60,
+   "slope": 3,
+   "max": 30,
+   "vacuum": false
+  },
+  "layers": [],
+  "fuse": {
+   "sec": 10,
+   "beep": 1,
+   "sound": "/Audio/Machines/Nuke/general_beep.ogg",
+   "options": [
+    10,
+    30,
+    60,
+    120,
+    300
+   ],
+   "stick": 5
+  },
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "CEIDCard": {
   "id": "CEIDCard",
@@ -10435,7 +11014,14 @@
   },
   "access": [],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "CaptainPDA": {
   "id": "CaptainPDA",
@@ -10505,6 +11091,13 @@
   "layers": [
    "MachineLayer"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 100,
+   "vacuum": true
+  },
   "price": 200,
   "reader": [
    [
@@ -10583,6 +11176,13 @@
    "sprite": "Objects/Misc/module.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Cargo"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -10728,6 +11328,13 @@
    "sprite": "Objects/Misc/module.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Cargo"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -10749,6 +11356,13 @@
    "sprite": "Objects/Misc/module.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -10770,6 +11384,13 @@
    "sprite": "Objects/Misc/module.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Medical"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -10791,6 +11412,13 @@
    "sprite": "Objects/Misc/module.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Science"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -10812,6 +11440,13 @@
    "sprite": "Objects/Misc/module.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -10854,6 +11489,13 @@
   },
   "price": 100,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Cargo"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -10875,6 +11517,13 @@
   },
   "price": 100,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Cargo"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -11110,6 +11759,42 @@
    "CartridgeAmmo"
   ]
  },
+ "CartridgeCaselessRifle": {
+  "id": "CartridgeCaselessRifle",
+  "name": "cartridge (.25 caseless)",
+  "desc": "A small caliber utilizing caseless technology, omitting conventional brass casing in favor of hardened propellant. Standard kinetic ammunition is common and useful in most situations.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi",
+    "state": "base",
+    "key": "AmmoVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "round": "BulletCaselessRifle",
+  "tags": [
+   "CartridgeCaselessRifle"
+  ],
+  "price": 10,
+  "layers": [],
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi"
+  },
+  "hp": {
+   "n": 50
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "CartridgeAmmo"
+  ]
+ },
  "CartridgeLightRifle": {
   "id": "CartridgeLightRifle",
   "name": "cartridge (.30 rifle)",
@@ -11134,6 +11819,13 @@
   "price": 1,
   "hp": {
    "n": 50
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   },
   "comps": [
    "CartridgeAmmo"
@@ -11163,6 +11855,13 @@
   "price": 1,
   "hp": {
    "n": 50
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   },
   "comps": [
    "CartridgeAmmo"
@@ -11199,6 +11898,13 @@
   "hp": {
    "n": 50
   },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "CartridgeAmmo"
   ]
@@ -11228,6 +11934,13 @@
   "hp": {
    "n": 50
   },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "CartridgeAmmo"
   ]
@@ -11256,6 +11969,13 @@
   "price": 1,
   "hp": {
    "n": 50
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   },
   "comps": [
    "CartridgeAmmo"
@@ -13122,6 +13842,29 @@
    "Seed"
   ]
  },
+ "ChopSticks": {
+  "id": "ChopSticks",
+  "name": "chopsticks",
+  "desc": "A very traditional utensil.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/chopstick.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/chopstick.rsi"
+  },
+  "tags": [
+   "Trash"
+  ],
+  "layers": [],
+  "comps": [
+   "Utensil"
+  ]
+ },
  "CigCartonBlue": {
   "id": "CigCartonBlue",
   "name": "AcmeCo carton",
@@ -13629,7 +14372,12 @@
     ]
    ]
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "Cigar": {
   "id": "Cigar",
@@ -14920,6 +15668,11 @@
    "Slicing"
   ],
   "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  },
   "comps": [
    "Utensil"
   ]
@@ -14939,8 +15692,20 @@
   "tags": [
    "CleanerGrenade"
   ],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Service"
+   ],
+   "jobs": []
+  },
+  "primeSound": "/Audio/Items/smoke_grenade_prime.ogg",
   "hp": {
    "n": 45
+  },
+  "fuse": {
+   "sec": 3,
+   "beep": 1
   },
   "item": {
    "size": "Small",
@@ -20168,7 +20933,14 @@
   ],
   "price": 10,
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBackpackCargo": {
   "id": "ClothingBackpackCargo",
@@ -20441,7 +21213,14 @@
   ],
   "price": 10,
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBackpackDuffelCargo": {
   "id": "ClothingBackpackDuffelCargo",
@@ -20901,7 +21680,14 @@
   ],
   "price": 10,
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBackpackDuffelSyndicate": {
   "id": "ClothingBackpackDuffelSyndicate",
@@ -20947,7 +21733,254 @@
   ],
   "price": 10,
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingBackpackDuffelSyndicateC4tBundle": {
+  "id": "ClothingBackpackDuffelSyndicateC4tBundle",
+  "name": "Undersigned C-4 bundle",
+  "desc": "Contains a lot of C-4 charges.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Duffels/syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "item",
+   "id": "C4",
+   "min": 8,
+   "max": 8
+  },
+  "tags": [
+   "Backpack"
+  ],
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     8,
+     4
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "speed": 0.9,
+  "item": {
+   "size": "Colossal",
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi",
+   "quickEquip": false
+  },
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingBackpackDuffelSyndicateEVABundle": {
+  "id": "ClothingBackpackDuffelSyndicateEVABundle",
+  "name": "Undersigned EVA bundle",
+  "desc": "Contains the Undersigned approved EVA suit.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Duffels/syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "ClothingHeadHelmetSyndicate",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ClothingOuterEVASuitSyndicate",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ClothingMaskGasSyndicate",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ClothingHandsGlovesColorYellowBudget",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "DoubleEmergencyOxygenTankFilled",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "DoubleEmergencyNitrogenTankFilled",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "tags": [
+   "Backpack"
+  ],
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     8,
+     4
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "speed": 0.9,
+  "item": {
+   "size": "Colossal",
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi",
+   "quickEquip": false
+  },
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingBackpackDuffelSyndicateHardsuitBundle": {
+  "id": "ClothingBackpackDuffelSyndicateHardsuitBundle",
+  "name": "Undersigned hardsuit bundle",
+  "desc": "Contains the Undersigned's signature blood red hardsuit.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Duffels/syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "ClothingOuterHardsuitSyndie",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "all",
+     "children": [
+      {
+       "type": "all",
+       "children": [
+        {
+         "type": "item",
+         "id": "ClothingMaskGasSyndicate",
+         "min": 1,
+         "max": 1
+        },
+        {
+         "type": "item",
+         "id": "ClothingHandsGlovesCombat",
+         "min": 1,
+         "max": 1
+        },
+        {
+         "type": "item",
+         "id": "DoubleEmergencyOxygenTankFilled",
+         "min": 1,
+         "max": 1
+        },
+        {
+         "type": "item",
+         "id": "DoubleEmergencyNitrogenTankFilled",
+         "min": 1,
+         "max": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "tags": [
+   "Backpack"
+  ],
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     8,
+     4
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "speed": 0.9,
+  "item": {
+   "size": "Colossal",
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi",
+   "quickEquip": false
+  },
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingBackpackDuffelSyndicatePyjamaBundle": {
   "id": "ClothingBackpackDuffelSyndicatePyjamaBundle",
@@ -21069,7 +22102,12 @@
   },
   "price": 10,
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingBackpackElectropack": {
   "id": "ClothingBackpackElectropack",
@@ -21555,7 +22593,14 @@
   ],
   "price": 10,
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBackpackSatchelCargo": {
   "id": "ClothingBackpackSatchelCargo",
@@ -22182,7 +23227,14 @@
   ],
   "price": 10,
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBackpackScience": {
   "id": "ClothingBackpackScience",
@@ -22272,7 +23324,14 @@
   ],
   "price": 10,
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBeltChefFilled": {
   "id": "ClothingBeltChefFilled",
@@ -22487,7 +23546,14 @@
   "tags": [
    "WhitelistChameleon"
   ],
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBeltHolsterFilled": {
   "id": "ClothingBeltHolsterFilled",
@@ -23014,7 +24080,12 @@
    "WhitelistChameleon"
   ],
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingBeltPlantFilled": {
   "id": "ClothingBeltPlantFilled",
@@ -23212,7 +24283,14 @@
    "WhitelistChameleon"
   ],
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBeltSecurityWebbing": {
   "id": "ClothingBeltSecurityWebbing",
@@ -23283,7 +24361,14 @@
    "WhitelistChameleon"
   ],
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBeltSecurityWebbingFilled": {
   "id": "ClothingBeltSecurityWebbingFilled",
@@ -23388,7 +24473,14 @@
    "WhitelistChameleon"
   ],
   "layers": [],
-  "armor": {}
+  "armor": {},
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBeltSheathFilled": {
   "id": "ClothingBeltSheathFilled",
@@ -23424,7 +24516,14 @@
   "tags": [
    "WhitelistChameleon"
   ],
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingBeltStorageWaistbag": {
   "id": "ClothingBeltStorageWaistbag",
@@ -23902,7 +25001,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingEyesBlindfold": {
   "id": "ClothingEyesBlindfold",
@@ -24023,7 +25129,14 @@
    "sprite": "Clothing/Eyes/Hud/secpatch.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingEyesGlasses": {
   "id": "ClothingEyesGlasses",
@@ -24144,7 +25257,14 @@
    "sprite": "Clothing/Eyes/Glasses/commandglasses.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingEyesGlassesGar": {
   "id": "ClothingEyesGlassesGar",
@@ -24308,7 +25428,14 @@
    "sprite": "Clothing/Eyes/Glasses/meson.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  }
  },
  "ClothingEyesGlassesNoir": {
   "id": "ClothingEyesGlassesNoir",
@@ -24338,7 +25465,14 @@
    "sprite": "Clothing/Eyes/Glasses/noir.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingEyesGlassesSecurity": {
   "id": "ClothingEyesGlassesSecurity",
@@ -24373,7 +25507,14 @@
    "sprite": "Clothing/Eyes/Glasses/secglasses.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingEyesGlassesSunglasses": {
   "id": "ClothingEyesGlassesSunglasses",
@@ -24495,7 +25636,14 @@
    "sprite": "Clothing/Eyes/Hud/command.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingEyesHudDiagnostic": {
   "id": "ClothingEyesHudDiagnostic",
@@ -24583,7 +25731,14 @@
    "sprite": "Clothing/Eyes/Hud/sec.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHandsGlovesCaptain": {
   "id": "ClothingHandsGlovesCaptain",
@@ -24604,6 +25759,8 @@
    "quickEquip": true
   },
   "insulated": true,
+  "fibre": "regal blue durathread",
+  "gloved": true,
   "item": {
    "size": "Small",
    "sprite": "Clothing/Hands/Gloves/captain.rsi"
@@ -24619,7 +25776,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHandsGlovesColorBlack": {
   "id": "ClothingHandsGlovesColorBlack",
@@ -24649,6 +25813,8 @@
     "n": 1
    }
   ],
+  "fibre": "black synthetic",
+  "gloved": true,
   "tags": [
    "ClothMade",
    "Recyclable",
@@ -24694,6 +25860,8 @@
     ]
    }
   },
+  "fibre": "blue synthetic",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -24745,6 +25913,8 @@
     ]
    }
   },
+  "fibre": "brown synthetic",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -24796,6 +25966,8 @@
     ]
    }
   },
+  "fibre": "grey synthetic",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -24847,6 +26019,8 @@
     ]
    }
   },
+  "fibre": "green synthetic",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -24898,6 +26072,8 @@
     ]
    }
   },
+  "fibre": "orange synthetic",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -24949,6 +26125,8 @@
     ]
    }
   },
+  "fibre": "purple synthetic",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25000,6 +26178,8 @@
     ]
    }
   },
+  "fibre": "red synthetic",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25051,6 +26231,8 @@
     ]
    }
   },
+  "fibre": "teal synthetic",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25102,6 +26284,8 @@
     ]
    }
   },
+  "fibre": "white synthetic",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25133,6 +26317,7 @@
    }
   ],
   "depth": "Items",
+  "gloved": true,
   "clothing": {
    "slots": [
     "gloves"
@@ -25147,6 +26332,7 @@
    }
   ],
   "insulated": true,
+  "fibre": "yellow insulative",
   "item": {
    "size": "Small",
    "sprite": "Clothing/Hands/Gloves/Color/yellow.rsi"
@@ -25175,6 +26361,8 @@
    }
   ],
   "depth": "Items",
+  "fibre": "yellow frayed insulative",
+  "gloved": true,
   "clothing": {
    "slots": [
     "gloves"
@@ -25225,6 +26413,7 @@
    "quickEquip": true
   },
   "insulated": true,
+  "fibre": "black insulative",
   "item": {
    "size": "Small",
    "sprite": "Clothing/Hands/Gloves/combat.rsi"
@@ -25235,6 +26424,7 @@
     "n": 1
    }
   ],
+  "gloved": true,
   "tags": [
    "ClothMade",
    "Recyclable",
@@ -25247,7 +26437,15 @@
    }
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Engineering"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHandsGlovesConducting": {
   "id": "ClothingHandsGlovesConducting",
@@ -25261,6 +26459,7 @@
   ],
   "depth": "Items",
   "insulated": true,
+  "gloved": true,
   "clothing": {
    "slots": [
     "gloves"
@@ -25274,6 +26473,7 @@
     "n": 1
    }
   ],
+  "fibre": "yellow insulative",
   "item": {
    "size": "Small",
    "sprite": "Clothing/Hands/Gloves/Color/yellow.rsi"
@@ -25309,6 +26509,7 @@
    "sprite": "Clothing/Hands/Gloves/fingerless.rsi",
    "quickEquip": true
   },
+  "fibre": "black synthetic",
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25351,6 +26552,7 @@
    "sprite": "Clothing/Hands/Gloves/fingerlessinsuls.rsi",
    "quickEquip": true
   },
+  "fibre": "yellow insulative",
   "item": {
    "size": "Small",
    "sprite": "Clothing/Hands/Gloves/fingerlessinsuls.rsi"
@@ -25386,6 +26588,7 @@
    "sprite": "Clothing/Hands/Gloves/forensic.rsi",
    "quickEquip": true
   },
+  "gloved": true,
   "item": {
    "size": "Small",
    "sprite": "Clothing/Hands/Gloves/forensic.rsi"
@@ -25401,7 +26604,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHandsGlovesHop": {
   "id": "ClothingHandsGlovesHop",
@@ -25421,9 +26631,11 @@
    "sprite": "Clothing/Hands/Gloves/hop.rsi",
    "quickEquip": true
   },
+  "fibre": "black durathread",
   "armor": {
    "Slash": 0.95
   },
+  "gloved": true,
   "item": {
    "size": "Small",
    "sprite": "Clothing/Hands/Gloves/hop.rsi"
@@ -25459,6 +26671,8 @@
    "sprite": "Clothing/Hands/Gloves/janitor.rsi",
    "quickEquip": true
   },
+  "fibre": "yellow rubber",
+  "gloved": true,
   "item": {
    "size": "Small",
    "sprite": "Clothing/Hands/Gloves/janitor.rsi"
@@ -25494,6 +26708,8 @@
    "sprite": "Clothing/Hands/Gloves/latex.rsi",
    "quickEquip": true
   },
+  "fibre": "latex",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25536,6 +26752,8 @@
    "sprite": "Clothing/Hands/Gloves/leather.rsi",
    "quickEquip": true
   },
+  "fibre": "brown leather",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25578,6 +26796,7 @@
    "sprite": "Clothing/Hands/Gloves/mercfingerless.rsi",
    "quickEquip": true
   },
+  "fibre": "olive insulative",
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25620,6 +26839,8 @@
    "sprite": "Clothing/Hands/Gloves/nitrile.rsi",
    "quickEquip": true
   },
+  "fibre": "nitrile",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25662,6 +26883,8 @@
    "sprite": "Clothing/Hands/Gloves/powerglove.rsi",
    "quickEquip": true
   },
+  "fibre": "insulative nanomachine",
+  "gloved": true,
   "item": {
    "size": "Small",
    "sprite": "Clothing/Hands/Gloves/powerglove.rsi"
@@ -25697,6 +26920,8 @@
    "sprite": "Clothing/Hands/Gloves/robohands.rsi",
    "quickEquip": true
   },
+  "fibre": "black leather",
+  "gloved": true,
   "slice": [
    {
     "id": "MaterialCloth1",
@@ -25739,6 +26964,7 @@
    "sprite": "Clothing/Hands/Gloves/KnuckleDusters/knuckleduster.rsi",
    "quickEquip": true
   },
+  "fibre": "silver",
   "melee": {
    "damage": {
     "Blunt": 12
@@ -25761,7 +26987,12 @@
    }
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingHandsKnuckleDustersQM": {
   "id": "ClothingHandsKnuckleDustersQM",
@@ -25781,6 +27012,7 @@
    "sprite": "Clothing/Hands/Gloves/KnuckleDusters/goldenknuckleduster.rsi",
    "quickEquip": true
   },
+  "fibre": "gold",
   "melee": {
    "damage": {
     "Blunt": 14
@@ -25803,7 +27035,14 @@
    }
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHandsKnuckleDustersSyndicate": {
   "id": "ClothingHandsKnuckleDustersSyndicate",
@@ -25846,7 +27085,12 @@
     "Fiber": 15
    }
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingHeadBandBlack": {
   "id": "ClothingHeadBandBlack",
@@ -26302,7 +27546,14 @@
    }
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadHatBeretCommand": {
   "id": "ClothingHeadHatBeretCommand",
@@ -26984,7 +28235,14 @@
    }
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadHatCardborg": {
   "id": "ClothingHeadHatCardborg",
@@ -27131,7 +28389,12 @@
     "Fiber": 15
    }
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingHeadHatChameleon": {
   "id": "ClothingHeadHatChameleon",
@@ -28863,7 +30126,14 @@
    }
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadHatHoshat": {
   "id": "ClothingHeadHatHoshat",
@@ -28902,7 +30172,14 @@
    }
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadHatJester": {
   "id": "ClothingHeadHatJester",
@@ -30641,7 +31918,14 @@
   },
   "price": 10,
   "layers": [],
-  "insulation": 0.6
+  "insulation": 0.6,
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadHelmetBasic": {
   "id": "ClothingHeadHelmetBasic",
@@ -30683,7 +31967,14 @@
    }
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadHelmetCosmonaut": {
   "id": "ClothingHeadHelmetCosmonaut",
@@ -31007,6 +32298,186 @@
    "start": 600
   }
  },
+ "ClothingHeadHelmetHardsuitRd": {
+  "id": "ClothingHeadHelmetHardsuitRd",
+  "name": "experimental research hardsuit helmet",
+  "desc": "Lightweight hardsuit helmet that doesn't restrict your head movements.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hardsuits/rd.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Clothing/Head/Hardsuits/rd.rsi",
+    "state": "icon-unshaded",
+    "glow": true
+   }
+  ],
+  "light": {
+   "radius": 3,
+   "energy": 2,
+   "color": "#d6adff",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "pressure": {
+   "high": 0.6,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "breath": true,
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hardsuits/rd.rsi",
+   "quickEquip": false,
+   "prefix": "off",
+   "visuals": {
+    "head": [
+     {
+      "state": "equipped-head"
+     },
+     {
+      "state": "equipped-head-unshaded",
+      "shader": "unshaded"
+     }
+    ]
+   }
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.95,
+   "Heat": 0.9,
+   "Radiation": 0.25
+  },
+  "hidesFace": "full",
+  "insulation": 0.6,
+  "battery": {
+   "max": 600,
+   "start": 600
+  }
+ },
+ "ClothingHeadHelmetHardsuitSyndie": {
+  "id": "ClothingHeadHelmetHardsuitSyndie",
+  "name": "blood-red hardsuit helmet",
+  "desc": "A heavily armored helmet designed for work in special operations. Property of Gallows Row Marauders.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hardsuits/syndicate.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Clothing/Head/Hardsuits/syndicate.rsi",
+    "state": "icon-unshaded",
+    "glow": true
+   }
+  ],
+  "light": {
+   "radius": 5,
+   "energy": 2.5,
+   "color": "green",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "pressure": {
+   "high": 0.08,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.9,
+   "Heat": 0.9
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "breath": true,
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hardsuits/syndicate.rsi",
+   "quickEquip": false,
+   "prefix": "off",
+   "visuals": {
+    "head": [
+     {
+      "state": "equipped-head"
+     },
+     {
+      "state": "equipped-head-unshaded",
+      "shader": "unshaded"
+     }
+    ]
+   }
+  },
+  "hidesFace": "full",
+  "insulation": 0.6,
+  "battery": {
+   "max": 600,
+   "start": 600
+  }
+ },
+ "ClothingHeadHelmetSyndicate": {
+  "id": "ClothingHeadHelmetSyndicate",
+  "name": "Undersigned EVA helmet",
+  "desc": "A simple, stylish EVA helmet. Designed for maximum humble space-badassery.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Helmets/eva_syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Helmets/eva_syndicate.rsi",
+   "quickEquip": true
+  },
+  "price": 500,
+  "breath": true,
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Head/Helmets/eva_syndicate.rsi"
+  },
+  "pressure": {
+   "high": 0.6,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "tags": [
+   "WhitelistChameleon",
+   "HelmetEVA"
+  ],
+  "hidesFace": "full",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "layers": [],
+  "insulation": 0.6,
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ClothingHeadHelmetTemplar": {
   "id": "ClothingHeadHelmetTemplar",
   "name": "knight helmet",
@@ -31292,7 +32763,12 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingHeadPyjamaSyndicatePink": {
   "id": "ClothingHeadPyjamaSyndicatePink",
@@ -31327,7 +32803,12 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingHeadPyjamaSyndicateRed": {
   "id": "ClothingHeadPyjamaSyndicateRed",
@@ -31362,7 +32843,12 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingHeadRastaHat": {
   "id": "ClothingHeadRastaHat",
@@ -31505,7 +32991,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetAltEngineering": {
   "id": "ClothingHeadsetAltEngineering",
@@ -31539,7 +33032,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetAltMedical": {
   "id": "ClothingHeadsetAltMedical",
@@ -31573,7 +33073,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetAltScience": {
   "id": "ClothingHeadsetAltScience",
@@ -31607,7 +33114,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetAltSecurity": {
   "id": "ClothingHeadsetAltSecurity",
@@ -31641,7 +33155,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetCE": {
   "id": "ClothingHeadsetCE",
@@ -31674,7 +33195,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetCMO": {
   "id": "ClothingHeadsetCMO",
@@ -31707,7 +33235,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetCargo": {
   "id": "ClothingHeadsetCargo",
@@ -31777,7 +33312,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetEngineering": {
   "id": "ClothingHeadsetEngineering",
@@ -31905,7 +33447,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetRD": {
   "id": "ClothingHeadsetRD",
@@ -31938,7 +33487,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingHeadsetScience": {
   "id": "ClothingHeadsetScience",
@@ -32002,7 +33558,16 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": [
+    "Lawyer"
+   ]
+  }
  },
  "ClothingHeadsetService": {
   "id": "ClothingHeadsetService",
@@ -32256,7 +33821,14 @@
    "sprite": "Clothing/Mask/clown_security.rsi"
   },
   "price": 25,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingMaskFox": {
   "id": "ClothingMaskFox",
@@ -32388,7 +33960,14 @@
    "sprite": "Clothing/Mask/gasexplorer.rsi"
   },
   "price": 25,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Cargo"
+   ],
+   "jobs": []
+  }
  },
  "ClothingMaskGasSecurity": {
   "id": "ClothingMaskGasSecurity",
@@ -32425,7 +34004,14 @@
    "WhitelistChameleon"
   ],
   "price": 25,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingMaskGasSyndicate": {
   "id": "ClothingMaskGasSyndicate",
@@ -32462,7 +34048,12 @@
    "sprite": "Clothing/Mask/gassyndicate.rsi"
   },
   "price": 25,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingMaskItalianMoustache": {
   "id": "ClothingMaskItalianMoustache",
@@ -33494,7 +35085,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingNeckCloakCapFormal": {
   "id": "ClothingNeckCloakCapFormal",
@@ -33536,7 +35134,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingNeckCloakCe": {
   "id": "ClothingNeckCloakCe",
@@ -33578,7 +35183,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingNeckCloakEnby": {
   "id": "ClothingNeckCloakEnby",
@@ -33789,7 +35401,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingNeckCloakHos": {
   "id": "ClothingNeckCloakHos",
@@ -33831,7 +35450,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingNeckCloakIntersex": {
   "id": "ClothingNeckCloakIntersex",
@@ -34042,7 +35668,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingNeckCloakRd": {
   "id": "ClothingNeckCloakRd",
@@ -34084,7 +35717,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingNeckCloakTrans": {
   "id": "ClothingNeckCloakTrans",
@@ -34893,6 +36533,56 @@
   "price": 10,
   "layers": []
  },
+ "ClothingNeckScarfStripedSyndieRed": {
+  "id": "ClothingNeckScarfStripedSyndieRed",
+  "name": "striped Undersigned red scarf",
+  "desc": "A stylish striped Undersigned red scarf. The perfect winter accessory for those with a keen fashion sense, and those who are in the mood to steal something.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Neck/Scarfs/syndiered.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "neck"
+   ],
+   "sprite": "Clothing/Neck/Scarfs/syndiered.rsi",
+   "quickEquip": true
+  },
+  "price": 500,
+  "tags": [
+   "Scarf",
+   "ClothMade",
+   "Recyclable",
+   "WhitelistChameleon",
+   "MonkeyWearable"
+  ],
+  "insulation": 0.8,
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Neck/Scarfs/syndiered.rsi"
+  },
+  "slice": [
+   {
+    "id": "MaterialCloth1",
+    "n": 2
+   }
+  ],
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ClothingNeckScarfStripedZebra": {
   "id": "ClothingNeckScarfStripedZebra",
   "name": "zebra scarf",
@@ -35455,6 +37145,13 @@
   "tags": [
    "WhitelistChameleon"
   ],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "clothing": {
    "slots": [
     "outer"
@@ -35501,6 +37198,15 @@
    ],
    "sprite": "Clothing/OuterClothing/Armor/security_slim.rsi",
    "quickEquip": true
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": [
+    "Bartender"
+   ]
   },
   "tags": [
    "WhitelistChameleon"
@@ -35569,7 +37275,14 @@
   },
   "price": 10,
   "layers": [],
-  "suitStore": true
+  "suitStore": true,
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingOuterCardborg": {
   "id": "ClothingOuterCardborg",
@@ -35762,6 +37475,13 @@
     ]
    ],
    "maxSize": "Small"
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   }
  },
  "ClothingOuterCoatDetectiveLoadoutGrey": {
@@ -35833,6 +37553,13 @@
     ]
    ],
    "maxSize": "Small"
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   }
  },
  "ClothingOuterCoatExpensive": {
@@ -35948,6 +37675,14 @@
    "sprite": "Clothing/OuterClothing/Coats/hos_trenchcoat.rsi",
    "quickEquip": true
   },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Command"
+   ],
+   "jobs": []
+  },
   "armor": {
    "Blunt": 0.65,
    "Slash": 0.65,
@@ -35996,6 +37731,67 @@
    }
   ],
   "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Coats/jensencoat.rsi",
+   "quickEquip": true
+  },
+  "hood": "ClothingHeadHatHoodChaplainHood",
+  "soln": {
+   "max": 60,
+   "has": {
+    "Fiber": 60
+   }
+  },
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     2
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Coats/jensencoat.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     2,
+     1
+    ]
+   ],
+   "maxSize": "Small"
+  },
+  "price": 70,
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "layers": [],
+  "insulation": 0.8
+ },
+ "ClothingOuterCoatJensenSyndie": {
+  "id": "ClothingOuterCoatJensenSyndie",
+  "name": "jensen coat",
+  "desc": "A jensen coat.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Coats/jensencoat.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "item",
+   "id": "SyndieHandyFlag",
+   "min": 1,
+   "max": 1
+  },
   "clothing": {
    "slots": [
     "outer"
@@ -36492,6 +38288,13 @@
     ]
    ],
    "maxSize": "Small"
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   }
  },
  "ClothingOuterDameDane": {
@@ -36540,6 +38343,50 @@
    "WhitelistChameleon"
   ],
   "layers": []
+ },
+ "ClothingOuterEVASuitSyndicate": {
+  "id": "ClothingOuterEVASuitSyndicate",
+  "name": "Undersigned EVA suit",
+  "desc": "Has a tag on the back that reads: 'Totally not property of an enemy corporation, honest!'",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Suits/eva_syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Suits/eva_syndicate.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "SuitEVA",
+   "MonkeyWearable",
+   "WhitelistChameleon"
+  ],
+  "price": 1000,
+  "pressure": {
+   "high": 0.6,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "speed": 0.8,
+  "item": {
+   "size": "Huge",
+   "sprite": "Clothing/OuterClothing/Suits/eva_syndicate.rsi"
+  },
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingOuterFlannelBlue": {
   "id": "ClothingOuterFlannelBlue",
@@ -36844,6 +38691,13 @@
   "layers": [],
   "insulation": 0.05,
   "suitStore": true,
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Geiger"
   ]
@@ -36941,6 +38795,144 @@
   "layers": [],
   "insulation": 0.05,
   "suitStore": true,
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "Geiger"
+  ]
+ },
+ "ClothingOuterHardsuitRd": {
+  "id": "ClothingOuterHardsuitRd",
+  "name": "experimental research hardsuit",
+  "desc": "A special suit that protects against hazardous, low pressure environments. Has an additional layer of armor.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Hardsuits/rd.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/rd.rsi",
+   "quickEquip": true
+  },
+  "pressure": {
+   "high": 0.02,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.6,
+   "Slash": 0.8,
+   "Piercing": 0.9,
+   "Heat": 0.3,
+   "Radiation": 0.1,
+   "Caustic": 0.2
+  },
+  "speed": 0.75,
+  "item": {
+   "size": "Huge",
+   "shape": [
+    [
+     0,
+     0,
+     4,
+     4
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/rd.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon",
+   "HighRiskItem",
+   "Hardsuit"
+  ],
+  "hood": "ClothingHeadHelmetHardsuitRd",
+  "price": 750,
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "Geiger"
+  ]
+ },
+ "ClothingOuterHardsuitSyndie": {
+  "id": "ClothingOuterHardsuitSyndie",
+  "name": "blood-red hardsuit",
+  "desc": "A heavily armored hardsuit designed for work in special operations. Property of Gallows Row Marauders.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Hardsuits/syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Huge",
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     3
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/syndicate.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/syndicate.rsi",
+   "quickEquip": true
+  },
+  "pressure": {
+   "high": 0.05,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.5,
+   "Slash": 0.5,
+   "Piercing": 0.5,
+   "Heat": 0.5,
+   "Radiation": 0.5,
+   "Caustic": 0.5
+  },
+  "speed": 0.9,
+  "hood": "ClothingHeadHelmetHardsuitSyndie",
+  "tags": [
+   "MonkeyWearable",
+   "Hardsuit",
+   "WhitelistChameleon",
+   "ScurretWearable"
+  ],
+  "price": 5000,
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
   "comps": [
    "Geiger"
   ]
@@ -36999,7 +38991,14 @@
   "price": 10,
   "layers": [],
   "insulation": 0.05,
-  "suitStore": true
+  "suitStore": true,
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Medical"
+   ],
+   "jobs": []
+  }
  },
  "ClothingOuterHoodieBlack": {
   "id": "ClothingOuterHoodieBlack",
@@ -37710,6 +39709,13 @@
   "tags": [
    "WhitelistChameleon"
   ],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "armor": {
    "Blunt": 0.7,
    "Slash": 0.7,
@@ -37803,6 +39809,65 @@
   },
   "price": 70,
   "layers": []
+ },
+ "ClothingOuterVestWeb": {
+  "id": "ClothingOuterVestWeb",
+  "name": "web vest",
+  "desc": "A synthetic armor vest. This one has added webbing and ballistic plates.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Vests/webvest.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Vests/webvest.rsi",
+   "quickEquip": true
+  },
+  "armor": {
+   "Blunt": 0.6,
+   "Slash": 0.6,
+   "Piercing": 0.3,
+   "Heat": 0.9
+  },
+  "price": 1500,
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     3
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Vests/webvest.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "layers": [],
+  "suitStore": true,
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     2,
+     1
+    ]
+   ],
+   "maxSize": "Small"
+  },
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingOuterWinterAtmos": {
   "id": "ClothingOuterWinterAtmos",
@@ -38006,7 +40071,14 @@
    ],
    "maxSize": "Small"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingOuterWinterCMO": {
   "id": "ClothingOuterWinterCMO",
@@ -38075,7 +40147,14 @@
    ],
    "maxSize": "Small"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingOuterWinterCap": {
   "id": "ClothingOuterWinterCap",
@@ -38143,7 +40222,14 @@
    ],
    "maxSize": "Small"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingOuterWinterCargo": {
   "id": "ClothingOuterWinterCargo",
@@ -38603,7 +40689,14 @@
    ],
    "maxSize": "Small"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingOuterWinterHoS": {
   "id": "ClothingOuterWinterHoS",
@@ -38666,6 +40759,14 @@
    "has": {
     "Fiber": 60
    }
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Command"
+   ],
+   "jobs": []
   }
  },
  "ClothingOuterWinterHydro": {
@@ -39205,7 +41306,14 @@
    ],
    "maxSize": "Small"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingOuterWinterRD": {
   "id": "ClothingOuterWinterRD",
@@ -39274,7 +41382,14 @@
    ],
    "maxSize": "Small"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingOuterWinterSci": {
   "id": "ClothingOuterWinterSci",
@@ -39411,7 +41526,14 @@
    ],
    "maxSize": "Small"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingOuterWinterWarden": {
   "id": "ClothingOuterWinterWarden",
@@ -39474,6 +41596,13 @@
    "has": {
     "Fiber": 60
    }
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   }
  },
  "ClothingOuterWizardFake": {
@@ -39719,7 +41848,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingShoesBootsCowboyBlack": {
   "id": "ClothingShoesBootsCowboyBlack",
@@ -39899,7 +42035,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingShoesBootsJackFilled": {
   "id": "ClothingShoesBootsJackFilled",
@@ -39935,7 +42078,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingShoesBootsLaceup": {
   "id": "ClothingShoesBootsLaceup",
@@ -40016,6 +42166,53 @@
   "layers": [],
   "toggle": {
    "tap": false
+  }
+ },
+ "ClothingShoesBootsMagAdv": {
+  "id": "ClothingShoesBootsMagAdv",
+  "name": "advanced magboots",
+  "desc": "State-of-the-art magnetic boots that do not slow down their wearer.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Shoes/Boots/magboots-advanced.rsi",
+    "state": "icon",
+    "key": "ToggleableVisuals.Layer"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "shoes"
+   ],
+   "sprite": "Clothing/Shoes/Boots/magboots-advanced.rsi",
+   "quickEquip": true
+  },
+  "speed": 1,
+  "tags": [
+   "WhitelistChameleon",
+   "HighRiskItem"
+  ],
+  "price": 750,
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Shoes/Boots/magboots-advanced.rsi"
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Fiber": 30
+   }
+  },
+  "layers": [],
+  "toggle": {
+   "tap": false
+  },
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
   }
  },
  "ClothingShoesBootsSalvage": {
@@ -40316,7 +42513,14 @@
   ],
   "price": 10,
   "layers": [],
-  "insulation": 0.8
+  "insulation": 0.8,
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingShoesBootsWork": {
   "id": "ClothingShoesBootsWork",
@@ -40359,6 +42563,61 @@
   ],
   "price": 10,
   "layers": []
+ },
+ "ClothingShoesChameleonNoSlips": {
+  "id": "ClothingShoesChameleonNoSlips",
+  "name": "black shoes",
+  "desc": "Stylish black shoes.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Shoes/color.rsi",
+    "state": "icon",
+    "color": "#3f3f3f"
+   },
+   {
+    "rsi": "Clothing/Shoes/color.rsi",
+    "state": "soles-icon"
+   }
+  ],
+  "depth": "Items",
+  "noSlip": true,
+  "tags": [
+   "ClothMade",
+   "Recyclable"
+  ],
+  "clothing": {
+   "slots": [
+    "shoes"
+   ],
+   "sprite": "Clothing/Shoes/color.rsi",
+   "quickEquip": true,
+   "visuals": {
+    "shoes": [
+     {
+      "state": "equipped-FEET",
+      "color": "#1d1d1d"
+     },
+     {
+      "state": "soles-equipped-FEET"
+     }
+    ]
+   }
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Shoes/color.rsi"
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Fiber": 30
+   }
+  },
+  "price": 10,
+  "layers": [],
+  "lock": {
+   "locked": false
+  }
  },
  "ClothingShoesChef": {
   "id": "ClothingShoesChef",
@@ -41067,6 +43326,7 @@
    "sprite": "Clothing/Shoes/Specific/galoshes.rsi",
    "quickEquip": true
   },
+  "noSlip": true,
   "item": {
    "size": "Normal",
    "sprite": "Clothing/Shoes/Specific/galoshes.rsi"
@@ -41083,7 +43343,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [],
+   "jobs": [
+    "Janitor"
+   ]
+  }
  },
  "ClothingShoesHighheelBoots": {
   "id": "ClothingShoesHighheelBoots",
@@ -41601,7 +43868,14 @@
    "sprite": "Clothing/Uniforms/Jumpskirts/Medical/cmo.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpskirtCaptain": {
   "id": "ClothingUniformJumpskirtCaptain",
@@ -41643,7 +43917,14 @@
    "sprite": "Clothing/Uniforms/Jumpskirts/Command/captain.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpskirtCargo": {
   "id": "ClothingUniformJumpskirtCargo",
@@ -42085,7 +44366,14 @@
    "sprite": "Clothing/Uniforms/Jumpskirts/Engineering/ce.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpskirtClown": {
   "id": "ClothingUniformJumpskirtClown",
@@ -43004,7 +45292,14 @@
    "sprite": "Clothing/Uniforms/Jumpskirts/Command/hop.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpskirtHoS": {
   "id": "ClothingUniformJumpskirtHoS",
@@ -43046,7 +45341,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpskirtHydroponics": {
   "id": "ClothingUniformJumpskirtHydroponics",
@@ -43382,7 +45684,12 @@
    "size": "Normal",
    "sprite": "Clothing/Uniforms/Jumpskirts/Special/operative_s.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpskirtParamedic": {
   "id": "ClothingUniformJumpskirtParamedic",
@@ -43508,7 +45815,14 @@
    "sprite": "Clothing/Uniforms/Jumpskirts/Cargo/qm.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpskirtResearchDirector": {
   "id": "ClothingUniformJumpskirtResearchDirector",
@@ -43550,7 +45864,14 @@
    "sprite": "Clothing/Uniforms/Jumpskirts/Science/rnd.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpskirtScientist": {
   "id": "ClothingUniformJumpskirtScientist",
@@ -43634,7 +45955,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpskirtWarden": {
   "id": "ClothingUniformJumpskirtWarden",
@@ -43676,7 +46004,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitAncient": {
   "id": "ClothingUniformJumpsuitAncient",
@@ -43928,7 +46263,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Medical/cmo.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitCMOTurtle": {
   "id": "ClothingUniformJumpsuitCMOTurtle",
@@ -43970,7 +46312,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Medical/cmo_turtle.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitCapFormal": {
   "id": "ClothingUniformJumpsuitCapFormal",
@@ -44012,7 +46361,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Command/capformal.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitCaptain": {
   "id": "ClothingUniformJumpsuitCaptain",
@@ -44054,7 +46410,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Command/captain.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitCargo": {
   "id": "ClothingUniformJumpsuitCargo",
@@ -44496,7 +46859,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Engineering/ce.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitChiefEngineerTurtle": {
   "id": "ClothingUniformJumpsuitChiefEngineerTurtle",
@@ -44538,7 +46908,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Engineering/ce_turtle.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitClown": {
   "id": "ClothingUniformJumpsuitClown",
@@ -45919,7 +48296,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Command/hop.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitHoS": {
   "id": "ClothingUniformJumpsuitHoS",
@@ -45961,7 +48345,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitHoSAlt": {
   "id": "ClothingUniformJumpsuitHoSAlt",
@@ -46003,7 +48394,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Security/hos_alt.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitHydroponics": {
   "id": "ClothingUniformJumpsuitHydroponics",
@@ -46633,7 +49031,12 @@
    "size": "Normal",
    "sprite": "Clothing/Uniforms/Jumpsuits/Special/operative.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitParamedic": {
   "id": "ClothingUniformJumpsuitParamedic",
@@ -46801,7 +49204,12 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Special/pyjamasyndicateblack.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitPyjamaSyndicatePink": {
   "id": "ClothingUniformJumpsuitPyjamaSyndicatePink",
@@ -46843,7 +49251,12 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Special/pyjamasyndicatepink.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitPyjamaSyndicateRed": {
   "id": "ClothingUniformJumpsuitPyjamaSyndicateRed",
@@ -46885,7 +49298,12 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Special/pyjamasyndicatered.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitQM": {
   "id": "ClothingUniformJumpsuitQM",
@@ -46927,7 +49345,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Cargo/qm.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitQMTurtleneck": {
   "id": "ClothingUniformJumpsuitQMTurtleneck",
@@ -46969,7 +49394,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Cargo/qmturtle.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitReporter": {
   "id": "ClothingUniformJumpsuitReporter",
@@ -47053,7 +49485,14 @@
    "sprite": "Clothing/Uniforms/Jumpsuits/Science/rnd.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitRoboticist": {
   "id": "ClothingUniformJumpsuitRoboticist",
@@ -47221,7 +49660,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformJumpsuitSecGrey": {
   "id": "ClothingUniformJumpsuitSecGrey",
@@ -47261,6 +49707,55 @@
   "item": {
    "size": "Normal",
    "sprite": "Clothing/Uniforms/Jumpsuits/Security/security_grey.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
+ },
+ "ClothingUniformJumpsuitTacticool": {
+  "id": "ClothingUniformJumpsuitTacticool",
+  "name": "tacticool jumpsuit",
+  "desc": "Uniform for subpar operative LARPers performing tactical insulated glove theft in deep space.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Uniforms/Jumpsuits/Special/tacticool.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "jumpsuit"
+   ],
+   "sprite": "Clothing/Uniforms/Jumpsuits/Special/tacticool.rsi",
+   "quickEquip": true
+  },
+  "slice": [
+   {
+    "id": "MaterialCloth1",
+    "n": 3
+   }
+  ],
+  "soln": {
+   "max": 30,
+   "has": {
+    "Fiber": 30
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "Recyclable",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Uniforms/Jumpsuits/Special/tacticool.rsi"
   },
   "price": 10,
   "layers": []
@@ -47305,7 +49800,14 @@
    "WhitelistChameleon"
   ],
   "price": 10,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "ClothingUniformOveralls": {
   "id": "ClothingUniformOveralls",
@@ -47906,6 +50408,7 @@
    }
   ],
   "depth": "Items",
+  "primeSound": "/Audio/Effects/countdown.ogg",
   "hp": {
    "n": 45
   },
@@ -47923,7 +50426,18 @@
   "tags": [
    "HandGrenade"
   ],
-  "layers": []
+  "layers": [],
+  "fuse": {
+   "sec": 3,
+   "beep": 1
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "CluwneHorn": {
   "id": "CluwneHorn",
@@ -48013,8 +50527,50 @@
   "tool": [
    "Slicing"
   ],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Utensil"
+  ]
+ },
+ "CombatMedipen": {
+  "id": "CombatMedipen",
+  "name": "combat medipen",
+  "desc": "A single-dose, non-refillable medipen containing a chemical cocktail that treats most forms of damage.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/medipen.rsi",
+    "state": "morphen",
+    "key": "SolutionContainerLayers.Fill"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Medical/medipen.rsi"
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Omnizine": 25,
+    "TranexamicAcid": 5
+   }
+  },
+  "price": 1500,
+  "inject": true,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Injector"
   ]
  },
  "ComfyChair": {
@@ -48066,6 +50622,13 @@
   },
   "price": 100,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -50085,6 +52648,10 @@
    "Prying"
   ],
   "price": 22,
+  "pry": {
+   "speed": 1,
+   "force": false
+  },
   "clothing": {
    "slots": [
     "belt"
@@ -50149,6 +52716,10 @@
    "Prying"
   ],
   "price": 22,
+  "pry": {
+   "speed": 1,
+   "force": false
+  },
   "layers": [],
   "comps": [
    "Prying"
@@ -50207,6 +52778,10 @@
    "Prying"
   ],
   "price": 22,
+  "pry": {
+   "speed": 1,
+   "force": false
+  },
   "layers": [],
   "comps": [
    "Prying"
@@ -50264,6 +52839,10 @@
    "Prying"
   ],
   "price": 22,
+  "pry": {
+   "speed": 1,
+   "force": false
+  },
   "layers": [],
   "comps": [
    "Prying"
@@ -50431,7 +53010,12 @@
    "Screwing"
   ],
   "useSound": "/Audio/Items/pen_click.ogg",
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "Dart": {
   "id": "Dart",
@@ -51039,6 +53623,14 @@
    "sprite": "Objects/Devices/door_remote.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "DoorRemote"
   ]
@@ -51070,6 +53662,13 @@
    "sprite": "Objects/Devices/door_remote.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "DoorRemote"
   ]
@@ -51101,6 +53700,13 @@
    "sprite": "Objects/Devices/door_remote.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "DoorRemote"
   ]
@@ -51132,6 +53738,13 @@
    "sprite": "Objects/Devices/door_remote.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "DoorRemote"
   ]
@@ -51163,6 +53776,13 @@
    "sprite": "Objects/Devices/door_remote.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "DoorRemote"
   ]
@@ -51194,6 +53814,13 @@
    "sprite": "Objects/Devices/door_remote.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "DoorRemote"
   ]
@@ -51225,6 +53852,13 @@
    "sprite": "Objects/Devices/door_remote.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "DoorRemote"
   ]
@@ -51256,6 +53890,13 @@
    "sprite": "Objects/Devices/door_remote.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "DoorRemote"
   ]
@@ -51300,6 +53941,13 @@
   "tool": [
    "Rolling"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
   "price": 30,
   "layers": []
  },
@@ -51343,6 +53991,13 @@
   "tool": [
    "Rolling"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
   "price": 30,
   "layers": []
  },
@@ -56542,6 +59197,34 @@
   ],
   "layers": []
  },
+ "Emag": {
+  "id": "Emag",
+  "name": "cryptographic sequencer",
+  "desc": "The all-in-one hacking solution. Friend of any Undersigned. The iconic EMAG.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/emag.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "price": 2500,
+  "emag": {
+   "type": "Interaction",
+   "charges": 3,
+   "refill": 90
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/emag.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "EmergencyFunnyOxygenTankFilled": {
   "id": "EmergencyFunnyOxygenTankFilled",
   "name": "funny emergency oxygen tank",
@@ -56583,6 +59266,13 @@
   "tool": [
    "Rolling"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
   "price": 30,
   "layers": []
  },
@@ -56656,6 +59346,13 @@
   "tool": [
    "Rolling"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
   "price": 30,
   "layers": []
  },
@@ -56699,6 +59396,13 @@
   "tool": [
    "Rolling"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
   "price": 30,
   "layers": []
  },
@@ -56735,6 +59439,49 @@
   },
   "price": 120
  },
+ "EmpGrenade": {
+  "id": "EmpGrenade",
+  "name": "EMP grenade",
+  "desc": "A grenade designed to wreak havoc on electronic systems.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Grenades/empgrenade.rsi",
+    "state": "icon",
+    "key": "TriggerVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "emp": {
+   "range": 5.5,
+   "drain": 50000,
+   "sec": 60
+  },
+  "price": 666,
+  "impact": true,
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Grenades/empgrenade.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "belt"
+   ],
+   "sprite": "Objects/Weapons/Grenades/empgrenade.rsi",
+   "quickEquip": false
+  },
+  "tags": [
+   "HandGrenade"
+  ],
+  "layers": [],
+  "hp": {
+   "n": 45
+  },
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "EncryptionKeyCargo": {
   "id": "EncryptionKeyCargo",
   "name": "cargo encryption key",
@@ -56761,6 +59508,13 @@
    "sprite": "Objects/Devices/encryption_keys.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Cargo"
+   ],
+   "jobs": []
+  },
   "comps": [
    "EncryptionKey"
   ]
@@ -56791,6 +59545,13 @@
    "sprite": "Objects/Devices/encryption_keys.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "EncryptionKey"
   ]
@@ -56851,6 +59612,13 @@
    "sprite": "Objects/Devices/encryption_keys.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  },
   "comps": [
    "EncryptionKey"
   ]
@@ -56881,6 +59649,13 @@
    "sprite": "Objects/Devices/encryption_keys.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Medical"
+   ],
+   "jobs": []
+  },
   "comps": [
    "EncryptionKey"
   ]
@@ -56911,6 +59686,13 @@
    "sprite": "Objects/Devices/encryption_keys.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Science"
+   ],
+   "jobs": []
+  },
   "comps": [
    "EncryptionKey"
   ]
@@ -56941,6 +59723,15 @@
    "sprite": "Objects/Devices/encryption_keys.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": [
+    "Lawyer"
+   ]
+  },
   "comps": [
    "EncryptionKey"
   ]
@@ -56971,6 +59762,13 @@
    "sprite": "Objects/Devices/encryption_keys.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Service"
+   ],
+   "jobs": []
+  },
   "comps": [
    "EncryptionKey"
   ]
@@ -57005,9 +59803,124 @@
    "sprite": "Objects/Devices/encryption_keys.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "CentralCommand",
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "EncryptionKey"
   ]
+ },
+ "EncryptionKeySyndie": {
+  "id": "EncryptionKeySyndie",
+  "name": "blood-red encryption key",
+  "desc": "An encryption key used by... wait... Who is the owner of this chip?",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/encryption_keys.rsi",
+    "state": "crypt_red"
+   },
+   {
+    "rsi": "Objects/Devices/encryption_keys.rsi",
+    "state": "synd_label"
+   }
+  ],
+  "depth": "Items",
+  "keyChannels": [
+   "Syndicate"
+  ],
+  "price": 500,
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/encryption_keys.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "EncryptionKey"
+  ]
+ },
+ "EnergyDagger": {
+  "id": "EnergyDagger",
+  "name": "pen",
+  "desc": "A dark ink pen.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/e_dagger.rsi",
+    "state": "e_sword"
+   }
+  ],
+  "depth": "Items",
+  "toggle": {
+   "on": "/Audio/Weapons/ebladeon.ogg",
+   "off": "/Audio/Weapons/ebladeoff.ogg",
+   "tap": true
+  },
+  "lit": {
+   "damage": {
+    "Slash": 10,
+    "Heat": 10
+   },
+   "sound": "/Audio/Weapons/eblade1.ogg"
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Weapons/Melee/e_dagger.rsi"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 2.7,
+   "color": "white",
+   "toggle": true,
+   "on": false
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 1
+   },
+   "rate": 1
+  },
+  "useSound": "/Audio/Items/pen_click.ogg",
+  "tags": [
+   "Write"
+  ],
+  "layers": [],
+  "lock": {
+   "locked": false
+  }
+ },
+ "EnergyDaggerBox": {
+  "id": "EnergyDaggerBox",
+  "name": "e-dagger box",
+  "desc": "A small box containing an e-dagger. Packaging disintegrates when opened, leaving no evidence behind.",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/penbox.rsi",
+    "state": "e_dagger"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Storage/penbox.rsi"
+  },
+  "unwrap": [
+   "EnergyDagger"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "EnergySword": {
   "id": "EnergySword",
@@ -57051,7 +59964,12 @@
    },
    "rate": 1
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "EngineerPDA": {
   "id": "EngineerPDA",
@@ -57300,6 +60218,54 @@
   },
   "layers": []
  },
+ "ExGrenade": {
+  "id": "ExGrenade",
+  "name": "explosive grenade",
+  "desc": "Grenade that creates a small but devastating explosion.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Grenades/grenade.rsi",
+    "state": "icon",
+    "key": "TriggerVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "bomb": {
+   "type": "Default",
+   "total": 120,
+   "slope": 3,
+   "max": 10,
+   "vacuum": false
+  },
+  "fuse": {
+   "sec": 3,
+   "beep": 2,
+   "sound": "/Audio/Effects/beep1.ogg"
+  },
+  "hp": {
+   "n": 45
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Grenades/grenade.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "belt"
+   ],
+   "sprite": "Objects/Weapons/Grenades/grenade.rsi",
+   "quickEquip": false
+  },
+  "tags": [
+   "HandGrenade"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ExosuitFabricator": {
   "id": "ExosuitFabricator",
   "name": "exosuit fabricator",
@@ -57376,6 +60342,13 @@
   "tool": [
    "Rolling"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
   "price": 30,
   "layers": []
  },
@@ -57786,6 +60759,15 @@
   },
   "price": 40,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Science",
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Flash"
   ]
@@ -57867,7 +60849,14 @@
    "quickEquip": false
   },
   "price": 40,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "FlippoEngravedLighter": {
   "id": "FlippoEngravedLighter",
@@ -62631,6 +65620,47 @@
    "Produce"
   ]
  },
+ "FoodCocoaBeans": {
+  "id": "FoodCocoaBeans",
+  "name": "cocoa beans",
+  "desc": "You can never have too much chocolate!",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/cocoa.rsi",
+    "state": "produce-beans"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/cocoa.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 6,
+    "Vitamin": 3,
+    "CocoaPowder": 6
+   }
+  },
+  "grind": {
+   "juice": {
+    "CocoaPowder": 10
+   }
+  },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
  "FoodCocoaPod": {
   "id": "FoodCocoaPod",
   "name": "cocoa pod",
@@ -62650,6 +65680,9 @@
     "CocoaPowder": 6
    }
   },
+  "unwrap": [
+   "FoodCocoaBeans"
+  ],
   "tags": [
    "Fruit"
   ],
@@ -65237,6 +68270,33 @@
    "Produce"
   ]
  },
+ "FoodPacketChocolateTrash": {
+  "id": "FoodPacketChocolateTrash",
+  "name": "chocolate wrapper",
+  "desc": "This is rubbish.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/snacks.rsi",
+    "state": "chocolatebar-trash"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/snacks.rsi"
+  },
+  "tags": [
+   "Trash"
+  ],
+  "price": 0,
+  "soln": {
+   "max": 7.5,
+   "has": {
+    "ToxinTrash": 7.5
+   }
+  },
+  "layers": []
+ },
  "FoodPacketCnDsTrash": {
   "id": "FoodPacketCnDsTrash",
   "name": "C&Ds bag",
@@ -65262,6 +68322,34 @@
     "ToxinTrash": 7.5
    }
   },
+  "layers": []
+ },
+ "FoodPacketMRETrash": {
+  "id": "FoodPacketMRETrash",
+  "name": "MRE wrapper",
+  "desc": "A general purpose wrapper for a variety of military food goods.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/snacks.rsi",
+    "state": "mre-wrapper"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 10,
+   "has": {
+    "Fiber": 10
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "Trash"
+  ],
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/snacks.rsi"
+  },
+  "price": 0,
   "layers": []
  },
  "FoodPacketPistachioTrash": {
@@ -67541,6 +70629,10 @@
   "tags": [
    "FoodSnack"
   ],
+  "unwrap": [
+   "FoodSnackChocolateBar",
+   "FoodPacketChocolateTrash"
+  ],
   "layers": []
  },
  "FoodSnackChocolateBar": {
@@ -67637,7 +70729,47 @@
   "tags": [
    "FoodSnack"
   ],
+  "unwrap": [
+   "FoodSnackMREBrownieOpen",
+   "FoodPacketMRETrash"
+  ],
   "layers": []
+ },
+ "FoodSnackMREBrownieOpen": {
+  "id": "FoodSnackMREBrownieOpen",
+  "name": "brownie",
+  "desc": "A precisely mixed brownie, made to withstand blunt trauma and harsh conditions. Tastes like shit.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/snacks.rsi",
+    "state": "mre-brownie-open"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "heldPrefix": "mre-brownie-open",
+   "sprite": "Objects/Consumable/Food/snacks.rsi"
+  },
+  "soln": {
+   "max": 6,
+   "has": {
+    "Nutriment": 5,
+    "Theobromine": 1
+   }
+  },
+  "tags": [
+   "FoodSnack"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
  },
  "FoodSnackNutribrick": {
   "id": "FoodSnackNutribrick",
@@ -67658,7 +70790,46 @@
   "tags": [
    "FoodSnack"
   ],
+  "unwrap": [
+   "FoodSnackNutribrickOpen",
+   "FoodPacketMRETrash"
+  ],
   "layers": []
+ },
+ "FoodSnackNutribrickOpen": {
+  "id": "FoodSnackNutribrickOpen",
+  "name": "nutribrick",
+  "desc": "A carefully synthesized brick designed to contain the highest ratio of nutriment to volume. Tastes like shit.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/snacks.rsi",
+    "state": "nutribrick-open"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "nutribrick-open",
+   "sprite": "Objects/Consumable/Food/snacks.rsi"
+  },
+  "tags": [
+   "ReptilianFood"
+  ],
+  "soln": {
+   "max": 10,
+   "has": {
+    "Nutriment": 10
+   }
+  },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
  },
  "FoodSnackPistachios": {
   "id": "FoodSnackPistachios",
@@ -68085,6 +71256,77 @@
     "Vitamin": 12,
     "Oculine": 3,
     "Water": 10
+   }
+  },
+  "tags": [
+   "Meat",
+   "Soup"
+  ],
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/bowl.rsi"
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": [
+    "FoodBowlBig"
+   ]
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "FoodBowlBigTrash",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "price": 0
+ },
+ "FoodSoupMonkey": {
+  "id": "FoodSoupMonkey",
+  "name": "monkey's delight",
+  "desc": "A delicious soup with hunks of monkey meat simmered to perfection, in a broth that tastes faintly of bananas.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "bowl"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "monkeydelight"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 44,
+   "has": {
+    "Nutriment": 25,
+    "Protein": 10,
+    "Vitamin": 2,
+    "JuiceBanana": 5,
+    "TableSalt": 1,
+    "Blackpepper": 1
    }
   },
   "tags": [
@@ -70533,6 +73775,7 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/bureaucracy.rsi"
   },
+  "forensic": "pad",
   "tags": [
    "Document"
   ],
@@ -70560,7 +73803,15 @@
    "sprite": "Objects/Devices/forensic_scanner.rsi",
    "quickEquip": false
   },
-  "layers": []
+  "forensic": "scan",
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "Fork": {
   "id": "Fork",
@@ -70591,6 +73842,39 @@
   "comps": [
    "Utensil"
   ]
+ },
+ "FreedomImplanter": {
+  "id": "FreedomImplanter",
+  "name": "freedom implanter",
+  "desc": "A compact disposable syringe exclusively designed for the injection of subdermal implants. Make sure to scrub it with soap to remove residual DNA after use!",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/syndi_implanter.rsi",
+    "state": "implanter0",
+    "key": "implantFull"
+   },
+   {
+    "rsi": "Objects/Specific/Medical/syndi_implanter.rsi",
+    "state": "implanter1",
+    "key": "implantOnly"
+   }
+  ],
+  "depth": "Items",
+  "implant": "FreedomImplant",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "implanter",
+   "sprite": "Objects/Specific/Medical/syndi_implanter.rsi"
+  },
+  "tags": [
+   "SmeltingImmune"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "FundingAllocationComputerCircuitboard": {
   "id": "FundingAllocationComputerCircuitboard",
@@ -71009,6 +74293,13 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "bomb": {
+   "type": "Default",
+   "total": 200,
+   "slope": 2,
+   "max": 100,
+   "vacuum": true
+  },
   "price": 500,
   "tags": [
    "Structure"
@@ -71304,6 +74595,11 @@
    }
   ],
   "depth": "Items",
+  "primeSound": "/Audio/Effects/countdown.ogg",
+  "fuse": {
+   "sec": 3,
+   "beep": 1
+  },
   "hp": {
    "n": 10
   },
@@ -71335,12 +74631,17 @@
    }
   ],
   "depth": "Items",
+  "primeSound": "/Audio/Effects/countdown.ogg",
   "tags": [
    "HandGrenade",
    "GrenadeFlashBang"
   ],
   "hp": {
    "n": 45
+  },
+  "fuse": {
+   "sec": 3,
+   "beep": 1
   },
   "item": {
    "size": "Small",
@@ -71354,6 +74655,13 @@
    "quickEquip": false
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "FlashOnTrigger"
   ]
@@ -71375,6 +74683,11 @@
    }
   ],
   "depth": "Items",
+  "fuse": {
+   "sec": 3,
+   "beep": 2,
+   "sound": "/Audio/Effects/beep1.ogg"
+  },
   "hp": {
    "n": 45
   },
@@ -71406,6 +74719,11 @@
    }
   ],
   "depth": "Items",
+  "fuse": {
+   "sec": 3,
+   "beep": 2
+  },
+  "primeSound": "/Audio/Effects/countdown.ogg",
   "hp": {
    "n": 45
   },
@@ -71416,6 +74734,13 @@
   "item": {
    "size": "Small",
    "sprite": "Objects/Weapons/Grenades/stingergrenade.rsi"
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   }
  },
  "Grille": {
@@ -71522,7 +74847,14 @@
    "size": "Small",
    "sprite": "Objects/Devices/hand_teleporter.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "Handcuffs": {
   "id": "Handcuffs",
@@ -71539,6 +74871,13 @@
    "size": "Small",
    "sprite": "Objects/Misc/handcuffs.rsi"
   },
+  "cuff": {
+   "on": 3.5,
+   "off": 3.5,
+   "out": 15,
+   "bonus": 2,
+   "breaks": false
+  },
   "tags": [
    "Handcuffs"
   ],
@@ -71549,6 +74888,14 @@
    "rate": 1
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Handcuff"
   ]
@@ -71576,7 +74923,14 @@
   "toggle": {
    "tap": false
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "HandheldGPSBasic": {
   "id": "HandheldGPSBasic",
@@ -72185,6 +75539,13 @@
    "has": {}
   },
   "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Injector"
   ]
@@ -72209,6 +75570,13 @@
    "sprite": "Objects/Misc/module.rsi"
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -72512,6 +75880,10 @@
   "tool": [
    "Prying"
   ],
+  "pry": {
+   "speed": 1.5,
+   "force": false
+  },
   "melee": {
    "damage": {
     "Blunt": 10
@@ -72548,6 +75920,64 @@
   "comps": [
    "Injector"
   ]
+ },
+ "JetpackCaptainFilled": {
+  "id": "JetpackCaptainFilled",
+  "name": "captain's jetpack",
+  "desc": "It's a jetpack. It can hold 5 L of gas.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tanks/Jetpacks/captain.rsi",
+    "state": "icon",
+    "key": "JetpackVisuals.Layer"
+   }
+  ],
+  "depth": "Items",
+  "tank": {
+   "volume": 5,
+   "moles": {
+    "Oxygen": 1.025689525,
+    "Nitrogen": 1.025689525
+   },
+   "out": 42.6
+  },
+  "clothing": {
+   "slots": [
+    "back",
+    "suitstorage"
+   ],
+   "sprite": "Objects/Tanks/Jetpacks/captain.rsi",
+   "quickEquip": false
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Tanks/Jetpacks/captain.rsi"
+  },
+  "tags": [
+   "HighRiskItem"
+  ],
+  "price": 100,
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 10
+   },
+   "rate": 0.8
+  },
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "JugAluminium": {
   "id": "JugAluminium",
@@ -73686,6 +77116,13 @@
    "mod": "GlassMod",
    "sound": "MetalGlassBreak"
   },
+  "bomb": {
+   "type": "Default",
+   "total": 5,
+   "slope": 5,
+   "max": 10,
+   "vacuum": false
+  },
   "power": {
    "load": 5
   },
@@ -73744,6 +77181,41 @@
    "node": "machine"
   }
  },
+ "KoboldCube": {
+  "id": "KoboldCube",
+  "name": "kobold cube",
+  "desc": "Just add water!",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/monkeycube.rsi",
+    "state": "cube"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 30,
+   "has": {
+    "Nutriment": 5,
+    "UncookedAnimalProteins": 20,
+    "Fat": 5
+   }
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "tags": [
+   "Meat"
+  ],
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Misc/monkeycube.rsi"
+  },
+  "layers": []
+ },
  "KoboldCubeWrapped": {
   "id": "KoboldCubeWrapped",
   "name": "kobold cube",
@@ -73755,6 +77227,9 @@
    }
   ],
   "depth": "Items",
+  "unwrap": [
+   "KoboldCube"
+  ],
   "item": {
    "size": "Tiny",
    "sprite": "Objects/Misc/monkeycube.rsi"
@@ -77676,7 +81151,14 @@
    "size": "Small",
    "sprite": "Objects/Devices/cartridge.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "Machete": {
   "id": "Machete",
@@ -77712,6 +81194,11 @@
    "Slicing"
   ],
   "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  },
   "comps": [
    "Utensil"
   ]
@@ -77790,6 +81277,13 @@
    "color": "#fca3c0",
    "toggle": false,
    "on": true
+  },
+  "bomb": {
+   "type": "Default",
+   "total": 30,
+   "slope": 30,
+   "max": 20,
+   "vacuum": false
   },
   "hp": {
    "n": 175,
@@ -77884,6 +81378,39 @@
    "Structure"
   ]
  },
+ "MagazineBoxLightRifle": {
+  "id": "MagazineBoxLightRifle",
+  "name": "ammunition box (.30 rifle)",
+  "desc": "A cardboard box of .30 rifle rounds. Intended to hold general-purpose kinetic ammunition.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Boxes/light_rifle.rsi",
+    "state": "base",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Boxes/light_rifle.rsi",
+    "state": "mag-1",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "ammo": {
+   "cap": 60,
+   "proto": "CartridgeLightRifle",
+   "tags": [
+    "CartridgeLightRifle"
+   ]
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Guns/Ammunition/Boxes/light_rifle.rsi"
+  },
+  "layers": [],
+  "comps": [
+   "BallisticAmmoProvider"
+  ]
+ },
  "MagazinePistol": {
   "id": "MagazinePistol",
   "name": "pistol magazine (.35 auto)",
@@ -77916,6 +81443,99 @@
    "MagazinePistol"
   ],
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "BallisticAmmoProvider"
+  ]
+ },
+ "MagazinePistolCaselessRifle": {
+  "id": "MagazinePistolCaselessRifle",
+  "name": "pistol magazine (.25 caseless)",
+  "desc": "10-round magazine for the Cobra pistol. Intended to hold general-purpose kinetic ammunition.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Magazine/CaselessRifle/caseless_pistol_mag.rsi",
+    "state": "base",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Magazine/CaselessRifle/caseless_pistol_mag.rsi",
+    "state": "mag-1",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Guns/Ammunition/Magazine/CaselessRifle/caseless_pistol_mag.rsi"
+  },
+  "tags": [
+   "MagazinePistolCaselessRifle"
+  ],
+  "ammo": {
+   "cap": 10,
+   "proto": "CartridgeCaselessRifle",
+   "tags": [
+    "CartridgeCaselessRifle"
+   ]
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "BallisticAmmoProvider"
+  ]
+ },
+ "MagazinePistolHighCapacity": {
+  "id": "MagazinePistolHighCapacity",
+  "name": "machine pistol magazine (.35 auto)",
+  "desc": "Custom 15-round double-stack magazine for the Viper pistol. Intended to hold general-purpose kinetic ammunition.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Magazine/Pistol/pistol_high_capacity_mag.rsi",
+    "state": "base",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Magazine/Pistol/pistol_high_capacity_mag.rsi",
+    "state": "mag-1",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "ammo": {
+   "cap": 15,
+   "proto": "CartridgePistol",
+   "tags": [
+    "CartridgePistol"
+   ]
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Guns/Ammunition/Magazine/Pistol/pistol_high_capacity_mag.rsi"
+  },
+  "tags": [
+   "MagazinePistolHighCapacity"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "BallisticAmmoProvider"
   ]
@@ -77952,6 +81572,13 @@
    "MagazinePistolSubMachineGun"
   ],
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "BallisticAmmoProvider"
   ]
@@ -77988,6 +81615,56 @@
    "MagazineRifle"
   ],
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "BallisticAmmoProvider"
+  ]
+ },
+ "MagazineShotgun": {
+  "id": "MagazineShotgun",
+  "name": "ammo drum (.50 pellet)",
+  "desc": "A large drum magazine used by some military-grade automatic shotguns. Intended to hold general-purpose kinetic ammunition.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Magazine/Shotgun/m12.rsi",
+    "state": "pellets",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Magazine/Shotgun/m12.rsi",
+    "state": "mag-1",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "ammo": {
+   "cap": 8,
+   "proto": "ShellShotgun",
+   "tags": [
+    "ShellShotgun"
+   ]
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Guns/Ammunition/Magazine/Shotgun/m12.rsi"
+  },
+  "tags": [
+   "MagazineShotgun"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "BallisticAmmoProvider"
   ]
@@ -78084,6 +81761,13 @@
   },
   "price": 100,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Cargo"
+   ],
+   "jobs": []
+  },
   "comps": [
    "MachineBoard",
    "Circuitboard"
@@ -78436,7 +82120,14 @@
    "size": "Small",
    "sprite": "Objects/Devices/cartridge.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "MedalCase": {
   "id": "MedalCase",
@@ -78495,7 +82186,14 @@
     }
    ]
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "MedicalBed": {
   "id": "MedicalBed",
@@ -78816,6 +82514,13 @@
   },
   "price": 100,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Medical"
+   ],
+   "jobs": []
+  },
   "comps": [
    "MachineBoard",
    "Circuitboard"
@@ -78976,6 +82681,79 @@
   ],
   "layers": []
  },
+ "MedkitCombatFilled": {
+  "id": "MedkitCombatFilled",
+  "name": "combat medical kit",
+  "desc": "For the big weapons among us.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/firstaidkits.rsi",
+    "state": "blackkit"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "MedicatedSuture",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "RegenerativeMesh",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "SyringeEphedrine",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "SyringeSaline",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "BruteAutoInjector",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "BurnAutoInjector",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "blackkit",
+   "sprite": "Objects/Specific/Medical/firstaidkits.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     3,
+     1
+    ]
+   ],
+   "maxSize": "Small"
+  },
+  "tags": [
+   "Medkit"
+  ],
+  "layers": []
+ },
  "MedkitFilled": {
   "id": "MedkitFilled",
   "name": "first aid kit",
@@ -79116,7 +82894,19 @@
    }
   ],
   "depth": "Items",
+  "fuse": {
+   "sec": 5,
+   "beep": 1
+  },
   "price": 350,
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  },
+  "primeSound": "/Audio/Items/smoke_grenade_prime.ogg",
   "hp": {
    "n": 45
   },
@@ -79299,6 +83089,42 @@
   ],
   "layers": []
  },
+ "MonkeyCube": {
+  "id": "MonkeyCube",
+  "name": "monkey cube",
+  "desc": "Just add water!",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/monkeycube.rsi",
+    "state": "cube"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Meat",
+   "MonkeyCube"
+  ],
+  "soln": {
+   "max": 30,
+   "has": {
+    "Nutriment": 5,
+    "UncookedAnimalProteins": 20,
+    "Fat": 5
+   }
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Misc/monkeycube.rsi"
+  },
+  "layers": []
+ },
  "MonkeyCubeWrapped": {
   "id": "MonkeyCubeWrapped",
   "name": "monkey cube",
@@ -79310,6 +83136,9 @@
    }
   ],
   "depth": "Items",
+  "unwrap": [
+   "MonkeyCube"
+  ],
   "tags": [
    "MonkeyCube",
    "WrappedCube"
@@ -79676,6 +83505,26 @@
   },
   "layers": []
  },
+ "MysteryFigureBoxTrash": {
+  "id": "MysteryFigureBoxTrash",
+  "name": "unfolded cardboard box",
+  "desc": "A small, unfolded cardboard toy box.",
+  "sprite": [
+   {
+    "rsi": "Objects/Fun/figurines.rsi",
+    "state": "fig_box_unfolded"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Trash"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Fun/figurines.rsi"
+  },
+  "layers": []
+ },
  "MysteryLighterBox": {
   "id": "MysteryLighterBox",
   "name": "Novelty lighter mystery box",
@@ -79687,6 +83536,9 @@
    }
   ],
   "depth": "Items",
+  "unwrap": [
+   "MysteryFigureBoxTrash"
+  ],
   "item": {
    "size": "Small",
    "sprite": "Objects/Fun/figurines.rsi"
@@ -79791,6 +83643,13 @@
   "layers": [
    "MachineLayer"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 100,
+   "vacuum": true
+  },
   "price": 200,
   "reader": [
    [
@@ -79843,6 +83702,13 @@
   "tool": [
    "Rolling"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
   "melee": {
    "damage": {
     "Blunt": 10
@@ -79879,6 +83745,13 @@
   "layers": [
    "MachineLayer"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 100,
+   "vacuum": true
+  },
   "price": 200,
   "reader": [
    [
@@ -79929,6 +83802,13 @@
   "tool": [
    "Rolling"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
   "melee": {
    "damage": {
     "Blunt": 10
@@ -80033,7 +83913,12 @@
   "price": 50000,
   "tags": [
    "Structure"
-  ]
+  ],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  }
  },
  "NukeDisk": {
   "id": "NukeDisk",
@@ -80054,7 +83939,14 @@
    "size": "Small",
    "sprite": "Objects/Misc/nukedisk.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "NukeDiskFake": {
   "id": "NukeDiskFake",
@@ -80075,7 +83967,14 @@
    "size": "Small",
    "sprite": "Objects/Misc/nukedisk.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "OatBushel": {
   "id": "OatBushel",
@@ -80371,6 +84270,13 @@
   "layers": [
    "MachineLayer"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 100,
+   "vacuum": true
+  },
   "price": 200,
   "reader": [
    [
@@ -80423,6 +84329,13 @@
   "tool": [
    "Rolling"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
   "melee": {
    "damage": {
     "Blunt": 10
@@ -80491,6 +84404,9 @@
    }
   ],
   "depth": "Items",
+  "unwrap": [
+   "ChopSticks"
+  ],
   "tags": [
    "Trash"
   ],
@@ -81148,6 +85064,24 @@
    "Structure"
   ]
  },
+ "PhoneInstrumentSyndicate": {
+  "id": "PhoneInstrumentSyndicate",
+  "name": "blood-red phone",
+  "desc": "For evil people to call their friends.",
+  "sprite": [
+   {
+    "rsi": "Objects/Fun/Instruments/blood_red_phone.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Fun/Instruments/blood_red_phone.rsi"
+  },
+  "price": 200,
+  "layers": []
+ },
  "PillCanister": {
   "id": "PillCanister",
   "name": "pill canister",
@@ -81779,7 +85713,14 @@
    "size": "Small",
    "sprite": "Objects/Devices/pinpointer.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "Pitcher": {
   "id": "Pitcher",
@@ -81893,6 +85834,13 @@
   "layers": [
    "MachineLayer"
   ],
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 100,
+   "vacuum": true
+  },
   "price": 200,
   "reader": [
    [
@@ -85931,7 +89879,12 @@
    "size": "Normal",
    "sprite": "Objects/Fun/pondering_orb.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
  },
  "PoppySeeds": {
   "id": "PoppySeeds",
@@ -86582,6 +90535,13 @@
    "size": "Small",
    "sprite": "Objects/Power/power_cells.rsi"
   },
+  "bomb": {
+   "type": "Default",
+   "total": 0,
+   "slope": 1.5,
+   "max": 200,
+   "vacuum": true
+  },
   "tags": [
    "PowerCell"
   ],
@@ -86620,6 +90580,13 @@
   "item": {
    "size": "Small",
    "sprite": "Objects/Power/power_cells.rsi"
+  },
+  "bomb": {
+   "type": "Default",
+   "total": 0,
+   "slope": 1.5,
+   "max": 200,
+   "vacuum": true
   },
   "tags": [
    "PowerCell"
@@ -86696,6 +90663,13 @@
    "size": "Small",
    "sprite": "Objects/Power/power_cells.rsi"
   },
+  "bomb": {
+   "type": "Default",
+   "total": 0,
+   "slope": 1.5,
+   "max": 200,
+   "vacuum": true
+  },
   "grind": {
    "juice": {
     "Zinc": 5
@@ -86728,6 +90702,13 @@
   "item": {
    "size": "Small",
    "sprite": "Objects/Power/power_cells.rsi"
+  },
+  "bomb": {
+   "type": "Default",
+   "total": 0,
+   "slope": 1.5,
+   "max": 200,
+   "vacuum": true
   },
   "grind": {
    "juice": {
@@ -87253,6 +91234,13 @@
   },
   "price": 110,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  },
   "comps": [
    "RCD"
   ]
@@ -87406,7 +91394,14 @@
   "tags": [
    "Radio"
   ],
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "RagItem": {
   "id": "RagItem",
@@ -87440,6 +91435,7 @@
   "tags": [
    "Mop"
   ],
+  "fibre": "white",
   "layers": []
  },
  "ReagentContainerCornmeal": {
@@ -88551,6 +92547,13 @@
     }
    ],
    "sound": "MetalBreak"
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   }
  },
  "RiotLaserShield": {
@@ -88597,6 +92600,13 @@
     }
    ],
    "sound": "MetalBreak"
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   }
  },
  "RiotShield": {
@@ -88643,6 +92653,13 @@
     }
    ],
    "sound": "MetalBreak"
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   }
  },
  "RnDPDA": {
@@ -88842,7 +92859,14 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/stamps.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "RubberStampCMO": {
   "id": "RubberStampCMO",
@@ -88859,7 +92883,14 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/stamps.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "RubberStampCaptain": {
   "id": "RubberStampCaptain",
@@ -88876,7 +92907,14 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/stamps.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "RubberStampChaplain": {
   "id": "RubberStampChaplain",
@@ -88944,7 +92982,14 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/stamps.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "RubberStampGreytide": {
   "id": "RubberStampGreytide",
@@ -88978,7 +93023,14 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/stamps.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "RubberStampHos": {
   "id": "RubberStampHos",
@@ -88995,7 +93047,14 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/stamps.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "RubberStampLawyer": {
   "id": "RubberStampLawyer",
@@ -89063,7 +93122,14 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/stamps.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "RubberStampRd": {
   "id": "RubberStampRd",
@@ -89073,6 +93139,30 @@
    {
     "rsi": "Objects/Misc/stamps.rsi",
     "state": "stamp-rd"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Misc/stamps.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
+ },
+ "RubberStampTrader": {
+  "id": "RubberStampTrader",
+  "name": "trader's rubber stamp",
+  "desc": "A rubber stamp for stamping important documents.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/stamps.rsi",
+    "state": "stamp-trader"
    }
   ],
   "depth": "Items",
@@ -89097,7 +93187,14 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/stamps.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "SMESBasic": {
   "id": "SMESBasic",
@@ -89169,6 +93266,7 @@
    }
   ],
   "depth": "Items",
+  "implant": "SadTromboneImplant",
   "tags": [
    "Trash"
   ],
@@ -89249,6 +93347,13 @@
   },
   "price": 100,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Cargo"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -89270,6 +93375,13 @@
   },
   "price": 100,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Cargo"
+   ],
+   "jobs": []
+  },
   "comps": [
    "MachineBoard",
    "Circuitboard"
@@ -89502,6 +93614,15 @@
   },
   "price": 40,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Science",
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Flash"
   ]
@@ -89602,7 +93723,14 @@
    "n": 15,
    "sound": "MetalBreak"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "SecurityCadetIDCard": {
   "id": "SecurityCadetIDCard",
@@ -89855,6 +93983,13 @@
   },
   "price": 100,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "MachineBoard",
    "Circuitboard"
@@ -90667,6 +94802,13 @@
   "hp": {
    "n": 50
   },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "CartridgeAmmo"
   ]
@@ -90697,6 +94839,15 @@
   "hp": {
    "n": 50
   },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": [
+    "Bartender"
+   ]
+  },
   "comps": [
    "CartridgeAmmo"
   ]
@@ -90725,6 +94876,13 @@
   "price": 1,
   "hp": {
    "n": 50
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
   },
   "comps": [
    "CartridgeAmmo"
@@ -90785,6 +94943,11 @@
   "tool": [
    "Slicing"
   ],
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
+  },
   "comps": [
    "Utensil"
   ]
@@ -91939,6 +96102,8 @@
    "heldPrefix": "syndie",
    "sprite": "Objects/Specific/Janitorial/soap.rsi"
   },
+  "cleans": 8,
+  "residue": "red",
   "tags": [
    "Soap"
   ],
@@ -91950,6 +96115,11 @@
    "keep": false,
    "trash": []
   },
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
   "clothing": {
    "slots": [
     "belt"
@@ -91957,6 +96127,7 @@
    "sprite": "Objects/Specific/Janitorial/soap.rsi",
    "quickEquip": false
   },
+  "impact": true,
   "hp": {
    "n": 45
   }
@@ -92049,6 +96220,13 @@
    "n": 1,
    "sound": "/Audio/Effects/snap.ogg"
   },
+  "bomb": {
+   "type": "Default",
+   "total": 0.01,
+   "slope": 1,
+   "max": 0.01,
+   "vacuum": true
+  },
   "graph": {
    "id": "SnapPopExplosiveGraph",
    "node": "snapPop"
@@ -92121,6 +96299,7 @@
    }
   ],
   "depth": "Items",
+  "residue": "green",
   "tags": [
    "Soap"
   ],
@@ -92140,7 +96319,8 @@
    "delay": 1,
    "keep": false,
    "trash": []
-  }
+  },
+  "cleans": 12
  },
  "SoapDeluxe": {
   "id": "SoapDeluxe",
@@ -92159,6 +96339,7 @@
    "heldPrefix": "deluxe",
    "sprite": "Objects/Specific/Janitorial/soap.rsi"
   },
+  "residue": "brown",
   "tags": [
    "Soap"
   ],
@@ -92174,7 +96355,8 @@
    "delay": 1,
    "keep": false,
    "trash": []
-  }
+  },
+  "cleans": 12
  },
  "SoapHomemade": {
   "id": "SoapHomemade",
@@ -92193,6 +96375,7 @@
    "heldPrefix": "gibs",
    "sprite": "Objects/Specific/Janitorial/soap.rsi"
   },
+  "residue": "red",
   "tags": [
    "Soap"
   ],
@@ -92208,7 +96391,8 @@
    "delay": 1,
    "keep": false,
    "trash": []
-  }
+  },
+  "cleans": 12
  },
  "SoapNT": {
   "id": "SoapNT",
@@ -92227,6 +96411,7 @@
    "heldPrefix": "nt",
    "sprite": "Objects/Specific/Janitorial/soap.rsi"
   },
+  "residue": "grey",
   "tags": [
    "Soap"
   ],
@@ -92242,7 +96427,8 @@
    "delay": 1,
    "keep": false,
    "trash": []
-  }
+  },
+  "cleans": 12
  },
  "SoapOmega": {
   "id": "SoapOmega",
@@ -92266,6 +96452,7 @@
    "heldPrefix": "omega",
    "sprite": "Objects/Specific/Janitorial/soap.rsi"
   },
+  "residue": "blue",
   "tags": [
    "Soap"
   ],
@@ -92276,7 +96463,8 @@
    "delay": 1,
    "keep": false,
    "trash": []
-  }
+  },
+  "cleans": 12
  },
  "SoapSyndie": {
   "id": "SoapSyndie",
@@ -92300,6 +96488,8 @@
    "heldPrefix": "syndie",
    "sprite": "Objects/Specific/Janitorial/soap.rsi"
   },
+  "cleans": 8,
+  "residue": "red",
   "price": 400,
   "tags": [
    "Soap"
@@ -92311,6 +96501,11 @@
    "delay": 1,
    "keep": false,
    "trash": []
+  },
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
   }
  },
  "SodaDispenser": {
@@ -92583,6 +96778,37 @@
   "price": 0,
   "layers": []
  },
+ "SpaceCash30000": {
+  "id": "SpaceCash30000",
+  "name": "spesos",
+  "desc": "You gotta have money.",
+  "sprite": [
+   {
+    "rsi": "Objects/Economy/cash.rsi",
+    "state": "cash",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "stack": {
+   "type": "Credit",
+   "count": 30000
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Economy/cash.rsi"
+  },
+  "price": 0,
+  "layers": []
+ },
  "SpaceHeater": {
   "id": "SpaceHeater",
   "name": "space heater",
@@ -92674,6 +96900,11 @@
     }
    ],
    "sound": "GlassBreak"
+  },
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
   }
  },
  "SpectralLocator": {
@@ -92764,6 +96995,13 @@
    "SpeedLoaderMagnum"
   ],
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "BallisticAmmoProvider"
   ]
@@ -93066,6 +97304,13 @@
   },
   "price": 100,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Science"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Circuitboard"
   ]
@@ -93161,6 +97406,112 @@
    "lying": false
   },
   "price": 50
+ },
+ "StimkitFilled": {
+  "id": "StimkitFilled",
+  "name": "first aid kit",
+  "desc": "It's an emergency medical kit for those serious boo-boos.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/firstaidkits.rsi",
+    "state": "firstaid"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "item",
+   "id": "StimpackMini",
+   "min": 6,
+   "max": 6
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     3,
+     1
+    ]
+   ],
+   "maxSize": "Small"
+  },
+  "item": {
+   "size": "Large",
+   "heldPrefix": "firstaid",
+   "sprite": "Objects/Specific/Medical/firstaidkits.rsi"
+  },
+  "tags": [
+   "Medkit"
+  ],
+  "layers": []
+ },
+ "Stimpack": {
+  "id": "Stimpack",
+  "name": "hyperzine injector",
+  "desc": "A chemical injector containing a large shot of pure hyperzine. For when it's time to throw down. Effects last for about 60 seconds.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/medipen.rsi",
+    "state": "stimpen",
+    "key": "SolutionContainerLayers.Fill"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Medical/medipen.rsi"
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Stimulants": 30
+   }
+  },
+  "price": 1500,
+  "inject": true,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Injector"
+  ]
+ },
+ "StimpackMini": {
+  "id": "StimpackMini",
+  "name": "hyperzine microinjector",
+  "desc": "A chemical microinjector containing a small shot of pure hyperzine. Effects last for about 30 seconds.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/medipen.rsi",
+    "state": "microstimpen",
+    "key": "SolutionContainerLayers.Fill"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Medical/medipen.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Stimulants": 15
+   }
+  },
+  "price": 583,
+  "inject": true,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Injector"
+  ]
  },
  "Stool": {
   "id": "Stool",
@@ -93313,10 +97664,24 @@
    "quickEquip": false
   },
   "price": 80,
+  "bomb": {
+   "type": "Default",
+   "total": 0,
+   "slope": 1.5,
+   "max": 200,
+   "vacuum": true
+  },
   "tags": [
    "Stunbaton"
   ],
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "SubstationBasic": {
   "id": "SubstationBasic",
@@ -93353,6 +97718,13 @@
    "n": 175,
    "mod": "SteelMod",
    "sound": "MetalGlassBreak"
+  },
+  "bomb": {
+   "type": "Default",
+   "total": 200,
+   "slope": 2,
+   "max": 100,
+   "vacuum": true
   },
   "cell": {
    "out": 150000,
@@ -94092,6 +98464,14 @@
    "size": "Small",
    "sprite": "Objects/Weapons/Melee/survival_knife.rsi"
   },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Cargo"
+   ],
+   "jobs": []
+  },
   "tags": [
    "CombatKnife",
    "Knife"
@@ -94109,6 +98489,56 @@
   ],
   "comps": [
    "Utensil"
+  ]
+ },
+ "SyndicateJawsOfLife": {
+  "id": "SyndicateJawsOfLife",
+  "name": "Undersigned jaws of death",
+  "desc": "Useful for breaking into secure areas and other nefarious activities.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/jaws_of_life.rsi",
+    "state": "syn_jaws_pry"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Tools/jaws_of_life.rsi"
+  },
+  "pry": {
+   "speed": 3,
+   "force": true
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 14
+   },
+   "rate": 1,
+   "sound": "MetalThud"
+  },
+  "price": 1000,
+  "tags": [
+   "JawsOfLife"
+  ],
+  "clothing": {
+   "slots": [
+    "belt"
+   ],
+   "sprite": "Objects/Tools/jaws_of_life.rsi",
+   "quickEquip": false
+  },
+  "tool": [
+   "Prying"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Prying"
   ]
  },
  "SyndicateWhistle": {
@@ -94139,9 +98569,85 @@
    "MonkeyWearable"
   ],
   "layers": [],
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
+  },
   "comps": [
    "Whistle"
   ]
+ },
+ "SyndieHandyFlag": {
+  "id": "SyndieHandyFlag",
+  "name": "Undersigned handheld flag",
+  "desc": "For truly rebellious patriots. Death to NT!",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/Handy_Flags/syndie_handy_flag.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/Handy_Flags/syndie_handy_flag.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "SyndieMiniBomb": {
+  "id": "SyndieMiniBomb",
+  "name": "Undersigned minibomb",
+  "desc": "A Undersigned-manufactured explosive used to stow destruction and cause chaos.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Grenades/syndgrenade.rsi",
+    "state": "icon",
+    "key": "TriggerVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "fuse": {
+   "sec": 5,
+   "beep": 1
+  },
+  "bomb": {
+   "type": "Minibomb",
+   "total": 150,
+   "slope": 75,
+   "max": 100,
+   "vacuum": true
+  },
+  "primeSound": "/Audio/Effects/minibombcountdown.ogg",
+  "price": 2000,
+  "hp": {
+   "n": 45
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Grenades/syndgrenade.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "belt"
+   ],
+   "sprite": "Objects/Weapons/Grenades/syndgrenade.rsi",
+   "quickEquip": false
+  },
+  "tags": [
+   "HandGrenade"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "SyndieTrickyBomb": {
   "id": "SyndieTrickyBomb",
@@ -94155,6 +98661,11 @@
    }
   ],
   "depth": "Items",
+  "fuse": {
+   "sec": 5,
+   "beep": 1
+  },
+  "primeSound": "/Audio/Effects/minibombcountdown.ogg",
   "price": 50,
   "hp": {
    "n": 10
@@ -94173,7 +98684,12 @@
   "tags": [
    "HandGrenade"
   ],
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "Syringe": {
   "id": "Syringe",
@@ -94200,8 +98716,56 @@
    "Injector"
   ]
  },
+ "SyringeEphedrine": {
+  "id": "SyringeEphedrine",
+  "name": "syringe",
+  "desc": "Used to draw blood samples from mobs, or to inject them with reagents.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/syringe.rsi",
+    "state": "syringe_base0",
+    "key": "SolutionContainerLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/syringe.rsi"
+  },
+  "tags": [
+   "Syringe"
+  ],
+  "layers": [],
+  "comps": [
+   "Injector"
+  ]
+ },
  "SyringeInaprovaline": {
   "id": "SyringeInaprovaline",
+  "name": "syringe",
+  "desc": "Used to draw blood samples from mobs, or to inject them with reagents.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/syringe.rsi",
+    "state": "syringe_base0",
+    "key": "SolutionContainerLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/syringe.rsi"
+  },
+  "tags": [
+   "Syringe"
+  ],
+  "layers": [],
+  "comps": [
+   "Injector"
+  ]
+ },
+ "SyringeSaline": {
+  "id": "SyringeSaline",
   "name": "syringe",
   "desc": "Used to draw blood samples from mobs, or to inject them with reagents.",
   "sprite": [
@@ -94527,8 +99091,13 @@
    }
   ],
   "depth": "Items",
+  "primeSound": "/Audio/Items/smoke_grenade_prime.ogg",
   "hp": {
    "n": 45
+  },
+  "fuse": {
+   "sec": 3,
+   "beep": 1
   },
   "item": {
    "size": "Small",
@@ -94545,6 +99114,13 @@
    "HandGrenade"
   ],
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "SmokeOnTrigger"
   ]
@@ -96189,7 +100765,12 @@
   "tags": [
    "Toolbox"
   ],
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "Tourniquet": {
   "id": "Tourniquet",
@@ -97989,6 +102570,13 @@
    }
   ],
   "depth": "Items",
+  "bomb": {
+   "type": "Default",
+   "total": 20,
+   "slope": 3,
+   "max": 3.4,
+   "vacuum": false
+  },
   "hp": {
    "n": 10
   },
@@ -99834,7 +104422,14 @@
    "size": "Small",
    "sprite": "Objects/Devices/cartridge.rsi"
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "WardenIDCard": {
   "id": "WardenIDCard",
@@ -100555,7 +105150,14 @@
    "max": 1000,
    "start": 1000
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "WeaponCapacitorRecharger": {
   "id": "WeaponCapacitorRecharger",
@@ -100662,7 +105264,15 @@
    "Taser",
    "Sidearm"
   ],
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "WeaponEnergyMagnum": {
   "id": "WeaponEnergyMagnum",
@@ -100725,7 +105335,14 @@
    "start": 1000
   },
   "price": 500,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "GrandTheft",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "WeaponFlareGun": {
   "id": "WeaponFlareGun",
@@ -100831,7 +105448,14 @@
    "max": 1000,
    "start": 1000
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "WeaponMeleeNeedle": {
   "id": "WeaponMeleeNeedle",
@@ -100858,6 +105482,76 @@
   "comps": [
    "BalloonPopper"
   ]
+ },
+ "WeaponPistolCobra": {
+  "id": "WeaponPistolCobra",
+  "name": "cobra",
+  "desc": "Integrally suppressed semi-automatic pistol used by the Undersigned, firing caseless subsonic rounds. Favored by any agent who likes to keep things quiet and leave no evidence behind. Feeds from .25 pistol magazines.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Pistols/cobra.rsi",
+    "state": "base",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Pistols/cobra.rsi",
+    "state": "mag-0",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "suitstorage",
+    "belt"
+   ],
+   "sprite": "Objects/Weapons/Guns/Pistols/cobra.rsi",
+   "quickEquip": false
+  },
+  "gun": {
+   "rate": 4,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 2,
+   "max": 8,
+   "up": 1,
+   "down": 14,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/silenced.ogg",
+   "mags": [
+    "MagazinePistolCaselessRifle"
+   ],
+   "mag": "MagazinePistolCaselessRifle"
+  },
+  "price": 1500,
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     1
+    ]
+   ],
+   "sprite": "Objects/Weapons/Guns/Pistols/cobra.rsi"
+  },
+  "tags": [
+   "Sidearm"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "WeaponPistolMk58": {
   "id": "WeaponPistolMk58",
@@ -100923,7 +105617,85 @@
    "Sidearm"
   ],
   "price": 500,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
+ },
+ "WeaponPistolViper": {
+  "id": "WeaponPistolViper",
+  "name": "viper",
+  "desc": "A common handgun illegally modified by the Undersigned. The Viper sports a selector switch between semi-auto and ‘rock and roll’. The standard sidearm for any soldier who fights under the three serpents. Feeds from .35 pistol magazines.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Pistols/viper.rsi",
+    "state": "base",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Pistols/viper.rsi",
+    "state": "mag-0",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "gun": {
+   "rate": 6,
+   "mode": "FullAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 2,
+   "max": 25,
+   "up": 2,
+   "down": 20,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/pistol.ogg",
+   "mags": [
+    "MagazinePistol",
+    "MagazinePistolHighCapacity"
+   ],
+   "mag": "MagazinePistolHighCapacity"
+  },
+  "price": 1000,
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     1
+    ]
+   ],
+   "sprite": "Objects/Weapons/Guns/Pistols/viper.rsi"
+  },
+  "tags": [
+   "Sidearm"
+  ],
+  "clothing": {
+   "slots": [
+    "suitstorage",
+    "belt"
+   ],
+   "sprite": "Objects/Weapons/Guns/Pistols/viper.rsi",
+   "quickEquip": false
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "WeaponRevolverDeckard": {
   "id": "WeaponRevolverDeckard",
@@ -100993,7 +105765,15 @@
    "sprite": "Objects/Weapons/Guns/Revolvers/deckard.rsi",
    "quickEquip": false
   },
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Command"
+   ],
+   "jobs": []
+  }
  },
  "WeaponRevolverInspector": {
   "id": "WeaponRevolverInspector",
@@ -101056,7 +105836,14 @@
    "Sidearm"
   ],
   "price": 500,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "WeaponRifleFoam": {
   "id": "WeaponRifleFoam",
@@ -101169,7 +105956,67 @@
    "sprite": "Objects/Weapons/Guns/Rifles/lecter.rsi"
   },
   "price": 500,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
+ },
+ "WeaponShotgunBulldog": {
+  "id": "WeaponShotgunBulldog",
+  "name": "Bulldog",
+  "desc": "An automatic magazine-fed shotgun for close-quarters combat. Kicks like a mule on steroids. Uses .50 shotgun shells.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Shotguns/bulldog.rsi",
+    "state": "base",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Shotguns/bulldog.rsi",
+    "state": "mag-0",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Large",
+   "sprite": "Objects/Weapons/Guns/Shotguns/bulldog.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back",
+    "suitstorage"
+   ],
+   "sprite": "Objects/Weapons/Guns/Shotguns/bulldog.rsi",
+   "quickEquip": false
+  },
+  "gun": {
+   "rate": 2,
+   "mode": "FullAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 21,
+   "max": 32,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/shotgun.ogg",
+   "mags": [
+    "MagazineShotgun"
+   ],
+   "mag": "MagazineShotgun"
+  },
+  "price": 5000,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "WeaponShotgunDoubleBarreledRubber": {
   "id": "WeaponShotgunDoubleBarreledRubber",
@@ -101228,6 +106075,15 @@
   },
   "price": 500,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": [
+    "Bartender"
+   ]
+  },
   "comps": [
    "BallisticAmmoProvider"
   ]
@@ -101288,6 +106144,13 @@
   },
   "price": 500,
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
   "comps": [
    "BallisticAmmoProvider"
   ]
@@ -101347,6 +106210,11 @@
    "quickEquip": false
   },
   "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  },
   "comps": [
    "BallisticAmmoProvider"
   ]
@@ -101379,6 +106247,67 @@
    "sprite": "Objects/Weapons/Guns/Launchers/sticky_hand.rsi"
   },
   "layers": []
+ },
+ "WeaponSubMachineGunC20r": {
+  "id": "WeaponSubMachineGunC20r",
+  "name": "C-20r submachine gun",
+  "desc": "A classic and widespread submachine gun, infamous for its use by the Gallows Row Marauders. One of the first homegrown Waffle Corp. designs, it remains in service today. Feeds from .35 SMG magazines.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/SMGs/c20r.rsi",
+    "state": "base",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/SMGs/c20r.rsi",
+    "state": "mag-0",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "back",
+    "suitstorage"
+   ],
+   "sprite": "Objects/Weapons/Guns/SMGs/c20r.rsi",
+   "quickEquip": false
+  },
+  "gun": {
+   "rate": 8,
+   "mode": "FullAuto",
+   "burst": 5,
+   "burstRate": 8,
+   "min": 21,
+   "max": 32,
+   "up": 1.25,
+   "down": 20,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/c-20r.ogg",
+   "mags": [
+    "MagazinePistolSubMachineGun"
+   ],
+   "mag": "MagazinePistolSubMachineGun"
+  },
+  "price": 5000,
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     1
+    ]
+   ],
+   "sprite": "Objects/Weapons/Guns/SMGs/c20r.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "WeaponSubMachineGunDrozd": {
   "id": "WeaponSubMachineGunDrozd",
@@ -101434,7 +106363,14 @@
    "sprite": "Objects/Weapons/Guns/SMGs/drozd.rsi"
   },
   "price": 500,
-  "layers": []
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  }
  },
  "WeaponWaterBlaster": {
   "id": "WeaponWaterBlaster",
@@ -101803,6 +106739,13 @@
    }
   ],
   "price": 750,
+  "bomb": {
+   "type": "Default",
+   "total": 60,
+   "slope": 1,
+   "max": 4,
+   "vacuum": true
+  },
   "hp": {
    "n": 20,
    "mod": "PlasticMod",
@@ -102231,6 +107174,13 @@
    "size": "Tiny",
    "sprite": "Objects/Misc/zipties.rsi"
   },
+  "cuff": {
+   "on": 3.5,
+   "off": 3.5,
+   "out": 3,
+   "bonus": 2,
+   "breaks": true
+  },
   "tags": [
    "Handcuffs"
   ],
@@ -102241,6 +107191,14 @@
    "rate": 1
   },
   "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Command"
+   ],
+   "jobs": []
+  },
   "comps": [
    "Handcuff"
   ]

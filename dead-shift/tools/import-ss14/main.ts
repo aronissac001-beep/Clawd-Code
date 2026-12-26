@@ -92,6 +92,25 @@ const translators: Record<string, Translate> = {
   HitscanBasicDamage: (c, p, e) => { p.bullet = { damage: hurt(c.damage), stamina: e.components.HitscanStaminaDamage?.staminaDamage, beam: true }; },
   StaminaDamageOnHit: (c, p) => { p.stun = c.damage ?? 0; },
   ItemToggleMeleeWeapon: (c, p) => { p.lit = { damage: hurt(c.activatedDamage), sound: soundOf(c.activatedSoundOnHit) }; },
+  // ---- the other side: contraband, explosives, locks undone
+  Contraband: (c, p) => { p.contraband = { level: c.severity ?? 'Restricted', depts: c.allowedDepartments ?? [], jobs: c.allowedJobs ?? [] }; },
+  Explosive: (c, p) => { p.bomb = { ...p.bomb, type: c.explosionType ?? 'Default', total: Number(c.totalIntensity ?? 0), slope: Number(c.intensitySlope ?? 1), max: Number(c.maxIntensity ?? 4), vacuum: c.canCreateVacuum !== false }; },
+  EmpOnTrigger: (c, p) => { p.emp = { range: Number(c.range ?? 1), drain: Number(c.energyConsumption ?? 0), sec: Number(c.disableDuration ?? 60) }; },
+  TimerTrigger: (c, p, e) => { p.fuse = { sec: Number(c.delay ?? 5), beep: Number(c.beepInterval ?? 1), sound: soundOf(c.beepSound), ...(c.delayOptions ? { options: c.delayOptions.map(Number) } : {}), ...(e.components.Sticky ? { stick: Number(e.components.Sticky.stickDelay ?? 0) } : {}) }; },
+  TriggerOnLand: (_c, p) => { p.impact = true; }, TriggerOnThrowDoHit: (_c, p) => { p.impact = true; }, LandAtCursor: () => {},
+  TimerTriggerVisuals: (c, p) => { p.primeSound = soundOf(c.primingSound); },
+  Emag: (c, p, e) => { p.emag = { type: c.emagType ?? 'Interaction', charges: Number(e.components.LimitedCharges?.maxCharges ?? 3), refill: Number(e.components.AutoRecharge?.rechargeDuration ?? 90) }; },
+  Handcuff: (c, p) => { p.cuff = { on: Number(c.cuffTime ?? 3.5), off: Number(c.uncuffTime ?? 3.5), out: Number(c.breakoutTime ?? 15), bonus: Number(c.stunBonus ?? 2), breaks: !!c.breakOnRemove }; },
+  Implanter: (c, p) => { if (c.implant) p.implant = String(c.implant); },
+  AgentIDCard: (_c, p) => { p.agent = true; },
+  NoSlip: (_c, p) => { p.noSlip = true; },
+  Fiber: (c, p) => { p.fibre = rebrand([L.get(c.fiberColor), L.get(c.fiberMaterial)].filter(Boolean).join(' ')); },
+  FingerprintMask: (_c, p) => { p.gloved = true; },
+  Residue: (c, p) => { p.residue = L.get(c.residueColor) ?? ''; },
+  CleansForensics: (c, p) => { p.cleans = Number(c.cleanDelay ?? 12); },
+  ForensicScanner: (_c, p) => { p.forensic = 'scan'; }, ForensicPad: (_c, p) => { p.forensic = 'pad'; },
+  SpawnTableOnUse: (c, p) => { const t0 = c.table as Raw, l = (t0?.children ?? [t0]).filter((q: Raw) => q?.id); p.unwrap = l.map((q: Raw) => need(q.id)); },
+  Prying: (c, p) => { p.pry = { speed: Number(c.speedModifier ?? 1), force: !!c.force }; },
   ItemToggle: (c, p) => { p.toggle = { on: soundOf(c.soundActivate), off: soundOf(c.soundDeactivate), tap: c.onUse !== false }; },
   // ---- eating, drinking, cooking, growing
   Solution: (c, p) => { const has = Object.fromEntries((c.solution?.reagents ?? []).map((r: Raw) => [r.ReagentId, Number(r.Quantity)])); const n = Object.values(has).reduce((a: number, b) => a + (b as number), 0); if (/^(food|drink|beaker|spray|hypospray)$/.test(c.id ?? 'food')) p.soln = { max: Number(c.solution?.maxVol ?? Math.max(n, 1)), has }; },
@@ -143,7 +162,6 @@ const translators: Record<string, Translate> = {
   Stack: (c, p) => { p.stack = { type: c.stackType, count: c.count ?? 30 }; },
   Strap: (c, p) => { p.seat = { lying: c.position === 'Down' }; },
   StaticPrice: (c, p) => { p.price = c.price; },
-  Fiber: () => {},
   ContainerFill: (c, p) => {
     for (const [slot, list] of Object.entries(c.containers ?? {})) {
       if (slot === 'key_slots' || slot === 'board') { if (slot === 'key_slots') for (const k of list as string[]) need(k); continue; }
@@ -338,6 +356,7 @@ const materials = Object.fromEntries(['Steel', 'Plasteel', 'Glass', 'ReinforcedG
 
 const jobs = (want.jobs as string[]).map(importJob);
 for (const group of Object.values(want.entities) as string[][]) group.forEach(need);
+for (const id of want.uplink as string[]) { const q = P.get('listing', id); if (q?.productEntity) need(q.productEntity); }
 while (queue.length) importEntity(queue.shift()!);
 // ---- the kitchen ---------------------------------------------------------------
 // Start from what the station can actually get hold of, then keep adding every meal, slice, dough
@@ -400,7 +419,7 @@ const departments = Object.fromEntries(P.ids('department').map((id) => { const d
 const names = Object.fromEntries((want.datasets as string[]).map((id) => {
   const d = P.get('dataset', id) ?? P.get('localizedDataset', id);
   if (!d) { warnings.push(`missing dataset ${id}`); return [id, []]; }
-  return [id, Array.isArray(d.values) ? d.values : []];
+  return [id, Array.isArray(d.values) ? d.values : Array.from({ length: Number(d.values?.count ?? 0) }, (_, i) => L.get(`${d.values.prefix}${i + 1}`) ?? '').filter(Boolean)];
 }));
 
 // Which SS14 facts the simulation hard-codes, checked against the live source.
@@ -424,10 +443,22 @@ mkdirSync(gen, { recursive: true });
 const save = (name: string, data: unknown) => writeFileSync(join(gen, name), JSON.stringify(data, null, 1) + '\n');
 const sorted = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 save('prototypes.json', sorted(out));
+// The hidden shop, with the makers' own prices. Words can be numbered lists in their data.
+{
+  const cats = Object.fromEntries(P.ids('storeCategory').map((id) => [id, rebrand(L.get(P.get('storeCategory', id)!.name) ?? id)]));
+  const listing = (id: string) => { const q = P.get('listing', id)!, item = P.get('entity', q.productEntity); const o = out[q.productEntity], cond = (q.conditions ?? []) as Raw[];
+    const jobs = cond.filter((k) => /BuyerJobCondition/.test(k.$type)).flatMap((k) => k.whitelist ?? []), depts = cond.filter((k) => /BuyerDepartmentCondition/.test(k.$type)).flatMap((k) => k.whitelist ?? []);
+    const stock = cond.find((k) => /LimitedStock/.test(k.$type))?.stock; void item;
+    return { id, item: q.productEntity, name: rebrand(L.get(q.name) ?? o?.name ?? id), desc: rebrand(L.get(q.description) ?? o?.desc ?? ''), cost: Number(q.cost?.Telecrystal ?? 0), cat: cats[(q.categories ?? [])[0]] ?? 'Other', ...(stock ? { stock: Number(stock) } : {}), ...(jobs.length ? { jobs } : {}), ...(depts.length ? { depts } : {}) }; };
+  const mine = (want.uplink as string[]).filter((id) => { if (P.get('listing', id)) return true; warnings.push(`missing listing ${id}`); return false; }).map(listing);
+  const rest = P.ids('listing').filter((id) => id.toLowerCase().startsWith('uplink') && !want.uplink.includes(id)).map((id) => rebrand(L.get(P.get('listing', id)!.name) ?? id));
+  save('uplink.json', { items: mine, missing: rest });
+}
 save('jobs.json', jobs);
 const sat = (id: string) => { const q = P.get('satiation', id)!, t = q.thresholds; return { rate: -Number(q.baseChangeRate), max: Number(q.maximumValue), steps: Object.values(t).map(Number).sort((a, b) => b - a), slow: Object.values(q.changeModifiers ?? {}).map(Number), start: [Number(t[q.startingValueMinimum] ?? q.startingValueMinimum), Number(t[q.startingValueMaximum] ?? q.startingValueMaximum)] }; };
 save('kitchen.json', { hunger: sat('NormalSatiationHunger'), thirst: sat('NormalSatiationThirst'), reagents, recipes, reactions, plants });
-save('misc.json', { source: { repo: 'space-wizards/space-station-14', commit, licence: 'MIT' }, constants, tiles, sizes, channels, departments, names, mods, graphs, materials });
+const blasts = Object.fromEntries(P.ids('explosion').map((id) => { const x = P.get('explosion', id)!; return [id, { damage: Object.fromEntries(Object.entries((x.damagePerIntensity?.types ?? {}) as Raw).map(([k, v]) => [k, Number(v)])), chance: (x.tileBreakChance ?? [0, 1]).map(Number), at: (x.tileBreakIntensity ?? [0, 15]).map(Number), reroll: Number(x.tileBreakRerollReduction ?? 10) }]; }));
+save('misc.json', { blasts, source: { repo: 'space-wizards/space-station-14', commit, licence: 'MIT' }, constants, tiles, sizes, channels, departments, names, mods, graphs, materials });
 
 const skipped = [...skippedComponents].sort((a, b) => b[1] - a[1]);
 writeFileSync(join(gen, 'IMPORT_REPORT.md'), `# SS14 import report

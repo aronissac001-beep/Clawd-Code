@@ -44,6 +44,12 @@ export interface Proto {
   /** A single-use pen. */ inject?: boolean;
   soln?: { max: number; has: Record<string, number> }; food?: { drink: boolean; bite: number; delay: number; keep: boolean; trash: string[] };
   slice?: { id: string; n: number }[]; cook?: string; seed?: string; oven?: { cap: number }; mop?: { pick: number; hold: number }; grind?: { juice?: Record<string, number> };
+  /** Not to be carried about: how serious, and whose departments and jobs may. */
+  contraband?: { level: string; depts: string[]; jobs: string[] };
+  bomb?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; emp?: { range: number; drain: number; sec: number }; fuse?: { sec: number; beep: number; sound?: string; options?: number[]; stick?: number }; primeSound?: string; /** Goes off when it lands. */ impact?: boolean;
+  emag?: { type: string; charges: number; refill: number }; cuff?: { on: number; off: number; out: number; bonus: number; breaks: boolean }; implant?: string; agent?: boolean; noSlip?: boolean; pry?: { speed: number; force: boolean }; unwrap?: string[];
+  /** What it leaves on things it touches, whether it hides a fingerprint, and what cleans that off. */
+  fibre?: string; gloved?: boolean; residue?: string; cleans?: number; forensic?: 'scan' | 'pad';
   stun?: number; lit?: { damage: Hurt; sound?: string }; toggle?: { on?: string; off?: string; tap?: boolean };
 }
 export interface Gear { equipment: Record<string, string>; back: string[]; hands: string[] }

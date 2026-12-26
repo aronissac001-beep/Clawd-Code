@@ -313,5 +313,50 @@
  ],
  "chop": [
   "Items/scissors.ogg"
+ ],
+ "explosion": [
+  "Effects/explosion1.ogg",
+  "Effects/explosion3.ogg",
+  "Effects/explosion5.ogg"
+ ],
+ "explosion_small": [
+  "Effects/explosion_small1.ogg",
+  "Effects/explosion_small2.ogg"
+ ],
+ "explosion_far": [
+  "Effects/explosionfar.ogg"
+ ],
+ "beep": [
+  "Effects/beep1.ogg"
+ ],
+ "countdown": [
+  "Effects/minibombcountdown.ogg"
+ ],
+ "cuff_start": [
+  "own:ratchet"
+ ],
+ "cuff_end": [
+  "own:buckle"
+ ],
+ "cuff_off": [
+  "own:unbuckle"
+ ],
+ "cuff_break": [
+  "own:clunk"
+ ],
+ "ftl_start": [
+  "Effects/Shuttle/hyperspace_begin.ogg"
+ ],
+ "ftl_end": [
+  "Effects/Shuttle/hyperspace_end.ogg"
+ ],
+ "announce": [
+  "own:announce"
+ ],
+ "alert": [
+  "own:alert"
+ ],
+ "briefing": [
+  "own:briefing"
  ]
 }

@@ -364,5 +364,65 @@
   "license": "CC0-1.0",
   "by": "User Hanbaal on freesound.org. Converted to ogg by TheShuEd",
   "source": "https://freesound.org/people/Hanbaal/sounds/178669/"
+ },
+ {
+  "file": "Audio/Effects/explosion1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "vgstation at c5edbfd7179288080f081e2b8ac2496b7e4455db",
+  "source": "https://github.com/vgstation-coders/vgstation13/tree/c5edbfd7179288080f081e2b8ac2496b7e4455db/sound/effects"
+ },
+ {
+  "file": "Audio/Effects/explosion3.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "vgstation at c5edbfd7179288080f081e2b8ac2496b7e4455db",
+  "source": "https://github.com/vgstation-coders/vgstation13/tree/c5edbfd7179288080f081e2b8ac2496b7e4455db/sound/effects"
+ },
+ {
+  "file": "Audio/Effects/explosion5.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "vgstation at c5edbfd7179288080f081e2b8ac2496b7e4455db",
+  "source": "https://github.com/vgstation-coders/vgstation13/tree/c5edbfd7179288080f081e2b8ac2496b7e4455db/sound/effects"
+ },
+ {
+  "file": "Audio/Effects/explosion_small1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "vgstation at c5edbfd7179288080f081e2b8ac2496b7e4455db",
+  "source": "https://github.com/vgstation-coders/vgstation13/tree/c5edbfd7179288080f081e2b8ac2496b7e4455db/sound/effects"
+ },
+ {
+  "file": "Audio/Effects/explosion_small2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "vgstation at c5edbfd7179288080f081e2b8ac2496b7e4455db",
+  "source": "https://github.com/vgstation-coders/vgstation13/tree/c5edbfd7179288080f081e2b8ac2496b7e4455db/sound/effects"
+ },
+ {
+  "file": "Audio/Effects/explosionfar.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "vgstation at c5edbfd7179288080f081e2b8ac2496b7e4455db",
+  "source": "https://github.com/vgstation-coders/vgstation13/tree/c5edbfd7179288080f081e2b8ac2496b7e4455db/sound/effects"
+ },
+ {
+  "file": "Audio/Effects/beep1.ogg",
+  "license": "CC0-1.0",
+  "by": "\"beep1.wav\" by thisusernameis of Freesound.org. Mixed from stereo to mono.",
+  "source": "https://freesound.org/people/thisusernameis/sounds/426891/"
+ },
+ {
+  "file": "Audio/Effects/minibombcountdown.ogg",
+  "license": "CC-BY-4.0",
+  "by": "\"10 Second Countdown.wav\" by Thomas Evdokimoff of Freesound.org",
+  "source": "https://freesound.org/people/thomas_evdokimoff/sounds/202193/"
+ },
+ {
+  "file": "Audio/Effects/Shuttle/hyperspace_begin.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"hyperspace_begin.ogg\", and \"hyperspace_end.ogg\" by /tg/station",
+  "source": "https://github.com/tgstation/tgstation/tree/71a79f1f75902d2ccab27cbffb971b12b7ab042d/sound/runtime/hyperspace"
+ },
+ {
+  "file": "Audio/Effects/Shuttle/hyperspace_end.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"hyperspace_begin.ogg\", and \"hyperspace_end.ogg\" by /tg/station",
+  "source": "https://github.com/tgstation/tgstation/tree/71a79f1f75902d2ccab27cbffb971b12b7ab042d/sound/runtime/hyperspace"
  }
 ]
