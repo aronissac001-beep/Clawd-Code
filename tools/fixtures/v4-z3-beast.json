@@ -178,13 +178,13 @@
  },
  "ms": 270037,
  "rebaselined": {
-  "commit": "7909bc6",
+  "commit": "d407f87",
   "dirty": true,
   "date": "2026-12-26",
-  "note": "v0.10.0: KNOW2 on (an old hold keeps its technologies and its lore becomes understanding once; technologies are learned by doing, from settlers, beaten foes and documents; no study shifts) and no husks in a breach from the deep",
+  "note": "v0.10.1 MECH2: Simple machines joins the head start of a hold's banked lore and the pool of books",
   "hour": {
    "tick": 676229,
-   "hash": "edcd9e6321e47a45",
+   "hash": "7bd30d458f895c2f",
    "moods": [
     {
      "id": 1,
@@ -274,11 +274,11 @@
   },
   "day": {
    "tick": 690029,
-   "hash": "ef8b9861fe242eb7"
+   "hash": "fa4f961b9a28dae9"
   },
   "day2": {
    "tick": 704429,
-   "hash": "8a3784aa402292c8"
+   "hash": "4067308c0e529eda"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

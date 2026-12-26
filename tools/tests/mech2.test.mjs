@@ -1,5 +1,4 @@
-// v0.10.1 MEC (docs/SYSTEMS-V10.md stage 2): early machines, sensors, and a graph the player can read. MECH2 is switched on
-// here with setMech2; the first test holds the data to its old self while it is off.
+// v0.10.1 MEC (docs/SYSTEMS-V10.md stage 2): early machines, sensors, and a graph the player can read.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
@@ -10,7 +9,7 @@ import { idx, TER, N, PLANE, W } from '../../js/game/core/grid.js';
 import { newBuilding, newColonist, newFoe } from '../../js/game/core/schema.js';
 import { applyCommand } from '../../js/game/core/commands.js';
 import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
-import { all, def, registry } from '../../js/game/core/content.js';
+import { all, def } from '../../js/game/core/content.js';
 import { completeBuilding } from '../../js/game/work/construct.js';
 import { addBuilding, removeBuilding } from '../../js/game/core/apply.js';
 import { passable, mineTile } from '../../js/game/world/terrain.js';
@@ -31,14 +30,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const Z = 3, NAT = 2;
-const OLD = (id) => { const d = def('structure', id); return JSON.stringify([d.cost, d.tech, d.band, d.text]); };
-const before = Object.fromEntries(['lever', 'axle', 'gearbox', 'treadwheel', 'millstonedrive', 'plate', 'pump'].map((id) => [id, OLD(id)]));
-const preOff = def('tech', 'mechanisms').pre.slice(), techsOff = all('tech').map((t) => t.id), started = M.mech2On();
 installSim({ stage: '2' });
 
 /** 48 x 48 x 5, grass on level Z, all open; techs known. */
 function scene(techs = ['carpentry', 'simplemachines', 'mechanisms', 'waterworks'], seed = 'MEC') {
-  M.setMech2(true);
   const s = createColony(seed, { w: 48, d: 5, zS: Z });
   s.L.fluid = new Uint8Array(N);
   for (let i = 0; i < N; i++) { const z = (i / PLANE) | 0; s.L.terrain[i] = z < Z ? TER.ROCK : z === Z ? TER.GRASS : TER.AIR; }
@@ -57,34 +52,24 @@ const man = (s, x, y, z = Z) => { const c = newColonist(s.next.col++, { name: 'A
 const run = (s, n = MECH2_BAL.every) => { for (let k = 0; k < n; k++) { s.tick++; M.mechanismSystem(s); M.sensorSystem(s); } };
 const letters = (s, inc) => (s.rt.events || []).filter((e) => e.name === 'letter' && e.data.inc === inc);
 
-test('data: off, every older row and the technology list are as they were; on, simple machines cost no iron', () => {
-  M.setMech2(false);
-  if (!started) {
-    for (const id of Object.keys(before)) assert.equal(OLD(id), before[id], id);
-    assert.deepEqual(all('tech').map((t) => t.id), techsOff);
-    assert.ok(!techsOff.includes('simplemachines'));
-    assert.ok(!all('structure').some((d) => d.gate === 'MECH2'));
-  }
-  M.setMech2(true);
+test('data: simple machines cost no iron, follow every older technology, and are learned by doing', () => {
   const T = all('tech');
-  assert.equal(T[T.length - 1].id, 'simplemachines', 'the last row');
-  if (!started) assert.deepEqual(T.slice(0, -1).map((t) => t.id), techsOff, 'no saved bit moved');
+  assert.equal(T.findIndex((t) => t.id === 'simplemachines'), 58, 'no saved bit moved');
   const t = def('tech', 'simplemachines');
-  assert.equal(t.branch, 'craft'); assert.deepEqual(t.pre, ['carpentry']);
+  assert.equal(t.gate, undefined); assert.equal(t.branch, 'craft'); assert.deepEqual(t.pre, ['carpentry']);
+  assert.ok(def('tech', 'mechanisms').pre.includes('simplemachines'));
   for (const id of ['lever', 'woodgate', 'treadwheel', 'axle', 'gearbox']) {
     const d = def('structure', id);
     assert.equal(d.tech, 'simplemachines', id);
     assert.ok(Object.keys(d.cost).every((k) => k === 'wood' || k === 'block'), `${id}: ${JSON.stringify(d.cost)}`);
   }
+  // a bench whose technology is known has something to make: the millstone drive opens with Milling, its recipe too
+  for (const d of all('structure')) if (d.workbench && !d.workbench.workplace && d.tech) { const rs = all('recipe').filter((r) => r.bench && r.bench.includes(d.id)); if (rs.length && d.id === 'millstonedrive') assert.ok(rs.some((r) => !r.tech || r.tech === d.tech), d.id); }
   assert.deepEqual(validate(CONTENT, ENTRIES).errors, []);
-  // the whole check, the technology tree walked by doing alone included, as a page opened with ?mech2=1 sees the data
-  const v = spawnSync(process.execPath, ['--import', "data:text/javascript,globalThis.location={search:'?mech2=1'}", fileURLToPath(new URL('../validate-data.mjs', import.meta.url))], { encoding: 'utf8' });
+  const v = spawnSync(process.execPath, [fileURLToPath(new URL('../validate-data.mjs', import.meta.url))], { encoding: 'utf8' });
   assert.equal(v.status, 0, v.stdout.slice(-800)); assert.match(v.stdout, new RegExp(`technology tree: ${T.length} technologies, every one learned by doing alone`));
   for (const r of Object.values(SENSOR)) { assert.ok(all('structure').some((d) => d.id === r.id)); assert.ok(r.def >= r.min && r.def <= r.max && (r.def - r.min) % r.step === 0, r.id); }
   assert.deepEqual(Object.values(SENSOR).map((r) => r.senses).sort(), ['air', 'foe', 'heat', 'water']);
-  M.setMech2(false);
-  if (!started) { assert.deepEqual(def('tech', 'mechanisms').pre, preOff); for (const id of Object.keys(before)) assert.equal(OLD(id), before[id], id); }
-  M.setMech2(true);
 });
 
 test('a lever works a timber gate; two links, then four, then eight', () => {
@@ -269,7 +254,7 @@ test('a fan clears its room twice as fast on full power, not at all when it is h
   assert.equal(P.powerShare(s, fan), 100); assert.equal(clear() - still, 30);
 });
 
-test('the graph: every wire, what is on, why a part does nothing; empty while MECH2 is off', () => {
+test('the graph: every wire, what is on, why a part does nothing', () => {
   const s = scene();
   const lv = put(s, 'lever', 20, 20), g = put(s, 'woodgate', 22, 20), fl = put(s, 'floodgate', 40, 40), h = put(s, 'foehorn', 5, 40);
   put(s, 'door', 30, 5);
@@ -279,7 +264,6 @@ test('the graph: every wire, what is on, why a part does nothing; empty while ME
   const h0 = stateHash(s); M.mechGraph(s); M.sensorState(s, h); assert.equal(stateHash(s), h0, 'pure');
   M.setLever(s, lv.id, 2); G = M.mechGraph(s, Z); assert.equal(G.wires[0].on, true); assert.equal(G.nodes[1].on, true);
   assert.deepEqual(M.mechGraph(s, Z + 1), { nodes: [], wires: [] });
-  M.setMech2(false); assert.deepEqual(M.mechGraph(s), { nodes: [], wires: [] }); assert.equal(M.mechWhy(s, fl), null); M.setMech2(true);
 });
 
 test('loops and bad pairs are refused', () => {
@@ -289,7 +273,7 @@ test('loops and bad pairs are refused', () => {
 });
 
 test('a real hold: a hauler walks the wheel for the pump, and a save half way goes on the same', async () => {
-  M.setMech2(true); installSim({ stage: '2', reset: true, checks: true });
+  installSim({ stage: '2', reset: true, checks: true });
   const s = foundColony({ seed: 'MEC-hold', name: 'Wheel Hold', d: 20 });
   for (const id of ['carpentry', 'simplemachines', 'mechanisms', 'waterworks']) grantTech(s, id);
   tick(s);
@@ -325,7 +309,7 @@ test('old holds learn Simple machines once', () => {
   const o = scene(['carpentry', 'smithing', 'mechanisms']);
   assert.equal(hasTech(o, 'simplemachines'), false); assert.equal(M.knowSimple(o), true); assert.equal(hasTech(o, 'simplemachines'), true); assert.equal(M.knowSimple(o), false);
   assert.ok(subMigrations().some((m) => m.id === 'mech2' && m.flag === 'MECH2'));
-  assert.equal(techIndex('simplemachines'), registry().all('tech').length - 1);
+  assert.equal(techIndex('simplemachines'), 58);
 });
 
 test('150 parts and 200 people: the machines cost under 0.3 ms a tick', () => {

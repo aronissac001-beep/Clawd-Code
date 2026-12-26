@@ -1,4 +1,4 @@
-// Sensors, and what MECH2 adds to the machines (v0.10.1 MEC; docs/SYSTEMS-V10.md stage 2; owner MEC). mechanisms.js holds the
+// Sensors, and what v0.10.1 adds to the machines (MEC; docs/SYSTEMS-V10.md stage 2; owner MEC). mechanisms.js holds the
 // links, gates, plates and timers and re-exports this file; the data is js/data/structures/utility.js SENSOR.
 //
 //   A sensor is a source like a plate. It reads one thing (READ below) every MECH2_BAL.every ticks and is on while the reading
@@ -51,7 +51,6 @@ import { holdCentre } from '../colony/centre.js';
 import { sendLetter, onChoice } from '../threat/letters.js';
 import { bldById } from '../core/state.js';
 import * as M from './mechanisms.js';
-import { mech2On } from './mech2flag.js';
 
 // the alert (people/draft.js), handed over by work/givers/tread.js: importing it here would load the people before the world
 let setAlert = () => null, alertLevel = () => 'peace';
@@ -377,7 +376,7 @@ function autoLink(s, b, src) {
   }
   return true;
 }
-/** BUS.built while MECH2 is on. */
+/** BUS.built (mechanisms.js): a new part finds its partner. */
 export function onBuilt2(s, b) {
   if (isSensor(b)) sensorEntry(s, b);
   if (M.isMechTarget(b)) {
@@ -451,7 +450,7 @@ const answerShut = (s, l, choice) => {
 
 // ---- the tick ------------------------------------------------------------------------------------------------------------
 export function sensorSystem(s) {
-  if (!mech2On() || !worldStage2()) return;
+  if (!worldStage2()) return;
   const t = s.tick;
   if (t % TICKS_PER_HOUR === 0) {
     for (const b of s.bld) if (b && b.st === 'done' && isSensor(b)) sensorEntry(s, b);
@@ -484,7 +483,7 @@ export function sensorSystem(s) {
 // ---- the treadwheel's walker (work/givers/tread.js asks) -----------------------------------------------------------------
 /** Does something on treadwheel b's shaft want more turn than the rest of its sources give? */
 export function treadWanted(s, b) {
-  if (!mech2On() || !isTread(b) || b.st !== 'done') return false;
+  if (!isTread(b) || b.st !== 'done') return false;
   const n = netOf(s, b);
   if (!n) return false;
   let use = 0;
@@ -524,7 +523,6 @@ function partOn(s, b, kind) {
 }
 export function mechGraph(s, z = null) {
   const nodes = [], wires = [], used = new Set(), feeds = new Set(), at = (b) => z === null || (b.z | 0) === z;
-  if (!mech2On()) return { nodes, wires };
   const autos = rec2(s).a;
   for (const b of s.bld) {
     if (!b || linkedTo(b) < 0 || !M.isMechTarget(b)) continue;
@@ -547,7 +545,7 @@ export function mechGraph(s, z = null) {
 const why = (x, fix = null, args = {}) => ({ key: 'mech2.why.' + x, args, fix });
 /** feeds: the ids with something linked to them, when the caller has counted them already (mechGraph). */
 export function mechWhy(s, b, feeds = null) {
-  if (!mech2On() || !b || b.st !== 'done') return null;
+  if (!b || b.st !== 'done') return null;
   const e = getKey(worldRec(s).mech, b.id), src = srcOf(s, b);
   if (M.isGate(b) && e && e.length === 3) return why('jammed', 'body');
   if (getKey(rec2(s).sh, b.id)) return why('shutIn', src ? 'on' : null);
@@ -583,14 +581,14 @@ export function knowSimple(s) {
   setBit(s.colony.techs, i, 1);
   return true;
 }
-registerSubMigration('mech2', knowSimple, { flag: 'MECH2', order: 150 });
+// before 'know2' (90): a hold from before v0.10.0 must not spend its old lore on what it is given here
+registerSubMigration('mech2', knowSimple, { flag: 'MECH2', order: 85 });
 
 export function installSensors() {
   bindPowerTech(M.knows);
   onChoice('mechshut', answerShut);
   if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'sensors')) registerSystem('mechanisms', 'sensors', sensorSystem, 12);
   if (COMMANDS.setSensor) registerApplier('setSensor', (s, c) => {
-    if (!mech2On()) return { ok: false, reason: 'not yet' };
     const r = setSensor(s, c.bId, c);
     return r ? { ok: false, reason: r } : { ok: true };
   });

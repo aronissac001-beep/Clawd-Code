@@ -24,7 +24,7 @@ const EXTRA = {
   floodgate: { id: 'floodgate', name: 'Floodgate', kind: 'construct', size: [1, 1], flags: ['wall', 'lockable', 'floodgate'] },
   liftbridge: { id: 'liftbridge', name: 'Raising bridge', kind: 'construct', size: [1, 3], flags: ['floor', 'bridge', 'lockable', 'liftbridge'] },
 };
-setWorldContent({ get: (k, id) => (k === 'structure' && EXTRA[id]) || CONTENT.get(k, id) });
+setWorldContent({ get: (k, id) => (k === 'structure' && EXTRA[id]) || CONTENT.get(k, id), all: (k) => CONTENT.all(k) });   // all: v0.10.1, how many links a lever drives depends on what the hold knows
 
 const ZS = 4, ZT = ZS - 1;   // the surface and the tunnel level under it
 /** 32 x 32 x 6: rock below zS, grass on zS with a river strip (x 0-4, y 10) of shallow water. */

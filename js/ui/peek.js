@@ -38,7 +38,7 @@ import { vdigAt, VD } from '../game/work/vdig.js';
 import { levelName } from './levels.js';
 import { tavPeek } from './tavernui.js';
 import { linkActs, mechLine } from './linkui.js';
-import { mechPeek } from './mechui.js';   // v0.10.1 MUI
+import { mechPeek, isMachineDef } from './mechui.js';   // v0.10.1 MUI
 import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
 import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
@@ -74,6 +74,8 @@ export function roomWord(s, i) {
   return `${r ? r.name : inf.role}, ${t ? t.name : inf.tier}`;
 }
 const burning = (s, i) => { const f = s.colony.world && s.colony.world.fire; return !!f && f.some((e) => e[0] === i); };
+/** Has it bills to set? A wheel someone walks or a boiler someone tends has none, only details. */
+const hasBills = (d) => !!d.workbench && !(d.workbench.workplace && isMachineDef(d));
 const GATE_WORD = [$t('peek.closed'), $t('peek.heldOpen'), $t('peek.locked')];
 
 const MAT = (m) => (m ? (def('material', m) || { name: m }).name : '');
@@ -237,7 +239,7 @@ function peekBody(ctx, sel) {
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: bldName(b, d) })), h('div.ec-peek-sub', { text: sub })));
     const acts = [];
     if (b.st !== 'done') acts.push([$t('peek.cancel'), () => { ctx.send({ t: 'deconstruct', ids: [b.id] }, $t('peek.blueprintRemoved')); ctx.closePeek(); }, 'cancel-bp']);
-    if (d.workbench) acts.push([$t('peek.bills'), () => openSubjectSheet(ctx, sel, $t('peek.bills')), 'bills']);
+    if (hasBills(d)) acts.push([$t('peek.bills'), () => openSubjectSheet(ctx, sel, $t('peek.bills')), 'bills']);
     else acts.push([$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details']);
     if (b.st === 'done') {
       const lv = d.levels && d.levels[(b.lvl | 0) - 1];
@@ -247,7 +249,7 @@ function peekBody(ctx, sel) {
     else acts.push([$t('peek.copy'), () => copyRoom(ctx, rid), 'copy', !rid]);
     // C9.6: a finished lever, plate, rod line, timer or counter: Link (tap targets on the map), then Pull or Set
     const la = linkActs(ctx, b);
-    // v0.10.1 MUI: a machine reads as one sentence with its controls, says what is wrong and has the one fix (MECH2 only)
+    // v0.10.1 MUI: a machine reads as one sentence with its controls, says what is wrong and has the one fix
     { let m2 = null; try { m2 = mechPeek(ctx, b, [...la, ...acts]); } catch (_) { m2 = null; } if (m2) { if (m2.sub) head.querySelector('.ec-peek-sub').textContent = m2.sub; return { head, body: m2.body, acts: m2.acts }; } }
     if (la.length) return { head, acts: [...la, acts.find((a) => a[2] === 'details' || a[2] === 'bills')].filter(Boolean).slice(0, 3) };
     return { head, acts: acts.slice(0, 3) };
@@ -400,7 +402,7 @@ export function contextItems(ctx, target, colSel) {
     else if (d && d.workbench) prio($t('peek.craft'), 'craft', { id: b.id, kind: 'bld' });
     const rid = roomAt(s, idx(b.x, b.y, b.z | 0));
     out.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'ctx-copy']);
-    if (d && d.workbench && b.st === 'done') out.push([$t('peek.bills'), () => openSubjectSheet(ctx, { kind: 'building', id: b.id }, $t('peek.bills')), 'ctx-bills']);
+    if (d && hasBills(d) && b.st === 'done') out.push([$t('peek.bills'), () => openSubjectSheet(ctx, { kind: 'building', id: b.id }, $t('peek.bills')), 'ctx-bills']);
     if (d && d.levels) out.push([$t('peek.upgrade'), () => ctx.toast($t('peek.needs', { v1: d.levels[0].name, v2: (def('tier', d.levels[0].tier) || { name: d.levels[0].tier }).name })), 'ctx-upgrade']);
     return out;
   }

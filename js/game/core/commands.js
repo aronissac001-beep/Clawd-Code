@@ -163,7 +163,7 @@ export const COMMANDS = Object.freeze({
   designate: { fields: { kind: oneOf(DESIG_NAMES), rect, add: bool, levels: opt(int(1, 10)), dir: opt(oneOf(['down', 'up'])), ore: opt(int(0, 255)) }, rule: (c) => (D === 1 && VERT_DESIG_NAMES.includes(c.kind) ? 'this map has no levels' : levelsIn(c)) },
   cancelRect: { fields: { rect, kinds: (v) => (Array.isArray(v) && v.length && v.every((k) => CANCEL_KINDS.includes(k)) ? null : `kinds must be from ${CANCEL_KINDS.join(', ')}`), levels: opt(int(1, 10)), dir: opt(oneOf(['down', 'up'])) }, rule: levelsIn },
   place: { fields: { def: id('structure'), x: int(0, 65535), y: int(0, 65535), z: level, rot: oneOf(ROTS), mat: opt(id('material')) }, rule: (c) => (tileXY(c.x, c.y) ? null : 'off the map') },
-  placeLine: { fields: { def: id('structure'), path: linePath, mat: opt(id('material')) } },
+  placeLine: { fields: { def: id('structure'), path: linePath, rot: opt(oneOf(ROTS)), mat: opt(id('material')) } },   // rot: a run of shafts (v0.10.1); else 0
   stamp: { fields: { kind: id('stamp'), rect, wallMat: opt(id('material')), floorMat: opt(id('material')), door: opt(tile), furnish: bool, bench: opt(id('structure')), doorSide: opt(oneOf(['N', 'E', 'S', 'W'])), layout: opt(oneOf(['sym'])) } },
   carve: { fields: { rect, pattern: oneOf(CARVE_PATTERNS), smooth: bool, levels: opt(int(1, 10)), dir: opt(oneOf(['down', 'up'])) }, rule: levelsIn },
   copyRoom: { fields: { roomId: int(1, 65535) } },
@@ -320,9 +320,9 @@ export const COMMANDS = Object.freeze({
   // ---- v0.9 HEAT (heat and temperature you can manage) ----
   // Set fire bId's mode: 'on' Keep lit, 'cold' Only when cold, 'off'. Applier in world/temperature.js installHeat2 (HEAT2).
   heat2Mode: { fields: { bId: nonNegId, mode: oneOf(['on', 'cold', 'off']) } },
-  // ---- v0.10.1 MEC (sensors; MECH2) ----
+  // ---- v0.10.1 MEC (sensors) ----
   // Set sensor bId: at = its threshold, dir = the side it is on at, act = what its targets do while it is on. Applier in
-  // world/sensors.js installSensors (refused while MECH2 is off).
+  // world/sensors.js installSensors.
   setSensor: { fields: { bId: nonNegId, at: opt(int(-99, 999)), dir: opt(oneOf(['above', 'below'])), act: opt(oneOf(['open', 'close', 'lock', 'run', 'stop', 'ring'])) } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));

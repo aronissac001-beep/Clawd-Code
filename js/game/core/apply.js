@@ -261,7 +261,7 @@ function placeLine(s, c) {
   const ids = [];
   let reason = null;
   for (const [x, y] of c.path) {
-    const r = planOne(s, c.def, x, y, 0, c.mat || null);
+    const r = planOne(s, c.def, x, y, c.rot | 0, c.mat || null);
     if (r.ok) ids.push(r.id); else if (!reason) reason = r.reason;
   }
   return ids.length ? { ok: true, ids, n: ids.length } : fail(reason || 'nothing placed');

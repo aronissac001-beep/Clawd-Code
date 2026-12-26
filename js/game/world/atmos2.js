@@ -41,7 +41,7 @@ import { addThought, removeThought, hasThought } from '../people/mood.js';
 import { workHooks, setWorkHooks } from '../work/jobs.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { ATMOS2 as A2 } from '../../data/atmos2.js';
-import { fanPct } from './power.js';   // v0.10.1 MEC: a fan held still, or turned by a shaft (100 while MECH2 is off)
+import { fanPct } from './power.js';   // v0.10.1 MEC: a fan held still, or turned by a shaft
 
 export const ATM2_V = 1;
 

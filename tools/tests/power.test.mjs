@@ -12,12 +12,11 @@ import { installWorld, mineTile, refreshBuilding } from '../../js/game/world/ter
 import { setWorldStage } from '../../js/game/world/worldrec.js';
 import { hash32 } from '../../js/game/core/rand.js';
 import { CONTENT } from '../../js/data/index.js';
+import { grantTech } from '../../js/game/colony/research.js';
+import { TECH_BYTES } from '../../js/game/core/schema.js';
+import { ensureWorld } from '../../js/game/world/worldrec.js';
 import { POWER, buildTopology, powerNets, powerShare, benchPower, markPowerDirty, sourceMake, POWER_MAX } from '../../js/game/world/power.js';
 import { pumpPeriod, pumpDriven, wheelDriven, PUMP } from '../../js/game/world/pumps.js';
-import { setMech2 } from '../../js/game/world/mech2flag.js';
-
-setMech2(false);   // v0.10.1 MEC: these hold the rules from before MECH2 (mech2.test.mjs has the new ones)
-
 const ZS = 4, ZT = ZS - 1, ZB = ZS - 2;
 function world(seed = 'PWR') {
   resetBus(); setWorldStage('3'); installWorld();
@@ -31,9 +30,13 @@ function place(s, def, x, y, z, rot = 0, extra = {}) {
   const b = newBuilding(s.bld.length, def, x, y, rot, null, { z, st: 'done', ...extra });
   s.bld.push(b); refreshBuilding(s, b); return b;
 }
+/** The shafts are iron-shod (no 12 power cap) and the treadwheel is the geared one. */
+const learned = (s) => { for (const id of ['axles', 'treadwheel']) grantTech(s, id); return s; };
+/** Mark treadwheel b walked or not, as sensors.js does every few ticks (world.mech [id, 1]). */
+const walk = (s, b, on) => { const w = ensureWorld(s); w.mech = w.mech.filter((e) => e[0] !== b.id).concat(on ? [[b.id, 1]] : []); };
 /** A bare state for the topology: only s.bld and s.tick are read. */
 function bare(parts) {
-  const s = { tick: 0, bld: [] };
+  const s = { tick: 0, bld: [], colony: { techs: new Uint8Array(TECH_BYTES) } };
   for (const [def, x, y, z, rot] of parts) s.bld.push({ id: s.bld.length, def, x, y, z, rot, st: 'done' });
   return s;
 }
@@ -111,17 +114,18 @@ test('axles link along their axis only; gearboxes turn and climb; machines need 
 });
 
 test('overload slows every consumer pro rata; a source change is read at the next game hour', () => {
+  resetBus(); installWorld();   // the technology check is bound here
   // wheel 10 + treadwheel 4 (over the gearbox, a level up) = 14 against two trip hammers 16: share floor(1400 / 16) = 87
   const s = bare([['waterwheel', 0, 2, 0, 0], ['axle', 2, 2, 0, 1], ['gearbox', 3, 2, 0, 0], ['triphammer', 3, 3, 0, 0], ['triphammer', 4, 2, 0, 0],
     ['treadwheel', 3, 2, 1, 0], ['forge', 1, 3, 0, 0]]);
-  s.col = [{ id: 0, hp: {}, job: { i: 0, toils: [{ t: 'tread', b: 5 }] } }];
+  learned(s); walk(s, s.bld[5], true);
   let net = powerNets(s).nets[0];
   assert.equal(powerNets(s).nets.length, 1);
   assert.equal(net.make, 14); assert.equal(net.use, 16); assert.equal(net.share, 87);
   assert.equal(powerShare(s, s.bld[3]), 87); assert.equal(powerShare(s, s.bld[4]), 87);
   assert.equal(powerShare(s, s.bld[6]), -1, 'a forge is no part');
   assert.deepEqual(benchPower(s, s.bld[6]), { net: true, pct: Math.floor((30 * 87) / 100) }, 'the hammer beside the forge at 87 %');
-  s.col[0].job = null; s.tick = 300;                          // the walker leaves, mid-hour: no change until the hour turns
+  walk(s, s.bld[5], false); s.tick = 300;                          // the walker leaves, mid-hour: no change until the hour turns
   assert.equal(powerNets(s).nets[0].make, 14);
   s.tick = 600 * 17;
   net = powerNets(s).nets[0];
@@ -177,7 +181,8 @@ test('old layouts: a wheel and a windmill beside pumps form no network; pumps ke
 test('a networked pump strokes pro rata to its share', () => {
   const { s, pump } = pumpScene();
   place(s, 'axle', 10, 9, ZT, 0); const tw = place(s, 'treadwheel', 9, 7, ZT, 0);   // 4 against 5: share 80
-  s.anim.push({ id: 0, kind: 'ox', job: { i: 0, toils: [{ t: 'tread', b: tw.id }] } });   // stands in for E's walker (C8.3+)
+  learned(s); walk(s, tw, true); markPowerDirty(s);
+  s.anim.push({ id: 0, kind: 'ox', job: { i: 0, toils: [{ t: 'tread', b: tw.id }] } });   // stands in for the walker
   assert.equal(powerShare(s, pump), 80);
   assert.equal(pumpPeriod(s, pump), Math.ceil((PUMP.stroke * 100) / 80));
   step(s, 200);

@@ -79,8 +79,11 @@ function commitOf(dir) {
 function dirtyOf(dir) {
   try { return execFileSync('git', ['-C', dir, 'status', '--porcelain', '--untracked-files=no', '--', 'js'], { encoding: 'utf8' }).trim().length > 0; } catch (_) { return null; }
 }
-function continueInChild(file, days2 = false) {
-  const r = spawnSync(process.execPath, [SELF, `--root=${root}`, `--continue=${file}`, ...(days2 ? ['--days2'] : [])], { encoding: 'utf8', maxBuffer: 1 << 26 });
+function continueInChild(file, days2 = false, realm = false) {
+  // a hold with its world record embedded (the W7 fixtures) is continued by the gate, which puts the record in place as the
+  // game does; this tool's own --continue plays it without the world, which is another game (found re-baselining v0.10.1)
+  const args = realm ? [resolve(root, 'tools/gate.mjs'), `--fixture-continue=${resolve(file)}`] : [SELF, `--root=${root}`, `--continue=${file}`, ...(days2 ? ['--days2'] : [])];
+  const r = spawnSync(process.execPath, args, { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (r.status !== 0) throw new Error(`continuation failed (${r.status}): ${(r.stderr || r.stdout).slice(-2000)}`);
   const line = r.stdout.trim().split('\n').pop();
   return JSON.parse(line);
@@ -114,6 +117,13 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
   // (AREAS2); captured the first tick a catch has been landed
   const fsh = at === 'fish' ? { F: await mod('js/game/work/fishing.js'), cmd: await mod('js/game/core/commands.js'), centre: await mod('js/game/colony/centre.js') } : null;
   let spot = null;
+  // v0.10.1 W12-SHIP: --at=mech (bot v4): at the end of day --day Simple machines and Mechanisms are known and, by the
+  // place, link and lever commands, finished machines stand on open floor by the hold centre: a timber gate worked by a
+  // lever, one worked by a listening horn, a water gauge with a bell, and a treadwheel turning a hand pump through two axles
+  // over a spring; captured the first tick somebody walks the wheel
+  const mch = at === 'mech' ? { cmd: await mod('js/game/core/commands.js'), construct: await mod('js/game/work/construct.js'), centre: await mod('js/game/colony/centre.js'), RS: await mod('js/game/colony/research.js'),
+    terr: await mod('js/game/world/terrain.js'), pass: await mod('js/game/world/pass.js'), fl: await mod('js/game/world/fluids.js'), M: await mod('js/game/world/mechanisms.js') } : null;
+  let mach = null;
   const fluids = v4 ? await mod('js/game/world/fluids.js') : null;
   const runBot = v4 ? (await mod('tools/lib/bot4.mjs')).runBot4 : runBot2;
   const breachDay = arg('breach-day', null) === null ? null : +arg('breach-day', '0');
@@ -270,6 +280,31 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
       }
       return Array.isArray(trv.lots) ? { day, depot: trv.depot, visit: trv.id, trader: trv.trader, lots: trv.lots.length, roadTiles: trv.road.length - 1 } : null;
     }
+    if (at === 'mech') {
+      if (mach === null) {
+        if (d < day) return null;
+        for (const id of ['simplemachines', 'mechanisms', 'waterworks', 'watchtowers']) if (!mch.RS.hasTech(s, id)) mch.RS.grantTech(s, id);
+        const h = mch.centre.centrePlaza(s), z = h.z | 0, open = (x, y) => { const i = grid.idx(x, y, z); return mch.terr.passable(s, i) && s.rt.occ[i] < 0 && !s.L.fluid[i]; };
+        let o = null;
+        for (let r = 1; r < 50 && !o; r++) for (let dy = -r; dy <= r && !o; dy++) for (let dx = -r; dx <= r && !o; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const x = h.x + dx, y = h.y + dy; let ok = x > 2 && y > 2 && x < grid.W - 14 && y < grid.H - 10;
+          for (let v = 0; v < 7 && ok; v++) for (let u = 0; u < 9 && ok; u++) if (!open(x + u, y + v)) ok = false;
+          if (ok) o = [x, y];
+        }
+        if (!o) throw new Error('--at=mech: no open floor for the machines');
+        const send = (c) => { const q = mch.cmd.applyCommand(s, c); if (!q.ok) throw new Error(`--at=mech: ${JSON.stringify(c)}: ${q.reason}`); return q; };
+        const put = (def, u, v, rot = 0) => { const q = send({ t: 'place', def, x: o[0] + u, y: o[1] + v, z, rot }), b = s.bld[q.id]; mch.construct.completeBuilding(s, b); return b; };
+        const g1 = put('woodgate', 1, 1), lv = put('lever', 4, 1), g2 = put('woodgate', 6, 1), hn = put('foehorn', 8, 2), wg = put('watergauge', 7, 4), bl = put('alarmbell', 8, 5), tw = put('treadwheel', 0, 4);
+        put('axle', 2, 4, 1); put('axle', 3, 4, 1); const pump = put('pump', 4, 4, 1), under = grid.idx(o[0] + 4, o[1] + 4, z - 1);
+        mch.terr.mineTile(s, under); mch.pass.setFluid(s, under, mch.pass.FL.SOURCE | 7); mch.fl.activate(s, under);
+        for (const [b, to] of [[g1, lv], [g2, hn], [bl, wg], [pump, null]]) send({ t: 'link', bId: b.id, to: to ? to.id : null });   // (a new part links itself to the control beside it: the pump is let go)
+        send({ t: 'lever', bId: lv.id, mode: 1 });
+        mach = { at: [o[0], o[1], z], lever: lv.id, horn: hn.id, gauge: wg.id, wheel: tw.id, pump: pump.id };
+        return null;
+      }
+      return mch.M.mechState(s, mach.wheel) === 1 ? { day, ...mach } : null;
+    }
     if (at === 'pending') {
       for (const c of s.col) { if (!standing(c)) continue; const p = perks.pendingChoices(c); if (p.length) return { col: c.id, colName: c.name, choices: p, perks: c.perks.slice() }; }
       return null;
@@ -307,6 +342,7 @@ const WHAT = {
   trade: (o) => `A real v0.8.1 save with a caravan at the trade depot: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then a finished trade depot placed south of the hold centre and an ironmonger caravan called; captured the tick it unloaded its goods by the depot (TRADE2 and FARM2 on).`,   // v0.8 W2-SHIP
   lamps: (o) => `A real v0.8.6 save with a wall torch and talk: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (LIGHTS2, BRIDGES2 and TALK2 on: its people have been talking), then a finished wall torch hung on the first rock or wall face beside the hold centre that takes one (ring order from the centre); captured the next tick.`,
   fish: (o) => `A real v0.9.0 save with fishing: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (ENGRAVE2, AREAS2 and FISH2 on), then the water nearest the hold centre on its level marked a fishing spot and the Safe area painted around the centre; captured the first tick a catch was landed.`,   // v0.9.0 W7-SHIP
+  mech: (o) => `A real v0.10.1 save with machines at work: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then Simple machines and Mechanisms known and, by the place, link and lever commands, two timber gates (a lever, a listening horn), a water gauge with a bell, and a treadwheel turning a hand pump through axles; captured the first tick somebody walks the wheel.`,
   pending: (o) => `A real Stage 2 save with an untaken perk choice: colony bot v2, seed ${o.seed}, difficulty ${o.difficulty || 'default'}, at the first tick a colonist reached a key-skill perk level (bot v2 never answers perk letters).`,
 };
 
@@ -319,7 +355,7 @@ async function main() {
   const commit = commitOf(root), dirty = dirtyOf(root);
   if (has('--rebaseline')) {
     const meta = JSON.parse(readFileSync(sidecar, 'utf8'));
-    const c = continueInChild(out, !!meta.continue.day2);
+    const c = continueInChild(out, !!meta.continue.day2, meta.continue.realm === true);
     meta.rebaselined = { commit, dirty, date: new Date().toISOString().slice(0, 10), note: arg('note', ''), hour: c.hour, day: c.day, ...(c.day2 ? { day2: c.day2 } : {}), checks: c.checks };
     writeFileSync(sidecar, JSON.stringify(meta, null, 1) + '\n');
     console.log(`rebaselined ${basename(sidecar)} with ${commit}${dirty ? ' (dirty)' : ''}: day hash ${c.day.hash} (original ${meta.continue.day.hash})`);
@@ -331,7 +367,7 @@ async function main() {
     breachDay: arg('breach-day', null) === null ? null : +arg('breach-day', '0'), bot: arg('bot', 'v2'), fluidMin: +arg('fluid', '8'), forTicks: +arg('for', '30'),
   };
   if (!['v2', 'v4'].includes(o.bot)) { console.error(`capture-fixture: unknown --bot=${o.bot} (v2, v4)`); process.exit(2); }
-  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps' || o.at === 'fish') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
+  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps' || o.at === 'fish' || o.at === 'mech') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
   const days2 = o.bot === 'v4' || has('--days2');
   const t0 = Date.now();
   const { bytes, info, facts } = await capture(o);

@@ -9,8 +9,6 @@
 // its `tech` and, for furniture, its recipe's minSkill (js/data/recipes.js). A row that must wait for an
 // arrival (a noble's rooms) would keep `tier` with the `arrival` flag; none does yet.
 import { DATA as WORKSHOPS, WINCH_ROWS } from './workshops.js';   // Z2.4: the winch and shaft (2.3)
-import { mech2Tech } from '../research.js';
-import { MECH2 as FLAG_MECH2 } from '../../game/core/flags.js';
 
 export const DATA = {
   structure: [
@@ -43,10 +41,10 @@ export const DATA = {
     { id: 'waterwheel', name: 'Water wheel', cat: 'utility', kind: 'construct', size: [2, 1], cost: { wood: 60, 'ingot:iron': 10 }, work: 200, hp: 400, band: 'village', tech: 'waterworks',
       needs: ['riverEdge'], flags: ['flammable'], mods: [{ key: 'work.bench', op: 'pct', value: 25, when: 'near' }], art: 'wheel', stage: '2',
       text: 'On a river edge: benches within 6 tiles work 25% faster (bellows, mill, loom).' },
-    { id: 'lever', name: 'Lever', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 6, wood: 5 }, work: 40, hp: 100, band: 'village', tech: 'mechanisms',
-      flags: ['lever'], art: 'lock', stage: '2', text: 'Opens, closes and locks up to 4 linked gates and doors from afar. A locked gate is a wall to hostiles until broken.' },
-    { id: 'plate', name: 'Pressure plate', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 4, block: 4 }, work: 40, hp: 100, band: 'village', tech: 'mechanisms',
-      flags: ['plate'], art: 'lock', stage: '2', text: 'When a hostile steps on it, its linked deadfalls, ember pits and gates fire.' },
+    { id: 'lever', name: 'Lever', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 8, block: 1 }, work: 40, hp: 100, band: 'camp', tech: 'simplemachines',
+      flags: ['lever'], art: 'lock', stage: '2', text: 'Works two gates or machines from afar: open, shut or barred, running or still. Four with Mechanisms, eight with Linkage.' },
+    { id: 'plate', name: 'Pressure plate', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 4, block: 4, 'ingot:iron': 1 }, work: 40, hp: 100, band: 'village', tech: 'mechanisms',
+      flags: ['plate', 'step'], art: 'lock', stage: '2', text: 'When a foe steps on it, its gates lock, its deadfalls drop and its bells ring.' },
     // ---- W0.3: the raising bridge (R3 2.8; world/fluids.js, world/mechanisms.js). Not 'floor'-flagged: a finished
     // floor def becomes the floor layer and its building is removed, and the bridge must stay a building to rise.
     // A lever holding it locked raises it (a wall to water and foes); closed or held open it lies lowered. ----
@@ -56,7 +54,7 @@ export const DATA = {
     // ---- Stage Z4: water engineering (world/pumps.js) ----
     { id: 'pump', name: 'Hand pump', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 10, wood: 10, 'ingot:iron': 6 }, work: 120, hp: 200, band: 'village', tech: 'waterworks',
       flags: ['pump', 'lockable'], art: 'struct.pump', stage: '2',
-      text: 'Lifts water one level: it draws from the water under it and pours out on the side it faces. A hauler works it; a water wheel within 6 tiles turns it alone. A lever can lock it.' },
+      text: 'Lifts water one level: it draws from the water under it and pours out on the side it faces. A hauler works it, or a shaft or a water wheel within 6 tiles turns it alone.' },
     ...WINCH_ROWS,
     // ---- WATER track (js/game/world/mist.js; art js/engine/art/water.js): fountains run on water from a pump, a channel or a source and make mist ----
     { id: 'spraybasin', name: 'Spray basin', cat: 'utility', tags: ['civic'], kind: 'construct', size: [1, 1], cost: { block: 24 }, work: 150, hp: 300, band: 'village', tech: 'waterworks',
@@ -78,7 +76,7 @@ export const DATA = {
       text: 'A lined channel to the sky: it draws smoke, foul air and firedamp out of its 16-tile block.' },
     { id: 'bellowsfan', name: 'Bellows fan', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 20, leather: 8, 'ingot:iron': 4 }, work: 120, hp: 150, band: 'village',
       tech: 'mechanisms', flags: ['fan', 'flammable'], art: 'wind', stage: '2',
-      text: 'A great crank-worked bellows: it pushes the air of its block through open doors and passages into the next.' },
+      text: 'A great bellows: it clears smoke and bad air from its room. On a shaft with full power it clears twice as much. A lever or sensor can stop it.' },
     { id: 'damplamp', name: 'Damp lamp', cat: 'utility', tags: ['deep'], kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 4, glass: 2 }, work: 60, hp: 100, band: 'hamlet', tech: 'supports',
       light: { lvl: 1, r: 2 }, flags: ['damplamp', 'light'], art: 'eye', stage: '2',
       text: 'A sealed safety lamp: its flame never touches the air, so firedamp cannot catch from it, and it burns red when firedamp gathers.' },
@@ -115,12 +113,12 @@ export const DATA = {
     // ---- C8.1 (EMBERCROWN-CITY.md 8.2, 8.4, append only): the Works era's drive parts, gated on POWER (dark until C8.8).
     // B's world/power.js (C8.2) joins them into networks by the POWER table below; E (C8.3) reads a consumer's share. Icons
     // stand in as art until D registers struct.<id> (C8.6). ----
-    { id: 'axle', name: 'Axle', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 10, 'ingot:iron': 2 }, work: 40, hp: 200, band: 'crownhold', tech: 'axles', gate: 'POWER',
-      flags: ['flammable'], art: 'wheel', stage: '2', text: 'A turning shaft: it carries the drive in a straight line to the next part.' },
-    { id: 'gearbox', name: 'Gearbox', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 10, 'ingot:iron': 6 }, work: 90, hp: 300, band: 'crownhold', tech: 'axles', gate: 'POWER',
-      art: 'wheel', stage: '2', text: 'Meshed gears in a frame: the drive turns a corner here, or climbs to the level above or below.' },
-    { id: 'treadwheel', name: 'Treadwheel', cat: 'utility', kind: 'construct', size: [2, 2], cost: { wood: 60, 'ingot:iron': 4 }, work: 180, hp: 300, band: 'crownhold', tech: 'treadwheel', gate: 'POWER',
-      workbench: { workType: 'haul', workplace: true }, flags: ['flammable'], art: 'wheel', stage: '2', text: 'A great wheel a worker or an ox walks inside: it turns the drive while someone walks it.' },
+    { id: 'axle', name: 'Axle', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 8 }, work: 40, hp: 200, band: 'camp', tech: 'simplemachines', gate: 'POWER',
+      flags: ['flammable'], art: 'wheel', stage: '2', text: 'A wooden shaft: it carries the turn of a wheel in a straight line to the next part. Wood carries 12 power; Learn Axles and gears to carry more.' },
+    { id: 'gearbox', name: 'Gearbox', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 14, block: 2 }, work: 90, hp: 300, band: 'camp', tech: 'simplemachines', gate: 'POWER',
+      art: 'wheel', stage: '2', text: 'Wooden gears in a frame: the shaft turns a corner here, or climbs to the level above or below.' },
+    { id: 'treadwheel', name: 'Treadwheel', cat: 'utility', kind: 'construct', size: [2, 2], cost: { wood: 60, block: 4 }, work: 180, hp: 300, band: 'camp', tech: 'simplemachines', gate: 'POWER',
+      workbench: { workType: 'haul', workplace: true }, flags: ['flammable'], art: 'wheel', stage: '2', text: 'A great wheel one worker walks inside. A hauler walks it whenever something on its shaft needs power.' },
     { id: 'triphammer', name: 'Trip hammer', cat: 'utility', tags: ['forge'], kind: 'construct', size: [1, 1], cost: { wood: 20, 'ingot:iron': 12 }, work: 120, hp: 400, band: 'crownhold', tech: 'triphammer', gate: 'POWER',
       needs: ['nearForge'], art: 'hammer', stage: '2', text: 'Beside a forge: a cam on the drive lifts a heavy hammer and drops it, and the smith works a third faster.' },
     { id: 'poweredbellows', name: 'Powered bellows', cat: 'utility', tags: ['forge'], kind: 'construct', size: [1, 1], cost: { wood: 20, leather: 8, 'ingot:iron': 4 }, work: 90, hp: 150, band: 'crownhold',
@@ -152,16 +150,16 @@ export const DATA = {
     { id: 'emberfurnace', name: 'Ember furnace', cat: 'utility', tags: ['forge', 'deep'], kind: 'construct', size: [2, 2], cost: { block: 60, 'ingot:cruciblesteel': 10 }, work: 600, hp: 1500, band: 'crownhold',
       tech: 'emberforge', gate: 'GEARWORK', needs: ['underground'], heat: 220, workbench: { workType: 'smith', autoBills: [{ recipe: 'make_emberiron', mode: 'until', n: 10 }] }, art: 'flame', stage: '2',
       text: 'A furnace built into the hot rock of the Ember Layer: it smelts ember-iron, and the air around it scorches.' },
-    // ---- v0.10.1 MEC (gated MECH2): the timber gate and the sensors (SENSOR below; world/sensors.js) ----
-    { id: 'woodgate', name: 'Timber gate', cat: 'utility', tags: ['defence'], kind: 'construct', size: [2, 1], cost: { wood: 30 }, work: 60, hp: 300, band: 'camp', tech: 'simplemachines', gate: 'MECH2',
+    // ---- v0.10.1 MEC: the timber gate and the sensors (SENSOR below; world/sensors.js) ----
+    { id: 'woodgate', name: 'Timber gate', cat: 'utility', tags: ['defence'], kind: 'construct', size: [2, 1], cost: { wood: 30 }, work: 60, hp: 300, band: 'camp', tech: 'simplemachines',
       flags: ['door', 'lockable', 'flammable'], art: 'gate', stage: '2', text: 'A wide wooden gate. Your people walk through; a lever can hold it open, shut it or bar it.' },
-    { id: 'watergauge', name: 'Water gauge', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 8, block: 2, 'ingot:iron': 1 }, work: 50, hp: 100, band: 'village', tech: 'mechanisms', gate: 'MECH2',
+    { id: 'watergauge', name: 'Water gauge', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 8, block: 2, 'ingot:iron': 1 }, work: 50, hp: 100, band: 'village', tech: 'mechanisms',
       art: 'lock', stage: '2', text: 'A float on a chain. It feels how deep the water beside it is, and works what you link to it: a bell, a pump, a floodgate.' },
-    { id: 'foehorn', name: 'Listening horn', cat: 'utility', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { wood: 8, block: 2, 'ingot:iron': 1 }, work: 50, hp: 100, band: 'village', tech: 'mechanisms', gate: 'MECH2',
+    { id: 'foehorn', name: 'Listening horn', cat: 'utility', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { wood: 8, block: 2, 'ingot:iron': 1 }, work: 50, hp: 100, band: 'village', tech: 'mechanisms',
       art: 'alert', stage: '2', text: 'A great ear to the ground. It hears a foe come near on its level, and works what you link to it: a gate, a bell, a bridge.' },
-    { id: 'airgauge', name: 'Air gauge', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 6, glass: 2, 'ingot:iron': 1 }, work: 60, hp: 80, band: 'village', tech: 'lanterns', gate: 'MECH2',
+    { id: 'airgauge', name: 'Air gauge', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 6, glass: 2, 'ingot:iron': 1 }, work: 60, hp: 80, band: 'village', tech: 'lanterns',
       art: 'wind', stage: '2', text: 'A small flame behind glass that sinks in smoke, damp and foul air. It works what you link to it: a bellows fan, a bell.' },
-    { id: 'heatgauge', name: 'Heat gauge', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 4, brass: 2 }, work: 60, hp: 100, band: 'crownhold', tech: 'brass', gate: 'MECH2',
+    { id: 'heatgauge', name: 'Heat gauge', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 4, brass: 2 }, work: 60, hp: 100, band: 'crownhold', tech: 'brass',
       art: 'flame', stage: '2', text: 'A brass strip that bends with the heat. It feels how warm it is, and works what you link to it: a bell, a fan, a gate.' },
   ],
 };
@@ -195,6 +193,7 @@ export const POWER = Object.freeze({
   hoist: Object.freeze({ use: 10 }),
   cartwinch: Object.freeze({ use: 8 }),
   screwpump: Object.freeze({ use: 5 }),
+  bellowsfan: Object.freeze({ use: 3 }),   // v0.10.1: on a shaft it clears twice as much (MECH2_BAL.fanPct); alone it is cranked by hand
 });
 
 /**
@@ -215,7 +214,7 @@ export const LINK = Object.freeze({
   waterclock: Object.freeze({ in: 'hours', out: 8, delay: 0, every: 12, water: true }),
 });
 
-// ---- v0.10.1 MEC (MECH2; docs/SYSTEMS-V10.md stage 2; read by js/game/world/sensors.js, js/ui/mechui.js) ----
+// ---- v0.10.1 MEC (docs/SYSTEMS-V10.md stage 2; read by js/game/world/sensors.js, js/ui/mechui.js) ----
 /**
  * The sensors, by structure id. A sensor is a source like a plate: it holds what is linked to it one way while its condition is
  * true and lets go when it is not.
@@ -235,29 +234,4 @@ export const SENSOR = Object.freeze({
 /** What a sensor may do to its targets while it is on, in the order the player steps through them. */
 export const SENSOR_ACTS = Object.freeze(['open', 'close', 'lock', 'run', 'stop', 'ring']);
 /** MECH2 balance: links a lever works before Mechanisms, the most power wooden shafts carry before Axles, the treadwheel. */
-export const MECH2_BAL = Object.freeze({ leverLinks: 2, woodCap: 12, treadEarly: 3, fanUse: 3, fanPct: 200, every: 10, shutHours: 2, ringHours: 12 });
-/** Drive rows that exist only while MECH2 is on (world/power.js): a bellows fan on a shaft. */
-export const POWER2 = Object.freeze({ bellowsfan: Object.freeze({ use: MECH2_BAL.fanUse }) });
-
-const MECH2_ROWS = Object.freeze({
-  lever: { cost: { wood: 8, block: 1 }, band: 'camp', tech: 'simplemachines', text: 'Works two gates or machines from afar: open, shut or barred, running or still. Four with Mechanisms, eight with Linkage.' },
-  plate: { cost: { wood: 4, block: 4, 'ingot:iron': 1 }, flags: ['plate', 'step'], text: 'When a foe steps on it, its gates lock, its deadfalls drop and its bells ring.' },
-  axle: { cost: { wood: 8 }, band: 'camp', tech: 'simplemachines', text: 'A wooden shaft: it carries the turn of a wheel in a straight line to the next part. Wood carries 12 power; Axles and gears lifts that.' },
-  gearbox: { cost: { wood: 14, block: 2 }, band: 'camp', tech: 'simplemachines', text: 'Wooden gears in a frame: the shaft turns a corner here, or climbs to the level above or below.' },
-  treadwheel: { cost: { wood: 60, block: 4 }, band: 'camp', tech: 'simplemachines', text: 'A great wheel one worker walks inside. A hauler walks it whenever something on its shaft needs power.' },
-  bellowsfan: { text: 'A great bellows: it clears smoke and bad air from its room. On a shaft with full power it clears twice as much. A lever or sensor can stop it.' },
-  pump: { text: 'Lifts water one level: it draws from the water under it and pours out on the side it faces. A hauler works it, or a shaft or a water wheel within 6 tiles turns it alone.' },
-});
-const MILL_ROW = Object.freeze({ band: 'hamlet', tech: 'milling', text: 'A millstone turned by a shaft, anywhere one can reach: grain to flour, twice as fast on full power.' });
-const rowWas = {};
-/** Put the MECH2 changes to the older rows in, or take them out, in place (sensors.js setMech2; at import when it is on). */
-export function mech2Rows(on) {
-  const one = (d, p) => { if (!d) return; if (!rowWas[d.id]) rowWas[d.id] = Object.fromEntries(Object.keys(p).map((k) => [k, d[k]])); Object.assign(d, on ? p : rowWas[d.id]); };
-  for (const [id, p] of Object.entries(MECH2_ROWS)) one(DATA.structure.find((d) => d.id === id), p);
-  one(WORKSHOPS.structure.find((d) => d.id === 'millstonedrive'), MILL_ROW);
-}
-let urlOn = false;
-try { urlOn = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mech2') === '1'; } catch (_) { /* no page */ }
-/** MECH2 at import: the flag, or the debug URL. */
-export const MECH2_START = FLAG_MECH2 === true || urlOn;
-if (MECH2_START) { mech2Rows(true); mech2Tech(true); }
+export const MECH2_BAL = Object.freeze({ leverLinks: 2, woodCap: 12, treadEarly: 3, fanPct: 200, every: 10, shutHours: 2, ringHours: 12 });

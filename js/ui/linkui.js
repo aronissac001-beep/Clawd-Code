@@ -3,27 +3,25 @@
 //   peek of a finished source > Link > tap a gate, door, floodgate, bridge, pump, linkable trap, rod line or counter:
 //   linked (a `link { bId, to }` command). Tap a linked target again: unlinked. Undo puts the last change back; Done
 //   ends the mode and shows the source's peek again. Three targets are linked in 5 taps (the source, Link, 3 targets).
-//   The mode draws the source and its targets on the view level with a line to each (other levels: in the chip).
+//   The mode dims the map and outlines every part this source can work (other levels: in the chip).
 // The peek line of a mechanism: a counter's number ("Counted 3 of 5"), a timer's hours, a water clock's water, a rod
 // line's source, plus how many it drives ("2 of 8 linked"). Set cycles a counter's number or a timer's hours (mechset).
 // Commands: link and lever are A's (commands.js, C3 contract); without them Link and Pull do not show (a dark merge).
 // Every change is a command; nothing here reads the sim's random streams or writes state.
 //   isLinkSource(b), isLinkTarget(b), targetAt(s, tile), mechLine(s, b), linkActs(ctx, b) -> [[label, fn, act]],
 //   startLinking(ctx, srcId) -> the tool session.
-// v0.10.1 MUI (MECH2 on): the mode dims the map and outlines every part this source can work; startControl(ctx, bId) is
-//   the same the other way round: from a gate, pump or bell tap a lever or sensor, pick one of the nearest from the row
-//   over the bar, or take 'Build a lever here'. mechSim(name) reads the sim's functions by name (null until they exist).
+// v0.10.1 MUI: startControl(ctx, bId) is the same the other way round: from a gate, pump or bell tap a lever or sensor, pick
+//   one of the nearest from the row over the bar, or take 'Build a lever here'.
 // t-keys: mech2.side.*
 import { TILE, W, idx } from '../game/core/grid.js';
 import { structDef } from '../game/core/content.js';
 import { COMMAND_NAMES } from '../game/core/commands.js';
 import {
-  isLever, isPlate, isGate, isLinkableTrap, isRelay, isRodLine, isTimer, isCounter, isWaterClock,
-  linksOf, maxLinks, countOf, timerOf, clockWet,
+  isLever, isRodLine, isTimer, isCounter, isWaterClock, isMechSource, isMechTarget,
+  linksOf, maxLinks, linkWhy, countOf, timerOf, clockWet,
 } from '../game/world/mechanisms.js';
 import { t as $t } from './strings.js';
 // ---- v0.10.1 MUI (link both ways, valid parts outlined) ----
-import * as M from '../game/world/mechanisms.js';
 import { footprint } from '../game/world/power.js';
 import { holdCentre } from '../game/colony/centre.js';
 import { PLANE, H, TER_FLOOR } from '../game/core/grid.js';
@@ -36,19 +34,10 @@ const hasCmd = (name) => COMMAND_NAMES.includes(name);
 const nameOf = (b) => { const d = b && structDef(b.def); return (d && d.name) || (b ? b.def : ''); };
 const linked = (b) => b && b.link !== null && b.link !== undefined;
 
-// ---- v0.10.1 MUI ----
-let simTest = null;
-/** Tests: stand-ins for the sim's functions ({ mechGraph, sensorState, ... }), or null for the real ones. */
-export function setMechSim(o) { simTest = o; }
-/** A function (or table) of js/game/world/mechanisms.js by name, or null while the sim has none. */
-export const mechSim = (name) => (simTest && simTest[name] !== undefined ? simTest[name] : M[name] !== undefined ? M[name] : null);
-/** The MECH2 switch, as the sim reads it. */
-export const mech2On = () => { const f = mechSim('mech2On'); return typeof f === 'function' ? !!f() : false; };
-
-/** A mechanism that drives links: a lever, plate, rod line, repeater, water clock or counter. */
-export const isLinkSource = (b) => !!b && (!!(mechSim('isSensor') && mechSim('isSensor')(b)) || isLever(b) || isPlate(b) || isRodLine(b) || isTimer(b) || isCounter(b));
-/** A part a source may drive: a gate, door, floodgate, bridge, pump, linkable trap, rod line or counter. */
-export const isLinkTarget = (b) => !!b && (!!(mech2On() && mechSim('isMechTarget') && mechSim('isMechTarget')(b)) || isGate(b) || isLinkableTrap(b) || isRelay(b));
+/** A part that works others: a lever, plate, sensor, rod line, repeater, water clock or counter. */
+export const isLinkSource = (b) => !!b && isMechSource(b);
+/** A part a source may work: a gate, door, floodgate, bridge, pump, fan, lamp, bell, linkable trap, rod line or counter. */
+export const isLinkTarget = (b) => !!b && isMechTarget(b);
 
 /** The link target on a tapped tile ({ x, y, z? }) on that level, or null: the building on the tile, else one
  *  anchored there (a plate or trap under a walkable tile). */
@@ -118,12 +107,11 @@ export function startLinking(ctx, srcId) {
   const count = () => linksOf(s, srcId).length;
   const cap = () => maxLinks(s, src);
   const send = (bId, to) => ctx.send({ t: 'link', bId, to }, null, true);
-  const m2 = mech2On();
   Object.assign(t, {
     kind: 'link', srcId, name: $t('linkui.linkName', { name: nameOf(src) }), stroke: null, pending: null,
     chips: () => {
       const others = linksOf(s, srcId).filter((b) => (b.z | 0) !== zv()).length;
-      return [{ id: 'link-src', icon: mech2On() ? 'mach.wire' : 'gear', label: $t('linkui.nOfLinked', { n: count(), max: cap() }) + (others ? $t('linkui.otherLevels', { n: others }) : ''), on: true,
+      return [{ id: 'link-src', icon: 'mach.wire', label: $t('linkui.nOfLinked', { n: count(), max: cap() }) + (others ? $t('linkui.otherLevels', { n: others }) : ''), on: true,
         act: () => { if (ctx.deep && ctx.setLevel) ctx.setLevel(src.z | 0); ctx.centerOn((src.x + 0.5) * T, (src.y + 0.5) * T); } }];
     },
     canUndo: () => !!last,
@@ -136,7 +124,7 @@ export function startLinking(ctx, srcId) {
     tap: (tile) => {
       if (!s.bld[srcId]) { ctx.toast($t('linkui.gone'), 'bad'); ctx.endTool(); return null; }
       const b = targetAt(s, tile);
-      if (!b || b.id === srcId || !isLinkTarget(b)) { ctx.toast(b && b.id === srcId ? $t('linkui.thatIsTheSource') : mech2On() ? $t('mech2.link.what') : $t('linkui.tapATarget')); return null; }
+      if (!b || b.id === srcId || !isLinkTarget(b)) { ctx.toast(b && b.id === srcId ? $t('linkui.thatIsTheSource') : $t('mech2.link.what')); return null; }
       const prev = linked(b) ? b.link : null;
       const to = prev === srcId ? null : srcId;
       const r = send(b.id, to);
@@ -151,24 +139,11 @@ export function startLinking(ctx, srcId) {
     strokeMove: () => {},
     strokeEnd: () => { t.stroke = null; },
     label: () => '',
-    hintText: () => (m2 && count() < cap() ? $t('mech2.link.hint', { n: count(), max: cap() }) : count() >= cap() ? $t('linkui.hintFull', { max: cap() }) : $t('linkui.hint', { name: nameOf(src) })),
+    hintText: () => (count() < cap() ? $t('mech2.link.hint', { n: count(), max: cap() }) : $t('linkui.hintFull', { max: cap() })),
     done: () => { const b = s.bld[srcId]; if (b && ctx.select) setTimeout(() => ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }), 0); },
     draw: (g, view) => {
       const b0 = s.bld[srcId]; if (!b0) return;
-      if (m2) { drawLinkMode(g, view, s, zv(), b0, s.bld.filter((b) => b && b.id !== srcId && isLinkTarget(b) && (b.link === srcId || !linkRefusal(s, b, src))), linksOf(s, srcId)); return; }
-      const z = zv(), k = 1 / view.z;
-      const cx = (b0.x + 0.5) * T, cy = (b0.y + 0.5) * T;
-      g.save();
-      g.lineWidth = 2 * k;
-      for (const b of linksOf(s, srcId)) {
-        if ((b.z | 0) !== z) continue;
-        const x = (b.x + 0.5) * T, y = (b.y + 0.5) * T;
-        if ((b0.z | 0) === z) { g.strokeStyle = 'rgba(255,214,140,0.8)'; g.setLineDash([5 * k, 4 * k]); g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); g.setLineDash([]); }
-        g.fillStyle = 'rgba(120,230,120,0.30)'; g.fillRect(b.x * T, b.y * T, T, T);
-        g.strokeStyle = 'rgba(170,255,170,0.95)'; g.strokeRect(b.x * T + 1, b.y * T + 1, T - 2, T - 2);
-      }
-      if ((b0.z | 0) === z) { g.strokeStyle = 'rgba(255,200,90,1)'; g.lineWidth = 3 * k; g.strokeRect(b0.x * T + 1, b0.y * T + 1, T - 2, T - 2); }
-      g.restore();
+      drawLinkMode(g, view, s, zv(), b0, s.bld.filter((b) => b && b.id !== srcId && isLinkTarget(b) && (b.link === srcId || !linkRefusal(s, b, src))), linksOf(s, srcId));
     },
   });
   ctx.refreshBar(); ctx.hint(); ctx.redraw();
@@ -176,17 +151,8 @@ export function startLinking(ctx, srcId) {
 }
 
 // ---- v0.10.1 MUI: from the part to its source ----------------------------------------------------------------------
-/** Why source src cannot take target b (null: it can). The sim's own rule when it offers one, else the known ones. */
-export function linkRefusal(s, b, src) {
-  if (!isLinkTarget(b) || !isLinkSource(src) || b.id === src.id) return 'no';
-  const f = mechSim('linkWhy');
-  if (typeof f === 'function') return f(s, b, src);
-  if (isLever(src) && isLinkableTrap(b) && !isGate(b)) return 'trap';
-  if (isCounter(b) && !(isPlate(src) || isRodLine(src))) return 'counter';
-  if (isRelay(b)) for (let k = src, n = 0; k && n <= s.bld.length; n++) { if (k.id === b.id) return 'loop'; k = linked(k) ? s.bld[k.link] : null; }
-  if (b.link !== src.id && linksOf(s, src.id).length >= maxLinks(s, src)) return 'full';
-  return null;
-}
+/** Why source src cannot take target b (null: it can). */
+export const linkRefusal = (s, b, src) => (!b || !src ? 'no' : linkWhy(s, b, src));
 /** "Gate", or "West gate" when the hold has more than one: the side of the hold it stands on. */
 export function partName(s, b) {
   const name = nameOf(b);

@@ -61,7 +61,7 @@ export function lightOf(s, b) {
   if (!b || b.st !== 'done') return null;
   const d = structDef(b.def);
   if (!d || !d.light) return null;
-  if (doorMode(s, b) === 2) return null;   // v0.10.1 MEC: a lever or sensor holds this lamp out (no lamp has a mode while MECH2 is off)
+  if (doorMode(s, b) === 2) return null;   // v0.10.1 MEC: a lever or sensor holds this lamp out
   // v0.8 LIT: with LIGHTS2 a light shines without fuel (a fire that also heats still burns fuel for its heat);
   // a trap's light (the ember pit) shows only while it flares (b.fuel >= 2, defence/traps.js)
   if (lights2On()) return d.flags && d.flags.includes('trap') ? ((b.fuel | 0) >= 2 ? d.light : null) : d.light;

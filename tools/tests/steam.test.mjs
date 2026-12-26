@@ -12,17 +12,15 @@ import { setWorldStage } from '../../js/game/world/worldrec.js';
 import { FL } from '../../js/game/world/pass.js';
 import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
 import { hash32 } from '../../js/game/core/rand.js';
+import { grantTech } from '../../js/game/colony/research.js';
 import { POWER, BOILER, powerNets, markPowerDirty, sourceMake, boilerHour, boilerFeed, boilerFuelWanted, boilerState, boilerWater, boilerSystem } from '../../js/game/world/power.js';
 import { screwStack, stackStroke, stackState, stackPeriod, screwSystem, markScrewDirty, STACK } from '../../js/game/world/fluids.js';
-import { setMech2 } from '../../js/game/world/mech2flag.js';
-
-setMech2(false);   // v0.10.1 MEC: these hold the rules from before MECH2 (mech2.test.mjs has the new ones)
-
 const ZS = 5;
 function world(seed = 'STEAM') {
   resetBus(); setWorldStage('3'); installWorld();
   const s = createColony(seed, { w: 32, d: 8, zS: ZS });
   s.L.fluid = new Uint8Array(N);
+  grantTech(s, 'axles');   // iron-shod shafts: no 12 power cap
   for (let i = 0; i < N; i++) { const z = (i / PLANE) | 0; s.L.terrain[i] = z < ZS ? TER.ROCK : z === ZS ? TER.GRASS : TER.AIR; }
   initRuntime(s);
   return s;

@@ -1,6 +1,6 @@
 // Gate test `mechui` (v0.10.1 MUI): links both ways, the wires overlay, a machine as one sentence, the ready-made setups
-// (js/ui/linkui.js, js/ui/mechui.js, js/engine/render/wires.js). Pure: no page. A blank hold with MECH2 on.
-import { test, before, after } from 'node:test';
+// (js/ui/linkui.js, js/ui/mechui.js, js/engine/render/wires.js). Pure: no page. A blank hold.
+import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { installSim } from '../../js/game/core/setup.js';
 import { createColony } from '../../js/game/core/state.js';
@@ -10,18 +10,16 @@ import { TILE, PLANE, W, TER, zS } from '../../js/game/core/grid.js';
 import { grantTech } from '../../js/game/colony/research.js';
 import { SENSOR, SENSOR_ACTS } from '../../js/data/structures/utility.js';
 import { ensureWorld, putKey } from '../../js/game/world/worldrec.js';
-import { setMech2 } from '../../js/game/world/mech2flag.js';
 import { initRuntime } from '../../js/game/core/state.js';
 import * as LU from '../../js/ui/linkui.js';
 import * as MU from '../../js/ui/mechui.js';
-import { BUILD_TABS, buildTabs, tabDefs } from '../../js/ui/architect.js';
+import { BUILD_TABS, tabDefs } from '../../js/ui/architect.js';
 import { overlaysFor } from '../../js/ui/overlays.js';
 import { layoutWires, drawWires, markAt } from '../../js/engine/render/wires.js';
 import { missingKeys } from '../../js/ui/strings.js';
 
 let s;
-before(() => { installSim({ stage: '2' }); setMech2(true); });
-after(() => setMech2(false));
+before(() => { installSim({ stage: '2' }); });
 /** A blank hold whose ground is open floor round (20..80, 20..80) on the surface and one level down. */
 function fresh() {
   s = createColony(7);
@@ -137,17 +135,16 @@ test('the three setups: two placements each, linked at the end, a standing part 
   t.tap(at(gt)); t.chips().find((x) => x.id === 'auto').act();
   assert.equal(s.bld.filter(Boolean).length, 2); assert.ok(gt.link !== null, 'the lever put by itself');
 });
-test('the overlay and the Machines group show only with the flag on', () => {
+test('the overlay and the Machines group', () => {
   fresh(); put('lever', 40, 40);
   assert.ok(overlaysFor(s).includes('wires')); assert.match(MU.wiresSummary(s, zS), /link/);
   const c = shell(); assert.equal(MU.wiresWanted(c).on, false);
   c.ui.sel = { kind: 'building', id: s.bld.length - 1 }; assert.equal(MU.wiresWanted(c).on, true, 'on while a machine is selected');
   c.ui.sel = null; c.ui.tool = { kind: 'place', def: 'lever' }; assert.equal(MU.wiresWanted(c).on, true, 'and while one is placed');
-  const seen = new Map(); for (const x of buildTabs()) for (const d of tabDefs(x.id)) seen.set(d.id, (seen.get(d.id) || 0) + 1);
+  const seen = new Map(); for (const x of BUILD_TABS) for (const d of tabDefs(x.id)) seen.set(d.id, (seen.get(d.id) || 0) + 1);
   assert.deepEqual([...seen].filter(([, n]) => n > 1), [], 'each def on one tab');
   assert.ok(tabDefs('machines').some((d) => d.id === 'lever'));
-  setMech2(false);
-  try { assert.ok(!overlaysFor(s).includes('wires')); assert.equal(buildTabs(), BUILD_TABS); assert.equal(MU.wiresWanted(c).on, false); assert.equal(MU.mechPeek(c, s.bld[s.bld.length - 1], []), null); } finally { setMech2(true); }
+  assert.ok(tabDefs('machines').some((d) => d.id === 'woodgate'), 'the timber gate stands with its lever'); assert.ok(!tabDefs('utility').some((d) => d.id === 'lever'));
   void all;
 });
 test('every word has a row', () => { assert.deepEqual(missingKeys().filter((k) => /^mech2|linkui/.test(k)), []); });

@@ -1,0 +1,167 @@
+{
+ "file": "v14-w12-mech.ecsave",
+ "what": "A real v0.10.1 save with machines at work: colony bot v4, seed 1, a 128 x 128 x 20 hold at the end of game day 30, then Simple machines and Mechanisms known and, by the place, link and lever commands, two timber gates (a lever, a listening horn), a water gauge with a bell, and a treadwheel turning a hand pump through axles; captured the first tick somebody walks the wheel.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=mech --day=30 --max-days=34 --seed=1 --days2 --out=tools/fixtures/v14-w12-mech.ecsave --root=<worktree of d407f87>",
+ "commit": "d407f87",
+ "dirty": true,
+ "bytes": 69681,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 1,
+ "tick": 442190,
+ "hashAtSave": "c6887c8e79cb6530",
+ "at": {
+  "day": 30,
+  "at": [
+   64,
+   67,
+   14
+  ],
+  "lever": 162,
+  "horn": 164,
+  "gauge": 165,
+  "wheel": 167,
+  "pump": 170,
+  "hash": "c6887c8e79cb6530",
+  "tick": 442190
+ },
+ "colonists": [
+  "Ewan Calder",
+  "Linnet Bramwell",
+  "Hester Thorne",
+  "Dagny Deepmantle",
+  "Ysolt Deepmantle",
+  "Lobb Burrow-of-Pellsey",
+  "Dorra Root-of-Barrowmead",
+  "Pell Burrow-of-Pellsey",
+  "Wenna Hearne",
+  "Ileea Weelorn",
+  "Flint In-Basalt",
+  "Krev Charmark",
+  "Oska of the Red Fleece"
+ ],
+ "alive": 13,
+ "foes": 0,
+ "reavers": 0,
+ "items": 161,
+ "buildings": 173,
+ "raids": [],
+ "commands": 696,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 442790,
+   "hash": "58e3b93a864bc038",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Ewan Calder",
+     "mood": 6500,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Linnet Bramwell",
+     "mood": 6250,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Hester Thorne",
+     "mood": 5960,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Dagny Deepmantle",
+     "mood": 5444,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Ysolt Deepmantle",
+     "mood": 6280,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Lobb Burrow-of-Pellsey",
+     "mood": 5474,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Dorra Root-of-Barrowmead",
+     "mood": 3941,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Pell Burrow-of-Pellsey",
+     "mood": 4876,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Wenna Hearne",
+     "mood": 5250,
+     "dead": false
+    },
+    {
+     "id": 12,
+     "name": "Ileea Weelorn",
+     "mood": 4160,
+     "dead": false
+    },
+    {
+     "id": 13,
+     "name": "Flint In-Basalt",
+     "mood": 4800,
+     "dead": false
+    },
+    {
+     "id": 14,
+     "name": "Krev Charmark",
+     "mood": 4600,
+     "dead": false
+    },
+    {
+     "id": 15,
+     "name": "Oska of the Red Fleece",
+     "mood": 4778,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 456590,
+   "hash": "ee0261f5ebc02a13"
+  },
+  "day2": {
+   "tick": 470990,
+   "hash": "b772c059af2699ef"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 93221
+}

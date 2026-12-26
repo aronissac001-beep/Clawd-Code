@@ -15,20 +15,16 @@ import { buildRegistry, DATA_FILES } from '../../js/data/schema.js';
 import { POWER } from '../../js/data/structures/utility.js';
 import { LATER_TECH } from '../../js/data/city/citytypes.js';
 import { POWER as POWER_ON } from '../../js/game/core/flags.js';   // C8.8 flips it: the dark-era checks then become open-era checks
-import { setMech2 } from '../../js/game/world/mech2flag.js';
-
-setMech2(false);   // v0.10.1 MEC: these hold the rules from before MECH2 (mech2.test.mjs has the new ones)
-
 installSim({ stage: '2' });
 const FIX = new URL('../fixtures/', import.meta.url);
 const N_OLD = 40;   // 32 of HEAD 913a723 + the Crown eight (C4.1)
 const WORKS = { axles: 400, treadwheel: 200, triphammer: 350, sawmill: 300, lenses: 350, alchemy: 500, blasting: 550, printing: 450, broadsheets: 250, brass: 300 };
 const UNLOCKS = {
-  axles: ['axle', 'gearbox', 'millstonedrive', 'millrace'], treadwheel: ['treadwheel'], triphammer: ['triphammer', 'poweredbellows', 'triphammermill'],
+  axles: ['millrace'], triphammer: ['triphammer', 'poweredbellows', 'triphammermill'],
   sawmill: ['powersaw'], lenses: ['lensgrinder', 'lenslantern'], alchemy: ['alchemist'], printing: ['press', 'school', 'printinghouse'],
   broadsheets: ['newsboard'], brass: ['clocktower'],
 };
-const RECIPES = { grind_flour_drive: 'axles', lap_lens: 'lenses', make_spyglass: 'lenses', brew_acid: 'alchemy', leach_saltpetre: 'alchemy', burn_lime_alch: 'alchemy',
+const RECIPES = { grind_flour_drive: 'milling', lap_lens: 'lenses', make_spyglass: 'lenses', brew_acid: 'alchemy', leach_saltpetre: 'alchemy', burn_lime_alch: 'alchemy',
   fix_reddye: 'alchemy', pack_charge: 'blasting', print_book: 'printing', make_brass: 'brass' };
 
 test('append-only: positions 0-39 unchanged, the Works ten follow at 40-49 in 8.2 order (8.2)', () => {
@@ -52,6 +48,8 @@ test('the Works era: Crownhold tier or Town scale, gated POWER (8.1)', () => {
 });
 
 test('each Works tech unlocks its rows; every new row is gated POWER and paced by its tech', () => {
+  // v0.10.1: wooden shafts and wheels come with Simple machines, the millstone with Milling (mech2.test.mjs)
+  for (const [id, tech] of [['axle', 'simplemachines'], ['gearbox', 'simplemachines'], ['treadwheel', 'simplemachines'], ['millstonedrive', 'milling']]) { const d = def('structure', id); assert.equal(d.tech, tech, id); assert.equal(d.gate, 'POWER', id); }
   for (const [tech, rows] of Object.entries(UNLOCKS)) for (const id of rows) {
     const d = def('structure', id);
     assert.ok(d, `structure ${id}`); assert.equal(d.tech, tech, id); assert.equal(d.gate, 'POWER', id); assert.equal(d.band, 'crownhold', id);
@@ -98,7 +96,7 @@ for (const f of readdirSync(FIX).filter((x) => x.endsWith('.ecsave')).sort()) {
     forgetPristine();
     const s = await loadBlob(new Uint8Array(readFileSync(new URL(f, FIX))));
     const bits = s.colony.techs;
-    for (let i = N_OLD; i < bits.length * 8; i++) assert.equal((bits[i >> 3] >> (i & 7)) & 1, 0, `bit ${i}`);
+    for (let i = N_OLD; i < bits.length * 8; i++) if (i !== techIndex('simplemachines')) assert.equal((bits[i >> 3] >> (i & 7)) & 1, 0, `bit ${i}`);
     for (const id of Object.keys(WORKS)) assert.equal(hasTech(s, id), false, `${f}: ${id}`);
   });
 }

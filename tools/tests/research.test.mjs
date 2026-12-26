@@ -60,6 +60,8 @@ test('crucible steel is +15 % over steel (8.3); a mortared wall is +50 % over a 
   assert.equal(all('structure').find((d) => (d.flags || []).includes('wall') && !(d.flags || []).includes('door')).id, 'wall');
 });
 
+// a hold saved after the old list closed may know later technologies: exactly these, no others (v0.10.1: learned by harvests, and Simple machines)
+const LATER = { 'v14-w12-mech.ecsave': ['irrigation', 'simplemachines'] };
 const fixtures = readdirSync(FIX).filter((f) => f.endsWith('.ecsave')).sort();
 test('every fixture is present', () => assert.ok(fixtures.length >= 10, `${fixtures.length} fixtures`));
 for (const f of fixtures) {
@@ -69,10 +71,11 @@ for (const f of fixtures) {
     const bits = s.colony.techs;
     const set = [];
     for (let i = 0; i < bits.length * 8; i++) if ((bits[i >> 3] >> (i & 7)) & 1) set.push(i);
-    assert.ok(set.every((i) => i < OLD.length), `bits ${set.join(',')}`);
+    const later = LATER[f] || [];
+    assert.deepEqual(set.filter((i) => i >= OLD.length).map((i) => (all('tech')[i] || {}).id), later, `bits ${set.join(',')}`);
     // decoding against the new list names the same techs as against the frozen old one
-    for (const i of set) assert.equal(all('tech')[i].id, OLD[i]);
+    for (const i of set) if (i < OLD.length) assert.equal(all('tech')[i].id, OLD[i]);
     for (const id of OLD) assert.equal(techIndex(id), OLD.indexOf(id));
-    for (const id of Object.keys(CROWN)) assert.equal(hasTech(s, id), false, `${f}: ${id}`);
+    for (const id of Object.keys(CROWN)) assert.equal(hasTech(s, id), later.includes(id), `${f}: ${id}`);
   });
 }

@@ -482,9 +482,7 @@ const MINE = new Map();   // id -> entry
 /** Wrap the kit's entries with the machines' (index.js installKit calls it last). Returns the ids wrapped. */
 export function installMachines2(registerArt, entryFor, getState, artMeta, kit) {
   const out = [];
-  // rows behind a closed gate (MECH2 off) too: opening it later needs no new kit
-  const rows = [...CONTENT.all('structure')], have = new Set(rows.map((d) => d.id));
-  for (const [id] of MACH_STRUCTS) { const d = have.has(id) ? null : structDef(id); if (d) rows.push(d); }
+  const rows = CONTENT.all('structure');
   for (const d of rows) {
     const held = ['lockable', 'liftbridge', 'pump'].some((f) => hasFlag(d, f)) || hasFlag(d, 'door');
     if (!lookOf(d.id) && !TWO.includes(d.id) && d.id !== 'boiler' && !held) continue;

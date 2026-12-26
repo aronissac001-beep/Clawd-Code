@@ -10,7 +10,6 @@ import { addBuilding } from '../../js/game/core/apply.js';
 import * as ME from '../../js/game/world/mechanisms.js';
 import { ensureWorld } from '../../js/game/world/worldrec.js';
 import * as UT from '../../js/data/structures/utility.js';
-import { setMech2 } from '../../js/game/world/mech2flag.js';
 import * as M from '../../js/engine/art/machines2.js';
 import { ART } from '../../js/engine/art/keys.js';
 import { ALL_PARTS } from '../../js/engine/art/index.js';
@@ -85,17 +84,14 @@ test('an overloaded drive turns slower than a light one', () => {
   assert.ok(M.shareOf(s, a) > 0.5 && M.shareOf(s, a) < 0.7, String(M.shareOf(s, a)));
 });
 
-test('MECH2 parts: a sensor and its bell, a held lamp and a held fan show what the hold holds', () => {
-  setMech2(true);
-  try {
-    const s = hold(), sn = put(s, 'watergauge', 5, 5), bell = put(s, 'alarmbell', 7, 5), fan = put(s, 'bellowsfan', 9, 5), lamp = put(s, 'damplamp', 11, 5), wg = put(s, 'woodgate', 13, 5);
-    bell.link = sn.id;
-    assert.equal(M.machState(s, sn), 0); assert.equal(M.machState(s, bell), 0); assert.equal(M.lampOut(s, lamp), false);
-    M.tickClock({ time: 300 }, s); assert.equal(M.shareOf(s, fan), 0.5, 'cranked by hand');
-    ensureWorld(s).mech = [[sn.id, 1], [fan.id, 2], [lamp.id, 2], [wg.id, 2]];
-    assert.equal(M.machState(s, sn), 1); assert.equal(M.machState(s, bell), 1); assert.equal(M.lampOut(s, lamp), true); assert.equal(M.shareOf(s, fan), 0);
-    assert.equal(M.machState(s, wg, 'woodgate', 2, 1), 2);
-  } finally { setMech2(null); }
+test('a sensor and its bell, a held lamp and a held fan show what the hold holds', () => {
+  const s = hold(), sn = put(s, 'watergauge', 5, 5), bell = put(s, 'alarmbell', 7, 5), fan = put(s, 'bellowsfan', 9, 5), lamp = put(s, 'damplamp', 11, 5), wg = put(s, 'woodgate', 13, 5);
+  bell.link = sn.id;
+  assert.equal(M.machState(s, sn), 0); assert.equal(M.machState(s, bell), 0); assert.equal(M.lampOut(s, lamp), false);
+  M.tickClock({ time: 300 }, s); assert.equal(M.shareOf(s, fan), 0.5, 'cranked by hand');
+  ensureWorld(s).mech = [[sn.id, 1], [fan.id, 2], [lamp.id, 2], [wg.id, 2]];
+  assert.equal(M.machState(s, sn), 1); assert.equal(M.machState(s, bell), 1); assert.equal(M.lampOut(s, lamp), true); assert.equal(M.shareOf(s, fan), 0);
+  assert.equal(M.machState(s, wg, 'woodgate', 2, 1), 2);
 });
 
 test('the gear loop: quiet, capped, one source, released, silent when muted or saving battery', () => {

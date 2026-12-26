@@ -2,11 +2,9 @@
 // research 'mechanisms', 9.5; data js/data/structures/utility.js lever + plate, walls.js gate,
 // defence.js deadfall; tuning WORLD.mech; Stage 2).
 //
-//   Links: a gate, door or linkable trap names its lever or plate in Building.link (C2). A lever or
-//   plate drives at most WORLD.mech.links (4) of them. When a lockable gate or a linkable trap is
-//   finished it links itself to the nearest lever or plate within linkR (12) that has a free link;
-//   when a lever or plate is finished it takes the nearest unlinked lockable gates and linkable traps
-//   within linkR (doors only link by the `link` command). Removing either end clears the link.
+//   Links: a gate, door or linkable trap names its lever, plate or sensor in Building.link (C2). A lever works 2 of them
+//   (4 with Mechanisms, 8 with Linkage), a plate WORLD.mech.links (4). A new gate, trap or source may link itself to a near
+//   partner in the same space (sensors.js onBuilt2; doors only link by the `link` command). Removing either end clears the link.
 //
 //   Gate modes (saved in s.colony.world.mech as [bldId, mode], sorted by id; no entry = 0):
 //     0 closed   a normal door: colonists pass, hostiles see a wall they must break (12.3)
@@ -47,9 +45,8 @@
 //   API (C9.2): maxLinks(s, src), isRelay(b), isTimer(b), isCounter(b), isRodLine(b), clockWet(s, b), pulse(s, id),
 //   setTimer(s, id, every), setCount(s, id, n), setPulseMode(s, id, mode), countOf(s, id), timerOf(s, id).
 //
-//   v0.10.1 (MECH2, off until ship; the rest of it is in sensors.js, whose API this file re-exports): sensors are sources too,
-//   bells, fans and lamps are targets, a gate waits for the person standing in it, a link that goes away lets its part go, and
-//   automatic links stay inside one space. Every branch below is behind mech2On().
+//   v0.10.1 (sensors.js, whose API this file re-exports): sensors are sources too, bells, fans and lamps are targets, a gate
+//   waits for the person standing in it, a link that goes away lets its part go, and automatic links stay inside one space.
 
 import { W, H, PLANE, TER, getBit } from '../core/grid.js';
 import { BUS } from '../core/bus.js';
@@ -64,7 +61,6 @@ import { installPumps } from './pumps.js';
 import { removeBuilding } from '../core/apply.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { LINK, MECH2_BAL } from '../../data/structures/utility.js';
-import { mech2On } from './mech2flag.js';
 import { markLoadsStale } from './power.js';
 import * as S2 from './sensors.js';
 import { SIEGE } from '../../data/structures/defence.js';
@@ -91,11 +87,9 @@ export const isCounter = (b) => { const r = linkRow(b); return !!r && r.in === '
 export const isWaterClock = (b) => isTimer(b) && !!linkRow(b).water;
 /** A relay is linked to a source and drives targets of its own: a rod line or a counter. */
 export const isRelay = (b) => isRodLine(b) || isCounter(b);
-const isTarget = (b) => isGate(b) || isLinkableTrap(b) || isRelay(b) || (mech2On() && (S2.isRunner(b) || S2.isBell(b)));
-const isSource = (b) => isLever(b) || isPlate(b) || isRodLine(b) || isTimer(b) || isCounter(b) || (mech2On() && S2.isSensor(b));
+const isTarget = (b) => isGate(b) || isLinkableTrap(b) || isRelay(b) || S2.isRunner(b) || S2.isBell(b);
+const isSource = (b) => isLever(b) || isPlate(b) || isRodLine(b) || isTimer(b) || isCounter(b) || S2.isSensor(b);
 export { isTarget as isMechTarget, isSource as isMechSource };
-/** Does a source of this kind drop traps (a pulse or a press, not a lever's hold)? */
-const firesTraps = (b) => isPlate(b) || isTimer(b) || isCounter(b) || isRodLine(b);
 // Tech check without importing colony/research.js (an import cycle through work/construct.js): the tech's bit in
 // s.colony.techs, or research.js hasTech when K binds it (bindTechCheck), which also counts free techs of open eras.
 let techFn = null;
@@ -107,9 +101,9 @@ export function knows(s, id) {
   const i = allOf('tech').findIndex((t) => t.id === id);
   return i >= 0 && i < techs.length * 8 && getBit(techs, i) === 1;
 }
-/** How many targets source `src` may drive (8.5: a lever with Linkage drives 8; a plate keeps WORLD.mech.links). */
+/** How many targets source `src` may drive (a lever 2, with Mechanisms 4, with Linkage 8; a plate WORLD.mech.links). */
 export function maxLinks(s, src) {
-  if (mech2On() && isLever(src) && !knows(s, 'mechanisms')) return MECH2_BAL.leverLinks;
+  if (isLever(src) && !knows(s, 'mechanisms')) return MECH2_BAL.leverLinks;
   if (isLever(src)) return LINK.lever && knows(s, LINK.lever.tech) ? LINK.lever.out : MECH.links;
   const r = linkRow(src);
   if (r) return r.out || (LINK.lever ? LINK.lever.out : MECH.links);
@@ -151,34 +145,23 @@ function wouldLoop(s, bId, src) {
 /** Link building bId (a gate, door or linkable trap) to the lever or plate srcId; srcId null unlinks. */
 export function link(s, bId, srcId) {
   const b = s.bld[bId];
-  if (!b || !isTarget(b)) return 'only gates, doors, traps, rod lines and counters can be linked';
-  if (srcId === null || srcId === undefined) { const was = b.link; b.link = null; if (mech2On()) S2.onUnlinked(s, b, was); return null; }
+  if (!b || !isTarget(b)) return 'that cannot be linked';
+  if (srcId === null || srcId === undefined) { const was = b.link; b.link = null; S2.onUnlinked(s, b, was); return null; }
   const src = s.bld[srcId];
-  if (!isSource(src) || srcId === bId) return 'link it to a lever or a pressure plate';
+  if (!isSource(src) || srcId === bId) return 'link it to a lever, a plate or a sensor';
   if (isLever(src) && isLinkableTrap(b) && !isGate(b)) return 'a lever cannot drop a trap; use a pressure plate';
   if (isCounter(b) && (isLever(src) || isTimer(src))) return 'a counter counts presses; link it to a pressure plate';
   if (isRelay(b) && wouldLoop(s, bId, src)) return 'that would make a loop';
   const n = b.link !== srcId ? linksOf(s, srcId).length : 0;
-  // A lever under the old cap needs no tech lookup (its cap is never below WORLD.mech.links).
-  const cap = b.link === srcId || (isLever(src) && n < MECH.links && !mech2On()) ? Infinity : maxLinks(s, src);
+  const cap = b.link === srcId ? Infinity : maxLinks(s, src);
   if (n >= cap) return `a ${(structDef(src.def) || { name: 'mechanism' }).name.toLowerCase()} drives at most ${cap} links`;
   b.link = srcId;
-  if (mech2On()) { S2.onLinked(s, b, src); return null; }
-  if (isLever(src) && isGate(b)) setGate(s, b, mechState(s, srcId));
-  else if (isLever(src) && isRodLine(b)) hold(s, b, mechState(s, srcId), new Set([srcId]));
+  S2.onLinked(s, b, src);
   return null;
 }
 
-export function setGate(s, b, mode) {
-  if (mech2On()) return S2.holdPart(s, b, mode);
-  const w = ensureWorld(s);
-  const before = mechState(s, b.id);
-  if (before === mode) return false;
-  if (mode === GATE.CLOSED) dropKey(w.mech, b.id); else putKey(w.mech, [b.id, mode]);
-  if (refreshFn && b.st === 'done') refreshFn(s, b);
-  if (b.st === 'done') activateBuilding(s, b, footprint(s, b));   // a toggle wakes the fluid around it (2.8 Z3)
-  return true;
-}
+/** Put a gate, bridge or machine in `mode` (it waits for someone standing in it: sensors.js holdPart). True when it moved. */
+export const setGate = (s, b, mode) => S2.holdPart(s, b, mode);
 /** Re-derive the map under b after its mode changed, and wake the water round it. */
 export function partMoved(s, b) {
   if (b.st !== 'done') return;
@@ -195,9 +178,9 @@ export function setLever(s, id, mode) {
   let n = 0;
   for (const g of linksOf(s, id)) {
     if (isGate(g)) { if (setGate(s, g, mode)) n++; } else if (isRodLine(g)) n += hold(s, g, mode, new Set([id]));
-    else if (mech2On() && S2.isRunner(g)) { if (S2.holdPart(s, g, mode)) n++; }
+    else if (S2.isRunner(g)) { if (S2.holdPart(s, g, mode)) n++; }
   }
-  if (mech2On()) S2.bellCheck(s);
+  S2.bellCheck(s);
   return n;
 }
 /** A rod line takes a lever's hold and passes it on. Returns the number of gates that changed. */
@@ -209,7 +192,7 @@ function hold(s, r, mode, seen) {
   let n = 0;
   for (const g of linksOf(s, r.id)) {
     if (isGate(g)) { if (setGate(s, g, mode)) n++; } else if (isRodLine(g)) n += hold(s, g, mode, seen);
-    else if (mech2On() && S2.isRunner(g)) { if (S2.holdPart(s, g, mode)) n++; }
+    else if (S2.isRunner(g)) { if (S2.holdPart(s, g, mode)) n++; }
   }
   return n;
 }
@@ -227,7 +210,7 @@ export function firePlate(s, id) {
   const w = ensureWorld(s);
   putKey(w.mech, [id, s.tick + MECH.plateCooldown]);
   const r = fireLinks(s, id, GATE.LOCKED, new Set([id]));
-  if (mech2On()) S2.bellCheck(s);
+  S2.bellCheck(s);
   return r;
 }
 /** Send a pulse from source id: its finished gates go to `mode`, its traps drop, rod lines pass it on, counters count. */
@@ -237,7 +220,7 @@ function fireLinks(s, id, mode, seen, out = { gates: 0, traps: 0 }) {
     if (isGate(b)) { if (setGate(s, b, mode)) out.gates++; }
     else if (isRodLine(b)) { if (!seen.has(b.id)) { seen.add(b.id); fireLinks(s, b.id, mode, seen, out); } }
     else if (isCounter(b)) { if (!seen.has(b.id) && countPress(s, b)) { seen.add(b.id); pulseFrom(s, b, seen, out); } }
-    else if (mech2On() && (S2.isRunner(b) || S2.isBell(b))) { if (S2.isRunner(b) && !isPlate(s.bld[id]) && S2.holdPart(s, b, mode)) out.gates++; }
+    else if (S2.isRunner(b) || S2.isBell(b)) { if (S2.isRunner(b) && !isPlate(s.bld[id]) && S2.holdPart(s, b, mode)) out.gates++; }
     else if (isLinkableTrap(b)) { if (b.def === 'murderhole') dropHole(s, b); else springDeadfall(s, b); out.traps++; }
   }
   return out;
@@ -341,7 +324,7 @@ export function springDeadfall(s, b) {
   const ids = [];
   for (const f of s.foes) {
     if (!f || !f.hp || f.hp.hp <= 0) continue;
-    if (mech2On() && (f.z | 0) !== (b.z | 0)) continue;   // MECH2: rock falls on its own level
+    if ((f.z | 0) !== (b.z | 0)) continue;   // rock falls on its own level
     const i = foeTileOf(f);
     if (Math.max(Math.abs((i % W) - b.x), Math.abs(((i / W) | 0) - b.y)) <= 1) ids.push(f.id);
   }
@@ -360,7 +343,7 @@ export function mechanismSystem(s) {
   if (!s.foes.length) return;
   for (const f of s.foes) {
     if (!f || !f.hp || f.hp.hp <= 0) continue;
-    const id = s.rt.occ[foeTileOf(f) + (mech2On() ? (f.z | 0) * PLANE : 0)];   // MECH2: on its own level (before, plates only worked on the lowest)
+    const id = s.rt.occ[(f.z | 0) * PLANE + foeTileOf(f)];
     if (id < 0) continue;
     const p = s.bld[id];
     if (!isPlate(p) || p.st !== 'done') continue;
@@ -370,43 +353,12 @@ export function mechanismSystem(s) {
 }
 
 // ---- Auto-linking and clean-up (BUS.built, BUS.removed) ------------------------------------------------
-const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-function onBuilt(s, b) {
-  if (!worldStage2() || !b || b.st !== 'done') return;
-  if (mech2On()) { S2.onBuilt2(s, b); return; }
-  const unlinked = (o) => o.link === null || o.link === undefined;
-  // A target (a gate, trap, rod line or counter) links itself to the nearest source with a free link.
-  if ((isLockable(b) || isLinkableTrap(b) || isRelay(b)) && unlinked(b)) {
-    let best = null, bd = MECH.linkR + 1;
-    for (const o of s.bld) {
-      if (!o || o === b || o.st !== 'done' || !isSource(o) || cheb(o, b) >= bd) continue;
-      if (isLever(o) && !isGate(b) && !isRelay(b)) continue;
-      if (isCounter(b) && !(isPlate(o) || isRodLine(o))) continue;
-      if (linksOf(s, o.id).length >= maxLinks(s, o)) continue;
-      if (isRelay(b) && wouldLoop(s, b.id, o)) continue;
-      bd = cheb(o, b); best = o;
-    }
-    if (best) link(s, b.id, best.id);
-    if (!isRelay(b)) return;
-  }
-  // A source (a lever, plate, timer, counter or rod line) takes the nearest unlinked lockable gates (and traps, if it drops them).
-  if (isSource(b)) {
-    const cands = [];
-    for (const o of s.bld) {
-      if (!o || o === b || o.st !== 'done' || !unlinked(o) || cheb(o, b) > MECH.linkR) continue;
-      if (!(isLockable(o) || (firesTraps(b) && isLinkableTrap(o)))) continue;
-      cands.push(o);
-    }
-    cands.sort((p, q) => cheb(p, b) - cheb(q, b) || p.id - q.id);
-    const room = Math.max(0, maxLinks(s, b) - linksOf(s, b.id).length);
-    for (const o of cands.slice(0, room)) link(s, o.id, b.id);
-  }
-}
+function onBuilt(s, b) { if (worldStage2() && b && b.st === 'done') S2.onBuilt2(s, b); }
 function onRemoved(s, b) {
   const w = s.colony.world;
   if (w) dropKey(w.mech, b.id);
-  if (mech2On()) S2.onRemoved2(s, b);
-  if (isSource(b)) for (const o of s.bld) if (o && o.link === b.id && o.id !== b.id) { o.link = null; if (mech2On()) S2.onUnlinked(s, o, b.id, true); }
+  S2.onRemoved2(s, b);
+  if (isSource(b)) for (const o of s.bld) if (o && o.link === b.id && o.id !== b.id) { o.link = null; S2.onUnlinked(s, o, b.id, true); }
 }
 
 export function installMechanisms() {
@@ -429,7 +381,6 @@ export function installMechanisms() {
       || (c.mode !== undefined && c.mode !== null ? setPulseMode(s, c.bId, c.mode) : null);
     return r ? { ok: false, reason: r } : { ok: true };
   });
-  S2.installSensors();   // v0.10.1 MEC: sensors, waiting gates, bells, the shut-in check (quiet while MECH2 is off)
+  S2.installSensors();   // v0.10.1 MEC: sensors, waiting gates, bells, the shut-in check
 }
 export * from './sensors.js';
-export { mech2On, setMech2 } from './mech2flag.js';

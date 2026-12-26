@@ -5,12 +5,17 @@
 import { W, H, D, PLANE, TER, clamp } from '../core/grid.js';
 import { def, all, structDef, sizeOf, tilesOf, hasFlag } from '../core/content.js';
 import { checkPlace, needOf } from '../core/apply.js';
+import { POWER } from '../../data/structures/utility.js';
 
-/** How a def is placed by the finger: 'line' (walls, palisades and fences along a drag), 'rect' (floors, roads), 'single'. */
+/** What a one-tile part's turn means: 'line' a shaft runs north-south or east-west, 'side' a pump pours to one side, null nothing. */
+export const turnOf = (d) => (!d ? null : POWER[d.id] && POWER[d.id].carry === 'line' ? 'line' : hasFlag(d, 'pump') ? 'side' : null);
+
+/** How a def is placed by the finger: 'line' (walls, palisades, fences and shafts along a drag), 'rect' (floors, roads), 'single'. */
 export function placeShape(d) {
   if (!d) return 'single';
   if (hasFlag(d, 'floor')) return 'rect';
   if ((hasFlag(d, 'wall') || hasFlag(d, 'fence')) && !hasFlag(d, 'door')) return 'line';
+  if (turnOf(d) === 'line') return 'line';   // a run of shafts along a drag
   return 'single';
 }
 
@@ -20,8 +25,10 @@ export function anchorFor(d, tile, rot = 0) {
   return { x: clamp(tile.x - ((w - 1) >> 1), 0, W - w), y: clamp(tile.y - ((h - 1) >> 1), 0, H - h) };
 }
 
-/** Next rotation: 1x1 and square defs do not rotate (0 stays 0); others turn a quarter. */
+/** Next rotation: a shaft turns across, a pump a quarter; other 1x1 and square defs do not rotate (0 stays 0); the rest turn a quarter. */
 export function nextRot(d, rot) {
+  const k = turnOf(d);
+  if (k) return k === 'line' ? (rot & 1) ^ 1 : (rot + 1) & 3;
   const [w, h] = sizeOf(d, 0);
   return w === h ? 0 : (rot + 1) & 3;
 }

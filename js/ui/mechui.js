@@ -1,5 +1,5 @@
 // Machines on the screen (v0.10.1 MUI; docs/SYSTEMS-V10.md stage 2): see what works what, change it with two taps. UI only:
-// it reads mechGraph, sensorState and mechWhy (js/game/world/mechanisms.js, through linkui.js mechSim) and sends commands.
+// it reads mechGraph, sensorState and mechWhy (js/game/world/mechanisms.js) and sends commands.
 //   machineKind(b)              'lever' | 'sensor' | 'plate' | 'source' | 'target' | 'power' | null
 //   sentence(s, b)              the machine as one sentence, in pieces: { before, dir, value, act, targets, now, text }
 //   mechPeek(ctx, b, acts)      the peek card's body and actions for a machine: { sub, body, acts } or null (peek.js hook)
@@ -15,17 +15,16 @@ import { t, has, list } from './strings.js';
 import { TILE, W, H } from '../game/core/grid.js';
 import { BUS } from '../game/core/bus.js';
 import { structDef, hasFlag } from '../game/core/content.js';
-import { isLever, isPlate, linksOf, mechState } from '../game/world/mechanisms.js';
+import { isLever, isPlate, linksOf, mechState, mechGraph, mechWhy, sensorState, sensorActs, bellRinging, linkInfo } from '../game/world/mechanisms.js';
 import { POWER, footprint, netOf, useNow, sourceMake } from '../game/world/power.js';
-import * as UTIL from '../data/structures/utility.js';
+import { SENSOR, LINK } from '../data/structures/utility.js';
 import { layoutWires, drawWires, markAt, WIRE } from '../engine/render/wires.js';
-import { mechSim, mech2On, isLinkSource, isLinkTarget, startLinking, startControl, leverHere, targetAt, partName, nearSpot, mechLine } from './linkui.js';
+import { isLinkSource, isLinkTarget, startLinking, startControl, leverHere, targetAt, partName, nearSpot, mechLine } from './linkui.js';
 import { ghost, anchorFor, nextRot } from '../game/tools/place.js';
 import { levelText } from '../game/tools/levels.js';
 import { lockedWhy } from './architect.js';
 import { defThumb } from './thumbs.js';
 
-export { mech2On };
 const T = TILE;
 const safe = (fn, d = null) => { try { return fn(); } catch (_) { return d; } };
 const linked = (b) => !!b && b.link !== null && b.link !== undefined;
@@ -33,11 +32,11 @@ const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
 
 // ---- what a building is ---------------------------------------------------------------------------------------------
 /** The sensor's data row (utility.js SENSOR, by id), or null. */
-export const sensorRow = (b) => { const S = UTIL.SENSOR; const id = typeof b === 'string' ? b : b && b.def; return (S && id && S[id]) || null; };
+export const sensorRow = (b) => { const id = typeof b === 'string' ? b : b && b.def; return (id && SENSOR[id]) || null; };
 /** The sensor def that senses `what`, or null. */
-export const sensorFor = (what) => { const S = UTIL.SENSOR || {}; const id = Object.keys(S).sort().find((k) => S[k].senses === what); return id && structDef(id) ? id : null; };
-/** A part's drive row (utility.js POWER, and POWER2 while MECH2 is on), or null. */
-const rowOf = (b) => (b && (POWER[b.def] || (UTIL.POWER2 && UTIL.POWER2[b.def]))) || null;
+export const sensorFor = (what) => Object.keys(SENSOR).sort().find((k) => SENSOR[k].senses === what) || null;
+/** A part's drive row (utility.js POWER), or null. */
+const rowOf = (b) => (b && POWER[b.def]) || null;
 export function machineKind(b) {
   if (!b) return null;
   if (sensorRow(b)) return 'sensor';
@@ -50,8 +49,8 @@ export function machineKind(b) {
 /** A def of the Machines group (the Build menu, and the wires that show while one is placed). */
 export function isMachineDef(d) {
   if (!d) return false;
-  if (sensorRow(d.id) || (UTIL.LINK && UTIL.LINK[d.id]) || (POWER[d.id] && !(d.workbench && !d.workbench.workplace))) return true;
-  return ['lever', 'plate', 'liftbridge', 'floodgate', 'pump', 'fan'].some((f) => hasFlag(d, f));
+  if (sensorRow(d.id) || LINK[d.id] || (POWER[d.id] && !(d.workbench && !d.workbench.workplace))) return true;
+  return ['lever', 'plate', 'liftbridge', 'floodgate', 'pump', 'fan'].some((f) => hasFlag(d, f)) || (d.cat === 'utility' && hasFlag(d, 'door'));   // the last: the timber gate
 }
 /** Targets a source works, finished or planned, in id order. */
 const targetsOf = (s, b) => linksOf(s, b.id);
@@ -61,28 +60,17 @@ const targetsOf = (s, b) => linksOf(s, b.id);
 let pend = null;
 const clock = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 function sensorView(s, b) {
-  const f = mechSim('sensorState'), st = f ? safe(() => f(s, b)) : null;
+  const st = safe(() => sensorState(s, b));
   if (!st) return null;
   if (pend && pend.id === b.id && clock() < pend.until) return { ...st, ...pend.set };
   return st;
 }
 const valueText = (senses, n) => t('mech2.v.' + senses, { n });
 /** What acts a sensor may be given, by the parts it works. */
-export function actsFor(s, b) {
-  const own = mechSim('sensorActs');
-  if (typeof own === 'function') { const a = safe(() => own(s, b)); if (a && a.length) return a; }
-  const out = new Set(), ts = targetsOf(s, b);
-  for (const x of ts) {
-    const d = structDef(x.def);
-    if (x.def === 'alarmbell') out.add('ring');
-    else if (hasFlag(d, 'pump') || hasFlag(d, 'fan') || hasFlag(d, 'light')) { out.add('run'); out.add('stop'); }
-    else { out.add('close'); out.add('open'); if (!hasFlag(d, 'floodgate')) out.add('lock'); }
-  }
-  return out.size ? ['close', 'open', 'lock', 'run', 'stop', 'ring'].filter((a) => out.has(a)) : ['close', 'open', 'lock', 'run', 'stop', 'ring'];
-}
+export const actsFor = (s, b) => sensorActs(s, b);
 /** The words of what a lever, gate or machine does now. */
 export function stateWord(s, b) {
-  const d = structDef(b.def), ring = mechSim('bellRinging'), m = b.def === 'alarmbell' ? (ring && safe(() => ring(s, b)) ? 2 : 0) : mechState(s, b.id);
+  const d = structDef(b.def), m = b.def === 'alarmbell' ? (safe(() => bellRinging(s, b)) ? 2 : 0) : mechState(s, b.id);
   const fam = hasFlag(d, 'liftbridge') ? 'bridge' : hasFlag(d, 'floodgate') ? 'sluice' : hasFlag(d, 'pump') || hasFlag(d, 'fan') || hasFlag(d, 'light') ? 'machine' : b.def === 'alarmbell' ? 'bell' : 'door';
   return t(`mech2.st.${fam}.${m === 1 ? 'open' : m === 2 ? 'lock' : 'closed'}`);
 }
@@ -138,7 +126,7 @@ function fixOf(ctx, b, id) {
   }
 }
 export function whyOf(ctx, b) {
-  const f = mechSim('mechWhy'), w = f ? safe(() => f(ctx.s, b)) : null;
+  const w = safe(() => mechWhy(ctx.s, b));
   if (!w) return null;
   let key = typeof w === 'string' ? w : w.key;
   if (key === 'mech2.why.sourceOff' && !(w.args && ctx.s.bld[w.args.src])) key = 'mech2.why.selfOff';
@@ -178,7 +166,7 @@ export function powerView(s, b) {
 // ---- the peek card -------------------------------------------------------------------------------------------------------
 /** A machine's body in the peek card, or null. acts: the card's own actions (Details stays last). */
 export function mechPeek(ctx, b, acts) {
-  if (!mech2On() || !b || b.st !== 'done') return null;
+  if (!b || b.st !== 'done') return null;
   const s = ctx.s, kind = machineKind(b);
   if (!kind) return null;
   // a plain door says nothing of machines until the hold has one to work it
@@ -225,7 +213,7 @@ export function mechPeek(ctx, b, acts) {
     if (st.targets.length || !why) body.append(line);
   } else if (kind === 'target') {
     line.append(...(st.src ? [word(t('mech2.s.targetHead')), btn('mech-go', partName(s, st.src), t('mech2.a.go', { name: partName(s, st.src) }), () => goTo(ctx, st.src), '.name')] : [word(t('mech2.s.free'))]));
-    const info = mechSim('linkInfo'), li = st.src && info ? safe(() => info(s, b)) : null;
+    const li = st.src ? safe(() => linkInfo(s, b)) : null;
     if (li && li.auto) line.append(h('span.ec-mech-w.ec-mech-none', { text: t('mech2.s.auto') }));
     if (hasFlag(structDef(b.def), 'lockable') || b.def === 'alarmbell' || st.src) body.append(line);
   }
@@ -255,9 +243,9 @@ export function mechPeek(ctx, b, acts) {
 
 // ---- the wires overlay ---------------------------------------------------------------------------------------------------
 const EMPTY = Object.freeze({ nodes: [], wires: [] });
-const graphOf = (s) => { const f = mechSim('mechGraph'); return (f && safe(() => f(s))) || EMPTY; };
+const graphOf = (s) => safe(() => mechGraph(s)) || EMPTY;
 const placeOf = (s) => (id) => { const b = s.bld[id]; if (!b) return null; const [x0, y0, x1, y1] = footprint(b); return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, z: b.z | 0 }; };
-export const wiresOffered = (s) => mech2On() && s.bld.some((b) => b && b.st === 'done' && isLinkSource(b));
+export const wiresOffered = (s) => s.bld.some((b) => b && b.st === 'done' && isLinkSource(b));
 const cur = { s: null, z: -1, at: -1e9, tick: -1, n: -1, lay: null, g: EMPTY };
 /** The layout of level z, worked out again at most four times a second. */
 function layoutNow(s, z, force = false) {
@@ -293,7 +281,6 @@ export function wiresDetails(ctx) {
 }
 /** Is the overlay on now, and which parts does it favour? { on, focus } */
 export function wiresWanted(ctx) {
-  if (!mech2On()) return { on: false, focus: null };
   const u = ctx.ui || {}, tl = u.tool;
   if (tl) {
     if (tl.kind === 'link') return { on: true, focus: new Set([tl.srcId !== undefined ? tl.srcId : tl.tgtId]) };
@@ -434,7 +421,6 @@ const sizeOne = (id) => { const d = structDef(id); return !!d && d.size && d.siz
 
 /** The three setup cards for the Build menu's Machines group. make(label, o): the menu's own buildCard. */
 export function setupCards(ctx, make) {
-  if (!mech2On()) return [];
   const head = h('h3.ec-sub.ec-span', { text: t('mech2.su.head') });
   return [head, ...SETUPS.map((su) => {
     const [a, b] = su.parts(ctx.s), locked = setupLocked(ctx.s, su), src = structDef(su.src ? b : a) || structDef(b) || structDef(a);
@@ -443,16 +429,14 @@ export function setupCards(ctx, make) {
     return c;
   }), h('h3.ec-sub.ec-span', { text: t('mech2.su.parts') })];
 }
-/** The Build menu's Machines tab (architect.js shows it while MECH2 is on; those defs leave Utility). */
-export const MACHINE_TAB = Object.freeze({ id: 'machines', icon: 'mach.lever', get label() { return t('mech2.tab'); }, get help() { return t('mech2.tabHelp'); }, pick: (d) => mech2On() && d.cat === 'utility' && isMachineDef(d) });
 
 // ---- the Guide's pictures ------------------------------------------------------------------------------------------------
 export function mechGuideArt() {
   const pic = (id) => { const d = id ? structDef(id) : null; return h('span.ec-mech-gp', null, (d && defThumb(d, 56)) || h('span', { html: icon('gear') }), h('span', { text: d ? d.name : '' })); };
   const row = (a, b, on, words) => h('figure.ec-mech-fig', null, h('div', null, pic(a), h('i.ec-mech-wire' + (on ? '.on' : ''), { 'aria-hidden': 'true' }), pic(b)), h('figcaption', { text: words }));
   const box = h('div.ec-mech-figs');
-  box.append(row('lever', 'gate', true, t('mech2.g.lever')));
-  if (sensorFor('water')) box.append(row(sensorFor('water'), 'alarmbell', true, t('mech2.g.flood')));
-  box.append(row(sensorFor('foe') || 'plate', 'gate', false, t('mech2.g.off')));
+  box.append(row('lever', 'woodgate', true, t('mech2.g.lever')));
+  box.append(row(sensorFor('water'), 'alarmbell', true, t('mech2.g.flood')));
+  box.append(row(sensorFor('foe'), 'woodgate', false, t('mech2.g.off')));
   return box;
 }

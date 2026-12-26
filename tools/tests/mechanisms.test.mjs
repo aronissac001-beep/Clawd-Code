@@ -18,10 +18,6 @@ import { link, setLever, pullLever, gateMode, isGate, GATE } from '../../js/game
 import { fluidBlocked, bridgeRaised } from '../../js/game/world/fluids.js';
 import { PARTS2, TOP2 } from '../../js/engine/art/kit2.js';
 import { Px } from '../../js/engine/art/pixel.js';
-import { setMech2 } from '../../js/game/world/mech2flag.js';
-
-setMech2(false);   // v0.10.1 MEC: these hold the rules from before MECH2 (mech2.test.mjs has the new ones)
-
 const ZS = 4, ZT = ZS - 1, BX = 16;   // the surface, the channel level under it, the bridge's column
 /** 32 x 32 x 6: rock below zS, grass on zS with a river strip (x 0-12, y 10); a 3-wide channel y 9-11 at zT. */
 function scene(seed = 'LB') {
@@ -144,11 +140,12 @@ function flat(seed = 'LK') {
 function put(s, def, x, y, z = ZS) { const b = newBuilding(s.bld.length, def, x, y, 0, null, { z, st: 'done' }); s.bld.push(b); refreshBuilding(s, b); return b; }
 const doors = (s, n, y = 20) => Array.from({ length: n }, (_, k) => put(s, 'door', 2 + k * 3, y));
 
-test('C9.2 a lever drives 8 targets in one tick once Linkage is known (4 before)', () => {
+test('C9.2 a lever drives 8 targets in one tick once Linkage is known (2 at first, 4 with Mechanisms)', () => {
   const s = flat();
   const lv = put(s, 'lever', 1, 1);
   const ds = doors(s, 8);
-  assert.equal(maxLinks(s, lv), 4, 'before Linkage: the old 4');
+  assert.equal(maxLinks(s, lv), 2, 'a simple wooden lever');
+  grantTech(s, 'mechanisms'); assert.equal(maxLinks(s, lv), 4);
   let refused = 0;
   for (const d of ds) if (link(s, d.id, lv.id)) refused++;
   assert.equal(refused, 4, 'the 5th to 8th links are refused');

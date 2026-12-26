@@ -37,7 +37,7 @@ test('Architect: every Stage 2 buildable (not a zone, not the Hearth) is on exac
   const twice = [...seen].filter(([, n]) => n > 1).map(([id]) => id);
   assert.deepEqual(missing, [], 'missing from the Architect');
   assert.deepEqual(twice, [], 'on two tabs');
-  assert.equal(BUILD_TABS.length, 11);
+  assert.equal(BUILD_TABS.length, 12);   // v0.10.1: Machines
   // Z2.9 (F27): a Hamlet-band structure at Camp is not tier-locked; a researched structure names its tech
   const ham = want.find((d) => (d.band || d.tier) === 'hamlet');
   assert.doesNotMatch(lockedWhy(s, ham) || '', /Needs Hamlet/);
