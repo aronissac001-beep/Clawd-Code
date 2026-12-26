@@ -214,7 +214,7 @@ export const Net = {
     }, wait);
   },
   leave(silent) {
-    if (this.role === 'guest') this.sendGuestState();
+    if (this.role === 'guest') { NW.flush(); this.sendGuestState(); } // (what I changed in the last moment first: a bag I dropped, a box I filled)
     this.restored = false;
     clearInterval(this.aliveT); this.reviving = false;
     if (this.role === 'host') this.broadcast({ t: 'bye' });
