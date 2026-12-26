@@ -37,7 +37,7 @@ function showCity(c) {
     const units = items.filter(i => i.k === 'u'), great = items.filter(i => i.k === 'b' && (HX.isWonder(i.key) || HX.isProject(i.key))), blds = items.filter(i => i.k === 'b' && !great.includes(i));
     const rate = it => HX.itemRate(r, it);
     const turnsFor = it => { const n = Math.max(1, Math.ceil(Math.max(0, HX.itemCost(G, it, c.owner) - c.prod) / Math.max(0.01, rate(it)))); return rate(it) > 0 ? `${n} turn${n > 1 ? 's' : ''}` : '–'; };
-    const pick = (it, queue) => { HX.setBuild(G, c, it, queue); render(); };
+    const pick = (it, queue) => { if (!HX.setBuild(G, c, it, queue)) toast(c.queue.length >= HX.QUEUE_MAX ? `The queue is full (${HX.QUEUE_MAX} items).` : HX.canBuildItem(G, c, it).why || 'Not possible now.'); render(); };
     const itemRow = it => h('div', { class: 'rowbtns' },
       h('button', { class: 'item' + (HX.isWonder(it.key) || HX.isProject(it.key) ? ' great' : ''), onclick: () => pick(it, false) }, h('div', { class: 'ic' }, itemIcon(it)),
         h('div', { class: 'tx' }, h('div', { class: 'a' }, HX.itemName(it), advised(it) ? h('span', { class: 'advice' }, '⭐ Advisor') : null), h('div', { class: 'b' }, itemDesc(it))),
@@ -486,7 +486,7 @@ function showTrade(them, back) {
       const g = Math.floor(P.gold);
       for (const amt of [25, 50, 100, 200, 400]) if (g >= amt) out.push([`💰 ${amt}`, { by: giver, kind: 'gold', amount: amt }]);
       if (g >= 10 && ![25, 50, 100, 200, 400].includes(g) && g < 400 && giver === me) out.push([`💰 all ${g}`, { by: giver, kind: 'gold', amount: g }]);
-      const inc = Math.floor(P.lastGold || 0);
+      const inc = HX.gptRoom(G, giver);
       for (const amt of [1, 2, 3, 5, 8]) if (inc >= amt) out.push([`💰 ${amt}/turn`, { by: giver, kind: 'gpt', amount: amt }]);
       const theirLux = HX.luxuriesOfSet(G, other);
       for (const k of HX.anyLuxToGive(G, giver)) out.push([`${RES[RESI[k]].glyph} ${RES[RESI[k]].name}${theirLux.has(k) ? ' (they have it)' : ''}`, { by: giver, kind: 'lux', key: k }]);

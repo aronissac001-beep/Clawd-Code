@@ -354,7 +354,7 @@ function showTrade(them, back) {
     else { both.push(['🚪 Open borders', { by: -1, kind: 'ob' }]); both.push(['🤝 Alliance', { by: -1, kind: 'ally' }]); }
     const bothOpts = both.filter(([, it]) => !has(it) && HX.itemStatus(G, me, them, it).ok);
     const human = G.players[them].human;
-    const v = !items.length ? null : human ? (items.every(it => HX.itemStatus(G, me, them, it).ok) ? { ok: true, human: true } : { ok: false, why: 'Something in this deal is no longer possible.' }) : HX.dealVerdict(G, them, me, items);
+    const v = !items.length ? null : human ? (items.every(it => HX.itemStatus(G, me, them, it, items).ok) ? { ok: true, human: true } : { ok: false, why: 'Something in this deal is no longer possible.' }) : HX.dealVerdict(G, them, me, items);
     const side = (title, list) => h('div', { class: 'tside' }, h('div', { class: 'k' }, title),
       list.length ? list.map(it => h('button', { class: 'titem', onclick: () => { items.splice(items.indexOf(it), 1); render(); } }, h('span', null, HX.itemLabel(G, it)), h('b', null, '×'))) : h('div', { class: 's' }, 'Nothing'));
     const pick = (title, opts) => opts.length ? [h('div', { class: 'k', style: 'margin-top:10px' }, title), h('div', { class: 'chips' }, opts.map(([label, it]) => h('button', { class: 'chip add', onclick: () => add(it) }, '+ ' + label)))] : null;

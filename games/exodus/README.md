@@ -181,6 +181,10 @@ All the art is procedural: painted once per size into cached sprites (`src/ui/ar
 - A faction with no colony and no Colony Pod is out of the game.
 - News about factions you have not met does not name them.
 
+1.1.1: peace can be paid for again (1.1.0 refused credits in a peace deal), a Trade Magnate earns more beside a foreign colony,
+credit directives count from the day they are accepted, a Datacache offer opens even when its research has finished, and a call to
+arms that is no longer possible says so.
+
 ## Balance
 
 `tools/balance.mjs` plays full all-AI games on medium maps (five factions), mixing the four map types; every tenth game is a conquest setup with only Dominion and Legacy on. The last 100-game run, made after the 1.1.0 rule fixes with no faction numbers changed, gave (the run before it in brackets):

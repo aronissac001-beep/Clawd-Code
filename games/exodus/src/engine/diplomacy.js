@@ -113,9 +113,10 @@ function gptRoom(G, pid) {
   for (const d of G.deals || []) if (d.kind === 'gpt') n += d.to === pid ? d.amount : d.from === pid ? -d.amount : 0;
   return Math.max(0, Math.floor(n));
 }
-function itemStatus(G, a, b, it) {
+// `items`: the whole deal it belongs to. At war nothing can be traded unless the same deal makes peace.
+function itemStatus(G, a, b, it, items) {
   const giver = it.by === -1 ? a : it.by, recv = giver === a ? b : a, P = G.players[giver];
-  if (it.kind !== 'peace' && atWar(G, a, b)) return { ok: false, why: 'You are at war.' };
+  if (it.kind !== 'peace' && atWar(G, a, b) && !(items || []).some(x => x.kind === 'peace')) return { ok: false, why: 'You are at war.' };
   switch (it.kind) {
     case 'gold': return it.amount > 0 && P.gold >= it.amount ? { ok: true } : { ok: false, why: 'Not enough credits.' };
     case 'gpt': return it.amount > 0 && gptRoom(G, giver) >= it.amount ? { ok: true } : { ok: false, why: 'Income too low for another payment every turn.' };
@@ -157,7 +158,7 @@ function dealValue(G, pid, other, items) {
   return v;
 }
 function dealVerdict(G, ai, other, items) {
-  for (const it of items) { const st = itemStatus(G, other, ai, it); if (!st.ok) return { ok: false, why: `${itemLabel(G, it)}: ${st.why}` }; }
+  for (const it of items) { const st = itemStatus(G, other, ai, it, items); if (!st.ok) return { ok: false, why: `${itemLabel(G, it)}: ${st.why}` }; }
   if (!items.length) return { ok: false, why: 'Add something to the deal.' };
   const v = dealValue(G, ai, other, items);
   if (v >= 0) return { ok: true, v };
@@ -277,12 +278,12 @@ function answerOffer(G, id, yes) {
   const i = G.offers.findIndex(o => o.id === id); if (i < 0) return false;
   const o = G.offers[i]; G.offers.splice(i, 1);
   if (o.kind === 'peace' || !o.kind) { if (yes && atWar(G, o.from, o.to)) makePeace(G, o.from, o.to); }
-  else if (o.kind === 'deal') { if (yes) { const ok = o.items.every(it => itemStatus(G, o.from, o.to, it).ok); if (ok) executeDeal(G, o.from, o.to, o.items); else return false; } }
+  else if (o.kind === 'deal') { if (yes) { const ok = o.items.every(it => itemStatus(G, o.from, o.to, it, o.items).ok); if (ok) executeDeal(G, o.from, o.to, o.items); else return false; } }
   else if (o.kind === 'tribute') {
     if (yes) { const amt = Math.min(o.amount, Math.floor(G.players[o.to].gold)); G.players[o.to].gold -= amt; G.players[o.from].gold += amt; }
     else { memOf(G, o.to, o.from).refused = G.turn; G._att = null; }
-  } else if (o.kind === 'joinwar') { if (yes && warStatus(G, o.to, o.target).ok) declareWar(G, o.to, o.target); }
-  else if (o.kind === 'ally') { if (yes) executeDeal(G, o.from, o.to, [{ by: -1, kind: 'ally' }]); }
+  } else if (o.kind === 'joinwar') { if (yes) { if (!warStatus(G, o.to, o.target).ok) return false; declareWar(G, o.to, o.target); } }
+  else if (o.kind === 'ally') { if (yes) { const it = { by: -1, kind: 'ally' }; if (!itemStatus(G, o.from, o.to, it).ok) return false; executeDeal(G, o.from, o.to, [it]); } }
   return true;
 }
 
@@ -298,7 +299,7 @@ function aiDiplomacy(G, pid) {
     // denounce the hated
     if (att <= -7 && !denounced(G, pid, Q.id) && G._rng.chance(0.4)) { denounce(G, pid, Q.id); continue; }
     // tribute from the weak and disliked
-    if (att <= -3 && G.turn - memOf(G, pid, Q.id).demand > 40 && militaryPower(G, pid) > militaryPower(G, Q.id) * 2 && G._rng.chance(0.25)) {
+    if (att <= -3 && G.turn - memOf(G, pid, Q.id).demand > 40 && militaryPower(G, pid) > militaryPower(G, Q.id) * 2 && (!Q.human || tributeAmount(G, pid, Q.id) >= 10) && G._rng.chance(0.25)) {
       const st = demandTribute(G, pid, Q.id);
       if (!st.ok && !st.pending && G._rng.chance(0.5)) declareWar(G, pid, Q.id);
       continue;

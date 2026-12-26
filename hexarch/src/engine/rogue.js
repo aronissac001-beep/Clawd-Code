@@ -45,7 +45,7 @@ const CURSI = {}; CURSES.forEach(c => CURSI[c.key] = c);
 // One-off boons offered in drafts next to relics.
 const BOONS = [
   { key: 'treasure', name: 'Buried Treasure', glyph: '💰', text: (G, pid) => `+${boonGold(G, pid)} gold now.` },
-  { key: 'inspiration', name: 'Inspiration', glyph: '💡', ok: (G, pid) => !!G.players[pid].research, text: (G, pid) => `+${boonSci(G, pid)} science toward ${TECHS[TECHI[G.players[pid].research]].name}.` },
+  { key: 'inspiration', name: 'Inspiration', glyph: '💡', ok: (G, pid) => !!G.players[pid].research, text: (G, pid) => `+${boonSci(G, pid)} science toward ${G.players[pid].research ? TECHS[TECHI[G.players[pid].research]].name : 'your next research'}.` },
   { key: 'muster', name: 'Mustered Veterans', glyph: '⚔️', ok: (G, pid) => ownCities(G, pid).length > 0, text: (G, pid) => `Two ${UNITS[eraUnitFor(G, pid)].name} units appear in your capital, with 15 experience.` },
   { key: 'migrants', name: 'Migrants', glyph: '🧺', ok: (G, pid) => ownCities(G, pid).length > 0, text: () => '+1 citizen in each of up to three cities.' },
   { key: 'renaissance', name: 'Golden Memory', glyph: '📯', text: (G, pid) => `+${boonCul(G, pid)} culture now.` },
@@ -53,7 +53,9 @@ const BOONS = [
 ];
 const BOONI = {}; BOONS.forEach(b => BOONI[b.key] = b);
 const boonGold = (G, pid) => Math.round(90 * (1 + playerEra(G.players[pid]) * 0.8) * paceOf(G));
-const boonSci = (G, pid) => { const P = G.players[pid]; return P.research ? Math.round(techCost(G, P.research) * 0.6) : 0; };
+// What Inspiration pays toward: the current research or, if that has just finished, the cheapest topic open now.
+const boonTopic = (G, pid) => { const P = G.players[pid]; return P.research || availableTechs(P).map(t => t.key || t).sort((a, b) => TECHS[TECHI[a]].cost - TECHS[TECHI[b]].cost)[0] || null; };
+const boonSci = (G, pid) => { const k = boonTopic(G, pid); return k ? Math.round(techCost(G, k) * 0.6) : 0; };
 const boonCul = (G, pid) => Math.round(70 * (1 + playerEra(G.players[pid]) * 0.7) * paceOf(G));
 
 // World omens: one rule that applies to every civilization for the whole game.
@@ -261,7 +263,7 @@ function applyBoon(G, pid, key) {
   const P = G.players[pid], cap = G.cities.find(c => c.owner === pid && c.capital) || G.cities.find(c => c.owner === pid);
   switch (key) {
     case 'treasure': P.gold += boonGold(G, pid); break;
-    case 'inspiration': if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + boonSci(G, pid); break;
+    case 'inspiration': addScience(P, boonSci(G, pid)); break;
     case 'muster': if (cap) { const k = eraUnitFor(G, pid); for (let n = 0; n < 2; n++) { const t = freeNear(G, cap.tile, k, null, 2); if (t >= 0) { const u = spawnUnit(G, k, pid, t); u.xp = 15; } } } break;
     case 'migrants': ownCities(G, pid).sort((a, b) => a.pop - b.pop).slice(0, 3).forEach(c => { c.pop++; assignWorkers(G, c); }); break;
     case 'renaissance': P.culturePool += boonCul(G, pid); break;
@@ -304,7 +306,7 @@ const QUESTS = [
     cur: (G, pid, P, q) => (P.stats.ruins || 0) - q.base, text: q => `Loot ${q.need} ancient ruins.` },
   { key: 'settle', name: 'New Horizons', glyph: '🏕️', ok: (G, pid) => G.turn < 160 * paceOf(G), make: (G, pid, P) => ({ need: 2, base: P.stats.founded || 0, turns: 35 }),
     cur: (G, pid, P, q) => (P.stats.founded || 0) - q.base, text: q => `Found ${q.need} new cities.` },
-  { key: 'grow', name: 'Great City', glyph: '🏙️', ok: (G, pid) => ownCities(G, pid).length > 0, make: (G, pid) => { const m = Math.max(...ownCities(G, pid).map(c => c.pop)); return { need: m + (m >= 10 ? 2 : 3), base: 0, turns: 30 }; },
+  { key: 'grow', name: 'Great City', glyph: '🏙️', ok: (G, pid) => ownCities(G, pid).length > 0, make: (G, pid) => { const m = Math.max(1, ...ownCities(G, pid).map(c => c.pop)); return { need: m + (m >= 10 ? 2 : 3), base: 0, turns: 30 }; },
     cur: (G, pid) => Math.max(0, ...ownCities(G, pid).map(c => c.pop)), text: q => `Grow a city to size ${q.need}.` },
   { key: 'scholar', name: 'Age of Learning', glyph: '📚', ok: (G, pid, P) => availableTechs(P).length > 0, make: (G, pid, P) => ({ need: 3, base: P.techs.length, turns: 30 }),
     cur: (G, pid, P, q) => P.techs.length - q.base, text: q => `Research ${q.need} technologies.` },

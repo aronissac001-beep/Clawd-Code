@@ -99,5 +99,10 @@ Found by playing 60 turns with scripted taps at 390x844 and 375x667 and by walki
 - A message raised inside a full screen or dialog shows above it; the turn's news waits until it closes, so it never covers a button. Long dialogs scroll. A screen that redraws after a tap keeps its scroll position; a newly opened one starts at the top. An event that arrives while a dialog is open appears once it closes.
 - Rules fixed: a stolen technology no longer cancels the research in progress; a building can no longer be started before the one it needs; offers from or about a fallen civilization, or from before a war, are withdrawn; tribute is not demanded from an empty treasury; quest goals count from the day they are offered; science from events, natural wonders and free cities is kept when no research is chosen; a Great Merchant earns the foreign bonus beside a foreign city, where it can stand; victory warnings do not name civilizations you have not met; the happiness table adds up.
 
+0.10.1 carries over rule fixes first found in Hexarch: Exodus (tests: "fixes carried between the two hex games" in `test-engine.mjs`):
+income can no longer be promised to several sides, events never put you in debt, a won-back first city becomes the only capital,
+a full queue says so, a unit cannot be bought without a free tile, a civilization falls with its last Settler, news does not name
+strangers, and an Inspiration offer opens even when the research it was drawn for has finished.
+
 ## Arcade
 The site root (docs/index.html) is a launcher for four games: Hexarch, Starwake (games/starwake), Kessa Colony (games/kessa) and Hexarch: Exodus (games/exodus). Each game has its own README, build and tests; `hexarch/tools/deploy-pages.sh` publishes the hub and every built game.

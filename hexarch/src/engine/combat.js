@@ -18,12 +18,14 @@ function warStatus(G, a, b) {
   if (until && until > G.turn) return { ok: false, why: `A peace treaty holds until turn ${until}.` };
   return { ok: true };
 }
+// A civilization as player Q knows it: its name only once they have met.
+function nameFor(G, Q, pid) { return Q.id === pid || Q.met.includes(pid) ? `the ${CIVS[G.players[pid].civ].name}` : 'a civilization you have not met'; }
 function declareWar(G, a, b) {
   if (!warStatus(G, a, b).ok) return false;
   G.war[warKey(a, b)] = { since: G.turn, by: a, lost: {}, took: {} }; G._zocVer = (G._zocVer || 0) + 1;
   const A = CIVS[G.players[a].civ], B = CIVS[G.players[b].civ];
   for (const Q of G.players) if (Q.human && (Q.id === a || Q.id === b || Q.met.includes(a))) {
-    logEvent(G, Q.id, Q.id === a ? `You declared war on the ${B.name}.` : Q.id === b ? `The ${A.name} declared war on you!` : `The ${A.name} declared war on the ${B.name}.`, -1);
+    logEvent(G, Q.id, Q.id === a ? `You declared war on the ${B.name}.` : Q.id === b ? `The ${A.name} declared war on you!` : `The ${A.name} declared war on ${nameFor(G, Q, b)}.`, -1);
   }
   onWarDeclared(G, a, b);
   for (const pid of [a, b]) computeVisibility(G, pid);
@@ -35,7 +37,7 @@ function makePeace(G, a, b) {
   onPeace(G, a, b);
   const A = CIVS[G.players[a].civ], B = CIVS[G.players[b].civ];
   for (const Q of G.players) if (Q.human && (Q.id === a || Q.id === b || Q.met.includes(a))) {
-    logEvent(G, Q.id, Q.id === a || Q.id === b ? `Peace with the ${(Q.id === a ? B : A).name}. The treaty holds for 10 turns.` : `The ${A.name} and the ${B.name} made peace.`, -1);
+    logEvent(G, Q.id, Q.id === a || Q.id === b ? `Peace with the ${(Q.id === a ? B : A).name}. The treaty holds for 10 turns.` : `The ${A.name} and ${nameFor(G, Q, b)} made peace.`, -1);
   }
   return true;
 }
@@ -182,12 +184,14 @@ function killUnit(G, u, by) {
   if (by >= 0) recordLoss(G, u.owner, by);
   if (G.players[u.owner].human) logEvent(G, u.owner, `Your ${UNITS[u.type].name} was destroyed${by >= 0 ? ' by the ' + CIVS[G.players[by].civ].name : ''}.`, u.tile);
   computeVisibility(G, u.owner);
+  if (u.type === 'settler') checkElimination(G, u.owner); // the last Settler of a civilization without a city
 }
 function captureCivilian(G, a, v) {
   const t = v.tile, to = a.owner;
   removeUnit(G, v);
   if (G.players[v.owner].human) logEvent(G, v.owner, `Your ${UNITS[v.type].name} was captured.`, t);
   computeVisibility(G, v.owner);
+  if (v.type === 'settler') checkElimination(G, v.owner);
   if (!isBarb(G, to) && (v.type === 'settler' || v.type === 'builder' || v.type === 'caravan')) {
     const nu = spawnUnit(G, v.type === 'settler' ? 'builder' : v.type, to, t); nu.moves = 0;
     if (nu.type === 'builder') nu.charges = Math.max(1, v.charges || 1);
@@ -248,10 +252,13 @@ function captureCity(G, c, by) {
   const old = c.owner, A = G.players[by];
   const w = warRecord(G, by, old); if (w) w.took[by] = (w.took[by] || 0) + 1;
   c.owner = by;
-  c.pop = Math.max(1, Math.ceil(c.pop * 0.75)); c.food = 0; c.prod = 0; c.build = null; c.queue = []; c.locked = []; c.forcedSpec = 0;
+  c.pop = Math.max(1, Math.ceil(c.pop * 0.75)); c.food = 0; c.prod = 0; c.build = null; c.queue = []; c.locked = []; c.forcedSpec = 0; c.auto = false;
   const wasCap = c.capital;
   c.buildings = c.buildings.filter(k => k !== 'palace'); c.capital = false;
-  if (c.origCap === by || !G.cities.some(x => x.owner === by && x.capital)) { c.capital = true; c.buildings.push('palace'); }
+  if (c.origCap === by || !G.cities.some(x => x.owner === by && x.capital)) { // a civilization that wins back its first city moves its capital home
+    for (const x of G.cities) if (x !== c && x.owner === by && x.capital) { x.capital = false; x.buildings = x.buildings.filter(k => k !== 'palace'); }
+    c.capital = true; c.buildings.push('palace');
+  }
   c.hp = Math.round(cityMaxHp(G, c) * 0.3); c.unrest = Math.max(2, Math.ceil(c.pop / 2));
   for (const t of c.tiles) G.map.owner[t] = by;
   G.routes = G.routes.filter(r => r.from !== c.id && r.to !== c.id);
@@ -276,7 +283,7 @@ function checkElimination(G, pid) {
   for (const u of G.units.filter(x => x.owner === pid)) removeUnit(G, u);
   for (const k of Object.keys(G.war)) { const [a, b] = k.split('-').map(Number); if (a === pid || b === pid) delete G.war[k]; }
   G.offers = G.offers.filter(o => o.from !== pid && o.to !== pid && o.target !== pid && !(o.items || []).some(it => it.target === pid));
-  for (const Q of G.players) if (Q.human) logEvent(G, Q.id, Q.id === pid ? 'Your civilization has fallen.' : `The ${CIVS[P.civ].name} have been destroyed.`, -1);
+  for (const Q of G.players) if (Q.human) logEvent(G, Q.id, Q.id === pid ? 'Your civilization has fallen.' : Q.met.includes(pid) ? `The ${CIVS[P.civ].name} have been destroyed.` : 'A civilization you have not met has been destroyed.', -1);
 }
 function cityTargets(G, c) {
   if (c.firedTurn === G.turn || c.hp <= 0 || (c.unrest || 0) > 0) return [];

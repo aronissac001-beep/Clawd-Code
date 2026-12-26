@@ -441,7 +441,7 @@ function undoGroupOrder(G, pid, list) {
   }
   return n;
 }
-function disbandUnit(G, u) { removeUnit(G, u); computeVisibility(G, u.owner); }
+function disbandUnit(G, u) { removeUnit(G, u); computeVisibility(G, u.owner); if (u.type === 'settler') checkElimination(G, u.owner); }
 
 // ---- visibility ----
 function addSight(G, vis, from, radius) {

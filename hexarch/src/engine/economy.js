@@ -272,11 +272,12 @@ function availableItems(G, c) {
   }
   return out;
 }
+const QUEUE_MAX = 6;
 function setBuild(G, c, item, queue) {
   if (!canBuildItem(G, c, item).ok) return false;
   const req = item.k === 'b' && BUILDINGS[BLDI[item.key]].req;
   if (req && c.build && !c.buildings.includes(req)) queue = true; // the building it needs is still under way here: line up behind it
-  if (queue && c.build) { if (c.queue.length < 6) c.queue.push(item); }
+  if (queue && c.build) { if (c.queue.length >= QUEUE_MAX) return false; c.queue.push(item); }
   else c.build = item;
   tidyQueue(c);
   return true;
@@ -303,6 +304,7 @@ function canBuy(G, c) {
   if (c.build.k === 'u' && c.build.key === 'settler' && c.pop < 2) return { ok: false, why: 'Settlers need a city of size 2.' };
   if (c.build.k === 'b' && (isWonder(c.build.key) || isProject(c.build.key))) return { ok: false, why: 'Wonders and great projects cannot be bought.' };
   const cost = buyCost(G, c);
+  if (c.build.k === 'u' && spawnTileFor(G, c, c.build.key) < 0) return { ok: false, why: 'No free tile for a new unit. Move one out first.', cost };
   if (P.gold < cost) return { ok: false, why: `Costs ${cost} gold.`, cost };
   return { ok: true, cost };
 }
@@ -497,7 +499,7 @@ function insightMet(G, pid, ins) {
     case 'military': return G.units.filter(u => u.owner === pid && !UNITS[u.type].civilian).length >= n;
     case 'coastal': return cs.filter(c => isCoastal(m, G._grid, c.tile)).length >= n;
     case 'met': return P.met.length >= n;
-    case 'metAll': return P.met.length >= G.players.filter(q => q.alive && !q.barbarian).length - 1;
+    case 'metAll': return G.players.every(q => q.id === pid || !q.alive || q.barbarian || P.met.includes(q.id));
     case 'nearMountain': return cs.some(c => adjacentMountains(G, c.tile) > 0);
     case 'build': return cs.filter(c => c.buildings.includes(ins.k)).length >= n;
     case 'gold': return P.gold >= n;
@@ -637,7 +639,7 @@ function processEconomy(G, pid) {
 
 Object.assign(HX, {
   goldenNeed, tileOutput, improvementFor, builderActions, doBuilderAction, assignWorkers, workableTiles, toggleTileWork, setForcedSpec, resetTiles, tileBuyCost, buyTile, cityReport, civReport, civHappiness, connections,
-  canBuildItem, availableItems, setBuild, itemRate, removeQueued, dropBuild, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
+  canBuildItem, availableItems, setBuild, itemRate, removeQueued, dropBuild, QUEUE_MAX, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
   availableTechs, techAvailable, techPath, setResearch, researchTurns, techCost, insightMet,
   routeCapacity, routeTargets, establishRoute, routeYield, strategicCounts, luxuriesOf, unitUpkeep, resVisible, ownCities,
 });

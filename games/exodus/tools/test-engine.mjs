@@ -485,5 +485,55 @@ for (const size of ['small', 'medium']) for (const script of scripts) {
   if (D) { for (const t of TECHS) if (!P.techs.includes(t.key)) P.techs.push(t.key); const st = HX.canBuildItem(G, c, { k: 'b', key: D.key }); check(st.ok || !/ a [AEIOU]/.test(st.why), 'a missing building is named properly: ' + st.why); }
 }
 
+// ---- fixes carried between the two hex games ----
+{
+  const mk = (seed, rivals) => { const G = HX.makeGame({ size: 'small', script: 'pangaea', seed, rivals }); const M = HX.majorPlayers(G); for (const P of M) { HX.foundCity(G, G.units.find(u => u.owner === P.id && u.type === 'settler')); for (const Q of M) if (P !== Q && !P.met.includes(Q.id)) P.met.push(Q.id); } return [G, ...M]; };
+  const free = (G, t, r) => G._grid.within(t, r).find(x => x !== t && ev('passableTerrain')(G, x) && !G._mil.has(x) && !G._civ.has(x) && !G._cityAt.has(x));
+  { // paying for peace
+    const [G, A, Bp] = mk('pay-peace', 2); HX.declareWar(G, A.id, Bp.id); A.gold = 900;
+    const peace = { by: -1, kind: 'peace' }, pay = { by: A.id, kind: 'gold', amount: 700 };
+    check(!HX.dealVerdict(G, Bp.id, A.id, [peace]).ok && HX.dealVerdict(G, Bp.id, A.id, [peace, pay]).ok, 'a war can be ended by paying for the peace treaty');
+    HX.executeDeal(G, A.id, Bp.id, [peace, pay]); check(!HX.atWar(G, A.id, Bp.id) && A.gold === 200, 'the paid peace takes effect');
+  }
+  { // income promised twice, stale calls to arms, tribute from an empty treasury
+    const [G, A, Bp, C] = mk('promises', 2); A.lastGold = 5; const pay = { by: A.id, kind: 'gpt', amount: 4 };
+    HX.executeDeal(G, A.id, Bp.id, [pay]); check(!HX.itemStatus(G, A.id, C.id, pay).ok && HX.gptRoom(G, A.id) === 1, 'the same income cannot be promised to two sides');
+    G.offers.push({ id: 9001, kind: 'joinwar', from: Bp.id, to: A.id, target: C.id, turn: G.turn }); HX.declareWar(G, A.id, C.id);
+    if (G.offers.some(o => o.id === 9001)) check(HX.answerOffer(G, 9001, true) === false, 'accepting a call to arms that is no longer possible says so');
+    A.human = true; A.gold = 0; Bp._rich = 1; let asked = 0; const G2 = G; G2.turn = 150; for (let k = 0; k < 60; k++) { G2.turn += 1; ev('aiDiplomacy')(G2, Bp.id); asked += G2.offers.filter(o => o.kind === 'tribute' && o.to === A.id && o.amount < 10).length; } check(asked === 0, 'nobody demands tribute from an empty treasury');
+  }
+  { // the first city won back is the only capital, and automation is not inherited
+    const [G, A, Bp] = mk('capitals', 1); const own = G.cities.find(c => c.owner === Bp.id && c.origCap === Bp.id);
+for (const t of G._grid.within(own.tile, 7)) { if (G.cities.filter(c => c.owner === Bp.id).length > 1) break; if (!ev('passableTerrain')(G, t) || G._cityAt.has(t) || G._civ.has(t) || G._mil.has(t)) continue; const st = ev('spawnUnit')(G, 'settler', Bp.id, t); st.moves = 12; if (HX.canFoundCity(G, st).ok) HX.foundCity(G, st); else ev('removeUnit')(G, st); }
+    check(G.cities.filter(c => c.owner === Bp.id).length === 2, 'test setup: a second city');
+    own.auto = true; HX.declareWar(G, A.id, Bp.id); ev('captureCity')(G, own, A.id); check(!own.auto, 'a captured city does not keep its old owner\'s automation');
+    ev('captureCity')(G, own, Bp.id); const caps = G.cities.filter(c => c.owner === Bp.id && c.capital); check(caps.length === 1 && caps[0] === own && G.cities.filter(c => c.owner === Bp.id && c.buildings.includes('palace')).length === 1, 'winning back the first city leaves one capital, not ' + caps.length);
+  }
+  { // full queue, no room for a bought unit, meeting everyone, boon without research, names of strangers, last settler
+    const [G, A, Bp, C] = mk('small-print', 2); const c = G.cities.find(x => x.owner === A.id); HX.setBuild(G, c, { k: 'u', key: 'militia' }); for (let k = 0; k < 6; k++) HX.setBuild(G, c, { k: 'u', key: 'militia' }, true);
+    check(HX.setBuild(G, c, { k: 'u', key: 'militia' }, true) === false && c.queue.length === 6, 'a full queue refuses another item instead of dropping it silently');
+    for (const x of G._grid.within(c.tile, 1)) if (!G._mil.has(x) && ev('passableTerrain')(G, x)) ev('spawnUnit')(G, 'militia', A.id, x); A.gold = 9999; c.boughtTurn = -1;
+    check(!HX.canBuy(G, c).ok, 'a unit cannot be bought when no tile is free for it');
+    const all = ev('insightMet'), others = G.players.filter(p => p.id !== A.id && !p.barbarian), real = A.met.slice(); A.met = others.map(p => p.id); check(all(G, A.id, { t: 'metAll' }), 'everyone met');
+    Bp.alive = false; A.met = A.met.filter(x => x !== C.id); check(!all(G, A.id, { t: 'metAll' }), 'a fallen faction you once met does not stand in for one you have never met'); Bp.alive = true; A.met = real.filter(x => x !== C.id);
+    A.human = true; let n = G.log.length; HX.declareWar(G, Bp.id, C.id); check(!G.log.slice(n).some(l => l.pid === A.id && l.msg.includes(ev('CIVS')[C.civ].name)), 'news of a war does not name a faction you have not met');
+    A.research = null; delete A.progress._bank; A.drafts = [{ title: 't', text: 't', choices: [{ k: 'boon', key: 'inspiration' }], turn: G.turn }]; let d = null; try { d = HX.pendingDraft(G, A.id); } catch (e) { d = null; }
+    check(d && /next research/.test(d.choices[0].text), 'an Inspiration offer can still be opened after the research it was drawn for has finished'); if (d) { ev('applyBoon')(G, A.id, 'inspiration'); check(A.progress._bank > 0, 'its science waits for the next topic'); } A.drafts = [];
+    for (const u of G.units.filter(u => u.owner === C.id)) ev('removeUnit')(G, u); G.offers.push({ id: 9002, kind: 'deal', from: Bp.id, to: A.id, items: [{ by: A.id, kind: 'war', target: C.id }], turn: G.turn });
+    const cc = G.cities.find(x => x.owner === C.id), s = ev('spawnUnit')(G, 'settler', C.id, free(G, cc.tile, 3)); ev('captureCity')(G, cc, Bp.id); check(C.alive, 'a faction with a settler left lives on'); ev('killUnit')(G, s, Bp.id);
+    check(!C.alive && !G.offers.some(o => o.id === 9002), 'it falls with its last settler, and deals about it go too');
+  }
+  { // the treasury quest counts from the day it is accepted, and trade missions pay more beside a foreign city
+    const [G, A, Bp] = mk('quest-gold', 1); A.gold = 0; const Q = HX.QUESTS.find(q => q.key === 'treasury'); A.questOffer = [Object.assign({ key: 'treasury', reward: { gold: 50 } }, Q.make(G, A.id, A))]; A.gold = 5000; HX.pendingQuestOffer(G, A.id); HX.acceptQuest(G, A.id, 0);
+    check(A.quest && A.quest.need > 5000, 'a gold quest asks for more than you already hold when you accept it');
+    const cc = G.cities.find(x => x.owner === Bp.id), m = ev('spawnUnit')(G, 'great_merchant', A.id, free(G, cc.tile, 1)), far = HX.greatAction(G, ev('spawnUnit')(G, 'great_merchant', A.id, free(G, G.cities.find(x => x.owner === A.id).tile, 2))).text; const near = HX.greatAction(G, m).text;
+    check(/foreign/.test(near) && parseInt(near.slice(1)) > parseInt(far.slice(1)), 'a trade mission beside a foreign city pays more: ' + near);
+  }
+  { // events: nobody goes into debt, and there is always a way to answer
+    const [G, A] = mk('events-broke', 1); A.human = true; const c = G.cities.find(x => x.owner === A.id); let bad = [], stuck = [];
+    for (const E of HX.EVENTS) { A.gold = 400; let ctx = null; try { ctx = E.setup(G, A.id, { city: c.id, name: c.name, gold: 40 }); } catch (e) { continue; } if (!ctx) continue; A.gold = 3; const open = E.options.map((o, i) => i).filter(i => !E.options[i].can || E.options[i].can(G, A.id, ctx)); if (!open.length) stuck.push(E.key); for (const i of open) { const H = HX.deserializeGame(HX.serializeGame(G)); H.pendingEvents = { [A.id]: { key: E.key, ctx: JSON.parse(JSON.stringify(ctx)) } }; HX.resolveEvent(H, A.id, i); if (H.players[A.id].gold < 0) bad.push(E.key + ':' + i); } }
+    check(!bad.length, 'no event answer puts you in debt: ' + bad.join(' ')); check(!stuck.length, 'every event can be answered without money: ' + stuck.join(' '));
+  }
+}
 console.log(`${passes} checks passed, ${fails} failed (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 if (fails) process.exit(1);
