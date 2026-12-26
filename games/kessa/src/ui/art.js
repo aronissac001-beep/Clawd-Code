@@ -212,6 +212,8 @@ function litGlass(ctx, ex, ey, ew, eh, sk, dayCol, soft) {
   ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + ew, ey + sk); ctx.lineTo(ex + ew, ey + sk + eh); ctx.lineTo(ex, ey + eh); ctx.closePath(); ctx.fill();
   if (!ARTV.lit && ARTV.lod > 1.05) { ctx.fillStyle = 'rgba(176,214,240,.4)'; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + ew, ey + sk); ctx.lineTo(ex + ew, ey + sk + eh * 0.35); ctx.lineTo(ex, ey + eh * 0.35); ctx.closePath(); ctx.fill(); }
 }
+// which of n versions of a building stands here: fixed by the tile, so it never changes
+const vary = (b, n) => (b && b.x !== undefined ? ((b.x * 73856093) ^ (b.y * 19349663) ^ (b.x * b.y * 83492791)) >>> 4 : 0) % n;
 const isOn = (b, g) => !!(g && g.on && b && (b._out > 0 || b._act > 0 || (b._out === undefined && b._act === undefined)));
 
 // ---------- the building catalogue ----------
@@ -315,24 +317,47 @@ const ART = {
       if (ARTV.lod > 0.7) for (const f of [0.25, 0.75]) { const q = P(x + 0.5 + 3 * f, y + 3.5, z + 9); poly(c, [[q[0] - 3, q[1]], [q[0] + 3, q[1] + 1.5], [q[0] + 3, q[1] + 9], [q[0], q[1] + 6], [q[0] - 3, q[1] + 7.5]], ORANGE); }
     },
     a(c, x, y, s, z, t) { const tp = P(x + 2, y + 2, z + 122); glow(c, tp[0], tp[1], 22 + 3 * Math.sin(t * 2), '255,220,140', 0.9); c.fillStyle = PAL.lamp.white; c.beginPath(); c.arc(tp[0], tp[1] - 26, 2.2, 0, 7); c.fill(); } },
-  solar: { top: 30, k: (b, g) => (g && g.sunTilt !== undefined ? Math.round(g.sunTilt * 2) : 1),
+  // 2.4: two tables of panels on tracker tubes, running from tile edge to tile edge over a gravel bed, so arrays standing side
+  // by side join into one field with service lanes; four versions keep a large field from repeating
+  solar: { top: 30, k: (b, g) => (g && g.sunTilt !== undefined ? Math.round(g.sunTilt * 2) : 1) + '/' + vary(b, 4),
     s(c, x, y, s, z, b, g) {
-      const tilt = g && g.sunTilt !== undefined ? Math.round(g.sunTilt * 2) / 2 : 0.5, det = ARTV.lod > 1.05;
-      for (const [a, d] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        const bx = x + a + 0.1, by = y + d + 0.1, w = 0.8;
-        pole(c, bx + w / 2, by + w / 2, z, 6, MAT.pad, 1.6);
-        const h0 = 6 + tilt * 5, h1 = 6 - tilt * 2;
-        const pts = [P(bx, by, z + h0), P(bx + w, by, z + h0), P(bx + w, by + w, z + h1), P(bx, by + w, z + h1)];
-        // photovoltaic glass: deep blue cells, a pale sky sheen across the upper corner, a bright aluminium frame
-        const gr = c.createLinearGradient(pts[0][0], pts[0][1], pts[2][0], pts[2][1]); gr.addColorStop(0, MAT.solarHi); gr.addColorStop(0.28, TONE.blue4); gr.addColorStop(0.45, TONE.blue2); gr.addColorStop(1, MAT.solar);
-        poly(c, pts, gr, TONE.blue14, 0.9);
-        if (ARTV.lod > 0.6) { c.fillStyle = 'rgba(200,226,255,.16)'; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); c.lineTo((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2); c.lineTo((pts[0][0] + pts[3][0]) / 2, (pts[0][1] + pts[3][1]) / 2); c.closePath(); c.fill(); }
-        if (ARTV.lod > 0.6) { c.strokeStyle = 'rgba(150,190,240,.32)'; c.lineWidth = 0.5; c.beginPath();
-          for (let k = 1; k < (det ? 4 : 2); k++) { const f = k / (det ? 4 : 2), m1 = P(bx + w * f, by, z + h0), m2 = P(bx + w * f, by + w, z + h1), n1 = P(bx, by + w * f, z + h0 + (h1 - h0) * f), n2 = P(bx + w, by + w * f, z + h0 + (h1 - h0) * f); c.moveTo(m1[0], m1[1]); c.lineTo(m2[0], m2[1]); if (det) { c.moveTo(n1[0], n1[1]); c.lineTo(n2[0], n2[1]); } }
-          c.stroke(); }
+      const tilt = g && g.sunTilt !== undefined ? Math.round(g.sunTilt * 2) / 2 : 0.5, det = ARTV.lod > 1.05, mid = ARTV.lod > 0.6, v = vary(b, 4);
+      // the gravel bed: a shade darker than the dust, wheel tracks along the lanes
+      poly(c, [P(x, y, z), P(x + 2, y, z), P(x + 2, y + 2, z), P(x, y + 2, z)], hexA(MAT.dark, 0.34));
+      if (mid) { c.strokeStyle = hexA(TONE.sand1, 0.3); c.lineWidth = 1; c.beginPath(); for (const f of [0.9, 1.0, 1.9, 2.0]) { const a = P(x, y + f - 0.02, z), b2 = P(x + 2, y + f - 0.02, z); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); } c.stroke(); }
+      for (let r = 0; r < 2; r++) {
+        const y0 = y + r + 0.08, y1 = y + r + 0.8, ym = y + r + 0.44, h0 = 7 + tilt * 5, h1 = 6 - tilt * 3.4, zc = z + (h0 + h1) / 2;
+        // shadow under the table, posts, the torque tube
+        poly(c, [P(x, y0 + 0.16, z), P(x + 2, y0 + 0.16, z), P(x + 2, y1 + 0.08, z), P(x, y1 + 0.08, z)], 'rgba(' + PAL.shadow + ',.34)');
+        if (mid) for (const f of [0.3, 1, 1.7]) pole(c, x + f, ym, z, zc - z, MAT.steel2, 1.5);
+        const pts = [P(x, y0, z + h0), P(x + 2, y0, z + h0), P(x + 2, y1, z + h1), P(x, y1, z + h1)];
+        // glass: the sky lies pale on the upper edge and the cells deepen towards the lower one
+        // (the gradient runs square to the table's edge on screen, so it carries on without a seam into the next array)
+        const gd = Math.max(2, (2 * (pts[3][1] - pts[0][1]) - (pts[3][0] - pts[0][0])) / 5), gr = c.createLinearGradient(pts[0][0], pts[0][1], pts[0][0] - gd, pts[0][1] + 2 * gd); gr.addColorStop(0, shade(MAT.solarHi, 0.1)); gr.addColorStop(0.3, MAT.solarHi); gr.addColorStop(0.62, TONE.blue4); gr.addColorStop(1, TONE.blue2);
+        poly(c, pts, gr);
+        const at = (u, w) => P(x + 2 * u, y0 + (y1 - y0) * w, z + h0 + (h1 - h0) * w);
+        // a slow variation along the field: some tables catch the light, some carry a film of dust
+        if (mid && v === 1) { const q = [at(0.12, 0), at(0.46, 0), at(0.34, 1), at(0, 1)]; poly(c, q, 'rgba(214,234,255,.16)'); }
+        if (mid && v === 2 && r) { const q = [at(0.3, 0.45), at(1, 0.2), at(1, 1), at(0.1, 1)]; poly(c, q, hexA(PAL.terr[4], 0.2)); }
+        if (mid) {
+          c.strokeStyle = 'rgba(150,190,240,.3)'; c.lineWidth = 0.5; c.beginPath();
+          for (let k = 1; k < (det ? 8 : 4); k++) { const f = k / (det ? 8 : 4), a = at(f, 0), b2 = at(f, 1); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); }
+          if (det) for (const w of [0.25, 0.75]) { const a = at(0, w), b2 = at(1, w); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); }
+          c.stroke();
+          // the module gap down the middle, and a joint at each end where the next array carries on
+          c.strokeStyle = hexA(TONE.ink1, 0.5); c.lineWidth = 0.9; c.beginPath(); const m0 = at(0, 0.5), m1 = at(1, 0.5); c.moveTo(m0[0], m0[1]); c.lineTo(m1[0], m1[1]); c.stroke();
+        }
+        // aluminium edges along the table: bright on top, a thicker lip in front
+        c.strokeStyle = TONE.blue14; c.lineWidth = 0.7; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); c.lineTo(pts[1][0], pts[1][1]); c.stroke();
+        c.strokeStyle = MAT.steel; c.lineWidth = 1.3; c.beginPath(); c.moveTo(pts[3][0], pts[3][1] + 0.4); c.lineTo(pts[2][0], pts[2][1] + 0.4); c.stroke();
+        c.strokeStyle = hexA(TONE.blue14, 0.55); c.lineWidth = 0.6; c.beginPath(); c.moveTo(pts[1][0], pts[1][1]); c.lineTo(pts[2][0], pts[2][1]); c.stroke();
+        // a cleaning carriage parked across the table
+        if (v === 3 && !r && ARTV.lod > 0.5) { const a = at(0.62, -0.06), b2 = at(0.62, 1.06); c.strokeStyle = MAT.hull; c.lineWidth = 3; c.beginPath(); c.moveTo(a[0], a[1] - 1.5); c.lineTo(b2[0], b2[1] - 1.5); c.stroke(); c.strokeStyle = ORANGE; c.lineWidth = 1; c.beginPath(); c.moveTo(a[0] + 0.6, a[1] - 2.6); c.lineTo(b2[0] + 0.6, b2[1] - 2.6); c.stroke(); }
       }
+      // the inverter cabinet in the lane, with its cable run
+      if (v === 0 || v === 2) { const bx = x + (v ? 1.2 : 0.35); if (mid) pipe(c, [[bx + 0.1, y + 1.93, z + 1], [x + 1.98, y + 1.93, z + 1]], MAT.copper, 1.1); box(c, bx, y + 1.78, 0.36, 0.2, z, 7, MAT.hull, { band: [0.72, hexA(ORANGE, 0.9), 1.2] }); }
     },
-    a(c, x, y, s, z, t) { if (ARTV.lod < 1.2 || ARTV.night > 0.5) return; for (const [a, d] of [[0, 0], [1, 1]]) { const gl = (t * 0.08 + a * 0.3 + d * 0.5) % 1, sh = P(x + a + 0.1 + 0.8 * gl, y + d + 0.2, z + 9); c.fillStyle = 'rgba(220,240,255,.2)'; c.beginPath(); c.moveTo(sh[0], sh[1]); c.lineTo(sh[0] + 7, sh[1] + 2); c.lineTo(sh[0] + 2, sh[1] + 7); c.fill(); } } },
+    a(c, x, y, s, z, t, b) { if (ARTV.lod < 1.2 || ARTV.night > 0.5) return; const gl = (t * 0.05 + vary(b, 7) / 7) % 1; if (gl > 0.3) return; const q = gl / 0.3, sh = P(x + 0.2 + 1.5 * q, y + 0.3, z + 9); c.fillStyle = 'rgba(226,242,255,' + (0.3 * Math.sin(q * 3.14)).toFixed(3) + ')'; c.beginPath(); c.moveTo(sh[0], sh[1]); c.lineTo(sh[0] + 8, sh[1] + 4); c.lineTo(sh[0] - 6, sh[1] + 11); c.lineTo(sh[0] - 14, sh[1] + 7); c.fill(); } },
   wind: { top: 70,
     s(c, x, y, s, z) {
       const base = P(x + 0.5, y + 0.5, z), H = 46, top = [base[0], base[1] - H];
@@ -362,17 +387,26 @@ const ART = {
       if (ARTV.lod > 0.9) pipe(c, [[x + 0.6, y + 1.4, z + 8], [x + 0.6, y + 1.15, z + 10]], MAT.pad, 1.6);
     },
     a(c, x, y, s, z, t, b, g) { const st = P(x + 1.5, y + 0.5, z + 26), act = g && g.on && b && b._out > 0; if (act) steam(c, st[0], st[1], t, x + y, '120,110,100', 1); if (ARTV.lod > 0.9) { const f = P(x + 1.1, y + 1.6, z + 6); fan(c, f[0] + 6, f[1] - 2, 5, act ? t * 9 : 0); } } },
-  battery: { top: 40, k: b => (b && b._cap ? Math.round((b.charge || 0) / b._cap * 4) : 0),
+  // 2.4: cell racks on a plinth that runs to the tile edges, with a shared bus bar along the front, so a bank reads as one
+  // installation; three kinds of rack, each with its own charge gauge
+  battery: { top: 40, k: b => (b && b._cap ? Math.round((b.charge || 0) / b._cap * 4) : 0) + '/' + vary(b, 3),
     s(c, x, y, s, z, b) {
-      box(c, x + 0.12, y + 0.12, 0.76, 0.76, z, 12, TONE.stone1, { seams: 2, band: [0.82, 'rgba(61,179,173,.85)', 1.3] });
-      // louvred cooling vents on the shaded face
-      if (ARTV.lod > 0.9) { c.strokeStyle = 'rgba(14,16,18,.55)'; c.lineWidth = 0.7; c.beginPath(); for (let k = 0; k < 4; k++) { const a0 = P(x + 0.88, y + 0.22, z + 3 + k * 1.6), a1 = P(x + 0.88, y + 0.5, z + 3 + k * 1.6); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); } c.stroke(); }
-      // terminals and cooling ribs on top
-      const tp = P(x + 0.5, y + 0.5, z + 12); if (ARTV.lod > 0.8) { c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.8; c.beginPath(); for (let k = -1; k <= 1; k++) { c.moveTo(tp[0] - 8, tp[1] + k * 2.4); c.lineTo(tp[0] + 8, tp[1] + k * 2.4); } c.stroke(); }
-      for (const [dx, col] of [[-6, TONE.red5], [6, TONE.slate1]]) { c.fillStyle = col; c.fillRect(tp[0] + dx - 1.5, tp[1] - 4, 3, 4); }
-      const f = b && b._cap ? Math.round((b.charge || 0) / b._cap * 4) / 4 : 0, p2 = P(x + 0.88, y + 0.7, z + 2);
-      c.fillStyle = TONE.ink1; c.fillRect(p2[0] - 8, p2[1] - 10, 6, 9);
-      c.fillStyle = f > 0.3 ? PAL.lamp.green : f > 0.1 ? PAL.lamp.amber : TONE.red5; c.fillRect(p2[0] - 7, p2[1] - 2 - 7 * f, 4, 7 * f);
+      const v = vary(b, 3), f = b && b._cap ? Math.round((b.charge || 0) / b._cap * 4) / 4 : 0, mid = ARTV.lod > 0.7, gc = f > 0.3 ? PAL.lamp.green : f > 0.1 ? PAL.lamp.amber : TONE.red5;
+      box(c, x, y, 1, 1, z, 2, MAT.pad, { edge: false, flat: true });
+      if (v === 0) { // two tall cabinets with fins
+        for (const [bx, h] of [[0.14, 17], [0.52, 17]]) { box(c, x + bx, y + 0.14, 0.34, 0.6, z + 2, h, MAT.hull, { band: [0.86, hexA(TEAL, 0.9), 1.4] }); louvre(c, x + bx + 0.04, y + 0.14, 0.26, 0.6, z + 5, 6, 4); }
+        if (mid) for (const bx of [0.31, 0.69]) { const q = P(x + bx, y + 0.36, z + 19); c.fillStyle = MAT.copper; c.fillRect(q[0] - 1.2, q[1] - 3, 2.4, 3); }
+      } else if (v === 1) { // three cells lying in a cradle
+        for (let k = 0; k < 3; k++) { const yy = y + 0.2 + k * 0.23, a = P(x + 0.14, yy, z + 6), b2 = P(x + 0.84, yy, z + 6); c.lineCap = 'round'; c.strokeStyle = shade(MAT.steel, -0.3); c.lineWidth = 9; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke(); c.strokeStyle = MAT.steel; c.lineWidth = 6; c.beginPath(); c.moveTo(a[0], a[1] - 1); c.lineTo(b2[0], b2[1] - 1); c.stroke(); if (mid) { c.strokeStyle = hexA(TONE.gold7, 0.55); c.lineWidth = 1.4; c.beginPath(); c.moveTo(a[0], a[1] - 3); c.lineTo(b2[0], b2[1] - 3); c.stroke(); } c.lineCap = 'butt';
+          c.fillStyle = k === 1 ? TEAL : MAT.frame; c.beginPath(); c.ellipse(b2[0] + 2.6, b2[1] + 0.6, 2.2, 3.6, -0.3, 0, 7); c.fill(); }
+        box(c, x + 0.12, y + 0.76, 0.74, 0.1, z + 2, 5, MAT.steel2, { edge: false });
+      } else { // a low container with roof fans
+        box(c, x + 0.12, y + 0.14, 0.76, 0.62, z + 2, 12, MAT.panel, { seams: 3, band: [0.82, hexA(ORANGE, 0.85), 1.3] }); roofUnit(c, x + 0.18, y + 0.24, z + 14, 0.28); roofUnit(c, x + 0.54, y + 0.24, z + 14, 0.28);
+      }
+      // the bus bar runs on into the next rack
+      if (mid) { pipe(c, [[x, y + 0.9, z + 4], [x + 1, y + 0.9, z + 4]], MAT.copper, 1.6); for (const u of [0.2, 0.8]) pole(c, x + u, y + 0.9, z + 2, 2.4, MAT.iron, 1.4); }
+      const p2 = P(x + 0.5, y + 0.82, z + 4); c.fillStyle = TONE.ink1; c.fillRect(p2[0] - 9, p2[1] - 6, 14, 5); c.fillStyle = gc; c.fillRect(p2[0] - 8, p2[1] - 5, 12 * Math.max(0.12, f), 3);
+      if (ARTV.lit && ARTV.emit && f > 0) ARTV.emit.push([p2[0] - 8, p2[1] - 5, 12 * f, 3, 0]);
     } },
   thinfilm: { top: 30,
     s(c, x, y, s, z) {
@@ -632,30 +666,76 @@ const ART = {
       for (const [a, d] of [[0.15, 0.15], [1.85, 0.15], [0.15, 1.85], [1.85, 1.85]]) pole(c, x + a, y + d, z, 20, MAT.concrete, 1.4);
     },
     a(c, x, y, s, z, t, b, g) { const act = g && g.on; for (let r = 0; r < 2; r++) for (let k = 0; k < 5; k++) { const p = P(x + 0.35 + k * 0.32, y + 0.55 + r * 0.85, z + 4), sw = Math.sin(t * 1.2 + k + r) * 1.2; c.strokeStyle = TONE.green7; c.lineWidth = 0.9; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[0] + sw, p[1] - 6); c.stroke(); c.fillStyle = act ? 'rgba(225,245,185,.95)' : TONE.green14; c.beginPath(); c.arc(p[0] + sw, p[1] - 7, 2.6, 0, 7); c.fill(); if (act && ARTV.night > 0.3) glow(c, p[0] + sw, p[1] - 7, 8, '220,255,170', 0.4); } const q = [P(x + 0.15, y + 0.15, z + 20), P(x + 1.85, y + 0.15, z + 20), P(x + 1.85, y + 1.85, z + 20), P(x + 0.15, y + 1.85, z + 20)]; poly(c, q, 'rgba(210,200,180,.22)', 'rgba(230,220,200,.55)', 0.8); } },
-  lab: { top: 56,
-    s(c, x, y, s, z) { pad(c, x, y, s, z); box(c, x + 0.2, y + 0.3, 1.6, 1.4, z, 14, TONE.sand15, { seams: 2, win: { n: 3, at: 0.5, h: 3 }, door: 0.25 }); const p = P(x + 1, y + 1, z + 14);
-      c.fillStyle = TONE.blue14; c.beginPath(); c.ellipse(p[0], p[1], 18, 9, 0, Math.PI, 0); c.fill(); const dg = c.createRadialGradient(p[0] - 4, p[1] - 10, 1, p[0], p[1] - 4, 13); dg.addColorStop(0, TONE.teal9); dg.addColorStop(1, MAT.tank); c.fillStyle = dg; c.beginPath(); c.arc(p[0], p[1] - 4, 12, Math.PI, 0); c.fill(); },
-    a(c, x, y, s, z, t, b, g) { const p = P(x + 1, y + 1, z + 14); if (ARTV.lod > 0.8) { c.fillStyle = TONE.ink2; c.save(); c.translate(p[0], p[1] - 10); c.rotate(-0.6 + Math.sin(t * 0.25) * 0.4); c.fillRect(-1.5, -9, 3, 9); c.restore(); } if (g && g.on) light(c, p[0] + 14, p[1] - 6, MAT.violet, t, 2); } },
-  observatory: { top: 72,
-    s(c, x, y, s, z) {
-      pad(c, x, y, s, z);
-      box(c, x + 0.25, y + 0.25, 1.5, 1.5, z, 10, MAT.panel, { seams: 2, win: { n: 2, at: 0.5, h: 2.4 }, door: 0.7 });
-      // a white radome and a weather mast with an anemometer
-      const r = sphere(c, x + 0.85, y + 0.85, 0.62, z + 10, TONE.sand18); if (ARTV.lod > 0.9) { c.strokeStyle = 'rgba(0,0,0,.1)'; c.lineWidth = 0.6; c.beginPath(); c.ellipse(r[0], r[1] + 15, 14, 4, 0, 0, Math.PI * 2); c.moveTo(r[0], r[1]); c.lineTo(r[0], r[1] + 30); c.stroke(); }
-      pole(c, x + 1.55, y + 1.45, z + 10, 30, MAT.frame2, 1.4);
+  // 2.4: a research station: a main hall under a glazed ridge, a clean-room annex with a sample lock, and one of three
+  // instruments (a dish, a telescope dome, cryogenic tanks) on the back court
+  lab: { top: 66, k: b => vary(b, 3),
+    s(c, x, y, s, z, b) {
+      const v = vary(b, 3); pad(c, x, y, s, z, MAT.padCool);
+      if (v === 2) { for (const [a, d] of [[1.36, 0.36], [1.66, 0.5]]) sphere(c, x + a, y + d, 0.2, z + 3, TONE.teal5); if (ARTV.lod > 0.8) pipe(c, [[x + 1.36, y + 0.55, z + 3], [x + 1.2, y + 0.7, z + 3]], MAT.pipe, 1.4); }
+      else if (v === 1) { cyl(c, x + 1.52, y + 0.44, 0.3, z, 12, MAT.steel, null, [0.5]); domeCap(c, x + 1.52, y + 0.44, 0.3, z + 12, 9, MAT.sphere); const q = P(x + 1.52, y + 0.44, z + 12); c.strokeStyle = MAT.glassDk; c.lineWidth = 2; c.beginPath(); c.moveTo(q[0] - 1, q[1] - 9); c.quadraticCurveTo(q[0] + 4, q[1] - 7, q[0] + 5, q[1] - 1); c.stroke(); }
+      else { cyl(c, x + 1.52, y + 0.42, 0.13, z, 16, MAT.steel2); }
+      // the main hall
+      box(c, x + 0.16, y + 0.2, 0.98, 1.58, z, 14, MAT.hull, { seams: 3, win: { n: 4, at: 0.5, h: 3, both: false }, band: [0.88, hexA(MAT.violet, 0.8), 1.5], door: 0.5 });
+      // its glazed ridge: two panes either side of a bright spine
+      const x0 = x + 0.36, x1 = x + 0.98, xm = x + 0.67, y0 = y + 0.34, y1 = y + 1.62, zr = z + 14, zt = z + 20;
+      const A0 = P(xm, y0, zt), A1 = P(xm, y1, zt), B0 = P(x1, y0, zr), B1 = P(x1, y1, zr), C0 = P(x0, y0, zr), C1 = P(x0, y1, zr);
+      const gl = ARTV.lit ? 'rgba(' + PAL.emit.window + ',.8)' : hexA(MAT.glass, 0.82), gl2 = ARTV.lit ? 'rgba(' + PAL.emit.window + ',.62)' : shade(MAT.glass, -0.34);
+      poly(c, [C0, A0, A1, C1], ARTV.lit ? gl : shade(MAT.glass, 0.25)); poly(c, [A0, B0, B1, A1], gl2); poly(c, [C1, A1, B1], gl);
+      if (ARTV.lit && ARTV.emit) ARTV.emit.push([A1[0] - 5, A1[1] + 1, 9, 4, 0]);
+      if (ARTV.lod > 0.7) { c.strokeStyle = 'rgba(255,252,244,.7)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(A0[0], A0[1]); c.lineTo(A1[0], A1[1]); for (let k = 0; k <= 4; k++) { const f = k / 4, yy = y0 + (y1 - y0) * f, a = P(x0, yy, zr), m = P(xm, yy, zt), q = P(x1, yy, zr); c.moveTo(a[0], a[1]); c.lineTo(m[0], m[1]); c.lineTo(q[0], q[1]); } c.stroke(); }
+      // the clean-room annex: a glass front, a sample lock and air handling on the roof
+      box(c, x + 1.18, y + 0.86, 0.64, 0.92, z, 9, MAT.panel, { seams: 1 });
+      if (ARTV.lod > 0.55) { const a = P(x + 1.26, y + 1.78, z + 7.4), b2 = P(x + 1.74, y + 1.78, z + 7.4); litGlass(c, a[0], a[1], b2[0] - a[0], 4.6, b2[1] - a[1]); const d = P(x + 1.82, y + 1.6, z + 7), e = P(x + 1.82, y + 1.2, z + 7); litGlass(c, d[0], d[1], e[0] - d[0], 4, e[1] - d[1]); }
+      roofUnit(c, x + 1.26, y + 0.98, z + 9, 0.3); railing(c, [[x + 1.2, y + 1.76], [x + 1.8, y + 1.76], [x + 1.8, y + 0.9]], z + 9);
+      { const lp = P(x + 1.0, y + 1.78, z); ladder(c, lp[0], lp[1], 13); }
+      if (ARTV.lod > 0.8) pipe(c, [[x + 1.14, y + 0.7, z + 10], [x + 1.4, y + 0.7, z + 10], [x + 1.4, y + 0.86, z + 7]], MAT.pipe, 1.5);
     },
-    a(c, x, y, s, z, t, b, g) { const tp = P(x + 1.55, y + 1.45, z + 40), a = t * (g && g.on ? 5 : 0.5); c.strokeStyle = TONE.sand15; c.lineWidth = 1; c.beginPath(); for (let k = 0; k < 3; k++) { const ang = a + k * 2.094, ex = tp[0] + Math.cos(ang) * 6, ey = tp[1] + Math.sin(ang) * 2.4; c.moveTo(tp[0], tp[1]); c.lineTo(ex, ey); } c.stroke(); c.fillStyle = MAT.hull; for (let k = 0; k < 3; k++) { const ang = a + k * 2.094; c.beginPath(); c.arc(tp[0] + Math.cos(ang) * 6, tp[1] + Math.sin(ang) * 2.4, 1.5, 0, 7); c.fill(); } if (g && g.on) light(c, tp[0], tp[1] - 4, TONE.red4, t, 1.4); } },
-  institute: { top: 92,
+    a(c, x, y, s, z, t, b, g) {
+      const v = vary(b, 3), on = g && g.on;
+      if (!v) { const q = P(x + 1.52, y + 0.42, z + 17), w = Math.sin(t * 0.22 + (b ? b.id : 0)) * 0.9; c.save(); c.translate(q[0], q[1] - 3); c.rotate(-0.5 + w * 0.35); c.fillStyle = MAT.steel2; c.beginPath(); c.ellipse(0, 1.4, 11, 4.6, 0, 0, 7); c.fill(); c.fillStyle = MAT.hull; c.beginPath(); c.ellipse(0, 0, 11, 4.4, 0, 0, 7); c.fill(); if (ARTV.lod > 0.8) { c.strokeStyle = MAT.steel2; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-8, 0); c.lineTo(0, -8); c.lineTo(8, 0); c.stroke(); c.fillStyle = ORANGE; c.fillRect(-1.2, -9.4, 2.4, 2.4); } c.restore(); }
+      if (on) { const l = P(x + 0.67, y + 1.62, z + 21); light(c, l[0], l[1], MAT.violet, t + (b ? b.id : 0), 1.8); }
+      if (on && v === 2) { const q = P(x + 1.36, y + 0.36, z + 16); steam(c, q[0], q[1], t, x, '220,240,255', 0.5); }
+    } },
+  // 2.4: a drum with a railed gallery under a panelled radome, an instrument shed and a lattice weather mast
+  observatory: { top: 78,
     s(c, x, y, s, z) {
-      pad(c, x, y, s, z);
-      box(c, x + 0.25, y + 0.25, 2.5, 2.5, z, 12, TONE.sand15, { seams: 5, win: { n: 5, at: 0.5, h: 2.6 }, door: 0.5 });
-      box(c, x + 0.7, y + 0.7, 1.6, 1.6, z + 12, 18, TONE.sand17, { seams: 3, win: { n: 3, at: 0.5, h: 3 } });
-      // the deep shaft head: a ring gantry on the roof with an elevator tower
-      const p = P(x + 1.5, y + 1.5, z + 30); c.fillStyle = TONE.ink3; c.beginPath(); c.ellipse(p[0], p[1], 15, 7.5, 0, 0, 7); c.fill(); c.strokeStyle = MAT.violet; c.lineWidth = 1.6; c.stroke();
-      for (const a of [-1, 1]) { c.fillStyle = MAT.frame2; c.fillRect(p[0] + a * 12 - 1.5, p[1] - 30, 3, 30); }
-      c.fillStyle = MAT.panel; c.fillRect(p[0] - 14, p[1] - 33, 28, 4);
+      pad(c, x, y, s, z, MAT.padCool);
+      const cx = x + 0.86, cy = y + 0.86, d0 = cyl(c, cx, cy, 0.66, z, 13, MAT.hull, MAT.panel, [0.3, 0.62]);
+      // lit slits round the drum
+      for (let k = 0; k < 5; k++) { const a = Math.PI * (0.16 + k * 0.17), wx = d0[0] + Math.cos(a) * 0.66 * TW * 0.707, wy = d0[1] + 7 + Math.sin(a) * 0.66 * TH * 0.707; if (ARTV.lod > 0.55) litGlass(c, wx - 2.4, wy - 2, 4.8, 3.4, 0); }
+      ringRail(c, d0[0], d0[1], 0.62 * TW * 0.707, 0.62 * TH * 0.707);
+      const rr = 0.46 * 24, r0 = sphere(c, cx, cy, 0.46, z + 14, MAT.sphere), my = r0[1] + rr;
+      if (ARTV.lod > 0.8) { // the radome's panel seams
+        c.save(); c.beginPath(); c.arc(r0[0], my, rr - 0.3, 0, 7); c.clip(); c.strokeStyle = hexA(TONE.blue10, 0.55); c.lineWidth = 0.6; c.beginPath();
+        for (const f of [-0.5, 0, 0.5]) { c.moveTo(r0[0] + rr * Math.sqrt(1 - f * f), my + f * rr); c.ellipse(r0[0], my + f * rr, rr * Math.sqrt(1 - f * f), rr * 0.24, 0, 0, Math.PI); }
+        for (const w of [0.35, 0.8]) { c.moveTo(r0[0] + rr * w, my); c.ellipse(r0[0], my, rr * w, rr, 0, 0, 6.284); } c.stroke(); c.restore();
+      }
+      box(c, x + 1.3, y + 1.28, 0.5, 0.5, z, 9, MAT.panel, { win: { n: 1, at: 0.5, h: 2.6 }, band: [0.84, hexA(TEAL, 0.9), 1.3] }); roofUnit(c, x + 1.36, y + 1.34, z + 9, 0.24);
+      { const m = P(x + 1.62, y + 1.0, z); lattice(c, m[0], m[1], 46, 5, MAT.frame2, 7); if (ARTV.lod > 0.8) { c.fillStyle = MAT.hull; c.fillRect(m[0] - 5, m[1] - 32, 4, 5); c.fillStyle = ORANGE; c.fillRect(m[0] - 1.6, m[1] - 40, 3.2, 1.6); c.fillRect(m[0] - 2.2, m[1] - 24, 4.4, 1.6); } }
+      { const l = P(x + 0.4, y + 1.36, z); ladder(c, l[0], l[1] + 2, 13); }
     },
-    a(c, x, y, s, z, t, b, g) { const p = P(x + 1.5, y + 1.5, z + 30); if (g && g.on) { glow(c, p[0], p[1], 18, '180,140,255', 0.35); c.strokeStyle = 'rgba(180,140,255,.8)'; c.lineWidth = 1.4; for (let k = 0; k < 2; k++) { c.beginPath(); c.ellipse(p[0], p[1] - 12 - k * 8, 18 + k * 5, 6 + k * 2, Math.sin(t * 0.5 + k) * 0.25, 0, 7); c.stroke(); } } const k = (Math.sin(t * 0.4) + 1) / 2; c.fillStyle = PAL.lamp.gold; c.fillRect(p[0] - 4, p[1] - 29 + k * 22, 8, 5); } },
+    a(c, x, y, s, z, t, b, g) { const m = P(x + 1.62, y + 1.0, z + 47), a = t * (g && g.on ? 5 : 0.5); c.strokeStyle = MAT.hull; c.lineWidth = 1; c.beginPath(); for (let k = 0; k < 3; k++) { const ang = a + k * 2.094; c.moveTo(m[0], m[1]); c.lineTo(m[0] + Math.cos(ang) * 6, m[1] + Math.sin(ang) * 2.4); } c.stroke(); c.fillStyle = MAT.hull; for (let k = 0; k < 3; k++) { const ang = a + k * 2.094; c.beginPath(); c.arc(m[0] + Math.cos(ang) * 6, m[1] + Math.sin(ang) * 2.4, 1.5, 0, 7); c.fill(); } if (g && g.on) light(c, m[0], m[1] - 4, TONE.red4, t, 1.4); } },
+  // 2.4: a glazed podium, a finned tower and the open shaft head on its roof under a lattice gantry
+  institute: { top: 98,
+    s(c, x, y, s, z) {
+      pad(c, x, y, s, z, MAT.padCool);
+      box(c, x + 0.2, y + 0.2, 2.6, 2.6, z, 10, MAT.hull2, { seams: 6 });
+      // the glass arcade round the podium
+      if (ARTV.lod > 0.5) for (let k = 0; k < 6; k++) { const f = 0.32 + k * 0.41; if (k !== 2) { const a = P(x + f, y + 2.8, z + 7.6), b2 = P(x + f + 0.3, y + 2.8, z + 7.6); litGlass(c, a[0], a[1], b2[0] - a[0], 4.8, b2[1] - a[1]); } const d = P(x + 2.8, y + f + 0.3, z + 7.6), e = P(x + 2.8, y + f, z + 7.6); litGlass(c, d[0], d[1], e[0] - d[0], 4.8, e[1] - d[1]); }
+      // the entrance: steps and a canopy
+      { const a = P(x + 1.12, y + 2.8, z), b2 = P(x + 1.46, y + 2.8, z); poly(c, [a, b2, [b2[0], b2[1] - 7], [a[0], a[1] - 7]], TONE.ink3); box(c, x + 1.04, y + 2.8, 0.5, 0.14, z, 1.6, MAT.concrete, { edge: false }); poly(c, [P(x + 1.04, y + 2.8, z + 8), P(x + 1.54, y + 2.8, z + 8), P(x + 1.54, y + 2.96, z + 7), P(x + 1.04, y + 2.96, z + 7)], ORANGE); }
+      railing(c, [[x + 0.24, y + 2.76], [x + 2.76, y + 2.76], [x + 2.76, y + 0.24]], z + 10);
+      roofUnit(c, x + 2.36, y + 0.4, z + 10, 0.34); roofUnit(c, x + 2.36, y + 0.9, z + 10, 0.34); if (ARTV.lod > 0.7) sphere(c, x + 0.44, y + 2.42, 0.2, z + 11, TONE.teal5);
+      // the tower: corner fins and three storeys of glass
+      box(c, x + 0.68, y + 0.68, 1.64, 1.64, z + 10, 20, MAT.hull, { band: [0.94, hexA(MAT.violet, 0.9), 1.8] });
+      if (ARTV.lod > 0.5) for (const h of [14, 19.5, 25]) { const a = P(x + 0.82, y + 2.32, z + h + 3), b2 = P(x + 2.18, y + 2.32, z + h + 3), d = P(x + 2.32, y + 2.18, z + h + 3), e = P(x + 2.32, y + 0.82, z + h + 3); litGlass(c, a[0], a[1], b2[0] - a[0], 2.8, b2[1] - a[1]); litGlass(c, d[0], d[1], e[0] - d[0], 2.8, e[1] - d[1]); }
+      if (ARTV.lod > 0.7) { c.strokeStyle = MAT.panel; c.lineWidth = 1.6; c.beginPath(); for (let k = 0; k <= 4; k++) { const a = P(x + 0.7 + k * 0.4, y + 2.34, z + 10), b2 = P(x + 2.34, y + 0.7 + k * 0.4, z + 10); c.moveTo(a[0], a[1]); c.lineTo(a[0], a[1] - 19); c.moveTo(b2[0], b2[1]); c.lineTo(b2[0], b2[1] - 19); } c.stroke(); }
+      // the shaft head: a dark mouth in a violet ring, and the gantry astride it
+      const p = P(x + 1.5, y + 1.5, z + 30); c.fillStyle = TONE.ink3; c.beginPath(); c.ellipse(p[0], p[1], 15, 7.5, 0, 0, 7); c.fill(); c.strokeStyle = MAT.steel; c.lineWidth = 3; c.stroke(); c.strokeStyle = MAT.violet; c.lineWidth = 1.4; c.stroke();
+      for (const a of [-1, 1]) lattice(c, p[0] + a * 15, p[1] + 1, 32, 3.4, MAT.frame2, 6);
+      c.fillStyle = shade(MAT.panel, -0.3); c.fillRect(p[0] - 19, p[1] - 32, 38, 2.4); c.fillStyle = MAT.panel; c.fillRect(p[0] - 19, p[1] - 35, 38, 3.4); c.fillStyle = ORANGE; c.fillRect(p[0] - 4, p[1] - 36.6, 8, 2);
+    },
+    a(c, x, y, s, z, t, b, g) { const p = P(x + 1.5, y + 1.5, z + 30), k = (Math.sin(t * 0.4) + 1) / 2, ly = p[1] - 27 + k * 22; if (ARTV.lod > 0.7) { c.strokeStyle = TONE.ink1; c.lineWidth = 0.8; c.beginPath(); c.moveTo(p[0], p[1] - 32); c.lineTo(p[0], ly); c.stroke(); } if (g && g.on) { glow(c, p[0], p[1], 18, '180,140,255', 0.35); c.strokeStyle = 'rgba(180,140,255,.8)'; c.lineWidth = 1.4; for (let q = 0; q < 2; q++) { c.beginPath(); c.ellipse(p[0], p[1] - 10 - q * 8, 13 - q * 3, 4.4 - q, Math.sin(t * 0.5 + q) * 0.2, 0, 7); c.stroke(); } } c.fillStyle = PAL.lamp.gold; c.fillRect(p[0] - 4, ly, 8, 5); } },
   mirror: { top: 80,
     s(c, x, y, s, z) {
       pad(c, x, y, s, z, MAT.pad2); box(c, x + 0.3, y + 2.0, 2.4, 0.75, z, 10, MAT.panel, { seams: 3, win: { n: 4, at: 0.5, h: 2.4, both: false }, door: 0.8 });

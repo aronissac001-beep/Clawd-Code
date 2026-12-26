@@ -74,10 +74,10 @@ class Renderer {
     this.drop(this.sprites, this.grays, this.props, this.propGrays, this.skirts, this.glyphs, this.banners); this.sprites = null; this.skirts = new Map(); this.glyphs.clear(); this.banners.clear();
     this.request();
   }
-  // Canvases that are no longer drawn are emptied a few per frame. Left to the garbage collector, a whole zoom level's
+  // Canvases that are no longer drawn are emptied a few per frame, up to about 8 MB of pixels. Left to the garbage collector, a whole zoom level's
   // sprites (tens of megabytes) went at once and could stop the game for hundreds of milliseconds.
   drop(...sets) { const add = v => { if (!v) return; if (v.getContext) this.trash.push(v); else if (v.forEach) v.forEach(add); }; sets.forEach(add); }
-  sweep() { for (let n = 0; n < 6 && this.trash.length; n++) { const c = this.trash.pop(); c.width = c.height = 0; } return this.trash.length > 0; }
+  sweep() { for (let n = 0, px = 0; n < 24 && px < 2e6 && this.trash.length; n++) { const c = this.trash.pop(); px += c.width * c.height; c.width = c.height = 0; } return this.trash.length > 0; }
   // The pattern for unexplored ground, held to the map in world coordinates. Without pattern transforms: a plain color.
   scanFill(ctx, z, ox, oy, tilt) {
     if (Settings.get('quality') === 'battery' || typeof DOMMatrix === 'undefined') return SCAN.base;
@@ -489,13 +489,21 @@ class Renderer {
     const showGrid = Settings.get('grid') && !far, showRes = Settings.get('resources') && !far, showLens = lensM === 'yields' && !far;
     const hi = Settings.get('quality') !== 'battery';
     const ox = this.w / 2 - this.cam.x * z, oy = this.h / 2 - this.cam.y * z * TILT;
-    let anyDim = false;
+    let anyDim = false, anyFog = false, kx0 = 1e9, kx1 = -1e9, ky0 = 1e9, ky1 = -1e9; // the box around the known tiles in view
     for (let r = r0; r <= r1; r++) {
       const gy = (1.5 * HEX_R * r + HEX_R) * z * TILT + oy;
       for (let c = c0; c <= c1; c++) {
         const i = r * W + ((c % W) + W) % W;
         const sx = SQ3 * HEX_R * (c + 0.5 * (r & 1)) * z + ox;
-        if (!ex[i]) { hexPath(fog, sx, gy, rs + 0.6); continue; }
+        if (!ex[i]) { // unexplored neighbors in a row become one outline: far fewer edges to fill
+          let e = c; while (e < c1 && !ex[r * W + (((e + 1) % W) + W) % W]) e++;
+          const R = rs + 0.6, hw = SQ3 / 2 * R, step = SQ3 * rs, hy = R * TILT;
+          fog.moveTo(sx - hw, gy - hy / 2);
+          for (let q = c, x = sx; q <= e; q++, x += step) { fog.lineTo(x, gy - hy); fog.lineTo(q < e ? x + step / 2 : x + hw, gy - hy / 2); }
+          for (let q = e, x = sx + (e - c) * step; q >= c; q--, x -= step) { fog.lineTo(q < e ? x + step / 2 : x + hw, gy + hy / 2); fog.lineTo(x, gy + hy); }
+          fog.lineTo(sx - hw, gy + hy / 2); fog.closePath(); c = e; anyFog = true; continue;
+        }
+        if (sx < kx0) kx0 = sx; if (sx > kx1) kx1 = sx; if (gy < ky0) ky0 = gy; if (gy > ky1) ky1 = gy;
         const t = m.terrain[i], seen = vis[i], e = T3 ? (m.lake[i] ? 1 : ELEV_T[t]) * z : 0, sy = gy - e;
         if (e > 0.5) { // cliff faces under the two front edges, pre-rendered per terrain and height
           const sk = this.skirt(t, m.lake[i] ? 1 : ELEV_T[t], !seen);
@@ -635,14 +643,17 @@ class Renderer {
     // Unexplored ground: first a low-resolution copy scaled up, whose soft edge shades the known tiles next to it, then the scan
     // pattern itself, so what is explored fades out toward it instead of ending in a hard line.
     if (amb) this.drawAmbient(waves, rs, now, ox, oy, z, TILT);
-    if (hi) {
+    if (hi && anyFog && kx1 >= kx0) {
       const f = this.fogCv, sc = 1 / 10, fw = Math.ceil(this.w * sc), fh = Math.ceil(this.h * sc);
       if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
       const fx = f.getContext('2d'); fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh);
       fx.setTransform(sc, 0, 0, sc, 0, 0); fx.fillStyle = SCAN.base; fx.fill(fog);
-      ctx.imageSmoothingEnabled = true; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc);
+      // only the part around known tiles can show it; the rest is covered by the pattern anyway
+      const cl = (v, hi2) => Math.max(0, Math.min(hi2, v)), pad = rs * 1.6;
+      const sx0 = Math.floor(cl((kx0 - pad) * sc, fw)), sx1 = Math.ceil(cl((kx1 + pad) * sc, fw)), sy0 = Math.floor(cl((ky0 - pad) * sc, fh)), sy1 = Math.ceil(cl((ky1 + pad) * sc, fh));
+      ctx.imageSmoothingEnabled = true; if (sx1 > sx0 && sy1 > sy0) ctx.drawImage(f, sx0, sy0, sx1 - sx0, sy1 - sy0, sx0 / sc, sy0 / sc, (sx1 - sx0) / sc, (sy1 - sy0) / sc);
     }
-    ctx.fillStyle = this.scanFill(ctx, z, ox, oy, TILT); ctx.fill(fog);
+    if (anyFog) { ctx.imageSmoothingEnabled = false; ctx.fillStyle = this.scanFill(ctx, z, ox, oy, TILT); ctx.fill(fog); ctx.imageSmoothingEnabled = true; } // soft clouds look the same unsmoothed and fill in half the time
     // ancient ruins (drawn over the fog, so a Dowsing Rod can show unexplored ones faintly)
     if (G.ruins && G.ruins.length) {
       const dowse = P.relics && P.relics.includes('dowsing_rod');

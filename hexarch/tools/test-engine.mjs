@@ -446,6 +446,19 @@ function humanGame(seed, extra) {
   }
   check(!lost, 'science from events is kept when nothing is being researched');
 }
+// the same for a scholarly free city's gift and for natural wonders
+{
+  const H = humanGame('gift', { size: 'medium' }), P = H.players[0], M = H.players.find(x => x.minor); H.war = {};
+  M.civ = ev('CIVI').free_lumenhall; M.inf = { 0: 50 }; P.research = null; P.progress = {}; ev('minorRound')(H);
+  check((P.progress._bank || 0) > 0, 'a scholarly free city gives science even when nothing is being researched');
+  const n = H.natural.find(x => ev('NATURAL')[ev('NATI')[x.key]].find.s); if (n) { P.progress = {}; P.nwSeen = []; P._vis[n.tile] = 1; ev('discoverNatural')(H, 0); }
+  check(!n || P.progress._bank > 0, 'so does discovering a natural wonder');
+}
+// a call to arms that can no longer be answered says so instead of doing nothing
+{
+  const H = humanGame('arms'); if (!HX.atWar(H, 0, 2)) ev('declareWar')(H, 0, 2); H.offers = [{ id: 904, kind: 'joinwar', from: 1, to: 0, target: 2, turn: H.turn }];
+  check(HX.answerOffer(H, 904, true) === false, 'accepting a call to arms against someone you already fight reports that it is no longer possible');
+}
 // a Great Merchant earns the foreign bonus where it can actually stand: beside a foreign city
 {
   const H = humanGame('merchant'), c = H.cities.find(x => x.owner === 1); H.war = {};

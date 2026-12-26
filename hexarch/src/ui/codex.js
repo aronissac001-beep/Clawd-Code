@@ -30,5 +30,5 @@ function showCodex(back, tab) {
     h('h2', null, backBtn(back || backToMap), 'Codex'),
     h('div', { class: 'seg codextabs' }, CODEX_TABS.map(([k, l]) => h('button', { class: k === tab ? 'on' : '', onclick: () => showCodex(back, k) }, l))),
     h('div', { class: 'col' }, list),
-    h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Done'))));
+    h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Done'))), { y: 0 });
 }

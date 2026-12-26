@@ -115,6 +115,8 @@ function freeTileNear(G, s, type) {
   return -1;
 }
 
+// A word with the right article: "a Marine", "an Explorer".
+const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w, An = w => (/^[aeiou]/i.test(w) ? 'An ' : 'A ') + w;
 function logEvent(G, pid, msg, tile) {
   G.log.push({ turn: G.turn, pid, msg, tile: tile === undefined ? -1 : tile });
   if (G.log.length > 300) { const cut = G.log.length - 300; G.log.splice(0, cut); G.uiLogIdx = Math.max(0, G.uiLogIdx - cut); }

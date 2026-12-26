@@ -617,7 +617,7 @@ button.civ.sponsor.on { border-color: var(--acc); border-left-color: var(--civ);
 <script id="engine">
 // ===== core.js : RNG, encoding, hex grid, heap (Hexarch: Exodus) =====
 'use strict';
-const HX_VERSION = '1.0.0';
+const HX_VERSION = '1.1.0';
 const SAVE_FORMAT = 1;
 const SQ3 = Math.sqrt(3);
 
@@ -1795,6 +1795,8 @@ function freeTileNear(G, s, type) {
   return -1;
 }
 
+// A word with the right article: "a Marine", "an Explorer".
+const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w, An = w => (/^[aeiou]/i.test(w) ? 'An ' : 'A ') + w;
 function logEvent(G, pid, msg, tile) {
   G.log.push({ turn: G.turn, pid, msg, tile: tile === undefined ? -1 : tile });
   if (G.log.length > 300) { const cut = G.log.length - 300; G.log.splice(0, cut); G.uiLogIdx = Math.max(0, G.uiLogIdx - cut); }
@@ -2436,7 +2438,7 @@ function improvementFor(G, pid, t) {
   if (!key) return { imp: 0, why: `${TERRAIN[ter].name} cannot be improved.` };
   const I = IMPROV[IMPI[key]];
   if (!hasTech(P, I.tech)) return { imp: 0, why: `${I.name} needs ${TECHS[TECHI[I.tech]].name}.`, wants: IMPI[key] };
-  if (m.improv[t] === IMPI[key]) return { imp: 0, why: `Already has a ${I.name}.` };
+  if (m.improv[t] === IMPI[key]) return { imp: 0, why: `Already has ${an(I.name)}.` };
   return { imp: IMPI[key] };
 }
 // Ridges also accept farms; affinity improvements replace the basic one on suitable tiles.
@@ -2640,7 +2642,7 @@ function canBuildItem(G, c, item) {
   if (B.wonder || B.project) { const ws = wonderStatus(G, c, B); if (!ws.ok && !(c.build && c.build.key === B.key)) return ws; }
   if (B.coastal && !isCoastal(G.map, G._grid, c.tile)) return { ok: false, why: 'Needs a coastal colony.' };
   if (B.req && !c.buildings.includes(B.req) && !(c.build && c.build.key === B.req) && !c.queue.some(q => q.key === B.req))
-    return { ok: false, why: `Needs a ${BUILDINGS[BLDI[B.req]].name}.` };
+    return { ok: false, why: `Needs ${an(BUILDINGS[BLDI[B.req]].name)}.` };
   return { ok: true };
 }
 // A unit is obsolete in this colony when a stronger unit of the same line can be built here right now.
@@ -3013,7 +3015,7 @@ function establishRoute(G, u, toId) {
   G.routes.push({ owner: u.owner, from: t.from.id, to: toId, since: G.turn });
   removeUnit(G, u); computeVisibility(G, u.owner);
   if (G.players[u.owner].human) logEvent(G, u.owner, `Convoy route opened from ${t.from.name} to ${t.city.name}.`, t.city.tile);
-  else if (t.city.owner !== u.owner && G.players[t.city.owner].human) logEvent(G, t.city.owner, `A ${CIVS[G.players[u.owner].civ].adj} convoy opened a route to ${t.city.name}.`, t.city.tile);
+  else if (t.city.owner !== u.owner && G.players[t.city.owner].human) logEvent(G, t.city.owner, `${An(CIVS[G.players[u.owner].civ].adj)} convoy opened a route to ${t.city.name}.`, t.city.tile);
   return true;
 }
 
@@ -3170,7 +3172,7 @@ function onTechAffinity(G, pid, key) { const a = techAffinity(key); for (const k
 // Story quests at milestone levels; victory warnings.
 function onAffinityLevel(G, pid, a, lv) {
   if (lv === 3 || lv === 6 || lv === 9) offerStory(G, pid, 'aff_' + a + lv);
-  if (lv === 8) for (const Q of G.players) if (Q.human && Q.id !== pid && Q.met.includes(pid)) logEvent(G, Q.id, `The ${CIVS[G.players[pid].civ].name} reached ${AFFINITIES[AFFI[a]].name} 8 and could now begin a ${VICTORIES.find(v => v.aff === a).name} victory.`, -1);
+  if (lv === 8) for (const Q of G.players) if (Q.human && Q.id !== pid && Q.met.includes(pid)) logEvent(G, Q.id, `The ${CIVS[G.players[pid].civ].name} reached ${AFFINITIES[AFFI[a]].name} 8 and could now begin ${an(VICTORIES.find(v => v.aff === a).name)} victory.`, -1);
 }
 // Can this player use something gated by [affinity, level]?
 function affOk(P, req) { return !req || affLevel(P, req[0]) >= req[1]; }
@@ -3574,7 +3576,7 @@ function finishDig(G, u, s) {
     if (roll === 0) { const n = Math.round((60 + 25 * era) * pace * k); P.gold += n; text = `salvaged cargo worth ${n} credits`; }
     else if (roll === 1 && P.research) { const n = Math.round(techCost(G, P.research, pid) * 0.4 * k); P.progress[P.research] = (P.progress[P.research] || 0) + n; text = `an intact data core: +${n} science`; }
     else if (roll === 2 && G.cities.some(c => c.owner === pid)) { const c = nearestOwnCity(G, pid, u.tile), n = Math.round((40 + 20 * era) * pace * k); c.prod += n; text = `fabricator parts: +${n} production in ${c.name}`; }
-    else { const type = eraUnitFor(G, pid), t = freeNear(G, u.tile, type, null, 2); if (t >= 0) { spawnUnit(G, type, pid, t); text = `survivors in cryosleep, who join you as a ${UNITS[type].name}`; } else { P.gold += 50; text = 'a few supplies: +50 credits'; } }
+    else { const type = eraUnitFor(G, pid), t = freeNear(G, u.tile, type, null, 2); if (t >= 0) { spawnUnit(G, type, pid, t); text = `survivors in cryosleep, who join you as ${an(UNITS[type].name)}`; } else { P.gold += 50; text = 'a few supplies: +50 credits'; } }
     G.sites.splice(G.sites.indexOf(s), 1);
   } else if (s.kind === 'ruin') {
     const pool = relicsLeft(G, pid, true).filter(r => !r.cursed);
@@ -4266,7 +4268,7 @@ function doAttack(G, a, t) {
     d.hp -= toT; a.hp -= toA;
     gainXp(G, a, pv.ranged ? 3 : 5, vsBarb); if (d.hp > 0) gainXp(G, d, 3, isBarb(G, a.owner));
     d.fortTurns = d.fortTurns || 0;
-    if (G.players[d.owner].human && d.hp > 0) logEvent(G, d.owner, `Your ${UNITS[d.type].name} was attacked by ${isBarb(G, a.owner) ? 'a wild' : 'a ' + CIVS[P.civ].adj} ${UNITS[a.type].name} (−${toT}).`, d.tile);
+    if (G.players[d.owner].human && d.hp > 0) logEvent(G, d.owner, `Your ${UNITS[d.type].name} was attacked by ${isBarb(G, a.owner) ? 'a wild' : an(CIVS[P.civ].adj)} ${UNITS[a.type].name} (−${toT}).`, d.tile);
     if (d.hp <= 0) {
       res.killedT = true; gainXp(G, a, 2, vsBarb);
       if (UNITS[a.type].goldOnKill) { const g = Math.round(UNITS[d.type].cost * 0.3); P.gold += g; }
@@ -4483,7 +4485,7 @@ function pillage(G, u) {
   const t = u.tile, o = G.map.owner[t], name = IMPROV[G.map.improv[t]].name;
   G.map.improv[t] = 0; u.moves = Math.max(0, u.moves - MP); u.acted = true; u.hp = Math.min(100, u.hp + 25);
   if (!isBarb(G, u.owner)) G.players[u.owner].gold += Math.round(15 * paceOf(G));
-  if (G.players[o].human) logEvent(G, o, `${isBarb(G, u.owner) ? 'A wild' : 'A ' + CIVS[G.players[u.owner].civ].adj} ${UNITS[u.type].name} wrecked your ${name}.`, t);
+  if (G.players[o].human) logEvent(G, o, `${isBarb(G, u.owner) ? 'A wild' : An(CIVS[G.players[u.owner].civ].adj)} ${UNITS[u.type].name} wrecked your ${name}.`, t);
   const c = cityById(G, G.map.ocity[t]); if (c) assignWorkers(G, c);
   return true;
 }
@@ -5027,7 +5029,7 @@ function onGreatWork(G, c, key) {
   } else if (B.project) {
     P.clock = P.clock || {}; P.clock[B.victory] = 0;
     for (const Q of G.players) if (Q.human && !Q.barbarian) logEvent(G, Q.id, Q.id === c.owner ? `${B.name} is complete in ${c.name}. Hold it for ${clockNeed(G, B)} turns to win.` :
-      `Warning: the ${Q.met.includes(c.owner) ? CIVS[P.civ].name : 'unknown faction'} completed ${B.name} in ${Q.explored[c.tile] ? c.name : 'a distant colony'}. Capture it within ${clockNeed(G, B)} turns, or they win a ${victoryName(B.victory)} victory!`, Q.explored[c.tile] ? c.tile : -1);
+      `Warning: the ${Q.met.includes(c.owner) ? CIVS[P.civ].name : 'unknown faction'} completed ${B.name} in ${Q.explored[c.tile] ? c.name : 'a distant colony'}. Capture it within ${clockNeed(G, B)} turns, or they win ${an(victoryName(B.victory))} victory!`, Q.explored[c.tile] ? c.tile : -1);
   }
 }
 // The Convergence uplink takes a share of science while it runs.
@@ -5112,7 +5114,7 @@ function victoryRound(G) {
       if (v === 'genesis' && veilInBorders(G, P.id) > 10) continue;
       P.clock[v] = (P.clock[v] || 0) + 1;
       const need = clockNeed(G, W);
-      if (P.clock[v] === need - 3) for (const Q of G.players) if (Q.human && Q.id !== P.id) logEvent(G, Q.id, `Warning: the ${Q.met.includes(P.id) ? CIVS[P.civ].name : 'unknown faction'} will win a ${victoryName(v)} victory in 3 turns unless ${W.name} is taken.`, -1);
+      if (P.clock[v] === need - 3) for (const Q of G.players) if (Q.human && Q.id !== P.id) logEvent(G, Q.id, `Warning: the ${Q.met.includes(P.id) ? CIVS[P.civ].name : 'unknown faction'} will win ${an(victoryName(v))} victory in 3 turns unless ${W.name} is taken.`, -1);
     }
   }
   // a captured project burns: it cannot be used by its new owner
@@ -5138,7 +5140,7 @@ function victoryRound(G) {
 }
 function endGame(G, pid, type) {
   G.over = { winner: pid, type, turn: G.turn, seen: false };
-  for (const Q of G.players) if (Q.human) logEvent(G, Q.id, pid === Q.id ? `Victory! You won a ${victoryName(type)} victory.` : `The ${CIVS[G.players[pid].civ].name} won a ${victoryName(type)} victory.`, -1);
+  for (const Q of G.players) if (Q.human) logEvent(G, Q.id, pid === Q.id ? `Victory! You won ${an(victoryName(type))} victory.` : `The ${CIVS[G.players[pid].civ].name} won ${an(victoryName(type))} victory.`, -1);
 }
 function victoryName(type) { const v = VICTORIES.find(x => x.key === type); return v ? v.name : type === 'time' ? 'time' : type; }
 
@@ -6370,7 +6372,7 @@ function greatTurn(G, pid) {
     const t = spawnTileFor(G, home, GREAT[k].unit); if (t < 0) continue;
     P.gp[k] -= need; P.gpBorn[k] = (P.gpBorn[k] || 0) + 1;
     spawnUnit(G, GREAT[k].unit, pid, t);
-    if (P.human) logEvent(G, pid, `A ${GREAT[k].name} has emerged in ${home.name}! ${GREAT[k].desc}`, t);
+    if (P.human) logEvent(G, pid, `${An(GREAT[k].name)} has emerged in ${home.name}! ${GREAT[k].desc}`, t);
   }
 }
 function gainGeneralPoints(G, pid, n) { const P = G.players[pid]; if (!P || P.barbarian) return; P.gp = P.gp || {}; P.gp.general = (P.gp.general || 0) + n; }
@@ -6468,7 +6470,7 @@ function landOutpost(G, avoid) {
   const u = spawnUnit(G, 'settler', pid, best); const c = foundCity(G, u);
   if (!c) { removeUnit(G, u); G.players.pop(); return null; }
   for (const type of ['skirmisher', 'militia']) { const t = freeTileNear(G, best, type); if (t >= 0) spawnUnit(G, type, pid, t); }
-  if (G.turn > 1) for (const Q of G.players) if (Q.human) logEvent(G, Q.id, `A late ark has landed: ${CIVS[P.civ].name}, a ${MINOR_TYPES[CIVS[P.civ].minor].name}.`, Q.explored[best] ? best : -1);
+  if (G.turn > 1) for (const Q of G.players) if (Q.human) logEvent(G, Q.id, `A late ark has landed: ${CIVS[P.civ].name}, ${an(MINOR_TYPES[CIVS[P.civ].minor].name)}.`, Q.explored[best] ? best : -1);
   return P;
 }
 function influence(G, minor, pid) { return (G.players[minor].inf || {})[pid] || 0; }
@@ -6542,7 +6544,7 @@ function minorRound(G) {
         const opts = availableItems(G, cap).filter(it => it.k === 'u' && UNITS[it.key].military && !UNITS[it.key].naval && UNITS[it.key].cls !== 'recon' && UNITS[it.key].cls !== 'siege');
         const best = opts.sort((a, b) => UNITS[b.key].str - UNITS[a.key].str)[0]; if (!best) continue;
         const t = spawnTileFor(G, cap, best.key); if (t < 0) continue;
-        spawnUnit(G, best.key, pid, t); if (Q.human) logEvent(G, pid, `${CIVS[M.civ].name} sent you a ${UNITS[best.key].name}.`, t);
+        spawnUnit(G, best.key, pid, t); if (Q.human) logEvent(G, pid, `${CIVS[M.civ].name} sent you ${an(UNITS[best.key].name)}.`, t);
       }
     }
     const majors = majorPlayers(G).filter(P => P.alive);
@@ -6608,7 +6610,7 @@ function spyAct(G, u, cityId, kind) {
   else {
     text = `Your agent was caught in ${c.name}.`;
     if (!Q.minor && !Q.barbarian) { memOf(G, u.owner, c.owner).demand = G.turn; G._att = null; }
-    if (Q.human) logEvent(G, c.owner, `A ${CIVS[P.civ].adj} agent was caught in ${c.name}.`, c.tile);
+    if (Q.human) logEvent(G, c.owner, `${An(CIVS[P.civ].adj)} agent was caught in ${c.name}.`, c.tile);
   }
   if (P.human) logEvent(G, u.owner, text, c.tile);
   removeUnit(G, u);
@@ -7675,10 +7677,10 @@ class Renderer {
     this.drop(this.sprites, this.grays, this.props, this.propGrays, this.skirts, this.glyphs, this.banners); this.sprites = null; this.skirts = new Map(); this.glyphs.clear(); this.banners.clear();
     this.request();
   }
-  // Canvases that are no longer drawn are emptied a few per frame. Left to the garbage collector, a whole zoom level's
+  // Canvases that are no longer drawn are emptied a few per frame, up to about 8 MB of pixels. Left to the garbage collector, a whole zoom level's
   // sprites (tens of megabytes) went at once and could stop the game for hundreds of milliseconds.
   drop(...sets) { const add = v => { if (!v) return; if (v.getContext) this.trash.push(v); else if (v.forEach) v.forEach(add); }; sets.forEach(add); }
-  sweep() { for (let n = 0; n < 6 && this.trash.length; n++) { const c = this.trash.pop(); c.width = c.height = 0; } return this.trash.length > 0; }
+  sweep() { for (let n = 0, px = 0; n < 24 && px < 2e6 && this.trash.length; n++) { const c = this.trash.pop(); px += c.width * c.height; c.width = c.height = 0; } return this.trash.length > 0; }
   // The pattern for unexplored ground, held to the map in world coordinates. Without pattern transforms: a plain color.
   scanFill(ctx, z, ox, oy, tilt) {
     if (Settings.get('quality') === 'battery' || typeof DOMMatrix === 'undefined') return SCAN.base;
@@ -8090,13 +8092,21 @@ class Renderer {
     const showGrid = Settings.get('grid') && !far, showRes = Settings.get('resources') && !far, showLens = lensM === 'yields' && !far;
     const hi = Settings.get('quality') !== 'battery';
     const ox = this.w / 2 - this.cam.x * z, oy = this.h / 2 - this.cam.y * z * TILT;
-    let anyDim = false;
+    let anyDim = false, anyFog = false, kx0 = 1e9, kx1 = -1e9, ky0 = 1e9, ky1 = -1e9; // the box around the known tiles in view
     for (let r = r0; r <= r1; r++) {
       const gy = (1.5 * HEX_R * r + HEX_R) * z * TILT + oy;
       for (let c = c0; c <= c1; c++) {
         const i = r * W + ((c % W) + W) % W;
         const sx = SQ3 * HEX_R * (c + 0.5 * (r & 1)) * z + ox;
-        if (!ex[i]) { hexPath(fog, sx, gy, rs + 0.6); continue; }
+        if (!ex[i]) { // unexplored neighbors in a row become one outline: far fewer edges to fill
+          let e = c; while (e < c1 && !ex[r * W + (((e + 1) % W) + W) % W]) e++;
+          const R = rs + 0.6, hw = SQ3 / 2 * R, step = SQ3 * rs, hy = R * TILT;
+          fog.moveTo(sx - hw, gy - hy / 2);
+          for (let q = c, x = sx; q <= e; q++, x += step) { fog.lineTo(x, gy - hy); fog.lineTo(q < e ? x + step / 2 : x + hw, gy - hy / 2); }
+          for (let q = e, x = sx + (e - c) * step; q >= c; q--, x -= step) { fog.lineTo(q < e ? x + step / 2 : x + hw, gy + hy / 2); fog.lineTo(x, gy + hy); }
+          fog.lineTo(sx - hw, gy + hy / 2); fog.closePath(); c = e; anyFog = true; continue;
+        }
+        if (sx < kx0) kx0 = sx; if (sx > kx1) kx1 = sx; if (gy < ky0) ky0 = gy; if (gy > ky1) ky1 = gy;
         const t = m.terrain[i], seen = vis[i], e = T3 ? (m.lake[i] ? 1 : ELEV_T[t]) * z : 0, sy = gy - e;
         if (e > 0.5) { // cliff faces under the two front edges, pre-rendered per terrain and height
           const sk = this.skirt(t, m.lake[i] ? 1 : ELEV_T[t], !seen);
@@ -8236,14 +8246,17 @@ class Renderer {
     // Unexplored ground: first a low-resolution copy scaled up, whose soft edge shades the known tiles next to it, then the scan
     // pattern itself, so what is explored fades out toward it instead of ending in a hard line.
     if (amb) this.drawAmbient(waves, rs, now, ox, oy, z, TILT);
-    if (hi) {
+    if (hi && anyFog && kx1 >= kx0) {
       const f = this.fogCv, sc = 1 / 10, fw = Math.ceil(this.w * sc), fh = Math.ceil(this.h * sc);
       if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
       const fx = f.getContext('2d'); fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh);
       fx.setTransform(sc, 0, 0, sc, 0, 0); fx.fillStyle = SCAN.base; fx.fill(fog);
-      ctx.imageSmoothingEnabled = true; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc);
+      // only the part around known tiles can show it; the rest is covered by the pattern anyway
+      const cl = (v, hi2) => Math.max(0, Math.min(hi2, v)), pad = rs * 1.6;
+      const sx0 = Math.floor(cl((kx0 - pad) * sc, fw)), sx1 = Math.ceil(cl((kx1 + pad) * sc, fw)), sy0 = Math.floor(cl((ky0 - pad) * sc, fh)), sy1 = Math.ceil(cl((ky1 + pad) * sc, fh));
+      ctx.imageSmoothingEnabled = true; if (sx1 > sx0 && sy1 > sy0) ctx.drawImage(f, sx0, sy0, sx1 - sx0, sy1 - sy0, sx0 / sc, sy0 / sc, (sx1 - sx0) / sc, (sy1 - sy0) / sc);
     }
-    ctx.fillStyle = this.scanFill(ctx, z, ox, oy, TILT); ctx.fill(fog);
+    if (anyFog) { ctx.imageSmoothingEnabled = false; ctx.fillStyle = this.scanFill(ctx, z, ox, oy, TILT); ctx.fill(fog); ctx.imageSmoothingEnabled = true; } // soft clouds look the same unsmoothed and fill in half the time
     // ancient ruins (drawn over the fog, so a Dowsing Rod can show unexplored ones faintly)
     if (G.ruins && G.ruins.length) {
       const dowse = P.relics && P.relics.includes('dowsing_rod');
@@ -10194,7 +10207,7 @@ function renderTilePanel(box, t, close) {
   if (o >= 0) lines.push(h('div', { class: 'info' }, 'Territory of ', h('b', null, CIVS[G.players[o].civ].name)));
   if (!P._vis[t]) lines.push(h('div', { class: 'info' }, 'Not currently in view.'));
   if (P.explored[t] && HX.campAt(G, t)) lines.push(h('div', { class: 'why' }, `🦗 Fauna nest${HX.campAt(G, t).hoard ? ' (an ancient nest guarding an artifact)' : ''}. It spawns native beasts. An Explorer next to it can study it; a military unit on it destroys it, but the wild will remember.`));
-  if (o === UI.pid) { const ch = HX.improvementFor(G, UI.pid, t); if (ch.imp) lines.push(h('div', { class: 'info' }, `A Rigger can add a ${IMPROV[ch.imp].name} (${gainText(IMPROV[ch.imp].add)}).`)); else if (ch.wants) lines.push(h('div', { class: 'info' }, ch.why)); }
+  if (o === UI.pid) { const ch = HX.improvementFor(G, UI.pid, t); if (ch.imp) lines.push(h('div', { class: 'info' }, `A Rigger can add ${an(IMPROV[ch.imp].name)} (${gainText(IMPROV[ch.imp].add)}).`)); else if (ch.wants) lines.push(h('div', { class: 'info' }, ch.why)); }
   box.replaceChildren(h('div', { class: 'hd' }, h('div', { class: 'gl', style: `background:${TT.color}` }, nw ? naturalThumb(nw.key, 40) : m.res[t] >= 0 && HX.resVisible(G, UI.pid, m.res[t]) ? RES[m.res[t]].glyph : ''),
     h('div', null, h('div', { class: 'tt' }, name), h('div', { class: 'st' }, TT.land ? 'Land' : 'Water')), close), ...lines);
 }
@@ -10695,7 +10708,7 @@ function showEmpire() {
     (() => { const fs = HX.festivalStatus(G, UI.pid), tips = [];
       if (hp.net < 2) {
         const cheap = HX.ownCities(G, UI.pid).find(c => ['temple', 'arena', 'amphitheater'].some(k => HX.canBuildItem(G, c, { k: 'b', key: k }).ok));
-        if (cheap) { const k = ['temple', 'arena', 'amphitheater'].find(k => HX.canBuildItem(G, cheap, { k: 'b', key: k }).ok); tips.push(`Build a ${BUILDINGS[BLDI[k]].name} in ${cheap.name} (+${BUILDINGS[BLDI[k]].h} morale).`); }
+        if (cheap) { const k = ['temple', 'arena', 'amphitheater'].find(k => HX.canBuildItem(G, cheap, { k: 'b', key: k }).ok); tips.push(`Build ${an(BUILDINGS[BLDI[k]].name)} in ${cheap.name} (+${BUILDINGS[BLDI[k]].h} morale).`); }
         tips.push('Have a Rigger improve a luxury resource you do not have yet (+' + ECON.luxHappy + ' each).');
         if (hp.veil) tips.push('Scour the Veil inside your borders with Riggers.');
         tips.push('Kinship virtues and some story answers add morale.');

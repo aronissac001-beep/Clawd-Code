@@ -261,7 +261,7 @@ function answerOffer(G, id, yes) {
   else if (o.kind === 'tribute') {
     if (yes) { const amt = Math.min(o.amount, Math.floor(G.players[o.to].gold)); G.players[o.to].gold -= amt; G.players[o.from].gold += amt; }
     else { memOf(G, o.to, o.from).refused = G.turn; G._att = null; }
-  } else if (o.kind === 'joinwar') { if (yes && warStatus(G, o.to, o.target).ok) declareWar(G, o.to, o.target); }
+  } else if (o.kind === 'joinwar') { if (yes) { if (!warStatus(G, o.to, o.target).ok) return false; declareWar(G, o.to, o.target); } }
   else if (o.kind === 'ally') { if (yes) { const it = { by: -1, kind: 'ally' }; if (!itemStatus(G, o.from, o.to, it).ok) return false; executeDeal(G, o.from, o.to, [it]); } }
   return true;
 }

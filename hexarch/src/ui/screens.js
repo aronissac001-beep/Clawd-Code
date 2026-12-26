@@ -27,7 +27,6 @@ function itemDesc(it) {
 function showCity(c) {
   const G = UI.G; if (!G || !c) return;
   const render = () => {
-    const sc = $('screens').firstChild, top = sc ? sc.scrollTop : 0;
     HX.assignWorkers(G, c);
     const r = HX.cityReport(G, c), need = HX.growthNeed(G, c.pop);
     const grow = r.foodNet > 0 ? Math.ceil((need - c.food) / r.foodNet) : null;
@@ -93,7 +92,7 @@ function showCity(c) {
         c.buildings.includes('palace') ? h('span', { class: 'chip' }, '👑 Palace') : null, c.buildings.length <= (c.capital ? 1 : 0) ? h('span', { class: 'note' }, 'Nothing yet.') : null),
       routes.length ? [h('h3', null, 'Trade routes'), h('div', { class: 'chips' }, routes.map(x => { const a = HX.cityById(G, x.from), b = HX.cityById(G, x.to); return h('span', { class: 'chip' }, `🐪 ${a ? a.name : '?'} → ${b ? b.name : '?'}`); }))] : null,
       h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: backToMap }, 'Back to map')));
-    showScreen(el); el.scrollTop = top;
+    showScreen(el);
   };
   render();
 }
@@ -123,7 +122,6 @@ function showTech(back) {
   const G = UI.G; if (!G) return;
   const P = G.players[UI.pid];
   const render = () => {
-    const sc = $('screens').firstChild, top = sc ? sc.scrollTop : 0;
     const sci = HX.civReport(G, UI.pid).sci;
     const queue = [P.research].concat(P.rqueue).filter(Boolean);
     const tip = HX.aiBestResearch(G, UI.pid, false);
@@ -146,7 +144,7 @@ function showTech(back) {
       h('p', null, `🔬 ${fmtN(sci)} science per turn. Tap any tech to research it; locked techs queue their prerequisites. An Insight cuts a tech's cost by a third.`),
       ERAS.map((e, ei) => [h('h3', null, e + ' era'), TECHS.filter(t => t.era === ei).map(card)]),
       h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Done')));
-    showScreen(el); el.scrollTop = top;
+    showScreen(el);
   };
   render();
   // open on the frontier, not on a wall of known Ancient techs
@@ -221,7 +219,6 @@ function showPolicies(back) {
   const G = UI.G; if (!G) return;
   const P = G.players[UI.pid];
   const render = () => {
-    const sc = $('screens').firstChild, top = sc ? sc.scrollTop : 0;
     const cul = HX.civReport(G, UI.pid).cul, cost = HX.policyCost(G, UI.pid);
     const turns = P.culturePool >= cost ? 0 : cul > 0 ? Math.ceil((cost - P.culturePool) / cul) : Infinity;
     const era = HX.playerEra(P);
@@ -250,7 +247,7 @@ function showPolicies(back) {
       // finished trees fold up and move to the end, so what can still be adopted comes first
       POLICY_TREES.filter(tr => !P.treesDone.includes(tr.key)).map(tree), POLICY_TREES.filter(tr => P.treesDone.includes(tr.key)).map(tree),
       h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Done')));
-    showScreen(el); el.scrollTop = top;
+    showScreen(el);
   };
   render();
 }
@@ -342,7 +339,6 @@ function showReligion(back) {
   const G = UI.G; if (!G) return;
   const P = G.players[UI.pid];
   const render = () => {
-    const sc = $('screens').firstChild, top = sc ? sc.scrollTop : 0;
     const rep = HX.civReport(G, UI.pid), faith = rep.faith;
     const ps = HX.pantheonStatus(G, UI.pid), pcost = HX.pantheonCost(G, UI.pid), prcost = HX.prophetCost(G, UI.pid);
     const myRel = HX.relById(G, P.religion), stats = HX.religionStats(G);
@@ -380,7 +376,7 @@ function showReligion(back) {
         h('tr', null, h('td', null, 'Founder belief income'), h('td', { class: 'n' }, [rep.rfx.g ? `💰${rep.rfx.g}` : '', rep.rfx.s ? `🔬${rep.rfx.s}` : '', rep.rfx.fa ? `🙏${rep.rfx.fa}` : '', rep.rfx.c ? `🎭${rep.rfx.c}` : '', rep.rfx.h ? `🙂${rep.rfx.h}` : ''].join(' ') || '–')))] : null,
       h('p', null, 'Religions spread on their own to cities within 10 tiles and along trade routes. A civilization with its own religion resists others, and holy cities resist most. Missionaries push hard; Inquisitors clear rival faiths from your cities.'),
       h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Done')));
-    showScreen(el); el.scrollTop = top;
+    showScreen(el);
   };
   render();
 }

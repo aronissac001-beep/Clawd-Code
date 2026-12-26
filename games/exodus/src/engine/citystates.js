@@ -46,7 +46,7 @@ function landOutpost(G, avoid) {
   const u = spawnUnit(G, 'settler', pid, best); const c = foundCity(G, u);
   if (!c) { removeUnit(G, u); G.players.pop(); return null; }
   for (const type of ['skirmisher', 'militia']) { const t = freeTileNear(G, best, type); if (t >= 0) spawnUnit(G, type, pid, t); }
-  if (G.turn > 1) for (const Q of G.players) if (Q.human) logEvent(G, Q.id, `A late ark has landed: ${CIVS[P.civ].name}, a ${MINOR_TYPES[CIVS[P.civ].minor].name}.`, Q.explored[best] ? best : -1);
+  if (G.turn > 1) for (const Q of G.players) if (Q.human) logEvent(G, Q.id, `A late ark has landed: ${CIVS[P.civ].name}, ${an(MINOR_TYPES[CIVS[P.civ].minor].name)}.`, Q.explored[best] ? best : -1);
   return P;
 }
 function influence(G, minor, pid) { return (G.players[minor].inf || {})[pid] || 0; }
@@ -120,7 +120,7 @@ function minorRound(G) {
         const opts = availableItems(G, cap).filter(it => it.k === 'u' && UNITS[it.key].military && !UNITS[it.key].naval && UNITS[it.key].cls !== 'recon' && UNITS[it.key].cls !== 'siege');
         const best = opts.sort((a, b) => UNITS[b.key].str - UNITS[a.key].str)[0]; if (!best) continue;
         const t = spawnTileFor(G, cap, best.key); if (t < 0) continue;
-        spawnUnit(G, best.key, pid, t); if (Q.human) logEvent(G, pid, `${CIVS[M.civ].name} sent you a ${UNITS[best.key].name}.`, t);
+        spawnUnit(G, best.key, pid, t); if (Q.human) logEvent(G, pid, `${CIVS[M.civ].name} sent you ${an(UNITS[best.key].name)}.`, t);
       }
     }
     const majors = majorPlayers(G).filter(P => P.alive);

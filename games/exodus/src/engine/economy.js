@@ -58,7 +58,7 @@ function improvementFor(G, pid, t) {
   if (!key) return { imp: 0, why: `${TERRAIN[ter].name} cannot be improved.` };
   const I = IMPROV[IMPI[key]];
   if (!hasTech(P, I.tech)) return { imp: 0, why: `${I.name} needs ${TECHS[TECHI[I.tech]].name}.`, wants: IMPI[key] };
-  if (m.improv[t] === IMPI[key]) return { imp: 0, why: `Already has a ${I.name}.` };
+  if (m.improv[t] === IMPI[key]) return { imp: 0, why: `Already has ${an(I.name)}.` };
   return { imp: IMPI[key] };
 }
 // Ridges also accept farms; affinity improvements replace the basic one on suitable tiles.
@@ -262,7 +262,7 @@ function canBuildItem(G, c, item) {
   if (B.wonder || B.project) { const ws = wonderStatus(G, c, B); if (!ws.ok && !(c.build && c.build.key === B.key)) return ws; }
   if (B.coastal && !isCoastal(G.map, G._grid, c.tile)) return { ok: false, why: 'Needs a coastal colony.' };
   if (B.req && !c.buildings.includes(B.req) && !(c.build && c.build.key === B.req) && !c.queue.some(q => q.key === B.req))
-    return { ok: false, why: `Needs a ${BUILDINGS[BLDI[B.req]].name}.` };
+    return { ok: false, why: `Needs ${an(BUILDINGS[BLDI[B.req]].name)}.` };
   return { ok: true };
 }
 // A unit is obsolete in this colony when a stronger unit of the same line can be built here right now.
@@ -635,7 +635,7 @@ function establishRoute(G, u, toId) {
   G.routes.push({ owner: u.owner, from: t.from.id, to: toId, since: G.turn });
   removeUnit(G, u); computeVisibility(G, u.owner);
   if (G.players[u.owner].human) logEvent(G, u.owner, `Convoy route opened from ${t.from.name} to ${t.city.name}.`, t.city.tile);
-  else if (t.city.owner !== u.owner && G.players[t.city.owner].human) logEvent(G, t.city.owner, `A ${CIVS[G.players[u.owner].civ].adj} convoy opened a route to ${t.city.name}.`, t.city.tile);
+  else if (t.city.owner !== u.owner && G.players[t.city.owner].human) logEvent(G, t.city.owner, `${An(CIVS[G.players[u.owner].civ].adj)} convoy opened a route to ${t.city.name}.`, t.city.tile);
   return true;
 }
 

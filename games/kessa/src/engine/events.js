@@ -22,7 +22,7 @@ const EVENTS = {
   lab: { title: 'Lab accident', text: 'A culture vessel cracked in a lab. Containment needs polymer sheeting, or the staff can tough it out.',
     cond: G => G.colonists.some(c => c.spec === 'scientist'),
     choices: [{ label: 'Seal it (6 polymers)', ok: G => G.res.polymers >= 6, run: G => { G.res.polymers -= 6; } },
-      { label: 'Tough it out', note: 'two scientists fall ill', run: G => { for (let i = 0; i < 2; i++) { const c = someone(G, c => c.spec === 'scientist'); if (c) c.health = Math.max(1, c.health - 45); } } }] },
+      { label: 'Tough it out', note: 'two scientists fall ill', run: G => { let first = null; for (let i = 0; i < 2; i++) { const c = someone(G, c => c.spec === 'scientist' && c !== first); if (c) { c.health = Math.max(1, c.health - 45); first = c; } } } }] },
   festival: { title: 'First Light festival', text: 'Colonists propose a festival on the anniversary of landing: music, real food, a sol off.',
     cond: G => G.colonists.length >= 15,
     choices: [{ label: 'Celebrate (200 funding, 25 food)', ok: G => G.funds >= 200 && G.res.food >= 25, run: G => { G.funds -= 200; G.res.food -= 25; allCol(G, c => { c.comfort = Math.min(100, c.comfort + 15); c.sanity = Math.min(100, c.sanity + 15); }); } },
@@ -43,7 +43,7 @@ const EVENTS = {
   firmware: { title: 'Drone firmware patch', text: 'Engineers at home wrote a better swarm scheduler. Licensing it costs 200 funding.',
     choices: [{ label: 'License it (200)', note: 'drones +10% for good', ok: G => G.funds >= 200, run: G => { G.funds -= 200; G.bonus.drone = (G.bonus.drone || 0) + 0.1; computeMods(G); } }, { label: 'Skip it' }] },
   wanderer: { title: 'Wanderer\'s itch', text: 'A geologist asks to take the Pathfinder on a long solo survey. It would be risky and lonely.',
-    cond: G => G.colonists.some(c => c.spec === 'geologist') && G.sectors.some(s => !s.st),
+    cond: G => G.colonists.some(c => c.spec === 'geologist') && G.sectors.some(s => !s.st) && G.vehicles.some(v => v.t === 'pathfinder'),
     choices: [{ label: 'Let them go', note: 'surveys an unknown sector', run: G => { const i = G.sectors.findIndex(s => !s.st); if (i >= 0) finishSurvey(G, i); const c = someone(G, c => c.spec === 'geologist'); if (c) c.sanity = Math.max(0, c.sanity - 15); } },
       { label: 'Not now', run: G => { const c = someone(G, c => c.spec === 'geologist'); if (c) c.sanity = Math.max(0, c.sanity - 5); } }] },
 };

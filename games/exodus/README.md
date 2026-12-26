@@ -16,6 +16,7 @@ node games/exodus/tools/test-ui.mjs [shotDir] [dpr]   # Playwright, iPhone 14 at
 node games/exodus/tools/test-hotseat.mjs [shotDir]    # two players on one phone
 node games/exodus/tools/test-late.mjs [shotDir]       # every screen on a turn-180 empire
 node games/exodus/tools/test-expedition-ui.mjs [shotDir]
+node games/exodus/tools/test-phone.mjs [shotDir]       # small phone (375x667): messages, menus, orders, unexplored ground, end of game
 node games/exodus/tools/balance.mjs 80 4 medium bal   # all-AI games in 4 worker processes
 node games/exodus/tools/sim.mjs | vicsim.mjs | warsim.mjs   # reports on single AI games
 ```
@@ -59,7 +60,7 @@ Each omen asks every faction to choose, for example storm shelters or a science 
 
 **Morale.** Tap the morale counter for the breakdown, concrete ways to raise it (the cheapest morale building you can build, luxuries to improve, Veil to scour) and a Landfall Festival: +5 morale for 10 turns for credits that scale with your colony count, then a 15-turn rest. The AI uses festivals too, and the counter glows red when morale is negative.
 
-**Landfall goals.** Nine early objectives (🎯 on the right, with a done count) pay credits, science, culture, production or affinity as soon as you reach them: a second colony, four techs, three improved tiles, 120 explored tiles, a first virtue, a Field Lab, an excavation, first contact and a size-4 colony. They lapse after turn 120 and can be turned off in New Game. Directives from colony command start only once the goals are done or have lapsed, so the two never compete.
+**Landfall goals.** Nine early objectives (in the command menu, with a done count) pay credits, science, culture, production or affinity as soon as you reach them: a second colony, four techs, three improved tiles, 120 explored tiles, a first virtue, a Field Lab, an excavation, first contact and a size-4 colony. They lapse after turn 120 and can be turned off in New Game. Directives from colony command start only once the goals are done or have lapsed, so the two never compete.
 
 **Victories.** Rootsong (Communion: grow the Heartbloom), Convergence (Lattice: the Lattice Core), Genesis (Lineage: the Genesis Engine, with the Veil kept out of your land), Awakening (decode three Echo Vaults and build the Listening Array), Dominion (hold conquered rival colonies worth two points per rival, where a rival's first colony counts 2 and any other colony it founded 1, for about 12 turns, or be the last faction), and Legacy (highest score at the turn limit). Each project must be held for a number of turns, and a captured project is destroyed. Victories can be turned off in New Game.
 
@@ -135,16 +136,22 @@ All the art is procedural: painted once per size into cached sprites (`src/ui/ar
 - **Icons** (`src/ui/icons.js`):
   - One family of 24×24 line icons drawn as inline SVG: the six yields, the three affinities, the HUD and map buttons, Veil, storm, colony, citizens, satellite, shield, sword, fire and laurel.
   - Yield and affinity emoji in any text are swapped for these icons as the UI renders. On the map the same paths are drawn as cached canvas sprites with a dark halo: every resource has its own icon, as do the improvements, convoys, pins, the walls-down fire and each colony banner's current build (a unit icon for units, a building icon otherwise). Credits (💠) and Lattice (⬢) no longer share a glyph.
-  - Log entries and toasts drop any emoji that has no drawn icon (`plainMsg` in `icons.js`), since those render in a different font on every phone; 🤝 is drawn as the Diplomacy button's icon.
+  - Log entries and toasts drop any emoji that has no drawn icon (`plainMsg` in `icons.js`), since those render in a different font on every phone. Every emoji used in the game's data has a drawn icon (`EMOJI_ICON`), and `test-phone.mjs` fails if one is missing.
 - **Scene art:**
   - `sceneArt()` paints an alien horizon from a seed: aurora in a chosen tint, twin moons, crystal ridges, glowing fungal forest, and optionally the ark coming down or a storm.
   - It is used for the main-menu hero, the chosen sponsor's landing preview, the headers of story, event and landfall dialogs, and the end screen.
 - **Motion:**
-  - Screens rise in, dialogs scale in, the selection panel slides up, and the credits counter pulses when it changes.
-  - Everything is cut short under `prefers-reduced-motion`.
+  - Screens slide in and are solid from the first frame, dialogs scale in, the selection panel slides up, and the credits counter pulses when it changes.
+  - Everything is cut short under `prefers-reduced-motion`, or when *Animation* is off in Settings.
 
 ## Playing on a phone
 
+- One command menu button opens a tray with every screen and map tool; its dot shows when something inside wants attention, and the most urgent items also show as small alerts beside it.
+- The orders menu gives every idle unit the same order at once: fortify, sleep or skip. Civilians are left alone unless you include them, sleeping and fortified units wake when an enemy comes near, and Wake all undoes it.
+- Messages have their own place above the bottom bar and never cover the "rivals are moving" note. They also show on top of full screens. Tapping one that names a place goes there.
+- Ground nobody has explored is drawn as a dim orbital scan with a faint hex lattice. The pattern is the same on every planet and says nothing about the terrain. Ground seen before but not in view now stays grayed-out terrain.
+- The opening view is zoomed to fit the land around the ark.
+- When the last human player is out, or a finished game is loaded, the result screen opens.
 - Stories and events never open on top of another screen; they wait for the map. Tips never cover a dialog.
 - A route that would end a turn inside the Spore Veil says so before you confirm the move, and each turn the log tells you which units the Veil burned.
 - The Affinity screen says where experience comes from and shows the next perk for each affinity.
@@ -162,7 +169,17 @@ All the art is procedural: painted once per size into cached sprites (`src/ui/ar
 - Steady frames on a turn-150 medium map take about 1 to 3 ms in headless Chromium.
 - After a zoom change the old terrain sprites keep drawing, scaled, while the new set is painted a few terrains per frame and swapped in when complete (`buildSprites`/`spriteStep` in `render.js`).
 - Each frame also has a 9 ms budget for painting new art sprites (`ART_DEADLINE` in `art.js`). Past it, the nearest size of the same piece already painted stands in, scaled, and the renderer asks for another frame. Every sprite remembers the size it was painted at (`.q`) and is drawn with `artBlit`.
+- Sprites that are no longer needed are emptied a few per frame (`drop`/`sweep` in `render.js`) instead of being left for the garbage collector, so old zoom levels do not pile up in memory.
+- Unexplored tiles in a row are drawn as one outline, filled from a pattern made once.
 - The first frame after a zoom change went from a median of about 85–140 ms to about 25 ms.
+
+## Rules worth knowing
+
+- A colony queues up to six items. An item whose groundwork is only planned waits behind it, and removing the groundwork removes what depended on it.
+- Credits cannot buy a unit when there is no free tile for it.
+- Per-turn credits can only be promised once: what is already promised counts against later deals. Offers lapse when war breaks out or a faction is destroyed.
+- A faction with no colony and no Colony Pod is out of the game.
+- News about factions you have not met does not name them.
 
 ## Balance
 

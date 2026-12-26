@@ -213,7 +213,7 @@ function finishDig(G, u, s) {
     if (roll === 0) { const n = Math.round((60 + 25 * era) * pace * k); P.gold += n; text = `salvaged cargo worth ${n} credits`; }
     else if (roll === 1 && P.research) { const n = Math.round(techCost(G, P.research, pid) * 0.4 * k); P.progress[P.research] = (P.progress[P.research] || 0) + n; text = `an intact data core: +${n} science`; }
     else if (roll === 2 && G.cities.some(c => c.owner === pid)) { const c = nearestOwnCity(G, pid, u.tile), n = Math.round((40 + 20 * era) * pace * k); c.prod += n; text = `fabricator parts: +${n} production in ${c.name}`; }
-    else { const type = eraUnitFor(G, pid), t = freeNear(G, u.tile, type, null, 2); if (t >= 0) { spawnUnit(G, type, pid, t); text = `survivors in cryosleep, who join you as a ${UNITS[type].name}`; } else { P.gold += 50; text = 'a few supplies: +50 credits'; } }
+    else { const type = eraUnitFor(G, pid), t = freeNear(G, u.tile, type, null, 2); if (t >= 0) { spawnUnit(G, type, pid, t); text = `survivors in cryosleep, who join you as ${an(UNITS[type].name)}`; } else { P.gold += 50; text = 'a few supplies: +50 credits'; } }
     G.sites.splice(G.sites.indexOf(s), 1);
   } else if (s.kind === 'ruin') {
     const pool = relicsLeft(G, pid, true).filter(r => !r.cursed);

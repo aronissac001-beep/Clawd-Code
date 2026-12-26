@@ -1,6 +1,6 @@
 // ===== core.js : RNG, encoding, hex grid, heap (Hexarch: Exodus) =====
 'use strict';
-const HX_VERSION = '1.0.0';
+const HX_VERSION = '1.1.0';
 const SAVE_FORMAT = 1;
 const SQ3 = Math.sqrt(3);
 

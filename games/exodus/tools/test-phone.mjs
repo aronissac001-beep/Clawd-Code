@@ -136,9 +136,9 @@ await page.waitForTimeout(500); await ev(() => quiet());
 // ---- old terrain art is released a little at a time ----
 {
   const r = await ev(async () => { const R = renderer; R.request(); await new Promise(f => setTimeout(f, 400)); R.cam.z = 1.7; R.request(); for (let k = 0; k < 200 && R.spriteJob; k++) await new Promise(f => requestAnimationFrame(f)); await new Promise(f => setTimeout(f, 500));
-    R.trash.length = 0; for (let k = 0; k < 60; k++) { const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d'); R.trash.push(c); }
+    R.trash.length = 0; for (let k = 0; k < 60; k++) { const c = document.createElement('canvas'); c.width = c.height = 400; c.getContext('2d'); R.trash.push(c); }
     const all = R.trash.slice(), steps = []; let last = 60; R.request(); for (let k = 0; k < 40 && R.trash.length; k++) { await new Promise(f => requestAnimationFrame(f)); steps.push(last - R.trash.length); last = R.trash.length; } return { left: R.trash.length, most: Math.max(...steps), empty: all.every(c => c.width === 0) }; });
-  check(r.left === 0 && r.empty && r.most <= 12, `discarded art is emptied over many frames (at most ${r.most} canvases between two looks)`);
+  check(r.left === 0 && r.empty && r.most <= 26, `discarded art is emptied over many frames (at most ${r.most} canvases between two looks)`);
 }
 
 // ---- how games end ----

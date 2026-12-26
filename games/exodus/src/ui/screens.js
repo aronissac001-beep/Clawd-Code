@@ -157,7 +157,7 @@ function showEmpire() {
     (() => { const fs = HX.festivalStatus(G, UI.pid), tips = [];
       if (hp.net < 2) {
         const cheap = HX.ownCities(G, UI.pid).find(c => ['temple', 'arena', 'amphitheater'].some(k => HX.canBuildItem(G, c, { k: 'b', key: k }).ok));
-        if (cheap) { const k = ['temple', 'arena', 'amphitheater'].find(k => HX.canBuildItem(G, cheap, { k: 'b', key: k }).ok); tips.push(`Build a ${BUILDINGS[BLDI[k]].name} in ${cheap.name} (+${BUILDINGS[BLDI[k]].h} morale).`); }
+        if (cheap) { const k = ['temple', 'arena', 'amphitheater'].find(k => HX.canBuildItem(G, cheap, { k: 'b', key: k }).ok); tips.push(`Build ${an(BUILDINGS[BLDI[k]].name)} in ${cheap.name} (+${BUILDINGS[BLDI[k]].h} morale).`); }
         tips.push('Have a Rigger improve a luxury resource you do not have yet (+' + ECON.luxHappy + ' each).');
         if (hp.veil) tips.push('Scour the Veil inside your borders with Riggers.');
         tips.push('Kinship virtues and some story answers add morale.');

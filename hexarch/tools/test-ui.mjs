@@ -449,6 +449,12 @@ check(!over, 'no horizontal overflow');
     const s = document.querySelector('.screen'); s.scrollTop = 400; await new Promise(r => setTimeout(r, 120)); const at = s.scrollTop, b = [...document.querySelectorAll('.screen button')].filter(x => /^Gift/.test(x.textContent) && !x.disabled).pop(); if (b) b.click();
     return { at, gift: !!b, after: document.querySelector('.screen').scrollTop }; });
   check(kept.at > 0 && kept.gift && Math.abs(kept.after - kept.at) < 60, 'diplomacy keeps its scroll position after a gift: ' + JSON.stringify(kept));
+  // a new screen starts at the top, whatever was open before; picking a belief does not jump back up
+  const tops = await p.evaluate(async () => { const G = UI.G, wait = () => new Promise(r => setTimeout(r, 80)), sc = () => document.querySelector('.screen'), out = {}; showEmpire(); sc().scrollTop = 9999; await wait(); out.empire = sc().scrollTop; showCity(HX.ownCities(G, 0)[0]); out.city = sc().scrollTop;
+    const c = HX.ownCities(G, 0)[0], u = spawnUnit(G, 'prophet', 0, HX.unitsAt(G, c.tile).some(x => UNITS[x.type].civilian) ? G._grid.neighbors(c.tile).find(t => passableTerrain(G, t) && !G._civ.has(t)) : c.tile); placeUnit(G, u, c.tile); G.players[0].techs.push('philosophy'); u.moves = 12;
+    foundDlg(u); await wait(); sc().scrollTop = 500; await wait(); out.at = sc().scrollTop; [...document.querySelectorAll('.belief:not([disabled])')].pop().click(); out.after = sc().scrollTop; removeUnit(G, u); return out; });
+  check(tops.empire > 100 && tops.city === 0, 'a city opened from the bottom of the Empire screen starts at its top: ' + JSON.stringify(tops));
+  check(tops.at > 100 && Math.abs(tops.after - tops.at) < 60, 'picking a belief keeps the place in the list');
   // an event that arrives while a dialog is open is shown once it closes
   await p.evaluate(() => { closeScreens(); closeModal(); UI.G.pendingEvents[0] = { key: 'comet', ctx: { sci: 10, faith: 12 }, turn: UI.G.turn }; infoDlg('Busy', 'Something else is open.'); showPendingEvent(); });
   await p.tap('.dlg button:has-text("OK")');

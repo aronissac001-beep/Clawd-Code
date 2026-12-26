@@ -191,14 +191,16 @@ function declineOffer(G, id) { const W = worldOf(G), n = W.offers.length; W.offe
 // ---- rivalry decisions: shown like any other colony decision, with the rival's name in them ----
 const evRival = G => (G.event && G.event.r && rivalOf(G, G.event.r)) || (G.world && G.world.rivals[0]) || { name: 'A rival colony', rel: 50, k: 'orrin' };
 const relAdd = (G, d) => { const rv = evRival(G); if (rv && rv.k) rv.rel = clamp(rv.rel + d, 0, 100); };
+// who a rival could hire away: the event names an engineer when there is one, and that is who goes
+const poachable = G => G.colonists.filter(c => stage(c) === 'adult' && c.born === undefined && !c.pinJob);
 const W_EVENTS = {
   w_aid: { title: G => 'Storm damage at ' + evRival(G).name, text: G => 'A dust storm tore open a dome at ' + evRival(G).name + '. Their engineers ask whether you can spare 8 parts and 10 polymers to seal it before night.',
     choices: [{ label: 'Send the aid (8 parts, 10 polymers)', note: 'they will remember it', ok: G => G.res.parts >= 8 && G.res.polymers >= 10, run: G => { G.res.parts -= 8; G.res.polymers -= 10; relAdd(G, 16); addConf(G, 2); } },
       { label: 'Wish them luck', note: 'relations cool', run: G => relAdd(G, -6) }] },
-  w_poach: { title: G => evRival(G).name + ' is hiring', text: G => evRival(G).name + '\'s recruiters are offering your colonists double pay to move over. One of your engineers is packing a bag.',
-    cond: G => G.colonists.some(c => stage(c) === 'adult' && c.born === undefined),
+  w_poach: { title: G => evRival(G).name + ' is hiring', text: G => evRival(G).name + '\'s recruiters are offering your colonists double pay to move over. One of your ' + (poachable(G).some(c => c.spec === 'engineer') ? 'engineers' : 'colonists') + ' is packing a bag.',
+    cond: G => poachable(G).length > 0,
     choices: [{ label: 'Match the offer (200 funding)', note: 'they stay', ok: G => G.funds >= 200, run: G => { G.funds -= 200; } },
-      { label: 'Let them go', note: 'you lose a colonist', run: G => { const list = G.colonists.filter(c => stage(c) === 'adult' && c.born === undefined && !c.pinJob); const c = list.length ? wrng(G).pick(list) : null; if (c) { removeColonist(G, c); G.st.left++; log(G, c.name + ' left for ' + evRival(G).name + '.', 'warn'); rehome(G); } relAdd(G, 3); } }] },
+      { label: 'Let them go', note: 'you lose a colonist', run: G => { const all = poachable(G), eng = all.filter(c => c.spec === 'engineer'), list = eng.length ? eng : all; const c = list.length ? wrng(G).pick(list) : null; if (c) { removeColonist(G, c); G.st.left++; log(G, c.name + ' left for ' + evRival(G).name + '.', 'warn'); rehome(G); } relAdd(G, 3); } }] },
   w_joint: { title: 'A joint survey', text: G => evRival(G).name + ' proposes pooling satellite time over the region. Each colony pays 250 funding and both get the data.',
     choices: [{ label: 'Join in (250 funding)', note: 'research and survey data', ok: G => G.funds >= 250, run: G => { G.funds -= 250; G.research.pool = (G.research.pool || 0) + 350; let n = 0; for (let i = 0; i < G.sectors.length && n < 2; i++) if (!G.sectors[i].st) { finishSurvey(G, i); n++; } relAdd(G, 8); } },
       { label: 'Decline', run: G => relAdd(G, -2) }] },

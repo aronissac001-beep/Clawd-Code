@@ -476,5 +476,14 @@ for (const size of ['small', 'medium']) for (const script of scripts) {
   HX.disbandUnit(G, p2); check(Bp.alive, 'a faction with a colony can lose a Colony Pod and carry on');
 }
 
+// ---- wording: "an Ironveil convoy", "an Awakening victory" ----
+{
+  const an = ev('an'), names = [...CIVS.filter(c => c.adj).map(c => c.adj), ...Object.values(UNITS).map(U => U.name), ...BUILDINGS.map(B => B.name), ...ev('VICTORIES').map(v => v.name)];
+  check(names.every(n => /^an [AEIOU]|^a [^AEIOU]/.test(an(n))), 'names get the right article');
+  const G = HX.makeGame({ size: 'small', script: 'pangaea', seed: 'words', rivals: 1 }), P = majors(G)[0]; P.human = true;
+  HX.foundCity(G, G.units.find(u => u.owner === P.id && u.type === 'settler')); const c = G.cities.find(x => x.owner === P.id), D = BUILDINGS.find(B => B.req && /^[AEIOU]/.test(BUILDINGS.find(x => x.key === B.req).name));
+  if (D) { for (const t of TECHS) if (!P.techs.includes(t.key)) P.techs.push(t.key); const st = HX.canBuildItem(G, c, { k: 'b', key: D.key }); check(st.ok || !/ a [AEIOU]/.test(st.why), 'a missing building is named properly: ' + st.why); }
+}
+
 console.log(`${passes} checks passed, ${fails} failed (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 if (fails) process.exit(1);

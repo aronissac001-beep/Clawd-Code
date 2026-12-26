@@ -88,7 +88,7 @@ function onTechAffinity(G, pid, key) { const a = techAffinity(key); for (const k
 // Story quests at milestone levels; victory warnings.
 function onAffinityLevel(G, pid, a, lv) {
   if (lv === 3 || lv === 6 || lv === 9) offerStory(G, pid, 'aff_' + a + lv);
-  if (lv === 8) for (const Q of G.players) if (Q.human && Q.id !== pid && Q.met.includes(pid)) logEvent(G, Q.id, `The ${CIVS[G.players[pid].civ].name} reached ${AFFINITIES[AFFI[a]].name} 8 and could now begin a ${VICTORIES.find(v => v.aff === a).name} victory.`, -1);
+  if (lv === 8) for (const Q of G.players) if (Q.human && Q.id !== pid && Q.met.includes(pid)) logEvent(G, Q.id, `The ${CIVS[G.players[pid].civ].name} reached ${AFFINITIES[AFFI[a]].name} 8 and could now begin ${an(VICTORIES.find(v => v.aff === a).name)} victory.`, -1);
 }
 // Can this player use something gated by [affinity, level]?
 function affOk(P, req) { return !req || affLevel(P, req[0]) >= req[1]; }

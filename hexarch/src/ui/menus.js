@@ -1,8 +1,11 @@
 // ===== menus.js : screens and dialogs =====
-// 'pos' (an object with y) keeps the scroll position of a screen that redraws itself after every tap.
+// A screen that redraws itself after a tap (same heading) keeps its scroll position; any other starts at the top.
+// 'pos' (an object with y) also remembers the place while another screen is open; { y: 0 } always starts at the top.
 function showScreen(el, pos) {
-  $('screens').replaceChildren(el);
-  if (pos) { el.scrollTop = pos.y; el.addEventListener('scroll', () => { if (el.isConnected) pos.y = el.scrollTop; }); }
+  const old = $('screens').firstChild, head = x => { const t = x && x.querySelector('h2'); return t ? t.textContent.replace(/[^\p{L}\p{N} ]/gu, '').trim() : null; };
+  const y = pos ? pos.y : old && head(old) !== null && head(old) === head(el) ? old.scrollTop : 0;
+  $('screens').replaceChildren(el); el.scrollTop = y;
+  if (pos) el.addEventListener('scroll', () => { if (el.isConnected) pos.y = el.scrollTop; });
 }
 function closeScreens() { $('screens').replaceChildren(); if (typeof checkTips === 'function') setTimeout(checkTips, 300); recheckPending(); }
 function screen(...kids) { return h('div', { class: 'screen' }, h('div', { class: 'wrap' }, kids)); }
@@ -105,7 +108,6 @@ function showNewGame() {
   cfg.victories = Object.assign(HX.defaultConfig().victories, cfg.victories || {});
   cfg.seed = ''; delete cfg.expedition; delete cfg.ironman;
   const render = () => {
-    const sc = $('screens').firstChild, top = sc ? sc.scrollTop : 0;
     cfg.humans = cfg.humans || 1; cfg.hotseatCivs = cfg.hotseatCivs || [];
     if (cfg.humans > MAPSIZE[cfg.size].maxCivs) cfg.humans = MAPSIZE[cfg.size].maxCivs;
     const maxR = MAPSIZE[cfg.size].maxCivs - cfg.humans, minR = cfg.humans > 1 ? 0 : 1;
@@ -162,7 +164,6 @@ function showNewGame() {
       h('div', { class: 'note' }, 'The same seed and settings always make the same world. Share it with a friend.'),
       h('div', { class: 'bar' }, h('button', { onclick: showMainMenu }, 'Back'), h('button', { class: 'pri', onclick: () => startNewGame(cfg) }, 'Start game')));
     showScreen(el);
-    el.scrollTop = top;
   };
   render();
 }

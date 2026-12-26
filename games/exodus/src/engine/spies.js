@@ -31,7 +31,7 @@ function spyAct(G, u, cityId, kind) {
   else {
     text = `Your agent was caught in ${c.name}.`;
     if (!Q.minor && !Q.barbarian) { memOf(G, u.owner, c.owner).demand = G.turn; G._att = null; }
-    if (Q.human) logEvent(G, c.owner, `A ${CIVS[P.civ].adj} agent was caught in ${c.name}.`, c.tile);
+    if (Q.human) logEvent(G, c.owner, `${An(CIVS[P.civ].adj)} agent was caught in ${c.name}.`, c.tile);
   }
   if (P.human) logEvent(G, u.owner, text, c.tile);
   removeUnit(G, u);

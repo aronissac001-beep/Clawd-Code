@@ -37,7 +37,7 @@ function greatTurn(G, pid) {
     const t = spawnTileFor(G, home, GREAT[k].unit); if (t < 0) continue;
     P.gp[k] -= need; P.gpBorn[k] = (P.gpBorn[k] || 0) + 1;
     spawnUnit(G, GREAT[k].unit, pid, t);
-    if (P.human) logEvent(G, pid, `A ${GREAT[k].name} has emerged in ${home.name}! ${GREAT[k].desc}`, t);
+    if (P.human) logEvent(G, pid, `${An(GREAT[k].name)} has emerged in ${home.name}! ${GREAT[k].desc}`, t);
   }
 }
 function gainGeneralPoints(G, pid, n) { const P = G.players[pid]; if (!P || P.barbarian) return; P.gp = P.gp || {}; P.gp.general = (P.gp.general || 0) + n; }

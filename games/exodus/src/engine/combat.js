@@ -245,7 +245,7 @@ function doAttack(G, a, t) {
     d.hp -= toT; a.hp -= toA;
     gainXp(G, a, pv.ranged ? 3 : 5, vsBarb); if (d.hp > 0) gainXp(G, d, 3, isBarb(G, a.owner));
     d.fortTurns = d.fortTurns || 0;
-    if (G.players[d.owner].human && d.hp > 0) logEvent(G, d.owner, `Your ${UNITS[d.type].name} was attacked by ${isBarb(G, a.owner) ? 'a wild' : 'a ' + CIVS[P.civ].adj} ${UNITS[a.type].name} (−${toT}).`, d.tile);
+    if (G.players[d.owner].human && d.hp > 0) logEvent(G, d.owner, `Your ${UNITS[d.type].name} was attacked by ${isBarb(G, a.owner) ? 'a wild' : an(CIVS[P.civ].adj)} ${UNITS[a.type].name} (−${toT}).`, d.tile);
     if (d.hp <= 0) {
       res.killedT = true; gainXp(G, a, 2, vsBarb);
       if (UNITS[a.type].goldOnKill) { const g = Math.round(UNITS[d.type].cost * 0.3); P.gold += g; }
@@ -462,7 +462,7 @@ function pillage(G, u) {
   const t = u.tile, o = G.map.owner[t], name = IMPROV[G.map.improv[t]].name;
   G.map.improv[t] = 0; u.moves = Math.max(0, u.moves - MP); u.acted = true; u.hp = Math.min(100, u.hp + 25);
   if (!isBarb(G, u.owner)) G.players[u.owner].gold += Math.round(15 * paceOf(G));
-  if (G.players[o].human) logEvent(G, o, `${isBarb(G, u.owner) ? 'A wild' : 'A ' + CIVS[G.players[u.owner].civ].adj} ${UNITS[u.type].name} wrecked your ${name}.`, t);
+  if (G.players[o].human) logEvent(G, o, `${isBarb(G, u.owner) ? 'A wild' : An(CIVS[G.players[u.owner].civ].adj)} ${UNITS[u.type].name} wrecked your ${name}.`, t);
   const c = cityById(G, G.map.ocity[t]); if (c) assignWorkers(G, c);
   return true;
 }

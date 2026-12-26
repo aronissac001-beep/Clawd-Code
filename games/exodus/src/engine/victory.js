@@ -115,7 +115,7 @@ function onGreatWork(G, c, key) {
   } else if (B.project) {
     P.clock = P.clock || {}; P.clock[B.victory] = 0;
     for (const Q of G.players) if (Q.human && !Q.barbarian) logEvent(G, Q.id, Q.id === c.owner ? `${B.name} is complete in ${c.name}. Hold it for ${clockNeed(G, B)} turns to win.` :
-      `Warning: the ${Q.met.includes(c.owner) ? CIVS[P.civ].name : 'unknown faction'} completed ${B.name} in ${Q.explored[c.tile] ? c.name : 'a distant colony'}. Capture it within ${clockNeed(G, B)} turns, or they win a ${victoryName(B.victory)} victory!`, Q.explored[c.tile] ? c.tile : -1);
+      `Warning: the ${Q.met.includes(c.owner) ? CIVS[P.civ].name : 'unknown faction'} completed ${B.name} in ${Q.explored[c.tile] ? c.name : 'a distant colony'}. Capture it within ${clockNeed(G, B)} turns, or they win ${an(victoryName(B.victory))} victory!`, Q.explored[c.tile] ? c.tile : -1);
   }
 }
 // The Convergence uplink takes a share of science while it runs.
@@ -200,7 +200,7 @@ function victoryRound(G) {
       if (v === 'genesis' && veilInBorders(G, P.id) > 10) continue;
       P.clock[v] = (P.clock[v] || 0) + 1;
       const need = clockNeed(G, W);
-      if (P.clock[v] === need - 3) for (const Q of G.players) if (Q.human && Q.id !== P.id) logEvent(G, Q.id, `Warning: the ${Q.met.includes(P.id) ? CIVS[P.civ].name : 'unknown faction'} will win a ${victoryName(v)} victory in 3 turns unless ${W.name} is taken.`, -1);
+      if (P.clock[v] === need - 3) for (const Q of G.players) if (Q.human && Q.id !== P.id) logEvent(G, Q.id, `Warning: the ${Q.met.includes(P.id) ? CIVS[P.civ].name : 'unknown faction'} will win ${an(victoryName(v))} victory in 3 turns unless ${W.name} is taken.`, -1);
     }
   }
   // a captured project burns: it cannot be used by its new owner
@@ -226,7 +226,7 @@ function victoryRound(G) {
 }
 function endGame(G, pid, type) {
   G.over = { winner: pid, type, turn: G.turn, seen: false };
-  for (const Q of G.players) if (Q.human) logEvent(G, Q.id, pid === Q.id ? `Victory! You won a ${victoryName(type)} victory.` : `The ${CIVS[G.players[pid].civ].name} won a ${victoryName(type)} victory.`, -1);
+  for (const Q of G.players) if (Q.human) logEvent(G, Q.id, pid === Q.id ? `Victory! You won ${an(victoryName(type))} victory.` : `The ${CIVS[G.players[pid].civ].name} won ${an(victoryName(type))} victory.`, -1);
 }
 function victoryName(type) { const v = VICTORIES.find(x => x.key === type); return v ? v.name : type === 'time' ? 'time' : type; }
 

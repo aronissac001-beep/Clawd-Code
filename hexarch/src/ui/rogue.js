@@ -6,7 +6,6 @@ function showExpedition(back) {
   const last = Settings.get('lastExp') || {};
   const st = { civ: last.civ || 'random', heat: Math.min(heatUnlocked(), last.heat || 0), size: MAPSIZE[last.size] && last.size !== 'huge' ? last.size : 'small', len: last.len || 250 };
   const render = () => {
-    const top = $('screens').firstChild ? $('screens').firstChild.scrollTop : 0;
     const unl = heatUnlocked(), curses = HX.CURSES.slice(0, st.heat);
     const civBtn = c => h('button', { class: 'civ mini' + (st.civ === (c ? c.key : 'random') ? ' on' : ''), onclick: () => { st.civ = c ? c.key : 'random'; render(); } },
       c ? civEmblem(c, 36) : h('div', { class: 'sw', style: 'background:conic-gradient(#e2b544,#5b84dc,#e46a3c,#2db7a6,#62c44c,#b85aa6,#e2b544)' }),
@@ -34,7 +33,7 @@ function showExpedition(back) {
         const cfg = Object.assign(HX.defaultConfig(), { size: st.size, script: Math.random() < 0.5 ? 'continents' : 'pangaea', rivals: { small: 3, medium: 4, large: 5 }[st.size], turnLimit: st.len, civ: st.civ, difficulty: 1, expedition: { heat: st.heat } });
         startNewGame(cfg, true);
       } }, 'Set out')));
-    showScreen(el); el.scrollTop = top;
+    showScreen(el);
   };
   render();
 }
