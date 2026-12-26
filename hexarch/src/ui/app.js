@@ -29,7 +29,7 @@ function toast(msg, tile, ms) {
   // the same news twice just refreshes the one already showing
   for (const o of box.children) if (o.textContent === msg && !o.classList.contains('tap')) { o.remove(); break; }
   while (box.children.length >= 3) box.firstChild.remove();
-  const el = h('div', { class: 'toast', onclick: () => { if (tile >= 0 && UI.G) renderer.centerOn(tile, true); el.remove(); } }, h('span', null, msg));
+  const el = h('div', { class: 'toast' + ($('modal').firstChild || $('screens').firstChild ? ' over' : ''), onclick: () => { if (tile >= 0 && UI.G) renderer.centerOn(tile, true); el.remove(); } }, h('span', null, msg));
   box.append(el);
   setTimeout(() => el.remove(), ms || 3800);
 }

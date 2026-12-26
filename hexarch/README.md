@@ -96,7 +96,7 @@ Found by playing 60 turns with scripted taps at 390x844 and 375x667 and by walki
 - **Map tools** sit behind one round button that opens a labelled panel. A tool with a dot, a quest under way or a lens that is on also stands on the map by itself.
 - **Top bar**: gold and research use two short lines, so technology names fit at 375 px. Disband is in the unit's information dialog (the "i" button) and asks first.
 - Industrial and modern cities have ramparts, barriers and bunkers instead of medieval walls. Improvements in the technology list show their own drawing. Quest rewards show the relic's icon at a readable size.
-- Messages show above full screens and dialogs. Long dialogs scroll. The Diplomacy and Trade screens keep their scroll position. An event that arrives while a dialog is open appears once it closes.
+- A message raised inside a full screen or dialog shows above it; the turn's news waits until it closes, so it never covers a button. Long dialogs scroll. A screen that redraws after a tap keeps its scroll position; a newly opened one starts at the top. An event that arrives while a dialog is open appears once it closes.
 - Rules fixed: a stolen technology no longer cancels the research in progress; a building can no longer be started before the one it needs; offers from or about a fallen civilization, or from before a war, are withdrawn; tribute is not demanded from an empty treasury; quest goals count from the day they are offered; science from events, natural wonders and free cities is kept when no research is chosen; a Great Merchant earns the foreign bonus beside a foreign city, where it can stand; victory warnings do not name civilizations you have not met; the happiness table adds up.
 
 ## Arcade

@@ -449,6 +449,13 @@ check(!over, 'no horizontal overflow');
     const s = document.querySelector('.screen'); s.scrollTop = 400; await new Promise(r => setTimeout(r, 120)); const at = s.scrollTop, b = [...document.querySelectorAll('.screen button')].filter(x => /^Gift/.test(x.textContent) && !x.disabled).pop(); if (b) b.click();
     return { at, gift: !!b, after: document.querySelector('.screen').scrollTop }; });
   check(kept.at > 0 && kept.gift && Math.abs(kept.after - kept.at) < 60, 'diplomacy keeps its scroll position after a gift: ' + JSON.stringify(kept));
+  // the turn's news must not lie over the buttons of a dialog that opens after it; a message raised inside the dialog shows
+  const under = await p.evaluate(async () => { closeScreens(); closeModal(); const T = document.getElementById('toasts'), w = t => new Promise(r => setTimeout(r, t)), shown = e => e.getBoundingClientRect().height > 0; T.replaceChildren();
+    toast('News from the turn'); const old = T.lastChild, more = toastEl('5 more events. Tap to open the log.', () => showLog()); T.append(more); const before = shown(old) && shown(more);
+    showOrders(); await w(100); const over = shown(old) || shown(more); toast('Raised in the dialog'); const fresh = T.lastChild; await w(300); const inside = shown(fresh), r = fresh.getBoundingClientRect(), blocks = !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('#toasts');
+    closeModal(); await w(60); const back = shown(more) && [...T.children].every(shown); T.replaceChildren(); return { before, over, inside, blocks, back }; });
+  check(under.before && !under.over && under.back, 'news from the turn waits while a dialog is open: ' + JSON.stringify(under));
+  check(under.inside && !under.blocks, 'a message raised in a dialog shows and lets taps through');
   // a new screen starts at the top, whatever was open before; picking a belief does not jump back up
   const tops = await p.evaluate(async () => { const G = UI.G, wait = () => new Promise(r => setTimeout(r, 80)), sc = () => document.querySelector('.screen'), out = {}; showEmpire(); sc().scrollTop = 9999; await wait(); out.empire = sc().scrollTop; showCity(HX.ownCities(G, 0)[0]); out.city = sc().scrollTop;
     const c = HX.ownCities(G, 0)[0], u = spawnUnit(G, 'prophet', 0, HX.unitsAt(G, c.tile).some(x => UNITS[x.type].civilian) ? G._grid.neighbors(c.tile).find(t => passableTerrain(G, t) && !G._civ.has(t)) : c.tile); placeUnit(G, u, c.tile); G.players[0].techs.push('philosophy'); u.moves = 12;
