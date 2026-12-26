@@ -48,18 +48,18 @@ function autosave() { const slot = Saves.pickAuto(); const err = Saves.write(slo
 
 // ---------- toasts & log ----------
 // toasts sit above everything. Over the map they line up under the top bar (and under a tip); over a menu, a full
-// screen or a dialog they move to the bottom, where they cover the least
+// screen or a dialog they move to the bottom, where they cover the least, and news from the log waits for the map
 function placeToasts() {
   const box = $('toasts'), over = $('hud').hidden || UI.modal || !!$('screens').firstElementChild, tip = $('tip');
-  box.classList.toggle('over', over);
+  box.classList.toggle('over', over); box.classList.toggle('high', !!UI.modal); // above a dialog's title rather than on its buttons
   box.style.top = !over && tip ? tip.offsetTop + tip.offsetHeight + 8 + 'px' : '';
 }
-function toast(msg, kind, sys, action) {
+function toast(msg, kind, sys, action, news) {
   const box = $('toasts'); while (box.children.length >= 3) box.firstChild.remove();
   placeToasts();
   // the toast itself lets taps fall through to the map; only its arrow button is tappable
   const go = action || (sys != null && sys >= 0) ? h('button', { class: 'go', 'aria-label': 'Show', onclick: () => { if (UI.modal) closeModal(); if (action) action(); else showSystem(sys); el.remove(); } }, icon('chev')) : null;
-  const el = h('div', { class: 'toast ' + (kind || '') }, h('span', { class: 'grow' }, msg), go);
+  const el = h('div', { class: 'toast ' + (kind || '') + (news ? ' news' : '') }, h('span', { class: 'grow' }, msg), go);
   box.append(el); setTimeout(() => el.remove(), 4200);
 }
 const logEnd = G => (G.logCut || 0) + G.log.length; // counts every entry ever written, so trimming the log does not move it
@@ -78,7 +78,7 @@ function flushLog() {
   if (seen.size > 400) seen.clear();
   const show = fresh.filter(e => e.k !== 'info' || fresh.length < 3).slice(0, 2);
   const actFor = e => e.k === 'tech' && /Research complete/.test(e.m) ? () => openScreen('research') : e.k === 'trad' ? () => openScreen('empire', 'traditions') : e.k === 'diplo' || e.k === 'peace' ? () => openScreen('diplomacy') : null;
-  show.forEach((e, i) => setTimeout(() => toast(e.m, e.k, e.s, actFor(e)), i * 200));
+  show.forEach((e, i) => setTimeout(() => toast(e.m, e.k, e.s, actFor(e), true), i * 200));
 }
 
 // ---------- HUD ----------
@@ -229,7 +229,7 @@ function alerts() {
     add(1, 'swords', 'bad', `At war with ${nm(G.empires[w.lead[me === 'att' ? 1 : 0]])}: our exhaustion ${Math.round(w.exh[me])}%, theirs ${Math.round(w.exh[them])}%`, () => openScreen('diplomacy')); }
   for (const k of RESEARCH) if (!e.research[k].cur) { add(1, 'research', '', `Choose ${STREAM_NAMES[k]} research`, () => openScreen('research')); break; }
   { const idle = G.fleets.filter(f => f.owner === UI.pid && (f.kind === 'survey' || f.kind === 'builder' || f.kind === 'colony') && !f.order && !f.path.length && !f.auto);
-    if (idle.length) add(1, 'idle', '', idle.length === 1 ? `${idle[0].name} is idle` : `${idle.length} ships are idle: ${idle.slice(0, 2).map(f => f.name).join(', ')}${idle.length > 2 ? ' and others' : ''}`, () => selectFleet(cyc('idle', idle).id, true)); }
+    if (idle.length) add(1, 'idle', '', idle.length === 1 ? `${idle[0].name} is idle` + (idle[0].kind === 'builder' ? ': Automate lets it build stations, and claim systems too, on its own' : idle[0].kind === 'survey' ? ': turn on Auto-explore' : '') : `${idle.length} ships are idle: ${idle.slice(0, 2).map(f => f.name).join(', ')}${idle.length > 2 ? ' and others' : ''}`, () => selectFleet(cyc('idle', idle).id, true)); }
   { // unhappy or jobless worlds, the worst first; past two they share one row
     const bad = [];
     for (const p of SW.colonies(G, e)) { const low = (p.col.stab ?? 60) < 30; let jobless = 0; if (low || (!p.col.auto && !p.col.queue.length && G.day > 60)) { const rep = SW.planetReport(G, p); jobless = !p.col.auto && !p.col.queue.length && rep.unemployed >= 2 ? rep.unemployed : 0; if (low || jobless) bad.push({ p, low, jobless, why: low ? rep.stabBreak.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1])[0] : null }); } }
@@ -254,7 +254,8 @@ function alerts() {
   if ((e.perks || []).length < SW.perkSlots(e)) add(2, 'star', 'gold', 'An Ascension perk can be chosen', () => openScreen('empire', 'traditions'));
   if (SW.activeEdicts(G, e).length < SW.edictSlots(G, e) && e.res.influence > 150) add(2, 'scale', 'gold', 'An edict slot is free', () => openScreen('empire', 'edicts'));
   else if (e.res.influence > 600 && !G.systems.some(s => s.owner < 0 && !SW.canOutpost(G, e, s.id))) add(2, 'scale', 'gold', 'Influence is piling up: sign treaties or rally the Concord', () => openScreen('diplomacy'));
-  { const pile = ['energy', 'food', 'minerals', 'goods'].find(r => e.res[r] > (r === 'energy' ? 3000 : 5000)); if (pile) add(2, 'scale', 'gold', `${RES_INFO[pile].name} is piling up (${fmt(e.res[pile])}): trade it at the market`, () => openScreen('empire', 'market')); }
+  if (!e.autoTrade) { const pile = ['energy', 'food', 'minerals', 'goods'].find(r => e.res[r] > (r === 'energy' ? 1800 : 4500));
+    if (pile) add(e.res.alloys < 600 ? 1 : 2, 'scale', 'gold', pile === 'energy' ? `${fmt(e.res.energy)} energy is lying idle: buy alloys with it, or turn on standing trades` : `${RES_INFO[pile].name} is piling up (${fmt(e.res[pile])}): sell some at the market`, () => openScreen('empire', 'market')); }
   return out.sort((a, b) => a.p - b.p);
 }
 function showAlerts(all) {
@@ -422,8 +423,9 @@ function renderSel() {
   el.replaceChildren(content); el.hidden = false; el.scrollTop = UI.selOpen ? st : 0;
   layoutSide();
 }
-// the round buttons wrap into a second column when the panel leaves them too little height
-function layoutSide() { const b = $('sideBtns'), h2 = freeArea()[1] - b.offsetTop - 6; b.style.maxHeight = Math.max(46, h2) + 'px'; }
+// the round buttons wrap into a second column when the panel leaves them too little height; with an open panel on a
+// small phone only View and Situation stay, so that the row does not cover the star itself
+function layoutSide() { const b = $('sideBtns'), h2 = freeArea()[1] - b.offsetTop - 6; b.classList.toggle('tight', h2 < 154); b.style.maxHeight = Math.max(46, h2) + 'px'; }
 // The panel opens at a peek (what is this, and what can I do) and expands on request to the full lists.
 // `more` holds everything that only shows when it is open; `label` says what is in there.
 function selPanel(head, more, label) {
@@ -432,14 +434,14 @@ function selPanel(head, more, label) {
     h('button', { class: 'selmore', 'aria-expanded': String(open), onclick: flip }, open ? 'Show less' : label, icon('chev', open ? 'dn' : 'up')));
 }
 function selSwipe(el) { // drag the panel up to open it, down to fold it and then to close it
-  let y0 = null, x0 = 0;
-  el.addEventListener('pointerdown', ev => { y0 = ev.clientY; x0 = ev.clientX; });
+  let y0 = null, x0 = 0, head = false; // an open panel scrolls by its content and folds by its title
+  el.addEventListener('pointerdown', ev => { y0 = ev.clientY; x0 = ev.clientX; head = !!ev.target.closest('.hd'); });
   el.addEventListener('pointercancel', () => { y0 = null; });
   el.addEventListener('pointerup', ev => {
     if (y0 == null) return; const dy = ev.clientY - y0, dx = ev.clientX - x0; y0 = null;
     if (Math.abs(dy) < 36 || Math.abs(dx) > Math.abs(dy)) return;
     if (dy < 0 && !UI.selOpen && el.querySelector('.selmore')) UI.selOpen = true;
-    else if (dy > 0 && UI.selOpen && el.scrollTop <= 0) UI.selOpen = false;
+    else if (dy > 0 && UI.selOpen && (head || el.scrollTop <= 0)) UI.selOpen = false;
     else if (dy > 0 && !UI.selOpen) { clearSel(); return; }
     else return;
     UI.selDown = false; UI.selHTML = ''; renderSel(); revealSoon();
@@ -540,11 +542,11 @@ function fleetPanel(f) {
   const info = [];
   if (f.kind === 'war' || f.kind === 'monster') info.push(h('span', { class: 'chip' }, icon('power'), 'Power ' + fmt(SW.fleetPower(G, f))));
   if (f.kind === 'war' && mine) info.push(h('span', { class: 'chip' }, 'Command ' + SW.fleetCmd(G, f) + '/' + SW.cmdLimit(G, e)));
-  info.push(h('span', { class: 'chip' + (hp < hpMax * 0.5 ? ' bad' : '') }, 'Hull ' + Math.round(hp / Math.max(1, hpMax) * 100) + '%'));
+  if (f.kind === 'war' || f.kind === 'monster' || hp < hpMax * 0.995) info.push(h('span', { class: 'chip' + (hp < hpMax * 0.5 ? ' bad' : '') }, 'Hull ' + Math.round(hp / Math.max(1, hpMax) * 100) + '%'));
   if (G._fight && G._fight[f.sys] && f.prog === 0) info.push(h('span', { class: 'chip bad' }, icon('swords'), 'In combat'));
-  out.push(h('div', { class: 'row wrap', style: 'margin-top:6px' }, info));
-  out.push(h('div', { class: 'st', style: 'margin-top:6px;color:var(--mut);font-size:13px' }, dest ? `Moving to ${dest.name} · ~${eta} days` : `At ${loc.name}`, f.order ? ' · ' + orderLabel(f) : ''));
-  if (pr) out.push(h('div', { class: 'bar', style: 'margin-top:6px' }, h('i', { style: `width:${Math.min(100, pr.work / pr.need * 100)}%` })));
+  if (info.length) out.push(h('div', { class: 'row wrap', style: 'margin-top:6px' }, info));
+  out.push(h('div', { class: 'st', style: 'margin-top:6px;color:var(--mut);font-size:13px' }, f.order ? orderLabel(f) + (dest ? ` · arrives in ~${plural(eta, 'day')}` : '') : dest ? `Moving to ${dest.name} · ~${plural(eta, 'day')}` : `At ${loc.name}`));
+  if (pr && pr.work > 0) out.push(h('div', { class: 'bar', style: 'margin-top:6px' }, h('i', { style: `width:${Math.min(100, pr.work / pr.need * 100)}%` })));
   if (!mine) {
     out.push(h('div', { class: 'acts' }, h('button', { onclick: () => { UI.selFleet = null; UI.selSys = f.sys; renderSel(); } }, 'System info')));
     return h('div', null, out);
@@ -567,14 +569,14 @@ function fleetPanel(f) {
     extra.push(h('button', { onclick: () => { f.stance = f.stance === 'passive' ? 'aggressive' : 'passive'; toast(f.stance === 'passive' ? `${f.name} will retreat after light losses.` : `${f.name} will hold until losses are heavy.`, 'good'); renderSel(); } }, f.stance === 'passive' ? 'Retreats early' : 'Holds the line'));
   }
   if (f.kind === 'army' && f.ships.length) { const others = G.fleets.filter(g => g !== f && g.owner === UI.pid && g.kind === 'army' && g.sys === f.sys && !g.prog && !f.prog); if (others.length) acts.push(h('button', { onclick: () => { for (const g of others) SW.mergeFleets(G, f, g); renderSel(); } }, 'Merge armies')); }
-  acts.push(h('button', { onclick: () => { const s = G_capSys(); const err = SW.moveTo(G, f, s); if (err) toast(err, 'bad'); else Sound.play('order'); renderSel(); } }, icon('home'), 'Home'));
+  (f.kind === 'war' || f.kind === 'army' ? acts : extra).push(h('button', { onclick: () => { const s = G_capSys(); const err = SW.moveTo(G, f, s); if (err) toast(err, 'bad'); else { SW.cancelOrder(G, f); f.auto = 0; Sound.play('order'); } renderSel(); } }, icon('home'), 'Home'));
   out.push(h('div', { class: 'acts' }, acts));
   const target = UI.selSys != null ? UI.selSys : (f.path.length ? null : f.sys);
   const orders = target != null ? ordersFor(f, G.systems[target]) : [], shown = UI.selOpen ? orders : orders.slice(0, 2), rest = orders.length - shown.length;
   if (orders.length) out.push(h('div', { class: 'sub' }, 'Orders · ' + G.systems[target].name), h('div', { class: 'acts col' }, shown),
     f.sys !== target ? h('button', { class: 'small ghost', onclick: () => { UI.selSys = null; renderSel(); } }, 'Clear target') : null);
   // scrapping is rare and cannot be undone, so it sits apart at the bottom as a quiet button
-  const names = [f.kind === 'war' && f.ships.length > 1 ? 'split' : '', f.kind === 'war' ? 'stance' : '', 'disband'].filter(Boolean).join(', ');
+  const names = [f.kind === 'war' && f.ships.length > 1 ? 'split' : '', f.kind === 'war' ? 'stance' : f.kind === 'army' ? '' : 'home', 'disband'].filter(Boolean).join(', ');
   return selPanel(out, [extra.length ? h('div', { class: 'acts' }, extra) : null,
     h('div', { class: 'acts', style: 'justify-content:flex-end' }, h('button', { class: 'small ghost dangertext', onclick: () => confirmDlg('Disband ' + f.name + '?', 'The ships will be scrapped. This cannot be undone.', 'Disband', () => { SW.disbandFleet(G, f); clearSel(); }, true) }, 'Disband fleet'))],
     (rest ? plural(rest, 'more order') + ', ' : '') + (rest ? names : names[0].toUpperCase() + names.slice(1)));

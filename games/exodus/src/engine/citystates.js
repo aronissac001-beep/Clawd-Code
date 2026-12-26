@@ -111,7 +111,7 @@ function minorRound(G) {
       const amt = st * (2 + playerEra(Q));
       const cap = G.cities.find(c => c.owner === pid && c.capital);
       if (type === 'cultural') Q.culturePool += amt;
-      else if (type === 'scientific') { if (Q.research) Q.progress[Q.research] = (Q.progress[Q.research] || 0) + amt; }
+      else if (type === 'scientific') { if (Q.research) Q.progress[Q.research] = (Q.progress[Q.research] || 0) + amt; else Q.progress._bank = (Q.progress._bank || 0) + amt; }
       else if (type === 'mercantile') Q.gold += amt;
       else if (type === 'maritime') { if (cap) cap.food += amt; }
       else if (type === 'industrial') { if (cap && cap.build) cap.prod += Math.ceil(amt / 2); }
@@ -125,6 +125,7 @@ function minorRound(G) {
     }
     const majors = majorPlayers(G).filter(P => P.alive);
     for (const T0 of TECHS) if (!hasTech(M, T0.key) && majors.filter(P => hasTech(P, T0.key)).length * 2 >= majors.length && T0.r !== 'l3') M.techs.push(T0.key);
+    if (M.research && hasTech(M, M.research)) M.research = null; // picked up from its neighbors: study something new
   }
 }
 // An outpost defends itself and builds; it never starts wars.

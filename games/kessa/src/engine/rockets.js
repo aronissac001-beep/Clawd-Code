@@ -94,7 +94,7 @@ function rocketStep(G) {
         G.funds += v; G.st.exportFunds += v; noteProd(G, 'funds', v);
         contractExport(G, R.exp);
         log(G, 'Exports (' + manifestText(R.exp) + ') sold at home for ' + v + ' funding' + (R.exp.surcharge ? ' (a quarter went to the sponsor for fuel: refine your own to keep it)' : '') + '.', 'good');
-        G.ms.export = G.ms.export || solOf(G.tick);
+        reachMilestone(G, 'export');
       }
       R.exp = null;
     }

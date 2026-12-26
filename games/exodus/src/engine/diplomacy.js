@@ -107,11 +107,18 @@ function itemLabel(G, it) {
   }
   return it.kind;
 }
+// Credits per turn a faction can still promise: its income, less what running deals already take and plus what they bring in.
+function gptRoom(G, pid) {
+  let n = G.players[pid].lastGold || 0;
+  for (const d of G.deals || []) if (d.kind === 'gpt') n += d.to === pid ? d.amount : d.from === pid ? -d.amount : 0;
+  return Math.max(0, Math.floor(n));
+}
 function itemStatus(G, a, b, it) {
   const giver = it.by === -1 ? a : it.by, recv = giver === a ? b : a, P = G.players[giver];
+  if (it.kind !== 'peace' && atWar(G, a, b)) return { ok: false, why: 'You are at war.' };
   switch (it.kind) {
     case 'gold': return it.amount > 0 && P.gold >= it.amount ? { ok: true } : { ok: false, why: 'Not enough credits.' };
-    case 'gpt': return it.amount > 0 && (P.lastGold || 0) >= it.amount ? { ok: true } : { ok: false, why: 'Income too low.' };
+    case 'gpt': return it.amount > 0 && gptRoom(G, giver) >= it.amount ? { ok: true } : { ok: false, why: 'Income too low for another payment every turn.' };
     case 'lux': return anyLuxToGive(G, giver).includes(it.key) && !G.deals.some(d => d.kind === 'lux' && d.from === giver && d.to === recv && d.key === it.key) ? { ok: true } : { ok: false, why: 'No copy to spare.' };
     case 'strat': return stratToGive(G, giver).includes(it.key) ? { ok: true } : { ok: false, why: 'No source to spare.' };
     case 'ob': return !atWar(G, a, b) && !hasOB(G, a, b) ? { ok: true } : { ok: false, why: 'Not possible now.' };
@@ -177,6 +184,7 @@ function executeDeal(G, a, b, items) {
 }
 function cancelDealsBetween(G, a, b) {
   G.deals = G.deals.filter(d => !((d.from === a && d.to === b) || (d.from === b && d.to === a)));
+  G.offers = G.offers.filter(o => o.kind === 'joinwar' || !((o.from === a && o.to === b) || (o.from === b && o.to === a))); // proposals from before are off the table too
   const r = rel(G, a, b); r.ob = 0; r.ally = 0;
 }
 
@@ -198,7 +206,7 @@ function onPeace(G, a, b) { expelUnits(G, a, b); expelUnits(G, b, a); G._att = n
 function denounce(G, a, b) {
   if (atWar(G, a, b) || denounced(G, a, b)) return false;
   rel(G, a, b).den[a] = G.turn; G._att = null;
-  for (const Q of G.players) if (Q.human && (Q.met.includes(a) || Q.id === a)) logEvent(G, Q.id, Q.id === a ? `You denounced the ${CIVS[G.players[b].civ].name}.` : Q.id === b ? `The ${CIVS[G.players[a].civ].name} denounced you!` : `The ${CIVS[G.players[a].civ].name} denounced the ${CIVS[G.players[b].civ].name}.`, -1);
+  for (const Q of G.players) if (Q.human && (Q.met.includes(a) || Q.id === a)) logEvent(G, Q.id, Q.id === a ? `You denounced the ${CIVS[G.players[b].civ].name}.` : Q.id === b ? `The ${CIVS[G.players[a].civ].name} denounced you!` : `The ${CIVS[G.players[a].civ].name} denounced ${nameFor(G, Q, b)}.`, -1);
   return true;
 }
 function cancelAlliance(G, a, b) { const r = rel(G, a, b); if (r.ally <= G.turn) return false; r.ally = 0; memOf(G, a, b).broke = G.turn; G._att = null; if (G.players[b].human) logEvent(G, b, `The ${CIVS[G.players[a].civ].name} ended your alliance.`, -1); return true; }
@@ -314,6 +322,6 @@ function aiDiplomacy(G, pid) {
 }
 
 Object.assign(HX, {
-  warKey, attitude, hasOB, allied, bordersClosed, dealValue, luxuriesOfSet: (G, pid) => luxuriesOf(G, pid), alliesOf, denounced, itemLabel, itemStatus, dealVerdict, executeDeal, denounce, cancelAlliance,
+  warKey, attitude, hasOB, allied, bordersClosed, dealValue, luxuriesOfSet: (G, pid) => luxuriesOf(G, pid), alliesOf, denounced, itemLabel, itemStatus, gptRoom, dealVerdict, executeDeal, denounce, cancelAlliance,
   demandTribute, tributeAcceptable, tributeAmount, answerOffer, luxSources, stratSources, spareLux, anyLuxToGive, stratToGive, flows, DIP, AGENDAS,
 });

@@ -93,7 +93,7 @@ function grantBreakthrough(G) {
 }
 function resolveAnomaly(G, a) {
   a.done = true; G.st.anomalies++;
-  G.ms.anomaly = G.ms.anomaly || solOf(G.tick);
+  reachMilestone(G, 'anomaly');
   const r = rng(G), v = a.roll % 2;
   let msg = '';
   const give = (o) => { for (const k in o) G.res[k] += o[k]; };

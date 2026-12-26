@@ -45,7 +45,7 @@ function hazardStep(G, env) {
     G.hz.upcoming.splice(G.hz.upcoming.indexOf(u), 1);
     u.end = G.tick + u.dur; G.hz.n++; if (u.great) u.d0 = G.st.deaths;
     G.hz.active.push(u);
-    log(G, HAZARDS[u.kind].name + ' has begun' + (u.kind === 'dust' || u.kind === 'cold' ? ' and will last about ' + Math.round(u.dur / 24 * 10) / 10 + ' sols' : '') + '.', 'bad', u.kind === 'meteor' || u.kind === 'quake' ? u : null);
+    log(G, (u.great ? 'The Great Storm' : HAZARDS[u.kind].name) + ' has begun' + (u.kind === 'dust' || u.kind === 'cold' ? ' and will last about ' + Math.round(u.dur / 24 * 10) / 10 + ' sols' : '') + '.', 'bad', u.kind === 'meteor' || u.kind === 'quake' ? u : null);
     if (u.kind === 'meteor') { u.hits = []; const n = Math.round((4 + 7 * u.sev) * Math.sqrt(hm)); for (let i = 0; i < n; i++) u.hits.push([G.tick + r.int(u.dur), clamp(Math.round(u.x + r.range(-9, 9)), 0, MAP_N - 1), clamp(Math.round(u.y + r.range(-9, 9)), 0, MAP_N - 1)]); }
     if (u.kind === 'quake') quake(G, u);
     fx(G, { k: 'hazard', kind: u.kind });
@@ -61,7 +61,7 @@ function hazardStep(G, env) {
         if (!lost) { G.ms.greatStorm = solOf(G.tick); log(G, 'Kessa weathered the Great Storm without losing anyone.', 'good'); }
         else { G.flags.greatStorm = G.tick + 30 * HOURS_PER_SOL; log(G, 'The Great Storm has passed, but ' + lost + ' colonist' + (lost > 1 ? 's' : '') + ' died. Another front is forming far to the south.', 'bad'); }
       }
-      if (a.kind === 'dust') G.ms.storm = G.ms.storm || solOf(G.tick);
+      if (a.kind === 'dust') reachMilestone(G, 'storm');
       scheduleHazards(G, false);
     }
   }

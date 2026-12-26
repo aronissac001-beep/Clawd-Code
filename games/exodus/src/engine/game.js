@@ -451,7 +451,7 @@ function bulkOrder(G, pid, kind, withOthers) {
   return list.length;
 }
 function unitsNeedingOrders(G, pid) { return G.units.filter(u => u.owner === pid && needsOrders(G, u)); }
-function disbandUnit(G, u) { removeUnit(G, u); computeVisibility(G, u.owner); }
+function disbandUnit(G, u) { removeUnit(G, u); computeVisibility(G, u.owner); if (UNITS[u.type].founds) checkElimination(G, u.owner); }
 
 // ---- visibility ----
 function addSight(G, vis, from, radius) {

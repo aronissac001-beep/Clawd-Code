@@ -55,7 +55,7 @@ const Screens = {
         return h('div', { class: 'card', style: 'margin-bottom:8px' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h5', null, name), h('p', null, m ? 'Sol ' + m.sol + ' · ' + m.pop + ' colonists · ' + m.sponsor + ' · ' + m.diff + ' · ' + new Date(m.date).toLocaleString() + ' · ' + m.kb + ' KB' : 'Empty')),
           mode === 'save' && s !== 'auto' ? h('button', { class: 'pri', 'data-slot': s, onclick: () => { const doIt = () => { const err = Saves.write(s, UI.G); if (err) Modal.show('Save failed', err); else { HUD.toast('Saved to ' + name + '.', 'good'); Sound.play('good'); render(); } }; if (m) Modal.confirm('Overwrite ' + name + '?', 'The colony in this slot will be replaced.', doIt, 'Overwrite'); else doIt(); } }, 'Save') : null,
           mode === 'load' && m ? h('button', { class: 'pri', 'data-load': s, onclick: () => this.loadSlot(s) }, 'Load') : null,
-          m && s !== 'auto' ? h('button', { class: 'danger icon', 'aria-label': 'Delete', onclick: () => Modal.confirm('Delete ' + name + '?', 'This cannot be undone.', () => { Saves.remove(s); render(); }, 'Delete') }, '🗑') : null));
+          m && s !== 'auto' ? h('button', { class: 'danger icon', 'aria-label': 'Delete', onclick: () => Modal.confirm('Delete ' + name + '?', 'This cannot be undone.', () => { Saves.remove(s); render(); }, 'Delete') }, ic('trash')) : null));
       });
       this.show([this.back(() => inGame ? this.closeAll() : this.main()), h('div', { class: 'menu' }, h('h2', { style: 'text-align:center' }, mode === 'save' ? 'Save game' : 'Load game'), ...rows,
         h('button', { onclick: () => inGame ? this.exportSave() : this.importSave() }, inGame ? 'Export as text…' : 'Import from text…'))]);

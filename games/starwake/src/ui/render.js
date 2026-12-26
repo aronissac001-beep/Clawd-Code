@@ -137,7 +137,7 @@ function makeRenderer(canvas) {
       ctx.fillStyle = 'rgba(3,4,12,.55)'; ctx.beginPath(); ctx.arc(0, 0, px * 0.52, 0, 7); ctx.fill();
       ctx.strokeStyle = mine ? 'rgba(255,255,255,.75)' : e.color; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, px * 0.52, 0, 7); ctx.stroke();
       ctx.rotate(L.up ? 0 : ang); ctx.drawImage(L.spr, -px / 2, -px / 2, px, px); ctx.restore();
-      if (Settings.get('names') && (f.kind === 'war' || f.kind === 'monster')) { ctx.fillStyle = 'rgba(230,235,255,.8)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x + px * 0.55 + 3, y + 3); }
+      if (Settings.get('names') && (f.kind === 'war' || f.kind === 'monster')) { fleetTag(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x, y + 3, px * 0.55 + 3); }
       return;
     }
     ctx.rotate(ang + Math.PI / 2);
@@ -149,7 +149,7 @@ function makeRenderer(canvas) {
     else { ctx.arc(0, 0, sz * 0.75, 0, 7); }
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
-    if (R.cam.z > 0.7 && (f.kind === 'war' || f.kind === 'monster') && Settings.get('names')) { ctx.fillStyle = 'rgba(230,235,255,.75)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x + sz + 4, y + 3); }
+    if (R.cam.z > 0.7 && (f.kind === 'war' || f.kind === 'monster') && Settings.get('names')) { fleetTag(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x, y + 3, sz + 4); }
   }
   // Static layer: glow, territory, lanes, stars, markers and names, drawn into an offscreen canvas
   // larger than the screen and reused while panning; rebuilt when the zoom settles or the map changes.
@@ -286,7 +286,7 @@ function makeRenderer(canvas) {
     for (const s of G.systems) {
       if (!P.known[s.id]) continue;
       const sp = clamp(z * 34, 9, 40) * STAR_TYPES[s.star].r, r = sp * 0.34 + 2; put({ s: s.id, x: s.x * z - r, y: s.y * z - r, w: r * 2, h: r * 2 });
-      if (s.id === cap && z > 0.5) put({ s: -1, x: s.x * z - 32, y: s.y * z - sp * 0.4 - 26, w: 64, h: 24 }); // ships dock above the capital
+      if (s.id === cap && z > 0.5) { const e = sp * 0.55; put({ s: -1, x: s.x * z - e - 18, y: s.y * z - e - 26, w: e * 2 + 36, h: 26 }); put({ s: -1, x: s.x * z + e, y: s.y * z - e, w: 34, h: e + 10 }); } // ships dock above and to the right of the capital
       if (!showName(G, P, s, z)) continue;
       const home = s.planets.some(id => G.planets[id].home && G.planets[id].col), col = s.planets.some(id => G.planets[id].col), mine = s.owner === UI.pid;
       want.push({ s, sp, p: s.id === cap ? 0 : home ? 1 : mine && col ? 2 : s.special === 'beacon' ? 3 : mine ? 4 : col ? 5 : s.owner >= 0 ? 6 : P.surv[s.id] ? 7 : 8 });
@@ -294,7 +294,7 @@ function makeRenderer(canvas) {
     want.sort((a, b) => a.p - b.p || a.s.id - b.s.id);
     for (const { s, sp, p } of want) {
       const n = nameOfStar(G, s, z); ctx.font = n.font; const w = ctx.measureText(n.text).width + 4, X = s.x * z, Y = s.y * z, below = sp * 0.45 + 13, side = sp * 0.4 + 5 + w / 2;
-      const spots = [[0, below], [side, 4], [-side, 4], [w * 0.38, below], [-w * 0.38, below], [0, -sp * 0.45 - 7]]; if (p < 2) spots.push([0, below + 10], [-w * 0.45, below + 6], [w * 0.45, below + 6]);
+      const spots = [[0, below], [side, 4], [-side, 4], [w * 0.38, below], [-w * 0.38, below], [0, -sp * 0.45 - 7]]; if (p < 2) spots.splice(1, 0, [w * 0.38, below], [-w * 0.38, below], [w * 0.52, below], [-w * 0.52, below], [0, below + 10]);
       const box = ([dx, dy]) => ({ s: -1, x: X + dx - w / 2, y: Y + dy - 11, w, h: 14 });
       const spot = spots.find(q => !hit(box(q), s.id)) || (p < 2 ? spots[0] : null); if (!spot) continue; // homeworlds are always named
       put(box(spot)); const o = Object.assign(n, { wx: s.x, wy: s.y, dx: spot[0], dy: spot[1], w }); list.push(o); at.set(s.id, o);
@@ -302,6 +302,14 @@ function makeRenderer(canvas) {
     return (names = { key, list, at });
   }
   R.nameLayout = () => names;
+  // the small text beside a fleet: right of the icon, else left of it, else left out, so that it never runs through a star's name
+  function fleetTag(text, x, y, off) {
+    const w = text.length * 5.4, z = R.cam.z;
+    for (const X of [x + off, x - off - w]) {
+      let hit = false; for (const n of names.list) { const nx = (n.wx - R.cam.x) * z + R.w / 2 + n.dx; if (Math.abs(nx - X - w / 2) > (n.w + w) / 2) continue; const ny = (n.wy - R.cam.y) * z + R.h / 2 + n.dy; if (Math.abs(ny - y) < 12) { hit = true; break; } }
+      if (!hit) { ctx.fillStyle = 'rgba(230,235,255,.8)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(text, X, y); return; }
+    }
+  }
   const showName = (G, P, s, z) => z > 0.78 || (z > 0.55 && (s.owner < 0 || s.owner === UI.pid || s.special)) || (z > 0.36 && s.planets.some(id => G.planets[id].col) && P.surv[s.id]) || (z > 0.18 && s.planets.some(id => G.planets[id].home && G.planets[id].col));
   function nameOfStar(G, s, z) { const home = s.planets.some(id => G.planets[id].home && G.planets[id].col); return { text: home && z < 0.5 ? s.name.toUpperCase() : s.name, font: (s.owner >= 0 ? (home ? '700 ' : '600 ') : '500 ') + (z > 0.9 ? 12.5 : home && z < 0.5 ? 12 : 11) + 'px system-ui', col: s.owner >= 0 ? nameCol(G.empires[s.owner].color) : 'rgba(214,219,248,.88)' }; }
   // empire colors are lifted toward white for names so dark hues stay readable on space
@@ -341,6 +349,7 @@ function makeRenderer(canvas) {
         const n = nameOfStar(G, s, z); ctx.font = n.font; ctx.textAlign = 'center'; const w = ctx.measureText(n.text).width + 14, ty = y + sp * 0.45 + 24;
         ctx.fillStyle = 'rgba(8,10,28,.92)'; ctx.strokeStyle = 'rgba(160,185,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, ty - 14, w, 20, 6); else ctx.rect(x - w / 2, ty - 14, w, 20); ctx.fill(); ctx.stroke();
         ctx.fillStyle = n.col; ctx.fillText(n.text, x, ty); }
+      else if (Settings.get('names')) { const n = names.at.get(s.id); ctx.font = n.font; ctx.textAlign = 'center'; label(n.text, (n.wx - R.cam.x) * z + R.w / 2 + n.dx, (n.wy - R.cam.y) * z + R.h / 2 + n.dy, n.col); } // over the selection ring
     }
     // fleets
     for (const f of G.fleets) {

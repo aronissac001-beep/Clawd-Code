@@ -338,12 +338,17 @@ function questInfo(G, pid, q) {
   return { key: q.key, name: Q.name, glyph: Q.glyph, text: Q.text(q), reward: rewardText(q.reward), relic: q.reward.relic || null, gold: q.reward.gold || 0, cur: Math.max(0, Q.cur(G, pid, P, q)), need: q.need,
     left: q.until !== undefined ? q.until - G.turn : questTurns(G, q.turns) };
 }
-function pendingQuestOffer(G, pid) { const P = G.players[pid]; return P.questOffer ? P.questOffer.map(q => questInfo(G, pid, q)) : null; }
+// An offer may wait a while for an answer: its goal counts from today, not from the day it was drawn up.
+function pendingQuestOffer(G, pid) {
+  const P = G.players[pid]; if (!P.questOffer) return null;
+  return P.questOffer.map(q => questInfo(G, pid, Object.assign(q, QUESTI[q.key].make(G, pid, P))));
+}
 function acceptQuest(G, pid, i) {
   const P = G.players[pid]; if (!P.questOffer) return false;
   const q = i >= 0 ? P.questOffer[i] : null;
   P.questOffer = null;
   if (!q) return true; // declined
+  Object.assign(q, QUESTI[q.key].make(G, pid, P));
   q.until = G.turn + questTurns(G, q.turns);
   P.quest = q; P.lastQuest = q.key;
   logEvent(G, pid, `Quest accepted: ${QUESTI[q.key].name}. ${QUESTI[q.key].text(q)} Reward: ${rewardText(q.reward)}.`, -1);

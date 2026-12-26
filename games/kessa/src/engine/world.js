@@ -219,7 +219,13 @@ function worldEvent(G, id, rv, extra) {
   return true;
 }
 // ---- expeditions: crew, drones and sometimes a rover fly out on the skimmer, work the site and come back ----
-function padOf(G) { return G.buildings.find(b => b.t === 'xpad'); }
+function padsOf(G) { return G.buildings.filter(b => b.t === 'xpad'); }
+const padReady = b => b.built && !b.broken && b.on && !(b.pw < 0.5);
+// the pad to talk about: one that could launch, else one that stands, else a site. Every pad has its own skimmer (2.4)
+function padOf(G) { const P0 = padsOf(G); return P0.find(padReady) || P0.find(b => b.built) || P0[0]; }
+// the skimmers still at home, on the pads after those whose skimmer is away
+function skimmersHome(G) { return padsOf(G).filter(b => b.built).slice(worldOf(G).exps.length); }
+function skimmersFree(G) { return skimmersHome(G).filter(padReady).length; }
 function expFuel(G, s) { return XPAD.fuel + XPAD.fuelPer * siteTravel(G, s); }
 function crewFor(G, s) {
   const need = SITES[s.kind].crew, used = new Set(), out = [];
@@ -238,13 +244,12 @@ function expCheck(G, siteId) {
   const W = worldOf(G), s = W.sites.find(x => x.id === siteId); if (!s) return { ok: false, why: 'No such site.' };
   const D = SITES[s.kind], pad = padOf(G);
   const res = { ok: false, site: s, fuel: expFuel(G, s), drones: D.drones || 0, travel: siteTravel(G, s), crew: [] };
-  if (s.claimed) return Object.assign(res, { why: s.claimed === 'you' ? 'Your crews have already worked this site.' : 'Claimed by ' + rivalOf(G, s.claimed).name + '.' });
+  if (s.claimed) return Object.assign(res, { why: s.claimed === 'you' ? 'Your crews have already worked this site.' : s.claimed === 'lost' ? 'The beacon fell silent. Nobody is left to reach.' : 'Claimed by ' + rivalOf(G, s.claimed).name + '.' });
   if (s.exp) return Object.assign(res, { why: 'Your expedition is already on its way there.' });
   const cr = crewFor(G, s); res.crew = cr.out; res.stand = cr.out.filter(c => c.stand).length;
   if (!pad) return Object.assign(res, { why: 'Build an Expedition Pad (Build → Base) to launch expeditions.' });
   if (!pad.built) return Object.assign(res, { why: 'The Expedition Pad is still being built.' });
-  if (pad.broken || !pad.on || pad.pw < 0.5) return Object.assign(res, { why: 'The Expedition Pad has no power or is broken.' });
-  if (W.exps.length) return Object.assign(res, { why: 'The skimmer is away on another expedition.' });
+  if (skimmersFree(G) < 1) return Object.assign(res, { why: skimmersHome(G).length ? 'The Expedition Pad has no power or is broken.' : W.exps.length > 1 ? 'Every skimmer is away. A further Expedition Pad brings another.' : 'The skimmer is away on another expedition. A second Expedition Pad brings a second skimmer.' });
   if (cr.err) return Object.assign(res, { why: cr.err });
   if (G.res.fuel < res.fuel) return Object.assign(res, { why: 'Needs ' + res.fuel + ' fuel for the skimmer.' });
   if (D.drones && dronesFree(G) < D.drones + 4) return Object.assign(res, { why: 'Needs ' + D.drones + ' drones to spare (and 4 to stay home).' });
@@ -296,7 +301,7 @@ function expPhaseEnd(G, e) {
     if (roll < p) out = { kind: 'success', rw: scaleReward(D.reward, 1) };
     else if (roll < p + (1 - p) * 0.6) out = { kind: 'partial', rw: scaleReward(D.reward, 0.5), hurt: 1 };
     else out = { kind: 'mishap', rw: scaleReward(D.reward, 0.25), hurt: 1 + r.int(2), lost: Math.min(e.drones, 1 + r.int(2)), death: D.risk >= 0.28 && r.chance(0.35) };
-    for (let i = 0; i < (out.hurt || 0) && e.crew.length; i++) { const c = r.pick(e.crew); c.health = Math.max(8, c.health - 45); }
+    for (let i = 0; i < (out.hurt || 0) && e.crew.length; i++) { const c = r.pick(e.crew); c.health = Math.max(8, c.health - (e.crew.some(x => x.spec === 'medic') ? 22 : 45)); }
     if (out.death && e.crew.length > 1) { const c = r.pick(e.crew); e.crew.splice(e.crew.indexOf(c), 1); G.st.deaths++; G.st.deathsBy = G.st.deathsBy || {}; G.st.deathsBy.expedition = (G.st.deathsBy.expedition || 0) + 1; out.died = c.name; addConf(G, -1.5); }
     if (out.lost) e.drones -= out.lost;
     e.res = out; e.phase = 'back'; e.t = e.travel * HOURS_PER_SOL;
@@ -336,7 +341,7 @@ function worldHour(G) {
   const W = G.world; if (!W) return;
   for (const e of W.exps.slice()) { e.t--; if (e.t <= 0) expPhaseEnd(G, e); }
   if (W.offers.length && G.tick % 6 === 0) W.offers = W.offers.filter(o => o.until > G.tick);
-  const pad = padOf(G); if (pad) pad._home = !W.exps.length;
+  const homes = skimmersHome(G); for (const b of padsOf(G)) b._home = homes.includes(b);
 }
 function worldSol(G) {
   const W = worldOf(G), r = wrng(G), sol = solOf(G.tick) - 1;
@@ -380,4 +385,4 @@ function raceLeader(G, k) {
 }
 const WONDERS = ['mirror', 'array', 'vault', 'undergrove', 'relay', 'orrery'];
 function worldScore(G) { const W = G.world; if (!W) return 0; return Object.values(W.races).filter(x => x.who === 'you').length * 100 + W.relics.length * 80 + (G.st.expeditions || 0) * 30 + (G.st.rescued || 0) * 10; }
-Object.assign(KC, { WORLD, RIVALS, RACES, SITES, RELICS, TRADE_VAL, XPAD, WONDERS, worldOf, worldInit, rivalOf, siteTravel, expCheck, expChance, launchExpedition, acceptOffer, declineOffer, offerCheck, offerText, goodsText, rewardText, rivalBoard, raceLeader, worldMods, mapDist, padOf, crewFor, dronesFree, worldEvent, W_EVENTS });
+Object.assign(KC, { WORLD, RIVALS, RACES, SITES, RELICS, TRADE_VAL, XPAD, WONDERS, worldOf, worldInit, rivalOf, siteTravel, expCheck, expChance, launchExpedition, acceptOffer, declineOffer, offerCheck, offerText, goodsText, rewardText, rivalBoard, raceLeader, worldMods, mapDist, padOf, padsOf, skimmersFree, crewFor, dronesFree, worldEvent, W_EVENTS });

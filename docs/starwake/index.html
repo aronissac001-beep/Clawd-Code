@@ -91,7 +91,7 @@ a { color: var(--acc); }
 .seg button.on { background: linear-gradient(180deg, rgba(98, 212, 255, .3), rgba(98, 212, 255, .12)); color: #fff; box-shadow: 0 -2px 0 var(--acc) inset; }
 #speeds button[data-sp="0"].on { background: linear-gradient(180deg, rgba(255, 201, 92, .34), rgba(255, 201, 92, .12)); box-shadow: 0 -2px 0 var(--gold) inset; }
 #speeds button svg.i path { stroke: currentColor; }
-#resbar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; margin-top: 5px; }
+#resbar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; margin-top: 5px; }
 .res { min-width: 0; min-height: 44px; padding: 3px 0 2px; border-radius: var(--r1); background: rgba(255, 255, 255, .025); border: 1px solid transparent; box-shadow: none; flex-direction: column; gap: 1px; line-height: 1.05; }
 .res svg.i { width: 14px; height: 14px; }
 .res .v { font-size: 12.5px; font-weight: 720; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.01em; }
@@ -100,12 +100,15 @@ a { color: var(--acc); }
 .res.alert { border-color: rgba(255, 107, 129, .55); background: rgba(255, 107, 129, .1); }
 .res.alert .v { color: #ffd0d7; }
 #sideBtns { position: absolute; right: calc(var(--sar) + 8px); top: calc(var(--sat) + 114px); display: flex; flex-flow: column wrap-reverse; align-content: flex-start; gap: 8px; }
+#sideBtns.tight > :not(#btnView):not(#btnAlerts) { display: none; }
 .fab { width: 46px; height: 46px; border-radius: 23px; padding: 0; background: radial-gradient(circle at 50% 30%, rgba(34, 40, 90, .95), rgba(10, 12, 32, .92)); border-color: var(--edge-3); position: relative; box-shadow: 0 6px 18px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .08) inset; color: var(--text); }
 .fab svg.i { width: 22px; height: 22px; }
 .pip { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 6px; background: var(--gold); border: 2px solid var(--ink-0); box-shadow: 0 0 8px rgba(255, 201, 92, .7); }
 .pip.red { background: var(--bad); box-shadow: 0 0 8px rgba(255, 107, 129, .7); }
 #toasts { position: absolute; left: 0; right: 62px; top: calc(var(--sat) + 114px); z-index: 12; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 8px; pointer-events: none; }
 #toasts.over { top: auto; bottom: calc(var(--sab) + 14px); right: 0; align-items: center; }
+#toasts.over .news { display: none; }
+#toasts.over.high { top: calc(var(--sat) + 6px); bottom: auto; }
 .toast { pointer-events: none; max-width: 330px; background: linear-gradient(90deg, rgba(20, 24, 56, .97), rgba(12, 14, 36, .95)); border: 1px solid var(--edge-2); border-left: 3px solid var(--acc); border-radius: var(--r2); padding: 9px 12px;
   font-size: 13.5px; box-shadow: var(--e2); animation: tin .26s var(--ease); min-height: 44px; display: flex; align-items: center; }
 .toast.good { border-left-color: var(--good); } .toast.bad { border-left-color: var(--bad); background: linear-gradient(90deg, rgba(56, 18, 34, .97), rgba(20, 12, 30, .95)); } .toast.major, .toast.war { border-left-color: var(--gold); } .toast.event { border-left-color: var(--violet); }
@@ -125,15 +128,17 @@ a { color: var(--acc); }
 #nav button.on svg.i { transform: translateY(-1px) scale(1.06); filter: drop-shadow(0 0 6px rgba(98, 212, 255, .55)); }
 #nav .pip { top: 3px; right: calc(50% - 19px); }
 #sel { margin: 0 6px 6px; background: linear-gradient(180deg, rgba(20, 24, 56, .97), rgba(10, 12, 30, .98)); border: 1px solid var(--edge-2); border-radius: var(--r4); box-shadow: 0 -8px 34px rgba(0, 0, 0, .65), 0 1px 0 rgba(255, 255, 255, .06) inset;
-  max-height: min(58vh, 480px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 10px 12px 0; animation: sup .2s var(--ease); }
+  max-height: min(55vh, 480px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 10px 12px 0; animation: sup .2s var(--ease); }
 @keyframes sup { from { transform: translateY(12px); } }
 #sel > div { padding-bottom: 12px; }
 #sel > .peek, #sel > .open { padding-bottom: 0; }
 #sel > .peek { touch-action: none; }
 #sel .hd { display: flex; align-items: center; gap: 10px; }
+#sel .hd { touch-action: none; }
+#sel .open .hd { position: sticky; top: -10px; z-index: 1; margin: -10px -12px 0; padding: 10px 12px 6px; background: #141838; }
 #sel .hd .icon { margin: -4px -6px -4px 0; }
 #sel .selmore { display: flex; width: calc(100% + 24px); margin: 2px -12px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--text-2); font-size: 13px; font-weight: 600; }
-#sel .open .selmore { position: sticky; bottom: 0; background: linear-gradient(180deg, rgba(11, 13, 33, 0), #0b0d21 45%); }
+#sel .open .selmore { position: sticky; bottom: 0; background: linear-gradient(180deg, rgba(11, 13, 33, 0), #0b0d21 26%); }
 #sel .selmore svg.i { width: 15px; height: 15px; }
 svg.i.up { transform: rotate(-90deg); } svg.i.dn { transform: rotate(90deg); }
 #sel .tt { font-weight: 720; font-size: var(--fs-lg); letter-spacing: .005em; }
@@ -1406,6 +1411,10 @@ function monthly(G) {
   for (const e of G.empires) {
     if (e.kind !== 'major' || !e.alive) continue;
     monthlyEconomy(G, e);
+    if (e.autoTrade && !e.ai) { // the player's own standing trades, by the same rules the other empires use
+      const a = e.res.alloys; aiMarket(G, e);
+      if (e.res.alloys > a + 1 && !e.tradeTold) { e.tradeTold = 1; log(G, e.id, `Standing trades bought ${Math.round(e.res.alloys - a)} alloys with spare energy. You can switch them off under Empire, Market.`, -1, 'build'); }
+    }
     monthlyResearch(G, e);
     expireTimed(G, e);
   }
@@ -2229,7 +2238,7 @@ function moveFleets(G) {
     // borders can close while a fleet is under way: find another road, or stop short of them
     if (f.prog === 0 && militaryBlocked(G, f, f.path[0])) {
       const dest = f.path[f.path.length - 1], e = G.empires[f.owner];
-      if (moveTo(G, f, dest)) { 
+      if (moveTo(G, f, dest)) {
         f.path = []; f.order = null; f.work = 0;
         if (militaryBlocked(G, f, f.sys)) pushOutFleets(G, f.owner, G.systems[f.sys].owner); // this system was claimed around us
         else if (!e.ai) log(G, e.id, `${f.name} stopped at ${G.systems[f.sys].name}: the borders ahead are closed to our warships.`, f.sys, 'info');
@@ -5313,7 +5322,7 @@ function makeRenderer(canvas) {
       ctx.fillStyle = 'rgba(3,4,12,.55)'; ctx.beginPath(); ctx.arc(0, 0, px * 0.52, 0, 7); ctx.fill();
       ctx.strokeStyle = mine ? 'rgba(255,255,255,.75)' : e.color; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, px * 0.52, 0, 7); ctx.stroke();
       ctx.rotate(L.up ? 0 : ang); ctx.drawImage(L.spr, -px / 2, -px / 2, px, px); ctx.restore();
-      if (Settings.get('names') && (f.kind === 'war' || f.kind === 'monster')) { ctx.fillStyle = 'rgba(230,235,255,.8)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x + px * 0.55 + 3, y + 3); }
+      if (Settings.get('names') && (f.kind === 'war' || f.kind === 'monster')) { fleetTag(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x, y + 3, px * 0.55 + 3); }
       return;
     }
     ctx.rotate(ang + Math.PI / 2);
@@ -5325,7 +5334,7 @@ function makeRenderer(canvas) {
     else { ctx.arc(0, 0, sz * 0.75, 0, 7); }
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
-    if (R.cam.z > 0.7 && (f.kind === 'war' || f.kind === 'monster') && Settings.get('names')) { ctx.fillStyle = 'rgba(230,235,255,.75)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x + sz + 4, y + 3); }
+    if (R.cam.z > 0.7 && (f.kind === 'war' || f.kind === 'monster') && Settings.get('names')) { fleetTag(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x, y + 3, sz + 4); }
   }
   // Static layer: glow, territory, lanes, stars, markers and names, drawn into an offscreen canvas
   // larger than the screen and reused while panning; rebuilt when the zoom settles or the map changes.
@@ -5462,7 +5471,7 @@ function makeRenderer(canvas) {
     for (const s of G.systems) {
       if (!P.known[s.id]) continue;
       const sp = clamp(z * 34, 9, 40) * STAR_TYPES[s.star].r, r = sp * 0.34 + 2; put({ s: s.id, x: s.x * z - r, y: s.y * z - r, w: r * 2, h: r * 2 });
-      if (s.id === cap && z > 0.5) put({ s: -1, x: s.x * z - 32, y: s.y * z - sp * 0.4 - 26, w: 64, h: 24 }); // ships dock above the capital
+      if (s.id === cap && z > 0.5) { const e = sp * 0.55; put({ s: -1, x: s.x * z - e - 18, y: s.y * z - e - 26, w: e * 2 + 36, h: 26 }); put({ s: -1, x: s.x * z + e, y: s.y * z - e, w: 34, h: e + 10 }); } // ships dock above and to the right of the capital
       if (!showName(G, P, s, z)) continue;
       const home = s.planets.some(id => G.planets[id].home && G.planets[id].col), col = s.planets.some(id => G.planets[id].col), mine = s.owner === UI.pid;
       want.push({ s, sp, p: s.id === cap ? 0 : home ? 1 : mine && col ? 2 : s.special === 'beacon' ? 3 : mine ? 4 : col ? 5 : s.owner >= 0 ? 6 : P.surv[s.id] ? 7 : 8 });
@@ -5470,7 +5479,7 @@ function makeRenderer(canvas) {
     want.sort((a, b) => a.p - b.p || a.s.id - b.s.id);
     for (const { s, sp, p } of want) {
       const n = nameOfStar(G, s, z); ctx.font = n.font; const w = ctx.measureText(n.text).width + 4, X = s.x * z, Y = s.y * z, below = sp * 0.45 + 13, side = sp * 0.4 + 5 + w / 2;
-      const spots = [[0, below], [side, 4], [-side, 4], [w * 0.38, below], [-w * 0.38, below], [0, -sp * 0.45 - 7]]; if (p < 2) spots.push([0, below + 10], [-w * 0.45, below + 6], [w * 0.45, below + 6]);
+      const spots = [[0, below], [side, 4], [-side, 4], [w * 0.38, below], [-w * 0.38, below], [0, -sp * 0.45 - 7]]; if (p < 2) spots.splice(1, 0, [w * 0.38, below], [-w * 0.38, below], [w * 0.52, below], [-w * 0.52, below], [0, below + 10]);
       const box = ([dx, dy]) => ({ s: -1, x: X + dx - w / 2, y: Y + dy - 11, w, h: 14 });
       const spot = spots.find(q => !hit(box(q), s.id)) || (p < 2 ? spots[0] : null); if (!spot) continue; // homeworlds are always named
       put(box(spot)); const o = Object.assign(n, { wx: s.x, wy: s.y, dx: spot[0], dy: spot[1], w }); list.push(o); at.set(s.id, o);
@@ -5478,6 +5487,14 @@ function makeRenderer(canvas) {
     return (names = { key, list, at });
   }
   R.nameLayout = () => names;
+  // the small text beside a fleet: right of the icon, else left of it, else left out, so that it never runs through a star's name
+  function fleetTag(text, x, y, off) {
+    const w = text.length * 5.4, z = R.cam.z;
+    for (const X of [x + off, x - off - w]) {
+      let hit = false; for (const n of names.list) { const nx = (n.wx - R.cam.x) * z + R.w / 2 + n.dx; if (Math.abs(nx - X - w / 2) > (n.w + w) / 2) continue; const ny = (n.wy - R.cam.y) * z + R.h / 2 + n.dy; if (Math.abs(ny - y) < 12) { hit = true; break; } }
+      if (!hit) { ctx.fillStyle = 'rgba(230,235,255,.8)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(text, X, y); return; }
+    }
+  }
   const showName = (G, P, s, z) => z > 0.78 || (z > 0.55 && (s.owner < 0 || s.owner === UI.pid || s.special)) || (z > 0.36 && s.planets.some(id => G.planets[id].col) && P.surv[s.id]) || (z > 0.18 && s.planets.some(id => G.planets[id].home && G.planets[id].col));
   function nameOfStar(G, s, z) { const home = s.planets.some(id => G.planets[id].home && G.planets[id].col); return { text: home && z < 0.5 ? s.name.toUpperCase() : s.name, font: (s.owner >= 0 ? (home ? '700 ' : '600 ') : '500 ') + (z > 0.9 ? 12.5 : home && z < 0.5 ? 12 : 11) + 'px system-ui', col: s.owner >= 0 ? nameCol(G.empires[s.owner].color) : 'rgba(214,219,248,.88)' }; }
   // empire colors are lifted toward white for names so dark hues stay readable on space
@@ -5517,6 +5534,7 @@ function makeRenderer(canvas) {
         const n = nameOfStar(G, s, z); ctx.font = n.font; ctx.textAlign = 'center'; const w = ctx.measureText(n.text).width + 14, ty = y + sp * 0.45 + 24;
         ctx.fillStyle = 'rgba(8,10,28,.92)'; ctx.strokeStyle = 'rgba(160,185,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, ty - 14, w, 20, 6); else ctx.rect(x - w / 2, ty - 14, w, 20); ctx.fill(); ctx.stroke();
         ctx.fillStyle = n.col; ctx.fillText(n.text, x, ty); }
+      else if (Settings.get('names')) { const n = names.at.get(s.id); ctx.font = n.font; ctx.textAlign = 'center'; label(n.text, (n.wx - R.cam.x) * z + R.w / 2 + n.dx, (n.wy - R.cam.y) * z + R.h / 2 + n.dy, n.col); } // over the selection ring
     }
     // fleets
     for (const f of G.fleets) {
@@ -6038,18 +6056,18 @@ function autosave() { const slot = Saves.pickAuto(); const err = Saves.write(slo
 
 // ---------- toasts & log ----------
 // toasts sit above everything. Over the map they line up under the top bar (and under a tip); over a menu, a full
-// screen or a dialog they move to the bottom, where they cover the least
+// screen or a dialog they move to the bottom, where they cover the least, and news from the log waits for the map
 function placeToasts() {
   const box = $('toasts'), over = $('hud').hidden || UI.modal || !!$('screens').firstElementChild, tip = $('tip');
-  box.classList.toggle('over', over);
+  box.classList.toggle('over', over); box.classList.toggle('high', !!UI.modal); // above a dialog's title rather than on its buttons
   box.style.top = !over && tip ? tip.offsetTop + tip.offsetHeight + 8 + 'px' : '';
 }
-function toast(msg, kind, sys, action) {
+function toast(msg, kind, sys, action, news) {
   const box = $('toasts'); while (box.children.length >= 3) box.firstChild.remove();
   placeToasts();
   // the toast itself lets taps fall through to the map; only its arrow button is tappable
   const go = action || (sys != null && sys >= 0) ? h('button', { class: 'go', 'aria-label': 'Show', onclick: () => { if (UI.modal) closeModal(); if (action) action(); else showSystem(sys); el.remove(); } }, icon('chev')) : null;
-  const el = h('div', { class: 'toast ' + (kind || '') }, h('span', { class: 'grow' }, msg), go);
+  const el = h('div', { class: 'toast ' + (kind || '') + (news ? ' news' : '') }, h('span', { class: 'grow' }, msg), go);
   box.append(el); setTimeout(() => el.remove(), 4200);
 }
 const logEnd = G => (G.logCut || 0) + G.log.length; // counts every entry ever written, so trimming the log does not move it
@@ -6068,7 +6086,7 @@ function flushLog() {
   if (seen.size > 400) seen.clear();
   const show = fresh.filter(e => e.k !== 'info' || fresh.length < 3).slice(0, 2);
   const actFor = e => e.k === 'tech' && /Research complete/.test(e.m) ? () => openScreen('research') : e.k === 'trad' ? () => openScreen('empire', 'traditions') : e.k === 'diplo' || e.k === 'peace' ? () => openScreen('diplomacy') : null;
-  show.forEach((e, i) => setTimeout(() => toast(e.m, e.k, e.s, actFor(e)), i * 200));
+  show.forEach((e, i) => setTimeout(() => toast(e.m, e.k, e.s, actFor(e), true), i * 200));
 }
 
 // ---------- HUD ----------
@@ -6219,7 +6237,7 @@ function alerts() {
     add(1, 'swords', 'bad', `At war with ${nm(G.empires[w.lead[me === 'att' ? 1 : 0]])}: our exhaustion ${Math.round(w.exh[me])}%, theirs ${Math.round(w.exh[them])}%`, () => openScreen('diplomacy')); }
   for (const k of RESEARCH) if (!e.research[k].cur) { add(1, 'research', '', `Choose ${STREAM_NAMES[k]} research`, () => openScreen('research')); break; }
   { const idle = G.fleets.filter(f => f.owner === UI.pid && (f.kind === 'survey' || f.kind === 'builder' || f.kind === 'colony') && !f.order && !f.path.length && !f.auto);
-    if (idle.length) add(1, 'idle', '', idle.length === 1 ? `${idle[0].name} is idle` : `${idle.length} ships are idle: ${idle.slice(0, 2).map(f => f.name).join(', ')}${idle.length > 2 ? ' and others' : ''}`, () => selectFleet(cyc('idle', idle).id, true)); }
+    if (idle.length) add(1, 'idle', '', idle.length === 1 ? `${idle[0].name} is idle` + (idle[0].kind === 'builder' ? ': Automate lets it build stations, and claim systems too, on its own' : idle[0].kind === 'survey' ? ': turn on Auto-explore' : '') : `${idle.length} ships are idle: ${idle.slice(0, 2).map(f => f.name).join(', ')}${idle.length > 2 ? ' and others' : ''}`, () => selectFleet(cyc('idle', idle).id, true)); }
   { // unhappy or jobless worlds, the worst first; past two they share one row
     const bad = [];
     for (const p of SW.colonies(G, e)) { const low = (p.col.stab ?? 60) < 30; let jobless = 0; if (low || (!p.col.auto && !p.col.queue.length && G.day > 60)) { const rep = SW.planetReport(G, p); jobless = !p.col.auto && !p.col.queue.length && rep.unemployed >= 2 ? rep.unemployed : 0; if (low || jobless) bad.push({ p, low, jobless, why: low ? rep.stabBreak.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1])[0] : null }); } }
@@ -6244,7 +6262,8 @@ function alerts() {
   if ((e.perks || []).length < SW.perkSlots(e)) add(2, 'star', 'gold', 'An Ascension perk can be chosen', () => openScreen('empire', 'traditions'));
   if (SW.activeEdicts(G, e).length < SW.edictSlots(G, e) && e.res.influence > 150) add(2, 'scale', 'gold', 'An edict slot is free', () => openScreen('empire', 'edicts'));
   else if (e.res.influence > 600 && !G.systems.some(s => s.owner < 0 && !SW.canOutpost(G, e, s.id))) add(2, 'scale', 'gold', 'Influence is piling up: sign treaties or rally the Concord', () => openScreen('diplomacy'));
-  { const pile = ['energy', 'food', 'minerals', 'goods'].find(r => e.res[r] > (r === 'energy' ? 3000 : 5000)); if (pile) add(2, 'scale', 'gold', `${RES_INFO[pile].name} is piling up (${fmt(e.res[pile])}): trade it at the market`, () => openScreen('empire', 'market')); }
+  if (!e.autoTrade) { const pile = ['energy', 'food', 'minerals', 'goods'].find(r => e.res[r] > (r === 'energy' ? 1800 : 4500));
+    if (pile) add(e.res.alloys < 600 ? 1 : 2, 'scale', 'gold', pile === 'energy' ? `${fmt(e.res.energy)} energy is lying idle: buy alloys with it, or turn on standing trades` : `${RES_INFO[pile].name} is piling up (${fmt(e.res[pile])}): sell some at the market`, () => openScreen('empire', 'market')); }
   return out.sort((a, b) => a.p - b.p);
 }
 function showAlerts(all) {
@@ -6412,8 +6431,9 @@ function renderSel() {
   el.replaceChildren(content); el.hidden = false; el.scrollTop = UI.selOpen ? st : 0;
   layoutSide();
 }
-// the round buttons wrap into a second column when the panel leaves them too little height
-function layoutSide() { const b = $('sideBtns'), h2 = freeArea()[1] - b.offsetTop - 6; b.style.maxHeight = Math.max(46, h2) + 'px'; }
+// the round buttons wrap into a second column when the panel leaves them too little height; with an open panel on a
+// small phone only View and Situation stay, so that the row does not cover the star itself
+function layoutSide() { const b = $('sideBtns'), h2 = freeArea()[1] - b.offsetTop - 6; b.classList.toggle('tight', h2 < 154); b.style.maxHeight = Math.max(46, h2) + 'px'; }
 // The panel opens at a peek (what is this, and what can I do) and expands on request to the full lists.
 // `more` holds everything that only shows when it is open; `label` says what is in there.
 function selPanel(head, more, label) {
@@ -6422,14 +6442,14 @@ function selPanel(head, more, label) {
     h('button', { class: 'selmore', 'aria-expanded': String(open), onclick: flip }, open ? 'Show less' : label, icon('chev', open ? 'dn' : 'up')));
 }
 function selSwipe(el) { // drag the panel up to open it, down to fold it and then to close it
-  let y0 = null, x0 = 0;
-  el.addEventListener('pointerdown', ev => { y0 = ev.clientY; x0 = ev.clientX; });
+  let y0 = null, x0 = 0, head = false; // an open panel scrolls by its content and folds by its title
+  el.addEventListener('pointerdown', ev => { y0 = ev.clientY; x0 = ev.clientX; head = !!ev.target.closest('.hd'); });
   el.addEventListener('pointercancel', () => { y0 = null; });
   el.addEventListener('pointerup', ev => {
     if (y0 == null) return; const dy = ev.clientY - y0, dx = ev.clientX - x0; y0 = null;
     if (Math.abs(dy) < 36 || Math.abs(dx) > Math.abs(dy)) return;
     if (dy < 0 && !UI.selOpen && el.querySelector('.selmore')) UI.selOpen = true;
-    else if (dy > 0 && UI.selOpen && el.scrollTop <= 0) UI.selOpen = false;
+    else if (dy > 0 && UI.selOpen && (head || el.scrollTop <= 0)) UI.selOpen = false;
     else if (dy > 0 && !UI.selOpen) { clearSel(); return; }
     else return;
     UI.selDown = false; UI.selHTML = ''; renderSel(); revealSoon();
@@ -6530,11 +6550,11 @@ function fleetPanel(f) {
   const info = [];
   if (f.kind === 'war' || f.kind === 'monster') info.push(h('span', { class: 'chip' }, icon('power'), 'Power ' + fmt(SW.fleetPower(G, f))));
   if (f.kind === 'war' && mine) info.push(h('span', { class: 'chip' }, 'Command ' + SW.fleetCmd(G, f) + '/' + SW.cmdLimit(G, e)));
-  info.push(h('span', { class: 'chip' + (hp < hpMax * 0.5 ? ' bad' : '') }, 'Hull ' + Math.round(hp / Math.max(1, hpMax) * 100) + '%'));
+  if (f.kind === 'war' || f.kind === 'monster' || hp < hpMax * 0.995) info.push(h('span', { class: 'chip' + (hp < hpMax * 0.5 ? ' bad' : '') }, 'Hull ' + Math.round(hp / Math.max(1, hpMax) * 100) + '%'));
   if (G._fight && G._fight[f.sys] && f.prog === 0) info.push(h('span', { class: 'chip bad' }, icon('swords'), 'In combat'));
-  out.push(h('div', { class: 'row wrap', style: 'margin-top:6px' }, info));
-  out.push(h('div', { class: 'st', style: 'margin-top:6px;color:var(--mut);font-size:13px' }, dest ? `Moving to ${dest.name} · ~${eta} days` : `At ${loc.name}`, f.order ? ' · ' + orderLabel(f) : ''));
-  if (pr) out.push(h('div', { class: 'bar', style: 'margin-top:6px' }, h('i', { style: `width:${Math.min(100, pr.work / pr.need * 100)}%` })));
+  if (info.length) out.push(h('div', { class: 'row wrap', style: 'margin-top:6px' }, info));
+  out.push(h('div', { class: 'st', style: 'margin-top:6px;color:var(--mut);font-size:13px' }, f.order ? orderLabel(f) + (dest ? ` · arrives in ~${plural(eta, 'day')}` : '') : dest ? `Moving to ${dest.name} · ~${plural(eta, 'day')}` : `At ${loc.name}`));
+  if (pr && pr.work > 0) out.push(h('div', { class: 'bar', style: 'margin-top:6px' }, h('i', { style: `width:${Math.min(100, pr.work / pr.need * 100)}%` })));
   if (!mine) {
     out.push(h('div', { class: 'acts' }, h('button', { onclick: () => { UI.selFleet = null; UI.selSys = f.sys; renderSel(); } }, 'System info')));
     return h('div', null, out);
@@ -6557,14 +6577,14 @@ function fleetPanel(f) {
     extra.push(h('button', { onclick: () => { f.stance = f.stance === 'passive' ? 'aggressive' : 'passive'; toast(f.stance === 'passive' ? `${f.name} will retreat after light losses.` : `${f.name} will hold until losses are heavy.`, 'good'); renderSel(); } }, f.stance === 'passive' ? 'Retreats early' : 'Holds the line'));
   }
   if (f.kind === 'army' && f.ships.length) { const others = G.fleets.filter(g => g !== f && g.owner === UI.pid && g.kind === 'army' && g.sys === f.sys && !g.prog && !f.prog); if (others.length) acts.push(h('button', { onclick: () => { for (const g of others) SW.mergeFleets(G, f, g); renderSel(); } }, 'Merge armies')); }
-  acts.push(h('button', { onclick: () => { const s = G_capSys(); const err = SW.moveTo(G, f, s); if (err) toast(err, 'bad'); else Sound.play('order'); renderSel(); } }, icon('home'), 'Home'));
+  (f.kind === 'war' || f.kind === 'army' ? acts : extra).push(h('button', { onclick: () => { const s = G_capSys(); const err = SW.moveTo(G, f, s); if (err) toast(err, 'bad'); else { SW.cancelOrder(G, f); f.auto = 0; Sound.play('order'); } renderSel(); } }, icon('home'), 'Home'));
   out.push(h('div', { class: 'acts' }, acts));
   const target = UI.selSys != null ? UI.selSys : (f.path.length ? null : f.sys);
   const orders = target != null ? ordersFor(f, G.systems[target]) : [], shown = UI.selOpen ? orders : orders.slice(0, 2), rest = orders.length - shown.length;
   if (orders.length) out.push(h('div', { class: 'sub' }, 'Orders · ' + G.systems[target].name), h('div', { class: 'acts col' }, shown),
     f.sys !== target ? h('button', { class: 'small ghost', onclick: () => { UI.selSys = null; renderSel(); } }, 'Clear target') : null);
   // scrapping is rare and cannot be undone, so it sits apart at the bottom as a quiet button
-  const names = [f.kind === 'war' && f.ships.length > 1 ? 'split' : '', f.kind === 'war' ? 'stance' : '', 'disband'].filter(Boolean).join(', ');
+  const names = [f.kind === 'war' && f.ships.length > 1 ? 'split' : '', f.kind === 'war' ? 'stance' : f.kind === 'army' ? '' : 'home', 'disband'].filter(Boolean).join(', ');
   return selPanel(out, [extra.length ? h('div', { class: 'acts' }, extra) : null,
     h('div', { class: 'acts', style: 'justify-content:flex-end' }, h('button', { class: 'small ghost dangertext', onclick: () => confirmDlg('Disband ' + f.name + '?', 'The ships will be scrapped. This cannot be undone.', 'Disband', () => { SW.disbandFleet(G, f); clearSel(); }, true) }, 'Disband fleet'))],
     (rest ? plural(rest, 'more order') + ', ' : '') + (rest ? names : names[0].toUpperCase() + names.slice(1)));
@@ -6626,6 +6646,7 @@ function rerender() {
   if (!same) el.classList.add('enter');
   $('screens').replaceChildren(el); placeToasts();
   const nb = el.querySelector('.body'); if (nb) { nb.dataset.k = S.k + ':' + S.tab + ':' + S.arg; if (same) nb.scrollTop = st; }
+  { const tb = el.querySelector('.tabs'), on = tb && tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - tb.clientWidth / 2; } // the chosen tab is always in view
   updateHUD();
 }
 function frame(title, tabs, body, opts) {
@@ -6818,6 +6839,7 @@ SCREENS.empire = (S) => {
           on ? h('button', { class: 'small', onclick: act(() => SW.cancelEdict(G, e, k)) }, 'End') : h('button', { class: 'small ' + (err ? '' : 'pri'), disabled: !!err, onclick: act(() => SW.enactEdict(G, e, k)) }, fmt(SW.edictCost(G, e, k)) + ' influence')); })];
   } else if (tab === 'market') {
     body = [h('div', { class: 'card' }, h('div', null, 'Energy ', h('b', null, fmt(e.res.energy))), h('p', { class: 'mut', style: 'font-size:13px' }, 'Trade surplus for what you lack. Energy is the currency of the galactic market.' + (e.ethos.includes('mercantile') ? ' Your Mercantile ethos gets better prices.' : ''))),
+      h('div', { class: 'card row sp' }, h('div', { class: 'grow' }, h('b', null, 'Standing trades'), h('div', { class: 'mut', style: 'font-size:12.5px' }, 'Each month, energy beyond a reserve of about 1,200 buys alloys, shortages of food, goods and minerals are covered, and very large stockpiles are sold.')), h('button', { class: e.autoTrade ? 'on' : '', onclick: () => { e.autoTrade = !e.autoTrade; Settings.set('autoTrade', e.autoTrade); rerender(); } }, e.autoTrade ? 'On' : 'Off')),
       Object.keys(MARKET).map(r => h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', { class: 'row' }, icon(r), h('b', null, RES_INFO[r].name), h('span', { class: 'mut' }, fmt(e.res[r]))), h('span', { class: 'mut', style: 'font-size:12px' }, `buy ${SW.marketPrice(G, e, r, true).toFixed(2)} · sell ${SW.marketPrice(G, e, r, false).toFixed(2)}`)),
         h('div', { class: 'row', style: 'margin-top:8px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res.energy < Math.ceil(SW.marketPrice(G, e, r, true) * n), onclick: act(() => SW.marketTrade(G, e, r, n, true)) }, `Buy ${n}`))), h('div', { class: 'row', style: 'margin-top:6px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res[r] < n, onclick: act(() => SW.marketTrade(G, e, r, n, false)) }, `Sell ${n}`)))))];
   } else {
@@ -7070,6 +7092,7 @@ function startNew() {
   const G = SW.newGame({ size: c.size, shape: c.shape, empires: c.empires, difficulty: c.difficulty, years: c.years, crisis: c.crisis, seed: c.seed.trim() || randomSeed(), autoColonies: Settings.get('autoCol') !== false,
     player: { name: s.name.trim(), empire: s.empire.trim() || s.name.trim() + ' Dominion', body: s.body, pref: s.pref, traits: s.traits.slice(), ethos: s.ethos.slice(), gov: s.gov, portrait: s.portrait.slice(), color: s.color } });
   for (const f of G.fleets) if (f.owner === 0 && f.kind === 'survey') { f.auto = 1; SW.autoSurvey(G, G.empires[0], f); } // under way before the clock starts
+  G.empires[0].autoTrade = Settings.get('autoTrade') !== false;
   Sound.play('colony');
   startGame(G, true);
 }
@@ -7147,7 +7170,7 @@ const HELP = [
   ['Exploration', 'Surveyors chart systems, reveal deposits and find anomalies. Studying an anomaly starts an event, sometimes a chain of them. Auto-explore keeps surveyors busy.'],
   ['Expansion', 'Constructors claim surveyed systems next to your borders by building outposts (alloys and influence). In your systems they build mining and research stations on deposits. Colony Arks, built at a shipyard, settle habitable worlds. Habitability depends on your preferred world type and climate.'],
   ['Planets', 'Pops work jobs. Districts give housing and worker jobs; buildings give specialist jobs, and a new building slot opens every 5 pops. Keep amenities above demand and give everyone a job for good stability. Low stability cuts output and can cause riots. Turn on Automate to let a planet build for itself.'],
-  ['Resources', 'Energy pays upkeep, minerals build, food feeds pops, alloys build warships and starbases, goods keep specialists working, influence claims systems and signs treaties, unity buys traditions. Running out hurts. Tap any resource at the top to see where it comes from. Trade surplus at the Market.'],
+  ['Resources', 'Energy pays upkeep, minerals build, food feeds pops, alloys build warships and starbases, goods keep specialists working, influence claims systems and signs treaties, unity buys traditions. Running out hurts. Tap any resource at the top to see where it comes from. Standing trades (Empire → Market) turn spare energy into alloys every month; you can also trade by hand there.'],
   ['Research', 'Each of the three streams (Lumen, Vita, Forge) offers three cards. Pick one; when it completes you get three new cards. Higher tiers unlock as you learn more. Administrative sprawl makes research and traditions slower.'],
   ['Traditions, ascension and edicts', 'Spend unity on six tradition trees for lasting bonuses. Every seven traditions open a slot for a permanent Ascension perk that defines your civilization. Spend influence on edicts that last ten years.'],
   ['Fleets', 'Warships are built at starbases with a Shipyard. Fleets have a command limit; your total naval capacity grows with Anchorages and techs. Kinetic weapons beat shields, beams beat armor, missiles ignore evasion but can be intercepted. Design ships in Military → Designs or leave auto-design on.'],

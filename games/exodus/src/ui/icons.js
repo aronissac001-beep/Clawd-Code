@@ -159,7 +159,7 @@ const EMOJI_ICON = {
   '💾': 'disk', '💽': 'disk', '🏺': 'relic', '🎖️': 'medal', '🔮': 'orb', '⚖️': 'scales', '☯️': 'scales', '🏛️': 'bank', '🏛': 'bank', '🏟️': 'bank', '🎪': 'bank', '🏥': 'med', '⚕️': 'med',
   '⚛️': 'atom', '☢️': 'atom', '📯': 'bell', '🎶': 'bell', '🎼': 'bell', '🏀': 'bell', '🎒': 'bag', '🧲': 'magnet', '⛓️': 'link', '🧶': 'link', '🚡': 'link', '🏭': 'factory', '📡': 'dish', '📶': 'dish',
   '✨': 'spark', '💫': 'spark', '🌠': 'spark', '🌌': 'spark', '🎉': 'spark', '⭕': 'ring', '🧊': 'ice', '🌍': 'world', '🗺️': 'world', '👁️': 'lens', '👁': 'lens', '🔭': 'lens', '🔍': 'search',
-  '🗑': 'trash', '🧹': 'trash', '⭐': 'star', '🎲': 'dice', '🏳️': 'flag', '❔': 'question', '❓': 'question', '❗': 'alert', '⏳': 'turn',
+  '🗑': 'trash', '🧹': 'fire', '⭐': 'star', '🎲': 'dice', '🏳️': 'flag', '❔': 'question', '❓': 'question', '❗': 'alert', '⏳': 'turn',
   '🏠': 'colony', '🏡': 'colony', '🏙️': 'colony', '🏕️': 'colony', '📌': 'pin', '🍄': 'mushroom', '🐑': 'fence', '🏆': 'victory', '📈': 'steps', '↶': 'undo', '✎': 'pencil', '✓': 'check',
 };
 for (const k of Object.keys(EMOJI_ICON)) if (k.endsWith('\uFE0F')) EMOJI_ICON[k.slice(0, -1)] = EMOJI_ICON[k]; // the same symbol without its emoji variation mark
@@ -257,6 +257,8 @@ function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >
 function affColor(key) { const A = AFFINITIES.find(x => x.key === key); return A ? A.color : '#4fe3c1'; }
 // Motion: a short pulse when a number changes (skipped when the player prefers reduced motion).
 function reduceMotion() { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || Settings.get('anim') === 'off'; }
+// The animation setting also stills screens, dialogs and pulses (the system-wide preference is handled in the style sheet).
+function stillness() { document.documentElement.classList.toggle('still', Settings.get('anim') === 'off'); }
 function tickNum(el, v) {
   if (el._last !== undefined && el._last !== v && !reduceMotion()) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   el._last = v;

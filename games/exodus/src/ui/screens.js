@@ -33,7 +33,13 @@ function showCity(c) {
     const units = items.filter(i => i.k === 'u'), great = items.filter(i => i.k === 'b' && (HX.isWonder(i.key) || HX.isProject(i.key))), blds = items.filter(i => i.k === 'b' && !great.includes(i));
     const rate = it => HX.itemRate(r, it);
     const turnsFor = it => { const n = Math.max(1, Math.ceil(Math.max(0, HX.itemCost(G, it, c.owner) - c.prod) / Math.max(0.01, rate(it)))); return rate(it) > 0 ? `${n} turn${n > 1 ? 's' : ''}` : '–'; };
-    const pick = (it, queue) => { HX.setBuild(G, c, it, queue); render(); };
+    const dropped = names => { if (names && names.length) toast(`Also removed from the queue: ${names.join(', ')}.`); };
+    const pick = (it, queue) => {
+      const waiting = c.queue.slice(), had = c.build;
+      if (!HX.setBuild(G, c, it, queue)) toast(c.queue.length >= HX.QUEUE_MAX ? `The queue is full (${HX.QUEUE_MAX} items).` : HX.canBuildItem(G, c, it).why || 'Not possible now.');
+      else { if (!queue && had && c.build === had) toast(`${HX.itemName(it)} will follow the building it needs.`); dropped(waiting.filter(q => !c.queue.includes(q)).map(HX.itemName)); }
+      render();
+    };
     const itemRow = it => h('div', { class: 'rowbtns' },
       h('button', { class: 'item' + (HX.isWonder(it.key) || HX.isProject(it.key) ? ' great' : ''), onclick: () => pick(it, false) }, h('div', { class: 'ic' }, it.k === 'u' ? unitPortrait(it.key, 34) : buildingThumb(it.key, 34)),
         h('div', { class: 'tx' }, h('div', { class: 'a' }, HX.itemName(it), advised(it) ? h('span', { class: 'advice' }, '⭐ Advisor') : null), h('div', { class: 'b' }, itemDesc(it))),
@@ -61,11 +67,11 @@ function showCity(c) {
         cur ? [h('div', { class: 'row' }, h('div', { class: 'ic' }, cur.k === 'u' ? unitPortrait(cur.key, 40) : buildingThumb(cur.key, 40)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurnsText(c, r)}`))),
           h('div', { class: 'prog' }, h('i', { style: `width:${pct}%` })),
           h('div', { class: 'row' }, h('button', { class: 'grow', disabled: !buy.ok || UI.busy, onclick: () => { HX.buyItem(G, c); flushLog(); render(); } }, buy.cost !== undefined ? `Buy now for ${buy.cost}💠` : 'Buy'),
-            h('button', { onclick: () => { c.build = c.queue.shift() || null; render(); } }, 'Remove'))]
+            h('button', { onclick: () => { dropped(HX.cancelBuild(G, c)); render(); } }, 'Remove'))]
           : h('div', null, h('b', { class: 'neg' }, 'Nothing in production.'), h('div', { class: 'note' }, 'Pick something below. Stored production carries over between items.'))),
       buy.ok || !cur ? null : h('div', { class: 'note' }, buy.why),
       c.queue.length ? [h('h3', null, 'Queue'), h('div', { class: 'col' }, c.queue.map((q, i) => h('div', { class: 'slot' }, h('div', { class: 'meta' }, h('div', { class: 'a' }, `${i + 1}. ${HX.itemName(q)}`)),
-        h('button', { class: 'icon', 'aria-label': 'Remove', onclick: () => { HX.removeQueued(G, c, i); render(); } }, '✕'))))] : null,
+        h('button', { class: 'icon', 'aria-label': 'Remove', onclick: () => { dropped(HX.removeQueued(G, c, i)); render(); } }, '✕'))))] : null,
       toggleRow('Auto production', 'When this colony finishes something and its queue is empty, it picks the next item itself.', !!c.auto, v => { c.auto = v; if (v && !c.build) { HX.aiChooseProduction(G, c); } render(); updateHUD(); }),
       h('h3', null, cur ? 'Change production (tap) or queue (+)' : 'Choose production'),
       advice.length ? [h('div', { class: 'k', style: 'margin-top:4px' }, 'Advisor suggests'), h('div', { class: 'col' }, advice.map(itemRow))] : null,
@@ -309,9 +315,9 @@ function showDiplomacy(back) {
             h('button', { class: 'pri', onclick: () => showTrade(Q.id, render) }, war ? 'Negotiate' : 'Trade'),
             war && Q.human ? h('button', { disabled: G.offers.some(o => o.from === UI.pid && o.to === Q.id && o.kind === 'peace'), onclick: () => { G.offers.push({ id: G.nextId++, kind: 'peace', from: UI.pid, to: Q.id, turn: G.turn }); toast('Peace offer sent. They answer on their turn.'); render(); } }, 'Offer peace') :
             war ? h('button', { onclick: () => { const r2 = HX.offerPeace(G, UI.pid, Q.id); toast(r2.ok ? `The ${civ.name} accept peace.` : r2.why); flushLog(); render(); updateHUD(); } }, 'Offer peace')
-              : h('button', { class: 'danger', disabled: !ws.ok, onclick: () => confirmDlg(`Declare war on the ${civ.name}?`, (HX.hasOB(G, UI.pid, Q.id) ? 'This breaks your open-borders treaty, and every civilization will remember it. ' : '') + 'Their units and colonies become targets until peace is made.' + (HX.alliesOf(G, Q.id).length ? ` Their allies (${HX.alliesOf(G, Q.id).map(a => civName(G, a)).join(', ')}) may join them.` : ''), 'Declare war', () => { HX.declareWar(G, UI.pid, Q.id); flushLog(); render(); updateHUD(); refreshAll(); }, true) }, 'Declare war'),
+              : h('button', { class: 'danger', disabled: !ws.ok, onclick: () => confirmDlg(`Declare war on the ${civ.name}?`, (HX.hasOB(G, UI.pid, Q.id) ? 'This breaks your open-borders treaty, and every faction will remember it. ' : '') + 'Their units and colonies become targets until peace is made.' + (HX.alliesOf(G, Q.id).length ? ` Their allies (${HX.alliesOf(G, Q.id).map(a => civName(G, a)).join(', ')}) may join them.` : ''), 'Declare war', () => { HX.declareWar(G, UI.pid, Q.id); flushLog(); render(); updateHUD(); refreshAll(); }, true) }, 'Declare war'),
             war ? null : h('button', { disabled: HX.denounced(G, UI.pid, Q.id), onclick: () => confirmDlg(`Denounce the ${civ.name}?`, 'They will dislike you for 30 turns. Their enemies will like you a little more.', 'Denounce', () => { HX.denounce(G, UI.pid, Q.id); flushLog(); render(); }, true) }, 'Denounce'),
-            war ? null : h('button', { onclick: () => { const st = HX.tributeAcceptable(G, UI.pid, Q.id); confirmDlg(`Demand tribute from the ${civ.name}?`, (Q.human ? `They decide on their turn whether to pay ${HX.tributeAmount(G, UI.pid, Q.id)} gold.` : st.ok ? `They look frightened enough to pay about ${st.amount} gold.` : `They will probably refuse: ${st.why}`) + ' Either way they will resent it, and a refusal may lead to war.', 'Demand', () => { const res = HX.demandTribute(G, UI.pid, Q.id); if (!res.ok) toast(`The ${civ.name} refuse.`); flushLog(); render(); updateHUD(); }); } }, 'Demand tribute'),
+            war ? null : h('button', { onclick: () => { const st = HX.tributeAcceptable(G, UI.pid, Q.id); confirmDlg(`Demand tribute from the ${civ.name}?`, (Q.human ? `They decide on their turn whether to pay ${HX.tributeAmount(G, UI.pid, Q.id)} credits.` : st.ok ? `They look frightened enough to pay about ${st.amount} credits.` : `They will probably refuse: ${st.why}`) + ' Either way they will resent it, and a refusal may lead to war.', 'Demand', () => { const res = HX.demandTribute(G, UI.pid, Q.id); if (!res.ok) toast(`The ${civ.name} refuse.`); flushLog(); render(); updateHUD(); }); } }, 'Demand tribute'),
             HX.allied(G, UI.pid, Q.id) ? h('button', { class: 'danger', onclick: () => confirmDlg('End the alliance?', 'Breaking an alliance early is remembered as a broken treaty.', 'End alliance', () => { HX.cancelAlliance(G, UI.pid, Q.id); refreshAll(); render(); }, true) }, 'End alliance') : null));
       }) : h('p', null, 'You have not met anyone yet. Explore with Explorers and ships.'),
       freeCitySection(G, P, render),
@@ -334,7 +340,7 @@ function showTrade(them, back) {
       const g = Math.floor(P.gold);
       for (const amt of [25, 50, 100, 200, 400]) if (g >= amt) out.push([`💠 ${amt}`, { by: giver, kind: 'gold', amount: amt }]);
       if (g >= 10 && ![25, 50, 100, 200, 400].includes(g) && g < 400 && giver === me) out.push([`💠 all ${g}`, { by: giver, kind: 'gold', amount: g }]);
-      const inc = Math.floor(P.lastGold || 0);
+      const inc = HX.gptRoom(G, giver);
       for (const amt of [1, 2, 3, 5, 8]) if (inc >= amt) out.push([`💠 ${amt}/turn`, { by: giver, kind: 'gpt', amount: amt }]);
       const theirLux = HX.luxuriesOfSet(G, other);
       for (const k of HX.anyLuxToGive(G, giver)) out.push([`${RES[RESI[k]].glyph} ${RES[RESI[k]].name}${theirLux.has(k) ? ' (they have it)' : ''}`, { by: giver, kind: 'lux', key: k }]);

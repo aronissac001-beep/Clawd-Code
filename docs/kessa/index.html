@@ -120,12 +120,15 @@ input[type=range] { width: 100%; min-height: 44px; accent-color: var(--amber); }
 .pip { position: absolute; top: 6px; right: calc(50% - 17px); width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--s0); }
 
 /* ---------- toasts, guide, placement ---------- */
+/* where messages go is decided in HUD.placeToasts: they never lie over a control */
 #toasts { position: absolute; z-index: 9; left: 10px; right: 10px; top: calc(var(--sat) + 104px); display: flex; flex-direction: column; gap: 6px; pointer-events: none; align-items: center; }
+#toasts.above { top: auto; justify-content: flex-end; overflow: hidden; }
+#toasts.strip { position: static; flex: 0 0 auto; padding: 0 8px; border-top: 1px solid var(--ln); background: rgba(14, 11, 9, .6); } #toasts.strip:empty { display: none; }
+#toasts.strip .toast { width: 100%; border: 0; background: transparent; box-shadow: none; }
+#toasts.over { z-index: 30; top: calc(var(--sat) + 10px); left: calc(var(--sal) + 64px); } #toasts.over .toast { pointer-events: none; }
 .toast { pointer-events: auto; max-width: 100%; background: rgba(24, 19, 15, .97); border: 1px solid var(--ln2); border-radius: var(--r2); padding: 8px 12px 8px 30px; font-size: var(--t-sm); color: var(--ink);
   box-shadow: var(--e2); animation: tin .28s var(--ease); min-height: 36px; position: relative; display: flex; align-items: center; }
 .toast::before { content: ''; position: absolute; left: 12px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--frost); }
-body.sheet-open .toast { pointer-events: none; opacity: .9; }
-body.sheet-open #toasts { top: auto !important; bottom: calc(var(--sab, 0px) + 70px); } /* over a full panel, keep messages off its tabs and header */
 .toast.warn::before { background: var(--warn); } .toast.bad::before { background: var(--bad); } .toast.good::before { background: var(--good); }
 @keyframes tin { from { transform: translateY(-8px); opacity: 0; } }
 #tip { position: absolute; left: 10px; right: 10px; bottom: calc(var(--sab) + 72px); background: linear-gradient(180deg, #2a1f18, #1d1612); border: 1px solid #7a5638; border-radius: var(--r3); padding: 14px 14px 12px; box-shadow: var(--e3); animation: tipin .3s var(--ease); }
@@ -240,7 +243,7 @@ body.sheet-open #toasts { top: auto !important; bottom: calc(var(--sab, 0px) + 7
 .mback { position: absolute; inset: 0; background: rgba(6, 4, 3, .62); pointer-events: auto; display: flex; align-items: center; justify-content: center; padding: 16px; animation: fadein .2s var(--ease); }
 .mbox { background: var(--s1); border: 1px solid var(--ln2); border-radius: var(--r3); padding: 18px 16px 16px; width: 100%; max-width: 420px; max-height: 86%; overflow-y: auto; box-shadow: var(--e3); animation: pop .26s var(--ease); }
 @keyframes pop { from { transform: translateY(10px) scale(.97); opacity: 0; } }
-.mbox h3 { margin: 0 0 8px; font-size: var(--t-xl); font-weight: 750; display: flex; align-items: center; gap: 8px; } .mbox .row { margin-top: 14px; } .mbox .row button { flex: 1; }
+.mbox h3 { margin: 0 0 8px; font-size: var(--t-xl); font-weight: 750; display: flex; align-items: center; gap: 8px; } .mbox .row { margin-top: 14px; flex-wrap: wrap; } .mbox .row button { flex: 1 1 auto; }
 .mbox p { color: var(--ink2); margin: 6px 0; }
 .mbox .hero { margin: -18px -16px 12px; height: 132px; border-radius: var(--r3) var(--r3) 0 0; overflow: hidden; display: block; width: calc(100% + 32px); }
 .mbox .kicker { font-size: var(--t-xs); color: var(--amber); letter-spacing: .14em; text-transform: uppercase; font-weight: 750; margin-bottom: 2px; }
@@ -252,7 +255,7 @@ body.sheet-open #toasts { top: auto !important; bottom: calc(var(--sab, 0px) + 7
   #sheet { left: calc(50% - 300px); right: calc(50% - 300px); border: 1px solid var(--ln2); }
   #placeBar, #tip { left: calc(50% - 280px); right: calc(50% - 280px); }
   #bottom { padding-left: calc(50% - 300px); padding-right: calc(50% - 300px); }
-  #toasts { left: calc(50% - 280px); right: calc(50% - 280px); }
+  #toasts, #toasts.over { left: calc(50% - 280px); right: calc(50% - 280px); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
@@ -306,15 +309,18 @@ body.sheet-open #toasts { top: auto !important; bottom: calc(var(--sab, 0px) + 7
 .it.seat { min-height: 52px; } .it.seat button { min-width: 64px; }
 .card.offer h5 .sub { font-weight: 500; }
 .railrow { gap: 6px; }
-/* eight bottom tabs: labels shrink a little on narrow phones so neighbours never touch */
-@media (max-width: 420px) { .tb span { font-size: 10.5px; letter-spacing: -0.015em; } }
-@media (max-width: 380px) { .tb span { font-size: 10px; letter-spacing: -0.03em; } .tb .ic { width: 22px; height: 22px; } }
 
 /* ===== 2.2 visual pass: the HUD speaks the map's palette (palette.js mirrors --amber, --frost and the signals) ===== */
 #top { background: linear-gradient(180deg, rgba(13, 11, 11, .97), rgba(20, 14, 12, .88)); border-bottom: 1px solid rgba(242, 166, 90, .16); box-shadow: 0 1px 0 rgba(0, 0, 0, .5), 0 8px 22px rgba(0, 0, 0, .28); }
 #topRow > button, #speed { background: linear-gradient(180deg, #2a211b, #1d1713); }
-/* the resource strip scrolls sideways: its right edge fades so the hidden chips are hinted */
-#resBar { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); padding-right: 22px; }
+/* the resource strip: six vital chips fill the first page, materials come on the next; the arrow turns the page */
+#resWrap { display: flex; margin: 6px calc(-2px - var(--sar)) 0 -4px; } #resWrap #resBar { flex: 1 1 0; min-width: 0; margin: 0; padding: 0; gap: 0; scroll-snap-type: x proximity; }
+#resMore { flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; padding: 0; background: transparent; border-color: transparent; border-left-color: var(--ln); border-radius: 0; box-shadow: none; color: var(--ink2); position: relative; } #resMore .ic { width: 18px; height: 18px; }
+#resMore[hidden] { display: none; } #resMore.back .ic { transform: rotate(180deg); }
+#resMore.low::after { content: ''; position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
+.rc { --w: 1; flex: 0 0 calc(100% * var(--w) / 6.3); min-width: 0; column-gap: 3px; padding: 3px 1px 3px 4px; grid-template-columns: 14px minmax(0, 1fr); font-size: 13.5px; scroll-snap-align: start; } .rc.wide { --w: 1.15; }
+.rc .ic { grid-row: 1; width: 14px; height: 14px; } .rc .d { grid-column: 1 / 3; font-size: var(--t-xs); }
+@media (min-width: 700px) { .rc { flex-basis: 64px; } }
 .rc .v { letter-spacing: -.005em; }
 #bottom { background: linear-gradient(180deg, rgba(16, 12, 10, .9), rgba(11, 9, 8, .99)); border-top: 1px solid rgba(242, 166, 90, .14); }
 .tb.on i { position: relative; } .tb.on i::after { content: ''; position: absolute; inset: -8px -12px; border-radius: 50%; background: radial-gradient(closest-side, rgba(242, 166, 90, .22), rgba(242, 166, 90, 0)); pointer-events: none; }
@@ -346,6 +352,8 @@ body.sheet-open #toasts { top: auto !important; bottom: calc(var(--sab, 0px) + 7
 .it > .gk { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ln2); display: inline-flex; align-items: center; justify-content: center; }
 .it > .gk.on { border-color: var(--good); background: var(--goodbg); color: var(--good); } .it > .gk .ic { width: 12px; height: 12px; stroke-width: 2.6; }
 
+.tick { width: 26px; color: var(--ink2); } .tick .ic { width: 22px; height: 22px; display: block; } .tick.on { color: var(--amber2); }
+
 </style>
 </head>
 <body>
@@ -355,7 +363,7 @@ body.sheet-open #toasts { top: auto !important; bottom: calc(var(--sab, 0px) + 7
     <div id="top">
       <div id="topRow">
         <button id="btnMenu" class="icon" aria-label="Menu">☰</button>
-        <button id="clock" class="clock" aria-label="Time and hazards"><b id="clockSol">Sol 1</b><span id="clockHour">06:00</span></button>
+        <button id="clock" class="clock" aria-label="Pause or resume"><b id="clockSol">Sol 1</b><span id="clockHour">06:00</span></button>
         <button id="btnAdvice" class="icon adv" aria-label="Advisor">💡<b id="advN" hidden></b></button>
         <div id="speed" role="group" aria-label="Speed">
           <button data-sp="0" aria-label="Pause">❚❚</button>
@@ -364,10 +372,9 @@ body.sheet-open #toasts { top: auto !important; bottom: calc(var(--sab, 0px) + 7
           <button data-sp="10" aria-label="Fastest">▶▶▶</button>
         </div>
       </div>
-      <div id="resBar"></div>
+      <div id="resWrap"><div id="resBar"></div><button id="resMore" aria-label="More resources"></button></div>
       <div id="hzBar" hidden></div>
     </div>
-    <div id="toasts"></div>
     <div id="tip" hidden></div>
     <div id="placeBar" hidden></div>
     <div id="bottom">
@@ -377,19 +384,19 @@ body.sheet-open #toasts { top: auto !important; bottom: calc(var(--sab, 0px) + 7
       <button data-tab="research" class="tb"><i>⚛</i><span>Research</span><b class="pip" hidden></b></button>
       <button data-tab="rockets" class="tb"><i>⇧</i><span>Rockets</span></button>
       <button data-tab="world" class="tb"><i>◎</i><span>World</span><b class="pip" hidden></b></button>
-      <button data-tab="log" class="tb"><i>✉</i><span>Log</span><b class="pip" hidden></b></button>
       <button data-tab="goals" class="tb"><i>★</i><span>Goals</span></button>
     </div>
     <div id="sheet" hidden></div>
   </div>
   <div id="screens"></div>
   <div id="modal"></div>
+  <div id="toasts" role="status"></div>
 </div>
 <script id="engine">
 // ===== core.js : namespace, seeded RNG, noise, small helpers =====
 'use strict';
 var KC = {};
-const KC_VERSION = '2.1.0';
+const KC_VERSION = '2.4.0';
 const SAVE_FORMAT = 1;
 const HOURS_PER_SOL = 24;
 
@@ -588,8 +595,8 @@ const BUILDINGS = {
     desc: 'A field of listening masts tuned to the Wardens. Research +25% and +8 morale for everyone.' },
   vault: { name: 'Revival Vault', cat: 'science', size: 3, cost: { sinter: 40, metals: 30, polymers: 30, electronics: 16, parts: 20 }, work: 150, art: 'vault', tech: 'myst_camp', unique: true, use: { power: 10 }, maint: 'electronics', wear: 0.4,
     desc: 'Thaws the Halcyon sleepers: 12 seasoned colonists who need beds, but no Earth payroll. Its medicine also heals everyone faster.' },
-  xpad: { name: 'Expedition Pad', cat: 'infra', size: 3, cost: { metals: 20, sinter: 14, parts: 8, electronics: 3 }, work: 36, art: 'xpad', use: { power: 3 }, unique: true, maint: 'parts', wear: 0.5,
-    desc: 'A launch pad and hangar for a long-range skimmer rocket. Send crews and drones to remote sites on the world map (World → Expeditions).' },
+  xpad: { name: 'Expedition Pad', cat: 'infra', size: 3, cost: { metals: 20, sinter: 14, parts: 8, electronics: 3 }, work: 36, art: 'xpad', use: { power: 3 }, maint: 'parts', wear: 0.5,
+    desc: 'A launch pad and hangar for a long-range skimmer rocket. Send crews and drones to remote sites on the world map (World → Expeditions). Each pad has its own skimmer.' },
   station: { name: 'Rail Station', cat: 'infra', size: 2, cost: { metals: 8, sinter: 6, parts: 3 }, work: 16, art: 'station', use: { power: 2 }, station: true, maint: 'parts', wear: 0.5,
     desc: 'A monorail stop. Join two stations with track and trains run between them: colonists commute to jobs within 10 tiles of any stop, drone hubs near stops share drones, and extractors near a stop ship 15% more if the line serves the lander or a depot.' },
   undergrove: { name: 'The Undergrove', cat: 'science', size: 3, cost: { sinter: 50, metals: 30, polymers: 30, funds: 1200 }, work: 150, art: 'undergrove', tech: 'myst_bloom', unique: true, use: { power: 10, water: 0.8 }, prod: { out: { food: 1.8 } }, maint: 'polymers', wear: 0.4,
@@ -1365,7 +1372,6 @@ const FARM = new Set(['greenhouse', 'hydro', 'vfarm', 'bloomfarm', 'algae', 'fie
 const MINE = new Set(['oremine', 'raremine', 'automine', 'harvester']);
 const FACTORY = new Set(['works', 'refinery', 'polymer', 'foundry', 'workshop', 'assembler']);
 function noteProd(G, k, v) { if (!v) return; if (G._hr) G._hr.prod[k] = (G._hr.prod[k] || 0) + v; G.sol.prod[k] = (G.sol.prod[k] || 0) + v; }
-function noteUse(G, k, v) { if (!v) return; if (G._hr) G._hr.use[k] = (G._hr.use[k] || 0) + v; G.sol.use[k] = (G.sol.use[k] || 0) + v; }
 function noteUse(G, k, v) { if (v && G._hr) { G._hr.use[k] = (G._hr.use[k] || 0) + v; G.sol.use[k] = (G.sol.use[k] || 0) + v; } }
 function gain(G, k, v, cap) {
   if (v <= 0) return 0;
@@ -1905,12 +1911,12 @@ function domeInfo(G) {
     const staffed = !d.jobs || m.jobs.some(s => s.length);
     const powered = I.b._pf > 0.4;
     if (d.service && staffed && powered) I.svc[d.service.cat] = (I.svc[d.service.cat] || 0) + d.service.cap;
-    if (I.b.wear >= 100) I.comfortBonus -= 12;
     if (staffed && powered) { I.health += d.health || 0; I.sanity += d.sanity || 0; I.comfortBonus += d.comfortBonus || 0; I.birth += d.birth || 0; }
   }
   for (const c of G.colonists) { const I = info.get(c.home); if (I) { I.res.push(c); for (const w of c.wants) I.want[w] = (I.want[w] || 0) + 1; } }
   for (const I of info.values()) {
     I.comfortBase = I.cap ? I.comfortSum / I.cap : 0;
+    if (I.b.wear >= 100) I.comfortBonus -= 12; // a worn-out dome, once (2.4: it used to count again for every module)
     I.sat = {}; for (const w in I.want) I.sat[w] = Math.min(1, (I.svc[w] || 0) / I.want[w]);
     const n = I.res.length;
     I.medical = n ? Math.min(1, (I.svc.medical || 0) / n) : 0; I.safety = n ? Math.min(1, (I.svc.safety || 0) / n) : 0;
@@ -1921,14 +1927,16 @@ function domeInfo(G) {
   return info;
 }
 
+// food per sol for one person, before technologies and rationing
+function eats(c) { return (c.traits.includes('glutton') ? 2 : c.traits.includes('frugal') ? 0.75 : 1) * (stage(c) === 'child' ? 0.5 : 1); }
+function foodNeed(G) { let n = 0; for (const c of G.colonists) n += eats(c); return n * Math.max(0.4, 1 + M(G, 'foodUse')); }
+function makesFood(b) { const p = def(b).prod; return p && p.out && p.out.food ? p.out.food : 0; }
 function colonistHour(G, env) {
   const info = domeInfo(G);
   const food = G.res.food;
-  let foodNeed = 0;
-  for (const c of G.colonists) foodNeed += (c.traits.includes('glutton') ? 2 : c.traits.includes('frugal') ? 0.75 : 1) * (stage(c) === 'child' ? 0.5 : 1);
-  foodNeed = foodNeed / 24 * Math.max(0.4, 1 + M(G, 'foodUse')) * (G.ration ? 0.7 : 1);
-  const foodF = foodNeed > 0 ? Math.min(1, food / foodNeed) : 1;
-  if (foodNeed > 0) { const used = Math.min(food, foodNeed); G.res.food -= used; noteUse(G, 'food', used); if (foodF < 1) { G.sol.short.food = (G.sol.short.food || 0) + 1; if (!G.flags.starveLog || G.tick - G.flags.starveLog > 12) { G.flags.starveLog = G.tick; log(G, 'Food has run out! Colonists are starving. Order food by rocket and staff the farms.', 'bad'); } } }
+  const hourFood = foodNeed(G) / 24 * (G.ration ? 0.7 : 1);
+  const foodF = hourFood > 0 ? Math.min(1, food / hourFood) : 1;
+  if (hourFood > 0) { const used = Math.min(food, hourFood); G.res.food -= used; noteUse(G, 'food', used); if (foodF < 1) { G.sol.short.food = (G.sol.short.food || 0) + 1; if (!G.flags.starveLog || G.tick - G.flags.starveLog > 12) { G.flags.starveLog = G.tick; log(G, 'Food has run out! Colonists are starving. Order food by rocket and staff the farms.', 'bad'); } } }
   const hazard = G.hz.active.some(h => h.kind !== 'quake');
   const hm = 1 + M(G, 'health'), sm = M(G, 'sanity');
   const dead = [];
@@ -2035,6 +2043,12 @@ function workplaceReach(G, w, dome) {
   if (G._commute === undefined) G._commute = commuteMap(G);
   return railReach(G, w, dome) ? 'rail' : false;
 }
+// could anyone work a building of this type placed here? (true for buildings without jobs)
+function siteReach(G, type, x, y) {
+  const d = BUILDINGS[type]; if (!d.jobs || d.auto) return true;
+  const c = { x: x + d.size / 2, y: y + d.size / 2 }, homes = G.buildings.filter(b => !b.mod && BUILDINGS[b.t].dome);
+  return !homes.length || homes.some(b => { const q = center(b); return cheb(q.x, q.y, c.x, c.y) <= BUILDINGS[b.t].dome.reach + b.s / 2; }) || (G._rail && G._rail.length > 0);
+}
 function assignJobs(G) {
   G._jobsDirty = false;
   rehome(G);
@@ -2049,9 +2063,20 @@ function assignJobs(G) {
   const free = G.colonists.filter(canWork);
   const slots = [];
   for (const b of places) { const d = def(b), n = staffSlots(G, d); for (let s = 0; s < 3; s++) if (b.shifts[s]) for (let k = 0; k < n; k++) slots.push({ b, s, spec: d.spec }); }
-  // order slots so the first and second shift of every workplace fill before night shifts
-  slots.sort((x, y) => (y.b.prio - x.b.prio) || (svc(y.b) - svc(x.b)) || ((x.s === 2) - (y.s === 2)));
   const domeOf = new Map(); for (const b of G.buildings) if (!b.mod && BUILDINGS[b.t].dome) domeOf.set(b.id, b);
+  // 2.4: enough farm jobs to feed everyone come before other jobs of Normal priority, unless the stores hold plenty,
+  // and before High priority too once the stores are down to five sols
+  const eat = foodNeed(G), dire = G.res.food < eat * 5, rank = sl => sl.eat ? (dire ? 2.5 : 1.5) : sl.b.prio;
+  if (eat > 0 && G.res.food < Math.min(eat * 12, storageCap(G) * 0.9)) {
+    const lived = [...new Set(free.map(c => c.home))].map(id => domeOf.get(id)).filter(Boolean);
+    let fed = 0;
+    for (const p of [2, 1]) for (const sl of slots) {
+      if (sl.b.prio !== p || sl.s === 2 || fed >= eat * 1.1 || !makesFood(sl.b) || !lived.some(d => workplaceReach(G, sl.b, d))) continue;
+      fed += makesFood(sl.b) * 8 * prodMult(G, sl.b) / staffSlots(G, def(sl.b)); if (p === 1 || dire) sl.eat = true;
+    }
+  }
+  // order slots so the first and second shift of every workplace fill before night shifts
+  slots.sort((x, y) => (rank(y) - rank(x)) || (svc(y.b) - svc(x.b)) || ((x.s === 2) - (y.s === 2)));
   const taken = new Set();
   const tryFill = (slot, pred) => {
     for (const c of free) {
@@ -2070,14 +2095,19 @@ function assignJobs(G) {
     if (!sl) continue;
     taken.add(c.id); c.job = b.id; c.shift = sl.s; b.jobs[sl.s].push(c.id); sl.done = true;
   }
-  // a dome's work focus: its residents fill that kind of job first
-  for (const sl of slots) {
-    if (sl.done) continue; const kind = jobKind(sl.b);
-    tryFill(sl, c => { const d = domeOf.get(c.home); return d && d.focus === kind && (!sl.spec || c.spec === sl.spec || c.spec === 'none'); });
+  // food for tomorrow and High priority are filled completely before the rest: matching specialists first, then anyone.
+  // Normal and Low share the last round, where specialists keep to their own trade and Low is served last by everyone else
+  for (const r of [2.5, 2, 1.5, 1]) {
+    const tier = slots.filter(sl => Math.max(1, rank(sl)) === r);
+    // a dome's work focus: its residents fill that kind of job first
+    for (const sl of tier) {
+      if (sl.done) continue; const kind = jobKind(sl.b);
+      tryFill(sl, c => { const d = domeOf.get(c.home); return d && d.focus === kind && (!sl.spec || c.spec === sl.spec || c.spec === 'none'); });
+    }
+    for (const sl of tier) if (sl.spec && !sl.done) tryFill(sl, c => c.spec === sl.spec);
+    for (const sl of tier) if (!sl.done) tryFill(sl, c => c.spec === 'none');
+    for (const sl of tier) if (!sl.done) tryFill(sl, () => true);
   }
-  for (const sl of slots) if (sl.spec) tryFill(sl, c => c.spec === sl.spec);
-  for (const sl of slots) if (!sl.done) tryFill(sl, c => c.spec === 'none');
-  for (const sl of slots) if (!sl.done) tryFill(sl, () => true);
   // how many ride the monorail to work
   let pax = 0;
   if (G._commute.size) for (const c of G.colonists) if (c.job) { const w = bById(G, c.job), d = domeOf.get(c.home); if (w && d && !w.mod && workplaceReach(G, w, d) === 'rail') pax++; }
@@ -2288,7 +2318,7 @@ function colonistSol(G) {
     }
   }
 }
-Object.assign(KC, { DROP, dropOffer, emergencyDrop, CANDLE, SHELTER, setRation, candleCheck, burnCandles, shelterOffer, takeShelter, FOCUS, jobKind, setFocus, jobOptions, homeOptions, pinJob, pinHome, moveGroup, peopleIssues, giveRest, openNightShifts, makePerson, refreshApplicants, stage, domeInfo, assignJobs, rehome, addColonist, canWork });
+Object.assign(KC, { siteReach, eats, foodNeed, makesFood, DROP, dropOffer, emergencyDrop, CANDLE, SHELTER, setRation, candleCheck, burnCandles, shelterOffer, takeShelter, FOCUS, jobKind, setFocus, jobOptions, homeOptions, pinJob, pinHome, moveGroup, peopleIssues, giveRest, openNightShifts, makePerson, refreshApplicants, stage, domeInfo, assignJobs, rehome, addColonist, canWork });
 
 // ===== rockets.js : sponsor rockets, cargo orders, colonist arks, exports =====
 function rocketCap(G) { return ROCKET.cap + M(G, 'rocketCap'); }
@@ -2386,7 +2416,7 @@ function rocketStep(G) {
         G.funds += v; G.st.exportFunds += v; noteProd(G, 'funds', v);
         contractExport(G, R.exp);
         log(G, 'Exports (' + manifestText(R.exp) + ') sold at home for ' + v + ' funding' + (R.exp.surcharge ? ' (a quarter went to the sponsor for fuel: refine your own to keep it)' : '') + '.', 'good');
-        G.ms.export = G.ms.export || solOf(G.tick);
+        reachMilestone(G, 'export');
       }
       R.exp = null;
     }
@@ -2489,7 +2519,7 @@ function grantBreakthrough(G) {
 }
 function resolveAnomaly(G, a) {
   a.done = true; G.st.anomalies++;
-  G.ms.anomaly = G.ms.anomaly || solOf(G.tick);
+  reachMilestone(G, 'anomaly');
   const r = rng(G), v = a.roll % 2;
   let msg = '';
   const give = (o) => { for (const k in o) G.res[k] += o[k]; };
@@ -2570,7 +2600,7 @@ function hazardStep(G, env) {
     G.hz.upcoming.splice(G.hz.upcoming.indexOf(u), 1);
     u.end = G.tick + u.dur; G.hz.n++; if (u.great) u.d0 = G.st.deaths;
     G.hz.active.push(u);
-    log(G, HAZARDS[u.kind].name + ' has begun' + (u.kind === 'dust' || u.kind === 'cold' ? ' and will last about ' + Math.round(u.dur / 24 * 10) / 10 + ' sols' : '') + '.', 'bad', u.kind === 'meteor' || u.kind === 'quake' ? u : null);
+    log(G, (u.great ? 'The Great Storm' : HAZARDS[u.kind].name) + ' has begun' + (u.kind === 'dust' || u.kind === 'cold' ? ' and will last about ' + Math.round(u.dur / 24 * 10) / 10 + ' sols' : '') + '.', 'bad', u.kind === 'meteor' || u.kind === 'quake' ? u : null);
     if (u.kind === 'meteor') { u.hits = []; const n = Math.round((4 + 7 * u.sev) * Math.sqrt(hm)); for (let i = 0; i < n; i++) u.hits.push([G.tick + r.int(u.dur), clamp(Math.round(u.x + r.range(-9, 9)), 0, MAP_N - 1), clamp(Math.round(u.y + r.range(-9, 9)), 0, MAP_N - 1)]); }
     if (u.kind === 'quake') quake(G, u);
     fx(G, { k: 'hazard', kind: u.kind });
@@ -2586,7 +2616,7 @@ function hazardStep(G, env) {
         if (!lost) { G.ms.greatStorm = solOf(G.tick); log(G, 'Kessa weathered the Great Storm without losing anyone.', 'good'); }
         else { G.flags.greatStorm = G.tick + 30 * HOURS_PER_SOL; log(G, 'The Great Storm has passed, but ' + lost + ' colonist' + (lost > 1 ? 's' : '') + ' died. Another front is forming far to the south.', 'bad'); }
       }
-      if (a.kind === 'dust') G.ms.storm = G.ms.storm || solOf(G.tick);
+      if (a.kind === 'dust') reachMilestone(G, 'storm');
       scheduleHazards(G, false);
     }
   }
@@ -2664,7 +2694,7 @@ const MILESTONES = {
   techs15: { name: 'Discovery', desc: 'Research 15 technologies.', grant: 400, score: 150 },
   techs30: { name: 'Mastery', desc: 'Research 30 technologies.', grant: 600, score: 300 },
   parts: { name: 'Made on Kessa', desc: 'Produce machine parts locally.', grant: 200, score: 50 },
-  export: { name: 'First Export', desc: 'Sell rare metals or Kessite at home.', grant: 0, score: 60 },
+  export: { name: 'First Export', desc: 'Sell exports at home.', grant: 0, score: 60 },
   storm: { name: 'Weathered', desc: 'Survive a dust storm.', grant: 150, score: 40 },
   selfFood: { name: 'Self-Fed', desc: 'Five sols without hunger or food imports, with 20+ colonists.', grant: 500, score: 150 },
   spire: { name: 'Charter Spire', desc: 'Raise the Charter Spire.', grant: 0, score: 300 },
@@ -2718,7 +2748,7 @@ function freeSettlers(G) {
 function techCount(G) { return Object.keys(G.research.done).length; }
 function hasBuilt(G, pred) { return G.buildings.some(b => b.built && pred(b)); }
 function checkMilestones(G) {
-  const sol = solOf(G.tick), pop = G.colonists.length, nt = techCount(G);
+  const pop = G.colonists.length, nt = techCount(G);
   const conds = {
     power: () => hasBuilt(G, b => !b.mod && BUILDINGS[b.t].gen && b.t !== 'lander'), hub: () => hasBuilt(G, b => b.t === 'hub'),
     water: () => hasBuilt(G, b => b.t === 'icedrill' || b.t === 'condenser'), air: () => hasBuilt(G, b => b.t === 'airsynth'),
@@ -2728,13 +2758,17 @@ function checkMilestones(G) {
     selfFood: () => pop >= 20 && G.hist.length >= 5 && G.hist.slice(-5).every(h => h.pop >= 20 && !h.short.food && !(h.imp && h.imp.food)),
     spire: () => hasBuilt(G, b => b.t === 'spire'),
   };
-  for (const k in conds) if (!G.ms[k] && conds[k]()) {
-    G.ms[k] = sol; const m = MILESTONES[k];
-    if (m.grant) { const g = Math.round(m.grant * DIFFICULTY[G.cfg.difficulty].funds); G.funds += g; }
-    addConf(G, 3);
-    log(G, 'Milestone: ' + m.name + '. ' + m.desc + (m.grant ? ' The sponsor sends a grant of ' + Math.round(m.grant * DIFFICULTY[G.cfg.difficulty].funds) + '.' : ''), 'good');
-    fx(G, { k: 'milestone', id: k });
-  }
+  for (const k in conds) if (!G.ms[k] && conds[k]()) reachMilestone(G, k);
+}
+// the first time only: note the sol, pay the grant, tell the player (2.4: anomalies, storms and exports go through here too,
+// so their grants are really paid)
+const grantOf = (G, k) => Math.round(MILESTONES[k].grant * DIFFICULTY[G.cfg.difficulty].funds);
+function reachMilestone(G, k) {
+  if (G.ms[k]) return;
+  G.ms[k] = solOf(G.tick); const m = MILESTONES[k], g = grantOf(G, k);
+  G.funds += g; addConf(G, 3);
+  log(G, 'Milestone: ' + m.name + '. ' + m.desc + (g ? ' The sponsor sends a grant of ' + g + '.' : ''), 'good');
+  fx(G, { k: 'milestone', id: k });
 }
 // what Independence needs, with progress
 function independence(G) {
@@ -2810,7 +2844,7 @@ function solStep(G) {
   }
 }
 function lose(G, sol, reason) { G.over = { win: false, sol, reason }; G.over.score = score(G); log(G, reason, 'bad'); fx(G, { k: 'over' }); }
-Object.assign(KC, { FREE_GOALS, freeGoals, MILESTONES, checkMilestones, independence, score, techCount });
+Object.assign(KC, { reachMilestone, grantOf, FREE_GOALS, freeGoals, MILESTONES, checkMilestones, independence, score, techCount });
 
 // ===== economy.js : sponsor confidence, stipend taper, payroll, rising prices, contracts, purchases =====
 const BUYOUT = { easy: 3000, normal: 6000, hard: 4500 };
@@ -3767,7 +3801,13 @@ function worldEvent(G, id, rv, extra) {
   return true;
 }
 // ---- expeditions: crew, drones and sometimes a rover fly out on the skimmer, work the site and come back ----
-function padOf(G) { return G.buildings.find(b => b.t === 'xpad'); }
+function padsOf(G) { return G.buildings.filter(b => b.t === 'xpad'); }
+const padReady = b => b.built && !b.broken && b.on && !(b.pw < 0.5);
+// the pad to talk about: one that could launch, else one that stands, else a site. Every pad has its own skimmer (2.4)
+function padOf(G) { const P0 = padsOf(G); return P0.find(padReady) || P0.find(b => b.built) || P0[0]; }
+// the skimmers still at home, on the pads after those whose skimmer is away
+function skimmersHome(G) { return padsOf(G).filter(b => b.built).slice(worldOf(G).exps.length); }
+function skimmersFree(G) { return skimmersHome(G).filter(padReady).length; }
 function expFuel(G, s) { return XPAD.fuel + XPAD.fuelPer * siteTravel(G, s); }
 function crewFor(G, s) {
   const need = SITES[s.kind].crew, used = new Set(), out = [];
@@ -3786,13 +3826,12 @@ function expCheck(G, siteId) {
   const W = worldOf(G), s = W.sites.find(x => x.id === siteId); if (!s) return { ok: false, why: 'No such site.' };
   const D = SITES[s.kind], pad = padOf(G);
   const res = { ok: false, site: s, fuel: expFuel(G, s), drones: D.drones || 0, travel: siteTravel(G, s), crew: [] };
-  if (s.claimed) return Object.assign(res, { why: s.claimed === 'you' ? 'Your crews have already worked this site.' : 'Claimed by ' + rivalOf(G, s.claimed).name + '.' });
+  if (s.claimed) return Object.assign(res, { why: s.claimed === 'you' ? 'Your crews have already worked this site.' : s.claimed === 'lost' ? 'The beacon fell silent. Nobody is left to reach.' : 'Claimed by ' + rivalOf(G, s.claimed).name + '.' });
   if (s.exp) return Object.assign(res, { why: 'Your expedition is already on its way there.' });
   const cr = crewFor(G, s); res.crew = cr.out; res.stand = cr.out.filter(c => c.stand).length;
   if (!pad) return Object.assign(res, { why: 'Build an Expedition Pad (Build → Base) to launch expeditions.' });
   if (!pad.built) return Object.assign(res, { why: 'The Expedition Pad is still being built.' });
-  if (pad.broken || !pad.on || pad.pw < 0.5) return Object.assign(res, { why: 'The Expedition Pad has no power or is broken.' });
-  if (W.exps.length) return Object.assign(res, { why: 'The skimmer is away on another expedition.' });
+  if (skimmersFree(G) < 1) return Object.assign(res, { why: skimmersHome(G).length ? 'The Expedition Pad has no power or is broken.' : W.exps.length > 1 ? 'Every skimmer is away. A further Expedition Pad brings another.' : 'The skimmer is away on another expedition. A second Expedition Pad brings a second skimmer.' });
   if (cr.err) return Object.assign(res, { why: cr.err });
   if (G.res.fuel < res.fuel) return Object.assign(res, { why: 'Needs ' + res.fuel + ' fuel for the skimmer.' });
   if (D.drones && dronesFree(G) < D.drones + 4) return Object.assign(res, { why: 'Needs ' + D.drones + ' drones to spare (and 4 to stay home).' });
@@ -3844,7 +3883,7 @@ function expPhaseEnd(G, e) {
     if (roll < p) out = { kind: 'success', rw: scaleReward(D.reward, 1) };
     else if (roll < p + (1 - p) * 0.6) out = { kind: 'partial', rw: scaleReward(D.reward, 0.5), hurt: 1 };
     else out = { kind: 'mishap', rw: scaleReward(D.reward, 0.25), hurt: 1 + r.int(2), lost: Math.min(e.drones, 1 + r.int(2)), death: D.risk >= 0.28 && r.chance(0.35) };
-    for (let i = 0; i < (out.hurt || 0) && e.crew.length; i++) { const c = r.pick(e.crew); c.health = Math.max(8, c.health - 45); }
+    for (let i = 0; i < (out.hurt || 0) && e.crew.length; i++) { const c = r.pick(e.crew); c.health = Math.max(8, c.health - (e.crew.some(x => x.spec === 'medic') ? 22 : 45)); }
     if (out.death && e.crew.length > 1) { const c = r.pick(e.crew); e.crew.splice(e.crew.indexOf(c), 1); G.st.deaths++; G.st.deathsBy = G.st.deathsBy || {}; G.st.deathsBy.expedition = (G.st.deathsBy.expedition || 0) + 1; out.died = c.name; addConf(G, -1.5); }
     if (out.lost) e.drones -= out.lost;
     e.res = out; e.phase = 'back'; e.t = e.travel * HOURS_PER_SOL;
@@ -3884,7 +3923,7 @@ function worldHour(G) {
   const W = G.world; if (!W) return;
   for (const e of W.exps.slice()) { e.t--; if (e.t <= 0) expPhaseEnd(G, e); }
   if (W.offers.length && G.tick % 6 === 0) W.offers = W.offers.filter(o => o.until > G.tick);
-  const pad = padOf(G); if (pad) pad._home = !W.exps.length;
+  const homes = skimmersHome(G); for (const b of padsOf(G)) b._home = homes.includes(b);
 }
 function worldSol(G) {
   const W = worldOf(G), r = wrng(G), sol = solOf(G.tick) - 1;
@@ -3928,7 +3967,7 @@ function raceLeader(G, k) {
 }
 const WONDERS = ['mirror', 'array', 'vault', 'undergrove', 'relay', 'orrery'];
 function worldScore(G) { const W = G.world; if (!W) return 0; return Object.values(W.races).filter(x => x.who === 'you').length * 100 + W.relics.length * 80 + (G.st.expeditions || 0) * 30 + (G.st.rescued || 0) * 10; }
-Object.assign(KC, { WORLD, RIVALS, RACES, SITES, RELICS, TRADE_VAL, XPAD, WONDERS, worldOf, worldInit, rivalOf, siteTravel, expCheck, expChance, launchExpedition, acceptOffer, declineOffer, offerCheck, offerText, goodsText, rewardText, rivalBoard, raceLeader, worldMods, mapDist, padOf, crewFor, dronesFree, worldEvent, W_EVENTS });
+Object.assign(KC, { WORLD, RIVALS, RACES, SITES, RELICS, TRADE_VAL, XPAD, WONDERS, worldOf, worldInit, rivalOf, siteTravel, expCheck, expChance, launchExpedition, acceptOffer, declineOffer, offerCheck, offerText, goodsText, rewardText, rivalBoard, raceLeader, worldMods, mapDist, padOf, padsOf, skimmersFree, crewFor, dronesFree, worldEvent, W_EVENTS });
 
 // ===== rail.js : the monorail. Track is laid tile by tile between Rail Stations; stations joined by track form a line,
 // and trains shuttle along it. A running line lets colonists commute to work near any of its stations, lets drone hubs
@@ -4147,17 +4186,151 @@ function lifeTotals(G) {
 }
 // expected daily solar/wind/other output, the dark-hours deficit, and battery capacity
 function powerBudget(G) {
-  let daily = 0, steady = 0, demand = 0, cap = 0, planned = 0;
+  let daily = 0, steady = 0, demand = 0, cap = 0, planned = 0, dailyWip = 0, capWip = 0;
   const sunAvg = 0.37 * 24, perSolar = BUILDINGS.solar.gen.amt * sunAvg * (1 + M(G, 'solar'));
   for (const b of G.buildings) {
     if (!b.on || b.broken) continue; const d = def(b);
-    if (!b.built) { if (d.gen || d.battery) planned++; if (!d.gen && !d.battery) continue; }
+    // sites under construction are counted apart: they do not make power yet, but they do not have to be ordered twice
+    if (!b.built) { if (d.gen || d.battery) { planned++; if (d.gen) dailyWip += d.gen.kind === 'solar' ? d.gen.amt * sunAvg * (1 + M(G, 'solar')) : d.gen.amt * 24 * (d.gen.kind === 'wind' ? 1.4 : 0.5); if (d.battery) capWip += d.battery * (1 + M(G, 'battery')); } continue; }
     if (d.gen) { if (d.gen.kind === 'solar') daily += d.gen.amt * sunAvg * (1 + M(G, 'solar')); else if (d.gen.kind === 'fuel') { if (G.res.fuel > 5) { daily += d.gen.amt * 24 * 0.5; steady += d.gen.amt * 0.5; } } else { const a = d.gen.kind === 'wind' ? d.gen.amt * 1.4 : d.gen.amt * 0.9; daily += a * 24; steady += a; } }
     if (d.make && d.make.power) { daily += d.make.power * 24; steady += d.make.power; }
     if (d.battery) cap += d.battery * (1 + M(G, 'battery'));
     if (d.use && d.use.power) demand += d.use.power * (d.jobs && !d.auto ? 0.8 : 1) * (1 + M(G, 'powerUse'));
   }
-  return { daily, demand, cap, night: Math.max(0, demand - steady) * 11, perSolar, planned };
+  return { daily, demand, cap, night: Math.max(0, demand - steady) * 11, perSolar, planned, dailyWip, capWip };
+}
+// what to build for more power right now (null if the sites under construction will do)
+function powerFix(G) {
+  const pb = powerBudget(G);
+  if (pb.daily + pb.dailyWip < pb.demand * 24 * 1.05) return { type: 'solar', n: Math.max(1, Math.ceil((pb.demand * 24 * 1.15 - pb.daily - pb.dailyWip) / pb.perSolar)) };
+  if (pb.night > (pb.cap + pb.capWip) * 0.95) return { type: 'battery', n: Math.max(1, Math.ceil((pb.night * 1.1 - pb.cap - pb.capWip) / 60)) };
+  return null;
+}
+// ---- food: what people eat a sol, what the farms make, and what they could make with every open shift staffed ----
+// `extra` people (an ark being filled) and arks already on the way are added to `need`
+function foodPlan(G, extra) {
+  const per = Math.max(0.4, 1 + M(G, 'foodUse')), P = { eat: foodNeed(G), now: 0, full: 0, wip: 0, slots: 0, empty: 0, open: [], down: [], sites: [], stock: G.res.food, inbound: 0, coming: 0, eta: Infinity };
+  for (const r of G.rockets) if (r.st === 'out') { for (const c of r.ark) P.inbound += eats(c) * per; const f = ((r.cargo && r.cargo.food) || 0) * CARGO.food.give.food; if (f) { P.coming += f; P.eta = Math.min(P.eta, r.t); } }
+  for (const b of G.buildings) {
+    const o = makesFood(b); if (!o) continue;
+    const d = def(b), hour = o * prodMult(G, b), dome = b.mod ? bById(G, b.dome) : null, shifts = d.jobs ? b.shifts.filter(Boolean).length : 3;
+    if (!b.built || (dome && !dome.built)) { P.wip += hour * 8 * shifts; P.sites.push(b); continue; }
+    if (!b.on || b.broken) { P.down.push(b); continue; }
+    P.full += hour * 8 * shifts;
+    if (!d.jobs) { P.now += hour * 24; continue; }
+    const n = staffSlots(G, d); let miss = 0;
+    for (let k = 0; k < 3; k++) { if (!b.shifts[k]) continue; let w = 0; for (const id of b.jobs[k]) { const c = cById(G, id); if (c && !c.rest) w += workPerf(G, c, b, d); } P.now += hour * 8 * Math.min(1.5, w / n); P.slots += n; miss += n - b.jobs[k].length; }
+    if (miss > 0) { P.empty += miss; P.open.push(b); }
+  }
+  P.need = P.eat + P.inbound + (extra || 0) * per;
+  // the last sol as it really went: farms also stop without power or water
+  P.fall = Math.max(P.eat - P.now, -(G.rate.food || []).reduce((a, b) => a + b, 0));
+  P.left = P.fall > 0.3 ? P.stock / (P.fall * (G.ration ? 0.7 : 1)) * 24 : Infinity;
+  return P;
+}
+// crates to order: an act the advisor's button puts straight into the next rocket's cargo
+function orderAct(cargo, label) { return { k: 'order', cargo, label }; }
+const crates = (k, amt) => Math.max(1, Math.ceil(amt / CARGO[k].give[k]));
+// the material that keeps planned sites from starting: the reserve does not count as missing
+function missingFor(G, sites) {
+  const need = {}; for (const b of sites) { if (b.paid) continue; const c = costOf(G, b.t, b.mod); for (const k in c) if (k !== 'funds') need[k] = (need[k] || 0) + c[k]; }
+  let worst = null; for (const k in need) { const lack = need[k] - G.res[k]; if (lack > 0.01 && CARGO[k] && (!worst || lack / need[k] > worst.lack / need[worst.k])) worst = { k, lack, need: need[k] }; }
+  return worst;
+}
+function foodAdvice(G) {
+  const P = foodPlan(G), out = []; if (!P.eat) return out;
+  const travel = travelTime(G), n0 = Math.round, days = P.left / 24;
+  // running out before a rocket ordered later could land: order now
+  const price = cargoPrice(G, 'food'), want = Math.max(2, crates('food', Math.max(P.fall, P.eat * 0.4) * 6)), most = Math.floor(rocketCap(G) / CARGO.food.w), nc = Math.min(want, most);
+  if (P.left < travel + 24 && P.stock >= 1 && !(P.coming && P.eta <= P.left)) out.push({ sev: 'bad', id: 'foodorder', text: 'Food runs out in about ' + hoursText(P.left) + ' and a rocket takes ' + travel + ' h' + (P.coming ? '. The food on the way arrives too late: ration until it lands.' : '. Order ' + nc + ' food crates now (' + nc * price + ' funding).'), act: P.coming ? { k: 'crisis', what: 'ration', label: 'Ration' } : { k: 'food', crates: nc } });
+  if (P.fall < 0.5 || days > 10) return out;
+  const sev = days < 2 && !P.coming ? 'bad' : 'warn', aim = P.eat + P.inbound, gap = P.eat - P.now;
+  const head = 'Food: people eat about ' + n0(P.eat) + ' a sol and the farms make ' + n0(gap > 0.5 ? P.now : Math.max(0, P.eat - P.fall)) + '. ' + n0(P.stock) + ' left, about ' + hoursText(P.left) + (P.coming ? ', and ' + P.coming + ' more on the way' : '') + '. ';
+  const say = (text, act, extra) => out.push(Object.assign({ sev, id: 'food', text: head + text }, act ? { act } : {}, extra || {}));
+  const at = b => { const c = center(b.mod ? bById(G, b.dome) : b); return { at: { x: c.x, y: c.y } }; };
+  if (P.down.length) {
+    const o = outOfReach(G), far = o.list.filter(q => P.down.includes(q.b)), brk = P.down.some(b => b.broken);
+    say(plural(P.down.length, 'farm is', 'farms are') + (brk ? ' broken' : ' switched off') + (far.length ? ' and no drone can get there to repair it.' : brk ? '. Drones will repair ' + (P.down.length > 1 ? 'them' : 'it') + '; order food if it takes long.' : ': turn ' + (P.down.length > 1 ? 'them' : 'it') + ' on again.'), far.length ? reachAct(G, Object.assign(o, { list: far })) : null, at(P.down[0]));
+    return out;
+  }
+  if (gap <= 0.5) {
+    // staffed well enough, yet the last sol fell short: the farms stood still
+    if (days < 6) { const f = powerFix(G), dry = P.sites.length === 0 && G.sol && (G.sol.short.water || 0) > 0; say('The farms are staffed but stood still for part of the last sol: they need ' + (dry ? 'water' : 'power') + ' through both day shifts.', !dry && f ? { k: 'build', type: f.type } : null); }
+    return out;
+  }
+  if (P.empty > 0 && P.full >= P.eat * 0.95) {
+    // Normal farms are staffed on their own once the stores are down to five sols: only Low priority or missing people stop that
+    const low = P.open.filter(b => b.prio < 1);
+    if (low.length) say(P.empty + ' of ' + P.slots + ' farm jobs are empty because the farms have Low priority.', { k: 'prio', ids: low.map(b => b.id), label: 'Farms first' });
+    else if (days < 5) say(P.empty + ' of ' + P.slots + ' farm jobs are empty: too few adults live within reach of the farms. Order food until more people can work there.', P.coming ? null : { k: 'food', crates: nc });
+    return out;
+  }
+  if (P.full + P.wip >= aim * 0.95) {
+    const lack = missingFor(G, P.sites), wait = P.sites.filter(b => !b.paid && b.prio < 2);
+    if (lack) say(plural(P.sites.length, 'farm is', 'farms are') + ' planned but ' + RES[lack.k].name.toLowerCase() + ' are missing: order ' + plural(crates(lack.k, lack.lack), 'crate', 'crates') + '.', orderAct({ [lack.k]: crates(lack.k, lack.lack) }, 'Order ' + RES[lack.k].name.toLowerCase()));
+    else say(plural(P.sites.length, 'farm', 'farms') + ' under construction will cover it' + (wait.length ? '. High priority lets the drones start before anything else.' : '.'), wait.length ? { k: 'prio', ids: wait.map(b => b.id), label: 'Build farms first' } : null);
+    return out;
+  }
+  // not enough farms: say how many, and what one of them brings
+  const fd = freeDome(G, 1), type = fd ? 'hydro' : 'greenhouse', unit = (fd ? MODULES.hydro : BUILDINGS.greenhouse).prod.out.food * 16 * prodMult(G, { t: type });
+  const more = Math.max(1, Math.ceil((aim * 1.05 - P.full - P.wip) / unit)), cost = costOf(G, type, !!fd), lack = Object.keys(cost).find(k => CARGO[k] && G.res[k] < cost[k]);
+  const name = fd ? 'Hydroponics' : more > 1 ? 'Greenhouses' : 'Greenhouse';
+  if (lack) say('You need ' + more + ' more ' + name + ' (about ' + n0(unit) + ' food a sol each), but ' + RES[lack].name.toLowerCase() + ' are missing: order ' + plural(crates(lack, cost[lack] * more - G.res[lack]), 'crate', 'crates') + '.', orderAct({ [lack]: crates(lack, cost[lack] * more - G.res[lack]) }, 'Order ' + RES[lack].name.toLowerCase()));
+  else say((fd ? 'Add ' : 'Build ') + more + ' more ' + name + ': each makes about ' + n0(unit) + ' food a sol with ' + (fd ? MODULES.hydro : BUILDINGS.greenhouse).jobs * 2 + ' workers.', fd ? { k: 'module', dome: fd.id, type: 'hydro' } : { k: 'build', type: 'greenhouse', nearDome: true });
+  return out;
+}
+// building sites and planned cable, pipe or rail that no drone can reach, and how to reach them: send the Drone Crawler,
+// or build a hub at the edge of the drones' range when the crawler is busy with another place
+function outOfReach(G) {
+  // a hub without drones reaches nothing
+  const all = hubsOf(G), hubs = all.filter(h => h.n > 0), empty = all.filter(h => !(h.n > 0)), n = MAP_N, sites = [], lines = [], worn = [];
+  for (const v of G.vehicles) if (v.t === 'crawler' && v.path.length) { const e = v.path[v.path.length - 1]; hubs.push({ src: v, x: (e.x === undefined ? e[0] : e.x) + 0.5, y: (e.y === undefined ? e[1] : e.y) + 0.5, r: VEHICLES.crawler.hub.radius + Math.floor(M(G, 'hubRange') / 2) }); }
+  const by = (x, y, skip) => hubs.some(h => h.src !== skip && cheb(h.x, h.y, x, y) <= h.r + 0.5), crawler = G.vehicles.find(v => v.t === 'crawler');
+  let held = 0;
+  const see = (x, y, into, q) => { if (!by(x, y)) into.push(q); else if (crawler && !by(x, y, crawler)) held++; };
+  for (const b of G.buildings) { if (b.mod) continue; const c = center(b); if (!b.built) see(c.x, c.y, sites, { b, x: c.x, y: c.y }); else if (BUILDINGS[b.t].maint && (b.broken || b.wear >= 65)) see(c.x, c.y, worn, { b, x: c.x, y: c.y }); }
+  for (const kind of ['cable', 'pipe', 'rail']) { const L = G[kind]; for (let i = 0; i < L.length; i++) if (L[i] === 3) see(i % n + 0.5, ((i / n) | 0) + 0.5, lines, { x: i % n, y: (i / n) | 0, kind }); }
+  // what keeps people alive comes first, then lines and repairs, then other sites
+  const vital = q => ['life', 'power'].includes(BUILDINGS[q.b.t].cat) || makesFood(q.b) || BUILDINGS[q.b.t].dome;
+  const list = [...sites.filter(vital), ...worn.filter(vital), ...lines, ...worn.filter(q => !vital(q)), ...sites.filter(q => !vital(q))];
+  return { list, sites, lines, worn, crawler, held, empty };
+}
+function dronesComing(G) { return G.rockets.reduce((s, r) => s + (r.st === 'out' && r.cargo && r.cargo.drone || 0), 0); }
+function reachAct(G, o) {
+  const t = o.list[0]; if (!t) return null;
+  if (o.empty.some(h => cheb(h.x, h.y, t.x, t.y) <= h.r + 0.5)) return dronesComing(G) ? null : orderAct({ drone: 3 }, 'Order 3 drones');
+  if (o.crawler && !o.held && !(t.b && t.b.built)) return t.b ? { k: 'crawler', id: t.b.id } : { k: 'crawler', to: { x: t.x, y: t.y } };
+  return G.buildings.some(b => b.t === 'hub' && !b.built) ? null : { k: 'build', type: 'hub', at: { x: t.x, y: t.y } };
+}
+// why oxygen or water is short, and what helps: more machines are no use while the ones there are stand still
+const LIFE_MAKERS = { oxygen: ['airsynth', 'algae'], water: ['icedrill', 'condenser', 'reclaimer'] };
+function lifeCause(G, res) {
+  const T = lifeTotals(G)[res === 'oxygen' ? 'o' : 'w'], bonus = 1 + (res === 'oxygen' ? M(G, 'oxygen') : 0), out = v => ((BUILDINGS[v.t].make || {})[res] || 0) * bonus;
+  const { pn, wn } = mainNets(G); let pot = 0, downPot = 0, offPot = 0; const dark = [], down = [], off = [];
+  for (const b of G.buildings) {
+    if (!b.built || b.mod || !LIFE_MAKERS[res].includes(b.t)) continue;
+    if (b.t === 'icedrill') { const dp = G.deposits[b.dep]; if (!dp || dp.amount <= 0) continue; }
+    if (!b.on || b.broken) { down.push(b); downPot += out(b); continue; }
+    if (b._wn !== wn || (b._pn !== pn && BUILDINGS[b.t].use)) { off.push(b); offPot += out(b); continue; }
+    pot += out(b); if (b._pf !== undefined && b._pf < 0.6) dark.push(b);
+  }
+  const at = b => ({ x: b.x + b.s / 2, y: b.y + b.s / 2 }), names = l => (l.length > 1 ? l.length + ' of your ' + (res === 'oxygen' ? 'air' : 'water') + ' machines' : 'The ' + BUILDINGS[l[0].t].name);
+  if (dark.length && pot >= T.dem) {
+    const f = powerFix(G), n = f && f.n;
+    return { text: names(dark) + (dark.length > 1 ? ' stand' : ' stands') + ' without power, so more of them would not help. ' + (f ? 'Build ' + (f.type === 'solar' ? plural(n, 'more Solar Array', 'more Solar Arrays') : plural(n, 'more Battery Bank', 'more Battery Banks')) + '.' : powerBudget(G).planned ? 'The power sites under construction will help; switch off factories until then.' : 'On average you make enough, so this is a gap in a storm or a long night: a Wind Mast keeps running, and switching off factories helps now.'), act: f ? { k: 'build', type: f.type } : powerBudget(G).planned ? null : { k: 'build', type: 'wind' } };
+  }
+  if (off.length && pot < T.dem && pot + offPot >= T.dem) {
+    const o = outOfReach(G), act = o.lines.length ? reachAct(G, Object.assign(o, { list: o.lines })) : [...G.cable, ...G.pipe].includes(3) ? null : { k: 'connect', id: off[0].id };
+    return { text: names(off) + (off.length > 1 ? ' are' : ' is') + ' not connected to the base. ' + (o.lines.length ? 'The planned cable and pipe run where no drone can reach: ' + (act && act.k === 'crawler' ? 'send the Drone Crawler there.' : act && act.k === 'order' ? 'the hub there has no drones.' : 'a Drone Hub on that side reaches them.') : act ? 'Plan cable and pipe to it.' : 'Drones are laying the cable and pipe.'), act, at: at(off[0]) };
+  }
+  if (down.length && pot + downPot >= T.dem) { const b = down[0], r = BUILDINGS[b.t].maint; return { text: names(down) + (down.length > 1 ? ' are' : ' is') + (b.broken ? ' broken. ' + (G.res[r] < 2 ? 'The repair needs ' + RES[r].name.toLowerCase() + '.' : 'Drones will repair it: make sure there are enough of them in range.') : ' switched off: turn it on.'), act: b.broken && G.res[r] < 2 ? orderAct({ [r]: 1 }, 'Order ' + RES[r].name.toLowerCase()) : null, at: at(b) }; }
+  return null;
+}
+// drones that cannot keep up: worn or broken buildings pile up although the materials are there
+function droneBacklog(G) {
+  const hubs = hubsOf(G); let wait = 0, all = 0;
+  for (const b of G.buildings) { if (!b.built || b.mod || !BUILDINGS[b.t].maint) continue; all++; if ((b.broken || b.wear >= 80) && !b._need && G.res[BUILDINGS[b.t].maint] >= 2) { const c = center(b); if (hubs.some(h => cheb(h.x, h.y, c.x, c.y) <= h.r + 0.5)) wait++; } }
+  return { wait, all, drones: hubs.reduce((s, h) => s + h.n, 0), coming: dronesComing(G) };
 }
 // immediate dangers to people: domes failing now, starvation, falling health; each with a cause and time left
 function dangers(G) {
@@ -4179,10 +4352,11 @@ function dangers(G) {
     const k0 = g.lack[0][0], offT = { oxygen: ['airsynth', 'algae'], water: ['icedrill', 'condenser', 'reclaimer'], power: ['solar', 'wind', 'fuelgen', 'battery', 'thinfilm', 'reactor'] }[k0];
     const down = G.buildings.filter(x => x.built && offT.includes(x.t) && (!x.on || x.broken)).length;
     const fix = (down ? down + ' ' + (k0 === 'oxygen' ? 'air' : k0 === 'water' ? 'water' : 'power') + ' building' + (down > 1 ? 's are' : ' is') + ' switched off or broken. ' : '') + (k0 === 'oxygen' ? 'Restore or build Air Synthesizers, or move people to a dome with air.' : k0 === 'water' ? 'Restore water production on the domes\' pipe network.' : 'Add power or batteries for the domes.');
-    out.push({ id: 'dome-' + key, text: (g.domes > 1 ? g.domes + ' domes are' : 'A dome is') + ' short of ' + key + ' right now: ' + g.res + ' residents could die in about ' + hoursText(g.hrs) + '. ' + fix, extra: { at: g.at, act: { k: 'build', type: g.lack[0][1] } } });
+    const cause = k0 === 'power' ? null : lifeCause(G, k0), pf = k0 === 'power' || cause ? null : { k: 'build', type: k0 === 'oxygen' ? 'airsynth' : 'icedrill' }, pw = k0 === 'power' ? powerFix(G) : null;
+    out.push({ id: 'dome-' + key, text: (g.domes > 1 ? g.domes + ' domes are' : 'A dome is') + ' short of ' + key + ' right now: ' + g.res + ' residents could die in about ' + hoursText(g.hrs) + '. ' + (cause ? cause.text : fix), extra: Object.assign({ at: g.at }, cause ? (cause.act ? { act: cause.act } : {}) : pw ? { act: { k: 'build', type: pw.type } } : pf ? { act: pf } : {}) });
   }
   const pop = G.colonists.length;
-  if (pop && G.res.food < 1) out.push({ id: 'starving', text: 'Food has run out: ' + (pop === 1 ? '1 colonist is' : pop + ' colonists are') + ' starving. Order food by rocket and get farms staffed.', extra: { act: { k: 'food' } } });
+  if (pop && G.res.food < 1) out.push({ id: 'starving', text: 'Food has run out: ' + (pop === 1 ? '1 colonist is' : pop + ' colonists are') + ' starving. ' + (G.rockets.some(r => r.st === 'out' && r.cargo && r.cargo.food) ? 'Food is on the way: lands in ' + Math.min(...G.rockets.filter(r => r.st === 'out' && r.cargo && r.cargo.food).map(r => r.t)) + ' h.' : 'Order food by rocket and get farms staffed.'), extra: { act: { k: 'food' } } });
   const sick = G.colonists.filter(c => c.health < 70);
   if (sick.length && !out.length) out.push({ id: 'sick', text: sick.length + ' colonist' + (sick.length > 1 ? 's are' : ' is') + ' in poor health (lowest ' + Math.round(Math.min(...sick.map(c => c.health))) + '). Check their dome\'s life support, food and clinic.', extra: { act: { k: 'tab', tab: 'people' } } });
   return out;
@@ -4200,9 +4374,10 @@ function emergencies(G, dz) {
   else if (airBad && G.candles && G.candles.until > G.tick) out.push({ sev: 'warn', id: 'em-candles', text: 'Oxygen candles are burning: ' + (G.candles.until - G.tick) + ' h left. Fix the air before they go out.' });
   const sh = shelterOffer(G);
   if ((airBad || waterBad) && sh.ok && G.colonists.some(c => c.health < 75)) out.push({ sev: 'bad', id: 'em-shelter', text: 'Emergency: move the ' + sh.n + ' most at risk (of ' + sh.of + ' in failing domes) into the lander\'s shelter for ' + Math.round(SHELTER.hours / 24 * 10) / 10 + ' sols. They are safe there but cannot work, and their sanity falls.', act: { k: 'crisis', what: 'shelter', label: 'Shelter ' + sh.n } });
-  const foodLow = (G.rate.food || []).reduce((a, b) => a + b, 0) < -0.5 && G.res.food < pop * 3;
-  if ((waterBad || foodLow) && !G.ration) out.push({ sev: 'warn', id: 'em-ration', text: 'Ration water and food: domes use half the water per person and everyone eats 30% less, at a cost in sanity and comfort.', act: { k: 'crisis', what: 'ration', label: 'Ration' } });
-  if (G.ration && !waterBad && !foodLow) out.push({ sev: 'info', id: 'em-unration', text: 'Rationing is on, but water and food look safe now. Lift it to restore morale.', act: { k: 'crisis', what: 'unration', label: 'Lift rationing' } });
+  const fp = foodPlan(G), foodLow = fp.left < travelTime(G) + 24 && !(fp.coming && fp.eta <= fp.left);
+  if ((waterBad || foodLow) && !G.ration) out.push({ sev: 'warn', id: 'em-ration', text: (foodLow && !waterBad ? 'Ration food until more arrives' : 'Ration water and food') + ': domes use half the water per person and everyone eats 30% less, at a cost in sanity and comfort.', act: { k: 'crisis', what: 'ration', label: 'Ration' } });
+  // at full meals the stores must last a few sols (or the farms keep up), so lifting the rations does not bring them straight back
+  if (G.ration && !waterBad && (fp.now >= fp.eat ? fp.stock > fp.eat : fp.stock + fp.coming > (fp.eat - fp.now) * 5)) out.push({ sev: 'warn', id: 'em-unration', text: 'Rationing is still on, but water and food look safe now. Lift it: it costs sanity and comfort every hour.', act: { k: 'crisis', what: 'unration', label: 'Lift rationing' } });
   // out of upkeep materials and unable to buy them: the emergency drop
   const upk = upkeepPerSol(G), dry = ['parts', 'sinter', 'metals'].filter(k => G.res[k] < 5 && (upk[k] || 0) > 0.5);
   const canBuy = G.funds > 300 && G.rockets.some(r => r.st === 'home');
@@ -4213,7 +4388,7 @@ function emergencies(G, dz) {
     if (!b.built || b.mod || b.broken || !['airsynth', 'icedrill', 'condenser', 'algae', 'reclaimer'].includes(b.t) || b.wear < 85) continue;
     const r = BUILDINGS[b.t].maint; if (G.res[r] >= 1) continue;
     const rate = WEAR_BASE * (BUILDINGS[b.t].wear || 1) * DIFFICULTY[G.cfg.difficulty].maint, hrs = (150 - b.wear) / Math.max(0.05, rate);
-    out.push({ sev: hrs < 24 ? 'bad' : 'warn', id: 'wearing-' + b.id, text: 'The ' + BUILDINGS[b.t].name + ' is wearing out and there are no ' + RES[r].name.toLowerCase() + ' for its upkeep: it breaks in about ' + hoursText(hrs) + '. Get ' + RES[r].name.toLowerCase() + ' (rocket, or raise its maker to High priority).', act: { k: 'tab', tab: 'rockets' } });
+    out.push({ sev: hrs < 24 ? 'bad' : 'warn', id: 'wearing-' + b.id, text: 'The ' + BUILDINGS[b.t].name + ' is wearing out and there are no ' + RES[r].name.toLowerCase() + ' for its upkeep: it breaks in about ' + hoursText(hrs) + '. Get ' + RES[r].name.toLowerCase() + ' (rocket, or raise its maker to High priority).', act: orderAct({ [r]: 2 }, 'Order ' + RES[r].name.toLowerCase()) });
     break;
   }
   const dust = G.hz.upcoming.find(u => u.kind === 'dust');
@@ -4231,6 +4406,14 @@ function upkeepPerSol(G) {
   for (const b of G.buildings) { if (!b.built || b.mod) continue; const d = BUILDINGS[b.t]; if (!d.maint) continue; out[d.maint] = (out[d.maint] || 0) + WEAR_BASE * (d.wear || 1) * diff * mm * (b.on ? 1 : 0.25) * 24 / 65; }
   return out;
 }
+// more water: the next free ice if it is near the base, otherwise condensers beside the base (they need no deposit)
+const ICE_NEAR = 14;
+function nearIce(G, base) { const d = nearestFreeDeposit(G, 'ice', base); return d && Math.hypot(d.x - base.x, d.y - base.y) <= ICE_NEAR ? d : null; }
+function waterAct(G, base) { const d = nearIce(G, base); return d ? { k: 'build', type: 'icedrill', at: { x: d.x, y: d.y } } : { k: 'build', type: 'condenser' }; }
+function waterFix(G, base, need) {
+  const d = nearIce(G, base), far = nearestFreeDeposit(G, 'ice', base), n = Math.max(1, Math.ceil(need / BUILDINGS.condenser.make.water));
+  return d ? 'Build an Ice Drill on the ice at ' + d.x + ',' + d.y + ', or Frost Condensers anywhere.' : 'Build ' + plural(n, 'Frost Condenser', 'Frost Condensers') + ' beside the base' + (far ? ': the next free ice, at ' + far.x + ',' + far.y + ', is far away.' : ': no free water ice is known. Survey more sectors (Layers → Survey) and research Water Reclamation.');
+}
 function advice(G) {
   const out = [], pop = G.colonists.length, sol = solOf(G.tick), { pn, wn, L } = mainNets(G), base = L ? center(L) : { x: 32, y: 32 };
   const add = (sev, id, text, extra) => out.push(Object.assign({ sev, id, text }, extra || {}));
@@ -4247,7 +4430,7 @@ function advice(G) {
     const W = G.world, beacon = W.sites.find(s => s.fades && !s.claimed && !s.exp);
     if (W.offers.length) add('info', 'trade', W.offers.length + ' trade offer' + (W.offers.length > 1 ? 's' : '') + ' from rival colonies ' + (W.offers.length > 1 ? 'are' : 'is') + ' waiting.', { act: { k: 'tab', tab: 'world', sub: 'trade' } });
     if (beacon && beacon.fades - sol <= 6) add('warn', 'beacon', 'A distress beacon on the world map fades in ' + Math.max(0, beacon.fades - sol) + ' sols: stranded people need an expedition' + (padOf(G) ? '.' : ' (build an Expedition Pad).'), { act: { k: 'tab', tab: 'world', sub: 'exp' } });
-    else if (padOf(G) && padOf(G).built && !W.exps.length && W.sites.some(s => !s.claimed && !s.exp) && pop >= 20) add('info', 'skimmer', 'The skimmer is on its pad and ' + W.sites.filter(s => !s.claimed).length + ' remote sites are open.', { act: { k: 'tab', tab: 'world', sub: 'exp' } });
+    else if (padOf(G) && padOf(G).built && skimmersFree(G) > 0 && !W.exps.length && W.sites.some(s => !s.claimed && !s.exp) && pop >= 20) add('info', 'skimmer', 'The skimmer is on its pad and ' + W.sites.filter(s => !s.claimed).length + ' remote sites are open.', { act: { k: 'tab', tab: 'world', sub: 'exp' } });
   }
   if (!G.st.everColonists && !G.rockets.some(r => r.ark.length)) { const left = DIFFICULTY[G.cfg.difficulty].patience - sol, why = arkBlock(G); add(left < 12 ? 'bad' : why ? 'info' : 'warn', 'patience', 'The sponsor expects colonists within ' + left + ' sols. ' + (why ? 'Before an ark can launch: ' + why : 'Ready: open Rockets → Ark, pick applicants and launch an ark.'), { act: why && /Living Quarters/.test(why) && freeDome(G, 1) ? { k: 'module', dome: freeDome(G, 1).id, type: 'quarters' } : { k: 'tab', tab: 'rockets' } }); }
   if (G.council) for (const k in FACTIONS) { const d = G.council.dem[k]; if (!d) continue; const left = (d.due - G.tick) / 24; add(left < 2 ? 'warn' : 'info', 'council-' + k, FACTIONS[k].name + ' (support ' + Math.round(G.council.sup[k]) + ') asks: ' + d.text + ' ' + Math.floor(demandProgress(G, d)) + ' / ' + d.need + ', ' + Math.max(0, Math.ceil(left)) + ' sols left.', { act: { k: 'tab', tab: 'people', sub: 'council' } }); }
@@ -4265,31 +4448,45 @@ function advice(G) {
       if (net < -0.01) {
         const hrs = R.sto / -net;
         let fix = k === 'o' ? 'Build an Air Synthesizer (or an Algae Reactor).' : '';
-        if (k === 'w') { const d = nearestFreeDeposit(G, 'ice', base); fix = d ? 'Build an Ice Drill on the ice at ' + d.x + ',' + d.y + ', or Frost Condensers anywhere.' : 'No free water ice is known: survey more sectors (Layers → Survey), build Frost Condensers, research Water Reclamation and Deep Sounding.'; }
+        const cause = lifeCause(G, k === 'o' ? 'oxygen' : 'water');
+        if (k === 'w') fix = waterFix(G, base, -net - wip);
         if (wip > 0) fix = 'Sites under construction would add ' + round1(wip) + '/h once drones finish them' + (wip + net < 0 ? ', still not enough. ' + fix : '. Make sure they have drones and materials.');
-        add(hrs < 36 || wip + net < 0 ? 'bad' : 'warn', 'short-' + k, name + ' use exceeds production by ' + round1(-net) + '/h: tanks last ' + hoursText(hrs) + '. ' + fix, { act: { k: 'build', type: k === 'o' ? 'airsynth' : (nearestFreeDeposit(G, 'ice', base) ? 'icedrill' : 'condenser') } });
+        if (cause) { add(hrs < 36 ? 'bad' : 'warn', 'short-' + k, name + ' use exceeds production by ' + round1(-net) + '/h: tanks last ' + hoursText(hrs) + '. ' + cause.text, Object.assign({}, cause.act ? { act: cause.act } : {}, cause.at ? { at: cause.at } : {})); continue; }
+        // sites that already cover the gap are not ordered twice
+        if (wip + net >= 0) { add(hrs < 36 ? 'bad' : 'warn', 'short-' + k, name + ' use exceeds production by ' + round1(-net) + '/h: tanks last ' + hoursText(hrs) + '. ' + fix); continue; }
+        add(hrs < 36 || wip + net < 0 ? 'bad' : 'warn', 'short-' + k, name + ' use exceeds production by ' + round1(-net) + '/h: tanks last ' + hoursText(hrs) + '. ' + fix, { act: k === 'o' ? { k: 'build', type: 'airsynth' } : waterAct(G, base) });
       } else if (R.prod > 0 && R.sto < R.dem * 6 && pop > 0) add('info', 'tank-' + k, name + ' tanks are low (' + Math.round(R.sto) + '). Add ' + (k === 'o' ? 'Air' : 'Water') + ' Tanks as a buffer for storms.', { act: { k: 'build', type: k === 'o' ? 'airtank' : 'watertank' } });
     }
   }
   // ice running out
-  for (const b of G.buildings) if (b.t === 'icedrill' && b.built) { const d = G.deposits[b.dep]; if (d && d.amount > 0 && d.amount / 2.4 < 5 * 24) { const nd = nearestFreeDeposit(G, 'ice', b); add('warn', 'ice-' + b.id, 'An Ice Drill\'s deposit runs dry in about ' + hoursText(d.amount / 2.4) + '. ' + (nd ? 'Next free ice: ' + nd.x + ',' + nd.y + '.' : 'No other free ice is known yet.'), { at: { x: b.x + 1, y: b.y + 1 } }); } }
+  const onIce = new Map(); let dryPot = 0, wetPot = 0;
+  for (const b of G.buildings) if (b.t === 'icedrill' && b.built && b.on) { const d = G.deposits[b.dep]; if (d && d.amount > 0) onIce.set(b.dep, (onIce.get(b.dep) || []).concat(b)); }
+  // drills on the same deposit empty it together
+  const iceLeft = dep => G.deposits[dep].amount / (BUILDINGS.icedrill.make.water * onIce.get(dep).length);
+  for (const [dep, l] of onIce) { if (iceLeft(dep) < 7 * 24) dryPot += l.length; else wetPot += l.length; }
+  const other = wetPot * BUILDINGS.icedrill.make.water + plannedMake(G, 'water') + G.buildings.reduce((s, b) => s + (b.t !== 'icedrill' && b.built && b.on && !b.broken && !b.mod && (BUILDINGS[b.t].make || {}).water || 0), 0);
+  if (dryPot && other < T.w.dem * 1.1)
+    for (const [dep, l] of onIce) {
+      if (iceLeft(dep) >= 7 * 24) continue; const b = l[0];
+      add(iceLeft(dep) < 48 ? 'bad' : 'warn', 'ice-' + b.id, (l.length > 1 ? l.length + ' Ice Drills share a deposit that' : 'An Ice Drill\'s deposit') + ' runs dry in about ' + hoursText(iceLeft(dep)) + ', and the rest of your water is not enough. ' + waterFix(G, base, T.w.dem * 1.1 - other), { act: waterAct(G, base) });
+      break;
+    }
   // power
   let prod = 0, dem = 0, sto = 0, cap = 0; if (G._pnets) for (const n of G._pnets.values()) { prod += n.prod; dem += n.demand; sto += n.stored; cap += n.cap; }
   const env = G._env || envNow(G);
   // a day/night energy budget: daily generation vs use, and battery size vs the night gap
   const pb = powerBudget(G);
   if (pb.demand > 0) {
-    const wipTxt = pb.planned ? ' (' + pb.planned + ' power site' + (pb.planned > 1 ? 's' : '') + ' under construction)' : '';
-    if (pb.daily < pb.demand * 24 * 1.05) add(dem > prod + sto + 0.5 ? 'bad' : 'warn', 'power', (pb.daily >= pb.demand * 24 ? 'Power is tight: you make about ' + Math.round(pb.daily) + ' a sol and use ' + Math.round(pb.demand * 24) + wipTxt + ', under 5% to spare. Build about ' : 'Power: you use about ' + Math.round(pb.demand * 24) + ' a sol but make only ' + Math.round(pb.daily) + wipTxt + '. Build about ') + plural(Math.max(1, Math.ceil((pb.demand * 24 * 1.15 - pb.daily) / pb.perSolar)), 'more Solar Array', 'more Solar Arrays') + ' (or Wind Masts).', { act: { k: 'build', type: 'solar' } });
-    else if (pb.night > pb.cap * 0.95) add(dem > prod + sto + 0.5 ? 'bad' : 'warn', 'night', 'Nights need about ' + Math.round(pb.night) + ' stored power but batteries hold ' + Math.round(pb.cap) + wipTxt + '. Build about ' + plural(Math.max(1, Math.ceil((pb.night * 1.1 - pb.cap) / 60)), 'more Battery Bank', 'more Battery Banks') + '.', { act: { k: 'build', type: 'battery' } });
+    const wipTxt = pb.planned ? ' (' + pb.planned + ' power site' + (pb.planned > 1 ? 's' : '') + ' under construction)' : '', now = dem > prod + sto + 0.5;
+    const need = pb.demand * 24, f = powerFix(G), fixTxt = f ? ' Build about ' + plural(f.n, 'more ' + BUILDINGS[f.type].name, 'more ' + BUILDINGS[f.type].name + 's') + (f.type === 'solar' ? ' (or Wind Masts).' : '.') : ' The sites under construction will cover it.', act = f ? { act: { k: 'build', type: f.type } } : {};
+    if (pb.daily < need * 1.05) add(now ? 'bad' : f ? 'warn' : 'info', 'power', (pb.daily >= need ? 'Power is tight: you make about ' + Math.round(pb.daily) + ' a sol and use ' + Math.round(need) + wipTxt + ', under 5% to spare.' : 'Power: you use about ' + Math.round(need) + ' a sol but make only ' + Math.round(pb.daily) + wipTxt + '.') + fixTxt, act);
+    else if (pb.night > pb.cap * 0.95) add(now ? 'bad' : f ? 'warn' : 'info', 'night', 'Nights need about ' + Math.round(pb.night) + ' stored power but batteries hold ' + Math.round(pb.cap) + wipTxt + '.' + fixTxt, act);
   }
   const up = G.hz.upcoming.find(u => u.kind === 'dust');
   if (up) add('warn', 'dust', 'Dust storm ' + (up.at - G.tick > 0 ? 'in ' + (up.at - G.tick) + ' h' : 'arriving now') + ': solar will collapse. Wind Masts and Fuel Generators keep running; consider turning off factories (lower their priority).', { act: { k: 'build', type: 'wind' } });
   // food
   if (pop > 0) {
-    const eatPerSol = pop * Math.max(0.4, 1 + M(G, 'foodUse')), r = rate('food');
-    const farmsPlanned = G.buildings.filter(b => !b.built && (b.t === 'hydro' || b.t === 'greenhouse' || b.t === 'vfarm')).length;
-    if (r < -0.5 && G.res.food / -r < 6) { const fd = freeDome(G, 1); add(G.res.food / -r < 2 ? 'bad' : 'warn', 'food', 'Food falls by ' + Math.round(-r) + ' a sol: ' + Math.round(G.res.food) + ' left, about ' + hoursText(G.res.food / -r * 24) + '. ' + (farmsPlanned ? farmsPlanned + ' farm site(s) are under construction; until they run, ' : '') + (fd ? 'add Hydroponics to a dome' : 'build a Greenhouse') + ', make sure farms have workers, or order food by rocket.', { act: fd ? { k: 'module', dome: fd.id, type: 'hydro' } : { k: 'build', type: 'greenhouse' } }); }
+    for (const f of foodAdvice(G)) out.push(f);
     // homes and jobs
     const info = G._domes || domeInfo(G), homes = [...info.values()].reduce((s, I) => s + I.cap, 0);
     const homesPlanned = G.buildings.some(b => !b.built && (b.t === 'quarters' || b.t === 'apartments' || (!b.mod && BUILDINGS[b.t].dome)));
@@ -4297,14 +4494,14 @@ function advice(G) {
     const idle = G.colonists.filter(c => canWork(c) && !c.job).length;
     if (idle >= 4) add('info', 'idle', idle + ' adults have no job. Build workplaces near their domes, open more shifts, or move them (People → Unemployed has one-tap fixes).', { act: { k: 'tab', tab: 'people', filter: 'idle' } });
     let open = 0; for (const b of G.buildings) { if (!b.built || !b.jobs || !b.on) continue; const d = def(b); for (let s2 = 0; s2 < 2; s2++) if (b.shifts[s2]) open += Math.max(0, staffSlots(G, d) - b.jobs[s2].length); }
-    if (open >= 8 && idle === 0) add('info', 'jobs', open + ' day-shift job slots are empty. Bring more colonists by ark.', { act: { k: 'tab', tab: 'rockets' } });
+    if (open >= 8 && idle === 0 && !arkBlock(G) && !arkCheck(G, arkSize(G)).length) add('info', 'jobs', open + ' day-shift job slots are empty. Bring more colonists by ark.', { act: { k: 'tab', tab: 'rockets' } });
   }
   // growth: what the next ark needs
   if (pop > 0 && pop < DIFFICULTY[G.cfg.difficulty].pop && G.rockets.some(r => r.st === 'home') && !G.rockets.some(r => r.st === 'out' && r.ark.length)) {
     const why = arkBlock(G), probs = why ? [why] : arkCheck(G, arkSize(G));
     const domeWip = G.buildings.some(b => !b.built && !b.mod && BUILDINGS[b.t].dome) || G.buildings.some(b => b.mod && !b.built && MODULES[b.t].housing);
     if (domeWip && probs.length && /Homes/.test(probs[0])) probs[0] = probs[0] + ' (new homes are under construction).';
-    if (probs.length) { const p0 = probs[0], act = domeWip && /Homes/.test(p0) ? null : /Oxygen/.test(p0) ? { k: 'build', type: 'airsynth' } : /Water/.test(p0) ? { k: 'build', type: nearestFreeDeposit(G, 'ice', base) ? 'icedrill' : 'condenser' } : /Homes|beds|Living Quarters/.test(p0) ? (freeDome(G, 1) ? { k: 'module', dome: freeDome(G, 1).id, type: 'quarters' } : { k: 'build', type: 'dome_s' }) : /Food/.test(p0) ? { k: 'build', type: 'greenhouse' } : { k: 'tab', tab: 'rockets' };
+    if (probs.length) { const p0 = probs[0], act = domeWip && /Homes/.test(p0) ? null : /Oxygen/.test(p0) ? { k: 'build', type: 'airsynth' } : /Water/.test(p0) ? waterAct(G, base) : /Homes|beds|Living Quarters/.test(p0) ? (freeDome(G, 1) ? { k: 'module', dome: freeDome(G, 1).id, type: 'quarters' } : { k: 'build', type: 'dome_s' }) : /Food/.test(p0) ? (/under construction/.test(p0) ? null : { k: 'build', type: 'greenhouse', nearDome: true }) : { k: 'tab', tab: 'rockets' };
       add('warn', 'nextark', 'Before the next ark of ' + arkSize(G) + ' colonists: ' + probs.join(' '), act ? { act } : {}); }
   }
   // materials: running out now, or falling fast enough to run out within a few sols (upkeep stops without them)
@@ -4312,7 +4509,7 @@ function advice(G) {
   for (const k of ['parts', 'metals', 'sinter', 'polymers', 'electronics']) {
     const r = rate(k), u = upk[k] || 0, stock = G.res[k], sols = r < -0.3 ? stock / -r : Infinity;
     const empty = stock < 15 && r <= 0.5 && sol > 4 && (u > 0.3 || k === 'parts' || k === 'metals' || k === 'sinter');
-    if (!empty && !(sols < 5 && u > 0.3)) continue;
+    if (!empty && !(sols < 5 && u > 0.3 && sol > 4)) continue;
     const maker = { parts: 'works', metals: 'oremine', sinter: 'sinterer', polymers: 'polymer', electronics: 'foundry' }[k], has = G.buildings.some(b => b.t === maker), can = unlocked(G, maker);
     const needsCrew = maker !== 'sinterer' && !G.colonists.length;
     const head = empty ? RES[k].name + ' are running out (' + Math.floor(stock) + ' left).' : RES[k].name + ' fall by ' + round1(-r) + ' a sol: ' + Math.floor(stock) + ' left, about ' + hoursText(sols * 24) + '.';
@@ -4321,11 +4518,12 @@ function advice(G) {
     const reachable = makers.filter(b => domesB.some(d => workplaceReach(G, b, d)));
     if (!needsCrew && makers.length && !reachable.length && G.colonists.length) { add(stock < 5 || sols < 2 ? 'bad' : 'warn', 'mat-' + k, (empty ? RES[k].name + ' are running out (' + Math.floor(stock) + ' left).' : RES[k].name + ' fall by ' + round1(-r) + ' a sol: ' + Math.floor(stock) + ' left.') + ' No dome is close enough for anyone to work your ' + BUILDINGS[maker].name + ': build one within walking range of a dome.', { act: { k: 'build', type: maker, nearDome: true } }); continue; }
     const idleMakers = reachable.filter(b => !b.jobs.some(j => j.length));
+    if (!needsCrew && idleMakers.length && G.colonists.length && idleMakers.every(b => b.prio >= 2)) { const nc = Math.min(4, Math.max(2, crates(k, u * 5))); add(stock < 5 || sols < 2 ? 'bad' : 'warn', 'mat-' + k, head + ' Your ' + BUILDINGS[maker].name + ' already has High priority, but everyone is busy with farms and other High priority work. Order ' + nc + ' crates, and bring more colonists.', { act: orderAct({ [k]: nc }, 'Order ' + RES[k].name.toLowerCase()) }); continue; }
     if (!needsCrew && idleMakers.length && G.colonists.length) { add(stock < 5 || sols < 2 ? 'bad' : 'warn', 'mat-' + k, (empty ? RES[k].name + ' are running out (' + Math.floor(stock) + ' left).' : RES[k].name + ' fall by ' + round1(-r) + ' a sol: ' + Math.floor(stock) + ' left.') + ' Your ' + BUILDINGS[maker].name + (idleMakers.length > 1 ? (/s$/.test(BUILDINGS[maker].name) ? ' have' : 's have') : ' has') + ' no workers: other jobs come first. Give ' + (idleMakers.length > 1 ? 'them' : 'it') + ' High priority.', { act: { k: 'prio', ids: idleMakers.map(b => b.id), label: 'High priority' } }); continue; }
     const fix = needsCrew ? 'Order ' + RES[k].name.toLowerCase() + ' by rocket: a ' + BUILDINGS[maker].name + ' needs colonists to work it.'
       : has ? 'Make sure your ' + BUILDINGS[maker].name + ' has workers, build another, or order by rocket.'
         : can ? 'Build a ' + BUILDINGS[maker].name + (k === 'sinter' ? ' on fine regolith' : '') + ', or order by rocket.' : 'Order ' + RES[k].name.toLowerCase() + ' by rocket.';
-    add(stock < 5 || sols < 2 ? 'bad' : 'warn', 'mat-' + k, head + (u > 0.3 ? ' Upkeep alone needs about ' + round1(u) + ' a sol; without it buildings wear out and break.' : '') + ' ' + fix, { act: needsCrew || (has && G.funds > 200) || !can ? { k: 'tab', tab: 'rockets' } : { k: 'build', type: maker } });
+    add(stock < 5 || sols < 2 ? 'bad' : 'warn', 'mat-' + k, head + (u > 0.3 ? ' Upkeep alone needs about ' + round1(u) + ' a sol; without it buildings wear out and break.' : '') + ' ' + fix, { act: needsCrew || (has && G.funds > 200) || !can ? orderAct({ [k]: Math.min(4, Math.max(2, crates(k, u * 5))) }, 'Order ' + RES[k].name.toLowerCase()) : { k: 'build', type: maker } });
   }
   const cap2 = storageCap(G); for (const k of ['metals', 'sinter', 'food']) if (G.res[k] >= cap2 - 0.5) add('info', 'full-' + k, RES[k].name + ' storage is full: production is wasted. Build a Cargo Depot, or sell the surplus (Rockets → Exports).', { act: (G.trade.keep[k] || -1) < 0 ? { k: 'tab', tab: 'exports' } : { k: 'build', type: 'depot' } });
   // funding
@@ -4339,12 +4537,22 @@ function advice(G) {
   if (G.res.rare >= 20 && !G.exportOn) add('info', 'export', 'You hold ' + Math.floor(G.res.rare) + ' rare metals but exports are off.', { act: { k: 'tab', tab: 'rockets' } });
   // grid and drones
   let stranded = 0, strandedB = null; for (const b of G.buildings) if (b.built && !b.mod && b.t !== 'lander' && (b._pn !== pn || b._wn !== wn) && ((BUILDINGS[b.t].use && (BUILDINGS[b.t].use.power || BUILDINGS[b.t].use.water)) || BUILDINGS[b.t].make || BUILDINGS[b.t].dome)) { stranded++; strandedB = strandedB || b; }
-  if (stranded) add('warn', 'grid', stranded + ' building' + (stranded > 1 ? 's are' : ' is') + ' not on the main grid. Use Connect to grid' + (stranded > 1 ? ' on each (Show finds the first).' : '.'), { at: { x: strandedB.x + strandedB.s / 2, y: strandedB.y + strandedB.s / 2 }, act: { k: 'connect', id: strandedB.id } });
-  const hubs = hubsOf(G); let farSite = null;
-  for (const b of G.buildings) if (!b.built && !b.mod) { const c = center(b); if (!hubs.some(h => cheb(h.x, h.y, c.x, c.y) <= h.r + 0.5)) { farSite = b; break; } }
-  if (farSite) add('warn', 'nodrones', 'The ' + BUILDINGS[farSite.t].name + ' site has no drones in range. Send the Drone Crawler there, or build a Drone Hub nearby.', { at: { x: farSite.x + farSite.s / 2, y: farSite.y + farSite.s / 2 }, act: G.vehicles.some(v => v.t === 'crawler') ? { k: 'crawler', id: farSite.id } : { k: 'build', type: 'hub' } });
-  const waiting = G.buildings.filter(b => !b.built && !b.paid && b._st === 'materials').length;
-  if (waiting >= 2) add('info', 'materials', waiting + ' construction sites wait for materials. Lower the construction reserve or raise their priority to High.', { act: { k: 'show', what: 'reserve' } });
+  const laying = G.cable.includes(3) || G.pipe.includes(3);
+  if (stranded && laying) add('info', 'grid', stranded + ' building' + (stranded > 1 ? 's are' : ' is') + ' not on the main grid yet: cable and pipe are planned and wait for drones.', { at: { x: strandedB.x + strandedB.s / 2, y: strandedB.y + strandedB.s / 2 } });
+  else if (stranded) add('warn', 'grid', stranded + ' building' + (stranded > 1 ? 's are' : ' is') + ' not on the main grid. Use Connect to grid' + (stranded > 1 ? ' on each (Show finds the first).' : '.'), { at: { x: strandedB.x + strandedB.s / 2, y: strandedB.y + strandedB.s / 2 }, act: { k: 'connect', id: strandedB.id } });
+  const far = outOfReach(G);
+  if (far.list.length) {
+    const act = reachAct(G, far), t = far.list[0], old = t.b && t.b.built, what = old ? 'The ' + BUILDINGS[t.b.t].name + (t.b.broken ? ' is broken' : ' needs upkeep') + ' and stands outside the range of your drones.' : t.b ? 'The ' + BUILDINGS[t.b.t].name + ' site has no drones in range.' : 'Planned ' + (t.kind === 'rail' ? 'track' : 'cable and pipe') + ' near ' + t.x + ',' + t.y + (t.kind === 'rail' ? ' has' : ' have') + ' no drones in range, so nothing gets built there.';
+    add('warn', 'nodrones', what + ' ' + (act && act.k === 'order' ? 'The Drone Hub there has no drones: order some.' : !act ? 'The Drone Hub or drones on the way will reach it.' : act.k === 'crawler' ? 'Send the Drone Crawler there, or build a Drone Hub nearby.' : (far.crawler && !old ? 'The Drone Crawler is busy elsewhere: build' : 'Build') + ' a Drone Hub on that side of the base.'), Object.assign({ at: { x: t.x, y: t.y } }, act ? { act } : {}));
+  }
+  const DB = droneBacklog(G);
+  if (DB.wait >= 3 && DB.wait >= DB.drones * 0.4) { const nd = Math.min(6, Math.max(2, Math.ceil(DB.all / 9) - DB.drones - DB.coming)); if (!DB.coming) add('warn', 'drones', 'Your ' + plural(DB.drones, 'drone', 'drones') + ' cannot keep up: ' + DB.wait + ' of ' + DB.all + ' buildings wait for upkeep or repair and will break down. Order ' + nd + ' more drones (' + nd * cargoPrice(G, 'drone') + ' funding).', { act: orderAct({ drone: nd }, 'Order ' + nd + ' drones') }); }
+  const stuck = G.buildings.filter(b => !b.built && !b.paid && b._st === 'materials');
+  if (stuck.length >= 2) {
+    const lack = missingFor(G, stuck);
+    if (lack && !G.rockets.some(r => r.st === 'out' && r.cargo && r.cargo[lack.k])) add('info', 'materials', stuck.length + ' construction sites wait for materials: they need ' + Math.ceil(lack.need) + ' ' + RES[lack.k].name.toLowerCase() + ' and you have ' + Math.floor(G.res[lack.k]) + '. Order some by rocket, or wait for your own.', { act: orderAct({ [lack.k]: Math.min(4, crates(lack.k, lack.lack)) }, 'Order ' + RES[lack.k].name.toLowerCase()) });
+    else if (!lack) add('info', 'materials', stuck.length + ' construction sites wait because of the construction reserve. Lower it or raise their priority to High.', { act: { k: 'show', what: 'reserve' } });
+  }
   // research
   if (!G.research.cur && Object.keys(TECHS).some(id => techAvailable(G, id))) add('warn', 'research', 'Nothing is being researched.', { act: { k: 'tab', tab: 'research' } });
   // the road to Independence
@@ -4393,23 +4601,23 @@ function arkCheck(G, n, foodIn) {
   if (w < 0) probs.push('Water: production would fall short by ' + round1(-w) + '/h (tanks ' + Math.round(T.w.sto) + ').');
   const info = G._domes || domeInfo(G), homes = [...info.values()].reduce((s, I) => s + I.cap, 0), inbound = G.rockets.reduce((s, r) => s + (r.st === 'out' ? r.ark.length : 0), 0);
   if (homes < G.colonists.length + inbound + n) probs.push('Homes: ' + homes + ' beds for ' + (G.colonists.length + inbound + n) + ' people.');
-  // farms already built will be staffed by the newcomers: count them at two full shifts
-  let farmCap = 0; for (const b of G.buildings) if (b.built && b.on) { const d = def(b); if (d.prod && d.prod.out && d.prod.out.food) farmCap += d.prod.out.food * (d.jobs ? 16 : 24) * prodMult(G, b); }
-  const eat = (G.colonists.length + inbound + n) * Math.max(0.4, 1 + M(G, 'foodUse'));
-  const r = Math.max((G.rate.food || []).reduce((a, b) => a + b, 0) - n, farmCap * 0.85 - eat);
-  const stock = G.res.food + (foodIn || 0);
-  if (r < 0 && stock < -r * 8) probs.push('Food: stocks' + (foodIn ? ' (with this cargo)' : '') + ' would last about ' + Math.max(0, Math.round(stock / -r)) + ' sols.');
+  // farms already built will be staffed by the newcomers. Stores must bridge eight sols of any gap, and the first two sols in any case
+  const P = foodPlan(G, n), gap = P.need - P.full * 0.95, stock = P.stock + P.coming + (foodIn || 0), want = gap > 0.5 ? Math.max(gap * 8, P.need * 2) : P.need * 2;
+  if (stock < want) {
+    const nc = crates('food', want - stock), unit = Math.round(BUILDINGS.greenhouse.prod.out.food * 16 * prodMult(G, { t: 'greenhouse' })), g = Math.ceil(gap / unit);
+    probs.push('Food: ' + (gap > 0.5 ? 'the farms can feed about ' + Math.floor(P.full * 0.95 + 0.01) + ' and there would be ' + Math.round(P.need) + ' to feed. ' + (P.wip >= gap ? 'Farms under construction will cover it' : 'Build ' + (g > 1 ? g + ' Greenhouses' : 'a Greenhouse') + ' (feeds ' + unit + (g > 1 ? ' each)' : ')')) + ', or pack ' : 'the stores must last until the farms get going. Pack ') + plural(nc, 'more food crate', 'more food crates') + '.');
+  }
   return probs;
 }
 // drive the crawler next to a site so its drones can work there
-function sendCrawler(G, id) {
-  const b = bById(G, id), v = G.vehicles.find(x => x.t === 'crawler'); if (!b || !v) return { err: 'No Drone Crawler' };
-  const c = center(b), r = Math.ceil(b.s / 2) + 1;
+function sendCrawler(G, id, to) {
+  const b = to ? null : bById(G, id), v = G.vehicles.find(x => x.t === 'crawler'); if ((!b && !to) || !v) return { err: 'No Drone Crawler' };
+  const c = b ? center(b) : to, r = b ? Math.ceil(b.s / 2) + 1 : 1;
   for (const [dx, dy] of [[r, 0], [0, r], [-r, 0], [0, -r], [r, r], [-r, -r], [r, -r], [-r, r], [r + 2, 0], [0, r + 2]]) { const res = moveVehicle(G, v.id, Math.round(c.x + dx), Math.round(c.y + dy)); if (res.ok) return res; }
   return { err: 'No route for the crawler' };
 }
 function autoConnectSite(G, id) { return autoConnect(G, id, false); }
-Object.assign(KC, { lifeForecast, emergencies, upkeepPerSol, dangers, sendCrawler, arkCheck, powerBudget, autoConnectSite, advice, autoConnect, nearestFreeDeposit, lifeTotals });
+Object.assign(KC, { outOfReach, foodPlan, foodAdvice, lifeCause, powerFix, droneBacklog, lifeForecast, emergencies, upkeepPerSol, dangers, sendCrawler, arkCheck, powerBudget, autoConnectSite, advice, autoConnect, nearestFreeDeposit, lifeTotals });
 
 // ===== save.js : serialization (JSON with run-length encoded grids) =====
 function rle(a) { let out = '', i = 0; while (i < a.length) { const v = a[i]; let n = 1; while (i + n < a.length && a[i + n] === v && n < 4000) n++; out += v + (n > 1 ? '*' + n : '') + ','; i += n; } return out; }
@@ -6045,6 +6253,9 @@ const ICONS = {
   people: '<circle cx="9" cy="8.4" r="3"/><path d="M3.4 19.5c.6-3.7 2.8-5.6 5.6-5.6s5 1.9 5.6 5.6"/><circle cx="16.6" cy="7.4" r="2.4"/><path d="M15.4 12.3c2.8-.4 4.8 1.4 5.3 4.6"/>',
   research: '<path d="M9 3.4h6M10.2 3.4v6L5.1 18a2 2 0 001.7 3h10.4a2 2 0 001.7-3l-5.1-8.6v-6"/><path d="M7.4 15h9.2"/>',
   rockets: '<path d="M12 2.8c3 2.1 4.4 5.4 4.4 9.2v4.2H7.6V12c0-3.8 1.4-7.1 4.4-9.2z"/><circle cx="12" cy="10" r="1.7"/><path d="M7.6 13.6l-2.6 3v2.5h2.6M16.4 13.6l2.6 3v2.5h-2.6M10.4 19.2l1.6 2.3 1.6-2.3"/>',
+  go: '<path d="M9 5l7 7-7 7"/>',
+  trash: '<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l.9 13.5h9.2l.9-13.5M10.2 10.2v6.4M13.8 10.2v6.4"/>',
+  box: '<rect x="4" y="4" width="16" height="16" rx="3"/>', boxOn: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7.8 12.4l3 3 5.6-6.4" stroke-width="2.4"/>',
   log: '<rect x="5" y="3.6" width="14" height="16.8" rx="2"/><path d="M8.4 8.6h7.2M8.4 12.4h7.2M8.4 16.2h4.4"/>',
   goals: '<path d="M6 21V3.8"/><path d="M6 4.4h11.6l-2.6 4 2.6 4H6"/>',
   // controls
@@ -7067,13 +7278,13 @@ function h(tag, attrs, ...kids) {
 const fmt = v => { const a = Math.abs(v); return a >= 10000 ? (v / 1000).toFixed(1) + 'k' : a >= 100 ? Math.round(v) + '' : a >= 10 ? (Math.round(v * 10) / 10) + '' : (Math.round(v * 10) / 10) + ''; };
 const fmtSigned = v => (v > 0.05 ? '+' : '') + fmt(v);
 const UI = {
-  G: null, speed: 1, prevSpeed: 1, acc: 0, last: 0, lastDraw: 0, lastHud: 0, mode: null, input: null, logSeen: 0, techPip: false,
+  G: null, speed: 1, prevSpeed: 1, acc: 0, last: 0, lastDraw: 0, lastHud: 0, mode: null, input: null, logSeen: null, techPip: false,
   start(G) {
     // a loaded colony has no network totals until its first hour runs, so the power chip read 0: work them out on a copy
     // (the colony itself is untouched, so loading stays deterministic)
     if (!G._pnets && G.tick > 0) { try { const P0 = KC.deserialize(KC.serialize(G)); P0._fx = []; KC.step(P0); G._pnets = P0._pnets; if (!G._rp) G._rp = P0._rp; } catch (e) { /* the chip fills in after the first hour */ } }
     this.G = G; R.setGame(G); this.acc = 0; this.mode = null; R.sel = null; R.ghost = null; R.overlay = 'none';
-    this.logSeen = G.log.length;
+    this.logSeen = G.log[G.log.length - 1] || null; this.order = null; this.wexp = null; // nothing half-planned carries over from another colony
     $('#hud').hidden = false; Screens.closeAll(); Sheet.close();
     this.setSpeed(G.over && !G.over.continued ? 0 : 1);
     HUD.build(); HUD.update(true);
@@ -7117,7 +7328,7 @@ const UI = {
       else if (e.k === 'intercept') { const l = G.buildings.filter(b => b.t === 'lance').sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0]; if (l) { const z = R.buildingZ(l); R.addAnim({ k: 'intercept', x: e.x, y: e.y, lx: isoX(l.x + 0.5, l.y + 0.5), ly: isoY(l.x + 0.5, l.y + 0.5, z + 14), dur: 1 }); } }
       else if (e.k === 'built') { const b = KC.bById(G, e.id); if (b && !b.mod) R.addAnim({ k: 'built', x: b.x + b.s / 2 - 0.5, y: b.y + b.s / 2 - 0.5, dur: 1.2 }); Sound.play('built'); }
       else if (e.k === 'land' || e.k === 'launch') Sound.play('rocket');
-      else if (e.k === 'xlaunch' || e.k === 'xland') { const pd = KC.padOf(G); if (pd) R.addAnim({ k: 'skim', up: e.k === 'xlaunch', x: pd.x + 1.05, y: pd.y + 1, dur: 2.6 }); Sound.play('rocket'); }
+      else if (e.k === 'xlaunch' || e.k === 'xland') { const P0 = KC.padsOf(G).filter(b => b.built), n = KC.worldOf(G).exps.length, pd = P0[clamp(e.k === 'xlaunch' ? n - 1 : n, 0, P0.length - 1)]; if (pd) R.addAnim({ k: 'skim', up: e.k === 'xlaunch', x: pd.x + 1.05, y: pd.y + 1, dur: 2.6 }); Sound.play('rocket'); }
       else if (e.k === 'trade') { Sound.play('open'); }
       else if (e.k === 'tech') { Sound.play('tech'); this.techPip = !G.research.cur; }
       else if (e.k === 'milestone') Sound.play('good');
@@ -7153,6 +7364,12 @@ const UI = {
     else Panels.tile(p.x, p.y);
   },
   // ----- placement -----
+  // an advisor shortcut: start where the text points (a free ice deposit, the edge of the drones' range, beside a dome)
+  buildAt(act) {
+    const d = act.at || (act.nearDome && KC.center(this.G.buildings.filter(b => !b.mod && b.built && BUILDINGS[b.t].dome).pop() || this.G.buildings[0]));
+    if (d) R.centerOn(d.x + 0.5, d.y + 0.5);
+    this.beginBuild(act.type);
+  },
   beginBuild(type) {
     this.mode = { k: BUILDINGS[type].line ? 'line' : 'build', type, kind: BUILDINGS[type].line };
     Sheet.close(); R.sel = null;
@@ -7165,14 +7382,15 @@ const UI = {
     }
     else { R.ghost = { line: true, tiles: [] }; Place.render(); }
   },
+  // the nearest valid spot, preferring one that drones can reach and, for workplaces, one people can walk to
   findSpot(type, cx, cy, avoid) {
     const G = this.G, s = BUILDINGS[type].size, hubs = KC.hubsOf(G);
     let best = null, bd = 1e9;
-    for (let r = 0; r < 26 && !(best && bd < 100); r++) for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+    for (let r = 0; r < 26 && !(best && bd < 40); r++) for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
       if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r) continue;
       if (avoid && avoid.has(y * MAP_N + x)) continue;
       if (!KC.canPlace(G, type, x, y).ok) continue;
-      const c = { x: x + s / 2, y: y + s / 2 }, inR = hubs.some(h2 => KC.cheb(h2.x, h2.y, c.x, c.y) <= h2.r + 0.5) || BUILDINGS[type].hub, d = Math.hypot(x - cx, y - cy) + (inR ? 0 : 100);
+      const c = { x: x + s / 2, y: y + s / 2 }, inR = hubs.some(h2 => KC.cheb(h2.x, h2.y, c.x, c.y) <= h2.r + 0.5), d = Math.hypot(x - cx, y - cy) + (inR ? 0 : 100) + (KC.siteReach(G, type, x, y) ? 0 : 40);
       if (d < bd) { bd = d; best = { x, y }; }
     }
     return best;
@@ -7220,14 +7438,28 @@ const UI = {
 };
 
 // ===== hud.js : resource bar, clock, hazards, toasts, bottom sheet, placement bar, modal =====
+// stock figures on the strip: whole numbers, and 1.2k from a thousand up, so six of them fit a phone
+const chipNum = v => v >= 1000 ? (v / 1000).toFixed(v >= 9950 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.floor(v + 0.001));
+const UNIT = { power: ' an hour', funds: '', pop: '', rp: '' };
 const HUD = {
+  // funding, people and what keeps them alive always fit the screen; materials follow on the next page, the short ones first
+  VITAL: ['funds', 'pop', 'power', 'water', 'oxygen', 'food'],
   build() {
-    const bar = $('#resBar'); bar.innerHTML = '';
-    this.chips = {};
-    for (const k of ['funds', 'pop', 'power', 'water', 'oxygen', 'food', 'metals', 'sinter', 'parts', 'polymers', 'electronics', 'fuel', 'rare', 'crystals', 'rp']) {
-      const el = h('button', { class: 'rc', 'data-res': k, 'aria-label': k === 'pop' ? 'Colonists' : RES[k].name, onclick: () => Panels.resource(k) }, ic(resIcon(k), 'res-' + k), h('span', { class: 'v' }, '0'), h('span', { class: 'd' }, ''));
-      bar.appendChild(el); this.chips[k] = el;
+    const bar = $('#resBar'); bar.innerHTML = ''; bar.scrollLeft = 0;
+    this.chips = {}; this._order = '';
+    for (const k of [...this.VITAL, 'metals', 'sinter', 'parts', 'polymers', 'electronics', 'fuel', 'rare', 'crystals', 'rp']) {
+      const el = h('button', { class: 'rc' + (k === 'funds' || k === 'power' ? ' wide' : ''), 'data-res': k, onclick: () => Panels.resource(k) }, ic(resIcon(k), 'res-' + k), h('span', { class: 'v' }, '0'), h('span', { class: 'd' }, ''));
+      el._n = k === 'pop' ? 'Colonists' : RES[k].name; el.setAttribute('aria-label', el._n); bar.appendChild(el); this.chips[k] = el;
     }
+    this.markMore();
+  },
+  // the arrow at the right edge turns the page, and back again at the end
+  pageRes() { const b = $('#resBar'), end = b.scrollLeft + b.clientWidth >= b.scrollWidth - 4; b.scrollTo({ left: end ? 0 : b.scrollLeft + b.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
+  markMore() {
+    const b = $('#resBar'), m = $('#resMore'), fits = b.scrollWidth <= b.clientWidth + 4; m.hidden = fits; if (fits) return;
+    const end = b.scrollLeft + b.clientWidth >= b.scrollWidth - 4, low = Object.keys(this.chips).filter(k => !this.VITAL.includes(k) && /warn|crit/.test(this.chips[k].className)).length, first = b.scrollLeft < 8;
+    m.classList.toggle('back', end); m.classList.toggle('low', first && low > 0);
+    m.setAttribute('aria-label', end ? 'Back to the first resources' : 'More resources' + (low ? ', ' + low + ' running low' : ''));
   },
   totals() {
     const G = UI.G, o = { power: { prod: 0, dem: 0, sto: 0, cap: 0 }, water: { sto: 0, cap: 0 }, oxygen: { sto: 0, cap: 0 } };
@@ -7247,18 +7479,24 @@ const HUD = {
     const T = this.totals(), cap = KC.storageCap(G);
     const set = (k, val, d, cls) => { const el = this.chips[k]; if (!el) return; const v = el.children[1], de = el.children[2], s = String(val);
       // a brief highlight when a value changes, so the eye catches income and spending
-      const changed = v.textContent !== s && v.textContent !== '0'; v.textContent = s; de.textContent = d; de.className = 'd' + (d.startsWith('+') ? ' pos' : d.startsWith('-') ? ' neg' : '');
-      el.className = 'rc' + (cls ? ' ' + cls : '') + (changed && (k === 'funds' || k === 'pop') ? ' tick' : ''); };
+      const changed = v.textContent !== s && v.textContent !== '0'; v.textContent = s; de.textContent = d; if (el._u !== d) { el._u = d; el.setAttribute('aria-label', el._n + ' ' + s + (d ? ', ' + d + (UNIT[k] === undefined && d !== 'full' ? ' a sol' : UNIT[k] || '') : '')); } de.className = 'd' + (d.startsWith('+') ? ' pos' : d.startsWith('-') ? ' neg' : '');
+      el.className = 'rc' + (k === 'funds' || k === 'power' ? ' wide' : '') + (cls ? ' ' + cls : '') + (changed && (k === 'funds' || k === 'pop') ? ' tick' : ''); };
     set('funds', fmt(G.funds), '');
     const homes = [...(G._domes || new Map()).values()].reduce((s, I) => s + I.cap, 0);
-    set('pop', G.colonists.length, homes ? 'homes ' + homes : '');
-    set('power', T.power.cap ? Math.round(100 * T.power.sto / T.power.cap) + '%' : fmt(T.power.prod), fmtSigned(T.power.prod - T.power.dem) + '/h', T.power.dem > T.power.prod + T.power.sto + 0.1 ? 'crit' : T.power.cap && T.power.sto < T.power.cap * 0.15 && T.power.dem > T.power.prod ? 'warn' : '');
-    for (const k of ['water', 'oxygen']) { const r = rate(k); set(k, fmt(T[k].sto), fmtSigned(r) + '/sol', (G.sol.short[k] || 0) > 0 && T[k].sto < 1 ? 'crit' : r < 0 && T[k].sto < 20 ? 'warn' : ''); }
+    set('pop', G.colonists.length, homes ? 'of ' + homes : '');
+    set('power', T.power.cap ? (T.power.sto > T.power.cap * 0.995 ? 'Full' : Math.round(100 * T.power.sto / T.power.cap) + '%') : chipNum(T.power.prod), fmtSigned(T.power.prod - T.power.dem), T.power.dem > T.power.prod + T.power.sto + 0.1 ? 'crit' : T.power.cap && T.power.sto < T.power.cap * 0.15 && T.power.dem > T.power.prod ? 'warn' : '');
+    for (const k of ['water', 'oxygen']) { const r = rate(k); set(k, chipNum(T[k].sto), fmtSigned(r), (G.sol.short[k] || 0) > 0 && T[k].sto < 1 ? 'crit' : r < 0 && T[k].sto < 20 ? 'warn' : ''); }
     for (const k of ['food', 'metals', 'sinter', 'parts', 'polymers', 'electronics', 'fuel', 'rare', 'crystals']) {
       const r = rate(k), v = G.res[k];
       const crit = k === 'food' ? G.colonists.length && v < 1 : false;
-      set(k, fmt(v), fmtSigned(r) + '/sol', crit ? 'crit' : (r < 0 && v < -r * 2 && G.colonists.length) || (v >= cap - 0.5 && k !== 'food') ? 'warn' : '');
+      // food turns amber as soon as the advisor sees a shortage coming, other goods when two sols are left
+      const low = k === 'food' ? r < -0.5 && v < -r * 5 : r < -0.3 && v < -r * 2;
+      set(k, chipNum(v), v >= cap - 0.5 ? 'full' : fmtSigned(r), crit ? 'crit' : low && G.colonists.length ? 'warn' : '');
     }
+    // materials that run low come first on their page (never while the player is looking at it)
+    const bar = $('#resBar'), mats = Object.keys(this.chips).filter(k => !this.VITAL.includes(k)), rank = k => /crit/.test(this.chips[k].className) ? 0 : /warn/.test(this.chips[k].className) ? 1 : 2, order = mats.slice().sort((a, b) => rank(a) - rank(b));
+    if (bar.scrollLeft < 8 && order.join() !== this._order) { this._order = order.join(); for (const k of order) bar.appendChild(this.chips[k]); }
+    this.markMore();
     set('rp', fmt(G._rp || 0) + '/h', G.research.cur ? Math.round(100 * (G.research.prog[G.research.cur] || 0) / KC.techCost(G, G.research.cur)) + '%' : 'idle', G.research.cur ? '' : 'warn');
     // hazards
     const hz = $('#hzBar'), items = [];
@@ -7277,14 +7515,29 @@ const HUD = {
     ab.hidden = !(nb + nw); ab.textContent = nb + nw; ab.className = nb ? '' : 'warn'; $('#btnAdvice').classList.toggle('pulse', nb > 0);
     // pips
     $('[data-tab=research] .pip').hidden = !!G.research.cur || !Object.keys(KC.TECHS).some(id => KC.techAvailable(G, id));
-    const unread = G.log.slice(UI.logSeen).some(l => l.k === 'bad' || l.k === 'warn');
-    $('[data-tab=log] .pip').hidden = !unread;
+    // counted back to the last line the player saw (2.4: a position stopped working once the log had reached its 250 lines)
+    let unread = false; for (let i = G.log.length - 1; i >= 0 && G.log[i] !== UI.logSeen; i--) if (G.log[i].k === 'bad' || G.log[i].k === 'warn') { unread = true; break; }
+    UI.unread = unread;
     { const wp = $('[data-tab=world] .pip'); if (wp) wp.hidden = !(G.world && G.world.offers.length); }
-    $('#toasts').style.top = (($('#top').getBoundingClientRect().bottom | 0) + 6) + 'px';
+    this.placeToasts();
+  },
+  // messages never lie over a control: under the top bar on the map, above the edge of a half-height panel, in their own strip at the
+  // foot of a full-height one, and over the title line of dialogs and full screens
+  placeToasts() {
+    const box = this.box || (this.box = $('#toasts')), app = $('#app'), sh = $('#sheet'), open = !sh.hidden, tall = open && sh.classList.contains('tall');
+    const over = Modal.open || $('#screens').children.length > 0, home = !over && tall ? sh : app, mode = over ? 'over' : tall ? 'strip' : open ? 'above' : 'map';
+    if (box.parentNode !== home || (home === sh && sh.lastChild !== box)) home.appendChild(box);
+    if (box.className !== mode) box.className = mode;
+    const topB = $('#hud').hidden ? 0 : $('#top').getBoundingClientRect().bottom | 0;
+    if (mode === 'map') { box.style.top = topB + 6 + 'px'; box.style.bottom = ''; }
+    else if (mode === 'above') { const y = sh.getBoundingClientRect().top | 0; box.style.top = ''; box.style.bottom = innerHeight - y + 6 + 'px'; box.style.maxHeight = Math.max(40, y - topB - 10) + 'px'; }
+    else { box.style.top = box.style.bottom = ''; }
+    if (mode !== 'above') box.style.maxHeight = ''; if (mode !== 'map') while (box.children.length > 1) box.firstChild.remove();
   },
   toast(msg, kind, entry) {
-    const box = $('#toasts');
-    while (box.children.length >= 2) box.firstChild.remove();
+    this.placeToasts(); const box = this.box;
+    // one line at a time where space is short
+    while (box.children.length >= (box.className === 'map' ? 2 : 1)) box.firstChild.remove();
     const el = h('div', { class: 'toast ' + (kind || '') + (entry && entry.x !== undefined ? ' go' : ''), onclick: () => { if (entry && entry.x !== undefined) R.centerOn(entry.x + 0.5, entry.y + 0.5); el.remove(); } }, msg);
     box.appendChild(el);
     setTimeout(() => el.remove(), kind === 'bad' ? 6500 : 4500);
@@ -7317,7 +7570,7 @@ const Sheet = {
     el.appendChild(head);
     if (opt.tabs) {
       const tabs = h('div', { class: 'tabs' + (opt.gridTabs ? ' grid' : ''), style: opt.gridTabs ? 'grid-template-columns:repeat(' + opt.tabs.length + ',minmax(0,1fr))' : null });
-      for (const [k, label] of opt.tabs) tabs.appendChild(h('button', { class: opt.tabK === k ? 'on' : '', 'data-k': k, onclick: () => { opt.tabK = k; Sound.play('tap'); this.render(true); } }, label));
+      for (const [k, label] of opt.tabs) tabs.appendChild(h('button', { class: opt.tabK === k ? 'on' : '', 'data-k': k, onclick: () => { opt.tabK = k; Sound.play('tap'); this.render(true); } }, typeof label === 'function' ? label() : label));
       el.appendChild(tabs);
     }
     const body = h('div', { class: 'sh-body' });
@@ -7325,9 +7578,11 @@ const Sheet = {
     catch (e) { body.appendChild(h('p', { class: 'bad' }, 'Error: ' + e.message)); console.error(e); }
     el.appendChild(body);
     if (!first) body.scrollTop = scroll;
+    HUD.placeToasts();
   },
+  go(k) { if (this.cur) { this.cur.tabK = k; this.render(true); } }, // turn to another tab of the open panel
   refresh() { if (this.cur && this.cur.live && !this.busy && !$('#sheet').hidden) { const now = performance.now(); if (now - (this._last || 0) > 900) { this._last = now; this.render(false); } } },
-  close() { $('#sheet').hidden = true; this.cur = null; document.body.classList.remove('sheet-open'); $$('#bottom .tb').forEach(b => b.classList.remove('on')); if (R.sel && !UI.mode) R.sel = null; },
+  close() { $('#sheet').hidden = true; this.cur = null; document.body.classList.remove('sheet-open'); HUD.placeToasts(); $$('#bottom .tb').forEach(b => b.classList.remove('on')); if (R.sel && !UI.mode) R.sel = null; },
 };
 const Place = {
   render() {
@@ -7340,6 +7595,7 @@ const Place = {
       if (g && g.ok) {
         const hints = [];
         if (!dronesInRange(G, g.x + d.size / 2, g.y + d.size / 2) && !d.hub) hints.push('No drones in range: build a Drone Hub nearby or park the Crawler here.');
+        if (!KC.siteReach(G, m.type, g.x, g.y)) hints.push('No dome within walking range: nobody could work here.');
         if (!touchesGrid(G, g.x, g.y, d.size) && !['depot', 'mast'].includes(m.type)) hints.push(Settings.get('autoConnect') !== false ? 'Not touching the grid: cable and pipe will be planned automatically.' : 'Not touching the grid: link it with Power Cable / Life Pipe.');
         if (hints.length) el.appendChild(h('div', { class: 's warnc' }, hints.join(' ')));
       }
@@ -7367,9 +7623,9 @@ const Modal = {
     const row = h('div', { class: 'row' }); if (buttons && !buttons.length) row.hidden = true;
     for (const [label, fn, cls] of buttons || [['OK']]) row.appendChild(h('button', { class: cls || '', onclick: () => { Sound.play('tap'); this.close(); if (fn) fn(); } }, label));
     box.appendChild(row);
-    root.appendChild(h('div', { class: 'mback' }, box));
+    root.appendChild(h('div', { class: 'mback' }, box)); HUD.placeToasts();
   },
-  close() { $('#modal').innerHTML = ''; this.open = false; },
+  close() { $('#modal').innerHTML = ''; this.open = false; HUD.placeToasts(); },
   confirm(title, text, ok, okLabel) { this.show(title, text, [['Cancel'], [okLabel || 'OK', ok, 'pri']]); },
 };
 function touchesGrid(G, x, y, s) {
@@ -7708,7 +7964,6 @@ const Panels = {
     } });
   },
 };
-function modIcon(t) { return { quarters: '⌂', apartments: '▥', suites: '❦', nursery: '✿', canteen: '🍲', lounge: '🍸', gym: '🏋', arboretum: '🌳', market: '🛍', arcade: '🎲', clinic: '✚', medcenter: '✚', school: '✎', security: '⛨', spa: '♨', hydro: '❀', vfarm: '❀', labmod: '⚛', workshop: '⚙' }[t] || '▣'; }
 function depositHint(t) { return { metal: 'Build an Ore Extractor (or Auto-Extractor) on it.', ice: 'Build an Ice Drill on it.', rare: 'Build a Rare Ore Extractor on it.', crystal: 'Build a Kessite Harvester on it (research Kessite Resonance).', regolith: 'Build a Regolith Sinterer on it.', scrap: 'Drones in range collect it automatically.', bloom: 'Build a Bloom Garden on it (research Pale Bloom Domestication).' }[t] || ''; }
 
 // ===== panels2.js : people, research, rockets, log, goals, game menu =====
@@ -7748,7 +8003,7 @@ Object.assign(Panels, {
         const job = c.job ? KC.bById(G, c.job) : null;
         list.appendChild(h('div', { class: 'it tap', onclick: () => Panels.colonist(c.id) },
           h('div', { class: 'avatar' }, ic(c.spec, 'sp-' + c.spec)),
-          h('div', { class: 'grow' }, h('div', { class: 'ell' }, c.name + ' · ' + Math.floor(c.age)), h('div', { class: 'sub ell' }, (c.leaving ? 'leaving · ' : '') + (c.rest ? 'resting · ' : '') + (job ? KC.def(job).name + ' (' + 'ABC'[c.shift] + ')' + (c.pinJob ? ' 📌' : '') : KC.canWork(c) ? 'unemployed' : KC.stage(c)) + (c.homeless ? ' · homeless' : '') + (c.morale < 40 ? ' · ' + lowest(c) : ''))),
+          h('div', { class: 'grow' }, h('div', { class: 'ell' }, c.name + ' · ' + Math.floor(c.age)), h('div', { class: 'sub ell' }, (c.leaving ? 'leaving · ' : '') + (c.rest ? 'resting · ' : '') + (job ? KC.def(job).name + ' (' + 'ABC'[c.shift] + ')' + (c.pinJob ? ' · pinned' : '') : KC.canWork(c) ? 'unemployed' : KC.stage(c)) + (c.homeless ? ' · homeless' : '') + (c.morale < 40 ? ' · ' + lowest(c) : ''))),
           h('div', { style: 'width:70px' }, barEl(c.morale / 100, c.morale < 35 ? 'bad' : c.morale < 55 ? 'warn' : ''), h('div', { class: 'sub', style: 'text-align:right' }, 'morale ' + Math.round(c.morale)))));
       }
       if (cs.length > 150) list.appendChild(h('p', { class: 'small mut' }, '…and ' + (cs.length - 150) + ' more'));
@@ -7845,20 +8100,20 @@ Object.assign(Panels, {
       c.leaving ? h('p', { class: 'bad small' }, 'Homesick: will board the next rocket home unless morale recovers above 60.') : null,
       c.rest ? h('p', { class: 'warnc small' }, 'Recovering from a breakdown (' + c.rest + 'h).') : null,
       h('div', { class: 'row wrap', style: 'margin-top:8px' },
-        KC.canWork(c) ? h('button', { 'data-act': 'job', onclick: () => this.colonistJob(c.id) }, c.pinJob ? 'Change job 📌' : 'Choose job') : null,
-        c.home ? h('button', { 'data-act': 'home', onclick: () => this.colonistHome(c.id) }, c.pinHome ? 'Move 📌' : 'Move home') : null,
+        KC.canWork(c) ? h('button', { 'data-act': 'job', onclick: () => this.colonistJob(c.id) }, c.pinJob ? [ic('pin'), 'Change job'] : 'Choose job') : null,
+        c.home ? h('button', { 'data-act': 'home', onclick: () => this.colonistHome(c.id) }, c.pinHome ? [ic('pin'), 'Move home'] : 'Move home') : null,
         !c.rest && KC.stage(c) !== 'child' ? h('button', { 'data-act': 'rest', onclick: () => { KC.giveRest(G, [c.id]); HUD.toast(c.name.split(' ')[0] + ' takes a sol off.', 'good'); Modal.close(); Sheet.render(); } }, 'A sol off') : null),
     ], [['Close'], ['Show home', () => { if (home) { R.centerOn(home.x + home.s / 2, home.y + home.s / 2); R.sel = { k: 'b', id: home.id }; Panels.building(home); } }]]);
   },
   applicantsBody(pick) {
     const G = UI.G, o = UI.order, out = [];
-    if (pick) out.push(h('div', { class: 'row', style: 'margin-bottom:6px' }, h('span', { class: 'grow small' }, o.ark.size + ' / ' + KC.arkSize(G) + ' selected · ark ' + KC.arkPrice(G) + ' ¤'), h('button', { 'data-pick': '1', onclick: () => { o.ark = new Set(bestApplicants(G).map(a => a.aid)); if (o.ark.size < KC.arkSize(G) && o.ark.size < G.applicants.length) HUD.toast('Picked ' + o.ark.size + ': one for every free bed.', 'info'); Sheet.render(); } }, 'Pick best'), h('button', { onclick: () => { o.ark.clear(); Sheet.render(); } }, 'Clear')));
+    if (pick) out.push(h('div', { class: 'row', style: 'margin-bottom:6px' }, h('span', { class: 'grow small' }, o.ark.size + ' / ' + KC.arkSize(G) + ' selected · ark ' + KC.arkPrice(G) + ' ¤'), h('button', { 'data-pick': '1', onclick: () => { o.ark = new Set(bestApplicants(G).map(a => a.aid)); if (o.ark.size < KC.arkSize(G) && o.ark.size < G.applicants.length) HUD.toast('Picked ' + o.ark.size + ': as many as you have beds and food for.', 'info'); Sheet.render(); } }, 'Pick best'), h('button', { onclick: () => { o.ark.clear(); Sheet.render(); } }, 'Clear')));
     else out.push(h('p', { class: 'small mut' }, 'People at home waiting for a seat. Choose them in Rockets → Ark. The pool changes every 5 sols.'));
     const list = h('div', { class: 'list' });
     for (const a of G.applicants) {
       const on = o && o.ark.has(a.aid);
       list.appendChild(h('div', { class: 'it' + (pick ? ' tap' : ''), onclick: pick ? () => { if (on) o.ark.delete(a.aid); else if (o.ark.size < KC.arkSize(G)) o.ark.add(a.aid); else { HUD.toast('The ark is full.', 'warn'); return; } Sound.play('tap'); Sheet.render(); } : null },
-        pick ? h('div', { style: 'font-size:20px;width:24px' }, on ? '☑' : '☐') : null,
+        pick ? h('div', { class: 'tick' + (on ? ' on' : ''), 'aria-label': on ? 'Selected' : 'Not selected' }, ic(on ? 'boxOn' : 'box')) : null,
         h('div', { class: 'avatar' }, ic(a.spec, 'sp-' + a.spec)),
         h('div', { class: 'grow' }, h('div', { class: 'ell' }, a.name + ' · ' + Math.floor(a.age) + ' · ' + SPECS[a.spec].name), h('div', null, ...a.traits.map(t => h('span', { class: 'chip ' + (TRAITS[t].good ? 'good' : 'bad') }, TRAITS[t].name))))));
     }
@@ -7902,6 +8157,7 @@ Object.assign(Panels, {
       if (k === 'sponsor') return this.sponsorBody();
       if (k === 'exports') return this.exportsBody();
       const o = UI.order, out = [];
+      for (const id of o.ark) if (!G.applicants.some(a => a.aid === id)) o.ark.delete(id); // someone in the order has left the pool
       const s = KC.orderSummary(G, o.cargo, [...o.ark]);
       const free = G.rockets.find(r => r.st === 'home');
       const summary = h('div', { class: 'card' }, h('div', { class: 'row' }, h('span', { class: 'grow' }, 'Order: ' + fmt(s.w || 0) + ' / ' + s.cap + ' cargo' + (o.ark.size ? ' + ' + o.ark.size + ' colonists' : '')), h('b', { class: (s.price > G.funds ? 'bad' : '') }, fmt(s.price || 0) + ' ¤')),
@@ -7917,7 +8173,7 @@ Object.assign(Panels, {
             o.force = false;
             const r = KC.orderRocket(G, o.cargo, [...o.ark]);
             if (r.err) { HUD.toast(r.err, 'bad'); Sound.play('error'); return; }
-            Sound.play('rocket'); HUD.toast('Rocket ' + r.rocket.id + ' launched. Arrival in ' + r.rocket.t + ' hours.', 'good'); o.cargo = {}; o.ark.clear(); this._rt = 'fleet'; Sheet.render(true);
+            Sound.play('rocket'); HUD.toast('Rocket ' + r.rocket.id + ' launched. Arrival in ' + r.rocket.t + ' hours.', 'good'); o.cargo = {}; o.ark.clear(); Sheet.go('fleet');
           } }, 'Launch')));
       if (k === 'fleet') {
         const list = h('div', { class: 'list' });
@@ -7927,9 +8183,9 @@ Object.assign(Panels, {
         }
         out.push(list);
         const m = KC.exportManifest(G);
-        out.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('span', { class: 'grow small' }, G.exportOn ? (m.value ? 'The next rocket home carries exports worth about ' + m.value + ' funding.' : 'Nothing to export right now.') : 'Exports are off.'), h('button', { onclick: () => { this._rt = 'exports'; Sheet.render(true); } }, 'Exports')));
+        out.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('span', { class: 'grow small' }, G.exportOn ? (m.value ? 'The next rocket home carries exports worth about ' + m.value + ' funding.' : 'Nothing to export right now.') : 'Exports are off.'), h('button', { onclick: () => { Sheet.go('exports'); } }, 'Exports')));
         out.push(kv('Sponsor', SPONSORS[G.cfg.sponsor].name)); out.push(kv('Rare metals / Kessite in stock', fmt(G.res.rare) + ' / ' + fmt(G.res.crystals)));
-        out.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'pri grow', onclick: () => { this._rt = 'cargo'; Sheet.render(true); } }, 'Order cargo'), h('button', { class: 'grow', onclick: () => { this._rt = 'ark'; Sheet.render(true); } }, 'Send colonists')));
+        out.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'pri grow', onclick: () => { Sheet.go('cargo'); } }, 'Order cargo'), h('button', { class: 'grow', onclick: () => { Sheet.go('ark'); } }, 'Send colonists')));
         return out;
       }
       out.push(summary);
@@ -7949,20 +8205,17 @@ Object.assign(Panels, {
       return out;
     } });
   },
-  log() {
-    const G = UI.G;
-    UI.logSeen = G.log.length;
-    this._lf = this._lf || 'all';
-    Sheet.show({ tab: 'log', title: 'Colony log', icon: 'log', tall: true, live: true, tabs: [['all', 'All'], ['alerts', 'Alerts'], ['good', 'Good news']], tabK: this._lf, body: k => {
-      this._lf = k; UI.logSeen = G.log.length;
-      const list = h('div', { class: 'list' });
-      const items = G.log.slice().reverse().filter(l => k === 'all' || (k === 'alerts' ? l.k === 'bad' || l.k === 'warn' : l.k === 'good'));
-      for (const l of items.slice(0, 120)) list.appendChild(h('div', { class: 'it' + (l.x !== undefined ? ' tap' : ''), onclick: l.x !== undefined ? () => { R.centerOn(l.x + 0.5, l.y + 0.5); R.addAnim({ k: 'ping', x: l.x, y: l.y, dur: 1.6 }); Sheet.close(); } : null },
-        h('div', { style: 'width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:' + ({ bad: 'var(--bad)', warn: 'var(--warn)', good: 'var(--good)' }[l.k] || 'var(--acc2)') }),
-        h('div', { class: 'grow' }, h('div', { class: 'small' }, l.m), h('div', { class: 'sub' }, KC.fmtTime(l.t) + (l.x !== undefined ? ' · tap to view' : '')))));
-      if (!items.length) list.appendChild(emptyState('lander', k === 'alerts' ? 'No alerts' : k === 'good' ? 'No good news yet' : 'Nothing yet', k === 'alerts' ? 'Warnings and emergencies will be listed here.' : 'Milestones, arrivals and discoveries will be listed here.'));
-      return list;
-    } });
+  log() { this.advice('log'); },
+  logBody() {
+    const G = UI.G, k = this._lf = this._lf || 'all';
+    UI.logSeen = G.log[G.log.length - 1] || null;
+    const list = h('div', { class: 'list' });
+    const items = G.log.slice().reverse().filter(l => k === 'all' || (k === 'alerts' ? l.k === 'bad' || l.k === 'warn' : l.k === 'good'));
+    for (const l of items.slice(0, 120)) list.appendChild(h('div', { class: 'it' + (l.x !== undefined ? ' tap' : ''), onclick: l.x !== undefined ? () => { R.centerOn(l.x + 0.5, l.y + 0.5); R.addAnim({ k: 'ping', x: l.x, y: l.y, dur: 1.6 }); Sheet.close(); } : null },
+      h('div', { style: 'width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:' + ({ bad: 'var(--bad)', warn: 'var(--warn)', good: 'var(--good)' }[l.k] || 'var(--acc2)') }),
+      h('div', { class: 'grow' }, h('div', { class: 'small' }, l.m), h('div', { class: 'sub' }, KC.fmtTime(l.t) + (l.x !== undefined ? ' · tap to view' : '')))));
+    if (!items.length) list.appendChild(emptyState('lander', k === 'alerts' ? 'No alerts' : k === 'good' ? 'No good news yet' : 'Nothing yet', k === 'alerts' ? 'Warnings and emergencies will be listed here.' : 'Milestones, arrivals and discoveries will be listed here.'));
+    return [h('div', { class: 'tabs wrap', style: 'padding:0 0 8px' }, ...[['all', 'All'], ['alerts', 'Alerts'], ['good', 'Good news']].map(([f, n]) => h('button', { class: k === f ? 'on' : '', 'data-lf': f, onclick: () => { this._lf = f; Sound.play('tap'); Sheet.render(true); } }, n))), list];
   },
   // Reshaping Kessa: the globe, four gauges, the stages, what feeds each gauge, and comet strikes
   reshapeBody() {
@@ -8020,7 +8273,7 @@ Object.assign(Panels, {
       out.push(h('div', { class: 'small mut' }, h('span', { style: 'color:#8fdc8a' }, '— colonists  '), h('span', { style: 'color:#b48cff' }, '— research per sol  '), h('span', { style: 'color:#f6e27a' }, '— funding'), ' (each scaled to its peak)'));
       out.push(sec('Milestones'));
       const list = h('div', { class: 'list' });
-      for (const [k, m] of Object.entries(KC.MILESTONES)) list.appendChild(h('div', { class: 'it' }, h('span', { class: 'gk' + (G.ms[k] ? ' on' : '') }, G.ms[k] ? ic('check') : null), h('div', { class: 'grow' }, h('div', { class: G.ms[k] ? 'good' : '' }, m.name), h('div', { class: 'sub' }, m.desc + (m.grant ? ' · grant ' + m.grant : ''))), h('span', { class: 'small mut' }, G.ms[k] ? 'sol ' + G.ms[k] : '')));
+      for (const [k, m] of Object.entries(KC.MILESTONES)) list.appendChild(h('div', { class: 'it' }, h('span', { class: 'gk' + (G.ms[k] ? ' on' : '') }, G.ms[k] ? ic('check') : null), h('div', { class: 'grow' }, h('div', { class: G.ms[k] ? 'good' : '' }, m.name), h('div', { class: 'sub' }, m.desc + (m.grant ? ' · grant ' + KC.grantOf(G, k) : ''))), h('span', { class: 'small mut' }, G.ms[k] ? 'sol ' + G.ms[k] : '')));
       out.push(list);
       out.push(sec('Statistics'));
       out.push(kv('Births / deaths', G.st.births + ' / ' + G.st.deaths)); out.push(kv('Arrived / left', G.st.arrived + ' / ' + G.st.left)); out.push(kv('Anomalies investigated', String(G.st.anomalies)));
@@ -8029,24 +8282,27 @@ Object.assign(Panels, {
       return out;
     } });
   },
-  advice() {
+  // 2.4: the colony log lives here too, as the second page: what to do now, and what has happened
+  advice(tab) {
     const G = UI.G;
-    Sheet.show({ title: 'Advisor', icon: 'advisor', iconCls: 'res-power', live: true, body: () => {
+    Sheet.show({ title: () => Sheet.cur && Sheet.cur.tabK === 'log' ? 'Colony log' : 'Advisor', icon: 'advisor', iconCls: 'res-power', tall: true, live: true, tabs: [['now', 'What to do'], ['log', () => UI.unread && Sheet.cur.tabK !== 'log' ? 'Log · new' : 'Log']], tabK: tab || 'now', body: k => {
+      if (k === 'log') return this.logBody();
       const items = KC.advice(G), out = [h('p', { class: 'small mut' }, 'What needs attention now, worst first, with a shortcut for each.')];
       const col = { bad: 'var(--bad)', warn: 'var(--warn)', info: 'var(--acc2)' };
       for (const a of items) {
         const acts = [];
         if (a.at) acts.push(h('button', { onclick: () => { R.centerOn(a.at.x, a.at.y); R.addAnim({ k: 'ping', x: Math.floor(a.at.x), y: Math.floor(a.at.y), dur: 1.6 }); Sheet.close(); } }, 'Show'));
         const act = a.act;
-        if (act && act.k === 'build' && BUILDINGS[act.type] && KC.unlocked(G, act.type)) acts.push(h('button', { class: 'pri', 'data-advbuild': act.type, onclick: () => { Sound.play('open'); UI.beginBuild(act.type); } }, 'Build ' + BUILDINGS[act.type].name));
-        if (act && act.k === 'crawler') acts.push(h('button', { class: 'pri', onclick: () => { const r = KC.sendCrawler(G, act.id); if (r.err) HUD.toast(r.err, 'warn'); else { HUD.toast('The Drone Crawler is on its way (' + r.len + ' tiles).', 'good'); Sound.play('place'); } Sheet.render(); } }, 'Send Crawler'));
+        if (act && act.k === 'build' && BUILDINGS[act.type] && KC.unlocked(G, act.type)) acts.push(h('button', { class: 'pri', 'data-advbuild': act.type, onclick: () => { Sound.play('open'); UI.buildAt(act); } }, 'Build ' + BUILDINGS[act.type].name));
+        if (act && act.k === 'crawler') acts.push(h('button', { class: 'pri', onclick: () => { const r = KC.sendCrawler(G, act.id, act.to); if (r.err) HUD.toast(r.err, 'warn'); else { HUD.toast('The Drone Crawler is on its way (' + r.len + ' tiles).', 'good'); Sound.play('place'); } Sheet.render(); } }, 'Send Crawler'));
         if (act && act.k === 'module') acts.push(h('button', { class: 'pri', onclick: () => { const r = KC.addModule(G, act.dome, act.type); if (r.err) HUD.toast(r.err, 'warn'); else { Sound.play('place'); HUD.toast(MODULES[act.type].name + ' added to the dome.', 'good'); } Sheet.render(); } }, 'Add ' + MODULES[act.type].name));
         if (act && act.k === 'connect') acts.push(h('button', { class: 'pri', onclick: () => { const r = KC.autoConnect(G, act.id); if (r.err) HUD.toast(r.err, 'warn'); else { HUD.toast('Lines planned: ' + r.tiles + ' tiles. Drones will build them.', 'good'); Sound.play('place'); } Sheet.render(); } }, 'Connect to grid'));
         if (act && act.k === 'tab') acts.push(h('button', { onclick: () => ({ rockets: () => Panels.rockets(act.tab === 'rockets' && (G.contracts.offer || G.contracts.active) ? 'sponsor' : undefined), exports: () => Panels.rockets('exports'), sponsor: () => Panels.rockets('sponsor'), people: () => { if (act.filter) Panels._pf = act.filter; Panels.people(act.sub); }, research: () => Panels.research(), goals: () => Panels.goals(), world: () => Panels.world(act.sub) })[act.tab]() }, 'Open ' + act.tab));
         if (act && act.k === 'prio') acts.push(h('button', { class: 'pri', onclick: () => { for (const id of act.ids) KC.setPrio(G, id, 2); KC.assignJobs(G); Sound.play('tap'); HUD.toast('Set to High priority: workers move there first.', 'good'); Sheet.render(); } }, act.label || 'High priority'));
         if (act && act.k === 'crisis') acts.push(h('button', { class: act.what === 'unration' ? '' : 'pri', 'data-crisis': act.what, onclick: () => { const r = act.what === 'candles' ? KC.burnCandles(G) : act.what === 'shelter' ? KC.takeShelter(G) : act.what === 'drop' ? KC.emergencyDrop(G) : KC.setRation(G, act.what === 'ration'); if (r.err) HUD.toast(r.err, 'warn'); else { Sound.play('place'); KC.assignJobs(G); HUD.update(); } Sheet.render(); } }, act.label));
-        // 2.3: starving colonists get a one-tap food order: crates for about five sols go into the cargo and Rockets → Cargo opens
-        if (act && act.k === 'food') acts.push(h('button', { class: 'pri', 'data-advfood': '1', onclick: () => { UI.order = UI.order || { cargo: {}, ark: new Set() }; const o = UI.order, need = Math.max(2, Math.ceil(G.colonists.length * 5 / 20)), cap = KC.orderSummary(G, o.cargo, [...o.ark]).cap; let n = o.cargo.food || 0; while (n < need && KC.orderSummary(G, Object.assign({}, o.cargo, { food: n + 1 }), [...o.ark]).w <= cap) n++; o.cargo.food = n; Sound.play('open'); Panels.rockets('cargo'); HUD.toast(n + ' food crates are in the cargo: tap Launch to send them.', 'info'); } }, 'Order food'));
+        // one-tap orders: the crates the text names go into the cargo and Rockets → Cargo opens, ready to launch
+        if (act && act.k === 'food') acts.push(h('button', { class: 'pri', 'data-advfood': '1', onclick: () => packCargo({ food: act.crates || Math.max(2, Math.ceil(G.colonists.length * 5 / 20)) }) }, 'Order food'));
+        if (act && act.k === 'order') acts.push(h('button', { class: 'pri', 'data-advorder': Object.keys(act.cargo).join(' '), onclick: () => packCargo(act.cargo) }, act.label));
         if (act && act.k === 'event') acts.push(h('button', { class: 'pri', onclick: () => Screens.event() }, 'Decide'));
         if (act && act.k === 'show' && act.what === 'reserve') acts.push(h('button', { onclick: () => Panels.resource('parts') }, 'Reserve'));
         out.push(h('div', { class: 'advi' }, h('div', { class: 'dot', style: 'background:' + col[a.sev] }, ic(SEV_ICON[a.sev])), h('div', { class: 'grow' }, a.text, acts.length ? h('div', { class: 'acts' }, ...acts) : null)));
@@ -8102,13 +8358,22 @@ Object.assign(Panels, {
       h('button', { class: 'danger', onclick: () => Modal.confirm('Leave this colony?', 'The colony is autosaved. You can continue it from the main menu.', () => { Saves.write('auto', UI.G); UI.G = null; $('#hud').hidden = true; Sheet.close(); Screens.main(); }) }, 'Main menu', h('p', null, 'Autosaves first.'))) });
   },
 });
+// put crates into the next rocket (up to its hold) and open the cargo list
+function packCargo(want) {
+  const G = UI.G, o = UI.order = UI.order || { cargo: {}, ark: new Set() }, sum = c => KC.orderSummary(G, c, [...o.ark]), got = [];
+  for (const k in want) { let n = o.cargo[k] || 0; while (n < want[k] && sum(Object.assign({}, o.cargo, { [k]: n + 1 })).w <= sum(o.cargo).cap) o.cargo[k] = ++n; if (n) got.push(n + ' × ' + CARGO[k].name.toLowerCase()); }
+  Sound.play('open'); Panels.rockets('cargo');
+  HUD.toast(got.length ? got.join(', ') + ' in the cargo: tap Launch to send it.' : 'The hold is full.', got.length ? 'info' : 'warn');
+}
 function bestApplicants(G) {
   const want = { engineer: 3, scientist: 2.6, botanist: 3, geologist: 2.2, medic: 1.2, security: 1.2, none: 1.5 }, have = {};
   for (const c of G.colonists) have[c.spec] = (have[c.spec] || 0) + 1;
   const sc = a => a.traits.reduce((s, t) => s + (TRAITS[t].good ? 2 : -3), 0) + want[a.spec] / (1 + (have[a.spec] || 0) / 6) - (a.age > 50 ? 1.5 : 0);
   // 2.3: never more than there are free beds (counting people already on the way), so Pick best does not trip the ark check
   const homes = [...(G._domes || new Map()).values()].reduce((s, I) => s + I.cap, 0), inbound = G.rockets.reduce((s, r) => s + (r.st === 'out' ? r.ark.length : 0), 0), free = homes - G.colonists.length - inbound;
-  return G.applicants.slice().sort((a, b) => sc(b) - sc(a)).slice(0, free > 0 ? Math.min(KC.arkSize(G), free) : KC.arkSize(G));
+  // 2.4: and no more than the farms can feed, unless that would leave the ark nearly empty (the ark check then names the remedy)
+  const P = KC.foodPlan(G), fed = Math.floor((P.full + P.wip) * 0.95 - P.need), n = free > 0 ? Math.min(KC.arkSize(G), free) : KC.arkSize(G);
+  return G.applicants.slice().sort((a, b) => sc(b) - sc(a)).slice(0, fed >= 4 ? Math.min(n, fed) : n);
 }
 function drawHistory(cv, G) {
   const c = cv.getContext('2d'), W = cv.width, H = cv.height, hs = G.hist;
@@ -8182,7 +8447,7 @@ const Screens = {
         return h('div', { class: 'card', style: 'margin-bottom:8px' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h5', null, name), h('p', null, m ? 'Sol ' + m.sol + ' · ' + m.pop + ' colonists · ' + m.sponsor + ' · ' + m.diff + ' · ' + new Date(m.date).toLocaleString() + ' · ' + m.kb + ' KB' : 'Empty')),
           mode === 'save' && s !== 'auto' ? h('button', { class: 'pri', 'data-slot': s, onclick: () => { const doIt = () => { const err = Saves.write(s, UI.G); if (err) Modal.show('Save failed', err); else { HUD.toast('Saved to ' + name + '.', 'good'); Sound.play('good'); render(); } }; if (m) Modal.confirm('Overwrite ' + name + '?', 'The colony in this slot will be replaced.', doIt, 'Overwrite'); else doIt(); } }, 'Save') : null,
           mode === 'load' && m ? h('button', { class: 'pri', 'data-load': s, onclick: () => this.loadSlot(s) }, 'Load') : null,
-          m && s !== 'auto' ? h('button', { class: 'danger icon', 'aria-label': 'Delete', onclick: () => Modal.confirm('Delete ' + name + '?', 'This cannot be undone.', () => { Saves.remove(s); render(); }, 'Delete') }, '🗑') : null));
+          m && s !== 'auto' ? h('button', { class: 'danger icon', 'aria-label': 'Delete', onclick: () => Modal.confirm('Delete ' + name + '?', 'This cannot be undone.', () => { Saves.remove(s); render(); }, 'Delete') }, ic('trash')) : null));
       });
       this.show([this.back(() => inGame ? this.closeAll() : this.main()), h('div', { class: 'menu' }, h('h2', { style: 'text-align:center' }, mode === 'save' ? 'Save game' : 'Load game'), ...rows,
         h('button', { onclick: () => inGame ? this.exportSave() : this.importSave() }, inGame ? 'Export as text…' : 'Import from text…'))]);
@@ -8523,7 +8788,7 @@ Object.assign(Panels, {
       h('div', { class: 'row wrap', style: 'gap:4px;margin:6px 0' }, ...D.crew.map(sp => specChip(sp)), D.drones ? h('span', { class: 'chip' }, ic('build'), D.drones + ' drones') : null, D.rover ? h('span', { class: 'chip' }, ic('people'), 'Pathfinder') : null),
       kv('Trip', KC.siteTravel(G, s) + ' sols each way + ' + D.sols + ' on site'), kv('Risk', Math.round(D.risk * 100) + '%' + (chk.chance ? ' · success ' + Math.round(chk.chance * 100) + '%' : ''), D.risk >= 0.3 ? 'warnc' : ''),
       kv('Reward', KC.rewardText(D.reward)), kv('Status', st[0], st[1] === 'bad' ? 'bad' : st[1] === 'warn' ? 'warnc' : st[1] === 'good' ? 'good' : ''),
-      withBtn && !s.claimed && !s.exp ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri grow', 'data-plan': s.id, onclick: () => { UI.wexp = { site: s.id, ids: null }; this._wt = 'exp'; Sound.play('tap'); Sheet.render(true); } }, 'Plan an expedition')) : null);
+      withBtn && !s.claimed && !s.exp ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri grow', 'data-plan': s.id, onclick: () => { UI.wexp = { site: s.id, ids: null }; Sound.play('tap'); Sheet.go('exp'); } }, 'Plan an expedition')) : null);
   },
   rivalCard(rv) {
     const G = UI.G, R0 = KC.RIVALS[rv.k];
@@ -8599,8 +8864,8 @@ Object.assign(Panels, {
     out.push(h('div', { class: 'card', style: 'margin-top:8px' }, kv('Fuel', chk.fuel + ' (have ' + fmt(G.res.fuel) + ')', G.res.fuel >= chk.fuel ? '' : 'bad'), D.drones ? kv('Drones', D.drones + ' (' + KC.dronesFree(G) + ' in hubs)') : null, D.rover ? kv('Vehicle', 'the Pathfinder') : null,
       kv('Trip', chk.travel + ' sols out, ' + D.sols + ' on site, ' + chk.travel + ' back'), kv('Success', Math.round(chance * 100) + '%', chance < 0.55 ? 'warnc' : 'good'), kv('Reward', KC.rewardText(D.reward)),
       chk.ok ? null : h('p', { class: 'small warnc' }, chk.why),
-      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri grow', 'data-launch-exp': s.id, disabled: !chk.ok, onclick: () => { const r = KC.launchExpedition(G, s.id, ids); if (r.err) { HUD.toast(r.err, 'bad'); Sound.play('error'); return; } Sound.play('rocket'); HUD.toast('The skimmer is away. Watch its route on the map.', 'good'); UI.wexp = null; this._wt = 'map'; WMAP.sel = { k: 'site', id: s.id }; Sheet.render(true); } }, 'Launch expedition'))));
-    out.push(h('p', { class: 'small mut', style: 'margin:8px 2px' }, 'The crew and drones are away for the whole trip: they do not work or count towards your population until they return. Stand-ins without the right specialization lower the odds. Medics bring everyone home healthier.'));
+      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri grow', 'data-launch-exp': s.id, disabled: !chk.ok, onclick: () => { const r = KC.launchExpedition(G, s.id, ids); if (r.err) { HUD.toast(r.err, 'bad'); Sound.play('error'); return; } Sound.play('rocket'); HUD.toast('The skimmer is away. Watch its route on the map.', 'good'); UI.wexp = null; WMAP.sel = { k: 'site', id: s.id }; Sheet.go('map'); } }, 'Launch expedition'))));
+    out.push(h('p', { class: 'small mut', style: 'margin:8px 2px' }, 'The crew and drones are away for the whole trip: they do not work or count towards your population until they return. Stand-ins without the right specialization lower the odds. With a medic in the crew, injuries are half as bad. A second Expedition Pad brings a second skimmer, so two expeditions can be out at once.'));
     return out;
   },
 });
@@ -8626,7 +8891,7 @@ Object.assign(Panels, {
     return out;
   },
   padBody(b) {
-    const G = UI.G, W = KC.worldOf(G), e = W.exps[0], out = [sec('Skimmer')];
+    const G = UI.G, W = KC.worldOf(G), e = b.built ? W.exps[KC.padsOf(G).filter(x => x.built).indexOf(b)] : null, out = [sec('Skimmer')];
     if (e) { const s = W.sites.find(x => x.id === e.site); out.push(kv('Away at', KC.SITES[s.kind].name), kv('Crew', e.crew.map(c => c.name).join(', '))); }
     else out.push(kv('Status', b.built ? 'on the pad, ready' : 'waiting for the pad'), kv('Open sites', String(W.sites.filter(s => !s.claimed).length)));
     out.push(h('button', { class: e ? '' : 'pri', 'data-openexp': '1', style: 'margin-top:8px;width:100%', onclick: () => Panels.world('exp') }, e ? 'Follow the expedition' : 'Plan an expedition'));
@@ -8642,7 +8907,7 @@ function buildPath(cat, type) {
   if (UI.mode && UI.mode.k === 'build') return UI.mode.type === type ? '#placeBar button.pri' : '#placeBar button';
   const sh = !$('#sheet').hidden && Sheet.cur;
   if (sh && Sheet.cur.tab === 'build') return Panels._buildCat === cat ? '[data-build=' + type + ']' : '#sheet .tabs button[data-k=' + cat + ']';
-  if (sh) return '#sheet .sh-head button[aria-label=Close]';
+  // the tabs stay reachable while a panel is open, so the pointer never sends anyone to a Close button first
   return '[data-tab=build]';
 }
 const tipBeds = G => [...(G._domes || new Map()).values()].reduce((a, I) => a + I.cap, 0);
@@ -8650,7 +8915,7 @@ const tipHas = (G, t, n) => G.buildings.filter(b => b.t === t).length >= (n || 1
 const TIPS = [
   { id: 'welcome', title: 'Welcome to Kessa', text: 'Your lander is down on a cold, thin-aired world. Drag to look around, pinch to zoom, tap anything to inspect it. Time runs at the top: pause or speed it up whenever you like. The advisor (the bulb at the top) always lists problems and what to build next.', done: () => false, manual: true },
   { id: 'drones', title: 'Drones do the building', text: 'You never build by hand: drones do. The lander carries 4 and they work only inside its range. Open Layers → Drone coverage (or tap the lander) to see where they can reach. Later, Drone Hubs and the Drone Crawler reach further.',
-    done: G => (R.sel && R.sel.k === 'b' && R.sel.id === tipLander(G).id) || R.overlay === 'drones', hl: () => $('#sheet').hidden ? '[data-tab=layers]' : $('[data-layer=drones]') ? '[data-layer=drones]' : '#sheet .sh-head button[aria-label=Close]',
+    done: G => (R.sel && R.sel.k === 'b' && R.sel.id === tipLander(G).id) || R.overlay === 'drones', hl: () => !$('#sheet').hidden && $('[data-layer=drones]') ? '[data-layer=drones]' : '[data-tab=layers]',
     show: G => { const L = tipLander(G); R.centerOn(L.x + 1.5, L.y + 1.5); R.overlay = 'drones'; R.sel = { k: 'b', id: L.id }; Panels.building(L); } },
   { id: 'solar', title: 'Power first', text: 'Place two Solar Arrays touching the lander (Build → Power). Buildings that touch share power; ones further away get cable planned for them.', done: G => tipHas(G, 'solar', 2), hl: () => buildPath('power', 'solar'), show: () => UI.beginBuild('solar') },
   { id: 'battery', title: 'Survive the night', text: 'Nights last about 11 hours and solar makes nothing then. Each Battery Bank stores 60 power. Build two now; the advisor tells you when you need more.', done: G => tipHas(G, 'battery', 2), hl: () => buildPath('power', 'battery'), show: () => UI.beginBuild('battery') },
@@ -8660,25 +8925,27 @@ const TIPS = [
   { id: 'tanks', title: 'A buffer', text: 'Add a Water Tank and an Air Tank touching your network. If a machine breaks, the tanks keep everyone breathing while drones repair it.',
     done: G => tipHas(G, 'watertank') && tipHas(G, 'airtank'), hl: G => buildPath('life', tipHas(G, 'watertank') ? 'airtank' : 'watertank'), show: G => UI.beginBuild(tipHas(G, 'watertank') ? 'airtank' : 'watertank') },
   { id: 'dome', title: 'A home under glass', text: 'Place a Bubble Dome (Build → Domes) touching the base, so it shares power and pipes. It is the biggest job yet: watch the drones work on it.', done: G => !!tipDome(G), hl: () => buildPath('domes', 'dome_s'), show: () => UI.beginBuild('dome_s') },
-  { id: 'modules', title: 'Fill the dome', text: G => { const d = tipDome(G); return (d && !d.built ? 'The dome is ' + Math.round(100 * d.prog / BUILDINGS[d.t].work) + '% built: drones are on it (speed up time if you like). ' : '') + 'Domes are empty shells. Once it is finished, tap it and add Living Quarters (beds), a Canteen (food service) and Hydroponics (food). Modules build inside, so they need no space outside.'; },
+  { id: 'modules', title: 'Fill the dome', text: G => { const d = tipDome(G); return (d && !d.built ? 'The dome is ' + Math.round(100 * d.prog / BUILDINGS[d.t].work) + '% built: drones are on it (speed up time if you like). ' : '') + 'Domes are empty shells. Once it is finished, tap it and add Living Quarters (8 beds), a Canteen (meals) and Hydroponics (grows food for about 8 people). Modules build inside, so they need no space outside.'; },
     done: G => tipHas(G, 'quarters') && tipHas(G, 'hydro'),
     hl: G => { const d = tipDome(G); if (!d || !d.built) return null; const sh = !$('#sheet').hidden && Sheet.cur; if (sh && $('[data-mod]')) return '[data-mod=' + (tipHas(G, 'quarters') ? (tipHas(G, 'canteen') ? 'hydro' : 'canteen') : 'quarters') + ']'; if (sh && $('#sheet button.pri.grow')) return '#sheet button.pri.grow'; return null; },
     show: G => { const d = tipDome(G); if (!d) return; R.centerOn(d.x + d.s / 2, d.y + d.s / 2); R.sel = { k: 'b', id: d.id }; if (d.built) Panels.addModule(d); else { Panels.building(d); HUD.toast('The dome is still being built. Add modules when it is done.', 'warn'); } } },
-  { id: 'research', title: 'Research', text: 'Open Research and pick a technology. Until you have labs and scientists it is slow, but it never stops.', done: G => !!G.research.cur || G.research.queue.length > 0, hl: () => $('#sheet').hidden ? '[data-tab=research]' : !Sheet.cur || Sheet.cur.tab !== 'research' ? '#sheet .sh-head button[aria-label=Close]' : '[data-tech]:not(.done)', show: () => Panels.research() },
+  { id: 'research', title: 'Research', text: 'Open Research and pick a technology. Until you have labs and scientists it is slow, but it never stops.', done: G => !!G.research.cur || G.research.queue.length > 0, hl: () => $('#sheet').hidden || !Sheet.cur || Sheet.cur.tab !== 'research' ? '[data-tab=research]' : '[data-tech]:not(.done)', show: () => Panels.research() },
   { id: 'ark', title: 'Bring people', text: G => (tipBeds(G) ? '' : 'The Living Quarters are still being built: wait for beds before you bring anyone (speed up time if you like). ') + 'Once the dome has beds, power, water and oxygen, open Rockets → Ark, tap Pick best, add two or more food crates in Cargo (farms take a while to start), and Launch. If something is missing, the rocket panel says what.',
     done: G => G.st.everColonists || G.rockets.some(r => r.ark.length),
     // 2.3: the pointer waits for beds, and walks through Cargo → food when the newcomers would go hungry, instead of pointing at
     // Launch and a warning
-    hl: G => { if (!tipBeds(G)) return null; if ($('#sheet').hidden) return '[data-tab=rockets]'; if (!Sheet.cur || Sheet.cur.tab !== 'rockets') return '#sheet .sh-head button[aria-label=Close]';
+    hl: G => { if (!tipBeds(G)) return null; if ($('#sheet').hidden || !Sheet.cur || Sheet.cur.tab !== 'rockets') return '[data-tab=rockets]';
       const o = UI.order; if (!o || !o.ark.size) return $('#sheet button:not(.on)[data-k=ark]') ? '#sheet .tabs button[data-k=ark]' : $('[data-pick]') ? '[data-pick]' : null;
       // the first ark takes at least two food crates (about five sols for the first settlers), whatever the forecast says
       if (((o.cargo.food || 0) < 2 && !G.st.everColonists) || KC.arkCheck(G, o.ark.size, (o.cargo.food || 0) * 20).some(p => p.startsWith('Food'))) return Sheet.cur.tabK !== 'cargo' ? '#sheet .tabs button[data-k=cargo]' : '[data-add=food]';
       return '[data-launch]'; }, show: () => Panels.rockets('ark') },
-  { id: 'jobs', title: 'Work and homes', text: 'Colonists take jobs near their dome. Build a Machine Works and an Ore Extractor so you make your own parts and metals. In People you can see who is unemployed, homeless or unhappy, and fix it with one tap.', done: G => tipHas(G, 'works'), hl: () => buildPath('industry', 'works'), show: () => UI.beginBuild('works') },
+  { id: 'farm', title: 'Food for more people', text: G => { const P = KC.foodPlan(G); return 'Everyone eats about 1 food a sol, and your farms can make about ' + Math.round(P.full + P.wip) + '. Before you bring more people, build a Greenhouse beside the dome (Build → Industry): it feeds about 17 with 6 workers. Farm jobs are filled before other work.'; },
+    done: G => { const P = KC.foodPlan(G); return tipHas(G, 'greenhouse') || P.full + P.wip >= 24; }, hl: () => buildPath('industry', 'greenhouse'), show: () => UI.beginBuild('greenhouse') },
+  { id: 'jobs', title: 'Work and homes', text: 'Colonists take jobs near their dome. Build a Machine Works and an Ore Extractor so you make your own parts and metals. In People you can see who is unemployed, homeless or unhappy, and fix it with one tap. As the base grows, order more drones: one keeps about 9 buildings in repair.', done: G => tipHas(G, 'works'), hl: () => buildPath('industry', 'works'), show: () => UI.beginBuild('works') },
   { id: 'goal', title: 'The long game', text: 'Open Goals to see what Independence needs. Expand with more domes, labs and industry, sell your surplus, and watch the hazard warnings. Good luck, Commander.', done: () => false, manual: true },
 ];
 // short intros to the systems that open up later (2.0 and 2.1): each appears once, when it first matters, and can be skipped
-const tipTab = (tab, k) => () => $('#sheet').hidden ? '[data-tab=' + tab + ']' : !Sheet.cur || Sheet.cur.tab !== tab ? '#sheet .sh-head button[aria-label=Close]' : k && Sheet.cur.tabK !== k ? '#sheet .tabs button[data-k=' + k + ']' : null;
+const tipTab = (tab, k) => () => $('#sheet').hidden || !Sheet.cur || Sheet.cur.tab !== tab ? '[data-tab=' + tab + ']' : k && Sheet.cur.tabK !== k ? '#sheet .tabs button[data-k=' + k + ']' : null;
 const INTROS = [
   { id: 'i_world', title: 'You are not alone', text: 'Other sponsors landed colonies on Kessa too. World shows the regional map, the rivalry board and the race: the first colony to reach each milestone wins a prize from its sponsor.',
     when: G => KC.solOf(G.tick) >= 4 && G.buildings.some(b => b.built && b.t !== 'lander'), hl: tipTab('world', 'map'), tab: 'world', show: () => Panels.world('map') },
@@ -8697,7 +8964,8 @@ const Tips = {
   reset() { this.shown = null; this.check(); },
   hl(sel) {
     const el = sel ? $(sel) : null;
-    if (this._hl && this._hl !== el) this._hl.classList.remove('guide-hl');
+    // 2.4: also cleared when the element itself has been hidden, so a ring can never outlive its hint
+    if (this._hl && (this._hl !== el || el.offsetParent === null)) this._hl.classList.remove('guide-hl');
     if (el && el.offsetParent !== null) {
       // a highlighted card below the fold of a scrolling sheet is brought into view once, so the next step is never hidden
       if (this._hl !== el && el.closest('#sheet')) { const r = el.getBoundingClientRect(), sb = $('#sheet').getBoundingClientRect(); if (r.bottom > Math.min(innerHeight, sb.bottom) - 8 || r.top < sb.top) try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(false); } }
@@ -8718,9 +8986,10 @@ const Tips = {
   introDone(id) { const d = Settings.get('introsDone') || []; if (!d.includes(id)) d.push(id); Settings.set('introsDone', d); },
   showIntro(G, t) {
     const el = $('#tip');
+    // the ring belongs to the card: with the card out of sight (a panel is open) nothing is ringed
+    if (UI.mode || Modal.open || $('#screens').children.length || !$('#sheet').hidden) { el.hidden = true; this.shown = null; this.hl(null); return; }
     let sel = null; try { sel = t.hl ? t.hl(G) : null; } catch (e) { sel = null; }
-    this.hl(Modal.open ? null : sel);
-    if (UI.mode || Modal.open || $('#screens').children.length || !$('#sheet').hidden) { el.hidden = true; this.shown = null; return; }
+    this.hl(sel);
     if (this.shown === t.id && !el.hidden) return;
     this.shown = t.id; el.hidden = false; el.innerHTML = '';
     el.appendChild(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h4', null, t.title), h('span', { class: 'small mut' }, 'New')));
@@ -8735,6 +9004,8 @@ const Tips = {
     if (G && !(G.over && !G.over.continued)) { const it = this.intro(G); if (it) { this.showIntro(G, it); return; } }
     if (!G || !Settings.get('tips') || G.over) { el.hidden = true; this.hl(null); return; }
     const doneList = Settings.get('tipsDone') || [];
+    // a guide finished before a step was added stays finished
+    if (doneList.includes('goal')) for (const t of TIPS) if (!doneList.includes(t.id)) doneList.push(t.id);
     for (const t of TIPS) if (!doneList.includes(t.id) && t.done(G)) { doneList.push(t.id); Settings.set('tipsDone', doneList); if (t.id !== 'welcome') Sound.play('good'); }
     const next = TIPS.find(t => !doneList.includes(t.id));
     Settings.data.tipsDone = doneList;
@@ -8761,7 +9032,9 @@ const Tips = {
   R.init($('#map'));
   // drawn icons for the static HUD buttons
   const put = (sel, name) => { const el = $(sel); if (el) { el.textContent = ''; el.appendChild(ic(name)); } };
-  put('#btnMenu', 'menu');
+  put('#btnMenu', 'menu'); put('#resMore', 'go');
+  $('#resMore').addEventListener('click', () => { Sound.play('tap'); HUD.pageRes(); });
+  $('#resBar').addEventListener('scroll', () => HUD.markMore(), { passive: true });
   { const a = $('#btnAdvice'), n = $('#advN'); a.textContent = ''; a.appendChild(ic('advisor')); a.appendChild(n); }
   for (const [sp, name] of [['0', 'pause'], ['1', 'play'], ['3', 'fast'], ['10', 'fastest']]) put('#speed [data-sp="' + sp + '"]', name);
   $$('#bottom .tb').forEach(b => { const i = $('i', b); i.textContent = ''; i.appendChild(ic(b.dataset.tab)); });
@@ -8770,7 +9043,7 @@ const Tips = {
   $('#btnMenu').addEventListener('click', () => { Sound.unlock(); Panels.gameMenu(); });
   $('#btnAdvice').addEventListener('click', () => { Sound.unlock(); Sound.play('open'); if (UI.mode) UI.cancelMode(); if (UI.G && UI.G.event) Screens.event(); else Panels.advice(); });
   $('#clock').addEventListener('click', () => { Sound.unlock(); UI.togglePause(); });
-  const tabs = { build: () => Panels.build(), layers: () => Panels.layers(), people: () => Panels.people(), research: () => Panels.research(), rockets: () => Panels.rockets(), world: () => Panels.world(), log: () => Panels.log(), goals: () => Panels.goals() };
+  const tabs = { build: () => Panels.build(), layers: () => Panels.layers(), people: () => Panels.people(), research: () => Panels.research(), rockets: () => Panels.rockets(), world: () => Panels.world(), goals: () => Panels.goals() };
   $$('#bottom .tb').forEach(b => b.addEventListener('click', () => {
     Sound.unlock(); Sound.play('open');
     if (UI.mode) UI.cancelMode();

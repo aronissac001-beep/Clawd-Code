@@ -1,9 +1,19 @@
 // ===== menus.js : screens and dialogs =====
-function showScreen(el) { $('screens').replaceChildren(el); }
-function closeScreens() { $('screens').replaceChildren(); if (typeof checkTips === 'function') setTimeout(checkTips, 300); }
+// 'pos' (an object with y) keeps the scroll position of a screen that redraws itself after every tap.
+function showScreen(el, pos) {
+  $('screens').replaceChildren(el);
+  if (pos) { el.scrollTop = pos.y; el.addEventListener('scroll', () => { if (el.isConnected) pos.y = el.scrollTop; }); }
+}
+function closeScreens() { $('screens').replaceChildren(); if (typeof checkTips === 'function') setTimeout(checkTips, 300); recheckPending(); }
 function screen(...kids) { return h('div', { class: 'screen' }, h('div', { class: 'wrap' }, kids)); }
 function backBtn(fn) { return h('button', { class: 'icon', 'aria-label': 'Back', onclick: fn }, '‹'); }
-function closeModal() { $('modal').replaceChildren(); }
+function closeModal() { $('modal').replaceChildren(); recheckPending(); }
+// An event, boon or quest that could not be shown because something else was open comes up once the map is clear.
+let _pendT = 0;
+function recheckPending() {
+  clearTimeout(_pendT);
+  _pendT = setTimeout(() => { if (UI.G && !UI.busy && !$('hud').hidden && !$('screens').firstChild && !$('modal').firstChild) showPendingEvent(); }, 400);
+}
 function confirmDlg(title, text, okLabel, onOk, danger) {
   $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, title), h('p', null, text),
     h('div', { class: 'bar' }, h('button', { onclick: closeModal }, 'Cancel'),
@@ -337,7 +347,7 @@ function showHelp(back) {
       h('p', null, h('b', null, 'Victory. '), 'Six ways to win, each can be turned off when you start a game. Domination: hold every rival\'s original capital. Science: research Grand Theory, then build the three Skyward parts. Culture: complete four policy trees, then build the Grand Exhibition. Religion: your faith leads in over 60% of every civilization\'s cities for 15 turns (needs Theology). Diplomatic: build the Hall of Nations, then stay allied with at least half the surviving civilizations for 20 turns. Score: if nobody has won when the turn limit arrives, the highest score wins.'),
       h('p', null, h('b', null, 'Watching rivals. '), 'Tap 🏆 to see your progress toward each victory next to the leading rival, the score table, and history graphs of score, science, culture, military, cities and techs. You get a warning when a rival gets close.'),
       h('p', null, h('b', null, 'Free cities. '), 'Independent city-states dot the map. Each has a type: Cultural, Scholarly, Mercantile, Maritime, Devout or Martial. Gift gold in Diplomacy (🤝) to raise your influence: at 30 they are your friends and send their bonus every turn; the civilization with the most influence above 60 is their ally and gets double. Influence fades slowly, and rivals compete for it. You can also conquer them.'),
-      h('p', null, h('b', null, 'Great People. '), 'Libraries and Universities draw Great Scientists, Workshops and worked Mines Great Engineers, Markets and trade routes Great Merchants, Amphitheaters and Opera Houses Great Artists, and battle Great Generals. Track them on the Empire screen (tap your gold). Each Great Person has one powerful action: Discover, Construct (great for wonders), Trade mission (more gold inside a foreign city), or Masterwork. A Great General gives your units within 2 tiles +15% strength.'),
+      h('p', null, h('b', null, 'Great People. '), 'Libraries and Universities draw Great Scientists, Workshops and worked Mines Great Engineers, Markets and trade routes Great Merchants, Amphitheaters and Opera Houses Great Artists, and battle Great Generals. Track them on the Empire screen (tap your gold). Each Great Person has one powerful action: Discover, Construct (great for wonders), Trade mission (more gold beside a foreign city), or Masterwork. A Great General gives your units within 2 tiles +15% strength.'),
       h('p', null, h('b', null, 'Natural wonders. '), 'Ten natural wonders, such as Skyfall Crater and Emerald Falls, are scattered across each world. The first civilization to see one earns a reward (later visitors get half). Working the tile gives strong yields, and each one inside your borders adds +1 happiness. Long-press one to read about it.'),
       h('p', null, h('b', null, 'Events. '), 'Now and then something happens: a bountiful harvest, a fire, a wandering scholar, a comet. Each event offers two choices. Events can be turned off when starting a game.'),
       h('p', null, h('b', null, 'Civilizations. '), 'Eight civilizations, each with a bonus, a unique unit and its own personality when controlled by the computer. The Huge map fits all eight.'),

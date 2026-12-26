@@ -176,7 +176,7 @@ Object.assign(Panels, {
       h('div', { class: 'row wrap', style: 'gap:4px;margin:6px 0' }, ...D.crew.map(sp => specChip(sp)), D.drones ? h('span', { class: 'chip' }, ic('build'), D.drones + ' drones') : null, D.rover ? h('span', { class: 'chip' }, ic('people'), 'Pathfinder') : null),
       kv('Trip', KC.siteTravel(G, s) + ' sols each way + ' + D.sols + ' on site'), kv('Risk', Math.round(D.risk * 100) + '%' + (chk.chance ? ' · success ' + Math.round(chk.chance * 100) + '%' : ''), D.risk >= 0.3 ? 'warnc' : ''),
       kv('Reward', KC.rewardText(D.reward)), kv('Status', st[0], st[1] === 'bad' ? 'bad' : st[1] === 'warn' ? 'warnc' : st[1] === 'good' ? 'good' : ''),
-      withBtn && !s.claimed && !s.exp ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri grow', 'data-plan': s.id, onclick: () => { UI.wexp = { site: s.id, ids: null }; this._wt = 'exp'; Sound.play('tap'); Sheet.render(true); } }, 'Plan an expedition')) : null);
+      withBtn && !s.claimed && !s.exp ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri grow', 'data-plan': s.id, onclick: () => { UI.wexp = { site: s.id, ids: null }; Sound.play('tap'); Sheet.go('exp'); } }, 'Plan an expedition')) : null);
   },
   rivalCard(rv) {
     const G = UI.G, R0 = KC.RIVALS[rv.k];
@@ -252,8 +252,8 @@ Object.assign(Panels, {
     out.push(h('div', { class: 'card', style: 'margin-top:8px' }, kv('Fuel', chk.fuel + ' (have ' + fmt(G.res.fuel) + ')', G.res.fuel >= chk.fuel ? '' : 'bad'), D.drones ? kv('Drones', D.drones + ' (' + KC.dronesFree(G) + ' in hubs)') : null, D.rover ? kv('Vehicle', 'the Pathfinder') : null,
       kv('Trip', chk.travel + ' sols out, ' + D.sols + ' on site, ' + chk.travel + ' back'), kv('Success', Math.round(chance * 100) + '%', chance < 0.55 ? 'warnc' : 'good'), kv('Reward', KC.rewardText(D.reward)),
       chk.ok ? null : h('p', { class: 'small warnc' }, chk.why),
-      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri grow', 'data-launch-exp': s.id, disabled: !chk.ok, onclick: () => { const r = KC.launchExpedition(G, s.id, ids); if (r.err) { HUD.toast(r.err, 'bad'); Sound.play('error'); return; } Sound.play('rocket'); HUD.toast('The skimmer is away. Watch its route on the map.', 'good'); UI.wexp = null; this._wt = 'map'; WMAP.sel = { k: 'site', id: s.id }; Sheet.render(true); } }, 'Launch expedition'))));
-    out.push(h('p', { class: 'small mut', style: 'margin:8px 2px' }, 'The crew and drones are away for the whole trip: they do not work or count towards your population until they return. Stand-ins without the right specialization lower the odds. Medics bring everyone home healthier.'));
+      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'pri grow', 'data-launch-exp': s.id, disabled: !chk.ok, onclick: () => { const r = KC.launchExpedition(G, s.id, ids); if (r.err) { HUD.toast(r.err, 'bad'); Sound.play('error'); return; } Sound.play('rocket'); HUD.toast('The skimmer is away. Watch its route on the map.', 'good'); UI.wexp = null; WMAP.sel = { k: 'site', id: s.id }; Sheet.go('map'); } }, 'Launch expedition'))));
+    out.push(h('p', { class: 'small mut', style: 'margin:8px 2px' }, 'The crew and drones are away for the whole trip: they do not work or count towards your population until they return. Stand-ins without the right specialization lower the odds. With a medic in the crew, injuries are half as bad. A second Expedition Pad brings a second skimmer, so two expeditions can be out at once.'));
     return out;
   },
 });
@@ -279,7 +279,7 @@ Object.assign(Panels, {
     return out;
   },
   padBody(b) {
-    const G = UI.G, W = KC.worldOf(G), e = W.exps[0], out = [sec('Skimmer')];
+    const G = UI.G, W = KC.worldOf(G), e = b.built ? W.exps[KC.padsOf(G).filter(x => x.built).indexOf(b)] : null, out = [sec('Skimmer')];
     if (e) { const s = W.sites.find(x => x.id === e.site); out.push(kv('Away at', KC.SITES[s.kind].name), kv('Crew', e.crew.map(c => c.name).join(', '))); }
     else out.push(kv('Status', b.built ? 'on the pad, ready' : 'waiting for the pad'), kv('Open sites', String(W.sites.filter(s => !s.claimed).length)));
     out.push(h('button', { class: e ? '' : 'pri', 'data-openexp': '1', style: 'margin-top:8px;width:100%', onclick: () => Panels.world('exp') }, e ? 'Follow the expedition' : 'Plan an expedition'));

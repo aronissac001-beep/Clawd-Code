@@ -229,7 +229,7 @@ function moveFleets(G) {
     // borders can close while a fleet is under way: find another road, or stop short of them
     if (f.prog === 0 && militaryBlocked(G, f, f.path[0])) {
       const dest = f.path[f.path.length - 1], e = G.empires[f.owner];
-      if (moveTo(G, f, dest)) { 
+      if (moveTo(G, f, dest)) {
         f.path = []; f.order = null; f.work = 0;
         if (militaryBlocked(G, f, f.sys)) pushOutFleets(G, f.owner, G.systems[f.sys].owner); // this system was claimed around us
         else if (!e.ai) log(G, e.id, `${f.name} stopped at ${G.systems[f.sys].name}: the borders ahead are closed to our warships.`, f.sys, 'info');

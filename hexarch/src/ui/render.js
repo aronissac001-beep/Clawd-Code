@@ -21,7 +21,7 @@ const ELEV_T = TERRAIN.map(T => ELEV[T.key] || 0);
 // Unexplored tiles are an unlit chart lying level with the lowlands, so a gap inside known land is not a pit.
 // One height and one texture for all of them: nothing about the terrain underneath shows.
 const CHART_ELEV = 6;
-const CHART = { base: '#1d2a3b', off: '#0a1017', line: 'rgba(160,188,222,.13)', edge: 'rgba(206,224,244,.3)', rim: 'rgba(184,206,234,.16)' };
+const CHART = { base: '#1d2a3b', off: '#0a1017', line: 'rgba(160,188,222,.13)', edge: 'rgba(206,224,244,.3)', rim: 'rgba(184,206,234,.16)', soft: 'rgba(29,42,59,.85)' };
 function shade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
   let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -249,6 +249,20 @@ class Renderer {
     try { const k = per * z / this.chart.width; pat.setTransform(new DOMMatrix([k, 0, 0, k * this.tilt, ox, oy])); } catch (e) { /* no pattern transforms: the texture stays fixed to the screen */ }
     return pat;
   }
+  // The chart's hex lines as a repeating pattern, so a screen full of unexplored land costs one rectangle.
+  chartGrid(ox, oy, z) {
+    const w = SQ3 * HEX_R, hh = 3 * HEX_R * this.tilt, q = this.gridCv;
+    if (!q || q.tilt !== this.tilt || Math.abs(z / q.z - 1) > 0.08) {
+      const c = q ? q.c : document.createElement('canvas'), k = z * this.dpr; c.width = Math.max(8, Math.round(w * k)); c.height = Math.max(8, Math.round(hh * k));
+      const x = c.getContext('2d'), path = new Path2D(); x.setTransform(c.width / w, 0, 0, c.height / hh, 0, 0);
+      for (const [a, b] of [[0, 0], [1, 0], [0.5, 0.5], [0, 1], [1, 1]]) hexPath(path, a * w, b * hh, HEX_R);
+      x.strokeStyle = CHART.line; x.lineWidth = 1 / z; x.stroke(path);
+      this.gridCv = { c, z, tilt: this.tilt };
+    }
+    const g = this.gridCv.c, pat = this.ctx.createPattern(g, 'repeat');
+    try { pat.setTransform(new DOMMatrix([w * z / g.width, 0, 0, hh * z / g.height, ox, oy])); } catch (e) { return null; }
+    return pat;
+  }
   // The two front cliff faces of a raised tile, shaded as if lit from the upper left. Cached per terrain, height and seen state.
   skirt(t, ev, dimmed) {
     const key = t * 1000 + ev * 2 + (dimmed ? 1 : 0);
@@ -383,7 +397,7 @@ class Renderer {
     const [lx, ty] = this.screenToWorld(0, 0), [rx, by] = this.screenToWorld(this.w, this.h);
     const r0 = Math.max(0, Math.floor((ty - HEX_R) / (1.5 * HEX_R)) - 1), r1 = Math.min(H - 1, Math.ceil((by - HEX_R) / (1.5 * HEX_R)) + (T3 ? 2 : 1));
     const c0 = Math.floor(lx / (SQ3 * HEX_R)) - 1, c1 = Math.ceil(rx / (SQ3 * HEX_R)) + 1;
-    const fog = new Path2D(), chart = new Path2D(), rim = new Path2D(), dim = new Path2D(), grid = new Path2D(), river = new Path2D(), shore = new Path2D(), foam = new Path2D();
+    const fog = new Path2D(), rim = new Path2D(), dim = new Path2D(), grid = new Path2D(), river = new Path2D(), shore = new Path2D(), foam = new Path2D();
     const tint = new Map(), border = new Map();
     const resList = [], impList = [], road = new Path2D(), rail = new Path2D(), lens = [], props = [], waves = [];
     const amb = this.ambientOn();
@@ -394,16 +408,19 @@ class Renderer {
     const hi = Settings.get('quality') !== 'battery';
     const ox = this.w / 2 - this.cam.x * z, oy = this.h / 2 - this.cam.y * z * TILT;
     let anyDim = false, anyFog = false;
+    // the unlit chart lies under everything; along the edge of the known world it is laid over the tiles again below
+    const cy = HEX_R * z * TILT + oy - (T3 ? CHART_ELEV * z : 0), chartH = 1.5 * HEX_R * (H - 1) * z * TILT;
+    ctx.fillStyle = hi ? this.chartFill(ox, oy, z) : CHART.base; ctx.fillRect(0, cy, this.w, chartH);
+    if (!far) { const gp = this.chartGrid(ox, cy, z); if (gp) { ctx.fillStyle = gp; ctx.fillRect(0, cy, this.w, chartH); } }
     for (let r = r0; r <= r1; r++) {
       const gy = (1.5 * HEX_R * r + HEX_R) * z * TILT + oy;
       for (let c = c0; c <= c1; c++) {
         const i = r * W + ((c % W) + W) % W;
         const sx = SQ3 * HEX_R * (c + 0.5 * (r & 1)) * z + ox;
         if (!ex[i]) {
-          const fy = T3 ? gy - CHART_ELEV * z : gy; anyFog = true;
-          hexPath(fog, sx, fy, rs + 0.6);
-          if (!far) for (let d = 0; d < 3; d++) edgePath(chart, sx, fy, rs, d);
-          for (let d = 0; d < 6; d++) { const n = nb[i * 6 + d]; if (n >= 0 && ex[n]) edgePath(rim, sx, fy, rs, d); }
+          const fy = T3 ? gy - CHART_ELEV * z : gy; let near = r === 0 || r === H - 1;
+          for (let d = 0; d < 6; d++) { const n = nb[i * 6 + d]; if (n >= 0 && ex[n]) { edgePath(rim, sx, fy, rs, d); near = true; } }
+          if (near) { hexPath(fog, sx, fy, rs + 0.6); anyFog = true; }
           continue;
         }
         const t = m.terrain[i], seen = vis[i], e = T3 ? (m.lake[i] ? 1 : ELEV_T[t]) * z : 0, sy = gy - e;
@@ -525,22 +542,19 @@ class Renderer {
       ctx.strokeStyle = civ.color; ctx.lineWidth = Math.max(1.2, 2.6 * z); ctx.stroke(p);
     }
     if (amb) this.drawAmbient(waves, rs, now, ox, oy, z, TILT);
-    // Unexplored: a flat fill, a low-resolution copy scaled up to feather the edge of the known world cheaply,
-    // then the chart's texture, hex lines and a faint glow along the edge.
+    // Unexplored tiles beside known land cover the cliffs behind them; then a low-resolution band, scaled up,
+    // softens the edge of the known world cheaply.
     if (anyFog) {
-      ctx.fillStyle = CHART.base; ctx.fill(fog);
+      ctx.fillStyle = hi ? this.chartFill(ox, oy, z) : CHART.base; ctx.fill(fog);
+      if (!far) { const gp = this.chartGrid(ox, cy, z); if (gp) { ctx.fillStyle = gp; ctx.fill(fog); } }
       if (hi) {
         const f = this.fogCv, sc = 1 / 12, fw = Math.ceil(this.w * sc), fh = Math.ceil(this.h * sc), fx = f.getContext('2d');
         if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
-        const soft = paint => { // paints small, then scales up: the browser's smoothing does the blurring
-          fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh); fx.setTransform(sc, 0, 0, sc, 0, 0); paint(fx);
-          ctx.imageSmoothingEnabled = true; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc);
-        };
-        soft(x => { x.fillStyle = CHART.base; x.fill(fog); });
-        ctx.fillStyle = this.chartFill(ox, oy, z); ctx.fill(fog);
-        soft(x => { x.lineCap = 'round'; x.strokeStyle = CHART.rim; x.lineWidth = rs * 1.1; x.stroke(rim); x.lineWidth = rs * 0.45; x.stroke(rim); });
+        fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh); fx.setTransform(sc, 0, 0, sc, 0, 0); fx.lineCap = 'round';
+        for (const [col, wd] of [[CHART.soft, rs * 0.34], [CHART.rim, rs * 1.1], [CHART.rim, rs * 0.45]]) { fx.strokeStyle = col; fx.lineWidth = wd; fx.stroke(rim); }
+        ctx.imageSmoothingEnabled = true; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc); // the browser's smoothing does the blurring
       }
-      if (!far) { ctx.lineWidth = 1; ctx.strokeStyle = CHART.line; ctx.stroke(chart); ctx.strokeStyle = CHART.edge; ctx.stroke(rim); }
+      if (!far) { ctx.lineWidth = 1; ctx.strokeStyle = CHART.edge; ctx.stroke(rim); }
     }
     // ancient ruins (drawn over the fog, so a Dowsing Rod can show unexplored ones faintly)
     if (G.ruins && G.ruins.length) {

@@ -23,11 +23,10 @@ function humanCiv() { return CIVS[UI.G.players[UI.pid].civ]; }
 function refreshAll() { if (!UI.G) return; renderSel(); updateHUD(); renderer.request(); }
 
 // ---------- toasts ----------
-function toastEl(msg, onTap) { return h('div', { class: 'toast tap', onclick: e => { e.currentTarget.remove(); onTap(); } }, h('span', null, msg)); }
 function toast(msg, tile, ms, act) {
   const box = $('toasts');
   while (box.children.length >= 3) box.firstChild.remove();
-  const el = h('div', { class: 'toast' + (act ? ' tap' : ''), onclick: () => { el.remove(); if (act && UI.G) return act(); if (tile >= 0 && UI.G) renderer.centerOn(tile, true); } }, h('span', null, plainMsg(msg))); // one inline run, so icons sit in the text instead of in a column
+  const el = h('div', { class: 'toast' + (act || tile >= 0 ? ' tap' : ''), onclick: () => { el.remove(); if (act && UI.G) return act(); if (tile >= 0 && UI.G) renderer.centerOn(tile, true); } }, h('span', null, plainMsg(msg))); // one inline run, so icons sit in the text instead of in a column
   box.append(el);
   setTimeout(() => el.remove(), ms || 3800);
 }
@@ -51,9 +50,10 @@ function flushLog() {
   for (let i = G.uiLogIdx; i < G.log.length; i++) { const e = G.log[i]; if (e.pid === UI.pid || e.pid === -1) items.push(e); }
   G.uiLogIdx = G.log.length;
   logSound(items.map(e => e.msg));
-  const show = items.length > 3 ? items.slice(-2) : items;
-  show.forEach((e, k) => setTimeout(() => toast(e.msg, e.tile, 0, logAction(e)), k * 250));
-  if (items.length > 3) setTimeout(() => { const el = toastEl(`${items.length - 2} more events. Tap to open the log.`, () => showLog()); $('toasts').append(el); setTimeout(() => el.remove(), 4500); }, 520);
+  const show = items.length > 3 ? items.slice(-2) : items, pid = UI.pid;
+  const later = (ms, fn) => setTimeout(() => { if (UI.G === G && UI.pid === pid) fn(); }, ms); // not on the main menu, nor on the next player's turn
+  show.forEach((e, k) => later(k * 250, () => toast(e.msg, e.tile, 0, logAction(e))));
+  if (items.length > 3) later(520, () => toast(`${items.length - 2} more events. Tap to open the log.`, -1, 4500, () => showLog()));
 }
 
 // ---------- HUD ----------
@@ -284,7 +284,7 @@ function renderUnitPanel(box, u, close) {
         if (U.military && u.hp < 100) acts.push(h('button', { onclick: () => doOrder(u, 'heal') }, 'Heal'));
         if (u.moves > 0 && !U.orbital) acts.push(h('button', { onclick: () => doOrder(u, 'skip') }, 'Skip'));
       }
-      acts.push(h('button', { class: 'danger icon', 'aria-label': 'Disband', onclick: () => confirmDlg('Disband unit?', `The ${U.name} will be removed permanently.`, 'Disband', () => { HX.disbandUnit(G, u); setSel(null); selectNextUnit(); }, true) }, '🗑'));
+      acts.push(h('button', { class: 'danger icon', 'aria-label': 'Disband', onclick: () => { const last = U.founds && !HX.ownCities(G, UI.pid).length && !G.units.some(x => x !== u && x.owner === UI.pid && UNITS[x.type].founds); confirmDlg('Disband unit?', last ? 'This is your last Colony Pod and you have no colony. Disbanding it ends the game.' : `The ${U.name} will be removed permanently.`, 'Disband', () => { HX.disbandUnit(G, u); setSel(null); flushLog(); if (!checkDefeat()) selectNextUnit(); }, true); } }, '🗑'));
     }
     kids.push(h('div', { class: 'acts' }, acts));
   }
@@ -490,7 +490,7 @@ function renderTilePanel(box, t, close) {
   if (o >= 0) lines.push(h('div', { class: 'info' }, 'Territory of ', h('b', null, CIVS[G.players[o].civ].name)));
   if (!P._vis[t]) lines.push(h('div', { class: 'info' }, 'Not currently in view.'));
   if (P.explored[t] && HX.campAt(G, t)) lines.push(h('div', { class: 'why' }, `🦗 Fauna nest${HX.campAt(G, t).hoard ? ' (an ancient nest guarding an artifact)' : ''}. It spawns native beasts. An Explorer next to it can study it; a military unit on it destroys it, but the wild will remember.`));
-  if (o === UI.pid) { const ch = HX.improvementFor(G, UI.pid, t); if (ch.imp) lines.push(h('div', { class: 'info' }, `A Builder can add a ${IMPROV[ch.imp].name} (${gainText(IMPROV[ch.imp].add)}).`)); else if (ch.wants) lines.push(h('div', { class: 'info' }, ch.why)); }
+  if (o === UI.pid) { const ch = HX.improvementFor(G, UI.pid, t); if (ch.imp) lines.push(h('div', { class: 'info' }, `A Rigger can add a ${IMPROV[ch.imp].name} (${gainText(IMPROV[ch.imp].add)}).`)); else if (ch.wants) lines.push(h('div', { class: 'info' }, ch.why)); }
   box.replaceChildren(h('div', { class: 'hd' }, h('div', { class: 'gl', style: `background:${TT.color}` }, nw ? naturalThumb(nw.key, 40) : m.res[t] >= 0 && HX.resVisible(G, UI.pid, m.res[t]) ? RES[m.res[t]].glyph : ''),
     h('div', null, h('div', { class: 'tt' }, name), h('div', { class: 'st' }, TT.land ? 'Land' : 'Water')), close), ...lines);
 }
@@ -768,7 +768,7 @@ function checkDefeat() {
   const G = UI.G; if (!G || G.players[UI.pid].alive) return false;
   if (humansAlive(G) > 0) return false; // hotseat: the others carry on
   if (G.cfg.ironman) { Saves.remove(Saves.RUN); UI.autoSlot = null; if (!G.over) recordRun(G, false); }
-  $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, 'Your faction has fallen'), h('p', null, `The ${humanCiv().name} lost their last colony on turn ${G.turn}.`),
+  $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, 'Your faction has fallen'), h('p', null, `Turn ${G.turn}: the ${humanCiv().name} have no colony left, and no Colony Pod to found another.`),
     h('div', { class: 'bar' }, h('button', { onclick: () => { closeModal(); showLoad(showMainMenu); } }, 'Load a save'), h('button', { class: 'pri', onclick: () => { closeModal(); showMainMenu(); } }, 'Main menu'))));
   return true;
 }
@@ -815,6 +815,7 @@ function boot() {
   $('btnOrders').onclick = () => { UI.ordersAll = false; openOrders($('orders').hidden); }; // civilians are left alone unless chosen each time
   for (const [id, close] of [['hub', () => openHub(false)], ['orders', () => openOrders(false)]]) $(id).addEventListener('click', e => { if (e.target === $(id)) close(); });
   watchIcons();
+  stillness();
   attachMapInput($('map'), renderer, { tap: onTap, longPress: onLongPress });
   $('btnMenu').onclick = () => showPause();
   $('stGold').onclick = () => showEmpire();

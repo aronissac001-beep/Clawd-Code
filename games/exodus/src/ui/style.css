@@ -23,7 +23,7 @@ input[type=text], textarea { font: inherit; color: var(--text); background: #120
   padding: 10px 12px; min-height: 44px; width: 100%; -webkit-user-select: text; user-select: text; }
 textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; resize: vertical; word-break: break-all; }
 
-#hud { position: absolute; inset: 0; pointer-events: none; }
+#hud { position: absolute; inset: 0; pointer-events: none; isolation: isolate; } /* nothing in the HUD can show through a screen */
 #hud > * { pointer-events: auto; }
 #top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px;
   padding: calc(var(--sat) + 4px) calc(var(--sar) + 8px) 6px calc(var(--sal) + 8px);
@@ -44,6 +44,7 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 @keyframes tb { 0% { opacity: 0; transform: translate(-50%, -40%); } 20% { opacity: 1; transform: translate(-50%, -50%); } 75% { opacity: 1; } 100% { opacity: 0; } }
 #toasts { position: absolute; left: 0; right: 58px; top: calc(var(--sat) + 62px); display: flex; flex-direction: column; align-items: center;
   gap: 6px; padding: 0 12px; pointer-events: none; }
+#screens:not(:empty) ~ #toasts { top: auto; bottom: calc(var(--sab) + 14px); right: 0; } /* over an open screen: at its foot, clear of the title */
 .toast { pointer-events: none; max-width: 440px; width: 100%; background: rgba(24, 16, 46, .96); border: 1px solid var(--line);
   border-left: 4px solid var(--acc); border-radius: 12px; padding: 10px 12px; font-size: 14px; box-shadow: 0 6px 20px #0008;
   animation: tin .2s ease-out; min-height: 44px; display: flex; align-items: center; }
@@ -245,7 +246,8 @@ details summary { cursor: pointer; color: var(--mut); font-size: 13px; padding: 
 .screen.curtain button { min-width: 220px; min-height: 52px; margin-top: 10px; }
 select { font: inherit; color: var(--fg, #ece8ff); background: #1d1736; border: 1px solid #33295a; border-radius: 10px; min-height: 44px; padding: 0 10px; max-width: 60%; }
 
-.tip { position: absolute; left: calc(var(--sal, 0px) + 10px); right: calc(var(--sar, 0px) + 64px); top: calc(var(--sat, 0px) + 62px); z-index: 30;
+/* a tip sits on top of the panel at the bottom, in the same column, so it never covers a message or a button */
+.tip { width: 100%; max-width: 520px; align-self: center;
   background: #16202b; border: 1px solid #1f5c52; border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 30px #000a; animation: tipin .25s ease-out; }
 .tip .t { font-weight: 700; color: #8ff5dc; margin-bottom: 4px; } .tip .x { font-size: 14px; color: #d8d0f5; line-height: 1.4; }
 .tip .bar { margin-top: 8px; } .tip .bar button { min-height: 44px; }
@@ -301,12 +303,12 @@ select { font: inherit; color: var(--fg, #ece8ff); background: #1d1736; border: 
 .boon:active { transform: scale(.985); }
 .s.exp { color: #4fe3c1; }
 /* the command menu, the buttons for what needs attention, and the menu of orders for many units */
-#alerts { display: flex; flex-direction: column; gap: 8px; } #btnHub .qn:not(:empty) { z-index: 1; } #btnHub:has(.qn:not(:empty)) + #alerts { margin-top: 6px; }
+#alerts { display: flex; flex-direction: column; gap: 8px; } #btnHub:has(.qn:not(:empty)) + #alerts { margin-top: 7px; }
 #btnHub .qn { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; background: #10302b; color: #8ff5dc; border: 1px solid #1f5c52; border-radius: 8px; padding: 0 5px; line-height: 15px; white-space: nowrap; }
 .qn:empty { display: none !important; }
 #btnHub.done { box-shadow: 0 0 0 2px var(--acc), 0 4px 14px #0007; }
 #hud > .pop { position: absolute; inset: 0; z-index: 4; background: rgba(5, 3, 16, .45); }
-.popbox { position: absolute; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r3); padding: 10px; box-shadow: var(--e2); }
+.popbox { position: absolute; background: #150e30; border: 1px solid var(--line2); border-radius: var(--r3); padding: 10px; box-shadow: var(--e2); }
 #hub .popbox { top: calc(var(--sat) + 60px); right: calc(var(--sar) + 8px); left: calc(var(--sal) + 8px); max-width: 400px; margin-left: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .hubbtn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 68px; padding: 6px 4px; font-size: 13px; font-weight: 600; }
 .hubbtn svg.ico { width: 24px; height: 24px; }

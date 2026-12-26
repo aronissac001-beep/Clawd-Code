@@ -224,6 +224,68 @@ await shot('23-end');
 check(await page.locator('canvas.chart').count() >= 3, 'end screen shows charts');
 await page.tap('text=Main menu'); await page.waitForTimeout(200);
 check(await page.isVisible('text=Load game'), 'back to the main menu');
+// a small phone (375x667): the opening view, the panel, names, messages and things that once went wrong
+{
+  const c2 = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), p = await c2.newPage();
+  p.on('pageerror', e => errors.push('small phone: ' + e.message)); await p.goto(file); await p.waitForSelector('text=New game');
+  const seen = sel => p.evaluate(s => { const t = document.querySelector(s); if (!t) return false; const r = t.getBoundingClientRect(), old = t.style.pointerEvents; t.style.pointerEvents = 'auto'; const e = document.elementFromPoint(r.left + 24, r.top + r.height / 2); t.style.pointerEvents = old; return r.width > 0 && !!e && t.contains(e); }, sel);
+  const clearToasts = () => p.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+  // the setup page keeps its place when an option is tapped, and says what is wrong when Begin is refused
+  const sc = await p.evaluate(() => { defaultNG(); showNewGame(); const m = document.querySelector('.menu'); m.scrollTop = 700; const a = m.scrollTop; document.querySelectorAll('.traits button')[5].click(); return [a, document.querySelector('.menu').scrollTop]; });
+  check(sc[0] > 100 && sc[1] === sc[0], 'choosing a trait keeps the scroll position ' + JSON.stringify(sc));
+  await p.evaluate(() => { NG.sp.ethos = ['vanguard']; showNewGame(); startNew(); }); await p.waitForSelector('.toast'); check(await seen('.toast'), 'a message is visible on the setup page');
+  await clearToasts();
+  await p.evaluate(() => { defaultNG(); NG.cfg.seed = 'small-phone'; Settings.set('tips', true); startNew(); }); await p.waitForSelector('#sel .tt'); await p.waitForTimeout(350);
+  const v = await p.evaluate(() => { renderer.draw(UI.G, 0); const [a, b] = freeArea(), s = UI.G.systems[G_capSys()], q = renderer.toScreen(s.x, s.y), sel = document.getElementById('sel').getBoundingClientRect(), tip = document.getElementById('tip').getBoundingClientRect();
+    const stars = UI.G.systems.filter(s => { const [x, y] = renderer.toScreen(s.x, s.y); return P_().known[s.id] && x > 0 && x < renderer.w && y > tip.bottom && y < sel.top; }).length;
+    return { free: Math.round(sel.top - tip.bottom), home: [Math.round(q[0]), Math.round(q[1])], a, b, stars, names: renderer.nameLayout().list.length }; });
+  check(v.free >= 180 && v.home[1] > v.a && v.home[1] < v.b && v.stars >= 6, 'the first view shows the home stars between the tip and the panel ' + JSON.stringify(v));
+  check(await p.evaluate(() => UI.G.fleets.filter(f => f.owner === UI.pid && f.kind === 'survey').every(f => f.order)), 'both surveyors are under way before the clock starts');
+  const clash = () => p.evaluate(() => { const l = renderer.nameLayout().list, z = renderer.cam.z, bx = l.map(n => ({ x: n.wx * z + n.dx - n.w / 2, y: n.wy * z + n.dy - 11, w: n.w - 1, h: 13, t: n.text })), bad = []; for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) { const a = bx[i], b = bx[j]; if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) bad.push(a.t + '/' + b.t); } return { n: l.length, bad }; });
+  { const r = await clash(); check(r.n >= 6 && !r.bad.length, 'star names around the home do not overlap ' + JSON.stringify(r)); }
+  check(await p.evaluate(() => { const a = renderer.nameLayout(); renderer.cam.x += 60; renderer.cam.y -= 40; renderer.dirty = true; renderer.draw(UI.G, 0); return renderer.nameLayout() === a; }), 'names keep their places while the map is panned');
+  const covered = () => p.evaluate(() => { const s = document.getElementById('sel').getBoundingClientRect(); return [...document.querySelectorAll('#sideBtns button')].filter(b => b.offsetParent).filter(b => { const r = b.getBoundingClientRect(); return r.bottom > s.top || r.left < 0; }).length; });
+  check(await covered() === 0, 'the round buttons are clear of the panel');
+  const h0 = await p.evaluate(() => document.getElementById('sel').offsetHeight); await p.tap('#sel .selmore'); await p.waitForTimeout(350);
+  const h1 = await p.evaluate(() => document.getElementById('sel').offsetHeight); check(h1 > h0 + 60 && h1 <= 667 * 0.6 && await covered() === 0, `the panel opens from ${h0} to ${h1} px and stays clear of the round buttons`);
+  await p.tap('#sel .selmore'); await p.waitForTimeout(100); check(await p.evaluate(() => document.getElementById('sel').offsetHeight) === h0, 'and closes again');
+  { const cdp = await c2.newCDPSession(p), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), drag = async (x, y, dy) => { await touch('touchStart', x, y); for (let i = 1; i <= 8; i++) await touch('touchMove', x, y + dy * i / 8); await touch('touchEnd'); await p.waitForTimeout(120); };
+    const box = () => p.evaluate(() => { const r = document.getElementById('sel').getBoundingClientRect(); return { top: r.top, h: Math.round(r.height) }; }); let r = await box(); await drag(90, r.top + 24, -140); const up = await box(); await drag(90, up.top + 24, 140); const down = await box();
+    check(up.h === h1 && down.h === h0, `swiping the panel's title up opens it and down folds it (${h0}, ${up.h}, ${down.h})`); }
+  { const st = await p.evaluate(() => [...document.querySelectorAll('#hud button')].filter(b => b.offsetParent).map(b => b.getBoundingClientRect()).filter(r => r.width < 44 || r.height < 44).length); check(st === 0, 'panel, tip and round buttons are at least 44px'); }
+  await p.evaluate(() => { document.getElementById('tip')?.remove(); Settings.set('tips', false); });
+  // full screens are solid from the first frame, and messages show on top of them
+  const op = await p.evaluate(() => { openScreen('research'); const el = document.querySelector('.screen'), r = [+getComputedStyle(el).opacity, ...[...el.querySelector('.body').children].map(c => +getComputedStyle(c).opacity)]; const bg = getComputedStyle(el); return { min: Math.min(...r), bg: bg.backgroundColor + bg.backgroundImage }; });
+  check(op.min === 1, 'a new screen is opaque from its first frame ' + JSON.stringify(op));
+  const tb = await p.evaluate(() => { openScreen('empire', 'victory'); const r = document.querySelector('.tabs .on').getBoundingClientRect(); openScreen('research'); return [Math.round(r.left), Math.round(r.right)]; }); check(tb[0] >= 0 && tb[1] <= 375, 'the chosen tab is in view when the tab row scrolls ' + JSON.stringify(tb));
+  await clearToasts(); await p.evaluate(() => toast('Need 35 more minerals', 'bad')); await p.waitForTimeout(250); check(await seen('.toast'), 'a message is visible above a full screen');
+  await p.evaluate(() => { closeScreen(); document.querySelectorAll('.toast').forEach(t => t.remove()); });
+  // the clock goes back to its speed after two events in a row and after the menu
+  await p.evaluate(() => { UI.G.pending = []; SW.startEvent(UI.G, P_(), 'harvest', {}); SW.startEvent(UI.G, P_(), 'solar_flare', {}); setSpeed(2); }); await p.waitForSelector('.dlg .opts button');
+  for (let k = 0; k < 2; k++) { await p.locator('.dlg .opts button').first().tap(); await p.waitForTimeout(150); }
+  check(await p.evaluate(() => UI.speed) === 2, 'time runs on after two events in a row'); await p.evaluate(() => { UI.G.pending = []; closeModal(); setSpeed(2); });
+  await p.tap('#btnMenu'); check(await p.evaluate(() => UI.speed) === 0, 'the menu stops the clock'); await p.tap('.dlg button:has-text("Resume")'); check(await p.evaluate(() => UI.speed) === 2, 'Resume starts it again at the same speed'); await p.evaluate(() => setSpeed(0));
+  // closing a colony screen opened from the map leaves the map as it was
+  await p.evaluate(() => { clearSel(); openPlanet(P_().capital); }); await p.tap('.screen .head button[aria-label=Close]'); check(await p.evaluate(() => document.getElementById('sel').hidden), 'closing a colony screen leaves no stray panel');
+  // the order menu says when borders are closed
+  const mv = await p.evaluate(() => { const G = UI.G, A = P_(), B = SW.alive(G)[1], bs = G.planets[B.capital].sys, f = G.fleets.find(f => f.owner === UI.pid && f.kind === 'war'); A.known[bs] = 1; selectFleet(f.id); UI.selSys = bs; renderSel(); const b = [...document.querySelectorAll('#sel button')].find(b => /^Move to/.test(b.textContent)); return { off: b.disabled, t: b.textContent }; });
+  check(mv.off && /closed/.test(mv.t), 'a move through closed borders is refused with its reason: ' + mv.t); await p.evaluate(() => clearSel());
+  // messages keep coming after the log has been trimmed
+  await clearToasts(); await p.evaluate(() => { const G = UI.G; flushLog(); for (let i = 0; i < 640; i++) SW.log(G, UI.pid, 'line ' + i, -1, 'info'); flushLog(); document.querySelectorAll('.toast').forEach(t => t.remove()); P_().res.unity = 9999; SW.takeTradition(G, P_(), 'expanse'); flushLog(); }); await p.waitForTimeout(200);
+  check(await p.evaluate(() => [...document.querySelectorAll('.toast')].some(t => /Expanse/.test(t.textContent))), 'messages still appear once the log has been trimmed');
+  // the Situation list fits, sorts and folds
+  const al = await p.evaluate(() => { const keep = window.alerts; window.alerts = () => Array.from({ length: 11 }, (_, i) => ({ p: i < 2 ? 0 : i < 7 ? 1 : 2, ic: 'idle', tone: '', t: 'Something to look at, number ' + (i + 1) + ', with a sentence that runs on to a second line', a: () => {} })); showAlerts(); window.alerts = keep;
+    const d = document.querySelector('.dlg'), r = d.getBoundingClientRect(), rows = [...d.querySelectorAll('.item')]; return { h: Math.round(r.height), rows: rows.length, more: /5 more/.test(d.textContent), min: Math.min(...rows.map(x => x.offsetHeight)), close: [...d.querySelectorAll('button')].some(b => /Close/.test(b.textContent) && b.getBoundingClientRect().bottom <= r.bottom) }; });
+  check(al.rows === 6 && al.more && al.h <= 667 * 0.88 && al.min >= 44 && al.close, 'eleven alerts show as the six most urgent, on part of the screen ' + JSON.stringify(al)); await p.evaluate(() => closeModal());
+  check(await p.evaluate(() => { const G = UI.G, a = alerts(); return a.every((x, i) => !i || a[i - 1].p <= x.p) && !a.some(x => /navy/.test(x.t)); }), 'alerts are sorted by urgency and the navy warning waits until a neighbour could attack');
+  check(await p.evaluate(() => { const o = JSON.parse(SW.serializeGame(UI.G)); delete o.logCut; o.ver = '1.0.0'; startGame(SW.deserializeGame(JSON.stringify(o)), false); return UI.G.day === o.day && UI.G.empires[0].alive; }), 'a save without the newer fields loads');
+  if (shots) await p.screenshot({ path: path.join(shots, '24-small-phone.png') });
+  // standing trades: off in an older save, switched in the market
+  check(await p.evaluate(() => { delete P_().autoTrade; openScreen('empire', 'market'); const b = [...document.querySelectorAll('.screen .card')].find(c => /Standing trades/.test(c.textContent)).querySelector('button'), was = b.textContent; b.click(); const r = was === 'Off' && P_().autoTrade === true; closeScreen(); return r; }), 'standing trades can be switched on in the market');
+  // the version in the menu comes from one place
+  await p.evaluate(() => showMainMenu()); check(await p.evaluate(() => document.querySelector('.menu').textContent.includes('v' + SW_VERSION) || document.querySelector('.menu').textContent.includes(SW_VERSION)), 'the menu shows the version');
+  await c2.close();
+}
 check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
 console.log(fails ? `\n${fails} UI check(s) FAILED` : '\nall UI checks passed');
 await browser.close();

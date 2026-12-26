@@ -352,5 +352,129 @@ for (const size of ['small', 'medium']) for (const script of scripts) {
   check(G2.over && G2.over.type === 'domination', 'holding enough rival first colonies wins Dominion');
 }
 
+// ---- standing orders for many units, and waking up when something hostile comes near ----
+{
+  const G = HX.makeGame({ size: 'small', script: 'pangaea', seed: 'orders', rivals: 1 });
+  const [A, Bp] = majors(G), needs = ev('needsOrders'), spawn = ev('spawnUnit'), free = (t, r) => G._grid.within(t, r).find(x => ev('passableTerrain')(G, x) && !G._mil.has(x) && !G._civ.has(x) && !G._cityAt.has(x));
+  for (const P of [A, Bp]) HX.foundCity(G, G.units.find(u => u.owner === P.id && u.type === 'settler'));
+  A.human = true; const home = G.cities.find(c => c.owner === A.id);
+  for (const u of G.units.filter(x => x.owner === A.id)) ev('removeUnit')(G, u);
+  for (const u of G.units.filter(x => G.players[x.owner].barbarian)) ev('removeUnit')(G, u);
+  const men = [1, 2, 3].map(() => spawn(G, 'militia', A.id, free(home.tile, 4))), rig = spawn(G, 'builder', A.id, free(home.tile, 4)), scout = spawn(G, 'scout', A.id, free(home.tile, 4));
+  let gr = HX.orderGroups(G, A.id);
+  check(gr.soldiers.length === 3 && gr.others.length === 2 && gr.resting.length === 0, 'the orders menu counts soldiers apart from Riggers and Explorers');
+  HX.bulkOrder(G, A.id, 'fortify', false);
+  check(men.every(u => u.order && u.order.t === 'fortify') && !rig.order && !scout.order, 'Fortify all leaves civilians and Explorers alone');
+  HX.bulkOrder(G, A.id, 'sleep', true);
+  check(rig.order && rig.order.t === 'sleep' && scout.order && scout.order.t === 'sleep' && men.every(u => u.order.t === 'fortify'), 'with civilians included they sleep, and resting units keep the order they have');
+  check(HX.orderGroups(G, A.id).resting.length === 5 && !men.some(u => needs(G, u)), 'resting units no longer ask for orders');
+  ev('watchRound')(G, A.id); check(![...men, rig, scout].some(u => u.order.alarm), 'nothing near, nobody wakes');
+  const B = ev('barbPid')(G), beast = spawn(G, 'skitter', B, free(rig.tile, 2));
+  ev('computeVisibility')(G, A.id); A.rage = 90; ev('watchRound')(G, A.id);
+  check(rig.order.alarm && needs(G, rig), 'a sleeping Rigger wakes when a hostile creature comes near');
+  check(round(G) && HX.deserializeGame(HX.serializeGame(G)).units.find(u => u.id === rig.id).order.alarm, 'a raised alarm survives save and load');
+  HX.setOrder(G, rig, 'hold'); ev('watchRound')(G, A.id);
+  check(!rig.order.alarm && !needs(G, rig), 'told to keep resting, it is not woken again by the same creature');
+  rig.hp = 60; ev('watchRound')(G, A.id); check(rig.order.alarm, 'being hurt wakes it again');
+  HX.bulkOrder(G, A.id, 'wake', true); gr = HX.orderGroups(G, A.id);
+  check(gr.resting.length === 0 && gr.soldiers.length === 3 && gr.others.length === 2, 'Wake all brings everyone back');
+  HX.bulkOrder(G, A.id, 'skip', false);
+  check(men.every(u => !needs(G, u)) && needs(G, rig), 'Skip all passes over the soldiers for this turn only');
+  const old = G.units.find(u => u.id === men[0].id); old.order = { t: 'fortify' }; ev('removeUnit')(G, beast); spawn(G, 'skitter', B, free(old.tile, 1));
+  ev('computeVisibility')(G, A.id); ev('watchRound')(G, A.id); check(old.order.t === 'fortify', 'an order from an older save is still read');
+}
+
+// ---- dealings that must add up ----
+{
+  const G = HX.makeGame({ size: 'small', script: 'pangaea', seed: 'deals', rivals: 2 });
+  const [A, Bp, C] = majors(G);
+  for (const P of [A, Bp, C]) HX.foundCity(G, G.units.find(u => u.owner === P.id && u.type === 'settler'));
+  for (const P of [A, Bp, C]) for (const Q of [A, Bp, C]) if (P !== Q && !P.met.includes(Q.id)) P.met.push(Q.id);
+  A.lastGold = 5; A.gold = 100; Bp.gold = 500; Bp.lastGold = 9;
+  const pay = { by: A.id, kind: 'gpt', amount: 4 };
+  check(HX.itemStatus(G, A.id, Bp.id, pay).ok, 'an income of 5 can promise 4 a turn');
+  HX.executeDeal(G, A.id, Bp.id, [pay]);
+  check(!HX.itemStatus(G, A.id, Bp.id, pay).ok && !HX.itemStatus(G, A.id, C.id, pay).ok, 'the same income cannot be promised twice');
+  check(HX.itemStatus(G, A.id, C.id, { by: A.id, kind: 'gpt', amount: 1 }).ok, 'what is left of it still can');
+  // an offer made in peace cannot be accepted once the two are at war
+  const stale = { id: G.nextId++, kind: 'deal', from: C.id, to: A.id, items: [{ by: C.id, kind: 'gpt', amount: 1 }], turn: G.turn }; C.lastGold = 20; G.offers.push(stale);
+  HX.declareWar(G, A.id, C.id); const kept = G.offers.includes(stale); if (!kept) G.offers.push(stale); HX.answerOffer(G, stale.id, true);
+  check(!kept && !G.deals.some(d => HX.atWar(G, d.from, d.to)), 'war takes old proposals off the table, and no deal starts between enemies');
+  ev('makePeace')(G, A.id, C.id); G.offers = [];
+  // offers and satellites of a faction that is gone
+  G.offers.push({ id: G.nextId++, kind: 'deal', from: C.id, to: A.id, items: [{ by: C.id, kind: 'gold', amount: 50 }], turn: G.turn }, { id: G.nextId++, kind: 'joinwar', from: Bp.id, to: A.id, target: C.id, turn: G.turn });
+  G.sats.push({ id: G.nextId++, type: 'sat_survey', owner: C.id, tile: G.cities.find(c => c.owner === C.id).tile, until: G.turn + 20 });
+  HX.declareWar(G, Bp.id, C.id); Bp.human = C.human = true; const n0 = G.log.length, cc = G.cities.find(c => c.owner === C.id);
+  G.cities.find(c => c.owner === A.id).auto = true;
+  ev('captureCity')(G, cc, Bp.id);
+  check(!C.alive && !G.offers.some(o => o.from === C.id || o.target === C.id) && !G.sats.some(s => s.owner === C.id), 'offers and satellites of a destroyed faction go with it');
+  check(G.log.slice(n0).some(l => l.pid === C.id && /has fallen to/.test(l.msg)), 'the owner is told when a colony falls to an assault');
+  // winning back the first colony
+  const own = G.cities.find(c => c.owner === Bp.id && c.origCap === Bp.id);
+  HX.declareWar(G, A.id, Bp.id); ev('captureCity')(G, own, A.id);
+  check(cc.capital && G.cities.filter(c => c.owner === Bp.id && c.capital).length === 1, 'another colony becomes the capital when the first one is lost');
+  ev('captureCity')(G, own, Bp.id);
+  const caps = G.cities.filter(c => c.owner === Bp.id && c.capital), pal = G.cities.filter(c => c.owner === Bp.id && c.buildings.includes('palace'));
+  check(caps.length === 1 && caps[0] === own && pal.length === 1, `a faction that wins back its first colony has one capital, not ${caps.length}`);
+}
+
+// ---- building queues, purchases, research, events, vaults ----
+{
+  const G = HX.makeGame({ size: 'small', script: 'pangaea', seed: 'queue', rivals: 1 });
+  const [A] = majors(G); HX.foundCity(G, G.units.find(u => u.owner === A.id && u.type === 'settler'));
+  const c = G.cities.find(x => x.owner === A.id), b = k => ({ k: 'b', key: k });
+  const D = BUILDINGS.find(B => B.req && !B.wonder && !B.project && !B.aff && !B.coastal && !BUILDINGS.find(x => x.key === B.req).req), R = BUILDINGS.find(x => x.key === D.req);
+  for (const k of [D.tech, R.tech]) if (k && !A.techs.includes(k)) A.techs.push(k);
+  A.techs.push(...TECHS.filter(t => t.s <= 2 && !A.techs.includes(t.key)).map(t => t.key));
+  const other = BUILDINGS.find(B => !B.req && !B.wonder && !B.project && !B.aff && !B.coastal && !B.hidden && B.key !== R.key && !c.buildings.includes(B.key) && HX.canBuildItem(G, c, b(B.key)).ok);
+  c.build = null; c.queue = []; c.buildings = c.buildings.filter(k => k !== R.key && k !== D.key);
+  HX.setBuild(G, c, b(other.key)); HX.setBuild(G, c, b(R.key), true); HX.setBuild(G, c, b(D.key));
+  check(c.build.key !== D.key, `${D.name} does not start while ${R.name} is only planned`);
+  c.queue = [b(R.key), b(D.key)]; HX.removeQueued(G, c, 0);
+  check(!c.queue.some(q => q.key === D.key), `taking ${R.name} off the list takes ${D.name} off too`);
+  c.build = b(R.key); c.queue = [b(D.key), b(other.key)];
+  if (HX.cancelBuild) HX.cancelBuild(G, c); else c.build = c.queue.shift();
+  check(c.build && c.build.key === other.key && !c.queue.length, 'stopping a building moves on to the next one that can be built');
+  c.queue = [0, 1, 2, 3, 4, 5].map(() => ({ k: 'u', key: 'militia' }));
+  check(HX.setBuild(G, c, { k: 'u', key: 'scout' }, true) === false && c.queue.length === 6, 'a full queue says no instead of dropping the item');
+  // buying with nowhere to put the unit
+  c.queue = []; c.build = { k: 'u', key: 'militia' }; A.gold = 5000; c.boughtTurn = -1;
+  for (const t of G._grid.within(c.tile, 1)) if (!G._mil.has(t) && ev('passableTerrain')(G, t)) ev('spawnUnit')(G, 'militia', A.id, t);
+  const g0 = A.gold, bought = HX.buyItem(G, c); check(bought || A.gold === g0, 'no credits are taken for a unit that has no room to appear');
+  // a stolen technology must not reset the research under way
+  const av = HX.availableTechs(A); HX.setResearch(G, A.id, av[0]); ev('learnTech')(G, A.id, av[1]);
+  check(A.research === av[0], 'learning another technology leaves the current research alone');
+  // options that cost credits need the credits
+  const EVS = HX.EVENTS; let free = 0, broke = 0;
+  for (const E of EVS) {
+    A.gold = 1e6; A.evChain = null; G.turn = 60; const ctx = E.setup(G, A.id, { city: c.id, name: c.name }); if (!ctx) continue;
+    for (let i = 0; i < E.options.length; i++) { const P = A; P.gold = 0; P.evChain = null; G.pendingEvents = { [A.id]: { key: E.key, ctx, turn: G.turn } }; HX.resolveEvent(G, A.id, i); if (P.gold < 0) { broke++; console.log('  below zero:', E.key, i, P.gold); } }
+    A.gold = 0; if (!E.options.some(o => !o.can || o.can(G, A.id, ctx))) { free++; console.log('  no way out:', E.key); }
+  }
+  check(broke === 0 && free === 0, 'no event choice takes credits the player does not have, and each event has a free way out');
+  // an event about a colony that was lost in the meantime
+  const Q = G.players.find(P => P.id !== A.id && !P.barbarian), food0 = c.food; c.owner = Q.id;
+  const H = EVS.find(E => E.key === 'harvest'); G.pendingEvents = { [A.id]: { key: 'harvest', ctx: { city: c.id, name: c.name, food: 25, gold: 45 }, turn: G.turn } };
+  HX.resolveEvent(G, A.id, 0); check(H && c.food === food0, 'an event about a lost colony does not feed its new owner'); c.owner = A.id;
+  // decoding a vault without kits
+  A.techs.push('deep_resonance'); const s = { id: 9901, kind: 'vault', tile: c.tile }; G.sites.push(s);
+  const u = ev('spawnUnit')(G, 'scout', A.id, G._grid.within(c.tile, 3).find(t => ev('passableTerrain')(G, t) && !G._mil.has(t)) ?? c.tile); u.charges = 0;
+  ev('finishDig')(G, u, s); check(u.charges === 0 && A.vaults.includes(9901), 'decoding a vault neither uses nor hands out an expedition kit');
+}
+
+// ---- a faction without a colony that loses its last Colony Pod is out; names stay unknown until you meet ----
+{
+  const G = HX.makeGame({ size: 'small', script: 'pangaea', seed: 'pod', rivals: 2 });
+  const [A, Bp, C] = majors(G); A.human = true; A.met = [Bp.id]; Bp.met.push(A.id, C.id); C.met.push(Bp.id);
+  let n0 = G.log.length; HX.declareWar(G, Bp.id, C.id);
+  const names = l => l.msg.includes(CIVS[C.civ].name);
+  check(G.log.slice(n0).some(l => l.pid === A.id) && !G.log.slice(n0).some(l => l.pid === A.id && names(l)), 'news of a war does not name a faction you have not met');
+  const pod = G.units.find(u => u.owner === C.id && u.type === 'settler'); ev('killUnit')(G, pod, Bp.id);
+  check(!C.alive && !G.units.some(u => u.owner === C.id), 'losing the last Colony Pod before founding a colony ends that faction');
+  check(!G.log.some(l => l.pid === A.id && names(l)), 'nor does news of its end');
+  HX.foundCity(G, G.units.find(u => u.owner === Bp.id && u.type === 'settler')); const p2 = ev('spawnUnit')(G, 'settler', Bp.id, G._grid.within(G.cities[0].tile, 3).find(t => ev('passableTerrain')(G, t) && !G._civ.has(t)));
+  HX.disbandUnit(G, p2); check(Bp.alive, 'a faction with a colony can lose a Colony Pod and carry on');
+}
+
 console.log(`${passes} checks passed, ${fails} failed (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 if (fails) process.exit(1);

@@ -35,7 +35,7 @@ Object.assign(Panels, {
         const job = c.job ? KC.bById(G, c.job) : null;
         list.appendChild(h('div', { class: 'it tap', onclick: () => Panels.colonist(c.id) },
           h('div', { class: 'avatar' }, ic(c.spec, 'sp-' + c.spec)),
-          h('div', { class: 'grow' }, h('div', { class: 'ell' }, c.name + ' · ' + Math.floor(c.age)), h('div', { class: 'sub ell' }, (c.leaving ? 'leaving · ' : '') + (c.rest ? 'resting · ' : '') + (job ? KC.def(job).name + ' (' + 'ABC'[c.shift] + ')' + (c.pinJob ? ' 📌' : '') : KC.canWork(c) ? 'unemployed' : KC.stage(c)) + (c.homeless ? ' · homeless' : '') + (c.morale < 40 ? ' · ' + lowest(c) : ''))),
+          h('div', { class: 'grow' }, h('div', { class: 'ell' }, c.name + ' · ' + Math.floor(c.age)), h('div', { class: 'sub ell' }, (c.leaving ? 'leaving · ' : '') + (c.rest ? 'resting · ' : '') + (job ? KC.def(job).name + ' (' + 'ABC'[c.shift] + ')' + (c.pinJob ? ' · pinned' : '') : KC.canWork(c) ? 'unemployed' : KC.stage(c)) + (c.homeless ? ' · homeless' : '') + (c.morale < 40 ? ' · ' + lowest(c) : ''))),
           h('div', { style: 'width:70px' }, barEl(c.morale / 100, c.morale < 35 ? 'bad' : c.morale < 55 ? 'warn' : ''), h('div', { class: 'sub', style: 'text-align:right' }, 'morale ' + Math.round(c.morale)))));
       }
       if (cs.length > 150) list.appendChild(h('p', { class: 'small mut' }, '…and ' + (cs.length - 150) + ' more'));
@@ -132,8 +132,8 @@ Object.assign(Panels, {
       c.leaving ? h('p', { class: 'bad small' }, 'Homesick: will board the next rocket home unless morale recovers above 60.') : null,
       c.rest ? h('p', { class: 'warnc small' }, 'Recovering from a breakdown (' + c.rest + 'h).') : null,
       h('div', { class: 'row wrap', style: 'margin-top:8px' },
-        KC.canWork(c) ? h('button', { 'data-act': 'job', onclick: () => this.colonistJob(c.id) }, c.pinJob ? 'Change job 📌' : 'Choose job') : null,
-        c.home ? h('button', { 'data-act': 'home', onclick: () => this.colonistHome(c.id) }, c.pinHome ? 'Move 📌' : 'Move home') : null,
+        KC.canWork(c) ? h('button', { 'data-act': 'job', onclick: () => this.colonistJob(c.id) }, c.pinJob ? [ic('pin'), 'Change job'] : 'Choose job') : null,
+        c.home ? h('button', { 'data-act': 'home', onclick: () => this.colonistHome(c.id) }, c.pinHome ? [ic('pin'), 'Move home'] : 'Move home') : null,
         !c.rest && KC.stage(c) !== 'child' ? h('button', { 'data-act': 'rest', onclick: () => { KC.giveRest(G, [c.id]); HUD.toast(c.name.split(' ')[0] + ' takes a sol off.', 'good'); Modal.close(); Sheet.render(); } }, 'A sol off') : null),
     ], [['Close'], ['Show home', () => { if (home) { R.centerOn(home.x + home.s / 2, home.y + home.s / 2); R.sel = { k: 'b', id: home.id }; Panels.building(home); } }]]);
   },
@@ -145,7 +145,7 @@ Object.assign(Panels, {
     for (const a of G.applicants) {
       const on = o && o.ark.has(a.aid);
       list.appendChild(h('div', { class: 'it' + (pick ? ' tap' : ''), onclick: pick ? () => { if (on) o.ark.delete(a.aid); else if (o.ark.size < KC.arkSize(G)) o.ark.add(a.aid); else { HUD.toast('The ark is full.', 'warn'); return; } Sound.play('tap'); Sheet.render(); } : null },
-        pick ? h('div', { style: 'font-size:20px;width:24px' }, on ? '☑' : '☐') : null,
+        pick ? h('div', { class: 'tick' + (on ? ' on' : ''), 'aria-label': on ? 'Selected' : 'Not selected' }, ic(on ? 'boxOn' : 'box')) : null,
         h('div', { class: 'avatar' }, ic(a.spec, 'sp-' + a.spec)),
         h('div', { class: 'grow' }, h('div', { class: 'ell' }, a.name + ' · ' + Math.floor(a.age) + ' · ' + SPECS[a.spec].name), h('div', null, ...a.traits.map(t => h('span', { class: 'chip ' + (TRAITS[t].good ? 'good' : 'bad') }, TRAITS[t].name))))));
     }
@@ -189,6 +189,7 @@ Object.assign(Panels, {
       if (k === 'sponsor') return this.sponsorBody();
       if (k === 'exports') return this.exportsBody();
       const o = UI.order, out = [];
+      for (const id of o.ark) if (!G.applicants.some(a => a.aid === id)) o.ark.delete(id); // someone in the order has left the pool
       const s = KC.orderSummary(G, o.cargo, [...o.ark]);
       const free = G.rockets.find(r => r.st === 'home');
       const summary = h('div', { class: 'card' }, h('div', { class: 'row' }, h('span', { class: 'grow' }, 'Order: ' + fmt(s.w || 0) + ' / ' + s.cap + ' cargo' + (o.ark.size ? ' + ' + o.ark.size + ' colonists' : '')), h('b', { class: (s.price > G.funds ? 'bad' : '') }, fmt(s.price || 0) + ' ¤')),
@@ -204,7 +205,7 @@ Object.assign(Panels, {
             o.force = false;
             const r = KC.orderRocket(G, o.cargo, [...o.ark]);
             if (r.err) { HUD.toast(r.err, 'bad'); Sound.play('error'); return; }
-            Sound.play('rocket'); HUD.toast('Rocket ' + r.rocket.id + ' launched. Arrival in ' + r.rocket.t + ' hours.', 'good'); o.cargo = {}; o.ark.clear(); this._rt = 'fleet'; Sheet.render(true);
+            Sound.play('rocket'); HUD.toast('Rocket ' + r.rocket.id + ' launched. Arrival in ' + r.rocket.t + ' hours.', 'good'); o.cargo = {}; o.ark.clear(); Sheet.go('fleet');
           } }, 'Launch')));
       if (k === 'fleet') {
         const list = h('div', { class: 'list' });
@@ -214,9 +215,9 @@ Object.assign(Panels, {
         }
         out.push(list);
         const m = KC.exportManifest(G);
-        out.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('span', { class: 'grow small' }, G.exportOn ? (m.value ? 'The next rocket home carries exports worth about ' + m.value + ' funding.' : 'Nothing to export right now.') : 'Exports are off.'), h('button', { onclick: () => { this._rt = 'exports'; Sheet.render(true); } }, 'Exports')));
+        out.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('span', { class: 'grow small' }, G.exportOn ? (m.value ? 'The next rocket home carries exports worth about ' + m.value + ' funding.' : 'Nothing to export right now.') : 'Exports are off.'), h('button', { onclick: () => { Sheet.go('exports'); } }, 'Exports')));
         out.push(kv('Sponsor', SPONSORS[G.cfg.sponsor].name)); out.push(kv('Rare metals / Kessite in stock', fmt(G.res.rare) + ' / ' + fmt(G.res.crystals)));
-        out.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'pri grow', onclick: () => { this._rt = 'cargo'; Sheet.render(true); } }, 'Order cargo'), h('button', { class: 'grow', onclick: () => { this._rt = 'ark'; Sheet.render(true); } }, 'Send colonists')));
+        out.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'pri grow', onclick: () => { Sheet.go('cargo'); } }, 'Order cargo'), h('button', { class: 'grow', onclick: () => { Sheet.go('ark'); } }, 'Send colonists')));
         return out;
       }
       out.push(summary);
@@ -236,20 +237,17 @@ Object.assign(Panels, {
       return out;
     } });
   },
-  log() {
-    const G = UI.G;
-    UI.logSeen = G.log.length;
-    this._lf = this._lf || 'all';
-    Sheet.show({ tab: 'log', title: 'Colony log', icon: 'log', tall: true, live: true, tabs: [['all', 'All'], ['alerts', 'Alerts'], ['good', 'Good news']], tabK: this._lf, body: k => {
-      this._lf = k; UI.logSeen = G.log.length;
-      const list = h('div', { class: 'list' });
-      const items = G.log.slice().reverse().filter(l => k === 'all' || (k === 'alerts' ? l.k === 'bad' || l.k === 'warn' : l.k === 'good'));
-      for (const l of items.slice(0, 120)) list.appendChild(h('div', { class: 'it' + (l.x !== undefined ? ' tap' : ''), onclick: l.x !== undefined ? () => { R.centerOn(l.x + 0.5, l.y + 0.5); R.addAnim({ k: 'ping', x: l.x, y: l.y, dur: 1.6 }); Sheet.close(); } : null },
-        h('div', { style: 'width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:' + ({ bad: 'var(--bad)', warn: 'var(--warn)', good: 'var(--good)' }[l.k] || 'var(--acc2)') }),
-        h('div', { class: 'grow' }, h('div', { class: 'small' }, l.m), h('div', { class: 'sub' }, KC.fmtTime(l.t) + (l.x !== undefined ? ' · tap to view' : '')))));
-      if (!items.length) list.appendChild(emptyState('lander', k === 'alerts' ? 'No alerts' : k === 'good' ? 'No good news yet' : 'Nothing yet', k === 'alerts' ? 'Warnings and emergencies will be listed here.' : 'Milestones, arrivals and discoveries will be listed here.'));
-      return list;
-    } });
+  log() { this.advice('log'); },
+  logBody() {
+    const G = UI.G, k = this._lf = this._lf || 'all';
+    UI.logSeen = G.log[G.log.length - 1] || null;
+    const list = h('div', { class: 'list' });
+    const items = G.log.slice().reverse().filter(l => k === 'all' || (k === 'alerts' ? l.k === 'bad' || l.k === 'warn' : l.k === 'good'));
+    for (const l of items.slice(0, 120)) list.appendChild(h('div', { class: 'it' + (l.x !== undefined ? ' tap' : ''), onclick: l.x !== undefined ? () => { R.centerOn(l.x + 0.5, l.y + 0.5); R.addAnim({ k: 'ping', x: l.x, y: l.y, dur: 1.6 }); Sheet.close(); } : null },
+      h('div', { style: 'width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:' + ({ bad: 'var(--bad)', warn: 'var(--warn)', good: 'var(--good)' }[l.k] || 'var(--acc2)') }),
+      h('div', { class: 'grow' }, h('div', { class: 'small' }, l.m), h('div', { class: 'sub' }, KC.fmtTime(l.t) + (l.x !== undefined ? ' · tap to view' : '')))));
+    if (!items.length) list.appendChild(emptyState('lander', k === 'alerts' ? 'No alerts' : k === 'good' ? 'No good news yet' : 'Nothing yet', k === 'alerts' ? 'Warnings and emergencies will be listed here.' : 'Milestones, arrivals and discoveries will be listed here.'));
+    return [h('div', { class: 'tabs wrap', style: 'padding:0 0 8px' }, ...[['all', 'All'], ['alerts', 'Alerts'], ['good', 'Good news']].map(([f, n]) => h('button', { class: k === f ? 'on' : '', 'data-lf': f, onclick: () => { this._lf = f; Sound.play('tap'); Sheet.render(true); } }, n))), list];
   },
   // Reshaping Kessa: the globe, four gauges, the stages, what feeds each gauge, and comet strikes
   reshapeBody() {
@@ -307,7 +305,7 @@ Object.assign(Panels, {
       out.push(h('div', { class: 'small mut' }, h('span', { style: 'color:#8fdc8a' }, '— colonists  '), h('span', { style: 'color:#b48cff' }, '— research per sol  '), h('span', { style: 'color:#f6e27a' }, '— funding'), ' (each scaled to its peak)'));
       out.push(sec('Milestones'));
       const list = h('div', { class: 'list' });
-      for (const [k, m] of Object.entries(KC.MILESTONES)) list.appendChild(h('div', { class: 'it' }, h('span', { class: 'gk' + (G.ms[k] ? ' on' : '') }, G.ms[k] ? ic('check') : null), h('div', { class: 'grow' }, h('div', { class: G.ms[k] ? 'good' : '' }, m.name), h('div', { class: 'sub' }, m.desc + (m.grant ? ' · grant ' + m.grant : ''))), h('span', { class: 'small mut' }, G.ms[k] ? 'sol ' + G.ms[k] : '')));
+      for (const [k, m] of Object.entries(KC.MILESTONES)) list.appendChild(h('div', { class: 'it' }, h('span', { class: 'gk' + (G.ms[k] ? ' on' : '') }, G.ms[k] ? ic('check') : null), h('div', { class: 'grow' }, h('div', { class: G.ms[k] ? 'good' : '' }, m.name), h('div', { class: 'sub' }, m.desc + (m.grant ? ' · grant ' + KC.grantOf(G, k) : ''))), h('span', { class: 'small mut' }, G.ms[k] ? 'sol ' + G.ms[k] : '')));
       out.push(list);
       out.push(sec('Statistics'));
       out.push(kv('Births / deaths', G.st.births + ' / ' + G.st.deaths)); out.push(kv('Arrived / left', G.st.arrived + ' / ' + G.st.left)); out.push(kv('Anomalies investigated', String(G.st.anomalies)));
@@ -316,9 +314,11 @@ Object.assign(Panels, {
       return out;
     } });
   },
-  advice() {
+  // 2.4: the colony log lives here too, as the second page: what to do now, and what has happened
+  advice(tab) {
     const G = UI.G;
-    Sheet.show({ title: 'Advisor', icon: 'advisor', iconCls: 'res-power', live: true, body: () => {
+    Sheet.show({ title: () => Sheet.cur && Sheet.cur.tabK === 'log' ? 'Colony log' : 'Advisor', icon: 'advisor', iconCls: 'res-power', tall: true, live: true, tabs: [['now', 'What to do'], ['log', () => UI.unread && Sheet.cur.tabK !== 'log' ? 'Log · new' : 'Log']], tabK: tab || 'now', body: k => {
+      if (k === 'log') return this.logBody();
       const items = KC.advice(G), out = [h('p', { class: 'small mut' }, 'What needs attention now, worst first, with a shortcut for each.')];
       const col = { bad: 'var(--bad)', warn: 'var(--warn)', info: 'var(--acc2)' };
       for (const a of items) {

@@ -15,6 +15,7 @@ function rerender() {
   if (!same) el.classList.add('enter');
   $('screens').replaceChildren(el); placeToasts();
   const nb = el.querySelector('.body'); if (nb) { nb.dataset.k = S.k + ':' + S.tab + ':' + S.arg; if (same) nb.scrollTop = st; }
+  { const tb = el.querySelector('.tabs'), on = tb && tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - tb.clientWidth / 2; } // the chosen tab is always in view
   updateHUD();
 }
 function frame(title, tabs, body, opts) {
@@ -207,6 +208,7 @@ SCREENS.empire = (S) => {
           on ? h('button', { class: 'small', onclick: act(() => SW.cancelEdict(G, e, k)) }, 'End') : h('button', { class: 'small ' + (err ? '' : 'pri'), disabled: !!err, onclick: act(() => SW.enactEdict(G, e, k)) }, fmt(SW.edictCost(G, e, k)) + ' influence')); })];
   } else if (tab === 'market') {
     body = [h('div', { class: 'card' }, h('div', null, 'Energy ', h('b', null, fmt(e.res.energy))), h('p', { class: 'mut', style: 'font-size:13px' }, 'Trade surplus for what you lack. Energy is the currency of the galactic market.' + (e.ethos.includes('mercantile') ? ' Your Mercantile ethos gets better prices.' : ''))),
+      h('div', { class: 'card row sp' }, h('div', { class: 'grow' }, h('b', null, 'Standing trades'), h('div', { class: 'mut', style: 'font-size:12.5px' }, 'Each month, energy beyond a reserve of about 1,200 buys alloys, shortages of food, goods and minerals are covered, and very large stockpiles are sold.')), h('button', { class: e.autoTrade ? 'on' : '', onclick: () => { e.autoTrade = !e.autoTrade; Settings.set('autoTrade', e.autoTrade); rerender(); } }, e.autoTrade ? 'On' : 'Off')),
       Object.keys(MARKET).map(r => h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', { class: 'row' }, icon(r), h('b', null, RES_INFO[r].name), h('span', { class: 'mut' }, fmt(e.res[r]))), h('span', { class: 'mut', style: 'font-size:12px' }, `buy ${SW.marketPrice(G, e, r, true).toFixed(2)} · sell ${SW.marketPrice(G, e, r, false).toFixed(2)}`)),
         h('div', { class: 'row', style: 'margin-top:8px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res.energy < Math.ceil(SW.marketPrice(G, e, r, true) * n), onclick: act(() => SW.marketTrade(G, e, r, n, true)) }, `Buy ${n}`))), h('div', { class: 'row', style: 'margin-top:6px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res[r] < n, onclick: act(() => SW.marketTrade(G, e, r, n, false)) }, `Sell ${n}`)))))];
   } else {

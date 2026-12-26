@@ -17,7 +17,7 @@ const MILESTONES = {
   techs15: { name: 'Discovery', desc: 'Research 15 technologies.', grant: 400, score: 150 },
   techs30: { name: 'Mastery', desc: 'Research 30 technologies.', grant: 600, score: 300 },
   parts: { name: 'Made on Kessa', desc: 'Produce machine parts locally.', grant: 200, score: 50 },
-  export: { name: 'First Export', desc: 'Sell rare metals or Kessite at home.', grant: 0, score: 60 },
+  export: { name: 'First Export', desc: 'Sell exports at home.', grant: 0, score: 60 },
   storm: { name: 'Weathered', desc: 'Survive a dust storm.', grant: 150, score: 40 },
   selfFood: { name: 'Self-Fed', desc: 'Five sols without hunger or food imports, with 20+ colonists.', grant: 500, score: 150 },
   spire: { name: 'Charter Spire', desc: 'Raise the Charter Spire.', grant: 0, score: 300 },
@@ -71,7 +71,7 @@ function freeSettlers(G) {
 function techCount(G) { return Object.keys(G.research.done).length; }
 function hasBuilt(G, pred) { return G.buildings.some(b => b.built && pred(b)); }
 function checkMilestones(G) {
-  const sol = solOf(G.tick), pop = G.colonists.length, nt = techCount(G);
+  const pop = G.colonists.length, nt = techCount(G);
   const conds = {
     power: () => hasBuilt(G, b => !b.mod && BUILDINGS[b.t].gen && b.t !== 'lander'), hub: () => hasBuilt(G, b => b.t === 'hub'),
     water: () => hasBuilt(G, b => b.t === 'icedrill' || b.t === 'condenser'), air: () => hasBuilt(G, b => b.t === 'airsynth'),
@@ -81,13 +81,17 @@ function checkMilestones(G) {
     selfFood: () => pop >= 20 && G.hist.length >= 5 && G.hist.slice(-5).every(h => h.pop >= 20 && !h.short.food && !(h.imp && h.imp.food)),
     spire: () => hasBuilt(G, b => b.t === 'spire'),
   };
-  for (const k in conds) if (!G.ms[k] && conds[k]()) {
-    G.ms[k] = sol; const m = MILESTONES[k];
-    if (m.grant) { const g = Math.round(m.grant * DIFFICULTY[G.cfg.difficulty].funds); G.funds += g; }
-    addConf(G, 3);
-    log(G, 'Milestone: ' + m.name + '. ' + m.desc + (m.grant ? ' The sponsor sends a grant of ' + Math.round(m.grant * DIFFICULTY[G.cfg.difficulty].funds) + '.' : ''), 'good');
-    fx(G, { k: 'milestone', id: k });
-  }
+  for (const k in conds) if (!G.ms[k] && conds[k]()) reachMilestone(G, k);
+}
+// the first time only: note the sol, pay the grant, tell the player (2.4: anomalies, storms and exports go through here too,
+// so their grants are really paid)
+const grantOf = (G, k) => Math.round(MILESTONES[k].grant * DIFFICULTY[G.cfg.difficulty].funds);
+function reachMilestone(G, k) {
+  if (G.ms[k]) return;
+  G.ms[k] = solOf(G.tick); const m = MILESTONES[k], g = grantOf(G, k);
+  G.funds += g; addConf(G, 3);
+  log(G, 'Milestone: ' + m.name + '. ' + m.desc + (g ? ' The sponsor sends a grant of ' + g + '.' : ''), 'good');
+  fx(G, { k: 'milestone', id: k });
 }
 // what Independence needs, with progress
 function independence(G) {
@@ -163,4 +167,4 @@ function solStep(G) {
   }
 }
 function lose(G, sol, reason) { G.over = { win: false, sol, reason }; G.over.score = score(G); log(G, reason, 'bad'); fx(G, { k: 'over' }); }
-Object.assign(KC, { FREE_GOALS, freeGoals, MILESTONES, checkMilestones, independence, score, techCount });
+Object.assign(KC, { reachMilestone, grantOf, FREE_GOALS, freeGoals, MILESTONES, checkMilestones, independence, score, techCount });

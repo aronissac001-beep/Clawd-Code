@@ -1,12 +1,26 @@
 // ===== hud.js : resource bar, clock, hazards, toasts, bottom sheet, placement bar, modal =====
+// stock figures on the strip: whole numbers, and 1.2k from a thousand up, so six of them fit a phone
+const chipNum = v => v >= 1000 ? (v / 1000).toFixed(v >= 9950 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.floor(v + 0.001));
+const UNIT = { power: ' an hour', funds: '', pop: '', rp: '' };
 const HUD = {
+  // funding, people and what keeps them alive always fit the screen; materials follow on the next page, the short ones first
+  VITAL: ['funds', 'pop', 'power', 'water', 'oxygen', 'food'],
   build() {
-    const bar = $('#resBar'); bar.innerHTML = '';
-    this.chips = {};
-    for (const k of ['funds', 'pop', 'power', 'water', 'oxygen', 'food', 'metals', 'sinter', 'parts', 'polymers', 'electronics', 'fuel', 'rare', 'crystals', 'rp']) {
-      const el = h('button', { class: 'rc', 'data-res': k, 'aria-label': k === 'pop' ? 'Colonists' : RES[k].name, onclick: () => Panels.resource(k) }, ic(resIcon(k), 'res-' + k), h('span', { class: 'v' }, '0'), h('span', { class: 'd' }, ''));
-      bar.appendChild(el); this.chips[k] = el;
+    const bar = $('#resBar'); bar.innerHTML = ''; bar.scrollLeft = 0;
+    this.chips = {}; this._order = '';
+    for (const k of [...this.VITAL, 'metals', 'sinter', 'parts', 'polymers', 'electronics', 'fuel', 'rare', 'crystals', 'rp']) {
+      const el = h('button', { class: 'rc' + (k === 'funds' || k === 'power' ? ' wide' : ''), 'data-res': k, onclick: () => Panels.resource(k) }, ic(resIcon(k), 'res-' + k), h('span', { class: 'v' }, '0'), h('span', { class: 'd' }, ''));
+      el._n = k === 'pop' ? 'Colonists' : RES[k].name; el.setAttribute('aria-label', el._n); bar.appendChild(el); this.chips[k] = el;
     }
+    this.markMore();
+  },
+  // the arrow at the right edge turns the page, and back again at the end
+  pageRes() { const b = $('#resBar'), end = b.scrollLeft + b.clientWidth >= b.scrollWidth - 4; b.scrollTo({ left: end ? 0 : b.scrollLeft + b.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
+  markMore() {
+    const b = $('#resBar'), m = $('#resMore'), fits = b.scrollWidth <= b.clientWidth + 4; m.hidden = fits; if (fits) return;
+    const end = b.scrollLeft + b.clientWidth >= b.scrollWidth - 4, low = Object.keys(this.chips).filter(k => !this.VITAL.includes(k) && /warn|crit/.test(this.chips[k].className)).length, first = b.scrollLeft < 8;
+    m.classList.toggle('back', end); m.classList.toggle('low', first && low > 0);
+    m.setAttribute('aria-label', end ? 'Back to the first resources' : 'More resources' + (low ? ', ' + low + ' running low' : ''));
   },
   totals() {
     const G = UI.G, o = { power: { prod: 0, dem: 0, sto: 0, cap: 0 }, water: { sto: 0, cap: 0 }, oxygen: { sto: 0, cap: 0 } };
@@ -26,18 +40,24 @@ const HUD = {
     const T = this.totals(), cap = KC.storageCap(G);
     const set = (k, val, d, cls) => { const el = this.chips[k]; if (!el) return; const v = el.children[1], de = el.children[2], s = String(val);
       // a brief highlight when a value changes, so the eye catches income and spending
-      const changed = v.textContent !== s && v.textContent !== '0'; v.textContent = s; de.textContent = d; de.className = 'd' + (d.startsWith('+') ? ' pos' : d.startsWith('-') ? ' neg' : '');
-      el.className = 'rc' + (cls ? ' ' + cls : '') + (changed && (k === 'funds' || k === 'pop') ? ' tick' : ''); };
+      const changed = v.textContent !== s && v.textContent !== '0'; v.textContent = s; de.textContent = d; if (el._u !== d) { el._u = d; el.setAttribute('aria-label', el._n + ' ' + s + (d ? ', ' + d + (UNIT[k] === undefined && d !== 'full' ? ' a sol' : UNIT[k] || '') : '')); } de.className = 'd' + (d.startsWith('+') ? ' pos' : d.startsWith('-') ? ' neg' : '');
+      el.className = 'rc' + (k === 'funds' || k === 'power' ? ' wide' : '') + (cls ? ' ' + cls : '') + (changed && (k === 'funds' || k === 'pop') ? ' tick' : ''); };
     set('funds', fmt(G.funds), '');
     const homes = [...(G._domes || new Map()).values()].reduce((s, I) => s + I.cap, 0);
-    set('pop', G.colonists.length, homes ? 'homes ' + homes : '');
-    set('power', T.power.cap ? Math.round(100 * T.power.sto / T.power.cap) + '%' : fmt(T.power.prod), fmtSigned(T.power.prod - T.power.dem) + '/h', T.power.dem > T.power.prod + T.power.sto + 0.1 ? 'crit' : T.power.cap && T.power.sto < T.power.cap * 0.15 && T.power.dem > T.power.prod ? 'warn' : '');
-    for (const k of ['water', 'oxygen']) { const r = rate(k); set(k, fmt(T[k].sto), fmtSigned(r) + '/sol', (G.sol.short[k] || 0) > 0 && T[k].sto < 1 ? 'crit' : r < 0 && T[k].sto < 20 ? 'warn' : ''); }
+    set('pop', G.colonists.length, homes ? 'of ' + homes : '');
+    set('power', T.power.cap ? (T.power.sto > T.power.cap * 0.995 ? 'Full' : Math.round(100 * T.power.sto / T.power.cap) + '%') : chipNum(T.power.prod), fmtSigned(T.power.prod - T.power.dem), T.power.dem > T.power.prod + T.power.sto + 0.1 ? 'crit' : T.power.cap && T.power.sto < T.power.cap * 0.15 && T.power.dem > T.power.prod ? 'warn' : '');
+    for (const k of ['water', 'oxygen']) { const r = rate(k); set(k, chipNum(T[k].sto), fmtSigned(r), (G.sol.short[k] || 0) > 0 && T[k].sto < 1 ? 'crit' : r < 0 && T[k].sto < 20 ? 'warn' : ''); }
     for (const k of ['food', 'metals', 'sinter', 'parts', 'polymers', 'electronics', 'fuel', 'rare', 'crystals']) {
       const r = rate(k), v = G.res[k];
       const crit = k === 'food' ? G.colonists.length && v < 1 : false;
-      set(k, fmt(v), fmtSigned(r) + '/sol', crit ? 'crit' : (r < 0 && v < -r * 2 && G.colonists.length) || (v >= cap - 0.5 && k !== 'food') ? 'warn' : '');
+      // food turns amber as soon as the advisor sees a shortage coming, other goods when two sols are left
+      const low = k === 'food' ? r < -0.5 && v < -r * 5 : r < -0.3 && v < -r * 2;
+      set(k, chipNum(v), v >= cap - 0.5 ? 'full' : fmtSigned(r), crit ? 'crit' : low && G.colonists.length ? 'warn' : '');
     }
+    // materials that run low come first on their page (never while the player is looking at it)
+    const bar = $('#resBar'), mats = Object.keys(this.chips).filter(k => !this.VITAL.includes(k)), rank = k => /crit/.test(this.chips[k].className) ? 0 : /warn/.test(this.chips[k].className) ? 1 : 2, order = mats.slice().sort((a, b) => rank(a) - rank(b));
+    if (bar.scrollLeft < 8 && order.join() !== this._order) { this._order = order.join(); for (const k of order) bar.appendChild(this.chips[k]); }
+    this.markMore();
     set('rp', fmt(G._rp || 0) + '/h', G.research.cur ? Math.round(100 * (G.research.prog[G.research.cur] || 0) / KC.techCost(G, G.research.cur)) + '%' : 'idle', G.research.cur ? '' : 'warn');
     // hazards
     const hz = $('#hzBar'), items = [];
@@ -56,14 +76,29 @@ const HUD = {
     ab.hidden = !(nb + nw); ab.textContent = nb + nw; ab.className = nb ? '' : 'warn'; $('#btnAdvice').classList.toggle('pulse', nb > 0);
     // pips
     $('[data-tab=research] .pip').hidden = !!G.research.cur || !Object.keys(KC.TECHS).some(id => KC.techAvailable(G, id));
-    const unread = G.log.slice(UI.logSeen).some(l => l.k === 'bad' || l.k === 'warn');
-    $('[data-tab=log] .pip').hidden = !unread;
+    // counted back to the last line the player saw (2.4: a position stopped working once the log had reached its 250 lines)
+    let unread = false; for (let i = G.log.length - 1; i >= 0 && G.log[i] !== UI.logSeen; i--) if (G.log[i].k === 'bad' || G.log[i].k === 'warn') { unread = true; break; }
+    UI.unread = unread;
     { const wp = $('[data-tab=world] .pip'); if (wp) wp.hidden = !(G.world && G.world.offers.length); }
-    $('#toasts').style.top = (($('#top').getBoundingClientRect().bottom | 0) + 6) + 'px';
+    this.placeToasts();
+  },
+  // messages never lie over a control: under the top bar on the map, above the edge of a half-height panel, in their own strip at the
+  // foot of a full-height one, and over the title line of dialogs and full screens
+  placeToasts() {
+    const box = this.box || (this.box = $('#toasts')), app = $('#app'), sh = $('#sheet'), open = !sh.hidden, tall = open && sh.classList.contains('tall');
+    const over = Modal.open || $('#screens').children.length > 0, home = !over && tall ? sh : app, mode = over ? 'over' : tall ? 'strip' : open ? 'above' : 'map';
+    if (box.parentNode !== home || (home === sh && sh.lastChild !== box)) home.appendChild(box);
+    if (box.className !== mode) box.className = mode;
+    const topB = $('#hud').hidden ? 0 : $('#top').getBoundingClientRect().bottom | 0;
+    if (mode === 'map') { box.style.top = topB + 6 + 'px'; box.style.bottom = ''; }
+    else if (mode === 'above') { const y = sh.getBoundingClientRect().top | 0; box.style.top = ''; box.style.bottom = innerHeight - y + 6 + 'px'; box.style.maxHeight = Math.max(40, y - topB - 10) + 'px'; }
+    else { box.style.top = box.style.bottom = ''; }
+    if (mode !== 'above') box.style.maxHeight = ''; if (mode !== 'map') while (box.children.length > 1) box.firstChild.remove();
   },
   toast(msg, kind, entry) {
-    const box = $('#toasts');
-    while (box.children.length >= 2) box.firstChild.remove();
+    this.placeToasts(); const box = this.box;
+    // one line at a time where space is short
+    while (box.children.length >= (box.className === 'map' ? 2 : 1)) box.firstChild.remove();
     const el = h('div', { class: 'toast ' + (kind || '') + (entry && entry.x !== undefined ? ' go' : ''), onclick: () => { if (entry && entry.x !== undefined) R.centerOn(entry.x + 0.5, entry.y + 0.5); el.remove(); } }, msg);
     box.appendChild(el);
     setTimeout(() => el.remove(), kind === 'bad' ? 6500 : 4500);
@@ -96,7 +131,7 @@ const Sheet = {
     el.appendChild(head);
     if (opt.tabs) {
       const tabs = h('div', { class: 'tabs' + (opt.gridTabs ? ' grid' : ''), style: opt.gridTabs ? 'grid-template-columns:repeat(' + opt.tabs.length + ',minmax(0,1fr))' : null });
-      for (const [k, label] of opt.tabs) tabs.appendChild(h('button', { class: opt.tabK === k ? 'on' : '', 'data-k': k, onclick: () => { opt.tabK = k; Sound.play('tap'); this.render(true); } }, label));
+      for (const [k, label] of opt.tabs) tabs.appendChild(h('button', { class: opt.tabK === k ? 'on' : '', 'data-k': k, onclick: () => { opt.tabK = k; Sound.play('tap'); this.render(true); } }, typeof label === 'function' ? label() : label));
       el.appendChild(tabs);
     }
     const body = h('div', { class: 'sh-body' });
@@ -104,9 +139,11 @@ const Sheet = {
     catch (e) { body.appendChild(h('p', { class: 'bad' }, 'Error: ' + e.message)); console.error(e); }
     el.appendChild(body);
     if (!first) body.scrollTop = scroll;
+    HUD.placeToasts();
   },
+  go(k) { if (this.cur) { this.cur.tabK = k; this.render(true); } }, // turn to another tab of the open panel
   refresh() { if (this.cur && this.cur.live && !this.busy && !$('#sheet').hidden) { const now = performance.now(); if (now - (this._last || 0) > 900) { this._last = now; this.render(false); } } },
-  close() { $('#sheet').hidden = true; this.cur = null; document.body.classList.remove('sheet-open'); $$('#bottom .tb').forEach(b => b.classList.remove('on')); if (R.sel && !UI.mode) R.sel = null; },
+  close() { $('#sheet').hidden = true; this.cur = null; document.body.classList.remove('sheet-open'); HUD.placeToasts(); $$('#bottom .tb').forEach(b => b.classList.remove('on')); if (R.sel && !UI.mode) R.sel = null; },
 };
 const Place = {
   render() {
@@ -147,9 +184,9 @@ const Modal = {
     const row = h('div', { class: 'row' }); if (buttons && !buttons.length) row.hidden = true;
     for (const [label, fn, cls] of buttons || [['OK']]) row.appendChild(h('button', { class: cls || '', onclick: () => { Sound.play('tap'); this.close(); if (fn) fn(); } }, label));
     box.appendChild(row);
-    root.appendChild(h('div', { class: 'mback' }, box));
+    root.appendChild(h('div', { class: 'mback' }, box)); HUD.placeToasts();
   },
-  close() { $('#modal').innerHTML = ''; this.open = false; },
+  close() { $('#modal').innerHTML = ''; this.open = false; HUD.placeToasts(); },
   confirm(title, text, ok, okLabel) { this.show(title, text, [['Cancel'], [okLabel || 'OK', ok, 'pri']]); },
 };
 function touchesGrid(G, x, y, s) {

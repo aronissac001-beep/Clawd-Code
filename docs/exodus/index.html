@@ -37,7 +37,7 @@ input[type=text], textarea { font: inherit; color: var(--text); background: #120
   padding: 10px 12px; min-height: 44px; width: 100%; -webkit-user-select: text; user-select: text; }
 textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; resize: vertical; word-break: break-all; }
 
-#hud { position: absolute; inset: 0; pointer-events: none; }
+#hud { position: absolute; inset: 0; pointer-events: none; isolation: isolate; } /* nothing in the HUD can show through a screen */
 #hud > * { pointer-events: auto; }
 #top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px;
   padding: calc(var(--sat) + 4px) calc(var(--sar) + 8px) 6px calc(var(--sal) + 8px);
@@ -58,6 +58,7 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 @keyframes tb { 0% { opacity: 0; transform: translate(-50%, -40%); } 20% { opacity: 1; transform: translate(-50%, -50%); } 75% { opacity: 1; } 100% { opacity: 0; } }
 #toasts { position: absolute; left: 0; right: 58px; top: calc(var(--sat) + 62px); display: flex; flex-direction: column; align-items: center;
   gap: 6px; padding: 0 12px; pointer-events: none; }
+#screens:not(:empty) ~ #toasts { top: auto; bottom: calc(var(--sab) + 14px); right: 0; } /* over an open screen: at its foot, clear of the title */
 .toast { pointer-events: none; max-width: 440px; width: 100%; background: rgba(24, 16, 46, .96); border: 1px solid var(--line);
   border-left: 4px solid var(--acc); border-radius: 12px; padding: 10px 12px; font-size: 14px; box-shadow: 0 6px 20px #0008;
   animation: tin .2s ease-out; min-height: 44px; display: flex; align-items: center; }
@@ -259,7 +260,8 @@ details summary { cursor: pointer; color: var(--mut); font-size: 13px; padding: 
 .screen.curtain button { min-width: 220px; min-height: 52px; margin-top: 10px; }
 select { font: inherit; color: var(--fg, #ece8ff); background: #1d1736; border: 1px solid #33295a; border-radius: 10px; min-height: 44px; padding: 0 10px; max-width: 60%; }
 
-.tip { position: absolute; left: calc(var(--sal, 0px) + 10px); right: calc(var(--sar, 0px) + 64px); top: calc(var(--sat, 0px) + 62px); z-index: 30;
+/* a tip sits on top of the panel at the bottom, in the same column, so it never covers a message or a button */
+.tip { width: 100%; max-width: 520px; align-self: center;
   background: #16202b; border: 1px solid #1f5c52; border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 30px #000a; animation: tipin .25s ease-out; }
 .tip .t { font-weight: 700; color: #8ff5dc; margin-bottom: 4px; } .tip .x { font-size: 14px; color: #d8d0f5; line-height: 1.4; }
 .tip .bar { margin-top: 8px; } .tip .bar button { min-height: 44px; }
@@ -315,12 +317,12 @@ select { font: inherit; color: var(--fg, #ece8ff); background: #1d1736; border: 
 .boon:active { transform: scale(.985); }
 .s.exp { color: #4fe3c1; }
 /* the command menu, the buttons for what needs attention, and the menu of orders for many units */
-#alerts { display: flex; flex-direction: column; gap: 8px; } #btnHub .qn:not(:empty) { z-index: 1; } #btnHub:has(.qn:not(:empty)) + #alerts { margin-top: 6px; }
+#alerts { display: flex; flex-direction: column; gap: 8px; } #btnHub:has(.qn:not(:empty)) + #alerts { margin-top: 7px; }
 #btnHub .qn { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; background: #10302b; color: #8ff5dc; border: 1px solid #1f5c52; border-radius: 8px; padding: 0 5px; line-height: 15px; white-space: nowrap; }
 .qn:empty { display: none !important; }
 #btnHub.done { box-shadow: 0 0 0 2px var(--acc), 0 4px 14px #0007; }
 #hud > .pop { position: absolute; inset: 0; z-index: 4; background: rgba(5, 3, 16, .45); }
-.popbox { position: absolute; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r3); padding: 10px; box-shadow: var(--e2); }
+.popbox { position: absolute; background: #150e30; border: 1px solid var(--line2); border-radius: var(--r3); padding: 10px; box-shadow: var(--e2); }
 #hub .popbox { top: calc(var(--sat) + 60px); right: calc(var(--sar) + 8px); left: calc(var(--sal) + 8px); max-width: 400px; margin-left: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .hubbtn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 68px; padding: 6px 4px; font-size: 13px; font-weight: 600; }
 .hubbtn svg.ico { width: 24px; height: 24px; }
@@ -581,7 +583,6 @@ button.civ.sponsor.on { border-color: var(--acc); border-left-color: var(--civ);
       <button id="btnHub" class="fab" aria-label="Command menu" aria-haspopup="true" aria-expanded="false"><span class="qn"></span></button>
       <div id="alerts"></div>
     </div>
-    <div id="toasts"></div>
     <div id="turnBanner" hidden></div>
     <div id="bottom">
       <div id="sel" hidden></div>
@@ -610,6 +611,7 @@ button.civ.sponsor.on { border-color: var(--acc); border-left-color: var(--civ);
     <div id="orders" class="pop" hidden></div>
   </div>
   <div id="screens"></div>
+  <div id="toasts" role="status"></div>
   <div id="modal"></div>
 </div>
 <script id="engine">
@@ -2129,7 +2131,7 @@ function bulkOrder(G, pid, kind, withOthers) {
   return list.length;
 }
 function unitsNeedingOrders(G, pid) { return G.units.filter(u => u.owner === pid && needsOrders(G, u)); }
-function disbandUnit(G, u) { removeUnit(G, u); computeVisibility(G, u.owner); }
+function disbandUnit(G, u) { removeUnit(G, u); computeVisibility(G, u.owner); if (UNITS[u.type].founds) checkElimination(G, u.owner); }
 
 // ---- visibility ----
 function addSight(G, vis, from, radius) {
@@ -2667,13 +2669,29 @@ function availableItems(G, c) {
   }
   return out;
 }
+const QUEUE_MAX = 6;
+// The building an item needs first, when this colony does not have it yet.
+function missingReq(c, item) { const B = item.k === 'b' && BUILDINGS[BLDI[item.key]]; return B && B.req && !c.buildings.includes(B.req) ? B.req : null; }
 function setBuild(G, c, item, queue) {
   if (!canBuildItem(G, c, item).ok) return false;
-  if (queue && c.build) { if (c.queue.length < 6) c.queue.push(item); }
-  else c.build = item;
+  if (missingReq(c, item)) queue = true; // its groundwork is only planned: it waits its turn behind it
+  if (queue && c.build) { if (c.queue.length >= QUEUE_MAX) return false; c.queue.push(item); }
+  else { c.build = item; pruneQueue(G, c); }
   return true;
 }
-function removeQueued(G, c, idx) { c.queue.splice(idx, 1); }
+// Drop queued buildings whose groundwork is no longer built or planned ahead of them. Returns their names.
+function pruneQueue(G, c) {
+  const out = [], ahead = c.build ? [c.build.key] : [];
+  c.queue = c.queue.filter(q => { const need = missingReq(c, q); if (need && !ahead.includes(need)) { out.push(itemName(q)); return false; } ahead.push(q.key); return true; });
+  return out;
+}
+function removeQueued(G, c, idx) { c.queue.splice(idx, 1); return pruneQueue(G, c); }
+// Stop the current project and take up the next one in the queue that can still be built.
+function cancelBuild(G, c) {
+  c.build = null; const out = pruneQueue(G, c);
+  while (c.queue.length && !c.build) { const nx = c.queue.shift(); if (canBuildItem(G, c, nx).ok) c.build = nx; }
+  return out;
+}
 function itemRate(r, item) { return item.k === 'b' ? (isProject(item.key) ? r.prod : r.prodBld) : UNITS[item.key].civilian ? r.prod : r.prodMil; }
 function buyCost(G, c) {
   if (!c.build) return Infinity;
@@ -2689,6 +2707,7 @@ function canBuy(G, c) {
   if (c.build.k === 'b' && (isWonder(c.build.key) || isProject(c.build.key))) return { ok: false, why: 'Wonders and victory projects cannot be bought.' };
   const cost = buyCost(G, c);
   if (P.gold < cost) return { ok: false, why: `Costs ${cost} credits.`, cost };
+  if (c.build.k === 'u' && spawnTileFor(G, c, c.build.key) < 0) return { ok: false, why: 'No free tile for a new unit. Move one out first.', cost };
   return { ok: true, cost };
 }
 function buyItem(G, c) {
@@ -2887,7 +2906,8 @@ function learnTech(G, pid, key) {
   delete P.progress[key];
   if (P.human) logEvent(G, pid, `Research complete: ${TECHS[TECHI[key]].name}.`, -1);
   if (!P.minor && !P.barbarian) { onTechAffinity(G, pid, key); storyOnTech(G, pid, key); }
-  P.research = null;
+  if (P.research === key) P.research = null; // a technology gained another way leaves the current research alone
+  P.rqueue = P.rqueue.filter(k => k !== key);
   while (P.rqueue.length && !P.research) { const k = P.rqueue.shift(); if (techAvailable(P, k)) P.research = k; }
   if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + over;
   else P.progress._bank = (P.progress._bank || 0) + over;
@@ -2910,7 +2930,7 @@ function insightMet(G, pid, ins) {
     case 'military': return G.units.filter(u => u.owner === pid && !UNITS[u.type].civilian).length >= n;
     case 'coastal': return cs.filter(c => isCoastal(m, G._grid, c.tile)).length >= n;
     case 'met': return P.met.length >= n;
-    case 'metAll': return P.met.length >= G.players.filter(q => q.alive && !q.barbarian).length - 1;
+    case 'metAll': return G.players.every(q => q.id === pid || !q.alive || q.barbarian || P.met.includes(q.id));
     case 'nearMountain': return cs.some(c => adjacentMountains(G, c.tile) > 0);
     case 'build': return cs.filter(c => c.buildings.includes(ins.k)).length >= n;
     case 'gold': return P.gold >= n;
@@ -3055,7 +3075,7 @@ function processEconomy(G, pid) {
 
 Object.assign(HX, { FESTIVAL, festivalStatus, holdFestival,
   goldenNeed, tileOutput, improvementFor, builderActions, doBuilderAction, assignWorkers, workableTiles, toggleTileWork, setForcedSpec, resetTiles, tileBuyCost, buyTile, cityReport, civReport, civHappiness, connections,
-  canBuildItem, availableItems, setBuild, itemRate, removeQueued, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
+  canBuildItem, availableItems, setBuild, itemRate, removeQueued, cancelBuild, QUEUE_MAX, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
   availableTechs, techAvailable, techPath, setResearch, researchTurns, techCost, insightMet,
   routeCapacity, routeTargets, establishRoute, routeYield, strategicCounts, luxuriesOf, unitUpkeep, resVisible, ownCities, improvementChoices, unitObsolete,
 });
@@ -3545,7 +3565,7 @@ function digTurn(G, pid) {
 }
 function finishDig(G, u, s) {
   const P = G.players[u.owner], pid = u.owner, pace = paceOf(G), fx = polFx(P), k = 1 + (fx.digPct || 0) / 100;
-  u.charges = Math.max(0, (u.charges || 1) - 1);
+  if (s.kind !== 'vault') u.charges = Math.max(0, (u.charges || 1) - 1); // listening to a vault uses no expedition kit
   P.stats.digs = (P.stats.digs || 0) + 1;
   const era = playerEra(P);
   let text = '';
@@ -3571,9 +3591,8 @@ function finishDig(G, u, s) {
       if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + n; else P.progress._bank = (P.progress._bank || 0) + n;
       text = `a recording of the vault's song: +${n} science. Deep Resonance would let you decode it`;
       P.vaultHeard = (P.vaultHeard || []).concat(s.id);
-      u.charges = Math.min(UNITS[u.type].charges || 2, u.charges + 1); // nothing was opened, the kit is kept
     } else {
-      P.vaults.push(s.id); u.charges = Math.min(UNITS[u.type].charges || 2, u.charges + 1); // decoding is listening, not digging: the kit is kept
+      P.vaults.push(s.id);
       for (const a of AFF_KEYS) gainAff(G, pid, a, 5, 'an Echo Vault');
       text = P.vaults.length >= 3 ? `the vault opened and spoke. ${P.vaults.length} Echo Vaults decoded, enough for the Listening Array` : `the vault opened and spoke. ${P.vaults.length} of 3 Echo Vaults decoded`;
       for (const Q of G.players) if (Q.human && Q.id !== pid && Q.met.includes(pid) && P.vaults.length >= 2) logEvent(G, Q.id, `The ${CIVS[P.civ].name} have decoded ${P.vaults.length} Echo Vaults.`, -1);
@@ -3581,7 +3600,7 @@ function finishDig(G, u, s) {
     }
   }
   logEvent(G, pid, `${SITE_KINDS[s.kind].name}: ${text}.`, s.tile);
-  if ((u.charges || 0) <= 0 && P.human) logEvent(G, pid, 'That Explorer has used its last expedition kit. It can restock in a colony with a Field Lab.', u.tile);
+  if (s.kind !== 'vault' && (u.charges || 0) <= 0 && P.human) logEvent(G, pid, 'That Explorer has used its last expedition kit. It can restock in a colony with a Field Lab.', u.tile);
   computeVisibility(G, pid);
 }
 // Explorers refill their kits in a colony with a Field Lab, once per visit.
@@ -3673,8 +3692,8 @@ function stormRound(G) {
     }
     for (const Q of G.players) {
       if (!Q.human) continue;
-      if (hurt[Q.id]) logEvent(G, Q.id, hurt[Q.id] >= 100 ? '⛈️ A Veil storm destroyed one of your units caught in the open.' : `⛈️ A Veil storm lashed ${hurt[Q.id]} of your units in the open (−${STORM.dmg} health).`, s.tile);
-      if (sampled[Q.id]) logEvent(G, Q.id, `⛈️ Your crews sampled the storm: ${sampled[Q.id].join(', ')}. Spoiled stores cost some food.`, s.tile);
+      if (hurt[Q.id]) logEvent(G, Q.id, hurt[Q.id] >= 100 ? '⛈️ A Veil storm destroyed one of your units caught in the open.' : `⛈️ A Veil storm lashed ${hurt[Q.id]} of your units in the open (−${STORM.dmg / ((polFx(Q).veilHalf ? 2 : 1) * (polFx(Q).stormProof ? 2 : 1))} health).`, s.tile);
+      if (sampled[Q.id]) logEvent(G, Q.id, `⛈️ Your crews sampled the storm: ${sampled[Q.id].join(', ')}.${polFx(Q).stormProof ? '' : ' Spoiled stores cost some food.'}`, s.tile);
     }
   }
   G.storms = G.storms.filter(s => s.until >= G.turn);
@@ -4008,6 +4027,8 @@ function atWar(G, a, b) {
   if (isBarb(G, a) || isBarb(G, b)) return true;
   return !!G.war[warKey(a, b)];
 }
+// A faction as player Q knows it: its name only once they have met.
+function nameFor(G, Q, pid) { return Q.id === pid || Q.met.includes(pid) ? `the ${CIVS[G.players[pid].civ].name}` : 'a faction you have not met'; }
 function majorPlayers(G) { return G.players.filter(P => !P.barbarian && !P.minor); }
 function warStatus(G, a, b) {
   if (a === b || isBarb(G, a) || isBarb(G, b)) return { ok: false, why: 'Not possible.' };
@@ -4025,7 +4046,7 @@ function declareWar(G, a, b) {
   G.war[warKey(a, b)] = { since: G.turn, by: a, lost: {}, took: {} }; G._zocVer = (G._zocVer || 0) + 1;
   const A = CIVS[G.players[a].civ], B = CIVS[G.players[b].civ];
   for (const Q of G.players) if (Q.human && (Q.id === a || Q.id === b || Q.met.includes(a))) {
-    logEvent(G, Q.id, Q.id === a ? `You declared war on the ${B.name}.` : Q.id === b ? `The ${A.name} declared war on you!` : `The ${A.name} declared war on the ${B.name}.`, -1);
+    logEvent(G, Q.id, Q.id === a ? `You declared war on the ${B.name}.` : Q.id === b ? `The ${A.name} declared war on you!` : `The ${A.name} declared war on ${nameFor(G, Q, b)}.`, -1);
   }
   onWarDeclared(G, a, b);
   for (const pid of [a, b]) computeVisibility(G, pid);
@@ -4037,7 +4058,7 @@ function makePeace(G, a, b) {
   onPeace(G, a, b);
   const A = CIVS[G.players[a].civ], B = CIVS[G.players[b].civ];
   for (const Q of G.players) if (Q.human && (Q.id === a || Q.id === b || Q.met.includes(a))) {
-    logEvent(G, Q.id, Q.id === a || Q.id === b ? `Peace with the ${(Q.id === a ? B : A).name}. The treaty holds for 10 turns.` : `The ${A.name} and the ${B.name} made peace.`, -1);
+    logEvent(G, Q.id, Q.id === a || Q.id === b ? `Peace with the ${(Q.id === a ? B : A).name}. The treaty holds for 10 turns.` : `The ${A.name} and ${nameFor(G, Q, b)} made peace.`, -1);
   }
   return true;
 }
@@ -4104,7 +4125,7 @@ function defenseOf(G, d, att, ranged) {
   if (G.sats && G.sats.length && satCovers(G, d.owner, 'sat_sentinel', d.tile)) { pct += 20; mods.push('Sentinel +20%'); }
   if (veilAt(G, d.tile) && (U.fauna || dfx.veilHealAll) && !U.naval) { pct += 10; mods.push('In the Veil +10%'); }
   pct += dfx.combatPct || 0;
-  const gb = generalBonus(G, d); if (gb) { pct += gb; mods.push('Great General +15%'); }
+  const gb = generalBonus(G, d); if (gb) { pct += gb; mods.push('Field Marshal +15%'); }
   return { str: base * (1 + pct / 100) * wound(d.hp), mods };
 }
 function attackOf(G, a, tgt, ranged) {
@@ -4132,7 +4153,7 @@ function attackOf(G, a, tgt, ranged) {
   if (afx.homeCombat && inOwnLand(G, a)) { pct += afx.homeCombat; mods.push(`Home ground +${afx.homeCombat}%`); }
   if (U.naval && afx.navalCombat) pct += afx.navalCombat;
   pct += afx.combatPct || 0;
-  const gb = generalBonus(G, a); if (gb) { pct += gb; mods.push('Great General +15%'); }
+  const gb = generalBonus(G, a); if (gb) { pct += gb; mods.push('Field Marshal +15%'); }
   return { str: base * (1 + pct / 100) * wound(a.hp), mods };
 }
 function dmgFor(r) { return 30 * (Math.pow((r + 3) / 4, 4) + 1) / 2; }
@@ -4195,12 +4216,14 @@ function killUnit(G, u, by) {
   if (by >= 0 && isBarb(G, u.owner) && !isBarb(G, by)) { const Q = G.players[by]; Q.stats.kills = (Q.stats.kills || 0) + 1; enrage(G, by, 3); if (Q.stats.kills === 1) offerStory(G, by, 'first_kill'); }
   if (G.players[u.owner].human) logEvent(G, u.owner, `Your ${UNITS[u.type].name} was destroyed${by >= 0 ? (isBarb(G, by) ? ' by native fauna' : ' by the ' + CIVS[G.players[by].civ].name) : ''}.`, u.tile);
   computeVisibility(G, u.owner);
+  if (UNITS[u.type].founds) checkElimination(G, u.owner); // the last Colony Pod of a faction without a colony
 }
 function captureCivilian(G, a, v) {
   const t = v.tile, to = a.owner;
   removeUnit(G, v);
   if (G.players[v.owner].human) logEvent(G, v.owner, `Your ${UNITS[v.type].name} was captured.`, t);
   computeVisibility(G, v.owner);
+  if (UNITS[v.type].founds) checkElimination(G, v.owner);
   if (!isBarb(G, to) && (v.type === 'settler' || v.type === 'builder' || v.type === 'caravan')) {
     const nu = spawnUnit(G, v.type === 'settler' ? 'builder' : v.type, to, t); nu.moves = 0;
     if (nu.type === 'builder') nu.charges = Math.max(1, v.charges || 1);
@@ -4279,7 +4302,7 @@ function siegeRound(G, pid) {
     const u = breachUnit(G, c, pid); if (!u) continue;
     const def = c.owner, gm = G._mil.get(c.tile), name = c.name;
     if (gm && gm.owner === def) killUnit(G, gm, pid);
-    captureCity(G, c, pid); moveAfterKill(G, u, c.tile);
+    captureCity(G, c, pid, true); moveAfterKill(G, u, c.tile);
     for (const Q of G.players) if (Q.human && (Q.id === pid || Q.id === def)) logEvent(G, Q.id, Q.id === pid ? `The walls of ${name} were down and your ${UNITS[u.type].name} marched in. ${name} is yours.` : `${name} fell: its walls were down and enemy soldiers marched in.`, c.tile);
     computeVisibility(G, pid);
   }
@@ -4293,24 +4316,27 @@ function siegeInfo(G, c, pid) {
   }
   return out;
 }
-function captureCity(G, c, by) {
+function captureCity(G, c, by, siege) { // siege: a soldier walked in through breached walls; siegeRound tells that story itself
   const old = c.owner, A = G.players[by];
   const w = warRecord(G, by, old); if (w) w.took[by] = (w.took[by] || 0) + 1;
   c.owner = by;
-  c.pop = Math.max(1, Math.ceil(c.pop * 0.75)); c.food = 0; c.prod = 0; c.build = null; c.queue = []; c.locked = []; c.forcedSpec = 0;
+  c.pop = Math.max(1, Math.ceil(c.pop * 0.75)); c.food = 0; c.prod = 0; c.build = null; c.queue = []; c.locked = []; c.forcedSpec = 0; c.auto = false;
   const wasCap = c.capital;
   const lostProj = c.buildings.filter(k => isProject(k));
   c.buildings = c.buildings.filter(k => k !== 'palace' && !isProject(k)); c.capital = false;
   for (const k of lostProj) for (const Q of G.players) if (Q.human) logEvent(G, Q.id, `${BUILDINGS[BLDI[k]].name} in ${c.name} was destroyed when the colony fell.`, c.tile);
-  if (c.origCap === by || !G.cities.some(x => x.owner === by && x.capital)) { c.capital = true; c.buildings.push('palace'); }
+  if (c.origCap === by || !G.cities.some(x => x.owner === by && x.capital)) { // a faction that wins back its first colony moves its capital home
+    for (const x of G.cities) if (x !== c && x.owner === by && x.capital) { x.capital = false; x.buildings = x.buildings.filter(k => k !== 'palace'); }
+    c.capital = true; c.buildings.push('palace');
+  }
   c.hp = Math.round(cityMaxHp(G, c) * 0.5); c.unrest = Math.max(2, Math.ceil(c.pop / 2));
   for (const t of c.tiles) G.map.owner[t] = by;
   G.routes = G.routes.filter(r => r.from !== c.id && r.to !== c.id);
   if (wasCap) { const rest = ownCities(G, old).sort((a, b) => b.pop - a.pop); if (rest.length) { rest[0].capital = true; if (!rest[0].buildings.includes('palace')) rest[0].buildings.push('palace'); } }
   for (const Q of G.players) {
     if (!Q.human) continue;
+    if (siege && (Q.id === by || Q.id === old)) continue;
     if (Q.id === by) logEvent(G, Q.id, `You captured ${c.name}!`, c.tile);
-    else if (Q.id === old) { /* below */ }
     else if (Q.id === old) logEvent(G, Q.id, `${c.name} has fallen to the ${CIVS[A.civ].name}!`, c.tile);
     else if (Q.met.includes(by) && Q.explored[c.tile]) logEvent(G, Q.id, `The ${CIVS[A.civ].name} captured ${c.name}.`, c.tile);
   }
@@ -4327,7 +4353,9 @@ function checkElimination(G, pid) {
   P.alive = false;
   for (const u of G.units.filter(x => x.owner === pid)) removeUnit(G, u);
   for (const k of Object.keys(G.war)) { const [a, b] = k.split('-').map(Number); if (a === pid || b === pid) delete G.war[k]; }
-  for (const Q of G.players) if (Q.human) logEvent(G, Q.id, Q.id === pid ? 'Your faction has fallen.' : `The ${CIVS[P.civ].name} have been destroyed.`, -1);
+  G.offers = G.offers.filter(o => o.from !== pid && o.to !== pid && o.target !== pid); // nobody is left to keep a promise
+  if (G.sats.some(s => s.owner === pid)) { G.sats = G.sats.filter(s => s.owner !== pid); G._satVer = (G._satVer || 0) + 1; }
+  for (const Q of G.players) if (Q.human) logEvent(G, Q.id, Q.id === pid ? 'Your faction has fallen.' : Q.met.includes(pid) ? `The ${CIVS[P.civ].name} have been destroyed.` : 'A faction you have not met has been destroyed.', -1);
 }
 function cityTargets(G, c) {
   if (c.firedTurn === G.turn || c.hp <= 0 || (c.unrest || 0) > 0) return [];
@@ -4663,11 +4691,18 @@ function itemLabel(G, it) {
   }
   return it.kind;
 }
+// Credits per turn a faction can still promise: its income, less what running deals already take and plus what they bring in.
+function gptRoom(G, pid) {
+  let n = G.players[pid].lastGold || 0;
+  for (const d of G.deals || []) if (d.kind === 'gpt') n += d.to === pid ? d.amount : d.from === pid ? -d.amount : 0;
+  return Math.max(0, Math.floor(n));
+}
 function itemStatus(G, a, b, it) {
   const giver = it.by === -1 ? a : it.by, recv = giver === a ? b : a, P = G.players[giver];
+  if (it.kind !== 'peace' && atWar(G, a, b)) return { ok: false, why: 'You are at war.' };
   switch (it.kind) {
     case 'gold': return it.amount > 0 && P.gold >= it.amount ? { ok: true } : { ok: false, why: 'Not enough credits.' };
-    case 'gpt': return it.amount > 0 && (P.lastGold || 0) >= it.amount ? { ok: true } : { ok: false, why: 'Income too low.' };
+    case 'gpt': return it.amount > 0 && gptRoom(G, giver) >= it.amount ? { ok: true } : { ok: false, why: 'Income too low for another payment every turn.' };
     case 'lux': return anyLuxToGive(G, giver).includes(it.key) && !G.deals.some(d => d.kind === 'lux' && d.from === giver && d.to === recv && d.key === it.key) ? { ok: true } : { ok: false, why: 'No copy to spare.' };
     case 'strat': return stratToGive(G, giver).includes(it.key) ? { ok: true } : { ok: false, why: 'No source to spare.' };
     case 'ob': return !atWar(G, a, b) && !hasOB(G, a, b) ? { ok: true } : { ok: false, why: 'Not possible now.' };
@@ -4733,6 +4768,7 @@ function executeDeal(G, a, b, items) {
 }
 function cancelDealsBetween(G, a, b) {
   G.deals = G.deals.filter(d => !((d.from === a && d.to === b) || (d.from === b && d.to === a)));
+  G.offers = G.offers.filter(o => o.kind === 'joinwar' || !((o.from === a && o.to === b) || (o.from === b && o.to === a))); // proposals from before are off the table too
   const r = rel(G, a, b); r.ob = 0; r.ally = 0;
 }
 
@@ -4754,7 +4790,7 @@ function onPeace(G, a, b) { expelUnits(G, a, b); expelUnits(G, b, a); G._att = n
 function denounce(G, a, b) {
   if (atWar(G, a, b) || denounced(G, a, b)) return false;
   rel(G, a, b).den[a] = G.turn; G._att = null;
-  for (const Q of G.players) if (Q.human && (Q.met.includes(a) || Q.id === a)) logEvent(G, Q.id, Q.id === a ? `You denounced the ${CIVS[G.players[b].civ].name}.` : Q.id === b ? `The ${CIVS[G.players[a].civ].name} denounced you!` : `The ${CIVS[G.players[a].civ].name} denounced the ${CIVS[G.players[b].civ].name}.`, -1);
+  for (const Q of G.players) if (Q.human && (Q.met.includes(a) || Q.id === a)) logEvent(G, Q.id, Q.id === a ? `You denounced the ${CIVS[G.players[b].civ].name}.` : Q.id === b ? `The ${CIVS[G.players[a].civ].name} denounced you!` : `The ${CIVS[G.players[a].civ].name} denounced ${nameFor(G, Q, b)}.`, -1);
   return true;
 }
 function cancelAlliance(G, a, b) { const r = rel(G, a, b); if (r.ally <= G.turn) return false; r.ally = 0; memOf(G, a, b).broke = G.turn; G._att = null; if (G.players[b].human) logEvent(G, b, `The ${CIVS[G.players[a].civ].name} ended your alliance.`, -1); return true; }
@@ -4870,7 +4906,7 @@ function aiDiplomacy(G, pid) {
 }
 
 Object.assign(HX, {
-  warKey, attitude, hasOB, allied, bordersClosed, dealValue, luxuriesOfSet: (G, pid) => luxuriesOf(G, pid), alliesOf, denounced, itemLabel, itemStatus, dealVerdict, executeDeal, denounce, cancelAlliance,
+  warKey, attitude, hasOB, allied, bordersClosed, dealValue, luxuriesOfSet: (G, pid) => luxuriesOf(G, pid), alliesOf, denounced, itemLabel, itemStatus, gptRoom, dealVerdict, executeDeal, denounce, cancelAlliance,
   demandTribute, tributeAcceptable, tributeAmount, answerOffer, luxSources, stratSources, spareLux, anyLuxToGive, stratToGive, flows, DIP, AGENDAS,
 });
 
@@ -6059,22 +6095,25 @@ HX.acceptOffer = (G, idx, yes) => { const o = G.offers[idx]; return o ? answerOf
 const pg = (G, n) => Math.round(n * paceOf(G));
 const randomCity = (G, pid, f) => { const cs = ownCities(G, pid).filter(f || (() => true)); return cs.length ? cs[G._rng.int(cs.length)] : null; };
 const sciTo = (G, pid, n) => { const P = G.players[pid]; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + n; else P.progress._bank = (P.progress._bank || 0) + n; };
+const canPay = (G, pid, c) => G.players[pid].gold >= c.gold;
+// The colony an event is about, while it still belongs to the player who has to decide.
+const evCity = (G, pid, c) => { const x = cityById(G, c.city); return x && x.owner === pid ? x : null; };
 const EVENTS = [
   { key: 'scholar', title: 'A Stowaway Scientist', text: () => 'A scientist who slept through landfall in a cargo pod offers to join your labs, for a fee.',
     setup: (G, pid) => { const P = G.players[pid]; return P.research && P.gold >= pg(G, 50) ? { gold: pg(G, 50), sci: Math.round(techCost(G, P.research, pid) * 0.3) } : null; },
     options: [
-      { label: c => `Pay ${c.gold} credits: +${c.sci} science toward your research`, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; sciTo(G, pid, c.sci); }, ai: (G, pid, c) => c.sci * 1.2 - c.gold },
+      { label: c => `Pay ${c.gold} credits: +${c.sci} science toward your research`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; sciTo(G, pid, c.sci); }, ai: (G, pid, c) => c.sci * 1.2 - c.gold },
       { label: () => 'We have scientists enough', apply: () => {}, ai: () => 0 }] },
   { key: 'harvest', title: 'Glowroot Bloom', text: c => `The glowroot fields around ${c.name} have bloomed all at once.`,
     setup: (G, pid) => { const c = randomCity(G, pid); return c ? { city: c.id, name: c.name, food: pg(G, 25), gold: pg(G, 45) } : null; },
     options: [
-      { label: c => `Store the harvest: +${c.food} food in ${c.name}`, apply: (G, pid, c) => { const x = cityById(G, c.city); if (x) x.food += c.food; }, ai: (G, pid, c) => c.food * 1.4 },
+      { label: c => `Store the harvest: +${c.food} food in ${c.name}`, apply: (G, pid, c) => { const x = evCity(G, pid, c); if (x) x.food += c.food; }, ai: (G, pid, c) => c.food * 1.4 },
       { label: c => `Sell the surplus: +${c.gold} credits`, apply: (G, pid, c) => { G.players[pid].gold += c.gold; }, ai: (G, pid, c) => c.gold }] },
   { key: 'fire', title: 'Reactor Fire!', text: c => `A power cell has caught fire in the workshops of ${c.name}.`,
     setup: (G, pid) => { const c = randomCity(G, pid, x => x.prod >= 15); return c ? { city: c.id, name: c.name, gold: pg(G, 35), lost: Math.floor(c.prod * 0.6) } : null; },
     options: [
-      { label: c => `Pay ${c.gold} credits for suppression drones`, can: (G, pid, c) => G.players[pid].gold >= c.gold, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
-      { label: c => `Let it burn out: lose ${c.lost} stored production`, apply: (G, pid, c) => { const x = cityById(G, c.city); if (x) x.prod = Math.max(0, x.prod - c.lost); }, ai: (G, pid, c) => -c.lost * 1.3 }] },
+      { label: c => `Pay ${c.gold} credits for suppression drones`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
+      { label: c => `Let it burn out: lose ${c.lost} stored production`, apply: (G, pid, c) => { const x = evCity(G, pid, c); if (x) x.prod = Math.max(0, x.prod - c.lost); }, ai: (G, pid, c) => -c.lost * 1.3 }] },
   { key: 'singing', title: 'The Forest Sings', text: () => 'At dusk the fungal forests hummed in harmony for an hour. Some colonists wept; some were afraid.',
     setup: (G, pid) => ({ aff: 8, cul: pg(G, 35) }),
     options: [
@@ -6083,32 +6122,32 @@ const EVENTS = [
   { key: 'festival', title: 'Landfall Day', text: () => 'The colonists ask for a festival on the anniversary of landfall.',
     setup: (G, pid) => G.players[pid].gold >= pg(G, 60) ? { gold: pg(G, 60), cul: pg(G, 45) } : null,
     options: [
-      { label: c => `Fund it: −${c.gold} credits, +${c.cul} culture`, apply: (G, pid, c) => { const P = G.players[pid]; P.gold -= c.gold; P.culturePool += c.cul; }, ai: (G, pid, c) => c.cul * 1.2 - c.gold },
+      { label: c => `Fund it: −${c.gold} credits, +${c.cul} culture`, can: canPay, apply: (G, pid, c) => { const P = G.players[pid]; P.gold -= c.gold; P.culturePool += c.cul; }, ai: (G, pid, c) => c.cul * 1.2 - c.gold },
       { label: () => 'Not this year', apply: () => {}, ai: () => 0 }] },
   { key: 'inventor', title: 'A Clever Rigger', text: c => `A rigger in ${c.name} has a design for a self-assembling crane.`,
     setup: (G, pid) => { const c = randomCity(G, pid, x => x.build); return c && G.players[pid].gold >= pg(G, 70) ? { city: c.id, name: c.name, gold: pg(G, 70), prod: pg(G, 60) } : null; },
     options: [
-      { label: c => `Fund the prototype: −${c.gold} credits, +${c.prod} production in ${c.name}, +4 Lattice`, apply: (G, pid, c) => { const x = cityById(G, c.city); G.players[pid].gold -= c.gold; if (x) x.prod += c.prod; gainAff(G, pid, 'lattice', 4); }, ai: (G, pid, c) => c.prod * 1.3 - c.gold },
+      { label: c => `Fund the prototype: −${c.gold} credits, +${c.prod} production in ${c.name}, +4 Lattice`, can: canPay, apply: (G, pid, c) => { const x = evCity(G, pid, c); G.players[pid].gold -= c.gold; if (x) x.prod += c.prod; gainAff(G, pid, 'lattice', 4); }, ai: (G, pid, c) => c.prod * 1.3 - c.gold },
       { label: () => 'Decline politely', apply: () => {}, ai: () => 0 }] },
   { key: 'sickness', title: 'Spore Fever', text: c => `Spore fever is spreading through ${c.name}.`,
     setup: (G, pid) => { const c = randomCity(G, pid, x => x.pop >= 5 && !x.buildings.includes('temple')); return c ? { city: c.id, name: c.name, gold: pg(G, 45) } : null; },
     options: [
-      { label: c => `Pay ${c.gold} credits for antifungals`, can: (G, pid, c) => G.players[pid].gold >= c.gold, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
-      { label: c => `Let the fever run: ${c.name} loses 1 citizen, +6 Communion`, apply: (G, pid, c) => { const x = cityById(G, c.city); if (x && x.pop > 1) { x.pop--; assignWorkers(G, x); } gainAff(G, pid, 'communion', 6); }, ai: (G, pid) => aiAffinity(G, pid) === 'communion' ? -20 : -55 }] },
+      { label: c => `Pay ${c.gold} credits for antifungals`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
+      { label: c => `Let the fever run: ${c.name} loses 1 citizen, +6 Communion`, apply: (G, pid, c) => { const x = evCity(G, pid, c); if (x && x.pop > 1) { x.pop--; assignWorkers(G, x); } gainAff(G, pid, 'communion', 6); }, ai: (G, pid) => aiAffinity(G, pid) === 'communion' ? -20 : -55 }] },
   { key: 'refugees', title: 'A Late Lander', text: c => `A lander that drifted for years has come down near ${c.name}, full of tired families.`,
     setup: (G, pid) => { const c = randomCity(G, pid); return c && civHappiness(G, pid).net >= 1 ? { city: c.id, name: c.name, gold: pg(G, 30) } : null; },
     options: [
-      { label: c => `Take them in: +1 citizen in ${c.name}`, apply: (G, pid, c) => { const x = cityById(G, c.city); if (x) { x.pop++; assignWorkers(G, x); } }, ai: (G, pid) => civHappiness(G, pid).net >= 2 ? 50 : -10 },
-      { label: c => `Resupply them for another colony: −${c.gold} credits`, can: (G, pid, c) => G.players[pid].gold >= c.gold, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => 5 - c.gold }] },
+      { label: c => `Take them in: +1 citizen in ${c.name}`, apply: (G, pid, c) => { const x = evCity(G, pid, c); if (x) { x.pop++; assignWorkers(G, x); } }, ai: (G, pid) => civHappiness(G, pid).net >= 2 ? 50 : -10 },
+      { label: c => `Resupply them for another colony: −${c.gold} credits`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => 5 - c.gold }] },
   { key: 'ore', title: 'A Lumenite Vein', text: c => `Drill crews near ${c.name} hit a vein of glowing crystal.`,
     setup: (G, pid) => { const c = randomCity(G, pid, x => x.tiles.some(t => G.map.improv[t] === IMPI.mine)); return c ? { city: c.id, name: c.name, gold: pg(G, 80), prod: pg(G, 40) } : null; },
     options: [
       { label: c => `Sell it: +${c.gold} credits`, apply: (G, pid, c) => { G.players[pid].gold += c.gold; }, ai: (G, pid, c) => c.gold },
-      { label: c => `Use it: +${c.prod} production in ${c.name}`, apply: (G, pid, c) => { const x = cityById(G, c.city); if (x) x.prod += c.prod; }, ai: (G, pid, c) => c.prod * 1.6 }] },
+      { label: c => `Use it: +${c.prod} production in ${c.name}`, apply: (G, pid, c) => { const x = evCity(G, pid, c); if (x) x.prod += c.prod; }, ai: (G, pid, c) => c.prod * 1.6 }] },
   { key: 'bandits', title: 'Convoy Raiders', text: () => 'Deserters from the arks are raiding convoys between your colonies.',
     setup: (G, pid) => ownCities(G, pid).length >= 2 && G.players[pid].gold >= pg(G, 40) ? { gold: pg(G, 30), loss: pg(G, 50) } : null,
     options: [
-      { label: c => `Hire escorts: −${c.gold} credits`, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
+      { label: c => `Hire escorts: −${c.gold} credits`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
       { label: c => `Ignore them: they steal up to ${c.loss} credits`, apply: (G, pid, c) => { const P = G.players[pid]; P.gold = Math.max(0, P.gold - c.loss); }, ai: (G, pid, c) => -c.loss * 0.9 }] },
   { key: 'artist', title: 'A Holo-Artist', text: c => `A famous holo-artist offers to fill a hall in ${c.name} with light.`,
     setup: (G, pid) => { const c = randomCity(G, pid); return c ? { city: c.id, name: c.name, cul: pg(G, 35), sci: pg(G, 25) } : null; },
@@ -6121,19 +6160,19 @@ const EVENTS = [
       { label: c => `Ask the astronomers: +${c.sci} science`, apply: (G, pid, c) => sciTo(G, pid, c.sci), ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
       { label: c => `Let the poets have it: +${c.cul} culture`, apply: (G, pid, c) => { G.players[pid].culturePool += c.cul; }, ai: (G, pid, c) => c.cul * personaOf(G, pid).c }] },
   { key: 'lost_map', title: 'A Survey Leak', text: () => 'A trader offers orbital survey data stolen from another faction.',
-    setup: (G, pid) => G.players[pid].gold >= pg(G, 40) ? { gold: pg(G, 40) } : null,
+    setup: (G, pid) => G.players[pid].gold >= pg(G, 40) && G.cities.some(x => x.owner !== pid && !G.players[pid].explored[x.tile]) ? { gold: pg(G, 40) } : null,
     options: [
-      { label: c => `Buy it for ${c.gold} credits: reveal the land around a far colony`, apply: (G, pid, c) => { const P = G.players[pid]; P.gold -= c.gold; const far = G.cities.filter(x => x.owner !== pid && !P.explored[x.tile]); const t = far.length ? far[G._rng.int(far.length)].tile : null; if (t !== null) for (const n of G._grid.within(t, 3)) P.explored[n] = 1; }, ai: () => 10 },
+      { label: c => `Buy it for ${c.gold} credits: reveal the land around a far colony`, can: canPay, apply: (G, pid, c) => { const P = G.players[pid]; P.gold -= c.gold; const far = G.cities.filter(x => x.owner !== pid && !P.explored[x.tile]); const t = far.length ? far[G._rng.int(far.length)].tile : null; if (t !== null) for (const n of G._grid.within(t, 3)) P.explored[n] = 1; }, ai: () => 10 },
       { label: () => 'Probably corrupted', apply: () => {}, ai: () => 0 }] },
   { key: 'drought', title: 'Acid Rain', text: c => `Acid rain has scorched the farms around ${c.name}.`,
     setup: (G, pid) => { const c = randomCity(G, pid, x => x.food >= 10); return c ? { city: c.id, name: c.name, gold: pg(G, 40), food: Math.floor(c.food * 0.5) } : null; },
     options: [
-      { label: c => `Ship in food: −${c.gold} credits`, can: (G, pid, c) => G.players[pid].gold >= c.gold, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
-      { label: c => `Ration: ${c.name} loses ${c.food} stored food`, apply: (G, pid, c) => { const x = cityById(G, c.city); if (x) x.food = Math.max(0, x.food - c.food); }, ai: (G, pid, c) => -c.food * 1.2 }] },
+      { label: c => `Ship in food: −${c.gold} credits`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
+      { label: c => `Ration: ${c.name} loses ${c.food} stored food`, apply: (G, pid, c) => { const x = evCity(G, pid, c); if (x) x.food = Math.max(0, x.food - c.food); }, ai: (G, pid, c) => -c.food * 1.2 }] },
   { key: 'veterans', title: 'Old Soldiers', text: () => 'Veterans of the wars at home offer to train your troops.',
     setup: (G, pid) => { const us = G.units.filter(u => u.owner === pid && UNITS[u.type].military && UNITS[u.type].cls !== 'recon'); return us.length >= 2 ? { n: Math.min(3, us.length), gold: pg(G, 35) } : null; },
     options: [
-      { label: c => `Pay ${c.gold} credits: ${c.n} units gain 15 experience`, can: (G, pid, c) => G.players[pid].gold >= c.gold, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; G.units.filter(u => u.owner === pid && UNITS[u.type].military && UNITS[u.type].cls !== 'recon').slice(0, c.n).forEach(u => { u.xp = (u.xp || 0) + 15; }); }, ai: (G, pid, c) => (AGGRESSION[civKey(G.players[pid])] || 1) * 30 - c.gold },
+      { label: c => `Pay ${c.gold} credits: ${c.n} units gain 15 experience`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; G.units.filter(u => u.owner === pid && UNITS[u.type].military && UNITS[u.type].cls !== 'recon').slice(0, c.n).forEach(u => { u.xp = (u.xp || 0) + 15; }); }, ai: (G, pid, c) => (AGGRESSION[civKey(G.players[pid])] || 1) * 30 - c.gold },
       { label: () => 'Thank them for their service', apply: () => {}, ai: () => 0 }] },
   { key: 'library_gift', title: 'The Ark Logs', text: c => `Engineers in ${c.name} recovered the ark's full flight logs.`,
     setup: (G, pid) => { const c = randomCity(G, pid, x => x.buildings.includes('library')); return c ? { city: c.id, name: c.name, sci: pg(G, 30), cul: pg(G, 30) } : null; },
@@ -6143,13 +6182,13 @@ const EVENTS = [
   { key: 'wild_horses', title: 'A Loper Herd', text: c => `A herd of wild lopers grazes near ${c.name}.`,
     setup: (G, pid) => { const c = randomCity(G, pid); return c && hasTech(G.players[pid], 'mobile_warfare') ? { city: c.id, name: c.name, gold: pg(G, 50) } : null; },
     options: [
-      { label: c => `Break them to the saddle: a free Rover crew in ${c.name}, +5 Communion`, apply: (G, pid, c) => { const x = cityById(G, c.city); gainAff(G, pid, 'communion', 5); if (!x) return; const k = unitFor(civKey(G.players[pid]), 'rover'), t = spawnTileFor(G, x, k); if (t >= 0) spawnUnit(G, k, pid, t); }, ai: () => 45 },
+      { label: c => `Break them to the saddle: a free Rover crew in ${c.name}, +5 Communion`, apply: (G, pid, c) => { const x = evCity(G, pid, c); gainAff(G, pid, 'communion', 5); if (!x) return; const k = unitFor(civKey(G.players[pid]), 'rover'), t = spawnTileFor(G, x, k); if (t >= 0) spawnUnit(G, k, pid, t); }, ai: () => 45 },
       { label: c => `Cull them for chitin: +${c.gold} credits`, apply: (G, pid, c) => { G.players[pid].gold += c.gold; enrage(G, pid, 4); }, ai: (G, pid, c) => c.gold }] },
   { key: 'guild_dispute', title: 'A Shift Strike', text: c => `The fabricator crews of ${c.name} are refusing to work double shifts.`,
     setup: (G, pid) => { const c = randomCity(G, pid, x => x.build && x.pop >= 4); return c ? { city: c.id, name: c.name, gold: pg(G, 40), cul: pg(G, 20) } : null; },
     options: [
-      { label: c => `Raise their pay: −${c.gold} credits`, can: (G, pid, c) => G.players[pid].gold >= c.gold, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
-      { label: c => `Give them the week off: −${c.cul} culture, the colony loses this turn's production`, apply: (G, pid, c) => { const P = G.players[pid], x = cityById(G, c.city); P.culturePool = Math.max(0, P.culturePool - c.cul); if (x) x.prod = Math.max(0, x.prod - cityReport(G, x).prod); }, ai: (G, pid, c) => -c.cul - 20 }] },
+      { label: c => `Raise their pay: −${c.gold} credits`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
+      { label: c => `Give them the week off: −${c.cul} culture, the colony loses this turn's production`, apply: (G, pid, c) => { const P = G.players[pid], x = evCity(G, pid, c); P.culturePool = Math.max(0, P.culturePool - c.cul); if (x) x.prod = Math.max(0, x.prod - cityReport(G, x).prod); }, ai: (G, pid, c) => -c.cul - 20 }] },
   { key: 'shipwreck', title: 'A Beached Hull', text: () => 'A foreign transport ran aground on your shallows, its hold still sealed.',
     setup: (G, pid) => ownCities(G, pid).some(c => isCoastal(G.map, G._grid, c.tile)) ? { gold: pg(G, 70), att: 1 } : null,
     options: [
@@ -6169,7 +6208,7 @@ const EVENTS = [
   { key: 'strange_lights', title: 'Strange Lights', text: c => `Lights fell from orbit into the ridges beyond ${c.name}. The colonists talk of nothing else.`,
     setup: (G, pid) => { const c = randomCity(G, pid); return c && !G.players[pid].evChain && G.players[pid].gold >= pg(G, 30) ? { city: c.id, name: c.name, gold: pg(G, 30) } : null; },
     options: [
-      { label: c => `Send a team: −${c.gold} credits (they will report back)`, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; chainEvent(G, pid, 'sky_stone', 6 + G._rng.int(5), { name: c.name }); }, ai: (G, pid, c) => 40 - c.gold },
+      { label: c => `Send a team: −${c.gold} credits (they will report back)`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; chainEvent(G, pid, 'sky_stone', 6 + G._rng.int(5), { name: c.name }); }, ai: (G, pid, c) => 40 - c.gold },
       { label: () => 'Leave the ridges alone', apply: () => {}, ai: () => 0 }] },
   { key: 'sky_stone', chain: true, title: 'The Fallen Probe', text: c => `Your team returns from the ridges beyond ${c.name} with a Precursor probe, still faintly warm.`,
     setup: (G, pid, prev) => ({ name: prev.name, sci: Math.round(G.players[pid].research ? techCost(G, G.players[pid].research, pid) * 0.7 : pg(G, 80)), aff: 12, relic: relicsLeft(G, pid, false).some(r => r.key === 'starmetal_anvil'), sell: pg(G, 120) }),
@@ -6190,12 +6229,12 @@ const EVENTS = [
   { key: 'harbor_fever', chain: true, title: 'Dockside Fever', text: c => `The fever from the barge has spread through the docks of ${c.name}.`,
     setup: (G, pid, prev) => { const x = cityById(G, prev.city); return x && x.owner === pid ? { city: x.id, name: x.name, gold: pg(G, 50) } : null; },
     options: [
-      { label: c => `Pay ${c.gold} credits for antifungals`, can: (G, pid, c) => G.players[pid].gold >= c.gold, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
-      { label: c => `Seal the docks: ${c.name} loses 1 citizen`, apply: (G, pid, c) => { const x = cityById(G, c.city); if (x && x.pop > 1) { x.pop--; assignWorkers(G, x); } }, ai: () => -55 }] },
+      { label: c => `Pay ${c.gold} credits for antifungals`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: (G, pid, c) => -c.gold },
+      { label: c => `Seal the docks: ${c.name} loses 1 citizen`, apply: (G, pid, c) => { const x = evCity(G, pid, c); if (x && x.pop > 1) { x.pop--; assignWorkers(G, x); } }, ai: () => -55 }] },
   { key: 'hermit', title: 'The Old Pilot', text: () => 'An old ark pilot swears she saw a cargo pod come down in the wilds, and asks only for a meal.',
     setup: (G, pid) => !G.players[pid].evChain && ownCities(G, pid).length ? { gold: pg(G, 15) } : null,
     options: [
-      { label: c => `Feed her (−${c.gold} credits) and follow her directions`, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; chainEvent(G, pid, G._rng.chance(0.7) ? 'hermit_gold' : 'hermit_lie', 4 + G._rng.int(4), {}); }, ai: () => 12 },
+      { label: c => `Feed her (−${c.gold} credits) and follow her directions`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; chainEvent(G, pid, G._rng.chance(0.7) ? 'hermit_gold' : 'hermit_lie', 4 + G._rng.int(4), {}); }, ai: () => 12 },
       { label: () => 'Send her away', apply: () => {}, ai: () => 0 }] },
   { key: 'hermit_gold', chain: true, title: 'The Pilot Was Right', text: () => 'Your team found the cargo pod exactly where the old pilot said, hull intact.',
     setup: (G, pid) => ({ gold: pg(G, 160), cul: pg(G, 70) }),
@@ -6205,7 +6244,7 @@ const EVENTS = [
   { key: 'hermit_lie', chain: true, title: 'An Empty Crater', text: () => 'Your team found nothing but a scorched crater. The pilot has vanished, and so has a crate of tools.',
     setup: (G, pid) => ({ gold: Math.min(Math.floor(G.players[pid].gold), pg(G, 25)) }),
     options: [
-      { label: c => c.gold > 0 ? `Write it off: −${c.gold} credits` : 'Write it off', apply: (G, pid, c) => { G.players[pid].gold -= c.gold; }, ai: () => 0 }] },
+      { label: c => c.gold > 0 ? `Write it off: −${c.gold} credits` : 'Write it off', apply: (G, pid, c) => { const P = G.players[pid]; P.gold -= Math.min(c.gold, Math.max(0, Math.floor(P.gold))); }, ai: () => 0 }] },
 ];
 // ---- the Eclipse Cycle: three planet-wide events every faction answers in turn ----
 const tfxAdd = (G, pid, fx, turns) => { const P = G.players[pid]; P.tfx = (P.tfx || []).concat({ fx, until: G.turn + Math.max(1, Math.round(turns * Math.max(0.6, paceOf(G)))) }); P._fx = null; };
@@ -6213,7 +6252,7 @@ EVENTS.push(
   { key: 'eclipse_align', chain: true, title: 'The Moons Align', text: () => 'Veyra\'s twin moons are drawing into line. The tides surge and the Veil churns: for the next twenty turns Veil storms will boil up far more often. This is the first of three omens.',
     setup: (G, pid) => ({ gold: pg(G, 45), sci: pg(G, 60) }),
     options: [
-      { label: c => `Batten down: −${c.gold} credits; for 25 turns storms cannot spoil your stores and hurt your units half as much`, can: (G, pid, c) => G.players[pid].gold >= c.gold, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; tfxAdd(G, pid, { stormProof: 1 }, 25); }, ai: (G, pid, c) => G.players[pid].gold > c.gold * 3 ? 40 : 10 },
+      { label: c => `Batten down: −${c.gold} credits; for 25 turns storms cannot spoil your stores and hurt your units half as much`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; tfxAdd(G, pid, { stormProof: 1 }, 25); }, ai: (G, pid, c) => G.players[pid].gold > c.gold * 3 ? 40 : 10 },
       { label: c => `Read the tides: +${c.sci} science now and +15% science for 10 turns`, apply: (G, pid, c) => { sciTo(G, pid, c.sci); tfxAdd(G, pid, { sciPct: 15 }, 10); }, ai: (G, pid, c) => 45 },
       { label: () => 'Sing to the moons: +12 Communion', apply: (G, pid) => { gainAff(G, pid, 'communion', 12); }, ai: (G, pid) => aiAffinity(G, pid) === 'communion' ? 60 : 5 }] },
   { key: 'eclipse_migration', chain: true, title: 'The Great Migration', text: () => 'Following the moons, the herds and swarms of Veyra are on the move across the whole planet. Every nest is restless. The second omen.',
@@ -6225,7 +6264,7 @@ EVENTS.push(
   { key: 'eclipse_dark', chain: true, title: 'The Long Eclipse', text: () => 'For six turns the moons swallow the sun. The land goes dark; the forests glow like embers; the Echo Vaults hum louder than ever. The last omen.',
     setup: (G, pid) => ({ gold: pg(G, 60), sci: pg(G, hasTech(G.players[pid], 'deep_resonance') ? 160 : 90) }),
     options: [
-      { label: c => `Light every colony: −${c.gold} credits, +4 morale for 15 turns`, can: (G, pid, c) => G.players[pid].gold >= c.gold, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; tfxAdd(G, pid, { happy: 4 }, 15); }, ai: (G, pid) => civHappiness(G, pid).net < 2 ? 55 : 15 },
+      { label: c => `Light every colony: −${c.gold} credits, +4 morale for 15 turns`, can: canPay, apply: (G, pid, c) => { G.players[pid].gold -= c.gold; tfxAdd(G, pid, { happy: 4 }, 15); }, ai: (G, pid) => civHappiness(G, pid).net < 2 ? 55 : 15 },
       { label: c => `Listen in the dark: +${c.sci} science, +6 to every affinity`, apply: (G, pid, c) => { sciTo(G, pid, c.sci); for (const a of AFF_KEYS) gainAff(G, pid, a, 6); }, ai: (G, pid) => 45 },
       { label: () => 'Strike in the dark: +15% combat strength for 10 turns, +8 Lineage', apply: (G, pid) => { tfxAdd(G, pid, { combatPct: 15 }, 10); gainAff(G, pid, 'lineage', 8); }, ai: (G, pid) => aiPlan(G, pid) === 'domination' ? 70 : majorPlayers(G).some(Q => Q.id !== pid && atWar(G, pid, Q.id)) ? 50 : 10 }] },
 );
@@ -6494,7 +6533,7 @@ function minorRound(G) {
       const amt = st * (2 + playerEra(Q));
       const cap = G.cities.find(c => c.owner === pid && c.capital);
       if (type === 'cultural') Q.culturePool += amt;
-      else if (type === 'scientific') { if (Q.research) Q.progress[Q.research] = (Q.progress[Q.research] || 0) + amt; }
+      else if (type === 'scientific') { if (Q.research) Q.progress[Q.research] = (Q.progress[Q.research] || 0) + amt; else Q.progress._bank = (Q.progress._bank || 0) + amt; }
       else if (type === 'mercantile') Q.gold += amt;
       else if (type === 'maritime') { if (cap) cap.food += amt; }
       else if (type === 'industrial') { if (cap && cap.build) cap.prod += Math.ceil(amt / 2); }
@@ -6508,6 +6547,7 @@ function minorRound(G) {
     }
     const majors = majorPlayers(G).filter(P => P.alive);
     for (const T0 of TECHS) if (!hasTech(M, T0.key) && majors.filter(P => hasTech(P, T0.key)).length * 2 >= majors.length && T0.r !== 'l3') M.techs.push(T0.key);
+    if (M.research && hasTech(M, M.research)) M.research = null; // picked up from its neighbors: study something new
   }
 }
 // An outpost defends itself and builds; it never starts wars.
@@ -7174,7 +7214,7 @@ const EMOJI_ICON = {
   '💾': 'disk', '💽': 'disk', '🏺': 'relic', '🎖️': 'medal', '🔮': 'orb', '⚖️': 'scales', '☯️': 'scales', '🏛️': 'bank', '🏛': 'bank', '🏟️': 'bank', '🎪': 'bank', '🏥': 'med', '⚕️': 'med',
   '⚛️': 'atom', '☢️': 'atom', '📯': 'bell', '🎶': 'bell', '🎼': 'bell', '🏀': 'bell', '🎒': 'bag', '🧲': 'magnet', '⛓️': 'link', '🧶': 'link', '🚡': 'link', '🏭': 'factory', '📡': 'dish', '📶': 'dish',
   '✨': 'spark', '💫': 'spark', '🌠': 'spark', '🌌': 'spark', '🎉': 'spark', '⭕': 'ring', '🧊': 'ice', '🌍': 'world', '🗺️': 'world', '👁️': 'lens', '👁': 'lens', '🔭': 'lens', '🔍': 'search',
-  '🗑': 'trash', '🧹': 'trash', '⭐': 'star', '🎲': 'dice', '🏳️': 'flag', '❔': 'question', '❓': 'question', '❗': 'alert', '⏳': 'turn',
+  '🗑': 'trash', '🧹': 'fire', '⭐': 'star', '🎲': 'dice', '🏳️': 'flag', '❔': 'question', '❓': 'question', '❗': 'alert', '⏳': 'turn',
   '🏠': 'colony', '🏡': 'colony', '🏙️': 'colony', '🏕️': 'colony', '📌': 'pin', '🍄': 'mushroom', '🐑': 'fence', '🏆': 'victory', '📈': 'steps', '↶': 'undo', '✎': 'pencil', '✓': 'check',
 };
 for (const k of Object.keys(EMOJI_ICON)) if (k.endsWith('\uFE0F')) EMOJI_ICON[k.slice(0, -1)] = EMOJI_ICON[k]; // the same symbol without its emoji variation mark
@@ -7272,6 +7312,8 @@ function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >
 function affColor(key) { const A = AFFINITIES.find(x => x.key === key); return A ? A.color : '#4fe3c1'; }
 // Motion: a short pulse when a number changes (skipped when the player prefers reduced motion).
 function reduceMotion() { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || Settings.get('anim') === 'off'; }
+// The animation setting also stills screens, dialogs and pulses (the system-wide preference is handled in the style sheet).
+function stillness() { document.documentElement.classList.toggle('still', Settings.get('anim') === 'off'); }
 function tickNum(el, v) {
   if (el._last !== undefined && el._last !== v && !reduceMotion()) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   el._last = v;
@@ -9685,11 +9727,10 @@ function humanCiv() { return CIVS[UI.G.players[UI.pid].civ]; }
 function refreshAll() { if (!UI.G) return; renderSel(); updateHUD(); renderer.request(); }
 
 // ---------- toasts ----------
-function toastEl(msg, onTap) { return h('div', { class: 'toast tap', onclick: e => { e.currentTarget.remove(); onTap(); } }, h('span', null, msg)); }
 function toast(msg, tile, ms, act) {
   const box = $('toasts');
   while (box.children.length >= 3) box.firstChild.remove();
-  const el = h('div', { class: 'toast' + (act ? ' tap' : ''), onclick: () => { el.remove(); if (act && UI.G) return act(); if (tile >= 0 && UI.G) renderer.centerOn(tile, true); } }, h('span', null, plainMsg(msg))); // one inline run, so icons sit in the text instead of in a column
+  const el = h('div', { class: 'toast' + (act || tile >= 0 ? ' tap' : ''), onclick: () => { el.remove(); if (act && UI.G) return act(); if (tile >= 0 && UI.G) renderer.centerOn(tile, true); } }, h('span', null, plainMsg(msg))); // one inline run, so icons sit in the text instead of in a column
   box.append(el);
   setTimeout(() => el.remove(), ms || 3800);
 }
@@ -9713,9 +9754,10 @@ function flushLog() {
   for (let i = G.uiLogIdx; i < G.log.length; i++) { const e = G.log[i]; if (e.pid === UI.pid || e.pid === -1) items.push(e); }
   G.uiLogIdx = G.log.length;
   logSound(items.map(e => e.msg));
-  const show = items.length > 3 ? items.slice(-2) : items;
-  show.forEach((e, k) => setTimeout(() => toast(e.msg, e.tile, 0, logAction(e)), k * 250));
-  if (items.length > 3) setTimeout(() => { const el = toastEl(`${items.length - 2} more events. Tap to open the log.`, () => showLog()); $('toasts').append(el); setTimeout(() => el.remove(), 4500); }, 520);
+  const show = items.length > 3 ? items.slice(-2) : items, pid = UI.pid;
+  const later = (ms, fn) => setTimeout(() => { if (UI.G === G && UI.pid === pid) fn(); }, ms); // not on the main menu, nor on the next player's turn
+  show.forEach((e, k) => later(k * 250, () => toast(e.msg, e.tile, 0, logAction(e))));
+  if (items.length > 3) later(520, () => toast(`${items.length - 2} more events. Tap to open the log.`, -1, 4500, () => showLog()));
 }
 
 // ---------- HUD ----------
@@ -9946,7 +9988,7 @@ function renderUnitPanel(box, u, close) {
         if (U.military && u.hp < 100) acts.push(h('button', { onclick: () => doOrder(u, 'heal') }, 'Heal'));
         if (u.moves > 0 && !U.orbital) acts.push(h('button', { onclick: () => doOrder(u, 'skip') }, 'Skip'));
       }
-      acts.push(h('button', { class: 'danger icon', 'aria-label': 'Disband', onclick: () => confirmDlg('Disband unit?', `The ${U.name} will be removed permanently.`, 'Disband', () => { HX.disbandUnit(G, u); setSel(null); selectNextUnit(); }, true) }, '🗑'));
+      acts.push(h('button', { class: 'danger icon', 'aria-label': 'Disband', onclick: () => { const last = U.founds && !HX.ownCities(G, UI.pid).length && !G.units.some(x => x !== u && x.owner === UI.pid && UNITS[x.type].founds); confirmDlg('Disband unit?', last ? 'This is your last Colony Pod and you have no colony. Disbanding it ends the game.' : `The ${U.name} will be removed permanently.`, 'Disband', () => { HX.disbandUnit(G, u); setSel(null); flushLog(); if (!checkDefeat()) selectNextUnit(); }, true); } }, '🗑'));
     }
     kids.push(h('div', { class: 'acts' }, acts));
   }
@@ -10152,7 +10194,7 @@ function renderTilePanel(box, t, close) {
   if (o >= 0) lines.push(h('div', { class: 'info' }, 'Territory of ', h('b', null, CIVS[G.players[o].civ].name)));
   if (!P._vis[t]) lines.push(h('div', { class: 'info' }, 'Not currently in view.'));
   if (P.explored[t] && HX.campAt(G, t)) lines.push(h('div', { class: 'why' }, `🦗 Fauna nest${HX.campAt(G, t).hoard ? ' (an ancient nest guarding an artifact)' : ''}. It spawns native beasts. An Explorer next to it can study it; a military unit on it destroys it, but the wild will remember.`));
-  if (o === UI.pid) { const ch = HX.improvementFor(G, UI.pid, t); if (ch.imp) lines.push(h('div', { class: 'info' }, `A Builder can add a ${IMPROV[ch.imp].name} (${gainText(IMPROV[ch.imp].add)}).`)); else if (ch.wants) lines.push(h('div', { class: 'info' }, ch.why)); }
+  if (o === UI.pid) { const ch = HX.improvementFor(G, UI.pid, t); if (ch.imp) lines.push(h('div', { class: 'info' }, `A Rigger can add a ${IMPROV[ch.imp].name} (${gainText(IMPROV[ch.imp].add)}).`)); else if (ch.wants) lines.push(h('div', { class: 'info' }, ch.why)); }
   box.replaceChildren(h('div', { class: 'hd' }, h('div', { class: 'gl', style: `background:${TT.color}` }, nw ? naturalThumb(nw.key, 40) : m.res[t] >= 0 && HX.resVisible(G, UI.pid, m.res[t]) ? RES[m.res[t]].glyph : ''),
     h('div', null, h('div', { class: 'tt' }, name), h('div', { class: 'st' }, TT.land ? 'Land' : 'Water')), close), ...lines);
 }
@@ -10430,7 +10472,7 @@ function checkDefeat() {
   const G = UI.G; if (!G || G.players[UI.pid].alive) return false;
   if (humansAlive(G) > 0) return false; // hotseat: the others carry on
   if (G.cfg.ironman) { Saves.remove(Saves.RUN); UI.autoSlot = null; if (!G.over) recordRun(G, false); }
-  $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, 'Your faction has fallen'), h('p', null, `The ${humanCiv().name} lost their last colony on turn ${G.turn}.`),
+  $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, 'Your faction has fallen'), h('p', null, `Turn ${G.turn}: the ${humanCiv().name} have no colony left, and no Colony Pod to found another.`),
     h('div', { class: 'bar' }, h('button', { onclick: () => { closeModal(); showLoad(showMainMenu); } }, 'Load a save'), h('button', { class: 'pri', onclick: () => { closeModal(); showMainMenu(); } }, 'Main menu'))));
   return true;
 }
@@ -10477,6 +10519,7 @@ function boot() {
   $('btnOrders').onclick = () => { UI.ordersAll = false; openOrders($('orders').hidden); }; // civilians are left alone unless chosen each time
   for (const [id, close] of [['hub', () => openHub(false)], ['orders', () => openOrders(false)]]) $(id).addEventListener('click', e => { if (e.target === $(id)) close(); });
   watchIcons();
+  stillness();
   attachMapInput($('map'), renderer, { tap: onTap, longPress: onLongPress });
   $('btnMenu').onclick = () => showPause();
   $('stGold').onclick = () => showEmpire();
@@ -10528,7 +10571,13 @@ function showCity(c) {
     const units = items.filter(i => i.k === 'u'), great = items.filter(i => i.k === 'b' && (HX.isWonder(i.key) || HX.isProject(i.key))), blds = items.filter(i => i.k === 'b' && !great.includes(i));
     const rate = it => HX.itemRate(r, it);
     const turnsFor = it => { const n = Math.max(1, Math.ceil(Math.max(0, HX.itemCost(G, it, c.owner) - c.prod) / Math.max(0.01, rate(it)))); return rate(it) > 0 ? `${n} turn${n > 1 ? 's' : ''}` : '–'; };
-    const pick = (it, queue) => { HX.setBuild(G, c, it, queue); render(); };
+    const dropped = names => { if (names && names.length) toast(`Also removed from the queue: ${names.join(', ')}.`); };
+    const pick = (it, queue) => {
+      const waiting = c.queue.slice(), had = c.build;
+      if (!HX.setBuild(G, c, it, queue)) toast(c.queue.length >= HX.QUEUE_MAX ? `The queue is full (${HX.QUEUE_MAX} items).` : HX.canBuildItem(G, c, it).why || 'Not possible now.');
+      else { if (!queue && had && c.build === had) toast(`${HX.itemName(it)} will follow the building it needs.`); dropped(waiting.filter(q => !c.queue.includes(q)).map(HX.itemName)); }
+      render();
+    };
     const itemRow = it => h('div', { class: 'rowbtns' },
       h('button', { class: 'item' + (HX.isWonder(it.key) || HX.isProject(it.key) ? ' great' : ''), onclick: () => pick(it, false) }, h('div', { class: 'ic' }, it.k === 'u' ? unitPortrait(it.key, 34) : buildingThumb(it.key, 34)),
         h('div', { class: 'tx' }, h('div', { class: 'a' }, HX.itemName(it), advised(it) ? h('span', { class: 'advice' }, '⭐ Advisor') : null), h('div', { class: 'b' }, itemDesc(it))),
@@ -10556,11 +10605,11 @@ function showCity(c) {
         cur ? [h('div', { class: 'row' }, h('div', { class: 'ic' }, cur.k === 'u' ? unitPortrait(cur.key, 40) : buildingThumb(cur.key, 40)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurnsText(c, r)}`))),
           h('div', { class: 'prog' }, h('i', { style: `width:${pct}%` })),
           h('div', { class: 'row' }, h('button', { class: 'grow', disabled: !buy.ok || UI.busy, onclick: () => { HX.buyItem(G, c); flushLog(); render(); } }, buy.cost !== undefined ? `Buy now for ${buy.cost}💠` : 'Buy'),
-            h('button', { onclick: () => { c.build = c.queue.shift() || null; render(); } }, 'Remove'))]
+            h('button', { onclick: () => { dropped(HX.cancelBuild(G, c)); render(); } }, 'Remove'))]
           : h('div', null, h('b', { class: 'neg' }, 'Nothing in production.'), h('div', { class: 'note' }, 'Pick something below. Stored production carries over between items.'))),
       buy.ok || !cur ? null : h('div', { class: 'note' }, buy.why),
       c.queue.length ? [h('h3', null, 'Queue'), h('div', { class: 'col' }, c.queue.map((q, i) => h('div', { class: 'slot' }, h('div', { class: 'meta' }, h('div', { class: 'a' }, `${i + 1}. ${HX.itemName(q)}`)),
-        h('button', { class: 'icon', 'aria-label': 'Remove', onclick: () => { HX.removeQueued(G, c, i); render(); } }, '✕'))))] : null,
+        h('button', { class: 'icon', 'aria-label': 'Remove', onclick: () => { dropped(HX.removeQueued(G, c, i)); render(); } }, '✕'))))] : null,
       toggleRow('Auto production', 'When this colony finishes something and its queue is empty, it picks the next item itself.', !!c.auto, v => { c.auto = v; if (v && !c.build) { HX.aiChooseProduction(G, c); } render(); updateHUD(); }),
       h('h3', null, cur ? 'Change production (tap) or queue (+)' : 'Choose production'),
       advice.length ? [h('div', { class: 'k', style: 'margin-top:4px' }, 'Advisor suggests'), h('div', { class: 'col' }, advice.map(itemRow))] : null,
@@ -10804,9 +10853,9 @@ function showDiplomacy(back) {
             h('button', { class: 'pri', onclick: () => showTrade(Q.id, render) }, war ? 'Negotiate' : 'Trade'),
             war && Q.human ? h('button', { disabled: G.offers.some(o => o.from === UI.pid && o.to === Q.id && o.kind === 'peace'), onclick: () => { G.offers.push({ id: G.nextId++, kind: 'peace', from: UI.pid, to: Q.id, turn: G.turn }); toast('Peace offer sent. They answer on their turn.'); render(); } }, 'Offer peace') :
             war ? h('button', { onclick: () => { const r2 = HX.offerPeace(G, UI.pid, Q.id); toast(r2.ok ? `The ${civ.name} accept peace.` : r2.why); flushLog(); render(); updateHUD(); } }, 'Offer peace')
-              : h('button', { class: 'danger', disabled: !ws.ok, onclick: () => confirmDlg(`Declare war on the ${civ.name}?`, (HX.hasOB(G, UI.pid, Q.id) ? 'This breaks your open-borders treaty, and every civilization will remember it. ' : '') + 'Their units and colonies become targets until peace is made.' + (HX.alliesOf(G, Q.id).length ? ` Their allies (${HX.alliesOf(G, Q.id).map(a => civName(G, a)).join(', ')}) may join them.` : ''), 'Declare war', () => { HX.declareWar(G, UI.pid, Q.id); flushLog(); render(); updateHUD(); refreshAll(); }, true) }, 'Declare war'),
+              : h('button', { class: 'danger', disabled: !ws.ok, onclick: () => confirmDlg(`Declare war on the ${civ.name}?`, (HX.hasOB(G, UI.pid, Q.id) ? 'This breaks your open-borders treaty, and every faction will remember it. ' : '') + 'Their units and colonies become targets until peace is made.' + (HX.alliesOf(G, Q.id).length ? ` Their allies (${HX.alliesOf(G, Q.id).map(a => civName(G, a)).join(', ')}) may join them.` : ''), 'Declare war', () => { HX.declareWar(G, UI.pid, Q.id); flushLog(); render(); updateHUD(); refreshAll(); }, true) }, 'Declare war'),
             war ? null : h('button', { disabled: HX.denounced(G, UI.pid, Q.id), onclick: () => confirmDlg(`Denounce the ${civ.name}?`, 'They will dislike you for 30 turns. Their enemies will like you a little more.', 'Denounce', () => { HX.denounce(G, UI.pid, Q.id); flushLog(); render(); }, true) }, 'Denounce'),
-            war ? null : h('button', { onclick: () => { const st = HX.tributeAcceptable(G, UI.pid, Q.id); confirmDlg(`Demand tribute from the ${civ.name}?`, (Q.human ? `They decide on their turn whether to pay ${HX.tributeAmount(G, UI.pid, Q.id)} gold.` : st.ok ? `They look frightened enough to pay about ${st.amount} gold.` : `They will probably refuse: ${st.why}`) + ' Either way they will resent it, and a refusal may lead to war.', 'Demand', () => { const res = HX.demandTribute(G, UI.pid, Q.id); if (!res.ok) toast(`The ${civ.name} refuse.`); flushLog(); render(); updateHUD(); }); } }, 'Demand tribute'),
+            war ? null : h('button', { onclick: () => { const st = HX.tributeAcceptable(G, UI.pid, Q.id); confirmDlg(`Demand tribute from the ${civ.name}?`, (Q.human ? `They decide on their turn whether to pay ${HX.tributeAmount(G, UI.pid, Q.id)} credits.` : st.ok ? `They look frightened enough to pay about ${st.amount} credits.` : `They will probably refuse: ${st.why}`) + ' Either way they will resent it, and a refusal may lead to war.', 'Demand', () => { const res = HX.demandTribute(G, UI.pid, Q.id); if (!res.ok) toast(`The ${civ.name} refuse.`); flushLog(); render(); updateHUD(); }); } }, 'Demand tribute'),
             HX.allied(G, UI.pid, Q.id) ? h('button', { class: 'danger', onclick: () => confirmDlg('End the alliance?', 'Breaking an alliance early is remembered as a broken treaty.', 'End alliance', () => { HX.cancelAlliance(G, UI.pid, Q.id); refreshAll(); render(); }, true) }, 'End alliance') : null));
       }) : h('p', null, 'You have not met anyone yet. Explore with Explorers and ships.'),
       freeCitySection(G, P, render),
@@ -10829,7 +10878,7 @@ function showTrade(them, back) {
       const g = Math.floor(P.gold);
       for (const amt of [25, 50, 100, 200, 400]) if (g >= amt) out.push([`💠 ${amt}`, { by: giver, kind: 'gold', amount: amt }]);
       if (g >= 10 && ![25, 50, 100, 200, 400].includes(g) && g < 400 && giver === me) out.push([`💠 all ${g}`, { by: giver, kind: 'gold', amount: g }]);
-      const inc = Math.floor(P.lastGold || 0);
+      const inc = HX.gptRoom(G, giver);
       for (const amt of [1, 2, 3, 5, 8]) if (inc >= amt) out.push([`💠 ${amt}/turn`, { by: giver, kind: 'gpt', amount: amt }]);
       const theirLux = HX.luxuriesOfSet(G, other);
       for (const k of HX.anyLuxToGive(G, giver)) out.push([`${RES[RESI[k]].glyph} ${RES[RESI[k]].name}${theirLux.has(k) ? ' (they have it)' : ''}`, { by: giver, kind: 'lux', key: k }]);
@@ -10896,7 +10945,9 @@ function showTech(back) {
       x.fillStyle = g; x.beginPath(); x.moveTo(c, c); x.arc(c, c, 715, a0, a1); x.closePath(); x.fill();
       x.strokeStyle = 'rgba(180,160,255,.08)'; x.lineWidth = 1; x.beginPath(); x.moveTo(c, c); x.lineTo(c + Math.cos(a0) * 715, c + Math.sin(a0) * 715); x.stroke();
       const am = (a0 + a1) / 2; x.font = '700 15px -apple-system, system-ui, sans-serif'; x.textAlign = 'center'; x.fillStyle = S.color;
-      x.fillText(`${S.glyph} ${S.name}`, c + Math.cos(am) * 708 * 0.97, c + Math.sin(am) * 690 + 5);
+      const lx = c + Math.cos(am) * 708 * 0.97, ly = c + Math.sin(am) * 690 + 5, ic = iconSprite(EMOJI_ICON[S.glyph], 17, dpr, S.color), tw = x.measureText(S.name).width;
+      x.fillText(S.name, lx + (ic ? 11 : 0), ly);
+      if (ic) x.drawImage(ic, lx - tw / 2 - 11 - ic.width / dpr / 2, ly - 5 - ic.height / dpr / 2, ic.width / dpr, ic.height / dpr);
     }
     for (const r of [150, 335, 550]) { x.strokeStyle = 'rgba(180,160,255,.08)'; x.beginPath(); x.arc(WEB.size / 2, WEB.size / 2, r, 0, 6.283); x.stroke(); }
     // links
@@ -10926,7 +10977,7 @@ function showTech(back) {
     const detail = h('div', { class: 'card tdetail' },
       h('div', { class: 'row' }, h('b', { class: 'grow' }, T0.name), h('span', { class: 'note', style: 'margin:0' }, sec ? `${sec.glyph} ${sec.name}` : 'The beginning')),
       h('div', { class: 'note', style: 'margin:2px 0 6px' }, T0.desc || ''),
-      known ? h('div', { class: 'pos' }, 'Researched.') : h('div', null, `${cost}🔬 · ${HX.researchTurns(G, UI.pid, selKey, sci)} turns at ${fmtN(sci)} science`, prog ? h('div', { class: 'prog sci' }, h('i', { style: `width:${Math.min(100, prog / cost * 100)}%` })) : null),
+      known ? h('div', { class: 'pos' }, 'Researched.') : h('div', null, `${cost}🔬 · ${(n => `${n === Infinity ? '∞' : n} turn${n === 1 ? '' : 's'}`)(HX.researchTurns(G, UI.pid, selKey, sci))} at ${fmtN(sci)} science`, prog ? h('div', { class: 'prog sci' }, h('i', { style: `width:${Math.min(100, prog / cost * 100)}%` })) : null),
       Object.keys(HX.techAffinity(selKey)).length ? h('div', { class: 'affd', style: 'display:flex;gap:4px;margin:6px 0' }, HX.AFFINITIES.filter(A => HX.techAffinity(selKey)[A.key]).map(A => h('span', { class: 'chip', style: `border-color:${A.color};color:${A.color}` }, `${A.glyph} +${HX.techAffinity(selKey)[A.key]} ${A.name}`))) : null,
       h('div', { class: 'chips' }, techUnlocks(T0).map(([txt, later, great]) => h('span', { class: 'chip' + (great ? ' gold' : '') }, txt))),
       ins,
@@ -10938,7 +10989,7 @@ function showTech(back) {
     const picks = avail.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 4);
     const quick = picks.length ? h('div', { class: 'qpicks' }, picks.map(k => { const t = TECHS[TECHI[k]], n = HX.researchTurns(G, UI.pid, k, sci);
       return h('button', { class: 'qpick' + (P.research === k ? ' on' : ''), onclick: () => { HX.setResearch(G, UI.pid, k); selKey = k; Sound.play('select'); render(false); updateHUD(); } },
-        h('span', { class: 'tn' }, (k === tip ? '⭐ ' : '') + t.name), h('span', { class: 'tc' }, `${n === Infinity ? '∞' : n} turns`), h('span', { class: 'affd' }, affChips(t))); })) : null;
+        h('span', { class: 'tn' }, (k === tip ? '⭐ ' : '') + t.name), h('span', { class: 'tc' }, `${n === Infinity ? '∞' : n} turn${n === 1 ? '' : 's'}`), h('span', { class: 'affd' }, affChips(t))); })) : null;
     const el = screen(
       h('h2', null, backBtn(back || backToMap), 'Technology web', h('span', { class: 'badge', style: 'font-size:12px' }, `${P.techs.length - 1}/${TECHS.length - 1}`)),
       h('p', { class: 'note', style: 'margin:0 0 6px' }, `🔬 ${fmtN(sci)} per turn. Each tech known makes later ones dearer. Drag the web; tap a tech to read it. Dashed links mean either neighbor opens the branch.`),
@@ -11166,7 +11217,7 @@ function showEndGame() {
   showScreen(screen(
     h('div', { class: 'endhead ' + (won ? 'won' : 'lost') }, h('div', { class: 'art endart' }, sceneArt(358, 150, { seed: 'end' + o.type, tint: won ? (({ rootsong: 'communion', convergence: 'lattice', genesis: 'lineage' })[o.type] ? affColor(({ rootsong: 'communion', convergence: 'lattice', genesis: 'lineage' })[o.type]) : '#4fe3c1') : '#ff7d72', storm: !won }), h('div', { class: 'endbadge' }, icon(won ? 'laurel' : o.type === 'time' ? 'turn' : 'shield', 44, won ? 'var(--acc)' : 'var(--bad)'))), h('h2', null, title), h('p', null, sub)),
     G.cfg.expedition ? h('div', { class: 'card gold', style: 'margin-top:10px' }, h('b', null, `🚀 Odyssey · Peril ${HX.expHeat(G)} (${heatName(HX.expHeat(G))})`),
-      h('div', { class: 's' }, `Run score ${HX.runScore(G, UI.pid, won)} · ${(me.relics || []).length} artifact${(me.relics || []).length === 1 ? '' : 's'} · ${(me.stats.ruins || 0)} pod${me.stats.ruins === 1 ? '' : 's'} explored` + (won && HX.expHeat(G) < HX.MAX_HEAT ? ` · Heat ${HX.expHeat(G) + 1} unlocked` : ''))) : null,
+      h('div', { class: 's' }, `Run score ${HX.runScore(G, UI.pid, won)} · ${(me.relics || []).length} artifact${(me.relics || []).length === 1 ? '' : 's'} · ${(me.stats.ruins || 0)} pod${me.stats.ruins === 1 ? '' : 's'} explored` + (won && HX.expHeat(G) < HX.MAX_HEAT ? ` · Peril ${HX.expHeat(G) + 1} unlocked` : ''))) : null,
     h('h3', null, 'Final standings'),
     h('div', { class: 'card' }, ranks.map((Q, i) => h('div', { class: 'reason' + (Q.id === UI.pid ? ' me' : '') }, h('span', null, `${i + 1}. ${CIVS[Q.civ].name}${Q.alive ? '' : ' (destroyed)'}`), h('b', null, String(HX.scoreOf(G, Q.id)))))),
     h('h3', null, 'How it went'), chartBlock(G),
@@ -11198,21 +11249,21 @@ const TIPS = [
   { id: 'nest', when: (G, P) => G.camps.some(c => P._vis && P._vis[c.tile]),
     title: 'A fauna nest', text: 'Native beasts guard their nests. An Explorer next door can study the nest for science and Communion. Destroying it pays credits, but the wild remembers and grows angry.' },
   { id: 'affinity', when: (G, P) => HX.AFF_KEYS.some(a => HX.affLevel(P, a) >= 1),
-    title: 'Affinity', text: 'You reached your first affinity level. Tap the affinity button on the right to see Communion, Lattice and Lineage, their perks and the units they unlock.' },
+    title: 'Affinity', text: 'You reached your first affinity level. Open the command menu (top right) and tap Affinity to see Communion, Lattice and Lineage, their perks and the units they unlock.' },
   { id: 'story', when: (G, P) => !!HX.pendingStory(G, P.id),
     title: 'Story quests', text: 'The council has a question. Each answer is a permanent bonus and a nudge toward one affinity. Choose the future you want.' },
   { id: 'happy', when: (G, P) => G.cities.filter(c => c.owner === P.id).length >= 2 && HX.civHappiness(G, P.id).net < 3,
     title: 'Morale', text: 'Morale is shared by your whole faction. Each colony and citizen lowers it; luxuries, Med Clinics, Holo Arenas and some virtues raise it. Below zero, growth slows. Tap the morale counter for a breakdown, ways to fix it, and a Landfall Festival you can buy with credits.' },
   { id: 'policy', when: (G, P) => P.culturePool >= HX.policyCost(G, P.id),
-    title: 'Virtues', text: 'Your culture can buy a virtue. Tap 🎴. Going deep in a tree and spreading across all four both earn synergy bonuses.' },
+    title: 'Virtues', text: 'Your culture can buy a virtue. Tap the 🎴 button at the top right. Going deep in a tree and spreading across all four both earn synergy bonuses.' },
   { id: 'ruins', when: (G, P) => (G.ruins || []).some(t => P._vis[t]),
     title: 'Supply pods', text: 'A beacon marks a supply pod from the arks. Reach it with any land unit for credits, research, survivors or an artifact. Some are full of angry beasts.' },
   { id: 'sat', when: (G, P) => G.units.some(u => u.owner === P.id && UNITS[u.type].orbital),
     title: 'Satellites', text: 'A satellite is ready. Select it in its colony and choose a launch site within 4 tiles. Its effect covers the tiles beneath it until it burns up.' },
   { id: 'quest', when: (G, P) => !!P.quest,
-    title: 'Directives', text: 'You took on a directive. The 📜 button on the right shows your progress and how many turns are left.' },
+    title: 'Directives', text: 'You took on a directive. The command button at the top right counts your progress; open it and tap Directive for the details and the turns left.' },
   { id: 'meet', when: (G, P) => P.met.some(k => !G.players[k].barbarian && !G.players[k].minor),
-    title: 'Another faction', text: 'You met a rival colony. Tap 🤝 to see how they feel about you and why: their agenda, your affinities and your history.' },
+    title: 'Another faction', text: 'You met a rival colony. Open the command menu (top right) and tap Diplomacy to see how they feel about you and why: their agenda, your affinities and your history.' },
   { id: 'freecity', when: (G, P) => P.met.some(k => G.players[k].minor),
     title: 'An outpost', text: 'You met an independent outpost. Gift credits or run convoys there to become its friend or ally and receive its bonus every turn; allies can absorb it.' },
   { id: 'war', when: (G, P) => HX.majorPlayers(G).some(Q => Q.id !== P.id && HX.atWar(G, P.id, Q.id)),
@@ -11220,9 +11271,9 @@ const TIPS = [
   { id: 'wonder', when: (G, P) => G.cities.some(c => c.owner === P.id && HX.availableItems(G, c).some(it => HX.isWonder(it.key))),
     title: 'Planetary wonders', text: 'A wonder is available, at the bottom of a colony\'s build list. Only one faction can build each.' },
   { id: 'credits', when: (G, P) => P.gold >= 250 && G.turn >= 12 && G.cities.some(c => c.owner === P.id),
-    title: 'Spend your credits', text: 'Credits are piling up. Open a colony and press Buy to finish what it is making, upgrade units at a colony, or gift credits to an outpost in Diplomacy (🤝).' },
+    title: 'Spend your credits', text: 'Credits are piling up. Open a colony and press Buy to finish what it is making, upgrade units at a colony, or gift credits to an outpost in Diplomacy.' },
   { id: 'victory', when: (G) => G.turn >= 25,
-    title: 'How to win', text: 'Tap 🏆 to see the six victories (one per affinity, the Awakening, Dominion and Legacy), how close everyone is, and graphs of the game so far.' },
+    title: 'How to win', text: 'Open the command menu (top right) and tap Victory to see the six victories (one per affinity, the Awakening, Dominion and Legacy), how close everyone is, and graphs of the game so far.' },
 ];
 function checkTips() {
   const G = UI.G; if (!G || UI.busy || !Settings.get('tips') || document.querySelector('#screens .screen') || $('modal').firstChild) return;
@@ -11239,7 +11290,7 @@ function checkTips() {
     const done = () => { el.remove(); Settings.set('tipsSeen', (Settings.get('tipsSeen') || []).concat(T.id)); };
     const el = h('div', { id: 'tip', class: 'tip' }, h('div', { class: 't' }, T.title), h('div', { class: 'x' }, T.text),
       h('div', { class: 'bar' }, h('button', { onclick: () => { done(); Settings.set('tips', false); toast('Tips off. Turn them back on in Settings.'); } }, 'No more tips'), h('button', { class: 'pri', onclick: () => { done(); setTimeout(checkTips, 400); } }, 'Got it')));
-    $('hud').append(el); UI.tipCount = (UI.tipCount || 0) + 1;
+    $('bottom').prepend(el); UI.tipCount = (UI.tipCount || 0) + 1;
     return;
   }
 }
@@ -11372,7 +11423,7 @@ function showPendingDraft() {
 function relicSection(G, pid) {
   const P = G.players[pid], rel = P.relics || [], cur = P.curses || [];
   const O = HX.omenOf(G), omen = O ? h('div', { class: 'card codex quest', style: 'margin-bottom:8px' }, h('div', { class: 'row' }, h('div', { class: 'cx-ic' }, O.glyph), h('div', { class: 'grow' }, h('b', null, 'Planetary condition: ' + O.name), h('div', { class: 's' }, O.text)))) : null;
-  if (!rel.length && !cur.length && !G.cfg.expedition) return O ? [h('h3', null, 'World omen'), omen] : null;
+  if (!rel.length && !cur.length && !G.cfg.expedition) return O ? [h('h3', null, 'Planetary condition'), omen] : null;
   return [h('h3', null, 'Artifacts' + (G.cfg.expedition ? ` · Odyssey, Peril ${HX.expHeat(G)}` : '')), omen,
     rel.length ? h('div', { class: 'col' }, rel.map(k => { const R = HX.RELI[k]; return h('div', { class: 'card codex relic' + (R.cursed ? ' curse' : ' gold') }, h('div', { class: 'row' }, h('div', { class: 'cx-ic' }, R.glyph), h('div', { class: 'grow' }, h('b', null, R.name), h('div', { class: 's' }, R.text)))); }))
       : h('p', { class: 'note' }, 'No artifacts yet. Excavate Precursor ruins, open supply pods, or destroy an ancient nest.'),
@@ -11386,8 +11437,8 @@ function relicCodex(card) {
     HX.RELICS.map(R => card(R.glyph, R.name, R.cursed ? 'Double-edged artifact' : 'Artifact', R.text + ' Each artifact exists once on Veyra.', R.cursed ? 'curse' : 'gold')),
     h('div', { class: 'k', style: 'margin-top:10px' }, 'Odyssey perils'),
     HX.CURSES.map((C, i) => card(C.glyph, C.name, `Peril ${i + 1} and above`, C.text, 'curse')),
-    h('div', { class: 'k', style: 'margin-top:10px' }, 'World omens'),
-    HX.OMENS.map(O => card(O.glyph, O.name, 'Planetary condition', O.text + ' Every Odyssey has one; turn on Planetary condition for other games.'))];
+    h('div', { class: 'k', style: 'margin-top:10px' }, 'Planetary conditions'),
+    HX.OMENS.map(O => card(O.glyph, O.name, 'Planetary condition', O.text + ' Every Odyssey has one; other games can turn it on when they are set up.'))];
 }
 // A run that ended in defeat (no game-over screen): remember it in the Hall of Fame.
 function recordRun(G, won) {
@@ -11456,6 +11507,7 @@ function screenName(el) { const t = el && el.querySelector('h2, h1'); return t ?
 function showScreen(el) {
   const old = $('screens').firstChild;
   if (!old || screenName(old) !== screenName(el)) el.classList.add('enter');
+  if (!old) $('toasts').replaceChildren(); // messages about the map stay with the map (they are in the event log)
   $('screens').replaceChildren(el); openHub(false); openOrders(false);
 }
 function closeScreens() {
@@ -11747,7 +11799,7 @@ function showSettings(back) {
     h('h3', null, 'Sound'),
     toggleRow('Sound effects', 'Clicks, battles, discoveries and fanfares, all synthesized.', (Settings.get('sound') || {}).sfx !== false, v => { Settings.set('sound', Object.assign({}, Settings.get('sound'), { sfx: v })); Sound.applySettings(); }),
     toggleRow('Music', 'Slow generative music, airy and strange, that shifts with your affinity, the phase of the colony and war.', (Settings.get('sound') || {}).music !== false, v => { Settings.set('sound', Object.assign({}, Settings.get('sound'), { music: v })); Sound.unlock(); Sound.applySettings(); }),
-    h('div', { class: 'toggle' }, h('div', { class: 'lb' }, 'Volume'), seg([[0.3, 'Low'], [0.6, 'Mid'], [0.9, 'High']], (Settings.get('sound') || {}).vol || 0.8, v => { Settings.set('sound', Object.assign({}, Settings.get('sound'), { vol: v })); Sound.applySettings(); Sound.play('build'); render(); })),
+    h('div', { class: 'toggle' }, h('div', { class: 'lb' }, 'Volume'), seg([[0.3, 'Low'], [0.6, 'Mid'], [0.9, 'High']], (v => v < 0.45 ? 0.3 : v < 0.7 ? 0.6 : 0.9)((Settings.get('sound') || {}).vol || 0.8), v => { Settings.set('sound', Object.assign({}, Settings.get('sound'), { vol: v })); Sound.applySettings(); Sound.play('build'); render(); })),
     h('div', { class: 'note' }, 'Sound follows your iPhone\'s silent switch.'),
     h('h3', null, 'Map'),
     toggleRow('Living map', 'Water glints, the Veil drifts and spores rise. Turn off to save battery.', Settings.get('ambient') !== false, v => { Settings.set('ambient', v); if (renderer) renderer.request(); }),
@@ -11755,8 +11807,9 @@ function showSettings(back) {
     toggleRow('3D terrain', 'Tilted view with raised ridges, spires, giant mushrooms and an alien sky. Turn off for a flat top-down map.', Settings.get('view3d') !== false, v => { Settings.set('view3d', v); if (renderer) { renderer.sprites = null; renderer.request(); } }),
     toggleRow('Hex grid', 'Thin outlines around every tile.', Settings.get('grid'), v => { Settings.set('grid', v); renderer.request(); }),
     toggleRow('Resource icons', 'Show resources on the map.', Settings.get('resources'), v => { Settings.set('resources', v); renderer.request(); }),
-    h('h3', null, 'Unit movement animation'),
-    seg([['off', 'Off'], ['normal', 'Normal'], ['fast', 'Fast']], Settings.get('anim'), v => { Settings.set('anim', v); render(); }),
+    h('h3', null, 'Animation'),
+    seg([['off', 'Off'], ['normal', 'Normal'], ['fast', 'Fast']], Settings.get('anim'), v => { Settings.set('anim', v); stillness(); render(); }),
+    h('div', { class: 'note' }, 'How fast units move. Off also stills screens and dialogs.'),
     h('h3', null, 'Rendering'),
     seg([['high', 'Sharp'], ['battery', 'Battery saver']], Settings.get('quality'), v => { Settings.set('quality', v); renderer.resize(); render(); }),
     h('div', { class: 'note' }, 'Battery saver draws the map at lower resolution.'),
@@ -11800,7 +11853,7 @@ function showHelp(back) {
       h('p', null, h('b', null, 'Story quests. '), 'Milestones such as your first Hydroponics Bay or a new affinity level ask the council a question. Each answer is a permanent bonus and nudges an affinity.'),
       h('p', null, h('b', null, 'Veil storms. '), 'Every so often the Veil boils up into a storm a few tiles wide that drifts for a few turns. Under it the Veil spreads, and units out in the open lose 12 health a turn unless they are Veil-adapted (Communion 2). Colonies under a storm sample it for science but lose some stored food. A Veil Scrubber satellite overhead tears a storm apart.'),
       h('p', null, h('b', null, 'Eclipse Cycle. '), 'Around turn 78 (on a 350-turn game) Veyra\'s twin moons align: for twenty turns Veil storms boil up far more often. Twenty turns later the fauna migrate across the planet and every nest wakes. Twenty turns after that comes the Long Eclipse: six turns of darkness when the forests glow. Each omen asks every faction for a choice: storm shelters or science, peace with the herds or a hunt, light, listening or a strike in the dark.'),
-      h('p', null, h('b', null, 'Landfall goals. '), 'Nine early objectives (🎯 on the right) pay credits, science, culture or production when you reach them: a second colony, four techs, three improved tiles, exploring, a first virtue, a Field Lab, an excavation, first contact and a size-4 colony. They lapse after turn 120. Directives from colony command begin once the goals are done or have lapsed.'),
+      h('p', null, h('b', null, 'Landfall goals. '), 'Nine early objectives (under Goals in the command menu; the count is on its button) pay credits, science, culture or production when you reach them: a second colony, four techs, three improved tiles, exploring, a first virtue, a Field Lab, an excavation, first contact and a size-4 colony. They lapse after turn 120. Directives from colony command begin once the goals are done or have lapsed.'),
       h('p', null, h('b', null, 'Sieges. '), 'Tap an enemy colony to see its walls, which of your units can strike it this turn and for how much. Ranged units and siege engines bring its health down; at 1 health its walls are down (🔥). A healthy melee soldier standing next to it when your turn begins marches in and takes it, or a melee unit can attack it at once. A colony repairs 15 a turn after two turns without attacks.'),
       h('p', null, h('b', null, 'Satellites. '), 'After Orbital Launch, colonies build satellites. Select one and choose a launch site within 4 tiles. Helio Lenses add production, Survey Eyes see and research, Sentinel Platforms defend and strike, Veil Scrubbers clear the Veil, and each affinity has its own. They burn up after a few dozen turns.'),
       h('p', null, h('b', null, 'Explorers. '), 'Explorers carry expedition kits. Stand on a crash site or Precursor ruin and Excavate for supplies, artifacts and affinity. Stand next to a fauna nest to study it. After Deep Resonance they decode Echo Vaults (also from next door). Kits refill in a colony with a Field Lab.'),

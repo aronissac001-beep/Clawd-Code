@@ -77,10 +77,8 @@ Everything is painted procedurally on canvas or as inline SVG; there are no imag
 Found by playing 60 turns with scripted taps at 390x844 and 375x667 and by walking every screen of a turn-180 huge-map save:
 - City screen: the eight yield cards are a compact four-column strip, so what the city is producing shows on the first screen.
 - Settlers whose tile cannot hold a city get a "Go to best site (n turns)" button that sends them to the advisor's pick (`HX.suggestSite`).
-- A tappable reminder when a policy becomes affordable or a pantheon can be founded (the pips on the map buttons were easy to miss).
+- A tappable reminder when a policy becomes affordable or a pantheon can be founded (the dots on the map buttons were easy to miss).
 - Last turn's toasts are cleared when the turn ends, and toasts are a little more compact.
-- The research pill keeps the turns count visible when a long tech name is cut short.
-- Disband moved from its own row into the unit panel header.
 - "Tap an enemy to see the odds" only shows when an enemy or camp is within three tiles.
 - Upgrade hints say how much gold you have ("Costs 65 gold; you have 48").
 - Completed policy trees fold up and move to the end of the list.
@@ -90,6 +88,16 @@ Found by playing 60 turns with scripted taps at 390x844 and 375x667 and by walki
 - 375 px: the end-turn button never wraps to two lines, the HUD and yield strip tighten, long religion names wrap inside their card.
 - Units in the city build card and in tech unlock chips show their drawn figure instead of an emoji; building upkeep no longer wraps a lone "." onto its own line.
 - Contrast: every text element on the menu, HUD, city, research, policies, religion, empire, diplomacy, victory, codex, settings, pause, log and help screens now meets WCAG AA (4.5:1, 3:1 for large text); item costs and locked wonder requirements were below it.
+
+## Phone round (0.10)
+- **Unexplored land** is drawn as an unlit chart (`render.js`, `CHART`): a faint hex grid over a soft blue texture, with a glow where the known world ends. It shows nothing about the terrain. The texture is painted once; the glow is a small blurred layer. Battery quality draws the flat colour and the grid only. The first view frames everything the start can see in the open part of the map.
+- **Orders for all units**: the arrow beside Next unit fortifies, skips or wakes every waiting unit (`HX.groupOrder`). Civilians are left alone unless included. The message and the dialog both offer undo for the rest of the turn (`HX.undoGroupOrder`).
+- **Alarms**: a human's fortified, sleeping or healing unit asks for orders when an enemy fighter comes within three tiles or it is attacked (`raiseAlarms`). It keeps its order and fortify bonus until told otherwise and calls once per scare.
+- **Map tools** sit behind one round button that opens a labelled panel. A tool with a dot, a quest under way or a lens that is on also stands on the map by itself.
+- **Top bar**: gold and research use two short lines, so technology names fit at 375 px. Disband is in the unit's information dialog (the "i" button) and asks first.
+- Industrial and modern cities have ramparts, barriers and bunkers instead of medieval walls. Improvements in the technology list show their own drawing. Quest rewards show the relic's icon at a readable size.
+- Messages show above full screens and dialogs. Long dialogs scroll. The Diplomacy and Trade screens keep their scroll position. An event that arrives while a dialog is open appears once it closes.
+- Rules fixed: a stolen technology no longer cancels the research in progress; a building can no longer be started before the one it needs; offers from or about a fallen civilization, or from before a war, are withdrawn; tribute is not demanded from an empty treasury; quest goals count from the day they are offered; science from events, natural wonders and free cities is kept when no research is chosen; a Great Merchant earns the foreign bonus beside a foreign city, where it can stand; victory warnings do not name civilizations you have not met; the happiness table adds up.
 
 ## Arcade
 The site root (docs/index.html) is a launcher for four games: Hexarch, Starwake (games/starwake), Kessa Colony (games/kessa) and Hexarch: Exodus (games/exodus). Each game has its own README, build and tests; `hexarch/tools/deploy-pages.sh` publishes the hub and every built game.

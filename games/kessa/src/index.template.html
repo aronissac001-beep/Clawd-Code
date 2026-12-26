@@ -21,7 +21,7 @@
     <div id="top">
       <div id="topRow">
         <button id="btnMenu" class="icon" aria-label="Menu">☰</button>
-        <button id="clock" class="clock" aria-label="Time and hazards"><b id="clockSol">Sol 1</b><span id="clockHour">06:00</span></button>
+        <button id="clock" class="clock" aria-label="Pause or resume"><b id="clockSol">Sol 1</b><span id="clockHour">06:00</span></button>
         <button id="btnAdvice" class="icon adv" aria-label="Advisor">💡<b id="advN" hidden></b></button>
         <div id="speed" role="group" aria-label="Speed">
           <button data-sp="0" aria-label="Pause">❚❚</button>
@@ -30,10 +30,9 @@
           <button data-sp="10" aria-label="Fastest">▶▶▶</button>
         </div>
       </div>
-      <div id="resBar"></div>
+      <div id="resWrap"><div id="resBar"></div><button id="resMore" aria-label="More resources"></button></div>
       <div id="hzBar" hidden></div>
     </div>
-    <div id="toasts"></div>
     <div id="tip" hidden></div>
     <div id="placeBar" hidden></div>
     <div id="bottom">
@@ -43,13 +42,13 @@
       <button data-tab="research" class="tb"><i>⚛</i><span>Research</span><b class="pip" hidden></b></button>
       <button data-tab="rockets" class="tb"><i>⇧</i><span>Rockets</span></button>
       <button data-tab="world" class="tb"><i>◎</i><span>World</span><b class="pip" hidden></b></button>
-      <button data-tab="log" class="tb"><i>✉</i><span>Log</span><b class="pip" hidden></b></button>
       <button data-tab="goals" class="tb"><i>★</i><span>Goals</span></button>
     </div>
     <div id="sheet" hidden></div>
   </div>
   <div id="screens"></div>
   <div id="modal"></div>
+  <div id="toasts" role="status"></div>
 </div>
 <script id="engine">
 /*@@ENGINE@@*/

@@ -4,6 +4,7 @@ function screenName(el) { const t = el && el.querySelector('h2, h1'); return t ?
 function showScreen(el) {
   const old = $('screens').firstChild;
   if (!old || screenName(old) !== screenName(el)) el.classList.add('enter');
+  if (!old) $('toasts').replaceChildren(); // messages about the map stay with the map (they are in the event log)
   $('screens').replaceChildren(el); openHub(false); openOrders(false);
 }
 function closeScreens() {
@@ -295,7 +296,7 @@ function showSettings(back) {
     h('h3', null, 'Sound'),
     toggleRow('Sound effects', 'Clicks, battles, discoveries and fanfares, all synthesized.', (Settings.get('sound') || {}).sfx !== false, v => { Settings.set('sound', Object.assign({}, Settings.get('sound'), { sfx: v })); Sound.applySettings(); }),
     toggleRow('Music', 'Slow generative music, airy and strange, that shifts with your affinity, the phase of the colony and war.', (Settings.get('sound') || {}).music !== false, v => { Settings.set('sound', Object.assign({}, Settings.get('sound'), { music: v })); Sound.unlock(); Sound.applySettings(); }),
-    h('div', { class: 'toggle' }, h('div', { class: 'lb' }, 'Volume'), seg([[0.3, 'Low'], [0.6, 'Mid'], [0.9, 'High']], (Settings.get('sound') || {}).vol || 0.8, v => { Settings.set('sound', Object.assign({}, Settings.get('sound'), { vol: v })); Sound.applySettings(); Sound.play('build'); render(); })),
+    h('div', { class: 'toggle' }, h('div', { class: 'lb' }, 'Volume'), seg([[0.3, 'Low'], [0.6, 'Mid'], [0.9, 'High']], (v => v < 0.45 ? 0.3 : v < 0.7 ? 0.6 : 0.9)((Settings.get('sound') || {}).vol || 0.8), v => { Settings.set('sound', Object.assign({}, Settings.get('sound'), { vol: v })); Sound.applySettings(); Sound.play('build'); render(); })),
     h('div', { class: 'note' }, 'Sound follows your iPhone\'s silent switch.'),
     h('h3', null, 'Map'),
     toggleRow('Living map', 'Water glints, the Veil drifts and spores rise. Turn off to save battery.', Settings.get('ambient') !== false, v => { Settings.set('ambient', v); if (renderer) renderer.request(); }),
@@ -303,8 +304,9 @@ function showSettings(back) {
     toggleRow('3D terrain', 'Tilted view with raised ridges, spires, giant mushrooms and an alien sky. Turn off for a flat top-down map.', Settings.get('view3d') !== false, v => { Settings.set('view3d', v); if (renderer) { renderer.sprites = null; renderer.request(); } }),
     toggleRow('Hex grid', 'Thin outlines around every tile.', Settings.get('grid'), v => { Settings.set('grid', v); renderer.request(); }),
     toggleRow('Resource icons', 'Show resources on the map.', Settings.get('resources'), v => { Settings.set('resources', v); renderer.request(); }),
-    h('h3', null, 'Unit movement animation'),
-    seg([['off', 'Off'], ['normal', 'Normal'], ['fast', 'Fast']], Settings.get('anim'), v => { Settings.set('anim', v); render(); }),
+    h('h3', null, 'Animation'),
+    seg([['off', 'Off'], ['normal', 'Normal'], ['fast', 'Fast']], Settings.get('anim'), v => { Settings.set('anim', v); stillness(); render(); }),
+    h('div', { class: 'note' }, 'How fast units move. Off also stills screens and dialogs.'),
     h('h3', null, 'Rendering'),
     seg([['high', 'Sharp'], ['battery', 'Battery saver']], Settings.get('quality'), v => { Settings.set('quality', v); renderer.resize(); render(); }),
     h('div', { class: 'note' }, 'Battery saver draws the map at lower resolution.'),
@@ -348,7 +350,7 @@ function showHelp(back) {
       h('p', null, h('b', null, 'Story quests. '), 'Milestones such as your first Hydroponics Bay or a new affinity level ask the council a question. Each answer is a permanent bonus and nudges an affinity.'),
       h('p', null, h('b', null, 'Veil storms. '), 'Every so often the Veil boils up into a storm a few tiles wide that drifts for a few turns. Under it the Veil spreads, and units out in the open lose 12 health a turn unless they are Veil-adapted (Communion 2). Colonies under a storm sample it for science but lose some stored food. A Veil Scrubber satellite overhead tears a storm apart.'),
       h('p', null, h('b', null, 'Eclipse Cycle. '), 'Around turn 78 (on a 350-turn game) Veyra\'s twin moons align: for twenty turns Veil storms boil up far more often. Twenty turns later the fauna migrate across the planet and every nest wakes. Twenty turns after that comes the Long Eclipse: six turns of darkness when the forests glow. Each omen asks every faction for a choice: storm shelters or science, peace with the herds or a hunt, light, listening or a strike in the dark.'),
-      h('p', null, h('b', null, 'Landfall goals. '), 'Nine early objectives (🎯 on the right) pay credits, science, culture or production when you reach them: a second colony, four techs, three improved tiles, exploring, a first virtue, a Field Lab, an excavation, first contact and a size-4 colony. They lapse after turn 120. Directives from colony command begin once the goals are done or have lapsed.'),
+      h('p', null, h('b', null, 'Landfall goals. '), 'Nine early objectives (under Goals in the command menu; the count is on its button) pay credits, science, culture or production when you reach them: a second colony, four techs, three improved tiles, exploring, a first virtue, a Field Lab, an excavation, first contact and a size-4 colony. They lapse after turn 120. Directives from colony command begin once the goals are done or have lapsed.'),
       h('p', null, h('b', null, 'Sieges. '), 'Tap an enemy colony to see its walls, which of your units can strike it this turn and for how much. Ranged units and siege engines bring its health down; at 1 health its walls are down (🔥). A healthy melee soldier standing next to it when your turn begins marches in and takes it, or a melee unit can attack it at once. A colony repairs 15 a turn after two turns without attacks.'),
       h('p', null, h('b', null, 'Satellites. '), 'After Orbital Launch, colonies build satellites. Select one and choose a launch site within 4 tiles. Helio Lenses add production, Survey Eyes see and research, Sentinel Platforms defend and strike, Veil Scrubbers clear the Veil, and each affinity has its own. They burn up after a few dozen turns.'),
       h('p', null, h('b', null, 'Explorers. '), 'Explorers carry expedition kits. Stand on a crash site or Precursor ruin and Excavate for supplies, artifacts and affinity. Stand next to a fauna nest to study it. After Deep Resonance they decode Echo Vaults (also from next door). Kits refill in a colony with a Field Lab.'),

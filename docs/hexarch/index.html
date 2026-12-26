@@ -69,12 +69,13 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 .stat .two { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.15; }
 .stat .two small { font-size: 11px; font-weight: 600; }
 .stat .nm { font-size: 13px; line-height: 1.1; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.stat .nm.long { font-size: 11.5px; letter-spacing: -.01em; }
 .stat .tn { color: #9fb4c8; }
 .stat .pos { color: var(--good); } .stat .neg { color: var(--bad); }
 .stat.warn { border-color: #8a5a20; color: #f3c27a; }
 #turnInfo { color: var(--mut); font-size: 12px; white-space: nowrap; text-align: right; line-height: 1.15; }
-/* One round button opens the map and empire tools as a labelled panel. A tool that needs attention (a dot), or a
-   lens that is switched on, also stands on the map by itself, so the common case is still a single tap. */
+/* One round button opens the map and empire tools as a labelled panel. A tool that needs attention (a dot), a quest
+   under way or a lens that is switched on also stands on the map by itself, so the common case is still a single tap. */
 #mapBtns { position: absolute; right: calc(var(--sar) + 8px); top: calc(var(--sat) + 62px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
 #mapBtns button { pointer-events: auto; }
 #tools { display: flex; flex-direction: column; gap: 8px; }
@@ -209,8 +210,8 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 .bar > button { flex: 1; min-height: 50px; }
 .help p { color: #c7d0db; }
 .help b { color: var(--acc); }
-#modal { position: absolute; inset: 0; background: #000a; display: grid; place-items: center; padding: 20px; z-index: 5; }
-.dlg { background: #141c26; border: 1px solid var(--line); border-radius: 18px; padding: 18px; width: 100%; max-width: 420px; box-shadow: 0 20px 60px #000c; }
+#modal { position: absolute; inset: 0; background: #000a; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: calc(var(--sat) + 14px) 20px calc(var(--sab) + 14px); z-index: 5; }
+.dlg { background: #141c26; border: 1px solid var(--line); border-radius: 18px; padding: 18px; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 20px 60px #000c; }
 .dlg h4 { margin: 0 0 8px; font-size: 18px; }
 .dlg p { color: #c3ccd7; margin: 0 0 14px; }
 .dlg .bar { margin-top: 12px; }
@@ -382,7 +383,7 @@ select { font: inherit; color: var(--fg, #e9eef4); background: #18222e; border: 
 #btnQuest { border-color: #6b5a2a; }
 #btnQuest.done { box-shadow: 0 0 0 2px #e2b544, 0 4px 14px #0007; }
 /* orders for many units */
-.orders .item + .item { margin-top: 8px; } .orders .toggle { border-bottom: none; }
+.orders .item + .item { margin-top: 8px; } .orders .toggle { border-bottom: none; margin: 8px 0; }
 .orders .item .tn { font-size: 15px; }
 .card.quest { border-color: #6b5a2a; background: #1c180e; }
 .hub-row { display: flex; margin: -8px 0 6px; } .hub-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 22px; color: #e9eef4; text-decoration: none; font-size: 14px; background: rgba(16,22,30,.7); border: 1px solid #2a3646; }
@@ -461,8 +462,8 @@ button.pri { background: linear-gradient(180deg, #f0cf80, #e0b85a); box-shadow: 
     </div>
   </div>
   <div id="screens"></div>
-  <div id="toasts" role="status"></div>
   <div id="modal"></div>
+  <div id="toasts" role="status"></div>
 </div>
 <script id="engine">
 // ===== core.js : RNG, encoding, hex grid, heap =====
@@ -1745,7 +1746,7 @@ function setOrder(G, u, t) {
   u.alarm = false;
   if (t === 'wake') { u.order = null; u.skip = false; return []; }
   u.order = { t }; u.skip = false;
-  if (RESTING[t]) u.scare = enemyNear(G, u); // a danger already in sight when the order is given does not wake it again
+  if (RESTING[t] && G.players[u.owner].human) u.scare = enemyNear(G, u); // a danger already in sight when the order is given does not wake it again
   if (t === 'explore' || t === 'auto') return runOrder(G, u);
   return [];
 }
@@ -2046,7 +2047,7 @@ function discoverNatural(G, pid) {
     if (f.g) P.gold += Math.round(f.g * k * pace);
     if (f.fa) P.faith += Math.round(f.fa * k * pace);
     if (f.c) P.culturePool += Math.round(f.c * k * pace);
-    if (f.s && P.research) P.progress[P.research] = (P.progress[P.research] || 0) + Math.round(f.s * k * pace);
+    if (f.s) addScience(P, Math.round(f.s * k * pace));
     if (P.human) logEvent(G, pid, `You discovered ${N.name}${first ? ', the first to see it' : ''}! ` + (f.g ? `+${Math.round(f.g * k * pace)} gold.` : f.fa ? `+${Math.round(f.fa * k * pace)} faith.` : f.c ? `+${Math.round(f.c * k * pace)} culture.` : `+${Math.round(f.s * k * pace)} science toward your research.`), n.tile);
   }
 }
@@ -2329,11 +2330,21 @@ function availableItems(G, c) {
 }
 function setBuild(G, c, item, queue) {
   if (!canBuildItem(G, c, item).ok) return false;
+  const req = item.k === 'b' && BUILDINGS[BLDI[item.key]].req;
+  if (req && c.build && !c.buildings.includes(req)) queue = true; // the building it needs is still under way here: line up behind it
   if (queue && c.build) { if (c.queue.length < 6) c.queue.push(item); }
   else c.build = item;
+  tidyQueue(c);
   return true;
 }
-function removeQueued(G, c, idx) { c.queue.splice(idx, 1); }
+// Drop queued buildings whose requirement is neither built nor ahead of them in the queue.
+function tidyQueue(c) {
+  const have = new Set(c.buildings); if (c.build) have.add(c.build.key);
+  c.queue = c.queue.filter(it => { const req = it.k === 'b' && BUILDINGS[BLDI[it.key]].req; if (req && !have.has(req)) return false; have.add(it.key); return true; });
+}
+function removeQueued(G, c, idx) { c.queue.splice(idx, 1); tidyQueue(c); }
+// Stop what the city is building now and go on with the queue.
+function dropBuild(G, c) { c.build = null; tidyQueue(c); c.build = c.queue.shift() || null; }
 function itemRate(r, item) { return item.k === 'b' ? r.prodBld : UNITS[item.key].civilian ? r.prod : r.prodMil; }
 function buyCost(G, c) {
   if (!c.build) return Infinity;
@@ -2509,6 +2520,8 @@ function researchTurns(G, pid, key, sci) {
   const P = G.players[pid], left = techCost(G, key) - (P.progress[key] || 0);
   return sci > 0 ? Math.max(1, Math.ceil(left / sci)) : Infinity;
 }
+// Science goes to the current project, or waits for the next one if none is chosen.
+function addScience(P, n) { if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + n; else P.progress._bank = (P.progress._bank || 0) + n; }
 function learnTech(G, pid, key) {
   const P = G.players[pid];
   if (hasTech(P, key)) return;
@@ -2516,7 +2529,8 @@ function learnTech(G, pid, key) {
   const over = Math.max(0, (P.progress[key] || 0) - techCost(G, key));
   delete P.progress[key];
   if (P.human) logEvent(G, pid, `Research complete: ${TECHS[TECHI[key]].name}.`, -1);
-  P.research = null;
+  P.rqueue = P.rqueue.filter(k => k !== key);
+  if (P.research === key) P.research = null; // a stolen or gifted technology leaves the current project alone
   while (P.rqueue.length && !P.research) { const k = P.rqueue.shift(); if (techAvailable(P, k)) P.research = k; }
   if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + over;
   else P.progress._bank = (P.progress._bank || 0) + over;
@@ -2679,7 +2693,7 @@ function processEconomy(G, pid) {
 
 Object.assign(HX, {
   goldenNeed, tileOutput, improvementFor, builderActions, doBuilderAction, assignWorkers, workableTiles, toggleTileWork, setForcedSpec, resetTiles, tileBuyCost, buyTile, cityReport, civReport, civHappiness, connections,
-  canBuildItem, availableItems, setBuild, itemRate, removeQueued, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
+  canBuildItem, availableItems, setBuild, itemRate, removeQueued, dropBuild, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
   availableTechs, techAvailable, techPath, setResearch, researchTurns, techCost, insightMet,
   routeCapacity, routeTargets, establishRoute, routeYield, strategicCounts, luxuriesOf, unitUpkeep, resVisible, ownCities,
 });
@@ -3396,7 +3410,7 @@ function doAttack(G, a, t) {
     } else if (c.hp <= 0) c.hp = 1;
   } else {
     const d = pv.tg.unit;
-    d.hp -= toT; a.hp -= toA; d.hit = true;
+    d.hp -= toT; a.hp -= toA; if (G.players[d.owner].human) d.hit = true;
     gainXp(G, a, pv.ranged ? 3 : 5, vsBarb); if (d.hp > 0) gainXp(G, d, 3, isBarb(G, a.owner));
     d.fortTurns = d.fortTurns || 0;
     if (G.players[d.owner].human && d.hp > 0) logEvent(G, d.owner, `Your ${UNITS[d.type].name} was attacked by a ${CIVS[P.civ].adj} ${UNITS[a.type].name} (−${toT}).`, d.tile);
@@ -3445,6 +3459,7 @@ function checkElimination(G, pid) {
   P.alive = false;
   for (const u of G.units.filter(x => x.owner === pid)) removeUnit(G, u);
   for (const k of Object.keys(G.war)) { const [a, b] = k.split('-').map(Number); if (a === pid || b === pid) delete G.war[k]; }
+  G.offers = G.offers.filter(o => o.from !== pid && o.to !== pid && o.target !== pid && !(o.items || []).some(it => it.target === pid));
   for (const Q of G.players) if (Q.human) logEvent(G, Q.id, Q.id === pid ? 'Your civilization has fallen.' : `The ${CIVS[P.civ].name} have been destroyed.`, -1);
 }
 function cityTargets(G, c) {
@@ -3459,7 +3474,7 @@ function cityBombard(G, c, unitId) {
   const d = cityTargets(G, c).find(u => u.id === unitId); if (!d) return null;
   const A = cityStrength(G, c) * 0.9, D = defenseOf(G, d, null, true).str;
   const dmg = Math.round(dmgFor(A / Math.max(0.5, D)) * (0.8 + G._rng.next() * 0.4));
-  c.firedTurn = G.turn; d.hp -= dmg; d.hit = true;
+  c.firedTurn = G.turn; d.hp -= dmg; if (G.players[d.owner].human) d.hit = true;
   const killed = d.hp <= 0;
   if (G.players[d.owner].human) logEvent(G, d.owner, `${c.name} fired on your ${UNITS[d.type].name} (−${dmg}).`, d.tile);
   if (killed) killUnit(G, d, c.owner);
@@ -3778,6 +3793,7 @@ function onWarDeclared(G, a, b) {
   if (r.ob > G.turn || r.ally > G.turn) memOf(G, a, b).broke = G.turn;
   memOf(G, a, b).decl.push(G.turn);
   cancelDealsBetween(G, a, b);
+  G.offers = G.offers.filter(o => !(o.from === a && o.to === b || o.from === b && o.to === a)); // whatever was on the table is off it
   G._att = null;
   // allies are called in
   for (const ally of alliesOf(G, b)) {
@@ -3866,7 +3882,7 @@ function answerOffer(G, id, yes) {
     if (yes) { const amt = Math.min(o.amount, Math.floor(G.players[o.to].gold)); G.players[o.to].gold -= amt; G.players[o.from].gold += amt; }
     else { memOf(G, o.to, o.from).refused = G.turn; G._att = null; }
   } else if (o.kind === 'joinwar') { if (yes && warStatus(G, o.to, o.target).ok) declareWar(G, o.to, o.target); }
-  else if (o.kind === 'ally') { if (yes) executeDeal(G, o.from, o.to, [{ by: -1, kind: 'ally' }]); }
+  else if (o.kind === 'ally') { if (yes) { const it = { by: -1, kind: 'ally' }; if (!itemStatus(G, o.from, o.to, it).ok) return false; executeDeal(G, o.from, o.to, [it]); } }
   return true;
 }
 
@@ -3882,7 +3898,7 @@ function aiDiplomacy(G, pid) {
     // denounce the hated
     if (att <= -7 && !denounced(G, pid, Q.id) && G._rng.chance(0.4)) { denounce(G, pid, Q.id); continue; }
     // tribute from the weak and disliked
-    if (att <= -3 && G.turn - memOf(G, pid, Q.id).demand > 40 && militaryPower(G, pid) > militaryPower(G, Q.id) * 2 && G._rng.chance(0.25)) {
+    if (att <= -3 && G.turn - memOf(G, pid, Q.id).demand > 40 && militaryPower(G, pid) > militaryPower(G, Q.id) * 2 && (!Q.human || tributeAmount(G, pid, Q.id) >= 10) && G._rng.chance(0.25)) {
       const st = demandTribute(G, pid, Q.id);
       if (!st.ok && !st.pending && G._rng.chance(0.5)) declareWar(G, pid, Q.id);
       continue;
@@ -4112,15 +4128,15 @@ function victoryRound(G) {
   // warnings when someone is close
   for (const P of majorPlayers(G)) {
     if (!P.alive || P.human) continue;
-    const warn = (key, text) => { if (G.warned.includes(key)) return; G.warned.push(key); for (const Q of G.players) if (Q.human) logEvent(G, Q.id, text.replace('%', Q.met.includes(P.id) ? 'the ' + CIVS[P.civ].name : 'an unknown civilization'), -1); };
+    const warn = (key, text) => { if (G.warned.includes(key)) return; G.warned.push(key); for (const Q of G.players) if (Q.human) logEvent(G, Q.id, text.replace('%', Q.met.includes(P.id) ? 'the ' + CIVS[P.civ].name : 'the people of an unknown civilization'), -1); };
     if (G.cfg.victories.culture && P.treesDone.length >= 4) {
       const ex = G.cities.find(c => c.owner === P.id && c.build && c.build.key === 'grand_exhibition');
-      if (ex) warn('ex' + P.id, `Warning: % began the Grand Exhibition. Finish your own victory first, or capture ${P.human ? 'it' : 'the city building it'}!`);
+      if (ex) warn('ex' + P.id, `Warning: % have begun the Grand Exhibition. Finish your own victory first, or capture ${P.human ? 'it' : 'the city building it'}!`);
     }
     if (G.cfg.victories.diplomacy && (P.dipTurns || 0) >= Math.round(VIC.dipTurns * paceOf(G) / 2)) warn('dip' + P.id, 'Warning: % are halfway to a diplomatic victory. Break their alliances, or win first!');
     const parts = SKYWARD.filter(k => projectBuilt(G, P.id, k)).length;
     const key = 'warn' + P.id + parts;
-    if (parts === 2 && !G.warned.includes(key)) { G.warned.push(key); for (const Q of G.players) if (Q.human) logEvent(G, Q.id, `Warning: the ${CIVS[P.civ].name} have two of three Skyward parts. Capture their capital or win first!`, -1); }
+    if (parts === 2) { warn(key, 'Warning: % have two of three Skyward parts. Capture their capital or win first!'); }
   }
 }
 function endGame(G, pid, type) {
@@ -5051,7 +5067,7 @@ const EVENTS = [
   { key: 'scholar', title: 'A Wandering Scholar', text: ctx => 'A scholar from far away offers to teach at your court, for a fee.',
     setup: (G, pid) => { const P = G.players[pid]; return P.research && P.gold >= pg(G, 50) ? { gold: pg(G, 50), sci: Math.round(techCost(G, P.research) * 0.3) } : null; },
     options: [
-      { label: c => `Pay ${c.gold} gold: +${c.sci} science toward your research`, apply: (G, pid, c) => { const P = G.players[pid]; P.gold -= c.gold; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; }, ai: (G, pid, c) => c.sci * 1.2 - c.gold },
+      { label: c => `Pay ${c.gold} gold: +${c.sci} science toward your research`, apply: (G, pid, c) => { const P = G.players[pid]; P.gold -= c.gold; addScience(P, c.sci); }, ai: (G, pid, c) => c.sci * 1.2 - c.gold },
       { label: () => 'Send the scholar on their way', apply: () => {}, ai: () => 0 }] },
   { key: 'harvest', title: 'Bountiful Harvest', text: c => `Rain came at just the right time around ${c.name}.`,
     setup: (G, pid) => { const c = randomCity(G, pid); return c ? { city: c.id, name: c.name, food: pg(G, 25), gold: pg(G, 45) } : null; },
@@ -5106,7 +5122,7 @@ const EVENTS = [
   { key: 'comet', title: 'A Comet in the Sky', text: () => 'A bright comet hangs over your lands. Everyone wants to know what it means.',
     setup: (G, pid) => ({ sci: pg(G, 25), faith: pg(G, 25) }),
     options: [
-      { label: c => `Ask the astronomers: +${c.sci} science`, apply: (G, pid, c) => { const P = G.players[pid]; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; else P.gold += c.sci; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
+      { label: c => `Ask the astronomers: +${c.sci} science`, apply: (G, pid, c) => { const P = G.players[pid]; addScience(P, c.sci); }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
       { label: c => `Ask the priests: +${c.faith} faith`, apply: (G, pid, c) => { G.players[pid].faith += c.faith; }, ai: (G, pid, c) => c.faith * (personaOf(G, pid).fa || 1) }] },
   { key: 'lost_map', title: 'An Old Map', text: () => 'A trader sells a map of lands nobody in your court has seen.',
     setup: (G, pid) => G.players[pid].gold >= pg(G, 40) ? { gold: pg(G, 40) } : null,
@@ -5126,7 +5142,7 @@ const EVENTS = [
   { key: 'library_gift', title: 'A Scholar\'s Bequest', text: c => `A scholar in ${c.name} left their books to the city.`,
     setup: (G, pid) => { const c = randomCity(G, pid, x => x.buildings.includes('library')); return c ? { city: c.id, name: c.name, sci: pg(G, 30), cul: pg(G, 30) } : null; },
     options: [
-      { label: c => `Study them: +${c.sci} science`, apply: (G, pid, c) => { const P = G.players[pid]; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; else P.gold += c.sci; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
+      { label: c => `Study them: +${c.sci} science`, apply: (G, pid, c) => { const P = G.players[pid]; addScience(P, c.sci); }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
       { label: c => `Display them: +${c.cul} culture`, apply: (G, pid, c) => { G.players[pid].culturePool += c.cul; }, ai: (G, pid, c) => c.cul * personaOf(G, pid).c }] },
   { key: 'wild_horses', title: 'Wild Horses', text: c => `A herd of wild horses roams near ${c.name}.`,
     setup: (G, pid) => { const c = randomCity(G, pid); return c && hasTech(G.players[pid], 'horseback_riding') ? { city: c.id, name: c.name, gold: pg(G, 50) } : null; },
@@ -5157,7 +5173,7 @@ const EVENTS = [
   { key: 'sky_stone', chain: true, title: 'The Sky Stone', text: c => `Your expedition returns from the hills beyond ${c.name}, dragging a stone that glows faintly in the dark.`,
     setup: (G, pid, prev) => ({ name: prev.name, sci: Math.round(G.players[pid].research ? techCost(G, G.players[pid].research) * 0.7 : pg(G, 80)), faith: pg(G, 90), relic: relicsLeft(G, pid, false).some(r => r.key === 'starmetal_anvil'), sell: pg(G, 120) }),
     options: [
-      { label: c => `Study it: +${c.sci} science toward your research`, apply: (G, pid, c) => { const P = G.players[pid]; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; else P.gold += c.sci; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
+      { label: c => `Study it: +${c.sci} science toward your research`, apply: (G, pid, c) => { const P = G.players[pid]; addScience(P, c.sci); }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
       { label: c => `Raise a shrine around it: +${c.faith} faith`, apply: (G, pid, c) => { G.players[pid].faith += c.faith; }, ai: (G, pid, c) => c.faith * (personaOf(G, pid).fa || 1) },
       { label: c => c.relic ? 'Forge it into an anvil: gain the Starmetal Anvil relic (+6% production)' : `Sell it to a collector: +${c.sell} gold`, apply: (G, pid, c) => { if (c.relic && grantRelic(G, pid, 'starmetal_anvil', 'from the sky stone')) return; G.players[pid].gold += c.sell; }, ai: (G, pid, c) => c.relic ? 110 : c.sell }] },
   { key: 'plague_ship', title: 'A Ship of the Sick', text: c => `A battered ship asks to dock at ${c.name}. Half its crew lie in fever.`,
@@ -5169,7 +5185,7 @@ const EVENTS = [
     setup: (G, pid, prev) => ({ city: prev.city, name: prev.name, gold: pg(G, 110), sci: pg(G, 60) }),
     options: [
       { label: c => `Accept their silver: +${c.gold} gold`, apply: (G, pid, c) => { G.players[pid].gold += c.gold; }, ai: (G, pid, c) => c.gold },
-      { label: c => `Ask for their charts: +${c.sci} science and a map of far coasts`, apply: (G, pid, c) => { const P = G.players[pid]; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; const far = G.cities.filter(x => x.owner !== pid && !P.explored[x.tile] && isCoastal(G.map, G._grid, x.tile)); if (far.length) for (const n of G._grid.within(far[G._rng.int(far.length)].tile, 3)) P.explored[n] = 1; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s + 15 }] },
+      { label: c => `Ask for their charts: +${c.sci} science and a map of far coasts`, apply: (G, pid, c) => { const P = G.players[pid]; addScience(P, c.sci); const far = G.cities.filter(x => x.owner !== pid && !P.explored[x.tile] && isCoastal(G.map, G._grid, x.tile)); if (far.length) for (const n of G._grid.within(far[G._rng.int(far.length)].tile, 3)) P.explored[n] = 1; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s + 15 }] },
   { key: 'harbor_fever', chain: true, title: 'Harbor Fever', text: c => `The fever from the ship has spread through the docks of ${c.name}.`,
     setup: (G, pid, prev) => { const x = cityById(G, prev.city); return x && x.owner === pid ? { city: x.id, name: x.name, gold: pg(G, 50) } : null; },
     options: [
@@ -5237,7 +5253,7 @@ Object.assign(HX, { EVENTS, pendingEvent, resolveEvent });
 const GREAT = {
   scientist: { name: 'Great Scientist', glyph: '🧪', unit: 'great_scientist', act: 'Discover', desc: 'Discover: a large boost to your current research.' },
   engineer: { name: 'Great Engineer', glyph: '⚙️', unit: 'great_engineer', act: 'Construct', desc: 'Construct: in one of your cities, add a lot of production (great for wonders).' },
-  merchant: { name: 'Great Merchant', glyph: '💰', unit: 'great_merchant', act: 'Trade mission', desc: 'Trade mission: a large sum of gold, larger in a foreign city you are at peace with.' },
+  merchant: { name: 'Great Merchant', glyph: '💰', unit: 'great_merchant', act: 'Trade mission', desc: 'Trade mission: a large sum of gold, larger beside a foreign city you are at peace with.' },
   artist: { name: 'Great Artist', glyph: '🎨', unit: 'great_artist', act: 'Masterwork', desc: 'Masterwork: culture worth half a policy, plus +2 happiness in the city for good.' },
   general: { name: 'Great General', glyph: '🎖️', unit: 'great_general', desc: 'Your military units within 2 tiles fight at +15%.' },
 };
@@ -5281,12 +5297,17 @@ function generalBonus(G, u) {
   for (const x of G.units) if (x.owner === u.owner && UNITS[x.type].great === 'general' && G._grid.dist(x.tile, u.tile) <= 2) return 15;
   return 0;
 }
+// A foreign city at peace that the unit stands beside: no unit may enter one.
+function foreignCityNear(G, u) {
+  for (const t of G._grid.within(u.tile, 1)) { const c = G._cityAt.get(t); if (c && c.owner !== u.owner && !atWar(G, u.owner, c.owner) && !isBarb(G, c.owner)) return c; }
+  return null;
+}
 function greatAction(G, u) {
   const k = UNITS[u.type].great, P = G.players[u.owner], c = G._cityAt.get(u.tile), pace = paceOf(G);
   switch (k) {
     case 'scientist': return P.research ? { ok: true, text: `+${Math.round(techCost(G, P.research) * 0.6)} science toward ${TECHS[TECHI[P.research]].name}` } : { ok: false, why: 'Choose a research first.' };
     case 'engineer': return c && c.owner === u.owner ? { ok: !!c.build, why: c.build ? '' : 'The city has nothing in production.', text: `+${Math.round(160 * pace)} production in ${c.name}` } : { ok: false, why: 'Move the Engineer into one of your cities.' };
-    case 'merchant': { const foreign = c && c.owner !== u.owner && !atWar(G, u.owner, c.owner) && !isBarb(G, c.owner); return { ok: true, text: `+${Math.round((foreign ? 220 : 140) * pace)} gold${foreign ? ' (foreign city bonus)' : ' (more inside a foreign city)'}` }; }
+    case 'merchant': { const foreign = foreignCityNear(G, u); return { ok: true, text: `+${Math.round((foreign ? 220 : 140) * pace)} gold${foreign ? ' (foreign city bonus)' : ' (more beside a foreign city)'}` }; }
     case 'artist': return c && c.owner === u.owner ? { ok: true, text: `+${Math.round(policyCost(G, u.owner) * 0.5)} culture and +2 happiness here` } : { ok: false, why: 'Move the Artist into one of your cities.' };
   }
   return { ok: false, why: 'Generals inspire nearby units just by being there.' };
@@ -5296,7 +5317,7 @@ function useGreat(G, u) {
   const k = UNITS[u.type].great, P = G.players[u.owner], c = G._cityAt.get(u.tile), pace = paceOf(G);
   if (k === 'scientist') P.progress[P.research] = (P.progress[P.research] || 0) + Math.round(techCost(G, P.research) * 0.6);
   if (k === 'engineer') c.prod += Math.round(160 * pace);
-  if (k === 'merchant') { const foreign = c && c.owner !== u.owner && !atWar(G, u.owner, c.owner) && !isBarb(G, c.owner); P.gold += Math.round((foreign ? 220 : 140) * pace); }
+  if (k === 'merchant') { const foreign = foreignCityNear(G, u); P.gold += Math.round((foreign ? 220 : 140) * pace); }
   if (k === 'artist') { P.culturePool += Math.round(policyCost(G, u.owner) * 0.5); c.masterworks = (c.masterworks || 0) + 1; }
   if (P.human) logEvent(G, u.owner, `${UNITS[u.type].name}: ${st.text}.`, u.tile);
   removeUnit(G, u);
@@ -5398,7 +5419,7 @@ function minorRound(G) {
       const st = pid === ally ? 2 : M.inf[k] >= MINOR.friend ? 1 : 0; if (!st) continue;
       const amt = st * (2 + playerEra(Q));
       if (type === 'cultural') Q.culturePool += amt;
-      else if (type === 'scientific') { if (Q.research) Q.progress[Q.research] = (Q.progress[Q.research] || 0) + amt; }
+      else if (type === 'scientific') addScience(Q, amt);
       else if (type === 'mercantile') Q.gold += amt;
       else if (type === 'religious') Q.faith += amt;
       else if (type === 'maritime') { const cap = G.cities.find(c => c.owner === pid && c.capital); if (cap) cap.food += amt; }
@@ -5828,12 +5849,17 @@ function questInfo(G, pid, q) {
   return { key: q.key, name: Q.name, glyph: Q.glyph, text: Q.text(q), reward: rewardText(q.reward), relic: q.reward.relic || null, gold: q.reward.gold || 0, cur: Math.max(0, Q.cur(G, pid, P, q)), need: q.need,
     left: q.until !== undefined ? q.until - G.turn : questTurns(G, q.turns) };
 }
-function pendingQuestOffer(G, pid) { const P = G.players[pid]; return P.questOffer ? P.questOffer.map(q => questInfo(G, pid, q)) : null; }
+// An offer may wait a while for an answer: its goal counts from today, not from the day it was drawn up.
+function pendingQuestOffer(G, pid) {
+  const P = G.players[pid]; if (!P.questOffer) return null;
+  return P.questOffer.map(q => questInfo(G, pid, Object.assign(q, QUESTI[q.key].make(G, pid, P))));
+}
 function acceptQuest(G, pid, i) {
   const P = G.players[pid]; if (!P.questOffer) return false;
   const q = i >= 0 ? P.questOffer[i] : null;
   P.questOffer = null;
   if (!q) return true; // declined
+  Object.assign(q, QUESTI[q.key].make(G, pid, P));
   q.until = G.turn + questTurns(G, q.turns);
   P.quest = q; P.lastQuest = q.key;
   logEvent(G, pid, `Quest accepted: ${QUESTI[q.key].name}. ${QUESTI[q.key].text(q)} Reward: ${rewardText(q.reward)}.`, -1);
@@ -7205,7 +7231,7 @@ const ELEV_T = TERRAIN.map(T => ELEV[T.key] || 0);
 // Unexplored tiles are an unlit chart lying level with the lowlands, so a gap inside known land is not a pit.
 // One height and one texture for all of them: nothing about the terrain underneath shows.
 const CHART_ELEV = 6;
-const CHART = { base: '#1d2a3b', off: '#0a1017', line: 'rgba(160,188,222,.13)', edge: 'rgba(206,224,244,.3)', rim: 'rgba(184,206,234,.16)' };
+const CHART = { base: '#1d2a3b', off: '#0a1017', line: 'rgba(160,188,222,.13)', edge: 'rgba(206,224,244,.3)', rim: 'rgba(184,206,234,.16)', soft: 'rgba(29,42,59,.85)' };
 function shade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
   let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -7433,6 +7459,20 @@ class Renderer {
     try { const k = per * z / this.chart.width; pat.setTransform(new DOMMatrix([k, 0, 0, k * this.tilt, ox, oy])); } catch (e) { /* no pattern transforms: the texture stays fixed to the screen */ }
     return pat;
   }
+  // The chart's hex lines as a repeating pattern, so a screen full of unexplored land costs one rectangle.
+  chartGrid(ox, oy, z) {
+    const w = SQ3 * HEX_R, hh = 3 * HEX_R * this.tilt, q = this.gridCv;
+    if (!q || q.tilt !== this.tilt || Math.abs(z / q.z - 1) > 0.08) {
+      const c = q ? q.c : document.createElement('canvas'), k = z * this.dpr; c.width = Math.max(8, Math.round(w * k)); c.height = Math.max(8, Math.round(hh * k));
+      const x = c.getContext('2d'), path = new Path2D(); x.setTransform(c.width / w, 0, 0, c.height / hh, 0, 0);
+      for (const [a, b] of [[0, 0], [1, 0], [0.5, 0.5], [0, 1], [1, 1]]) hexPath(path, a * w, b * hh, HEX_R);
+      x.strokeStyle = CHART.line; x.lineWidth = 1 / z; x.stroke(path);
+      this.gridCv = { c, z, tilt: this.tilt };
+    }
+    const g = this.gridCv.c, pat = this.ctx.createPattern(g, 'repeat');
+    try { pat.setTransform(new DOMMatrix([w * z / g.width, 0, 0, hh * z / g.height, ox, oy])); } catch (e) { return null; }
+    return pat;
+  }
   // The two front cliff faces of a raised tile, shaded as if lit from the upper left. Cached per terrain, height and seen state.
   skirt(t, ev, dimmed) {
     const key = t * 1000 + ev * 2 + (dimmed ? 1 : 0);
@@ -7567,7 +7607,7 @@ class Renderer {
     const [lx, ty] = this.screenToWorld(0, 0), [rx, by] = this.screenToWorld(this.w, this.h);
     const r0 = Math.max(0, Math.floor((ty - HEX_R) / (1.5 * HEX_R)) - 1), r1 = Math.min(H - 1, Math.ceil((by - HEX_R) / (1.5 * HEX_R)) + (T3 ? 2 : 1));
     const c0 = Math.floor(lx / (SQ3 * HEX_R)) - 1, c1 = Math.ceil(rx / (SQ3 * HEX_R)) + 1;
-    const fog = new Path2D(), chart = new Path2D(), rim = new Path2D(), dim = new Path2D(), grid = new Path2D(), river = new Path2D(), shore = new Path2D(), foam = new Path2D();
+    const fog = new Path2D(), rim = new Path2D(), dim = new Path2D(), grid = new Path2D(), river = new Path2D(), shore = new Path2D(), foam = new Path2D();
     const tint = new Map(), border = new Map();
     const resList = [], impList = [], road = new Path2D(), rail = new Path2D(), lens = [], props = [], waves = [];
     const amb = this.ambientOn();
@@ -7578,16 +7618,19 @@ class Renderer {
     const hi = Settings.get('quality') !== 'battery';
     const ox = this.w / 2 - this.cam.x * z, oy = this.h / 2 - this.cam.y * z * TILT;
     let anyDim = false, anyFog = false;
+    // the unlit chart lies under everything; along the edge of the known world it is laid over the tiles again below
+    const cy = HEX_R * z * TILT + oy - (T3 ? CHART_ELEV * z : 0), chartH = 1.5 * HEX_R * (H - 1) * z * TILT;
+    ctx.fillStyle = hi ? this.chartFill(ox, oy, z) : CHART.base; ctx.fillRect(0, cy, this.w, chartH);
+    if (!far) { const gp = this.chartGrid(ox, cy, z); if (gp) { ctx.fillStyle = gp; ctx.fillRect(0, cy, this.w, chartH); } }
     for (let r = r0; r <= r1; r++) {
       const gy = (1.5 * HEX_R * r + HEX_R) * z * TILT + oy;
       for (let c = c0; c <= c1; c++) {
         const i = r * W + ((c % W) + W) % W;
         const sx = SQ3 * HEX_R * (c + 0.5 * (r & 1)) * z + ox;
         if (!ex[i]) {
-          const fy = T3 ? gy - CHART_ELEV * z : gy; anyFog = true;
-          hexPath(fog, sx, fy, rs + 0.6);
-          if (!far) for (let d = 0; d < 3; d++) edgePath(chart, sx, fy, rs, d);
-          for (let d = 0; d < 6; d++) { const n = nb[i * 6 + d]; if (n >= 0 && ex[n]) edgePath(rim, sx, fy, rs, d); }
+          const fy = T3 ? gy - CHART_ELEV * z : gy; let near = r === 0 || r === H - 1;
+          for (let d = 0; d < 6; d++) { const n = nb[i * 6 + d]; if (n >= 0 && ex[n]) { edgePath(rim, sx, fy, rs, d); near = true; } }
+          if (near) { hexPath(fog, sx, fy, rs + 0.6); anyFog = true; }
           continue;
         }
         const t = m.terrain[i], seen = vis[i], e = T3 ? (m.lake[i] ? 1 : ELEV_T[t]) * z : 0, sy = gy - e;
@@ -7709,22 +7752,19 @@ class Renderer {
       ctx.strokeStyle = civ.color; ctx.lineWidth = Math.max(1.2, 2.6 * z); ctx.stroke(p);
     }
     if (amb) this.drawAmbient(waves, rs, now, ox, oy, z, TILT);
-    // Unexplored: a flat fill, a low-resolution copy scaled up to feather the edge of the known world cheaply,
-    // then the chart's texture, hex lines and a faint glow along the edge.
+    // Unexplored tiles beside known land cover the cliffs behind them; then a low-resolution band, scaled up,
+    // softens the edge of the known world cheaply.
     if (anyFog) {
-      ctx.fillStyle = CHART.base; ctx.fill(fog);
+      ctx.fillStyle = hi ? this.chartFill(ox, oy, z) : CHART.base; ctx.fill(fog);
+      if (!far) { const gp = this.chartGrid(ox, cy, z); if (gp) { ctx.fillStyle = gp; ctx.fill(fog); } }
       if (hi) {
         const f = this.fogCv, sc = 1 / 12, fw = Math.ceil(this.w * sc), fh = Math.ceil(this.h * sc), fx = f.getContext('2d');
         if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
-        const soft = paint => { // paints small, then scales up: the browser's smoothing does the blurring
-          fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh); fx.setTransform(sc, 0, 0, sc, 0, 0); paint(fx);
-          ctx.imageSmoothingEnabled = true; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc);
-        };
-        soft(x => { x.fillStyle = CHART.base; x.fill(fog); });
-        ctx.fillStyle = this.chartFill(ox, oy, z); ctx.fill(fog);
-        soft(x => { x.lineCap = 'round'; x.strokeStyle = CHART.rim; x.lineWidth = rs * 1.1; x.stroke(rim); x.lineWidth = rs * 0.45; x.stroke(rim); });
+        fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh); fx.setTransform(sc, 0, 0, sc, 0, 0); fx.lineCap = 'round';
+        for (const [col, wd] of [[CHART.soft, rs * 0.34], [CHART.rim, rs * 1.1], [CHART.rim, rs * 0.45]]) { fx.strokeStyle = col; fx.lineWidth = wd; fx.stroke(rim); }
+        ctx.imageSmoothingEnabled = true; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc); // the browser's smoothing does the blurring
       }
-      if (!far) { ctx.lineWidth = 1; ctx.strokeStyle = CHART.line; ctx.stroke(chart); ctx.strokeStyle = CHART.edge; ctx.stroke(rim); }
+      if (!far) { ctx.lineWidth = 1; ctx.strokeStyle = CHART.edge; ctx.stroke(rim); }
     }
     // ancient ruins (drawn over the fog, so a Dowsing Rod can show unexplored ones faintly)
     if (G.ruins && G.ruins.length) {
@@ -8505,11 +8545,11 @@ function updateHUD() {
   renderer.upgradable = new Set(G.units.filter(u => u.owner === UI.pid && UNITS[u.type].upg && (u => { const i = HX.upgradeInfo(G, u); return i && i.ok; })(u)).map(u => u.id));
   const P = G.players[UI.pid], rep = HX.civReport(G, UI.pid);
   UI.rep = rep;
-  $('stGold').replaceChildren('💰', h('span', { class: 'two' }, h('span', null, fmtN(P.gold)), h('small', { class: rep.goldNet >= 0 ? 'pos' : 'neg' }, fmtSigned(rep.goldNet))));
+  $('stGold').replaceChildren('💰', h('span', { class: 'two' }, h('span', null, P.gold >= 10000 ? (Math.floor(P.gold / 100) / 10) + 'k' : fmtN(P.gold)), h('small', { class: rep.goldNet >= 0 ? 'pos' : 'neg' }, fmtSigned(rep.goldNet))));
   const sci = $('stSci');
   if (P.research) {
     const n = HX.researchTurns(G, UI.pid, P.research, rep.sci);
-    sci.replaceChildren('🔬', h('span', { class: 'two' }, h('span', { class: 'nm' }, TECHS[TECHI[P.research]].name), h('small', { class: 'tn' }, n === Infinity ? 'No science' : plural(n, 'turn'))));
+    sci.replaceChildren('🔬', h('span', { class: 'two' }, h('span', { class: 'nm' + (TECHS[TECHI[P.research]].name.split(' ').some(w => w.length > 12) ? ' long' : '') }, TECHS[TECHI[P.research]].name), h('small', { class: 'tn' }, n === Infinity ? 'No science' : plural(n, 'turn'))));
   } else sci.replaceChildren('🔬', h('span', { class: 'nm' }, HX.availableTechs(P).length ? 'Choose research' : 'All researched'));
   sci.classList.toggle('warn', !P.research && HX.availableTechs(P).length > 0);
   const hp = rep.hap.net;
@@ -8519,7 +8559,7 @@ function updateHUD() {
   const bn = $('btnNext');
   bn.textContent = idle.length ? `Next unit (${idle.length})` : 'All units moved';
   bn.disabled = UI.busy || !idle.length;
-  $('btnOrders').disabled = UI.busy || !(idle.length || G.units.some(u => u.owner === UI.pid && HX.isResting(u)));
+  $('btnOrders').disabled = UI.busy || !(idle.length || UI.group && UI.group.turn === G.turn || G.units.some(u => u.owner === UI.pid && HX.isResting(u)));
   const be = $('btnEnd'), blk = UI.busy ? null : turnBlocker();
   be.disabled = UI.busy;
   be.textContent = UI.busy ? 'Waiting…' : blk ? blk.label : 'End turn';
@@ -8538,8 +8578,8 @@ function updateHUD() {
   renderer.relOf = rg;
   const st = P.policies.length < 30 ? HX.policyCost(G, UI.pid) : Infinity;
   document.querySelector('#btnPolicy .pip').hidden = !(P.culturePool >= st && POLICY_TREES.some(tr => tr.policies.some(p => HX.policyStatus(G, UI.pid, p.key).ok)));
-  // tools with something to say stand on the map; the rest wait behind the hub button
-  for (const b of document.querySelectorAll('#tools .tool')) { const pip = b.querySelector('.pip'); b.classList.toggle('pin', !b.hidden && (!!pip && !pip.hidden || b.classList.contains('on') || b.classList.contains('done'))); }
+  // tools with something to say, and a quest under way, stand on the map; the rest wait behind the hub button
+  for (const b of document.querySelectorAll('#tools .tool')) { const pip = b.querySelector('.pip'); b.classList.toggle('pin', !b.hidden && (!!pip && !pip.hidden || b.classList.contains('on') || b.id === 'btnQuest')); }
   const info = new Map();
   for (const { c, r } of rep.cities) {
     const need = HX.growthNeed(G, c.pop);
@@ -8904,17 +8944,22 @@ function undoMove(u) {
   renderer.centerOn(u.tile, true); renderSel(); updateHUD(); renderer.request();
 }
 // ---------- orders for many units ----------
-const KIND_NAMES = [[u => UNITS[u.type].cls === 'recon', 'scout'], [u => UNITS[u.type].naval, 'ship'], [u => !UNITS[u.type].civilian, 'soldier'], [u => UNITS[u.type].founds, 'settler'], [u => UNITS[u.type].great, 'Great Person', 'Great People'], [() => true, 'civilian']];
+// "4 soldiers, 1 ship, 2 settlers": soldiers by kind, civilians by name.
 function countKinds(list) {
-  const n = new Map(); for (const u of list) { const k = KIND_NAMES.find(x => x[0](u)); n.set(k, (n.get(k) || 0) + 1); }
-  return KIND_NAMES.filter(k => n.has(k)).map(k => plural(n.get(k), k[1], k[2])).join(', ');
+  const n = new Map();
+  for (const u of list) {
+    const U = UNITS[u.type], k = U.great ? 'Great Person' : U.civilian ? U.name.toLowerCase() : U.cls === 'recon' ? 'scout' : U.naval ? 'ship' : 'soldier';
+    n.set(k, (n.get(k) || 0) + 1);
+  }
+  const many = { 'Great Person': 'Great People', missionary: 'missionaries', spy: 'spies' }, civ = k => k === 'soldier' || k === 'ship' || k === 'scout' ? 0 : 1;
+  return Array.from(n.keys()).sort((a, b) => civ(a) - civ(b)).map(k => plural(n.get(k), k, many[k])).join(', ');
 }
 function showOrders() {
   const G = UI.G; if (!G || UI.busy) return;
   const st = { all: false };
-  const act = (t, verb) => { const was = HX.groupOrder(G, UI.pid, t, st.all); closeModal(); if (!was.length) return;
+  const act = (t, verb) => { dropUndoToast(); const was = HX.groupOrder(G, UI.pid, t, st.all); closeModal(); if (!was.length) return;
     UI.group = { turn: G.turn, was }; UI.undo = null; Sound.play('select'); setSel(null); if (t === 'wake') selectNextUnit(true); else refreshAll();
-    const el = toastEl(`${plural(was.length, 'unit')} ${verb}. Tap here to undo.`, undoGroup); $('toasts').append(el); setTimeout(() => el.remove(), 7000); };
+    const el = toastEl(`${plural(was.length, 'unit')} ${verb}. Tap here to undo.`, undoGroup); el.classList.add('undo'); $('toasts').append(el); setTimeout(() => el.remove(), 7000); };
   const render = () => {
     const idle = HX.unitsNeedingOrders(G, UI.pid), go = HX.groupTargets(G, UI.pid, 'fortify', st.all), rest = HX.groupTargets(G, UI.pid, 'wake', true), civs = idle.filter(u => UNITS[u.type].civilian);
     const row = (glyph, a, b, n, fn) => h('button', { class: 'item', disabled: !n, onclick: fn }, h('div', { class: 'ic' }, glyph), h('div', { class: 'tx' }, h('div', { class: 'a' }, a), h('div', { class: 'b' }, b)), h('div', { class: 'tn' }, String(n)));
@@ -8930,8 +8975,9 @@ function showOrders() {
   };
   render();
 }
+function dropUndoToast() { for (const e of document.querySelectorAll('#toasts .undo')) e.remove(); }
 function undoGroup() {
-  const G = UI.G, g = UI.group; UI.group = null; if (!G || !g || g.turn !== G.turn || UI.busy) return;
+  const G = UI.G, g = UI.group; UI.group = null; dropUndoToast(); if (!G || !g || g.turn !== G.turn || UI.busy) return;
   HX.undoGroupOrder(G, UI.pid, g.was); Sound.play('select'); setSel(null); selectNextUnit(true);
 }
 // What a unit is and does, with the rare and final choice (disbanding) kept well away from Close.
@@ -9094,7 +9140,7 @@ function beginHumanTurnUI(first) {
   updateHUD();
   flushLog();
   nudgeReady(G);
-  UI.lastTile = -1;
+  UI.lastTile = -1; UI.group = null; setHub(false);
   if (!selectNextUnit(true)) setSel(null);
   if (first) {
     const s = G.units.find(u => u.owner === UI.pid && UNITS[u.type].founds), c = G.cities.find(x => x.owner === UI.pid);
@@ -9320,7 +9366,7 @@ function showCity(c) {
         cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemIcon(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurnsText(c, r)}`))),
           h('div', { class: 'prog' }, h('i', { style: `width:${pct}%` })),
           h('div', { class: 'row' }, h('button', { class: 'grow', disabled: !buy.ok || UI.busy, onclick: () => { HX.buyItem(G, c); flushLog(); render(); } }, buy.cost !== undefined ? `Buy now for ${buy.cost}💰` : 'Buy'),
-            h('button', { onclick: () => { c.build = c.queue.shift() || null; render(); } }, 'Remove'))]
+            h('button', { onclick: () => { HX.dropBuild(G, c); render(); } }, 'Remove'))]
           : h('div', null, h('b', { class: 'neg' }, 'Nothing in production.'), h('div', { class: 'note' }, 'Pick something below. Stored production carries over between items.'))),
       buy.ok || !cur ? null : h('div', { class: 'note' }, buy.why),
       c.queue.length ? [h('h3', null, 'Queue'), h('div', { class: 'col' }, c.queue.map((q, i) => h('div', { class: 'slot' }, h('div', { class: 'meta' }, h('div', { class: 'a' }, `${i + 1}. ${HX.itemName(q)}`)),
@@ -9427,15 +9473,16 @@ function showEmpire() {
     h('h3', null, 'Happiness'),
     h('table', { class: 'tbl' },
       row('Base', '+' + hp.base),
-      row(`Luxuries (${hp.lux.length ? hp.lux.join(', ') : 'none improved'})`, '+' + hp.lux.length * ECON.luxHappy),
+      row(`Luxuries (${hp.lux.length ? hp.lux.join(', ') : 'none improved'})`, '+' + hp.lux.length * hp.luxEach),
       row('Buildings', '+' + hp.bld),
+      hp.pol ? row('Policies, faith, relics and wonders', fmtSigned(hp.pol)) : null,
       row(`Cities (${hp.cities})`, '−' + hp.cities * ECON.perCityUnhappy),
       row(`Population (${hp.pop})`, '−' + Math.floor(hp.pop * ECON.perPopUnhappy)),
       row('Net', fmtSigned(hp.net), hp.net >= 0 ? 'pos' : 'neg')),
-    h('p', null, effect + ' Each improved luxury type adds ' + ECON.luxHappy + '.'),
+    h('p', null, effect + ' Each improved luxury type adds ' + hp.luxEach + '.'),
     P.golden > G.turn ? h('div', { class: 'card gold' }, h('b', null, '✨ Golden Age'), h('div', { class: 's' }, `+20% production and gold in every city until turn ${P.golden}.`))
       : h('div', { class: 'kv' }, h('div', { class: 'k' }, '✨ Toward a Golden Age'), h('div', { class: 'prog' }, h('i', { style: `width:${Math.min(100, (P.goldenPts || 0) / HX.goldenNeed(G, P) * 100)}%` })),
-        h('div', { class: 's' }, `${Math.floor(P.goldenPts || 0)}/${HX.goldenNeed(G, P)}. Each turn adds your net happiness (up to 15). A Golden Age gives +20% production and gold for 10 turns.`)),
+        h('div', { class: 's' }, `${Math.floor(P.goldenPts || 0)}/${HX.goldenNeed(G, P)}. Each turn adds your net happiness (up to 15). A Golden Age gives +20% production and gold for ${Math.round(10 * paceOf(G))} turns.`)),
     h('h3', null, 'Output'),
     h('table', { class: 'tbl' },
       row('Science per turn', `🔬 ${fmtN(rep.sci)}`),
@@ -9685,7 +9732,7 @@ function freeCitySection(G, P, render) {
 function paceOf0(G) { return (G.cfg.turnLimit || 350) / 350; }
 function showDiplomacy(back) {
   const G = UI.G; if (!G) return;
-  const P = G.players[UI.pid];
+  const P = G.players[UI.pid], pos = { y: 0 };
   const render = () => {
     const rows = HX.majorPlayers(G).filter(Q => Q.id !== UI.pid && P.met.includes(Q.id));
     const offers = G.offers.filter(o => o.to === UI.pid);
@@ -9724,13 +9771,13 @@ function showDiplomacy(back) {
       freeCitySection(G, P, render),
       h('div', { class: 'note' }, 'Attitude comes from shared history: wars, broken treaties, trade, faith, crowded borders and common enemies. Open borders let military units pass through each other\'s land; without them, armies stop at the border. Allies share vision and join each other\'s wars. Barbarians never negotiate.'),
       h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Done')));
-    showScreen(el);
+    showScreen(el, pos);
   };
   render();
 }
 // ---- trade builder ----
 function showTrade(them, back) {
-  const G = UI.G, me = UI.pid, items = [];
+  const G = UI.G, me = UI.pid, items = [], pos = { y: 0 };
   const render = () => {
     const war = HX.atWar(G, me, them), civ = CIVS[G.players[them].civ];
     const has = (it) => items.some(x => x.kind === it.kind && x.by === it.by && x.key === it.key && x.target === it.target);
@@ -9775,7 +9822,7 @@ function showTrade(them, back) {
         canFix && G.players[me].gold >= v.need ? h('button', { onclick: () => add({ by: me, kind: 'gold', amount: v.need + ((items.find(x => x.kind === 'gold' && x.by === me) || {}).amount || 0) }) }, `Add ${v.need} gold`) : null,
         human ? h('button', { class: 'pri', disabled: !v || !v.ok, onclick: () => { G.offers.push({ id: G.nextId++, kind: 'deal', from: me, to: them, items: items.slice(), turn: G.turn }); toast(`Offer sent to the ${civ.name}.`); back ? back() : backToMap(); } }, 'Send offer') :
         h('button', { class: 'pri', disabled: !v || !v.ok, onclick: () => { HX.executeDeal(G, me, them, items.slice()); flushLog(); toast(`Deal agreed with the ${civ.name}.`); updateHUD(); refreshAll(); back ? back() : backToMap(); } }, 'Propose deal')));
-    showScreen(el);
+    showScreen(el, pos);
   };
   render();
 }
@@ -10142,11 +10189,21 @@ function showQuestDlg() {
 }
 
 // ===== menus.js : screens and dialogs =====
-function showScreen(el) { $('screens').replaceChildren(el); }
-function closeScreens() { $('screens').replaceChildren(); if (typeof checkTips === 'function') setTimeout(checkTips, 300); }
+// 'pos' (an object with y) keeps the scroll position of a screen that redraws itself after every tap.
+function showScreen(el, pos) {
+  $('screens').replaceChildren(el);
+  if (pos) { el.scrollTop = pos.y; el.addEventListener('scroll', () => { if (el.isConnected) pos.y = el.scrollTop; }); }
+}
+function closeScreens() { $('screens').replaceChildren(); if (typeof checkTips === 'function') setTimeout(checkTips, 300); recheckPending(); }
 function screen(...kids) { return h('div', { class: 'screen' }, h('div', { class: 'wrap' }, kids)); }
 function backBtn(fn) { return h('button', { class: 'icon', 'aria-label': 'Back', onclick: fn }, '‹'); }
-function closeModal() { $('modal').replaceChildren(); }
+function closeModal() { $('modal').replaceChildren(); recheckPending(); }
+// An event, boon or quest that could not be shown because something else was open comes up once the map is clear.
+let _pendT = 0;
+function recheckPending() {
+  clearTimeout(_pendT);
+  _pendT = setTimeout(() => { if (UI.G && !UI.busy && !$('hud').hidden && !$('screens').firstChild && !$('modal').firstChild) showPendingEvent(); }, 400);
+}
 function confirmDlg(title, text, okLabel, onOk, danger) {
   $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, title), h('p', null, text),
     h('div', { class: 'bar' }, h('button', { onclick: closeModal }, 'Cancel'),
@@ -10480,7 +10537,7 @@ function showHelp(back) {
       h('p', null, h('b', null, 'Victory. '), 'Six ways to win, each can be turned off when you start a game. Domination: hold every rival\'s original capital. Science: research Grand Theory, then build the three Skyward parts. Culture: complete four policy trees, then build the Grand Exhibition. Religion: your faith leads in over 60% of every civilization\'s cities for 15 turns (needs Theology). Diplomatic: build the Hall of Nations, then stay allied with at least half the surviving civilizations for 20 turns. Score: if nobody has won when the turn limit arrives, the highest score wins.'),
       h('p', null, h('b', null, 'Watching rivals. '), 'Tap 🏆 to see your progress toward each victory next to the leading rival, the score table, and history graphs of score, science, culture, military, cities and techs. You get a warning when a rival gets close.'),
       h('p', null, h('b', null, 'Free cities. '), 'Independent city-states dot the map. Each has a type: Cultural, Scholarly, Mercantile, Maritime, Devout or Martial. Gift gold in Diplomacy (🤝) to raise your influence: at 30 they are your friends and send their bonus every turn; the civilization with the most influence above 60 is their ally and gets double. Influence fades slowly, and rivals compete for it. You can also conquer them.'),
-      h('p', null, h('b', null, 'Great People. '), 'Libraries and Universities draw Great Scientists, Workshops and worked Mines Great Engineers, Markets and trade routes Great Merchants, Amphitheaters and Opera Houses Great Artists, and battle Great Generals. Track them on the Empire screen (tap your gold). Each Great Person has one powerful action: Discover, Construct (great for wonders), Trade mission (more gold inside a foreign city), or Masterwork. A Great General gives your units within 2 tiles +15% strength.'),
+      h('p', null, h('b', null, 'Great People. '), 'Libraries and Universities draw Great Scientists, Workshops and worked Mines Great Engineers, Markets and trade routes Great Merchants, Amphitheaters and Opera Houses Great Artists, and battle Great Generals. Track them on the Empire screen (tap your gold). Each Great Person has one powerful action: Discover, Construct (great for wonders), Trade mission (more gold beside a foreign city), or Masterwork. A Great General gives your units within 2 tiles +15% strength.'),
       h('p', null, h('b', null, 'Natural wonders. '), 'Ten natural wonders, such as Skyfall Crater and Emerald Falls, are scattered across each world. The first civilization to see one earns a reward (later visitors get half). Working the tile gives strong yields, and each one inside your borders adds +1 happiness. Long-press one to read about it.'),
       h('p', null, h('b', null, 'Events. '), 'Now and then something happens: a bountiful harvest, a fire, a wandering scholar, a comet. Each event offers two choices. Events can be turned off when starting a game.'),
       h('p', null, h('b', null, 'Civilizations. '), 'Eight civilizations, each with a bonus, a unique unit and its own personality when controlled by the computer. The Huge map fits all eight.'),

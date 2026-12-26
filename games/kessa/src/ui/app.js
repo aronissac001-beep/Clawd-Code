@@ -19,13 +19,13 @@ function h(tag, attrs, ...kids) {
 const fmt = v => { const a = Math.abs(v); return a >= 10000 ? (v / 1000).toFixed(1) + 'k' : a >= 100 ? Math.round(v) + '' : a >= 10 ? (Math.round(v * 10) / 10) + '' : (Math.round(v * 10) / 10) + ''; };
 const fmtSigned = v => (v > 0.05 ? '+' : '') + fmt(v);
 const UI = {
-  G: null, speed: 1, prevSpeed: 1, acc: 0, last: 0, lastDraw: 0, lastHud: 0, mode: null, input: null, logSeen: 0, techPip: false,
+  G: null, speed: 1, prevSpeed: 1, acc: 0, last: 0, lastDraw: 0, lastHud: 0, mode: null, input: null, logSeen: null, techPip: false,
   start(G) {
     // a loaded colony has no network totals until its first hour runs, so the power chip read 0: work them out on a copy
     // (the colony itself is untouched, so loading stays deterministic)
     if (!G._pnets && G.tick > 0) { try { const P0 = KC.deserialize(KC.serialize(G)); P0._fx = []; KC.step(P0); G._pnets = P0._pnets; if (!G._rp) G._rp = P0._rp; } catch (e) { /* the chip fills in after the first hour */ } }
     this.G = G; R.setGame(G); this.acc = 0; this.mode = null; R.sel = null; R.ghost = null; R.overlay = 'none';
-    this.logSeen = G.log.length;
+    this.logSeen = G.log[G.log.length - 1] || null; this.order = null; this.wexp = null; // nothing half-planned carries over from another colony
     $('#hud').hidden = false; Screens.closeAll(); Sheet.close();
     this.setSpeed(G.over && !G.over.continued ? 0 : 1);
     HUD.build(); HUD.update(true);
@@ -69,7 +69,7 @@ const UI = {
       else if (e.k === 'intercept') { const l = G.buildings.filter(b => b.t === 'lance').sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0]; if (l) { const z = R.buildingZ(l); R.addAnim({ k: 'intercept', x: e.x, y: e.y, lx: isoX(l.x + 0.5, l.y + 0.5), ly: isoY(l.x + 0.5, l.y + 0.5, z + 14), dur: 1 }); } }
       else if (e.k === 'built') { const b = KC.bById(G, e.id); if (b && !b.mod) R.addAnim({ k: 'built', x: b.x + b.s / 2 - 0.5, y: b.y + b.s / 2 - 0.5, dur: 1.2 }); Sound.play('built'); }
       else if (e.k === 'land' || e.k === 'launch') Sound.play('rocket');
-      else if (e.k === 'xlaunch' || e.k === 'xland') { const pd = KC.padOf(G); if (pd) R.addAnim({ k: 'skim', up: e.k === 'xlaunch', x: pd.x + 1.05, y: pd.y + 1, dur: 2.6 }); Sound.play('rocket'); }
+      else if (e.k === 'xlaunch' || e.k === 'xland') { const P0 = KC.padsOf(G).filter(b => b.built), n = KC.worldOf(G).exps.length, pd = P0[clamp(e.k === 'xlaunch' ? n - 1 : n, 0, P0.length - 1)]; if (pd) R.addAnim({ k: 'skim', up: e.k === 'xlaunch', x: pd.x + 1.05, y: pd.y + 1, dur: 2.6 }); Sound.play('rocket'); }
       else if (e.k === 'trade') { Sound.play('open'); }
       else if (e.k === 'tech') { Sound.play('tech'); this.techPip = !G.research.cur; }
       else if (e.k === 'milestone') Sound.play('good');

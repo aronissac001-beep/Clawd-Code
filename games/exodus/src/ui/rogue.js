@@ -57,7 +57,7 @@ function showPendingDraft() {
 function relicSection(G, pid) {
   const P = G.players[pid], rel = P.relics || [], cur = P.curses || [];
   const O = HX.omenOf(G), omen = O ? h('div', { class: 'card codex quest', style: 'margin-bottom:8px' }, h('div', { class: 'row' }, h('div', { class: 'cx-ic' }, O.glyph), h('div', { class: 'grow' }, h('b', null, 'Planetary condition: ' + O.name), h('div', { class: 's' }, O.text)))) : null;
-  if (!rel.length && !cur.length && !G.cfg.expedition) return O ? [h('h3', null, 'World omen'), omen] : null;
+  if (!rel.length && !cur.length && !G.cfg.expedition) return O ? [h('h3', null, 'Planetary condition'), omen] : null;
   return [h('h3', null, 'Artifacts' + (G.cfg.expedition ? ` · Odyssey, Peril ${HX.expHeat(G)}` : '')), omen,
     rel.length ? h('div', { class: 'col' }, rel.map(k => { const R = HX.RELI[k]; return h('div', { class: 'card codex relic' + (R.cursed ? ' curse' : ' gold') }, h('div', { class: 'row' }, h('div', { class: 'cx-ic' }, R.glyph), h('div', { class: 'grow' }, h('b', null, R.name), h('div', { class: 's' }, R.text)))); }))
       : h('p', { class: 'note' }, 'No artifacts yet. Excavate Precursor ruins, open supply pods, or destroy an ancient nest.'),
@@ -71,8 +71,8 @@ function relicCodex(card) {
     HX.RELICS.map(R => card(R.glyph, R.name, R.cursed ? 'Double-edged artifact' : 'Artifact', R.text + ' Each artifact exists once on Veyra.', R.cursed ? 'curse' : 'gold')),
     h('div', { class: 'k', style: 'margin-top:10px' }, 'Odyssey perils'),
     HX.CURSES.map((C, i) => card(C.glyph, C.name, `Peril ${i + 1} and above`, C.text, 'curse')),
-    h('div', { class: 'k', style: 'margin-top:10px' }, 'World omens'),
-    HX.OMENS.map(O => card(O.glyph, O.name, 'Planetary condition', O.text + ' Every Odyssey has one; turn on Planetary condition for other games.'))];
+    h('div', { class: 'k', style: 'margin-top:10px' }, 'Planetary conditions'),
+    HX.OMENS.map(O => card(O.glyph, O.name, 'Planetary condition', O.text + ' Every Odyssey has one; other games can turn it on when they are set up.'))];
 }
 // A run that ended in defeat (no game-over screen): remember it in the Hall of Fame.
 function recordRun(G, won) {

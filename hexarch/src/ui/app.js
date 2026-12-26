@@ -90,7 +90,7 @@ function updateHUD() {
   const bn = $('btnNext');
   bn.textContent = idle.length ? `Next unit (${idle.length})` : 'All units moved';
   bn.disabled = UI.busy || !idle.length;
-  $('btnOrders').disabled = UI.busy || !(idle.length || G.units.some(u => u.owner === UI.pid && HX.isResting(u)));
+  $('btnOrders').disabled = UI.busy || !(idle.length || UI.group && UI.group.turn === G.turn || G.units.some(u => u.owner === UI.pid && HX.isResting(u)));
   const be = $('btnEnd'), blk = UI.busy ? null : turnBlocker();
   be.disabled = UI.busy;
   be.textContent = UI.busy ? 'Waiting…' : blk ? blk.label : 'End turn';
@@ -109,8 +109,8 @@ function updateHUD() {
   renderer.relOf = rg;
   const st = P.policies.length < 30 ? HX.policyCost(G, UI.pid) : Infinity;
   document.querySelector('#btnPolicy .pip').hidden = !(P.culturePool >= st && POLICY_TREES.some(tr => tr.policies.some(p => HX.policyStatus(G, UI.pid, p.key).ok)));
-  // tools with something to say stand on the map; the rest wait behind the hub button
-  for (const b of document.querySelectorAll('#tools .tool')) { const pip = b.querySelector('.pip'); b.classList.toggle('pin', !b.hidden && (!!pip && !pip.hidden || b.classList.contains('on') || b.classList.contains('done'))); }
+  // tools with something to say, and a quest under way, stand on the map; the rest wait behind the hub button
+  for (const b of document.querySelectorAll('#tools .tool')) { const pip = b.querySelector('.pip'); b.classList.toggle('pin', !b.hidden && (!!pip && !pip.hidden || b.classList.contains('on') || b.id === 'btnQuest')); }
   const info = new Map();
   for (const { c, r } of rep.cities) {
     const need = HX.growthNeed(G, c.pop);
@@ -671,7 +671,7 @@ function beginHumanTurnUI(first) {
   updateHUD();
   flushLog();
   nudgeReady(G);
-  UI.lastTile = -1;
+  UI.lastTile = -1; UI.group = null; setHub(false);
   if (!selectNextUnit(true)) setSel(null);
   if (first) {
     const s = G.units.find(u => u.owner === UI.pid && UNITS[u.type].founds), c = G.cities.find(x => x.owner === UI.pid);

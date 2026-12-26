@@ -5,7 +5,7 @@ const EVENTS = [
   { key: 'scholar', title: 'A Wandering Scholar', text: ctx => 'A scholar from far away offers to teach at your court, for a fee.',
     setup: (G, pid) => { const P = G.players[pid]; return P.research && P.gold >= pg(G, 50) ? { gold: pg(G, 50), sci: Math.round(techCost(G, P.research) * 0.3) } : null; },
     options: [
-      { label: c => `Pay ${c.gold} gold: +${c.sci} science toward your research`, apply: (G, pid, c) => { const P = G.players[pid]; P.gold -= c.gold; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; }, ai: (G, pid, c) => c.sci * 1.2 - c.gold },
+      { label: c => `Pay ${c.gold} gold: +${c.sci} science toward your research`, apply: (G, pid, c) => { const P = G.players[pid]; P.gold -= c.gold; addScience(P, c.sci); }, ai: (G, pid, c) => c.sci * 1.2 - c.gold },
       { label: () => 'Send the scholar on their way', apply: () => {}, ai: () => 0 }] },
   { key: 'harvest', title: 'Bountiful Harvest', text: c => `Rain came at just the right time around ${c.name}.`,
     setup: (G, pid) => { const c = randomCity(G, pid); return c ? { city: c.id, name: c.name, food: pg(G, 25), gold: pg(G, 45) } : null; },
@@ -60,7 +60,7 @@ const EVENTS = [
   { key: 'comet', title: 'A Comet in the Sky', text: () => 'A bright comet hangs over your lands. Everyone wants to know what it means.',
     setup: (G, pid) => ({ sci: pg(G, 25), faith: pg(G, 25) }),
     options: [
-      { label: c => `Ask the astronomers: +${c.sci} science`, apply: (G, pid, c) => { const P = G.players[pid]; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; else P.gold += c.sci; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
+      { label: c => `Ask the astronomers: +${c.sci} science`, apply: (G, pid, c) => { const P = G.players[pid]; addScience(P, c.sci); }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
       { label: c => `Ask the priests: +${c.faith} faith`, apply: (G, pid, c) => { G.players[pid].faith += c.faith; }, ai: (G, pid, c) => c.faith * (personaOf(G, pid).fa || 1) }] },
   { key: 'lost_map', title: 'An Old Map', text: () => 'A trader sells a map of lands nobody in your court has seen.',
     setup: (G, pid) => G.players[pid].gold >= pg(G, 40) ? { gold: pg(G, 40) } : null,
@@ -80,7 +80,7 @@ const EVENTS = [
   { key: 'library_gift', title: 'A Scholar\'s Bequest', text: c => `A scholar in ${c.name} left their books to the city.`,
     setup: (G, pid) => { const c = randomCity(G, pid, x => x.buildings.includes('library')); return c ? { city: c.id, name: c.name, sci: pg(G, 30), cul: pg(G, 30) } : null; },
     options: [
-      { label: c => `Study them: +${c.sci} science`, apply: (G, pid, c) => { const P = G.players[pid]; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; else P.gold += c.sci; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
+      { label: c => `Study them: +${c.sci} science`, apply: (G, pid, c) => { const P = G.players[pid]; addScience(P, c.sci); }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
       { label: c => `Display them: +${c.cul} culture`, apply: (G, pid, c) => { G.players[pid].culturePool += c.cul; }, ai: (G, pid, c) => c.cul * personaOf(G, pid).c }] },
   { key: 'wild_horses', title: 'Wild Horses', text: c => `A herd of wild horses roams near ${c.name}.`,
     setup: (G, pid) => { const c = randomCity(G, pid); return c && hasTech(G.players[pid], 'horseback_riding') ? { city: c.id, name: c.name, gold: pg(G, 50) } : null; },
@@ -111,7 +111,7 @@ const EVENTS = [
   { key: 'sky_stone', chain: true, title: 'The Sky Stone', text: c => `Your expedition returns from the hills beyond ${c.name}, dragging a stone that glows faintly in the dark.`,
     setup: (G, pid, prev) => ({ name: prev.name, sci: Math.round(G.players[pid].research ? techCost(G, G.players[pid].research) * 0.7 : pg(G, 80)), faith: pg(G, 90), relic: relicsLeft(G, pid, false).some(r => r.key === 'starmetal_anvil'), sell: pg(G, 120) }),
     options: [
-      { label: c => `Study it: +${c.sci} science toward your research`, apply: (G, pid, c) => { const P = G.players[pid]; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; else P.gold += c.sci; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
+      { label: c => `Study it: +${c.sci} science toward your research`, apply: (G, pid, c) => { const P = G.players[pid]; addScience(P, c.sci); }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s },
       { label: c => `Raise a shrine around it: +${c.faith} faith`, apply: (G, pid, c) => { G.players[pid].faith += c.faith; }, ai: (G, pid, c) => c.faith * (personaOf(G, pid).fa || 1) },
       { label: c => c.relic ? 'Forge it into an anvil: gain the Starmetal Anvil relic (+6% production)' : `Sell it to a collector: +${c.sell} gold`, apply: (G, pid, c) => { if (c.relic && grantRelic(G, pid, 'starmetal_anvil', 'from the sky stone')) return; G.players[pid].gold += c.sell; }, ai: (G, pid, c) => c.relic ? 110 : c.sell }] },
   { key: 'plague_ship', title: 'A Ship of the Sick', text: c => `A battered ship asks to dock at ${c.name}. Half its crew lie in fever.`,
@@ -123,7 +123,7 @@ const EVENTS = [
     setup: (G, pid, prev) => ({ city: prev.city, name: prev.name, gold: pg(G, 110), sci: pg(G, 60) }),
     options: [
       { label: c => `Accept their silver: +${c.gold} gold`, apply: (G, pid, c) => { G.players[pid].gold += c.gold; }, ai: (G, pid, c) => c.gold },
-      { label: c => `Ask for their charts: +${c.sci} science and a map of far coasts`, apply: (G, pid, c) => { const P = G.players[pid]; if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + c.sci; const far = G.cities.filter(x => x.owner !== pid && !P.explored[x.tile] && isCoastal(G.map, G._grid, x.tile)); if (far.length) for (const n of G._grid.within(far[G._rng.int(far.length)].tile, 3)) P.explored[n] = 1; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s + 15 }] },
+      { label: c => `Ask for their charts: +${c.sci} science and a map of far coasts`, apply: (G, pid, c) => { const P = G.players[pid]; addScience(P, c.sci); const far = G.cities.filter(x => x.owner !== pid && !P.explored[x.tile] && isCoastal(G.map, G._grid, x.tile)); if (far.length) for (const n of G._grid.within(far[G._rng.int(far.length)].tile, 3)) P.explored[n] = 1; }, ai: (G, pid, c) => c.sci * personaOf(G, pid).s + 15 }] },
   { key: 'harbor_fever', chain: true, title: 'Harbor Fever', text: c => `The fever from the ship has spread through the docks of ${c.name}.`,
     setup: (G, pid, prev) => { const x = cityById(G, prev.city); return x && x.owner === pid ? { city: x.id, name: x.name, gold: pg(G, 50) } : null; },
     options: [

@@ -275,6 +275,7 @@ function checkElimination(G, pid) {
   P.alive = false;
   for (const u of G.units.filter(x => x.owner === pid)) removeUnit(G, u);
   for (const k of Object.keys(G.war)) { const [a, b] = k.split('-').map(Number); if (a === pid || b === pid) delete G.war[k]; }
+  G.offers = G.offers.filter(o => o.from !== pid && o.to !== pid && o.target !== pid && !(o.items || []).some(it => it.target === pid));
   for (const Q of G.players) if (Q.human) logEvent(G, Q.id, Q.id === pid ? 'Your civilization has fallen.' : `The ${CIVS[P.civ].name} have been destroyed.`, -1);
 }
 function cityTargets(G, c) {

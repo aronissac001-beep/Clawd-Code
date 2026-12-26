@@ -26,7 +26,9 @@ function showTech(back) {
       x.fillStyle = g; x.beginPath(); x.moveTo(c, c); x.arc(c, c, 715, a0, a1); x.closePath(); x.fill();
       x.strokeStyle = 'rgba(180,160,255,.08)'; x.lineWidth = 1; x.beginPath(); x.moveTo(c, c); x.lineTo(c + Math.cos(a0) * 715, c + Math.sin(a0) * 715); x.stroke();
       const am = (a0 + a1) / 2; x.font = '700 15px -apple-system, system-ui, sans-serif'; x.textAlign = 'center'; x.fillStyle = S.color;
-      x.fillText(`${S.glyph} ${S.name}`, c + Math.cos(am) * 708 * 0.97, c + Math.sin(am) * 690 + 5);
+      const lx = c + Math.cos(am) * 708 * 0.97, ly = c + Math.sin(am) * 690 + 5, ic = iconSprite(EMOJI_ICON[S.glyph], 17, dpr, S.color), tw = x.measureText(S.name).width;
+      x.fillText(S.name, lx + (ic ? 11 : 0), ly);
+      if (ic) x.drawImage(ic, lx - tw / 2 - 11 - ic.width / dpr / 2, ly - 5 - ic.height / dpr / 2, ic.width / dpr, ic.height / dpr);
     }
     for (const r of [150, 335, 550]) { x.strokeStyle = 'rgba(180,160,255,.08)'; x.beginPath(); x.arc(WEB.size / 2, WEB.size / 2, r, 0, 6.283); x.stroke(); }
     // links
@@ -56,7 +58,7 @@ function showTech(back) {
     const detail = h('div', { class: 'card tdetail' },
       h('div', { class: 'row' }, h('b', { class: 'grow' }, T0.name), h('span', { class: 'note', style: 'margin:0' }, sec ? `${sec.glyph} ${sec.name}` : 'The beginning')),
       h('div', { class: 'note', style: 'margin:2px 0 6px' }, T0.desc || ''),
-      known ? h('div', { class: 'pos' }, 'Researched.') : h('div', null, `${cost}🔬 · ${HX.researchTurns(G, UI.pid, selKey, sci)} turns at ${fmtN(sci)} science`, prog ? h('div', { class: 'prog sci' }, h('i', { style: `width:${Math.min(100, prog / cost * 100)}%` })) : null),
+      known ? h('div', { class: 'pos' }, 'Researched.') : h('div', null, `${cost}🔬 · ${(n => `${n === Infinity ? '∞' : n} turn${n === 1 ? '' : 's'}`)(HX.researchTurns(G, UI.pid, selKey, sci))} at ${fmtN(sci)} science`, prog ? h('div', { class: 'prog sci' }, h('i', { style: `width:${Math.min(100, prog / cost * 100)}%` })) : null),
       Object.keys(HX.techAffinity(selKey)).length ? h('div', { class: 'affd', style: 'display:flex;gap:4px;margin:6px 0' }, HX.AFFINITIES.filter(A => HX.techAffinity(selKey)[A.key]).map(A => h('span', { class: 'chip', style: `border-color:${A.color};color:${A.color}` }, `${A.glyph} +${HX.techAffinity(selKey)[A.key]} ${A.name}`))) : null,
       h('div', { class: 'chips' }, techUnlocks(T0).map(([txt, later, great]) => h('span', { class: 'chip' + (great ? ' gold' : '') }, txt))),
       ins,
@@ -68,7 +70,7 @@ function showTech(back) {
     const picks = avail.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 4);
     const quick = picks.length ? h('div', { class: 'qpicks' }, picks.map(k => { const t = TECHS[TECHI[k]], n = HX.researchTurns(G, UI.pid, k, sci);
       return h('button', { class: 'qpick' + (P.research === k ? ' on' : ''), onclick: () => { HX.setResearch(G, UI.pid, k); selKey = k; Sound.play('select'); render(false); updateHUD(); } },
-        h('span', { class: 'tn' }, (k === tip ? '⭐ ' : '') + t.name), h('span', { class: 'tc' }, `${n === Infinity ? '∞' : n} turns`), h('span', { class: 'affd' }, affChips(t))); })) : null;
+        h('span', { class: 'tn' }, (k === tip ? '⭐ ' : '') + t.name), h('span', { class: 'tc' }, `${n === Infinity ? '∞' : n} turn${n === 1 ? '' : 's'}`), h('span', { class: 'affd' }, affChips(t))); })) : null;
     const el = screen(
       h('h2', null, backBtn(back || backToMap), 'Technology web', h('span', { class: 'badge', style: 'font-size:12px' }, `${P.techs.length - 1}/${TECHS.length - 1}`)),
       h('p', { class: 'note', style: 'margin:0 0 6px' }, `🔬 ${fmtN(sci)} per turn. Each tech known makes later ones dearer. Drag the web; tap a tech to read it. Dashed links mean either neighbor opens the branch.`),

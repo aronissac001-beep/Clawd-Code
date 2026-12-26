@@ -94,6 +94,7 @@ function startNew() {
   const G = SW.newGame({ size: c.size, shape: c.shape, empires: c.empires, difficulty: c.difficulty, years: c.years, crisis: c.crisis, seed: c.seed.trim() || randomSeed(), autoColonies: Settings.get('autoCol') !== false,
     player: { name: s.name.trim(), empire: s.empire.trim() || s.name.trim() + ' Dominion', body: s.body, pref: s.pref, traits: s.traits.slice(), ethos: s.ethos.slice(), gov: s.gov, portrait: s.portrait.slice(), color: s.color } });
   for (const f of G.fleets) if (f.owner === 0 && f.kind === 'survey') { f.auto = 1; SW.autoSurvey(G, G.empires[0], f); } // under way before the clock starts
+  G.empires[0].autoTrade = Settings.get('autoTrade') !== false;
   Sound.play('colony');
   startGame(G, true);
 }
@@ -171,7 +172,7 @@ const HELP = [
   ['Exploration', 'Surveyors chart systems, reveal deposits and find anomalies. Studying an anomaly starts an event, sometimes a chain of them. Auto-explore keeps surveyors busy.'],
   ['Expansion', 'Constructors claim surveyed systems next to your borders by building outposts (alloys and influence). In your systems they build mining and research stations on deposits. Colony Arks, built at a shipyard, settle habitable worlds. Habitability depends on your preferred world type and climate.'],
   ['Planets', 'Pops work jobs. Districts give housing and worker jobs; buildings give specialist jobs, and a new building slot opens every 5 pops. Keep amenities above demand and give everyone a job for good stability. Low stability cuts output and can cause riots. Turn on Automate to let a planet build for itself.'],
-  ['Resources', 'Energy pays upkeep, minerals build, food feeds pops, alloys build warships and starbases, goods keep specialists working, influence claims systems and signs treaties, unity buys traditions. Running out hurts. Tap any resource at the top to see where it comes from. Trade surplus at the Market.'],
+  ['Resources', 'Energy pays upkeep, minerals build, food feeds pops, alloys build warships and starbases, goods keep specialists working, influence claims systems and signs treaties, unity buys traditions. Running out hurts. Tap any resource at the top to see where it comes from. Standing trades (Empire → Market) turn spare energy into alloys every month; you can also trade by hand there.'],
   ['Research', 'Each of the three streams (Lumen, Vita, Forge) offers three cards. Pick one; when it completes you get three new cards. Higher tiers unlock as you learn more. Administrative sprawl makes research and traditions slower.'],
   ['Traditions, ascension and edicts', 'Spend unity on six tradition trees for lasting bonuses. Every seven traditions open a slot for a permanent Ascension perk that defines your civilization. Spend influence on edicts that last ten years.'],
   ['Fleets', 'Warships are built at starbases with a Shipyard. Fleets have a command limit; your total naval capacity grows with Anchorages and techs. Kinetic weapons beat shields, beams beat armor, missiles ignore evasion but can be intercepted. Design ships in Military → Designs or leave auto-design on.'],

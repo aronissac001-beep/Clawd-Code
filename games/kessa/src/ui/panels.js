@@ -319,5 +319,4 @@ const Panels = {
     } });
   },
 };
-function modIcon(t) { return { quarters: '⌂', apartments: '▥', suites: '❦', nursery: '✿', canteen: '🍲', lounge: '🍸', gym: '🏋', arboretum: '🌳', market: '🛍', arcade: '🎲', clinic: '✚', medcenter: '✚', school: '✎', security: '⛨', spa: '♨', hydro: '❀', vfarm: '❀', labmod: '⚛', workshop: '⚙' }[t] || '▣'; }
 function depositHint(t) { return { metal: 'Build an Ore Extractor (or Auto-Extractor) on it.', ice: 'Build an Ice Drill on it.', rare: 'Build a Rare Ore Extractor on it.', crystal: 'Build a Kessite Harvester on it (research Kessite Resonance).', regolith: 'Build a Regolith Sinterer on it.', scrap: 'Drones in range collect it automatically.', bloom: 'Build a Bloom Garden on it (research Pale Bloom Domestication).' }[t] || ''; }

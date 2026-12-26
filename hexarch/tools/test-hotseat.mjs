@@ -47,7 +47,7 @@ check(await page.evaluate(() => UI.G.turn === 2 && UI.G.active === 0), 'back to 
 await page.tap('.curtain button:has-text("Start my turn")'); await page.waitForTimeout(300);
 // a deal offered to the other human waits for their turn
 await page.evaluate(() => { const G = UI.G; G.players[0].met.push(1); G.players[1].met.push(0); G.players[0].gold = 100; });
-await page.tap('#btnDip'); await page.waitForSelector('.screen h2:has-text("Diplomacy")');
+await page.tap('#btnHub'); await page.waitForSelector('#btnDip', { state: 'visible' }); await page.tap('#btnDip'); await page.waitForSelector('.screen h2:has-text("Diplomacy")');
 await page.locator('.relcard', { hasText: 'Meridian' }).locator('button:has-text("Trade")').tap();
 await page.tap('.chip.add:has-text("💰 25")');
 await page.tap('.screen button:has-text("Send offer")'); await page.waitForTimeout(150);

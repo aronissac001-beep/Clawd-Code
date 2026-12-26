@@ -22,6 +22,8 @@ let fails = 0;
 const check = (c, m) => { if (!c) { fails++; console.log('FAIL:', m); } else console.log('ok:', m); };
 const shot = async n => { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); };
 
+// map and empire tools live behind the hub button; one with a dot also stands on the map by itself
+const tool = async id => { if (!await page.isVisible(id)) { await page.tap('#btnHub'); await page.waitForSelector(id, { state: 'visible' }); } await page.tap(id); };
 await page.goto(file);
 await page.waitForTimeout(500);
 check(await page.isVisible('text=New game'), 'main menu shows');
@@ -190,12 +192,13 @@ check(await page.evaluate(() => UI.G.players[UI.pid].policies.length === 1), 'ad
 await page.tap('.screen .bar button:has-text("Done")');
 
 // lens, world map, log
-await page.tap('#btnLens'); await page.waitForTimeout(200);
+await tool('#btnLens'); await page.waitForTimeout(200);
 check(await page.evaluate(() => Settings.get('lens') === 'yields'), 'yields lens toggles');
 await shot('17-lens');
 await page.tap('#btnLens'); await page.waitForTimeout(100);
 check(await page.evaluate(() => Settings.get('lens') === 'religion'), 'lens cycles to religion');
 await page.tap('#btnLens');
+if (await page.getAttribute('#btnHub', 'aria-expanded') === 'true') await page.tap('#btnHub');
 
 // religion: pantheon, prophet founding, faith purchases
 await page.evaluate(() => { const P = UI.G.players[UI.pid]; for (const k of ['mysticism', 'philosophy', 'theology', 'hunting', 'writing', 'pottery']) if (!P.techs.includes(k)) P.techs.push(k); P.faith = 400; updateHUD(); });
@@ -223,10 +226,10 @@ const nMiss = await page.evaluate(() => UI.G.units.filter(u => u.type === 'missi
 await page.locator('.screen .item:has-text("Missionary")').first().tap();
 check(await page.evaluate(n => UI.G.units.filter(u => u.type === 'missionary').length === n + 1, nMiss), 'buy a Missionary with faith');
 await page.tap('.screen .bar button:has-text("Back to map")');
-await page.tap('#btnFaith'); await page.waitForSelector('.relcard');
+await tool('#btnFaith'); await page.waitForSelector('.relcard');
 await shot('22-religion');
 await page.tap('.screen .bar button:has-text("Done")');
-await page.tap('#btnWorld'); await page.waitForSelector('.worldwrap canvas');
+await tool('#btnWorld'); await page.waitForSelector('.worldwrap canvas');
 await shot('18-world');
 const wb = await page.locator('.worldwrap canvas').boundingBox();
 await page.touchscreen.tap(wb.x + wb.width * 0.3, wb.y + wb.height * 0.5);
@@ -324,7 +327,7 @@ if (spy !== null) { await page.waitForTimeout(300); check(await page.isVisible('
 await page.evaluate(() => closeScreens());
 const fc = await page.evaluate(() => { const G = UI.G, M = G.players.find(x => x.minor && x.alive); if (!M) return null; const P = G.players[UI.pid]; if (!P.met.includes(M.id)) { P.met.push(M.id); M.met.push(UI.pid); } P.gold = Math.max(P.gold, 400); return M.id; });
 if (fc !== null) {
-  await page.tap('#btnDip'); await page.waitForSelector('.screen h3:has-text("Free cities")');
+  await tool('#btnDip'); await page.waitForSelector('.screen h3:has-text("Free cities")');
   await page.locator('.relcard', { hasText: 'Free City' }).first().locator('button:has-text("Gift")').first().tap(); await page.waitForTimeout(150);
   check(await page.evaluate(id => HX.influence(UI.G, id, UI.pid) > 0, fc), 'gifting gold raises influence with a free city');
   await shot('31-freecity');
@@ -338,7 +341,7 @@ check(await page.isVisible('.screen .item.great'), 'city screen lists world wond
 await page.locator('.screen .item.great').first().tap(); await page.waitForTimeout(100);
 check(await page.evaluate(() => HX.isWonder((HX.ownCities(UI.G, UI.pid)[0].build || {}).key || '')), 'pick a wonder to build');
 await page.tap('.screen .bar button:has-text("Back to map")');
-await page.tap('#btnVic'); await page.waitForSelector('.screen h2:has-text("Victory")');
+await tool('#btnVic'); await page.waitForSelector('.screen h2:has-text("Victory")');
 check(await page.locator('.screen .vcard').count() >= 5, 'victory screen shows every condition');
 check(await page.isVisible('.screen canvas.chart'), 'history chart is drawn');
 await page.tap('.screen .seg button:has-text("Science")');
@@ -394,6 +397,70 @@ check(await page.evaluate(() => Settings.get('grid') === false && JSON.parse(loc
 // no horizontal overflow on any screen
 const over = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 check(!over, 'no horizontal overflow');
+// ---- a small phone (375x667) with an army, dialogs and messages ----
+{
+  const ctx2 = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const p = await ctx2.newPage(); p.on('pageerror', e => errors.push('pageerror (small phone): ' + e.message));
+  await p.goto(file); await p.waitForFunction(() => typeof showMainMenu === 'function' && document.querySelector('.screen .ver'));
+  const ver = (await p.textContent('.screen .ver')).trim(); check(ver === 'Version ' + await p.evaluate(() => HX.version), 'the menu shows a plain version: ' + ver);
+  await p.evaluate(() => { Settings.set('tips', false); Settings.set('confirmEnd', false); enterGame(HX.makeGame({ size: 'small', script: 'pangaea', rivals: 2, seed: 'small-phone' })); });
+  await p.waitForFunction(() => !document.querySelector('#hud').hidden && renderer && renderer.G); await p.waitForTimeout(500);
+  // opening view: the start area lies in the open part of the map and unexplored land is not flat black
+  const view = await p.evaluate(() => { const G = UI.G, P = G.players[0], s = G.units.find(u => u.owner === 0 && u.type === 'settler'), top = $('top').getBoundingClientRect().bottom, bot = $('bottom').getBoundingClientRect().top;
+    const pos = G._grid.within(s.tile, 3).filter(t => P._vis[t]).map(t => renderer.posOf(t)), xs = pos.map(a => a[0]), ys = pos.map(a => a[1]);
+    return { inside: pos.every(([x, y]) => x > 0 && x < innerWidth && y > top && y < bot), w: (Math.max(...xs) - Math.min(...xs)) / innerWidth }; });
+  check(view.inside && view.w > 0.55, 'the opening view frames everything you can see: ' + JSON.stringify(view));
+  const dark = await p.evaluate(() => { const G = UI.G, P = G.players[0], cv = $('map'), k = cv.width / cv.getBoundingClientRect().width, x = cv.getContext('2d'); let n = 0, sum = 0, black = 0;
+    for (let t = 0; t < G._grid.N; t++) { if (P.explored[t]) continue; const [a, b] = renderer.posOf(t); if (a < 10 || a > innerWidth - 10 || b < 80 || b > 380) continue; const d = x.getImageData(Math.round(a * k), Math.round(b * k), 1, 1).data; n++; const l = d[0] + d[1] + d[2]; sum += l; if (l < 45) black++; }
+    return { n, mean: Math.round(sum / n), black }; });
+  check(dark.n > 5 && dark.mean > 70 && dark.black === 0, 'unexplored land is drawn as a chart, not black: ' + JSON.stringify(dark));
+  // the top bar shows its prompts and the longest names whole, even with a full treasury
+  const cut = await p.evaluate(() => { const G = UI.G, P = G.players[0], bad = [], fit = what => { for (const e of document.querySelectorAll('#top .stat, #top .stat span, #top .stat small')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.scrollHeight > e.clientHeight + 2 && e.classList.contains('nm')) { bad.push(what + ': ' + e.textContent); break; } };
+    updateHUD(); fit('no research'); P.gold = 98765; for (const T of TECHS) { P.research = T.key; updateHUD(); fit(T.name); } P.research = null; P.gold = 20; updateHUD(); return bad; });
+  check(!cut.length, 'nothing in the top bar is cut off at 375 px: ' + JSON.stringify(cut));
+  // the hub opens every tool with a label; tools with a dot stand on the map
+  check(await p.locator('#mapBtns button:visible').count() === 1, 'one round button stands on the map at the start');
+  await p.tap('#btnHub'); const labels = await p.locator('#tools .lb:visible').allInnerTexts();
+  check(labels.length === 6 && ['World map', 'Policies', 'Religion', 'Diplomacy', 'Victory'].every(x => labels.includes(x)), 'the hub lists every tool by name: ' + labels.join(', '));
+  if (shots) await p.screenshot({ path: path.join(shots, '40-hub-375.png') });
+  await p.touchscreen.tap(40, 400); check(await p.getAttribute('#btnHub', 'aria-expanded') === 'false', 'a tap beside the panel closes it');
+  // disbanding sits behind the info button and asks first
+  await p.evaluate(() => setSel({ k: 'unit', id: UI.G.units.find(u => u.owner === 0 && u.type === 'settler').id }, true));
+  check(!await p.locator('#sel [aria-label="Disband"]').count(), 'no delete button beside Close');
+  await p.tap('#sel [aria-label="About this unit"]'); await p.tap('.dlg button:has-text("Disband")');
+  check(await p.isVisible('.dlg h4:has-text("Disband unit?")'), 'disbanding asks for confirmation'); await p.tap('.dlg button:has-text("Cancel")');
+  check(await p.evaluate(() => UI.G.units.some(u => u.owner === 0 && u.type === 'settler')), 'cancel keeps the unit');
+  // orders for a whole army
+  await p.evaluate(() => { const G = UI.G, s = G.units.find(u => u.owner === 0 && u.type === 'settler'); HX.foundCity(G, s); const c = G.cities.find(x => x.owner === 0); let n = 0;
+    for (const t of G._grid.within(c.tile, 4)) if (n < 7 && passableTerrain(G, t) && !G._mil.has(t) && !G._cityAt.has(t)) { const u = spawnUnit(G, n % 2 ? 'archer' : 'militia', 0, t); u.moves = 12; n++; }
+    const t = G._grid.neighbors(c.tile).find(x => passableTerrain(G, x) && !G._civ.has(x)); spawnUnit(G, 'builder', 0, t).moves = 12; HX.computeVisibility(G, 0); setSel(null); refreshAll(); });
+  const idle = () => p.evaluate(() => HX.unitsNeedingOrders(UI.G, 0).length), n0 = await idle();
+  await p.tap('#btnOrders'); if (shots) await p.screenshot({ path: path.join(shots, '41-orders-375.png') });
+  await p.tap('.orders .item:has-text("Fortify all")');
+  check(n0 >= 9 && await idle() === 1, `two taps give orders to the whole army and leave the Builder (${n0} waiting before, ${await idle()} after)`);
+  await p.tap('#toasts .undo'); check(await idle() === n0, 'tapping the message undoes it');
+  await p.tap('#btnOrders'); await p.tap('.orders .sw2'); await p.tap('.orders .item:has-text("Skip all")'); check(await idle() === 0, 'skip all with civilians included');
+  await p.tap('#btnOrders'); await p.tap('.orders button:has-text("Undo")'); check(await idle() === n0, 'the dialog can undo it too');
+  // messages stay readable over a full screen
+  await p.evaluate(() => { showDiplomacy(); toast('Over the screen'); }); await p.waitForTimeout(250);
+  check(await p.evaluate(() => { const r = [...document.querySelectorAll('#toasts .toast')].pop().getBoundingClientRect(); const e = document.querySelectorAll('.toast'); for (const x of e) x.style.pointerEvents = 'auto'; const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); for (const x of e) x.style.pointerEvents = ''; return !!hit && !!hit.closest('.toast'); }), 'a message shows above an open screen');
+  // a screen that redraws after a tap keeps its place
+  const kept = await p.evaluate(async () => { const G = UI.G; for (const Q of G.players) if (Q.id && !Q.barbarian && !G.players[0].met.includes(Q.id)) { G.players[0].met.push(Q.id); Q.met.push(0); } G.players[0].gold = 500; showDiplomacy();
+    const s = document.querySelector('.screen'); s.scrollTop = 400; await new Promise(r => setTimeout(r, 120)); const at = s.scrollTop, b = [...document.querySelectorAll('.screen button')].filter(x => /^Gift/.test(x.textContent) && !x.disabled).pop(); if (b) b.click();
+    return { at, gift: !!b, after: document.querySelector('.screen').scrollTop }; });
+  check(kept.at > 0 && kept.gift && Math.abs(kept.after - kept.at) < 60, 'diplomacy keeps its scroll position after a gift: ' + JSON.stringify(kept));
+  // an event that arrives while a dialog is open is shown once it closes
+  await p.evaluate(() => { closeScreens(); closeModal(); UI.G.pendingEvents[0] = { key: 'comet', ctx: { sci: 10, faith: 12 }, turn: UI.G.turn }; infoDlg('Busy', 'Something else is open.'); showPendingEvent(); });
+  await p.tap('.dlg button:has-text("OK")');
+  check(await p.waitForSelector('.dlg.event', { timeout: 3000 }).then(() => true, () => false), 'an event waits for an open dialog and then appears');
+  await p.evaluate(() => { HX.resolveEvent(UI.G, 0, 1); closeModal(); infoDlg('Long', 'word '.repeat(700)); });
+  check(await p.evaluate(() => { const r = document.querySelector('.dlg').getBoundingClientRect(), b = document.querySelector('.dlg .bar button'); b.scrollIntoView(); const q = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && q.bottom <= innerHeight; }), 'a long dialog fits the screen and scrolls');
+  // the happiness table adds up
+  const sum = await p.evaluate(() => { closeModal(); const P = UI.G.players[0]; P.relics = RELICS.slice(0, 4).map(r => r.key); P.policies = POLICY_TREES.flatMap(t => t.policies.map(x => x.key)); showEmpire();
+    const rows = [...[...document.querySelectorAll('.screen h3')].find(x => x.textContent === 'Happiness').nextElementSibling.querySelectorAll('tr')].map(r => parseInt(r.lastChild.textContent.replace('−', '-'), 10)); return { net: rows.pop(), sum: rows.reduce((a, b) => a + b, 0) }; });
+  check(sum.net === sum.sum, 'the happiness table adds up to its total: ' + JSON.stringify(sum));
+  await ctx2.close();
+}
 check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
 await browser.close();
 console.log(fails ? `${fails} UI failures` : 'all UI checks passed');

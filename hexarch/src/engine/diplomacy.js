@@ -173,6 +173,7 @@ function onWarDeclared(G, a, b) {
   if (r.ob > G.turn || r.ally > G.turn) memOf(G, a, b).broke = G.turn;
   memOf(G, a, b).decl.push(G.turn);
   cancelDealsBetween(G, a, b);
+  G.offers = G.offers.filter(o => !(o.from === a && o.to === b || o.from === b && o.to === a)); // whatever was on the table is off it
   G._att = null;
   // allies are called in
   for (const ally of alliesOf(G, b)) {
@@ -261,7 +262,7 @@ function answerOffer(G, id, yes) {
     if (yes) { const amt = Math.min(o.amount, Math.floor(G.players[o.to].gold)); G.players[o.to].gold -= amt; G.players[o.from].gold += amt; }
     else { memOf(G, o.to, o.from).refused = G.turn; G._att = null; }
   } else if (o.kind === 'joinwar') { if (yes && warStatus(G, o.to, o.target).ok) declareWar(G, o.to, o.target); }
-  else if (o.kind === 'ally') { if (yes) executeDeal(G, o.from, o.to, [{ by: -1, kind: 'ally' }]); }
+  else if (o.kind === 'ally') { if (yes) { const it = { by: -1, kind: 'ally' }; if (!itemStatus(G, o.from, o.to, it).ok) return false; executeDeal(G, o.from, o.to, [it]); } }
   return true;
 }
 
@@ -277,7 +278,7 @@ function aiDiplomacy(G, pid) {
     // denounce the hated
     if (att <= -7 && !denounced(G, pid, Q.id) && G._rng.chance(0.4)) { denounce(G, pid, Q.id); continue; }
     // tribute from the weak and disliked
-    if (att <= -3 && G.turn - memOf(G, pid, Q.id).demand > 40 && militaryPower(G, pid) > militaryPower(G, Q.id) * 2 && G._rng.chance(0.25)) {
+    if (att <= -3 && G.turn - memOf(G, pid, Q.id).demand > 40 && militaryPower(G, pid) > militaryPower(G, Q.id) * 2 && (!Q.human || tributeAmount(G, pid, Q.id) >= 10) && G._rng.chance(0.25)) {
       const st = demandTribute(G, pid, Q.id);
       if (!st.ok && !st.pending && G._rng.chance(0.5)) declareWar(G, pid, Q.id);
       continue;

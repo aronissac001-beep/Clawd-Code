@@ -55,12 +55,12 @@ function domeInfo(G) {
     const staffed = !d.jobs || m.jobs.some(s => s.length);
     const powered = I.b._pf > 0.4;
     if (d.service && staffed && powered) I.svc[d.service.cat] = (I.svc[d.service.cat] || 0) + d.service.cap;
-    if (I.b.wear >= 100) I.comfortBonus -= 12;
     if (staffed && powered) { I.health += d.health || 0; I.sanity += d.sanity || 0; I.comfortBonus += d.comfortBonus || 0; I.birth += d.birth || 0; }
   }
   for (const c of G.colonists) { const I = info.get(c.home); if (I) { I.res.push(c); for (const w of c.wants) I.want[w] = (I.want[w] || 0) + 1; } }
   for (const I of info.values()) {
     I.comfortBase = I.cap ? I.comfortSum / I.cap : 0;
+    if (I.b.wear >= 100) I.comfortBonus -= 12; // a worn-out dome, once (2.4: it used to count again for every module)
     I.sat = {}; for (const w in I.want) I.sat[w] = Math.min(1, (I.svc[w] || 0) / I.want[w]);
     const n = I.res.length;
     I.medical = n ? Math.min(1, (I.svc.medical || 0) / n) : 0; I.safety = n ? Math.min(1, (I.svc.safety || 0) / n) : 0;
@@ -208,19 +208,18 @@ function assignJobs(G) {
   const slots = [];
   for (const b of places) { const d = def(b), n = staffSlots(G, d); for (let s = 0; s < 3; s++) if (b.shifts[s]) for (let k = 0; k < n; k++) slots.push({ b, s, spec: d.spec }); }
   const domeOf = new Map(); for (const b of G.buildings) if (!b.mod && BUILDINGS[b.t].dome) domeOf.set(b.id, b);
-  // 2.4: enough farm jobs to feed everyone come before other jobs of Normal priority, unless the stores hold plenty,
-  // and before High priority too once the stores are down to five sols
-  const eat = foodNeed(G), dire = G.res.food < eat * 5, rank = sl => sl.eat ? (dire ? 2.5 : 1.5) : sl.b.prio;
+  // 2.4: enough farm jobs to feed everyone are filled before anything else, unless the stores hold plenty
+  const eat = foodNeed(G);
   if (eat > 0 && G.res.food < Math.min(eat * 12, storageCap(G) * 0.9)) {
     const lived = [...new Set(free.map(c => c.home))].map(id => domeOf.get(id)).filter(Boolean);
     let fed = 0;
     for (const p of [2, 1]) for (const sl of slots) {
       if (sl.b.prio !== p || sl.s === 2 || fed >= eat * 1.1 || !makesFood(sl.b) || !lived.some(d => workplaceReach(G, sl.b, d))) continue;
-      fed += makesFood(sl.b) * 8 * prodMult(G, sl.b) / staffSlots(G, def(sl.b)); if (p === 1 || dire) sl.eat = true;
+      fed += makesFood(sl.b) * 8 * prodMult(G, sl.b) / staffSlots(G, def(sl.b)); sl.eat = true;
     }
   }
   // order slots so the first and second shift of every workplace fill before night shifts
-  slots.sort((x, y) => (rank(y) - rank(x)) || (svc(y.b) - svc(x.b)) || ((x.s === 2) - (y.s === 2)));
+  slots.sort((x, y) => (y.b.prio - x.b.prio) || (svc(y.b) - svc(x.b)) || ((x.s === 2) - (y.s === 2)));
   const taken = new Set();
   const tryFill = (slot, pred) => {
     for (const c of free) {
@@ -239,9 +238,9 @@ function assignJobs(G) {
     if (!sl) continue;
     taken.add(c.id); c.job = b.id; c.shift = sl.s; b.jobs[sl.s].push(c.id); sl.done = true;
   }
-  // each priority level is filled completely before the next one: matching specialists first, then anyone
-  for (const r of [2.5, 2, 1.5, 1, 0]) {
-    const tier = slots.filter(sl => rank(sl) === r);
+  // the farm jobs above first, then the rest: specialists take their own trade, everyone else goes by priority
+  for (const food of [true, false]) {
+    const tier = slots.filter(sl => !!sl.eat === food);
     // a dome's work focus: its residents fill that kind of job first
     for (const sl of tier) {
       if (sl.done) continue; const kind = jobKind(sl.b);
@@ -250,6 +249,16 @@ function assignJobs(G) {
     for (const sl of tier) if (sl.spec && !sl.done) tryFill(sl, c => c.spec === sl.spec);
     for (const sl of tier) if (!sl.done) tryFill(sl, c => c.spec === 'none');
     for (const sl of tier) if (!sl.done) tryFill(sl, () => true);
+  }
+  // 2.4: a High workplace never stands empty while people work at Normal or Low ones: one full shift is moved there,
+  // first those outside their own trade, then night shifts
+  for (const b of places) {
+    if (b.prio < 2 || b.jobs.some(s => s.length)) continue;
+    const s0 = b.shifts.findIndex(Boolean); if (s0 < 0) continue;
+    const from = free.filter(c => { if (!c.job || c.pinJob) return false; const w = bById(G, c.job), d = domeOf.get(c.home); return w.prio < 2 && !(makesFood(w) && slots.some(sl => sl.eat && sl.b === w)) && d && workplaceReach(G, b, d); });
+    const own = c => def(bById(G, c.job)).spec === c.spec ? 1 : 0, spec = def(b).spec;
+    from.sort((x, y) => (bById(G, x.job).prio - bById(G, y.job).prio) || ((y.spec === spec) - (x.spec === spec)) || (own(x) - own(y)) || (y.shift - x.shift) || (x.id - y.id));
+    for (const c of from.slice(0, staffSlots(G, def(b)))) { const l = bById(G, c.job).jobs[c.shift]; l.splice(l.indexOf(c.id), 1); c.job = b.id; c.shift = s0; b.jobs[s0].push(c.id); }
   }
   // how many ride the monorail to work
   let pax = 0;

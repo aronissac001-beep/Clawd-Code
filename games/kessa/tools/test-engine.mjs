@@ -542,6 +542,60 @@ for (const r of results) console.log(`  ${r.cfg.seed.padEnd(7)} ${r.cfg.sponsor.
   let err = null; try { for (let h = 0; h < 10 * 24; h++) KC.step(G0); } catch (e) { err = e; console.log(e.stack); }
   check(!err && KC.deserialize(KC.serialize(G0)).world, 'the old colony plays on and saves in the new format');
 }
+// ---------- 2.4: bugs fixed in this version, each with the smallest colony that showed it ----------
+{
+  const fresh = (seed, difficulty) => { const G = KC.newGame({ seed, difficulty: difficulty || 'normal' }); Object.assign(G.res, { metals: 300, sinter: 300, polymers: 100, parts: 60, electronics: 30, food: 80 }); return G; };
+  const spot = (G, t, near, r0) => { const o = near || G.buildings[0]; for (let r = r0 || 3; r < 40; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.max(Math.abs(x), Math.abs(y)) === r && KC.canPlace(G, t, o.x + x, o.y + y).ok) return { x: o.x + x, y: o.y + y }; };
+  const fin = (G, id) => { const b = G.buildings.find(q => q.id === id); b.built = true; b.prog = 1e3; b.paid = true; if (KC.def(b).jobs && !b.jobs) b.jobs = [[], [], []]; G._netDirty = G._jobsDirty = true; return b; };
+  const put = (G, t, near, r0) => { const p = spot(G, t, near, r0); return fin(G, KC.place(G, t, p.x, p.y).id); };
+  const people = (G, n, dome, o) => { for (let i = 0; i < n; i++) { const c = KC.addColonist(G, KC.makePerson(G, Object.assign({ spec: 'engineer', age: 30 }, o)), dome.id); c.health = c.sanity = 100; } };
+  const base = seed => { const G = fresh(seed), dome = put(G, 'dome_s'); fin(G, KC.addModule(G, dome.id, 'quarters').id); return { G, dome }; };
+  // High priority: workers move there first, whatever their trade
+  { const { G, dome } = base('prio-1'), hy = fin(G, KC.addModule(G, dome.id, 'hydro').id), works = put(G, 'works'); people(G, 8, dome); G.res.food = 5000;
+    KC.assignJobs(G); const n0 = works.jobs.flat().length; KC.setPrio(G, hy.id, 2); KC.assignJobs(G);
+    check(n0 === 8 && hy.jobs.flat().length === 2 && works.jobs.flat().length === 6, 'a farm set to High takes a full shift of engineers from a Normal works (' + hy.jobs.flat().length + ' of 2)'); }
+  // enough farm jobs to feed everyone are filled before other Normal work; with full stores nobody is moved
+  { const { G, dome } = base('farm-1'), hy = fin(G, KC.addModule(G, dome.id, 'hydro').id), works = put(G, 'works'); people(G, 8, dome); G.res.food = 60; KC.assignJobs(G); const few = hy.jobs.flat().length; G.res.food = 5000; KC.assignJobs(G);
+    check(few === 4 && hy.jobs.flat().length === 0 && works.jobs.flat().length === 8, 'farms needed to feed the colony are staffed first, but not when the stores are full (' + few + ' then ' + hy.jobs.flat().length + ')'); }
+  // the food plan and the ark check name the remedy
+  { const { G, dome } = base('food-1'); people(G, 8, dome); G.st.everColonists = true; G.res.food = 30; KC.assignJobs(G); for (let h = 0; h < 3; h++) KC.step(G);
+    const adv = KC.advice(G).filter(a => /^food/.test(a.id)); check(adv.length && adv.some(a => a.act && ['build', 'module', 'food', 'order', 'prio'].includes(a.act.k)), 'a colony without a farm is told about food while it still has some, with a button (' + adv.map(a => a.id + ':' + (a.act || {}).k).join(', ') + ')');
+    const ark = KC.arkCheck(G, 10, 0).find(p => /^Food/.test(p)); check(ark && /Greenhouse|Hydroponics/.test(ark) && /food crate/.test(ark), 'the ark check says what would feed the newcomers (' + ark + ')'); }
+  // two drills on one deposit drain it twice as fast, and the forecast knows
+  { const { G, dome } = base('ice-2'), dep = G.deposits.find(d => d.type === 'ice' && !d.deep); G.sectors.forEach(q => { q.st = 1; }); dep.amount = KC.BUILDINGS.icedrill.make.water * 150;
+    const spots = []; for (let y = dep.y - 8; y <= dep.y + 8; y++) for (let x = dep.x - 8; x <= dep.x + 8; x++) if (KC.canPlace(G, 'icedrill', x, y).ok) spots.push([x, y]);
+    const ids = []; for (const [x, y] of spots) { if (ids.length === 2) break; const r = KC.place(G, 'icedrill', x, y); if (r && r.id) { const b = fin(G, r.id); if (G.deposits[b.dep] === dep) ids.push(b); else { b.on = false; } } }
+    people(G, 8, dome); G._netDirty = true; KC.step(G); const left = () => { const a = KC.advice(G).find(q => /^ice-/.test(q.id)); if (!a) return null; const m = /about (\d+(?:\.\d+)?) (h|sols)\b/.exec(a.text); return m ? +m[1] * (m[2] === 'sols' ? 24 : 1) : null; };
+    const both = left(); ids[1].on = false; KC.step(G); const single = left();
+    check(ids.length === 2 && both && single && Math.abs(single / both - 2) < 0.35, 'the ice forecast counts every drill on a deposit (two drills: ' + both + ' h, one: ' + single + ' h)'); }
+  // planned cable out of every drone's range is reported, with a way out
+  { const G = fresh('far-1'), L = G.buildings[0]; const x0 = L.x < 32 ? L.x + 24 : L.x - 24; let n = 0; for (let y = L.y - 6; y < L.y + 6 && !n; y++) { const r = KC.placeLine(G, 'cable', [[x0, y], [x0 + 1, y], [x0 + 2, y]]); if (r && !r.err) n++; }
+    for (let h = 0; h < 30; h++) KC.step(G); const O = KC.outOfReach(G), a = KC.advice(G).find(q => q.act && (q.act.k === 'crawler' || q.act.k === 'build') && /drone/i.test(q.text));
+    check(n && O.lines.length > 0 && a, 'planned cable beyond the drones is reported with a remedy (' + (a ? a.text.slice(0, 70) : 'nothing') + ')'); }
+  // grants the goals list promises are paid
+  { const G = fresh('ms-1', 'normal'), f0 = G.funds; ctx.resolveAnomaly(G, Object.assign(G.anomalies[0], { kind: 'bloom' })); const f1 = G.funds; G.hz.active.push({ kind: 'dust', at: G.tick, end: G.tick + 1, sev: 0.4, dur: 1, x: 1, y: 1 }); for (let h = 0; h < 3; h++) KC.step(G);
+    check(f1 - f0 === KC.grantOf(G, 'anomaly') && G.ms.storm && G.log.some(l => /Milestone: Weathered/.test(l.m) && l.m.includes(String(KC.grantOf(G, 'storm')))), 'the first anomaly and the first dust storm pay their grants'); }
+  // a worn-out dome costs comfort once, not once for every module
+  { const { G, dome } = base('worn-1'); fin(G, KC.addModule(G, dome.id, 'canteen').id); fin(G, KC.addModule(G, dome.id, 'arboretum').id); people(G, 4, dome); const c0 = KC.domeInfo(G).get(dome.id).comfortBonus; dome.wear = 120; const c1 = KC.domeInfo(G).get(dome.id).comfortBonus;
+    check(c0 - c1 === 12, 'a worn-out dome costs 12 comfort whatever it holds (' + (c0 - c1) + ')'); }
+  // a beacon that fell silent can still be looked at; medics soften injuries; every pad has its own skimmer
+  { const { G, dome } = base('pads-1'); fin(G, KC.addModule(G, dome.id, 'quarters').id); people(G, 10, dome); const W1 = KC.worldOf(G), S = W1.sites.filter(q => !q.claimed); let why = null; const old = Object.assign({}, S[0]); Object.assign(S[0], { kind: 'beacon', claimed: 'lost' }); try { why = KC.expCheck(G, S[0].id).why; } catch (e) { why = null; } Object.assign(S[0], old);
+    check(why && /silent/.test(why), 'a silent beacon explains itself (' + why + ')');
+    const p1 = put(G, 'xpad'); G.res.fuel = 500; G.buildings[0].drones = 60; const go = S.filter(q => !KC.SITES[q.kind].rover); const a = KC.launchExpedition(G, go[0].id), no = KC.expCheck(G, go[1].id);
+    const p2 = put(G, 'xpad'), b = KC.launchExpedition(G, go[1].id); KC.step(G);
+    check(a.ok && !no.ok && /second Expedition Pad/.test(no.why) && b.ok && W1.exps.length === 2 && p1._home === false && p2._home === false, 'a second Expedition Pad lets a second expedition fly (' + (b.err || W1.exps.length + ' away') + ')');
+    const G2 = KC.deserialize(KC.serialize(G)); for (let h = 0; h < 24 * 14; h++) { for (const c of G2.colonists) { c.health = c.sanity = 100; } G2.res.food = 500; KC.step(G2); if (!G2.world.exps.length) break; } check(!G2.world.exps.length && G2.st.expeditions === 2, 'both expeditions survive a save and come home'); }
+  // advice that has a button always has one that works
+  { const kinds = new Set(['build', 'module', 'prio', 'tab', 'event', 'order', 'food', 'crawler', 'exports', 'advance', 'candles', 'shelter', 'drop', 'ration', 'unration', 'move', 'on', 'nightshift', 'show', 'open', 'emerg']); const G = fresh('acts-1'); const seen = new Set(); for (let h = 0; h < 24 * 30; h++) { if (h % 4 === 0) BOT.turn(G, G._b = G._b || {}); if (G.event) BOT.event(G, G._b); KC.step(G); if (h % 12 === 0) for (const a of KC.advice(G)) { if (a.act) { seen.add(a.act.k); if (a.act.k === 'order' && !Object.keys(a.act.cargo).every(k => KC.CARGO[k])) seen.add('BAD cargo'); if (a.act.k === 'build' && !KC.BUILDINGS[a.act.type]) seen.add('BAD build'); } } }
+    check(![...seen].some(k => /BAD/.test(k)), 'advisor buttons name real buildings and cargo (' + [...seen].join(' ') + ')'); }
+}
+// ---------- 2.4: a newcomer who only follows the guide and the advisor ----------
+{
+  const { newcomer } = await import('./newcomer.mjs'); let deaths = 0, starved = 0, ration = 0, stuck = 0, pop = 0; const R0 = [];
+  for (const [seed, difficulty] of [['new-0', 'easy'], ['new-3', 'normal'], ['new-7', 'easy'], ['new-9', 'normal']]) { const r = newcomer({ seed, difficulty }, 30); R0.push(r); const last = r.rows[r.rows.length - 1] || {}; deaths += r.G.st.deaths; starved += last.hours || 0; ration += r.G.ration ? 1 : 0; pop += r.G.colonists.length; if (!r.done.includes('goal')) stuck++; }
+  check(!deaths && !starved && !ration, 'following the guide and the advisor for 30 sols starves nobody (4 colonies: ' + deaths + ' deaths, ' + starved + ' hungry hours, ' + ration + ' on rations, ' + pop + ' colonists)');
+  check(!stuck, 'the guide reaches its last step in every one of them');
+}
 console.log(`\n${maps} maps, ${nSeeds} bot colonies in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 console.log(`${oks} checks passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

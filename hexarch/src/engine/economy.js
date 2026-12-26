@@ -274,11 +274,21 @@ function availableItems(G, c) {
 }
 function setBuild(G, c, item, queue) {
   if (!canBuildItem(G, c, item).ok) return false;
+  const req = item.k === 'b' && BUILDINGS[BLDI[item.key]].req;
+  if (req && c.build && !c.buildings.includes(req)) queue = true; // the building it needs is still under way here: line up behind it
   if (queue && c.build) { if (c.queue.length < 6) c.queue.push(item); }
   else c.build = item;
+  tidyQueue(c);
   return true;
 }
-function removeQueued(G, c, idx) { c.queue.splice(idx, 1); }
+// Drop queued buildings whose requirement is neither built nor ahead of them in the queue.
+function tidyQueue(c) {
+  const have = new Set(c.buildings); if (c.build) have.add(c.build.key);
+  c.queue = c.queue.filter(it => { const req = it.k === 'b' && BUILDINGS[BLDI[it.key]].req; if (req && !have.has(req)) return false; have.add(it.key); return true; });
+}
+function removeQueued(G, c, idx) { c.queue.splice(idx, 1); tidyQueue(c); }
+// Stop what the city is building now and go on with the queue.
+function dropBuild(G, c) { c.build = null; tidyQueue(c); c.build = c.queue.shift() || null; }
 function itemRate(r, item) { return item.k === 'b' ? r.prodBld : UNITS[item.key].civilian ? r.prod : r.prodMil; }
 function buyCost(G, c) {
   if (!c.build) return Infinity;
@@ -454,6 +464,8 @@ function researchTurns(G, pid, key, sci) {
   const P = G.players[pid], left = techCost(G, key) - (P.progress[key] || 0);
   return sci > 0 ? Math.max(1, Math.ceil(left / sci)) : Infinity;
 }
+// Science goes to the current project, or waits for the next one if none is chosen.
+function addScience(P, n) { if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + n; else P.progress._bank = (P.progress._bank || 0) + n; }
 function learnTech(G, pid, key) {
   const P = G.players[pid];
   if (hasTech(P, key)) return;
@@ -461,7 +473,8 @@ function learnTech(G, pid, key) {
   const over = Math.max(0, (P.progress[key] || 0) - techCost(G, key));
   delete P.progress[key];
   if (P.human) logEvent(G, pid, `Research complete: ${TECHS[TECHI[key]].name}.`, -1);
-  P.research = null;
+  P.rqueue = P.rqueue.filter(k => k !== key);
+  if (P.research === key) P.research = null; // a stolen or gifted technology leaves the current project alone
   while (P.rqueue.length && !P.research) { const k = P.rqueue.shift(); if (techAvailable(P, k)) P.research = k; }
   if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + over;
   else P.progress._bank = (P.progress._bank || 0) + over;
@@ -624,7 +637,7 @@ function processEconomy(G, pid) {
 
 Object.assign(HX, {
   goldenNeed, tileOutput, improvementFor, builderActions, doBuilderAction, assignWorkers, workableTiles, toggleTileWork, setForcedSpec, resetTiles, tileBuyCost, buyTile, cityReport, civReport, civHappiness, connections,
-  canBuildItem, availableItems, setBuild, itemRate, removeQueued, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
+  canBuildItem, availableItems, setBuild, itemRate, removeQueued, dropBuild, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
   availableTechs, techAvailable, techPath, setResearch, researchTurns, techCost, insightMet,
   routeCapacity, routeTargets, establishRoute, routeYield, strategicCounts, luxuriesOf, unitUpkeep, resVisible, ownCities,
 });

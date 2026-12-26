@@ -68,7 +68,7 @@ function showCity(c) {
         cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemIcon(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurnsText(c, r)}`))),
           h('div', { class: 'prog' }, h('i', { style: `width:${pct}%` })),
           h('div', { class: 'row' }, h('button', { class: 'grow', disabled: !buy.ok || UI.busy, onclick: () => { HX.buyItem(G, c); flushLog(); render(); } }, buy.cost !== undefined ? `Buy now for ${buy.cost}💰` : 'Buy'),
-            h('button', { onclick: () => { c.build = c.queue.shift() || null; render(); } }, 'Remove'))]
+            h('button', { onclick: () => { HX.dropBuild(G, c); render(); } }, 'Remove'))]
           : h('div', null, h('b', { class: 'neg' }, 'Nothing in production.'), h('div', { class: 'note' }, 'Pick something below. Stored production carries over between items.'))),
       buy.ok || !cur ? null : h('div', { class: 'note' }, buy.why),
       c.queue.length ? [h('h3', null, 'Queue'), h('div', { class: 'col' }, c.queue.map((q, i) => h('div', { class: 'slot' }, h('div', { class: 'meta' }, h('div', { class: 'a' }, `${i + 1}. ${HX.itemName(q)}`)),
@@ -175,15 +175,16 @@ function showEmpire() {
     h('h3', null, 'Happiness'),
     h('table', { class: 'tbl' },
       row('Base', '+' + hp.base),
-      row(`Luxuries (${hp.lux.length ? hp.lux.join(', ') : 'none improved'})`, '+' + hp.lux.length * ECON.luxHappy),
+      row(`Luxuries (${hp.lux.length ? hp.lux.join(', ') : 'none improved'})`, '+' + hp.lux.length * hp.luxEach),
       row('Buildings', '+' + hp.bld),
+      hp.pol ? row('Policies, faith, relics and wonders', fmtSigned(hp.pol)) : null,
       row(`Cities (${hp.cities})`, '−' + hp.cities * ECON.perCityUnhappy),
       row(`Population (${hp.pop})`, '−' + Math.floor(hp.pop * ECON.perPopUnhappy)),
       row('Net', fmtSigned(hp.net), hp.net >= 0 ? 'pos' : 'neg')),
-    h('p', null, effect + ' Each improved luxury type adds ' + ECON.luxHappy + '.'),
+    h('p', null, effect + ' Each improved luxury type adds ' + hp.luxEach + '.'),
     P.golden > G.turn ? h('div', { class: 'card gold' }, h('b', null, '✨ Golden Age'), h('div', { class: 's' }, `+20% production and gold in every city until turn ${P.golden}.`))
       : h('div', { class: 'kv' }, h('div', { class: 'k' }, '✨ Toward a Golden Age'), h('div', { class: 'prog' }, h('i', { style: `width:${Math.min(100, (P.goldenPts || 0) / HX.goldenNeed(G, P) * 100)}%` })),
-        h('div', { class: 's' }, `${Math.floor(P.goldenPts || 0)}/${HX.goldenNeed(G, P)}. Each turn adds your net happiness (up to 15). A Golden Age gives +20% production and gold for 10 turns.`)),
+        h('div', { class: 's' }, `${Math.floor(P.goldenPts || 0)}/${HX.goldenNeed(G, P)}. Each turn adds your net happiness (up to 15). A Golden Age gives +20% production and gold for ${Math.round(10 * paceOf(G))} turns.`)),
     h('h3', null, 'Output'),
     h('table', { class: 'tbl' },
       row('Science per turn', `🔬 ${fmtN(rep.sci)}`),
@@ -433,7 +434,7 @@ function freeCitySection(G, P, render) {
 function paceOf0(G) { return (G.cfg.turnLimit || 350) / 350; }
 function showDiplomacy(back) {
   const G = UI.G; if (!G) return;
-  const P = G.players[UI.pid];
+  const P = G.players[UI.pid], pos = { y: 0 };
   const render = () => {
     const rows = HX.majorPlayers(G).filter(Q => Q.id !== UI.pid && P.met.includes(Q.id));
     const offers = G.offers.filter(o => o.to === UI.pid);
@@ -472,13 +473,13 @@ function showDiplomacy(back) {
       freeCitySection(G, P, render),
       h('div', { class: 'note' }, 'Attitude comes from shared history: wars, broken treaties, trade, faith, crowded borders and common enemies. Open borders let military units pass through each other\'s land; without them, armies stop at the border. Allies share vision and join each other\'s wars. Barbarians never negotiate.'),
       h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: back || backToMap }, 'Done')));
-    showScreen(el);
+    showScreen(el, pos);
   };
   render();
 }
 // ---- trade builder ----
 function showTrade(them, back) {
-  const G = UI.G, me = UI.pid, items = [];
+  const G = UI.G, me = UI.pid, items = [], pos = { y: 0 };
   const render = () => {
     const war = HX.atWar(G, me, them), civ = CIVS[G.players[them].civ];
     const has = (it) => items.some(x => x.kind === it.kind && x.by === it.by && x.key === it.key && x.target === it.target);
@@ -523,7 +524,7 @@ function showTrade(them, back) {
         canFix && G.players[me].gold >= v.need ? h('button', { onclick: () => add({ by: me, kind: 'gold', amount: v.need + ((items.find(x => x.kind === 'gold' && x.by === me) || {}).amount || 0) }) }, `Add ${v.need} gold`) : null,
         human ? h('button', { class: 'pri', disabled: !v || !v.ok, onclick: () => { G.offers.push({ id: G.nextId++, kind: 'deal', from: me, to: them, items: items.slice(), turn: G.turn }); toast(`Offer sent to the ${civ.name}.`); back ? back() : backToMap(); } }, 'Send offer') :
         h('button', { class: 'pri', disabled: !v || !v.ok, onclick: () => { HX.executeDeal(G, me, them, items.slice()); flushLog(); toast(`Deal agreed with the ${civ.name}.`); updateHUD(); refreshAll(); back ? back() : backToMap(); } }, 'Propose deal')));
-    showScreen(el);
+    showScreen(el, pos);
   };
   render();
 }

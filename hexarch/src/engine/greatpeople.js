@@ -2,7 +2,7 @@
 const GREAT = {
   scientist: { name: 'Great Scientist', glyph: '🧪', unit: 'great_scientist', act: 'Discover', desc: 'Discover: a large boost to your current research.' },
   engineer: { name: 'Great Engineer', glyph: '⚙️', unit: 'great_engineer', act: 'Construct', desc: 'Construct: in one of your cities, add a lot of production (great for wonders).' },
-  merchant: { name: 'Great Merchant', glyph: '💰', unit: 'great_merchant', act: 'Trade mission', desc: 'Trade mission: a large sum of gold, larger in a foreign city you are at peace with.' },
+  merchant: { name: 'Great Merchant', glyph: '💰', unit: 'great_merchant', act: 'Trade mission', desc: 'Trade mission: a large sum of gold, larger beside a foreign city you are at peace with.' },
   artist: { name: 'Great Artist', glyph: '🎨', unit: 'great_artist', act: 'Masterwork', desc: 'Masterwork: culture worth half a policy, plus +2 happiness in the city for good.' },
   general: { name: 'Great General', glyph: '🎖️', unit: 'great_general', desc: 'Your military units within 2 tiles fight at +15%.' },
 };
@@ -46,12 +46,17 @@ function generalBonus(G, u) {
   for (const x of G.units) if (x.owner === u.owner && UNITS[x.type].great === 'general' && G._grid.dist(x.tile, u.tile) <= 2) return 15;
   return 0;
 }
+// A foreign city at peace that the unit stands beside: no unit may enter one.
+function foreignCityNear(G, u) {
+  for (const t of G._grid.within(u.tile, 1)) { const c = G._cityAt.get(t); if (c && c.owner !== u.owner && !atWar(G, u.owner, c.owner) && !isBarb(G, c.owner)) return c; }
+  return null;
+}
 function greatAction(G, u) {
   const k = UNITS[u.type].great, P = G.players[u.owner], c = G._cityAt.get(u.tile), pace = paceOf(G);
   switch (k) {
     case 'scientist': return P.research ? { ok: true, text: `+${Math.round(techCost(G, P.research) * 0.6)} science toward ${TECHS[TECHI[P.research]].name}` } : { ok: false, why: 'Choose a research first.' };
     case 'engineer': return c && c.owner === u.owner ? { ok: !!c.build, why: c.build ? '' : 'The city has nothing in production.', text: `+${Math.round(160 * pace)} production in ${c.name}` } : { ok: false, why: 'Move the Engineer into one of your cities.' };
-    case 'merchant': { const foreign = c && c.owner !== u.owner && !atWar(G, u.owner, c.owner) && !isBarb(G, c.owner); return { ok: true, text: `+${Math.round((foreign ? 220 : 140) * pace)} gold${foreign ? ' (foreign city bonus)' : ' (more inside a foreign city)'}` }; }
+    case 'merchant': { const foreign = foreignCityNear(G, u); return { ok: true, text: `+${Math.round((foreign ? 220 : 140) * pace)} gold${foreign ? ' (foreign city bonus)' : ' (more beside a foreign city)'}` }; }
     case 'artist': return c && c.owner === u.owner ? { ok: true, text: `+${Math.round(policyCost(G, u.owner) * 0.5)} culture and +2 happiness here` } : { ok: false, why: 'Move the Artist into one of your cities.' };
   }
   return { ok: false, why: 'Generals inspire nearby units just by being there.' };
@@ -61,7 +66,7 @@ function useGreat(G, u) {
   const k = UNITS[u.type].great, P = G.players[u.owner], c = G._cityAt.get(u.tile), pace = paceOf(G);
   if (k === 'scientist') P.progress[P.research] = (P.progress[P.research] || 0) + Math.round(techCost(G, P.research) * 0.6);
   if (k === 'engineer') c.prod += Math.round(160 * pace);
-  if (k === 'merchant') { const foreign = c && c.owner !== u.owner && !atWar(G, u.owner, c.owner) && !isBarb(G, c.owner); P.gold += Math.round((foreign ? 220 : 140) * pace); }
+  if (k === 'merchant') { const foreign = foreignCityNear(G, u); P.gold += Math.round((foreign ? 220 : 140) * pace); }
   if (k === 'artist') { P.culturePool += Math.round(policyCost(G, u.owner) * 0.5); c.masterworks = (c.masterworks || 0) + 1; }
   if (P.human) logEvent(G, u.owner, `${UNITS[u.type].name}: ${st.text}.`, u.tile);
   removeUnit(G, u);

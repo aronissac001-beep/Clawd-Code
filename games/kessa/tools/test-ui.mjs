@@ -234,7 +234,8 @@ check(await G(() => UI.G.rockets.filter(r => r.st === 'out').length) === inbound
 await page.tap('#sheet .tabs button:has-text("Ark")'); await page.waitForTimeout(100); await shot('20-ark');
 await noOverflow('rockets');
 // log and goals
-await page.tap('[data-tab=log]'); await page.waitForTimeout(100); check(await page.isVisible('#sheet h3:has-text("Colony log")'), 'log screen'); await shot('21-log');
+// 2.4: the log is the advisor's second page (seven bottom tabs instead of eight)
+await page.tap('#btnAdvice'); await page.waitForTimeout(100); await page.tap('#sheet .tabs button[data-k=log]'); await page.waitForTimeout(100); check(await page.isVisible('#sheet h3:has-text("Colony log")') && await page.isVisible('#sheet [data-lf=alerts]'), 'log screen'); await shot('21-log');
 await page.tap('[data-tab=goals]'); await page.waitForTimeout(100); check(await page.isVisible('#sheet :text("Independence")'), 'goals screen'); await shot('22-goals');
 // Reshaping Kessa: the tab, the globe, the four gauges, the stages, and the comet button with its reason
 await page.tap('#sheet .tabs button:has-text("Reshaping")'); await page.waitForTimeout(250);

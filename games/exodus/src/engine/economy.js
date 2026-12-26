@@ -291,13 +291,29 @@ function availableItems(G, c) {
   }
   return out;
 }
+const QUEUE_MAX = 6;
+// The building an item needs first, when this colony does not have it yet.
+function missingReq(c, item) { const B = item.k === 'b' && BUILDINGS[BLDI[item.key]]; return B && B.req && !c.buildings.includes(B.req) ? B.req : null; }
 function setBuild(G, c, item, queue) {
   if (!canBuildItem(G, c, item).ok) return false;
-  if (queue && c.build) { if (c.queue.length < 6) c.queue.push(item); }
-  else c.build = item;
+  if (missingReq(c, item)) queue = true; // its groundwork is only planned: it waits its turn behind it
+  if (queue && c.build) { if (c.queue.length >= QUEUE_MAX) return false; c.queue.push(item); }
+  else { c.build = item; pruneQueue(G, c); }
   return true;
 }
-function removeQueued(G, c, idx) { c.queue.splice(idx, 1); }
+// Drop queued buildings whose groundwork is no longer built or planned ahead of them. Returns their names.
+function pruneQueue(G, c) {
+  const out = [], ahead = c.build ? [c.build.key] : [];
+  c.queue = c.queue.filter(q => { const need = missingReq(c, q); if (need && !ahead.includes(need)) { out.push(itemName(q)); return false; } ahead.push(q.key); return true; });
+  return out;
+}
+function removeQueued(G, c, idx) { c.queue.splice(idx, 1); return pruneQueue(G, c); }
+// Stop the current project and take up the next one in the queue that can still be built.
+function cancelBuild(G, c) {
+  c.build = null; const out = pruneQueue(G, c);
+  while (c.queue.length && !c.build) { const nx = c.queue.shift(); if (canBuildItem(G, c, nx).ok) c.build = nx; }
+  return out;
+}
 function itemRate(r, item) { return item.k === 'b' ? (isProject(item.key) ? r.prod : r.prodBld) : UNITS[item.key].civilian ? r.prod : r.prodMil; }
 function buyCost(G, c) {
   if (!c.build) return Infinity;
@@ -313,6 +329,7 @@ function canBuy(G, c) {
   if (c.build.k === 'b' && (isWonder(c.build.key) || isProject(c.build.key))) return { ok: false, why: 'Wonders and victory projects cannot be bought.' };
   const cost = buyCost(G, c);
   if (P.gold < cost) return { ok: false, why: `Costs ${cost} credits.`, cost };
+  if (c.build.k === 'u' && spawnTileFor(G, c, c.build.key) < 0) return { ok: false, why: 'No free tile for a new unit. Move one out first.', cost };
   return { ok: true, cost };
 }
 function buyItem(G, c) {
@@ -511,7 +528,8 @@ function learnTech(G, pid, key) {
   delete P.progress[key];
   if (P.human) logEvent(G, pid, `Research complete: ${TECHS[TECHI[key]].name}.`, -1);
   if (!P.minor && !P.barbarian) { onTechAffinity(G, pid, key); storyOnTech(G, pid, key); }
-  P.research = null;
+  if (P.research === key) P.research = null; // a technology gained another way leaves the current research alone
+  P.rqueue = P.rqueue.filter(k => k !== key);
   while (P.rqueue.length && !P.research) { const k = P.rqueue.shift(); if (techAvailable(P, k)) P.research = k; }
   if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + over;
   else P.progress._bank = (P.progress._bank || 0) + over;
@@ -534,7 +552,7 @@ function insightMet(G, pid, ins) {
     case 'military': return G.units.filter(u => u.owner === pid && !UNITS[u.type].civilian).length >= n;
     case 'coastal': return cs.filter(c => isCoastal(m, G._grid, c.tile)).length >= n;
     case 'met': return P.met.length >= n;
-    case 'metAll': return P.met.length >= G.players.filter(q => q.alive && !q.barbarian).length - 1;
+    case 'metAll': return G.players.every(q => q.id === pid || !q.alive || q.barbarian || P.met.includes(q.id));
     case 'nearMountain': return cs.some(c => adjacentMountains(G, c.tile) > 0);
     case 'build': return cs.filter(c => c.buildings.includes(ins.k)).length >= n;
     case 'gold': return P.gold >= n;
@@ -679,7 +697,7 @@ function processEconomy(G, pid) {
 
 Object.assign(HX, { FESTIVAL, festivalStatus, holdFestival,
   goldenNeed, tileOutput, improvementFor, builderActions, doBuilderAction, assignWorkers, workableTiles, toggleTileWork, setForcedSpec, resetTiles, tileBuyCost, buyTile, cityReport, civReport, civHappiness, connections,
-  canBuildItem, availableItems, setBuild, itemRate, removeQueued, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
+  canBuildItem, availableItems, setBuild, itemRate, removeQueued, cancelBuild, QUEUE_MAX, buyCost, canBuy, buyItem, itemName, itemCost, growthNeed, borderCost,
   availableTechs, techAvailable, techPath, setResearch, researchTurns, techCost, insightMet,
   routeCapacity, routeTargets, establishRoute, routeYield, strategicCounts, luxuriesOf, unitUpkeep, resVisible, ownCities, improvementChoices, unitObsolete,
 });

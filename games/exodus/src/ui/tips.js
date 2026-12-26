@@ -17,21 +17,21 @@ const TIPS = [
   { id: 'nest', when: (G, P) => G.camps.some(c => P._vis && P._vis[c.tile]),
     title: 'A fauna nest', text: 'Native beasts guard their nests. An Explorer next door can study the nest for science and Communion. Destroying it pays credits, but the wild remembers and grows angry.' },
   { id: 'affinity', when: (G, P) => HX.AFF_KEYS.some(a => HX.affLevel(P, a) >= 1),
-    title: 'Affinity', text: 'You reached your first affinity level. Tap the affinity button on the right to see Communion, Lattice and Lineage, their perks and the units they unlock.' },
+    title: 'Affinity', text: 'You reached your first affinity level. Open the command menu (top right) and tap Affinity to see Communion, Lattice and Lineage, their perks and the units they unlock.' },
   { id: 'story', when: (G, P) => !!HX.pendingStory(G, P.id),
     title: 'Story quests', text: 'The council has a question. Each answer is a permanent bonus and a nudge toward one affinity. Choose the future you want.' },
   { id: 'happy', when: (G, P) => G.cities.filter(c => c.owner === P.id).length >= 2 && HX.civHappiness(G, P.id).net < 3,
     title: 'Morale', text: 'Morale is shared by your whole faction. Each colony and citizen lowers it; luxuries, Med Clinics, Holo Arenas and some virtues raise it. Below zero, growth slows. Tap the morale counter for a breakdown, ways to fix it, and a Landfall Festival you can buy with credits.' },
   { id: 'policy', when: (G, P) => P.culturePool >= HX.policyCost(G, P.id),
-    title: 'Virtues', text: 'Your culture can buy a virtue. Tap 🎴. Going deep in a tree and spreading across all four both earn synergy bonuses.' },
+    title: 'Virtues', text: 'Your culture can buy a virtue. Tap the 🎴 button at the top right. Going deep in a tree and spreading across all four both earn synergy bonuses.' },
   { id: 'ruins', when: (G, P) => (G.ruins || []).some(t => P._vis[t]),
     title: 'Supply pods', text: 'A beacon marks a supply pod from the arks. Reach it with any land unit for credits, research, survivors or an artifact. Some are full of angry beasts.' },
   { id: 'sat', when: (G, P) => G.units.some(u => u.owner === P.id && UNITS[u.type].orbital),
     title: 'Satellites', text: 'A satellite is ready. Select it in its colony and choose a launch site within 4 tiles. Its effect covers the tiles beneath it until it burns up.' },
   { id: 'quest', when: (G, P) => !!P.quest,
-    title: 'Directives', text: 'You took on a directive. The 📜 button on the right shows your progress and how many turns are left.' },
+    title: 'Directives', text: 'You took on a directive. The command button at the top right counts your progress; open it and tap Directive for the details and the turns left.' },
   { id: 'meet', when: (G, P) => P.met.some(k => !G.players[k].barbarian && !G.players[k].minor),
-    title: 'Another faction', text: 'You met a rival colony. Tap 🤝 to see how they feel about you and why: their agenda, your affinities and your history.' },
+    title: 'Another faction', text: 'You met a rival colony. Open the command menu (top right) and tap Diplomacy to see how they feel about you and why: their agenda, your affinities and your history.' },
   { id: 'freecity', when: (G, P) => P.met.some(k => G.players[k].minor),
     title: 'An outpost', text: 'You met an independent outpost. Gift credits or run convoys there to become its friend or ally and receive its bonus every turn; allies can absorb it.' },
   { id: 'war', when: (G, P) => HX.majorPlayers(G).some(Q => Q.id !== P.id && HX.atWar(G, P.id, Q.id)),
@@ -39,9 +39,9 @@ const TIPS = [
   { id: 'wonder', when: (G, P) => G.cities.some(c => c.owner === P.id && HX.availableItems(G, c).some(it => HX.isWonder(it.key))),
     title: 'Planetary wonders', text: 'A wonder is available, at the bottom of a colony\'s build list. Only one faction can build each.' },
   { id: 'credits', when: (G, P) => P.gold >= 250 && G.turn >= 12 && G.cities.some(c => c.owner === P.id),
-    title: 'Spend your credits', text: 'Credits are piling up. Open a colony and press Buy to finish what it is making, upgrade units at a colony, or gift credits to an outpost in Diplomacy (🤝).' },
+    title: 'Spend your credits', text: 'Credits are piling up. Open a colony and press Buy to finish what it is making, upgrade units at a colony, or gift credits to an outpost in Diplomacy.' },
   { id: 'victory', when: (G) => G.turn >= 25,
-    title: 'How to win', text: 'Tap 🏆 to see the six victories (one per affinity, the Awakening, Dominion and Legacy), how close everyone is, and graphs of the game so far.' },
+    title: 'How to win', text: 'Open the command menu (top right) and tap Victory to see the six victories (one per affinity, the Awakening, Dominion and Legacy), how close everyone is, and graphs of the game so far.' },
 ];
 function checkTips() {
   const G = UI.G; if (!G || UI.busy || !Settings.get('tips') || document.querySelector('#screens .screen') || $('modal').firstChild) return;
@@ -58,7 +58,7 @@ function checkTips() {
     const done = () => { el.remove(); Settings.set('tipsSeen', (Settings.get('tipsSeen') || []).concat(T.id)); };
     const el = h('div', { id: 'tip', class: 'tip' }, h('div', { class: 't' }, T.title), h('div', { class: 'x' }, T.text),
       h('div', { class: 'bar' }, h('button', { onclick: () => { done(); Settings.set('tips', false); toast('Tips off. Turn them back on in Settings.'); } }, 'No more tips'), h('button', { class: 'pri', onclick: () => { done(); setTimeout(checkTips, 400); } }, 'Got it')));
-    $('hud').append(el); UI.tipCount = (UI.tipCount || 0) + 1;
+    $('bottom').prepend(el); UI.tipCount = (UI.tipCount || 0) + 1;
     return;
   }
 }

@@ -44,7 +44,7 @@ function discoverNatural(G, pid) {
     if (f.g) P.gold += Math.round(f.g * k * pace);
     if (f.fa) P.faith += Math.round(f.fa * k * pace);
     if (f.c) P.culturePool += Math.round(f.c * k * pace);
-    if (f.s && P.research) P.progress[P.research] = (P.progress[P.research] || 0) + Math.round(f.s * k * pace);
+    if (f.s) addScience(P, Math.round(f.s * k * pace));
     if (P.human) logEvent(G, pid, `You discovered ${N.name}${first ? ', the first to see it' : ''}! ` + (f.g ? `+${Math.round(f.g * k * pace)} gold.` : f.fa ? `+${Math.round(f.fa * k * pace)} faith.` : f.c ? `+${Math.round(f.c * k * pace)} culture.` : `+${Math.round(f.s * k * pace)} science toward your research.`), n.tile);
   }
 }

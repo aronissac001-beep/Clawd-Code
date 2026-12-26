@@ -22,6 +22,9 @@ const ICONS = {
   people: '<circle cx="9" cy="8.4" r="3"/><path d="M3.4 19.5c.6-3.7 2.8-5.6 5.6-5.6s5 1.9 5.6 5.6"/><circle cx="16.6" cy="7.4" r="2.4"/><path d="M15.4 12.3c2.8-.4 4.8 1.4 5.3 4.6"/>',
   research: '<path d="M9 3.4h6M10.2 3.4v6L5.1 18a2 2 0 001.7 3h10.4a2 2 0 001.7-3l-5.1-8.6v-6"/><path d="M7.4 15h9.2"/>',
   rockets: '<path d="M12 2.8c3 2.1 4.4 5.4 4.4 9.2v4.2H7.6V12c0-3.8 1.4-7.1 4.4-9.2z"/><circle cx="12" cy="10" r="1.7"/><path d="M7.6 13.6l-2.6 3v2.5h2.6M16.4 13.6l2.6 3v2.5h-2.6M10.4 19.2l1.6 2.3 1.6-2.3"/>',
+  go: '<path d="M9 5l7 7-7 7"/>',
+  trash: '<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l.9 13.5h9.2l.9-13.5M10.2 10.2v6.4M13.8 10.2v6.4"/>',
+  box: '<rect x="4" y="4" width="16" height="16" rx="3"/>', boxOn: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7.8 12.4l3 3 5.6-6.4" stroke-width="2.4"/>',
   log: '<rect x="5" y="3.6" width="14" height="16.8" rx="2"/><path d="M8.4 8.6h7.2M8.4 12.4h7.2M8.4 16.2h4.4"/>',
   goals: '<path d="M6 21V3.8"/><path d="M6 4.4h11.6l-2.6 4 2.6 4H6"/>',
   // controls

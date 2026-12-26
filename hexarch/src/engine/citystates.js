@@ -74,7 +74,7 @@ function minorRound(G) {
       const st = pid === ally ? 2 : M.inf[k] >= MINOR.friend ? 1 : 0; if (!st) continue;
       const amt = st * (2 + playerEra(Q));
       if (type === 'cultural') Q.culturePool += amt;
-      else if (type === 'scientific') { if (Q.research) Q.progress[Q.research] = (Q.progress[Q.research] || 0) + amt; }
+      else if (type === 'scientific') addScience(Q, amt);
       else if (type === 'mercantile') Q.gold += amt;
       else if (type === 'religious') Q.faith += amt;
       else if (type === 'maritime') { const cap = G.cities.find(c => c.owner === pid && c.capital); if (cap) cap.food += amt; }

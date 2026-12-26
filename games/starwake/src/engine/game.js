@@ -202,6 +202,10 @@ function monthly(G) {
   for (const e of G.empires) {
     if (e.kind !== 'major' || !e.alive) continue;
     monthlyEconomy(G, e);
+    if (e.autoTrade && !e.ai) { // the player's own standing trades, by the same rules the other empires use
+      const a = e.res.alloys; aiMarket(G, e);
+      if (e.res.alloys > a + 1 && !e.tradeTold) { e.tradeTold = 1; log(G, e.id, `Standing trades bought ${Math.round(e.res.alloys - a)} alloys with spare energy. You can switch them off under Empire, Market.`, -1, 'build'); }
+    }
     monthlyResearch(G, e);
     expireTimed(G, e);
   }

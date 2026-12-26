@@ -103,7 +103,7 @@ function showEndGame() {
   showScreen(screen(
     h('div', { class: 'endhead ' + (won ? 'won' : 'lost') }, h('div', { class: 'art endart' }, sceneArt(358, 150, { seed: 'end' + o.type, tint: won ? (({ rootsong: 'communion', convergence: 'lattice', genesis: 'lineage' })[o.type] ? affColor(({ rootsong: 'communion', convergence: 'lattice', genesis: 'lineage' })[o.type]) : '#4fe3c1') : '#ff7d72', storm: !won }), h('div', { class: 'endbadge' }, icon(won ? 'laurel' : o.type === 'time' ? 'turn' : 'shield', 44, won ? 'var(--acc)' : 'var(--bad)'))), h('h2', null, title), h('p', null, sub)),
     G.cfg.expedition ? h('div', { class: 'card gold', style: 'margin-top:10px' }, h('b', null, `🚀 Odyssey · Peril ${HX.expHeat(G)} (${heatName(HX.expHeat(G))})`),
-      h('div', { class: 's' }, `Run score ${HX.runScore(G, UI.pid, won)} · ${(me.relics || []).length} artifact${(me.relics || []).length === 1 ? '' : 's'} · ${(me.stats.ruins || 0)} pod${me.stats.ruins === 1 ? '' : 's'} explored` + (won && HX.expHeat(G) < HX.MAX_HEAT ? ` · Heat ${HX.expHeat(G) + 1} unlocked` : ''))) : null,
+      h('div', { class: 's' }, `Run score ${HX.runScore(G, UI.pid, won)} · ${(me.relics || []).length} artifact${(me.relics || []).length === 1 ? '' : 's'} · ${(me.stats.ruins || 0)} pod${me.stats.ruins === 1 ? '' : 's'} explored` + (won && HX.expHeat(G) < HX.MAX_HEAT ? ` · Peril ${HX.expHeat(G) + 1} unlocked` : ''))) : null,
     h('h3', null, 'Final standings'),
     h('div', { class: 'card' }, ranks.map((Q, i) => h('div', { class: 'reason' + (Q.id === UI.pid ? ' me' : '') }, h('span', null, `${i + 1}. ${CIVS[Q.civ].name}${Q.alive ? '' : ' (destroyed)'}`), h('b', null, String(HX.scoreOf(G, Q.id)))))),
     h('h3', null, 'How it went'), chartBlock(G),

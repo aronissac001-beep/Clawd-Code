@@ -364,7 +364,7 @@ function humanGame(seed, extra) {
   for (const u of H.units.filter(u => !(u.owner === 0 && u.type !== 'settler'))) if (H._grid.dist(u.tile, c.tile) < 8) ev('removeUnit')(H, u);
   const free = d => H._grid.within(c.tile, 6).filter(t => H._grid.dist(t, c.tile) === d && ev('passableTerrain')(H, t) && !H._mil.has(t) && !H._civ.has(t) && !H._cityAt.has(t));
   const around = f => { while (H.active !== 0 || f) { f = false; HX.endPlayerTurn(H); } };
-  const mine = [], near = free(1); for (const k of ['militia', 'archer', 'scout']) { const u = sp(H, k, 0, near.shift()); if (u) { u.moves = 12; mine.push(u); } }
+  const mine = [], near = free(1).concat(free(2)), spot = () => [1, 2, 3].flatMap(free).find(t => mine.every(u => H._grid.dist(u.tile, t) <= 3)); for (const k of ['militia', 'archer', 'scout']) { const u = sp(H, k, 0, near.shift()); if (u) { u.moves = 12; mine.push(u); } }
   const settler = sp(H, 'settler', 0, near.find(t => !H._civ.has(t))); settler.moves = 12;
   const other = H.units.filter(u => u.owner === 0 && !mine.includes(u) && u !== settler); for (const u of other) HX.setOrder(H, u, 'sleep');
   check(HX.unitsNeedingOrders(H, 0).length === 4, 'four units wait for orders: ' + HX.unitsNeedingOrders(H, 0).length);
@@ -375,14 +375,14 @@ function humanGame(seed, extra) {
   HX.undoGroupOrder(H, 0, was); HX.groupOrder(H, 0, 'fortify', true); check(!HX.unitsNeedingOrders(H, 0).length && settler.order.t === 'sleep', 'civilians sleep when included');
   around(true); around(true);
   check(!HX.unitsNeedingOrders(H, 0).length && mine[0].fortTurns >= 1, 'a quiet turn wakes nobody');
-  const foe = sp(H, 'militia', barb, free(2)[0]); const wokeBy = () => HX.unitsNeedingOrders(H, 0).filter(u => mine.includes(u)).length;
+  const foe = sp(H, 'militia', barb, spot()); const wokeBy = () => HX.unitsNeedingOrders(H, 0).filter(u => mine.includes(u)).length;
   const hold = () => { foe.moves = 0; while (H.active !== 0) HX.endPlayerTurn(H); };
   HX.endPlayerTurn(H); hold();
   check(wokeBy() === 3 && mine[0].order && mine[0].order.t === 'fortify', 'an enemy close by wakes resting units, which stay fortified: ' + wokeBy());
   check(HX.unitsNeedingOrders(H, 0)[0].alarm, 'units that raised the alarm come first');
   for (const u of mine) HX.setOrder(H, u, u.order.t); check(wokeBy() === 0, 'the same order again answers the alarm');
   HX.endPlayerTurn(H); hold(); check(wokeBy() === 0, 'the same enemy does not wake them every turn');
-  ev('removeUnit')(H, foe); HX.endPlayerTurn(H); hold(); const foe2 = sp(H, 'militia', barb, free(2)[0]); HX.endPlayerTurn(H); hold();
+  ev('removeUnit')(H, foe); HX.endPlayerTurn(H); hold(); const foe2 = sp(H, 'militia', barb, spot()); HX.endPlayerTurn(H); hold();
   check(wokeBy() === 3, 'a new enemy wakes them again: ' + wokeBy());
   HX.groupOrder(H, 0, 'wake', true); check(mine.every(u => !u.order) && !settler.order, 'wake all rouses every resting unit');
   // saves made before this feature have no alarm fields: loading them must not wake the army
@@ -419,15 +419,15 @@ function humanGame(seed, extra) {
   HX.answerOffer(H, 903, true); check(!(HX.atWar(H, 0, B) && ev('allied')(H, 0, B)), 'an old alliance offer cannot be accepted during a war');
 }
 {
-  let zero = 0, any = 0;
-  for (let s = 0; s < 12; s++) {
-    const H = humanGame('tribute' + s); H.players[0].gold = -5; H.players[1].met.push(0); H.players[0].met.push(1); H.turn = 60;
+  let zero = 0, any = 0, paid = 0;
+  for (let s = 0; s < 16; s++) {
+    const H = humanGame('tribute' + s); H.players[0].gold = s % 2 ? 300 : -5; H.players[1].met.push(0); H.players[0].met.push(1); H.turn = 60;
     ev('memOf')(H, 1, 0).demand = -99; ev('memOf')(H, 0, 1).decl = [40, 50, 58]; ev('rel')(H, 0, 1).den[0] = 59;
     const sp = ev('spawnUnit'), c = H.cities.find(x => x.owner === 1); for (const t of H._grid.within(c.tile, 3)) if (ev('passableTerrain')(H, t) && !H._mil.has(t)) sp(H, 'swordsman', 1, t);
     for (let k = 0; k < 12; k++) { H.turn++; H._att = null; ev('aiDiplomacy')(H, 1); }
-    for (const o of H.offers) if (o.kind === 'tribute') { any++; if (o.amount < 10) zero++; }
+    for (const o of H.offers) if (o.kind === 'tribute') { any++; if (o.amount < 10) zero++; else paid++; }
   }
-  check(zero === 0, `no tribute is demanded from an empty treasury (${zero} of ${any} demands)`);
+  check(zero === 0 && paid > 0, `no tribute is demanded from an empty treasury (${zero} of ${any} demands)`);
 }
 // quests count from the moment they are taken, not from when the court first thought of them
 {
@@ -459,7 +459,7 @@ function humanGame(seed, extra) {
   const c = H.cities.find(x => x.owner === 1); H.wonders = H.wonders || {}; c.buildings.push('skyward_gantry', 'skyward_habitat'); ev('refreshWonders')(H);
   for (const k of ['skyward_gantry', 'skyward_habitat']) if (!ev('projectBuilt')(H, 1, k)) (Q.projects = Q.projects || []).push(k);
   const n = H.log.length; ev('victoryRound')(H); const msg = H.log.slice(n).map(e => e.msg).find(m => /Skyward/.test(m)) || '';
-  check(msg && !msg.includes(ev('CIVS')[Q.civ].name) && !/an unknown civilization (are|have)/.test(msg), 'the Skyward warning keeps an unmet rival unnamed: ' + msg);
+  check(msg && !msg.includes(ev('CIVS')[Q.civ].name) && /the people of an unknown civilization have/.test(msg), 'the Skyward warning keeps an unmet rival unnamed: ' + msg);
 }
 console.log(fails ? `${fails} failures` : 'all checks passed');
 process.exit(fails ? 1 : 0);
