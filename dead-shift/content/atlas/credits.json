@@ -1243,6 +1243,14 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/e1142f20f5e4661cb6845cfcf2dd69f864d67432. Integrity stages by Princess-Cheeseballs (Github)",
+  "files": [
+   "Objects/Tanks/anesthetic.rsi",
+   "Objects/Tanks/plasma.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/e1142f20f5e4661cb6845cfcf2dd69f864d67432, inhand sprites by TiniestShark (github)",
   "files": [
    "Objects/Fun/Plushies/lamp.rsi",
@@ -4575,13 +4583,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/e1142f20f5e4661cb6845cfcf2dd69f864d67432. Integrity stages by Princess-Cheeseballs (Github)",
-  "files": [
-   "Objects/Tanks/anesthetic.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Taken from Paradise Station from commit https://github.com/ParadiseSS13/Paradise/commit/137338f4dd3cb33124ab3fbd55a4865dd2bdab81",
   "files": [
    "Structures/Wallmounts/noticeboard.rsi"
@@ -5313,6 +5314,13 @@
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/1516a728931b4985c1e86f0c5995a5aa1554a1ad and modified by Swept and potato1234x",
   "files": [
    "Structures/Machines/VendingMachines/snack.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from baystation at https://github.com/Baystation12/Baystation12/commit/f200ae08d71ecbc91412ee650a334981892f5177, eng layer by peptide",
+  "files": [
+   "Structures/Machines/VendingMachines/tankdispenser.rsi"
   ]
  },
  {

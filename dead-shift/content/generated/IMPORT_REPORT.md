@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 2279
+- Imported entities: 2282
 - Imported jobs: 36
 - Imported tiles: 29
-- Entities in the source not imported yet: 8891
+- Entities in the source not imported yet: 8888
 
 ## Warnings
 - none
@@ -15,29 +15,29 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 2277 |
-| Pullable | 2226 |
-| InteractionOutline | 2217 |
-| GravityAffected | 2150 |
-| Rotatable | 2069 |
-| Animateable | 2043 |
-| MovedByPressure | 1930 |
-| DamageOnHighSpeedImpact | 1930 |
-| EmitSoundOnLand | 1892 |
-| DamageExaminable | 1892 |
-| EmitSoundOnCollide | 1891 |
-| CollisionWake | 1891 |
+| Clickable | 2280 |
+| Pullable | 2229 |
+| InteractionOutline | 2220 |
+| GravityAffected | 2153 |
+| Rotatable | 2070 |
+| Animateable | 2046 |
+| MovedByPressure | 1931 |
+| DamageOnHighSpeedImpact | 1931 |
+| EmitSoundOnLand | 1893 |
+| DamageExaminable | 1893 |
+| EmitSoundOnCollide | 1892 |
+| CollisionWake | 1892 |
 | FlavorProfile | 905 |
-| PhysicalComposition | 829 |
-| Injurable | 636 |
+| PhysicalComposition | 830 |
+| Injurable | 638 |
 | SpaceGarbage | 392 |
 | RefillableSolution | 391 |
 | InjectableSolution | 371 |
 | DeviceNetwork | 329 |
-| Anchorable | 320 |
+| Anchorable | 322 |
 | WirelessNetwork | 308 |
-| UseDelay | 285 |
-| Speech | 214 |
+| UseDelay | 286 |
+| Speech | 216 |
 | DamageOtherOnHit | 213 |
 | Spillable | 205 |
 | GuideHelp | 204 |
@@ -46,25 +46,25 @@ These exist in the source data and have no behaviour in this build yet.
 | DrainableSolution | 189 |
 | SolutionTransfer | 188 |
 | DrawableSolution | 181 |
-| ExtensionCableReceiver | 167 |
-| LightningTarget | 159 |
-| ActivatableUI | 158 |
-| WiresPanel | 155 |
+| ExtensionCableReceiver | 169 |
+| ActivatableUI | 161 |
+| LightningTarget | 161 |
+| WiresPanel | 157 |
 | DnaSubstanceTrace | 154 |
 | MixableSolution | 153 |
 | SolutionItemStatus | 153 |
 | MeleeSound | 151 |
 | SolutionAppearance | 149 |
 | DeviceLinkSink | 144 |
-| WiresVisuals | 136 |
+| WiresVisuals | 138 |
+| Electrified | 134 |
 | TrashOnSolutionEmpty | 133 |
-| Electrified | 132 |
 | StationLimitedNetwork | 131 |
 | StationTracker | 131 |
 | SolutionContainerVisuals | 131 |
 | SuitSensor | 130 |
-| Wires | 122 |
-| StationAiWhitelist | 117 |
+| Wires | 124 |
+| StationAiWhitelist | 119 |
 | Weldable | 117 |
 | StealTarget | 115 |
 | Paintable | 115 |
@@ -105,21 +105,21 @@ These exist in the source data and have no behaviour in this build yet.
 | TriggerOnActivate | 65 |
 | UseDelayOnTrigger | 65 |
 | UseDelayTriggerCondition | 65 |
+| Input | 62 |
+| TypingIndicator | 62 |
 | SpeakOnTrigger | 62 |
-| Input | 60 |
-| TypingIndicator | 60 |
-| ActivatableUIRequiresPower | 58 |
+| ActivatableUIRequiresPower | 60 |
+| SentienceTarget | 59 |
 | PlaceableSurface | 57 |
-| SentienceTarget | 57 |
 | ProtectedFromStepTriggers | 57 |
 | Foldable | 57 |
 | FoldableClothing | 53 |
-| LitOnPowered | 50 |
+| LitOnPowered | 52 |
 | ContainerAir | 49 |
 | ToolRefinableSolution | 48 |
+| AmbientSound | 47 |
 | ResistLocker | 46 |
 | ZombificationResistance | 45 |
-| AmbientSound | 45 |
 | Machine | 42 |
 | Produce | 41 |
 | PotencyVisuals | 41 |
@@ -136,45 +136,45 @@ These exist in the source data and have no behaviour in this build yet.
 | RemoteStore | 36 |
 | Reactive | 36 |
 | HeldSpeedModifier | 33 |
+| AmbientOnPowered | 33 |
 | Material | 32 |
 | PowerState | 32 |
 | ExtinguishableSetCollisionWake | 32 |
 | Circuitboard | 32 |
 | ToggleableVisuals | 31 |
-| AmbientOnPowered | 31 |
 | BurnStateVisuals | 31 |
 | Smokable | 30 |
 | SolutionManager | 29 |
 | Cigar | 29 |
 | EncryptionKeyHolder | 27 |
+| ActiveRadio | 27 |
+| AtmosDevice | 27 |
 | LockVisuals | 27 |
+| DoAfter | 27 |
 | TileFrictionModifier | 26 |
-| AtmosDevice | 26 |
+| Actions | 26 |
 | NodeContainer | 25 |
 | ItemMapper | 25 |
-| ActiveRadio | 25 |
-| DoAfter | 25 |
-| Actions | 24 |
+| ActionGrant | 25 |
+| IntrinsicRadioReceiver | 24 |
+| Examiner | 24 |
 | MagazineVisuals | 23 |
-| ActionGrant | 23 |
 | StackPrice | 22 |
 | StepTrigger | 22 |
-| IntrinsicRadioReceiver | 22 |
-| Examiner | 22 |
+| Vocalizer | 22 |
+| VocalizerRequiresPower | 22 |
+| SpookySpeaker | 22 |
 | ComputerBoard | 22 |
 | UIPowerState | 21 |
 | EmitSoundOnUIOpen | 21 |
+| VendingMachineEject | 21 |
+| IntrinsicRadioTransmitter | 21 |
+| VendingMachineDispenseOnHit | 21 |
 | PowerCellSlot | 20 |
 | Computer | 20 |
-| Vocalizer | 20 |
-| VocalizerRequiresPower | 20 |
-| SpookySpeaker | 20 |
 | AmmoCounter | 19 |
 | LightBehaviour | 19 |
-| VendingMachineEject | 19 |
 | VendingMachineVisuals | 19 |
-| IntrinsicRadioTransmitter | 19 |
-| VendingMachineDispenseOnHit | 19 |
 | ItemToggleExaminableStatus | 19 |
 | ChameleonClothing | 19 |
 | LimitedCharges | 18 |
@@ -183,11 +183,11 @@ These exist in the source data and have no behaviour in this build yet.
 | DatasetVocalizer | 18 |
 | BadFood | 18 |
 | MultiHandedItem | 17 |
+| MaxPressureVisuals | 17 |
 | SpeakOnUIClosed | 17 |
 | FloorTile | 16 |
 | FootstepModifier | 16 |
 | Mask | 16 |
-| MaxPressureVisuals | 16 |
 | DeviceNetworkRequiresPower | 15 |
 | Utensil | 15 |
 | SpriteFade | 14 |

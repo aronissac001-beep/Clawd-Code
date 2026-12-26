@@ -24,7 +24,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     if (m.f.seat && p.length) { m.body.act({ t: 'verb', id: m.f.seat, v: 'sit' }); yield 4; }
     if (!p.length) return true;
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
-    if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = yield* hold(m, /^(AccessBreaker|SyndicateJawsOfLife)/); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.learn(k, 1, m.now + 6); yield* stow(m, false); } } }
+    if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = yield* hold(m, /^(AccessBreaker|SyndicateJawsOfLife)/); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
     // Forcing a shutter lets the air out for everybody: only to get out of bad air, or dressed for it.
     if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath/.test(a)) || (m.brave && dressed(m))))) { const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); if (c) { const W = m.plan.w, k = m.blockedBy, d = m.plan.base[k] === 3; if (d) { m.way.forget(k); const [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5]; const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 12; } } } }
     yield 4;
@@ -204,7 +204,7 @@ export function* mendTile(m: Mind, k: number): Task {
 }
 /** Hardsuit, mask and air: nobody sensible works in a vacuum without them. */
 export function* suitUp(m: Mind): Task {
-  if (/Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '')) return true;
+  if (/Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '')) return m.air() >= 2 || (yield* newTank(m));
   const suit = yield* fetch(m, /^ClothingOuter(Hardsuit(?!.*(Syndie|Wizard))|SuitEmergency)/, 'a suit'); if (!suit) return false;
   m.f = m.body.feel(); if (m.f.worn.outer) { m.body.act({ t: 'move', id: m.f.worn.outer.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 6; } m.body.act({ t: 'move', id: suit.id, to: { k: 'slot', s: 'outer' } }); yield 6; m.f = m.body.feel();
   if (!m.f.alerts.includes('internals') || m.air() < 2) yield* newTank(m);

@@ -132,7 +132,9 @@ function* leakhunt(m: Mind, first: string): Task {
   } finally { m.brave = false; }
 }
 const no = (m: Mind, why: string) => { m.fell ||= why; return false; };
-function* airfix(m: Mind, area: string): Task { const a = m.plan.find(/^AirAlarm/).filter((f) => m.placeOf(f.x, f.y) === area || f.area === area)[0]; if (!a) return false; const ok = yield* readAlarm(m, a); const f = m.mem.of('noair', 1).find((q) => q.area === area); if (ok && f && m.mem.has('machine', '', `air:${area}`)?.s === 'fine') m.mem.drop(f); if (ok) m.rest(`air:${area}`, 40); return ok; }
+function* airfix(m: Mind, area: string): Task { const a = m.plan.find(/^AirAlarm/).filter((f) => m.placeOf(f.x, f.y) === area || f.area === area)[0]; if (!a) return no(m, 'there is no alarm'); let ok = false; const harsh = !m.brave && m.mem.of('noair', 5).some((q) => q.s !== 'thin');
+  if (harsh) { if (!(yield* suitUp(m)) && m.trait('bravery') < 60) return no(m, 'no suit'); m.dress(); if (!m.f.alerts.includes('internals')) yield* breathe(m, true); if (m.air() < 2) return no(m, 'no air to breathe'); m.brave = true; }
+  try { ok = yield* readAlarm(m, a); } finally { if (harsh) m.brave = false; } if (!ok) no(m, 'could not get to the alarm'); const f = m.mem.of('noair', 1).find((q) => q.area === area); if (ok && f && m.mem.has('machine', '', `air:${area}`)?.s === 'fine') m.mem.drop(f); if (ok) m.rest(`air:${area}`, 40); return ok; }
 function* airround(m: Mind): Task { const l = m.plan.find(/^AirAlarm/).filter((f) => !/maint|vault|ai$|cell/.test(m.placeOf(f.x, f.y))), seen = (f: { x: number; y: number }) => m.mem.has('machine', '', `air:${m.placeOf(f.x, f.y)}`, 0)?.t ?? -1e9; let n = 0; for (let i = 0; i < 3; i++) { const a = l.sort((p, q) => seen(p) - seen(q) + (dist(m, p.x, p.y) - dist(m, q.x, q.y)) * 6 + m.r.range(-60, 60))[0]; if (a && (yield* readAlarm(m, a))) n++; yield 20; } return n > 0; }
 
 // ---- medical --------------------------------------------------------------------------------
@@ -155,7 +157,7 @@ export function* treat(m: Mind, f: Fact): Task {
   } let p = seeing(m, who); if (!p) { m.mem.drop(f); return false; } const id = p.id; if (!p.out && !p.dead) m.tell(['treat'], {}, { to: who });
   if (m.f.alerts.some((a) => /lowpress|breath/.test(a))) { yield* outOf(m, id); p = seeing(m, who); if (!p) return false; }
   let did = 0, dmg: Record<string, number> = {}, bleed = 0, blood = 100, dead = p.dead, scanned = false;
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < (dead || p?.out ? 26 : 10); i++) {
     if (!(yield* find(m, who, 1.25))) break; const an = yield* hold(m, /HealthAnalyzer/);
     if (an) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 4; const s = m.body.panel(); if (s?.kind === 'scan') { scanned = true; dmg = Object.fromEntries(s.dmg); bleed = s.bleed; blood = s.blood; dead = s.state === 2; if (s.state === 2 && m.trait('competence') > 30 === false) dmg = {}; } m.body.act({ t: 'close' }); }
     if (!scanned) { const text = m.body.examine(id); dmg = {}; if (/bruis|broken/.test(text)) dmg.Blunt = 30; if (/cuts|wounds/.test(text)) dmg.Slash = 30; if (/burn/.test(text)) dmg.Heat = 30; bleed = /bleeding/.test(text) ? 2 : 0; blood = /pale/.test(text) ? 60 : 100; dead = /are dead/.test(text); }
@@ -163,7 +165,7 @@ export function* treat(m: Mind, f: Fact): Task {
     let want: RegExp | null = bleed > 0.6 ? /^Gauze$/ : burn > brute && burn >= 3 ? /^Ointment$/ : brute >= 3 ? /^Brutepack$/ : blood < 85 ? /^Bloodpack$/ : null;
     // An unsure pair of hands sometimes reaches for the wrong box.
     if (want && m.trait('competence') < 25 && m.dice(0.2)) want = m.r.pick([/^Ointment$/, /^Brutepack$/, /^Gauze$/]);
-    if (dead && (total < 185 || !want || i > 5)) { const d = yield* fetch(m, /^Defibrillator$/, 'a defibrillator'); if (!d || !(yield* find(m, who, 1.25))) return false; m.body.act({ t: 'tap', id }); yield* busy(m); yield 6; m.look(); p = seeing(m, who); if (p?.dead) { m.rest(`treat:${who}`, 90); return false; } dead = false; did++; continue; }
+    if (dead && (total < 185 || !want || i > 12)) { const d = yield* fetch(m, /^Defibrillator$/, 'a defibrillator'); if (!d || !(yield* find(m, who, 1.25))) return false; m.body.act({ t: 'tap', id }); yield* busy(m); yield 6; m.look(); p = seeing(m, who); if (p?.dead) { m.rest(`treat:${who}`, 90); return false; } dead = false; did++; continue; }
     // Out cold and not breathing: the pen from a survival box buys them half a minute.
     if (p?.out && !dead && (dmg.Asphyxiation ?? 0) > 22 && !m.missed.has(-id) && !/needle mark/.test(m.body.examine(id))) { const pen = yield* hold(m, /Medipen$/, (q) => q.v > 0); if (pen && (yield* find(m, who, 1.25))) { m.body.act({ t: 'tap', id }); yield* busy(m); m.missed.set(-id, m.now - 140); yield* stow(m); continue; } }
     if (!want) break; const it = yield* fetch(m, want, 'the right dressing'); if (!it || !(yield* find(m, who, 1.25))) { if (did) break; return false; } yield* hold(m, it.id); m.body.act({ t: 'tap', id }); yield* busy(m, 1200); did++; yield 3;

@@ -85906,6 +85906,52 @@
    "FitsInDispenser"
   ]
  },
+ "PlasmaTankFilled": {
+  "id": "PlasmaTankFilled",
+  "name": "plasma tank",
+  "desc": "Contains dangerous plasma. Do not inhale. Extremely flammable. It can hold 5 L of gas.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tanks/plasma.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "tank": {
+   "volume": 5,
+   "moles": {
+    "Plasma": 2.05137905
+   },
+   "out": 101.3
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Tanks/plasma.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "belt",
+    "suitstorage"
+   ],
+   "sprite": "Objects/Tanks/plasma.rsi",
+   "quickEquip": false
+  },
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 10
+   },
+   "rate": 0.8
+  },
+  "price": 30,
+  "layers": []
+ },
  "PlasticBanana": {
   "id": "PlasticBanana",
   "name": "banana",
@@ -104059,6 +104105,97 @@
   },
   "weldable": {
    "time": 8
+  },
+  "power": {
+   "load": 200
+  },
+  "price": 100,
+  "tags": [
+   "Structure"
+  ]
+ },
+ "VendingMachineTankDispenserEVA": {
+  "id": "VendingMachineTankDispenserEVA",
+  "name": "gas tank dispenser",
+  "desc": "A vendor for dispensing gas tanks.",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/VendingMachines/tankdispenser.rsi",
+    "state": "dispenser"
+   }
+  ],
+  "vending": {
+   "stock": {
+    "OxygenTankFilled": 10,
+    "NitrogenTankFilled": 10
+   },
+   "eject": 1.2
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 175,
+   "mod": "GlassReinforcedMod",
+   "sound": "MetalGlassBreak"
+  },
+  "weldable": {
+   "time": 8
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": false,
+   "on": false
+  },
+  "power": {
+   "load": 200
+  },
+  "price": 100,
+  "tags": [
+   "Structure"
+  ]
+ },
+ "VendingMachineTankDispenserEngineering": {
+  "id": "VendingMachineTankDispenserEngineering",
+  "name": "gas tank dispenser",
+  "desc": "A vendor for dispensing gas tanks. This one has an engineering livery.",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/VendingMachines/tankdispenser.rsi",
+    "state": "dispenser"
+   },
+   {
+    "rsi": "Structures/Machines/VendingMachines/tankdispenser.rsi",
+    "state": "dispensereng"
+   }
+  ],
+  "vending": {
+   "stock": {
+    "PlasmaTankFilled": 10,
+    "NitrogenTankFilled": 10,
+    "OxygenTankFilled": 10
+   },
+   "eject": 1.2
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 175,
+   "mod": "GlassReinforcedMod",
+   "sound": "MetalGlassBreak"
+  },
+  "weldable": {
+   "time": 8
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": false,
+   "on": false
   },
   "power": {
    "load": 200
