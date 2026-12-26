@@ -124,7 +124,7 @@ export class Mind {
     for (const [a, v] of darkIn) if (a) { const f = m.of('dark', 1).find((q) => q.area === a); if (v === 1) { const [px, py] = this.plan.middle(a), n = m.note('dark', { area: a, x: px, y: py, src: 'saw' }); if (n.n === 1) this.shock(6); } else if (f) m.drop(f); }
     for (const id of p.gone) { const t = m.things.get(id); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
     for (const t of p.tiles) this.fabric(t);
-    this.way.hot.clear(); for (const q of ['fire', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' ? 120 : 540)) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
+    this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' ? 120 : 540)) (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt')))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {
@@ -168,11 +168,11 @@ export class Mind {
     if (f.inside) { if (this.t % 40 < 10) this.body.walk(127, 0, false); return true; }
     const air = al.includes('breath') || al.includes('toxin') || al.includes('lowpressure') || al.includes('lowpressure2');
     if (air) {
-      const n = this.mem.note('noair', { area: this.area, x: f.x, y: f.y, src: 'felt' }); if (n.n === 1) this.shock(20);
+      const n = this.mem.note('noair', { area: this.area, x: f.x, y: f.y, src: 'felt' }); n.s = al.includes('lowpressure2') || al.includes('toxin') ? 'bad' : 'thin'; if (n.n === 1) this.shock(20);
       if (!al.includes('internals') && this.now - this.maskAt > 12) { this.maskAt = this.now; this.dress(); }
       if (n.n > 1 && this.now - n.t > 1) n.t = this.now;
-    } else if (al.includes('internals') && !this.brave && this.now - this.maskAt > 25 && !/^(breach|air|fire)/.test(this.goal?.id ?? '')) { this.maskAt = this.now; this.body.act({ t: 'internals' }); const n = this.mem.of('noair', 1).find((q) => q.area === this.area); if (n) this.mem.drop(n); }
-    if (!air && this.t % 40 < 10) { const n = this.mem.of('noair', 1).find((q) => q.area === this.area && this.now - q.t > 8); if (n && !f.alerts.includes('cold')) this.mem.drop(n); }
+    } else if (al.includes('internals') && !this.brave && this.now - this.maskAt > 25 && !/^(breach|air|fire)/.test(this.goal?.id ?? '')) { this.maskAt = this.now; this.body.act({ t: 'internals' }); }
+    if (!air && !al.includes('internals') && this.t % 40 < 10) { const n = this.mem.of('noair', 1).find((q) => q.area === this.area && this.now - q.t > 8); if (n && !f.alerts.includes('cold')) this.mem.drop(n); }
     if (f.foe && this.now - this.hitSeen > 3) {
       this.hitSeen = this.now; const w = this.mem.note('attack', { who: f.foe, what: this.body.name, x: f.x, y: f.y, area: this.area, src: 'felt' }); this.shock(w.n === 1 ? 25 : 8);
       this.mem.feel(f.foe, { trust: -30, like: -25, fear: 30 - this.trait('bravery') / 5, suspect: 30, grudge: 15 + this.trait('temper') / 3 }); this.anger = Math.min(100, this.anger + this.trait('temper') / 4);

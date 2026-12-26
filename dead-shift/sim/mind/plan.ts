@@ -76,6 +76,7 @@ export class Way {
   /** Tiles learned to be different: 0 blocked, 1 clear; forgotten after a while unless built that way. */
   private over = new Map<number, { c: number; until: number }>();
   /** Has a way through locked doors, and means to use it. */ burgle = false;
+  thin = new Set<number>(); // rooms with too little air to breathe, but enough to cross in a mask
   hot = new Set<number>(); // rooms known to be burning or airless: go round if there is another way
   hazard = new Map<number, number>(); // tile -> until when to keep away
   private mine = new Map<number, boolean>();
@@ -113,7 +114,7 @@ export class Way {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue; const m = k + dy * W + dx; if (m < 0 || m >= n) continue; let c = this.cost(m, now); if (!c) continue;
         if (dx && dy && (c !== 1 || this.cost(k + dx, now) !== 1 || this.cost(k + dy * W, now) !== 1)) continue;
-        if (this.risky(m, now)) { if (!brave) continue; c += 4; } else if (!brave && this.hot.size && this.hot.has(this.plan.map.area[m])) { if (!inHot && !this.hot.has(this.plan.map.area[k])) continue; c += 8; }
+        if (this.risky(m, now)) { if (!brave) continue; c += 4; } else if (!brave && this.hot.size && this.hot.has(this.plan.map.area[m])) { if (!inHot && !this.hot.has(this.plan.map.area[k])) continue; c += 8; } else if (this.thin.size && this.thin.has(this.plan.map.area[m])) c += 2;
         const g = G[k] + c * (dx && dy ? 1.414 : 1); if (STAMP[m] === id && g >= G[m]) continue; G[m] = g; STAMP[m] = id; FROM[m] = k; push(m, g + H(m));
       }
     }

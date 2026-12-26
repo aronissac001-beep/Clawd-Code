@@ -42,7 +42,7 @@ export function* goTo(m: Mind, area: string, run = false): Task {
 /** Out of here, by the shortest way to somewhere the air is thought to be good. */
 export function* away(m: Mind): Task {
   for (let i = 0; i < 7; i++) {
-    m.f = m.body.feel(); if (m.routed === m.t) yield 1; m.routed = m.t; const A = m.plan.map.area, ids = m.plan.map.areas, good = (k: number) => { const a = A[k]; return !!a && !m.way.hot.has(a) && !ids[a - 1].maint && !/^(engine|pod)/.test(ids[a - 1].id) && m.plan.base[k] === 1; };
+    m.f = m.body.feel(); if (m.routed === m.t) yield 1; m.routed = m.t; const A = m.plan.map.area, ids = m.plan.map.areas, good = (k: number) => { const a = A[k]; return !!a && !m.way.hot.has(a) && !m.way.thin.has(a) && !ids[a - 1].maint && !/^(engine|pod)/.test(ids[a - 1].id) && m.plan.base[k] === 1; };
     const p = m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, false, good); if (!p) { yield* pause(m, 5); return false; }
     m.route = p.concat(); m.run = true; m.arrived = !p.length; while (m.route.length) yield 3; if (!m.arrived) { yield 3; continue; }
     yield 14; m.f = m.body.feel(); if (!m.f.alerts.some((a) => /breath|lowpress|toxin|hot|cold/.test(a))) return true; m.look();
@@ -92,7 +92,7 @@ export const deptOf = (job: string) => (/Security|Warden|Detective/.test(job) ? 
 export const lying = (m: Mind, re: RegExp, ok: (t: Known) => boolean = () => true) => m.mem.all(re).filter((t) => !(t.s & T.taken) && !m.missed.has(t.id) && PROTOS[t.p]?.item && ok(t)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y));
 /** Picks up one thing they have seen. */
 export function* pick(m: Mind, t: Known): Task<Item | null> {
-  if (!(yield* go(m, t.x, t.y, 1.25))) { m.missed.set(t.id, m.now); return null; } if (!(yield* free(m))) return null; if (!m.mem.things.has(t.id)) return null;
+  if (!(yield* go(m, t.x, t.y, 1.25)) && !(yield* go(m, t.x, t.y, 1.42))) { m.missed.set(t.id, m.now); return null; } if (!(yield* free(m))) return null; if (!m.mem.things.has(t.id)) return null;
   yield* beat(m); m.body.act({ t: 'tap', id: t.id }); yield 4; m.f = m.body.feel(); m.look(); const got = active(m); if (got?.id === t.id) return got; m.missed.set(t.id, m.now); return null;
 }
 /** Finds a thing: on them, lying about, or from the shop, locker or kit that should have it. */
