@@ -21,7 +21,7 @@ touch "$WT/.nojekyll"
 cd "$WT"
 git add -A
 if git diff --cached --quiet; then echo "gh-pages already up to date"; else
-  git commit -q -m "$MSG" -m "Built from $(git -C "$ROOT" branch --show-current) at $SHA." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  git commit -q -m "$MSG" -m "Built from $(git -C "$ROOT" branch --show-current) at $SHA." -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013hUWmDFq7Pz7QKqMNh6So5"
   for i in 1 2 3 4; do git push -q origin HEAD:gh-pages && break || sleep $((2**i)); done
   echo "pushed gh-pages $(git rev-parse --short HEAD)"
