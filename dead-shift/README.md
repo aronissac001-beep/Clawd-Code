@@ -27,7 +27,7 @@ What free means here (reported by third-party sites on 26 December 2026; confirm
 - It sleeps after 15 minutes with nobody connected. The next visitor waits about a minute. It stays awake while someone plays.
 - 750 hours a month, enough for one service running non-stop.
 - About 5 GB of traffic a month. A first visit is about 4 MB and play is about 4 MB an hour each, so roughly a thousand first visits.
-- A tenth of a processor and 512 MB of memory. In a container held to that, 8 to 24 moving players got 19 to 20 of the 20 updates a second, using about 50 MB. Expect a hiccup of up to about half a second now and then, mostly in a shift's first minute. Render's own processors have not been measured.
+- A tenth of a processor and 512 MB of memory. In a container held to that, one shift with 12 moving players got all 20 of the 20 updates a second, using about 55 MB. Two such shifts at once got about 18, so clocks run roughly a tenth slow. Expect a hiccup of up to about half a second now and then. Render's own processors have not been measured.
 - A new push to this branch rebuilds the server and ends running shifts.
 
 Any server with Docker also works. Point a domain at it and run `BIND=127.0.0.1 TRUST_PROXY=1 DOMAIN=play.example.com docker compose --profile web up -d`; Caddy fetches the certificate.

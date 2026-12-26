@@ -2,7 +2,7 @@
 
 Milestones 1 and 2 are finished in emulated phones. Neither has been tried on a **physical phone** or a **public host**.
 
-Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
+Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`). One busy shift fits; two run about a tenth slow, so milestone 3's bots need savings first (`Room.snapshot` and `View.update` cost the most).
 
 ## Left out of milestone 2
 In rough order of how much a player would miss them:

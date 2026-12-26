@@ -26,3 +26,4 @@
 | The engine starts running | Nobody is there to start it until bots have jobs |
 | Red flashes and shake are mild, and off with "calm motion" | Photosensitivity |
 | Sounds without a usable licence are synthesised | Non-commercial assets are refused |
+| The free server opens at most two shifts | Two busy ones already run about a tenth slow in the measured limit |

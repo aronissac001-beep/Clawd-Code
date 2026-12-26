@@ -13,4 +13,4 @@ services:
     envVars:
       - { key: TRUST_PROXY, value: "1" }
       - { key: IP_HEADER, value: cf-connecting-ip }
-      - { key: MAX_ROOMS, value: "4" }
+      - { key: MAX_ROOMS, value: "2" }

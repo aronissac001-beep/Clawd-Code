@@ -84,7 +84,7 @@ export class Hud {
     if (was.dead !== m.dead) this.mortal(m.dead);
   }
   private mortal(d: number) {
-    document.body.classList.toggle('dead', d === 2); this.card('mortal'); if (!d) return; this.close(); buzz([60, 40, 120]);
+    document.body.classList.toggle('dead', d === 2); document.body.classList.toggle('crit', d === 1); this.card('mortal'); if (!d) return; this.close(); buzz([60, 40, 120]);
     if (d === 1) {
       const say = h('input', { maxLength: 30, placeholder: 'Last words', 'aria-label': 'Last words' });
       this.card('mortal', h('div', {}, h('b', {}, 'You are dying'), h('p', {}, 'You cannot move. Whisper one last thing, or hold on: someone may still reach you.'), h('div', { class: 'row' }, say, h('button', { class: 'pill warn', onclick: () => { this.send({ t: 'last', text: say.value }); } }, 'Give up'))));
