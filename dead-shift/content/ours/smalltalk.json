@@ -1,0 +1,37 @@
+{
+ "greet": ["hey {first}","morning {first}","hi","hey","alright {first}?","yo","good shift so far?","oh hey {first}","hello hello"],
+ "greetBack": ["hey {first}","hi {first}","hey, whats up","yo","hi","morning","hello","hey hey"],
+ "howareyou": ["been worse","fine, tired","living the dream","ask me after coffee","not on fire yet so good","cant complain. well, i can","ok ok, you?"],
+ "where": ["your map shows it, check your PDA","follow the concourse, its signposted","no idea sorry, im new to this deck","try the map on your PDA"],
+ "thanks": ["no problem","any time","np","dont mention it","sure"],
+ "yes": ["yeah","sure","i guess so","probably","yep"],
+ "no": ["nah","not really","dont think so","no idea"],
+ "question": ["not sure tbh","good question","ask the HoP maybe","no clue, sorry","couldnt tell you","hm. maybe?"],
+ "named": ["yeah?","whats up {first}","hm?","me?","yes?","im listening"],
+ "sorry": ["its fine","no worries","all good"],
+ "takeOffer": ["oh, thanks","cheers","for me? ta","thanks {first}","nice one"],
+ "refuse": ["hands are full, sorry","no thanks","im good, thanks"],
+ "follow": ["cant right now, got work","maybe later","on my way somewhere, sorry"],
+ "alone": ["*sigh*","where did i put it","ok. next thing","right then"],
+ "idle": ["anyone else hear that humming?","they changed the coffee again","i swear this door is slower than yesterday","payroll said friday. they didnt say which friday","who keeps taking the good chairs","the lights in maintenance are out again","saw the safety poster. it has a hole in it","brightwell sent another memo about morale","quiet shift. dont jinx it","someone left a crate in the tunnels again"],
+ "dept": {
+  "Security": ["keep it moving please","quiet in the brig today","if you see something tell me first, not the radio","anyone lose a toolbox?"],
+  "Engineering": ["power looks fine. for now","who welded that","dont lean on the pipes","checked the storage units, all humming"],
+  "Medical": ["please stop walking and reading at the same time","any aches? no? good","we have plenty of beds and i want to keep it that way","wash your hands"],
+  "Science": ["do not touch the thing in the anomaly lab","results are inconclusive again","its meant to glow","i need more samples of something"],
+  "Cargo": ["somebody ordered forty lamps","sign for it or it goes back","crates dont move themselves","who parked the crate in the corridor"],
+  "Service": ["kitchen is out of clean plates","drinks later?","watch the wet floor","somebody has been eating the props"],
+  "Command": ["have you filled in the form for that","i will put it in the minutes","keep the bridge doors shut please","everything is under control"],
+  "Civilian": ["any jobs going?","just stretching my legs","nice station. smells odd","what does that button do"]
+ },
+ "radio": {
+  "Security": ["patrol starting, west side first","brig is empty","all quiet at reception"],
+  "Engineering": ["doing the rounds","storage units look ok","found another dead light in maintenance"],
+  "Medical": ["front desk is covered","bay is clear","restocking the lockers"],
+  "Science": ["lab is staffed","nobody touch bench two","back at my desk"],
+  "Supply": ["mail run in a bit","bay is open","who has the hand labeller"],
+  "Service": ["bar is open","kitchen here, taking requests","im on the mop"],
+  "Common": ["morning all","anyone seen my pen","is the library open?","lost my way, where is cargo"]
+ },
+ "caretaker": ["one sec","sorry, bit distracted","hang on","give me a minute"]
+}

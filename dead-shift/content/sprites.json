@@ -1,0 +1,33 @@
+{
+  "comment": "Sprite sets the renderer uses that no imported entity names directly. Paths are inside SS14 Resources/Textures.",
+  "sets": {
+    "Mobs/Species/Human/parts.rsi": ["head_m","head_f","torso_m","torso_f","l_arm","r_arm","l_hand","r_hand","l_leg","r_leg","l_foot","r_foot"],
+    "Mobs/Customization/eyes.rsi": ["eyes"],
+    "Mobs/Customization/human_hair.rsi": ["afro","bedhead","bob","bobcurl","bowlcut","braid","braided","bun","business","buzzcut","cia","combover","cornrows","crewcut","curls","dreads","doublebun","emo","father","gelled","highponytail","hedgehog","long","longfringe","manbun","messy","mulder","pixie","pompadour","ponytail","quiff","shorthair2","shorthair3","sidecut","spiky","swept","undercut","unkept","updo","volaju"],
+    "Mobs/Customization/human_facial_hair.rsi": ["3oclock","5oclockmoustache","abe","chaplin","chinlessbeard","fullbeard","fumanchu","gt","longbeard","moustache","neckbeard","pencilstache","selleck","vandyke","walrus"],
+    "Structures/Wallmounts/Lighting/light-tube.rsi": ["base","glow","broken","empty"],
+    "Structures/Piping/Atmospherics/vent.rsi": ["vent_out"],
+    "Structures/Piping/Atmospherics/scrubber.rsi": ["scrub_on"]
+  },
+  "smooth": {
+    "WallSolid": ["Structures/Walls/solid.rsi", "wall"],
+    "WallReinforced": ["Structures/Walls/solid-reinforced.rsi", "wall"],
+    "WallShuttle": ["Structures/Walls/shuttle.rsi", "wall"],
+    "Window": ["Structures/Windows/window-base.rsi", "window"],
+    "ReinforcedWindow": ["Structures/Windows/window-base-reinf.rsi", "window"],
+    "ShuttleWindow": ["Structures/Windows/window-shuttle.rsi", "window"],
+    "Table": ["Structures/Furniture/Tables/generic.rsi", "state_"],
+    "TableReinforced": ["Structures/Furniture/Tables/reinforced.rsi", "state_"],
+    "TableGlass": ["Structures/Furniture/Tables/glass.rsi", "state_"],
+    "TableWood": ["Structures/Furniture/Tables/wood.rsi", "state_"],
+    "TableCounterWood": ["Structures/Furniture/Tables/counterwood.rsi", "state_"],
+    "Grille": ["Structures/Walls/grille.rsi", "grille"],
+    "TableCounterMetal": ["Structures/Furniture/Tables/countermetal.rsi", "state_"],
+    "Carpet": ["Structures/Furniture/Carpets/red_carpet.rsi", "carpet_"],
+    "CarpetBlue": ["Structures/Furniture/Carpets/blue_carpet.rsi", "carpet_"],
+    "CarpetGreen": ["Structures/Furniture/Carpets/green_carpet.rsi", "carpet_"],
+    "CarpetPurple": ["Structures/Furniture/Carpets/purple_carpet.rsi", "carpet_"],
+    "CarpetBlack": ["Structures/Furniture/Carpets/black_carpet.rsi", "carpet_"],
+    "CarpetOrange": ["Structures/Furniture/Carpets/orange_carpet.rsi", "carpet_"]
+  }
+}

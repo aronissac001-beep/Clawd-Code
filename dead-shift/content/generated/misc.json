@@ -1,0 +1,455 @@
+{
+ "source": {
+  "repo": "space-wizards/space-station-14",
+  "commit": "0dda6d2266d54c45aa5137e77d93f23666045f3d",
+  "licence": "MIT"
+ },
+ "constants": {
+  "walkSpeed": 2.5,
+  "runSpeed": 4.5,
+  "acceleration": 20,
+  "friction": 2.5,
+  "doorOpenOne": 0.4,
+  "doorOpenTwo": 0.2,
+  "doorCloseOne": 0.4,
+  "doorCloseTwo": 0.2,
+  "doorDeny": 0.45,
+  "autoClose": 5,
+  "interactRange": 1.5,
+  "voiceRange": 10,
+  "whisperClear": 2,
+  "whisperMuffled": 5
+ },
+ "tiles": {
+  "Plating": {
+   "id": "Plating",
+   "name": "plating",
+   "sprite": "Tiles/plating.png",
+   "variants": 1,
+   "steps": "FootstepPlating",
+   "friction": 1.5,
+   "subfloor": true
+  },
+  "PlatingDamaged": {
+   "id": "PlatingDamaged",
+   "name": "plating",
+   "sprite": "Tiles/plating-damaged.png",
+   "variants": 4,
+   "steps": "FootstepPlating",
+   "friction": 1.5,
+   "subfloor": true
+  },
+  "FloorSteel": {
+   "id": "FloorSteel",
+   "name": "steel tile",
+   "sprite": "Tiles/Basic/Gray/gray.png",
+   "variants": 1,
+   "steps": "FootstepFloor",
+   "subfloor": false
+  },
+  "FloorSteelMini": {
+   "id": "FloorSteelMini",
+   "name": "steel mini-tile",
+   "sprite": "Tiles/Basic/Gray/gray-mini.png",
+   "variants": 1,
+   "steps": "FootstepFloor",
+   "subfloor": false
+  },
+  "FloorSteelCheckerLight": {
+   "id": "FloorSteelCheckerLight",
+   "name": "steel light checker tile",
+   "sprite": "Tiles/Checker/checker-light.png",
+   "variants": 1,
+   "steps": "FootstepFloor",
+   "subfloor": false
+  },
+  "FloorSteelCheckerDark": {
+   "id": "FloorSteelCheckerDark",
+   "name": "steel dark checker tile",
+   "sprite": "Tiles/Checker/checker-dark.png",
+   "variants": 1,
+   "steps": "FootstepFloor",
+   "subfloor": false
+  },
+  "FloorDark": {
+   "id": "FloorDark",
+   "name": "dark steel tile",
+   "sprite": "Tiles/Basic/Dark/dark.png",
+   "variants": 1,
+   "steps": "FootstepTile",
+   "subfloor": false
+  },
+  "FloorDarkMini": {
+   "id": "FloorDarkMini",
+   "name": "dark steel mini-tile",
+   "sprite": "Tiles/Basic/Dark/dark-mini.png",
+   "variants": 1,
+   "steps": "FootstepTile",
+   "subfloor": false
+  },
+  "FloorWhite": {
+   "id": "FloorWhite",
+   "name": "white steel tile",
+   "sprite": "Tiles/Basic/White/white.png",
+   "variants": 1,
+   "steps": "FootstepTile",
+   "subfloor": false
+  },
+  "FloorWhiteMini": {
+   "id": "FloorWhiteMini",
+   "name": "white steel mini-tile",
+   "sprite": "Tiles/Basic/White/white-mini.png",
+   "variants": 1,
+   "steps": "FootstepTile",
+   "subfloor": false
+  },
+  "FloorWood": {
+   "id": "FloorWood",
+   "name": "wood",
+   "sprite": "Tiles/Wood/wood.png",
+   "variants": 1,
+   "steps": "FootstepWood",
+   "subfloor": false
+  },
+  "FloorReinforced": {
+   "id": "FloorReinforced",
+   "name": "reinforced floor",
+   "sprite": "Tiles/reinforced.png",
+   "variants": 1,
+   "steps": "FootstepHull",
+   "subfloor": false
+  },
+  "FloorLino": {
+   "id": "FloorLino",
+   "name": "linoleum floor",
+   "sprite": "Tiles/lino.png",
+   "variants": 1,
+   "steps": "FootstepTile",
+   "subfloor": false
+  },
+  "FloorMetalDiamond": {
+   "id": "FloorMetalDiamond",
+   "name": "diamond plate floor",
+   "sprite": "Tiles/metaldiamond.png",
+   "variants": 1,
+   "steps": "FootstepHull",
+   "subfloor": false
+  },
+  "FloorFreezer": {
+   "id": "FloorFreezer",
+   "name": "freezer",
+   "sprite": "Tiles/freezer.png",
+   "variants": 1,
+   "steps": "FootstepHull",
+   "subfloor": false
+  },
+  "FloorBar": {
+   "id": "FloorBar",
+   "name": "bar floor",
+   "sprite": "Tiles/Checker/checker-bar.png",
+   "variants": 1,
+   "steps": "FootstepFloor",
+   "subfloor": false
+  },
+  "FloorClown": {
+   "id": "FloorClown",
+   "name": "clown floor",
+   "sprite": "Tiles/Checker/checker-clown.png",
+   "variants": 1,
+   "steps": "FootstepFloor",
+   "subfloor": false
+  },
+  "FloorMime": {
+   "id": "FloorMime",
+   "name": "mime floor",
+   "sprite": "Tiles/Checker/checker-mime.png",
+   "variants": 1,
+   "steps": "FootstepFloor",
+   "subfloor": false
+  },
+  "FloorKitchen": {
+   "id": "FloorKitchen",
+   "name": "kitchen floor",
+   "sprite": "Tiles/Checker/checker-kitchen.png",
+   "variants": 1,
+   "steps": "FootstepTile",
+   "subfloor": false
+  },
+  "FloorLaundry": {
+   "id": "FloorLaundry",
+   "name": "laundry floor",
+   "sprite": "Tiles/Checker/checker-laundry.png",
+   "variants": 1,
+   "steps": "FootstepTile",
+   "subfloor": false
+  },
+  "FloorBlue": {
+   "id": "FloorBlue",
+   "name": "blue tile",
+   "sprite": "Tiles/blue.png",
+   "variants": 1,
+   "steps": "FootstepTile",
+   "subfloor": false
+  },
+  "FloorTechMaint2": {
+   "id": "FloorTechMaint2",
+   "name": "steel maintenance floor",
+   "sprite": "Tiles/Basic/Gray/gray-maint.png",
+   "variants": 1,
+   "steps": "FootstepHull",
+   "subfloor": false
+  },
+  "FloorGrass": {
+   "id": "FloorGrass",
+   "name": "grass floor",
+   "sprite": "Tiles/Grass/grass.png",
+   "variants": 6,
+   "steps": "FootstepGrass",
+   "subfloor": false
+  },
+  "FloorGreenCircuit": {
+   "id": "FloorGreenCircuit",
+   "name": "green circuit floor",
+   "sprite": "Tiles/Circuit/circuit-green.png",
+   "variants": 2,
+   "steps": "FootstepHull",
+   "subfloor": false
+  },
+  "FloorBlueCircuit": {
+   "id": "FloorBlueCircuit",
+   "name": "blue circuit floor",
+   "sprite": "Tiles/Circuit/circuit-blue.png",
+   "variants": 2,
+   "steps": "FootstepHull",
+   "subfloor": false
+  },
+  "FloorShuttleWhite": {
+   "id": "FloorShuttleWhite",
+   "name": "white shuttle floor",
+   "sprite": "Tiles/Shuttle/shuttle-white.png",
+   "variants": 1,
+   "steps": "FootstepFloor",
+   "subfloor": false
+  },
+  "FloorShuttleBlue": {
+   "id": "FloorShuttleBlue",
+   "name": "blue shuttle floor",
+   "sprite": "Tiles/Shuttle/shuttle-blue.png",
+   "variants": 1,
+   "steps": "FootstepFloor",
+   "subfloor": false
+  },
+  "FloorWoodTile": {
+   "id": "FloorWoodTile",
+   "name": "wood pattern floor",
+   "sprite": "Tiles/Wood/wood-tile.png",
+   "variants": 1,
+   "steps": "FootstepWood",
+   "subfloor": false
+  }
+ },
+ "sizes": {
+  "Tiny": {
+   "weight": 1,
+   "shape": [
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  "Small": {
+   "weight": 2,
+   "shape": [
+    [
+     0,
+     0,
+     0,
+     1
+    ]
+   ]
+  },
+  "Normal": {
+   "weight": 4,
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     1
+    ]
+   ]
+  },
+  "Large": {
+   "weight": 8,
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     1
+    ]
+   ]
+  },
+  "Huge": {
+   "weight": 16,
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     3
+    ]
+   ]
+  },
+  "Ginormous": {
+   "weight": 32,
+   "shape": [
+    [
+     0,
+     0,
+     5,
+     5
+    ]
+   ]
+  },
+  "Colossal": {
+   "weight": 64,
+   "shape": [
+    [
+     0,
+     0,
+     6,
+     5
+    ]
+   ]
+  }
+ },
+ "channels": {
+  "Common": {
+   "id": "Common",
+   "key": ";",
+   "color": "#2cdb2c",
+   "longRange": false
+  },
+  "Command": {
+   "id": "Command",
+   "key": "c",
+   "color": "#fcdf03",
+   "longRange": false
+  },
+  "Engineering": {
+   "id": "Engineering",
+   "key": "e",
+   "color": "#ff733c",
+   "longRange": false
+  },
+  "Medical": {
+   "id": "Medical",
+   "key": "m",
+   "color": "#57b8f0",
+   "longRange": false
+  },
+  "Science": {
+   "id": "Science",
+   "key": "n",
+   "color": "#cd7ccd",
+   "longRange": false
+  },
+  "Security": {
+   "id": "Security",
+   "key": "s",
+   "color": "#ff4242",
+   "longRange": false
+  },
+  "Service": {
+   "id": "Service",
+   "key": "v",
+   "color": "#539c00",
+   "longRange": false
+  },
+  "Supply": {
+   "id": "Supply",
+   "key": "u",
+   "color": "#b48b57",
+   "longRange": false
+  }
+ },
+ "departments": {
+  "Cargo": {
+   "id": "Cargo",
+   "name": "Cargo",
+   "color": "#A46106",
+   "weight": 0
+  },
+  "CentralCommand": {
+   "id": "CentralCommand",
+   "name": "Head Office",
+   "color": "#0c344d",
+   "weight": 120
+  },
+  "Civilian": {
+   "id": "Civilian",
+   "name": "Civilian",
+   "color": "#7F7F7F",
+   "weight": -10
+  },
+  "Command": {
+   "id": "Command",
+   "name": "Command",
+   "color": "#334E6D",
+   "weight": 100
+  },
+  "Engineering": {
+   "id": "Engineering",
+   "name": "Engineering",
+   "color": "#EFB341",
+   "weight": 0
+  },
+  "Medical": {
+   "id": "Medical",
+   "name": "Medical",
+   "color": "#52B4E9",
+   "weight": 0
+  },
+  "Science": {
+   "id": "Science",
+   "name": "Science",
+   "color": "#D381C9",
+   "weight": 0
+  },
+  "Security": {
+   "id": "Security",
+   "name": "Security",
+   "color": "#DE3A3A",
+   "weight": 20
+  },
+  "Service": {
+   "id": "Service",
+   "name": "Service",
+   "color": "#9FED58",
+   "weight": 0
+  },
+  "Silicon": {
+   "id": "Silicon",
+   "name": "Silicon",
+   "color": "#D381C9",
+   "weight": -20
+  },
+  "TaskForce": {
+   "id": "TaskForce",
+   "name": "Task Force",
+   "color": "#0c344d",
+   "weight": 110
+  },
+  "Specific": {
+   "id": "Specific",
+   "name": "Station specific",
+   "color": "#9FED58",
+   "weight": -100
+  }
+ },
+ "names": {}
+}

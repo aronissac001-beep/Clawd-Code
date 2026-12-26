@@ -1,0 +1,43 @@
+{
+  "name": "dead-shift",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite --host",
+    "build:client": "vite build",
+    "build:server": "esbuild server/main.ts --bundle --platform=node --format=esm --target=node22 --external:bufferutil --external:utf-8-validate --banner:js=\"import{createRequire as __cr}from'module';const require=__cr(import.meta.url);\" --outfile=dist-server/main.js",
+    "build": "npm run typecheck && npm run build:client && npm run build:server",
+    "start": "node dist-server/main.js",
+    "serve": "node server/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "node tests/e2e/run.mjs",
+    "import": "node tools/import-ss14/main.ts",
+    "atlas": "node tools/build-atlas.ts",
+    "map": "node tools/build-map.ts && node tools/check-map.ts",
+    "check-map": "node tools/check-map.ts",
+    "soak": "node tools/soak.ts"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "obscenity": "^0.4.6",
+    "pixi.js": "^8.24.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

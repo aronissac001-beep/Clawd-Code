@@ -1,0 +1,5205 @@
+[
+ {
+  "id": "Captain",
+  "name": "Captain",
+  "desc": "Manage the resources and personnel of the entire station. Work alongside the other heads of staff to ensure the station's crew remain content and productive.",
+  "department": "Command",
+  "head": true,
+  "weight": 0,
+  "access": [
+   "Armory",
+   "Atmospherics",
+   "Bar",
+   "Brig",
+   "Captain",
+   "Cargo",
+   "Chapel",
+   "Chemistry",
+   "ChiefEngineer",
+   "ChiefMedicalOfficer",
+   "Command",
+   "Cryogenics",
+   "Detective",
+   "EmergencyShuttleRepealAll",
+   "Engineering",
+   "External",
+   "GenpopEnter",
+   "GenpopLeave",
+   "HeadOfPersonnel",
+   "HeadOfSecurity",
+   "Hydroponics",
+   "Janitor",
+   "Kitchen",
+   "Lawyer",
+   "Maintenance",
+   "Medical",
+   "Quartermaster",
+   "Research",
+   "ResearchDirector",
+   "Salvage",
+   "Security",
+   "Service",
+   "Theatre"
+  ],
+  "supervisors": "Head Office",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesBootsLaceup",
+    "eyes": "ClothingEyesGlassesCommand",
+    "gloves": "ClothingHandsGlovesCaptain",
+    "id": "CaptainPDA",
+    "ears": "ClothingHeadsetAltCommand"
+   },
+   "back": [
+    "Flash"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "CaptainHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatCaptain"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatCapcap"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CaptainNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckCloakCap"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "neck": "ClothingNeckCloakCapFormal"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CaptainJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitCaptain"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtCaptain"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitCapFormal"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CaptainBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackCaptain"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelCaptain"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelCaptain"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CaptainOuterClothing",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterArmorCaptainCarapace"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterCap"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "HeadOfPersonnel",
+  "name": "Head of Personnel",
+  "desc": "Manage the resources and personnel of the Service department, and perform general administrative duties. Handle paperwork, perform job transfers, and keep your pet corgi safe.",
+  "department": "Service",
+  "head": true,
+  "weight": 0,
+  "access": [
+   "Atmospherics",
+   "Bar",
+   "Brig",
+   "Cargo",
+   "Chapel",
+   "Chemistry",
+   "Command",
+   "Cryogenics",
+   "Detective",
+   "Engineering",
+   "External",
+   "GenpopEnter",
+   "GenpopLeave",
+   "HeadOfPersonnel",
+   "Hydroponics",
+   "Janitor",
+   "Kitchen",
+   "Lawyer",
+   "Maintenance",
+   "Medical",
+   "Research",
+   "Salvage",
+   "Security",
+   "Service",
+   "Theatre"
+  ],
+  "supervisors": "the Captain",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesColorBrown",
+    "id": "HoPPDA",
+    "gloves": "ClothingHandsGlovesHop",
+    "ears": "ClothingHeadsetAltCommand",
+    "belt": "BoxFolderClipboardThreePapers",
+    "eyes": "ClothingEyesHudCommand"
+   },
+   "back": [
+    "Flash"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "HoPHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatHopcap"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "HoPNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckCloakHop"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "HoPJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitHoP"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtHoP"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "HoPBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "HoPOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterHoP"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "HeadOfSecurity",
+  "name": "Head of Security",
+  "desc": "Manage the resources and personnel of the Security department to ensure the station's crew remain safe and law-abiding.",
+  "department": "Security",
+  "head": true,
+  "weight": 0,
+  "access": [
+   "Armory",
+   "Brig",
+   "Command",
+   "Cryogenics",
+   "Detective",
+   "External",
+   "GenpopEnter",
+   "GenpopLeave",
+   "HeadOfSecurity",
+   "Maintenance",
+   "Security"
+  ],
+  "supervisors": "the Captain",
+  "base": {
+   "equipment": {
+    "eyes": "ClothingEyesGlassesSecurity",
+    "id": "HoSPDA",
+    "ears": "ClothingHeadsetAltSecurity",
+    "pocket1": "WeaponPistolMk58"
+   },
+   "back": [
+    "Flash",
+    "MagazinePistol"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "HeadofSecurityHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatHoshat"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeretHoS"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "HeadofSecurityNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckCloakHos"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "HeadofSecurityJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitHoS"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtHoS"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitHoSAlt"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelSecurity"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityBelt",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "belt": "ClothingBeltSecurityFilled"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "belt": "ClothingBeltSecurityWebbingFilled"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "HeadofSecurityOuterClothing",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatHoSTrench"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterHoS"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsJackFilled"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterSecFilled"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalSecurity",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalSecurity"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Warden",
+  "name": "Warden",
+  "desc": "Guard the Security department, manage the armory, and ensure that all prisoners are properly charged and serve their sentence without incident.",
+  "department": "Security",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Armory",
+   "Brig",
+   "Cryogenics",
+   "Detective",
+   "External",
+   "GenpopEnter",
+   "GenpopLeave",
+   "Maintenance",
+   "Security"
+  ],
+  "supervisors": "the Head of Security",
+  "base": {
+   "equipment": {
+    "eyes": "ClothingEyesGlassesSecurity",
+    "id": "WardenPDA",
+    "ears": "ClothingHeadsetSecurity",
+    "pocket1": "WeaponPistolMk58"
+   },
+   "back": [
+    "Flash",
+    "MagazinePistol"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "WardenHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatWarden"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeretWarden"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "WardenJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitWarden"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtWarden"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelSecurity"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityBelt",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "belt": "ClothingBeltSecurityFilled"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "belt": "ClothingBeltSecurityWebbingFilled"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "WardenOuterClothing",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatWarden"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterWarden"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsJackFilled"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterSecFilled"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalSecurity",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalSecurity"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "SecurityOfficer",
+  "name": "Security Officer",
+  "desc": "Uphold the law, arrest criminals, and ensure that the station does not fall into disarray.",
+  "department": "Security",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Brig",
+   "Cryogenics",
+   "External",
+   "Maintenance",
+   "Security"
+  ],
+  "supervisors": "the Head of Security",
+  "base": {
+   "equipment": {
+    "eyes": "ClothingEyesGlassesSecurity",
+    "ears": "ClothingHeadsetSecurity",
+    "pocket1": "WeaponPistolMk58"
+   },
+   "back": [
+    "Flash",
+    "MagazinePistol"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "SecurityHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHelmetBasic"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeretSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatSecsoft"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitSec"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtSec"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitSecGrey"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelSecurity"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityOuterClothing",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterArmorBasic"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterArmorBasicSlim"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterSec"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsJackFilled"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterSecFilled"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityPDA",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "id": "SecurityPDA"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityBelt",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "belt": "ClothingBeltSecurityFilled"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "belt": "ClothingBeltSecurityWebbingFilled"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalSecurity",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalSecurity"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Detective",
+  "name": "Detective",
+  "desc": "Investigate crime scenes using forensic tools to ensure that the guilty party is found.",
+  "department": "Security",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Brig",
+   "Cryogenics",
+   "Detective",
+   "External",
+   "Maintenance",
+   "Security"
+  ],
+  "supervisors": "the Head of Security",
+  "base": {
+   "equipment": {
+    "eyes": "ClothingEyesGlassesSecurity",
+    "id": "DetectivePDA",
+    "ears": "ClothingHeadsetSecurity",
+    "belt": "ClothingBeltHolsterFilled"
+   },
+   "back": [
+    "Flash",
+    "ForensicPad",
+    "ForensicScanner"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "DetectiveHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatFedoraBrown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatFedoraGrey"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "DetectiveNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckTieDet"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "DetectiveJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitDetective"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtDetective"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitDetectiveGrey"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelSecurity"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "DetectiveOuterClothing",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterVestDetective"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatDetectiveLoadout"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatDetectiveLoadoutGrey"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsJackFilled"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterSecFilled"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalSecurity",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalSecurity"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "SecurityCadet",
+  "name": "Cadet",
+  "desc": "Learn the basics of investigating crime and arresting criminals.",
+  "department": "Security",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Brig",
+   "Cryogenics",
+   "External",
+   "Maintenance",
+   "Security"
+  ],
+  "supervisors": "Security Officers, the Warden, and the Head of Security",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesBootsJackFilled",
+    "outer": "ClothingOuterArmorBasic",
+    "id": "SecurityCadetPDA",
+    "ears": "ClothingHeadsetSecurity",
+    "belt": "ClothingBeltSecurityFilled",
+    "pocket1": "WeaponPistolMk58",
+    "pocket2": "BookSecurity"
+   },
+   "back": [
+    "Flash",
+    "MagazinePistol"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "SecurityCadetJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitColorRed"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtColorRed"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SecurityBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelSecurity"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelSecurity"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalSecurity",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalSecurity"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ChiefEngineer",
+  "name": "Chief Engineer",
+  "desc": "Manage the resources and personnel of the Engineering department to ensure the station remains intact, functional, and habitable.",
+  "department": "Engineering",
+  "head": true,
+  "weight": 0,
+  "access": [
+   "Atmospherics",
+   "Brig",
+   "ChiefEngineer",
+   "Command",
+   "Cryogenics",
+   "Engineering",
+   "External",
+   "Maintenance"
+  ],
+  "supervisors": "the Captain",
+  "base": {
+   "equipment": {
+    "id": "CEPDA",
+    "eyes": "ClothingEyesGlassesMeson",
+    "ears": "ClothingHeadsetCE",
+    "belt": "ClothingBeltUtilityEngineering"
+   },
+   "back": [
+    "Flash"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "ChiefEngineerHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatHardhatWhite"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeretEngineering"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChiefEngineerJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitChiefEngineer"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtChiefEngineer"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitChiefEngineerTurtle"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "StationEngineerBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackEngineering"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelEngineering"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelEngineering"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChiefEngineerNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckCloakCe"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChiefEngineerOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterCE"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChiefEngineerShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorBrown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterEngi"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalExtended",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalEngineering"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "StationEngineer",
+  "name": "Station Engineer",
+  "desc": "Keep the station's power network online, repair damage to the station, and perform renovations and expansions.",
+  "department": "Engineering",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Engineering",
+   "External",
+   "Maintenance"
+  ],
+  "supervisors": "the Chief Engineer",
+  "base": {
+   "equipment": {
+    "eyes": "ClothingEyesGlassesMeson",
+    "belt": "ClothingBeltUtilityEngineering",
+    "ears": "ClothingHeadsetEngineering"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "StationEngineerHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatHardhatYellow"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatHardhatOrange"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatHardhatRed"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "StationEngineerJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitEngineering"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtEngineering"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitEngineeringHazard"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "StationEngineerBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackEngineering"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelEngineering"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelEngineering"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "StationEngineerOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterVestHazard"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterEngi"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "StationEngineerShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWork"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterEngi"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "StationEngineerID",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "id": "EngineerPDA"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalExtended",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalEngineering"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "AtmosphericTechnician",
+  "name": "Atmospheric Technician",
+  "desc": "Ensure the station has breathable air, keep the thermo-electric generator running, and synthesize rare gases for the station.",
+  "department": "Engineering",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Atmospherics",
+   "Engineering",
+   "External",
+   "Maintenance"
+  ],
+  "supervisors": "the Chief Engineer",
+  "base": {
+   "equipment": {
+    "eyes": "ClothingEyesGlassesMeson",
+    "id": "AtmosPDA",
+    "belt": "ClothingBeltUtilityEngineering",
+    "ears": "ClothingHeadsetEngineering"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "AtmosphericTechnicianJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitAtmos"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtAtmos"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitAtmosCasual"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "AtmosphericTechnicianBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackAtmospherics"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelAtmospherics"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelAtmospherics"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "AtmosphericTechnicianOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterAtmos"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "AtmosphericTechnicianShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorWhite"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterEngi"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalExtended",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalEngineering"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "TechnicalAssistant",
+  "name": "Technical Assistant",
+  "desc": "Learn the basics of keeping the station powered and repairing structural damage.",
+  "department": "Engineering",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Engineering",
+   "External",
+   "Maintenance"
+  ],
+  "supervisors": "Station Engineers, Atmospheric Technicians, and the Chief Engineer",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesBootsWork",
+    "id": "TechnicalAssistantPDA",
+    "belt": "ClothingBeltUtilityEngineering",
+    "ears": "ClothingHeadsetEngineering",
+    "pocket2": "BookEngineersHandbook"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "TechnicalAssistantJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitColorYellow"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtColorYellow"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "StationEngineerBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackEngineering"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelEngineering"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelEngineering"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalExtended",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalEngineering"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ChiefMedicalOfficer",
+  "name": "Chief Medical Officer",
+  "desc": "Manage the resources and personnel of the Medical department to ensure the station's crew remain alive and in good health.",
+  "department": "Medical",
+  "head": true,
+  "weight": 0,
+  "access": [
+   "Brig",
+   "Chemistry",
+   "ChiefMedicalOfficer",
+   "Command",
+   "Cryogenics",
+   "Maintenance",
+   "Medical"
+  ],
+  "supervisors": "the Captain",
+  "base": {
+   "equipment": {
+    "id": "CMOPDA",
+    "ears": "ClothingHeadsetCMO"
+   },
+   "back": [
+    "Flash"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "ChiefMedicalOfficerHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeretCmo"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadMirror"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalMask",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "mask": "ClothingMaskSterile"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChiefMedicalOfficerJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitCMO"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtCMO"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitCMOTurtle"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelMedical"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChiefMedicalOfficerOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatLabCmo"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterCMO"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChiefMedicalOfficerNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingCloakCmo"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChiefMedicalOfficerShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorBrown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterMed"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalMedical",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalMedical"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "MedicalDoctor",
+  "name": "Medical Doctor",
+  "desc": "Diagnose and treat injured crew, and ensure that cadavers are properly stored in the morgue.",
+  "department": "Medical",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Medical"
+  ],
+  "supervisors": "the Chief Medical Officer",
+  "base": {
+   "equipment": {
+    "ears": "ClothingHeadsetMedical"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "MedicalDoctorHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeretMedic"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatSurgcapBlue"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatSurgcapGreen"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalMask",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "mask": "ClothingMaskSterile"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalDoctorJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitMedicalDoctor"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtMedicalDoctor"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "UniformScrubsColorBlue"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelMedical"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalDoctorOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatLab"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterMed"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorWhite"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterMed"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalDoctorPDA",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "id": "MedicalPDA"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalMedical",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalMedical"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Chemist",
+  "name": "Chemist",
+  "desc": "Synthesize medicine, botanical supplies, and any other chemicals the station needs.",
+  "department": "Medical",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Chemistry",
+   "Maintenance",
+   "Medical"
+  ],
+  "supervisors": "the Chief Medical Officer",
+  "base": {
+   "equipment": {
+    "id": "ChemistryPDA",
+    "ears": "ClothingHeadsetMedical"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "MedicalMask",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "mask": "ClothingMaskSterile"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChemistJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitChemistry"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtChemistry"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChemistBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackChemistry"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelChemistry"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelChemistry"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChemistOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatLab"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatLabChem"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterChem"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorWhite"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterMed"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalMedical",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalMedical"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Paramedic",
+  "name": "Paramedic",
+  "desc": "Rescue critically injured crew, make sure they're stable, and transport them to the medbay.",
+  "department": "Medical",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Medical"
+  ],
+  "supervisors": "the Chief Medical Officer",
+  "base": {
+   "equipment": {
+    "id": "ParamedicPDA",
+    "ears": "ClothingHeadsetMedical"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "ParamedicHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatParamedicsoft"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalMask",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "mask": "ClothingMaskSterile"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ParamedicJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitParamedic"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtParamedic"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelMedical"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ParamedicOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatParamedicWB"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterPara"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ParamedicShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorBlue"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorWhite"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterMed"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalMedical",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalMedical"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Psychologist",
+  "name": "Psychologist",
+  "desc": "Provide the crew with emotional support and counseling.",
+  "department": "Medical",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Medical"
+  ],
+  "supervisors": "the Chief Medical Officer",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesLeather",
+    "id": "PsychologistPDA",
+    "ears": "ClothingHeadsetMedical"
+   },
+   "back": [
+    "RubberStampPsychologist"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "PsychologistJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitPsychologist"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtPsychologist"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelMedical"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "MedicalIntern",
+  "name": "Medical Intern",
+  "desc": "Learn the basics of administering medicine, treating injuries, and rescuing injured crew.",
+  "department": "Medical",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Medical"
+  ],
+  "supervisors": "Medical Doctors, Paramedics, Chemists, and the Chief Medical Officer",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesColorWhite",
+    "id": "MedicalInternPDA",
+    "ears": "ClothingHeadsetMedical",
+    "pocket2": "BookMedicalReferenceBook"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "MedicalInternJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitColorWhite"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtColorWhite"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MedicalBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelMedical"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelMedical"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalMedical",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalMedical"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ResearchDirector",
+  "name": "Research Director",
+  "desc": "Manage the resources and personnel of the Science department to ensure that research progresses smoothly and the station's silicons function properly.",
+  "department": "Science",
+  "head": true,
+  "weight": 0,
+  "access": [
+   "Brig",
+   "Command",
+   "Cryogenics",
+   "Maintenance",
+   "Research",
+   "ResearchDirector"
+  ],
+  "supervisors": "the Captain",
+  "base": {
+   "equipment": {
+    "id": "RnDPDA",
+    "ears": "ClothingHeadsetRD"
+   },
+   "back": [
+    "Flash"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "ResearchDirectorHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeretRND"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ResearchDirectorNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckCloakRd"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ResearchDirectorJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitResearchDirector"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtResearchDirector"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackScience"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelScience"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelScience"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ResearchDirectorOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatRD"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterRD"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistGloves",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "gloves": "ClothingHandsGlovesLatex"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "gloves": "ClothingHandsGlovesColorPurple"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "gloves": "ClothingHandsGlovesRobohands"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ResearchDirectorShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorBrown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterSci"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Scientist",
+  "name": "Scientist",
+  "desc": "Research alien artifacts and supernatural anomalies to develop cutting-edge equipment for the station's crew. Build and upgrade cyborgs to perform various tasks across the station.",
+  "department": "Science",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Research"
+  ],
+  "supervisors": "the Research Director",
+  "base": {
+   "equipment": {
+    "ears": "ClothingHeadsetScience"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "ScientistHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatCorpsoft"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadBandSkull"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckTieSci"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitScientist"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtScientist"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitRoboticist"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackScience"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelScience"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelScience"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatLab"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterCoatRnd"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterSci"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistGloves",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "gloves": "ClothingHandsGlovesLatex"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "gloves": "ClothingHandsGlovesColorPurple"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "gloves": "ClothingHandsGlovesRobohands"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorWhite"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorBlack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterSci"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistPDA",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "id": "SciencePDA"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ResearchAssistant",
+  "name": "Research Assistant",
+  "desc": "Learn the basics of scientific research and technological development.",
+  "department": "Science",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Research"
+  ],
+  "supervisors": "Scientists and the Research Director",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesColorWhite",
+    "id": "ResearchAssistantPDA",
+    "ears": "ClothingHeadsetScience",
+    "pocket2": "BookScientistsGuidebook"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "ResearchAssistantJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitColorWhite"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtColorWhite"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ScientistBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackScience"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelScience"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelScience"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Quartermaster",
+  "name": "Quartermaster",
+  "desc": "Manage the resources and personnel of the Cargo department to ensure the station remains well-supplied and the money keeps flowing.",
+  "department": "Cargo",
+  "head": true,
+  "weight": 0,
+  "access": [
+   "Brig",
+   "Cargo",
+   "Command",
+   "Cryogenics",
+   "External",
+   "Maintenance",
+   "Quartermaster",
+   "Salvage"
+  ],
+  "supervisors": "the Captain",
+  "base": {
+   "equipment": {
+    "id": "QuartermasterPDA",
+    "ears": "ClothingHeadsetQM",
+    "belt": "BoxFolderClipboardThreePapers",
+    "pocket1": "AppraisalTool"
+   },
+   "back": [
+    "Flash"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "QuartermasterHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatQMsoft"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeretQM"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "QuartermasterNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckCloakQm"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "QuartermasterJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitQM"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtQM"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitQMTurtleneck"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CargoTechnicianBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackCargo"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelCargo"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelCargo"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "QuartermasterOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterQM"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "QuartermasterShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorBrown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterCargo"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CargoTechnician",
+  "name": "Cargo Technician",
+  "desc": "Deliver the mail, manage requisition orders, pilot the cargo shuttle to buy and sell goods, and ensure other departments have the supplies they need.",
+  "department": "Cargo",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Cargo",
+   "Maintenance"
+  ],
+  "supervisors": "the Quartermaster",
+  "base": {
+   "equipment": {
+    "ears": "ClothingHeadsetCargo",
+    "pocket1": "AppraisalTool"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "CargoTechnicianHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatCargosoft"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CargoTechnicianJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitCargo"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtCargo"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CargoTechnicianBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackCargo"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelCargo"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelCargo"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CargoTechnicianOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterCargo"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CargoTechnicianShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorBlack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterCargo"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CargoTechnicianID",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "id": "CargoPDA"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "SalvageSpecialist",
+  "name": "Salvage Specialist",
+  "desc": "Use the salvage magnet to draw in asteroids and debris, process ores and scrap into usable materials, find valuable loot, and fight off dangerous space fauna along the way.",
+  "department": "Cargo",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Cargo",
+   "External",
+   "Maintenance",
+   "Salvage"
+  ],
+  "supervisors": "the Quartermaster",
+  "base": {
+   "equipment": {
+    "jumpsuit": "ClothingUniformJumpsuitSalvageSpecialist",
+    "id": "SalvagePDA",
+    "ears": "ClothingHeadsetCargo"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "SalvageSpecialistBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackSalvage"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelSalvage"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelSalvage"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SalvageSpecialistOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterMiner"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SalvageSpecialistShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsSalvage"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinterCargo"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Bartender",
+  "name": "Bartender",
+  "desc": "Serve drinks and keep the bar lively.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Bar",
+   "Maintenance",
+   "Service"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesColorBlack",
+    "id": "BartenderPDA",
+    "ears": "ClothingHeadsetService"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "BartenderHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatTophat"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBowlerHat"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "BartenderJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitBartender"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtBartender"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitBartenderPurple"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "BartenderOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterVest"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterApronBar"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterBar"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Botanist",
+  "name": "Botanist",
+  "desc": "Grow fresh ingredients, medicinal herbs, and other plant-based supplies for the station.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Hydroponics",
+   "Maintenance",
+   "Service"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesColorBrown",
+    "id": "BotanistPDA",
+    "ears": "ClothingHeadsetService",
+    "belt": "ClothingBeltPlantFilled"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "BotanistHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatTrucker"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadBandBotany"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "BotanistJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitHydroponics"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtHydroponics"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformOveralls"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "BotanistBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackHydroponics"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelHydroponics"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelHydroponics"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "BotanistOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterApronBotanist"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterHydro"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Chef",
+  "name": "Chef",
+  "desc": "Keep the crew fed, butcher and dispose of dead animals, and help keep the bar lively.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Kitchen",
+   "Maintenance",
+   "Service"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesChef",
+    "id": "ChefPDA",
+    "ears": "ClothingHeadsetService",
+    "belt": "ClothingBeltChefFilled"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "ChefHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatChef"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChefMask",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "mask": "ClothingMaskItalianMoustache"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChefJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitChef"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtChef"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChefOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterApronChef"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterJacketChef"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterChef"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Janitor",
+  "name": "Janitor",
+  "desc": "Keep the station clean, recycle garbage into raw materials, and help exterminate vermin.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Janitor",
+   "Maintenance",
+   "Service"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesGaloshes",
+    "id": "JanitorPDA",
+    "ears": "ClothingHeadsetService",
+    "belt": "ClothingBeltJanitorFilled"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "JanitorHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatPurplesoft"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "JanitorJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitJanitor"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtJanitor"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "JanitorGloves",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "gloves": "ClothingHandsGlovesJanitor"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "gloves": "ClothingHandsGlovesColorOrange"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "gloves": "ClothingHandsGlovesColorPurple"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "JanitorOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterJani"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Chaplain",
+  "name": "Chaplain",
+  "desc": "Preach the good word of your religion, hold services and funerals, and conduct miracles with your holy book.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Chapel",
+   "Maintenance"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "id": "ChaplainPDA",
+    "ears": "ClothingHeadsetService"
+   },
+   "back": [
+    "RubberStampChaplain"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "ChaplainHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatFez"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatHoodNunHood"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatPlaguedoctor"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChaplainMask",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "mask": "ClothingMaskPlague"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChaplainNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckStoleChaplain"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChaplainJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitChaplain"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtChaplain"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitMonasticRobeLight"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChaplainOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterPlagueSuit"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterNunRobe"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterHoodieBlack"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChaplainShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorBlack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesSandalsBlack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesSandalsBrown"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ChaplainBible",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "Bible"
+      ],
+      "hands": []
+     },
+     {
+      "equipment": {},
+      "back": [
+       "BibleRatvar"
+      ],
+      "hands": []
+     },
+     {
+      "equipment": {},
+      "back": [
+       "BibleNarsie"
+      ],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Librarian",
+  "name": "Librarian",
+  "desc": "Keep the library organized. Provide the crew with educational materials, entertaining stories, and tabletop games.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Service"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesBootsLaceup",
+    "id": "LibrarianPDA",
+    "ears": "ClothingHeadsetService",
+    "pocket1": "d20Dice",
+    "pocket2": "HandLabeler"
+   },
+   "back": [
+    "BookRandom"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "LibrarianJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitLibrarian"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtLibrarian"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitCurator"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Lawyer",
+  "name": "Lawyer",
+  "desc": "Ensure that criminals receive legal representation and fair judgment. Inform the crew of their rights and help organize trials, lawsuits, and settlements.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Brig",
+   "Lawyer",
+   "Maintenance",
+   "Service"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesBootsLaceup",
+    "id": "LawyerPDA",
+    "ears": "ClothingHeadsetSecurity"
+   },
+   "back": [
+    "RubberStampLawyer",
+    "BookSpaceLaw"
+   ],
+   "hands": [
+    "BriefcaseBrownFilled"
+   ]
+  },
+  "gear": [
+   {
+    "group": "LawyerNeck",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "neck": "ClothingNeckLawyerbadge"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "LawyerJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitLawyerBlack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtLawyerBlack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitLawyerBlue"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Clown",
+  "name": "Clown",
+  "desc": "Entertain the crew with slapstick routines and terrible jokes, and engage in light rivalry with the mime.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Theatre"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "mask": "ClothingMaskClown",
+    "pocket1": "BikeHorn",
+    "pocket2": "ClownRecorder",
+    "id": "ClownPDA",
+    "ears": "ClothingHeadsetService"
+   },
+   "back": [
+    "RubberStampClown",
+    "CrayonRainbow"
+   ],
+   "hands": [
+    "FoolboxFilled"
+   ]
+  },
+  "gear": [
+   {
+    "group": "ClownHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatJester"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatJesterAlt"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatMitreClown"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ClownJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitClown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtClown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitJester"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ClownBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackClown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelClown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelClown"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ClownOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterClownPriest"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterClown"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "ClownShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesClown"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesJester"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "SurvivalClown",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvivalHug"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Mime",
+  "name": "Mime",
+  "desc": "Entertain the crew with silent acts of performance art, and engage in light rivalry with the clown.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Theatre"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "gloves": "ClothingHandsGlovesColorWhite",
+    "shoes": "ClothingShoesColorWhite",
+    "id": "MimePDA",
+    "ears": "ClothingHeadsetService"
+   },
+   "back": [
+    "RubberStampMime"
+   ],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "MimeHead",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeret"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatBeretFrench"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "head": "ClothingHeadHatMimesoft"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MimeMask",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "mask": "ClothingMaskMime"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "mask": "ClothingMaskSadMime"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "mask": "ClothingMaskScaredMime"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MimeJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitMime"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtMime"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MimeBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpackMime"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchelMime"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffelMime"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MimeOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterMime"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MimeBelt",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "belt": "ClothingBeltSuspendersRed"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "belt": "ClothingBeltSuspendersBlack"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Musician",
+  "name": "Musician",
+  "desc": "Entertain the crew with your unique musical talents.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Theatre"
+  ],
+  "supervisors": "whoever hires you",
+  "base": {
+   "equipment": {
+    "eyes": "ClothingEyesGlassesSunglasses",
+    "shoes": "ClothingShoesBootsLaceup",
+    "id": "MusicianPDA",
+    "ears": "ClothingHeadsetService"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "MusicianJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitMusician"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtMusician"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "MusicianOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterMusician"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Instruments",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "GlockenspielInstrument"
+      ],
+      "hands": []
+     },
+     {
+      "equipment": {},
+      "back": [
+       "MusicBoxInstrument"
+      ],
+      "hands": []
+     },
+     {
+      "equipment": {},
+      "back": [
+       "XylophoneInstrument"
+      ],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Reporter",
+  "name": "Reporter",
+  "desc": "Inform and entertain the station's crew with wireless cameras and news bulletins.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance",
+   "Service"
+  ],
+  "supervisors": "the Head of Personnel",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesColorWhite",
+    "id": "ReporterPDA",
+    "ears": "ClothingHeadsetService"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "ReporterJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitReporter"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitJournalist"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ServiceWorker",
+  "name": "Service Worker",
+  "desc": "Assist the bar and kitchen with providing sustenance to the crew.",
+  "department": "Service",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Bar",
+   "Kitchen",
+   "Maintenance",
+   "Service"
+  ],
+  "supervisors": "Chefs, Botanists, the Bartender, and the Head of Personnel",
+  "base": {
+   "equipment": {
+    "shoes": "ClothingShoesColorBlack",
+    "id": "ServiceWorkerPDA",
+    "ears": "ClothingHeadsetService"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "BartenderJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitBartender"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtBartender"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitBartenderPurple"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Passenger",
+  "name": "Passenger",
+  "desc": "Enjoy your stay aboard the station with no obligations!",
+  "department": "Civilian",
+  "head": false,
+  "weight": 0,
+  "access": [
+   "Maintenance"
+  ],
+  "supervisors": "absolutely everyone",
+  "base": {
+   "equipment": {
+    "id": "PassengerPDA",
+    "ears": "ClothingHeadsetGrey"
+   },
+   "back": [],
+   "hands": []
+  },
+  "gear": [
+   {
+    "group": "PassengerJumpsuit",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpsuitColorGrey"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "jumpsuit": "ClothingUniformJumpskirtColorGrey"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "CommonBackpack",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "back": "ClothingBackpack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackSatchel"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "back": "ClothingBackpackDuffel"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "PassengerOuterClothing",
+    "optional": true,
+    "options": [
+     {
+      "equipment": {
+       "outer": "ClothingOuterWinterCoat"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "PassengerShoes",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {
+       "shoes": "ClothingShoesColorBlack"
+      },
+      "back": [],
+      "hands": []
+     },
+     {
+      "equipment": {
+       "shoes": "ClothingShoesBootsWinter"
+      },
+      "back": [],
+      "hands": []
+     }
+    ]
+   },
+   {
+    "group": "Survival",
+    "optional": false,
+    "options": [
+     {
+      "equipment": {},
+      "back": [
+       "BoxSurvival"
+      ],
+      "hands": []
+     }
+    ]
+   }
+  ]
+ }
+]

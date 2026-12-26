@@ -1,0 +1,7 @@
+{
+ "first_m": ["Abel","Amos","Anton","Bastian","Boyd","Caspian","Cormac","Dario","Desmond","Edmund","Emeka","Farid","Felix","Gareth","Grigor","Hugo","Idris","Ivor","Jonas","Kaito","Kofi","Lachlan","Lionel","Marcus","Mateo","Milo","Nikolai","Omar","Otis","Pavel","Rafael","Rohan","Ruben","Silas","Sven","Tariq","Tobias","Vikram","Wendell","Yusuf"],
+ "first_f": ["Ada","Agnes","Amara","Anneke","Beatriz","Bronwyn","Carmen","Celeste","Delia","Dominika","Edith","Esme","Fatima","Freya","Greta","Hana","Imogen","Ingrid","Jada","Juno","Katya","Leila","Lorna","Mabel","Marguerite","Mei","Nadia","Noor","Odette","Paloma","Petra","Priya","Rosalind","Saoirse","Sigrid","Tamsin","Thandiwe","Ursula","Wilhelmina","Zelda"],
+ "last": ["Achterberg","Adeyemi","Bainbridge","Bellweather","Bosko","Calloway","Castellan","Crick","Dalgaard","Darrow","Dunmore","Eklund","Fairweather","Farrow","Fennimore","Gantry","Goss","Greaves","Halloran","Harrowgate","Hobb","Ibarra","Iyer","Jankowski","Kestrel","Kowalczyk","Lindqvist","Lockhart","Mbeki","Merriweather","Mudge","Nakamura","Novak","Okafor","Oyelaran","Pemberton","Pike","Quill","Radford","Rasmussen","Sable","Santangelo","Sloane","Stroud","Tanaka","Thackeray","Underhill","Valdez","Vance","Vickers","Wexley","Whitlock","Yarrow","Zielinski"],
+ "clown": ["Bobbins","Giggles McSplat","Honkers","Wobbles","Professor Pratfall","Custard Pete","Squeaky Jean","Tumbles"],
+ "mime": ["Marcel","Silent Sid","Hush","Beret","Monsieur Rien","Whisper","Pierrette"]
+}

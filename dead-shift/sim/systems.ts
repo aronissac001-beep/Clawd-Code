@@ -1,0 +1,228 @@
+// Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { C, TILES } from './content.ts';
+import { DT, HALF, PULL_FACTOR, TICK_RATE, slide, wish } from './move.ts';
+import type { MoveInput } from './move.ts';
+import { dirOf } from './map.ts';
+import { DOOR } from './world.ts';
+import type { Ent, World } from './world.ts';
+
+export const RESIST_SECONDS = 120; // SS14 ResistLocker
+
+export function step(w: World) {
+  w.tick++;
+  doors(w);
+  thrown(w);
+  dragged(w);
+  for (const id of w.bodies) bodyTick(w, w.get(id)!);
+}
+
+// ---- doors -----------------------------------------------------------------
+export function doorOccupied(w: World, d: Ent): boolean {
+  const tx = Math.floor(d.x), ty = Math.floor(d.y);
+  for (const e of w.near(d.x, d.y, 1)) {
+    if (e === d || e.still) continue;
+    const r = e.body ? HALF : 0;
+    if ((e.body || e.pulledBy || e.locker) && e.x + r > tx && e.x - r < tx + 1 && e.y + r > ty && e.y - r < ty + 1) return true;
+  }
+  return false;
+}
+
+export function openDoor(w: World, d: Ent) {
+  if (d.door!.state !== DOOR.closed) return;
+  d.door!.state = DOOR.opening; d.door!.until = w.ticks(C.doorOpenOne);
+  w.refreshSolid(d);
+  w.sound(/External/.test(d.p) ? 'airlock_ext_open' : 'airlock_open', d.x, d.y, 0.7);
+}
+export function closeDoor(w: World, d: Ent): boolean {
+  if (d.door!.state !== DOOR.open || doorOccupied(w, d)) return false;
+  d.door!.state = DOOR.closing; d.door!.until = w.ticks(C.doorCloseOne + C.doorCloseTwo);
+  w.refreshSolid(d);
+  w.sound(/External/.test(d.p) ? 'airlock_ext_close' : 'airlock_close', d.x, d.y, 0.7);
+  return true;
+}
+/** Someone pushes or presses a door. */
+export function tryDoor(w: World, d: Ent, by: Ent) {
+  const s = d.door!;
+  if (s.state !== DOOR.closed || w.tick < s.denyUntil) return;
+  if (w.allowed(by, d.def.reader)) return openDoor(w, d);
+  s.denyUntil = w.ticks(C.doorDeny + 0.6);
+  w.sound('airlock_deny', d.x, d.y, 0.6);
+  w.tell(by.id, 'Access denied.', 'warn');
+}
+
+function doors(w: World) {
+  for (const id of w.doors) {
+    const d = w.get(id)!, s = d.door!;
+    if (s.state === DOOR.closed || w.tick < s.until) continue;
+    if (s.state === DOOR.opening) { s.state = DOOR.open; s.until = w.ticks(C.doorOpenTwo + C.autoClose); }
+    else if (s.state === DOOR.open) { if (!closeDoor(w, d)) s.until = w.ticks(1); }
+    else if (s.state === DOOR.closing) { s.state = DOOR.closed; s.until = 0; }
+    w.refreshSolid(d);
+  }
+}
+
+// ---- thrown and dragged things ----------------------------------------------
+function thrown(w: World) {
+  for (const id of w.moving) {
+    const e = w.get(id);
+    if (!e?.fly) { w.moving.delete(id); continue; }
+    const f = e.fly, nx = e.x + f.vx * DT, ny = e.y + f.vy * DT;
+    const tx = Math.floor(nx), ty = Math.floor(ny);
+    // Thrown items clear tables and machines, but not walls, windows or shut doors.
+    const door = w.doorAt(tx, ty);
+    if (!w.floorAt(tx, ty) || w.wallAt(tx, ty) || (door && door.door!.state !== DOOR.open && door.door!.state !== DOOR.opening)) { land(w, e); continue; }
+    w.moveTo(e, nx, ny);
+    if (--f.left <= 0) land(w, e);
+  }
+}
+function land(w: World, e: Ent) { delete e.fly; w.moving.delete(e.id); w.sound('drop', e.x, e.y, 0.5, 7); }
+
+export function letGo(w: World, e: Ent) {
+  const t = w.get(e.body!.pulling);
+  e.body!.pulling = 0;
+  if (!t) return;
+  t.pulledBy = undefined;
+  if (t.body || t.def.item) return w.refreshSolid(t);
+  // Crates and lockers settle onto the nearest free tile so nobody is walled in by half a crate.
+  let best: [number, number] | null = null, bd = 9;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const tx = Math.floor(t.x) + dx, ty = Math.floor(t.y) + dy, d = Math.hypot(tx + 0.5 - t.x, ty + 0.5 - t.y);
+    if (d < bd && !w.blocked(tx, ty) && !(w.doorAt(tx, ty)) && !bodyOn(w, tx, ty)) { bd = d; best = [tx + 0.5, ty + 0.5]; }
+  }
+  if (best) w.moveTo(t, best[0], best[1]);
+  w.refreshSolid(t);
+}
+function bodyOn(w: World, tx: number, ty: number) {
+  for (const o of w.near(tx + 0.5, ty + 0.5, 0.8)) if (o.body && !o.body.inside && Math.abs(o.x - tx - 0.5) < 0.5 + HALF - 0.05 && Math.abs(o.y - ty - 0.5) < 0.5 + HALF - 0.05) return true;
+  return false;
+}
+
+function dragged(w: World) {
+  for (const id of w.bodies) {
+    const e = w.get(id)!, t = w.get(e.body!.pulling);
+    if (!e.body!.pulling) continue;
+    if (!t || t.holder || e.body!.inside || e.body!.downUntil > w.tick) { letGo(w, e); continue; }
+    const dx = e.x - t.x, dy = e.y - t.y, d = Math.hypot(dx, dy);
+    if (d > 2.4) { w.tell(e.id, `You lose your grip on ${t.body ? w.nameOf(t) : `the ${t.def.name}`}.`); letGo(w, e); continue; }
+    if (d > 0.95) {
+      const s = Math.min(d - 0.95, C.runSpeed * DT * 1.2) / d;
+      const m = { x: t.x, y: t.y };
+      slide(m, dx * s, dy * s, w.blocked);
+      w.moveTo(t, m.x, m.y);
+    }
+  }
+}
+
+// ---- bodies ----------------------------------------------------------------
+export const isDown = (w: World, e: Ent) => e.body!.downUntil > w.tick;
+
+/** Speed multiplier the client also needs for prediction. */
+export function speedFactor(w: World, e: Ent): number {
+  const b = e.body!;
+  if (isDown(w, e) || b.seat || b.inside) return 0;
+  return b.pulling ? PULL_FACTOR : 1;
+}
+
+/** One movement step. Runs only on the authority; the client predicts with the same `slide`. */
+export function walk(w: World, e: Ent, i: MoveInput) {
+  const b = e.body!;
+  const pushing = Math.hypot(i.dx, i.dy) > 20;
+  if (pushing && b.inside) return struggle(w, e);
+  if (pushing && b.seat && !isDown(w, e)) {
+    // Standing up takes a moment, so brushing the stick does not tip you out of a chair.
+    if (!b.standAt) b.standAt = w.ticks(0.25);
+    else if (w.tick >= b.standAt) stand(w, e);
+    return;
+  }
+  if (!pushing) { b.standAt = 0; b.resistAt = b.inside ? b.resistAt : 0; }
+  const f = speedFactor(w, e), [vx, vy] = wish(i, f);
+  if (!vx && !vy) return;
+  const x0 = e.x, y0 = e.y, m = { x: e.x, y: e.y };
+  const bump = slide(m, vx, vy, w.blocked);
+  e.dir = dirOf(i.dx, i.dy, e.dir);
+  w.moveTo(e, m.x, m.y);
+  if (bump) { const d = w.doorAt(bump[0], bump[1]); if (d) tryDoor(w, d, e); }
+  footsteps(w, e, Math.hypot(e.x - x0, e.y - y0), i.run);
+  if (i.run) slip(w, e, vx, vy);
+}
+
+function footsteps(w: World, e: Ent, dist: number, run: boolean) {
+  const b = e.body!;
+  b.stepped += dist;
+  if (b.stepped < (run ? 2 : 1.6)) return;
+  b.stepped = 0;
+  const shoes = w.get(b.slots.shoes);
+  const f = w.map.floors[w.floorAt(Math.floor(e.x), Math.floor(e.y)) - 1];
+  const kind = shoes && /Clown/.test(shoes.p) ? 'clownstep' : (TILES[f]?.steps ?? 'FootstepFloor').replace('Footstep', 'step_').toLowerCase();
+  w.sound(kind, e.x, e.y, run ? 0.35 : 0.12, run ? 9 : 4);
+}
+
+function slip(w: World, e: Ent, vx: number, vy: number) {
+  for (const o of w.near(e.x, e.y + 0.2, 0.4)) {
+    if (!o.def.slip || o.fly || Math.abs(o.x - e.x) > 0.4 || Math.abs(o.y - e.y - 0.2) > 0.4) continue;
+    const s = o.def.slip;
+    knockDown(w, e, s.down);
+    const len = Math.hypot(vx, vy) || 1;
+    e.body!.slideX = (vx / len) * C.runSpeed * s.force * 0.6; e.body!.slideY = (vy / len) * C.runSpeed * s.force * 0.6;
+    e.body!.slideUntil = w.ticks(0.35);
+    w.sound('slip', e.x, e.y, 0.9);
+    w.tell(e.id, `You slip on the ${o.def.name}!`, 'warn');
+    w.log(e.id, `slipped on the ${o.def.name}`);
+    return;
+  }
+}
+
+export function knockDown(w: World, e: Ent, sec: number) {
+  const b = e.body!;
+  b.downUntil = Math.max(b.downUntil, w.ticks(sec));
+  if (b.seat) stand(w, e);
+  for (const id of b.hands) { const it = w.get(id); if (it) w.toFloor(it, ...scatter(w, e.x, e.y)); }
+  if (b.pulling) letGo(w, e);
+}
+/** A spot near a point that is not inside a wall. */
+export function scatter(w: World, x: number, y: number, r = 0.35): [number, number] {
+  for (let i = 0; i < 6; i++) { const nx = x + w.rng.range(-r, r), ny = y + w.rng.range(-r, r); if (w.floorAt(Math.floor(nx), Math.floor(ny)) && !w.wallAt(Math.floor(nx), Math.floor(ny))) return [nx, ny]; }
+  return [x, y];
+}
+
+export function stand(w: World, e: Ent) { e.body!.seat = 0; e.body!.standAt = 0; w.sound('unbuckle', e.x, e.y, 0.4, 6); }
+
+function bodyTick(w: World, e: Ent) {
+  const b = e.body!;
+  if (b.slideUntil > w.tick) {
+    const m = { x: e.x, y: e.y };
+    slide(m, b.slideX * DT, b.slideY * DT, w.blocked);
+    w.moveTo(e, m.x, m.y);
+  }
+  if (b.seat) { const s = w.get(b.seat); if (!s || Math.hypot(s.x - e.x, s.y - e.y) > 1) b.seat = 0; else if (s.pulledBy) w.moveTo(e, s.x, s.y); }
+  if (b.inside) { const l = w.get(b.inside); if (l) w.moveTo(e, l.x, l.y); else b.inside = 0; }
+}
+
+// ---- lockers ---------------------------------------------------------------
+export function openLocker(w: World, l: Ent) {
+  l.locker!.open = true;
+  for (const id of [...l.items!]) { const it = w.get(id)!; w.toFloor(it, ...scatter(w, l.x, l.y, 0.28)); }
+  for (const id of w.bodies) { const b = w.get(id)!; if (b.body!.inside === l.id) { b.body!.inside = 0; b.body!.resistAt = 0; } }
+  w.refreshSolid(l);
+  w.sound('locker_open', l.x, l.y, 0.6);
+}
+export function closeLocker(w: World, l: Ent) {
+  l.locker!.open = false;
+  let room = (l.def.locker!.capacity ?? 30) - l.items!.length;
+  const tx = Math.floor(l.x), ty = Math.floor(l.y);
+  for (const id of [...w.on(tx, ty)]) {
+    const e = w.get(id)!;
+    if (e === l || room <= 0) continue;
+    if (e.body && !e.body.seat && Math.hypot(e.x - l.x, e.y - l.y) < 0.45) { if (e.body.pulling) letGo(w, e); e.body.inside = l.id; w.moveTo(e, l.x, l.y); room--; }
+    else if (e.def.item && !e.fly) { w.put(e, l, 'store'); room--; }
+  }
+  w.refreshSolid(l);
+  w.sound('locker_close', l.x, l.y, 0.6);
+}
+function struggle(w: World, e: Ent) {
+  const b = e.body!, l = w.get(b.inside)!;
+  if (!l.locker!.locked) return openLocker(w, l);
+  if (!b.resistAt) { b.resistAt = w.ticks(RESIST_SECONDS); w.tell(e.id, `It is locked. Forcing it open will take about ${RESIST_SECONDS / 60} minutes. Shouting may be quicker.`, 'warn'); }
+  if (w.tick % (TICK_RATE * 2) === 0) w.sound('locker_bang', l.x, l.y, 0.8, 12);
+  if (w.tick >= b.resistAt) { l.locker!.locked = false; openLocker(w, l); }
+}

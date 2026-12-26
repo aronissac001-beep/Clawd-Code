@@ -1,0 +1,364 @@
+// The whole station: entities, the tile grids they live on, and the containers
+// they can be inside. No browser or Node code is allowed in this folder.
+import { JOB, PROTOS, SIZES, isSolid, shapeOf } from './content.ts';
+import type { FillTable, Proto } from './content.ts';
+import { TICK_RATE } from './move.ts';
+import type { StationMap } from './map.ts';
+import { WINDOW_WALLS } from './map.ts';
+import { Rng } from './rng.ts';
+
+export type Eid = number;
+export interface Look { skin: string; hair: string; hairColor: string; beard: string; body: 'm' | 'f'; eyes: string }
+
+/** A person. `hands` and `slots` hold entity ids, 0 for empty. */
+export interface Body {
+  name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
+  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; resistAt: number; standAt: number;
+  slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
+}
+export interface DoorState { state: 0 | 1 | 2 | 3; until: number; denyUntil: number }
+export const DOOR = { closed: 0, opening: 1, open: 2, closing: 3 } as const;
+
+/** Components are optional fields. A system works on whatever has the fields it needs. */
+export interface Ent {
+  id: Eid; p: string; def: Proto; x: number; y: number; dir: number;
+  holder: Eid; slot: string; gx: number; gy: number; rot: number;
+  body?: Body; door?: DoorState; locker?: { open: boolean; locked: boolean };
+  items?: Eid[]; stock?: Record<string, number>; busyUntil?: number;
+  on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
+  fly?: { vx: number; vy: number; left: number }; pulledBy?: Eid; color?: string; still?: boolean;
+}
+
+/** Something that happened, for whoever is in a position to perceive it. */
+export type Happening =
+  | { k: 'sound'; s: string; x: number; y: number; vol: number; range: number }
+  | { k: 'say'; who: Eid; name: string; text: string; ch: string; x: number; y: number }
+  | { k: 'emote'; who: Eid; name: string; text: string; x: number; y: number }
+  | { k: 'point'; who: Eid; x: number; y: number }
+  | { k: 'tell'; to: Eid; text: string; tone?: 'info' | 'warn' }
+  | { k: 'log'; who: Eid; text: string };
+
+export const HANDS = ['hand0', 'hand1'] as const;
+export const SLOTS = ['head', 'eyes', 'ears', 'mask', 'neck', 'jumpsuit', 'outer', 'gloves', 'shoes', 'back', 'belt', 'id', 'pocket1', 'pocket2', 'suitstorage'] as const;
+const NEEDS_JUMPSUIT = ['pocket1', 'pocket2', 'id'];
+
+export class World {
+  tick = 0;
+  rng: Rng;
+  map: StationMap;
+  ents = new Map<Eid, Ent>();
+  bodies = new Set<Eid>();
+  doors = new Set<Eid>();
+  moving = new Set<Eid>(); // thrown or dragged things
+  servers = new Set<Eid>();
+  happenings: Happening[] = [];
+  /** How many solid things stand on each tile, not counting walls. */
+  private solid: Uint8Array;
+  private wallKind: Uint8Array; // 0 none, 1 wall, 2 window
+  private buckets: (Set<Eid> | undefined)[];
+  private nextId = 1;
+  readonly w: number;
+  readonly h: number;
+
+  constructor(map: StationMap, seed: number) {
+    this.map = map; this.rng = new Rng(seed); this.w = map.w; this.h = map.h;
+    const n = map.w * map.h;
+    this.solid = new Uint8Array(n); this.buckets = new Array(n);
+    this.wallKind = Uint8Array.from(map.wall, (v) => (v ? (WINDOW_WALLS.has(map.walls[v - 1]) ? 2 : 1) : 0));
+    this.dark = Uint8Array.from(this.wallKind, (v) => (v === 1 ? 1 : 0));
+    for (const e of map.entities) this.placeFromMap(e.p, e.x, e.y, e.d ?? 0, e.color);
+    this.vary();
+  }
+
+  get seconds() { return this.tick / TICK_RATE; }
+  ticks(sec: number) { return this.tick + Math.max(1, Math.round(sec * TICK_RATE)); }
+  get(id: Eid): Ent | undefined { return this.ents.get(id); }
+
+  // ---- grid ----------------------------------------------------------------
+  at(tx: number, ty: number) { return ty * this.w + tx; }
+  inside(tx: number, ty: number) { return tx >= 0 && ty >= 0 && tx < this.w && ty < this.h; }
+  floorAt(tx: number, ty: number) { return this.inside(tx, ty) ? this.map.floor[this.at(tx, ty)] : 0; }
+  wallAt(tx: number, ty: number) { return this.inside(tx, ty) ? this.wallKind[this.at(tx, ty)] : 0; }
+  areaAt(x: number, y: number) { const a = this.inside(x | 0, y | 0) ? this.map.area[this.at(x | 0, y | 0)] : 0; return a ? this.map.areas[a - 1] : null; }
+  /** Walls, space, furniture and closed doors. */
+  blocked = (tx: number, ty: number): boolean => !this.floorAt(tx, ty) || this.wallKind[this.at(tx, ty)] > 0 || this.solid[this.at(tx, ty)] > 0;
+  doorAt(tx: number, ty: number): Ent | undefined {
+    for (const id of this.on(tx, ty)) { const e = this.ents.get(id)!; if (e.door) return e; }
+    return undefined;
+  }
+  /** Stops sight: solid walls, and closed doors without glass. */
+  opaque = (tx: number, ty: number): boolean => this.inside(tx, ty) && this.dark[this.at(tx, ty)] > 0;
+  private dark!: Uint8Array;
+  /** Goes up whenever a door changes what can be seen, so views can be cached. */
+  sightVer = 0;
+  on(tx: number, ty: number): Iterable<Eid> { return (this.inside(tx, ty) && this.buckets[this.at(tx, ty)]) || []; }
+  *near(x: number, y: number, r: number): Iterable<Ent> {
+    for (let ty = Math.floor(y - r); ty <= Math.floor(y + r); ty++) for (let tx = Math.floor(x - r); tx <= Math.floor(x + r); tx++) for (const id of this.on(tx, ty)) yield this.ents.get(id)!;
+  }
+
+  private isSolidNow(e: Ent): boolean {
+    if (e.door) return e.door.state !== DOOR.open; // SS14: passable only once the opening delay has passed
+    if (e.pulledBy || e.locker?.open) return false;
+    return isSolid(e.def);
+  }
+  private solidMark = new Map<Eid, number>();
+  /** Call after anything that changes whether, or where, an entity blocks the way. */
+  refreshSolid(e: Ent) {
+    if (e.door) {
+      const k = this.at(Math.floor(e.x), Math.floor(e.y)), v = e.def.occluder !== false && (e.door.state === DOOR.closed || e.door.state === DOOR.closing) ? 1 : 0;
+      if (this.dark[k] !== v) { this.dark[k] = v; this.sightVer++; }
+    }
+    const was = this.solidMark.get(e.id);
+    const now = !e.holder && this.ents.has(e.id) && this.isSolidNow(e) ? this.at(Math.floor(e.x), Math.floor(e.y)) : undefined;
+    if (was === now) return;
+    if (was !== undefined) this.solid[was]--;
+    if (now !== undefined) { this.solid[now]++; this.solidMark.set(e.id, now); } else this.solidMark.delete(e.id);
+  }
+
+  // ---- creating and moving things ------------------------------------------
+  private bucketOf = new Map<Eid, number>();
+  private track(e: Ent) {
+    const was = this.bucketOf.get(e.id), now = e.holder || !this.ents.has(e.id) || !this.inside(Math.floor(e.x), Math.floor(e.y)) ? undefined : this.at(Math.floor(e.x), Math.floor(e.y));
+    if (was !== now) {
+      if (was !== undefined) this.buckets[was]!.delete(e.id);
+      if (now !== undefined) { (this.buckets[now] ??= new Set()).add(e.id); this.bucketOf.set(e.id, now); } else this.bucketOf.delete(e.id);
+    }
+    this.refreshSolid(e);
+  }
+
+  create(p: string, x: number, y: number, dir = 0): Ent {
+    const def = p === 'Human' ? HUMAN : PROTOS[p];
+    if (!def) throw new Error(`unknown prototype ${p}`);
+    const e: Ent = { id: this.nextId++, p, def, x, y, dir, holder: 0, slot: '', gx: 0, gy: 0, rot: 0 };
+    this.ents.set(e.id, e);
+    if (def.door) { e.door = { state: DOOR.closed, until: 0, denyUntil: 0 }; this.doors.add(e.id); }
+    if (def.locker) { e.locker = { open: false, locked: def.lock?.locked ?? false }; e.items = []; }
+    if (def.storage) e.items = [];
+    if (def.vending) e.stock = { ...def.vending.stock };
+    if (def.light) e.on = def.light.on;
+    if (def.paper) e.text = def.paper.text;
+    if (def.stack) e.count = def.stack.count;
+    if (def.telecom) this.servers.add(e.id);
+    if (def.idCard) { e.idJob = def.idCard.job; e.access = def.idCard.job ? JOB[def.idCard.job]?.access.slice() ?? [] : (def.access ?? []).slice(); }
+    if (def.pda) {
+      e.items = [];
+      if (def.pda.idCard && PROTOS[def.pda.idCard]) { const c = this.create(def.pda.idCard, x, y); this.put(c, e, 'pda'); }
+    }
+    this.track(e);
+    if (def.fill && e.items) this.fill(def.fill, e);
+    return e;
+  }
+
+  private placeFromMap(p: string, tx: number, ty: number, d: number, color?: string) {
+    const e = this.create(p, tx + 0.5, ty + 0.5, d);
+    if (color) e.color = color;
+    e.still = !e.def.item;
+    if (e.def.item && [...this.on(tx, ty)].some((id) => this.ents.get(id)!.def.layers?.includes('TableLayer'))) { e.x += this.rng.range(-0.15, 0.15); e.y += this.rng.range(-0.15, 0.1); this.track(e); }
+  }
+
+  /** Small differences every shift: dead lights, missing stock, things left lying about. */
+  private vary() {
+    const r = this.rng;
+    const junk = ['TrashBananaPeel', 'CrowbarRed', 'Paper', 'FlashlightLantern', 'Pen', 'CigPackRed', 'Lighter', 'Wrench', 'Screwdriver', 'BookRandom'].filter((p) => PROTOS[p]?.item);
+    for (const e of [...this.ents.values()]) {
+      if (/light/i.test(e.p) && e.still && e.def.light) {
+        const maint = this.areaAt(e.x, e.y)?.maint;
+        if (r.chance(maint ? 0.3 : 0.04)) { e.on = false; e.broken = true; }
+      }
+      if (e.stock) for (const k of Object.keys(e.stock)) if (r.chance(0.4)) e.stock[k] = Math.max(0, e.stock[k] - r.int(3));
+    }
+    const maint: [number, number][] = [];
+    this.map.area.forEach((a, k) => { if (a && this.map.areas[a - 1].maint && !this.blocked(k % this.w, Math.floor(k / this.w))) maint.push([k % this.w, Math.floor(k / this.w)]); });
+    for (let i = 0; i < 26 && maint.length; i++) { const [tx, ty] = r.pick(maint); this.create(r.pick(junk), tx + r.range(0.3, 0.7), ty + r.range(0.3, 0.7)); }
+    // A crate or two dragged into the tunnels, never sealing one.
+    for (let i = 0; i < 5; i++) {
+      const [tx, ty] = r.pick(maint);
+      const ways = [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([dx, dy]) => !this.blocked(tx + dx, ty + dy)).length;
+      const door = [...this.near(tx + 0.5, ty + 0.5, 1.2)].some((e) => e.door);
+      if (ways === 3 && !door) this.create('CrateGenericSteel', tx + 0.5, ty + 0.5);
+    }
+  }
+
+  remove(e: Ent) {
+    for (const id of e.items ?? []) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
+    if (e.body) for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
+    if (e.holder) this.detach(e);
+    this.ents.delete(e.id); this.bodies.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.servers.delete(e.id);
+    this.track(e);
+  }
+
+  moveTo(e: Ent, x: number, y: number) { e.x = x; e.y = y; this.track(e); }
+
+  /** Takes an entity out of whatever holds it, without deciding where it goes next. */
+  detach(e: Ent) {
+    const h = this.ents.get(e.holder);
+    if (h?.body) {
+      const i = HANDS.indexOf(e.slot as any);
+      if (i >= 0) h.body.hands[i] = 0; else delete h.body.slots[e.slot];
+      h.body.lookVer++; h.body.invVer++;
+    }
+    if (h?.items) { h.items = h.items.filter((id) => id !== e.id); this.touch(h); }
+    e.holder = 0; e.slot = '';
+  }
+
+  /** Puts an entity in a hand, a clothing slot or a container. Callers check the rules first. */
+  put(e: Ent, holder: Ent, slot: string) {
+    if (e.holder) this.detach(e);
+    if (e.pulledBy) { const p = this.ents.get(e.pulledBy); if (p?.body) p.body.pulling = 0; e.pulledBy = undefined; }
+    delete e.fly; this.moving.delete(e.id);
+    e.holder = holder.id; e.slot = slot;
+    if (holder.body) {
+      const i = HANDS.indexOf(slot as any);
+      if (i >= 0) holder.body.hands[i] = e.id; else holder.body.slots[slot] = e.id;
+      holder.body.lookVer++; holder.body.invVer++;
+    } else { holder.items!.push(e.id); this.touch(holder); }
+    this.track(e);
+  }
+
+  /** Marks a container as changed for everyone who has it open or is carrying it. */
+  touched = new Set<Eid>();
+  touch(e: Ent) { this.touched.add(e.id); const o = this.owner(e); if (o?.body) o.body.invVer++; }
+
+  toFloor(e: Ent, x: number, y: number) {
+    if (e.holder) this.detach(e);
+    e.x = x; e.y = y;
+    this.track(e);
+  }
+
+  /** The outermost thing holding this one: a person, a locker, or itself. */
+  owner(e: Ent): Ent { let o = e; for (let i = 0; i < 12 && o.holder; i++) o = this.ents.get(o.holder)!; return o; }
+  /** Where something is in the world, even inside a bag. */
+  where(e: Ent): Ent { const o = this.owner(e); if (o.body?.inside) return this.ents.get(o.body.inside) ?? o; return o; }
+
+  // ---- containers ----------------------------------------------------------
+  private fill(t: FillTable, into: Ent, depth = 0) {
+    const r = this.rng;
+    if (depth > 12 || t.type === 'none' || (t.prob != null && !r.chance(t.prob))) return;
+    const rolls = t.rolls ? t.rolls[0] + r.int(t.rolls[1] - t.rolls[0] + 1) : 1;
+    for (let i = 0; i < rolls; i++) {
+      if ('children' in t) {
+        if (t.type === 'all') for (const c of t.children) this.fill(c, into, depth + 1);
+        else if (t.children.length) this.fill(r.weighted(t.children, (c) => c.weight ?? 1), into, depth + 1);
+      }
+      else if (PROTOS[t.id]) {
+        const n = (t.min ?? 1) + r.int(Math.max(0, (t.max ?? t.min ?? 1) - (t.min ?? 1)) + 1);
+        for (let j = 0; j < n; j++) this.store(this.create(t.id, into.x, into.y), into, true);
+      }
+    }
+  }
+
+  /** Free position for an item in a bag's grid, trying each rotation, or null. */
+  fit(e: Ent, bag: Ent): { gx: number; gy: number; rot: number } | null {
+    const grid = bag.def.storage!.grid, taken = new Set<number>();
+    for (const id of bag.items!) { const o = this.ents.get(id)!; if (o === e) continue; for (const [x, y] of cells(shapeOf(o.def), o.rot)) taken.add((o.gy + y) * 64 + o.gx + x); }
+    const free = (x: number, y: number) => grid.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d) && !taken.has(y * 64 + x);
+    const [w, h] = gridSize(grid);
+    for (let rot = 0; rot < 4; rot++) {
+      const shape = cells(shapeOf(e.def), rot);
+      for (let gy = 0; gy < h; gy++) for (let gx = 0; gx < w; gx++) if (shape.every(([x, y]) => free(gx + x, gy + y))) return { gx, gy, rot };
+    }
+    return null;
+  }
+
+  /** Why an item cannot go in a bag, or null if it can. */
+  storeProblem(e: Ent, bag: Ent): string | null {
+    if (!e.def.item) return 'That does not go in there.';
+    for (let o: Ent | undefined = bag; o; o = this.ents.get(o.holder)) if (o === e) return 'It cannot hold itself.';
+    if (bag.locker) return bag.locker.open ? 'Put it on the floor inside instead.' : 'It is closed.';
+    const s = bag.def.storage;
+    if (!s) return 'That is not a container.';
+    const tags = e.def.tags ?? [];
+    if ((s.whitelistTags || s.whitelistComps) && !s.whitelistTags?.some((t) => tags.includes(t)) && !s.whitelistComps?.some((c) => e.def.comps?.includes(c))) return `The ${bag.def.name} does not take that.`;
+    if (s.blacklistTags?.some((t) => tags.includes(t))) return `The ${bag.def.name} does not take that.`;
+    if (sizeRank(e.def.item.size) > maxRank(bag.def)) return `The ${e.def.name} is too big.`;
+    if (e.def.storage && maxRank(e.def) >= maxRank(bag.def)) return `The ${e.def.name} is too big.`;
+    if (!this.fit(e, bag)) return `No room left in the ${bag.def.name}.`;
+    return null;
+  }
+
+  /** Stores an item. At round start `force` lets a filled box hold what SS14 packs in it. */
+  store(e: Ent, bag: Ent, force = false): boolean {
+    if (bag.def.storage) {
+      if (!force && this.storeProblem(e, bag)) return false;
+      const spot = this.fit(e, bag);
+      if (!spot) { if (force) this.remove(e); return false; }
+      Object.assign(e, spot);
+    }
+    this.put(e, bag, 'store');
+    return true;
+  }
+
+  // ---- people --------------------------------------------------------------
+  spawnBody(name: string, job: string, look: Look, x: number, y: number): Ent {
+    const e = this.create('Human', x, y);
+    e.body = { name, job, look, hands: [0, 0], active: 0, slots: {}, downUntil: 0, seat: 0, inside: 0, pulling: 0, ui: 0, resistAt: 0, standAt: 0, slideX: 0, slideY: 0, slideUntil: 0, stepped: 0, lookVer: 1, invVer: 1, nextUse: 0 };
+    this.bodies.add(e.id);
+    const def = JOB[job];
+    if (def) {
+      const packs: string[] = [];
+      const wear = (g: { equipment: Record<string, string>; back: string[]; hands: string[] }) => {
+        for (const [slot, id] of Object.entries(g.equipment)) if (PROTOS[id] && !e.body!.slots[slot]) this.put(this.create(id, x, y), e, slot);
+        packs.push(...g.back, ...g.hands);
+      };
+      for (const g of def.gear) if (!g.optional || this.rng.chance(0.4)) wear(look.body === 'm' || g.options.length < 2 ? g.options[0] : this.rng.pick(g.options));
+      wear(def.base);
+      const bag = this.get(e.body.slots.back);
+      for (const id of packs) if (PROTOS[id] && bag) this.store(this.create(id, x, y), bag, true);
+      const pda = this.get(e.body.slots.id);
+      const card = pda?.def.idCard ? pda : pda?.items?.length ? this.get(pda.items[0]) : undefined;
+      if (card) { card.idName = name; card.idJob = job; }
+    }
+    return e;
+  }
+
+  /** The ID a person is showing: worn, in the PDA, or in a hand. */
+  idsOf(e: Ent): Ent[] {
+    const out: Ent[] = [];
+    for (const id of [e.body!.slots.id, ...e.body!.hands]) {
+      const it = this.get(id); if (!it) continue;
+      if (it.def.idCard) out.push(it);
+      if (it.def.pda) for (const c of it.items ?? []) { const card = this.get(c); if (card?.def.idCard) out.push(card); }
+    }
+    return out;
+  }
+  wornId(e: Ent): Ent | undefined { const it = this.get(e.body!.slots.id); return it?.def.idCard ? it : it?.items?.map((i) => this.get(i)!).find((c) => c.def.idCard); }
+  /** What onlookers call someone: their face, or their ID when the face is covered. */
+  nameOf(e: Ent): string {
+    const b = e.body!;
+    const hidden = ['mask', 'head'].some((s) => { const c = this.get(b.slots[s])?.def.hidesFace; return c === 'full'; }) ||
+      (['mask', 'head', 'eyes'].map((s) => this.get(b.slots[s])?.def.hidesFace).filter((c) => c && c !== 'none').length > 1);
+    return hidden ? this.wornId(e)?.idName ?? 'Unknown' : b.name;
+  }
+  allowed(e: Ent, reader: string[][] | undefined): boolean {
+    if (!reader?.length) return true;
+    const have = new Set(this.idsOf(e).flatMap((c) => c.access ?? []));
+    return reader.some((set) => set.every((t) => have.has(t)));
+  }
+
+  /** Can this container's contents be dropped when a jumpsuit comes off. */
+  loseDependents(e: Ent, slot: string) {
+    const deps = slot === 'jumpsuit' ? NEEDS_JUMPSUIT : slot === 'outer' ? ['suitstorage'] : [];
+    for (const s of deps) { const it = this.get(e.body!.slots[s]); if (it) this.toFloor(it, e.x + this.rng.range(-0.3, 0.3), e.y + this.rng.range(-0.2, 0.3)); }
+  }
+
+  sound(s: string, x: number, y: number, vol = 1, range = 9) { this.happenings.push({ k: 'sound', s, x, y, vol, range }); }
+  tell(to: Eid, text: string, tone?: 'info' | 'warn') { this.happenings.push({ k: 'tell', to, text, tone }); }
+  log(who: Eid, text: string) { this.happenings.push({ k: 'log', who, text }); }
+}
+
+const HUMAN: Proto = { id: 'Human', name: 'person', desc: '', sprite: [] };
+
+/** Cells a shape covers after turning it by `rot` quarter turns, moved back to start at 0,0. */
+export function cells(shape: number[][], rot: number): [number, number][] {
+  let out: [number, number][] = [];
+  for (const [a, b, c, d] of shape) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) out.push([x, y]);
+  for (let i = 0; i < rot; i++) out = out.map(([x, y]) => [-y, x]);
+  const mx = Math.min(...out.map((c) => c[0])), my = Math.min(...out.map((c) => c[1]));
+  return out.map(([x, y]) => [x - mx, y - my]);
+}
+export const gridSize = (g: number[][]): [number, number] => [Math.max(...g.map((b) => b[2])) + 1, Math.max(...g.map((b) => b[3])) + 1];
+const RANKS = Object.entries(SIZES).sort((a, b) => a[1].weight - b[1].weight).map(([k]) => k);
+const sizeRank = (s: string) => Math.max(0, RANKS.indexOf(s));
+/** SS14: a bag with no stated limit takes items one size smaller than itself. */
+const maxRank = (p: Proto) => (p.storage?.maxSize ? sizeRank(p.storage.maxSize) : p.item ? Math.max(0, sizeRank(p.item.size) - 1) : sizeRank('Normal'));
+export const fitsPocket = (p: Proto) => !!p.item && (sizeRank(p.item.size) <= sizeRank('Small') || !!p.clothing?.slots.includes('pocket'));
