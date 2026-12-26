@@ -17,4 +17,5 @@
 | An empty room pauses after 60 s and closes after 15 min | Cost |
 | Solo pauses when the app is in the background | Phones suspend it anyway |
 | Slurs are masked, mild swearing is not | Dark comedy between adults, not a free-for-all |
-| Fly.io recommended over a rented server | HTTPS without buying a domain, and it sleeps when empty |
+| Hosting must be free (owner's rule): Render's free plan, one server | Allows open connections, builds from this repository, reported to need no card. Fly.io and rented servers cost money |
+| The server must fit a tenth of a processor | The free plan's limit. Checked with `tests/e2e/load.mjs` in a container held to it |

@@ -2,6 +2,8 @@
 
 Milestone 1 is finished in emulated phones. It has **not** been tried on a physical phone, or on a public host.
 
+Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
+
 ## Milestone 2, "It can kill you", in this order
 1. Gas grid in `sim/` with typed arrays and active regions. Benchmark a plasma fire on it before building on it.
 2. Power: HV, MV and LV networks, APCs, lights and doors that lose power.

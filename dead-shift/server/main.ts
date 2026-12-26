@@ -38,7 +38,9 @@ function openRoom(o: { isPublic: boolean; name: string; crew: number }): string 
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 const zipped = new Map<string, Buffer>();
 const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' ws: wss: data: blob:; frame-ancestors 'self'; base-uri 'none'";
-const ipOf = (q: IncomingMessage) => (TRUST_PROXY && String(q.headers['x-forwarded-for'] ?? '').split(',').at(-1)?.trim()) || q.socket.remoteAddress || '?';
+// Some hosts name the visitor in a header of their own (Render: cf-connecting-ip); set IP_HEADER only where the host always overwrites it.
+const IP_HEADER = (process.env.IP_HEADER ?? '').toLowerCase();
+const ipOf = (q: IncomingMessage) => (IP_HEADER && String(q.headers[IP_HEADER] ?? '').trim()) || (TRUST_PROXY && String(q.headers['x-forwarded-for'] ?? '').split(',').at(-1)?.trim()) || q.socket.remoteAddress || '?';
 const buckets = new Map<string, { n: number; at: number }>();
 function allow(key: string, rate: number, burst: number): boolean { // simple token bucket
   const now = Date.now(), b = buckets.get(key) ?? { n: burst, at: now };
@@ -52,7 +54,7 @@ const json = (r: ServerResponse, code: number, body: object) => { r.writeHead(co
 
 const http = createServer((q, r) => {
   const url = new URL(q.url ?? '/', 'http://x');
-  if (url.pathname === '/healthz') return json(r, 200, { ok: true, rooms: rooms.size });
+  if (url.pathname === '/healthz') return json(r, 200, { ok: true, rooms: rooms.size, behindMs: Math.round(dropped) });
   if (url.pathname === '/api/rooms' && q.method === 'GET') return json(r, 200, { rooms: [...rooms.values()].filter(({ room }) => room.opt.isPublic && !room.locked && room.humans < room.opt.maxHumans).map(({ room }) => ({ code: room.opt.code, name: room.opt.name, humans: room.humans, max: room.opt.maxHumans, crew: room.w.bodies.size, clock: Math.floor(room.w.seconds) })) });
   if (url.pathname === '/api/rooms' && q.method === 'POST') {
     if (!allow(`make:${ipOf(q)}`, 1 / 30, 4)) return json(r, 429, { error: 'Too many new shifts. Wait a minute.' });
@@ -122,10 +124,10 @@ function attach(ws: WebSocket, code: string) {
 }
 
 // ---- the clock --------------------------------------------------------------------
-let next = performance.now();
+let next = performance.now(), dropped = 0;
 function loop() {
   const now = performance.now();
-  if (now - next > 500) next = now; // fell badly behind: drop the backlog instead of racing
+  if (now - next > 500) { dropped += now - next; next = now; } // fell badly behind: drop the backlog instead of racing
   while (next <= now) {
     for (const [code, { room, log }] of rooms) {
       try { room.tick(); } catch (e) { console.error(`room ${code}`, e); room.opt.log?.({ tick: room.w.tick, text: `ERROR ${String((e as Error).stack)}` }); }

@@ -1,7 +1,8 @@
+// TARGET=<port> measures a server that is already running, such as a container with very little CPU.
 // Counts any frame in which the picture of your own character moves further than running plus a glide allows.
 // A bad line: 200 ms round trip, 3% of packets delayed by a resend. Is walking still smooth, and what does it cost?
 import { Player, browser, cable, server, sleep } from './lib.mjs';
-const P = Number(process.env.PORT ?? 8140), host = await server(P), line = await cable(P + 1, P, { delay: 100, loss: 0.03 }), b = await browser();
+const P = Number(process.env.PORT ?? 8140), T = Number(process.env.TARGET ?? 0), host = T ? { url: `http://localhost:${T}`, stop() {} } : await server(P), line = await cable(P + 1, T || P, { delay: 100, loss: 0.03 }), b = await browser();
 const code = (await (await fetch(host.url + '/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json()).code;
 const p = await Player.open(b, `${line.url}/?join=${code}`, { width: 390, height: 844 }); let bytes = 0;
 await p.cdp.send('Network.enable'); p.cdp.on('Network.webSocketFrameReceived', (e) => { bytes += e.response.opcode === 2 ? e.response.payloadData.length * 0.75 : e.response.payloadData.length; });

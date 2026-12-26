@@ -1,0 +1,16 @@
+# Free online host for Dead Shift (the game in dead-shift/). See dead-shift/README.md.
+services:
+  - type: web
+    name: dead-shift
+    runtime: docker
+    plan: free
+    branch: claude/ecstatic-cray-ufagac
+    dockerfilePath: ./dead-shift/Dockerfile
+    dockerContext: ./dead-shift
+    healthCheckPath: /healthz
+    buildFilter:
+      paths: [dead-shift/**]
+    envVars:
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: IP_HEADER, value: cf-connecting-ip }
+      - { key: MAX_ROOMS, value: "4" }

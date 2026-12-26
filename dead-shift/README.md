@@ -13,21 +13,27 @@ A multiplayer space-station game for phone browsers. You take a job on Overdue S
 
 Installing it as an app and playing solo offline need HTTPS, so use a host as below.
 
-## Put it online (Fly.io)
+## Put it online for free (Render)
 
-Fly gives you an HTTPS address and needs no domain name. It needs an account and a payment card.
+Render's free plan costs nothing and is reported to need no payment card. You need an account.
 
-1. Install `flyctl` and run `fly auth login`.
-2. In this folder: `fly launch --copy-config --no-deploy`, and choose a name and a region near your players.
-3. `fly deploy --ha=false`. One machine only: shifts live in its memory.
-4. Open `https://<name>.fly.dev`.
+1. Open <https://dashboard.render.com> and sign in with GitHub.
+2. Choose **New > Blueprint** and pick the `clawd-code` repository.
+3. Set the branch to `claude/ecstatic-cray-ufagac`. Render reads `render.yaml` and shows one service, `dead-shift`, on the **Free** plan. If it shows a price or asks for a card, stop.
+4. Apply. The first build takes a few minutes. Your address appears at the top, ending in `.onrender.com`.
 
-**Expected cost: roughly US$3 to 5 a month** if it runs all the time, less because it sleeps when empty. This comes from search results on 26 December 2026 that disagreed with each other; Fly's own page could not be opened from the build machine. **Check fly.io/docs/about/pricing before you sign up.** Hetzner's CX23 (about €6 with an IPv4 address) was the other candidate, but was reported as closed to new orders.
+What free means here (reported by third-party sites on 26 December 2026; confirm at render.com/docs/free):
+
+- It sleeps after 15 minutes with nobody connected. The next visitor waits about a minute. It stays awake while someone plays.
+- 750 hours a month, enough for one service running non-stop.
+- About 5 GB of traffic a month. A first visit is about 4 MB and play is about 4 MB an hour each, so roughly a thousand first visits.
+- A tenth of a processor and 512 MB of memory. In a container held to that, 8 to 24 moving players got 19 to 20 of the 20 updates a second, using about 50 MB. Expect a hiccup of up to about half a second now and then, mostly in a shift's first minute. Render's own processors have not been measured.
+- A new push to this branch rebuilds the server and ends running shifts.
 
 Any server with Docker also works. Point a domain at it and run `BIND=127.0.0.1 TRUST_PROXY=1 DOMAIN=play.example.com docker compose --profile web up -d`; Caddy fetches the certificate.
 Restarting or redeploying ends every running shift.
 
-Settings: `PORT`, `MAX_ROOMS`, `LOG_DIR` (action logs, one JSON line each), `TRUST_PROXY=1` only behind a proxy.
+Settings: `PORT`, `MAX_ROOMS`, `LOG_DIR` (action logs, one JSON line each), `TRUST_PROXY=1` only behind a proxy, `IP_HEADER` if the host puts the visitor's address in its own header.
 
 ## Checks
 
@@ -36,6 +42,7 @@ Settings: `PORT`, `MAX_ROOMS`, `LOG_DIR` (action logs, one JSON line each), `TRU
 | `npm test` | Simulation, rooms, reconnect, information leaks, determinism, cheating input |
 | `npm run e2e` | After a build. Two phones trade, one drops off for 17 s and returns; touch controls; at 360×640, 390×844 and 844×390. Screenshots go to `shots/` |
 | `node tests/e2e/slow.mjs` | Walking at 200 ms ping with 3% of packets resent |
+| `node tests/e2e/load.mjs <url> <players> <seconds> <shifts>` | How evenly a running server keeps up with many players |
 | `npm run check-map` | Rooms, doors, lights, power, air, cameras |
 | `npm run soak` | A full crew for 20 minutes: tick time and traffic |
 

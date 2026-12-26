@@ -19,6 +19,7 @@ One simulation, three hosts: Node for online rooms, a Web Worker for solo, and a
 | **Size.** SS14 is years of work by hundreds of people | Import data rather than retype it. Playable build at every milestone. `PARITY.md` says what is missing |
 | **Bots nobody believes** | They use the same intents and senses as players from day one. Planning arrives in milestone 3, before antagonists depend on it |
 | **Gas and fire too slow for a phone** (solo runs everything on it) | Typed arrays, active regions, slower tick than movement. The plasma-fire benchmark is milestone 2's first task |
+| **The free host is tiny** (a tenth of a processor) as gas, power and thinking bots arrive | Every milestone reruns the load test inside that limit. If it stops fitting, one player's device can host the shift |
 | **Leaking secrets** through traffic or timing | The server sends only what a character perceives, and tests read the client's traffic. Each new hidden fact gets a leak test |
 | **Thumbs hide the game, and actions are many** | Tap does the obvious thing, holding lists the rest. Tests run at the three phone sizes |
 | **Bad mobile networks** | Prediction, a body that waits for you, tests on a slow line and a silent dropout |
