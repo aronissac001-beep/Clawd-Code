@@ -3,8 +3,7 @@
 // the same; the owner's three examples exist and can be made; a use that makes no sense says why; a bill of a mixture is
 // fetched, made, counted and kept like any other; trying one teaches it once, in one letter; opposites spoil and never come
 // back; people, books and beaten foes bring recipes; a hold that knows Alchemy knows Mixtures; it all survives a save; the
-// same hold twice gives the same bytes; with the flag off nothing of it is there (alchemy-off.test.mjs).
-import './alch2url.mjs';
+// same hold twice gives the same bytes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installSim, foundColony, findSite } from '../../js/game/core/setup.js';

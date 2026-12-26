@@ -12,6 +12,7 @@
 //   mixItemName(k, m)             'Flask of healing mist' for a stack that carries a mixture, or null
 //   mixThumb(k, m, size)          its picture
 //   WHERE IT GOES
+//   gearMixes(el, ctx, c)         the flasks and arrows someone carries (colonistui.js gear tab)
 //   openMixPicker(ctx, o)         what is in stock or in the book, for one use; o: { title, ways, cur, onPick(key | null) }
 //   squadMixRows(card, ctx, id)   the squad kit's rows 'Flasks: Healing mist' and 'Arrows: Hare-shape' (military.js)
 //   engineAct(ctx, b), engineBody(ctx, b), engineRow(ctx, b)     a siege engine's Load (peek.js, defenceplanui.js)
@@ -29,15 +30,11 @@ import { itemThumb } from './thumbs.js';
 import { secHead, pill, irow, empty } from './widgets.js';
 import { TICKS_PER_HOUR, TICKS_PER_MIN, TICKS_PER_DAY } from '../game/core/time.js';
 import { TILE, W, PLANE, idx, inB, tileOfW } from '../game/core/grid.js';
-import { alch2On } from '../game/core/flags.js';
 import { BASE, INGREDIENT, DELIVERY } from '../data/alchemy.js';
 import { hasTech } from '../game/colony/research.js';
 import * as ART from '../engine/art/alchemy2.js';
 import * as MIX from '../game/colony/alchemy.js';
 import * as FIGHT from '../game/threat/alchfight.js';
-
-/** The first age of alchemy is on. */
-export const alchOn = () => alch2On();
 
 // ---- what the sim answers -----------------------------------------------------------------------------------------------
 let R = MIX, F = FIGHT, A = ART;
@@ -230,7 +227,7 @@ const introSeen = () => { try { return !!localStorage.getItem(INTRO); } catch (_
 const introDone = () => { try { localStorage.setItem(INTRO, '1'); } catch (_) { /* private mode */ } };
 
 export function alchBench(el, ctx, b, ui) {
-  if (!alchOn() || !isAlchBench(b)) return null;
+  if (!isAlchBench(b)) return null;
   const st = stateOf(ui);
   if (!st.tall) { st.tall = true; if (ctx.sheets && ctx.sheets.setDetent) ctx.sheets.setDetent('large'); }
   if (st.view === 'home') { homeView(el, ctx, b, st); return 'top'; }
@@ -302,6 +299,14 @@ function pickView(el, ctx, b, st) {
   el.append(mixCard(plan.view, plan.cost, st.way, false, batchesOf(st, plan.view, plan.cost)));
   makeRow(el, ctx, b, st, plan);
   el.append(h('div.ec-row.ec-alch-two', null, btn('.ec-act', t('alch.b.change'), 'alch-change', () => startMixer(ctx, st, plan.key)), btn('.ec-act', t('alch.b.bookShort'), 'alch-book', () => openBook(ctx, { fx: st.fx, onPick: (key) => loadMix(ctx, st, key) }))));
+  if (st.way === 'drink' && plan.view.effects.some((e) => e.id === 'heal')) el.append(carerRow(ctx));
+}
+/** The standing order: carers bring a healing potion to one who bleeds badly or lies down. */
+function carerRow(ctx) {
+  const on = (ask(F, 'rulesOf', ctx.s) || { heal: true }).heal !== false;
+  const b = h('button.ec-row.ec-toggle', { type: 'button', role: 'switch', 'aria-checked': on ? 'true' : 'false', 'data-act': 'alch-carers' }, h('span.ec-row-n', { text: t('alch.carers') }), h('span.ec-row-s', { text: t(on ? 'alch.carers.on' : 'alch.carers.off') }));
+  onTap(b, () => { ctx.send({ t: 'mixRule', on: !on }); ctx.refreshSheet(); });
+  return b;
 }
 /** Batches the button makes: what the player set, else two, or one when the stores hold no more. An untried one is made once. */
 const TWO = 2;
@@ -495,7 +500,6 @@ const loadOf = (s, b) => ask(F, 'loadOf', s, b);
 // ---- the squad's kit ---------------------------------------------------------------------------------------------------------------------------
 /** The kit rows of squad id: Flasks and Arrows. */
 export function squadMixRows(card, ctx, id) {
-  if (!alchOn()) return;
   const kit = kitMix(ctx.s, id);
   const send = (u, ok) => { ctx.send({ t: 'squad', id, uniform: u }, ok); ctx.refreshSheet(); };
   const said = (key, way) => (key ? t('alch.kit.set.' + way, { mix: low(mixNameOf(key)) }) : t('alch.kit.cleared'));   // t-keys: alch.kit.set.*
@@ -508,19 +512,19 @@ export function squadMixRows(card, ctx, id) {
 const isLoader = (b) => !!b && b.st === 'done' && !!ask(F, 'engineWay', b);
 /** The engine's Load as a peek action, or null. */
 export function engineAct(ctx, b) {
-  if (!alchOn() || !isLoader(b)) return null;
+  if (!isLoader(b)) return null;
   return [t('alch.load.b'), () => pickLoad(ctx, b), 'alch-load'];
 }
 /** What the engine shoots and how much of it is left, for the middle of its map card; null while it shoots plain shot. */
 export function engineBody(ctx, b) {
-  const cur = alchOn() && isLoader(b) ? loadOf(ctx.s, b) : null, way = cur ? ask(F, 'engineWay', b) : null;
+  const cur = isLoader(b) ? loadOf(ctx.s, b) : null, way = cur ? ask(F, 'engineWay', b) : null;
   if (!cur) return null;
   const n = stockOf(ctx.s, way, cur);
   return h('div.ec-alch-states', null, h('span.ec-alch-state.load', null, mixPic(cur, way, 32), h('span', { text: n ? t('alch.load.now', { mix: low(mixNameOf(cur)), n }) : t('alch.load.out', { mix: low(mixNameOf(cur)) }) })));
 }
 /** The engine's Load as a row of the defence plan. */
 export function engineRow(ctx, b, name) {
-  if (!alchOn() || !isLoader(b)) return [];
+  if (!isLoader(b)) return [];
   const way = ask(F, 'engineWay', b);
   return choiceRow(ctx, { act: 'alch-load-' + b.id, way, cur: loadOf(ctx.s, b), label: t('alch.load.label', { name }), title: t('alch.load.title', { name }), none: t('alch.load.plain'), noneSub: '', onPick: (key) => sendLoad(ctx, b, key) });
 }
@@ -536,7 +540,7 @@ const sendLoad = (ctx, b, key) => ctx.send({ t: 'engineLoad', bId: b.id, mix: ke
  * someone drafted or hurt; one who lies down has it brought to them (threat/mixuse.js).
  */
 export function carryBody(ctx, c) {
-  if (!alchOn() || !c || !c.hp || c.hp.dead || (ask(F, 'heldMix', c) && !c.hp.down)) return null;   // a hen throws nothing
+  if (!c || !c.hp || c.hp.dead || (ask(F, 'heldMix', c) && !c.hp.down)) return null;   // a hen throws nothing
   const s = ctx.s, out = [], fl = c.hp.down ? null : (ask(F, 'carried', s, c) || []).find((x) => x && x.way === 'throw' && x.key && x.n > 0);
   if (fl) out.push(useBtn('throw', fl.key, t('alch.use.sub', { mix: mixNameOf(fl.key), n: fl.n }), () => startThrow(ctx, c.id, fl.key)));
   const hurt = c.hp.down || (c.hp.wounds || []).length > 0, l = c.drafted || hurt ? mixStock(s, 'drink') : [];
@@ -558,10 +562,20 @@ function pickDrink(ctx, c) {
 const MIX_JOB = { mixHeld: 'alch.job.held', mixgive: 'alch.job.give', mixload: 'alch.job.load' };   // t-keys: alch.job.held alch.job.give alch.job.load
 /** What someone does with a mixture right now, in words, or null: for the line under a name (peek.js; colonistui.js jobText may ask it too). */
 export function mixJobText(c) { const k = c && c.job && !c.drafted && !c.hp.down && !c.hp.dead ? MIX_JOB[c.job.type] : null; return k ? t(k) : null; }
+/** The gear tab's rows of what someone carries: 'Flask of healing water, 2'. Nothing when they carry none. */
+export function gearMixes(el, ctx, c) {
+  const l = ask(F, 'carried', ctx.s, c) || [];
+  if (l.length) el.append(secHead('up', t('alch.gear')), h('div', { role: 'list' }, ...l.map((x) => { const v = mixView(ctx.s, x.key, x.way); return v ? irow({ art: mixPic(x.key, x.way, 32) || undefined, title: cap(itemWords(x.way, v)), sub: v.say, right: x.n }) : null; }).filter(Boolean)));
+}
 /** The middle of a person's map card: what a mixture did to them, then Throw and Drink; null when there is neither. */
 export function personBody(ctx, c) {
   const l = [stateBody(ctx.s, c), carryBody(ctx, c)].filter(Boolean);
   return l.length ? h('div.ec-alch-mid', null, ...l) : null;
+}
+/** Who of ours a flask there would catch: 'Pell', 'Pell and 2 more', 'you' for the thrower's own feet. */
+function oursWord(l, c) {
+  const n = l.map((x) => (x.e === c ? t('alch.use.self') : (x.e.name || t('alch.use.beast')).split(' ')[0])), rest = n.length - 1;
+  return rest ? t('alch.use.oursN', { who: n[0], n: rest }) : n[0];
 }
 /** A tap tool: where should it land? One tap throws and ends. */
 export function startThrow(ctx, colId, key) {
@@ -578,10 +592,17 @@ export function startThrow(ctx, colId, key) {
     }
     return tiles;
   };
+  // a harmful one asks twice where one of ours stands: their tiles are red, and the first tap there only says who
+  const harms = !!v && v.harms, wide = ask(F, 'reachOf', key, 'throw') | 0;
+  const ours = (i) => (harms ? ask(F, 'caughtAt', s, i, wide) || [] : []);
+  let red = new Set(), seen = -1, sure = -1;
+  const reds = () => { const k = (s.tick | 0) >> 3; if (harms && k !== seen) { seen = k; red = new Set(lit().filter((i) => ours(i).length)); } return red; };
   Object.assign(tl, {
-    kind: 'throw', lit, name: t('alch.b.throw'), stroke: null, pending: null, chips: () => [{ id: 'alch-what', icon: 'eye', label: v ? v.name : '', on: true, act: () => ctx.centerOn(c.x, c.y) }],
+    kind: 'throw', lit, reds, name: t('alch.b.throw'), stroke: null, pending: null, chips: () => [{ id: 'alch-what', icon: 'eye', label: v ? v.name : '', on: true, act: () => ctx.centerOn(c.x, c.y) }],
     canUndo: () => false, doUndo: () => {}, doneLabel: () => t('alch.b.stop'), hintText: () => t('alch.use.hint', { name: first }), label: () => '',
     tap: (tile) => {
+      const i = idx(tile.x, tile.y, tile.z | 0), near = i === sure ? [] : lit().includes(i) ? ours(i) : [];
+      if (near.length) { sure = i; ctx.toast(t('alch.use.ours', { who: oursWord(near, c) }), 'bad'); return { ok: false, reason: 'ours' }; }
       const r = ctx.send({ t: 'mixUse', how: 'throw', colId, key, at: { x: tile.x, y: tile.y, z: tile.z | 0 } }, null, true);
       if (r && r.ok === false) { ctx.toast(cap(r.reason || t('alch.use.cannot')), 'bad'); return r; }
       ctx.toast(t('alch.use.throws', { name: first }));
@@ -591,10 +612,9 @@ export function startThrow(ctx, colId, key) {
     },
     strokeStart: () => { tl.stroke = { pan: true }; }, strokeMove: () => {}, strokeEnd: () => { tl.stroke = null; }, preview: null,
     draw: (g) => {   // the tiles they can reach and see, lit
-      const l = lit();
+      const l = lit(), bad = reds();
       g.save();
-      g.fillStyle = 'rgba(240, 200, 106, 0.26)';
-      for (const i of l) g.fillRect((i % W) * TILE + 1, ((i % PLANE) / W | 0) * TILE + 1, TILE - 2, TILE - 2);
+      for (const i of l) { g.fillStyle = bad.has(i) ? 'rgba(226, 84, 70, 0.34)' : 'rgba(240, 200, 106, 0.26)'; g.fillRect((i % W) * TILE + 1, ((i % PLANE) / W | 0) * TILE + 1, TILE - 2, TILE - 2); }
       g.restore();
     },
   });
@@ -606,7 +626,7 @@ export function startThrow(ctx, colId, key) {
 const STATES = Object.freeze(['change', 'sleep', 'frost', 'stoneskin', 'haste', 'fear', 'heal', 'acid', 'fire', 'glow', 'smoke', 'blast']);
 /** What is on a person, foe or animal now: [{ id, word, left }], the strongest thing first. */
 export function statesOf(s, e) {
-  const l = alchOn() && e ? ask(F, 'effectsOn', e) || [] : [];
+  const l = e ? ask(F, 'effectsOn', e) || [] : [];
   return l.filter((x) => x && (x.until | 0) > (s.tick | 0)).map((x) => ({ id: x.aspect, until: x.until | 0, word: x.aspect === 'change' ? t('alch.st.change', { what: beastWord(e) }) : t('alch.st.' + x.aspect), left: spanWord((x.until | 0) - (s.tick | 0)) }))   // t-keys: alch.st.*
     .sort((a, b) => STATES.indexOf(a.id) - STATES.indexOf(b.id) || b.until - a.until);
 }
@@ -618,7 +638,6 @@ const chipBox = (l) => (l.length ? h('div.ec-alch-states', { role: 'list', 'aria
 export const stateBody = (s, e) => chipBox(statesOf(s, e).slice(0, 3).map((x) => chip(x)));
 /** The same for a raid: the foe that was tapped (sel.foe), or the first of the raid something has hold of. */
 export function foeStates(s, sel) {
-  if (!alchOn()) return null;
   const r = s.raids.find((x) => x.id === sel.id), l = [];
   for (const f of s.foes) if (sel.foe !== undefined ? f.id === sel.foe : r && r.members.includes(f.id)) for (const x of statesOf(s, f).slice(0, sel.foe !== undefined ? 3 : 1)) l.push([f, x]);
   return chipBox([...l.slice(0, 3).map(([f, x]) => chip(x, foeName(f) + ': ')), l.length > 3 ? h('span.ec-alch-state', { text: t('alch.st.more', { n: l.length - 3 }) }) : null].filter(Boolean));
@@ -646,7 +665,6 @@ export function alchGuideArt(id) {
 const GUIDE_MIX = ['water+herbs'];
 /** The known mixtures a Guide search finds, as rows that open their card; null when none. */
 export function guideMixRows(ctx, q) {
-  if (!alchOn()) return null;
   const s = ctx.s, w = String(q).trim().toLowerCase(), hit = w ? bookList(s).map((k) => mixView(s, k)).filter((v) => v && (v.name.toLowerCase().includes(w) || v.effects.some((e) => e.name.toLowerCase().includes(w)))).slice(0, 8) : [];
   if (!hit.length) return null;
   const open = (v) => ctx.openSheet(v.name, (el) => { el.append(mixCard(v, null, 'throw'), madeOf(v)); }, { push: true, crumb: v.name, guide: 'rule.alchemy' });

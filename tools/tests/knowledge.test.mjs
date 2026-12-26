@@ -28,8 +28,8 @@ const hold = (seed = 7) => foundColony({ seed });
 const deed = (s, name, data, n = 1) => { for (let k = 0; k < n; k++) { s.rt.events.length = 0; emit(s, name, data); tapEvents(s); } s.rt.events.length = 0; };
 const FULL = KNOW.full;
 
-test('the tree: 58 technologies (59 with MECH2), a branch each, no circle, and doing alone learns every one', () => {
-  assert.equal(all('tech').length, def('tech', 'simplemachines') && !registry().gated('tech', 'simplemachines') ? 59 : 58);
+test('the tree: 60 technologies, a branch each, no circle, and doing alone learns every one', () => {
+  assert.equal(all('tech').length, 60);
   for (const t of all('tech')) {
     assert.ok(TECH_BRANCHES.includes(t.branch), t.id);
     assert.ok(t.learn.some((w) => w.by === 'do' && w.give === undefined), t.id);

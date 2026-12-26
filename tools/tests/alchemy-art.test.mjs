@@ -28,7 +28,6 @@ const GR = await import('../../js/game/core/grid.js');   // live W: a hold sets 
 const { TER, TILE: T } = GR;
 const { addBuilding } = await import('../../js/game/core/apply.js');
 const { FX_IDS, SHAPES } = await import('../../js/data/alchfight.js');
-const { setAlch2 } = await import('../../js/game/core/flags.js');
 const A = await import('../../js/engine/art/alchemy2.js');
 const X = await import('../../js/engine/render/alchfx.js');
 const { iconBits, ICON_NAMES } = await import('../../js/ui/icons.js');
@@ -41,7 +40,7 @@ const IDS = Object.keys(A.ASPECT_ART);
 const fx = new Map(), clouds = [], shots = [];
 const mix = { mixInfo: (key) => { const [base, ...i] = key.split('+'); return { key, base, effects: i.map((aspect) => ({ aspect, radius: 1, strength: 3 })) }; }, mixOf: (it) => (it.m && it.m.includes('+') ? it.m : null) };
 const fight = { effectsOn: (e) => fx.get(e) || [], liveClouds: () => clouds, shots: () => shots };
-const bind = () => A.bindAlch2({ on: true, mix, fight });
+const bind = () => A.bindAlch2({ mix, fight });
 const ALL = { x0: 0, y0: 0, x1: 64 * T, y1: 64 * T }, FAR = { x0: 50 * T, y0: 50 * T, x1: 60 * T, y1: 60 * T };
 let clock = 10;
 /** A small open hold, and a frame drawer whose sim runs (or stands). */
@@ -106,7 +105,7 @@ test('a mixture tints every delivery; mixtures that look alike share a picture; 
   assert.equal(itemColour({ k: 'flask', m: 'water+frost', n: 1 }), A.ASPECT_ART.frost.r[1]);
 });
 
-test('the bench: plain while ALCH2 is off; with it on the retort takes the colour of what is made and moves only while someone works', () => {
+test('the bench: the retort takes the colour of what is made and moves only while someone works', () => {
   const s = createColony(4, { w: 64, terrain: TER.GRASS ?? 1 }), b = addBuilding(s, 'alchemist', 5, 5, 0, null, { st: 'done' }), reg = new Map(); initRuntime(s);
   bind();
   assert.equal(new Set([A.benchSprite(null, false, 0, 0), A.benchSprite('water+heal', false, 0, 0), A.benchSprite('water+heal', true, 1, 0), A.benchSprite('water+acid', true, 1, 0), A.benchSprite('water+acid', true, 2, 0), A.benchSprite('water+acid', true, 2, 1)]).size, 6);
@@ -120,16 +119,7 @@ test('the bench: plain while ALCH2 is off; with it on the retort takes the colou
   A.installAlchemy2((id, e) => reg.set(id, e), () => ({ draw: () => { plain++; } }), () => s, () => ({ kind: 'struct' }));
   const e = reg.get('alchemist'), g = fakeCtx({}), n = COUNT.draw;
   e.draw(g, b, { time: clock, state: s }, s); assert.deepEqual([plain, COUNT.draw - n], [0, 1]);
-  A.bindAlch2({ on: null }); setAlch2(false);
-  e.draw(g, b, { time: clock, state: s }, s); assert.equal(plain, 1, 'the old bench while the first age is off');
-  setAlch2(null); bind();
-});
-
-test('off: nothing is drawn, whatever the fight says', () => {
-  const f = field(); clouds.push({ i: f.at(5, 5), r: 1, key: 'water+heal', until: 1e9 });
-  A.bindAlch2({ on: false });
-  const r = f.frame(); assert.equal(r.under + r.over, 0);
-  bind(); assert.ok(f.frame().under > 0);
+  e.draw(g, { ...b, st: 'build' }, { time: clock, state: s }, s); assert.equal(plain, 1, 'a bench not yet built is drawn as any other');
 });
 
 test('a cloud: its body lies under the people, a few motes pass over them, walls stop it, and it thins away at its end', () => {
@@ -242,7 +232,7 @@ test('drawing writes nothing to the hold, and every voice is known to the engine
 
 test('with the hold\'s own rules and fight: a flask thrown is seen in the air, bursts, and leaves its cloud', async () => {
   const F = await import('../../js/game/threat/alchfight.js'), M = await import('../../js/game/colony/alchemy.js');
-  const f = field(); A.bindAlch2({ mix: null, fight: null, on: true }); setAlch2(true);
+  const f = field(); A.bindAlch2({ mix: null, fight: null });
   try {
     const looks = new Set(M.allMixes().map((k) => A.mixLook(k).a)); looks.delete('other');
     assert.deepEqual([...looks].sort(), [...FX_IDS].sort(), 'every effect the rules can make has its look');
@@ -254,5 +244,5 @@ test('with the hold\'s own rules and fight: a flask thrown is seen in the air, b
     step(); assert.equal(X.alchInFlight(), true);
     let burst = 0, cloud = 0; for (let k = 0; k < 60; k++) { const r = step(); burst = Math.max(burst, r.st.bursts); cloud = Math.max(cloud, r.st.clouds); }
     assert.deepEqual([burst, cloud, X.alchInFlight()], [1, 1, false]);
-  } finally { setAlch2(null); bind(); }
+  } finally { bind(); }
 });

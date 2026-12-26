@@ -242,14 +242,14 @@ export const MECH2_JSON_FIELDS = Object.freeze({ world: ['mech2'] });
 export const PIPE_JSON_FIELDS = Object.freeze({ colony: ['pipes', 'pipeNets'], bld: ['steam'] });
 
 // ---- v0.10.3 MIX (mixtures) ----
-// No codec change: json that travels whole, made once the hold knows Mixtures while ALCH2 is on. On s.colony: alch { v: 1,
+// No codec change: json that travels whole, made once the hold knows Mixtures. On s.colony: alch { v: 1,
 // book: [key] (the mixtures the hold knows, oldest first), bad: [key] (those that spoil), st: 1 once the first recipes were
 // given } (js/game/colony/alchemy.js). A key is 'base+ingredient[+ingredient]' and sits in a stack's own `m` (its material) on
 // the four items potion, flask, coated and vessel; a bill of one carries ingredients: { mix: key }; its craft toil, mix.
 export const MIX_JSON_FIELDS = Object.freeze({ colony: ['alch'], bill: ['ingredients'] });
 
 // ---- v0.10.3 THROW (mixtures at work) ----
-// No codec change: json that travels whole, made when a mixture is first used while ALCH2 is on. On anyone's hp (a colonist, a
+// No codec change: json that travels whole, made when a mixture is first used. On anyone's hp (a colonist, a
 // foe, an animal, a guest's plain copy): mx [[effect, until, strength, held 0/1, key, by, from, hop x, hop y]], mxT the tick a
 // thrower may throw again; on an animal's hp: mxSt, the mind it goes back to. On a colonist's gear: flask and coat, the bundles
 // a soldier carries. On a foe's st: mix [key, n], the flask it brought. On a squad's kit: flask, coat (keys). On s.colony: alchw

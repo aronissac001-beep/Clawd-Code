@@ -5,12 +5,10 @@
 // are themselves again on open ground, and dead if killed; raiders bring a flask rarely and only to a hold that makes its own;
 // harm done to our own on an order is an assault; a save in the middle of a flight, a cloud and a change goes on the same way;
 // and with nothing used, or the flag off, the hold hashes as before.
-import './alch2url.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installSim, foundColony, findSite } from '../../js/game/core/setup.js';
 import { step } from '../../js/game/core/sim.js';
-import { setAlch2 } from '../../js/game/core/flags.js';
 import { ctrW, tileOfW, idx, W, H, TER } from '../../js/game/core/grid.js';
 import { FIX } from '../../js/game/core/schema.js';
 import { stateHash } from '../../js/game/core/state.js';
@@ -508,7 +506,6 @@ test('raiders bring a flask only to a hold that has made its own, rarely, never 
   let taught = 0; for (let k = 0; k < 40; k++) { const f = { ...mk(300 + k), st: { mix: ['oil+charcoal', 1] }, x: s.col[0].x, y: s.col[0].y, z: s.col[0].z | 0 }; F.onDowned(s, f); assert.ok(!f.st.mix); if (!taught && MIX.knows(s, 'oil+charcoal')) taught = k + 1; }
   assert.ok(taught > 0 && taught < 15, `the recipe came with number ${taught}`);
   assert.equal(s.rt.events.filter((e) => e.name === 'letter' && /^A recipe: /.test(e.data.title || '')).length, 1, 'one letter, once');
-  setAlch2(false); s.foes = []; const f = mk(1); F.packFlask(s, r, f); assert.ok(!f.st.mix); setAlch2(true);
 });
 test('a raider throws its flask at our people, away from its own; one brought down leaves flask or recipe', () => {
   const { s, at, foes, col } = arena('FOEMIX', ['reaver_club', 'reaver_club'], { hp: 4000 }), [f, g] = foes;
@@ -557,18 +554,9 @@ test('a save in the middle of a flight, a cloud and a change goes on the same wa
   for (let k = 0; k < 12; k++) { step(s, 100); step(s2, 100); assert.equal(stateHash(s2), stateHash(s), `the same after ${(k + 1) * 100} ticks`); }
 });
 
-test('nothing used: a hold with the flag on and one with it off play the same, tick for tick', () => {
-  const run = (on) => { setAlch2(on); const s = hold('QUIET'); s.st.queue.length = 0; step(s, 1500); const h = stateHash(s); assert.ok(!s.colony.alchw); return h; };
-  const a = run(false), b = run(true); setAlch2(true);
-  assert.equal(a, b);
-});
-test('switched off, nothing can be used and the reason is plain', () => {
-  const s = hold('OFF'); setAlch2(false);
-  try {
-    assert.match(F.useMix(s, KEY.heal, { how: 'drink', by: s.col[0] }).why, /later version/);
-    for (const c of [{ t: 'mixUse', how: 'drink', colId: s.col[0].id, key: KEY.heal }, { t: 'engineLoad', bId: 0, mix: KEY.heal }, { t: 'mixRule', on: true }]) assert.match(applyCommand(s, c).reason, /later version/);
-    assert.ok(!s.colony.alchw);
-  } finally { setAlch2(true); }
+test('nothing used: no record is made, and nothing of a mixture is on anyone', () => {
+  const s = hold('QUIET'); s.st.queue.length = 0; step(s, 1500);
+  assert.ok(!s.colony.alchw); assert.ok(s.col.every((c) => !c.hp.mx && c.hp.mxT === undefined));
 });
 
 // ---- legs, hands, light, and a hold with levels ------------------------------------------------------------------------------------------------------------------------

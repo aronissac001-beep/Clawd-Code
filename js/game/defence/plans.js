@@ -430,13 +430,12 @@ export function installPlans() {
 export const plansInstalled = () => on;
 
 // ---- v0.10.3 THROW (flasks and coated arrows in the kit) ----
-// ALCH2: the kit gains { flask: key | null, coat: key | null }, a mixture each (js/game/threat/mixuse.js kitMix, needMix). The
+// The kit gains { flask: key | null, coat: key | null }, a mixture each (js/game/threat/mixuse.js kitMix, needMix). The
 // keys are written only when a player sets them, so a squad that never had one keeps its record as it was.
-import { alch2On } from '../core/flags.js';
 import { infoOf, askMix } from '../threat/alchfight.js';
 /** Apply { flask?, coat? } of a `squad` command's uniform to entry e. null or the reason. */
 function setMixKit(e, u) {
-  if (!u || !alch2On()) return null;
+  if (!u) return null;
   const rows = [['flask', 'flask'], ['coat', 'coated']].filter(([k]) => Object.prototype.hasOwnProperty.call(u, k));
   if (!rows.length) return null;
   for (const [k, d] of rows) if (u[k] !== null) { if (!infoOf(u[k])) return 'no such mixture'; const why = askMix('whyNot', null, d, u[k]); if (why) return why; }

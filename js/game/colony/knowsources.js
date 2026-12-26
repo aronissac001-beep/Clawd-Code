@@ -31,7 +31,7 @@ import { hasGrant } from '../people/perkrules.js';
 import { spawn, getItem } from '../work/items.js';
 import { ancKnows } from '../../data/ancestries.js';
 import { CIVKINDS } from '../../data/realm/civkinds.js';
-// ---- v0.10.3 MIX: recipes for mixtures come the same ways (all quiet while ALCH2 is off or Mixtures is unknown) ----
+// ---- v0.10.3 MIX: recipes for mixtures come the same ways (once the hold knows Mixtures) ----
 import { bringRecipe, learnMix, recipeIn, recipeTitle, mixesOn, mixName } from './alchemy.js';
 import { ALCH, ALCH_WORDS } from '../../data/alchemy.js';
 import { KSRC, KSRC_WORDS as WD, SKILL_TECHS, GEAR_TECHS, SIEGE_TECHS, BEAST_TECHS, HOST_TECHS, ROLE_PEOPLES, FOE_ROLE } from '../../data/knowsources.js';

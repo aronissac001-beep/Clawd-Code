@@ -1,7 +1,6 @@
 // Gate test `alchui` (v0.10.3 AUI): the Alchemist's bench in two questions, the mixer, the recipe book, the squad's flasks,
 // an engine's load, Throw and Drink, what a mixture did to someone, and the words of a stack that carries one
 // (js/ui/alchui.js). The real rules and the real commands; no page: a small stand-in for the DOM. A blank hold.
-import './alch2url.mjs';   // the flag, before any data is loaded (the bench's own row reads it)
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -21,7 +20,6 @@ globalThis.document = globalThis.document || { createElement: (x) => new El(x), 
 globalThis.Node = globalThis.Node || El;
 
 
-const { setAlch2 } = await import('../../js/game/core/flags.js');
 const { installSim } = await import('../../js/game/core/setup.js');
 const { createColony, initRuntime } = await import('../../js/game/core/state.js');
 const { applyCommand } = await import('../../js/game/core/commands.js');
@@ -203,6 +201,21 @@ test('A squad: Flasks and Arrows are two rows; what is in stock comes first, the
   assert.equal(s.bld.find((x) => x && x.def === 'alchemist').bills[0].recipe, 'mix_coated');
 });
 
+test('A harmful flask asks twice where one of ours stands: the tile is red, the first tap says who, the second throws', () => {
+  fresh(); kit();
+  const col = spawnColonist(s, generateColonist(s), 50, 50, zS), pal = spawnColonist(s, generateColonist(s), 54, 50, zS), c = shell(), at = (x) => ({ x, y: 50, z: zS });
+  for (const [q, x] of [[col, 50], [pal, 54]]) { q.x = G0.ctrW(x); q.y = G0.ctrW(50); }
+  col.gear.flask = { k: 'flask', m: 'water+dimroot', q: 1, n: 2, hp: 100, age: 0 };
+  let tl = U.startThrow(c, col.id, 'water+dimroot'); const red = tl.reds();
+  assert.ok(red.has(G0.idx(54, 50, zS)) && red.has(G0.idx(50, 50, zS)) && !red.has(G0.idx(46, 46, zS)) && [...red].every((i) => tl.lit().includes(i)));
+  assert.equal(tl.tap(at(54)).ok, false); assert.equal(FIGHT.shots(s).length, 0); assert.equal(col.gear.flask.n, 2);
+  assert.match(JSON.stringify(c.log), new RegExp(`would hit ${pal.name.split(' ')[0]}`)); assert.equal(c.ui.tool, tl, 'still choosing');
+  assert.equal(tl.tap(at(53)).ok, false, 'another red tile asks again'); assert.ok(tl.tap(at(53)).ok); assert.equal(FIGHT.shots(s).length, 1);
+  col.hp.mxT = 0; tl = U.startThrow(c, col.id, 'water+dimroot'); assert.ok(tl.tap({ x: 46, y: 46, z: zS }).ok, 'nobody of ours there: one tap');
+  col.gear.flask = { k: 'flask', m: 'water+herbs', q: 1, n: 1, hp: 100, age: 0 }; col.hp.mxT = 0; tl = U.startThrow(c, col.id, 'water+herbs');
+  assert.equal(tl.reds().size, 0); assert.ok(tl.tap(at(54)).ok, 'healing goes to a friend with one tap');
+});
+
 test("A stonethrower's Load takes a mixture and goes back to plain shot", () => {
   fresh(['herbalism', 'mixtures', 'masonry2', 'mechanisms', 'siegecraft', 'siegeengines']); kit(); stock('vessel', 3, 'water+dimroot');
   const r = applyCommand(s, { t: 'place', def: 'stonethrower', x: 60, y: 40, rot: 0, z: zS }); assert.ok(r.ok, r.reason); completeBuilding(s, s.bld[r.id]);
@@ -251,16 +264,6 @@ test('A stack is called by its mixture on its card and its sheet, never by a cod
     for (const w of [card.head.textContent, sheet.textContent]) { assert.ok(w.toLowerCase().includes(MIX.mixName(it.m).toLowerCase()), w); assert.doesNotMatch(w, /water\+|gem\.|spirit\+/); }
   }
   assert.equal(U.mixItemName('flask', 'water+herbs').startsWith('Flask of '), true); assert.equal(U.mixItemName('herbs', null), null);
-});
-
-test('With the flag off the bench, the squad and the cards are as they were', () => {
-  setAlch2(false);
-  try {
-    fresh(); const b = put('alchemist', 40, 40), c = shell(), el = bench(c, b, newUi());
-    assert.equal(el.act('alch-fx-heal'), null); assert.doesNotMatch(el.textContent, /What should it do/);
-    const card = new El('div'); U.squadMixRows(card, c, 1); assert.equal(card.children.length, 0);
-    assert.equal(U.carryBody(c, { hp: { wounds: [] }, gear: {} }), null); assert.equal(U.guideMixRows(c, 'heal'), null);
-  } finally { setAlch2(true); }
 });
 
 test('The Guide has Alchemy and Using concoctions, short, with pictures, and search finds a known mixture', () => {

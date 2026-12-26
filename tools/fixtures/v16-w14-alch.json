@@ -1,0 +1,170 @@
+{
+ "file": "v16-w14-alch.ecsave",
+ "what": "A real v0.10.3 save with mixtures in use: colony bot v4, seed 1, a 128 x 128 x 20 hold at the end of game day 30, then Mixtures and siegecraft known and, by the place, bill, squad, engineLoad and alert commands, an Alchemist's bench that made healing flasks and tried a new mixture, a stonethrower told to shoot exploding vessels and a mustered squad whose kit is the flask; captured the first tick the new one is in the book and somebody carries a flask.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=alch --day=30 --max-days=36 --seed=1 --days2 --out=tools/fixtures/v16-w14-alch.ecsave --root=<worktree of e138278>",
+ "commit": "e138278",
+ "dirty": true,
+ "bytes": 69370,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 1,
+ "tick": 442187,
+ "hashAtSave": "a1e3c8884334cb6e",
+ "at": {
+  "day": 30,
+  "bench": 159,
+  "engine": 160,
+  "good": "water+herbs",
+  "tried": "water+honey+dimroot",
+  "squad": [
+   1,
+   2,
+   3
+  ],
+  "muster": true,
+  "book": 7,
+  "flasks": 2,
+  "carrier": 1,
+  "hash": "a1e3c8884334cb6e",
+  "tick": 442187
+ },
+ "colonists": [
+  "Ewan Calder",
+  "Linnet Bramwell",
+  "Hester Thorne",
+  "Ninth Mercy",
+  "Ashko of the Long Drove",
+  "Sessa Still-Flame",
+  "Tuff Over-Coal",
+  "Pell Burrow-of-Pellsey",
+  "Wenna Hearne",
+  "Siddo of the Grey Mane",
+  "Flint In-Basalt",
+  "Varn Emberdelve",
+  "Lirra Ashbough"
+ ],
+ "alive": 13,
+ "foes": 0,
+ "reavers": 0,
+ "items": 194,
+ "buildings": 163,
+ "raids": [],
+ "commands": 847,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 442787,
+   "hash": "2db60918ceaab0c6",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Ewan Calder",
+     "mood": 6725,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Linnet Bramwell",
+     "mood": 6054,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Hester Thorne",
+     "mood": 5860,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Ninth Mercy",
+     "mood": 4786,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Ashko of the Long Drove",
+     "mood": 4832,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Sessa Still-Flame",
+     "mood": 5577,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Tuff Over-Coal",
+     "mood": 4276,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Pell Burrow-of-Pellsey",
+     "mood": 5310,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Wenna Hearne",
+     "mood": 5600,
+     "dead": false
+    },
+    {
+     "id": 12,
+     "name": "Siddo of the Grey Mane",
+     "mood": 3600,
+     "dead": false
+    },
+    {
+     "id": 13,
+     "name": "Flint In-Basalt",
+     "mood": 4600,
+     "dead": false
+    },
+    {
+     "id": 14,
+     "name": "Varn Emberdelve",
+     "mood": 4363,
+     "dead": false
+    },
+    {
+     "id": 15,
+     "name": "Lirra Ashbough",
+     "mood": 4714,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 456587,
+   "hash": "b46fc16d24546863"
+  },
+  "day2": {
+   "tick": 470987,
+   "hash": "77141c40b83a2d42"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 56684
+}

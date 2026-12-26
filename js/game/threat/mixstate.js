@@ -1,4 +1,4 @@
-// v0.10.3 THROW: what a mixture is doing to someone, as small reads (owner THROW; behind ALCH2, js/game/core/flags.js).
+// v0.10.3 THROW: what a mixture is doing to someone, as small reads (owner THROW).
 // A leaf: it imports only the grid and the numbers, so health, movement, blows, morale, light and temperature can ask
 // without an import cycle. js/game/threat/alchfight.js is the only writer.
 //

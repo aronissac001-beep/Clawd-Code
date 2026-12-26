@@ -61,7 +61,8 @@ test('crucible steel is +15 % over steel (8.3); a mortared wall is +50 % over a 
 });
 
 // a hold saved after the old list closed may know later technologies: exactly these, no others (v0.10.1: learned by harvests, and Simple machines)
-const LATER = { 'v14-w12-mech.ecsave': ['irrigation', 'simplemachines'], 'v15-w13-flow.ecsave': ['irrigation', 'axles', 'sawmill', 'steam', 'simplemachines'] };
+const LATER = { 'v14-w12-mech.ecsave': ['irrigation', 'simplemachines'], 'v15-w13-flow.ecsave': ['irrigation', 'axles', 'sawmill', 'steam', 'simplemachines'],
+  'v16-w14-alch.ecsave': ['guildcharters', 'siegeengines', 'simplemachines', 'mixtures'] };
 const fixtures = readdirSync(FIX).filter((f) => f.endsWith('.ecsave')).sort();
 test('every fixture is present', () => assert.ok(fixtures.length >= 10, `${fixtures.length} fixtures`));
 for (const f of fixtures) {

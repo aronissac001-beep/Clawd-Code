@@ -59,7 +59,7 @@ import { colTile } from '../work/reserve.js';
 import { moraleStep } from './morale.js';
 import { noteBlow, noteBroke, battleStep, installBattleLog } from './battlelog.js';
 import { COMBAT2 } from '../../data/combat2.js';
-// v0.10.3 THROW (ALCH2): flasks and coated arrows, and what mixtures do to those who fight
+// v0.10.3 THROW: flasks and coated arrows, and what mixtures do to those who fight
 import { heldMix, everyMix, speedMix, aimMix, hiddenMix } from './mixstate.js';
 import { mixTurn, coatFor, spendCoat, coatHit } from './mixuse.js';
 

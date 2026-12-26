@@ -21,7 +21,7 @@ const N_OLD = 40;   // 32 of HEAD 913a723 + the Crown eight (C4.1)
 const WORKS = { axles: 400, treadwheel: 200, triphammer: 350, sawmill: 300, lenses: 350, alchemy: 500, blasting: 550, printing: 450, broadsheets: 250, brass: 300 };
 const UNLOCKS = {
   axles: ['millrace'], triphammer: ['triphammer', 'poweredbellows', 'triphammermill'],
-  sawmill: ['powersaw'], lenses: ['lensgrinder', 'lenslantern'], alchemy: ['alchemist'], printing: ['press', 'school', 'printinghouse'],
+  sawmill: ['powersaw'], lenses: ['lensgrinder', 'lenslantern'], printing: ['press', 'school', 'printinghouse'],
   broadsheets: ['newsboard'], brass: ['clocktower'],
 };
 const RECIPES = { grind_flour_drive: 'milling', lap_lens: 'lenses', make_spyglass: 'lenses', brew_acid: 'alchemy', leach_saltpetre: 'alchemy', burn_lime_alch: 'alchemy',
@@ -50,6 +50,8 @@ test('the Works era: Crownhold tier or Town scale, gated POWER (8.1)', () => {
 test('each Works tech unlocks its rows; every new row is gated POWER and paced by its tech', () => {
   // v0.10.1: wooden shafts and wheels come with Simple machines, the millstone with Milling (mech2.test.mjs)
   for (const [id, tech] of [['axle', 'simplemachines'], ['gearbox', 'simplemachines'], ['treadwheel', 'simplemachines'], ['millstonedrive', 'milling']]) { const d = def('structure', id); assert.equal(d.tech, tech, id); assert.equal(d.gate, 'POWER', id); }
+  // v0.10.3: the alchemist's bench comes early, with Mixtures; its chemicals still wait for Alchemy (RECIPES below)
+  { const d = def('structure', 'alchemist'); assert.deepEqual([d.tech, d.gate, d.band], ['mixtures', 'POWER', 'hamlet']); }
   for (const [tech, rows] of Object.entries(UNLOCKS)) for (const id of rows) {
     const d = def('structure', id);
     assert.ok(d, `structure ${id}`); assert.equal(d.tech, tech, id); assert.equal(d.gate, 'POWER', id); assert.equal(d.band, 'crownhold', id);
@@ -91,14 +93,15 @@ test('the Works era: open while POWER is on, at any tier; its technologies wait 
   assert.equal(hasTech(s, 'axles'), false);
 });
 
-// v0.10.2: a hold captured with a boiler and an engine at work knows exactly these Works technologies
-const KNOWS = { 'v15-w13-flow.ecsave': ['axles', 'sawmill', 'steam'] };
+// v0.10.2: a hold captured with a boiler and an engine at work knows exactly these Works technologies; v0.10.3: one with a
+// stonethrower and an Alchemist's bench knows Siege engines and Mixtures, and no Works technology
+const KNOWS = { 'v15-w13-flow.ecsave': ['axles', 'sawmill', 'steam'] }, ALSO = { 'v16-w14-alch.ecsave': ['siegeengines', 'mixtures'] };
 for (const f of readdirSync(FIX).filter((x) => x.endsWith('.ecsave')).sort()) {
   test(`${f}: the bitset decodes to the same techs (no bit at 40 or beyond; no Works tech known)`, async () => {
     forgetPristine();
     const s = await loadBlob(new Uint8Array(readFileSync(new URL(f, FIX))));
     const bits = s.colony.techs;
-    const knows = KNOWS[f] || [], later = knows.concat('simplemachines').map(techIndex);
+    const knows = KNOWS[f] || [], later = knows.concat('simplemachines', ALSO[f] || []).map(techIndex);
     for (let i = N_OLD; i < bits.length * 8; i++) if (!later.includes(i)) assert.equal((bits[i >> 3] >> (i & 7)) & 1, 0, `bit ${i}`);
     for (const id of Object.keys(WORKS)) assert.equal(hasTech(s, id), knows.includes(id), `${f}: ${id}`);
   });

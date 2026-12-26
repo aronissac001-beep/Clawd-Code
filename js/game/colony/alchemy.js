@@ -1,4 +1,4 @@
-// v0.10.3 MIX: the rules of mixtures (owner MIX; behind ALCH2, js/game/core/flags.js). Rows: js/data/alchemy.js. What a
+// v0.10.3 MIX: the rules of mixtures (owner MIX). Rows: js/data/alchemy.js. What a
 // mixture does once it is drunk, thrown or shot: js/game/threat/alchfight.js.
 //
 //   A MIXTURE     mixKey(base, ings) -> its key, the ids in row order: 'oil+glowcap+gem.garnet' (null: no such mixture)
@@ -23,7 +23,6 @@
 
 import { ASPECT, BASE, INGREDIENT, OPPOSITES, PAIR, DELIVERY, ALCH, ALCH_WORDS as WD } from '../../data/alchemy.js';
 import { setMadeRows } from '../../data/schema.js';
-import { alch2On } from '../core/flags.js';
 import { hash32 } from '../core/rand.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { emit } from '../core/events.js';
@@ -156,8 +155,8 @@ export function whyNot(delivery, key) {
 // ---- the recipe book ----------------------------------------------------------------------------------------------------------
 const rec = (s) => (s && s.colony && s.colony.alch) || null;
 const ensure = (s) => rec(s) || (s.colony.alch = { v: ALCH.v, book: [], bad: [], st: 0 });
-/** Can the hold work with mixtures (the flag and the technology)? */
-export const mixesOn = (s) => alch2On() && !!s && !!s.colony && hasTech(s, 'mixtures');
+/** Does the hold know Mixtures? */
+export const mixesOn = (s) => !!s && !!s.colony && hasTech(s, 'mixtures');
 /** The mixtures the hold knows how to make, newest first (those that spoil are not among them). */
 export const bookOf = (s) => { const r = rec(s); return r ? r.book.slice().reverse() : []; };
 /** Does the hold know what this one does (a spoiled one too)? */
@@ -178,7 +177,7 @@ export function hintOf(s, base, ings) {
  */
 export function learnMix(s, key, how = 'quiet', who = null) {
   const m = mixInfo(key);
-  if (!m || !alch2On() || knows(s, m.key)) return false;
+  if (!m || knows(s, m.key)) return false;
   const r = ensure(s), v = { name: m.name, who: who || WD.someone, ings: ingWords(m), base: baseWord(m), words: m.words };
   (m.spoils ? r.bad : r.book).push(m.key);
   const L = how === 'tried' ? (m.spoils ? [WD.badTitle, WD.badText] : [WD.newTitle, WD.newText]) : how === 'settler' ? [WD.broughtTitle, WD.settlerText] : how === 'document' ? [WD.broughtTitle, WD.docText] : null;
@@ -198,7 +197,7 @@ export const recipeTitle = (key) => { const m = mixInfo(key); return m ? fill(WD
 let titles = null;
 /** The mixture an unread recipe teaches the hold, or null (any other book, or one it knows already). */
 export function recipeIn(s, it) {
-  if (!alch2On() || !it || it.k !== 'book' || typeof it.name !== 'string' || !it.name.startsWith('On ')) return null;
+  if (!it || it.k !== 'book' || typeof it.name !== 'string' || !it.name.startsWith('On ')) return null;
   if (!titles) titles = new Map(allMixes().map((k) => [recipeTitle(k), k]));
   const k = titles.get(it.name);
   return k && !knows(s, k) ? k : null;
@@ -231,7 +230,6 @@ export function canMake(s, delivery, key) {
   const no = (why, o = {}) => ({ ok: false, why, never: true, first: false, makes: D ? D.makes : 0, needs: [], ...o });
   if (!m) return no(WD.noKey);
   if (!D) return no(WD.noWay);
-  if (!alch2On()) return no(WD.later);
   const known = knows(s, m.key), first = !known;
   const why = known ? whyNot(delivery, m.key) : delivery === 'flask' ? null : WD.flaskFirst;
   if (why) return no(why, { first });
@@ -247,7 +245,7 @@ export function canMake(s, delivery, key) {
  * try, else the nearest of either. Strong ones first, but a jewel is not spent where honey does. null: nothing works that way.
  */
 export function bestFor(s, aspect, delivery) {
-  if (!alch2On() || !own(ASPECT, aspect) || !own(DELIVERY, delivery)) return null;
+  if (!own(ASPECT, aspect) || !own(DELIVERY, delivery)) return null;
   const S = ALCH.score, help = ASPECT[aspect].side === 'help', seen = new Set(), rows = [];
   const look = (key) => {
     const m = mixInfo(key), j = m.effects.findIndex((e) => e.aspect === aspect);
@@ -277,7 +275,7 @@ export function yieldOf(s, D, col, mark) {
 }
 const HOOK = Object.freeze({
   /** Is a mixture bill worth starting (the key is one, and it makes sense this way or is a first try)? */
-  ok(s, r, key) { const m = mixInfo(key); return alch2On() && !!m && m.key === key && own(DELIVERY, r.mix) && (knows(s, key) ? !whyNot(r.mix, key) : r.mix === 'flask'); },
+  ok(s, r, key) { const m = mixInfo(key); return !!m && m.key === key && own(DELIVERY, r.mix) && (knows(s, key) ? !whyNot(r.mix, key) : r.mix === 'flask'); },
   /** What goes in, as recipe rows; the vessel's may name others (`or`). */
   inputs(r, key) {
     if (!mixInfo(key) || !own(DELIVERY, r.mix)) return r.in || [];
@@ -300,7 +298,7 @@ const HOOK = Object.freeze({
 // ---- the hour ----------------------------------------------------------------------------------------------------------------------
 /** Who knows Alchemy knows Mixtures (an old hold's bench moved to it); and who first knows Mixtures can make a few. */
 export function alchHour(s) {
-  if (!alch2On() || !s.colony) return;
+  if (!s.colony) return;
   if (hasTech(s, 'alchemy') && !hasTech(s, 'mixtures') && !learn(s, 'mixtures')) grantTech(s, 'mixtures');
   if (!hasTech(s, 'mixtures')) return;
   const r = ensure(s);
@@ -310,7 +308,7 @@ export function alchHour(s) {
   if (l.length) sendLetter(s, 'minor', { title: WD.startTitle, text: fill(WD.startText, { list: l.length > 1 ? l.slice(0, -1).join(', ') + WD.and + l[l.length - 1] : l[0] }), data: { k: 'mixStart' } });
 }
 const alchSystem = (s) => { if (s.tick % TICKS_PER_HOUR === 0) alchHour(s); };
-/** Register the bench's hook and the hourly step (idempotent; quiet while ALCH2 is off). */
+/** Register the bench's hook and the hourly step (idempotent). */
 export function installAlchemy() {
   BILL_HOOKS.mix = HOOK;
   if (!tickSystems().some((x) => x.slot === 'colony' && x.name === 'alchemy')) registerSystem('colony', 'alchemy', alchSystem, 121);

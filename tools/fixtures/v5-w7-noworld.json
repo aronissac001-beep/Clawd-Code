@@ -239,13 +239,13 @@
  },
  "ms": 727316,
  "rebaselined": {
-  "commit": "65d1c4d",
+  "commit": "e138278",
   "dirty": true,
   "date": "2026-12-26",
-  "note": "v0.10.2 FLOW3: the air of every room and open stretch is one record (an old hold's smoke and foul air are turned into it once, thinned), and hand pumps and treadwheels get worked",
+  "note": "v0.10.3 ALCH2 and SAFE: an old hold that knows Alchemy knows Mixtures too (its knowledge record, and which document a trader brings); people step over sconces and rugs, and what the hold needs first is made first",
   "hour": {
    "tick": 1732200,
-   "hash": "f8520413a27b1d3d",
+   "hash": "51da923fcc2512fd",
    "moods": [
     {
      "id": 1,
@@ -383,11 +383,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "6d5a4b1fb9e57755"
+   "hash": "e70e37ce89ec4228"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "60bdbbdbd14259cd"
+   "hash": "d35b0a038081ab41"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

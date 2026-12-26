@@ -1,4 +1,4 @@
-// v0.10.3 THROW: who uses a mixture, and when (owner THROW; behind ALCH2). What it then does is useMix (alchfight.js), which
+// v0.10.3 THROW: who uses a mixture, and when (owner THROW; docs/SYSTEMS-V10.md "Alchemy"). What it then does is useMix (alchfight.js), which
 // re-exports everything here.
 //
 //   A SQUAD'S KIT      squad { uniform: { flask, coat } }: its members fetch ALCHF.keep of each (needMix, orders.js mixOrder) and
@@ -20,7 +20,6 @@ import { W, PLANE, idx, tileOfW, ctrW, inB, cheb } from '../core/grid.js';
 import { colById, bldById } from '../core/state.js';
 import { FIX } from '../core/schema.js';
 import { hash32 } from '../core/rand.js';
-import { alch2On } from '../core/flags.js';
 import { BUS } from '../core/bus.js';
 import { registerApplier, COMMANDS } from '../core/commands.js';
 import { SIDE } from '../world/pass.js';
@@ -31,6 +30,7 @@ import { beginJob, endJob, colTile, colTileXY } from '../work/reserve.js';
 import { candidates as itemCands, carried as inHand, put, stacksOn, freeCount, take } from '../work/items.js';
 import { boardOnce, reachableFrom, distTo, openTarget } from '../work/windex.js';
 import { bleedRate } from '../people/health.js';
+import { asleep } from '../people/needs.js';
 import { squadMil } from '../people/draft.js';
 import { awardXp } from '../people/skills.js';
 import { def } from './defs.js';
@@ -68,7 +68,7 @@ const KIT = Object.freeze([['flask', 'flask'], ['coat', 'coated']]);
 function layDown(s, c, slot) { const b = c.gear && c.gear[slot]; if (!b) return; delete c.gear[slot]; const [x, y, z] = colTileXY(c); put(s, b, x, y, { z }); }
 /** The next stack c should fetch for its squad's kit: { it, n } or null (people/draft.js direct). */
 export function needMix(s, c) {
-  if (!alch2On() || !c.squad) return null;
+  if (!c.squad) return null;
   const kit = kitMix(s, c.squad);
   for (const [slot, d] of KIT) {
     const key = kit[slot], have = c.gear && c.gear[slot];
@@ -164,7 +164,7 @@ function aimThrow(s, col, info, key) {
 /** A drafted soldier's turn with a flask (fight.js): true when one was thrown, so there is no blow this tick. */
 export function mixTurn(s, col) {
   const b = col.gear && col.gear.flask;
-  if (!b || (s.tick + 7 * col.id) % ALCHF.look !== 0 || s.tick < (col.hp.mxT | 0) || !alch2On()) return false;
+  if (!b || (s.tick + 7 * col.id) % ALCHF.look !== 0 || s.tick < (col.hp.mxT | 0)) return false;
   const key = mixIn(b), info = infoOf(key);
   if (!info || !info.effects.length) return false;
   const i = aimThrow(s, col, info, key);
@@ -181,7 +181,6 @@ function hurl(s, col, key, i, ord) {
 }
 /** Can c throw `key` to voxel i now? { ok, why }. */
 export function canThrow(s, c, key, i) {
-  if (!alch2On()) return no('off');
   if (!c || c.hp.dead) return no('dead');
   if (c.hp.down || heldMix(c) || c.breakState) return no('down');
   const b = c.gear && c.gear.flask;
@@ -196,7 +195,7 @@ const wide = (info) => info.effects.some((e) => e.aspect === 'blast' || e.aspect
 /** The coated arrow col would loose at foe f now, or null: a bow, a coat, and a foe it is not wasted on (fight.js swing). */
 export function coatFor(s, col, f) {
   const b = col.gear && col.gear.coat;
-  if (!b || !alch2On()) return null;
+  if (!b) return null;
   const key = mixIn(b), info = infoOf(key);
   if (!info || info.spoils || info.good || touched(info, f)) return null;
   if (f.st && f.st.down) return null;
@@ -225,7 +224,7 @@ function nearLoad(s, b, key) {
 /** The load engine b would shoot now: its mixture while there is some at the engine or right beside it, else null. */
 export function loadReady(s, b) {
   const key = loadOf(s, b);
-  if (!key || !alch2On()) return null;
+  if (!key) return null;
   const m = magOf(s, b);
   return (m && mixIn(m[1]) === key && m[1].n > 0) || nearLoad(s, b, key) ? key : null;
 }
@@ -264,10 +263,10 @@ const goTo = (it) => T.goto(idx(it.x, it.y, it.z | 0));
 /** Haul: a loaded engine is kept in shot. */
 export const LOAD_GIVER = Object.freeze({
   id: 'mixload', work: 'haul', order: -1,
-  board: (s) => { const r = mixRec(s); return !!r && r.load.length > 0 && alch2On() && boardOnce(s, 'haul.mixload', (st) => mixRec(st).load.some((e) => wantsLoad(st, st.bld[e[0]]))); },
+  board: (s) => { const r = mixRec(s); return !!r && r.load.length > 0 && boardOnce(s, 'haul.mixload', (st) => mixRec(st).load.some((e) => wantsLoad(st, st.bld[e[0]]))); },
   candidates(s, col, k) {
     const r = mixRec(s), out = [];
-    if (!r || !alch2On()) return out;
+    if (!r) return out;
     for (const [id] of r.load) { const b = bldById(s, id); if (b && wantsLoad(s, b) && openTarget(s, col, keyBld(id))) out.push({ key: keyBld(id), id, d: cheb(tileOfW(col.x), tileOfW(col.y), b.x, b.y) }); }
     return out.sort((a, b) => a.d - b.d || a.id - b.id).slice(0, k);
   },
@@ -289,10 +288,10 @@ const potionIds = (s) => { const k = itemOf('potion'), l = k && s.rt.idx && s.rt
 /** Doctor work: a healing potion to one who bleeds badly or lies down. It holds them; the wound is still to be tended. */
 export const POTION_GIVER = Object.freeze({
   id: 'mixpotion', work: 'care', order: 0.2,
-  board: (s) => alch2On() && !!potionIds(s) && boardOnce(s, 'care.mixpotion', (st) => rulesOf(st).heal && st.col.some(poorly)),
+  board: (s) => !!potionIds(s) && boardOnce(s, 'care.mixpotion', (st) => rulesOf(st).heal && st.col.some(poorly)),
   candidates(s, col, k) {
     const out = [];
-    if (!alch2On() || !potionIds(s) || !rulesOf(s).heal) return out;
+    if (!potionIds(s) || !rulesOf(s).heal) return out;
     for (const p of s.col) { if (!poorly(p) || !openTarget(s, col, keyCol(p.id)) || !reachableFrom(s, col, colTile(p))) continue; out.push({ key: keyCol(p.id), id: p.id, d: distTo(s, col, colTile(p)) }); }
     return out.sort((a, b) => a.d - b.d || a.id - b.id).slice(0, k);
   },
@@ -345,7 +344,6 @@ export function hasMade(s) {
 }
 /** A new raider may have a flask along (raiders.js addMember): people only, rarely, two in a raid at most. */
 export function packFlask(s, r, f) {
-  if (!alch2On()) return;
   const d = def('raider', f.kind);
   if (!d || (d.kind !== 'reaver' && d.kind !== 'gutterkin') || hash32((s.seed >>> 0) || 1, r.id, f.id, 'flask') % 100 >= ALCHF.raidPct || !hasMade(s)) return;
   if (s.foes.filter((g) => g.raid === r.id && g.st && g.st.mix).length >= ALCHF.raidMax) return;
@@ -401,7 +399,6 @@ function onRemoved(s, b) {
 // ---- commands --------------------------------------------------------------------------------------------------------------------------------------
 const bad = (r) => ({ ok: false, reason: r.why });
 function cmdUse(s, c) {
-  if (!alch2On()) return bad(no('off'));
   const col = colById(s, c.colId), info = infoOf(c.key);
   if (!info || info.spoils) return bad(no('key'));
   if (c.how === 'throw') {
@@ -409,6 +406,7 @@ function cmdUse(s, c) {
     if (i < 0) return bad(no('target'));
     const r = canThrow(s, col, c.key, i);
     if (!r.ok) return bad(r);
+    if (asleep(col) && col.job) endJob(s, col, 'cancel');   // an order wakes them, as drafting does
     const u = hurl(s, col, c.key, i, true);
     return u.ok ? { ok: true, id: u.id } : bad(u);
   }
@@ -430,7 +428,6 @@ function cmdUse(s, c) {
   return beginJob(s, who, p.job, p.claims) ? { ok: true, by: who.id } : bad(no('nobody'));
 }
 function cmdLoad(s, c) {
-  if (!alch2On()) return bad(no('off'));
   const b = bldById(s, c.bId), way = engineWay(b), key = c.mix || null;
   if (!way) return bad(no('engine'));
   if (key) { const why = !infoOf(key) ? no('key').why : askMix('whyNot', null, way === 'siege' ? 'vessel' : 'coated', key); if (why) return { ok: false, reason: why }; }
@@ -445,7 +442,7 @@ function cmdLoad(s, c) {
 export function installMixUse({ givers = true } = {}) {
   if ('mixUse' in COMMANDS) registerApplier('mixUse', cmdUse);
   if ('engineLoad' in COMMANDS) registerApplier('engineLoad', cmdLoad);
-  if ('mixRule' in COMMANDS) registerApplier('mixRule', (s, c) => { if (!alch2On()) return bad(no('off')); const r = ensureMix(s); if (c.on) delete r.noHeal; else r.noHeal = 1; return { ok: true }; });
+  if ('mixRule' in COMMANDS) registerApplier('mixRule', (s, c) => { const r = ensureMix(s); if (c.on) delete r.noHeal; else r.noHeal = 1; return { ok: true }; });
   installJobs();
   if (!BUS.kill.includes(onKill)) BUS.kill.unshift(onKill);
   if (!BUS.removed.includes(onRemoved)) BUS.removed.push(onRemoved);

@@ -17,7 +17,7 @@
 //   mixColour(key)    the CSS colour of a mixture
 //   ALCH2_PARTS, installAlchemy2, drawMixItem     registration (keys.js, index.js)
 //   alchClock(ctx, s), benchNow(s, b)     the render clock of everything here; what a bench is doing
-//   bindAlch2({ mix, fight, on })    tests and the contact sheet: other sim modules in their place
+//   bindAlch2({ mix, fight })    tests and the contact sheet: other sim modules in their place
 //
 // The one-bit icons of js/ui/icons.js ('alch.<id>') are these same grids (bitsOf), so a button and a card agree.
 
@@ -25,7 +25,6 @@ import { PAL as P, RAMP } from './palette.js';
 import { block, board } from './kit.js';
 import { bake, peek } from './pixel.js';
 import * as SP from '../sprites.js';
-import * as FLAGS from '../../game/core/flags.js';
 import { TILE as T } from '../../game/core/grid.js';
 import * as RULES from '../../game/colony/alchemy.js';
 import { effectsOn, mixRec } from '../../game/threat/mixstate.js';   // the leaf the fight writes (alchfight.js pulls in most of the sim)
@@ -108,12 +107,10 @@ function grid(p, rows, x, y, col, flip = false) {
 // ---- what a mixture looks like ---------------------------------------------------------------------------------------
 const NONE = Object.freeze([]);
 const WORLD = Object.freeze({ effectsOn, liveClouds: (s) => { const r = mixRec(s); return r ? r.cl : NONE; }, shots: (s) => { const r = mixRec(s); return r ? r.fl : NONE; } });   // as alchfight.js liveClouds and shots
-let MIX = RULES, FIGHT = WORLD, FORCE = null;
+let MIX = RULES, FIGHT = WORLD;
 const LOOK = new Map();
-/** Other modules in place of the hold's own (tests, the contact sheet); null: the hold's own. on: null follows the flag. */
-export function bindAlch2({ mix, fight, on } = {}) { if (mix !== undefined) MIX = mix || RULES; if (fight !== undefined) FIGHT = fight || WORLD; if (on !== undefined) FORCE = on; LOOK.clear(); EFF = new WeakMap(); }
-/** Is the first age on? */
-export const alch2Now = () => (FORCE !== null ? FORCE : typeof FLAGS.alch2On === 'function' ? !!FLAGS.alch2On() : !!FLAGS.ALCH2);
+/** Other modules in place of the hold's own (tests, the contact sheet); null: the hold's own. */
+export function bindAlch2({ mix, fight } = {}) { if (mix !== undefined) MIX = mix || RULES; if (fight !== undefined) FIGHT = fight || WORLD; LOOK.clear(); EFF = new WeakMap(); }
 /** Ask a sim module something; a part that is not there, or that fails, says nothing. */
 export const ask = (M, fn, ...a) => { if (!M || typeof M[fn] !== 'function') return null; try { return M[fn](...a); } catch (_) { return null; } };
 export const mixMod = () => MIX, fightMod = () => FIGHT;
@@ -347,14 +344,14 @@ export function benchNow(s, b) {
   return e;
 }
 
-/** Wrap the bench's entry (index.js installKit): with the first age on it draws its own art and what is in the retort. */
+/** Wrap the bench's entry (index.js installKit): it draws its own art and what is in the retort. */
 export function installAlchemy2(registerArt, entryFor, getState, artMeta) {
   const id = 'alchemist', key = `struct.${id}`, m = artMeta(key);
   if (!m || m.kind !== 'struct') return [];
   const plain = entryFor(id, key, getState);
   const e = { ...plain, draw(g, b, ctx, st) {
     const s = (getState && getState()) || st || ctx.state;
-    if (b.def !== id || !alch2Now() || b.st !== 'done' || !s || !s.col) { plain.draw(g, b, ctx, st); return; }
+    if (b.def !== id || b.st !== 'done' || !s || !s.col) { plain.draw(g, b, ctx, st); return; }
     alchClock(ctx, s);
     const q = benchNow(s, b), n = q.on && !CK.still ? (CK.now * 5 + b.id) & 3 : 0, sp = benchSprite(q.key, q.on, n, b.rot | 0);
     const x = b.x * T - sp.ax, y = b.y * T - sp.ay;

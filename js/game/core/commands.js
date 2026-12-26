@@ -350,7 +350,7 @@ export const COMMANDS = Object.freeze({
   // ---- v0.10.3 THROW (using mixtures) ----
   // mixUse: colId throws the flask of `key` they carry at a tile or a target, or drinks (gives to `to`) a potion of `key` from
   // stock. engineLoad: engine bId shoots mixture `mix` (null: plain shot). mixRule: carers give healing potions unasked.
-  // A squad's kit takes flask and coat through `squad` (uniform). Appliers in threat/mixuse.js installMixUse (ALCH2).
+  // A squad's kit takes flask and coat through `squad` (uniform). Appliers in threat/mixuse.js installMixUse.
   mixUse: { fields: { how: oneOf(['drink', 'throw']), colId, key: text(80), at: opt(tile), to: opt(mixTarget) },
     rule: (c) => (c.how === 'throw' && !c.at && !c.to ? 'needs a place or someone' : null) },
   engineLoad: { fields: { bId: nonNegId, mix: opt(text(80)) } },

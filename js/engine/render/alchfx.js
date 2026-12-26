@@ -23,7 +23,7 @@ import * as SP from '../sprites.js';
 import { TILE as T, W as GW, H as GH, PLANE, TER } from '../../game/core/grid.js';
 import { FIX } from '../../game/core/schema.js';
 import { structDef, hasFlag } from '../../game/world/defs.js';
-import { ASPECT_ART, aspectArt, mixLook, mixSprite, alch2Now, ask, fightMod, mixMod, alchClock, effectsNow, beastKind, beastSprite, coatSprite } from '../art/alchemy2.js';
+import { ASPECT_ART, aspectArt, mixLook, mixSprite, ask, fightMod, mixMod, alchClock, effectsNow, beastKind, beastSprite, coatSprite } from '../art/alchemy2.js';
 import { alchCue } from '../audio/alchemy.js';
 
 const TAU = Math.PI * 2;
@@ -341,7 +341,7 @@ let on = false;
 export function drawAlchUnder(g, s, view, ctx) {
   on = false; FR.flying = 0; HALO.length = 0;
   const st = FR.st; st.clouds = st.motes = st.bursts = st.shots = st.marks = st.changed = 0;
-  if (!alch2Now() || !s || !s.L) return 0;
+  if (!s || !s.L) return 0;
   on = true;
   if (FR.s !== s) reset(s);
   FR.ck = alchClock(ctx, s); FR.z = ctx.lvl > 0 ? ctx.lvl : 0;

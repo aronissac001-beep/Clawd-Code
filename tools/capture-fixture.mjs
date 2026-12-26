@@ -132,6 +132,12 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
     terr: await mod('js/game/world/terrain.js'), pass: await mod('js/game/world/pass.js'), fl: await mod('js/game/world/fluids.js'), fog: await mod('js/game/world/fog.js'), PW: await mod('js/game/world/power.js'),
     G: await mod('js/game/world/gas.js'), P: await mod('js/game/world/pipes.js'), A: await mod('js/game/core/apply.js') } : null;
   let flow = null;
+  // v0.10.3 W14-SHIP: --at=alch (bot v4): at the end of day --day the hold knows Mixtures and siegecraft and, by the place, bill,
+  // squad, engineLoad and alert commands, has an Alchemist's bench with a healing flask and an untried mixture to make, a stonethrower told to
+  // shoot exploding vessels and a squad whose kit is the flask; captured the first tick both are made and somebody carries a flask
+  const alw = at === 'alch' ? { cmd: await mod('js/game/core/commands.js'), construct: await mod('js/game/work/construct.js'), centre: await mod('js/game/colony/centre.js'), RS: await mod('js/game/colony/research.js'),
+    MIX: await mod('js/game/colony/alchemy.js'), F: await mod('js/game/threat/alchfight.js'), items: await mod('js/game/work/items.js'), terr: await mod('js/game/world/terrain.js'), A: await mod('js/game/core/apply.js') } : null;
+  let alch = null;
   const fluids = v4 ? await mod('js/game/world/fluids.js') : null;
   const runBot = v4 ? (await mod('tools/lib/bot4.mjs')).runBot4 : runBot2;
   const breachDay = arg('breach-day', null) === null ? null : +arg('breach-day', '0');
@@ -351,6 +357,35 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
       const { put, join, ...rest } = flow; void put; void join;
       return { day, ...rest, held: { water: w.P.ledger(s, 'water').held, steam: w.P.ledger(s, 'steam').held }, smoke: room.smoke };
     }
+    if (at === 'alch') {
+      const w = alw, M = w.MIX;
+      if (alch === null) {
+        if (d < day) return null;
+        for (const id of ['herbalism', 'mixtures', 'masonry', 'masonry2', 'mechanisms', 'siegecraft', 'siegeengines']) if (!w.RS.hasTech(s, id)) w.RS.grantTech(s, id);
+        M.alchHour(s);
+        const h = w.centre.centrePlaza(s), z = h.z | 0, send = (c) => { const q = w.cmd.applyCommand(s, c); if (!q.ok) throw new Error(`--at=alch: ${JSON.stringify(c)}: ${q.reason}`); return q; };
+        const open = (x, y) => { const i = grid.idx(x, y, z); return x > 2 && y > 2 && x < grid.W - 3 && y < grid.H - 3 && w.terr.passable(s, i) && s.rt.occ[i] < 0 && !s.L.fluid[i]; };
+        const find = (def, W0, H0) => { for (let r = 1; r < 60; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          let ok = true; for (let v = -1; v <= H0 && ok; v++) for (let u = -1; u <= W0 && ok; u++) ok = open(h.x + dx + u, h.y + dy + v);
+          if (ok && !w.A.checkPlace(s, def, h.x + dx, h.y + dy, 0, z)) return [h.x + dx, h.y + dy];
+        } throw new Error(`--at=alch: no room for ${def}`); };
+        const put = (def, W0, H0) => { const p = find(def, W0, H0), b = s.bld[send({ t: 'place', def, x: p[0], y: p[1], z, rot: 0 }).id]; w.construct.completeBuilding(s, b); return b; };
+        const b = put('alchemist', 2, 1), e = put('stonethrower', 2, 2), good = M.bestFor(s, 'heal', 'flask'), new1 = M.mixKey('water', ['honey', 'dimroot']), blast = M.mixKey('ember', ['saltpetre']);
+        for (const [k, n] of [['jar', 12], ['herbs', 12], ['honey', 6], ['dimroot', 6]]) w.items.spawn(s, k, null, 0, n, b.x, b.y + 1, { z });
+        M.learnMix(s, blast); w.items.spawn(s, 'vessel', blast, 1, 3, e.x, e.y + 2, { z });
+        for (const key of [good, new1]) send({ t: 'bill', op: 'add', bId: b.id, bill: M.mixBill('flask', key, 1) });
+        send({ t: 'engineLoad', bId: e.id, mix: blast });
+        const l = s.col.filter(standing).slice(0, 3).map((c) => c.id); send({ t: 'squad', id: 1, add: l }); send({ t: 'squad', id: 1, uniform: { flask: good } });
+        alch = { bench: b.id, engine: e.id, good, tried: new1, squad: l };
+        return null;
+      }
+      const c = s.col.find((x) => x.gear && x.gear.flask), n = s.items.reduce((q, it) => q + (it && it.k === 'flask' ? it.n : 0), 0);
+      if (!M.knows(s, alch.tried) || (!n && !c)) return null;
+      if (!alch.muster) { alch.muster = w.cmd.applyCommand(s, { t: 'alert', level: 'muster' }).ok; return null; }   // on Muster they fetch what the kit says
+      if (!c) return null;
+      return { day, ...alch, book: M.bookOf(s).length, flasks: n, carrier: c.id };
+    }
     if (at === 'pending') {
       for (const c of s.col) { if (!standing(c)) continue; const p = perks.pendingChoices(c); if (p.length) return { col: c.id, colName: c.name, choices: p, perks: c.perks.slice() }; }
       return null;
@@ -389,6 +424,7 @@ const WHAT = {
   lamps: (o) => `A real v0.8.6 save with a wall torch and talk: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (LIGHTS2, BRIDGES2 and TALK2 on: its people have been talking), then a finished wall torch hung on the first rock or wall face beside the hold centre that takes one (ring order from the centre); captured the next tick.`,
   fish: (o) => `A real v0.9.0 save with fishing: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (ENGRAVE2, AREAS2 and FISH2 on), then the water nearest the hold centre on its level marked a fishing spot and the Safe area painted around the centre; captured the first tick a catch was landed.`,   // v0.9.0 W7-SHIP
   mech: (o) => `A real v0.10.1 save with machines at work: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then Simple machines and Mechanisms known and, by the place, link and lever commands, two timber gates (a lever, a listening horn), a water gauge with a bell, and a treadwheel turning a hand pump through axles; captured the first tick somebody walks the wheel.`,
+  alch: (o) => `A real v0.10.3 save with mixtures in use: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then Mixtures and siegecraft known and, by the place, bill, squad, engineLoad and alert commands, an Alchemist's bench that made healing flasks and tried a new mixture, a stonethrower told to shoot exploding vessels and a mustered squad whose kit is the flask; captured the first tick the new one is in the book and somebody carries a flask.`,
   flow: (o) => `A real v0.10.2 save with air, water and steam at work: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then the pipe techs known and, by the place, pipe and link commands, a pump over a spring filling a tank and a campfire through wooden pipe, a boiler driving a steam engine and a saw with a relief valve, and a forge room in the rock whose smoke a fan draws out through a grille; captured the first tick all three are at work.`,   // v0.10.2 W13-SHIP
   pending: (o) => `A real Stage 2 save with an untaken perk choice: colony bot v2, seed ${o.seed}, difficulty ${o.difficulty || 'default'}, at the first tick a colonist reached a key-skill perk level (bot v2 never answers perk letters).`,
 };
@@ -414,7 +450,7 @@ async function main() {
     breachDay: arg('breach-day', null) === null ? null : +arg('breach-day', '0'), bot: arg('bot', 'v2'), fluidMin: +arg('fluid', '8'), forTicks: +arg('for', '30'),
   };
   if (!['v2', 'v4'].includes(o.bot)) { console.error(`capture-fixture: unknown --bot=${o.bot} (v2, v4)`); process.exit(2); }
-  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps' || o.at === 'fish' || o.at === 'mech' || o.at === 'flow') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
+  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps' || o.at === 'fish' || o.at === 'mech' || o.at === 'flow' || o.at === 'alch') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
   const days2 = o.bot === 'v4' || has('--days2');
   const t0 = Date.now();
   const { bytes, info, facts } = await capture(o);

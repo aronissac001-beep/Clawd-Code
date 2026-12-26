@@ -1,4 +1,4 @@
-// v0.10.3 THROW: mixtures in the world (owner THROW; behind ALCH2, js/game/core/flags.js; docs/SYSTEMS-V10.md "Alchemy").
+// v0.10.3 THROW: mixtures in the world (owner THROW; docs/SYSTEMS-V10.md "Alchemy").
 //
 // THE API (UI, art, bench, tests)
 //   useMix(s, key, { how, by, at, target, pct, r, ord })   the ONE way an effect of a mixture reaches the world.
@@ -31,7 +31,6 @@ import { W, H, PLANE, TER, idx, tileOfW, ctrW, inB, DX8, DY8 } from '../core/gri
 import { colById, bldById } from '../core/state.js';
 import { FIX } from '../core/schema.js';
 import { hash32 } from '../core/rand.js';
-import { alch2On } from '../core/flags.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
 import { removeBuilding } from '../core/apply.js';
 import { SIDE, isOpaque, stepCost } from '../world/pass.js';
@@ -411,7 +410,6 @@ const DELIVERED = Object.freeze({ drink: 'potion', throw: 'flask', shot: 'coated
 
 // ---- the one way in --------------------------------------------------------------------------------------------------------------------------
 export function useMix(s, key, o = {}) {
-  if (!alch2On()) return no('off');
   const info = infoOf(key), how = o.how;
   if (!info || !DELIVERED[how]) return no('key');
   const why = askMix('whyNot', null, DELIVERED[how], key);   // it spoils, or makes no sense this way (js/game/colony/alchemy.js)
@@ -530,7 +528,7 @@ function groundStep(s, r) {
 /** Tick system (slot 'combat'): what flew lands, clouds work, effects end. Nothing at all in a hold that never used a mixture. */
 export function mixSystem(s) {
   const r = mixRec(s);
-  if (!r) { if (s.tick % 20 === 0 && s.foes.length && alch2On()) foesThrow(s); return; }
+  if (!r) { if (s.tick % 20 === 0 && s.foes.length) foesThrow(s); return; }
   if (!workHooks().speed.mix) hurryHands();
   if (r.fl.length) landStep(s, r);
   if (r.cl.length) cloudStep(s, r);

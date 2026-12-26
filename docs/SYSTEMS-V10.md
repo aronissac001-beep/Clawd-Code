@@ -7,7 +7,7 @@ Owner decisions, taken from their own answers. Stages ship one at a time, in thi
 | 1 | v0.10.0 (live) | Knowledge: a branching tree, learned by doing, from settlers, beaten enemies, and documents |
 | 2 | v0.10.1 (live) | Mechanisms: early levers and gates, tap to link, visible wires, sensors |
 | 3 | v0.10.2 (live) | Air, water and steam: one full simulation (pressure, several gases, pipes, tanks, valves) |
-| 4 | v0.10.3 | Alchemy, first age: mixtures and the ways to deliver them |
+| 4 | v0.10.3 (live) | Alchemy, first age: mixtures and the ways to deliver them |
 | 5 | v0.11 | Later technology: the modern age, and chemistry for machines |
 
 ## Standing rules

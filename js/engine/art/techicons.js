@@ -72,6 +72,7 @@ export const TECH_ICONS = Object.freeze({
   fieldworks: R('....r....|....rr...|....s....|...sss...|n..sss..n|nnnsssnnn|.nnnnnnn.|..nnnnn..|.nn...nn.'),
   emberforge: R('....f....|..e.fe...|.eeffee..|.efyyfe..|.efpyfe.d|ddefeedd.|.dddddd..|..dddd...|.dddddd..'),
   simplemachines: R('.rr......|rrrr.....|.rrw.....|...ww....|....ww...|.....w...|..sswwss.|.ssmttmss|sssssssss'),
+  mixtures: R('...ww....|...pp..y.|...pp.yyy|..paap.y.|.paaaap..|paallaap.|paaaalap.|.paaaap..|..pppp...'),
 });
 export const BRANCH_ICONS = Object.freeze({
   stone: TECH_ICONS.masonry,

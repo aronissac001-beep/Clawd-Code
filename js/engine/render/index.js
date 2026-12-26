@@ -393,7 +393,7 @@ export class Renderer {
     if (!lod.strategic) drawEngravings(g, real, view, ctx);   // v0.8 ENG: engraved and smoothed rock of the view level (under the entities)
     if (!lod.strategic) drawFishing(g, real, view, ctx);   // v0.8 FSH: Fishing spots and the fishers' lines (quiet with no spot marked)
     if (!lod.strategic) drawPipes3(g, real, view, ctx);   // v0.10.2 FART: the pipes of the view level
-    if (!lod.strategic) drawAlchUnder(g, real, view, ctx);   // v0.10.3 AART: clouds and rings on the ground (nothing while ALCH2 is off)
+    if (!lod.strategic) drawAlchUnder(g, real, view, ctx);   // v0.10.3 AART: clouds and rings on the ground
     this.entities.draw(g, s, view, ctx);
     if (!lod.strategic) drawAlchOver(g, real, view, ctx);   // v0.10.3 AART: motes, throws and bursts
     if (!lod.strategic) drawFlowFx(g);   // v0.10.2 FART: drips, jets and steam from what was just drawn

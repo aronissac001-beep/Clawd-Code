@@ -81,7 +81,7 @@ export function installColony({ tiers = false, research = false, charters = fals
   if (ledger) { installLedger(); reg('colony', 'ledger', ledgerSystem, 140); }
   if (deeds) reg('colony', 'deeds', deedsSystem, 150);
   if (chronicle) installChronicle();
-  installAlchemy();   // ---- v0.10.3 MIX: what a mixture bill takes and makes, and the hourly look at the recipe book (quiet while ALCH2 is off) ----
+  installAlchemy();   // ---- v0.10.3 MIX: what a mixture bill takes and makes, and the hourly look at the recipe book ----
   installSeasons2();   // ---- v0.9 SEA: the hourly snowpack, flood and heat step (quiet while SEASONS2 is off) ----
   if (commands) { installResearchCommands(); installTradeCommands(); installCaravanCommands(); }
   installExpeditions();   // C6.5: inert without s.colony.exped

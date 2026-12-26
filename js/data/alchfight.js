@@ -1,4 +1,4 @@
-// v0.10.3 THROW: what a mixture does once it leaves the bench (owner THROW; behind ALCH2, js/game/core/flags.js). What is in a
+// v0.10.3 THROW: what a mixture does once it leaves the bench (owner THROW; docs/SYSTEMS-V10.md "Alchemy"). What is in a
 // mixture is js/data/alchemy.js (MIX); how it lands is js/game/threat/alchfight.js; the small reads other systems make (who
 // is held, hidden, slowed, hardened) are js/game/threat/mixstate.js. Original text only. Numbers are integers; 20 ticks are
 // one second at 1x, 600 one game hour.
@@ -58,7 +58,6 @@ export const ALCHF_WORDS = Object.freeze({
   used: 'Mixtures used: {list}',
   hitOwn: '{who} hurt {whom} with {name}',
   no: Object.freeze({
-    off: 'Mixtures come in a later version',
     key: 'No such mixture',
     who: 'Nobody to use it',
     dead: 'They are dead',

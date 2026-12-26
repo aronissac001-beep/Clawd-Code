@@ -326,7 +326,7 @@ export function installKit(registerArt, registerTileArt = null, opts = {}) {
   installMachines2(registerArt, entryFor, opts.state, artMeta, kitSprite);
   // ---- v0.10.2 FART: valves, tanks, grilles, radiators and engines, pipes through walls, the boiler's gauge ----
   installPipes3(registerArt, entryFor, opts.state, artMeta, kitSprite);
-  // ---- v0.10.3 AART: the alchemist's bench shows what is in its retort (ALCH2) ----
+  // ---- v0.10.3 AART: the alchemist's bench shows what is in its retort ----
   installAlchemy2(registerArt, entryFor, opts.state, artMeta);
   if (registerTileArt) {
     registerTileArt('rock', (g, x, y, t) => { paintRockTile(g, x, y, t.mask, t.mat, t.known, t.detail); if (t.known && t.ore) paintOreGlint(g, x, y, t.ore, t.detail, t.mask); return true; });

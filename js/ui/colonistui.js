@@ -41,6 +41,7 @@ import { talk2On, thoughtsTab, relationsTab } from './thoughtsui.js';
 import { areaRow } from './zonesui.js';   // v0.8 ZON
 import { childSection } from './childui.js';   // v0.9 KID
 import { woundsSection } from './battleui.js';   // v0.9 CMB
+import { mixJobText, gearMixes } from './alchui.js';   // v0.10.3 AUI
 const TAB_THOUGHTS = $t('talk2.tab.thoughts'), TAB_RELATIONS = $t('talk2.tab.relations');
 function talkTabs(tabs) {
   if (!talk2On()) return tabs;
@@ -176,6 +177,8 @@ export function jobText(c, s = null) {   // s (v0.8 W3-SHIP): the state, for a s
   // v0.9.0 W7-SHIP: the W7 jobs in words (not "Fish2")
   if (j.type === 'fish2' || j.type === 'engrave2' || j.type === 'prospect' || j.type === 'areaReturn') return $t('ship090.job.' + j.type);   // t-keys: ship090.job.fish2 ship090.job.engrave2 ship090.job.prospect ship090.job.areaReturn
   if (j.type === 'getout' || j.type === 'stepout') return $t('safe.job.' + j.type);   // v0.10.3 SAFE: t-keys: safe.job.getout safe.job.stepout
+  const mj = mixJobText(c);
+  if (mj) return mj;   // v0.10.3 AUI: bringing a potion, loading an engine, or unable to act
   if (j.type === 'bail') return $t('w10.bail.job');   // v0.9.8: a Drain mark's bucket carrier
   return JOB_TEXT[c.job.type] || c.job.type.charAt(0).toUpperCase() + c.job.type.slice(1);
 }
@@ -351,6 +354,7 @@ function gearTab(el, ctx, c) {
   }
   el.append(tiles([{ ic: 'shield', label: $t('mx.worn'), value: `${worn}/${rows.length}` }, { ic: 'gold', label: $t('mx.gearWorth'), value: worth, sub: $t('mx.coins') }, { ic: 'sword', label: $t('mx.duty'), value: c.soldier ? $t('colonistui.on') : $t('colonistui.off'), sub: $t('colonistui.soldierDuty') }]));
   el.append(secHead('shield', $t('mx.worn'), { help: $t('colonistui.colonistsFetchTheBest') }), h('div', { role: 'list' }, ...rows));
+  gearMixes(el, ctx, c);   // v0.10.3 AUI: the flasks and coated arrows they carry
   const outfits = all('outfit');
   const cur = g.outfit || (c.soldier ? 'soldier' : 'worker');
   if (outfits.length) {

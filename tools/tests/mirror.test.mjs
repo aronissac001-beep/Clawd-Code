@@ -3,12 +3,19 @@
 // - nested diff apply: entity patches (fields, sub-fields, deleted keys, id order), sub-records with their key order
 // - a mirror fed only patches equals the source (stateHash) after 2,000 ticks of a bot scene (a fortress, bot v3),
 //   every patch structured-cloned as postMessage would, and stays equal to a hold rebuilt from a save blob
+// - an order given while the game is paused shows on the mirror at once (v0.10.3)
 // - MainHost is today's path: send is applyCommand with the log, step ticks
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MirrorSource, applyPatch, applyDiff, layerGeom, diffChunks, packChunks, unpackChunks, fingerprint, patchBytes } from '../../js/game/core/mirror.js';
 import { MainHost } from '../../js/game/core/simhost.js';
-import { installSim } from '../../js/game/core/setup.js';
+import { installSim, foundColony, findSite } from '../../js/game/core/setup.js';
+import { applyCommand } from '../../js/game/core/commands.js';
+import { addBuilding } from '../../js/game/core/apply.js';
+import { tick } from '../../js/game/core/sim.js';
+import { grantTech } from '../../js/game/colony/research.js';
+import { mixBill } from '../../js/game/colony/alchemy.js';
+import { kitMix } from '../../js/game/threat/alchfight.js';
 import { stateHash } from '../../js/game/core/state.js';
 import { BUS } from '../../js/game/core/bus.js';
 import { drain } from '../../js/game/core/events.js';
@@ -76,6 +83,26 @@ test('entity and sub-record patches apply in place, with deletions and key order
   assert.deepEqual(Object.keys(o), ['d', 'a']);
   assert.notEqual(fingerprint({ a: 1, b: 2 }), fingerprint({ b: 2, a: 1 }), 'key order counts');
   assert.equal(fingerprint(new Uint8Array([1, 2, 3])), fingerprint(new Uint8Array([1, 2, 3])));
+});
+
+test('an order given while the game is paused shows on the mirror at once: a hold record, a squad\'s kit, a bench\'s bill', async () => {
+  installSim({ stage: '2', reset: true });
+  const s = foundColony({ seed: 'PAUSED', name: 'Paused Hold' });
+  for (const id of ['herbalism', 'mixtures']) grantTech(s, id);
+  for (let k = 0; k < 700; k++) tick(s);
+  const c = s.col[0], at = findSite(s, c.x >> 5, c.y >> 5, 2, 1, 1), b = addBuilding(s, 'alchemist', at[0], at[1], 0, null, { st: 'done' });
+  assert.ok(applyCommand(s, { t: 'squad', id: 1, add: [c.id] }).ok); assert.ok(applyCommand(s, { t: 'squad', id: 1, uniform: { flask: 'water+herbs' } }).ok);
+  const m = await loadBlob(await saveBlob(s), { pristine: pristineOf(s) }), src = new MirrorSource(s, { bus: BUS, onRender: onRenderDirty });
+  const post = (full) => applyPatch(m, structuredClone(src.collect({ full }).patch), { mark: () => {} });
+  post(true); post(false); assert.equal(stateHash(m), stateHash(s));
+  const order = (id, cmd) => { const r = applyCommand(s, cmd); assert.ok(r.ok, r.reason); src.ack(id, r); post(false); assert.equal(stateHash(m), stateHash(s), `${cmd.t}: the mirror follows with no tick`); };
+  order(1, { t: 'squad', id: 1, uniform: { flask: null } });
+  assert.equal(kitMix(m, 1).flask, null);
+  order(2, { t: 'bill', op: 'add', bId: b.id, bill: mixBill('flask', 'water+herbs', 2) });
+  assert.equal(m.bld[b.id].bills.length, 1);
+  order(3, { t: 'squad', id: 1, uniform: { flask: 'oil+ash' } });
+  order(4, { t: 'mixRule', on: false });
+  src.dispose();
 });
 
 test('a mirror fed only patches equals its source after 2,000 ticks of a bot fortress', async () => {

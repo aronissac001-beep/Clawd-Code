@@ -56,7 +56,7 @@ import { foeStats, foeSpeed, affixPct, COMBAT } from './stats.js';
 import { makeNemesis, nemesisById, markReturn, escaped, slay, fullName } from './nemesis.js';
 import { digStep } from './sappers.js';
 import { noteRaidSrc } from '../colony/knowsources.js';   // v0.9.9 SRC
-// v0.10.3 THROW (ALCH2): what mixtures do to foes, and the few flasks they bring
+// v0.10.3 THROW: what mixtures do to foes, and the few flasks they bring
 import { heldMix, speedMix, guardMix, wakeMix, hiddenMix, isChanged } from './mixstate.js';
 import { packFlask, onDowned } from './mixuse.js';
 

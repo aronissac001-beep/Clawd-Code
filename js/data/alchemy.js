@@ -1,4 +1,4 @@
-// v0.10.3 MIX: the first age of alchemy (owner MIX; behind ALCH2, js/game/core/flags.js; docs/SYSTEMS-V10.md, Alchemy).
+// v0.10.3 MIX: the first age of alchemy (owner MIX; docs/SYSTEMS-V10.md, Alchemy).
 // Rows only; the rules that turn them into mixtures are js/game/colony/alchemy.js, what a mixture does in the world is
 // js/game/threat/alchfight.js. Original text only. Numbers are integers; 600 ticks are one game hour.
 //
@@ -168,7 +168,7 @@ export const ALCH_WORDS = F({
   hintOpposite: 'They hiss at each other. It may spoil.', hintDrown: 'The {base} may drown it.',
   friendArrow: 'An arrow hurts whoever it helps. Throw it in a flask instead.', friendSiege: 'A siege vessel lands like a boulder. Throw it in a flask to help friends.',
   flaskFirst: 'Nobody knows yet what it does. Try it once in a flask.',
-  noTech: 'The hold must learn Mixtures first.', noKey: 'That is not a mixture.', noWay: 'There is no such use.', later: 'Mixtures come in a later version.',
+  noTech: 'The hold must learn Mixtures first.', noKey: 'That is not a mixture.', noWay: 'There is no such use.',
   need: 'Needs {list}.', needOne: '{n} more {what}',
   startTitle: 'The hold can mix', startText: 'An Alchemist\'s bench needs only wood and stone blocks. Say there what a mixture should do and how you will use it. The recipe book begins with {list}; everything else is learned by trying it once.',
   newTitle: 'New mixture: {name}', newText: '{who} tried {ings} in {base}. {words} It is in the recipe book.',

@@ -961,7 +961,7 @@ export function mountShell(root, api) {
         const hit = pickAt(s, wpt.x, wpt.y, cam.zoom, null, undefined, deep ? viewZ() : null);
         if (!(hit && hit.kind === 'colonist')) { const tl = tileZ(wpt.x, wpt.y); orderDrafted(ctx, orderIds, foe ? { foe } : tl); return; }   // the level shown (4.4)
       }
-      if (foe) { const raid = s.raids.find((r) => r.members.includes(foe.id)); select({ kind: 'raid', id: raid ? raid.id : null }); return; }
+      if (foe) { const raid = s.raids.find((r) => r.members.includes(foe.id)); select({ kind: 'raid', id: raid ? raid.id : null, foe: foe.id }); return; }
       const sel = pickAt(s, wpt.x, wpt.y, cam.zoom, prev, undefined, deep ? viewZ() : null);
       if (!sel) { closePeek(); return; }
       const again = sel.kind === 'colonist' ? sel.again : false;
