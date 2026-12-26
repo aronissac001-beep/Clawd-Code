@@ -53,6 +53,7 @@ import { DEPOSITS } from '../data/worldgen.js';
 import { wiresOffered, wiresSummary, wiresLegend, wiresDetails } from './mechui.js';
 // ---- v0.10.2 FUI ----
 import { pipesOffered, pipesSummary, pipesLegend, pipesDetails, fillAir, airSummary, airLegend, airDetails } from './flowui.js';
+import { powerOffered, powerSummary, powerLegend, powerDetails, modernOn } from './modernui.js';   // v0.11.0 MUI: the Power view, 'current'
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
 // t-keys: ov.* sky.* letter.* uiart.heatEven ux2.ov.* ux2.ex.*
@@ -61,7 +62,7 @@ export const say = (key, v) => t(key, v);
 /** The overlay words: every row is in strings-en.js now (C10.3 folded the C4.6b/C8 fallbacks in). */
 const word = (key, v) => say(key, v);
 /** The picker icon of an overlay ('ov.<kind>'; Power borrows the gear). */
-const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'wheel' : k === 'wires' ? 'mach.wire' : k === 'pipes' ? 'mach.pipe' : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
+const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'wheel' : k === 'wires' ? 'mach.wire' : k === 'pipes' ? 'mach.pipe' : k === 'current' ? (ICON_NAMES.includes('mach.current') ? 'mach.current' : 'nova') : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
 export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power', 'ores']);
@@ -75,6 +76,7 @@ export const overlaysFor = (s) => {
   const list = OVERLAYS.filter((k) => (k !== 'reach' || reachOn(s)) && !FOLDED[k]);
   if (wiresOffered(s) || powerOn(s)) list.push('wires');   // v0.10.1 MUI
   if (pipesOffered(s)) list.push('pipes');   // v0.10.2 FUI
+  if (powerOffered(s)) list.push('current');   // v0.11.0 MUI
   if (!ux2On()) return list;
   // UX2: the six everyday views first (Temperature, Water, Air, Light, Rooms, Areas), then the rest; Beauty folds into
   // Rooms (By quality) but stays reachable on its own
@@ -84,7 +86,7 @@ export const overlaysFor = (s) => {
 /** UX2: the everyday overlays, in picker order ('zones' is the Areas view: zones and areas outlined). */
 export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'zones', 'ores']);
 /** UX2: an overlay's picker and legend name. */
-export const ovName = (k) => (k === 'wires' ? t('flow3.ov.wires') : k === 'pipes' ? t('flow3.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
+export const ovName = (k) => (k === 'wires' ? t(modernOn() ? 'modern.ov.wires' : 'flow3.ov.wires') : k === 'pipes' ? t('flow3.ov.name') : k === 'current' ? t('modern.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
 /** UX2: the heat classes in degrees (the very cuts fillField uses). */
 export const heatRangeWord = (c) => t('ux2.ov.heat.' + c);
 /** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */
@@ -254,6 +256,7 @@ export function summaryLine(s, kind, z) {
   }
   if (kind === 'wires') return wiresSummary(s, z);   // v0.10.1 MUI
   if (kind === 'pipes') return pipesSummary(s);   // v0.10.2 FUI
+  if (kind === 'current') return powerSummary(s);   // v0.11.0 MUI
   if (kind === 'rooms') {
     const R = s.rt.room, seen = new Set();
     if (R) for (let p = 0, b = z * PLANE; p < PLANE; p++) { const id = R[b + p]; if (id) seen.add(id); }
@@ -310,6 +313,7 @@ export function legendOf(kind, s = null, z = 0) {
   if (kind === 'zones') return [];
   if (kind === 'wires') return s && powerOn(s) ? [...wiresLegend(), ...legendOf('power').filter((_, q) => q === 1 || q === 3 || q === 4)] : wiresLegend();   // v0.10.1 MUI; v0.10.2 FUI: the shafts' load under them
   if (kind === 'pipes') return pipesLegend();   // v0.10.2 FUI
+  if (kind === 'current') return powerLegend(s);   // v0.11.0 MUI
   if (kind === 'air') return airLegend().map((e) => ({ word: e.word, css: `rgb(${FIELD_RGBA.air[e.cls].slice(0, 3).join(', ')})` }));
   if (kind === 'ores') {
     // v0.9.8 ORE: the ores present on the view level (from the last fill), then plain rock
@@ -404,6 +408,7 @@ function roomsOnLevel(s, z) {
 export function ux2LegendLines(s, kind) {
   if (kind === 'wires') return [t('mech2.ov.how')];   // v0.10.1 MUI
   if (kind === 'pipes') return [t('flow3.ov.how')];   // v0.10.2 FUI
+  if (kind === 'current') return [t('modern.ov.how')];   // v0.11.0 MUI
   if (kind === 'air') return [t('flow3.air.how')];
   const out = [explainLine('ov.' + kind)];
   if (kind === 'heat') out.push(t('ux2.ov.comfort', { c: (HEAT2_DATA && HEAT2_DATA.comfort) || 14 }));
@@ -504,6 +509,7 @@ export function mountOverlays(hooks) {
     if (st.kind === 'ores') { openMinerals(ctx); return; }   // v0.9.8 ORE: the Minerals list is the details
     if (st.kind === 'wires') { wiresDetails(ctx); return; }   // v0.10.1 MUI
     if (st.kind === 'pipes') { pipesDetails(ctx); return; }   // v0.10.2 FUI
+    if (st.kind === 'current') { powerDetails(ctx); return; }   // v0.11.0 MUI
     if (st.kind === 'air') { airDetails(ctx); return; }
     const z = ctx.z ? ctx.z() : 0, k = st.kind === 'rooms' && st.roomMode === 'quality' ? 'beauty' : st.kind;
     ctx.openSheet(ovName(st.kind), (el) => {
@@ -538,7 +544,8 @@ export function mountOverlays(hooks) {
     if (!hooks.rail) return;
     if (st.land) { hooks.rail.style.paddingRight = ''; return; }
     const w = box.getBoundingClientRect().width;
-    hooks.rail.style.paddingRight = w > 0 ? `${Math.ceil(w) + 12}px` : '';
+    if (!(w > 0)) return;   // v0.11 ARC: hidden under a sheet or a card: the rail keeps its room, and is fitted again when the box is back
+    hooks.rail.style.paddingRight = `${Math.ceil(w) + 12}px`;
   }
   function openSky() {
     ctx.openSheet(say('sky.title'), (el) => {
@@ -663,6 +670,7 @@ export function mountOverlays(hooks) {
     on('forecast', (e) => post(stormLetter(s, e.data, e.tick))),
     on('firedamp', (e) => post(blastLetter(s, e.data, e.tick))),
   ];
+  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => fitRail()); ro.observe(box); offs.push(() => ro.disconnect()); }   // v0.11 ARC
 
   const api = {
     box, sky, btn, pick, legend,

@@ -52,6 +52,8 @@ test('alerts: starving, raid on the map, idle after a game hour (v0.6.2: no Hear
   const c0 = s.col[1];
   c0.job = null; c0.drafted = false;
   assert.equal(idleRule.test(s, { idleSince: new Map([[c0.id, s.tick - 10]]) }), null, 'not after 10 ticks');
+  assert.equal(idleRule.test(s, { idleSince: new Map([[c0.id, s.tick - TICKS_PER_HOUR]]) }), null, 'v0.11 ARC: not on the first morning of a hold');
+  s.tick += 6 * TICKS_PER_HOUR;
   const a = idleRule.test(s, { idleSince: new Map([[c0.id, s.tick - TICKS_PER_HOUR]]) });
   assert.ok(a && a.target.open === 'idle', 'after a game hour (v0.9.6: the tap opens the Idle sheet)');
   // raid: run to the arrival

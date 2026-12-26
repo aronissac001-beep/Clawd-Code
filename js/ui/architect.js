@@ -24,6 +24,7 @@ import '../game/tools/wallmount.js';   // v0.8 LIT: ?lights2=1
 import { engrave2On } from '../game/work/engrave.js';   // v0.8 ENG (and ?engrave2=1)
 import { isMachineDef, setupCards } from './mechui.js';   // v0.10.1 MUI: the Machines group
 import { flowSetupCards, flowHidden } from './flowui.js';   // v0.10.2 FUI: pipes, steam and air
+import { isModernDef, modernShown, modernPage } from './modernui.js';   // v0.11.0 MUI: the group 'Modern'
 export { STAGE };
 const notZone = (d) => d.kind !== 'zone' && d.kind !== 'designation';
 /** Build tabs (doc 10.3 order); each picks its defs. */
@@ -66,7 +67,7 @@ const STAMP_TEXT = {
 export function tabDefs(tab) {
   const t = BUILD_TABS.find((x) => x.id === tab);
   if (!t || !t.pick) return [];
-  return all('structure').filter((d) => availableIn(d, STAGE) && d.kind !== 'zone' && d.kind !== 'designation' && !hasFlag(d, 'start') && !DECK_DEFS.has(d.id) && !flowHidden(d) && t.pick(d));   // v0.8 BRG: decks come from the Bridge tool
+  return all('structure').filter((d) => availableIn(d, STAGE) && d.kind !== 'zone' && d.kind !== 'designation' && !hasFlag(d, 'start') && !DECK_DEFS.has(d.id) && !flowHidden(d) && !isModernDef(d) && t.pick(d));   // v0.8 BRG: decks come from the Bridge tool; v0.11.0 MUI: the nine stand in their own group (Machines > Modern)
 }
 
 /**
@@ -122,6 +123,10 @@ export function buildPanel(el, ctx, state) {
     const info = (d) => { state.info = d.id; show(id, true); const pn = grid.closest('.ec-panel'); if (pn) pn.scrollTop = 0; };
     const sel = state.info ? structDef(state.info) : null;
     if (sel && id !== 'rooms' && tabDefs(id).includes(sel)) grid.append(infoCard(ctx, sel, () => { state.info = null; show(id, true); }));
+    // v0.11.0 MUI: Machines has two pages once electricity is well begun: 'Gears and pipes' and 'Modern'
+    const five = id === 'machines' && modernShown(ctx.s);
+    if (five) grid.append(h('div.ec-seg.ec-span', { role: 'group', 'aria-label': t('modern.group') }, ...[['old', 'modern.group.old'], ['new', 'modern.group.new']].map(([k, key]) => { const on = (state.age || 'old') === k, x = h('button.ec-seg-b' + (on ? '.on' : ''), { type: 'button', 'data-act': 'build-age-' + k, 'aria-pressed': on ? 'true' : 'false', text: t(key) }); onTap(x, () => { state.age = k; state.info = null; show(id, true); }); return x; })));   // t-keys: modern.group.*
+    if (five && state.age === 'new') { if (sel && isModernDef(sel)) grid.append(infoCard(ctx, sel, () => { state.info = null; show(id, true); })); grid.append(...modernPage(ctx, buildCard, info)); return; }
     if (id === 'machines') { const sc = setupCards(ctx, buildCard); sc.splice(sc.length - 1, 0, ...flowSetupCards(ctx, buildCard)); grid.append(...sc); }   // v0.10.1 MUI, v0.10.2 FUI (before the Parts head)
     if (id === 'rooms') shut = roomCards(grid, ctx);
     else {

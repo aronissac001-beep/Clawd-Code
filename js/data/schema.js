@@ -47,8 +47,8 @@ export const SCHEMA_VERSION = 1;
 // and guest bunk stamp); A adds flags.js TAVERN (false until T.6); until then flags.TAVERN is undefined: the gate is closed.
 // CITYTYPE, POWER, GEARWORK (EMBERCROWN-CITY.md H31, C5.1): the signature structures (structures/civic.js). A adds the
 // flags in C5.6 (CITYTYPE), C8.8 (POWER) and C9.7 (GEARWORK); until then the flag is undefined and the gate is closed.
-export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS', 'PEOPLES3', 'WARES', 'FLOW3', 'ALCH2']);
-const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts', PEOPLES3: 'peoples3', WARES: 'wares', FLOW3: 'flow3', ALCH2: 'alch2' });
+export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS', 'PEOPLES3', 'WARES', 'FLOW3', 'ALCH2', 'MODERN']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts', PEOPLES3: 'peoples3', WARES: 'wares', FLOW3: 'flow3', ALCH2: 'alch2', MODERN: 'modern' });
 /** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
 export function gateOpen(g, flags = FLAGS) {
   if (!g) return true;
@@ -177,6 +177,10 @@ export const DATA_FILES = Object.freeze([
   { path: 'alchemy.js', owner: 'MIX' },   // the four items, their recipes and the category; ASPECT, BASE, INGREDIENT, PAIR, DELIVERY and ALCH read by colony/alchemy.js
   // ---- v0.10.3 THROW (what mixtures do) ----
   { path: 'alchfight.js', owner: 'THROW' },   // the thoughts and the Chronicle line; FX and ALCHF balance and ALCHF_WORDS read by threat/alchfight.js and mixstate.js
+  // ---- v0.11 COLD (heat, cold, light and clean air from machines) ----
+  { path: 'climate.js', owner: 'COLD', reuse: true },   // the four machines' numbers and words; read by world/climate.js, world/pipes.js and work/rot.js, not a registry kind
+  // ---- v0.11 AUTO (the control desk) ----
+  { path: 'control.js', owner: 'AUTO', reuse: true },   // what a rule may ask and do, its words and the ready-made ones; read by world/control.js and core/commands.js, not a registry kind
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',

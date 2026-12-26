@@ -28,6 +28,7 @@ const GR = await import('../../js/game/core/grid.js');   // live W: a hold sets 
 const { TER, TILE: T } = GR;
 const { addBuilding } = await import('../../js/game/core/apply.js');
 const { FX_IDS, SHAPES } = await import('../../js/data/alchfight.js');
+const { ASPECT } = await import('../../js/data/alchemy.js');
 const A = await import('../../js/engine/art/alchemy2.js');
 const X = await import('../../js/engine/render/alchfx.js');
 const { iconBits, ICON_NAMES } = await import('../../js/ui/icons.js');
@@ -71,8 +72,9 @@ SP0.c.width = 16; SP0.c.height = 22;
 const sprite = () => SP0;
 const man = (id, x, y) => ({ id, x: (x + 0.5) * T, y: (y + 0.5) * T, z: 0, hp: {} });
 
-test('twelve effects: the ones the fight knows, each its own outline and its own colour, and the buttons use the same picture', () => {
-  assert.deepEqual([...IDS].sort(), [...FX_IDS].sort());
+test('seventeen effects: the twelve the fight knows and the five for machines, each its own outline and its own colour, and the buttons use the same picture', () => {
+  assert.deepEqual([...IDS].sort(), [...FX_IDS, 'seal', 'filter', 'purify', 'clean', 'cool'].sort());   // v0.11.0 MART: the second age
+  assert.deepEqual([...IDS].sort(), Object.keys(ASPECT).sort());
   const shape = new Set(), colour = new Set();
   for (const id of IDS) {
     const v = A.ASPECT_ART[id], bits = A.bitsOf(v.icon);
@@ -82,7 +84,7 @@ test('twelve effects: the ones the fight knows, each its own outline and its own
     assert.equal(iconBits('alch.' + id).map((n) => n.toString(16).padStart(4, '0')).join(''), bits, `${id}: icons.js and the art agree`);
     assert.ok(ALCH_SFX.includes(v.sound), id);
   }
-  assert.equal(shape.size, 12); assert.equal(colour.size, 12);
+  assert.equal(shape.size, IDS.length); assert.equal(colour.size, IDS.length);
   // by shape alone: any two differ in a fifth of the pixels of the larger one
   const on = (id) => iconBits('alch.' + id), pop = (n) => { let c = 0; for (; n; n &= n - 1) c++; return c; };
   for (const a of IDS) for (const b of IDS) if (a < b) { const p = on(a), q = on(b); let d = 0, m = 0, k = 0; for (let y = 0; y < 16; y++) { d += pop(p[y] ^ q[y]); m += pop(p[y]); k += pop(q[y]); } assert.ok(d >= 0.2 * Math.max(m, k), `${a} and ${b}: ${d} of ${Math.max(m, k)}`); }
@@ -95,7 +97,7 @@ test('a mixture tints every delivery; mixtures that look alike share a picture; 
   bind();
   for (const d of A.DELIVERIES) {
     const seen = new Set(IDS.map((id) => A.mixSprite(d, 'water+' + id)));
-    assert.equal(seen.size, 12, d);
+    assert.equal(seen.size, IDS.length, d);
     assert.notEqual(A.mixSprite(d, 'water+heal'), A.mixSprite(d, 'water+heal+frost'), `${d}: the second effect shows`);
     const g = fakeCtx({}), n = COUNT.draw;
     assert.equal(A.drawMixItem(g, { k: d, m: 'oil+acid', n: 1, x: 1, y: 1 }), true); assert.equal(COUNT.draw, n + 1);
@@ -235,7 +237,7 @@ test('with the hold\'s own rules and fight: a flask thrown is seen in the air, b
   const f = field(); A.bindAlch2({ mix: null, fight: null });
   try {
     const looks = new Set(M.allMixes().map((k) => A.mixLook(k).a)); looks.delete('other');
-    assert.deepEqual([...looks].sort(), [...FX_IDS].sort(), 'every effect the rules can make has its look');
+    assert.ok(FX_IDS.every((k) => looks.has(k)) && [...looks].every((k) => IDS.includes(k)), 'every effect the rules can make has its look');
     for (const d of A.DELIVERIES) assert.equal(M.itemOfDelivery(d), A.deliveryOf(d));
     const at = f.at(12, 6), key = 'water+salt';
     assert.equal(A.mixLook(key).a, 'frost');

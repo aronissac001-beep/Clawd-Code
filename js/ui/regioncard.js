@@ -319,7 +319,10 @@ export function createRegionPanel(panel, realm, { map = null, used = [], start =
       const body = cardBody(realm, rx, ry, { ...cf0, onPick: select, size });
       const F = body.cf.facts;
       const head = h('div.ec-rc-head', { style: { display: 'flex', alignItems: 'center', gap: '8px', flex: 'none' } },
-        h('h3.ec-sub', { text: t('card.title', { name: F.name, x: rx, y: ry }), style: { ...S.h, flex: '1 1 auto', minWidth: '0' } }), findBtn(false));
+        // the name alone on its line and the place in the world under it: a long name beside the button broke in the middle of '(102, 64)'
+        h('div', { role: 'group', 'aria-label': t('card.title', { name: F.name, x: rx, y: ry }), style: { flex: '1 1 auto', minWidth: '0' } },
+          h('h3.ec-sub', { style: { ...S.h, minHeight: '0' } }, h('span', { text: F.name, style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } })),
+          h('span.ec-rc-at', { text: t('arc.siteAt', { x: rx, y: ry }), style: { ...S.num, display: 'block', whiteSpace: 'nowrap', padding: '2px 0 0 13px' } })), findBtn(false));
       const parts = [head];
       if (fs && fs.active && fs.result.count) {
         const k = fs.at(rx, ry);

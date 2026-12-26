@@ -32,6 +32,7 @@ import { TICKS_PER_HOUR, TICKS_PER_MIN, TICKS_PER_DAY } from '../game/core/time.
 import { TILE, W, PLANE, idx, inB, tileOfW } from '../game/core/grid.js';
 import { BASE, INGREDIENT, DELIVERY } from '../data/alchemy.js';
 import { hasTech } from '../game/colony/research.js';
+import { modernOn } from '../game/core/flags.js';   // v0.11.0 MUI
 import * as ART from '../engine/art/alchemy2.js';
 import * as MIX from '../game/colony/alchemy.js';
 import * as FIGHT from '../game/threat/alchfight.js';
@@ -48,13 +49,21 @@ export const EFFECTS = Object.freeze([
   ['heal', 'throw'], ['blast', 'siege'], ['frost', 'throw'], ['sleep', 'throw'], ['change', 'shot'], ['haste', 'drink'],
   ['stoneskin', 'drink'], ['fear', 'throw'], ['acid', 'shot'], ['smoke', 'throw'], ['glow', 'throw'], ['fire', 'throw'],
 ].map(([id, way]) => Object.freeze({ id, way })));
-/** The four uses: what the player calls it, the delivery it makes. */
-export const WAYS = Object.freeze([['drink', 'potion'], ['throw', 'flask'], ['shot', 'coated'], ['siege', 'vessel']].map(([id, delivery]) => Object.freeze({ id, delivery })));
+/** v0.11.0 MUI: the five that work in machines (Chemistry): a canister carries them. */
+export const MACHINE_FX = Object.freeze(['seal', 'filter', 'purify', 'clean', 'cool'].map((id) => Object.freeze({ id, way: 'machine' })));
+const ALL_FX = Object.freeze([...EFFECTS, ...MACHINE_FX]);
+const isMachineFx = (id) => MACHINE_FX.some((e) => e.id === id);
+/** The uses: what the player calls it, the delivery it makes. The fifth, 'machine', opens with Chemistry (waysNow). */
+export const WAYS = Object.freeze([['drink', 'potion'], ['throw', 'flask'], ['shot', 'coated'], ['siege', 'vessel'], ['machine', 'canister']].map(([id, delivery]) => Object.freeze({ id, delivery })));
 const wayOf = (id) => WAYS.find((w) => w.id === id) || WAYS[1];
+/** v0.11.0 MUI: may this row (a use, a base, an ingredient) be used yet? The second age waits for Chemistry. */
+const usable = (s, row) => !!row && (!row.age || row.age === 1 || (modernOn() && !!s && ask(R, 'usable', s, row) === true));
+export const chemOn = (s) => usable(s, DELIVERY.canister);
+const waysNow = (s) => WAYS.filter((w) => usable(s, DELIVERY[w.delivery]));
 const wayFor = (delivery) => (WAYS.find((w) => w.delivery === delivery) || WAYS[1]).id;
 /** Glyphs until a picture of its own is there. */
-const FX_IC = Object.freeze({ heal: 'heart', blast: 'nova', frost: 'deepcold', sleep: 'moon', change: 'mystery', haste: 'fast', stoneskin: 'shield', fear: 'skull', acid: 'wx.rain', smoke: 'wx.fog', glow: 'beacon', fire: 'flame' });
-const WAY_IC = Object.freeze({ drink: 'food', throw: 'up', shot: 'sword', siege: 'tower' });
+const FX_IC = Object.freeze({ heal: 'heart', blast: 'nova', frost: 'deepcold', sleep: 'moon', change: 'mystery', haste: 'fast', stoneskin: 'shield', fear: 'skull', acid: 'wx.rain', smoke: 'wx.fog', glow: 'beacon', fire: 'flame', seal: 'wall', filter: 'wind', purify: 'ov.water', clean: 'hammer', cool: 'deepcold' });
+const WAY_IC = Object.freeze({ drink: 'food', throw: 'up', shot: 'sword', siege: 'tower', machine: 'gear' });
 const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
 const low = (x) => (x ? x.charAt(0).toLowerCase() + x.slice(1) : x);
 export const fxName = (id) => t('alch.fx.' + id);
@@ -90,7 +99,7 @@ export function spanWord(ticks) {
 const lastsOf = (e) => (e.ticks ? e.ticks | 0 : e.hours ? e.hours * TICKS_PER_HOUR : 0);
 /** An effect a mixture has, for a use: { id, name, strength, facts: ['3 of 5', '2 tiles', '40 min'] }. */
 function effectView(e, way) {
-  const facts = [], r = way === 'drink' ? 0 : e.radius | 0, l = lastsOf(e);
+  const facts = [], r = way === 'drink' || way === 'machine' ? 0 : e.radius | 0, l = lastsOf(e);
   if (r > 0) facts.push(TILES(r));
   if (l > 0) facts.push(spanWord(l));
   return { id: e.aspect, name: fxName(e.aspect), strength: Math.max(1, Math.min(5, e.strength | 0)), facts };
@@ -117,8 +126,8 @@ export function costOf(s, key, way) {
   const needs = (c.needs || []).map((n) => ({ k: n.k, m: n.m || null, name: n.name || stuffName(n.k, n.m), have: n.have | 0, want: n.want | 0, ok: (n.have | 0) >= (n.want | 0) }));
   return { ok: !!c.ok, why: c.why || null, needs, makes: c.makes || DELIVERY[wayOf(way).delivery].makes, never: !!c.never };
 }
-/** What the button makes: a mixture nobody has made yet is tried as a flask first, whatever its use will be. */
-const tryAs = (v, way) => (v && !v.known ? 'throw' : way);
+/** What the button makes: a mixture nobody has made yet is tried as a flask first, whatever its use will be; one for machines in a canister. */
+const tryAs = (v, way) => { if (!v || v.known) return way; const l = (ask(R, 'firstWays', v.key) || ['flask']).map(wayFor); return l.includes(way) ? way : l[0] || 'throw'; };   // v0.11.0 MUI: firstWays
 /** The best mixture for an effect and a use: { key, view, cost } or { key: null, why }. */
 export function planFor(s, aspect, way) {
   const b = ask(R, 'bestFor', s, aspect, wayOf(way).delivery), key = b && typeof b === 'object' ? b.key : b;
@@ -210,7 +219,7 @@ const billMix = (bl) => (bl && bl.ingredients && bl.ingredients.mix) || null;
 const billWay = (bl) => wayFor((Object.values(DELIVERY).find((d) => d.recipe === bl.recipe) || DELIVERY.flask).id);
 export const mixBillName = (bl) => (billMix(bl) ? t('alch.item.' + billWay(bl), { mix: low(mixNameOf(billMix(bl))) }) : null);
 /** 'Clean water 1, Herb 2' of a mixture bill. */
-export function mixBillLine(bl) { const m = infoOf(billMix(bl)); return m ? cap(list([labelOf(rowOf(bases(), m.base)), ...m.ings.map((id) => labelOf(rowOf(stuffs(), id)))].map(low))) : null; }
+export function mixBillLine(bl) { const m = infoOf(billMix(bl)); return m ? cap(list([labelOf(BASE[m.base]), ...m.ings.map((id) => labelOf(INGREDIENT[id]))].map(low))) : null; }
 /** '2 batches, 4 in all' of a bill that counts down. */
 export const mixBillText = (bl) => (billMix(bl) && bl.mode === 'count' ? t('alch.batches', { n: bl.n, all: bl.n * DELIVERY[wayOf(billWay(bl)).delivery].makes }) : null);
 /** What a mixture bill waits for, in a sentence, or null: its ingredients follow the mixture, not the recipe's own row. */
@@ -252,6 +261,15 @@ function homeView(el, ctx, b, st) {
     g.append(c);
   }
   el.append(g);
+  if (chemOn(s)) {   // v0.11.0 MUI: the machine jobs, under a head of their own
+    const g2 = h('div.ec-alch-grid', { role: 'list' });
+    for (const e of MACHINE_FX) {
+      const c = h('button.ec-alch-fx', { type: 'button', 'data-act': 'alch-fx-' + e.id, 'data-fx': e.id }, h('span.ec-alch-pic', null, pic('fx', e.id, 32)), h('span', { text: fxName(e.id) }));
+      onTap(c, () => { Object.assign(st, { intro: false, view: 'pick', fx: e.id, way: 'machine', key: null }); turn(ctx); });
+      g2.append(c);
+    }
+    el.append(h('h3.ec-alch-q', { text: t('alch.q.machine') }), g2);
+  }
   const n = (ask(R, 'bookOf', s) || []).length;
   el.append(h('div.ec-row.ec-alch-two', null,
     btn('.ec-act', t('alch.b.book', { n }), 'alch-book', () => openBook(ctx, { onPick: (key) => loadMix(ctx, st, key) })),
@@ -260,16 +278,16 @@ function homeView(el, ctx, b, st) {
 }
 /** Show a known mixture on the make screen, with a use that suits it. */
 function loadMix(ctx, st, key) {
-  const v = mixView(ctx.s, key), first = v && v.effects[0] ? v.effects[0].id : 'heal', row = EFFECTS.find((e) => e.id === first) || EFFECTS[0];
+  const v = mixView(ctx.s, key), first = v && v.effects[0] ? v.effects[0].id : 'heal', row = ALL_FX.find((e) => e.id === first) || EFFECTS[0];
   let way = row.way;
-  if (costOf(ctx.s, key, way).never) way = (WAYS.find((w) => !costOf(ctx.s, key, w.id).never) || WAYS[1]).id;
+  if (costOf(ctx.s, key, way).never) way = (waysNow(ctx.s).find((w) => !costOf(ctx.s, key, w.id).never) || WAYS[1]).id;
   Object.assign(st, { view: 'pick', fx: null, way, key });
   if (ctx.sheets && ctx.sheets.depth && ctx.sheets.depth()) ctx.sheets.back(); else turn(ctx);
 }
 /** The four uses as one row of pictures. */
 function wayRow(s, st, ctx, keyOf) {
   const box = h('div.ec-alch-ways', { role: 'radiogroup', 'aria-label': t('alch.q.how') });
-  for (const w of WAYS) {
+  for (const w of waysNow(s)) {
     const no = keyOf(w.id), on = st.way === w.id;
     const c = h('button.ec-alch-way' + (on ? '.on' : '') + (no ? '.dim' : ''), { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'alch-way-' + w.id }, h('span.ec-alch-pic', null, pic('way', w.id, 26)), h('span', { text: wayName(w.id) }));
     onTap(c, () => { st.way = w.id; if (st.fx) (st.used = st.used || {})[st.fx] = w.id; ctx.refreshSheet(); });
@@ -294,7 +312,8 @@ function pickView(el, ctx, b, st) {
   const bar = h('div.ec-alch-bar');
   el.append(bar);
   bar.append(headRow(ctx, st.fx ? fxName(st.fx) : plan.view ? plan.view.name : '', st.fx ? pic('fx', st.fx, 26) : null, () => { st.view = 'home'; st.key = null; turn(ctx); }));
-  bar.append(h('h3.ec-alch-q', { text: t('alch.q.how') }), wayRow(s, st, ctx, never));
+  if (st.fx && isMachineFx(st.fx)) { st.way = 'machine'; bar.append(h('p.ec-alch-where', { text: t('alch.where.' + st.fx) })); }   // v0.11.0 MUI: one use only, so where it goes stands there. t-keys: alch.where.*
+  else bar.append(h('h3.ec-alch-q', { text: t('alch.q.how') }), wayRow(s, st, ctx, never));
   if (!plan.key || !plan.view) { el.append(h('p.ec-alch-none', { role: 'status', text: plan.why || t('alch.no.way') })); el.append(h('div.ec-row.ec-alch-two', null, btn('.ec-act', t('alch.b.change'), 'alch-change', () => startMixer(ctx, st, null)))); return; }
   el.append(mixCard(plan.view, plan.cost, st.way, false, batchesOf(st, plan.view, plan.cost)));
   makeRow(el, ctx, b, st, plan);
@@ -342,8 +361,8 @@ export function addMixBill(ctx, b, key, way0, n, keep = false, v = null) {
 const itemWords = (way, v) => (v.known ? t('alch.item.' + way, { mix: low(v.name), item: '' }) : t('alch.mix.unknownLow'));   // t-keys: alch.item.*
 
 // ---- the mixer: three slots -------------------------------------------------------------------------------------------------------------
-const bases = () => Object.values(BASE).filter((r) => !r.age || r.age === 1);
-const stuffs = () => Object.values(INGREDIENT).filter((r) => !r.age || r.age === 1);
+const bases = (s) => Object.values(BASE).filter((r) => usable(s, r));
+const stuffs = (s) => Object.values(INGREDIENT).filter((r) => usable(s, r));
 const rowOf = (l, id) => l.find((x) => x.id === id) || null;
 const labelOf = (row) => (row ? row.name || stuffName(row.k, row.m) : '');
 const artOf = (row, size) => (BASE[row.id] === row ? pic('base', row.id, size) : stuffArt(row.k, row.m, size));
@@ -351,10 +370,9 @@ const artOf = (row, size) => (BASE[row.id] === row ? pic('base', row.id, size) :
 const haveOf = (s, row) => { if (!row.k) return null; let c = 0; for (const it of s.items) if (it && !it.f && it.k === row.k && (!row.m || it.m === row.m)) c += it.n; return c; };
 
 function startMixer(ctx, st, key) {
-  const m = key ? infoOf(key) : null, bl = bases();
   // with no mixture to start from: the first base and ingredient the hold has, so there is always something on the screen
-  const s = ctx.s, first = (l) => (l.find((r) => haveOf(s, r) !== 0) || l[0] || { id: null }).id;
-  Object.assign(st, { view: 'mix', base: m ? m.base : first(bl), ings: m ? m.ings.slice(0, 2) : [first(stuffs())], slot: -1 });
+  const s = ctx.s, m = key ? infoOf(key) : null, bl = bases(s), first = (l) => (l.find((r) => haveOf(s, r) !== 0) || l[0] || { id: null }).id;
+  Object.assign(st, { view: 'mix', base: m ? m.base : first(bl), ings: m ? m.ings.slice(0, 2) : [first(stuffs(s))], slot: -1 });
   turn(ctx);
 }
 /** The mixture the three slots make, or null. */
@@ -365,7 +383,7 @@ function mixerView(body, ctx, b, st) {
   el.append(bar);
   bar.append(headRow(ctx, t('alch.mixer'), null, () => { if (st.slot >= 0) { st.slot = -1; ctx.refreshSheet(); return; } st.view = st.fx || st.key ? 'pick' : 'home'; turn(ctx); }));
   const slots = h('div.ec-alch-slots', { role: 'group', 'aria-label': t('alch.slots') });
-  const rows = [rowOf(bases(), st.base), rowOf(stuffs(), ings[0]), rowOf(stuffs(), ings[1])];
+  const rows = [rowOf(bases(s), st.base), rowOf(stuffs(s), ings[0]), rowOf(stuffs(s), ings[1])];
   rows.forEach((r, i) => {
     const c = h('button.ec-alch-slot' + (st.slot === i ? '.on' : '') + (r ? '' : '.empty'), { type: 'button', 'data-act': 'alch-slot-' + i, 'aria-expanded': st.slot === i ? 'true' : 'false' },
       h('span.ec-alch-sl', { text: t('alch.slot.' + i) }), h('span.ec-alch-pic', null, r ? artOf(r, 32) : h('span.ec-alch-ic', { html: icon('plus') })), h('span.ec-alch-sn', { text: r ? labelOf(r) : t('alch.slot.none') }));   // t-keys: alch.slot.*
@@ -386,8 +404,8 @@ function optionGrid(el, ctx, st) {
   const s = ctx.s, i = st.slot, base = i === 0;
   const g = h('div.ec-alch-opts', { role: 'list', 'aria-label': t('alch.slot.' + i) });
   const taken = base ? null : st.ings[i === 1 ? 1 : 0];   // two different ones: the other slot's is not offered
-  const all = (base ? bases() : stuffs()).filter((r) => r.id !== taken).map((r) => ({ r, have: haveOf(s, r) }));
-  const order = new Map(EFFECTS.map((e, q) => [e.id, q]));
+  const all = (base ? bases(s) : stuffs(s)).filter((r) => r.id !== taken).map((r) => ({ r, have: haveOf(s, r) }));
+  const order = new Map(ALL_FX.map((e, q) => [e.id, q]));
   all.sort((a, b) => (b.have !== 0) - (a.have !== 0) || (order.get(a.r.aspect) ?? 0) - (order.get(b.r.aspect) ?? 0) || (b.r.s | 0) - (a.r.s | 0));
   const cur = base ? st.base : st.ings[i - 1];
   const make = (id) => { const ings = st.ings.slice(); if (!base) ings[i - 1] = id; return slotKey(base ? id : st.base, ings.filter(Boolean)); };
@@ -422,14 +440,14 @@ function bookView(el, ctx, st, o) {
     clear(chips); clear(res);
     const book = bookList(s), has1 = new Set();
     for (const k of book) for (const e of (infoOf(k) || { effects: [] }).effects) has1.add(e.aspect);
-    for (const id of [null, ...EFFECTS.map((e) => e.id).filter((id) => has1.has(id))]) {
+    for (const id of [null, ...ALL_FX.map((e) => e.id).filter((id) => has1.has(id))]) {
       const on = st.fx === id;
       const c = h('button.ec-gd-chip.ec-alch-chip' + (on ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': on ? 'true' : 'false', 'data-act': 'alch-f-' + (id || 'all') }, id ? pic('fx', id, 20) : null, h('span', { text: id ? fxName(id) : t('alch.book.all') }));
       onTap(c, () => { st.fx = id; paint(); });
       chips.append(c);
     }
     const q = st.q.trim().toLowerCase();
-    const rows = book.map((k) => [k, mixView(s, k)]).filter(([, v]) => v && (!st.fx || v.effects.some((e) => e.id === st.fx)) && (!q || [v.name, v.say, ...v.effects.map((e) => e.name), ...v.ings.map((x) => labelOf(rowOf(stuffs(), x))), labelOf(rowOf(bases(), v.base))].join(' ').toLowerCase().includes(q)));
+    const rows = book.map((k) => [k, mixView(s, k)]).filter(([, v]) => v && (!st.fx || v.effects.some((e) => e.id === st.fx)) && (!q || [v.name, v.say, ...v.effects.map((e) => e.name), ...v.ings.map((x) => labelOf(INGREDIENT[x])), labelOf(BASE[v.base])].join(' ').toLowerCase().includes(q)));
     if (!rows.length) { res.append(empty('book', book.length ? t('alch.book.none') : t('alch.book.empty'), book.length ? t('alch.book.noneText') : t('alch.book.emptyText'))); return; }
     const pins = pinsOf(s);
     for (const [k, v] of rows) res.append(bookRow(ctx, k, v, pins.includes(k), () => o.onPick && o.onPick(k), paint));
@@ -441,7 +459,7 @@ function bookView(el, ctx, st, o) {
 }
 const STAR = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.5l-5.9 3.3 1.3-6.7L2.5 9.5l6.6-.8z" fill="var(--star, none)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 function bookRow(ctx, key, v, pinned, fn, again) {
-  const way = (EFFECTS.find((e) => v.effects[0] && e.id === v.effects[0].id) || EFFECTS[0]).way;
+  const way = (ALL_FX.find((e) => v.effects[0] && e.id === v.effects[0].id) || EFFECTS[0]).way;
   const go = h('button.ec-alch-row', { type: 'button', 'data-act': 'alch-mix', 'data-mix': key }, h('span.ec-alch-pic', null, mixPic(key, way, 32)), h('span.ec-alch-ot', null, h('b', { text: v.name }), h('span', { text: (mixView(ctx.s, key, way) || v).say })));   // the picture and the sentence show the same use
   onTap(go, fn);
   const star = h('button.ec-alch-star' + (pinned ? '.on' : ''), { type: 'button', 'data-act': 'alch-pin', 'data-mix': key, 'aria-pressed': pinned ? 'true' : 'false', 'aria-label': t(pinned ? 'alch.unpin' : 'alch.pin', { name: v.name }), html: STAR });
@@ -452,16 +470,18 @@ function bookRow(ctx, key, v, pinned, fn, again) {
 // ---- picking a mixture for a use: what is in stock, then what is in the book -----------------------------------------------------------------
 /**
  * One list for the squad kit and the siege engines. o: { title, way, cur, onPick(key | null), none: the words of the first row }.
+ * v0.11.0 MUI, for a machine's canister: fits(key) leaves out what does nothing there, say(view) the line of a row, extra() stands on top.
  * A mixture nobody has made yet may be chosen too: the row says so, and the one who asked shows 'Make 4'.
  */
 export function openMixPicker(ctx, o) {
   const s = ctx.s, open = !!(ctx.sheets && ctx.sheets.isOpen && ctx.sheets.isOpen());
   const choose = (key) => { o.onPick(key); if (open && ctx.sheets.back) ctx.sheets.back(); else ctx.closeSheet(); };
   ctx.openSheet(o.title, (el) => {
-    const inStock = mixStock(s, o.way), have = new Set(inStock.map((x) => x.key));
-    const book = bookList(s).filter((k) => !have.has(k) && !costOf(s, k, o.way).never);
-    const row = (key, n) => { const v = mixView(s, key, o.way); return v ? pickRow({ act: 'alch-pick', key, art: mixPic(key, o.way, 32), name: v.name, sub: v.say, right: n, on: key === o.cur, fn: () => choose(key) }) : null; };
+    const inStock = mixStock(s, o.way).filter((x) => !o.fits || o.fits(x.key)), have = new Set(inStock.map((x) => x.key));
+    const book = bookList(s).filter((k) => !have.has(k) && !costOf(s, k, o.way).never && (!o.fits || o.fits(k)));
+    const row = (key, n) => { const v = mixView(s, key, o.way); return v ? pickRow({ act: 'alch-pick', key, art: mixPic(key, o.way, 32), name: v.name, sub: (o.say && o.say(v)) || v.say, right: n, on: key === o.cur, fn: () => choose(key) }) : null; };
     const box = h('div.ec-alch-pick', { role: 'radiogroup', 'aria-label': o.title });
+    if (o.extra) el.append(o.extra());
     box.append(pickRow({ act: 'alch-pick-none', art: h('span.ec-alch-ic', { html: icon('x') }), name: o.none || t('alch.kit.none'), sub: o.noneSub || '', on: !o.cur, fn: () => choose(null) }));
     if (inStock.length) box.append(h('h3.ec-sub', { text: t('alch.pick.stock') }), ...inStock.map((x) => row(x.key, x.n)).filter(Boolean));
     if (book.length) box.append(h('h3.ec-sub', { text: t('alch.pick.book') }), h('p.ec-note', { text: t('alch.pick.bookNote') }), ...book.map((k) => row(k, 0)).filter(Boolean));
@@ -490,7 +510,7 @@ function choiceRow(ctx, o) {
   }
   return out;
 }
-const benchFor = (s) => s.bld.find((b) => b && isAlchBench(b) && b.st === 'done' && b.bills.length < 10) || null;
+export const benchFor = (s) => s.bld.find((b) => b && isAlchBench(b) && b.st === 'done' && b.bills.length < 10) || null;
 
 /** The mixtures of a squad's kit: { flask, coat }, each a key or null. */
 const kitMix = (s, id) => ask(F, 'kitMix', s, id) || { flask: null, coat: null };
@@ -654,12 +674,12 @@ const sum = (kids, words) => h('figure.ec-alch-fig', null, h('div', null, ...kid
 const plus = (x) => h('b.ec-alch-op', { text: x, 'aria-hidden': 'true' });
 export function alchGuideArt(id) {
   if (id === 'rule.alchemy') {
-    const ex = GUIDE_MIX.map((k) => infoOf(k)).find(Boolean), row = ex ? rowOf(stuffs(), ex.ings[0]) : null;
+    const ex = GUIDE_MIX.map((k) => infoOf(k)).find(Boolean), row = ex ? INGREDIENT[ex.ings[0]] : null;
     return h('div.ec-alch-figs', null,
       ex && row ? sum([pic('base', ex.base, 48), plus('+'), artOf(row, 48), plus('='), mixPic(ex.key, 'throw', 48)], t('alch.g.sum', { name: ex.name })) : null,
       h('figure.ec-alch-fig', null, h('div.ec-alch-gfx', null, ...EFFECTS.map((e) => h('span', null, pic('fx', e.id, 24), h('span', { text: fxName(e.id) })))), h('figcaption', { text: t('alch.g.fx') })));
   }
-  if (id === 'rule.concoctions') return h('div.ec-alch-figs', null, h('figure.ec-alch-fig', null, h('div.ec-alch-gway', null, ...WAYS.map((w) => h('span', null, pic('way', w.id, 48), h('b', { text: wayName(w.id) }), h('span', { text: t('alch.g.way.' + w.id) }))))));   // t-keys: alch.g.way.*
+  if (id === 'rule.concoctions') return h('div.ec-alch-figs', null, h('figure.ec-alch-fig', null, h('div.ec-alch-gway', null, ...WAYS.filter((w) => w.id !== 'machine' || modernOn()).map((w) => h('span', null, pic('way', w.id, 48), h('b', { text: wayName(w.id) }), h('span', { text: t('alch.g.way.' + w.id) }))))));   // t-keys: alch.g.way.*
   return null;
 }
 const GUIDE_MIX = ['water+herbs'];
@@ -671,4 +691,4 @@ export function guideMixRows(ctx, q) {
   return h('div', null, h('h3.ec-gd-gh', { text: t('alch.guide.group', { n: hit.length }) }), h('div.ec-gd-list', { role: 'list' }, ...hit.map((v) => { const b = h('button.ec-gd-row', { type: 'button', 'data-act': 'guide-mix', 'data-mix': v.key }, h('span.ec-gd-art', null, mixPic(v.key, 'throw', 32)), h('span.ec-gd-t', { text: v.name }), h('span.ec-gd-chev', { html: icon('chev'), 'aria-hidden': 'true' })); onTap(b, () => open(v)); return b; })));
 }
 /** 'Made of clean water, herbs and honey.' */
-const madeOf = (v) => h('p.ec-note', { text: t('alch.madeOf', { list: list([labelOf(rowOf(bases(), v.base)), ...v.ings.map((id) => labelOf(rowOf(stuffs(), id)))].map(low)) }) });
+const madeOf = (v) => h('p.ec-note', { text: t('alch.madeOf', { list: list([labelOf(BASE[v.base]), ...v.ings.map((id) => labelOf(INGREDIENT[id]))].map(low)) }) });

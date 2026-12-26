@@ -195,10 +195,10 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "e138278",
+  "commit": "76fdc48",
   "dirty": true,
   "date": "2026-12-26",
-  "note": "v0.10.3 ALCH2 and SAFE: an old hold that knows Alchemy knows Mixtures too (its knowledge record, and which document a trader brings); people step over sconces and rugs, and what the hold needs first is made first",
+  "note": "v0.11.0: a 'keep N' bill counts every unused piece at hand (work/bills.js piecesOf), and the early-food letter is reworded (data/fish.js)",
   "hour": {
    "tick": 868200,
    "hash": "5e4138253cd969d7",
@@ -327,7 +327,7 @@
   },
   "day": {
    "tick": 882000,
-   "hash": "86b668b5e5f67037"
+   "hash": "bc6f97dbfd334519"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

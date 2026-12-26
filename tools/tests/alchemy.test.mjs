@@ -61,10 +61,10 @@ const count = (s, k, m) => { let n = 0; forEachItem(s, (it) => { if (it.k === k 
 
 // ---- the rows ---------------------------------------------------------------------------------------------------------------
 test('data: 5 bases, 16 to 22 ingredients, 35 to 50 named pairs, every aspect has a source, every row a real item', () => {
-  assert.equal(Object.keys(BASE).length, 5);
-  const I = Object.values(INGREDIENT);
-  assert.ok(I.length >= 16 && I.length <= 22, `${I.length} ingredients`);
-  assert.ok(PAIR.length >= 35 && PAIR.length <= 50, `${PAIR.length} named pairs`);
+  const old = (r) => !r.age, I = Object.values(INGREDIENT), first = PAIR.filter((p) => p.ab.every((a) => old(ASPECT[a])));   // the second age has bounds of its own: chemistry.test.mjs
+  assert.equal(Object.values(BASE).filter(old).length, 5);
+  assert.ok(I.filter(old).length >= 16 && I.filter(old).length <= 22, `${I.filter(old).length} ingredients`);
+  assert.ok(first.length >= 35 && first.length <= 50, `${first.length} named pairs`);
   for (const r of [...I, ...Object.values(BASE).filter((b) => b.k)]) { assert.ok(def('item', r.k), r.k); if (r.m) assert.ok(def('material', r.m), r.m); assert.ok(r.n > 0 && r.n <= def('item', r.k).stack, r.id); }
   for (const a of Object.keys(ASPECT)) assert.ok(I.some((r) => r.aspect === a), `${a} has a source`);
   // each aspect has one that needs no rare gem and no goods of the late eras
@@ -72,7 +72,7 @@ test('data: 5 bases, 16 to 22 ingredients, 35 to 50 named pairs, every aspect ha
   assert.ok(Object.values(BASE).some((b) => !b.k), 'one base is free');
   const ab = PAIR.map((p) => p.ab.slice().sort().join('/')), no = OPPOSITES.map((o) => [o[0], o[1]].sort().join('/'));
   assert.equal(new Set([...ab, ...no]).size, ab.length + no.length, 'no pair twice, none both named and opposite');
-  assert.equal(new Set(PAIR.map((p) => p.name)).size, PAIR.length); assert.equal(new Set(PAIR.map((p) => p.does)).size, PAIR.length);
+  assert.equal(new Set(PAIR.map((p) => p.name)).size, PAIR.length); assert.equal(new Set(PAIR.map((p) => p.does || p.tool)).size, PAIR.length);
 });
 
 test('every base with one or two ingredients: a name, a plain sentence, sane numbers', () => {
@@ -84,19 +84,19 @@ test('every base with one or two ingredients: a name, a plain sentence, sane num
     n++;
     assert.ok(L.includes(key)); assert.equal(m.key, key); assert.equal(A.mixInfo([b, ...m.ings.slice().reverse()].join('+')).key, key);
     assert.match(m.name, /^[A-Z][A-Za-z' -]{4,44}$/, key);
-    assert.match(m.words, /^[A-Z][^{}]{12,150}\.$/, key); assert.ok(!/undefined|null/.test(m.words + m.name), key);
+    assert.match(m.words, /^[A-Z][^{}]{12,180}\.$/, key); assert.ok(!/undefined|null/.test(m.words + m.name), key);
     assert.ok(A.hintOf(null, b, m.ings).length > 10, key);
     if (m.spoils) { spoils++; assert.equal(m.effects.length, 0); assert.ok(m.why); continue; }
     assert.equal(m.why, null); assert.ok(m.effects.length >= 1 && m.effects.length <= 2, key);
     for (const e of m.effects) {
       assert.ok(ASPECT[e.aspect]); assert.ok(e.strength >= 1 && e.strength <= 5 && Number.isInteger(e.strength), key);
-      assert.ok(Number.isInteger(e.ticks) && e.ticks >= 0 && e.ticks <= 14400, `${key} ${e.ticks}`); assert.ok(e.radius >= 1 && e.radius <= 3, key);
+      assert.ok(Number.isInteger(e.ticks) && e.ticks >= 0 && e.ticks <= (ASPECT[e.aspect].side === 'tool' ? 3 * 144000 : 14400), `${key} ${e.ticks}`); assert.ok(e.radius >= 1 && e.radius <= 3, key);
       assert.equal(e.ticks === 0, e.aspect === 'blast', key);
     }
     assert.ok(!(m.good && m.harms)); assert.equal(m.lights, m.effects.some((e) => e.aspect === 'fire'), 'only a mixture made to burn burns');
     if (m.lights) assert.ok(!['water', 'brine'].includes(b), key);
-    for (const d of Object.keys(DELIVERY)) { const say = A.mixSay(key, d); assert.ok(say.startsWith(DELIVERY[d].who) && say.length < 170, say); const w = A.whyNot(d, key); assert.ok(w === null || /^[A-Z].*\.$/.test(w)); }
-    assert.equal(A.whyNot('flask', key), null, 'a flask takes anything that does something');
+    for (const d of Object.keys(DELIVERY)) { const say = A.mixSay(key, d); assert.ok((m.does ? say.startsWith(DELIVERY[d].who) : say === m.words) && say.length < 200, say); const w = A.whyNot(d, key); assert.ok(w === null || /^[A-Z].*\.$/.test(w)); }
+    assert.equal(A.whyNot('flask', key) === null, m.tools.length < m.effects.length, `${key}: a flask takes anything that does something to people`);
     // the same name is the same thing at the same strength of its first effect
     const what = m.effects.map((e) => e.aspect).join('/') + m.effects[0].strength + b;
     if (byName.has(m.name)) assert.equal(byName.get(m.name), what, m.name); else byName.set(m.name, what);
@@ -148,7 +148,7 @@ test('the bench: Mixtures opens it with wood and blocks; what a hold can make, w
   assert.equal(A.bestFor(s, 'heal', 'flask'), 'water+herbs');
   const un = A.canMake(s, 'vessel', 'ember+coal'); assert.ok(un.never && un.first); assert.match(un.why, /Try it once in a flask/);
   assert.equal(A.bestFor(s, 'heal', 'coated'), null, 'no arrow heals');
-  for (const a of Object.keys(ASPECT)) { const k = A.bestFor(s, a, 'flask'); assert.ok(k && A.mixInfo(k).effects.some((e) => e.aspect === a), a); }
+  for (const a of Object.keys(ASPECT).filter((x) => ASPECT[x].side !== 'tool')) { const k = A.bestFor(s, a, 'flask'); assert.ok(k && A.mixInfo(k).effects.some((e) => e.aspect === a), a); }
   put('honey', 10); assert.equal(A.bestFor(s, 'heal', 'flask'), 'water+herbs', 'what is known comes first');
   A.learnMix(s, 'water+honey'); assert.equal(A.bestFor(s, 'heal', 'flask'), 'water+honey', 'then the stronger one');
   put('gem', 1, 'emerald'); A.learnMix(s, A.mixKey('water', [G('emerald')])); assert.notEqual(A.bestFor(s, 'heal', 'flask'), undefined);

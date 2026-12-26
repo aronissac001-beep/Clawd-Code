@@ -44,6 +44,13 @@ import { installSeasons2 } from '../world/seasons2.js';
 import { installGuests2 } from './guests.js';   // ---- v0.9 VIS (visitors with stories) ----
 import { installGoals2 } from './goals.js';   // ---- v0.9 GOL (hold-wide goals) ----
 import { installAlchemy } from './alchemy.js';   // ---- v0.10.3 MIX (mixtures) ----
+import { installCurrent } from '../world/current.js';   // ---- v0.11 ELEC (current) ----
+import { knows as knowsTech, sameSpace } from '../world/mechanisms.js';   // ---- v0.11 ELEC ----
+import { installChemistry } from './chemistry.js';   // ---- v0.11 CHEM (canisters, the sprayer) ----
+import { chemPct } from './chemistry.js';   // ---- v0.11 COLD (a chiller's coolant) ----
+import { COOL_CHEM } from '../world/climate.js';
+import { installControl, bindDesk } from '../world/control.js';   // ---- v0.11 AUTO (the control desk) ----
+import { sprayState } from './chemistry.js';   // ---- v0.11 AUTO ----
 
 /** Works lose fame once a season (no-op with no tavern record). */
 const worksSeasonSystem = (s) => { if (s.colony && s.colony.tav && s.tick % TICKS_PER_DAY === 0 && dayOf(s.tick) % DAYS_PER_SEASON === 0) worksSeason(s); };
@@ -82,6 +89,10 @@ export function installColony({ tiers = false, research = false, charters = fals
   if (deeds) reg('colony', 'deeds', deedsSystem, 150);
   if (chronicle) installChronicle();
   installAlchemy();   // ---- v0.10.3 MIX: what a mixture bill takes and makes, and the hourly look at the recipe book ----
+  installCurrent({ knows: knowsTech, sameSpace });   // ---- v0.11 ELEC: current, wire and motors (quiet in a hold with no electric machine) ----
+  installControl(); bindDesk('chem', { sprayState });   // ---- v0.11 AUTO: the control desk's rules (nothing at all in a hold without one) ----
+  installChemistry();   // ---- v0.11 CHEM: canisters and the sprayer (nothing in a hold with no canister loaded) ----
+  COOL_CHEM.pct = chemPct;   // ---- v0.11 COLD: a chiller runs on the coolant in its canister ----
   installSeasons2();   // ---- v0.9 SEA: the hourly snowpack, flood and heat step (quiet while SEASONS2 is off) ----
   if (commands) { installResearchCommands(); installTradeCommands(); installCaravanCommands(); }
   installExpeditions();   // C6.5: inert without s.colony.exped

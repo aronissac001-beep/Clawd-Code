@@ -354,6 +354,7 @@ function refreshDrive(s) {
     n.share = make <= 0 ? 0 : use > 0 ? Math.min(100, Math.floor((make * 100) / use)) : 100;
   }
 }
+export const MOTORED = new Map();   // v0.11.0 MART: machines with a motor, by id: its current 0-1 (js/engine/art/modern.js fills it)
 const SOLO = new Map();   // a source outside any network, by id: [share, read at]
 /** How fast part b turns, 0-1: its network's share; a lone source by what it makes; a lone consumer or shaft stands. */
 export function shareOf(s, b) {
@@ -362,6 +363,7 @@ export function shareOf(s, b) {
   refreshDrive(s);
   const n = NET.of.get(b.id);
   if ((fan || (r.use | 0) > 0) && modeOf(s, b) === 2) return 0;   // a lever or sensor holds it still
+  if (MOTORED.size) { const mo = MOTORED.get(b.id); if (mo > 0) return mo; }   // v0.11.0 MART: a motor turns it, whatever its shaft does
   if (n) return n.share / 100;
   if (fan) return 0.5;                                            // on no shaft: cranked by hand
   if (!(r.make > 0)) return 0;

@@ -262,3 +262,32 @@ export const THROW_JSON_FIELDS = Object.freeze({ colony: ['alchw'], hp: ['mx', '
 // s.colony: cut { v: 1, p: [[colId, since tick, 1 once the player ordered it, next try tick]], all: 1 when the whole band stands
 // off the hold's ground } (js/game/work/escape.js). A 'getout' job keeps its way in its one toil: { t: 'getout', p: [tile], st }.
 export const SAFE_JSON_FIELDS = Object.freeze({ colony: ['cut'] });
+
+// ---- v0.11 ELEC (dynamos, wire, accumulators, motors) ----
+// No codec change: json that travels whole, made with the first electric machine or motor. On s.colony: current { v: 1, n (counts
+// what changes the circuits), k (counts what changes who runs), t: tick the accumulators were last reckoned up, d: 0-2 work it out
+// again, w: [[a, b, first voxel, steps 'nesWud', auto 0/1]], o: [[bId, order]], x: [bId] left alone, s: [[bId, stored x 600,
+// units an hour in or out]], p: [[bId, percent]], i: [bId] idle dynamos, f: [bId] flooded, c: [[lowest bId, cut 0-2, hours short,
+// hours enough, hours over, told bits, made, asked]], auto: 1 after the first letter } (js/game/world/current.js). On a building:
+// motor 1 (core/schema.js).
+export const ELEC_JSON_FIELDS = Object.freeze({ colony: ['current'], bld: ['motor'] });
+
+// ---- v0.11 AUTO (the control desk) ----
+// No codec change: json that travels whole in the world record, made with a desk's first rule. On s.colony.world: ctl { v: 1, nx: the
+// next rule id, d: [[deskId, [rule]]], st: [[ruleId, on, since tick, told tick, condition 1 met, condition 2 met, fits]], h: [[bId * 2
+// (+ 1: its number), ruleId, on, put to, was]] what the desks hold, lost: [[voxel, [rule]]] the rules of desks that were destroyed }.
+// The shape of a rule, and `gone` [def, x, y, z] in one whose machine went, are described at the top of js/game/world/control.js.
+export const AUTO_JSON_FIELDS = Object.freeze({ world: ['ctl'] });
+
+// ---- v0.11 COLD (heater, chiller, grow lamp, compressor) ----
+// No codec change: json that travels whole, made with the first of the four and dropped with the last. On s.colony: climate { v: 1,
+// m: [[bId, number set (C), percent of its current at the last look, how far it has come up (0-100; a lamp: its light), 0 at work |
+// 1 at its number | 2 nothing it can do, 1 once a chiller has settled which way it faces]] } by bId (js/game/world/climate.js).
+export const COLD_JSON_FIELDS = Object.freeze({ colony: ['climate'] });
+
+// ---- v0.11 CHEM (canisters, the sprayer) ----
+// No codec change: json that travels whole, made with the first canister asked for. On s.colony: chem { v: 1, l: [[bId, the mixture in
+// it | null, tick it was loaded (later than now while the rest of the last one runs), sprays left, the mixture it waits for | null,
+// kept loaded 0/1, tick of the last spray, told that it is empty 0/1]] } in building order (js/game/colony/chemistry.js). A mist of a
+// sprayer among the clouds of alchw has sp: 1. On alch: st 2 once the first of the second age were given.
+export const CHEM_JSON_FIELDS = Object.freeze({ colony: ['chem'] });

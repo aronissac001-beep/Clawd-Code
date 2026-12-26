@@ -61,6 +61,17 @@ export const ASPECT_ART = Object.freeze({
     '.....b......', '.b...bb...b.', '.bb..bcb.bb.', '..bb.ccb.b..', 'b..bbccbbb.b', 'bbbbccccbbbb', '.bbccwwccbb.', '..bcwwwwcb..', 'bbbcwwwwcbbb', 'sssssssssssS', '.sSs.sSs.sS.', 's...s....s..']),
   fire: row([P.ember1, P.orange, P.flame], 'mixsplash', 'flame', [
     '.....a......', '.....ba.....', '..a..bba....', '..b..bbb..a.', '..ba.bcbb.b.', '.abbbbccbbb.', '.bbbccccbbb.', 'abbcccwccbba', 'abbccwwccbba', '.bbccwwccbb.', '..bbcwwcbb..', '...abbbba...']),
+  // ---- v0.11.0 MART: the five that work in machines (the modern age) ----
+  seal: row([P.stone0, P.umber3, P.sand], 'mixsplash', 'grit', [
+    '............', '............', '...cccccc...', '..cbbbbbba..', 'mmcbwbbbbamm', 'ssbwbbbbbbss', 'ssbbbbbbbbss', 'iibbbbbbbaii', '..bbbbbbaa..', '...aaaaaa...', '............', '............']),
+  filter: row([P.stone1, P.sand, P.bone], 'poof', 'grit', [
+    's..s...s..s.', '..s..s......', 's.......s..s', 'cccccccccccc', 'ckbkbkbkbkba', 'cbkbkbkbkbka', 'ckbkbkbkbkba', 'aaaaaaaaaaaa', '............', '..w......w..', '..w..w...w..', '.....w......']),
+  purify: row([P.water, P.mist, P.bone], 'mixsplash', 'spark', [
+    '.....cc.....', '.....cc.....', '....cwwc....', '.cccwwwwccc.', '.cccwwwwccc.', '....cwwc....', '.....cc.....', '.....cc.....', '............', 'bb...bbb..bb', '.bb.bb.bbbb.', '..bbb...bb..']),
+  clean: row([P.umber2, P.slate3, P.frost], 'mixsplash', 'spark', [
+    '.uuuuuuuuuu.', 'uttttttttttu', 'uuuuuuuuuuuu', '.b.b.b.b.b.b', '.b.b.b.b.b.b', '.b.b.b.b.b.b', '.c.c.c.c.c.c', '............', '.w.....w....', 'www...www..w', '.w.....w....', '............']),
+  cool: row([P.deep, P.shallow, P.frost], 'frostcrack', 'flake', [
+    '..mm....bb..', '.m..m...bb..', '.m..m...bb..', '.m..m...bb..', '.m..m...bb..', '.m..m...bb..', '.m..m.bbbbbb', '.mccm..bbbb.', 'm.cc.m..bb..', 'mccccm......', 'mccccm......', '.mmmm.......']),
 });
 const OTHER = row([P.water, P.shallow, P.mist], 'mixsplash', 'drip', ['............', '............', '....bbbb....', '...bccccb...', '..bcwwccbb..', '..bcwccbbb..', '..bccccbba..', '..bccbbbba..', '...bbbbba...', '....aaaa....', '............', '............']);
 export const aspectArt = (id) => ASPECT_ART[id] || OTHER;
@@ -73,6 +84,9 @@ export const BASE_ART = Object.freeze({
   oil: base([P.umber2, P.tan, P.flame], P.gold, ['....uu......', '....uu......', '...cbbbaa...', '...cbbb..a..', '..cbbbbb..a.', '.cbbbbbbb.a.', '.cwbbbbbbaa.', '.cwbbbbbb...', '.cbbbbbbb...', '.bbbbbbba.g.', '..bbbbba.gfg', '...aaaa...g.']),
   brine: base([P.slate2, P.frost, P.bone], P.slate3, ['...ccccc....', '..cwwwwb....', '.cwwwwbbk...', '.bbbbbbakccc', '.bbbbbbkcwwb', '.bbbbbakbbba', '..kkkkkkbbba', '.kccckkkbbba', '.cwwwbkkaaaa', '.bbbbba.....', '.bbbbba.....', '..aaaa......']),
   ember: base([P.ember0, P.ember1, P.orange], P.orange, ['...f........', '.......g....', '..g..b......', '....cbb..f..', '....bbbb....', '...cbfbba...', '..cbbbbfba..', '..bbfbbbba..', '.cbbbbfbbba.', '.bfbbbbbbfa.', 'bbbbbfbbbbba', 'aaaaaaaaaaaa']),
+  // ---- v0.11.0 MART: the two bases of the second age ----
+  steam: base([P.slate2, P.slate3, P.bone], P.frost, ['.........cc.', '........cccc', '....uu...cc.', '...uuuu.....', '..mmmmm..mm.', '.mwbbbbm.mm.', 'mwbbbbbbmm..', 'mbbbbbbbm...', 'mbbbbbbba...', '.mbbbbba....', '..aaaaa.....', '.f..g..f....']),
+  wax: base([P.umber3, P.gold, P.flame], P.gold, ['..ccc.......', '.cbbba......', 'cbbkbba.....', 'cbbkbbaccc..', '.bbbbacbbba.', '..aaacbbkbba', '..ccccbbkbba', '.cbbbabbbba.', 'cbbkbba.aaa.', 'cbbkbba.....', '.bbbba......', '..aaa.......']),
 });
 /** A base row by its id, whatever word the data uses for the salts ('ember', 'embersalt' ...). */
 export function baseArt(id) { const k = String(id || ''); return BASE_ART[k] || (k.startsWith('ember') ? BASE_ART.ember : k.startsWith('spirit') ? BASE_ART.spirit : BASE_ART.water); }
@@ -85,6 +99,8 @@ const ITEM = Object.freeze({
   flask: ['....WW....', '...WWWW...', '...GcbG...', '..tTtTtT..', '..GccbbG..', '.GwcbbbbG.', 'GwwcbbbbbG', 'GwcbbbbbbG', 'tTtTtTtTtT', 'GbbbbbbbaG', '.GxxxxxzG.', '..GGGGGG..'],
   coated: ['..c....c....c..', '..b....b....b..', '.cbz..cbz..cbz.', '.cbz..cbz..cbz.', 'cbbbzcbbbzcbbbz', 'x.T.zx.T.zx.T.z', '..T....T....T..', '.eeeeeeeeeeeee.', '.eteeeeteeeete.', '..T....T....T..', '.mTs..mTs..mTs.', '.mTs..mTs..mTs.', '.m.s..m.s..m.s.'],
   vessel: ['....WWWW....', '...WWWWWW...', '...eeeeee...', '..UuuuuuuU..', '.uuttuuuuue.', 'uuiiiiiiiiue', 'uiccccbbbbie', 'uicwwbbbbbie', 'uicwbbbbbbie', 'uixxxxxxzzie', 'uuiiiiiiiiee', 'IIIIIIIIIIII', '.uuuuuuuuee.', '..uuuuueee..', '...eeeeee...'],
+  // v0.11.0 MART: brass at both ends, a band of glass between, a stopcock on top
+  canister: ['.tWWt.....', '...tt.....', '..gffgu...', '.ugfgggtu.', 'ugffggggtu', 'eueeeeeeee', 'GwccbbbbbG', 'GwcbbbbbbG', 'GwbbbbbbbG', 'GxxxxxxzzG', 'GxxxxxzzzG', 'ugffggggtu', 'ugffggggtu', '.uggggttu.', '..eeeeee..'],
 });
 export const DELIVERIES = Object.freeze(Object.keys(ITEM));
 /** The delivery an item kind is ('potion' ...), or null. */
@@ -288,7 +304,7 @@ export const baseIcon = (id, px = 24) => gridIcon(baseArt(id).icon, tone(baseArt
 export const deliveryIcon = (id, px = 24) => gridIcon(DELIVERY_ART[id] || DELIVERY_ART.potion, tone([P.water, P.shallow, P.frost]), px);
 /** An item with its mixture in it (16 art px: use 32 or 48 px). */
 export const mixIcon = (delivery, key, px = 32) => canvasOf(px, 16, (g, k) => { const sp = mixSprite(delivery, key, 0); g.drawImage(sp.c, 2, 2, 16, 16, 0, 0, 16 * k, 16 * k); }, 'alch-ic');
-const WAY = Object.freeze({ drink: 'potion', throw: 'flask', shot: 'coated', siege: 'vessel' });
+const WAY = Object.freeze({ drink: 'potion', throw: 'flask', shot: 'coated', siege: 'vessel', machine: 'canister' });
 /** What js/ui/alchui.js asks for: a picture of an effect ('fx'), a use ('way': drink, throw, shot, siege) or a base ('base'), and an item with its mixture. */
 export function alchIcon(kind, id, px = 28) {
   if (kind === 'fx') return ASPECT_ART[id] ? effectIcon(id, px) : null;
@@ -302,6 +318,7 @@ export const DELIVERY_ART = Object.freeze({
   flask: ['........uu..', '.s.....uuu..', '..s...mbm...', 's....tTt....', '.s..mcbbm...', '...mcwbbbm..', '..mcwbbbbbm.', '..mcbbbbbbm.', '..mbbbbbbam.', '..mbbbbbaam.', '...mbbbaam..', '....mmmmm...'],
   coated: ['........cccc', '.......ccwwb', '......ccwbbb', '......cbbbbb', '.....tTbbbb.', '....tT.bbb..', '...tT....a..', '..tT........', 'rtT.......a.', 'wrw.........', 'wwr.........', '.ww.........'],
   vessel: ['....gggg....', '...gggggg...', '..uuuuuuue..', '.uuuuuuuuee.', '.uccccccbue.', 'uubcwbbbbuee', 'uubwbbbbauee', '.ubbbbbaaue.', 'IIIIIIIIIIII', '.uuuuuuuee..', '..uuuuuee...', '...eeeee....'],
+  canister: ['....ggg.....', '...ggggg....', '.....g......', '..gfffggtu..', '.gffggggttu.', '.tmmmmmmmmt.', '..mcwbbbbm..', '..mcbbbbbm..', '..mbbbbbam..', '.tmmmmmmmmt.', '.gffggggttu.', '..uuuuuuuu..'],   // v0.11.0 MART
 });
 /** The 16 x 16 one-bit bitmap of a 12 px grid as js/ui/icons.js writes it: ink and the dark tone are the holes. */
 export function bitsOf(rows) {

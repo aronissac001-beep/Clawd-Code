@@ -615,7 +615,7 @@ body.rail-hidden:not(.land) .ec-ledger:not(.small) { top: calc(var(--sa-t) + var
 body.has-ledger .ec-guide { display: none; }
 /* dawn toasts (Keeper's summary, an envoy left) queue under the dawn chip instead of over it (H-play 6) */
 body.has-ledger:not(.land):not(.has-sheet):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }
-body.has-ledger.rail-hidden:not(.land):not(.has-sheet):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + 60px); }
+body.has-ledger.rail-hidden:not(.land):not(.has-sheet):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }   /* v0.11 ARC: the dawn chip keeps its place without the rail, so a toast stays under it (it lay over it while someone's card was open) */
 body.land.has-ledger:not(.has-sheet):not(.has-peek):not(.has-panel):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + 60px); }
 body.land .ec-ledger { top: calc(var(--sa-t) + var(--top) + 8px); max-height: calc(100% - var(--sa-t) - var(--top) - var(--sa-b) - 16px); left: auto; right: calc(var(--sa-r) + var(--side) + 8px); width: min(400px, calc(100% - var(--sa-l) - var(--sa-r) - var(--side) - 16px)); margin: 0; }
 /* the Build and Mark panels own their taps: the ledger (z 16) would sit over a panel (z 13) and take them */
@@ -2287,3 +2287,71 @@ body.ec-ovlg.land.has-peek:has(.ec-peek.ec-mech-peek:not([hidden])) .ec-paused-t
 body.land.has-peek .ec-ov-end { flex-direction: column; align-self: flex-start; }
 body.land.has-peek:not(.has-panel):has(.ec-peek.ec-mech-peek:not([hidden])) .ec-alerts { display: flex; flex-direction: row-reverse; right: calc(var(--sa-r) + var(--side) + 384px + 16px); }
 body.land.has-peek:not(.has-panel):has(.ec-peek.ec-mech-peek:not([hidden]) .ec-flow) .ec-alerts { right: calc(var(--sa-r) + var(--side) + 424px + 16px); }
+
+/* ---------- v0.11.0 MUI: the modern age ---------- */
+/* the cards of the nine: the state line may run over two lines */
+.ec-peek:has([data-mech="modern"]) .ec-peek-sub { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+.ec-mod-two { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.ec-mod-two > .ec-mech-s { flex: 1 1 auto; flex-wrap: nowrap; }
+.ec-mod-two.one { flex-wrap: nowrap; gap: 8px; } .ec-mod-two.one .ec-mech-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .ec-mod-two.one > .ec-mech-s { flex: 0 0 auto; } .ec-mod-two.one > .ec-mod-order { flex: 1 1 auto; }
+.ec-mod-two.one .ec-mod-step .ec-mech-c { width: 44px; } .ec-mod-two.one .ec-mod-step b { min-width: 48px; font-size: var(--fs-3); }
+.ec-mod-step { border: 1px solid var(--line-soft); }
+.ec-mod-step .ec-mech-c { width: 48px; min-height: 46px; }
+.ec-mod-step b { min-width: 62px; font-size: 18px; }
+.ec-mod-order { flex: 1 1 236px; }
+.ec-mod-order .ec-mech-c { padding: 0 6px; font-size: var(--fs-2); }
+.ec-mod .ec-alch-choice, .ec-mech .ec-mod-motor, .ec-mech .ec-mod-can { min-height: 50px; padding-top: 3px; padding-bottom: 3px; margin: 0; }
+.ec-mod-can b em { font-style: normal; color: var(--brass-hi); }
+.ec-mod-motor.dim { opacity: 0.72; }
+.ec-mod-spray { flex: none; width: 100%; } .ec-mech-why > .ec-mod-spray { width: auto; padding: 0 10px; white-space: nowrap; }
+body.land .ec-peek.ec-mech-peek:has(.ec-mod-spray) { max-height: calc(100vh - var(--sa-t, 0px) - var(--top) - 10px); } body.land .ec-mod { gap: 4px; } body.land .ec-mod .ec-mech-why { padding-top: 3px; padding-bottom: 3px; }
+.ec-mod-look { width: 34px; height: 10px; flex: none; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.ec-mod-breaker { flex: none; width: 100%; margin: 4px 0 8px; }
+.ec-mod-intro { margin-bottom: 12px; } .ec-mod-intro p + p { margin-top: 7px; } .ec-mod-intro + .ec-act { width: 100%; }
+/* the Build menu's group */
+.ec-grid > .ec-card.ec-bc.ec-mod-card { height: auto; align-items: flex-start; padding: 6px 6px 7px 4px; }
+.ec-mod-card .ec-card-n { font-size: var(--fs-2); }
+.ec-mod-for { order: 1; font-size: var(--fs-1); line-height: 1.3; color: var(--text); }
+.ec-mod-card .ec-card-sub, .ec-mod-card .ec-card-why { order: 2; }
+.ec-mod-card.locked .ec-mod-for { color: var(--dim); }
+/* the control desk */
+.ec-rule { margin: 8px 0; padding: 4px 10px 8px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); box-shadow: var(--bevel); }
+.ec-rule.open { border-color: var(--brass-hi); }
+.ec-rule.off .ec-rule-w, .ec-rule.off .ec-rule-s { opacity: 0.6; }
+.ec-rule-b { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; text-align: left; }
+.ec-rule-w { flex: 1; min-width: 0; font-size: var(--fs-3); line-height: 1.3; }
+.ec-rule-chev .ic { width: 18px; height: 18px; color: var(--brass-hi); display: block; }
+.ec-rule-s { margin: 4px 0 2px; font-size: var(--fs-3); line-height: 50px; }
+.ec-rule-p { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; max-width: 100%; justify-content: center; padding: 0 9px; vertical-align: middle; line-height: 1.15; text-align: left; border-radius: var(--r-md); background: var(--well); border: 1px solid var(--brass-hi); color: var(--brass-hi); font-weight: 600; }
+.ec-rule-p.on { background: var(--sel); box-shadow: 0 0 0 1px var(--brass-hi); }
+.ec-rule-ed { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.ec-rule-is { font-size: var(--fs-2); color: var(--dim); }
+.ec-rule-seg { margin: 4px 0; }
+.ec-rule-else { margin: 4px 0; font-size: var(--fs-2); color: var(--dim); line-height: 1.3; }
+.ec-rule-state { display: flex; gap: 8px; align-items: baseline; margin: 2px 0 0; font-size: var(--fs-2); line-height: 1.3; color: var(--dim); }
+.ec-rule-state i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--dim); }
+.ec-rule-state.on { color: var(--good); } .ec-rule-state.on i { background: var(--good); border-color: var(--good); }
+.ec-rule-state.bad { color: var(--bad-text); } .ec-rule-state.bad i { border-radius: 2px; background: var(--bad); border-color: var(--bad); }
+.ec-rule-acts { display: flex; gap: 6px; margin-top: 8px; }
+.ec-rule-acts .ec-act { padding: 0 4px; min-width: 0; font-size: var(--fs-1); }
+.ec-rule-add, .ec-rule-own, .ec-rule-fix { flex: none; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.ec-rule-add .ic { width: 18px; height: 18px; display: block; }
+.ec-rule-own { margin: 10px 0; }
+.ec-rule-fix { width: auto; padding: 0 12px; }
+.ec-rule-why { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 6px 6px 10px; border-radius: var(--r-md); background: var(--warn-bg); border: 1px solid var(--warn); font-size: var(--fs-2); line-height: 1.3; }
+.ec-rule-why p { margin: 0; flex: 1; min-width: 0; } .ec-rule-why .ic { width: 18px; height: 18px; color: var(--warn); display: block; }
+.ec-rule-gone { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: var(--fs-2); color: var(--dim); } .ec-rule-gone > span { flex: 1; } .ec-rule-gone .ec-act { flex: none; padding: 0 14px; }
+.ec-rule-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.ec-rule-tab { flex: 1 1 30%; min-height: 44px; padding: 0 6px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); font-size: var(--fs-2); color: var(--dim); }
+.ec-rule-tab.on { background: var(--sel); color: var(--brass-hi); border-color: var(--brass-hi); font-weight: 650; }
+.ec-rule-now { flex: none; max-width: 84px; font-size: var(--fs-2); color: var(--brass-hi); text-align: right; font-variant-numeric: tabular-nums; }
+.ec-alch-row.dim { opacity: 0.74; }
+.ec-alch-where { margin: 4px 0 10px; font-size: var(--fs-2); line-height: 1.35; color: var(--dim); }
+/* the Guide's pictures: what runs between two machines */
+.ec-mod-run { flex: 1; max-width: 84px; height: 5px; border-radius: 3px; background: repeating-linear-gradient(90deg, #f3c44f 0 8px, transparent 8px 13px); }
+.ec-mod-run.drive { background: #b98b52; height: 7px; } .ec-mod-run.cold { background: repeating-linear-gradient(90deg, #9fdcff 0 6px, transparent 6px 11px); } .ec-mod-run.warm { background: repeating-linear-gradient(90deg, #ff9f6e 0 6px, transparent 6px 11px); }
+.ec-mod-run.light { background: linear-gradient(90deg, #ffe9a0, rgba(255, 233, 160, 0)); height: 14px; } .ec-mod-run.air { background: repeating-linear-gradient(90deg, #dfe8ee 0 4px, transparent 4px 9px); } .ec-mod-run.can { background: repeating-linear-gradient(90deg, #a5e58f 0 6px, transparent 6px 14px); }
+/* the technology tree's last column */
+.ec-tt-mod { margin: 4px 0 8px; } .ec-tt-how { margin: 3px 4px 0 8px; font-size: var(--fs-1); line-height: 1.3; color: var(--dim); }
+.ec-tt-modc { display: grid; grid-template-columns: repeat(2, 300px); gap: 4px 14px; } .ec-tt-modc .ec-tt-mod { margin: 0; }
+body.land .ec-rule-s { line-height: 48px; }

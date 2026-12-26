@@ -101,7 +101,9 @@ test('a founded hold of each biome shows >= 3 of its own plants and draws its ow
 // v0.10.0 W11-SHIP re-baselined it: every hold keeps an understanding record (s.colony.know2), and the three technologies
 // known from the start are no longer counted or chronicled as learned.
 // v0.10.2 W13-SHIP re-baselined it: the air of every room and open stretch is one record (s.rt.air v3), kept in the save.
-const LEGACY = { seed: 7, days: 3, hash: '5d7ed92b7b9f8819' };
+// v0.11.0 re-baselined it: a 'keep N' bill counts every unused piece at hand, not only stockpiled ones, and the early-food letter is
+// reworded. With only those two (work/bills.js, data/fish.js) put back, the v0.10.4 hash returns: the modern age is not in it.
+const LEGACY = { seed: 7, days: 3, hash: '09f0a58ac45e8920' };
 test('v1 worlds spawn as before: today\'s weights and first herds, the same hash after 3 days', () => {
   const s = foundColony({ seed: LEGACY.seed, name: 'Pin Hold', d: 20 });
   assert.equal(holdBiome(s), null);

@@ -455,3 +455,19 @@ export const FLOW3 = true;
 // (tools/gate.mjs, stage v0103) and opens the rows gated 'ALCH2'. Whoever knows Alchemy knows Mixtures from the first hour
 // (colony/alchemy.js alchHour), so an old hold's bench goes on working.
 export const ALCH2 = true;
+
+// ---- v0.11 MODERN (the first electric age; docs/SYSTEMS-V10.md "How the modern age works") ----
+// MODERN: dynamos, copper wire, accumulators and motors (js/data/modern.js, js/game/world/current.js), heat, cold and clean air
+// from machines (world/climate.js), the control desk (world/control.js), chemistry for machines (colony/chemistry.js) and the arc
+// tower. Off until the ship step: no row gated 'MODERN' is listed, no hook does anything and no record is made, so every hold
+// plays and hashes as before. Tests turn it on with setModern(true) (null goes back to the flag); a test that needs the rows in
+// the lists too (technologies, building menus) imports tools/tests/modernurl.mjs before the game. Debug URL: ?modern=1&worker=0.
+export const MODERN = false;
+let modernForce = null;
+/** Is the modern age on (the flag, or a test or the debug URL)? */
+export const modernOn = () => (modernForce === null ? MODERN : modernForce);
+export function setModern(on) { modernForce = on === null || on === undefined ? null : !!on; }
+if (typeof location !== 'undefined' && typeof location.search === 'string') {
+  const v = new URLSearchParams(location.search).get('modern');
+  if (v === '1') modernForce = true; else if (v === '0') modernForce = false;
+}

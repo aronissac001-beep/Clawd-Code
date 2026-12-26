@@ -91,13 +91,13 @@
  },
  "ms": 13430,
  "rebaselined": {
-  "commit": "65d1c4d",
+  "commit": "76fdc48",
   "dirty": true,
   "date": "2026-12-26",
-  "note": "v0.10.2 FLOW3: the air of every room and open stretch is one record (an old hold's smoke and foul air are turned into it once, thinned), and hand pumps and treadwheels get worked",
+  "note": "v0.11.0: a 'keep N' bill counts every unused piece at hand (work/bills.js piecesOf), and the early-food letter is reworded (data/fish.js)",
   "hour": {
    "tick": 121214,
-   "hash": "0620276be98036d5",
+   "hash": "51acae12cdc45fac",
    "moods": [
     {
      "id": 1,
@@ -127,7 +127,7 @@
   },
   "day": {
    "tick": 135014,
-   "hash": "c24ca4332b19c389"
+   "hash": "62e1786802013df6"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

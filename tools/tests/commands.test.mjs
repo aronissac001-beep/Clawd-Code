@@ -38,6 +38,10 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'rebuildSet', // v0.9.8 rebuild destroyed buildings
   'mixUse', 'engineLoad', 'mixRule', // v0.10.3 THROW
   'rescue', // v0.10.3 SAFE
+  'motor', 'wire', 'unwire', 'breaker', 'currentorder', // v0.11 ELEC
+  'load', 'spray', // v0.11 CHEM
+  'rule', // v0.11 AUTO
+  'aim', // v0.11 COLD
   'heat2Mode', 'setSensor', 'pipe']; // v0.9 HEAT; v0.10.1 MEC; v0.10.2 PIPE
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
@@ -125,6 +129,10 @@ const VALID = {
   pipe: { op: 'lay', path: [5, 6], mat: 'copper' }, // v0.10.2 PIPE
   mixUse: { how: 'throw', colId: 1, key: 'spirit+dimroot', at: { x: 5, y: 6, z: 0 } }, engineLoad: { bId: 3, mix: null }, mixRule: { on: true }, // v0.10.3 THROW
   rescue: { colId: 1 }, // v0.10.3 SAFE
+  motor: { id: 0, on: true }, wire: { a: 0, b: 1 }, unwire: { a: 0 }, breaker: { id: 0 }, currentorder: { id: 0, to: 'food' }, // v0.11 ELEC
+  rule: { desk: 0, rule: { when: [{ src: 'raid', op: 'is' }, { src: 'hour', op: 'above', v: 20, not: true }], join: 'or', then: { dst: 'gates', act: 'lock' }, hold: 10 } }, // v0.11 AUTO
+  load: { id: 0, key: 'water+clay', keep: false }, spray: { id: 0, sure: true }, // v0.11 CHEM
+  aim: { id: 0, to: -5 }, // v0.11 COLD
   foundDistrict: { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 5]] },
   expedition: { kind: 'raid', site: 2, squad: 1 },
   declareFree: {},
@@ -209,6 +217,10 @@ const INVALID = {
   pipe: [{ op: 'lay' }, { op: 'route', from: 3 }, { op: 'valve', set: 'open' }, { op: 'take', path: [] }, { op: 'dig', i: 3 }], // v0.10.2 PIPE
   mixUse: [{ how: 'throw', colId: 1, key: 'a' }, { how: 'eat', colId: 1, key: 'a' }, { how: 'drink', colId: 1, key: 'a', to: { kind: 'bld', id: 1 } }], engineLoad: [{ mix: 'a' }], mixRule: [{}], // v0.10.3 THROW
   rescue: [{}, { colId: 99 }, { colId: 'a' }], // v0.10.3 SAFE
+  motor: [{}, { id: 0 }, { id: -1, on: true }, { id: 0, on: 2 }], wire: [{}, { a: 0 }, { a: 'x', b: 1 }], unwire: [{}, { a: -1 }, { a: 0, b: 'x' }], breaker: [{}, { id: 1.5 }], currentorder: [{}, { id: 0, to: 'war' }], // v0.11 ELEC
+  rule: [{}, { desk: 0 }, { desk: 0, rule: {} }, { desk: 0, id: 1, at: 8 }, { desk: 0, rule: { when: [{ src: 'raid', op: 'is' }], then: { dst: 'gates', act: 'burn' } } }], // v0.11 AUTO
+  load: [{}, { id: -1, key: 'water+clay' }, { id: 0, key: 5 }, { id: 0, keep: 'yes' }], spray: [{}, { id: 'x' }, { id: 0, sure: 1 }], // v0.11 CHEM
+  aim: [{}, { id: -1, to: 5 }, { id: 0, to: 2.5 }, { id: 0, to: 900 }, { id: 0, turn: 1 }], // v0.11 COLD
   foundDistrict: [{}, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3], goods: [] }, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 0]] }],
 };
 

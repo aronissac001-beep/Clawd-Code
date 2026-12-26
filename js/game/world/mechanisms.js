@@ -65,6 +65,7 @@ import { markLoadsStale } from './power.js';
 import * as S2 from './sensors.js';
 import { SIEGE } from '../../data/structures/defence.js';
 import { installPipes } from './pipes.js';   // v0.10.2 PIPE
+import { installClimate } from './climate.js';   // v0.11 COLD
 
 export const MECH = WORLD.mech;
 export const GATE = Object.freeze({ CLOSED: 0, OPEN: 1, LOCKED: 2 });
@@ -88,7 +89,7 @@ export const isCounter = (b) => { const r = linkRow(b); return !!r && r.in === '
 export const isWaterClock = (b) => isTimer(b) && !!linkRow(b).water;
 /** A relay is linked to a source and drives targets of its own: a rod line or a counter. */
 export const isRelay = (b) => isRodLine(b) || isCounter(b);
-const isTarget = (b) => isGate(b) || isLinkableTrap(b) || isRelay(b) || S2.isRunner(b) || S2.isBell(b);
+const isTarget = (b) => isGate(b) || isLinkableTrap(b) || isRelay(b) || S2.isRunner(b) || S2.isBell(b) || S2.isSprayer(b);   // v0.11 AUTO: a sprayer
 const isSource = (b) => isLever(b) || isPlate(b) || isRodLine(b) || isTimer(b) || isCounter(b) || S2.isSensor(b);
 export { isTarget as isMechTarget, isSource as isMechSource };
 // Tech check without importing colony/research.js (an import cycle through work/construct.js): the tech's bit in
@@ -180,6 +181,7 @@ export function setLever(s, id, mode) {
   for (const g of linksOf(s, id)) {
     if (isGate(g)) { if (setGate(s, g, mode)) n++; } else if (isRodLine(g)) n += hold(s, g, mode, new Set([id]));
     else if (S2.isRunner(g)) { if (S2.holdPart(s, g, mode)) n++; }
+    else if (S2.isSprayer(g) && mode !== GATE.CLOSED && S2.setOff(s, g)) n++;   // v0.11 AUTO: a lever thrown sets it off
   }
   S2.bellCheck(s);
   return n;
@@ -194,6 +196,7 @@ function hold(s, r, mode, seen) {
   for (const g of linksOf(s, r.id)) {
     if (isGate(g)) { if (setGate(s, g, mode)) n++; } else if (isRodLine(g)) n += hold(s, g, mode, seen);
     else if (S2.isRunner(g)) { if (S2.holdPart(s, g, mode)) n++; }
+    else if (S2.isSprayer(g) && mode !== GATE.CLOSED && S2.setOff(s, g)) n++;   // v0.11 AUTO: a lever thrown sets it off
   }
   return n;
 }
@@ -221,6 +224,7 @@ function fireLinks(s, id, mode, seen, out = { gates: 0, traps: 0 }) {
     if (isGate(b)) { if (setGate(s, b, mode)) out.gates++; }
     else if (isRodLine(b)) { if (!seen.has(b.id)) { seen.add(b.id); fireLinks(s, b.id, mode, seen, out); } }
     else if (isCounter(b)) { if (!seen.has(b.id) && countPress(s, b)) { seen.add(b.id); pulseFrom(s, b, seen, out); } }
+    else if (S2.isSprayer(b)) { if (mode !== GATE.CLOSED && S2.setOff(s, b)) out.traps++; }   // v0.11 AUTO
     else if (S2.isRunner(b) || S2.isBell(b)) { if (S2.isRunner(b) && !isPlate(s.bld[id]) && S2.holdPart(s, b, mode)) out.gates++; }
     else if (isLinkableTrap(b)) { if (b.def === 'murderhole') dropHole(s, b); else springDeadfall(s, b); out.traps++; }
   }
@@ -384,5 +388,6 @@ export function installMechanisms() {
   });
   S2.installSensors();   // v0.10.1 MEC: sensors, waiting gates, bells, the shut-in check
   installPipes();        // v0.10.2 PIPE: pipes, tanks, valves, steam (world/pipes.js)
+  installClimate();      // v0.11 COLD: heater, chiller, grow lamp, compressor (world/climate.js)
 }
 export * from './sensors.js';

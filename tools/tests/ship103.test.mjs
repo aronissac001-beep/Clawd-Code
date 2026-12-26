@@ -199,9 +199,9 @@ test('every mixture in every delivery, from the bench to its use: it works, or s
   const p = findSite(s, tileOfW(c.x), tileOfW(c.y), 2, 1, 1), bench = addBuilding(s, 'alchemist', p[0], p[1], 0, null, { st: 'done' });
   put(foe, at[0], at[1]);
   let ok = 0, no = 0;
-  for (const key of MIX.allMixes()) {
+  for (const key of MIX.allMixes(1)) {   // the first age; every mixture of both, canisters and machines: chemistry.test.mjs
     MIX.learnMix(s, key);
-    for (const d of Object.keys(DELIVERY)) {
+    for (const d of Object.keys(HOW)) {
       const can = MIX.canMake(s, d, key), how = HOW[d], bill = MIX.mixBill(d, key, 1);
       assert.equal(validateCommand(s, { t: 'bill', op: 'add', bId: bench.id, bill }) || null, null, `${d} ${key}`);
       assert.equal(billWanted(s, { id: 1, ...bill }), !can.never, `${d} ${key}: the bench ${can.never ? 'will not start it' : 'would make it'}`);
@@ -215,7 +215,7 @@ test('every mixture in every delivery, from the bench to its use: it works, or s
       if (!MIX.mixInfo(key).lights) assert.equal(fireCount(s), 0, `${key} ${how} lit something`);
     }
   }
-  console.log(`  ${ok} work, ${no} say why`); assert.equal(ok + no, MIX.allMixes().length * 4);
+  console.log(`  ${ok} work, ${no} say why`); assert.equal(ok + no, MIX.allMixes(1).length * 4);
 });
 
 test('ALCH2 ships on, its switches are gone; an old hold that knows Alchemy knows Mixtures; the Guide\'s links hold', () => {
@@ -224,7 +224,7 @@ test('ALCH2 ships on, its switches are gone; an old hold that knows Alchemy know
   grantTech(s, 'alchemy'); s.know && s.know.t; step(s, 601); assert.ok(hasTech(s, 'mixtures')); assert.ok(MIX.bookOf(s).length >= 4);
   assert.equal(all('tech')[59].id, 'mixtures', 'its bit is the last one');
   for (const id of ['rule.alchemy', 'rule.concoctions']) { const a = GUIDE.articles.find((x) => x.id === id); assert.ok(a, id); for (const k of a.see || []) assert.ok(k.startsWith('structure.') ? def('structure', k.slice(10)) : GUIDE.articles.some((x) => x.id === k), `${id} -> ${k}`); }
-  for (const a of Object.keys(ASPECT)) for (const d of Object.keys(DELIVERY)) assert.ok(MIX.allMixes().some((k) => { const m = MIX.mixInfo(k); return m.effects.length && m.effects[0].aspect === a && !MIX.whyNot(d, k); }) || ['potion', 'coated', 'vessel'].includes(d), `${a} by ${d}`);
+  for (const a of Object.keys(ASPECT).filter((x) => !ASPECT[x].age)) for (const d of Object.keys(DELIVERY).filter((x) => !DELIVERY[x].age)) assert.ok(MIX.allMixes(1).some((k) => { const m = MIX.mixInfo(k); return m.effects.length && m.effects[0].aspect === a && !MIX.whyNot(d, k); }) || ['potion', 'coated', 'vessel'].includes(d), `${a} by ${d}`);
 });
 
 test('What is new: four cards of v0.10.3', () => {

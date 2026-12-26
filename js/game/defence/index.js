@@ -12,6 +12,8 @@ import { spireSystem } from './spire.js';
 import { enginesSystem } from './engines.js';
 // ---- v0.8 MIL (military depth) ----
 import { installPlans } from './plans.js';
+// ---- v0.11 ARC (the arc tower) ----
+import { arcSystem } from './arctower.js';
 
 export * as braziers from './braziers.js';
 export * as towers from './towers.js';
@@ -21,6 +23,8 @@ export * as spire from './spire.js';
 export * as engines from './engines.js';
 // ---- v0.8 MIL (military depth) ----
 export * as plans from './plans.js';
+// ---- v0.11 ARC ----
+export * as arctower from './arctower.js';
 
 const has = (slot, name) => tickSystems().some((x) => x.slot === slot && x.name === name);
 const reg = (slot, name, fn, order = 0) => { if (!has(slot, name)) registerSystem(slot, name, fn, order); };
@@ -36,4 +40,6 @@ export function installDefence({ light = true } = {}) {
   installTraps();
   // ---- v0.8 MIL (military depth): defPlan and defAlert, the engine crew filter (inert while MIL2 is off)
   installPlans();
+  // ---- v0.11 ARC: the arc tower (nothing without a foe on the map and a wire in the hold)
+  reg('defence', 'arctower', arcSystem, 36);
 }

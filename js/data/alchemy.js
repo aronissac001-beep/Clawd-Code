@@ -8,8 +8,10 @@
 //                 gives both, each a step weaker. Water and brine drown fire and blasts
 //   a DELIVERY  = one item kind that carries a mixture (in its material slot): potion, flask, coated arrows, siege vessel
 //
-// APPEND ONLY: INGREDIENT and BASE order is the order inside a key, and keys are in saves. The second age (chemistry) adds
-// rows here: a base or an ingredient with `age: 2`, aspects of its own, and a delivery for pipes and vents.
+// APPEND ONLY: INGREDIENT and BASE order is the order inside a key, and keys are in saves.
+// THE SECOND AGE (v0.11 CHEM, chemistry for machines): rows with `age: 2` open with the technology Chemistry. Its aspects have
+// side 'tool': they do nothing to anybody, each has one job in one kind of machine (MACHINE), and their strength says how long
+// they last there. Its delivery is the canister, which carries any mixture, old or new; js/game/colony/chemistry.js loads it.
 
 const F = Object.freeze;
 const rows = (o) => { for (const k of Object.keys(o)) { o[k].id = k; F(o[k]); } return F(o); };
@@ -32,10 +34,20 @@ export const ASPECT = rows({
   fear: { adj: 'Dreadful', does: 'loses heart and may run', brief: 'loses heart', noun: 'the dread', ticks: 600, side: 'harm', tint: '#6d4c86', smell: 'The cat will not come near it.',
     dry: 'Nobody wants to drink fear. Throw it instead.' },
   change: { adj: 'Changeling', does: 'turns into a small harmless animal', brief: 'turns into a small animal', noun: 'the change', ticks: 600, side: 'harm', tint: '#d66fc0', smell: 'It is a different colour each time you look.' },
-  blast: { adj: 'Exploding', does: 'is hit by an explosion', brief: 'is hit by an explosion', noun: 'the blast', ticks: 0, side: 'harm', tint: '#ff8a4c', smell: 'It ticks. Put it down slowly.',
+  blast: { adj: 'Exploding', does: 'is hit by an explosion', brief: 'is hit by an explosion', need: 'explodes', noun: 'the blast', ticks: 0, side: 'harm', tint: '#ff8a4c', smell: 'It ticks. Put it down slowly.',
     dry: 'Nobody would drink this: it explodes. Throw it, or fire it from an engine.' },
   fire: { adj: 'Burning', does: 'burns, and so does what stands there', brief: 'burns', noun: 'the fire', ticks: 160, side: 'harm', tint: '#ff5a2e', smell: 'It is warm, and gets warmer.',
     dry: 'Nobody would drink this: it burns. Throw it instead.' },
+  // ---- the second age: what a mixture does in a machine. need: after 'needs a mixture that'; ticks: a season at strength 3 ----
+  seal: { adj: 'Sealing', does: 'closes leaks and cracks', brief: 'closes leaks', need: 'closes leaks', noun: 'the seal', ticks: 144000, side: 'tool', age: 2, tint: '#a08a5c', smell: 'Water runs off it in beads.',
+    dry: 'Nobody would drink this: it sets hard. Put it in a machine.' },
+  filter: { adj: 'Filtering', does: 'cleans the air that passes', brief: 'cleans the air', need: 'cleans the air', noun: 'the filter', ticks: 144000, side: 'tool', age: 2, tint: '#c9c2a4', smell: 'It smells of nothing, and soon so does the room.',
+    dry: 'Nobody would drink this: it is full of grit. Put it in a machine.' },
+  purify: { adj: 'Purifying', does: 'keeps stored water healthy', brief: 'keeps water healthy', need: 'keeps water healthy', noun: 'the purifier', ticks: 144000, side: 'tool', age: 2, tint: '#9fd8cf', smell: 'Cloudy water clears when a drop falls in.' },
+  clean: { adj: 'Scouring', does: 'scrubs a boiler clean, so that it burns less', brief: 'scrubs a boiler clean', need: 'scrubs it clean', noun: 'the cleaner', ticks: 144000, side: 'tool', age: 2, tint: '#d9d0e6', smell: 'The spoon comes out shining.',
+    dry: 'Nobody would drink this: it scours pots. Put it in a machine.' },
+  cool: { adj: 'Cooling', does: 'carries the heat out of a chiller', brief: 'carries heat away', need: 'carries heat away', noun: 'the coolant', ticks: 144000, side: 'tool', age: 2, tint: '#6fb7d6', smell: 'The pot sweats, as if it stood in a cellar.',
+    dry: 'Nobody would drink this: it is for machines. Put it in one.' },
 });
 
 /** The five bases: what carries it sets the manner. word: the last word of a name; str: strength for all, plus: for some;
@@ -47,6 +59,9 @@ export const BASE = rows({
   brine: { name: 'Brine', word: 'brine', k: 'salt', m: null, n: 4, str: 0, plus: F({ frost: 1, acid: 1, stoneskin: 1 }), time: 100, r: 2, drowns: F(['blast', 'fire']), tail: 'and it stings',
     text: 'Hard: strong with cold, acid and stone. It drowns fire and blasts.' },
   ember: { name: 'Ember salts', word: 'salts', k: 'embersalts', m: null, n: 1, str: 1, plus: F({ blast: 1, fire: 1 }), time: 60, r: 3, tail: 'over a wide space', text: 'Violent and wide: best for blasts and fire.' },
+  // the second age
+  steam: { name: 'Steam', word: 'vapour', k: 'coal', m: null, n: 2, str: 0, plus: F({ filter: 1, purify: 1, cool: 1 }), time: 110, r: 3, drowns: F(['fire']), tail: 'as fine as breath', age: 2, text: 'Water boiled off over coal: pure, fine and wide. Best for air and water. It drowns fire.' },
+  wax: { name: 'Beeswax', word: 'wax', k: 'beeswax', m: null, n: 2, str: 0, plus: F({ seal: 1, stoneskin: 1 }), time: 200, r: 1, tail: 'and it stays', age: 2, text: 'Slow and lasting, in a small space. Best to seal with.' },
 });
 
 /** The ingredients: things the hold already has. s: strength; n: how many a batch takes. */
@@ -73,6 +88,13 @@ export const INGREDIENT = rows({
   'gem.emerald': { name: 'Emerald', k: 'gem', m: 'emerald', aspect: 'heal', s: 4, n: 1 },
   'gem.ruby': { name: 'Ruby', k: 'gem', m: 'ruby', aspect: 'fire', s: 4, n: 1 },
   'gem.heartstone': { name: 'Heartstone', k: 'gem', m: 'heartstone', aspect: 'change', s: 5, n: 1 },
+  // the second age
+  clay: { name: 'Clay', k: 'clay', m: null, aspect: 'seal', s: 2, n: 6, age: 2 },
+  sand: { name: 'Sand', k: 'sand', m: null, aspect: 'filter', s: 2, n: 8, age: 2 },
+  lime: { name: 'Lime', k: 'lime', m: null, aspect: 'purify', s: 2, n: 3, age: 2 },
+  potash: { name: 'Potash', k: 'potash', m: null, aspect: 'clean', s: 2, n: 3, age: 2 },
+  'ingot.copper': { name: 'Copper', k: 'ingot', m: 'copper', aspect: 'cool', s: 2, n: 1, age: 2 },
+  'ingot.silver': { name: 'Silver', k: 'ingot', m: 'silver', aspect: 'purify', s: 4, n: 1, age: 2 },
 });
 
 /** Two aspects that undo each other: the mixture comes to nothing. */
@@ -80,11 +102,14 @@ export const OPPOSITES = F([
   F(['frost', 'fire', 'Cold and fire undo each other']), F(['frost', 'haste', 'Cold and speed undo each other']),
   F(['sleep', 'haste', 'Sleep and speed undo each other']), F(['heal', 'acid', 'The acid eats the healing']),
   F(['smoke', 'glow', 'The smoke swallows the light']),
+  // the second age
+  F(['fire', 'cool', 'The heat eats the coolant']), F(['smoke', 'filter', 'The filter swallows the smoke']),
+  F(['acid', 'purify', 'The acid spoils the water it should clean']), F(['seal', 'clean', 'The cleaner washes the seal away']),
 ]);
 
 /** The named mixtures. ab: the two aspects, the leading one first; up: strength added to each; r: tiles more; time: percent;
  *  drop: an aspect that only shapes the other; drink: it may be drunk whatever its parts say. does: after 'Whoever it touches'. */
-const P = (id, name, a, b, does, o = {}) => F({ id, name, ab: F([a, b]), up: F(o.up || [0, 0]), r: o.r || 0, time: o.time || 100, drop: o.drop || null, drink: o.drink === true, does });
+const P = (id, name, a, b, does, o = {}) => F({ id, name, ab: F([a, b]), up: F(o.up || [0, 0]), r: o.r || 0, time: o.time || 100, drop: o.drop || null, drink: o.drink === true, does, ...(o.tool ? { tool: o.tool } : {}) });
 export const PAIR = F([
   P('deeprest', 'Deep rest', 'heal', 'sleep', 'sleeps soundly and wakes up mended', { up: [1, 0], time: 150 }),
   P('compress', 'Cold compress', 'heal', 'frost', 'stops bleeding under a cold crust', { up: [1, -1], drink: true }),
@@ -134,6 +159,31 @@ export const PAIR = F([
   P('dreadfire', 'Dreadfire', 'fire', 'fear', 'burns in black flames that break the spirit'),
   P('presto', 'Presto', 'change', 'blast', 'is changed into a small animal with a loud bang'),
   P('firestorm', 'Firestorm', 'blast', 'fire', 'is thrown back by a blast that leaves everything burning', { up: [1, 1], r: 1 }),
+  // the second age. tool: what it does in a machine (after 'In a machine it'), when that is more than its parts say; a pair of two
+  // machine aspects has no `does`: it touches nobody
+  P('cisternglaze', 'Cistern glaze', 'seal', 'purify', null, { up: [1, 0], tool: 'lines a tank, so that it holds tight and its water stays healthy' }),
+  P('winterputty', 'Winter putty', 'seal', 'cool', null, { up: [1, 0], tool: 'closes cracks that the cold would open again, and carries heat away' }),
+  P('springair', 'Spring air', 'filter', 'purify', null, { up: [1, 1], tool: 'cleans whatever passes, air or water' }),
+  P('clearflue', 'Clear flue', 'filter', 'clean', null, { up: [1, 0], tool: 'keeps soot out of the air and off the boiler' }),
+  P('mountainair', 'Mountain air', 'filter', 'cool', null, { up: [1, 0], tool: 'lets the air out clean and fresh, as on a high pass' }),
+  P('brightwork', 'Brightwork', 'clean', 'purify', null, { up: [1, 1], tool: 'keeps the boiler and the water bright' }),
+  P('deepspring', 'Deep spring', 'cool', 'purify', null, { up: [0, 1], tool: 'runs as cold and clean as a spring under a hill' }),
+  P('silkrunning', 'Silk running', 'cool', 'clean', null, { up: [1, 1], tool: 'keeps a boiler or a chiller clean inside, so that it runs easily' }),
+  P('mineralspring', 'Mineral spring', 'heal', 'purify', 'drinks the ache away and is mended from within', { up: [1, 0] }),
+  P('wardair', 'Sickroom air', 'heal', 'filter', 'mends in air that is easy to breathe', { r: 1 }),
+  P('surgeonwash', 'Surgeon\'s wash', 'heal', 'clean', 'has their wounds washed clean and closed', { up: [1, 0] }),
+  P('coolpillow', 'Cool pillow', 'sleep', 'cool', 'sleeps long, as if on the cool side of a pillow', { time: 150 }),
+  P('bonecold', 'Bone cold', 'frost', 'cool', 'is caught by a cold that comes from the bones', { up: [1, 2] }),
+  P('iceplug', 'Ice plug', 'frost', 'seal', 'is stuck to the ground by ice that sets like glue', { up: [0, 1] }),
+  P('ironputty', 'Iron putty', 'stoneskin', 'seal', 'gets a skin like a riveted plate', { up: [0, 2] }),
+  P('scaleeater', 'Scale eater', 'acid', 'clean', 'is stripped of armour as a kettle is of its scale', { up: [0, 2] }),
+  P('tamped', 'Tamped charge', 'blast', 'seal', 'is hit by a blast that was held in until the last moment', { up: [2, 0], drop: 'seal' }),
+  P('groundfog', 'Ground fog', 'smoke', 'cool', 'is lost in a fog that creeps along the floor and stays', { time: 150 }),
+  P('moonwater', 'Moonwater', 'glow', 'purify', 'shines like water under the moon', { up: [0, 1] }),
+  P('elbowgrease', 'Elbow grease', 'haste', 'clean', 'works as if everything had just been oiled', { up: [1, 0] }),
+  P('deepbreath', 'Deep breath', 'haste', 'filter', 'breathes deep and gets more done', { r: 1 }),
+  P('coldshower', 'Cold shower', 'haste', 'cool', 'gasps, wakes up and gets moving', { up: [1, 0], time: 60 }),
+  P('springtonic', 'Spring tonic', 'haste', 'purify', 'feels ten years younger for a while', { up: [1, 0], drink: true }),
 ]);
 
 /** The ways a mixture is carried. item, recipe: their ids; makes: units from one batch; vessel: what holds it, the first the
@@ -143,6 +193,50 @@ export const DELIVERY = rows({
   flask: { name: 'Flask', item: 'flask', recipe: 'mix_flask', makes: 2, dose: 1, vessel: F([F(['jar', 2]), F(['vials', 2])]), who: 'Everyone it splashes' },
   coated: { name: 'Arrows', item: 'coated', recipe: 'mix_coated', makes: 10, dose: 1, vessel: F([F(['bolt', 10]), F(['wood', 2])]), who: 'Whoever it hits' },
   vessel: { name: 'Siege vessel', item: 'vessel', recipe: 'mix_vessel', makes: 2, dose: 2, vessel: F([F(['jar', 4]), F(['vials', 4])]), who: 'Everyone where it lands' },
+  // the second age: one item for every machine and the sprayer
+  canister: { name: 'Canister', item: 'canister', recipe: 'mix_canister', makes: 2, dose: 2, vessel: F([F(['brass', 2]), F(['vials', 2]), F(['jar', 4])]), who: 'Everyone in the room', age: 2 },
+});
+
+/**
+ * What goes into a machine (v0.11 CHEM). takes: the aspects that do something there, or '*' for whatever works on people (the
+ * sprayer). of: structure ids; flag: any structure with this flag. a: the machine in a sentence. A mixture fits when one of its
+ * effects is among `takes`. Another machine is another row here, and a use of chemPct (js/game/colony/chemistry.js) where it runs.
+ */
+export const MACHINE = rows({
+  tank: { of: F(['tank']), takes: F(['seal', 'purify']), a: 'A tank' },
+  valve: { of: F(['valve']), takes: F(['seal']), a: 'A valve' },
+  grille: { of: F(['grille']), takes: F(['seal', 'filter']), a: 'A pipe grille' },
+  vent: { of: F(['ventshaft']), takes: F(['filter']), a: 'A vent shaft' },
+  fan: { of: F(['bellowsfan']), takes: F(['filter']), a: 'A fan' },
+  heatvent: { of: F(['heat_vent']), takes: F(['filter']), a: 'A heat vent' },
+  well: { of: F(['well']), takes: F(['purify']), a: 'A well' },
+  cistern: { of: F(['cistern']), takes: F(['purify']), a: 'A cistern' },
+  boiler: { of: F(['boiler']), takes: F(['clean']), a: 'A boiler' },
+  chiller: { of: F(['chiller']), takes: F(['cool']), a: 'A chiller' },
+  wall: { flag: 'wall', takes: F(['seal']), a: 'A wall' },
+  sprayer: { of: F(['sprayer']), takes: '*', a: 'A sprayer' },
+  rock: { takes: F(['blast']), a: 'A charge in the rock' },   // no building: the Blast order (work/vdig.js) takes a canister that explodes
+});
+
+/** The numbers of the second age (js/game/colony/chemistry.js). Integers; ticks: 600 an hour, 144,000 a season. */
+export const CHEM = F({
+  v: 1,
+  // chemPct(s, b, what): [the aspect it needs, percent without it, percent with it]
+  what: F({ leak: F(['seal', 100, 0]), dirt: F(['filter', 100, 0]), taint: F(['purify', 100, 0]), fuel: F(['clean', 100, 80]), stand: F(['clean', 100, 120]), coolant: F(['cool', 0, 100]) }),
+  soon: 14400,              // a machine that is kept loaded gets its next canister this long before the last one is through
+  pour: 100,                // ticks a hauler takes to load a machine
+  filter: 60000,            // units of smoke, foul air and firedamp a filter takes out of its space an hour (a forge makes 11,000)
+  wellR: 15,                // tiles round a purified well, cistern or tank in which nobody falls ill from water
+  sealR: 6,                 // tiles along a wall that one canister seals
+  sprays: 20,               // sprays in a canister
+  reach: 9,                 // tiles of its room a sprayer reaches with current, in the open, and without current
+  open: 5,
+  thin: 3,
+  mild: 1,                  // a helpful spray is this much weaker than a flask, and lasts this percent of its time
+  time: 200,
+  gap: 60,                  // ticks between two sprays
+  outlets: 6,               // pipe grilles one sprayer blows through
+  blastR: 2,                // tiles a canister charge reaches in rock (blasting powder: 1)
 });
 
 export const ALCH = F({
@@ -154,6 +248,7 @@ export const ALCH = F({
   grades: F([null, 'Weak', 'Mild', null, 'Strong', 'Great']),   // the word for a strength
   yieldPer: 4,              // percent more out of a batch for each level of Medicine
   start: F(['water+herbs', 'water+dimroot', 'water+glowcap', 'oil+ash']),   // what anyone who learns Mixtures can already make
+  start2: F(['water+clay', 'water+sand', 'water+lime', 'water+potash', 'water+ingot.copper']),   // and Chemistry: one for each job
   valuePct: 3,              // percent of the item's own price added for each tenth of a coin of ingredients
   score: F({ strength: 20, costDiv: 20, second: 15, wrong: 40 }),   // bestFor: strong first, but not at any price
   // recipes brought from outside
@@ -178,6 +273,30 @@ export const ALCH_WORDS = F({
   foeLine: 'Among their things was a recipe for {name}',
   docTitle: 'On {name}, from {ings}', docLog: 'Read {book}: the hold can make {name}.',
   someone: 'The hold', and: ' and ',
+  // the second age
+  machine: 'In a machine it {does}.', toolWeak: ', each for less long than on its own', toolMore: ', and lasts longer',
+  toolOnly: 'This does nothing to people. Put it in a machine, from a canister.',
+  canFirst: 'Nobody knows yet what it does. Try it once in a flask or a canister.', canOnly: 'Nobody knows yet what it does. Try it once in a canister.',
+  noTech2: 'The hold must learn Chemistry first.',
+  fitNot: '{a} needs a mixture that {need}. This one {does}.', fitPeople: 'does something to people', or: ' or ',
+  sprayTool: 'A sprayer needs a mixture that does something to people. This one {does}.', sprayBlast: 'It would blow the sprayer off the wall. Use it as a charge in the rock instead.',
+  noMachine: 'Nothing can be loaded into that.',
+  start2Title: 'Chemistry for machines', start2Text: 'A mixture can go into a machine now, in a canister from the Alchemist\'s bench. Tap a boiler, tank, well, vent or chiller and choose what goes in: the recipe book has one for each.',
+});
+
+/** Words of the second age's machines (js/game/colony/chemistry.js). why: what a load does there, a sentence of its own. */
+export const CHEM_WORDS = F({
+  why: F({
+    seal: 'Leaks and cracks of its pipes close, and new ones do not drip.', wall: 'No water seeps in along this wall any more.', filter: 'It cleans smoke, foul air and firedamp out of the room.',
+    purify: 'Nobody falls ill from the water near it.', clean: 'It burns a fifth less fuel and stands a fifth more pressure.', cool: 'It can run: a chiller needs a coolant.', spray: 'Sprayed into the room, {n} times.',
+  }),
+  no: F({
+    gone: 'There is nothing there.', built: 'It is not finished.', none: 'There is no canister of it in the hold.', key: 'No such mixture.', empty: 'It is empty.', wait: 'It has only just sprayed.',
+    ours: 'It would hurt our own people in the room. Hold the button to spray anyway.', fire: 'It would set the room on fire. Hold the button to spray anyway.', nobody: 'Nobody there needs it.', sprayer: 'That is not a sprayer.',
+    dryWall: 'No water comes in by this wall, so there is nothing to seal.',
+  }),
+  spray: F({ empty: 'It is empty. Tap Canister to choose a mixture.', ready: 'Ready: {n} sprays of {name} left.', thin: 'Ready: {n} sprays of {name} left. Without current it only reaches {r} tiles.', coming: 'A canister of {name} is on its way.', want: 'It waits for a canister of {name}: there is none in the hold.' }),
+  outTitle: 'A chiller has no coolant', outText: 'The chiller at {x}, {y} has used up its coolant and stands still, and the hold has no canister of {name} left. Make one at the Alchemist\'s bench: a chiller is the one machine that cannot do without.',
 });
 
 const G = 'ALCH2';
@@ -190,6 +309,7 @@ export const DATA = {
     mixItem('flask', 'Flask', 25, 20, 'item.flask', 'A thin flask of a mixture. It breaks where it is thrown.'),
     mixItem('coated', 'Arrows', 50, 4, 'item.coated', 'Arrows and bolts with a mixture on the heads, for bows, crossbows and the bolt battery.'),
     mixItem('vessel', 'Siege vessel', 10, 40, 'item.vessel', 'A clay pot of a mixture, for the stonethrower.'),
+    { ...mixItem('canister', 'Canister', 10, 40, 'item.canister', 'A mixture in brass and glass, for a machine: a boiler, a tank, a vent, a chiller, a sprayer. Also a charge for the Blast order.'), gate: 'MODERN' },   // v0.11 CHEM
   ],
   recipe: [
     mixRecipe(DELIVERY.potion, 'Potion', 40, 'A mixture in two small jars, to drink.'),
@@ -199,5 +319,6 @@ export const DATA = {
     // the one base with no source at home until now
     { id: 'roast_embersalts', name: 'Ember salts', bench: ['alchemist'], in: [{ k: 'coal', n: 4 }, { k: 'salt', n: 4 }], out: [{ k: 'embersalts', n: 2 }], gate: G,
       skill: 'medicine', work: 60, minSkill: 2, quality: false, tech: 'mixtures', xp: 600, stage: '2', text: 'Coal and salt roasted together until they glow.' },
+    { ...mixRecipe(DELIVERY.canister, 'Canister', 70, 'Two canisters of a mixture, for machines and sprayers. Brass, glass or clay will hold it.'), gate: 'MODERN', tech: 'chemistry' },   // v0.11 CHEM
   ],
 };

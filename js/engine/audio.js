@@ -38,6 +38,7 @@ import { TILE, W as MAP_W } from '../game/core/grid.js';
 import { SCORE, MODES, INSTRUMENTS } from './audio/themes.js';
 import { machineVoice, MACHINE_SFX } from './audio/machines.js';   // v0.10.1 MART (machine sounds)
 import { flowVoice, FLOW_SFX } from './audio/machines.js';   // v0.10.2 FART (steam and pipes)
+import { modernVoice, MODERN_SFX } from './audio/machines.js';   // v0.11.0 MART (current)
 import { alchVoice, ALCH_SFX } from './audio/alchemy.js';   // v0.10.3 AART (mixtures)
 import { phrase, resolution, makePool, scoreParams, scoreSeed, PHRASE_BARS } from './audio/composer.js';
 
@@ -320,6 +321,8 @@ class AudioEngine {
       case 'drip': case 'reliefwhistle': case 'pipeburst': case 'valveturn': return flowVoice(this, name, out, t);
       // ---- v0.10.3 AART: glass, splashes, frost, chimes, blasts and puffs (audio/alchemy.js) ----
       case 'mixglass': case 'mixsplash': case 'frostcrack': case 'mendchime': case 'blastthump': case 'poof': case 'squeak': return alchVoice(this, name, out, t);
+      // ---- v0.11.0 MART: an arc, a sprayer, a breaker (audio/machines.js) ----
+      case 'arcspark': case 'sprayhiss': case 'breaker': return modernVoice(this, name, out, t);
       default: this.osc('sine', 600, 500, t, 0.05, out, 0.08); return 0.06;
     }
   }
@@ -956,7 +959,7 @@ function renderInstruments(c) {
 /** Every sound effect name voice() knows (the colony slice: dig, ore, saw, chisel, door, rockfall, hammer; 1b: warhorn, drums, clash, bite, thud, bellows). */
 export const SFX_NAMES = Object.freeze(['click', 'ok', 'error', 'hammer', 'dig', 'ore', 'saw', 'chisel', 'door', 'rockfall', 'chop', 'pick', 'coin', 'gain', 'bow', 'bolt',
   'clash', 'bite', 'thud', 'impact', 'slay', 'streak', 'lump', 'death', 'fall', 'spawn', 'place', 'demolish', 'build', 'trained', 'nova', 'banner', 'horn', 'blood',
-  'dawn', 'hearth', 'defeat', 'warhorn', 'drums', 'bellows', ...MACHINE_SFX, ...FLOW_SFX, ...ALCH_SFX]);
+  'dawn', 'hearth', 'defeat', 'warhorn', 'drums', 'bellows', ...MACHINE_SFX, ...FLOW_SFX, ...ALCH_SFX, ...MODERN_SFX]);
 
 export const audio = new AudioEngine();
 

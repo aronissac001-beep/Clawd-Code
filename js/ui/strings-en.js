@@ -1872,7 +1872,7 @@ export const EN = Object.freeze({
   'shell.work': 'Work',
   'shell.snooze1Day': 'Snooze 1 day',
   'shell.showMe': 'Show me',
-  'shell.moreAlerts': '{v1} more alerts',
+  'shell.moreAlerts': { one: '1 more alert', other: '{n} more alerts' },
   'shell.overview': 'Overview',
   'shell.close': 'Close',
   'shell.stockpile': 'Stockpile',
@@ -3709,4 +3709,64 @@ export const EN = Object.freeze({
   'safe.wouldShut': 'Would shut {name} in. Waiting', 'safe.wouldShutMany': { one: 'Would shut {name} and 1 more in. Waiting', other: 'Would shut {name} and {n} more in. Waiting' },
   'safe.pieceHeld': 'Waits: the {what} goes to beds, doors and stores first', 'safe.billHeld': 'waits, the {what} goes to beds, doors and stores first',
   'safe.job.getout': 'Getting out', 'safe.job.stepout': 'Stepping out of the way',
+  // ---- v0.11.0 MUI: the modern age (modernui.js, controlui.js) ----
+  'modern.group': 'Which machines', 'modern.group.old': 'Gears and pipes', 'modern.group.new': 'Modern', 'modern.parts': 'Parts',
+  'modern.for.dynamo': 'Makes current from anything that turns a shaft.', 'modern.for.accumulator': 'Keeps spare current for when there is too little.', 'modern.for.heater': 'Warms its room to the number you set. No smoke, no fuel.',
+  'modern.for.chiller': 'Stands in a wall and cools the room to the number you set, below freezing if you like.', 'modern.for.growlamp': 'Hangs over a field: food grows there with no sun, in any season.', 'modern.for.compressor': 'Pushes clean air into its room and pipes. Miners near it dig a third faster.',
+  'modern.for.controldesk': 'Runs your machines by simple rules: when this happens, do that.', 'modern.for.sprayer': 'Sprays a mixture into its room: to heal your people, or to put a foe to sleep.', 'modern.for.arctower': 'Shoots lightning from stored current. Stands on a wall or a tower.',
+  // the ready-made setups
+  'modern.su.head': 'Ready-made', 'modern.su.later': 'Not in this hold yet',
+  'modern.su.station': 'Power station', 'modern.su.cold': 'Cold store', 'modern.su.grow': 'Grow room', 'modern.su.trap': 'Gas trap',
+  'modern.su.sub.station': 'Dynamo, accumulator', 'modern.su.sub.cold': 'Food store, chiller', 'modern.su.sub.grow': 'Planters, lamp, heater', 'modern.su.sub.trap': 'Sprayer, desk, its rule',
+  'modern.su.text.station': 'A dynamo on a shaft that has power to spare, or with a boiler of its own, and an accumulator beside it.', 'modern.su.text.cold': 'A small food store with a chiller in its wall. Food in it hardly spoils.',
+  'modern.su.text.grow': 'A room with eight planters, a grow lamp over them and a heater. It feeds you in any season.', 'modern.su.text.trap': 'A sprayer by a door and a control desk with the rule that sets it off when a foe comes in and none of yours is there.',
+  'modern.su.place': 'Place', 'modern.su.see': 'Show me', 'modern.su.hint': 'Tap where it should stand', 'modern.su.ready': 'Needs {cost}.{note} Tap to move it.', 'modern.su.tap': '{why} Tap where you want it.',
+  'modern.su.spare': 'Your shaft there has {n} power to spare.', 'modern.su.boiler': 'With a boiler of its own.',
+  'modern.su.noShaft': 'No shaft here has power to spare. Build a water wheel or a steam engine first', 'modern.su.noRoom': 'There is no level ground for it there', 'modern.su.trapRoom': 'Tap inside a room', 'modern.su.noTrap': 'No room with a door to the outside was found', 'modern.su.noDesk': 'There is no place for a control desk near it',
+  'modern.su.done.station': 'Planned. Tap the dynamo, then a machine, to wire it. A boiler needs coal and water.', 'modern.su.done.cold': 'Planned. The chiller needs current and one canister of coolant.', 'modern.su.done.grow': 'Planned. The lamp and the heater need current.', 'modern.su.done.trap': 'Planned. The rule is added once the desk is built. Load the sprayer with a mixture.',
+  // wiring
+  'modern.wire.name': 'Wire', 'modern.wire.hintFirst': 'Tap a machine to wire', 'modern.wire.hintNext': 'From the {name}: tap another', 'modern.wire.card': 'Card: {name}', 'modern.wire.other': 'Start from another',
+  'modern.wire.tapFirst': 'No machine there. The ones in gold can be wired.', 'modern.wire.tapNext': 'No machine there. Tap one of those in gold.', 'modern.wire.same': 'The wire starts here. Tap another machine.', 'modern.wire.no': 'It cannot be wired',
+  'modern.wire.unbuilt': 'It must be built first.', 'modern.wire.motor': 'The {name} turns on a shaft. Fit a motor on its card and it takes a wire.', 'modern.wire.never': 'The {name} needs no current.',
+  'modern.wire.done': { one: 'Wired to the {name}: 1 copper.', other: 'Wired to the {name}: {n} copper.' }, 'modern.wire.cut': 'The wire to the {name} is taken away.',
+  // the Power view
+  'modern.ov.name': 'Power', 'modern.ov.wires': 'Levers and shafts', 'modern.ov.how': 'Up makes current, down uses it, the jar stores it. Tap a machine, then another: wired.', 'modern.ov.none': 'Nothing is wired yet. Tap a dynamo, then a machine.',
+  'modern.ov.sum': { one: '1 circuit: makes {m}, uses {u}.', other: '{n} circuits: make {m}, use {u}.' }, 'modern.ov.stored': 'Stored: {n}.', 'modern.ov.bad': { one: '1 needs you: tap here.', other: '{n} need you: tap here.' },
+  'modern.ov.circuit': 'Circuit {n}', 'modern.ov.out': 'Switched off', 'modern.ov.row': 'Circuit {n}: makes {m}, uses {u}', 'modern.ov.tripped': 'The breaker is out: it was asked for too much', 'modern.ov.fine': { one: '1 machine, all well', other: '{n} machines, all well' }, 'modern.ov.loose': 'On no wire', 'modern.ov.jump': 'The wire goes on: {z}',
+  'modern.tag.make': '{n}', 'modern.tag.use': '{n}', 'modern.tag.store': '{n}', 'modern.tag.none': 'No wire', 'modern.tag.out': 'Off',
+  // a card's one line, its number, its order
+  'modern.now.makes': 'Makes {n} of {all} current', 'modern.now.still': 'Stands still: nothing turns its shaft', 'modern.now.rests': 'Turns free: nobody needs current now', 'modern.now.stored': 'Holds {n} of {all}', 'modern.now.noWire': 'Not wired yet', 'modern.now.out': 'Switched off by the breaker',
+  'modern.now.waits': 'Waiting for current: {n} of {all}', 'modern.now.ready': 'Ready to spray', 'modern.now.colder': 'The {room} is cold enough: {n} C', 'modern.now.warmer': 'The {room} is warm enough: {n} C', 'modern.now.room': 'room', 'modern.now.thin': 'Ready. No current: it only reaches {n} tiles', 'modern.now.can': 'Waiting for its canister', 'modern.now.empty': 'Empty: choose a mixture', 'modern.now.shots': { one: 'Ready: 1 shot stored', other: 'Ready: {n} shots stored' }, 'modern.now.noShots': 'No current stored to shoot with', 'modern.now.runs': 'Running',
+  'modern.keep': 'Keep at', 'modern.deg': '{n} C', 'modern.a.less': 'Less', 'modern.a.more': 'More', 'modern.order': 'Order', 'modern.order.a': 'Who gets current first', 'modern.order.safety': 'Safety', 'modern.order.food': 'Food', 'modern.order.work': 'Work',
+  'modern.alone': 'On no wire yet.', 'modern.bar': 'Its circuit makes {m} and uses {u}.', 'modern.bar.a': 'Current that reaches the machines', 'modern.bar.stored': 'Stored: {n} of {all}.', 'modern.bar.short': 'Too little for: {who}.',
+  'modern.rule.close': 'Close by', 'modern.air.reach': 'Miners within {r} tiles dig a third faster.', 'modern.air.now': { one: '1 digs there now.', other: '{n} dig there now.' },
+  'modern.b.wire': 'Wire', 'modern.b.view': 'Show wires', 'modern.b.rules': 'Rules', 'modern.b.motor': 'Fit a motor', 'modern.b.motorOff': 'Motor off', 'modern.b.spray': 'Spray now', 'modern.b.sprayHold': 'Hold to spray',
+  'modern.motor.sub': '{cost}. Then it runs on a wire, without a shaft.', 'modern.motor.no': 'It takes no motor', 'modern.motor.runs': 'Its motor runs it. No shaft needed.', 'modern.motor.gets': 'Its motor gets {n}% of the current it needs.',
+  'modern.spray.ours': 'One of ours is in the room. Hold the button to spray anyway.',
+  // what is wrong, in one button
+  'modern.why.some': 'Something keeps it still.', 'modern.fix.wire': 'Wire it', 'modern.fix.breaker': 'Switch on', 'modern.fix.motor': 'Fit a motor', 'modern.fix.wheel': 'Add a wheel', 'modern.fix.axle': 'Add an axle', 'modern.fix.see': 'Show the {name}', 'modern.fix.dynamo': 'Add a dynamo', 'modern.fix.load': 'Load it', 'modern.fix.rule': 'See the rule', 'modern.fix.turn': 'Turn it', 'modern.fix.place': 'Add a {name}',
+  'modern.did.breaker': 'Switched on again.', 'modern.did.loadWait': 'It waits for a canister of {mix}.', 'modern.fix.field': 'Paint a field', 'modern.did.motor': 'The {name} runs on current now.', 'modern.did.motorOff': 'The motor is off the {name}. The parts are back in the stores.', 'modern.did.load': 'A hauler brings a canister of {mix}.', 'modern.did.unload': 'It will not be loaded again.', 'modern.did.spray': 'Sprayed.', 'modern.did.turn': 'Turned round.',
+  // the canister
+  'modern.can': 'Canister:', 'modern.can.none': 'None', 'modern.can.sub': 'Tap to choose a mixture', 'modern.can.left': '{n}% left', 'modern.can.leftKept': '{n}% left, kept loaded', 'modern.can.coming': 'On its way', 'modern.can.next': 'Next: {mix}', 'modern.can.sealed': 'Sealed for good', 'modern.can.sprays': { one: '1 spray left', other: '{n} sprays left' }, 'modern.can.spraysKept': { one: '1 spray left, kept loaded', other: '{n} sprays left, kept loaded' }, 'modern.why.can': 'The hold has no canister of {mix}.', 'modern.why.canBeing': 'The canister of {mix} is being made.', 'modern.can.waits': 'None in stock: make one', 'modern.can.being': 'Being made', 'modern.can.title': 'Load the {name}', 'modern.can.keep': 'Keep it loaded', 'modern.can.keepOn': 'A new one before it runs out', 'modern.can.keepOff': 'Only this one', 'modern.can.make': 'Make 2',
+  // the control desk
+  'modern.r.title': 'Control desk', 'modern.r.none': 'No rules yet', 'modern.r.line': { one: '1 rule', other: '{n} rules' }, 'modern.r.lineOn': '{n} on now',
+  'modern.r.intro': 'A rule says: when this happens, do that. Tap a ready-made one, then change it as you like.', 'modern.r.ready': 'Ready-made rules', 'modern.r.readyNote': 'A tap adds it. You can change every part after.', 'modern.r.addReady': 'Add a ready-made rule', 'modern.r.own': 'Make your own rule',
+  'modern.r.unbuilt': 'The desk must be built first.', 'modern.r.full': 'A desk holds {n} rules. Build another for more.', 'modern.r.on': 'On now.', 'modern.r.off': 'Off now.', 'modern.r.reads': 'It reads {v}.', 'modern.r.nowIs': 'Now: {v}',
+  'modern.r.turnOn': 'Switch on', 'modern.r.turnOff': 'Switch off', 'modern.r.and': 'And if', 'modern.r.up': 'Move up', 'modern.r.remove': 'Remove', 'modern.r.removed': 'Rule removed.', 'modern.r.putBack': 'Put it back', 'modern.r.isBack': 'The rule is back.', 'modern.r.added': 'Rule added. Tap a part to change it.', 'modern.r.no': 'The desk cannot do that',
+  'modern.r.ask': 'When what?', 'modern.r.when': 'When', 'modern.r.do': 'What it does', 'modern.r.work': 'Work which machine?', 'modern.r.noWork': 'No machine in reach yet. Build one, or wire one to the desk.', 'modern.r.less': 'Take this condition away', 'modern.r.yes': 'Yes', 'modern.r.not': 'No',
+  'modern.r.g.room': 'Rooms', 'modern.r.g.gauge': 'Gauges', 'modern.r.g.store': 'Tanks', 'modern.r.g.stock': 'Stock', 'modern.r.g.time': 'Time', 'modern.r.g.hold': 'Danger', 'modern.r.k.temp': 'Warmth', 'modern.r.k.air': 'Air', 'modern.r.k.foes': 'Foe', 'modern.r.k.ours': 'Ours',
+  'modern.r.keeproom': 'Keep a room warm or cold', 'modern.r.inUse': 'Already on this desk', 'modern.r.inUseTap': 'You have that rule. Tap its sentence to change it.', 'modern.r.auto': 'The control desk has its rule: {rule}',
+  // the first current
+  'modern.intro.title': 'The first current', 'modern.intro.1': 'The dynamo makes current. Machines need a wire to it.', 'modern.intro.2': 'Tap the dynamo, tap a machine: wired. New machines near by wire themselves.', 'modern.intro.3': 'Too little? Build more dynamos, or store it in an accumulator.', 'modern.intro.go': 'Wire a machine',
+  // the Guide's pictures
+  'modern.g.shaft': 'A shaft turns the dynamo.', 'modern.g.wire': 'A wire takes current to a machine.', 'modern.g.store': 'What is spare fills the accumulator.', 'modern.g.cold': 'Food in a cold store hardly spoils.', 'modern.g.warm': 'Warm rooms, no smoke.', 'modern.g.grow': 'Food underground, in any season.', 'modern.g.air': 'Clean air through the pipes to the miners.',
+  'modern.g.ask': 'The desk reads your gauges and rooms.', 'modern.g.act': 'Then it works your machines.', 'modern.g.can': 'The bench fills a canister, a hauler loads it.', 'modern.g.spray': 'A sprayer fills its room with the mixture.',
+  // the bench and the tree
+  'alch.fx.seal': 'Seal', 'alch.fx.filter': 'Filter', 'alch.fx.purify': 'Purify', 'alch.fx.clean': 'Clean', 'alch.fx.cool': 'Cool', 'alch.way.machine': 'Machines', 'alch.item.machine': 'Canister of {mix}', 'alch.q.machine': 'Or a job in a machine',
+  'alch.where.seal': 'In a canister, for tanks, valves, grilles and damp walls.', 'alch.where.filter': 'In a canister, for vent shafts, fans and grilles.', 'alch.where.purify': 'In a canister, for wells, cisterns and tanks.', 'alch.where.clean': 'In a canister, for boilers.', 'alch.where.cool': 'In a canister, for chillers.', 'alch.g.way.machine': 'A boiler, a chiller, a sprayer',
+  'tree.br.modern': 'Modern',
+  // ---- v0.11 ARC (the arc tower and loose ends) ----
+  'arc.siteAt': 'At {x}, {y}', 'arc.carries': 'Carries {what}', 'arc.many': '{what} ({n})', 'arc.inHand': 'In their hands', 'arc.inHandSub': 'On its way to whoever needs it',
+  'arc.carers': 'Carers bring healing potions', 'arc.carers.on': 'To anyone badly hurt, unasked', 'arc.carers.off': 'Only when you tap Drink on someone\'s card',
+  'arc.ready': { one: 'Arc tower {id}: ready, 1 strike stored. It needs no crew.', other: 'Arc tower {id}: ready, {n} strikes stored. It needs no crew.' }, 'arc.still': 'Arc tower {id} stands still. {why}', 'arc.raidOver': 'The raid is over.',
 });

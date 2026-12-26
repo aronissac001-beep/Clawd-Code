@@ -26,6 +26,7 @@ import { peopleList, roleChips, coverageRow, roleName } from './rolesui.js';
 import { militaryTab, alertSwitch } from './military.js';
 import { colonistTab, colonistHeader, COLONIST_TABS, jobText } from './colonistui.js';
 import { vlist } from './list.js';
+import { carriesText } from './arcui.js';   // v0.11 ARC
 
 const urlShell = () => { try { return typeof location !== 'undefined' && new URLSearchParams(location.search).get('shell') === '2'; } catch (_) { return false; } };
 export const SHELL2_ON = FLAGS.SHELL2 === true || urlShell();
@@ -117,9 +118,9 @@ function personRow(ctx, c) {
   try { job = jobText(c, ctx.s); } catch (_) { job = ''; }   // ctx.s: v0.8 W3-SHIP (a mood's name)
   // as the peek card says it (peek.js peekJob; not imported: peek.js reaches sheet.js, a cycle at load)
   if (job === 'Idle: no role work' && c.role && c.role[0] && !c.custom && roleName(c.role[0]) !== 'None') job = t('peopleui.idleNoWork', { v1: roleName(c.role[0]) });
-  const sk = topSkills(c);
+  const sk = topSkills(c), has = carriesText(ctx.s, c);   // v0.11 ARC: a flask, coated arrows, a potion in the hand
   return h('div.ec-prow', { 'data-col': String(c.id) }, who, roleChips(ctx, c), open,
-    h('p.ec-row-help', { style: { flex: '1 0 100%', margin: '0 0 2px', paddingLeft: '44px', boxSizing: 'border-box' }, text: [job, sk].filter(Boolean).join(' · ') }));
+    h('p.ec-row-help', { style: { flex: '1 0 100%', margin: '0 0 2px', paddingLeft: '44px', boxSizing: 'border-box' }, text: [job, has, sk].filter(Boolean).join(' · ') }));
 }
 /** The colonist inside the People sheet (pushed, so Back returns to the roster). */
 export function pushColonist(ctx, c, tab = t('peopleui.skills')) {

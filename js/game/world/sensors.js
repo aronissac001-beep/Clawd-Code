@@ -37,7 +37,8 @@ import { registerSystem, tickSystems } from '../core/bus.js';
 import { COMMANDS, registerApplier } from '../core/commands.js';
 import { registerSubMigration } from '../core/state.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
-import { SENSOR, SENSOR_ACTS, MECH2_BAL } from '../../data/structures/utility.js';
+import { SENSOR, SENSOR_ACTS, MECH2_BAL, POWER } from '../../data/structures/utility.js';
+import { ELECTRIC } from '../../data/modern.js';   // v0.11 AUTO
 import { worldRec, ensureWorld, worldStage2, getKey, putKey, dropKey } from './worldrec.js';
 import { structDef, hasFlag, allOf } from './defs.js';
 import { footprint } from './pass.js';
@@ -60,6 +61,18 @@ export function bindBellAlert(set, level) { setAlert = set; alertLevel = level; 
 let crew = () => null;
 export function bindCrew(fn) { crew = fn; }
 
+// ---- v0.11 AUTO (the control desk, world/control.js; bound by its install, so nothing loads in a circle) ----
+//   ring(s, b) -> null | { harm }: a desk rings bell b      held(s, b) -> null | a mechWhy: a desk holds b still      spray(s, b): set it off
+//   A machine that uses current (js/data/modern.js) runs or stands still like a fan: a lever, a sensor and the desk hold it still with
+//   mode 2, which its owner reads as "no need". A machine on a shaft or a motor (POWER) is held still by the desk the same way.
+//   A sprayer goes off when its lever is thrown, its plate is stepped on or its sensor turns on.
+const DESK = { ring: () => null, held: () => null, spray: () => false };
+export function bindDeskHooks(h) { Object.assign(DESK, h); }
+export const isSprayer = (b) => !!b && b.def === 'sprayer';
+export const isElectric = (b) => !!b && !!ELECTRIC[b.def] && ELECTRIC[b.def].use > 0 && b.def !== 'controldesk' && !isSprayer(b);
+export const setOff = (s, b) => (b.st === 'done' ? DESK.spray(s, b) : false);
+const isDriven = (b) => !!POWER[b.def] && POWER[b.def].use > 0;
+
 const LOCKED = 2;
 const BAL = MECH2_BAL;
 const nameOf = (b) => ((b && structDef(b.def)) || { name: 'part' }).name;
@@ -74,11 +87,11 @@ export const isFan = (b) => !!b && hasFlag(structDef(b.def), 'fan');
 /** A lamp: a light that gives no heat (a fire is not one; nor is an ember pit). */
 export const isLamp = (b) => !!b && lightOnly(b) && !hasFlag(structDef(b.def), 'trap');
 /** A machine that runs or stands still (mode 2 holds it still) and is not a gate to mechanisms.js: a fan or a lamp. */
-export const isRunner = (b) => isFan(b) || isLamp(b) || isPipeRunner(b);   // v0.10.2 PIPE: valve, grille, radiator, steam engine
+export const isRunner = (b) => isFan(b) || isLamp(b) || isPipeRunner(b) || isElectric(b);   // v0.10.2 PIPE: valve, grille, radiator, steam engine; v0.11 AUTO: electric
 const isBridge = (b) => hasFlag(structDef(b.def), 'liftbridge');
 const isFloodgate = (b) => hasFlag(structDef(b.def), 'floodgate');
 const isAnyPump = (b) => hasFlag(structDef(b.def), 'pump');
-const runs = (b) => isRunner(b) || isAnyPump(b);
+const runs = (b) => isRunner(b) || isAnyPump(b) || isDriven(b);   // v0.11 AUTO: a driven bench is never a link's target, only a desk's
 const isTread = (b) => !!b && b.def === 'treadwheel';
 
 // ---- the saved record ----------------------------------------------------------------------------------------------------
@@ -168,7 +181,7 @@ export function sensorActs(s, b) {
   for (const t of reached(s, b)) for (const a of actsOf(t)) out.add(a);
   return out.size ? SENSOR_ACTS.filter((a) => out.has(a)) : SENSOR_ACTS.slice();
 }
-const actsOf = (t) => (isBell(t) || M.isCounter(t) || (M.isLinkableTrap(t) && !M.isGate(t)) ? ['ring'] : runs(t) ? ['run', 'stop'] : isFloodgate(t) ? ['open', 'close'] : isBridge(t) ? ['lock', 'open'] : ['lock', 'open', 'close']);
+const actsOf = (t) => (isBell(t) || isSprayer(t) || M.isCounter(t) || (M.isLinkableTrap(t) && !M.isGate(t)) ? ['ring'] : runs(t) ? ['run', 'stop'] : isFloodgate(t) ? ['open', 'close'] : isBridge(t) ? ['lock', 'open'] : ['lock', 'open', 'close']);
 /** Every target of source b, through rod lines, in id order of each step. */
 function reached(s, b, seen = new Set(), out = []) {
   if (seen.has(b.id)) return out;
@@ -212,6 +225,7 @@ function drive(s, b, rising) {
       if (M.isRodLine(t)) { if (!seen.has(t.id)) { seen.add(t.id); setMode(s, t, on ? 1 : 0); go(t.id); } }
       else if (M.isCounter(t)) { if (rising) M.signalCounter(s, t, seen); }
       else if (M.isGate(t) || isRunner(t)) { const m = modeFor(t, act, on); if (m !== null) holdPart(s, t, m); }
+      else if (isSprayer(t)) { if (rising) setOff(s, t); }   // v0.11 AUTO
       else if (M.isLinkableTrap(t) && rising) { if (t.def === 'murderhole') M.dropMurderHole(s, t); else M.dropDeadfall(s, t); }
     }
   };
@@ -246,6 +260,7 @@ export function holdPart(s, b, mode) {
 /** Its source is on now: a sensor or a rod line that is on, a lever off its rest, a plate just stepped on. */
 export function bellRinging(s, b) {
   if (!isBell(b) || b.st !== 'done') return false;
+  if (DESK.ring(s, b)) return true;   // v0.11 AUTO
   const src = rootOf(s, b);
   if (!src) return false;
   if (M.isPlate(src)) return modeOf(s, src.id) > s.tick;
@@ -266,6 +281,8 @@ export function bellCheck(s, from = null) {
   let harm = false;
   for (const b of s.bld) {
     if (!isBell(b) || !bellRinging(s, b)) continue;
+    const dk = DESK.ring(s, b);   // v0.11 AUTO: a desk rings it (and writes its own letter)
+    if (dk) { if (dk.harm) harm = true; continue; }
     const src = rootOf(s, b);
     if (HARM(src)) { harm = true; continue; }
     if (src !== from || !isSensor(src)) continue;
@@ -516,14 +533,14 @@ function benchBusy(s, b) {
 
 // ---- reads for the screen ------------------------------------------------------------------------------------------------
 const kindOf = (b) => (isSensor(b) ? 'sensor' : M.isLever(b) ? 'lever' : M.isPlate(b) ? 'plate' : M.isTimer(b) ? 'timer' : M.isCounter(b) ? 'counter' : M.isRodLine(b) ? 'rodline' : isBell(b) ? 'bell' : isAnyPump(b) ? 'pump'
-  : isFan(b) ? 'fan' : M.isGate(b) ? 'gate' : M.isLinkableTrap(b) ? 'trap' : isLamp(b) ? 'lamp' : isPipeRunner(b) ? 'valve' : isPowerPart(b) ? 'power' : null);
+  : isFan(b) ? 'fan' : isElectric(b) || isSprayer(b) ? 'machine' : M.isGate(b) ? 'gate' : M.isLinkableTrap(b) ? 'trap' : isLamp(b) ? 'lamp' : isPipeRunner(b) ? 'valve' : isPowerPart(b) ? 'power' : null);
 /** Is source or part b on: a source that works its links, a gate off its rest, a machine that runs, a shaft that turns. */
 function partOn(s, b, kind) {
   if (b.st !== 'done') return false;
   const m = modeOf(s, b.id);
   if (kind === 'plate') return m > s.tick;
   if (kind === 'bell') return bellRinging(s, b);
-  if (kind === 'lamp' || kind === 'valve') return m !== LOCKED;
+  if (kind === 'lamp' || kind === 'valve' || kind === 'machine') return m !== LOCKED;
   if (kind === 'pump' || kind === 'fan') { if (m === LOCKED) return false; const n = netOf(s, b); return (!n || n.share > 0) && (kind === 'fan' || !isPump(b) || pumpState(s, b) === 'ok'); }
   if (kind === 'power') { const n = netOf(s, b); return !!n && n.share > 0; }
   return m !== 0;
@@ -543,7 +560,7 @@ export function mechGraph(s, z = null) {
   for (const b of s.bld) {
     if (!b || !(used.has(b.id) || at(b))) continue;
     const kind = kindOf(b);
-    if (!kind || (!used.has(b.id) && (kind === 'lamp' || kind === 'valve' || kind === 'bell' || (kind === 'gate' && !isFloodgate(b) && !isBridge(b) && modeOf(s, b.id) === 0)))) continue;   // a plain door or lamp is no machine
+    if (!kind || (!used.has(b.id) && (kind === 'lamp' || kind === 'valve' || kind === 'machine' || kind === 'bell' || (kind === 'gate' && !isFloodgate(b) && !isBridge(b) && modeOf(s, b.id) === 0)))) continue;   // a plain door or lamp is no machine
     const w = b.st === 'done' ? mechWhy(s, b, feeds) : null;
     nodes.push({ id: b.id, kind, on: partOn(s, b, kind), why: w ? w.key : null });
   }
@@ -565,6 +582,7 @@ export function mechWhy(s, b, feeds = null) {
   const n = netOf(s, b), pw = e && e[1] === LOCKED ? null : pipeWhy(s, b);
   if (pw) return pw;   // v0.10.2 PIPE: what the pipes say comes first
   if (runs(b)) {
+    if (e && e[1] === LOCKED) { const h = DESK.held(s, b); if (h) return h; }   // v0.11 AUTO
     if (e && e[1] === LOCKED) return why('sourceOff', src ? (M.isLever(src) ? 'on' : 'source') : null, src ? { src: src.id } : {});
     if (isPump(b)) { const p = pumpState(s, b); if (p === 'dry') return why('dry', 'water'); if (p === 'blocked' || p === 'full') return why(p === 'full' ? 'full' : 'blocked', 'body'); }
     else if (isAnyPump(b) && !n) return why('noPower', 'wheel');

@@ -22,7 +22,7 @@ import { docReadable } from './knowsources.js';
 import { registerSubMigration } from '../core/state.js';
 import { sendLetter } from '../threat/letters.js';
 import { KNOW } from '../../data/research.js';
-import { KSRC_WORDS } from '../../data/knowsources.js';
+import { KSRC_WORDS, TABLET_ORDER } from '../../data/knowsources.js';
 
 const FULL = KNOW.full, UNIT = 100;   // one deed counts UNIT; more with a desk or a scholar
 const dayNo = (s) => Math.floor(s.tick / TICKS_PER_DAY);
@@ -181,7 +181,9 @@ export function knowTap(s, e, kind = null) {
 /** A lesson of a tablet or a visiting scholar: the first technology with such a row and not yet understood. Its id or null. */
 export function lesson(s, by) {
   const r = ensureKnow2(s);
-  for (const { t, k, w } of rowsOf(by === 'document' ? 'tablet' : 'scholar') || []) {
+  const rank = (id) => { const at = TABLET_ORDER.indexOf(id); return at < 0 ? TABLET_ORDER.length : at; };   // v0.11 ARC: a tablet teaches Mechanisms before Siegecraft
+  const rows = rowsOf(by === 'document' ? 'tablet' : 'scholar') || [];
+  for (const { t, k, w } of by === 'document' ? rows.slice().sort((a, b) => rank(a.t.id) - rank(b.t.id)) : rows) {
     if (hasTech(s, t.id) || (r.u[t.id] || 0) >= FULL) continue;
     const n = r.n[t.id] || (r.n[t.id] = t.learn.map(() => 0));
     if (n[k] >= w.n * UNIT) continue;

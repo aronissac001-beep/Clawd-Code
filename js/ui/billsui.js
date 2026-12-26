@@ -6,7 +6,7 @@ import { h, onTap, icon } from './kit.js';
 import { def, all, structDef } from '../game/core/content.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
-import { untilTarget } from '../game/work/bills.js';
+import { untilTarget, untilStock } from '../game/work/bills.js';
 import { addonLines, settable, canSet, cutGemValue } from '../game/work/addons.js';
 import { t } from './strings.js';
 import { billWhy } from './why.js';
@@ -41,7 +41,7 @@ export function billText(s, bl) {
   if (bl.mode === 'until') {
     const mh = mixBillHave(s, bl); if (mh) return t('billsui.untilHave', { v1: mh.want, v2: '', have: mh.have });   // v0.10.3 AUI: counted by mixture
     const r = def('recipe', bl.recipe), k = r && r.out[0] ? r.out[0].k : null;
-    const have = k ? (s.rt.stock[k] || 0) : 0;
+    const have = k ? untilStock(s, bl) : 0;   // v0.11 ARC: the number the bench itself goes by
     return t('billsui.untilHave', { v1: untilTarget(s, bl), v2: bl.perCol ? ` (${bl.n} each)` : '', have });
   }
   return t('billsui.makeMore', { n: bl.n });

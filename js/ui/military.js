@@ -86,6 +86,8 @@ export function militaryTab(el, ctx) {
   const level = alertLevel(s);
   el.append(h('h3.ec-sub', { text: t('military.alert') }), alertSwitch(ctx, () => ctx.refreshSheet()), h('p.ec-note', { text: ALERT_TEXT[level] }));
   if (areas2On()) el.append(insideToggle(ctx, 'mil-inside'));   // v0.9.0 W7-SHIP: Everyone inside sits under the alert
+  const carers = carerSwitch(ctx, 'mil-carers');   // v0.11 ARC: the standing order for healing potions
+  if (carers) el.append(carers);
   if (pick) {
     el.append(h('p.ec-note', { text: t('military.pickingSet', { v1: pick.kind === 'patrol' ? t('military.patrolPoints') : t('military.aStation'), length: pick.pts.length }) }),
       h('div.ec-row', null, pick.kind === 'patrol' && pick.pts.length >= 2 ? btn(t('military.done'), 'pick-done', () => { finishPick(ctx); ctx.refreshSheet(); }) : null,
@@ -157,6 +159,7 @@ import { mil2On, setMil2, kitOf } from '../game/defence/plans.js';
 import { plansTab, animalsTab } from './defenceplanui.js';
 import { areas2On } from '../game/world/areas.js';   // v0.9.0 W7-SHIP
 import { insideToggle } from './zonesui.js';   // v0.9.0 W7-SHIP
+import { carerSwitch } from './arcui.js';   // v0.11 ARC
 import { battlesSection, retreatButton } from './battleui.js';   // v0.9 CMB (better combat)
 import { squadMixRows } from './alchui.js';   // v0.10.3 AUI
 try { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mil2') === '1') setMil2(true); } catch (_) { /* no location */ }

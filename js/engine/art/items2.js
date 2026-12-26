@@ -397,3 +397,6 @@ export const WARE_PARTS = Object.freeze({
 });
 /** Native px each base draws above its footprint (index.js topOf). */
 export const WARE_TOP = Object.freeze({ ware: 0, wareshop: 18, waredecor: 18 });
+
+// ---- v0.11.0 MART: the shapes goods.js draws the older goods with ----
+export { matR, shadow, blade, hilt, haft, helmShape, coat, bottle, jug, plate, book, bricks, sack, ringShape };

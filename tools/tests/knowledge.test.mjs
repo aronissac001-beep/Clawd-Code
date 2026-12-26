@@ -126,8 +126,8 @@ test('addKnowledge: capped at 1000, remembered with its source, and nothing for 
 test('tablets and visiting scholars keep their lessons; there is no lore to spend', () => {
   const s = hold();
   tick(s);
-  assert.equal(K.lesson(s, 'document'), 'siegecraft');   // row order; the second tablet is Mechanisms
-  assert.equal(K.lesson(s, 'document'), 'mechanisms');
+  assert.equal(K.lesson(s, 'document'), 'mechanisms');   // as the Guide says; the second tablet is Siegecraft (v0.11 ARC)
+  assert.equal(K.lesson(s, 'document'), 'siegecraft');
   assert.equal(K.lesson(s, 'document'), null);
   assert.equal(K.lesson(s, 'scholar'), 'medicine2');
   assert.equal(K.know(s, 'medicine2').u, FULL);

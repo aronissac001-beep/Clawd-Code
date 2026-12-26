@@ -73,6 +73,15 @@ export const TECH_ICONS = Object.freeze({
   emberforge: R('....f....|..e.fe...|.eeffee..|.efyyfe..|.efpyfe.d|ddefeedd.|.dddddd..|..dddd...|.dddddd..'),
   simplemachines: R('.rr......|rrrr.....|.rrw.....|...ww....|....ww...|.....w...|..sswwss.|.ssmttmss|sssssssss'),
   mixtures: R('...ww....|...pp..y.|...pp.yyy|..paap.y.|.paaaap..|paallaap.|paaaalap.|.paaaap..|..pppp...'),
+  // ---- v0.11.0 MART (the modern age) ----
+  electricity: R('..yyyyy..|.y....py.|y...pp..y|y..pp...y|y.ppppp.y|y...pp..y|y..pp...y|.yp....y.|..yyyyy..'),
+  motors: R('.........|..yyyyy..|.eyfyfyw.|.eyfyfywm|.eyfyfywm|.eyfyfyw.|..wwwww..|..d...d..|ddddddddd'),
+  growlamps: R('....b....|..yyyyy..|.yyyyyyy.|...vfv...|v...v...v|....g....|.gg.g.gg.|..ggggg..|wwwwwwwww'),
+  compressedair: R('..sssss..|....s....|y...s...y|y.sssss.y|y.......y|ya.a.a.ay|yaaaaaaay|yaaaaaaay|yyyyyyyyy'),
+  refrigeration: R('eeeeeeee.|.......e.|.eeeeeee.|.e.......|.eeeeeeee|....p....|.p.ppp.p.|..ppppp..|.p.ppp.p.'),
+  automatic: R('.yyyyyyy.|yppppprpy|ypppprppy|ypopppppy|.yyyyyyy.|.........|f.f.r.s.s|f.f.r.s.s|wwwwwwwww'),
+  chemistry: R('ww.......|yyyyyyy..|y.lll.yyy|ylplllyyy|ylllllyyy|y.lll.yyy|yyyyyyy..|.d...d...|dd...dd..'),
+  arcworks: R('.yyy.....|yfyyy.pp.|yyyyypp..|.yyy.ppp.|..e....p.|.www..pp.|.eee.p...|.www.....|ddddd..r.'),
 });
 export const BRANCH_ICONS = Object.freeze({
   stone: TECH_ICONS.masonry,

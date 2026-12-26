@@ -135,6 +135,7 @@ export const FIELDS = {
     F('z', 'int', 0, true),
     F('steam', 'json', nul),                                     // v0.10.2 PIPE: a boiler's fire { fuel, lit, p, warn, s? } (world/power.js); it was lost on a load before
     F('wk', 'ref', nul),                                         // v0.10.2: the tick someone last worked a hand pump or a treadwheel (work/givers/duty.js)
+    F('motor', 'ref', nul),                                      // v0.11 ELEC: 1 while a motor is fitted (world/current.js); not hashed while null
   ],
   zones: [
     F('id', 'int', 0, true), F('type', 'str', 'stockpile', true), F('name', 'str', ''), F('pri', 'int', 1),

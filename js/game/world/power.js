@@ -60,8 +60,8 @@ const row = (b) => (b && b.st === 'done' ? POWER[b.def] || null : null);
 let techKnown = null;
 export function bindPowerTech(fn) { techKnown = fn; }
 const modeOf = (s, b) => { const e = getKey(worldRec(s).mech, b.id); return e ? e[1] : 0; };
-/** The need of consumer b now (0 while it is held still). */
-export const useNow = (s, b) => { const r = row(b); return !r || modeOf(s, b) === 2 ? 0 : r.use | 0; };
+/** The need of consumer b now (0 while it is held still; v0.11 ELEC: or while a motor turns it, or it is a dynamo nobody asks). */
+export const useNow = (s, b) => { const r = row(b); return !r || modeOf(s, b) === 2 || (MOTOR_HOOK.free !== null && r.use > 0 && MOTOR_HOOK.free(s, b)) ? 0 : r.use | 0; };
 /** The most power the shafts carry (Infinity once Axles and gears is known). */
 export const shaftCap = (s) => (techKnown && techKnown(s, 'axles') ? Infinity : MECH2_BAL.woodCap);
 /** How well bellows fan b clears, percent: 100 cranked by hand, 0 held still, in a network fanPct x its share. */
@@ -70,6 +70,27 @@ export function fanPct(s, b) {
   const sh = powerShare(s, b);
   return sh < 0 ? 100 : Math.floor((MECH2_BAL.fanPct * sh) / 100);
 }
+// ---- v0.11 ELEC (dynamos and motors; world/current.js fills this in, so there is no import cycle) ----
+// A machine whose motor gets current is a network of its own here ({ motor: true, parts: [it], share: its current }): it takes nothing
+// from its shaft, and netOf, powerShare, powerNets and benchPower answer for it as for a turning shaft. A motor with no current is as
+// if it were not there. free(s, b): b takes nothing from its shaft now (such a machine, or a dynamo nobody asks); motors(s):
+// [[bId, percent]] with current, or null; stamp(s): a count that moves when either changes; stale(s): a shaft changed. All unset:
+// as before.
+export const MOTOR_HOOK = { free: null, motors: null, stamp: null, stale: null };
+function motorNets(s, c) {
+  const l = MOTOR_HOOK.motors ? MOTOR_HOOK.motors(s) : null;
+  c.nets = c.base; c.of = c.baseOf;
+  if (!l || !l.length) return;
+  c.nets = c.base.slice(); c.of = new Map(c.baseOf);
+  for (const [id, share] of l) {
+    const b = byId(s, id), use = b ? POWER[b.def].use | 0 : 0;
+    if (!b) continue;
+    const n = { id: c.nets.length, parts: [id], carriers: 0, sources: [], consumers: [id], motor: true, made: Math.floor((use * share) / 100), make: Math.floor((use * share) / 100), use, share, load: 100 };
+    c.nets.push(n); c.of.set(id, n);
+  }
+}
+/** Read the shafts again at the next powerNets call, without telling the wires (world/current.js asks for it itself). */
+export function reloadLoads(s) { const c = CACHE.get(s); if (c) c.hour = -1; }
 // ---- v0.10.2 PIPE (steam in pipes; world/pipes.js fills this in, so there is no import cycle) ----
 // With a steam pipe beside it a boiler sends its steam there and turns no shaft itself; a steam engine turns the steam into power.
 // drink(s, b, n, take) piped water: null no pipe, false too little, true; piped(s, b) it feeds a pipe; strain(s, b) percent of
@@ -261,14 +282,15 @@ export function powerNets(s) {
   if (!c || c.dirty || c.len !== len) {
     const nets = buildTopology(s), of = new Map();
     for (const n of nets) for (const id of n.parts) of.set(id, n);
-    c = { dirty: false, len, hour: -1, nets, of };
+    c = { dirty: false, len, hour: -1, nets, of, base: nets, baseOf: of, cur: 0 };
     CACHE.set(s, c);
   }
-  if (c.hour !== hour) { loads(s, c.nets); c.hour = hour; }
+  if (MOTOR_HOOK.stamp !== null) { const k = MOTOR_HOOK.stamp(s); if (c.cur !== k) { c.cur = k; c.hour = -1; } }   // v0.11 ELEC
+  if (c.hour !== hour) { loads(s, c.base); motorNets(s, c); c.hour = hour; }
   return c;
 }
 /** Re-read the source outputs on the next powerNets call (a boiler lit or went cold within the hour). */
-export function markLoadsStale(s) { const c = CACHE.get(s); if (c) c.hour = -1; }
+export function markLoadsStale(s) { const c = CACHE.get(s); if (c) c.hour = -1; if (MOTOR_HOOK.stale) MOTOR_HOOK.stale(s); }
 /** The network a part is in, or null. */
 export const netOf = (s, b) => (b && row(b) ? powerNets(s).of.get(b.id) || null : null);
 /** A consumer's share of its need (0-100), or -1 when it is not in a network. */
@@ -302,7 +324,7 @@ export function benchPower(s, b) {
   let net = false, pct = 0;
   for (const n of c.nets) for (const id of n.consumers) {
     const k = byId(s, id);
-    if (k && serves(k, b)) { net = true; pct += Math.floor(((POWER[k.def].pct | 0) * n.share) / 100); }
+    if (k && c.of.get(id) === n && serves(k, b)) { net = true; pct += Math.floor(((POWER[k.def].pct | 0) * n.share) / 100); }
   }
   return net ? { net, pct } : { net: false, pct: legacyWheelPct(s, b) };
 }
@@ -369,19 +391,24 @@ export function boilerFeed(s, b, k, n) {
   return used;
 }
 const where = (b) => `at ${b.x}, ${b.y}`;
+/** v0.11 CHEM (colony/chemistry.js fills this in): pct(s, b, 'fuel' | 'stand'), percent. */
+export const BOILER_CHEM = { pct: null };
 /** One game hour of a boiler: fire or go cold, then pressure, the warning letter and the burst. Returns 'burst' or null. */
 export function boilerHour(s, b) {
   if (!isBoiler(b) || b.st !== 'done') return null;
   const t = steamOf(b), was = t.lit | 0;
   // v0.10.2 PIPE: steam for a pipe; an hour's steam still in the drum burns nothing (the fire is banked), and piped water comes first
   const piped = !!PIPE_HOOK.piped && PIPE_HOOK.piped(s, b), make = STEAM_HOUR * BOILER.water, banked = piped && (t.s | 0) >= make;
+  // v0.11 CHEM: a scrubbed boiler burns nothing in one hour of five, and stands more hours untended
+  const pct = BOILER_CHEM.pct, share = pct ? pct(s, b, 'fuel') : 100, hr = Math.floor(s.tick / TICKS_PER_HOUR), burn = share < 100 && Math.floor((hr * share) / 100) === Math.floor(((hr - 1) * share) / 100) ? 0 : BOILER.fuel;
+  const stand = pct ? pct(s, b, 'stand') : 100, warnAt = Math.floor((BOILER.warnAt * stand) / 100), burstAt = Math.floor((BOILER.burstAt * stand) / 100);
   const drink = !banked && (t.fuel | 0) >= BOILER.fuel && PIPE_HOOK.drink ? PIPE_HOOK.drink(s, b, BOILER.water * PIPE.depth, true) : null;
   const wi = !banked && !drink && (t.fuel | 0) >= BOILER.fuel ? boilerWater(s, b) : -1;
   if (piped && (drink || wi >= 0)) t.s = (t.s | 0) + make;
   if (banked) t.lit = 1;
-  else if (drink) { t.fuel -= BOILER.fuel; t.lit = 1; }
+  else if (drink) { t.fuel -= burn; t.lit = 1; }
   else if (wi >= 0) {
-    t.fuel -= BOILER.fuel;
+    t.fuel -= burn;
     const fl = s.L.fluid, v = fl[wi];
     if (!(v & FL.SOURCE)) { const left = Math.max(0, (v & FL.DEPTH) - BOILER.water); setFluid(s, wi, left ? (v & ~FL.DEPTH) | left : 0); activate(s, wi); }
     t.lit = 1;
@@ -391,13 +418,13 @@ export function boilerHour(s, b) {
   if (boilerTended(s, b)) { t.p = 0; t.warn = -1; t.k = s.tick | 0; return null; }
   const safe = piped && (boilerMinded(s, b) || PIPE_HOOK.strain(s, b) < PIPE.warnPct);   // v0.10.2 PIPE: the pipe takes the steam, so nothing builds up in the drum
   t.p = t.lit && !safe ? (t.p | 0) + 1 : Math.max(0, (t.p | 0) - 1);
-  if (t.p >= BOILER.warnAt && t.warn < 0) {
+  if (t.p >= warnAt && t.warn < 0) {
     t.warn = s.tick | 0;
     sendLetter(s, 'incident', { inc: 'boilerwarn', title: 'The boiler is untended',
       text: `No one has stoked the boiler ${where(b)} for ${t.p} hours and the pressure is climbing. Send a stoker to it, or it will burst.`,
       data: { k: 'boilerwarn', bld: b.id, cause: 'neglect' } });
   }
-  if (t.warn >= 0 && t.p >= BOILER.burstAt) {
+  if (t.warn >= 0 && t.p >= burstAt) {
     const x = b.x, y = b.y, id = b.id;
     removeBuilding(s, b, true);
     markPowerDirty(s);

@@ -36,6 +36,8 @@ import { TRACK_PARTS } from './vertical.js';
 import { MACH_PARTS, MACH_TOP, installMachines2 } from './machines2.js';   // v0.10.1 MART (machines at work)
 import { FLOW3_PARTS, FLOW3_TOP, installPipes3 } from './pipes3.js';   // v0.10.2 FART (pipes and steam)
 import { drawMixItem, mixKeyOf, mixColour, deliveryOf, installAlchemy2, ALCH2_PARTS } from './alchemy2.js';   // v0.10.3 AART (mixtures)
+import { MODERN_PARTS, MODERN_TOP, installModern } from './modern.js';   // v0.11.0 MART (the modern age)
+import { GOOD_PARTS, GOOD_OWN } from './goods.js';   // v0.11.0 MART (every item its own picture)
 import { BRIDGE2_PARTS } from './bridges2.js';   // v0.8 BRG (bridges over water)
 import { WARE_PARTS, WARE_TOP } from './items2.js';
 import { WATER_PARTS, WATER_TOP } from './water.js';   // WATER track: the mist fountains
@@ -55,7 +57,7 @@ export { markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSp
 
 const T = TILE;
 const FLAME_AT = { ...FLAME_AT1, ...FLAME_AT2 };
-const topOf = (base) => TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? MACH_TOP[base] ?? FLOW3_TOP[base] ?? 8;
+const topOf = (base) => TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? MACH_TOP[base] ?? FLOW3_TOP[base] ?? MODERN_TOP[base] ?? 8;
 const M = 2; // sprite margin (px) around the footprint (outlines, shadows)
 /** Terrain painters for render/terrain.js (installed by useArtKit; not tile-art hooks). */
 export const GROUND_ART = Object.freeze({ surface: paintSurfaceTile, shadowN: paintShadowN, blight: paintBlight, shimmer: paintShimmer, colour: terrainColour });
@@ -82,7 +84,7 @@ const PLACE_PARTS = {
   crop: (p, o) => stamp(p, cropSprite((o.key || 'plant.grain').slice(6), 3), 8, 13),
 };
 /** Every part drawer by name: drawer(p, o) in native px (pixel.js Px). */
-export const ALL_PARTS = Object.freeze({ ...PARTS, ...PARTS2, ...PEOPLE_PARTS, ...MARK_PARTS, ...GROUND_PARTS, ...PLACE_PARTS, ...TRACK_PARTS, ...WARE_PARTS, ...WATER_PARTS, ...BRIDGE2_PARTS, ...MACH_PARTS, ...FLOW3_PARTS, ...ALCH2_PARTS });   // v0.8 BRG: the bridge decks
+export const ALL_PARTS = Object.freeze({ ...PARTS, ...PARTS2, ...PEOPLE_PARTS, ...MARK_PARTS, ...GROUND_PARTS, ...PLACE_PARTS, ...TRACK_PARTS, ...WARE_PARTS, ...WATER_PARTS, ...BRIDGE2_PARTS, ...MACH_PARTS, ...FLOW3_PARTS, ...ALCH2_PARTS, ...MODERN_PARTS, ...GOOD_PARTS });   // v0.8 BRG: the bridge decks
 export function missingParts() { return KIT_PARTS.filter((p) => typeof ALL_PARTS[p] !== 'function'); }
 
 // ---- Tints -----------------------------------------------------------------------------------------
@@ -309,6 +311,7 @@ function progressOf(b) {
  */
 export function installKit(registerArt, registerTileArt = null, opts = {}) {
   const done = [];
+  const laid = new Map(), put0 = registerArt; registerArt = (k, e) => { laid.set(k, e); put0(k, e); };   // v0.11.0 MART: the last entry of each key, for installModern to wrap
   for (const d of CONTENT.all('structure')) {
     const meta = d.art && artMeta(d.art);
     if (!meta || (meta.kind !== 'struct' && meta.kind !== 'floor')) {
@@ -328,6 +331,8 @@ export function installKit(registerArt, registerTileArt = null, opts = {}) {
   installPipes3(registerArt, entryFor, opts.state, artMeta, kitSprite);
   // ---- v0.10.3 AART: the alchemist's bench shows what is in its retort ----
   installAlchemy2(registerArt, entryFor, opts.state, artMeta);
+  // ---- v0.11.0 MART: the nine machines of the modern age, motors on the older ones, wire over walls ----
+  installModern(registerArt, entryFor, opts.state, artMeta, (k) => laid.get(k));
   if (registerTileArt) {
     registerTileArt('rock', (g, x, y, t) => { paintRockTile(g, x, y, t.mask, t.mat, t.known, t.detail); if (t.known && t.ore) paintOreGlint(g, x, y, t.ore, t.detail, t.mask); return true; });
     registerTileArt('rough', (g, x, y, t) => { paintMinedFloor(g, x, y, t.mat, t.detail, !!t.rubble); return true; });
@@ -365,12 +370,12 @@ export function itemColour(it) {
 }
 const IO = { mat: null, n: 0 };
 const ITEM_KEY = new Map();
-/** The kit key an item kind draws with: its data art when that is an item kit key, else item.<kind>, else the stone pile. */
+/** The kit key an item kind draws with: its own picture (goods.js), its data art when that is an item kit key, else item.<kind>, else the stone pile. */
 export function itemKeyOf(k, d = CONTENT.get('item', k)) {
   let key = ITEM_KEY.get(k);
   if (key) return key;
   const a = d && d.art, m = a && ART[a];
-  key = m && (m.kind === 'item' || (m.kind === 'plant' && !ART[`item.${k}`])) ? a : ART[`item.${k}`] ? `item.${k}` : 'item.stone';
+  key = GOOD_OWN.has(k) && ART[`item.${k}`] ? `item.${k}` : m && (m.kind === 'item' || (m.kind === 'plant' && !ART[`item.${k}`])) ? a : ART[`item.${k}`] ? `item.${k}` : 'item.stone';
   ITEM_KEY.set(k, key);
   return key;
 }

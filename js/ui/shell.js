@@ -523,7 +523,7 @@ export function mountShell(root, api) {
       alerts.append(b);
     }
     if (list.length > vis.length) {
-      const more = h('button.ec-ibtn.ec-alert-more', { type: 'button', 'data-act': 'alerts', 'aria-label': $t('shell.moreAlerts', { v1: list.length - vis.length }), text: `+${list.length - vis.length}` });
+      const more = h('button.ec-ibtn.ec-alert-more', { type: 'button', 'data-act': 'alerts', 'aria-label': $t('shell.moreAlerts', { n: list.length - vis.length }), text: `+${list.length - vis.length}` });
       onTap(more, () => toast.show(list.slice(vis.length).map((a) => a.text).join('. ')));
       alerts.append(more);
     }
@@ -1131,7 +1131,7 @@ export function mountShell(root, api) {
     } else if (ev.kind === 'end') {
       // another raid still on the map or about to come: say only that this one is over (no "undraft")
       const more = s.raids.some((r) => r.stage === 'active' || r.stage === 'imminent');
-      toast.show(more ? $t('shell.isOverAnotherThreat', { v1: v.name || $t('shell.theRaid') }) : endText(v));
+      toast.show(more ? $t('shell.isOverAnotherThreat', { v1: v.name || $t('shell.theRaid') }) : endText(v, s));
     }
     dirtyChrome = true;
   }

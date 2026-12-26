@@ -56,7 +56,7 @@ test('the Guide: how research works and one article per source, with the numbers
   const S = KSRC.settler; assert.match(at('rule.learn_settlers').text, /a tenth to a third/); assert.ok(S.base >= 100 && S.max <= 350);
   assert.match(at('rule.learn_foes').text, /At least a third/); assert.equal(KSRC.foe.minPct, 34);
   const D = KSRC.doc; assert.match(at('rule.learn_books').text, /for 3 hours.*a quarter to a third/); assert.equal(D.readMin, 180); assert.deepEqual([D.base + D.perQ, D.base + 3 * D.perQ], [250, 350]);
-  assert.match(at('rule.learn_books').text, /first two each teach a whole.*later ones half/); assert.equal(D.tablet, KNOW.full / 2);
+  assert.match(at('rule.learn_books').text, /first one teaches all of Mechanisms and the second all of Siegecraft; later ones teach half/); assert.equal(D.tablet, KNOW.full / 2);
   assert.deepEqual(all('tech').filter((t) => t.learn.some((w) => w.ev === 'tablet' && (w.give || KNOW.full) === KNOW.full)).length, 2);
 });
 

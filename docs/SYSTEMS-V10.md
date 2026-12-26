@@ -99,3 +99,19 @@ gates in a raid, gas the corridor.
 
 **Rules.** Lights still need no fuel and no current. No new way for a fire to start by accident. No upkeep chores: a
 canister helps for a season and its machine works without one, only worse (a chiller is the one thing that needs it).
+
+## Open points for the release of v0.11 (the release step works through these, then deletes this section)
+1. An arc tower switched off by a lever or a rule still strikes: `drawShot` in current.js must refuse when `stoppedNow`.
+2. Refrigeration can be known before Chemistry, and then no chiller can ever get coolant: Refrigeration also needs Chemistry.
+3. A chiller being placed says "Pours north": it needs its own words ("Cools north", or which side gets warm). A finished chiller
+   between two closed rooms can be turned by command only: offer it on the card.
+4. An arc tower with current but no accumulator says what is wrong and has no button (`arcWhy` in modernui.js `whyNow`).
+5. In landscape the sprayer's warning line is cut off until you scroll; in portrait the long "Needs ..." hint of the ready-made
+   setups covers the map button; "The hold can mix" and "Chemistry for machines" cover the map with about 11 lines: two or three
+   lines are enough, the rest belongs in the Guide.
+6. "Shut the gates in a raid" can leave our own people outside: wait a short while for those on their way in, name who is still
+   out, and offer one tap to open again, at once and not after two hours.
+7. "Keep N" bills now count every piece at hand, in every hold: check that a hold still makes what its people wear and fight with.
+8. Food at 0 to 4 C keeps five times as long as before in every hold, ice houses included: say so in What is new.
+9. Play one hold on, with the bot or by commands, that learns, builds and wires these machines by itself; nobody has seen that yet.
+10. Budgets were measured on a crowded machine: measure once with `chrt -r 5 node ...`, which gives a run the processor to itself.

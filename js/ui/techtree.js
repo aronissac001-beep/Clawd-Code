@@ -20,6 +20,7 @@ import { secHead, irow, empty } from './widgets.js';
 import { t, list } from './strings.js';
 import { defThumb, itemThumb } from './thumbs.js';
 import { techIcon, branchIcon } from '../engine/art/techicons.js';
+import { MODERN_TECHS } from './modernui.js';   // v0.11.0 MUI: the last column
 import { def, all } from '../game/core/content.js';
 import { on } from '../game/core/events.js';
 import { hasTech, lockedWhy } from '../game/colony/research.js';
@@ -30,6 +31,12 @@ import { billWhy, needName } from './why.js';
 import * as K from '../game/colony/knowledge.js';
 
 export const BRANCHES = Object.freeze(['stone', 'fire', 'water', 'air', 'craft', 'life', 'war']);
+// v0.11.0 MUI: the modern age stands in a column of its own at the end, each with how to learn it (its rows keep their real branch)
+const MODERN = 'modern';
+const branchOf = (x) => (MODERN_TECHS.includes(x.id) ? MODERN : x.branch);
+/** The columns shown now: the seven, and the modern age once its technologies are listed. */
+export const branchesNow = () => (techs().some((x) => MODERN_TECHS.includes(x.id)) ? [...BRANCHES, MODERN] : BRANCHES);
+const brIcon = (br, px) => (br === MODERN ? techIcon('electricity', px, 'known') : branchIcon(br, px));
 const mem = { branch: null, x: 0 };   // UI memory, never saved
 const techs = () => all('tech');
 const name = (id) => (def('tech', id) || { name: id }).name;
@@ -40,7 +47,7 @@ const safe = (f, d) => { try { return f(); } catch (_) { return d; } };
 // ---- the model -------------------------------------------------------------------------------------------------
 /** A branch as a tree, parents first. A technology hangs under its last prerequisite of the same branch. */
 export function branchTree(branch) {
-  const rows = techs().filter((x) => x.branch === branch), ids = new Set(rows.map((x) => x.id));
+  const rows = techs().filter((x) => branchOf(x) === branch), ids = new Set(rows.map((x) => x.id));
   const deep = new Map();
   const depthOf = (id, seen = []) => {
     if (deep.has(id)) return deep.get(id);
@@ -275,7 +282,7 @@ const stateText = (v, short = false) => (v.st === 'needs' ? (v.missing.length ? 
 function pickBranch(next) {
   if (mem.branch) return mem.branch;
   const d = next.length ? def('tech', next[0]) : null;
-  return (d && d.branch) || 'stone';
+  return (d && branchOf(d)) || 'stone';
 }
 export function treePane(el, ctx) {
   const s = ctx.s, next = nextUp(s, 3), land = !!(ctx.isLand && ctx.isLand());
@@ -302,18 +309,18 @@ export function treePane(el, ctx) {
     for (const b of tabs.children) { const yes = b.dataset.branch === br; b.classList.toggle('on', yes); b.setAttribute('aria-selected', yes ? 'true' : 'false'); }
     if (!land) body.replaceChildren(outline(ctx, br));
   };
-  for (const br of BRANCHES) {
-    const rows = techs().filter((x) => x.branch === br);
+  for (const br of branchesNow()) {
+    const rows = techs().filter((x) => branchOf(x) === br);
     if (!rows.length) continue;
     const n = rows.filter((x) => hasTech(s, x.id)).length;
     const b = h('button.ec-tt-tab', { type: 'button', role: 'tab', 'data-act': 'tree-branch-' + br, 'data-branch': br, 'aria-label': t('tree.branchAria', { name: t('tree.br.' + br), n, m: rows.length }) },
-      branchIcon(br, 26), h('span.ec-tt-tab-n', { text: t('tree.br.' + br) }), h('span.ec-tt-tab-c', { text: `${n}/${rows.length}` }));
+      brIcon(br, 26), h('span.ec-tt-tab-n', { text: t('tree.br.' + br) }), h('span.ec-tt-tab-c', { text: `${n}/${rows.length}` }));
     onTap(b, () => { show(br); if (land) { const q = body.querySelector(`[data-band="${br}"]`); if (q) body.scrollTo({ left: q.offsetLeft, behavior: 'smooth' }); } });
     tabs.append(b);
   }
   box.append(tabs, body);
   if (land) {
-    for (const br of BRANCHES) if (techs().some((x) => x.branch === br)) body.append(band(ctx, br));
+    for (const br of branchesNow()) if (techs().some((x) => branchOf(x) === br)) body.append(br === MODERN ? modernBand(ctx) : band(ctx, br));
     body.addEventListener('scroll', () => { mem.x = body.scrollLeft; }, { passive: true });
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (mem.x) body.scrollLeft = mem.x; else { const q = body.querySelector(`[data-band="${cur}"]`); if (q) body.scrollLeft = q.offsetLeft; } });
   }
@@ -335,8 +342,15 @@ function node(ctx, id) {
   onTap(b, () => openTech(ctx, id));
   return b;
 }
+/** v0.11.0 MUI: the modern column: every technology with the sentence of how to learn it. */
+function modernRows(ctx) {
+  const at = (r) => MODERN_TECHS.indexOf(r.id);   // in the order a hold learns them, the arc works last
+  return branchTree(MODERN).slice().sort((a, b) => at(a) - at(b)).map((r) => { const st = hasTech(ctx.s, r.id) ? null : nextStep(ctx.s, r.id); return h('div.ec-tt-mod', { 'data-row': 'tree-mod-' + r.id }, node(ctx, r.id), st ? h('p.ec-tt-how', { text: st.text }) : null); });
+}
+const modernBand = (ctx) => h('section.ec-tt-band', { 'data-band': MODERN, 'aria-label': t('tree.br.modern') }, h('div.ec-tt-bh', null, brIcon(MODERN, 26), h('b', { text: t('tree.br.modern') })), h('div.ec-tt-modc', null, ...modernRows(ctx)));
 /** Portrait: the branch as an outline, each technology hanging from its parent by a line. */
 function outline(ctx, br) {
+  if (br === MODERN) return h('div.ec-tt-out', { role: 'group', 'aria-label': t('tree.br.modern') }, ...modernRows(ctx));
   const rows = branchTree(br), up = new Map(rows.map((r) => [r.id, r]));
   const box = h('div.ec-tt-out', { role: 'group', 'aria-label': t('tree.br.' + br) });
   for (const r of rows) {

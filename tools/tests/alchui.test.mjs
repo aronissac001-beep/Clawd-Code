@@ -75,7 +75,7 @@ test('Heal, then Make 4: two taps on the bench make a working bill of what the s
   const b = put('alchemist', 40, 40), c = shell(), ui = newUi();
   let el = bench(c, b, ui);
   for (const e of U.EFFECTS) assert.ok(el.act('alch-fx-' + e.id), e.id);
-  assert.deepEqual(U.EFFECTS.map((e) => e.id).sort(), Object.keys(ASPECT).sort(), 'every effect there is has its tile');
+  assert.deepEqual([...U.EFFECTS, ...U.MACHINE_FX].map((e) => e.id).sort(), Object.keys(ASPECT).sort(), 'every effect there is has its tile');   // v0.11.0 MUI: five of them are jobs in machines
   assert.match(el.textContent, /What should it do\?/);
   assert.doesNotMatch(el.textContent, /mix_flask|undefined|\{/);
   press(el, 'alch-fx-heal'); el = bench(c, b, ui);
