@@ -43,6 +43,7 @@ function learn(m: Mind, u: Meant, h: Heard, who: string, radio: boolean) {
     case 'fire': case 'breach': case 'dark': if (area) note(u.act); break;
     case 'noair': if (area) note('noair', { sure: base * 0.8 }); break;
     case 'hurt': { const v = u.who.find((n) => n !== who) ?? who; if (v && v !== m.body.name) note('hurt', { who: v, s: /out|down|dying|unconscious/.test(u.text) ? 'out' : '' }); break; }
+    case 'shut': if (subject && u.area) { note('hurt', { who: subject, s: 'out' }); note('shut', { who: subject }); } break;
     case 'dead': if (subject && subject !== who) note('dead', { who: subject }); break;
     case 'attack': { const l = u.who, by = /attacked|is attacking|hit|shot|stabbed/.test(u.text) ? l.find((n) => n !== who) ?? '' : ''; note('attack', { who: by, what: l.find((n) => n !== by) ?? who }); if (by && by !== m.body.name) m.mem.feel(by, { suspect: base * 0.28, trust: -base * 0.12, fear: base * 0.1 }); break; }
     case 'accuse': if (subject && subject !== who && subject !== m.body.name) { const like = m.mem.of_(subject).like; note('accuse', { who: subject, what: u.what, sure: base * (like > 70 ? 0.5 : 0.9) }); m.mem.feel(subject, { suspect: (base * 0.3 * (0.5 + m.trait('paranoia') / 100)) * (like > 70 ? 0.4 : 1), trust: -base * 0.08 }); } break;
@@ -115,7 +116,7 @@ function item(m: Mind, u: Meant, who: string, say: Say) {
 }
 /** Rank, liking, fear and temperament decide whether they do as they are told. */
 export function willing(m: Mind, who: string, cost: number): boolean {
-  const o = m.mem.of_(who), b = boss(m, who); return 34 + (b ? 34 + m.trait('loyalty') * 0.25 : 0) + (o.like - 50) * 0.7 + (o.trust - 50) * 0.3 + o.fear * 0.35 + o.debt * 0.3 - o.grudge * 0.4 - cost - (m.nature.has('insub') ? 26 : 0) - (m.goal?.kind === 'duty' ? m.trait('diligence') * 0.08 : 0) + m.trait('sociability') * 0.1 > 34;
+  const o = m.mem.of_(who), b = boss(m, who); return 34 + (b ? m.trait('loyalty') * 0.6 - 6 : 0) + (o.like - 50) * 0.7 + (o.trust - 50) * 0.3 + o.fear * 0.35 + o.debt * 0.3 - o.grudge * 0.4 - cost - (m.nature.has('insub') ? 26 : 0) - (m.goal?.kind === 'duty' ? m.trait('diligence') * 0.08 : 0) + m.trait('sociability') * 0.1 > 34;
 }
 const COST: Partial<Record<Act, number>> = { come: 2, follow: 10, goto: 10, bring: 8, stop: 0, wait: 2, leave: 6, work: 4 };
 function take(m: Mind, u: Meant, who: string) { const old = m.mem.has('order', who, '', 0); if (old) m.mem.drop(old); m.order = m.mem.note('order', { who, what: u.act, s: u.act === 'fix' ? u.what : u.item, area: u.area, src: 'told', by: who }); m.cool.delete(`order:${u.act}`); }
@@ -140,7 +141,7 @@ function command(m: Mind, u: Meant, who: string, say: Say) {
 // ---- bringing things up --------------------------------------------------------------------------
 /** What they would tell somebody, in a few words. */
 export function tale(m: Mind, f: Fact): string {
-  const w = m.where(f.area), who = f.who.split(' ')[0]; const s = f.k === 'dead' ? `${who} is dead. ${w}` : f.k === 'attack' ? `${who || 'somebody'} attacked ${f.what === m.body.name ? 'me' : f.what.split(' ')[0] || 'someone'} in ${w}` : f.k === 'fire' ? `there was a fire in ${w}` : f.k === 'breach' ? `hull breach in ${w}` : f.k === 'dark' ? `the power is out in ${w}` : f.k === 'hurt' ? `${who} got hurt in ${w}` : f.k === 'accuse' ? `${who} is hiding something` : f.k === 'machine' ? (f.s === 'running' ? 'the engine is running' : 'the engine is cold') : ''; return f.src === 'heard' || f.src === 'told' ? `heard ${s}` : s;
+  const w = m.where(f.area), who = f.who.split(' ')[0], old = m.now - f.t > 100; const s = f.k === 'dead' ? `${who} is dead. ${w}` : f.k === 'attack' ? `${who || 'somebody'} attacked ${f.what === m.body.name ? 'me' : f.what.split(' ')[0] || 'someone'} in ${w}` : f.k === 'fire' ? `there was a fire in ${w}` : f.k === 'breach' ? `${old ? 'there was a ' : ''}hull breach in ${w}` : f.k === 'dark' ? `the power ${old ? 'was' : 'is'} out in ${w}` : f.k === 'hurt' ? `${who} got hurt in ${w}` : f.k === 'accuse' ? `${who} is hiding something` : f.k === 'machine' ? (f.s === 'running' ? 'the engine is running' : 'the engine is cold') : ''; return f.src === 'heard' || f.src === 'told' ? `heard ${s}` : s;
 }
 const news = (m: Mind, to: string) => ['dead', 'attack', 'breach', 'fire', 'hurt', 'accuse', 'dark'].flatMap((k) => m.mem.of(k)).filter((f) => f.by !== to && f.who !== to && f.what !== to && tale(m, f)).sort((a, b) => a.told - b.told || b.t - a.t)[0];
 

@@ -39,7 +39,7 @@ export class Mind {
     this.body = body; this.plan = plan; this.r = new Rng(seed); this.caretaker = caretaker; this.way = new Way(plan, body.access);
     this.nature = born(this.r, body.job); this.voice = new Voice(this.r, this.nature.style); this.first = !caretaker;
     this.cool.set('engine', this.r.range(1, 14) - this.trait('diligence') / 25);
-    this.appetite = this.r.range(500, 1300); this.thirst = this.r.range(260, 900); this.rested = this.r.range(-200, 100);
+    this.appetite = this.r.range(500, 1300); this.thirst = this.r.range(260, 900); this.rested = this.r.range(-200, 100); if (caretaker) this.appetite = this.thirst = Infinity; // they only spend what is not theirs when they must
   }
   trait(t: Trait) { return this.nature.trait[t]; }
   dice(p: number) { return this.r.chance(p); }
@@ -160,6 +160,7 @@ export class Mind {
       this.hitSeen = this.now; const w = this.mem.note('attack', { who: f.foe, what: this.body.name, x: f.x, y: f.y, area: this.area, src: 'felt' }); this.shock(w.n === 1 ? 25 : 8);
       this.mem.feel(f.foe, { trust: -30, like: -25, fear: 30 - this.trait('bravery') / 5, suspect: 30, grudge: 15 + this.trait('temper') / 3 }); this.anger = Math.min(100, this.anger + this.trait('temper') / 4);
     }
+    if (this.nature.has('clumsy') && this.route.length > 4 && (this.run || this.stress > 40) && f.hands[f.active] && this.dice(0.012)) { this.body.act({ t: 'drop' }); if (this.quiet(10)) this.tell(['oops']); this.halt(); }
     // Shout for help once, in the words of whatever is wrong.
     if ((air || f.foe) && this.now - this.calledAt > 45) { this.calledAt = this.now; const where = this.where(); this.tell(f.foe ? ['attack.me'] : ['noair'], { who: f.foe, where }, { ch: this.radio('Common'), quick: true }); }
     return false;

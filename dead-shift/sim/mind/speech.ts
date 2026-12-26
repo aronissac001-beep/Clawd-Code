@@ -15,7 +15,7 @@ export type Act =
   | 'greet' | 'bye' | 'thanks' | 'sorry' | 'how' | 'whoareyou' | 'doing' | 'yes' | 'no' | 'laugh' | 'praise' | 'insult' | 'threat' | 'joke' | 'askjoke' | 'trade' | 'serve'
   | 'whereperson' | 'whereplace' | 'whereitem' | 'whodid' | 'whathappened' | 'when' | 'opinion' | 'accuse' | 'question' | 'wantitem'
   | 'follow' | 'come' | 'stop' | 'goto' | 'fix' | 'heal' | 'bring' | 'clean' | 'attackorder' | 'silly' | 'leave' | 'wait' | 'helpme' | 'work' | 'start'
-  | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'mess' | 'huh' | 'never' | 'unknown';
+  | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'mess' | 'huh' | 'never' | 'unknown';
 export interface Meant { act: Act; text: string; who: string[]; area: string; item: string; what: string; named: boolean; question: boolean; urgent: boolean }
 
 const ORDER: Act[] = ['follow', 'come', 'stop', 'goto', 'fix', 'heal', 'bring', 'clean', 'attackorder', 'silly', 'leave', 'wait', 'work', 'start'];
@@ -53,6 +53,7 @@ export function understand(raw: string, me: string, speaker: string, crew: strin
   if (has(/\bwhat (are|r) (you|u) (doing|up to)\b|\bwhat were you doing\b|\bwhatcha doing\b|\bare you (busy|working)\b|\bhows? (it|is it) going\b/)) return mean(/going/.test(text) ? 'how' : 'doing');
   if (has(/\btell (me|us) a joke\b|\bknow any jokes\b|\bmake me laugh\b/)) return mean('askjoke');
   // Reports. These are also how the crew tell each other things.
+  if (has(/\bcant get in\b|\bno access to\b|\blocked out of\b/)) return mean('shut');
   if (has(/\b(ill|i will|im|we are|were) (start|starting|doing|take|taking|look|on|coming|get|going)\b|\bon my way\b|\bon it\b|\bgoing to start the engine\b|\bon the \w+( \w+)? power problem\b|\bheading to\b|\bgoing to the .*fire\b/) && has(/\bengine\b|\bbreach\b|\bpower\b|\bfire\b|\bon my way\b|\bheading to\b|\bcoming\b|\bget\b/) && !has(/\bon fire\b|\bget on it\b/)) return mean('claim', /engine/.test(text) ? 'engine' : /breach/.test(text) ? 'breach' : /power/.test(text) ? 'dark' : /fire/.test(text) ? 'fire' : other ? 'hurt' : 'attack');
   if (has(/\b(patched|sealed|is out mind|power is back|has power again|fire in .* is out|fixed the)\b/)) return mean('fixed', /power/.test(text) ? 'dark' : /fire|soot/.test(text) ? 'fire' : 'breach');
   const command = named || /^(please |can you |could you |would you |go |fix |start |follow |come |stop |bring |get |give |help |clean |heal )/.test(t) || /\b(please|get on it|thats you)\b/.test(text);
@@ -122,7 +123,7 @@ export class Voice {
     return '';
   }
   free(text: string) { if (this.lately.includes(this.key(text))) return ''; this.heard(text); return text; }
-  private fill(s: string, v: Record<string, string>) { return s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/ +([,.?!])/g, '$1').replace(/^[ ,.]+|[ ,]+$/g, '').replace(/ {2,}/g, ' '); }
+  private fill(s: string, v: Record<string, string>) { return s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/\b(the|on|in) The /gi, (_, a) => (/the/i.test(a) ? 'The ' : `${a} The `)).replace(/ +([,.?!])/g, '$1').replace(/^[ ,.]+|[ ,]+$/g, '').replace(/ {2,}/g, ' '); }
   /** Their way of putting it. `stress` 0 to 1 adds mistakes and takes away padding. Names and places are kept whole. */
   style(text: string, stress: number, keep: string[] = []): string {
     const r = this.r, s = this.s; if (!text || text.startsWith('*')) return text; let t = text;

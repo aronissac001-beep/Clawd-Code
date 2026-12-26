@@ -63,6 +63,8 @@ export class Way {
   learn(k: number, c: number, until: number) { this.over.set(k, { c, until }); }
   forget(k: number) { this.over.delete(k); }
   tile(t: SeenTile) { const c = !t.floor || t.floor === 'Lattice' ? 0 : wallKindOf(t.wall || undefined) ? 0 : 1; this.over.set(t.k, { c, until: Infinity }); }
+  /** Is there a way into this room their card would open? */
+  enters(area: string) { const W = this.plan.w, doors = new Set<number>(); for (const t of this.plan.tiles.get(area) ?? []) for (const k of [t, t + 1, t - 1, t + W, t - W]) if (this.plan.base[k] === 3 && !this.plan.shutters.has(k)) doors.add(k); return !doors.size || [...doors].some((k) => this.opens(k)); }
   opens(k: number) { let ok = this.mine.get(k); if (ok === undefined) { const r = this.plan.readers.get(k); this.mine.set(k, (ok = !r || r.some((s) => s.every((a) => this.access.has(a))))); } return ok; }
   cost(k: number, now: number): number {
     const o = this.over.get(k); if (o) { if (now < o.until) return o.c; this.over.delete(k); }

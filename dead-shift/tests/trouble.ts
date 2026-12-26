@@ -20,7 +20,7 @@ export function trouble(seed: number, chat = false): Trouble {
     if (t === 1200 * 5) { // a hole in the outer wall of a public hall
       const ks = in_('hallE').concat(in_('evac')).flatMap((k) => [1, -1, w.w, -w.w].map((d) => k + d)).filter((k) => w.wallId(k) && [1, -1, w.w, -w.w].some((d) => !w.floorId(k + d) && !w.wallId(k + d))); holes = [ks[Math.floor(ks.length / 2)]]; for (const k of holes) breakTile(w, k); o.hole = t; say(t, `breach at ${holes[0] % w.w},${Math.floor(holes[0] / w.w)} (${ks.length} choices)`); }
     if (holes.length && !o.holeFixed && t > o.hole + 40 && t % 20 === 0 && holes.every((k) => [1, 2].includes(w.wallAt(k % w.w, Math.floor(k / w.w))))) { o.holeFixed = t; say(t, 'breach sealed'); }
-    if (t === 1200 * 9) { const a = [...w.ents.values()].find((e) => /^APC/.test(e.p) && Math.hypot(e.x - 36, e.y - 34) < 9)!; apc = a.id; a.on = false; w.touch(a); o.dark = t; say(t, `breaker off at ${a.x},${a.y}`); }
+    if (t === 1200 * 9) { const a = [...w.ents.values()].find((e) => /^APC/.test(e.p) && Math.hypot(e.x - 39.5, e.y - 36.5) < 1)!; apc = a.id; a.on = false; w.touch(a); o.dark = t; say(t, `breaker off at ${a.x},${a.y}`); }
     if (apc && !o.darkFixed && t > o.dark + 20 && t % 20 === 0 && w.get(apc)!.on !== false) { o.darkFixed = t; say(t, 'power back'); }
     if (t === 1200 * 13) { const ks = in_('cargoLobby'); fire = ks[Math.floor(ks.length / 2)]; (w.gas as any).heat?.(fire, 900); for (const d of [0, 1, w.w]) w.gas.fire[fire + d] = 1; o.fires = t; say(t, 'fire'); }
   } }); o.deaths = r.deaths; o.crashes = r.crashes; return o;

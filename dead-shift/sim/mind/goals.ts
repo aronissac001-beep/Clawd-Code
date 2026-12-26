@@ -64,7 +64,7 @@ function heal(m: Mind, add: Add, need: Need) {
 }
 function* clinic(m: Mind): Task { if (!(yield* goTo(m, 'medLobby', m.f.hp >= 3))) yield* goTo(m, 'medbay'); yield* sit(m, /^med/); const s = m.now; while (m.now - s < 70) { m.f = m.body.feel(); if (m.f.hp < 2) { return true; } yield 40; } return (yield* treatSelf(m)) || true; }
 /** Standing in for somebody who dropped out: stay safe, stay quiet, give nothing away. */
-function caretake(m: Mind, add: Add, need: Need) { if (!SOCIAL.includes(m.area)) add({ id: 'safe', name: 'Wait somewhere safe', score: 30, why: 'standing in', cites: [need('unwell')], kind: 'rest', run: (m) => (function* () { yield* stowAll(m); for (const a of ['hallN', 'hallS', 'bar']) if (yield* goTo(m, a)) return true; return false; })(), cool: 60 }); else add({ id: 'wait', name: 'Sit this one out', score: 14, why: 'standing in', cites: [need('unwell')], kind: 'rest', run: (m) => (function* () { yield* sit(m, /./); return yield* pause(m, 30); })(), cool: 10 }); }
+function caretake(m: Mind, add: Add, need: Need) { if (!SOCIAL.includes(m.area)) add({ id: 'safe', name: 'Wait somewhere safe', score: 30, why: 'standing in', cites: [need('unwell')], kind: 'rest', run: (m) => (function* () { for (const a of ['hallN', 'hallS', 'bar']) if (yield* goTo(m, a)) return true; return false; })(), cool: 60 }); else add({ id: 'wait', name: 'Sit this one out', score: 14, why: 'standing in', cites: [need('unwell')], kind: 'rest', run: (m) => (function* () { yield* sit(m, /./); return yield* pause(m, 30); })(), cool: 10 }); }
 
 // ---- orders and favours ----------------------------------------------------------------------
 function orders(m: Mind, add: Add) {

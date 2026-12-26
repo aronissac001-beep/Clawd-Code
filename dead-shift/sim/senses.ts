@@ -21,9 +21,9 @@ const LIGHTS = /light/i;
 export class Senses implements Body {
   readonly id: number; readonly name: string; readonly job: string; readonly access: string[];
   private w: World; private view = new View(); private known = new Map<number, string>(); private tiles = new Map<number, number>(); private events: Event[] = [];
-  mind: Mind;
+  mind: Mind; readonly seed: number;
   constructor(w: World, id: number, seed: number, caretaker = false) {
-    this.w = w; this.id = id; const e = w.get(id)!; this.name = e.body!.name; this.job = e.body!.job;
+    this.w = w; this.id = id; this.seed = seed; const e = w.get(id)!; this.name = e.body!.name; this.job = e.body!.job;
     this.access = [...new Set(w.idsOf(e).flatMap((c) => c.access ?? []))];
     this.mind = new Mind(this.recorder?.(this) ?? this, planOf(w.map), seed, caretaker);
   }

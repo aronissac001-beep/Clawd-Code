@@ -10,7 +10,9 @@ import type { Task } from './tasks.ts';
 type Offer = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => void;
 const duty = (m: Mind) => m.mem.has('job', '', '', 0)!;
 /** Is somebody else already seeing to it? */
-const taken = (m: Mind, what: string, area = '') => m.mem.of('claim', 35).some((f) => f.what === what && f.who !== m.body.name && (!area || !f.area || f.area === area));
+const taken = (m: Mind, what: string, area = '') => m.mem.of('claim', 35).filter((f) => f.what === what && f.who !== m.body.name && (!area || !f.area || f.area === area)).length;
+/** One pair of hands helps, two is plenty: how much less it needs them. */
+const crowded = (m: Mind, what: string, area = '') => { const n = taken(m, what, area), mine = m.mem.of('claim', 35).some((f) => f.who === m.body.name && f.what === what && (!area || f.area === area)); return mine ? Math.min(6, n * 2) : n === 0 ? 0 : n === 1 ? 8 : 34; };
 const claim = (m: Mind, what: string, area: string, slots: Record<string, string> = {}) => { const ch = m.dept; m.mem.note('claim', { who: m.body.name, what, area, src: 'felt' }); m.tell([`claim.${what}`], { where: m.where(area), ...slots }, { ch, quick: what === 'hurt' }); };
 
 export function duties(m: Mind, add: Offer) {
@@ -22,12 +24,13 @@ export function duties(m: Mind, add: Offer) {
 
 /** Things anyone might do for the station, if they are the sort. */
 function shared(m: Mind, add: Offer) {
+  for (const f of m.mem.of('shut', 40).slice(0, 2)) if (f.who !== m.body.name && m.now - f.t < 120 && m.way.enters(f.area)) add({ id: `carry:${f.who}`, name: `Get ${f.who} to medbay`, score: 58 + m.mem.of_(f.who).like / 6 + m.trait('loyalty') / 10 - crowded(m, 'carry', f.area), why: 'the medics cannot get in, and their card works', cites: [f], run: (m) => part(m, `Drag ${f.who} to medbay`, carry(m, f.who)), cool: 40 });
   for (const f of m.mem.of('hurt', 30).slice(0, 2)) {
     if (f.who === m.body.name || m.nature.has('squeamish') && f.s === 'bleeding' || f.s !== 'out') continue; const med = deptOf(m.body.job) === 'Medical'; if (med || m.goal?.id === `treat:${f.who}`) continue;
     const near = f.src === 'saw' && Math.hypot(f.x - m.f.x, f.y - m.f.y) < 14; if (!near) continue; const o = m.mem.of_(f.who);
     add({ id: `carry:${f.who}`, name: `Get ${f.who} to medbay`, score: 40 + o.like / 4 + m.trait('bravery') / 5 + m.trait('loyalty') / 8, why: 'they will die there', cites: [f, m.mem.has('person', f.who)], run: (m) => part(m, `Drag ${f.who} to medbay`, carry(m, f.who)), cool: 60 });
   }
-  const fire = m.mem.of('fire', 40)[0]; if (fire && /Engineer|Atmos|Technical/.test(m.body.job)) add({ id: `fire:${fire.area}`, name: `Put out the fire in ${m.where(fire.area)}`, score: 70 + m.trait('bravery') / 3 - (taken(m, 'fire', fire.area) ? 25 : 0), why: 'fire spreads', cites: [fire], run: (m) => part(m, 'Fight the fire', firefight(m, fire)), cool: 5 });
+  const fire = m.mem.of('fire', 40)[0]; if (fire && /Engineer|Atmos|Technical/.test(m.body.job)) add({ id: `fire:${fire.area}`, name: `Put out the fire in ${m.where(fire.area)}`, score: 70 + m.trait('bravery') / 3 - crowded(m, 'fire', fire.area), why: 'fire spreads', cites: [fire], run: (m) => part(m, 'Fight the fire', firefight(m, fire)), cool: 5 });
 }
 function* carry(m: Mind, who: string): Task {
   if (!(yield* find(m, who, 1.2, true))) return false; const p = seeing(m, who); if (!p) return false; yield* free(m); if (p.out && m.trait('competence') > 30 && !/needle mark/.test(m.body.examine(p.id))) { const pen = yield* hold(m, /Medipen$/, (q) => q.v > 0); if (pen) { m.body.act({ t: 'tap', id: p.id }); yield* busy(m); yield* free(m); } } if (!m.body.act({ t: 'verb', id: p.id, v: 'pull' })) return false; m.tell(['hurt'], { who, where: m.where() }, { ch: m.radio('Medical', 'Common'), quick: true });
@@ -37,7 +40,7 @@ function* firefight(m: Mind, f: Fact): Task {
   claim(m, 'fire', f.area); let e = yield* fetch(m, /^FireExt/, 'an extinguisher'); if (!e) { const c = yield* reach(m, /^ExtinguisherCabinet/); if (c) { yield* free(m); m.body.act({ t: 'tap', id: c }); yield 5; m.f = m.body.feel(); e = active(m); } } if (!e || !/^FireExt/.test(e.p)) return false;
   for (let i = 0; i < 24; i++) {
     m.look(); const now = m.mem.of('fire', 60).find((q) => q.area === f.area) ?? f; if (dist(m, now.x, now.y) > 3.6) { m.brave = true; const ok = yield* go(m, now.x, now.y, 3.4, true); m.brave = false; if (!ok) return false; continue; }
-    if (!m.mem.of('fire', 60).some((q) => q.area === f.area && m.now - q.t < 3)) { m.tell(['fixed.fire'], { where: m.where(f.area) }, { ch: m.dept }); m.mem.drop(now); return true; }
+    if (!m.mem.of('fire', 60).some((q) => q.area === f.area && m.now - q.t < 3)) { m.tell(['fixed.fire'], { where: m.where(f.area) }, { ch: m.radio('Common') }); m.mem.drop(now); return true; }
     m.body.act({ t: 'tile', x: now.x, y: now.y }); yield 14; if (/empty/i.test(m.toast) && m.now - m.toastAt < 2) { const w = yield* reach(m, /WaterTank|^Sink/); if (!w) return false; m.body.act({ t: 'tap', id: w }); yield 6; }
   }
   return false;
@@ -52,9 +55,9 @@ function engineer(m: Mind, add: Offer, atmos: boolean) {
     if (cold || low) add({ id: 'engine', name: cold ? 'Start the engine' : 'Refuel the engine', score: 88 - (taken(m, 'engine') ? 45 : 0), why: cold ? 'the station runs on batteries until it is lit' : `about ${Math.round(left)}% fuel left by now`, cites: [e, m.mem.of('claim').find((f) => f.what === 'engine')], run: (m) => part(m, 'Start the engine', engine(m)), cool: 30 });
     else if (age > 5) add({ id: 'power', name: 'Check the power', score: 42 + Math.min(20, age * 2) - (taken(m, 'rounds') ? 15 : 0), why: `nobody has read the gauges for ${Math.round(age)} minutes`, cites: [e, duty(m)], run: (m) => part(m, 'Read the engine', engine(m)), cool: 200 });
   }
-  for (const f of m.mem.of('breach', 25).slice(0, 2)) add({ id: `breach:${f.area}`, name: `Repair the breach in ${m.where(f.area)}`, score: 72 + m.trait('bravery') / 5 - (taken(m, 'breach', f.area) ? 14 : 0) + (m.goal?.id === `breach:${f.area}` ? 12 : 0) - (m.f.hp >= 3 ? 25 : 0), why: 'air is getting out', cites: [f], run: (m) => part(m, 'Repair the breach', breach(m, f)), cool: 8 });
+  for (const f of m.mem.of('breach', 25).slice(0, 2)) add({ id: `breach:${f.area}`, name: `Repair the breach in ${m.where(f.area)}`, score: 72 + m.trait('bravery') / 5 - crowded(m, 'breach', f.area) + (m.goal?.id === `breach:${f.area}` ? 12 : 0) - (m.f.hp >= 3 ? 25 : 0), why: 'air is getting out', cites: [f], run: (m) => part(m, 'Repair the breach', breach(m, f)), cool: 8 });
   for (const f of m.mem.of('broken', 30).slice(0, 1)) add({ id: `broken:${f.area}`, name: `Mend the damage in ${m.where(f.area)}`, score: 50, why: 'something is broken there', cites: [f], run: (m) => part(m, 'Mend the wall', mendAll(m, f)), cool: 20 });
-  for (const f of m.mem.of('dark', 30).slice(0, 2)) if (!/maint/.test(f.area)) add({ id: `dark:${f.area}`, name: `Restore power in ${m.where(f.area)}`, score: 62 - (taken(m, 'dark', f.area) ? 25 : 0), why: 'the power is out there', cites: [f, e], run: (m) => part(m, 'Restore the power', repower(m, f)), cool: 70 });
+  for (const f of m.mem.of('dark', 30).slice(0, 2)) if (!/maint/.test(f.area)) add({ id: `dark:${f.area}`, name: `Restore power in ${m.where(f.area)}`, score: 62 - crowded(m, 'dark', f.area) * 1.2, why: 'the power is out there', cites: [f, e], run: (m) => part(m, 'Restore the power', repower(m, f)), cool: 70 });
   for (const f of m.mem.of('noair', 30).slice(0, 1)) if (f.area && !m.mem.has('breach', '', '', 25)) add({ id: `air:${f.area}`, name: `See to the air in ${m.where(f.area)}`, score: atmos ? 68 : 40, why: 'somebody could not breathe there', cites: [f], run: (m) => part(m, 'Put the air right', airfix(m, f.area)), cool: 45 });
   if (atmos && m.can('airround')) { const r = m.mem.of('machine', 1).filter((f) => /^air:/.test(f.what)); add({ id: 'airround', name: 'Check the air alarms', score: 46 - (r[0] && m.now - r[0].t < 120 ? 12 : 0), why: 'the air is their job', cites: [duty(m)], run: (m) => part(m, 'Air alarm rounds', airround(m)), cool: 60 }); }
   if (!has(m, /^SheetSteel/) && m.can('stock')) add({ id: 'stock', name: 'Pick up materials', score: 38, why: 'they carry nothing to mend with', cites: [duty(m)], run: (m) => part(m, 'Pick up materials', stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/])), cool: 400 });
@@ -78,7 +81,7 @@ export function* engine(m: Mind): Task {
 }
 function* breach(m: Mind, f: Fact): Task {
   claim(m, 'breach', f.area); yield* stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/]); const suited = yield* part(m, 'Suit up', suitUp(m)); if (!suited && m.trait('bravery') < 70 && !m.nature.has('hasty')) { m.tell(['order.scared'], {}, { ch: m.dept }); return false; }
-  if (!m.f.alerts.includes('internals')) yield* breathe(m, true); m.brave = true; try { const ok = yield* mendAll(m, f); if (ok) { m.tell(['fixed.breach'], { where: m.where(f.area) }, { ch: m.radio('Engineering', 'Common'), quick: true }); m.pride += 10; for (const q of m.mem.of('noair', 1)) if (q.area === f.area) m.mem.drop(q); yield* airfix(m, f.area); } return ok; } finally { m.brave = false; }
+  if (!m.f.alerts.includes('internals')) yield* breathe(m, true); m.brave = true; try { const ok = yield* mendAll(m, f); if (ok) { m.tell(['fixed.breach'], { where: m.where(f.area) }, { ch: m.radio('Common'), quick: true }); m.pride += 10; for (const q of m.mem.of('noair', 1)) if (q.area === f.area) m.mem.drop(q); yield* airfix(m, f.area); } return ok; } finally { m.brave = false; }
 }
 function* mendAll(m: Mind, f: Fact): Task {
   if (!(yield* goTo(m, f.area, true))) { if (!f.x || !(yield* go(m, f.x, f.y, 3, true))) return false; } m.look(); if (f.x && !m.damage(f.area).length) { yield* go(m, f.x, f.y, 3); m.look(); }
@@ -92,7 +95,7 @@ function* repower(m: Mind, f: Fact): Task {
   const W = m.plan.w, cut = [...m.mem.tiles.values()].filter((t) => (m.plan.map.under[t.k] & 7 & ~t.under) && Math.hypot((t.k % W) - box.x, Math.floor(t.k / W) - box.y) < 26);
   for (const t of cut) for (const [bit, re] of [[1, /^CableHV/], [2, /^CableMV/], [4, /^CableApc/]] as [number, RegExp][]) if (m.plan.map.under[t.k] & bit & ~t.under) { const c = yield* fetch(m, re, 'cable'); if (c && (yield* go(m, (t.k % W) + 0.5, Math.floor(t.k / W) + 0.5, 1.3))) { m.body.act({ t: 'tile', x: (t.k % W) + 0.5, y: Math.floor(t.k / W) + 0.5 }); yield 6; } }
   if (p.main === 0 && !cut.length) { const e = engineFact(m); if (e) { e.t = Math.min(e.t, m.now - 400); if (p.pct < 10) e.s = 'doubtful'; } } // the trouble is further up
-  yield 40; m.look(); const still = m.mem.of('dark', 1).find((q) => q.area === f.area); if (!still || p.on === false) { if (still) m.mem.drop(still); m.tell(['fixed.dark'], { where: m.where(f.area) }, { ch: m.dept }); return true; } return false;
+  yield 40; m.look(); const still = m.mem.of('dark', 1).find((q) => q.area === f.area); if (!still || p.on === false) { if (still) m.mem.drop(still); m.tell(['fixed.dark'], { where: m.where(f.area) }, { ch: m.radio('Common') }); return true; } return false;
 }
 function* readAlarm(m: Mind, a: { x: number; y: number }): Task { yield* free(m); const id = yield* reach(m, /^AirAlarm/, a); if (!id) return false; m.body.act({ t: 'tap', id }); yield 10; const p = m.body.panel(); if (p?.kind !== 'alarm') return false; const area = m.placeOf(a.x, a.y);
   const kpa = p.kpa as number, foul = (p.mix as [string, number][]).some(([g, v]) => /Plasma|Carbon|Nitrous|Ammonia|Tritium/.test(g) && v > 1), hot = p.c > 45, want = foul || kpa > 125 || hot ? 2 : kpa < 88 ? 1 : 0; m.mem.note('machine', { what: `air:${area}`, s: want === 2 ? 'foul' : want ? 'thin' : 'fine', src: 'saw', v: Math.round(kpa) });
@@ -113,7 +116,11 @@ function medic(m: Mind, add: Offer) {
 function* medstock(m: Mind): Task { let n = 0; for (const [re, name] of MEDS) if (!has(m, re)) { const i = yield* fetch(m, re, name); if (i) { n++; yield* stow(m); } } return n > 0; }
 /** Look, then dress the worst wound, then look again. */
 export function* treat(m: Mind, f: Fact): Task {
-  const who = f.who; if (f.src !== 'saw') claim(m, 'hurt', f.area, { who }); const cl = m.mem.of('claim', 1).find((q) => q.who === m.body.name && q.what === 'hurt'); if (cl) cl.s = who; if (!(yield* find(m, who, 1.2, f.s === 'out' || f.k === 'dead'))) return false; let p = seeing(m, who); if (!p) { m.mem.drop(f); return false; } const id = p.id; if (!p.out && !p.dead) m.tell(['treat'], {}, { to: who });
+  const who = f.who; if (f.src !== 'saw') claim(m, 'hurt', f.area, { who }); const cl = m.mem.of('claim', 1).find((q) => q.who === m.body.name && q.what === 'hurt'); if (cl) cl.s = who; if (!(yield* find(m, who, 1.2, f.s === 'out' || f.k === 'dead'))) {
+    // Shut out: say so, and somebody whose card works can bring them.
+    if (f.area && f.area !== m.area && !m.way.enters(f.area) && !m.mem.has('asked', who, 'way in')) { m.mem.note('asked', { who, what: 'way in', src: 'felt' }); m.tell(['shut'], { who, where: m.where(f.area) }, { ch: m.radio('Common'), quick: true }); }
+    return false;
+  } let p = seeing(m, who); if (!p) { m.mem.drop(f); return false; } const id = p.id; if (!p.out && !p.dead) m.tell(['treat'], {}, { to: who });
   let did = 0, dmg: Record<string, number> = {}, bleed = 0, blood = 100, dead = p.dead, scanned = false;
   for (let i = 0; i < 10; i++) {
     if (!(yield* find(m, who, 1.25))) break; const an = yield* hold(m, /HealthAnalyzer/);
@@ -210,7 +217,7 @@ function* lampRun(m: Mind): Task { const r = yield* fetch(m, /^LightReplacer/, '
 // ---- security -----------------------------------------------------------------------------------
 const BEAT = ['hallN', 'hallE', 'hallS', 'hallW', 'arrivals', 'bar', 'evac', 'medLobby', 'cargoLobby', 'engLobby', 'lockers', 'secLobby', 'maintC', 'dorms', 'foyer'];
 function security(m: Mind, add: Offer) {
-  const f = m.mem.of('attack', 35).filter((q) => m.now - q.t < 90 && q.who !== m.body.name)[0]; if (f) add({ id: `respond:${f.who || f.area}`, name: `Respond to ${f.who || 'an attack'}`, score: 76 + m.trait('bravery') / 6 - (taken(m, 'attack', f.area) ? 8 : 0), why: `${f.who || 'someone'} attacked ${f.what || 'someone'}`, cites: [f], run: (m) => part(m, 'Respond', respond(m, f)), cool: 20 });
+  const f = m.mem.of('attack', 35).filter((q) => m.now - q.t < 90 && q.who !== m.body.name)[0]; if (f) add({ id: `respond:${f.who || f.area}`, name: `Respond to ${f.who || 'an attack'}`, score: 76 + m.trait('bravery') / 6 - crowded(m, 'attack', f.area) * 0.6, why: `${f.who || 'someone'} attacked ${f.what || 'someone'}`, cites: [f], run: (m) => part(m, 'Respond', respond(m, f)), cool: 20 });
   if (!m.body.job.match(/Head|Detective/)) add({ id: 'patrol', name: 'Patrol', score: 44 + (m.trait('diligence') - 50) / 8, why: 'nobody is watching the halls', cites: [duty(m)], run: (m) => part(m, 'Patrol', patrol(m)), cool: 8 });
 }
 function* patrol(m: Mind): Task { for (let i = 0; i < 3; i++) { const a = m.r.pick(BEAT); if (m.dice(0.12) && m.quiet(90)) m.tell(['patrol'], { where: m.where(a) }, { ch: m.dept }); yield* goTo(m, a); for (let k = 0; k < 2; k++) { m.look(); yield* pause(m, m.r.range(1.5, 4)); } const p = m.here.find((q) => !q.dead && m.dice(m.trait('paranoia') / 160)); if (p) m.body.examine(p.id); } return true; }
