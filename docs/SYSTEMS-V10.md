@@ -4,9 +4,9 @@ Owner decisions, taken from their own answers. Stages ship one at a time, in thi
 
 | Stage | Version | What |
 |---|---|---|
-| 1 | v0.10.0 | Knowledge: a branching tree, learned by doing, from settlers, beaten enemies, and documents |
-| 2 | v0.10.1 | Mechanisms: early levers and gates, tap to link, visible wires, sensors |
-| 3 | v0.10.2 | Air, water and steam: one full simulation (pressure, several gases, pipes, tanks, valves) |
+| 1 | v0.10.0 (live) | Knowledge: a branching tree, learned by doing, from settlers, beaten enemies, and documents |
+| 2 | v0.10.1 (live) | Mechanisms: early levers and gates, tap to link, visible wires, sensors |
+| 3 | v0.10.2 (live) | Air, water and steam: one full simulation (pressure, several gases, pipes, tanks, valves) |
 | 4 | v0.10.3 | Alchemy, first age: mixtures and the ways to deliver them |
 | 5 | v0.11 | Later technology: the modern age, and chemistry for machines |
 
@@ -47,3 +47,17 @@ Rules to keep it fair and clear:
 - An explosive vessel breaks things but lights no fire. Only a mixture made to burn does.
 - Raiders may use simple flasks only once the hold itself knows how.
 - The bench always shows what a known mixture does, and lets the player pick the mixture for a squad's ammo.
+
+### How the first age works (v0.10.3)
+- **One bench.** The Alchemist's bench, opened early by a new technology, Mixtures. The Alchemy technology keeps its
+  chemicals (acid, saltpetre, quicklime, dyes, charges). No second bench.
+- **Pick what you want, or experiment.** The bench opens on effects (Heal, Freeze, Explode, Change shape...) and fills
+  in the best ingredients the hold has. "Experiment" lets the player choose a base and one or two ingredients.
+- **A base sets the manner:** water (gentle, long), spirit (quick, strong), oil (clings, soaks in, can burn), brine (hard,
+  against metal and stone), ember salts (violent, wide).
+- **An ingredient brings one aspect:** heal, sleep, frost, smoke, acid, glow, haste, stoneskin, fear, change, blast, fire.
+- **Two ingredients combine:** the same aspect twice is stronger; many pairs make a named mixture of their own; other
+  pairs give both effects, weaker; opposites spoil each other. The bench says which before anything is spent, once known.
+- **Unknown mixtures** show a hint. Making one once writes it into the hold's recipe book for good. People, documents and
+  beaten enemies can bring recipes, as with technologies.
+- **Four delivery items,** each carrying its mixture: potion, flask, coated ammunition, siege vessel.
