@@ -266,6 +266,7 @@ const R = {
     // visible tile window (roughly) for culling
     const [w0x, w0y] = this.screenToWorld(-80, -120), [w1x, w1y] = this.screenToWorld(this.w + 80, this.h + 160);
     const vis = (wx, wy) => wx > w0x && wx < w1x && wy > w0y && wy < w1y;
+    const [e0x, e0y] = this.screenToWorld(0, 0), [e1x, e1y] = this.screenToWorld(this.w, this.h);
     // close up, fine grit on the visible tiles keeps the ground crisp where the terrain bitmap is magnified
     if (z > 1.1 && !this.noGrain) this.drawGrit(c, vis, z);
     if (this.G.terra && this.G.terra.st.lakes) this.drawLakes(c, t, z);
@@ -278,8 +279,9 @@ const R = {
     const items = [];
     for (const b of G.buildings) {
       if (b.mod) continue;
-      const cx = isoX(b.x + b.s / 2, b.y + b.s / 2), cy = isoY(b.x + b.s / 2, b.y + b.s / 2, 0);
-      if (!vis(cx, cy)) continue;
+      // 2.4: skipped only when all of it is off the screen, by its own width and height (by its centre, a large dome vanished half in view)
+      const A = artOf(b.t), cx = isoX(b.x + b.s / 2, b.y + b.s / 2), cy = isoY(b.x + b.s / 2, b.y + b.s / 2, this.buildingZ(b)), hw = b.s * TW / 2 + 28, up = b.t === 'relay' ? 600 : (A ? artTop(A, b.s) : 64) + (b.built ? 12 : 60);
+      if (cx + hw < e0x || cx - hw > e1x || cy + b.s * TH / 2 + 16 < e0y || cy - up > e1y) continue;
       items.push({ d: b.x + b.y + b.s * 2, b });
       if (b.t === 'station' && b.built) items.push({ d: b.x + b.y + b.s * 2 + 0.1, roof: b });
     }
@@ -412,17 +414,23 @@ const R = {
       else { const bob = Math.sin(t * 2 + a.id) * 2.5; glow(c, px, py - 14 + bob, 16, '125,255,224', 0.45); c.fillStyle = '#7dffe0'; c.beginPath(); c.moveTo(px, py - 24 + bob); c.lineTo(px + 7, py - 14 + bob); c.lineTo(px, py - 4 + bob); c.lineTo(px - 7, py - 14 + bob); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.moveTo(px, py - 24 + bob); c.lineTo(px - 7, py - 14 + bob); c.lineTo(px, py - 14 + bob); c.closePath(); c.fill(); c.fillStyle = '#103a34'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText('?', px, py - 10 + bob); }
     }
   },
+  // 2.4: the specks never move, so each block of 4x4 tiles builds its two paths once (they used to be rebuilt from every tile on every frame)
   drawGrit(c, vis, z) {
-    const n = MAP_N, T = this.G._T, a = Math.min(1, (z - 1.1) * 2.5);
+    const n = MAP_N, T = this.G._T, a = Math.min(1, (z - 1.1) * 2.5), B = 4, m = Math.ceil(n / B);
     if (!this.grit) { this.grit = []; const r = KC.RNG.fromSeed(this.G.seed + '/grit'); for (let i = 0; i < n * n; i++) { const L = []; const tt = T.terr[i], m = tt === 1 || tt === 2 ? 9 : 6; for (let k = 0; k < m; k++) L.push(r.next(), r.next(), r.next()); this.grit.push(L); } }
-    const dk = new Path2D(), lt = new Path2D(), xl = this.screenToWorld(-40, 0)[0], xr = this.screenToWorld(this.w + 40, 0)[0];
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const cx = isoX(x + 0.5, y + 0.5); if (cx < xl || cx > xr) continue;
-      const cy = isoY(x + 0.5, y + 0.5, this.cz[y][x]); if (!vis(cx, cy)) continue;
-      const L = this.grit[y * n + x];
-      for (let k = 0; k < L.length; k += 3) { const gx = x + L[k], gy = y + L[k + 1], px = isoX(gx, gy), py = isoY(gx, gy, this.zSmooth(gx, gy)), sz = 0.35 + L[k + 2] * 0.9; (k % 2 ? lt : dk).rect(px, py, sz, sz * 0.6); }
+    if (this.gritOf !== this.grit) { this.gritOf = this.grit; this.gritB = []; }
+    const [x0, y0] = this.screenToWorld(0, 0), [x1, y1] = this.screenToWorld(this.w, this.h), show = [];
+    for (let by = 0; by < m; by++) for (let bx = 0; bx < m; bx++) {
+      const cx = isoX((bx + 0.5) * B, (by + 0.5) * B), cy = isoY((bx + 0.5) * B, (by + 0.5) * B, 0);
+      if (cx + B * TW / 2 < x0 || cx - B * TW / 2 > x1 || cy + B * TH / 2 + 60 < y0 || cy - B * TH / 2 - 160 > y1) continue;
+      let q = this.gritB[by * m + bx];
+      if (!q) {
+        q = this.gritB[by * m + bx] = { dk: new Path2D(), lt: new Path2D(), t: 1e9, b: -1e9 };
+        for (let y = by * B; y < Math.min(n, (by + 1) * B); y++) for (let x = bx * B; x < Math.min(n, (bx + 1) * B); x++) { const L = this.grit[y * n + x]; for (let k = 0; k < L.length; k += 3) { const gx = x + L[k], gy = y + L[k + 1], px = isoX(gx, gy), py = isoY(gx, gy, this.zSmooth(gx, gy)), sz = 0.35 + L[k + 2] * 0.9; (k % 2 ? q.lt : q.dk).rect(px, py, sz, sz * 0.6); q.t = Math.min(q.t, py); q.b = Math.max(q.b, py); } }
+      }
+      if (q.b >= y0 && q.t <= y1) show.push(q);
     }
-    c.globalAlpha = a; c.fillStyle = 'rgba(38,24,16,.42)'; c.fill(dk); c.fillStyle = 'rgba(255,238,215,.3)'; c.fill(lt); c.globalAlpha = 1;
+    c.globalAlpha = a; c.fillStyle = 'rgba(38,24,16,.42)'; for (const q of show) c.fill(q.dk); c.fillStyle = 'rgba(255,238,215,.3)'; for (const q of show) c.fill(q.lt); c.globalAlpha = 1;
   },
   // cables and pipes: the geometry of every segment is built once into a few batched paths (shadow, body, core, broken, planned)
   // and rebuilt only when a line changes; a frame is then a handful of strokes
@@ -797,7 +805,7 @@ function glowSprite(inner, outer) {
   c.fillStyle = g; c.fillRect(0, 0, 64, 64); return cv;
 }
 // building shadow footprints: [inset from the tile edge, casting height in px]; thin masts cast a narrow, long shadow
-const SHADOW_SPEC = { solar: [0.1, 7], thinfilm: [0.1, 4], battery: [0.14, 13], wind: [0.44, 44], mast: [0.4, 48], brush: [0.4, 40], lance: [0.12, 14], heater: [0.25, 26],
+const SHADOW_SPEC = { solar: [0, 7], thinfilm: [0.1, 4], battery: [0.14, 13], wind: [0.44, 44], mast: [0.4, 48], brush: [0.4, 40], lance: [0.12, 14], heater: [0.25, 26],
   airtank: [0.16, 30], watertank: [0.14, 24], hub: [0.25, 18], depot: [0.15, 14], lander: [0.15, 40], condenser: [0.3, 12], spire: [0.5, 110], fieldfarm: [0.1, 4], greenhouse: [0.12, 16], icedrill: [0.3, 30] };
 // convex hull of a handful of points (monotone chain)
 function hull2d(p) {

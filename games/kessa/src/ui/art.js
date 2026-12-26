@@ -317,18 +317,15 @@ const ART = {
       if (ARTV.lod > 0.7) for (const f of [0.25, 0.75]) { const q = P(x + 0.5 + 3 * f, y + 3.5, z + 9); poly(c, [[q[0] - 3, q[1]], [q[0] + 3, q[1] + 1.5], [q[0] + 3, q[1] + 9], [q[0], q[1] + 6], [q[0] - 3, q[1] + 7.5]], ORANGE); }
     },
     a(c, x, y, s, z, t) { const tp = P(x + 2, y + 2, z + 122); glow(c, tp[0], tp[1], 22 + 3 * Math.sin(t * 2), '255,220,140', 0.9); c.fillStyle = PAL.lamp.white; c.beginPath(); c.arc(tp[0], tp[1] - 26, 2.2, 0, 7); c.fill(); } },
-  // 2.4: two tables of panels on tracker tubes, running from tile edge to tile edge over a gravel bed, so arrays standing side
+  // 2.4: two tables of panels on tracker tubes, running from tile edge to tile edge over one shaded bed, so arrays standing side
   // by side join into one field with service lanes; four versions keep a large field from repeating
   solar: { top: 30, k: (b, g) => (g && g.sunTilt !== undefined ? Math.round(g.sunTilt * 2) : 1) + '/' + vary(b, 4),
     s(c, x, y, s, z, b, g) {
       const tilt = g && g.sunTilt !== undefined ? Math.round(g.sunTilt * 2) / 2 : 0.5, det = ARTV.lod > 1.05, mid = ARTV.lod > 0.6, v = vary(b, 4);
-      // the gravel bed: a shade darker than the dust, wheel tracks along the lanes
-      poly(c, [P(x, y, z), P(x + 2, y, z), P(x + 2, y + 2, z), P(x, y + 2, z)], hexA(MAT.dark, 0.34));
-      if (mid) { c.strokeStyle = hexA(TONE.sand1, 0.3); c.lineWidth = 1; c.beginPath(); for (const f of [0.9, 1.0, 1.9, 2.0]) { const a = P(x, y + f - 0.02, z), b2 = P(x + 2, y + f - 0.02, z); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); } c.stroke(); }
+      // (the darker bed of a field is one ground shadow over whole footprints, see SHADOW_SPEC: it joins without a seam and costs one fill)
       for (let r = 0; r < 2; r++) {
         const y0 = y + r + 0.08, y1 = y + r + 0.8, ym = y + r + 0.44, h0 = 7 + tilt * 5, h1 = 6 - tilt * 3.4, zc = z + (h0 + h1) / 2;
-        // shadow under the table, posts, the torque tube
-        poly(c, [P(x, y0 + 0.16, z), P(x + 2, y0 + 0.16, z), P(x + 2, y1 + 0.08, z), P(x, y1 + 0.08, z)], 'rgba(' + PAL.shadow + ',.34)');
+        // posts
         if (mid) for (const f of [0.3, 1, 1.7]) pole(c, x + f, ym, z, zc - z, MAT.steel2, 1.5);
         const pts = [P(x, y0, z + h0), P(x + 2, y0, z + h0), P(x + 2, y1, z + h1), P(x, y1, z + h1)];
         // glass: the sky lies pale on the upper edge and the cells deepen towards the lower one

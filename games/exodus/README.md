@@ -183,11 +183,11 @@ All the art is procedural: painted once per size into cached sprites (`src/ui/ar
 
 ## Balance
 
-`tools/balance.mjs` plays full all-AI games on medium maps (five factions), mixing the four map types; every tenth game is a conquest setup with only Dominion and Legacy on. The last 100-game run (round 5: Forgeborn lost its building bonus and keeps only +1 production on Drill Rigs; Pathfinder's Colony Pods gained +1 movement, and its excavations and nest studies pay more) gave:
+`tools/balance.mjs` plays full all-AI games on medium maps (five factions), mixing the four map types; every tenth game is a conquest setup with only Dominion and Legacy on. The last 100-game run, made after the 1.1.0 rule fixes with no faction numbers changed, gave (the run before it in brackets):
 
-- **Win rate when present:** every faction between 11% and 33%. Kestrel 33%, Ironveil 28%, Forgeborn 27%, Choir 16%, Pathfinder 15%, Brightwater 15%, Tidecall 13%, Halcyon 11%.
-- **Victory types:** Convergence 22%, Rootsong 21%, Genesis 19%, Dominion 18%, Awakening 16%, Legacy 4%. Winners split across affinities as Lineage 41, Communion 31, Lattice 28.
-- **Game length:** the median game ends on turn 208 (range 118 to 351).
+- **Win rate when present:** Forgeborn 35% (27%), Ironveil 32% (28%), Kestrel 24% (33%), Pathfinder 17% (15%), Tidecall 17% (13%), Choir 16% (16%), Halcyon 11% (11%), Brightwater 7% (15%). Each faction plays about 60 games in a run, so a figure can be off by 10 points or so by chance alone; differences of this size between two runs do not show that a faction changed.
+- **Victory types:** Convergence 23%, Dominion 23%, Genesis 20%, Rootsong 17%, Awakening 13%, Legacy 4%. Winners split across affinities as Lineage 39, Communion 32, Lattice 29.
+- **Game length:** the median game ends on turn 205 (range 115 to 351).
 
 The report also lists, per game, the most conquest points any one faction held at once.
 
