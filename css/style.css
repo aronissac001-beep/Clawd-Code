@@ -2064,3 +2064,64 @@ body:has(.ec-lvrow [data-act^="lv-src-"]) .ec-paused-tag { display: none; }   /*
 .ec-mech-gp { display: grid; justify-items: center; gap: 4px; width: 96px; font-size: var(--fs-1); text-align: center; }
 .ec-mech-wire { flex: 1; max-width: 90px; height: 0; border-top: 3px dashed #b9c7dc; }
 .ec-mech-wire.on { height: 6px; border: 0; border-radius: 3px; background: radial-gradient(circle at 6px 3px, #fff6d8 0 2.6px, transparent 3px) 0 0 / 14px 6px, #d9a93f; }
+
+/* ---------- v0.10.2 FUI: pipes, steam and air (js/ui/flowui.js) ---------- */
+.ec-flow-box { display: grid; gap: 6px; }
+.ec-flow { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 6px; row-gap: 4px; align-items: start; }
+.ec-flow-rows { display: grid; gap: 4px; min-width: 0; }
+.ec-flow-ctl { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.ec-flow-ctl .ec-mech-s:first-child { flex: 1 1 200px; }
+.ec-flow-ctl .ec-mech-seg .ec-mech-c { flex: 1 1 auto; white-space: nowrap; }
+.ec-flow-dial { grid-row: 1 / span 2; display: grid; justify-items: center; line-height: 1.15; }
+.ec-flow-dial svg { display: block; width: 104px; height: 56px; }
+.ec-flow-dial b { font-size: var(--fs-3); }
+.ec-flow-dial small { font-size: var(--fs-1); color: var(--dim); }
+.ec-flow-dial.safe b { color: #9be08a; }
+.ec-flow-dial.high b { color: #ffd06a; }
+.ec-flow-dial.danger b { color: #ff9a88; }
+.ec-flow-facts { display: grid; gap: 4px; }
+.ec-flow-has { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-3); }
+.ec-flow-has span { font-size: var(--fs-2); color: var(--dim); }
+.ec-flow-tank { display: block; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ec-flow-tank i { display: block; height: 100%; }
+.ec-flow-tank i.water, .ec-flow-pip.water { background: #4aa3f0; }
+.ec-flow-tank i.steam, .ec-flow-pip.steam { background: repeating-linear-gradient(135deg, #c9b8e6 0 5px, #9f8cc4 5px 8px); }
+.ec-flow-tank i, .ec-flow-pip { background: repeating-linear-gradient(90deg, #7fae9e 0 6px, #5c8577 6px 8px); }
+.ec-flow-row { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 30px; font-size: var(--fs-2); }
+.ec-flow-k { flex: none; color: var(--dim); }
+.ec-flow-row .ec-mech-c { min-width: 0; padding: 0 5px; font-size: var(--fs-2); }
+.ec-flow-row .ec-mech-c:not(:last-child) { flex: none; }   /* the first name is never cut */
+body.land .ec-peek.ec-mech-peek:has(.ec-flow) { width: 424px; max-height: calc(100vh - var(--sa-t, 0px) - var(--top) - 10px); }   /* one screen: the two rows side by side, a smaller dial */
+body.land .ec-flow { grid-template-columns: 100px minmax(0, 1fr); column-gap: 10px; }
+body.land .ec-flow-ctl .ec-mech-s:first-child { flex: 1 1 auto; }
+body.land .ec-flow-dial svg { width: 96px; height: 51px; }
+body.land .ec-flow-rows { gap: 0; }
+body.land .ec-flow-row { min-height: 20px; }
+.ec-flow-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.land .ec-flow-box, body.land .ec-peek:has(.ec-flow) .ec-mech { gap: 3px; }
+body.land .ec-flow-ctl { flex-wrap: nowrap; justify-content: space-between; }
+body.land .ec-flow-ctl .ec-mech-s { flex-wrap: nowrap; }
+body.land .ec-flow-ctl { gap: 6px; }
+body.land .ec-flow-ctl .ec-mech-seg { gap: 0; padding: 2px; }
+body.land .ec-flow-ctl .ec-mech-seg .ec-mech-c { padding: 0 7px; }
+@supports selector(body:has(.ec-air)) { body.has-peek:not(.land):has(.ec-peek .ec-air) .ec-ov-legend { display: none; } }   /* the card says it all */
+.ec-flow-pip { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.5); }
+.ec-flow-pip.none { background: none; border-color: var(--dim); }
+.ec-flow-pip.stale, .ec-flow-pip.damp, .ec-flow-pip.thin { background: #a9b94a; }
+.ec-flow-pip.smoky, .ec-flow-pip.choking { background: #9a9aa6; }
+.ec-flow-pip.explosive { background: #ff7a4a; border-radius: 2px; }
+.ec-flow-pip.scalding { background: #d6c8f0; }
+.ec-air-say { margin: 0; font-size: var(--fs-2); line-height: 1.35; }
+.ec-air-parts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-1); color: var(--dim); }
+.ec-air-part { display: inline-flex; align-items: center; gap: 5px; }
+.ec-air-part i { width: 10px; height: 10px; border-radius: 50%; background: #9a9aa6; }
+.ec-air-part i.foul { background: #a9b94a; }
+.ec-air-part i.firedamp { background: #ff7a4a; border-radius: 1px; }
+.ec-air-part i.steam { background: #d6c8f0; }
+.ec-flow-run { flex: 1; max-width: 90px; height: 10px; border-radius: 5px; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.55); background: radial-gradient(circle at 7px 5px, #e6f4ff 0 2.4px, transparent 3px) 0 0 / 14px 10px, #4aa3f0; }
+.ec-flow-run.steam { background: radial-gradient(circle at 7px 5px, transparent 0 1.6px, #fff 2px 3.2px, transparent 3.6px) 0 0 / 14px 10px, #9f8cc4; }
+.ec-flow-run.gas { background: repeating-linear-gradient(60deg, #d8ece4 0 2px, transparent 2px 9px), #5c8577; }
+.ec-flow-dials > div { flex-wrap: wrap; gap: 4px 10px; }
+.ec-flow-dials .ec-flow-dial { width: 100px; }
+.ec-flow-dials .ec-flow-dial small { display: none; }
+.ec-flow-dials svg { width: 96px; height: 52px; }

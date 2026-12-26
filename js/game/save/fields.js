@@ -234,3 +234,9 @@ export const TREE_JSON_FIELDS = Object.freeze({ colony: ['know2'] });
 // themselves, x [bId] parts the player unlinked, sh [[gateId, since tick, told 0/1]] gates with people shut behind them,
 // rg [[bellId, tick]] last letters, bell: 1 while a bell holds the alert, told: 1 after the first automatic link's letter }.
 export const MECH2_JSON_FIELDS = Object.freeze({ world: ['mech2'] });
+
+// ---- v0.10.2 PIPE (pipes, tanks, valves, steam) ----
+// No codec change: json that travels whole, made with the first piece of pipe or tank. On s.colony: pipes (where they lie; it
+// changes when something is built or breaks) and pipeNets (what they hold; it changes while they run), both described at the top of
+// js/game/world/pipes.js. On a building: steam { fuel, lit, p, warn, s? }, a boiler's fire (core/schema.js), which used to be lost.
+export const PIPE_JSON_FIELDS = Object.freeze({ colony: ['pipes', 'pipeNets'], bld: ['steam'] });

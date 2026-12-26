@@ -62,6 +62,7 @@ import { checkHanging } from './support.js';
 import { pristineOf } from '../save/pristine.js';
 import { fanPct } from './power.js';   // v0.10.1 MEC
 import { installAtmos2 } from './atmos2.js';   // v0.9 ATM: the room air model (inert while ATMOS2 is off)
+import { gasRec, gasSystem, installGas, oldAirAt, oldAirView, onGasBlast } from './gas.js';   // v0.10.2 AIR: the one gas model (FLOW3); the reads below answer from it
 
 export const AIR_V = 1;
 // (G: rows for js/data/balance.js WORLD.air; they live here until that request lands.)
@@ -94,14 +95,14 @@ export function newAir() {
   return { v: AIR_V, smoke: new Uint8Array(C), foul: new Uint8Array(C), gas: new Uint8Array(C), pk: [], vent: new Uint8Array(C), acc: new Uint8Array(C) };
 }
 /** The hold's air record, or null (no air sim: D = 1, or never made). */
-export const airOf = (s) => (s && s.rt && s.rt.air && s.rt.air.v === AIR_V ? s.rt.air : null);
+export const airOf = (s) => (s && s.rt && s.rt.air ? (s.rt.air.v === AIR_V ? s.rt.air : gasRec(s) ? oldAirView(s) : null) : null);   // v0.10.2: a FLOW3 hold gives a read-only copy in this shape
 /** The cell of voxel i (the cluster index). */
 export const cellOf = (i) => { const z = (i / PLANE) | 0, r = i - z * PLANE; return (z * CH + (((r / W) | 0) >> 4)) * CW + ((r % W) >> 4); };
 /** [smoke, foul, gas] at voxel i ([0, 0, 0] with no record). F reads this for thoughts, illness and warnings. */
-export function airAt(s, i) { const a = airOf(s); if (!a) return [0, 0, 0]; const c = cellOf(i); return [a.smoke[c], a.foul[c], a.gas[c]]; }
-export const smokeAt = (s, i) => { const a = airOf(s); return a ? a.smoke[cellOf(i)] : 0; };
-export const foulAt = (s, i) => { const a = airOf(s); return a ? a.foul[cellOf(i)] : 0; };
-export const gasAt = (s, i) => { const a = airOf(s); return a ? a.gas[cellOf(i)] : 0; };
+export function airAt(s, i) { if (gasRec(s)) { const o = oldAirAt(s, i); return [o.smoke, o.foul, o.gas]; } const a = airOf(s); if (!a) return [0, 0, 0]; const c = cellOf(i); return [a.smoke[c], a.foul[c], a.gas[c]]; }
+export const smokeAt = (s, i) => { if (gasRec(s)) return oldAirAt(s, i).smoke; const a = airOf(s); return a ? a.smoke[cellOf(i)] : 0; };
+export const foulAt = (s, i) => { if (gasRec(s)) return oldAirAt(s, i).foul; const a = airOf(s); return a ? a.foul[cellOf(i)] : 0; };
+export const gasAt = (s, i) => { if (gasRec(s)) return oldAirAt(s, i).gas; const a = airOf(s); return a ? a.gas[cellOf(i)] : 0; };
 /** The worst value at voxel i and which one ('smoke' | 'foul' | 'gas'), for the Air overlay and alerts. */
 export function worstAt(s, i) {
   const [sm, fo, ga] = airAt(s, i);
@@ -175,7 +176,7 @@ function kindOf(id) {
     else if (base === 'sewer') k = K_SEWER;
     else if (base === 'cesspit') k = K_PIT;
     else if (AIR.smokeDefs.includes(base)) k = K_BENCH;
-    else if (d.heat > 0 || (d.light && d.light.fuel)) k = K_FLAME;
+    else if ((d.heat > 0 && !hasFlag(d, 'noflame')) || (d.light && d.light.fuel)) k = K_FLAME;   // v0.10.2 PIPE: a radiator is no flame
     if (k !== K_NONE && d.light && d.light.fuel && d.light.fuel.perDay > 0) k |= K_FUEL;   // burns fuel: ask fuel.isBurning
   }
   kindMemo.set(id, k);
@@ -405,7 +406,7 @@ export function sewerCells(s) {
 // ---- the firedamp blast --------------------------------------------------------------------------------------------
 const blastListeners = [];
 /** Subscribe to blasts: fn(s, { i, cell, gas }) (F: wounds within AIR.blast.r; K: the Annals). Returns an unsubscribe. */
-export function onBlast(fn) { blastListeners.push(fn); return () => { const k = blastListeners.indexOf(fn); if (k >= 0) blastListeners.splice(k, 1); }; }
+export function onBlast(fn) { blastListeners.push(fn); const off = onGasBlast(fn); return () => { off(); const k = blastListeners.indexOf(fn); if (k >= 0) blastListeners.splice(k, 1); }; }
 /** The blast rule: every cell with gas > AIR.levels.blast and a flame (flame[cell] = its voxel, -1 none) blows, in cell order. */
 export function blastCheck(s, a, flame) {
   const out = [];
@@ -437,6 +438,7 @@ export function blast(s, a, c, i) {
 // ---- the tick system -----------------------------------------------------------------------------------------------
 /** Tick system (slot 'weather', after the weather): a vent row set every tick, one step every AIR.every ticks (D > 1). */
 export function airSystem(s) {
+  if (gasSystem(s)) return;   // v0.10.2 AIR: FLOW3 runs the hold's air; the cells rest
   if (D < 2) return;
   let a = airOf(s), fresh = false;
   if (!a) {
@@ -455,6 +457,7 @@ export function airSystem(s) {
 export function installAir() {
   if (!tickSystems().some((x) => x.slot === 'weather' && x.name === 'air')) registerSystem('weather', 'air', airSystem, 10);
   installAtmos2();   // v0.9 ATM
+  installGas();      // v0.10.2 AIR
 }
 
 /** Sum of one value over all cells (tests and the bench). */

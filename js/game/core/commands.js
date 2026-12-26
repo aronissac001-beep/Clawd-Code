@@ -93,6 +93,8 @@ const linePath = (v) => {
   }
   return null;
 };
+/** v0.10.2 PIPE: a run of pipe, as voxels. */
+const pipePath = (v) => (Array.isArray(v) && v.length > 0 && v.length <= 200 && v.every((x) => isInt(x) && x >= 0 && x < N) ? null : 'must be a path of 1-200 tiles');
 const exactlyOne = (a, b) => (c) => ((c[a] !== undefined) !== (c[b] !== undefined) ? null : `needs ${a} or ${b}`);
 
 /** The vertical designation kinds (EMBERCROWN-FORTRESS.md 2.3, 4.4; E's vdig.js applies them): only on a map with levels. */
@@ -324,6 +326,15 @@ export const COMMANDS = Object.freeze({
   // Set sensor bId: at = its threshold, dir = the side it is on at, act = what its targets do while it is on. Applier in
   // world/sensors.js installSensors.
   setSensor: { fields: { bId: nonNegId, at: opt(int(-99, 999)), dir: opt(oneOf(['above', 'below'])), act: opt(oneOf(['open', 'close', 'lock', 'run', 'stop', 'ring'])) } },
+  // ---- v0.10.2 PIPE (pipes, valves, steam) ----
+  // One command for the pipe layer. lay: a path of voxels in a material (holds: what for); route: the way between two machines, laid
+  // at once; take: a path; flush, mend, lag, relief: the network at voxel i or machine bId; valve, grille, fan: set one. Applier in
+  // world/pipes.js installPipes (FLOW3).
+  pipe: { fields: { op: oneOf(['lay', 'route', 'take', 'flush', 'mend', 'lag', 'relief', 'valve', 'grille', 'fan']), path: opt(pipePath), mat: opt(id('material')),
+    holds: opt(oneOf(['water', 'steam', 'air'])), i: opt(int(0, 0x7fffffff)), bId: opt(nonNegId), from: opt(nonNegId), to: opt(nonNegId),
+    set: opt(oneOf(['open', 'shut', 'over', 'draw', 'push'])), at: opt(int(10, 95)), depth: opt(int(0, 7)) },
+    rule: (c) => ((c.op === 'lay' || c.op === 'take') && !c.path ? 'needs a path' : c.op === 'route' && (c.from === undefined || c.to === undefined) ? 'needs two machines'
+      : ['valve', 'grille', 'fan'].includes(c.op) && c.bId === undefined ? 'needs a machine' : null) },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

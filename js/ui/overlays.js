@@ -56,6 +56,8 @@ import { fillOres, oreLevels, oreTitle, oreColour, ORE_PLAIN, openMinerals } fro
 import { DEPOSITS } from '../data/worldgen.js';
 // ---- v0.10.1 MUI ----
 import { wiresOffered, wiresSummary, wiresLegend, wiresDetails } from './mechui.js';
+// ---- v0.10.2 FUI ----
+import { flowOn, pipesOffered, pipesSummary, pipesLegend, pipesDetails, fillAir, airSummary, airLegend, airDetails } from './flowui.js';
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
 // t-keys: ov.* sky.* letter.* uiart.heatEven ux2.ov.* ux2.ex.*
@@ -64,17 +66,20 @@ export const say = (key, v) => t(key, v);
 /** The overlay words: every row is in strings-en.js now (C10.3 folded the C4.6b/C8 fallbacks in). */
 const word = (key, v) => say(key, v);
 /** The picker icon of an overlay ('ov.<kind>'; Power borrows the gear). */
-const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'wheel' : k === 'wires' ? 'mach.wire' : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
+const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'wheel' : k === 'wires' ? 'mach.wire' : k === 'pipes' ? 'mach.pipe' : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
 export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power', 'ores']);
 /** C8.7: the hold has a drive to show (a finished axle or gearbox: no network can exist without one). */
 export const powerOn = (s) => { for (const b of (s && s.bld) || []) if (isCarrier(b)) return true; return false; };
+/** v0.10.2 FUI: what has moved into another row of the picker (FLOW3): Beauty is Rooms by quality, Power shows under Wires. */
+const FOLDED = Object.freeze({ beauty: 'rooms', power: 'wires' });
 /** The overlays a hold offers: Reach only in a hold with a reach record (C4.6b, ERAS2), Power only with a carrier (C8.7),
  *  so an old hold's picker is as before. */
 export const overlaysFor = (s) => {
-  const list = OVERLAYS.filter((k) => (k !== 'reach' || reachOn(s)) && (k !== 'power' || powerOn(s)));
-  if (wiresOffered(s)) list.push('wires');   // v0.10.1 MUI
+  const list = OVERLAYS.filter((k) => (k !== 'reach' || reachOn(s)) && (k !== 'power' || powerOn(s)) && !(flowOn() && FOLDED[k]));
+  if (wiresOffered(s) || (flowOn() && powerOn(s))) list.push('wires');   // v0.10.1 MUI
+  if (pipesOffered(s)) list.push('pipes');   // v0.10.2 FUI
   if (!ux2On()) return list;
   // UX2: the six everyday views first (Temperature, Water, Air, Light, Rooms, Areas), then the rest; Beauty folds into
   // Rooms (By quality) but stays reachable on its own
@@ -84,7 +89,7 @@ export const overlaysFor = (s) => {
 /** UX2: the everyday overlays, in picker order ('zones' is the Areas view: zones and areas outlined). */
 export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'zones', 'ores']);
 /** UX2: an overlay's picker and legend name. */
-export const ovName = (k) => (k === 'wires' ? t('mech2.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
+export const ovName = (k) => (k === 'wires' ? t(flowOn() ? 'flow3.ov.wires' : 'mech2.ov.name') : k === 'pipes' ? t('flow3.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
 /** UX2: the heat classes in degrees (the very cuts fillField uses). */
 export const heatRangeWord = (c) => t('ux2.ov.heat.' + c);
 /** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */
@@ -169,6 +174,7 @@ export function fillField(kind, s, z, out) {
   const a = kind === 'air' || kind === 'danger' ? airOf(s) : null;
   const fl = L.fluid || null, n = st.n;
   if (kind === 'power') return fillPower(s, z, out, st);
+  if (kind === 'air' && flowOn()) return fillAir(s, z, out, st);   // v0.10.2 FUI
   if (kind === 'ores') return fillOres(s, z, out, st);   // v0.9.8 ORE
   if (kind === 'beauty' || kind === 'reach') roomMemo.clear();
   if (kind === 'reach') { st.lo = 0; st.hi = 0; }   // rooms fully served, rooms lacking one or more
@@ -282,7 +288,12 @@ function airSource(s, i, k) {
 /** The legend's second line for kind on level z (from the last fill, else a fresh one for rooms). */
 export function summaryLine(s, kind, z) {
   const lv = levelPhrase(z), st = FIELD_STAT;
+  if (kind === 'wires' && flowOn() && powerOn(s)) {   // v0.10.2 FUI: the shafts' load is read here too
+    const pw = st.kind === 'power' && st.z === z ? (st.nets ? word('ov.sum.power', { lv, n: st.nets, m: st.make, u: st.use, o: st.over }) : word('ov.sum.power.none', { lv })) : '';
+    return wiresOffered(s) ? `${wiresSummary(s, z)} ${pw}`.trim() : pw;
+  }
   if (kind === 'wires') return wiresSummary(s, z);   // v0.10.1 MUI
+  if (kind === 'pipes') return pipesSummary(s);   // v0.10.2 FUI
   if (kind === 'rooms') {
     const R = s.rt.room, seen = new Set();
     if (R) for (let p = 0, b = z * PLANE; p < PLANE; p++) { const id = R[b + p]; if (id) seen.add(id); }
@@ -290,6 +301,7 @@ export function summaryLine(s, kind, z) {
   }
   if (st.kind !== kind || st.z !== z) return '';
   const n = st.n;
+  if (kind === 'air' && flowOn()) return airSummary(s, z, st, lv);   // v0.10.2 FUI
   if (kind === 'heat') return !st.floor ? say('ov.sum.none', { lv }) : st.lo === st.hi ? say('uiart.heatEven', { lv, t: st.lo }) : say('ov.sum.heat', { lv, lo: st.lo, hi: st.hi });
   if (kind === 'air') {
     if (!airOf(s)) return say('ov.sum.air.none');
@@ -344,7 +356,9 @@ export function legendOf(kind, s = null, z = 0) {
     return out;
   }
   if (kind === 'zones') return [];
-  if (kind === 'wires') return wiresLegend();   // v0.10.1 MUI
+  if (kind === 'wires') return flowOn() && s && powerOn(s) ? [...wiresLegend(), ...legendOf('power').filter((_, q) => q === 1 || q === 3 || q === 4)] : wiresLegend();   // v0.10.1 MUI; v0.10.2 FUI: the shafts' load under them
+  if (kind === 'pipes') return pipesLegend();   // v0.10.2 FUI
+  if (kind === 'air' && flowOn()) return airLegend().map((e) => ({ word: e.word, css: `rgb(${FIELD_RGBA.air[e.cls].slice(0, 3).join(', ')})` }));
   if (kind === 'ores') {
     // v0.9.8 ORE: the ores present on the view level (from the last fill), then plain rock
     const st = FIELD_STAT, out = [];
@@ -460,6 +474,8 @@ function roomsOnLevel(s, z) {
 /** UX2: the legend's plain lines for kind: [how it works, the comfort line or the flood line ...]. */
 export function ux2LegendLines(s, kind) {
   if (kind === 'wires') return [t('mech2.ov.how')];   // v0.10.1 MUI
+  if (kind === 'pipes') return [t('flow3.ov.how')];   // v0.10.2 FUI
+  if (kind === 'air' && flowOn()) return [t('flow3.air.how')];
   const out = [explainLine('ov.' + kind)];
   if (kind === 'heat') out.push(t('ux2.ov.comfort', { c: (HEAT2_DATA && HEAT2_DATA.comfort) || 14 }));
   if (kind === 'water') { let w = null; try { w = floodWarningText(s); } catch (_) { w = null; } if (w) out.push(w.text); }
@@ -548,6 +564,8 @@ export function mountOverlays(hooks) {
     if (!st.kind) return;
     if (st.kind === 'ores') { openMinerals(ctx); return; }   // v0.9.8 ORE: the Minerals list is the details
     if (st.kind === 'wires') { wiresDetails(ctx); return; }   // v0.10.1 MUI
+    if (st.kind === 'pipes') { pipesDetails(ctx); return; }   // v0.10.2 FUI
+    if (st.kind === 'air' && flowOn()) { airDetails(ctx); return; }
     const z = ctx.z ? ctx.z() : 0, k = st.kind === 'rooms' && st.roomMode === 'quality' ? 'beauty' : st.kind;
     ctx.openSheet(ovName(st.kind), (el) => {
       el.classList.add('ec-ux2-ovsheet');
@@ -661,11 +679,12 @@ export function mountOverlays(hooks) {
   }
   /** One overlay at a time (G24): the field or the rooms outline, never both. */
   function set(kind) {
+    if (flowOn() && FOLDED[kind]) { if (kind === 'beauty') st.roomMode = 'quality'; kind = FOLDED[kind]; }   // v0.10.2 FUI: the old names still open
     const k = kind && overlaysFor(s).includes(kind) ? kind : null;
     st.kind = k;
     if (k) st.lastKind = k;
     const quality = k === 'rooms' && ux2On() && st.roomMode === 'quality';
-    hooks.setOverlay('field', quality ? fieldSpec('beauty') : k && k !== 'rooms' && k !== 'zones' ? fieldSpec(k) : null);
+    hooks.setOverlay('field', quality ? fieldSpec('beauty') : k === 'wires' && flowOn() && powerOn(s) ? fieldSpec('power') : k && k !== 'rooms' && k !== 'zones' ? fieldSpec(k) : null);
     if (!hooks.roomsBusy || !hooks.roomsBusy()) hooks.setOverlay('rooms', k === 'rooms');
     if (ux2On() && (!hooks.zonesBusy || !hooks.zonesBusy())) hooks.setOverlay('zones', k === 'zones');
     // UX2: flow arrows on the water

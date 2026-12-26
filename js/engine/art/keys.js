@@ -36,6 +36,7 @@ import { WATER_STRUCTS } from './water.js';
 // ---- v0.8 BRG (bridges over water) ----
 import { BRIDGE2_STRUCTS } from './bridges2.js';
 import { MACH_STRUCTS } from './machines2.js';   // v0.10.1 MART (machines at work)
+import { FLOW3_STRUCTS } from './pipes3.js';   // v0.10.2 FART (pipes and steam)
 
 /** L.mat order (index = layer value); '' is no stone. */
 export const STONE_IDS = STONES;
@@ -207,6 +208,8 @@ for (const [id, base, tint, w, h] of WATER_STRUCTS) add(`struct.${id}`, { kind: 
 for (const [id, base, tint, w, h] of BRIDGE2_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 // ---- v0.10.1 MART (machines at work): the sensors and the timber gate (machines2.js 'machine2' base, drawn by key) ----
 for (const [id, base, tint, w, h] of MACH_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+// ---- v0.10.2 FART (pipes and steam): the pipe parts (pipes3.js 'flow3part' base, drawn by key) ----
+for (const [id, base, tint, w, h] of FLOW3_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 // ---- v0.8 LIT (wall-mounted lights): drawn by art/lights2.js (render registerArt), so a kind installKit and the sheet skip ----
 for (const id of ['wall_torch', 'wall_sconce', 'wall_lantern', 'crystal_sconce']) add(`lit2.${id}`, { kind: 'ext', base: 'bracket', props: ['flame'], tint: 'wood', stage: '2', label: id });
 

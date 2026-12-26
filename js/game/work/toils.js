@@ -23,6 +23,7 @@ import { claim, release, endJob, colTile } from './reserve.js';
 import { cityMod } from '../city/citytype.js';
 import { BILL_HOOKS } from './bills.js';
 import { powerNets, benchPower } from '../world/power.js';
+import { pipeWorkPct } from '../world/pipes.js';   // v0.10.2 PIPE
 
 const atGoal = (col, goal, adj) => {
   const i = colTile(col);
@@ -112,7 +113,7 @@ export function powerWorkPct(s, toil) {
 export function benchWorkSpeed(s, toil, sp) {
   const v = cityWorkSpeed(s, toil, sp);
   if (v <= 0) return v;
-  const p = powerWorkPct(s, toil);
+  const p = powerWorkPct(s, toil) + pipeWorkPct(s, toil);   // v0.10.2 PIPE: running water by the bench
   return p > 0 ? Math.max(1, Math.floor(v * (100 + p) / 100)) : v;
 }
 BILL_HOOKS.speed = benchWorkSpeed;   // bills.js 'craft' and givers/craft.js 'shift' read it

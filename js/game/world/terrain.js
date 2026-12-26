@@ -279,6 +279,7 @@ export function setExplored(s, i, on = true) {
  */
 export function setOcc(s, b, on = true) {
   const rt = s.rt, d = structDef(b.def), lost = [];
+  if (d && (d.flags || []).includes('pipe')) return;        // v0.10.2 PIPE: a pipe plan holds no tile and changes nothing
   const under = !!d && (d.flags || []).includes('floor');   // v0.9.5: a floor plan under an object leaves the object its tile
   for (const i of footprint(s, b)) {
     if (i < 0 || i >= N) continue;

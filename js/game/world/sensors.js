@@ -45,7 +45,8 @@ import { tempAt } from './terrain.js';
 import { airAt } from './atmos2.js';
 import { compOf } from './regions.js';
 import { lightOnly } from './fuel.js';
-import { pumpState, isPump } from './pumps.js';
+import { pumpState, isPump, pumpWanted } from './pumps.js';
+import { isPipeRunner, pipeWhy } from './pipes.js';   // v0.10.2 PIPE
 import { isPowerPart, isCarrier, netOf, treadWalked, markLoadsStale, bindPowerTech, useNow, sourceMake, serves, shaftCap } from './power.js';
 import { holdCentre } from '../colony/centre.js';
 import { sendLetter, onChoice } from '../threat/letters.js';
@@ -70,7 +71,7 @@ export const isFan = (b) => !!b && hasFlag(structDef(b.def), 'fan');
 /** A lamp: a light that gives no heat (a fire is not one; nor is an ember pit). */
 export const isLamp = (b) => !!b && lightOnly(b) && !hasFlag(structDef(b.def), 'trap');
 /** A machine that runs or stands still (mode 2 holds it still) and is not a gate to mechanisms.js: a fan or a lamp. */
-export const isRunner = (b) => isFan(b) || isLamp(b);
+export const isRunner = (b) => isFan(b) || isLamp(b) || isPipeRunner(b);   // v0.10.2 PIPE: valve, grille, radiator, steam engine
 const isBridge = (b) => hasFlag(structDef(b.def), 'liftbridge');
 const isFloodgate = (b) => hasFlag(structDef(b.def), 'floodgate');
 const isAnyPump = (b) => hasFlag(structDef(b.def), 'pump');
@@ -494,7 +495,7 @@ export function treadWanted(s, b) {
   return make < Math.min(use, shaftCap(s));
 }
 function wantsTurn(s, c) {
-  if (isPump(c)) return pumpState(s, c) === 'ok';
+  if (isPump(c)) return pumpWanted(s, c);
   if (isFan(c)) return READ.air(s, c) >= 8;
   const d = structDef(c.def);
   if (d && d.workbench) return benchBusy(s, c);
@@ -509,14 +510,14 @@ function benchBusy(s, b) {
 
 // ---- reads for the screen ------------------------------------------------------------------------------------------------
 const kindOf = (b) => (isSensor(b) ? 'sensor' : M.isLever(b) ? 'lever' : M.isPlate(b) ? 'plate' : M.isTimer(b) ? 'timer' : M.isCounter(b) ? 'counter' : M.isRodLine(b) ? 'rodline' : isBell(b) ? 'bell' : isAnyPump(b) ? 'pump'
-  : isFan(b) ? 'fan' : M.isGate(b) ? 'gate' : M.isLinkableTrap(b) ? 'trap' : isLamp(b) ? 'lamp' : isPowerPart(b) ? 'power' : null);
+  : isFan(b) ? 'fan' : M.isGate(b) ? 'gate' : M.isLinkableTrap(b) ? 'trap' : isLamp(b) ? 'lamp' : isPipeRunner(b) ? 'valve' : isPowerPart(b) ? 'power' : null);
 /** Is source or part b on: a source that works its links, a gate off its rest, a machine that runs, a shaft that turns. */
 function partOn(s, b, kind) {
   if (b.st !== 'done') return false;
   const m = modeOf(s, b.id);
   if (kind === 'plate') return m > s.tick;
   if (kind === 'bell') return bellRinging(s, b);
-  if (kind === 'lamp') return m !== LOCKED;
+  if (kind === 'lamp' || kind === 'valve') return m !== LOCKED;
   if (kind === 'pump' || kind === 'fan') { if (m === LOCKED) return false; const n = netOf(s, b); return (!n || n.share > 0) && (kind === 'fan' || !isPump(b) || pumpState(s, b) === 'ok'); }
   if (kind === 'power') { const n = netOf(s, b); return !!n && n.share > 0; }
   return m !== 0;
@@ -536,7 +537,7 @@ export function mechGraph(s, z = null) {
   for (const b of s.bld) {
     if (!b || !(used.has(b.id) || at(b))) continue;
     const kind = kindOf(b);
-    if (!kind || (!used.has(b.id) && (kind === 'lamp' || kind === 'bell' || (kind === 'gate' && !isFloodgate(b) && !isBridge(b) && modeOf(s, b.id) === 0)))) continue;   // a plain door or lamp is no machine
+    if (!kind || (!used.has(b.id) && (kind === 'lamp' || kind === 'valve' || kind === 'bell' || (kind === 'gate' && !isFloodgate(b) && !isBridge(b) && modeOf(s, b.id) === 0)))) continue;   // a plain door or lamp is no machine
     const w = b.st === 'done' ? mechWhy(s, b, feeds) : null;
     nodes.push({ id: b.id, kind, on: partOn(s, b, kind), why: w ? w.key : null });
   }
@@ -554,13 +555,14 @@ export function mechWhy(s, b, feeds = null) {
   if (src && src.st !== 'done') return why('sourceUnbuilt', 'source', { src: src.id });
   if (M.isWaterClock(b) && !M.clockWet(s, b)) return why('dry', 'water');
   if ((isFloodgate(b) || isBridge(b) || b.def === 'murderhole') && !src) return why('noSource', 'control');
-  const n = netOf(s, b);
+  const n = netOf(s, b), pw = e && e[1] === LOCKED ? null : pipeWhy(s, b);
+  if (pw) return pw;   // v0.10.2 PIPE: what the pipes say comes first
   if (runs(b)) {
     if (e && e[1] === LOCKED) return why('sourceOff', src ? (M.isLever(src) ? 'on' : 'source') : null, src ? { src: src.id } : {});
     if (isPump(b)) { const p = pumpState(s, b); if (p === 'dry') return why('dry', 'water'); if (p === 'blocked' || p === 'full') return why(p === 'full' ? 'full' : 'blocked', 'body'); }
     else if (isAnyPump(b) && !n) return why('noPower', 'wheel');
   }
-  if (!isPowerPart(b) || (isLamp(b) && !n)) return null;
+  if (!isPowerPart(b) || ((isLamp(b) || b.def === 'steamengine') && !n)) return null;
   if (isCarrier(b)) return n && n.sources.length ? null : why(n ? 'noWheel' : 'loose', n ? 'wheel' : 'axle');
   if (isTread(b)) return !n ? why('loose', 'axle') : !modeOf(s, b.id) && treadWanted(s, b) ? why('noWalker') : null;
   const use = useNow(s, b);

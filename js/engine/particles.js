@@ -37,6 +37,12 @@ function frames() {
 const clampN = (v) => (v < 1.5 ? 1 : v < 2.5 ? 2 : 3);
 const fadeStep = (u) => (u < 0.6 ? 0 : u < 0.85 ? 1 : 2);
 
+// ---- v0.10.2 FART: dust and smoke go with the room's air (js/engine/art/pipes3.js airPush reads gas.js; null = still air) ----
+let airPush = null;
+const AIR_V = 26;   // world units a second at full flow
+/** fn(x, y) -> { dx, dy, sp } a unit way and a strength 0-1, or null. */
+export function setAirPush(fn) { airPush = typeof fn === 'function' ? fn : null; }
+
 /** A pool slot with every field present from the start (one hidden class, double fields). */
 function slot() {
   return { on: false, kind: '', k: 0, x: 0.5, y: 0.5, z: 0.5, vx: 0.5, vy: 0.5, vz: 0.5, g: 0.5, life: 0.5, max: 1.5, size: 3.5, color: '', tint: 0, text: '', add: false, spin: 0.5, rot: 0.5, drag: 0.9 };
@@ -109,6 +115,7 @@ export class Particles {
       const d = Math.pow(p.drag, dt * 10);
       p.vx *= d; p.vy *= d;
       p.x += p.vx * dt; p.y += p.vy * dt;
+      if (airPush && (p.k === 1 || p.k === 10)) { const q = airPush(p.x, p.y); if (q) { p.x += q.dx * q.sp * AIR_V * dt; p.y += q.dy * q.sp * AIR_V * dt; } }   // v0.10.2 FART
       p.vz -= p.g * dt; p.z += p.vz * dt;
       if (p.z < 0 && p.g) { p.z = 0; p.vz *= -0.3; p.vx *= 0.6; p.vy *= 0.6; }
       p.rot += p.spin * dt;

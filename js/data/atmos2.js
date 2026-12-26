@@ -23,7 +23,7 @@ export const ATMOS2 = Object.freeze({
   src: Object.freeze({ bench: 6, fire: 3, burning: 20 }),
   fires: Object.freeze(['campfire']),            // heat structures with a workbench that smoke like a plain fire
   extra: Object.freeze(['smokehouse']),          // smoke as a bench though they have no heat
-  quiet: Object.freeze(['heat_vent', 'boiler', 'sewer', 'standingstone', 'endtable']),   // heat but no smoke of their own
+  quiet: Object.freeze(['heat_vent', 'boiler', 'sewer', 'standingstone', 'endtable', 'radiator']),   // heat but no smoke of their own
   flued: 10,                 // % of the bench and fire smoke a chimney leaves in the room
   clear: Object.freeze({ base: 2, door: 4, doorMax: 5, sky: 3, skyMax: 60, vent: 25, fan: 15, chimney: 10, clearMax: 90 }),
   smoky: 60, choking: 150,

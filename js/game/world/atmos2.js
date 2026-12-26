@@ -41,6 +41,8 @@ import { addThought, removeThought, hasThought } from '../people/mood.js';
 import { workHooks, setWorkHooks } from '../work/jobs.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { ATMOS2 as A2 } from '../../data/atmos2.js';
+import { gasOn, gasRec, gasNode, oldAirAt, oldAirRoom } from './gas.js';   // v0.10.2 AIR: FLOW3 answers these reads from the one gas model
+import { AIR3 } from '../../data/flow3.js';
 import { fanPct } from './power.js';   // v0.10.1 MEC: a fan held still, or turned by a shaft
 
 export const ATM2_V = 1;
@@ -63,6 +65,7 @@ function rowOf(rm, first) {
 }
 /** [smoke, damp] of room id (0, 0 when none). */
 export function roomAir(s, id) {
+  if (gasRec(s)) { const o = oldAirRoom(s, id); return [o.smoke, o.damp]; }
   const r = atm2Rec(s), rec = id > 0 && s.rt.rooms ? s.rt.rooms[id] : null;
   if (!r || !rec) return [0, 0];
   const row = rowOf(r.rm, rec.first);
@@ -211,6 +214,13 @@ export function smokeWorkPct(col) {
   if (hasThought(col, 'smoky_room')) return A2.smokyPct;
   return 100;
 }
+/** v0.10.2 AIR: the same with FLOW3 (stale air slows too, foul air as much as smoke). */
+function gasWorkPct(col) {
+  if (!col || !Array.isArray(col.thoughts)) return 100;
+  let p = 100;
+  for (const t of col.thoughts) { const q = t[0] === 'choking_smoke' || t[0] === 'foul_air' ? AIR3.work.choking : t[0] === 'smoky_room' ? AIR3.work.smoky : t[0] === 'damp_room' ? AIR3.work.stale : 100; if (q < p) p = q; }
+  return p;
+}
 /** Wrap the work speed hook once (each marker of the wrapped hook is copied, so no other wrapper wraps twice). */
 export function ensureAtm2Hook() {
   const h = workHooks();
@@ -218,8 +228,9 @@ export function ensureAtm2Hook() {
   const base = h.speed;
   const sp = (s, col, toil) => {
     const v = base(s, col, toil);
-    if (!atmos2On()) return v;
-    const p = smokeWorkPct(col);
+    const gas = gasOn(s);
+    if (!gas && !atmos2On()) return v;
+    const p = gas ? gasWorkPct(col) : smokeWorkPct(col);
     return p === 100 ? v : Math.max(1, Math.floor((v * p) / 100));
   };
   for (const k of Object.keys(base)) sp[k] = base[k];
@@ -227,6 +238,7 @@ export function ensureAtm2Hook() {
   setWorkHooks({ speed: sp, xp: h.xp });
 }
 export function atmos2System(s) {
+  if (gasOn(s)) { if (s.tick % A2.every === 0) ensureAtm2Hook(); return; }   // v0.10.2 AIR: gas.js runs the air and its thoughts
   if (!atmos2On() || s.tick % A2.every !== 0) return;
   ensureAtm2Hook();
   atm2Step(s);
@@ -244,6 +256,7 @@ const reasonOf = (level, t, damp) => {
 export function roomAirInfo(s, id) {
   const rec = id > 0 && s.rt.rooms ? s.rt.rooms[id] : null;
   if (!rec) return null;
+  if (gasRec(s)) return gasRoomInfo(s, id, rec);
   const e = survey(s).get(id) || null, t = roomTerms(rec, e), [smoke, damp] = roomAir(s, id);
   const level = smoke >= A2.choking ? 'choking' : smoke >= A2.smoky ? 'smoky' : 'clear';
   const reason = reasonOf(level, t, damp);
@@ -256,15 +269,32 @@ export function roomAirInfo(s, id) {
     reason, fix: reason ? 'atm2.fix.' + reason : null, reasonKey: reason ? 'atm2.reason.' + reason : null,
   };
 }
+/** v0.10.2 AIR: roomAirInfo answered by the gas model (gas.js gasNode), in the old shape. */
+function gasRoomInfo(s, id, rec) {
+  const g = gasNode(s, rec.first), [smoke, damp] = roomAir(s, id);
+  if (!g) return null;
+  const level = smoke >= A2.choking ? 'choking' : smoke >= A2.smoky ? 'smoky' : 'clear', has = (by) => g.openings.some((o) => o.by === by);
+  const chimney = has('chimney'), vent = has('vent'), stale = g.level === 'stale' || (g.level === 'choking' && level === 'clear');
+  const reason = level !== 'clear' ? (chimney || vent ? 'toomany' : 'nochimney') : damp >= A2.dampAt ? 'damp' : null;
+  const fires = g.made.filter(([k]) => structDef(k)).sort((a, b) => (a[0] < b[0] ? -1 : 1)), burning = (g.made.find(([k]) => k === 'fire') || [0, 0])[1];
+  let made = burning * AIR3.burning;
+  for (const [k, n] of fires) made += n * (AIR3.fire[k.split(':')[0]] || (structDef(k).workbench ? AIR3.fireBench : AIR3.fireHeat));
+  const clear = Math.min(100, g.openings.reduce((t, o) => t + (o.by === 'doorshut' ? 10 : 25), 3));
+  return {
+    id, smoke, damp, level, stale, made: Math.ceil(made / 2000), clear, fires, burning, chimney, vent, fan: g.fan > 0,
+    doors: rec.doors | 0, sky: rec.sky | 0, settles: smoke, reason, fix: reason ? 'atm2.fix.' + reason : null, reasonKey: reason ? 'atm2.reason.' + reason : null,
+  };
+}
 /** The air at voxel i (see the header). */
 export function airAt(s, i) {
   const out = { smoke: 0, damp: 0, foul: 0, gas: 0, fresh: 255, steam: 0, room: 0 };
   if (!s || !s.rt || i < 0) return out;
-  const a = airOf(s);
+  const gas = gasRec(s) ? oldAirAt(s, i) : null, a = gas ? null : airOf(s);
+  if (gas) { out.smoke = gas.smoke; out.damp = gas.damp; out.foul = gas.foul; out.gas = gas.gas; out.steam = gas.steam > 20 ? Math.ceil(gas.steam / 40) : 0; }   // v0.10.2 AIR
   if (a) { const c = cellOf(i); out.smoke = a.smoke[c]; out.foul = a.foul[c]; out.gas = a.gas[c]; }
   const id = s.rt.room ? s.rt.room[i] | 0 : 0;
   out.room = id;
-  if (id) {
+  if (id && !gas) {
     const [sm, dm] = roomAir(s, id);
     if (atm2Rec(s)) out.smoke = sm;   // the room line replaces the coarse cell inside a room
     out.damp = dm;
@@ -294,7 +324,11 @@ export function weatherNow(s) {
 /** Smoky rooms for the renderer: [[roomId, smoke]] with smoke >= ATMOS2.haze, in room id order (empty when off). */
 export function hazeRooms(s, out = []) {
   out.length = 0;
-  const r = atm2Rec(s), rooms = s && s.rt && s.rt.rooms;
+  const r = atm2Rec(s), rooms = s && s.rt && s.rt.rooms, g = rooms ? gasRec(s) : null;
+  if (g) {   // v0.10.2 AIR
+    for (const row of g.n) if (row[0] > 0 && s.rt.room[row[0]]) { const id = s.rt.room[row[0]], sm = oldAirRoom(s, id).smoke; if (sm >= A2.haze) out.push([id, sm]); }
+    return out.sort((x, y) => x[0] - y[0]);
+  }
   if (!r || !rooms || !atmos2On()) return out;
   for (let id = 1; id < rooms.length; id++) {
     const rec = rooms[id];

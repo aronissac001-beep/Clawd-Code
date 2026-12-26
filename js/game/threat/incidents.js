@@ -38,6 +38,8 @@ import { addThought } from '../people/mood.js';
 import { traitFlag } from '../people/defs.js';
 import { setWeather, weatherV2, weatherKind, climateOf, seasonBase, surgeOn, FR } from '../world/weather.js';
 import { airOf, cellOf } from '../world/air.js';
+import { gasRec, addGas } from '../world/gas.js';   // v0.10.2 AIR
+import { AIR3 } from '../../data/flow3.js';
 import { tremor } from '../world/support.js';
 import { setPlant } from '../world/terrain.js';
 import { spawnAnimal } from '../animals/spawn.js';
@@ -264,8 +266,13 @@ const W6_START = Object.freeze({
     const a = airOf(s), v = deepVox(s, K6.deepLevels);
     const nose = living(s).find((col) => traitFlag(col, 'warn.gas')) || null;
     const cut = nose ? K6.gasNoseCut : 0, cell = cellOf(v[0]);
-    a.foul[cell] = Math.min(255, a.foul[cell] + K6.foul);
-    a.gas[cell] = Math.min(255, a.gas[cell] + Math.floor((K6.gas * (100 - cut)) / 100));
+    if (gasRec(s)) {   // v0.10.2 AIR: real gas let into that stretch of tunnel
+      addGas(s, v[0], 'foul', K6.foul * AIR3.pocket.per);
+      addGas(s, v[0], 'firedamp', Math.floor((K6.gas * 150 * (100 - cut)) / 100));
+    } else {
+      a.foul[cell] = Math.min(255, a.foul[cell] + K6.foul);
+      a.gas[cell] = Math.min(255, a.gas[cell] + Math.floor((K6.gas * (100 - cut)) / 100));
+    }
     if (nose) addThought(s, nose, 'gas_smelled');
     const depth = v[1] > 0 ? `${v[1]} levels down` : 'deep in the tunnels';
     return textOf('inc_foul_air_pocket', { depth }) + (nose ? ' ' + textOf('inc_foul_air_nose', { name: nose.name }) : '');

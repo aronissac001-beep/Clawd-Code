@@ -133,6 +133,7 @@ export const FIELDS = {
     F('bills', 'json', fresh([])), F('link', 'ref', nul), F('name', 'str', nul), F('maker', 'ref', nul),
     F('dcon', 'bool', false),                                    // 1a: marked for deconstruction (a Build job)
     F('z', 'int', 0, true),
+    F('steam', 'json', nul),                                     // v0.10.2 PIPE: a boiler's fire { fuel, lit, p, warn, s? } (world/power.js); it was lost on a load before
   ],
   zones: [
     F('id', 'int', 0, true), F('type', 'str', 'stockpile', true), F('name', 'str', ''), F('pri', 'int', 1),

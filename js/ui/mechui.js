@@ -24,6 +24,7 @@ import { ghost, anchorFor, nextRot } from '../game/tools/place.js';
 import { levelText } from '../game/tools/levels.js';
 import { lockedWhy } from './architect.js';
 import { defThumb } from './thumbs.js';
+import { isFlowDef, flowFam, flowPeek, flowFix, mountFlow } from './flowui.js';   // v0.10.2 FUI: pipes, steam and air
 
 const T = TILE;
 const safe = (fn, d = null) => { try { return fn(); } catch (_) { return d; } };
@@ -49,6 +50,7 @@ export function machineKind(b) {
 /** A def of the Machines group (the Build menu, and the wires that show while one is placed). */
 export function isMachineDef(d) {
   if (!d) return false;
+  if (isFlowDef(d)) return true;   // v0.10.2 FUI
   if (sensorRow(d.id) || LINK[d.id] || (POWER[d.id] && !(d.workbench && !d.workbench.workplace))) return true;
   return ['lever', 'plate', 'liftbridge', 'floodgate', 'pump', 'fan'].some((f) => hasFlag(d, f)) || (d.cat === 'utility' && hasFlag(d, 'door'));   // the last: the timber gate
 }
@@ -68,18 +70,20 @@ function sensorView(s, b) {
 const valueText = (senses, n) => t('mech2.v.' + senses, { n });
 /** What acts a sensor may be given, by the parts it works. */
 export const actsFor = (s, b) => sensorActs(s, b);
+/** What a sensor tells its targets to do: a valve opens or closes, the rest run or stop. */
+const actWord = (ts, a) => { const k = ts.length && ts.every((x) => flowFam(x.def) === 'valve') ? { run: 'open', stop: 'close' }[a] || a : a; return t('mech2.act.' + (has('mech2.act.' + k) ? k : 'close')); };   // v0.10.2 FUI
 /** The words of what a lever, gate or machine does now. */
 export function stateWord(s, b) {
   const d = structDef(b.def), m = b.def === 'alarmbell' ? (safe(() => bellRinging(s, b)) ? 2 : 0) : mechState(s, b.id);
-  const fam = hasFlag(d, 'liftbridge') ? 'bridge' : hasFlag(d, 'floodgate') ? 'sluice' : hasFlag(d, 'pump') || hasFlag(d, 'fan') || hasFlag(d, 'light') ? 'machine' : b.def === 'alarmbell' ? 'bell' : 'door';
+  const fam = flowFam(b.def) || (hasFlag(d, 'liftbridge') ? 'bridge' : hasFlag(d, 'floodgate') ? 'sluice' : hasFlag(d, 'pump') || hasFlag(d, 'fan') || hasFlag(d, 'light') ? 'machine' : b.def === 'alarmbell' ? 'bell' : 'door');
   return t(`mech2.st.${fam}.${m === 1 ? 'open' : m === 2 ? 'lock' : 'closed'}`);
 }
 /** A lever's positions, in the words of what it works: [[mode, word]]. */
 export function leverModes(s, b) {
-  const fams = new Set(targetsOf(s, b).map((x) => { const d = structDef(x.def); return hasFlag(d, 'liftbridge') ? 'bridge' : hasFlag(d, 'floodgate') ? 'sluice' : hasFlag(d, 'pump') || hasFlag(d, 'fan') || hasFlag(d, 'light') ? 'machine' : 'door'; }));
+  const fams = new Set(targetsOf(s, b).map((x) => { const d = structDef(x.def); return flowFam(x.def) || (hasFlag(d, 'liftbridge') ? 'bridge' : hasFlag(d, 'floodgate') ? 'sluice' : hasFlag(d, 'pump') || hasFlag(d, 'fan') || hasFlag(d, 'light') ? 'machine' : 'door'); }));
   const f = fams.size === 1 ? [...fams][0] : 'door';
   const w = (m) => t(`mech2.st.${f}.${m === 1 ? 'open' : m === 2 ? 'lock' : 'closed'}`);
-  return f === 'bridge' || f === 'machine' ? [[0, w(0)], [2, w(2)]] : f === 'sluice' ? [[0, w(0)], [1, w(1)]] : [[0, w(0)], [1, w(1)], [2, w(2)]];
+  return f === 'bridge' || f === 'machine' || f === 'valve' ? [[0, w(0)], [2, w(2)]] : f === 'sluice' ? [[0, w(0)], [1, w(1)]] : [[0, w(0)], [1, w(1)], [2, w(2)]];
 }
 export function sentence(s, b) {
   const kind = machineKind(b), ts = kind && kind !== 'target' && kind !== 'power' ? targetsOf(s, b) : [];
@@ -87,7 +91,7 @@ export function sentence(s, b) {
   if (kind === 'sensor') {
     const row = sensorRow(b), v = sensorView(s, b) || { on: false, value: null, at: row.def, dir: row.dir, act: actsFor(s, b)[0] };
     const o = { kind, row, senses: row.senses, dirId: v.dir, at: v.at, actId: v.act, on: !!v.on, targets: ts,
-      before: t('mech2.s.when.' + row.senses), dir: t(`mech2.s.${row.senses}.${v.dir}`), value: valueText(row.senses, v.at), act: t('mech2.act.' + (has('mech2.act.' + v.act) ? v.act : 'close')) };
+      before: t('mech2.s.when.' + row.senses), dir: t(`mech2.s.${row.senses}.${v.dir}`), value: valueText(row.senses, v.at), act: actWord(ts, v.act) };
     o.now = v.value === null || v.value === undefined ? t(v.on ? 'mech2.now.onBare' : 'mech2.now.offBare') : t(v.on ? 'mech2.now.on' : 'mech2.now.off', { v: t('mech2.r.' + row.senses, { n: v.value }) });
     o.text = t('mech2.s.full', { cond: [o.before, o.dir, o.value].join(' '), act: o.act, who, now: o.now });
     return o;
@@ -119,10 +123,10 @@ function fixOf(ctx, b, id) {
     case 'lever': return r('mech2.ctl.newLever', () => leverHere(ctx, b));
     case 'power': case 'wheel': return r('mech2.fix.wheel', () => placeWheel(ctx));
     case 'axle': case 'shaft': return r('mech2.fix.axle', () => place(ctx, 'axle'));
-    case 'on': return r('mech2.fix.on', () => turnOn(ctx, src || b));
+    case 'on': return !src && b.def === 'valve' ? flowFix(ctx, b, 'open') : r(b.def === 'valve' ? 'flow3.fix.open' : 'mech2.fix.on', () => turnOn(ctx, src || b));   // v0.10.2 FUI: a valve shut by hand
     case 'water': return r('mech2.fix.water', () => { if (ctx.overlays) ctx.overlays.set('water'); ctx.toast(t('mech2.fix.waterTip')); });
     case 'body': case 'clear': return r('mech2.fix.look', () => goTo(ctx, b));
-    default: return null;
+    default: return flowFix(ctx, b, id);   // v0.10.2 FUI: pipes and boilers
   }
 }
 export function whyOf(ctx, b) {
@@ -130,10 +134,11 @@ export function whyOf(ctx, b) {
   if (!w) return null;
   let key = typeof w === 'string' ? w : w.key;
   if (key === 'mech2.why.sourceOff' && !(w.args && ctx.s.bld[w.args.src])) key = 'mech2.why.selfOff';
+  if (key.endsWith('Off') && b.def === 'valve') key = key.replace('mech2.why.', 'flow3.why.');   // v0.10.2 FUI: a valve is shut, not still
   const k = has(key) ? key : has('mech2.why.' + key) ? 'mech2.why.' + key : null;
   const args = { ...(w.args || {}) };
   for (const q of Object.keys(args)) if ((q === 'id' || q === 'src') && ctx.s.bld[args[q]]) { const nm = partName(ctx.s, ctx.s.bld[args[q]]); args.name = nm.charAt(0).toLowerCase() + nm.slice(1); }
-  return { key, text: k ? t(k, args) : t('mech2.why.unknown'), fix: fixOf(ctx, b, w.fix && typeof w.fix === 'object' ? w.fix.id || w.fix.k : w.fix) };
+  return { key, text: k ? t(k, args) : w.text || t('mech2.why.unknown'), fix: fixOf(ctx, b, w.fix && typeof w.fix === 'object' ? w.fix.id || w.fix.k : w.fix) };
 }
 function turnOn(ctx, src) {
   if (isLever(src)) ctx.send({ t: 'lever', bId: src.id, mode: 0 }, null, false, () => repeek(ctx));
@@ -167,11 +172,11 @@ export function powerView(s, b) {
 /** A machine's body in the peek card, or null. acts: the card's own actions (Details stays last). */
 export function mechPeek(ctx, b, acts) {
   if (!b || b.st !== 'done') return null;
-  const s = ctx.s, kind = machineKind(b);
-  if (!kind) return null;
+  const s = ctx.s, kind = machineKind(b), flow = flowPeek(ctx, b);   // v0.10.2 FUI: { body, acts } of a part pipes may join
+  if (!kind && !flow) return null;
   // a plain door says nothing of machines until the hold has one to work it
-  if (kind === 'target' && !linked(b) && !hasFlag(structDef(b.def), 'lockable') && !s.bld.some((o) => o && o.st === 'done' && isLinkSource(o))) return null;
-  const st = sentence(s, b), body = h('div.ec-mech', { 'data-mech': kind }), why = whyOf(ctx, b), pw = powerView(s, b);
+  if (kind === 'target' && !flow && !linked(b) && !hasFlag(structDef(b.def), 'lockable') && !s.bld.some((o) => o && o.st === 'done' && isLinkSource(o))) return null;
+  const st = sentence(s, b), body = h('div.ec-mech', { 'data-mech': kind || 'flow' }), why = whyOf(ctx, b), pw = powerView(s, b);
   const line = h('div.ec-mech-s', { role: 'group', 'aria-label': st ? st.text : '' });
   const word = (x) => (x ? h('span.ec-mech-w', { text: x }) : null);
   const btn = (act, label, aria, fn, cls = '') => { const x = h('button.ec-mech-c' + cls, { type: 'button', 'data-act': act, 'aria-label': aria }, typeof label === 'string' ? h('span', { text: label }) : label); onTap(x, fn); return x; };
@@ -215,13 +220,13 @@ export function mechPeek(ctx, b, acts) {
     line.append(...(st.src ? [word(t('mech2.s.targetHead')), btn('mech-go', partName(s, st.src), t('mech2.a.go', { name: partName(s, st.src) }), () => goTo(ctx, st.src), '.name')] : [word(t('mech2.s.free'))]));
     const li = st.src ? safe(() => linkInfo(s, b)) : null;
     if (li && li.auto) line.append(h('span.ec-mech-w.ec-mech-none', { text: t('mech2.s.auto') }));
-    if (hasFlag(structDef(b.def), 'lockable') || b.def === 'alarmbell' || st.src) body.append(line);
+    if ((hasFlag(structDef(b.def), 'lockable') && !flow) || b.def === 'alarmbell' || (st.src && !(flow && flow.held))) body.append(line);
   }
   if (pw && (pw.joined || (kind === 'power' && !why))) {
     const slow = pw.slowed.length ? t('mech2.pw.slow', { p: pw.pct, who: list([...new Set(pw.slowed.map((x) => (structDef(x.def) || {}).name || x.def))], 3) }) : pw.joined && pw.users && !pw.users.length ? t('mech2.pw.noUser') : pw.joined ? t('mech2.pw.fine') : '';
     body.append(h('div.ec-mech-pw' + (pw.joined && pw.pct < 100 ? '.bad' : ''), null,
       pw.joined ? h('span.ec-mech-bar', { role: 'meter', 'aria-label': t('mech2.pw.a'), 'aria-valuenow': String(pw.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: Math.min(100, pw.make ? (pw.use * 100) / Math.max(pw.make, pw.use) : 0) + '%' } }), h('u', { style: { left: Math.min(100, (pw.make * 100) / Math.max(1, pw.make, pw.use)) + '%' } })) : null,
-      h('p', { text: pw.joined ? t('mech2.pw.line', { m: pw.make, u: pw.use }) + ' ' + slow : t('mech2.pw.alone') })));
+      h('p', { text: pw.joined ? t('mech2.pw.line', { m: pw.make, u: pw.use }) + ' ' + slow : (flow && flow.note) || t('mech2.pw.alone') })));
   }
   if (why) {
     const w = h('div.ec-mech-why', { role: 'status' }, h('span', { html: icon('alert'), 'aria-hidden': 'true' }), h('p', { text: why.text }));
@@ -232,12 +237,14 @@ export function mechPeek(ctx, b, acts) {
   const keep = (id) => (acts || []).find((a) => a[2] === id);
   const out = [];
   const fixes = why && why.fix ? why.fix.id : '';
+  if (flow) { if (flow.body) body.prepend(flow.body); out.push(...flow.acts.filter(() => fixes !== 'pipe')); }   // v0.10.2 FUI
   if (kind === 'target') { if (fixes !== 'control') out.push([t('mech2.b.control'), () => startControl(ctx, b.id), 'mech-control']); }
-  else if (kind !== 'power' && fixes !== 'link') out.push([t('mech2.b.link'), () => startLinking(ctx, b.id), 'link-start']);
+  else if (kind && kind !== 'power' && fixes !== 'link') out.push([t('mech2.b.link'), () => startLinking(ctx, b.id), 'link-start']);
   if (keep('mech-set')) out.push(keep('mech-set'));
-  if (pw && !['power', 'wheel', 'axle', 'shaft'].includes(fixes)) out.push([t(pw.joined ? 'mech2.fix.wheel' : 'mech2.fix.axle'), () => (pw.joined ? placeWheel(ctx) : place(ctx, 'axle')), 'mech-wheel']);
+  if (pw && !(flow && (out.length > 1 || flow.piped || kind === 'target')) && !['power', 'wheel', 'axle', 'shaft'].includes(fixes)) out.push([t(pw.joined ? 'mech2.fix.wheel' : 'mech2.fix.axle'), () => (pw.joined ? placeWheel(ctx) : place(ctx, 'axle')), 'mech-wheel']);
   for (const id of ['bills', 'details', 'upgrade', 'copy']) { const a = keep(id); if (a && out.length < 3 && !a[3]) out.push(a); }
-  const sub = kind === 'power' && pw ? t('mech2.now.is', { st: t(pw.make > 0 ? 'mech2.st.machine.open' : 'mech2.st.machine.lock') }) : st && st.now ? st.now : kind === 'lever' ? t('mech2.now.is', { st: (st.modes.find((x) => x[0] === st.mode) || ['', ''])[1] }) : null;
+  if (flow && out.length > 3) out.length = 3;
+  const sub = flow && flow.sub ? flow.sub : kind === 'power' && pw ? t('mech2.now.is', { st: t(pw.make > 0 ? 'mech2.st.machine.open' : 'mech2.st.machine.lock') }) : st && st.now ? st.now : kind === 'lever' ? t('mech2.now.is', { st: (st.modes.find((x) => x[0] === st.mode) || ['', ''])[1] }) : null;
   return { sub, body: body.children.length ? body : null, acts: out };
 }
 
@@ -292,7 +299,7 @@ export function wiresWanted(ctx) {
   return { on: !!(ctx.overlays && ctx.overlays.current() === 'wires'), focus: null };
 }
 export function mountMech(ctx) {
-  const s = ctx.s, zv = () => (ctx.deep && ctx.z ? ctx.z() : 0);
+  const s = ctx.s, zv = () => (ctx.deep && ctx.z ? ctx.z() : 0), flow = mountFlow(ctx);   // v0.10.2 FUI
   let shown = null;
   const hook = (g, st, view, time) => {
     const w = wiresWanted(ctx);
@@ -305,9 +312,9 @@ export function mountMech(ctx) {
   return {
     /** A tap on an up or down mark: go to that level (and to the part there). True when it took the tap. */
     tap(wpt) {
-      if (!shown || !shown.marks.length || (ctx.ui.tool && ctx.ui.tool.kind !== 'link')) return false;
+      if (!shown || !shown.marks.length || (ctx.ui.tool && ctx.ui.tool.kind !== 'link')) return flow.tap(wpt);
       const m = markAt(shown, wpt.x, wpt.y, ctx.cam.zoom);
-      if (!m) return false;
+      if (!m) return flow.tap(wpt);
       if (Math.hypot(m.x - wpt.x, m.y - wpt.y) * ctx.cam.zoom > 14) { const o = targetAt(s, { x: Math.floor(wpt.x / T), y: Math.floor(wpt.y / T), z: zv() }); if (o) return false; }
       const w = cur.g.wires.find((q) => { const other = q.from === m.id ? q.to : q.to === m.id ? q.from : -1; return other >= 0 && s.bld[other] && (s.bld[other].z | 0) === m.z; });
       ctx.setLevel(m.z);
@@ -317,7 +324,7 @@ export function mountMech(ctx) {
       return true;
     },
     shown: () => shown,
-    destroy() { const j = BUS.draw.overlay.indexOf(hook); if (j >= 0) BUS.draw.overlay.splice(j, 1); cur.s = null; cur.lay = null; },
+    destroy() { flow.destroy(); const j = BUS.draw.overlay.indexOf(hook); if (j >= 0) BUS.draw.overlay.splice(j, 1); cur.s = null; cur.lay = null; },
   };
 }
 

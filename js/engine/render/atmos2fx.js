@@ -17,6 +17,7 @@ import { hazeRooms } from '../../game/world/atmos2.js';
 import { steamEvents } from '../../game/world/fluids.js';
 import { ATMOS2 as A2 } from '../../data/atmos2.js';
 import { seasonOf, TICKS_PER_DAY } from '../../game/core/time.js';
+import { drawAir3 } from '../art/pipes3.js';   // v0.10.2 FART (moving air)
 
 const T = TILE;
 const STEAM_MAX = 24, STEAM_TICKS = 40;
@@ -48,7 +49,10 @@ export function drawHaze(g, s, view, ctx) {
   const real = s.__src || s, lvl = s.__lvl !== undefined ? s.__lvl : 0, room = real.rt && real.rt.room, rooms = real.rt && real.rt.rooms;
   const t = ctx.time || 0, calm = !!ctx.reduceMotion;
   const tx0 = Math.max(0, Math.floor(view.x0 / T)), tx1 = Math.min(W - 1, Math.floor(view.x1 / T)), ty0 = Math.max(0, Math.floor(view.y0 / T)), ty1 = Math.min(H - 1, Math.floor(view.y1 / T));
-  if (room && rooms) {
+  // v0.10.2 FART: with FLOW3 on, the air of gas.js: a thin tint and shapes that drift with it. A level view (levelview.js) is made
+  // from the hold, so the hold is its prototype (its __src is the list of its slices, not the hold).
+  if (drawAir3(g, s.__lvl !== undefined ? Object.getPrototypeOf(s) : s, view, ctx)) { /* drawn */ }
+  else if (room && rooms) {
     hazeRooms(real, HZ);
     const b0 = D > 1 ? lvl * PLANE : 0;
     for (let k = 0; k < HZ.length; k++) {

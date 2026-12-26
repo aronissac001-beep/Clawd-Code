@@ -11,6 +11,8 @@
 //   cards      the Help cards (help.js HELP_CARDS, in order) -> the rule article each one stands for
 // Later waves add rows in their own marked section at the end of `articles` (F1: "appear automatically").
 
+import { flow3On } from '../../game/core/flags.js';   // v0.10.2 FUI
+
 // ---- v0.10.0: how research works, and one article per source (numbers: js/data/research.js KNOW, js/data/knowsources.js KSRC) ----
 const KNOWLEDGE = [
   { id: 'rule.research', title: 'How research works', kind: 'rule', aliases: ['research', 'tech', 'technology', 'technologies', 'lore', 'scholar', 'study', 'era', 'discover', 'learn', 'knowledge', 'tree'],
@@ -30,6 +32,21 @@ const KNOWLEDGE = [
     see: ['rule.research', 'structure.study', 'rule.ruins', 'rule.trade'] },
 ];
 
+// ---- v0.10.2 FUI: air, pipes, steam (while FLOW3 is on; numbers: js/data/flow3.js). A row with an id used below takes its place. ----
+export const FLOW_ARTICLES = Object.freeze([
+  { id: 'rule.air2', title: 'Air', kind: 'rule', aliases: ['air and smoke', 'smoke, damp and weather', 'smoke', 'smoky', 'smoky room', 'choking', 'chimney', 'vent shaft', 'bellows fan', 'damp', 'stale air', 'foul air', 'firedamp', 'wind', 'fog', 'storm', 'lightning', 'night'],
+    text: 'Every closed room holds its own air. Fires fill it with smoke, people breathe it stale, and coal rock deep down leaks firedamp. Air moves by itself from where it is packed to where it is thin, through doors, stairs and shafts.\n\nTurn on the Air overlay: a word marks each bad room, and arrows show where the air goes. Tap the room and it says why, with one button that helps.\n\nSmoky: work slows, and thick smoke chokes. Build a chimney. Stale: work slows, then people leave. Give the room a vent shaft. Firedamp: a flame there can blast. Air it out before you bring a light.\n\nNo wall to the sky? Put a grille in the room, a pipe and a fan: Build > Machines > Clear the smoke.',
+    see: ['rule.pipes', 'rule.light', 'structure.chimney', 'structure.ventshaft', 'structure.bellowsfan'] },
+  { id: 'rule.pipes', title: 'Pipes and water', kind: 'rule', aliases: ['pipe', 'pipes', 'plumbing', 'running water', 'tank', 'valve', 'grille', 'leak', 'burst', 'pressure', 'flush', 'connect'],
+    text: 'A pipe carries one thing: water, steam, or air. Tap a pump, a tank or any machine a pipe can join, tap Connect, then tap the other machine. The game shows the way and what it costs; tap Place. Or drag a finger to draw the pipe yourself.\n\nPipes run under floors and through walls and take no room. The Pipes overlay shows them, with dots that run the way it flows.\n\nTap any pipe or machine on it for the gauge. Wooden pipes hold water and air at low pressure, copper holds more, iron the most. A pipe pushed past its limit bursts and spills; it never starts a fire. A valve set to open by itself lets the extra out first.\n\nOutdoors, pipes freeze in deep cold. The card warns you, and has the button that wraps them.',
+    see: ['rule.steam', 'rule.water2', 'rule.air2', 'structure.pump'] },
+  { id: 'rule.steam', title: 'Steam', kind: 'rule', aliases: ['steam', 'boiler', 'steam engine', 'engine', 'radiator', 'relief valve', 'steam power', 'steam heat'],
+    text: 'A boiler with fuel and water makes steam. Pipe it to an engine and the engine turns shafts: pumps, fans and millstones work far from any river. Pipe it to a radiator and a room is warm with no fire in it.\n\nSteam needs copper or iron pipe. It pushes hard, so put a relief valve on the pipe: it opens by itself before the pipe can burst.\n\nThe quickest start is Build > Machines > Steam power. It places the boiler, the engine and the valve, and lays the pipe.\n\nSteam that escapes scalds whoever stands by. It never lights a fire.',
+    see: ['rule.pipes', 'rule.power', 'structure.boiler'] },
+]);
+const flowRows = (list) => (flow3On() ? [...list.map((e) => FLOW_ARTICLES.find((x) => x.id === e.id) || (e.id === 'rule.overlays2' ? { ...e, text: e.text.replace('Air (smoke and damp)', 'Air (a word on each bad room, arrows where it moves)').replace('Beauty, Danger, Reach and Power are further down.', 'Danger, Reach, Wires and power, and Pipes are further down.') } : e)),
+  ...FLOW_ARTICLES.filter((x) => !list.some((e) => e.id === x.id))] : list);
+
 // ---- v0.10.1: machines and links, sensors, power (numbers: js/data/structures/utility.js MECH2_BAL, SENSOR, POWER) ----
 const MACHINES = [
   { id: 'rule.machines', title: 'Levers, gates and links', kind: 'rule', aliases: ['mechanism', 'mechanisms', 'machine', 'machines', 'lever', 'link', 'links', 'wire', 'wires', 'control', 'simple machines', 'drawbridge'],
@@ -44,7 +61,7 @@ const MACHINES = [
 ];
 
 export const GUIDE = Object.freeze({
-  articles: Object.freeze([
+  articles: Object.freeze(flowRows([   // v0.10.2 FUI: flowRows
     { id: 'rule.start', title: 'Your first days', kind: 'rule', aliases: ['start', 'begin', 'how to play', 'basics'],
       text: 'A small band arrives at the foot of the mountain with a few days of food. Nothing is built for them: the first jobs are yours to set.\n\nDig a way into the rock with Mark > Mine, build beds and a fire in the first hall, and set a bench making what you lack. Mark trees to chop and lay a stockpile so the haul has somewhere to go.\n\nTap any "?" in the game to come back to this Guide at the page that explains it.',
       see: ['rule.digging', 'rule.warmth', 'rule.food', 'rule.stockpiles', 'rule.bills'] },
@@ -317,7 +334,7 @@ export const GUIDE = Object.freeze({
     { id: 'rule.rebuild', title: 'Rebuilding what is destroyed', kind: 'rule', aliases: ['rebuild', 'auto rebuild', 'rebuild destroyed', 'destroyed building', 'burnt down', 'fire damage', 'fewer fires'],
       text: 'With Settings, Play, Rebuild destroyed buildings on (it starts on for a new hold, off for an older one), a building or piece of furniture that fire, a raid, a beast, a blast or a collapse destroys gets a blueprint of the same kind, material and facing on the same spot once the spot is safe: no enemy close by, no flames, no deep water. Builders then put it back as with any blueprint. Things you deconstruct or cancel are never rebuilt, and a spot that is now blocked is skipped. One letter a day lists what is going back up.\n\nFires also start less often than before: an open flame next to something that burns catches on about a third of the days it could, lightning strikes half as often, and flames spread more slowly. Keep wood and cloth away from forges, kilns and braziers all the same.',
       see: ['rule.build'] },
-  ]),
+  ])),
   panels: Object.freeze({
     Build: 'rule.build', Orders: 'rule.orders', Zones: 'rule.zones', 'Mark: Orders, Zones': 'rule.zones', Mark: 'rule.zones',
     Colony: 'rule.colony', Hold: 'rule.colony', People: 'rule.roles', Menu: 'rule.saving', Letters: 'rule.letters',

@@ -36,6 +36,9 @@ const mechState = (s, id) => { const w = worldRec(s), e = w && w.mech ? getKey(w
 
 export const PUMP = Object.freeze({ stroke: 20, shift: 600, powerR: 6, wellR: 15 });
 
+// ---- v0.10.2 PIPE: a pump on a pipe pushes into it instead of onto a tile, and a tank or a grille serves fire buckets as a well
+// does (world/pipes.js fills this in). state(s, b): null when it is on no pipe; call(s, b): the pipe is low enough to send someone.
+export const PUMP_HOOK = { state: null, stroke: null, call: null, bucket: null };
 export const isPump = (b) => !!b && b.def !== 'screwpump' && hasFlag(structDef(b.def), 'pump');
 export const isWell = (b) => !!b && b.def === 'well';
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -64,6 +67,8 @@ export const pumpDriven = (s, b) => pumpPeriod(s, b) > 0;
 export function pumpState(s, b) {
   if (!isPump(b) || b.st !== 'done') return 'unbuilt';
   if (mechState(s, b.id) === LOCKED) return 'stopped';
+  const piped = PUMP_HOOK.state ? PUMP_HOOK.state(s, b) : null;
+  if (piped) return piped === 'mix' || piped === 'frozen' ? 'blocked' : piped;
   const fl = s.L.fluid, a = pumpIntake(b), o = pumpOutlet(b);
   if (!fl || D <= 1 || a < 0) return 'dry';
   const v = fl[a];
@@ -76,6 +81,7 @@ export function pumpState(s, b) {
 /** One stroke: one depth step from the intake to the outlet. Returns true when water moved. */
 export function pumpStroke(s, b) {
   if (pumpState(s, b) !== 'ok') return false;
+  if (PUMP_HOOK.state && PUMP_HOOK.state(s, b)) return PUMP_HOOK.stroke(s, b);
   const fl = s.L.fluid, a = pumpIntake(b), o = pumpOutlet(b), v = fl[a], u = fl[o];
   const left = (v & FL.DEPTH) - 1;
   setFluid(s, a, left || (v & FL.SOURCE) ? (v & ~FL.DEPTH) | left : 0);
@@ -83,6 +89,8 @@ export function pumpStroke(s, b) {
   activate(s, a); activate(s, o);
   return true;
 }
+/** Is there work for someone at pump b (a pump on a pipe calls when the pipe runs low, not for every cup)? */
+export const pumpWanted = (s, b) => pumpState(s, b) === 'ok' && (!PUMP_HOOK.state || !PUMP_HOOK.state(s, b) || PUMP_HOOK.call(s, b));
 /** Water wheel driven pumps stroke on their own every PUMP.stroke ticks (bld order). */
 export function pumpSystem(s) {
   if (D <= 1 || !s.L.fluid) return;
@@ -112,7 +120,7 @@ export function wellNear(s, i) {
     if (!isWell(b) || (b.z | 0) !== z || Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) > PUMP.wellR) continue;
     if (wellWatered(s, b)) return true;
   }
-  return false;
+  return !!PUMP_HOOK.bucket && PUMP_HOOK.bucket(s, i);
 }
 
 export function installPumps() {

@@ -173,7 +173,7 @@ export function isDepthSource(s, i) {
 /** occ from every building's footprint, in id order (a later id wins a shared tile). */
 export function occRebuild(s) {
   const a = new Int32Array(N).fill(-1);
-  for (const b of s.bld) if (b) for (const i of footprintOf(s, b)) if (i >= 0 && i < N) a[i] = b.id;
+  for (const b of s.bld) if (b && !hasFlag(structDef(b.def), 'pipe')) for (const i of footprintOf(s, b)) if (i >= 0 && i < N) a[i] = b.id;   // v0.10.2 PIPE: a pipe plan holds no tile
   return a;
 }
 export function walkRebuild(s, occ = occRebuild(s)) {

@@ -10,10 +10,10 @@ import { RUN, NEXT, T, makeJob, registerToil, keyBld, myClaim } from '../jobs.js
 import { colTile } from '../reserve.js';
 import { openTarget, standSpot } from '../windex.js';
 import { footprint } from '../construct.js';
-import { PUMP, isPump, pumpState, pumpStroke, pumpDriven } from '../../world/pumps.js';
+import { PUMP, isPump, pumpState, pumpStroke, pumpDriven, pumpWanted } from '../../world/pumps.js';
 
 const target = (s, col, b) => {
-  if (!isPump(b) || pumpState(s, b) !== 'ok' || pumpDriven(s, b) || !openTarget(s, col, keyBld(b.id))) return null;
+  if (!isPump(b) || !pumpWanted(s, b) || pumpDriven(s, b) || !openTarget(s, col, keyBld(b.id))) return null;
   const st = standSpot(s, col, footprint(s, b));
   return st.i < 0 || st.d === Infinity ? null : { key: keyBld(b.id), id: b.id, stand: st.i, d: st.d };
 };

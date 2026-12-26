@@ -39,6 +39,7 @@ import { levelName } from './levels.js';
 import { tavPeek } from './tavernui.js';
 import { linkActs, mechLine } from './linkui.js';
 import { mechPeek, isMachineDef } from './mechui.js';   // v0.10.1 MUI
+import { airPeek, pipePeek, pipeAct } from './flowui.js';   // v0.10.2 FUI
 import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
 import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
@@ -299,6 +300,7 @@ function peekBody(ctx, sel) {
     ] };
   }
   // tile
+  { let fp = null; try { fp = airPeek(ctx, sel.tile) || pipePeek(ctx, sel.tile); } catch (_) { fp = null; } if (fp) return fp; }   // v0.10.2 FUI: a room's air, a pipe
   const i = sel.tile, t = s.L.terrain[i];
   const mat = s.L.mat[i];
   const rock = TER_MINEABLE[t] === 1;
@@ -345,6 +347,7 @@ function peekBody(ctx, sel) {
     acts.push([$t('peek.stockpile'), () => ctx.startTool({ kind: 'zone', op: 'new', preset: 'all' }), 'stockpile']);
   }
   if (tv) acts.unshift(tv.act);
+  { const pa = pipeAct(ctx, i); if (pa) acts.unshift(pa); }   // v0.10.2 FUI: a pipe under this floor
   if (rid) acts.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'copy']);
   else acts.push([$t('peek.close'), () => ctx.closePeek(), 'close-peek']);
   return { head, acts: acts.slice(0, 3) };

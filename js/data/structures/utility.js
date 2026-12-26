@@ -8,6 +8,7 @@
 // content label for menus and tests, never read by a placement gate); a row is paced by its materials,
 // its `tech` and, for furniture, its recipe's minSkill (js/data/recipes.js). A row that must wait for an
 // arrival (a noble's rooms) would keep `tier` with the `arrival` flag; none does yet.
+import { flow3On } from '../../game/core/flags.js';   // v0.10.2 PIPE: while pipes are in the game the first pump is a wooden one
 import { DATA as WORKSHOPS, WINCH_ROWS } from './workshops.js';   // Z2.4: the winch and shaft (2.3)
 
 export const DATA = {
@@ -54,7 +55,9 @@ export const DATA = {
     // ---- Stage Z4: water engineering (world/pumps.js) ----
     { id: 'pump', name: 'Hand pump', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 10, wood: 10, 'ingot:iron': 6 }, work: 120, hp: 200, band: 'village', tech: 'waterworks',
       flags: ['pump', 'lockable'], art: 'struct.pump', stage: '2',
-      text: 'Lifts water one level: it draws from the water under it and pours out on the side it faces. A hauler works it, or a shaft or a water wheel within 6 tiles turns it alone.' },
+      text: 'Lifts water one level: it draws from the water under it and pours out on the side it faces. A hauler works it, or a shaft or a water wheel within 6 tiles turns it alone.',
+      ...(flow3On() ? { cost: { wood: 24, block: 6 }, band: 'camp', tech: 'simplemachines',
+        text: 'Fills a pipe with water from under it, beside it or from a well beside it. With no pipe it lifts water one level and pours it out in front. A hauler works it, or a shaft or a water wheel within 6 tiles turns it alone.' } : {}) },
     ...WINCH_ROWS,
     // ---- WATER track (js/game/world/mist.js; art js/engine/art/water.js): fountains run on water from a pump, a channel or a source and make mist ----
     { id: 'spraybasin', name: 'Spray basin', cat: 'utility', tags: ['civic'], kind: 'construct', size: [1, 1], cost: { block: 24 }, work: 150, hp: 300, band: 'village', tech: 'waterworks',
@@ -161,6 +164,21 @@ export const DATA = {
       art: 'wind', stage: '2', text: 'A small flame behind glass that sinks in smoke, damp and foul air. It works what you link to it: a bellows fan, a bell.' },
     { id: 'heatgauge', name: 'Heat gauge', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 4, brass: 2 }, work: 60, hp: 100, band: 'crownhold', tech: 'brass',
       art: 'flame', stage: '2', text: 'A brass strip that bends with the heat. It feels how warm it is, and works what you link to it: a bell, a fan, a gate.' },
+    // ---- v0.10.2 PIPE: pipes and steam (world/pipes.js; what a pipe holds and stands: js/data/flow3.js). A 'pipe' row is a layer: its plan holds no tile ----
+    { id: 'pipe', name: 'Pipe', cat: 'utility', kind: 'construct', size: [1, 1], costByMat: [{ cat: 'wood', n: 1 }, { cat: 'ingots', n: 1 }], work: 12, hp: 60, band: 'camp', tech: 'simplemachines', gate: 'FLOW3',
+      flags: ['pipe'], art: 'struct.pipe', stage: '2', text: 'Carries water, steam or air under floors and through walls, one thing at a time. Wood is for water and air, copper for steam, iron for high pressure.' },
+    { id: 'pipelag', name: 'Pipe wrapping', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 1 }, work: 8, hp: 60, band: 'camp', tech: 'simplemachines', gate: 'FLOW3',
+      flags: ['pipe'], art: 'struct.pipe', stage: '2', text: 'Bark and straw bound round a pipe outdoors, so it does not freeze in deep cold.' },
+    { id: 'tank', name: 'Tank', cat: 'utility', kind: 'construct', size: [2, 2], cost: { wood: 40, block: 4 }, work: 120, hp: 300, band: 'camp', tech: 'simplemachines', gate: 'FLOW3',
+      art: 'struct.tank', stage: '2', text: 'Holds as much as 80 tiles of pipe. Firefighters within 15 tiles fill their buckets at a tank of water.' },
+    { id: 'grille', name: 'Pipe grille', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 6 }, work: 30, hp: 80, band: 'camp', tech: 'simplemachines', gate: 'FLOW3',
+      flags: ['step'], art: 'struct.grille', stage: '2', text: 'The open end of a pipe. It takes in water, smoke or stale air where it stands, or lets it out. With water it wets the fields within 3 tiles.' },
+    { id: 'valve', name: 'Valve', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:copper': 2 }, work: 40, hp: 100, band: 'village', tech: 'waterworks', gate: 'FLOW3',
+      flags: ['step'], art: 'struct.valve', stage: '2', text: 'Shuts a pipe, by hand or by a lever or sensor. Set to open by itself, it lets out what is over the pressure you choose, so the pipe never bursts.' },
+    { id: 'radiator', name: 'Radiator', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 8 }, work: 80, hp: 200, band: 'crownhold', tech: 'steam', gate: 'FLOW3',
+      heat: 160, flags: ['noflame'], art: 'struct.radiator', stage: '2', text: 'Steam from a pipe warms the room, with no flame and no smoke.' },
+    { id: 'steamengine', name: 'Steam engine', cat: 'utility', kind: 'construct', size: [2, 2], cost: { 'ingot:iron': 30, brass: 4, gears: 2 }, work: 480, hp: 600, band: 'crownhold', tech: 'steam', gate: 'FLOW3',
+      art: 'struct.steamengine', stage: '2', text: 'Steam from a pipe turns the shaft beside it, four times as hard as a water wheel, wherever you need it. It uses only what the shaft takes.' },
   ],
 };
 
@@ -193,6 +211,7 @@ export const POWER = Object.freeze({
   hoist: Object.freeze({ use: 10 }),
   cartwinch: Object.freeze({ use: 8 }),
   screwpump: Object.freeze({ use: 5 }),
+  steamengine: Object.freeze({ make: 40 }),   // v0.10.2 PIPE: at full steam (js/data/flow3.js PIPE.engine units a step)
   bellowsfan: Object.freeze({ use: 3 }),   // v0.10.1: on a shaft it clears twice as much (MECH2_BAL.fanPct); alone it is cranked by hand
 });
 

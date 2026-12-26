@@ -23,6 +23,7 @@ import { lights2On } from '../game/world/fuel.js';   // v0.8 LIT
 import '../game/tools/wallmount.js';   // v0.8 LIT: ?lights2=1
 import { engrave2On } from '../game/work/engrave.js';   // v0.8 ENG (and ?engrave2=1)
 import { isMachineDef, setupCards } from './mechui.js';   // v0.10.1 MUI: the Machines group
+import { flowSetupCards, flowHidden } from './flowui.js';   // v0.10.2 FUI: pipes, steam and air
 export { STAGE };
 const notZone = (d) => d.kind !== 'zone' && d.kind !== 'designation';
 /** Build tabs (doc 10.3 order); each picks its defs. */
@@ -65,7 +66,7 @@ const STAMP_TEXT = {
 export function tabDefs(tab) {
   const t = BUILD_TABS.find((x) => x.id === tab);
   if (!t || !t.pick) return [];
-  return all('structure').filter((d) => availableIn(d, STAGE) && d.kind !== 'zone' && d.kind !== 'designation' && !hasFlag(d, 'start') && !DECK_DEFS.has(d.id) && t.pick(d));   // v0.8 BRG: decks come from the Bridge tool
+  return all('structure').filter((d) => availableIn(d, STAGE) && d.kind !== 'zone' && d.kind !== 'designation' && !hasFlag(d, 'start') && !DECK_DEFS.has(d.id) && !flowHidden(d) && t.pick(d));   // v0.8 BRG: decks come from the Bridge tool
 }
 
 /**
@@ -121,7 +122,7 @@ export function buildPanel(el, ctx, state) {
     const info = (d) => { state.info = d.id; show(id, true); const pn = grid.closest('.ec-panel'); if (pn) pn.scrollTop = 0; };
     const sel = state.info ? structDef(state.info) : null;
     if (sel && id !== 'rooms' && tabDefs(id).includes(sel)) grid.append(infoCard(ctx, sel, () => { state.info = null; show(id, true); }));
-    if (id === 'machines') grid.append(...setupCards(ctx, buildCard));   // v0.10.1 MUI
+    if (id === 'machines') { const sc = setupCards(ctx, buildCard); sc.splice(sc.length - 1, 0, ...flowSetupCards(ctx, buildCard)); grid.append(...sc); }   // v0.10.1 MUI, v0.10.2 FUI (before the Parts head)
     if (id === 'rooms') shut = roomCards(grid, ctx);
     else {
       // cards the hold can place first; the locked ones collapse into "More later (N)"

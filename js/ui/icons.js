@@ -175,6 +175,17 @@ const B = {
   'mach.bell': '0000018003c007e00ff00ff00ff00ff00ff01ff83ffc7ffe000003c001800000',
   'mach.axle': '000013203b701fe01ce07870787f1cff1fe03b70132001800180018007e00000',
   'mach.wire': '0000780048004f80788000800080008000800080008f008f00ff000f000f0000',
+  // v0.10.2 FART: pipes, steam and air (a pipe tee, a valve, a tank, a grille, a radiator, an engine, a dial, a leak, steam, moving air)
+  'mach.pipe': '00000000c003fffdfffffffffffffffdc2fd02fc02fc02fc07fe040207fe0000',
+  'mach.valve': '00007ffe7ffe03c001800180c7e3cff3fc3ff99ff99ffc3fcff3c7e300000000',
+  'mach.tank': '00001ff83ffc20043ffc20042004263439cc3ffc3ffc3ffc20043ffc10080000',
+  'mach.grille': '00007ffe40025ffa40025ffa40025ffa40025ffa40025ffa40027ffe00000000',
+  'mach.radiator': '0000222211112222000077767776ffff7776777677767776ffff777660020000',
+  'mach.engine': '00003000307c78d6fd93871187f187f98711fd9378d6787cffffffff60060000',
+  'mach.gauge': '000007e018182244481a4032a06580c181c1a085400240022004181807e00000',
+  'mach.leak': '0000fffffffffcfffe7ffcff010001000380038807c807dc07dc038800000000',
+  'mach.steam': '00001084084208421084210821081084084200003ffc7ffe7ffe3ffc1ff80000',
+  'mach.air': '00000070008800087ff800007ffc00020002001c7f0000800080070000000000',
 };
 
 /** Every icon name (D's art key registry, js/engine/art/keys.js, resolves `icon` fields against it). */

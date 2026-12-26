@@ -441,3 +441,16 @@ export const KNOW2 = true;
 // stood nearest) are gone from the code, so this row records the change (tools/gate.mjs, stage v0101) and runs the
 // 'mech2' sub-record migration: an old hold that knows Mechanisms, Axles, Treadwheels or Linkage knows Simple machines too.
 export const MECH2 = true;
+
+// ---- v0.10.2 FLOW3 (one air model, pipes, steam; docs/SYSTEMS-V10.md stage 3) ----
+// FLOW3: one gas model (js/game/world/gas.js: every enclosed room, and 16 x 16 cells for open and cavern space, holds amounts
+// of air, steam, smoke, foul air and firedamp that move by pressure through doors, stairs, shafts and vents) in place of the
+// air cells (air.js) and the room lines (atmos2.js), whose reads answer from it; and pipe networks (js/game/world/pipes.js).
+// Data: js/data/flow3.js. Off until the ship step: no record is made, so every hold plays and hashes as before. Tests turn it
+// on with setFlow3(true); the debug URL is ?flow3=1&worker=0. The switch lives here because both halves read it.
+export const FLOW3 = false;
+let flow3Forced = null;
+/** Force FLOW3 on or off (tests, ?flow3=1); null goes back to the constant. */
+export function setFlow3(on) { flow3Forced = on === null || on === undefined ? null : !!on; }
+export const flow3On = () => (flow3Forced === null ? FLOW3 : flow3Forced);
+try { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('flow3') === '1') flow3Forced = true; } catch (_) { /* no URL */ }

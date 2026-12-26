@@ -36,7 +36,7 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'gol2', // v0.9 GOL
   'flu2', // v0.9 FLU
   'rebuildSet', // v0.9.8 rebuild destroyed buildings
-  'heat2Mode', 'setSensor']; // v0.9 HEAT; v0.10.1 MEC
+  'heat2Mode', 'setSensor', 'pipe']; // v0.9 HEAT; v0.10.1 MEC; v0.10.2 PIPE
 const REMOVED = { spec: { bId: 0, spec: 'joiner' }, charter: { id: 'forgehold' }, perk: { colId: 1, perk: 'cave_sense' }, challenge: { lord: 'gloomwyrm' } };
 
 function world() {
@@ -120,6 +120,7 @@ const VALID = {
   rebuildSet: { on: true }, // v0.9.8
   heat2Mode: { bId: 3, mode: 'cold' }, // v0.9 HEAT
   setSensor: { bId: 3, at: 5, dir: 'above', act: 'ring' }, // v0.10.1 MEC
+  pipe: { op: 'lay', path: [5, 6], mat: 'copper' }, // v0.10.2 PIPE
   foundDistrict: { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 5]] },
   expedition: { kind: 'raid', site: 2, squad: 1 },
   declareFree: {},
@@ -201,6 +202,7 @@ const INVALID = {
   gol2: [{ op: 'pin' }, { id: 'first_child' }, { op: 'star', id: 'first_child' }, { op: 'pin', id: 7 }], // v0.9 GOL
   rebuildSet: [{}, { on: 'yes' }], // v0.9.8
   flu2: [{ rect: R }, { op: 'fill', rect: R }], heat2Mode: [{ bId: 3 }, { bId: 3, mode: 'warm' }], setSensor: [{ bId: 3, act: 'sing' }, { bId: 3, dir: 'left' }], // v0.9 FLU, HEAT
+  pipe: [{ op: 'lay' }, { op: 'route', from: 3 }, { op: 'valve', set: 'open' }, { op: 'take', path: [] }, { op: 'dig', i: 3 }], // v0.10.2 PIPE
   foundDistrict: [{}, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3], goods: [] }, { rx: 3, ry: 4, to: 2, ids: [1, 2, 3, 4], goods: [['wood', 0]] }],
 };
 

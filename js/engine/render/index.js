@@ -60,6 +60,7 @@ import { installColonySounds } from '../audio.js';
 import { drawBubbles } from './bubbles.js';   // v0.8 SOC (talk and thoughts)
 import { drawEngravings } from '../art/engrave.js';   // v0.8 ENG (Engrave and Prospect)
 import { drawFishing } from '../art/fish.js';   // v0.8 FSH (fishing)
+import { drawPipes3, drawFlowFx } from '../art/pipes3.js';   // v0.10.2 FART (pipes and steam)
 
 export { renderConfig, patchRenderConfig, RENDER_DEFAULTS } from './config.js';
 export { PLANT } from './entities.js';
@@ -389,7 +390,9 @@ export class Renderer {
     // 2. entities, y-sorted
     if (!lod.strategic) drawEngravings(g, real, view, ctx);   // v0.8 ENG: engraved and smoothed rock of the view level (under the entities)
     if (!lod.strategic) drawFishing(g, real, view, ctx);   // v0.8 FSH: Fishing spots and the fishers' lines (quiet with no spot marked)
+    if (!lod.strategic) drawPipes3(g, real, view, ctx);   // v0.10.2 FART: the pipes of the view level (nothing while FLOW3 is off)
     this.entities.draw(g, s, view, ctx);
+    if (!lod.strategic) drawFlowFx(g);   // v0.10.2 FART: drips, jets and steam from what was just drawn
     for (const f of BUS.draw.world) f(g, real, view, this.time);
     // Stage 2: fire and smoke on burning tiles (their light is the sim's, in the light texture)
     ctx.lowDetail = lod.calm;
