@@ -5802,11 +5802,12 @@ function buildingState(b) { if (!b.built) return 'site'; if (b.broken) return 'b
 function artOf(t) { const d = BUILDINGS[t]; return d && d.dome ? DOME_ART : ART[t]; }
 function artTop(A, S) { return A.topOf ? A.topOf(S) : (A.top || 64); }
 // ---------- the sprite cache: static layers drawn once per zoom bucket, state and key ----------
-const SPR = { map: new Map(), px: 0, budget: 20e6, dpr: 1, made: 0 };
+// (2.4: beyond `soft` pixels the sprites of other zoom steps go at once, and whatever has not been drawn for a while goes too)
+const SPR = { map: new Map(), px: 0, budget: 20e6, soft: 6.5e6, dpr: 1, made: 0, now: 0, trimAt: 0 };
 function sprBucket(z) { return z < 0.6 ? 0.6 : z < 0.95 ? 0.95 : z < 1.5 ? 1.5 : z < 2.2 ? 2.2 : 0; }
 function spriteFor(A, b, S, layer, state, g, lod) {
   const key = b.t + '|' + S + '|' + layer + '|' + state + '|' + (g.lit ? 1 : 0) + '|' + lod + '|' + (A.k ? A.k(b, g) : '');
-  let sp = SPR.map.get(key); if (sp) { SPR.map.delete(key); SPR.map.set(key, sp); return sp; }
+  let sp = SPR.map.get(key); if (sp) { sp.at = SPR.now; SPR.map.delete(key); SPR.map.set(key, sp); return sp; }
   const top = artTop(A, S), x0 = -S * TW / 2 - 28, y0 = -top - 10, w = S * TW + 56, h = top + 10 + S * TH + 16, sc = sprScale(A, S, lod);
   const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * sc)); cv.height = Math.max(1, Math.ceil(h * sc));
   const c = cv.getContext('2d'); c.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
@@ -5825,14 +5826,21 @@ function spriteFor(A, b, S, layer, state, g, lod) {
     for (let yy = 0; yy < H; yy++) { const row = yy * W * 4; for (let xx = 0; xx < W; xx++) if (d[row + xx * 4 + 3] > 2) { if (xx < l) l = xx; if (xx > r) r = xx; if (yy < tp) tp = yy; bt = yy; } }
     if (r >= l && bt >= tp) { l = Math.max(0, l - 1); tp = Math.max(0, tp - 1); r = Math.min(W - 1, r + 1); bt = Math.min(H - 1, bt + 1); tc = document.createElement('canvas'); tc.width = r - l + 1; tc.height = bt - tp + 1; tc.getContext('2d').drawImage(cv, -l, -tp); tx0 = x0 + l / sc; ty0 = y0 + tp / sc; tw = tc.width / sc; th = tc.height / sc; }
   } catch (e) { /* keep the untrimmed sprite */ }
-  sp = { cv: tc, x0: tx0, y0: ty0, w: tw, h: th, emit, px: tc.width * tc.height };
+  sp = { cv: tc, x0: tx0, y0: ty0, w: tw, h: th, emit, px: tc.width * tc.height, lod, at: SPR.now };
   SPR.map.set(key, sp); SPR.px += sp.px; SPR.made++;
-  while (SPR.px > SPR.budget && SPR.map.size > 1) { const k0 = SPR.map.keys().next().value; SPR.px -= SPR.map.get(k0).px; SPR.map.delete(k0); }
+  if (SPR.px > SPR.soft) for (const [k, q] of SPR.map) { if (SPR.px <= SPR.soft) break; if (q.lod !== lod) sprDrop(k, q); }
+  while (SPR.px > SPR.budget && SPR.map.size > 1) { const k0 = SPR.map.keys().next().value; sprDrop(k0, SPR.map.get(k0)); }
   return sp;
 }
 // device pixels per world pixel for a sprite; very large sprites (big domes up close) are kept under about 3 megapixels
 function sprScale(A, S, lod) { const sc = Math.min(lod * SPR.dpr, lod > 2 ? 4.8 : 3.2), a = (S * TW + 56) * (artTop(A, S) + S * TH + 26); return a * sc * sc > 3e6 ? Math.sqrt(3e6 / a) : sc; }
 function sprClear() { SPR.map.clear(); SPR.px = 0; }
+function sprDrop(k, q) { SPR.px -= q.px; SPR.map.delete(k); q.cv.width = q.cv.height = 0; }
+// once a second: sprites of another zoom step go after 4 s unused, those of this one (the other side of the map, day at night) after 30 s
+function sprTrim(now, lod) {
+  SPR.now = now; if (now - SPR.trimAt < 1000 && now >= SPR.trimAt) return; SPR.trimAt = now;
+  for (const [k, q] of SPR.map) if (now - q.at > (q.lod === lod ? 30000 : 4000)) sprDrop(k, q);
+}
 function layerDraw(c, A, b, S, layer, state, x, y, z, g, lod) {
   // draw directly when zoomed right in, or when a sprite would have to be blurrier than the screen
   if (!TINT[state] && (!lod || sprScale(A, S, lod) < Math.min(lod * SPR.dpr, lod > 2 ? 4.8 : 3.2) * (A.soft ? 0.45 : 0.8))) { const L0 = ARTV.lod, lit0 = ARTV.lit; ARTV.lod = g.zoom; ARTV.lit = !!g.lit; A[layer](c, x, y, S, z, b, g); ARTV.lod = L0; ARTV.lit = lit0; return; }
@@ -6741,7 +6749,7 @@ const R = {
     const glows = [], beacons = [];
     if (sun > 0.02 && this.fx > 0) this.drawShadows(c, items, sun, clamp((hourF - 12) / 6, -1, 1), env.dust || 0);
     const gl = { sunTilt: clamp((hourF - 12) / 6, -1, 1), windAngle: t * (env.dust ? 6 : 2.5), zoom: z, domeGlow: 1 - sun };
-    ARTV.lod = z; ARTV.night = Math.max(1 - Math.min(1, sun / 0.2), (env.dust || 0) * 0.6); ARTV.t = t; ARTV.emit = ARTV.night > 0.3 ? [] : null; ARTV.lights = ARTV.night > 0.3 ? [] : null; SPR.dpr = this.dpr;
+    ARTV.lod = z; ARTV.night = Math.max(1 - Math.min(1, sun / 0.2), (env.dust || 0) * 0.6); ARTV.t = t; ARTV.emit = ARTV.night > 0.3 ? [] : null; ARTV.lights = ARTV.night > 0.3 ? [] : null; SPR.dpr = this.dpr; sprTrim(performance.now(), sprBucket(z));
     for (const it of items) {
       if (it.roof) { drawStationRoof(c, it.roof, this.buildingZ(it.roof), t, ARTV.night > 0.3 && it.roof.pw > 0.4); continue; }
       if (it.car) { const zz = this.zSmooth(it.car.x + 0.5, it.car.y + 0.5), l0 = ARTV.lit, L0 = ARTV.lod; ARTV.lit = ARTV.night > 0.3; ARTV.lod = z; drawTrainCar(c, it.car, zz, t, ARTV.lit, { cargo: !!G._freight }); ARTV.lit = l0; ARTV.lod = L0; if (it.car.head) glows.push([isoX(it.car.x + 0.5, it.car.y + 0.5), isoY(it.car.x + 0.5, it.car.y + 0.5, zz + 12), 16]); continue; }
@@ -6859,23 +6867,17 @@ const R = {
       else { const bob = Math.sin(t * 2 + a.id) * 2.5; glow(c, px, py - 14 + bob, 16, '125,255,224', 0.45); c.fillStyle = '#7dffe0'; c.beginPath(); c.moveTo(px, py - 24 + bob); c.lineTo(px + 7, py - 14 + bob); c.lineTo(px, py - 4 + bob); c.lineTo(px - 7, py - 14 + bob); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.moveTo(px, py - 24 + bob); c.lineTo(px - 7, py - 14 + bob); c.lineTo(px, py - 14 + bob); c.closePath(); c.fill(); c.fillStyle = '#103a34'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillText('?', px, py - 10 + bob); }
     }
   },
-  // 2.4: the specks never move, so each block of 4x4 tiles builds its two paths once (they used to be rebuilt from every tile on every frame)
   drawGrit(c, vis, z) {
-    const n = MAP_N, T = this.G._T, a = Math.min(1, (z - 1.1) * 2.5), B = 4, m = Math.ceil(n / B);
+    const n = MAP_N, T = this.G._T, a = Math.min(1, (z - 1.1) * 2.5);
     if (!this.grit) { this.grit = []; const r = KC.RNG.fromSeed(this.G.seed + '/grit'); for (let i = 0; i < n * n; i++) { const L = []; const tt = T.terr[i], m = tt === 1 || tt === 2 ? 9 : 6; for (let k = 0; k < m; k++) L.push(r.next(), r.next(), r.next()); this.grit.push(L); } }
-    if (this.gritOf !== this.grit) { this.gritOf = this.grit; this.gritB = []; }
-    const [x0, y0] = this.screenToWorld(0, 0), [x1, y1] = this.screenToWorld(this.w, this.h), show = [];
-    for (let by = 0; by < m; by++) for (let bx = 0; bx < m; bx++) {
-      const cx = isoX((bx + 0.5) * B, (by + 0.5) * B), cy = isoY((bx + 0.5) * B, (by + 0.5) * B, 0);
-      if (cx + B * TW / 2 < x0 || cx - B * TW / 2 > x1 || cy + B * TH / 2 + 60 < y0 || cy - B * TH / 2 - 160 > y1) continue;
-      let q = this.gritB[by * m + bx];
-      if (!q) {
-        q = this.gritB[by * m + bx] = { dk: new Path2D(), lt: new Path2D(), t: 1e9, b: -1e9 };
-        for (let y = by * B; y < Math.min(n, (by + 1) * B); y++) for (let x = bx * B; x < Math.min(n, (bx + 1) * B); x++) { const L = this.grit[y * n + x]; for (let k = 0; k < L.length; k += 3) { const gx = x + L[k], gy = y + L[k + 1], px = isoX(gx, gy), py = isoY(gx, gy, this.zSmooth(gx, gy)), sz = 0.35 + L[k + 2] * 0.9; (k % 2 ? q.lt : q.dk).rect(px, py, sz, sz * 0.6); q.t = Math.min(q.t, py); q.b = Math.max(q.b, py); } }
-      }
-      if (q.b >= y0 && q.t <= y1) show.push(q);
+    const dk = new Path2D(), lt = new Path2D(), xl = this.screenToWorld(-40, 0)[0], xr = this.screenToWorld(this.w + 40, 0)[0];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const cx = isoX(x + 0.5, y + 0.5); if (cx < xl || cx > xr) continue;
+      const cy = isoY(x + 0.5, y + 0.5, this.cz[y][x]); if (!vis(cx, cy)) continue;
+      const L = this.grit[y * n + x];
+      for (let k = 0; k < L.length; k += 3) { const gx = x + L[k], gy = y + L[k + 1], px = isoX(gx, gy), py = isoY(gx, gy, this.zSmooth(gx, gy)), sz = 0.35 + L[k + 2] * 0.9; (k % 2 ? lt : dk).rect(px, py, sz, sz * 0.6); }
     }
-    c.globalAlpha = a; c.fillStyle = 'rgba(38,24,16,.42)'; for (const q of show) c.fill(q.dk); c.fillStyle = 'rgba(255,238,215,.3)'; for (const q of show) c.fill(q.lt); c.globalAlpha = 1;
+    c.globalAlpha = a; c.fillStyle = 'rgba(38,24,16,.42)'; c.fill(dk); c.fillStyle = 'rgba(255,238,215,.3)'; c.fill(lt); c.globalAlpha = 1;
   },
   // cables and pipes: the geometry of every segment is built once into a few batched paths (shadow, body, core, broken, planned)
   // and rebuilt only when a line changes; a frame is then a handful of strokes

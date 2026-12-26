@@ -99,11 +99,12 @@ function buildingState(b) { if (!b.built) return 'site'; if (b.broken) return 'b
 function artOf(t) { const d = BUILDINGS[t]; return d && d.dome ? DOME_ART : ART[t]; }
 function artTop(A, S) { return A.topOf ? A.topOf(S) : (A.top || 64); }
 // ---------- the sprite cache: static layers drawn once per zoom bucket, state and key ----------
-const SPR = { map: new Map(), px: 0, budget: 20e6, dpr: 1, made: 0 };
+// (2.4: beyond `soft` pixels the sprites of other zoom steps go at once, and whatever has not been drawn for a while goes too)
+const SPR = { map: new Map(), px: 0, budget: 20e6, soft: 6.5e6, dpr: 1, made: 0, now: 0, trimAt: 0 };
 function sprBucket(z) { return z < 0.6 ? 0.6 : z < 0.95 ? 0.95 : z < 1.5 ? 1.5 : z < 2.2 ? 2.2 : 0; }
 function spriteFor(A, b, S, layer, state, g, lod) {
   const key = b.t + '|' + S + '|' + layer + '|' + state + '|' + (g.lit ? 1 : 0) + '|' + lod + '|' + (A.k ? A.k(b, g) : '');
-  let sp = SPR.map.get(key); if (sp) { SPR.map.delete(key); SPR.map.set(key, sp); return sp; }
+  let sp = SPR.map.get(key); if (sp) { sp.at = SPR.now; SPR.map.delete(key); SPR.map.set(key, sp); return sp; }
   const top = artTop(A, S), x0 = -S * TW / 2 - 28, y0 = -top - 10, w = S * TW + 56, h = top + 10 + S * TH + 16, sc = sprScale(A, S, lod);
   const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * sc)); cv.height = Math.max(1, Math.ceil(h * sc));
   const c = cv.getContext('2d'); c.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
@@ -122,14 +123,21 @@ function spriteFor(A, b, S, layer, state, g, lod) {
     for (let yy = 0; yy < H; yy++) { const row = yy * W * 4; for (let xx = 0; xx < W; xx++) if (d[row + xx * 4 + 3] > 2) { if (xx < l) l = xx; if (xx > r) r = xx; if (yy < tp) tp = yy; bt = yy; } }
     if (r >= l && bt >= tp) { l = Math.max(0, l - 1); tp = Math.max(0, tp - 1); r = Math.min(W - 1, r + 1); bt = Math.min(H - 1, bt + 1); tc = document.createElement('canvas'); tc.width = r - l + 1; tc.height = bt - tp + 1; tc.getContext('2d').drawImage(cv, -l, -tp); tx0 = x0 + l / sc; ty0 = y0 + tp / sc; tw = tc.width / sc; th = tc.height / sc; }
   } catch (e) { /* keep the untrimmed sprite */ }
-  sp = { cv: tc, x0: tx0, y0: ty0, w: tw, h: th, emit, px: tc.width * tc.height };
+  sp = { cv: tc, x0: tx0, y0: ty0, w: tw, h: th, emit, px: tc.width * tc.height, lod, at: SPR.now };
   SPR.map.set(key, sp); SPR.px += sp.px; SPR.made++;
-  while (SPR.px > SPR.budget && SPR.map.size > 1) { const k0 = SPR.map.keys().next().value; SPR.px -= SPR.map.get(k0).px; SPR.map.delete(k0); }
+  if (SPR.px > SPR.soft) for (const [k, q] of SPR.map) { if (SPR.px <= SPR.soft) break; if (q.lod !== lod) sprDrop(k, q); }
+  while (SPR.px > SPR.budget && SPR.map.size > 1) { const k0 = SPR.map.keys().next().value; sprDrop(k0, SPR.map.get(k0)); }
   return sp;
 }
 // device pixels per world pixel for a sprite; very large sprites (big domes up close) are kept under about 3 megapixels
 function sprScale(A, S, lod) { const sc = Math.min(lod * SPR.dpr, lod > 2 ? 4.8 : 3.2), a = (S * TW + 56) * (artTop(A, S) + S * TH + 26); return a * sc * sc > 3e6 ? Math.sqrt(3e6 / a) : sc; }
 function sprClear() { SPR.map.clear(); SPR.px = 0; }
+function sprDrop(k, q) { SPR.px -= q.px; SPR.map.delete(k); q.cv.width = q.cv.height = 0; }
+// once a second: sprites of another zoom step go after 4 s unused, those of this one (the other side of the map, day at night) after 30 s
+function sprTrim(now, lod) {
+  SPR.now = now; if (now - SPR.trimAt < 1000 && now >= SPR.trimAt) return; SPR.trimAt = now;
+  for (const [k, q] of SPR.map) if (now - q.at > (q.lod === lod ? 30000 : 4000)) sprDrop(k, q);
+}
 function layerDraw(c, A, b, S, layer, state, x, y, z, g, lod) {
   // draw directly when zoomed right in, or when a sprite would have to be blurrier than the screen
   if (!TINT[state] && (!lod || sprScale(A, S, lod) < Math.min(lod * SPR.dpr, lod > 2 ? 4.8 : 3.2) * (A.soft ? 0.45 : 0.8))) { const L0 = ARTV.lod, lit0 = ARTV.lit; ARTV.lod = g.zoom; ARTV.lit = !!g.lit; A[layer](c, x, y, S, z, b, g); ARTV.lod = L0; ARTV.lit = lit0; return; }

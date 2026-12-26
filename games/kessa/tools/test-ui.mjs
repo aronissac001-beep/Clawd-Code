@@ -164,7 +164,7 @@ if (far) {
 }
 // an emergency is impossible to miss: danger chip in the HUD, opening the advisor
 const saved = await G(() => KC.serialize(UI.G));
-await G(() => { const G = UI.G; for (const b of G.buildings) if (b.t === 'airsynth' || b.t === 'algae') KC.setOn(G, b.id, false); for (let h = 0; h < 240 && !G.colonists.some(c => c.health < 85); h++) KC.step(G); G.event = null; G._fx = []; HUD.update(); });
+await G(() => { const G = UI.G; for (const b of G.buildings) if (b.t === 'airsynth' || b.t === 'algae') KC.setOn(G, b.id, false); /* until the air has really run out: a colonist who was ill before must not end the wait */ for (let h = 0; h < 240 && !(KC.dangers(G).length && G.colonists.some(c => c.health < 85)); h++) KC.step(G); G.event = null; G._fx = []; HUD.update(); });
 await page.waitForTimeout(300);
 check(await page.isVisible('.hz.danger'), 'colonists in danger show a red chip in the HUD');
 await shot('11e-danger');
@@ -465,6 +465,9 @@ for (const [w, hh] of [[390, 844], [375, 667]]) {
   // an order belongs to its colony; a full log still marks new alerts
   { const r = await E(() => { UI.order = { cargo: { food: 3 }, ark: new Set([UI.G.applicants[0].aid]) }; UI.start(KC.newGame({ seed: 'late-ui-2', sponsor: 'orrin', commander: 'engineer', difficulty: 'normal' })); UI.setSpeed(0); Panels.rockets('cargo'); const n = Object.values(UI.order.cargo).reduce((a, b) => a + b, 0) + UI.order.ark.size; const G = UI.G; while (G.log.length < 250) KC.log(G, 'x'); Panels.advice('log'); Sheet.close(); KC.log(G, 'Fire!', 'bad'); HUD.update(); return { n, unread: UI.unread }; });
     check(r.n === 0 && !!r.unread, w + ' px: a new colony starts with an empty rocket order, and a full log still marks new alerts ' + JSON.stringify(r)); }
+  // a large dome half off the screen is still drawn (it was skipped as soon as its centre was 80 px outside)
+  if (w === 390) { const r = await E(() => { Sheet.close(); const G = UI.G, id = G.nextId++, S = KC.BUILDINGS.dome_l.size, real = drawBuilding; let seen = 0; G.buildings.push({ id, t: 'dome_l', x: 28, y: 28, s: S, built: true, prog: 999, paid: true, on: true, prio: 1, wear: 0, broken: false }); drawBuilding = (c, b, ...q) => { if (b.id === id) seen++; return real(c, b, ...q); }; const out = []; R.cam.z = 1.6; R.cam.y = isoY(32, 32, 0); for (const off of [100, 200, 400]) { R.cam.x = isoX(32, 32) + off + 195 / 1.6; seen = 0; R.dirty = true; R.frame(performance.now(), 0); out.push(seen); } drawBuilding = real; G.buildings.pop(); return out; });
+    check(r[0] === 1 && r[1] === 1 && r[2] === 0, 'a Canopy Dome is drawn while any of it is on screen, and skipped once it is gone (' + r + ')'); }
   await p3.close();
 }
 check(errors.length === 0, 'no page errors or network requests' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
