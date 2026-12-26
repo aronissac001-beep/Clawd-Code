@@ -302,8 +302,6 @@ export const WINDOWS: [number, number, number, number][] = [
 ];
 
 /** Crew slots for a full station. Bots will fill what people leave open. */
-export const SLOTS: Record<string, number> = {
-  Captain: 1, HeadOfPersonnel: 1, HeadOfSecurity: 1, Warden: 1, SecurityOfficer: 3, Detective: 1, SecurityCadet: 2, ChiefEngineer: 1, StationEngineer: 3, AtmosphericTechnician: 2, TechnicalAssistant: 2,
-  ChiefMedicalOfficer: 1, MedicalDoctor: 3, Chemist: 2, Paramedic: 1, Psychologist: 1, MedicalIntern: 2, ResearchDirector: 1, Scientist: 3, ResearchAssistant: 2, Quartermaster: 1, CargoTechnician: 2, SalvageSpecialist: 2,
-  Bartender: 1, Botanist: 2, Chef: 1, Janitor: 1, Chaplain: 1, Librarian: 1, Lawyer: 1, Clown: 1, Mime: 1, Musician: 1, Reporter: 1, ServiceWorker: 2, Passenger: 99,
-};
+export const ID = 'overdue';
+/** Firelocks across the concourse. */
+export const LOCKS: [number, number, number, number][] = [[32, 22, 32, 24], [45, 22, 45, 24], [58, 22, 58, 24], [32, 42, 32, 44], [49, 42, 49, 44], [61, 42, 61, 44], [20, 25, 22, 25], [71, 25, 73, 25], [20, 41, 22, 41], [71, 41, 73, 41], [20, 33, 22, 33], [71, 36, 73, 36]];
