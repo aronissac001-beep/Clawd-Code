@@ -5,7 +5,7 @@ import type { Proto } from '../sim/content.ts';
 import { slide, wish } from '../sim/move.ts';
 import type { MoveInput } from '../sim/move.ts';
 import type { StationMap } from '../sim/map.ts';
-import { WINDOW_WALLS, dirOf } from '../sim/map.ts';
+import { WINDOW_WALLS, dirOf, wallKindOf } from '../sim/map.ts';
 import { HUMAN_INDEX, POS, S, decodeSnapshot, doorOpen, encodeInputs } from '../sim/wire.ts';
 import mapJson from '../content/maps/overdue.json' with { type: 'json' };
 
@@ -19,10 +19,15 @@ export interface Thing {
 }
 export interface ItemView { id: number; p: string; n: string; c?: number; on?: number; s?: number; x?: number; y?: number; r?: number }
 
-const wallKind = Uint8Array.from(MAP.wall, (v) => (v ? (WINDOW_WALLS.has(MAP.walls[v - 1]) ? 2 : 1) : 0));
+const kindOf = (v: number) => wallKindOf(MAP.walls[v - 1]);
+/** This device's copy of the station's fabric: the plans, plus every change it has been shown. */
+export const fabric = { floor: Uint8Array.from(MAP.floor), wall: Uint8Array.from(MAP.wall), under: Uint8Array.from(MAP.under), grille: new Uint8Array(MAP.wall.length), cracks: new Uint8Array(MAP.wall.length) };
+const wallKind = new Uint8Array(MAP.wall.length);
+function plans() { fabric.floor.set(MAP.floor); fabric.wall.set(MAP.wall); fabric.under.set(MAP.under); fabric.cracks.fill(0); MAP.wall.forEach((v, k) => { wallKind[k] = kindOf(v); fabric.grille[k] = v && WINDOW_WALLS.has(MAP.walls[v - 1]) ? 1 : 0; }); }
+plans();
 export const inside = (tx: number, ty: number) => tx >= 0 && ty >= 0 && tx < MAP.w && ty < MAP.h;
 export const wallAt = (tx: number, ty: number) => (inside(tx, ty) ? wallKind[ty * MAP.w + tx] : 0);
-export const floorAt = (tx: number, ty: number) => (inside(tx, ty) ? MAP.floor[ty * MAP.w + tx] : 0);
+export const floorAt = (tx: number, ty: number) => (inside(tx, ty) ? fabric.floor[ty * MAP.w + tx] : 0);
 export const areaAt = (x: number, y: number) => { const a = inside(Math.floor(x), Math.floor(y)) ? MAP.area[Math.floor(y) * MAP.w + Math.floor(x)] : 0; return a ? MAP.areas[a - 1] : null; };
 
 export class State {
@@ -32,6 +37,11 @@ export class State {
   /** Goes up when a door starts or stops blocking sight. */
   sightVer = 0;
   changed = new Set<number>(); gone: number[] = [];
+  /** Tiles to redraw; -1 for all of them. */
+  redraw: number[] = [];
+  /** Flames and coloured gas in view: fire level * 32 + kind * 4 + thickness. */
+  air = new Map<number, number>();
+  me2: any = { hp: 0, st: 0, dead: 0, al: [], pale: 0, air: 0, combat: 0 };
   private solid = new Uint8Array(MAP.w * MAP.h);
   private dark = Uint8Array.from(wallKind, (v) => (v === 1 ? 1 : 0));
   // Own movement, ahead of the server.
@@ -40,16 +50,22 @@ export class State {
   // Clock: which server tick should be on screen now.
   private offset = 0; private jitter = 1; private haveClock = false;
 
-  reset(me: number) { this.gone.push(...this.things.keys()); this.things.clear(); this.changed.clear(); this.me = me; this.solid.fill(0); this.dark = Uint8Array.from(wallKind, (v) => (v === 1 ? 1 : 0)); this.sightVer++; this.waiting = []; this.seq = 0; this.synced = false; this.haveClock = false; }
+  reset(me: number) { this.gone.push(...this.things.keys()); this.things.clear(); this.changed.clear(); this.me = me; plans(); this.redraw = [-1]; this.air.clear(); this.solid.fill(0); this.dark = Uint8Array.from(wallKind, (v) => (v === 1 ? 1 : 0)); this.sightVer++; this.waiting = []; this.seq = 0; this.synced = false; this.haveClock = false; }
 
-  blocked = (tx: number, ty: number) => !floorAt(tx, ty) || wallKind[ty * MAP.w + tx] > 0 || this.solid[ty * MAP.w + tx] > 0;
+  blocked = (tx: number, ty: number) => tx < 1 || ty < 1 || tx >= MAP.w - 1 || ty >= MAP.h - 1 || wallKind[ty * MAP.w + tx] > 0 || this.solid[ty * MAP.w + tx] > 0;
   opaque = (tx: number, ty: number) => inside(tx, ty) && this.dark[ty * MAP.w + tx] > 0;
 
+  tiles(l: number[][]) {
+    for (const [k, f, w, g, u, c] of l) {
+      fabric.floor[k] = f; fabric.wall[k] = w; fabric.grille[k] = g; fabric.under[k] = u; fabric.cracks[k] = c; this.redraw.push(k);
+      const kind = kindOf(w), d = kind === 1 ? 1 : 0; wallKind[k] = kind; if (this.dark[k] !== d) { this.dark[k] = d; this.sightVer++; }
+    }
+  }
   private mark(t: Thing, gone = false) {
     const k = Math.floor(t.y) * MAP.w + Math.floor(t.x);
     if (t.def.door) {
       const st = t.state & 3, v = !gone && t.def.occluder !== false && (st === 0 || st === 3) ? 1 : 0;
-      if (this.dark[k] !== v) { this.dark[k] = v; this.sightVer++; }
+      if (this.dark[k] !== v && wallKind[k] !== 1) { this.dark[k] = v; this.sightVer++; }
     }
     const solid = !gone && (t.def.door ? !doorOpen(t.state) : !(t.state & S.pulled) && !(t.def.locker && t.state & S.open) && isSolid(t.def));
     const now = solid ? k : -1;

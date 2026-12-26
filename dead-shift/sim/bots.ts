@@ -58,7 +58,9 @@ export class Bot {
   tick(w: World) {
     const me = w.get(this.id);
     if (!me?.body) return;
+    if (me.body.life.state) { this.path = []; return; }
     this.speak(w, me);
+    if ((w.tick + this.id) % 10 === 0) this.survive(w, me);
     this.considerOffer(w, me);
     if (me.body.downUntil > w.tick) return;
     if (me.body.inside) { if (w.tick % 40 === 0) walk(w, me, { dx: 127, dy: 0, run: false }); return; }
@@ -69,6 +71,41 @@ export class Bot {
     if (w.tick >= this.waitUntil) this.plan(w, me);
   }
 
+  // ---- staying alive ------------------------------------------------------------
+  private fleeing = 0; private calledAt = -99999; private dressed = false;
+  /** Works only from what this person feels and sees, like the alerts on a player's screen. */
+  private survive(w: World, me: Ent) {
+    const b = me.body!, l = b.life, feel = (a: string) => l.alerts.includes(a), k = w.at(Math.floor(me.x), Math.floor(me.y));
+    if (l.burning && b.downUntil <= w.tick) { act(w, me, { t: 'roll' }); return; }
+    const noAir = feel('lowpressure') || feel('lowpressure2') || feel('breath') || feel('toxin'), hit = b.hitAt && w.tick - b.hitAt < TICK_RATE * 3;
+    let fire = false; for (let y = -3; y <= 3 && !fire; y++) for (let x = -3; x <= 3; x++) if (w.gas.fire[k + y * w.w + x] && clearLine(w, me.x, me.y, me.x + x, me.y + y)) { fire = true; break; }
+    if (!noAir && !fire && !hit) { if (l.internals && !feel('lowpressure')) act(w, me, { t: 'internals' }); return; }
+    if (noAir && !l.internals && !this.dressed) this.mask(w, me);
+    if (w.tick - this.calledAt > TICK_RATE * 40) {
+      this.calledAt = w.tick; const where = w.areaAt(me.x, me.y)?.name ?? 'out here';
+      const text = hit && !noAir && !fire ? (l.foe ? `${l.foe} attacked me!` : `Someone is attacking me in ${where}!`) : fire ? `Fire in ${where}!` : `Help, ${where}! There is no air!`;
+      const ch = channelsFor(w, me).find((c) => c !== 'Common') ?? channelsFor(w, me)[0];
+      act(w, me, { t: 'say', ch: this.rng.chance(0.6) && ch ? (channelsFor(w, me).includes('Common') ? 'Common' : ch) : 'local', text });
+    }
+    if (this.fleeing > w.tick && this.path.length) return;
+    if (b.seat) act(w, me, { t: 'verb', id: b.seat, v: 'sit' });
+    this.fleeing = w.ticks(8);
+    const danger = (q: number) => w.gas.fire[q] > 0 && Math.hypot((q % w.w) - me.x, Math.floor(q / w.w) - me.y) < 6;
+    for (let i = 0; i < 5; i++) {
+      const [x, y] = this.rng.pick(tilesOf(w, this.rng.pick(SOCIAL)).filter(([a, c]) => Math.hypot(a - me.x, c - me.y) > 8).concat([[Math.floor(me.x), Math.floor(me.y)]]));
+      if (w.blocked(x, y)) continue; const p = findPath(w, me, x, y, false, undefined, danger); if (p?.length) { this.path = p; this.then = undefined; this.stuck = 0; return; }
+    }
+  }
+  /** Puts on the mask and tank from the survival box everyone carries. */
+  private mask(w: World, me: Ent) {
+    this.dressed = true; const b = me.body!, bag = w.get(b.slots.back), all: Ent[] = [];
+    const look = (e: Ent | undefined, d = 0) => { for (const id of e?.items ?? []) { const c = w.get(id); if (!c) continue; all.push(c); if (d < 2) look(c, d + 1); } }; look(bag);
+    const m = all.find((e) => e.def.breath && e.def.clothing?.slots.includes('mask')), t = all.find((e) => e.def.tank);
+    if (m && !b.slots.mask) act(w, me, { t: 'move', id: m.id, to: { k: 'slot', s: 'mask' } });
+    if (t) { const s = !b.slots.pocket1 ? 'pocket1' : !b.slots.pocket2 ? 'pocket2' : !b.slots.belt ? 'belt' : ''; act(w, me, s ? { t: 'move', id: t.id, to: { k: 'slot', s } } : { t: 'move', id: t.id, to: { k: 'hand', i: b.hands[0] ? 1 : 0 } }); }
+    if (!l_on(me)) act(w, me, { t: 'internals' });
+  }
+
   // ---- walking ---------------------------------------------------------------
   private follow(w: World, me: Ent) {
     const [tx, ty] = this.path[0], dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy);
@@ -76,7 +113,7 @@ export class Bot {
     if (me.body!.pulling) act(w, me, { t: 'drop' });
     const k = 127 / Math.max(Math.abs(dx), Math.abs(dy));
     const far = this.path.length > 6;
-    walk(w, me, { dx: Math.round(dx * k), dy: Math.round(dy * k), run: far && this.brisk > 0.35 });
+    walk(w, me, { dx: Math.round(dx * k), dy: Math.round(dy * k), run: this.fleeing > w.tick || (far && this.brisk > 0.35) });
     if (Math.hypot(me.x - this.px, me.y - this.py) > 0.3) { this.px = me.x; this.py = me.y; this.stuck = 0; }
     else if (++this.stuck > TICK_RATE * 3) { this.stuck = 0; this.path = []; this.waitUntil = w.ticks(this.rng.range(1, 4)); }
   }
@@ -195,6 +232,8 @@ export class Bot {
     if (room) { const bag = w.get(me.body!.slots.back); if (bag && !w.storeProblem(o.item, bag)) act(w, me, { t: 'move', id: o.item.id, to: { k: 'store', id: bag.id } } as Intent); }
   }
 }
+
+const l_on = (e: Ent) => e.body!.life.internals;
 
 /** Jobs for a full crew, heads and key posts first, then a spread. */
 export function crewJobs(slots: Record<string, number>, n: number, rng: Rng): string[] {

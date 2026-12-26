@@ -1,17 +1,17 @@
 // Shortest walk between two tiles, going only through doors this person can open.
 import type { Ent, World } from './world.ts';
 
-export function findPath(w: World, who: Ent, gx: number, gy: number, beside = false, avoid?: number): [number, number][] | null {
+export function findPath(w: World, who: Ent, gx: number, gy: number, beside = false, avoid?: number, danger?: (k: number) => boolean): [number, number][] | null {
   const W = w.w, start = w.at(Math.floor(who.x), Math.floor(who.y)), goal = w.at(gx, gy);
   const ids = new Map<number, boolean>();
   const pass = (k: number): number => { // cost of entering, 0 = no
     const tx = k % W, ty = Math.floor(k / W);
-    if (!w.floorAt(tx, ty) || w.wallAt(tx, ty) || k === avoid) return 0;
+    if (!w.floorAt(tx, ty) || w.wallAt(tx, ty) || k === avoid || (danger && danger(k))) return 0;
     if (!w.blocked(tx, ty)) return 1;
     const d = w.doorAt(tx, ty);
     if (!d) return 0;
     let ok = ids.get(d.id);
-    if (ok === undefined) ids.set(d.id, (ok = w.allowed(who, d.def.reader)));
+    if (ok === undefined) ids.set(d.id, (ok = !d.welded && (d.def.door?.firelock ? !w.trouble(d) : d.powered !== false && w.allowed(who, d.def.reader))));
     return ok ? 3 : 0;
   };
   const g = new Map<number, number>([[start, 0]]), from = new Map<number, number>();

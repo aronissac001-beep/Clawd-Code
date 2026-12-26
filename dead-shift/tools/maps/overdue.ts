@@ -22,8 +22,8 @@ const steel = 'FloorSteel', dark = 'FloorDark', white = 'FloorWhite', wood = 'Fl
 
 export const ROOMS: Room[] = [
   // ---- concourse ring
-  { id: 'hallN', name: 'North Concourse', dept: 'Civilian', x: 0, y: 0, floor: steel, rects: [[20, 22, 73, 24]], put: [['PottedPlant3', 20, 22], ['PottedPlant8', 73, 22], ['SteelBench', 38, 24], ['SteelBench', 39, 24], ['VendingMachineCoffee', 48, 24], ['SteelBench', 60, 24], ['StationMap', 47, 21]] },
-  { id: 'hallS', name: 'South Concourse', dept: 'Civilian', x: 0, y: 0, floor: steel, rects: [[20, 42, 73, 44]], put: [['PottedPlant5', 20, 44], ['PottedPlant10', 73, 44], ['SteelBench', 56, 42], ['SteelBench', 57, 42], ['VendingMachineCola', 46, 42], ['VendingMachineSnack', 47, 42], ['StationMap', 40, 45]] },
+  { id: 'hallN', name: 'North Concourse', dept: 'Civilian', x: 0, y: 0, floor: steel, rects: [[20, 22, 73, 24]], put: [[['Table', 'MedkitFilled'], 43, 24], ['PottedPlant3', 20, 22], ['PottedPlant8', 73, 22], ['SteelBench', 38, 24], ['SteelBench', 39, 24], ['VendingMachineCoffee', 48, 24], ['SteelBench', 60, 24], ['StationMap', 47, 21]] },
+  { id: 'hallS', name: 'South Concourse', dept: 'Civilian', x: 0, y: 0, floor: steel, rects: [[20, 42, 73, 44]], put: [[['Table', 'MedkitFilled', 'ToolboxEmergencyFilled'], 48, 44], ['PottedPlant5', 20, 44], ['PottedPlant10', 73, 44], ['SteelBench', 56, 42], ['SteelBench', 57, 42], ['VendingMachineCola', 46, 42], ['VendingMachineSnack', 47, 42], ['StationMap', 40, 45]] },
   { id: 'hallW', name: 'West Concourse', dept: 'Civilian', x: 0, y: 0, floor: steel, rects: [[20, 25, 22, 41]], put: [['PottedPlant14', 22, 36], ['StationMap', 19, 30]] },
   { id: 'hallE', name: 'East Concourse', dept: 'Civilian', x: 0, y: 0, floor: steel, rects: [[71, 25, 73, 41]], put: [['PottedPlant19', 71, 34], ['ClosetEmergencyFilledRandom', 73, 40], ['StationMap', 70, 27]] },
 
@@ -101,7 +101,7 @@ export const ROOMS: Room[] = [
     '.....',
     'V....',
     'X...N',
-  ], key: { Y: 'VendingMachineYouTool', K: ['Rack', 'ToolboxMechanicalFilled'], H: ['Rack', 'ToolboxElectricalFilled'], A: ['Rack', 'SheetSteel'], F: 'WeldingFuelTankFull', U: ['Table', 'FlashlightLantern'], V: 'VendingMachineVendomat', X: 'Autolathe', N: 'ClosetToolFilled' } },
+  ], key: { Y: 'VendingMachineYouTool', K: ['Rack', 'ToolboxMechanicalFilled'], H: ['Rack', 'ToolboxElectricalFilled'], A: ['Rack', 'SheetSteel', 'SheetGlass', 'PartRodMetal'], F: 'WeldingFuelTankFull', U: ['Table', 'FlashlightLantern', 'Welder'], V: 'VendingMachineVendomat', X: 'Autolathe', N: 'ClosetToolFilled' } },
   { id: 'maintC', name: 'Central Maintenance', dept: 'Civilian', x: 37, y: 32, floor: plating, maint: true, rows: [
     '.....................',
     'v.....u...vv.......KK',
@@ -144,7 +144,7 @@ export const ROOMS: Room[] = [
   { id: 'cellB', name: 'Cell B', dept: 'Security', x: 10, y: 18, floor: dark, rows: ['b..t', '....', '....'], key: { t: 'toilet' } },
   { id: 'cellC', name: 'Cell C', dept: 'Security', x: 15, y: 18, floor: dark, rows: ['b..t', '....', '....'], key: { t: 'toilet' } },
   { id: 'warden', name: "Warden's Office", dept: 'Security', x: 5, y: 9, floor: dark, sign: 'SignSecurity', jobs: ['Warden'], rows: ['LR...K', '......', 'OoR...', 'A.....', 'f.....'], key: { L: 'LockerWardenFilled', O: 'ComputerCriminalRecords', A: 'ComputerSurveillanceCameraMonitor', K: 'WeaponCapacitorRecharger' } },
-  { id: 'armoury', name: 'Armoury', dept: 'Security', x: 5, y: 4, floor: 'FloorReinforced', sign: 'SignArmory', rwall: true, rows: ['LLLLLL', '......', '......', 'KK..RR'], key: { L: 'LockerSecurityFilled' } },
+  { id: 'armoury', name: 'Armoury', dept: 'Security', x: 5, y: 4, floor: 'FloorReinforced', sign: 'SignArmory', rwall: true, rows: ['LLLLHH', '......', '......', '12..34'], key: { L: 'LockerSecurityFilled', H: 'SuitStorageEVA', 1: ['Rack', 'WeaponRifleLecter', 'MagazineRifle', 'MagazineRifle'], 2: ['Rack', 'WeaponShotgunKammerer', 'ClothingOuterArmorBasic', 'ClothingOuterArmorBasic'], 3: ['TableReinforced', 'WeaponCapacitorRecharger'], 4: ['Rack', 'WeaponLaserCarbine', 'WeaponLaserCarbine'] } },
   { id: 'secOffice', name: 'Security Office', dept: 'Security', x: 12, y: 9, floor: dark, sign: 'SignSecurity', jobs: ['SecurityOfficer', 'SecurityCadet'], rows: ['LLL..VDF', '........', '.oRRo..O', '.oRRo..A', '........'], key: { L: 'LockerSecurityFilled', V: 'VendingMachineSec', D: 'VendingMachineDonut', F: 'SecurityTechFab', O: 'ComputerCriminalRecords', A: 'ComputerSurveillanceCameraMonitor' } },
   { id: 'hos', name: "Head of Security's Office", dept: 'Security', x: 12, y: 4, floor: 'FloorDarkMini', sign: 'SignHead', jobs: ['HeadOfSecurity'], rows: ['LOA..p', '.o....', 'zWW...', '.q....'], key: { L: 'LockerHeadOfSecurityFilled', O: 'ComputerCriminalRecords', A: 'ComputerSurveillanceCameraMonitor' } },
   { id: 'detective', name: "Detective's Office", dept: 'Security', x: 21, y: 10, floor: wood, sign: 'SignDetective', jobs: ['Detective'], light: '#ffcf96', rows: ['LOf..fp', '.o.....', '.WzW...', '.q.....', 'p.....B'], key: { L: 'LockerDetectiveFilled', O: 'ComputerCriminalRecords' } },
@@ -176,11 +176,11 @@ export const ROOMS: Room[] = [
     'm...LLP..V.',
     '...........',
     'm.........Y',
-    '...GGK.....',
+    '...DGK.....',
     'm..........',
     '..........M',
     'mXX.....E.M',
-  ], key: { L: 'LockerMedicalFilled', P: 'LockerParamedicFilled', V: 'VendingMachineMedical', Y: 'CryoPod', K: ['TableGlass', 'MedkitFilled'], M: 'MedicalScanner', E: 'ComputerCrewMonitoring', X: 'StasisBed' } },
+  ], key: { L: 'LockerMedicalFilled', P: 'LockerParamedicFilled', V: 'VendingMachineMedical', Y: 'CryoPod', K: ['TableGlass', 'MedkitFilled', 'HandheldHealthAnalyzer', 'Defibrillator'], D: ['TableGlass', 'MedkitBurnFilled', 'MedkitBruteFilled', 'Bloodpack'], M: 'MedicalScanner', E: 'ComputerCrewMonitoring', X: 'StasisBed' } },
   { id: 'surgery', name: 'Surgery', dept: 'Medical', x: 64, y: 8, floor: 'FloorWhiteMini', sign: 'SignSurgery', rows: ['LGG..S', '......', '...O..', '......', 'C.....'], key: { L: 'LockerMedicineFilled', S: 'Sink', O: 'OperatingTable', C: 'CloningPod' } },
   { id: 'morgue', name: 'Morgue', dept: 'Medical', x: 71, y: 8, floor: 'FloorFreezer', sign: 'SignMorgue', light: '#bcd8ff', rows: ['D..D', '....', 'D..D', '....', 'D..D'], key: { D: 'Morgue' } },
   { id: 'psych', name: 'Therapy Room', dept: 'Medical', x: 76, y: 8, floor: wood, sign: 'SignPsychology', jobs: ['Psychologist'], light: '#ffdca8', rows: ['pBBf.p', '......', 'WzW...', '.q....', '...bq.', '......', '.....p'] },
@@ -194,7 +194,7 @@ export const ROOMS: Room[] = [
   { id: 'robotics', name: 'Robotics', dept: 'Science', x: 81, y: 30, floor: 'FloorSteelMini', sign: 'SignRobo', jobs: ['Scientist'], rows: ['FF.TKT.VG.B', '...........', '...........', '...........', '..TT...B...', '..TT.......', 'S.........E'], key: { F: 'ExosuitFabricator', K: ['Table', 'ToolboxElectricalFilled'], V: 'VendingMachineRobotics', G: 'PowerCellRecharger', B: 'BorgCharger', S: 'WardrobeScienceFilled', E: 'CrateGenericSteel' } },
   { id: 'anomaly', name: 'Anomaly Lab', dept: 'Science', x: 75, y: 38, floor: 'FloorDark', sign: 'SignAnomaly', jobs: ['Scientist'], light: '#d8c4ff', rows: ['V......V', '........', '...A....', '........', 'P......P', '........', 'CoG..e.R'], key: { V: 'MachineAnomalyVessel', A: 'MachineArtifactAnalyzer', P: 'MachineAPE', C: 'ComputerAnalysisConsole', R: 'ClosetRadiationSuitFilled' } },
   { id: 'server', name: 'Research Servers', dept: 'Science', x: 84, y: 38, floor: 'FloorGreenCircuit', sign: 'SignServer', light: '#b8ffd0', rows: ['S.S.S.SS', '........', 'S..S..S.', '........', 'S..S..S.', '........', 'Co....KK'], key: { S: 'ResearchAndDevelopmentServer', C: 'ComputerResearchAndDevelopment' } },
-  { id: 'maintSci', name: 'Science Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[83, 19, 94, 20], [93, 21, 94, 57]], put: [['ClosetMaintenanceFilledRandom', 88, 19], ['CrateGenericSteel', 94, 19], ['Rack', 94, 28], ['ClosetEmergencyFilledRandom', 94, 33], ['CrateGenericSteel', 94, 41], ['ClosetMaintenanceFilledRandom', 94, 46], ['ClosetFireFilled', 94, 53]] },
+  { id: 'maintSci', name: 'Science Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[83, 19, 94, 20], [93, 21, 94, 57]], put: [['ClosetMaintenanceFilledRandom', 88, 19], ['CrateGenericSteel', 94, 19], [['Rack', 'SheetGlass10', 'PartRodMetal10', 'Welder'], 94, 28], ['ClosetEmergencyFilledRandom', 94, 33], ['CrateGenericSteel', 94, 41], ['ClosetMaintenanceFilledRandom', 94, 46], ['ClosetFireFilled', 94, 53]] },
   { id: 'podE', name: 'Escape Pod', dept: 'Civilian', x: 96, y: 29, floor: 'FloorShuttleWhite', shuttle: true, rows: ['cce', '...', 'ccO'], key: { O: 'ComputerRadar' } },
 
   // ---- engineering
@@ -208,8 +208,8 @@ export const ROOMS: Room[] = [
     '..............',
     'O.............',
     'P............u',
-    '....KK..KKe..u',
-  ], key: { L: 'LockerEngineerFilled', E: 'LockerElectricalSuppliesFilled', W: 'LockerWeldingSuppliesFilled', V: 'VendingMachineEngivend', F: 'WeldingFuelTankFull', X: 'Autolathe', A: ['TableReinforced', 'ToolboxElectricalFilled'], B: ['TableReinforced', 'Multitool'], C: ['TableReinforced', 'SheetSteel'], D: ['TableReinforced', 'CableApcStack'], O: 'ComputerAlert', P: 'ComputerPowerMonitoring' } },
+    '....12..34eHHu',
+  ], key: { L: 'LockerEngineerFilled', E: 'LockerElectricalSuppliesFilled', W: 'LockerWeldingSuppliesFilled', V: 'VendingMachineEngivend', F: 'WeldingFuelTankFull', X: 'Autolathe', A: ['TableReinforced', 'ToolboxElectricalFilled'], B: ['TableReinforced', 'Multitool'], C: ['TableReinforced', 'SheetSteel'], D: ['TableReinforced', 'CableApcStack'], O: 'ComputerAlert', P: 'ComputerPowerMonitoring', 1: ['Rack', 'SheetSteel', 'PartRodMetal', 'PartRodMetal'], 2: ['Rack', 'SheetGlass', 'SheetRGlass'], 3: ['Rack', 'SheetPlasteel', 'CableHVStack', 'CableMVStack', 'CableApcStack'], H: 'SuitStorageEngi', 4: ['Rack', 'ClothingHandsGlovesColorYellow', 'Welder', 'Welder', 'FloorTileItemSteel'] } },
   { id: 'ce', name: "Chief Engineer's Office", dept: 'Engineering', x: 52, y: 52, floor: 'FloorDarkMini', sign: 'SignHead', jobs: ['ChiefEngineer'], rows: ['LOA.f.p', '.oo....', '.......', '..WzW..', 'p......'], key: { L: 'LockerChiefEngineerFilled', O: 'ComputerAlert', A: 'ComputerPowerMonitoring' } },
   { id: 'telecoms', name: 'Telecommunications', dept: 'Engineering', x: 52, y: 58, floor: 'FloorGreenCircuit', sign: 'SignTelecomms', rwall: true, light: '#b8ffd0', rows: ['A.....B', '.......', '.C.D..E', '.......', 'F..G..H', '.......'], key: { A: 'TelecomServerFilledCommon', B: 'TelecomServerFilledCargo', C: 'TelecomServerFilledEngineering', D: 'TelecomServerFilledMedical', E: 'TelecomServerFilledScience', F: 'TelecomServerFilledSecurity', G: 'TelecomServerFilledService', H: 'TelecomServerFilledCommand' } },
   { id: 'atmos', name: 'Atmospherics', dept: 'Engineering', x: 60, y: 56, floor: 'FloorSteelMini', sign: 'SignAtmos', jobs: ['AtmosphericTechnician'], rows: [
@@ -221,12 +221,12 @@ export const ROOMS: Room[] = [
     'A.O.N.C.P.Z...',
     '..............',
     '..............',
-    'SS.........HHe',
-  ], key: { L: 'LockerAtmosphericsFilled', M: 'ComputerAtmosMonitoring', A: 'AirCanister', O: 'OxygenCanister', N: 'NitrogenCanister', C: 'CarbonDioxideCanister', P: 'PlasmaCanister', Z: 'NitrousOxideCanister', S: 'PortableScrubber', H: 'SpaceHeater', K: ['TableReinforced', 'GasAnalyzer'] } },
+    'SS.1.2.3...HHe',
+  ], key: { L: 'LockerAtmosphericsFilled', M: 'ComputerAtmosMonitoring', A: 'AirCanister', O: 'OxygenCanister', N: 'NitrogenCanister', C: 'CarbonDioxideCanister', P: 'PlasmaCanister', Z: 'NitrousOxideCanister', S: 'PortableScrubber', H: 'SpaceHeater', K: ['TableReinforced', 'GasAnalyzer'], 1: 'GasMinerNitrogenStation', 2: 'GasMinerOxygenStation', 3: 'GasOutletInjector' } },
   { id: 'smes', name: 'Power Storage', dept: 'Engineering', x: 75, y: 46, floor: 'FloorSteelMini', sign: 'SignElectrical', rows: ['S.S.S.S', '.......', '.......', 'O......', 'o......', '.......', '.......', '.......', 'B.B...G'], key: { S: 'SMESBasic', B: 'SubstationBasic', O: 'ComputerPowerMonitoring', G: 'PortableGeneratorPacman' } },
   { id: 'gravity', name: 'Gravity Generator', dept: 'Engineering', x: 75, y: 56, floor: 'FloorGreenCircuit', sign: 'SignGravity', rwall: true, light: '#b8ffd0', rows: ['.......', '.......', '.......', '...G...', '.......', '.......', 'K.....K'], key: { G: 'GravityGeneratorMini' } },
-  { id: 'engine', name: 'Engine Room', dept: 'Engineering', x: 83, y: 46, floor: 'FloorReinforced', sign: 'SignEngine', rwall: true, rows: ['RR.....e.', '.........', '..AAAAA..', '..AAAAA..', '..AACAA..', '.........', '.........', '.G.G.G.G.', '.........', '.G.G.G.G.', '.........'], key: { R: 'ClosetRadiationSuitFilled', A: 'AmeShielding', C: 'AmeController', G: 'GeneratorBasic15kW' } },
-  { id: 'maintE', name: 'Engineering Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[83, 58, 94, 59], [83, 60, 84, 67], [51, 66, 82, 67]], put: [['ClosetMaintenanceFilledRandom', 90, 59], ['CrateEngineering', 94, 59], ['CrateGenericSteel', 84, 67], ['Rack', 74, 67], ['ClosetMaintenanceFilledRandom', 62, 67], ['WeldingFuelTankFull', 55, 67]] },
+  { id: 'engine', name: 'Engine Room', dept: 'Engineering', x: 83, y: 46, floor: 'FloorReinforced', sign: 'SignEngine', rwall: true, rows: ['RR.....e.', '.........', '..AAAAA..', '..AAAAA..', '..AACAA..', '.........', '.........', '.........', '.F.......', '.........', '......KK.'], key: { R: 'ClosetRadiationSuitFilled', A: 'AmeShielding', C: 'AmeController', F: 'CrateEngineering', K: ['Rack', 'AmeJar'] } },
+  { id: 'maintE', name: 'Engineering Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[83, 58, 94, 59], [83, 60, 84, 67], [51, 66, 82, 67]], put: [['ClosetMaintenanceFilledRandom', 90, 59], ['CrateEngineering', 94, 59], ['CrateGenericSteel', 84, 67], [['Rack', 'SheetSteel10', 'CableApcStack', 'Wirecutter'], 74, 67], ['ClosetMaintenanceFilledRandom', 62, 67], ['WeldingFuelTankFull', 55, 67]] },
   { id: 'maintEvac', name: 'Evac Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[49, 46, 50, 67]], put: [['ClosetEmergencyFilledRandom', 50, 53], ['CrateGenericSteel', 49, 62], ['ClosetMaintenanceFilledRandom', 49, 67]] },
 
   // ---- south: evacuation and cargo
@@ -257,7 +257,7 @@ export const ROOMS: Room[] = [
   ], key: { V: 'VendingMachineCargoDrobe', D: 'Autolathe', A: 'ComputerCargoOrders', B: 'ComputerCargoBounty', E: 'ComputerShuttleCargo', N: 'CargoMailTeleporter', Z: 'Recycler' } },
   { id: 'qm', name: "Quartermaster's Office", dept: 'Cargo', x: 24, y: 53, floor: wood, sign: 'SignHead', jobs: ['Quartermaster'], rows: ['LOB.f..p', '.oo.....', '........', '...WzW..', '....o...', 'p......B'], key: { L: 'LockerQuarterMasterFilled', O: 'ComputerCargoOrders', B: 'ComputerCargoBounty' } },
   { id: 'salvage', name: 'Salvage', dept: 'Cargo', x: 9, y: 58, floor: 'FloorSteelMini', sign: 'SignSalvage', jobs: ['SalvageSpecialist'], rows: ['LLL..OKK', '........', '........', '........', 'u.....uu'], key: { L: 'LockerSalvageSpecialistFilled', O: 'ComputerRadar' } },
-  { id: 'maintSW', name: 'Cargo Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[6, 46, 7, 63]], put: [['ClosetMaintenanceFilledRandom', 6, 48], ['CrateGenericSteel', 7, 50], ['Rack', 7, 57], ['ClosetEmergencyFilledRandom', 6, 63]] },
+  { id: 'maintSW', name: 'Cargo Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[6, 46, 7, 63]], put: [['ClosetMaintenanceFilledRandom', 6, 48], ['CrateGenericSteel', 7, 50], [['Rack', 'SheetGlass10', 'PartRodMetal10', 'Welder'], 7, 57], ['ClosetEmergencyFilledRandom', 6, 63]] },
   { id: 'maintS', name: 'South Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[18, 58, 22, 61], [23, 60, 31, 61]], put: [['ClosetMaintenanceFilledRandom', 22, 58], ['CrateGenericSteel', 27, 61], ['ClosetMaintenanceFilledRandom', 31, 61], ['WaterTankFull', 31, 60]] },
   { id: 'podW', name: 'Escape Pod', dept: 'Civilian', x: 2, y: 54, floor: 'FloorShuttleWhite', shuttle: true, rows: ['ecc', '...', 'Occ'], key: { O: 'ComputerRadar' } },
 ];

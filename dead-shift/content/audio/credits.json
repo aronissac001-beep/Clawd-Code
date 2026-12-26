@@ -238,5 +238,95 @@
   "license": "CC0-1.0",
   "by": "By jevans27, split/modified by mirrorcult",
   "source": "https://freesound.org/people/jevans27/sounds/563529/"
+ },
+ {
+  "file": "Audio/Weapons/Guns/Empty/empty.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by Carrionamita",
+  "source": "https://github.com/tgstation/tgstation/commit/436ba869ebcd0b60b63973fb7562f447ee655205/"
+ },
+ {
+  "file": "Audio/Effects/glass_break1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "CM-SS13 at 84dc482572649ae7c2264c71ea1fe9fd169e4774",
+  "source": "https://github.com/cmss13-devs/cmss13"
+ },
+ {
+  "file": "Audio/Effects/glass_break2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "CM-SS13 at 84dc482572649ae7c2264c71ea1fe9fd169e4774",
+  "source": "https://github.com/cmss13-devs/cmss13"
+ },
+ {
+  "file": "Audio/Effects/glass_break3.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "CM-SS13 at 84dc482572649ae7c2264c71ea1fe9fd169e4774",
+  "source": "https://github.com/cmss13-devs/cmss13"
+ },
+ {
+  "file": "Audio/Effects/internals.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"internals.ogg\" by CEV-Eris. Edited by metalgearsloth to amplify volume.",
+  "source": "https://github.com/discordia-space/CEV-Eris/blob/f02a6e2c29b41c28b1cf4d8f897cb8f090f43552/sound/effects/internals.ogg"
+ },
+ {
+  "file": "Audio/Effects/fire.ogg",
+  "license": "CC0-1.0",
+  "by": "\"Cardboard burning 2\" by raremess of Freesound.org. Edited",
+  "source": "https://freesound.org/people/raremess/sounds/222557/"
+ },
+ {
+  "file": "Audio/Weapons/Guns/MagIn/pistol_magin.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by Carrionamita",
+  "source": "https://github.com/tgstation/tgstation/commit/436ba869ebcd0b60b63973fb7562f447ee655205/"
+ },
+ {
+  "file": "Audio/Weapons/Guns/MagOut/pistol_magout.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by Carrionamita",
+  "source": "https://github.com/tgstation/tgstation/commit/436ba869ebcd0b60b63973fb7562f447ee655205/"
+ },
+ {
+  "file": "Audio/Weapons/grille_hit.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation",
+  "source": "https://github.com/tgstation/tgstation/blob/803ca4537df35cf252b056d8460d510be8a4f353/sound/effects/grillehit.ogg"
+ },
+ {
+  "file": "Audio/Items/Medical/healthscanner.ogg",
+  "license": "CC-BY-4.0",
+  "by": "Taken from FM Synthesis on freesound.org",
+  "source": "https://freesound.org/people/FreqMan/sounds/32683/"
+ },
+ {
+  "file": "Audio/Weapons/Guns/Hits/disabler_sear.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by Carrionamita",
+  "source": "https://github.com/tgstation/tgstation/commit/436ba869ebcd0b60b63973fb7562f447ee655205/"
+ },
+ {
+  "file": "Audio/Weapons/Guns/Gunshots/pistol.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from CEV-Eris, modified by Carrionamita",
+  "source": "https://github.com/discordia-space/CEV-Eris/blob/01f7518e0f8177734a6579aba2bbf76024aa96c4/sound/weapons"
+ },
+ {
+  "file": "Audio/Weapons/Guns/Gunshots/shotgun.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from CEV-Eris, modified by Carrionamita",
+  "source": "https://github.com/discordia-space/CEV-Eris/blob/01f7518e0f8177734a6579aba2bbf76024aa96c4/sound/weapons"
+ },
+ {
+  "file": "Audio/Weapons/Guns/Gunshots/laser.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by Carrionamita",
+  "source": "https://github.com/tgstation/tgstation/commit/436ba869ebcd0b60b63973fb7562f447ee655205/"
+ },
+ {
+  "file": "Audio/Weapons/Guns/Hits/bullet_hit.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by Carrionamita",
+  "source": "https://github.com/tgstation/tgstation/commit/436ba869ebcd0b60b63973fb7562f447ee655205/"
  }
 ]

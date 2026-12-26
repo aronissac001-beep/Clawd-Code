@@ -40,7 +40,58 @@ const translators: Record<string, Translate> = {
   },
   Storage: (c, p) => { p.storage = { grid: boxes(c.grid) ?? [[0, 0, 3, 1]], maxSize: c.maxItemSize, whitelistTags: c.whitelist?.tags, whitelistComps: c.whitelist?.components, blacklistTags: c.blacklist?.tags }; },
   Tool: (c, p) => { p.tool = c.qualities ?? []; },
-  MeleeWeapon: (c, p) => { p.melee = { damage: c.damage?.types ?? {}, rate: c.attackRate ?? 1 }; },
+  MeleeWeapon: (c, p) => { p.melee = { damage: hurt(c.damage), rate: c.attackRate ?? 1, range: c.range, angle: c.angle, heavyRate: c.heavyRateModifier, heavyDamage: c.heavyDamageBaseModifier, heavyStamina: c.heavyStaminaCost, stamina: c.bluntStaminaDamageFactor, sound: soundOf(c.soundHit), swing: soundOf(c.soundSwing) }; },
+  // ---- damage, protection and medicine
+  Destructible: (c, p, e) => {
+    const all = (c.thresholds ?? []).map((t: Raw) => ({ n: Number(t.trigger?.damage ?? NaN), b: (t.behaviors ?? []) as Raw[] })).filter((t: Raw) => t.n > 0 && t.b.length).sort((a: Raw, b: Raw) => a.n - b.n);
+    if (!all.length) return;
+    const end = all.find((t: Raw) => t.b.some((b: Raw) => /DoActs|ChangeConstructionNode|SpawnEntities|PlaySound/.test(b.$type)) && !t.b.some((b: Raw) => /EjectVendor/.test(b.$type))) ?? all[0];
+    const drops: { id: string; min: number; max: number }[] = []; let becomes: string | undefined, sound: string | undefined;
+    for (const b of end.b as Raw[]) {
+      if (b.$type === 'SpawnEntitiesBehavior') for (const [id, n] of Object.entries(b.spawn ?? {}) as [string, Raw][]) if (P.get('entity', id) && !/Broken$/.test(id)) drops.push({ id: need(id), min: n.min ?? 1, max: n.max ?? 1 });
+      if (b.$type === 'ChangeConstructionNodeBehavior') becomes = b.node;
+      if (b.$type === 'PlaySoundBehavior') sound = soundOf(b.sound);
+    }
+    p.hp = { n: end.n, mod: modOf(e), ...(drops.length ? { drops } : {}), ...(becomes ? { becomes } : {}), ...(sound ? { sound } : {}) };
+  },
+  Damageable: (c, p, e) => { if (!e.components.Destructible && c.damageModifierSet) modOf(e); void p; },
+  Construction: (c, p) => { p.graph = { id: c.graph, node: c.node }; },
+  Repairable: (c, p) => { p.weldable = { time: c.doAfterDelay ?? 1 }; },
+  Armor: (c, p) => { p.armor = { ...(c.modifiers?.coefficients ?? {}) }; },
+  PressureProtection: (c, p) => { p.pressure = { high: c.highPressureMultiplier ?? 1, highAdd: c.highPressureModifier ?? 0, low: c.lowPressureMultiplier ?? 1, lowAdd: c.lowPressureModifier ?? 0 }; },
+  TemperatureProtection: (c, p) => { p.insulation = c.coefficient ?? c.heatingCoefficient ?? 1; },
+  FireProtection: (c, p) => { p.fireproof = c.reduction ?? 0; },
+  ClothingSpeedModifier: (c, p) => { p.speed = c.sprintModifier ?? 1; },
+  Insulated: (_c, p) => { p.insulated = true; },
+  ToggleableClothing: (c, p) => { if (c.clothingPrototype) p.hood = need(c.clothingPrototype); },
+  Healing: (c, p) => { p.heal = { damage: hurt(c.damage), bleed: c.bloodlossModifier ?? 0, blood: c.modifyBloodLevel ?? 0, delay: c.delay ?? 3, self: c.selfHealPenaltyMultiplier ?? 3, sound: soundOf(c.healingBeginSound), done: soundOf(c.healingEndSound) }; },
+  HealthAnalyzer: (_c, p) => { p.scanner = 'health'; },
+  GasAnalyzer: (_c, p) => { p.scanner = 'gas'; },
+  Defibrillator: (c, p) => { p.defib = { heal: hurt(c.zapHeal), delay: c.zapDelay ?? 5, wait: c.doAfterDuration ?? 3 }; },
+  // ---- air
+  GasTank: (c, p) => { p.tank = { volume: c.air?.volume ?? 5, moles: c.air?.moles ?? {}, out: c.releasePressure ?? 21.3 }; },
+  GasCanister: (c, p) => { p.canister = { volume: c.air?.volume ?? 1000, moles: c.air?.moles ?? {}, max: c.maxReleasePressure ?? 1013.25 }; },
+  BreathMask: (_c, p) => { p.breath = true; }, BreathTool: (_c, p) => { p.breath = true; },
+  // ---- power
+  ApcPowerReceiver: (c, p) => { if (c.needsPower !== false) p.power = { load: c.powerLoad ?? 5 }; },
+  Battery: (c, p) => { p.battery = { max: c.maxCharge ?? 0, start: c.startingCharge ?? 0 }; },
+  PredictedBattery: (c, p) => { p.battery = { max: c.maxCharge ?? 0, start: c.startingCharge ?? 0 }; },
+  PowerNetworkBattery: (c, p) => { p.cell = { out: c.maxSupply ?? 0, in: c.maxChargeRate ?? 0 }; },
+  PowerSupplier: (c, p) => { p.supply = c.supplyRate ?? 0; },
+  CablePlacer: (c, p) => { p.cable = ({ HighVoltage: 1, MediumVoltage: 2, Apc: 4 } as Record<string, number>)[c.blockingWireType] ?? 4; },
+  // ---- weapons
+  Gun: (c, p, e) => {
+    const slot = e.components.ItemSlots?.slots?.gun_magazine, bat = e.components.BatteryAmmoProvider ?? e.components.ProjectileBatteryAmmoProvider ?? e.components.HitscanBatteryAmmoProvider;
+    p.gun = { rate: c.fireRate ?? 8, mode: c.selectedMode ?? 'SemiAuto', burst: c.shotsPerBurst ?? 3, burstRate: c.burstFireRate ?? 8, min: c.minAngle ?? 0, max: c.maxAngle ?? 2, up: c.angleIncrease ?? 0.5, down: c.angleDecay ?? 4, speed: c.projectileSpeed ?? 25, sound: soundOf(c.soundGunshot), mags: slot?.whitelist?.tags, mag: slot?.startingItem ? need(slot.startingItem) : undefined, shot: bat ? need(bat.proto) : undefined, cost: bat?.fireCost };
+  },
+  BallisticAmmoProvider: (c, p) => { p.ammo = { cap: c.capacity ?? 30, proto: c.proto ? need(c.proto) : undefined, tags: c.whitelist?.tags ?? [] }; },
+  CartridgeAmmo: (c, p) => { p.round = need(c.proto); },
+  Projectile: (c, p, e) => { p.bullet = { damage: hurt(c.damage), stamina: e.components.StaminaDamageOnCollide?.damage }; },
+  ProjectileSpread: (c, p) => { p.spread = { proto: need(c.proto), n: c.count ?? 1, angle: c.spread ?? 5 }; },
+  HitscanBasicDamage: (c, p, e) => { p.bullet = { damage: hurt(c.damage), stamina: e.components.HitscanStaminaDamage?.staminaDamage, beam: true }; },
+  StaminaDamageOnHit: (c, p) => { p.stun = c.damage ?? 0; },
+  ItemToggleMeleeWeapon: (c, p) => { p.lit = { damage: hurt(c.activatedDamage), sound: soundOf(c.activatedSoundOnHit) }; },
+  ItemToggle: (c, p) => { p.toggle = { on: soundOf(c.soundActivate), off: soundOf(c.soundDeactivate), tap: c.onUse !== false }; },
   Tag: (c, p) => { p.tags = c.tags ?? []; },
   Headset: (_c, p, e) => { p.headset = channelsOf(e); },
   EncryptionKey: (c, p) => { p.keyChannels = c.channels ?? []; },
@@ -97,13 +148,26 @@ const translators: Record<string, Translate> = {
     if (t) p.fill = table(t);
   },
   EntityStorageVisuals: () => {}, ComputerVisuals: () => {}, Sprite: () => {}, Icon: () => {}, IconSmooth: () => {},
-  ContainerContainer: () => {}, ItemSlots: () => {}, UserInterface: () => {}, Appearance: () => {}, GenericVisualizer: () => {}, Transform: () => {},
+  ContainerContainer: () => {}, SolutionContainerManager: () => {}, ItemSlots: () => {}, UserInterface: () => {}, Appearance: () => {}, GenericVisualizer: () => {}, Transform: () => {},
 };
 
 const slotAlias: Record<string, string> = {
   innerclothing: 'jumpsuit', outerclothing: 'outer', feet: 'shoes', idcard: 'id', suitstorage: 'suitstorage', pocket: 'pocket',
   head: 'head', mask: 'mask', eyes: 'eyes', ears: 'ears', gloves: 'gloves', neck: 'neck', belt: 'belt', back: 'back',
 };
+/** Damage written per type or per group, as amounts per type. */
+function hurt(d: Raw | undefined): Record<string, number> {
+  const r: Record<string, number> = {}; for (const [k, v] of Object.entries(d?.types ?? {})) r[k] = Number(v);
+  for (const [g, v] of Object.entries(d?.groups ?? {})) { const types = (P.get('damageGroup', g)?.damageTypes ?? []) as string[]; for (const t of types) r[t] = (r[t] ?? 0) + Number(v) / types.length; }
+  return r;
+}
+const soundOf = (c: any): string | undefined => typeof c === 'string' ? c : c?.collection ?? c?.path;
+const mods: Record<string, { coef: Record<string, number>; flat: Record<string, number> }> = {};
+function modOf(e: Raw): string | undefined {
+  const id = e.components.Damageable?.damageModifierSet; if (!id) return undefined;
+  const m = P.get('damageModifierSet', id); if (!m) return undefined;
+  mods[id] = { coef: m.coefficients ?? {}, flat: m.flatReductions ?? {} }; return id;
+}
 const boxes = (l: any): number[][] | undefined => Array.isArray(l) ? l.map((b) => String(b).split(',').map(Number)) : undefined;
 
 function lightOf(e: Raw, toggle: boolean): Proto['light'] {
@@ -242,6 +306,25 @@ function importJob(id: string): JobDef {
   };
 }
 
+// ---- building ---------------------------------------------------------------
+type Step = { mat?: string; n?: number; tool?: string; time: number };
+type Edge = { to: string; steps: Step[]; give: { id: string; n: number }[]; gone: boolean };
+const graphs: Record<string, { start: string; nodes: Record<string, { entity?: string; edges: Edge[] }> }> = {};
+for (const [id, keep] of Object.entries(want.graphs) as [string, string[]][]) {
+  const g = P.get('constructionGraph', id); if (!g) { warnings.push(`missing graph ${id}`); continue; }
+  const nodes: (typeof graphs)[string]['nodes'] = {};
+  for (const n of g.graph as Raw[]) if (n.node === g.start || keep.includes(n.node)) {
+    if (n.entity) need(n.entity);
+    nodes[n.node] = { entity: n.entity, edges: (n.edges ?? []).filter((e: Raw) => (e.to === g.start || keep.includes(e.to)) && (e.steps ?? []).every((x: Raw) => x.material || x.tool)).map((e: Raw) => ({
+      to: e.to, steps: e.steps.map((x: Raw) => ({ ...(x.material ? { mat: x.material, n: x.amount ?? 1 } : { tool: x.tool }), time: x.doAfter ?? 0 })),
+      give: (e.completed ?? []).filter((c: Raw) => /SpawnPrototype|GivePrototype/.test(c.$type)).map((c: Raw) => ({ id: need(c.prototype), n: c.amount ?? 1 })), gone: (e.completed ?? []).some((c: Raw) => c.$type === 'DeleteEntity'),
+      ...((e.completed ?? []).find((c: Raw) => c.$type === 'SetStackCount') ? { count: (e.completed ?? []).find((c: Raw) => c.$type === 'SetStackCount').amount } : {}),
+    })) };
+  }
+  graphs[id] = { start: g.start, nodes };
+}
+const materials = Object.fromEntries(['Steel', 'Plasteel', 'Glass', 'ReinforcedGlass', 'MetalRod', 'Cable', 'CableMV', 'CableHV', 'WoodPlank'].map((id) => { const m = P.get('stack', id); return [id, { name: rebrand(L.get(m?.name) ?? id), max: m?.maxCount ?? 30, spawn: m?.spawn ? need(m.spawn) : undefined }]; }));
+
 const jobs = (want.jobs as string[]).map(importJob);
 for (const group of Object.values(want.entities) as string[][]) group.forEach(need);
 while (queue.length) importEntity(queue.shift()!);
@@ -288,7 +371,7 @@ const save = (name: string, data: unknown) => writeFileSync(join(gen, name), JSO
 const sorted = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 save('prototypes.json', sorted(out));
 save('jobs.json', jobs);
-save('misc.json', { source: { repo: 'space-wizards/space-station-14', commit, licence: 'MIT' }, constants, tiles, sizes, channels, departments, names });
+save('misc.json', { source: { repo: 'space-wizards/space-station-14', commit, licence: 'MIT' }, constants, tiles, sizes, channels, departments, names, mods, graphs, materials });
 
 const skipped = [...skippedComponents].sort((a, b) => b[1] - a[1]);
 writeFileSync(join(gen, 'IMPORT_REPORT.md'), `# SS14 import report

@@ -1,0 +1,91 @@
+// Machines people can work: breakers, batteries, alarms, canisters, the engine.
+import { HANDS } from './world.ts';
+import type { Ent, World } from './world.ts';
+import { FILTER, OFF, alarmMode, enginePower, gridOf, readAir, setAlarm } from './power.ts';
+import { DOOR } from './world.ts';
+import { GASES, pour, pressureOf, total } from './gas.ts';
+import { TICK_RATE } from './move.ts';
+
+const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
+export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController)|Canister$/;
+
+/** The floor in front of something fixed to a wall. */
+export function frontOf(w: World, e: Ent): number {
+  const k = at(w, e); if (!w.wallAt(Math.floor(e.x), Math.floor(e.y))) return k;
+  const o = [w.w, -w.w, 1, -1][e.dir & 3]; return k + o;
+}
+const areaOf = (w: World, e: Ent) => w.map.area[frontOf(w, e)] || w.map.area[at(w, e)];
+
+/** Tapping a machine. Null when it is not one of these. */
+export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
+  const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; };
+  if (PANELS.test(t.p)) {
+    if (/Canister$/.test(t.p) && held?.def.tank && held.air) { // topping a tank up
+      const room = (1013.25 * held.air.v) / (8.314 * held.air.t) - total(held.air.m); if (room <= 0) return no('The tank is full.');
+      pour(t.air!, held.air, Math.min(room, Math.max(0, (pressureOf(t.air!) - pressureOf(held.air)) * held.air.v) / (8.314 * t.air!.t))); w.sound('hiss', t.x, t.y, 0.6); w.tell(a.id, `Tank at ${Math.round(pressureOf(held.air))} kPa.`); return true;
+    }
+    if (/^Ame/.test(t.p) && held && /^AmeJar/.test(held.p)) { if ((t.charge ?? 0) > 100) return no('There is still fuel in it.'); t.charge = 1000; w.remove(held); b.invVer++; b.lookVer++; w.sound('mag_in', t.x, t.y, 0.7); return true; }
+    if (/^AirAlarm/.test(t.p) && t.powered === false) return no('It has no power.');
+    b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true;
+  }
+  if (/^FireAlarm/.test(t.p)) {
+    if (t.powered === false) return no('It has no power.');
+    const on = !t.mode; t.mode = on ? 1 : 0; w.sound(on ? 'alarm' : 'click', t.x, t.y, 1, 18);
+    const front = frontOf(w, t), area = w.map.area[front];
+    for (const id of w.doors) { const d = w.get(id)!; if (!d.def.door!.firelock || w.map.area[at(w, d)] !== area) continue; d.mode = on ? 1 : 0; if (on && d.door!.state === DOOR.open) { d.door!.state = DOOR.closing; d.door!.until = w.ticks(0.3); w.refreshSolid(d); } }
+    w.log(a.id, `${on ? 'pulled' : 'reset'} a fire alarm`); w.tell(a.id, on ? 'Firelocks closing.' : 'Alarm reset.'); return true;
+  }
+  if (/^ExtinguisherCabinet/.test(t.p)) {
+    const full = t.mode !== 1;
+    if (held && /^FireExt/.test(held.p) && !full) { w.remove(held); t.mode = 0; b.invVer++; b.lookVer++; w.sound('locker_close', t.x, t.y, 0.4); return true; }
+    if (!full) return no('It is empty.');
+    const h = !b.hands[b.active] ? b.active : !b.hands[1 - b.active] ? 1 - b.active : -1; if (h < 0) return no('Your hands are full.');
+    t.mode = 1; w.put(w.create('FireExtinguisher', a.x, a.y), a, HANDS[h]); w.sound('locker_open', t.x, t.y, 0.4); w.log(a.id, 'took a fire extinguisher'); return true;
+  }
+  if (/WaterTank|WaterCooler|^Sink/.test(t.p) && held && /^FireExt/.test(held.p)) { held.level = 10; w.sound('spray', a.x, a.y, 0.4); w.tell(a.id, 'Refilled.'); return true; }
+  if (/Recharger/.test(t.p)) {
+    const it = w.get(t.items?.[0] ?? 0);
+    if (it) { const h = !b.hands[b.active] ? b.active : !b.hands[1 - b.active] ? 1 - b.active : -1; if (h < 0) return no('Your hands are full.'); w.put(it, a, HANDS[h]); w.sound('mag_out', t.x, t.y, 0.5); return true; }
+    if (held?.def.battery) { held.on = false; w.put(held, t, 'store'); w.sound('mag_in', t.x, t.y, 0.5); return true; }
+    return held ? null : no('Put something with a battery in it.');
+  }
+  return null;
+}
+
+/** A button on a machine's sheet. */
+export function device(w: World, a: Ent, t: Ent, what: string, v: number): boolean {
+  const locked = () => { if (w.allowed(a, t.def.reader?.length ? t.def.reader : [['Engineering'], ['Atmospherics']])) return false; w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return true; };
+  const done = (text: string) => { w.touch(t); w.sound('click', t.x, t.y, 0.5, 6); w.log(a.id, `${text} (${t.def.name})`); return true; };
+  if (t.broken) return false;
+  if (/^APC/.test(t.p) && what === 'breaker') { if (locked()) return false; t.on = t.on === false; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'switched on' : 'switched off'); }
+  if (/^SMES/.test(t.p)) { if (what === 'out') { t.on = t.on === false; return done('output'); } if (what === 'in') { t.valve = t.valve === false; return done('input'); } if (what === 'rate' && Number.isFinite(v)) { t.mode = Math.max(5000, Math.min(150000, Math.round(v))); return done(`charge rate ${t.mode}`); } }
+  if (/^AirAlarm/.test(t.p) && what === 'mode' && v >= FILTER && v <= OFF) { if (t.powered === false || locked()) return false; const area = areaOf(w, t); setAlarm(w, area, v | 0); for (const id of w.machines) { const o = w.get(id)!; if (/^AirAlarm/.test(o.p) && areaOf(w, o) === area) w.touch(o); } return done(`air alarm mode ${v}`); }
+  if (/^AmeController/.test(t.p)) { if (locked()) return false; if (what === 'on') { t.on = !t.on; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'engine on' : 'engine off'); } if (what === 'level' && Number.isFinite(v)) { t.level = Math.max(0, Math.min(6, Math.round(v))); return done(`injecting ${t.level}`); } }
+  if (/Canister$/.test(t.p)) { if (what === 'valve') { t.valve = !t.valve; w.sound('hiss', t.x, t.y, 0.8); return done(t.valve ? 'valve opened' : 'valve shut'); } if (what === 'rate' && Number.isFinite(v)) { t.level = Math.max(10, Math.min(t.def.canister!.max, Math.round(v))); return done(`release ${t.level} kPa`); } }
+  return false;
+}
+
+/** What a machine's sheet shows. Only sent to someone standing at it. */
+export function panelOf(w: World, e: Ent): object | null {
+  const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);
+  if (/^APC/.test(e.p)) return { kind: 'apc', on: e.on !== false, pct: pct(), load: Math.round(e.level ?? 0), main: e.mode ?? 0, area: w.map.areas[areaOf(w, e) - 1]?.name ?? '' };
+  if (/^SMES/.test(e.p)) return { kind: 'smes', in: e.valve !== false, out: e.on !== false, pct: pct(), rate: e.mode ?? 50000, got: Math.round(e.work ?? 0), load: Math.round(e.level ?? 0) };
+  if (/^Substation/.test(e.p)) return { kind: 'sub', pct: pct(), load: Math.round(e.level ?? 0) };
+  if (/^AirAlarm/.test(e.p)) { const area = areaOf(w, e), g = gridOf(w), here = g.vents.filter((v) => w.map.area[at(w, v)] === area); return { kind: 'alarm', area: w.map.areas[area - 1]?.name ?? '', ...readAir(w, frontOf(w, e)), mode: alarmMode(w, area), locked: here.some((v) => v.valve), vents: here.filter((v) => /Pump/.test(v.p)).length, up: here.filter((v) => v.on).length }; }
+  if (/^AmeController/.test(e.p)) return { kind: 'ame', on: !!e.on, level: e.level ?? 0, fuel: Math.round((e.charge ?? 0) / 10), power: Math.round(enginePower(e)) };
+  if (/Canister$/.test(e.p)) { const n = total(e.air!.m); return { kind: 'can', kpa: Math.round(pressureOf(e.air!)), open: !!e.valve, rate: e.level ?? 101, max: Math.round(e.def.canister!.max), mix: GASES.map((g, i) => [g, Math.round((e.air!.m[i] / (n || 1)) * 100)]).filter(([, v]) => (v as number) > 0) }; }
+  if (e.def.scanner === 'gas') return { kind: 'gas', ...readAir(w, at(w, w.owner(e))) };
+  return null;
+}
+
+/** Open canisters, naked flames and anything else that slowly changes the air. Once a second. */
+export function alight(w: World) {
+  for (const e of w.canisters) {
+    const t = w.get(e); if (!t) { w.canisters.delete(e); continue; } if (!t.valve || t.holder) continue;
+    const k = at(w, t); if (!w.gas.open[k]) continue; const gap = Math.min(t.level ?? 101, pressureOf(t.air!)) - w.gas.pressure(k); if (gap <= 0.5) continue;
+    w.gas.add(k, t.air!, Math.min((gap * 2500) / (8.314 * t.air!.t), total(t.air!.m)));
+  }
+  for (const id of w.bodies) for (const h of w.get(id)!.body!.hands) { const it = w.get(h); if (it?.on && (/Welder|Lighter/.test(it.p) || it.def.lit?.damage.Heat)) { const e = w.get(id)!; w.gas.ignite(at(w, e), 700); } }
+  // Fire alarms ring by themselves.
+  if (w.tick % (TICK_RATE * 2) < TICK_RATE) for (const id of w.alarms) { const t = w.get(id); if (!t) continue; const air = readAir(w, frontOf(w, t)); const bad = t.powered !== false && air.bad; if (bad !== !!t.alert) { t.alert = bad ? 1 : 0; if (bad) w.sound('alarm', t.x, t.y, 0.9, 16); } }
+}

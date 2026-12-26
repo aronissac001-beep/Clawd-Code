@@ -64,6 +64,10 @@ function message(m: any) {
     case 'examine': hud?.examine(m); break;
     case 'offer': hud?.offer(m); break;
     case 'vote': hud?.vote(m); break;
+    case 'tiles': st.tiles(m.l); break;
+    case 'air': for (let i = 0; i < m.l.length; i += 2) { if (m.l[i + 1]) st.air.set(m.l[i], m.l[i + 1]); else st.air.delete(m.l[i]); } break;
+    case 'see': view.show(st, m.l); if (m.l.some((e: any) => e[0] === 'h' && e[1] === st.me && e[2] !== 'Drip')) hud?.struck(); break;
+    case 'me': st.me2 = m; hud?.feel(m); break;
     case 'point': view.ping(m.x, m.y, 0xff5a3c); break;
     case 'muted': hud?.toast(m.names.length ? `Muted: ${m.names.join(', ')}` : 'Nobody is muted.'); break;
   }
@@ -74,6 +78,7 @@ function welcome(m: any) {
   const old = hud, el = $('#hud'); el.hidden = false; bubbles.clear();
   hud = new Hud(el, st, act); hud.ask = ask; hud.name = m.name; hud.job = m.job; hud.code = m.code; hud.host = m.host; hud.solo = m.solo;
   if (old) hud.crew = old.crew;
+  aiming($('#aim'));
   for (const l of m.log ?? []) hud.chat(l, false);
   hud.askVerbs = (x, y, id) => { radialAt = [x, y]; ask({ t: 'verbs', id }); };
   hud.worldDrop = (x, y) => view.toWorld(x, y);
@@ -121,6 +126,7 @@ function drawBubbles(now: number) {
 // ---- thumbs ------------------------------------------------------------------------------------------------
 interface Touch { id: number; x: number; y: number; t: number; stick: boolean; held: number }
 const touches = new Map<number, Touch>();
+let aim: { id: number; x: number; y: number; a: number | null; sent: number } | null = null;
 let stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null, radialAt: [number, number] | null = null;
 const STICK = 58;
 function listen(c: HTMLElement) {
@@ -154,6 +160,21 @@ function listen(c: HTMLElement) {
   c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
   c.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+/** The second thumb: push to aim. A gun fires while you push; anything else swings wide when you let go. */
+function aiming(el: HTMLElement) {
+  const knob = el.firstElementChild as HTMLElement;
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); wakeAudio(); el.setPointerCapture(e.pointerId); const r = el.getBoundingClientRect(); aim = { id: e.pointerId, x: r.left + r.width / 2, y: r.top + r.height / 2, a: null, sent: 0 }; });
+  el.addEventListener('pointermove', (e) => {
+    if (aim?.id !== e.pointerId) return; const dx = e.clientX - aim.x, dy = e.clientY - aim.y, d = Math.hypot(dx, dy), k = Math.min(1, 44 / Math.max(d, 1)); knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    aim.a = d > 16 ? Math.atan2(dy, dx) : null; el.classList.toggle('on', aim.a != null);
+    if (hud?.gun && performance.now() - aim.sent > 60) { aim.sent = performance.now(); act({ t: 'aim', a: aim.a }); }
+  });
+  const end = (e: PointerEvent) => {
+    if (aim?.id !== e.pointerId) return; const { a } = aim; aim = null; knob.style.transform = ''; el.classList.remove('on');
+    if (hud?.gun) act({ t: 'aim', a: null }); else if (e.type === 'pointerup') { buzz(10); act({ t: 'swing', a: a ?? [Math.PI / 2, -Math.PI / 2, 0, Math.PI][st.dir] }); }
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
 function drawStick() {
   const el = document.querySelector<HTMLElement>('#stick'); if (!el) return;
   el.classList.toggle('on', !!stick); if (!stick) { el.style.transform = ''; (el.firstElementChild as HTMLElement).style.transform = ''; return; }
@@ -165,8 +186,10 @@ function tap(px: number, py: number) {
   if (!hud) return; tapped++;
   const [x, y] = view.toWorld(px, py), held = !!hud.inv.hands[hud.inv.active];
   if (hud.throwing) { act({ t: 'throw', x, y }); hud.setThrow(false); view.ping(x, y); return; }
+  if (hud.placing) { act({ t: 'build', id: hud.placing, x, y }); view.ping(Math.floor(x) + 0.5, Math.floor(y) + 0.5, 0x7fd0c4); hud.place2(''); return; }
   if (hud.sheet && hud.sheet !== 'bag' && innerWidth < innerHeight) { hud.close(); return; }
   const t = view.pick(st, x, y, held);
+  if (hud.combat) { buzz(8); const foe = t && !t.def.item && t.id !== st.me ? t : null; act({ t: 'hit', id: foe?.id, x, y }); view.ping(foe?.human ? view.place(foe.id)![0] : x, foe?.human ? view.place(foe.id)![1] : y, 0xff5a3c); return; }
   buzz(6);
   if (t) { view.ping(...(t.def.item || t.human ? view.place(t.id)! : [Math.floor(x) + 0.5, Math.floor(y) + 0.5] as [number, number])); act({ t: 'tap', id: t.id }); }
   else { if (held) view.ping(x, y); act({ t: 'tile', x, y }); }
@@ -179,7 +202,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.code; keys.add(k); if (e.repeat) return;
   if (k === 'KeyX') act({ t: 'swap' }); else if (k === 'KeyZ' || k === 'KeyE') act({ t: 'use' }); else if (k === 'KeyQ') act({ t: 'drop' }); else if (k === 'KeyR') hud.setThrow(!hud.throwing);
-  else if (k === 'KeyT' || k === 'Enter') { e.preventDefault(); hud.open('chat'); } else if (k === 'KeyB' || k === 'KeyI') $('#b-bag').click(); else if (k === 'KeyM') hud.toggle('pda'); else if (k === 'Escape') { hud.closeRadial(); hud.sheet ? hud.close() : hud.toggle('menu'); }
+  else if (k === 'KeyF') hud.fight(); else if (k === 'KeyT' || k === 'Enter') { e.preventDefault(); hud.open('chat'); } else if (k === 'KeyB' || k === 'KeyI') $('#b-bag').click(); else if (k === 'KeyM') hud.toggle('pda'); else if (k === 'Escape') { hud.closeRadial(); hud.sheet ? hud.close() : hud.toggle('menu'); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); stick = null; drawStick(); });
 
@@ -212,7 +235,7 @@ function frame(now: number) {
   due += dt;
   while (due >= DT) { due -= DT; const b = !lost && st.step(input()); if (b) link?.send(b); }
   const self = st.self(due / DT, dt);
-  view.frame(st, self, now, dt); drawBubbles(now);
+  view.frame(st, self, now, dt); drawBubbles(now); hud?.progress(st.tick + due / DT - 1, view.toScreen(self[0], self[1] - 0.85));
   if (now - slow > 250) {
     slow = now; const s = Math.max(0, Math.floor((now - startedAt) / 1000));
     const a = document.querySelector('#area'); if (a) { a.textContent = areaAt(st.x, st.y)?.name ?? a.textContent; $('#clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }

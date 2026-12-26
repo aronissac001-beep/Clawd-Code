@@ -8,6 +8,10 @@ import { Rng } from './rng.ts';
 import { HANDS, World } from './world.ts';
 import type { Ent, Happening, Look } from './world.ts';
 import { isDown, letGo, speedFactor, step, walk } from './systems.ts';
+import { panelOf } from './machines.ts';
+import { recipesFor } from './build.ts';
+import { roundsIn } from './combat.ts';
+import { BLOOD, masked, tankOf, wounds } from './life.ts';
 import { act, canReach, channelsFor, clean, describe, labelOf, offerTo, takeOffer, verbsFor } from './actions.ts';
 import { HEAR, Sound, View, garble } from './perception.ts';
 import { HUMAN_INDEX, POS, Writer, decodeInputs, encodeSnapshot, stateOf } from './wire.ts';
@@ -27,6 +31,7 @@ class Session {
   token: string; conn: Conn | null = null; body = 0; name = '';
   queue: MoveInput[] = []; expect = -1; ack = 0; credit = 3; last: MoveInput = { dx: 0, dy: 0, run: false };
   view = new View(); sent = new Map<number, Rec>(); invVer = -1; uiSent = 0; uiDirty = true; offered = 0; crewVer = -1;
+  tiles = new Map<number, number>(); tileVer = 0; air = new Map<number, number>(); mine = '';
   lostAt = 0; stand: Bot | null = null; missed: string[] = []; chat: object[] = [];
   bucket = 12; chatBucket = 4; muted = new Set<string>();
   constructor(token: string) { this.token = token; }
@@ -88,7 +93,7 @@ export class Room {
   /** Makes room for a player by sending one stand-in home, preferably one nobody is looking at. */
   private dismissBot(job: string) {
     const seen = (e: Ent) => [...this.sessions.values()].some((s) => s.conn && s.body && s.view.sees(e));
-    const list = [...this.bots.keys()].map((id) => this.w.get(id)!);
+    const list = [...this.bots.keys()].map((id) => this.w.get(id)!).filter((e) => e.body!.life.state === 0);
     const score = (e: Ent) => (e.body!.job === job ? -8 : 0) + (seen(e) ? 4 : 0) + (e.body!.job === 'Passenger' ? -2 : 0) + (JOB[e.body!.job]?.head ? 1 : 0);
     const e = list.sort((a, b) => score(a) - score(b) || a.id - b.id)[0];
     if (e) { this.bots.delete(e.id); this.removeBody(e); }
@@ -132,7 +137,7 @@ export class Room {
   }
 
   private welcome(s: Session, back: object | null) {
-    s.sent.clear(); s.invVer = -1; s.uiDirty = true; s.uiSent = 0; s.offered = 0; s.crewVer = -1;
+    s.sent.clear(); s.invVer = -1; s.uiDirty = true; s.uiSent = 0; s.offered = 0; s.crewVer = -1; s.tiles.clear(); s.tileVer = -1; s.air.clear(); s.mine = '';
     const b = this.w.get(s.body)!;
     this.send(s, { t: 'welcome', id: s.body, code: this.opt.code, room: this.opt.name, tick: this.w.tick, job: b.body!.job, name: b.body!.name, host: this.host === s.token, solo: this.opt.solo, back, log: s.chat });
   }
@@ -178,11 +183,16 @@ export class Room {
     if (m.t === 'lobby') { if (!s.body) this.lobby(s); return; }
     const me = this.w.get(s.body);
     if (!me) return;
+    const dead = me.body!.life.state === 2;
+    if (m.t === 'rejoin') { if (!dead) return; this.log(s.body, 'left their body to start again'); s.body = 0; return this.lobby(s); }
     if (m.t === 'act' && m.i && typeof m.i === 'object') {
       if (m.i.t === 'say') {
         if (s.chatBucket < 1) return this.send(s, { t: 'toast', text: 'Slow down a little.' });
         s.chatBucket--; m.i.text = mask(clean(m.i.text));
+        // The dead talk only to the dead.
+        if (dead) { if (m.i.text) for (const o of this.sessions.values()) if (o.conn && this.w.get(o.body)?.body?.life.state === 2 && !o.muted.has(me.body!.name)) this.send(o, { t: 'chat', ch: 'dead', n: me.body!.name, x: m.i.text, at: Math.floor(this.w.seconds) }); return; }
       }
+      if (m.i.t === 'last') m.i.text = mask(clean(m.i.text));
       if (m.i.t === 'write') m.i.text = mask(String(m.i.text ?? ''));
       act(this.w, me, m.i);
     } else if (m.t === 'offer') takeOffer(this.w, me, m.yes === true);
@@ -233,6 +243,7 @@ export class Room {
     }
     for (const b of this.bots.values()) b.tick(w);
     this.deliver();
+    if (w.tick % 10 === 9) { this.airSeen = null; }
     if (this.vote && w.tick > this.vote.until) { this.all(`The vote to remove ${this.vote.name} failed.`); this.vote = null; }
     for (const s of this.sessions.values()) if (s.conn && s.body) this.update(s);
     w.touched.clear();
@@ -244,6 +255,9 @@ export class Room {
     if (s.conn!.buffered() > BACKLOG) return; // slow line: skip, the next one carries the difference
     s.view.update(w, me);
     s.conn!.send(this.snapshot(s, me));
+    if (s.tileVer !== w.tileVer || w.tick % 5 === 0) this.tiles(s);
+    if (w.tick % 10 === 9) this.air(s);
+    if (w.tick % 2 === 0) { const m = JSON.stringify(this.mine(me)); if (m !== s.mine) { s.mine = m; s.conn!.send(m); } }
     const b = me.body!;
     if (s.invVer !== b.invVer) { s.invVer = b.invVer; this.send(s, this.inventory(me)); }
     if (s.crewVer !== this.crewVer && w.tick % 10 === 0) { s.crewVer = this.crewVer; this.send(s, { t: 'crew', list: this.crew(), open: this.opt.code }); }
@@ -252,6 +266,35 @@ export class Room {
       const o = offerTo(w, me.id), key = o ? o.item.id : 0;
       if (key !== s.offered) { s.offered = key; this.send(s, { t: 'offer', from: o && w.nameOf(o.from), item: o && this.item(o.item) }); }
     }
+  }
+
+  /** Walls, floors and cables that have changed, once this person can see that they have. */
+  private tiles(s: Session) {
+    const w = this.w, l: number[][] = [];
+    for (const [k, ver] of w.edits) if (s.tiles.get(k) !== ver && s.view.tile(k % w.w, Math.floor(k / w.w))) { s.tiles.set(k, ver); const t = w.tile(k); l.push([k, t.f, t.w, t.g, t.u, t.c]); }
+    s.tileVer = w.tileVer;
+    if (l.length) this.send(s, { t: 'tiles', l });
+  }
+  /** Flames and coloured gas on tiles in view. Nothing about pressure or clear gases ever leaves here. */
+  private airSeen: Map<number, number> | null = null;
+  private air(s: Session) {
+    const w = this.w, g = w.gas;
+    if (!this.airSeen) { this.airSeen = new Map(); for (let k = 0; k < g.n; k++) if (g.open[k] && !g.space[k]) { const v = g.fire[k] * 32 + g.look(k); if (v) this.airSeen.set(k, v); } }
+    if (!this.airSeen.size && !s.air.size) return;
+    const l: number[] = [];
+    for (const k of s.view.tiles) { const v = this.airSeen.get(k) ?? 0; if ((s.air.get(k) ?? 0) !== v) { l.push(k, v); if (v) s.air.set(k, v); else s.air.delete(k); } }
+    for (const k of s.air.keys()) if (!s.view.tile(k % w.w, Math.floor(k / w.w))) { l.push(k, 0); s.air.delete(k); }
+    if (l.length) this.send(s, { t: 'air', l });
+  }
+  /** How someone feels: rough levels only. Exact numbers take a scanner. */
+  private mine(me: Ent) {
+    const w = this.w, b = me.body!, l = b.life, n = wounds(me), g = w.get(b.hands[b.active]), gun = g?.def.gun, d = b.doing;
+    return {
+      t: 'me', hp: l.state === 2 ? 9 : n >= 100 ? 5 + Math.min(3, Math.floor((n - 100) / 25)) : Math.min(4, Math.ceil(n / 25)), st: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, dead: l.state,
+      al: l.alerts.slice().sort(), pale: l.blood < BLOOD * 0.7 ? 1 : 0, air: l.internals ? 2 : masked(w, me) && tankOf(w, me) ? 1 : 0, combat: b.combat ? 1 : 0, ...(l.foe && w.tick - b.hitAt < 1200 && { foe: l.foe }),
+      ...(d && { doing: [d.label, d.from, d.until] }), ...(gun && { gun: [roundsIn(w, g!), gun.cost ? Math.floor(g!.def.battery!.max / gun.cost) : (w.get(g!.items?.[0] ?? 0)?.def.ammo?.cap ?? g!.def.ammo?.cap ?? 0), gun.mode === 'SemiAuto' ? 0 : 1] }),
+      ...(g?.def.stack && { make: recipesFor(w, me) }),
+    };
   }
 
   private snapshot(s: Session, me: Ent): Uint8Array {
@@ -309,10 +352,17 @@ export class Room {
   private panel(s: Session, me: Ent) {
     const w = this.w, b = me.body!, e = w.get(b.ui);
     if (b.ui && (!e || !canReach(w, me, e))) b.ui = 0;
-    const changed = b.ui !== s.uiSent || w.touched.has(b.ui) || s.uiDirty;
+    const live = !!e && w.tick % 20 === 0 && (!!e.body || !!panelOf(w, e)); // readings move by themselves
+    const changed = b.ui !== s.uiSent || w.touched.has(b.ui) || s.uiDirty || live;
     if (!changed) return;
     s.uiSent = b.ui; s.uiDirty = false;
     if (!b.ui || !e) return this.send(s, { t: 'ui', id: 0 });
+    if (e.body) {
+      if (b.scan !== e.id) { b.ui = 0; return; }
+      const l = e.body.life;
+      return this.send(s, { t: 'ui', id: e.id, p: 'Human', n: w.nameOf(e), kind: 'scan', state: l.state, total: Math.round(wounds(e)), dmg: Object.entries(l.dmg).filter(([, v]) => v >= 0.5).map(([k, v]) => [k, Math.round(v)]), blood: Math.round((l.blood / BLOOD) * 100), bleed: Math.round(l.bleed * 10) / 10, temp: Math.round((l.temp - 273.15) * 10) / 10 });
+    }
+    const dev = panelOf(w, e); if (dev) return this.send(s, { t: 'ui', id: e.id, p: e.p, n: e.def.name, ...dev });
     const base = { t: 'ui', id: e.id, p: e.p, n: e.def.name };
     if (e.stock) return this.send(s, { ...base, kind: 'vend', stock: Object.entries(e.stock).map(([p, n]) => [p, n]) });
     if (e.def.pda) { const c = e.items?.map((i) => w.get(i)!).find((i) => i.def.idCard); return this.send(s, { ...base, kind: 'pda', card: c ? { n: c.idName ?? '', j: c.idJob ?? '' } : null }); }
@@ -344,7 +394,7 @@ export class Room {
     const w = this.w, list = w.happenings;
     w.happenings = [];
     const fx = new Map<Session, [string, number, number, number][]>();
-    const live = [...this.sessions.values()].filter((s) => s.conn && s.body);
+    const live = [...this.sessions.values()].filter((s) => s.conn && s.body), seen = new Map<Session, unknown[]>();
     const byBody = new Map([...this.sessions.values()].filter((s) => s.body).map((s) => [s.body, s]));
     for (const h of list) {
       if (h.k === 'log') this.log(h.who, h.text);
@@ -356,10 +406,16 @@ export class Room {
         if (!fx.has(s)) fx.set(s, []);
         fx.get(s)!.push([h.s, Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10, Math.round(h.vol * (1 - d / (range + 1)) * (seen ? 1 : 0.45) * 100)]);
       }
+      else if (h.k === 'hit' || h.k === 'swing' || h.k === 'shot') {
+        const e = h.k === 'shot' ? null : w.get(h.id); if (h.k !== 'shot' && !e) continue;
+        const m = h.k === 'hit' ? ['h', h.id, h.kind] : h.k === 'swing' ? ['s', h.id, Math.round(h.a * 100) / 100, h.wide ? 1 : 0, h.p] : ['b', Math.round(h.x * 100) / 100, Math.round(h.y * 100) / 100, Math.round(h.a * 1000) / 1000, Math.round(h.d * 10) / 10, h.kind];
+        for (const s of live) if (h.k === 'shot' ? s.view.tile(Math.floor(h.x), Math.floor(h.y)) : s.view.sees(e!) || e!.id === s.body) { if (!seen.has(s)) seen.set(s, []); seen.get(s)!.push(m); }
+      }
       else if (h.k === 'point') { for (const s of live) if (s.view.sees(w.get(h.who)!)) this.send(s, { t: 'point', x: h.x, y: h.y }); }
       else this.speech(h, live, byBody);
     }
     for (const [s, l] of fx) this.send(s, { t: 'fx', s: l });
+    for (const [s, l] of seen) this.send(s, { t: 'see', l });
   }
 
   private speech(h: Extract<Happening, { k: 'say' | 'emote' }>, live: Session[], byBody: Map<number, Session>) {

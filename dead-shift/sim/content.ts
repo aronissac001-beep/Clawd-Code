@@ -11,13 +11,19 @@ export type FillTable =
   | { type: 'item'; id: string; prob?: number; weight?: number; rolls?: [number, number]; min?: number; max?: number }
   | { type: 'all' | 'pick'; children: FillTable[]; prob?: number; weight?: number; rolls?: [number, number] };
 
+/** Damage by type. */
+export type Hurt = Record<string, number>;
+export interface Step { mat?: string; n?: number; tool?: string; time: number }
+export interface Edge { to: string; steps: Step[]; give: { id: string; n: number }[]; gone: boolean; count?: number }
+export interface Graph { start: string; nodes: Record<string, { entity?: string; edges: Edge[] }> }
+
 export interface Proto {
   id: string; name: string; desc: string;
   sprite: SpriteLayer[]; tint?: string; offset?: [number, number]; depth?: string; layers?: string[]; occluder?: boolean;
   item?: { size: string; shape?: number[][]; heldPrefix?: string; sprite?: string };
   clothing?: { slots: string[]; sprite: string; quickEquip: boolean; prefix?: string; state?: string; visuals?: any };
   storage?: { grid: number[][]; maxSize?: string; whitelistTags?: string[]; whitelistComps?: string[]; blacklistTags?: string[] };
-  tool?: string[]; melee?: { damage: Record<string, number>; rate: number };
+  tool?: string[]; melee?: { damage: Hurt; rate: number; range?: number; angle?: number; heavyRate?: number; heavyDamage?: number; heavyStamina?: number; stamina?: number; sound?: string; swing?: string };
   tags?: string[]; headset?: string[]; keyChannels?: string[];
   idCard?: { job?: string }; access?: string[]; pda?: { idCard?: string };
   reader?: string[][]; locker?: { base: string; closed: string; open: string; baseOpen?: string; capacity?: number }; lock?: { locked: boolean };
@@ -26,6 +32,14 @@ export interface Proto {
   useSound?: string; paper?: { text: string }; stack?: { type: string; count: number }; seat?: { lying: boolean };
   price?: number; fill?: FillTable; comps?: string[];
   telecom?: string[]; hidesFace?: string; suitStore?: boolean; slip?: { stun: number; down: number; force: number };
+  hp?: { n: number; mod?: string; drops?: { id: string; min: number; max: number }[]; becomes?: string; sound?: string }; graph?: { id: string; node: string }; weldable?: { time: number };
+  armor?: Hurt; pressure?: { high: number; highAdd: number; low: number; lowAdd: number }; insulation?: number; fireproof?: number; speed?: number; insulated?: boolean; hood?: string;
+  heal?: { damage: Hurt; bleed: number; blood: number; delay: number; self: number; sound?: string; done?: string }; scanner?: 'health' | 'gas'; defib?: { heal: Hurt; delay: number; wait: number };
+  tank?: { volume: number; moles: Record<string, number>; out: number }; canister?: { volume: number; moles: Record<string, number>; max: number }; breath?: boolean;
+  power?: { load: number }; battery?: { max: number; start: number }; cell?: { out: number; in: number }; supply?: number; cable?: number;
+  gun?: { rate: number; mode: string; burst: number; burstRate: number; min: number; max: number; up: number; down: number; speed: number; sound?: string; mags?: string[]; mag?: string; shot?: string; cost?: number };
+  ammo?: { cap: number; proto?: string; tags: string[] }; round?: string; bullet?: { damage: Hurt; stamina?: number; beam?: boolean }; spread?: { proto: string; n: number; angle: number };
+  stun?: number; lit?: { damage: Hurt; sound?: string }; toggle?: { on?: string; off?: string; tap?: boolean };
 }
 export interface Gear { equipment: Record<string, string>; back: string[]; hands: string[] }
 export interface JobDef {
@@ -42,6 +56,9 @@ export const TILES = miscJson.tiles as unknown as Record<string, TileDef>;
 export const SIZES = miscJson.sizes as unknown as Record<string, { weight: number; shape: number[][] }>;
 export const CHANNELS = miscJson.channels as unknown as Record<string, ChannelDef>;
 export const DEPARTMENTS = miscJson.departments as unknown as Record<string, { id: string; name: string; color: string; weight: number }>;
+export const MODS = miscJson.mods as unknown as Record<string, { coef: Hurt; flat: Hurt }>;
+export const GRAPHS = miscJson.graphs as unknown as Record<string, Graph>;
+export const MATERIALS = miscJson.materials as unknown as Record<string, { name: string; max: number; spawn?: string }>;
 export const C = miscJson.constants;
 export const BRAND = brandJson;
 
@@ -58,6 +75,6 @@ export const weightOf = (p: Proto) => SIZES[p.item?.size ?? 'Small']?.weight ?? 
 
 const SOLID = new Set(['MachineLayer', 'TableLayer', 'WallLayer', 'GlassLayer', 'MidImpassable', 'BulletImpassable', 'HalfWallLayer']);
 /** Furniture and machines that a person cannot walk through. Doors are handled on their own. */
-export const isSolid = (p: Proto | undefined) => !!p && !p.item && !p.door && (p.layers ?? []).some((l) => SOLID.has(l));
+export const isSolid = (p: Proto | undefined) => !!p && !p.item && !p.door && !/^Gas(Vent|Outlet)/.test(p.id) && (p.layers ?? []).some((l) => SOLID.has(l));
 /** Tops you can put things down on. */
 export const isTable = (p: Proto | undefined) => !!p && !p.item && (p.layers ?? []).includes('TableLayer') && !/Altar/.test(p.id);

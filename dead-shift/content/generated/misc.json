@@ -246,6 +246,15 @@
    "variants": 1,
    "steps": "FootstepWood",
    "subfloor": false
+  },
+  "Lattice": {
+   "id": "Lattice",
+   "name": "lattice",
+   "sprite": "Tiles/lattice.png",
+   "variants": 3,
+   "steps": "FootstepCatwalk",
+   "friction": 1.5,
+   "subfloor": true
   }
  },
  "sizes": {
@@ -451,5 +460,940 @@
    "weight": -100
   }
  },
- "names": {}
+ "names": {},
+ "mods": {
+  "SteelStaticMod": {
+   "coef": {
+    "Piercing": 0.7
+   },
+   "flat": {
+    "Blunt": 10,
+    "Slash": 10,
+    "Piercing": 10,
+    "Heat": 10,
+    "Cold": 15,
+    "Shock": 15,
+    "Caustic": 15,
+    "Structural": 3
+   }
+  },
+  "Metallic": {
+   "coef": {
+    "Blunt": 0.7,
+    "Slash": 0.5,
+    "Piercing": 0.7,
+    "Shock": 1.2,
+    "Structural": 0.5
+   },
+   "flat": {
+    "Blunt": 5,
+    "Heat": 5
+   }
+  },
+  "PlasteelStaticMod": {
+   "coef": {
+    "Piercing": 0.7
+   },
+   "flat": {
+    "Blunt": 15,
+    "Slash": 15,
+    "Piercing": 15,
+    "Heat": 15,
+    "Cold": 15,
+    "Shock": 15,
+    "Caustic": 15,
+    "Structural": 6
+   }
+  },
+  "RodMetalMod": {
+   "coef": {
+    "Piercing": 0.7,
+    "Slash": 1.5
+   },
+   "flat": {
+    "Blunt": 5,
+    "Slash": 5,
+    "Piercing": 10,
+    "Heat": 10,
+    "Cold": 15,
+    "Shock": 15,
+    "Caustic": 15,
+    "Structural": 3
+   }
+  },
+  "FlimsyMetallic": {
+   "coef": {
+    "Blunt": 0.7,
+    "Slash": 0.5,
+    "Piercing": 0.7,
+    "Shock": 1.2
+   },
+   "flat": {}
+  },
+  "GlassMod": {
+   "coef": {
+    "Blunt": 1.5,
+    "Heat": 0.7,
+    "Cold": 0.7,
+    "Shock": 0.7
+   },
+   "flat": {
+    "Heat": 20,
+    "Cold": 20,
+    "Shock": 20,
+    "Caustic": 20
+   }
+  },
+  "Glass": {
+   "coef": {
+    "Blunt": 1.2,
+    "Slash": 0.5,
+    "Piercing": 1,
+    "Heat": 0.8,
+    "Shock": 0
+   },
+   "flat": {
+    "Slash": 5,
+    "Piercing": 5,
+    "Heat": 5,
+    "Structural": 5
+   }
+  },
+  "GlassReinforcedMod": {
+   "coef": {
+    "Blunt": 1.3,
+    "Piercing": 0.8
+   },
+   "flat": {
+    "Blunt": 5,
+    "Slash": 5,
+    "Piercing": 10,
+    "Heat": 20,
+    "Cold": 20,
+    "Shock": 20,
+    "Caustic": 20,
+    "Structural": 3
+   }
+  },
+  "PlasteelMod": {
+   "coef": {
+    "Piercing": 0.7
+   },
+   "flat": {
+    "Blunt": 10,
+    "Slash": 10,
+    "Piercing": 10,
+    "Heat": 10,
+    "Cold": 10,
+    "Shock": 15,
+    "Caustic": 15,
+    "Structural": 6
+   }
+  },
+  "SteelMod": {
+   "coef": {
+    "Piercing": 0.7
+   },
+   "flat": {
+    "Blunt": 5,
+    "Slash": 5,
+    "Piercing": 5,
+    "Heat": 5,
+    "Cold": 10,
+    "Shock": 10,
+    "Caustic": 15,
+    "Structural": 3
+   }
+  },
+  "WoodMod": {
+   "coef": {
+    "Slash": 1.5,
+    "Heat": 1.5
+   },
+   "flat": {
+    "Blunt": 4,
+    "Piercing": 4
+   }
+  },
+  "RockMod": {
+   "coef": {
+    "Structural": 3
+   },
+   "flat": {
+    "Blunt": 6,
+    "Slash": 6,
+    "Piercing": 6,
+    "Heat": 10,
+    "Cold": 10,
+    "Shock": 10,
+    "Caustic": 10
+   }
+  },
+  "ThreadMod": {
+   "coef": {
+    "Slash": 2,
+    "Piercing": 1.5,
+    "Heat": 2
+   },
+   "flat": {}
+  },
+  "PlasmaMod": {
+   "coef": {
+    "Piercing": 2,
+    "Cold": 2,
+    "Shock": 2
+   },
+   "flat": {
+    "Blunt": 10,
+    "Slash": 10,
+    "Heat": 10,
+    "Caustic": 10
+   }
+  },
+  "GlassPlasmaMod": {
+   "coef": {
+    "Blunt": 1.5,
+    "Piercing": 1.5,
+    "Heat": 0.7,
+    "Cold": 1.3,
+    "Shock": 1.3
+   },
+   "flat": {
+    "Blunt": 3,
+    "Slash": 3,
+    "Heat": 30,
+    "Cold": 20,
+    "Shock": 20,
+    "Caustic": 20
+   }
+  },
+  "PlasticMod": {
+   "coef": {
+    "Caustic": 2
+   },
+   "flat": {
+    "Blunt": 2,
+    "Slash": 2,
+    "Piercing": 2,
+    "Heat": 2,
+    "Cold": 2,
+    "Shock": 2
+   }
+  },
+  "CardboardMod": {
+   "coef": {
+    "Blunt": 1.5,
+    "Slash": 2,
+    "Heat": 2,
+    "Structural": 2
+   },
+   "flat": {}
+  },
+  "Wood": {
+   "coef": {
+    "Blunt": 0.5,
+    "Slash": 2,
+    "Piercing": 1,
+    "Heat": 2,
+    "Structural": 0.5
+   },
+   "flat": {
+    "Blunt": 5
+   }
+  },
+  "FlimsyGlass": {
+   "coef": {
+    "Blunt": 1.2,
+    "Slash": 0.5,
+    "Piercing": 1,
+    "Heat": 0.8,
+    "Shock": 0
+   },
+   "flat": {}
+  },
+  "Card": {
+   "coef": {
+    "Slash": 2,
+    "Piercing": 0.1,
+    "Heat": 3
+   },
+   "flat": {}
+  }
+ },
+ "graphs": {
+  "Girder": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "girder",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "girder": {
+     "entity": "Girder",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 2
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        }
+       ],
+       "gone": true
+      },
+      {
+       "to": "wall",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 2
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "reinforcedGirder",
+       "steps": [
+        {
+         "mat": "Plasteel",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "wall": {
+     "entity": "WallSolid",
+     "edges": [
+      {
+       "to": "girder",
+       "steps": [
+        {
+         "tool": "Welding",
+         "time": 10
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "reinforcedGirder": {
+     "entity": "ReinforcedGirder",
+     "edges": [
+      {
+       "to": "reinforcedWall",
+       "steps": [
+        {
+         "mat": "Plasteel",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "girder",
+       "steps": [
+        {
+         "tool": "Cutting",
+         "time": 2
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetPlasteel1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "reinforcedWall": {
+     "entity": "WallReinforced",
+     "edges": [
+      {
+       "to": "reinforcedGirder",
+       "steps": [
+        {
+         "tool": "Cutting",
+         "time": 1
+        },
+        {
+         "tool": "Screwing",
+         "time": 1
+        },
+        {
+         "tool": "Welding",
+         "time": 5
+        },
+        {
+         "tool": "Prying",
+         "time": 1
+        },
+        {
+         "tool": "Anchoring",
+         "time": 1
+        },
+        {
+         "tool": "Welding",
+         "time": 10
+        },
+        {
+         "tool": "Prying",
+         "time": 1
+        },
+        {
+         "tool": "Screwing",
+         "time": 1
+        },
+        {
+         "tool": "Cutting",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetPlasteel1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "Grille": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "grille",
+       "steps": [
+        {
+         "mat": "MetalRod",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "grille": {
+     "entity": "Grille",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Cutting",
+         "time": 0.25
+        }
+       ],
+       "give": [
+        {
+         "id": "PartRodMetal1",
+         "n": 2
+        }
+       ],
+       "gone": true
+      }
+     ]
+    },
+    "grilleBroken": {
+     "entity": "GrilleBroken",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Cutting",
+         "time": 0
+        }
+       ],
+       "give": [
+        {
+         "id": "PartRodMetal1",
+         "n": 1
+        }
+       ],
+       "gone": true
+      },
+      {
+       "to": "grille",
+       "steps": [
+        {
+         "mat": "MetalRod",
+         "n": 1,
+         "time": 0.5
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "Window": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "reinforcedWindow",
+       "steps": [
+        {
+         "mat": "ReinforcedGlass",
+         "n": 2,
+         "time": 2
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "window",
+       "steps": [
+        {
+         "mat": "Glass",
+         "n": 2,
+         "time": 3
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "shuttleWindow",
+       "steps": [
+        {
+         "mat": "Plasteel",
+         "n": 2,
+         "time": 0
+        },
+        {
+         "mat": "ReinforcedGlass",
+         "n": 2,
+         "time": 4
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "window": {
+     "entity": "Window",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        },
+        {
+         "tool": "Anchoring",
+         "time": 2
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetGlass1",
+         "n": 2
+        }
+       ],
+       "gone": true
+      }
+     ]
+    },
+    "reinforcedWindow": {
+     "entity": "ReinforcedWindow",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Welding",
+         "time": 5
+        },
+        {
+         "tool": "Screwing",
+         "time": 1
+        },
+        {
+         "tool": "Prying",
+         "time": 2
+        },
+        {
+         "tool": "Welding",
+         "time": 5
+        },
+        {
+         "tool": "Screwing",
+         "time": 1
+        },
+        {
+         "tool": "Anchoring",
+         "time": 2
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetRGlass1",
+         "n": 2
+        }
+       ],
+       "gone": true
+      }
+     ]
+    },
+    "shuttleWindow": {
+     "entity": "ShuttleWindow",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Welding",
+         "time": 6
+        },
+        {
+         "tool": "Screwing",
+         "time": 2
+        },
+        {
+         "tool": "Prying",
+         "time": 3
+        },
+        {
+         "tool": "Welding",
+         "time": 5
+        },
+        {
+         "tool": "Screwing",
+         "time": 1
+        },
+        {
+         "tool": "Prying",
+         "time": 2
+        },
+        {
+         "tool": "Welding",
+         "time": 4
+        },
+        {
+         "tool": "Anchoring",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetRGlass1",
+         "n": 2
+        },
+        {
+         "id": "SheetPlasteel1",
+         "n": 2
+        }
+       ],
+       "gone": true
+      }
+     ]
+    }
+   }
+  },
+  "Table": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "TableFrame",
+       "steps": [
+        {
+         "mat": "MetalRod",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "TableFrame": {
+     "entity": "TableFrame",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Anchoring",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "PartRodMetal",
+         "n": 2
+        }
+       ],
+       "gone": false
+      },
+      {
+       "to": "Table",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "TableReinforced",
+       "steps": [
+        {
+         "mat": "Plasteel",
+         "n": 1,
+         "time": 1
+        },
+        {
+         "tool": "Welding",
+         "time": 3
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "TableGlass",
+       "steps": [
+        {
+         "mat": "Glass",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "Table": {
+     "entity": "Table",
+     "edges": [
+      {
+       "to": "TableFrame",
+       "steps": [
+        {
+         "tool": "Anchoring",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "TableReinforced": {
+     "entity": "TableReinforced",
+     "edges": [
+      {
+       "to": "TableFrame",
+       "steps": [
+        {
+         "tool": "Welding",
+         "time": 3
+        },
+        {
+         "tool": "Anchoring",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetPlasteel1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "TableGlass": {
+     "entity": "TableGlass",
+     "edges": [
+      {
+       "to": "TableFrame",
+       "steps": [
+        {
+         "tool": "Anchoring",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetGlass1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "MetalRod": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "MetalRod",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 1,
+         "time": 0
+        }
+       ],
+       "give": [],
+       "gone": false,
+       "count": 2
+      }
+     ]
+    },
+    "MetalRod": {
+     "entity": "PartRodMetal",
+     "edges": []
+    }
+   }
+  },
+  "Glass": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "SheetRGlass",
+       "steps": [
+        {
+         "mat": "Glass",
+         "n": 1,
+         "time": 0
+        },
+        {
+         "mat": "MetalRod",
+         "n": 1,
+         "time": 0
+        }
+       ],
+       "give": [],
+       "gone": false,
+       "count": 1
+      }
+     ]
+    },
+    "SheetGlass": {
+     "entity": "SheetGlass",
+     "edges": []
+    },
+    "SheetRGlass": {
+     "entity": "SheetRGlass",
+     "edges": []
+    }
+   }
+  }
+ },
+ "materials": {
+  "Steel": {
+   "name": "Steel",
+   "max": 30,
+   "spawn": "SheetSteel1"
+  },
+  "Plasteel": {
+   "name": "Plasteel",
+   "max": 30,
+   "spawn": "SheetPlasteel1"
+  },
+  "Glass": {
+   "name": "Glass",
+   "max": 30,
+   "spawn": "SheetGlass1"
+  },
+  "ReinforcedGlass": {
+   "name": "ReinforcedGlass",
+   "max": 30,
+   "spawn": "SheetRGlass1"
+  },
+  "MetalRod": {
+   "name": "MetalRod",
+   "max": 30,
+   "spawn": "PartRodMetal1"
+  },
+  "Cable": {
+   "name": "Cable",
+   "max": 30,
+   "spawn": "CableApcStack1"
+  },
+  "CableMV": {
+   "name": "CableMV",
+   "max": 30,
+   "spawn": "CableMVStack1"
+  },
+  "CableHV": {
+   "name": "CableHV",
+   "max": 30,
+   "spawn": "CableHVStack1"
+  },
+  "WoodPlank": {
+   "name": "WoodPlank",
+   "max": 30,
+   "spawn": "MaterialWoodPlank1"
+  }
+ }
 }

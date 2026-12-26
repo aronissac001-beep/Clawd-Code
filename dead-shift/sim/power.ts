@@ -1,0 +1,168 @@
+// Electricity and air pipes. Both are networks traced over what lies under the floor, so
+// cutting a cable, losing a machine or draining a battery has exactly the effect it should.
+import { HV, LV, MV, SUPPLY, WASTE } from './map.ts';
+import { CELL, CELL_MOLES, G, GASES, N2, O2, R, T20, mix, pour, pressureOf, total } from './gas.ts';
+import type { Mix } from './gas.ts';
+import { TICK_RATE } from './move.ts';
+import { DOOR } from './world.ts';
+import type { Ent, World } from './world.ts';
+
+/** Tiles joined by one kind of cable or pipe. `id` 0 means none here. */
+export class Net {
+  id: Int32Array; n = 0;
+  constructor(size: number) { this.id = new Int32Array(size); }
+  trace(under: Uint8Array, bit: number, w: number) {
+    const id = this.id; id.fill(0); this.n = 0; const q: number[] = [];
+    for (let s = 0; s < under.length; s++) {
+      if (!(under[s] & bit) || id[s]) continue;
+      id[s] = ++this.n; q.length = 0; q.push(s);
+      while (q.length) { const k = q.pop()!; for (const o of [1, -1, w, -w]) { const m = k + o; if (under[m] & bit && !id[m]) { id[m] = this.n; q.push(m); } } }
+    }
+  }
+}
+export interface Flow { want: number; have: number; sources: Ent[] }
+export interface Grid {
+  hv: Net; mv: Net; lv: Net; supply: Net; waste: Net;
+  smes: Ent[]; subs: Ent[]; apcs: Ent[]; engines: Ent[]; loads: Map<number, Ent[]>; vents: Ent[]; miners: Ent[]; outlets: Ent[]; chargers: Ent[];
+  /** Which low-voltage network feeds each machine. */
+  feed: Map<number, number>;
+  pipes: Map<number, Mix>;
+  ver: number;
+}
+const grids = new WeakMap<World, Grid>();
+const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
+
+export function gridOf(w: World): Grid { let g = grids.get(w); if (!g) { const n = w.w * w.h; grids.set(w, (g = { hv: new Net(n), mv: new Net(n), lv: new Net(n), supply: new Net(n), waste: new Net(n), smes: [], subs: [], apcs: [], engines: [], loads: new Map(), vents: [], miners: [], outlets: [], chargers: [], feed: new Map(), pipes: new Map(), ver: 0 })); } if (w.rewire) rewire(w, g); return g; }
+
+function rewire(w: World, g: Grid) {
+  w.rewire = false; g.ver++;
+  // Gas already in the pipes is shared out by length when a run is cut or joined.
+  const old = [...g.pipes.entries()], was = [g.supply.id.slice(), g.waste.id.slice()];
+  g.hv.trace(w.under, HV, w.w); g.mv.trace(w.under, MV, w.w); g.lv.trace(w.under, LV, w.w); g.supply.trace(w.under, SUPPLY, w.w); g.waste.trace(w.under, WASTE, w.w);
+  g.pipes = new Map();
+  const oldMix = new Map(old), per = new Map<number, number>(); was.forEach((ids, i) => ids.forEach((id) => { if (id) per.set(id * 2 + i, (per.get(id * 2 + i) ?? 0) + 1); }));
+  [g.supply, g.waste].forEach((net, i) => net.id.forEach((id, k) => {
+    if (!id) return; const key = id * 2 + i; let m = g.pipes.get(key); if (!m) g.pipes.set(key, (m = mix(0)));
+    m.v += 200; const o = was[i][k] ? was[i][k] * 2 + i : 0, from = oldMix.get(o); if (from) { const share = 1 / per.get(o)!; pour({ m: from.m.map((v) => v * share), t: from.t, v: 200 }, m, Infinity); }
+  }));
+  for (const l of [g.smes, g.subs, g.apcs, g.engines, g.vents, g.miners, g.outlets, g.chargers]) l.length = 0;
+  g.loads.clear(); g.feed.clear();
+  for (const id of w.machines) {
+    const e = w.get(id)!; if (e.broken && !/light/i.test(e.p)) { e.powered = false; continue; }
+    if (/^SMES/.test(e.p)) g.smes.push(e); else if (/^Substation/.test(e.p)) g.subs.push(e); else if (/^APC/.test(e.p)) g.apcs.push(e); else if (/^AmeController/.test(e.p)) g.engines.push(e);
+    if (/^GasVent/.test(e.p)) g.vents.push(e); if (/^GasMiner/.test(e.p)) g.miners.push(e); if (/^GasOutlet/.test(e.p)) g.outlets.push(e); if (/Recharger/.test(e.p)) g.chargers.push(e);
+    if (!e.def.power || /^(SMES|Substation|APC|AmeC)/.test(e.p)) continue;
+    // SS14 cable extensions reach three tiles from a low-voltage cable to a machine.
+    const x = Math.floor(e.x), y = Math.floor(e.y); let best = 99, net = 0; const home = w.map.area[at(w, e)];
+    for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (w.inside(x + a, y + b)) { const k = w.at(x + a, y + b), i = g.lv.id[k]; if (!i) continue; const d = Math.hypot(a, b) + (home && w.map.area[k] && w.map.area[k] !== home ? 4 : 0); if (d < best) { best = d; net = i; } }
+    if (net) { g.feed.set(id, net); let l = g.loads.get(net); if (!l) g.loads.set(net, (l = [])); l.push(e); } else setPower(w, e, false);
+  }
+}
+
+/** What a machine draws while it is running. */
+export function drawOf(w: World, e: Ent): number {
+  const base = /light/i.test(e.p) ? (e.broken || e.on === false && e.powered !== false ? 0 : /Small/.test(e.p) ? 15 : 25) : e.def.power!.load;
+  if (/Recharger/.test(e.p)) return e.items?.length ? 60 : 1;
+  if (/SpaceHeater|PortableScrubber|CryoPod|Artifact/.test(e.p)) return 5; // standing by
+  void w; return base;
+}
+function setPower(w: World, e: Ent, on: boolean) { if (e.powered === on) return; e.powered = on; if (e.def.telecom || e.stock) w.touch(e); }
+
+export const CONTROLLER_CORES = 3; // the shielding drawn on the plans holds three cores
+export function enginePower(e: Ent) { const i = e.on ? e.level ?? 0 : 0; return (e.charge ?? 0) > 0 ? (20000 * i * i) / CONTROLLER_CORES : 0; } // AmeNodeGroup.CalculatePower
+
+/** Once a second: work out demand from the sockets up, then send what there is back down. */
+export function powerTick(w: World) {
+  const g = gridOf(w), needMv = new Map<number, number>(), needHv = new Map<number, number>(), add = (m: Map<number, number>, k: number, v: number) => m.set(k, (m.get(k) ?? 0) + v);
+  // Rooms: each APC carries its share of what is plugged in to its network.
+  const byLv = new Map<number, Ent[]>();
+  for (const a of g.apcs) { a.level = 0; const n = g.lv.id[at(w, a)]; if (n && a.on !== false && (a.charge ?? 0) > 1) byLv.set(n, [...(byLv.get(n) ?? []), a]); }
+  for (const [net, list] of g.loads) {
+    const apcs = byLv.get(net) ?? []; let load = 0; for (const e of list) load += drawOf(w, e);
+    let room = 0; for (const a of apcs) room += Math.min(a.def.cell!.out, a.charge!);
+    const ok = apcs.length > 0 && room >= load;
+    for (const e of list) setPower(w, e, ok);
+    if (ok) for (const a of apcs) { a.level = load / apcs.length; a.charge! -= a.level; }
+  }
+  const wants = (e: Ent) => (e.broken || e.on === false && !/^APC/.test(e.p) ? 0 : Math.max(0, Math.min(e.def.battery!.max - (e.charge ?? 0), e.def.cell!.in + (e.level ?? 0))));
+  for (const a of g.apcs) add(needMv, g.mv.id[at(w, a)], wants(a));
+  const give = (need: Map<number, number>, net: number, sources: Ent[]) => { const n = need.get(net) ?? 0; let have = 0; for (const s of sources) have += Math.min(s.def.cell!.out, s.charge ?? 0); const f = n > 0 ? Math.min(1, have / n) : 0; for (const s of sources) { const out = have ? (Math.min(s.def.cell!.out, s.charge!) / have) * n * f : 0; s.charge! -= out; s.level = out; } return f; };
+  const group = (list: Ent[], net: (e: Ent) => number) => { const m = new Map<number, Ent[]>(); for (const e of list) { const n = net(e); if (n && e.on !== false) m.set(n, [...(m.get(n) ?? []), e]); } return m; };
+  for (const s of [...g.subs, ...g.smes]) s.level = 0;
+  const share = (need: Map<number, number>, sources: Map<number, Ent[]>) => new Map([...sources].map(([n, l]) => [n, give(need, n, l)]));
+  const mvFrac = share(needMv, group(g.subs, (e) => g.mv.id[at(w, e)]));
+  for (const a of g.apcs) { const f = mvFrac.get(g.mv.id[at(w, a)]) ?? 0; a.mode = f > 0.98 ? 2 : f > 0 ? 1 : 0; a.charge = Math.min(a.def.battery!.max, (a.charge ?? 0) + wants(a) * f); }
+  for (const s of g.subs) add(needHv, g.hv.id[at(w, s)], wants(s));
+  const hvFrac = share(needHv, group(g.smes, (e) => g.hv.id[at(w, e) - w.w]));
+  for (const s of g.subs) s.charge = Math.min(s.def.battery!.max, (s.charge ?? 0) + wants(s) * (hvFrac.get(g.hv.id[at(w, s)]) ?? 0));
+  // The engine room side.
+  const needIn = new Map<number, number>(); for (const s of g.smes) if (s.valve !== false) add(needIn, g.hv.id[at(w, s) + w.w], Math.min(s.def.battery!.max - (s.charge ?? 0), s.mode ?? 50000));
+  const made = new Map<number, number>();
+  for (const e of g.engines) { add(made, g.hv.id[at(w, e)], enginePower(e)); if (e.on && (e.charge ?? 0) > 0) { e.charge = Math.max(0, e.charge! - (e.level ?? 0) / 10); if (!e.charge) w.sound('power_off', e.x, e.y, 1, 14); } }
+  for (const s of g.smes) { const n = g.hv.id[at(w, s) + w.w], need = needIn.get(n) ?? 0, f = need > 0 ? Math.min(1, (made.get(n) ?? 0) / need) : 0, got = s.valve === false ? 0 : Math.min(s.def.battery!.max - (s.charge ?? 0), s.mode ?? 50000) * f; s.charge = (s.charge ?? 0) + got; s.work = got; }
+  for (const c of g.chargers) { const it = w.get(c.items?.[0] ?? 0); if (it && c.powered && it.def.battery) { const was = it.charge ?? 0; it.charge = Math.min(it.def.battery.max, was + 20); c.on = it.charge < it.def.battery.max; } else c.on = false; }
+}
+
+/** How strong the cable on a tile is: what cutting it bare-handed would mean. */
+export function liveWire(w: World, k: number, bit: number): boolean {
+  const g = gridOf(w), net = bit === HV ? g.hv : bit === MV ? g.mv : g.lv, id = net.id[k]; if (!id) return false;
+  if (bit === LV) return g.apcs.some((a) => g.lv.id[at(w, a)] === id && a.on !== false && (a.charge ?? 0) > 1);
+  if (bit === MV) return g.subs.some((a) => g.mv.id[at(w, a)] === id && (a.charge ?? 0) > 1);
+  return g.smes.some((a) => g.hv.id[at(w, a) - w.w] === id && (a.charge ?? 0) > 1) || g.engines.some((a) => g.hv.id[at(w, a)] === id && enginePower(a) > 0);
+}
+
+// ---- vents, scrubbers and alarms ----------------------------------------------------
+export const FILTER = 0, REFILL = 1, SIPHON = 2, OFF = 3;
+export const alarmMode = (w: World, area: number) => modes.get(w)?.get(area) ?? FILTER;
+const modes = new WeakMap<World, Map<number, number>>();
+export function setAlarm(w: World, area: number, mode: number) { let m = modes.get(w); if (!m) modes.set(w, (m = new Map())); m.set(area, mode); }
+const CLEAN = GASES.map((_, i) => i !== O2 && i !== N2);
+const VENT_TARGET = 101.325, LOCKOUT = 80;
+
+/** Twice a second, just after the air itself has moved. */
+export function pipeTick(w: World, dt: number) {
+  const g = gridOf(w), gas = w.gas;
+  for (const m of g.miners) {
+    const p = g.pipes.get(g.supply.id[at(w, m)] * 2); if (!p) continue;
+    const kind = /Oxygen/.test(m.p) ? O2 : N2, part = kind === O2 ? 0.21 : 0.79, room = (4500 * p.v) / (R * T20) - total(p.m);
+    const n = Math.min(400 * dt * part * 2, room * part); if (n > 0) { const add = mix(1); add.m[kind] = n; add.t = T20; pour(add, p, n); }
+  }
+  for (const o of g.outlets) { const p = g.pipes.get(g.waste.id[at(w, o)] * 2 + 1); if (p) { const n = total(p.m) * Math.min(1, (400 * dt) / Math.max(400, p.v)) * 4; pour(p, mix(1), n); } }
+  for (const v of g.vents) {
+    const k = at(w, v), area = w.map.area[k], mode = alarmMode(w, area), pump = /Pump/.test(v.p);
+    v.on = false; if (!v.powered || v.welded || mode === OFF || !gas.open[k]) continue;
+    const p = g.pipes.get(pump ? g.supply.id[k] * 2 : g.waste.id[k] * 2 + 1); if (!p?.v) continue;
+    const here = gas.pressure(k);
+    if (pump) {
+      if (mode === SIPHON) continue;
+      // SS14 vents stop pushing into what looks like a hole in the hull until someone tells them to.
+      const locked = here < LOCKOUT && mode !== REFILL; v.valve = locked; if (locked) continue;
+      const gap = Math.min(VENT_TARGET - here, 101.325 * 2 * dt); v.on = true;
+      if (gap > 0.5) { const n = Math.min((gap * CELL) / (R * p.t), Math.max(0, total(p.m) * 0.2)); if (n > 0) { const a = gas.at(k); pour(p, a, n); gas.put(k, a); } }
+    } else {
+      if (mode === REFILL || pressureOf(p) > 4500) continue;
+      const f = Math.min(1, (200 * dt) / CELL) * (mode === SIPHON ? 3 : 1), a = gas.at(k), out = mix(CELL); out.t = a.t; let n = 0;
+      v.on = true;
+      for (let i = 0; i < G; i++) if (mode === SIPHON || CLEAN[i]) { const d = a.m[i] * f; if (d < 1e-4) continue; a.m[i] -= d; out.m[i] = d; n += d; }
+      if (n > 0.001) { pour(out, p, n); gas.put(k, a); }
+    }
+  }
+}
+
+/** A room's air as its alarm reads it: where the alarm hangs, not magic. */
+export function readAir(w: World, k: number) {
+  const g = w.gas, n = g.total(k), kpa = g.pressure(k);
+  return { kpa: Math.round(kpa * 10) / 10, c: Math.round(g.temp[k] - 273.15), mix: n > 0.05 ? GASES.map((name, i) => [name, Math.round((g.moles[k * G + i] / n) * 1000) / 10] as [string, number]).filter(([, v]) => v >= 0.1) : [], bad: kpa < 90 || kpa > 120 || g.temp[k] > 330 || g.temp[k] < 260 || (n > 0 && g.moles[k * G + O2] / n < 0.16) || GASES.some((_, i) => CLEAN[i] && i !== 5 && n > 0 && g.moles[k * G + i] / n > 0.01) };
+}
+
+/** Firelocks drop when their two sides disagree, and rise when it is calm again. */
+export function firelocks(w: World, dropped: Set<number>) {
+  for (const id of w.doors) {
+    const d = w.get(id)!; if (!d.def.door!.firelock) continue;
+    const k = at(w, d), bad = w.trouble(d); dropped.delete(k);
+    if (bad && d.door!.state === DOOR.open && w.tick >= (d.busyUntil ?? 0)) { d.door!.state = DOOR.closing; d.door!.until = w.ticks(0.2); w.refreshSolid(d); w.sound('firelock', d.x, d.y, 0.8, 12); }
+    d.alert = bad ? 1 : 0;
+    if (!bad && d.door!.state === DOOR.closed && !d.welded && !d.mode && w.tick % (TICK_RATE * 3) < 10) { d.door!.state = DOOR.opening; d.door!.until = w.ticks(0.4); w.refreshSolid(d); w.sound('firelock', d.x, d.y, 0.5, 10); }
+  }
+}
+export const STANDARD = CELL_MOLES;

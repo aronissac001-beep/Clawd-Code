@@ -6,13 +6,15 @@ import type { MoveInput } from './move.ts';
 export const HUMAN_INDEX = 65535;
 export const F = { new: 1, pos: 2, state: 4, extra: 8 } as const;
 /** State byte. Doors use the low two bits for their state and OPEN for the refusal light. */
-export const S = { open: 4, locked: 8, on: 16, broken: 32, pulled: 64, fly: 128, down: 4, seat: 8, deny: 4 } as const;
+export const S = { open: 4, locked: 8, on: 16, broken: 32, pulled: 64, fly: 128, down: 4, seat: 8, deny: 4, nopower: 8, welded: 16, alert: 32, fire: 16, dead: 32, crit: 128 } as const;
 
 export function stateOf(w: World, e: Ent): number {
-  if (e.door) return e.door.state | (e.door.denyUntil > w.tick + 10 ? S.deny : 0);
+  if (e.door) return e.door.state | (e.door.denyUntil > w.tick + 10 ? S.deny : 0) | (e.powered === false ? S.nopower : 0) | (e.welded ? S.welded : 0) | (e.alert ? S.alert : 0);
   let s = e.dir & 3;
-  if (e.body) return s | (e.body.downUntil > w.tick ? S.down : 0) | (e.body.seat ? S.seat : 0) | (e.pulledBy ? S.pulled : 0);
+  if (e.body) return s | (e.body.downUntil > w.tick || e.body.life.state ? S.down : 0) | (e.body.life.burning ? S.fire : 0) | (e.body.life.state === 2 ? S.dead : e.body.life.state ? S.crit : 0) | (e.body.seat ? S.seat : 0) | (e.pulledBy ? S.pulled : 0);
   if (e.locker) s |= (e.locker.open ? S.open : 0) | (e.locker.locked ? S.locked : 0);
+  else if (e.powered === false) s |= S.nopower;
+  if (e.alert) s |= S.open;
   return s | (e.on ? S.on : 0) | (e.broken ? S.broken : 0) | (e.pulledBy ? S.pulled : 0) | (e.fly ? S.fly : 0);
 }
 export const doorOpen = (s: number) => (s & 3) === DOOR.open;
@@ -44,7 +46,7 @@ export interface Snapshot { tick: number; ack: number; x: number; y: number; fac
 
 export function encodeSnapshot(w: Writer, s: Snapshot): Uint8Array {
   w.n = 0;
-  w.u8(1); w.u32(s.tick); w.u16(s.ack); w.f32(s.x); w.f32(s.y); w.u8(Math.round(s.factor * 100)); w.u8(s.dir);
+  w.u8(1); w.u32(s.tick); w.u16(s.ack); w.f32(s.x); w.f32(s.y); w.u8(Math.min(255, Math.round(s.factor * 100))); w.u8(s.dir);
   w.vu(s.updates.length);
   for (const u of s.updates) {
     w.vu(u.id);

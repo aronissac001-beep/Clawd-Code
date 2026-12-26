@@ -12,6 +12,7 @@ export function checkMap(m: StationMap): { errors: string[]; warnings: string[] 
   for (const e of m.entities) {
     const p = PROTOS[e.p];
     if (!p) { errors.push(`unknown prototype ${e.p}`); continue; }
+    if (p.door?.firelock) continue; // stands open until there is trouble
     if (p.door) doors.set(at(e.x, e.y), p.reader ?? []);
     else if (isSolid(p)) solid.add(at(e.x, e.y));
     if (m.wall[at(e.x, e.y)] && p.item) errors.push(`${e.p} is inside a wall at ${e.x},${e.y}`);

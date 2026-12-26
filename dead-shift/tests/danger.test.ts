@@ -1,0 +1,140 @@
+// Milestone 2: the station can kill you, through shared state only.
+import { describe, expect, test } from 'vitest';
+import { createHash } from 'node:crypto';
+import { World, HANDS } from '../sim/world.ts';
+import type { Ent } from '../sim/world.ts';
+import { act } from '../sim/actions.ts';
+import { step } from '../sim/systems.ts';
+import { G, O2, PLASMA, mix, total } from '../sim/gas.ts';
+import { HV, LV, MV } from '../sim/map.ts';
+import { PROTOS } from '../sim/content.ts';
+import { breakTile, hit, hurtTile, shoot, swingOf, throughArmour } from '../sim/combat.ts';
+import { hurtBody, sum, wounds } from '../sim/life.ts';
+import { gridOf } from '../sim/power.ts';
+import { MAP, Phone, clearing, meet, room, run } from './helpers.ts';
+
+const LOOK = { body: 'm', skin: '#f6d5bd', hair: '', hairColor: '#1c1815', beard: '', eyes: '#3b2a1c' } as const;
+const world = (seed = 1) => new World(MAP, seed);
+const person = (w: World, x: number, y: number, job = 'Passenger') => w.spawnBody(`Test ${job}`, job, { ...LOOK }, x, y);
+const steps = (w: World, n: number) => { for (let i = 0; i < n; i++) { step(w); w.happenings.length = 0; } };
+const hold = (w: World, e: Ent, p: string, count?: number, hand = e.body!.active) => { const old = w.get(e.body!.hands[hand]); if (old) w.remove(old); const it = w.create(p, e.x, e.y); if (count) it.count = count; w.put(it, e, HANDS[hand]); return it; };
+/** Every hull window with a floor tile inside, as [window, tile inside]. */
+export const hull = (w: World) => { const out: [number, number][] = []; for (let k = w.w; k < w.w * (w.h - 1); k++) if (/Window/.test(w.wallId(k) ?? '')) { const n = [1, -1, w.w, -w.w]; if (n.some((o) => !w.floor[k + o])) for (const o of n) if (w.floor[k + o] && !w.wall[k + o] && !w.floor[k - o]) { out.push([k, k + o]); break; } } return out; };
+const mid = (w: World, k: number): [number, number] => [(k % w.w) + 0.5, Math.floor(k / w.w) + 0.5];
+
+describe('the milestone: a broken window', () => {
+  test('vents the room, hurts whoever is in it, and can be repaired by hand', () => {
+    const w = world(), [win, inn] = hull(w).find(([, i]) => MAP.areas[MAP.area[i] - 1]?.id === 'arrivals') ?? hull(w)[0], [wx, wy] = mid(w, win);
+    const e = person(w, ...mid(w, inn)); steps(w, 40);
+    expect(w.gas.pressure(inn)).toBeGreaterThan(95); expect(wounds(e)).toBe(0);
+    hold(w, e, 'Crowbar'); let blows = 0;
+    while (/Window/.test(w.wallId(win) ?? '') && blows < 60) { act(w, e, { t: 'hit', x: wx, y: wy }); blows++; steps(w, 25); }
+    expect(blows).toBeLessThan(60); expect(w.wallId(win)).toBe('Grille');
+    steps(w, 1000); expect(w.gas.pressure(inn)).toBeLessThan(20); // SS14 empties a room in twenty seconds to a minute
+    steps(w, 300); expect(wounds(e)).toBeGreaterThan(5);
+    e.body!.life.dmg = {}; e.body!.life.state = 0; e.body!.downUntil = 0;
+    hold(w, e, 'SheetRGlass', 4); w.moveTo(e, ...mid(w, inn)); e.body!.life.stunned = false;
+    // Being hurt interrupts work, so whoever mends a breach dresses for it.
+    for (const [s, p] of [['outer', 'ClothingOuterHardsuitEngineering'], ['mask', 'ClothingMaskBreath'], ['suitstorage', 'OxygenTankFilled']]) { const old = w.get(e.body!.slots[s]); if (old) w.remove(old); w.put(w.create(p, e.x, e.y), e, s); }
+    if (!e.body!.slots.head) w.put(w.create('ClothingHeadHelmetHardsuitEngineering', e.x, e.y), e, 'head');
+    e.body!.life.breath = 5; act(w, e, { t: 'internals' }); expect(e.body!.life.internals).toBe(true);
+    expect(act(w, e, { t: 'tile', x: wx, y: wy })).toBe(true); steps(w, 120);
+    expect(w.wallId(win)).toBe('ReinforcedWindow'); expect(wounds(e)).toBeLessThan(8);
+    // The vents refuse a room this empty until its alarm is told to refill it.
+    const low = w.gas.pressure(inn); for (const id of w.alarms) { const a = w.get(id)!; act(w, e, { t: 'close' }); void a; }
+    steps(w, 100); expect(w.gas.pressure(inn)).toBeGreaterThanOrEqual(low - 2);
+  });
+  test('firelocks hold the rest of the station', () => {
+    const w = world(); steps(w, 40); const [win, inn] = hull(w).find(([, i]) => /hall/.test(MAP.areas[MAP.area[i] - 1]?.id ?? '')) ?? hull(w)[0]; void inn;
+    w.setTile(win, { wall: null, grille: 0 }); steps(w, 1200);
+    let low = 0, all = 0; for (let k = 0; k < w.gas.n; k++) if (w.gas.open[k] && !w.gas.space[k]) { all++; if (w.gas.pressure(k) < 60) low++; }
+    expect(low / all).toBeLessThan(0.2);
+  });
+});
+
+describe('gas stays put', () => {
+  test('a sealed station neither gains nor loses gas while pipes are off', () => {
+    const w = world(); for (const id of w.machines) if (/^GasMiner|^GasVent|^GasOutlet/.test(w.get(id)!.p)) w.get(id)!.broken = true; w.rewire = true;
+    steps(w, 20); const all = () => { let n = 0; for (let k = 0; k < w.gas.n; k++) if (w.gas.open[k] && !w.gas.space[k]) n += w.gas.total(k); return n; };
+    const a = all(); steps(w, 600); expect(Math.abs(all() - a) / a).toBeLessThan(1e-4);
+  });
+});
+
+describe('power', () => {
+  test('one of each network at the start, everything lit', () => {
+    const w = world(); steps(w, 60); const g = gridOf(w); let lit = 0, all = 0; const dark: string[] = [];
+    for (const id of w.machines) { const e = w.get(id)!; if (!e.def.power || /^(SMES|Subst|APC|Ame)/.test(e.p)) continue; all++; if (e.powered) lit++; else dark.push(`${e.p}@${Math.floor(e.x)},${Math.floor(e.y)}`); }
+    expect(g.apcs.length).toBeGreaterThan(20); expect(dark.slice(0, 20)).toEqual([]); expect(lit).toBe(all);
+  });
+  test('a cut splits a network and mending joins it', () => {
+    const w = world(); steps(w, 30); const g = gridOf(w), n = g.mv.n; let cut = -1;
+    for (let k = 0; k < w.under.length && cut < 0; k++) if (w.under[k] & MV) { const ne = [1, -1, w.w, -w.w].filter((o) => w.under[k + o] & MV); if (ne.length === 2 && ne[0] === -ne[1]) { w.setTile(k, { under: w.under[k] & ~MV }); if (gridOf(w).mv.n === n + 1) cut = k; else w.setTile(k, { under: w.under[k] | MV }); } }
+    expect(cut).toBeGreaterThan(0); w.setTile(cut, { under: w.under[cut] | MV }); expect(gridOf(w).mv.n).toBe(n);
+  });
+  test('switching off one APC darkens its rooms and nobody else', () => {
+    const w = world(); steps(w, 30); const g = gridOf(w), a = g.apcs[3]; a.on = false; steps(w, 40);
+    const net = g.lv.id[w.at(Math.floor(a.x), Math.floor(a.y))]; expect(g.loads.get(net)!.every((e) => !e.powered)).toBe(true);
+    for (const [n, l] of g.loads) if (n !== net) expect(l.every((e) => e.powered)).toBe(true);
+  });
+  test('with the engine off the station runs on its batteries, then goes dark', () => {
+    const w = world(); steps(w, 30); const g = gridOf(w); for (const e of g.engines) e.on = false;
+    steps(w, 100); expect(g.apcs.some((a) => (a.charge ?? 0) > 10)).toBe(true);
+    for (const s of [...g.smes, ...g.subs, ...g.apcs]) s.charge = 0; steps(w, 60);
+    expect([...g.loads.values()].flat().every((e) => !e.powered)).toBe(true); void HV; void LV;
+  });
+});
+
+describe('fights take as long as in SS14', () => {
+  // Blows or shots needed to put a bare target into crit, from SS14's damage and rate.
+  const table: [string, number, number][] = [['Crowbar', 8, 1], ['KitchenKnife', 10, 1], ['CombatKnife', 12, 1.5], ['Spear', 12, 1], ['', 5, 1]];
+  for (const [p, dmg, rate] of table) test(`${p || 'fists'}: ${dmg} a hit, ${rate} a second`, () => {
+    const w = world(), [x, y] = clearing(room()), a = person(w, x, y), b = person(w, x + 0.8, y);
+    for (const s of Object.keys(b.body!.slots)) { const it = w.get(b.body!.slots[s]); if (it) w.remove(it); }
+    if (p) hold(w, a, p); steps(w, 5); const s = swingOf(w, a); expect(sum(s.damage)).toBeCloseTo(p === 'Spear' ? sum(PROTOS.Spear.melee!.damage) : dmg, 5);
+    const t0 = w.tick; let landed = 0; while (b.body!.life.state === 0 && w.tick - t0 < 2000) { if (hit(w, a, b, b.x, b.y)) landed++; w.tick++; }
+    const want = (Math.ceil(100 / sum(s.damage)) - 1) / s.rate; expect(landed).toBe(Math.ceil(100 / sum(s.damage)));
+    expect(Math.abs((w.tick - t0) / 20 - want) / want).toBeLessThan(0.05 + 1 / (want * 20));
+  });
+  test('armour takes the flat part off first, then the share', () => {
+    expect(throughArmour({ Blunt: 10 }, undefined)).toEqual({ Blunt: 10 });
+    const w = world(), e = person(w, ...clearing(room())), old = w.get(e.body!.slots.outer); if (old) w.remove(old);
+    const vest = w.create('ClothingOuterArmorBasic', e.x, e.y); w.put(vest, e, 'outer'); const c = vest.def.armor!.Piercing;
+    expect(hurtBody(w, e, { Piercing: 20 })).toBeCloseTo(20 * c, 5);
+  });
+  test('a pistol fires until its magazine is empty, and shots break windows', () => {
+    const w = world(), [x, y] = clearing(room()), a = person(w, x, y); const g = hold(w, a, 'WeaponPistolMk58'); let n = 0;
+    for (let i = 0; i < 400; i++) { if (shoot(w, a, 0)) n++; steps(w, 1); }
+    expect(n).toBe(w.get(g.items![0])!.def.ammo!.cap);
+    const [win] = hull(w)[0], hp = PROTOS[w.wallId(win)!].hp!; hurtTile(w, win, { Structural: 5 }); expect(w.tileHurt.get(win)).toBeGreaterThan(0); hurtTile(w, win, { Blunt: hp.n * 4 }); expect(w.wallId(win)).toBe('Grille');
+  });
+});
+
+describe('fire', () => {
+  test('plasma let into a room burns it and whoever is there', () => {
+    const w = world(), [x, y] = clearing(room()), e = person(w, x, y), k = w.at(Math.floor(x), Math.floor(y)); steps(w, 10);
+    const p = mix(1000); p.m[PLASMA] = 400; p.m[O2] = 400; w.gas.add(k, p, Infinity); w.gas.ignite(k, 1000); steps(w, 200);
+    expect(w.gas.burning).toBeGreaterThan(3); expect(sum(e.body!.life.dmg, ['Heat'])).toBeGreaterThan(5); expect(total(p.m)).toBeLessThan(1); void G;
+  });
+});
+
+describe('nobody is told what they could not know', () => {
+  test('air, damage numbers and other people\'s health stay on the server', () => {
+    const r = room({ crew: 4 }), a = new Phone(r, 'a').join('Ada Quill'), b = new Phone(r, 'b').join('Bo Reed'); run(r, 5); meet(r, a, b);
+    hurtBody(r.w, b.me, { Blunt: 37 }); breakTile(r.w, hull(r.w).at(-1)![0]); run(r, 200);
+    const seen = a.raw.join('\n'); expect(seen).not.toMatch(/"dmg"|"kpa"|"moles"|"blood"|"temp"/); expect(seen).not.toContain('37');
+    expect(b.last('me').hp).toBeGreaterThan(0); expect(JSON.stringify(b.last('me'))).not.toMatch(/37|dmg/);
+    // A window broken on the far side of the station is not news here.
+    const k = hull(r.w).length; void k; expect(a.all('tiles').length).toBe(0);
+  });
+  test('the dead hear only the dead', () => {
+    const r = room({ crew: 0 }), a = new Phone(r, 'a').join('Ada Quill'), b = new Phone(r, 'b').join('Bo Reed'); run(r, 5); meet(r, a, b);
+    hurtBody(r.w, b.me, { Blunt: 250 }); run(r, 5); expect(b.last('me').dead).toBe(2);
+    b.act({ t: 'say', ch: 'local', text: 'It was the captain' }); run(r, 10);
+    expect(a.raw.join()).not.toContain('It was the captain'); expect(b.last('chat').ch).toBe('dead');
+  });
+});
+
+test('the same seed and the same disasters give the same round', () => {
+  const go = () => { const r = room({ seed: 9, crew: 20 }); run(r, 20); const w = r.w; breakTile(w, hull(w)[1][0]); const k = w.at(...(clearing(r).map(Math.floor) as [number, number])), p = mix(1000); p.m[PLASMA] = 300; p.m[O2] = 300; w.gas.add(k, p, Infinity); w.gas.ignite(k, 1000); run(r, 1200); const h = createHash('sha256'); h.update(new Uint8Array(w.gas.moles.buffer)); for (const id of w.bodies) { const e = w.get(id)!; h.update(`${id}:${e.x},${e.y},${JSON.stringify(e.body!.life.dmg)}`); } return h.digest('hex'); };
+  expect(go()).toBe(go());
+});

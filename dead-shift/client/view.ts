@@ -4,7 +4,7 @@ import { Application, Container, Graphics, RenderTexture, Sprite, Texture, Tilin
 import { PROTOS } from '../sim/content.ts';
 import type { Proto, SpriteLayer } from '../sim/content.ts';
 import { S } from '../sim/wire.ts';
-import { MAP, floorAt, inside, wallAt } from './state.ts';
+import { MAP, fabric, floorAt, inside, wallAt } from './state.ts';
 import type { Person, State, Thing } from './state.ts';
 import { cutOf, frameAt, reupload, strip, texture } from './atlas.ts';
 import type { Strip } from './atlas.ts';
@@ -90,7 +90,9 @@ export class View {
   world = new Container(); private floors = new Container(); private things = new Container({ sortableChildren: true }); private lights = new Container(); private bright = new Container({ sortableChildren: true });
   private marks = new Container();
   private stars!: TilingSprite; private lightTex!: RenderTexture; private lightPic!: Sprite; private shade = new Shade();
-  private chunks: { c: Container; x: number; y: number }[] = [];
+  private chunks: { c: Container; x: number; y: number }[] = []; private doorTiles = new Set<number>();
+  private air = new Container(); private flames = new Container(); private stains = new Container();
+  private clouds = new Map<number, { sp: Sprite; v: number }[]>(); private lunges = new Map<number, { t: number; a: number; hit: number }>(); private fx: { t: number; life: number; g: Container; step: (f: number, dt: number) => boolean | void }[] = [];
   private actors = new Map<number, Actor>();
   private lampPool: Lamp[] = [];
   private selfLamp = new Lamp();
@@ -106,8 +108,8 @@ export class View {
     this.stars = new TilingSprite({ texture: starfield(), width: 10, height: 10 });
     this.lightTex = RenderTexture.create({ width: 64, height: 64, scaleMode: 'linear' });
     this.lightPic = new Sprite(this.lightTex); this.lightPic.blendMode = 'multiply';
-    this.world.addChild(this.floors, this.things);
-    this.app.stage.addChild(this.stars, this.world, this.lightPic, this.bright, this.shade.mesh, this.marks);
+    this.world.addChild(this.floors, this.stains, this.things, this.air);
+    this.app.stage.addChild(this.stars, this.world, this.lightPic, this.bright, this.flames, this.shade.mesh, this.marks);
     this.shade.mesh.tint = 0x05070a; this.shade.mesh.alpha = 0.9;
     this.buildStation();
     this.resize();
@@ -128,26 +130,86 @@ export class View {
     this.lightPic.texture = this.lightTex; old.destroy(true);
   }
 
-  /** Floors and walls never change in this milestone, so each block of tiles is built once. */
+  /** Floors and walls are drawn in blocks, and a block is redrawn only when something in it changes. */
   private buildStation() {
-    const kind = (tx: number, ty: number) => (inside(tx, ty) ? MAP.wall[ty * MAP.w + tx] : 0);
-    const doors = new Set(MAP.entities.filter((e) => PROTOS[e.p]?.door).map((e) => e.y * MAP.w + e.x));
-    for (let y0 = 0; y0 < MAP.h; y0 += CHUNK) for (let x0 = 0; x0 < MAP.w; x0 += CHUNK) {
-      const c = new Container(), top = new Container();
-      for (let ty = y0; ty < Math.min(MAP.h, y0 + CHUNK); ty++) for (let tx = x0; tx < Math.min(MAP.w, x0 + CHUNK); tx++) {
-        const f = floorAt(tx, ty); if (!f) continue;
-        const s = strip(`tile#${MAP.floors[f - 1]}`);
-        if (s) { const sp = new Sprite(texture(cutOf(s, 0, (tx * 7 + ty * 13) % s.frames), s)); sp.scale.set(U); sp.position.set(tx, ty); c.addChild(sp); }
-        const w = kind(tx, ty); if (!w) continue;
-        const win = wallAt(tx, ty) === 2;
-        const same: Same = (dx, dy) => { const k = wallAt(tx + dx, ty + dy); return k === wallAt(tx, ty) ? 1 : !win && (k || doors.has((ty + dy) * MAP.w + tx + dx)) ? 2 : 0; };
-        if (win && SMOOTH.Grille) smooth(top, 'Grille', tx, ty, same);
-        smooth(top, MAP.walls[w - 1], tx, ty, same);
+    for (const e of MAP.entities) if (PROTOS[e.p]?.door) this.doorTiles.add(e.y * MAP.w + e.x);
+    for (let y = 0; y < MAP.h; y += CHUNK) for (let x = 0; x < MAP.w; x += CHUNK) { const c = new Container(); this.floors.addChild(c); this.chunks.push({ c, x, y }); }
+    this.chunks.forEach((_, i) => this.buildChunk(i));
+  }
+  private buildChunk(i: number) {
+    const { c, x: x0, y: y0 } = this.chunks[i], top = new Container(), W = MAP.w;
+    for (const o of c.removeChildren()) o.destroy({ children: true });
+    const id = (tx: number, ty: number) => (inside(tx, ty) ? MAP.walls[fabric.wall[ty * W + tx] - 1] ?? '' : '');
+    const put = (into: Container, key: string, tx: number, ty: number, alpha = 1, frame = 0) => { const s = strip(key); if (!s) return; const sp = new Sprite(texture(cutOf(s, 0, frame), s)); sp.scale.set(U); sp.position.set(tx, ty); sp.alpha = alpha; into.addChild(sp); };
+    for (let ty = y0; ty < Math.min(MAP.h, y0 + CHUNK); ty++) for (let tx = x0; tx < Math.min(W, x0 + CHUNK); tx++) {
+      const k = ty * W + tx, f = floorAt(tx, ty), w = id(tx, ty); if (!f && !w) continue;
+      const floor = MAP.floors[f - 1], s = f ? strip(`tile#${floor}`) : null; if (s) put(c, `tile#${floor}`, tx, ty, 1, (tx * 7 + ty * 13) % s.frames);
+      // Pipes and cables show wherever the floor tile is missing.
+      if (/^Plating|^Lattice/.test(floor ?? '') && fabric.under[k] && wallAt(tx, ty) !== 1) {
+        const joins = (bit: number) => (fabric.under[k - W] & bit ? 1 : 0) | (fabric.under[k + W] & bit ? 2 : 0) | (fabric.under[k + 1] & bit ? 4 : 0) | (fabric.under[k - 1] & bit ? 8 : 0);
+        for (const [bit, color, off] of [[8, 0x3f6f9c, -0.17], [16, 0x9a4b45, 0.17]]) if (fabric.under[k] & bit) {
+          const g = new Graphics(), j = joins(bit), x = tx + 0.5 + off, y = ty + 0.5 + off; for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (j & m) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y);
+          g.stroke({ color: 0x14191a, width: 0.17 }).circle(x, y, 0.09).fill(color); for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (j & m) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y); g.stroke({ color, width: 0.1 }); c.addChild(g);
+        }
+        for (const [bit, n] of [[1, 'hv'], [2, 'mv'], [4, 'lv']] as [number, string][]) if (fabric.under[k] & bit) put(c, `Structures/Power/Cables/${n}_cable.rsi#${n}cable_${joins(bit)}`, tx, ty);
       }
-      if (!c.children.length) continue;
-      c.addChild(top);
-      this.floors.addChild(c); this.chunks.push({ c, x: x0, y: y0 });
+      if (!w) continue;
+      if (w === 'Girder') { put(top, 'Structures/Walls/solid.rsi#wall_girder', tx, ty); continue; }
+      if (w === 'ReinforcedGirder') { put(top, 'Structures/Walls/solid-reinforced.rsi#reinforced_wall_girder', tx, ty); continue; }
+      if (w === 'GrilleBroken') { put(top, 'Structures/Walls/grille.rsi#broken', tx, ty); continue; }
+      const win = wallAt(tx, ty) === 2, mine = wallAt(tx, ty);
+      const same: Same = (dx, dy) => { const o = id(tx + dx, ty + dy), n = wallAt(tx + dx, ty + dy); if (/Girder/.test(o)) return 0; return n === mine && (mine !== 1 || !!o) ? 1 : mine === 1 && (n || this.doorTiles.has((ty + dy) * W + tx + dx)) ? 2 : 0; };
+      if (win && fabric.grille[k] === 1) smooth(top, 'Grille', tx, ty, same); else if (win && fabric.grille[k] === 2) put(top, 'Structures/Walls/grille.rsi#broken', tx, ty);
+      smooth(top, w, tx, ty, same);
+      if (fabric.cracks[k]) put(top, `Structures/Windows/cracks.rsi#DamageOverlay_${[5, 10, 20][fabric.cracks[k] - 1]}`, tx, ty, win ? 1 : 0.75);
     }
+    c.addChild(top);
+  }
+  private rebuild(st: State) {
+    if (!st.redraw.length) return; const across = Math.ceil(MAP.w / CHUNK), all = st.redraw.includes(-1), set = new Set<number>();
+    if (all) this.chunks.forEach((_, i) => set.add(i)); else for (const k of st.redraw) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const x = (k % MAP.w) + dx, y = Math.floor(k / MAP.w) + dy; if (inside(x, y)) set.add(Math.floor(y / CHUNK) * across + Math.floor(x / CHUNK)); }
+    for (const i of set) this.buildChunk(i); st.redraw.length = 0; if (all) this.stains.removeChildren().forEach((o) => o.destroy());
+  }
+
+  // ---- fire, gas and blows ---------------------------------------------------------------
+  private clouding(st: State, now: number, x0: number, y0: number, x1: number, y1: number) {
+    const drop = (l: { sp: Sprite }[]) => { for (const c of l) c.sp.destroy(); };
+    for (const [k, l] of this.clouds) if (!st.air.has(k)) { drop(l); this.clouds.delete(k); }
+    for (const [k, v] of st.air) {
+      let l = this.clouds.get(k); const x = k % MAP.w, y = Math.floor(k / MAP.w);
+      if (!l || l[0]?.v !== v) {
+        if (l) drop(l); l = []; const fire = v >> 5, kind = (v >> 2) & 7, thick = v & 3;
+        if (kind) { const sp = new Sprite(); sp.alpha = [0, 0.35, 0.6, 0.85][thick]; this.air.addChild(sp); l.push({ sp, v }); (sp as any).strip = strip(`Effects/atmospherics.rsi#${['', 'plasma', 'tritium', 'water_vapor', 'miasma', 'frezon'][kind]}`); }
+        if (fire) { const sp = new Sprite(); this.flames.addChild(sp); l.push({ sp, v }); (sp as any).strip = strip(`Effects/fire.rsi#${fire}`); }
+        for (const c of l) { c.sp.scale.set(U); c.sp.position.set(x, y); } this.clouds.set(k, l);
+      }
+      const on = x > x0 - 1 && y > y0 - 1 && x < x1 && y < y1;
+      for (const c of l) { c.sp.visible = on; const s = (c.sp as any).strip as Strip | null; if (on && s) { const cut = cutOf(s, 0, this.reduce ? 0 : frameAt(s, now + (k % 7) * 60)); if ((c.sp as any).cut !== cut) { (c.sp as any).cut = cut; c.sp.texture = texture(cut, s); } } }
+    }
+  }
+  private effect(g: Container, life: number, step: (f: number, dt: number) => boolean | void) { this.marks.addChild(g); this.fx.push({ t: 0, life, g, step }); }
+  /** Blows and shots someone here saw happen. */
+  show(st: State, l: any[]) {
+    for (const m of l) {
+      if (m[0] === 'h') {
+        const at = this.place(m[1]); if (!at) continue;
+        if (m[2] === 'Drip' || /Slash|Piercing/.test(m[2])) this.stain(at[0], at[1], m[2] === 'Drip' ? 0.05 : 0.08);
+        if (m[2] === 'Drip') continue; const u = this.lunges.get(m[1]) ?? { t: 1, a: 0, hit: 0 }; u.hit = 1; this.lunges.set(m[1], u);
+      } else if (m[0] === 's') {
+        this.lunges.set(m[1], { t: 0, a: m[2], hit: 0 }); const at = this.place(m[1]); if (!at || !m[3]) continue;
+        const g = new Graphics(); g.position.set(at[0], at[1]); g.rotation = m[2]; this.effect(g, 0.22, (f) => { g.clear().arc(0, 0, 1.15, -0.55 + f * 0.5, 0.55).stroke({ color: 0xf2efe6, width: 0.13 * (1 - f), alpha: 0.85 * (1 - f), cap: 'round' }); });
+      } else if (m[0] === 'b') {
+        const [, x, y, a, d, kind] = m, g = new Graphics(), dx = Math.cos(a), dy = Math.sin(a);
+        if (kind === 3) { g.moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xff6a55, width: 0.09, cap: 'round' }).moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xffe0d5, width: 0.035 }); this.effect(g, 0.2, (f) => { g.alpha = 1 - f; }); }
+        else if (kind === 4) { for (let i = 0; i < 7; i++) g.circle(x + dx * (0.6 + i * 0.45) + Math.sin(i * 9) * 0.2, y + dy * (0.6 + i * 0.45) + Math.cos(i * 7) * 0.2, 0.16 + i * 0.045).fill({ color: 0xdfe9ea, alpha: 0.55 }); this.effect(g, 0.6, (f) => { g.alpha = 1 - f; }); }
+        else { let px = x, py = y; g.moveTo(-0.25, 0).lineTo(0.1, 0).stroke({ color: kind === 2 ? 0x74c8ff : 0xffd98a, width: 0.075, cap: 'round' }); g.rotation = a; g.position.set(x, y);
+          this.effect(g, 0.9, (_, dt) => { px += dx * 30 * dt; py += dy * 30 * dt; g.position.set(px, py); if (wallAt(Math.floor(px), Math.floor(py)) % 3 || st.opaque(Math.floor(px), Math.floor(py))) return true; for (const t of st.things.values()) if (t.human && !(t.state & S.down) && t.id !== st.me && Math.hypot(t.x - px, t.y - py) < 0.35 && Math.hypot(px - x, py - y) > 0.8) return true; }); }
+      }
+    }
+  }
+  private stain(x: number, y: number, r: number) {
+    const g = new Graphics(); for (let i = 0; i < 3; i++) g.circle((Math.random() - 0.5) * 0.35, 0.25 + (Math.random() - 0.5) * 0.25, r * (0.6 + Math.random() * 0.8)).fill(0x6e1414);
+    g.position.set(x, y); this.stains.addChild(g); if (this.stains.children.length > 90) this.stains.children[0].destroy();
   }
 
   // ---- things --------------------------------------------------------------------------
@@ -163,7 +225,7 @@ export class View {
       a.pics.push({ sp, s, glow: !!o.glow, key: o.id, cut: -1, ox, oy }); if (s.frames > 1) a.anim = true;
       return true;
     };
-    if (t.human) { for (const l of personLayers(t.extra as Person)) add(l.key, l); return; }
+    if (t.human) { for (const l of personLayers(t.extra as Person)) add(l.key, l); add('Mobs/Effects/onfire.rsi#Generic_mob_burning', { glow: true, id: 'onfire' }); a.anim = true; return; }
     const d = t.def, sm = SMOOTH[t.p];
     if (sm) {
       const same: Same = (dx, dy) => (this.tableAt(st, Math.floor(t.x) + dx, Math.floor(t.y) + dy, t.p) ? 1 : 0);
@@ -177,12 +239,14 @@ export class View {
       if (/DoorVisualLayers.Base$/.test(k)) id = 'door'; else if (/DoorVisualLayers.BaseUnlit$/.test(k)) id = 'doorlight';
       else if (/StorageVisualLayers.Door/.test(k)) id = 'lid'; else if (/StorageVisualLayers.Base/.test(k) && d.locker?.baseOpen) id = 'case'; else if (/LockVisualLayers/.test(k)) id = 'lock';
       else if (/PoweredLightLayers.Glow/.test(k)) id = 'glow'; else if (/PoweredLightLayers.Base/.test(k)) id = 'tube';
+      else if (k === 'airAlarmState') id = 'alarm'; else if (l.glow) id = 'screen';
       if (d.id === 'GasVentPump' && state === 'vent_off') state = 'vent_out';
       if (d.id === 'GasVentScrubber' && state === 'scrub_off') state = 'scrub_on';
       const col = l.color ?? (l.glow ? undefined : t.extra?.col ?? d.tint);
       any = add(`${l.rsi}#${state}`, { color: col, ox: l.offset?.[0], oy: l.offset ? -l.offset[1] : 0, glow: l.glow, id }) || any;
     };
     d.sprite.forEach(layer);
+    if (d.door) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
     if (!any) { const own = t.p === 'AmeShielding' && t.def ? 'AmeShielding' : t.p; add(`own#${own}`) || add('own#parcel'); }
   }
   private tables = new Map<number, string>();
@@ -198,14 +262,18 @@ export class View {
         const deny = un && !!(t.state & S.deny);
         const name = (deny ? 'deny' : ['closed', 'opening', 'open', 'closing'][st]) + (un ? '_unlit' : '');
         const q = strip(`${base}#${name}`) ?? (un ? null : strip(`${base}#closed`));
-        p.sp.visible = !!q && !(un && st === 2 && !deny); if (!q) continue;
+        p.sp.visible = !!q && !(un && (st === 2 && !deny || !!(t.state & S.nopower))); if (!q) continue;
         s = q; once = !deny; frameTime = st === 1 || st === 3 ? age : 1e6;
         if (deny) frameTime = now;
       } else if (p.key === 'lid') {
         const l = t.def.locker!, open = !!(t.state & S.open), q = strip(`${rsi}#${open ? l.open : l.closed}`); p.sp.visible = !!q; if (q) s = q;
       } else if (p.key === 'lock') { p.sp.visible = !(t.state & S.open); const q = strip(`${rsi}#${t.state & S.locked ? 'locked' : 'unlocked'}`); if (q) s = q; }
       else if (p.key === 'case') s = strip(`${rsi}#${t.state & S.open ? t.def.locker!.baseOpen : t.def.locker!.base}`) ?? s;
-      else if (p.key === 'glow') p.sp.visible = !!(t.state & S.on);
+      else if (p.key === 'glow') p.sp.visible = !!(t.state & S.on) && !(t.state & S.nopower);
+      else if (p.key === 'weld') p.sp.visible = !!(t.state & S.welded) && (t.state & 3) === 0;
+      else if (p.key === 'onfire') p.sp.visible = !!(t.state & S.fire);
+      else if (p.key === 'alarm') { p.sp.visible = !(t.state & S.nopower); s = strip(`${rsi}#${t.state & S.open ? 'alarm2' : 'alarm0'}`) ?? s; }
+      else if (p.key === 'screen') p.sp.visible = !!t.def.locker || !(t.state & S.nopower);
       else if (p.key === 'tube') s = strip(`${rsi}#${t.state & S.broken ? 'broken' : 'base'}`) ?? s;
       const cut = cutOf(s, dir, frameAt(s, frameTime, once));
       if (cut !== p.cut) { p.cut = cut; p.sp.texture = texture(cut, s); }
@@ -220,12 +288,14 @@ export class View {
     this.sx += (this.shiftX - this.sx) * k; this.sy += (this.shiftY - this.sy) * k;
     this.cx = self[0]; this.cy = self[1];
     const ox = Math.round((W / 2 + this.sx - this.cx * z) * r) / r, oy = Math.round((H / 2 + this.sy - this.cy * z) * r) / r;
-    for (const c of [this.world, this.bright, this.shade.mesh, this.marks]) { c.position.set(ox, oy); c.scale.set(z); }
+    for (const c of [this.world, this.bright, this.flames, this.shade.mesh, this.marks]) { c.position.set(ox, oy); c.scale.set(z); }
     this.origin = [ox, oy];
     this.stars.tilePosition.set(-this.cx * 3, -this.cy * 3);
     const x0 = -ox / z, y0 = -oy / z, x1 = x0 + W / z, y1 = y0 + H / z;
     for (const c of this.chunks) c.c.visible = c.x < x1 && c.y < y1 && c.x + CHUNK > x0 && c.y + CHUNK > y0;
 
+    this.rebuild(st); this.clouding(st, now, x0, y0, x1, y1);
+    this.fx = this.fx.filter((e) => { e.t += dt; if (e.t >= e.life || e.step(Math.min(1, e.t / e.life), dt)) { e.g.destroy(); return false; } return true; });
     for (const id of st.gone) { const a = this.actors.get(id); if (a) { a.clear(); a.box.destroy({ children: true }); a.glow.destroy({ children: true }); this.dropLamp(a); this.actors.delete(id); } }
     st.gone.length = 0;
     if (st.changed.size) {
@@ -253,8 +323,13 @@ export class View {
         turn = t.state & S.down ? Math.PI / 2 : 0;
         if (t.state & S.seat) dy -= 0.06;
       } else if (t.state & S.fly && !this.reduce) { a.spin += dt * 14; turn = a.spin; } else a.spin = 0;
-      a.at = [x, y];
-      a.box.position.set(x, y + dy); a.glow.position.set(x, y + dy); a.box.rotation = a.glow.rotation = turn;
+      a.at = [x, y]; let lx = 0, ly = 0;
+      const u = this.lunges.get(t.id);
+      if (u) {
+        u.t = Math.min(1, u.t + dt * 5.5); u.hit = Math.max(0, u.hit - dt * 6); if (u.t < 1 && !this.reduce) { const f = Math.sin(u.t * Math.PI) * 0.28; lx = Math.cos(u.a) * f; ly = Math.sin(u.a) * f; }
+        a.box.tint = u.hit > 0 ? 0xff7d6b : 0xffffff; if (u.t >= 1 && !u.hit) this.lunges.delete(t.id);
+      } else if (t.human) a.box.tint = t.state & S.dead ? 0xa9b0b5 : 0xffffff;
+      a.box.position.set(x + lx, y + dy + ly); a.glow.position.copyFrom(a.box.position); a.box.rotation = a.glow.rotation = turn;
       a.box.zIndex = a.z * 1000 + y; a.glow.zIndex = a.z * 1000 + y;
       const off = t.def.offset;
       if (off && !t.def.item) { // SS14 turns the offset with the thing, so a light sits on the wall behind it
@@ -273,7 +348,7 @@ export class View {
 
   private light(a: Actor, t: Thing, st: State, x: number, y: number) {
     const lit = t.human ? (t.extra as Person)?.lit : undefined, l = lit ? PROTOS[lit]?.light : t.def.light;
-    const on = !!l && (lit ? true : t.def.light!.toggle || /light/i.test(t.p) ? !!(t.state & S.on) : t.def.vending || t.def.light!.on || /Computer|Vending|Telecom/.test(t.p));
+    const on = !!l && (t.human || t.def.item || !(t.state & S.nopower)) && (lit ? true : t.def.light!.toggle || /light/i.test(t.p) ? !!(t.state & S.on) : t.def.vending || t.def.light!.on || /Computer|Vending|Telecom/.test(t.p));
     if (!on || !l) return this.dropLamp(a);
     if (!a.lamp) { a.lamp = this.lampPool.pop() ?? new Lamp(); this.lights.addChild(a.lamp.mesh); a.lamp.ver = -1; }
     const L = a.lamp;
@@ -289,6 +364,7 @@ export class View {
     const k = 7, w = this.lightTex.width, h = this.lightTex.height, X = Math.floor(x0) , Y = Math.floor(y0);
     if (!this.lightRoot.children.length) { this.lightRoot.addChild(this.night, this.lights); this.selfLamp.mesh.tint = '#c9d6dd'; this.selfLamp.mesh.alpha = 0.22; this.lights.addChild(this.selfLamp.mesh); }
     this.night.clear().rect(0, 0, w, h).fill(this.menu ? 0x59606a : 0x474d57);
+    for (const [q, v] of st.air) if (v >> 5) { const fx = (q % MAP.w) + 0.5 - X, fy = Math.floor(q / MAP.w) + 0.5 - Y; if (fx > -4 && fy > -4 && fx < w / k + 4 && fy < h / k + 4) this.night.circle(fx * k, fy * k, k * 2.6).fill({ color: 0xff9a4a, alpha: 0.13 }); }
     if (Math.hypot(this.selfLamp.x - self[0], this.selfLamp.y - self[1]) > 0.02 || this.selfLamp.ver !== st.sightVer) { this.selfLamp.place(st.opaque, self[0], self[1], 4); this.selfLamp.ver = st.sightVer; }
     this.lights.position.set(-X * k, -Y * k); this.lights.scale.set(k);
     this.app.renderer.render({ container: this.lightRoot, target: this.lightTex, clear: true });

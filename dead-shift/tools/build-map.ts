@@ -1,14 +1,14 @@
 // Turns the room drawings in tools/maps into content/maps/*.json.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PROTOS, TILES, isSolid } from '../sim/content.ts';
-import { DIRS } from '../sim/map.ts';
+import { DIRS, HV, LV, MV, SUPPLY, WASTE } from '../sim/map.ts';
 import type { MapEntity, StationMap } from '../sim/map.ts';
 import { DOORS, KEY, NAME, OFFSET, ROOMS, SIZE, SLOTS, WINDOWS } from './maps/overdue.ts';
 import { Rng } from '../sim/rng.ts';
 
 const [W, H] = SIZE, [OX, OY] = OFFSET;
 const rng = new Rng(20260101);
-const floors: string[] = [], walls: string[] = ['WallSolid', 'WallReinforced', 'WallShuttle', 'ReinforcedWindow', 'ShuttleWindow'];
+const floors: string[] = [], walls: string[] = ['WallSolid', 'WallReinforced', 'WallShuttle', 'ReinforcedWindow', 'ShuttleWindow', 'Window', 'Girder', 'ReinforcedGirder', 'Grille', 'GrilleBroken'];
 const floor = new Array<number>(W * H).fill(0), wall = new Array<number>(W * H).fill(0), area = new Array<number>(W * H).fill(0);
 const entities: MapEntity[] = [];
 const problems: string[] = [];
@@ -72,7 +72,7 @@ function hasFloorNear(x: number, y: number) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy) && floor[at(x + dx, y + dy)]) return true;
   return false;
 }
-const plating = floorId('Plating');
+const plating = floorId('Plating'); floorId('Lattice'); floorId('FloorSteel');
 for (let k = 0; k < W * H; k++) if (wall[k]) floor[k] = plating;
 
 for (const [id, x0, y0] of DOORS) {
@@ -92,6 +92,32 @@ for (const [x0, y0, x1, y1] of WINDOWS) for (let y = y0; y <= y1; y++) for (let 
   const k = at(x + OX, y + OY);
   if (!wall[k]) { problems.push(`window at ${x},${y} is not in a wall`); continue; }
   wall[k] = wall[k] === 3 ? 5 : 4;
+  // Shops and halls make do with ordinary glass.
+  const sides = DIRS.map(([dx, dy]) => room(at(x + OX + dx, y + OY + dy))).filter((r) => r);
+  const hull = DIRS.some(([dx, dy]) => !floor[at(x + OX + dx, y + OY + dy)]);
+  if (wall[k] === 4 && !hull && sides.every((r) => /Civilian|Service/.test(r!.dept) && !r!.shuttle)) wall[k] = 6;
+}
+// Windows onto space, wherever a room people use has a straight stretch of hull.
+let hull = 0;
+for (const [ax, ay, dx, dy] of [[1, 0, 0, 1], [1, 0, 0, -1], [0, 1, 1, 0], [0, 1, -1, 0]]) {
+  const fits = (x: number, y: number) => {
+    const k = at(x, y), r = room(at(x + dx, y + dy));
+    return inside(x - dx * 2, y - dy * 2) && wall[k] === 2 && !entities.some((e) => e.x === x && e.y === y) && r && !r.shuttle && !r.rwall && !solidAt.has(at(x + dx, y + dy)) && !wall[at(x - dx, y - dy)] && !floor[at(x - dx, y - dy)] && !floor[at(x - dx * 2, y - dy * 2)];
+  };
+  for (let b = 0; b < (ax ? H : W); b++) for (let a = 1, last = -9; a < (ax ? W : H) - 3; a++) {
+    if (a - last < 11) continue;
+    const cells = [-1, 0, 1, 2].map((i) => (ax ? [a + i, b] : [b, a + i]) as [number, number]);
+    if (!cells.slice(1, 3).every(([x, y]) => fits(x, y)) || !wall[at(...cells[0])] || !wall[at(...cells[3])]) continue;
+    for (const [x, y] of cells.slice(1, 3)) wall[at(x, y)] = 4;
+    last = a; hull++;
+  }
+}
+// Firelocks cut the concourse into sections, so one hole does not empty all of it.
+const cuts: [number, number, number, number][] = [[32, 22, 32, 24], [45, 22, 45, 24], [58, 22, 58, 24], [32, 42, 32, 44], [49, 42, 49, 44], [61, 42, 61, 44], [20, 25, 22, 25], [71, 25, 73, 25], [20, 41, 22, 41], [71, 41, 73, 41], [20, 33, 22, 33], [71, 36, 73, 36]];
+for (const [x0, y0, x1, y1] of cuts) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+  const k = at(x + OX, y + OY);
+  if (solidAt.has(k)) problems.push(`firelock at ${x},${y} is on furniture`);
+  entities.push({ p: 'FirelockGlass', x: x + OX, y: y + OY, d: x0 === x1 ? 2 : 0 }); used.add(k);
 }
 
 // Point furniture somewhere sensible: seats at the table or console, machines away from the wall.
@@ -174,6 +200,56 @@ ROOMS.forEach((r, i) => {
   }
 });
 
+// ---- under the floor: power cables and air pipes, routed the cheapest way ---------
+const under = new Array<number>(W * H).fill(0);
+const tileCost = (k: number) => (!floor[k] ? 99 : wall[k] ? 1.6 : room(k)?.maint ? 0.7 : 1);
+/** Joins `goal` to the nearest tile of `from`, staying a tile clear of anything in `avoid`. */
+function route(bit: number, from: Set<number>, goal: number, avoid: Set<number> = new Set(), inside_?: Set<number>): boolean {
+  const dist = new Map<number, number>([[goal, 0]]), prev = new Map<number, number>(), open = [goal];
+  const bad = (k: number) => avoid.has(k) || [1, -1, W, -W].some((o) => avoid.has(k + o));
+  while (open.length) {
+    let bi = 0; for (let i = 1; i < open.length; i++) if (dist.get(open[i])! < dist.get(open[bi])!) bi = i;
+    const k = open.splice(bi, 1)[0];
+    if (from.has(k)) { for (let q: number | undefined = k; q != null; q = prev.get(q)) { under[q] |= bit; from.add(q); } return true; }
+    for (const o of [1, -1, W, -W]) {
+      const n = k + o; if (n < 0 || n >= W * H || !floor[n] || (bad(n) && !from.has(n)) || (inside_ && !inside_.has(n) && !from.has(n))) continue;
+      const c = dist.get(k)! + tileCost(n) * (under[n] & bit ? 0.05 : 1);
+      if (c < (dist.get(n) ?? Infinity)) { if (!dist.has(n)) open.push(n); dist.set(n, c); prev.set(n, k); }
+    }
+  }
+  return false;
+}
+const spotsOf = (re: RegExp) => entities.filter((e) => re.test(e.p)).map((e) => at(e.x, e.y));
+/** One tree reaching every goal, nearest first. */
+function tree(bit: number, seed: number, goals: number[], what: string, avoid?: Set<number>): Set<number> {
+  const net = new Set([seed]); under[seed] |= bit;
+  const far = (k: number) => Math.min(...[...net].map((n) => Math.abs((n % W) - (k % W)) + Math.abs(Math.floor(n / W) - Math.floor(k / W))));
+  const left = [...goals];
+  while (left.length) { left.sort((a, b) => far(a) - far(b)); const g = left.shift()!; if (!route(bit, net, g, avoid)) problems.push(`${what}: no way to ${g % W},${Math.floor(g / W)}`); }
+  return net;
+}
+const smes = spotsOf(/^SMES/), subs = spotsOf(/^Substation/), ame = spotsOf(/^AmeController/);
+// The engine feeds each SMES from the front; the station is fed from the wall behind it.
+const inNet = tree(HV, ame[0], smes.map((k) => k + W), 'engine cable', new Set(smes));
+tree(HV, smes[0] - W, [...smes.slice(1).map((k) => k - W), ...subs], 'station high voltage', inNet);
+const apcs = entities.filter((e) => e.p === 'APCBasic');
+tree(MV, subs[0], [...subs.slice(1), ...apcs.map((e) => at(e.x, e.y))], 'medium voltage');
+const lv: Set<number>[] = [];
+for (const apc of apcs) {
+  const start = at(apc.x, apc.y), own = new Set<number>([start]); for (let k = 0; k < W * H; k++) if (area[k] === apc.area) own.add(k);
+  const others = new Set(lv.flatMap((s) => [...s])), net = new Set([start]); under[start] |= LV; lv.push(net);
+  const ends = entities.filter((e) => PROTOS[e.p].power && e.p !== 'APCBasic' && e.area === apc.area).map((e) => at(e.x, e.y));
+  const near = (k: number) => [...net].some((n) => Math.max(Math.abs((n % W) - (k % W)), Math.abs(Math.floor(n / W) - Math.floor(k / W))) <= 2);
+  for (const g of ends) {
+    if (near(g)) continue;
+    const goal = own.has(g) ? g : [1, -1, W, -W].map((o) => g + o).find((k) => own.has(k)); if (goal == null) continue;
+    if (!route(LV, net, goal, others, own)) problems.push(`no low voltage to ${g % W},${Math.floor(g / W)}`);
+  }
+}
+const miners = spotsOf(/^GasMiner/), outlet = spotsOf(/^GasOutlet/);
+tree(SUPPLY, miners[0], [...miners.slice(1), ...entities.filter((e) => e.p === 'GasVentPump' && !ROOMS[e.area! - 1].shuttle).map((e) => at(e.x, e.y))], 'air supply');
+tree(WASTE, outlet[0], entities.filter((e) => e.p === 'GasVentScrubber' && !ROOMS[e.area! - 1].shuttle).map((e) => at(e.x, e.y)), 'waste pipe');
+
 // Where each job starts: free floor in its rooms, spread out.
 const spawns: Record<string, [number, number][]> = {};
 const taken = new Set<number>();
@@ -192,8 +268,9 @@ for (let k = 0; k < W * H; k++) if (area[k] === shuttle && !solidAt.has(k) && !u
 if (problems.length) { console.error(problems.join('\n')); process.exitCode = 1; }
 const map: StationMap = {
   id: 'overdue', name: NAME, w: W, h: H, floors, walls, areas: ROOMS.map((r) => ({ id: r.id, name: r.name, dept: r.dept, maint: !!r.maint })),
-  floor, wall, area, entities, spawns, lateSpawns, slots: SLOTS,
+  floor, wall, area, under, entities, spawns, lateSpawns, slots: SLOTS,
 };
 mkdirSync(new URL('../content/maps/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../content/maps/overdue.json', import.meta.url), JSON.stringify(map));
+console.log(`${hull} windows onto space; ${[HV, MV, LV, SUPPLY, WASTE].map((b) => under.filter((u) => u & b).length).join('/')} tiles of HV/MV/LV/supply/waste`);
 console.log(`${NAME}: ${ROOMS.length} rooms, ${entities.length} things, ${problems.length} problems`);

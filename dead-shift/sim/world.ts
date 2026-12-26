@@ -1,10 +1,16 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
 import { JOB, PROTOS, SIZES, isSolid, shapeOf } from './content.ts';
+import { CELL_MOLES, Gas, T20, mix } from './gas.ts';
+import type { Mix } from './gas.ts';
+import { newLife } from './life.ts';
+import type { Life } from './life.ts';
+import { knockDown } from './systems.ts';
+import { liveWire } from './power.ts';
 import type { FillTable, Proto } from './content.ts';
 import { TICK_RATE } from './move.ts';
 import type { StationMap } from './map.ts';
-import { WINDOW_WALLS } from './map.ts';
+import { WINDOW_WALLS, wallKindOf } from './map.ts';
 import { Rng } from './rng.ts';
 
 export type Eid = number;
@@ -15,7 +21,10 @@ export interface Body {
   name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; resistAt: number; standAt: number;
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
+  life: Life; doing: Doing | null; hitAt: number; combat: boolean; driftX: number; driftY: number; aim: number | null; recoil: number; trail: [number, number][]; scan: Eid;
 }
+/** Something that takes a moment: it stops if you move, get hurt or let go of the tool. */
+export interface Doing { label: string; from: number; until: number; x: number; y: number; item: Eid; target: Eid; sound?: string; done: () => void }
 export interface DoorState { state: 0 | 1 | 2 | 3; until: number; denyUntil: number }
 export const DOOR = { closed: 0, opening: 1, open: 2, closing: 3 } as const;
 
@@ -27,10 +36,21 @@ export interface Ent {
   items?: Eid[]; stock?: Record<string, number>; busyUntil?: number;
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
   fly?: { vx: number; vy: number; left: number }; pulledBy?: Eid; color?: string; still?: boolean;
+  /** Damage taken so far, and how far along its next building step is. */
+  hurt?: number; work?: number;
+  /** False when a machine that needs power has none. */
+  powered?: boolean; charge?: number; air?: Mix; valve?: boolean; mode?: number; level?: number; welded?: boolean;
+  /** Rounds left in a magazine or tube. */
+  rounds?: number; alert?: number;
 }
+/** One tile's hidden state: what is built on it and under it. */
+export interface Tile { f: number; w: number; g: number; u: number; c: number }
 
 /** Something that happened, for whoever is in a position to perceive it. */
 export type Happening =
+  | { k: 'hit'; id: Eid; kind: string }
+  | { k: 'swing'; id: Eid; a: number; wide: boolean; p: string }
+  | { k: 'shot'; x: number; y: number; a: number; d: number; kind: number }
   | { k: 'sound'; s: string; x: number; y: number; vol: number; range: number }
   | { k: 'say'; who: Eid; name: string; text: string; ch: string; x: number; y: number }
   | { k: 'emote'; who: Eid; name: string; text: string; x: number; y: number }
@@ -54,7 +74,20 @@ export class World {
   happenings: Happening[] = [];
   /** How many solid things stand on each tile, not counting walls. */
   private solid: Uint8Array;
-  private wallKind: Uint8Array; // 0 none, 1 wall, 2 window
+  private wallKind: Uint8Array; // see wallKindOf
+  /** This shift's own copy of the station: people can take it apart. */
+  floor: Uint8Array; wall: Uint8Array; under: Uint8Array;
+  /** Grille standing under a window: 1 whole, 2 broken. */
+  grille: Uint8Array;
+  tileHurt = new Map<number, number>(); tileWork = new Map<number, { to: string; step: number }>();
+  /** Tiles that differ from the plans, with the moment they last changed. */
+  edits = new Map<number, number>(); tileVer = 0;
+  /** Set when cables, pipes or machines change, so the networks are traced again. */
+  rewire = true;
+  gas: Gas;
+  machines = new Set<Eid>(); // everything that draws or carries power
+  shots: Shot[] = [];
+  canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
   private nextId = 1;
   readonly w: number;
@@ -64,8 +97,16 @@ export class World {
     this.map = map; this.rng = new Rng(seed); this.w = map.w; this.h = map.h;
     const n = map.w * map.h;
     this.solid = new Uint8Array(n); this.buckets = new Array(n);
-    this.wallKind = Uint8Array.from(map.wall, (v) => (v ? (WINDOW_WALLS.has(map.walls[v - 1]) ? 2 : 1) : 0));
+    this.floor = Uint8Array.from(map.floor); this.wall = Uint8Array.from(map.wall); this.under = Uint8Array.from(map.under);
+    this.wallKind = Uint8Array.from(map.wall, (v) => wallKindOf(map.walls[v - 1]));
+    this.grille = Uint8Array.from(map.wall, (v) => (v && WINDOW_WALLS.has(map.walls[v - 1]) ? 1 : 0));
     this.dark = Uint8Array.from(this.wallKind, (v) => (v === 1 ? 1 : 0));
+    this.gas = new Gas(map.w, map.h);
+    for (let k = 0; k < n; k++) {
+      const shut = this.wallKind[k] === 1 || this.wallKind[k] === 2;
+      this.gas.open[k] = shut ? 0 : 1; this.gas.space[k] = this.floor[k] ? 0 : 1;
+      if (this.floor[k] && !shut) this.gas.fill(k, { Oxygen: CELL_MOLES * 0.21, Nitrogen: CELL_MOLES * 0.79 });
+    }
     for (const e of map.entities) this.placeFromMap(e.p, e.x, e.y, e.d ?? 0, e.color);
     this.vary();
   }
@@ -77,11 +118,39 @@ export class World {
   // ---- grid ----------------------------------------------------------------
   at(tx: number, ty: number) { return ty * this.w + tx; }
   inside(tx: number, ty: number) { return tx >= 0 && ty >= 0 && tx < this.w && ty < this.h; }
-  floorAt(tx: number, ty: number) { return this.inside(tx, ty) ? this.map.floor[this.at(tx, ty)] : 0; }
+  floorAt(tx: number, ty: number) { return this.inside(tx, ty) ? this.floor[this.at(tx, ty)] : 0; }
   wallAt(tx: number, ty: number) { return this.inside(tx, ty) ? this.wallKind[this.at(tx, ty)] : 0; }
   areaAt(x: number, y: number) { const a = this.inside(x | 0, y | 0) ? this.map.area[this.at(x | 0, y | 0)] : 0; return a ? this.map.areas[a - 1] : null; }
-  /** Walls, space, furniture and closed doors. */
-  blocked = (tx: number, ty: number): boolean => !this.floorAt(tx, ty) || this.wallKind[this.at(tx, ty)] > 0 || this.solid[this.at(tx, ty)] > 0;
+  /** Walls, furniture, closed doors and the edge of the map. Open space does not stop anyone. */
+  blocked = (tx: number, ty: number): boolean => tx < 1 || ty < 1 || tx >= this.w - 1 || ty >= this.h - 1 || this.wallKind[this.at(tx, ty)] > 0 || this.solid[this.at(tx, ty)] > 0;
+  wallId(k: number): string | undefined { return this.map.walls[this.wall[k] - 1]; }
+  floorId(k: number): string | undefined { return this.map.floors[this.floor[k] - 1]; }
+  /** Nothing to stand on or hold within a tile: you float. */
+  adrift(x: number, y: number) { const tx = Math.floor(x), ty = Math.floor(y); if (this.floorAt(tx, ty)) return false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (this.floorAt(tx + a, ty + b)) return false; return true; }
+  /** Changes what is built on a tile. Air, sight, movement and power all follow from here. */
+  setTile(k: number, t: { wall?: string | null; floor?: string | null; grille?: number; under?: number }) {
+    const was = this.wallKind[k];
+    if (t.wall !== undefined) { this.wall[k] = t.wall ? this.map.walls.indexOf(t.wall) + 1 : 0; this.wallKind[k] = wallKindOf(t.wall ?? undefined); this.tileHurt.delete(k); this.tileWork.delete(k); }
+    if (t.grille !== undefined) this.grille[k] = t.grille;
+    if (t.under !== undefined && t.under !== this.under[k]) { this.under[k] = t.under; this.rewire = true; }
+    if (t.floor !== undefined) { this.floor[k] = t.floor ? this.map.floors.indexOf(t.floor) + 1 : 0; this.gas.setSpace(k, !this.floor[k] || t.floor === 'Lattice'); }
+    const now = this.wallKind[k];
+    if (was !== now) { this.airtight(k); const d = now === 1 ? 1 : 0; if (this.dark[k] !== d) { this.dark[k] = d; this.sightVer++; } }
+    this.mark(k);
+  }
+  mark(k: number) { this.edits.set(k, ++this.tileVer); }
+  private airtight(k: number) {
+    const kind = this.wallKind[k], d = this.doorAt(k % this.w, Math.floor(k / this.w));
+    this.gas.setOpen(k, kind !== 1 && kind !== 2 && (!d || d.door!.state === DOOR.open || d.door!.state === DOOR.opening), true);
+  }
+  cracks(k: number): number { const h = this.tileHurt.get(k); if (!h) return 0; const n = PROTOS[this.wallId(k)!]?.hp?.n ?? 100; return Math.min(3, 1 + Math.floor((h / n) * 3)); }
+  tile(k: number): Tile { return { f: this.floor[k], w: this.wall[k], g: this.grille[k], u: this.under[k], c: this.cracks(k) }; }
+  /** Why a firelock is shut: bad air or fire on one side of it. */
+  trouble(d: Ent): boolean {
+    const k = this.at(Math.floor(d.x), Math.floor(d.y)), g = this.gas; let lo = Infinity, hi = -Infinity, hot = false;
+    for (const o of [1, -1, this.w, -this.w]) { const n = k + o; if (!g.open[n]) continue; const p = g.pressure(n); lo = Math.min(lo, p); hi = Math.max(hi, p); if (g.fire[n] || (g.temp[n] > 330 && p > 5)) hot = true; }
+    return hot || (hi > -Infinity && (hi - lo > 20 || lo < 60));
+  }
   doorAt(tx: number, ty: number): Ent | undefined {
     for (const id of this.on(tx, ty)) { const e = this.ents.get(id)!; if (e.door) return e; }
     return undefined;
@@ -107,6 +176,7 @@ export class World {
     if (e.door) {
       const k = this.at(Math.floor(e.x), Math.floor(e.y)), v = e.def.occluder !== false && (e.door.state === DOOR.closed || e.door.state === DOOR.closing) ? 1 : 0;
       if (this.dark[k] !== v) { this.dark[k] = v; this.sightVer++; }
+      this.gas.setOpen(k, this.ents.has(e.id) && e.door.state !== DOOR.open && e.door.state !== DOOR.opening ? false : !this.wallAt(Math.floor(e.x), Math.floor(e.y)));
     }
     const was = this.solidMark.get(e.id);
     const now = !e.holder && this.ents.has(e.id) && this.isSolidNow(e) ? this.at(Math.floor(e.x), Math.floor(e.y)) : undefined;
@@ -131,7 +201,7 @@ export class World {
     if (!def) throw new Error(`unknown prototype ${p}`);
     const e: Ent = { id: this.nextId++, p, def, x, y, dir, holder: 0, slot: '', gx: 0, gy: 0, rot: 0 };
     this.ents.set(e.id, e);
-    if (def.door) { e.door = { state: DOOR.closed, until: 0, denyUntil: 0 }; this.doors.add(e.id); }
+    if (def.door) { e.door = { state: def.door.firelock ? DOOR.open : DOOR.closed, until: 0, denyUntil: 0 }; this.doors.add(e.id); }
     if (def.locker) { e.locker = { open: false, locked: def.lock?.locked ?? false }; e.items = []; }
     if (def.storage) e.items = [];
     if (def.vending) e.stock = { ...def.vending.stock };
@@ -140,6 +210,15 @@ export class World {
     if (def.stack) e.count = def.stack.count;
     if (def.telecom) this.servers.add(e.id);
     if (def.idCard) { e.idJob = def.idCard.job; e.access = def.idCard.job ? JOB[def.idCard.job]?.access.slice() ?? [] : (def.access ?? []).slice(); }
+    if (def.tank ?? def.canister) { const t = (def.tank ?? def.canister)!; e.air = mix(t.volume, t.moles, T20); }
+    if (def.canister) this.canisters.add(e.id);
+    if (/^AirAlarm/.test(p)) this.alarms.add(e.id);
+    if (/^AmeController/.test(p)) { e.charge = 1000; e.on = true; e.level = 3; }
+    if (def.battery) e.charge = def.battery.start;
+    if (def.ammo) e.rounds = def.ammo.proto ? def.ammo.cap : 0;
+    if (def.gun?.mags) { e.items = []; if (def.gun.mag) this.put(this.create(def.gun.mag, x, y), e, 'mag'); }
+    if (/Recharger/.test(p)) e.items = [];
+    if ((def.power || def.cell || def.supply != null || /^Gas(Miner|Outlet)/.test(p)) && !def.item) { this.machines.add(e.id); this.rewire = true; if (def.power) e.powered = true; }
     if (def.pda) {
       e.items = [];
       if (def.pda.idCard && PROTOS[def.pda.idCard]) { const c = this.create(def.pda.idCard, x, y); this.put(c, e, 'pda'); }
@@ -183,7 +262,7 @@ export class World {
     for (const id of e.items ?? []) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.body) for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.holder) this.detach(e);
-    this.ents.delete(e.id); this.bodies.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.servers.delete(e.id);
+    this.ents.delete(e.id); this.bodies.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.servers.delete(e.id); if (this.machines.delete(e.id)) this.rewire = true;
     this.track(e);
   }
 
@@ -291,7 +370,7 @@ export class World {
   // ---- people --------------------------------------------------------------
   spawnBody(name: string, job: string, look: Look, x: number, y: number): Ent {
     const e = this.create('Human', x, y);
-    e.body = { name, job, look, hands: [0, 0], active: 0, slots: {}, downUntil: 0, seat: 0, inside: 0, pulling: 0, ui: 0, resistAt: 0, standAt: 0, slideX: 0, slideY: 0, slideUntil: 0, stepped: 0, lookVer: 1, invVer: 1, nextUse: 0 };
+    e.body = { name, job, look, hands: [0, 0], active: 0, slots: {}, downUntil: 0, seat: 0, inside: 0, pulling: 0, ui: 0, resistAt: 0, standAt: 0, slideX: 0, slideY: 0, slideUntil: 0, stepped: 0, lookVer: 1, invVer: 1, nextUse: 0, life: newLife(), doing: null, hitAt: 0, combat: false, driftX: 0, driftY: 0, aim: null, recoil: 0, trail: [], scan: 0 };
     this.bodies.add(e.id);
     const def = JOB[job];
     if (def) {
@@ -339,12 +418,20 @@ export class World {
   loseDependents(e: Ent, slot: string) {
     const deps = slot === 'jumpsuit' ? NEEDS_JUMPSUIT : slot === 'outer' ? ['suitstorage'] : [];
     for (const s of deps) { const it = this.get(e.body!.slots[s]); if (it) this.toFloor(it, e.x + this.rng.range(-0.3, 0.3), e.y + this.rng.range(-0.2, 0.3)); }
+    if (slot === 'outer') { const h = this.get(e.body!.slots.head); if (h?.mode === 7) this.remove(h); } // a hardsuit's helmet goes with it
   }
+
+  /** Drops someone where they stand. `keep` leaves things in their hands. */
+  fall(e: Ent, sec: number, keep = false) { knockDown(this, e, sec, keep); }
+  live(k: number, bit: number) { return liveWire(this, k, bit); }
 
   sound(s: string, x: number, y: number, vol = 1, range = 9) { this.happenings.push({ k: 'sound', s, x, y, vol, range }); }
   tell(to: Eid, text: string, tone?: 'info' | 'warn') { this.happenings.push({ k: 'tell', to, text, tone }); }
   log(who: Eid, text: string) { this.happenings.push({ k: 'log', who, text }); }
 }
+
+/** A bullet in flight. */
+export interface Shot { x: number; y: number; vx: number; vy: number; left: number; by: Eid; damage: Record<string, number>; stamina: number }
 
 const HUMAN: Proto = { id: 'Human', name: 'person', desc: '', sprite: [] };
 

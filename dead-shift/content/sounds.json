@@ -130,5 +130,159 @@
   "Effects/Footsteps/grass1.ogg",
   "Effects/Footsteps/grass2.ogg",
   "Effects/Footsteps/grass3.ogg"
+ ],
+ "alarm": [
+  "own:siren"
+ ],
+ "bandage": [
+  "own:cloth"
+ ],
+ "thud": [
+  "own:body1",
+  "own:body2"
+ ],
+ "crowbar": [
+  "own:pry"
+ ],
+ "deathgasp": [
+  "own:gasp"
+ ],
+ "deconstruct": [
+  "own:clunk",
+  "own:ratchet"
+ ],
+ "build": [
+  "own:ratchet"
+ ],
+ "defib_charge": [
+  "own:charge"
+ ],
+ "defib_zap": [
+  "own:zap"
+ ],
+ "empty": [
+  "Weapons/Guns/Empty/empty.ogg"
+ ],
+ "firelock": [
+  "Machines/airlock_close.ogg"
+ ],
+ "glass_break": [
+  "Effects/glass_break1.ogg",
+  "Effects/glass_break2.ogg",
+  "Effects/glass_break3.ogg"
+ ],
+ "glass_hit": [
+  "own:glass"
+ ],
+ "hiss": [
+  "Effects/internals.ogg",
+  "own:hiss"
+ ],
+ "ignite": [
+  "Effects/fire.ogg",
+  "own:ignite"
+ ],
+ "mag_in": [
+  "Weapons/Guns/MagIn/pistol_magin.ogg"
+ ],
+ "mag_out": [
+  "Weapons/Guns/MagOut/pistol_magout.ogg"
+ ],
+ "metal_break": [
+  "own:crack",
+  "own:club"
+ ],
+ "metal_hit": [
+  "Effects/metal_thud1.ogg",
+  "Effects/metal_thud2.ogg"
+ ],
+ "grille_hit": [
+  "Weapons/grille_hit.ogg"
+ ],
+ "power_off": [
+  "own:down"
+ ],
+ "power_on": [
+  "own:up"
+ ],
+ "scanner": [
+  "Items/Medical/healthscanner.ogg",
+  "own:up"
+ ],
+ "sparks": [
+  "own:spark"
+ ],
+ "spray": [
+  "own:hiss"
+ ],
+ "swing": [
+  "own:miss"
+ ],
+ "punch": [
+  "own:fist1",
+  "own:fist2"
+ ],
+ "hit": [
+  "own:club",
+  "own:fist2"
+ ],
+ "smash": [
+  "own:club",
+  "own:crack"
+ ],
+ "slash": [
+  "own:slice"
+ ],
+ "sear": [
+  "Weapons/Guns/Hits/disabler_sear.ogg",
+  "own:sear"
+ ],
+ "stun": [
+  "own:zap"
+ ],
+ "welder": [
+  "own:weld"
+ ],
+ "welder_on": [
+  "own:ignite"
+ ],
+ "welder_off": [
+  "Machines/lightswitch.ogg"
+ ],
+ "blade_on": [
+  "own:hum"
+ ],
+ "blade_off": [
+  "own:down"
+ ],
+ "wind": [
+  "own:gust"
+ ],
+ "wirecutter": [
+  "own:snip"
+ ],
+ "screwdriver": [
+  "own:ratchet"
+ ],
+ "ratchet": [
+  "own:ratchet"
+ ],
+ "gunshot": [
+  "Weapons/Guns/Gunshots/pistol.ogg",
+  "own:shot"
+ ],
+ "shotgun": [
+  "Weapons/Guns/Gunshots/shotgun.ogg",
+  "own:shot"
+ ],
+ "laser": [
+  "Weapons/Guns/Gunshots/laser.ogg",
+  "own:sear"
+ ],
+ "bullet_hit": [
+  "Weapons/Guns/Hits/bullet_hit.ogg"
+ ],
+ "burning": [
+  "own:ignite"
  ]
 }

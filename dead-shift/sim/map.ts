@@ -5,11 +5,16 @@ export interface StationMap {
   id: string; name: string; w: number; h: number;
   floors: string[]; walls: string[]; areas: Area[];
   floor: number[]; wall: number[]; area: number[]; // index + 1 into the lists above, 0 for none
+  /** Runs under the floor: 1 high, 2 medium, 4 low voltage; 8 air supply, 16 waste pipe. */
+  under: number[];
   entities: MapEntity[]; spawns: Record<string, [number, number][]>; lateSpawns: [number, number][]; slots: Record<string, number>;
 }
 /** Directions in the order the art uses: south, north, east, west. */
 export const DIRS: [number, number][] = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 export const WINDOW_WALLS = new Set(['Window', 'ReinforcedWindow', 'ShuttleWindow']);
+/** What each kind of wall tile stops: 0 nothing, 1 people, air and sight, 2 people and air, 3 people only. */
+export const wallKindOf = (id: string | undefined): number => (!id || id === 'GrilleBroken' ? 0 : WINDOW_WALLS.has(id) ? 2 : /Grille|Girder/.test(id) ? 3 : 1);
+export const HV = 1, MV = 2, LV = 4, SUPPLY = 8, WASTE = 16;
 
 export function dirOf(dx: number, dy: number, prev = 0): number {
   if (!dx && !dy) return prev;

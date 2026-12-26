@@ -5,6 +5,10 @@ import type { MoveInput } from './move.ts';
 import { dirOf } from './map.ts';
 import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
+import { carryOn, limp, live, stopDoing } from './life.ts';
+import { firelocks, pipeTick, powerTick } from './power.ts';
+import { shotTick } from './combat.ts';
+import { alight } from './machines.ts';
 
 export const RESIST_SECONDS = 120; // SS14 ResistLocker
 
@@ -13,7 +17,35 @@ export function step(w: World) {
   doors(w);
   thrown(w);
   dragged(w);
+  air(w);
+  shotTick(w);
+  if (w.tick % TICK_RATE === 1) powerTick(w);
+  if (w.tick % TICK_RATE === 13) alight(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
+}
+
+/** Air moves twice a second, a piece of the work on each of several ticks. */
+const AIR_STEP = TICK_RATE / 2;
+function air(w: World) {
+  switch (w.tick % AIR_STEP) {
+    case 0: rushing.clear(); w.gas.onRush = (a, b) => { rush(w, a); rush(w, b); }; w.gas.equalise(); break;
+    case 2: w.gas.share(); break;
+    case 4: w.gas.burn(); break;
+    case 6: pipeTick(w, 0.5); break;
+    case 8: firelocks(w, rushing); blast(w); break;
+  }
+}
+const rushing = new Set<number>();
+/** Air tearing through a doorway drops the firelock there at once. */
+function rush(w: World, k: number) {
+  const d = w.doorAt(k % w.w, Math.floor(k / w.w));
+  if (!d?.def.door!.firelock || d.door!.state !== DOOR.open || w.tick < (d.busyUntil ?? 0) || !w.trouble(d)) return;
+  d.door!.state = DOOR.closing; d.door!.until = w.ticks(0.2); w.refreshSolid(d); w.sound('firelock', d.x, d.y, 0.8, 12);
+}
+/** Fire breaks windows, and a gale is loud. */
+function blast(w: World) {
+  const g = w.gas;
+  if (g.wind.length && w.tick % 40 < AIR_STEP) { const top = g.wind.reduce((a, b) => (b[2] > a[2] ? b : a)); if (top[2] > 25) w.sound('wind', (top[0] % w.w) + 0.5, Math.floor(top[0] / w.w) + 0.5, Math.min(1, top[2] / 120), 16); }
 }
 
 // ---- doors -----------------------------------------------------------------
@@ -31,6 +63,7 @@ export function openDoor(w: World, d: Ent) {
   if (d.door!.state !== DOOR.closed) return;
   d.door!.state = DOOR.opening; d.door!.until = w.ticks(C.doorOpenOne);
   w.refreshSolid(d);
+  if (d.def.door!.firelock) { d.busyUntil = w.ticks(4); return w.sound('firelock', d.x, d.y, 0.6, 10); }
   w.sound(/External/.test(d.p) ? 'airlock_ext_open' : 'airlock_open', d.x, d.y, 0.7);
 }
 export function closeDoor(w: World, d: Ent): boolean {
@@ -44,6 +77,10 @@ export function closeDoor(w: World, d: Ent): boolean {
 export function tryDoor(w: World, d: Ent, by: Ent) {
   const s = d.door!;
   if (s.state !== DOOR.closed || w.tick < s.denyUntil) return;
+  if (d.welded || (d.powered === false && !d.def.door!.firelock) || (d.def.door!.firelock && (w.trouble(d) || d.mode))) {
+    s.denyUntil = w.ticks(1.5);
+    return w.tell(by.id, d.welded ? 'It is welded shut.' : d.def.door!.firelock ? 'Danger on the other side. A crowbar would force it.' : 'No power. A crowbar would open it.', 'warn');
+  }
   if (w.allowed(by, d.def.reader)) return openDoor(w, d);
   s.denyUntil = w.ticks(C.doorDeny + 0.6);
   w.sound('airlock_deny', d.x, d.y, 0.6);
@@ -53,7 +90,8 @@ export function tryDoor(w: World, d: Ent, by: Ent) {
 function doors(w: World) {
   for (const id of w.doors) {
     const d = w.get(id)!, s = d.door!;
-    if (s.state === DOOR.closed || w.tick < s.until) continue;
+    if (s.state === DOOR.closed || w.tick < s.until || (d.def.door!.firelock && s.state === DOOR.open)) continue;
+    if (s.state === DOOR.open && d.powered === false) continue; // nothing to drive it shut
     if (s.state === DOOR.opening) { s.state = DOOR.open; s.until = w.ticks(C.doorOpenTwo + C.autoClose); }
     else if (s.state === DOOR.open) { if (!closeDoor(w, d)) s.until = w.ticks(1); }
     else if (s.state === DOOR.closing) { s.state = DOOR.closed; s.until = 0; }
@@ -70,7 +108,7 @@ function thrown(w: World) {
     const tx = Math.floor(nx), ty = Math.floor(ny);
     // Thrown items clear tables and machines, but not walls, windows or shut doors.
     const door = w.doorAt(tx, ty);
-    if (!w.floorAt(tx, ty) || w.wallAt(tx, ty) || (door && door.door!.state !== DOOR.open && door.door!.state !== DOOR.opening)) { land(w, e); continue; }
+    if (!w.inside(tx, ty) || w.wallAt(tx, ty) || (door && door.door!.state !== DOOR.open && door.door!.state !== DOOR.opening)) { land(w, e); continue; }
     w.moveTo(e, nx, ny);
     if (--f.left <= 0) land(w, e);
   }
@@ -87,7 +125,7 @@ export function letGo(w: World, e: Ent) {
   let best: [number, number] | null = null, bd = 9;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const tx = Math.floor(t.x) + dx, ty = Math.floor(t.y) + dy, d = Math.hypot(tx + 0.5 - t.x, ty + 0.5 - t.y);
-    if (d < bd && !w.blocked(tx, ty) && !(w.doorAt(tx, ty)) && !bodyOn(w, tx, ty)) { bd = d; best = [tx + 0.5, ty + 0.5]; }
+    if (d < bd && !w.blocked(tx, ty) && w.floorAt(tx, ty) && !(w.doorAt(tx, ty)) && !bodyOn(w, tx, ty)) { bd = d; best = [tx + 0.5, ty + 0.5]; }
   }
   if (best) w.moveTo(t, best[0], best[1]);
   w.refreshSolid(t);
@@ -114,13 +152,13 @@ function dragged(w: World) {
 }
 
 // ---- bodies ----------------------------------------------------------------
-export const isDown = (w: World, e: Ent) => e.body!.downUntil > w.tick;
+export const isDown = (w: World, e: Ent) => e.body!.downUntil > w.tick || e.body!.life.state > 0;
 
 /** Speed multiplier the client also needs for prediction. */
 export function speedFactor(w: World, e: Ent): number {
   const b = e.body!;
-  if (isDown(w, e) || b.seat || b.inside) return 0;
-  return b.pulling ? PULL_FACTOR : 1;
+  if (isDown(w, e) || b.seat || b.inside || w.adrift(e.x, e.y)) return 0;
+  return (b.pulling ? PULL_FACTOR : 1) * limp(w, e);
 }
 
 /** One movement step. Runs only on the authority; the client predicts with the same `slide`. */
@@ -135,8 +173,9 @@ export function walk(w: World, e: Ent, i: MoveInput) {
     return;
   }
   if (!pushing) { b.standAt = 0; b.resistAt = b.inside ? b.resistAt : 0; }
-  const f = speedFactor(w, e), [vx, vy] = wish(i, f);
+  const f = Math.round(speedFactor(w, e) * 100) / 100, [vx, vy] = wish(i, f); // the client is told whole per cents
   if (!vx && !vy) return;
+  if (!w.floorAt(Math.floor(e.x), Math.floor(e.y))) { b.driftX = vx; b.driftY = vy; }
   const x0 = e.x, y0 = e.y, m = { x: e.x, y: e.y };
   const bump = slide(m, vx, vy, w.blocked);
   e.dir = dirOf(i.dx, i.dy, e.dir);
@@ -152,7 +191,7 @@ function footsteps(w: World, e: Ent, dist: number, run: boolean) {
   if (b.stepped < (run ? 2 : 1.6)) return;
   b.stepped = 0;
   const shoes = w.get(b.slots.shoes);
-  const f = w.map.floors[w.floorAt(Math.floor(e.x), Math.floor(e.y)) - 1];
+  const f = w.map.floors[w.floorAt(Math.floor(e.x), Math.floor(e.y)) - 1]; if (!f) return;
   const kind = shoes && /Clown/.test(shoes.p) ? 'clownstep' : (TILES[f]?.steps ?? 'FootstepFloor').replace('Footstep', 'step_').toLowerCase();
   w.sound(kind, e.x, e.y, run ? 0.35 : 0.12, run ? 9 : 4);
 }
@@ -172,16 +211,17 @@ function slip(w: World, e: Ent, vx: number, vy: number) {
   }
 }
 
-export function knockDown(w: World, e: Ent, sec: number) {
+export function knockDown(w: World, e: Ent, sec: number, keep = false) {
   const b = e.body!;
   b.downUntil = Math.max(b.downUntil, w.ticks(sec));
   if (b.seat) stand(w, e);
-  for (const id of b.hands) { const it = w.get(id); if (it) w.toFloor(it, ...scatter(w, e.x, e.y)); }
+  stopDoing(w, e);
+  if (!keep) for (const id of b.hands) { const it = w.get(id); if (it) w.toFloor(it, ...scatter(w, e.x, e.y)); }
   if (b.pulling) letGo(w, e);
 }
 /** A spot near a point that is not inside a wall. */
 export function scatter(w: World, x: number, y: number, r = 0.35): [number, number] {
-  for (let i = 0; i < 6; i++) { const nx = x + w.rng.range(-r, r), ny = y + w.rng.range(-r, r); if (w.floorAt(Math.floor(nx), Math.floor(ny)) && !w.wallAt(Math.floor(nx), Math.floor(ny))) return [nx, ny]; }
+  for (let i = 0; i < 6; i++) { const nx = x + w.rng.range(-r, r), ny = y + w.rng.range(-r, r); if (!w.wallAt(Math.floor(nx), Math.floor(ny))) return [nx, ny]; }
   return [x, y];
 }
 
@@ -189,6 +229,10 @@ export function stand(w: World, e: Ent) { e.body!.seat = 0; e.body!.standAt = 0;
 
 function bodyTick(w: World, e: Ent) {
   const b = e.body!;
+  live(w, e); carryOn(w, e);
+  if (!b.inside && !b.pulling && !e.pulledBy && w.adrift(e.x, e.y)) { // no footing and nothing to hold: you keep going
+    const m = { x: e.x, y: e.y }; if (slide(m, b.driftX, b.driftY, w.blocked)) { b.driftX *= -0.4; b.driftY *= -0.4; } w.moveTo(e, m.x, m.y);
+  }
   if (b.slideUntil > w.tick) {
     const m = { x: e.x, y: e.y };
     slide(m, b.slideX * DT, b.slideY * DT, w.blocked);
