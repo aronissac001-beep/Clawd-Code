@@ -261,7 +261,9 @@ export class Hud {
   // ---- talking ---------------------------------------------------------------------------
   chat(m: any, live = true) {
     this.lines.push(m); if (this.lines.length > 120) this.lines.shift();
-    if (live) {
+    // Voices too far off to make out stay in the log, not across the view.
+    const text = String(m.x ?? ''), lost = (text.match(/~/g)?.length ?? 0) > text.replace(/\s/g, '').length * 0.35;
+    if (live && !lost) {
       const f = $('#feed'), el = this.chatLine(m); f.append(el); while (f.children.length > 5) f.firstChild!.remove();
       setTimeout(() => { el.classList.add('old'); setTimeout(() => el.remove(), 700); }, 9000);
       if (this.sheet !== 'chat' && m.id !== this.st.me && m.ch !== 'system') { this.unread++; $('#b-chat').dataset.n = String(Math.min(99, this.unread)); }

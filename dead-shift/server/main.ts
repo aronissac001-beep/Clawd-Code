@@ -65,7 +65,7 @@ const http = createServer((q, r) => {
     q.on('data', (d) => { body += d; if (body.length > 1000) q.destroy(); });
     q.on('end', () => {
       let m: any = {}; try { m = JSON.parse(body || '{}') ?? {}; } catch { /* defaults */ }
-      const crew = Math.max(12, Math.min(40, Math.round(Number(m.crew)) || 24));
+      const crew = process.env.EMPTY_STATION === '1' ? 0 : Math.max(12, Math.min(40, Math.round(Number(m.crew)) || 24));
       json(r, 200, { code: openRoom({ isPublic: m.public === true, name: mask(clean(m.name, 32)) || 'Unnamed shift', crew }) });
     });
     return;

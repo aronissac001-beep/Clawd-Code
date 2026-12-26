@@ -61,6 +61,7 @@ async function breach(b, url, size, live) {
   const kpa = () => p.s(() => window.deadshift.hud.ui?.kpa ?? -1), low = await kpa(); await until(async () => (await kpa()) > low + 15, 25000); const now = await kpa(); say(now > low + 15, `the pressure climbs again (${low} to ${now} kPa)`); await snap('6refill');
   say(!p.errors.length, 'no script errors', p.errors.join('\n').slice(0, 900)); await p.c.close();
 }
+process.env.EMPTY_STATION = '1'; // no crew: a good engineer would mend the hole first
 const own = !process.env.URL, host = own ? await server(Number(process.env.PORT ?? 8223)) : { url: process.env.URL, stop() {} }, b = await browser(), only = process.argv[2];
 try { await Promise.all(SIZES.filter((s) => !only || `${s.width}x${s.height}` === only).map((s) => { const live = {}; return breach(b, host.url, s, live).catch(async (e) => { failed++; if (live.p) console.log(await live.p.s(() => { const { st, hud } = window.deadshift; return JSON.stringify({ at: [st.x, st.y], hands: hud.inv.hands.map((h) => h?.p), me: st.me2, near: [...st.things.values()].filter((t) => Math.hypot(t.x - st.x, t.y - st.y) < 1.6).map((t) => [t.p, t.x.toFixed(2), t.y.toFixed(2), t.state]) }); }).catch(() => '')); await live.snap?.('stopped').catch(() => {}); console.log(`FAIL ${s.width}x${s.height} stopped: ${e.stack.slice(0, 600)}`); }); })); } finally { await b.close(); host.stop(); }
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

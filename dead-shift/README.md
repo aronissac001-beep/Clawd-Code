@@ -27,13 +27,13 @@ What free means here (reported by third-party sites on 26 December 2026; confirm
 - It sleeps after 15 minutes with nobody connected. The next visitor waits about a minute. It stays awake while someone plays.
 - 750 hours a month, enough for one service running non-stop.
 - About 5 GB of traffic a month. A first visit is about 4 MB and play is about 4 MB an hour each, so roughly a thousand first visits.
-- A tenth of a processor and 512 MB of memory. In a container held to that, one shift with 12 moving players got all 20 of the 20 updates a second, using about 55 MB. Two such shifts at once got about 18, so clocks run roughly a tenth slow. Expect a hiccup of up to about half a second now and then. Render's own processors have not been measured.
+- A tenth of a processor and 512 MB of memory. In a container held to that, one shift with 12 moving players and 24 thinking bots got 19.4 to 19.8 of the 20 updates a second, using about 100 MB. Two such shifts at once got about 17.7, so clocks run roughly a tenth slow. Starting a shift costs a few seconds of catching up, and hiccups of up to about 0.8 s happen now and then. Render's own processors have not been measured.
 - A new push to this branch rebuilds the server and ends running shifts.
 
 Any server with Docker also works. Point a domain at it and run `BIND=127.0.0.1 TRUST_PROXY=1 DOMAIN=play.example.com docker compose --profile web up -d`; Caddy fetches the certificate.
 Restarting or redeploying ends every running shift.
 
-Settings: `PORT`, `MAX_ROOMS`, `LOG_DIR` (action logs, one JSON line each), `TRUST_PROXY=1` only behind a proxy, `IP_HEADER` if the host puts the visitor's address in its own header.
+Settings: `EMPTY_STATION=1` opens shifts without bots (for tests), `PORT`, `MAX_ROOMS`, `LOG_DIR` (action logs, one JSON line each), `TRUST_PROXY=1` only behind a proxy, `IP_HEADER` if the host puts the visitor's address in its own header.
 
 Optional AI small talk, off by default and **not free**: set `ANTHROPIC_API_KEY` and `WIT_BUDGET_USD` (for example `2`) on the server. It can reword a bot's reply and sort a message the bots did not understand, which sends that message to Anthropic, so tell your players. It stops at the budget, counted in `LOG_DIR`; on a host that wipes its disk, such as Render's free plan, the count starts again after each restart, so also set a spending limit in the Anthropic Console. `WIT_MODEL` changes the model from `claude-opus-5-6`, which requires 30-day data retention.
 
