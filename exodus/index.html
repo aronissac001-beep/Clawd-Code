@@ -618,7 +618,7 @@ button.civ.sponsor.on { border-color: var(--acc); border-left-color: var(--civ);
 <script id="engine">
 // ===== core.js : RNG, encoding, hex grid, heap (Hexarch: Exodus) =====
 'use strict';
-const HX_VERSION = '1.1.0';
+const HX_VERSION = '1.1.1';
 const SAVE_FORMAT = 1;
 const SQ3 = Math.sqrt(3);
 
@@ -4356,7 +4356,7 @@ function checkElimination(G, pid) {
   P.alive = false;
   for (const u of G.units.filter(x => x.owner === pid)) removeUnit(G, u);
   for (const k of Object.keys(G.war)) { const [a, b] = k.split('-').map(Number); if (a === pid || b === pid) delete G.war[k]; }
-  G.offers = G.offers.filter(o => o.from !== pid && o.to !== pid && o.target !== pid); // nobody is left to keep a promise
+  G.offers = G.offers.filter(o => o.from !== pid && o.to !== pid && o.target !== pid && !(o.items || []).some(it => it.target === pid)); // nobody is left to keep a promise
   if (G.sats.some(s => s.owner === pid)) { G.sats = G.sats.filter(s => s.owner !== pid); G._satVer = (G._satVer || 0) + 1; }
   for (const Q of G.players) if (Q.human) logEvent(G, Q.id, Q.id === pid ? 'Your faction has fallen.' : Q.met.includes(pid) ? `The ${CIVS[P.civ].name} have been destroyed.` : 'A faction you have not met has been destroyed.', -1);
 }
@@ -4700,9 +4700,10 @@ function gptRoom(G, pid) {
   for (const d of G.deals || []) if (d.kind === 'gpt') n += d.to === pid ? d.amount : d.from === pid ? -d.amount : 0;
   return Math.max(0, Math.floor(n));
 }
-function itemStatus(G, a, b, it) {
+// `items`: the whole deal it belongs to. At war nothing can be traded unless the same deal makes peace.
+function itemStatus(G, a, b, it, items) {
   const giver = it.by === -1 ? a : it.by, recv = giver === a ? b : a, P = G.players[giver];
-  if (it.kind !== 'peace' && atWar(G, a, b)) return { ok: false, why: 'You are at war.' };
+  if (it.kind !== 'peace' && atWar(G, a, b) && !(items || []).some(x => x.kind === 'peace')) return { ok: false, why: 'You are at war.' };
   switch (it.kind) {
     case 'gold': return it.amount > 0 && P.gold >= it.amount ? { ok: true } : { ok: false, why: 'Not enough credits.' };
     case 'gpt': return it.amount > 0 && gptRoom(G, giver) >= it.amount ? { ok: true } : { ok: false, why: 'Income too low for another payment every turn.' };
@@ -4744,7 +4745,7 @@ function dealValue(G, pid, other, items) {
   return v;
 }
 function dealVerdict(G, ai, other, items) {
-  for (const it of items) { const st = itemStatus(G, other, ai, it); if (!st.ok) return { ok: false, why: `${itemLabel(G, it)}: ${st.why}` }; }
+  for (const it of items) { const st = itemStatus(G, other, ai, it, items); if (!st.ok) return { ok: false, why: `${itemLabel(G, it)}: ${st.why}` }; }
   if (!items.length) return { ok: false, why: 'Add something to the deal.' };
   const v = dealValue(G, ai, other, items);
   if (v >= 0) return { ok: true, v };
@@ -4864,12 +4865,12 @@ function answerOffer(G, id, yes) {
   const i = G.offers.findIndex(o => o.id === id); if (i < 0) return false;
   const o = G.offers[i]; G.offers.splice(i, 1);
   if (o.kind === 'peace' || !o.kind) { if (yes && atWar(G, o.from, o.to)) makePeace(G, o.from, o.to); }
-  else if (o.kind === 'deal') { if (yes) { const ok = o.items.every(it => itemStatus(G, o.from, o.to, it).ok); if (ok) executeDeal(G, o.from, o.to, o.items); else return false; } }
+  else if (o.kind === 'deal') { if (yes) { const ok = o.items.every(it => itemStatus(G, o.from, o.to, it, o.items).ok); if (ok) executeDeal(G, o.from, o.to, o.items); else return false; } }
   else if (o.kind === 'tribute') {
     if (yes) { const amt = Math.min(o.amount, Math.floor(G.players[o.to].gold)); G.players[o.to].gold -= amt; G.players[o.from].gold += amt; }
     else { memOf(G, o.to, o.from).refused = G.turn; G._att = null; }
-  } else if (o.kind === 'joinwar') { if (yes && warStatus(G, o.to, o.target).ok) declareWar(G, o.to, o.target); }
-  else if (o.kind === 'ally') { if (yes) executeDeal(G, o.from, o.to, [{ by: -1, kind: 'ally' }]); }
+  } else if (o.kind === 'joinwar') { if (yes) { if (!warStatus(G, o.to, o.target).ok) return false; declareWar(G, o.to, o.target); } }
+  else if (o.kind === 'ally') { if (yes) { const it = { by: -1, kind: 'ally' }; if (!itemStatus(G, o.from, o.to, it).ok) return false; executeDeal(G, o.from, o.to, [it]); } }
   return true;
 }
 
@@ -4885,7 +4886,7 @@ function aiDiplomacy(G, pid) {
     // denounce the hated
     if (att <= -7 && !denounced(G, pid, Q.id) && G._rng.chance(0.4)) { denounce(G, pid, Q.id); continue; }
     // tribute from the weak and disliked
-    if (att <= -3 && G.turn - memOf(G, pid, Q.id).demand > 40 && militaryPower(G, pid) > militaryPower(G, Q.id) * 2 && G._rng.chance(0.25)) {
+    if (att <= -3 && G.turn - memOf(G, pid, Q.id).demand > 40 && militaryPower(G, pid) > militaryPower(G, Q.id) * 2 && (!Q.human || tributeAmount(G, pid, Q.id) >= 10) && G._rng.chance(0.25)) {
       const st = demandTribute(G, pid, Q.id);
       if (!st.ok && !st.pending && G._rng.chance(0.5)) declareWar(G, pid, Q.id);
       continue;
@@ -6338,7 +6339,7 @@ Object.assign(HX, { EVENTS, pendingEvent, resolveEvent, eclipseRound, ECLIPSE })
 const GREAT = {
   scientist: { name: 'Pioneer Scholar', glyph: '🧪', unit: 'great_scientist', act: 'Breakthrough', desc: 'Breakthrough: a large boost to your current research and +5 to your leading affinity.' },
   engineer: { name: 'Master Fabricator', glyph: '⚙️', unit: 'great_engineer', act: 'Fabricate', desc: 'Fabricate: in one of your colonies, add a lot of production (great for wonders and projects).' },
-  merchant: { name: 'Trade Magnate', glyph: '💠', unit: 'great_merchant', act: 'Venture', desc: 'Venture: a large sum of credits, larger in a foreign colony you are at peace with.' },
+  merchant: { name: 'Trade Magnate', glyph: '💠', unit: 'great_merchant', act: 'Venture', desc: 'Venture: a large sum of credits, larger beside a foreign colony you are at peace with.' },
   artist: { name: 'Muse', glyph: '🎨', unit: 'great_artist', act: 'Masterwork', desc: 'Masterwork: culture worth half a virtue, plus +2 morale in the colony for good.' },
   general: { name: 'Field Marshal', glyph: '🎖️', unit: 'great_general', desc: 'Your military units within 2 tiles fight at +15%.' },
 };
@@ -6382,12 +6383,17 @@ function generalBonus(G, u) {
   for (const x of G.units) if (x.owner === u.owner && UNITS[x.type].great === 'general' && G._grid.dist(x.tile, u.tile) <= 2) return 15;
   return 0;
 }
+// A foreign colony at peace that the unit stands beside: no unit may enter one.
+function foreignCityNear(G, u) {
+  for (const t of G._grid.within(u.tile, 1)) { const c = G._cityAt.get(t); if (c && c.owner !== u.owner && !atWar(G, u.owner, c.owner) && !isBarb(G, c.owner)) return c; }
+  return null;
+}
 function greatAction(G, u) {
   const k = UNITS[u.type].great, P = G.players[u.owner], c = G._cityAt.get(u.tile), pace = paceOf(G);
   switch (k) {
     case 'scientist': return P.research ? { ok: true, text: `+${Math.round(techCost(G, P.research, u.owner) * 0.6)} science toward ${TECHS[TECHI[P.research]].name}` } : { ok: false, why: 'Choose a research first.' };
     case 'engineer': return c && c.owner === u.owner ? { ok: !!c.build, why: c.build ? '' : 'The colony has nothing in production.', text: `+${Math.round(160 * pace)} production in ${c.name}` } : { ok: false, why: 'Move the Fabricator into one of your colonies.' };
-    case 'merchant': { const foreign = c && c.owner !== u.owner && !atWar(G, u.owner, c.owner) && !isBarb(G, c.owner); return { ok: true, text: `+${Math.round((foreign ? 220 : 140) * pace)} credits${foreign ? ' (foreign colony bonus)' : ' (more inside a foreign colony)'}` }; }
+    case 'merchant': { const foreign = foreignCityNear(G, u); return { ok: true, text: `+${Math.round((foreign ? 220 : 140) * pace)} credits${foreign ? ' (foreign colony bonus)' : ' (more beside a foreign colony)'}` }; }
     case 'artist': return c && c.owner === u.owner ? { ok: true, text: `+${Math.round(policyCost(G, u.owner) * 0.5)} culture and +2 morale here` } : { ok: false, why: 'Move the Muse into one of your colonies.' };
   }
   return { ok: false, why: 'Marshals inspire nearby units just by being there.' };
@@ -6397,7 +6403,7 @@ function useGreat(G, u) {
   const k = UNITS[u.type].great, P = G.players[u.owner], c = G._cityAt.get(u.tile), pace = paceOf(G);
   if (k === 'scientist') { P.progress[P.research] = (P.progress[P.research] || 0) + Math.round(techCost(G, P.research, u.owner) * 0.6); const pa = primaryAff(P) || aiAffinity(G, u.owner); gainAff(G, u.owner, pa, 5, 'a Pioneer Scholar'); }
   if (k === 'engineer') c.prod += Math.round(160 * pace);
-  if (k === 'merchant') { const foreign = c && c.owner !== u.owner && !atWar(G, u.owner, c.owner) && !isBarb(G, c.owner); P.gold += Math.round((foreign ? 220 : 140) * pace); }
+  if (k === 'merchant') { const foreign = foreignCityNear(G, u); P.gold += Math.round((foreign ? 220 : 140) * pace); }
   if (k === 'artist') { P.culturePool += Math.round(policyCost(G, u.owner) * 0.5); c.masterworks = (c.masterworks || 0) + 1; }
   if (P.human) logEvent(G, u.owner, `${UNITS[u.type].name}: ${st.text}.`, u.tile);
   removeUnit(G, u);
@@ -6674,7 +6680,7 @@ const CURSI = {}; CURSES.forEach(c => CURSI[c.key] = c);
 // One-off boons offered in drafts next to artifacts.
 const BOONS = [
   { key: 'treasure', name: 'Cargo Drop', glyph: '💠', text: (G, pid) => `+${boonGold(G, pid)} credits now.` },
-  { key: 'inspiration', name: 'Datacache', glyph: '💡', ok: (G, pid) => !!G.players[pid].research, text: (G, pid) => `+${boonSci(G, pid)} science toward ${TECHS[TECHI[G.players[pid].research]].name}.` },
+  { key: 'inspiration', name: 'Datacache', glyph: '💡', ok: (G, pid) => !!G.players[pid].research, text: (G, pid) => `+${boonSci(G, pid)} science toward ${G.players[pid].research ? TECHS[TECHI[G.players[pid].research]].name : 'your next research'}.` },
   { key: 'muster', name: 'Cryo Squad', glyph: '⚔️', ok: (G, pid) => ownCities(G, pid).length > 0, text: (G, pid) => `Two ${UNITS[eraUnitFor(G, pid)].name} units appear in your capital, with 15 experience.` },
   { key: 'migrants', name: 'Late Sleepers', glyph: '🧺', ok: (G, pid) => ownCities(G, pid).length > 0, text: () => '+1 citizen in each of up to three colonies.' },
   { key: 'renaissance', name: 'Archive Recovered', glyph: '📯', text: (G, pid) => `+${boonCul(G, pid)} culture now.` },
@@ -6682,7 +6688,9 @@ const BOONS = [
 ];
 const BOONI = {}; BOONS.forEach(b => BOONI[b.key] = b);
 const boonGold = (G, pid) => Math.round(90 * (1 + playerEra(G.players[pid]) * 0.8) * paceOf(G));
-const boonSci = (G, pid) => { const P = G.players[pid]; return P.research ? Math.round(techCost(G, P.research, pid) * 0.6) : 0; };
+// What Inspiration pays toward: the current research or, if that has just finished, the cheapest topic open now.
+const boonTopic = (G, pid) => { const P = G.players[pid]; return P.research || availableTechs(P).map(t => t.key || t).sort((a, b) => TECHS[TECHI[a]].cost - TECHS[TECHI[b]].cost)[0] || null; };
+const boonSci = (G, pid) => { const k = boonTopic(G, pid); return k ? Math.round(techCost(G, k, pid) * 0.6) : 0; };
 const boonCul = (G, pid) => Math.round(70 * (1 + playerEra(G.players[pid]) * 0.7) * paceOf(G));
 
 // Planetary conditions: one rule for every faction for the whole game.
@@ -6887,7 +6895,7 @@ function applyBoon(G, pid, key) {
   const P = G.players[pid], cap = G.cities.find(c => c.owner === pid && c.capital) || G.cities.find(c => c.owner === pid);
   switch (key) {
     case 'treasure': P.gold += boonGold(G, pid); break;
-    case 'inspiration': if (P.research) P.progress[P.research] = (P.progress[P.research] || 0) + boonSci(G, pid); break;
+    case 'inspiration': { const k = P.research || '_bank'; P.progress[k] = (P.progress[k] || 0) + boonSci(G, pid); break; }
     case 'muster': if (cap) { const k = eraUnitFor(G, pid); for (let n = 0; n < 2; n++) { const t = freeNear(G, cap.tile, k, null, 2); if (t >= 0) { const u = spawnUnit(G, k, pid, t); u.xp = 15; } } } break;
     case 'migrants': ownCities(G, pid).sort((a, b) => a.pop - b.pop).slice(0, 3).forEach(c => { c.pop++; assignWorkers(G, c); }); break;
     case 'renaissance': P.culturePool += boonCul(G, pid); break;
@@ -6931,7 +6939,7 @@ const QUESTS = [
     cur: (G, pid, P, q) => (P.stats.ruins || 0) - q.base, text: q => `Open ${q.need} supply pods.` },
   { key: 'settle', name: 'New Horizons', glyph: '🏕️', ok: (G, pid) => G.turn < 160 * paceOf(G), make: (G, pid, P) => ({ need: 2, base: P.stats.founded || 0, turns: 35 }),
     cur: (G, pid, P, q) => (P.stats.founded || 0) - q.base, text: q => `Found ${q.need} new colonies.` },
-  { key: 'grow', name: 'Great Colony', glyph: '🏙️', ok: (G, pid) => ownCities(G, pid).length > 0, make: (G, pid) => { const m = Math.max(...ownCities(G, pid).map(c => c.pop)); return { need: m + (m >= 10 ? 2 : 3), base: 0, turns: 30 }; },
+  { key: 'grow', name: 'Great Colony', glyph: '🏙️', ok: (G, pid) => ownCities(G, pid).length > 0, make: (G, pid) => { const m = Math.max(1, ...ownCities(G, pid).map(c => c.pop)); return { need: m + (m >= 10 ? 2 : 3), base: 0, turns: 30 }; },
     cur: (G, pid) => Math.max(0, ...ownCities(G, pid).map(c => c.pop)), text: q => `Grow a colony to size ${q.need}.` },
   { key: 'scholar', name: 'Age of Learning', glyph: '📚', ok: (G, pid, P) => availableTechs(P).length > 0, make: (G, pid, P) => ({ need: 3, base: P.techs.length, turns: 30 }),
     cur: (G, pid, P, q) => P.techs.length - q.base, text: q => `Research ${q.need} technologies.` },
@@ -6970,12 +6978,17 @@ function questInfo(G, pid, q) {
   return { key: q.key, name: Q.name, glyph: Q.glyph, text: Q.text(q), reward: rewardText(q.reward), cur: Math.max(0, Q.cur(G, pid, P, q)), need: q.need,
     left: q.until !== undefined ? q.until - G.turn : questTurns(G, q.turns) };
 }
-function pendingQuestOffer(G, pid) { const P = G.players[pid]; return P.questOffer ? P.questOffer.map(q => questInfo(G, pid, q)) : null; }
+// An offer may wait a while for an answer: its goal counts from today, not from the day it was drawn up.
+function pendingQuestOffer(G, pid) {
+  const P = G.players[pid]; if (!P.questOffer) return null;
+  return P.questOffer.map(q => questInfo(G, pid, Object.assign(q, QUESTI[q.key].make(G, pid, P))));
+}
 function acceptQuest(G, pid, i) {
   const P = G.players[pid]; if (!P.questOffer) return false;
   const q = i >= 0 ? P.questOffer[i] : null;
   P.questOffer = null;
   if (!q) return true; // declined
+  Object.assign(q, QUESTI[q.key].make(G, pid, P));
   q.until = G.turn + questTurns(G, q.turns);
   P.quest = q; P.lastQuest = q.key;
   logEvent(G, pid, `Directive accepted: ${QUESTI[q.key].name}. ${QUESTI[q.key].text(q)} Reward: ${rewardText(q.reward)}.`, -1);
@@ -10909,7 +10922,7 @@ function showTrade(them, back) {
     else { both.push(['🚪 Open borders', { by: -1, kind: 'ob' }]); both.push(['🤝 Alliance', { by: -1, kind: 'ally' }]); }
     const bothOpts = both.filter(([, it]) => !has(it) && HX.itemStatus(G, me, them, it).ok);
     const human = G.players[them].human;
-    const v = !items.length ? null : human ? (items.every(it => HX.itemStatus(G, me, them, it).ok) ? { ok: true, human: true } : { ok: false, why: 'Something in this deal is no longer possible.' }) : HX.dealVerdict(G, them, me, items);
+    const v = !items.length ? null : human ? (items.every(it => HX.itemStatus(G, me, them, it, items).ok) ? { ok: true, human: true } : { ok: false, why: 'Something in this deal is no longer possible.' }) : HX.dealVerdict(G, them, me, items);
     const side = (title, list) => h('div', { class: 'tside' }, h('div', { class: 'k' }, title),
       list.length ? list.map(it => h('button', { class: 'titem', onclick: () => { items.splice(items.indexOf(it), 1); render(); } }, h('span', null, HX.itemLabel(G, it)), h('b', null, '×'))) : h('div', { class: 's' }, 'Nothing'));
     const pick = (title, opts) => opts.length ? [h('div', { class: 'k', style: 'margin-top:10px' }, title), h('div', { class: 'chips' }, opts.map(([label, it]) => h('button', { class: 'chip add', onclick: () => add(it) }, '+ ' + label)))] : null;
