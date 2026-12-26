@@ -132,7 +132,7 @@ export const Bots = {
     for (let i = 0; i < n; i++) {
       let name = pick(NAMES); while (used.has(name)) name = pick(NAMES); used.add(name);
       const persona = weighted([['friendly', 3.5], ['neutral', 4], ['hostile', 2.5]])[0];
-      const sp = pick(G.W.spawns);
+      let sp = pick(G.W.spawns); for (let k = 0; k < 12 && G.player && dist(sp.x, sp.z, G.player.x, G.player.z) < 45; k++) sp = pick(G.W.spawns); // (not on top of you)
       const b = { id: BID++, name, persona, look: pick(LOOKS), rel: persona === 'friendly' ? 0.45 : persona === 'neutral' ? 0 : -0.6, inv: new PlayerInv(), x: sp.x, z: sp.z, hp: 100, food: 80, water: 80, home: null, plan: null, planI: 0, dead: false, respawnAt: 0, team: false, kills: 0, skill: rand(0.45, 0.95), goal: null, sayT: rand(3, 10), spawnDay: G.day };
       b.inv.belt.add('rock', 1); b.inv.belt.add('torch', 1);
       // they wash up at different times, with a head start for some

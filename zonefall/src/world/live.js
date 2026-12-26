@@ -256,7 +256,7 @@ export const Live = {
        n.gone = false; n.hp = n.maxhp; n.mesh.visible = true; n.mesh.scale.setScalar(n.s || 1); n.col.off = false; }
     for (const [id, at] of this.vegHidden) {
       if (now < at) continue; const v = this.vegById.get(id); if (P && dist(P.x, P.z, v.x, v.z) < 40) continue;
-      if (Build.builtOn(v.x, v.z, v.tree ? 0.9 : 0.3)) { this.vegHidden.set(id, now + 120); continue; }
+      if (Build.builtOn(v.x, v.z, v.tree ? 1.9 : 0.3)) { this.vegHidden.set(id, now + 120); continue; }
       this.vegHidden.delete(id); this.veg.set(id, 1); if (v.col) v.col.off = false; this.treeHp.delete(id);
     }
     // drops expire
@@ -365,12 +365,12 @@ export const Live = {
     if (n.hp <= 0) { n.gone = true; n.mesh.visible = false; n.col.off = true; n.respawnAt = G.t + 720; return true; }
     return false;
   },
-  /** plants, bushes and stumps under a new floor go (trees and rocks block building, so they're gone already) */
+  /** plants, bushes and stumps under a new floor go, and trees so close that their branches would come through the walls */
   clearUnder(x, z, r = 2.3) {
-    const W = G.W; if (!W || !W.vegChunks || !this.vegById) return; const nch = Math.ceil(W.size / 64);
-    for (let cj = Math.floor((z - r) / 64); cj <= Math.floor((z + r) / 64); cj++) for (let ci = Math.floor((x - r) / 64); ci <= Math.floor((x + r) / 64); ci++) {
+    const W = G.W; if (!W || !W.vegChunks || !this.vegById) return; const nch = Math.ceil(W.size / 64), rt = r + 1.9;
+    for (let cj = Math.floor((z - rt) / 64); cj <= Math.floor((z + rt) / 64); cj++) for (let ci = Math.floor((x - rt) / 64); ci <= Math.floor((x + rt) / 64); ci++) {
       if (ci < 0 || cj < 0 || ci >= nch || cj >= nch) continue;
-      for (const v of W.vegChunks[cj * nch + ci]) if (Math.abs(v.x - x) < r && Math.abs(v.z - z) < r && !this.vegHidden.has(v.id) && Build.builtOn(v.x, v.z, 0.1)) { this.vegHidden.set(v.id, G.t + 600); this.veg.set(v.id, 0); if (v.col) v.col.off = true; }
+      for (const v of W.vegChunks[cj * nch + ci]) if (Math.abs(v.x - x) < (v.tree ? rt : r) && Math.abs(v.z - z) < (v.tree ? rt : r) && !this.vegHidden.has(v.id) && Build.builtOn(v.x, v.z, v.tree ? 1.9 : 0.1)) { this.vegHidden.set(v.id, G.t + 600); this.veg.set(v.id, 0); if (v.col) v.col.off = true; }
     }
   },
   pickVeg(v) { this.vegHidden.set(v.id, G.t + 480); this.veg.set(v.id, 0); },

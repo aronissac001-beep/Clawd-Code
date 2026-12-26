@@ -926,6 +926,7 @@ export const UI = {
       }
       h += '<p class="dim small">Every day the cupboard takes a share of what the base cost to build: wood for wood and twig, stone for stone, metal fragments for sheet metal, HQM for armored (doors and high walls count too). The share grows with the base: 6% for the first 12 pieces, 10% up to 40, 15% up to 100, 22% beyond. If it runs dry the base decays, twig first.</p>';
       box.innerHTML = h; right.appendChild(box);
+      if (res.length) { const top = el('div', 'uk-top ' + (dying ? 'bad' : u.lasts < 1 ? 'warn' : 'good')); top.textContent = dying ? 'Decaying: needs ' + (res.filter(k => d.inv.count(k) < 1).map(nm).join(', ') || 'materials') : 'Upkeep lasts ' + days(u.lasts); right.insertBefore(top, right.firstChild); } // the answer first, the details below
       if (d.owner === 'player') right.appendChild(el('p', 'dim small', 'Your claim: resources stored here feed turrets, building and upkeep. If the cupboard is destroyed, the land is unclaimed and the base starts to decay.'));
     } : null;
     this.openInventory({ inv: d.inv, title, extra });
@@ -1125,7 +1126,8 @@ export const UI = {
         g.textAlign = 'center';
         const rects = [];
         const label = (text, x, y, font, color, force, overIcons) => {
-          if (!on(x, y, 30)) return; g.font = font; const w = g.measureText(text).width + 4, h = 12, R = [x - w / 2, y - h + 2, x + w / 2, y + 3];
+          if (!on(x, y, 30)) return; g.font = font; const w = g.measureText(text).width + 4, h = 12;
+          x = clamp(x, w / 2 + 3, S - w / 2 - 3); y = clamp(y, 13, S - 5); const R = [x - w / 2, y - h + 2, x + w / 2, y + 3];
           if (!force && rects.some(q => (!overIcons || !q.icon) && R[0] < q[2] && R[2] > q[0] && R[1] < q[3] && R[3] > q[1])) return;
           rects.push(R); g.lineWidth = 3; g.strokeStyle = 'rgba(18,12,16,.78)'; g.strokeText(text, x, y); g.fillStyle = color; g.fillText(text, x, y);
         };
@@ -1492,17 +1494,23 @@ export const UI = {
     const l = $('#loading'); l.classList.remove('hidden'); l.innerHTML = '<div class="spin"></div><p>Generating the island…</p>';
     setTimeout(() => { try { fn(); } catch (e) { console.error(e); alert('Failed to start: ' + e.message); } l.classList.add('hidden'); }, 60);
   },
-  helpScreen() {
-    const m = $('#menu');
-    m.innerHTML = `<h2>How to play</h2><div class="help">
+  helpHtml() {
+    return `
       <p><b>Survive the island.</b> You wash up on a beach with a rock and a torch. Hit trees and rocks for wood and stone (look at them and hold the hand button), pick hemp for cloth, hunt animals for meat and leather. Keep an eye on <b>health, food and water</b>.</p>
       <p><b>Build like you mean it.</b> Open the hammer menu: lay 3 m foundations, then walls, doorways, windows and roofs on their edges. Put real doors in doorways — they swing open when you walk into them and close behind you; raiders have to break them. Stairs, ladders and triangle pieces let you shape it how you like. Upgrade twig → wood → stone → sheet metal → armored.</p>
       <p><b>Claim it.</b> A Tool Cupboard on your foundations claims the land and stops decay. Keep it stocked: every day it takes a share of what the base cost to build (upkeep). Other survivors on the island build too, and now and then one who has gathered enough explosives will try to raid you, so lock your doors and upgrade your walls.</p>
       <p><b>Unlock blueprints.</b> Smash barrels and put junk in a recycler for scrap. Stand by your own workbench and open Craft → <b>Tech tree</b> to spend it on better guns, armour and explosives (Workbench T1, T2, T3).</p>
       <p><b>Explore monuments.</b> Gas stations and supermarkets have recyclers; the Dish Array, Harbor, Train Yard, Water Treatment, Airfield, Garrison 9 and the Reactor Sector hold military loot behind keycard doors (some need a fuse or a lever). Haven Market is a safe trading post. Outlaw Forts can be raided with satchels or C4.</p>
       <p><b>Controls (touch):</b> left thumb moves (push the stick all the way forward to sprint), drag anywhere on the right to look. FIRE shoots / swings / throws (drag on it to keep aiming), the eye button aims down sights, ⤒ jumps, ⤓ crouches, the hand button uses or gathers (hold). Tap belt slots to switch, eat or heal. <b>Keyboard:</b> WASD, mouse look (click to lock), left click fire, right click aim, Space jump, C crouch, Shift sprint, E use, R reload, H heal, 1–6 belt, Tab inventory, Q craft, M map, B build (Q turns the piece, X hammer), Esc pause.</p>
-      <p class="dim">Tip: Add Zonefall to your Home Screen (Share → Add to Home Screen) and play in landscape.</p></div><button id="h-back">Back</button>`;
+      <p class="dim">Tip: Add Zonefall to your Home Screen (Share → Add to Home Screen) and play in landscape.</p>`;
+  },
+  helpScreen() {
+    const m = $('#menu'); m.innerHTML = `<h2>How to play</h2><div class="help">${this.helpHtml()}</div><button id="h-back">Back</button>`;
     $('#h-back').onclick = () => this.menu();
+  },
+  /** the same from the pause menu, with every tip */
+  helpSheet() {
+    this.openSheet('How to play', b => { b.innerHTML = `<div class="help">${this.helpHtml()}<h3>Tips</h3><ul>${TIPS.map(t => '<li>' + escapeHtml(t) + '</li>').join('')}</ul></div>`; }); G.paused = !Net.active;
   },
   settingsScreen(back) {
     const host = G.mode === 'play' ? this.openSheet('Settings', b => b) : null;
@@ -1539,12 +1547,12 @@ export const UI = {
   openPause() {
     this.openSheet(Net.active ? 'Menu' : 'Paused', body => {
       body.innerHTML = `<div class="pause"><p>Day ${G.day} · Kills ${G.run.kills}${Net.active ? ' · Co-op doesn\'t pause' : ''}</p>
-        <button class="primary" id="p-res">Resume</button><button id="p-coop">👥 ${Net.active ? 'Co-op (' + Net.code + ')' : 'Invite friends'}</button><button id="p-prof">👤 Profile</button><button id="p-set">Settings</button><button id="p-help">Tips</button><button id="p-menu">Save & quit to menu</button></div>`;
+        <button class="primary" id="p-res">Resume</button><button id="p-coop">👥 ${Net.active ? 'Co-op (' + Net.code + ')' : 'Invite friends'}</button><button id="p-prof">👤 Profile</button><button id="p-set">Settings</button><button id="p-help">How to play</button><button id="p-menu">Save & quit to menu</button></div>`;
       $('#p-res').onclick = () => this.closeSheet();
       $('#p-set').onclick = () => this.settingsScreen();
       $('#p-coop').onclick = () => this.openCoop();
       $('#p-prof').onclick = () => openCreator(this);
-      $('#p-help').onclick = () => { this.toast(pick(TIPS)); };
+      $('#p-help').onclick = () => this.helpSheet();
       $('#p-menu').onclick = () => { G.game.save(); Swim.reset(G.player); Infra.showTrolley(false); if (Net.active) Net.leave(true); this.closeSheet(); G.mode = 'menu'; this.menu(); };
     });
     G.paused = !Net.active; // friends keep playing

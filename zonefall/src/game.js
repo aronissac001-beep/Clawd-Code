@@ -86,7 +86,7 @@ export const Game = {
     G.run = { seed, day: 1, clock: 0.3, t: 0, perks: [], bps: [], kills: 0, deaths: 0, looted: 0, gathered: 0, built: 0, tut: G.meta.tutDone ? -1 : 0, stats: {}, airdropAt: 0.55, version: VERSION, worldV: WORLD_V };
     if (!(G.W && G.W.seed === seed && !G.worldUsed)) this.setupWorld(seed);
     G.worldUsed = true; G.mode = 'play';
-    const sp = pick(G.W.spawns);
+    const sp = this.beachSpot();
     const inv = new PlayerInv(); starterKit(inv);
     G.player = makePlayer(sp.x, sp.z, inv); G.player.ang = G.player.yaw = sp.a;
     G.clock = G.run.clock; G.day = 1;
@@ -218,11 +218,24 @@ export const Game = {
     for (const d of Build.deploys) if (d.owner === 'player' && (d.type === 'sleeping_bag' || d.type === 'bed')) { const cd = Math.max(0, (d.lastSpawn || -999) + DEPLOY[d.type].spawn - G.t); out.push({ d, label: DEPLOY[d.type].name, cd }); }
     return out;
   },
+  /** a stretch of beach to wash up on: nobody standing on it, nothing built there, and a clear view ahead */
+  beachSpot() {
+    let best = null, bs = -1e9;
+    for (let i = 0; i < 16; i++) {
+      const s = pick(G.W.spawns), c = Math.cos(s.a), n = Math.sin(s.a); let k = Math.random();
+      for (const a of G.actors) if (!a.dead && !a.removed && a !== G.player && dist(a.x, a.z, s.x, s.z) < 30) k -= 4;
+      for (const b of Bots.list) if (!b.dead && dist(b.x, b.z, s.x, s.z) < 35) k -= 4;
+      if (Build.builtOn(s.x, s.z, 1.5)) k -= 8;
+      for (const d of [1.5, 3, 4.5, 6]) if (G.phys.overlaps(s.x + c * d, s.z + n * d, 0.7)) k -= 1.5;
+      if (k > bs) { bs = k; best = s; }
+    }
+    return best;
+  },
   respawn(bag) {
     Fishing.reset();
     const old = G.player; let x, z, ang = 0;
     if (bag) { x = bag.x + 0.6; z = bag.z; bag.lastSpawn = G.t; }
-    else { const sp = pick(G.W.spawns); x = sp.x; z = sp.z; ang = sp.a; }
+    else { const sp = this.beachSpot(); x = sp.x; z = sp.z; ang = sp.a; }
     if (old) removeActor(old);
     const inv = new PlayerInv(); inv.belt.add('rock', 1); inv.belt.add('torch', 1);
     G.player = makePlayer(x, z, inv); G.player.ang = G.player.yaw = ang; G.player.food = 60; G.player.water = 60; G.player.hp = 60;

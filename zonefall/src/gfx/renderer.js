@@ -116,10 +116,10 @@ export class Renderer {
     // bright, saturated comic lighting: strong sun, generous sky fill, readable nights
     // sun -> moon light: blended over the last of the twilight (it used to snap from warm to blue in one frame)
     const sk = clamp(day / 0.22, 0, 1), sm = sk * sk * (3 - 2 * sk);
-    _c3.copy(COL.sunDay).lerp(COL.sunDusk, dusk * 0.85); this.sun.color.copy(COL.moon).lerp(_c3, sm);
+    const warm = 1 - w * 0.85; /* no golden light under a rain cloud */ _c3.copy(COL.sunDay).lerp(COL.sunDusk, dusk * 0.85 * warm); this.sun.color.copy(COL.moon).lerp(_c3, sm);
     this.sun.intensity = lerp(0.75, lerp(0.9, 2.7, day) * (1 - w * 0.45), sm);
     this.hemi.intensity = lerp(1.15, 1.65, day) * (1 - w * 0.2);
-    this.hemi.color.copy(COL.hemiNight).lerp(COL.hemiDay, sm).lerp(COL.dusk, dusk * 0.35);
+    this.hemi.color.copy(COL.hemiNight).lerp(COL.hemiDay, sm).lerp(COL.dusk, dusk * 0.35 * warm);
     this.hemi.groundColor.copy(COL.gndNight).lerp(COL.gndDay, sm);
     if (this.sun.shadow.intensity !== undefined) this.sun.shadow.intensity = 1 - w * 0.75; // overcast: soft, faint shadows
     let fc;

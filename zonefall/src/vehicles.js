@@ -1174,8 +1174,9 @@ export class Vehicles {
     if (v.K.fuel > 0 && room > 0 && have > 0) { const n = Math.min(room, have); p.inv.take('low_fuel', n); v.fuel += n; this.topUp = { nid: v.nid, n, t: G.t }; G.ui.toast('Refuelled +' + n + ' low-grade fuel', 'good'); }
     if (p.swim) Swim.reset(p); // climbing in from under the water
     v.driver = p; p.vehicle = v; v.lastYaw = v.yaw; v.rpm = Math.max(v.rpm, v.kind === 'buggy' || v.kind === 'moto' ? 0.3 : v.rpm);
-    if (v.boat) { p.yaw = v.yaw; p.pitch = -0.12; v.lastYaw = v.yaw; Sfx.splash(v.x, v.z); }
-    if (v.mount) { p.yaw = v.yaw; p.pitch = -0.12; v.tied = false; v.wander = null; if (v.K.horse) this.voice(v, 'snort'); }
+    p.yaw = v.yaw; p.pitch = -0.12; // facing forward
+    if (v.boat) Sfx.splash(v.x, v.z);
+    if (v.mount) { v.tied = false; v.wander = null; if (v.K.horse) this.voice(v, 'snort'); }
     if (G.vm) G.vm.hidden = true; document.body.classList.add('driving'); document.body.classList.toggle('flying', v.kind === 'heli');
     Sfx.noise(0.3, 200, 1, 0.15, 'lowpass');
     if (v.K.fuel > 0 && v.fuel <= 0) G.ui.toast('No fuel — find low-grade fuel (oil barrels, crates)', 'bad');

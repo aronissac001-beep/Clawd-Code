@@ -258,11 +258,11 @@ export class Sky {
     // ---- weather: blend toward a flat blue-grey deck, scaled by how bright the clear sky is
     if (w > 0) {
       const lh = this.horizon.r * 0.2126 + this.horizon.g * 0.7152 + this.horizon.b * 0.0722;
-      const k = Math.min(1, lh / 0.85) * 0.92 + 0.08, ww = w * 0.9;
+      const k = Math.min(1, lh / 0.85) * 0.92 + 0.08, ww = 1 - (1 - w) * (1 - w); // (the colour goes early: light rain at sunset is grey, not pink)
       this.horizon.lerp(_c.copy(OVC.hor).multiplyScalar(k), ww); this.mid.lerp(_c.copy(OVC.mid).multiplyScalar(k), ww);
       this.zenith.lerp(_c.copy(OVC.zen).multiplyScalar(k), ww);
-      this.cloudColor.lerp(_c.copy(OVC.cld).multiplyScalar(k), w * 0.8); this.cloudShade.lerp(_c.copy(OVC.cldD).multiplyScalar(k), w * 0.8);
-      this.glow.multiplyScalar(1 - w * 0.8);
+      this.cloudColor.lerp(_c.copy(OVC.cld).multiplyScalar(k), ww); this.cloudShade.lerp(_c.copy(OVC.cldD).multiplyScalar(k), ww);
+      this.glow.multiplyScalar(1 - ww * 0.92);
     }
     // ---- sun / moon colours
     const sw = sstep(-0.03, 0.32, e);
@@ -270,7 +270,7 @@ export class Sky {
     if (ws < 0.5) this.sunColor.lerp(MOON_LIGHT, 1 - ws * 2);
     const U = this.u;
     U.uSunCol.value.copy(SUN_LOW).lerp(SUN_HIGH, sw).multiplyScalar((2.2 + 4 * sw) * sstep(-0.06, 0.0, e) * (1 - 0.75 * w));
-    U.uHalo.value.copy(SUN_LOW).lerp(SUN_HIGH, sw * 0.5).multiplyScalar((0.45 * (1 - sstep(0.02, 0.4, e)) + 0.06) * sstep(-0.08, 0.0, e) * (1 - 0.7 * w));
+    U.uHalo.value.copy(SUN_LOW).lerp(SUN_HIGH, sw * 0.5).multiplyScalar((0.45 * (1 - sstep(0.02, 0.4, e)) + 0.06) * sstep(-0.08, 0.0, e) * (1 - 0.95 * w));
     U.uMoonAmt.value = sstep(-0.03, 0.06, this.moonPos.y) * (1 - 0.7 * this.day) * (1 - 0.85 * w);
     U.uMoonCol.value.copy(MOON_DISC).multiplyScalar(0.85 + 0.35 * this.night);
     U.uMoonR.value.crossVectors(this.moonPos, _up).normalize(); U.uMoonU.value.crossVectors(U.uMoonR.value, this.moonPos).normalize();
