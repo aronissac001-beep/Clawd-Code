@@ -224,7 +224,7 @@ export class CargoShip {
   addCrew(u, v, y, pat) {
     const [x, z] = this.toWorld(u, v);
     const patrol = pat ? pat.map(([pu, pv]) => this.toWorld(pu, pv)) : null;
-    const a = spawnActor(CREW_DEF, x, z, { patrol }); a.y = WATER_Y + y; a.shipCrew = true; a.ai.home = { x, z }; this.crew.push(a);
+    const a = spawnActor(CREW_DEF, x, z, { patrol }); a.y = WATER_Y + y; a.shipCrew = true; a.ai.home = { x, z, y: a.y }; this.crew.push(a);
     return a;
   }
   // ---------------------------------------------------------------- the locked crate
@@ -246,6 +246,12 @@ export class CargoShip {
     // whoever is still aboard is put ashore
     const [qx, qz] = this.toWorld(-16, -11.5);
     for (const a of [G.player, ...G.actors]) { if (!a || a.dead || a.heli || a.shipCrew) continue; const [u, v] = this.toLocal(a.x, a.z); if (u > -38.5 && u < 38.5 && v > -9.6 && v < 7.4 && a.y > this.quayY + 0.6) { a.x = qx + rand(-1.5, 1.5); a.z = qz + rand(-1.5, 1.5); a.y = Math.max(G.W.height(a.x, a.z), this.quayY); if (a === G.player) G.ui.toast('The crew put you ashore as the ship cast off'); } }
+    // and so is whatever was left lying on deck (your death bag most of all)
+    for (const d of G.drops) {
+      const [u, v] = this.toLocal(d.x, d.z); if (!(u > -38.5 && u < 38.5 && v > -9.6 && v < 7.4 && d.y > this.quayY + 0.6)) continue;
+      d.x = qx + rand(-1.5, 1.5); d.z = qz + rand(-1.5, 1.5); d.y = Math.max(G.W.height(d.x, d.z), this.quayY); d.vy = 0;
+      if (d.mesh) { d.mesh.position.set(d.x, d.y, d.z); if (G.cull) G.cull.add(d.mesh, d.x, d.z, 'mid'); }
+    }
     this.clearAboard();
     this.horn(3);
     // next leg: round the island to the next harbor, or back out to sea

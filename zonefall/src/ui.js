@@ -4,6 +4,9 @@
 // windows, crafting, build bar, map, menus, death + game over screens.
 // ============================================================================
 import { Fishing } from './fishing.js';
+import { Swim } from './swim.js';
+import { Infra } from './infra.js';
+import { Cooking } from './cooking.js';
 import { G } from './state.js';
 import { ITEMS, RECIPES, RECIPE, WEAPONS, DEPLOY, DEPLOY_ORDER, PIECES, PIECE_ORDER, DOORS, HIGHWALLS, TIER, TIERS, RECYCLE, RESEARCH_COST, SHOPS, MONUMENTS, OVENS, TIPS, RAR_COL, VERSION, THROWN, CELL } from './data.js';
 import { ATTACH, ATT_SLOTS, ATT_SLOT_NAME, attAllowed, attFx, gunMag, gunReload, MELEE, AMMO_MOD } from './data.js';
@@ -475,7 +478,7 @@ export const UI = {
     build(body); this.curBuild = () => { body.innerHTML = ''; build(body); };
     return body;
   },
-  closeSheet() { if (!this.sheetOpen) return; this.sheetOpen = false; G.uiBlock = false; this.sheet.classList.add('hidden'); $('#shade').classList.add('hidden'); if (this.onClose) { const f = this.onClose; this.onClose = null; f(); } this.sel = null; refreshHeld(G.player); this.refreshAll(); },
+  closeSheet() { if (!this.sheetOpen) return; this.sheetOpen = false; G.uiBlock = false; G.paused = false; /* (whatever was opened from the pause menu) */ this.sheet.classList.add('hidden'); $('#shade').classList.add('hidden'); if (this.onClose) { const f = this.onClose; this.onClose = null; f(); } this.sel = null; refreshHeld(G.player); this.refreshAll(); },
   rebuild() { if (this.curBuild) this.curBuild(); },
   /** one item slot: icon, count, loaded-ammo bar, attachment pips, rarity colour */
   slotEl(s, extra) {
@@ -1392,7 +1395,7 @@ export const UI = {
       const base = Build.devBuild() ? {} : o.sk === 'door' ? DOORS[o.kind].cost : o.sk === 'deploy' ? DEPLOY[o.type].cost : Build.costOf(o.hw || o.type, o.tier);
       for (const [a, b] of Object.entries(base)) give(p, a, Math.floor(b * 0.5 * (o.hp / o.maxhp)));
       if (o.sk === 'door') { import('./doors.js').then(m => { m.removeDoor(o); if (o.piece) o.piece.door = null; Build.dirty = true; }); }
-      else if (o.sk === 'deploy') { if (o.inv) Live.dropInv(o.x, o.z, o.inv, 'bag', 900); if (o === Build.tc) { this.toast('Tool Cupboard removed — your land is unclaimed', 'bad'); } Build.removeDeploy(o, true); }
+      else if (o.sk === 'deploy') { Cooking.refund(o); if (o.inv && !o.inv.empty()) Live.dropInv(o.x, o.z, o.inv, 'bag', 900, (o.y ?? 0) + 0.5); if (o === Build.tc) { this.toast('Tool Cupboard removed — your land is unclaimed', 'bad'); } Build.removeDeploy(o, true); }
       else Build.destroy(o, true);
       this.hamSel = null;
     }, 'danger');
@@ -1433,11 +1436,11 @@ export const UI = {
         box.innerHTML = head + `<div class="coop"><p class="dim small" style="text-align:center;margin:0">Room code — share it with your friends</p><div class="code">${Net.code}</div>${live}
           ${Net.role === 'host' ? '<p class="dim small" style="text-align:center;margin:0">Tip: keep this screen open until everyone has joined. Switching apps can pause the room on iPhone (it reconnects when you come back).</p>' : ''}
           <div class="pl">${list.join('')}</div>
-          ${Net.role === 'host' ? `<label class="row" style="justify-content:space-between"><b>PvP (friendly fire)</b><input type="checkbox" id="co-pvp" ${Net.pvp ? 'checked' : ''} style="flex:none;width:24px;height:24px"></label>` : `<p class="dim small">PvP is ${Net.pvp ? 'ON' : 'OFF'} (the host decides). Your co-op progress isn't saved — your solo run is safe.</p>`}
+          ${Net.role === 'host' ? `<label class="row" style="justify-content:space-between"><b>PvP (friendly fire)</b><input type="checkbox" id="co-pvp" ${Net.pvp ? 'checked' : ''} style="flex:none;width:24px;height:24px"></label>` : `<p class="dim small">PvP is ${Net.pvp ? 'ON' : 'OFF'} (the host decides). Your things here are kept for when you come back, and your own island is saved.</p>`}
           <div class="row">${inGame ? '<button class="primary" id="co-ok" style="flex:1">Back to the game</button>' : ''}<button class="danger" id="co-leave">${Net.role === 'host' ? 'End co-op' : 'Leave'}</button></div></div>`;
         const pv = box.querySelector('#co-pvp'); if (pv) pv.onchange = () => Net.setPvp(pv.checked);
         if (box.querySelector('#co-ok')) box.querySelector('#co-ok').onclick = () => this.closeSheet();
-        box.querySelector('#co-leave').onclick = () => { Net.leave(); render(); };
+        box.querySelector('#co-leave').onclick = () => { if (Net.role === 'guest' && inGame) { this.closeSheet(); Net.goHome('Leaving — back to your own island', 900); return; } Net.leave(); render(); };
         return;
       }
       box.innerHTML = head + `<div class="coop">
@@ -1466,6 +1469,7 @@ export const UI = {
         const code = ci.value; S.code = code; busy('Looking for room ' + code.toUpperCase() + '…');
         S.joining = true;
         try {
+          if (inGame) G.game.save(); // your own island, as you leave it
           await Net.join(code, w => {
             S.joining = false;
             if (inGame) this.closeSheet();
@@ -1533,18 +1537,17 @@ export const UI = {
     if (!host) q('#s-back').onclick = back;
   },
   openPause() {
-    G.paused = true;
-    this.openSheet('Paused', body => {
-      body.innerHTML = `<div class="pause"><p>Day ${G.day} · Kills ${G.run.kills}</p>
+    this.openSheet(Net.active ? 'Menu' : 'Paused', body => {
+      body.innerHTML = `<div class="pause"><p>Day ${G.day} · Kills ${G.run.kills}${Net.active ? ' · Co-op doesn\'t pause' : ''}</p>
         <button class="primary" id="p-res">Resume</button><button id="p-coop">👥 ${Net.active ? 'Co-op (' + Net.code + ')' : 'Invite friends'}</button><button id="p-prof">👤 Profile</button><button id="p-set">Settings</button><button id="p-help">Tips</button><button id="p-menu">Save & quit to menu</button></div>`;
       $('#p-res').onclick = () => this.closeSheet();
       $('#p-set').onclick = () => this.settingsScreen();
       $('#p-coop').onclick = () => this.openCoop();
       $('#p-prof').onclick = () => openCreator(this);
       $('#p-help').onclick = () => { this.toast(pick(TIPS)); };
-      $('#p-menu').onclick = () => { G.game.save(); if (Net.active) Net.leave(true); this.closeSheet(); G.mode = 'menu'; this.menu(); };
+      $('#p-menu').onclick = () => { G.game.save(); Swim.reset(G.player); Infra.showTrolley(false); if (Net.active) Net.leave(true); this.closeSheet(); G.mode = 'menu'; this.menu(); };
     });
-    this.onClose = () => { G.paused = false; };
+    G.paused = !Net.active; // friends keep playing
   },
   deathScreen(by) {
     const d = $('#death'); d.classList.remove('hidden'); G.uiBlock = true;

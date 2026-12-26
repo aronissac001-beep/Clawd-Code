@@ -398,7 +398,7 @@ export function explode(x, z, def, owner, team, yIn) {
   blastShow(x, y, z, def);
   if (G.onNoise) G.onNoise(x, z, 70, owner);
   if (G.onBoom) G.onBoom(x, z, def, owner); // bots.js: a survivor whose base this hits remembers who did it
-  if (G.vehicles) G.vehicles.blast(x, z, r, def.struct || def.dmg || 50);
+  if (G.vehicles) G.vehicles.blast(x, z, r, def.struct || def.dmg || 50, y);
   // actors: the core kills, the rest falls off; walls, doors, floors and cover block it
   for (const a of G.actors) {
     if (a.dead || a.def.invuln) continue; const d = Math.hypot(x - a.x, z - a.z, (a.y + 0.9) - y);
@@ -469,7 +469,7 @@ export function updateThrowns(dt) {
       else if (!t.ghost) explode(t.x, t.z, t.def, t.owner, t.team, t.y + 0.15);
       if (t.mesh) G.fx.releaseThrown(t.mesh);
       G.throwns.splice(i, 1);
-    } else if (t.fuse > 900 && t.rest && (t.deadT = (t.deadT || 0) + dt) > 60) { if (t.mesh) G.fx.releaseThrown(t.mesh); G.throwns.splice(i, 1); } // a dead dud lies there a minute
+    } else if (t.fuse > 900 && (t.rest || t.stuck) && (t.deadT = (t.deadT || 0) + dt) > 60) { if (t.mesh) G.fx.releaseThrown(t.mesh); G.throwns.splice(i, 1); } // a dead dud lies there a minute
   }
 }
 

@@ -23,9 +23,12 @@ import { NW } from './networld.js';
 import { Live } from './world/live.js';
 import { Inv, PlayerInv } from './inventory.js';
 import { Cargo } from './cargo.js';
+import { Save } from './save.js';
+import { WORLD } from './world/gen.js';
+import { queueToJSON, queueFrom } from './player.js';
 G.netWorld = NW;
 const NO_RELAY = new Set(['dopen', 'dclose', 'wset', 'ahit', 'copen', 'cbreak', 'boom', 'asig', 'hack', 'venter', 'vdmg', 'gsave', 'rcop', 'bkop', 'nkreq']); // guest -> host requests (the host re-broadcasts the results itself)
-import { clamp, lerp, rand } from './util.js';
+import { $, clamp, lerp, rand } from './util.js';
 
 const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PREFIX = 'zonefall4-';
@@ -122,7 +125,7 @@ export const Net = {
   acceptGuest(c) {
     if (this.conns.size >= 3) { c.on('open', () => { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); }); return; }
     const id = this.nextId++; c.zfId = id;
-    c.on('data', m => { m = this.unchunk(c, m); if (m) this.fromGuest(c, m); });
+    c.on('data', m => { if (this.role !== 'host') return; m = this.unchunk(c, m); if (m) this.fromGuest(c, m); });
     c.on('close', () => this.dropGuest(c)); c.on('error', () => this.dropGuest(c));
   },
   dropGuest(c) {
@@ -162,45 +165,62 @@ export const Net = {
         if (m && m.t === 'welcome' && !sameVersion(m.v)) { fail('Version mismatch: the host has ' + String(m.v || 'an older version').slice(0, 20) + ', you have ' + VERSION + '. Both of you: close Zonefall completely and reopen it to update.'); this.leave(true); return; }
         if (m && m.t === 'welcome') done = true;
         if (m && m.t === 'welcome') { clearTimeout(to); this.role = 'guest'; this.conn = c; this.code = code; this.me = m.you; this.pvp = !!m.pvp; G.net = this; onWelcome(m); for (const p of m.players || []) if (p.id !== this.me) this.addPlayer(p.id, p.profile); this.changed(); res(m); return; }
-        this.handle(m, false);
+        if (this.conn === c) this.handle(m, false);
       });
-      c.on('close', () => { if (this.role === 'guest') { G.ui.toast('The host closed the game — you\'re playing solo now', 'bad'); this.leave(true); } });
+      c.on('close', () => { if (this.role === 'guest' && this.conn === c) this.goHome('Lost the host — back to your own island'); });
     });
   },
   /** guest: my character on this island, for the host to keep */
-  guestState() {
-    const P = G.player; if (!P || P.dead || !P.inv) return null;
+  guestState(dead) {
+    const P = G.player; if (!P || !P.inv) return null;
+    const bps = (G.run && G.run.bps || []).slice(0, 400);
+    if (dead || P.dead) return { dead: 1, bps }; // your things are in the bag: the host mustn't keep a second set
     const r2 = v => Math.round(v * 100) / 100;
-    return { x: r2(P.x), z: r2(P.z), hp: Math.round(P.hp), food: Math.round(P.food), water: Math.round(P.water), rad: Math.round(P.rad || 0), sel: P.sel | 0, inv: P.inv.toJSON() };
+    return { x: r2(P.x), z: r2(P.z), hp: Math.round(P.hp), food: Math.round(P.food), water: Math.round(P.water), rad: Math.round(P.rad || 0), sel: P.sel | 0, inv: P.inv.toJSON(), y: r2(P.y || 0), bps, queue: queueToJSON(P) };
   },
-  sendGuestState() { if (this.role !== 'guest') return; const st = this.guestState(); if (st) this.send({ t: 'gsave', st }); },
+  sendGuestState(dead) { if (this.role !== 'guest') return; const st = this.guestState(dead); if (st) this.send({ t: 'gsave', st }); },
   /** host: remember a friend's character in this run (saved with the island) */
   keepGuest(m) {
     const c = this.conns.get(m.id); const uid = c && c.zfUid; if (!uid || !m.st || typeof m.st !== 'object') return;
-    const st = m.st; if (![st.x, st.z, st.hp].every(Number.isFinite)) return;
-    const pl = this.players.get(m.id);
+    const st = m.st, pl = this.players.get(m.id), bps = (Array.isArray(st.bps) ? st.bps : []).filter(b => typeof b === 'string').slice(0, 400);
     G.run.guests = G.run.guests || {};
-    G.run.guests[uid] = { name: pl ? pl.name : '?', x: st.x, z: st.z, hp: clamp(st.hp, 1, 100), food: clamp(+st.food || 50, 0, 100), water: clamp(+st.water || 50, 0, 100), rad: clamp(+st.rad || 0, 0, 100), sel: st.sel | 0, inv: st.inv, day: G.day };
+    if (st.dead) { G.run.guests[uid] = { name: pl ? pl.name : '?', dead: 1, bps, day: G.day }; return; }
+    if (![st.x, st.z, st.hp].every(Number.isFinite)) return;
+    G.run.guests[uid] = { name: pl ? pl.name : '?', x: st.x, z: st.z, hp: clamp(st.hp, 1, 100), food: clamp(+st.food || 50, 0, 100), water: clamp(+st.water || 50, 0, 100), rad: clamp(+st.rad || 0, 0, 100), sel: st.sel | 0, inv: st.inv, y: Number.isFinite(st.y) ? st.y : undefined, bps, queue: Array.isArray(st.queue) ? st.queue.slice(0, 30) : [], day: G.day };
     const ids = Object.keys(G.run.guests); if (ids.length > 12) delete G.run.guests[ids[0]]; // keep it small
   },
   /** guest: the host gave my character back */
   applyRestore(st) {
     try {
-      const P = G.player; if (!P || !st || !st.inv) return;
+      const P = G.player; if (!P || !st) return;
+      if (Array.isArray(st.bps) && G.run) G.run.bps = [...new Set([...(G.run.bps || []), ...st.bps.filter(b => typeof b === 'string')])];
+      if (st.dead || !st.inv) { G.ui.toast('Welcome back. You died here last time: your bag may still be lying there.'); return; }
+      P.queue = queueFrom(st.queue);
       P.inv = PlayerInv.from(st.inv); P.hp = clamp(+st.hp || 100, 1, P.maxhp || 100); P.food = clamp(+st.food || 70, 0, 100); P.water = clamp(+st.water || 70, 0, 100); P.rad = +st.rad || 0; P.sel = st.sel | 0;
-      if ([st.x, st.z].every(Number.isFinite)) { P.x = st.x; P.z = st.z; P.y = G.build.floorY(P.x, P.z); }
+      if ([st.x, st.z].every(Number.isFinite)) { P.x = st.x; P.z = st.z; P.y = G.build.floorY(P.x, P.z, Number.isFinite(st.y) ? st.y + 0.4 : undefined); }
       if (G.game && G.game.refreshPlayer) G.game.refreshPlayer(); else if (G.refreshPlayer) G.refreshPlayer();
       G.ui.toast('Welcome back — your kit from last time is here', 'good');
     } catch (e) { console.warn('restore', e); }
+  },
+  /** a guest's game is over: back to your own island, where you left it (nothing you do here from now on would be kept) */
+  goHome(msg, wait = 2500) {
+    if (msg && G.ui) G.ui.toast(msg, 'bad'); this.leave(true);
+    const run = G.run; if (run) run.coop = true; // (stays set until your own run is loaded, so this island is never saved over yours)
+    setTimeout(() => {
+      if (G.mode !== 'play' || G.run !== run || this.role) return; // already left, or joined somewhere else
+      if (G.ui.sheetOpen) G.ui.closeSheet(); $('#death') && $('#death').classList.add('hidden');
+      if (!Save.has()) { G.mode = 'menu'; G.ui.menu(); return; }
+      G.ui.loading(() => { try { G.game.continueRun(); } catch (e) { console.error(e); G.mode = 'menu'; G.ui.menu(); } });
+    }, wait);
   },
   leave(silent) {
     if (this.role === 'guest') this.sendGuestState();
     this.restored = false;
     clearInterval(this.aliveT); this.reviving = false;
     if (this.role === 'host') this.broadcast({ t: 'bye' });
-    for (const c of this.conns.values()) try { c.close(); } catch (e) { }
-    if (this.conn) try { this.conn.close(); } catch (e) { }
-    if (this.peer) try { this.peer.destroy(); } catch (e) { }
+    // the last messages (goodbye, my kit) need a moment to go out before the line closes
+    const cs = [...this.conns.values(), this.conn].filter(Boolean), peer = this.peer, close = () => { for (const c of cs) try { c.close(); } catch (e) { } if (peer) try { peer.destroy(); } catch (e) { } };
+    if (this.role && cs.length) setTimeout(close, 450); else close();
     for (const id of [...this.players.keys()]) this.removePlayer(id);
     NW.reset();
     this.role = null; this.peer = null; this.conn = null; this.conns.clear(); this.code = ''; G.net = null; G.netGuest = false;
@@ -248,7 +268,7 @@ export const Net = {
       this.sendConn(c, welcome); this.sendConn(c, NW.snapshot());
       // a friend who has played here before gets their character back (kit, health, where they were)
       c.zfUid = uid; const rec = uid && G.run && G.run.guests && G.run.guests[uid];
-      if (rec && rec.inv) this.sendConn(c, { t: 'restore', st: rec });
+      if (rec && (rec.inv || rec.dead)) this.sendConn(c, { t: 'restore', st: rec });
       this.addPlayer(c.zfId, prof); this.broadcast({ t: 'join', id: c.zfId, profile: prof }, c.zfId);
       G.ui.toast(prof.name + ' joined your game!', 'good'); Sfx.win(); this.changed(); return;
     }
@@ -264,8 +284,7 @@ export const Net = {
       case 'join': if (m.id !== this.me) { this.addPlayer(m.id, m.profile); G.ui.toast(cleanName(m.profile && m.profile.name) + ' joined', 'good'); } break;
       case 'leave': { const p2 = this.players.get(m.id); this.removePlayer(m.id); if (p2) G.ui.toast(p2.name + ' left', 'bad'); break; }
       case 'bye': // the host's island is gone: back to your own (what you carried there is kept for next time)
-        G.ui.toast('The host ended the game — back to your own island', 'bad'); this.leave(true);
-        setTimeout(() => { try { if (G.mode === 'play') { G.netGuest = false; if (G.run) G.run.coop = false; if (G.game.hasSave && !G.game.hasSave()) { G.mode = 'menu'; G.ui.menu(); } else G.game.continueRun(); } } catch (e) { G.mode = 'menu'; G.ui.menu(); } }, 2500);
+        if (this.role === 'guest') this.goHome('The host ended the game — back to your own island');
         break;
       case 'restore': if (this.role === 'guest' && m.st && !this.restored) { this.restored = true; this.applyRestore(m.st); } break;
       case 'gsave': if (this.role === 'host' && fromGuest) this.keepGuest(m); break;
@@ -281,6 +300,7 @@ export const Net = {
       // ---- shared world (stage 2)
       case 'wsnap': if (this.role === 'guest') NW.applySnapshot(m); break;
       case 'wd': if (this.role === 'guest') NW.fromHost(m); break;
+      case 'wack': if (this.role === 'guest') NW.acked(+m.q || 0); break;
       case 'wset': if (this.role === 'host') NW.fromGuest(m); break;
       case 'aadd': if (this.role === 'guest') NW.addMirror(m); break;
       case 'arem': if (this.role === 'guest') NW.removeMirror(m.aid); break;
@@ -300,14 +320,14 @@ export const Net = {
       case 'train': if (this.role === 'guest' && G.train) { const T = G.train; if (Math.abs(T.s - m.s) > 3 || T.state !== m.st) { T.s = +m.s; T.v = +m.v; T.state = m.st; T.t = +m.tt; T.next = m.nx | 0; } } break;
       case 'kf': if (this.role === 'guest' && G.ui) G.ui.killFeed(String(m.text || '').slice(0, 80)); break;
       case 'adrop': if (this.role === 'guest' && G.onNetAirdrop && [m.x, m.z, m.ang].every(Number.isFinite)) G.onNetAirdrop(m.x, m.z, m.ang); break;
-      case 'asig': if (this.role === 'host' && G.onSupplySignal && [m.x, m.z].every(Number.isFinite)) G.onSupplySignal(clamp(m.x, 0, 1400), clamp(m.z, 0, 1400)); break;
+      case 'asig': if (this.role === 'host' && G.onSupplySignal && [m.x, m.z].every(Number.isFinite)) G.onSupplySignal(clamp(m.x, 0, WORLD), clamp(m.z, 0, WORLD)); break;
       case 'cadd': if (this.role === 'guest') NW.addContainer(m.c); break;
       case 'crem': if (this.role === 'guest' && Array.isArray(m.ids)) NW.removeContainers(m.ids); break;
       case 'cargo': if (this.role === 'guest') Cargo.fromHost(m); break;
       // shared vehicles: the host owns them; whoever drives one moves it
       case 'vst': if (this.role === 'guest' && G.vehicles) { for (const r of Array.isArray(m.v) ? m.v : []) G.vehicles.netApply(r); for (const nid of Array.isArray(m.rm) ? m.rm : []) G.vehicles.netRemove(nid); } break;
       case 'venter': if (this.role === 'host' && G.vehicles) { const v = G.vehicles.byNid(m.nid); if (!v || v.dead || v.driver || (v.netDriver != null && v.netDriver !== m.id)) this.sendTo(m.id, { t: 'vdeny', nid: m.nid }); else { v.netDriver = m.id; v.stT = performance.now() / 1000; } } break;
-      case 'vdeny': if (this.role === 'guest' && G.vehicles && G.player && G.player.vehicle && G.player.vehicle.nid === m.nid) { G.vehicles.exit(G.player, false); G.ui.toast('Someone else got in first', 'bad'); } break;
+      case 'vdeny': if (this.role === 'guest' && G.vehicles && G.player && G.player.vehicle && G.player.vehicle.nid === m.nid) G.vehicles.denied(G.player); break;
       case 'vexit': if (G.vehicles) G.vehicles.netRelease(m.nid, m.id, m); break;
       case 'vdmg': if (this.role === 'host' && G.vehicles) { const v = G.vehicles.byNid(m.nid); if (v && !v.dead) G.vehicles.damage(v, clamp(+m.n || 0, 0, 2000), String(m.why || '').slice(0, 12)); } break;
       case 'vwreck': if (this.role === 'guest' && G.vehicles) { const v = G.vehicles.byNid(m.nid); if (v && !v.dead) G.vehicles.wreck(v); } break;
@@ -345,7 +365,7 @@ export const Net = {
   shot(id, x, y, z, pellets) { if (!this.role) return; this.send({ t: 'shot', w: id, o: [r2(x), r2(y), r2(z)], p: pellets.map(q => [r4(q[0]), r4(q[1])]) }); },
   melee(target, dmg) { if (this.role && target && target.remote !== undefined) this.send({ t: 'mhit', to: target.remote, dmg: Math.round(dmg) }); },
   hurtBy(owner, dmg, crit) { if (this.role && owner && owner.remote !== undefined) this.send({ t: 'hurt', by: owner.remote, dmg: Math.round(dmg), crit: !!crit }); },
-  died(by) { if (this.role) this.send({ t: 'died', by: by && by.remote !== undefined ? by.remote : null }); },
+  died(by) { this.sendGuestState(true); if (this.role) this.send({ t: 'died', by: by && by.remote !== undefined ? by.remote : null }); },
   chat(text) { text = String(text || '').replace(/[<>]/g, '').trim().slice(0, 120); if (!text || !this.role) return; this.send({ t: 'chat', text }); this.showChat({ name: Profile.name, actor: G.player, me: true }, text); },
   /** host: an NPC / animal hit a remote player in melee */
   npcMelee(target, dmg, npc, bleed) { if (this.role === 'host' && target && target.remote !== undefined) { const c = this.conns.get(target.remote); if (c && c.open) this.sendConn(c, { t: 'mhit', to: target.remote, npc: npc ? npc.id : 0, dmg: Math.round(dmg), bleed: bleed || 0 }); } },
@@ -372,7 +392,7 @@ export const Net = {
       const s = P.inv && P.inv.belt.slots[P.sel]; const v = P.vehicle;
       this.send({ t: 'st', x: r2(P.x), y: r2(P.y), z: r2(P.z), yaw: r4(P.yaw), cr: !!P.crouch, held: s ? s.id : null, ads: r2(P.ads || 0), dead: !!P.dead, hp: Math.round(P.hp), spd: r2(P.speedNow || 0), veh: v ? { id: v.nid, f: Math.round(v.fuel), k: v.kind, x: r2(v.x), y: r2(v.y), z: r2(v.z), yaw: r4(v.yaw), p: r4(v.pitch), r: r4(v.roll), rpm: r2(v.rpm) } : null, ride: P.ride && P.ride.v.nid ? [P.ride.v.nid, P.ride.i] : null });
     }
-    if (this.role === 'guest' && (this.gsT = (this.gsT ?? 8) - dt) <= 0) { this.gsT = 20; this.sendGuestState(); }
+    if (this.role === 'guest' && (this.gsT = (this.gsT ?? 8) - dt) <= 0) { this.gsT = 10; this.sendGuestState(); }
     if (this.role === 'host' && (this.timeT -= dt) <= 0) { this.timeT = 4; this.broadcast({ t: 'time', clock: G.clock, day: G.day, weather: G.weather || 0 }); }
     // move the remote players (interpolated ~120 ms in the past)
     const now = performance.now() / 1000 - DELAY;
@@ -389,7 +409,8 @@ export const Net = {
       a.x = lerp(s0.x, s1.x, k); a.y = lerp(s0.y, s1.y, k); a.z = lerp(s0.z, s1.z, k);
       let dy = s1.yaw - s0.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.ang = s0.yaw + dy * k;
       a.speedNow = s1.veh ? 0 : Math.min(7, Math.hypot(a.x - ox, a.z - oz) / Math.max(dt, 1e-3));
-      a.st.aim = !!s1.held && !!WEAPONS[s1.held] && !s1.veh; a.st.crouch = s1.cr || !!s1.veh; // drivers and riders sit pl.hp = s1.hp;
+      a.st.aim = !!s1.held && !!WEAPONS[s1.held] && !s1.veh; a.st.crouch = s1.cr || !!s1.veh; // drivers and riders sit
+      pl.hp = s1.hp;
       if (a._held !== s1.held) { a._held = s1.held; try { a.rig.setHeld(s1.veh ? null : s1.held); } catch (e) { } a.held = s1.held; a.gunStack = WEAPONS[s1.held] ? { id: s1.held } : null; }
       if (s1.dead && !a.dead) { a.dead = true; a.deadT = 0; } else if (!s1.dead && a.dead) { a.dead = false; a.deadT = 0; }
       // their vehicle: the shared one (same id on every phone), smoothed like they are

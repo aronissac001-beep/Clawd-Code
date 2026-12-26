@@ -240,7 +240,7 @@ export class Railway {
       for (const c of this.cars) {
         if ((a.x - c.x) ** 2 + (a.z - c.z) ** 2 > 60) continue;
         const top = c.y + (c.def.deck ? DECK : 4);
-        if (a.y > top - 0.7) continue; // standing on it
+        if (a.y > top - 0.7 || a.y < c.y - 2) continue; // standing on it, or down under the bridge
         const r = a.r || 0.4; const dx = a.x - c.x, dz = a.z - c.z, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
         let lx = dx * cs + dz * sn, lz = -dx * sn + dz * cs; const hl = c.def.len / 2 + r, hw = HALF_W + r;
         if (Math.abs(lx) >= hl || Math.abs(lz) >= hw) continue;
@@ -304,7 +304,7 @@ export class Railway {
         }
         // step off sideways (to the platform side if stopped at one)
         push({ s: 2.6, kind: 'train', o: { act: 'off', car: c }, label: 'Step off the train', icon: 'hand' });
-      } else if (!onCar && this.inCar(c, p.x, p.z, 1.6) && p.y < c.y + DECK - 0.6) {
+      } else if (!onCar && this.inCar(c, p.x, p.z, 1.6) && p.y < c.y + DECK - 0.6 && p.y > c.y - 2) {
         push({ s: 0.5, kind: 'train', o: { act: 'board', car: c }, label: this.v > 0.5 ? 'Jump aboard' : 'Climb aboard', icon: 'hand' });
       }
     }
@@ -324,12 +324,15 @@ export class Railway {
       if (st && st.plat) { const px = st.plat.cx - c.x, pz = st.plat.cz - c.z; side = Math.sign(-px * sn + pz * cs) || side; }
       const off = HALF_W + 0.7, lx = clamp(dx * cs + dz * sn, -c.def.len / 2 + 1, c.def.len / 2 - 1);
       p.x = c.x + lx * cs - side * off * sn; p.z = c.z + lx * sn + side * off * cs;
-      p.y = G.build.floorY(p.x, p.z); if (this.v > 4) hurt(p, this.v * 1.5, { kind: 'fall' });
+      p.y = G.build.floorY(p.x, p.z, c.y + 0.6); if (this.v > 4) hurt(p, this.v * 1.5, { kind: 'fall' });
     } else if (o.act === 'cargo') {
       const k = o.crate; if (!k.inv) { k.inv = new Inv(12); rollInto(k.inv, LOOT[chance(0.25) ? 'military' : chance(0.5) ? 'ammobox' : 'crate'] || LOOT.crate); }
       G.ui.openLoot(k.inv, 'Cargo crate', null, 0.4);
     }
   }
+  /** saving: what's left in the crates you opened */
+  save() { const o = []; this.cars.forEach((c, i) => (c.crates || []).forEach((k, j) => { if (k.inv) o.push([i, j, k.inv.toJSON()]); })); return o; }
+  restore(list) { for (const [i, j, inv] of Array.isArray(list) ? list : []) { const k = this.cars[i] && this.cars[i].crates && this.cars[i].crates[j]; if (k && Array.isArray(inv)) k.inv = Inv.from(inv, 12); } }
   /** for the HUD map */
   mapInfo() { const c = this.cars[1]; return { x: c.x, z: c.z, ang: this.cars[0].yaw, next: this.stations[this.next], state: this.state, t: this.t }; }
   dispose() {

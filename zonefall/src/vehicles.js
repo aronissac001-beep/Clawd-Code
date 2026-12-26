@@ -32,9 +32,10 @@
 import { THREE, M } from './gfx/materials.js';
 import { G } from './state.js';
 import { Sfx } from './audio.js';
-import { hurt, explode } from './combat.js';
+import { hurt, explode, colliderTop } from './combat.js';
 import { SOLID } from './physics.js';
 import { Build } from './build.js';
+import { Swim } from './swim.js';
 import { WATER_Y } from './world/gen.js';
 import { buildBoatModel, boatFx, oarSplash, BOAT_COLORS } from './gfx/models_boats.js';
 import { buildHorse, buildMoto, buildHitchRail, randomHorseCol, MOTO_COLORS, HORSE_SEAT, HORSE_PILLION, MOTO_SEAT, MOTO_PILLION, MOTO_CHAIR, RAIL_POSTS, RAIL_TROUGH } from './gfx/models_mounts.js';
@@ -1066,7 +1067,7 @@ export class Vehicles {
     for (const a of G.actors) {
       if (a.dead || a === v.driver || a.heli || (a.x - v.x) ** 2 + (a.z - v.z) ** 2 > (v.boat ? (v.K.len / 2 + 0.6) ** 2 : r * r)) continue;
       if (this.onBoard(v, a)) continue; // its own passengers
-      if (v.kind === 'heli' && Math.abs(a.y + 1 - v.y) > 2.2) continue;
+      if (v.kind === 'heli' ? Math.abs(a.y + 1 - v.y) > 2.2 : !v.boat && Math.abs((a.y ?? 0) - v.y) > 2) continue; // someone under the bridge is safe
       if (v.boat) { if (Math.abs((a.y ?? 0) - v.y) > 1.6) continue; const hl = v.K.len / 2 - v.K.beam / 2; if (segDist(a.x, a.z, v.x + cs * hl, v.z + sn * hl, v.x - cs * hl, v.z - sn * hl) > r) continue; }
       if ((v.hitT.get(a) || 0) > G.t) continue; v.hitT.set(a, G.t + 1);
       hurt(a, sp * (v.kind === 'buggy' ? 4.5 : v.K.horse ? 2.2 : v.mount ? 3.6 : 3), { owner: v.driver, kind: 'vehicle', dir: Math.atan2(a.z - v.z, a.x - v.x) });
@@ -1088,7 +1089,7 @@ export class Vehicles {
     if (v.hp <= 0) this.wreck(v, why);
   }
   /** explosions hurt vehicles too */
-  blast(x, z, r, dmg) { for (const v of this.list) if (!v.dead && dist(x, z, v.x, v.z) < r + 1.5) this.damage(v, dmg * 1.6 * (1 - dist(x, z, v.x, v.z) / (r + 1.5) * 0.6), 'explosion'); }
+  blast(x, z, r, dmg, y) { for (const v of this.list) if (!v.dead && dist(x, z, v.x, v.z) < r + 1.5 && (y === undefined || Math.abs(v.y + 0.8 - y) < r + 1.5)) this.damage(v, dmg * 1.6 * (1 - dist(x, z, v.x, v.z) / (r + 1.5) * 0.6), 'explosion'); }
   wreck(v) {
     if (v.dead) return;
     const guest = !!(G.net && G.net.role === 'guest'); // a guest only shows it: the host's explosion is sent to everyone
@@ -1170,7 +1171,8 @@ export class Vehicles {
     if (v.netDriver != null) { G.ui.toast('Someone else is using that', 'bad'); return; }
     // top up from your pockets
     const room = Math.floor(v.K.fuel * 1.6 - v.fuel), have = p.inv.count('low_fuel');
-    if (v.K.fuel > 0 && room > 0 && have > 0) { const n = Math.min(room, have); p.inv.take('low_fuel', n); v.fuel += n; G.ui.toast('Refuelled +' + n + ' low-grade fuel', 'good'); }
+    if (v.K.fuel > 0 && room > 0 && have > 0) { const n = Math.min(room, have); p.inv.take('low_fuel', n); v.fuel += n; this.topUp = { nid: v.nid, n, t: G.t }; G.ui.toast('Refuelled +' + n + ' low-grade fuel', 'good'); }
+    if (p.swim) Swim.reset(p); // climbing in from under the water
     v.driver = p; p.vehicle = v; v.lastYaw = v.yaw; v.rpm = Math.max(v.rpm, v.kind === 'buggy' || v.kind === 'moto' ? 0.3 : v.rpm);
     if (v.boat) { p.yaw = v.yaw; p.pitch = -0.12; v.lastYaw = v.yaw; Sfx.splash(v.x, v.z); }
     if (v.mount) { p.yaw = v.yaw; p.pitch = -0.12; v.tied = false; v.wander = null; if (v.K.horse) this.voice(v, 'snort'); }
@@ -1181,15 +1183,29 @@ export class Vehicles {
     if (G.onVehicle) G.onVehicle(v);
     if (G.net && G.net.role === 'guest') G.net.send({ t: 'venter', nid: v.nid }); // the host confirms (or turns us away if a friend got in first)
   }
+  /** co-op: a friend got in first. Step off, and the fuel you just poured in goes back in your pockets */
+  denied(p) {
+    const v = p.vehicle, T = this.topUp; if (!v) return; this.topUp = null;
+    this.exit(p, false); if (T && T.nid === v.nid && G.t - T.t < 5) p.inv.add('low_fuel', T.n);
+    G.ui.toast('Someone else got in first', 'bad');
+  }
+  /** room to stand here at height y? (what's on another level doesn't count, and a deck over the sea is as good as land) */
+  standOk(x, z, y) {
+    if (!G.W.walkable(x, z) && Build.floorY(x, z, y + 0.4) < Math.max(WATER_Y, G.W.height(x, z)) + 0.3) return false;
+    return !G.phys.overlaps(x, z, 0.4, c => SOLID(c) && (c.yhi === undefined ? y < colliderTop(c) - 0.3 : y < c.yhi - 0.3 && y + 1.7 > c.ylo));
+  }
   exit(p, forced = false) {
     const v = p.vehicle; if (!v) return;
     if (v.boat) { const ok = this.exitBoat(p, v, forced); if (ok) this.netExit(v); return ok; }
     const cs = Math.cos(v.yaw), sn = Math.sin(v.yaw);
-    let x = v.x + sn * 2.4, z = v.z - cs * 2.4; if (G.phys.overlaps(x, z, 0.4) || !G.W.walkable(x, z)) { x = v.x - sn * 2.4; z = v.z + cs * 2.4; }
-    const fall = v.y - G.W.height(x, z);
-    p.x = x; p.z = z; p.y = Build.floorY(x, z); p.eye = 1.62; p.vehicle = null; v.driver = null;
+    // out of the left side, or whichever side has clear floor beside it (not over the edge of a roof or a deck)
+    const spots = [[sn, -cs], [-sn, cs], [-cs, -sn], [cs, sn]].map(([dx, dz], i) => { const x = v.x + dx * (i < 2 ? 2.4 : 3), z = v.z + dz * (i < 2 ? 2.4 : 3); return { x, z, ok: this.standOk(x, z, v.y), drop: v.y - Build.floorY(x, z, v.y + 0.4) }; });
+    const { x, z } = spots.find(s => s.ok && s.drop < 1.2) || spots.find(s => s.ok) || spots[1];
+    // onto whatever is under the vehicle (a roof, a deck, a bridge). In the air you drop from there, like letting go of a zipline
+    p.x = x; p.z = z; p.y = Build.floorY(x, z, v.y + 0.4); p.airY = p.dead ? 0 : Math.max(0, v.y - p.y - 0.6); p.vy = 0; p.zipSoft = forced;
+    p.eye = 1.62; p.vehicle = null; v.driver = null;
     const sp = Math.hypot(v.vx, v.vz) || Math.abs(v.speed);
-    if (!forced && (fall > 4 || sp > 8)) hurt(p, Math.max(0, fall - 4) * 9 + Math.max(0, sp - 8) * 3, { kind: 'fall' });
+    if (!forced && sp > 8) hurt(p, (sp - 8) * 3, { kind: 'fall' });
     if (forced) hurt(p, v.K.horse ? 8 : 25, { kind: v.K.horse ? 'fall' : 'explosion' }); // a horse going down throws you; anything else blew up
     if (v.kind === 'buggy') v.speed *= 0.5;
     if (v.mount) { v.anchor = { x: v.x, z: v.z }; v.steer = 0; if (v.K.horse) v.speed *= 0.6; }
@@ -1252,7 +1268,7 @@ export class Vehicles {
     v.hp = hp; if (dead) { if (!v.dead) this.wreck(v); return; }
     const P = G.player, me = G.net ? G.net.me : 0;
     if (v.driver === P) { // I'm driving it: only someone else's claim matters
-      if (drv !== -1 && drv !== me) { this.exit(P, true); G.ui.toast('Someone else got in first', 'bad'); }
+      if (drv !== -1 && drv !== me) this.denied(P);
       return;
     }
     v.netDriver = drv === -1 || drv === me ? null : drv;
@@ -1335,6 +1351,7 @@ export class Vehicles {
     v.seats = v.seats || [null, null];
     if (i === undefined || i < 0 || (v.seats[i] && v.seats[i].who !== 'me' && performance.now() / 1000 - v.seats[i].t < 1.5)) i = this.freeSeat(v);
     if (i < 0) { G.ui.toast('No free seat', 'bad'); return; }
+    if (p.swim) Swim.reset(p);
     v.seats[i] = { who: 'me', t: performance.now() / 1000 };
     p.ride = { v, i, lastYaw: v.yaw }; p.yaw = v.yaw + (v.K.pass[i][2] > 0.5 ? 0.9 : v.K.pass[i][2] < -0.5 ? -0.9 : 0); p.pitch = 0;
     p.zip = null; p.airY = 0; p.vy = 0;
@@ -1371,15 +1388,15 @@ export class Vehicles {
     } else {
       const sp = this.seatPos(v, R.i), side = v.K.pass[R.i][2] >= 0 ? 1 : -1, cs = Math.cos(v.yaw), sn = Math.sin(v.yaw);
       const tries = [[-sn * side, cs * side, 2.2], [sn * side, -cs * side, 2.6], [-cs, -sn, 3.4], [cs, sn, 3.2]];
-      for (const [dx, dz, r] of tries) { const x = sp.x + dx * r, z = sp.z + dz * r; if (G.W.walkable(x, z) && !G.phys.overlaps(x, z, 0.4)) { s = { x, z, y: Build.floorY(x, z) }; break; } }
-      if (!s) s = { x: sp.x, z: sp.z, y: Build.floorY(sp.x, sp.z) };
+      for (const [dx, dz, r] of tries) { const x = sp.x + dx * r, z = sp.z + dz * r; if (!this.standOk(x, z, sp.y)) continue; const q = { x, z, y: Build.floorY(x, z, sp.y + 0.4) }; if (sp.y - q.y < 1.8) { s = q; break; } s = s || q; }
+      if (!s) s = { x: sp.x, z: sp.z, y: Build.floorY(sp.x, sp.z, sp.y + 0.4) };
     }
-    const fall = (p.y || 0) - s.y, sp = Math.hypot(v.vx || 0, v.vz || 0) || Math.abs(v.speed || 0);
+    const drop = v.boat || p.dead ? 0 : Math.max(0, (p.y || 0) - s.y - 1.2), sp = Math.hypot(v.vx || 0, v.vz || 0) || Math.abs(v.speed || 0);
     this.freeMySeat(p); p.ride = null;
-    p.x = s.x; p.z = s.z; p.y = s.y; p.eye = 1.62; p.airY = 0; p.vy = 0;
+    p.x = s.x; p.z = s.z; p.y = s.y; p.eye = 1.62; p.airY = drop; p.vy = 0; p.zipSoft = forced;
     if (!p.dead) {
       if (forced) hurt(p, v.kind === 'rowboat' || v.K.horse ? 8 : 25, { kind: v.K.horse ? 'fall' : 'explosion' });
-      else if (fall > 4.5 || sp > 8) hurt(p, Math.max(0, fall - 4.5) * 9 + Math.max(0, sp - 8) * 3, { kind: 'fall' });
+      else if (sp > 8) hurt(p, (sp - 8) * 3, { kind: 'fall' });
       if (v.boat) Sfx.splash(p.x, p.z);
     }
     return true;

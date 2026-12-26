@@ -266,7 +266,7 @@ export const Power = {
   finish(d, S, dt) {
     const st = d.state, q = d._p || {}; const pw = q.pw ? 1 : 0;
     st.pw = pw; st.pin = Math.round(q.in || 0); st.pout = Math.round(q.out || 0);
-    if (S.kind === 'battery') { st.ch = r1(st.ch || 0); st.flow = Math.round(q.flow || 0); }
+    if (S.kind === 'battery') { st.ch = Math.round((st.ch || 0) * 1000) / 1000; st.flow = Math.round(q.flow || 0); }
     if (S.kind === 'light') st.lit = pw;
     if (S.kind === 'furnace') st.lit = pw && this.smelt(d, S, dt) ? 1 : 0;
     if (S.kind === 'turret') d.pwTurret = pw ? boosted(DEPLOY[d.type].turret) : null;

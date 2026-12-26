@@ -214,7 +214,7 @@ export const Bots = {
     if (!inv.empty()) { const bag = Live.dropInv(a.x, a.z, inv, 'bag', 900, a.y + 0.5); bag.corpse = b.name; }
     b.inv = new PlayerInv(); b.inv.belt.add('rock', 1); b.inv.belt.add('torch', 1);
     if (by && by.bot) { by.bot.kills++; say(by.bot, 'kill'); }
-    if (G.ui) G.ui.killFeed((by === G.player ? 'You' : by && by.bot ? by.bot.name : by && by.def ? by.def.name : 'The island') + ' ✕ ' + b.name);
+    if (G.ui && !(by && by.remote !== undefined)) G.ui.killFeed((by === G.player ? 'You' : by && by.bot ? by.bot.name : by && by.def ? by.def.name : 'The island') + ' ✕ ' + b.name);
     if (by === G.player && b.team) { b.team = false; b.rel = -1; }
     setTimeout(() => { if (b.actor === a) { removeActor(a); b.actor = null; } }, 20000);
   },
@@ -372,8 +372,11 @@ export const Bots = {
     // ---- choose a goal (now and then just stand a moment and look around between jobs)
     if (!b.pace) b.pace = rand(0.9, 1.08);
     if (!b.goal && !threat && !b.team && !b.paused && chance(0.35)) { b.goal = { type: 'pause', t: rand(1.2, 3.5), base: a.ang }; b.paused = true; }
+    if (b.rcAt && b.rcAt.dead) b.rcAt = null; // someone smashed it
     if (b.rcAt && !threat && (!b.goal || b.goal.type !== 'recycle')) b.goal = { type: 'recycle', u: b.rcAt, loaded: 1, t: 0 }; // back to the recycler it left running
-    if (!b.goal || b.thinkT <= 0 && !['fight', 'flee', 'pause'].includes(b.goal.type) && !(b.goal.type === 'recycle' && b.goal.loaded)) { b.thinkT = rand(1.2, 2.5); const g = this.chooseGoal(b, a); if (!b.goal || g.type !== b.goal.type || g.force) b.goal = g; b.paused = false; }
+    if (!b.goal || b.thinkT <= 0 && !['fight', 'flee', 'pause'].includes(b.goal.type) && !(b.goal.type === 'recycle' && b.goal.loaded)) { b.thinkT = rand(1.2, 2.5); const g = this.chooseGoal(b, a);
+      // a job picked on a whim (soft) doesn't replace one it's in the middle of: it finishes what it started
+      if (!b.goal || g.force || (g.type !== b.goal.type && !(g.soft && G.t < (b.jobT || 0) && this.working(b.goal)))) { b.goal = g; b.jobT = G.t + rand(30, 70); } b.paused = false; }
     if ((b.wT = (b.wT || 0) - dt) <= 0) { b.wT = 4; const gt = b.goal && b.goal.type; if (!['gather', 'fight', 'hunt', 'loot', 'raid'].includes(gt)) this.pickWeapon(b); }
     if (a.climb) Nav.climbStep(a, dt); else if (!(G.nadeDodge && G.nadeDodge(a, dt))) this.act(b, a, dt); // a live grenade close by: run first (ai.js)
     if (b.faceP > 0 && P && !threat) { b.faceP -= dt; if (a.speedNow < 1) a.ang += clamp(angDiff(a.ang, Math.atan2(P.z - a.z, P.x - a.x)), -dt * 4, dt * 4); }
@@ -396,6 +399,8 @@ export const Bots = {
     if (best) b.lastSeenT = G.t;
     return best;
   },
+  /** still something to do in this job? */
+  working(g) { const t = g.target; return ['gather', 'loot', 'hunt', 'pick', 'move'].includes(g.type) && !(t && (t.gone || t.dead)); },
   chooseGoal(b, a) {
     const inv = b.inv, P = G.player;
     // needs
@@ -407,7 +412,7 @@ export const Bots = {
     if (b.team && P && !P.dead) {
       if (dist(a.x, a.z, P.x, P.z) > 9) return { type: 'follow' };
       const t = nearestGather(a.x, a.z, 10, 'wood'); if (t && chance(0.5) && !this.capped(b, 'wood')) return { type: 'gather', target: t, res: 'wood' };
-      return { type: 'follow' };
+      return { type: 'follow', soft: 1 };
     }
     // someone is blowing up its base (or its crew's): back home to defend it
     if (b.defend && this.defending(b, a.x, a.z)) return { type: 'defend' };
@@ -440,10 +445,10 @@ export const Bots = {
     // keep the cupboard stocked so the base doesn't decay
     if (b.tc && !b.tc.dead && this.tcShort(b)) return { type: 'stock' };
     // the raiders stock up on sulfur for gunpowder
-    if (this.wantsBoom(b) && inv.count('sulfur') + inv.count('sulfur_ore') < 60 && chance(0.4)) return { type: 'gather', res: 'sulfur' };
+    if (this.wantsBoom(b) && inv.count('sulfur') + inv.count('sulfur_ore') < 60 && chance(0.4)) return { type: 'gather', res: 'sulfur', soft: 1 };
     // the ingredients for what it's saving up for (a better gun, ammo, explosives), on purpose
     const want = this.craftWant(b);
-    if (want && chance(0.45)) { const job = this.jobFor(b, a, want.miss); if (job && !(job.type === 'gather' && ((job.res === 'wood' && this.capped(b, 'wood')) || (job.res === 'ore' && this.capped(b, 'stone'))))) return job; }
+    if (want && chance(0.45)) { const job = this.jobFor(b, a, want.miss); if (job && !(job.type === 'gather' && ((job.res === 'wood' && this.capped(b, 'wood')) || (job.res === 'ore' && this.capped(b, 'stone'))))) return Object.assign(job, { soft: 1 }); }
     // now and then: an event (airdrop, locked crate, cargo ship, the patrol's wreck), or kitted out, a monument run
     if (this.tripCheck(b, a)) return { type: 'trip' };
     // otherwise: farm, loot (monuments by gear, roadside barrels), hunt, explore — with some personality
@@ -457,12 +462,12 @@ export const Bots = {
       let res = inv.count('stone') < inv.count('wood') * 0.6 ? 'ore' : 'wood';
       if (res === 'wood' && wC) res = sC ? 'metal' : 'ore'; else if (res === 'ore' && sC) res = wC ? 'metal' : 'wood';
       if (res === 'metal' && this.wantsBoom(b) && chance(0.5)) res = 'sulfur';
-      return { type: 'gather', res };
+      return { type: 'gather', res, soft: 1 };
     }
-    if (k === 'roam') { const ang = rand(0, 6.28), r = rand(20, 50); return { type: 'move', x: a.x + Math.cos(ang) * r, z: a.z + Math.sin(ang) * r, t: 0 }; }
-    if (k === 'explore') { const m = nearestMon(a.x, a.z, Math.min(3, 1 + gear)); if (m) return { type: 'move', x: m.x + rand(-8, 8), z: m.z + rand(-8, 8), explore: true }; }
-    if (k === 'scavenge') { const c = roadsideBarrel(a.x, a.z); if (c) return { type: 'move', x: c.x, z: c.z, explore: true }; }
-    return { type: k === 'scavenge' || k === 'explore' ? 'loot' : k };
+    if (k === 'roam') { const ang = rand(0, 6.28), r = rand(20, 50); return { type: 'move', x: a.x + Math.cos(ang) * r, z: a.z + Math.sin(ang) * r, t: 0, soft: 1 }; }
+    if (k === 'explore') { const m = nearestMon(a.x, a.z, Math.min(3, 1 + gear)); if (m) return { type: 'move', x: m.x + rand(-8, 8), z: m.z + rand(-8, 8), explore: true, soft: 1 }; }
+    if (k === 'scavenge') { const c = roadsideBarrel(a.x, a.z); if (c) return { type: 'move', x: c.x, z: c.z, explore: true, soft: 1 }; }
+    return { type: k === 'scavenge' || k === 'explore' ? 'loot' : k, soft: 1 };
   },
   /** how to get more of a missing building material */
   jobFor(b, a, res) {
@@ -827,7 +832,7 @@ export const Bots = {
         b.raidNight = G.day; b.lastRaidDay = G.day; G.run.botRaidDay = G.day; b.raidSaid = false;
         if (G.ui) { G.ui.toast(b.name + ' has ' + have + ' satchels and is coming for your base tonight!', 'bad'); if (G.ui.banner) G.ui.banner('RAID WARNING', b.name + ' is gearing up to blow your doors tonight'); }
         if (b.actor) say(b, 'raid');
-        else { const ang = rand(0, 6.28); b.x = Build.tc.x + Math.cos(ang) * 150; b.z = Build.tc.z + Math.sin(ang) * 150; if (!G.W.walkable(b.x, b.z)) { b.x = Build.tc.x + 60; b.z = Build.tc.z; } } // on the way over
+        else { const ang = rand(0, 6.28); const dry = (x, z) => G.W.walkable(x, z) && !G.W.isWater(x, z); let x = Build.tc.x, z = Build.tc.z; for (let k = 0; k < 32; k++) { const r = 150 - Math.floor(k / 8) * 28, an = ang + k * 0.785; x = Build.tc.x + Math.cos(an) * r; z = Build.tc.z + Math.sin(an) * r; if (dry(x, z)) break; } b.x = x; b.z = z; } // on the way over
       }
     }
   },
@@ -853,7 +858,7 @@ export const Bots = {
         if (dist(a.x, a.z, t.x, t.z) > 35) { b.goal = { type: 'heal' }; }
         return;
       }
-      case 'heal': { const id = b.inv.count('medkit') && a.hp < 45 ? 'medkit' : 'bandage'; if (!b.inv.count(id)) { b.goal = null; return; } if (a.st.use < 0) { a.st.use = 0; a.speedNow = 0; a.onUse = () => { b.inv.take(id, 1); a.hp = Math.min(a.maxhp, a.hp + (id === 'medkit' ? 50 : 14)); a.bleed = 0; b.goal = null; }; } a.speedNow = 0; return; }
+      case 'heal': { const id = b.inv.count('medkit') && (a.hp < 45 || !b.inv.count('bandage')) ? 'medkit' : 'bandage'; if (!b.inv.count(id)) { b.goal = null; return; } if (a.st.use < 0) { a.st.use = 0; a.speedNow = 0; a.onUse = () => { b.inv.take(id, 1); a.hp = Math.min(a.maxhp, a.hp + (id === 'medkit' ? 50 : 14)); a.bleed = 0; b.goal = null; }; } a.speedNow = 0; return; }
       case 'eat': { if (!b.inv.count(g.item)) { b.goal = null; return; } if (a.st.use < 0) { a.st.use = 0; Sfx.eat(); a.onUse = () => { b.inv.take(g.item, 1); const u = ITEMS[g.item].use; b.food = Math.min(100, b.food + (u.food || 0)); b.water = Math.min(100, b.water + (u.water || 0)); b.goal = null; }; } a.speedNow = 0; return; }
       case 'drink': { if (this.walkTo(b, a, g.x, g.z, dt, 1.5)) { b.water = 100; a.st.use = 0; a.onUse = () => { b.goal = null; }; } return; }
       case 'craft': {
@@ -921,9 +926,10 @@ export const Bots = {
       case 'follow': {
         const P = G.player; if (!P || P.dead) { b.goal = null; return; }
         const d = dist(a.x, a.z, P.x, P.z);
-        if (d > 4) { const ang = Math.atan2(a.z - P.z, a.x - P.x); steer(a, P.x + Math.cos(ang) * 2.5, P.z + Math.sin(ang) * 2.5, d > 12 ? spd * 1.15 : spd * 0.8, dt); }
+        const up = !P.vehicle && !P.ride && !P.swim && !(P.airY > 0.5), other = up && Math.abs((P.y ?? 0) - (a.y ?? 0)) > 1.8; // upstairs or down: it comes after you
+        if (d > 4 || other) { const ang = Math.atan2(a.z - P.z, a.x - P.x), r = other ? 0.9 : 2.5; steer(a, P.x + Math.cos(ang) * r, P.z + Math.sin(ang) * r, d > 12 ? spd * 1.15 : spd * 0.8, dt, true, up ? P.y : undefined); }
         else { a.speedNow = 0; a.ang += clamp(angDiff(a.ang, P.ang), -dt * 2, dt * 2); }
-        if (d > 90) { a.x = P.x - Math.cos(P.ang) * 3; a.z = P.z - Math.sin(P.ang) * 3; }
+        if (d > 90) { const x = P.x - Math.cos(P.ang) * 3, z = P.z - Math.sin(P.ang) * 3; if (G.W.walkable(x, z) && !G.W.isWater(x, z)) { a.x = x; a.z = z; a.y = Build.floorY(x, z, (P.y ?? 0) + 0.4); } }
         return;
       }
       case 'raid': return this.raid(b, a, dt);
@@ -954,7 +960,7 @@ export const Bots = {
     // hopelessly stuck (nav keeps failing): give up on this job
     const moved = Math.hypot(a.x - ox, a.z - oz);
     b.stuck = moved < dt * 0.4 && !a.climb ? (b.stuck || 0) + dt : Math.max(0, (b.stuck || 0) - dt);
-    if (b.stuck > 8) { b.stuck = 0; b.goal = null; }
+    if (b.stuck > 8) { b.stuck = 0; if (b.goal && b.goal.target) b.goal.target.botLooted = G.t; /* not that crate again for a while */ b.goal = null; }
     return false;
   },
   gather(b, a, g, dt) {
@@ -976,16 +982,17 @@ export const Bots = {
     }
   },
   loot(b, a, g, dt) {
-    if (!g.target || g.target.gone || (g.target.inv && g.target.inv.empty())) {
-      g.target = null; let bd = 70 * 70;
+    if (g.target && (g.tt = (g.tt || 0) + dt) > 60) { (g.target.drop || g.target).botLooted = G.t; g.target = null; } // can't get to it
+    if (!g.target || g.target.gone || (g.target.inv && g.target.inv.empty()) || (g.target.drop && !G.drops.includes(g.target.drop))) {
+      g.tt = 0; g.target = null; let bd = 70 * 70;
       for (const c of G.containers) { if (c.gone || c.locked || (c.inv && c.inv.empty())) continue; if (c.botLooted && G.t - c.botLooted < 300) continue; const d = (c.x - a.x) ** 2 + (c.z - a.z) ** 2; if (d < bd && !(c.mon && c.mon.def && c.mon.def.tier >= 3 && b.persona !== 'hostile')) { bd = d; g.target = c; } }
       if (!g.target) { // loot bags of the dead
-        for (const d0 of G.drops) { const d = (d0.x - a.x) ** 2 + (d0.z - a.z) ** 2; if (d < 40 * 40 && !d0.inv.empty()) { g.target = { drop: d0, x: d0.x, z: d0.z }; break; } }
+        for (const d0 of G.drops) { const d = (d0.x - a.x) ** 2 + (d0.z - a.z) ** 2; if (d < 40 * 40 && !d0.inv.empty() && !(d0.botLooted && G.t - d0.botLooted < 300)) { g.target = { drop: d0, x: d0.x, z: d0.z, y: d0.y }; break; } }
       }
       if (!g.target) { b.goal = null; return; }
     }
     const c = g.target;
-    if (!this.walkTo(b, a, c.x, c.z, dt, 1.5)) return;
+    if (!this.walkTo(b, a, c.x, c.z, dt, 1.5, c.y)) return; // (on its own floor)
     if (c.drop) { for (let i = 0; i < c.drop.inv.slots.length; i++) { const s = c.drop.inv.slots[i]; if (s && !noBot(s.id)) c.drop.inv.slots[i] = b.inv.addStack(s); } this.learn(b); this.equipBest(b); b.goal = null; return; }
     if (c.def.breakable) {
       a.ang = Math.atan2(c.z - a.z, c.x - a.x);
@@ -1001,7 +1008,7 @@ export const Bots = {
       if (chance(0.5)) b.goal = null;
     }
     // pick up items from broken barrels nearby
-    if (g.pickup) for (const d0 of G.drops) if (dist(d0.x, d0.z, a.x, a.z) < 2.5 && d0.kind === 'item') { for (let i = 0; i < d0.inv.slots.length; i++) { const s = d0.inv.slots[i]; if (s && !noBot(s.id)) d0.inv.slots[i] = b.inv.addStack(s); } }
+    if (g.pickup) for (const d0 of G.drops) if (dist(d0.x, d0.z, a.x, a.z) < 2.5 && Math.abs((d0.y ?? 0) - (a.y ?? 0)) < 1.8 && d0.kind === 'item') { for (let i = 0; i < d0.inv.slots.length; i++) { const s = d0.inv.slots[i]; if (s && !noBot(s.id)) d0.inv.slots[i] = b.inv.addStack(s); } }
   },
   fight(b, a, t, dt) {
     if (!t || t.dead) { b.goal = null; return; }
@@ -1519,6 +1526,8 @@ export const Bots = {
     const d = dist(b.x, b.z, x, z); if (d < 0.5) return d;
     const k = Math.min(1, spd * step / d); b.x = clamp(b.x + (x - b.x) * k, 4, WORLD - 4); b.z = clamp(b.z + (z - b.z) * k, 4, WORLD - 4); return d * (1 - k);
   },
+  /** somewhere dry to wander to */
+  dryPoint(x, z, r) { for (let k = 0; k < 12; k++) { const p = { x: clamp(x + rand(-r, r), 20, WORLD - 20), z: clamp(z + rand(-r, r), 20, WORLD - 20) }; if (G.W.walkable(p.x, p.z) && !G.W.isWater(p.x, p.z)) return p; r *= 1.15; } return { x: WORLD / 2, z: WORLD / 2 }; },
   abstractStep(b, step) {
     b.food = Math.max(20, b.food - step * 0.05); b.water = Math.max(20, b.water - step * 0.06);
     // it eats and drinks out there too: what it carries, else what it forages and the lakes
@@ -1531,9 +1540,9 @@ export const Bots = {
     if (b.trip && !raidNow) { this.tripAbstract(b, step); return; } // out on a monument run / after an event
     const goHome = night && b.home && !raidNow;
     // move toward a work spot / home (raiders: toward your base)
-    const tgt = raidNow ? { x: Build.tc.x, z: Build.tc.z } : goHome ? b.home : b.plan ? { x: b.plan.cx, z: b.plan.cz } : b.wander || (b.wander = { x: b.x + rand(-60, 60), z: b.z + rand(-60, 60) });
+    const tgt = raidNow ? { x: Build.tc.x, z: Build.tc.z } : goHome ? b.home : b.plan ? { x: b.plan.cx, z: b.plan.cz } : b.wander || (b.wander = this.dryPoint(b.x, b.z, 60));
     const d = dist(b.x, b.z, tgt.x, tgt.z);
-    if (d > 3) { const k = Math.min(1, 3.4 * step / d); const nx = b.x + (tgt.x - b.x) * k, nz = b.z + (tgt.z - b.z) * k; if (G.W.walkable(nx, nz) && !G.W.isWater(nx, nz)) { b.x = nx; b.z = nz; } else b.wander = null; }
+    if (d > 3) this.travel(b, tgt.x, tgt.z, step, 3.4); // rivers and lakes too
     else if (!b.plan) b.wander = null;
     if (goHome || raidNow) return;
     const inv = b.inv, atHome = !!b.plan && d < 10;
@@ -1598,7 +1607,7 @@ export const Bots = {
     a.ang = Math.atan2(G.player.z - a.z, G.player.x - a.x);
     G.ui.botDialog(b);
   },
-  gift(b, id, n) { const g = this.grudging(b); b.inv.add(id, n); b.rel = Math.min(1, b.rel + (g ? 0.05 : 0.25)); say(b, g ? 'grudge' : 'gift'); this.equipBest(b); }, // a grudge isn't bought off that easily
+  gift(b, id, n) { const g = this.grudging(b), left = b.inv.add(id, n); if (left > 0 && G.player) { G.player.inv.add(id, left); G.ui.toast(b.name + (left >= n ? '\'s pack is full' : ' could only carry ' + (n - left))); if (left >= n) return; } b.rel = Math.min(1, b.rel + (g ? 0.05 : 0.25)); say(b, g ? 'grudge' : 'gift'); this.equipBest(b); }, // a grudge isn't bought off that easily
   askTeam(b) {
     if (b.team) { b.team = false; if (b.actor) b.actor.team = 'bot:' + b.id; G.ui.say(b.actor, b.name, 'ok, see ya'); return false; }
     if (this.grudging(b)) { G.ui.say(b.actor, b.name, 'after you blew up my base? no'); return false; }
@@ -1639,7 +1648,7 @@ function clearShot(a, t) {
 }
 function findWater(x, z) { let best = null, bd = 120 * 120; for (const l of G.W.lakes) { const d = (l.x - x) ** 2 + (l.z - z) ** 2; if (d < bd) { bd = d; const ang = Math.atan2(z - l.z, x - l.x); best = { x: l.x + Math.cos(ang) * (l.r + 0.5), z: l.z + Math.sin(ang) * (l.r + 0.5) }; } } return best; }
 /** the nearest recycler nobody is using (switched off, nothing in it): monument ones and placed ones */
-function recyclerNear(x, z) { let best = null, bd = 380 * 380; for (const u of Recycler.all()) { if (!rcIdle(u)) continue; const d = (u.x - x) ** 2 + (u.z - z) ** 2; if (d < bd) { bd = d; best = u; } } return best; }
+function recyclerNear(x, z) { let best = null, bd = 380 * 380; for (const u of Recycler.all()) { if (u.sk === 'deploy' || !rcIdle(u)) continue; /* (not the one in your base) */ const d = (u.x - x) ** 2 + (u.z - z) ** 2; if (d < bd) { bd = d; best = u; } } return best; }
 function rcIdle(u) { return !u.dead && !(u.state && u.state.on) && (!u.inv || u.inv.empty()); }
 /** a barrel along a road (they line the roads) not looted lately */
 function roadsideBarrel(x, z) { let best = null, bd = 180 * 180; for (const c of G.containers) { if (c.gone || !c.def.breakable || c.mon || (c.botLooted && G.t - c.botLooted < 300)) continue; const d = (c.x - x) ** 2 + (c.z - z) ** 2; if (d < bd && G.W.isRoad && G.W.isRoad(c.x, c.z, 6)) { bd = d; best = c; } } return best; }

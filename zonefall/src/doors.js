@@ -83,10 +83,11 @@ export function openDoor(d, fx, fz, silent) {
   d.open = true; d.closeT = 0;
   if (!silent) Sfx.doorOpen(d.x, d.z, d.metal);
 }
+const sameFloor = (d, a) => Math.abs((a.y ?? 0) - (d.y ?? 0)) < 2.2;
 export function closeDoor(d, silent) {
   if (!d.open || d.dead) return;
   // never close onto someone standing in the doorway
-  for (const a of G.actors) if (!a.dead && inDoorway(d, a.x, a.z, a.r)) return false;
+  for (const a of G.actors) if (!a.dead && sameFloor(d, a) && inDoorway(d, a.x, a.z, a.r)) return false;
   d.open = false; if (!silent) setTimeout(() => Sfx.doorClose(d.x, d.z, d.metal), 180);
   return true;
 }
@@ -114,7 +115,7 @@ export function updateDoors(dt) {
     // auto-close player doors once the doorway is clear
     if (d.open && d.autoClose && G.settings && G.settings.autoClose !== false) {
       let near = false;
-      for (const a of G.actors) if (!a.dead && (a.x - d.x) ** 2 + (a.z - d.z) ** 2 < 1.9 * 1.9) { near = true; break; }
+      for (const a of G.actors) if (!a.dead && (a.x - d.x) ** 2 + (a.z - d.z) ** 2 < 1.9 * 1.9 && sameFloor(d, a)) { near = true; break; }
       if (near) d.closeT = 0; else if ((d.closeT += dt) > 2.5) { closeDoor(d); d.closeT = 0; }
     }
     // vault doors re-lock after a while (the Nuclear Bunker's puzzle door stays open until the bunker resets: bunker.js)

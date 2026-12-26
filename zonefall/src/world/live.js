@@ -156,7 +156,7 @@ export const Live = {
   breakContainer(c, by, opt = {}) {
     if (c.gone) return;
     // co-op guest: the host rolls the loot and breaks it for everyone (and hands the loot straight to us)
-    if (G.net && G.net.role === 'guest' && !(G.netWorld && G.netWorld.applying)) { G.net.send({ t: 'cbreak', cid: c.id, al: by === G.player && G.settings.autoLoot !== false ? 1 : 0 }); c.gone = true; c.mesh.visible = false; c.col.off = true; if (G.fx) G.fx.debris(c.x, c.y + 0.4, c.z, 'metal'); return; }
+    if (G.net && G.net.role === 'guest' && !(G.netWorld && G.netWorld.applying)) { G.net.send({ t: 'cbreak', cid: c.id, al: by === G.player && G.settings.autoLoot !== false ? 1 : 0 }); c.gone = true; c.mesh.visible = false; c.col.off = true; if (G.fx) G.fx.debris(c.x, c.y + 0.4, c.z, 'metal'); if (G.onContainerLooted) G.onContainerLooted(c, by); return; }
     const inv = this.lootOf(c);
     c.gone = true; c.mesh.visible = false; c.col.off = true; c.respawnAt = G.t + c.def.respawn;
     if (!inv.empty()) {
@@ -294,7 +294,7 @@ export const Live = {
         if ((G.spawnBudget ?? 1) <= 0) { this.monPending = true; continue; } G.spawnBudget = (G.spawnBudget ?? 1) - 1;
         const a = spawnActor(s.kind, s.x, s.z, { patrol: s.opts.patrol, mon: s.mon, spawn: s });
         if (s.opts.guard) a.ai.guard = true;
-        if (s.opts.y) a.y = s.y; // spawns on an upper storey
+        if (s.opts.y) { a.y = s.y; a.ai.home.y = s.y; } // spawns on an upper storey, and goes back up to it
         s.actor = a;
       }
     }

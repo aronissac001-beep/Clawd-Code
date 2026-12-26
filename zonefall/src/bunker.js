@@ -79,6 +79,7 @@ export const Bunker = {
     try { this.obj = this.build(); } catch (e) { console.warn('bunker parts', e); this.obj = null; }
   },
   reset() {
+    this.alertId = 0;
     this.mon = null; this.B = null; this.S = null; this.gS = null; this.run = null; this.obj = null; this.door = null; this.pend.clear(); this.read = new Set(); this.seenHit = 0;
     if (this.fx.trail && G.fx) G.fx.nukes.end(this.fx.trail); this.fx = { trail: null, fid: 0 };
     if (G.rads) G.rads = G.rads.filter(r => !r.nuke);

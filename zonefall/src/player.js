@@ -518,13 +518,13 @@ export function doInteract(p, it) {
       break;
     }
     case 'loot': { const c = it.o; Sfx.rummage(); const open = () => { c.opened = true; if (!c.openedAt) c.openedAt = G.t; G.ui.openLoot(c.inv, c.def.name, () => Live.checkEmpty(c), c.def.search); };
-      if (G.net && G.net.role === 'guest') { G.netWorld.openContainer(c, open); break; } // the host rolls the loot
+      if (G.net && G.net.role) { G.netWorld.useCrate(c, () => { if (G.net && G.net.role === 'guest') G.netWorld.openContainer(c, open); else { Live.lootOf(c); open(); } }); break; } // one at a time; the host rolls the loot
       Live.lootOf(c); open(); break; }
     case 'hack': { const c = it.o; if (!c.locked || c.hackEnd) { Sfx.deny(); break; }
       if (G.net && G.net.role === 'guest') G.net.send({ t: 'hack', cid: c.id }); else if (G.onHack) G.onHack(c, p); else if (G.cargo) G.cargo.startHack(c, p); // G.onHack: events.js (cargo ship, oil rig, dropped crates)
       Sfx.card(); break; }
     case 'kick': { startSwing(p, heldStack(p) && MELEE[heldStack(p).id] ? heldStack(p).id : 'fists'); p.ang = Math.atan2(it.o.z - p.z, it.o.x - p.x); break; }
-    case 'drop': { const d = it.o; if (d.kind === 'bag' || d.inv.items().length > 1) Sfx.rummage(), G.ui.openLoot(d.inv, d.kind === 'bag' ? 'Loot bag' : 'Items', null, 0); else {
+    case 'drop': { const d = it.o; if (d.kind === 'bag' || d.inv.items().length > 1) Sfx.rummage(), G.netWorld.useBag(d, () => G.ui.openLoot(d.inv, d.kind === 'bag' ? 'Loot bag' : 'Items', null, 0)); else {
       const s = d.inv.items()[0], left = s ? p.inv.addStack(s) : null;
       if (left && left.n >= s.n) { Sfx.deny(); G.ui.toast('No room for that. Drop or store something first.'); break; } // it stays where it is
       Sfx.pickup(); if (s && G.ui) G.ui.floatText('+' + (s.n - (left ? left.n : 0)) + ' ' + ITEMS[s.id].name, d.x, d.y + 0.8, d.z, ITEMS[s.id].col);

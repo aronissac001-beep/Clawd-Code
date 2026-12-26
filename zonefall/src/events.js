@@ -71,8 +71,8 @@ export function updateHeli(a, dt) {
   a.life -= dt; a.cd -= dt; a.rocketCd -= dt; a.ai.alertT = Math.max(0, a.ai.alertT - dt);
   // find a target: the player or a survivor in the open nearby
   let tgt = null, bd = HELI_DEF.sight ** 2;
-  const consider = o => { if (!o || o.dead || o.inSafe) return; const d = (o.x - a.x) ** 2 + (o.z - a.z) ** 2; if (d < bd && !(G.build && G.build.isInside(o.x, o.z))) { bd = d; tgt = o; } };
-  consider(G.player); for (const o of G.actors) if (o.bot) consider(o);
+  const consider = o => { if (!o || o.dead || o.inSafe) return; const d = (o.x - a.x) ** 2 + (o.z - a.z) ** 2; if (d < bd && !(G.build && G.build.isInside(o.x, o.z, o.y))) { bd = d; tgt = o; } }; // (a floor under your feet is no cover)
+  consider(G.player); for (const o of G.actors) if (o.bot || o.remote !== undefined) consider(o);
   if (tgt) { a.ai.target = tgt; a.ai.lastT = G.t; }
   else if (a.ai.target && G.t - (a.ai.lastT || 0) > 12) a.ai.target = null;
   const T = a.ai.target;
@@ -109,7 +109,8 @@ export function updateHeli(a, dt) {
       }
       if (a.rocketCd <= 0 && d > 10) {
         a.rocketCd = rand(5, 8);
-        for (const off of [-0.08, 0.08]) spawnProjectile({ x: a.x, z: a.z, y: a.y - 1.5, ang: aim + off, speed: 30, dmg: 60, pen: 0.4, range: 70, owner: a, team: 'hostile', kind: 'rocket' });
+        const pitch = Math.atan2((T.y ?? 0) + 0.4 - (a.y - 1.5), Math.max(1, d)); // down at its target, not along the ground
+        for (const off of [-0.08, 0.08]) spawnProjectile({ x: a.x, z: a.z, y: a.y - 1.5, ang: aim + off, pitch, v3: true, speed: 30, dmg: 60, pen: 0.4, range: 70, owner: a, team: 'hostile', kind: 'rocket' });
         Sfx.shot('rocket', a.x, a.z);
       }
     }
@@ -120,13 +121,10 @@ function crash(a) {
   a.crashed = true; const gy = G.W.height(a.x, a.z);
   explode(a.x, a.z, { r: 6, dmg: 120, struct: 300 }, a, 'hostile', (a.y ?? G.W.height(a.x, a.z)) + 0.6);
   G.scene.remove(a.rig.root);
-  let wreck = null; try { wreck = G.models.makeProp('heli_wreck', {}); } catch (e) { }
-  if (wreck) { wreck.position.set(a.x, gy, a.z); wreck.rotation.y = -a.ang; G.scene.add(wreck); }
-  G.phys.addCircle(a.x, a.z, 3, { h: 3, kind: 'prop' });
-  for (let i = 0; i < 3; i++) { const ang = i * 2.1; Live.addContainer({ type: i === 0 ? 'elite' : 'military', x: a.x + Math.cos(ang) * 4.5, z: a.z + Math.sin(ang) * 4.5, ry: ang }); }
-  G.lights.push({ x: a.x, y: gy + 2, z: a.z, color: '#ff8030', intensity: 2.5, range: 14 });
-  G.ui.toast('The gunship is down! Loot the wreck.', 'good');
-  G.heliWreck = { x: a.x, z: a.z, t: G.t };
+  removeWreck('gun');
+  const W = E.gun = buildGunWreck({ x: a.x, y: gy, z: a.z, ang: a.ang });
+  for (let i = 0; i < 3; i++) { const ang = i * 2.1; wreckCrate(W, i === 0 ? 'elite' : 'military', a.x + Math.cos(ang) * 4.5, a.z + Math.sin(ang) * 4.5, ang); }
+  say('The gunship is down! Loot the wreck.', 'good'); publish();
   setTimeout(() => { const i = G.actors.indexOf(a); if (i >= 0) G.actors.splice(i, 1); }, 500);
 }
 function remove(a) { G.scene.remove(a.rig.root); const i = G.actors.indexOf(a); if (i >= 0) G.actors.splice(i, 1); a.removed = true; }
@@ -574,12 +572,25 @@ function updateApc(a, dt) {
 function buildWreck(w) {
   const mesh = makeApcModel(true); mesh.position.set(w.x, w.y, w.z); mesh.rotation.set(0, -w.ang, 0.06); mesh.userData.turret.rotation.y = -(w.tur - w.ang) + 0.5; mesh.userData.turret.position.y += 0.1; G.scene.add(mesh);
   const col = G.phys.addCircle(w.x, w.z, 2.2, { h: 2.6, kind: 'prop', y0: w.y });
-  G.lights.push({ x: w.x, y: w.y + 2, z: w.z, color: '#ff8030', intensity: 2.2, range: 12, evWreck: true });
-  return Object.assign({ mesh, col, crates: [], t0: G.t }, w);
+  const light = { x: w.x, y: w.y + 2, z: w.z, color: '#ff8030', intensity: 2.2, range: 12 }; G.lights.push(light);
+  return Object.assign({ mesh, col, light, crates: [], t0: G.t }, w);
 }
-function removeWreck() {
-  const W = E.wreck; if (!W) return; E.wreck = null;
-  W.mesh.removeFromParent(); G.phys.remove(W.col); G.lights = G.lights.filter(l => !l.evWreck);
+/** the shot-down gunship: the same life as the patrol's wreck (its crates don't refill, it burns out, it's cleared away later) */
+function buildGunWreck(w) {
+  let mesh = null; try { mesh = G.models.makeProp('heli_wreck', {}); } catch (e) { } mesh = mesh || new THREE.Group();
+  mesh.position.set(w.x, w.y, w.z); mesh.rotation.y = -w.ang; G.scene.add(mesh);
+  const col = G.phys.addCircle(w.x, w.z, 3, { h: 3, kind: 'prop', y0: w.y }), light = { x: w.x, y: w.y + 2, z: w.z, color: '#ff8030', intensity: 2.5, range: 14 }; G.lights.push(light);
+  return Object.assign({ mesh, col, light, crates: [], t0: G.t }, w);
+}
+/** one of a wreck's crates: looted once, then gone (co-op friends get it too) */
+function wreckCrate(W, type, x, z, ry, inv) {
+  const c = Live.addContainer({ type, x, z, ry }); if (!c) return;
+  c.def = Object.assign({}, CONTAINERS[type], { respawn: 0 }); if (inv) c.inv = Inv.from(inv, 12); W.crates.push(c);
+  if (G.net && G.net.role === 'host') G.net.broadcast({ t: 'cadd', c: [c.id, c.type, r2(c.x), r2(c.y), r2(c.z), Math.round(c.ry * 1000) / 1000, 0, 'ev'] });
+}
+function removeWreck(which = 'wreck') { // 'wreck': the patrol's, 'gun': the gunship's
+  const W = E[which]; if (!W) return; E[which] = null;
+  W.mesh.removeFromParent(); G.phys.remove(W.col); G.lights = G.lights.filter(l => l !== W.light);
   const ids = [];
   for (const c of W.crates) { const i = G.containers.indexOf(c); if (i >= 0) { G.containers.splice(i, 1); ids.push(c.id); } if (c.mesh) c.mesh.removeFromParent(); if (c.col) G.phys.remove(c.col); }
   if (ids.length && G.net && G.net.role === 'host') G.net.broadcast({ t: 'crem', ids });
@@ -591,18 +602,19 @@ function apcWreck(a) {
   const W = E.wreck = buildWreck({ x: a.x, y: a.y, z: a.z, ang: a.ang, tur: a.turY ?? a.ang });
   [['elite', -0.9], ['military', 0], ['military', 0.9]].forEach(([type, k], i) => {
     const an = a.ang + Math.PI / 2 * (i === 1 ? -1 : 1) + k * 0.3, x = a.x + Math.cos(an) * 3.6 + Math.cos(a.ang) * k * 1.8, z = a.z + Math.sin(an) * 3.6 + Math.sin(a.ang) * k * 1.8;
-    const c = Live.addContainer({ type, x, z, ry: rand(0, 6.28) }); if (!c) return;
-    c.def = Object.assign({}, CONTAINERS[type], { respawn: 0 }); W.crates.push(c);
-    if (G.net && G.net.role === 'host') G.net.broadcast({ t: 'cadd', c: [c.id, c.type, r2(c.x), r2(c.y), r2(c.z), Math.round(c.ry * 1000) / 1000, 0, 'ev'] });
+    wreckCrate(W, type, x, z, rand(0, 6.28));
   });
   say('The armoured patrol is destroyed! Its crates are in the wreck.', 'good');
   removeActor(a); E.apc = null; publish();
 }
 function wreckTick(dt) {
-  const W = E.wreck; if (!W) return;
+  for (const which of ['wreck', 'gun']) if (E[which]) burn(E[which], which, dt);
+}
+function burn(W, which, dt) {
   const age = G.t - W.t0, P = G.player;
+  if (W.light) W.light.intensity = age > 170 ? 0 : 2.3 * clamp((170 - age) / 30, 0, 1); // the glow dies with the fire
   if (G.fx && P && dist(P.x, P.z, W.x, W.z) < 200) { if (age < 150) G.fx.fire(W.x + Math.cos(age) * 0.6, W.y + 1.8, W.z, 1.1); if (age < 400) G.fx.smoke(W.x, W.y + 2.6, W.z, '#2a2826', dt); }
-  if (!isGuest() && age > 600 && nearest(W.x, W.z) > 50) { removeWreck(); publish(); }
+  if (!isGuest() && age > 600 && nearest(W.x, W.z) > 50) { removeWreck(which); publish(); }
 }
 const Apc = {
   start() {
@@ -647,9 +659,9 @@ export const Events = {
   debug() { return E; }, // tests
   /** host -> guests: what's flying, where the crate is, the convoy, the wreck (null = nothing going on) */
   state() {
-    const h = E.helis.filter(T => !T.done).map(T => T.plan()), ev = evs(), W = E.wreck;
-    if (!h.length && !E.drop && !E.apc && !W) return null;
-    return { t: 'zev', h, lc: ev.lockedCrate || null, cv: ev.convoy || null, wr: W ? { x: r2(W.x), y: r2(W.y), z: r2(W.z), ang: r2(W.ang), tur: r2(W.tur) } : null };
+    const h = E.helis.filter(T => !T.done).map(T => T.plan()), ev = evs(), W = E.wreck, U = E.gun;
+    if (!h.length && !E.drop && !E.apc && !W && !U) return null;
+    return { t: 'zev', h, lc: ev.lockedCrate || null, cv: ev.convoy || null, wr: W ? { x: r2(W.x), y: r2(W.y), z: r2(W.z), ang: r2(W.ang), tur: r2(W.tur) } : null, gw: U ? { x: r2(U.x), y: r2(U.y), z: r2(U.z), ang: r2(U.ang) } : null };
   },
   /** guest: follow the host's events */
   fromHost(m) {
@@ -667,13 +679,17 @@ export const Events = {
     const wr = m.wr;
     if (wr && ['x', 'y', 'z', 'ang', 'tur'].every(k => num(wr[k]))) { if (!E.wreck || Math.hypot(E.wreck.x - wr.x, E.wreck.z - wr.z) > 1) { removeWreck(); E.wreck = buildWreck(wr); } }
     else if (E.wreck) removeWreck();
+    const gw = m.gw;
+    if (gw && ['x', 'y', 'z', 'ang'].every(k => num(gw[k]))) { if (!E.gun || Math.hypot(E.gun.x - gw.x, E.gun.z - gw.z) > 1) { removeWreck('gun'); E.gun = buildGunWreck({ x: gw.x, y: gw.y, z: gw.z, ang: gw.ang }); } }
+    else if (E.gun) removeWreck('gun');
   },
   // ---------------------------------------------------------------- saving: what was going on carries on after a reload
   save() {
-    const o = {}, D = E.drop, A = E.apc, W = E.wreck, H = G.actors.find(a => a.heli && !a.dead && a.mirror === undefined && a.ai), inv = c => (c && c.inv ? c.inv.toJSON() : null);
+    const o = {}, D = E.drop, A = E.apc, W = E.wreck, U = E.gun, left = w => w.crates.filter(c => !c.gone).map(c => [c.type, r2(c.x), r2(c.z), r2(c.ry), inv(c)]), H = G.actors.find(a => a.heli && !a.dead && a.mirror === undefined && a.ai), inv = c => (c && c.inv ? c.inv.toJSON() : null);
     if (D && !(D.c && D.c.gone)) o.drop = { m: G.monuments.indexOf(D.mon), x: r2(D.x), z: r2(D.z), y: r2(D.y), ph: D.c ? D.phase : 'inbound', t: Math.round(G.t - (D.openT || D.landT || G.t)), h: D.c && D.c.hackEnd ? Math.max(1, Math.ceil(D.c.hackEnd - G.t)) : 0, inv: inv(D.c) };
     if (A && !A.a.dead) o.apc = { s: r2(A.s), s0: r2(A.s0), s1: r2(A.s1), loop: A.loop ? 1 : 0, dir: A.dir, life: Math.round(A.life), hp: Math.ceil(A.a.hp) };
-    if (W) o.wreck = { x: r2(W.x), y: r2(W.y), z: r2(W.z), ang: r2(W.ang), tur: r2(W.tur), t: Math.round(G.t - W.t0), c: W.crates.filter(c => !c.gone).map(c => [c.type, r2(c.x), r2(c.z), r2(c.ry), inv(c)]) };
+    if (W) o.wreck = { x: r2(W.x), y: r2(W.y), z: r2(W.z), ang: r2(W.ang), tur: r2(W.tur), t: Math.round(G.t - W.t0), c: left(W) };
+    if (U) o.gun = { x: r2(U.x), y: r2(U.y), z: r2(U.z), ang: r2(U.ang), t: Math.round(G.t - U.t0), c: left(U) };
     if (H) o.heli = { x: r2(H.x), z: r2(H.z), y: r2(H.y), ang: r2(H.ang), hp: Math.ceil(H.hp), life: Math.round(H.life), route: [H.ai.wp, ...H.ai.route].filter(Boolean).map(w => [r2(w.x), r2(w.z), w.exit ? 1 : 0]) };
     if (E.rig.unlockedAt) o.rig = Math.round(E.rig.unlockedAt);
     return Object.keys(o).length ? o : null;
@@ -699,7 +715,11 @@ export const Events = {
     }
     if (W) {
       const w = E.wreck = buildWreck({ x: W.x, y: W.y, z: W.z, ang: W.ang, tur: W.tur }); w.t0 = G.t - W.t;
-      for (const [type, x, z, ry, inv] of W.c || []) { const c = Live.addContainer({ type, x, z, ry }); if (!c) continue; c.def = Object.assign({}, CONTAINERS[type], { respawn: 0 }); if (inv) c.inv = Inv.from(inv, 12); w.crates.push(c); }
+      for (const [type, x, z, ry, inv] of W.c || []) wreckCrate(w, type, x, z, ry, inv);
+    }
+    if (o.gun) {
+      const U = o.gun, w = E.gun = buildGunWreck({ x: U.x, y: U.y, z: U.z, ang: U.ang }); w.t0 = G.t - U.t;
+      for (const [type, x, z, ry, inv] of U.c || []) wreckCrate(w, type, x, z, ry, inv);
     }
     if (o.heli && Array.isArray(o.heli.route)) spawnHeli(o.heli);
     if (o.rig) E.rig.unlockedAt = o.rig;
@@ -707,7 +727,7 @@ export const Events = {
   },
   reset() {
     for (const T of E.helis) T.dispose(); E.helis.length = 0;
-    if (E.wreck) { E.wreck.mesh.removeFromParent(); E.wreck = null; }
+    for (const k of ['wreck', 'gun']) if (E[k]) { E[k].mesh.removeFromParent(); E[k] = null; }
     E.drop = null; E.apc = null; E.rig = {}; E.rigW = null;
     const ev = evs(); ev.lockedCrate = null; ev.convoy = null; ev.helis = []; ev.rig = null;
   },

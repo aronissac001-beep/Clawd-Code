@@ -38,11 +38,11 @@ export const Persist = {
     for (const n of G.nodes) if (n.gone && n.respawnAt > now) nodes.push([keyOf(n), r1(n.respawnAt)]);
     for (const [id, at] of Live.vegHidden) if (at > now) trees.push([id, Math.round(at)]);
     G.spawns.forEach((s, i) => { const at = s.actor && s.actor.dead ? now : s.deadAt; if (now - at < (s.opts.respawn || 900)) guards.push([i, s.kind, r1(at)]); });
-    for (const d of G.doors) if (d.card && !d.puzzle && d.nid && !d.locked) doors.push([d.nid, r1(d.unlockT), d.outS || 0, d.open ? 1 : 0]);
+    for (const d of G.doors) if (d.card && !d.puzzle && d.nid && (!d.locked || d.outS)) doors.push([d.nid, r1(d.unlockT || 0), d.outS || 0, d.open ? 1 : 0, d.locked ? 1 : 0]); // (a locked one you came through still opens from inside)
     G.monuments.forEach((m, i) => { if (m.power > now || m.lever > now) mons.push([i, r1(m.power || 0), r1(m.lever || 0)]); });
     return {
       crates, nodes, trees, guards, doors, mons, arts: G.anomalies.map(a => [a.art || 0, Math.round(a.artAt || 0)]),
-      cars: G.vehicles ? G.vehicles.save() : null, cargo: Cargo.save(), ev: Events.save(),
+      cars: G.vehicles ? G.vehicles.save() : null, cargo: Cargo.save(), train: G.train ? G.train.save() : null, ev: Events.save(),
     };
   },
   // ---------------------------------------------------------------- restore
@@ -66,12 +66,13 @@ export const Persist = {
     step('guards', () => { for (const [i, kind, at] of arr(S.guards)) { const s = G.spawns[i]; if (s && s.kind === kind) s.deadAt = at; } });
     step('doors', () => {
       const by = new Map(); for (const d of G.doors) if (d.nid) by.set(d.nid, d);
-      for (const [nid, t, outS, open] of arr(S.doors)) { const d = by.get(nid); if (d && d.card && !d.puzzle) { d.locked = false; d.unlockT = t; d.outS = outS; if (open) { d.open = true; d.a = 0.99; } } }
+      for (const [nid, t, outS, open, lk] of arr(S.doors)) { const d = by.get(nid); if (d && d.card && !d.puzzle) { d.locked = !!lk; d.unlockT = t; d.outS = outS; if (open) { d.open = true; d.a = 0.99; } } }
     });
     step('monuments', () => { for (const [i, p, l] of arr(S.mons)) { const m = G.monuments[i]; if (m) { m.power = p; m.lever = l; } } });
     step('artifacts', () => arr(S.arts).forEach((e, i) => { const a = G.anomalies[i]; if (a && Array.isArray(e)) { a.art = e[0] || null; a.artAt = e[1] || 0; } }));
     step('vehicles', () => { if (G.vehicles && S.cars) G.vehicles.restore(S.cars); });
     step('cargo ship', () => Cargo.restore(S.cargo));
+    step('train', () => { if (G.train) G.train.restore(S.train); });
     step('events', () => Events.restore(S.ev));
   },
 };

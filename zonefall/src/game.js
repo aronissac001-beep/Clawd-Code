@@ -22,6 +22,7 @@ import { Vehicles } from './vehicles.js';
 import { Cargo } from './cargo.js';
 import { Infra } from './infra.js';
 import { Fishing } from './fishing.js';
+import { Cooking } from './cooking.js';
 import { makeDuckTrack, makeBlackjackTable, makeCasinoSign } from './casino.js';
 import { Net } from './net.js';
 import { Profile } from './profile.js';
@@ -208,7 +209,7 @@ export const Game = {
     const o = src && src.owner, an = n => (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n;
     const how = { rad: 'radiation', bleed: 'bleeding out', starve: 'starvation', thirst: 'thirst', explosion: 'an explosion', shrapnel: 'shrapnel', nuke: 'a nuclear strike', drown: 'drowning', fall: 'a fall', anomaly: 'an anomaly', cactus: 'a cactus', spikes: 'spikes', crush: 'being crushed', train: 'a train', vehicle: 'a vehicle', poison: 'poison' };
     const by = o === p ? (how[src.kind] ? 'your own ' + how[src.kind].replace(/^an? /, '') : 'yourself') : o && o.name && (o.bot || o.remote !== undefined) ? o.name : o && o.def && o.def.name ? an(o.def.name) : (src && how[src.kind]) || 'the island';
-    p.killedBy = by; Swim.reset(p);
+    p.killedBy = by; Swim.reset(p); if (p.zip) { p.zip = null; Infra.showTrolley(false); }
     setTimeout(() => { if (G.player === p && p.dead && G.mode === 'play') G.ui.deathScreen(by); }, 1400); // (not if you already left for the menu)
     this.save();
   },
@@ -272,7 +273,7 @@ export const Game = {
     };
     G.onDeployDestroyed = d => {
       if (d.type === 'tc' && d.owner === 'player') { G.ui.toast('Your Tool Cupboard was destroyed! The land is unclaimed and your base will decay until you place a new one.', 'bad'); }
-      if (d.inv && !d.inv.empty()) Live.dropInv(d.x, d.z, d.inv, 'bag', 900);
+      Cooking.refund(d); if (d.inv && !d.inv.empty()) Live.dropInv(d.x, d.z, d.inv, 'bag', 900, (d.y ?? 0) + 0.5);
     };
     G.onSupplySignal = (x, z) => { if (G.netGuest) { if (G.net) G.net.send({ t: 'asig', x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 }); return; } this.callAirdrop(x, z); };
     G.onNetAirdrop = (x, z, ang) => { if (!G.airdrop || G.airdrop.phase === 'landed') this.callAirdrop(x, z, ang); };
@@ -309,7 +310,7 @@ export const Game = {
     G.run.cargoAt = G.day === 2 || (G.day > 2 && chance(0.55)) ? rand(0.3, 0.6) : 0; // the cargo ship: day 2, then most days
     G.run.dropAt = G.day >= 3 && chance(0.33) ? rand(0.3, 0.7) : 0;  // a locked crate flown in to a monument: now and then from day 3
     G.run.apcAt = G.day >= 4 && chance(0.25) ? rand(0.28, 0.66) : 0; // the armoured patrol on the ring road: rarer, from day 4
-    Build.dawn();
+    if (!G.netGuest) Build.dawn();
     Sfx.startAmbient('day');
     G.ui.toast('Day ' + G.day, 'good');
     this.save();
@@ -391,7 +392,7 @@ export const Game = {
   frame(t) {
     const dt = Math.min(0.05, (t - this.last) / 1000 || 0.016); this.last = t;
     try {
-      if (G.mode === 'play' && !G.paused) this.update(dt);
+      if (G.mode === 'play' && (!G.paused || Net.active)) this.update(dt);
       else if (G.mode === 'menu') this.menuScene(dt);
       try { this.audioTick(dt); } catch (e) { if (!this._audErr) { this._audErr = true; console.warn('audio', e); } }
       if (G.ui) G.ui.tick(dt);
@@ -496,7 +497,8 @@ export const Game = {
   },
   updateWeather(dt) {
     const W = this.wx || (this.wx = { target: 0, t: rand(200, 400) });
-    W.t -= dt; if (W.t <= 0) { const raining = W.target > 0; W.target = raining ? 0 : rand(0.5, 1); W.t = raining ? rand(300, 600) : rand(90, 200); if (!raining) G.ui.toast('It starts to rain…'); }
+    if (G.netGuest) { const wet = W.target > 0.1; if (wet && W.wet === false) G.ui.toast('It starts to rain…'); W.wet = wet; } // the host's weather
+    else if ((W.t -= dt) <= 0) { const raining = W.target > 0; W.target = raining ? 0 : rand(0.5, 1); W.t = raining ? rand(300, 600) : rand(90, 200); if (!raining) G.ui.toast('It starts to rain…'); }
     G.weather = (G.weather || 0) + Math.sign(W.target - (G.weather || 0)) * Math.min(Math.abs(W.target - (G.weather || 0)), dt * 0.05);
   },
   updateTraps(dt) {

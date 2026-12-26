@@ -167,7 +167,7 @@ export function nadeDodge(a, dt) {
     else if (!best && a.dodge && !G.throwns.includes(a.dodge.t)) a.dodge = null;
   }
   const D = a.dodge; if (!D) return false;
-  const t = D.t; if (!G.throwns.includes(t) || t.fuse <= 0) { a.dodge = null; return false; }
+  const t = D.t; if (!G.throwns.includes(t) || t.fuse <= 0 || t.fuse > 60) { a.dodge = null; return false; } // gone, or a dead dud
   if (D.react > 0) { D.react -= dt; return false; }
   if (D.shout) { D.shout = false; Sfx.voice(a.x, a.z); if (G.ui && G.ui.say && (a.x - (G.player ? G.player.x : 1e9)) ** 2 + (a.z - (G.player ? G.player.z : 1e9)) ** 2 < 40 * 40) G.ui.say(a, a.bot ? a.bot.name : a.name || a.def.name, chance(0.5) ? 'Grenade!' : 'Get down!'); }
   const safe = (t.def.r || 3) + 2.5, d = Math.hypot(a.x - t.x, a.z - t.z);

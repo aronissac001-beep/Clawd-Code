@@ -18,6 +18,7 @@ import { COOK, POT, BUFFS } from './data_homestead.js';
 import { Build } from './build.js';
 import { Sfx } from './audio.js';
 import { fmtTime } from './util.js';
+import { Inv } from './inventory.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 export const COOK_BY = Object.fromEntries(COOK.map(r => [r.id, r]));
@@ -52,6 +53,14 @@ export const Cooking = {
     for (const k in R.cost) p.inv.take(k, R.cost[k]);
     d.state.q = [...d.state.q, [rid, R.time]]; Sfx.craft();
     return true;
+  },
+  /** a pot is taken down or smashed: what was queued goes back in with the rest of its contents */
+  refund(d) {
+    if (d.type !== 'cook_pot' || !d.inv || !Array.isArray(d.state.q)) return;
+    if (!d.state.q.length) return;
+    const all = new Inv(30); for (const s of d.inv.items()) all.addStack(s);
+    for (const [id] of d.state.q) { const R = COOK_BY[id]; if (R) for (const k in R.cost) all.add(k, R.cost[k]); }
+    d.inv = all; d.state.q = [];
   },
   /** steam over a pot that is cooking */
   frame(dt) {
