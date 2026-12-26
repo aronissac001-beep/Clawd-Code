@@ -24,6 +24,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     if (m.f.seat && p.length) { m.body.act({ t: 'verb', id: m.f.seat, v: 'sit' }); yield 4; }
     if (!p.length) return true;
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
+    if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = yield* hold(m, /^(AccessBreaker|SyndicateJawsOfLife)/); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.learn(k, 1, m.now + 6); yield* stow(m, false); } } }
     if (m.why === 'dead' || (m.why === 'danger' && m.brave)) { const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); if (c) { const W = m.plan.w, k = m.blockedBy, d = m.plan.base[k] === 3; if (d) { m.way.forget(k); const [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5]; const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 12; } } } }
     yield 4;
   }

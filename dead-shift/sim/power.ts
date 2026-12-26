@@ -52,6 +52,7 @@ function rewire(w: World, g: Grid) {
     if (/^SMES/.test(e.p)) g.smes.push(e); else if (/^Substation/.test(e.p)) g.subs.push(e); else if (/^APC/.test(e.p)) g.apcs.push(e); else if (/^AmeController/.test(e.p)) g.engines.push(e);
     if (/^GasVent/.test(e.p)) g.vents.push(e); if (/^GasMiner/.test(e.p)) g.miners.push(e); if (/^GasOutlet/.test(e.p)) g.outlets.push(e); if (/Recharger/.test(e.p)) g.chargers.push(e);
     if (!e.def.power || /^(SMES|Substation|APC|AmeC)/.test(e.p)) continue;
+    if (w.map.dock && w.map.area[at(w, e)] === w.map.dock.area) { setPower(w, e, true); continue; } // the shuttle runs on its own cells
     // SS14 cable extensions reach three tiles from a low-voltage cable to a machine.
     const x = Math.floor(e.x), y = Math.floor(e.y); let best = 99, net = 0; const home = w.map.area[at(w, e)];
     for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (w.inside(x + a, y + b)) { const k = w.at(x + a, y + b), i = g.lv.id[k]; if (!i) continue; const d = Math.hypot(a, b) + (home && w.map.area[k] && w.map.area[k] !== home ? 4 : 0); if (d < best) { best = d; net = i; } }
@@ -66,7 +67,7 @@ export function drawOf(w: World, e: Ent): number {
   if (/SpaceHeater|PortableScrubber|CryoPod|Artifact/.test(e.p)) return 5; // standing by
   void w; return base;
 }
-function setPower(w: World, e: Ent, on: boolean) { if (e.powered === on) return; e.powered = on; if (e.def.telecom || e.stock) w.touch(e); }
+function setPower(w: World, e: Ent, on: boolean) { if ((e.dead ?? 0) > w.tick) on = false; if (e.powered === on) return; e.powered = on; if (e.def.telecom || e.stock) w.touch(e); }
 
 export const CONTROLLER_CORES = 3; // the shielding drawn on the plans holds three cores
 export function enginePower(e: Ent) { const i = e.on ? e.level ?? 0 : 0; return (e.charge ?? 0) > 0 ? (20000 * i * i) / CONTROLLER_CORES : 0; } // AmeNodeGroup.CalculatePower

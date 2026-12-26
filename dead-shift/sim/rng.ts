@@ -19,6 +19,7 @@ export class Rng {
   range(a: number, b: number): number { return a + this.next() * (b - a); }
   chance(p: number): boolean { return this.next() < p; }
   pick<T>(list: readonly T[]): T { return list[this.int(list.length)]; }
+  shuffle<T>(list: T[]): T[] { for (let i = list.length - 1; i > 0; i--) { const j = this.int(i + 1); [list[i], list[j]] = [list[j], list[i]]; } return list; }
   weighted<T>(list: readonly T[], w: (t: T) => number): T {
     let r = this.next() * list.reduce((s, t) => s + w(t), 0);
     for (const t of list) if ((r -= w(t)) <= 0) return t;

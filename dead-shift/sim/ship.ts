@@ -1,0 +1,78 @@
+// The evacuation shuttle: a small hull with its own rooms, parked on a strip of the map nobody
+// can see or reach until it docks. Docking really moves it: tiles, air, things and people.
+import { PROTOS } from './content.ts';
+import { DIRS, wallKindOf } from './map.ts';
+import type { Dock, MapEntity, StationMap } from './map.ts';
+
+// Drawn with the way in at the top. # hull, W window, D door, S seat, C console, F first aid, . floor, L light over floor.
+const LARGE = ['  ##WW#D#WW##  ', '##.L...F...L.##', '#S.S.S...S.S.S#', 'W.............W', '#S.S.S.S.S.S.S#', '#S.S.S.S.S.S.S#', 'W......L......W', '##WW##C.C##WW##'];
+const SMALL = ['##W#D#W##', '#S.L.L.S#', 'W.......W', '#S.S.S.S#', '#S.S.S.S#', '##WWCWW##'];
+/** The same hull with its way in further along, nearest the middle first, for docks with something in the way. */
+const variants = (plan: string[]) => { const mid = plan[0].indexOf('D'), blank = plan[0].replace('D', 'W'), out: string[][] = []; for (let i = 0; i < mid; i++) for (const c of i ? [mid - i, mid + i] : [mid]) if (/[#W]/.test(blank[c]) && blank[c - 1] !== ' ' && blank[c + 1] !== ' ' && /[.L]/.test(plan[1][c])) out.push([blank.slice(0, c) + 'D' + blank.slice(c + 1), ...plan.slice(1)]); return out; };
+const RANK = [/^evac/, /^hall/, /^(arrivals|lockers|bar)/, /./];
+const SEALED = 'Void';
+
+/** Layout turned so that its door faces the station. `d` is the way out of the station: 0 south, 1 north, 2 east, 3 west. */
+function turned(plan: string[], d: number): string[] {
+  const w = plan[0].length, h = plan.length;
+  if (d === 0) return plan;
+  if (d === 1) return plan.slice().reverse();
+  const col = (x: number) => Array.from({ length: h }, (_, y) => plan[y][x]).join('');
+  const rows = Array.from({ length: w }, (_, x) => col(x)); // door on the left
+  return d === 2 ? rows : rows.map((r) => [...r].reverse().join(''));
+}
+const done = new WeakMap<StationMap, StationMap>();
+
+/** The same station with a shuttle to leave it by. Always gives the same answer for the same map. */
+export function moored(m: StationMap): StationMap {
+  if (m.dock) return m; const hit = done.get(m); if (hit) return hit;
+  const { w, h } = m, spot = berth(m); if (!spot) { done.set(m, m); return m; }
+  const { rows, d, gx, gy, sx, sy } = spot, sw = rows[0].length, sh = rows.length, bottom = Math.max(h, sy + sh + 2), top = bottom + 4, H = top + sh + 3, n = w * H, hx = Math.floor((w - sw) / 2);
+  const grow = (a: number[]) => { const b = new Array<number>(n).fill(0); for (let i = 0; i < a.length; i++) b[i] = a[i]; return b; };
+  const floors = m.floors.slice(), walls = m.walls.slice(), areas = m.areas.slice(), idx = (l: string[], s: string) => { let i = l.indexOf(s); if (i < 0) i = l.push(s) - 1; return i + 1; };
+  const floor = grow(m.floor), wall = grow(m.wall), area = grow(m.area), under = grow(m.under), entities = m.entities.slice(), cells: number[] = [];
+  const A = areas.push({ id: 'evacShuttle', name: 'Evacuation Shuttle', dept: '', maint: false }), V = idx(walls, SEALED);
+  for (let y = bottom; y < bottom + 2; y++) for (let x = 0; x < w; x++) wall[y * w + x] = V;
+  let ship = 0; const fy = d === 1 ? -1 : 1, put = (p: string, x: number, y: number, dir = 0) => entities.push({ p, x, y, d: dir, area: A } as MapEntity);
+  rows.forEach((r, ry) => [...r].forEach((c, rx) => {
+    if (c === ' ') return; const x = hx + rx, y = top + ry, k = y * w + x; cells.push(k); floor[k] = idx(floors, 'FloorShuttleBlue');
+    if (c === '#') wall[k] = idx(walls, 'WallShuttle'); else if (c === 'W') wall[k] = idx(walls, 'ShuttleWindow'); else if (c === 'D') { ship = k; put('AirlockGlassShuttle', x, y); } else {
+      area[k] = A; if (c === 'S') put('ChairPilotSeat', x, y, fy > 0 ? 1 : 0); if (c === 'C') put('ComputerComms', x, y); if (c === 'F') put('MedkitFilled', x, y);
+      if (c === 'L') { const s = DIRS.findIndex(([a, b]) => { const q = rows[ry + b]?.[rx + a]; return q === '#' || q === 'W'; }); put('Poweredlight', x, y, [1, 0, 3, 2][Math.max(0, s)]); }
+    }
+  }));
+  // Consoles stand in a gap in the hull line, so what is behind them has to be hull.
+  const gate = gy * w + gx, old = entities.findIndex((e) => e.x === gx && e.y === gy && PROTOS[e.p]?.door && !PROTOS[e.p].door!.firelock);
+  if (old < 0) { wall[gate] = 0; floor[gate] ||= idx(floors, 'Plating'); entities.push({ p: 'AirlockExternalGlassLocked', x: gx, y: gy, d } as MapEntity); }
+  const [ox, oy] = DIRS[d], in_ = (gy - oy) * w + gx - ox, at = m.areas[m.area[in_] - 1];
+  const dock: Dock = { rows: bottom, cells, off: (sy - top) * w + (sx - hx), dx: sx - hx, dy: sy - top, area: A, gate, ship, d, at: at?.name ?? 'the hull', atId: at?.id ?? '', in: in_, small: sw * sh < 100 };
+  const out: StationMap = { ...m, h: H, floors, walls, areas, floor, wall, area, under, entities, dock };
+  done.set(m, out); return out;
+}
+
+interface Berth { rows: string[]; d: number; gx: number; gy: number; sx: number; sy: number }
+/** Somewhere along the hull with clear space outside: the evacuation lounge if it can be, then the halls. */
+function berth(m: StationMap): Berth | null {
+  const { w, h } = m, taken = new Set(m.entities.map((e) => e.y * w + e.x)), doors = new Map<number, string>(); for (const e of m.entities) if (PROTOS[e.p]?.door && !PROTOS[e.p].door!.firelock) doors.set(e.y * w + e.x, e.p);
+  const list: { k: number; d: number; rank: number; has: number }[] = [];
+  for (let k = 0; k < w * h; k++) {
+    const x = k % w, y = Math.floor(k / w); if (x < 2 || y < 2 || x > w - 3 || y > h - 2) continue; const door = doors.get(k), kind = wallKindOf(m.walls[m.wall[k] - 1]); if (door ? !/External/.test(door) : (kind !== 1 && kind !== 2) || taken.has(k)) continue;
+    for (let d = 0; d < 4; d++) {
+      const [ox, oy] = DIRS[d], i = k - oy * w - ox, o = k + oy * w + ox, a = m.area[i]; if (!a || !m.floor[i] || m.wall[i] || m.areas[a - 1].maint || (o < w * h && (m.floor[o] || m.wall[o]))) continue;
+      const thing = m.entities.some((e) => e.x === x - ox && e.y === y - oy && PROTOS[e.p]?.layers?.some((l) => /Machine|Table|Wall/.test(l)) && !PROTOS[e.p].item); if (thing) continue;
+      list.push({ k, d, rank: RANK.findIndex((r) => r.test(m.areas[a - 1].id)), has: door ? 0 : 1 });
+    }
+  }
+  const cost = (c: (typeof list)[number]) => c.rank * 100 + c.has * 10 + (c.d ? c.d : 0); list.sort((a, b) => cost(a) - cost(b) || a.k - b.k);
+  for (let r = 0; r < RANK.length; r++) for (const kind of [LARGE, SMALL]) for (const c of list) { if (c.rank !== r) continue; for (const plan of variants(kind)) { const rows = turned(plan, c.d), gx = c.k % w, gy = Math.floor(c.k / w), [ox, oy] = DIRS[c.d]; let sx = 0, sy = 0; rows.forEach((s, y) => { const x = s.indexOf('D'); if (x >= 0) { sx = gx + ox - x; sy = gy + oy - y; } });
+    if (sx < 1 || sy < 1 || sx + rows[0].length > w - 1) continue;
+    let clear = true; for (let y = 0; y < rows.length && clear; y++) for (let x = 0; x < rows[0].length; x++) { if (rows[y][x] === ' ' || sy + y >= h) continue; const k = (sy + y) * w + sx + x; if (m.floor[k] || m.wall[k] || taken.has(k)) { clear = false; break; } }
+    if (clear) return { rows, d: c.d, gx, gy, sx, sy };
+  } }
+  return null;
+}
+
+/** Moves the shuttle's part of a set of plans to the dock, or back. */
+export function haulPlans(m: { floor: number[] | Uint8Array; wall: number[] | Uint8Array; area: number[] | Uint8Array; dock?: Dock }, out: boolean, home: StationMap) {
+  const d = m.dock ?? home.dock!; for (const c of d.cells) { const a = out ? c : c + d.off, b = out ? c + d.off : c; for (const l of [m.floor, m.wall, m.area]) { l[b] = l[a]; l[a] = 0; } }
+}

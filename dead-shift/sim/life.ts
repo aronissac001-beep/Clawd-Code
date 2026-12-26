@@ -16,7 +16,7 @@ export const ALIVE = 0, IN_CRIT = 1, IS_DEAD = 2;
 export interface Life {
   dmg: Hurt; state: 0 | 1 | 2; stam: number; stamAt: number; stunned: boolean;
   blood: number; bleed: number; breath: number; choking: boolean; temp: number; fire: number; burning: boolean;
-  internals: boolean; hurtAt: number; diedAt: number; alerts: string[]; asleep: number; gasp: number; by: string; foe: string;
+  internals: boolean; hurtAt: number; diedAt: number; alerts: string[]; /** Who last hurt them. */ byId?: number; asleep: number; gasp: number; by: string; foe: string;
   /** Hunger and thirst, what is still in the stomach, and how drunk. */
   food: number; water: number; gut: Record<string, number>; drunk: number;
 }
@@ -43,6 +43,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
     l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += v * (BLEEDS[k] ?? 0); } }
   if (n > 0) {
     l.hurtAt = w.tick;
+    if (o.by?.body && o.by !== e && !o.quiet) { l.byId = o.by.id; w.round?.count('hurt', o.by.id, n); }
     if (o.by) { l.by = o.by.body ? w.nameOf(o.by) : o.by.def.name; b.hitAt = w.tick; l.foe = o.by.body && Math.hypot(o.by.x - e.x, o.by.y - e.y) < 12 && clearLine(w, e.x, e.y, o.by.x, o.by.y) ? w.nameOf(o.by) : ''; }
     if (l.state !== IS_DEAD && !o.quiet) l.bleed = Math.min(10, Math.max(0, l.bleed + bleed));
     // SS14: a big enough blow can open a wound at once.
@@ -77,7 +78,7 @@ function judge(w: World, e: Ent) {
 export function die(w: World, e: Ent) {
   const l = e.body!.life; if (l.state === IS_DEAD) return;
   w.fall(e, 0.1);
-  l.state = IS_DEAD; l.diedAt = w.tick; l.alerts = []; l.internals = false; l.stam = 0; l.stunned = false; e.body!.lookVer++;
+  l.state = IS_DEAD; l.diedAt = w.tick; const by = l.byId && w.tick - l.hurtAt < 2400 ? w.get(l.byId) : undefined; if (by) w.round?.count('kills', by.id); w.round?.moment(`${e.body!.name} died${by ? `, last hurt by ${by.body!.name}` : ''}.`, true); l.alerts = []; l.internals = false; l.stam = 0; l.stunned = false; e.body!.lookVer++;
   w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'seizes up and falls limp, eyes dead and lifeless.', x: e.x, y: e.y });
   w.sound('deathgasp', e.x, e.y, 0.8);
   w.log(e.id, `died (${Object.entries(l.dmg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}${l.by ? `; last hurt by ${l.by}` : ''})`);

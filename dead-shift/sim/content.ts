@@ -3,6 +3,7 @@
 import protoJson from '../content/generated/prototypes.json' with { type: 'json' };
 import jobsJson from '../content/generated/jobs.json' with { type: 'json' };
 import miscJson from '../content/generated/misc.json' with { type: 'json' };
+import uplinkJson from '../content/generated/uplink.json' with { type: 'json' };
 import kitchenJson from '../content/generated/kitchen.json' with { type: 'json' };
 import brandJson from '../content/ours/branding.json' with { type: 'json' };
 
@@ -72,6 +73,13 @@ export const GRAPHS = miscJson.graphs as unknown as Record<string, Graph>;
 export const MATERIALS = miscJson.materials as unknown as Record<string, { name: string; max: number; spawn?: string }>;
 for (const m of Object.values(MATERIALS)) m.name = m.name.replace(/^Cable(..)$/, '$1 cable').replace(/^MetalRod$/, 'Metal rods').replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`);
 export const C = miscJson.constants;
+export const BLASTS = miscJson.blasts as unknown as Record<string, { damage: Hurt; chance: number[]; at: number[]; reroll: number }>;
+export const WORDS: string[] = Object.values(miscJson.names as unknown as { Adjectives: string[]; Verbs: string[] }).flat();
+/** Something the uplink sells. */
+export interface Listing { id: string; item: string; name: string; desc: string; cost: number; cat: string; stock?: number; jobs?: string[]; depts?: string[] }
+export const UPLINK = uplinkJson as unknown as { items: Listing[]; missing: string[] };
+/** Whether somebody in this job may not have this thing, and how serious that is. */
+export function banned(p: string, job: string): string { const c = PROTOS[p]?.contraband, j = JOB[job]; if (!c || c.jobs.includes(job) || c.depts.includes(j?.department ?? '') || (j?.head && c.depts.includes('Command'))) return ''; return c.level; }
 export const BRAND = brandJson;
 export interface Reagent { name: string; color: string; hunger?: number; thirst?: number; drunk?: number; toxin?: number; slip?: number; /** Units a second in the blood, and what each second of it does. */ rate?: number; fx?: { d: Record<string, number>; min?: number; max?: number; crit?: true }[] }
 export interface Cooking { id: string; to: string; time: number; solids: Record<string, number>; reagents: Record<string, number> }

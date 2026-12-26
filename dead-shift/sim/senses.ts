@@ -42,6 +42,10 @@ export class Senses implements Body {
     if (ev.k !== 'noise' && (ev as any).id !== this.id && !this.sees(x, y)) return; if (ev.k === 'noise' && Math.hypot(me.x - x, me.y - y) > (this.view.tile(Math.floor(x), Math.floor(y)) ? range : range * 0.55)) return;
     this.events.push(ev);
   }
+  aware(ev: Event) { if (this.events.length < 24) this.events.push(ev); }
+  /** One line about their shift, for the end of it. */
+  account() { return this.mind.account(); }
+  orders() { const r = this.w.round, o = r?.roles.get(this.id); return !r || !o ? null : { tc: o.tc, words: o.words, goals: o.goals.map((g) => ({ k: g.k, item: 'item' in g ? g.item : '', who: 'name' in g ? g.name : '', done: r.done(o, g) })), shop: r.shop(o).map((i) => ({ id: i.id, item: i.item, cost: i.cost, left: i.left })) }; }
   told(text: string) { if (this.events.length < 20) this.events.push({ k: 'told', text }); }
   private sees(x: number, y: number) { this.view.update(this.w, this.me); return this.view.tile(Math.floor(x), Math.floor(y)); }
 
@@ -72,14 +76,14 @@ export class Senses implements Body {
     return out;
   }
   private person(e: Ent, b = e.body!): SeenPerson {
-    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat };
+    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => w.get(i)?.p ?? '').filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat };
   }
   feel(): Feel {
     const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
     for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(t); }
     return {
       x: me.x, y: me.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals ? ['internals'] : []), foe: w.tick - b.hitAt < 160 ? l.foe : '', busy: !!b.doing,
-      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, combat: b.combat, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
+      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
     };
   }
   pos(): [number, number] { const e = this.me; return [e.x, e.y]; }
@@ -92,6 +96,7 @@ export class Senses implements Body {
     if (!t.def.storage || !verbsFor(w, me, t).some((v) => v.v === 'openBag')) return null; act(w, me, { t: 'verb', id, v: 'openBag' }); return t.items!.map((i) => item(w.get(i)!));
   }
   panel() { const w = this.w, me = this.me, e = w.get(me.body!.ui); return e && canReach(w, me, e) ? sheetOf(w, me, e) : null; }
+  get short() { return this.w.round?.mode === 'short'; }
   answerOffer(yes: boolean) { return takeOffer(this.w, this.me, yes); }
   crew() { return [...this.w.bodies].map((id) => this.w.get(id)!.body!).map((b) => ({ n: b.name, j: b.job })).sort((a, b) => a.n.localeCompare(b.n)); }
 }

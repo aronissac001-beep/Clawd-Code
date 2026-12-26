@@ -5,24 +5,29 @@ export type { Intent };
 
 export interface Item { id: number; p: string; n: number; on: boolean; /** How full, in quarters. */ v: number; name: string }
 /** A person as an onlooker sees them. */
-export interface SeenPerson { id: number; name: string; job: string; x: number; y: number; down: boolean; out: boolean; dead: boolean; fire: boolean; bleeding: boolean; holds: string[]; seated: boolean }
+export interface SeenPerson { id: number; name: string; job: string; x: number; y: number; down: boolean; out: boolean; dead: boolean; fire: boolean; bleeding: boolean; cuffed: boolean; bloody: boolean; /** Worn in plain sight and not for everyone. */ wears: string[]; holds: string[]; seated: boolean }
 /** Something that is not a person. `s` is a set of the flags below. */
 export interface SeenThing { id: number; p: string; x: number; y: number; s: number; n: number; v: number }
 export const T = { open: 1, broken: 2, dark: 4, on: 8, ripe: 16, withered: 32, growing: 64, slick: 128, taken: 256 } as const;
 /** A tile that is not as the station plan has it. */
 export interface SeenTile { k: number; floor: string; wall: string; under: number; cracks: number }
 /** Something noticed as it happens. */
-export type Event = { k: 'hit'; who: string; id: number; by: string; how: string } | { k: 'emote'; who: string; id: number; text: string } | { k: 'noise'; s: string; x: number; y: number } | { k: 'told'; text: string };
+export type Event = { k: 'hit'; who: string; id: number; by: string; how: string } | { k: 'emote'; who: string; id: number; text: string } | { k: 'noise'; s: string; x: number; y: number } | { k: 'told'; text: string }
+  /** Heard over the speakers, read off the records, seen in passing, or whispered to them alone. */
+  | { k: 'news'; about: string; area: string; text: string } | { k: 'record'; name: string; status: string; why: string; by: string } | { k: 'took'; id: number; by: string; who: string; item: string } | { k: 'orders' };
 
 /** One look around: only what is new or different since the last. */
 export interface Percepts { people: SeenPerson[]; things: SeenThing[]; gone: number[]; tiles: SeenTile[]; fire: number[]; events: Event[]; lit: boolean }
 /** How it feels to be this body right now: what a player reads off their own screen. */
 export interface Feel {
-  x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; pulling: number; active: 0 | 1; combat: boolean;
+  x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; pulling: number; active: 0 | 1; combat: boolean; cuffed: boolean; free: number;
   hands: (Item | null)[]; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null;
 }
 export interface Heard { from: number; name: string; text: string; ch: string; near: boolean }
 export interface Scan { name: string; state: number; total: number; dmg: Record<string, number>; blood: number; bleed: number }
+
+/** What the other side wants of somebody. Goals carry only what a player reads on their own screen. */
+export interface Orders { tc: number; words: string[]; goals: { k: string; item: string; who: string; done: boolean }[]; shop: { id: string; item: string; cost: number; left: number }[] }
 
 /** Everything a mind may do. Each of these goes through the same rules as a player's tap. */
 export interface Body {
@@ -39,6 +44,10 @@ export interface Body {
   /** The sheet of the machine or patient in front of them. */
   panel(): Record<string, any> | null;
   answerOffer(yes: boolean): boolean;
+  /** Is this a Short Shift? Printed on every noticeboard. */
+  readonly short: boolean;
+  /** Their own secret orders, if they have any. */
+  orders(): Orders | null;
   /** The crew list on everyone's PDA. */
   crew(): { n: string; j: string }[];
 }

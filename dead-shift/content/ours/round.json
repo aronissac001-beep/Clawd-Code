@@ -1,0 +1,33 @@
+{
+ "comment": "Timers and choices of a round. Numbers from SS14's rules and settings; words are ours. Short Shift halves only what is under 'large'.",
+ "large": { "traitorMin": 240, "traitorMax": 420, "autoCall": 7200, "mayCall": 1800, "eventFirst": 200, "eventFirstMore": 120, "eventMin": 180, "eventMax": 600 },
+ "shuttle": { "trip": 600, "recall": 0.5, "wait": 180, "flightMin": 60, "flightMax": 180, "jolt": 5, "deadShare": 0.7 },
+ "traitors": { "minCrew": 5, "each": 10, "max": 8, "crystals": 20, "maxDifficulty": 5, "picks": 10, "never": ["Captain", "HeadOfPersonnel", "HeadOfSecurity", "ChiefEngineer", "ChiefMedicalOfficer", "ResearchDirector", "Quartermaster", "Warden", "Detective", "SecurityOfficer", "SecurityCadet"] },
+ "steal": [
+  { "item": "Hypospray", "owner": "ChiefMedicalOfficer", "hard": 2.75, "weight": 1, "name": "the chief medical officer's hypospray" },
+  { "item": "HandheldCrewMonitor", "owner": "ChiefMedicalOfficer", "hard": 2.75, "weight": 1, "name": "the handheld crew monitor" },
+  { "item": "ClothingOuterHardsuitRd", "owner": "ResearchDirector", "hard": 3, "weight": 1, "name": "the research director's hardsuit" },
+  { "item": "HandTeleporter", "owner": "ResearchDirector", "hard": 2.75, "weight": 0.5, "name": "the hand teleporter" },
+  { "item": "WeaponEnergyMagnum", "owner": "HeadOfSecurity", "hard": 3, "weight": 0.5, "name": "the head of security's energy magnum" },
+  { "item": "ClothingShoesBootsMagAdv", "owner": "ChiefEngineer", "hard": 2.75, "weight": 1, "name": "the advanced magboots" },
+  { "item": "BoxFolderQmClipboard", "owner": "Quartermaster", "hard": 2.75, "weight": 1, "name": "the quartermaster's clipboard" },
+  { "item": "ClothingHandsKnuckleDustersQM", "owner": "Quartermaster", "hard": 2.75, "weight": 1, "name": "the quartermaster's knuckle dusters" },
+  { "item": "CaptainIDCard", "owner": "Captain", "hard": 3.5, "weight": 1, "name": "the captain's ID card" },
+  { "item": "JetpackCaptainFilled", "owner": "Captain", "hard": 3.5, "weight": 0.5, "name": "the captain's jetpack" },
+  { "item": "WeaponAntiqueLaser", "owner": "Captain", "hard": 3.5, "weight": 0.5, "name": "the antique laser pistol" },
+  { "item": "NukeDisk", "owner": "Captain", "hard": 4, "weight": 1, "name": "the nuclear authentication disk" }
+ ],
+ "groups": { "steal": 1, "kill": 1, "social": 1 },
+ "kill": { "any": { "hard": 1.75, "weight": 1 }, "head": { "hard": 3, "weight": 0.25 } },
+ "social": { "keep": { "hard": 1.75, "weight": 1 }, "help": { "hard": 2.5, "weight": 1 } },
+ "ending": { "escape": { "hard": 1.3, "weight": 1 }, "die": { "hard": 0.5, "weight": 0.2 } },
+ "say": {
+  "called": "The evacuation shuttle has been called. It will dock at the {where} in {min} minutes. {why}",
+  "recalled": "The evacuation shuttle has been recalled. Please return to work.",
+  "docked": "The evacuation shuttle has docked at the {where}. It will leave in {min} minutes. Walk, do not run. Overtime does not apply on board.",
+  "left": "The evacuation shuttle has left the station. Anyone still aboard Overdue property is reminded to clock out.",
+  "auto": "This shift has run past its budget.",
+  "dead": "Head Office has noticed that most of the crew have stopped clocking in.",
+  "command": "Reason given: {reason}"
+ }
+}

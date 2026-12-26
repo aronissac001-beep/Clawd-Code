@@ -15,15 +15,19 @@ export class Plan {
   base: Uint8Array; // 0 no way through, 1 floor, 3 door
   kind: Uint8Array; readers = new Map<number, string[][]>(); shutters = new Set<number>();
   fixtures: Fixture[] = []; private byP = new Map<string, Fixture[]>(); tiles = new Map<string, number[]>();
-  constructor(m: StationMap) {
-    this.map = m; this.w = m.w; this.h = m.h; const n = m.w * m.h;
+  /** Doors held open while the shuttle is in, and how often this has been redrawn. */ gates = new Set<number>(); moved = new Set<number>(); ver = 0;
+  constructor(m: StationMap) { this.map = m; this.w = m.w; this.h = m.h; this.kind = this.base = new Uint8Array(0); this.redraw(false); }
+  /** Works everything out again: the shuttle has come or gone. */
+  redraw(docked: boolean) {
+    const m = this.map, o = m.dock, off = docked && o ? o.off : 0, ship = new Set(o?.cells); this.ver++; if (this.ver > 1 && o) this.moved = new Set([...o.cells, ...o.cells.map((c) => c + o.off)]); this.gates = new Set(docked && o ? [o.gate, o.ship + off] : []); this.readers.clear(); this.shutters.clear(); this.fixtures = []; this.byP.clear(); this.tiles.clear(); this.wants.clear();
+    this.w = m.w; this.h = m.h; const n = m.w * m.h;
     this.kind = Uint8Array.from(m.wall, (v) => wallKindOf(m.walls[v - 1]));
     this.base = Uint8Array.from(m.floor, (f, k) => (f && !this.kind[k] ? 1 : 0));
     for (const e of m.entities) {
-      const d = PROTOS[e.p], k = e.y * m.w + e.x; if (!d || d.item) continue;
+      const d = PROTOS[e.p], from = e.y * m.w + e.x, k = ship.has(from) ? from + off : from; if (!d || d.item) continue;
       if (d.door) { this.base[k] = 3; if (d.door.firelock) this.shutters.add(k); else if (d.reader?.length) this.readers.set(k, d.reader); continue; }
       if (isSolid(d) && !/Crate/.test(e.p)) this.base[k] = 0;
-      const f = { p: e.p, x: e.x + 0.5, y: e.y + 0.5, k, area: '' }; f.area = this.areaNear(k); this.fixtures.push(f); this.byP.set(e.p, [...(this.byP.get(e.p) ?? []), f]);
+      const f = { p: e.p, x: (k % m.w) + 0.5, y: Math.floor(k / m.w) + 0.5, k, area: '' }; f.area = this.areaNear(k); this.fixtures.push(f); this.byP.set(e.p, [...(this.byP.get(e.p) ?? []), f]);
     }
     for (let k = 0; k < n; k++) { const a = m.area[k]; if (a && this.base[k] === 1) { const id = m.areas[a - 1].id; const l = this.tiles.get(id); if (l) l.push(k); else this.tiles.set(id, [k]); } }
   }
@@ -64,6 +68,7 @@ export class Way {
   plan: Plan; private access: Set<string>;
   /** Tiles learned to be different: 0 blocked, 1 clear; forgotten after a while unless built that way. */
   private over = new Map<number, { c: number; until: number }>();
+  /** Has a way through locked doors, and means to use it. */ burgle = false;
   hot = new Set<number>(); // rooms known to be burning or airless: go round if there is another way
   hazard = new Map<number, number>(); // tile -> until when to keep away
   private mine = new Map<number, boolean>();
@@ -73,10 +78,11 @@ export class Way {
   tile(t: SeenTile) { const c = !t.floor || t.floor === 'Lattice' ? 0 : wallKindOf(t.wall || undefined) ? 0 : 1; this.over.set(t.k, { c, until: Infinity }); }
   /** Is there a way into this room their card would open? */
   enters(area: string) { const W = this.plan.w, doors = new Set<number>(); for (const t of this.plan.tiles.get(area) ?? []) for (const k of [t, t + 1, t - 1, t + W, t - W]) if (this.plan.base[k] === 3 && !this.plan.shutters.has(k)) doors.add(k); return !doors.size || [...doors].some((k) => this.opens(k)); }
-  opens(k: number) { let ok = this.mine.get(k); if (ok === undefined) { const r = this.plan.readers.get(k); this.mine.set(k, (ok = !r || r.some((s) => s.every((a) => this.access.has(a))))); } return ok; }
+  private ver = 0;
+  opens(k: number) { if (this.ver !== this.plan.ver) { this.ver = this.plan.ver; this.mine.clear(); for (const c of this.plan.moved) this.over.delete(c); } if (this.plan.gates.has(k)) return true; let ok = this.mine.get(k); if (ok === undefined) { const r = this.plan.readers.get(k); this.mine.set(k, (ok = !r || r.some((s) => s.every((a) => this.access.has(a))))); } return ok; }
   cost(k: number, now: number): number {
     const o = this.over.get(k); if (o) { if (now < o.until) return o.c; this.over.delete(k); }
-    const b = this.plan.base[k]; return b === 3 && !this.opens(k) ? 0 : b;
+    const b = this.plan.base[k]; return b === 3 && !this.opens(k) ? (this.burgle ? 9 : 0) : b;
   }
   risky(k: number, now: number) { const u = this.hazard.get(k); if (u === undefined) return false; if (now > u) { this.hazard.delete(k); return false; } return true; }
   /** Is there a straight line for an arm or a voice, as far as they know? */

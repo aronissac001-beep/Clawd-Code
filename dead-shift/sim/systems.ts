@@ -8,6 +8,7 @@ import type { Ent, World } from './world.ts';
 import { carryOn, limp, live, stopDoing } from './life.ts';
 import { firelocks, pipeTick, powerTick } from './power.ts';
 import { shotTick } from './combat.ts';
+import { fuseTick, goOff } from './blast.ts';
 import { alight } from './machines.ts';
 import { growTick, kitchenTick, puddleTick, slick } from './food.ts';
 
@@ -24,7 +25,10 @@ export function step(w: World) {
   if (w.tick % TICK_RATE === 13) alight(w);
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
+  if (w.fuses.size) fuseTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
+  if (w.tick % TICK_RATE === 5) cellTick(w);
+  w.round?.tick();
 }
 
 /** Air moves twice a second, a piece of the work on each of several ticks. */
@@ -70,7 +74,7 @@ export function openDoor(w: World, d: Ent) {
   w.sound(/External/.test(d.p) ? 'airlock_ext_open' : 'airlock_open', d.x, d.y, 0.7);
 }
 export function closeDoor(w: World, d: Ent): boolean {
-  if (d.door!.state !== DOOR.open || doorOccupied(w, d)) return false;
+  if (d.door!.state !== DOOR.open || d.bolt === 'open' || doorOccupied(w, d)) return false;
   d.door!.state = DOOR.closing; d.door!.until = w.ticks(C.doorCloseOne + C.doorCloseTwo);
   w.refreshSolid(d);
   w.sound(/External/.test(d.p) ? 'airlock_ext_close' : 'airlock_close', d.x, d.y, 0.7);
@@ -84,16 +88,19 @@ export function tryDoor(w: World, d: Ent, by: Ent) {
     s.denyUntil = w.ticks(1.5);
     return w.tell(by.id, d.welded ? 'It is welded shut.' : d.def.door!.firelock ? 'Danger on the other side. A crowbar would force it.' : 'No power. A crowbar would open it.', 'warn');
   }
-  if (w.allowed(by, d.def.reader)) return openDoor(w, d);
+  if (d.bolt === 'shut') { s.denyUntil = w.ticks(1.5); return w.tell(by.id, 'It is bolted shut.', 'warn'); }
+  if (w.opens(by, d)) { if (by.body && !d.def.door!.firelock) { (d.uses ??= []).push([Math.floor(w.seconds), w.wornId(by)?.idName ?? 'Unknown']); if (d.uses.length > 12) d.uses.shift(); } return openDoor(w, d); }
   s.denyUntil = w.ticks(C.doorDeny + 0.6);
   w.sound('airlock_deny', d.x, d.y, 0.6);
   w.tell(by.id, 'Access denied.', 'warn');
 }
 
+/** Cell doors open by themselves when the time is up. */
+function cellTick(w: World) { for (const id of w.doors) { const d = w.get(id)!; if (!d.timer || w.seconds < d.timer.until) continue; d.timer = undefined; d.bolt = undefined; openDoor(w, d); w.sound('alert', d.x, d.y, 0.6, 9); w.touch(d); } }
 function doors(w: World) {
   for (const id of w.doors) {
     const d = w.get(id)!, s = d.door!;
-    if (s.state === DOOR.closed || w.tick < s.until || (d.def.door!.firelock && s.state === DOOR.open)) continue;
+    if (s.state === DOOR.closed || w.tick < s.until || (d.def.door!.firelock && s.state === DOOR.open) || d.bolt === 'open') continue;
     if (s.state === DOOR.open && d.powered === false) continue; // nothing to drive it shut
     if (s.state === DOOR.opening) { s.state = DOOR.open; s.until = w.ticks(C.doorOpenTwo + C.autoClose); }
     else if (s.state === DOOR.open) { if (!closeDoor(w, d)) s.until = w.ticks(1); }
@@ -116,7 +123,7 @@ function thrown(w: World) {
     if (--f.left <= 0) land(w, e);
   }
 }
-function land(w: World, e: Ent) { delete e.fly; w.moving.delete(e.id); w.sound('drop', e.x, e.y, 0.5, 7); }
+function land(w: World, e: Ent) { delete e.fly; w.moving.delete(e.id); if (e.def.impact) return goOff(w, e, e.fuse?.by ?? 0); w.sound('drop', e.x, e.y, 0.5, 7); }
 
 export function letGo(w: World, e: Ent) {
   const t = w.get(e.body!.pulling);
@@ -200,6 +207,7 @@ function footsteps(w: World, e: Ent, dist: number, run: boolean) {
 }
 
 function slip(w: World, e: Ent, vx: number, vy: number) {
+  if (w.get(e.body!.slots.shoes)?.def.noSlip) return;
   for (const o of w.near(e.x, e.y + 0.2, 0.4)) {
     if (!o.def.slip || o.fly || Math.abs(o.x - e.x) > 0.4 || Math.abs(o.y - e.y - 0.2) > 0.4) continue;
     if (o.p === 'Puddle' && !slick(o)) continue;
@@ -208,7 +216,7 @@ function slip(w: World, e: Ent, vx: number, vy: number) {
     const len = Math.hypot(vx, vy) || 1;
     e.body!.slideX = (vx / len) * C.runSpeed * s.force * 0.6; e.body!.slideY = (vy / len) * C.runSpeed * s.force * 0.6;
     e.body!.slideUntil = w.ticks(0.35);
-    w.sound('slip', e.x, e.y, 0.9);
+    w.sound('slip', e.x, e.y, 0.9); w.round?.count('slips', e.id);
     w.tell(e.id, `You slip on the ${o.def.name}!`, 'warn');
     w.log(e.id, `slipped on the ${o.def.name}`);
     return;

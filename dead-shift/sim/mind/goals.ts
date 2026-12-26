@@ -6,6 +6,7 @@ import { active, consumeAny, dist, drink, eat, fair, fetch, find, go, goTo, has,
 import type { Task } from './tasks.ts';
 import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
+import { shift } from './shift.ts';
 
 const HOT = /^(noair|breach|fire)$/, SOCIAL = ['bar', 'hallN', 'hallS', 'library', 'dorms', 'chapel', 'arrivals', 'lockers'];
 /** Rooms believed to be dangerous right now. */
@@ -28,6 +29,7 @@ export function goals(m: Mind): Goal[] {
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;
   if (peckish || m.now > m.appetite) add({ id: 'eat', name: 'Get something to eat', score: starving ? 86 : peckish ? 64 : 47, why: starving ? 'starving' : 'hungry', cites: [need('hungry')], kind: 'eat', run: (m) => part(m, 'Eat', eat(m)), cool: 60 });
   if (thirsty || m.now > m.thirst) add({ id: 'drink', name: 'Get something to drink', score: parched ? 88 : thirsty ? 66 : 46, why: parched ? 'parched' : 'thirsty', cites: [need('thirsty')], kind: 'eat', run: (m) => part(m, 'Drink', drink(m)), cool: 60 });
+  shift(m, add); if (m.f.cuffed) return out;
   if (m.caretaker) { caretake(m, add, need); return out; }
   orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); return out;
 }

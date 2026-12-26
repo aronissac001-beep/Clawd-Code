@@ -133,6 +133,7 @@ function layFloor(w: World, a: Ent, it: Ent, k: number): boolean {
 export function workThing(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
   if (t.door) {
     if (has(it, 'Prying')) {
+      if (t.bolt) { w.tell(a.id, 'Bolted. It will not move.', 'warn'); return false; }
       const fl = t.def.door!.firelock; if (t.welded) { w.tell(a.id, 'It is welded shut.', 'warn'); return true; }
       if (t.powered !== false && !fl) return null;
       return begin(w, a, t.door.state === DOOR.open ? 'Prying it shut' : 'Prying it open', 1, () => {

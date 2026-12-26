@@ -2,14 +2,26 @@
 // patient's readings. Players and bots both get exactly this.
 import { panelOf } from './machines.ts';
 import { BLOOD, wounds } from './life.ts';
+import { JOB } from './content.ts';
+import { SLOTS } from './world.ts';
+import { HIDDEN, dnaOf, match, printOf } from './crime.ts';
 import type { Ent, World } from './world.ts';
 
 export function sheetOf(w: World, me: Ent, e: Ent): Record<string, any> | null {
   if (e.body) {
-    if (me.body!.scan !== e.id) return null; const l = e.body.life;
+    if (me.body!.scan !== e.id) { // going through somebody's things: pockets only show that there is something
+      if (e === me) return null; const b = e.body, one = (id: number, slot: string) => { const t = w.get(id); return t ? { slot, p: HIDDEN.has(slot) ? '' : t.p, n: HIDDEN.has(slot) ? 'Something' : t.def.name } : { slot }; };
+      return { id: e.id, p: 'Human', n: w.nameOf(e), kind: 'strip', cuffed: b.cuffs ? 1 : 0, l: [one(b.hands[0], 'hand0'), one(b.hands[1], 'hand1'), ...SLOTS.map((s) => one(b.slots[s] ?? 0, s))] };
+    }
+    const l = e.body.life;
     return { id: e.id, p: 'Human', n: w.nameOf(e), kind: 'scan', state: l.state, total: Math.round(wounds(e)), dmg: Object.entries(l.dmg).filter(([, v]) => v >= 0.5).map(([k, v]) => [k, Math.round(v)]), blood: Math.round((l.blood / BLOOD) * 100), bleed: Math.round(l.bleed * 10) / 10, temp: Math.round((l.temp - 273.15) * 10) / 10 };
   }
   const base = { id: e.id, p: e.p, n: e.def.name }, dev = panelOf(w, e); if (dev) return { ...base, ...dev };
+  const r = w.round, sec = me.body!.cuffs ? false : w.opens(me, e);
+  if (/^Computer(Comms|EmergencyShuttle)/.test(e.p) && r) return { ...base, kind: 'comms', ok: sec, state: r.ship, due: Math.ceil(r.due - r.now), why: r.callProblem(), recall: r.canRecall, speak: /Comms/.test(e.p) };
+  if (/^Computer(CriminalRecords|StationRecords)/.test(e.p) && r) return { ...base, kind: 'records', ok: sec, l: [...w.bodies].map((i) => w.get(i)!.body!).filter((b) => !r.lost.has(b.name)).map((b) => { const c = r.records.get(b.name); return { n: b.name, j: JOB[b.job]?.name ?? b.job, s: c?.status ?? 'none', ...(sec && { why: c?.why ?? '', by: c?.by ?? '', print: printOf(b.name), dna: dnaOf(b.name) }) }; }).sort((a, b) => a.n.localeCompare(b.n)) };
+  if (e.door && /Brig|Cell/.test(e.p)) return { ...base, kind: 'cell', ok: sec, left: e.timer ? Math.max(0, Math.ceil(e.timer.until - w.seconds)) : 0, who: e.timer?.who ?? '' };
+  if (e.def.forensic) { const m = e.note?.marks; return { ...base, kind: 'forensic', of: e.note?.of ?? '', prints: m?.prints ?? [], fibres: m?.fibres ?? [], dna: m?.dna ?? [], residue: m?.residue ?? '', log: e.note?.log ?? [], names: match(w, m) }; }
   if (e.stock) return { ...base, kind: 'vend', stock: Object.entries(e.stock).map(([p, n]) => [p, n]) };
   if (e.def.pda) { const c = e.items?.map((i) => w.get(i)!).find((i) => i.def.idCard); return { ...base, kind: 'pda', card: c ? { n: c.idName ?? '', j: c.idJob ?? '' } : null }; }
   if (e.text != null) return { ...base, kind: 'paper', text: e.text };

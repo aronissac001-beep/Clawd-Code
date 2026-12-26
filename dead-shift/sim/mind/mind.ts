@@ -3,6 +3,8 @@
 import { PROTOS, isSolid } from '../content.ts';
 import { wallKindOf } from '../map.ts';
 import { Rng } from '../rng.ts';
+import { account, aware, eye, overBody } from './shift.ts';
+import type { Orders } from './types.ts';
 import type { Body, Feel, Heard, Item, Percepts, SeenPerson } from './types.ts';
 import { T } from './types.ts';
 import { Way } from './plan.ts';
@@ -36,6 +38,10 @@ export class Mind {
   /** Optional second opinion on words the offline reader could not place. */
   static classify: ((text: string, done: (act: Act) => void) => boolean) | null = null;
   static phrase: ((p: Phrase, done: (text: string | null) => void) => void) | null = null;
+  /** Secret orders, if any: known to them and nobody else. */
+  orders: Orders | null = null; plotAt = 0; checked = -99; got: string[] = []; fails = new Map<string, number>(); bloodyAt = 0;
+  /** People looked into and let go, bought off by, and the question they last put to somebody. */
+  cleared = new Map<string, number>(); bought = new Set<string>(); asked: { who: string; t: number; area: string } | null = null; tally = new Map<string, number>(); halted: { by: string; t: number } | null = null; alibi = '';
   done: { act: string; t: number }[] = []; talks = new Map<string, { n: number; t: number }>(); led = -99; private toldAt = new Map<string, number>(); offerAt = -1; order: Fact | null = null;
 
   constructor(body: Body, plan: Plan, seed: number, caretaker = false) {
@@ -48,6 +54,11 @@ export class Mind {
   dice(p: number) { return this.r.chance(p); }
   can(id: string) { return this.now >= (this.cool.get(id) ?? 0); }
   rest(id: string, sec: number) { this.cool.set(id, this.now + sec); }
+  has(p: string) { return Object.values(this.f.worn).concat(this.f.hands.filter(Boolean) as Item[], [...this.own.values()]).some((i) => i.p === p); }
+  count(k: string) { this.tally.set(k, (this.tally.get(k) ?? 0) + 1); }
+  /** Decides where they will say they were. */
+  tellLater(_: 'alibi') { this.alibi = this.r.pick(['bar', 'library', 'dorms', 'chapel', 'cargoLobby'].filter((a) => this.plan.tiles.has(a))) ?? ''; }
+  account() { return account(this); }
   get speaking() { return !!this.saying; }
 
   // ---- the beat --------------------------------------------------------------------
@@ -73,14 +84,14 @@ export class Mind {
     if (r.done) this.finish(r.value); else this.wake = this.t + Math.max(1, r.value ?? 5);
   }
   private finish(ok: boolean) {
-    const g = this.goal; this.task = null; this.steps.length = 0; this.route = []; this.goal = null; if (!g) return;
+    const g = this.goal; this.task = null; this.steps.length = 0; this.route = []; this.goal = null; if (!g) return; if (ok) this.count(g.name);
     this.rest(g.id, ok ? g.cool ?? 15 : g.id.startsWith('treat') ? 6 : Math.max(45, (g.cool ?? 15) * 1.5)); if (g.kind === 'duty') this.pride = Math.max(0, Math.min(100, this.pride + (ok ? 3 : -4)));
   }
   halt() { const t = this.task; this.task = null; this.goal = null; this.route = []; this.steps.length = 0; t?.return(false); }
 
   /** What everybody starts a shift with: the crew list, their duties and old acquaintances. */
   private arrive() {
-    this.first = false; this.crew = this.body.crew(); for (const c of this.crew) if (c.n !== this.body.name) this.mem.of_(c.n).job = c.j;
+    this.first = false; if (!this.caretaker) this.orders = this.body.orders(); this.crew = this.body.crew(); for (const c of this.crew) if (c.n !== this.body.name) this.mem.of_(c.n).job = c.j;
     for (const t of ties(this.body.name, this.crew.map((c) => c.n))) { const o = this.mem.of_(t.name); o.tie = t.tie; this.mem.feel(t.name, FEELS[t.tie]); }
     this.mem.note('job', { what: this.body.job, src: 'read', by: 'the job sheet' });
     this.mem.note('machine', { what: 'engine', s: 'cold', src: 'read', by: 'the handover note', sure: 100, v: 0 });
@@ -96,9 +107,9 @@ export class Mind {
     const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; this.area = this.plan.areaAt(x, y) || this.area;
     this.here = p.people; if (this.nature.has('faceblind')) for (const q of this.here) if (!q.job) q.name = 'Someone';
     for (const q of p.people) {
-      const area = this.plan.areaAt(q.x, q.y), doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
+      const area = this.plan.areaAt(q.x, q.y); eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
       if (q.name !== 'Someone' && q.name !== 'Unknown') m.met(q, area, doing);
-      if (q.dead) { const f = m.note('dead', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id }); if (f.n === 1) this.shock(25); const h = m.has('hurt', q.name); if (h) m.drop(h); }
+      if (q.dead) { const f = m.note('dead', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id }); if (f.n === 1) { this.shock(25); overBody(this, q); } const h = m.has('hurt', q.name); if (h) m.drop(h); }
       else if (q.out || q.bleeding || q.fire) { const f = m.note('hurt', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id, s: q.out ? 'out' : 'bleeding' }); if (f.n === 1) this.shock(q.out ? 14 : 5); }
       else { const h = m.has('hurt', q.name, '', 5); if (h && this.now - h.t > 8 && !this.goal?.id.startsWith('treat')) m.drop(h); const d = m.has('dead', q.name, '', 5); if (d) m.drop(d); }
       if (q.fire) m.note('fire', { what: 'someone burning', x: q.x, y: q.y, area, src: 'saw' });
@@ -118,11 +129,12 @@ export class Mind {
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {
       if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; }
+      else if (e.k === 'news' || e.k === 'record' || e.k === 'orders' || e.k === 'took') aware(this, e);
       else if (e.k === 'hit' && e.id !== this.body.id) {
         if (!e.by || e.by === e.who) continue; const area = this.area, f = m.note('attack', { who: e.by, what: e.who, x, y, area, src: 'saw' }); if (f.n === 1) this.shock(18);
         const o = m.of_(e.who); m.feel(e.by, { trust: -14, suspect: 18, fear: 22 - this.trait('bravery') / 6, like: o.like > 60 ? -20 : -8 });
       }
-      else if (e.k === 'noise' && /glass_break|smash|gunshot|shotgun|metal_break|wind/.test(e.s)) { m.note('noise', { what: e.s, x: e.x, y: e.y, area: this.placeOf(e.x, e.y), src: 'heard', sure: 70 }); if (this.nature.has('jumpy')) this.shock(12); }
+      else if (e.k === 'noise' && /explosion|glass_break|smash|gunshot|shotgun|metal_break|wind/.test(e.s)) { m.note('noise', { what: e.s, x: e.x, y: e.y, area: this.placeOf(e.x, e.y), src: 'heard', sure: 70 }); if (this.nature.has('jumpy')) this.shock(12); }
     }
     return p;
   }
@@ -193,8 +205,8 @@ export class Mind {
     if (++this.still < 34) return; this.still = 0;
     // Something is in the way. What they were just told says what.
     const q = Math.floor(gy) * this.plan.w + Math.floor(gx), said = this.now - this.toastAt < 4 ? this.toast : ''; for (const e of this.body.sense().events) if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; }
-    const why = said || (this.now - this.toastAt < 4 ? this.toast : ''); this.blockedBy = q; this.why = /denied/.test(why) ? 'locked' : /No power/.test(why) ? 'dead' : /Danger/.test(why) ? 'danger' : /welded/.test(why) ? 'welded' : 'stuck';
-    this.way.learn(q, 0, this.now + (this.why === 'locked' ? 1e9 : this.why === 'welded' ? 300 : this.why === 'stuck' ? 12 : 40)); this.route = []; this.arrived = false; this.wake = this.t;
+    const why = said || (this.now - this.toastAt < 4 ? this.toast : ''); this.blockedBy = q; this.why = /denied|bolted/.test(why) ? 'locked' : /No power/.test(why) ? 'dead' : /Danger/.test(why) ? 'danger' : /welded/.test(why) ? 'welded' : 'stuck';
+    this.way.learn(q, 0, this.now + (this.why === 'locked' ? (this.way.burgle ? 1 : 1e9) : this.why === 'welded' ? 300 : this.why === 'stuck' ? 12 : 40)); this.route = []; this.arrived = false; this.wake = this.t;
   }
 
   // ---- choosing ----------------------------------------------------------------------

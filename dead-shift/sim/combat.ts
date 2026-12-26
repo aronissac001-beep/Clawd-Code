@@ -5,6 +5,7 @@ import { DT } from './move.ts';
 import { DOOR, HANDS } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { dirOf, HV, LV, MV } from './map.ts';
+import { bloodMark } from './crime.ts';
 import { hurtBody, setAlight, sum, tire } from './life.ts';
 import { clearLine } from './actions.ts';
 import { scatter } from './systems.ts';
@@ -38,6 +39,7 @@ function strike(w: World, a: Ent, t: Ent, s: ReturnType<typeof swingOf>, f = 1) 
   const d: Hurt = {}; for (const k in s.damage) d[k] = s.damage[k] * f;
   if (t.body) {
     const got = hurtBody(w, t, d, { by: a, stamina: s.stun + (d.Blunt ?? 0) * (s.item?.def.melee?.stamina ?? 0.5) });
+    if (got > 0) bloodMark(w, a, s.item, t);
     if (s.stun && s.item) spend(w, a, s.item, 50);
     if (s.item?.on && d.Heat && t.body.life.burning === false && /Lighter|Welder/.test(s.item.p) && w.gas.fire[at(t, w)]) setAlight(w, t, 1);
     w.sound(s.stun ? 'stun' : s.sound, t.x, t.y, 0.8); w.log(a.id, `hit ${t.body.name} with ${s.item ? `the ${s.item.def.name}` : 'their fists'} (${Math.round(got)})`);
@@ -137,7 +139,7 @@ export function breakTile(w: World, k: number, by?: Ent) {
   else if (def.hp?.becomes === 'reinforcedGirder') { w.setTile(k, { wall: 'ReinforcedGirder' }); w.sound('metal_break', x, y, 1, 14); }
   else if (def.hp?.becomes === 'grilleBroken') w.setTile(k, { wall: 'GrilleBroken' });
   else { w.setTile(k, { wall: null }); w.sound('metal_break', x, y, 0.8, 12); }
-  w.log(by?.id ?? 0, `broke a ${def.name} at ${k % w.w},${Math.floor(k / w.w)}`);
+  if (by?.body) w.round?.count('broken', by.id); w.log(by?.id ?? 0, `broke a ${def.name} at ${k % w.w},${Math.floor(k / w.w)}`);
 }
 export function drop(w: World, id: string, n: number, x: number, y: number) {
   if (!PROTOS[id] || n <= 0) return;
@@ -153,7 +155,7 @@ export function hurtThing(w: World, e: Ent, d: Hurt, by?: Ent): number {
   return n;
 }
 function wreck(w: World, e: Ent, by?: Ent) {
-  w.log(by?.id ?? 0, `destroyed the ${e.def.name}`); w.sound(/Glass|light|Computer/i.test(e.p) ? 'glass_break' : 'metal_break', e.x, e.y, 1, 14);
+  w.log(by?.id ?? 0, `destroyed the ${e.def.name}`); if (by?.body) w.round?.count('broken', by.id); w.sound(/Glass|light|Computer/i.test(e.p) ? 'glass_break' : 'metal_break', e.x, e.y, 1, 14);
   const { x, y } = e;
   if (/light/i.test(e.p) && !e.broken) { e.broken = true; e.on = false; e.hurt = 0; return; }
   if (e.air) { const k = at(e, w); w.gas.add(k, e.air, Infinity); }

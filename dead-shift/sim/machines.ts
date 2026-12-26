@@ -3,12 +3,16 @@ import { HANDS } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { FILTER, OFF, alarmMode, enginePower, gridOf, readAir, setAlarm } from './power.ts';
 import { DOOR } from './world.ts';
+import type { Status } from './round.ts';
+import { clean } from './actions.ts';
+import { closeDoor } from './systems.ts';
 import { GASES, pour, pressureOf, total } from './gas.ts';
 import { TICK_RATE } from './move.ts';
 import { dispense, foodPanel, runAppliance, takeOut, useOnThing } from './food.ts';
 
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
-export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController)|Canister$/;
+const STATUSES: Status[] = ['none', 'suspected', 'wanted', 'detained', 'paroled', 'discharged'];
+export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController)|Canister$|^Computer(Comms|EmergencyShuttle|CriminalRecords|StationRecords)/;
 
 /** The floor in front of something fixed to a wall. */
 export function frontOf(w: World, e: Ent): number {
@@ -26,7 +30,7 @@ export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
       pour(t.air!, held.air, Math.min(room, Math.max(0, (pressureOf(t.air!) - pressureOf(held.air)) * held.air.v) / (8.314 * t.air!.t))); w.sound('hiss', t.x, t.y, 0.6); w.tell(a.id, `Tank at ${Math.round(pressureOf(held.air))} kPa.`); return true;
     }
     if (/^Ame/.test(t.p) && held && /^AmeJar/.test(held.p)) { if ((t.charge ?? 0) > 100) return no('There is still fuel in it.'); t.charge = 1000; w.remove(held); b.invVer++; b.lookVer++; w.sound('mag_in', t.x, t.y, 0.7); return true; }
-    if (/^AirAlarm/.test(t.p) && t.powered === false) return no('It has no power.');
+    if (/^(AirAlarm|Computer)/.test(t.p) && t.powered === false) return no('It has no power.');
     b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true;
   }
   { const did = useOnThing(w, a, t, held); if (did != null) return did; }
@@ -55,10 +59,26 @@ export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
 }
 
 /** A button on a machine's sheet. */
-export function device(w: World, a: Ent, t: Ent, what: string, v: number): boolean {
-  const locked = () => { if (w.allowed(a, t.def.reader?.length ? t.def.reader : [['Engineering'], ['Atmospherics']])) return false; w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return true; };
+export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''): boolean {
+  const locked = () => { if (w.opens(a, t, t.def.reader?.length ? t.def.reader : [['Engineering'], ['Atmospherics']])) return false; w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return true; };
   const done = (text: string) => { w.touch(t); w.sound('click', t.x, t.y, 0.5, 6); w.log(a.id, `${text} (${t.def.name})`); return true; };
   if (t.broken) return false;
+  const r = w.round;
+  if (r && /^Computer(Comms|EmergencyShuttle)/.test(t.p)) {
+    if (t.powered === false) return false; if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; } const by = w.nameOf(a);
+    if (what === 'call') { const no = r.callProblem(); if (no) { w.tell(a.id, no, 'warn'); return false; } r.call(s ? `Reason given: ${clean(s, 120)}` : '', by); return done('called the shuttle'); }
+    if (what === 'recall') { if (!r.recall(by)) { w.tell(a.id, 'Too late to send it back.', 'warn'); return false; } return done('recalled the shuttle'); }
+    if (what === 'speak' && /Comms/.test(t.p)) { const text = clean(s, 200); if (!text) return false; if ((t.busyUntil ?? 0) > w.tick) { w.tell(a.id, 'One announcement at a time.', 'warn'); return false; } t.busyUntil = w.ticks(90); w.announce(`Announcement from ${by}`, text, 'info', 'crew'); return done('made an announcement'); } return false;
+  }
+  if (r && /^ComputerCriminalRecords/.test(t.p)) {
+    if (t.powered === false) return false; if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; }
+    const [name, why = ''] = s.split('\n'); if (!STATUSES.includes(what as Status) || r.lost.has(name) || ![...w.bodies].some((i) => w.get(i)!.body!.name === name)) return false; r.charge(name, what as Status, clean(why, 100), w.nameOf(a)); return done(`set ${name} to ${what}`);
+  }
+  if (t.door && /Brig|Cell/.test(t.p)) {
+    if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; }
+    if (what === 'start' && v > 0) { const min = Math.min(15, v); t.timer = { until: w.seconds + min * 60, who: s.slice(0, 40) }; if (t.door.state !== DOOR.closed) closeDoor(w, t); t.bolt = 'shut'; return done(`set a cell timer for ${min} minutes`); }
+    if (what === 'stop' && t.timer) { t.timer = undefined; t.bolt = undefined; return done('let a prisoner out'); } return false;
+  }
   if (t.def.oven || /ReagentGrinder/.test(t.p)) return runAppliance(w, a, t, what);
   if (/^SmartFridge/.test(t.p)) return takeOut(w, a, t, what);
   if (/^(Booze|Soda)D/.test(t.p)) return dispense(w, a, t, what);
