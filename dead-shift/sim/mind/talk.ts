@@ -1,6 +1,6 @@
 // Conversation: what they make of what they hear, what they answer, and what they bring up
 // themselves. Every claim about the station made here comes out of the speaker's own memory.
-import type { Mind } from './mind.ts';
+import { Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import type { Heard } from './types.ts';
 import { ITEMS, SMALL, ago, isNews, isOrder, understand } from './speech.ts';
@@ -21,6 +21,11 @@ export function listen(m: Mind, h: Heard) {
   if (h.text.split(' ').length > 2 && !radio) m.lonely = Math.max(0, m.lonely - 4);
   const o = who ? m.mem.of_(who) : null; if (o && u.named) o.asked = m.now;
   if (!forMe(m, u, h, radio)) return;
+  if (u.act === 'unknown' && Mind.classify?.(h.text, (act) => { if (m.f && !m.f.state) reply(m, { ...u, act }, h, who, radio); })) return;
+  reply(m, u, h, who, radio);
+}
+function reply(m: Mind, u: Meant, h: Heard, who: string, radio: boolean) {
+  const o = who ? m.mem.of_(who) : null;
   // Two people can only go back and forth so long before one of them has work to do.
   const c = m.talks.get(h.name) ?? { n: 0, t: -99 }; if (m.now - c.t > 40) c.n = 0; c.t = m.now; c.n++; m.talks.set(h.name, c); const asked = u.question || isOrder(u.act) || /insult|threat|accuse|wantitem|trade|unknown/.test(u.act);
   if (c.n > (asked ? 9 : 4) || (!asked && c.n > 1 && m.dice(0.25 + c.n * 0.12))) return;

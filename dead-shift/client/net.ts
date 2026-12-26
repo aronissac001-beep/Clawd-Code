@@ -56,13 +56,14 @@ export function online(code: string, ev: Events): Link {
 }
 
 export function solo(ev: Events): Link {
-  let push: (d: string | Uint8Array) => void = () => {}, stop = () => {}, up = false;
+  let push: (d: string | Uint8Array) => void = () => {}, stop = () => {}, up = false, minds: ((d: string) => void) | null = null;
+  const data = (d: string | Uint8Array) => { if (import.meta.env.DEV && minds && typeof d === 'string' && d.startsWith('{"t":"minds"')) minds(d); else ev.data(d); };
   const hello = JSON.stringify({ t: 'hello', token: token() });
-  const start = (p: typeof push, s: () => void) => { if (up) return; up = true; push = p; stop = s; ev.state('open'); push(hello); };
-  const onPage = async () => { const { soloHost } = await import('./worker.ts'); const h = soloHost((d) => queueMicrotask(() => ev.data(d))); start((d) => h.receive(d), h.stop); };
+  const start = (p: typeof push, s: () => void) => { if (up) return; up = true; push = p; stop = s; ev.state('open'); push(hello); if (import.meta.env.DEV) void import('./dev.ts').then((d) => (minds = d.mindView((x) => push(x)))); };
+  const onPage = async () => { const { soloHost } = await import('./worker.ts'); const h = soloHost((d) => queueMicrotask(() => data(d))); start((d) => h.receive(d), h.stop); };
   try {
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e) => { if (e.data === 'ready') start((d) => w.postMessage(d), () => w.terminate()); else ev.data(e.data); };
+    w.onmessage = (e) => { if (e.data === 'ready') start((d) => w.postMessage(d), () => w.terminate()); else data(e.data); };
     w.onerror = () => { if (!up) { w.terminate(); void onPage(); } };
   } catch { void onPage(); }
   const hide = () => push(document.hidden ? 'pause' : 'play');

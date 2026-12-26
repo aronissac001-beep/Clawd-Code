@@ -25,7 +25,7 @@ import names from '../content/ours/names.json' with { type: 'json' };
 import looks from '../content/ours/looks.json' with { type: 'json' };
 
 export interface Conn { send(data: string | Uint8Array): void; close(reason: string): void; buffered(): number }
-export interface RoomOptions { code: string; seed: number; crew?: number; maxHumans?: number; isPublic?: boolean; name?: string; solo?: boolean; log?: (entry: Record<string, unknown>) => void }
+export interface RoomOptions { code: string; seed: number; crew?: number; maxHumans?: number; isPublic?: boolean; name?: string; solo?: boolean; log?: (entry: Record<string, unknown>) => void; /** Told when a person, not one of the crew, says something. */ said?: (name: string, text: string) => void }
 interface Rec { x: number; y: number; state: number; extra: string; still: boolean; tile: number; at: number; body: boolean }
 
 const TAKEOVER = 10 * TICK_RATE, MAX_QUEUE = 10, BACKLOG = 60_000;
@@ -41,7 +41,7 @@ class Session {
 }
 
 export class Room {
-  readonly opt: Required<Omit<RoomOptions, 'log'>> & { log?: RoomOptions['log'] };
+  readonly opt: Required<Omit<RoomOptions, 'log' | 'said'>> & Pick<RoomOptions, 'log' | 'said'>;
   w: World;
   sessions = new Map<string, Session>();
   private bots = new Map<number, Senses>();
@@ -197,6 +197,7 @@ export class Room {
         // The dead talk only to the dead.
         if (dead) { if (m.i.text) for (const o of this.sessions.values()) if (o.conn && this.w.get(o.body)?.body?.life.state === 2 && !o.muted.has(me.body!.name)) this.send(o, { t: 'chat', ch: 'dead', n: me.body!.name, x: m.i.text, at: Math.floor(this.w.seconds) }); return; }
       }
+      if (m.i.t === 'say') this.opt.said?.(me.body!.name, m.i.text);
       if (m.i.t === 'last') m.i.text = mask(clean(m.i.text));
       if (m.i.t === 'write') m.i.text = mask(String(m.i.text ?? ''));
       act(this.w, me, m.i);

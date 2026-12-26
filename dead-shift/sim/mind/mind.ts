@@ -12,6 +12,7 @@ import type { Fact } from './memory.ts';
 import { FEELS, born, ties } from './nature.ts';
 import type { Nature, Trait } from './nature.ts';
 import { Voice, SMALL } from './speech.ts';
+import type { Act } from './speech.ts';
 import { goals } from './goals.ts';
 import { listen, openTalk, pipeUp } from './talk.ts';
 import type { Task } from './tasks.ts';
@@ -26,12 +27,14 @@ export class Mind {
   body: Body; plan: Plan; way: Way; mem = new Memory(); r: Rng; nature: Nature; voice: Voice; caretaker: boolean;
   t = 0; now = 0; f!: Feel; here: SeenPerson[] = []; crew: { n: string; j: string }[] = []; area = ''; lit = true;
   route: [number, number][] = []; run = false; arrived = false; brave = false;
-  goal: Goal | null = null; task: Task | null = null; private wake = 0; steps: string[] = []; log: Decision[] = []; private lastGoals: [string, number][] = [];
+  goal: Goal | null = null; task: Task | null = null; private wake = 0; steps: string[] = []; log: Decision[] = []; lastGoals: [string, number][] = [];
   cool = new Map<string, number>(); own = new Map<number, Item & { in: number }>(); searched = false; missed = new Map<number, number>();
   stress = 10; bored = 0; pride = 50; anger = 0; lonely = 0; rested = 0; appetite = 0; thirst = 0;
   /** Which part of the last plan went wrong. */
   fell = ''; toast = ''; toastAt = -99; saying: { text: string; ch: string; at: number; act: string; ph?: Phrase } | null = null; spoke = -99; heardAt: number[] = []; first: boolean;
   /** Optional outside help with wording. It never decides anything; see server/wit.ts. */
+  /** Optional second opinion on words the offline reader could not place. */
+  static classify: ((text: string, done: (act: Act) => void) => boolean) | null = null;
   static phrase: ((p: Phrase, done: (text: string | null) => void) => void) | null = null;
   done: { act: string; t: number }[] = []; talks = new Map<string, { n: number; t: number }>(); led = -99; private toldAt = new Map<string, number>(); offerAt = -1; order: Fact | null = null;
 
@@ -239,15 +242,4 @@ export class Mind {
   quiet(gap = 25) { return !this.saying && this.now - this.spoke > gap && this.heardAt.filter((t) => this.now - t < 9).length < 2; }
   mood() { const f = this.f; return f.hp >= 2 ? 'hurt' : this.anger > 55 ? 'angry' : this.stress > 55 ? 'scared' : f.alerts.some((a) => /peckish|starving|thirsty|parched/.test(a)) ? 'hungry' : this.pride > 65 ? 'good' : this.stress > 30 || this.nature.attitude === 'hates the job' ? 'bad' : 'ok'; }
   small() { return SMALL; }
-
-  /** For the developer view only. */
-  report() {
-    const n = this.nature, m = this.mem;
-    return {
-      name: this.body.name, job: this.body.job, caretaker: this.caretaker, traits: n.trait, attitude: n.attitude, want: n.want, fear: n.fear, quirks: n.quirks.map((q) => q.name), style: n.style, mood: { name: this.mood(), stress: Math.round(this.stress), boredom: Math.round(this.bored), pride: Math.round(this.pride), anger: Math.round(this.anger), loneliness: Math.round(this.lonely) },
-      senses: { area: this.area, lit: this.lit, people: this.here.map((p) => p.name), alerts: this.f?.alerts ?? [], hands: this.f?.hands.map((h) => h?.name ?? '') ?? [] }, goal: this.goal?.name ?? '', scores: this.lastGoals, plan: this.steps.slice(), route: this.route.length, last: this.log.at(-1) ?? null, blocked: this.why,
-      facts: [...m.facts.values()].sort((a, b) => b.t - a.t).slice(0, 24).map((f) => ({ k: f.k, who: f.who, what: f.what || f.s, area: f.area, age: Math.round(this.now - f.t), sure: Math.round(m.sure(f)), src: f.src, by: f.by })),
-      people: [...m.people.values()].filter((o) => o.tie || o.like !== 50 || o.trust !== 50 || o.suspect).sort((a, b) => Math.abs(b.like - 50) + b.suspect - Math.abs(a.like - 50) - a.suspect).slice(0, 8).map((o) => ({ name: o.name, trust: Math.round(o.trust), like: Math.round(o.like), fear: Math.round(o.fear), suspect: Math.round(o.suspect), skill: Math.round(o.skill), debt: Math.round(o.debt), tie: o.tie })),
-    };
-  }
 }

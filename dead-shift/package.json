@@ -24,6 +24,7 @@
     "soak": "node tools/soak.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource/barlow": "^6.0.0",
     "@fontsource/barlow-condensed": "^6.0.0",
     "obscenity": "^0.4.6",

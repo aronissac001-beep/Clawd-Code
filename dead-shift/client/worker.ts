@@ -21,6 +21,7 @@ export function soloHost(send: (d: string | Uint8Array) => void) {
       if (typeof d === 'string') {
         if (d === 'pause') { paused = true; return; }
         if (d === 'play') { paused = false; next = performance.now(); return; }
+        if (import.meta.env.DEV && d.startsWith('minds:')) { const id = +d.slice(6), all = room.crewMinds; void import('../sim/mind/report.ts').then((r) => send(JSON.stringify({ t: 'minds', list: all.map((m) => [m.id, m.name, m.job, m.mind.goal?.name ?? '']), one: all.filter((m) => m.id === id).map((m) => r.report(m.mind))[0] ?? null }))); return; }
         if (d.startsWith('{"t":"hello"')) { s = room.connect(JSON.parse(d).token, conn); return; }
       }
       if (s) room.receive(s, d);

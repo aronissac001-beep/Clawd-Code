@@ -13,6 +13,7 @@ import type { Conn, Session } from '../sim/room.ts';
 import type { StationMap } from '../sim/map.ts';
 import { clean } from '../sim/actions.ts';
 import { mask } from '../sim/filter.ts';
+import { startWit } from './wit.ts';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, '..');
 const PORT = Number(process.env.PORT ?? 8080), MAX_ROOMS = Number(process.env.MAX_ROOMS ?? 12);
@@ -20,6 +21,7 @@ const DIST = process.env.DIST ?? join(root, 'dist'), LOGS = process.env.LOG_DIR 
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const map = JSON.parse(readFileSync(join(root, 'content/maps/overdue.json'), 'utf8')) as StationMap;
 mkdirSync(LOGS, { recursive: true });
+const wit = await startWit(LOGS);
 
 interface Live { room: Room; log: ReturnType<typeof createWriteStream> }
 const rooms = new Map<string, Live>();
@@ -29,7 +31,7 @@ function openRoom(o: { isPublic: boolean; name: string; crew: number }): string 
   let code = '';
   do code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
   const log = createWriteStream(join(LOGS, `${new Date().toISOString().replace(/[:.]/g, '-')}-${code}.jsonl`), { flags: 'a' });
-  const room = new Room(map, { code, seed: randomInt(2 ** 31), ...o, log: (e) => log.write(JSON.stringify(e) + '\n') });
+  const room = new Room(map, { code, seed: randomInt(2 ** 31), ...o, said: wit ? (n, t) => wit.said(n, t) : undefined, log: (e) => log.write(JSON.stringify(e) + '\n') });
   rooms.set(code, { room, log });
   return code;
 }
