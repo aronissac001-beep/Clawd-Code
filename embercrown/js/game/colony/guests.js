@@ -11,7 +11,7 @@
 //     GUESTS2.askHours) sets the stay to GUESTS2.stayDays from that day; Send them on and they go home by the road;
 //   - while they stay (the daily step, visitors.js guestsDay) by GUEST_ACTS: performers give the tavern one performance a
 //     day (perform.js performByGuest: the audience's thoughts by skill, instrument and room); a scholar writes a book on
-//     bookDay that is shelved in the library and gives GUESTS2.bookLore to research; an adventurer asks after the beasts
+//     bookDay that is shelved in the library for a scholar to read; an adventurer asks after the beasts
 //     of the country on beastDay and, when a living beast is known within reach, asks to go after it (the tavern's hunt
 //     request: visitors.js askRequest / startHunt); a pilgrim prays at the shrine on prayDay; merchants' kin speak for
 //     their kin's trade on kinDay (goodwill); rarely (troublePermille a day) a guest makes trouble: a loud night (a sour
@@ -37,7 +37,6 @@ import { sendLetter, onChoice, fillText } from '../threat/letters.js';
 import { addThought } from '../people/mood.js';
 import { spawn, consume, forEachItem } from '../work/items.js';
 import { realmRec, factionOfCiv, addGoodwill } from './factions.js';
-import { addLore } from './research.js';
 import { lawsOn, wardenOf } from './justice.js';
 import { locById } from './tavern.js';
 import { performByGuest, bindGuestStage } from '../people/perform.js';
@@ -48,6 +47,8 @@ import { packOf } from '../world/weather.js';                       // v0.9.3 sh
 import { bindFestGuests } from './festivals.js';                    // v0.9.3 ship glue: the harvest festivals
 import { WORDS } from '../../data/visitors.js';
 import { civText, yearText, eventsOf, eventText, worldKey, SITE_WORDS } from '../../data/text/realm.js';
+import { scholarDoc, guestLine } from './knowsources.js';   // v0.9.9 SRC
+import { lesson } from './knowledge.js';
 
 let FORCE = null;
 /** Is GUESTS2 on (the flag, or a test or debug override)? */
@@ -212,12 +213,13 @@ function writeGuestBook(s, v, day) {
   const lib = hallsOf(s).find((h) => h.id === 'library');
   if (!lib) return false;
   const R = realmRec(s), t = R && Number.isInteger(v.civ) ? taleOf(s, R, v.civ, hash32(seedOf(s), 'gst2', 'book', v.id)) : null;
-  const name = t ? `A History of ${cap1(t.title)}` : fillText(WORDS.bookName, { who: v.name });
+  const doc = scholarDoc(s, v);   // a scholar writes of what they know
+  const name = doc || (t ? `A History of ${cap1(t.title)}` : fillText(WORDS.bookName, { who: v.name }));
   const [x, y, z] = tileOf(lib.first);
   if (def('item', 'book')) spawn(s, 'book', null, 2, 1, x, y, { z, name });
   if (s.colony.visitRec) s.colony.visitRec.books = (s.colony.visitRec.books | 0) + 1;
   addChron(s, 'visitor', 'chron_book', { name: v.name, book: name });
-  if (s.colony.research) addLore(s, GUESTS2.bookLore);
+  if (v.kind === 'scholar') lesson(s, 'scholar');   // the scholar's lesson, a way of its own (Medicine II, Waterworks)
   const room = s.rt.room[lib.first] | 0;
   if (room) for (const c of s.col) if (c && !c.hp.dead && s.rt.room[idx(Math.min(W - 1, Math.max(0, Math.floor(c.x / 32))), Math.floor(c.y / 32), c.z | 0)] === room) addThought(s, c, 'gst2_new_book');
   v.g2.book = 1;
@@ -273,7 +275,7 @@ export function makeTrouble(s, v, loc, day = dayOf(s.tick)) {
 function askToJoin(s, v, loc) {
   v.g2.st = 'pet';
   if (!s.st) return;
-  const l = sendLetter(s, 'choice', { title: GW.petTitle, text: fillText(GW.petText, { name: v.name, kind: kindName(v), tavern: loc ? loc.name : 'the tavern', did: didText(v.g2.did) }),
+  const l = sendLetter(s, 'choice', { title: GW.petTitle, text: fillText(GW.petText, { name: v.name, kind: kindName(v), tavern: loc ? loc.name : 'the tavern', did: didText(v.g2.did) }) + guestLine(s, v, v.g2.home),   // v0.9.9 SRC: what they would bring
     choices: GW.petChoices.slice(), deflt: 1, hours: GUESTS2.petitionHours, data: { k: 'gst2pet', visitorId: v.id } });
   v.g2.l = l.id;
 }

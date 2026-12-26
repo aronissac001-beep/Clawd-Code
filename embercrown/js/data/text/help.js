@@ -134,6 +134,11 @@ export const WHATSNEW_TEXT = Object.freeze({
     fixes98: { title: 'Rebuilding, fewer fires', how: 'Settings, Play, Rebuild destroyed buildings puts back what fire, raids or beasts wreck (on for new holds). Fires start less than half as often and spread slower. Mine has an Ore only chip; people bail Drain marks.' },
     food99: { title: 'Food out of reach, floods by the hold', how: 'When people cannot reach the food (a flooded storeroom), the starving alert and the Idle sheet say where it lies and open Drain. The flood alert speaks only of water by the hold. A new hold has two quiet days before rats or locusts.' },
     fixes99: { title: 'Smaller changes', how: 'Letters are named for what happened. Chop and Harvest sit near the top of Mark. A building still going up opens on Info. The Idle sheet shows faces, and waiting lines count properly: 4 unfired mugs.' },
+    // ---- v0.10.0: knowledge, its own four-card set
+    learn100: { title: 'You learn by doing', how: 'There is no lore to save up any more. Smelting, building, cooking and fighting teach the next technology, and every one can be learned this way. Hold, Research shows the three you are closest to and what to do now.' },
+    people100: { title: 'People and foes teach', how: 'New settlers bring part of what they know; their letter says what. Beat a raid and the hold learns from the arms and engines it leaves behind. The battle report says what you learned.' },
+    books100: { title: 'Books for your scholars', how: 'Books and old tablets are about a technology. Find them in ruins, buy them from caravans or take them from beaten leaders. A scholar reads each one at a study desk.' },
+    older100: { title: 'What older holds keep', how: 'You keep every technology you know. Banked lore becomes a head start: up to three technologies are finished and others begun. Ranks no longer lock research. Husks no longer come up from the deep.' },
   }),
 });
 

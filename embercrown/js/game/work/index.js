@@ -35,7 +35,7 @@ import { CARE_GIVER, TEND_GIVER, TALK_GIVER, FEED_GIVER, CARE_BENCH_GIVER } from
 import { REFUEL_GIVER } from './givers/refuel.js';
 import { GIVER as TAILOR_GIVER } from './givers/tailor.js';
 import { GIVER as ART_GIVER } from './givers/art.js';
-import { STUDY_GIVER, LORE_BENCH_GIVER, TABLET_GIVER } from './givers/lore.js';
+import { STUDY_GIVER, LORE_BENCH_GIVER, TABLET_GIVER, DOC_GIVER } from './givers/lore.js';
 import { FISH_GIVER } from './givers/cook.js';
 import { QUARRY_GIVER } from './givers/mine.js';
 import { VDIG_GIVER, VBUILD_GIVER, designateVertical, cancelVertical, VD_NAMES } from './vdig.js';
@@ -105,7 +105,7 @@ export const FIRST_NIGHT_GIVERS = Object.freeze([COOK_GIVER, GROW_GIVER, HARVEST
  */
 const stage2Only = (g) => Object.freeze({ ...g, candidates: (s, c, k) => (worldStage2() ? g.candidates(s, c, k) : []) });
 export const HOLD_GIVERS = Object.freeze([TAILOR_GIVER, ART_GIVER, STUDY_GIVER, LORE_BENCH_GIVER, TEND_GIVER, TALK_GIVER, FEED_GIVER, CARE_BENCH_GIVER,
-  FISH_GIVER, QUARRY_GIVER, CLEAN_GIVER, FIRE_GIVER, REPAIR_GIVER, TABLET_GIVER, SMOOTH_GIVER, ENGRAVE_GIVER, PUMP_GIVER, BAIL_GIVER].map(stage2Only));
+  FISH_GIVER, QUARRY_GIVER, CLEAN_GIVER, FIRE_GIVER, REPAIR_GIVER, TABLET_GIVER, DOC_GIVER, SMOOTH_GIVER, ENGRAVE_GIVER, PUMP_GIVER, BAIL_GIVER].map(stage2Only));
 /**
  * Stage Z1 (E5): the vertical work givers, Stairs / Ramp / Channel (Mine) and the built floor and stairs
  * (Build). Quiet until a fortress command designates one (vdig.js): a D = 1 game never has a target.

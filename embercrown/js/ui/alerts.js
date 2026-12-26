@@ -20,6 +20,7 @@ import { levelName } from './levels.js';
 import { announce } from './a11y.js';
 import { holdWaits, foodCutOff } from './why.js';
 import { holdFloodVoxel } from './fluids2text.js';
+import { tierAlert } from './techtree.js';   // v0.10 TREE
 
 // Z3.5: a threat that enters below the surface (a breach up a seep, a cavern pack, the Lamplost) is the
 // 'breach' alert with its level; the 'raid' alert keeps the surface threats. Flood and ember: the moving
@@ -300,6 +301,11 @@ export const ALERT_RULES = Object.freeze([
       if (!v) return null;
       return { text: $t('alerts.aTraderIsHere'), why: $t('alerts.theyStayOneDay'), target: { open: 'trade' } };
     },
+  },
+  {
+    // v0.10 TREE: the next tier waits for one building or technology only
+    id: 'tier', icon: 'crown', tone: '',
+    test(s) { return tierAlert(s); },
   },
   {
     id: 'rumble', icon: 'alert', tone: 'bad',

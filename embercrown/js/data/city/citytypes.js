@@ -124,7 +124,7 @@ export const DATA = {
       built: { lore: 7, sig: 3 }, rooms: { court: 2, music: 2 }, people: { greyborn: 4, lamplost: 3 }, circles: { lampwrights: 6 },
       laws: { 'apprentices:on': 3, 'faith:free': 2 }, renown: { lore: 10 }, place: { roads: 2 },
       mods: { researchPct: 20, scholars: 1 }, world: ['loreTrade'],
-      text: 'Studies, scribes and presses: research goes a fifth faster, and visiting scholars teach.' },
+      text: 'Studies, scribes and presses: the hold learns a fifth faster by doing, and visiting scholars teach.' },
     { id: 'chartertown', name: 'Charter Town', epithet: 'free city', order: 8, threshold: 40, weights: W(20, 35, 35, 0, 10),
       signature: ['moothall', 'charterstone'],
       built: { civic: 6, sig: 4 }, rooms: { court: 4, guildhall: 4 }, people: { mixed: 8 }, circles: { kin: 4, commons: 4 },

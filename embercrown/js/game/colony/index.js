@@ -23,7 +23,6 @@ import { installVisitors, visitorsSystem } from './visitors.js';
 import { installJustice } from './justice.js';
 import { installLegends, legendTap, legendSystem } from './legends.js';
 import { installRenown, renownSystem } from './renown.js';
-import { installDiscovery } from './verbs/discovery.js';
 import { installWinch } from './verbs/winch.js';
 import { installAddons } from '../work/addons.js';
 import { installRealmTick } from '../realm/tick.js';
@@ -97,7 +96,7 @@ export function installColony({ tiers = false, research = false, charters = fals
     installGoals2();    // ---- v0.9 GOL: the hourly goal check and the gol2 command (inert while GOALS2 is off) ----
     installRenown(); reg('colony', 'renown', renownSystem, 145);
     installLegends(); onTap(legendTap); reg('colony', 'legends', legendSystem, 146);
-    installDiscovery(); installWinch(); installAddons();
+    installWinch(); installAddons();
     installRealmTick(); installNews(); installFestivals(); // 'realmtick' at 104, 'news' at 147 (2.8), 'festivals' at 148 (W6.4b)
   }
 }

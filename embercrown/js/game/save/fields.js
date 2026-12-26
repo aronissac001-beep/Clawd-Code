@@ -219,3 +219,10 @@ export const HEAT_JSON_FIELDS = Object.freeze({ colony: ['heat2'], gear: ['wc'] 
 // ATMOS2 is on and a room has smoke or damp. On s.colony.world: atm2 { v: 1, rm [[first voxel, smoke, damp]] }
 // (js/game/world/atmos2.js).
 export const ATM_JSON_FIELDS = Object.freeze({ world: ['atm2'] });
+
+// ---- v0.9.9 TREE (the branching tree and learning by doing) ----
+// No codec change: what the hold understands is json that travels whole, made on the first tick. On s.colony: know2
+// { v: 1, u: { <tech>: 0-1000 }, n: { <tech>: [count x 100 per learn row] }, src: [[tech, from, label or learn row, amount,
+// day]] (capped), bank?: { day, lore, done [tech], part [tech] } (an old hold's lore, turned into a head start) }. A known
+// technology keeps only its src rows (js/game/colony/knowledge.js).
+export const TREE_JSON_FIELDS = Object.freeze({ colony: ['know2'] });

@@ -35,7 +35,6 @@ const GO = {
   pen_animals: { tool: { kind: 'zone', op: 'new', type: 'pen' } },
   stockpile_more: { tool: { kind: 'zone', op: 'new', type: 'stockpile', preset: 'all' } },
   sow_grain: { tool: { kind: 'zone', op: 'new', type: 'grow', crop: 'grain' } },
-  pick_research: { colony: t('ledger.research') },
 };
 /** A data `go` (G's advice: { tool: 'place', def } or { tool: 'zone' }, { panel }) as a tool spec or a target. */
 function normGo(g) {

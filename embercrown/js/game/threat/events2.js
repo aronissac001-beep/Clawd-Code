@@ -57,6 +57,7 @@ import { cavernOpened, openedCaverns, passagesOf } from './causes.js';
 import { def, all, bal } from './defs.js';
 import { onStoryHour, scheduleIncident } from './storyteller.js';
 import { holdCentre } from '../colony/centre.js';
+import { newcomersLine, settlerJoins } from '../colony/knowsources.js';   // v0.9.9 SRC
 
 const roll = (s, lo, hi) => lo + (nextU32(s, 'story') % (hi - lo + 1));
 const able = (c) => !c.hp.dead && !c.hp.down;
@@ -224,7 +225,8 @@ function newcomers(s, n, hurt = false) {
   return out.map((c) => ({ card: cardOf(c), plain: toPlain('col', c), hurt }));
 }
 function ask(s, inc, k, people, vars, extra = {}) {
-  sendLetter(s, 'choice', { inc, text: textOf(incidentDef(inc).letter, vars), choices: ['Accept', 'Refuse'], deflt: 1, data: { k, people, ...extra } });
+  const know = newcomersLine(s, people);   // v0.9.9 SRC: what each brings 
+  sendLetter(s, 'choice', { inc, text: textOf(incidentDef(inc).letter, vars) + know, choices: ['Accept', 'Refuse'], deflt: 1, data: { k, people, ...extra } });
 }
 const WANDERER = L({ start(s) { const p = newcomers(s, 1); ask(s, 'wanderer', 'join', p, { name: p[0].card.name }); return null; } });
 const MIGRANTS = L({ start(s) { const p = newcomers(s, roll(s, 2, 4)); ask(s, 'migrants', 'join', p, { n: p.length }); return null; } });
@@ -236,6 +238,7 @@ onChoice('join', (s, l, choice) => {
     const c = fromPlain('col', p.plain);
     spawnColonist(s, c, x, y);
     addThought(s, c, 'new_arrival');
+    settlerJoins(s, c, p.know);   // v0.9.9 SRC
     if (p.hurt) damage(s, c, 1, 'cut', 8, null);
   }
   if (l.data.pursued && incidentDef('reaver_raid')) {

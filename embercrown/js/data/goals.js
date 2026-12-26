@@ -37,7 +37,7 @@ export const GOALS = Object.freeze([
   { id: 'first_masterwork', tier: 1, m: 'masterworks', n: 1, dom: 'smithing', rn: 20, icon: 'star', name: 'A masterwork', text: 'Someone makes a masterwork.' },
   { id: 'bridge_builders', tier: 1, m: 'bridges', n: 10, dom: 'trade', rn: 20, icon: 'bridge', name: 'Bridge builders', text: 'Build ten spans of bridge.' },
   { id: 'gate_held', tier: 1, m: 'raids', n: 1, dom: 'arms', rn: 25, icon: 'shield', name: 'The gate held', text: 'Drive off a raid on the hold.' },
-  { id: 'first_lore', tier: 1, m: 'researched', n: 5, dom: 'lore', rn: 20, icon: 'scroll', name: 'Scholars\' beginning', text: 'Finish five pieces of research.' },
+  { id: 'first_lore', tier: 1, m: 'researched', n: 5, dom: 'lore', rn: 20, icon: 'scroll', name: 'Scholars\' beginning', text: 'Learn five technologies.' },
   { id: 'herd_keepers', tier: 1, m: 'tamed', n: 5, dom: 'growing', rn: 20, icon: 'paw', name: 'Herd keepers', text: 'Tame five animals.' },
   { id: 'into_stone', tier: 1, m: 'depth', n: 5, dom: 'delving', rn: 20, icon: 'pick', name: 'Into the stone', text: 'Dig down five levels below the surface, to the Middle Stone.' },
   // ---- v0.9.4 W9-SHIP glue: battles won (CMB), named masterworks (WSH), the treasury (ECO) ----

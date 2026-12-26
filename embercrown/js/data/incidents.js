@@ -135,7 +135,7 @@ export const DATA = {
     { id: 'inc_manhunters', text: 'Something has maddened the beasts to the {edge}. A pack will hunt us in {hours} hours.', vars: ['edge', 'hours'] },
     { id: 'inc_reaver_raid', text: 'Ashfang banners on the {edge} road. A reaver warband reaches the hold in {hours} hours.', vars: ['edge', 'hours'] },
     { id: 'inc_hollow_rift', text: 'The grey land to the {edge} is tearing open. A Hollow Rift will wake in {hours} hours.', vars: ['edge', 'hours'] },
-    { id: 'inc_deep_breach', text: 'Cold air breathes up from the deepest tunnel. The Hollow will come from below in {hours} hours.', vars: ['hours'] },
+    { id: 'inc_deep_breach', text: 'Cold air breathes up from the deepest tunnel. Something will climb up from below in {hours} hours.', vars: ['hours'] },
     { id: 'inc_cavern_pack', text: 'Things are stirring in the deep passages. A pack of cavern beasts will come up in {hours} hours.', vars: ['hours'] },
     { id: 'inc_lamplost_thieves', text: 'Lantern light bobs in the Mere passage. Lamplost scavengers will come for our stores in {hours} hours.', vars: ['hours'] },
     { id: 'inc_lamplost_trade', text: 'Pale folk with lanterns came up from the Mere and left {goods} for the hold, asking only for news of the sky.', vars: ['goods'] },

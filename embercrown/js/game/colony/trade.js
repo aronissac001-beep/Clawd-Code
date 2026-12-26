@@ -98,6 +98,8 @@ import { econ2On, econPrice, noteTrade, flow as econFlow, econHour, installEcono
 
 export const VISIT = Object.freeze({ campD: 12, hamletD: 8, stayD: 1, firstD: 4, kinds: [5, 8], coins: [300, 900], envoyD: 6, gutterkinCost: 200 });
 import { holdCentreBelow } from './centre.js';
+import { stockDoc } from './knowsources.js';   // v0.9.9 SRC
+import { sendLetter } from '../threat/letters.js';   // v0.9.9 SRC
 
 /** C5.3a (EMBERCROWN-CITY.md 6.2): the city type's price bonus your way, percent (cityMod 'pricePct'; 0 with no type). */
 export const cityPricePct = (s) => Math.max(0, Math.min(50, cityMod(s, 'pricePct')));
@@ -222,6 +224,8 @@ export function arrive(s, traderId, src = null) {
   const rec = tradeRec(s);
   const v = { id: nextId(s, 'visit'), trader: t.id, until: s.tick + VISIT.stayD * TICKS_PER_DAY, stock: stockFor(s, t, src), coins: rint(s, VISIT.coins[0], VISIT.coins[1]) };
   if (src) { v.site = src.site; v.fac = src.fac; v.barge = src.barge === true; if (src.barge) v.coins = Math.floor(v.coins * REALM_CARAVAN.barge); }
+  const doc = stockDoc(s, v, src, t.name, (title, text) => sendLetter(s, 'minor', { title, text, data: { k: 'ksrcTrade', visitId: v.id } }));   // v0.9.9 SRC: a book about a technology
+  if (doc) v.doc = doc;
   if (trade2On()) startVisit(s, v);   // v0.8 TRD: the walk to the trade depot (or depot: -1)
   rec.visits.push(v);
   emit(s, 'letter', src ? { letterId: nextId(s, 'letter'), kind: 'trader', visitId: v.id, trader: t.id, site: src.site, civ: src.civ, barge: v.barge }
@@ -354,10 +358,10 @@ export function tradeCmd(s, c, auto = false) {
   const eco = econ2On() ? econLists(s, c, v, t) : null;   // v0.9 ECO: the goods' coins at this trade's prices
   if (depotVisit(v)) return depotTradeCmd(s, c, v, t, chk, eco, auto);   // v0.8 TRD
   const [x, y] = dropSpot(s);
-  for (const g of c.sell || []) { if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, visitFaction(s, v), null, g) / 10)); takeGoods(s, g, g.n); noteTradeOut(s, g.k, g.m ?? null, g.n); /* Z2: a Keep mandate broken */ const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null) && qFits(g, e.q)); if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n }); }
+  for (const g of c.sell || []) { if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, visitFaction(s, v), null, g) / 10)); takeGoods(s, g, g.n); noteTradeOut(s, g.k, g.m ?? null, g.n); /* Z2: a Keep mandate broken */ const st = v.stock.find((e) => !e.nm && e.k === g.k && e.m === (g.m ?? null) && qFits(g, e.q)); if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n }); }
   for (const g of c.buy || []) {
     let left = g.n;
-    for (const e of v.stock) { if (left <= 0) break; if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m) || !qFits(g, e.q)) continue; const n = Math.min(left, e.n); e.n -= n; left -= n; spawn(s, e.k, e.m, e.q | 0, n, x, y); }
+    for (const e of v.stock) { if (left <= 0) break; if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m) || !qFits(g, e.q)) continue; const n = Math.min(left, e.n); e.n -= n; left -= n; spawn(s, e.k, e.m, e.q | 0, n, x, y, e.nm ? { name: e.nm } : {} /* v0.9.9 SRC: a document keeps its title */); }
     v.stock = v.stock.filter((e) => e.n > 0);
   }
   const net = chk.getC - chk.payC;
@@ -384,7 +388,7 @@ function depotTradeCmd(s, c, v, t, chk, eco = null, auto = false) {
     if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, fac, v, g) / 10));
     if (v.depot >= 0) saleTake(s, v, g, g.n); else takeGoods(s, g, g.n);
     noteTradeOut(s, g.k, g.m ?? null, g.n);
-    const st = v.stock.find((e) => e.k === g.k && e.m === (g.m ?? null) && qFits(g, e.q));
+    const st = v.stock.find((e) => !e.nm && e.k === g.k && e.m === (g.m ?? null) && qFits(g, e.q));
     if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n });
   }
   for (const g of c.buy || []) {
@@ -394,7 +398,7 @@ function depotTradeCmd(s, c, v, t, chk, eco = null, auto = false) {
       if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m) || !qFits(g, e.q)) continue;
       const n = Math.min(left, e.n); e.n -= n; left -= n;
       if (v.depot >= 0) lotsTake(s, v, e.k, e.m, n);
-      spawn(s, e.k, e.m, e.q | 0, n, x, y, { z });
+      spawn(s, e.k, e.m, e.q | 0, n, x, y, e.nm ? { z, name: e.nm } : { z });   // v0.9.9 SRC: a document keeps its title
     }
     v.stock = v.stock.filter((e) => e.n > 0);
   }

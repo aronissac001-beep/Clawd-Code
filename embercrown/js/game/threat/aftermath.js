@@ -26,6 +26,8 @@ import { def } from './defs.js';
 import { captivesOf } from './capture.js';
 import { spawn as spawnItem, consume, totals } from '../work/items.js';
 import { holdCentre } from '../colony/centre.js';
+import { foeLesson } from '../colony/knowsources.js';   // v0.9.9 SRC
+import { foeStats } from './stats.js';   // v0.9.9 SRC
 
 /** Pay coins from the colony's stacks (lowest index first). false (nothing paid) when short. */
 export function payCoins(s, n) {
@@ -42,6 +44,7 @@ export const aftermathHandler = (id) => HANDLERS.get(id) || null;
 
 /** Roll and apply 0-2 aftermath entries for a raid that ended. @returns {string[]} applied ids */
 export function rollAftermath(s, raid, inc, live = {}) {
+  if (stage2()) lesson(s, raid, live);   // v0.9.9 SRC (before the captives leave the list)
   if (stage2()) captivesOf(s, raid, live);
   const list = (inc && inc.after) || [];
   if (!list.length) return [];
@@ -56,6 +59,13 @@ export function rollAftermath(s, raid, inc, live = {}) {
     out.push(id);
   }
   return out;
+}
+
+// ---- v0.9.9 SRC: what the hold learns from a beaten raid (colony/knowsources.js) ----
+function lesson(s, raid, live) {
+  const b = s.colony && s.colony.battles2, open = b ? b.open.find((r) => r.r === raid.id) : null;
+  foeLesson(s, raid, live, { gear: (k) => foeStats(k).gear, fled: open ? open.fled | 0 : 0, report: !!open,
+    tell: (title, text) => sendLetter(s, 'minor', { inc: raid.inc, title, text }) });
 }
 
 // ---- Handlers ------------------------------------------------------------------------------------

@@ -49,12 +49,13 @@ import { spawn as spawnItem, stackAt, take, put } from '../work/items.js';
 import { stage2 } from '../people/defs.js';
 import { def, bal } from './defs.js';
 import { incidentDef, logicOf } from './incidents.js';
-import { planRaid, surfaceVoxel } from './raidplan.js';
+import { planRaid, surfaceVoxel, raidCivOf } from './raidplan.js';
 import { fieldFor, flowStep, fieldGoalOf, onEdge, smashable, FLOW_UNREACHED, hfield, hfStep, hfReach } from './flow.js';
 import { rollAftermath } from './aftermath.js';
 import { foeStats, foeSpeed, affixPct, COMBAT } from './stats.js';
 import { makeNemesis, nemesisById, markReturn, escaped, slay, fullName } from './nemesis.js';
 import { digStep } from './sappers.js';
+import { noteRaidSrc } from '../colony/knowsources.js';   // v0.9.9 SRC
 
 /**
  * Raid tuning from balance.js THREAT (9.1, 9.3), with the doc numbers when a key is missing.
@@ -108,6 +109,7 @@ export function spawnRaid(s, entry) {
   if (nem) markReturn(s, nem);
   const live = liveRecord(s, r.id);
   live.n0 = r.members.length;
+  noteRaidSrc(s, r, entry, live, raidCivOf(s, entry));   // v0.9.9 SRC: who sent it
   setStage(s, r, 'active');
   return r;
 }

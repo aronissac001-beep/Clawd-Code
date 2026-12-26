@@ -160,9 +160,10 @@ export function buildGuide(reg, hold = null, opts = {}) {
   for (const d of techs) {
     const recs = byTech.get(d.id) || [];
     add({ id: 'research.' + d.id, kind: 'research', rid: d.id, title: d.name, aliases: [], text: d.text || '',
-      facts: [fact('guide.f.era', nameOf('era', d.era) || cap(d.era)), fact('guide.f.cost', d.cost, d.cost ? null : 'guide.v.free')],
+      facts: d.cost ? [] : [fact('guide.f.known', 0, 'guide.v.start')],
       links: [{ k: 'guide.l.unlocks', ids: [...(structByTech.get(d.id) || []).map((s) => 'structure.' + s.id), ...recs.flatMap((r) => (r.out || []).map((o) => I(o.k)))].slice(0, 30) },
-        { k: 'guide.l.see', ids: ['rule.research'] }] });
+        { k: 'guide.l.needs', ids: (d.pre || []).map((q) => 'research.' + q) },
+        { k: 'guide.l.see', ids: ['rule.research', 'rule.learn_doing'] }] });
   }
   // levels: below the deepest band met, nothing (spoilers)
   let deepest = LEVELS.length - 1;
