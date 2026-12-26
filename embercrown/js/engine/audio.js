@@ -37,6 +37,7 @@ import { on as onEvent } from '../game/core/events.js';
 import { TILE, W as MAP_W } from '../game/core/grid.js';
 import { SCORE, MODES, INSTRUMENTS } from './audio/themes.js';
 import { machineVoice, MACHINE_SFX } from './audio/machines.js';   // v0.10.1 MART (machine sounds)
+import { flowVoice, FLOW_SFX } from './audio/machines.js';   // v0.10.2 FART (steam and pipes)
 import { phrase, resolution, makePool, scoreParams, scoreSeed, PHRASE_BARS } from './audio/composer.js';
 
 // v0.8.7: the work sounds a busy hold repeats (pick, hammer, chisel, axe, saw) are spaced a little wider and each
@@ -314,6 +315,8 @@ class AudioEngine {
       case 'defeat': [392, 349, 311, 233].forEach((f, i) => this.osc('triangle', f, f * 0.99, t + i * 0.35, 1.1, out, 0.13, 0.03)); return 2.5;
       // ---- v0.10.1 MART: the machine voices (audio/machines.js) ----
       case 'clunk': case 'gateshut': case 'machbell': return machineVoice(this, name, out, t);
+      // ---- v0.10.2 FART: steam and pipe voices (audio/machines.js) ----
+      case 'drip': case 'reliefwhistle': case 'pipeburst': case 'valveturn': return flowVoice(this, name, out, t);
       default: this.osc('sine', 600, 500, t, 0.05, out, 0.08); return 0.06;
     }
   }
@@ -950,7 +953,7 @@ function renderInstruments(c) {
 /** Every sound effect name voice() knows (the colony slice: dig, ore, saw, chisel, door, rockfall, hammer; 1b: warhorn, drums, clash, bite, thud, bellows). */
 export const SFX_NAMES = Object.freeze(['click', 'ok', 'error', 'hammer', 'dig', 'ore', 'saw', 'chisel', 'door', 'rockfall', 'chop', 'pick', 'coin', 'gain', 'bow', 'bolt',
   'clash', 'bite', 'thud', 'impact', 'slay', 'streak', 'lump', 'death', 'fall', 'spawn', 'place', 'demolish', 'build', 'trained', 'nova', 'banner', 'horn', 'blood',
-  'dawn', 'hearth', 'defeat', 'warhorn', 'drums', 'bellows', ...MACHINE_SFX]);
+  'dawn', 'hearth', 'defeat', 'warhorn', 'drums', 'bellows', ...MACHINE_SFX, ...FLOW_SFX]);
 
 export const audio = new AudioEngine();
 

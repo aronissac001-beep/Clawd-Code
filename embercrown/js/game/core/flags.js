@@ -49,7 +49,7 @@ export const PEOPLES3 = true;
 export const CLIMATE2 = true;
 
 // AIR: the air sim (EMBERCROWN-WORLD.md 6.3, Stage W5): js/game/world/air.js (smoke, foul air, firedamp). On since
-// W5.9 (the w5 gate); before it the debug URL ?air=1 (js/main.js boot -> air.js setAir). A hold that carries s.rt.air steps it.
+// W5.9 (the w5 gate). Since v0.10.2 air.js is the read of the one gas model (FLOW3 below).
 export const AIR = true;
 
 // ARRIVALS: the world decides (EMBERCROWN-CITY.md H1-H8, H31, Stage C1). On since C1.9 (the c1 gate, which re-baselined the
@@ -394,14 +394,10 @@ export const FLUIDS2 = true;
 export const HEAT2 = true;
 
 // ---- v0.9 ATM (atmospherics) ----
-// ATMOS2: the room air model (smoke from forges, kilns, stoves and fires gathers in a closed room with no chimney, vent
-// shaft or fan and clears through its doors and open sky; a deep dead-end room with still air goes damp and stale),
-// the 'Smoky room', 'Choking on smoke' and 'Stale, damp air' thoughts, slower work in smoke, and the read API for the UI
-// (airAt, roomAirInfo, weatherNow); in the renderer room haze, steam where water meets magma, drifting wind motes and
-// Thaw morning fog banks; in the ambience muffled rain and thunder under a ceiling near an opening
-// (js/game/world/atmos2.js, js/data/atmos2.js, js/engine/render/atmos2fx.js, js/ui/atmos2text.js). Off until the ship
-// step: the system returns at once, no record is made and no hook wraps the work speed, so every hold plays and hashes
-// as before. Tests and the debug URL ?atmos2=1 turn it on with world/atmos2.js setAtmos2.
+// ATMOS2: room air you can read and fix: the thoughts of bad air, slower work in it, and the read API for the UI (roomAirInfo,
+// weatherNow); in the renderer steam where water meets magma, drifting wind motes and Thaw morning fog banks; in the ambience
+// muffled rain and thunder under a ceiling near an opening (js/game/world/atmos2.js, js/data/atmos2.js,
+// js/engine/render/atmos2fx.js, js/ui/atmos2text.js). Its own room model was replaced by FLOW3 (below) in v0.10.2.
 export const ATMOS2 = true;
 
 // ---- v0.9.7 ITM (remove useless items) ----
@@ -441,3 +437,13 @@ export const KNOW2 = true;
 // stood nearest) are gone from the code, so this row records the change (tools/gate.mjs, stage v0101) and runs the
 // 'mech2' sub-record migration: an old hold that knows Mechanisms, Axles, Treadwheels or Linkage knows Simple machines too.
 export const MECH2 = true;
+
+// ---- v0.10.2 FLOW3 (one air model, pipes, steam; docs/SYSTEMS-V10.md stage 3) ----
+// FLOW3: one gas model (js/game/world/gas.js: every enclosed room, and 16 x 16 cells for open and cavern space, holds amounts
+// of air, steam, smoke, foul air and firedamp that move by pressure through doors, stairs, shafts and vents) in place of the
+// air cells (air.js) and the room lines (atmos2.js), whose reads answer from it; and pipe networks (js/game/world/pipes.js) of
+// water, steam or air with pumps, tanks, valves, grilles, boilers, engines and radiators. Data: js/data/flow3.js. On since
+// v0.10.2. The old air rules are gone from the code, so this row records the change (tools/gate.mjs, stage v0102), opens the
+// rows gated 'FLOW3' (js/data/structures/utility.js) and runs the 'pipes' sub-record migration: an old hold that knows
+// Waterworks knows Simple machines, which the hand pump belongs to now. An old hold's air becomes amounts on its first step.
+export const FLOW3 = true;

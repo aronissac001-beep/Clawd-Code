@@ -36,6 +36,7 @@ import { REFUEL_GIVER } from './givers/refuel.js';
 import { GIVER as TAILOR_GIVER } from './givers/tailor.js';
 import { GIVER as ART_GIVER } from './givers/art.js';
 import { installTread } from './givers/tread.js';   // v0.10.1 MEC
+import { installSteam } from './givers/steam.js';   // v0.10.2 PIPE
 import { STUDY_GIVER, LORE_BENCH_GIVER, TABLET_GIVER, DOC_GIVER } from './givers/lore.js';
 import { FISH_GIVER } from './givers/cook.js';
 import { QUARRY_GIVER } from './givers/mine.js';
@@ -185,6 +186,8 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   installWorkshop2({ giver: givers !== false });   // the wsh2 command, the repair givers and toils, the daily wear pass and the events tap (quiet while WORKSHOP2 is off)
   // ---- v0.10.1 MEC (the treadwheel's walker) ----
   installTread({ giver: givers !== false });
+  // ---- v0.10.2 PIPE (the boiler's stoker) ----
+  installSteam({ giver: givers !== false });
   if (stubMove) { setMover(straightMover); reg('movement', 'stub-move', stubMovementSystem); }
   if (!checks) return () => {};
   const offs = [addTickCheck(checkReservations), addTickCheck(checkItems)];

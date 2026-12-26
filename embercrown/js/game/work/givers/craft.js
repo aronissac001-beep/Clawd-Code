@@ -106,6 +106,7 @@ registerToil('shift', (s, col, job, toil) => {
   const b = bldById(s, toil.b);
   if (!b || b.st !== 'done') return END.TARGET_GONE;
   if (myClaim(s, keyBld(b.id), col.id) < 0) return 'lostClaim';
+  if (b.def === 'treadwheel') b.wk = s.tick;   // v0.10.2: when someone last walked it (duty.js)
   const h = workHooks();
   const sp = cityWorkSpeed(s, toil, h.speed(s, col, toil) | 0);
   const before = job.work;

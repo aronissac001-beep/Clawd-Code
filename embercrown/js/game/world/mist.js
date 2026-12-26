@@ -39,7 +39,7 @@ import { canSwim } from '../systems/pathing.js';
 import { MIST as MIST_FLAG } from '../core/flags.js';
 
 let MIST_ON = MIST_FLAG;
-/** Tools only (the legacy-hash check, like air.js setAir): turn the mist field on or off for this process. */
+/** Tools only (the legacy-hash check): turn the mist field on or off for this process. */
 export function setMist(on) { MIST_ON = !!on; }
 
 export const MIST = Object.freeze({

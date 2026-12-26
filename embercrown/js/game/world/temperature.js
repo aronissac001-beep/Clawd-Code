@@ -282,8 +282,12 @@ export function tempRebuild(s) {
   return tempBuild(s, r.room, r.rooms, depthRebuild(s), occ);
 }
 
+let tempPassFn = null;
+/** v0.10.2 AIR: fn(s) runs at the end of a tick once the rooms are true again, before their warmth (gas.js gasReshape). */
+export function onTempPass(fn) { tempPassFn = fn; }
 /** The endOfTick 'temperature' pass. */
 export function temperaturePass(s) {
+  if (tempPassFn) tempPassFn(s);
   const t = tempBuild(s, s.rt.room, s.rt.rooms);
   s.rt.roomTemp = t.roomTemp;
   s.rt.heat = t.heat;

@@ -116,6 +116,10 @@ function floorPlanAt(s, i) {
   }
   return false;
 }
+// v0.10.2 PIPE: pipes are a layer of their own (world/pipes.js): their plans hold no tile and go under, through and into anything.
+let pipePlaceFn = null;
+/** fn(s, defId, voxel, mat) -> why a pipe cannot go there, or null. */
+export function bindPipePlace(fn) { pipePlaceFn = fn; }
 export function checkPlace(s, defId, x, y, rot = 0, z = null) {
   if (z !== null && z !== undefined && (z | 0) !== AZ) return atLevel(z, () => checkPlace(s, defId, x, y, rot));
   const d = structDef(defId);
@@ -125,6 +129,10 @@ export function checkPlace(s, defId, x, y, rot = 0, z = null) {
   const [w, h] = sizeOf(d, rot);
   if (!inB(x, y) || !inB(x + w - 1, y + h - 1)) return 'off the map';
   if (liveBuildings(s) >= CAP_BUILDINGS()) return 'too many buildings';
+  if (hasFlag(d, 'pipe')) {   // v0.10.2 PIPE
+    const p = pipePlaceFn ? pipePlaceFn(s, defId, idx(x, y), null) : 'cannot build there', q = p ? null : firstHook(BUS.canPlace, s, d, x, y, rot, AZ);
+    return p || (q && q.ok === false ? q.reason || 'cannot build there' : null);
+  }
   if (hasFlag(d, 'unique') && s.bld.some((b) => b && b.def === defId)) return `there is already a ${d.name}`;
   const isFloor = hasFlag(d, 'floor');
   for (const i of tilesAt(d, x, y, rot)) {

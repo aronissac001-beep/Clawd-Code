@@ -511,11 +511,6 @@ export const EN = Object.freeze({
   'ov.lv.map': 'the map', 'ov.lv.surface': 'the surface',
   'ov.sum.none': 'Nothing to show on {lv} yet.',
   'ov.sum.heat': 'On {lv}: coldest {lo}\u00a0C, warmest {hi}\u00a0C.',
-  'ov.sum.air.clean': 'The air on {lv} is clean.',
-  'ov.sum.air.none': 'No air readings yet: they start once the hold has depth.',
-  'ov.sum.air': 'Worst on {lv}: {how} {what}{src}.',
-  'ov.air.how.1': 'a little', 'ov.air.how.2': 'heavy', 'ov.air.how.3': 'choking', 'ov.air.how.gas': 'dangerous',
-  'ov.air.smoke': 'smoke', 'ov.air.foul': 'foul air', 'ov.air.gas': 'firedamp',
   'ov.sum.light': '{p}\u00a0% of the floor on {lv} is dark.',
   'ov.sum.water.none': 'No standing water on {lv}.',
   'ov.sum.water': '{n} tiles under water on {lv}, the deepest {d}.',
@@ -560,10 +555,6 @@ export const EN = Object.freeze({
   'letter.blizzard.text': 'Snow and a hard wind are coming from the {from}. It should arrive {when}, in about {n} hours, and blow for {d}. Stock the fires and bring everyone in: outdoor work slows by a quarter, and anyone caught out in deep cold risks frostbite.',
   'letter.blast.title': 'A firedamp blast on {lv}',
   'letter.blast.text': 'Gas gathered in the dark met a flame and burst. Fire and falling rock follow a blast. Dig a vent shaft up to the sky and keep torches and forges away from gassy diggings.',
-  'letter.gas.title': 'Firedamp gathers on {lv}',
-  'letter.gas.text': 'The air on {lv} carries firedamp at {v}. One flame there could set it off. Keep fire away, and dig a vent shaft to let it out. The Air overlay shows where it lies.',
-  'letter.foul.title': 'Foul air on {lv}',
-  'letter.foul.text': 'The air on {lv} has turned foul ({v}{src}). Breathing it sours moods and spreads coughs. Clear the rot, bury the dead and open a vent. The Air overlay shows where it lies.',
   'letter.toast': '{title}. Tap the letter alert to read it.',
   // ---- alerts.js (W7.7) ----
   'alerts.noOneStandsThe': 'No one stands: the hold falls in {left} h',
@@ -3380,7 +3371,6 @@ export const EN = Object.freeze({
   'ux2.ov.name.reach': 'Reach', 'ux2.ov.name.power': 'Power',
   'ux2.ov.heat.1': 'Below 0 C', 'ux2.ov.heat.2': '0-9 C', 'ux2.ov.heat.3': '10-21 C', 'ux2.ov.heat.4': '22-32 C', 'ux2.ov.heat.5': '33 C+',
   'ux2.ov.comfort': 'People are comfortable at {c} C and up.',
-  'ux2.ov.air.allClear': 'Every room on this level has clear air.',
   'ux2.ov.water.noFlood': 'No floods right now.',
   'ux2.ov.details': '{name}: tap for details',
   'ux2.ov.rooms.use': 'By use', 'ux2.ov.rooms.quality': 'By quality',
@@ -3595,7 +3585,8 @@ export const EN = Object.freeze({
   'mech2.why.jammed': 'Someone stands in it. It closes when they step out.', 'mech2.why.shutIn': 'People are cut off behind it.',
   'mech2.why.noTarget': 'It is linked to nothing.', 'mech2.why.noSource': 'Nothing works it yet.', 'mech2.why.sourceUnbuilt': 'Its {name} is not built yet.',
   'mech2.why.sourceOff': 'Its {name} holds it still.', 'mech2.why.selfOff': 'It is held still.', 'mech2.why.dry': 'No water reaches it.', 'mech2.why.full': 'There is no room for more water where it pours.', 'mech2.why.blocked': 'Something blocks where it pours.',
-  'mech2.why.noPower': 'No power reaches it.', 'mech2.why.noWheel': 'No wheel turns this shaft.', 'mech2.why.loose': 'It is not joined to a machine.', 'mech2.why.noWalker': 'Nobody walks the treadwheel. A free hauler will.',
+  'mech2.why.noPower': 'No power reaches it.', 'mech2.why.noWheel': 'No wheel turns this shaft.', 'mech2.why.loose': 'It is not joined to a machine.', 'mech2.why.noHauler': 'Nobody hauls, so nobody works it.', 'mech2.why.haulersOut': 'Your haulers are hurt or called to arms, so nobody works it.',
+  'mech2.why.noWay': 'No hauler can walk to it.', 'mech2.why.haulersSleep': 'Your haulers sleep. One comes when they wake.', 'mech2.why.haulersBusy': 'Your haulers are busy. One comes when a job ends.', 'mech2.fix.work': 'Set the work',
   'mech2.why.shaftFull': 'Wooden shafts carry only {n} power. Learn Axles and gears.', 'mech2.why.overloaded': 'Too little power: it works at {n}%.',
   'mech2.fix.link': 'Link it', 'mech2.fix.control': 'Link it', 'mech2.fix.source': 'Show it', 'mech2.fix.wheel': 'Add a wheel', 'mech2.fix.axle': 'Place an axle', 'mech2.fix.on': 'Turn it on',
   'mech2.fix.water': 'Show water', 'mech2.fix.waterTip': 'It needs water under it or beside it.', 'mech2.fix.look': 'Show it',
@@ -3617,4 +3608,58 @@ export const EN = Object.freeze({
   // ---- v0.10.1 BAL (Hold > Stock: Goods and Treasury) ----
   'hold.seg.goods': 'Goods', 'hold.seg.treasury': 'Treasury',
   'alerts.noCoalToEat': '{v1} eats coal or charcoal, and the hold has none in reach. Dig coal or burn charcoal, and pause smelting to keep some.',
+  // ---- v0.10.2 FUI: pipes, steam and air (flowui.js) ----
+  // the air
+  'flow3.lv.fresh': 'Fresh', 'flow3.lv.stale': 'Stale', 'flow3.lv.smoky': 'Smoky', 'flow3.lv.choking': 'Choking', 'flow3.lv.explosive': 'Firedamp', 'flow3.lv.scalding': 'Steam',
+  'flow3.air.room': 'Room', 'flow3.air.outside': 'Open air', 'flow3.air.cave': 'Cave',
+  'flow3.air.say': '{word}: {cause} {way}.', 'flow3.air.fine': 'The air is fresh and has a way in and out.', 'flow3.air.fineShut': 'The air is fresh, but nothing lets it in or out.', 'flow3.air.finePipe': 'The air is fresh: its pipe grille carries it.',
+  'flow3.way.little': 'and too small a way out', 'flow3.way.inside': 'and no way to the sky', 'flow3.way.shut': 'and only a shut door', 'flow3.way.none': 'and no way out',
+  'flow3.made.one': 'a {name}', 'flow3.made.oneAn': 'an {name}', 'flow3.made.many': '{c} {name}s', 'flow3.made.people': { one: 'one person breathing', other: '{n} people breathing' }, 'flow3.made.fire': { one: 'a fire', other: '{c} fires' }, 'flow3.made.refuse': 'refuse', 'flow3.made.corpse': { one: 'a body', other: '{c} bodies' }, 'flow3.made.seep': 'gas from the rock',
+  'flow3.air.cause.stale': 'used air', 'flow3.air.cause.smoky': 'smoke', 'flow3.air.cause.choking': 'thick smoke', 'flow3.air.cause.explosive': 'gas from the rock', 'flow3.air.cause.scalding': 'hot steam', 'flow3.air.cause.fresh': 'fresh air',
+  'flow3.fix.chimney': 'Build a chimney', 'flow3.fix.vent': 'Build a vent shaft', 'flow3.fix.fan': 'Build a fan', 'flow3.fix.door': 'Build a door', 'flow3.fix.build': 'Build a {name}',
+  'flow3.fix.mend': 'Mend it', 'flow3.fix.lag': 'Wrap it', 'flow3.fix.relief': 'Add a relief valve', 'flow3.fix.flush': 'Flush', 'flow3.fix.pipe': 'Connect', 'flow3.fix.pump': 'Build a pump', 'flow3.fix.boiler': 'Build a boiler', 'flow3.fix.fuel': 'Show it', 'flow3.fix.open': 'Open it', 'flow3.fix.see': 'Show the {name}',
+  'flow3.did.mend': 'Planned. A builder will mend it.', 'flow3.did.lag': 'Planned. A builder will wrap it.', 'flow3.did.relief': 'A relief valve is planned. It opens by itself.', 'flow3.did.flush': 'Emptied. It can hold something else now.', 'flow3.did.fuel': 'Bring fuel to the boiler.',
+  'flow3.part.smoke': 'Smoke {n}%', 'flow3.part.foul': 'Stale air {n}%', 'flow3.part.firedamp': 'Firedamp {n}%', 'flow3.part.steam': 'Steam {n}%',
+  'flow3.air.pushes': 'Pressure {n}%: the air pushes out.', 'flow3.air.draws': 'Pressure {n}%: it draws air in.', 'flow3.air.temp': '{n}\u00b0',
+  'flow3.air.sum.clean': 'All the air on {lv} is fresh.', 'flow3.air.sum.bad': { '=0': '{room}: {word}. Tap it to see why.', one: '{room}: {word}, and {n} more. Tap one to see why.', other: '{room}: {word}, and {n} more. Tap one to see why.' },
+  'flow3.air.how': 'A word marks bad air. Arrows show where air moves.',
+  // what a pipe holds
+  'flow3.holds.water': 'Water', 'flow3.holds.steam': 'Steam', 'flow3.holds.air': 'Air', 'flow3.holds.smoke': 'Smoke', 'flow3.holds.foul': 'Stale air', 'flow3.holds.firedamp': 'Firedamp', 'flow3.holds.gas': 'Air or smoke', 'flow3.holds.none': 'Empty',
+  // the gauge
+  'flow3.dial.a': 'Pressure', 'flow3.dial.of': '{n}% of its limit', 'flow3.dial.none': 'No pressure', 'flow3.dial.flows': 'Goes through', 'flow3.zone.flows': 'Moving', 'flow3.ov.dry': 'Nothing in it yet.', 'flow3.ov.flows': '{what} goes through it.', 'flow3.zone.safe': 'Safe', 'flow3.zone.high': 'High', 'flow3.zone.danger': 'Danger', 'flow3.zone.none': 'Empty',
+  // the network card
+  'flow3.net.full': '{p}% full', 'flow3.net.fills': 'Filled by', 'flow3.net.uses': 'Used by', 'flow3.net.none': 'nothing yet', 'flow3.net.joins': 'Joins', 'flow3.net.joinsToo': 'Also joins', 'flow3.net.fillsToo': 'Also filled by', 'flow3.net.usesToo': 'Also used by',
+  'flow3.pipe.name': '{mat} pipe', 'flow3.pipe.sub': { one: '{n} piece of pipe', other: '{n} pieces of pipe' }, 'flow3.pipe.alone': 'On its own',
+  'flow3.b.connect': 'Connect', 'flow3.b.take': 'Take out', 'flow3.b.list': 'All pipes', 'flow3.b.vent': 'Pipe it out',
+  'flow3.why.alone': 'It joins nothing yet. Tap Connect.', 'flow3.pipe.plan': 'Planned', 'flow3.boiler.alone': 'Its steam goes nowhere yet. Connect it to an engine or a radiator.',
+  // why it does nothing (js/game/world/pipes.js pipeWhy and netAt name these)
+  'flow3.why.wood': 'A wooden pipe cannot hold steam.',   // PIPE
+  'flow3.why.sourceOff': 'Its {name} holds it shut.', 'flow3.why.selfOff': 'It is shut.', 'flow3.why.burst': 'A pipe has torn open.', 'flow3.why.leak': 'A pipe is cracked and leaks.', 'flow3.why.frozen': 'The pipe is frozen.', 'flow3.why.hot': 'At {n}% of its limit. At 100% it bursts.', 'flow3.why.hotDue': 'At {n}% of its limit. Its relief valve is planned: have it built soon.', 'flow3.why.frost': 'It will freeze if it gets colder.',
+  'flow3.why.noFill': 'Nothing fills this pipe.', 'flow3.why.noPipe': 'No pipe reaches it.', 'flow3.why.mix': 'The pipe holds {has}. Flush it to use it for this.', 'flow3.why.noSteam': 'No steam comes.', 'flow3.why.lowSteam': 'Only {n}% of the steam it needs comes.',
+  'flow3.why.noLoad': 'No shaft joins it.', 'flow3.why.noWater': 'No water comes.', 'flow3.why.noFuel': 'It has no fuel.', 'flow3.why.shut': 'It is shut.', 'flow3.why.dry': 'No water under it or beside it.', 'flow3.why.high': 'It cannot push the water any higher.', 'flow3.why.empty': 'The pipe is empty.',
+  // a valve, a grille and a fan on a pipe
+  'flow3.valve.a': 'Valve', 'flow3.valve.open': 'Open', 'flow3.valve.shut': 'Shut', 'flow3.valve.over': 'By itself', 'flow3.valve.above': 'Opens at', 'flow3.valve.now.open': 'Now: open', 'flow3.valve.now.shut': 'Now: shut', 'flow3.valve.now.over': 'Now: ready to open', 'flow3.valve.now.blow': 'Now: letting some out',
+  'flow3.grille.keep': 'Keep the water here at depth', 'flow3.grille.out': 'Now: letting {what} out', 'flow3.grille.in': 'Now: taking {what} in', 'flow3.grille.rest': 'Now: resting', 'flow3.grille.shut': 'Now: shut', 'flow3.grille.what': 'nothing',
+  'flow3.now.turns': 'Now: turning at {n}%', 'flow3.now.still': 'Now: still', 'flow3.now.steams': 'Now: making steam', 'flow3.now.warm': 'Now: warm', 'flow3.now.cold': 'Now: cold',
+  'mech2.st.valve.closed': 'open', 'mech2.st.valve.open': 'open', 'mech2.st.valve.lock': 'shut',
+  'flow3.fan.a': 'Which way the fan blows', 'flow3.fan.draw': 'Draw from the pipe', 'flow3.fan.push': 'Push into the pipe',
+  // laying pipe
+  'flow3.lay.name': 'Pipe', 'flow3.lay.place': 'Place', 'flow3.lay.cost': { one: '{n} pipe, {cost}', other: '{n} pipes, {cost}' }, 'flow3.lay.free': 'no cost', 'flow3.lay.ready': '{what}: {cost}', 'flow3.lay.any': 'Pipe',
+  'flow3.lay.hintFirst': 'Tap a machine, then the next. Or drag a pipe.', 'flow3.lay.hintNext': 'Tap what it should join. Or drag a pipe.', 'flow3.lay.tapFirst': 'Tap an outlined machine, or drag to draw a pipe.', 'flow3.lay.tapNext': 'Tap an outlined machine, or drag to draw a pipe.',
+  'flow3.lay.same': 'It starts there. Tap another machine.', 'flow3.lay.already': 'They are joined already.', 'flow3.lay.matNow': '{name} pipe stands {n}% pressure. The hold has {have}.', 'flow3.lay.wrongMat': '{name} does not hold {what}.', 'flow3.lay.n': { one: '{n} pipe', other: '{n} pipes' }, 'flow3.lay.noWay': 'No way through', 'flow3.lay.oneMat': 'Only {name} pipes are known yet.', 'flow3.lay.planned': 'Planned. Builders will lay it.', 'flow3.lay.taken': 'Pipe marked to take out.', 'flow3.lay.takenN': { one: '{n} pipe marked to take out.', other: '{n} pipes marked to take out.' },
+  // the pipes overlay
+  'flow3.ov.wires': 'Wires and power',
+  'flow3.ov.name': 'Pipes', 'flow3.ov.how': 'Pipes under floors and in walls. Dots run the way it flows.', 'flow3.ov.none': 'No pipes yet. Build, then Machines, then a setup.',
+  'flow3.ov.sum': { one: '{n} network.', other: '{n} networks.' }, 'flow3.ov.bad': { one: '{n} needs you: tap here.', other: '{n} need you: tap here.' }, 'flow3.ov.row': '{what} for the {name}', 'flow3.ov.fine': 'Pressure: {word}, {p}% of its limit.',
+  // a pressure gauge on a sensor card (mechui.js sentence)
+  'mech2.s.when.pressure': 'When pressure is', 'mech2.s.pressure.above': 'higher than', 'mech2.s.pressure.below': 'lower than', 'mech2.v.pressure': '{n}%', 'mech2.r.pressure': 'pressure {n}%',
+  // the ready-made setups
+  'flow3.su.water': 'Running water', 'flow3.su.smoke': 'Clear the smoke', 'flow3.su.steam': 'Steam power',
+  'flow3.su.sub.water': 'Pump, pipe, tank', 'flow3.su.sub.smoke': 'Grille, pipe, fan', 'flow3.su.sub.steam': 'Boiler, valve, engine',
+  'flow3.su.text.water': 'Place a pump by water or a well, then a tank. The pipe between them is laid for you.', 'flow3.su.text.smoke': 'Place a grille where the smoke is, then a fan outside. The pipe is laid for you.', 'flow3.su.text.steam': 'Place a boiler by water, then an engine. The pipe and a relief valve come with them.',
+  'flow3.su.step.water.0': '{i} of {n}: tap by water for the pump', 'flow3.su.step.water.1': '{i} of {n}: tap a place for the tank', 'flow3.su.step.smoke.0': '{i} of {n}: tap the smoky room', 'flow3.su.step.smoke.1': '{i} of {n}: tap a place outside for the fan', 'flow3.su.step.steam.0': '{i} of {n}: tap a place for the boiler', 'flow3.su.step.steam.1': '{i} of {n}: tap a place for the engine',
+  'flow3.su.noWater': 'No water there. Tap beside water or a well.', 'flow3.su.tapPlace': 'Tap Place to lay the pipe.', 'flow3.su.noWay': 'No way for a pipe between them. Undo, and try nearer.',
+  'flow3.su.done.water': 'Planned. The tank fills once it is built.', 'flow3.su.done.smoke': 'Planned. The fan will draw the smoke out.', 'flow3.su.done.steam': 'Planned, with a relief valve by the boiler.',
+  // the Guide's pictures
+  'flow3.g.dial': 'Safe is fine. High wants an eye on it. In danger a pipe bursts.', 'flow3.g.air': 'A chimney takes a forge\'s smoke up to the sky.', 'flow3.g.fan': 'No wall to the sky? A fan draws smoke through a pipe.', 'flow3.g.pump': 'The pump fills the tank.', 'flow3.g.grille': 'A grille lets the water out where you want it.', 'flow3.g.engine': 'Steam turns the engine, and the engine turns shafts.', 'flow3.g.radiator': 'A radiator warms a room, with no fire in it.',
 });

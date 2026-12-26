@@ -120,7 +120,11 @@ export const fuelTicks = (s, b) => b.fuel | 0;
 function setTicks(s, b, v) { b.fuel = v; }
 export const fuelCap = () => FUEL.capDays * TICKS_PER_DAY;
 export const fuelDays = (s, b) => fuelTicks(s, b) / TICKS_PER_DAY;
-export const isBurning = (s, b) => !!b && b.st === 'done' && !fireHeld(s, b) && (!usesFuel(s, b) || fuelTicks(s, b) > 0);
+/** v0.10.2 AIR: fire b went out for want of air (gas.js keeps the sorted ids in s.rt.air.out; absent while none is out). */
+export const fireStarved = (s, b) => { const a = s && s.rt && s.rt.air, o = a && a.out; return !!o && o.length > 0 && o.includes(b.id); };
+/** v0.10.2 PIPE: fn(s, b) -> does radiator b have steam? (world/pipes.js) */
+export const RADIATOR = { on: null };
+export const isBurning = (s, b) => !!b && b.st === 'done' && (b.def !== 'radiator' || (!!RADIATOR.on && RADIATOR.on(s, b))) && !fireHeld(s, b) && (!usesFuel(s, b) || fuelTicks(s, b) > 0) && !fireStarved(s, b);
 
 /** Ticks of burn one unit of item k gives building b (0 when k cannot fuel it). */
 export function ticksPerUnit(b, k) {
@@ -184,7 +188,7 @@ export function fuelSystem(s) {
   if (!rulesOn || s.tick % FUEL.every !== 0) return;
   for (const b of s.bld) {
     if (!b || b.st !== 'done' || !fuelSpec(b)) continue;
-    if (fireHeld(s, b)) continue;   // v0.9 HEAT: an Off or banked fire burns nothing
+    if (fireHeld(s, b) || fireStarved(s, b)) continue;   // v0.9 HEAT: an Off or banked fire burns nothing (v0.10.2 AIR: nor one out of air)
     const t = fuelTicks(s, b);
     if (t <= 0) continue;
     const nt = t > FUEL.every ? t - FUEL.every : 0;

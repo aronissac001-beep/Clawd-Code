@@ -188,6 +188,17 @@ export const MACH = {
     if (on) { const lx = [0, 1, 0, -1][o.n & 3]; p.ellipse(8.5, -3.5, 5.5, 4, P.bone); p.rect(7 + lx, -6, 4, 5, r); p.rect(8 + lx, -5, 2, 3, P.ink); p.px(7 + lx, -6, P.flame); for (const y of [-12, 4]) { p.px(1, y, P.danger); p.px(15, y, P.danger); } }
     else { p.ellipse(8.5, -3.5, 5.5, 3, WD[1]); p.hl(4, -4, 9, P.ink); for (const x of [5, 8, 11]) p.px(x, -3, P.ink); }
   },
+  pressure(p, o) {   // a brass dial on a copper stub: the needle lies left, or stands hard over in the red with steam at the valve
+    p.shadow(8, 14, 6, 2, 6);
+    const on = o.v === 1, n = on ? o.n & 1 : 0;
+    p.rect(2, 11, 12, 4, CU[1]); p.hl(2, 11, 12, CU[3]); p.hl(2, 14, 12, CU[0]); for (const x of [2, 12]) { p.rect(x, 10, 2, 6, CU[2]); p.vl(x, 10, 6, CU[3]); }
+    p.rect(7, 6, 3, 6, GD[1]); p.vl(7, 6, 6, GD[3]);
+    p.disc(8, -1, 8, GD[0]); p.disc(8, -1, 7, GD[2]); p.disc(8.5, -0.5, 6, P.bone);
+    p.rect(3, -2, 2, 3, P.moss3); p.rect(4, -4, 2, 2, P.moss3); p.rect(7, -6, 3, 2, P.gold); p.rect(11, -4, 2, 2, P.danger); p.rect(12, -2, 2, 3, P.danger);
+    if (on) p.line(8, 0, 12, -3 + n, P.ink); else p.line(8, 0, 5, -2, P.ink);
+    p.rect(8, 0, 1, 1, P.danger); p.hl(6, 3, 5, IR[2]);
+    if (on) { p.px(13 + n, -9, P.mist); p.px(14, -11 + n, P.bone); }
+  },
   bell(p, o) {    // a bronze bell on a gallows post; ringing, it swings with its clapper and throws sound marks
     p.shadow(6, 14, 5, 2, 6);
     p.rect(2, -16, 3, 31, DW[1]); p.vl(2, -16, 31, WD[2]); board(p, 1, -17, 14, 3, WD); p.line(5, -9, 9, -14, DW[2]); block(p, 0, 12, 7, 3, GR);
@@ -449,7 +460,7 @@ export function entryOf(id, base, getState, kit) {
         v = seen(s, b, look, w, h);
         if (isGateLook(look)) ns = h > w || (w === 1 && h === 1 && joinsNS(s, b));
         else if (look === 'bell') { if (v) { n = slowFrame(b, 8); if (CK.run) ring(b, w); } }
-        else if (look === 'water' || look === 'heat' || look === 'foe') n = v ? slowFrame(b, 3) : 0;
+        else if (look === 'water' || look === 'heat' || look === 'foe' || look === 'pressure') n = v ? slowFrame(b, 3) : 0;
         else if (look === 'air') n = v ? 0 : slowFrame(b, 7);
         else if (v === 1 && (look === 'woodsluice' || look === 'ironsluice')) n = slowFrame(b, 5);
       }

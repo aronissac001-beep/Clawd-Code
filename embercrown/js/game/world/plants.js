@@ -519,7 +519,9 @@ export function nextWindow(d, k) {
 export const seasonName = (k) => SEASON_NAMES[k] || '';
 
 /** Water for irrigation at voxel j: fluid water (depth >= 1, not ember) or water terrain. */
-const irrWater = (s, j) => waterAt(s, j) || isWaterT(s.L.terrain[j]);
+const irrWater = (s, j) => waterAt(s, j) || isWaterT(s.L.terrain[j]) || (FIELD_HOOK.wet !== null && FIELD_HOOK.wet(s, j));
+/** v0.10.2 PIPE: wet(s, j): a grille with piped water stands on voxel j (world/pipes.js); null while no pipes are in the game. */
+export const FIELD_HOOK = { wet: null };
 /** Water lies within irrigR tiles of voxel i (Chebyshev, same level): computed now (the daily pass caches it). */
 export function wetNear(s, i) {
   const r = FARM2.irrigR, z0 = i - (i % PLANE), p = i % PLANE, x = p % W, y = (p / W) | 0;

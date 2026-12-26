@@ -46,6 +46,7 @@ import { FL, setFluid } from './pass.js';
 import { activate } from './fluids.js';
 import { removeBuilding } from '../core/apply.js';
 import { sendLetter } from '../threat/letters.js';
+import { PIPE } from '../../data/flow3.js';
 
 export { POWER };
 export const POWER_MAX = 1000;
@@ -69,6 +70,13 @@ export function fanPct(s, b) {
   const sh = powerShare(s, b);
   return sh < 0 ? 100 : Math.floor((MECH2_BAL.fanPct * sh) / 100);
 }
+// ---- v0.10.2 PIPE (steam in pipes; world/pipes.js fills this in, so there is no import cycle) ----
+// With a steam pipe beside it a boiler sends its steam there and turns no shaft itself; a steam engine turns the steam into power.
+// drink(s, b, n, take) piped water: null no pipe, false too little, true; piped(s, b) it feeds a pipe; strain(s, b) percent of
+// that pipe's limit; engine(s, b) percent. b.steam.s: units of steam made and not yet in the pipe. All unset: as before.
+export const PIPE_HOOK = { drink: null, piped: null, strain: null, engine: null, fanPct, fired: null };
+export const POWER_ROW = (id) => POWER[id];
+const STEAM_HOUR = PIPE.steam * PIPE.depth;   // steam from one depth step of water
 export const isPowerPart = (b) => !!row(b);
 export const isCarrier = (b) => { const r = row(b); return !!(r && r.carry); };
 const key = (x, y, z) => ((z & 63) * 4096 + (y & 4095)) * 4096 + (x & 4095);
@@ -151,7 +159,8 @@ export function sourceMake(s, b) {
     return open ? Math.floor((r.make * windPct(s)) / 100) : 0;
   }
   if (b.def === 'treadwheel') return modeOf(s, b) !== 1 ? 0 : techKnown && techKnown(s, 'treadwheel') ? r.make : MECH2_BAL.treadEarly;
-  if (b.def === 'boiler') return b.steam && b.steam.lit ? r.make : 0;   // fired this hour (fuel and water), else cold
+  if (b.def === 'boiler') return b.steam && b.steam.lit && !(PIPE_HOOK.piped && PIPE_HOOK.piped(s, b)) ? r.make : 0;   // fired this hour (fuel and water), else cold
+  if (b.def === 'steamengine') return PIPE_HOOK.engine ? Math.floor((r.make * PIPE_HOOK.engine(s, b)) / 100) : 0;   // v0.10.2 PIPE
   return r.make;
 }
 
@@ -320,10 +329,12 @@ export function boilerTended(s, b) {
     const j = c.job;
     if (!j || !j.toils || !(j.i < j.toils.length)) continue;
     const t = j.toils[j.i];
-    if (t && (t.t === 'shift' || t.t === 'tend') && t.b === b.id) return true;
+    if (t && (t.t === 'shift' || t.t === 'tend' || t.t === 'stoke') && t.b === b.id) return true;
   }
   return false;
 }
+/** v0.10.2 PIPE: was a stoker here within PIPE.tendH hours (b.steam.k: the last visit)? A minded boiler never overfills its pipe. */
+export const boilerMinded = (s, b) => (b.steam && b.steam.k !== undefined && s.tick - b.steam.k < PIPE.tendH * TICKS_PER_HOUR) || boilerTended(s, b);
 /** The water voxel it draws from: the lowest index wet (water, not ember) voxel beside its footprint on its level or under it, or -1. */
 export function boilerWater(s, b) {
   const fl = s.L && s.L.fluid;
@@ -354,6 +365,7 @@ export function boilerFeed(s, b, k, n) {
   if (!isBoiler(b) || b.st !== 'done' || !v || !(n > 0)) return 0;
   const t = steamOf(b), used = Math.max(0, Math.min(n | 0, Math.floor((BOILER.cap - (t.fuel | 0)) / v)));
   t.fuel = (t.fuel | 0) + used * v;
+  if (used) t.k = s.tick | 0;
   return used;
 }
 const where = (b) => `at ${b.x}, ${b.y}`;
@@ -361,16 +373,24 @@ const where = (b) => `at ${b.x}, ${b.y}`;
 export function boilerHour(s, b) {
   if (!isBoiler(b) || b.st !== 'done') return null;
   const t = steamOf(b), was = t.lit | 0;
-  const wi = (t.fuel | 0) >= BOILER.fuel ? boilerWater(s, b) : -1;
-  if (wi >= 0) {
+  // v0.10.2 PIPE: steam for a pipe; an hour's steam still in the drum burns nothing (the fire is banked), and piped water comes first
+  const piped = !!PIPE_HOOK.piped && PIPE_HOOK.piped(s, b), make = STEAM_HOUR * BOILER.water, banked = piped && (t.s | 0) >= make;
+  const drink = !banked && (t.fuel | 0) >= BOILER.fuel && PIPE_HOOK.drink ? PIPE_HOOK.drink(s, b, BOILER.water * PIPE.depth, true) : null;
+  const wi = !banked && !drink && (t.fuel | 0) >= BOILER.fuel ? boilerWater(s, b) : -1;
+  if (piped && (drink || wi >= 0)) t.s = (t.s | 0) + make;
+  if (banked) t.lit = 1;
+  else if (drink) { t.fuel -= BOILER.fuel; t.lit = 1; }
+  else if (wi >= 0) {
     t.fuel -= BOILER.fuel;
     const fl = s.L.fluid, v = fl[wi];
     if (!(v & FL.SOURCE)) { const left = Math.max(0, (v & FL.DEPTH) - BOILER.water); setFluid(s, wi, left ? (v & ~FL.DEPTH) | left : 0); activate(s, wi); }
     t.lit = 1;
   } else t.lit = 0;
+  if (t.lit && !banked && PIPE_HOOK.fired) PIPE_HOOK.fired(s, b);   // its smoke
   if (was !== t.lit) markLoadsStale(s);
-  if (boilerTended(s, b)) { t.p = 0; t.warn = -1; return null; }
-  t.p = t.lit ? (t.p | 0) + 1 : Math.max(0, (t.p | 0) - 1);
+  if (boilerTended(s, b)) { t.p = 0; t.warn = -1; t.k = s.tick | 0; return null; }
+  const safe = piped && (boilerMinded(s, b) || PIPE_HOOK.strain(s, b) < PIPE.warnPct);   // v0.10.2 PIPE: the pipe takes the steam, so nothing builds up in the drum
+  t.p = t.lit && !safe ? (t.p | 0) + 1 : Math.max(0, (t.p | 0) - 1);
   if (t.p >= BOILER.warnAt && t.warn < 0) {
     t.warn = s.tick | 0;
     sendLetter(s, 'incident', { inc: 'boilerwarn', title: 'The boiler is untended',

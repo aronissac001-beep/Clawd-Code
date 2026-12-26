@@ -41,7 +41,7 @@ import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_YEAR, seasonOf } from '../../ga
 import { SEASON_KEYS, DEPTH_KEYS, BAND_KEYS } from './themes.js';
 // ---- v0.9 ATM (atmospherics) ----
 import { machineSound } from './machines.js';   // v0.10.1 MART (machine sounds)
-import { atmos2On } from '../../game/world/atmos2.js';
+import { airOf } from '../../game/world/air.js';
 
 export const AMBIENCE_KINDS = Object.freeze(['surface', 'soil', 'stone', 'caverns', 'ember']);
 const FADE = 2.5;
@@ -145,7 +145,6 @@ export function sceneOf(s, r = null, out = newScene()) {
   out.dead = dead;
   out.fen = s.biome === 'fen' || (s.realm && s.realm.biome === 'fen') ? 1 : 0;
   localSources(s, r, out);
-  out.atm2 = atmos2On() ? 1 : 0;   // v0.9 ATM
   return out;
 }
 
@@ -227,8 +226,8 @@ function localSources(s, r, out) {
     }
     if (n) { out.water = clamp01((wet / n) * 2.5) * zoomW; out.waterPan = panOf(bx); if (marsh / n > 0.04) out.fen = 1; }
   }
-  // foul air: the worst air cell in view (s.rt.air, 16 x 16 x 1 cells; air.js AIR.levels warn 64 .. worse 160)
-  const a = s.rt && s.rt.air;
+  // foul air: the worst air in view, by cell of 16 x 16 tiles (air.js airOf; AIR.levels warn 64 .. worse 160)
+  const a = airOf(s);
   if (a && a.foul && a.foul.length) {
     const CW = W >> 4, CH = H >> 4;
     const c0 = Math.max(0, Math.floor(v.x0 / TILE) >> 4), c1 = Math.min(CW - 1, Math.floor(v.x1 / TILE) >> 4);
@@ -260,7 +259,7 @@ export function bedTargets(sc, out = {}) {
   out.water.g = 0.28 * sc.water * (1 + 0.5 * sc.wet); out.water.f = 700 + 500 * sc.water; out.water.pan = sc.waterPan;
   out.fire.g = 0.34 * sc.fire; out.fire.f = 420 + 300 * sc.fire; out.fire.pan = sc.firePan;
   out.forge.g = 0.3 * sc.forge; out.forge.f = 200 + 120 * sc.forge; out.forge.pan = sc.forgePan;
-  if (sc.atm2 && !sc.surface && sc.depth <= 2) {   // v0.9 ATM: the weather through the rock near the surface, muffled
+  if (!sc.surface && sc.depth <= 2) {   // v0.9 ATM: the weather through the rock near the surface, muffled
     const near = sc.depth <= 1 ? 0.35 : 0.15;
     out.drizzle.g = near * 0.32 * sc.rain * (1 - sc.storm); out.drizzle.f = 600;
     out.storm.g = near * 0.55 * sc.storm; out.storm.f = 320;
@@ -287,7 +286,7 @@ export function eventRates(sc, saver = false, out = {}) {
   } else {
     const p = ambienceParams(sc.kind, se);
     if (p.ev in out) out[p.ev] = p.evPerMin;
-    if (sc.atm2 && sc.depth <= 2 && sc.storm > 0.3) out.thunder = 0.6 * sc.storm;   // v0.9 ATM: a rumble through the rock
+    if (sc.depth <= 2 && sc.storm > 0.3) out.thunder = 0.6 * sc.storm;   // v0.9 ATM: a rumble through the rock
   }
   out.hiss = 6 * sc.steam;
   out.cough = 2 * sc.foul;

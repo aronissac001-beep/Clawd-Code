@@ -71,6 +71,7 @@ import { ensurePeople, getKey, putKey, hash3, emitIf } from './peoplerec.js';
 import { roomInfoAt } from '../world/rooms.js';
 import { ancOf } from './needs.js';
 import { isBurning } from '../world/fuel.js';
+import { runningBath } from '../world/pipes.js';   // v0.10.2 PIPE
 import { bldById, colById } from '../core/state.js';
 import { level, speedPct } from './skills.js';
 import { hasGrant } from './perkrules.js';
@@ -429,7 +430,7 @@ function stage2Health(s, col, every, t0, t1) {
  * so no older hold has one and its hashes stay identical.
  */
 export const BATH_CONTAGION_PCT = 50;
-export const hasBathhouse = (s) => s.bld.some((b) => b && b.def === 'bathhouse' && b.st === 'done');
+export const hasBathhouse = (s) => s.bld.some((b) => b && b.def === 'bathhouse' && b.st === 'done') || runningBath(s);   // v0.10.2 PIPE: a bath with running water does as well
 /** Grey Cough spreads at midnight to colonists who sleep in the same room as a sufferer (half as often with a bathhouse). */
 export function contagion(s) {
   const rooms = new Map();

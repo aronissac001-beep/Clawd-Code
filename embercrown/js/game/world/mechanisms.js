@@ -64,6 +64,7 @@ import { LINK, MECH2_BAL } from '../../data/structures/utility.js';
 import { markLoadsStale } from './power.js';
 import * as S2 from './sensors.js';
 import { SIEGE } from '../../data/structures/defence.js';
+import { installPipes } from './pipes.js';   // v0.10.2 PIPE
 
 export const MECH = WORLD.mech;
 export const GATE = Object.freeze({ CLOSED: 0, OPEN: 1, LOCKED: 2 });
@@ -382,5 +383,6 @@ export function installMechanisms() {
     return r ? { ok: false, reason: r } : { ok: true };
   });
   S2.installSensors();   // v0.10.1 MEC: sensors, waiting gates, bells, the shut-in check
+  installPipes();        // v0.10.2 PIPE: pipes, tanks, valves, steam (world/pipes.js)
 }
 export * from './sensors.js';

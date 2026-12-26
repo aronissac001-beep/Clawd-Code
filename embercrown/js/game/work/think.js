@@ -23,6 +23,7 @@ import { beginJob, endJob, canClaim } from './reserve.js';
 import { fireDuty, fireInterrupts } from './givers/fire.js';
 import { dressJob } from './outfit.js';
 import { URGENT_HAUL_GIVER } from './givers/haul.js';
+import { DUTY_GIVER } from './givers/duty.js';   // v0.10.2: a pump or a treadwheel that calls
 import { URGENT_RESCUE_GIVER, URGENT_TEND_GIVER, careEmergency } from './givers/care.js';
 import { able } from '../people/health.js';
 import { needsBed } from '../people/needjobs.js';
@@ -166,7 +167,7 @@ export function think(s, col, bo = 0) {
     const d = dressJob(s, col);
     if (d && startMade(s, col, d, 'dress')) return true;
     if (able(col) && !needsBed(col) && (tryGiver(s, col, URGENT_RESCUE_GIVER) || tryGiver(s, col, URGENT_TEND_GIVER))) return true;
-    if (col.prio[HAUL_W] > 0 && tryGiver(s, col, URGENT_HAUL_GIVER)) return true;
+    if (col.prio[HAUL_W] > 0 && (tryGiver(s, col, DUTY_GIVER) || tryGiver(s, col, URGENT_HAUL_GIVER))) return true;
   }
   for (let p = 1; p <= 4; p++) {
     for (let w = 0; w < WORK_IDS.length; w++) {

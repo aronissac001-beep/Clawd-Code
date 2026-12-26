@@ -47,8 +47,8 @@ export const SCHEMA_VERSION = 1;
 // and guest bunk stamp); A adds flags.js TAVERN (false until T.6); until then flags.TAVERN is undefined: the gate is closed.
 // CITYTYPE, POWER, GEARWORK (EMBERCROWN-CITY.md H31, C5.1): the signature structures (structures/civic.js). A adds the
 // flags in C5.6 (CITYTYPE), C8.8 (POWER) and C9.7 (GEARWORK); until then the flag is undefined and the gate is closed.
-export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS', 'PEOPLES3', 'WARES']);
-const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts', PEOPLES3: 'peoples3', WARES: 'wares' });
+export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS', 'PEOPLES3', 'WARES', 'FLOW3']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts', PEOPLES3: 'peoples3', WARES: 'wares', FLOW3: 'flow3' });
 /** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
 export function gateOpen(g, flags = FLAGS) {
   if (!g) return true;
@@ -171,6 +171,8 @@ export const DATA_FILES = Object.freeze([
   // ---- v0.9 ATM (atmospherics) ----
   { path: 'knowsources.js', owner: 'SRC', reuse: true },   // v0.9.9 SRC: what settlers, beaten foes and books teach; read by colony/knowsources.js, not a registry kind
   { path: 'atmos2.js', owner: 'ATM' },   // the Smoky room and Stale, damp air thoughts; ATMOS2 balance read by world/atmos2.js and render/atmos2fx.js
+  // ---- v0.10.2 AIR (one air model; what a pipe may hold) ----
+  { path: 'flow3.js', owner: 'AIR', reuse: true },   // GAS and LIQ rows, the air balance and its letters; read by world/gas.js and world/pipes.js, not a registry kind
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',
@@ -188,7 +190,7 @@ export const PLACE_NEEDS = Object.freeze(['shore', 'underground', 'roofed', 'roc
 // (holds stacks: see `store`), workplace (no bills: a work spot), pen (an animal enclosure), burial.
 export const STRUCT_FLAGS = Object.freeze(['wall', 'door', 'floor', 'roof', 'support', 'shell', 'start', 'unique', 'flammable', 'bed', 'seat', 'table', 'trap', 'tower', 'prestige', 'trophy', 'grave', 'light',
   'fence', 'window', 'road', 'bridge', 'lever', 'plate', 'lockable', 'linkable', 'storage', 'pen', 'burial', 'arrival',
-  'floodgate', 'liftbridge', 'pump', 'bath', 'chimney', 'vent', 'fan', 'damplamp', 'rod', 'overair', 'step']);   // step: walked over (pressure plates)   // Z3.4 water control (fluids.js), Z4 pumps (pumps.js)
+  'floodgate', 'liftbridge', 'pump', 'bath', 'chimney', 'vent', 'fan', 'damplamp', 'rod', 'overair', 'step', 'pipe', 'noflame']);   // step: walked over (pressure plates)   // Z3.4 water control (fluids.js), Z4 pumps (pumps.js)
 export const APPAREL_SLOTS = Object.freeze(['body', 'outer', 'head', 'feet', 'hands', 'trinket']);
 export const ITEM_TAGS = Object.freeze(['seed', 'fuel', 'medicine', 'tool', 'weapon', 'ranged', 'unique', 'installable', 'art', 'trade', 'corpse', 'deep', 'component', 'feed']);
 export const FOOD_KINDS = Object.freeze(['raw', 'meal', 'drink', 'preserved']);

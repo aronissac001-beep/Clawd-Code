@@ -2,7 +2,7 @@
 // new Worker(new URL('./simworker.js', import.meta.url), { type: 'module' }). It never touches the DOM.
 //
 // Messages in (from the main thread):
-//   { t: 'boot', bytes, pristine, realm, stage, flags: { climate, air }, speed }   load the hold and start the clock
+//   { t: 'boot', bytes, pristine, realm, stage, flags: { climate }, speed }   load the hold and start the clock
 //   { t: 'cmd', id, cmd }          applied at the next tick boundary, in arrival order; logged [tick, cmd]
 //   { t: 'speed', v }              the chosen speed (0 pauses); { t: 'hidden', v } pauses while the page is hidden
 //   { t: 'step', id, n }           run n ticks now (debug), reply { t: 're', id, v: tick } after a post
@@ -26,7 +26,6 @@ import { MirrorSource, patchBytes } from './mirror.js';
 import { onRenderDirty } from '../world/terrain.js';
 import { loadBlob, saveBlob } from '../save/colonysave.js';
 import { setClimate2 } from '../world/weather.js';
-import { setAir } from '../world/air.js';
 import { TickClock, clockNow } from '../../engine/loop.js';
 
 const POST_MS = 1000 / 30, BYTES_PER_S = 300 * 1024, GAP_MAX = 250;
@@ -85,7 +84,6 @@ async function boot(m) {
   installSim({ stage: m.stage || '2' });
   if (m.flags) {
     if (m.flags.climate !== undefined && m.flags.climate !== null) setClimate2(m.flags.climate);
-    if (m.flags.air !== undefined && m.flags.air !== null) setAir(m.flags.air);
   }
   const s = await loadBlob(m.bytes, m.pristine ? { pristine: m.pristine } : {});
   if (m.id) s.id = m.id;

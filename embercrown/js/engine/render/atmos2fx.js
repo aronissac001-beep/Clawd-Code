@@ -1,30 +1,27 @@
-// v0.9 ATM: the atmospherics effects of the renderer (owner ATM; flag ATMOS2). Render only: reads saved state, the
+// v0.9 ATM: the atmospherics effects of the renderer (owner ATM). Render only: reads saved state, the
 // atmosphere director's ctx.atmos (render/atmos.js) and render time; never writes state, never draws the sim RNG.
-// WeatherLayer (render/weather.js) calls these while world/atmos2.js atmos2On() is true:
-//   drawHaze(g, s, view, ctx)    in drawFire (before the darkness): a grey haze over every room on the viewed level whose
-//                                 room air smoke is >= ATMOS2.haze (alpha by the smoke), drifting slowly (still under
-//                                 Reduce motion); steam puffs rising where water met magma in the last few seconds
-//                                 (FLUIDS2 steamEvents; at most STEAM_MAX)
+// WeatherLayer (render/weather.js) calls these:
+//   drawHaze(g, s, view, ctx)    in drawFire (before the darkness): the bad air of the viewed level (art/pipes3.js drawAir3);
+//                                 steam puffs rising where water met magma in the last few seconds (fluids.js steamEvents;
+//                                 at most STEAM_MAX)
 //   drawMotes(g, s, view, ctx)   in drawSky: wind motes on the surface drifting with the wind (pollen in Thaw, seeds in
 //                                 Highsun, leaves in Ashfall, flakes in Deepcold) so the wind's direction reads at a
 //                                 glance; moteBudget caps them (ATMOS2.motes; half under Battery saver; none under
 //                                 Reduce motion, underground, in the strategic view or in a calm)
 //   fogBoost(s, A, season, m)    the Thaw morning fog bank: every other calm Thaw morning a thicker bank (0.45) until
 //                                 09:30, burnt off by 10:00 (weather.js takes the larger of this and its own mist)
-// Cost: no allocation once warm; one fillRect per hazy tile in view (smoky rooms are few and at most 600 tiles each).
 import { TILE, W, H, PLANE, ROOF, D } from '../../game/core/grid.js';
-import { hazeRooms } from '../../game/world/atmos2.js';
 import { steamEvents } from '../../game/world/fluids.js';
 import { ATMOS2 as A2 } from '../../data/atmos2.js';
 import { seasonOf, TICKS_PER_DAY } from '../../game/core/time.js';
+import { drawAir3 } from '../art/pipes3.js';   // v0.10.2 FART (moving air)
 
 const T = TILE;
 const STEAM_MAX = 24, STEAM_TICKS = 40;
-const HZ = [];
 const hash = (n) => { let x = (n | 0) * 0x45d9f3b; x = ((x >>> 16) ^ x) * 0x45d9f3b; x = (x >>> 16) ^ x; return x >>> 0; };
 const MOTE_COL = ['rgba(232,240,200,0.85)', 'rgba(250,246,226,0.9)', 'rgba(214,132,58,0.9)', 'rgba(240,246,255,0.95)'];
 const MOTE_TRAIL = ['rgba(232,240,200,0.35)', 'rgba(250,246,226,0.35)', 'rgba(214,132,58,0.35)', 'rgba(240,246,255,0.4)'];
-export const st = { haze: 0, hazeTiles: 0, steam: 0, motes: 0 };
+export const st = { steam: 0, motes: 0 };
 
 /** How many wind motes a view of view.w x view.h world units shows (see the header). */
 export function moteBudget(view, A) {
@@ -44,30 +41,11 @@ export function fogBoost(s, A, season, m) {
 }
 
 export function drawHaze(g, s, view, ctx) {
-  st.haze = 0; st.hazeTiles = 0; st.steam = 0;
-  const real = s.__src || s, lvl = s.__lvl !== undefined ? s.__lvl : 0, room = real.rt && real.rt.room, rooms = real.rt && real.rt.rooms;
-  const t = ctx.time || 0, calm = !!ctx.reduceMotion;
+  st.steam = 0;
+  // a level view (levelview.js) is made from the hold, so the hold is its prototype (its __src is the list of its slices)
+  const real = s.__lvl !== undefined ? Object.getPrototypeOf(s) : s, lvl = s.__lvl !== undefined ? s.__lvl : 0, calm = !!ctx.reduceMotion;
   const tx0 = Math.max(0, Math.floor(view.x0 / T)), tx1 = Math.min(W - 1, Math.floor(view.x1 / T)), ty0 = Math.max(0, Math.floor(view.y0 / T)), ty1 = Math.min(H - 1, Math.floor(view.y1 / T));
-  if (room && rooms) {
-    hazeRooms(real, HZ);
-    const b0 = D > 1 ? lvl * PLANE : 0;
-    for (let k = 0; k < HZ.length; k++) {
-      const id = HZ[k][0], rec = rooms[id];
-      if (!rec || (D > 1 && (rec.z | 0) !== lvl)) continue;
-      const x0 = Math.max(rec.x0, tx0), x1 = Math.min(rec.x1, tx1), y0 = Math.max(rec.y0, ty0), y1 = Math.min(rec.y1, ty1);
-      if (x0 > x1 || y0 > y1) continue;
-      const a = Math.min(0.6, 0.12 + (HZ[k][1] / 255) * 0.5);
-      st.haze++;
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        if (room[b0 + y * W + x] !== id) continue;
-        // a slow drift: the haze thickens and thins in bands across the room (still under Reduce motion)
-        const wave = calm ? 0 : 0.12 * Math.sin(t * 0.6 + (x + y) * 0.7);
-        g.fillStyle = `rgba(112,106,102,${(a * (1 + wave)).toFixed(3)})`;
-        g.fillRect(x * T, y * T, T, T);
-        st.hazeTiles++;
-      }
-    }
-  }
+  drawAir3(g, real, view, ctx);   // v0.10.2: the air of gas.js, a thin tint and shapes that drift with it
   // steam where water met magma (FLUIDS2 puffs, runtime only)
   let ev = null;
   try { ev = steamEvents(real, (real.tick | 0) - STEAM_TICKS); } catch (_) { ev = null; }

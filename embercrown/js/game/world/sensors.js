@@ -29,8 +29,8 @@
 //   Safety: a gate or bridge does not close on a person: it waits (saved [id, mode, wanted]) and tries again. Once an hour the
 //   hold looks for people shut behind a barred gate; after MECH2_BAL.shutHours a letter offers to open it, and mechWhy says so.
 //
-//   Stage 3 hooks: a new kind of sensor is a SENSOR row and a READ function; a valve is a runner (add it to isRunner): mode 2
-//   holds it shut, anything else lets it run.
+//   A new kind of sensor is a SENSOR row and a READ function. A valve is a runner (isRunner): mode 2 holds it shut, anything
+//   else lets it run.
 
 import { W, H, PLANE, TER_OPAQUE, setBit } from '../core/grid.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
@@ -45,7 +45,8 @@ import { tempAt } from './terrain.js';
 import { airAt } from './atmos2.js';
 import { compOf } from './regions.js';
 import { lightOnly } from './fuel.js';
-import { pumpState, isPump } from './pumps.js';
+import { pumpState, isPump, pumpWanted } from './pumps.js';
+import { isPipeRunner, pipeWhy, pressureNear } from './pipes.js';   // v0.10.2 PIPE
 import { isPowerPart, isCarrier, netOf, treadWalked, markLoadsStale, bindPowerTech, useNow, sourceMake, serves, shaftCap } from './power.js';
 import { holdCentre } from '../colony/centre.js';
 import { sendLetter, onChoice } from '../threat/letters.js';
@@ -55,6 +56,9 @@ import * as M from './mechanisms.js';
 // the alert (people/draft.js), handed over by work/givers/tread.js: importing it here would load the people before the world
 let setAlert = () => null, alertLevel = () => 'peace';
 export function bindBellAlert(set, level) { setAlert = set; alertLevel = level; }
+// v0.10.2: why nobody works a pump or a treadwheel that calls (work/givers/duty.js), handed over the same way
+let crew = () => null;
+export function bindCrew(fn) { crew = fn; }
 
 const LOCKED = 2;
 const BAL = MECH2_BAL;
@@ -70,7 +74,7 @@ export const isFan = (b) => !!b && hasFlag(structDef(b.def), 'fan');
 /** A lamp: a light that gives no heat (a fire is not one; nor is an ember pit). */
 export const isLamp = (b) => !!b && lightOnly(b) && !hasFlag(structDef(b.def), 'trap');
 /** A machine that runs or stands still (mode 2 holds it still) and is not a gate to mechanisms.js: a fan or a lamp. */
-export const isRunner = (b) => isFan(b) || isLamp(b);
+export const isRunner = (b) => isFan(b) || isLamp(b) || isPipeRunner(b);   // v0.10.2 PIPE: valve, grille, radiator, steam engine
 const isBridge = (b) => hasFlag(structDef(b.def), 'liftbridge');
 const isFloodgate = (b) => hasFlag(structDef(b.def), 'floodgate');
 const isAnyPump = (b) => hasFlag(structDef(b.def), 'pump');
@@ -120,6 +124,8 @@ const READ = {
     }
     return m;
   },
+  /** Percent of what the pipe on its tile or beside it can stand (0: no pipe). */
+  pressure: (s, b) => Math.max(0, pressureNear(s, b)),
 };
 export function senseNow(s, b) { const r = b && SENSOR[b.def]; return r ? READ[r.senses](s, b) : 0; }
 /** Is a sensor with this row on at reading v (was: it was on; the dead band holds it)? */
@@ -134,7 +140,7 @@ export function sensorState(s, b) {
   if (!isSensor(b)) return null;
   const r = SENSOR[b.def], e = getKey(worldRec(s).mech, b.id), full = e && e.length >= 5 && b.st === 'done';
   let value = null;
-  if (b.st === 'done') { value = senseNow(s, b); if (r.senses === 'foe' && value === FAR) value = null; }
+  if (b.st === 'done') { value = senseNow(s, b); if ((r.senses === 'foe' && value === FAR) || (r.senses === 'pressure' && pressureNear(s, b) < 0)) value = null; }
   const on = !!(full && e[1]);
   const o = e && e.length >= 5 ? e : [0, 0, r.def, r.dir === 'below' ? 0 : 1, SENSOR_ACTS.indexOf(r.act)];
   return { on, value, unit: r.unit, at: o[2], dir: o[3] ? 'above' : 'below', act: SENSOR_ACTS[o[4]], key: `mech2.sensor.${r.senses}.${on ? 'on' : 'off'}` };
@@ -250,6 +256,7 @@ const RING_WORDS = Object.freeze({
   water: ['Water is rising', 'The bell rings: the water gauge feels water {v} deep.'],
   heat: ['It is getting hot', 'The bell rings: the heat gauge reads {v} degrees.'],
   air: ['Bad air', 'The bell rings: the air gauge reads {v} of 100.'],
+  pressure: ['Pressure is high', 'The bell rings: the pressure gauge reads {v} percent of what the pipe can stand.'],
   low: ['The bell rings', 'The {n} has fallen to {v}.'],
 });
 /** Raise or lower the alert for the bells, and write the letter of a gauge that has just turned on (`from`). */
@@ -293,7 +300,7 @@ export function onLinked(s, b, src) {
   // joining one that only rings gives it something to do as well (bells ring whatever the act)
   if (root && isSensor(root) && !M.isRodLine(b)) {
     const e = sensorEntry(s, root), fits = actsOf(b), others = reached(s, root).filter((t) => t.id !== b.id), act = SENSOR_ACTS[e[4]];
-    if ((!others.length || act === 'ring') && !fits.includes(SENSOR_ACTS[e[4]])) e[4] = SENSOR_ACTS.indexOf(fits[0]);
+    if ((!others.length || act === 'ring') && !fits.includes(SENSOR_ACTS[e[4]])) e[4] = SENSOR_ACTS.indexOf(SENSOR[root.def].senses === 'pressure' && isAnyPump(b) ? 'stop' : fits[0]);   // high pressure stops a pump and opens a valve
   }
   settle(s, b);
 }
@@ -351,7 +358,7 @@ export function sameSpace(s, a, b, R = M.MECH.linkR + 2) {
   return false;
 }
 /** The parts a sensor takes by itself. */
-const AUTO = Object.freeze({ water: (b) => isBell(b) || isPump(b), foe: isBell, heat: isBell, air: isFan });
+const AUTO = Object.freeze({ water: (b) => isBell(b) || isPump(b), foe: isBell, heat: isBell, air: isFan, pressure: isBell });
 /** Would source src take part b by itself (kinds only)? */
 function autoPair(src, b) {
   if (isSensor(src)) return AUTO[SENSOR[src.def].senses] ? AUTO[SENSOR[src.def].senses](b) : false;
@@ -494,7 +501,7 @@ export function treadWanted(s, b) {
   return make < Math.min(use, shaftCap(s));
 }
 function wantsTurn(s, c) {
-  if (isPump(c)) return pumpState(s, c) === 'ok';
+  if (isPump(c)) return pumpWanted(s, c);
   if (isFan(c)) return READ.air(s, c) >= 8;
   const d = structDef(c.def);
   if (d && d.workbench) return benchBusy(s, c);
@@ -509,14 +516,14 @@ function benchBusy(s, b) {
 
 // ---- reads for the screen ------------------------------------------------------------------------------------------------
 const kindOf = (b) => (isSensor(b) ? 'sensor' : M.isLever(b) ? 'lever' : M.isPlate(b) ? 'plate' : M.isTimer(b) ? 'timer' : M.isCounter(b) ? 'counter' : M.isRodLine(b) ? 'rodline' : isBell(b) ? 'bell' : isAnyPump(b) ? 'pump'
-  : isFan(b) ? 'fan' : M.isGate(b) ? 'gate' : M.isLinkableTrap(b) ? 'trap' : isLamp(b) ? 'lamp' : isPowerPart(b) ? 'power' : null);
+  : isFan(b) ? 'fan' : M.isGate(b) ? 'gate' : M.isLinkableTrap(b) ? 'trap' : isLamp(b) ? 'lamp' : isPipeRunner(b) ? 'valve' : isPowerPart(b) ? 'power' : null);
 /** Is source or part b on: a source that works its links, a gate off its rest, a machine that runs, a shaft that turns. */
 function partOn(s, b, kind) {
   if (b.st !== 'done') return false;
   const m = modeOf(s, b.id);
   if (kind === 'plate') return m > s.tick;
   if (kind === 'bell') return bellRinging(s, b);
-  if (kind === 'lamp') return m !== LOCKED;
+  if (kind === 'lamp' || kind === 'valve') return m !== LOCKED;
   if (kind === 'pump' || kind === 'fan') { if (m === LOCKED) return false; const n = netOf(s, b); return (!n || n.share > 0) && (kind === 'fan' || !isPump(b) || pumpState(s, b) === 'ok'); }
   if (kind === 'power') { const n = netOf(s, b); return !!n && n.share > 0; }
   return m !== 0;
@@ -536,13 +543,14 @@ export function mechGraph(s, z = null) {
   for (const b of s.bld) {
     if (!b || !(used.has(b.id) || at(b))) continue;
     const kind = kindOf(b);
-    if (!kind || (!used.has(b.id) && (kind === 'lamp' || kind === 'bell' || (kind === 'gate' && !isFloodgate(b) && !isBridge(b) && modeOf(s, b.id) === 0)))) continue;   // a plain door or lamp is no machine
+    if (!kind || (!used.has(b.id) && (kind === 'lamp' || kind === 'valve' || kind === 'bell' || (kind === 'gate' && !isFloodgate(b) && !isBridge(b) && modeOf(s, b.id) === 0)))) continue;   // a plain door or lamp is no machine
     const w = b.st === 'done' ? mechWhy(s, b, feeds) : null;
     nodes.push({ id: b.id, kind, on: partOn(s, b, kind), why: w ? w.key : null });
   }
   return { nodes, wires };
 }
 const why = (x, fix = null, args = {}) => ({ key: 'mech2.why.' + x, args, fix });
+const hands = (s, b) => { const q = crew(s, b); return q ? why(q.x, q.fix || null) : null; };
 /** feeds: the ids with something linked to them, when the caller has counted them already (mechGraph). */
 export function mechWhy(s, b, feeds = null) {
   if (!b || b.st !== 'done') return null;
@@ -554,19 +562,21 @@ export function mechWhy(s, b, feeds = null) {
   if (src && src.st !== 'done') return why('sourceUnbuilt', 'source', { src: src.id });
   if (M.isWaterClock(b) && !M.clockWet(s, b)) return why('dry', 'water');
   if ((isFloodgate(b) || isBridge(b) || b.def === 'murderhole') && !src) return why('noSource', 'control');
-  const n = netOf(s, b);
+  const n = netOf(s, b), pw = e && e[1] === LOCKED ? null : pipeWhy(s, b);
+  if (pw) return pw;   // v0.10.2 PIPE: what the pipes say comes first
   if (runs(b)) {
     if (e && e[1] === LOCKED) return why('sourceOff', src ? (M.isLever(src) ? 'on' : 'source') : null, src ? { src: src.id } : {});
     if (isPump(b)) { const p = pumpState(s, b); if (p === 'dry') return why('dry', 'water'); if (p === 'blocked' || p === 'full') return why(p === 'full' ? 'full' : 'blocked', 'body'); }
     else if (isAnyPump(b) && !n) return why('noPower', 'wheel');
+    if (isPump(b) && !n) return hands(s, b);
   }
-  if (!isPowerPart(b) || (isLamp(b) && !n)) return null;
+  if (!isPowerPart(b) || ((isLamp(b) || b.def === 'steamengine') && !n)) return null;
   if (isCarrier(b)) return n && n.sources.length ? null : why(n ? 'noWheel' : 'loose', n ? 'wheel' : 'axle');
-  if (isTread(b)) return !n ? why('loose', 'axle') : !modeOf(s, b.id) && treadWanted(s, b) ? why('noWalker') : null;
+  if (isTread(b)) return !n ? why('loose', 'axle') : !modeOf(s, b.id) ? hands(s, b) : null;
   const use = useNow(s, b);
   if (!use) return null;
   if (!n) return isPump(b) || isFan(b) || structDef(b.def).workbench ? null : why('noPower', 'wheel');
-  if (n.share <= 0) return n.sources.some((id) => isTread(bldById(s, id))) ? why('noWalker') : why('noPower', 'wheel');
+  if (n.share <= 0) { const tr = n.sources.map((id) => bldById(s, id)).find((x) => isTread(x) && treadWanted(s, x)); return tr ? hands(s, tr) : n.sources.some((id) => isTread(bldById(s, id))) ? null : why('noPower', 'wheel'); }
   if (n.share < 60) return (n.made | 0) > n.make ? why('shaftFull', null, { n: shaftCap(s) }) : why('overloaded', 'wheel', { n: n.share });
   return null;
 }

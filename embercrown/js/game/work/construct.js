@@ -335,6 +335,13 @@ function nearestOpen(s, x, y, z = 0) {
 /** Blueprint or frame done: floors go into the floor layer, everything else becomes a finished building. */
 export function completeBuilding(s, b, col = null) {
   const d = structDef(b.def);
+  if (hasFlag(d, 'pipe')) {   // v0.10.2 PIPE: a piece goes into the pipe layer (world/pipes.js onBuilt), and its plan is done with
+    b.st = 'done';
+    for (const fn of BUS.built) fn(s, b);
+    emit(s, 'built', { bId: b.id, def: b.def, colId: col ? col.id : null });
+    removeBuilding(s, b);
+    return;
+  }
   if (hasFlag(d, 'floor')) {
     b.st = 'done';
     const fid = floorIdOf(b.def);

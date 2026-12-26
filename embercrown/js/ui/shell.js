@@ -95,6 +95,7 @@ import { weatherText } from '../game/world/weather.js';
 import { outdoorTemp } from '../game/world/temperature.js';
 import { mountOverlays } from './overlays.js';
 import { mountMech } from './mechui.js';   // v0.10.1 MUI
+import { startPipe } from './flowui.js';   // v0.10.2 FUI
 import { openInspect } from './inspect.js';   // v0.9.7 UX (UX2): tap-and-hold Inspect
 import { ux2On, mountExplain, mountLabels } from './explain.js';   // v0.9.7 UX (UX2): hints and long-press labels
 import { oreLabels, oreLevels, mountOreKey } from './ores.js';   // v0.9.8 ORE: map labels, the key card, the level ticks
@@ -799,6 +800,7 @@ export function mountShell(root, api) {
   let drawHook = null;
   const GHOST_KIND = (sp) => (sp.kind === 'carve' ? 'carve' : sp.kind === 'vert' ? sp.id : sp.kind === 'rect' && sp.id === 'mine' ? 'mine' : null);
   function startTool(spec) {
+    if (spec && spec.kind === 'place' && spec.def === 'pipe') return startPipe(ctx);   // v0.10.2 FUI: pipe is drawn, or laid between two machines
     // the last Orders tool (and on Mark the last Zones tool too) is re-armed by a long-press on its slot (8.1)
     if (ui.panel === 'orders' || ui.panel === 'mark' || (ui.recentOrder && ui.recentOrder === spec)) ui.recentOrder = spec;
     if (ui.tool) endTool();
@@ -860,6 +862,7 @@ export function mountShell(root, api) {
     const done = h('button.ec-tdone', { type: 'button', 'data-act': 'done', text: t.pending ? $t('shell.build') : $t('shell.done') });
     if (t.pending && t.kind === 'carve') done.textContent = $t('shell.carve');
     if (t.kind === 'vert') done.textContent = $t('shell.done');
+    if (t.doneLabel && t.doneLabel()) done.textContent = t.doneLabel();   // v0.10.2 FUI: Connect says Place
     onTap(done, () => endTool(true));
     toolbar.append(chips, undo, done);
     // a chip row wider than its slot fades at the edge (it scrolls); the fade goes once at the end

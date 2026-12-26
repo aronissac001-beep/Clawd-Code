@@ -17,9 +17,7 @@
 //     the front in force ("Storm, 3 h left"), else the weather now. Tapping it opens the Sky sheet: now, next, advice.
 //     A v1 record (CLIMATE2 off, an old hold) shows no chip: the HUD is as before.
 //   Letters (text G: strings-en.js rows): a storm or blizzard front sends a letter when it is forecast (weather.js's 'forecast'
-//     event; it faces the side the front comes from); a firedamp blast ('firedamp') sends one that faces the blast;
-//     foul air or firedamp past the bad lines in a seen cell (air.js AIR.levels) sends one per level, once a
-//     session, on the rising edge (what is already bad when the hold opens sends nothing).
+//     event; it faces the side the front comes from); a firedamp blast ('firedamp') sends one that faces the blast.
 // Strings: rows in strings-en.js (the overlays.js group), read through t().
 
 import { h, clear, onTap, icon } from './kit.js';
@@ -34,7 +32,6 @@ import { tempAt } from '../game/world/terrain.js';
 import { FL } from '../game/world/pass.js';
 import { fireTiles } from '../game/world/fire.js';
 import { roomInfo } from '../game/world/rooms.js';
-import { structDef } from '../game/world/defs.js';
 import { airOf, AIR } from '../game/world/air.js';
 import { reachOn, servicesAt } from '../game/people/mood.js';
 import { buildTopology, sourceMake, isCarrier, footprint, POWER } from '../game/world/power.js';
@@ -44,9 +41,7 @@ import { weatherV2, forecast, weatherKind, weatherHoursLeft, WEATHER_NAMES } fro
 import { ux2On, explainLine } from './explain.js';
 import { floodWarningText, floodLines, drainLine } from './fluids2text.js';
 import { roomTempLine } from './heat2text.js';
-import { roomAirLine } from './atmos2text.js';
 import { roomTempInfo } from '../game/world/temperature.js';
-import { roomAirInfo } from '../game/world/atmos2.js';
 import { flowDirAt, drainInfo } from '../game/world/fluids2.js';
 import { BUS } from '../game/core/bus.js';
 import { TILE } from '../game/core/grid.js';
@@ -56,6 +51,8 @@ import { fillOres, oreLevels, oreTitle, oreColour, ORE_PLAIN, openMinerals } fro
 import { DEPOSITS } from '../data/worldgen.js';
 // ---- v0.10.1 MUI ----
 import { wiresOffered, wiresSummary, wiresLegend, wiresDetails } from './mechui.js';
+// ---- v0.10.2 FUI ----
+import { pipesOffered, pipesSummary, pipesLegend, pipesDetails, fillAir, airSummary, airLegend, airDetails } from './flowui.js';
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
 // t-keys: ov.* sky.* letter.* uiart.heatEven ux2.ov.* ux2.ex.*
@@ -64,17 +61,20 @@ export const say = (key, v) => t(key, v);
 /** The overlay words: every row is in strings-en.js now (C10.3 folded the C4.6b/C8 fallbacks in). */
 const word = (key, v) => say(key, v);
 /** The picker icon of an overlay ('ov.<kind>'; Power borrows the gear). */
-const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'wheel' : k === 'wires' ? 'mach.wire' : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
+const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'wheel' : k === 'wires' ? 'mach.wire' : k === 'pipes' ? 'mach.pipe' : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
 export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power', 'ores']);
 /** C8.7: the hold has a drive to show (a finished axle or gearbox: no network can exist without one). */
 export const powerOn = (s) => { for (const b of (s && s.bld) || []) if (isCarrier(b)) return true; return false; };
+/** v0.10.2 FUI: what has moved into another row of the picker: Beauty is Rooms by quality, Power shows under Wires. */
+const FOLDED = Object.freeze({ beauty: 'rooms', power: 'wires' });
 /** The overlays a hold offers: Reach only in a hold with a reach record (C4.6b, ERAS2), Power only with a carrier (C8.7),
  *  so an old hold's picker is as before. */
 export const overlaysFor = (s) => {
-  const list = OVERLAYS.filter((k) => (k !== 'reach' || reachOn(s)) && (k !== 'power' || powerOn(s)));
-  if (wiresOffered(s)) list.push('wires');   // v0.10.1 MUI
+  const list = OVERLAYS.filter((k) => (k !== 'reach' || reachOn(s)) && !FOLDED[k]);
+  if (wiresOffered(s) || powerOn(s)) list.push('wires');   // v0.10.1 MUI
+  if (pipesOffered(s)) list.push('pipes');   // v0.10.2 FUI
   if (!ux2On()) return list;
   // UX2: the six everyday views first (Temperature, Water, Air, Light, Rooms, Areas), then the rest; Beauty folds into
   // Rooms (By quality) but stays reachable on its own
@@ -84,7 +84,7 @@ export const overlaysFor = (s) => {
 /** UX2: the everyday overlays, in picker order ('zones' is the Areas view: zones and areas outlined). */
 export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'zones', 'ores']);
 /** UX2: an overlay's picker and legend name. */
-export const ovName = (k) => (k === 'wires' ? t('mech2.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
+export const ovName = (k) => (k === 'wires' ? t('flow3.ov.wires') : k === 'pipes' ? t('flow3.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
 /** UX2: the heat classes in degrees (the very cuts fillField uses). */
 export const heatRangeWord = (c) => t('ux2.ov.heat.' + c);
 /** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */
@@ -97,17 +97,16 @@ const ROOM_ROLES = Object.freeze(['bedroom', 'dining', 'kitchen', 'workshop', 's
 // thresholds (heat in C; air and water from B's lines)
 const HEAT = Object.freeze([0, 10, 22, 33]);
 const BEAUTY = Object.freeze([0, 1, 3]);
-const AIR_CLEAN = 32;
 
 /** The reading of the last fill (one object, reused): the legend's second line. */
-export const FIELD_STAT = { kind: null, z: -1, tick: -1, floor: 0, n: new Int32Array(16), lo: 0, hi: 0, worst: 0, worstK: '', worstI: -1, deep: 0, room: 0, roomB: 0, rooms: 0,
+export const FIELD_STAT = { kind: null, z: -1, tick: -1, floor: 0, n: new Int32Array(16), lo: 0, hi: 0, worstI: -1, deep: 0, room: 0, roomB: 0, rooms: 0,
   nets: 0, make: 0, use: 0, over: 0 };
 const roomMemo = new Map();
 
 function reset(kind, z, s) {
   const st = FIELD_STAT;
   st.kind = kind; st.z = z; st.tick = s.tick; st.floor = 0; st.n.fill(0); st.lo = 1e9; st.hi = -1e9;
-  st.worst = 0; st.worstK = ''; st.worstI = -1; st.deep = 0; st.room = 0; st.roomB = -1e9; st.rooms = 0;
+  st.worstI = -1; st.deep = 0; st.room = 0; st.roomB = -1e9; st.rooms = 0;
   st.nets = 0; st.make = 0; st.use = 0; st.over = 0;
   return st;
 }
@@ -152,23 +151,16 @@ function fillPower(s, z, out, st) {
 }
 /** An explored voxel (B's fog bitset: explored; `known` is the exposed-rock bitset). */
 const known = (L, i) => !L.fog || getBit(L.fog, i) === 1;
-/** Air class of three values (0 none): firedamp past the warn line first, then the worse of smoke and foul. */
-function airClass(sm, fo, ga) {
-  if (ga > AIR.levels.warn) return ga > AIR.levels.blast ? 7 : 6;
-  const v = sm > fo ? sm : fo;
-  if (v <= AIR_CLEAN) return 1;
-  return sm >= fo ? (v > AIR.levels.worse ? 3 : 2) : (v > AIR.levels.worse ? 5 : 4);
-}
-
 /**
  * One class per tile of level z of the colony s into out (Uint8Array(PLANE), zeroed by the caller), and the level's
  * reading into FIELD_STAT. Pure reads; C's overlay layer calls it at most every EVERY[kind] seconds of a moving game.
  */
 export function fillField(kind, s, z, out) {
   const st = reset(kind, z, s), L = s.L, rt = s.rt, base = z * PLANE, ter = L.terrain;
-  const a = kind === 'air' || kind === 'danger' ? airOf(s) : null;
+  const a = kind === 'danger' ? airOf(s) : null;
   const fl = L.fluid || null, n = st.n;
   if (kind === 'power') return fillPower(s, z, out, st);
+  if (kind === 'air') return fillAir(s, z, out, st);   // v0.10.2 FUI
   if (kind === 'ores') return fillOres(s, z, out, st);   // v0.9.8 ORE
   if (kind === 'beauty' || kind === 'reach') roomMemo.clear();
   if (kind === 'reach') { st.lo = 0; st.hi = 0; }   // rooms fully served, rooms lacking one or more
@@ -191,13 +183,6 @@ export function fillField(kind, s, z, out) {
       if (v < st.lo) st.lo = v; if (v > st.hi) st.hi = v;
     } else if (kind === 'light') {
       c = (rt.light ? rt.light[i] : 0) + 1;
-    } else if (kind === 'air') {
-      if (!a) continue;
-      const y = (p / W) | 0, cell = (z * CH + (y >> 4)) * CW + ((p % W) >> 4);
-      const sm = a.smoke[cell], fo = a.foul[cell], ga = a.gas[cell];
-      c = airClass(sm, fo, ga);
-      const wk = ga > AIR.levels.warn ? ga + 256 : sm > fo ? sm : fo;   // firedamp past the warn line outranks the rest
-      if (wk > st.worst) { st.worst = wk; st.worstK = ga > AIR.levels.warn ? 'gas' : sm >= fo ? 'smoke' : 'foul'; st.worstI = i; }
     } else if (kind === 'beauty') {
       const id = rt.room ? rt.room[i] : 0;
       if (!id) continue;
@@ -260,29 +245,15 @@ export function levelPhrase(z) {
   return z === zS ? say('ov.lv.surface') : levelText(z);
 }
 
-/** Air source words for a cell: a smoky bench in it, else its room's use (" (forge)"); '' when nothing is named. */
-function airSource(s, i, k) {
-  if (i < 0) return '';
-  const z = (i / PLANE) | 0, p = i - z * PLANE, x0 = ((p % W) >> 4) << 4, y0 = (((p / W) | 0) >> 4) << 4;
-  if (k === 'smoke') {
-    for (const b of s.bld) {
-      if (!b || (b.z | 0) !== z || b.x < x0 || b.x >= x0 + 16 || b.y < y0 || b.y >= y0 + 16) continue;
-      const base = String(b.def).split(':')[0];
-      if (!AIR.smokeDefs.includes(base)) continue;
-      const d = structDef(b.def);
-      return ` (${(d && d.name ? d.name : base).toLowerCase()})`;
-    }
-  }
-  if (k === 'gas') return '';
-  const id = s.rt.room ? s.rt.room[i] : 0;
-  if (id) { try { const inf = roomInfo(s, id); const r = inf && def('room', inf.role); if (r && r.name) return ` (${r.name.toLowerCase()})`; } catch (_) { /* no room data */ } }
-  return '';
-}
-
 /** The legend's second line for kind on level z (from the last fill, else a fresh one for rooms). */
 export function summaryLine(s, kind, z) {
   const lv = levelPhrase(z), st = FIELD_STAT;
+  if (kind === 'wires' && powerOn(s)) {   // v0.10.2 FUI: the shafts' load is read here too
+    const pw = st.kind === 'power' && st.z === z ? (st.nets ? word('ov.sum.power', { lv, n: st.nets, m: st.make, u: st.use, o: st.over }) : word('ov.sum.power.none', { lv })) : '';
+    return wiresOffered(s) ? `${wiresSummary(s, z)} ${pw}`.trim() : pw;
+  }
   if (kind === 'wires') return wiresSummary(s, z);   // v0.10.1 MUI
+  if (kind === 'pipes') return pipesSummary(s);   // v0.10.2 FUI
   if (kind === 'rooms') {
     const R = s.rt.room, seen = new Set();
     if (R) for (let p = 0, b = z * PLANE; p < PLANE; p++) { const id = R[b + p]; if (id) seen.add(id); }
@@ -290,15 +261,8 @@ export function summaryLine(s, kind, z) {
   }
   if (st.kind !== kind || st.z !== z) return '';
   const n = st.n;
+  if (kind === 'air') return airSummary(s, z, st, lv);   // v0.10.2 FUI
   if (kind === 'heat') return !st.floor ? say('ov.sum.none', { lv }) : st.lo === st.hi ? say('uiart.heatEven', { lv, t: st.lo }) : say('ov.sum.heat', { lv, lo: st.lo, hi: st.hi });
-  if (kind === 'air') {
-    if (!airOf(s)) return say('ov.sum.air.none');
-    if (!st.floor || st.worstK === '' || (st.worstK !== 'gas' && st.worst <= AIR_CLEAN)) return say('ov.sum.air.clean', { lv });
-    // v0.9.8: plain words, not the raw smoke number
-    const v = st.worstK === 'gas' ? st.worst - 256 : st.worst;
-    const how = st.worstK === 'gas' ? say('ov.air.how.gas') : say('ov.air.how.' + (v > AIR.levels.worse ? 3 : v > AIR.levels.bad ? 2 : 1));
-    return say('ov.sum.air', { lv, how, what: say('ov.air.' + st.worstK), src: airSource(s, st.worstI, st.worstK) });
-  }
   if (kind === 'light') return st.floor ? say('ov.sum.light', { lv, p: Math.round((n[1] * 100) / st.floor) }) : say('ov.sum.none', { lv });
   if (kind === 'water') {
     const wet = n[1] + n[2] + n[3] + n[4];
@@ -344,7 +308,9 @@ export function legendOf(kind, s = null, z = 0) {
     return out;
   }
   if (kind === 'zones') return [];
-  if (kind === 'wires') return wiresLegend();   // v0.10.1 MUI
+  if (kind === 'wires') return s && powerOn(s) ? [...wiresLegend(), ...legendOf('power').filter((_, q) => q === 1 || q === 3 || q === 4)] : wiresLegend();   // v0.10.1 MUI; v0.10.2 FUI: the shafts' load under them
+  if (kind === 'pipes') return pipesLegend();   // v0.10.2 FUI
+  if (kind === 'air') return airLegend().map((e) => ({ word: e.word, css: `rgb(${FIELD_RGBA.air[e.cls].slice(0, 3).join(', ')})` }));
   if (kind === 'ores') {
     // v0.9.8 ORE: the ores present on the view level (from the last fill), then plain rock
     const st = FIELD_STAT, out = [];
@@ -416,29 +382,6 @@ export function blastLetter(s, d, tick) {
   const pt = pointOf(d.i), lv = levelPhrase(pt.z);
   return { id: `blast-${tick}-${d.i}`, kind: 'incident', title: say('letter.blast.title', { lv }), text: say('letter.blast.text', { lv }), tick, read: false, data: { kind: 'incident', edge: pt } };
 }
-/** Air letters due now: foul air or firedamp past the bad line in a seen cell, once per level and kind (seen: Set). */
-export function airLetters(s, seen, tick, quiet = false) {
-  const a = airOf(s), out = [];
-  if (!a) return out;
-  const per = CW * CH, L = s.L;
-  for (let c = 0; c < a.gas.length; c++) {
-    const ga = a.gas[c], fo = a.foul[c];
-    const k = ga > AIR.levels.blast ? 'gas' : fo > AIR.levels.worse ? 'foul' : null;
-    if (!k) continue;
-    const z = (c / per) | 0, key = k + z;
-    if (seen.has(key)) continue;
-    const r = c - z * per, x0 = (r % CW) << 4, y0 = ((r / CW) | 0) << 4;
-    // a cell someone has seen: any known standing voxel in it (a 4 x 4 sample)
-    let at = -1;
-    for (let dy = 2; dy < 16 && at < 0; dy += 4) for (let dx = 2; dx < 16; dx += 4) { const x = x0 + dx, y = y0 + dy; if (x >= W || y >= H) continue; const i = z * PLANE + y * W + x; if (known(L, i) && TER_FLOOR[L.terrain[i]] === 1) { at = i; break; } }
-    if (at < 0) continue;
-    seen.add(key);
-    if (quiet) continue;
-    const lv = levelPhrase(z), v = k === 'gas' ? ga : fo;
-    out.push({ id: `air-${k}-${z}-${tick}`, kind: 'incident', title: say(`letter.${k}.title`, { lv }), text: say(`letter.${k}.text`, { lv, v, src: k === 'foul' ? airSource(s, at, 'foul') : '' }), tick, read: false, data: { kind: 'incident', edge: pointOf(at) } });
-  }
-  return out;
-}
 /** Put a letter in the session's list (letters.js keeps it; the envelope alert reads unread()). */
 export function postLetter(letters, rec, toast) {
   if (!letters || !rec) return false;
@@ -460,6 +403,8 @@ function roomsOnLevel(s, z) {
 /** UX2: the legend's plain lines for kind: [how it works, the comfort line or the flood line ...]. */
 export function ux2LegendLines(s, kind) {
   if (kind === 'wires') return [t('mech2.ov.how')];   // v0.10.1 MUI
+  if (kind === 'pipes') return [t('flow3.ov.how')];   // v0.10.2 FUI
+  if (kind === 'air') return [t('flow3.air.how')];
   const out = [explainLine('ov.' + kind)];
   if (kind === 'heat') out.push(t('ux2.ov.comfort', { c: (HEAT2_DATA && HEAT2_DATA.comfort) || 14 }));
   if (kind === 'water') { let w = null; try { w = floodWarningText(s); } catch (_) { w = null; } if (w) out.push(w.text); }
@@ -476,12 +421,6 @@ export function overlayDetails(s, kind, z) {
     for (const id of rooms) { let inf = null; try { inf = roomTempInfo(s, id); } catch (_) { inf = null; } if (inf) rows.push([inf.temp, id]); }
     rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     for (const [, id] of rows.slice(0, 6)) { let ln = ''; try { ln = roomTempLine(s, id); } catch (_) { ln = ''; } if (ln) out.push(ln); }
-  } else if (kind === 'air') {
-    const rows = [];
-    for (const id of rooms) { let inf = null; try { inf = roomAirInfo(s, id); } catch (_) { inf = null; } if (inf && (inf.level !== 'clear' || inf.damp >= 60)) rows.push([-(inf.smoke + inf.damp), id]); }
-    rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    for (const [, id] of rows.slice(0, 6)) { let ln = ''; try { ln = roomAirLine(s, id); } catch (_) { ln = ''; } if (ln) out.push(ln); }
-    if (!rows.length) out.push(t('ux2.ov.air.allClear'));
   } else if (kind === 'water') {
     let fl = [];
     try { fl = floodLines(s); } catch (_) { fl = []; }
@@ -541,13 +480,15 @@ export function mountOverlays(hooks) {
   const pick = h('div.ec-ov-pick', { hidden: true, role: 'menu', 'aria-label': say('ov.button') });
   const legend = h('div.ec-ov-legend', { hidden: true, role: 'status', 'aria-live': 'polite' });
   hooks.root.append(box, pick, legend);
-  const st = { kind: null, open: false, skyKey: '', minute: -1, hour: -1, z: -1, sumKey: '', land: false, seen: new Set(), roomMode: 'use', lastKind: 'heat' };
+  const st = { kind: null, open: false, skyKey: '', minute: -1, z: -1, sumKey: '', land: false, roomMode: 'use', lastKind: 'heat' };
   let arrowHook = null;   // UX2: the water arrows' draw hook while Water is on
   /** UX2: the details sheet of the overlay on show. */
   function openDetails() {
     if (!st.kind) return;
     if (st.kind === 'ores') { openMinerals(ctx); return; }   // v0.9.8 ORE: the Minerals list is the details
     if (st.kind === 'wires') { wiresDetails(ctx); return; }   // v0.10.1 MUI
+    if (st.kind === 'pipes') { pipesDetails(ctx); return; }   // v0.10.2 FUI
+    if (st.kind === 'air') { airDetails(ctx); return; }
     const z = ctx.z ? ctx.z() : 0, k = st.kind === 'rooms' && st.roomMode === 'quality' ? 'beauty' : st.kind;
     ctx.openSheet(ovName(st.kind), (el) => {
       el.classList.add('ec-ux2-ovsheet');
@@ -661,11 +602,12 @@ export function mountOverlays(hooks) {
   }
   /** One overlay at a time (G24): the field or the rooms outline, never both. */
   function set(kind) {
+    if (FOLDED[kind]) { if (kind === 'beauty') st.roomMode = 'quality'; kind = FOLDED[kind]; }   // v0.10.2 FUI: the old names still open
     const k = kind && overlaysFor(s).includes(kind) ? kind : null;
     st.kind = k;
     if (k) st.lastKind = k;
     const quality = k === 'rooms' && ux2On() && st.roomMode === 'quality';
-    hooks.setOverlay('field', quality ? fieldSpec('beauty') : k && k !== 'rooms' && k !== 'zones' ? fieldSpec(k) : null);
+    hooks.setOverlay('field', quality ? fieldSpec('beauty') : k === 'wires' && powerOn(s) ? fieldSpec('power') : k && k !== 'rooms' && k !== 'zones' ? fieldSpec(k) : null);
     if (!hooks.roomsBusy || !hooks.roomsBusy()) hooks.setOverlay('rooms', k === 'rooms');
     if (ux2On() && (!hooks.zonesBusy || !hooks.zonesBusy())) hooks.setOverlay('zones', k === 'zones');
     // UX2: flow arrows on the water
@@ -682,13 +624,12 @@ export function mountOverlays(hooks) {
     setTimeout(() => renderLegend(), 120);
   }
 
-  // letters: storm and blizzard fronts, blasts, foul air and firedamp
+  // letters: storm and blizzard fronts, blasts (stale air, smoke and firedamp are gas.js's own letters)
   const post = (rec) => postLetter(ctx.letters, rec, ctx.toast);
   const offs = [
     on('forecast', (e) => post(stormLetter(s, e.data, e.tick))),
     on('firedamp', (e) => post(blastLetter(s, e.data, e.tick))),
   ];
-  airLetters(s, st.seen, s.tick, true);   // what is bad already sends nothing (the rising edge only)
 
   const api = {
     box, sky, btn, pick, legend,
@@ -700,8 +641,6 @@ export function mountOverlays(hooks) {
         renderSky();
         if (st.kind) renderLegend();
       }
-      const hr = Math.floor(s.tick / TICKS_PER_HOUR);
-      if (hr !== st.hour) { const first = st.hour < 0; st.hour = hr; for (const rec of airLetters(s, st.seen, s.tick, first)) post(rec); }
     },
     layout(land) {
       st.land = !!land;
