@@ -215,6 +215,36 @@ export class Vehicles {
     this.scene.add(v.mesh.root); this.list.push(v); this.floatBoat(v, 0, true);
     return v;
   }
+  // ---------------------------------------------------------------- saving: every vehicle stays where it was left
+  /** [nid, home, [x, y, z, yaw, hp, fuel], colour, time it comes back if it's a wreck (0 = fine), tied up] */
+  save() {
+    const r2 = q => Math.round(q * 100) / 100;
+    return this.list.filter(v => !v.gone).map(v => { const h = Object.assign({}, v.home); delete h.nid; return [v.nid, h, [r2(v.x), r2(v.y), r2(v.z), Math.round(v.yaw * 1000) / 1000, Math.ceil(v.hp), Math.round(v.fuel)], v.col, v.dead ? Math.round(v.respawnAt) : 0, v.tied ? 1 : 0]; });
+  }
+  restore(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    this.dispose(); let top = 0;
+    for (const e of list) {
+      if (!Array.isArray(e) || !e[1] || !KINDS[e[1].kind] || !Array.isArray(e[2]) || !e[2].every(Number.isFinite)) continue;
+      const [nid, home, [x, y, z, yaw, hp, fuel], col, back, tied] = e;
+      const v = this.spawn(Object.assign({}, home, { col: col || home.col })); if (!v) continue;
+      v.nid = nid; v.home = home; top = Math.max(top, nid);
+      if (back) { v.dead = true; v.hp = 0; v.respawnAt = back; this.scene.remove(v.mesh.root); continue; }
+      v.x = x; v.y = y; v.z = z; v.yaw = yaw; v.hp = hp; v.fuel = fuel;
+      if (v.mount) { v.tied = !!tied; v.anchor = { x, z }; }
+      if (v.boat) { v.amp = this.seaAmp(x, z); v.ground = this.grounding(v.K, x, z, yaw); }
+      this.place(v);
+    }
+    this.nid = Math.max(this.nid, top);
+  }
+  /** back in the seat you were in when the game was saved (at sea or in the air you'd otherwise start in the water, or falling) */
+  reseat(p, nid) {
+    const v = this.byNid(nid); if (!v || v.dead || v.driver) return false;
+    v.driver = p; p.vehicle = v; v.lastYaw = v.yaw; p.yaw = v.yaw; if (v.mount) { v.tied = false; v.wander = null; }
+    if (v.kind === 'heli') v.rpm = v.y > Build.floorY(v.x, v.z, v.y) + 0.3 ? 1 : 0.3; // still in the air: the rotor's turning
+    if (G.vm) G.vm.hidden = true; document.body.classList.add('driving'); document.body.classList.toggle('flying', v.kind === 'heli');
+    this.carry(v, p, 0); return true;
+  }
   /** pick the boat moorings: coastal monuments, sea beaches, the bigger lakes, the lower rivers */
   spawnBoats(spots) {
     const W = G.W; if (!W || !W.height) return;

@@ -315,7 +315,7 @@ function humanAI(a, dt) {
         if (pd > reach * 0.9 || upDown) steer(a, tx, tz, spd * (d.stealth ? 1 : 1.05), dt, true, ty); else { a.speedNow = 0; turnTo(a, ang, 10, dt); }
         if (sees && !upDown && pd < reach + 0.2 && a.cd <= 0 && a.st.swing < 0) {
           a.st.swing = 0; a.swingRate = 1.8; a.cd = 1 / d.melee.rate;
-          a.onStrike = () => { if (!P.dead && dist(a.x, a.z, P.x, P.z) < reach + 0.5) { hurt(P, d.melee.dmg, { owner: a, bleed: d.melee.bleed, dir: Math.atan2(P.z - a.z, P.x - a.x), kind: 'melee' }); Sfx.hit(P.x, P.z); } };
+          a.onStrike = () => { if (!P.dead && dist(a.x, a.z, P.x, P.z) < reach + 0.5 && Math.abs((P.y ?? a.y) - a.y) < 1.7) { hurt(P, d.melee.dmg, { owner: a, bleed: d.melee.bleed, dir: Math.atan2(P.z - a.z, P.x - a.x), kind: 'melee' }); Sfx.hit(P.x, P.z); } };
           if (d.stealth) Sfx.growl(a.x, a.z);
         }
         break;

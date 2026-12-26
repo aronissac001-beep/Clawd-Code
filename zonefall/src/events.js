@@ -17,6 +17,7 @@ import { THREE, M } from './gfx/materials.js';
 import { G } from './state.js';
 import { spawnProjectile, explode, fireWeapon, hurt, damageStruct } from './combat.js';
 import { Live } from './world/live.js';
+import { Inv } from './inventory.js';
 import { Build } from './build.js';
 import { spawnActor, removeActor, airborne } from './actors.js';
 import { Sfx } from './audio.js';
@@ -36,7 +37,7 @@ G.makeHeliMirror = (x, z, y) => {
     rig: { root, height: 3, setHeld() { }, setLook() { }, flash() { }, dispose() { }, update(dt) { const u = root.userData; if (u.rotor) u.rotor.rotation.y += dt * 30; if (u.tail) u.tail.rotation.x += dt * 40; }, muzzleWorld(v) { return v.set(a.x + Math.cos(a.ang) * 4, a.y - 1, a.z + Math.sin(a.ang) * 4); }, handWorld(v) { return this.muzzleWorld(v); } } };
   G.scene.add(root); G.actors.push(a); return a;
 };
-export function spawnHeli() {
+export function spawnHeli(saved) { // saved: a gunship that was in the air when the game was saved
   if (G.actors.some(a => a.heli && !a.dead)) return null;
   let root = null; try { root = G.models.makeHeli(); } catch (e) { root = null; }
   if (!root) { root = new THREE.Group(); M.add(root, M.box(8, 2.4, 2.4), M.mat('#3a4038'), 0, 0, 0); root.userData.rotor = M.add(root, M.box(12, 0.1, 0.5), M.mat('#222'), 0, 1.6, 0); }
@@ -54,6 +55,7 @@ export function spawnHeli() {
   // route over a few monuments then out
   const mons = [...G.monuments].sort(() => Math.random() - 0.5).slice(0, 4);
   a.ai.route = mons.map(m => ({ x: m.x, z: m.z })).concat([{ x: WORLD / 2 - Math.cos(ang) * WORLD * 0.6, z: WORLD / 2 - Math.sin(ang) * WORLD * 0.6, exit: true }]);
+  if (saved) { Object.assign(a, { x: saved.x, z: saved.z, y: saved.y, ang: saved.ang, hp: saved.hp, life: saved.life }); a.ai.route = saved.route.map(w => ({ x: w[0], z: w[1], exit: !!w[2] })); }
   G.scene.add(root); G.actors.push(a);
   G.ui.toast('You hear rotor blades… a patrol gunship is in the air!', 'bad'); if (G.net) G.net.note('A patrol gunship is in the air!', 'bad');
   return a;
@@ -346,7 +348,9 @@ const Drop = {
     for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
     cand.sort((a, b) => (b.spawns && b.spawns.length ? 1 : 0) - (a.spawns && a.spawns.length ? 1 : 0)); // guarded sites first
     let m = null, s = null; for (const q of cand.slice(0, 12)) { s = dropSpot(q); if (s) { m = q; break; } }
-    if (!s) return null;
+    return s ? this.bring(m, s) : null;
+  },
+  bring(m, s) {
     const T = callTransport('crate', s.x, s.z, s.y + 22, s.y, 15);
     const D = E.drop = { mon: m, x: s.x, z: s.z, y: s.y, phase: 'inbound', heli: T, c: null, t0: G.t };
     T.on(T.touchT, () => this.land());
@@ -663,6 +667,43 @@ export const Events = {
     const wr = m.wr;
     if (wr && ['x', 'y', 'z', 'ang', 'tur'].every(k => num(wr[k]))) { if (!E.wreck || Math.hypot(E.wreck.x - wr.x, E.wreck.z - wr.z) > 1) { removeWreck(); E.wreck = buildWreck(wr); } }
     else if (E.wreck) removeWreck();
+  },
+  // ---------------------------------------------------------------- saving: what was going on carries on after a reload
+  save() {
+    const o = {}, D = E.drop, A = E.apc, W = E.wreck, H = G.actors.find(a => a.heli && !a.dead && a.mirror === undefined && a.ai), inv = c => (c && c.inv ? c.inv.toJSON() : null);
+    if (D && !(D.c && D.c.gone)) o.drop = { m: G.monuments.indexOf(D.mon), x: r2(D.x), z: r2(D.z), y: r2(D.y), ph: D.c ? D.phase : 'inbound', t: Math.round(G.t - (D.openT || D.landT || G.t)), h: D.c && D.c.hackEnd ? Math.max(1, Math.ceil(D.c.hackEnd - G.t)) : 0, inv: inv(D.c) };
+    if (A && !A.a.dead) o.apc = { s: r2(A.s), s0: r2(A.s0), s1: r2(A.s1), loop: A.loop ? 1 : 0, dir: A.dir, life: Math.round(A.life), hp: Math.ceil(A.a.hp) };
+    if (W) o.wreck = { x: r2(W.x), y: r2(W.y), z: r2(W.z), ang: r2(W.ang), tur: r2(W.tur), t: Math.round(G.t - W.t0), c: W.crates.filter(c => !c.gone).map(c => [c.type, r2(c.x), r2(c.z), r2(c.ry), inv(c)]) };
+    if (H) o.heli = { x: r2(H.x), z: r2(H.z), y: r2(H.y), ang: r2(H.ang), hp: Math.ceil(H.hp), life: Math.round(H.life), route: [H.ai.wp, ...H.ai.route].filter(Boolean).map(w => [r2(w.x), r2(w.z), w.exit ? 1 : 0]) };
+    if (E.rig.unlockedAt) o.rig = Math.round(E.rig.unlockedAt);
+    return Object.keys(o).length ? o : null;
+  },
+  restore(o) {
+    if (!o || typeof o !== 'object' || isGuest()) return;
+    const D = o.drop, A = o.apc, W = o.wreck, mon = D && G.monuments[D.m];
+    if (mon) {
+      if (D.ph === 'inbound') Drop.bring(mon, D); // it hadn't landed yet: the transport flies in again
+      else {
+        const c = Live.addContainer({ type: 'locked_crate', x: D.x, z: D.z, ry: 0 });
+        if (c) {
+          Live.placeY(c, D.y); c.evDrop = true; c.locked = D.ph !== 'open'; c.hackEnd = D.h > 0 ? G.t + D.h : 0; if (D.inv) c.inv = Inv.from(D.inv, 12);
+          E.drop = { mon, x: D.x, z: D.z, y: D.y, phase: D.ph, heli: { done: true }, c, t0: G.t, landT: G.t - D.t, openT: G.t - D.t };
+        }
+      }
+    }
+    const R = A && roadPath();
+    if (R) {
+      const S = sampleRoad(R, A.s), a = makeApcActor(S.x, S.z, Build.floorY(S.x, S.z, S.y + 0.6), false);
+      a.hp = clamp(A.hp, 1, a.maxhp); a.ang = a.turY = A.dir > 0 ? S.ang : S.ang + Math.PI;
+      E.apc = { a, R, s: A.s, s0: A.s0, s1: A.s1, loop: !!A.loop, dir: A.dir < 0 ? -1 : 1, v: 0, life: A.life, scanT: 0, tgt: null, seenT: -99 };
+    }
+    if (W) {
+      const w = E.wreck = buildWreck({ x: W.x, y: W.y, z: W.z, ang: W.ang, tur: W.tur }); w.t0 = G.t - W.t;
+      for (const [type, x, z, ry, inv] of W.c || []) { const c = Live.addContainer({ type, x, z, ry }); if (!c) continue; c.def = Object.assign({}, CONTAINERS[type], { respawn: 0 }); if (inv) c.inv = Inv.from(inv, 12); w.crates.push(c); }
+    }
+    if (o.heli && Array.isArray(o.heli.route)) spawnHeli(o.heli);
+    if (o.rig) E.rig.unlockedAt = o.rig;
+    publish();
   },
   reset() {
     for (const T of E.helis) T.dispose(); E.helis.length = 0;

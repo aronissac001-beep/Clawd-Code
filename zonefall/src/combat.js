@@ -49,6 +49,7 @@ export function damageStruct(o, amt, type = 'melee') {
 
 // ---------------------------------------------------------------- actors
 /** returns true if killed */
+export const DRAIN = new Set(['starve', 'thirst', 'bleed', 'rad']);
 export function hurt(a, dmg, src = {}) {
   if (!a || a.dead || a.def.invuln) return false;
   if (a === G.player && G.settings && G.settings.devGod) return false; // dev toggle: god mode
@@ -80,7 +81,7 @@ export function hurt(a, dmg, src = {}) {
     d *= 1 - a.armor * (1 - pen);
     if (src.crit) d *= a.helm ? 1.15 : 1.7;
   }
-  a.hp -= d; a.flash = 1; a.st.flinch = 1;
+  a.hp -= d; if (!DRAIN.has(src.kind)) { a.flash = 1; a.st.flinch = 1; } // (hunger, thirst, bleeding and radiation trickle every frame: no flinching)
   if (src.bleed && Math.random() < src.bleed) a.bleed = Math.max(a.bleed, 6);
   if (G.onHurt) G.onHurt(a, d, src);
   if (a.hp <= 0) { a.hp = 0; if (G.onKill) G.onKill(a, src); return true; }
@@ -486,6 +487,7 @@ export function meleeStrike(a, wid) {
     if (o === a || o.dead || o.def.invuln) continue;
     if (a.team !== 'player' && o.team === a.team) continue;
     const dx = o.x - a.x, dz = o.z - a.z, d = Math.hypot(dx, dz); if (d > reach + o.r) continue;
+    if (Math.abs((o.y ?? a.y) - a.y) > (o.kind === 'vehicle' ? 3 : 1.9)) continue; // on another floor
     const ad = Math.abs(angDiff(a.ang, Math.atan2(dz, dx))); if (ad > 1.0 && d > o.r + 0.5) continue;
     if (!G.phys.los(a.x, a.z, o.x, o.z, OPAQ)) continue;
     const s = d + ad; if (s < bs) { bs = s; best = o; }
@@ -503,6 +505,7 @@ export function meleeStrike(a, wid) {
   let sHit = null, sd = 9;
   G.phys.query(hx - 0.7, hz - 0.7, hx + 0.7, hz + 0.7, c => {
     if (c.off || !c.ref || !(c.kind === 'piece' || c.kind === 'door' || c.kind === 'deploy')) return;
+    if (c.ylo !== undefined && (a.y + 1.9 < c.ylo || a.y + 0.15 > c.yhi)) return; // a wall or box on another floor
     const px = Math.max(c.minx, Math.min(hx, c.maxx)), pz = Math.max(c.minz, Math.min(hz, c.maxz)); const d = Math.hypot(px - hx, pz - hz);
     if (d < 0.75 && d < sd) { sd = d; sHit = c.ref; }
   });

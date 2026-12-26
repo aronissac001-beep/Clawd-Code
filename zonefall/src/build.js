@@ -247,6 +247,18 @@ export const Build = {
     }
     return t;
   },
+  /** material of the player-built floor under someone standing at (x, y, z), or null (ground, monuments) */
+  slabTier(x, z, y) {
+    const c = this.cells.get(ck(Math.floor(x / CELL), Math.floor(z / CELL))), q = c && c.found ? c : this.tcells.size ? this.triAt(x, z) : null; if (!q) return null;
+    const L = (q.found ? q.found.level : q.level) + FOUND_H;
+    for (let s = MAX_ST - 1; s >= 0; s--) { const p = q[ceilK(s)]; if (p && Math.abs(y - (L + (s + 1) * STOREY)) < 0.5) return p.tier; const st = q[stairK(s)]; if (st && y > L + s * STOREY + 0.2 && y < L + (s + 1) * STOREY - 0.2) return st.tier; }
+    return q.found && Math.abs(y - L) < 0.6 ? q.found.tier : null;
+  },
+  /** is something built on (or within r of) this spot? (nature doesn't grow back there) */
+  builtOn(x, z, r = 0.5) {
+    for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) { const c = this.cells.get(ck(Math.floor((x + dx) / CELL), Math.floor((z + dz) / CELL))); if (c && c.found) return true; if (this.tcells.size) { const q = this.triAt(x + dx, z + dz); if (q && q.found) return true; } }
+    return !!G.phys && G.phys.overlaps(x, z, r, c => c.kind === 'piece' || c.kind === 'door' || c.kind === 'deploy');
+  },
   /** which storey (0..2) of cell (i,j) a point at height y is on */
   storeyAt(i, j, y) {
     const f = this.found(i, j); if (!f || y === undefined) return 0;
@@ -618,6 +630,7 @@ export const Build = {
       this.edges.set(ek(K.e, K.i, K.j, st), p);
     }
     this.makeColliders(p); this.makeMesh(p);
+    if (type === 'foundation' && G.live) G.live.clearUnder((t.ci + 0.5) * CELL, (t.cj + 0.5) * CELL);
     this.dirty = true;
     return p;
   },
@@ -633,6 +646,7 @@ export const Build = {
     p.maxhp = p.hp = this.maxHp(type, tier);
     if (type === 'tri_foundation') c.found = p; else { c[ceilK(st)] = p; p.base = c.level + FOUND_H + st * STOREY; }
     this.makeMesh(p); this.dirty = true;
+    if (type === 'tri_foundation' && G.live) G.live.clearUnder(c.cx, c.cz);
     return p;
   },
   /** high wall edge converted to a gateway (gate hole) */

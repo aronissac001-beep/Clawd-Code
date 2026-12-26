@@ -224,6 +224,13 @@ export const Live = {
     G.cull.add(obj, d.x, d.z, beam ? 'mid' : 'small'); d.mesh = obj;
     G.drops.push(d); return d;
   },
+  /** a drop out of the save file: exactly where it lay */
+  putDrop(s) {
+    const life = Number.isFinite(s.left) ? s.left : 900, y = Number.isFinite(s.y) ? s.y : undefined;
+    const d = this.dropInv(s.x, s.z, Inv.from(s.inv, 1), s.kind || 'bag', life, y);
+    d.x = s.x; d.z = s.z; if (y !== undefined) d.y = y; d.mesh.position.set(d.x, d.y, d.z); if (s.corpse) d.corpse = s.corpse; if (s.death) d.death = true;
+    return d;
+  },
   dropItem(x, z, id, n, extra, atY) { const inv = new Inv(4); inv.add(id, n, extra); return this.dropInv(x, z, inv, ITEMS[id] && ITEMS[id].cat === 'gun' ? 'weapon' : 'item', 300, atY ?? (G.player ? G.player.y + 0.5 : undefined)); },
   removeDrop(d) { d.mesh.removeFromParent(); const i = G.drops.indexOf(d); if (i >= 0) G.drops.splice(i, 1); },
   // ---------------------------------------------------------------- tick
@@ -244,15 +251,21 @@ export const Live = {
       }
     }
     // nodes / trees respawn
-    for (const n of G.nodes) if (n.gone && now > n.respawnAt && (!P || dist(P.x, P.z, n.x, n.z) > 40)) { n.gone = false; n.hp = n.maxhp; n.mesh.visible = true; n.mesh.scale.setScalar(n.s || 1); n.col.off = false; }
+    for (const n of G.nodes) if (n.gone && now > n.respawnAt && (!P || dist(P.x, P.z, n.x, n.z) > 40)) {
+      if (Build.builtOn(n.x, n.z, 0.9)) { n.respawnAt = now + 120; continue; } // someone built there: not through their floor
+       n.gone = false; n.hp = n.maxhp; n.mesh.visible = true; n.mesh.scale.setScalar(n.s || 1); n.col.off = false; }
     for (const [id, at] of this.vegHidden) {
       if (now < at) continue; const v = this.vegById.get(id); if (P && dist(P.x, P.z, v.x, v.z) < 40) continue;
+      if (Build.builtOn(v.x, v.z, v.tree ? 0.9 : 0.3)) { this.vegHidden.set(id, now + 120); continue; }
       this.vegHidden.delete(id); this.veg.set(id, 1); if (v.col) v.col.off = false; this.treeHp.delete(id);
     }
     // drops expire
     for (let i = G.drops.length - 1; i >= 0; i--) { const d = G.drops[i]; if (now > d.t || (d.inv.empty() && d.kind !== 'bag')) this.removeDrop(d); else if (d.inv.empty()) this.removeDrop(d); }
     // anomalies
-    for (const a of G.anomalies) { a.cd -= dt; if (G.fx && P && dist(P.x, P.z, a.x, a.z) < 40) G.fx.anomaly(a.x, G.W.height(a.x, a.z), a.z, a.kind); }
+    for (const a of G.anomalies) {
+      a.cd -= dt; if (G.fx && P && dist(P.x, P.z, a.x, a.z) < 40) G.fx.anomaly(a.x, G.W.height(a.x, a.z), a.z, a.kind);
+      if (!a.art) { if (!a.artAt) a.artAt = now + rand(1200, 2400); else if (now > a.artAt && (!P || dist(P.x, P.z, a.x, a.z) > 40)) { a.art = pick(ART_IDS); a.artAt = 0; } } // artifacts grow back in time
+    }
     // spawn points + population
     this.spawnT -= dt;
     if (this.spawnT <= 0 && P) { this.spawnT = 1.5; this.population(); }
@@ -352,6 +365,14 @@ export const Live = {
     if (n.hp <= 0) { n.gone = true; n.mesh.visible = false; n.col.off = true; n.respawnAt = G.t + 720; return true; }
     return false;
   },
+  /** plants, bushes and stumps under a new floor go (trees and rocks block building, so they're gone already) */
+  clearUnder(x, z, r = 2.3) {
+    const W = G.W; if (!W || !W.vegChunks || !this.vegById) return; const nch = Math.ceil(W.size / 64);
+    for (let cj = Math.floor((z - r) / 64); cj <= Math.floor((z + r) / 64); cj++) for (let ci = Math.floor((x - r) / 64); ci <= Math.floor((x + r) / 64); ci++) {
+      if (ci < 0 || cj < 0 || ci >= nch || cj >= nch) continue;
+      for (const v of W.vegChunks[cj * nch + ci]) if (Math.abs(v.x - x) < r && Math.abs(v.z - z) < r && !this.vegHidden.has(v.id) && Build.builtOn(v.x, v.z, 0.1)) { this.vegHidden.set(v.id, G.t + 600); this.veg.set(v.id, 0); if (v.col) v.col.off = true; }
+    }
+  },
   pickVeg(v) { this.vegHidden.set(v.id, G.t + 480); this.veg.set(v.id, 0); },
   /** nearest vegetation of given kinds within r */
   vegNear(x, z, r, kinds) {
@@ -369,6 +390,7 @@ export const Live = {
   },
 };
 
+G.live = Live; // build.js clears plants under new floors through this
 function nearMon(x, z, pad) { for (const m of G.monuments) if ((m.x - x) ** 2 + (m.z - z) ** 2 < (m.size + pad) ** 2) return m; return null; }
 
 export function rollInto(inv, T, extra = 0) {

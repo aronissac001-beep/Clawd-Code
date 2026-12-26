@@ -16,6 +16,7 @@ import { THREE, M } from './gfx/materials.js';
 import { G } from './state.js';
 import { Live } from './world/live.js';
 import { spawnActor, removeActor } from './actors.js';
+import { Inv } from './inventory.js';
 import { Sfx } from './audio.js';
 import { WATER_Y } from './world/gen.js';
 import { rand, lerp, clamp, dist } from './util.js';
@@ -319,6 +320,40 @@ export const Cargo = {
   },
   /** host -> guests state line */
   state() { const S = G.cargo; if (!S || S.phase === 'gone') return { t: 'cargo', end: 1 }; return { t: 'cargo', st: S.stopIdx, th: Math.round(S.th0 * 1e4) / 1e4, si: S.si, ph: S.phase, s: Math.round(S.s * 10) / 10, tt: Math.round(S.t * 10) / 10 }; },
+  // ---------------------------------------------------------------- saving: a ship on its rounds carries on where it was
+  save() {
+    const S = G.cargo; if (!S || S.phase === 'gone' || S.mirror) return null;
+    const o = this.state(), L = S.locked;
+    if (S.phase === 'dock') {
+      o.loot = S.loot.map(c => (c.gone ? 0 : c.inv ? c.inv.toJSON() : 1)); // taken / as left / not opened yet
+      o.lk = L ? (L.locked ? (L.hackEnd ? Math.max(1, Math.ceil(L.hackEnd - G.t)) : 0) : -1) : 0; // seconds of hacking left, 0 = locked, -1 = open
+      o.crew = S.crew.map(a => (a.dead || a.removed ? 0 : 1));
+    }
+    return o;
+  },
+  restore(m) {
+    if (!m || m.end) return;
+    const harbors = G.monuments.filter(q => q.type === 'harbor'), idx = Array.isArray(m.st) ? m.st.map(i => i | 0) : [], stops = idx.map(i => harbors[i]);
+    if (!stops.length || stops.some(h => !h)) return;
+    const si = clamp(m.si | 0, 0, stops.length - 1), S = G.cargo = new CargoShip(stops, false, +m.th || 0); S.stopIdx = idx;
+    if (m.ph === 'dock') {
+      S.si = si; S.setBerth(stops[si]); S.dock(); S.t = +m.tt || 0;
+      if (m.lk) { // the crate was being hacked (the two from below are already up), or it's open
+        for (const [u, v, y] of HELP) S.addCrew(u, v, y);
+        if (S.locked) { if (m.lk > 0) S.locked.hackEnd = G.t + m.lk; else S.locked.locked = false; }
+      }
+      (Array.isArray(m.loot) ? m.loot : []).forEach((q, i) => {
+        const c = S.loot[i]; if (!c || q === 1) return;
+        c.inv = Inv.from(Array.isArray(q) ? q : [], 12); c.opened = true;
+        if (!q) { c.gone = true; c.mesh.visible = false; c.col.off = true; }
+      });
+      const crew = S.crew.slice(); (Array.isArray(m.crew) ? m.crew : []).forEach((on, i) => { if (!on && crew[i]) { removeActor(crew[i]); S.crew.splice(S.crew.indexOf(crew[i]), 1); } });
+      return;
+    }
+    if (m.ph === 'leave') { S.si = si; S.path = S.route(null, stops[si], null, 1); S.phase = 'leave'; }
+    else if (si > 0) { S.si = si; S.setBerth(stops[si]); S.path = S.route(null, stops[si - 1], stops[si], 1); }
+    S.s = Math.max(0, +m.s || 0); S.place(S.s);
+  },
   /** guest: follow the host's ship */
   fromHost(m) {
     if (m.end) { if (G.cargo) { G.cargo.dispose(); G.cargo = null; } return; }
