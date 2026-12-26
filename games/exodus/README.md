@@ -187,10 +187,10 @@ arms that is no longer possible says so.
 
 ## Balance
 
-`tools/balance.mjs` plays full all-AI games on medium maps (five factions), mixing the four map types; every tenth game is a conquest setup with only Dominion and Legacy on. The last 100-game run, made after the 1.1.0 rule fixes with no faction numbers changed, gave (the run before it in brackets):
+`tools/balance.mjs` plays full all-AI games on medium maps (five factions), mixing the four map types; every tenth game is a conquest setup with only Dominion and Legacy on. The last run, 200 games on the 1.1.1 rules, gave:
 
-- **Win rate when present:** Forgeborn 35% (27%), Ironveil 32% (28%), Kestrel 24% (33%), Pathfinder 17% (15%), Tidecall 17% (13%), Choir 16% (16%), Halcyon 11% (11%), Brightwater 7% (15%). Each faction plays about 60 games in a run, so a figure can be off by 10 points or so by chance alone; differences of this size between two runs do not show that a faction changed.
-- **Victory types:** Convergence 23%, Dominion 23%, Genesis 20%, Rootsong 17%, Awakening 13%, Legacy 4%. Winners split across affinities as Lineage 39, Communion 32, Lattice 29.
+- **Win rate when present** (20% would be even): Forgeborn 32%, Ironveil 28%, Kestrel 26%, Brightwater 24%, Choir 15%, Pathfinder 12%, Tidecall 12%, Halcyon 10%. Each faction played 122 to 130 games, so a figure can be off by about 7 points by chance. The gap between the top and the bottom is larger than that, so it is real: Halcyon, Pathfinder and Tidecall are the harder picks. The two 100-game runs before this one put Brightwater at 15% and 7%, and Forgeborn at 27% and 35%, which shows how little 100 games can tell.
+- **Victory types:** Rootsong 23%, Dominion 22%, Genesis 20%, Convergence 18%, Awakening 16%, Legacy 3%. Winners split across affinities as Lineage 78, Communion 66, Lattice 56.
 - **Game length:** the median game ends on turn 205 (range 115 to 351).
 
 The report also lists, per game, the most conquest points any one faction held at once.
