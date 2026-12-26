@@ -7,7 +7,7 @@ import { idx, inB } from '../../core/grid.js';
 import { bldById } from '../../core/state.js';
 import { keyBld } from '../jobs.js';
 import { collect, standSpot, openTarget, postedIn } from '../windex.js';
-import { footprint, supplied, deliveryJob, constructJob, deconstructJob, upgrading, buildGateOk } from '../construct.js';
+import { footprint, supplied, canGoOn, deliveryJob, constructJob, deconstructJob, upgrading, buildGateOk } from '../construct.js';
 import { anyShort, rankOf, pieceHeld } from '../needfirst.js';   // v0.10.3 SAFE
 
 const target = (s, col, b) => {
@@ -25,8 +25,8 @@ export const BUILD_GIVER = Object.freeze({
   candidates(s, col, k) {
     const fr = s.rt.idx.frames;
     // v0.10.3 SAFE: with a material short, look wider and bring it to what people need first (needfirst.js); else nearest first
-    const short = anyShort(s);
-    const out = collect(s, col, fr, (id) => target(s, col, bldById(s, id)), short ? k * 4 : k);
+    const short = anyShort(s), memo = new Map();
+    const out = collect(s, col, fr, (id) => { const b = bldById(s, id); return b && b.st !== 'done' && !canGoOn(s, b, memo) ? null : target(s, col, b); }, short ? k * 4 : k);
     // deconstruction: finished buildings marked dcon (few; scanned in id order)
     // and finished buildings being upgraded (Stage 2)
     for (const b of s.bld) if (b && b.st === 'done' && (b.dcon || upgrading(b))) { const t = target(s, col, b); if (t && t.d !== Infinity) out.push(t); }

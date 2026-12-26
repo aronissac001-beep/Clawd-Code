@@ -9,6 +9,7 @@
 //   While the needs together still want more of a material than the hold would have left, nobody starts an extra that takes it:
 //   not at a bench (billHeld, asked by bills.js) and not as a delivery to a plan (pieceHeld, asked by construct.js); and builders
 //   bring materials to the needs first (rankOf, asked by givers/build.js). With enough for the needs, every order is as before.
+//   At the benches the same: one with a need to make for a plan, and the material in store, comes before a nearer one (needWaits).
 //   The player's word stands: a bill moved above the bills for the needs at its bench, and a piece someone was sent to
 //   ('Prioritise'), are never held.
 //
@@ -17,7 +18,7 @@
 import { def, structDef, hasFlag } from '../core/content.js';
 import { categoryOf } from './items.js';
 import { needFilter, openNeeds, remaining } from './construct.js';
-import { BILL_HOOKS, recipeOf, billSkillOk } from './bills.js';
+import { BILL_HOOKS, recipeOf, billSkillOk, billWanted } from './bills.js';
 import { WORK_IDS } from '../core/schema.js';
 
 const EXTRA_ITEMS = new Set(['chair', 'stool', 'bench', 'endtable', 'wardrobe', 'displaycase', 'gamingtable', 'fountain', 'rug', 'carpetkit']);
@@ -95,5 +96,20 @@ export function billHeld(s, b, bi) {
     if (shortBy(s, f, x.n)) return { f };
   }
   return null;
+}
+/**
+ * Does bench b wait to make a piece people need for a plan (a bed, a door, a store), with the material lying ready, and is that
+ * the first thing colonist col would do there? Then it comes before nearer benches (givers/craft.js): the nearest bench nearly
+ * always has some "keep so many" bill, so six planned beds waited twelve days at a carpenter's a little further off.
+ */
+export function needWaits(s, col, b) {
+  for (const bl of b.bills || []) {
+    if (!billWanted(s, bl) || !billSkillOk(col, bl)) continue;
+    if (!bl.bp) return false;
+    const r = recipeOf(bl);
+    if (!r || !r.out || !r.out[0] || !needItem(r.out[0].k)) return false;
+    return (r.in || []).every((x) => x.cat === 'fuel' || stockOf(s, x.k ? { k: x.k, m: x.mat || undefined } : { cat: x.cat }) >= x.n);
+  }
+  return false;
 }
 export function installNeedFirst() { BILL_HOOKS.held = billHeld; }

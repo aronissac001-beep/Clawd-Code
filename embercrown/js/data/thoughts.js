@@ -20,6 +20,7 @@ export const DATA = {
     { id: 'in_pain', label: 'In pain', value: -5, durationH: 0, tags: ['health'] },
     // food and rest (timed)
     { id: 'ate_raw', label: 'Ate raw food', value: -4, durationH: 6, tags: ['food'] },
+    { id: 'ate_logs', label: 'No coal: made do with worse', value: -4, durationH: 6, tags: ['food'] },
     { id: 'ate_floor', label: 'Ate without a table', value: -2, durationH: 6, tags: ['food'] },
     { id: 'ate_meal', label: 'A hot meal', value: 2, durationH: 6, tags: ['food'] },
     { id: 'slept_ground', label: 'Slept on the ground', value: -3, durationH: 12, tags: ['rest'] },

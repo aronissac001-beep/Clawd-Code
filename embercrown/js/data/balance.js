@@ -26,7 +26,7 @@ export const NEEDS = {
   inspireAt: 85, inspireHours: 12, inspireChancePerDayPct: 3,
   // Stage 1b: eating (6.5). A colonist eats until about eatTo; a meal takes eatMinMeal game minutes,
   // raw food eatMinRaw a unit. Food within tableR tiles of a table is carried there (else "Ate without a table").
-  eat: { eatTo: 90, eatMinMeal: 10, eatMinRaw: 2, tableR: 12, bingeMeals: 2 },
+  eat: { eatTo: 90, eatMinMeal: 10, eatMinRaw: 2, logNutr: 5, tableR: 12, bingeMeals: 2 },
   // STARVE starter aid (js/game/people/forage.js; holds founded from the title only, s.colony.aid): below belowDays of
   // stored food (perDay points a colonist) the band marks up to `marks` ripe wild food plants within r tiles of the
   // hold centre for Harvest (v0.6.2: no starter field; instead prov = [item, days]: the band's provisions, set down by
