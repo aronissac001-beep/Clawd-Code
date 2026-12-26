@@ -224,13 +224,13 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "d407f87",
+  "commit": "65d1c4d",
   "dirty": true,
   "date": "2026-12-26",
-  "note": "v0.10.1 MECH2: a hold that knows Mechanisms knows Simple machines (given before its old lore is spent), and books may teach it",
+  "note": "v0.10.2 FLOW3: the air of every room and open stretch is one record (an old hold's smoke and foul air are turned into it once, thinned), and hand pumps and treadwheels get worked",
   "hour": {
    "tick": 734529,
-   "hash": "c63c5522507926fc",
+   "hash": "1871ed6c82a364c2",
    "moods": [
     {
      "id": 1,
@@ -356,11 +356,11 @@
   },
   "day": {
    "tick": 748329,
-   "hash": "9084301d23e2c18f"
+   "hash": "b7bb31ab67497d99"
   },
   "day2": {
    "tick": 762729,
-   "hash": "07c988e9530ed173"
+   "hash": "fd06c111a460956b"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

@@ -323,7 +323,7 @@ export function installKit(registerArt, registerTileArt = null, opts = {}) {
   }
   // ---- v0.10.1 MART: the machines draw their state and turn with the drive (over the entries above) ----
   installMachines2(registerArt, entryFor, opts.state, artMeta, kitSprite);
-  // ---- v0.10.2 FART: valves, tanks, grilles, radiators and engines, pipes through walls, the boiler's gauge (FLOW3) ----
+  // ---- v0.10.2 FART: valves, tanks, grilles, radiators and engines, pipes through walls, the boiler's gauge ----
   installPipes3(registerArt, entryFor, opts.state, artMeta, kitSprite);
   if (registerTileArt) {
     registerTileArt('rock', (g, x, y, t) => { paintRockTile(g, x, y, t.mask, t.mat, t.known, t.detail); if (t.known && t.ore) paintOreGlint(g, x, y, t.ore, t.detail, t.mask); return true; });

@@ -29,9 +29,8 @@
 //   realmtick (W3.8; EMBERCROWN-WORLD.md 2.8) the season tick (js/game/realm/tick.js seasonStep) on 3 worlds with
 //           history x 4 of their busiest regions x 30 seasons (300 days), after one warm-up season: p95 < 2 ms
 //           desktop (2.8's < 5 ms on an A15) and the four delta arrays <= 16 KB at the end; only when named
-//   air     (W5.2; tools/lib/bench-air.mjs) the air step (js/game/world/air.js) on a region hold with 40 lit forges and
-//           3 open gas pockets: per step, the median 50-step batch < 0.02 ms desktop (10) and the batch p95 < 0.05 ms
-//           (the A15 budget, a spike guard on a shared host); only when named
+//   air     (v0.10.2; tools/lib/bench-air.mjs) the air and pipe systems in a hold of 200 people, 60 rooms and 6 pipe
+//           networks over a day: mean <= 1 ms a tick, no tick over 8 ms; only when named (measure it alone)
 //   climate (W5.9; EMBERCROWN-WORLD.md 6.8, 10) the sim climate (js/game/world/weather.js weatherSystem, record v2 with
 //           CLIMATE2 open: fronts, forecast, scalars, snow and wet, surges, frost) on two 128 x 128 x 20 region holds (world
 //           seed 11: the embarkable region of median temperature, and the coldest one), every tick of 60 game days after a warm-up day:
@@ -251,13 +250,13 @@ if (scenes.includes('realmtick')) {
   if (worstBytes > REALM_DELTA_CAP) fail(`realmtick: deltas ${worstBytes} B > ${REALM_DELTA_CAP} B after 300 days`);
 }
 
-if (scenes.includes('air')) {   // W5.2 (6.8, 10): the air step, 40 lit forges and 3 gas pockets; only when named
+if (scenes.includes('air')) {   // v0.10.2: air, pipes, boilers and pumps in a big hold; only when named
   const { runAirBench } = await import('./lib/bench-air.mjs');
-  const r = runAirBench();
+  const r = await runAirBench();
   out.scenes.air = r;
-  if (!(r.stepP50Ms < 0.02)) fail(`air: step ${r.stepP50Ms} ms (median of 50-step batches) >= 0.02 ms (desktop gate of 10)`);
-  if (!(r.stepP95Ms < 0.05)) fail(`air: step p95 ${r.stepP95Ms} ms >= 0.05 ms (the A15 budget of 6.8, as a spike guard)`);
-  if (r.forges !== 40 || r.pockets !== 3) fail(`air: the scene has ${r.forges} forges and ${r.pockets} open pockets (want 40 and 3)`);
+  if (!(r.meanMs <= 1)) fail(`air: ${r.meanMs} ms a tick on average > 1 ms`);
+  if (r.over8) fail(`air: ${r.over8} ticks over 8 ms (worst ${r.maxMs} ms)`);
+  if (r.rooms !== 60 || r.networks < 6) fail(`air: the scene has ${r.rooms} rooms and ${r.networks} networks (want 60 and 6)`);
 }
 
 // W5.9: a region hold for the climate scenes (CLIMATE2 open through weather.js setClimate2, as the flag does)

@@ -187,7 +187,7 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   // ---- v0.10.1 MEC (the treadwheel's walker) ----
   installTread({ giver: givers !== false });
   // ---- v0.10.2 PIPE (the boiler's stoker) ----
-  installSteam({ giver: givers !== false });   // quiet while FLOW3 is off
+  installSteam({ giver: givers !== false });
   if (stubMove) { setMover(straightMover); reg('movement', 'stub-move', stubMovementSystem); }
   if (!checks) return () => {};
   const offs = [addTickCheck(checkReservations), addTickCheck(checkItems)];

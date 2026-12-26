@@ -19,6 +19,7 @@ import { startEmber } from '../../js/game/people/embertouch.js';
 import { canBurn, ignite } from '../../js/game/world/fire.js';
 import { STAGE } from '../../js/ui/stage.js';
 import { DECK_DEFS } from '../../js/game/world/pass.js';
+import { flowHidden } from '../../js/ui/flowui.js';
 import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
 
 const fresh = (seed) => { installSim({ stage: '2', reset: true }); const s = foundColony({ seed, name: 'Stage 2 UI' }); step(s, 2); return s; };
@@ -30,7 +31,7 @@ test('stage switch: the shipped UI plays Stage 2', () => {
 test('Architect: every Stage 2 buildable (not a zone, not the Hearth) is on exactly one Build tab; locks name the tech (F27: no tier locks)', () => {
   const s = fresh('UI2-1');
   // v0.8.6: bridge decks (BRIDGES2) are laid by the Bridge tool (the Structure tab's Bridge card), never one by one
-  const want = all('structure').filter((d) => availableIn(d, '2') && d.kind !== 'zone' && d.kind !== 'designation' && !(d.flags || []).includes('start') && !DECK_DEFS.has(d.id));
+  const want = all('structure').filter((d) => availableIn(d, '2') && d.kind !== 'zone' && d.kind !== 'designation' && !(d.flags || []).includes('start') && !DECK_DEFS.has(d.id) && !flowHidden(d));   // v0.10.2: wrapping is put on from a pipe's card
   const seen = new Map();
   for (const t of BUILD_TABS) for (const d of tabDefs(t.id)) seen.set(d.id, (seen.get(d.id) || 0) + 1);
   const missing = want.filter((d) => !seen.has(d.id)).map((d) => d.id);

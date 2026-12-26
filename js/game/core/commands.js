@@ -329,7 +329,7 @@ export const COMMANDS = Object.freeze({
   // ---- v0.10.2 PIPE (pipes, valves, steam) ----
   // One command for the pipe layer. lay: a path of voxels in a material (holds: what for); route: the way between two machines, laid
   // at once; take: a path; flush, mend, lag, relief: the network at voxel i or machine bId; valve, grille, fan: set one. Applier in
-  // world/pipes.js installPipes (FLOW3).
+  // world/pipes.js installPipes.
   pipe: { fields: { op: oneOf(['lay', 'route', 'take', 'flush', 'mend', 'lag', 'relief', 'valve', 'grille', 'fan']), path: opt(pipePath), mat: opt(id('material')),
     holds: opt(oneOf(['water', 'steam', 'air'])), i: opt(int(0, 0x7fffffff)), bId: opt(nonNegId), from: opt(nonNegId), to: opt(nonNegId),
     set: opt(oneOf(['open', 'shut', 'over', 'draw', 'push'])), at: opt(int(10, 95)), depth: opt(int(0, 7)) },

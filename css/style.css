@@ -2099,6 +2099,11 @@ body.land .ec-flow-rows { gap: 0; }
 body.land .ec-flow-row { min-height: 20px; }
 .ec-flow-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.land .ec-flow-box, body.land .ec-peek:has(.ec-flow) .ec-mech { gap: 3px; }
+/* a steam engine: what works it and the power it gives share a row, so the buttons stay on the screen */
+body.land .ec-peek:has(.ec-flow) .ec-mech:has(> .ec-mech-s + .ec-mech-pw) { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+body.land .ec-peek:has(.ec-flow) .ec-mech:has(> .ec-mech-s + .ec-mech-pw) > * { grid-column: 1 / -1; }
+body.land .ec-peek:has(.ec-flow) .ec-mech > .ec-mech-s:has(+ .ec-mech-pw) { grid-column: 1; }
+body.land .ec-peek:has(.ec-flow) .ec-mech > .ec-mech-s + .ec-mech-pw { grid-column: 2; align-self: center; }
 body.land .ec-flow-ctl { flex-wrap: nowrap; justify-content: space-between; }
 body.land .ec-flow-ctl .ec-mech-s { flex-wrap: nowrap; }
 body.land .ec-flow-ctl { gap: 6px; }

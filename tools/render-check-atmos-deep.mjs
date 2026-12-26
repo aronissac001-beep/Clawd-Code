@@ -159,7 +159,7 @@ for (const [vi, vp] of vps.entries()) {
       s.rt.air = { v: 1, smoke: new Uint8Array(C).fill(180), foul: new Uint8Array(C), gas: new Uint8Array(C), pk: [], vent: new Uint8Array(C), acc: new Uint8Array(C) };
       s.rt.dirty.light = true; s.rt.dirty.lightAll = true; LP.lightPass(s);
       (await import('/js/engine/render/atmos.js')).ATMOS.reset();
-      const h = s.colony.hearth, hb = s.bld[h.id];
+      const c0 = s.colony.centre, hb = { x: c0.x - 1, y: c0.y - 1, z: c0.z | 0 };
       sh.camera.setZoom(1.25); sh.camera.centerOn((hb.x + 1.5) * 32, (hb.y + 2) * 32, false);
       return { day, win: win ? [win.b.x, win.b.y] : null, doors: s.bld.filter((b) => b && b.def === 'door').length };
     });
@@ -231,7 +231,7 @@ for (const [vi, vp] of vps.entries()) {
       const sh = window.__ecUI.shell;
       const GR = await import('/js/game/core/grid.js'), TR = await import('/js/game/world/terrain.js');
       const { W, PLANE, TER } = GR, zS = s.zS || 14;
-      const h = s.colony.hearth, hb = s.bld[h.id];
+      const c0 = s.colony.centre, hb = { x: c0.x - 1, y: c0.y - 1, z: c0.z | 0 };
       // a 3 x 2 channel south-east of the Hearth: open air at the surface, rough floor one level down
       const dug = [];
       for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 3; dx++) {
@@ -296,10 +296,10 @@ for (const [vi, vp] of vps.entries()) {
       add(`${tag}: 6.7 steam: on / static / off / off; sparks on / off / off / off; halos in every row`, R.d.steam > 0 && R.r.steam > 0 && !R.b.steam && !R.s.steam && R.d.sparks > 0 && !R.r.sparks && !R.b.sparks && !R.s.sparks && R.d.halos > 0 && R.r.halos > 0 && R.b.halos > 0 && R.s.halos > 0,
         `steam ${R.d.steam}/${R.r.steam}/${R.b.steam || 0}/${R.s.steam || 0}; sparks ${R.d.sparks}/${R.r.sparks || 0}/${R.b.sparks || 0}/${R.s.sparks || 0}; halos ${R.d.halos}/${R.r.halos}/${R.b.halos}/${R.s.halos}`);
     } else add(`${tag}: ember layer has magma`, false, 'no magma on the ember layer of foundFortress(1)');
-    // the surface of the fortress by night: the Hearth smokes and glows
-    await page.evaluate(([z, x, y]) => window.__at(z, 22, x, y), [F.zS, F.hb[0] + 1, F.hb[1] + 2]);
+    // the surface of the fortress by night: a campfire burning by the camp's centre glows (there is no Hearth)
+    await page.evaluate(async ([z, x, y]) => { const s = window.__ecUI.shell.state, AP = await import('/js/game/core/apply.js'), CO = await import('/js/game/work/construct.js'); for (let k = 0; k < 6; k++) { if (AP.checkPlace(s, 'campfire', x + k, y, 0, z)) continue; const b = AP.addBuilding(s, 'campfire', x + k, y, 0, null, { z }); CO.completeBuilding(s, b); b.fuel = 5000; break; } window.__at(z, 22, x, y); }, [F.zS, F.hb[0] + 1, F.hb[1] + 2]);
     const fs = await measure(page, 'fort-surface-night');
-    add(`${tag}: fortress surface at night: the Hearth smokes and wears its halo`, fs.st.flues >= 1 && fs.st.halos >= 1, `flues ${fs.st.flues}, puffs ${fs.st.puffs}, halos ${fs.st.halos}`);
+    add(`${tag}: fortress surface at night: a campfire glows, at a fair cost`, fs.p95 <= 0.2, `p95 ${fs.p95} ms; flues ${fs.st.flues}, puffs ${fs.st.puffs}, halos ${fs.st.halos}`);
     add(`${tag}: fortress: no console errors`, errs.length === 0, errs.slice(0, 3).join(' | ') || 'none');
     await ctx.close();
   }

@@ -21,13 +21,11 @@ function fakeCtx(c) {
 }
 globalThis.document = globalThis.document || { createElement: () => { const c = { width: 300, height: 150 }; c.getContext = () => fakeCtx(c); return c; } };
 
-globalThis.location = globalThis.location || { search: '?flow3=1' };   // the rows of the parts wait for the flag (schema.js gateOpen)
 const { installSim } = await import('../../js/game/core/setup.js');
 const { createColony, stateHash, initRuntime } = await import('../../js/game/core/state.js');
 const GR = await import('../../js/game/core/grid.js');   // live W: a hold sets its own size
 const { TER, TILE: T } = GR;
 const { addBuilding } = await import('../../js/game/core/apply.js');
-const { setFlow3 } = await import('../../js/game/core/flags.js');
 const F = await import('../../js/engine/art/pipes3.js');
 const { ART } = await import('../../js/engine/art/keys.js');
 const { ALL_PARTS, installKit } = await import('../../js/engine/art/index.js');
@@ -95,13 +93,11 @@ test('every part of the data has a look, a key and a drawer; the icons and voice
 });
 
 // ---- a small hold with fakes of the two sim modules (their documented shapes) ----
-setFlow3(true);
 installSim({ stage: '2', reset: true });
 const G = document.createElement('canvas').getContext('2d');
 const entries = new Map();
 let S = null;
 installKit((k, e) => entries.set(k, e), () => {}, { state: () => S });
-setFlow3(null);
 const vox = (x, y) => y * GR.W + x;
 function hold() {
   const s = createColony(7, { w: 64, terrain: TER.GRASS ?? 1 });
@@ -126,56 +122,32 @@ let clock = 100;
 /** One frame, k seconds later; the tick moves unless held. */
 function frame(s, o = {}) { clock += o.dt ?? 1 / 60; if (!o.held) s.tick++; const ctx = { time: clock, reduceMotion: !!o.reduce, lvl: -1, state: s }; const n = F.drawPipes3(G, s, o.view || VIEW, ctx); F.flowClock(ctx, s); return { n, ctx }; }
 
-test('off, nothing is drawn or asked; on, only what is in view is', () => {
+test('only what is in view is drawn', () => {
   const s = hold(), P = fakePipes({ '5,5': {}, '6,5': {}, '7,5': {} }, STEAMNET);
-  F.bindFlow3(null, P);
-  setFlow3(false); COUNT.draw = 0;
-  assert.equal(frame(s).n, 0); assert.equal(COUNT.draw, 0); assert.equal(P.reads(), 0);
-  assert.equal(F.drawAir3(G, s, VIEW, { time: clock, lvl: -1 }), false, 'the haze of before stays');
-  setFlow3(true);
+  F.bindFlow3(null, P); COUNT.draw = 0;
   assert.equal(frame(s, { dt: 1 }).n, 3); assert.equal(COUNT.draw, 3);
   assert.equal(frame(s, { view: { x0: 40 * T, y0: 40 * T, x1: 50 * T, y1: 50 * T } }).n, 0, 'off screen');
   F.bindFlow3(null, null); assert.equal(frame(s, { dt: 1 }).n, 0, 'a sim part that is not there draws nothing');
-  setFlow3(null);
-});
-
-test('a run goes on through a torn piece and a shut valve, and a pipe beside it stays apart', () => {
-  setFlow3(true);
-  const s = hold(), P = fakePipes({ '5,5': {}, '6,5': { br: true }, '7,5': {}, '8,5': {}, '9,5': {}, '8,4': {} }, STEAMNET);
-  // the sim's masks: a torn piece and one under a shut valve join nothing, nor does the line above
-  const m = { '5,5': 0, '6,5': 0, '7,5': 0, '8,5': 0, '9,5': 0, '8,4': 0 }, bare = P.pipePieces;
-  P.pipePieces = () => bare().map((q) => ({ ...q, m: m[`${q.x},${q.y}`] }));
-  put(s, 'valve', 8, 5); initRuntime(s);
-  F.bindFlow3(null, P); frame(s, { dt: 1 });
-  const at = (x, y) => F.pieceAt(x, y).mask;
-  assert.equal(at(6, 5), 10, 'torn, and still in line'); assert.equal(at(5, 5), 2); assert.equal(at(7, 5), 10); assert.equal(at(8, 5), 10); assert.equal(at(9, 5), 8);
-  assert.equal(at(8, 4), 0, 'the other line does not join the valve');
-  setFlow3(null);
 });
 
 test('a long straight run is few pictures, drawn as long as any of it is in view', () => {
-  setFlow3(true);
   const s = hold(), pipes = {}; for (let x = 4; x < 24; x++) pipes[`${x},5`] = {}; for (let y = 8; y < 14; y++) pipes[`4,${y}`] = { mat: 'iron' }; pipes['12,5'] = { leak: 1 };
   F.bindFlow3(null, fakePipes(pipes, STEAMNET));
   COUNT.draw = 0; assert.equal(frame(s, { dt: 1, view: { x0: 0, y0: 0, x1: 900, y1: 900 } }).n, 26, 'every piece is there'); assert.ok(COUNT.draw <= 11, `${COUNT.draw} pictures`);
   assert.equal(F.pieceAt(12, 5).len, 1, 'a piece with a leak stays its own');
   COUNT.draw = 0; frame(s, { view: { x0: 10 * T, y0: 5 * T, x1: 10.5 * T, y1: 6 * T } }); assert.ok(COUNT.draw >= 1, 'its first tile is off screen, the rest is not');
-  setFlow3(null);
 });
 
 test('an arm that meets a machine ends in a plate, one that meets a pipe does not, whatever the width of the map', () => {
-  setFlow3(true);
   const s = hold();
   F.bindFlow3(null, fakePipes({ '5,5': {}, '5,6': {}, '5,7': {}, '6,6': {}, '5,20': { br: true }, '5,19': {}, '5,21': {}, '5,18': {} }, STEAMNET, { ports: [[7, 6], [5, 4]] }));
   frame(s, { dt: 1 });
   const at = (x, y) => { const r = F.pieceAt(x, y); return [r.mask, r.mach]; };
   assert.deepEqual(at(5, 6), [7, 0]); assert.deepEqual(at(5, 5), [4, 1]); assert.deepEqual(at(5, 7), [1, 0]); assert.deepEqual(at(6, 6), [8, 2]);
   assert.deepEqual(at(5, 20), [5, 0], 'torn, in a run from north to south'); assert.deepEqual(at(5, 18), [4, 0]);
-  setFlow3(null);
 });
 
 test('the clock stands when the game is paused and under Reduce motion, and the marks still show', () => {
-  setFlow3(true);
   const s = hold(); F.bindFlow3(null, fakePipes({ '5,5': { br: 1 } }, STEAMNET));
   for (let k = 0; k < 30; k++) frame(s);
   const a = F.engineFrame(1, 0); for (let k = 0; k < 9; k++) frame(s); assert.notEqual(F.engineFrame(1, 0), a, 'it turns');
@@ -183,11 +155,9 @@ test('the clock stands when the game is paused and under Reduce motion, and the 
   const p0 = paused(); for (let k = 0; k < 25; k++) { frame(s, { held: true }); assert.equal(F.engineFrame(1, 0), p0, 'paused'); }
   for (let k = 0; k < 25; k++) { frame(s, { reduce: true }); assert.equal(F.engineFrame(1, 0), 0, 'Reduce motion'); }
   COUNT.draw = COUNT.fill = 0; F.drawFlowFx(G); assert.ok(COUNT.draw + COUNT.fill > 0, 'the burst is still marked');
-  setFlow3(null);
 });
 
 test('what a part shows comes from the hold: level, valve, warmth, way of the air; an engine runs by its pressure', () => {
-  setFlow3(true);
   const s = hold(); F.bindFlow3(null, fakePipes({}, null));
   const b = (def, o = {}) => ({ id: 9, def, st: 'done', x: 5, y: 5, z: 0, ...o }), wet = (amount) => ({ holds: 'water', amount, capacity: 800, pressure: 50, limit: 150 });
   assert.equal(F.flowState(s, b('tank'), null).v, 0); assert.equal(F.flowState(s, b('tank'), wet(1)).v, 1, 'a drop shows'); assert.equal(F.flowState(s, b('tank'), wet(400)).v, 4); assert.equal(F.flowState(s, b('tank'), wet(900)).v, 8);
@@ -199,7 +169,6 @@ test('what a part shows comes from the hold: level, valve, warmth, way of the ai
   const e = b('steamengine'); assert.equal(F.engineSpeed(s, e, null), 0); assert.equal(F.engineSpeed(s, { ...e, st: 'bp' }, STEAMNET), 0); assert.equal(F.engineSpeed(s, e, { ...STEAMNET, amount: 0 }), 0); assert.equal(F.engineSpeed(s, e, { ...STEAMNET, holds: 'water' }), 0);
   const at = (pressure) => F.engineSpeed(s, e, { ...STEAMNET, pressure });
   assert.ok(at(80) < at(200) && at(200) < at(400), 'more pressure, faster'); assert.equal(at(900), 1); assert.equal(F.engineSpeed(s, { ...e, fakePct: 0 }, STEAMNET), 0, 'full pressure and nothing to turn');
-  setFlow3(null);
 });
 
 test('air: the tint is thin at its worst, clean air has none, and the drift goes to the openings by their rate', () => {
@@ -221,7 +190,6 @@ test('air: the tint is thin at its worst, clean air has none, and the drift goes
 });
 
 test('bad air shows on a level below ground, where the renderer hands over a view of the level and not the hold', async () => {
-  setFlow3(true);
   const { LevelViews } = await import('../../js/engine/render/levelview.js'), { drawHaze } = await import('../../js/engine/render/atmos2fx.js');
   const s = createColony(3, { w: 64, h: 64, d: 6, terrain: TER.ROCK }); s.L.fog.fill(255);
   const z = 2, at = (x, y) => (z * GR.H + y) * GR.W + x;
@@ -233,11 +201,10 @@ test('bad air shows on a level below ground, where the renderer hands over a vie
   const tint = () => { COUNT.fill = 0; clock += 1; s.tick++; drawHaze(G, v, VIEW, { time: clock, lvl: z, state: s }); return COUNT.fill; };
   assert.ok(tint() >= 4, 'a run of tint a row'); assert.deepEqual([...asked], [s], 'the hold is asked, not its view');
   level = 'fresh'; F.bindFlow3({ gasAt: () => ({ node: 7, air: 100, level }) }, null); assert.equal(tint(), 0);
-  setFlow3(null); createColony(7, { w: 64, terrain: TER.GRASS ?? 1 });   // one level again for the tests below
+  createColony(7, { w: 64, terrain: TER.GRASS ?? 1 });   // one level again for the tests below
 });
 
 test('drawing writes nothing into the hold: every part, a wall and a boiler, plans and works in progress', () => {
-  setFlow3(true);
   const s = hold();
   const parts = F.FLOW3_STRUCTS.filter(([id]) => F.flowLook(id) !== 'pipe').map(([id], k) => put(s, id, 4 + (k % 5) * 3, 4 + ((k / 5) | 0) * 3));
   const wall = put(s, 'wall', 8, 12, 'granite'); put(s, 'boiler', 12, 12); put(s, 'pipe', 16, 12, 'copper', { st: 'bp' }); put(s, 'pipe', 17, 12, 'iron', { st: 'frame', work: 6 }); put(s, 'tank', 20, 12, null, { st: 'bp' });
@@ -247,10 +214,9 @@ test('drawing writes nothing into the hold: every part, a wall and a boiler, pla
   for (let k = 0; k < 20; k++) {
     const { ctx } = frame(s, { held: true, dt: 0.2 });
     for (const b of s.bld) if (b) { const e = entries.get(`struct.${b.def}`) || entries.get(b.def); assert.ok(e, b.def); e.draw(G, b, ctx, s); }
-    F.drawFlowFx(G); assert.equal(F.drawAir3(G, s, VIEW, ctx), true);
+    F.drawFlowFx(G); F.drawAir3(G, s, VIEW, ctx);
   }
   assert.equal(stateHash(s), h); assert.equal(JSON.stringify(s.bld), json); assert.ok(wall && parts);
-  setFlow3(null);
 });
 
 test('dust and smoke go with the air of their room, and stand without it; sparks do not', () => {

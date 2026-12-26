@@ -91,12 +91,15 @@ test('the Works era: open while POWER is on, at any tier; its technologies wait 
   assert.equal(hasTech(s, 'axles'), false);
 });
 
+// v0.10.2: a hold captured with a boiler and an engine at work knows exactly these Works technologies
+const KNOWS = { 'v15-w13-flow.ecsave': ['axles', 'sawmill', 'steam'] };
 for (const f of readdirSync(FIX).filter((x) => x.endsWith('.ecsave')).sort()) {
   test(`${f}: the bitset decodes to the same techs (no bit at 40 or beyond; no Works tech known)`, async () => {
     forgetPristine();
     const s = await loadBlob(new Uint8Array(readFileSync(new URL(f, FIX))));
     const bits = s.colony.techs;
-    for (let i = N_OLD; i < bits.length * 8; i++) if (i !== techIndex('simplemachines')) assert.equal((bits[i >> 3] >> (i & 7)) & 1, 0, `bit ${i}`);
-    for (const id of Object.keys(WORKS)) assert.equal(hasTech(s, id), false, `${f}: ${id}`);
+    const knows = KNOWS[f] || [], later = knows.concat('simplemachines').map(techIndex);
+    for (let i = N_OLD; i < bits.length * 8; i++) if (!later.includes(i)) assert.equal((bits[i >> 3] >> (i & 7)) & 1, 0, `bit ${i}`);
+    for (const id of Object.keys(WORKS)) assert.equal(hasTech(s, id), knows.includes(id), `${f}: ${id}`);
   });
 }

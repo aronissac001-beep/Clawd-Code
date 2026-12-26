@@ -63,6 +63,7 @@ export const AIR3 = Object.freeze({
   corpse: 300, filth: 40, seep: 1500,   // a corpse; one unit of filth; a foul seep in the rock
   corpseKinds: Object.freeze(['corpse', 'carcass']),
   sewer: 600,                // a sewer in the space takes this much foul air an hour
+  pit: 50,                   // refuse in a space with a cesspit fouls the air at this percent
   pocket: Object.freeze({ per: 350, hour: 1500 }),   // a gas pocket mined into: units per point of the map's row, then an hour for a day
   // A fire needs air: it goes out under `out` per mille of the normal air and may burn again from `lit`.
   starve: Object.freeze({ out: 450, lit: 600, douse: 12 }),
@@ -118,7 +119,7 @@ export const PIPE = Object.freeze({
   head: 20,                                  // pressure per level of water standing above
   handPush: 120, drivenPush: 240, pushPct: 78,   // a pump stops here, and at this percent of the weakest pipe's limit
   grilleFlow: 4, gasFlow: 200, fan: 200,     // units a step through a grille (water, a gas) and a fan
-  boilerStep: 17, bankPct: 70, engine: 12, radiator: 2,   // steam a step; a minded boiler banks its fire at bankPct of the limit
+  boilerStep: 17, boilerHard: 3, bankPct: 70, engine: 12, radiator: 2,   // steam a step (boilerHard: into a pipe past warnPct, so the letter leaves an hour or two); a minded boiler banks its fire at bankPct of the limit
   tendH: 24, callH: 8, smoke: 6000,          // hours a stoker's visit lasts, and when the next is called; gas units of smoke an hour's fire makes
   warnPct: 80, calmPct: 65, valveAt: 75,     // percent of the limit: the letter, when it may come again, where a relief valve opens
   leakHp: 60, leak: 1,                       // a piece below this many of its 100 points drips this much water a step

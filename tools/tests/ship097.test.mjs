@@ -21,7 +21,6 @@ import { drainTool } from '../../js/ui/w10ui.js';
 import { floodNow, smokeNow, coldNow } from '../../js/ui/explain.js';
 import { fluids2On, activeCount } from '../../js/game/world/fluids.js';
 import { heat2On, isFire } from '../../js/game/world/fuel.js';
-import { atmos2On } from '../../js/game/world/atmos2.js';
 import { fireModeInfo } from '../../js/game/world/temperature.js';
 import { CONTENT } from '../../js/data/index.js';
 
@@ -34,14 +33,14 @@ function colony(seed) {
 test('W10-SHIP: the five W10 flags are on; the v097 What is new set; the Guide articles', () => {
   const flags = readFileSync(new URL('../../js/game/core/flags.js', import.meta.url), 'utf8');
   for (const f of ['FLUIDS2', 'HEAT2', 'ATMOS2', 'RETIRE_ITEMS', 'UX2']) assert.match(flags, new RegExp(`^export const ${f} = true;`, 'm'), f);
-  assert.ok(fluids2On() && heat2On() && atmos2On());
+  assert.ok(fluids2On() && heat2On());
   assert.ok(!CONTENT.get('item', 'almanac'), 'a retired item is gone');
   assert.ok(CONTENT.get('item', 'book'), 'its merge target stays');
   const set = DECK.filter((c) => c.set === 'v097').map((c) => c.id);
   assert.deepEqual(set, ['look97', 'heat97', 'water97', 'air97', 'goods97']);
   for (const id of set) { const t = WHATSNEW_TEXT.cards[id]; assert.ok(t && t.title && t.how.length > 60 && t.how.length <= 240, `${id}: ${t && t.how.length}`); }
   const byId = new Map(GUIDE.articles.map((r) => [r.id, r]));
-  for (const [id, title] of [['rule.water2', 'Water and floods'], ['rule.heat2', 'Heat and rooms'], ['rule.air2', 'Air and smoke'], ['rule.overlays2', 'Overlays and Inspect'], ['rule.items097', 'Fewer, clearer goods']]) {
+  for (const [id, title] of [['rule.water2', 'Water and floods'], ['rule.heat2', 'Heat and rooms'], ['rule.air2', 'Air'], ['rule.overlays2', 'Overlays and Inspect'], ['rule.items097', 'Fewer, clearer goods']]) {
     assert.equal(byId.get(id) && byId.get(id).title, title, id);
     for (const k of byId.get(id).see) assert.ok(byId.has(k) || !k.startsWith('rule.'), `${id} sees ${k}`);
   }

@@ -1,4 +1,4 @@
-// v0.10.2 FART: pipes, gauges, steam and moving air (owner FART; docs/SYSTEMS-V10.md stage 3, flag FLOW3). Render only:
+// v0.10.2 FART: pipes, gauges, steam and moving air (owner FART; docs/SYSTEMS-V10.md stage 3). Render only:
 // it reads saved state, the read functions of js/game/world/pipes.js and gas.js, and render time; it never writes the sim.
 //
 //   FLOW3_ART       { look: (p, o) } drawers in native px: pipe, buried, valve, tank, grille, radiator, engine, gauge
@@ -27,7 +27,6 @@ import * as UT from '../../data/structures/utility.js';
 import { structDef, hasFlag } from '../../game/world/defs.js';
 import * as CONTENT from '../../game/core/content.js';
 import { TILE as T, TER, TER_OPAQUE, W as GW, H as GH, CW, CH, PLANE, clusterOf } from '../../game/core/grid.js';
-import { flow3On } from '../../game/core/flags.js';
 import { mechState } from '../../game/world/mechanisms.js';
 import { PIPE_MAT } from '../../data/flow3.js';
 import * as PIPES from '../../game/world/pipes.js';
@@ -484,7 +483,6 @@ function pipesOf(s, z) {
     PV.list.push(r); PV.by.set(r.y * GW + r.x, r); PV.st.set(r.i, r.st);
     if (same && CK.run && r.st === 2 && old.has(r.i) && old.get(r.i) !== 2) cue('pipeburst', (r.x + 0.5) * T);
   }
-  for (const r of PV.list) if (r.st === 2 || r.valve) rejoin(r);
   for (const r of PV.list) r.code = pipeCode(r.mask, r.mach, r.st, r.up, r.dn, r.lag);
   for (const r of PV.list) {   // plain straight stretches are drawn by their first piece
     if (r.hid || !plain(r)) continue;
@@ -497,19 +495,6 @@ function pipesOf(s, z) {
 export const pieceAt = (x, y) => PV.by.get(y * GW + x) || null;
 const OPP = [[N, S, 0, -1], [E, WW, 1, 0], [S, N, 0, 1], [WW, E, -1, 0]];   // side, the side across, dx, dy (the width of the map is live: never kept)
 const stepOf = (o) => o[3] * GW + o[2];
-/**
- * A torn piece, and the piece under a shut valve, are in no network, so the sim says that they join nothing. On the ground the
- * run still goes through them: join them to the pieces beside them again, straight through where there is one on both sides.
- */
-function rejoin(r) {
-  if (r.mask) return;
-  const at = r.y * GW + r.x, by = OPP.map((o) => PV.by.get(at + stepOf(o)) || null), ns = by[0] && by[2], ew = by[1] && by[3];
-  for (let k = 0; k < 4; k++) {
-    const o = by[k];
-    if (!o || (r.valve && (ns || ew) && !(ns ? k % 2 === 0 : k % 2 === 1))) continue;
-    r.mask |= OPP[k][0]; r.mach &= ~OPP[k][0]; o.mask |= OPP[k][1]; o.mach &= ~OPP[k][1];
-  }
-}
 const RUN_MAX = 8, plain = (r) => (r.code === 10 || r.code === 5) && !r.wall && !r.inset;
 const AT = new Set();   // the tiles with a piece, laid or planned, while they are read
 /** One piece as this file draws it. An arm that meets no other piece ends in a plate on a machine. */
@@ -527,7 +512,7 @@ const WALLS = /wall|palisade|embrasure|window/;
 /** The pipes of the view level, under everything that stands on the ground. Also the start of the frame for the emitters. */
 export function drawPipes3(g, s, view, ctx) {
   fxn = 0;
-  if (!flow3On() || !s || !s.L) return 0;
+  if (!s || !s.L) return 0;
   flowClock(ctx, s);
   const z = ctx.lvl > 0 ? ctx.lvl : 0, list = pipesOf(s, z);
   let n = 0;
@@ -631,8 +616,8 @@ export function installPipes3(registerArt, entryFor, getState, artMeta, kit) {
     const base = boiler ? entryOf(d.id, entryFor(d.id, key, getState), getState, kit) : entryFor(d.id, key, getState), size = d.size || [1, 1];
     const draw = (g, b, ctx, st) => {
       const s = (getState && getState()) || st || ctx.state;
-      if (look === 'pipe' && flow3On() && s && s.bld) { planPipe(g, s, b, ctx); return; }
-      if (b.st !== 'done' || !s || !s.bld || !flow3On()) { base.draw(g, b, ctx, st); return; }
+      if (look === 'pipe' && s && s.bld) { planPipe(g, s, b, ctx); return; }
+      if (b.st !== 'done' || !s || !s.bld) { base.draw(g, b, ctx, st); return; }
       flowClock(ctx, s);
       const odd = (b.rot | 0) & 1, w = odd ? size[1] : size[0], h = odd ? size[0] : size[1];
       if (wall) { base.draw(g, b, ctx, st); const r = PV.z === (b.z | 0) ? PV.by.get(b.y * GW + b.x) : null; if (r && r.wall) wallPipe(g, s, r); return; }
@@ -782,14 +767,13 @@ function cellLevel(x, y, e) {
   for (const [qx, qy, k] of [[cx, cy, (1 - wx) * (1 - wy)], [cx + sx, cy, wx * (1 - wy)], [cx, cy + sy, (1 - wx) * wy], [cx + sx, cy + sy, wx * wy]]) { const v = qx === cx && qy === cy ? e.a : at(qx, qy); if (v < 0) continue; a += v * k; w += k; }
   return w > 0 ? Math.round((a / w) * TSTEP) : 0;
 }
-/** The tint and the drift of the air in view, over the ground and what stands on it, under the darkness. True when it drew for FLOW3. */
+/** The tint and the drift of the air in view, over the ground and what stands on it, under the darkness.*/
 export function drawAir3(g, s, view, ctx) {
-  if (!flow3On()) return false;
-  if (!G || !s || !s.rt) return true;
+  if (!G || !s || !s.rt) return;
   flowClock(ctx, s);
   const z = ctx.lvl > 0 ? ctx.lvl : 0;
   readAir(s, view, z);
-  if (!AV.runs.length) return true;
+  if (!AV.runs.length) return;
   let fs = null;
   for (let k = 0; k < AV.runs.length; k++) {
     const r = AV.runs[k], c = TCOL[r[4].k][r[3]];
@@ -797,7 +781,7 @@ export function drawAir3(g, s, view, ctx) {
     if (c !== fs) { g.fillStyle = c; fs = c; }
     g.fillRect(r[0] * T, r[1] * T, r[2] * T, r[5]);
   }
-  if (ctx.lowDetail) return true;
+  if (ctx.lowDetail) return;
   // the drifting shapes: a few in each area, each on its own way to an opening, never through a wall
   let left = 56;
   for (let q = 0; q < AV.areas.length && left > 0; q++) {
@@ -815,13 +799,12 @@ export function drawAir3(g, s, view, ctx) {
     }
   }
   g.globalAlpha = 1;
-  return true;
 }
 
 /** The push of the air at world (x, y) on a puff of dust or smoke (particles.js), or null. Kept for the areas in view only. */
 export function airPush(x, y) {
   const s = AV.s;
-  if (!s || !flow3On() || CK.t - AV.at > 1) return null;
+  if (!s || CK.t - AV.at > 1) return null;
   const tx = Math.floor(x / T), ty = Math.floor(y / T);
   if (tx < AV.x0 || ty < AV.y0 || tx > AV.x1 || ty > AV.y1) return null;
   const e = NODE.get(areaKey(s, AV.z, tx, ty)), w = e && e.id !== null ? WC.get(e.id) : null;

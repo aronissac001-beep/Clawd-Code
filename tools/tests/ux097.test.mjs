@@ -53,7 +53,7 @@ test('the flag ships on (v0.9.7) and the switch follows it', () => {
 test('flag off: the overlay list, names and legends are exactly as before', () => {
   const s = hold();
   off(() => {
-    assert.deepEqual(overlaysFor(s), OVERLAYS.filter((k) => k !== 'reach' && k !== 'power'));
+    assert.deepEqual(overlaysFor(s), OVERLAYS.filter((k) => !['reach', 'power', 'beauty', 'pipes'].includes(k)));
     assert.ok(!overlaysFor(s).includes('zones'));
     assert.equal(ovName('heat'), t('ov.name.heat'));
     assert.deepEqual(legendOf('heat').map((e) => e.word), [1, 2, 3, 4, 5].map((c) => t('ov.c.heat.' + c)));
@@ -65,7 +65,7 @@ test('overlays: six everyday modes first, Areas added, Temperature in C with the
   on(() => {
     const list = overlaysFor(s);
     assert.deepEqual(list.slice(0, UX2_MAIN.length), UX2_MAIN.slice());   // v0.9.8: Ores joins the everyday views
-    for (const k of ['beauty', 'danger']) assert.ok(list.includes(k), 'nothing is removed: ' + k);
+    assert.ok(list.includes('danger')); assert.ok(!list.includes('beauty'), 'v0.10.2: Beauty has moved in with Rooms');
     assert.equal(ovName('heat'), 'Temperature');
     assert.equal(ovName('zones'), 'Areas');
     const words = legendOf('heat').map((e) => e.word);

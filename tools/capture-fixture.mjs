@@ -124,6 +124,14 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
   const mch = at === 'mech' ? { cmd: await mod('js/game/core/commands.js'), construct: await mod('js/game/work/construct.js'), centre: await mod('js/game/colony/centre.js'), RS: await mod('js/game/colony/research.js'),
     terr: await mod('js/game/world/terrain.js'), pass: await mod('js/game/world/pass.js'), fl: await mod('js/game/world/fluids.js'), M: await mod('js/game/world/mechanisms.js') } : null;
   let mach = null;
+  // v0.10.2 W13-SHIP: --at=flow (bot v4): at the end of day --day the pipe techs are known and, by the place, pipe and link
+  // commands, finished parts stand by the hold: a pump over a spring filling a tank and a campfire through wooden pipe; a second
+  // one feeding a boiler that drives a steam engine and a saw, with a relief valve; and, a level down in the rock, a forge room
+  // whose smoke a fan draws out through a grille and pipe; captured the first tick all three are at work
+  const flw = at === 'flow' ? { cmd: await mod('js/game/core/commands.js'), construct: await mod('js/game/work/construct.js'), centre: await mod('js/game/colony/centre.js'), RS: await mod('js/game/colony/research.js'),
+    terr: await mod('js/game/world/terrain.js'), pass: await mod('js/game/world/pass.js'), fl: await mod('js/game/world/fluids.js'), fog: await mod('js/game/world/fog.js'), PW: await mod('js/game/world/power.js'),
+    G: await mod('js/game/world/gas.js'), P: await mod('js/game/world/pipes.js'), A: await mod('js/game/core/apply.js') } : null;
+  let flow = null;
   const fluids = v4 ? await mod('js/game/world/fluids.js') : null;
   const runBot = v4 ? (await mod('tools/lib/bot4.mjs')).runBot4 : runBot2;
   const breachDay = arg('breach-day', null) === null ? null : +arg('breach-day', '0');
@@ -305,6 +313,44 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
       }
       return mch.M.mechState(s, mach.wheel) === 1 ? { day, ...mach } : null;
     }
+    if (at === 'flow') {
+      const w = flw;
+      if (flow === null) {
+        if (d < day) return null;
+        for (const id of ['carpentry', 'simplemachines', 'mechanisms', 'waterworks', 'axles', 'smithing', 'bloomery', 'steam', 'sawmill']) if (!w.RS.hasTech(s, id)) w.RS.grantTech(s, id);
+        const h = w.centre.centrePlaza(s), z = h.z | 0, T = grid.TER, open = (x, y) => { const i = grid.idx(x, y, z); return w.terr.passable(s, i) && s.rt.occ[i] < 0 && !s.L.fluid[i] && !w.A.checkPlace(s, 'campfire', x, y, 0, z); };
+        const rock = (x, y) => s.L.terrain[grid.idx(x, y, z - 1)] === T.ROCK && open(x, y) && !s.L.plant[grid.idx(x, y, z)];
+        const find = (W0, H0, ok) => { for (let r = 1; r < 60; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const x = h.x + dx, y = h.y + dy; let y1 = x > 2 && y > 2 && x < grid.W - W0 - 3 && y < grid.H - H0 - 3;
+          for (let v = 0; v < H0 && y1; v++) for (let u = 0; u < W0 && y1; u++) if (!ok(x + u, y + v)) y1 = false;
+          if (y1) return [x, y];
+        } throw new Error('--at=flow: no room for it'); };
+        const send = (c) => { const q = w.cmd.applyCommand(s, c); if (!q.ok) throw new Error(`--at=flow: ${JSON.stringify(c)}: ${q.reason}`); return q; };
+        const put = (def, x, y, zz = z, rot = 0) => { const b = s.bld[send({ t: 'place', def, x, y, z: zz, rot }).id]; w.construct.completeBuilding(s, b); return b; };
+        const join = (a, b, mat) => { for (const id of send({ t: 'pipe', op: 'route', from: a.id, to: b.id, mat }).ids) w.construct.completeBuilding(s, s.bld[id]); };
+        const spring = (x, y) => { const i = grid.idx(x, y, z - 1); w.terr.mineTile(s, i); w.pass.setFluid(s, i, w.pass.FL.SOURCE | 7); w.fl.activate(s, i); };
+        const o = find(16, 11, open), X = o[0], Y = o[1]; spring(X + 1, Y + 4); spring(X + 1, Y + 8);
+        const p1 = put('pump', X + 1, Y + 8), tk = put('tank', X + 6, Y + 8), cf = put('campfire', X + 11, Y + 8); join(p1, tk, 'wood'); join(tk, cf, 'wood');
+        const p2 = put('pump', X + 1, Y + 4), bo = put('boiler', X + 3, Y + 1), en = put('steamengine', X + 9, Y + 1); put('gearbox', X + 11, Y + 1); put('powersaw', X + 12, Y + 1); join(bo, en, 'copper'); join(p2, bo, 'copper');
+        w.construct.completeBuilding(s, s.bld[send({ t: 'pipe', op: 'relief', bId: bo.id }).id]); w.PW.boilerFeed(s, bo, 'wood', 48);
+        const f = find(14, 8, rock), A = f[0], B = f[1], at1 = (u, v) => grid.idx(A + u, B + v, z - 1);
+        for (let v = 1; v <= 5; v++) for (let u = 1; u <= 6; u++) w.terr.mineTile(s, at1(u, v));
+        for (let u = 7; u <= 11; u++) w.terr.mineTile(s, at1(u, 3)); w.terr.mineTile(s, at1(10, 4));
+        w.terr.setTerrain(s, at1(12, 3), T.STAIR_U); w.terr.setTerrain(s, grid.idx(A + 12, B + 3, z), T.STAIR_D); for (const u of [3, 9]) w.fog.revealAround(s, at1(u, 3), 7);
+        flow = { at: [X, Y, z], room: [A, B, z - 1], tank: tk.id, boiler: bo.id, engine: en.id, put, join };
+        return null;
+      }
+      if (!flow.forge) {   // the tick after: the door and what stands behind it
+        const [A, B, z] = flow.room; flow.put('door', A + 7, B + 3, z); const fg = flow.put('forge', A + 1, B + 1, z); fg.fuel = 100000;
+        const g = flow.put('grille', A + 4, B + 2, z), fan = flow.put('bellowsfan', A + 10, B + 4, z); flow.join(g, fan, 'wood'); flow.forge = fg.id; flow.grille = g.id;
+        return null;
+      }
+      const g = w.P.grilleState(s, s.bld[flow.grille]), room = w.G.gasAt(s, grid.idx(flow.room[0] + 3, flow.room[1] + 3, flow.room[2]));
+      if (!(w.P.ledger(s, 'water').held >= 150 && w.P.enginePct(s, s.bld[flow.engine]) >= 60 && g && g.way === 'in' && room && room.smoke > 0)) return null;
+      const { put, join, ...rest } = flow; void put; void join;
+      return { day, ...rest, held: { water: w.P.ledger(s, 'water').held, steam: w.P.ledger(s, 'steam').held }, smoke: room.smoke };
+    }
     if (at === 'pending') {
       for (const c of s.col) { if (!standing(c)) continue; const p = perks.pendingChoices(c); if (p.length) return { col: c.id, colName: c.name, choices: p, perks: c.perks.slice() }; }
       return null;
@@ -343,6 +389,7 @@ const WHAT = {
   lamps: (o) => `A real v0.8.6 save with a wall torch and talk: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (LIGHTS2, BRIDGES2 and TALK2 on: its people have been talking), then a finished wall torch hung on the first rock or wall face beside the hold centre that takes one (ring order from the centre); captured the next tick.`,
   fish: (o) => `A real v0.9.0 save with fishing: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (ENGRAVE2, AREAS2 and FISH2 on), then the water nearest the hold centre on its level marked a fishing spot and the Safe area painted around the centre; captured the first tick a catch was landed.`,   // v0.9.0 W7-SHIP
   mech: (o) => `A real v0.10.1 save with machines at work: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then Simple machines and Mechanisms known and, by the place, link and lever commands, two timber gates (a lever, a listening horn), a water gauge with a bell, and a treadwheel turning a hand pump through axles; captured the first tick somebody walks the wheel.`,
+  flow: (o) => `A real v0.10.2 save with air, water and steam at work: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then the pipe techs known and, by the place, pipe and link commands, a pump over a spring filling a tank and a campfire through wooden pipe, a boiler driving a steam engine and a saw with a relief valve, and a forge room in the rock whose smoke a fan draws out through a grille; captured the first tick all three are at work.`,   // v0.10.2 W13-SHIP
   pending: (o) => `A real Stage 2 save with an untaken perk choice: colony bot v2, seed ${o.seed}, difficulty ${o.difficulty || 'default'}, at the first tick a colonist reached a key-skill perk level (bot v2 never answers perk letters).`,
 };
 
@@ -367,7 +414,7 @@ async function main() {
     breachDay: arg('breach-day', null) === null ? null : +arg('breach-day', '0'), bot: arg('bot', 'v2'), fluidMin: +arg('fluid', '8'), forTicks: +arg('for', '30'),
   };
   if (!['v2', 'v4'].includes(o.bot)) { console.error(`capture-fixture: unknown --bot=${o.bot} (v2, v4)`); process.exit(2); }
-  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps' || o.at === 'fish' || o.at === 'mech') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
+  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps' || o.at === 'fish' || o.at === 'mech' || o.at === 'flow') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
   const days2 = o.bot === 'v4' || has('--days2');
   const t0 = Date.now();
   const { bytes, info, facts } = await capture(o);

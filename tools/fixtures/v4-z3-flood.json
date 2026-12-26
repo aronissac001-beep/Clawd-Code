@@ -168,13 +168,13 @@
  },
  "ms": 218462,
  "rebaselined": {
-  "commit": "d407f87",
+  "commit": "65d1c4d",
   "dirty": true,
   "date": "2026-12-26",
-  "note": "v0.10.1 MECH2: Simple machines joins the head start of a hold's banked lore and the pool of books",
+  "note": "v0.10.2 FLOW3: the air of every room and open stretch is one record (an old hold's smoke and foul air are turned into it once, thinned), and hand pumps and treadwheels get worked",
   "hour": {
    "tick": 565877,
-   "hash": "c1768372306a64bc",
+   "hash": "433d207410290fe6",
    "moods": [
     {
      "id": 1,
@@ -258,11 +258,11 @@
   },
   "day": {
    "tick": 579677,
-   "hash": "296bc85bed8d46c9"
+   "hash": "6b36d15804cd6bfe"
   },
   "day2": {
    "tick": 594077,
-   "hash": "4fbe12aec6e18f40"
+   "hash": "951c9a788a805012"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

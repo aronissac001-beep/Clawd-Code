@@ -185,7 +185,7 @@ for (const [vi, vp] of vps.entries()) {
     const errs = [];
     page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
     page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-    await page.goto(srv.url + '?debug=1&climate=1&air=1');
+    await page.goto(srv.url + '?debug=1&climate=1');
     await page.waitForTimeout(400);
     const at = await page.evaluate(async (src) => {
       const make = new Function(`return (${src})`)();

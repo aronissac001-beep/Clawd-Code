@@ -43,7 +43,7 @@ function pumpScene(d = 5) {
 
 test('the data: a hand pump, a floodgate and a glass window a mid-game hold can research', () => {
   const pump = CONTENT.get('structure', 'pump'), fg = CONTENT.get('structure', 'floodgate'), win = CONTENT.get('structure', 'window');
-  assert.equal(pump.tech, 'waterworks'); assert.ok(pump.flags.includes('pump') && pump.flags.includes('lockable'));
+  assert.equal(pump.tech, 'simplemachines'); assert.ok(pump.flags.includes('pump') && pump.flags.includes('lockable'));
   assert.equal(fg.tech, 'mechanisms'); assert.ok(fg.flags.includes('floodgate'));
   assert.equal(win.tech, 'glassblowing'); assert.ok(win.cost.glass > 0);
   for (const t of ['waterworks', 'mechanisms', 'glassblowing']) assert.equal(CONTENT.get('tech', t).era, 'hold');

@@ -1,7 +1,5 @@
 // Pipes and air on the screen (v0.10.2 FUI; docs/SYSTEMS-V10.md stage 3): lay a pipe in two taps, read a network on one card
-// and the air at a glance. UI only: it reads js/game/world/gas.js and js/game/world/pipes.js and sends commands. Off (FLOW3
-// false and no debug switch) every function here answers "nothing" and the older screens stand as they were.
-//   flowOn()                     FLOW3 is on (tests: setFlow3 in the sim; ?flow3=1&worker=0)
+// and the air at a glance. UI only: it reads js/game/world/gas.js and js/game/world/pipes.js and sends commands.
 //   THE PIPES
 //   isFlowPart(b), isFlowDef(d)  a machine a pipe may join; a def of the pipes and air group
 //   netView(s, i | b)            a network in words: { net, pct, zone 'safe'|'high'|'danger'|'none'|'flows' (air passing), holds, amount, capacity, fills, uses }
@@ -25,9 +23,8 @@ import { h, onTap, icon } from './kit.js';
 import { t, has, list } from './strings.js';
 import { TILE, W, H, N, PLANE, CW, CH, zS, TER_FLOOR, getBit } from '../game/core/grid.js';
 import { BUS } from '../game/core/bus.js';
-import { flow3On } from '../game/core/flags.js';
 import { structDef, hasFlag, def } from '../game/core/content.js';
-import { footprint } from '../game/world/power.js';
+import { footprint, boilerState } from '../game/world/power.js';
 import { roomInfo } from '../game/world/rooms.js';
 import { layoutPipes, drawPipes, layoutAir, drawAir, airRank, FLOW_LOOK, AIR_LOOK } from '../engine/render/flow3.js';
 import { partName, nearSpot } from './linkui.js';
@@ -36,6 +33,7 @@ import { levelText } from '../game/tools/levels.js';
 import { lockedWhy } from './architect.js';
 import { defThumb } from './thumbs.js';
 import { FL } from '../game/world/pass.js';
+import { GAS } from '../data/flow3.js';
 import { isWell } from '../game/world/pumps.js';
 import { mechWhy } from '../game/world/sensors.js';
 import * as GAS_JS from '../game/world/gas.js';
@@ -46,7 +44,6 @@ import * as PIPES_JS from '../game/world/pipes.js';
 let G = GAS_JS, P = PIPES_JS;
 /** Tests: stand-ins for the two sim modules. */
 export function bindFlow(gas, pipes) { if (gas) G = gas; if (pipes) P = pipes; }
-export const flowOn = () => flow3On();
 const ask = (M, fn, ...a) => (M && typeof M[fn] === 'function' ? safe(() => M[fn](...a)) : null);
 
 const T = TILE;
@@ -77,6 +74,11 @@ function makers(what, n) {
   return n === 1 ? t(/^[aeio]/.test(name) ? 'flow3.made.oneAn' : 'flow3.made.one', { name }) : t('flow3.made.many', { c: COUNT[n] || String(n), name });
 }
 const LEVELS = Object.freeze(['fresh', 'stale', 'smoky', 'choking', 'scalding', 'explosive']);
+const DAMP_AT = GAS.find((g) => g.id === 'firedamp').warn / 10;
+/** The air at voxel i as the screen names it: firedamp shows from the moment its letter comes, before it can burn. */
+function airOf(s, i) { const a = ask(G, 'gasAt', s, i); return a && a.level === 'fresh' && a.firedamp >= DAMP_AT ? { ...a, level: 'explosive' } : a; }
+/** Does a pipe grille move the air of node id? */
+const pipedAir = (s, id) => s.bld.some((b) => { if (!b || b.def !== 'grille' || b.st !== 'done') return false; const g = ask(P, 'grilleState', s, b); return !!(g && g.way && !g.shut) && ask(G, 'nodeOf', s, ((b.z | 0) * H + b.y) * W + b.x) === id; });
 export const levelWord = (l) => t('flow3.lv.' + (LEVELS.includes(l) ? l : 'fresh'));
 
 /**
@@ -84,17 +86,16 @@ export const levelWord = (l) => t('flow3.lv.' + (LEVELS.includes(l) ? l : 'fresh
  *   text   'Smoky: two forges and no way out.'     fix  { id, label } the one thing to do, or null
  */
 export function airView(s, i) {
-  if (!flowOn()) return null;
-  const a = ask(G, 'gasAt', s, i);
+  const a = airOf(s, i);
   if (!a) return null;
   const n = ask(G, 'gasNode', s, a.node) || a, level = LEVELS.includes(a.level) ? a.level : 'fresh';
   const made = (n.made || []).filter((m) => m && m[1] > 0 && blames(level, a, m[0])).map((m) => makers(m[0], m[1]));
   const ways = waysOut(n.openings || []);
   const out = { node: a.node, level, word: levelWord(level), room: placeWord(s, i), pressure: a.pressure, amounts: a, openings: n.openings || [], made: n.made || [], fix: null };
   const cause = made.length ? list(made, 2) : t('flow3.air.cause.' + level);
-  out.text = level === 'fresh' ? t(ways.n ? 'flow3.air.fine' : 'flow3.air.fineShut') : t('flow3.air.say', { word: out.word, cause, way: ways.text });
+  out.text = level === 'fresh' ? t(ways.n ? 'flow3.air.fine' : pipedAir(s, a.node) ? 'flow3.air.finePipe' : 'flow3.air.fineShut') : t('flow3.air.say', { word: out.word, cause, way: ways.text });
   const f = n.fix && typeof n.fix === 'object' ? n.fix.id || n.fix.k : n.fix;
-  if (level !== 'fresh') out.fix = airFix(s, f || (ways.sky ? null : 'chimney'));
+  if (level !== 'fresh') out.fix = airFix(s, f || (level === 'explosive' ? 'vent' : ways.sky ? null : 'chimney'));
   return out;
 }
 /** How the air gets out of a node: { n, sky, text }. */
@@ -116,7 +117,7 @@ const partRow = (b) => (b ? ask(P, 'pipePart', b) : null);
 export const isFlowPart = (b) => !!partRow(b);
 /** A def of the pipes and air group: the wires of the Build menu, and the overlay that shows while one is placed. */
 const FLOW_DEFS = Object.freeze(['pipe', 'valve', 'tank', 'grille', 'radiator', 'steamengine']);
-export const isFlowDef = (d) => !!d && flowOn() && FLOW_DEFS.includes(d.id);
+export const isFlowDef = (d) => !!d && FLOW_DEFS.includes(d.id);
 const tilesOfB = (b) => { const [x0, y0, x1, y1] = footprint(b), out = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push((b.z | 0) * PLANE + y * W + x); return out; };
 const netAtI = (s, i) => ask(P, 'netAt', s, i);
 /** The words a lever and a card use for it: a valve is open or shut, the rest run or stop. */
@@ -219,20 +220,21 @@ const OWN = Object.freeze([...FLOW_DEFS, 'pump', 'boiler', 'bellowsfan']);
 /** 'Now: turning at 80%': what a pipe machine does, or null (then mechui.js says running or stopped). */
 function nowOf(s, b, v) {
   if (b.def === 'steamengine') { const e = ask(P, 'engineState', s, b); return e ? t(e.pct > 0 ? 'flow3.now.turns' : 'flow3.now.still', { n: e.pct }) : null; }
+  if (b.def === 'boiler') return v ? t(boilerState(b).lit ? 'flow3.now.steams' : 'flow3.now.cold') : null;
   if (b.def === 'radiator') return t(ask(P, 'radiatorOn', s, b) ? 'flow3.now.warm' : 'flow3.now.cold');
   if (b.def === 'grille') { const g = ask(P, 'grilleState', s, b); return g ? t('flow3.grille.' + (g.shut ? 'shut' : g.way || 'rest'), { what: v && v.holds ? low(v.holdsWord) : t('flow3.grille.what') }) : null; }
   return null;
 }
 /** What a pipe part adds to its machine card (mechui.js mechPeek): { sub, body, acts } or null. */
 export function flowPeek(ctx, b) {
-  if (!flowOn() || !b || b.st !== 'done' || !isFlowPart(b)) return null;
+  if (!b || b.st !== 'done' || !isFlowPart(b)) return null;
   const s = ctx.s, v = safe(() => netView(s, b)), w = safe(() => mechWhy(s, b)), held = !!(w && w.key === 'mech2.why.sourceOff' && w.args && s.bld[w.args.src]);   // held: its lever or sensor has the say
   if (!v && !OWN.includes(b.def) && !PI.nets(s).length) return null;
   const ctl = safe(() => controlOf(ctx, b, v)), body = v || ctl ? h('div.ec-flow-box', null, v ? netBlock(ctx, v, b) : null, ctl && !held ? ctl.line : null) : null;
   return { sub: (ctl && ctl.word) || nowOf(s, b, v), piped: !!v, held, note: b.def === 'boiler' && !v ? t('flow3.boiler.alone') : null, body, acts: [[t('flow3.b.connect'), () => startPipe(ctx, { from: b.id }), 'flow-connect']] };
 }
-/** A def the menus leave out: the pipe parts while FLOW3 is off, and the wrapping (a pipe's card asks for it). */
-export const flowHidden = (d) => !!d && (d.id === 'pipelag' || (!flowOn() && FLOW_DEFS.includes(d.id)));
+/** A def the menus leave out: the wrapping (a pipe's card asks for it). */
+export const flowHidden = (d) => !!d && d.id === 'pipelag';
 const place = (ctx, id) => { const d = structDef(id), why = d ? lockedWhy(ctx.s, d) : 'x'; if (why) ctx.toast(`${d ? d.name : ''}: ${why}`, 'bad'); else ctx.startTool({ kind: 'place', def: id }); };
 const again = (ctx) => { const q = ctx.ui && ctx.ui.sel; if (q && !ctx.ui.sheet && !ctx.ui.tool) ctx.select(q, false, true); };
 /** The one button that puts a pipe's, a valve's or a boiler's trouble right: { id, label, run } or null. at: a building or a voxel. */
@@ -360,7 +362,6 @@ export function trailTo(trail, x, y) {
 /** Connect: tap a machine, tap the next one, see the route, Place. Or drag to draw pipe by hand. o.from: a building id or { i: voxel }. */
 export function startPipe(ctx, o = {}) {
   const s = ctx.s;
-  if (!flowOn()) return null;
   const locked = lockedWhy(s, structDef('pipe') || {});
   if (locked) { ctx.toast(`${t('flow3.lay.name')}: ${locked}`, 'bad'); return null; }
   const tl = ctx.startTool({ kind: 'pick', id: 'haul' });
@@ -462,7 +463,6 @@ export function runOf(s, i) {
 }
 /** A pipe shows its own card where it can be seen: while the Pipes overlay is on, or with no floor over it. */
 export function pipePeek(ctx, i) {
-  if (!flowOn()) return null;
   const s = ctx.s, p = PI.at(s, i), plan = p ? null : s.bld.find((b) => b && b.def === 'pipe' && b.st !== 'done' && (b.z | 0) * PLANE + b.y * W + b.x === i);
   if (!(p || plan) || !(pipesPicked(ctx) || !s.L.floor[i])) return null;
   const v = p ? netView(s, i) : null, mat = def('material', p ? p.mat : plan.mat || 'wood'), body = h('div.ec-mech'), name = t('flow3.pipe.name', { mat: mat ? mat.name : '' });
@@ -478,7 +478,7 @@ export function pipePeek(ctx, i) {
 }
 
 // ---- the card of a room's air --------------------------------------------------------------------------------------------------------
-export const airShown = (ctx) => flowOn() && !!(ctx.overlays && ctx.overlays.current && ctx.overlays.current() === 'air');
+export const airShown = (ctx) => !!(ctx.overlays && ctx.overlays.current && ctx.overlays.current() === 'air');
 export function airPeek(ctx, i) {
   if (!airShown(ctx)) return null;
   const s = ctx.s, v = airView(s, i);
@@ -494,10 +494,9 @@ export function airPeek(ctx, i) {
 }
 
 // ---- the Pipes overlay ---------------------------------------------------------------------------------------------------------------
-export const pipesOffered = (s) => flowOn() && (PI.nets(s).length > 0 || s.bld.some((b) => b && isFlowPart(b)));
+export const pipesOffered = (s) => PI.nets(s).length > 0 || s.bld.some((b) => b && isFlowPart(b));
 /** Pipes show while their overlay is on, while one is laid or a pipe part is placed, and while one is selected. { on, focus } */
 export function pipesWanted(ctx) {
-  if (!flowOn()) return { on: false, focus: null };
   const u = ctx.ui || {}, tl = u.tool;
   if (tl) return { on: tl.kind === 'pipe' || tl.kind === 'flowsetup' || (tl.kind === 'place' && isFlowDef(structDef(tl.def))) || pipesPicked(ctx), focus: null };
   if (u.sel && !u.sheet) {
@@ -584,7 +583,7 @@ export function airSpaces(s, z) {
 export function airLayout(s, z) {
   const nodes = [], arrows = [], cells = new Map();
   for (const q of airSpaces(s, z)) {
-    const a = ask(G, 'gasAt', s, q.i);
+    const a = airOf(s, q.i);
     if (!a) continue;
     const bad = a.level && a.level !== 'fresh';
     if (q.cell && bad) {   // neighbouring stretches of the same air carry one word
@@ -599,7 +598,7 @@ export function airLayout(s, z) {
 }
 /** "Pipe" on the card of a floor with a pipe under it: turns the Pipes overlay on and shows the pipe. */
 export function pipeAct(ctx, i) {
-  if (!flowOn() || !PI.at(ctx.s, i) || pipesPicked(ctx)) return null;
+  if (!PI.at(ctx.s, i) || pipesPicked(ctx)) return null;
   return [t('flow3.lay.name'), () => { if (ctx.overlays) ctx.overlays.set('pipes'); const [x, y, z] = xyz(i); ctx.select({ kind: 'tile', tile: i, x, y, z }); }, 'flow-show'];
 }
 /** The openings of a node the air goes out by, on level z: [{ x, y, ux, uy }] (each pair once, from the side it leaves). */
@@ -638,13 +637,13 @@ export function fillAir(s, z, out, st) {
 export const airLegend = () => ['fresh', 'stale', 'smoky', 'explosive'].map((l) => ({ word: levelWord(l), level: l, cls: CLASS[l] }));
 /** The strip's reading: the worst space of the level, in one sentence. */
 export function airSummary(s, z, st, lv) {
-  if (!st.airLevel || st.worstI < 0) return t('flow3.air.sum.clean', { lv });
+  if (!st.airLevel || st.worstI < 0) { const l = airLines(s, z); return l.length ? t('flow3.air.sum.bad', { room: l[0].v.room, word: low(l[0].v.word), n: l.length - 1 }) : t('flow3.air.sum.clean', { lv }); }
   return t('flow3.air.sum.bad', { room: placeWord(s, st.worstI), word: low(levelWord(st.airLevel)), n: Math.max(0, (st.airBad | 0) - 1) });
 }
 /** The details sheet: each space whose air is not fresh, worst first, with its sentence. */
 export function airLines(s, z) {
   const rows = [];
-  for (const q of airSpaces(s, z)) { const a = ask(G, 'gasAt', s, q.i); if (a && a.level && a.level !== 'fresh') rows.push([airRank(a.level), q]); }
+  for (const q of airSpaces(s, z)) { const a = airOf(s, q.i); if (a && a.level && a.level !== 'fresh') rows.push([airRank(a.level), q]); }
   rows.sort((a, b) => b[0] - a[0] || a[1].i - b[1].i);
   return rows.slice(0, 8).map(([, q]) => ({ i: q.i, v: airView(s, q.i) })).filter((r) => r.v);
 }
@@ -657,7 +656,6 @@ export function mountFlow(ctx) {
   const still = () => { const set = (ctx.r && ctx.r.settings) || {}; return !!(set.reduceMotion || set.batterySaver); };
   let words = null;
   const hook = (g, st, view, time) => {
-    if (!flowOn()) return;
     const w = pipesWanted(ctx), z = zv();
     if (w.on) drawPipes(g, cached(cur, s, z, 200, () => layoutPipes(PI.pieces(s, z))), view, { time, reduce: still(), focus: w.focus });
     words = airShown(ctx) ? cached(airCur, s, z, 500, () => airLayout(s, z)) : null;
@@ -706,7 +704,7 @@ export function waterBy(s, i) {
 /** Place the machines one by one, look at the pipe that joins them, Place. */
 export function startFlowSetup(ctx, id) {
   const su = FLOW_SETUPS.find((x) => x.id === id), s = ctx.s;
-  if (!su || !flowOn()) return null;
+  if (!su) return null;
   const why = flowSetupLocked(s, su);
   if (why) { ctx.toast(why, 'bad'); return null; }
   const t0 = ctx.startTool({ kind: 'pick', id: 'haul' });
@@ -787,7 +785,6 @@ export function startFlowSetup(ctx, id) {
 }
 /** The setup cards of the Build menu's Machines group. make(label, o): the menu's own buildCard. */
 export function flowSetupCards(ctx, make) {
-  if (!flowOn()) return [];
   return FLOW_SETUPS.map((su) => {
     const src = structDef(su.id === 'steam' ? 'boiler' : su.parts[0]), locked = flowSetupLocked(ctx.s, su);
     const c = make(t('flow3.su.' + su.id), { thumb: src ? defThumb(src, 32) : null, ic: 'gear', cost: t('flow3.su.sub.' + su.id), locked, act: 'setup-' + su.id, text: t('flow3.su.text.' + su.id), toast: ctx.toast, onPick: () => startFlowSetup(ctx, su.id) });
@@ -803,7 +800,7 @@ const FIGS = Object.freeze({
   'rule.steam': [['boiler', 'steamengine', 'steam', 'engine'], ['boiler', 'radiator', 'steam', 'radiator']],
 });
 export function flowGuideArt(id) {
-  if (!flowOn() || !FIGS[id]) return null;
+  if (!FIGS[id]) return null;
   const pic = (q) => { const d = structDef(q); return d ? h('span.ec-mech-gp', null, defThumb(d, 56) || h('span', { html: icon('gear') }), h('span', { text: d.name })) : null; };
   const box = h('div.ec-mech-figs');
   for (const [a, b, holds, words] of FIGS[id]) { const x = pic(a), y = pic(b); if (x && y) box.append(h('figure.ec-mech-fig', null, h('div', null, x, h('i.ec-flow-run.' + holds, { 'aria-hidden': 'true' }), y), h('figcaption', { text: t('flow3.g.' + words) }))); }

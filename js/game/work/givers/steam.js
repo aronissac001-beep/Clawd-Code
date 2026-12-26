@@ -1,11 +1,10 @@
 // The stoker (v0.10.2 PIPE; world/power.js, the boiler). A hauler carries fuel to a finished boiler that sends its steam or
 // its turn somewhere (wood, else charcoal or coal), and looks in on it: a visit keeps the boiler from being called untended,
-// and lets it bank its fire before its pipe is overfull. Quiet while FLOW3 is off (nobody stoked a boiler before) and in any
+// and lets it bank its fire before its pipe is overfull. Quiet in any
 // hold with no boiler. Claims: the boiler's fuel slot and the units of the stack, or the boiler for a visit.
 import { BUS } from '../../core/bus.js';
 import { idx, tz, tx, ty } from '../../core/grid.js';
 import { bldById } from '../../core/state.js';
-import { flow3On } from '../../core/flags.js';
 import { TICKS_PER_HOUR } from '../../core/time.js';
 import { NEXT, RUN, T, makeJob, registerToil, keyItem, keyFuel, keyBld, myClaim, WORK } from '../jobs.js';
 import { candidates as itemCandidates, freeCount, carried } from '../items.js';
@@ -52,7 +51,6 @@ function target(s, col, b) {
 export const STOKE_GIVER = Object.freeze({
   id: 'stoke', work: 'haul', order: 4,
   candidates(s, col, k) {
-    if (!flow3On()) return [];
     const out = [];
     for (const b of s.bld) { if (!isBoiler(b)) continue; const t = target(s, col, b); if (t) out.push(t); }
     out.sort((p, q) => p.d - q.d || p.key - q.key);
@@ -61,7 +59,7 @@ export const STOKE_GIVER = Object.freeze({
   valid(s, col, t) { const q = target(s, col, bldById(s, t.id)); if (!q) return false; t.plan = q.plan; t.key = q.key; return true; },
   make(s, col, t) { return t.plan; },
   keyOf: (t) => t.key,
-  fromTarget(s, col, tg) { return !flow3On() || !tg || tg.kind !== 'bld' ? null : target(s, col, bldById(s, tg.id)); },
+  fromTarget(s, col, tg) { return !tg || tg.kind !== 'bld' ? null : target(s, col, bldById(s, tg.id)); },
 });
 registerToil('stokefuel', (s, col, job, toil) => {
   const b = bldById(s, toil.b), c = carried(col);

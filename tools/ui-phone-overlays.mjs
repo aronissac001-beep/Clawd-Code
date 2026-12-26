@@ -1,10 +1,9 @@
 // ui-phone --flows=overlays,forecast (EMBERCROWN-WORLD.md 12.7 W5.8 Test and Oracle; owner J, written by I with
 // js/ui/overlays.js, js/ui/shell.js and C's js/engine/render/overlays.js).
 //   node tools/ui-phone.mjs --flows=overlays,forecast [--browser=chromium|webkit] [--vp=name,...]   (or one group)
-// The real app with ?debug=1&climate=1&air=1 (the CLIMATE2 and AIR debug switches: a v2 weather record and an air
-// record), fresh storage per viewport, touch emulation, a new hold, the game paused for the checks.
+// The real app with ?debug=1&climate=1 (the CLIMATE2 debug switch: a v2 weather record), fresh storage per viewport, touch emulation, a new hold, the game paused for the checks.
 // --flows=overlays:
-//   O1 the overlay button opens the picker: Heat, Air, Light, Water, Rooms, Beauty, Danger and Off
+//   O1 the overlay button opens the picker: Heat, Water, Air, Light, Rooms, Areas, Ores, Danger and Off
 //   O2 each overlay in turn: one tap turns it on, the picker closes, its legend shows (>= 3 swatches in the map's
 //      colours, a reading line with no unfilled words), every legend text >= 14 px (the oracle), targets >= 44 pt
 //   O3 one overlay at a time: after every tap exactly one of the renderer's field and rooms overlays is on, and the
@@ -22,8 +21,7 @@
 //   F4 the storm letter (the 'forecast' event): an unread letter titled for the west; opening it turns the camera west
 //   F5 the front in force: "Storm, N h left" ("Storm Nh" on a portrait rail short of room; the label keeps the words)
 //   F6 a v1 record (CLIMATE2 off): no chip
-//   F7 air letters: foul air past the bad line in a seen cell sends one letter on the next hour (once), and a
-//      firedamp blast ('firedamp') sends one that names its level
+//   F7 a firedamp blast ('firedamp') sends one letter that names its level
 // Plus the 14.4 probe (no horizontal overflow, targets >= 44 pt, text >= 14 px, no console errors) on each screen.
 // Screenshots: tools/out/ui-phone/overlays-<vp>-<screen>.png. Exit 0 pass, 1 fail, 2 browser unavailable.
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -32,7 +30,7 @@ import { serve, ROOT } from './lib/static-server.mjs';
 import { launch, UNAVAILABLE } from './lib/browsers.mjs';
 
 const OUT = join(ROOT, 'tools', 'out', 'ui-phone');
-const KINDS = ['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger'];
+const KINDS = ['heat', 'air', 'light', 'water', 'rooms', 'danger'];   // (v0.10.2: Beauty is a word on the Rooms strip)
 const FILL_MS = 4;
 
 const PROBE = () => {
@@ -104,7 +102,7 @@ async function runVp(browser, srv, which, vp, groups) {
     await page.screenshot({ path: join(OUT, `overlays-${vp.name}-${name}.png`) });
   };
   const st = () => page.evaluate(STATE), lg = () => page.evaluate(LEGEND);
-  await page.goto(srv.url + '?debug=1&climate=1&air=1');
+  await page.goto(srv.url + '?debug=1&climate=1');
   await page.waitForTimeout(700);
   await page.evaluate(async () => { const App = await import('/js/ui/app.js'); const s = App.foundNew('overlays-1'); await App.enter(s); });
   await page.waitForTimeout(900);
@@ -120,10 +118,10 @@ async function runVp(browser, srv, which, vp, groups) {
     const pk = await page.evaluate(() => [...document.querySelectorAll('.ec-ov-pick:not([hidden]) [data-act=ov]')].map((b) => b.dataset.ov));
     await screen('picker');
     // a title-founded hold keeps a reach record (ERAS2, as main.js newColony), so Reach may join the row before Off
-    // v0.9.7 (UX2 on): the six everyday modes first (Temperature, Water, Air, Light, Rooms, Areas), then Beauty and Danger
-    const UX2_ORDER = ['heat', 'water', 'air', 'light', 'rooms', 'zones', 'beauty', 'danger', 'off'];
+    // v0.9.7 (UX2 on): the six everyday modes first (Temperature, Water, Air, Light, Rooms, Areas), then Ores and Danger; Pipes and Wires join once there are any
+    const UX2_ORDER = ['heat', 'water', 'air', 'light', 'rooms', 'zones', 'ores', 'danger', 'off'], MORE = ['reach', 'pipes', 'wires'];
     const ux2 = await page.evaluate(async () => (await import('/js/ui/explain.js')).ux2On());
-    flow('O1', `the overlay button opens the picker: ${ux2 ? 'the six everyday modes first, then Beauty, Danger' : '7 overlays'} and Off`, pk.filter((k) => k !== 'reach').join() === (ux2 ? UX2_ORDER : [...KINDS, 'off']).join(), `choices ${pk.join(',')}`);
+    flow('O1', `the overlay button opens the picker: ${ux2 ? 'the six everyday modes first, then Ores, Danger' : '7 overlays'} and Off`, pk.filter((k) => !MORE.includes(k)).join() === (ux2 ? UX2_ORDER : [...KINDS, 'off']).join(), `choices ${pk.join(',')}`);
     // O2 + O3
     const bad2 = [], bad3 = [];
     const rows = [];
@@ -151,23 +149,20 @@ async function runVp(browser, srv, which, vp, groups) {
       const wait = () => new Promise((res) => setTimeout(res, 300));
       const out = {};
       for (const k of ['heat', 'light']) { ov.set(k); sh.loop.poke(); await wait(); out[k] = r.overlays.fieldStats(); }
-      // air: a level under the surface with explored floor; smoke 180 in that floor's cell
-      let z = -1, at = -1;
-      for (let lz = G.zS - 1; lz >= 0 && z < 0; lz--) for (let p = 0; p < G.PLANE; p++) { const i = lz * G.PLANE + p; if (G.TER_FLOOR[s.L.terrain[i]] && G.getBit(s.L.fog, i)) { z = lz; at = i; break; } }
-      if (z < 0) { z = G.zS; at = s.col[0] ? (s.col[0].z | 0) * G.PLANE + Math.floor(s.col[0].y / G.TILE) * G.W + Math.floor(s.col[0].x / G.TILE) : -1; }
-      const A = await import('/js/game/world/air.js');
-      const a = A.airOf(s);
-      if (a && at >= 0) a.smoke[A.cellOf(at)] = 180;
+      // air: a 3 x 3 room dug and seen one level under the surface, an eighth of its air smoke
+      const A = await import('/js/game/world/gas.js'), T = await import('/js/game/world/terrain.js'), { tick } = await import('/js/game/core/sim.js'), a = A.gasRec(s), z = G.zS - 1, c = s.colony.centre;
+      let at = -1;
+      for (let r = 4; r < 30 && at < 0; r++) for (let d = -r; d <= r && at < 0; d++) { const i = G.idx(c.x + d, c.y - r, z); let ok = true; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) if (!G.TER_MINEABLE[s.L.terrain[i + v * G.W + u]]) ok = false; if (ok) at = i; }
+      if (at >= 0) { for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) T.mineTile(s, at + v * G.W + u); (await import('/js/game/world/fog.js')).revealAround(s, at, 4); tick(s); tick(s); A.addGas(s, at, 'smoke', A.gasNode(s, A.nodeOf(s, at)).volume * 1250); }
       sh.setLevel(z); ov.set('air'); sh.loop.poke(); await wait(); ov.frame(); await wait();
       // v0.9.7 (UX2): the legend's how-it-works line comes first, the reading after it
       const lgd = [...document.querySelectorAll('.ec-ov-legend .ec-ov-lg-sum')].map((e) => e.textContent).join(' ');
       out.air = { ...r.overlays.fieldStats(), z, sum: lgd, hasAir: !!a };
-      if (a && at >= 0) a.smoke[A.cellOf(at)] = 0;
       sh.setLevel(G.zS);
       return out;
     });
     await screen('air-level');
-    flow('O4', 'the fields draw: heat and light tint the floor, air reads its record on the view level', o4.heat.lit > 0 && o4.light.lit > 0 && o4.heat.fills > 0 && o4.air.hasAir && o4.air.lit > 0 && /smoke 180/.test(o4.air.sum),
+    flow('O4', 'the fields draw: heat and light tint the floor, air reads its record on the view level', o4.heat.lit > 0 && o4.light.lit > 0 && o4.heat.fills > 0 && o4.air.hasAir && o4.air.lit > 0 && /smok|chok/i.test(o4.air.sum),
       `heat ${o4.heat.lit} tiles, light ${o4.light.lit} tiles, air ${o4.air.lit} tiles on z ${o4.air.z}: "${o4.air.sum}" (air record ${info.air})`);
     // O5: Off
     await tapSel(page, '[data-act=ov-off]');
@@ -243,24 +238,17 @@ async function runVp(browser, srv, which, vp, groups) {
     flow('F6', 'a v1 record: no chip', c6 && c6.hidden, `chip hidden ${c6 && c6.hidden}`);
     // F7
     const f7 = await page.evaluate(async () => {
-      const sh = window.__ecUI.shell, s = sh.state, A = await import('/js/game/world/air.js'), G = await import('/js/game/core/grid.js'), E = await import('/js/game/core/events.js'), T = await import('/js/game/core/time.js');
-      const a = A.airOf(s);
-      if (!a) return { air: false };
+      const sh = window.__ecUI.shell, s = sh.state, A = await import('/js/game/world/air.js'), G = await import('/js/game/core/grid.js'), E = await import('/js/game/core/events.js');
+      if (!A.airOf(s)) return { air: false };
       const c0 = s.col[0], i = (c0.z | 0) * G.PLANE + Math.floor(c0.y / G.TILE) * G.W + Math.floor(c0.x / G.TILE), cell = A.cellOf(i);
       const n0 = sh.letters.list().length;
-      a.foul[cell] = 200;
-      s.tick += T.TICKS_PER_HOUR; sh.overlays.frame();
-      const n1 = sh.letters.list().length, t1 = sh.letters.list()[0].title;
-      s.tick += T.TICKS_PER_HOUR; sh.overlays.frame();
-      const n2 = sh.letters.list().length;
-      a.foul[cell] = 0;
       E.emit(s, 'firedamp', { i, cell, gas: 150 }); E.dispatch(s);
       const n3 = sh.letters.list().length, t3 = sh.letters.list()[0].title;
-      return { air: true, n0, n1, n2, n3, t1, t3 };
+      return { air: true, n0, n3, t3 };
     });
     await page.evaluate(() => window.__ecUI.shell.uiSecond());
     await screen('air-letters');
-    flow('F7', 'air letters: foul air once per level, and a firedamp blast naming its level', f7.air && f7.n1 === f7.n0 + 1 && f7.n2 === f7.n1 && f7.n3 === f7.n2 + 1 && /^Foul air on /.test(f7.t1) && /^A firedamp blast on /.test(f7.t3), JSON.stringify(f7));
+    flow('F7', 'a firedamp blast sends one letter naming its level (stale air and smoke: gas.test.mjs)', f7.air && f7.n3 === f7.n0 + 1 && /^A firedamp blast on /.test(f7.t3), JSON.stringify(f7));
   }
   await ctx.close();
   return { vp: vp.name, flows, screens, problems: [...errs, ...problems] };

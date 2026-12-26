@@ -1,7 +1,6 @@
 // Gate test `flowui` (v0.10.2 FUI): pipes in two taps, the gauge, a room's air in words, the ready-made setups
-// (js/ui/flowui.js, js/engine/render/flow3.js). No page: a small stand-in for the DOM. A blank hold, FLOW3 on.
-import './flow3url.mjs';
-import { test, before, after } from 'node:test';
+// (js/ui/flowui.js, js/engine/render/flow3.js). No page: a small stand-in for the DOM. A blank hold.
+import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 
 /** Enough of a DOM for kit.js h(): elements that keep their class, text, children and attributes. */
@@ -18,8 +17,6 @@ class El {
 globalThis.document = globalThis.document || { createElement: (x) => new El(x), createElementNS: (_, x) => new El(x), createTextNode: (x) => ({ data: x }), body: new El('body'), documentElement: new El('html'), addEventListener() {}, removeEventListener() {} };
 globalThis.Node = globalThis.Node || El;
 
-const { setFlow3 } = await import('../../js/game/core/flags.js');
-setFlow3(true);   // before the data: rows of the first pump and of research read it once
 const { installSim } = await import('../../js/game/core/setup.js');
 const { createColony, initRuntime } = await import('../../js/game/core/state.js');
 const { structDef } = await import('../../js/game/core/content.js');
@@ -37,12 +34,11 @@ const GASJS = await import('../../js/game/world/gas.js');
 const { peekFor } = await import('../../js/ui/peek.js').then((m) => ({ peekFor: m.peekBody || m.peekFor || null }));
 const { tabDefs } = await import('../../js/ui/architect.js');
 const { missingKeys, has } = await import('../../js/ui/strings.js');
-const { FLOW_ARTICLES } = await import('../../js/data/text/guide.js');
+const { GUIDE } = await import('../../js/data/text/guide.js');
 
 let s, W, PLANE, zS, N;
 const TECHS = ['carpentry', 'simplemachines', 'smithing', 'mechanisms', 'masonry2', 'axles', 'waterworks', 'steam'];
-before(() => { installSim({ stage: '2' }); setFlow3(true); });
-after(() => setFlow3(null));
+before(() => { installSim({ stage: '2' }); });
 function fresh() {
   s = createColony('FLOWUI', { w: 96, d: 6, zS: 4 });
   ({ W, PLANE, zS, N } = G0);
@@ -135,8 +131,7 @@ test('the Pipes overlay: shown by itself while pipe is laid or a part is picked,
 });
 test('the picker is shorter: Beauty and Power have moved in with Rooms and Wires', () => {
   fresh(); put('axle', 30, 30); put('lever', 31, 31); put('tank', 46, 40);
-  const on = overlaysFor(s); setFlow3(false); const off = overlaysFor(s); setFlow3(true);
-  assert.ok(on.length < off.length, `${on.length} < ${off.length}`); assert.ok(off.includes('beauty') && off.includes('power') && !off.includes('pipes'));
+  const on = overlaysFor(s);
   assert.ok(!on.includes('beauty') && !on.includes('power') && on.includes('wires') && on.includes('pipes'));
   assert.equal(legendOf('air').length, 4); assert.ok(summaryLine(s, 'pipes', zS).length > 4);
 });
@@ -185,14 +180,8 @@ test('ready-made setups: running water places a pump, a tank and the pipe; a loc
   const vv = s.bld.find((b) => b && b.def === 'valve'); assert.ok(vv, 'with its relief valve'); assert.equal(PIPES.valveState(s, vv).over, true);
   s = createColony(9); initRuntime(s); for (const su of F.FLOW_SETUPS) assert.match(F.flowSetupLocked(s, su), /Needs|research/i);
 });
-test('off: nothing shows', () => {
-  setFlow3(false); fresh();
-  assert.equal(F.pipesOffered(s), false); assert.deepEqual(F.flowSetupCards({ s }, () => null), []); assert.equal(F.startPipe({ s }, {}), null); assert.equal(F.airView(s, I(30, 30)), null); assert.equal(F.flowGuideArt('rule.air2'), null);
-  assert.ok(!tabDefs('machines').concat(tabDefs('utility')).some((d) => ['pipe', 'valve', 'tank', 'grille', 'radiator', 'steamengine'].includes(d.id)));
-  setFlow3(true); assert.ok(tabDefs('machines').some((d) => d.id === 'valve'));
-});
 test('words: every reason of pipes.js has a row, the guide is short, and nothing is missing', () => {
   for (const k of ['burst', 'leak', 'frozen', 'hot', 'frost', 'noFill', 'noPipe', 'mix', 'noSteam', 'lowSteam', 'noLoad', 'noWater', 'noFuel', 'shut', 'dry', 'high', 'empty']) assert.ok(has('flow3.why.' + k), k);
-  for (const a of FLOW_ARTICLES) assert.ok(a.text.split(/\s+/).length < 170, `${a.id}: ${a.text.split(/\s+/).length} words`);
+  for (const a of GUIDE.articles.filter((q) => ['rule.air2', 'rule.pipes', 'rule.steam'].includes(q.id))) assert.ok(a.text.split(/\s+/).length < 170, `${a.id}: ${a.text.split(/\s+/).length} words`);
   assert.deepEqual(missingKeys ? [...missingKeys()].filter((k) => /flow3|pressure/.test(k)) : [], []); assert.ok(structDef('pump')); void peekFor;
 });

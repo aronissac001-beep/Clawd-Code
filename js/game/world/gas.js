@@ -1,6 +1,6 @@
-// v0.10.2 FLOW3: the one gas model (owner AIR; docs/SYSTEMS-V10.md stage 3; balance and gas rows: js/data/flow3.js). While
-// FLOW3 is on it takes the place of the air cells (air.js) and the room lines (atmos2.js): both keep their read functions
-// and answer from here in their old shapes.
+// v0.10.2: the one gas model (owner AIR; docs/SYSTEMS-V10.md stage 3; balance and gas rows: js/data/flow3.js). It took the
+// place of the air cells (air.js) and the room lines (atmos2.js): both keep their read functions and answer from here in
+// their old shapes.
 //
 //   NODES     a node is a space of air: an enclosed room (rooms.js), else the 16 x 16 cell of a level where a tile is under cover
 //             (caverns, tunnels, a porch), else the sky. Its id is a number that survives everything but a change of its own
@@ -33,7 +33,6 @@
 //     addWet(s, i, water)          water let out as mist or drips: damp, then at most a puddle
 
 import { W, H, D, N, PLANE, zS, CW, CH, TER, TER_OPAQUE, TER_FLOOR, ROOF } from '../core/grid.js';
-import { flow3On } from '../core/flags.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
 import { emit, EVENTS } from '../core/events.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../core/time.js';
@@ -57,7 +56,6 @@ import { T as TOIL, END, makeJob } from '../work/jobs.js';
 import { beginJob, endJob } from '../work/reserve.js';
 import { GAS, LIQ, AIR3 as A, AIR_STEPS, AIR_LETTERS } from '../../data/flow3.js';
 
-export { flow3On, setFlow3 } from '../core/flags.js';
 export const GAS_V = 2;
 
 // ---- the gas rows ----------------------------------------------------------------------------------------------------
@@ -71,8 +69,6 @@ const PER_DEPTH = LIQ[0].perDepth;
 const STEPS_H = TICKS_PER_HOUR / A.every;                            // steps an hour
 const ROW = 2;                                                       // a line is [id, wet, ...amounts]
 
-/** Is the gas model running this hold: FLOW3, or a hold that already carries its record. */
-export const gasOn = (s) => flow3On() || !!(s && s.rt && s.rt.air && s.rt.air.v === GAS_V);
 export const gasRec = (s) => (s && s.rt && s.rt.air && s.rt.air.v === GAS_V ? s.rt.air : null);
 const zeros = () => GAS.map(() => 0);
 export const newGas = () => ({ v: GAS_V, n: [], pk: [], out: [], al: [], pd: [], led: { sky: zeros(), src: zeros(), cv: zeros(), w: [0, 0, 0] } });
@@ -305,7 +301,6 @@ const slotOf = (s, t, id) => (id === 0 || id === NOAIR ? 0 : id < 0 ? t.cellAt[-
 // ---- when a space changes its shape (the end of a tick, after the rooms pass) ------------------------------------------------
 /** Keep the map true to the world, and share the gas of every space that was split, joined, dug or walled. */
 export function gasReshape(s) {
-  if (!gasOn(s)) return;
   const m = MAPS.get(s.rt), d = s.rt.dirty;
   if (!m || !s.rt.room) return;   // no map yet: the next use makes it whole
   if (!d.rooms && !d.tiles.length) return;
@@ -391,7 +386,7 @@ function ensure(s) { if (!gasRec(s)) convert(s); return s.rt.air; }
 /** Put `amount` units of a gas into the air at voxel i. Returns the units taken in. */
 export function addGas(s, i, kind, amount) {
   const k = gasIndex(kind), q = Math.floor(amount);
-  if (k < 0 || !(q > 0) || !gasOn(s)) return 0;
+  if (k < 0 || !(q > 0)) return 0;
   const m = mapOf(s);
   if (!m) return 0;
   const a = ensure(s), id = nodeAt(s, i, labKey(m));
@@ -402,7 +397,7 @@ export function addGas(s, i, kind, amount) {
 /** Take up to `amount` units of a gas from the air at voxel i. Returns the units got. */
 export function takeGas(s, i, kind, amount) {
   const k = gasIndex(kind), q = Math.floor(amount);
-  if (k < 0 || !(q > 0) || !gasOn(s)) return 0;
+  if (k < 0 || !(q > 0)) return 0;
   const m = mapOf(s);
   if (!m) return 0;
   const id = nodeAt(s, i, labKey(m));
@@ -416,7 +411,7 @@ export function takeGas(s, i, kind, amount) {
 /** Water let out as mist or drips at voxel i: the space turns damp, and enough of it makes a puddle. Returns the units taken in. */
 export function addWet(s, i, water) {
   const q = Math.floor(water);
-  if (!(q > 0) || !gasOn(s)) return 0;
+  if (!(q > 0)) return 0;
   const m = mapOf(s);
   if (!m) return 0;
   const a = ensure(s), id = nodeAt(s, i, labKey(m));
@@ -445,7 +440,7 @@ function convert(s) {
 }
 
 // ---- what a building does to the air ---------------------------------------------------------------------------------------
-const B_NONE = 0, B_FIRE = 1, B_CHIM = 2, B_VENT = 3, B_FAN = 4, B_SEWER = 5, B_GRILLE = 6, B_LIGHT = 7;
+const B_NONE = 0, B_FIRE = 1, B_CHIM = 2, B_VENT = 3, B_FAN = 4, B_SEWER = 5, B_GRILLE = 6, B_LIGHT = 7, B_PIT = 8;
 const kindMemo = new Map();
 /** { k, smoke (units an hour), flame } of a structure id. */
 function kindOf(id) {
@@ -459,6 +454,7 @@ function kindOf(id) {
     else if (hasFlag(d, 'fan')) k = B_FAN;
     else if (base === 'heat_vent') k = B_GRILLE;
     else if (base === 'sewer') k = B_SEWER;
+    else if (base === 'cesspit') k = B_PIT;
     else if (A.quiet.includes(base) || hasFlag(d, 'noflame')) k = B_NONE;   // (a radiator is warm without a flame)
     else if ((d.heat | 0) > 0 || A.fire[base] > 0) { k = B_FIRE; smoke = A.fire[base] !== undefined ? A.fire[base] : d.workbench ? A.fireBench : A.fireHeat; }
     else if (d.light && d.light.fuel && !A.safeLights.includes(base)) k = B_LIGHT;   // a bare flame: it can set firedamp off
@@ -649,7 +645,8 @@ function scan(src) {
     mark(n);
     if (e.k === B_CHIM) sc.chim[n]++;
     else if (e.k === B_VENT) sc.vent[n]++;
-    else if (e.k === B_SEWER) sc.sew[n] = 1;
+    else if (e.k === B_SEWER) sc.sew[n] |= 1;
+    else if (e.k === B_PIT) sc.sew[n] |= 2;
     else if (e.k === B_FAN) { const p = Math.floor((fanPct(s, b) * A.fan) / 100); if (p > sc.mul[n]) sc.mul[n] = p; }
   }
   return out;
@@ -670,7 +667,7 @@ function sources() {
   const items = s.rt.idx && s.rt.idx.items;
   if (items) for (const kind of A.corpseKinds) for (const id of items[kind] || []) { const it = s.items[id]; if (!it) continue; const n = slotAt(((it.z | 0) * H + it.y) * W + it.x); if (n && !airy(n)) { at(n); turn(n, AIR, FOUL, per(A.corpse)); } }
   const filth = s.colony.work && s.colony.work.filth;
-  if (Array.isArray(filth)) for (const f of filth) { const n = slotAt(f[0]); if (n && !airy(n)) { at(n); turn(n, AIR, FOUL, per(A.filth * (f[1] | 0))); } }
+  if (Array.isArray(filth)) for (const f of filth) { const n = slotAt(f[0]); if (n && !airy(n)) { at(n); turn(n, AIR, FOUL, per(Math.floor((A.filth * (f[1] | 0) * (sc.sew[n] & 2 ? A.pit : 100)) / 100))); } }
   const rock = rockOf(s);
   for (const i of rock.seep) { const n = slotAt(i); if (n && !airy(n)) { at(n); const q = per(A.seep); sc.v[n * K + FOUL] += q; a.led.src[FOUL] += q; } }
   for (const c of s.col) {
@@ -680,7 +677,7 @@ function sources() {
     at(n); sc.who[n]++;
     turn(n, AIR, FOUL, per(A.person));
   }
-  for (const n of sc.marks) if (sc.sew[n] && sc.act[n]) { const q = Math.min(per(A.sewer), sc.v[n * K + FOUL]); sc.v[n * K + FOUL] -= q; a.led.sky[FOUL] -= q; }
+  for (const n of sc.marks) if ((sc.sew[n] & 1) && sc.act[n]) { const q = Math.min(per(A.sewer), sc.v[n * K + FOUL]); sc.v[n * K + FOUL] -= q; a.led.sky[FOUL] -= q; }
   // gas pockets of the rock: mined into, they let go at once and then seep for a day
   const T = s.tick, blow = (i, q) => { const n = slotAt(i); a.led.src[DAMP] += q; if (!n) { a.led.sky[DAMP] -= q; return; } at(n); sc.v[n * K + DAMP] += q; };
   for (const [i, amt] of rock.gas) {
@@ -862,14 +859,14 @@ function nearestGood(s, from) {
 
 // ---- letters ---------------------------------------------------------------------------------------------------------------
 const whereOf = (z) => (D <= 1 ? 'in the hold' : z === zS ? 'on the ground level' : z > zS ? 'upstairs' : zS - z === 1 ? 'one level down' : `${zS - z} levels down`);
-/** Send a letter once for a node (bit), about voxel i. */
+/** Send a letter once for a node (bit), about voxel i. Firedamp waits as an alert until it is read; the rest is small news. */
 function tell(s, a, id, k, bit, i) {
   let x = find(a.al, id);
   if (x < 0) { x = -1 - x; a.al.splice(x, 0, [id, 0]); }
   if (a.al[x][1] & bit) return;
   a.al[x][1] |= bit;
   const z = (i / PLANE) | 0, p = i % PLANE, [title, text] = AIR_LETTERS[k];
-  sendLetter(s, 'minor', { title, text: text.replace('{where}', whereOf(z)), data: { k: 'air', edge: { x: p % W, y: (p / W) | 0, z } } });
+  sendLetter(s, k === 'gas' ? 'incident' : 'minor', { title, text: text.replace('{where}', whereOf(z)), data: { k: 'air', edge: { x: p % W, y: (p / W) | 0, z } } });
 }
 /** One letter a space when its air turns, while there are people or fires in it; a new one only after it cleared. */
 function letters() {
@@ -895,7 +892,6 @@ function letters() {
 /** Slot 'spatial': the map is whole before anything moves a wall this tick (after a load). */
 /** After a load the map is made on the first tick and its openings a level a tick, ready before the first step (no hitch). */
 function mapSystem(s) {
-  if (!gasOn(s)) return;
   const m = MAPS.get(s.rt) || mapOf(s);
   if (!m || m.cold >= D) return;
   const z = m.cold++;
@@ -905,7 +901,6 @@ function mapSystem(s) {
 function lateSystem(s) { const d = s.rt.dirty; if (d.tiles.length && !d.rooms && !d.temperature) gasReshape(s); }
 /** Called by air.js in its slot: true when this model runs the hold (and the old cells rest). */
 export function gasSystem(s) {
-  if (!gasOn(s)) return false;
   if (s.tick % A.every === 0) gasStep(s);
   return true;
 }
@@ -978,7 +973,7 @@ export function gasNode(s, id) {
   for (const q of s.bld) {
     if (!q || q.st !== 'done' || (q.z | 0) !== b.z || q.x < b.x0 - 3 || q.y < b.y0 - 3 || q.x > b.x1 + 3 || q.y > b.y1 + 3) continue;
     const e = bInfo(q);
-    if (e.k === B_NONE || e.k === B_LIGHT || e.k === B_SEWER) continue;
+    if (e.k === B_NONE || e.k === B_LIGHT || e.k === B_SEWER || e.k === B_PIT) continue;
     if (e.k === B_GRILLE) { const p = grillePair(s, q, selfKey); if (p && (p[0] === id || p[1] === id)) add(p[0] === id ? p[1] : p[0], 'grille', A.way.grille, e.v, p[0] === id ? [p[2], p[3]] : [-p[2], -p[3]]); continue; }
     if (nodeAt(s, e.v) !== id) continue;
     if (e.k === B_FIRE) { if (isBurning(s, q)) note(q.def); } else if (e.k === B_CHIM) { chim = true; add(0, 'chimney', A.way.chimney, e.v, [0, -1]); } else if (e.k === B_VENT) { vent = true; add(0, 'vent', A.way.vent, e.v, [0, -1]); } else fan = Math.max(fan, fanPct(s, q));

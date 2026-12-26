@@ -39,7 +39,7 @@ registerToil('pump', (s, col, job, toil) => {
   const ci = colTile(col);
   if (tz(ci) !== (b.z | 0) || cheb(tx(ci), ty(ci), b.x, b.y) > 1) return 'notThere';
   job.work++;
-  if (job.work % PUMP.stroke === 0) pumpStroke(s, b);
+  if (job.work % PUMP.stroke === 0) { pumpStroke(s, b); b.wk = s.tick; }   // wk: when someone last worked it (duty.js)
   return job.work >= PUMP.shift ? NEXT : RUN;
 });
 

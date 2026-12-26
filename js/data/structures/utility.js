@@ -8,7 +8,6 @@
 // content label for menus and tests, never read by a placement gate); a row is paced by its materials,
 // its `tech` and, for furniture, its recipe's minSkill (js/data/recipes.js). A row that must wait for an
 // arrival (a noble's rooms) would keep `tier` with the `arrival` flag; none does yet.
-import { flow3On } from '../../game/core/flags.js';   // v0.10.2 PIPE: while pipes are in the game the first pump is a wooden one
 import { DATA as WORKSHOPS, WINCH_ROWS } from './workshops.js';   // Z2.4: the winch and shaft (2.3)
 
 export const DATA = {
@@ -53,11 +52,10 @@ export const DATA = {
       band: 'village', tech: 'mechanisms', flags: ['lockable', 'liftbridge'], art: 'lock', stage: '2',
       text: 'Three tiles of deck across a channel. Lowered, folk walk over it and water runs under; a lever raises it into a wall that seals the channel against water and foes.' },
     // ---- Stage Z4: water engineering (world/pumps.js) ----
-    { id: 'pump', name: 'Hand pump', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 10, wood: 10, 'ingot:iron': 6 }, work: 120, hp: 200, band: 'village', tech: 'waterworks',
+    // v0.10.2: the first pump is a wooden one; it fills a pipe, or lifts water one level as it always did
+    { id: 'pump', name: 'Hand pump', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 24, block: 6 }, work: 120, hp: 200, band: 'camp', tech: 'simplemachines',
       flags: ['pump', 'lockable'], art: 'struct.pump', stage: '2',
-      text: 'Lifts water one level: it draws from the water under it and pours out on the side it faces. A hauler works it, or a shaft or a water wheel within 6 tiles turns it alone.',
-      ...(flow3On() ? { cost: { wood: 24, block: 6 }, band: 'camp', tech: 'simplemachines',
-        text: 'Fills a pipe with water from under it, beside it or from a well beside it. With no pipe it lifts water one level and pours it out in front. A hauler works it, or a shaft or a water wheel within 6 tiles turns it alone.' } : {}) },
+      text: 'Fills a pipe with water from under it, beside it or from a well beside it. With no pipe it lifts water one level and pours it out in front. A hauler works it, or a shaft or a water wheel within 6 tiles turns it alone.' },
     ...WINCH_ROWS,
     // ---- WATER track (js/game/world/mist.js; art js/engine/art/water.js): fountains run on water from a pump, a channel or a source and make mist ----
     { id: 'spraybasin', name: 'Spray basin', cat: 'utility', tags: ['civic'], kind: 'construct', size: [1, 1], cost: { block: 24 }, work: 150, hp: 300, band: 'village', tech: 'waterworks',
@@ -103,9 +101,9 @@ export const DATA = {
     { id: 'sluice', name: 'Sluice', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 10, 'ingot:iron': 2 }, work: 45, hp: 300, band: 'hold', tech: 'irrigation',
       flags: ['lockable', 'floodgate', 'flammable'], art: 'gate', stage: '2', text: 'A wooden board in a ditch: it lets water into the ditches below it, or shuts them off.' },
     { id: 'cesspit', name: 'Cesspit', cat: 'utility', kind: 'construct', size: [2, 2], cost: { block: 20 }, work: 180, hp: 500, band: 'hold', tech: 'sanitation',
-      beauty: -2, art: 'trash', stage: '2', text: 'A covered pit for the hold\'s waste: refuse under it fouls the air half as much.' },
+      beauty: -2, art: 'trash', stage: '2', text: 'A covered pit for the hold\'s waste: refuse in the same room fouls the air half as much.' },
     { id: 'sewer', name: 'Sewer channel', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 4, lime: 1 }, work: 60, hp: 600, band: 'hold', tech: 'sanitation',
-      art: 'floor', stage: '2', text: 'A covered stone channel that carries waste away: foul air clears a little on its own tile and the four around it.' },
+      art: 'floor', stage: '2', text: 'A covered stone channel that carries waste away. It clears the stale air of the room it is in, a little every hour.' },
     { id: 'cruciblefurnace', name: 'Crucible furnace', cat: 'utility', tags: ['forge'], kind: 'construct', size: [2, 2], cost: { brick: 60, block: 20, 'ingot:steel': 10 }, work: 360, hp: 900,
       band: 'hold', tech: 'crucible', heat: 140, workbench: { workType: 'smith', autoBills: [{ recipe: 'make_cruciblesteel', mode: 'until', n: 20 }] }, art: 'flame', stage: '2',
       text: 'Steel sealed in clay pots with charcoal and fired for a day: it comes out as crucible steel.' },
@@ -175,6 +173,8 @@ export const DATA = {
       flags: ['step'], art: 'struct.grille', stage: '2', text: 'The open end of a pipe. It takes in water, smoke or stale air where it stands, or lets it out. With water it wets the fields within 3 tiles.' },
     { id: 'valve', name: 'Valve', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:copper': 2 }, work: 40, hp: 100, band: 'village', tech: 'waterworks', gate: 'FLOW3',
       flags: ['step'], art: 'struct.valve', stage: '2', text: 'Shuts a pipe, by hand or by a lever or sensor. Set to open by itself, it lets out what is over the pressure you choose, so the pipe never bursts.' },
+    { id: 'pressuregauge', name: 'Pressure gauge', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 4, 'ingot:copper': 2 }, work: 50, hp: 100, band: 'village', tech: 'waterworks', gate: 'FLOW3',
+      flags: ['step'], art: 'struct.pressuregauge', stage: '2', text: 'A dial on a pipe. It reads how near the pipe beside it is to bursting, and works what you link to it: a bell, a valve, a pump.' },
     { id: 'radiator', name: 'Radiator', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:iron': 8 }, work: 80, hp: 200, band: 'crownhold', tech: 'steam', gate: 'FLOW3',
       heat: 160, flags: ['noflame'], art: 'struct.radiator', stage: '2', text: 'Steam from a pipe warms the room, with no flame and no smoke.' },
     { id: 'steamengine', name: 'Steam engine', cat: 'utility', kind: 'construct', size: [2, 2], cost: { 'ingot:iron': 30, brass: 4, gears: 2 }, work: 480, hp: 600, band: 'crownhold', tech: 'steam', gate: 'FLOW3',
@@ -238,16 +238,18 @@ export const LINK = Object.freeze({
  * The sensors, by structure id. A sensor is a source like a plate: it holds what is linked to it one way while its condition is
  * true and lets go when it is not.
  *   senses  'water' depth 0-7 beside it | 'heat' degrees C | 'air' the worst of smoke, damp, foul air and gas, 0-100 |
- *           'foe' tiles to the nearest foe on its level (dir 'above' means one is within `at` tiles, 'below' that none is)
+ *           'foe' tiles to the nearest foe on its level (dir 'above' means one is within `at` tiles, 'below' that none is) |
+ *           'pressure' percent of what the pipe on its tile or beside it can stand
  *   min, max, step, def    the threshold the player sets; dir the side it starts on; act what its targets do at first
  *   band    the dead band: once on, the reading must fall back this far before it lets go
- * Stage 3 (pressure, pipes, gases) adds rows here, a reader in sensors.js READ and valves as targets; nothing else changes.
+ * A new sensor is a row here and a reader in sensors.js READ; nothing else changes.
  */
 const sen = (id, o) => Object.freeze({ id, ...o });
 export const SENSOR = Object.freeze({
   watergauge: sen('watergauge', { senses: 'water', unit: 'depth', min: 1, max: 6, step: 1, def: 3, dir: 'above', act: 'run', band: 1, lo: 0, hi: 7 }),
   foehorn: sen('foehorn', { senses: 'foe', unit: 'tiles', min: 2, max: 14, step: 1, def: 8, dir: 'above', act: 'lock', band: 2, lo: 0, hi: 99 }),
   airgauge: sen('airgauge', { senses: 'air', unit: 'percent', min: 10, max: 90, step: 10, def: 20, dir: 'above', act: 'run', band: 5, lo: 0, hi: 100 }),
+  pressuregauge: sen('pressuregauge', { senses: 'pressure', unit: 'percent', min: 10, max: 100, step: 10, def: 70, dir: 'above', act: 'ring', band: 5, lo: 0, hi: 999 }),
   heatgauge: sen('heatgauge', { senses: 'heat', unit: 'degrees', min: -20, max: 60, step: 5, def: 35, dir: 'above', act: 'ring', band: 2, lo: -99, hi: 999 }),
 });
 /** What a sensor may do to its targets while it is on, in the order the player steps through them. */

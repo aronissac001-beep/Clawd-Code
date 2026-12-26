@@ -24,6 +24,7 @@ import { ghost, anchorFor, nextRot } from '../game/tools/place.js';
 import { levelText } from '../game/tools/levels.js';
 import { lockedWhy } from './architect.js';
 import { defThumb } from './thumbs.js';
+import { openPeople } from './peopleui.js';
 import { isFlowDef, flowFam, flowPeek, flowFix, mountFlow } from './flowui.js';   // v0.10.2 FUI: pipes, steam and air
 
 const T = TILE;
@@ -125,6 +126,7 @@ function fixOf(ctx, b, id) {
     case 'axle': case 'shaft': return r('mech2.fix.axle', () => place(ctx, 'axle'));
     case 'on': return !src && b.def === 'valve' ? flowFix(ctx, b, 'open') : r(b.def === 'valve' ? 'flow3.fix.open' : 'mech2.fix.on', () => turnOn(ctx, src || b));   // v0.10.2 FUI: a valve shut by hand
     case 'water': return r('mech2.fix.water', () => { if (ctx.overlays) ctx.overlays.set('water'); ctx.toast(t('mech2.fix.waterTip')); });
+    case 'work': return r('mech2.fix.work', () => openPeople(ctx, { view: 'Grid' }));   // v0.10.2: nobody hauls
     case 'body': case 'clear': return r('mech2.fix.look', () => goTo(ctx, b));
     default: return flowFix(ctx, b, id);   // v0.10.2 FUI: pipes and boilers
   }
@@ -222,7 +224,7 @@ export function mechPeek(ctx, b, acts) {
     if (li && li.auto) line.append(h('span.ec-mech-w.ec-mech-none', { text: t('mech2.s.auto') }));
     if ((hasFlag(structDef(b.def), 'lockable') && !flow) || b.def === 'alarmbell' || (st.src && !(flow && flow.held))) body.append(line);
   }
-  if (pw && (pw.joined || (kind === 'power' && !why))) {
+  if (pw && (pw.joined || (kind === 'power' && !why && !(flow && flow.piped && b.def === 'boiler')))) {   // a boiler on a pipe turns no axle of its own
     const slow = pw.slowed.length ? t('mech2.pw.slow', { p: pw.pct, who: list([...new Set(pw.slowed.map((x) => (structDef(x.def) || {}).name || x.def))], 3) }) : pw.joined && pw.users && !pw.users.length ? t('mech2.pw.noUser') : pw.joined ? t('mech2.pw.fine') : '';
     body.append(h('div.ec-mech-pw' + (pw.joined && pw.pct < 100 ? '.bad' : ''), null,
       pw.joined ? h('span.ec-mech-bar', { role: 'meter', 'aria-label': t('mech2.pw.a'), 'aria-valuenow': String(pw.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: Math.min(100, pw.make ? (pw.use * 100) / Math.max(pw.make, pw.use) : 0) + '%' } }), h('u', { style: { left: Math.min(100, (pw.make * 100) / Math.max(1, pw.make, pw.use)) + '%' } })) : null,

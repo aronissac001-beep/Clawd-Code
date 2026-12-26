@@ -1,4 +1,4 @@
-// Pipes, tanks, valves and steam (v0.10.2 PIPE; docs/SYSTEMS-V10.md stage 3; owner PIPE; flag FLOW3). Data: js/data/flow3.js
+// Pipes, tanks, valves and steam (v0.10.2 PIPE; docs/SYSTEMS-V10.md stage 3; owner PIPE). Data: js/data/flow3.js
 // (LIQ, PIPED, PIPE_MAT, PIPE, PIPE_BENCH) and the rows pipe, pipelag, valve, tank, grille, radiator, steamengine of
 // js/data/structures/utility.js.
 //
@@ -42,12 +42,11 @@
 // HOOKS for later stages: a new liquid or gas is a row of PIPED (a mixed network carries every row of GAS, new ones too); a new machine is a
 // row of PARTS and a case in feed() or use(). The air a pipe takes or gives is world/gas.js's (takeGas, addGas, addWet; PIPE.gasUnit).
 
-import { W, H, D, PLANE, DX4, DY4, TER, TER_BUILDABLE, TER_WATER, TER_MINEABLE, getBit, setBit } from '../core/grid.js';
+import { W, H, D, zS, PLANE, DX4, DY4, TER, TER_BUILDABLE, TER_WATER, TER_MINEABLE, getBit, setBit } from '../core/grid.js';
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
 import { registerApplier } from '../core/commands.js';
 import { bldById, registerSubMigration } from '../core/state.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
-import { flow3On } from '../core/flags.js';
 import { LIQ, PIPED, PIPE_MAT, PIPE, PIPE_BENCH } from '../../data/flow3.js';
 import { structDef, hasFlag, allOf, materialDef } from './defs.js';
 import { getKey, putKey, dropKey, worldRec, ensureWorld, hash3 } from './worldrec.js';
@@ -68,7 +67,6 @@ import { colTile } from '../work/reserve.js';
 import { spawn as spawnItem } from '../work/items.js';
 import { GAS } from '../../data/flow3.js';
 
-export { flow3On };
 const WATER = 1, STEAM = 2, AIR = 3, NG = GAS.length;
 const LOCKED = 2;
 const DEP = PIPE.depth, UNIT = PIPE.gasUnit, WET = LIQ[0].perDepth / DEP;
@@ -418,8 +416,9 @@ function feed(s, R, v, t, r) {
     if (isBoiler(b)) {
       const p = portFor(s, v, b, STEAM, true), st = b.steam;
       if (!p || p.r !== r || !st || !(st.s > 0) || frozenNet(R, t.id)) continue;
-      if (strain(t, r).r >= PIPE.bankPct && boilerMinded(s, b)) continue;   // the stoker banks the fire
-      const n = Math.min(PIPE.boilerStep, st.s, flowCap(v, p.k, STEAM));
+      const w = strain(t, r).r;
+      if (w >= PIPE.bankPct && boilerMinded(s, b)) continue;   // the stoker banks the fire
+      const n = Math.min(w >= PIPE.warnPct ? PIPE.boilerHard : PIPE.boilerStep, st.s, flowCap(v, p.k, STEAM));
       claim(r, STEAM);
       st.s -= n; r[2] += n; led(R, STEAM)[0] += n; r[3] += n;
     } else if (isGrille(b)) grille(s, R, v, t, r, b);
@@ -540,7 +539,13 @@ function relief(s, R, v, t, r, b) {
   u[2] = n > 0 ? 1 : 0;
   r[3] += n;
 }
-const place = (i) => `at ${xOf(i)}, ${yOf(i)}`;
+/** Where voxel i of network t is, in words: 'by the boiler', 'by the tank 2 levels down'. */
+function place(s, t, i) {
+  let near = null, m = 1e9;
+  for (const id of [...t.ports, ...t.tanks]) { const b = bldById(s, id); if (!b) continue; const q = Math.abs(b.x - xOf(i)) + Math.abs(b.y - yOf(i)) + 8 * Math.abs((b.z | 0) - zOf(i)); if (q < m) { m = q; near = b; } }
+  const d = D > 1 ? zS - zOf(i) : 0, lv = d > 0 ? `${d} level${d > 1 ? 's' : ''} down` : d < 0 ? 'upstairs' : near ? '' : 'on the ground level';
+  return [near ? 'by the ' + nameOf(near) : '', lv].filter(Boolean).join(' ');
+}
 /** Tell the player once about bit `bit` of network id; true when it is new. */
 function tell(s, R, id, bit) { const e = getKey(R.w, id) || putKey(R.w, [id, 0, 0]); if (e[1] & bit) return false; e[1] |= bit; e[2] = s.tick; return true; }
 const untell = (R, id, bit) => { const e = getKey(R.w, id); if (e && (e[1] & bit)) { e[1] &= ~bit; if (!e[1]) dropKey(R.w, id); } };
@@ -554,7 +559,7 @@ function guard(s, R, v, t, r) {
   const what = PIPED[r[1]].id;
   if (w.r <= 100) {
     if (!reliefOn(s, v, t, R) && tell(s, R, t.id, 1)) sendLetter(s, 'incident', { inc: 'pipehot', title: `The ${what} pipe is under strain`,
-      text: `The ${what} in the pipe ${place(t.at)} is at ${w.r} percent of what the pipe can stand. ${r[1] === STEAM ? 'Put a valve on it and set it to open above 75, or lay iron pipe.' : 'Lay it again in metal, or put a valve on it and set it to open above 75.'} At 100 it bursts.`,
+      text: `The ${what} in the pipe ${place(s, t, t.at)} is at ${w.r} percent of what the pipe can stand. ${r[1] === STEAM ? 'Tap the pipe and choose Add a relief valve, or lay iron pipe.' : 'Tap the pipe and choose Add a relief valve, or lay it again in metal.'} At 100 it bursts.`,
       data: { k: 'pipehot', i: t.at, net: t.id } });
     return false;
   }
@@ -572,7 +577,7 @@ function burst(s, R, v, t, r, i) {
   hurt(s, i, k);
   untell(R, t.id, 1);
   sendLetter(s, 'incident', { inc: 'pipeburst', title: `A ${what} pipe burst`,
-    text: `The pressure was more than the pipe ${place(i)} could stand, and it tore open. ${what === 'water' ? 'Water' : what === 'steam' ? 'Steam' : 'Air'} pours out until it is mended. A valve set to open above 75 would have saved it.`,
+    text: `The pressure was more than the pipe ${place(s, t, i)} could stand, and it tore open. ${what === 'water' ? 'Water' : what === 'steam' ? 'Steam' : 'Air'} pours out until it is mended. Tap the pipe to mend it, and give it a relief valve.`,
     data: { k: 'pipeburst', i, net: t.id } });
   recP(s).c++;
 }
@@ -596,7 +601,7 @@ function hour(s, R, v) {
     const cold = T <= PIPE.frostWarn && full ? bare(s, v, t) : [];
     if (!cold.length) { dropKey(R.fz, t.id); untell(R, t.id, 2); continue; }
     if (tell(s, R, t.id, 2)) {
-      sendLetter(s, 'incident', { inc: 'pipefrost', title: 'A water pipe may freeze', text: `It is ${T} degrees outside, and a full water pipe ${place(cold[0])} has no lagging. At ${PIPE.frostAt} it freezes, and then it cracks. Wrap it: tap the pipe, then Lag.`, data: { k: 'pipefrost', i: cold[0], net: t.id } });
+      sendLetter(s, 'incident', { inc: 'pipefrost', title: 'A water pipe may freeze', text: `It is ${T} degrees outside, and a full water pipe ${place(s, t, cold[0])} has nothing round it. At ${PIPE.frostAt} it freezes, and then it cracks. Tap the pipe and choose Wrap it.`, data: { k: 'pipefrost', i: cold[0], net: t.id } });
       continue;
     }
     const told = getKey(R.w, t.id);
@@ -618,7 +623,7 @@ function waters(s, b) {
   return false;
 }
 export function pipeSystem(s) {
-  if ((s.tick | 0) % PIPE.every !== 0 || !flow3On() || !hasPipes(s)) return;
+  if ((s.tick | 0) % PIPE.every !== 0 || !hasPipes(s)) return;
   const R = recN(s), P = recP(s);
   const x = shutList(s);
   if (x.length !== P.x.length || x.some((id, k) => id !== P.x[k])) settle(s);
@@ -653,12 +658,12 @@ function boilerDrink(s, b, n, take) {
   return true;
 }
 /** Does boiler b send its steam into a pipe (and not to its own shaft)? */
-export const boilerPiped = (s, b) => flow3On() && hasPipes(s) && !!portFor(s, view(s), b, STEAM, true);
+export const boilerPiped = (s, b) => hasPipes(s) && !!portFor(s, view(s), b, STEAM, true);
 /** The strain on the pipe boiler b feeds, percent of its limit; 0 with none. */
 export function boilerStrain(s, b) { const p = boilerPiped(s, b) ? portFor(s, view(s), b, STEAM, true) : null; return p ? strain(p.t, p.r).r : 0; }
 /** A pump on a pipe: null when it is on none, else what pumpState says ('ok' | 'dry' | 'full' | 'mix' | 'frozen'). */
 function pumpOn(s, b) {
-  if (!flow3On() || !hasPipes(s)) return null;
+  if (!hasPipes(s)) return null;
   const v = view(s), l = v.ports.get(b.id);
   if (!l) return null;
   const p = portFor(s, v, b, WATER, true);
@@ -697,28 +702,39 @@ function pumpCall(s, b) {
   const p = portFor(s, view(s), b, WATER, true);
   return pressAt(p.t, p.r, b.z | 0) * 100 < pushOf(s, b, p.t) * 60;
 }
+/** What a pressure gauge at b reads: percent of what the pipe on its tile or beside it can stand, or -1 with none. */
+export function pressureNear(s, b) {
+  if (!hasPipes(s)) return -1;
+  const v = view(s), R = recN(s);
+  let m = -1;
+  for (const i of reachOf(s, b)) {
+    const k = v.g.at.get(i) ?? v.g.tankAt.get(i), t = k !== undefined ? v.nets.get(v.g.nodes[k].net) : null;
+    if (t) { const q = strain(t, getKey(R.n, t.id) || [t.id, 0, 0, 0]).r; if (q > m) m = q; }
+  }
+  return m;
+}
 /** How hard engine b turns, percent (0 while it stands still). */
-export const enginePct = (s, b) => (flow3On() ? readUser(s, b.id)[2] : 0);
+export const enginePct = (s, b) => readUser(s, b.id)[2];
 export function engineState(s, b) { return { pct: enginePct(s, b), load: engineLoad(s, b) }; }
-export const radiatorOn = (s, b) => flow3On() && readUser(s, b.id)[2] > 0;
+export const radiatorOn = (s, b) => readUser(s, b.id)[2] > 0;
 /** Bench b has running water by it now. */
-export const benchWatered = (s, b) => flow3On() && !!b && !!PIPE_BENCH[b.def] && readUser(s, b.id)[1] >= PIPE_BENCH[b.def];
+export const benchWatered = (s, b) => !!b && !!PIPE_BENCH[b.def] && readUser(s, b.id)[1] >= PIPE_BENCH[b.def];
 /** The bonus percent running water gives the work of a bench toil. */
 export function pipeWorkPct(s, toil) {
-  if (!toil || toil.t !== 'craft' || !(toil.b >= 0) || !flow3On() || !hasPipes(s)) return 0;
+  if (!toil || toil.t !== 'craft' || !(toil.b >= 0) || !hasPipes(s)) return 0;
   return benchWatered(s, bldById(s, toil.b)) ? PIPE.benchPct : 0;
 }
 /** A bath with running water keeps sickness down as a bathhouse does. */
-export const runningBath = (s) => flow3On() && hasPipes(s) && s.bld.some((b) => b && b.st === 'done' && hasFlag(structDef(b.def), 'bath') && readUser(s, b.id)[1] >= PIPE.bathHour);
+export const runningBath = (s) => hasPipes(s) && s.bld.some((b) => b && b.st === 'done' && hasFlag(structDef(b.def), 'bath') && readUser(s, b.id)[1] >= PIPE.bathHour);
 /** A grille with water stands on voxel i (fields near it are watered). */
 export function pipeWet(s, i) {
-  if (!flow3On() || !hasPipes(s)) return false;
+  if (!hasPipes(s)) return false;
   const id = s.rt.occ[i], b = id >= 0 ? s.bld[id] : null;
   return isGrille(b) && b.st === 'done' && readUser(s, id)[1] > 0;
 }
 /** A tank or a grille with water stands within PIPE.bucketR tiles of voxel i: firefighters fill their buckets there. */
 export function bucketNear(s, i) {
-  if (!flow3On() || !hasPipes(s)) return false;
+  if (!hasPipes(s)) return false;
   const x = xOf(i), y = yOf(i), z = zOf(i);
   for (const b of s.bld) {
     if (!b || b.st !== 'done' || (b.z | 0) !== z || !(isTank(b) || isGrille(b)) || Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) > PIPE.bucketR) continue;
@@ -752,7 +768,7 @@ export function dropPiece(s, i) {
   return true;
 }
 function onBuilt(s, b) {
-  if (!flow3On() || !b) return;
+  if (!b) return;
   const i = (b.z | 0) * PLANE + b.y * W + b.x;
   if (b.def === 'pipe') { setPiece(s, i, b.mat || 'wood', b.rot | 0); return; }
   if (b.def === 'pipelag') { const e = getKey(recP(s).p, i); if (e) { e[3] = 1; recP(s).c++; } return; }
@@ -1006,6 +1022,7 @@ const OPS = {
     if (!t) return no('there is no pipe there');
     const R = recN(s), set = (id) => putKey(R.vs, [id, PIPE.valveAt]);
     for (const id of v.valves) { const b = bldById(s, id), k = v.g.at.get((b.z | 0) * PLANE + b.y * W + b.x); if (k !== undefined && v.g.nodes[k].net === t.id) { set(id); return { ok: true, id }; } }
+    if (valveDue(s, v, t)) return no('a relief valve is planned there already');
     const d = dist(s, v, t);
     const l = t.nodes.filter((k) => v.g.nodes[k].tank < 0).sort((a, b) => (d.get(a) ?? 999) - (d.get(b) ?? 999) || v.g.nodes[a].i - v.g.nodes[b].i);
     for (const k of l) { const i = v.g.nodes[k].i; if (checkPlace(s, 'valve', xOf(i), yOf(i), 0, zOf(i))) continue; const b = planOn(s, 'valve', i, 0, null); set(b.id); return { ok: true, id: b.id }; }
@@ -1026,22 +1043,24 @@ const OPS = {
 };
 
 // ---- reads for the screen ------------------------------------------------------------------------------------------------------------
-/** Steps from what fills the network to each of its nodes. */
+/** Steps from what fills the network to each of its nodes (worked out again each tick: a fan is turned round, a grille takes in or lets out). */
 function dist(s, v, t) {
-  if (t.d) return t.d;
+  if (t.d && t.dAt === s.tick) return t.d;
   const d = new Map(), q = [], nb = [], give = [];
-  for (const id of t.ports) { const b = bldById(s, id), p = b && pipePart(b); if (p && (p.out.length || (isGrille(b) && readUser(s, id)[2] === 2))) give.push(id); }
+  for (const id of t.ports) { const b = bldById(s, id), p = b && pipePart(b); if (p && (b.def === 'bellowsfan' ? fanPush(s, b) : isGrille(b) ? readUser(s, id)[2] === 2 : p.out.length)) give.push(id); }
   for (const id of give.length ? give : t.tanks) { if (!give.length) { const k = t.nodes.find((x) => v.g.nodes[x].tank === id); if (k !== undefined && !d.has(k)) { d.set(k, 0); q.push(k); } continue; } for (const x of v.ports.get(id)) if (x.net === t.id && !d.has(x.k)) { d.set(x.k, 0); q.push(x.k); } }
   for (let y = 0; y < q.length; y++) for (const j of joins(v.g, q[y], nb)) if (v.g.nodes[j].net === t.id && !d.has(j)) { d.set(j, d.get(q[y]) + 1); q.push(j); }
-  t.d = d;
+  t.d = d; t.dAt = s.tick;
   return d;
 }
 const TEXT = {
-  burst: () => 'a pipe has torn open', leak: () => 'a pipe is cracked and leaks', frozen: () => 'the pipe is frozen', hot: (a) => `the pressure is at ${a.n} percent of what the pipe can stand`,
+  burst: () => 'a pipe has torn open', leak: () => 'a pipe is cracked and leaks', frozen: () => 'the pipe is frozen', hot: (a) => `the pressure is at ${a.n} percent of what the pipe can stand`, hotDue: (a) => `the pressure is at ${a.n} percent of what the pipe can stand and its relief valve is not built yet`,
   frost: () => 'it will freeze if it gets colder', noFill: () => 'nothing fills this pipe', wood: () => 'a wooden pipe cannot hold steam', noPipe: () => 'no pipe reaches it', mix: (a) => `the pipe holds ${a.has}`, noSteam: () => 'no steam comes', lowSteam: (a) => `only ${a.n} percent of the steam it needs comes`,
   noLoad: () => 'no shaft joins it', noWater: () => 'no water comes', noFuel: () => 'it has no fuel', shut: () => 'it is shut', dry: () => 'no water under or beside it', high: () => 'it cannot push the water any higher', empty: () => 'it is empty',
 };
 const whyOf = (x, fix = null, args = {}) => ({ key: 'flow3.why.' + x, args, fix, text: TEXT[x](args) });
+/** Is a valve planned on network t and not built yet? */
+const valveDue = (s, v, t) => s.bld.some((b) => { if (!b || b.def !== 'valve' || b.st === 'done') return false; const k = v.g.at.get((b.z | 0) * PLANE + b.y * W + b.x); return k !== undefined && v.g.nodes[k].net === t.id; });
 function info(s, v, t) {
   const R = recN(s), r = getKey(R.n, t.id) || [t.id, 0, 0, 0], w = strain(t, r), ice = frozenNet(R, t.id), sources = [], uses = [];
   for (const id of t.ports) {
@@ -1052,7 +1071,7 @@ function info(s, v, t) {
   }
   let y = null;
   if (t.ends.length) y = whyOf('burst', 'mend'); else if (ice) y = whyOf('frozen', 'lag'); else if (t.leaks.length) y = whyOf('leak', 'mend');
-  else if (w.r >= PIPE.warnPct && !reliefOn(s, v, t, R)) y = whyOf('hot', 'relief', { n: w.r });
+  else if (w.r >= PIPE.warnPct && !reliefOn(s, v, t, R)) y = valveDue(s, v, t) ? whyOf('hotDue', null, { n: w.r }) : whyOf('hot', 'relief', { n: w.r });
   else if (((getKey(R.w, t.id) || [0, 0])[1] & 2) && bare(s, v, t).length) y = whyOf('frost', 'lag');
   else if (!r[2] && !sources.length && uses.length) y = whyOf('noFill', uses.some((id) => pipePart(bldById(s, id)).in.includes('steam')) ? 'boiler' : 'pump');
   return { id: t.id, holds: holdsOf(r[1]), amount: r[2], capacity: capOf(t, r[1]), pressure: w.p, limit: w.lim, sources, uses, leaks: [...t.leaks, ...t.ends].sort((a, b) => a - b), size: t.size, at: t.at, tanks: t.tanks.slice(),
@@ -1094,6 +1113,14 @@ export function pipePieces(s, z = 0) {
     }
     by.set(e[0], o); out.push(o);
   }
+  // a torn piece, and the piece under a shut valve, are in no network, but the run still goes through them to the eye: joined to the
+  // pieces beside them, straight through where there is one on both sides
+  for (const o of out) {
+    const k = v.g.at.get(o.i), cut = o.br || k === undefined;
+    if (!cut && !v.g.nodes[k].iso) continue;
+    const nb = [0, 1, 2, 3].map((d) => by.get(side(o.i, d)) || null), ns = nb[0] && nb[2], ew = nb[1] && nb[3];
+    for (let d = 0; d < 4; d++) if (nb[d] && (cut || !(ns || ew) || (ns ? !(d & 1) : d & 1))) { o.m |= 1 << d; nb[d].m |= 1 << ((d + 2) & 3); }
+  }
   // the machines beside a piece
   for (const [id, l] of v.ports) {
     const b = bldById(s, id); if (!b || (b.z | 0) !== z) continue;
@@ -1125,7 +1152,8 @@ export function ledger(s, holds) {
 }
 /** Why machine b does nothing now, as far as pipes go: null when they are not the reason. */
 export function pipeWhy(s, b) {
-  if (!b || b.st !== 'done' || !flow3On()) return null;
+  if (!b || b.st !== 'done') return null;
+  if (b.def === 'pressuregauge') return pressureNear(s, b) < 0 ? whyOf('noPipe') : null;
   const p = pipePart(b);
   if (!p) return null;
   const R = recN(s), v = view(s), l = v.ports.get(b.id);
@@ -1138,7 +1166,7 @@ export function pipeWhy(s, b) {
   if (bad) return whyOf('mix', 'flush', { has: bad });
   if (want.includes(STEAM) && !isBoiler(b) && l.every((x) => !(getKey(R.n, x.net) || [0, 1])[1] && v.nets.get(x.net).nodes.some((k) => !fits(STEAM, v.g.nodes[k].cls)))) return whyOf('wood', 'pipe');
   const net = v.nets.get(l[0].net), n = info(s, v, net);
-  if (n.key && ['mend', 'lag', 'relief'].includes(n.fix)) return { key: n.key, args: n.args, fix: n.fix, text: n.why };
+  if (n.key && (['mend', 'lag', 'relief'].includes(n.fix) || n.key === 'flow3.why.hotDue')) return { key: n.key, args: n.args, fix: n.fix, text: n.why };
   if (isPump(b)) { const st = pumpOn(s, b); if (st === 'dry') return whyOf('dry', 'water'); const q = portFor(s, v, b, WATER, true); return st === 'full' && q && Math.floor((q.r[2] * 100) / capOf(q.t, WATER)) < 60 ? whyOf('high') : null; }
   if (isBoiler(b)) return boilerWhy(s, b, l);
   if (b.def === 'steamengine') {
@@ -1171,20 +1199,15 @@ export function knowPumps(s) {
 registerSubMigration('pipes', knowPumps, { flag: 'FLOW3', order: 86 });   // before 'know2' (90), as 'mech2'
 
 // ---- install -------------------------------------------------------------------------------------------------------------------------
-const canPlace = (s, d, x, y, rot, z) => {
-  if (d.gate === 'FLOW3' && !flow3On()) return { ok: false, reason: 'not in this hold yet' };
-  return null;
-};
 export function installPipes() {
   if (!BUS.built.includes(onBuilt)) BUS.built.push(onBuilt);
   if (!BUS.removed.includes(onRemoved)) BUS.removed.push(onRemoved);
-  if (!BUS.canPlace.includes(canPlace)) BUS.canPlace.push(canPlace);
   Object.assign(PUMP_HOOK, { state: pumpOn, stroke: pumpInto, call: pumpCall, bucket: bucketNear });
   Object.assign(PIPE_HOOK, { drink: boilerDrink, piped: boilerPiped, strain: boilerStrain, engine: enginePct,
-    fired: (s, b) => { if (flow3On()) addGas(s, (b.z | 0) * PLANE + b.y * W + b.x, 'smoke', PIPE.smoke); } });
+    fired: (s, b) => { addGas(s, (b.z | 0) * PLANE + b.y * W + b.x, 'smoke', PIPE.smoke); } });
   RADIATOR.on = radiatorOn;
   FIELD_HOOK.wet = pipeWet;
-  bindPipePlace((s, def, i, mat) => (def === 'pipelag' ? (getKey(recP(s).p, i) ? null : 'there is no pipe there') : flow3On() ? pipeRefuse(s, i, mat) : 'not in this hold yet'));
+  bindPipePlace((s, def, i, mat) => (def === 'pipelag' ? (getKey(recP(s).p, i) ? null : 'there is no pipe there') : pipeRefuse(s, i, mat)));
   if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'pipes')) registerSystem('mechanisms', 'pipes', pipeSystem, 28);
-  registerApplier('pipe', (s, c) => (flow3On() ? OPS[c.op](s, c) : no('not in this hold yet')));
+  registerApplier('pipe', (s, c) => OPS[c.op](s, c));
 }

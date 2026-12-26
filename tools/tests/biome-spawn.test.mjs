@@ -100,7 +100,8 @@ test('a founded hold of each biome shows >= 3 of its own plants and draws its ow
 // v0.9.4 W9-SHIP re-baselined it: GOALS2 measures a goal each hour (s.colony.goals2) and WORKSHOP2 wears gear from day 1.
 // v0.10.0 W11-SHIP re-baselined it: every hold keeps an understanding record (s.colony.know2), and the three technologies
 // known from the start are no longer counted or chronicled as learned.
-const LEGACY = { seed: 7, days: 3, hash: '333b5ba679632cd8' };
+// v0.10.2 W13-SHIP re-baselined it: the air of every room and open stretch is one record (s.rt.air v3), kept in the save.
+const LEGACY = { seed: 7, days: 3, hash: '5d7ed92b7b9f8819' };
 test('v1 worlds spawn as before: today\'s weights and first herds, the same hash after 3 days', () => {
   const s = foundColony({ seed: LEGACY.seed, name: 'Pin Hold', d: 20 });
   assert.equal(holdBiome(s), null);

@@ -91,13 +91,13 @@
  },
  "ms": 13430,
  "rebaselined": {
-  "commit": "7909bc6",
+  "commit": "65d1c4d",
   "dirty": true,
   "date": "2026-12-26",
-  "note": "v0.10.0: KNOW2 on (an old hold keeps its technologies and its lore becomes understanding once; technologies are learned by doing, from settlers, beaten foes and documents; no study shifts) and no husks in a breach from the deep",
+  "note": "v0.10.2 FLOW3: the air of every room and open stretch is one record (an old hold's smoke and foul air are turned into it once, thinned), and hand pumps and treadwheels get worked",
   "hour": {
    "tick": 121214,
-   "hash": "474422806315dab6",
+   "hash": "0620276be98036d5",
    "moods": [
     {
      "id": 1,
@@ -127,7 +127,7 @@
   },
   "day": {
    "tick": 135014,
-   "hash": "0f91877521339c8b"
+   "hash": "c24ca4332b19c389"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

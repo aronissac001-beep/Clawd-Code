@@ -37,8 +37,7 @@ import { sendLetter, textOf } from './letters.js';
 import { addThought } from '../people/mood.js';
 import { traitFlag } from '../people/defs.js';
 import { setWeather, weatherV2, weatherKind, climateOf, seasonBase, surgeOn, FR } from '../world/weather.js';
-import { airOf, cellOf } from '../world/air.js';
-import { gasRec, addGas } from '../world/gas.js';   // v0.10.2 AIR
+import { addGas } from '../world/gas.js';   // v0.10.2 AIR
 import { AIR3 } from '../../data/flow3.js';
 import { tremor } from '../world/support.js';
 import { setPlant } from '../world/terrain.js';
@@ -209,7 +208,7 @@ export const W6_CAUSES = Object.freeze({
     return K6.fogBiomes.includes(emb(s).biome) || fronts(s).includes('fog') ? ['', { land: landOf(s) }] : null;
   },
   cavern_mist(s) { const c = D > 1 ? openedCaverns(s) : []; return c.length ? ['', { cavern: cavernName(c[0]) }] : null; },
-  foul_air_pocket(s) { return airOf(s) && deepVox(s, K6.deepLevels) ? ['', {}] : null; },
+  foul_air_pocket(s) { return D > 1 && deepVox(s, K6.deepLevels) ? ['', {}] : null; },
   mere_surge(s) {
     const r = emb(s).river, side = r && typeof r.in === 'string' && r.in.length === 1 && 'nesw'.includes(r.in) ? r.in : null;
     return side && weatherV2(s) && !surgeOn(s) ? ['', { side: SIDE[side] }] : null;
@@ -263,16 +262,11 @@ const W6_START = Object.freeze({
   },
   cavern_mist(s, c) { thoughtAll(s, 'cavern_mist'); return textOf('inc_cavern_mist', c.vars); },
   foul_air_pocket(s, c) {
-    const a = airOf(s), v = deepVox(s, K6.deepLevels);
+    const v = deepVox(s, K6.deepLevels);
     const nose = living(s).find((col) => traitFlag(col, 'warn.gas')) || null;
-    const cut = nose ? K6.gasNoseCut : 0, cell = cellOf(v[0]);
-    if (gasRec(s)) {   // v0.10.2 AIR: real gas let into that stretch of tunnel
-      addGas(s, v[0], 'foul', K6.foul * AIR3.pocket.per);
-      addGas(s, v[0], 'firedamp', Math.floor((K6.gas * 150 * (100 - cut)) / 100));
-    } else {
-      a.foul[cell] = Math.min(255, a.foul[cell] + K6.foul);
-      a.gas[cell] = Math.min(255, a.gas[cell] + Math.floor((K6.gas * (100 - cut)) / 100));
-    }
+    const cut = nose ? K6.gasNoseCut : 0;
+    addGas(s, v[0], 'foul', K6.foul * AIR3.pocket.per);   // v0.10.2 AIR: real gas let into that stretch of tunnel
+    addGas(s, v[0], 'firedamp', Math.floor((K6.gas * 150 * (100 - cut)) / 100));
     if (nose) addThought(s, nose, 'gas_smelled');
     const depth = v[1] > 0 ? `${v[1]} levels down` : 'deep in the tunnels';
     return textOf('inc_foul_air_pocket', { depth }) + (nose ? ' ' + textOf('inc_foul_air_nose', { name: nose.name }) : '');

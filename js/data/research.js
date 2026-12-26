@@ -8,7 +8,6 @@
 // Deviation from the 7.12 table: the bloomery's own tech, Bloomery smelting, is a Kindling tech
 // (the 1b bloomery is a Camp building, and the forge Hamlet needs works its iron), free
 // on the first ore. Smelting stays the Forge-era (id 'hearth') tech of 7.12 and opens the alloys (bronze).
-import { flow3On } from '../game/core/flags.js';   // v0.10.2 PIPE
 
 export const DATA = {
   era: [
@@ -69,7 +68,7 @@ export const DATA = {
     { id: 'guildcharters', name: 'Guild charters', era: 'crown', cost: 300, text: 'The guildhall, raised in three tiers, and the apprentice bench. A guildhall counts double for its guild.' },
     { id: 'aqueducts', name: 'Aqueducts', era: 'crown', cost: 450, text: 'The aqueduct span carries water across a gap; the cistern holds it and the channel gate shuts it off.' },
     { id: 'irrigation', name: 'Irrigation', era: 'crown', cost: 300, text: 'Ditches and sluices: a field within 3 tiles of a wet ditch yields a fifth more and does not wither in a drought.' },
-    { id: 'sanitation', name: 'Sanitation', era: 'crown', cost: 350, text: 'The cesspit, the sewer channel and the bathhouse: foul air clears near a sewer, and less sickness spreads.' },
+    { id: 'sanitation', name: 'Sanitation', era: 'crown', cost: 350, text: 'The cesspit, the sewer channel and the bathhouse: foul air clears in a room with a sewer, and less sickness spreads.' },
     { id: 'crucible', name: 'Crucible steel', era: 'crown', cost: 600, text: 'The crucible furnace: steel sealed in clay with charcoal becomes crucible steel, harder than any steel before it.' },
     { id: 'lime', name: 'Lime mortar', era: 'crown', cost: 250, text: 'The lime kiln burns limestone or chalk to quicklime; mortared walls stand half again as strong.' },
     // ---- Works (Crownhold tier or Town scale), appended (EMBERCROWN-CITY.md 8.2, C8.1): rows 41-50. The rows themselves are
@@ -98,7 +97,7 @@ export const DATA = {
     { id: 'fieldworks', name: 'Field fortification', era: 'gearwork', cost: 350, text: 'Earthworks, sally ports and murder holes, and the Star Bastion, whose points cover each other.' },
     { id: 'emberforge', name: 'Ember forging', era: 'gearwork', cost: 900, text: 'The ember furnace, built on the Ember Layer where the rock runs hot: ember-iron, which no fire softens.' },
     // ---- v0.10.1 MEC (a technology's place is its saved bit: new ones go after this one) ----
-    { id: 'simplemachines', name: 'Simple machines', era: 'kindling', cost: 60, text: flow3On() ? 'Wooden levers and gates, a treadwheel to walk, shafts and gears, and a hand pump with wooden pipes and tanks. No iron needed.' : 'Wooden levers and gates, a treadwheel to walk, and wooden shafts and gears to carry its turn. No iron needed.' },
+    { id: 'simplemachines', name: 'Simple machines', era: 'kindling', cost: 60, text: 'Wooden levers and gates, a treadwheel to walk, shafts and gears, and a hand pump with wooden pipes and tanks. No iron needed.' },
   ],
 };
 
@@ -228,7 +227,7 @@ const TREE = {
     { by: 'do', ev: 'crafted', k: 'flour', n: 50, text: 'Grind 50 loads of flour.' },
     { by: 'do', ev: 'built', k: 'well', n: 2, give: 400, text: 'Dig 2 wells.' },
     { by: 'scholar', ev: 'scholar', n: 1, give: 1000, text: 'A visiting scholar teaches it.' },
-    ...(flow3On() ? [{ by: 'do', ev: 'built', k: 'pipe', n: 40, give: 600, text: 'Lay 40 pipes.' }] : []),   // v0.10.2 PIPE: valves come with it
+    { by: 'do', ev: 'built', k: 'pipe', n: 40, give: 600, text: 'Lay 40 pipes.' },   // v0.10.2 PIPE: valves come with it
   ] },
   masonry2: { branch: 'stone', pre: ['masonry', 'smithing'], learn: [
     { by: 'do', ev: 'crafted', k: 'block', n: 120, text: 'Cut 120 loads of blocks.' },

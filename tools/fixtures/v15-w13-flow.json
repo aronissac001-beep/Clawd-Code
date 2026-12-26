@@ -1,0 +1,151 @@
+{
+ "file": "v15-w13-flow.ecsave",
+ "what": "A real v0.10.2 save with air, water and steam at work: colony bot v4, seed 1, a 128 x 128 x 20 hold at the end of game day 30, then the pipe techs known and, by the place, pipe and link commands, a pump over a spring filling a tank and a campfire through wooden pipe, a boiler driving a steam engine and a saw with a relief valve, and a forge room in the rock whose smoke a fan draws out through a grille; captured the first tick all three are at work.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=flow --day=30 --max-days=34 --seed=1 --days2 --out=tools/fixtures/v15-w13-flow.ecsave --root=<worktree of 65d1c4d>",
+ "commit": "65d1c4d",
+ "dirty": true,
+ "bytes": 68510,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 1,
+ "tick": 436200,
+ "hashAtSave": "a7f042baa55bdbc0",
+ "at": {
+  "day": 30,
+  "at": [
+   63,
+   44,
+   14
+  ],
+  "room": [
+   62,
+   75,
+   13
+  ],
+  "tank": 162,
+  "boiler": 165,
+  "engine": 166,
+  "forge": 171,
+  "grille": 172,
+  "held": {
+   "water": 210,
+   "steam": 15
+  },
+  "smoke": 2,
+  "hash": "a7f042baa55bdbc0",
+  "tick": 436200
+ },
+ "colonists": [
+  "Ewan Calder",
+  "Linnet Bramwell",
+  "Hester Thorne",
+  "Dagny Deepmantle",
+  "Ysolt Deepmantle",
+  "Lobb Burrow-of-Pellsey",
+  "Dorra Root-of-Barrowmead",
+  "Pell Burrow-of-Pellsey",
+  "Wenna Hearne"
+ ],
+ "alive": 9,
+ "foes": 0,
+ "reavers": 0,
+ "items": 162,
+ "buildings": 174,
+ "raids": [
+  "reaver_raid:sighted"
+ ],
+ "commands": 592,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 436800,
+   "hash": "44ad52b2fcb4885c",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Ewan Calder",
+     "mood": 6568,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Linnet Bramwell",
+     "mood": 6268,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Hester Thorne",
+     "mood": 6090,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Dagny Deepmantle",
+     "mood": 5787,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Ysolt Deepmantle",
+     "mood": 5678,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Lobb Burrow-of-Pellsey",
+     "mood": 5600,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Dorra Root-of-Barrowmead",
+     "mood": 4900,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Pell Burrow-of-Pellsey",
+     "mood": 5347,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Wenna Hearne",
+     "mood": 4682,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 450600,
+   "hash": "57d83bd33fe10e65"
+  },
+  "day2": {
+   "tick": 463800,
+   "hash": "be4cccd3230e2e8d"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 60373
+}

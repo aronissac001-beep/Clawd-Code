@@ -60,6 +60,8 @@ import { installMist } from './mist.js';
 import * as FLAGS from '../core/flags.js';
 import { FLU2 } from '../../data/fluids2.js';
 import { installFluids2 } from './fluids2.js';
+import { addGas } from './gas.js';
+import { LIQ } from '../../data/flow3.js';
 
 // ---- v0.9 FLU (liquid physics polish) -------------------------------------------------------------------------------
 // FLUIDS2 (core/flags.js): the stepCell2 rules below replace stepCell while the flag is on (tests and ?fluids2=1 turn it on
@@ -74,7 +76,7 @@ import { installFluids2 } from './fluids2.js';
 //               first voxel that is not full and no higher than (source level - 1): U-shapes fill, bounded and cheap;
 //               a breach's source level is the river above it (zS), so breach water rises to zS - 1;
 //   magma       ember spreads one depth step at a time (and still steps every FLOW.ember ticks); water meeting ember makes
-//               obsidian (the ember voxel turns to rock) and boils one depth step of the water: a steam puff (steamEvents);
+//               obsidian (the ember voxel turns to rock) and boils one depth step of the water into steam (gas.js), with a puff (steamEvents);
 //   evaporation, rain and Drain orders are hourly sweeps in world/fluids2.js.
 let F2_DEBUG = null;
 /** Tools and tests: force FLUIDS2 on (true), off (false) or back to the flag (null). */
@@ -200,7 +202,11 @@ function cinder(s, i, w = -1) {
     const m = stoneId(FLU2.obsidian) || stoneId('cinderstone');
     setFluid(s, i, 0); changed.push(i);
     setTerrain(s, i, TER.ROCK, m || s.L.mat[i]);
-    if (w >= 0) { const u = FLU[w], d = (u & FL.DEPTH) - 1; put(s, w, d > 0 || (u & FL.SOURCE) ? (u & ~FL.DEPTH) | (d > 0 ? d : 0) : 0); }
+    if (w >= 0) {
+      const u = FLU[w], d = (u & FL.DEPTH) - 1;
+      put(s, w, d > 0 || (u & FL.SOURCE) ? (u & ~FL.DEPTH) | (d > 0 ? d : 0) : 0);
+      if (d >= 0) addGas(s, w, 'steam', LIQ[0].perDepth);   // v0.10.2: the water that boils is steam in the air there
+    }
     steamPuff(s, w >= 0 ? w : i);
     return;
   }

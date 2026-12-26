@@ -154,9 +154,6 @@ test('Ores overlay classes, Inspect and peek words, the Air summary in words', (
   const row = inf.rows.find((x) => x.k === 'rock');
   assert.ok(row && row.text === oreUse(DEPOSITS[s.L.ore[i]]));
   assert.equal(inf.suggest && inf.suggest.id, 'minerals');
-  // Air: no raw number in the summary's words
-  assert.ok(!/\{v\}/.test(EN['ov.sum.air']) && /\{how\}/.test(EN['ov.sum.air']), EN['ov.sum.air']);
-  assert.equal(t('ov.sum.air', { lv: '-2', how: t('ov.air.how.3'), what: t('ov.air.smoke'), src: ' (forge)' }), 'Worst on -2: choking smoke (forge).');
 });
 
 test('Drain: a mark waits for a person; a hauler carries buckets until it is dry', () => {

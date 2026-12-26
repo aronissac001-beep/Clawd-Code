@@ -1,6 +1,6 @@
 // W6.3 furniture, rooms and air structures (EMBERCROWN-WORLD.md 5 rows 14-15, 6.3; step W6.3; owners G data, B rooms.js,
 // D kit.js). Oracle: a chimney removes its forge's smoke source; a bathing pool refills `damp`. Also: the new rows and
-// the `bath` and `music` roles are registered, older rooms keep their roles, a vent shaft draws 12 a step, a damp lamp
+// the `bath` and `music` roles are registered, older rooms keep their roles, a vent shaft clears a forge's room too, a damp lamp
 // is no flame for firedamp, and every new key has kit art.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +16,8 @@ import { CONTENT } from '../../js/data/index.js';
 import { roomRoles } from '../../js/game/world/defs.js';
 import { roomInfoAt, bathAt, roomsWithRole } from '../../js/game/world/rooms.js';
 import * as A from '../../js/game/world/air.js';
+import * as G from '../../js/game/world/gas.js';
+import { AIR3 } from '../../js/data/flow3.js';
 import { W6_ARTS, PARTS } from '../../js/engine/art/kit.js';
 import { xneedRate } from '../../js/game/people/needs.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
@@ -109,46 +111,34 @@ test('a bathing pool refills damp (Oracle; through F needs.js sourceOf)', { todo
   assert.ok(xneedRate(s, col, 'damp') <= 0, 'away from it damp falls (dry weather)');
 });
 
-/** A spot far from the Hearth with tiles (x0 + 1, y0 + 1) .. (x0 + 4, y0 + 2) in one 16 x 16 air cell, away from the Hearth's cell. */
-function airSpot(s) {
-  const hb = hearth(s), hc = A.cellOf(idx(hb.x + 1, hb.y + 1));
-  for (let dx = 18; dx < 80; dx += 3) {
-    const [x0, y0] = findSite(s, Math.min(W - 10, hb.x + dx), hb.y, 6, 4, 1);
-    const c = A.cellOf(idx(x0 + 1, y0 + 1));
-    if (c !== hc && A.cellOf(idx(x0 + 4, y0 + 2)) === c && A.cellOf(idx(x0 + 2, y0 + 2)) === c) return { x0, y0, c };
+/** A roofed room of 8 x 6 with a door on the surface, and the voxel in its middle. */
+function airRoom(s) {
+  const hb = hearth(s), [x0, y0] = findSite(s, hb.x + 18, hb.y, 10, 8, 1);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 10; x++) {
+    if (x === 0 || y === 0 || x === 9 || y === 7) put(s, x === 4 && y === 7 ? 'door' : 'wall', x0 + x, y0 + y);
+    s.L.roof[idx(x0 + x, y0 + y)] = 1;
   }
-  throw new Error('no air spot');
+  s.rt.dirty.rooms = true; tick(s);
+  const i = idx(x0 + 4, y0 + 3);
+  assert.ok(s.rt.room[i] > 0, 'a room');
+  return { x0, y0, i };
 }
-const NO_DECAY = { decay: false };
+/** Hours of air steps alone. */
+const hours = (s, h) => { for (let k = 0; k < (h * 600) / AIR3.every; k++) { s.tick += AIR3.every; G.gasStep(s); } };
 
-test('a chimney removes its forge\'s smoke source (Oracle)', () => {
-  const s = colony(), { x0, y0, c } = airSpot(s), none = new Uint8Array(A.airCells());
-  put(s, 'forge', x0 + 1, y0 + 1);
-  const a = A.newAir();
-  A.stepAir(s, a, { ...NO_DECAY, vent: none });
-  assert.ok(a.smoke[c] >= A.AIR.src.bench, `the forge smokes: ${a.smoke[c]}`);
-  put(s, 'chimney', x0 + 4, y0 + 1);
-  const b = A.newAir();
-  for (let k = 0; k < 5; k++) A.stepAir(s, b, { ...NO_DECAY, vent: none });
-  assert.equal(b.smoke[c], 0, 'with a chimney in its cell the forge adds no smoke');
+test('a chimney or a vent shaft clears a forge room (Oracle); without one it fills with smoke', () => {
+  const smoke = (more) => { const s = colony(), { x0, y0, i } = airRoom(s); put(s, 'forge', x0 + 1, y0 + 1); if (more) put(s, more, x0 + 6, y0 + 1); G.gasMapClear(s); hours(s, 24); return A.smokeAt(s, i); };
+  const bare = smoke(null), flue = smoke('chimney'), vent = smoke('ventshaft');
+  assert.ok(bare >= 60, `the forge smokes: ${bare}`);
+  assert.ok(flue < 60 && vent < 60, `chimney ${flue}, vent shaft ${vent}`);
 });
 
-test('a vent shaft draws 12 a step from its cell; a damp lamp is no flame for firedamp', () => {
-  const s = colony(), { x0, y0, c } = airSpot(s), none = new Uint8Array(A.airCells());
-  const run = () => { const a = A.newAir(); a.smoke[c] = 100; a.foul[c] = 50; A.stepAir(s, a, { ...NO_DECAY, vent: none }); return a; };
-  const a0 = run();
-  put(s, 'ventshaft', x0 + 2, y0 + 2);
-  const a1 = run();
-  assert.equal(a0.smoke[c] - a1.smoke[c], A.AIR.vent.shaft);
-  assert.equal(a0.foul[c] - a1.foul[c], A.AIR.vent.shaft);
-  // the damp lamp: gas over the blast line, the lamp in the cell, no blast
-  const s2 = colony(), sp = airSpot(s2);
-  put(s2, 'damplamp', sp.x0 + 2, sp.y0 + 2);
-  const heard = [], off = A.onBlast((st, ev) => heard.push(ev));
-  const g = A.newAir();
-  g.gas[sp.c] = 220;
-  A.stepAir(s2, g, { vent: none });
-  assert.equal(heard.length, 0, 'no blast from a damp lamp');
-  assert.ok(g.gas[sp.c] > A.AIR.levels.blast);
-  off();
+test('a damp lamp is no flame for firedamp; a brazier is', () => {
+  const blasts = (def) => {
+    const s = colony(), { x0, y0, i } = airRoom(s), heard = [], off = A.onBlast((st, ev) => heard.push(ev));
+    put(s, def, x0 + 2, y0 + 2).fuel = 9000; G.addGas(s, i, 'firedamp', 48 * 1500); G.gasMapClear(s);
+    hours(s, 0.1); off();
+    return heard.length;
+  };
+  assert.equal(blasts('damplamp'), 0); assert.equal(blasts('brazier'), 1);
 });

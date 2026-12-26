@@ -95,7 +95,6 @@ import { textToBlob, WORLD_KIND } from './game/save/codec.js';
 import { backupDue, dawnIndex, seasonKey, PERSIST_TEXT, MOVE_STEPS, MOVED_TEXT, promptOn, canTurnOffPrompt } from './game/save/backups.js';
 import { randomSeedText } from './engine/rng.js';
 import { setClimate2 } from './game/world/weather.js';
-import { setAir } from './game/world/air.js';
 // ---- v0.8 WRK (the sim in a worker) ----
 import { MainHost, WorkerHost, workerSupported } from './game/core/simhost.js';
 import { WORKER } from './game/core/flags.js';
@@ -589,7 +588,7 @@ export async function startHost(s, o = {}) {
   try {
     const p = pristineOf(s);
     const q = IN_BROWSER ? new URLSearchParams(location.search) : new URLSearchParams('');
-    const flags = { climate: q.get('climate') === '1' ? true : null, air: q.get('air') === '1' ? true : null };
+    const flags = { climate: q.get('climate') === '1' ? true : null };
     await h.start({ bytes: await saveBlob(s), pristine: p, realm: (s.rt && s.rt.realm) || null, stage: o.stage || '2', flags, id: s.id });
     if (app.s !== s) { h.stop(); return { mode: 'main', why: 'closed' }; }
     app.host = h; app.modeWhy = null;
@@ -649,7 +648,6 @@ function boot() {
   const params = new URLSearchParams(location.search);
   app.debug = params.has('debug');
   if (params.get('climate') === '1') setClimate2(true); // CLIMATE2 debug URL (EMBERCROWN-WORLD.md 12.1)
-  if (params.get('air') === '1') setAir(true);          // AIR debug URL (EMBERCROWN-WORLD.md 12.1)
   if (app.debug) installDebugHook();
   applySettings();
   onStorageAlert((kind, text) => {

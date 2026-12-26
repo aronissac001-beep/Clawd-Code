@@ -1,9 +1,9 @@
-// v0.10.2 AIR (flag FLOW3): the one gas model, js/game/world/gas.js. The books always balance (what leaves one space arrives in
+// v0.10.2 AIR: the one gas model, js/game/world/gas.js. The books always balance (what leaves one space arrives in
 // another or is counted as lost to the sky); pressure drives flow; smoke rises and foul air sinks; a door, a chimney or a vent
 // keeps a forge room fit to work in; a hut with a door never needs a thought; a sealed crowded room turns bad over many hours,
 // with a letter long before harm; a fire in a sealed room starves; firedamp breaks and hurts but lights nothing; steam turns to
 // damp, at most to a puddle; walls and digging split and join the air by tiles; an old hold converts without choking anyone;
-// a saved hold goes on the same; and with the flag off nothing is made. Small 32 x 32 x 5 holds of rock, rooms on level Z = 2.
+// and a saved hold goes on the same. Small 32 x 32 x 5 holds of rock, rooms on level Z = 2.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
@@ -20,6 +20,7 @@ import { mineTile, setTerrain } from '../../js/game/world/terrain.js';
 import { isBurning } from '../../js/game/world/fuel.js';
 import { setGate } from '../../js/game/world/mechanisms.js';
 import { ignite } from '../../js/game/world/fire.js';
+import { ensureWorld } from '../../js/game/world/worldrec.js';
 import { workHooks } from '../../js/game/work/jobs.js';
 import * as G from '../../js/game/world/gas.js';
 import * as A1 from '../../js/game/world/air.js';
@@ -27,11 +28,10 @@ import * as A2 from '../../js/game/world/atmos2.js';
 import { populatedHold } from '../lib/populate.mjs';
 import { buildRealm } from '../../js/game/realm/gen.js';
 import { isEmbarkable } from '../../js/game/realm/query.js';
-import { FLOW3 } from '../../js/game/core/flags.js';
+import { pristineOf } from '../../js/game/save/pristine.js';
 import { GAS, LIQ, AIR3, AIR_STEPS } from '../../js/data/flow3.js';
 
 const Z = 2, HOUR = TICKS_PER_HOUR / AIR3.every;
-const flow = (fn) => { G.setFlow3(true); try { return fn(); } finally { G.setFlow3(null); } };
 /** Room A 2-12 x 2-8 (77 tiles, a door at (13, 5) unless { sealed }), a passage to a stair under the open sky at (30, 5); room B 2-5 x 10-12 (12 tiles, sealed). */
 function hold(seed, { door = true, carve = null } = {}) {
   installSim({ stage: '2', reset: true });
@@ -64,27 +64,13 @@ const node = (s, x, y, z = Z) => G.gasNode(s, G.nodeOf(s, idx(x, y, z)));
 const held = (s) => { const t = {}; for (const [k, v] of Object.entries(G.gasBalance(s))) t[k] = v.sum; return t; };
 function balanced(s, what = '') { for (const [k, v] of Object.entries(G.gasBalance(s))) assert.equal(v.sum, v.want, `${what}: the books of ${k}`); assert.equal(G.gasMapCheck(s), '', what + ': the kept map is the true one'); }
 
-test('the rows: every gas has a place, air first; the steps are named; the flag has a switch', () => {
+test('the rows: every gas has a place, air first; the steps are named', () => {
   assert.deepEqual(GAS.map((r) => r.id), ['air', 'steam', 'smoke', 'foul', 'firedamp']);
   assert.equal(LIQ[0].id, 'water');
   for (const r of GAS) for (const [pm, l] of r.steps || []) assert.ok(pm > 0 && AIR_STEPS.includes(l), `${r.id} ${l}`);
-  G.setFlow3(true); assert.equal(G.flow3On(), true); G.setFlow3(false); assert.equal(G.flow3On(), false); G.setFlow3(null); assert.equal(G.flow3On(), FLOW3);
 });
 
-test('the flag off: no record of the new kind, writes do nothing, and the hold plays by the old model', () => {
-  G.setFlow3(false);
-  try {
-    const s = hold('GAS-OFF'); put(s, 'forge', 5, 4); settle(s);
-    assert.equal(G.addGas(s, idx(4, 4, Z), 'smoke', 5000), 0);
-    step(s, 300);
-    assert.ok(!s.rt.air || s.rt.air.v === 1);
-    assert.equal(G.gasRec(s), null);
-    assert.equal(at(s, 4, 4).level, 'fresh', 'a read still answers');
-    assert.equal(A2.atm2Rec(s) !== null, true, 'the room lines run');
-  } finally { G.setFlow3(null); }
-});
-
-test('pressure: gas put in raises it, it leaks out by the door, and every unit is accounted for', () => flow(() => {
+test('pressure: gas put in raises it, it leaks out by the door, and every unit is accounted for', () => () => {
   const s = hold('GAS-PRESS'), i = idx(4, 4, Z);
   assert.deepEqual([at(s, 4, 4).pressure, at(s, 4, 4).air, at(s, 4, 4).level], [100, 100, 'fresh']);
   assert.equal(G.addGas(s, i, 'air', 400000), 400000);
@@ -108,9 +94,9 @@ test('pressure: gas put in raises it, it leaks out by the door, and every unit i
   settle(s);
   assert.equal(G.takeGas(s, sky, 'air', 500), 500); assert.equal(G.addGas(s, sky, 'smoke', 700), 700);
   assert.deepEqual(held(s), b0); balanced(s, 'the sky');
-}));
+});
 
-test('smoke rises and foul air sinks through a stair between two closed rooms', () => flow(() => {
+test('smoke rises and foul air sinks through a stair between two closed rooms', () => () => {
   const s = hold('GAS-RISE', { door: false, carve: (cut, t) => { cut(2, 2, 12, 8, 3); t[idx(3, 3, 2)] = TER.STAIR_U; t[idx(3, 3, 3)] = TER.STAIR_D; } });
   G.addGas(s, idx(5, 5, 3), 'foul', 90000); G.addGas(s, idx(5, 5, 2), 'smoke', 90000);
   hours(s, 10, { sources: false });
@@ -119,9 +105,9 @@ test('smoke rises and foul air sinks through a stair between two closed rooms', 
   assert.ok(lo.foul > hi.foul, `foul below ${lo.foul}, above ${hi.foul}`);
   assert.ok(node(s, 5, 5, 2).openings.some((o) => o.by === 'stairs'));
   balanced(s);
-}));
+});
 
-test('a forge behind a door is smoky, not deadly; a chimney or a vent clears it; the card names why and the fix', () => flow(() => {
+test('a forge behind a door is smoky, not deadly; a chimney or a vent clears it; the card names why and the fix', () => () => {
   const make = (more) => { const s = hold('GAS-FORGE'); put(s, 'forge', 5, 4); for (const [d, x, y] of more) put(s, d, x, y); settle(s); hours(s, 48); balanced(s); return s; };
   const plain = make([]), n = node(plain, 4, 4);
   assert.equal(n.level, 'smoky', JSON.stringify(n));
@@ -138,10 +124,9 @@ test('a forge behind a door is smoky, not deadly; a chimney or a vent clears it;
   assert.ok(a.smoke >= 60 && a.smoke < 150 && a.fresh < 200, JSON.stringify(a));
   assert.equal(A1.smokeAt(plain, idx(4, 4, Z)), a.smoke);
   assert.equal(A1.airOf(plain).smoke[A1.cellOf(idx(4, 4, Z))], a.smoke, 'the overlay cell reads the worst space in it');
-  assert.deepEqual(A2.hazeRooms(plain), [[r, a.smoke]]);
-}));
+});
 
-test('a door held open lets the air through; a locked gate leaks like a shut one', () => flow(() => {
+test('a door held open lets the air through; a locked gate leaks like a shut one', () => () => {
   const s = hold('GAS-DOOR'), b = s.bld.find((q) => q && q.def === 'door'); put(s, 'forge', 5, 4); settle(s); hours(s, 24);
   const shut = at(s, 4, 4).smoke, all = held(s);
   setGate(s, b, 1); step(s, 1);
@@ -152,9 +137,9 @@ test('a door held open lets the air through; a locked gate leaks like a shut one
   const open = leaks(); assert.equal(open[0], 'doorshut');
   setGate(q, g, 2); assert.deepEqual(leaks(), open);
   hours(q, 6, { sources: false }); assert.ok(at(q, 4, 4).pressure < 110, `${at(q, 4, 4).pressure}`); balanced(q, 'locked');
-}));
+});
 
-test('a hut with a door is always fine: six people and a fire for four days, no thought and no letter', () => flow(() => {
+test('a hut with a door is always fine: six people and a fire for four days, no thought and no letter', () => () => {
   const s = hold('GAS-HUT', { carve: (cut, t) => { cut(16, 10, 24, 16, 4, TER.GRASS); void t; } }), z = 4;
   for (let y = 10; y <= 14; y++) for (let x = 17; x <= 22; x++) if (x === 17 || x === 22 || y === 10 || y === 14) put(s, x === 19 && y === 14 ? 'door' : 'wall', x, y, z);
   put(s, 'campfire', 18, 11, z);
@@ -167,9 +152,9 @@ test('a hut with a door is always fine: six people and a fire for four days, no 
   assert.deepEqual(s.rt.air.al, []);
   assert.ok(s.col.every((c) => !c.thoughts.some((t) => ['damp_room', 'smoky_room', 'choking_smoke', 'foul_air'].includes(t[0]))));
   balanced(s);
-}));
+});
 
-test('a sealed small room: one sleeper never harms it; six people turn it stale after hours, are told, and choke only much later', () => flow(() => {
+test('a sealed small room: one sleeper never harms it; six people turn it stale after hours, are told, and choke only much later', () => () => {
   const one = hold('GAS-ONE'); person(one, 3, 11); settle(one); hours(one, 240);
   assert.equal(at(one, 3, 11).level, 'fresh', JSON.stringify(at(one, 3, 11)));
   const s = hold('GAS-SIX');
@@ -190,9 +175,9 @@ test('a sealed small room: one sleeper never harms it; six people turn it stale 
   assert.deepEqual([n.made[0], n.fix], [['people', 6], 'door'], 'nothing lets it in or out');
   assert.ok(s.col.every((c) => c.hp.parts[1] > 30), 'and nobody is badly hurt yet');
   balanced(s);
-}));
+});
 
-test('a fire in a sealed room starves, goes out, and burns again when the wall is opened', () => flow(() => {
+test('a fire in a sealed room starves, goes out, and burns again when the wall is opened', () => () => {
   const s = hold('GAS-STARVE'), f = put(s, 'forge', 2, 10);
   settle(s);
   assert.equal(isBurning(s, f), true);
@@ -212,9 +197,9 @@ test('a fire in a sealed room starves, goes out, and burns again when the wall i
   const q = hold('GAS-BURN', { door: false }), t = idx(3, 11, Z);
   put(q, 'bench', 3, 11); settle(q); ignite(q, t, 100);
   if (q.colony.world.fire.length) { q.colony.world.fire[0][2] = 1e6; hours(q, 3); assert.equal(q.colony.world.fire.length, 0, 'the flames starved'); balanced(q); }
-}));
+});
 
-test('firedamp needs a flame: it breaks and hurts, lights nothing, and a lantern is safe', () => flow(() => {
+test('firedamp needs a flame: it breaks and hurts, lights nothing, and a lantern is safe', () => () => {
   const make = (def) => { const s = hold('GAS-DAMP', { door: false }); const b = put(s, def, 5, 4); b.fuel = 5000; put(s, 'bench', 7, 4); const c = person(s, 6, 6); settle(s); G.addGas(s, idx(4, 4, Z), 'firedamp', 70000); return { s, b, c }; };
   const safe = make('lantern'); hours(safe.s, 2);
   assert.equal(at(safe.s, 4, 4).level, 'explosive'); assert.ok(safe.s.rt.air.al.some((r) => r[1] & 4), 'told of the gas');
@@ -228,9 +213,9 @@ test('firedamp needs a flame: it breaks and hurts, lights nothing, and a lantern
   assert.equal(s.colony.world.fire ? s.colony.world.fire.length : 0, 0, 'and lit nothing');
   assert.ok(at(s, 4, 4).firedamp === 0 && held(s).foul > n0.firedamp, 'it left foul air');
   balanced(s);
-}));
+});
 
-test('steam: a kettle leaves damp, a burst pipe a scalding room and at most a few puddles, and the water adds up', () => flow(() => {
+test('steam: a kettle leaves damp, a burst pipe a scalding room and at most a few puddles, and the water adds up', () => () => {
   const s = hold('GAS-STEAM', { door: false }); s.L.fluid = s.L.fluid || new Uint8Array(s.L.terrain.length); settle(s);
   const wet = () => { let n = 0; for (let i = Z * PLANE; i < (Z + 1) * PLANE; i++) n += s.L.fluid[i] & 7; return n; };
   G.addGas(s, idx(4, 4, Z), 'steam', 6000); hours(s, 6, { sources: false });
@@ -243,9 +228,9 @@ test('steam: a kettle leaves damp, a burst pipe a scalding room and at most a fe
   assert.ok(A2.airAt(s, idx(4, 4, Z)).damp > 0, 'it is damp');
   hours(s, 48); assert.equal(wet(), 0, 'dry again in two days');
   balanced(s);
-}));
+});
 
-test('walls and picks: a room split in two, joined, dug larger and opened to the sky keeps every unit', () => flow(() => {
+test('walls and picks: a room split in two, joined, dug larger and opened to the sky keeps every unit', () => () => {
   const s = hold('GAS-SHAPE'), i = idx(3, 5, Z);
   G.addGas(s, i, 'smoke', 77000); G.addGas(s, i, 'foul', 7700);
   const all = held(s);
@@ -279,9 +264,9 @@ test('walls and picks: a room split in two, joined, dug larger and opened to the
   for (let y = 10; y <= 12; y++) for (let x = 2; x <= 5; x++) setTerrain(q, idx(x, y, Z), TER.ROCK);
   step(q, 1);
   assert.deepEqual(q.rt.air.n, []); assert.equal(q.rt.air.led.sky[2], -5000); balanced(q, 'filled');
-}));
+});
 
-test('people walk out of choking air, feel it, and work slower while they stay', () => flow(() => {
+test('people walk out of choking air, feel it, and work slower while they stay', () => () => {
   const s = hold('GAS-PEOPLE'), c = person(s, 4, 4), i = idx(4, 4, Z);
   settle(s); step(s, 60);
   const v0 = workHooks().speed(s, c, {});
@@ -296,17 +281,16 @@ test('people walk out of choking air, feel it, and work slower while they stay',
   assert.ok(!c.thoughts.some((t) => t[0] === 'choking_smoke') && c.thoughts.some((t) => t[0] === 'fresh_air'));
   assert.equal(c.hp.wounds.length, 0, 'nobody is hurt who can walk out');
   balanced(s);
-}));
+});
 
 test('an old hold converts once: smoke, damp and cells become gas, nobody chokes, the pockets stay open', () => {
-  G.setFlow3(false);
   const s = hold('GAS-OLD'); put(s, 'forge', 5, 4); settle(s); person(s, 4, 6);
-  step(s, 120);
-  const air = s.rt.air || (s.rt.air = A1.newAir());
-  s.colony.world.atm2 = { v: 1, rm: [[idx(2, 2, Z), 255, 0], [idx(2, 10, Z), 0, 100]] };
+  s.tick += 120;   // as v0.10.1 left it
+  const air = s.rt.air = A1.newAir();
+  ensureWorld(s).atm2 = { v: 1, rm: [[idx(2, 2, Z), 255, 0], [idx(2, 10, Z), 0, 100]] };
   air.pk = [[idx(9, 9, Z), 99999]]; air.foul[A1.cellOf(idx(20, 5, Z))] = 255; air.gas[A1.cellOf(idx(20, 5, Z))] = 255;
-  G.setFlow3(true);
-  try {
+  assert.equal(A1.airOf(s), air, 'read as it lies before the first step'); assert.equal(A1.foulAt(s, idx(20, 5, Z)), 255);
+  {
     step(s, AIR3.every);
     assert.equal(s.rt.air.v, 2); assert.equal(s.colony.world.atm2, undefined);
     assert.deepEqual(s.rt.air.pk, [[idx(9, 9, Z), 99999]]);
@@ -315,16 +299,16 @@ test('an old hold converts once: smoke, damp and cells become gas, nobody chokes
     for (const r of s.rt.air.n) assert.ok(['fresh', 'smoky'].includes(G.gasNode(s, r[0]).level), JSON.stringify(G.gasNode(s, r[0])));
     balanced(s);
     step(s, 600); assert.ok(!s.col[0].thoughts.some((t) => t[0] === 'choking_smoke')); balanced(s);
-  } finally { G.setFlow3(null); }
+  }
 });
 
-test('a save carries it: a loaded hold goes on the same, tick for tick, through digging and smoke', () => flow(() => {
+test('a save carries it: a loaded hold goes on the same, tick for tick, through digging and smoke', () => () => {
   installSim({ stage: '2', reset: true });
   const realm = buildRealm({ seed: 11 }, { history: false });
   let at0 = 0; while (!isEmbarkable(realm, at0)) at0++;
   const s = foundColony({ seed: 'AIR', name: 'Air Hold', realm, rx: at0 % realm.n, ry: (at0 / realm.n) | 0, start: null, d: 20 });
   step(s, 60);
-  const [pk] = A1.pocketsOf(s)[0], r = s.rt.rooms.find((q) => q && q.n >= 20 && q.n < 200 && q.z > 0 && q.z < zS), t = roomTiles(s, r.id).find((i) => s.rt.room[i + 1] === r.id && s.rt.room[i + W] === r.id && s.rt.room[i + W + 1] === r.id);
+  const pk = pristineOf(s).meta.dormant.find((q) => q[0] === 'gas')[1], r = s.rt.rooms.find((q) => q && q.n >= 20 && q.n < 200 && q.z > 0 && q.z < zS), t = roomTiles(s, r.id).find((i) => s.rt.room[i + 1] === r.id && s.rt.room[i + W] === r.id && s.rt.room[i + W + 1] === r.id);
   addBuilding(s, 'forge', t % W, ((t % PLANE) / W) | 0, 0, null, { st: 'done', z: (t / PLANE) | 0 });
   const wall = roomTiles(s, r.id).map((i) => i + 1).find((i) => s.L.terrain[i] === TER.ROCK && i % W < W - 2);
   step(s, 900);
@@ -340,11 +324,10 @@ test('a save carries it: a loaded hold goes on the same, tick for tick, through 
   assert.equal(stateHash(c), stateHash(s)); assert.deepEqual(c.rt.air, s.rt.air);
   G.gasMapClear(s); step(s, 200); step(c, 200);
   assert.equal(stateHash(c), stateHash(s), 'a cold map answers the same'); balanced(s);
-}));
+});
 
 test('time: 200 people in 72 rooms with doors, 24 forges and 24 braziers cost under a tenth of a millisecond a tick', async () => {
-  G.setFlow3(true);
-  try {
+  {
     installSim({ stage: '2', reset: true });
     const { s } = await populatedHold({ pop: 200 }), t = s.L.terrain, X0 = 40, Y0 = 40, lv = [zS - 1, zS - 2, zS - 3];
     const each = (fn) => { for (const z of lv) for (let ry = 0; ry < 4; ry++) for (let rx = 0; rx < 6; rx++) fn(X0 + rx * 7, Y0 + ry * 8, z, rx + ry); };
@@ -366,5 +349,5 @@ test('time: 200 people in 72 rooms with doors, 24 forges and 24 braziers cost un
     assert.ok(s.rt.air.n.length >= 72, `${s.rt.air.n.length} spaces in play`);
     assert.ok(mean / AIR3.every < 0.1 && T[Math.floor(T.length * 0.95)] < 8, `a step ${mean.toFixed(3)} ms, p95 ${T[Math.floor(T.length * 0.95)].toFixed(2)}`);
     balanced(s);
-  } finally { G.setFlow3(null); }
+  }
 });

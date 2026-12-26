@@ -1,5 +1,4 @@
-// v0.10.2 PIPE (docs/SYSTEMS-V10.md stage 3): pipes, tanks, valves and steam. FLOW3 is forced on here; the last tests turn it off again.
-import './flow3url.mjs';
+// v0.10.2 PIPE (docs/SYSTEMS-V10.md stage 3): pipes, tanks, valves and steam.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
@@ -17,9 +16,7 @@ import { setFluid, FL } from '../../js/game/world/pass.js';
 import { fluidSystem } from '../../js/game/world/fluids.js';
 import { grantTech, hasTech } from '../../js/game/colony/research.js';
 import { saveBlob, loadBlob, forgetPristine } from '../../js/game/save/colonysave.js';
-import { setFlow3 } from '../../js/game/core/flags.js';
 import { PIPED, PIPE, PIPE_MAT, PIPE_BENCH } from '../../js/data/flow3.js';
-import { gateOpen } from '../../js/data/schema.js';
 import * as PW from '../../js/game/world/power.js';
 import * as M from '../../js/game/world/mechanisms.js';
 import * as PI from '../../js/game/world/pipes.js';
@@ -28,11 +25,11 @@ import { pumpState, pumpSystem, pumpStroke, pumpWanted, wellNear } from '../../j
 import { visitWanted } from '../../js/game/work/givers/steam.js';
 import { spawn as spawnItem } from '../../js/game/work/items.js';
 import { passable, mineTile } from '../../js/game/world/terrain.js';
+import { sensorState, sensorSystem, setSensor, bellRinging } from '../../js/game/world/sensors.js';
 import { holdCentre } from '../../js/game/colony/centre.js';
 
 const Z = 3;
 installSim({ stage: '2' });
-setFlow3(true);
 
 function scene(techs = ['carpentry', 'simplemachines', 'mechanisms', 'waterworks', 'steam', 'axles'], seed = 'PIPE') {
   const s = createColony(seed, { w: 48, d: 6, zS: Z });
@@ -216,16 +213,11 @@ test('steam: a boiler fills a pipe, an engine turns it into power and a radiator
   assert.ok(letters(s, 'pipehot').length >= 1);
 });
 
-test('a boiler with no pipe works exactly as before', () => {
-  const go = (on) => {
-    setFlow3(on);
-    const s = scene(); wet(s, 9, 10); const b = put(s, 'boiler', 10, 10), g = put(s, 'gearbox', 12, 10), h = put(s, 'hoist', 13, 10); void g; void h;
-    PW.boilerFeed(s, b, 'wood', 20); const out = [];
-    for (let k = 1; k <= 14; k++) { s.tick = k * TICKS_PER_HOUR; PW.boilerSystem(s); out.push([s.bld[b.id] ? b.steam.fuel : -1, s.bld[b.id] ? PW.sourceMake(s, b) : -1, b.steam.p]); }
-    setFlow3(true);
-    return JSON.stringify(out);
-  };
-  assert.equal(go(true), go(false));
+test('a boiler with no pipe turns the shaft beside it itself, as it always did', () => {
+  const s = scene(); wet(s, 9, 10); const b = put(s, 'boiler', 10, 10); put(s, 'gearbox', 12, 10); put(s, 'hoist', 13, 10);
+  PW.boilerFeed(s, b, 'wood', 20);
+  s.tick = TICKS_PER_HOUR; PW.boilerSystem(s);
+  assert.deepEqual([PW.sourceMake(s, b), b.steam.lit], [40, 1]); assert.equal(PI.boilerPiped(s, b), false);
 });
 
 test('deep cold: a full bare pipe outside is told of first, then freezes, then cracks; wrapped or indoors it does not', () => {
@@ -351,16 +343,39 @@ test('steam in a real hold: haulers bring the boiler its fuel and look in on it'
   assert.deepEqual(checkState(s), []);
 });
 
-test('flag off: the command is refused, no record is made, and a hold plays as if there were no pipes', () => {
-  setFlow3(false);
-  try {
-    const { s, x, y, z } = hold('PIPE-off');
-    assert.equal(applyCommand(s, { t: 'pipe', op: 'lay', path: [idx(x, y, z)] }).ok, false);
-    assert.equal(applyCommand(s, { t: 'place', def: 'tank', x, y, rot: 0, z }).ok, false);
-    for (let k = 0; k < 600; k++) tick(s);
-    assert.equal(s.colony.pipes, undefined); assert.equal(s.colony.pipeNets, undefined);
-    const u = globalThis.location; delete globalThis.location; assert.equal(gateOpen('FLOW3', { FLOW3: false }), false, 'no card shows'); globalThis.location = u;
-  } finally { setFlow3(true); }
+test('to the eye a run goes on through a torn piece and under a shut valve, and a line beside it stays apart', () => {
+  const s = scene(); row(s, 5, 12, 10, 'copper', 1); for (let y = 5; y < 10; y++) PI.setPiece(s, idx(9, y, Z), 'copper', 2);
+  const v = put(s, 'valve', 9, 10); cmd(s, { t: 'pipe', op: 'valve', bId: v.id, set: 'shut' });
+  s.colony.pipes.p.find((e) => e[0] === idx(6, 10, Z))[2] = 0; s.colony.pipes.c++;
+  const at = (x, y) => PI.pipePieces(s, Z).find((o) => o.x === x && o.y === y);
+  assert.equal(at(6, 10).br, true); assert.deepEqual([at(5, 10).m & 15, at(6, 10).m & 15, at(7, 10).m & 15], [2, 10, 10], 'torn, and still in line');
+  assert.deepEqual([at(8, 10).m & 15, at(9, 10).m & 15, at(10, 10).m & 15], [10, 10, 10], 'under the shut valve'); assert.equal(at(9, 9).m & 4, 0, 'the steam line does not join it');
+});
+
+test('a fan that draws is no source: the way of the air is counted from what fills the pipe, and turns round with the fan', () => {
+  const s = scene(); const f = put(s, 'bellowsfan', 5, 10); row(s, 6, 12, 10, 'wood', 3); put(s, 'grille', 13, 10);
+  cmd(s, { t: 'pipe', op: 'fan', bId: f.id, set: 'push' });
+  const d = () => PI.pipePieces(s, Z).map((o) => o.d);
+  assert.deepEqual(d(), [0, 1, 2, 3, 4, 5, 6]);
+  cmd(s, { t: 'pipe', op: 'fan', bId: f.id, set: 'draw' }); s.tick++;
+  assert.ok(!(d()[0] === 0 && d()[6] === 6), `${d()}`);
+});
+
+test('a pressure gauge reads the pipe beside it, rings a bell, stops a pump, opens a valve, and says when there is no pipe', () => {
+  const s = scene(); wet(s, 1, 11); const p = put(s, 'pump', 1, 10); row(s, 2, 8, 10, 'copper', 1); const g = put(s, 'pressuregauge', 5, 11), b = put(s, 'alarmbell', 6, 12);
+  const st = () => sensorState(s, g);
+  assert.deepEqual([st().value, st().on, st().unit], [0, false, 'percent']);
+  assert.equal(b.link, g.id, 'a bell near it is linked by itself'); assert.equal(st().act, 'ring');
+  const n = s.colony.pipeNets.n[0], full = net(s, 5, 10).capacity; n[2] = Math.floor(full * 2.4);
+  assert.equal(st().value, 80); s.tick = 1; for (let k = 0; k < 10; k++) { s.tick++; sensorSystem(s); }
+  assert.equal(st().on, true); assert.equal(bellRinging(s, b), true); assert.match(letters(s, 'mechring').map((e) => JSON.stringify(e.data)).join(), /Pressure is high/);
+  M.link(s, b.id, null); assert.equal(M.link(s, p.id, g.id), null);
+  assert.equal(st().act, 'stop', 'high pressure stops a pump'); assert.equal(pumpState(s, p), 'stopped');
+  n[2] = 10; for (let k = 0; k < 10; k++) { s.tick++; sensorSystem(s); }
+  assert.notEqual(pumpState(s, p), 'stopped', 'and lets it run again');
+  const v = put(s, 'valve', 8, 10); M.link(s, p.id, null); assert.equal(M.link(s, v.id, g.id), null); assert.equal(setSensor(s, g.id, { act: 'run' }), null);
+  assert.equal(PI.valveState(s, v).shut, true, 'below the mark the valve is shut'); s.colony.pipeNets.n.find((e) => e[0] === net(s, 5, 10).id)[2] = Math.floor(full * 2.7); for (let k = 0; k < 10; k++) { s.tick++; sensorSystem(s); } assert.equal(PI.valveState(s, v).shut, false, 'and above it open');
+  const far = put(s, 'pressuregauge', 30, 30); put(s, 'alarmbell', 31, 31); assert.equal(sensorState(s, far).value, null); assert.equal(M.mechWhy(s, far).key, 'flow3.why.noPipe');
 });
 
 test('time: 6 networks of 60 pieces cost under a fifth of a millisecond a tick, laying one piece under 8', () => {

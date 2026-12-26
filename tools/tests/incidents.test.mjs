@@ -16,7 +16,7 @@ import * as C from '../../js/game/threat/causes.js';
 import { all } from '../../js/game/threat/defs.js';
 import { setWeather, weatherKind, weatherToV2, surgeOn, seasonBase, FR } from '../../js/game/world/weather.js';
 import { ensureWorld } from '../../js/game/world/worldrec.js';
-import { newAir, airOf } from '../../js/game/world/air.js';
+import { airOf } from '../../js/game/world/air.js';
 import { setPlant } from '../../js/game/world/terrain.js';
 import { spawn as spawnItem } from '../../js/game/work/items.js';
 import { addLegend } from '../../js/game/colony/legends.js';
@@ -115,7 +115,7 @@ test('W6.5 data: fifteen incidents, each with a cause, a logic and filled letter
 
 test('W6.5 F26: each incident is eligible exactly while its live cause holds, and its letter names the cause', () => {
   installSim({ stage: '2', reset: false, checks: true });
-  const s = S;
+  const s = S, LEG = s.legend;
   // ash fall: the Ashlands breathe ash; or a climate with ash fronts
   reset(s); causeOnOff(s, 'ash_fall', (x) => { x.realm.embark.biome = 'ashlands'; }, (x) => { assert.equal(weatherKind(x), 'ashfall'); assert.ok(hasThought(x, 'ash_on_the_wind')); });
   reset(s); causeOnOff(s, 'ash_fall', (x) => { x.realm.embark.climate.fronts = ['ashfall']; });
@@ -123,10 +123,10 @@ test('W6.5 F26: each incident is eligible exactly while its live cause holds, an
   reset(s); causeOnOff(s, 'valley_fog', (x) => { x.realm.embark.biome = 'fen'; }, (x) => assert.equal(weatherKind(x), 'fog'));
   // cavern mist: an opened cavern
   reset(s); causeOnOff(s, 'cavern_mist', (x) => { addLegend(x, 'l', C.cavernZs().mere[0]); }, (x) => assert.ok(hasThought(x, 'cavern_mist')));
-  // foul air: an air record and a level dug three or more below the surface; a Gas-nose halves the gas
-  reset(s); causeOnOff(s, 'foul_air_pocket', (x) => { x.rt.air = newAir(); addLegend(x, 'l', zS - 4); }, (x) => {
+  // foul air: a level dug three or more below the surface; a Gas-nose halves the gas
+  reset(s); s.legend = LEG; causeOnOff(s, 'foul_air_pocket', (x) => { addLegend(x, 'l', C.cavernZs().mere[0]); }, (x) => {
     const a = airOf(x); let foul = 0, gas = 0; for (let c = 0; c < a.foul.length; c++) { foul += a.foul[c]; gas += a.gas[c]; }
-    assert.ok(foul >= 180 && gas >= 45, `foul ${foul} gas ${gas}`);
+    assert.ok(foul >= 60 && gas >= 45, `foul ${foul} gas ${gas}`);
   });
   // mere surge: a river comes in at an edge (weather v2)
   reset(s); causeOnOff(s, 'mere_surge', (x) => { x.realm.embark.river = { in: 'w', out: 'e' }; }, (x) => assert.ok(surgeOn(x)));

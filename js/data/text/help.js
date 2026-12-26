@@ -144,6 +144,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     link101: { title: 'Links you can see', how: 'Tap a lever, tap Link, then tap what it should work. What can be linked is outlined. A thing that does nothing says why, with a button to fix it. Overlays, then Wires, shows every link.' },
     sensors101: { title: 'Sensors do it for you', how: 'A water gauge shuts a floodgate and rings a bell when a cellar floods. A listening horn bars the gate when foes come near and opens it after. Read the sentence on the sensor and tap a piece to change it.' },
     older101: { title: 'What older holds keep', how: 'Every lever, gate and link works as before. If you know Mechanisms or Axles, you know Simple machines too. Levers now cost wood and a stone block, and pressure plates one iron. Shafts and gears are wood.' },
+    water102: { title: 'Running water', how: 'Build, then Machines, then Running water: tap by water for a hand pump, tap a spot for a tank, and wooden pipe joins them. No iron. Kitchens, baths and some benches work faster on a pipe. Haulers pump when it runs low.' },
+    air102: { title: 'Rooms have air', how: 'Smoke needs a way out. A door does for a small fire, a chimney or a vent shaft for a forge. Overlays, then Air, gives every room one word, the reason, and a button that fixes it. A fan and pipe clear a deep room.' },
+    steam102: { title: 'Steam in pipes', how: 'A boiler fills a copper pipe that turns engines and warms rooms. Too much pressure tears the pipe. You are warned first, and a valve set to open above 80 saves it. A burst hurts and floods, but never starts a fire.' },
+    older102: { title: 'What older holds keep', how: 'Nothing you built changes. Rooms with doors need nothing from you. If you know Waterworks, you know Simple machines and keep your hand pumps. New: a pressure gauge that rings a bell or stops a pump.' },
   }),
 });
 

@@ -22,7 +22,8 @@ import * as P from '../../js/game/world/power.js';
 import * as M from '../../js/game/world/mechanisms.js';
 import { pumpState, pumpPeriod, pumpSystem } from '../../js/game/world/pumps.js';
 import { lightOf } from '../../js/game/world/light.js';
-import { survey, roomTerms } from '../../js/game/world/atmos2.js';
+import { addGas, gasStep } from '../../js/game/world/gas.js';
+import { roomAirInfo, airAt } from '../../js/game/world/atmos2.js';
 import { alertLevel } from '../../js/game/people/draft.js';
 import { validate } from '../../js/data/schema.js';
 import { ENTRIES, CONTENT } from '../../js/data/index.js';
@@ -69,7 +70,7 @@ test('data: simple machines cost no iron, follow every older technology, and are
   const v = spawnSync(process.execPath, [fileURLToPath(new URL('../validate-data.mjs', import.meta.url))], { encoding: 'utf8' });
   assert.equal(v.status, 0, v.stdout.slice(-800)); assert.match(v.stdout, new RegExp(`technology tree: ${T.length} technologies, every one learned by doing alone`));
   for (const r of Object.values(SENSOR)) { assert.ok(all('structure').some((d) => d.id === r.id)); assert.ok(r.def >= r.min && r.def <= r.max && (r.def - r.min) % r.step === 0, r.id); }
-  assert.deepEqual(Object.values(SENSOR).map((r) => r.senses).sort(), ['air', 'foe', 'heat', 'water']);
+  assert.deepEqual(Object.values(SENSOR).map((r) => r.senses).sort(), ['air', 'foe', 'heat', 'pressure', 'water']);
 });
 
 test('a lever works a timber gate; two links, then four, then eight', () => {
@@ -217,7 +218,7 @@ test('power early: a walked treadwheel turns a pump, a fan and a millstone throu
   s.L.terrain[idx(23, 20, Z - 1)] = TER.FLOOR ?? TER.AIR; s.L.fluid[idx(23, 20, Z - 1)] = 7;
   assert.equal(pumpState(s, p), 'ok');
   run(s); assert.equal(pumpPeriod(s, p), 0, 'nobody walks');
-  assert.equal(M.mechWhy(s, p).key, 'mech2.why.noWalker'); assert.equal(M.treadWanted(s, tw), true);
+  assert.equal(M.mechWhy(s, p).key, 'mech2.why.noHauler'); assert.equal(M.treadWanted(s, tw), true);
   const c = man(s, 20, 21); c.job = { type: 'tread', i: 0, toils: [{ t: 'shift', b: tw.id, n: 1e6 }], claims: [] };
   run(s);
   assert.equal(P.powerNets(s).nets[0].make, 3); assert.equal(P.powerShare(s, p), 60); assert.ok(pumpPeriod(s, p) > 0);
@@ -239,19 +240,25 @@ test('power early: a walked treadwheel turns a pump, a fan and a millstone throu
   assert.equal(POWER.treadwheel.make, 4, 'the table is untouched');
 });
 
-test('a fan clears its room twice as fast on full power, not at all when it is held still', () => {
+test('a fan clears its room twice as fast on full power, and is no help while it is held still', () => {
   const s = scene();
-  for (let k = 10; k <= 15; k++) { put(s, 'wall', k, 10); put(s, 'wall', k, 15); if (k > 10 && k < 15) { put(s, 'wall', 10, k); put(s, 'wall', 15, k); } }
-  for (let y = 10; y <= 15; y++) for (let x = 10; x <= 15; x++) s.L.roof[idx(x, y, Z)] = 1;
-  const fan = put(s, 'bellowsfan', 12, 12);
+  // a room of 16 tiles in the rock under the hold, its door to a passage
+  for (let y = 11; y <= 14; y++) for (let x = 11; x <= 14; x++) s.L.terrain[idx(x, y, Z - 1)] = TER.ROUGH;
+  for (let y = 15; y <= 40; y++) s.L.terrain[idx(13, y, Z - 1)] = TER.ROUGH;
+  initRuntime(s);
+  put(s, 'door', 13, 15, 0, Z - 1);
+  const fan = put(s, 'bellowsfan', 12, 12, 0, Z - 1), i = idx(13, 13, Z - 1), T0 = 30 * Math.ceil((s.tick + 30) / 30);
   step(s);
-  const clear = () => { const id = s.rt.room[idx(13, 13, Z)]; assert.ok(id > 0); const e = survey(s).get(id) || null; return roomTerms(s.rt.rooms[id], e).clear; };
-  const hand = clear();
-  M.setGate(s, fan, 2); M.holdPart(s, fan, 2); const still = clear(); M.holdPart(s, fan, 0);
-  assert.equal(hand - still, 15);
-  put(s, 'gearbox', 12, 13); put(s, 'treadwheel', 13, 13); M.holdPart(s, s.bld[s.bld.length - 1], 1);
+  assert.ok(s.rt.room[i] > 0 && roomAirInfo(s, s.rt.room[i]).fan === true);
+  /** Smoke left of 100 after a few steps. */
+  const left = () => { s.rt.air = null; s.tick = T0; gasStep(s); addGas(s, i, 'smoke', 30000); const was = airAt(s, i).smoke; for (let k = 0; k < 3; k++) { s.tick += 30; gasStep(s); } return Math.round((airAt(s, i).smoke * 100) / was); };
+  const hand = left();
+  M.setGate(s, fan, 2); M.holdPart(s, fan, 2); const still = left(); M.holdPart(s, fan, 0);
+  put(s, 'gearbox', 12, 13, 0, Z - 1); put(s, 'treadwheel', 13, 13, 0, Z - 1);
   const tw = s.bld.find((b) => b && b.def === 'treadwheel'); s.colony.world.mech = s.colony.world.mech.filter((e) => e[0] !== tw.id).concat([[tw.id, 1]]).sort((a, b) => a[0] - b[0]); P.markLoadsStale(s);
-  assert.equal(P.powerShare(s, fan), 100); assert.equal(clear() - still, 30);
+  assert.equal(P.powerShare(s, fan), 100);
+  const full = left();
+  assert.ok(full < hand && hand < still, `still ${still}, by hand ${hand}, driven ${full}`);
 });
 
 test('the graph: every wire, what is on, why a part does nothing', () => {

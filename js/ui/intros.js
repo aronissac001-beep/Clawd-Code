@@ -46,6 +46,7 @@
 // v0.9.9 adds a two-card set 'v099' after that: food out of reach and floods by the hold, smaller changes.
 // v0.10.0 adds a four-card set 'v0100' after that: learning by doing, people and foes, books, what older holds keep.
 // v0.10.1 adds a four-card set 'v0101' after that: wooden gates and levers, links you can see, sensors, what older holds keep.
+// v0.10.2 adds a four-card set 'v0102' after that: running water, air in rooms, steam, what older holds keep.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
@@ -58,6 +59,7 @@ import { COACH_TEXT, HINT_TEXT, WHATSNEW_TEXT, CITYNEW_TEXT } from '../data/text
 import { LEVELS } from '../data/levels.js';
 import { dayOf, phaseOf, TICKS_PER_HOUR } from '../game/core/time.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
+import { airOf } from '../game/world/air.js';
 import { W, H } from '../game/core/grid.js';
 import { visitorsOf } from '../game/colony/visitors.js';
 import { def } from '../game/core/content.js';
@@ -162,13 +164,9 @@ function frontSoon(s) {
 }
 /** Foul or smoky air past the first thought (6.3: smoke or foul > 96 in any cell). */
 function airBad(s) {
-  const a = (s.rt && s.rt.air) || s.air;
-  if (!a) return false;
-  const over = (arr) => { if (!arr || typeof arr.length !== 'number') return false; for (let i = 0; i < arr.length; i++) if (arr[i] > 96) return true; return false; };
-  if (a.smoke || a.foul) return over(a.smoke) || over(a.foul);
-  // packed: 3 values per cell (smoke, foul, gas)
-  if (typeof a.length === 'number') { for (let i = 0; i + 1 < a.length; i += 3) if (a[i] > 96 || a[i + 1] > 96) return true; }
-  return false;
+  let a = null;
+  try { a = airOf(s); } catch (_) { a = null; }
+  return !!a && (a.smoke.some((v) => v > 96) || a.foul.some((v) => v > 96));
 }
 const hasDef = (k, id) => { try { return !!def(k, id); } catch (_) { return false; } };
 /** The hints, in priority order: id, when(s), go: { tool | fn(ctx, s) } | null. Text: HINT_TEXT.rows[id]. */
@@ -238,7 +236,7 @@ function runGo(ctx, s, g) {
 export const DECK = Object.freeze([
   { id: 'world', set: 'shell', when: (s) => !!s.realm },
   { id: 'menus', set: 'shell', when: () => true },
-  { id: 'air', set: 'shell', when: (s) => !!((s.colony.world && s.colony.world.weather && s.colony.world.weather.v >= 2) || (s.rt && s.rt.air) || s.air) },
+  { id: 'air', set: 'shell', when: (s) => !!((s.colony.world && s.colony.world.weather && s.colony.world.weather.v >= 2)) },
   { id: 'arrivals', set: 'city', when: (s) => FLAGS.ARRIVALS === true || ((s.st && s.st.v) | 0) >= 2 },
   { id: 'bigger', set: 'city', when: (s) => FLAGS.SCALE2 === true || (s.rules | 0) >= 2 },
   { id: 'circles', set: 'city', when: (s) => !!polityRec(s) },
@@ -328,6 +326,10 @@ export const DECK = Object.freeze([
   { id: 'link101', set: 'v0101', when: () => true },
   { id: 'sensors101', set: 'v0101', when: () => true },
   { id: 'older101', set: 'v0101', when: () => true },
+  { id: 'water102', set: 'v0102', when: () => true },
+  { id: 'air102', set: 'v0102', when: () => true },
+  { id: 'steam102', set: 'v0102', when: () => true },
+  { id: 'older102', set: 'v0102', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */
