@@ -1039,15 +1039,61 @@
    "I found {who} in the {where}. I am not going back there.",
    "I keep thinking about {who}."
   ],
-  "end.work": [
-   "Mostly it was this: {what}. {n} times.",
-   "{n} times I had to {what}. Nobody noticed.",
-   "If anybody asks, it was me. {what}, {n} times."
-  ],
   "end.quiet": [
    "Quiet shift. I liked it.",
    "I sat down for most of it, and I would again.",
    "Nothing happened to me and I am grateful."
+  ],
+  "end.did.treat": [
+   "Patched up {n} people. Two said thank you.",
+   "{n} patients. I have opinions about all of them.",
+   "I kept {n} people alive long enough to complain about it."
+  ],
+  "end.did.fix": [
+   "{n} things broke. {n} things got fixed. You are welcome.",
+   "I held this station together {n} times and it never once asked how I was.",
+   "Fixed it {n} times. It will be broken again by Tuesday."
+  ],
+  "end.did.mop": [
+   "I mopped {n} floors and somebody walked through every one of them.",
+   "{n} messes. Not one of them mine.",
+   "The floors were clean when I left them. Ask anybody. Well, do not ask the clown."
+  ],
+  "end.did.cook": [
+   "{n} meals out of my kitchen and nobody died of any of them.",
+   "I cooked {n} times. The plates never come back.",
+   "I fed everyone. Remember that when you write the report."
+  ],
+  "end.did.pour": [
+   "I poured all shift and heard everything. I will say nothing.",
+   "{n} rounds. The bar never closed. That is what matters.",
+   "People tell you things when you hold the bottle."
+  ],
+  "end.did.grow": [
+   "The plants did well. Better than the crew.",
+   "{n} trays tended. They are good listeners.",
+   "I talked to the tomatoes more than to anybody else."
+  ],
+  "end.did.patrol": [
+   "I walked these halls {n} times. My feet want a word with Head Office.",
+   "{n} patrols, and trouble was always one door behind me."
+  ],
+  "end.did.haul": [
+   "I carried boxes from one place to another. Then I carried some back.",
+   "If it was on the floor, I picked it up. {n} times."
+  ],
+  "end.did.post": [
+   "I stood where they pay me to stand.",
+   "I did my hours. That is more than most can say.",
+   "Nobody came to my desk all shift. It was perfect.",
+   "I was at my post the whole time, if anyone is asking.",
+   "I looked busy. It is harder than being busy.",
+   "Did my job. Somebody had to."
+  ],
+  "end.did.rest": [
+   "I want it noted that I took my breaks.",
+   "I had a sit down, a drink and a chat. Good shift.",
+   "I met some lovely people. Some of them are still alive."
   ]
  },
  "styles": {

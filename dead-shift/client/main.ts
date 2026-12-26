@@ -7,7 +7,7 @@ import { PROTOS, PROTO_INDEX } from '../sim/content.ts';
 import { DT } from '../sim/move.ts';
 import type { MoveInput } from '../sim/move.ts';
 import { HUMAN_INDEX, POS, S, Writer, encodeSnapshot } from '../sim/wire.ts';
-import { MAP, State, areaAt, fabric, useMap } from './state.ts';
+import { MAP, State, areaAt, fabric, haul, useMap } from './state.ts';
 import type { Person, Thing } from './state.ts';
 import { finish, readDraft } from '../sim/station.ts';
 import { View } from './view.ts';
@@ -18,9 +18,11 @@ import { hideMenu, hostScreen, jobs, me, setGo, settingsScreen, title } from './
 import { Editor } from './editor.ts';
 import { hasServer, online, solo } from './net.ts';
 import type { Link } from './net.ts';
+import { Shift, wishOf } from './round.ts';
+import { moored } from '../sim/ship.ts';
 import { play, setVolume, wakeAudio } from './audio.ts';
 
-const st = new State(), view = new View();
+const st = new State(), view = new View(), shift = new Shift();
 let link: Link | null = null, hud: Hud | null = null, playing = false, lost = false, joinCode = '';
 let editor: Editor | null = null, drawing = false; // `drawing`: this shift was started from the editor, so go back there after it
 const act = (i: object) => link?.send(JSON.stringify({ t: 'act', i })), ask = (m: object) => link?.send(JSON.stringify(m));
@@ -49,7 +51,7 @@ function connect(make: (ev: any) => Link) {
 function screenWait(text: string) { const m = $('#menu'); m.hidden = false; m.className = 'wait'; m.replaceChildren(h('p', {}, text)); }
 function leave(note = '') {
   if (link && !note) link.send('{"t":"leave"}');
-  link?.close(); link = null; hud = null; playing = false; lost = false; $('#hud').replaceChildren(); $('#hud').hidden = true;
+  link?.close(); link = null; shift.clear(); haul(false); hud = null; playing = false; lost = false; $('#hud').replaceChildren(); $('#hud').hidden = true;
   view.shiftY = view.shiftX = 0; history.replaceState(null, '', location.pathname); home();
   if (drawing) { edit(note); return; } title(note);
 }
@@ -62,9 +64,14 @@ function home() { stationId = 'home'; if (useMap()) view.station(); backdrop(); 
 
 function message(m: any) {
   switch (m.t) {
-    case 'station': stationId = m.id; if (useMap(m.plan ? finish(readDraft(m.plan)).map : undefined)) { st.reset(st.me); view.station(); } break;
-    case 'lobby': joinCode = m.code; if (!m.solo) history.replaceState(null, '', `?join=${m.code}`); jobs(m, () => { ask({ t: 'join', name: me.name, job: me.job, look: me.look }); }, () => leave()); break;
+    case 'station': stationId = m.id; if (useMap(m.plan ? moored(finish(readDraft(m.plan)).map) : undefined)) { st.reset(st.me); view.station(); } break;
+    case 'lobby': joinCode = m.code; if (!m.solo) history.replaceState(null, '', `?join=${m.code}`); jobs(m, () => { ask({ t: 'join', name: me.name, job: me.job, look: me.look, wish: wishOf() }); }, () => leave()); break;
     case 'welcome': welcome(m); break;
+    case 'ship': if (!!m.out !== !!shift.ship.out) haul(!!m.out); shift.ship = m; hud?.watching(m.watch); break;
+    case 'role': shift.role = m.goals.length ? m : null; hud?.newRole(); break;
+    case 'activated': hud?.hired(); break;
+    case 'end': shift.end(m, () => ask({ t: 'next' }), () => leave()); break;
+    case 'reset': shift.clear(); haul(false); hud = null; playing = false; $('#hud').replaceChildren(); $('#hud').hidden = true; st.reset(0); view.menu = true; break;
     case 'inv': hud?.setInv(m); break;
     case 'crew': if (hud) hud.crew = m.list; break;
     case 'chat': hud?.chat(m); if (m.id && m.ch !== 'emote') bubble(m.id, m.x, m.ch); break;
@@ -87,7 +94,7 @@ function message(m: any) {
 function welcome(m: any) {
   hideMenu(); view.menu = false; st.reset(m.id); playing = true;
   const old = hud, el = $('#hud'); el.hidden = false; bubbles.clear();
-  hud = new Hud(el, st, act); hud.ask = ask; hud.name = m.name; hud.job = m.job; hud.code = m.code; hud.host = m.host; hud.solo = m.solo;
+  hud = new Hud(el, st, act, shift); hud.ask = ask; hud.name = m.name; hud.job = m.job; hud.code = m.code; hud.host = m.host; hud.solo = m.solo;
   if (old) hud.crew = old.crew;
   aiming($('#aim'));
   for (const l of m.log ?? []) hud.chat(l, false);
@@ -95,12 +102,11 @@ function welcome(m: any) {
   hud.worldDrop = (x, y) => view.toWorld(x, y);
   hud.onLeave = () => leave(); hud.onSettings = () => { settingsScreen(hideMenu); };
   hud.onSheet = (tall) => { const side = innerWidth > innerHeight; view.shiftY = tall && !side ? ($('#sheet').getBoundingClientRect().top + 60 - innerHeight) / 2 : 0; view.shiftX = tall && side ? (settings.left ? 1 : -1) * $('#sheet').offsetWidth / 2 : 0; };
-  hud.nearest = () => { let best = '', bd = 7; for (const t of st.things.values()) if (t.human && t.id !== st.me) { const d = Math.hypot(t.x - st.x, t.y - st.y); if (d < bd) { bd = d; best = (t.extra as Person).n; } } return best.split(' ')[0]; };
+  hud.now = () => st.tick / 20; hud.nearest = () => { let best = '', bd = 7; for (const t of st.things.values()) if (t.human && t.id !== st.me) { const d = Math.hypot(t.x - st.x, t.y - st.y); if (d < bd) { bd = d; best = (t.extra as Person).n; } } return best.split(' ')[0]; };
   if (m.back) { const b = m.back; hud.toast(`Welcome back. You were away ${b.away < 90 ? `${b.away} seconds` : `${Math.round(b.away / 60)} minutes`}.${b.stood ? ` A stand-in kept you safe in ${b.where}.` : ''}`); for (const l of b.missed) hud.toast(l); }
-  startedAt = performance.now() - m.tick * 50; tips();
+  st.tick = m.tick; tips();
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => { /* battery low, or not allowed */ });
 }
-let startedAt = 0;
 
 // ---- first-time tips, each gone once done -----------------------------------------------------------
 let tip = -1;
@@ -293,8 +299,8 @@ function frame(now: number) {
   const self = st.self(due / DT, dt);
   view.frame(st, self, now, dt); drawBubbles(now); hud?.progress(st.tick + due / DT - 1, view.toScreen(self[0], self[1] - 0.85));
   if (now - slow > 250) {
-    slow = now; const s = Math.max(0, Math.floor((now - startedAt) / 1000));
-    const a = document.querySelector('#area'); if (a) { a.textContent = areaAt(st.x, st.y)?.name ?? a.textContent; $('#clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+    slow = now; const s = Math.max(0, Math.floor(st.tick / 20));
+    const a = document.querySelector('#area'); if (a) { a.textContent = areaAt(st.x, st.y)?.name ?? a.textContent; $('#clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; shift.clock(s); }
     if (tip >= 0 && tip < TIPS.length && now - tipT > 1200 && TIPS[tip].done()) { tip++; drawTip(); }
   }
 }
@@ -307,7 +313,7 @@ async function start() {
   await Promise.all([view.start($('#game')), document.fonts.load('600 20px "Barlow Condensed"')]);
   listen(view.canvas); $('#hud').addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('#hands')) handTouched = true; wakeAudio(); });
   setGo({
-    solo: (plan) => connect((ev) => solo(ev, plan)), edit: () => edit(),
+    solo: (plan, mode) => connect((ev) => solo(ev, plan, mode)), edit: () => edit(),
     join: (c) => connect((ev) => online(c, ev, () => stationId)),
     host: async (o) => { const r = await fetch('/api/rooms', { method: 'POST', body: JSON.stringify(o) }).catch(() => { throw new Error('No online host is answering here.'); }); const m = await r.json().catch(() => ({ error: 'No online host is answering here.' })); if (!m.code) throw new Error(m.error); connect((ev) => online(m.code, ev, () => stationId)); },
   });

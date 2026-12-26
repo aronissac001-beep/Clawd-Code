@@ -1,0 +1,113 @@
+// The shape of the shift on screen: the shuttle clock, announcements, a hidden job and its shop, handcuffs, records, and how it ended.
+import { JOB } from '../sim/content.ts';
+import uplink from '../content/generated/uplink.json' with { type: 'json' };
+import { icon } from './atlas.ts';
+import { $, buzz, h, settings } from './dom.ts';
+import { store } from './net.ts';
+
+type Send = (m: object) => void;
+type Kid = Node | string | null | false;
+export interface Role { tc: number; words: string[]; goals: [string, number][]; shop: [string, number][] }
+const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s)) % 60).padStart(2, '0')}`;
+interface Ware { id: string; item: string; name: string; desc: string; cost: number; cat: string }
+const WARES = new Map((uplink.items as Ware[]).map((i) => [i.id, i]));
+
+/** What this device has been told about the round. Nothing here is known to anybody else. */
+export class Shift {
+  ship: { state: string; due: number; at: string; out: number; watch?: string } = { state: 'idle', due: 0, at: '', out: 0 };
+  role: Role | null = null; ended: any = null; private cat = ''; private who = ''; private why = ''; private asked = false; private said = '';
+  clear() { this.ship = { state: 'idle', due: 0, at: '', out: 0 }; this.role = null; this.ended = null; this.asked = false; document.querySelector('#end')?.remove(); }
+
+  // ---- shuttle clock and announcements ----------------------------------------------------
+  /** Kept up to date a few times a second. `now` is the shift's own clock. */
+  clock(now: number) {
+    const el = document.querySelector<HTMLElement>('#ship'); if (!el) return; const { state, due } = this.ship, left = Math.max(0, due - now);
+    const text = state === 'called' ? `Shuttle in ${mmss(left)}` : state === 'docked' ? `Shuttle leaves in ${mmss(left)}` : state === 'flight' ? `Home in ${mmss(left)}` : '';
+    if (el.textContent !== text) el.textContent = text; el.classList.toggle('hot', state === 'docked');
+  }
+  announce(m: { n: string; x: string; tone?: string }) {
+    document.querySelector('#news')?.remove(); buzz(m.tone === 'bad' ? [40, 60, 40, 60, 40] : 25);
+    const el = h('div', { id: 'news', class: m.tone ?? 'info', role: 'alert', onclick: () => el.remove() }, h('b', {}, m.n), h('p', {}, m.x)); $('#hud').append(el);
+    setTimeout(() => el.remove(), 4000 + m.x.length * 35);
+  }
+
+  // ---- the job nobody else knows about --------------------------------------------------
+  drawRole(job: string, send: Send, again: () => void): Kid[] {
+    const J = JOB[job], r = this.role;
+    const out: Kid[] = [];
+    if (!r?.goals.length) return [h('h3', {}, J?.name ?? job), h('p', {}, J?.desc ?? ''), h('p', { class: 'hint' }, 'Do your job, look after the crew, and be on the shuttle when it leaves.')];
+    out.push(h('p', { class: 'secret' }, h('b', {}, 'You work for the Undersigned.'), ' Nobody else can see this page.'),
+      h('ul', { class: 'goals' }, r.goals.map(([t, done]) => h('li', { class: done ? 'done' : '' }, t))),
+      r.words.length ? h('p', { class: 'hint' }, `Others like you know these words: ${r.words.join(', ')}. Work one into a chat and listen for an answer.`) : null);
+    const cats = [...new Set(r.shop.map(([id]) => WARES.get(id)?.cat ?? ''))].filter(Boolean); if (!cats.includes(this.cat)) this.cat = cats[0];
+    out.push(h('div', { class: 'ctl' }, h('h3', {}, 'Shop'), h('b', { class: 'tc' }, `${r.tc} telecrystal${r.tc === 1 ? '' : 's'}`)),
+      h('div', { class: 'chips' }, cats.map((c) => h('button', { class: c === this.cat ? 'on' : '', onclick: () => { this.cat = c; again(); } }, c))),
+      h('div', { class: 'wares' }, r.shop.filter(([id]) => WARES.get(id)?.cat === this.cat).map(([id, left]) => {
+        const w = WARES.get(id)!, can = left !== 0 && w.cost <= r.tc;
+        return h('div', {}, icon(w.item), h('div', {}, h('b', {}, w.name), h('p', {}, w.desc)), h('button', { class: `pill${can ? ' hot' : ''}`, disabled: !can, 'aria-label': `Buy ${w.name} for ${w.cost}`, onclick: () => { buzz(12); send({ t: 'buy', id }); } }, left === 0 ? 'Sold out' : `${w.cost} TC`));
+      })));
+    return out;
+  }
+
+  // ---- sheets that belong to the law ------------------------------------------------------
+  /** Fills a sheet for one of the round's own machines, or says it is not one of them. */
+  panel(u: any, frame: (title: string, ...b: Kid[]) => void, send: Send, again: () => void, now: number): boolean {
+    const set = (what: string, o: object = {}) => () => { buzz(10); send({ t: 'set', id: u.id, do: what, ...o }); }, no = h('p', { class: 'hint' }, 'Your ID does not open this. You can look, but not touch.');
+    if (u.kind === 'strip') {
+      const names: Record<string, string> = { hand0: 'Left hand', hand1: 'Right hand', jumpsuit: 'Uniform', outer: 'Suit', pocket1: 'Pocket', pocket2: 'Pocket', id: 'ID', suit: 'Suit slot' };
+      const l = u.l.filter((i: any) => i.n); frame(u.n, h('p', { class: 'hint' }, u.cuffed ? 'In handcuffs. Taking things takes a few seconds, and they will notice.' : 'Taking things takes a few seconds, and they will notice.'),
+        l.length ? h('div', { class: 'wares' }, l.map((i: any) => h('div', {}, i.p ? icon(i.p) : h('span', { class: 'what' }, '?'), h('div', {}, h('b', {}, i.n), h('p', {}, names[i.slot] ?? i.slot[0].toUpperCase() + i.slot.slice(1))), h('button', { class: 'pill', onclick: () => { buzz(10); send({ t: 'strip', id: u.id, slot: i.slot }); } }, 'Take')))) : h('p', {}, 'They have nothing on them.')); return true;
+    }
+    if (u.kind === 'comms') {
+      const left = Math.max(0, Math.round(this.ship.due - now)), st = { idle: 'The shuttle is at Head Office.', called: `The shuttle arrives in ${mmss(left)}.`, docked: `The shuttle is here. It leaves in ${mmss(left)}.`, flight: 'The shuttle has left.', done: 'The shift is over.' }[u.state as string] ?? '';
+      const why = h('input', { maxLength: 120, placeholder: 'Reason (optional)', 'aria-label': 'Reason', value: this.why, oninput: () => { this.why = why.value; } }), say = h('input', { maxLength: 200, placeholder: 'Announcement to the whole station', 'aria-label': 'Announcement', value: this.said, oninput: () => { this.said = say.value; } });
+      frame(u.n, h('p', { class: 'big' }, st), ...(!u.ok ? [no] : [
+        u.state === 'idle' && (u.why ? h('p', { class: 'hint' }, u.why) : h('div', { class: 'stack' }, why, h('button', { class: 'wide warn', onclick: () => { set('call', { s: this.why })(); this.why = ''; } }, 'Call the evacuation shuttle'))),
+        u.recall && h('button', { class: 'wide', onclick: set('recall') }, 'Send it back'),
+        u.speak && h('div', { class: 'stack' }, say, h('button', { class: 'wide', onclick: () => { set('speak', { s: this.said })(); this.said = ''; say.value = ''; } }, 'Announce it'))])); return true;
+    }
+    if (u.kind === 'records') {
+      const LABEL: Record<string, string> = { none: 'Clear', suspected: 'Suspected', wanted: 'Wanted', detained: 'Detained', paroled: 'Paroled', discharged: 'Discharged' }, c = u.l.find((i: any) => i.n === this.who);
+      if (c) {
+        const why = h('input', { maxLength: 100, placeholder: 'What for?', 'aria-label': 'Reason', value: this.why, oninput: () => { this.why = why.value; } });
+        frame(c.n, h('button', { class: 'link', onclick: () => { this.who = ''; again(); } }, 'All records'), h('p', { class: 'big' }, `${c.j}. ${LABEL[c.s]}${c.why ? `: ${c.why}` : ''}`), c.by ? h('p', { class: 'hint' }, `Set by ${c.by}.`) : null, ...(!u.ok ? [no] : [
+          h('div', { class: 'prints' }, h('span', {}, 'Fingerprints'), h('code', {}, c.print), h('span', {}, 'DNA'), h('code', {}, c.dna)), why,
+          h('div', { class: 'row' }, Object.keys(LABEL).filter((s) => s !== c.s).map((s) => h('button', { class: `pill${s === 'wanted' ? ' warn' : ''}`, onclick: () => { set(s, { s: `${c.n}\n${this.why}` })(); this.why = ''; } }, LABEL[s])))])); return true;
+      }
+      frame(u.n, h('ul', { class: 'crew recs' }, u.l.map((i: any) => h('li', {}, h('button', { onclick: () => { this.who = i.n; this.why = ''; again(); } }, h('b', {}, i.n), h('span', {}, i.j), i.s !== 'none' && h('em', { class: i.s }, LABEL[i.s])))))); return true;
+    }
+    if (u.kind === 'cell') {
+      const who = h('input', { maxLength: 40, placeholder: 'Who is in there?', 'aria-label': 'Prisoner', value: this.said, oninput: () => { this.said = who.value; } });
+      frame(u.n, h('p', { class: 'big' }, u.left ? `${u.who || 'Somebody'} is out in ${mmss(u.left)}.` : 'The cell is free.'), ...(!u.ok ? [no] : u.left ? [h('button', { class: 'wide', onclick: set('stop') }, 'Let them out now')] : [who, h('div', { class: 'row' }, [2, 5, 10, 15].map((n) => h('button', { class: 'pill', onclick: () => { set('start', { v: n, s: this.said })(); this.said = ''; } }, `${n} min`)))])); return true;
+    }
+    if (u.kind === 'forensic') {
+      const list = (t: string, l: string[]) => (l.length ? [h('h3', {}, t), h('ul', { class: 'codes' }, l.map((c) => h('li', {}, h('code', {}, c))))] : []);
+      const empty = !u.prints.length && !u.fibres.length && !u.dna.length && !u.residue && !u.log.length;
+      frame(u.of || u.n, ...(!u.of ? [h('p', {}, 'Nothing scanned yet. Use it on a thing, a door or a person.')] : empty ? [h('p', {}, 'Clean. No prints, no fibres, no blood.')] : [u.names?.length ? h('p', { class: 'big' }, `On record as ${u.names.join(', ')}.`) : null, ...list('Fingerprints', u.prints), ...list('Glove fibres', u.fibres), ...list('Blood', u.dna), u.residue && h('p', {}, `Somebody cleaned this. It smells of ${u.residue}.`), ...(u.log.length ? [h('h3', {}, 'Who came through'), h('ul', { class: 'codes' }, (u.log as [number, string][]).map(([t, n]) => h('li', {}, h('b', {}, n), h('span', {}, mmss(t)))))] : [])])); return true;
+    }
+    return false;
+  }
+
+  // ---- the end ----------------------------------------------------------------------------
+  end(m: any, next: () => void, leave: () => void) {
+    this.ended = m; document.querySelector('#end')?.remove(); const T = m.traitors as any[], won = T.filter((t) => t.won).length, me = m.crew.find((c: any) => c.name === m.you), mine = T.find((t) => t.name === m.you);
+    const head = !T.length ? 'A quiet shift' : won === T.length ? 'The Undersigned win' : won ? 'A split decision' : 'The station held';
+    const sub = `${mmss(m.time)} on the clock. ${m.aboard} got home, ${m.left} missed the shuttle, ${m.dead} died.`;
+    const go = h('button', { class: 'wide main', onclick: () => { this.asked = true; go.disabled = true; go.textContent = 'Waiting for the others…'; next(); } }, 'Next shift');
+    const el = h('section', { id: 'end', role: 'dialog', 'aria-label': 'How the shift ended' }, h('div', { class: 'panel' },
+      h('h1', {}, head), h('p', { class: 'sub' }, sub),
+      me && h('div', { class: `mine${mine ? ' bad' : ''}` }, h('b', {}, mine ? (mine.won ? 'You did it' : 'You were one of them') : me.fate), h('p', {}, mine ? `${me.fate}.` : `You were ${me.name}, ${me.job}.`)),
+      T.length ? h('h2', {}, T.length === 1 ? 'The traitor' : 'The traitors') : h('p', {}, 'There was no traitor. Whatever went wrong, you did it yourselves.'),
+      ...T.map((t) => h('article', { class: t.won ? 'won' : '' }, h('header', {}, h('b', {}, t.name), h('span', {}, `${t.job}${t.bot ? ', stand-in' : ''}`), h('em', {}, t.won ? 'Won' : 'Failed')),
+        h('ul', { class: 'goals' }, t.goals.map((g: any) => h('li', { class: g.done ? 'done' : 'not' }, g.text))),
+        h('p', { class: 'hint' }, `${t.fate}. ${t.bought.length ? `Bought ${[...new Set(t.bought as string[])].join(', ')} for ${t.spent} telecrystals.` : 'Bought nothing.'} Style: ${t.style}.`))),
+      m.moments.length ? h('h2', {}, 'What happened') : null, h('ol', { class: 'line' }, this.moments(m.moments).map((x: any) => h('li', { class: x.big ? 'big' : '' }, h('time', {}, mmss(x.t)), h('span', {}, x.text)))),
+      m.facts.length ? h('h2', {}, 'For the record') : null, h('ul', { class: 'facts' }, m.facts.map((f: string) => h('li', {}, f))),
+      h('h2', {}, 'The crew, in their own words'), h('ul', { class: 'words' }, m.crew.map((c: any) => h('li', {}, h('b', {}, c.name), h('span', {}, `${c.job}. ${c.fate}.`), c.line && h('q', {}, c.line)))),
+      h('footer', {}, go, h('button', { class: 'pill', onclick: leave }, 'Leave'))));
+    $('#hud').append(el); buzz([80, 60, 160]); if (settings.reduce) el.style.animation = 'none';
+  }
+  /** The big moments, and enough of the small ones to join them up. */
+  private moments(l: any[]) { if (l.length <= 24) return l; const small = l.filter((x) => !x.big), room = Math.max(0, 24 - (l.length - small.length)), keep = new Set(small.filter((_, i) => room && i % Math.ceil(small.length / room) === 0)); return l.filter((x) => x.big || keep.has(x)).slice(0, 40); }
+}
+export const wishOf = (): number => { const v = Number(store('wish', 1)); return v === 0 || v === 2 ? v : 1; };

@@ -6,9 +6,9 @@ import { finish, readDraft } from '../sim/station.ts';
 import map from '../content/maps/overdue.json' with { type: 'json' };
 
 /** Starts a solo shift. Used from the worker, or directly on the page if workers are not allowed. */
-export function soloHost(send: (d: string | Uint8Array) => void, plan = '') {
+export function soloHost(send: (d: string | Uint8Array) => void, plan = '', mode = 'classic') {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1;
-  const room = new Room(plan ? finish(readDraft(plan)).map : map as unknown as StationMap, { code: 'SOLO', seed, solo: true, maxHumans: 1, plan });
+  const room = new Room(plan ? finish(readDraft(plan)).map : map as unknown as StationMap, { code: 'SOLO', seed, solo: true, maxHumans: 1, plan, mode: mode === 'short' ? 'short' : 'classic' });
   let s: Session | null = null, paused = false, next = performance.now();
   const conn: Conn = { send, close: () => {}, buffered: () => 0 };
   const loop = () => {
@@ -33,6 +33,6 @@ export function soloHost(send: (d: string | Uint8Array) => void, plan = '') {
 
 if (typeof document === 'undefined') {
   let host: ReturnType<typeof soloHost> | null = null;
-  onmessage = (e) => { if (host) host.receive(e.data); else host = soloHost((d) => (typeof d === 'string' ? postMessage(d) : postMessage(d, { transfer: [d.buffer as ArrayBuffer] })), e.data.plan); }; // the first word says which station
+  onmessage = (e) => { if (host) host.receive(e.data); else host = soloHost((d) => (typeof d === 'string' ? postMessage(d) : postMessage(d, { transfer: [d.buffer as ArrayBuffer] })), e.data.plan, e.data.mode); }; // the first word says which station
   postMessage('ready');
 }

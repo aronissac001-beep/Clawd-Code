@@ -19,7 +19,7 @@ export class Player {
     const c = await b.newContext({ viewport: size, hasTouch: true, isMobile: true, deviceScaleFactor: scale, serviceWorkers: 'block' }), p = new Player();
     p.c = c; p.page = await c.newPage(); p.cdp = await c.newCDPSession(p.page); p.errors = []; p.size = size;
     p.page.on('pageerror', (e) => p.errors.push(e.stack)); p.page.on('console', (m) => { if (m.type() === 'error') p.errors.push(m.text()); });
-    await p.page.goto(url); await p.page.waitForSelector('#load', { state: 'detached', timeout: 30000 }); return p;
+    await p.page.goto(url); await p.page.waitForSelector('#load', { state: 'detached', timeout: 20000 }).catch((e) => { throw new Error(`${e.message} ${p.errors.slice(0, 3)}`); }); return p;
   }
   tapText(t) { return this.page.getByText(t, { exact: true }).first().tap(); }
   async start(name, job) {

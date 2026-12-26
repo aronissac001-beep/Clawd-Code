@@ -29,7 +29,7 @@ interface Live { room: Room; log: ReturnType<typeof createWriteStream> }
 const rooms = new Map<string, Live>();
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so no accidental words
 
-function openRoom(o: { isPublic: boolean; name: string; crew?: number }, plan = ''): string {
+function openRoom(o: { isPublic: boolean; name: string; crew?: number; mode?: 'classic' | 'short' }, plan = ''): string {
   let code = '';
   do code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
   const log = createWriteStream(join(LOGS, `${new Date().toISOString().replace(/[:.]/g, '-')}-${code}.jsonl`), { flags: 'a' });
@@ -69,7 +69,7 @@ const http = createServer((q, r) => {
     q.on('end', () => {
       let m: any = {}; try { m = JSON.parse(body || '{}') ?? {}; } catch { /* defaults */ }
       const plan = typeof m.station === 'string' ? m.station : '', crew = process.env.EMPTY_STATION === '1' ? 0 : plan ? undefined : Math.max(12, Math.min(40, Math.round(Number(m.crew)) || 24));
-      const o = { isPublic: m.public === true, name: mask(clean(m.name, 32)) || 'Unnamed shift', ...(crew != null && { crew }) };
+      const o = { isPublic: m.public === true, name: mask(clean(m.name, 32)) || 'Unnamed shift', mode: m.mode === 'short' ? 'short' as const : 'classic' as const, ...(crew != null && { crew }) };
       let code = ''; try { code = openRoom(o, plan); } catch (e) { return json(r, 400, { error: plan ? (e as Error).message.slice(0, 120) : 'That did not work.' }); }
       json(r, 200, { code });
     });

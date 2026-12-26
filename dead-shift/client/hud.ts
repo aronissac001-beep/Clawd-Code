@@ -6,17 +6,18 @@ import { MAP, areaAt } from './state.ts';
 import { icon, portrait } from './atlas.ts';
 import { $, buzz, glyph, h, settings } from './dom.ts';
 import { keep, store } from './net.ts';
+import type { Shift } from './round.ts';
 import guide from '../content/ours/guide.json' with { type: 'json' };
 
 type Send = (m: object) => void;
 interface Inv { active: 0 | 1; hands: (ItemView | null)[]; slots: Record<string, ItemView>; ch: string[]; pull: string | null }
 const SLOT_NAMES: [string, string][] = [['head', 'Head'], ['eyes', 'Eyes'], ['ears', 'Ears'], ['mask', 'Mask'], ['neck', 'Neck'], ['jumpsuit', 'Uniform'], ['outer', 'Suit'], ['gloves', 'Gloves'], ['shoes', 'Shoes'], ['back', 'Back'], ['belt', 'Belt'], ['id', 'ID'], ['pocket1', 'Pocket'], ['pocket2', 'Pocket'], ['suitstorage', 'Clip']];
 const deptColor = (job: string) => { const d = DEPARTMENTS[JOB[job]?.department]; return d?.color?.slice(0, 7) ?? '#8a9294'; };
-export const channelName = (c: string) => ({ dead: 'Dead', local: 'Say', whisper: 'Whisper', emote: 'Do', Common: 'Radio', Supply: 'Cargo', system: '' } as Record<string, string>)[c] ?? c;
+export const channelName = (c: string) => ({ announce: 'Announcement', dead: 'Dead', local: 'Say', whisper: 'Whisper', emote: 'Do', Common: 'Radio', Supply: 'Cargo', system: '' } as Record<string, string>)[c] ?? c;
 const chColor = (c: string) => (c === 'local' ? '#f2efe6' : c === 'whisper' ? '#b9c0c0' : c === 'emote' ? '#d8c9a4' : c === 'system' ? '#9fd6cf' : c === 'dead' ? '#b8a9d9' : CHANNELS[c]?.color.slice(0, 7) ?? '#f2efe6');
 
 export class Hud {
-  root: HTMLElement; private send: Send; private st: State;
+  root: HTMLElement; private send: Send; private st: State; private shift: Shift; now: () => number = () => 0;
   inv: Inv = { active: 0, hands: [null, null], slots: {}, ch: [], pull: null };
   crew: { n: string; j: string }[] = []; muted: string[] = [];
   name = ''; job = ''; code = ''; host = false; solo = false;
@@ -26,11 +27,12 @@ export class Hud {
   nearest: () => string = () => '';
   worldDrop: (x: number, y: number) => [number, number] = () => [0, 0];
 
-  constructor(root: HTMLElement, st: State, send: Send) {
+  constructor(root: HTMLElement, st: State, send: Send, shift: Shift) {
+    this.shift = shift;
     this.root = root; this.send = send; this.st = st;
     const btn = (id: string, g: string, label: string, fn: () => void) => h('button', { id, class: 'round', 'aria-label': label, title: label, onclick: () => { buzz(8); fn(); } }, glyph(g));
     root.replaceChildren(
-      h('div', { id: 'top' }, h('div', { id: 'health', role: 'img' }), h('div', { id: 'where' }, h('b', { id: 'area' }), h('span', { id: 'clock' })), h('div', { class: 'spring' }), btn('b-pda', 'pda', 'PDA', () => this.toggle('pda')), btn('b-menu', 'menu', 'Menu', () => this.toggle('menu'))),
+      h('div', { id: 'top' }, h('div', { id: 'health', role: 'img' }), h('div', { id: 'where' }, h('b', { id: 'area' }), h('span', { id: 'clock' }), h('span', { id: 'ship' })), h('div', { class: 'spring' }), btn('b-pda', 'pda', 'PDA', () => this.toggle('pda')), btn('b-menu', 'menu', 'Menu', () => this.toggle('menu'))),
       h('div', { id: 'veil' }), h('div', { id: 'alerts', role: 'status' }), h('div', { id: 'work', hidden: true }, h('span'), h('i', {}, h('b'))), h('div', { id: 'feed', 'aria-live': 'polite' }), h('div', { id: 'bubbles' }), h('div', { id: 'toasts' }), h('div', { id: 'line', hidden: true }, 'Connection lost. Getting you back in…'),
       h('div', { id: 'stick' }, h('i')),
       h('div', { id: 'pad' },
@@ -61,12 +63,13 @@ export class Hud {
     $('#aim span').textContent = this.gun ? 'Aim' : 'Hit';
     if (JSON.stringify(was.gun) !== JSON.stringify(m.gun)) this.drawHands();
     if (this.sheet === 'build' && JSON.stringify(was.make) !== JSON.stringify(m.make)) this.draw();
-    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make]); if (key === this.felt) return; this.felt = key;
+    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut]); if (key === this.felt) return; this.felt = key;
     const A = 'Interface/Alerts/', pic = (k: string) => portrait([{ key: A + k }]), al = new Set<string>(m.al);
     const words = ['Healthy', 'Lightly hurt', 'Hurt', 'Badly hurt', 'Barely standing'];
     $('#health').replaceChildren(pic(m.dead === 2 ? 'human_dead.rsi#dead' : m.dead ? 'human_critical.rsi#critical' : `human_alive.rsi#health${Math.min(4, m.hp)}`)); $('#health').setAttribute('aria-label', m.dead === 2 ? 'Dead' : m.dead ? 'Critical' : words[Math.min(4, m.hp)]);
     const list: [string, string, boolean][] = [];
     if (m.dead !== 2) {
+      if (m.cuffs) list.push(['', 'Handcuffed', true]);
       if (al.has('fire')) list.push(['temperature.rsi#hot3', 'On fire', true]);
       if (al.has('breath')) list.push(['breathing.rsi#not_enough_oxy', "Can't breathe", true]);
       if (al.has('toxin')) list.push(['breathing.rsi#too_much_tox', 'Bad air', true]);
@@ -79,10 +82,10 @@ export class Hud {
       if (m.st) list.push([`stamina.rsi#stamina${m.st * 2}`, ['', 'Winded', 'Worn out', 'Collapsed'][m.st], m.st > 1]);
       if (al.has('nogravity')) list.push(['pressure.rsi#lowpressure1', 'Drifting', false]); if (m.air === 2) list.push(['internals.rsi#internal1', 'On tank air', false]);
     }
-    $('#alerts').replaceChildren(...list.map(([k, t, bad]) => h('div', { class: bad ? 'bad' : '' }, pic(k), h('span', {}, t))));
+    $('#alerts').replaceChildren(...list.map(([k, t, bad]) => h('div', { class: bad ? 'bad' : '' }, k ? pic(k) : null, h('span', {}, t))));
     const v = $('#veil'); v.dataset.hp = String(m.dead === 2 ? 9 : m.dead ? 5 + Math.min(3, m.hp - 5) : m.hp); v.classList.toggle('thin', al.has('breath'));
     const q = (n: string, fn: () => void, hot = false) => h('button', { class: `pill${hot ? ' hot' : ''}`, onclick: () => { buzz(10); fn(); } }, n), low = al.has('breath') || al.has('toxin') || al.has('lowpressure') || al.has('lowpressure2');
-    $('#quick').replaceChildren(...[al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
+    $('#quick').replaceChildren(...[(m.cuffs || m.shut) && !m.dead && q(m.cuffs ? 'Struggle free' : 'Break out', () => this.send({ t: 'resist' }), true), m.cuffs && m.free > 0 && !m.dead && q('Use implant', () => this.send({ t: 'free' }), true), al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
     if (was.dead !== m.dead) this.mortal(m.dead);
   }
   private mortal(d: number) {
@@ -90,7 +93,7 @@ export class Hud {
     if (d === 1) {
       const say = h('input', { maxLength: 30, placeholder: 'Last words', 'aria-label': 'Last words' });
       this.card('mortal', h('div', {}, h('b', {}, 'You are dying'), h('p', {}, 'You cannot move. Whisper one last thing, or hold on: someone may still reach you.'), h('div', { class: 'row' }, say, h('button', { class: 'pill warn', onclick: () => { this.send({ t: 'last', text: say.value }); } }, 'Give up'))));
-    } else this.card('mortal', h('div', {}, h('b', {}, 'You are dead'), h('p', {}, 'You can stay with your body in case someone brings you back, or start again as somebody new. Only the dead hear you now.'), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => this.card('mortal') }, 'Stay'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew member'))));
+    } else this.card('mortal', h('div', {}, h('b', {}, 'You are dead'), h('p', {}, 'You can stay with your body in case someone brings you back, or start again as somebody new. Only the dead hear you now.'), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => { this.card('mortal'); this.ghost(); } }, 'Stay'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew member'))));
   }
   private drawBuild() {
     const list = (this.mine.make ?? []) as { id: string; name: string; icon: string; cost: [string, number][]; time: number; tile: boolean }[];
@@ -170,6 +173,17 @@ export class Hud {
     if (tell && this.ui) this.send({ t: 'close' });
     this.ui = null; this.sheet = ''; this.picked = null; $('#sheet').hidden = true; delete document.body.dataset.sheet; this.onSheet(0); (document.activeElement as HTMLElement)?.blur?.();
   }
+  /** The dead may look over anybody's shoulder. */
+  private ghost() {
+    const go = (d: number) => () => { buzz(8); this.ask({ t: 'watch', d }); };
+    this.card('ghost-bar', h('button', { class: 'round flat', 'aria-label': 'Watch the one before', onclick: go(-1) }, '‹'), h('p', {}, h('b', { id: 'watched' }, 'Your body'), h('small', {}, 'Watching')), h('button', { class: 'round flat', 'aria-label': 'Watch the next one', onclick: go(1) }, '›'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew'));
+  }
+  watching(name = '') { const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
+  newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.drawPda(); }
+  /** The call comes: you are one of them. */
+  hired() {
+    buzz([30, 80, 30, 80, 200]); this.close(); this.card('hired', h('div', {}, h('b', {}, 'The Undersigned have a job for you'), h('p', {}, 'You are a traitor. Your orders and a shop are in your PDA, and only you can see them.'), h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => { this.card('hired'); this.tab = 'Job'; this.open('pda'); } }, 'Read the orders'), h('button', { class: 'pill', onclick: () => this.card('hired') }, 'Later'))));
+  }
   private frame(title: Node | string, ...body: (Node | string | null)[]) {
     $('#sheet').replaceChildren(h('header', {}, h('h2', {}, title), h('button', { class: 'round flat', 'aria-label': 'Close', onclick: () => this.close() }, glyph('close'))), h('div', { class: 'body' }, ...body));
   }
@@ -186,7 +200,7 @@ export class Hud {
     const fresh = this.ui?.id !== m.id; this.ui = m;
     if (m.kind === 'bag') { if (this.sheet === 'bag') this.drawBag(); else { this.sheet = ''; this.open2('bag', m); } }
     else if (m.kind === 'pda') { this.ui = null; this.send({ t: 'close' }); this.open('pda'); }
-    else if (fresh || this.sheet !== 'panel') this.open2('panel', m); else if (this.pressing) this.stale = true; else this.drawPanel();
+    else if (fresh || this.sheet !== 'panel') this.open2('panel', m); else if (this.pressing || (document.activeElement?.tagName === 'INPUT' && $('#sheet').contains(document.activeElement))) this.stale = true; else this.drawPanel();
   }
   private pressing = false; private stale = false;
   private open2(k: string, m: any) { this.ui = null; this.open(k); this.ui = m; this.draw(); this.onSheet($('#sheet').offsetHeight); }
@@ -230,6 +244,7 @@ export class Hud {
     const bar = (label: string, pct: number, text: string, bad = false) => h('div', { class: `bar${bad ? ' bad' : ''}` }, h('span', {}, label), h('b', {}, text), h('i', {}, h('em', { style: { width: `${Math.max(0, Math.min(100, pct))}%` } })));
     const step = (label: string, val: string, what: string, lo: number, hi: number) => h('div', { class: 'ctl' }, h('span', {}, label), h('div', { class: 'step' }, h('button', { class: 'round', 'aria-label': `Less ${label}`, onclick: set(what, lo) }, '−'), h('b', {}, val), h('button', { class: 'round', 'aria-label': `More ${label}`, onclick: set(what, hi) }, '+')));
     const kw = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} kW` : `${n} W`), air = () => h('div', { class: 'read' }, h('p', { class: u.bad ? 'bad' : '' }, h('b', {}, `${u.kpa} kPa`), h('b', {}, `${u.c} °C`), h('span', {}, u.bad ? 'Danger' : 'Safe')), h('ul', {}, (u.mix as [string, number][]).map(([g, v]) => h('li', {}, h('span', {}, g), h('b', {}, `${v}%`)))));
+    if (this.shift.panel(u, (t, ...b) => this.frame(t, ...(b.filter(Boolean) as Node[])), this.send, () => this.drawPanel(), this.now())) return;
     if (u.kind === 'apc') this.frame(`${u.area} power`, bar('Battery', u.pct, `${u.pct}%`, u.pct < 20), sw('Breaker', u.on, 'breaker'), h('p', { class: 'hint' }, `Using ${kw(u.load)}. ${['No power is coming in.', 'Not enough power is coming in.', 'Main power is good.'][u.main]}`));
     else if (u.kind === 'smes') this.frame(u.n, bar('Charge', u.pct, `${u.pct}%`, u.pct < 20), sw('Charging', u.in, 'in'), sw('Output', u.out, 'out'), step('Charge rate', kw(u.rate), 'rate', u.rate - 10000, u.rate + 10000), h('p', { class: 'hint' }, `${kw(u.got)} in, ${kw(u.load)} out.`));
     else if (u.kind === 'sub') this.frame(u.n, bar('Charge', u.pct, `${u.pct}%`, u.pct < 20), h('p', { class: 'hint' }, `Supplying ${kw(u.load)}.`));
@@ -262,8 +277,9 @@ export class Hud {
   chat(m: any, live = true) {
     this.lines.push(m); if (this.lines.length > 120) this.lines.shift();
     // Voices too far off to make out stay in the log, not across the view.
+    if (m.ch === 'announce' && live) this.shift.announce(m);
     const text = String(m.x ?? ''), lost = (text.match(/~/g)?.length ?? 0) > text.replace(/\s/g, '').length * 0.35;
-    if (live && !lost) {
+    if (live && !lost && m.ch !== 'announce') {
       const f = $('#feed'), el = this.chatLine(m); f.append(el); while (f.children.length > 5) f.firstChild!.remove();
       setTimeout(() => { el.classList.add('old'); setTimeout(() => el.remove(), 700); }, 9000);
       if (this.sheet !== 'chat' && m.id !== this.st.me && m.ch !== 'system') { this.unread++; $('#b-chat').dataset.n = String(Math.min(99, this.unread)); }
@@ -273,6 +289,7 @@ export class Hud {
   private chatLine(m: any) {
     const c = chColor(m.ch);
     if (m.ch === 'emote') return h('p', { style: { color: c }, class: 'em' }, `${m.n} ${m.x}`);
+    if (m.ch === 'announce') return h('p', { class: `news ${m.tone ?? ''}` }, h('b', {}, m.n), ` ${m.x}`);
     if (m.ch === 'system') return h('p', { style: { color: c } }, m.x);
     return h('p', { style: { color: c } }, m.ch !== 'local' && h('small', {}, channelName(m.ch)), h('b', {}, m.n), ` ${m.x}`);
   }
@@ -297,8 +314,9 @@ export class Hud {
   // ---- PDA, menu, guide ----------------------------------------------------------------------
   private tab = 'Map';
   private drawPda() {
-    const tabs = ['Map', 'Crew', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
+    const tabs = ['Job', 'Map', 'Crew', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
     const bar = h('div', { class: 'chips' }, tabs.map((t) => h('button', { class: t === this.tab ? 'on' : '', onclick: () => { this.tab = t; this.drawPda(); } }, t)));
+    if (this.tab === 'Job') body.append(...(this.shift.drawRole(this.job, this.send, () => this.drawPda()).filter(Boolean) as Node[]));
     if (this.tab === 'Map') body.append(this.map());
     if (this.tab === 'Notes') body.append(h('textarea', { value: store(`notes.${this.code}`, ''), placeholder: 'Notes for yourself. Kept on this device.', 'aria-label': 'Notes', oninput: (e: Event) => keep(`notes.${this.code}`, (e.target as HTMLTextAreaElement).value) }));
     if (this.tab === 'Guide') body.append(this.guideList());
@@ -311,8 +329,8 @@ export class Hud {
     this.frame(h('span', {}, this.name, h('small', {}, JOB[this.job]?.name ?? '')), bar, body);
   }
   private map() {
-    const k = 6, c = h('canvas', { width: MAP.w * k, height: MAP.h * k, class: 'map' }), g = c.getContext('2d')!;
-    for (let i = 0; i < MAP.floor.length; i++) if (MAP.floor[i]) {
+    const rows = MAP.dock?.rows ?? MAP.h, k = 6, c = h('canvas', { width: MAP.w * k, height: rows * k, class: 'map' }), g = c.getContext('2d')!;
+    for (let i = 0; i < MAP.w * rows; i++) if (MAP.floor[i]) {
       const x = i % MAP.w, y = Math.floor(i / MAP.w), a = MAP.area[i] ? MAP.areas[MAP.area[i] - 1] : null, d = a && DEPARTMENTS[a.dept];
       g.globalAlpha = 1; g.fillStyle = MAP.wall[i] ? '#d9d5c7' : a?.maint ? '#2b3231' : '#3a4342'; g.fillRect(x * k, y * k, k, k);
       if (!MAP.wall[i] && d && a.dept !== 'Civilian' && !a.maint) { g.globalAlpha = 0.45; g.fillStyle = d.color.slice(0, 7); g.fillRect(x * k, y * k, k, k); }
@@ -321,8 +339,9 @@ export class Hud {
     const box = h('div', { class: 'mapbox' }, c, ...['Security', 'Command', 'Medical', 'Science', 'Engineering', 'Cargo', 'Service'].map((d) => {
       const own = MAP.areas.map((a, i) => ({ a, i: i + 1 })).filter((o) => o.a.dept === d && !o.a.maint); let sx = 0, sy = 0, n = 0;
       MAP.area.forEach((v, i) => { if (own.some((o) => o.i === v)) { sx += i % MAP.w; sy += Math.floor(i / MAP.w); n++; } });
-      return h('span', { style: { left: `${(sx / n / MAP.w) * 100}%`, top: `${(sy / n / MAP.h) * 100}%` } }, d);
+      return h('span', { style: { left: `${(sx / n / MAP.w) * 100}%`, top: `${(sy / n / rows) * 100}%` } }, d);
     }));
+    const D = MAP.dock; if (D && /called|docked/.test(this.shift.ship.state)) box.append(h('span', { class: 'dock', style: { left: `${((D.in % MAP.w) / MAP.w) * 100}%`, top: `${(Math.floor(D.in / MAP.w) / rows) * 100}%` } }, 'Shuttle'));
     return h('div', {}, box, h('p', { class: 'hint' }, `You are in ${areaAt(this.st.x, this.st.y)?.name ?? 'a doorway'}.`));
   }
   private guideList() { return h('div', { class: 'guide' }, guide.map((p) => h('details', { open: p.id === this.page }, h('summary', {}, p.title), p.text.map((t) => h('p', {}, t))))); }

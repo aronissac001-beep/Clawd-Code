@@ -7,14 +7,15 @@ import type { MoveInput } from '../sim/move.ts';
 import type { StationMap } from '../sim/map.ts';
 import { WINDOW_WALLS, dirOf, wallKindOf } from '../sim/map.ts';
 import { HUMAN_INDEX, POS, S, decodeSnapshot, doorOpen, encodeInputs } from '../sim/wire.ts';
+import { moored } from '../sim/ship.ts';
 import mapJson from '../content/maps/overdue.json' with { type: 'json' };
 
-const HOME = mapJson as unknown as StationMap;
+const HOME = moored(mapJson as unknown as StationMap);
 /** The station being drawn: ours, or one a player built. */
 export let MAP = HOME;
 export const HUMAN = { id: 'Human', name: 'person', desc: '', sprite: [] } as Proto;
 
-export interface Person { n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; h: ([string, number] | 0)[]; lit?: string }
+export interface Person { n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; cuf?: 1; bl?: 1; h: ([string, number] | 0)[]; lit?: string }
 export interface Thing {
   id: number; p: string; def: Proto; human: boolean; x: number; y: number; state: number; stateAt: number;
   extra: any; extraVer: number; path: { t: number; x: number; y: number }[]; solidAt: number; born: number;
@@ -26,13 +27,16 @@ const kindOf = (v: number) => wallKindOf(MAP.walls[v - 1]);
 export const fabric = { floor: new Uint8Array(0), wall: new Uint8Array(0), under: new Uint8Array(0), grille: new Uint8Array(0), cracks: new Uint8Array(0) };
 let wallKind = new Uint8Array(0);
 function plans() { const n = MAP.wall.length; if (wallKind.length !== n) { wallKind = new Uint8Array(n); for (const k of Object.keys(fabric) as (keyof typeof fabric)[]) fabric[k] = new Uint8Array(n); } fabric.floor.set(MAP.floor); fabric.wall.set(MAP.wall); fabric.under.set(MAP.under); fabric.cracks.fill(0); MAP.wall.forEach((v, k) => { wallKind[k] = kindOf(v); fabric.grille[k] = v && WINDOW_WALLS.has(MAP.walls[v - 1]) ? 1 : 0; }); }
+let areas = MAP.area.slice();
+/** The shuttle is here, or gone. Its floor arrives like any other change; this is only what the place is called. */
+export function haul(out: boolean) { areas = MAP.area.slice(); if (out && MAP.dock) for (const c of MAP.dock.cells) { areas[c + MAP.dock.off] = areas[c]; areas[c] = 0; } }
 plans();
 /** Switches to another station; nothing given means ours. Whoever draws it must start again if this says so. */
-export function useMap(m: StationMap = HOME): boolean { if (m === MAP) return false; MAP = m; plans(); return true; }
+export function useMap(m: StationMap = HOME): boolean { if (m === MAP) return false; MAP = m; plans(); haul(false); return true; }
 export const inside = (tx: number, ty: number) => tx >= 0 && ty >= 0 && tx < MAP.w && ty < MAP.h;
 export const wallAt = (tx: number, ty: number) => (inside(tx, ty) ? wallKind[ty * MAP.w + tx] : 0);
 export const floorAt = (tx: number, ty: number) => (inside(tx, ty) ? fabric.floor[ty * MAP.w + tx] : 0);
-export const areaAt = (x: number, y: number) => { const a = inside(Math.floor(x), Math.floor(y)) ? MAP.area[Math.floor(y) * MAP.w + Math.floor(x)] : 0; return a ? MAP.areas[a - 1] : null; };
+export const areaAt = (x: number, y: number) => { const a = inside(Math.floor(x), Math.floor(y)) ? areas[Math.floor(y) * MAP.w + Math.floor(x)] : 0; return a ? MAP.areas[a - 1] : null; };
 
 export class State {
   things = new Map<number, Thing>();

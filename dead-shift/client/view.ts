@@ -160,7 +160,7 @@ export class View {
         }
         for (const [bit, n] of [[1, 'hv'], [2, 'mv'], [4, 'lv']] as [number, string][]) if (fabric.under[k] & bit) put(c, `Structures/Power/Cables/${n}_cable.rsi#${n}cable_${joins(bit)}`, tx, ty);
       }
-      if (!w) continue;
+      if (!w || w === 'Void') continue; // the strip the shuttle waits on is walled off with nothing at all
       if (w === 'Girder') { put(top, 'Structures/Walls/solid.rsi#wall_girder', tx, ty); continue; }
       if (w === 'ReinforcedGirder') { put(top, 'Structures/Walls/solid-reinforced.rsi#reinforced_wall_girder', tx, ty); continue; }
       if (w === 'GrilleBroken') { put(top, 'Structures/Walls/grille.rsi#broken', tx, ty); continue; }
@@ -202,6 +202,7 @@ export class View {
   }
   private effect(g: Container, life: number, step: (f: number, dt: number) => boolean | void) { this.marks.addChild(g); this.fx.push({ t: 0, life, g, step }); }
   /** Where an attack is pointed: a line for guns, a ring round whoever is picked, and a reload arc. */
+  private jolt = 0;
   aimAt: { a: number; go: boolean; foe: number; gun: boolean } | null = null; private sight = new Graphics(); private coolAt = 0; private coolFor = 1;
   /** Your own weapon is getting ready again. */
   cooling(ms: number, now: number) { this.coolAt = now; this.coolFor = ms; }
@@ -221,6 +222,11 @@ export class View {
       } else if (m[0] === 's') {
         this.lunges.set(m[1], { t: 0, a: m[2], hit: 0 }); const at = this.place(m[1]); if (!at || !m[3]) continue;
         const g = new Graphics(); g.position.set(at[0], at[1]); g.rotation = m[2]; this.effect(g, 0.22, (f) => { g.clear().arc(0, 0, 1.15, -0.55 + f * 0.5, 0.55).stroke({ color: 0xf2efe6, width: 0.13 * (1 - f), alpha: 0.85 * (1 - f), cap: 'round' }); });
+      } else if (m[0] === 'x') {
+        const [, x, y, r] = m, R = Math.abs(r), g = new Graphics(), emp = r < 0; this.jolt = Math.max(this.jolt, Math.min(0.5, (R * 0.12) / (1 + Math.hypot(x - this.cx, y - this.cy) / 6))); g.position.set(x, y);
+        const bits = Array.from({ length: emp ? 0 : 16 }, (_, i) => [Math.cos(i * 2.4) * (0.5 + (i % 5) * 0.18), Math.sin(i * 2.4) * (0.5 + (i % 5) * 0.18)]);
+        this.effect(g, emp ? 0.5 : 0.75, (f) => { g.clear(); const e = 1 - (1 - f) ** 3; if (emp) { g.circle(0, 0, R * e).stroke({ color: 0x7fd8ff, width: 0.16 * (1 - f), alpha: 0.9 * (1 - f) }).circle(0, 0, R * e * 0.7).stroke({ color: 0xd9f4ff, width: 0.08 * (1 - f), alpha: 0.7 * (1 - f) }); return; }
+          g.circle(0, 0, R * (0.35 + e * 0.65)).fill({ color: 0x3a332e, alpha: 0.55 * (1 - f) }); if (f < 0.5) g.circle(0, 0, R * (0.3 + e * 0.5)).fill({ color: 0xff8a3c, alpha: 0.85 * (1 - f * 2) }).circle(0, 0, R * (0.2 + e * 0.3)).fill({ color: 0xfff0c2, alpha: 1 - f * 2 }); for (const [bx, by] of bits) g.circle(bx * R * e, by * R * e, 0.07 * (1 - f)).fill({ color: 0xffb35a, alpha: 1 - f }); });
       } else if (m[0] === 'b') {
         const [, x, y, a, d, kind] = m, g = new Graphics(), dx = Math.cos(a), dy = Math.sin(a);
         if (kind === 3) { g.moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xff6a55, width: 0.09, cap: 'round' }).moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xffe0d5, width: 0.035 }); this.effect(g, 0.2, (f) => { g.alpha = 1 - f; }); }
@@ -232,6 +238,11 @@ export class View {
   }
 
   // ---- things --------------------------------------------------------------------------
+  /** Blood that has not been washed off, and handcuffs: both are there for anybody to notice. */
+  private stains(a: Actor, e: Person) {
+    if (e.bl) { const g = new Graphics(); for (const [x, y, r] of [[-0.1, 0.12, 0.05], [0.04, 0.06, 0.04], [0.11, 0.2, 0.035], [-0.03, 0.26, 0.045], [-0.17, 0.2, 0.035], [0.17, 0.1, 0.03]]) g.circle(x, y, r); g.fill({ color: 0x8a1410, alpha: 0.9 }); a.box.addChild(g); }
+    if (e.cuf) { const g = new Graphics(); g.rect(-0.2, 0.17, 0.4, 0.035).fill(0x20272a).rect(-0.23, 0.13, 0.1, 0.11).rect(0.13, 0.13, 0.1, 0.11).fill(0xc9d2d4); a.box.addChild(g); }
+  }
   private dress(a: Actor, t: Thing, st: State) {
     a.clear(); a.box.removeChildren(); a.glow.removeChildren(); a.ver = t.extraVer; a.anim = false;
     const add = (key: string, o: { color?: string; ox?: number; oy?: number; glow?: boolean; id?: string } = {}) => {
@@ -244,7 +255,7 @@ export class View {
       a.pics.push({ sp, s, glow: !!o.glow, key: o.id, cut: -1, ox, oy }); if (s.frames > 1) a.anim = true;
       return true;
     };
-    if (t.human) { for (const l of personLayers(t.extra as Person)) add(l.key, l); add('Mobs/Effects/onfire.rsi#Generic_mob_burning', { glow: true, id: 'onfire' }); a.anim = true; return; }
+    if (t.human) { for (const l of personLayers(t.extra as Person)) add(l.key, l); this.stains(a, t.extra as Person); add('Mobs/Effects/onfire.rsi#Generic_mob_burning', { glow: true, id: 'onfire' }); a.anim = true; return; }
     const d = t.def, sm = SMOOTH[t.p];
     if (sm) {
       const same: Same = (dx, dy) => (this.tableAt(st, Math.floor(t.x) + dx, Math.floor(t.y) + dy, t.p) ? 1 : 0);
@@ -308,6 +319,7 @@ export class View {
     const k = this.reduce ? 1 : 1 - Math.exp(-dt * 9);
     this.sx += (this.shiftX - this.sx) * k; this.sy += (this.shiftY - this.sy) * k;
     this.cx = self[0]; this.cy = self[1];
+    if (this.jolt > 0.01) { if (!this.reduce) { this.cx += Math.sin(now * 0.09) * this.jolt; this.cy += Math.cos(now * 0.11) * this.jolt; } this.jolt *= Math.exp(-dt * 6); }
     const ox = Math.round((W / 2 + this.sx - this.cx * z) * r) / r, oy = Math.round((H / 2 + this.sy - this.cy * z) * r) / r;
     for (const c of [this.world, this.bright, this.flames, this.shade.mesh, this.marks]) { c.position.set(ox, oy); c.scale.set(z); }
     this.origin = [ox, oy];
