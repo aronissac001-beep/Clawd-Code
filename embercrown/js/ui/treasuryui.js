@@ -1,4 +1,4 @@
-// v0.9 ECO (trade and economy): the Treasury section at the top of Hold > Stock (owner ECO; only while ECON2 is on).
+// v0.9 ECO (trade and economy): the Treasury, a segment of Hold > Stock (owner ECO; only while ECON2 is on).
 // Coins (stored stacks plus the coffer), net worth, income and spending by season, the auto-sell limit (-/+), goods marked
 // for export with how many to keep at home (-/+, remove, add from the stores), moving coffer coins to the vault, and what
 // each visiting caravan wants or has plenty of. Reads js/game/colony/economy.js and trade.js; changes state only through

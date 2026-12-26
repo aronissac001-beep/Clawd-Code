@@ -33,6 +33,7 @@ import { fireCold } from '../render/kit.js';
 import { PAL, RAMP, rampOf } from './palette.js';
 import { bake, Px, NPX, pixelRim, peek } from './pixel.js';
 import { TRACK_PARTS } from './vertical.js';
+import { MACH_PARTS, MACH_TOP, installMachines2 } from './machines2.js';   // v0.10.1 MART (machines at work)
 import { BRIDGE2_PARTS } from './bridges2.js';   // v0.8 BRG (bridges over water)
 import { WARE_PARTS, WARE_TOP } from './items2.js';
 import { WATER_PARTS, WATER_TOP } from './water.js';   // WATER track: the mist fountains
@@ -52,7 +53,7 @@ export { markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSp
 
 const T = TILE;
 const FLAME_AT = { ...FLAME_AT1, ...FLAME_AT2 };
-const topOf = (base) => TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? 8;
+const topOf = (base) => TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? MACH_TOP[base] ?? 8;
 const M = 2; // sprite margin (px) around the footprint (outlines, shadows)
 /** Terrain painters for render/terrain.js (installed by useArtKit; not tile-art hooks). */
 export const GROUND_ART = Object.freeze({ surface: paintSurfaceTile, shadowN: paintShadowN, blight: paintBlight, shimmer: paintShimmer, colour: terrainColour });
@@ -79,7 +80,7 @@ const PLACE_PARTS = {
   crop: (p, o) => stamp(p, cropSprite((o.key || 'plant.grain').slice(6), 3), 8, 13),
 };
 /** Every part drawer by name: drawer(p, o) in native px (pixel.js Px). */
-export const ALL_PARTS = Object.freeze({ ...PARTS, ...PARTS2, ...PEOPLE_PARTS, ...MARK_PARTS, ...GROUND_PARTS, ...PLACE_PARTS, ...TRACK_PARTS, ...WARE_PARTS, ...WATER_PARTS, ...BRIDGE2_PARTS });   // v0.8 BRG: the bridge decks
+export const ALL_PARTS = Object.freeze({ ...PARTS, ...PARTS2, ...PEOPLE_PARTS, ...MARK_PARTS, ...GROUND_PARTS, ...PLACE_PARTS, ...TRACK_PARTS, ...WARE_PARTS, ...WATER_PARTS, ...BRIDGE2_PARTS, ...MACH_PARTS });   // v0.8 BRG: the bridge decks
 export function missingParts() { return KIT_PARTS.filter((p) => typeof ALL_PARTS[p] !== 'function'); }
 
 // ---- Tints -----------------------------------------------------------------------------------------
@@ -319,6 +320,8 @@ export function installKit(registerArt, registerTileArt = null, opts = {}) {
     registerArt(d.art, entryFor(d.id, d.art, opts.state));
     done.push(d.art);
   }
+  // ---- v0.10.1 MART: the machines draw their state and turn with the drive (over the entries above) ----
+  installMachines2(registerArt, entryFor, opts.state, artMeta, kitSprite);
   if (registerTileArt) {
     registerTileArt('rock', (g, x, y, t) => { paintRockTile(g, x, y, t.mask, t.mat, t.known, t.detail); if (t.known && t.ore) paintOreGlint(g, x, y, t.ore, t.detail, t.mask); return true; });
     registerTileArt('rough', (g, x, y, t) => { paintMinedFloor(g, x, y, t.mat, t.detail, !!t.rubble); return true; });

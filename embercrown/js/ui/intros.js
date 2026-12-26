@@ -45,6 +45,7 @@
 // v0.9.8 adds a three-card set 'v098' after that: ores you can recognise, finding ore, smaller changes.
 // v0.9.9 adds a two-card set 'v099' after that: food out of reach and floods by the hold, smaller changes.
 // v0.10.0 adds a four-card set 'v0100' after that: learning by doing, people and foes, books, what older holds keep.
+// v0.10.1 adds a four-card set 'v0101' after that: wooden gates and levers, links you can see, sensors, what older holds keep.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
@@ -322,6 +323,11 @@ export const DECK = Object.freeze([
   { id: 'people100', set: 'v0100', when: () => true },
   { id: 'books100', set: 'v0100', when: () => true },
   { id: 'older100', set: 'v0100', when: () => true },
+  // ---- v0.10.1: machines (its own set after v0.10.0; a new hold starts with it seen)
+  { id: 'machines101', set: 'v0101', when: () => true },
+  { id: 'link101', set: 'v0101', when: () => true },
+  { id: 'sensors101', set: 'v0101', when: () => true },
+  { id: 'older101', set: 'v0101', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

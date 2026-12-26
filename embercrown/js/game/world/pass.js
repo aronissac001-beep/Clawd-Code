@@ -88,7 +88,7 @@ function defaultPass(s, b) {
     // traps are stepped on (doc 7.7 "strikes the first hostile to step on it"; X 2.7: as blocking
     // constructs the flow fields led every raider around them, and traps.js fell back to a hit from
     // beside the trap)
-    if (hasFlag(d, 'trap')) return FURN;
+    if (hasFlag(d, 'trap') || hasFlag(d, 'step')) return FURN;   // step: v0.10.1 MEC, a pressure plate
     return BLOCK;
   }
   const id = b.def;

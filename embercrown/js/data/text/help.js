@@ -139,6 +139,11 @@ export const WHATSNEW_TEXT = Object.freeze({
     people100: { title: 'People and foes teach', how: 'New settlers bring part of what they know; their letter says what. Beat a raid and the hold learns from the arms and engines it leaves behind. The battle report says what you learned.' },
     books100: { title: 'Books for your scholars', how: 'Books and old tablets are about a technology. Find them in ruins, buy them from caravans or take them from beaten leaders. A scholar reads each one at a study desk.' },
     older100: { title: 'What older holds keep', how: 'You keep every technology you know. Banked lore becomes a head start: up to three technologies are finished and others begun. Ranks no longer lock research. Husks no longer come up from the deep.' },
+    // ---- v0.10.1: machines, its own four-card set
+    machines101: { title: 'Gates and levers from wood', how: 'Build some doors or furniture and your people learn Simple machines: wooden levers, timber gates, shafts and a treadwheel, no iron. Build, then Machines, has three ready-made setups. Pick one and tap where it goes.' },
+    link101: { title: 'Links you can see', how: 'Tap a lever, tap Link, then tap what it should work. What can be linked is outlined. A thing that does nothing says why, with a button to fix it. Overlays, then Wires, shows every link.' },
+    sensors101: { title: 'Sensors do it for you', how: 'A water gauge shuts a floodgate and rings a bell when a cellar floods. A listening horn bars the gate when foes come near and opens it after. Read the sentence on the sensor and tap a piece to change it.' },
+    older101: { title: 'What older holds keep', how: 'Every lever, gate and link works as before. If you know Mechanisms or Axles, you know Simple machines too. Levers now cost wood and a stone block, and pressure plates one iron. Shafts and gears are wood.' },
   }),
 });
 

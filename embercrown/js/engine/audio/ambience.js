@@ -40,6 +40,7 @@ import { TILE, W, H, PLANE, D, zS, TER, TER_WATER } from '../../game/core/grid.j
 import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_YEAR, seasonOf } from '../../game/core/time.js';
 import { SEASON_KEYS, DEPTH_KEYS, BAND_KEYS } from './themes.js';
 // ---- v0.9 ATM (atmospherics) ----
+import { machineSound } from './machines.js';   // v0.10.1 MART (machine sounds)
 import { atmos2On } from '../../game/world/atmos2.js';
 
 export const AMBIENCE_KINDS = Object.freeze(['surface', 'soil', 'stone', 'caverns', 'ember']);
@@ -357,6 +358,7 @@ export class Ambience {
     // the score is pumped while it plays or while decks still fade out (they are released by the pump)
     const e = this.eng;
     if (e.update && (e.mode !== 'silent' || (e.decks && e.decks.length))) e.update();
+    machineSound.tick(e, e.r && e.r.view, this.saver);   // v0.10.1 MART: machines in view (effects volume, not the ambience's)
     if (!this.on) return;
     const music = this.musicOn && !this.saver;
     const now = c.currentTime;

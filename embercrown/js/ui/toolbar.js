@@ -31,10 +31,11 @@ import { WORK_IDS } from '../game/core/schema.js';
 import { def, all, structDef } from '../game/core/content.js';
 import { rectOf, rectLabel, strokeCommand, undoCommand, RECT_TOOLS } from '../game/tools/rect.js';
 import { linePath, rectPath, lineLabel } from '../game/tools/line.js';
-import { ghost, placeShape, anchorFor, nextRot, matChoices, floorChoices, costText, needsText, NEEDS_FLOOR } from '../game/tools/place.js';
+import { ghost, placeShape, anchorFor, nextRot, turnOf, matChoices, floorChoices, costText, needsText, NEEDS_FLOOR } from '../game/tools/place.js';
 import { stampPlan, stampCommand, stampLabel, snapDoor, benchDefs, doorSpotOk, sideOfDoor } from '../game/tools/stamp.js';
 import { carvePlan, carveCommand, carveLabel, CARVE_PATTERNS } from '../game/tools/carve.js';
 import { pastePlan, pasteCommand, pasteAnchor, templateById } from '../game/tools/copy.js';
+import { shaftTurn } from '../game/world/power.js';
 import { planUnsupported } from '../game/world/support.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
@@ -374,26 +375,30 @@ export function createTool(spec, ctx) {
     t.rot = 0;
     const mats = matChoices(s, d);
     t.mat = mats.length ? (mats.find((m) => m.id === 'wood') || mats[0]).id : null;
-    const shape = placeShape(d);
+    const shape = placeShape(d), turn = turnOf(d);
     t.shape = shape;
+    // a shaft joins the parts beside it by itself until the player turns it
+    const rotAt = (x, y) => { if (turn !== 'line' || t.turned) return t.rot; const r = shaftTurn(s, x, y, zv()); return r === null ? t.rot : r; };
     t.chips = () => {
       const out = [];
-      if (nextRot(d, 0) !== 0) out.push({ id: 'rotate', label: $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = nextRot(d, t.rot); if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } });
+      if (nextRot(d, 0) !== 0) out.push({ id: 'rotate', label: turn === 'side' ? $t('toolbar.pours', { side: $t('lit2.side.' + SIDES4[t.rot & 3]).toLowerCase() }) : turn === 'line' ? (t.rot & 1 ? $t('toolbar.shaftAcross') : $t('toolbar.shaftDown')) : $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = nextRot(d, t.rot); t.turned = true; if (turn) ctx.refreshBar(); if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } });
       if (mats.length > 1) out.push({ id: 'mat', icon: 'wall', label: (mats.find((m) => m.id === t.mat) || mats[0]).name.replace('Any stone', $t('toolbar.stone')), on: false, act: () => { t.mat = mats[(mats.findIndex((m) => m.id === t.mat) + 1) % mats.length].id; ctx.refreshBar(); ctx.hint(); } });
       return out;
     };
-    const at = (tile) => { const a = anchorFor(d, tile, t.rot); return { tile, ...a, ...ghost(s, t.def, a.x, a.y, t.rot, deep ? zv() : null) }; };
+    const at = (tile) => { const rot = rotAt(tile.x, tile.y), a = anchorFor(d, tile, rot); return { tile, rot, ...a, ...ghost(s, t.def, a.x, a.y, rot, deep ? zv() : null) }; };
     const placeAt = (tile) => {
       const g0 = at(tile);
       if (deep && g0.why === NEEDS_FLOOR) { ctx.toast(NEEDS_FLOOR + '.', 'bad'); return null; }   // 4.4: never over open air
-      const cmd = { t: 'place', def: t.def, x: g0.x, y: g0.y, rot: t.rot };
+      const cmd = { t: 'place', def: t.def, x: g0.x, y: g0.y, rot: g0.rot };
       if (deep) cmd.z = zv();
       if (t.mat) cmd.mat = t.mat;
+      if (turn === 'line' && t.rot !== g0.rot) { t.rot = g0.rot; ctx.refreshBar(); }
       return sendOk(cmd, (r) => (r.id !== undefined ? [{ t: 'deconstruct', ids: [r.id] }] : []));
     };
     const placePath = (path) => {
       if (path.length === 1) return placeAt({ x: path[0][0], y: path[0][1] });
       const cmd = { t: 'placeLine', def: t.def, path: deep ? path.map(([x, y]) => [x, y, zv()]) : path };   // a wall line on the view level
+      if (turn === 'line') { cmd.rot = path[1][1] === path[0][1] ? 1 : 0; if (t.rot !== cmd.rot) { t.rot = cmd.rot; ctx.refreshBar(); } }   // shafts run along the drag
       if (t.mat) cmd.mat = t.mat;
       return sendOk(cmd, deconIds);
     };
@@ -424,7 +429,7 @@ export function createTool(spec, ctx) {
     };
     t.draw = (g, view) => {
       const st = t.stroke;
-      if (t.ghost) drawGhost(g, view, t.ghost.tiles, t.ghost.ok, d);
+      if (t.ghost) { drawGhost(g, view, t.ghost.tiles, t.ghost.ok, turn ? null : d); if (turn) drawTurn(g, view, t.ghost.x, t.ghost.y, turn, t.ghost.rot); }
       else if (st && st.ghosts) for (const q of st.ghosts) tileBox(g, view, q.i, q.ok ? OK_FILL : BAD_FILL, q.ok ? OK_LINE : BAD_LINE);
     };
     t.hintText = () => `${d.name}: ${shape === 'line' ? $t('toolbar.dragALine') : shape === 'rect' ? $t('toolbar.dragAnArea') : $t('toolbar.tapOrDragTo')}. ${costText(d, t.mat === null && d.costByMat ? null : t.mat || undefined)}`;
@@ -640,6 +645,16 @@ function drawGhost(g, view, tiles, ok, d) {
   g.strokeStyle = ok ? OK_LINE : BAD_LINE; g.lineWidth = 2.5 * k;
   g.strokeRect(x0 * T + 1, y0 * T + 1, (x1 - x0 + 1) * T - 2, (y1 - y0 + 1) * T - 2);
   label(g, view, d ? d.name.charAt(0) : '', (x0 + x1 + 1) / 2 * T, (y0 + y1 + 1) / 2 * T);
+}
+const SIDES4 = ['north', 'east', 'south', 'west'];   // t-keys: lit2.side.north lit2.side.east lit2.side.south lit2.side.west
+/** Which way a shaft runs (a bar across its tile) or a pump pours (an arrow over its side). */
+function drawTurn(g, view, x, y, kind, rot) {
+  const k = 1 / view.z, cx = (x + 0.5) * T, cy = (y + 0.5) * T, h = T / 2;
+  g.save(); g.translate(cx, cy); g.rotate(((rot & 3) * Math.PI) / 2);   // up is north
+  g.strokeStyle = '#fff6dc'; g.fillStyle = '#fff6dc'; g.lineWidth = 4 * k; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, kind === 'line' ? h - 3 : h * 0.4); g.lineTo(0, kind === 'line' ? 3 - h : -h); g.stroke();
+  if (kind === 'side') { g.beginPath(); g.moveTo(0, -h - 9); g.lineTo(8, -h + 3); g.lineTo(-8, -h + 3); g.closePath(); g.fill(); }
+  g.restore();
 }
 function label(g, view, text, cx, cy) {
   if (!text) return;

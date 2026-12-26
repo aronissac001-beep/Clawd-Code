@@ -54,6 +54,8 @@ import { HEAT2 as HEAT2_DATA } from '../data/heat2.js';
 // ---- v0.9.8 ORE ----
 import { fillOres, oreLevels, oreTitle, oreColour, ORE_PLAIN, openMinerals } from './ores.js';
 import { DEPOSITS } from '../data/worldgen.js';
+// ---- v0.10.1 MUI ----
+import { wiresOffered, wiresSummary, wiresLegend, wiresDetails } from './mechui.js';
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
 // t-keys: ov.* sky.* letter.* uiart.heatEven ux2.ov.* ux2.ex.*
@@ -62,7 +64,7 @@ export const say = (key, v) => t(key, v);
 /** The overlay words: every row is in strings-en.js now (C10.3 folded the C4.6b/C8 fallbacks in). */
 const word = (key, v) => say(key, v);
 /** The picker icon of an overlay ('ov.<kind>'; Power borrows the gear). */
-const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'gear' : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
+const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'wheel' : k === 'wires' ? 'mach.wire' : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
 export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power', 'ores']);
@@ -72,6 +74,7 @@ export const powerOn = (s) => { for (const b of (s && s.bld) || []) if (isCarrie
  *  so an old hold's picker is as before. */
 export const overlaysFor = (s) => {
   const list = OVERLAYS.filter((k) => (k !== 'reach' || reachOn(s)) && (k !== 'power' || powerOn(s)));
+  if (wiresOffered(s)) list.push('wires');   // v0.10.1 MUI
   if (!ux2On()) return list;
   // UX2: the six everyday views first (Temperature, Water, Air, Light, Rooms, Areas), then the rest; Beauty folds into
   // Rooms (By quality) but stays reachable on its own
@@ -81,7 +84,7 @@ export const overlaysFor = (s) => {
 /** UX2: the everyday overlays, in picker order ('zones' is the Areas view: zones and areas outlined). */
 export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'zones', 'ores']);
 /** UX2: an overlay's picker and legend name. */
-export const ovName = (k) => (ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
+export const ovName = (k) => (k === 'wires' ? t('mech2.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
 /** UX2: the heat classes in degrees (the very cuts fillField uses). */
 export const heatRangeWord = (c) => t('ux2.ov.heat.' + c);
 /** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */
@@ -279,6 +282,7 @@ function airSource(s, i, k) {
 /** The legend's second line for kind on level z (from the last fill, else a fresh one for rooms). */
 export function summaryLine(s, kind, z) {
   const lv = levelPhrase(z), st = FIELD_STAT;
+  if (kind === 'wires') return wiresSummary(s, z);   // v0.10.1 MUI
   if (kind === 'rooms') {
     const R = s.rt.room, seen = new Set();
     if (R) for (let p = 0, b = z * PLANE; p < PLANE; p++) { const id = R[b + p]; if (id) seen.add(id); }
@@ -340,6 +344,7 @@ export function legendOf(kind, s = null, z = 0) {
     return out;
   }
   if (kind === 'zones') return [];
+  if (kind === 'wires') return wiresLegend();   // v0.10.1 MUI
   if (kind === 'ores') {
     // v0.9.8 ORE: the ores present on the view level (from the last fill), then plain rock
     const st = FIELD_STAT, out = [];
@@ -454,6 +459,7 @@ function roomsOnLevel(s, z) {
 }
 /** UX2: the legend's plain lines for kind: [how it works, the comfort line or the flood line ...]. */
 export function ux2LegendLines(s, kind) {
+  if (kind === 'wires') return [t('mech2.ov.how')];   // v0.10.1 MUI
   const out = [explainLine('ov.' + kind)];
   if (kind === 'heat') out.push(t('ux2.ov.comfort', { c: (HEAT2_DATA && HEAT2_DATA.comfort) || 14 }));
   if (kind === 'water') { let w = null; try { w = floodWarningText(s); } catch (_) { w = null; } if (w) out.push(w.text); }
@@ -541,6 +547,7 @@ export function mountOverlays(hooks) {
   function openDetails() {
     if (!st.kind) return;
     if (st.kind === 'ores') { openMinerals(ctx); return; }   // v0.9.8 ORE: the Minerals list is the details
+    if (st.kind === 'wires') { wiresDetails(ctx); return; }   // v0.10.1 MUI
     const z = ctx.z ? ctx.z() : 0, k = st.kind === 'rooms' && st.roomMode === 'quality' ? 'beauty' : st.kind;
     ctx.openSheet(ovName(st.kind), (el) => {
       el.classList.add('ec-ux2-ovsheet');

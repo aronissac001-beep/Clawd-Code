@@ -432,3 +432,12 @@ export const UX2 = true;
 // from the code, so this row records the change (tools/gate.mjs, stage v0100) and runs the 'know2'
 // sub-record migration that converts an old hold on load.
 export const KNOW2 = true;
+
+// ---- v0.10.1 MEC (early machines, sensors, and wires the player can read) ----
+// MECH2: simple wooden machines from the first days (the technology 'Simple machines': a wooden lever, a timber gate, a
+// treadwheel with wooden shafts), sensors (water, heat, bad air, a foe near) that work gates, pumps, fans, lamps and bells
+// (js/game/world/sensors.js), a read of what works what and why a part does nothing (mechGraph, mechWhy), automatic links that
+// stay inside one space, and gates that wait for people. On since v0.10.1. The old rules (iron levers late, links to whatever
+// stood nearest) are gone from the code, so this row records the change (tools/gate.mjs, stage v0101) and runs the
+// 'mech2' sub-record migration: an old hold that knows Mechanisms, Axles, Treadwheels or Linkage knows Simple machines too.
+export const MECH2 = true;

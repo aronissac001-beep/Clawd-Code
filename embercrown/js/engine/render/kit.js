@@ -13,6 +13,7 @@ import { TILE } from '../../game/core/grid.js';
 import { def as contentDef } from '../../game/core/content.js';
 import * as SP from '../sprites.js';
 import { usesFuel, fuelTicks } from '../../game/world/fuel.js';
+import { lampOut } from '../art/machines2.js';   // v0.10.1 MART
 import { isFallen } from '../../game/colony/fall.js';
 
 const T = TILE;
@@ -44,6 +45,7 @@ export const isWoodMat = (mat) => !mat || mat === 'wood';
 export function fireCold(s, b) {
   if (!s || !b) return false;
   if (isFallen(s)) return true;
+  if (lampOut(s, b)) return true;   // v0.10.1 MART: a lever or sensor holds this lamp out
   return b.st === 'done' && usesFuel(s, b) && fuelTicks(s, b) <= 0;
 }
 

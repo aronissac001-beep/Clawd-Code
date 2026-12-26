@@ -37,7 +37,8 @@
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { BUS } from '../core/bus.js';
 import { structDef, sizeOf } from './defs.js';
-import { POWER } from '../../data/structures/utility.js';
+import { POWER, MECH2_BAL } from '../../data/structures/utility.js';
+import { worldRec, getKey } from './worldrec.js';
 import { weatherV2, weatherKind, skyOpen } from './weather.js';
 import { idx, W, H, PLANE, DX4, DY4 } from '../core/grid.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
@@ -50,7 +51,24 @@ export { POWER };
 export const POWER_MAX = 1000;
 export const LEGACY = Object.freeze({ wheelR: 6, pct: 25 });   // the waterwheel row's 'work.bench' near mod (old saves)
 
+// v0.10.1 MEC: a bellows fan is a consumer; a part held still by a lever or sensor (saved mode 2) needs no
+// power; a treadwheel is walked while its saved mark says so (sensors.js marks it every MECH2_BAL.every ticks, so a loaded
+// hold agrees with a running one) and gives MECH2_BAL.treadEarly before Treadwheels; shafts carry MECH2_BAL.woodCap at most
+// before Axles and gears (bindPowerTech hands the tech check over: no import cycle).
 const row = (b) => (b && b.st === 'done' ? POWER[b.def] || null : null);
+let techKnown = null;
+export function bindPowerTech(fn) { techKnown = fn; }
+const modeOf = (s, b) => { const e = getKey(worldRec(s).mech, b.id); return e ? e[1] : 0; };
+/** The need of consumer b now (0 while it is held still). */
+export const useNow = (s, b) => { const r = row(b); return !r || modeOf(s, b) === 2 ? 0 : r.use | 0; };
+/** The most power the shafts carry (Infinity once Axles and gears is known). */
+export const shaftCap = (s) => (techKnown && techKnown(s, 'axles') ? Infinity : MECH2_BAL.woodCap);
+/** How well bellows fan b clears, percent: 100 cranked by hand, 0 held still, in a network fanPct x its share. */
+export function fanPct(s, b) {
+  if (modeOf(s, b) === 2) return 0;
+  const sh = powerShare(s, b);
+  return sh < 0 ? 100 : Math.floor((MECH2_BAL.fanPct * sh) / 100);
+}
 export const isPowerPart = (b) => !!row(b);
 export const isCarrier = (b) => { const r = row(b); return !!(r && r.carry); };
 const key = (x, y, z) => ((z & 63) * 4096 + (y & 4095)) * 4096 + (x & 4095);
@@ -66,6 +84,20 @@ export function accepts(b, d) {
   if (!r) return false;
   if (r.carry === 'line') return d < 4 && (d & 1) === ((b.rot | 0) & 1);
   return true;   // a gearbox and every machine accept all sides
+}
+/**
+ * The turn (0 north-south, 1 east-west) a shaft laid on voxel (x, y, z) takes to join the parts beside it, planned ones
+ * too: the axis with the more of them; null when neither has more.
+ */
+export function shaftTurn(s, x, y, z = 0) {
+  const n = [0, 0];
+  for (let d = 0; d < 4; d++) {
+    const nx = x + (d === 1) - (d === 3), ny = y + (d === 2) - (d === 0);
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+    const k = s.rt.occ[z * W * H + ny * W + nx], b = k >= 0 ? s.bld[k] : null, r = b ? POWER[b.def] : null;
+    if (r && (r.carry !== 'line' || ((b.rot | 0) & 1) === (d & 1))) n[d & 1]++;
+  }
+  return n[0] === n[1] ? null : n[1] > n[0] ? 1 : 0;
 }
 /** Do parts a and b link (symmetric)? Exported for tests (the brute-force flood uses its own geometry). */
 export function linked(a, b) {
@@ -101,9 +133,9 @@ export function windPct(s) {
   const w = weatherV2(s);
   return w && w.wind ? 50 + Math.floor(((w.wind[1] | 0) * 100) / 255) : 100;
 }
-/** Someone walks the treadwheel now: a living colonist (or animal) whose current toil is { t: 'tread', b: b.id }. */
+/** Someone walks the treadwheel now: a living colonist (or animal) whose current toil is { t: 'tread' (or 'shift'), b: b.id }. */
 export function treadWalked(s, b) {
-  const on = (a) => { const j = a && a.job; if (!j || !j.toils || !(j.i < j.toils.length)) return false; const t = j.toils[j.i]; return !!t && t.t === 'tread' && t.b === b.id; };
+  const on = (a) => { const j = a && a.job; if (!j || !j.toils || !(j.i < j.toils.length)) return false; const t = j.toils[j.i]; return !!t && (t.t === 'tread' || t.t === 'shift') && t.b === b.id; };
   for (const c of s.col || []) if (!(c.hp && c.hp.dead) && on(c)) return true;
   for (const a of s.anim || []) if (a && on(a)) return true;
   return false;
@@ -118,7 +150,7 @@ export function sourceMake(s, b) {
     try { open = !s.L || !s.L.terrain ? true : skyOpen(s, idx(b.x, b.y, b.z | 0)); } catch { open = true; }
     return open ? Math.floor((r.make * windPct(s)) / 100) : 0;
   }
-  if (b.def === 'treadwheel') return treadWalked(s, b) ? r.make : 0;
+  if (b.def === 'treadwheel') return modeOf(s, b) !== 1 ? 0 : techKnown && techKnown(s, 'treadwheel') ? r.make : MECH2_BAL.treadEarly;
   if (b.def === 'boiler') return b.steam && b.steam.lit ? r.make : 0;   // fired this hour (fuel and water), else cold
   return r.make;
 }
@@ -205,7 +237,8 @@ function loads(s, nets) {
   for (const n of nets) {
     let make = 0, use = 0;
     for (const id of n.sources) make += sourceMake(s, byId(s, id));
-    for (const id of n.consumers) { const b = byId(s, id); use += b ? POWER[b.def].use | 0 : 0; }
+    for (const id of n.consumers) { const b = byId(s, id); use += b ? useNow(s, b) : 0; }
+    n.made = make; make = Math.min(make, shaftCap(s));
     n.make = make; n.use = use;
     n.share = use > 0 ? Math.min(100, Math.floor((make * 100) / use)) : make > 0 ? 100 : 0;
     n.load = make > 0 ? Math.min(999, Math.floor((use * 100) / make)) : use > 0 ? 999 : 0;   // % of what it makes in use (the overlay)

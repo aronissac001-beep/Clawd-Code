@@ -30,6 +30,19 @@ const KNOWLEDGE = [
     see: ['rule.research', 'structure.study', 'rule.ruins', 'rule.trade'] },
 ];
 
+// ---- v0.10.1: machines and links, sensors, power (numbers: js/data/structures/utility.js MECH2_BAL, SENSOR, POWER) ----
+const MACHINES = [
+  { id: 'rule.machines', title: 'Levers, gates and links', kind: 'rule', aliases: ['mechanism', 'mechanisms', 'machine', 'machines', 'lever', 'link', 'links', 'wire', 'wires', 'control', 'simple machines', 'drawbridge'],
+    text: 'A lever works other parts from afar: gates, doors, floodgates, bridges, pumps and bells. Wooden levers and timber gates come with Simple machines, which a hold learns by building doors or furniture. They need no iron.\n\nThe quickest start is Build > Machines: pick a ready-made setup and tap where it goes.\n\nTo link by hand, tap the lever, tap Link, then tap each part it should work. Or tap the gate, tap Control, then pick a lever. What can be linked is outlined and the rest goes dark. Undo takes the last link back.\n\nA lever works two parts at first, four with Mechanisms and eight with Linkage.\n\nSomething does nothing? Tap it. It says why, with one button that fixes it. The Wires overlay shows every link; an arrow on a line leads to another level, and a tap takes you there.',
+    see: ['rule.sensors', 'rule.power', 'structure.lever', 'structure.woodgate', 'structure.plate'] },
+  { id: 'rule.sensors', title: 'Sensors that work by themselves', kind: 'rule', aliases: ['sensor', 'sensors', 'flood alarm', 'raid gate', 'gauge', 'automatic', 'float', 'horn'],
+    text: 'A sensor watches one thing and works what you link to it, with nobody there. The Water gauge feels how deep the water beside it is. The Listening horn hears foes on its level. The Air gauge feels smoke and foul air. The Heat gauge feels how warm it is.\n\nEach reads as a sentence: when water is deeper than 3, close the floodgate. Tap any piece of the sentence to change it.\n\nWhen the thing passes, the part goes back: the floodgate opens, the gate unbars, the bell stops. A gate never shuts on a person; it waits until the way is clear.',
+    see: ['rule.machines', 'structure.watergauge', 'structure.foehorn', 'structure.airgauge', 'structure.heatgauge', 'structure.floodgate', 'structure.alarmbell'] },
+  { id: 'rule.power', title: 'Wheels, shafts and power', kind: 'rule', aliases: ['power', 'axle', 'axles', 'shaft', 'gear', 'gears', 'treadwheel power', 'drive', 'powered'],
+    text: 'A wheel makes power, wooden shafts carry it, and a machine at the other end uses it. Water wheel 10, windmill 6, treadwheel 3 (4 with Treadwheels). A hand pump wants 5, a bellows fan 3, a millstone drive 6. With less than it wants a machine runs slower, not at all with none.\n\nAn axle carries the turn in a straight line. A gearbox turns the corner or climbs a level.\n\nA treadwheel needs a person: a hauler walks it whenever something on its shaft wants power, and leaves it when nothing does.\n\nWooden shafts carry at most 12 power together. Learn Axles and gears to carry more.',
+    see: ['rule.machines', 'structure.treadwheel', 'structure.axle', 'structure.gearbox', 'structure.pump', 'structure.millstonedrive'] },
+];
+
 export const GUIDE = Object.freeze({
   articles: Object.freeze([
     { id: 'rule.start', title: 'Your first days', kind: 'rule', aliases: ['start', 'begin', 'how to play', 'basics'],
@@ -109,6 +122,7 @@ export const GUIDE = Object.freeze({
       text: 'An illness grows worse day by day while the body builds its defence. Whichever wins first decides how it ends. Bed rest and a doctor\'s care slow the illness.\n\nSome illnesses pass between people who sleep in the same room. Each illness has its own page in this Guide.',
       see: ['rule.health', 'room.infirmary'] },
     ...KNOWLEDGE,
+    ...MACHINES,   // v0.10.1 MUI
     { id: 'rule.trade', title: 'Trade', kind: 'rule', aliases: ['trader', 'caravan', 'merchant', 'coins', 'goodwill', 'sell', 'buy'],
       text: 'Traders and caravans come from the world: from towns, from the realms of other peoples, and from passing pedlars. They stay a day or so.\n\nThe trade sheet buys and sells for coins, item by item. Every fair trade raises goodwill with their people, which lowers their prices. Some peoples will not take goods that go against their ways.',
       see: ['structure.tradepost', 'rule.world', 'rule.letters'] },

@@ -51,6 +51,7 @@ import { creedRec, creedsView } from '../game/people/creed.js';
 import { arrivalsUi, threatsPane } from './threatsheet.js';
 import { guestsSection } from './guestsui.js';   // v0.9 VIS (visitors with stories)
 import { treasurySection } from './treasuryui.js';   // v0.9 ECO (trade and economy)
+import { econ2On } from '../game/colony/economy.js';
 import { goalsLine, openGoals } from './goalsui.js';   // v0.9 GOL (hold-wide goals)
 import { TAV_KEY, tavUi, tavernPane } from './tavernui.js';
 import { COUNCIL_KEY, polUi, councilPane } from './councilui.js';
@@ -70,10 +71,10 @@ export const THREATS_KEY = 'threats';
 const keysOf = (s) => [...HOLD_KEYS, ...(creedRec(s) ? [CREEDS_KEY] : []), ...(arrivalsUi(s) ? [THREATS_KEY] : []), ...(tavUi(s) ? [TAV_KEY] : []), ...(polUi(s) ? [COUNCIL_KEY] : []), ...(charUi(s) ? [CHAR_KEY] : [])];
 // C3.7 (EMBERCROWN-CITY.md 9.4): the Council tab (councilui.js), shown once the polity views are on (polUi).
 // C5.5 (EMBERCROWN-CITY.md 9.7): the Character tab (characterui.js), shown once the city type views are on (charUi).
-const OLD_TO_KEY = { Creeds: 'creeds', Overview: 'overview', Hold: 'overview', Chronicle: 'overview', Stock: 'stock', Research: 'research', Offices: 'offices', Justice: 'offices', Halls: 'overview', Threats: 'threats', Tavern: 'tavern', Council: 'council', Character: 'character' };
+const OLD_TO_KEY = { Creeds: 'creeds', Overview: 'overview', Hold: 'overview', Chronicle: 'overview', Stock: 'stock', treasury: 'stock', Research: 'research', Offices: 'offices', Justice: 'offices', Halls: 'overview', Threats: 'threats', Tavern: 'tavern', Council: 'council', Character: 'character' };
 const PEOPLE_TABS = { People: t('holdui.list'), Work: t('holdui.list'), Schedule: t('holdui.schedule'), Military: t('holdui.list') };
-/** UI memory (never saved): the Offices tab's segment. */
-const mem = { seg: 'offices' };
+/** UI memory (never saved): the Offices tab's and the Stock tab's segments. */
+const mem = { seg: 'offices', stock: 'goods' };
 const tabLabel = (k) => t('hold.tab.' + k);
 
 /** The Hold sheet. tab: a HOLD_KEYS key or an old Colony tab name. */
@@ -83,6 +84,7 @@ export function openHold(ctx, tab = 'overview', opts = {}) {
   if (!keys.includes(want)) want = 'overview';
   if (tab === 'Justice' || tab === 'justice') mem.seg = 'justice';
   else if (tab === 'Offices') mem.seg = 'offices';
+  mem.stock = tab === 'treasury' ? 'treasury' : 'goods';   // v0.10.1 BAL: Stock opens on the goods
   // Research and Stock open with their cards first: their paragraph waits behind "?" (11 item 28)
   // (sheet.js seenBefore's record, written here: importing sheet.js would close an import cycle at load)
   if (want === 'research' || want === 'stock') { try { localStorage.setItem('ec2.seen.hold', '1'); } catch (_) { /* private mode */ } }
@@ -143,7 +145,7 @@ function overviewTab(el, ctx) {
     try { fu = Math.floor(fuelStockDays(s)); } catch (_) { fu = 99; }
     el.append(tiles([
       { ic: 'pop', label: t('mx.people'), value: live.length, sub: t('mx.moodAvg', { n: mood }), tone: mood < 30 ? 'warn' : '', act: 'hold-tile-people', fn: () => ctx.openPeople && ctx.openPeople() },
-      { ic: 'gold', label: t('holdui.wealth'), value: groupDigits(w ? w.total : 0), act: 'hold-tile-wealth', fn: () => goTab(ctx, 'stock') },
+      { ic: 'gold', label: t('holdui.wealth'), value: groupDigits(w ? w.total : 0), act: 'hold-tile-wealth', fn: () => goTab(ctx, 'treasury') },
       { ic: 'food', label: t('mx.foodDays'), value: fd, sub: t('mx.days'), tone: fd < 3 ? 'bad' : fd < 8 ? 'warn' : 'good', act: 'hold-tile-food', fn: () => goTab(ctx, 'stock') },
       { ic: 'flame', label: t('mx.fuelDays'), value: fu >= 99 ? '-' : fu, sub: fu >= 99 ? t('mx.noFires') : t('mx.days'), tone: fu < 3 ? 'warn' : '' },
     ], { cls: 'ec-tiles-4' }));
@@ -249,16 +251,20 @@ export function openChronicle(ctx) {
 }
 
 // ---- Offices and Justice (two segments) and the customs ------------------------------------------------------
-function officesTab(el, ctx, ost, jst) {
-  if (!S2) { el.append(h('p.ec-note', { text: t('hold.offices.later') })); return; }
-  const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('hold.tab.offices') });
-  for (const k of ['offices', 'justice']) {
-    const on = mem.seg === k;
+/** A two-way choice at the top of a tab, kept in mem[key]. */
+function segments(ctx, key, ids, label) {
+  const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': label });
+  for (const k of ids) {
+    const on = mem[key] === k;
     const b = h('button.ec-seg-b' + (on ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'hold-seg-' + k, text: t('hold.seg.' + k) });
-    onTap(b, () => { mem.seg = k; ctx.refreshSheet(); });
+    onTap(b, () => { mem[key] = k; ctx.refreshSheet(); });
     seg.append(b);
   }
-  el.append(seg);
+  return seg;
+}
+function officesTab(el, ctx, ost, jst) {
+  if (!S2) { el.append(h('p.ec-note', { text: t('hold.offices.later') })); return; }
+  el.append(segments(ctx, 'seg', ['offices', 'justice'], t('hold.tab.offices')));
   const box = h('div');
   el.append(box);
   if (mem.seg === 'justice') { justicePanel(box, ctx.s, ctx, jst); customsBlock(el, ctx); }
@@ -303,7 +309,11 @@ const researchTab = (el, ctx) => { if (STAGE !== '1a' && STAGE !== '1b') treePan
 const CAT_IC = { raw: 'wood', materials: 'stone', food: 'food', gems: 'nova', goods: 'crate', manufactured: 'hammer', weapons: 'sword', armour: 'shield', apparel: 'shield', furniture: 'house', art: 'nova', medicine: 'plus', fuel: 'flame', tools: 'pick' };
 function stockTab(el, ctx) {
   const s = ctx.s;
-  treasurySection(el, ctx);   // v0.9 ECO: the Treasury (ECON2 only)
+  // v0.10.1 BAL: the Treasury (v0.9 ECO, ECON2 only) is a segment of its own; above the goods it pushed them off the first screen
+  if (econ2On()) {
+    el.append(segments(ctx, 'stock', ['goods', 'treasury'], t('hold.tab.stock')));
+    if (mem.stock === 'treasury') { treasurySection(el, ctx); return; }
+  }
   // v0.9.8 ORE: the Minerals list (every known deposit, Go to and Mine all)
   { let n = 0; try { n = knownDeposits(ctx.s).length; } catch (_) { n = 0; }
     el.append(irow({ act: 'stock-minerals', ic: 'pick', title: t('ore.min.row'), sub: t('ore.min.rowSub', { n }), fn: () => { ctx.closeSheet(); openMinerals(ctx); } })); }

@@ -57,7 +57,7 @@ export const DATA = {
     { id: 'masonry2', name: 'Masonry II', era: 'hold', cost: 300, text: 'Reinforced walls, iron-bound gates and stone houses.' },
     { id: 'siegecraft', name: 'Siegecraft', era: 'hold', cost: 450, text: 'The ballista, the stone tower and the crossbow.' },
     { id: 'lanterns', name: 'Lantern-making', era: 'hold', cost: 250, text: 'Lantern posts, signal beacons and ward stones.' },
-    { id: 'mechanisms', name: 'Mechanisms', era: 'hold', cost: 400, text: 'Levers, pressure plates, locked gates, floodgates and linked deadfalls.' },
+    { id: 'mechanisms', name: 'Mechanisms', era: 'hold', cost: 400, text: 'A lever works four things, not two. Pressure plates, water gauges, listening horns, floodgates and raising bridges.' },
     // ---- Kindling, appended ----
     { id: 'bloomery', name: 'Bloomery smelting', era: 'kindling', cost: 60, discover: { event: 'oreFound', effect: 'free' }, text: 'The bloomery and the forge: ore and coal become ingots, ingots become picks and spears.' },
     // ---- Crown (Hold tier), appended (EMBERCROWN-CITY.md 8.2, C4.1): rows 33-40. No row is free and none has a discover
@@ -73,8 +73,8 @@ export const DATA = {
     // ---- Works (Crownhold tier or Town scale), appended (EMBERCROWN-CITY.md 8.2, C8.1): rows 41-50. The rows themselves are
     // NOT gated (a gated tech would leave all('tech'), and the bitset is positional); their era is (POWER), so while it is
     // dark none can be researched, discovered or learned from a tablet, and an old hold's bitset decodes to the same techs. ----
-    { id: 'axles', name: 'Axles and gears', era: 'works', cost: 400, text: 'Axles and gearboxes carry the turn of a wheel to the benches; the millstone drive and the Mill Race.' },
-    { id: 'treadwheel', name: 'Treadwheels', era: 'works', cost: 200, text: 'A great wheel walked by a worker or an ox: power wherever there is a pair of legs.' },
+    { id: 'axles', name: 'Axles and gears', era: 'works', cost: 400, text: 'Iron-shod shafts and brass bearings: shafts and gears carry any load. The Mill Race.' },
+    { id: 'treadwheel', name: 'Treadwheels', era: 'works', cost: 200, text: 'A better treadwheel, geared and greased: each one gives a third more power.' },
     { id: 'triphammer', name: 'Trip hammers', era: 'works', cost: 350, text: 'The trip hammer and the powered bellows: a forge on a turning drive works a third faster. The Trip-hammer Mill.' },
     { id: 'sawmill', name: 'Sawmill', era: 'works', cost: 300, text: 'The powered saw: beside a carpenter\'s bench on a turning drive, timber is cut twice as fast.' },
     { id: 'lenses', name: 'Lenses', era: 'works', cost: 350, text: 'The lens grinder: lenses, the spyglass (a tower watches one region further) and the lens lantern, which throws its light far.' },
@@ -87,7 +87,7 @@ export const DATA = {
     { id: 'brass', name: 'Brass and bells', era: 'works', cost: 300, text: 'Brass, copper melted down with potash and charcoal, and the clock tower: the day keeps better time and its bell carries the alarm further.' },
     // ---- Gearwork (City scale), appended (EMBERCROWN-CITY.md 8.2, C9.1): rows 50-57. As with the Works rows, the techs are
     // not gated (positional bitset); their era is (GEARWORK), so none can be researched, discovered or read while it is dark. ----
-    { id: 'linkage', name: 'Linkage', era: 'gearwork', cost: 450, text: 'Rod lines, repeaters, counters and the water clock: one lever drives up to eight gates and traps, and gates open by the hour.' },
+    { id: 'linkage', name: 'Linkage', era: 'gearwork', cost: 450, text: 'Rod lines, repeaters, counters and the water clock: one lever works up to eight things, and gates open by the hour.' },
     { id: 'hoists', name: 'Hoists', era: 'gearwork', cost: 400, text: 'The powered hoist: ten stacks at a time between one level and the next, faster than any line of haulers.' },
     { id: 'cartways', name: 'Cartways', era: 'gearwork', cost: 350, text: 'A powered winch draws the carts along their track, and cartway roads join the districts of the city.' },
     { id: 'steam', name: 'Steam engines', era: 'gearwork', cost: 800, text: 'The boiler: fuel and water each hour turn the drive four times as hard as a water wheel. Tend it, or it bursts.' },
@@ -95,6 +95,8 @@ export const DATA = {
     { id: 'siegeengines', name: 'Siege engines', era: 'gearwork', cost: 600, text: 'The stonethrower, the bolt battery and the siege workshop: engines for the walls and for squads sent abroad.' },
     { id: 'fieldworks', name: 'Field fortification', era: 'gearwork', cost: 350, text: 'Earthworks, sally ports and murder holes, and the Star Bastion, whose points cover each other.' },
     { id: 'emberforge', name: 'Ember forging', era: 'gearwork', cost: 900, text: 'The ember furnace, built on the Ember Layer where the rock runs hot: ember-iron, which no fire softens.' },
+    // ---- v0.10.1 MEC (a technology's place is its saved bit: new ones go after this one) ----
+    { id: 'simplemachines', name: 'Simple machines', era: 'kindling', cost: 60, text: 'Wooden levers and gates, a treadwheel to walk, and wooden shafts and gears to carry its turn. No iron needed.' },
   ],
 };
 
@@ -174,8 +176,8 @@ const TREE = {
     { by: 'do', ev: 'crafted', k: 'chair', any: FURNITURE, n: 50, text: 'Make 50 pieces of furniture.' },
   ] },
   tailoring: { branch: 'craft', pre: ['weaving'], learn: [
-    { by: 'do', ev: 'crafted', k: 'cloth', n: 20, text: 'Weave 20 bolts of cloth.' },
-    { by: 'do', ev: 'crafted', k: 'leather', n: 20, text: 'Tan 20 loads of leather.' },
+    { by: 'do', ev: 'crafted', k: 'cloth', n: 6, text: 'Weave 6 batches of cloth.' },   // v0.10.1 BAL: was 20 (160 cloth nothing else uses); bandages wait for this
+    { by: 'do', ev: 'crafted', k: 'leather', n: 8, text: 'Tan 8 batches of leather.' },
   ] },
   husbandry: { branch: 'life', pre: ['hunting'], learn: [
     { by: 'do', ev: 'tamed', n: 1, give: 500, text: 'Tame an animal.' },
@@ -237,7 +239,7 @@ const TREE = {
   lanterns: { branch: 'fire', pre: ['glassblowing', 'smithing'], learn: [
     { by: 'do', ev: 'crafted', k: 'glass', n: 16, text: 'Make 16 batches of glass.' },
   ] },
-  mechanisms: { branch: 'craft', pre: ['smithing', 'carpentry'], learn: [
+  mechanisms: { branch: 'craft', pre: ['smithing', 'carpentry', 'simplemachines'], learn: [
     { by: 'do', ev: 'crafted', k: 'ironbands', any: ['ironbands', 'nails', 'needles'], n: 30, text: 'Forge 30 loads of iron bands, nails or needles.' },
     { by: 'do', ev: 'built', k: 'door', any: ['door', 'spiketrap', 'deadfall', 'stonedoor'], n: 30, text: 'Build 30 doors, traps or deadfalls.' },
     { by: 'document', ev: 'tablet', n: 1, give: 1000, text: 'Read an Old Crown tablet.' },
@@ -343,6 +345,11 @@ const TREE = {
   ] },
   emberforge: { branch: 'fire', pre: ['crucible'], learn: [
     { by: 'do', ev: 'crafted', mat: 'cruciblesteel', n: 50, text: 'Make 50 crucible steel things.' },
+  ] },
+  // ---- v0.10.1 MEC ----
+  simplemachines: { branch: 'craft', pre: ['carpentry'], learn: [
+    { by: 'do', ev: 'built', k: 'door', any: ['door', 'woodgate', 'fencegate', 'stonedoor', 'gate'], n: 6, text: 'Build 6 doors.' },
+    { by: 'do', ev: 'crafted', k: 'chair', any: FURNITURE, n: 20, text: 'Make 20 pieces of furniture.' },
   ] },
 };
 for (const t of DATA.tech) Object.assign(t, TREE[t.id]);

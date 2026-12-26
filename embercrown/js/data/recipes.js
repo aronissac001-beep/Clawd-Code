@@ -711,7 +711,7 @@ export const DATA = {
     // ---- C8.1 (EMBERCROWN-CITY.md 8.2, append only): the Works era's chains, gated on POWER (dark until C8.8). Each starts
     // from goods the hold already makes: grain, glass, vials, salt, potash, charcoal, paper, ink, copper ingots. ----
     { id: 'grind_flour_drive', name: 'Grind flour on the drive', bench: ['millstonedrive'], in: [{ k: 'grain', n: 10 }], out: [{ k: 'flour', n: 9 }], gate: 'POWER',
-      skill: 'cooking', work: 15, minSkill: 0, quality: false, tech: 'axles', xp: 200, stage: '2', text: 'Ten grain, nine flour: the drive turns the stone.' },
+      skill: 'cooking', work: 15, minSkill: 0, quality: false, tech: 'milling', xp: 200, stage: '2', text: 'Ten grain, nine flour: the drive turns the stone.' },
     { id: 'lap_lens', name: 'Lens on the lap', bench: ['lensgrinder'], in: [{ k: 'glass', n: 2 }], out: [{ k: 'lens', n: 1 }], gate: 'POWER',
       skill: 'art', work: 60, minSkill: 3, quality: false, tech: 'lenses', xp: 600, stage: '2', text: 'Two glass, ground to one clear lens: half the glass the glassworks needs.' },
     { id: 'make_spyglass', name: 'Spyglass', bench: ['lensgrinder'], in: [{ k: 'lens', n: 2 }, { k: 'brass', n: 2 }], out: [{ k: 'spyglass', n: 1 }], gate: 'POWER',

@@ -41,6 +41,7 @@ import { addThought, removeThought, hasThought } from '../people/mood.js';
 import { workHooks, setWorkHooks } from '../work/jobs.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { ATMOS2 as A2 } from '../../data/atmos2.js';
+import { fanPct } from './power.js';   // v0.10.1 MEC: a fan held still, or turned by a shaft
 
 export const ATM2_V = 1;
 
@@ -121,7 +122,7 @@ export function survey(s) {
     if (!id) continue;
     if (kk === K_CHIMNEY) { get(id).bits |= B_CHIM; continue; }
     if (kk === K_VENT) { get(id).bits |= B_VENT; continue; }
-    if (kk === K_FAN) { get(id).bits |= B_FAN; continue; }
+    if (kk === K_FAN) { const p = fanPct(s, b); if (p > 0) { const e = get(id); e.bits |= B_FAN; if (p > (e.fan | 0)) e.fan = p; } continue; }
     if (!isBurning(s, b)) continue;
     const e = get(id);
     if (kk === K_BENCH) e.bench++; else e.fire++;
@@ -141,7 +142,7 @@ export function roomTerms(rec, e) {
   }
   let clear = C.base + Math.min(C.doorMax, rec.doors | 0) * C.door + Math.min(C.skyMax, (rec.sky | 0) * C.sky);
   if (bits & B_VENT) clear += C.vent;
-  if (bits & B_FAN) clear += C.fan;
+  if (bits & B_FAN) clear += Math.floor((C.fan * (e.fan || 100)) / 100);
   if (bits & B_CHIM) clear += C.chimney;
   if (clear > C.clearMax) clear = C.clearMax;
   const lit = !!e && e.bench + e.fire + e.burning > 0;
