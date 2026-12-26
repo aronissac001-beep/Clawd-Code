@@ -42,7 +42,7 @@ function smooth(into: Container, id: string, tx: number, ty: number, same: Same,
 }
 
 // ---- drawing order ----------------------------------------------------------------
-const DEPTH: Record<string, number> = { FloorTiles: 1, FloorObjects: 2, HighFloorObjects: 3, Walls: 4, WallTops: 5, Objects: 6, SmallObjects: 7, WallMountedItems: 8, LargeObjects: 9, Items: 10, Mobs: 12, OverMobs: 13, Doors: 14, Overdoors: 15, Ghosts: 16, Effects: 17 };
+const DEPTH: Record<string, number> = { FloorTiles: 1, Puddles: 1.5, FloorObjects: 2, HighFloorObjects: 3, Walls: 4, WallTops: 5, Objects: 6, SmallObjects: 7, WallMountedItems: 8, LargeObjects: 9, Items: 10, Mobs: 12, OverMobs: 13, Doors: 14, Overdoors: 15, Ghosts: 16, Effects: 17 };
 const depthOf = (d: Proto) => DEPTH[d.depth ?? ''] ?? (d.door ? DEPTH.Doors : d.item ? DEPTH.Items : DEPTH.Objects);
 
 const PARTS = 'Mobs/Species/Human/parts.rsi';
@@ -91,7 +91,7 @@ export class View {
   private marks = new Container();
   private stars!: TilingSprite; private lightTex!: RenderTexture; private lightPic!: Sprite; private shade = new Shade();
   private chunks: { c: Container; x: number; y: number }[] = []; private doorTiles = new Set<number>();
-  private air = new Container(); private flames = new Container(); private stains = new Container();
+  private air = new Container(); private flames = new Container();
   private clouds = new Map<number, { sp: Sprite; v: number }[]>(); private lunges = new Map<number, { t: number; a: number; hit: number }>(); private fx: { t: number; life: number; g: Container; step: (f: number, dt: number) => boolean | void }[] = [];
   private actors = new Map<number, Actor>();
   private lampPool: Lamp[] = [];
@@ -108,7 +108,7 @@ export class View {
     this.stars = new TilingSprite({ texture: starfield(), width: 10, height: 10 });
     this.lightTex = RenderTexture.create({ width: 64, height: 64, scaleMode: 'linear' });
     this.lightPic = new Sprite(this.lightTex); this.lightPic.blendMode = 'multiply';
-    this.world.addChild(this.floors, this.stains, this.things, this.air);
+    this.world.addChild(this.floors, this.things, this.air);
     this.app.stage.addChild(this.stars, this.world, this.lightPic, this.bright, this.flames, this.shade.mesh, this.marks);
     this.shade.mesh.tint = 0x05070a; this.shade.mesh.alpha = 0.9;
     this.buildStation();
@@ -168,7 +168,7 @@ export class View {
   private rebuild(st: State) {
     if (!st.redraw.length) return; const across = Math.ceil(MAP.w / CHUNK), all = st.redraw.includes(-1), set = new Set<number>();
     if (all) this.chunks.forEach((_, i) => set.add(i)); else for (const k of st.redraw) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const x = (k % MAP.w) + dx, y = Math.floor(k / MAP.w) + dy; if (inside(x, y)) set.add(Math.floor(y / CHUNK) * across + Math.floor(x / CHUNK)); }
-    for (const i of set) this.buildChunk(i); st.redraw.length = 0; if (all) this.stains.removeChildren().forEach((o) => o.destroy());
+    for (const i of set) this.buildChunk(i); st.redraw.length = 0;
   }
 
   // ---- fire, gas and blows ---------------------------------------------------------------
@@ -194,7 +194,6 @@ export class View {
     for (const m of l) {
       if (m[0] === 'h') {
         const at = this.place(m[1]); if (!at) continue;
-        if (m[2] === 'Drip' || /Slash|Piercing/.test(m[2])) this.stain(at[0], at[1], m[2] === 'Drip' ? 0.05 : 0.08);
         if (m[2] === 'Drip') continue; const u = this.lunges.get(m[1]) ?? { t: 1, a: 0, hit: 0 }; u.hit = 1; this.lunges.set(m[1], u);
       } else if (m[0] === 's') {
         this.lunges.set(m[1], { t: 0, a: m[2], hit: 0 }); const at = this.place(m[1]); if (!at || !m[3]) continue;
@@ -207,10 +206,6 @@ export class View {
           this.effect(g, 0.9, (_, dt) => { px += dx * 30 * dt; py += dy * 30 * dt; g.position.set(px, py); if (wallAt(Math.floor(px), Math.floor(py)) % 3 || st.opaque(Math.floor(px), Math.floor(py))) return true; for (const t of st.things.values()) if (t.human && !(t.state & S.down) && t.id !== st.me && Math.hypot(t.x - px, t.y - py) < 0.35 && Math.hypot(px - x, py - y) > 0.8) return true; }); }
       }
     }
-  }
-  private stain(x: number, y: number, r: number) {
-    const g = new Graphics(); for (let i = 0; i < 3; i++) g.circle((Math.random() - 0.5) * 0.35, 0.25 + (Math.random() - 0.5) * 0.25, r * (0.6 + Math.random() * 0.8)).fill(0x6e1414);
-    g.position.set(x, y); this.stains.addChild(g); if (this.stains.children.length > 90) this.stains.children[0].destroy();
   }
 
   // ---- things --------------------------------------------------------------------------
@@ -232,6 +227,7 @@ export class View {
       const same: Same = (dx, dy) => (this.tableAt(st, Math.floor(t.x) + dx, Math.floor(t.y) + dy, t.p) ? 1 : 0);
       const inner = new Container(); inner.position.set(-0.5, -0.5); smooth(inner, t.p, 0, 0, same); a.box.addChild(inner); return;
     }
+    if (t.p === 'Puddle') { const x = t.extra ?? {}; add(`Fluids/puddle.rsi#${x.v ? 'splat0' : x.m & 1 ? 'splata' : 'splatb'}`, { color: x.col }); a.box.alpha = 0.75; return; }
     let any = false;
     const layer = (l: SpriteLayer) => {
       const k = l.key ?? '';
@@ -248,7 +244,8 @@ export class View {
     };
     d.sprite.forEach(layer);
     if (d.door) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
-    if (!any) { const own = t.p === 'AmeShielding' && t.def ? 'AmeShielding' : t.p; add(`own#${own}`) || add('own#parcel'); }
+    if (t.extra?.pl) add(`${t.extra.pl[0]}#${t.extra.pl[1]}`, { oy: -0.3 });
+    if (!any) { const own = t.p === 'AmeShielding' && t.def ? 'AmeShielding' : t.p; add(`own#${own}`) || add('own#parcel'); if (t.extra?.fill && own === 'DrinkGlass') add(`own#fill${t.extra.fill[0]}`, { color: t.extra.fill[1] }); }
   }
   private tables = new Map<number, string>();
   private tableAt(_: State, tx: number, ty: number, p: string) { return this.tables.get(ty * MAP.w + tx) === p; }

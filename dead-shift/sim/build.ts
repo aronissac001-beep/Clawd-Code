@@ -143,6 +143,7 @@ export function workThing(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
     return null;
   }
   if (t.hurt && has(it, 'Welding') && !t.def.item) return begin(w, a, `Mending the ${t.def.name}`, 2, () => { t.hurt = 0; w.sound('welder', t.x, t.y, 0.6); w.tell(a.id, `You mend the ${t.def.name}.`); }, t.id, 'welder');
+  if (/light/i.test(t.p) && t.broken && /^LightReplacer/.test(it.p) && t.def.light) { it.level ??= 42; if (!it.level) { w.tell(a.id, 'The replacer has run out of lights.'); return true; } return begin(w, a, 'Changing the light', 1, () => { if (!t.broken) return; it.level!--; t.broken = false; t.on = true; w.rewire = true; w.touch(t); w.sound('click', t.x, t.y, 0.6); w.log(a.id, 'changed a light'); }, t.id); }
   if (/light/i.test(t.p) && t.broken && /^LightTube|^LightBulb/.test(it.p) && t.def.light) { w.remove(it); t.broken = false; t.on = true; a.body!.invVer++; a.body!.lookVer++; w.rewire = true; w.sound('click', t.x, t.y, 0.6); return true; }
   const g = t.def.graph && GRAPHS[t.def.graph.id], node = g && g.nodes[t.def.graph!.node]; if (!node || t.def.item) return null;
   const edge = node.edges.find((e) => fits(e.steps[t.work ?? 0] ?? e.steps[0], it)); if (!edge) return null;

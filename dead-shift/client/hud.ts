@@ -1,5 +1,5 @@
 // Everything on screen during a shift apart from the station itself.
-import { BRAND, CHANNELS, DEPARTMENTS, JOB, JOBS, PROTOS, isTable, shapeOf } from '../sim/content.ts';
+import { BRAND, CHANNELS, DEPARTMENTS, JOB, JOBS, KITCHEN, PROTOS, isTable, shapeOf } from '../sim/content.ts';
 import { cells, gridSize } from '../sim/world.ts';
 import type { ItemView, State } from './state.ts';
 import { MAP, areaAt } from './state.ts';
@@ -74,6 +74,8 @@ export class Hud {
       if (al.has('highpressure2')) list.push(['pressure.rsi#highpressure2', 'Crushing', true]); else if (al.has('highpressure')) list.push(['pressure.rsi#highpressure1', 'High pressure', false]);
       if (al.has('hot') && !al.has('fire')) list.push(['temperature.rsi#hot2', 'Too hot', true]); if (al.has('cold')) list.push(['temperature.rsi#cold2', 'Freezing', false]);
       if (al.has('bleed')) list.push(['bleed.rsi#bleed5', 'Bleeding', true]); else if (al.has('blood')) list.push(['bleed.rsi#bleed2', 'Low blood', false]);
+      if (al.has('starving')) list.push(['hunger.rsi#starving', 'Starving', true]); else if (al.has('peckish')) list.push(['hunger.rsi#peckish', 'Hungry', false]);
+      if (al.has('parched')) list.push(['thirst.rsi#parched', 'Parched', true]); else if (al.has('thirsty')) list.push(['thirst.rsi#thirsty', 'Thirsty', false]);
       if (m.st) list.push([`stamina.rsi#stamina${m.st * 2}`, ['', 'Winded', 'Worn out', 'Collapsed'][m.st], m.st > 1]);
       if (al.has('nogravity')) list.push(['pressure.rsi#lowpressure1', 'Drifting', false]); if (m.air === 2) list.push(['internals.rsi#internal1', 'On tank air', false]);
     }
@@ -215,7 +217,8 @@ export class Hud {
     const go = (n: string, fn: () => void) => h('button', { class: 'pill', onclick: () => { fn(); this.pickItem(null); } }, n), free = this.inv.hands.findIndex((x) => !x);
     const v = (id: string) => () => this.send({ t: 'verb', id: i.id, v: id }), held = this.inv.hands.some((x) => x?.id === i.id), def = PROTOS[i.p];
     return h('div', { class: 'row' }, h('b', { class: 'hint' }, i.n),
-      !held && free >= 0 && go('Take', () => this.move(i, `hand:${free}`)), held && def?.clothing && go('Wear', v('wear')), held && !def?.clothing && this.inv.hands[this.inv.active]?.id === i.id && go('Use', () => this.send({ t: 'use' })), i.s && this.ui?.id !== i.id && go('Open', v('openBag')), def?.hood && this.inv.slots.outer?.id === i.id && go(this.inv.slots.head ? 'Lower helmet' : 'Raise helmet', v('hood')), def?.light?.toggle && go(i.on ? 'Turn off' : 'Turn on', v('toggle')),
+      !held && free >= 0 && go('Take', () => this.move(i, `hand:${free}`)), held && def?.clothing && go('Wear', v('wear')), held && !i.eat && !def?.clothing && this.inv.hands[this.inv.active]?.id === i.id && go('Use', () => this.send({ t: 'use' })), i.s && this.ui?.id !== i.id && go('Open', v('openBag')), def?.hood && this.inv.slots.outer?.id === i.id && go(this.inv.slots.head ? 'Lower helmet' : 'Raise helmet', v('hood')), def?.light?.toggle && go(i.on ? 'Turn off' : 'Turn on', v('toggle')),
+      i.eat && go(i.eat === 2 ? 'Drink' : 'Eat', v('eat')),
       go('Drop', () => this.send({ t: 'move', id: i.id, to: { k: 'floor', x: this.st.x, y: this.st.y } })), go('Examine', () => this.ask({ t: 'examine', id: i.id })));
   }
   ask: (m: object) => void = () => {};
@@ -237,6 +240,18 @@ export class Hud {
     else if (u.kind === 'scan') this.frame(u.n, h('div', { class: 'read' }, h('p', { class: u.state ? 'bad' : '' }, h('b', {}, ['Alive', 'Critical', 'Dead'][u.state]), h('b', {}, `${u.total} damage`)), h('ul', {}, (u.dmg as [string, number][]).sort((a, b) => b[1] - a[1]).map(([k, v]) => h('li', {}, h('span', {}, k), h('b', {}, v))), h('li', {}, h('span', {}, 'Blood'), h('b', {}, `${u.blood}%`)), h('li', {}, h('span', {}, 'Bleeding'), h('b', {}, u.bleed || 'No')), h('li', {}, h('span', {}, 'Temperature'), h('b', {}, `${u.temp} °C`)))));
     else if (u.kind === 'vend') {
       this.frame(u.n, h('div', { class: 'vend' }, (u.stock as [string, number][]).map(([p, n]) => h('button', { disabled: !n, onclick: () => { buzz(10); this.send({ t: 'vend', id: u.id, item: p }); } }, icon(p), h('span', {}, PROTOS[p]?.name ?? p), h('em', {}, n || 'Sold out')))));
+    } else if (u.kind === 'fridge') {
+      this.frame(u.n, u.stock.length ? h('div', { class: 'vend' }, (u.stock as [string, number][]).map(([p, n]) => h('button', { onclick: () => { buzz(10); this.send({ t: 'set', id: u.id, do: p }); } }, icon(p), h('span', {}, PROTOS[p]?.name ?? p), h('em', {}, n)))) : h('p', { class: 'hint' }, 'It is empty. Tap it holding food to put some in.'));
+    } else if (u.kind === 'taps') {
+      const cup = this.inv.hands[this.inv.active], room = cup && PROTOS[cup.p]?.soln;
+      this.frame(u.n, h('p', { class: 'hint' }, !u.power ? 'It has no power.' : room ? `Pouring into the ${cup.n}, 10 units a tap.` : 'Hold a glass or jug to fill it.'), h('div', { class: 'taps' }, (u.taps as [string, string, string, number][]).map(([k, n, c, left]) => h('button', { disabled: left < 1 || !room || !u.power, onclick: set(k) }, h('i', { style: { background: c } }), h('span', {}, n), h('em', {}, left)))));
+    } else if (u.kind === 'oven') {
+      const all = u.items as string[], held = this.inv.hands.filter(Boolean).map((i) => i!.p), have = new Set([...all, ...held]), book = KITCHEN.recipes.filter((r) => Object.keys(r.solids).some((k) => have.has(k)));
+      const need = (r: (typeof book)[number]) => [...Object.entries(r.solids).map(([k, n]) => `${n > 1 ? `${n} ` : ''}${PROTOS[k]?.name ?? k}`), ...Object.entries(r.reagents).map(([k, n]) => `${n}u ${KITCHEN.reagents[k]?.name ?? k}`)].join(', ');
+      this.frame(u.n, u.power ? null : h('p', { class: 'hint' }, 'It has no power.'), h('div', { class: 'row oven' }, all.length ? all.map((p) => icon(p)) : h('span', { class: 'hint' }, 'Empty. Tap it holding something to put it in.')),
+        u.busy ? h('p', { class: 'hint' }, `Working: ${u.busy} s left.`) : u.makes ? h('p', {}, `Will make ${u.makes[1] > 1 ? `${u.makes[1]} × ` : ''}${PROTOS[u.makes[0]]?.name}.`) : null,
+        h('div', { class: 'row' }, u.grind ? [h('button', { class: 'pill', disabled: !!u.busy || !all.length, onclick: set('grind') }, 'Grind'), h('button', { class: 'pill', disabled: !!u.busy || !all.length, onclick: set('juice') }, 'Juice')] : h('button', { class: 'pill lit', disabled: !!u.busy || !all.length, onclick: set('start') }, 'Cook'), h('button', { class: 'pill', disabled: !!u.busy || !all.length, onclick: set('eject') }, 'Take all out')),
+        u.grind ? null : h('details', { class: 'book', open: !all.length }, h('summary', {}, book.length ? `Recipes using what you have (${book.length})` : 'All recipes'), h('ul', {}, (book.length ? book : KITCHEN.recipes).map((r) => h('li', {}, icon(r.to), h('span', {}, h('b', {}, PROTOS[r.to]?.name ?? r.to), h('small', {}, need(r))))))));
     } else if (u.kind === 'paper') {
       const pen = this.inv.hands.some((i) => i && /Pen/.test(i.p)), ta = h('textarea', { value: u.text, readOnly: !pen, maxLength: 1200, placeholder: pen ? 'Write here' : 'Nothing written. Hold a pen to write.', 'aria-label': 'Paper' });
       this.frame(u.n, ta, pen ? h('button', { class: 'main', onclick: () => { this.send({ t: 'write', id: u.id, text: ta.value }); this.close(); } }, 'Done writing') : null);

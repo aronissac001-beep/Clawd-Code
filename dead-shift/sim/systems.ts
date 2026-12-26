@@ -9,6 +9,7 @@ import { carryOn, limp, live, stopDoing } from './life.ts';
 import { firelocks, pipeTick, powerTick } from './power.ts';
 import { shotTick } from './combat.ts';
 import { alight } from './machines.ts';
+import { growTick, kitchenTick, puddleTick, slick } from './food.ts';
 
 export const RESIST_SECONDS = 120; // SS14 ResistLocker
 
@@ -21,6 +22,8 @@ export function step(w: World) {
   shotTick(w);
   if (w.tick % TICK_RATE === 1) powerTick(w);
   if (w.tick % TICK_RATE === 13) alight(w);
+  if (w.tick % 5 === 3) kitchenTick(w);
+  if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
 }
 
@@ -199,6 +202,7 @@ function footsteps(w: World, e: Ent, dist: number, run: boolean) {
 function slip(w: World, e: Ent, vx: number, vy: number) {
   for (const o of w.near(e.x, e.y + 0.2, 0.4)) {
     if (!o.def.slip || o.fly || Math.abs(o.x - e.x) > 0.4 || Math.abs(o.y - e.y - 0.2) > 0.4) continue;
+    if (o.p === 'Puddle' && !slick(o)) continue;
     const s = o.def.slip;
     knockDown(w, e, s.down);
     const len = Math.hypot(vx, vy) || 1;

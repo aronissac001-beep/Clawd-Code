@@ -3,6 +3,7 @@
 import protoJson from '../content/generated/prototypes.json' with { type: 'json' };
 import jobsJson from '../content/generated/jobs.json' with { type: 'json' };
 import miscJson from '../content/generated/misc.json' with { type: 'json' };
+import kitchenJson from '../content/generated/kitchen.json' with { type: 'json' };
 import brandJson from '../content/ours/branding.json' with { type: 'json' };
 
 export interface SpriteLayer { rsi: string; state: string; color?: string; offset?: [number, number]; glow?: boolean; key?: string }
@@ -39,6 +40,10 @@ export interface Proto {
   power?: { load: number }; battery?: { max: number; start: number }; cell?: { out: number; in: number }; supply?: number; cable?: number;
   gun?: { rate: number; mode: string; burst: number; burstRate: number; min: number; max: number; up: number; down: number; speed: number; sound?: string; mags?: string[]; mag?: string; shot?: string; cost?: number };
   ammo?: { cap: number; proto?: string; tags: string[] }; round?: string; bullet?: { damage: Hurt; stamina?: number; beam?: boolean }; spread?: { proto: string; n: number; angle: number };
+  /** Liquids and nutrients inside, and what eating it is like. */
+  /** A single-use pen. */ inject?: boolean;
+  soln?: { max: number; has: Record<string, number> }; food?: { drink: boolean; bite: number; delay: number; keep: boolean; trash: string[] };
+  slice?: { id: string; n: number }[]; cook?: string; seed?: string; oven?: { cap: number }; mop?: { pick: number; hold: number }; grind?: { juice?: Record<string, number> };
   stun?: number; lit?: { damage: Hurt; sound?: string }; toggle?: { on?: string; off?: string; tap?: boolean };
 }
 export interface Gear { equipment: Record<string, string>; back: string[]; hands: string[] }
@@ -62,6 +67,11 @@ export const MATERIALS = miscJson.materials as unknown as Record<string, { name:
 for (const m of Object.values(MATERIALS)) m.name = m.name.replace(/^Cable(..)$/, '$1 cable').replace(/^MetalRod$/, 'Metal rods').replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`);
 export const C = miscJson.constants;
 export const BRAND = brandJson;
+export interface Reagent { name: string; color: string; hunger?: number; thirst?: number; drunk?: number; toxin?: number; slip?: number; /** Units a second in the blood, and what each second of it does. */ rate?: number; fx?: { d: Record<string, number>; min?: number; max?: number; crit?: true }[] }
+export interface Cooking { id: string; to: string; time: number; solids: Record<string, number>; reagents: Record<string, number> }
+export interface Plant { name: string; rsi: string; life: number; mature: number; produce: number; yield: number; stages: number; water: number; food: number; again: boolean; gives: string; chems: Record<string, number> }
+interface Need { rate: number; max: number; steps: number[]; slow: number[]; start: number[] }
+export const KITCHEN = kitchenJson as unknown as { hunger: Need; thirst: Need; reagents: Record<string, Reagent>; recipes: Cooking[]; reactions: { id: string; from: Record<string, number>; to: Record<string, number>; spawn?: string }[]; plants: Record<string, Plant> };
 
 /** Stable numbering for the wire. Client and server share the same file. */
 export const PROTO_IDS = Object.keys(PROTOS);

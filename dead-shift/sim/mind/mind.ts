@@ -1,0 +1,251 @@
+// One bot's mind: senses in, memory, needs, a choice of what to do, a plan to do it, and
+// reflexes that interrupt all of that. It can reach nothing but its Body (see types.ts).
+import { PROTOS, isSolid } from '../content.ts';
+import { wallKindOf } from '../map.ts';
+import { Rng } from '../rng.ts';
+import type { Body, Feel, Heard, Item, Percepts, SeenPerson } from './types.ts';
+import { T } from './types.ts';
+import { Way } from './plan.ts';
+import type { Plan } from './plan.ts';
+import { Memory } from './memory.ts';
+import type { Fact } from './memory.ts';
+import { FEELS, born, ties } from './nature.ts';
+import type { Nature, Trait } from './nature.ts';
+import { Voice, SMALL } from './speech.ts';
+import { goals } from './goals.ts';
+import { listen, openTalk, pipeUp } from './talk.ts';
+import type { Task } from './tasks.ts';
+
+/** Something worth doing, why, and which memories say so. */
+export interface Goal { id: string; name: string; kind: string; score: number; why: string; cites: Fact[]; run: (m: Mind) => Task; cool?: number; urgent?: boolean; about?: string }
+export interface Decision { t: number; goal: string; score: number; why: string; cites: { id: number; k: string; src: string }[]; beat: [string, number][] }
+export interface Phrase { act: string; slots: Record<string, string>; facts: string[]; mood: string; style: string; to: string; line: string }
+const HZ = 20;
+
+export class Mind {
+  body: Body; plan: Plan; way: Way; mem = new Memory(); r: Rng; nature: Nature; voice: Voice; caretaker: boolean;
+  t = 0; now = 0; f!: Feel; here: SeenPerson[] = []; crew: { n: string; j: string }[] = []; area = ''; lit = true;
+  route: [number, number][] = []; run = false; arrived = false; brave = false;
+  goal: Goal | null = null; task: Task | null = null; private wake = 0; steps: string[] = []; log: Decision[] = []; private lastGoals: [string, number][] = [];
+  cool = new Map<string, number>(); own = new Map<number, Item & { in: number }>(); searched = false; missed = new Map<number, number>();
+  stress = 10; bored = 0; pride = 50; anger = 0; lonely = 0; rested = 0; appetite = 0; thirst = 0;
+  /** Which part of the last plan went wrong. */
+  fell = ''; toast = ''; toastAt = -99; saying: { text: string; ch: string; at: number; act: string; ph?: Phrase } | null = null; spoke = -99; heardAt: number[] = []; first: boolean;
+  /** Optional outside help with wording. It never decides anything; see server/wit.ts. */
+  static phrase: ((p: Phrase, done: (text: string | null) => void) => void) | null = null;
+  done: { act: string; t: number }[] = []; talks = new Map<string, { n: number; t: number }>(); led = -99; private toldAt = new Map<string, number>(); offerAt = -1; order: Fact | null = null;
+
+  constructor(body: Body, plan: Plan, seed: number, caretaker = false) {
+    this.body = body; this.plan = plan; this.r = new Rng(seed); this.caretaker = caretaker; this.way = new Way(plan, body.access);
+    this.nature = born(this.r, body.job); this.voice = new Voice(this.r, this.nature.style); this.first = !caretaker;
+    this.cool.set('engine', this.r.range(1, 14) - this.trait('diligence') / 25);
+    this.appetite = this.r.range(500, 1300); this.thirst = this.r.range(260, 900); this.rested = this.r.range(-200, 100);
+  }
+  trait(t: Trait) { return this.nature.trait[t]; }
+  dice(p: number) { return this.r.chance(p); }
+  can(id: string) { return this.now >= (this.cool.get(id) ?? 0); }
+  rest(id: string, sec: number) { this.cool.set(id, this.now + sec); }
+  get speaking() { return !!this.saying; }
+
+  // ---- the beat --------------------------------------------------------------------
+  tick(t: number) {
+    this.t = t; this.now = this.mem.now = t / HZ; const beat = t + this.body.id;
+    if (!this.f || beat % 10 === 0) {
+      this.f = this.body.feel(); if (this.f.state) { this.halt(); this.here = []; return; }
+      if (this.first) this.arrive();
+      if (beat % 20 === 0 || this.stress > 45 || this.here.length > 1) this.look();
+      if (this.reflex()) return;
+    }
+    if (this.f.state) return;
+    if (this.saying && t >= this.saying.at) this.speak();
+    if (this.route.length) this.walk();
+    else if (this.task && t >= this.wake) this.step();
+    if (beat % 20 === 5 && !this.f.down) this.think();
+    if (beat % 600 === 300) this.settle();
+  }
+  /** Runs the plan until it next needs to wait. */
+  private step() {
+    this.f = this.body.feel(); if (this.f.down || this.f.state) return;
+    let r: IteratorResult<number | void, boolean>; try { r = this.task!.next(); } catch (e) { this.finish(false); throw e; }
+    if (r.done) this.finish(r.value); else this.wake = this.t + Math.max(1, r.value ?? 5);
+  }
+  private finish(ok: boolean) {
+    const g = this.goal; this.task = null; this.steps.length = 0; this.route = []; this.goal = null; if (!g) return;
+    this.rest(g.id, ok ? g.cool ?? 15 : g.id.startsWith('treat') ? 6 : Math.max(45, (g.cool ?? 15) * 1.5)); if (g.kind === 'duty') this.pride = Math.max(0, Math.min(100, this.pride + (ok ? 3 : -4)));
+  }
+  halt() { const t = this.task; this.task = null; this.goal = null; this.route = []; this.steps.length = 0; t?.return(false); }
+
+  /** What everybody starts a shift with: the crew list, their duties and old acquaintances. */
+  private arrive() {
+    this.first = false; this.crew = this.body.crew(); for (const c of this.crew) if (c.n !== this.body.name) this.mem.of_(c.n).job = c.j;
+    for (const t of ties(this.body.name, this.crew.map((c) => c.n))) { const o = this.mem.of_(t.name); o.tie = t.tie; this.mem.feel(t.name, FEELS[t.tie]); }
+    this.mem.note('job', { what: this.body.job, src: 'read', by: 'the job sheet' });
+    this.mem.note('machine', { what: 'engine', s: 'cold', src: 'read', by: 'the handover note', sure: 100, v: 0 });
+  }
+  private settle() {
+    const m = 0.5; this.mem.settle(m, this.trait('temper')); this.stress = Math.max(5, this.stress - 9); this.anger = Math.max(0, this.anger - 7 + this.trait('temper') / 25);
+    if (this.nature.has('forgives')) for (const o of this.mem.people.values()) o.grudge = Math.max(0, o.grudge - 20); this.bored = Math.min(100, this.bored + (this.goal?.kind === 'duty' ? 1 : 5)); this.lonely = Math.min(100, this.lonely + this.trait('sociability') / 20);
+    for (const [id, t] of this.missed) if (this.now - t > 180) this.missed.delete(id); if (this.nature.has('forgets')) for (const f of [...this.mem.facts.values()]) if (f.k !== 'job' && this.dice(0.04)) this.mem.drop(f);
+  }
+
+  // ---- senses -----------------------------------------------------------------------
+  look(): Percepts {
+    const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; this.area = this.plan.areaAt(x, y) || this.area;
+    this.here = p.people; if (this.nature.has('faceblind')) for (const q of this.here) if (!q.job) q.name = 'Someone';
+    for (const q of p.people) {
+      const area = this.plan.areaAt(q.x, q.y), doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
+      if (q.name !== 'Someone' && q.name !== 'Unknown') m.met(q, area, doing);
+      if (q.dead) { const f = m.note('dead', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id }); if (f.n === 1) this.shock(25); const h = m.has('hurt', q.name); if (h) m.drop(h); }
+      else if (q.out || q.bleeding || q.fire) { const f = m.note('hurt', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id, s: q.out ? 'out' : 'bleeding' }); if (f.n === 1) this.shock(q.out ? 14 : 5); }
+      else { const h = m.has('hurt', q.name, '', 5); if (h && this.now - h.t > 8 && !this.goal?.id.startsWith('treat')) m.drop(h); const d = m.has('dead', q.name, '', 5); if (d) m.drop(d); }
+      if (q.fire) m.note('fire', { what: 'someone burning', x: q.x, y: q.y, area, src: 'saw' });
+    }
+    const darkIn = new Map<string, number>();
+    for (const t of p.things) {
+      m.see(t); const d = PROTOS[t.p]; if (!d || d.door) continue; const k = Math.floor(t.y) * this.plan.w + Math.floor(t.x);
+      if (!d.item && isSolid(d) && this.plan.base[k]) this.way.learn(k, t.s & T.open ? 1 : 0, this.now + 150);
+      if (d.power && !/^(APC|SMES|Sub)/.test(t.p)) { const a = this.placeOf(t.x, t.y); darkIn.set(a, Math.max(darkIn.get(a) ?? 0, t.s & T.dark ? 1 : 2)); }
+      if (t.p === 'Puddle') m.note('mess', { x: t.x, y: t.y, area: this.plan.areaAt(t.x, t.y), src: 'saw', s: t.s & T.slick ? 'slippery' : 'small', v: t.id });
+    }
+    for (const [a, v] of darkIn) if (a) { const f = m.of('dark', 1).find((q) => q.area === a); if (v === 1) { const [px, py] = this.plan.middle(a), n = m.note('dark', { area: a, x: px, y: py, src: 'saw' }); if (n.n === 1) this.shock(6); } else if (f) m.drop(f); }
+    for (const id of p.gone) { const t = m.things.get(id); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
+    for (const t of p.tiles) this.fabric(t);
+    if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
+    else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
+    for (const e of p.events) {
+      if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; }
+      else if (e.k === 'hit' && e.id !== this.body.id) {
+        if (!e.by || e.by === e.who) continue; const area = this.area, f = m.note('attack', { who: e.by, what: e.who, x, y, area, src: 'saw' }); if (f.n === 1) this.shock(18);
+        const o = m.of_(e.who); m.feel(e.by, { trust: -14, suspect: 18, fear: 22 - this.trait('bravery') / 6, like: o.like > 60 ? -20 : -8 });
+      }
+      else if (e.k === 'noise' && /glass_break|smash|gunshot|shotgun|metal_break|wind/.test(e.s)) { m.note('noise', { what: e.s, x: e.x, y: e.y, area: this.placeOf(e.x, e.y), src: 'heard', sure: 70 }); if (this.nature.has('jumpy')) this.shock(12); }
+    }
+    return p;
+  }
+  shock(n: number) { this.stress = Math.min(100, this.stress + n * (1.4 - this.trait('bravery') / 130)); }
+  /** The door they are standing at, if it is one that will not move by itself. */
+  doors(x: number, y: number) { this.look(); for (const t of this.mem.things.values()) if (PROTOS[t.p]?.door && Math.hypot(t.x - x, t.y - y) < 0.6) return t.id; return 0; }
+  placeOf(x: number, y: number) { for (const [a, b] of [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0], [0, 2], [0, -2], [2, 0], [-2, 0]]) { const p = this.plan.areaAt(x + a, y + b); if (p) return p; } return ''; }
+  /** A tile that is not as drawn: a hole, a missing wall, a cut cable, or something put right again. */
+  private fabric(t: Percepts['tiles'][number]) {
+    const { plan, mem: m } = this, map = plan.map, old = m.tiles.get(t.k), wall = map.walls[map.wall[t.k] - 1] ?? '', tight = (w: string) => { const v = wallKindOf(w || undefined); return v === 1 || v === 2; };
+    m.tiles.set(t.k, { ...t, t: this.now }); if (!old || old.wall !== t.wall || !old.floor !== !t.floor || t.floor === 'Lattice') this.way.tile(t);
+    const x = (t.k % plan.w) + 0.5, y = Math.floor(t.k / plan.w) + 0.5, area = this.placeOf(x, y), worse = (map.floor[t.k] && !t.floor) || (map.floor[t.k] && t.floor === 'Lattice') || (tight(wall) && !tight(t.wall));
+    if (worse) { const outside = [1, -1, plan.w, -plan.w].some((o) => !map.floor[t.k + o]) || !t.floor || t.floor === 'Lattice'; const f = m.note(outside ? 'breach' : 'broken', { area, x, y, src: 'saw', v: t.k }); if (f.n === 1) this.shock(outside ? 25 : 6); }
+    else if (old) for (const k of ['breach', 'broken']) for (const f of m.of(k, 1)) if (f.area === area && !this.damage(area, k === 'breach').length) m.drop(f);
+  }
+  /** Tiles near a room that they have seen to be wrong. */
+  damage(area: string, hull = true): number[] {
+    const map = this.plan.map, out: number[] = [];
+    for (const t of this.mem.tiles.values()) {
+      const want = wallKindOf(map.walls[map.wall[t.k] - 1]), have = wallKindOf(t.wall || undefined), hole = !!map.floor[t.k] && (!t.floor || t.floor === 'Lattice');
+      if (!hole && !((want === 1 || want === 2) && have !== 1 && have !== 2)) continue; const x = t.k % this.plan.w, y = Math.floor(t.k / this.plan.w);
+      if (!area || this.placeOf(x + 0.5, y + 0.5) === area) out.push(t.k);
+    }
+    void hull; return out;
+  }
+
+  // ---- reflexes ----------------------------------------------------------------------
+  private maskAt = -99; private calledAt = -999; private hitSeen = -99;
+  private reflex(): boolean {
+    const f = this.f, al = f.alerts;
+    if (al.includes('fire') && !f.down) { this.mem.note('need', { what: 'on fire', src: 'felt' }); this.halt(); this.body.act({ t: 'roll' }); return true; }
+    if (f.inside) { if (this.t % 40 < 10) this.body.walk(127, 0, false); return true; }
+    const air = al.includes('breath') || al.includes('toxin') || al.includes('lowpressure') || al.includes('lowpressure2');
+    if (air) {
+      const n = this.mem.note('noair', { area: this.area, x: f.x, y: f.y, src: 'felt' }); if (n.n === 1) this.shock(20);
+      if (!al.includes('internals') && this.now - this.maskAt > 12) { this.maskAt = this.now; this.dress(); }
+    } else if (al.includes('internals') && !this.brave && this.now - this.maskAt > 25 && !/^(breach|air|fire)/.test(this.goal?.id ?? '')) { this.maskAt = this.now; this.body.act({ t: 'internals' }); const n = this.mem.of('noair', 1).find((q) => q.area === this.area); if (n) this.mem.drop(n); }
+    if (f.foe && this.now - this.hitSeen > 3) {
+      this.hitSeen = this.now; const w = this.mem.note('attack', { who: f.foe, what: this.body.name, x: f.x, y: f.y, area: this.area, src: 'felt' }); this.shock(w.n === 1 ? 25 : 8);
+      this.mem.feel(f.foe, { trust: -30, like: -25, fear: 30 - this.trait('bravery') / 5, suspect: 30, grudge: 15 + this.trait('temper') / 3 }); this.anger = Math.min(100, this.anger + this.trait('temper') / 4);
+    }
+    // Shout for help once, in the words of whatever is wrong.
+    if ((air || f.foe) && this.now - this.calledAt > 45) { this.calledAt = this.now; const where = this.where(); this.tell(f.foe ? ['attack.me'] : ['noair'], { who: f.foe, where }, { ch: this.radio('Common'), quick: true }); }
+    return false;
+  }
+  /** Mask and tank from the survival box everyone is issued. */
+  dress() {
+    const b = this.body; this.f = b.feel(); this.maskAt = this.now; const f = this.f; let mask = f.worn.mask && PROTOS[f.worn.mask.p]?.breath ? f.worn.mask : undefined, tank = Object.values(f.worn).find((i) => PROTOS[i.p]?.tank) ?? f.hands.find((i) => i && PROTOS[i.p]?.tank) ?? undefined;
+    if (!mask || !tank) { this.rummage(); for (const i of this.own.values()) { if (!mask && PROTOS[i.p]?.breath && PROTOS[i.p].clothing?.slots.includes('mask')) mask = i; if (!tank && PROTOS[i.p]?.tank) tank = i; } }
+    if (mask && f.worn.mask?.id !== mask.id) { if (f.worn.mask) b.act({ t: 'move', id: f.worn.mask.id, to: { k: 'floor', x: f.x, y: f.y } }); b.act({ t: 'move', id: mask.id, to: { k: 'slot', s: 'mask' } }); }
+    if (tank && !Object.values(f.worn).some((i) => i.id === tank!.id)) { const s = ['suitstorage', 'pocket1', 'pocket2', 'belt'].find((q) => !f.worn[q] && b.act({ t: 'move', id: tank!.id, to: { k: 'slot', s: q } })); if (!s) b.act({ t: 'move', id: tank.id, to: { k: 'hand', i: f.hands[0] ? 1 : 0 } }); }
+    if (!b.feel().alerts.includes('internals')) b.act({ t: 'internals' });
+  }
+  /** Goes through their own bags so they know what they are carrying. */
+  rummage() {
+    this.own.clear(); this.searched = true; const go = (id: number, deep: number) => { for (const i of this.body.open(id) ?? []) { this.own.set(i.id, { ...i, in: id }); if (deep < 2 && PROTOS[i.p]?.storage) go(i.id, deep + 1); } };
+    for (const [s, i] of Object.entries(this.f.worn)) if (s !== 'id' && PROTOS[i.p]?.storage) go(i.id, 0); for (const i of this.f.hands) if (i && PROTOS[i.p]?.storage) go(i.id, 0); this.body.act({ t: 'close' });
+  }
+
+  // ---- walking ------------------------------------------------------------------------
+  private lx = 0; private ly = 0; private still = 0; blockedBy = 0; why = '';
+  private walk() {
+    const [x, y] = this.body.pos(), [gx, gy] = this.route[0], dx = gx - x, dy = gy - y, d = Math.hypot(dx, dy); if (this.f.down) return;
+    if (d < (this.route.length > 1 ? 0.3 : 0.14)) { this.route.shift(); if (!this.route.length) { this.arrived = true; this.wake = this.t; } return; }
+    const k = 127 / Math.max(Math.abs(dx), Math.abs(dy)); this.body.walk(Math.round(dx * k), Math.round(dy * k), (this.run || this.route.length > 9) && d > 0.35);
+    if (Math.hypot(x - this.lx, y - this.ly) > 0.06) { this.lx = x; this.ly = y; this.still = 0; return; }
+    if (++this.still < 34) return; this.still = 0;
+    // Something is in the way. What they were just told says what.
+    const q = Math.floor(gy) * this.plan.w + Math.floor(gx), said = this.now - this.toastAt < 4 ? this.toast : ''; for (const e of this.body.sense().events) if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; }
+    const why = said || (this.now - this.toastAt < 4 ? this.toast : ''); this.blockedBy = q; this.why = /denied/.test(why) ? 'locked' : /No power/.test(why) ? 'dead' : /Danger/.test(why) ? 'danger' : /welded/.test(why) ? 'welded' : 'stuck';
+    this.way.learn(q, 0, this.now + (this.why === 'locked' ? 1e9 : this.why === 'welded' ? 300 : this.why === 'stuck' ? 12 : 40)); this.route = []; this.arrived = false; this.wake = this.t;
+  }
+
+  // ---- choosing ----------------------------------------------------------------------
+  private think() {
+    pipeUp(this);
+    if (this.task && this.t % 40 < 20 && this.stress < 40) return; // busy people look up less often
+    const list = goals(this); if (!list.length) return; const cur = this.goal; for (const g of list) if (!g.urgent) g.score += this.r.range(-2, 2) * (1.2 - this.trait('competence') / 100);
+    list.sort((a, b) => b.score - a.score); this.lastGoals = list.slice(0, 6).map((g) => [g.name, Math.round(g.score)]);
+    const best = list[0], same = cur && list.find((g) => g.id === cur.id); if (same) cur!.score = same.score; else if (cur) cur.score *= 0.985;
+    if (cur && (best.id === cur.id || best.score < cur.score * 1.2 + 8)) return;
+    if (best.score < 12) return; this.start(best);
+  }
+  start(g: Goal) {
+    if (this.task) { const old = this.goal; this.halt(); if (old) this.rest(old.id, /rest|social|look|friend/.test(old.kind) ? (old.cool ?? 20) * 0.5 : 4); }
+    this.goal = g; this.log.push({ t: this.now, goal: g.name, score: Math.round(g.score), why: g.why, cites: g.cites.map((f) => ({ id: f.id, k: f.k, src: f.src })), beat: this.lastGoals }); if (this.log.length > 60) this.log.shift();
+    this.fell = ''; this.task = g.run(this); this.wake = this.t; if (g.kind !== 'rest') this.bored = Math.max(0, this.bored - 8);
+  }
+
+  // ---- speaking ----------------------------------------------------------------------
+  hear(h: Heard) { if (this.f?.state || this.first) return; this.heardAt.push(this.now); if (this.heardAt.length > 8) this.heardAt.shift(); this.voice.heard(h.text); listen(this, h); }
+  where(id = this.area) { const n = this.plan.nameOf(id); return n === 'outside' ? 'outside' : n; }
+  /** The channel to use: a department's own if they have it, otherwise everyone's, otherwise their own voice. */
+  radio(...want: string[]) { for (const c of want) if (this.f.channels.includes(c)) return c; return this.f.channels.includes('Common') ? 'Common' : 'local'; }
+  get dept() { return this.f.channels.find((c) => c !== 'Common') ?? 'Common'; }
+  /** Queues a line for one of these occasions, if there is anything fresh to say. */
+  tell(acts: string[], slots: Record<string, string> = {}, o: { ch?: string; to?: string; quick?: boolean; pause?: number; extra?: string[]; facts?: string[] } = {}): boolean {
+    if (this.saying && !o.quick) return false; const first = o.to && !/^(Unknown|Someone)$/.test(o.to) ? o.to.split(' ')[0] : '';
+    const s = { ...slots, first, me: this.body.name, job: (this.crew.find((c) => c.n === this.body.name)?.j ?? this.body.job).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() };
+    const line = this.voice.line(acts, s, o.extra); if (!line) return false;
+    const text = this.voice.style(line, this.stress / 100, [slots.who, slots.whom, slots.where, first, this.body.name].filter(Boolean) as string[]);
+    if (o.to) this.toldAt.set(o.to, this.now); return this.utter(text, o.ch ?? 'local', acts[0] ?? 'small', o.quick ? 0.4 : 0.8 + (o.pause ?? 0) + text.length * 0.05 + this.r.range(0, 1.2), { act: acts[0] ?? 'small', slots: s, facts: o.facts ?? [], mood: this.mood(), style: this.nature.style, to: first, line });
+  }
+  utter(text: string, ch: string, act: string, delay: number, ph?: Phrase) { this.saying = { text, ch, at: this.t + Math.round(delay * HZ), act, ph }; const s = this.saying; if (ph && Mind.phrase && delay > 0.6) { s.at += HZ * 2; Mind.phrase(ph, (x) => { if (this.saying === s) { if (x) s.text = x; s.at = Math.min(s.at, this.t + 10); } }); } return true; }
+  private speak() {
+    const s = this.saying!; this.saying = null; this.spoke = this.now; this.lonely = Math.max(0, this.lonely - 12); let ch = s.ch; if (ch !== 'local' && ch !== 'whisper' && ch !== 'emote' && !this.f.channels.includes(ch)) ch = 'local';
+    if (this.body.job === 'Mime') { this.body.act({ t: 'say', ch: 'emote', text: this.r.pick(['nods slowly.', 'shrugs.', 'waves with both hands.', 'leans on an invisible wall.', 'points, very urgently.', 'pretends to be stuck in a box.']) }); return; }
+    if (s.text.startsWith('*')) { this.body.act({ t: 'say', ch: 'emote', text: s.text.replace(/\*/g, '') }); return; }
+    if (!this.body.act({ t: 'say', ch, text: s.text }) && ch !== 'local') this.body.act({ t: 'say', ch: 'local', text: s.text });
+  }
+  /** When they last spoke to somebody. */
+  said(who: string) { return this.toldAt.get(who) ?? -999; }
+  openTalk(who: string) { openTalk(this, who); }
+  emote(text: string) { this.body.act({ t: 'say', ch: 'emote', text }); }
+  /** Has it been quiet enough round here to say something unasked? */
+  quiet(gap = 25) { return !this.saying && this.now - this.spoke > gap && this.heardAt.filter((t) => this.now - t < 9).length < 2; }
+  mood() { const f = this.f; return f.hp >= 2 ? 'hurt' : this.anger > 55 ? 'angry' : this.stress > 55 ? 'scared' : f.alerts.some((a) => /peckish|starving|thirsty|parched/.test(a)) ? 'hungry' : this.pride > 65 ? 'good' : this.stress > 30 || this.nature.attitude === 'hates the job' ? 'bad' : 'ok'; }
+  small() { return SMALL; }
+
+  /** For the developer view only. */
+  report() {
+    const n = this.nature, m = this.mem;
+    return {
+      name: this.body.name, job: this.body.job, caretaker: this.caretaker, traits: n.trait, attitude: n.attitude, want: n.want, fear: n.fear, quirks: n.quirks.map((q) => q.name), style: n.style, mood: { name: this.mood(), stress: Math.round(this.stress), boredom: Math.round(this.bored), pride: Math.round(this.pride), anger: Math.round(this.anger), loneliness: Math.round(this.lonely) },
+      senses: { area: this.area, lit: this.lit, people: this.here.map((p) => p.name), alerts: this.f?.alerts ?? [], hands: this.f?.hands.map((h) => h?.name ?? '') ?? [] }, goal: this.goal?.name ?? '', scores: this.lastGoals, plan: this.steps.slice(), route: this.route.length, last: this.log.at(-1) ?? null, blocked: this.why,
+      facts: [...m.facts.values()].sort((a, b) => b.t - a.t).slice(0, 24).map((f) => ({ k: f.k, who: f.who, what: f.what || f.s, area: f.area, age: Math.round(this.now - f.t), sure: Math.round(m.sure(f)), src: f.src, by: f.by })),
+      people: [...m.people.values()].filter((o) => o.tie || o.like !== 50 || o.trust !== 50 || o.suspect).sort((a, b) => Math.abs(b.like - 50) + b.suspect - Math.abs(a.like - 50) - a.suspect).slice(0, 8).map((o) => ({ name: o.name, trust: Math.round(o.trust), like: Math.round(o.like), fear: Math.round(o.fear), suspect: Math.round(o.suspect), skill: Math.round(o.skill), debt: Math.round(o.debt), tie: o.tie })),
+    };
+  }
+}

@@ -230,6 +230,34 @@
    "stamina2",
    "stamina4",
    "stamina6"
+  ],
+  "Interface/Alerts/hunger.rsi": [
+   "peckish",
+   "starving"
+  ],
+  "Interface/Alerts/thirst.rsi": [
+   "thirsty",
+   "parched"
+  ],
+  "Fluids/puddle.rsi": [
+   "splata",
+   "splatb",
+   "splat0",
+   "splat1",
+   "splat2",
+   "splat3",
+   "splat4",
+   "splat5",
+   "splat6",
+   "splat7",
+   "splat8",
+   "splat9",
+   "splat10",
+   "splat11",
+   "splat12",
+   "splat13",
+   "splat14",
+   "splat15"
   ]
  },
  "smooth": {

@@ -1,0 +1,98 @@
+// What every employee knows about the building: the station plan in their PDA. It says where
+// walls, rooms, doors and fixtures should be. It never changes; what a mind sees for itself is
+// laid over the top in `Way`.
+import { PROTOS, isSolid } from '../content.ts';
+import type { FillTable } from '../content.ts';
+import { wallKindOf } from '../map.ts';
+import type { StationMap } from '../map.ts';
+import type { SeenTile } from './types.ts';
+
+export interface Fixture { p: string; x: number; y: number; k: number; area: string }
+export class Plan {
+  map: StationMap; w: number; h: number;
+  base: Uint8Array; // 0 no way through, 1 floor, 3 door
+  kind: Uint8Array; readers = new Map<number, string[][]>(); shutters = new Set<number>();
+  fixtures: Fixture[] = []; private byP = new Map<string, Fixture[]>(); tiles = new Map<string, number[]>();
+  constructor(m: StationMap) {
+    this.map = m; this.w = m.w; this.h = m.h; const n = m.w * m.h;
+    this.kind = Uint8Array.from(m.wall, (v) => wallKindOf(m.walls[v - 1]));
+    this.base = Uint8Array.from(m.floor, (f, k) => (f && !this.kind[k] ? 1 : 0));
+    for (const e of m.entities) {
+      const d = PROTOS[e.p], k = e.y * m.w + e.x; if (!d || d.item) continue;
+      if (d.door) { this.base[k] = 3; if (d.door.firelock) this.shutters.add(k); else if (d.reader?.length) this.readers.set(k, d.reader); continue; }
+      if (isSolid(d) && !/Crate/.test(e.p)) this.base[k] = 0;
+      const f = { p: e.p, x: e.x + 0.5, y: e.y + 0.5, k, area: '' }; f.area = this.areaNear(k); this.fixtures.push(f); this.byP.set(e.p, [...(this.byP.get(e.p) ?? []), f]);
+    }
+    for (let k = 0; k < n; k++) { const a = m.area[k]; if (a && this.base[k] === 1) { const id = m.areas[a - 1].id; const l = this.tiles.get(id); if (l) l.push(k); else this.tiles.set(id, [k]); } }
+  }
+  private areaNear(k: number) { for (const o of [0, this.w, -this.w, 1, -1]) { const a = this.map.area[k + o]; if (a) return this.map.areas[a - 1].id; } return ''; }
+  areaAt(x: number, y: number): string { const a = this.map.area[Math.floor(y) * this.w + Math.floor(x)]; return a ? this.map.areas[a - 1].id : ''; }
+  nameOf(id: string) { return this.map.areas.find((a) => a.id === id)?.name ?? 'outside'; }
+  dept(id: string) { return this.map.areas.find((a) => a.id === id)?.dept ?? ''; }
+  maint(id: string) { return this.map.areas.find((a) => a.id === id)?.maint ?? false; }
+  middle(id: string): [number, number] { const t = this.tiles.get(id); if (!t?.length) return [this.w / 2, this.h / 2]; let x = 0, y = 0; for (const k of t) { x += k % this.w; y += Math.floor(k / this.w); } return [x / t.length + 0.5, y / t.length + 0.5]; }
+  find(re: RegExp): Fixture[] { const out: Fixture[] = []; for (const [p, l] of this.byP) if (re.test(p)) out.push(...l); return out; }
+  /** Places the makers' catalogue says should hold a thing: shops, lockers, kits. */
+  private wants = new Map<string, Fixture[]>();
+  sources(re: RegExp): Fixture[] {
+    let l = this.wants.get(re.source); if (l) return l;
+    l = this.fixtures.filter((f) => holds(f.p).some((p) => re.test(p))); this.wants.set(re.source, l); return l;
+  }
+}
+const contents = new Map<string, string[]>();
+/** What usually comes in a container of this kind, inside boxes included. */
+export function holds(p: string, deep = 0): string[] {
+  const hit = contents.get(p); if (hit) return hit; const d = PROTOS[p], out: string[] = [];
+  if (d?.vending) out.push(...Object.keys(d.vending.stock));
+  const walk = (t: FillTable) => { if (t.prob != null && t.prob < 0.5) return; if ('children' in t) t.children.forEach(walk); else if (t.type === 'item') { out.push(t.id); if (deep < 2) out.push(...holds(t.id, deep + 1)); } };
+  if (d?.fill && !d.soln) walk(d.fill); if (deep === 0) contents.set(p, out); return out;
+}
+const plans = new WeakMap<StationMap, Plan>();
+export const planOf = (m: StationMap) => { let p = plans.get(m); if (!p) plans.set(m, (p = new Plan(m))); return p; };
+
+// ---- finding the way -------------------------------------------------------------
+let G = new Float32Array(0), FROM = new Int32Array(0), STAMP = new Int32Array(0), run = 0; const HEAP: number[] = [], COST: number[] = [];
+/** One person's idea of how to get about. */
+export class Way {
+  plan: Plan; private access: Set<string>;
+  /** Tiles learned to be different: 0 blocked, 1 clear; forgotten after a while unless built that way. */
+  private over = new Map<number, { c: number; until: number }>();
+  hazard = new Map<number, number>(); // tile -> until when to keep away
+  private mine = new Map<number, boolean>();
+  constructor(plan: Plan, access: string[]) { this.plan = plan; this.access = new Set(access); }
+  learn(k: number, c: number, until: number) { this.over.set(k, { c, until }); }
+  forget(k: number) { this.over.delete(k); }
+  tile(t: SeenTile) { const c = !t.floor || t.floor === 'Lattice' ? 0 : wallKindOf(t.wall || undefined) ? 0 : 1; this.over.set(t.k, { c, until: Infinity }); }
+  opens(k: number) { let ok = this.mine.get(k); if (ok === undefined) { const r = this.plan.readers.get(k); this.mine.set(k, (ok = !r || r.some((s) => s.every((a) => this.access.has(a))))); } return ok; }
+  cost(k: number, now: number): number {
+    const o = this.over.get(k); if (o) { if (now < o.until) return o.c; this.over.delete(k); }
+    const b = this.plan.base[k]; return b === 3 && !this.opens(k) ? 0 : b;
+  }
+  risky(k: number, now: number) { const u = this.hazard.get(k); if (u === undefined) return false; if (now > u) { this.hazard.delete(k); return false; } return true; }
+  /** Is there a straight line for an arm or a voice, as far as they know? */
+  clear(x0: number, y0: number, x1: number, y1: number) {
+    const w = this.plan.w, a = Math.floor(y0) * w + Math.floor(x0), b = Math.floor(y1) * w + Math.floor(x1), n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 5);
+    for (let i = 1; i < n; i++) { const k = Math.floor(y0 + ((y1 - y0) * i) / n) * w + Math.floor(x0 + ((x1 - x0) * i) / n); if (k === a || k === b) continue; const v = this.plan.kind[k]; if (v === 1 || v === 2 || this.plan.base[k] === 3) return false; }
+    return true;
+  }
+  /** Shortest walk to within `r` of a spot, or null. */
+  path(x: number, y: number, gx: number, gy: number, r: number, now: number, brave = false): [number, number][] | null {
+    const W = this.plan.w, n = W * this.plan.h; if (G.length < n) { G = new Float32Array(n); FROM = new Int32Array(n); STAMP = new Int32Array(n); }
+    const id = ++run, s = Math.floor(y) * W + Math.floor(x), H = (k: number) => { const dx = Math.abs((k % W) + 0.5 - gx), dy = Math.abs(Math.floor(k / W) + 0.5 - gy); return Math.max(0, Math.max(dx, dy) + 0.41 * Math.min(dx, dy) - r); };
+    HEAP.length = COST.length = 0; let left = 16000;
+    const push = (k: number, f: number) => { let i = HEAP.length; HEAP.push(k); COST.push(f); while (i) { const p = (i - 1) >> 1; if (COST[p] <= f) break; HEAP[i] = HEAP[p]; COST[i] = COST[p]; i = p; } HEAP[i] = k; COST[i] = f; };
+    const pop = () => { const top = HEAP[0], k = HEAP.pop()!, f = COST.pop()!; const m = HEAP.length; if (m) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= m) break; if (c + 1 < m && COST[c + 1] < COST[c]) c++; if (COST[c] >= f) break; HEAP[i] = HEAP[c]; COST[i] = COST[c]; i = c; } HEAP[i] = k; COST[i] = f; } return top; };
+    G[s] = 0; STAMP[s] = id; FROM[s] = -1; push(s, H(s));
+    while (HEAP.length && left--) {
+      const f = COST[0], k = pop(), kx = k % W, ky = Math.floor(k / W); if (f > G[k] + H(k) + 0.001) continue;
+      if (Math.hypot(kx + 0.5 - gx, ky + 0.5 - gy) <= r && (k === s || this.plan.base[k] !== 3) && (r < 0.8 || this.clear(kx + 0.5, ky + 0.5, gx, gy))) { const out: [number, number][] = []; for (let c = k; c !== s && c >= 0; c = FROM[c]) out.push([(c % W) + 0.5, Math.floor(c / W) + 0.5]); return out.reverse(); }
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; const m = k + dy * W + dx; if (m < 0 || m >= n) continue; let c = this.cost(m, now); if (!c) continue;
+        if (dx && dy && (c !== 1 || this.cost(k + dx, now) !== 1 || this.cost(k + dy * W, now) !== 1)) continue;
+        if (this.risky(m, now)) { if (!brave) continue; c += 4; }
+        const g = G[k] + c * (dx && dy ? 1.414 : 1); if (STAMP[m] === id && g >= G[m]) continue; G[m] = g; STAMP[m] = id; FROM[m] = k; push(m, g + H(m));
+      }
+    }
+    return null;
+  }
+}

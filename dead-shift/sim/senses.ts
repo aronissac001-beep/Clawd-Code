@@ -1,0 +1,109 @@
+// The only bridge between a bot's mind and the station. It reports what a person standing there
+// would perceive, and passes on what the mind wants to do through the same `act` players use.
+import { PROTOS } from './content.ts';
+import { act, canReach, channelsFor, describe, offerTo, takeOffer, verbsFor } from './actions.ts';
+import { volume, slick } from './food.ts';
+import { wounds } from './life.ts';
+import { isDown, walk } from './systems.ts';
+import { sheetOf } from './sheet.ts';
+import { View } from './perception.ts';
+import { T } from './mind/types.ts';
+import type { Body, Event, Feel, Heard, Item, Percepts, SeenPerson } from './mind/types.ts';
+import { Mind } from './mind/mind.ts';
+import { planOf } from './mind/plan.ts';
+import type { Ent, World } from './world.ts';
+
+/** Decor nobody would remark on. Broken or dark lights are noticed; working ones are not. */
+const DULL = /^(Cable|GasPipe|GasVent|Sign|Poster|Carpet|SurveillanceCam|Intercom|Barricade|Window|Wall|Railing)/, isDull = new Map<string, boolean>();
+const dull = (p: string) => { let d = isDull.get(p); if (d === undefined) isDull.set(p, (d = DULL.test(p) && !PROTOS[p]?.item)); return d; };
+const LIGHTS = /light/i;
+
+export class Senses implements Body {
+  readonly id: number; readonly name: string; readonly job: string; readonly access: string[];
+  private w: World; private view = new View(); private known = new Map<number, string>(); private tiles = new Map<number, number>(); private events: Event[] = [];
+  mind: Mind;
+  constructor(w: World, id: number, seed: number, caretaker = false) {
+    this.w = w; this.id = id; const e = w.get(id)!; this.name = e.body!.name; this.job = e.body!.job;
+    this.access = [...new Set(w.idsOf(e).flatMap((c) => c.access ?? []))];
+    this.mind = new Mind(this.recorder?.(this) ?? this, planOf(w.map), seed, caretaker);
+  }
+  /** Tests wrap a body here to write down everything that passes through it. */
+  static record: ((b: Body) => Body) | null = null;
+  private get recorder() { return Senses.record; }
+  private get me(): Ent { return this.w.get(this.id)!; }
+  get caretaker() { return this.mind.caretaker; }
+
+  tick() { if (this.me?.body) this.mind.tick(this.w.tick); }
+  hear(h: Heard) { this.mind.hear(h); }
+
+  /** Offered everything that happens; keeps what this person is placed to notice. */
+  notice(ev: Event, x: number, y: number, range: number) {
+    if (this.events.length > 14) return; const me = this.me; if (Math.abs(me.x - x) > range || Math.abs(me.y - y) > range) return;
+    if (ev.k !== 'noise' && (ev as any).id !== this.id && !this.sees(x, y)) return; if (ev.k === 'noise' && Math.hypot(me.x - x, me.y - y) > (this.view.tile(Math.floor(x), Math.floor(y)) ? range : range * 0.55)) return;
+    this.events.push(ev);
+  }
+  told(text: string) { if (this.events.length < 20) this.events.push({ k: 'told', text }); }
+  private sees(x: number, y: number) { this.view.update(this.w, this.me); return this.view.tile(Math.floor(x), Math.floor(y)); }
+
+  sense(): Percepts {
+    const w = this.w, me = this.me, out: Percepts = { people: [], things: [], gone: [], tiles: [], fire: [], events: this.events, lit: true }; this.events = [];
+    this.view.update(w, me); const lamp = [...me.body!.hands, ...Object.values(me.body!.slots)].some((i) => { const t = w.get(i); return t?.on && t.def.light; });
+    out.lit = lamp || lit(w, me.x, me.y);
+    // Eyes face forward. Behind them, and in the dark, people only catch what is close.
+    const fx = [0, 0, 1, -1][me.dir & 3], fy = [1, -1, 0, 0][me.dir & 3], far = out.lit ? 12 : 3.5;
+    const spot = (x: number, y: number) => { const dx = x - me.x, dy = y - me.y, d = Math.hypot(dx, dy); return d < 2.6 || (d < far && (dx * fx + dy * fy) / d > -0.35) || (d < 12 && !out.lit && (dx * fx + dy * fy) / d > -0.35 && lit(w, x, y)); };
+    const g = w.gas, seen = new Set<number>();
+    for (const k of this.view.tiles) {
+      const tx = k % w.w, ty = Math.floor(k / w.w); if (!spot(tx + 0.5, ty + 0.5)) continue;
+      if (g.fire[k]) out.fire.push(k); const v = w.edits.get(k); if (v !== undefined && this.tiles.get(k) !== v) { this.tiles.set(k, v); out.tiles.push({ k, floor: w.floorId(k) ?? '', wall: w.wallId(k) ?? '', under: w.under[k], cracks: w.cracks(k) }); }
+      for (const id of w.on(tx, ty)) {
+        const e = w.get(id)!; if (e.body || dull(e.p) || (e.door && (e.def.door!.firelock ? e.door.state === 2 : e.powered !== false))) continue; const light = LIGHTS.test(e.p) && !e.def.item; if (light && !e.broken && e.powered !== false && !this.known.has(id)) continue;
+        seen.add(id); const s = (e.locker?.open ? T.open : 0) | (e.broken ? T.broken : 0) | (e.powered === false ? T.dark : 0) | (e.on ? T.on : 0) | (e.crop ? (e.crop.dead ? T.withered : e.crop.ready ? T.ripe : T.growing) : 0) | (e.p === 'Puddle' && slick(e) ? T.slick : 0) | (e.pulledBy && e.pulledBy !== this.id ? T.taken : 0);
+        const n = e.count ?? 1, fill = e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : e.p === 'Puddle' ? (volume(e.soln) > 15 ? 2 : 1) : 0, sig = `${s},${n},${fill},${Math.round(e.x * 4)},${Math.round(e.y * 4)}`;
+        if (this.known.get(id) === sig) continue; this.known.set(id, sig); out.things.push({ id, p: e.p, x: e.x, y: e.y, s, n, v: fill });
+      }
+    }
+    // Things they remember here that are not here any more.
+    for (const id of this.known.keys()) { if (seen.has(id)) continue; const e = w.get(id); if (e && !e.holder) { if (this.view.tile(Math.floor(e.x), Math.floor(e.y))) continue; } const at = this.known.get(id)!.split(','), x = +at[3] / 4, y = +at[4] / 4; if (this.view.tile(Math.floor(x), Math.floor(y)) && spot(x, y)) { this.known.delete(id); out.gone.push(id); } }
+    for (const id of w.bodies) {
+      if (id === this.id) continue; const e = w.get(id)!, b = e.body!; if (Math.abs(e.x - me.x) > 12 || Math.abs(e.y - me.y) > 12 || !this.view.sees(e) || !spot(e.x, e.y)) continue;
+      out.people.push(this.person(e, b));
+    }
+    return out;
+  }
+  private person(e: Ent, b = e.body!): SeenPerson {
+    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat };
+  }
+  feel(): Feel {
+    const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
+    for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(t); }
+    return {
+      x: me.x, y: me.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals ? ['internals'] : []), foe: w.tick - b.hitAt < 160 ? l.foe : '', busy: !!b.doing,
+      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, combat: b.combat, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
+    };
+  }
+  pos(): [number, number] { const e = this.me; return [e.x, e.y]; }
+  act(i: Parameters<Body['act']>[0]) { return act(this.w, this.me, i); }
+  walk(dx: number, dy: number, run: boolean) { walk(this.w, this.me, { dx, dy, run }); }
+  examine(id: number) { const t = this.w.get(id); if (!t) return ''; const o = this.w.owner(t); return o === this.me || (t === o && this.sees(t.x, t.y)) ? describe(this.w, this.me, t) : ''; }
+  open(id: number): Item[] | null {
+    const w = this.w, t = w.get(id), me = this.me; if (!t || !canReach(w, me, t)) return null;
+    if (t.stock) { if (!act(w, me, { t: 'verb', id, v: 'shop' })) return null; return Object.entries(t.stock).map(([p, n]) => ({ id: 0, p, n, on: false, v: 0, name: PROTOS[p]?.name ?? p })); }
+    if (!t.def.storage || !verbsFor(w, me, t).some((v) => v.v === 'openBag')) return null; act(w, me, { t: 'verb', id, v: 'openBag' }); return t.items!.map((i) => item(w.get(i)!));
+  }
+  panel() { const w = this.w, me = this.me, e = w.get(me.body!.ui); return e && canReach(w, me, e) ? sheetOf(w, me, e) : null; }
+  answerOffer(yes: boolean) { return takeOffer(this.w, this.me, yes); }
+  crew() { return [...this.w.bodies].map((id) => this.w.get(id)!.body!).map((b) => ({ n: b.name, j: b.job })).sort((a, b) => a.n.localeCompare(b.n)); }
+}
+const item = (e: Ent): Item => ({ id: e.id, p: e.p, n: e.count ?? 1, on: !!e.on, v: e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : 0, name: e.idName ? `${e.idName}'s ID` : e.def.name });
+
+/** Rooms with a working light in them, looked over every two seconds and shared by everyone. */
+const lights = new WeakMap<World, { at: number; lit: Set<number>; list: Ent[]; has: Set<number> }>();
+function lit(w: World, x: number, y: number): boolean {
+  let m = lights.get(w); if (!m || w.tick - m.at > 40) {
+    const list = m?.list ?? [...w.ents.values()].filter((e) => LIGHTS.test(e.p) && !e.def.item && e.def.light); m = { at: w.tick, lit: new Set(), list, has: new Set() };
+    for (const e of list) { const a = areaBy(w, e); m.has.add(a); if (e.powered !== false && !e.broken && e.on !== false) m.lit.add(a); } lights.set(w, m);
+  }
+  const a = w.map.area[w.at(Math.floor(x), Math.floor(y))]; return !a || !m.has.has(a) || m.lit.has(a);
+}
+function areaBy(w: World, e: Ent) { const k = w.at(Math.floor(e.x), Math.floor(e.y)); for (const o of [0, w.w, -w.w, 1, -1]) { const a = w.map.area[k + o]; if (a) return a; } return 0; }

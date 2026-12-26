@@ -469,7 +469,13 @@
    "MedkitFilled",
    "Beaker",
    "KitchenKnife",
-   "ToolboxEmergency"
+   "ToolboxEmergency",
+   "Puddle",
+   "Fork",
+   "Spoon",
+   "Pitcher",
+   "PlantBag",
+   "Matchbox"
   ],
   "materials": [
    "SheetGlass",

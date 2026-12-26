@@ -1,0 +1,1571 @@
+{
+ "lines": {
+  "greet": [
+   "hey {first}",
+   "morning {first}",
+   "hi",
+   "hey",
+   "alright {first}?",
+   "yo",
+   "oh hey {first}",
+   "{first}. hey",
+   "hello hello",
+   "still here then {first}",
+   "hows it going {first}"
+  ],
+  "greet.warm": [
+   "{first}! good to see you",
+   "there you are {first}",
+   "hey {first}. sit with me later?",
+   "{first}! save me from this shift",
+   "my favourite person",
+   "{first} my friend"
+  ],
+  "greet.cold": [
+   "oh. its you {first}",
+   "oh. its you",
+   "mm",
+   "what now {first}",
+   "dont start {first}"
+  ],
+  "greet.boss": [
+   "morning boss",
+   "hey boss",
+   "all fine here {first}",
+   "boss, morning"
+  ],
+  "greetBack": [
+   "hey {first}",
+   "hi {first}",
+   "hey, busy one today",
+   "yo",
+   "hi",
+   "morning",
+   "hello",
+   "hey hey",
+   "alright",
+   "morning {first}"
+  ],
+  "greetBack.cold": [
+   "yeah hi",
+   "mm",
+   "hello. was there something",
+   "what"
+  ],
+  "bye": [
+   "see you",
+   "later {first}",
+   "bye",
+   "take care",
+   "off you go then",
+   "mind the wet floor"
+  ],
+  "thanks": [
+   "no problem",
+   "any time",
+   "np",
+   "dont mention it",
+   "sure",
+   "you owe me one",
+   "all good",
+   "its the job"
+  ],
+  "praise": [
+   "oh. thanks",
+   "means a lot",
+   "stop it",
+   "tell my boss that",
+   "i know",
+   "finally someone noticed",
+   "ha, thanks {first}"
+  ],
+  "sorry": [
+   "its fine",
+   "no worries",
+   "all good",
+   "forget it",
+   "happens",
+   "we are fine"
+  ],
+  "sorry.cold": [
+   "bit late for that",
+   "sure you are",
+   "we will see",
+   "dont do it again"
+  ],
+  "how.good": [
+   "pretty good. you?",
+   "cant complain",
+   "good shift so far",
+   "living the dream",
+   "not on fire yet so good",
+   "better than yesterday"
+  ],
+  "how.ok": [
+   "fine, tired",
+   "been worse",
+   "ok ok, you?",
+   "ask me after coffee",
+   "same as ever",
+   "upright. mostly"
+  ],
+  "how.bad": [
+   "terrible, thanks",
+   "had it with this place",
+   "dont ask",
+   "long day",
+   "not great",
+   "worse for being asked"
+  ],
+  "how.hurt": [
+   "everything hurts",
+   "im bleeding {first}, how do i look",
+   "need a doctor honestly",
+   "been better. see the blood"
+  ],
+  "how.hungry": [
+   "starving",
+   "could eat a table",
+   "i need food first. then ask",
+   "thirsty mostly"
+  ],
+  "whoami": [
+   "{me}, {job}",
+   "im {me}. {job}",
+   "{me}. {job}, for my sins",
+   "name is {me}",
+   "{me}. i do {job} work here"
+  ],
+  "doing": [
+   "{doing}",
+   "{doing}. you?",
+   "{doing}, why",
+   "{doing} if anyone lets me",
+   "just {doing}"
+  ],
+  "doing.none": [
+   "nothing much",
+   "on a break",
+   "waiting for something to break",
+   "standing here",
+   "thinking"
+  ],
+  "doing.lie": [
+   "working. obviously",
+   "very busy",
+   "rounds. important rounds",
+   "something for the boss"
+  ],
+  "seen": [
+   "saw {who} in {where} {when}",
+   "{who}? {where}, {when}",
+   "{who} was in {where} {when}",
+   "think {who} is in {where}. that was {when}",
+   "{where}. {when}"
+  ],
+  "seen.heard": [
+   "somebody said {who} was in {where}",
+   "heard {who} was in {where}, not sure",
+   "{by} mentioned {who} being in {where}"
+  ],
+  "seen.vague": [
+   "{who}? around {where} maybe. ages ago",
+   "not sure. {where} at some point"
+  ],
+  "seen.here": [
+   "{who} is right there",
+   "look behind you",
+   "{who}? right here",
+   "turn around"
+  ],
+  "seen.no": [
+   "havent seen {who}",
+   "no idea where {who} is",
+   "{who}? not today",
+   "not since the shift started",
+   "try the radio"
+  ],
+  "seen.me": [
+   "im right here",
+   "you found me",
+   "here. what"
+  ],
+  "place": [
+   "{where} is {dir} of here",
+   "{dir}. follow the signs",
+   "{where}? go {dir}",
+   "head {dir}, you cant miss it",
+   "{dir} from here, {far}"
+  ],
+  "place.here": [
+   "you are standing in it",
+   "this is {where}",
+   "here. this is it"
+  ],
+  "item": [
+   "saw {what} in {where} {when}",
+   "theres {what} in {where}",
+   "try {where}. was {what} there {when}"
+  ],
+  "item.source": [
+   "they keep that in {where}",
+   "{where} should have it",
+   "get it from {where}",
+   "ask in {where}"
+  ],
+  "item.have": [
+   "ive got one. need it?",
+   "got one on me",
+   "in my bag actually"
+  ],
+  "item.no": [
+   "havent seen any",
+   "no idea. ask cargo",
+   "all out i think",
+   "not here"
+  ],
+  "did": [
+   "it was {who}. i saw it",
+   "{who}. saw it myself",
+   "{who} did it, {when}, in {where}",
+   "ask {who}. i was there"
+  ],
+  "did.heard": [
+   "people say {who}",
+   "{by} says it was {who}",
+   "heard it was {who}. didnt see it",
+   "dont quote me but {who}"
+  ],
+  "did.no": [
+   "no idea",
+   "didnt see",
+   "wasnt me if thats the question",
+   "nobody tells me anything",
+   "cant help you there"
+  ],
+  "did.hide": [
+   "didnt see anything",
+   "ask someone else",
+   "rather not say"
+  ],
+  "when.fact": [
+   "{when}",
+   "about {when}",
+   "{when}, give or take"
+  ],
+  "when.no": [
+   "didnt check the clock",
+   "no idea when",
+   "ages ago"
+  ],
+  "news.none": [
+   "quiet so far",
+   "nothing i know of",
+   "all quiet",
+   "no news. good news",
+   "coffee machine is still bad. thats the news"
+  ],
+  "news": [
+   "{news}",
+   "you hear? {news}",
+   "well. {news}",
+   "{news}, apparently"
+  ],
+  "op.good": [
+   "{who}? good sort",
+   "i like {who}",
+   "{who} is alright. trust them",
+   "one of the few who does their job"
+  ],
+  "op.mid": [
+   "{who}? hardly know them",
+   "{who} is fine",
+   "no opinion. ask me friday",
+   "does the job i suppose"
+  ],
+  "op.bad": [
+   "dont get me started on {who}",
+   "{who}? i wouldnt turn my back",
+   "cant stand {who}",
+   "{who} is trouble"
+  ],
+  "yes": [
+   "yeah",
+   "sure",
+   "i guess so",
+   "probably",
+   "yep",
+   "mhm"
+  ],
+  "no": [
+   "nah",
+   "not really",
+   "dont think so",
+   "no",
+   "nope"
+  ],
+  "ack": [
+   "mhm",
+   "right",
+   "tell me about it",
+   "same here",
+   "fair",
+   "true that",
+   "if you say so",
+   "heh",
+   "could be worse",
+   "sounds about right",
+   "you said it",
+   "dont i know it",
+   "thats one way to see it",
+   "ha, yeah"
+  ],
+  "never": [
+   "never mind",
+   "forget it",
+   "nothing, nothing",
+   "doesnt matter",
+   "talking to myself"
+  ],
+  "unsure": [
+   "what?",
+   "how do you mean",
+   "say again?",
+   "come again {first}?",
+   "not following",
+   "you what",
+   "meaning what",
+   "huh?"
+  ],
+  "named": [
+   "yeah?",
+   "whats up {first}",
+   "hm?",
+   "me?",
+   "yes?",
+   "im listening",
+   "what is it"
+  ],
+  "joke": [
+   "why did the airlock break up with the hull? needed space",
+   "i told atmos a joke. it was a gas. nobody laughed",
+   "my contract has a clause about escape. no, about clauses",
+   "brightwell pension plan: dont get old",
+   "knock knock. no really someone knocked. outside",
+   "the food here is to die for. ask the last chef",
+   "how many engineers to change a light? none, they file a ticket",
+   "i would tell you a power joke but i lack the capacity"
+  ],
+  "laugh": [
+   "ha",
+   "haha",
+   "good one",
+   "heh",
+   "ok that was funny"
+  ],
+  "laugh.cold": [
+   "hilarious",
+   "mm. funny",
+   "dont quit your day job"
+  ],
+  "insult": [
+   "you are a waste of air {first}",
+   "did they find you in the recycler",
+   "i have met smarter crates",
+   "useless",
+   "mind your own station {first}"
+  ],
+  "insulted": [
+   "wow",
+   "rude",
+   "ok {first}. noted",
+   "charming",
+   "say that to my face. oh you did",
+   "leave it {first}"
+  ],
+  "insulted.hot": [
+   "what did you say to me",
+   "say it again {first}",
+   "you want to repeat that",
+   "one more word"
+  ],
+  "threatened": [
+   "easy. easy",
+   "dont do anything stupid",
+   "security is right down the hall you know",
+   "ok ok im going",
+   "put that away"
+  ],
+  "threatened.brave": [
+   "try it",
+   "you dont scare me {first}",
+   "go on then",
+   "been threatened by better"
+  ],
+  "accused": [
+   "me? no",
+   "i was in {where}, ask anyone",
+   "thats a lie",
+   "you have the wrong person",
+   "prove it",
+   "dont look at me"
+  ],
+  "accused.angry": [
+   "say that again {first}",
+   "how dare you",
+   "me?? look at yourself",
+   "unbelievable"
+  ],
+  "accuse": [
+   "i think {who} did it",
+   "keep an eye on {who}",
+   "its {who}. has to be",
+   "{who} is hiding something"
+  ],
+  "believed": [
+   "{who}? hm. good to know",
+   "knew it",
+   "ill keep my distance then",
+   "{who}. really"
+  ],
+  "doubted": [
+   "{who}? doubt it",
+   "says who",
+   "did you see it or are you guessing",
+   "{who} wouldnt"
+  ],
+  "order.yes": [
+   "on it",
+   "ok",
+   "sure",
+   "going",
+   "right away",
+   "yep, doing it",
+   "alright {first}",
+   "consider it done"
+  ],
+  "order.boss": [
+   "yes boss",
+   "on it boss",
+   "right away",
+   "understood",
+   "as you say"
+  ],
+  "order.later": [
+   "give me a minute",
+   "after this",
+   "busy, then ill do it",
+   "in a bit"
+  ],
+  "order.no": [
+   "no",
+   "cant, sorry",
+   "not my job",
+   "ask someone else",
+   "got my own work",
+   "do it yourself {first}"
+  ],
+  "order.silly": [
+   "absolutely not",
+   "are you serious",
+   "thats not happening",
+   "no. what is wrong with you",
+   "nice try",
+   "id like to keep my job"
+  ],
+  "order.scared": [
+   "im not going in there",
+   "no chance",
+   "you go first",
+   "not without a suit"
+  ],
+  "order.cant": [
+   "i cant do that",
+   "no idea how",
+   "wrong person, ask {dept}",
+   "i dont have the tools"
+  ],
+  "order.done": [
+   "done",
+   "thats done",
+   "sorted",
+   "finished it",
+   "all yours"
+  ],
+  "order.fail": [
+   "couldnt do it",
+   "no luck",
+   "didnt work out, sorry",
+   "cant get in there"
+  ],
+  "trade.yes": [
+   "deal",
+   "ok, hand it over",
+   "fair enough",
+   "sure, show me"
+  ],
+  "trade.no": [
+   "no deal",
+   "not worth it",
+   "keep it",
+   "ha. no",
+   "what would i do with that"
+  ],
+  "take": [
+   "oh, thanks",
+   "cheers",
+   "for me? ta",
+   "thanks {first}",
+   "nice one"
+  ],
+  "refuse": [
+   "hands are full, sorry",
+   "no thanks",
+   "im good, thanks",
+   "what am i meant to do with that"
+  ],
+  "give": [
+   "here",
+   "take this",
+   "for you",
+   "there you go {first}",
+   "here, dont lose it"
+  ],
+  "fire": [
+   "fire in {where}!",
+   "{where} is on fire!",
+   "flames in {where}",
+   "fire! {where}!"
+  ],
+  "breach": [
+   "breach in {where}",
+   "hull breach, {where}",
+   "{where} is venting",
+   "hole in the hull in {where}"
+  ],
+  "noair": [
+   "no air in {where}",
+   "air is bad in {where}, stay out",
+   "cant breathe in {where}"
+  ],
+  "hurt": [
+   "{who} is hurt in {where}",
+   "medic to {where}, {who} is down",
+   "need a medic in {where} for {who}",
+   "{who} is bleeding in {where}"
+  ],
+  "hurt.me": [
+   "im hurt, {where}",
+   "medic please, {where}",
+   "need a doctor in {where}",
+   "im bleeding in {where}, anyone?"
+  ],
+  "dead": [
+   "{who} is dead in {where}",
+   "{who} is dead. {where}",
+   "found {who} dead in {where}",
+   "there is a body in {where}. its {who}"
+  ],
+  "attack": [
+   "{who} attacked {whom} in {where}",
+   "{who} is attacking {whom}, {where}",
+   "security to {where}, {who} is attacking {whom}"
+  ],
+  "attack.me": [
+   "{who} attacked me in {where}",
+   "{who} is attacking me! {where}!",
+   "security! {who} attacked me, {where}"
+  ],
+  "attack.unknown": [
+   "someone attacked me in {where}",
+   "im being attacked in {where}!"
+  ],
+  "dark": [
+   "power is out in {where}",
+   "lights are out in {where}",
+   "no power in {where}",
+   "{where} is dark, power is out"
+  ],
+  "cold": [
+   "the engine is not running",
+   "engine is cold, who is starting it",
+   "no engine yet, batteries only"
+  ],
+  "claim.engine": [
+   "ill start the engine",
+   "im doing the engine",
+   "going to start the engine"
+  ],
+  "claim.breach": [
+   "ill take the breach in {where}",
+   "on my way to the breach in {where}",
+   "im on the {where} breach"
+  ],
+  "claim.dark": [
+   "ill look at the power in {where}",
+   "on the {where} power problem"
+  ],
+  "claim.hurt": [
+   "on my way to {who}",
+   "im coming {who}, stay there",
+   "ill get {who}"
+  ],
+  "claim.fire": [
+   "ill take the fire in {where}",
+   "going to the {where} fire with an extinguisher"
+  ],
+  "claim.attack": [
+   "on my way to {where}",
+   "security, heading to {where}"
+  ],
+  "engine.on": [
+   "engine is running, {n} kW",
+   "engine is up",
+   "power is good, engine running at {n} kW"
+  ],
+  "engine.low": [
+   "fuel is getting low in the engine",
+   "engine needs a new jar soon"
+  ],
+  "fixed.breach": [
+   "breach in {where} is patched",
+   "{where} is sealed again",
+   "patched {where}"
+  ],
+  "fixed.dark": [
+   "power is back in {where}",
+   "{where} has power again"
+  ],
+  "fixed.fire": [
+   "fire in {where} is out",
+   "{where} is out, mind the soot"
+  ],
+  "treat": [
+   "hold still",
+   "this will sting",
+   "let me look at that",
+   "dont move",
+   "ive got you",
+   "stay with me {first}"
+  ],
+  "treated": [
+   "you will live",
+   "all patched. try not to do it again",
+   "good as new. nearly",
+   "off you go. slowly",
+   "thats you done"
+  ],
+  "thankheal": [
+   "thanks doc",
+   "i owe you one {first}",
+   "feels better already",
+   "youre a lifesaver {first}"
+  ],
+  "food.up": [
+   "bread is on the counter",
+   "food is up",
+   "fresh bread at the kitchen counter",
+   "hot food in the kitchen, help yourselves"
+  ],
+  "drink.up": [
+   "bar is open",
+   "drinks are poured",
+   "first one is on the house"
+  ],
+  "crop.up": [
+   "fresh crop from hydroponics",
+   "harvest is in the kitchen fridge"
+  ],
+  "serve": [
+   "what can i get you",
+   "sit down, what are you having",
+   "one moment",
+   "coming up"
+  ],
+  "wantfood": [
+   "anyone got food?",
+   "is the kitchen open",
+   "so hungry. chef?",
+   "need something to eat"
+  ],
+  "wantdrink": [
+   "need a drink",
+   "is the bar open",
+   "so thirsty"
+  ],
+  "stop": [
+   "{who}, stop! security!",
+   "drop it {who}!",
+   "hands down {who}, now",
+   "enough {who}!"
+  ],
+  "warn": [
+   "thats enough. walk away",
+   "break it up",
+   "last warning {first}",
+   "calm down {first}, or its a cell"
+  ],
+  "clear": [
+   "all clear in {where}",
+   "{where} is quiet",
+   "nothing here in {where}"
+  ],
+  "patrol": [
+   "patrol is walking {where}",
+   "checking {where}",
+   "quiet round so far"
+  ],
+  "lead.engine": [
+   "{first}, start the engine please",
+   "{first}, can you start the engine",
+   "engine is still cold. {first}, start it"
+  ],
+  "lead.breach": [
+   "{first}, fix the breach in {where}",
+   "{first}, breach in {where}, get on it"
+  ],
+  "lead.dark": [
+   "{first}, fix the power in {where}",
+   "{first}, go and look at the power in {where}"
+  ],
+  "lead.hurt": [
+   "{first}, go and help {who} in {where}",
+   "medic to {where}. {first}, thats you"
+  ],
+  "lead.status": [
+   "{first}, how is it going",
+   "department, report please",
+   "anyone got news for me",
+   "{first}, whats your status"
+  ],
+  "status": [
+   "{doing}. nothing to report",
+   "all fine. {doing}",
+   "{doing}, on schedule",
+   "no problems here"
+  ],
+  "help.me": [
+   "can someone help me in {where}",
+   "could use a hand in {where}",
+   "anyone free? {where}"
+  ],
+  "flee": [
+   "run!",
+   "get out!",
+   "im out of here",
+   "move move move",
+   "not staying for this"
+  ],
+  "pain": [
+   "ow",
+   "agh",
+   "my arm",
+   "that hurt",
+   "argh"
+  ],
+  "slip": [
+   "who left that there",
+   "ow. floor",
+   "nobody saw that",
+   "every time"
+  ],
+  "brag": [
+   "nearly got the hang of this",
+   "easy",
+   "textbook"
+  ],
+  "oops": [
+   "oops",
+   "wasnt me",
+   "that wasnt supposed to happen",
+   "nobody saw that right",
+   "uh. ignore that"
+  ],
+  "admit": [
+   "that was me, sorry",
+   "my mistake. ill fix it"
+  ],
+  "want": [
+   "what i want is {want}. thats all",
+   "you know what i miss? {want}",
+   "one day ill have {want}"
+  ],
+  "tie.friend": [
+   "{who} and i go way back",
+   "{who} is covering for me later"
+  ],
+  "tie.debt": [
+   "{who} owes me money you know",
+   "dont tell {who} i said this but i owe them"
+  ],
+  "caretaker": [
+   "sorry, not feeling right. give me a minute",
+   "head is pounding, one sec",
+   "just resting my eyes",
+   "ask me in a bit"
+  ],
+  "work.love": [
+   "i do like this job",
+   "look at that. nice work, if i say so",
+   "best part of the shift"
+  ],
+  "work.hate": [
+   "i trained six years for this",
+   "nobody warned me about this bit",
+   "twenty more minutes. nineteen",
+   "i could have been a dentist"
+  ],
+  "gone": [
+   "is it me or has nobody seen {who} lately",
+   "anyone seen {who}?"
+  ],
+  "mess": [
+   "who left this mess",
+   "mind the puddle in {where}",
+   "spill in {where}, careful"
+  ]
+ },
+ "styles": {
+  "plain": {
+   "typo": 0.012
+  },
+  "terse": {
+   "typo": 0.01,
+   "short": true
+  },
+  "chatty": {
+   "typo": 0.015,
+   "tail": [
+    "you know?",
+    "honestly",
+    "right?",
+    "anyway"
+   ],
+   "tailp": 0.25,
+   "head": [
+    "so",
+    "well",
+    "ok so"
+   ],
+   "headp": 0.15
+  },
+  "formal": {
+   "typo": 0,
+   "proper": true,
+   "swap": [
+    [
+     "\\byeah\\b|\\byep\\b",
+     "yes"
+    ],
+    [
+     "\\bnah\\b|\\bnope\\b",
+     "no"
+    ],
+    [
+     "\\bhey\\b|\\byo\\b",
+     "good day"
+    ],
+    [
+     "\\bcant\\b",
+     "cannot"
+    ],
+    [
+     "\\bdont\\b",
+     "do not"
+    ],
+    [
+     "\\bim\\b",
+     "I am"
+    ],
+    [
+     "\\bill\\b",
+     "I will"
+    ],
+    [
+     "\\bive\\b",
+     "I have"
+    ],
+    [
+     "\\bdidnt\\b",
+     "did not"
+    ],
+    [
+     "\\bwasnt\\b",
+     "was not"
+    ],
+    [
+     "\\bhavent\\b",
+     "have not"
+    ],
+    [
+     "\\bok\\b",
+     "very well"
+    ]
+   ]
+  },
+  "gloomy": {
+   "typo": 0.01,
+   "tail": [
+    "not that it matters",
+    "for now",
+    "typical",
+    "we are all doomed"
+   ],
+   "tailp": 0.22
+  },
+  "cheery": {
+   "typo": 0.012,
+   "bang": 0.45,
+   "tail": [
+    "yay",
+    "love it",
+    "lovely"
+   ],
+   "tailp": 0.12
+  },
+  "nervous": {
+   "typo": 0.025,
+   "stutter": 0.12,
+   "tail": [
+    "i think",
+    "sorry",
+    "is that ok"
+   ],
+   "tailp": 0.25
+  },
+  "dock": {
+   "typo": 0.02,
+   "swap": [
+    [
+     "ing\\b",
+     "in"
+    ],
+    [
+     "\\byou\\b",
+     "ya"
+    ],
+    [
+     "\\bmy\\b",
+     "me"
+    ],
+    [
+     "\\bisnt\\b|\\baint\\b|\\bis not\\b",
+     "aint"
+    ],
+    [
+     "\\bthem\\b",
+     "em"
+    ],
+    [
+     "\\bfriend\\b",
+     "mate"
+    ],
+    [
+     "\\bthe\\b",
+     "tha"
+    ]
+   ]
+  },
+  "northern": {
+   "typo": 0.01,
+   "swap": [
+    [
+     "\\bnothing\\b",
+     "nowt"
+    ],
+    [
+     "\\bsomething\\b",
+     "summat"
+    ],
+    [
+     "\\bmy\\b",
+     "me"
+    ],
+    [
+     "\\byes\\b|\\byeah\\b",
+     "aye"
+    ],
+    [
+     "\\bvery\\b",
+     "dead"
+    ]
+   ],
+   "tail": [
+    "like",
+    "pet"
+   ],
+   "tailp": 0.18
+  },
+  "drawl": {
+   "typo": 0.01,
+   "swap": [
+    [
+     "ing\\b",
+     "in"
+    ],
+    [
+     "\\bhello\\b|\\bhey\\b",
+     "howdy"
+    ],
+    [
+     "\\byes\\b|\\byeah\\b",
+     "yup"
+    ],
+    [
+     "\\bisnt\\b",
+     "aint"
+    ],
+    [
+     "\\bgoing to\\b",
+     "fixin to"
+    ]
+   ],
+   "tail": [
+    "i reckon"
+   ],
+   "tailp": 0.2
+  },
+  "laidback": {
+   "typo": 0.02,
+   "swap": [
+    [
+     "\\bhey\\b",
+     "heyyy"
+    ],
+    [
+     "\\bgood\\b",
+     "chill"
+    ]
+   ],
+   "tail": [
+    "man",
+    "its whatever",
+    "no stress"
+   ],
+   "tailp": 0.25
+  },
+  "oldhand": {
+   "typo": 0.008,
+   "head": [
+    "back in my day",
+    "listen",
+    "son"
+   ],
+   "headp": 0.1,
+   "tail": [
+    "seen it before",
+    "mark my words"
+   ],
+   "tailp": 0.12
+  },
+  "mumble": {
+   "typo": 0.02,
+   "trail": 0.35
+  },
+  "loud": {
+   "typo": 0.01,
+   "caps": 0.7
+  }
+ },
+ "areas": {
+  "bar": [
+   "bar",
+   "unpaid break"
+  ],
+  "hallN": [
+   "north concourse",
+   "north hall",
+   "north corridor"
+  ],
+  "hallS": [
+   "south concourse",
+   "south hall",
+   "south corridor"
+  ],
+  "hallE": [
+   "east concourse",
+   "east hall",
+   "east corridor"
+  ],
+  "hallW": [
+   "west concourse",
+   "west hall",
+   "west corridor"
+  ],
+  "kitchen": [
+   "kitchen"
+  ],
+  "hydro": [
+   "hydroponics",
+   "hydro",
+   "botany"
+  ],
+  "theatre": [
+   "theatre",
+   "theater"
+  ],
+  "dorms": [
+   "dormitory",
+   "dorms",
+   "bunks"
+  ],
+  "library": [
+   "library"
+  ],
+  "chapel": [
+   "chapel"
+  ],
+  "janitor": [
+   "janitor's closet",
+   "janitors closet",
+   "janitor closet"
+  ],
+  "tools": [
+   "tool storage",
+   "tool room",
+   "tools room"
+  ],
+  "arrivals": [
+   "arrivals"
+  ],
+  "arrivalsShuttle": [
+   "arrivals shuttle"
+  ],
+  "lockers": [
+   "locker room",
+   "lockers"
+  ],
+  "news": [
+   "newsroom"
+  ],
+  "law": [
+   "legal office"
+  ],
+  "secLobby": [
+   "security reception"
+  ],
+  "secHall": [
+   "brig"
+  ],
+  "secOffice": [
+   "security office",
+   "security",
+   "sec"
+  ],
+  "armoury": [
+   "armoury",
+   "armory"
+  ],
+  "warden": [
+   "warden's office",
+   "wardens office"
+  ],
+  "hos": [
+   "head of security's office"
+  ],
+  "detective": [
+   "detective's office",
+   "detectives office"
+  ],
+  "interrogation": [
+   "interrogation"
+  ],
+  "captain": [
+   "captain's quarters",
+   "captains quarters"
+  ],
+  "hop": [
+   "head of personnel's office",
+   "hop office"
+  ],
+  "bridge": [
+   "bridge"
+  ],
+  "foyer": [
+   "command foyer"
+  ],
+  "meeting": [
+   "conference room"
+  ],
+  "vault": [
+   "vault"
+  ],
+  "ai": [
+   "ai core"
+  ],
+  "medLobby": [
+   "medical reception"
+  ],
+  "medbay": [
+   "medbay",
+   "medical",
+   "sickbay"
+  ],
+  "surgery": [
+   "surgery"
+  ],
+  "morgue": [
+   "morgue"
+  ],
+  "chem": [
+   "chemistry"
+  ],
+  "psych": [
+   "therapy room"
+  ],
+  "cmo": [
+   "chief medical officer's office"
+  ],
+  "rnd": [
+   "research and development",
+   "rnd",
+   "r&d"
+  ],
+  "rd": [
+   "research director's office"
+  ],
+  "sciHall": [
+   "science lobby",
+   "science"
+  ],
+  "robotics": [
+   "robotics"
+  ],
+  "anomaly": [
+   "anomaly lab"
+  ],
+  "server": [
+   "research servers"
+  ],
+  "engLobby": [
+   "engineering reception"
+  ],
+  "engBay": [
+   "engineering bay",
+   "engineering",
+   "engi"
+  ],
+  "ce": [
+   "chief engineer's office"
+  ],
+  "telecoms": [
+   "telecommunications",
+   "telecoms",
+   "comms room"
+  ],
+  "atmos": [
+   "atmospherics",
+   "atmos"
+  ],
+  "smes": [
+   "power storage",
+   "smes"
+  ],
+  "gravity": [
+   "gravity generator"
+  ],
+  "engine": [
+   "engine room"
+  ],
+  "evac": [
+   "evacuation lounge",
+   "evac lounge",
+   "evac"
+  ],
+  "cargoLobby": [
+   "cargo reception"
+  ],
+  "cargo": [
+   "cargo bay",
+   "cargo"
+  ],
+  "qm": [
+   "quartermaster's office"
+  ],
+  "salvage": [
+   "salvage"
+  ],
+  "podE": [
+   "east escape pod",
+   "escape pod"
+  ],
+  "podW": [
+   "west escape pod"
+  ],
+  "maintC": [
+   "central maintenance",
+   "maintenance",
+   "maint",
+   "the tunnels"
+  ],
+  "maintW": [
+   "west maintenance"
+  ],
+  "maintNW": [
+   "security maintenance"
+  ],
+  "maintStore": [
+   "forgotten storage"
+  ],
+  "maintMed": [
+   "medical maintenance"
+  ],
+  "maintSci": [
+   "science maintenance"
+  ],
+  "maintE": [
+   "engineering maintenance"
+  ],
+  "maintEvac": [
+   "evac maintenance"
+  ],
+  "maintSW": [
+   "cargo maintenance"
+  ],
+  "maintS": [
+   "south maintenance"
+  ]
+ },
+ "items": [
+  [
+   "bread|toast|slice",
+   "FoodBread.*Slice|FoodBreadPlain",
+   "bread"
+  ],
+  [
+   "steak|meat",
+   "FoodMeatCooked|FoodMeatCutletCooked",
+   "steak"
+  ],
+  [
+   "food|eat|lunch|dinner|breakfast|snack|meal",
+   "^Food(Bread|Meat.*Cooked|Snack|Donut|Banana|Carrot|Tomato|Apple|Orange|Cake|Meal|Pie|Soup|Burger)",
+   "food"
+  ],
+  [
+   "beer",
+   "Beer",
+   "beer"
+  ],
+  [
+   "whisk(e)?y",
+   "Whiskey",
+   "whiskey"
+  ],
+  [
+   "wine",
+   "Wine",
+   "wine"
+  ],
+  [
+   "cola|soda",
+   "Cola",
+   "cola"
+  ],
+  [
+   "coffee",
+   "Coffee|Latte",
+   "coffee"
+  ],
+  [
+   "water",
+   "Water",
+   "water"
+  ],
+  [
+   "tea",
+   "Tea",
+   "tea"
+  ],
+  [
+   "drink|something to drink|booze",
+   "^Drink",
+   "drink"
+  ],
+  [
+   "crowbar",
+   "^Crowbar",
+   "crowbar"
+  ],
+  [
+   "wrench|spanner",
+   "^Wrench$",
+   "wrench"
+  ],
+  [
+   "screwdriver",
+   "^Screwdriver$",
+   "screwdriver"
+  ],
+  [
+   "welder|welding tool",
+   "^Welder",
+   "welder"
+  ],
+  [
+   "wirecutters?|cutters",
+   "^Wirecutter$",
+   "wirecutters"
+  ],
+  [
+   "multitool",
+   "^Multitool$",
+   "multitool"
+  ],
+  [
+   "toolbox",
+   "^Toolbox",
+   "toolbox"
+  ],
+  [
+   "steel|metal",
+   "^SheetSteel",
+   "steel"
+  ],
+  [
+   "glass sheets?|sheet glass",
+   "^SheetGlass",
+   "glass sheets"
+  ],
+  [
+   "cable|wire",
+   "^Cable.*Stack",
+   "cable"
+  ],
+  [
+   "extinguisher",
+   "^FireExt",
+   "extinguisher"
+  ],
+  [
+   "flashlight|torch|lantern",
+   "Flashlight",
+   "flashlight"
+  ],
+  [
+   "medkit|first aid",
+   "^Medkit",
+   "medkit"
+  ],
+  [
+   "gauze|bandages?",
+   "^Gauze$",
+   "gauze"
+  ],
+  [
+   "bruise pack|brute ?pack",
+   "^Brutepack$",
+   "bruise pack"
+  ],
+  [
+   "ointment|burn cream",
+   "^Ointment$",
+   "ointment"
+  ],
+  [
+   "blood ?pack",
+   "^Bloodpack$",
+   "blood pack"
+  ],
+  [
+   "analy[sz]er|scanner",
+   "HealthAnalyzer",
+   "health analyzer"
+  ],
+  [
+   "defib(rillator)?",
+   "^Defibrillator$",
+   "defibrillator"
+  ],
+  [
+   "mop",
+   "^Mop",
+   "mop"
+  ],
+  [
+   "soap",
+   "Soap",
+   "soap"
+  ],
+  [
+   "trash bag",
+   "^TrashBag",
+   "trash bag"
+  ],
+  [
+   "pen",
+   "^Pen$",
+   "pen"
+  ],
+  [
+   "paper",
+   "^Paper$",
+   "paper"
+  ],
+  [
+   "lighter",
+   "Lighter",
+   "lighter"
+  ],
+  [
+   "cigarettes?|smokes?|cigs?",
+   "^Cig",
+   "cigarettes"
+  ],
+  [
+   "oxygen tank|air tank|o2 tank",
+   "OxygenTank",
+   "oxygen tank"
+  ],
+  [
+   "gas mask|breath mask|mask",
+   "^ClothingMask(Breath|Gas)",
+   "breath mask"
+  ],
+  [
+   "gloves",
+   "Gloves",
+   "gloves"
+  ],
+  [
+   "baton",
+   "^Stunbaton",
+   "baton"
+  ],
+  [
+   "gun|pistol|weapon",
+   "^Weapon(Pistol|Laser|Rifle)",
+   "gun"
+  ],
+  [
+   "fuel jar|jar|antimatter|ame fuel",
+   "^AmeJar",
+   "fuel jar"
+  ],
+  [
+   "knife",
+   "Knife",
+   "knife"
+  ],
+  [
+   "flour",
+   "Flour",
+   "flour"
+  ],
+  [
+   "seeds?",
+   "Seeds$",
+   "seeds"
+  ],
+  [
+   "money|cash",
+   "^SpaceCash",
+   "cash"
+  ],
+  [
+   "id card|id",
+   "IDCard",
+   "id card"
+  ]
+ ]
+}

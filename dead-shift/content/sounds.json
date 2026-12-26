@@ -284,5 +284,34 @@
  ],
  "burning": [
   "own:ignite"
+ ],
+ "eat": [
+  "own:rustle1",
+  "own:rustle2",
+  "own:rustle3"
+ ],
+ "drink": [
+  "Effects/Fluids/glug.ogg"
+ ],
+ "slosh": [
+  "Effects/Fluids/glug.ogg"
+ ],
+ "splash": [
+  "Effects/Fluids/splash.ogg"
+ ],
+ "flush": [
+  "Effects/Fluids/flush.ogg"
+ ],
+ "microwave": [
+  "Machines/scan_loop.ogg"
+ ],
+ "ding": [
+  "Machines/quickbeep.ogg"
+ ],
+ "grinder": [
+  "Machines/juicer.ogg"
+ ],
+ "chop": [
+  "Items/scissors.ogg"
  ]
 }

@@ -5,6 +5,7 @@ import { FILTER, OFF, alarmMode, enginePower, gridOf, readAir, setAlarm } from '
 import { DOOR } from './world.ts';
 import { GASES, pour, pressureOf, total } from './gas.ts';
 import { TICK_RATE } from './move.ts';
+import { dispense, foodPanel, runAppliance, takeOut, useOnThing } from './food.ts';
 
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController)|Canister$/;
@@ -28,6 +29,7 @@ export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
     if (/^AirAlarm/.test(t.p) && t.powered === false) return no('It has no power.');
     b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true;
   }
+  { const did = useOnThing(w, a, t, held); if (did != null) return did; }
   if (/^FireAlarm/.test(t.p)) {
     if (t.powered === false) return no('It has no power.');
     const on = !t.mode; t.mode = on ? 1 : 0; w.sound(on ? 'alarm' : 'click', t.x, t.y, 1, 18);
@@ -57,6 +59,9 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number): boole
   const locked = () => { if (w.allowed(a, t.def.reader?.length ? t.def.reader : [['Engineering'], ['Atmospherics']])) return false; w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return true; };
   const done = (text: string) => { w.touch(t); w.sound('click', t.x, t.y, 0.5, 6); w.log(a.id, `${text} (${t.def.name})`); return true; };
   if (t.broken) return false;
+  if (t.def.oven || /ReagentGrinder/.test(t.p)) return runAppliance(w, a, t, what);
+  if (/^SmartFridge/.test(t.p)) return takeOut(w, a, t, what);
+  if (/^(Booze|Soda)D/.test(t.p)) return dispense(w, a, t, what);
   if (/^APC/.test(t.p) && what === 'breaker') { if (locked()) return false; t.on = t.on === false; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'switched on' : 'switched off'); }
   if (/^SMES/.test(t.p)) { if (what === 'out') { t.on = t.on === false; return done('output'); } if (what === 'in') { t.valve = t.valve === false; return done('input'); } if (what === 'rate' && Number.isFinite(v)) { t.mode = Math.max(5000, Math.min(150000, Math.round(v))); return done(`charge rate ${t.mode}`); } }
   if (/^AirAlarm/.test(t.p) && what === 'mode' && v >= FILTER && v <= OFF) { if (t.powered === false || locked()) return false; const area = areaOf(w, t); setAlarm(w, area, v | 0); for (const id of w.machines) { const o = w.get(id)!; if (/^AirAlarm/.test(o.p) && areaOf(w, o) === area) w.touch(o); } return done(`air alarm mode ${v}`); }
@@ -74,6 +79,7 @@ export function panelOf(w: World, e: Ent): object | null {
   if (/^AirAlarm/.test(e.p)) { const area = areaOf(w, e), g = gridOf(w), here = g.vents.filter((v) => w.map.area[at(w, v)] === area); return { kind: 'alarm', area: w.map.areas[area - 1]?.name ?? '', ...readAir(w, frontOf(w, e)), mode: alarmMode(w, area), locked: here.some((v) => v.valve), vents: here.filter((v) => /Pump/.test(v.p)).length, up: here.filter((v) => v.on).length }; }
   if (/^AmeController/.test(e.p)) return { kind: 'ame', on: !!e.on, level: e.level ?? 0, fuel: Math.round((e.charge ?? 0) / 10), power: Math.round(enginePower(e)) };
   if (/Canister$/.test(e.p)) { const n = total(e.air!.m); return { kind: 'can', kpa: Math.round(pressureOf(e.air!)), open: !!e.valve, rate: e.level ?? 101, max: Math.round(e.def.canister!.max), mix: GASES.map((g, i) => [g, Math.round((e.air!.m[i] / (n || 1)) * 100)]).filter(([, v]) => (v as number) > 0) }; }
+  const food = foodPanel(w, e); if (food) return food;
   if (e.def.scanner === 'gas') return { kind: 'gas', ...readAir(w, at(w, w.owner(e))) };
   return null;
 }

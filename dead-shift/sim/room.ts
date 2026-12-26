@@ -1,6 +1,7 @@
 // One shift and everyone connected to it. Knows nothing about sockets: the Node server
 // and the offline worker both drive it with `tick()` and hand it messages.
-import { JOB, PROTO_INDEX, PROTOS } from './content.ts';
+import { JOB, KITCHEN, PROTO_INDEX, PROTOS } from './content.ts';
+import { stageOf, tintOf, volume } from './food.ts';
 import { DT, TICK_RATE } from './move.ts';
 import type { MoveInput } from './move.ts';
 import type { StationMap } from './map.ts';
@@ -16,7 +17,9 @@ import { act, canReach, channelsFor, clean, describe, labelOf, offerTo, takeOffe
 import { HEAR, Sound, View, garble } from './perception.ts';
 import { HUMAN_INDEX, POS, Writer, decodeInputs, encodeSnapshot, stateOf } from './wire.ts';
 import type { Delta } from './wire.ts';
-import { Bot, crewJobs } from './bots.ts';
+import { crewJobs } from './bots.ts';
+import { Senses } from './senses.ts';
+import { sheetOf } from './sheet.ts';
 import { mask, rude } from './filter.ts';
 import names from '../content/ours/names.json' with { type: 'json' };
 import looks from '../content/ours/looks.json' with { type: 'json' };
@@ -32,7 +35,7 @@ class Session {
   queue: MoveInput[] = []; expect = -1; ack = 0; credit = 3; last: MoveInput = { dx: 0, dy: 0, run: false };
   view = new View(); sent = new Map<number, Rec>(); invVer = -1; uiSent = 0; uiDirty = true; offered = 0; crewVer = -1;
   tiles = new Map<number, number>(); tileVer = 0; air = new Map<number, number>(); mine = '';
-  lostAt = 0; stand: Bot | null = null; missed: string[] = []; chat: object[] = [];
+  lostAt = 0; stand: Senses | null = null; missed: string[] = []; chat: object[] = [];
   bucket = 12; chatBucket = 4; muted = new Set<string>();
   constructor(token: string) { this.token = token; }
 }
@@ -41,7 +44,7 @@ export class Room {
   readonly opt: Required<Omit<RoomOptions, 'log'>> & { log?: RoomOptions['log'] };
   w: World;
   sessions = new Map<string, Session>();
-  private bots = new Map<number, Bot>();
+  private bots = new Map<number, Senses>();
   private rng: Rng;
   private writer = new Writer();
   private crewVer = 1;
@@ -63,6 +66,8 @@ export class Room {
 
   // ---- people ----------------------------------------------------------------
   get humans() { let n = 0; for (const s of this.sessions.values()) if (s.conn && s.body) n++; return n; }
+  /** For tests and the developer view. */
+  get crewMinds() { return [...this.bots.values()]; }
   get connected() { let n = 0; for (const s of this.sessions.values()) if (s.conn) n++; return n; }
 
   private freshName(job: string, body: 'm' | 'f'): string {
@@ -87,7 +92,7 @@ export class Room {
     const look = this.randomLook(), [x, y] = this.spot(job, false);
     this.w.short = this.humans < 15; const e = this.w.spawnBody(this.freshName(job, look.body), job, look, x, y);
     e.dir = this.rng.int(4);
-    this.bots.set(e.id, new Bot(this.w, e.id, this.rng.u32()));
+    this.bots.set(e.id, new Senses(this.w, e.id, this.rng.u32()));
     this.crewVer++;
   }
   /** Makes room for a player by sending one stand-in home, preferably one nobody is looking at. */
@@ -229,8 +234,8 @@ export class Room {
       const me = w.get(s.body);
       if (!me) continue;
       if (!s.conn) {
-        if (!s.stand && w.tick - s.lostAt >= TAKEOVER) { s.stand = new Bot(w, me.id, this.rng.u32(), true); this.log(me.id, 'a stand-in took over'); }
-        s.stand?.tick(w);
+        if (!s.stand && w.tick - s.lostAt >= TAKEOVER) { s.stand = new Senses(w, me.id, this.rng.u32(), true); this.log(me.id, 'a stand-in took over'); }
+        s.stand?.tick();
         continue;
       }
       // One step a tick; late packets may catch up a little, never faster than real time on average.
@@ -241,7 +246,7 @@ export class Room {
         walk(w, me, s.last);
       }
     }
-    for (const b of this.bots.values()) b.tick(w);
+    for (const b of this.bots.values()) b.tick();
     this.deliver();
     if (w.tick % 10 === 9) { this.airSeen = null; }
     if (this.vote && w.tick > this.vote.until) { this.all(`The vote to remove ${this.vote.name} failed.`); this.vote = null; }
@@ -330,6 +335,9 @@ export class Room {
   /** The parts of an entity that seldom change, as JSON. Only what an onlooker could see. */
   private extra(e: Ent): string {
     if (!e.body) {
+      if (e.crop) return JSON.stringify({ pl: [KITCHEN.plants[e.crop.id].rsi, stageOf(e.crop)] });
+      if (e.soln && e.p === 'Puddle') return JSON.stringify({ col: tintOf(e.soln), v: volume(e.soln) > 15 ? 1 : 0, m: e.mode });
+      if (e.soln && e.def.food?.keep && e.def.food.drink) { const v = volume(e.soln); return v ? JSON.stringify({ fill: [Math.ceil((v / e.def.soln!.max) * 4), tintOf(e.soln)] }) : ''; }
       if (!e.color && !e.idName && (e.count ?? 1) < 2) return '';
       return JSON.stringify({ ...(e.color && { col: e.color }), ...(e.idName && { n: labelOf(e) }), ...((e.count ?? 1) > 1 && { c: e.count }) });
     }
@@ -345,7 +353,7 @@ export class Room {
     return s;
   }
 
-  private item(e: Ent) { return { id: e.id, p: e.p, n: labelOf(e), ...((e.count ?? 1) > 1 && { c: e.count }), ...(e.on && { on: 1 }), ...(e.def.storage && { s: 1 }) }; }
+  private item(e: Ent) { return { id: e.id, p: e.p, n: labelOf(e), ...((e.count ?? 1) > 1 && { c: e.count }), ...(e.on && { on: 1 }), ...(e.def.storage && { s: 1 }), ...(e.soln && e.def.food?.keep && { v: Math.ceil((volume(e.soln) / e.def.soln!.max) * 4) }), ...(e.def.food && volume(e.soln) && { eat: e.def.food.drink ? 2 : 1 }) }; }
   private inventory(me: Ent) {
     const b = me.body!, w = this.w, slots: Record<string, object> = {};
     for (const [k, id] of Object.entries(b.slots)) { const e = w.get(id); if (e) slots[k] = this.item(e); }
@@ -360,16 +368,8 @@ export class Room {
     if (!changed) return;
     s.uiSent = b.ui; s.uiDirty = false;
     if (!b.ui || !e) return this.send(s, { t: 'ui', id: 0 });
-    if (e.body) {
-      if (b.scan !== e.id) { b.ui = 0; return; }
-      const l = e.body.life;
-      return this.send(s, { t: 'ui', id: e.id, p: 'Human', n: w.nameOf(e), kind: 'scan', state: l.state, total: Math.round(wounds(e)), dmg: Object.entries(l.dmg).filter(([, v]) => v >= 0.5).map(([k, v]) => [k, Math.round(v)]), blood: Math.round((l.blood / BLOOD) * 100), bleed: Math.round(l.bleed * 10) / 10, temp: Math.round((l.temp - 273.15) * 10) / 10 });
-    }
-    const dev = panelOf(w, e); if (dev) return this.send(s, { t: 'ui', id: e.id, p: e.p, n: e.def.name, ...dev });
+    const sheet = sheetOf(w, me, e); if (sheet) return this.send(s, { t: 'ui', ...sheet }); if (e.body) { b.ui = 0; return; }
     const base = { t: 'ui', id: e.id, p: e.p, n: e.def.name };
-    if (e.stock) return this.send(s, { ...base, kind: 'vend', stock: Object.entries(e.stock).map(([p, n]) => [p, n]) });
-    if (e.def.pda) { const c = e.items?.map((i) => w.get(i)!).find((i) => i.def.idCard); return this.send(s, { ...base, kind: 'pda', card: c ? { n: c.idName ?? '', j: c.idJob ?? '' } : null }); }
-    if (e.text != null) return this.send(s, { ...base, kind: 'paper', text: e.text });
     if (e.def.storage) return this.send(s, { ...base, kind: 'bag', grid: e.def.storage.grid, items: e.items!.map((i) => w.get(i)!).map((i) => ({ ...this.item(i), x: i.gx, y: i.gy, r: i.rot })) });
     b.ui = 0;
   }
@@ -399,7 +399,9 @@ export class Room {
     const fx = new Map<Session, [string, number, number, number][]>();
     const live = [...this.sessions.values()].filter((s) => s.conn && s.body), seen = new Map<Session, unknown[]>();
     const byBody = new Map([...this.sessions.values()].filter((s) => s.body).map((s) => [s.body, s]));
+    const minds = this.minds();
     for (const h of list) {
+      this.inform(minds, h);
       if (h.k === 'log') this.log(h.who, h.text);
       else if (h.k === 'tell') { const s = byBody.get(h.to); if (s?.conn) this.send(s, { t: 'toast', text: h.text, tone: h.tone }); }
       else if (h.k === 'sound') for (const s of live) {
@@ -421,6 +423,16 @@ export class Room {
     for (const [s, l] of seen) this.send(s, { t: 'see', l });
   }
 
+  /** Every mind at work: the crew, and the stand-ins for players who dropped out. */
+  private minds() { return [...this.bots.values(), ...[...this.sessions.values()].flatMap((s) => (!s.conn && s.stand ? [s.stand] : []))]; }
+  /** Bots learn of things the same way: what they are told, see and hear. */
+  private inform(minds: Senses[], h: Happening) {
+    const w = this.w;
+    if (h.k === 'tell') minds.find((m) => m.id === h.to)?.told(h.text);
+    else if (h.k === 'sound' && /^(glass_break|smash|gunshot|shotgun|metal_break|wind)$/.test(h.s)) for (const m of minds) m.notice({ k: 'noise', s: h.s, x: h.x, y: h.y }, h.x, h.y, h.range);
+    else if (h.k === 'hit' && h.kind !== 'Drip') { const e = w.get(h.id); if (!e?.body || w.tick - e.body.hitAt > 1 || !e.body.life.foe) return; for (const m of minds) m.notice({ k: 'hit', who: w.nameOf(e), id: e.id, by: e.body.life.foe, how: h.kind }, e.x, e.y, 12); }
+  }
+
   private speech(h: Extract<Happening, { k: 'say' | 'emote' }>, live: Session[], byBody: Map<number, Session>) {
     const w = this.w, who = w.get(h.who)!, author = who.body!.name;
     const chat = (s: Session, m: { ch: string; n: string; x: string; id?: number }) => {
@@ -435,16 +447,16 @@ export class Room {
       return;
     }
     const radio = h.ch !== 'local' && h.ch !== 'whisper', got = new Set<number>();
-    const bots = [...this.bots.values(), ...[...this.sessions.values()].flatMap((s) => (!s.conn && s.stand ? [s.stand] : []))];
+    const bots = this.minds();
     if (radio) {
       for (const s of all) { const me = w.get(s.body)!; if (channelsFor(w, me).includes(h.ch)) { got.add(me.id); chat(s, { ch: h.ch, n: h.name, x: h.text, ...(s.conn && (me === who || s.view.sees(who)) ? { id: h.who } : {}) }); } }
-      for (const b of bots) { const me = w.get(b.id); if (me?.body && channelsFor(w, me).includes(h.ch)) { got.add(me.id); b.hear(w, { from: h.who, name: h.name, text: h.text, ch: h.ch, near: false }); } }
+      for (const b of bots) { const me = w.get(b.id); if (me?.body && channelsFor(w, me).includes(h.ch)) { got.add(me.id); b.hear({ from: h.who, name: h.name, text: h.text, ch: h.ch, near: false }); } }
     }
     const [clear, max] = h.ch === 'local' ? HEAR.local : HEAR.whisper; // talking into a headset is done quietly
     const sound = new Sound(w, h.x, h.y, max), voice = w.nameOf(who);
     let nearest = Infinity;
     const near = bots.map((b) => { const me = w.get(b.id)!, c = sound.to(me.x, me.y); if (c < nearest && b.id !== h.who && !got.has(b.id)) nearest = c; return { b, c }; });
-    for (const { b, c } of near) if (c <= max && b.id !== h.who && !got.has(b.id)) b.hear(w, { from: h.who, name: voice, text: c <= clear ? h.text : garble(h.text, 0.5), ch: radio ? 'whisper' : h.ch, near: c === nearest && c < 3.6 });
+    for (const { b, c } of near) if (c <= max && b.id !== h.who && !got.has(b.id)) b.hear({ from: h.who, name: voice, text: c <= clear ? h.text : garble(h.text, 0.5), ch: radio ? 'whisper' : h.ch, near: c === nearest && c < 3.6 });
     for (const s of all) {
       const me = w.get(s.body)!;
       if (got.has(me.id)) continue;

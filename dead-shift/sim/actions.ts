@@ -6,6 +6,7 @@ import type { Ent, World } from './world.ts';
 import { dirOf } from './map.ts';
 import { use as useMachine, device } from './machines.ts';
 import { hit, load, shoot, swing } from './combat.ts';
+import { eat, pourInto, slice, tip, tintOf, trayText, useOnThing, volume } from './food.ts';
 import { has, make, take, workFloor, workThing, workTile } from './build.ts';
 import { ALIVE, IN_CRIT, IS_DEAD, begin, die, heal, hurtBody, putOut, revive, roll, toggleInternals, wounds } from './life.ts';
 import { closeDoor, closeLocker, isDown, letGo, openLocker, scatter, stand, tryDoor } from './systems.ts';
@@ -107,7 +108,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (t.stock) { if (t.powered === false) { w.tell(a.id, 'It has no power.', 'warn'); return false; } b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
   if (t.body && held) { const did = treat(w, a, t, held); if (did != null) return did; }
   if (t.body) return held ? offer(w, a, t, held) : t.id === a.id ? false : pat(w, a, t);
-  if (held) return useOn(w, a, held, t);
+  if (held) { const did = useOnThing(w, a, t, held); return did ?? useOn(w, a, held, t); }
   if (t.def.item) return pickUp(w, a, t);
   if (t.def.seat) return sit(w, a, t);
   if (b.pulling === t.id) { letGo(w, a); return true; }
@@ -200,6 +201,10 @@ function treat(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
       w.happenings.push({ k: 'emote', who: t.id, name: w.nameOf(t), text: back ? 'jerks, and draws a breath!' : 'jerks, but does not wake.', x: t.x, y: t.y }); if (!back) w.tell(a.id, `Too badly hurt to restart: treat the wounds first.`, 'warn');
       w.log(a.id, `defibrillated ${t.body!.name}${back ? ', who lives' : ''}`);
     }, t.id);
+  }
+  if (it.def.inject) {
+    if (!volume(it.soln)) { w.tell(a.id, 'It has been used.'); return false; } if (l.state === IS_DEAD) { w.tell(a.id, 'It is too late for that.'); return false; }
+    return begin(w, a, `Injecting ${who}`, 0.5, () => { pourInto(it.soln!, l.gut, volume(it.soln)); w.touch(it); a.body!.invVer++; w.sound('hiss', t.x, t.y, 0.4, 5); w.tell(t.id, 'You feel a tiny prick.'); w.log(a.id, `injected ${t.body!.name} with the ${it.def.name}`); }, t.id);
   }
   if (!h) return null;
   if (l.state === IS_DEAD && !Object.values(h.damage).some((v) => v < 0)) { w.tell(a.id, 'It is too late for that.'); return false; }
@@ -361,6 +366,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   a.body!.nextUse = w.ticks(0.4);
   const how = t.def.toggle;
   if (t.def.gun?.mags) { const m = w.get(t.items![0]); if (!m) { w.tell(a.id, 'There is no magazine in it.'); return false; } const f = freeHand(a); if (f != null) w.put(m, a, HANDS[f]); else w.toFloor(m, ...scatter(w, a.x, a.y)); w.sound('mag_out', a.x, a.y, 0.7); a.body!.invVer++; return true; }
+  if (t.def.food && volume(t.soln)) return eat(w, a, a, t);
   if (t.def.tank) return toggleInternals(w, a);
   if (t.def.defib || t.def.scanner === 'health' || t.def.heal) return !!treat(w, a, a, t);
   if (how && (t.def.lit || t.def.tool?.includes('Welding'))) {
@@ -421,6 +427,9 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
     if (t.def.light?.toggle) out.push({ v: 'toggle', name: t.on ? 'Turn off' : 'Turn on' });
     if (t.text != null) out.push({ v: 'read', name: 'Read' });
     if (t.def.pda && t.items?.length) out.push({ v: 'ejectId', name: 'Eject ID' });
+    if (t.def.food && volume(t.soln)) { out.push({ v: 'eat', name: t.def.food.drink ? 'Drink' : 'Eat' }); }
+    if (t.def.food?.keep && volume(t.soln)) out.push({ v: 'tip', name: 'Tip out' });
+    if (t.def.slice && held?.def.tool?.includes('Slicing')) out.push({ v: 'slice', name: 'Slice' });
     if ((t.count ?? 1) > 1) out.push({ v: 'split', name: 'Split stack' });
   }
   if (t.def.storage) out.push({ v: 'openBag', name: 'Open' });
@@ -437,6 +446,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (t.body && held) { if (held.def.heal) out.push({ v: 'treat', name: `Use ${held.def.name}` }); if (held.def.scanner === 'health') out.push({ v: 'treat', name: 'Scan' }); if (held.def.defib) out.push({ v: 'treat', name: 'Defibrillate' }); }
   if (t.def.seat) out.push({ v: 'sit', name: b.seat === t.id ? 'Get up' : t.def.seat.lying ? 'Lie down' : 'Sit' });
   if (isTable(t.def) && held) out.push({ v: 'place', name: 'Put down here' });
+  if (t.body && t !== a && held?.def.food && volume(held.soln)) out.push({ v: 'feed', name: held.def.food.drink ? 'Give a drink' : 'Feed' });
   if (t.body && t !== a) { if (held) out.push({ v: 'offer', name: `Offer ${held.def.name}` }); out.push({ v: 'pat', name: isDown(w, t) ? 'Help up' : 'Pat' }); }
   if (t.door && held) { const f = t.def.door!.firelock; if (has(held, 'Prying') && (f || t.powered === false)) out.push({ v: 'work', name: 'Pry' }); if (has(held, 'Welding') && t.door.state === DOOR.closed) out.push({ v: 'work', name: t.welded ? 'Cut weld' : 'Weld shut' }); }
   if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
@@ -453,6 +463,10 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'take': return moveItem(w, a, t, { k: 'hand', i: freeHand(a) ?? b.active });
     case 'wear': return equip(w, a, t);
     case 'toggle': t.on = !t.on; b.lookVer++; b.invVer++; w.sound('click', a.x, a.y, 0.4, 5); return true;
+    case 'eat': if (t.holder !== a.id || b.hands[b.active] !== t.id) { if (!moveItem(w, a, t, { k: 'hand', i: freeHand(a) ?? b.active })) return false; b.active = b.hands[0] === t.id ? 0 : 1; b.invVer++; } return eat(w, a, a, t);
+    case 'feed': return !!held && eat(w, a, t, held);
+    case 'tip': return tip(w, a, t);
+    case 'slice': return slice(w, a, t);
     case 'air': return toggleInternals(w, a);
     case 'treat': return !!held && !!treat(w, a, t, held);
     case 'hood': { const h = w.get(b.slots.head); if (!h) hood(w, a, t, 'outer'); else if (h.mode === 7) w.remove(h); else { w.tell(a.id, 'Take off what is on your head first.'); return false; } w.sound('equip', a.x, a.y, 0.4, 6); return true; }
@@ -503,11 +517,14 @@ export function describe(w: World, a: Ent, t: Ent): string {
     const l = t.body.life, bad = (k: string[], words: [string, string, string]) => { const n = k.reduce((q, x) => q + (l.dmg[x] ?? 0), 0); if (n >= 10) lines.push(`They have ${words[n >= 60 ? 2 : n >= 30 ? 1 : 0]}.`); };
     if (l.state === IS_DEAD) lines.push('They are dead.'); else if (l.state !== ALIVE) lines.push('They are unconscious and barely breathing.'); else if (isDown(w, t)) lines.push('They are on the floor.');
     bad(['Blunt'], ['some bruises', 'heavy bruising', 'broken bones']); bad(['Slash', 'Piercing'], ['a few cuts', 'deep wounds', 'terrible wounds']); bad(['Heat', 'Shock', 'Caustic'], ['light burns', 'bad burns', 'horrific burns']); bad(['Cold'], ['frostnip', 'frostbite', 'severe frostbite']);
-    if (l.burning) lines.push('They are on fire!'); if (l.bleed > 0.5) lines.push(l.bleed > 4 ? 'They are bleeding heavily.' : 'They are bleeding.'); if (l.blood < 420) lines.push('They look deathly pale.');
+    if ((l.gut.Epinephrine ?? 0) > 0.5) lines.push('There is a fresh needle mark on their arm.'); if (l.burning) lines.push('They are on fire!'); if (l.bleed > 0.5) lines.push(l.bleed > 4 ? 'They are bleeding heavily.' : 'They are bleeding.'); if (l.blood < 420) lines.push('They look deathly pale.');
     if (t.body.seat) lines.push('They are sitting down.');
     return lines.join('\n');
   }
   const lines = [`${labelOf(t)[0].toUpperCase()}${labelOf(t).slice(1)}.`, t.def.desc];
+  if (t.p === 'HydroponicsTray') lines.push(trayText(t));
+  if (t.soln && t.def.food) { const f = volume(t.soln) / t.def.soln!.max; lines.push(!t.def.food.keep ? (f < 0.95 ? 'Some of it has been eaten.' : '') : f < 0.01 ? 'It is empty.' : `It is ${f > 0.95 ? 'full' : f > 0.6 ? 'more than half full' : f > 0.35 ? 'about half full' : 'nearly empty'}.`); }
+  if (t.p === 'Puddle') lines.push(`It looks ${/^#[6-9a-f].0?[0-3]/.test(tintOf(t.soln!)) && t.soln!.Blood ? 'like blood' : 'wet'}.`);
   if (t.broken) lines.push('It is broken.');
   if (t.powered === false && t.def.power) lines.push('It has no power.');
   if (t.welded) lines.push('It is welded shut.');
@@ -535,8 +552,10 @@ export function channelsFor(w: World, a: Ent): string[] { return w.get(a.body!.s
 /** A department's channel only works while a telecoms server is running it. */
 export const channelUp = (w: World, ch: string) => [...w.servers].some((id) => { const e = w.get(id)!; return e.powered !== false && e.def.telecom!.includes(ch); });
 
+/** Drink thickens the tongue: SS14's slurred accent, for anyone. */
+function slur(w: World, a: Ent, t: string): string { const d = a.body!.life.drunk; return d < 20 ? t : [...t].map((c) => (w.rng.chance(Math.min(0.3, d / 700)) ? (({ s: 'sh', S: 'Sh', o: 'oo', a: 'ah', u: 'oo', c: 'k' }) as Record<string, string>)[c] ?? c + c.toLowerCase() : c)).join('').slice(0, MAX_SAY); }
 function say(w: World, a: Ent, ch: string, raw: string): boolean {
-  const text = clean(raw);
+  const text = slur(w, a, clean(raw));
   if (!text) return false;
   if (ch === 'emote') return emote(w, a, text);
   if (ch !== 'local' && ch !== 'whisper') {

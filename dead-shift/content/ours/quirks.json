@@ -1,0 +1,940 @@
+[
+ {
+  "id": "clumsy",
+  "name": "Clumsy",
+  "note": "Drops things when hurrying.",
+  "trait": {
+   "competence": -15
+  },
+  "flag": "clumsy"
+ },
+ {
+  "id": "klepto",
+  "name": "Kleptomaniac",
+  "note": "Pockets small things that belong to others.",
+  "trait": {
+   "honesty": -30,
+   "greed": 15
+  },
+  "habit": {
+   "do": "take",
+   "what": "Pen|Lighter|CigPack|FoodSnack|Spoon|Fork|Soap|Crayon|Dice",
+   "every": 240
+  }
+ },
+ {
+  "id": "hoarder",
+  "name": "Hoarder",
+  "note": "Keeps everything that might be useful.",
+  "trait": {
+   "greed": 20
+  },
+  "habit": {
+   "do": "take",
+   "what": "Trash|Paper|PartRod|Wrench|Screwdriver|CrowbarRed|FoodPacket",
+   "every": 200
+  }
+ },
+ {
+  "id": "tattle",
+  "name": "Tattletale",
+  "note": "Tells security everything.",
+  "trait": {
+   "honesty": 15,
+   "loyalty": 10
+  },
+  "flag": "tattle"
+ },
+ {
+  "id": "smoker",
+  "name": "Smoker",
+  "note": "Goes out for smoke breaks.",
+  "habit": {
+   "do": "visit",
+   "what": "maint",
+   "every": 420,
+   "say": [
+    "pats their pockets for a lighter.",
+    "stares at the wall with an unlit cigarette."
+   ]
+  },
+  "weight": {
+   "rest": 1.3
+  }
+ },
+ {
+  "id": "claustro",
+  "name": "Claustrophobic",
+  "note": "Will not stay in small rooms or tunnels.",
+  "shun": "maint|cell|pod|janitor|vault",
+  "trait": {
+   "bravery": -5
+  }
+ },
+ {
+  "id": "squeamish",
+  "name": "Squeamish",
+  "note": "Cannot look at blood.",
+  "shun": "blood",
+  "trait": {
+   "bravery": -10
+  },
+  "flag": "squeamish"
+ },
+ {
+  "id": "overconf",
+  "name": "Overconfident",
+  "note": "Never checks anything first.",
+  "trait": {
+   "bravery": 25,
+   "competence": -10
+  },
+  "flag": "hasty"
+ },
+ {
+  "id": "faceblind",
+  "name": "Face-blind",
+  "note": "Knows people by their ID only.",
+  "flag": "faceblind"
+ },
+ {
+  "id": "conspiracy",
+  "name": "Conspiracy theorist",
+  "note": "Nothing is an accident.",
+  "trait": {
+   "paranoia": 35
+  },
+  "say": {
+   "idle": [
+    "the lights flicker in a pattern. im writing it down",
+    "ask yourself who profits from the coffee being bad",
+    "they number the cameras but they skip thirteen",
+    "brightwell says forty crew. count again"
+   ],
+   "event": [
+    "accident. sure. thats what they want",
+    "funny how that happens right after payday"
+   ]
+  }
+ },
+ {
+  "id": "workaholic",
+  "name": "Workaholic",
+  "note": "Does not take breaks.",
+  "trait": {
+   "diligence": 30,
+   "sociability": -10
+  },
+  "weight": {
+   "rest": 0.3,
+   "duty": 1.25
+  }
+ },
+ {
+  "id": "animal",
+  "name": "Animal lover",
+  "note": "Misses their pets out loud.",
+  "say": {
+   "idle": [
+    "my cat would hate it here",
+    "do we have a station dog? we should have a station dog",
+    "i left my lizard with my sister. he bites her"
+   ]
+  },
+  "trait": {
+   "temper": -10
+  }
+ },
+ {
+  "id": "narco",
+  "name": "Narcoleptic",
+  "note": "Nods off anywhere.",
+  "habit": {
+   "do": "nap",
+   "every": 300
+  },
+  "trait": {
+   "diligence": -10
+  }
+ },
+ {
+  "id": "insub",
+  "name": "Insubordinate",
+  "note": "Orders are suggestions.",
+  "trait": {
+   "loyalty": -30
+  },
+  "flag": "insub"
+ },
+ {
+  "id": "heirloom",
+  "name": "Heirloom keeper",
+  "note": "Checks on a precious keepsake.",
+  "habit": {
+   "do": "emote",
+   "every": 260,
+   "say": [
+    "checks something small in an inside pocket and puts it back.",
+    "winds an old watch that has no hands."
+   ]
+  },
+  "say": {
+   "idle": [
+    "this was my grandfathers. dont touch it",
+    "lost it once. never again"
+   ]
+  }
+ },
+ {
+  "id": "germs",
+  "name": "Germaphobe",
+  "note": "Washes their hands constantly.",
+  "habit": {
+   "do": "wash",
+   "every": 240,
+   "say": [
+    "scrubs their hands for a long time."
+   ]
+  },
+  "shun": "blood"
+ },
+ {
+  "id": "neat",
+  "name": "Neat freak",
+  "note": "Cannot walk past litter.",
+  "habit": {
+   "do": "tidy",
+   "every": 70
+  },
+  "trait": {
+   "diligence": 10
+  }
+ },
+ {
+  "id": "slob",
+  "name": "Slob",
+  "note": "Leaves things where they fall.",
+  "habit": {
+   "do": "drop",
+   "every": 200
+  },
+  "trait": {
+   "diligence": -10
+  }
+ },
+ {
+  "id": "nosy",
+  "name": "Nosy",
+  "note": "Looks into every locker.",
+  "trait": {
+   "curiosity": 30
+  },
+  "habit": {
+   "do": "peek",
+   "every": 200
+  }
+ },
+ {
+  "id": "gossip",
+  "name": "Gossip",
+  "note": "Passes on whatever they hear.",
+  "trait": {
+   "sociability": 20
+  },
+  "flag": "gossip"
+ },
+ {
+  "id": "loner",
+  "name": "Loner",
+  "note": "Prefers empty rooms.",
+  "trait": {
+   "sociability": -35
+  },
+  "weight": {
+   "social": 0.3
+  }
+ },
+ {
+  "id": "clingy",
+  "name": "Clingy",
+  "note": "Follows friends around.",
+  "trait": {
+   "sociability": 25
+  },
+  "weight": {
+   "friend": 2.5
+  }
+ },
+ {
+  "id": "hypo",
+  "name": "Hypochondriac",
+  "note": "Always sure they are ill.",
+  "habit": {
+   "do": "visit",
+   "what": "medLobby",
+   "every": 500,
+   "say": [
+    "takes their own pulse twice."
+   ]
+  },
+  "say": {
+   "idle": [
+    "does this look swollen to you",
+    "ive got the cough again. listen",
+    "i should get scanned. just to be safe"
+   ]
+  },
+  "weight": {
+   "care": 1.8
+  }
+ },
+ {
+  "id": "tough",
+  "name": "Tough it out",
+  "note": "Refuses to see a doctor.",
+  "trait": {
+   "bravery": 15
+  },
+  "weight": {
+   "care": 0.35
+  },
+  "say": {
+   "hurt": [
+    "its a scratch",
+    "ive had worse shaving",
+    "walk it off"
+   ]
+  }
+ },
+ {
+  "id": "sweet",
+  "name": "Sweet tooth",
+  "note": "Lives on sugar.",
+  "weight": {
+   "eat": 1.3
+  },
+  "flag": "sweet",
+  "habit": {
+   "do": "eat",
+   "what": "Donut|Chocolate|Raisins|Cake|HotCoco",
+   "every": 420
+  }
+ },
+ {
+  "id": "coffee",
+  "name": "Coffee addict",
+  "note": "Useless without a cup.",
+  "habit": {
+   "do": "drink",
+   "what": "Coffee|Latte",
+   "every": 360
+  },
+  "say": {
+   "idle": [
+    "coffee first. then problems",
+    "is that machine ever cleaned",
+    "three cups. barely awake"
+   ]
+  }
+ },
+ {
+  "id": "teetotal",
+  "name": "Teetotal",
+  "note": "Never touches alcohol.",
+  "flag": "dry",
+  "say": {
+   "drink": [
+    "water is fine",
+    "not for me. somebody has to stay sober"
+   ]
+  }
+ },
+ {
+  "id": "lush",
+  "name": "Fond of a drink",
+  "note": "Often at the bar.",
+  "trait": {
+   "diligence": -10
+  },
+  "habit": {
+   "do": "drink",
+   "what": "Beer|Whiskey|Ale|Wine|Rum",
+   "every": 380
+  },
+  "weight": {
+   "social": 1.3
+  }
+ },
+ {
+  "id": "bigeater",
+  "name": "Big eater",
+  "note": "Hungry again already.",
+  "weight": {
+   "eat": 1.7
+  },
+  "say": {
+   "idle": [
+    "when is lunch",
+    "is anyone going to finish that",
+    "i can hear my stomach"
+   ]
+  }
+ },
+ {
+  "id": "picky",
+  "name": "Picky eater",
+  "note": "Sends food back.",
+  "weight": {
+   "eat": 0.7
+  },
+  "say": {
+   "eat": [
+    "its a bit dry",
+    "who seasoned this. nobody?",
+    "ive had better from the machine"
+   ]
+  }
+ },
+ {
+  "id": "superst",
+  "name": "Superstitious",
+  "note": "Touches the frame before every door.",
+  "trait": {
+   "paranoia": 15
+  },
+  "habit": {
+   "do": "emote",
+   "every": 180,
+   "say": [
+    "taps the wall three times.",
+    "crosses their fingers.",
+    "steps carefully over a floor seam."
+   ]
+  },
+  "say": {
+   "event": [
+    "knew it. broke a mirror this morning",
+    "bad luck comes in threes"
+   ]
+  }
+ },
+ {
+  "id": "hummer",
+  "name": "Hums",
+  "note": "Hums without noticing.",
+  "habit": {
+   "do": "emote",
+   "every": 110,
+   "say": [
+    "hums three notes of something, over and over.",
+    "hums a payroll jingle.",
+    "whistles through their teeth."
+   ]
+  }
+ },
+ {
+  "id": "fidget",
+  "name": "Fidgeter",
+  "note": "Cannot keep still.",
+  "habit": {
+   "do": "emote",
+   "every": 100,
+   "say": [
+    "cracks their knuckles.",
+    "bounces on their heels.",
+    "clicks a pen that is not there."
+   ]
+  },
+  "weight": {
+   "rest": 0.7
+  }
+ },
+ {
+  "id": "counter",
+  "name": "Counts things",
+  "note": "Counts everything twice.",
+  "trait": {
+   "diligence": 10
+  },
+  "habit": {
+   "do": "emote",
+   "every": 150,
+   "say": [
+    "counts the ceiling panels under their breath.",
+    "counts to ten, and seems satisfied."
+   ]
+  },
+  "say": {
+   "idle": [
+    "fourteen lights in here. was fifteen",
+    "thats the ninth person through that door"
+   ]
+  }
+ },
+ {
+  "id": "punct",
+  "name": "Clock watcher",
+  "note": "Knows exactly how long is left.",
+  "trait": {
+   "diligence": -5
+  },
+  "say": {
+   "idle": [
+    "twenty past. feels later",
+    "not long now",
+    "they pay by the hour and i count every one"
+   ]
+  }
+ },
+ {
+  "id": "optimist",
+  "name": "Relentless optimist",
+  "note": "Finds the bright side.",
+  "trait": {
+   "temper": -20,
+   "humour": 10
+  },
+  "say": {
+   "event": [
+    "could have been worse!",
+    "well. we learned something",
+    "at least the lights work"
+   ]
+  },
+  "style": "cheery"
+ },
+ {
+  "id": "doom",
+  "name": "Doomsayer",
+  "note": "Expects the worst.",
+  "trait": {
+   "bravery": -10,
+   "paranoia": 15
+  },
+  "say": {
+   "idle": [
+    "its too quiet",
+    "one bad weld. thats all it takes",
+    "you can feel it in the deck"
+   ],
+   "event": [
+    "told you",
+    "and so it begins",
+    "this is how it starts"
+   ]
+  },
+  "style": "gloomy"
+ },
+ {
+  "id": "hero",
+  "name": "Wants to be a hero",
+  "note": "Runs toward trouble.",
+  "trait": {
+   "bravery": 35
+  },
+  "weight": {
+   "help": 1.5,
+   "look": 1.3
+  }
+ },
+ {
+  "id": "coward",
+  "name": "Easily scared",
+  "note": "Runs from most things.",
+  "trait": {
+   "bravery": -35
+  },
+  "say": {
+   "event": [
+    "nope. nope nope",
+    "im not going in there"
+   ]
+  }
+ },
+ {
+  "id": "hothead",
+  "name": "Hothead",
+  "note": "Quick to anger.",
+  "trait": {
+   "temper": 35
+  },
+  "say": {
+   "insult": [
+    "say that again",
+    "you want to go",
+    "watch it"
+   ]
+  }
+ },
+ {
+  "id": "sulk",
+  "name": "Sulker",
+  "note": "Remembers every slight.",
+  "trait": {
+   "temper": 10
+  },
+  "flag": "grudge"
+ },
+ {
+  "id": "forgive",
+  "name": "Lets things go",
+  "note": "Never stays angry.",
+  "trait": {
+   "temper": -25
+  },
+  "flag": "forgives"
+ },
+ {
+  "id": "teacher",
+  "name": "Teacher's pet",
+  "note": "Lives to please the boss.",
+  "trait": {
+   "loyalty": 35
+  },
+  "say": {
+   "boss": [
+    "anything you need boss",
+    "already on it",
+    "good point, very good point"
+   ]
+  }
+ },
+ {
+  "id": "union",
+  "name": "Union rep",
+  "note": "Knows the contract by heart.",
+  "trait": {
+   "loyalty": -15,
+   "sociability": 10
+  },
+  "say": {
+   "order": [
+    "is that in the contract",
+    "thats a grade two task. im grade one",
+    "ill need that in writing"
+   ],
+   "idle": [
+    "we are owed two breaks. two",
+    "ask to see the rota. they hate that"
+   ]
+  }
+ },
+ {
+  "id": "gambler",
+  "name": "Gambler",
+  "note": "Bets on everything.",
+  "trait": {
+   "greed": 20,
+   "honesty": -5
+  },
+  "say": {
+   "idle": [
+    "ten says that door sticks",
+    "i bet the engine goes before lunch",
+    "odds are in our favour. technically"
+   ]
+  }
+ },
+ {
+  "id": "cheap",
+  "name": "Penny pincher",
+  "note": "Hates waste.",
+  "trait": {
+   "greed": 15
+  },
+  "say": {
+   "idle": [
+    "lights on in an empty room. unbelievable",
+    "you know what a floor tile costs",
+    "dont throw that out"
+   ]
+  },
+  "habit": {
+   "do": "tidy",
+   "every": 160
+  }
+ },
+ {
+  "id": "generous",
+  "name": "Generous",
+  "note": "Gives things away.",
+  "trait": {
+   "greed": -35,
+   "sociability": 10
+  },
+  "flag": "gives"
+ },
+ {
+  "id": "liar",
+  "name": "Compulsive liar",
+  "note": "Lies when the truth would do.",
+  "trait": {
+   "honesty": -45
+  },
+  "flag": "liar"
+ },
+ {
+  "id": "blunt",
+  "name": "Painfully honest",
+  "note": "Says what they think.",
+  "trait": {
+   "honesty": 35,
+   "sociability": -5
+  },
+  "say": {
+   "idle": [
+    "that haircut is a mistake",
+    "this place smells",
+    "nobody here knows what they are doing. me included"
+   ]
+  }
+ },
+ {
+  "id": "forget",
+  "name": "Forgetful",
+  "note": "Loses track of things.",
+  "trait": {
+   "competence": -5
+  },
+  "flag": "forgets",
+  "say": {
+   "idle": [
+    "what was i doing",
+    "i came in here for something",
+    "have we met"
+   ]
+  }
+ },
+ {
+  "id": "sharp",
+  "name": "Remembers everything",
+  "note": "Never forgets a face or a time.",
+  "trait": {
+   "competence": 10
+  },
+  "flag": "sharp"
+ },
+ {
+  "id": "deaf",
+  "name": "Hard of hearing",
+  "note": "Misses half of what is said.",
+  "flag": "deaf",
+  "say": {
+   "what": [
+    "eh?",
+    "say again?",
+    "speak up"
+   ]
+  }
+ },
+ {
+  "id": "mumble",
+  "name": "Mumbler",
+  "note": "Nobody hears the end of it.",
+  "style": "mumble"
+ },
+ {
+  "id": "shouty",
+  "name": "No inside voice",
+  "note": "Shouts everything.",
+  "style": "loud"
+ },
+ {
+  "id": "formal",
+  "name": "Very formal",
+  "note": "Speaks like a memo.",
+  "style": "formal"
+ },
+ {
+  "id": "slang",
+  "name": "Dock slang",
+  "note": "Grew up on the cargo decks.",
+  "style": "dock"
+ },
+ {
+  "id": "poet",
+  "name": "Would-be poet",
+  "note": "Notices the stars.",
+  "trait": {
+   "curiosity": 10
+  },
+  "say": {
+   "idle": [
+    "the stars dont blink out here. we do it for them",
+    "rust is just iron remembering",
+    "every corridor ends somewhere"
+   ]
+  },
+  "habit": {
+   "do": "emote",
+   "every": 400,
+   "say": [
+    "looks out at the dark for a while."
+   ]
+  }
+ },
+ {
+  "id": "gym",
+  "name": "Fitness fanatic",
+  "note": "Exercises on shift.",
+  "trait": {
+   "bravery": 10
+  },
+  "habit": {
+   "do": "emote",
+   "every": 170,
+   "say": [
+    "does ten quick squats.",
+    "stretches against the wall.",
+    "jogs on the spot."
+   ]
+  },
+  "say": {
+   "idle": [
+    "stairs. good for you. shame we have none",
+    "core strength. thats the secret"
+   ]
+  }
+ },
+ {
+  "id": "homesick",
+  "name": "Homesick",
+  "note": "Talks about home.",
+  "trait": {
+   "sociability": 5
+  },
+  "say": {
+   "idle": [
+    "it will be raining at home now",
+    "three more months. then real dirt under my feet",
+    "they have proper bread back home"
+   ]
+  }
+ },
+ {
+  "id": "romantic",
+  "name": "Hopeless romantic",
+  "note": "Has a crush on somebody.",
+  "trait": {
+   "sociability": 10
+  },
+  "flag": "crush",
+  "weight": {
+   "friend": 1.6
+  }
+ },
+ {
+  "id": "rival",
+  "name": "Competitive",
+  "note": "Has to do it better.",
+  "trait": {
+   "diligence": 15,
+   "temper": 10
+  },
+  "say": {
+   "idle": [
+    "i could do that in half the time",
+    "who is winning. there is always a winner"
+   ]
+  }
+ },
+ {
+  "id": "light",
+  "name": "Afraid of the dark",
+  "note": "Stays where the lights are.",
+  "shun": "dark|maint",
+  "trait": {
+   "bravery": -10
+  }
+ },
+ {
+  "id": "space",
+  "name": "Afraid of the void",
+  "note": "Keeps away from windows and airlocks.",
+  "shun": "space|arrivalsShuttle|evac|pod",
+  "say": {
+   "idle": [
+    "one pane of glass. think about that",
+    "dont stand so near the window"
+   ]
+  }
+ },
+ {
+  "id": "crowds",
+  "name": "Hates crowds",
+  "note": "Leaves when a room fills up.",
+  "shun": "crowd",
+  "trait": {
+   "sociability": -15
+  }
+ },
+ {
+  "id": "noise",
+  "name": "Jumpy",
+  "note": "Startles at noises.",
+  "trait": {
+   "bravery": -10,
+   "paranoia": 10
+  },
+  "flag": "jumpy",
+  "habit": {
+   "do": "emote",
+   "every": 300,
+   "say": [
+    "flinches at nothing."
+   ]
+  }
+ },
+ {
+  "id": "collector",
+  "name": "Collects pens",
+  "note": "Will ask for your pen.",
+  "habit": {
+   "do": "take",
+   "what": "Pen",
+   "every": 300
+  },
+  "say": {
+   "idle": [
+    "nice pen. where did you get it",
+    "twenty six pens. so far"
+   ]
+  }
+ },
+ {
+  "id": "prankster",
+  "name": "Prankster",
+  "note": "Leaves peels about.",
+  "trait": {
+   "humour": 35
+  },
+  "habit": {
+   "do": "drop",
+   "what": "Banana|Soap",
+   "every": 240
+  },
+  "say": {
+   "idle": [
+    "somebody should put a sign on that. not me",
+    "watch your step. no reason"
+   ]
+  }
+ },
+ {
+  "id": "stickler",
+  "name": "Stickler for rules",
+  "note": "Points out every breach of procedure.",
+  "trait": {
+   "loyalty": 20,
+   "humour": -15
+  },
+  "flag": "tattle",
+  "say": {
+   "idle": [
+    "that door is meant to stay shut",
+    "where is your hard hat",
+    "running in the corridor. really"
+   ]
+  }
+ }
+]

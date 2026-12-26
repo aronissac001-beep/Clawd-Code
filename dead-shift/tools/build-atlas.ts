@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { parse } from 'yaml';
-import { PROTOS, TILES } from '../sim/content.ts';
+import { KITCHEN, PROTOS, TILES } from '../sim/content.ts';
 
 const src = process.argv[2] ?? process.env.SS14_DIR;
 if (!src) { console.error('usage: node tools/build-atlas.ts <space-station-14 checkout>'); process.exit(1); }
@@ -101,6 +101,7 @@ for (const p of Object.values(PROTOS)) {
     else addState(p.clothing.sprite, `${p.clothing.prefix ? p.clothing.prefix + '-' : ''}equipped-${e}`, false, 1);
   }
 }
+for (const p of Object.values(KITCHEN.plants)) for (const st of ['dead', 'harvest', ...Array.from({ length: p.stages }, (_, i) => `stage-${i + 1}`)]) addState(p.rsi, st, false, 1);
 for (const [rsi, list] of Object.entries(cfg.sets as Record<string, string[]>)) for (const st of list) addState(rsi, st);
 for (const [rsi, base] of Object.values(cfg.smooth as Record<string, [string, string]>)) {
   const m = meta(rsi);

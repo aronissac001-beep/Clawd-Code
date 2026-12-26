@@ -1,12 +1,14 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
-import { JOB, PROTOS, SIZES, isSolid, shapeOf } from './content.ts';
+import { JOB, KITCHEN, PROTOS, SIZES, isSolid, shapeOf } from './content.ts';
 import { CELL_MOLES, Gas, T20, mix } from './gas.ts';
 import type { Mix } from './gas.ts';
 import { newLife } from './life.ts';
 import type { Life } from './life.ts';
 import { knockDown } from './systems.ts';
 import { liveWire } from './power.ts';
+import { spill } from './food.ts';
+import type { Crop } from './food.ts';
 import type { FillTable, Proto } from './content.ts';
 import { TICK_RATE } from './move.ts';
 import type { StationMap } from './map.ts';
@@ -42,6 +44,8 @@ export interface Ent {
   powered?: boolean; charge?: number; air?: Mix; valve?: boolean; mode?: number; level?: number; welded?: boolean;
   /** Rounds left in a magazine or tube. */
   rounds?: number; alert?: number;
+  /** What a cup, a meal or a puddle holds, in units. */
+  soln?: Record<string, number>; crop?: Crop;
 }
 /** One tile's hidden state: what is built on it and under it. */
 export interface Tile { f: number; w: number; g: number; u: number; c: number }
@@ -87,6 +91,7 @@ export class World {
   gas: Gas;
   machines = new Set<Eid>(); // everything that draws or carries power
   shots: Shot[] = [];
+  machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>();
   canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
   private nextId = 1;
@@ -213,8 +218,10 @@ export class World {
     if (def.tank ?? def.canister) { const t = (def.tank ?? def.canister)!; e.air = mix(t.volume, t.moles, T20); }
     if (def.canister) this.canisters.add(e.id);
     if (/^AirAlarm/.test(p)) this.alarms.add(e.id);
-    if (/^AmeController/.test(p)) { e.charge = 1000; e.on = true; e.level = 3; }
+    if (/^AmeController/.test(p)) { e.charge = 0; e.on = false; e.level = 2; } // the engine is cold until an engineer fuels it, as in SS14
     if (def.battery) e.charge = def.battery.start;
+    if (def.soln && !/^(Booze|Soda)D/.test(p)) e.soln = { ...def.soln.has };
+    if (def.oven || /ReagentGrinder|^SmartFridge/.test(p)) e.items = [];
     if (def.ammo) e.rounds = def.ammo.proto ? def.ammo.cap : 0;
     if (def.gun?.mags) { e.items = []; if (def.gun.mag) this.put(this.create(def.gun.mag, x, y), e, 'mag'); }
     if (/Recharger/.test(p)) e.items = [];
@@ -249,6 +256,12 @@ export class World {
     const maint: [number, number][] = [];
     this.map.area.forEach((a, k) => { if (a && this.map.areas[a - 1].maint && !this.blocked(k % this.w, Math.floor(k / this.w))) maint.push([k % this.w, Math.floor(k / this.w)]); });
     for (let i = 0; i < 26 && maint.length; i++) { const [tx, ty] = r.pick(maint); this.create(r.pick(junk), tx + r.range(0.3, 0.7), ty + r.range(0.3, 0.7)); }
+    // What the last crew left behind: spills in the corridors and wrappers on the floor.
+    const halls: [number, number][] = [];
+    this.map.area.forEach((a, k) => { if (a && /^(hall|bar|arrivals|lockers|kitchen|medLobby|engLobby)/.test(this.map.areas[a - 1].id) && !this.blocked(k % this.w, Math.floor(k / this.w)) && !this.doorAt(k % this.w, Math.floor(k / this.w))) halls.push([k % this.w, Math.floor(k / this.w)]); });
+    for (let i = 0; i < 9 && halls.length; i++) { const [tx, ty] = r.pick(halls); spill(this, tx + 0.5, ty + 0.5, r.pick([{ Cola: 9 }, { Coffee: 12 }, { Blood: 5 }, { Milk: 10 }, { JuiceTomato: 8 }] as Record<string, number>[])); }
+    const litter = ['FoodPacketRaisinsTrash', 'FoodPacketChocolateTrash', 'TrashBananaPeel', 'DrinkColaCanTrash', 'FoodPacketCnDsTrash', 'Eggshells', 'FoodPlateTrash'].filter((p) => PROTOS[p]?.item);
+    for (let i = 0; i < 12 && halls.length; i++) { const [tx, ty] = r.pick(halls); this.create(r.pick(litter), tx + r.range(0.2, 0.8), ty + r.range(0.2, 0.8)); }
     // A crate or two dragged into the tunnels, never sealing one.
     for (let i = 0; i < 5; i++) {
       const [tx, ty] = r.pick(maint);
@@ -373,7 +386,7 @@ export class World {
   spawnBody(name: string, job: string, look: Look, x: number, y: number): Ent {
     const e = this.create('Human', x, y);
     e.body = { name, job, look, hands: [0, 0], active: 0, slots: {}, downUntil: 0, seat: 0, inside: 0, pulling: 0, ui: 0, resistAt: 0, standAt: 0, slideX: 0, slideY: 0, slideUntil: 0, stepped: 0, lookVer: 1, invVer: 1, nextUse: 0, life: newLife(), doing: null, hitAt: 0, combat: false, driftX: 0, driftY: 0, aim: null, recoil: 0, trail: [], scan: 0 };
-    this.bodies.add(e.id);
+    this.bodies.add(e.id); const [H, T] = [KITCHEN.hunger.start, KITCHEN.thirst.start]; e.body.life.food = this.rng.range(H[0], H[1]); e.body.life.water = this.rng.range(T[0], T[1]);
     const def = JOB[job];
     if (def) {
       const packs: string[] = [];

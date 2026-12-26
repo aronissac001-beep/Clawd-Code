@@ -1,0 +1,5173 @@
+{
+ "hunger": {
+  "rate": 0.01666666666,
+  "max": 200,
+  "steps": [
+   200,
+   150,
+   100,
+   50,
+   0
+  ],
+  "slow": [
+   1.2,
+   1,
+   0.8,
+   0.6
+  ],
+  "start": [
+   100,
+   150
+  ]
+ },
+ "thirst": {
+  "rate": 0.1,
+  "max": 600,
+  "steps": [
+   600,
+   450,
+   300,
+   150,
+   0
+  ],
+  "slow": [
+   1.2,
+   1,
+   0.8,
+   0.6
+  ],
+  "start": [
+   300,
+   450
+  ]
+ },
+ "reagents": {
+  "Blood": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 0.2
+     }
+    }
+   ],
+   "name": "Blood",
+   "color": "#800000",
+   "thirst": 2
+  },
+  "Water": {
+   "name": "Water",
+   "color": "#75b1f0",
+   "thirst": 8,
+   "slip": 1
+  },
+  "Fiber": {
+   "name": "Fiber",
+   "color": "#808080",
+   "hunger": 3
+  },
+  "Nutriment": {
+   "name": "Nutriment",
+   "color": "#24591F",
+   "hunger": 3
+  },
+  "MindbreakerToxin": {
+   "name": "MindbreakerToxin",
+   "color": "#77b58e"
+  },
+  "JuiceThatMakesYouWeh": {
+   "name": "JuiceThatMakesYouWeh",
+   "color": "#59b23a"
+  },
+  "Vitamin": {
+   "name": "Vitamin",
+   "color": "#D3D3D3",
+   "hunger": 3
+  },
+  "JuiceBanana": {
+   "name": "JuiceBanana",
+   "color": "#FFE777",
+   "thirst": 6,
+   "slip": 1
+  },
+  "PulpedBananaPeel": {
+   "name": "PulpedBananaPeel",
+   "color": "#FFE774"
+  },
+  "Epinephrine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Asphyxiation": -3,
+      "Poison": -0.5
+     },
+     "crit": true,
+     "max": 20
+    },
+    {
+     "d": {
+      "Blunt": -0.167,
+      "Slash": -0.167,
+      "Piercing": -0.167,
+      "Heat": -0.125,
+      "Shock": -0.125,
+      "Cold": -0.125,
+      "Caustic": -0.125
+     },
+     "crit": true,
+     "max": 20
+    },
+    {
+     "d": {
+      "Asphyxiation": 1,
+      "Poison": 1
+     },
+     "min": 20
+    }
+   ],
+   "name": "Epinephrine",
+   "color": "#d2fffa"
+  },
+  "TranexamicAcid": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Bloodloss": 3
+     },
+     "min": 15
+    }
+   ],
+   "name": "TranexamicAcid",
+   "color": "#ba7d7d"
+  },
+  "PotassiumIodide": {
+   "name": "PotassiumIodide",
+   "color": "#baa15d"
+  },
+  "RobustHarvest": {
+   "name": "RobustHarvest",
+   "color": "#3e901c"
+  },
+  "TableSalt": {
+   "name": "TableSalt",
+   "color": "#cfd1d0",
+   "thirst": -1
+  },
+  "Blackpepper": {
+   "name": "Blackpepper",
+   "color": "black"
+  },
+  "SpaceCleaner": {
+   "name": "SpaceCleaner",
+   "color": "#c8ff69"
+  },
+  "Nothing": {
+   "name": "Nothing",
+   "color": "#ffffff",
+   "thirst": 4
+  },
+  "Ethanol": {
+   "name": "Ethanol",
+   "color": "#b05b3c",
+   "drunk": 1,
+   "slip": 1
+  },
+  "SpaceGlue": {
+   "name": "SpaceGlue",
+   "color": "#ffffff"
+  },
+  "SpaceLube": {
+   "name": "SpaceLube",
+   "color": "#77b58e",
+   "slip": 1
+  },
+  "Bananadine": {
+   "name": "Bananadine",
+   "color": "#ffff00"
+  },
+  "Carbon": {
+   "name": "Carbon",
+   "color": "#22282b"
+  },
+  "Butter": {
+   "name": "Butter",
+   "color": "yellow"
+  },
+  "THC": {
+   "name": "THC",
+   "color": "#808080"
+  },
+  "Sugar": {
+   "name": "Sugar",
+   "color": "white",
+   "hunger": 2
+  },
+  "Absinthe": {
+   "name": "Absinthe",
+   "color": "#33EE00",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Ale": {
+   "name": "Ale",
+   "color": "#663100",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Beer": {
+   "name": "Beer",
+   "color": "#e3e77b",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "BlueCuracao": {
+   "name": "BlueCuracao",
+   "color": "#0099FF",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Champagne": {
+   "name": "Champagne",
+   "color": "#FCFCEE",
+   "thirst": 6,
+   "drunk": 1,
+   "slip": 1
+  },
+  "CoffeeLiqueur": {
+   "name": "CoffeeLiqueur",
+   "color": "#664300",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Cognac": {
+   "name": "Cognac",
+   "color": "#AB3C05",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Gin": {
+   "name": "Gin",
+   "color": "#664300",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Mead": {
+   "name": "Mead",
+   "color": "#664300",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "MelonLiquor": {
+   "name": "MelonLiquor",
+   "color": "#00FF33",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Rum": {
+   "name": "Rum",
+   "color": "#f09f42",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Tequila": {
+   "name": "Tequila",
+   "color": "#d7d1d155",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Vermouth": {
+   "name": "Vermouth",
+   "color": "#91FF91",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Vodka": {
+   "name": "Vodka",
+   "color": "#d1d1d155",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Whiskey": {
+   "name": "Whiskey",
+   "color": "#ee7732",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Wine": {
+   "name": "Wine",
+   "color": "#7E4043",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "CoconutWater": {
+   "name": "CoconutWater",
+   "color": "#f4eadb",
+   "thirst": 8,
+   "slip": 1
+  },
+  "Coffee": {
+   "name": "Coffee",
+   "color": "#664300",
+   "thirst": 4,
+   "slip": 1
+  },
+  "Cola": {
+   "name": "Cola",
+   "color": "#6c2828",
+   "thirst": 4,
+   "slip": 1
+  },
+  "Cream": {
+   "name": "Cream",
+   "color": "#DFD7AF",
+   "thirst": 2
+  },
+  "DrGibb": {
+   "name": "DrGibb",
+   "color": "#102000",
+   "thirst": 4,
+   "slip": 1
+  },
+  "EnergyDrink": {
+   "name": "EnergyDrink",
+   "color": "#ffffbf",
+   "thirst": 4,
+   "slip": 1
+  },
+  "GreenTea": {
+   "name": "GreenTea",
+   "color": "#7EB626",
+   "thirst": 6,
+   "slip": 1
+  },
+  "Grenadine": {
+   "name": "Grenadine",
+   "color": "#EA1D26",
+   "thirst": 6,
+   "slip": 1
+  },
+  "Ice": {
+   "name": "Ice",
+   "color": "#bed8e6",
+   "thirst": 6,
+   "slip": 1
+  },
+  "JuiceLemon": {
+   "name": "JuiceLemon",
+   "color": "#fff690",
+   "thirst": 6,
+   "slip": 1
+  },
+  "JuiceLime": {
+   "name": "JuiceLime",
+   "color": "#99bb43",
+   "thirst": 6,
+   "slip": 1
+  },
+  "JuiceOrange": {
+   "name": "JuiceOrange",
+   "color": "#E78108",
+   "thirst": 6,
+   "slip": 1
+  },
+  "JuicePineapple": {
+   "name": "JuicePineapple",
+   "color": "yellow",
+   "thirst": 6,
+   "slip": 1
+  },
+  "JuiceTomato": {
+   "name": "JuiceTomato",
+   "color": "#731008",
+   "thirst": 6,
+   "slip": 1
+  },
+  "LemonLime": {
+   "name": "LemonLime",
+   "color": "#878F00",
+   "thirst": 4,
+   "slip": 1
+  },
+  "Milk": {
+   "name": "Milk",
+   "color": "#DFDFDF",
+   "thirst": 8
+  },
+  "RootBeer": {
+   "name": "RootBeer",
+   "color": "#381c07",
+   "thirst": 4,
+   "slip": 1
+  },
+  "SodaWater": {
+   "name": "SodaWater",
+   "color": "#619494",
+   "thirst": 6,
+   "slip": 1
+  },
+  "SolDry": {
+   "name": "SolDry",
+   "color": "#ccb87e",
+   "thirst": 4,
+   "slip": 1
+  },
+  "SpaceMountainWind": {
+   "name": "SpaceMountainWind",
+   "color": "#a6fa5a",
+   "thirst": 4,
+   "slip": 1
+  },
+  "SpaceUp": {
+   "name": "SpaceUp",
+   "color": "#e3e3e37d",
+   "thirst": 4,
+   "slip": 1
+  },
+  "Tea": {
+   "name": "Tea",
+   "color": "#8a5a3a",
+   "slip": 1
+  },
+  "TonicWater": {
+   "name": "TonicWater",
+   "color": "#0064C8",
+   "thirst": 6,
+   "slip": 1
+  },
+  "JuiceWatermelon": {
+   "name": "JuiceWatermelon",
+   "color": "#EF3520",
+   "thirst": 6,
+   "slip": 1
+  },
+  "Aluminium": {
+   "name": "Aluminium",
+   "color": "#848789"
+  },
+  "Chlorine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 2
+     }
+    }
+   ],
+   "name": "Chlorine",
+   "color": "#a2ff00"
+  },
+  "Copper": {
+   "name": "Copper",
+   "color": "#b05b3c"
+  },
+  "Fluorine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 0.5,
+      "Poison": 0.5
+     }
+    }
+   ],
+   "name": "Fluorine",
+   "color": "#ba85cc"
+  },
+  "Hydrogen": {
+   "name": "Hydrogen",
+   "color": "#cccccc"
+  },
+  "Iodine": {
+   "name": "Iodine",
+   "color": "#BC8A00"
+  },
+  "Iron": {
+   "name": "Iron",
+   "color": "#434b4d"
+  },
+  "Lithium": {
+   "rate": 0.1,
+   "fx": [
+    {
+     "d": {
+      "Poison": 0.05
+     }
+    }
+   ],
+   "name": "Lithium",
+   "color": "#d6c0a7"
+  },
+  "Mercury": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 1
+     }
+    }
+   ],
+   "name": "Mercury",
+   "color": "#929296"
+  },
+  "Nitrogen": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Cold": 0.5
+     }
+    }
+   ],
+   "name": "Nitrogen",
+   "color": "#a1e1ff"
+  },
+  "Oxygen": {
+   "name": "Oxygen",
+   "color": "#c4f5ff"
+  },
+  "Phosphorus": {
+   "name": "Phosphorus",
+   "color": "#f5da9a"
+  },
+  "Potassium": {
+   "name": "Potassium",
+   "color": "#c6c8cc"
+  },
+  "Radium": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Radiation": 2
+     }
+    }
+   ],
+   "name": "Radium",
+   "color": "#00ff04"
+  },
+  "Silicon": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 1.5
+     }
+    }
+   ],
+   "name": "Silicon",
+   "color": "#364266"
+  },
+  "Sodium": {
+   "name": "Sodium",
+   "color": "#a7b3d6"
+  },
+  "Sulfur": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 0.1
+     }
+    }
+   ],
+   "name": "Sulfur",
+   "color": "#fff385"
+  },
+  "UncookedAnimalProteins": {
+   "name": "UncookedAnimalProteins",
+   "color": "#FFFFE5"
+  },
+  "Enzyme": {
+   "name": "Enzyme",
+   "color": "#009900"
+  },
+  "MilkSoy": {
+   "name": "MilkSoy",
+   "color": "#D2C29D",
+   "thirst": 8
+  },
+  "Flour": {
+   "name": "Flour",
+   "color": "white",
+   "thirst": -0.4
+  },
+  "Bicaridine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Blunt": -0.5,
+      "Slash": -0.5,
+      "Piercing": -0.5
+     }
+    },
+    {
+     "d": {
+      "Asphyxiation": 0.5,
+      "Poison": 1.5
+     },
+     "min": 15
+    }
+   ],
+   "name": "Bicaridine",
+   "color": "#ffaa00",
+   "drunk": 1
+  },
+  "Kelotane": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Heat": -0.33,
+      "Shock": -0.33,
+      "Cold": -0.33
+     }
+    }
+   ],
+   "name": "Kelotane",
+   "color": "#bf3d19"
+  },
+  "Dylovene": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": -1
+     }
+    },
+    {
+     "d": {
+      "Blunt": 2
+     },
+     "min": 20
+    }
+   ],
+   "name": "Dylovene",
+   "color": "#3a1d8a",
+   "drunk": 1
+  },
+  "Inaprovaline": {
+   "rate": 0.1,
+   "fx": [
+    {
+     "d": {
+      "Asphyxiation": -2
+     },
+     "crit": true
+    }
+   ],
+   "name": "Inaprovaline",
+   "color": "#731024"
+  },
+  "Dexalin": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Asphyxiation": -1,
+      "Bloodloss": -0.5
+     }
+    },
+    {
+     "d": {
+      "Asphyxiation": 3,
+      "Cold": 1
+     },
+     "min": 20
+    }
+   ],
+   "name": "Dexalin",
+   "color": "#0041a8"
+  },
+  "Saline": {
+   "name": "Saline",
+   "color": "#0064C8"
+  },
+  "Tricordrazine": {
+   "name": "Tricordrazine",
+   "color": "#00e5ff"
+  },
+  "Hyronalin": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Radiation": -1
+     }
+    },
+    {
+     "d": {
+      "Heat": 2
+     },
+     "min": 30
+    }
+   ],
+   "name": "Hyronalin",
+   "color": "#4cb580"
+  },
+  "Laughter": {
+   "name": "Laughter",
+   "color": "#FF4DD2",
+   "slip": 1
+  },
+  "Plasma": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 1.5
+     }
+    }
+   ],
+   "name": "Plasma",
+   "color": "#7e009e"
+  },
+  "Zinc": {
+   "name": "Zinc",
+   "color": "#bababa"
+  },
+  "Mopwata": {
+   "name": "Mopwata",
+   "color": "#59502b",
+   "thirst": 1.2,
+   "slip": 1
+  },
+  "JuiceThatMakesYouHew": {
+   "name": "JuiceThatMakesYouHew",
+   "color": "#a64dc5"
+  },
+  "GroundBee": {
+   "name": "GroundBee",
+   "color": "#86530E"
+  },
+  "GrapeSoda": {
+   "name": "GrapeSoda",
+   "color": "#ae94a6",
+   "thirst": 4,
+   "slip": 1
+  },
+  "IcedTea": {
+   "name": "IcedTea",
+   "color": "#6C3916",
+   "slip": 1
+  },
+  "LemonLimeCranberry": {
+   "name": "LemonLimeCranberry",
+   "color": "#803C53",
+   "thirst": 4,
+   "slip": 1
+  },
+  "FourteenLoko": {
+   "name": "FourteenLoko",
+   "color": "#deb928",
+   "thirst": 4,
+   "slip": 1
+  },
+  "CafeLatte": {
+   "name": "CafeLatte",
+   "color": "#664300",
+   "thirst": 4,
+   "slip": 1
+  },
+  "HotCocoa": {
+   "name": "HotCocoa",
+   "color": "#664300",
+   "slip": 1
+  },
+  "Gildlager": {
+   "name": "Gildlager",
+   "color": "#FFFF91",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Patron": {
+   "name": "Patron",
+   "color": "#585840",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Sake": {
+   "name": "Sake",
+   "color": "#DDDDDD",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Cornmeal": {
+   "name": "Cornmeal",
+   "color": "tan",
+   "thirst": -0.4
+  },
+  "Rice": {
+   "name": "Rice",
+   "color": "white"
+  },
+  "Hotsauce": {
+   "name": "Hotsauce",
+   "color": "red"
+  },
+  "Ketchup": {
+   "name": "Ketchup",
+   "color": "red"
+  },
+  "BbqSauce": {
+   "name": "BbqSauce",
+   "color": "darkred"
+  },
+  "Vinegar": {
+   "name": "Vinegar",
+   "color": "tan"
+  },
+  "OilOlive": {
+   "name": "OilOlive",
+   "color": "olive"
+  },
+  "Mayo": {
+   "name": "Mayo",
+   "color": "#f9f5e5"
+  },
+  "Fat": {
+   "name": "Fat",
+   "color": "#d8d8b0"
+  },
+  "Theobromine": {
+   "name": "Theobromine",
+   "color": "#f5f5f5"
+  },
+  "Ash": {
+   "name": "Ash",
+   "color": "white"
+  },
+  "Haloperidol": {
+   "name": "Haloperidol",
+   "color": "#27870a"
+  },
+  "Ethylredoxrazine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": -0.5
+     }
+    }
+   ],
+   "name": "Ethylredoxrazine",
+   "color": "#2d5708",
+   "drunk": 1
+  },
+  "Ipecac": {
+   "name": "Ipecac",
+   "color": "#422912"
+  },
+  "Charcoal": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": -1
+     }
+    }
+   ],
+   "name": "Charcoal",
+   "color": "#22282b"
+  },
+  "ToxinTrash": {
+   "name": "ToxinTrash",
+   "color": "#ffffff",
+   "hunger": 2
+  },
+  "Egg": {
+   "name": "Egg",
+   "color": "white"
+  },
+  "Dermaline": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Heat": -1.5,
+      "Shock": -1.5,
+      "Cold": -1.5
+     }
+    },
+    {
+     "d": {
+      "Asphyxiation": 1,
+      "Cold": 2,
+      "Blunt": 0.5
+     },
+     "min": 10
+    }
+   ],
+   "name": "Dermaline",
+   "color": "#215263"
+  },
+  "JuiceCarrot": {
+   "name": "JuiceCarrot",
+   "color": "#FF8820",
+   "slip": 1
+  },
+  "Oculine": {
+   "name": "Oculine",
+   "color": "#404040"
+  },
+  "CapsaicinOil": {
+   "name": "CapsaicinOil",
+   "color": "#FF0000"
+  },
+  "Allicin": {
+   "name": "Allicin",
+   "color": "#F2E9D2"
+  },
+  "PumpkinFlesh": {
+   "name": "PumpkinFlesh",
+   "color": "#fc9300",
+   "hunger": 3
+  },
+  "Oats": {
+   "name": "Oats",
+   "color": "tan"
+  },
+  "Aloe": {
+   "name": "Aloe",
+   "color": "#192c00",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Stellibinin": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": -4
+     }
+    }
+   ],
+   "name": "Stellibinin",
+   "color": "#2b2f77"
+  },
+  "Ultravasculine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": -6
+     },
+     "min": 0,
+     "max": 20
+    },
+    {
+     "d": {
+      "Blunt": 1.5
+     },
+     "min": 0,
+     "max": 20
+    },
+    {
+     "d": {
+      "Poison": -2
+     },
+     "min": 20
+    },
+    {
+     "d": {
+      "Blunt": 6
+     },
+     "min": 20
+    }
+   ],
+   "name": "Ultravasculine",
+   "color": "#520e30"
+  },
+  "Oil": {
+   "name": "Oil",
+   "color": "#b67823"
+  },
+  "Amasec": {
+   "name": "Amasec",
+   "color": "#124da7",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Andalusia": {
+   "name": "Andalusia",
+   "color": "#665700",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Antifreeze": {
+   "name": "Antifreeze",
+   "color": "#ff7d63",
+   "drunk": 1,
+   "slip": 1
+  },
+  "BananaHonk": {
+   "name": "BananaHonk",
+   "color": "#ffff91",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "BeepskySmash": {
+   "name": "BeepskySmash",
+   "color": "#664300",
+   "drunk": 1,
+   "slip": 1
+  },
+  "BlackRussian": {
+   "name": "BlackRussian",
+   "color": "#360000",
+   "drunk": 1,
+   "slip": 1
+  },
+  "BloodyMary": {
+   "name": "BloodyMary",
+   "color": "#df6a50",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Booger": {
+   "name": "Booger",
+   "color": "#99ff00",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "BraveBull": {
+   "name": "BraveBull",
+   "color": "#664300",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Bronx": {
+   "name": "Bronx",
+   "color": "#d68829",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "CoconutRum": {
+   "name": "CoconutRum",
+   "color": "#cccbc8",
+   "drunk": 1,
+   "slip": 1
+  },
+  "CreamOfCoconut": {
+   "name": "CreamOfCoconut",
+   "color": "#FFEABF",
+   "thirst": 4,
+   "slip": 1
+  },
+  "CubaLibre": {
+   "name": "CubaLibre",
+   "color": "#3E1B00",
+   "drunk": 1,
+   "slip": 1
+  },
+  "DarkandStormy": {
+   "name": "DarkandStormy",
+   "color": "#cf7f17",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "DemonsBlood": {
+   "name": "DemonsBlood",
+   "color": "#a70000",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "DevilsKiss": {
+   "name": "DevilsKiss",
+   "color": "#ff0033",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "DoctorsDelight": {
+   "name": "DoctorsDelight",
+   "color": "#FF8CFF",
+   "hunger": -4,
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "DriestMartini": {
+   "name": "DriestMartini",
+   "color": "#2E6671",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Eggnog": {
+   "name": "Eggnog",
+   "color": "#e6d6bc",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "ElectricShark": {
+   "name": "ElectricShark",
+   "color": "#3097cf",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "ErikaSurprise": {
+   "name": "ErikaSurprise",
+   "color": "#67bc50",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "GargleBlaster": {
+   "name": "GargleBlaster",
+   "color": "#9cc8b4",
+   "drunk": 1,
+   "slip": 1
+  },
+  "GinFizz": {
+   "name": "GinFizz",
+   "color": "#664300",
+   "drunk": 1,
+   "slip": 1
+  },
+  "GinTonic": {
+   "name": "GinTonic",
+   "color": "#004166",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Grog": {
+   "name": "Grog",
+   "color": "#e3e77b",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "HippiesDelight": {
+   "name": "HippiesDelight",
+   "color": "#6eaa0c",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "IceCream": {
+   "name": "IceCream",
+   "color": "#fffbd6",
+   "thirst": 4,
+   "slip": 1
+  },
+  "IcedBeer": {
+   "name": "IcedBeer",
+   "color": "#664300",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "IcedCoffee": {
+   "name": "IcedCoffee",
+   "color": "#102838",
+   "thirst": 4,
+   "slip": 1
+  },
+  "IcedGreenTea": {
+   "name": "IcedGreenTea",
+   "color": "#5B821B",
+   "thirst": 6,
+   "slip": 1
+  },
+  "IrishCream": {
+   "name": "IrishCream",
+   "color": "#664300",
+   "drunk": 1,
+   "slip": 1
+  },
+  "JungleBird": {
+   "name": "JungleBird",
+   "color": "#f27c3d",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Kalimotxo": {
+   "name": "Kalimotxo",
+   "color": "#360606",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "OrangeLimeSoda": {
+   "name": "OrangeLimeSoda",
+   "color": "#CCCC99",
+   "thirst": 6,
+   "slip": 1
+  },
+  "Lemonade": {
+   "name": "Lemonade",
+   "color": "#FFFF00",
+   "thirst": 4,
+   "slip": 1
+  },
+  "LongIslandIcedTea": {
+   "name": "LongIslandIcedTea",
+   "color": "#664300",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Manhattan": {
+   "name": "Manhattan",
+   "color": "#664300",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "ManlyDorf": {
+   "name": "ManlyDorf",
+   "color": "#664300",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Margarita": {
+   "name": "Margarita",
+   "color": "#8CFF8C",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Martini": {
+   "name": "Martini",
+   "color": "#664300",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Mojito": {
+   "name": "Mojito",
+   "color": "#3ea99888",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "MonkeyBusiness": {
+   "name": "MonkeyBusiness",
+   "color": "#d6b929",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Moonshine": {
+   "name": "Moonshine",
+   "color": "#d1d7d155",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Painkiller": {
+   "name": "Painkiller",
+   "color": "#e6cb47",
+   "drunk": 1,
+   "slip": 1
+  },
+  "PinaColada": {
+   "name": "PinaColada",
+   "color": "#e8dba4",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Posca": {
+   "name": "Posca",
+   "color": "#B3B599",
+   "thirst": 6,
+   "slip": 1
+  },
+  "Radler": {
+   "name": "Radler",
+   "color": "#edff2b",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "RedMead": {
+   "name": "RedMead",
+   "color": "#bc5550",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Rewriter": {
+   "name": "Rewriter",
+   "color": "#485000",
+   "thirst": 6,
+   "slip": 1
+  },
+  "RootBeerFloat": {
+   "name": "RootBeerFloat",
+   "color": "#4f361f",
+   "thirst": 4,
+   "slip": 1
+  },
+  "RoyRogers": {
+   "name": "RoyRogers",
+   "color": "#262019",
+   "thirst": 8,
+   "slip": 1
+  },
+  "Rubberneck": {
+   "name": "Rubberneck",
+   "color": "#f0d74a",
+   "thirst": 2,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Sbiten": {
+   "name": "Sbiten",
+   "color": "#004166",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "ScrewdriverCocktail": {
+   "name": "ScrewdriverCocktail",
+   "color": "#A68310",
+   "drunk": 1,
+   "slip": 1
+  },
+  "ShirleyTemple": {
+   "name": "ShirleyTemple",
+   "color": "#af2221",
+   "thirst": 8,
+   "slip": 1
+  },
+  "Silencer": {
+   "name": "Silencer",
+   "color": "#878787",
+   "thirst": 4,
+   "slip": 1
+  },
+  "SnowWhite": {
+   "name": "SnowWhite",
+   "color": "#FFFFFF",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "SoyLatte": {
+   "name": "SoyLatte",
+   "color": "#664300",
+   "thirst": 4,
+   "slip": 1
+  },
+  "Starkist": {
+   "name": "Starkist",
+   "color": "#9F3400",
+   "thirst": 4,
+   "slip": 1
+  },
+  "SuiDream": {
+   "name": "SuiDream",
+   "color": "#00A86B",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "TequilaSunrise": {
+   "name": "TequilaSunrise",
+   "color": "#FFE48C",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Tortuga": {
+   "name": "Tortuga",
+   "color": "#1c8c40",
+   "thirst": 6,
+   "slip": 1
+  },
+  "ToxinsSpecial": {
+   "name": "ToxinsSpecial",
+   "color": "#665c00",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Vampiro": {
+   "name": "Vampiro",
+   "color": "#b51b1b",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "VodkaMartini": {
+   "name": "VodkaMartini",
+   "color": "#004666",
+   "drunk": 1,
+   "slip": 1
+  },
+  "VodkaRedBool": {
+   "name": "VodkaRedBool",
+   "color": "#c4c27655",
+   "thirst": 2,
+   "drunk": 1,
+   "slip": 1
+  },
+  "VodkaTonic": {
+   "name": "VodkaTonic",
+   "color": "#0064C8",
+   "drunk": 1,
+   "slip": 1
+  },
+  "WhiskeyCola": {
+   "name": "WhiskeyCola",
+   "color": "#3E1B00",
+   "drunk": 1,
+   "slip": 1
+  },
+  "WatermelonWakeup": {
+   "name": "WatermelonWakeup",
+   "color": "#d49dca",
+   "thirst": 2,
+   "drunk": 1,
+   "slip": 1
+  },
+  "WhiteRussian": {
+   "name": "WhiteRussian",
+   "color": "#A68340",
+   "drunk": 1,
+   "slip": 1
+  },
+  "WhiskeySoda": {
+   "name": "WhiskeySoda",
+   "color": "#533600",
+   "drunk": 1,
+   "slip": 1
+  },
+  "XenoBasher": {
+   "name": "XenoBasher",
+   "color": "#4d6600",
+   "thirst": 2,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Pilk": {
+   "name": "Pilk",
+   "color": "#e7c69f",
+   "thirst": 2,
+   "slip": 1
+  },
+  "TheMartinez": {
+   "name": "TheMartinez",
+   "color": "#75b1f0",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "WhiteGilgamesh": {
+   "name": "WhiteGilgamesh",
+   "color": "#e5d27e",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Caipirinha": {
+   "name": "Caipirinha",
+   "color": "#E6EE9C",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Daiquiri": {
+   "name": "Daiquiri",
+   "color": "#DAC865",
+   "drunk": 1,
+   "slip": 1
+  },
+  "DeathInTheAfternoon": {
+   "name": "DeathInTheAfternoon",
+   "color": "#57A87D",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Empress75": {
+   "name": "Empress75",
+   "color": "#900296",
+   "drunk": 1,
+   "slip": 1
+  },
+  "EspressoMartini": {
+   "name": "EspressoMartini",
+   "color": "#170a0c",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Mayojito": {
+   "name": "Mayojito",
+   "color": "#6FBE44",
+   "thirst": 2,
+   "drunk": 1,
+   "slip": 1,
+   "toxin": 1
+  },
+  "Mimosa": {
+   "name": "Mimosa",
+   "color": "#FFCA48",
+   "drunk": 1,
+   "slip": 1
+  },
+  "MoscowMule": {
+   "name": "MoscowMule",
+   "color": "#CECBAD",
+   "drunk": 1,
+   "slip": 1
+  },
+  "TheSunAlsoRises": {
+   "name": "TheSunAlsoRises",
+   "color": "#DCE2DE",
+   "drunk": 1,
+   "slip": 1
+  },
+  "WhiskeySour": {
+   "name": "WhiskeySour",
+   "color": "#8B7941",
+   "drunk": 1,
+   "slip": 1
+  },
+  "Ketchunaise": {
+   "name": "Ketchunaise",
+   "color": "#fba399"
+  },
+  "Vinaigrette": {
+   "name": "Vinaigrette",
+   "color": "#efdaae"
+  },
+  "Protein": {
+   "name": "Protein",
+   "color": "#FFFFE5",
+   "hunger": 3
+  },
+  "JuiceApple": {
+   "name": "JuiceApple",
+   "color": "#FDAD01",
+   "thirst": 6,
+   "slip": 1
+  },
+  "JuiceBerry": {
+   "name": "JuiceBerry",
+   "color": "#660099",
+   "thirst": 6,
+   "slip": 1
+  },
+  "JuiceCherry": {
+   "name": "JuiceCherry",
+   "color": "#84031a",
+   "thirst": 6,
+   "slip": 1
+  },
+  "Toxin": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 4
+     }
+    }
+   ],
+   "name": "Toxin",
+   "color": "#cf3600"
+  },
+  "CocoaPowder": {
+   "name": "CocoaPowder",
+   "color": "#800000",
+   "hunger": 2
+  },
+  "JuiceGrape": {
+   "name": "JuiceGrape",
+   "color": "#512284",
+   "thirst": 6,
+   "slip": 1
+  },
+  "Cornoil": {
+   "name": "Cornoil",
+   "color": "yellow"
+  },
+  "MilkOat": {
+   "name": "MilkOat",
+   "color": "#DEDACD",
+   "thirst": 8
+  },
+  "Cellulose": {
+   "name": "Cellulose",
+   "color": "#E6E6DA"
+  },
+  "EggCooked": {
+   "name": "EggCooked",
+   "color": "white"
+  },
+  "Honk": {
+   "name": "Honk",
+   "color": "#F2E9D2"
+  },
+  "Razorium": {
+   "rate": 3,
+   "fx": [
+    {
+     "d": {
+      "Slash": 9
+     }
+    }
+   ],
+   "name": "Razorium",
+   "color": "#e3fffb",
+   "slip": 1
+  },
+  "TeaPowder": {
+   "name": "TeaPowder",
+   "color": "#7F8400",
+   "thirst": -0.4
+  },
+  "AlienBrainHemorrhage": {
+   "name": "AlienBrainHemorrhage",
+   "color": "#FFFDD0",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "AlliesCocktail": {
+   "name": "AlliesCocktail",
+   "color": "#00664d",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "ArnoldPalmer": {
+   "name": "ArnoldPalmer",
+   "color": "#d8cc5d",
+   "thirst": 8,
+   "slip": 1
+  },
+  "BudgetInsulsDrink": {
+   "name": "BudgetInsulsDrink",
+   "color": "#dede73",
+   "thirst": 2,
+   "drunk": 1,
+   "slip": 1
+  },
+  "BlueHawaiian": {
+   "name": "BlueHawaiian",
+   "color": "#47687b",
+   "drunk": 1,
+   "slip": 1
+  },
+  "BahamaMama": {
+   "name": "BahamaMama",
+   "color": "#FF7F3B",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Barefoot": {
+   "name": "Barefoot",
+   "color": "#ff66cc",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Cosmopolitan": {
+   "name": "Cosmopolitan",
+   "color": "#f73030",
+   "drunk": 1,
+   "slip": 1
+  },
+  "CrushDepth": {
+   "name": "CrushDepth",
+   "color": "#0a0a33",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "IrishSlammer": {
+   "name": "IrishSlammer",
+   "color": "#2E6671",
+   "drunk": 1,
+   "slip": 1
+  },
+  "IrishCoffee": {
+   "name": "IrishCoffee",
+   "color": "#664300",
+   "drunk": 1,
+   "slip": 1
+  },
+  "JackRose": {
+   "name": "JackRose",
+   "color": "#f53b3b",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "SyndicateBomb": {
+   "name": "UndersignedBomb",
+   "color": "#e3e77b",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Mimeosa": {
+   "name": "Mimeosa",
+   "color": "#939393",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "Licoxide": {
+   "name": "Licoxide",
+   "color": "#FDD023"
+  },
+  "SulfuricAcid": {
+   "rate": 3,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 5
+     }
+    }
+   ],
+   "name": "SulfuricAcid",
+   "color": "#BF8C00"
+  },
+  "AcidSpit": {
+   "name": "AcidSpit",
+   "color": "#365000",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
+  "B52": {
+   "name": "B52",
+   "color": "#664300",
+   "drunk": 1,
+   "slip": 1
+  },
+  "IrishBool": {
+   "name": "IrishBool",
+   "color": "#71672e99",
+   "thirst": 2,
+   "drunk": 1,
+   "slip": 1
+  },
+  "ChangelingSting": {
+   "name": "ChangelingSting",
+   "color": "#2E6671",
+   "thirst": 4,
+   "slip": 1
+  },
+  "Soysauce": {
+   "name": "Soysauce",
+   "color": "saddlebrown",
+   "hunger": 1,
+   "thirst": -1
+  }
+ },
+ "recipes": [
+  {
+   "id": "RecipeOnionRings",
+   "to": "FoodOnionRings",
+   "time": 15,
+   "solids": {
+    "FoodOnionSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBoiledSpaghetti",
+   "to": "FoodNoodlesBoiled",
+   "time": 15,
+   "solids": {},
+   "reagents": {
+    "Flour": 15,
+    "Egg": 6,
+    "OilOlive": 5
+   }
+  },
+  {
+   "id": "RecipePastaTomato",
+   "to": "FoodNoodles",
+   "time": 10,
+   "solids": {
+    "FoodNoodlesBoiled": 1,
+    "FoodTomato": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeButterNoodles",
+   "to": "FoodNoodlesButter",
+   "time": 10,
+   "solids": {
+    "FoodNoodlesBoiled": 1,
+    "FoodButterSlice": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeChowMein",
+   "to": "FoodNoodlesChowmein",
+   "time": 10,
+   "solids": {
+    "FoodNoodlesBoiled": 1,
+    "FoodEggplant": 1,
+    "FoodCarrot": 1,
+    "FoodCorn": 1
+   },
+   "reagents": {
+    "Egg": 6
+   }
+  },
+  {
+   "id": "RecipeOatmeal",
+   "to": "FoodOatmeal",
+   "time": 15,
+   "solids": {
+    "FoodBowlBig": 1
+   },
+   "reagents": {
+    "Oats": 20,
+    "Water": 20
+   }
+  },
+  {
+   "id": "RecipeBoiledRice",
+   "to": "FoodRiceBoiled",
+   "time": 15,
+   "solids": {
+    "FoodBowlBig": 1
+   },
+   "reagents": {
+    "Rice": 20,
+    "Water": 20
+   }
+  },
+  {
+   "id": "RecipeRicePudding",
+   "to": "FoodRicePudding",
+   "time": 15,
+   "solids": {
+    "FoodBowlBig": 1
+   },
+   "reagents": {
+    "Rice": 10,
+    "Milk": 30,
+    "Egg": 6,
+    "Sugar": 5
+   }
+  },
+  {
+   "id": "RecipeRicePork",
+   "to": "FoodRicePork",
+   "time": 15,
+   "solids": {
+    "FoodRiceBoiled": 1,
+    "FoodMeatCutlet": 3
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeRiceGumbo",
+   "to": "FoodRiceGumbo",
+   "time": 15,
+   "solids": {
+    "FoodRiceBoiled": 1,
+    "FoodMeatCutlet": 2,
+    "FoodChiliPepper": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeEggRice",
+   "to": "FoodRiceEgg",
+   "time": 15,
+   "solids": {
+    "FoodRiceBoiled": 1,
+    "FoodCarrot": 1
+   },
+   "reagents": {
+    "Egg": 6
+   }
+  },
+  {
+   "id": "RecipeCopypasta",
+   "to": "FoodNoodlesCopy",
+   "time": 10,
+   "solids": {
+    "FoodNoodles": 2,
+    "FoodPlateSmall": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeOnionSoup",
+   "to": "FoodSoupOnion",
+   "time": 10,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodOnionSlice": 5,
+    "FoodCheeseSlice": 1
+   },
+   "reagents": {
+    "Water": 10
+   }
+  },
+  {
+   "id": "RecipeMushroomSoup",
+   "to": "FoodSoupMushroom",
+   "time": 10,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodMushroom": 2
+   },
+   "reagents": {
+    "Water": 5,
+    "Milk": 5
+   }
+  },
+  {
+   "id": "RecipeStewSoup",
+   "to": "FoodSoupStew",
+   "time": 10,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodMeatCutlet": 3,
+    "FoodTomato": 1,
+    "FoodPotato": 1,
+    "FoodCarrot": 1,
+    "FoodEggplant": 1,
+    "FoodMushroom": 1
+   },
+   "reagents": {
+    "Water": 10
+   }
+  },
+  {
+   "id": "RecipeTomatoSoup",
+   "to": "FoodSoupTomato",
+   "time": 10,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodTomato": 2
+   },
+   "reagents": {
+    "Water": 10
+   }
+  },
+  {
+   "id": "RecipeVegetableSoup",
+   "to": "FoodSoupVegetable",
+   "time": 10,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodCorn": 1,
+    "FoodCarrot": 1,
+    "FoodPotato": 1,
+    "FoodEggplant": 1
+   },
+   "reagents": {
+    "Water": 5
+   }
+  },
+  {
+   "id": "RecipeClownTearsSoup",
+   "to": "FoodSoupClown",
+   "time": 10,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodBanana": 1,
+    "ShardGlass": 1
+   },
+   "reagents": {
+    "Water": 10
+   }
+  },
+  {
+   "id": "RecipeLoadedBakedPotato",
+   "to": "FoodMealPotatoLoaded",
+   "time": 15,
+   "solids": {
+    "FoodPotato": 1,
+    "FoodCheeseSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeFries",
+   "to": "FoodMealFries",
+   "time": 15,
+   "solids": {
+    "FoodPotato": 1
+   },
+   "reagents": {
+    "TableSalt": 2
+   }
+  },
+  {
+   "id": "RecipeCheesyFries",
+   "to": "FoodMealFriesCheesy",
+   "time": 15,
+   "solids": {
+    "FoodPotato": 1,
+    "FoodCheeseSlice": 1
+   },
+   "reagents": {
+    "TableSalt": 2
+   }
+  },
+  {
+   "id": "RecipeCarrotFries",
+   "to": "FoodMealFriesCarrot",
+   "time": 15,
+   "solids": {
+    "FoodCarrot": 1
+   },
+   "reagents": {
+    "TableSalt": 2
+   }
+  },
+  {
+   "id": "RecipePopcorn",
+   "to": "FoodSnackPopcorn",
+   "time": 20,
+   "solids": {
+    "FoodCorn": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipePancake",
+   "to": "FoodBakedPancake",
+   "time": 5,
+   "solids": {},
+   "reagents": {
+    "Flour": 5,
+    "Milk": 5,
+    "Egg": 6
+   }
+  },
+  {
+   "id": "RecipeBlueberryPancake",
+   "to": "FoodBakedPancakeBb",
+   "time": 5,
+   "solids": {
+    "FoodBerries": 2
+   },
+   "reagents": {
+    "Flour": 5,
+    "Milk": 5,
+    "Egg": 6
+   }
+  },
+  {
+   "id": "RecipeWaffles",
+   "to": "FoodBakedWaffle",
+   "time": 10,
+   "solids": {},
+   "reagents": {
+    "Flour": 5,
+    "Milk": 5,
+    "Egg": 6,
+    "SodaWater": 5
+   }
+  },
+  {
+   "id": "RecipeWaffleSoy",
+   "to": "FoodBakedWaffleSoy",
+   "time": 10,
+   "solids": {},
+   "reagents": {
+    "Flour": 5,
+    "MilkSoy": 5,
+    "Egg": 6,
+    "SodaWater": 5
+   }
+  },
+  {
+   "id": "RecipeSugarCookie",
+   "to": "FoodBakedCookieSugar",
+   "time": 5,
+   "solids": {
+    "FoodButterSlice": 1
+   },
+   "reagents": {
+    "Flour": 5,
+    "Sugar": 10
+   }
+  },
+  {
+   "id": "RecipeRaisinCookie",
+   "to": "FoodBakedCookieRaisin",
+   "time": 5,
+   "solids": {
+    "FoodSnackRaisins": 1
+   },
+   "reagents": {
+    "Flour": 5,
+    "Sugar": 5
+   }
+  },
+  {
+   "id": "RecipeCookieOatmeal",
+   "to": "FoodBakedCookieOatmeal",
+   "time": 5,
+   "solids": {
+    "FoodButterSlice": 1
+   },
+   "reagents": {
+    "Oats": 5,
+    "Sugar": 5
+   }
+  },
+  {
+   "id": "RecipeHotChili",
+   "to": "FoodSoupChiliHot",
+   "time": 20,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodChiliPepper": 1,
+    "FoodMeatCutlet": 1,
+    "FoodOnionSlice": 1,
+    "FoodTomato": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeClownTears",
+   "to": "FoodSoupClown",
+   "time": 15,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodOnionSlice": 1,
+    "FoodTomato": 1,
+    "BikeHorn": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeChiliClown",
+   "to": "FoodSoupChiliClown",
+   "time": 30,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodChiliPepper": 1,
+    "FoodMeatCutlet": 1,
+    "FoodOnionSlice": 1,
+    "FoodTomato": 1,
+    "ClothingShoesClown": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeQueso",
+   "to": "FoodMealQueso",
+   "time": 15,
+   "solids": {
+    "FoodChiliPepper": 1,
+    "FoodCheeseSlice": 2
+   },
+   "reagents": {
+    "Blackpepper": 5
+   }
+  },
+  {
+   "id": "RecipeRibs",
+   "to": "FoodMealRibs",
+   "time": 15,
+   "solids": {
+    "FoodMeat": 2,
+    "FoodKebabSkewer": 1
+   },
+   "reagents": {
+    "BbqSauce": 10
+   }
+  },
+  {
+   "id": "RecipeHerbSalad",
+   "to": "FoodSaladHerb",
+   "time": 5,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodAmbrosiaVulgaris": 3,
+    "FoodApple": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCitrusSalad",
+   "to": "FoodSaladCitrus",
+   "time": 5,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodOrange": 1,
+    "FoodLemon": 1,
+    "FoodLime": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeKimchiSalad",
+   "to": "FoodSaladKimchi",
+   "time": 5,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodCarrot": 1,
+    "FoodCabbage": 2,
+    "FoodGarlic": 1
+   },
+   "reagents": {
+    "Vinegar": 5
+   }
+  },
+  {
+   "id": "RecipeFruitSalad",
+   "to": "FoodSaladFruit",
+   "time": 5,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodOrange": 1,
+    "FoodApple": 1,
+    "FoodGrape": 1,
+    "FoodWatermelonSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeJungleSalad",
+   "to": "FoodSaladJungle",
+   "time": 5,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodBanana": 1,
+    "FoodApple": 1,
+    "FoodGrape": 1,
+    "FoodWatermelonSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeWatermelonFruitBowlSalad",
+   "to": "FoodSaladWatermelonFruitBowl",
+   "time": 5,
+   "solids": {
+    "FoodWatermelon": 1,
+    "FoodApple": 1,
+    "FoodBanana": 1,
+    "FoodLemon": 1,
+    "FoodOrange": 1,
+    "FoodAmbrosiaVulgaris": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeDriedTeaLeaves",
+   "to": "LeavesTeaDried",
+   "time": 10,
+   "solids": {
+    "LeavesTea": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeTrashBakedBananaPeel",
+   "to": "TrashBakedBananaPeel",
+   "time": 5,
+   "solids": {
+    "TrashBananaPeel": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCornInButter",
+   "to": "FoodMealCornInButter",
+   "time": 10,
+   "solids": {
+    "FoodCorn": 1,
+    "FoodPlate": 1,
+    "FoodButterSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipePeaSoup",
+   "to": "FoodSoupPea",
+   "time": 10,
+   "solids": {
+    "FoodPeaPod": 3,
+    "FoodBowlBig": 1
+   },
+   "reagents": {
+    "Water": 20
+   }
+  },
+  {
+   "id": "RecipeAloeCream",
+   "to": "AloeCream",
+   "time": 10,
+   "solids": {
+    "FoodAloe": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBun",
+   "to": "FoodBreadBun",
+   "time": 5,
+   "solids": {
+    "FoodDoughSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBaseballBurger",
+   "to": "FoodBurgerBaseball",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "BaseBallBat": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBigBiteBurger",
+   "to": "FoodBurgerBig",
+   "time": 15,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMeat": 2,
+    "FoodCheeseSlice": 1,
+    "FoodTomato": 1,
+    "FoodOnionSlice": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCatBurger",
+   "to": "FoodBurgerCat",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMeat": 1,
+    "ClothingHeadHatCatEars": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCheeseburger",
+   "to": "FoodBurgerCheese",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMeat": 1,
+    "FoodCheeseSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeClownBurger",
+   "to": "FoodBurgerClown",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "ClothingMaskClown": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCrazyHamburger",
+   "to": "FoodBurgerCrazy",
+   "time": 15,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMeat": 2,
+    "FoodCheeseSlice": 2,
+    "FoodChiliPepper": 1,
+    "FoodCabbage": 1,
+    "CrayonGreen": 1,
+    "Flare": 1
+   },
+   "reagents": {
+    "OilOlive": 15
+   }
+  },
+  {
+   "id": "RecipeEmpoweredBurger",
+   "to": "FoodBurgerEmpowered",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeFiveBurger",
+   "to": "FoodBurgerFive",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMeat": 1,
+    "FoodChiliPepper": 3
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBurgerMcguffin",
+   "to": "FoodBurgerMcguffin",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodCheeseSlice": 1
+   },
+   "reagents": {
+    "Egg": 6
+   }
+  },
+  {
+   "id": "RecipeBurgerMcrib",
+   "to": "FoodBurgerMcrib",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMealRibs": 1,
+    "FoodOnionSlice": 5
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeMimeBurger",
+   "to": "FoodBurgerMime",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "ClothingMaskMime": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipePlainBurger",
+   "to": "FoodBurgerPlain",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMeat": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeRobotBurger",
+   "to": "FoodBurgerRobot",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "MicroManipulatorStockPart": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeSoylentBurger",
+   "to": "FoodBurgerSoy",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodCheeseSlice": 1,
+    "FoodSoybeans": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeSuperBiteBurger",
+   "to": "FoodBurgerSuper",
+   "time": 25,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMeat": 2,
+    "FoodCheeseSlice": 1,
+    "FoodTomato": 2
+   },
+   "reagents": {
+    "TableSalt": 1,
+    "Blackpepper": 1,
+    "Egg": 12
+   }
+  },
+  {
+   "id": "RecipeTofuBurger",
+   "to": "FoodBurgerTofu",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodTofuSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBananaBread",
+   "to": "FoodBreadBanana",
+   "time": 15,
+   "solids": {
+    "FoodDough": 1,
+    "FoodBanana": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCornbread",
+   "to": "FoodBreadCorn",
+   "time": 10,
+   "solids": {
+    "FoodDoughCornmeal": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCreamCheeseBread",
+   "to": "FoodBreadCreamcheese",
+   "time": 15,
+   "solids": {
+    "FoodDough": 1,
+    "FoodCheeseSlice": 1
+   },
+   "reagents": {
+    "Milk": 5
+   }
+  },
+  {
+   "id": "RecipeMeatBread",
+   "to": "FoodBreadMeat",
+   "time": 15,
+   "solids": {
+    "FoodDough": 1,
+    "FoodMeatCutlet": 2,
+    "FoodCheeseSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBread",
+   "to": "FoodBreadPlain",
+   "time": 10,
+   "solids": {
+    "FoodDough": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeSausageBread",
+   "to": "FoodBreadSausage",
+   "time": 15,
+   "solids": {
+    "FoodDough": 1,
+    "FoodMeat": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeTofuBread",
+   "to": "FoodBreadTofu",
+   "time": 15,
+   "solids": {
+    "FoodDough": 1,
+    "FoodTofuSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBaguette",
+   "to": "FoodBreadBaguette",
+   "time": 15,
+   "solids": {
+    "FoodDough": 1
+   },
+   "reagents": {
+    "TableSalt": 1,
+    "Blackpepper": 1
+   }
+  },
+  {
+   "id": "RecipeButteredToast",
+   "to": "FoodBreadButteredToast",
+   "time": 5,
+   "solids": {
+    "FoodBreadPlainSlice": 1,
+    "FoodButterSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeFrenchToast",
+   "to": "FoodBreadFrenchToast",
+   "time": 5,
+   "solids": {
+    "FoodBreadPlainSlice": 1
+   },
+   "reagents": {
+    "Milk": 5,
+    "Egg": 6
+   }
+  },
+  {
+   "id": "RecipeGarlicBread",
+   "to": "FoodBreadGarlicSlice",
+   "time": 5,
+   "solids": {
+    "FoodBreadPlainSlice": 1,
+    "FoodGarlic": 1,
+    "FoodButterSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeTwoBreadSlice",
+   "to": "FoodBreadTwoSlice",
+   "time": 5,
+   "solids": {
+    "FoodBreadPlainSlice": 2
+   },
+   "reagents": {
+    "Wine": 5
+   }
+  },
+  {
+   "id": "RecipeMeatballSpaghetti",
+   "to": "FoodNoodlesMeatball",
+   "time": 10,
+   "solids": {
+    "FoodNoodlesBoiled": 1,
+    "FoodMeatMeatball": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeMeatballSoup",
+   "to": "FoodSoupMeatball",
+   "time": 10,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodMeatMeatball": 1,
+    "FoodCarrot": 1,
+    "FoodPotato": 1
+   },
+   "reagents": {
+    "Water": 20
+   }
+  },
+  {
+   "id": "RecipeApplePie",
+   "to": "FoodPieApple",
+   "time": 15,
+   "solids": {
+    "FoodDoughPie": 1,
+    "FoodApple": 3,
+    "FoodPlateTin": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBaklava",
+   "to": "FoodPieBaklava",
+   "time": 15,
+   "solids": {
+    "FoodDoughPie": 1,
+    "FoodSnackPistachios": 1,
+    "FoodPlateTin": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBananaCreamPie",
+   "to": "FoodPieBananaCream",
+   "time": 15,
+   "solids": {
+    "FoodDoughPie": 1,
+    "FoodBanana": 3,
+    "FoodPlateTin": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBerryClafoutis",
+   "to": "FoodPieClafoutis",
+   "time": 15,
+   "solids": {
+    "FoodDoughPie": 1,
+    "FoodBerries": 3,
+    "FoodPlateTin": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCherryPie",
+   "to": "FoodPieCherry",
+   "time": 15,
+   "solids": {
+    "FoodDoughPie": 1,
+    "FoodCherry": 5,
+    "FoodPlateTin": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeMeatPie",
+   "to": "FoodPieMeat",
+   "time": 15,
+   "solids": {
+    "FoodDoughPie": 1,
+    "FoodMeat": 3,
+    "FoodPlateTin": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipePumpkinPie",
+   "to": "FoodPiePumpkin",
+   "time": 15,
+   "solids": {
+    "FoodDoughPie": 1,
+    "FoodPumpkin": 1,
+    "FoodPlateTin": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeGrapeTart",
+   "to": "FoodTartGrape",
+   "time": 15,
+   "solids": {
+    "FoodDoughPie": 1,
+    "FoodGrape": 3,
+    "FoodPlateTin": 1
+   },
+   "reagents": {
+    "Sugar": 5,
+    "Milk": 5
+   }
+  },
+  {
+   "id": "RecipeCake",
+   "to": "FoodCakePlain",
+   "time": 15,
+   "solids": {
+    "FoodCakeBatter": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBirthdayCake",
+   "to": "FoodCakeBirthday",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1
+   },
+   "reagents": {
+    "Cream": 5
+   }
+  },
+  {
+   "id": "RecipeDumplings",
+   "to": "FoodBakedDumplings",
+   "time": 15,
+   "solids": {
+    "FoodDoughSlice": 1
+   },
+   "reagents": {
+    "Water": 10,
+    "UncookedAnimalProteins": 2
+   }
+  },
+  {
+   "id": "RecipeValidSalad",
+   "to": "FoodSaladValid",
+   "time": 5,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodAmbrosiaVulgaris": 2,
+    "FoodPotato": 1,
+    "FoodMeatMeatball": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeColeslaw",
+   "to": "FoodSaladColeslaw",
+   "time": 5,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodOnionRed": 2,
+    "FoodCabbage": 2
+   },
+   "reagents": {
+    "Vinaigrette": 5
+   }
+  },
+  {
+   "id": "RecipeCaesarSalad",
+   "to": "FoodSaladCaesar",
+   "time": 5,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodOnionRedSlice": 1,
+    "FoodBreadPlainSlice": 1,
+    "FoodCheeseSlice": 1,
+    "FoodCabbage": 1
+   },
+   "reagents": {
+    "OilOlive": 5
+   }
+  },
+  {
+   "id": "RecipeMuffin",
+   "to": "FoodBakedMuffin",
+   "time": 15,
+   "solids": {
+    "FoodPlateMuffinTin": 1,
+    "FoodDoughSlice": 1
+   },
+   "reagents": {
+    "Sugar": 10
+   }
+  },
+  {
+   "id": "RecipeMuffinBerry",
+   "to": "FoodBakedMuffinBerry",
+   "time": 15,
+   "solids": {
+    "FoodPlateMuffinTin": 1,
+    "FoodDoughSlice": 1,
+    "FoodBerries": 1
+   },
+   "reagents": {
+    "Sugar": 10
+   }
+  },
+  {
+   "id": "RecipeMuffinBanana",
+   "to": "FoodBakedMuffinBanana",
+   "time": 15,
+   "solids": {
+    "FoodPlateMuffinTin": 1,
+    "FoodDoughSlice": 1,
+    "FoodBanana": 1
+   },
+   "reagents": {
+    "Sugar": 10
+   }
+  },
+  {
+   "id": "RecipeMuffinCherry",
+   "to": "FoodBakedMuffinCherry",
+   "time": 15,
+   "solids": {
+    "FoodPlateMuffinTin": 1,
+    "FoodDoughSlice": 1,
+    "FoodCherry": 3
+   },
+   "reagents": {
+    "Sugar": 10
+   }
+  },
+  {
+   "id": "RecipeSuppermatter",
+   "to": "FoodCakeSuppermatter",
+   "time": 30,
+   "solids": {
+    "FoodCakeBatter": 2
+   },
+   "reagents": {
+    "Sugar": 30,
+    "Nitrogen": 10,
+    "Plasma": 10
+   }
+  },
+  {
+   "id": "RecipeGrilledCheeseSandwich",
+   "to": "FoodBakedGrilledCheeseSandwich",
+   "time": 10,
+   "solids": {
+    "FoodBreadPlainSlice": 2,
+    "FoodCheeseSlice": 1,
+    "FoodButterSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCocoTart",
+   "to": "FoodTartCoco",
+   "time": 15,
+   "solids": {
+    "FoodDoughPie": 1,
+    "FoodSnackChocolateBar": 3,
+    "FoodPlateTin": 1
+   },
+   "reagents": {
+    "Sugar": 5,
+    "Milk": 5
+   }
+  },
+  {
+   "id": "RecipeCookie",
+   "to": "FoodBakedCookie",
+   "time": 5,
+   "solids": {
+    "FoodButterSlice": 1,
+    "FoodSnackChocolateBar": 1
+   },
+   "reagents": {
+    "Flour": 5,
+    "Sugar": 5
+   }
+  },
+  {
+   "id": "RecipeChocolateChipPancake",
+   "to": "FoodBakedPancakeCc",
+   "time": 5,
+   "solids": {
+    "FoodSnackChocolateBar": 1
+   },
+   "reagents": {
+    "Flour": 5,
+    "Milk": 5,
+    "Egg": 6
+   }
+  },
+  {
+   "id": "RecipeAppleCake",
+   "to": "FoodCakeApple",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1,
+    "FoodApple": 3
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCarrotCake",
+   "to": "FoodCakeCarrot",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1,
+    "FoodCarrot": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeLemonCake",
+   "to": "FoodCakeLemon",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1,
+    "FoodLemon": 3
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeOrangeCake",
+   "to": "FoodCakeOrange",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1,
+    "FoodOrange": 3
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBlueberryCake",
+   "to": "FoodCakeBlueberry",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1,
+    "FoodBerries": 3
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeLimeCake",
+   "to": "FoodCakeLime",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1,
+    "FoodLime": 3
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCheeseCake",
+   "to": "FoodCakeCheese",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1,
+    "FoodCheeseSlice": 3
+   },
+   "reagents": {
+    "Cream": 10
+   }
+  },
+  {
+   "id": "RecipePumpkinCake",
+   "to": "FoodCakePumpkin",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1,
+    "FoodPumpkin": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeClownCake",
+   "to": "FoodCakeClown",
+   "time": 5,
+   "solids": {
+    "ClothingMaskClown": 1,
+    "FoodCakePlain": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeChocolateCake",
+   "to": "FoodCakeChocolate",
+   "time": 5,
+   "solids": {
+    "FoodCakePlain": 1,
+    "FoodSnackChocolateBar": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeBerryDelight",
+   "to": "FoodCakeBerryDelight",
+   "time": 5,
+   "solids": {
+    "FoodCakeBlueberry": 1,
+    "FoodBerries": 2
+   },
+   "reagents": {
+    "Milk": 10
+   }
+  },
+  {
+   "id": "RecipeBrownies",
+   "to": "FoodBakedBrownieBatch",
+   "time": 25,
+   "solids": {
+    "FoodButter": 1,
+    "FoodSnackChocolateBar": 2
+   },
+   "reagents": {
+    "Flour": 15,
+    "Sugar": 30,
+    "Egg": 18
+   }
+  },
+  {
+   "id": "RecipeMuffinChocolate",
+   "to": "FoodBakedMuffinChocolate",
+   "time": 15,
+   "solids": {
+    "FoodPlateMuffinTin": 1,
+    "FoodDoughSlice": 1,
+    "FoodSnackChocolateBar": 1
+   },
+   "reagents": {
+    "Sugar": 10
+   }
+  },
+  {
+   "id": "RecipeCannabisBrownies",
+   "to": "FoodBakedCannabisBrownieBatch",
+   "time": 25,
+   "solids": {
+    "FoodCannabisButter": 1,
+    "FoodSnackChocolateBar": 2
+   },
+   "reagents": {
+    "Flour": 15,
+    "Sugar": 30,
+    "Egg": 18
+   }
+  }
+ ],
+ "reactions": [
+  {
+   "id": "Amasec",
+   "from": {
+    "Wine": 2,
+    "Vodka": 2,
+    "Iron": 1
+   },
+   "to": {
+    "Amasec": 5
+   }
+  },
+  {
+   "id": "Andalusia",
+   "from": {
+    "Rum": 1,
+    "Whiskey": 1,
+    "JuiceLemon": 1
+   },
+   "to": {
+    "Andalusia": 3
+   }
+  },
+  {
+   "id": "Antifreeze",
+   "from": {
+    "Cream": 1,
+    "Ice": 1,
+    "Vodka": 2
+   },
+   "to": {
+    "Antifreeze": 4
+   }
+  },
+  {
+   "id": "BananaHonk",
+   "from": {
+    "Cream": 1,
+    "JuiceBanana": 1,
+    "Sugar": 1,
+    "Vodka": 1
+   },
+   "to": {
+    "BananaHonk": 4
+   }
+  },
+  {
+   "id": "BeepskySmash",
+   "from": {
+    "Iron": 1,
+    "JuiceLime": 1,
+    "Whiskey": 1
+   },
+   "to": {
+    "BeepskySmash": 2
+   }
+  },
+  {
+   "id": "BlackRussian",
+   "from": {
+    "CoffeeLiqueur": 1,
+    "Vodka": 2
+   },
+   "to": {
+    "BlackRussian": 3
+   }
+  },
+  {
+   "id": "BloodyMary",
+   "from": {
+    "JuiceLime": 1,
+    "JuiceTomato": 3,
+    "Vodka": 2
+   },
+   "to": {
+    "BloodyMary": 6
+   }
+  },
+  {
+   "id": "Booger",
+   "from": {
+    "Cream": 2,
+    "JuiceBanana": 1,
+    "JuiceWatermelon": 1,
+    "Rum": 1
+   },
+   "to": {
+    "Booger": 5
+   }
+  },
+  {
+   "id": "BraveBull",
+   "from": {
+    "CoffeeLiqueur": 1,
+    "Tequila": 2
+   },
+   "to": {
+    "BraveBull": 3
+   }
+  },
+  {
+   "id": "Bronx",
+   "from": {
+    "Gin": 1,
+    "Vermouth": 1,
+    "JuiceOrange": 1
+   },
+   "to": {
+    "Bronx": 3
+   }
+  },
+  {
+   "id": "CafeLatte",
+   "from": {
+    "Coffee": 1,
+    "Milk": 1
+   },
+   "to": {
+    "CafeLatte": 2
+   }
+  },
+  {
+   "id": "CoconutRum",
+   "from": {
+    "Rum": 2,
+    "CoconutWater": 1
+   },
+   "to": {
+    "CoconutRum": 3
+   }
+  },
+  {
+   "id": "CreamOfCoconut",
+   "from": {
+    "CoconutWater": 1,
+    "Sugar": 1,
+    "Milk": 1
+   },
+   "to": {
+    "CreamOfCoconut": 3
+   }
+  },
+  {
+   "id": "CubaLibre",
+   "from": {
+    "Cola": 2,
+    "Rum": 1
+   },
+   "to": {
+    "CubaLibre": 3
+   }
+  },
+  {
+   "id": "DarkandStormy",
+   "from": {
+    "SolDry": 1,
+    "Rum": 1
+   },
+   "to": {
+    "DarkandStormy": 2
+   }
+  },
+  {
+   "id": "DemonsBlood",
+   "from": {
+    "Rum": 1,
+    "Blood": 1,
+    "DrGibb": 1,
+    "SpaceMountainWind": 1
+   },
+   "to": {
+    "DemonsBlood": 4
+   }
+  },
+  {
+   "id": "DevilsKiss",
+   "from": {
+    "Rum": 1,
+    "Blood": 1,
+    "CoffeeLiqueur": 1
+   },
+   "to": {
+    "DevilsKiss": 3
+   }
+  },
+  {
+   "id": "DoctorsDelight",
+   "from": {
+    "Cream": 2,
+    "JuiceLime": 1,
+    "JuiceOrange": 1,
+    "JuiceTomato": 1,
+    "Tricordrazine": 1
+   },
+   "to": {
+    "DoctorsDelight": 6
+   }
+  },
+  {
+   "id": "DriestMartini",
+   "from": {
+    "Gin": 1,
+    "Nothing": 1
+   },
+   "to": {
+    "DriestMartini": 2
+   }
+  },
+  {
+   "id": "Eggnog",
+   "from": {
+    "Egg": 1,
+    "Milk": 4,
+    "Rum": 5
+   },
+   "to": {
+    "Eggnog": 10
+   }
+  },
+  {
+   "id": "ElectricShark",
+   "from": {
+    "DarkandStormy": 4,
+    "BlueCuracao": 1,
+    "JuicePineapple": 1
+   },
+   "to": {
+    "ElectricShark": 6
+   }
+  },
+  {
+   "id": "ErikaSurprise",
+   "from": {
+    "Ale": 2,
+    "Ice": 1,
+    "JuiceBanana": 1,
+    "JuiceLime": 1,
+    "Whiskey": 1
+   },
+   "to": {
+    "ErikaSurprise": 6
+   }
+  },
+  {
+   "id": "FourteenLoko",
+   "from": {
+    "Coffee": 1,
+    "JuiceLime": 1,
+    "Vodka": 1
+   },
+   "to": {
+    "FourteenLoko": 3
+   }
+  },
+  {
+   "id": "GargleBlaster",
+   "from": {
+    "Cognac": 1,
+    "Gin": 1,
+    "JuiceLime": 1,
+    "Vodka": 1,
+    "Whiskey": 1
+   },
+   "to": {
+    "GargleBlaster": 5
+   }
+  },
+  {
+   "id": "GinFizz",
+   "from": {
+    "Gin": 1,
+    "JuiceLime": 1,
+    "SodaWater": 1
+   },
+   "to": {
+    "GinFizz": 3
+   }
+  },
+  {
+   "id": "GinTonic",
+   "from": {
+    "Gin": 1,
+    "TonicWater": 2
+   },
+   "to": {
+    "GinTonic": 3
+   }
+  },
+  {
+   "id": "Grog",
+   "from": {
+    "Rum": 1,
+    "Water": 2,
+    "Sugar": 1
+   },
+   "to": {
+    "Grog": 4
+   }
+  },
+  {
+   "id": "HippiesDelight",
+   "from": {
+    "GargleBlaster": 1,
+    "THC": 1
+   },
+   "to": {
+    "HippiesDelight": 2
+   }
+  },
+  {
+   "id": "IceCream",
+   "from": {
+    "Cream": 1,
+    "Ice": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "IceCream": 3
+   }
+  },
+  {
+   "id": "IcedBeer",
+   "from": {
+    "Beer": 5,
+    "Ice": 1
+   },
+   "to": {
+    "IcedBeer": 5
+   }
+  },
+  {
+   "id": "IcedCoffee",
+   "from": {
+    "Coffee": 2,
+    "Ice": 1
+   },
+   "to": {
+    "IcedCoffee": 3
+   }
+  },
+  {
+   "id": "IcedGreenTea",
+   "from": {
+    "GreenTea": 2,
+    "Ice": 1
+   },
+   "to": {
+    "IcedGreenTea": 3
+   }
+  },
+  {
+   "id": "IcedTea",
+   "from": {
+    "Ice": 1,
+    "Tea": 2
+   },
+   "to": {
+    "IcedTea": 3
+   }
+  },
+  {
+   "id": "IrishCream",
+   "from": {
+    "Cream": 1,
+    "Whiskey": 2
+   },
+   "to": {
+    "IrishCream": 3
+   }
+  },
+  {
+   "id": "JungleBird",
+   "from": {
+    "Rum": 3,
+    "JuicePineapple": 1,
+    "Grenadine": 1,
+    "JuiceLime": 1
+   },
+   "to": {
+    "JungleBird": 6
+   }
+  },
+  {
+   "id": "Kalimotxo",
+   "from": {
+    "Cola": 1,
+    "Wine": 1
+   },
+   "to": {
+    "Kalimotxo": 2
+   }
+  },
+  {
+   "id": "OrangeLimeSoda",
+   "from": {
+    "JuiceLime": 1,
+    "JuiceOrange": 1,
+    "SodaWater": 1
+   },
+   "to": {
+    "OrangeLimeSoda": 3
+   }
+  },
+  {
+   "id": "Lemonade",
+   "from": {
+    "JuiceLemon": 1,
+    "Sugar": 1,
+    "Water": 1
+   },
+   "to": {
+    "Lemonade": 3
+   }
+  },
+  {
+   "id": "LemonLime",
+   "from": {
+    "JuiceLemon": 1,
+    "JuiceLime": 1,
+    "SodaWater": 1
+   },
+   "to": {
+    "LemonLime": 3
+   }
+  },
+  {
+   "id": "LongIslandIcedTea",
+   "from": {
+    "CubaLibre": 3,
+    "Gin": 1,
+    "Tequila": 1,
+    "Vodka": 1
+   },
+   "to": {
+    "LongIslandIcedTea": 6
+   }
+  },
+  {
+   "id": "Manhattan",
+   "from": {
+    "Whiskey": 2,
+    "Vermouth": 1
+   },
+   "to": {
+    "Manhattan": 3
+   }
+  },
+  {
+   "id": "ManlyDorf",
+   "from": {
+    "Ale": 2,
+    "Beer": 1
+   },
+   "to": {
+    "ManlyDorf": 3
+   }
+  },
+  {
+   "id": "Margarita",
+   "from": {
+    "Tequila": 2,
+    "JuiceLime": 1
+   },
+   "to": {
+    "Margarita": 3
+   }
+  },
+  {
+   "id": "Martini",
+   "from": {
+    "Gin": 2,
+    "Vermouth": 1
+   },
+   "to": {
+    "Martini": 3
+   }
+  },
+  {
+   "id": "Mead",
+   "from": {
+    "Sugar": 1,
+    "Enzyme": 1
+   },
+   "to": {
+    "Mead": 2
+   }
+  },
+  {
+   "id": "Mojito",
+   "from": {
+    "JuiceLime": 1,
+    "Rum": 1,
+    "SodaWater": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Mojito": 4
+   }
+  },
+  {
+   "id": "MonkeyBusiness",
+   "from": {
+    "Gin": 1,
+    "JuiceOrange": 1,
+    "Grenadine": 1,
+    "Absinthe": 1
+   },
+   "to": {
+    "MonkeyBusiness": 4
+   }
+  },
+  {
+   "id": "Moonshine",
+   "from": {
+    "Tequila": 1,
+    "Vodka": 1,
+    "Whiskey": 1
+   },
+   "to": {
+    "Moonshine": 3
+   }
+  },
+  {
+   "id": "Painkiller",
+   "from": {
+    "JuicePineapple": 3,
+    "CoconutRum": 1,
+    "JuiceOrange": 1,
+    "CreamOfCoconut": 1
+   },
+   "to": {
+    "Painkiller": 6
+   }
+  },
+  {
+   "id": "PinaColada",
+   "from": {
+    "JuicePineapple": 3,
+    "JuiceLime": 1,
+    "Rum": 1,
+    "CreamOfCoconut": 1
+   },
+   "to": {
+    "PinaColada": 6
+   }
+  },
+  {
+   "id": "Posca",
+   "from": {
+    "TableSalt": 1,
+    "Vinegar": 1,
+    "Water": 1
+   },
+   "to": {
+    "Posca": 3
+   }
+  },
+  {
+   "id": "Radler",
+   "from": {
+    "Lemonade": 1,
+    "Beer": 1
+   },
+   "to": {
+    "Radler": 2
+   }
+  },
+  {
+   "id": "RedMead",
+   "from": {
+    "Mead": 1,
+    "Blood": 1
+   },
+   "to": {
+    "RedMead": 2
+   }
+  },
+  {
+   "id": "Rewriter",
+   "from": {
+    "Coffee": 1,
+    "SpaceMountainWind": 1
+   },
+   "to": {
+    "Rewriter": 2
+   }
+  },
+  {
+   "id": "RootBeerFloat",
+   "from": {
+    "RootBeer": 2,
+    "IceCream": 1
+   },
+   "to": {
+    "RootBeerFloat": 3
+   }
+  },
+  {
+   "id": "RoyRogers",
+   "from": {
+    "Cola": 2,
+    "Grenadine": 1
+   },
+   "to": {
+    "RoyRogers": 3
+   }
+  },
+  {
+   "id": "Rubberneck",
+   "from": {
+    "EnergyDrink": 2,
+    "Moonshine": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Rubberneck": 4
+   }
+  },
+  {
+   "id": "Sbiten",
+   "from": {
+    "Vodka": 1,
+    "CapsaicinOil": 1
+   },
+   "to": {
+    "Sbiten": 2
+   }
+  },
+  {
+   "id": "ScrewdriverCocktail",
+   "from": {
+    "JuiceOrange": 2,
+    "Vodka": 1
+   },
+   "to": {
+    "ScrewdriverCocktail": 3
+   }
+  },
+  {
+   "id": "ShirleyTemple",
+   "from": {
+    "SolDry": 2,
+    "Grenadine": 1
+   },
+   "to": {
+    "ShirleyTemple": 3
+   }
+  },
+  {
+   "id": "Silencer",
+   "from": {
+    "Nothing": 1,
+    "Cream": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Silencer": 3
+   }
+  },
+  {
+   "id": "SnowWhite",
+   "from": {
+    "Beer": 1,
+    "LemonLime": 1
+   },
+   "to": {
+    "SnowWhite": 2
+   }
+  },
+  {
+   "id": "SoyLatte",
+   "from": {
+    "Coffee": 1,
+    "MilkSoy": 1
+   },
+   "to": {
+    "SoyLatte": 2
+   }
+  },
+  {
+   "id": "Starkist",
+   "from": {
+    "Cola": 1,
+    "JuiceOrange": 2
+   },
+   "to": {
+    "Starkist": 3
+   }
+  },
+  {
+   "id": "SuiDream",
+   "from": {
+    "SpaceUp": 1,
+    "BlueCuracao": 1,
+    "MelonLiquor": 1
+   },
+   "to": {
+    "SuiDream": 3
+   }
+  },
+  {
+   "id": "TequilaSunrise",
+   "from": {
+    "JuiceOrange": 1,
+    "Tequila": 2
+   },
+   "to": {
+    "TequilaSunrise": 3
+   }
+  },
+  {
+   "id": "Tortuga",
+   "from": {
+    "IcedTea": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Tortuga": 2
+   }
+  },
+  {
+   "id": "ToxinsSpecial",
+   "from": {
+    "Rum": 2,
+    "Vermouth": 1,
+    "Plasma": 2
+   },
+   "to": {
+    "ToxinsSpecial": 5
+   }
+  },
+  {
+   "id": "Vampiro",
+   "from": {
+    "TequilaSunrise": 3,
+    "BloodyMary": 1,
+    "Hotsauce": 1,
+    "LemonLime": 1
+   },
+   "to": {
+    "Vampiro": 6
+   }
+  },
+  {
+   "id": "VodkaMartini",
+   "from": {
+    "Vermouth": 1,
+    "Vodka": 2
+   },
+   "to": {
+    "VodkaMartini": 3
+   }
+  },
+  {
+   "id": "VodkaRedBool",
+   "from": {
+    "Vodka": 1,
+    "EnergyDrink": 2
+   },
+   "to": {
+    "VodkaRedBool": 3
+   }
+  },
+  {
+   "id": "VodkaTonic",
+   "from": {
+    "Vodka": 1,
+    "TonicWater": 2
+   },
+   "to": {
+    "VodkaTonic": 3
+   }
+  },
+  {
+   "id": "WhiskeyCola",
+   "from": {
+    "Cola": 2,
+    "Whiskey": 1
+   },
+   "to": {
+    "WhiskeyCola": 3
+   }
+  },
+  {
+   "id": "WatermelonWakeup",
+   "from": {
+    "JuiceWatermelon": 1,
+    "Whiskey": 1,
+    "EnergyDrink": 1
+   },
+   "to": {
+    "WatermelonWakeup": 3
+   }
+  },
+  {
+   "id": "WhiteRussian",
+   "from": {
+    "BlackRussian": 1,
+    "Cream": 1
+   },
+   "to": {
+    "WhiteRussian": 2
+   }
+  },
+  {
+   "id": "WhiskeySoda",
+   "from": {
+    "SodaWater": 2,
+    "Whiskey": 1
+   },
+   "to": {
+    "WhiskeySoda": 3
+   }
+  },
+  {
+   "id": "XenoBasher",
+   "from": {
+    "ManlyDorf": 2,
+    "EnergyDrink": 1
+   },
+   "to": {
+    "XenoBasher": 3
+   }
+  },
+  {
+   "id": "Pilk",
+   "from": {
+    "Cola": 1,
+    "Milk": 1
+   },
+   "to": {
+    "Pilk": 2
+   }
+  },
+  {
+   "id": "TheMartinez",
+   "from": {
+    "Cola": 2,
+    "Vodka": 2,
+    "Ice": 1,
+    "JuiceLemon": 1
+   },
+   "to": {
+    "TheMartinez": 6
+   }
+  },
+  {
+   "id": "Vodka",
+   "from": {
+    "Ethanol": 1,
+    "Water": 1
+   },
+   "to": {
+    "Vodka": 2
+   }
+  },
+  {
+   "id": "WhiteGilgamesh",
+   "from": {
+    "Beer": 2,
+    "Milk": 1
+   },
+   "to": {
+    "WhiteGilgamesh": 3
+   }
+  },
+  {
+   "id": "Cola",
+   "from": {
+    "Ipecac": 1,
+    "Oxygen": 1,
+    "Water": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Cola": 4
+   }
+  },
+  {
+   "id": "Caipirinha",
+   "from": {
+    "Rum": 1,
+    "JuiceLime": 1,
+    "Sugar": 1,
+    "Ice": 1
+   },
+   "to": {
+    "Caipirinha": 4
+   }
+  },
+  {
+   "id": "Daiquiri",
+   "from": {
+    "Rum": 4,
+    "Sugar": 1,
+    "JuiceLime": 1
+   },
+   "to": {
+    "Daiquiri": 6
+   }
+  },
+  {
+   "id": "DeathInTheAfternoon",
+   "from": {
+    "Absinthe": 2,
+    "Champagne": 1
+   },
+   "to": {
+    "DeathInTheAfternoon": 3
+   }
+  },
+  {
+   "id": "Empress75",
+   "from": {
+    "Champagne": 2,
+    "Gin": 2,
+    "JuiceLime": 1,
+    "Grenadine": 1
+   },
+   "to": {
+    "Empress75": 6
+   }
+  },
+  {
+   "id": "EspressoMartini",
+   "from": {
+    "BlackRussian": 1,
+    "Coffee": 1
+   },
+   "to": {
+    "EspressoMartini": 2
+   }
+  },
+  {
+   "id": "Mayojito",
+   "from": {
+    "Mojito": 1,
+    "Mayo": 1
+   },
+   "to": {
+    "Mayojito": 2
+   }
+  },
+  {
+   "id": "Mimosa",
+   "from": {
+    "JuiceOrange": 2,
+    "Champagne": 1
+   },
+   "to": {
+    "Mimosa": 3
+   }
+  },
+  {
+   "id": "MoscowMule",
+   "from": {
+    "Vodka": 4,
+    "JuiceLime": 1,
+    "SolDry": 1
+   },
+   "to": {
+    "MoscowMule": 6
+   }
+  },
+  {
+   "id": "TheSunAlsoRises",
+   "from": {
+    "Absinthe": 1,
+    "Daiquiri": 5
+   },
+   "to": {
+    "TheSunAlsoRises": 6
+   }
+  },
+  {
+   "id": "WhiskeySour",
+   "from": {
+    "Whiskey": 2,
+    "Sugar": 1,
+    "JuiceLemon": 2,
+    "Egg": 1
+   },
+   "to": {
+    "WhiskeySour": 6
+   }
+  },
+  {
+   "id": "Curdling",
+   "from": {
+    "Milk": 40,
+    "Enzyme": 5
+   },
+   "to": {},
+   "spawn": "FoodCheese"
+  },
+  {
+   "id": "CreateDough",
+   "from": {
+    "Flour": 45,
+    "Water": 15
+   },
+   "to": {},
+   "spawn": "FoodDough"
+  },
+  {
+   "id": "CreateCornmealDough",
+   "from": {
+    "Cornmeal": 45,
+    "Milk": 15,
+    "Egg": 6
+   },
+   "to": {},
+   "spawn": "FoodDoughCornmeal"
+  },
+  {
+   "id": "CreateTortillaDough",
+   "from": {
+    "Cornmeal": 45,
+    "Water": 15
+   },
+   "to": {},
+   "spawn": "FoodDoughTortilla"
+  },
+  {
+   "id": "CreateDoughCotton",
+   "from": {
+    "Fiber": 40,
+    "Flour": 5,
+    "Water": 15
+   },
+   "to": {},
+   "spawn": "FoodDoughCotton"
+  },
+  {
+   "id": "CreateCakeBatter",
+   "from": {
+    "Flour": 20,
+    "Butter": 10,
+    "Egg": 6,
+    "Sugar": 10,
+    "Milk": 10
+   },
+   "to": {},
+   "spawn": "FoodCakeBatter"
+  },
+  {
+   "id": "CreateButter",
+   "from": {
+    "Cream": 30,
+    "TableSalt": 1
+   },
+   "to": {},
+   "spawn": "FoodButter"
+  },
+  {
+   "id": "CreatePieDough",
+   "from": {
+    "Flour": 40,
+    "Butter": 10,
+    "Water": 5,
+    "Sugar": 5
+   },
+   "to": {},
+   "spawn": "FoodDoughPie"
+  },
+  {
+   "id": "CreateVeganCakeBatter",
+   "from": {
+    "Flour": 15,
+    "MilkSoy": 15,
+    "Sugar": 5
+   },
+   "to": {},
+   "spawn": "FoodCakeBatter"
+  },
+  {
+   "id": "CreateTofu",
+   "from": {
+    "MilkSoy": 55,
+    "Enzyme": 5
+   },
+   "to": {},
+   "spawn": "FoodTofu"
+  },
+  {
+   "id": "CreateMeatball",
+   "from": {
+    "UncookedAnimalProteins": 5,
+    "Flour": 5,
+    "Egg": 6
+   },
+   "to": {},
+   "spawn": "FoodMeatMeatball"
+  },
+  {
+   "id": "CookingKetchup",
+   "from": {
+    "JuiceTomato": 2,
+    "Sugar": 1
+   },
+   "to": {
+    "Ketchup": 3
+   }
+  },
+  {
+   "id": "CookingMayoVinegar",
+   "from": {
+    "Vinegar": 5,
+    "Oil": 5,
+    "Egg": 6
+   },
+   "to": {
+    "Mayo": 15
+   }
+  },
+  {
+   "id": "CookingMayoLemon",
+   "from": {
+    "JuiceLemon": 5,
+    "Oil": 5,
+    "Egg": 6
+   },
+   "to": {
+    "Mayo": 15
+   }
+  },
+  {
+   "id": "CookingKetchunaise",
+   "from": {
+    "Ketchup": 1,
+    "Mayo": 1
+   },
+   "to": {
+    "Ketchunaise": 2
+   }
+  },
+  {
+   "id": "CookingBbqSauce",
+   "from": {
+    "Ketchup": 1,
+    "Vinegar": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "BbqSauce": 3
+   }
+  },
+  {
+   "id": "CookingHotsauce",
+   "from": {
+    "JuiceTomato": 1,
+    "TableSalt": 1,
+    "CapsaicinOil": 1
+   },
+   "to": {
+    "Hotsauce": 3
+   }
+  },
+  {
+   "id": "CookingVinegar",
+   "from": {
+    "Ethanol": 1,
+    "Oxygen": 1
+   },
+   "to": {
+    "Vinegar": 2
+   }
+  },
+  {
+   "id": "CookingVinaigrette",
+   "from": {
+    "Vinegar": 1,
+    "OilOlive": 1,
+    "Blackpepper": 1
+   },
+   "to": {
+    "Vinaigrette": 3
+   }
+  },
+  {
+   "id": "Meatification",
+   "from": {
+    "Fat": 25,
+    "Nutriment": 5,
+    "Blood": 10,
+    "Carbon": 10
+   },
+   "to": {},
+   "spawn": "FoodMeat"
+  },
+  {
+   "id": "BloodToWine",
+   "from": {
+    "Blood": 1
+   },
+   "to": {
+    "Wine": 1
+   }
+  },
+  {
+   "id": "AlienBrainHemorrhage",
+   "from": {
+    "IrishCream": 1,
+    "BlueCuracao": 1,
+    "Grenadine": 1
+   },
+   "to": {
+    "AlienBrainHemorrhage": 3
+   }
+  },
+  {
+   "id": "AlliesCocktail",
+   "from": {
+    "Martini": 2,
+    "Vodka": 1
+   },
+   "to": {
+    "AlliesCocktail": 3
+   }
+  },
+  {
+   "id": "ArnoldPalmer",
+   "from": {
+    "IcedTea": 1,
+    "Lemonade": 1
+   },
+   "to": {
+    "ArnoldPalmer": 2
+   }
+  },
+  {
+   "id": "BudgetInsulsDrink",
+   "from": {
+    "Tequila": 1,
+    "VodkaRedBool": 3
+   },
+   "to": {
+    "BudgetInsulsDrink": 4
+   }
+  },
+  {
+   "id": "BlueHawaiian",
+   "from": {
+    "CoconutRum": 2,
+    "JuicePineapple": 1,
+    "JuiceLemon": 1,
+    "BlueCuracao": 1
+   },
+   "to": {
+    "BlueHawaiian": 5
+   }
+  },
+  {
+   "id": "BahamaMama",
+   "from": {
+    "Ice": 1,
+    "JuiceOrange": 1,
+    "JuicePineapple": 1,
+    "Rum": 1,
+    "CoconutRum": 1,
+    "Grenadine": 1
+   },
+   "to": {
+    "BahamaMama": 6
+   }
+  },
+  {
+   "id": "Barefoot",
+   "from": {
+    "Cream": 1,
+    "Vermouth": 1,
+    "JuiceBerry": 1
+   },
+   "to": {
+    "Barefoot": 3
+   }
+  },
+  {
+   "id": "Cosmopolitan",
+   "from": {
+    "Vodka": 1,
+    "JuiceBerry": 1,
+    "JuiceLime": 1
+   },
+   "to": {
+    "Cosmopolitan": 3
+   }
+  },
+  {
+   "id": "CrushDepth",
+   "from": {
+    "RootBeerFloat": 1,
+    "Rum": 1
+   },
+   "to": {
+    "CrushDepth": 2
+   }
+  },
+  {
+   "id": "IrishSlammer",
+   "from": {
+    "Ale": 1,
+    "IrishCream": 1
+   },
+   "to": {
+    "IrishSlammer": 2
+   }
+  },
+  {
+   "id": "IrishCoffee",
+   "from": {
+    "Coffee": 1,
+    "IrishCream": 1
+   },
+   "to": {
+    "IrishCoffee": 2
+   }
+  },
+  {
+   "id": "JackRose",
+   "from": {
+    "JuiceApple": 1,
+    "Cognac": 1,
+    "Grenadine": 1,
+    "JuiceLemon": 1
+   },
+   "to": {
+    "JackRose": 4
+   }
+  },
+  {
+   "id": "SyndicateBomb",
+   "from": {
+    "Beer": 1,
+    "WhiskeyCola": 1
+   },
+   "to": {
+    "SyndicateBomb": 2
+   }
+  },
+  {
+   "id": "Tea",
+   "from": {
+    "TeaPowder": 1,
+    "Water": 5
+   },
+   "to": {
+    "Tea": 6
+   }
+  },
+  {
+   "id": "Mimeosa",
+   "from": {
+    "Mimosa": 2,
+    "Nothing": 1
+   },
+   "to": {
+    "Mimeosa": 3
+   }
+  },
+  {
+   "id": "CreateChocolate",
+   "from": {
+    "CocoaPowder": 4,
+    "Milk": 2,
+    "Sugar": 2
+   },
+   "to": {},
+   "spawn": "FoodSnackChocolateBar"
+  },
+  {
+   "id": "AcidSpit",
+   "from": {
+    "Wine": 2,
+    "SulfuricAcid": 1
+   },
+   "to": {
+    "AcidSpit": 3
+   }
+  },
+  {
+   "id": "B52",
+   "from": {
+    "Cognac": 1,
+    "IrishSlammer": 1,
+    "CoffeeLiqueur": 1
+   },
+   "to": {
+    "B52": 3
+   }
+  },
+  {
+   "id": "IrishBool",
+   "from": {
+    "EnergyDrink": 1,
+    "IrishSlammer": 1
+   },
+   "to": {
+    "IrishBool": 2
+   }
+  },
+  {
+   "id": "ChangelingSting",
+   "from": {
+    "AcidSpit": 1,
+    "Whiskey": 1,
+    "SodaWater": 1,
+    "Ice": 1
+   },
+   "to": {
+    "ChangelingSting": 2
+   }
+  },
+  {
+   "id": "CookingSoysauce",
+   "from": {
+    "MilkSoy": 2,
+    "SulfuricAcid": 1
+   },
+   "to": {
+    "Soysauce": 3
+   }
+  }
+ ],
+ "plants": {
+  "ApplePlants": {
+   "name": "apple tree",
+   "rsi": "Objects/Specific/Hydroponics/apple.rsi",
+   "life": 55,
+   "mature": 6,
+   "produce": 6,
+   "yield": 3,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodApple",
+   "chems": {
+    "Nutriment": 2,
+    "Vitamin": 1.4
+   }
+  },
+  "BananaPlants": {
+   "name": "banana plant",
+   "rsi": "Objects/Specific/Hydroponics/banana.rsi",
+   "life": 50,
+   "mature": 6,
+   "produce": 6,
+   "yield": 2,
+   "stages": 6,
+   "water": 0.6,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodBanana",
+   "chems": {
+    "Vitamin": 1,
+    "Nutriment": 1
+   }
+  },
+  "BerryPlants": {
+   "name": "berry bush",
+   "rsi": "Objects/Specific/Hydroponics/berries.rsi",
+   "life": 50,
+   "mature": 6,
+   "produce": 6,
+   "yield": 4,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.6,
+   "again": true,
+   "gives": "FoodBerries",
+   "chems": {
+    "Nutriment": 2,
+    "Vitamin": 1
+   }
+  },
+  "CherryPlants": {
+   "name": "cherry tree",
+   "rsi": "Objects/Specific/Hydroponics/cherry.rsi",
+   "life": 55,
+   "mature": 6,
+   "produce": 6,
+   "yield": 5,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodCherry",
+   "chems": {
+    "Nutriment": 1.3,
+    "Vitamin": 1.3
+   }
+  },
+  "CocoaPlants": {
+   "name": "cocoa plant",
+   "rsi": "Objects/Specific/Hydroponics/cocoa.rsi",
+   "life": 50,
+   "mature": 6,
+   "produce": 6,
+   "yield": 6,
+   "stages": 6,
+   "water": 1,
+   "food": 0.8,
+   "again": true,
+   "gives": "FoodCocoaPod",
+   "chems": {
+    "Vitamin": 1,
+    "Nutriment": 1
+   }
+  },
+  "GrapePlants": {
+   "name": "grape plant",
+   "rsi": "Objects/Specific/Hydroponics/grape.rsi",
+   "life": 50,
+   "mature": 6,
+   "produce": 5,
+   "yield": 3,
+   "stages": 2,
+   "water": 0.5,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodGrape",
+   "chems": {
+    "Nutriment": 1.5,
+    "Vitamin": 1.4
+   }
+  },
+  "LemonPlants": {
+   "name": "lemon tree",
+   "rsi": "Objects/Specific/Hydroponics/lemon.rsi",
+   "life": 55,
+   "mature": 6,
+   "produce": 6,
+   "yield": 3,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodLemon",
+   "chems": {
+    "Nutriment": 1.5,
+    "Vitamin": 1.4
+   }
+  },
+  "LimePlants": {
+   "name": "lime tree",
+   "rsi": "Objects/Specific/Hydroponics/lime.rsi",
+   "life": 55,
+   "mature": 6,
+   "produce": 6,
+   "yield": 3,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodLime",
+   "chems": {
+    "Nutriment": 1.5,
+    "Vitamin": 1.4
+   }
+  },
+  "PineapplePlants": {
+   "name": "pineapple plant",
+   "rsi": "Objects/Specific/Hydroponics/pineapple.rsi",
+   "life": 55,
+   "mature": 6,
+   "produce": 6,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.5,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodPineapple",
+   "chems": {
+    "Nutriment": 1.5,
+    "Water": 1.4,
+    "Vitamin": 1.2
+   }
+  },
+  "OrangePlants": {
+   "name": "orange tree",
+   "rsi": "Objects/Specific/Hydroponics/orange.rsi",
+   "life": 55,
+   "mature": 6,
+   "produce": 6,
+   "yield": 3,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodOrange",
+   "chems": {
+    "Nutriment": 1.5,
+    "Vitamin": 1.4
+   }
+  },
+  "WatermelonPlants": {
+   "name": "watermelon vine",
+   "rsi": "Objects/Specific/Hydroponics/watermelon.rsi",
+   "life": 55,
+   "mature": 12,
+   "produce": 3,
+   "yield": 1,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodWatermelon",
+   "chems": {
+    "Nutriment": 1.1,
+    "Water": 1.1,
+    "Vitamin": 1.1
+   }
+  },
+  "CarrotPlants": {
+   "name": "carrot",
+   "rsi": "Objects/Specific/Hydroponics/carrot.rsi",
+   "life": 25,
+   "mature": 10,
+   "produce": 3,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodCarrot",
+   "chems": {
+    "JuiceCarrot": 1.5,
+    "Oculine": 2.5,
+    "Vitamin": 1.4
+   }
+  },
+  "CabbagePlants": {
+   "name": "cabbage",
+   "rsi": "Objects/Specific/Hydroponics/cabbage.rsi",
+   "life": 50,
+   "mature": 7,
+   "produce": 5,
+   "yield": 3,
+   "stages": 1,
+   "water": 0.5,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodCabbage",
+   "chems": {
+    "Nutriment": 2,
+    "Vitamin": 1.4
+   }
+  },
+  "ChiliPlants": {
+   "name": "chili pepper",
+   "rsi": "Objects/Specific/Hydroponics/chili.rsi",
+   "life": 25,
+   "mature": 6,
+   "produce": 6,
+   "yield": 2,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodChiliPepper",
+   "chems": {
+    "CapsaicinOil": 3,
+    "Nutriment": 1.8,
+    "Vitamin": 1.8
+   }
+  },
+  "CornPlants": {
+   "name": "ear of corn",
+   "rsi": "Objects/Specific/Hydroponics/corn.rsi",
+   "life": 25,
+   "mature": 8,
+   "produce": 6,
+   "yield": 2,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodCorn",
+   "chems": {
+    "Nutriment": 2,
+    "Cornmeal": 7
+   }
+  },
+  "EggplantPlants": {
+   "name": "eggplant",
+   "rsi": "Objects/Specific/Hydroponics/eggplant.rsi",
+   "life": 25,
+   "mature": 6,
+   "produce": 6,
+   "yield": 2,
+   "stages": 3,
+   "water": 0.5,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodEggplant",
+   "chems": {
+    "Nutriment": 3,
+    "Vitamin": 1.8
+   }
+  },
+  "GarlicPlants": {
+   "name": "garlic head",
+   "rsi": "Objects/Specific/Hydroponics/garlic.rsi",
+   "life": 25,
+   "mature": 8,
+   "produce": 5,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.5,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodGarlic",
+   "chems": {
+    "Nutriment": 3.5,
+    "Vitamin": 2,
+    "Allicin": 2
+   }
+  },
+  "OnionPlants": {
+   "name": "onion",
+   "rsi": "Objects/Specific/Hydroponics/onion.rsi",
+   "life": 25,
+   "mature": 10,
+   "produce": 7,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.5,
+   "again": true,
+   "gives": "FoodOnion",
+   "chems": {
+    "Nutriment": 3,
+    "Vitamin": 1.8,
+    "Allicin": 1.8
+   }
+  },
+  "OnionRedPlants": {
+   "name": "red onion",
+   "rsi": "Objects/Specific/Hydroponics/onion_red.rsi",
+   "life": 25,
+   "mature": 8,
+   "produce": 6,
+   "yield": 2,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.75,
+   "again": true,
+   "gives": "FoodOnionRed",
+   "chems": {
+    "Nutriment": 3,
+    "Vitamin": 1.8,
+    "Allicin": 1.8
+   }
+  },
+  "PeaPlants": {
+   "name": "pea vine",
+   "rsi": "Objects/Specific/Hydroponics/pea.rsi",
+   "life": 25,
+   "mature": 8,
+   "produce": 6,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.5,
+   "food": 0.5,
+   "again": true,
+   "gives": "FoodPeaPod",
+   "chems": {
+    "Nutriment": 1.8,
+    "Vitamin": 1.5
+   }
+  },
+  "PotatoPlants": {
+   "name": "potato",
+   "rsi": "Objects/Specific/Hydroponics/potato.rsi",
+   "life": 30,
+   "mature": 10,
+   "produce": 3,
+   "yield": 3,
+   "stages": 4,
+   "water": 0.6,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodPotato",
+   "chems": {
+    "Nutriment": 2,
+    "Vitamin": 1.4
+   }
+  },
+  "PumpkinPlants": {
+   "name": "pumpkin",
+   "rsi": "Objects/Specific/Hydroponics/pumpkin.rsi",
+   "life": 55,
+   "mature": 10,
+   "produce": 4,
+   "yield": 2,
+   "stages": 3,
+   "water": 0.5,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodPumpkin",
+   "chems": {
+    "PumpkinFlesh": 3,
+    "Vitamin": 1.5
+   }
+  },
+  "SoybeanPlants": {
+   "name": "soy plant",
+   "rsi": "Objects/Specific/Hydroponics/soybeans.rsi",
+   "life": 25,
+   "mature": 6,
+   "produce": 6,
+   "yield": 3,
+   "stages": 4,
+   "water": 0.5,
+   "food": 0.4,
+   "again": false,
+   "gives": "FoodSoybeans",
+   "chems": {
+    "Nutriment": 1.1
+   }
+  },
+  "TomatoPlants": {
+   "name": "tomato plant",
+   "rsi": "Objects/Specific/Hydroponics/tomato.rsi",
+   "life": 25,
+   "mature": 8,
+   "produce": 6,
+   "yield": 2,
+   "stages": 6,
+   "water": 0.6,
+   "food": 0.4,
+   "again": true,
+   "gives": "FoodTomato",
+   "chems": {
+    "Nutriment": 1.7,
+    "Vitamin": 1.3,
+    "Water": 1.4
+   }
+  },
+  "OatPlants": {
+   "name": "oat stalk",
+   "rsi": "Objects/Specific/Hydroponics/oat.rsi",
+   "life": 25,
+   "mature": 6,
+   "produce": 3,
+   "yield": 3,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.4,
+   "again": false,
+   "gives": "OatBushel",
+   "chems": {
+    "Nutriment": 1.3,
+    "Oats": 5.3
+   }
+  },
+  "RicePlants": {
+   "name": "rice stalk",
+   "rsi": "Objects/Specific/Hydroponics/rice.rsi",
+   "life": 25,
+   "mature": 6,
+   "produce": 3,
+   "yield": 3,
+   "stages": 4,
+   "water": 0.6,
+   "food": 0.4,
+   "again": false,
+   "gives": "RiceBushel",
+   "chems": {
+    "Nutriment": 1.3,
+    "Rice": 5.3
+   }
+  },
+  "SugarcanePlants": {
+   "name": "sugarcane",
+   "rsi": "Objects/Specific/Hydroponics/sugarcane.rsi",
+   "life": 60,
+   "mature": 6,
+   "produce": 6,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.5,
+   "food": 0.75,
+   "again": true,
+   "gives": "Sugarcane",
+   "chems": {
+    "Sugar": 5
+   }
+  },
+  "WheatPlants": {
+   "name": "wheat stalk",
+   "rsi": "Objects/Specific/Hydroponics/wheat.rsi",
+   "life": 25,
+   "mature": 6,
+   "produce": 3,
+   "yield": 3,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.4,
+   "again": false,
+   "gives": "WheatBushel",
+   "chems": {
+    "Nutriment": 1.3,
+    "Flour": 5.3
+   }
+  },
+  "AloePlants": {
+   "name": "aloe",
+   "rsi": "Objects/Specific/Hydroponics/aloe.rsi",
+   "life": 25,
+   "mature": 10,
+   "produce": 3,
+   "yield": 3,
+   "stages": 5,
+   "water": 0.6,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodAloe",
+   "chems": {
+    "Aloe": 2,
+    "Dermaline": 2
+   }
+  },
+  "AmbrosiaVulgarisPlants": {
+   "name": "ambrosia vulgaris",
+   "rsi": "Objects/Specific/Hydroponics/ambrosia_vulgaris.rsi",
+   "life": 25,
+   "mature": 10,
+   "produce": 3,
+   "yield": 3,
+   "stages": 6,
+   "water": 0.6,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodAmbrosiaVulgaris",
+   "chems": {
+    "Nutriment": 2,
+    "Bicaridine": 1.5,
+    "Kelotane": 1.5,
+    "Vitamin": 1.2
+   }
+  },
+  "ChanterellePlants": {
+   "name": "chanterelle mushroom",
+   "rsi": "Objects/Specific/Hydroponics/chanterelle.rsi",
+   "life": 35,
+   "mature": 10,
+   "produce": 7,
+   "yield": 5,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.5,
+   "again": false,
+   "gives": "FoodMushroom",
+   "chems": {
+    "Nutriment": 1
+   }
+  },
+  "CottonPlants": {
+   "name": "cotton plant",
+   "rsi": "Objects/Specific/Hydroponics/cotton.rsi",
+   "life": 25,
+   "mature": 8,
+   "produce": 3,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.75,
+   "again": false,
+   "gives": "CottonBol",
+   "chems": {
+    "Fiber": 5.3
+   }
+  },
+  "GalaxythistlePlants": {
+   "name": "galaxythistle",
+   "rsi": "Objects/Specific/Hydroponics/galaxythistle.rsi",
+   "life": 25,
+   "mature": 10,
+   "produce": 3,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodGalaxythistle",
+   "chems": {
+    "Stellibinin": 3.5
+   }
+  },
+  "LingzhiPlants": {
+   "name": "lingzhi",
+   "rsi": "Objects/Specific/Hydroponics/lingzhi.rsi",
+   "life": 25,
+   "mature": 10,
+   "produce": 3,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodLingzhi",
+   "chems": {
+    "Ultravasculine": 3,
+    "Epinephrine": 3
+   }
+  },
+  "PoppyPlants": {
+   "name": "poppy",
+   "rsi": "Objects/Specific/Hydroponics/poppy.rsi",
+   "life": 25,
+   "mature": 10,
+   "produce": 3,
+   "yield": 3,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.75,
+   "again": false,
+   "gives": "FoodPoppy",
+   "chems": {
+    "Nutriment": 1.2,
+    "Bicaridine": 3
+   }
+  },
+  "SunflowerPlants": {
+   "name": "sunflower",
+   "rsi": "Objects/Specific/Hydroponics/sunflower.rsi",
+   "life": 20,
+   "mature": 6,
+   "produce": 6,
+   "yield": 1,
+   "stages": 3,
+   "water": 0.5,
+   "food": 0.5,
+   "again": false,
+   "gives": "FoodSunflower",
+   "chems": {
+    "Nutriment": 2.3,
+    "Vitamin": 3.5,
+    "Oil": 6
+   }
+  },
+  "TeaPlantPlants": {
+   "name": "tea plant",
+   "rsi": "Objects/Specific/Hydroponics/tea_plant.rsi",
+   "life": 75,
+   "mature": 5,
+   "produce": 3,
+   "yield": 2,
+   "stages": 5,
+   "water": 0.6,
+   "food": 0.75,
+   "again": true,
+   "gives": "LeavesTea",
+   "chems": {
+    "Vitamin": 2
+   }
+  },
+  "TowercapPlants": {
+   "name": "tower cap",
+   "rsi": "Objects/Specific/Hydroponics/towercap.rsi",
+   "life": 80,
+   "mature": 15,
+   "produce": 3,
+   "yield": 5,
+   "stages": 3,
+   "water": 0.6,
+   "food": 0.5,
+   "again": false,
+   "gives": "Log",
+   "chems": {}
+  }
+ }
+}

@@ -17,7 +17,7 @@ export interface Thing {
   id: number; p: string; def: Proto; human: boolean; x: number; y: number; state: number; stateAt: number;
   extra: any; extraVer: number; path: { t: number; x: number; y: number }[]; solidAt: number; born: number;
 }
-export interface ItemView { id: number; p: string; n: string; c?: number; on?: number; s?: number; x?: number; y?: number; r?: number }
+export interface ItemView { id: number; p: string; n: string; c?: number; on?: number; s?: number; v?: number; eat?: number; x?: number; y?: number; r?: number }
 
 const kindOf = (v: number) => wallKindOf(MAP.walls[v - 1]);
 /** This device's copy of the station's fabric: the plans, plus every change it has been shown. */

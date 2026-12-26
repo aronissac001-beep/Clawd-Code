@@ -328,5 +328,41 @@
   "license": "CC-BY-SA-3.0",
   "by": "Taken from tgstation, modified by Carrionamita",
   "source": "https://github.com/tgstation/tgstation/commit/436ba869ebcd0b60b63973fb7562f447ee655205/"
+ },
+ {
+  "file": "Audio/Effects/Fluids/glug.ogg",
+  "license": "CC0-1.0",
+  "by": "Created by brittmosel",
+  "source": "https://freesound.org/people/brittmosel/sounds/529300/"
+ },
+ {
+  "file": "Audio/Effects/Fluids/splash.ogg",
+  "license": "CC0-1.0",
+  "by": "Created by deadrobotmusic",
+  "source": "https://freesound.org/people/deadrobotmusic/sounds/609953/"
+ },
+ {
+  "file": "Audio/Effects/Fluids/flush.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Created by the_toilet_guy",
+  "source": "https://freesound.org/people/the_toilet_guy/sounds/98770/"
+ },
+ {
+  "file": "Audio/Machines/scan_loop.ogg",
+  "license": "CC0-1.0",
+  "by": "steaq on freesound.org",
+  "source": "https://freesound.org/people/steaq/sounds/509249/"
+ },
+ {
+  "file": "Audio/Machines/juicer.ogg",
+  "license": "CC-BY-3.0",
+  "by": "Created by Tomlija, converted to OGG and modified by Nikie.",
+  "source": "https://freesound.org/people/Tomlija/sounds/98053/"
+ },
+ {
+  "file": "Audio/Items/scissors.ogg",
+  "license": "CC0-1.0",
+  "by": "User Hanbaal on freesound.org. Converted to ogg by TheShuEd",
+  "source": "https://freesound.org/people/Hanbaal/sounds/178669/"
  }
 ]

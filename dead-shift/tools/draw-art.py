@@ -41,3 +41,8 @@ def _(d): d.ellipse((11, 12, 20, 21), '#c9dd4a', '#7d8a2a'); d.arc((7, 11, 15, 2
 def _(d): d.rectangle((7, 14, 14, 18), '#16191b', '#2c3236'); d.rectangle((17, 14, 24, 18), '#16191b', '#2c3236'); d.line((14, 15, 17, 15), '#2c3236'); d.line((8, 15, 10, 15), '#6b7880'); d.line((18, 15, 20, 15), '#6b7880')
 @art('parcel')
 def _(d): d.rectangle((9, 11, 22, 23), '#b08d5f', '#5c4528'); d.line((9, 15, 22, 15), '#8b6c45'); d.rectangle((15, 11, 17, 23), '#cdb084')
+# What fills a glass, white so the client can tint it to the drink.
+for n in range(1, 5):
+    def fill(d, n=n):
+        top = 23 - n * 3; k = (top - 9) / 16; d.polygon(((12 + 2 * k, top), (20 - 2 * k, top), (18.4, 24), (13.6, 24)), '#ffffffd0')
+    art(f'fill{n}')(fill)

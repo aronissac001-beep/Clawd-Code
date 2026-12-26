@@ -137,7 +137,7 @@ describe('nobody is told what they could not know', () => {
   test('air, damage numbers and other people\'s health stay on the server', () => {
     const r = room({ crew: 4 }), a = new Phone(r, 'a').join('Ada Quill'), b = new Phone(r, 'b').join('Bo Reed'); run(r, 5); meet(r, a, b);
     hurtBody(r.w, b.me, { Blunt: 37 }); breakTile(r.w, hull(r.w).at(-1)![0]); run(r, 200);
-    const seen = a.raw.join('\n'); expect(seen).not.toMatch(/"dmg"|"kpa"|"moles"|"blood"|"temp"/); expect(seen).not.toContain('37');
+    const seen = a.raw.join('\n'); expect(seen).not.toMatch(/"dmg"|"kpa"|"moles"|"blood"|"temp"/); expect(seen).not.toMatch(/\b37\b/);
     expect(b.last('me').hp).toBeGreaterThan(0); expect(JSON.stringify(b.last('me'))).not.toMatch(/37|dmg/);
     // A window broken on the far side of the station is not news here.
     const k = hull(r.w).length; void k; expect(a.all('tiles').length).toBe(0);

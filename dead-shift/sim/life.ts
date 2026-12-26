@@ -1,6 +1,8 @@
 // What keeps a person alive, and what stops them. Every number is SS14's; the constants
 // below name the prototype or component they come from. Bots and players share all of it.
+import { KITCHEN } from './content.ts';
 import type { Hurt } from './content.ts';
+import { digest, hungrySpeed, spill } from './food.ts';
 import { clearLine } from './actions.ts';
 import { AMMONIA, CO2, G, N2O, O2, PLASMA, R, TRITIUM, CELL, heatCap, pour, mix, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
@@ -15,8 +17,10 @@ export interface Life {
   dmg: Hurt; state: 0 | 1 | 2; stam: number; stamAt: number; stunned: boolean;
   blood: number; bleed: number; breath: number; choking: boolean; temp: number; fire: number; burning: boolean;
   internals: boolean; hurtAt: number; diedAt: number; alerts: string[]; asleep: number; gasp: number; by: string; foe: string;
+  /** Hunger and thirst, what is still in the stomach, and how drunk. */
+  food: number; water: number; gut: Record<string, number>; drunk: number;
 }
-export const newLife = (): Life => ({ dmg: {}, state: 0, stam: 0, stamAt: 0, stunned: false, blood: BLOOD, bleed: 0, breath: 5, choking: false, temp: 310.15, fire: 0, burning: false, internals: false, hurtAt: -999, diedAt: 0, alerts: [], asleep: 0, gasp: 0, by: '', foe: '' });
+export const newLife = (): Life => ({ dmg: {}, state: 0, stam: 0, stamAt: 0, stunned: false, blood: BLOOD, bleed: 0, breath: 5, choking: false, temp: 310.15, fire: 0, burning: false, internals: false, hurtAt: -999, diedAt: 0, alerts: [], asleep: 0, gasp: 0, by: '', foe: '', food: KITCHEN.hunger.start[1], water: KITCHEN.thirst.start[1], gut: {}, drunk: 0 });
 export const sum = (h: Hurt, types?: string[]) => { let n = 0; for (const k in h) if (!types || types.includes(k)) n += h[k]; return n; };
 export const wounds = (e: Ent) => sum(e.body!.life.dmg);
 
@@ -89,6 +93,7 @@ export function limp(w: World, e: Ent): number {
   let f = n >= 80 ? 0.5 : n >= 60 ? 0.7 : 1;
   f *= l.stam >= 80 ? 0.5 : l.stam >= 60 ? 0.7 : 1;
   f *= l.temp < 260 ? 0.7 : l.temp < 280 ? 0.8 : l.temp < 293 ? 0.9 : 1;
+  f *= hungrySpeed(l);
   for (const s of ['outer', 'shoes', 'head']) f *= w.get(b.slots[s])?.def.speed ?? 1;
   return f;
 }
@@ -196,11 +201,12 @@ export function live(w: World, e: Ent) {
     const k = tileOf(w, e), p = w.gas.pressure(k);
     pressure(w, e, p); warmth(w, e, k); flames(w, e, k);
     if (l.state === ALIVE && w.tick - l.hurtAt > 5 * TICK_RATE && wounds(e) > 0) heal(w, e, { Blunt: -0.05, Slash: -0.05, Piercing: -0.05, Heat: -0.07, Cold: -0.07, Shock: -0.07 });
+    digest(w, e, l, (a, on) => flag(l, a, on));
     flag(l, 'fire', l.burning); flag(l, 'breath', l.choking); flag(l, 'bleed', l.bleed > 0.5); flag(l, 'blood', l.blood < BLOOD * 0.9); flag(l, 'nogravity', w.adrift(e.x, e.y)); flag(l, 'internals', l.internals);
   }
   if (t % (2 * TICK_RATE) === 0) breathe(w, e);
   if (t % (3 * TICK_RATE) === 0) {
-    if (l.bleed > 0) { l.blood = Math.max(0, l.blood - l.bleed); l.bleed = Math.max(0, l.bleed - 0.33); w.happenings.push({ k: 'hit', id: e.id, kind: 'Drip' }); }
+    if (l.bleed > 0) { l.blood = Math.max(0, l.blood - l.bleed); spill(w, e.x, e.y, { Blood: l.bleed }); l.bleed = Math.max(0, l.bleed - 0.33); w.happenings.push({ k: 'hit', id: e.id, kind: 'Drip' }); }
     else l.blood = Math.min(BLOOD, l.blood + 1);
     const f = l.blood / BLOOD;
     if (f < 0.9) hurtBody(w, e, { Bloodloss: 0.5 / (0.1 + f) }, { armour: false, quiet: true }); else heal(w, e, { Bloodloss: -f });
