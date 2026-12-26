@@ -601,5 +601,11 @@ for (const r of results) console.log(`  ${r.cfg.seed.padEnd(7)} ${r.cfg.sponsor.
   check(!stuck, 'the guide reaches its last step in every one of them');
 }
 console.log(`\n${maps} maps, ${nSeeds} bot colonies in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+// a dome with too little power used to be refused with "check batteries" while the guide pointed at Launch, and nobody ever landed
+{ const { newcomer } = await import('./newcomer.mjs');
+  const r = newcomer({ seed: 'fresh-a-2', sponsor: 'meridian', commander: 'roboticist', difficulty: 'normal' }, 12, 'casual');
+  check(r.G.colonists.length >= 8 && r.done.includes('ark'), 'a dome short of power does not stop the guide: ' + r.G.colonists.length + ' settlers by sol 12');
+  for (const b of r.G.buildings) if (b.t === 'solar' || b.t === 'wind') b.on = false; for (const b of r.G.buildings) if (b.charge) b.charge = 0; for (let i = 0; i < 40; i++) KC.step(r.G);
+  const why = KC.arkBlock(r.G); check(/no power/.test(why) && /Build \d+ more Solar Array/.test(why), 'a powerless dome says what to build (' + why + ')'); }
 console.log(`${oks} checks passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

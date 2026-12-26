@@ -185,7 +185,9 @@ await noOverflow('building panel');
 await page.tap('#sheet .sh-head button[aria-label=Close]');
 // layers
 await page.tap('[data-tab=layers]');
-for (const l of ['power', 'life', 'drones', 'deposits']) { if (!(await page.isVisible('[data-layer=' + l + ']'))) await page.tap('[data-tab=layers]'); await page.tap('[data-layer=' + l + ']'); await page.waitForTimeout(80); check(await G(() => R.overlay) === l, 'layer ' + l); if (l === 'power' || l === 'drones') await shot('13-layer-' + l); }
+// the panel slides up as it opens: a tap aimed at a row that is still moving lands on its neighbour or between two rows
+const still = () => page.waitForFunction(() => { const s = document.querySelector('#sheet'); return !s.hidden && s.getAnimations({ subtree: true }).every(a => a.playState !== 'running'); });
+for (const l of ['power', 'life', 'drones', 'deposits']) { if (!(await page.isVisible('[data-layer=' + l + ']'))) await page.tap('[data-tab=layers]'); await still(); await page.tap('[data-layer=' + l + ']'); await page.waitForTimeout(80); check(await G(() => R.overlay) === l, 'layer ' + l); if (l === 'power' || l === 'drones') await shot('13-layer-' + l); }
 await page.tap('[data-tab=layers]'); await page.tap('[data-layer=survey]'); await page.waitForTimeout(100);
 const sec = await G(() => { const G = UI.G, k = KC.MAP_N / KC.SECTOR; const i = G.sectors.findIndex(s => !s.st); return i < 0 ? null : { x: (i % k) * KC.SECTOR + 4, y: Math.floor(i / k) * KC.SECTOR + 4, i }; });
 if (sec) { await G(s => R.centerOn(s.x, s.y), sec); await page.waitForTimeout(100); await tapTile(sec.x, sec.y); check(await page.isVisible('#sheet h3:has-text("Sector")'), 'tapping a sector in survey layer opens it'); await page.tap('#sheet button:has-text("Queue survey")'); check(await G(i => UI.G.survey.includes(i), sec.i), 'survey queued'); await shot('14-survey'); await page.tap('#sheet .sh-head button[aria-label=Close]'); }

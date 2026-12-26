@@ -10,6 +10,8 @@ function buildPath(cat, type) {
   return '[data-tab=build]';
 }
 const tipBeds = G => [...(G._domes || new Map()).values()].reduce((a, I) => a + I.cap, 0);
+// the power building an unready dome is waiting for, if that is what holds it up
+const tipPower = G => ([...(G._domes || new Map()).values()].some(I => I.ok && I.cap > 0 && I.b._pf > 0.5) ? null : KC.powerFix(G));
 const tipHas = (G, t, n) => G.buildings.filter(b => b.t === t).length >= (n || 1);
 const TIPS = [
   { id: 'welcome', title: 'Welcome to Kessa', text: 'Your lander is down on a cold, thin-aired world. Drag to look around, pinch to zoom, tap anything to inspect it. Time runs at the top: pause or speed it up whenever you like. The advisor (the bulb at the top) always lists problems and what to build next.', done: () => false, manual: true },
@@ -29,15 +31,18 @@ const TIPS = [
     hl: G => { const d = tipDome(G); if (!d || !d.built) return null; const sh = !$('#sheet').hidden && Sheet.cur; if (sh && $('[data-mod]')) return '[data-mod=' + (tipHas(G, 'quarters') ? (tipHas(G, 'canteen') ? 'hydro' : 'canteen') : 'quarters') + ']'; if (sh && $('#sheet button.pri.grow')) return '#sheet button.pri.grow'; return null; },
     show: G => { const d = tipDome(G); if (!d) return; R.centerOn(d.x + d.s / 2, d.y + d.s / 2); R.sel = { k: 'b', id: d.id }; if (d.built) Panels.addModule(d); else { Panels.building(d); HUD.toast('The dome is still being built. Add modules when it is done.', 'warn'); } } },
   { id: 'research', title: 'Research', text: 'Open Research and pick a technology. Until you have labs and scientists it is slow, but it never stops.', done: G => !!G.research.cur || G.research.queue.length > 0, hl: () => $('#sheet').hidden || !Sheet.cur || Sheet.cur.tab !== 'research' ? '[data-tab=research]' : '[data-tech]:not(.done)', show: () => Panels.research() },
-  { id: 'ark', title: 'Bring people', text: G => (tipBeds(G) ? '' : 'The Living Quarters are still being built: wait for beds before you bring anyone (speed up time if you like). ') + 'Once the dome has beds, power, water and oxygen, open Rockets → Ark, tap Pick best, add two or more food crates in Cargo (farms take a while to start), and Launch. If something is missing, the rocket panel says what.',
+  { id: 'ark', title: 'Bring people', text: G => (!tipBeds(G) ? 'The Living Quarters are still being built: wait for beds before you bring anyone (speed up time if you like). ' : KC.arkBlock(G) ? 'Not ready yet. ' + KC.arkBlock(G) + ' ' : '') + 'Once the dome has beds, power, water and oxygen, open Rockets → Ark, tap Pick best, add two or more food crates in Cargo (farms take a while to start), and Launch. If something is missing, the rocket panel says what.',
     done: G => G.st.everColonists || G.rockets.some(r => r.ark.length),
     // 2.3: the pointer waits for beds, and walks through Cargo → food when the newcomers would go hungry, instead of pointing at
     // Launch and a warning
-    hl: G => { if (!tipBeds(G)) return null; if ($('#sheet').hidden || !Sheet.cur || Sheet.cur.tab !== 'rockets') return '[data-tab=rockets]';
+    hl: G => { if (!tipBeds(G)) return null;
+      // while the dome cannot take anyone, point at the power it lacks (or at nothing), not at a Launch button that refuses
+      if (KC.arkBlock(G)) { const f = tipPower(G); return f ? buildPath('power', f.type) : null; }
+      if ($('#sheet').hidden || !Sheet.cur || Sheet.cur.tab !== 'rockets') return '[data-tab=rockets]';
       const o = UI.order; if (!o || !o.ark.size) return $('#sheet button:not(.on)[data-k=ark]') ? '#sheet .tabs button[data-k=ark]' : $('[data-pick]') ? '[data-pick]' : null;
       // the first ark takes at least two food crates (about five sols for the first settlers), whatever the forecast says
       if (((o.cargo.food || 0) < 2 && !G.st.everColonists) || KC.arkCheck(G, o.ark.size, (o.cargo.food || 0) * 20).some(p => p.startsWith('Food'))) return Sheet.cur.tabK !== 'cargo' ? '#sheet .tabs button[data-k=cargo]' : '[data-add=food]';
-      return '[data-launch]'; }, show: () => Panels.rockets('ark') },
+      return '[data-launch]'; }, show: G => { const f = tipBeds(G) && KC.arkBlock(G) ? tipPower(G) : null; if (f) UI.beginBuild(f.type); else Panels.rockets('ark'); } },
   { id: 'farm', title: 'Food for more people', text: G => { const P = KC.foodPlan(G); return 'Everyone eats about 1 food a sol, and your farms can make about ' + Math.round(P.full + P.wip) + '. Before you bring more people, build a Greenhouse beside the dome (Build → Industry): it feeds about 17 with 6 workers. Farm jobs are filled before other work.'; },
     done: G => { const P = KC.foodPlan(G); return tipHas(G, 'greenhouse') || P.full + P.wip >= 24; }, hl: () => buildPath('industry', 'greenhouse'), show: () => UI.beginBuild('greenhouse') },
   { id: 'jobs', title: 'Work and homes', text: 'Colonists take jobs near their dome. Build a Machine Works and an Ore Extractor so you make your own parts and metals. In People you can see who is unemployed, homeless or unhappy, and fix it with one tap. As the base grows, order more drones: one keeps about 9 buildings in repair.', done: G => tipHas(G, 'works'), hl: () => buildPath('industry', 'works'), show: () => UI.beginBuild('works') },

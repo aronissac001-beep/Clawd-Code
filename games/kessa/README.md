@@ -15,6 +15,7 @@ node games/kessa/tools/test-engine.mjs [n] [sols] # data checks, 24 maps, n bot 
 node games/kessa/tools/test-ui.mjs [shotDir]      # drives the page at 390x844 with touch; optional screenshot directory
 node games/kessa/tools/soak.mjs [sols] [seed]     # long-run soak: one bot colony for 420 sols, past Independence and through Reshaping Kessa
 node games/kessa/tools/balance.mjs [diff] [from] [to] # bot balance: seeds e-<from>..e-<to-1> for 200 sols (normal 0-8, hard 0-5, easy 0-3)
+node games/kessa/tools/newcomer.mjs [diffs] [seeds] [sols] [attentive|casual] # a player who only follows the guide and the advisor (default easy,normal 12 45)
 ```
 
 `test-ui.mjs` needs Playwright with Chromium already installed (`require('playwright')`).
@@ -403,8 +404,42 @@ Art, playability and small fixes; no rules or balance changed (the engine only w
   12. The power and research chips are right straight after loading (see above).
 - **Performance, to pay for the richer art:** the sky is painted only where the ground does not cover it (the map's diamond is cut out of the fill, and the fill is skipped when the ground covers the whole view, which is every zoom people play at); far away a wind turbine's three blades are one fill.
 
+## Version 2.4: food for newcomers, a clearer HUD, fields of panels
+
+- **Following the guide no longer starves the colony.** `tools/newcomer.mjs` plays exactly what the guide and the advisor say. The fixes are in advice, not in supplies or yields:
+  - The guide has a **farm step** (14 steps in all) and fills the first ark only with as many people as the farms, stores and cargo can feed. **Pick best** does the same.
+  - When a finished dome lacks power, the ark refusal names what to build, and the guide points there instead of at a Launch button that refuses. One newcomer in 32 never got anyone to land before this.
+  - The advisor plans food ahead (`foodPlan`): farms standing, farms being built, crews they lack, people on the way. It names the remedy and offers it as a button: build a farm, staff it, order crates. The ark check says what would feed the newcomers.
+  - **Jobs:** when stores are below about 12 sols, enough farm jobs to feed everyone are filled first. A workplace set to High that has nobody at all gets one full shift from Normal or Low work.
+- **HUD:**
+  - Six vital numbers (funding, people, power, water, oxygen, food) always fit at 375 px; an arrow pages to the materials, the most urgent first, and carries a dot when one of them is short.
+  - Messages lie above a half-height panel, in their own strip in a tall one, and never over a control.
+  - Seven bottom tabs instead of eight: the **log** is now a tab of the advisor.
+  - The orange ring belongs to the guide's card: it goes when the card does, and never sits on a Close button.
+  - A danger shows its whole sentence in a 44 px button.
+- **Art:** solar arrays are long tracker tables that join into one field with service lanes; batteries are racks on a shared plinth. Both come in several versions, fixed by the tile. The Research Station (three versions), the Storm Observatory and the Deep Institute are remodelled. All colours still come from `palette.js`.
+- **Expeditions:** every Expedition Pad has its own skimmer, so a second pad lets a second expedition fly. A medic in the crew halves injuries, as the help text already said.
+- **Bugs fixed:** High priority did not staff an empty farm; the ice forecast ignored a second drill on a deposit; cable, pipe and buildings out of every drone's reach were not reported; the advisor ordered more Air Synthesizers when the existing ones lacked power; the shortcut buttons on Rockets → Fleet and "Plan an expedition" changed nothing; a rocket order carried over into another colony; the new-alert mark stopped after 250 log lines; messages were hidden behind full screens; the first anomaly and the first dust storm never paid their grants; a silent beacon showed an error; a worn dome cost its comfort once per module; a rival hiring "one of your engineers" took anybody; a lab accident could hurt one scientist instead of two; large domes vanished from the map while still half in view.
+- **Memory:** sprites of other zoom steps are dropped when they have not been drawn for a while.
+
 ## Latest test results
 
+- **2.4**:
+  - `test-engine.mjs`: 886 checks passed, 0 failed (24 maps, 6 bot colonies; the winnable run reaches Independence on sol 94). New: one check per rule bug above, and four newcomer colonies over 30 sols.
+  - `test-ui.mjs`: 146-147 checks passed, 0 failed (two runs; a few checks depend on what the colony happens to show). New at 390 and 375 px: vital numbers, messages against every control on 16 panels, the ring, the shortcut buttons, the danger button, the ark check, domes at the edge of the view. The tab check expects seven tabs. The danger check now waits for the air to run out, not for the first colonist in poor health.
+  - `soak.mjs` (420 sols): 14 checks passed, 0 failed.
+  - **Newcomers**, 12 colonies each over 45 sols, 2.3 → 2.4:
+
+    | Difficulty, style | Colonies that went hungry | Deaths | On rations at sol 30 |
+    |---|---|---|---|
+    | Settled, attentive | 9 → 0 | 85 → 0 | 9 → 0 |
+    | Settled, casual | 7 → 0 | 56 → 0 | 9 → 0 |
+    | Frontier, attentive | 7 → 0 | 32 → 0 | 12 → 0 |
+    | Frontier, casual | 9 → 0 | 64 → 0 | 11 → 0 |
+
+  - **Bot balance over 200 sols**, 2.3 → 2.4 on the same seeds: Frontier 6/8 → 6/8, Settled 3/3 → 3/3, Brink 3/5 → 2/5. Because five colonies say little, Brink was also played on 30 seeds: 11 won and 3 lost → 12 won and 5 lost.
+  - **Canvas memory** (a 280-building colony, 390x844 at 3x, after garbage collection), zoom 0.5 / 1 / 1.7: 45.7 / 56.5 / 63.9 MB → 46.5 / 58.5 / 63.6 MB, and 41.6 / 50.9 / 61.6 MB once the view has rested.
+  - **Main-thread CPU time per frame**, same colony, zoom 0.4 / 0.8 / 1.6 by day: 14.1 / 15.5 / 16.6 → 14.7 / 16.8 / 19.7 ms; by night 22.5 / 27.1 / 21.1 → 23.6 / 28.3 / 24.0 ms (spread about 1 ms). Close up, part of the difference is the domes at the edge that 2.3 left out.
 - **2.3** (polish round; the engine only words a few advisor lines better):
   - `test-engine.mjs`: 869 checks passed, 0 failed (24 maps, 6 bot colonies in 224 s; the winnable run reaches Independence on sol 98, as before).
   - `test-ui.mjs`: 127 checks passed, 0 failed. New: the clock fits "Sol 15x" with the Independence flag and the hour at 375 px, the power chip has the real balance right after loading a save, and the advisor's Order food fills the cargo and opens Rockets → Cargo. The Build → Base check now waits for the tab to render (on a machine loaded by other work it once looked before the cards were there).

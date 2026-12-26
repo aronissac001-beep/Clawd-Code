@@ -15,7 +15,11 @@ function arkBlock(G) {
   if (!list.some(I => I.ok)) return 'Your dome is still under construction.';
   if (!list.some(I => I.ok && I.cap > 0)) return G.buildings.some(b => b.mod && MODULES[b.t].housing && !b.built) ? 'Living Quarters are still being built in the dome.' : 'Add Living Quarters to the dome: colonists need beds.';
   const homes = list.filter(I => I.ok && I.cap > 0);
-  if (!homes.some(I => I.b._pf > 0.5)) return 'The dome has no power right now (check batteries for the night).';
+  if (!homes.some(I => I.b._pf > 0.5)) {
+    // say what to build: at midday the cause is too few arrays, not the batteries
+    const f = powerFix(G), pb = powerBudget(G);
+    return 'The dome has no power right now. ' + (f ? 'Build ' + f.n + ' more ' + BUILDINGS[f.type].name + (f.n > 1 ? 's' : '') + (f.type === 'battery' ? ' to last the night.' : '.') : pb.planned ? 'The power sites under construction will fix that.' : 'Check that it is on the main power grid, or wait for daylight.');
+  }
   if (!homes.some(I => I.b._pf > 0.5 && (I.b._of === undefined || I.b._of >= 0.99))) return 'The dome is short of oxygen: it needs an Air Synthesizer on its pipe network.';
   if (!homes.some(I => I.b._pf > 0.5 && (I.b._of === undefined || I.b._of >= 0.99) && (I.b._wf === undefined || I.b._wf >= 0.99))) return 'The dome is short of water: it needs an Ice Drill or Condenser on its pipe network.';
   return null;
