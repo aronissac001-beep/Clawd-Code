@@ -78,8 +78,8 @@ a { color: var(--acc); }
 #hud { position: absolute; inset: 0; pointer-events: none; }
 #hud > * { pointer-events: auto; }
 #top { position: absolute; top: 0; left: 0; right: 0; padding: calc(var(--sat) + 4px) calc(var(--sar) + 6px) 5px calc(var(--sal) + 6px);
-  background: linear-gradient(180deg, rgba(4, 5, 14, .97), rgba(8, 10, 28, .9)); border-bottom: 1px solid var(--edge-1);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  background: linear-gradient(180deg, rgba(4, 5, 14, .98), rgba(8, 10, 28, .95)); border-bottom: 1px solid var(--edge-1);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .55); }
 #top::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, rgba(98, 212, 255, .5), transparent); }
 #row1 { display: flex; align-items: center; gap: 6px; }
 #dateBox { flex: 1; min-width: 0; text-align: center; line-height: 1.12; }
@@ -91,7 +91,7 @@ a { color: var(--acc); }
 .seg button.on { background: linear-gradient(180deg, rgba(98, 212, 255, .3), rgba(98, 212, 255, .12)); color: #fff; box-shadow: 0 -2px 0 var(--acc) inset; }
 #speeds button[data-sp="0"].on { background: linear-gradient(180deg, rgba(255, 201, 92, .34), rgba(255, 201, 92, .12)); box-shadow: 0 -2px 0 var(--gold) inset; }
 #speeds button svg.i path { stroke: currentColor; }
-#resbar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; margin-top: 5px; }
+#resbar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; margin-top: 5px; }
 .res { min-width: 0; min-height: 44px; padding: 3px 0 2px; border-radius: var(--r1); background: rgba(255, 255, 255, .025); border: 1px solid transparent; box-shadow: none; flex-direction: column; gap: 1px; line-height: 1.05; }
 .res svg.i { width: 14px; height: 14px; }
 .res .v { font-size: 12.5px; font-weight: 720; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.01em; }
@@ -99,12 +99,16 @@ a { color: var(--acc); }
 .res .d.mut { color: var(--text-3); }
 .res.alert { border-color: rgba(255, 107, 129, .55); background: rgba(255, 107, 129, .1); }
 .res.alert .v { color: #ffd0d7; }
-#sideBtns { position: absolute; right: calc(var(--sar) + 8px); top: calc(var(--sat) + 114px); display: flex; flex-direction: column; gap: 10px; }
+#sideBtns { position: absolute; right: calc(var(--sar) + 8px); top: calc(var(--sat) + 114px); display: flex; flex-flow: column wrap-reverse; align-content: flex-start; gap: 8px; }
+#sideBtns.tight > :not(#btnView):not(#btnAlerts) { display: none; }
 .fab { width: 46px; height: 46px; border-radius: 23px; padding: 0; background: radial-gradient(circle at 50% 30%, rgba(34, 40, 90, .95), rgba(10, 12, 32, .92)); border-color: var(--edge-3); position: relative; box-shadow: 0 6px 18px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .08) inset; color: var(--text); }
 .fab svg.i { width: 22px; height: 22px; }
 .pip { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 6px; background: var(--gold); border: 2px solid var(--ink-0); box-shadow: 0 0 8px rgba(255, 201, 92, .7); }
 .pip.red { background: var(--bad); box-shadow: 0 0 8px rgba(255, 107, 129, .7); }
-#toasts { position: absolute; left: 0; right: 62px; top: calc(var(--sat) + 114px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 8px; pointer-events: none; }
+#toasts { position: absolute; left: 0; right: 62px; top: calc(var(--sat) + 114px); z-index: 12; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 8px; pointer-events: none; }
+#toasts.over { top: auto; bottom: calc(var(--sab) + 14px); right: 0; align-items: center; }
+#toasts.over .news { display: none; }
+#toasts.over.high { top: calc(var(--sat) + 6px); bottom: auto; }
 .toast { pointer-events: none; max-width: 330px; background: linear-gradient(90deg, rgba(20, 24, 56, .97), rgba(12, 14, 36, .95)); border: 1px solid var(--edge-2); border-left: 3px solid var(--acc); border-radius: var(--r2); padding: 9px 12px;
   font-size: 13.5px; box-shadow: var(--e2); animation: tin .26s var(--ease); min-height: 44px; display: flex; align-items: center; }
 .toast.good { border-left-color: var(--good); } .toast.bad { border-left-color: var(--bad); background: linear-gradient(90deg, rgba(56, 18, 34, .97), rgba(20, 12, 30, .95)); } .toast.major, .toast.war { border-left-color: var(--gold); } .toast.event { border-left-color: var(--violet); }
@@ -113,22 +117,35 @@ a { color: var(--acc); }
   border-radius: 22px; padding: 10px 16px; font-size: 14px; display: flex; gap: 10px; align-items: center; white-space: nowrap; z-index: 2; box-shadow: var(--e2), 0 0 20px rgba(98, 212, 255, .2); }
 #bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; pointer-events: none; }
 #bottom > * { pointer-events: auto; }
-#nav { display: grid; grid-template-columns: repeat(6, 1fr); background: linear-gradient(180deg, rgba(8, 10, 26, .94), rgba(4, 5, 14, .99)); border-top: 1px solid var(--edge-1);
-  padding: 3px calc(var(--sar) + 4px) calc(var(--sab) + 4px) calc(var(--sal) + 4px); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#nav { display: grid; grid-template-columns: repeat(6, 1fr); background: linear-gradient(180deg, rgba(8, 10, 26, .97), rgba(4, 5, 14, .99)); border-top: 1px solid var(--edge-1);
+  padding: 3px calc(var(--sar) + 4px) calc(var(--sab) + 4px) calc(var(--sal) + 4px); }
 #nav button { flex-direction: column; gap: 3px; background: transparent; border: 0; box-shadow: none; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); min-height: 52px; padding: 0; position: relative; letter-spacing: .01em; }
+#nav button svg.i path { stroke: currentColor; }
 #nav button svg.i { width: 23px; height: 23px; transition: transform .2s var(--ease); }
 #nav button::before { content: ''; position: absolute; top: -3px; left: 50%; width: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--acc); box-shadow: 0 0 10px var(--acc); transform: translateX(-50%); transition: width .22s var(--ease); }
 #nav button.on { color: var(--acc-2); }
 #nav button.on::before { width: 26px; }
 #nav button.on svg.i { transform: translateY(-1px) scale(1.06); filter: drop-shadow(0 0 6px rgba(98, 212, 255, .55)); }
 #nav .pip { top: 3px; right: calc(50% - 19px); }
-#sel { margin: 0 6px 6px; background: linear-gradient(180deg, rgba(20, 24, 56, .95), rgba(10, 12, 30, .96)); border: 1px solid var(--edge-2); border-radius: var(--r4); box-shadow: 0 -8px 34px rgba(0, 0, 0, .65), 0 1px 0 rgba(255, 255, 255, .06) inset;
-  max-height: 42vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 12px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: sup .22s var(--ease); }
-@keyframes sup { from { transform: translateY(12px); opacity: .4; } }
+#sel { margin: 0 6px 6px; background: linear-gradient(180deg, rgba(20, 24, 56, .97), rgba(10, 12, 30, .98)); border: 1px solid var(--edge-2); border-radius: var(--r4); box-shadow: 0 -8px 34px rgba(0, 0, 0, .65), 0 1px 0 rgba(255, 255, 255, .06) inset;
+  max-height: min(55vh, 480px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 10px 12px 0; animation: sup .2s var(--ease); }
+@keyframes sup { from { transform: translateY(12px); } }
+#sel > div { padding-bottom: 12px; }
+#sel > .peek, #sel > .open { padding-bottom: 0; }
+#sel > .peek { touch-action: none; }
 #sel .hd { display: flex; align-items: center; gap: 10px; }
+#sel .hd { touch-action: none; }
+#sel .open .hd { position: sticky; top: -10px; z-index: 1; margin: -10px -12px 0; padding: 10px 12px 6px; background: #141838; }
+#sel .hd .icon { margin: -4px -6px -4px 0; }
+#sel .selmore { display: flex; width: calc(100% + 24px); margin: 2px -12px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--text-2); font-size: 13px; font-weight: 600; }
+#sel .open .selmore { position: sticky; bottom: 0; background: linear-gradient(180deg, rgba(11, 13, 33, 0), #0b0d21 26%); }
+#sel .selmore svg.i { width: 15px; height: 15px; }
+svg.i.up { transform: rotate(-90deg); } svg.i.dn { transform: rotate(90deg); }
 #sel .tt { font-weight: 720; font-size: var(--fs-lg); letter-spacing: .005em; }
 #sel .st { color: var(--text-2); font-size: var(--fs-sm); }
-#sel .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#sel .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#sel .acts.col { flex-direction: column; }
+#sel .sub { margin: 10px 0 6px; }
 #sel .acts button { flex: 1 1 auto; font-size: 14px; }
 .sub { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .12em; color: var(--text-3); margin: 16px 0 8px; font-weight: 750; }
 .sub::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--edge-2), transparent); }
@@ -155,8 +172,7 @@ canvas.pl { flex: none; border-radius: 50%; }
 /* ---------- screens ---------- */
 #screens { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
 .screen { position: absolute; inset: 0; background: radial-gradient(120% 60% at 50% -8%, #1b1f55 0%, #0b0d24 52%, var(--ink-0) 100%); pointer-events: auto; display: flex; flex-direction: column; }
-.screen.enter { animation: sin .26s var(--ease); }
-@keyframes sin { from { transform: translateY(18px); opacity: .25; } }
+/* a new screen is solid from its first frame; only its cards settle into place, so nothing underneath shows through */
 .screen .head { display: flex; align-items: center; gap: 10px; padding: calc(var(--sat) + 6px) calc(var(--sar) + 8px) 6px calc(var(--sal) + 12px); border-bottom: 1px solid var(--edge-1); background: rgba(4, 5, 16, .55); position: relative; }
 .screen .head::after { content: ''; position: absolute; left: 0; right: 30%; bottom: -1px; height: 1px; background: linear-gradient(90deg, rgba(98, 212, 255, .55), transparent); }
 .screen .head .badge { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: linear-gradient(180deg, rgba(98, 212, 255, .2), rgba(98, 212, 255, .06)); border: 1px solid rgba(98, 212, 255, .35); color: var(--acc-2); }
@@ -169,9 +185,8 @@ canvas.pl { flex: none; border-radius: 50%; }
 .screen .tabs button.on { color: #fff; background: linear-gradient(180deg, transparent, rgba(98, 212, 255, .1)); box-shadow: none; }
 .screen .tabs button.on::after { transform: scaleX(1); }
 .screen .body { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 12px calc(var(--sar) + 12px) calc(var(--sab) + 24px) calc(var(--sal) + 12px); }
-.screen.enter .body > * { animation: rise .32s var(--ease) both; }
-.screen.enter .body > :nth-child(2) { animation-delay: .03s; } .screen.enter .body > :nth-child(3) { animation-delay: .06s; } .screen.enter .body > :nth-child(n+4) { animation-delay: .09s; }
-@keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+.screen.enter .body > * { animation: rise .2s var(--ease) both; }
+@keyframes rise { from { transform: translateY(10px); } }
 .card { background: linear-gradient(180deg, rgba(28, 32, 74, .88), rgba(14, 17, 42, .9)); border: 1px solid var(--edge-1); border-radius: var(--r3); padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--e1); position: relative; }
 .card h3 { margin: 0 0 6px; font-size: var(--fs-md); font-weight: 720; letter-spacing: .005em; }
 .kv { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4px 12px; font-size: 13.5px; }
@@ -209,11 +224,11 @@ canvas.pl { flex: none; border-radius: 50%; }
 
 /* ---------- modal & popovers ---------- */
 #modal { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
-.veil { position: absolute; inset: 0; background: rgba(2, 3, 10, .74); pointer-events: auto; display: flex; align-items: center; justify-content: center; padding: calc(var(--sat) + 14px) calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px); animation: fin .22s; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.veil { position: absolute; inset: 0; background: rgba(2, 3, 10, .82); pointer-events: auto; display: flex; align-items: center; justify-content: center; padding: calc(var(--sat) + 14px) calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px); animation: fin .12s; }
 @keyframes fin { from { background: rgba(2, 3, 10, 0); } }
-.dlg { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; background: linear-gradient(180deg, #1b1f50, #0d0f28 70%); border: 1px solid var(--edge-3); border-radius: var(--r4); padding: 16px; box-shadow: var(--e3), 0 0 50px rgba(98, 212, 255, .08); position: relative; animation: pop .26s var(--ease); }
+.dlg { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; background: linear-gradient(180deg, #1b1f50, #0d0f28 70%); border: 1px solid var(--edge-3); border-radius: var(--r4); padding: 16px; box-shadow: var(--e3), 0 0 50px rgba(98, 212, 255, .08); position: relative; animation: pop .18s var(--ease); }
 .dlg::before { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 2px; border-radius: 0 0 2px 2px; background: linear-gradient(90deg, transparent, var(--tint, var(--acc)), transparent); box-shadow: 0 0 14px var(--tint, var(--acc)); }
-@keyframes pop { from { transform: scale(.95) translateY(8px); opacity: 0; } }
+@keyframes pop { from { transform: scale(.97) translateY(6px); } }
 .dlg h3 { margin: 4px 0 8px; font-size: var(--fs-xl); font-weight: 760; letter-spacing: .005em; }
 .dlg p { margin: 6px 0 10px; color: #d6d9fa; font-size: 14.5px; line-height: 1.5; }
 .dlg .opts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
@@ -227,17 +242,19 @@ canvas.pl { flex: none; border-radius: 50%; }
 #pop { position: absolute; left: 8px; right: 8px; top: calc(var(--sat) + 114px); max-width: 420px; margin: 0 auto; background: linear-gradient(180deg, rgba(24, 28, 64, .98), rgba(12, 14, 36, .98)); border: 1px solid var(--edge-3); border-radius: var(--r3); padding: 12px 14px; box-shadow: var(--e3); pointer-events: auto; z-index: 5; max-height: 60vh; overflow-y: auto; animation: pop .2s var(--ease); }
 #tip { position: absolute; left: 10px; right: 64px; top: calc(var(--sat) + 114px); max-width: 440px; margin: 0 auto; background: linear-gradient(180deg, #24306a, #151a44); border: 1px solid var(--acc); border-radius: var(--r3); padding: 12px 14px; pointer-events: auto; z-index: 4; box-shadow: var(--e3), 0 0 26px rgba(98, 212, 255, .15); animation: pop .26s var(--ease); font-size: 14px; line-height: 1.45; }
 #tip b { color: var(--acc-2); }
+#tip.line { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; font-size: 13px; line-height: 1.32; }
+#tip.line button { flex: none; }
 
 /* ---------- menu ---------- */
 .menu { align-items: center; justify-content: flex-start; background: transparent; overflow-y: auto; }
 .menu .mwrap { width: 100%; max-width: 420px; padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 24px); display: flex; flex-direction: column; gap: 10px; }
-.menu .back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 1px solid var(--edge-3); background: rgba(10, 12, 32, .75); color: var(--text); text-decoration: none; font-size: 14.5px; font-weight: 620; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.menu .back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 1px solid var(--edge-3); background: rgba(10, 12, 32, .88); color: var(--text); text-decoration: none; font-size: 14.5px; font-weight: 620; }
 .logo { text-align: center; margin: 9vh 0 3vh; position: relative; }
 .logo h1 { margin: 0; font-size: 46px; letter-spacing: .26em; font-weight: 250; background: linear-gradient(180deg, #ffffff 20%, #b5edff 55%, #7c8cff); -webkit-background-clip: text; background-clip: text; color: transparent; padding-left: .26em; filter: drop-shadow(0 0 18px rgba(98, 212, 255, .35)); }
 .logo .rule { width: 180px; height: 1px; margin: 12px auto 10px; background: linear-gradient(90deg, transparent, var(--acc), transparent); box-shadow: 0 0 10px var(--acc); }
 .logo div { color: var(--text-2); letter-spacing: .32em; font-size: var(--fs-xs); text-transform: uppercase; font-weight: 600; }
 .menu .mwrap > button { min-height: 54px; font-size: var(--fs-lg); border-radius: var(--r3); }
-.mbtn { justify-content: flex-start !important; gap: 14px !important; padding: 0 18px !important; background: linear-gradient(180deg, rgba(30, 36, 84, .82), rgba(14, 17, 44, .82)) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.mbtn { justify-content: flex-start !important; gap: 14px !important; padding: 0 18px !important; background: linear-gradient(180deg, rgba(30, 36, 84, .92), rgba(14, 17, 44, .92)) !important; }
 .mbtn svg.i { width: 22px; height: 22px; color: var(--acc-2); }
 .mbtn .t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
 .mbtn .t small { font-size: 12px; font-weight: 500; color: var(--text-2); }
@@ -276,7 +293,13 @@ svg.flip { transform: scaleX(-1); opacity: .5; }
 .goal.done .ck { background: #2f9a62; border-color: var(--good); color: #fff; box-shadow: 0 0 10px rgba(110, 231, 160, .4); }
 .goal.done .gt { color: var(--text-2); text-decoration: line-through; }
 .vrow { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 13.5px; }
-#hud.hasbanner #toasts, #hud.hasbanner #hint { top: calc(var(--sat) + 158px); }
+#app.hasbanner #toasts:not(.over), #app.hasbanner #hint { top: calc(var(--sat) + 158px); }
+.dlg.alerts .sub { margin: 10px 0 6px; }
+.dlg.alerts h3 { margin-bottom: 4px; }
+.item.alert { min-height: 44px; padding: 5px 8px; margin-bottom: 5px; }
+.item.alert .nm { font-size: 13.5px; line-height: 1.3; }
+.dlg .opts.bar2 { flex-direction: row; position: sticky; bottom: -16px; margin: 6px -16px -16px; padding: 10px 16px 16px; background: linear-gradient(rgba(14, 16, 40, 0), #0e1028 35%); }
+.dlg .opts.bar2 button { flex: 1; justify-content: center; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
@@ -340,7 +363,6 @@ svg.flip { transform: scaleX(-1); opacity: .5; }
       <button id="btnGoals" class="fab" aria-label="First goals" hidden></button>
     </div>
     <button id="vbanner" hidden></button>
-    <div id="toasts"></div>
     <div id="hint" hidden></div>
     <div id="bottom">
       <div id="sel" hidden></div>
@@ -349,13 +371,14 @@ svg.flip { transform: scaleX(-1); opacity: .5; }
   </div>
   <div id="screens"></div>
   <div id="modal"></div>
+  <div id="toasts"></div>
   <div id="pop" hidden></div>
 </div>
 <script id="engine">
 // ===== core.js : namespace, seeded RNG, helpers, names, graph search =====
 'use strict';
 var SW = {};
-var SW_VERSION = '1.0.0';
+var SW_VERSION = '1.1.0';
 var SAVE_FORMAT = 1;
 var DAYS_MONTH = 30, DAYS_YEAR = 360;
 
@@ -1199,7 +1222,10 @@ var SPECIES_PRESETS = [
 
 function log(G, eid, msg, sys, kind) {
   G.log.push({ d: G.day, e: eid, m: msg, s: sys == null ? -1 : sys, k: kind || 'info' });
-  if (G.log.length > 600) G.log.splice(0, G.log.length - 500);
+  if (G.log.length > 600) { // drop the oldest entries; readers that remember a position (uiLog, the log pip) move with it
+    const n = G.log.length - 500; G.log.splice(0, n);
+    G.uiLog = Math.max(0, (G.uiLog || 0) - n); G.logCut = (G.logCut || 0) + n;
+  }
 }
 SW.log = log;
 function dateOf(day) { const y = START_YEAR + Math.floor(day / DAYS_YEAR), m = Math.floor((day % DAYS_YEAR) / DAYS_MONTH) + 1, d = day % DAYS_MONTH + 1; return { y, m, d }; }
@@ -1385,6 +1411,10 @@ function monthly(G) {
   for (const e of G.empires) {
     if (e.kind !== 'major' || !e.alive) continue;
     monthlyEconomy(G, e);
+    if (e.autoTrade && !e.ai) { // the player's own standing trades, by the same rules the other empires use
+      const a = e.res.alloys; aiMarket(G, e);
+      if (e.res.alloys > a + 1 && !e.tradeTold) { e.tradeTold = 1; log(G, e.id, `Standing trades bought ${Math.round(e.res.alloys - a)} alloys with spare energy. You can switch them off under Empire, Market.`, -1, 'build'); }
+    }
     monthlyResearch(G, e);
     expireTimed(G, e);
   }
@@ -1405,7 +1435,11 @@ function serializeGame(G) { return JSON.stringify(G, (k, v) => (k.charCodeAt(0) 
 function deserializeGame(str) {
   const G = JSON.parse(str);
   if (!G || G.v !== SAVE_FORMAT || !Array.isArray(G.systems)) throw new Error('Not a Starwake save');
+  if (G.uiLog > G.log.length) G.uiLog = G.log.length;
+  if (G.crisis && G.crisis.stage === 3) freeHollowSystems(G);
   updateOwnership(G);
+  // saves from before 1.1 could hold an empire whose capital the Hollow Choir had emptied
+  for (const e of G.empires) if (e.kind === 'major' && e.alive) { const p = G.planets[e.capital]; if (!p || !p.col || p.col.owner !== e.id) { reseatCapital(G, e); updateOwnership(G); } }
   return G;
 }
 SW.serializeGame = serializeGame; SW.deserializeGame = deserializeGame;
@@ -1842,12 +1876,14 @@ function techWeight(G, e, t) {
 }
 function drawOptions(G, e, stream) {
   const r = e.research[stream];
-  const avail = availableTechs(G, e, stream).filter(t => !r.opts.includes(t.id));
+  const all = availableTechs(G, e, stream), avail = all.filter(t => !r.opts.includes(t.id));
   const out = [];
   while (out.length < 3 && avail.length) {
     const t = rweighted(G, avail, x => techWeight(G, e, x));
     out.push(t.id); avail.splice(avail.indexOf(t), 1);
   }
+  // near the end of a stream the cards passed over last time come back before the costly repeatable
+  for (const t of all) if (out.length < 3 && !out.includes(t.id)) out.push(t.id);
   if (out.length < 3) out.push('rep_' + stream);
   r.opts = out;
 }
@@ -2052,7 +2088,9 @@ function autoDesigns(G, e) {
   for (const h of HULL_KEYS) {
     if (!hullAvailable(e, h)) continue;
     const comps = autoDesignComps(e, h);
-    const same = e.designs.find(d => d.hull === h && !d.obsolete && d.comps.join() === comps.join());
+    // a player who turned auto-design off only gets a first design for a new hull, and one that was replaced or retired stays that way
+    if (!e.autoDesign && e.designs.some(d => d.hull === h)) continue;
+    const key = comps.join(), same = e.designs.find(d => d.hull === h && (!d.obsolete || (d.auto && !e.ai)) && d.comps.join() === key);
     if (same) continue;
     const mk = e.designs.filter(d => d.hull === h).length + 1;
     if (e.autoDesign) for (const d of e.designs) if (d.hull === h && d.auto) d.obsolete = 1;
@@ -2141,8 +2179,14 @@ function dangerFor(G, f) {
   };
 }
 function moveTo(G, f, dest) {
+  const r = routeFor(G, f, dest); if (typeof r === 'string') return r;
+  f.path = r; return null;
+}
+// why this fleet cannot go there, or null when a route is open
+SW.routeError = (G, f, dest) => { const r = routeFor(G, f, dest); return typeof r === 'string' ? r : null; };
+function routeFor(G, f, dest) {
   if (f.stationary) return 'Cannot move';
-  if (dest === f.sys && f.prog === 0) { f.path = []; return null; }
+  if (dest === f.sys && f.prog === 0) return [];
   const start = f.prog > 0 && f.path.length ? f.path[0] : f.sys;
   if (militaryBlocked(G, f, dest)) return 'Their borders are closed to our warships (no Open Lanes treaty)';
   const closed = (f.kind === 'war' || f.kind === 'army') && G.empires[f.owner].kind === 'major' ? (sid) => militaryBlocked(G, f, sid) ? Infinity : 0 : null;
@@ -2150,8 +2194,7 @@ function moveTo(G, f, dest) {
   let p = findPath(G, start, dest, avoid);
   if (!p && avoid && avoid !== closed) p = findPath(G, start, dest, closed);
   if (!p) return closed ? 'No route open to warships (closed borders block the way)' : 'No route';
-  f.path = f.prog > 0 && f.path.length ? [start].concat(p) : p;
-  return null;
+  return f.prog > 0 && f.path.length ? [start].concat(p) : p;
 }
 SW.moveTo = moveTo;
 // warships and armies may not enter another empire's space unless at war, allied, or granted Open Lanes
@@ -2179,7 +2222,7 @@ function pushOutFleets(G, a, b) {
     if (best < 0) continue;
     f.expel = 1; f.order = null; f.work = 0;
     if (moveTo(G, f, best)) f.expel = 0;
-    else if (!G.empires[a].ai) log(G, a, `${f.name} must leave ${G.empires[b].name} space now that our access has ended.`, here, 'info');
+    else if (!G.empires[a].ai) log(G, a, `${f.name} must leave ${G.empires[b].name} space: its borders are closed to our warships.`, here, 'info');
   }
 }
 SW.pushOutFleets = pushOutFleets;
@@ -2192,6 +2235,17 @@ function moveFleets(G) {
   for (const f of G.fleets.slice()) {
     if (!f.path.length) continue;
     if (f.lockDays > 0) { f.lockDays--; continue; }
+    // borders can close while a fleet is under way: find another road, or stop short of them
+    if (f.prog === 0 && militaryBlocked(G, f, f.path[0])) {
+      const dest = f.path[f.path.length - 1], e = G.empires[f.owner];
+      if (moveTo(G, f, dest)) {
+        f.path = []; f.order = null; f.work = 0;
+        if (militaryBlocked(G, f, f.sys)) pushOutFleets(G, f.owner, G.systems[f.sys].owner); // this system was claimed around us
+        else if (!e.ai) log(G, e.id, `${f.name} stopped at ${G.systems[f.sys].name}: the borders ahead are closed to our warships.`, f.sys, 'info');
+        continue;
+      }
+      if (!f.path.length) continue;
+    }
     const a = G.systems[f.sys], b = G.systems[f.path[0]];
     const L = Math.max(1, hyp(a.x - b.x, a.y - b.y));
     f.prog += fleetSpeed(G, f) / L;
@@ -2227,7 +2281,7 @@ function canOutpost(G, e, sid) {
   if (own.length && !s.lanes.some(w => G.systems[w].owner === e.id)) {
     const d = jumpDist(G, own, 3); if (!(d[sid] >= 0 && d[sid] <= 2)) return 'Too far from your borders';
   }
-  if (!canAfford(e, outpostCost(G, e, sid))) return 'Not enough alloys or influence';
+  if (!canAfford(e, outpostCost(G, e, sid))) return lackText(e, outpostCost(G, e, sid));
   return null;
 }
 SW.canOutpost = canOutpost;
@@ -2270,8 +2324,8 @@ function orderFleet(G, f, order) {
   if (err) return err;
   if (order.t === 'outpost') { const c = outpostCost(G, e, order.sys); pay(e, c); order.cost = c; }
   if (order.t === 'station') { pay(e, STATION_COST); order.cost = STATION_COST; }
-  if (f.order && f.order.cost) for (const r in f.order.cost) e.res[r] += f.order.cost[r];
   const mv2 = moveTo(G, f, dest); if (mv2) { if (order.cost) for (const r in order.cost) e.res[r] += order.cost[r]; return mv2; }
+  if (f.order && f.order.cost) for (const r in f.order.cost) e.res[r] += f.order.cost[r];
   f.order = order; f.work = 0;
   return null;
 }
@@ -2302,6 +2356,7 @@ function fleetOrdersDay(G) {
       if (here !== o.sys) { if (moveTo(G, f, o.sys)) cancelOrder(G, f); continue; }
       const s = G.systems[here];
       if (s.owner >= 0 && s.owner !== e.id) { cancelOrder(G, f); if (!e.ai) log(G, e.id, `${s.name} was claimed by someone else first.`, here, 'bad'); continue; }
+      if (s.owner === e.id) { cancelOrder(G, f); if (!e.ai) log(G, e.id, `${s.name} is already ours; the outpost's cost was refunded.`, here, 'info'); continue; }
       if (G.fleets.some(g => g.sys === here && g.prog === 0 && hostile(G, e.id, g.owner) && (g.kind === 'war' || g.kind === 'monster'))) continue;
       f.work++;
       if (f.work >= 90) {
@@ -2436,16 +2491,14 @@ SW.shipyards = shipyards;
 function sbBuildDay(G) {
   for (const s of G.systems) {
     const sb = s.sb; if (!sb) continue;
-    // a disabled starbase whose orbit is clear of enemies is patched up and comes back online at half hull
+    // a disabled starbase whose orbit is clear of enemies is patched up and comes back online at half hull;
+    // one that keeps being knocked out takes longer every time
     if (sb.dis && G.day % 5 === 0 && (!G._fight || !G._fight[s.id]) && orbitClear(G, sb.owner, s.id)) {
-      const st = sbStats(G, s); sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.02);
+      const st = sbStats(G, s); sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.02 / Math.max(1, sb.ko || 1));
       if (sb.hp >= st.hull * 0.5) { sb.dis = 0; const e = G.empires[sb.owner]; if (e && !e.ai) log(G, e.id, `The starbase at ${s.name} is back online.`, s.id, 'good'); }
     }
-    if (!sb.queue.length) {
-      if (!sb.dis && G.day % 5 === 0) { const st = sbStats(G, s); if (sb.hp < st.hull || sb.sh < st.shield) if (!G._fight || !G._fight[s.id]) { sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.05); sb.sh = Math.min(st.shield, sb.sh + st.shield * 0.15); } }
-      continue;
-    }
-    if (sb.dis) continue;
+    if (!sb.dis && G.day % 5 === 0 && (!G._fight || !G._fight[s.id])) { const st = sbStats(G, s); if (sb.hp < st.hull || sb.sh < st.shield) { sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.05); sb.sh = Math.min(st.shield, sb.sh + st.shield * 0.15); } }
+    if (sb.dis || !sb.queue.length) continue;
     const e = G.empires[sb.owner];
     let yards = sb.mods.filter(x => x === 'shipyard').length, other = 1;
     for (const q of sb.queue.slice()) {
@@ -2568,7 +2621,7 @@ function nearestShipyard(G, e, sid) {
 // one-tap civilian work: use an idle ship, or build one at the nearest shipyard that will do the job when launched
 function quickCivilian(G, e, kind, order, targetSys) {
   const f = nearestCivilian(G, e, kind, targetSys);
-  if (f) { if (f.order) cancelOrder(G, f); const err = orderFleet(G, f, order); return err ? { err } : { fleet: f }; }
+  if (f) { const err = orderFleet(G, f, order); return err ? { err } : { fleet: f }; } // a refused order leaves the ship's current one alone
   const hull = kind === 'survey' ? 'surveyor' : kind;
   const y = nearestShipyard(G, e, targetSys);
   if (y < 0) { const dis = ownedSystems(G, e).find(sid => { const sb = G.systems[sid].sb; return sb && sb.owner === e.id && sb.mods.includes('shipyard') && sb.dis; }); return { err: dis != null ? `Your shipyard at ${G.systems[dis].name} is disabled by the enemy: no ${HULLS[hull].name} can be built` : 'No shipyard: add a Shipyard module to an upgraded starbase' }; }
@@ -2700,20 +2753,28 @@ function battle(G, s, fl) {
 function retreat(G, f) {
   if (f.path.length) return; // already leaving
   const s = G.systems[f.sys];
-  const safe = s.lanes.filter(w => !G.fleets.some(g => g.sys === w && g.prog === 0 && (g.kind === 'war' || g.kind === 'monster') && hostile(G, f.owner, g.owner)));
-  const opts = safe.length ? safe : s.lanes;
+  const open = s.lanes.filter(w => !militaryBlocked(G, f, w)), lanes = open.length ? open : s.lanes; // not into borders closed to us, if there is any other way
+  const safe = lanes.filter(w => !G.fleets.some(g => g.sys === w && g.prog === 0 && (g.kind === 'war' || g.kind === 'monster') && hostile(G, f.owner, g.owner)));
+  const opts = safe.length ? safe : lanes;
   const home = opts.find(w => G.systems[w].owner === f.owner) ?? opts[Math.floor(rnd(G) * opts.length)];
   if (home == null) return;
+  if (militaryBlocked(G, f, home)) f.expel = 1; // boxed in: let through, as when access ends
   f.path = [home]; f.order = null; f.work = 0;
   if (f.kind !== 'war') f.avoid = { sys: s.id, until: G.day + DAYS_YEAR }; // automation stays clear of this system for a year
   if (f.kind === 'war') for (const sh of f.ships) sh.hp *= 0.92;
   const e = G.empires[f.owner];
-  if (!e.ai) log(G, e.id, `${f.name} is retreating from ${s.name}.`, s.id, 'bad');
+  // a warfleet breaking off is bad news; a constructor stepping out of the way is only worth a note
+  if (!e.ai) log(G, e.id, f.kind === 'war' ? `${f.name} is retreating from ${s.name}.` : `${f.name} left ${s.name} to avoid the fighting.`, s.id, f.kind === 'war' ? 'bad' : 'info');
 }
 function starbaseDefeated(G, s, by) {
   const sb = s.sb, old = sb.owner, E = G.empires[old], B = G.empires[by];
-  if (!B) { sb.dis = 1; return; }
-  if (B.kind === 'fauna') { sb.dis = 1; sb.hp = 0; return; }
+  // each time a starbase is knocked out within ten years its repairs take longer (see sbBuildDay)
+  sb.ko = G.day - (sb.koT ?? -1e9) < DAYS_YEAR * 10 ? (sb.ko || 0) + 1 : 1; sb.koT = G.day;
+  if (!B || B.kind === 'fauna') {
+    sb.dis = 1; sb.hp = 0;
+    if (!E.ai) log(G, old, `The starbase at ${s.name} has been disabled${B ? ' by hostile creatures' : ''}!`, s.id, sb.lvl > 0 ? 'bad' : 'info'); // a bare outpost repairs itself: a note is enough
+    return;
+  }
   const hasCol = s.planets.some(pid => G.planets[pid].col && G.planets[pid].col.owner === old);
   if (hasCol) {
     sb.dis = 1; sb.hp = 0; sb.queue = [];
@@ -2738,7 +2799,8 @@ SW.captureSystem = captureSystem;
 // ---------- ground invasion ----------
 function landArmies(G, f, p) {
   const e = G.empires[f.owner];
-  if (!p.siege || p.siege.att !== e.id) p.siege = { att: e.id, armies: [] };
+  if (p.siege && p.siege.att !== e.id) return; // another empire's armies are fighting there: wait in orbit
+  if (!p.siege) p.siege = { att: e.id, armies: [] };
   p.siege.armies.push(...f.ships);
   removeFleet(G, f);
   if (p.col && !G.empires[p.col.owner].ai) log(G, p.col.owner, `Enemy armies have landed on ${p.name}!`, p.sys, 'bad');
@@ -2750,6 +2812,8 @@ function groundDay(G) {
     if (!p.siege) continue;
     const sg = p.siege, A = G.empires[sg.att];
     if (!sg.armies.length || !A.alive) { p.siege = null; continue; }
+    // the war is over, the world changed hands, or nobody is left on it: the armies go back up to orbit
+    if (p.col ? !hostile(G, sg.att, p.col.owner) : !p.prim) { liftSiege(G, p); continue; }
     const am = empMods(G, A);
     let defOwner = p.col ? G.empires[p.col.owner] : null;
     const fort = p.col ? p.col.fort : 30;
@@ -2774,6 +2838,18 @@ function groundDay(G) {
     }
   }
 }
+function liftSiege(G, p) {
+  const sg = p.siege, A = G.empires[sg.att]; p.siege = null;
+  const f = makeFleet(G, sg.att, p.sys, [], 'army'); f.ships = sg.armies;
+  if (!A.ai) log(G, A.id, `Our armies on ${p.name} have returned to orbit.`, p.sys, 'info');
+  const o = G.systems[p.sys].owner; if (o >= 0 && o !== sg.att) pushOutFleets(G, sg.att, o);
+}
+// the seat of government moves to the largest remaining colony when the old capital is lost
+function reseatCapital(G, E) {
+  const cols = colonies(G, E);
+  E.capital = cols.length ? cols.slice().sort((a, b) => b.col.pops - a.col.pops)[0].id : -1;
+  if (E.capital >= 0) { const nc = G.planets[E.capital].col; if (nc.bld.includes('hub')) nc.bld.splice(nc.bld.indexOf('hub'), 1, 'seat'); else if (!nc.bld.includes('seat')) nc.bld.unshift('seat'); }
+}
 function transferPlanet(G, p, to, conquest) {
   const c = p.col, from = c.owner, E = G.empires[from], T = G.empires[to];
   for (const q of c.queue) if (q.cost) for (const r in q.cost) E.res[r] += Math.round(q.cost[r] * 0.5);
@@ -2789,11 +2865,7 @@ function transferPlanet(G, p, to, conquest) {
     else { s.sb = { owner: to, lvl: 0, mods: [], hp: 0, sh: 0, queue: [], dis: 0 }; sbReset(G, s); }
   }
   updateOwnership(G);
-  if (E.capital === p.id) {
-    const cols = colonies(G, E);
-    E.capital = cols.length ? cols.sort((a, b) => b.col.pops - a.col.pops)[0].id : -1;
-    if (E.capital >= 0) { const nc = G.planets[E.capital].col; if (nc.bld.includes('hub')) nc.bld.splice(nc.bld.indexOf('hub'), 1, 'seat'); else nc.bld.unshift('seat'); }
-  }
+  if (E.capital === p.id) reseatCapital(G, E);
   T.stats.planetsTaken++;
   addExhaustion(G, from, to, 6);
   dirty(E); dirty(T);
@@ -2808,9 +2880,15 @@ function checkElimination(G, E) {
   E.alive = false;
   for (const s of G.systems) if (s.owner === E.id) { s.owner = -1; s.sb = null; for (const pid of s.planets) G.planets[pid].station = null; }
   G.fleets = G.fleets.filter(f => f.owner !== E.id);
-  for (const w of G.wars.slice()) if (w.att.includes(E.id) || w.def.includes(E.id)) { w.att = w.att.filter(x => x !== E.id); w.def = w.def.filter(x => x !== E.id); if (!w.att.length || !w.def.length) endWar(G, w, 'status'); }
-  updateOwnership(G);
   log(G, -1, `${E.name} has been destroyed.`, -1, 'major');
+  for (const w of G.wars.slice()) if (w.att.includes(E.id) || w.def.includes(E.id)) {
+    w.att = w.att.filter(x => x !== E.id); w.def = w.def.filter(x => x !== E.id); G._wp = null;
+    // an ally that fights on takes over the lead, so somebody can still make peace
+    if (w.att.length && !w.att.includes(w.lead[0])) w.lead[0] = w.att[0];
+    if (w.def.length && !w.def.includes(w.lead[1])) w.lead[1] = w.def[0];
+    if (!w.att.length || !w.def.length) endWar(G, w, 'fallen');
+  }
+  updateOwnership(G);
 }
 SW.checkElimination = checkElimination;
 function conquerPrimitive(G, p, A) {
@@ -2985,6 +3063,8 @@ function sendGift(G, a, b) {
   A.res.energy -= 100; G.empires[b].res.energy += 100; addOpinion(G, G.empires[b], a, 'Gifts', 15, 2400); log(G, a, `Gift sent to the ${G.empires[b].name}.`, -1, 'diplo'); return null;
 }
 function insult(G, a, b) {
+  const r = rel(G, a, b); if ((r.insult || 0) > G.day) return 'Your last insult still stings: wait until ' + dateStr(r.insult);
+  r.insult = G.day + DAYS_YEAR;
   addOpinion(G, G.empires[b], a, 'Insulted us', -40, 3600); G.empires[a].res.influence += 10;
   log(G, a, `We insulted the ${G.empires[b].name}. (+10 influence)`, -1, 'diplo'); log(G, b, `The ${G.empires[a].name} has insulted us!`, -1, 'diplo'); return null;
 }
@@ -3021,10 +3101,11 @@ function declareWar(G, a, b, goal) {
   // defensive allies join
   for (const e of alive(G)) if (e.id !== a && e.id !== b && rel(G, b, e.id).treaties.alliance && !rel(G, e.id, a).treaties.alliance) { w.def.push(e.id); }
   G.wars.push(w); G._wp = null;
-  for (const x of w.att) for (const y of w.def) { delete rel(G, x, y).treaties.nap; delete rel(G, y, x).treaties.nap; dirty(G.empires[x]); dirty(G.empires[y]); }
+  for (const x of w.att) for (const y of w.def) { for (const k of ['nap', 'trade', 'research', 'access']) { delete rel(G, x, y).treaties[k]; delete rel(G, y, x).treaties[k]; } dirty(G.empires[x]); dirty(G.empires[y]); }
   log(G, -1, `The ${A.name} has declared war on the ${B.name} (${WAR_GOALS[goal].name}).`, G.planets[B.capital] ? G.planets[B.capital].sys : -1, 'war');
   if (w.def.length > 1) log(G, -1, `${w.def.slice(1).map(x => G.empires[x].name).join(', ')} joined the war to defend their ally.`, -1, 'war');
   if (!B.ai) startEvent(G, B, 'war_declared', { other: a, goal });
+  for (const x of w.def.slice(1)) if (!G.empires[x].ai) startEvent(G, G.empires[x], 'war_declared', { other: a, goal, ally: b });
   return null;
 }
 SW.declareWar = declareWar;
@@ -3079,7 +3160,7 @@ function endWar(G, w, outcome, winnerSide) {
     const goal = winnerSide === 'att' ? w.goal : 'humiliate';
     applyWarGoal(G, W, L, goal);
     log(G, -1, `The ${w.name} is over: the ${L.name} yielded to the ${W.name} (${WAR_GOALS[goal].name}).`, -1, 'peace');
-  } else log(G, -1, `The ${w.name} ended in a white peace.`, -1, 'peace');
+  } else log(G, -1, outcome === 'fallen' ? `The ${w.name} is over: one side has no one left to fight.` : `The ${w.name} ended in a white peace.`, -1, 'peace');
 }
 SW.endWar = endWar;
 function applyWarGoal(G, W, L, goal) {
@@ -3396,7 +3477,7 @@ var EVENTS = {
       { t: 'Warn them to keep their distance (+15 influence, -20 opinion)', ai: 1, fx: () => { giveAll(G, e, { influence: 15 }); addOpinion(G, G.empires[c.other], e.id, 'Hostile greeting', -20, 3600); } },
     ] },
   war_declared: { title: 'War!', art: 'war',
-    text: (G, e, c) => `The ${G.empires[c.other].name} has declared war on us. Their goal: ${WAR_GOALS[c.goal].name}. ${WAR_GOALS[c.goal].desc}`,
+    text: (G, e, c) => c.ally != null ? `The ${G.empires[c.other].name} has declared war on our ally, the ${G.empires[c.ally].name}. Our alliance brings us into the war, and our treaties with the attacker are void. The ${G.empires[c.ally].name} leads our side and will settle the peace.` : `The ${G.empires[c.other].name} has declared war on us. Their goal: ${WAR_GOALS[c.goal].name}. ${WAR_GOALS[c.goal].desc}`,
     opts: (G, e, c) => [{ t: 'To arms!', ai: 1, fx: () => {} }] },
   ai_offer: { title: 'A Proposal', art: 'envoy',
     text: (G, e, c) => `The ${G.empires[c.other].name} proposes a ${TREATIES[c.treaty].name}. ${TREATIES[c.treaty].desc}`,
@@ -3521,7 +3602,7 @@ function monstersDay(G) {
         const owner = G.empires[p.col.owner];
         p.col.pops -= 1;
         if (p.col.pops <= 0) {
-          p.col = null; p.type = 'hollowed'; p.station = null; updateOwnership(G); dirty(owner);
+          p.col = null; p.siege = null; p.type = 'hollowed'; p.station = null; updateOwnership(G); if (owner.capital === p.id) reseatCapital(G, owner); dirty(owner);
           log(G, -1, `${p.name} has been hollowed by the Choir. Nothing lives there now.`, s.id, 'bad');
           checkElimination(G, owner);
         }
@@ -3574,6 +3655,7 @@ function crisisMonthly(G) {
       for (const e of alive(G)) startEvent(G, e, 'crisis_end', { hero: hero ? 'The ' + hero.name : 'No one' });
       log(G, -1, 'The Hollow Choir has been defeated.', -1, 'major');
       G.empires[G.crisisId].alive = false;
+      if (freeHollowSystems(G)) { updateOwnership(G); log(G, -1, 'The systems the Choir held are free to claim again.', -1, 'info'); }
       return;
     }
     const roam = G.fleets.filter(f => f.owner === G.crisisId && !f.stationary).length;
@@ -3587,6 +3669,12 @@ function crisisMonthly(G) {
       }
     }
   }
+}
+// once the Choir is beaten nobody holds the systems it took: constructors may claim them again
+function freeHollowSystems(G) {
+  let n = 0;
+  for (const s of G.systems) if (s.owner === G.crisisId) { s.owner = -1; s.sb = null; n++; }
+  return n;
 }
 function crisisArrive(G, lvl) {
   const C = G.crisis;
@@ -3606,7 +3694,7 @@ function crisisArrive(G, lvl) {
   for (const sid of sites) {
     const s = G.systems[sid];
     for (const f of G.fleets.filter(f => f.sys === sid && f.kind !== 'monster')) removeFleet(G, f);
-    if (s.owner >= 0) { for (const pid of s.planets) { const p = G.planets[pid]; if (p.col) { const ow = G.empires[p.col.owner]; p.col = null; p.type = 'hollowed'; checkElimination(G, ow); } } }
+    if (s.owner >= 0) { for (const pid of s.planets) { const p = G.planets[pid]; if (p.col) { const ow = G.empires[p.col.owner]; p.col = null; p.siege = null; p.type = 'hollowed'; updateOwnership(G); if (ow.capital === p.id) reseatCapital(G, ow); checkElimination(G, ow); } } }
     s.owner = G.crisisId; s.sb = null; s.special = 'rift';
     const sp = spawnMonster(G, 'hollow_spire', sid, 1, true); sp.name = 'Hollow Spire';
     spawnMonster(G, 'hollow_drone', sid, 3, false).name = 'Hollow Choir';
@@ -4246,6 +4334,9 @@ function aiMilitary(G, e) {
 }
 
 // ---------- diplomacy ----------
+// no empire declares war in the first years, and none on a human for ten years more
+const calmYears = G => ({ easy: 35, normal: 20, hard: 15, brutal: 10 }[G.cfg.difficulty] || 20);
+SW.earlyPeaceYear = G => START_YEAR + calmYears(G) + 10;
 function aiDiplomacy(G, e) {
   const P = persona(e), A = e.ai_;
   const others = alive(G).filter(o => o.id !== e.id && hasContact(G, e.id, o.id));
@@ -4280,7 +4371,7 @@ function aiDiplomacy(G, e) {
   // war
   if ((A.nextWar || 0) > G.day) return;
   A.nextWar = G.day + DAYS_MONTH * (4 + Math.floor(rnd(G) * 6));
-  const calm = { easy: 35, normal: 20, hard: 15, brutal: 10 }[G.cfg.difficulty] || 20;
+  const calm = calmYears(G);
   if (G.day < DAYS_YEAR * calm) return; // early peace while empires find their feet
   const leader = alive(G).some(x => x.id !== e.id && (x.beaconDays > 0 || x.domDays > 0));
   if (warsOf(G, e.id).length >= (P.war > 1.2 || leader ? 2 : 1)) return;
@@ -5210,8 +5301,8 @@ function makeRenderer(canvas) {
   function slotPos(G, f, sx, sy) {
     const items = sysItems(G, f.sys);
     const i = Math.max(0, items.findIndex(it => it.fleets.includes(f))), n = items.length;
-    const rad = starPx(G.systems[f.sys]) * 0.55 + 12;
-    const a = -Math.PI * 0.75 + (n > 1 ? i * Math.min(0.55, 4.5 / n) : 0);
+    const near = R.cam.z > 0.75, rad = starPx(G.systems[f.sys]) * 0.55 + (near ? 15 : 12); // close up the icons are bigger and need more room
+    const a = -Math.PI * 0.75 + (n > 1 ? i * Math.min(near ? 19 / rad : 0.55, 4.7 / n) : 0);
     return [sx + Math.cos(a) * rad, sy + Math.sin(a) * rad];
   }
   function label(text, x, y, fill) { ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(2,3,10,.9)'; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y); }
@@ -5231,7 +5322,7 @@ function makeRenderer(canvas) {
       ctx.fillStyle = 'rgba(3,4,12,.55)'; ctx.beginPath(); ctx.arc(0, 0, px * 0.52, 0, 7); ctx.fill();
       ctx.strokeStyle = mine ? 'rgba(255,255,255,.75)' : e.color; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, px * 0.52, 0, 7); ctx.stroke();
       ctx.rotate(L.up ? 0 : ang); ctx.drawImage(L.spr, -px / 2, -px / 2, px, px); ctx.restore();
-      if (Settings.get('names') && (f.kind === 'war' || f.kind === 'monster')) { ctx.fillStyle = 'rgba(230,235,255,.8)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x + px * 0.55 + 3, y + 3); }
+      if (Settings.get('names') && (f.kind === 'war' || f.kind === 'monster')) { fleetTag(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x, y + 3, px * 0.55 + 3); }
       return;
     }
     ctx.rotate(ang + Math.PI / 2);
@@ -5243,7 +5334,7 @@ function makeRenderer(canvas) {
     else { ctx.arc(0, 0, sz * 0.75, 0, 7); }
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
-    if (R.cam.z > 0.7 && (f.kind === 'war' || f.kind === 'monster') && Settings.get('names')) { ctx.fillStyle = 'rgba(230,235,255,.75)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x + sz + 4, y + 3); }
+    if (R.cam.z > 0.7 && (f.kind === 'war' || f.kind === 'monster') && Settings.get('names')) { fleetTag(f.kind === 'monster' ? f.name : fmt(pw(G, f)), x, y + 3, sz + 4); }
   }
   // Static layer: glow, territory, lanes, stars, markers and names, drawn into an offscreen canvas
   // larger than the screen and reused while panning; rebuilt when the zoom settles or the map changes.
@@ -5360,11 +5451,52 @@ function makeRenderer(canvas) {
       if (s.special === 'beacon') { ctx.fillStyle = '#9ee9ff'; ctx.beginPath(); const bx = x - sp * 0.5 - 4, by = y - sp * 0.5 - 4; ctx.moveTo(bx, by - 5); ctx.lineTo(bx + 3, by); ctx.lineTo(bx, by + 5); ctx.lineTo(bx - 3, by); ctx.fill(); }
       if (s.anom && s.anom.by === pid && !s.anom.done) { ctx.fillStyle = '#c99bff'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('?', x - sp * 0.5 - 2, y + sp * 0.5 + 8); }
       if (P.surv[s.id] === 0 && z > 0.35) { ctx.strokeStyle = 'rgba(200,200,255,.25)'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, sp * 0.5 + 2, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-      if (Settings.get('names') && showName(G, P, s, z)) drawName(G, s, x, y, sp, z);
+    }
+    if (Settings.get('names')) for (const n of nameLayout(G, P, z).list) {
+      const x = (n.wx - R.cam.x) * z + R.w / 2 + n.dx, y = (n.wy - R.cam.y) * z + R.h / 2 + n.dy;
+      if (x + n.w / 2 < -4 || x - n.w / 2 > R.w + 4 || y < -4 || y - 14 > R.h + 4) continue;
+      ctx.font = n.font; ctx.textAlign = 'center'; label(n.text, x, y, n.col);
+    }
+  }
+  // Which star names to draw at a zoom level, and where. Every charted star asks for a spot in order of importance (the
+  // capital, other homeworlds, settled systems, Beacons, our space, other empires, the rest); each tries below its star,
+  // then to the sides and above, and is left out if every spot is taken by a star or an earlier name. The answer is worked
+  // out once per zoom level and map state in galaxy coordinates, so names never jump or flicker while the map is panned.
+  let names = { key: '', list: [], at: new Map() };
+  function nameLayout(G, P, z) {
+    const key = tileKey + '|' + z; if (names.key === key) return names;
+    const want = [], cell = 64, grid = new Map(), list = [], at = new Map(), cap = G.planets[P.capital] ? G.planets[P.capital].sys : -1;
+    const put = b => { for (let i = Math.floor(b.x / cell); i <= Math.floor((b.x + b.w) / cell); i++) for (let j = Math.floor(b.y / cell); j <= Math.floor((b.y + b.h) / cell); j++) { const k = i * 4096 + j; let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(b); } };
+    const hit = (b, own) => { for (let i = Math.floor(b.x / cell); i <= Math.floor((b.x + b.w) / cell); i++) for (let j = Math.floor(b.y / cell); j <= Math.floor((b.y + b.h) / cell); j++) { const a = grid.get(i * 4096 + j); if (a) for (const o of a) if (o.s !== own && b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y) return true; } return false; };
+    for (const s of G.systems) {
+      if (!P.known[s.id]) continue;
+      const sp = clamp(z * 34, 9, 40) * STAR_TYPES[s.star].r, r = sp * 0.34 + 2; put({ s: s.id, x: s.x * z - r, y: s.y * z - r, w: r * 2, h: r * 2 });
+      if (s.id === cap && z > 0.5) { const e = sp * 0.55; put({ s: -1, x: s.x * z - e - 18, y: s.y * z - e - 26, w: e * 2 + 36, h: 26 }); put({ s: -1, x: s.x * z + e, y: s.y * z - e, w: 34, h: e + 10 }); } // ships dock above and to the right of the capital
+      if (!showName(G, P, s, z)) continue;
+      const home = s.planets.some(id => G.planets[id].home && G.planets[id].col), col = s.planets.some(id => G.planets[id].col), mine = s.owner === UI.pid;
+      want.push({ s, sp, p: s.id === cap ? 0 : home ? 1 : mine && col ? 2 : s.special === 'beacon' ? 3 : mine ? 4 : col ? 5 : s.owner >= 0 ? 6 : P.surv[s.id] ? 7 : 8 });
+    }
+    want.sort((a, b) => a.p - b.p || a.s.id - b.s.id);
+    for (const { s, sp, p } of want) {
+      const n = nameOfStar(G, s, z); ctx.font = n.font; const w = ctx.measureText(n.text).width + 4, X = s.x * z, Y = s.y * z, below = sp * 0.45 + 13, side = sp * 0.4 + 5 + w / 2;
+      const spots = [[0, below], [side, 4], [-side, 4], [w * 0.38, below], [-w * 0.38, below], [0, -sp * 0.45 - 7]]; if (p < 2) spots.splice(1, 0, [w * 0.38, below], [-w * 0.38, below], [w * 0.52, below], [-w * 0.52, below], [0, below + 10]);
+      const box = ([dx, dy]) => ({ s: -1, x: X + dx - w / 2, y: Y + dy - 11, w, h: 14 });
+      const spot = spots.find(q => !hit(box(q), s.id)) || (p < 2 ? spots[0] : null); if (!spot) continue; // homeworlds are always named
+      put(box(spot)); const o = Object.assign(n, { wx: s.x, wy: s.y, dx: spot[0], dy: spot[1], w }); list.push(o); at.set(s.id, o);
+    }
+    return (names = { key, list, at });
+  }
+  R.nameLayout = () => names;
+  // the small text beside a fleet: right of the icon, else left of it, else left out, so that it never runs through a star's name
+  function fleetTag(text, x, y, off) {
+    const w = text.length * 5.4, z = R.cam.z;
+    for (const X of [x + off, x - off - w]) {
+      let hit = false; for (const n of names.list) { const nx = (n.wx - R.cam.x) * z + R.w / 2 + n.dx; if (Math.abs(nx - X - w / 2) > (n.w + w) / 2) continue; const ny = (n.wy - R.cam.y) * z + R.h / 2 + n.dy; if (Math.abs(ny - y) < 12) { hit = true; break; } }
+      if (!hit) { ctx.fillStyle = 'rgba(230,235,255,.8)'; ctx.font = '10px system-ui'; ctx.textAlign = 'left'; ctx.fillText(text, X, y); return; }
     }
   }
   const showName = (G, P, s, z) => z > 0.78 || (z > 0.55 && (s.owner < 0 || s.owner === UI.pid || s.special)) || (z > 0.36 && s.planets.some(id => G.planets[id].col) && P.surv[s.id]) || (z > 0.18 && s.planets.some(id => G.planets[id].home && G.planets[id].col));
-  function drawName(G, s, x, y, sp, z) { const home = s.planets.some(id => G.planets[id].home && G.planets[id].col); ctx.font = (s.owner >= 0 ? (home ? '700 ' : '600 ') : '500 ') + (z > 0.9 ? 12.5 : home && z < 0.5 ? 12 : 11) + 'px system-ui'; ctx.textAlign = 'center'; label(home && z < 0.5 ? s.name.toUpperCase() : s.name, x, y + sp * 0.45 + 13, s.owner >= 0 ? nameCol(G.empires[s.owner].color) : 'rgba(214,219,248,.88)'); }
+  function nameOfStar(G, s, z) { const home = s.planets.some(id => G.planets[id].home && G.planets[id].col); return { text: home && z < 0.5 ? s.name.toUpperCase() : s.name, font: (s.owner >= 0 ? (home ? '700 ' : '600 ') : '500 ') + (z > 0.9 ? 12.5 : home && z < 0.5 ? 12 : 11) + 'px system-ui', col: s.owner >= 0 ? nameCol(G.empires[s.owner].color) : 'rgba(214,219,248,.88)' }; }
   // empire colors are lifted toward white for names so dark hues stay readable on space
   const nameColC = {}; function nameCol(c) { if (nameColC[c]) return nameColC[c]; const n = parseInt(c.slice(1), 16), m = (v) => Math.round(v + (255 - v) * 0.28); return (nameColC[c] = `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`); }
   R.layerStats = { builds: 0 };
@@ -5373,7 +5505,8 @@ function makeRenderer(canvas) {
     if (!starfield) makeStarfield();
     if (lastG !== G) { glow = null; terr = null; terrKey = ''; lastG = G; layer = null; tiles = new Map(); prevTiles = null; tileZ = 0; }
     if (!glow) makeGlow(G);
-    const tk = (G._ownVer || 0) + ':' + Math.floor(G.day / 30) + ':' + G.systems.length;
+    let nk = 0; for (const s of G.systems) if (P.known[s.id]) nk++;
+    const tk = (G._ownVer || 0) + ':' + nk + ':' + G.systems.length; // rebuilt only when borders or charts change
     if (tk !== terrKey && (!terr || performance.now() - (R.terrT || 0) > 1500)) { makeTerritory(G, pid); terrKey = tk; R.terrT = performance.now(); }
     const z = R.cam.z, now = performance.now();
     ctx.drawImage(starfield, -((R.cam.x * 0.03) % (R.w * 0.3) + R.w * 0.15), -((R.cam.y * 0.03) % (R.h * 0.3) + R.h * 0.15));
@@ -5397,7 +5530,11 @@ function makeRenderer(canvas) {
     if (UI.selSys != null && known[UI.selSys]) {
       const s = G.systems[UI.selSys], [x, y] = toS(s.x, s.y), sp = starPx(s);
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; const r = sp * 0.55 + 8; ctx.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + (R.still ? 0 : now / 900); ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.arc(x, y, r, a, a + 0.9); } ctx.stroke();
-      if (Settings.get('names') && !showName(G, P, s, z)) drawName(G, s, x, y, sp, z);
+      if (Settings.get('names') && !nameLayout(G, P, tileZ).at.has(s.id)) { // the chosen star always shows its name, on a plate when the map had no room for it
+        const n = nameOfStar(G, s, z); ctx.font = n.font; ctx.textAlign = 'center'; const w = ctx.measureText(n.text).width + 14, ty = y + sp * 0.45 + 24;
+        ctx.fillStyle = 'rgba(8,10,28,.92)'; ctx.strokeStyle = 'rgba(160,185,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, ty - 14, w, 20, 6); else ctx.rect(x - w / 2, ty - 14, w, 20); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = n.col; ctx.fillText(n.text, x, ty); }
+      else if (Settings.get('names')) { const n = names.at.get(s.id); ctx.font = n.font; ctx.textAlign = 'center'; label(n.text, (n.wx - R.cam.x) * z + R.w / 2 + n.dx, (n.wy - R.cam.y) * z + R.h / 2 + n.dy, n.col); } // over the selection ring
     }
     // fleets
     for (const f of G.fleets) {
@@ -5648,6 +5785,8 @@ function makeRenderer(canvas) {
       const f = u.fleets[0], { x: ax, y: ay, h: hd } = u.st;
       const ships = []; for (const g of u.fleets) g.ships.forEach((sh, j) => ships.push([g, sh, j]));
       // big formations shrink so a doomstack stays about as wide as a planet's orbit gap
+      // a very large cluster draws its 24 biggest hulls and says how many ships it holds
+      if (ships.length > 24) ships.sort((a, b) => shipLook(G, b[0], b[1]).size - shipLook(G, a[0], a[1]).size);
       const shown = ships.slice(0, 24), gap0 = Math.max(11, ...shown.slice(0, 6).map(([g, sh]) => shipLook(G, g, sh).size * 0.72)), sc = clamp(54 / (gap0 * Math.sqrt(shown.length)), 0.5, 1), gap = gap0 * sc, pos = formation(shown.length, ax, ay, hd, gap);
       let mx = 0, my = 0;
       shown.forEach(([g, sh, j], q) => { const wob = R.still ? 0 : Math.sin(now / 1100 + q * 1.7 + i) * 1.1, x = pos[q][0] + wob * 0.6, y = pos[q][1] + wob; shipXY[g.id + ':' + j] = [x, y]; mx += x; my += y; drawShip(G, g, sh, x, y, hd, now, sc); });
@@ -5657,7 +5796,7 @@ function makeRenderer(canvas) {
       const sel = u.fleets.some(g => g.id === UI.selFleet), rr = 12 + Math.sqrt(shown.length) * 6;
       if (sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, rr, 0, 7); ctx.stroke(); }
       const fpw = sum(u.fleets, g => g.kind === 'war' || g.kind === 'monster' ? pw(G, g) : 0);
-      if (!u.lane || sel) tags.push({ lines: [[u.cluster ? `${u.fleets.length} fleets` + (fpw ? ' · ' + fmt(fpw) : '') : f.name + (fpw ? ' · ' + fmt(fpw) : ''), '600 10.5px system-ui', nameCol(G.empires[f.owner].color)]], x: mx, y: my, r: rr - 4, prio: sel ? 0 : 2, up: true });
+      if (!u.lane || sel) tags.push({ lines: [[u.cluster ? `${u.fleets.length} fleets` + (ships.length > 24 ? ` · ${ships.length} ships` : '') + (fpw ? ' · ' + fmt(fpw) : '') : f.name + (ships.length > 24 ? ` · ${ships.length} ships` : '') + (fpw ? ' · ' + fmt(fpw) : ''), '600 10.5px system-ui', nameCol(G.empires[f.owner].color)]], x: mx, y: my, r: rr - 4, prio: sel ? 0 : 2, up: true });
       R._fleetHits.push({ f, cluster: u.cluster, x: mx, y: my, r: 18 + Math.sqrt(shown.length) * 5 });
     });
     // combat effects: each weapon family has its own look. Kinetic slugs are bursts of tracers, beams a steady lance in the
@@ -5751,10 +5890,20 @@ function makeRenderer(canvas) {
   };
   R.request = () => { R.dirty = true; };
   R.busy = () => !!R.anim || (R.mode === 'galaxy' && R._tilesPending) || R.fx.length > 0 || R.mode === 'system' || UI.selSys != null || (UI.G && UI.G._fight && Object.keys(UI.G._fight).length > 0);
+  R.toScreen = (x, y) => toS(x, y);
+  // move the map by a screen distance, gently
+  R.slide = (dx, dy) => {
+    if (R.anim || R.mode !== 'galaxy' || hyp(dx, dy) < 4) return;
+    const z = R.cam.z, x1 = R.cam.x - dx / z, y1 = R.cam.y - dy / z;
+    if (R.still) { R.cam.x = x1; R.cam.y = y1; } else R.anim = { t0: performance.now(), dur: 260, x0: R.cam.x, y0: R.cam.y, z0: z, x1, y1, z1: z };
+    R.dirty = true;
+  };
+  // puts a star in the middle of what the panel, the tip and the buttons leave free
   R.centerOn = (sid, animate, z) => {
     const s = UI.G.systems[sid]; const z1 = z || Math.max(R.cam.z, 0.55);
-    if (animate) R.anim = { t0: performance.now(), dur: 380, x0: R.cam.x, y0: R.cam.y, z0: R.cam.z, x1: s.x, y1: s.y + (R.h * 0.17) / z1, z1 };
-    else { R.anim = null; R.cam.x = s.x; R.cam.y = s.y + (R.h * 0.17) / z1; R.cam.z = z1; }
+    const [a, b] = freeArea(), x1 = s.x + 24 / z1, y1 = s.y + (R.h - a - b) / 2 / z1;
+    if (animate && !R.still) R.anim = { t0: performance.now(), dur: 380, x0: R.cam.x, y0: R.cam.y, z0: R.cam.z, x1, y1, z1 };
+    else { R.anim = null; R.cam.x = x1; R.cam.y = y1; R.cam.z = z1; }
     R.dirty = true;
   };
   R.fit = (G) => { R.cam.x = 0; R.cam.y = 0; R.cam.z = Math.min(R.w, R.h) / (2 * G.R * 1.05); R.dirty = true; };
@@ -5858,7 +6007,7 @@ function setupInput(canvas, R, handlers) {
 }
 
 // ===== hud.js : game loop, top bar, navigation, selection panels, orders, toasts, dialogs, tips =====
-const UI = { G: null, pid: 0, speed: 0, lastSpeed: 1, selSys: null, selFleet: null, selPlanet: null, frac: 0, acc: 0, moveMode: false, screen: null, modal: false, lastAuto: 0, logSeen: 0, hudT: 0, selT: 0 };
+const UI = { G: null, pid: 0, speed: 0, lastSpeed: 1, selSys: null, selFleet: null, selPlanet: null, frac: 0, acc: 0, moveMode: false, screen: null, modal: false, lastAuto: 0, logSeen: 0, hudT: 0, selT: 0, selOpen: false, evResume: 0 };
 const SPEEDS = [0, 4, 8, 16];
 let renderer = null;
 const P_ = () => UI.G.empires[UI.pid];
@@ -5906,13 +6055,22 @@ function setSpeed(s) {
 function autosave() { const slot = Saves.pickAuto(); const err = Saves.write(slot, UI.G); if (err) toast(err, 'bad'); }
 
 // ---------- toasts & log ----------
-function toast(msg, kind, sys, action) {
+// toasts sit above everything. Over the map they line up under the top bar (and under a tip); over a menu, a full
+// screen or a dialog they move to the bottom, where they cover the least, and news from the log waits for the map
+function placeToasts() {
+  const box = $('toasts'), over = $('hud').hidden || UI.modal || !!$('screens').firstElementChild, tip = $('tip');
+  box.classList.toggle('over', over); box.classList.toggle('high', !!UI.modal); // above a dialog's title rather than on its buttons
+  box.style.top = !over && tip ? tip.offsetTop + tip.offsetHeight + 8 + 'px' : '';
+}
+function toast(msg, kind, sys, action, news) {
   const box = $('toasts'); while (box.children.length >= 3) box.firstChild.remove();
+  placeToasts();
   // the toast itself lets taps fall through to the map; only its arrow button is tappable
-  const go = action || (sys != null && sys >= 0) ? h('button', { class: 'go', 'aria-label': 'Show', onclick: () => { if (action) action(); else { if (renderer.mode === 'system') exitSystem(); selectSystem(sys); renderer.centerOn(sys, true); } el.remove(); } }, icon('chev')) : null;
-  const el = h('div', { class: 'toast ' + (kind || '') }, h('span', { class: 'grow' }, msg), go);
+  const go = action || (sys != null && sys >= 0) ? h('button', { class: 'go', 'aria-label': 'Show', onclick: () => { if (UI.modal) closeModal(); if (action) action(); else showSystem(sys); el.remove(); } }, icon('chev')) : null;
+  const el = h('div', { class: 'toast ' + (kind || '') + (news ? ' news' : '') }, h('span', { class: 'grow' }, msg), go);
   box.append(el); setTimeout(() => el.remove(), 4200);
 }
+const logEnd = G => (G.logCut || 0) + G.log.length; // counts every entry ever written, so trimming the log does not move it
 const LOG_SOUND = { war: 'war', peace: 'peace', tech: 'tech', trad: 'trad', build: 'build', event: 'event', major: 'alert', bad: 'alert', good: 'colony' };
 function flushLog() {
   const G = UI.G; const items = [];
@@ -5928,13 +6086,14 @@ function flushLog() {
   if (seen.size > 400) seen.clear();
   const show = fresh.filter(e => e.k !== 'info' || fresh.length < 3).slice(0, 2);
   const actFor = e => e.k === 'tech' && /Research complete/.test(e.m) ? () => openScreen('research') : e.k === 'trad' ? () => openScreen('empire', 'traditions') : e.k === 'diplo' || e.k === 'peace' ? () => openScreen('diplomacy') : null;
-  show.forEach((e, i) => setTimeout(() => toast(e.m, e.k, e.s, actFor(e)), i * 200));
+  show.forEach((e, i) => setTimeout(() => toast(e.m, e.k, e.s, actFor(e), true), i * 200));
 }
 
 // ---------- HUD ----------
 const RES_CHIPS = ['energy', 'minerals', 'food', 'alloys', 'goods', 'influence', 'unity', 'research'];
 function buildHUD() {
   $('sel').addEventListener('pointerdown', () => { UI.selDown = true; });
+  selSwipe($('sel'));
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { if (UI.selDown) { UI.selDown = false; } });
   $('btnMenu').replaceChildren(icon('menu')); $('btnMenu').onclick = () => { Sound.play('tap'); showGameMenu(); };
   for (const b of document.querySelectorAll('#speeds button')) b.onclick = () => { Sound.unlock(); Sound.play('tap'); setSpeed(+b.dataset.sp); };
@@ -5943,8 +6102,8 @@ function buildHUD() {
   const NAV = [['outliner', 'list', 'Outliner'], ['research', 'research', 'Research'], ['empire', 'crown', 'Empire'], ['diplomacy', 'hands', 'Diplomacy'], ['military', 'ship', 'Military'], ['log', 'bell', 'Log']];
   $('nav').replaceChildren(...NAV.map(([k, ic, lb]) => h('button', { id: 'n_' + k, onclick: () => { Sound.play('tap'); openScreen(k); } }, icon(ic), lb, h('span', { class: 'pip', hidden: true }))));
   $('btnView').onclick = () => { Sound.play('tap'); if (renderer.mode === 'system') exitSystem(); else { const sid = UI.selSys ?? (UI.selFleet != null && SW.fleetById(UI.G, UI.selFleet) ? SW.fleetById(UI.G, UI.selFleet).sys : G_capSys()); enterSystem(sid); } };
-  $('btnHome').replaceChildren(icon('home')); $('btnHome').onclick = () => { Sound.play('tap'); const s = G_capSys(); if (renderer.mode === 'system') enterSystem(s); else { renderer.centerOn(s, true, 0.8); selectSystem(s); } };
-  $('btnAlerts').replaceChildren(icon('alert'), h('span', { class: 'pip red' })); $('btnAlerts').onclick = () => { Sound.play('tap'); showAlerts(); };
+  $('btnHome').replaceChildren(icon('home')); $('btnHome').onclick = () => { Sound.play('tap'); const s = G_capSys(); if (renderer.mode === 'system') enterSystem(s); else { selectSystem(s); renderer.centerOn(s, true, HOME_Z); } };
+  $('btnAlerts').replaceChildren(icon('alert'), h('span', { class: 'pip red' })); $('btnAlerts').onclick = () => { Sound.play('tap'); showAlerts(false); };
   $('btnVictory').replaceChildren(icon('trophy'), h('span', { class: 'pip red', hidden: true })); $('btnVictory').onclick = () => { Sound.play('tap'); showVictory(); };
   $('btnGoals').replaceChildren(icon('flag'), h('span', { class: 'pip', hidden: true })); $('btnGoals').onclick = () => { Sound.play('tap'); showGoals(); };
   $('vbanner').onclick = () => { Sound.play('tap'); showVictory(); };
@@ -5976,9 +6135,9 @@ function updateHUD() {
   pip('empire', PROJECT_KEYS.some(k => e.projects && e.projects[k] && !e.projects[k].done && !e.projects[k].active && e.projects[k].stage > 0 && !SW.canProject(G, e, k)) || TRADITION_KEYS.some(k => !SW.canTradition(G, e, k)) || (SW.legacyOpen(e) && e.res.unity >= SW.legacyCost(G, e)) || (e.perks || []).length < SW.perkSlots(e));
   pip('diplomacy', SW.warsOf(G, UI.pid).length > 0 || !!(G.council && G.council.cur && G.council.cur.votes[UI.pid] == null), SW.warsOf(G, UI.pid).length > 0);
   pip('military', G.fleets.some(f => f.owner === UI.pid && (f.kind === 'survey' || f.kind === 'builder' || f.kind === 'colony') && !f.order && !f.path.length && !f.auto));
-  pip('log', G.log.length > UI.logSeen && G.log.slice(UI.logSeen).some(l => (l.e === UI.pid || l.e === -1) && /war|major|bad/.test(l.k)));
-  if (UI.alDay !== G.day) { UI.alDay = G.day; UI.alN = alerts().length; updateVictoryHUD(); }
-  $('btnAlerts').hidden = !UI.alN;
+  pip('log', logEnd(G) > UI.logSeen && G.log.slice(Math.max(0, UI.logSeen - (G.logCut || 0))).some(l => (l.e === UI.pid || l.e === -1) && /war|major|bad/.test(l.k)));
+  if (UI.alDay !== G.day) { UI.alDay = G.day; const al = alerts(); UI.alN = al.length; UI.alBad = al.some(a => a.p === 0); updateVictoryHUD(); }
+  $('btnAlerts').hidden = !UI.alN; { const ap = document.querySelector('#btnAlerts .pip'); if (ap) ap.classList.toggle('red', UI.alBad); }
   { const gd = e.goals || {}, left = SW.GOALS.filter(g => !gd[g.k]).length; $('btnGoals').hidden = G.day > DAYS_YEAR * 12 || !left; const gp = document.querySelector('#btnGoals .pip'); if (gp) gp.hidden = !SW.GOALS.some(g => !gd[g.k] && g.ok(G, e)); }
 }
 function showResPop(r) {
@@ -6023,7 +6182,7 @@ function updateVictoryHUD() {
   if (th.length) { const t = th[0]; text = [h('b', null, `${yrs(t.left)} yr${yrs(t.left) === 1 ? '' : 's'}`), ` ${t.kind === 'beacon' ? 'vigil' : 'dominion'}: `, h('span', { class: 'who' }, t.x.id === UI.pid ? 'yours' : nameOf(G, t.x))]; cls = t.x.id === UI.pid ? 'mine' : ''; }
   else if (G.convergence && G.endDay - G.day < DAYS_YEAR * 60) { text = `The Convergence · ${yrs(G.endDay - G.day)} years until the final count`; cls = 'conv'; }
   b.hidden = !text; if (text) { b.replaceChildren(icon(cls === 'conv' ? 'beacon' : 'clock'), ...[].concat(text)); b.className = cls; }
-  $('hud').classList.toggle('hasbanner', !!text);
+  $('app').classList.toggle('hasbanner', !!text);
   const pip = document.querySelector('#btnVictory .pip'); if (pip) pip.hidden = !th.some(t => t.x.id !== UI.pid);
 }
 function showVictory() {
@@ -6058,66 +6217,78 @@ function showGoals() {
     h('div', { class: 'opts', style: 'position:sticky;bottom:-14px;margin:0 -14px -14px;padding:12px 14px 14px;background:linear-gradient(rgba(14,16,40,0),#0e1028 35%)' }, h('button', { class: 'pri', onclick: closeModal }, 'Close'))));
 }
 // ---------- alerts ----------
+// p ranks each entry: 0 urgent, 1 needs attention, 2 an opportunity. One row per problem, however many ships or worlds it covers.
+const AL_GROUPS = ['Urgent', 'Needs attention', 'Opportunities'], AL_MAX = 6;
 function alerts() {
-  const G = UI.G, e = P_(), out = [];
-  for (const k of RESEARCH) if (!e.research[k].cur) { out.push({ t: `Choose ${STREAM_NAMES[k]} research`, a: () => openScreen('research') }); break; }
-  const idle = G.fleets.filter(f => f.owner === UI.pid && (f.kind === 'survey' || f.kind === 'builder' || f.kind === 'colony') && !f.order && !f.path.length && !f.auto);
-  for (const f of idle.slice(0, 3)) out.push({ t: `${f.name} is idle`, a: () => selectFleet(f.id, true) });
-  { const fx = { food: 'Farming', energy: 'Generator', minerals: 'Mining' }; for (const r of STOCK_RES) if (e.deficit[r]) out.push({ t: `${RES_INFO[r].name} deficit${fx[r] ? `: build a ${fx[r]} district or cut upkeep` : ''}`, a: () => showResPop(r) }); }
-  { // early warning: a stockpile that will run dry within a year, with the district that fixes it
-    const net = SW.empireEcon(G, e).net, fix = { food: 'Farming', energy: 'Generator', minerals: 'Mining' };
-    for (const r of ['food', 'energy', 'minerals']) { const n = net[r] || 0; if (e.deficit[r] || n >= -0.5) continue; const mo = Math.floor(e.res[r] / -n);
-      if (mo < 12) out.push({ t: `${RES_INFO[r].name} runs out in ${mo} month${mo === 1 ? '' : 's'}: build a ${fix[r]} district`, a: () => openPlanet(e.capital) }); }
+  const G = UI.G, e = P_(), out = [], add = (p, ic, tone, t, a) => out.push({ p, ic, tone, t, a });
+  const nm = x => (SW.hasContact(G, UI.pid, x.id) ? 'the ' + x.name : 'an unknown empire'), Nm = x => { const t = nm(x); return t[0].toUpperCase() + t.slice(1); };
+  const cyc = (k, list) => { const c = UI.alIx || (UI.alIx = {}); c[k] = ((c[k] ?? -1) + 1) % list.length; return list[c[k]]; }; // each tap shows the next one
+  const net = SW.empireEcon(G, e).net, fix = { food: 'Farming', energy: 'Generator', minerals: 'Mining' };
+  for (const t of victoryThreats(G)) if (t.x.id !== UI.pid) add(0, t.kind === 'beacon' ? 'beacon' : 'trophy', 'bad', t.kind === 'beacon' ? `${Nm(t.x)} will wake the Beacons and win in ${plural(yrs(t.left), 'year')}: take one of its Beacons` : `${Nm(t.x)} holds enough homeworlds to win in ${plural(yrs(t.left), 'year')}: take one back`, () => openScreen('empire', 'victory'));
+  { const landed = SW.colonies(G, e).filter(p => p.siege); if (landed.length) add(0, 'army', 'bad', `Enemy armies are on ${landed[0].name}${landed.length > 1 ? ` and ${landed.length - 1} more` : ''}: clear the orbit or train defenders`, () => openPlanet(cyc('siege', landed).id)); }
+  { const intr = G.fleets.filter(f => (f.kind === 'war' || f.kind === 'monster') && f.prog === 0 && !f.stationary && G.systems[f.sys].owner === UI.pid && SW.hostile(G, UI.pid, f.owner)).sort((a, b) => SW.fleetPower(G, b) - SW.fleetPower(G, a));
+    const at = [...new Set(intr.map(f => f.sys))];
+    if (at.length) add(0, 'swords', 'bad', at.length === 1 ? `Hostile ${intr[0].name} in ${G.systems[at[0]].name}` : `Hostile fleets in ${at.length} of your systems, the strongest in ${G.systems[at[0]].name}`, () => showSystem(cyc('intr', at))); }
+  for (const r of STOCK_RES) if (e.deficit[r]) add(0, 'bolt', 'bad', `${RES_INFO[r].name} deficit${fix[r] ? `: build a ${fix[r]} district or cut upkeep` : ''}`, () => showResPop(r));
+  // early warning: a stockpile that will run dry within a year, with the district that fixes it
+  for (const r of ['food', 'energy', 'minerals']) { const n = net[r] || 0; if (e.deficit[r] || n >= -0.5) continue; const mo = Math.floor(e.res[r] / -n);
+    if (mo < 12) add(mo < 4 ? 0 : 1, 'bolt', mo < 4 ? 'bad' : 'warn', `${RES_INFO[r].name} runs out in ${plural(mo, 'month')}: build a ${fix[r]} district`, () => openPlanet(e.capital)); }
+  for (const w of SW.warsOf(G, UI.pid)) { const me = w.att.includes(UI.pid) ? 'att' : 'def', them = me === 'att' ? 'def' : 'att';
+    add(1, 'swords', 'bad', `At war with ${nm(G.empires[w.lead[me === 'att' ? 1 : 0]])}: our exhaustion ${Math.round(w.exh[me])}%, theirs ${Math.round(w.exh[them])}%`, () => openScreen('diplomacy')); }
+  for (const k of RESEARCH) if (!e.research[k].cur) { add(1, 'research', '', `Choose ${STREAM_NAMES[k]} research`, () => openScreen('research')); break; }
+  { const idle = G.fleets.filter(f => f.owner === UI.pid && (f.kind === 'survey' || f.kind === 'builder' || f.kind === 'colony') && !f.order && !f.path.length && !f.auto);
+    if (idle.length) add(1, 'idle', '', idle.length === 1 ? `${idle[0].name} is idle` + (idle[0].kind === 'builder' ? ': Automate lets it build stations, and claim systems too, on its own' : idle[0].kind === 'survey' ? ': turn on Auto-explore' : idle[0].kind === 'colony' ? ': pick a world for it with Colonize in the Outliner' : '') : `${idle.length} ships are idle: ${idle.slice(0, 2).map(f => f.name).join(', ')}${idle.length > 2 ? ' and others' : ''}`, () => selectFleet(cyc('idle', idle).id, true)); }
+  { // unhappy or jobless worlds, the worst first; past two they share one row
+    const bad = [];
+    for (const p of SW.colonies(G, e)) { const low = (p.col.stab ?? 60) < 30; let jobless = 0; if (low || (!p.col.auto && !p.col.queue.length && G.day > 60)) { const rep = SW.planetReport(G, p); jobless = !p.col.auto && !p.col.queue.length && rep.unemployed >= 2 ? rep.unemployed : 0; if (low || jobless) bad.push({ p, low, jobless, why: low ? rep.stabBreak.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1])[0] : null }); } }
+    bad.sort((a, b) => (a.low ? a.p.col.stab : 100) - (b.low ? b.p.col.stab : 100) || b.jobless - a.jobless);
+    for (const { p, low, jobless, why } of bad.slice(0, bad.length > 3 ? 2 : 3)) add(1, 'pops', 'warn', low ? `${p.name}: low stability (${p.col.stab})` + (jobless ? `, ${plural(jobless, 'pop')} without jobs` : why ? `, mainly from ${why[0].toLowerCase()}` : '') : `${p.name}: ${plural(jobless, 'pop')} without jobs. Add a district or building, or Automate it`, () => openPlanet(p.id));
+    if (bad.length > 3) add(1, 'pops', 'warn', `${bad.length - 2} more worlds are unstable or short of jobs`, () => openScreen('outliner'));
   }
   { // warships, starbases and outposts all need alloys: warn when the foundries cannot keep up
-    const an = SW.empireEcon(G, e).net.alloys || 0, nc = SW.colonies(G, e).length;
-    if (G.day > DAYS_YEAR * 4 && an < 3 + nc && e.res.alloys < 400) out.push({ t: `Alloys are scarce (${fmtS(an)}/month): build an Industrial district or an Alloy Foundry, or let the planet Automate`, a: () => openPlanet(e.capital) });
+    const an = net.alloys || 0, nc = SW.colonies(G, e).length;
+    if (G.day > DAYS_YEAR * 4 && an < 3 + nc && e.res.alloys < 400) add(1, 'alloys', 'warn', `Alloys are scarce (${fmtS(an)}/month): build an Industrial district or an Alloy Foundry, or let the planet Automate`, () => openPlanet(e.capital));
   }
-  for (const p of SW.colonies(G, e)) {
-    if ((p.col.stab ?? 60) < 30) out.push({ t: `${p.name}: low stability (${p.col.stab})`, a: () => openPlanet(p.id) });
-    if (!p.col.auto && !p.col.queue.length && G.day > 60) { const rep = SW.planetReport(G, p); if (rep.unemployed >= 2) out.push({ t: `${p.name}: ${plural(rep.unemployed, 'pop')} without jobs: add a district or building, or Automate it`, a: () => openPlanet(p.id) }); }
+  { // the strongest neighbour that is no friend: name it once, with what to do about it
+    const myPow = SW.empirePower(G, e), friend = x => { const t = SW.rel(G, UI.pid, x.id).treaties; return t.alliance || t.nap; };
+    const nb = SW.alive(G).filter(x => x.id !== UI.pid && SW.bordering(G, x.id, UI.pid) && !SW.atWar(G, UI.pid, x.id) && !friend(x)).sort((a, b) => SW.empirePower(G, b) - SW.empirePower(G, a))[0], yard = SW.shipyards(G, e)[0];
+    if (nb) { const met = SW.hasContact(G, UI.pid, nb.id), angry = met && SW.opinion(G, nb.id, UI.pid).total < -15, ratio = SW.empirePower(G, nb) / Math.max(1, myPow), peace = SW.earlyPeaceYear(G), y = SW.dateOf(G.day).y;
+      const who = met ? nb.name + (/s$/.test(nb.name) ? "'" : "'s") : "a neighbour's";
+      if (ratio > 2 && y >= peace - 12 && yard != null) add(1, 'ship', 'warn', `Your navy is far weaker than ${who}: build warships` + (y < peace ? ` before the early peace ends in ${peace}` : met ? ' or sign a pact with them' : ''), () => openStarbase(yard));
+      else if (angry && ratio > 1.3) add(1, 'ship', 'warn', `${nb.name} is hostile and its fleets outmatch yours: build warships or improve relations`, () => openScreen('diplomacy', null, nb.id)); }
   }
-  if (TRADITION_KEYS.some(k => !SW.canTradition(G, e, k))) out.push({ t: 'A tradition can be adopted', a: () => openScreen('empire', 'traditions') });
-  if ((e.perks || []).length < SW.perkSlots(e)) out.push({ t: 'An Ascension perk can be chosen', a: () => openScreen('empire', 'traditions') });
-  for (const w of SW.warsOf(G, UI.pid)) out.push({ t: `At war: ${w.name}`, a: () => openScreen('diplomacy') });
-  if (G.council && G.council.cur && G.council.cur.votes[UI.pid] == null) out.push({ t: `Concord vote: ${SW.resolutionTitle(G, G.council.cur)}. Cast your vote`, a: () => openScreen('diplomacy', 'council') });
-  const intr = G.fleets.find(f => (f.kind === 'war' || f.kind === 'monster') && f.prog === 0 && SW.hostile(G, UI.pid, f.owner) && G.systems[f.sys].owner === UI.pid && !f.stationary);
-  if (intr) out.push({ t: `Hostile ${intr.name} in ${G.systems[intr.sys].name}`, a: () => { if (renderer.mode === 'system') exitSystem(); renderer.centerOn(intr.sys, true); selectSystem(intr.sys); } });
-  { const pile = ['energy', 'food', 'minerals', 'goods'].find(r => e.res[r] > (r === 'energy' ? 3000 : 5000)); if (pile) out.push({ t: `${RES_INFO[pile].name} is piling up (${fmt(e.res[pile])}): trade it at the market`, a: () => openScreen('empire', 'market') }); }
-  if (e.res.influence > 600 && !G.systems.some(s => s.owner < 0 && !SW.canOutpost(G, e, s.id))) out.push({ t: 'Influence is piling up: enact edicts or sign treaties', a: () => openScreen('empire', 'edicts') });
-  if (SW.activeEdicts(G, e).length < SW.edictSlots(G, e) && e.res.influence > 150) out.push({ t: 'An edict slot is free', a: () => openScreen('empire', 'edicts') });
-  const myPow = SW.empirePower(G, e);
-  for (const x of SW.alive(G)) if (x.id !== UI.pid && SW.hasContact(G, UI.pid, x.id) && !SW.atWar(G, UI.pid, x.id) && SW.bordering(G, x.id, UI.pid) && SW.opinion(G, x.id, UI.pid).total < -15 && SW.empirePower(G, x) > myPow * 1.3) out.push({ t: `${x.name} is hostile and its fleets outmatch yours`, a: () => openScreen('diplomacy', null, x.id) });
-  { // a weak navy invites invasion once the early peace ends: name the strongest neighbour and point at a shipyard
-    const nb = SW.alive(G).filter(x => x.id !== UI.pid && SW.bordering(G, x.id, UI.pid)).sort((a, b) => SW.empirePower(G, b) - SW.empirePower(G, a))[0];
-    const yard = SW.shipyards(G, e)[0];
-    if (G.day > DAYS_YEAR * 18 && nb && SW.empirePower(G, nb) > myPow * 2 && yard != null) out.push({ t: `Your navy is far weaker than ${SW.hasContact(G, UI.pid, nb.id) ? nb.name + "'s" : 'a neighbour'}: build warships before the early peace ends`, a: () => openStarbase(yard) });
-  }
-  for (const x of SW.alive(G)) if (x.beaconDays > 0 && x.id !== UI.pid) out.push({ t: `${x.name} is attuning the Wake Beacons!`, a: () => openScreen('empire', 'victory') });
-  for (const x of SW.alive(G)) if (x.domDays > 0 && x.id !== UI.pid) out.push({ t: `${x.name} is close to a conquest victory!`, a: () => openScreen('empire', 'victory') });
-  return out;
+  if (G.council && G.council.cur && G.council.cur.votes[UI.pid] == null) add(1, 'scroll', 'gold', `Concord vote: ${SW.resolutionTitle(G, G.council.cur)}. Cast your vote`, () => openScreen('diplomacy', 'council'));
+  if (TRADITION_KEYS.some(k => !SW.canTradition(G, e, k))) add(2, 'star', 'gold', 'A tradition can be adopted', () => openScreen('empire', 'traditions'));
+  if ((e.perks || []).length < SW.perkSlots(e)) add(2, 'star', 'gold', 'An Ascension perk can be chosen', () => openScreen('empire', 'traditions'));
+  if (SW.activeEdicts(G, e).length < SW.edictSlots(G, e) && e.res.influence > 150) add(2, 'scale', 'gold', 'An edict slot is free', () => openScreen('empire', 'edicts'));
+  else if (e.res.influence > 600 && !G.systems.some(s => s.owner < 0 && !SW.canOutpost(G, e, s.id))) add(2, 'scale', 'gold', 'Influence is piling up: sign treaties or rally the Concord', () => openScreen('diplomacy'));
+  if (!e.autoTrade) { const pile = ['energy', 'food', 'minerals', 'goods'].find(r => e.res[r] > (r === 'energy' ? 1800 : 4500));
+    if (pile) add(e.res.alloys < 600 ? 1 : 2, 'scale', 'gold', pile === 'energy' ? `${fmt(e.res.energy)} energy is lying idle: buy alloys with it, or turn on standing trades` : `${RES_INFO[pile].name} is piling up (${fmt(e.res[pile])}): sell some at the market`, () => openScreen('empire', 'market')); }
+  return out.sort((a, b) => a.p - b.p);
 }
-function showAlerts() {
-  const list = alerts();
-  const kindOf = t => /Concord/.test(t) ? ['scroll', 'gold'] : /idle/.test(t) ? ['idle', ''] : /deficit|runs out|scarce/.test(t) ? ['bolt', 'bad'] : /war|hostile|Hostile|attuning|conquest victory/.test(t) ? ['swords', 'bad'] : /research/.test(t) ? ['research', ''] : /tradition|Ascension/.test(t) ? ['star', 'gold'] : /unemployed|stability/.test(t) ? ['pops', 'warn'] : /piling|edict/.test(t) ? ['scale', 'gold'] : ['alert', ''];
-  modal(h('div', null, h('h3', null, 'Situation'), list.length ? list.map(a => { const [ic, tone] = kindOf(a.t); return h('div', { class: 'item alert-' + (tone || 'n'), onclick: () => { closeModal(); a.a(); } }, h('span', { class: 'aico' }, icon(ic)), h('div', { class: 'nm grow' }, a.t), icon('chev', 'chev')); }) : h('p', null, 'All is calm.'),
-    h('div', { class: 'opts' }, h('button', { onclick: closeModal }, 'Close'))));
+function showAlerts(all) {
+  const list = alerts(), shown = all || list.length <= AL_MAX + 1 ? list : list.slice(0, AL_MAX), rows = [];
+  shown.forEach((a, i) => {
+    if (!i || shown[i - 1].p !== a.p) rows.push(h('div', { class: 'sub' }, AL_GROUPS[a.p]));
+    rows.push(h('div', { class: 'item alert alert-' + (a.tone || 'n'), role: 'button', onclick: () => { closeModal(); a.a(); } }, h('span', { class: 'aico' }, icon(a.ic)), h('div', { class: 'nm grow' }, a.t), icon('chev', 'chev')));
+  });
+  modal(h('div', null, h('h3', null, 'Situation'), rows.length ? rows : h('p', null, 'All is calm.'),
+    h('div', { class: 'opts bar2' }, shown.length < list.length ? h('button', { onclick: () => showAlerts(true) }, `Show ${list.length - shown.length} more`) : null, h('button', { onclick: closeModal }, 'Close'))), { cls: 'alerts' });
 }
 
 // ---------- modal dialogs ----------
 function modal(content, opts) {
   UI.modal = true;
-  const veil = h('div', { class: 'veil', onclick: ev => { if (ev.target === veil && !(opts && opts.sticky)) closeModal(); } }, h('div', { class: 'dlg' + (opts && opts.cls ? ' ' + opts.cls : '') }, content));
-  $('modal').replaceChildren(veil);
+  const veil = h('div', { class: 'veil', onclick: ev => { if (ev.target === veil && !(opts && opts.sticky)) (opts && opts.dismiss || closeModal)(); } }, h('div', { class: 'dlg' + (opts && opts.cls ? ' ' + opts.cls : '') }, content));
+  $('modal').replaceChildren(veil); placeToasts();
 }
-function closeModal() { $('modal').replaceChildren(); UI.modal = false; renderer && renderer.request(); setTimeout(() => { if (UI.G && !UI.modal) { const evs = SW.playerEvents(UI.G, UI.pid); if (evs.length) showEvent(evs[0]); } }, 50); }
+function closeModal() { $('modal').replaceChildren(); UI.modal = false; placeToasts(); renderer && renderer.request(); setTimeout(() => { if (UI.G && !UI.modal) { const evs = SW.playerEvents(UI.G, UI.pid); if (evs.length) showEvent(evs[0]); } }, 50); }
 function confirmDlg(title, text, okLabel, fn, danger) {
   modal(h('div', null, h('h3', null, title), h('p', null, text), h('div', { class: 'opts' }, h('button', { class: danger ? 'danger' : 'pri', onclick: () => { closeModal(); fn(); } }, okLabel), h('button', { onclick: closeModal }, 'Cancel'))));
 }
 function showEvent(p) {
   const G = UI.G, e = P_(), E = EVENTS[p.key];
-  const resume = UI.speed;
-  if (UI.speed) setSpeed(0);
+  if (UI.speed) { UI.evResume = UI.speed; setSpeed(0); } // kept until the last of a run of events is answered
   let art;
   const kind = p.key === 'war_declared' ? 'war' : p.key === 'first_contact' || p.key === 'ai_offer' || p.key === 'peace_offer' ? 'contact' : E.anomaly ? 'anomaly' : E.art === 'hollow' ? 'crisis' : E.art === 'council' ? 'council' : 'event';
   const eyebrow = { war: ['swords', 'War'], contact: ['hands', p.key === 'first_contact' ? 'First contact' : 'Envoy'], anomaly: ['eye', 'Anomaly'], crisis: ['alert', 'Crisis'], council: ['scroll', 'Concord of Stars'], event: ['star', 'Event'] }[kind];
@@ -6134,14 +6305,14 @@ function showEvent(p) {
     h('div', { class: 'opts' }, opts.map((o, i) => h('button', { class: i === 0 ? 'pri' : '', onclick: () => {
       SW.resolveEvent(G, p.id, i); Sound.play('select');
       closeModal(); flushLog(); updateHUD(); renderSel();
-      if (resume && !SW.playerEvents(G, UI.pid).length) setSpeed(resume);
+      if (UI.evResume && !SW.playerEvents(G, UI.pid).length) { const sp = UI.evResume; UI.evResume = 0; if (!G.over) setSpeed(sp); }
     } }, o.t))),
     p.ctx.sys >= 0 && p.ctx.sys != null ? h('div', { class: 'mut row', style: 'font-size:12px;margin-top:10px;justify-content:center;gap:5px' }, icon('system'), G.systems[p.ctx.sys].name) : null), { sticky: true, cls: 'ev-' + kind });
 }
 
 // ---------- tips ----------
 const TIPS = {
-  welcome: 'Welcome to <b>Starwake</b>. Time is paused: press <b>1×</b> to let days flow. Drag to pan, pinch to zoom, tap a star to inspect it. Your surveyors are already exploring on their own.',
+  welcome: 'Press <b>1×</b> to let time run. Tap a star to see what you can do there.',
   research: 'Pick one card in each research stream. New choices appear when a tech completes.',
   outpost: 'Select your <b>Constructor</b>, then tap a surveyed system next to your borders and choose <b>Build outpost</b> to claim it. Outposts cost influence.',
   colony: 'Build a <b>Colony Ark</b> at a shipyard (Military → Shipyards), then send it to a habitable world. Green percentages mean good habitability.',
@@ -6156,8 +6327,10 @@ function showTip(key) {
   const seen = Settings.get('tipsSeen') || []; if (seen.includes(key)) return;
   if (document.getElementById('tip')) return;
   Settings.set('tipsSeen', seen.concat([key]));
-  const el = h('div', { id: 'tip' }, h('div', { html: TIPS[key] }), h('div', { class: 'row', style: 'margin-top:8px;justify-content:flex-end' },
-    h('button', { class: 'small ghost', onclick: () => { Settings.set('tips', false); el.remove(); } }, 'No more tips'), h('button', { class: 'small pri', onclick: () => el.remove() }, 'Got it')));
+  const ok = h('button', { class: 'small pri', onclick: () => el.remove() }, 'Got it');
+  // the first tip is one short row so that the opening view keeps its stars; later ones can be switched off here
+  const el = key === 'welcome' ? h('div', { id: 'tip', class: 'line' }, h('div', { class: 'grow', html: TIPS[key] }), ok)
+    : h('div', { id: 'tip' }, h('div', { html: TIPS[key] }), h('div', { class: 'row', style: 'margin-top:8px;justify-content:flex-end' }, h('button', { class: 'small ghost', onclick: () => { Settings.set('tips', false); el.remove(); } }, 'No more tips'), ok));
   $('app').append(el);
 }
 function tipsCheck() {
@@ -6173,14 +6346,33 @@ function tipsCheck() {
 }
 
 // ---------- selection ----------
+const HOME_Z = 0.95; // zoom at which the stars around the capital are easy to tell apart and tap
 function selectSystem(sid) { UI.selSys = sid; UI.selPlanet = null; renderSel(); renderer.request(); if (renderer.prewarm && UI.G) renderer.prewarm(UI.G, sid); }
+// jump to a star on the galaxy map: the panel opens first so the star can be centered in what is left of the screen
+function showSystem(sid) { closeScreen(); if (renderer.mode === 'system') exitSystem(); UI.selFleet = null; selectSystem(sid); renderer.centerOn(sid, true); }
+// the part of the screen that nothing covers: [top, bottom] in CSS pixels
+function freeArea() {
+  const tip = $('tip'), t = $('top'), b = $('bottom'), sel = $('sel');
+  const top = tip ? tip.offsetTop + tip.offsetHeight : t.offsetHeight + ($('vbanner').hidden ? 0 : 44);
+  return [top, b.offsetTop + (sel.hidden ? $('nav') : sel).offsetTop];
+}
+// after a tap, slide the map just enough that the chosen star is not under the panel or the buttons
+function keepInView() {
+  if (!UI.G || renderer.mode !== 'galaxy' || UI.screen) return;
+  const f = UI.selFleet != null ? SW.fleetById(UI.G, UI.selFleet) : null, sid = UI.selSys != null ? UI.selSys : f ? f.sys : null; if (sid == null) return;
+  const s = UI.G.systems[sid], [x, y] = renderer.toScreen(s.x, s.y), [a, b] = freeArea(), my = Math.min(56, (b - a) / 2);
+  renderer.slide(clamp(x, 40, renderer.w - 84) - x, clamp(y, a + my * 0.7, b - my) - y);
+}
+function revealSoon() { clearTimeout(UI.revealT); UI.revealT = setTimeout(keepInView, 340); } // after the double-tap window, so a second tap still lands on the same star
+
 function selectFleet(fid, center) {
   const f = SW.fleetById(UI.G, fid); if (!f) return;
   UI.selFleet = fid; UI.selSys = null; UI.selPlanet = null; UI.moveMode = false; $('hint').hidden = true;
-  if (center) { closeScreen(); if (renderer.mode === 'system' && renderer.sys !== f.sys) exitSystem(); if (renderer.mode === 'galaxy') renderer.centerOn(f.sys, true); }
+  if (center) { closeScreen(); if (renderer.mode === 'system' && renderer.sys !== f.sys) exitSystem(); }
   Sound.play('select'); renderSel(); renderer.request();
+  if (center) { if (renderer.mode === 'galaxy') renderer.centerOn(f.sys, true); } else revealSoon();
 }
-function clearSel() { UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; $('hint').hidden = true; renderSel(); renderer.request(); }
+function clearSel() { UI.selOpen = false; UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; $('hint').hidden = true; renderSel(); renderer.request(); }
 function enterSystem(sid) { renderer.enterSystem(sid); UI.selSys = UI.selFleet != null ? sid : null; UI.selPlanet = null; renderSel(); updateHUD(); }
 function exitSystem() { renderer.exitSystem(); UI.selPlanet = null; renderSel(); updateHUD(); }
 function onTap(x, y) {
@@ -6196,7 +6388,7 @@ function onTap(x, y) {
   if (hit.k === 'sys') {
     if (UI.moveMode && mf && mf.owner === UI.pid) return moveSelected(hit.id);
     if (mf && mf.owner !== UI.pid) UI.selFleet = null;
-    UI.selSys = hit.id; UI.selPlanet = null; renderSel(); renderer.request(); return;
+    UI.selSys = hit.id; UI.selPlanet = null; renderSel(); renderer.request(); revealSoon(); return;
   }
   if (hit.k === 'cluster') { UI.selPlanet = null; UI.selSys = hit.id; UI.selFleet = null; renderSel(); renderer.request(); return; }
   if (hit.k === 'planet') { UI.selPlanet = hit.id; UI.selSys = renderer.sys; renderSel(); renderer.request(); return; }
@@ -6209,11 +6401,9 @@ function onDoubleTap(x, y) {
 }
 function moveSelected(sid) {
   const G = UI.G, f = SW.fleetById(G, UI.selFleet); if (!f) return;
-  if (f.order && f.order.cost) SW.cancelOrder(G, f); else f.order = null;
-  f.auto = 0;
-  const err = SW.moveTo(G, f, sid);
+  const err = SW.moveTo(G, f, sid); // a refused move leaves the fleet's current order alone
   UI.moveMode = false; $('hint').hidden = true;
-  if (err) toast(err, 'bad'); else { Sound.play('order'); UI.selSys = sid; }
+  if (err) { toast(err, 'bad'); Sound.play('alert'); } else { SW.cancelOrder(G, f); f.auto = 0; Sound.play('order'); UI.selSys = sid; revealSoon(); }
   renderSel(); renderer.request();
 }
 function giveOrder(f, order) {
@@ -6232,19 +6422,46 @@ function renderSel() {
   if (f) content = fleetPanel(f);
   else if (UI.selPlanet != null) content = planetPanel(G.planets[UI.selPlanet]);
   else if (UI.selSys != null) content = systemPanel(G.systems[UI.selSys]);
-  if (!content) { el.hidden = true; el.replaceChildren(); UI.selHTML = ''; return; }
+  if (!content) { el.hidden = true; el.replaceChildren(); UI.selHTML = ''; layoutSide(); return; }
   const html = content.outerHTML;
   if (html === UI.selHTML && !el.hidden) return; // unchanged: keep the live buttons
   if (UI.selDown && !el.hidden && UI.selHTML) return; // a finger is on the panel
   UI.selHTML = html;
   const st = el.scrollTop;
-  el.replaceChildren(content); el.hidden = false; el.scrollTop = st;
+  el.replaceChildren(content); el.hidden = false; el.scrollTop = UI.selOpen ? st : 0;
+  layoutSide();
+}
+// the round buttons wrap into a second column when the panel leaves them too little height; with an open panel on a
+// small phone only View and Situation stay, so that the row does not cover the star itself
+function layoutSide() { const b = $('sideBtns'), h2 = freeArea()[1] - b.offsetTop - 6; b.classList.toggle('tight', h2 < 154); b.style.maxHeight = Math.max(46, h2) + 'px'; }
+// The panel opens at a peek (what is this, and what can I do) and expands on request to the full lists.
+// `more` holds everything that only shows when it is open; `label` says what is in there.
+function selPanel(head, more, label) {
+  const open = UI.selOpen, flip = () => { UI.selOpen = !UI.selOpen; Sound.play('tap'); UI.selHTML = ''; renderSel(); renderer.request(); revealSoon(); };
+  return h('div', { class: open ? 'open' : 'peek' }, head, open ? h('div', { class: 'more' }, more) : null,
+    h('button', { class: 'selmore', 'aria-expanded': String(open), onclick: flip }, open ? 'Show less' : label, icon('chev', open ? 'dn' : 'up')));
+}
+function selSwipe(el) { // drag the panel up to open it, down to fold it and then to close it
+  let y0 = null, x0 = 0, head = false; // an open panel scrolls by its content and folds by its title
+  el.addEventListener('pointerdown', ev => { y0 = ev.clientY; x0 = ev.clientX; head = !!ev.target.closest('.hd'); });
+  el.addEventListener('pointercancel', () => { y0 = null; });
+  el.addEventListener('pointerup', ev => {
+    if (y0 == null) return; const dy = ev.clientY - y0, dx = ev.clientX - x0; y0 = null;
+    if (Math.abs(dy) < 36 || Math.abs(dx) > Math.abs(dy)) return;
+    if (dy < 0 && !UI.selOpen && el.querySelector('.selmore')) UI.selOpen = true;
+    else if (dy > 0 && UI.selOpen && (head || el.scrollTop <= 0)) UI.selOpen = false;
+    else if (dy > 0 && !UI.selOpen) { clearSel(); return; }
+    else return;
+    UI.selDown = false; UI.selHTML = ''; renderSel(); revealSoon();
+  });
 }
 function closeBtn(fn) { return h('button', { class: 'icon ghost', 'aria-label': 'Close', onclick: fn || clearSel }, icon('close')); }
+const SPECIAL_NAME = { beacon: 'Wake Beacon', storm: 'living storm', crystals: 'Crystal Tenders', garden: 'garden world', relic: 'precursor ruins', primitive: 'natives', rift: 'Hollow rift' };
 function sysDesc(G, s) {
   const P = P_(); const bits = [STAR_TYPES[s.star].name];
   if (s.owner >= 0) bits.push(G.empires[s.owner].name); else bits.push('Unclaimed');
   if (!P.surv[s.id]) bits.push('Unsurveyed');
+  if (s.special && (P.surv[s.id] || s.special === 'beacon' || s.special === 'rift') && SPECIAL_NAME[s.special]) bits.push(SPECIAL_NAME[s.special]);
   return bits.join(' · ');
 }
 function systemPanel(s) {
@@ -6274,14 +6491,17 @@ function systemPanel(s) {
   if (s.anom && s.anom.by === UI.pid && !s.anom.done && surveyed) quick.push(quickBtn('survey', { t: 'anomaly', sys: s.id }, s.id, 'Study the anomaly', null));
   if (surveyed && s.owner < 0) { const err = SW.canOutpost(G, P, s.id); quick.push(quickBtn('builder', { t: 'outpost', sys: s.id }, s.id, 'Claim system', err && !/Not enough/.test(err) ? err : null, costText(SW.outpostCost(G, P, s.id)))); }
   if (s.owner === UI.pid) { const st = s.planets.filter(pid => !SW.canStation(G, P, pid)); if (st.length) quick.push(quickBtn('builder', { t: 'station', planet: st[0] }, s.id, `Build station on ${G.planets[st[0]].name}`, null, costText(STATION_COST))); }
-  return h('div', null,
+  // the best world to settle here is worth a button of its own
+  if (surveyed && (s.owner < 0 || s.owner === UI.pid)) { const wp = planets.filter(p => PLANET_TYPES[p.type].hab && !SW.canColonize(G, P, p.id)).map(p => ({ p, hb: SW.habitability(G, G.species[P.species], p, P) })).filter(x => x.hb >= 0.4).sort((a, b) => b.hb * b.p.size - a.hb * a.p.size)[0];
+    if (wp) quick.push(quickBtn('colony', { t: 'colonize', planet: wp.p.id }, s.id, `Settle ${wp.p.name}`, null, `${Math.round(wp.hb * 100)}% habitable`)); }
+  return selPanel([
     h('div', { class: 'hd' }, h('span', { class: 'dot', style: `color:${STAR_TYPES[s.star].color};background:${STAR_TYPES[s.star].color}` }), h('div', { class: 'grow' }, h('div', { class: 'tt' }, s.name), h('div', { class: 'st' }, sysDesc(G, s))), closeBtn()),
+    h('div', { class: 'acts' }, acts, quick)], [
     spec && (surveyed || s.special === 'beacon' || s.special === 'rift') ? h('div', { class: 'chip gold', style: 'margin-top:6px;white-space:normal' }, spec) : null,
     s.anom && s.anom.by === UI.pid && !s.anom.done ? h('div', { class: 'chip', style: 'margin-top:6px;border-color:#7a52c4;white-space:normal' }, icon('eye'), 'Anomaly: ' + EVENTS[s.anom.key].title + '. Send a surveyor to study it.') : null,
-    h('div', { class: 'acts' }, acts),
-    quick.length ? h('div', { class: 'acts' }, quick) : null,
     h('div', { class: 'sub' }, 'Planets'), rows,
-    fleets.length ? [h('div', { class: 'sub' }, 'Fleets here'), fleets.map(f => fleetRow(f))] : null);
+    fleets.length ? [h('div', { class: 'sub' }, 'Fleets here'), fleets.map(f => fleetRow(f))] : null],
+    [plural(planets.length, 'planet'), fleets.length ? plural(fleets.length, 'fleet') + ' here' : ''].filter(Boolean).join(' · '));
 }
 function quickBtn(kind, order, sid, label, err, sub) {
   const G = UI.G, P = P_(), f = SW.nearestCivilian(G, P, kind, sid);
@@ -6306,11 +6526,11 @@ function fleetGlyph(G, f) {
 }
 function fleetRow(f) {
   const G = UI.G, e = G.empires[f.owner];
-  const st = f.kind === 'war' || f.kind === 'monster' ? `${plural(f.ships.length, 'ship')} · power ${fmt(SW.fleetPower(G, f))}` : f.kind === 'army' ? plural(f.ships.length, 'army', 'armies') : (f.order ? orderLabel(f) : f.path.length ? 'Moving' : 'Idle');
+  const st = f.kind === 'war' || f.kind === 'monster' ? `${plural(f.ships.length, 'ship')} · power ${fmt(SW.fleetPower(G, f))}` : f.kind === 'army' ? plural(f.ships.length, 'army', 'armies') : orderLabel(f);
   return h('div', { class: 'item', onclick: () => selectFleet(f.id) }, fleetGlyph(G, f), h('div', { class: 'grow' }, h('div', { class: 'nm' }, f.name), h('div', { class: 'ds' }, (f.owner === UI.pid ? '' : e.name + ' · ') + st)));
 }
 function orderLabel(f) {
-  const G = UI.G, o = f.order; if (!o) return f.path.length ? 'Moving to ' + G.systems[f.path[f.path.length - 1]].name : 'Idle';
+  const G = UI.G, o = f.order; if (!o) return f.path.length ? 'Moving to ' + G.systems[f.path[f.path.length - 1]].name : f.auto ? (f.kind === 'survey' ? 'Auto-exploring: nothing left to survey for now' : 'Automated: waiting for work') : 'Idle';
   const name = o.sys != null ? G.systems[o.sys].name : o.planet != null ? G.planets[o.planet].name : '';
   return { survey: 'Surveying ', anomaly: 'Studying anomaly at ', outpost: 'Building outpost at ', station: 'Building station at ', colonize: 'Colonizing ', invade: 'Invading ', bombard: 'Bombarding ' }[o.t] + name;
 }
@@ -6330,16 +6550,16 @@ function fleetPanel(f) {
   const info = [];
   if (f.kind === 'war' || f.kind === 'monster') info.push(h('span', { class: 'chip' }, icon('power'), 'Power ' + fmt(SW.fleetPower(G, f))));
   if (f.kind === 'war' && mine) info.push(h('span', { class: 'chip' }, 'Command ' + SW.fleetCmd(G, f) + '/' + SW.cmdLimit(G, e)));
-  info.push(h('span', { class: 'chip' + (hp < hpMax * 0.5 ? ' bad' : '') }, 'Hull ' + Math.round(hp / Math.max(1, hpMax) * 100) + '%'));
+  if (f.kind === 'war' || f.kind === 'monster' || hp < hpMax * 0.995) info.push(h('span', { class: 'chip' + (hp < hpMax * 0.5 ? ' bad' : '') }, 'Hull ' + Math.round(hp / Math.max(1, hpMax) * 100) + '%'));
   if (G._fight && G._fight[f.sys] && f.prog === 0) info.push(h('span', { class: 'chip bad' }, icon('swords'), 'In combat'));
-  out.push(h('div', { class: 'row wrap', style: 'margin-top:6px' }, info));
-  out.push(h('div', { class: 'st', style: 'margin-top:6px;color:var(--mut);font-size:13px' }, dest ? `Moving to ${dest.name} · ~${eta} days` : `At ${loc.name}`, f.order ? ' · ' + orderLabel(f) : ''));
-  if (pr) out.push(h('div', { class: 'bar', style: 'margin-top:6px' }, h('i', { style: `width:${Math.min(100, pr.work / pr.need * 100)}%` })));
+  if (info.length) out.push(h('div', { class: 'row wrap', style: 'margin-top:6px' }, info));
+  out.push(h('div', { class: 'st', style: 'margin-top:6px;color:var(--mut);font-size:13px' }, f.order ? orderLabel(f) + (dest ? ` · arrives in ~${plural(eta, 'day')}` : '') : dest ? `Moving to ${dest.name} · ~${plural(eta, 'day')}` : `At ${loc.name}`));
+  if (pr && pr.work > 0) out.push(h('div', { class: 'bar', style: 'margin-top:6px' }, h('i', { style: `width:${Math.min(100, pr.work / pr.need * 100)}%` })));
   if (!mine) {
     out.push(h('div', { class: 'acts' }, h('button', { onclick: () => { UI.selFleet = null; UI.selSys = f.sys; renderSel(); } }, 'System info')));
     return h('div', null, out);
   }
-  const acts = [];
+  const acts = [], extra = []; // extra: rarer commands, shown when the panel is opened
   acts.push(h('button', { class: UI.moveMode ? 'on' : '', onclick: () => { UI.moveMode = !UI.moveMode; const hint = $('hint'); hint.hidden = !UI.moveMode; hint.replaceChildren('Tap a destination system', h('button', { class: 'small ghost', onclick: () => { UI.moveMode = false; hint.hidden = true; renderSel(); } }, 'Cancel')); if (renderer.mode === 'system' && UI.moveMode) exitSystem(); renderSel(); } }, icon('ship'), 'Move'));
   if (f.path.length || f.order) acts.push(h('button', { onclick: () => { SW.cancelOrder(G, f); f.path = f.prog ? f.path.slice(0, 1) : []; f.auto = 0; renderSel(); } }, 'Stop'));
   if (f.kind === 'survey') acts.push(h('button', { class: f.auto ? 'on' : '', onclick: () => { f.auto = f.auto ? 0 : 1; if (f.auto) SW.autoSurvey(G, G.empires[UI.pid], f); renderSel(); } }, f.auto ? 'Auto-explore: on' : 'Auto-explore'));
@@ -6351,24 +6571,28 @@ function fleetPanel(f) {
       acts.push(fit ? h('button', { onclick: () => { let n = 0; for (const g of others.slice().sort((a, b) => SW.fleetCmd(G, a) - SW.fleetCmd(G, b))) if (!SW.mergeFleets(G, f, g)) n++; toast(n < others.length ? `Merged ${plural(n, 'fleet')}; the rest would pass the command limit (${SW.cmdLimit(G, e)}).` : `Merged ${plural(n, 'fleet')}.`, 'good'); renderSel(); renderer.request(); } }, `Merge (${fit})`)
         : h('button', { disabled: true, title: 'Fleet command limit reached' }, 'Merge: command full'));
     }
-    if (f.ships.length > 1) acts.push(h('button', { onclick: () => { const g = SW.splitFleet(G, f); if (typeof g === 'string') toast(g, 'bad'); renderSel(); renderer.request(); } }, 'Split'));
+    if (f.ships.length > 1) extra.push(h('button', { onclick: () => { const g = SW.splitFleet(G, f); if (typeof g === 'string') toast(g, 'bad'); renderSel(); renderer.request(); } }, 'Split'));
     const rc = SW.refitCost(G, e, f);
     if (rc.n) acts.push(h('button', { onclick: () => { const err = SW.refitFleet(G, f); toast(err || 'Fleet upgraded to the newest designs.', err ? 'bad' : 'good'); renderSel(); } }, `Upgrade ${rc.n} (${rc.alloys} alloys)`));
-    acts.push(h('button', { onclick: () => { f.stance = f.stance === 'passive' ? 'aggressive' : 'passive'; toast(f.stance === 'passive' ? `${f.name} will retreat after light losses.` : `${f.name} will hold until losses are heavy.`, 'good'); renderSel(); } }, f.stance === 'passive' ? 'Retreats early' : 'Holds the line'));
+    extra.push(h('button', { onclick: () => { f.stance = f.stance === 'passive' ? 'aggressive' : 'passive'; toast(f.stance === 'passive' ? `${f.name} will retreat after light losses.` : `${f.name} will hold until losses are heavy.`, 'good'); renderSel(); } }, f.stance === 'passive' ? 'Retreats early' : 'Holds the line'));
   }
   if (f.kind === 'army' && f.ships.length) { const others = G.fleets.filter(g => g !== f && g.owner === UI.pid && g.kind === 'army' && g.sys === f.sys && !g.prog && !f.prog); if (others.length) acts.push(h('button', { onclick: () => { for (const g of others) SW.mergeFleets(G, f, g); renderSel(); } }, 'Merge armies')); }
-  acts.push(h('button', { onclick: () => { const s = G_capSys(); const err = SW.moveTo(G, f, s); if (err) toast(err, 'bad'); else Sound.play('order'); renderSel(); } }, icon('home'), 'Home'));
+  (f.kind === 'war' || f.kind === 'army' ? acts : extra).push(h('button', { onclick: () => { const s = G_capSys(); const err = SW.moveTo(G, f, s); if (err) toast(err, 'bad'); else { SW.cancelOrder(G, f); f.auto = 0; Sound.play('order'); } renderSel(); } }, icon('home'), 'Home'));
   out.push(h('div', { class: 'acts' }, acts));
   const target = UI.selSys != null ? UI.selSys : (f.path.length ? null : f.sys);
-  if (target != null) out.push(ordersFor(f, G.systems[target]));
+  const orders = target != null ? ordersFor(f, G.systems[target]) : [], shown = UI.selOpen ? orders : orders.slice(0, 2), rest = orders.length - shown.length;
+  if (orders.length) out.push(h('div', { class: 'sub' }, 'Orders · ' + G.systems[target].name), h('div', { class: 'acts col' }, shown),
+    f.sys !== target ? h('button', { class: 'small ghost', onclick: () => { UI.selSys = null; renderSel(); } }, 'Clear target') : null);
   // scrapping is rare and cannot be undone, so it sits apart at the bottom as a quiet button
-  out.push(h('div', { class: 'acts', style: 'justify-content:flex-end' }, h('button', { class: 'small ghost dangertext', onclick: () => confirmDlg('Disband ' + f.name + '?', 'The ships will be scrapped. This cannot be undone.', 'Disband', () => { SW.disbandFleet(G, f); clearSel(); }, true) }, 'Disband fleet')));
-  return h('div', null, out);
+  const names = [f.kind === 'war' && f.ships.length > 1 ? 'split' : '', f.kind === 'war' ? 'stance' : f.kind === 'army' ? '' : 'home', 'disband'].filter(Boolean).join(', ');
+  return selPanel(out, [extra.length ? h('div', { class: 'acts' }, extra) : null,
+    h('div', { class: 'acts', style: 'justify-content:flex-end' }, h('button', { class: 'small ghost dangertext', onclick: () => confirmDlg('Disband ' + f.name + '?', 'The ships will be scrapped. This cannot be undone.', 'Disband', () => { SW.disbandFleet(G, f); clearSel(); }, true) }, 'Disband fleet'))],
+    (rest ? plural(rest, 'more order') + ', ' : '') + (rest ? names : names[0].toUpperCase() + names.slice(1)));
 }
 function ordersFor(f, s) {
   const G = UI.G, P = P_(), out = [], btn = (label, fn, sub, err) => h('button', { class: err ? '' : 'pri', disabled: !!err, onclick: fn, style: 'flex-direction:column;align-items:flex-start;line-height:1.2;padding:6px 12px' }, label, sub || err ? h('span', { style: 'font-size:11.5px;opacity:.8;font-weight:400' }, err || sub) : null);
   const here = f.sys === s.id && f.prog === 0;
-  if (!here) { const eta = SW.etaDays(G, f, s.id); out.push(btn('Move to ' + s.name, () => moveSelected(s.id), eta === Infinity ? 'No route' : `~${eta} days`)); }
+  if (!here) { const eta = SW.etaDays(G, f, s.id); out.push(btn('Move to ' + s.name, () => moveSelected(s.id), `~${eta} days`, SW.routeError(G, f, s.id))); }
   if (f.kind === 'survey') {
     if (!P.surv[s.id]) out.push(btn('Survey ' + s.name, () => giveOrder(f, { t: 'survey', sys: s.id }), `${12 + 3 * s.planets.length} days of work`));
     if (s.anom && s.anom.by === UI.pid && !s.anom.done) out.push(btn('Study anomaly: ' + EVENTS[s.anom.key].title, () => giveOrder(f, { t: 'anomaly', sys: s.id }), '60 days of work'));
@@ -6380,9 +6604,7 @@ function ordersFor(f, s) {
   if (f.kind === 'colony' && P.surv[s.id]) for (const pid of s.planets) { const p = G.planets[pid]; if (!PLANET_TYPES[p.type].hab || p.col || p.prim) continue; const hb = SW.habitability(G, G.species[P.species], p, P); out.push(btn(`Colonize ${p.name}`, () => giveOrder(f, { t: 'colonize', planet: pid }), `${Math.round(hb * 100)}% habitable · size ${p.size}`, SW.canColonize(G, P, pid))); }
   if (f.kind === 'army') for (const pid of s.planets) { const p = G.planets[pid]; if (!(p.col && SW.hostile(G, UI.pid, p.col.owner)) && !p.prim) continue; out.push(btn(`Invade ${p.name}`, () => giveOrder(f, { t: 'invade', planet: pid }), p.col ? `Defenders ${Math.round(p.col.def)} · fortification ${Math.round(p.col.fort)}%` : `Natives: defense ${p.prim.pops * 40 * (p.prim.stage + 1)}`, SW.orbitClear(G, UI.pid, s.id) || !here ? null : 'Orbit not secured yet (armies will wait)')); }
   if (f.kind === 'war') for (const pid of s.planets) { const p = G.planets[pid]; if (!p.col || !SW.hostile(G, UI.pid, p.col.owner)) continue; out.push(btn(`Bombard ${p.name}`, () => giveOrder(f, { t: 'bombard', planet: pid }), `Fortification ${Math.round(p.col.fort)}%`)); }
-  if (!out.length) return null;
-  return h('div', null, h('div', { class: 'sub' }, 'Orders · ' + s.name), h('div', { class: 'acts', style: 'flex-direction:column' }, out),
-    f.sys !== s.id ? h('button', { class: 'small ghost', onclick: () => { UI.selSys = null; renderSel(); } }, 'Clear target') : null);
+  return out;
 }
 function planetPanel(p) {
   const G = UI.G, P = P_(), T = PLANET_TYPES[p.type], surveyed = P.surv[p.sys] === 1, s = G.systems[p.sys];
@@ -6412,18 +6634,19 @@ function openScreen(k, tab, arg) {
   $('pop').hidden = true;
   UI.screen = { k, tab: tab || null, arg };
   for (const b of document.querySelectorAll('#nav button')) b.classList.toggle('on', b.id === 'n_' + k);
-  if (k === 'log') UI.logSeen = UI.G.log.length;
+  if (k === 'log') UI.logSeen = logEnd(UI.G);
   rerender();
 }
-function closeScreen() { UI.screen = null; $('screens').replaceChildren(); for (const b of document.querySelectorAll('#nav button')) b.classList.remove('on'); renderSel(); updateHUD(); renderer && renderer.request(); }
+function closeScreen() { UI.screen = null; $('screens').replaceChildren(); placeToasts(); for (const b of document.querySelectorAll('#nav button')) b.classList.remove('on'); renderSel(); updateHUD(); renderer && renderer.request(); }
 function rerender() {
   const S = UI.screen; if (!S) return;
   const fn = SCREENS[S.k]; if (!fn) return;
   const old = document.querySelector('.screen .body'), st = old ? old.scrollTop : 0, same = old && old.dataset.k === S.k + ':' + S.tab + ':' + S.arg;
   const el = fn(S);
   if (!same) el.classList.add('enter');
-  $('screens').replaceChildren(el);
+  $('screens').replaceChildren(el); placeToasts();
   const nb = el.querySelector('.body'); if (nb) { nb.dataset.k = S.k + ':' + S.tab + ':' + S.arg; if (same) nb.scrollTop = st; }
+  { const tb = el.querySelector('.tabs'), on = tb && tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - tb.clientWidth / 2; } // the chosen tab is always in view
   updateHUD();
 }
 function frame(title, tabs, body, opts) {
@@ -6465,12 +6688,13 @@ function colonyTargets(G, e) {
   const list = G.planets.filter(p => e.surv[p.sys] && PLANET_TYPES[p.type].hab && !SW.canColonize(G, e, p.id))
     .map(p => ({ p, hb: SW.habitability(G, G.species[e.species], p, e) })).filter(x => x.hb >= 0.4).sort((a, b) => b.hb * b.p.size - a.hb * a.p.size).slice(0, 4);
   if (!list.length) return null;
-  return [h('div', { class: 'sub' }, 'Worlds you could settle'), list.map(({ p, hb }) => h('div', { class: 'item', onclick: () => { closeScreen(); renderer.centerOn(p.sys, true); selectSystem(p.sys); } }, planetThumb(p, 30),
+  return [h('div', { class: 'sub' }, 'Worlds you could settle'), list.map(({ p, hb }) => h('div', { class: 'item', onclick: () => showSystem(p.sys) }, planetThumb(p, 30),
     h('div', { class: 'grow' }, h('div', { class: 'nm' }, p.name), h('div', { class: 'ds' }, `${PLANET_TYPES[p.type].name} · size ${p.size} · ${Math.round(hb * 100)}% habitable` + (G.systems[p.sys].owner === UI.pid ? '' : ' · unclaimed'))),
     (!SW.nearestCivilian(G, e, 'colony', p.sys) && SW.nearestShipyard(G, e, p.sys) < 0) ? h('button', { class: 'small', disabled: true }, 'No shipyard') : h('button', { class: 'small pri', onclick: ev => { ev.stopPropagation(); quickColonize(p); rerender(); } }, 'Colonize')))];
 }
 // ---------- planet ----------
-function openPlanet(pid) { UI.selPlanet = pid; openScreen('planet', null, pid); }
+// closing the screen returns to the map as it was; only in the planet's own system does it stay selected
+function openPlanet(pid) { UI.selPlanet = renderer.mode === 'system' && renderer.sys === UI.G.planets[pid].sys ? pid : null; openScreen('planet', null, pid); }
 SCREENS.planet = (S) => {
   const G = UI.G, e = P_(), p = G.planets[S.arg];
   if (!p.col || p.col.owner !== UI.pid) return frame(p.name, null, h('p', null, 'This world is no longer yours.'));
@@ -6615,6 +6839,7 @@ SCREENS.empire = (S) => {
           on ? h('button', { class: 'small', onclick: act(() => SW.cancelEdict(G, e, k)) }, 'End') : h('button', { class: 'small ' + (err ? '' : 'pri'), disabled: !!err, onclick: act(() => SW.enactEdict(G, e, k)) }, fmt(SW.edictCost(G, e, k)) + ' influence')); })];
   } else if (tab === 'market') {
     body = [h('div', { class: 'card' }, h('div', null, 'Energy ', h('b', null, fmt(e.res.energy))), h('p', { class: 'mut', style: 'font-size:13px' }, 'Trade surplus for what you lack. Energy is the currency of the galactic market.' + (e.ethos.includes('mercantile') ? ' Your Mercantile ethos gets better prices.' : ''))),
+      h('div', { class: 'card row sp' }, h('div', { class: 'grow' }, h('b', null, 'Standing trades'), h('div', { class: 'mut', style: 'font-size:12.5px' }, 'Each month, energy beyond a reserve of about 1,200 buys alloys, shortages of food, goods and minerals are covered, and very large stockpiles are sold.')), h('button', { class: e.autoTrade ? 'on' : '', onclick: () => { e.autoTrade = !e.autoTrade; Settings.set('autoTrade', e.autoTrade); rerender(); } }, e.autoTrade ? 'On' : 'Off')),
       Object.keys(MARKET).map(r => h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', { class: 'row' }, icon(r), h('b', null, RES_INFO[r].name), h('span', { class: 'mut' }, fmt(e.res[r]))), h('span', { class: 'mut', style: 'font-size:12px' }, `buy ${SW.marketPrice(G, e, r, true).toFixed(2)} · sell ${SW.marketPrice(G, e, r, false).toFixed(2)}`)),
         h('div', { class: 'row', style: 'margin-top:8px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res.energy < Math.ceil(SW.marketPrice(G, e, r, true) * n), onclick: act(() => SW.marketTrade(G, e, r, n, true)) }, `Buy ${n}`))), h('div', { class: 'row', style: 'margin-top:6px' }, [10, 100, 1000].map(n => h('button', { class: 'small grow', disabled: e.res[r] < n, onclick: act(() => SW.marketTrade(G, e, r, n, false)) }, `Sell ${n}`)))))];
   } else {
@@ -6623,7 +6848,7 @@ SCREENS.empire = (S) => {
     body = [h('div', { class: 'card' }, h('h3', null, 'Conquest'), h('div', { class: 'mut', style: 'font-size:13px' }, VICTORY_TYPES.conquest.desc), h('div', { style: 'margin-top:6px' }, `You hold ${held} of the ${need} homeworlds needed · ${SW.alive(G).length - 1} rivals remain`), bar(held / need, 'red'),
       SW.alive(G).filter(x => x.id !== UI.pid && SW.homeworldsHeld(G, x) >= 2).map(x => h('div', { class: 'warnc', style: 'font-size:13px;margin-top:4px' }, `${SW.hasContact(G, UI.pid, x.id) ? x.name : 'An unknown empire'} holds ${SW.homeworldsHeld(G, x)} homeworlds` + (x.domDays ? ` · dominion in ${Math.ceil((SW.dominionDays(G) - x.domDays) / 360)} years` : ''))), e.domDays ? h('div', { class: 'pos', style: 'font-size:13px' }, `Your dominion completes in ${Math.ceil((SW.dominionDays(G) - e.domDays) / 360)} years`) : null),
       h('div', { class: 'card' }, h('h3', null, 'Wake Beacons'), h('div', { class: 'mut', style: 'font-size:13px' }, VICTORY_TYPES.beacon.desc),
-        G.beacons.map(sid => { const s = G.systems[sid]; return h('div', { class: 'item', onclick: () => { closeScreen(); renderer.centerOn(sid, true); selectSystem(sid); } }, h('span', { class: 'dot', style: `color:${s.owner >= 0 ? G.empires[s.owner].color : '#9ee9ff'};background:${s.owner >= 0 ? G.empires[s.owner].color : 'transparent'}` }), h('div', { class: 'grow' }, h('div', { class: 'nm' }, e.known[sid] ? s.name : 'Unknown location'), h('div', { class: 'ds' }, !e.known[sid] ? 'Somewhere beyond your charts' : s.owner >= 0 ? (s.owner === UI.pid || SW.hasContact(G, UI.pid, s.owner) ? G.empires[s.owner].name : 'Unknown empire') + (s.sb && s.sb.lvl >= 1 ? ' · attuned' : ' · needs a Keep') : 'Unclaimed'))); }),
+        G.beacons.map(sid => { const s = G.systems[sid]; return h('div', { class: 'item', onclick: () => showSystem(sid) }, h('span', { class: 'dot', style: `color:${s.owner >= 0 ? G.empires[s.owner].color : '#9ee9ff'};background:${s.owner >= 0 ? G.empires[s.owner].color : 'transparent'}` }), h('div', { class: 'grow' }, h('div', { class: 'nm' }, e.known[sid] ? s.name : 'Unknown location'), h('div', { class: 'ds' }, !e.known[sid] ? 'Somewhere beyond your charts' : s.owner >= 0 ? (s.owner === UI.pid || SW.hasContact(G, UI.pid, s.owner) ? G.empires[s.owner].name : 'Unknown empire') + (s.sb && s.sb.lvl >= 1 ? ' · attuned' : ' · needs a Keep') : 'Unclaimed'))); }),
         SW.alive(G).filter(x => x.beaconDays > 0).map(x => h('div', { class: 'warnc' }, `${x.name}: ${Math.ceil((SW.beaconDaysFor(x, G) - x.beaconDays) / 360)} years to victory`)),
         h('div', { class: 'mut', style: 'font-size:12.5px;margin-top:6px' }, e.techs.wakefield ? 'You know Wakefield Theory.' : 'Requires Wakefield Theory (Lumen, tier 5).')),
       h('div', { class: 'card' }, h('h3', null, 'Score'), h('div', { class: 'mut', style: 'font-size:13px' }, `Highest score in ${dateOf(G.endDay).y} wins. ${Math.max(0, Math.ceil((G.endDay - G.day) / 360))} years left.`),
@@ -6694,8 +6919,8 @@ function diploDetail(x) {
   const treat = Object.keys(TREATIES).map(k => {
     if (r.treaties[k]) return h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'nm pos' }, TREATIES[k].name), h('div', { class: 'ds' }, TREATIES[k].desc)), h('button', { class: 'small danger', onclick: () => confirmDlg('Cancel the ' + TREATIES[k].name + '?', 'They will think less of you.', 'Cancel treaty', act(() => SW.cancelTreaty(G, UI.pid, x.id, k)), true) }, 'Cancel'));
     const err = SW.canPropose(G, UI.pid, x.id, k), ev = war ? null : SW.evalTreaty(G, UI.pid, x.id, k);
-    return h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'nm' }, TREATIES[k].name), h('div', { class: 'ds' }, TREATIES[k].desc), ev ? h('div', { class: 'ds ' + (ev.ok ? 'pos' : 'neg') }, (ev.ok ? 'Likely to accept: ' : 'Will refuse: ') + ev.parts.filter(p => p[1]).map(([a, b]) => `${a} ${b >= 0 ? '+' : ''}${b}`).join(', ')) : null),
-      h('button', { class: 'small ' + (ev && ev.ok && !err ? 'pri' : ''), disabled: !!err, onclick: () => { const res = SW.propose(G, UI.pid, x.id, k); toast(res.ok ? `${TREATIES[k].name} signed!` : res.err, res.ok ? 'good' : 'bad'); Sound.play(res.ok ? 'peace' : 'alert'); flushLog(); rerender(); } }, err ? err.slice(0, 18) : `Propose (${SW.treatyCost(k)})`));
+    return h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'nm' }, TREATIES[k].name), h('div', { class: 'ds' }, TREATIES[k].desc), ev ? h('div', { class: 'ds ' + (ev.ok ? 'pos' : 'neg') }, (ev.ok ? 'Likely to accept: ' : 'Will refuse: ') + ev.parts.filter(p => p[1]).map(([a, b]) => `${a} ${b >= 0 ? '+' : ''}${b}`).join(', ')) : null, err ? h('div', { class: 'ds warnc' }, err) : null),
+      h('button', { class: 'small ' + (ev && ev.ok && !err ? 'pri' : ''), disabled: !!err, onclick: () => { const res = SW.propose(G, UI.pid, x.id, k); toast(res.ok ? `${TREATIES[k].name} signed!` : res.err, res.ok ? 'good' : 'bad'); Sound.play(res.ok ? 'peace' : 'alert'); flushLog(); rerender(); } }, err ? 'Not now' : `Propose (${SW.treatyCost(k)})`));
   });
   const declare = () => modal(h('div', null, h('h3', null, 'Declare war on the ' + x.name), h('p', null, 'Choose a war goal. It decides what you gain if they yield. War costs ' + WAR_INFLUENCE + ' influence' + (r.treaties.nap ? ' and breaking your pact angers everyone.' : '.')),
     h('div', { class: 'opts' }, Object.keys(WAR_GOALS).map(g => h('button', { class: 'danger', onclick: () => { const err = SW.declareWar(G, UI.pid, x.id, g); closeModal(); if (err) toast(err, 'bad'); else Sound.play('war'); flushLog(); rerender(); } }, h('div', null, h('b', null, WAR_GOALS[g].name), h('div', { style: 'font-size:12px;opacity:.8' }, WAR_GOALS[g].desc)))), h('button', { onclick: closeModal }, 'Cancel'))));
@@ -6708,7 +6933,7 @@ function diploDetail(x) {
     h('div', { class: 'card' }, kvs([['Systems', String(SW.ownedSystems(G, x).length)], ['Colonies', String(SW.colonies(G, x).length)], ['Fleet power', SW.empirePower(G, x) > SW.empirePower(G, e) * 1.5 ? 'Superior' : SW.empirePower(G, x) < SW.empirePower(G, e) * 0.67 ? 'Inferior' : 'Equivalent'], ['Technologies', String(x.stats.techs)], ['Truce', r.truce > G.day ? 'until ' + SW.dateStr(r.truce) : 'none']])),
     h('div', { class: 'sub' }, 'Treaties'), war ? h('p', { class: 'mut' }, 'No treaties while at war.') : treat,
     h('div', { class: 'sub' }, 'Actions'),
-    h('div', { class: 'row wrap' }, h('button', { disabled: war || e.res.energy < 100, onclick: act(() => SW.sendGift(G, UI.pid, x.id)) }, 'Send gift (100 energy)'), h('button', { disabled: war, onclick: act(() => SW.insult(G, UI.pid, x.id)) }, 'Insult'),
+    h('div', { class: 'row wrap' }, h('button', { disabled: war || e.res.energy < 100, onclick: act(() => SW.sendGift(G, UI.pid, x.id)) }, 'Send gift (100 energy)'), h('button', { disabled: war || (r.insult || 0) > G.day, onclick: act(() => SW.insult(G, UI.pid, x.id)) }, (r.insult || 0) > G.day ? 'Insulted this year' : 'Insult (+10 influence)'),
       war ? null : h('button', { class: 'danger', disabled: !!dErr, onclick: declare }, dErr ? dErr : 'Declare war…')),
     war ? warCard(SW.warBetween(G, UI.pid, x.id)) : null,
   ], { back: () => { UI.screen.arg = null; rerender(); } });
@@ -6766,15 +6991,20 @@ SCREENS.log = (S) => {
   const G = UI.G, items = G.log.filter(l => l.e === UI.pid || l.e === -1).slice(-150).reverse();
   const filter = S.tab || 'all';
   const show = items.filter(l => filter === 'all' || (filter === 'galaxy' ? l.e === -1 : l.e === UI.pid));
-  return frame('Situation Log', [['all', 'All'], ['empire', 'Empire'], ['galaxy', 'Galaxy']], show.length ? show.map(l => h('div', { class: 'item', onclick: () => { if (l.s >= 0) { closeScreen(); renderer.centerOn(l.s, true); selectSystem(l.s); } } },
+  return frame('Situation Log', [['all', 'All'], ['empire', 'Empire'], ['galaxy', 'Galaxy']], show.length ? show.map(l => h('div', { class: 'item', onclick: () => { if (l.s >= 0) showSystem(l.s); } },
     h('span', { class: 'dot', style: `color:${{ good: '#73e8a0', bad: '#ff6b7d', war: '#ff6b7d', major: '#ffcf6a', peace: '#73e8a0', event: '#b98cff', tech: '#6fd6ff' }[l.k] || '#5d6396'};background:currentColor` }),
     h('div', { class: 'grow' }, h('div', { class: 'ds' }, SW.dateStr(l.d)), h('div', { style: 'font-size:14px' }, l.m)))) : emptyState('log', 'Nothing has happened yet.'));
 };
 
 // ===== menus.js : main menu, new game and species creator, saves, settings, help, end screen, boot =====
-function menuScreen(content, solid) { UI.screen = null; const el = h('div', { class: 'screen menu' + (solid || UI.G ? ' solid' : '') }, h('div', { class: 'mwrap' }, content)); $('screens').replaceChildren(el); return el; }
+// key names the page: drawing the same page again (after a tap on one of its options) keeps its scroll position
+function menuScreen(content, key) {
+  const old = $('screens').firstElementChild, st = old && key && old.dataset.k === key ? old.scrollTop : 0;
+  UI.screen = null; const el = h('div', { class: 'screen menu' + (UI.G ? ' solid' : '') }, h('div', { class: 'mwrap' }, content)); if (key) el.dataset.k = key;
+  $('screens').replaceChildren(el); el.scrollTop = st; placeToasts(); return el;
+}
 function showMainMenu() {
-  UI.G = null; $('hud').hidden = true; closeModal(); setSpeed(0);
+  UI.G = null; UI.evResume = 0; $('hud').hidden = true; closeModal(); setSpeed(0); { const tip = $('tip'); if (tip) tip.remove(); }
   if (!UI.bd && renderer) { UI.bd = true; requestAnimationFrame(menuBackdrop); }
   const latest = Saves.latest();
   const m = latest ? Saves.meta(latest) : null;
@@ -6850,7 +7080,7 @@ function showNewGame() {
     h('label', { class: 'f' }, 'Galactic crisis'), seg([['off', 'Off'], ['mild', 'Mild'], ['normal', 'Normal'], ['strong', 'Strong']], c.crisis, v => { c.crisis = v; re(); }),
     h('label', { class: 'f' }, 'Seed'), h('div', { class: 'row' }, h('input', { type: 'text', value: c.seed, oninput: ev => { c.seed = ev.target.value; } }), h('button', { class: 'icon', 'aria-label': 'Random seed', onclick: () => { c.seed = randomSeed(); re(); } }, icon('star'))),
     h('button', { class: 'gold', style: 'margin-top:10px', onclick: startNew }, 'Begin'),
-  ]);
+  ], 'new');
   return el;
 }
 function startNew() {
@@ -6861,23 +7091,26 @@ function startNew() {
   Settings.set('lastCfg', { size: c.size, shape: c.shape, empires: c.empires, difficulty: c.difficulty, years: c.years, crisis: c.crisis });
   const G = SW.newGame({ size: c.size, shape: c.shape, empires: c.empires, difficulty: c.difficulty, years: c.years, crisis: c.crisis, seed: c.seed.trim() || randomSeed(), autoColonies: Settings.get('autoCol') !== false,
     player: { name: s.name.trim(), empire: s.empire.trim() || s.name.trim() + ' Dominion', body: s.body, pref: s.pref, traits: s.traits.slice(), ethos: s.ethos.slice(), gov: s.gov, portrait: s.portrait.slice(), color: s.color } });
-  for (const f of G.fleets) if (f.owner === 0 && f.kind === 'survey') f.auto = 1;
+  for (const f of G.fleets) if (f.owner === 0 && f.kind === 'survey') { f.auto = 1; SW.autoSurvey(G, G.empires[0], f); } // under way before the clock starts
+  { const b = G.fleets.filter(f => f.owner === 0 && f.kind === 'builder')[1]; if (b) b.auto = 1; } // the second constructor builds stations by itself; the first waits for orders
+  G.empires[0].autoTrade = Settings.get('autoTrade') !== false;
   Sound.play('colony');
   startGame(G, true);
 }
 function startGame(G, fresh) {
   UI.G = G; UI.pid = G.empires.findIndex(e => e.kind === 'major' && !e.ai); if (UI.pid < 0) UI.pid = 0;
-  UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; UI.resLast = null; UI.toastSeen = null; UI.lastAuto = G.day; UI.logSeen = G.log.length; G.uiLog = G.log.length;
+  UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; UI.resLast = null; UI.toastSeen = null; UI.lastAuto = G.day; UI.logSeen = logEnd(G); G.uiLog = G.log.length; UI.selOpen = false; UI.evResume = 0; UI.alDay = null; UI.alIx = null;
   renderer.resetCaches(); renderer.mode = 'galaxy'; renderer.resize && 0;
   closeScreen(); $('screens').replaceChildren(); closeModal();
   $('hud').hidden = false; $('hint').hidden = true;
   const s = G.systems[G_capSys()];
-  renderer.cam.x = s.x; renderer.cam.y = s.y + renderer.h * 0.17 / 0.75; renderer.cam.z = 0.75;
-  setSpeed(0); updateHUD(); renderSel();
+  setSpeed(0); updateHUD();
   // ship sprites are drawn once per hull and empire color up front, so the first battle does not stutter
   for (const e of G.empires) for (const hl of ['picket', 'lancer', 'warden', 'monarch', 'surveyor', 'builder', 'colony', 'army']) Art.ship(hl, e.color);
+  { const tip = $('tip'); if (tip) tip.remove(); }
   selectSystem(s.id);
-  if (fresh) { autosave(); setTimeout(() => showTip('welcome'), 600); }
+  if (fresh) { autosave(); showTip('welcome'); }
+  renderer.centerOn(s.id, false, HOME_Z); // last, so the home stars land in the space the panel and the tip leave free
 }
 // ---------- saves ----------
 function loadSlot(slot) {
@@ -6885,7 +7118,7 @@ function loadSlot(slot) {
   catch (err) { toast('Could not load: ' + err.message, 'bad'); }
 }
 function showSaves(inGame) {
-  const back = inGame ? () => { $('screens').replaceChildren(); UI.screen = null; } : showMainMenu;
+  const back = inGame ? backToMap : showMainMenu;
   const row = (slot, label) => {
     const m = Saves.meta(slot);
     return h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'nm' }, label), h('div', { class: 'ds' }, m ? `${m.name} · ${SW.dateStr(m.day)} · ${m.cols} colonies · ${Math.round(m.bytes / 1024)} KB · ${new Date(m.date).toLocaleString()}` : 'Empty')),
@@ -6901,17 +7134,20 @@ function showSaves(inGame) {
     inGame ? h('button', { onclick: () => { const t = LZ.toText(SW.serializeGame(UI.G)); modal(h('div', null, h('h3', null, 'Export save'), h('p', null, 'Copy this code and keep it somewhere safe. Paste it into Import on any device.'), h('textarea', { readonly: true, onclick: ev => ev.target.select() }, t),
       h('div', { class: 'opts' }, h('button', { class: 'pri', onclick: () => { try { navigator.clipboard.writeText(t).then(() => toast('Copied.', 'good'), () => toast('Select the text and copy it.', 'bad')); } catch (e) { toast('Select the text and copy it.', 'bad'); } } }, 'Copy'), h('button', { onclick: closeModal }, 'Close')))); } }, 'Export as text') : null,
     h('button', { onclick: () => { const ta = h('textarea', { placeholder: 'Paste a SWK1: save code' }); modal(h('div', null, h('h3', null, 'Import save'), ta, h('div', { class: 'opts' }, h('button', { class: 'pri', onclick: () => { try { const G = SW.deserializeGame(LZ.fromText(ta.value)); closeModal(); startGame(G); toast('Imported.', 'good'); } catch (err) { toast('Import failed: ' + err.message, 'bad'); } } }, 'Import and play'), h('button', { onclick: closeModal }, 'Cancel')))); } }, 'Import from text'),
-  ]);
+  ], inGame ? 'saves-game' : 'saves');
 }
 // ---------- in-game menu ----------
+// the clock stops while the menu (or a page opened from it) is up and goes back to its old speed afterwards
+function backToMap() { $('screens').replaceChildren(); UI.screen = null; placeToasts(); const sp = UI.menuResume; UI.menuResume = 0; if (sp && UI.G && !UI.G.over) setSpeed(sp); renderer.request(); }
 function showGameMenu() {
-  setSpeed(0);
+  UI.menuResume = UI.speed; setSpeed(0);
+  const resume = () => { closeModal(); backToMap(); };
   modal(h('div', null, h('h3', null, 'Menu'), h('div', { class: 'mut', style: 'font-size:13px' }, `${P_().name} · ${SW.dateStr(UI.G.day)} · seed ${UI.G.seed}`), h('div', { class: 'opts' },
-    h('button', { class: 'pri', onclick: closeModal }, 'Resume'),
+    h('button', { class: 'pri', onclick: resume }, 'Resume'),
     h('button', { onclick: () => { closeModal(); showSaves(true); } }, 'Save or load'),
-    h('button', { onclick: () => { closeModal(); showSettings(() => { $('screens').replaceChildren(); }); } }, 'Settings'),
-    h('button', { onclick: () => { closeModal(); showHelp(() => { $('screens').replaceChildren(); }); } }, 'How to play'),
-    h('button', { class: 'danger', onclick: () => { autosave(); closeModal(); showMainMenu(); } }, 'Save and quit to main menu'))));
+    h('button', { onclick: () => { closeModal(); showSettings(backToMap); } }, 'Settings'),
+    h('button', { onclick: () => { closeModal(); showHelp(backToMap); } }, 'How to play'),
+    h('button', { class: 'danger', onclick: () => { autosave(); closeModal(); showMainMenu(); } }, 'Save and quit to main menu'))), { dismiss: resume });
 }
 // ---------- settings & help ----------
 function showSettings(back) {
@@ -6925,7 +7161,7 @@ function showSettings(back) {
     h('div', { class: 'sub' }, 'Gameplay'), tog('autoCol', 'Automate new colonies', () => { if (UI.G) UI.G.cfg.autoColonies = Settings.get('autoCol'); }),
     h('div', { class: 'sub' }, 'Help'), tog('tips', 'Tips', () => { if (Settings.get('tips')) Settings.set('tipsSeen', []); }),
     h('div', { class: 'sub' }, 'Autosave'), seg([[0, 'Off'], [90, '3 mo'], [180, '6 mo'], [360, 'Yearly']], Settings.get('autosave'), v => { Settings.set('autosave', v); re(); }),
-  ]);
+  ], 'settings');
 }
 const HELP = [
   ['The goal', 'Lead your people from one world to a galactic power. Win by conquest (be the last empire, or hold the homeworlds of more than half of all empires for 5 years), by waking the starlanes (hold three Wake Beacons with Keeps for 15 years after researching Wakefield Theory; in the last stretch of the game the Convergence makes two Beacons enough and shortens both clocks), or by having the highest score when the final year comes.'],
@@ -6933,9 +7169,9 @@ const HELP = [
   ['Moving around', 'Drag to pan, pinch or scroll to zoom. Tap a star to inspect it, double-tap it (or use View system) to see its planets up close. Pinch out of a system to return to the galaxy.'],
   ['Quick orders', 'Tap any system: its panel offers Claim system, Survey, Build station and Colonize buttons that send the nearest free ship, or queue one at your nearest shipyard that sets out on its own. The Outliner lists the best worlds to settle.'],
   ['Exploration', 'Surveyors chart systems, reveal deposits and find anomalies. Studying an anomaly starts an event, sometimes a chain of them. Auto-explore keeps surveyors busy.'],
-  ['Expansion', 'Constructors claim surveyed systems next to your borders by building outposts (alloys and influence). In your systems they build mining and research stations on deposits. Colony Arks, built at a shipyard, settle habitable worlds. Habitability depends on your preferred world type and climate.'],
+  ['Expansion', 'Constructors claim surveyed systems next to your borders by building outposts (alloys and influence). In your systems they build mining and research stations on deposits. Your second constructor does this by itself from the start; Automate in the panel of a constructor changes that. Colony Arks, built at a shipyard, settle habitable worlds. Habitability depends on your preferred world type and climate.'],
   ['Planets', 'Pops work jobs. Districts give housing and worker jobs; buildings give specialist jobs, and a new building slot opens every 5 pops. Keep amenities above demand and give everyone a job for good stability. Low stability cuts output and can cause riots. Turn on Automate to let a planet build for itself.'],
-  ['Resources', 'Energy pays upkeep, minerals build, food feeds pops, alloys build warships and starbases, goods keep specialists working, influence claims systems and signs treaties, unity buys traditions. Running out hurts. Tap any resource at the top to see where it comes from. Trade surplus at the Market.'],
+  ['Resources', 'Energy pays upkeep, minerals build, food feeds pops, alloys build warships and starbases, goods keep specialists working, influence claims systems and signs treaties, unity buys traditions. Running out hurts. Tap any resource at the top to see where it comes from. Standing trades (Empire → Market) turn spare energy into alloys every month; you can also trade by hand there.'],
   ['Research', 'Each of the three streams (Lumen, Vita, Forge) offers three cards. Pick one; when it completes you get three new cards. Higher tiers unlock as you learn more. Administrative sprawl makes research and traditions slower.'],
   ['Traditions, ascension and edicts', 'Spend unity on six tradition trees for lasting bonuses. Every seven traditions open a slot for a permanent Ascension perk that defines your civilization. Spend influence on edicts that last ten years.'],
   ['Fleets', 'Warships are built at starbases with a Shipyard. Fleets have a command limit; your total naval capacity grows with Anchorages and techs. Kinetic weapons beat shields, beams beat armor, missiles ignore evasion but can be intercepted. Design ships in Military → Designs or leave auto-design on.'],
