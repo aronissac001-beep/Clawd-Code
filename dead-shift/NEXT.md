@@ -19,7 +19,6 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - Shutters block sight but the crew do not reason about who could have passed.
 
 ## Left out of milestone 2
-1. Lag compensation for shots (keep half a second of positions, rewind to the shooter's tick).
 2. Building airlocks and machines from boards; wire hacking with colours that change each round.
 3. Heaters, freezers, pumps, filters and mixers that can be operated; building pipes.
 4. Explosions and grenades.

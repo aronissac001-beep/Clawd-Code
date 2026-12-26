@@ -37,3 +37,7 @@
 | Bots do not arrest or charge anyone yet | It needs crimes, cells and records from milestone 4 |
 | AI small talk is off, needs both `ANTHROPIC_API_KEY` and `WIT_BUDGET_USD`, and never sees player text when rewording | Hosting must be free, and the offline lines must stand alone |
 | Player words are sent to the AI service only to sort a message the offline reader did not understand | Smallest use that helps. The host should tell players if it is on |
+| In combat, touching the station attacks at once; holding repeats; a person under the finger is always a target, even on the walking side | Owner's request. SS14 also repeats while the button is held |
+| A blow asked for during the cooldown waits its turn | Nobody can tap in time with a cooldown they cannot see |
+| Blows and shots look back to what the attacker's screen showed, 0.4 s at most | Lag compensation within a cap, as the brief asks. Damage and rates are unchanged |
+| Upright, the view slides up in a fight | Opponents beside you were hidden under the buttons |

@@ -11,7 +11,7 @@ import type { Ent, Happening, Look } from './world.ts';
 import { isDown, letGo, speedFactor, step, walk } from './systems.ts';
 import { panelOf } from './machines.ts';
 import { recipesFor } from './build.ts';
-import { roundsIn } from './combat.ts';
+import { MAX_LAG, roundsIn } from './combat.ts';
 import { BLOOD, masked, tankOf, wounds } from './life.ts';
 import { act, canReach, channelsFor, clean, describe, labelOf, offerTo, takeOffer, verbsFor } from './actions.ts';
 import { HEAR, Sound, View, garble } from './perception.ts';
@@ -135,6 +135,7 @@ export class Room {
 
   disconnect(s: Session, conn: Conn) {
     if (s.conn !== conn) return;
+    const b = this.w.get(s.body)?.body; if (b) { b.aim = b.queued = null; }
     s.conn = null; s.lostAt = this.w.tick; s.queue = []; s.last = { dx: 0, dy: 0, run: false };
     if (!s.body) this.sessions.delete(s.token);
     else this.log(s.body, 'connection lost');
@@ -182,7 +183,8 @@ export class Room {
     try { m = JSON.parse(data); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'ping') return this.send(s, { t: 'pong', n: Number(m.n) || 0 });
-    if (s.bucket < 1) return;
+    const let_go = m.t === 'act' && m.i?.t === 'aim' && m.i.a == null; // a lifted finger must never be lost
+    if (s.bucket < 1 && !let_go) return;
     s.bucket--;
     if (m.t === 'join') return this.join(s, m);
     if (m.t === 'lobby') { if (!s.body) this.lobby(s); return; }
@@ -200,6 +202,8 @@ export class Room {
       if (m.i.t === 'say') this.opt.said?.(me.body!.name, m.i.text);
       if (m.i.t === 'last') m.i.text = mask(clean(m.i.text));
       if (m.i.t === 'write') m.i.text = mask(String(m.i.text ?? ''));
+      // Which moment their screen was showing: blows and shots look back that far, up to a cap.
+      if (m.at != null) me.body!.lag = Math.max(0, Math.min(MAX_LAG, Math.round(this.w.tick - Number(m.at)) || 0));
       act(this.w, me, m.i);
     } else if (m.t === 'offer') takeOffer(this.w, me, m.yes === true);
     else if (m.t === 'verbs') this.verbs(s, me, Number(m.x), Number(m.y), Number(m.id) || 0);

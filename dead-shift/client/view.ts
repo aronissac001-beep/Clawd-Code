@@ -5,6 +5,7 @@ import { PROTOS } from '../sim/content.ts';
 import type { Proto, SpriteLayer } from '../sim/content.ts';
 import { S } from '../sim/wire.ts';
 import { MAP, fabric, floorAt, inside, wallAt } from './state.ts';
+import { dirOf } from '../sim/map.ts';
 import type { Person, State, Thing } from './state.ts';
 import { cutOf, frameAt, reupload, strip, texture } from './atlas.ts';
 import type { Strip } from './atlas.ts';
@@ -188,13 +189,29 @@ export class View {
       for (const c of l) { c.sp.visible = on; const s = (c.sp as any).strip as Strip | null; if (on && s) { const cut = cutOf(s, 0, this.reduce ? 0 : frameAt(s, now + (k % 7) * 60)); if ((c.sp as any).cut !== cut) { (c.sp as any).cut = cut; c.sp.texture = texture(cut, s); } } }
     }
   }
+  /** Chips fly off whoever was hit, so a blow that lands looks different from one that misses. */
+  private spray([x, y]: [number, number], kind: string) {
+    if (this.reduce) return; const color = kind === 'Blunt' ? 0xf2efe6 : /Heat|Shock/.test(kind) ? 0xffb05a : 0xc23a2c, bits = Array.from({ length: 6 }, () => { const a = Math.random() * Math.PI * 2; return [Math.cos(a), Math.sin(a), 0.35 + Math.random() * 0.4]; }), g = new Graphics();
+    this.effect(g, 0.28, (f) => { g.clear(); for (const [dx, dy, r] of bits) g.circle(x + dx * r * f, y - 0.1 + dy * r * f, 0.055 * (1 - f)); g.fill(color); });
+  }
   private effect(g: Container, life: number, step: (f: number, dt: number) => boolean | void) { this.marks.addChild(g); this.fx.push({ t: 0, life, g, step }); }
+  /** Where an attack is pointed: a line for guns, a ring round whoever is picked, and a reload arc. */
+  aimAt: { a: number; go: boolean; foe: number; gun: boolean } | null = null; private sight = new Graphics(); private coolAt = 0; private coolFor = 1;
+  /** Your own weapon is getting ready again. */
+  cooling(ms: number, now: number) { this.coolAt = now; this.coolFor = ms; }
+  private aimLine(now: number, me: [number, number]) {
+    const g = this.sight; if (!g.parent) this.marks.addChild(g); g.clear(); const m = this.aimAt, f = (now - this.coolAt) / this.coolFor;
+    if (m?.gun) { const dx = Math.cos(m.a), dy = Math.sin(m.a); let d = 0.6; while (d < 9 && !(wallAt(Math.floor(me[0] + dx * d), Math.floor(me[1] + dy * d)) % 3)) d += 0.25; for (let i = 0.6; i < d; i += 0.5) g.moveTo(me[0] + dx * i, me[1] + dy * i).lineTo(me[0] + dx * (i + 0.24), me[1] + dy * (i + 0.24)); g.stroke({ color: m.go ? 0xff7a55 : 0xf2efe6, width: 0.045, alpha: 0.7 }); }
+    else if (m) g.arc(me[0], me[1], 0.95, m.a - 0.45, m.a + 0.45).stroke({ color: 0xff7a55, width: 0.06, alpha: 0.75 });
+    const p = m?.foe ? this.place(m.foe) : null; if (p) g.circle(p[0], p[1], 0.56).stroke({ color: 0xff5a3c, width: 0.06, alpha: 0.9 });
+    if (f >= 0 && f < 1) g.arc(me[0], me[1] + 0.02, 0.62, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2).stroke({ color: 0xf2efe6, width: 0.05, alpha: 0.55 });
+  }
   /** Blows and shots someone here saw happen. */
   show(st: State, l: any[]) {
     for (const m of l) {
       if (m[0] === 'h') {
         const at = this.place(m[1]); if (!at) continue;
-        if (m[2] === 'Drip') continue; const u = this.lunges.get(m[1]) ?? { t: 1, a: 0, hit: 0 }; u.hit = 1; this.lunges.set(m[1], u);
+        if (m[2] === 'Drip') continue; const u = this.lunges.get(m[1]) ?? { t: 1, a: 0, hit: 0 }; u.hit = 1; this.lunges.set(m[1], u); this.spray(at, m[2]);
       } else if (m[0] === 's') {
         this.lunges.set(m[1], { t: 0, a: m[2], hit: 0 }); const at = this.place(m[1]); if (!at || !m[3]) continue;
         const g = new Graphics(); g.position.set(at[0], at[1]); g.rotation = m[2]; this.effect(g, 0.22, (f) => { g.clear().arc(0, 0, 1.15, -0.55 + f * 0.5, 0.55).stroke({ color: 0xf2efe6, width: 0.13 * (1 - f), alpha: 0.85 * (1 - f), cap: 'round' }); });
@@ -292,7 +309,7 @@ export class View {
     const x0 = -ox / z, y0 = -oy / z, x1 = x0 + W / z, y1 = y0 + H / z;
     for (const c of this.chunks) c.c.visible = c.x < x1 && c.y < y1 && c.x + CHUNK > x0 && c.y + CHUNK > y0;
 
-    this.rebuild(st); this.clouding(st, now, x0, y0, x1, y1);
+    this.aimLine(now, self); this.rebuild(st); this.clouding(st, now, x0, y0, x1, y1);
     this.fx = this.fx.filter((e) => { e.t += dt; if (e.t >= e.life || e.step(Math.min(1, e.t / e.life), dt)) { e.g.destroy(); return false; } return true; });
     for (const id of st.gone) { const a = this.actors.get(id); if (a) { a.clear(); a.box.destroy({ children: true }); a.glow.destroy({ children: true }); this.dropLamp(a); this.actors.delete(id); } }
     st.gone.length = 0;
@@ -311,7 +328,7 @@ export class View {
       a.box.visible = a.glow.visible = on;
       if (!on) { this.dropLamp(a); a.at = [x, y]; continue; }
       if (a.ver !== t.extraVer) { this.dress(a, t, st); a.state = -1; }
-      const dir = t.def.door ? 0 : mine && !(t.state & (S.down | S.seat)) ? st.dir : t.state & 3;
+      const dir = t.def.door ? 0 : mine && !(t.state & (S.down | S.seat)) ? (this.aimAt ? dirOf(Math.cos(this.aimAt.a), Math.sin(this.aimAt.a), st.dir) : st.dir) : t.state & 3;
       if (a.state !== t.state || a.dir !== dir || a.anim || now - t.stateAt < 1500) { this.pose(a, t, dir, now); a.state = t.state; a.dir = dir; }
       let dy = 0, turn = 0;
       if (t.human) {

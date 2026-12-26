@@ -19,11 +19,13 @@ export type Eid = number;
 export interface Look { skin: string; hair: string; hairColor: string; beard: string; body: 'm' | 'f'; eyes: string }
 
 /** A person. `hands` and `slots` hold entity ids, 0 for empty. */
+/** A held attack: which way, at whom if anybody was picked, at what spot, and whether it strikes or only takes aim. */
+export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
 export interface Body {
   name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; resistAt: number; standAt: number;
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
-  life: Life; doing: Doing | null; hitAt: number; combat: boolean; driftX: number; driftY: number; aim: number | null; recoil: number; trail: [number, number][]; scan: Eid;
+  life: Life; doing: Doing | null; hitAt: number; combat: boolean; driftX: number; driftY: number; aim: Aim | null; queued: { a: number; id: Eid; x: number; y: number; wide: boolean; until: number } | null; lag: number; recoil: number; trail: [number, number][]; scan: Eid;
 }
 /** Something that takes a moment: it stops if you move, get hurt or let go of the tool. */
 export interface Doing { label: string; from: number; until: number; x: number; y: number; item: Eid; target: Eid; sound?: string; done: () => void; brittle?: boolean }
@@ -385,7 +387,7 @@ export class World {
   short = true;
   spawnBody(name: string, job: string, look: Look, x: number, y: number): Ent {
     const e = this.create('Human', x, y);
-    e.body = { name, job, look, hands: [0, 0], active: 0, slots: {}, downUntil: 0, seat: 0, inside: 0, pulling: 0, ui: 0, resistAt: 0, standAt: 0, slideX: 0, slideY: 0, slideUntil: 0, stepped: 0, lookVer: 1, invVer: 1, nextUse: 0, life: newLife(), doing: null, hitAt: 0, combat: false, driftX: 0, driftY: 0, aim: null, recoil: 0, trail: [], scan: 0 };
+    e.body = { name, job, look, hands: [0, 0], active: 0, slots: {}, downUntil: 0, seat: 0, inside: 0, pulling: 0, ui: 0, resistAt: 0, standAt: 0, slideX: 0, slideY: 0, slideUntil: 0, stepped: 0, lookVer: 1, invVer: 1, nextUse: 0, life: newLife(), doing: null, hitAt: 0, combat: false, driftX: 0, driftY: 0, aim: null, queued: null, lag: 0, recoil: 0, trail: [], scan: 0 };
     this.bodies.add(e.id); const [H, T] = [KITCHEN.hunger.start, KITCHEN.thirst.start]; e.body.life.food = this.rng.range(H[0], H[1]); e.body.life.water = this.rng.range(T[0], T[1]);
     const def = JOB[job];
     if (def) {
@@ -446,7 +448,7 @@ export class World {
 }
 
 /** A bullet in flight. */
-export interface Shot { x: number; y: number; vx: number; vy: number; left: number; by: Eid; damage: Record<string, number>; stamina: number }
+export interface Shot { x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number }
 
 const HUMAN: Proto = { id: 'Human', name: 'person', desc: '', sprite: [] };
 

@@ -35,7 +35,7 @@ export class Hud {
       h('div', { id: 'stick' }, h('i')),
       h('div', { id: 'pad' },
         h('div', { id: 'side' }, btn('b-fight', 'fight', 'Combat mode', () => this.fight()), btn('b-chat', 'chat', 'Talk', () => this.toggle('chat')), btn('b-bag', 'bag', 'Bag and clothes', () => this.openBag())),
-        h('div', { id: 'cards' }), h('div', { id: 'quick' }), h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim: push to shoot, or push and let go to swing' }, h('i'), h('span')),
+        h('div', { id: 'cards' }), h('div', { id: 'quick' }), h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim. Gun: push a little to aim, all the way to fire. Otherwise: hold to hit, flick for a wide swing' }, h('i'), h('span')),
         h('div', { id: 'acts' }, btn('b-swap', 'swap', 'Swap hands', () => send({ t: 'swap' })), btn('b-use', 'use', 'Use in hand', () => send({ t: 'use' })), btn('b-drop', 'drop', 'Drop', () => this.drop()), btn('b-throw', 'throw', 'Throw', () => this.setThrow(!this.throwing))),
         h('div', { id: 'hands' })),
       h('section', { id: 'sheet', hidden: true }), h('div', { id: 'radial', hidden: true }));
@@ -58,7 +58,7 @@ export class Hud {
   feel(m: any) {
     const was = this.mine; this.mine = m; this.gun = m.gun ?? null; this.job2 = m.doing ? { from: m.doing[1], until: m.doing[2] } : null; if (m.doing) $('#work span').textContent = m.doing[0];
     if (this.combat !== !!m.combat) { this.combat = !!m.combat; document.body.classList.toggle('combat', this.combat); $('#b-fight').classList.toggle('on', this.combat); $('#b-fight').setAttribute('aria-pressed', String(this.combat)); }
-    $('#aim span').textContent = this.gun ? 'Push to fire' : 'Swing';
+    $('#aim span').textContent = this.gun ? 'Aim' : 'Hit';
     if (JSON.stringify(was.gun) !== JSON.stringify(m.gun)) this.drawHands();
     if (this.sheet === 'build' && JSON.stringify(was.make) !== JSON.stringify(m.make)) this.draw();
     const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make]); if (key === this.felt) return; this.felt = key;

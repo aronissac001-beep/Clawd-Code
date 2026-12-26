@@ -5,7 +5,7 @@ import { DOOR, HANDS, SLOTS, fitsPocket } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { dirOf } from './map.ts';
 import { use as useMachine, device } from './machines.ts';
-import { hit, load, shoot, swing } from './combat.ts';
+import { attack, load } from './combat.ts';
 import { eat, pourInto, slice, tip, tintOf, trayText, useOnThing, volume } from './food.ts';
 import { has, make, take, workFloor, workThing, workTile } from './build.ts';
 import { ALIVE, IN_CRIT, IS_DEAD, begin, die, heal, hurtBody, putOut, revive, roll, toggleInternals, wounds } from './life.ts';
@@ -17,7 +17,7 @@ export type Intent =
   | { t: 'swap' } | { t: 'hand'; i: 0 | 1 } | { t: 'use' } | { t: 'drop' } | { t: 'throw'; x: number; y: number }
   | { t: 'move'; id: number; to: Place } | { t: 'say'; ch: string; text: string } | { t: 'close' }
   | { t: 'vend'; id: number; item: string } | { t: 'point'; x: number; y: number } | { t: 'write'; id: number; text: string }
-  | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null } | { t: 'combat'; on: boolean }
+  | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean }
   | { t: 'build'; id: string; x: number; y: number } | { t: 'internals' } | { t: 'roll' } | { t: 'last'; text: string } | { t: 'set'; id: number; do: string; v?: number };
 export interface Verb { v: string; name: string }
 
@@ -68,7 +68,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
   if (it.t === 'close') { b.ui = 0; b.scan = 0; return true; }
   if (it.t === 'roll') return roll(w, a);
   if (it.t === 'internals') return toggleInternals(w, a);
-  if (it.t === 'combat') { b.combat = it.on === true; if (!b.combat) b.aim = null; return true; }
+  if (it.t === 'combat') { b.combat = it.on === true; if (!b.combat) { b.aim = null; b.queued = null; } return true; }
   if (it.t === 'aim' && it.a == null) { b.aim = null; return true; }
   if (isDown(w, a)) return false;
   switch (it.t) {
@@ -84,9 +84,9 @@ export function act(w: World, a: Ent, it: Intent): boolean {
     case 'move': { const t = w.get(it.id); return t ? moveItem(w, a, t, it.to) : false; }
     case 'vend': { const t = w.get(it.id); return t ? vend(w, a, t, it.item) : false; }
     case 'write': return write(w, a, it.id, it.text);
-    case 'hit': { const t = it.id ? w.get(it.id) : undefined; if (activeItem(w, a)?.def.gun) return t !== a && shoot(w, a, Math.atan2((t && !t.holder ? t.y : Number(it.y)) - a.y, (t && !t.holder ? t.x : Number(it.x)) - a.x)); return hit(w, a, t, Number(it.x), Number(it.y)); }
-    case 'swing': return swing(w, a, Number(it.a));
-    case 'aim': if (!Number.isFinite(it.a) || !activeItem(w, a)?.def.gun) return false; b.aim = it.a; return true;
+    case 'hit': { const t = it.id ? w.get(it.id) : undefined; return attack(w, a, { id: t && !t.holder ? t.id : 0, x: Number(it.x), y: Number(it.y), wide: false }); }
+    case 'swing': return attack(w, a, { id: 0, x: a.x + Math.cos(Number(it.a)), y: a.y + Math.sin(Number(it.a)), wide: true });
+    case 'aim': if (!Number.isFinite(it.a)) return false; b.aim = { a: it.a!, id: Number(it.id) || 0, go: it.go !== false, ...(Number.isFinite(it.x) && Number.isFinite(it.y) ? { x: it.x, y: it.y } : {}) }; return true;
     case 'build': return make(w, a, String(it.id), Number(it.x), Number(it.y));
     case 'set': { const t = w.get(it.id); return !!t && (b.ui === t.id || t.holder === a.id) && canReach(w, a, t) && device(w, a, t, String(it.do), Number(it.v)); }
     default: return false;

@@ -125,6 +125,36 @@ describe('fights take as long as in SS14', () => {
   });
 });
 
+describe('attacks from a thumb', () => {
+  const pair2 = (gap: number) => { const w = world(), [x, y] = clearing(room()), a = person(w, x, y), b = person(w, x + gap, y); for (const e of [a, b]) for (const s of Object.keys(e.body!.slots)) { const it = w.get(e.body!.slots[s]); if (it) w.remove(it); } steps(w, 5); return { w, a, b, x, y }; };
+  test('a second tap during the cooldown waits its turn; ten taps are still one more blow', () => {
+    const { w, a, b } = pair2(0.9); for (let i = 0; i < 10; i++) { act(w, a, { t: 'hit', id: b.id, x: b.x, y: b.y }); steps(w, 1); }
+    expect(wounds(b)).toBeCloseTo(5, 5); steps(w, 12); expect(wounds(b)).toBeCloseTo(10, 5); steps(w, 60); expect(wounds(b)).toBeCloseTo(10, 5);
+  });
+  test('a held finger keeps hitting at the weapon\'s own rate, follows them, and stops when lifted', () => {
+    const { w, a, b, x, y } = pair2(0.9); act(w, a, { t: 'aim', a: 0, id: b.id }); steps(w, 60); expect(wounds(b)).toBeCloseTo(15, 0);
+    w.moveTo(b, x, y - 0.9); steps(w, 20); expect(wounds(b)).toBeCloseTo(20, 0); expect(a.dir).toBe(1);
+    w.moveTo(b, x + 3, y); steps(w, 60); const far = wounds(b); expect(far).toBeLessThanOrEqual(25); act(w, a, { t: 'aim', a: null }); w.moveTo(b, x + 0.9, y); steps(w, 60); expect(wounds(b)).toBeLessThanOrEqual(far);
+  });
+  test('a tap past somebody hits them; a tap the other way does not', () => {
+    const { w, a, b } = pair2(1); act(w, a, { t: 'hit', x: a.x - 3, y: a.y }); steps(w, 25); expect(wounds(b)).toBe(0); act(w, a, { t: 'hit', x: a.x + 3, y: a.y + 0.4 }); expect(wounds(b)).toBe(5);
+  });
+  test('taking aim turns without firing; firing takes a full push', () => {
+    const { w, a, b } = pair2(1.5), g = hold(w, a, 'WeaponPistolMk58'), mag = w.get(g.items![0])!, full = mag.rounds!; act(w, a, { t: 'aim', a: 0, go: false }); steps(w, 20); expect(mag.rounds).toBe(full); expect(a.dir).toBe(2); act(w, a, { t: 'aim', a: 0, go: true }); steps(w, 20); expect(mag.rounds).toBeLessThan(full); expect(wounds(b)).toBeGreaterThan(0);
+  });
+  test('shots look back to what the shooter saw, but only so far', () => {
+    for (const [lag, lands] of [[8, true], [0, false]] as const) { const { w, a, b, x, y } = pair2(1.6); steps(w, 10); hold(w, a, 'WeaponLaserCarbine'); for (let i = 0; i < 5; i++) { w.moveTo(b, b.x, b.y - 0.3); steps(w, 1); } a.body!.lag = lag; act(w, a, { t: 'hit', x: x + 1.6, y }); steps(w, 3); expect(wounds(b) > 0, `lag ${lag}`).toBe(lands); }
+    const r = room(), p = new Phone(r, 'lag'); p.join('Lag Test'); p.tell({ t: 'act', at: -99999, i: { t: 'combat', on: true } }); expect(r.w.get(p.s.body)!.body!.lag).toBe(8); p.tell({ t: 'act', at: 'x', i: { t: 'combat', on: true } }); expect(r.w.get(p.s.body)!.body!.lag).toBe(0);
+  });
+  test('somebody lying down is shot only when picked out', () => {
+    const { w, a, b } = pair2(2); hold(w, a, 'WeaponLaserCarbine'); w.fall(b, 30); act(w, a, { t: 'hit', x: b.x + 1, y: b.y }); steps(w, 15); expect(wounds(b)).toBe(0); act(w, a, { t: 'hit', id: b.id, x: b.x, y: b.y }); steps(w, 3); expect(wounds(b)).toBeGreaterThan(0);
+  });
+  test('knocked down, a held attack ends; so does a lost connection', () => {
+    const { w, a, b } = pair2(0.9); act(w, a, { t: 'aim', a: 0 }); steps(w, 2); w.fall(a, 1); steps(w, 40); expect(a.body!.aim).toBe(null); void b;
+    const r = room(), p = new Phone(r, 'gone'); p.join('Gone Test'); p.act({ t: 'aim', a: 0 }); expect(r.w.get(p.s.body)!.body!.aim).not.toBe(null); p.drop(); expect(r.w.get(p.s.body)!.body!.aim).toBe(null);
+  });
+});
+
 describe('fire', () => {
   test('plasma let into a room burns it and whoever is there', () => {
     const w = world(), [x, y] = clearing(room()), e = person(w, x, y), k = w.at(Math.floor(x), Math.floor(y)); steps(w, 10);

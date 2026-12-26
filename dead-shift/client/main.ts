@@ -8,7 +8,7 @@ import { DT } from '../sim/move.ts';
 import type { MoveInput } from '../sim/move.ts';
 import { HUMAN_INDEX, POS, S, Writer, encodeSnapshot } from '../sim/wire.ts';
 import { MAP, State, areaAt, fabric } from './state.ts';
-import type { Person } from './state.ts';
+import type { Person, Thing } from './state.ts';
 import { View } from './view.ts';
 import { loadAtlas } from './atlas.ts';
 import { Hud } from './hud.ts';
@@ -38,7 +38,7 @@ function connect(make: (ev: any) => Link) {
     state(s: string, why?: string) {
       if (s === 'refused') { leave(why || 'The shift is over.'); return; }
       lost = s === 'lost'; const l = document.querySelector<HTMLElement>('#line'); if (l) l.hidden = !lost;
-      if (lost) { stick = null; keys.clear(); }
+      if (lost) { stick = null; strike = null; aim = null; keys.clear(); }
     },
     data: (d: string | Uint8Array) => { if (typeof d === 'string') message(JSON.parse(d)); else if (playing) st.snapshot(d); },
   });
@@ -66,7 +66,7 @@ function message(m: any) {
     case 'vote': hud?.vote(m); break;
     case 'tiles': st.tiles(m.l); break;
     case 'air': for (let i = 0; i < m.l.length; i += 2) { if (m.l[i + 1]) st.air.set(m.l[i], m.l[i + 1]); else st.air.delete(m.l[i]); } break;
-    case 'see': view.show(st, m.l); if (m.l.some((e: any) => e[0] === 'h' && e[1] === st.me && e[2] !== 'Drip')) hud?.struck(); break;
+    case 'see': view.show(st, m.l); for (const e of m.l) if (e[0] === 's' && e[1] === st.me) view.cooling(1000 / ((PROTOS[e[4]]?.melee?.rate ?? 1) * (e[3] ? 0.8 : 1)), performance.now()); if (m.l.some((e: any) => e[0] === 'h' && e[1] === st.me && e[2] !== 'Drip')) hud?.struck(); break;
     case 'me': st.me2 = m; hud?.feel(m); break;
     case 'point': view.ping(m.x, m.y, 0xff5a3c); break;
     case 'muted': hud?.toast(m.names.length ? `Muted: ${m.names.join(', ')}` : 'Nobody is muted.'); break;
@@ -126,7 +126,9 @@ function drawBubbles(now: number) {
 // ---- thumbs ------------------------------------------------------------------------------------------------
 interface Touch { id: number; x: number; y: number; t: number; stick: boolean; held: number }
 const touches = new Map<number, Touch>();
-let aim: { id: number; x: number; y: number; a: number | null; sent: number } | null = null;
+let aim: { id: number; x: number; y: number; a: number | null; go: boolean; since: number; fired: boolean; sent: number } | null = null;
+/** A finger held on the station in a fight: attack there, and keep attacking, wherever it moves. */
+let strike: { id: number; px: number; py: number; foe: number; sent: number; key: string; from: number } | null = null;
 let stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null, radialAt: [number, number] | null = null;
 const STICK = 58;
 function listen(c: HTMLElement) {
@@ -134,15 +136,21 @@ function listen(c: HTMLElement) {
     wakeAudio(); if (!playing || !hud) return;
     e.preventDefault(); (document.activeElement as HTMLElement)?.blur?.();
     hud.closeRadial();
+    if (hud.combat && !hud.throwing && !hud.placing && !(hud.sheet && innerWidth < innerHeight)) {
+      if (e.button === 2) { const [x, y] = view.toWorld(e.clientX, e.clientY); blow({ t: 'swing', a: Math.atan2(y - st.y, x - st.x) }); return; }
+      const move = e.pointerType !== 'mouse' && !stick && (settings.left ? e.clientX > innerWidth * 0.5 : e.clientX < innerWidth * 0.5) && !target(e.clientX, e.clientY)?.human; // touching a person is always a blow
+      if (!move && e.button === 0) { if (strike) return; try { c.setPointerCapture(e.pointerId); } catch { /* gone already */ } hit(e.clientX, e.clientY, e.pointerId); return; }
+    }
     if (e.button === 2) { hold(e.clientX, e.clientY); return; }
     if (e.button === 1) { const [x, y] = view.toWorld(e.clientX, e.clientY); act({ t: 'point', x, y }); return; }
     const side = settings.left ? e.clientX > innerWidth * 0.5 : e.clientX < innerWidth * 0.5;
     const pad = e.pointerType !== 'mouse' && side && !stick && !hud.throwing;
     const t: Touch = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), stick: pad, held: 0 };
-    t.held = window.setTimeout(() => { if (touches.get(t.id) === t && stick?.id !== t.id) { touches.delete(t.id); buzz(18); hold(t.x, t.y); } }, pad ? 520 : 400);
+    t.held = window.setTimeout(() => { if (touches.get(t.id) === t && stick?.id !== t.id) { touches.delete(t.id); if (hud?.combat && !strike) { hit(t.x, t.y, t.id); return; } buzz(18); hold(t.x, t.y); } }, pad ? 520 : 400);
     touches.set(e.pointerId, t); try { c.setPointerCapture(e.pointerId); } catch { /* gone already */ }
   });
   c.addEventListener('pointermove', (e) => {
+    if (strike?.id === e.pointerId) { strike.px = e.clientX; strike.py = e.clientY; return; }
     const t = touches.get(e.pointerId); if (!t) return;
     let dx = e.clientX - t.x, dy = e.clientY - t.y; const d = Math.hypot(dx, dy);
     if (t.stick && !stick && d > 11) { clearTimeout(t.held); stick = { id: t.id, x: t.x, y: t.y, dx: 0, dy: 0 }; }
@@ -153,6 +161,7 @@ function listen(c: HTMLElement) {
     } else if (d > 11) { clearTimeout(t.held); if (d > 26) touches.delete(t.id); }
   });
   const end = (e: PointerEvent) => {
+    if (strike?.id === e.pointerId) { endStrike(); return; }
     const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); clearTimeout(t.held);
     if (stick?.id === t.id) { stick = null; drawStick(); return; }
     if (e.type === 'pointerup') tap(t.x, t.y);
@@ -160,18 +169,50 @@ function listen(c: HTMLElement) {
   c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
   c.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-/** The second thumb: push to aim. A gun fires while you push; anything else swings wide when you let go. */
+/** Attacks say which moment was on screen, so the server can judge them fairly. */
+function blow(i: object) { link?.send(JSON.stringify({ t: 'act', i, at: st.shown() })); }
+/** The person under a finger, or the closest within a thumb's width; else the door, window or machine there. */
+function target(px: number, py: number): Thing | null {
+  const [x, y] = view.toWorld(px, py); let best: Thing | null = null, near = Math.max(0.75, 34 / view.scale);
+  for (const t of st.things.values()) { if (!t.human || t.id === st.me || t.state & S.dead) continue; const p = view.place(t.id); if (!p) continue; const d = Math.hypot(p[0] - x, p[1] - 0.1 - y) + (t.state & S.down ? 0.2 : 0); if (d < near) { near = d; best = t; } }
+  if (best) return best; const t = view.pick(st, x, y, false); return t && !t.def.item && t.id !== st.me ? t : null;
+}
+function hit(px: number, py: number, id = -1) {
+  const t = target(px, py), [x, y] = view.toWorld(px, py); tapped++; buzz(8); blow({ t: 'hit', id: t?.id, x, y }); const p = t?.human ? view.place(t.id)! : [x, y]; view.ping(p[0], p[1], 0xff5a3c);
+  if (id !== -1) strike = { id, px, py, foe: t?.id ?? 0, sent: performance.now(), key: '', from: performance.now() };
+}
+function endStrike() { if (strike?.key) act({ t: 'aim', a: null }); strike = null; }
+let levelAt = 0, levelFor = false;
+/** Keeps a held attack pointed the right way. Sends only what changed, a few times a second. */
+function fighting(now: number) {
+  if (!hud?.combat && (strike || aim)) { endStrike(); aim = null; }
+  // Upright, whoever stands beside you would be under the round buttons: slide the view above them for the fight.
+  if (hud && !hud.sheet && (now - levelAt > 250 || levelFor !== hud.combat)) { levelFor = hud.combat; levelAt = now; const top = document.querySelector('#side')?.getBoundingClientRect().top ?? innerHeight; view.shiftY = hud.combat && innerWidth < innerHeight ? Math.min(0, Math.max(-innerHeight * 0.22, top - 0.8 * view.scale - innerHeight / 2)) : 0; }
+  view.aimAt = null; if (!hud?.combat) return;
+  if (strike) {
+    const [x, y] = view.toWorld(strike.px, strike.py), t = target(strike.px, strike.py); if (t?.human) strike.foe = t.id; else if (now - strike.from > 350 && !t) strike.foe = 0;
+    const foe = st.things.get(strike.foe), p = foe?.human ? view.place(foe.id) : null, tx = p?.[0] ?? x, ty = p?.[1] ?? y, a = Math.atan2(ty - st.y, tx - st.x); view.aimAt = { a, go: true, foe: p ? strike.foe : 0, gun: !!hud.gun };
+    if (now - strike.from > 160 && now - strike.sent > 120) { const key = `${strike.foe} ${a.toFixed(1)} ${Math.floor(tx)} ${Math.floor(ty)}`; if (key !== strike.key || now - strike.sent > 500) { strike.key = key; strike.sent = now; blow({ t: 'aim', a, go: true, id: strike.foe || t?.id, x: tx, y: ty }); } }
+  } else if (aim?.a != null) {
+    view.aimAt = { a: aim.a, go: aim.go, foe: 0, gun: !!hud.gun };
+    if (!hud.gun && !aim.go && now - aim.since > 170) aim.go = true;
+    if (now - aim.sent > 120 && (hud.gun || aim.go)) { aim.sent = now; aim.fired = true; blow({ t: 'aim', a: aim.a, go: aim.go }); }
+  }
+}
+/** The second thumb. Gun: a small push aims, a full push fires. Anything else: hold to keep hitting that way, flick for a wide swing. */
 function aiming(el: HTMLElement) {
   const knob = el.firstElementChild as HTMLElement;
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); wakeAudio(); el.setPointerCapture(e.pointerId); const r = el.getBoundingClientRect(); aim = { id: e.pointerId, x: r.left + r.width / 2, y: r.top + r.height / 2, a: null, sent: 0 }; });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); wakeAudio(); el.setPointerCapture(e.pointerId); const r = el.getBoundingClientRect(); aim = { id: e.pointerId, x: r.left + r.width / 2, y: r.top + r.height / 2, a: null, go: false, since: performance.now(), fired: false, sent: 0 }; });
   el.addEventListener('pointermove', (e) => {
     if (aim?.id !== e.pointerId) return; const dx = e.clientX - aim.x, dy = e.clientY - aim.y, d = Math.hypot(dx, dy), k = Math.min(1, 44 / Math.max(d, 1)); knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
-    aim.a = d > 16 ? Math.atan2(dy, dx) : null; el.classList.toggle('on', aim.a != null);
-    if (hud?.gun && performance.now() - aim.sent > 60) { aim.sent = performance.now(); act({ t: 'aim', a: aim.a }); }
+    if (d > 14 && aim.a == null) aim.since = performance.now();
+    aim.a = d > 14 ? Math.atan2(dy, dx) : null;
+    if (hud?.gun) { const go = d > (aim.go ? 32 : 38); if (go !== aim.go) { aim.go = go; aim.sent = 0; if (go) buzz(10); } }
+    el.classList.toggle('on', hud?.gun ? aim.go : aim.a != null);
   });
   const end = (e: PointerEvent) => {
-    if (aim?.id !== e.pointerId) return; const { a } = aim; aim = null; knob.style.transform = ''; el.classList.remove('on');
-    if (hud?.gun) act({ t: 'aim', a: null }); else if (e.type === 'pointerup') { buzz(10); act({ t: 'swing', a: a ?? [Math.PI / 2, -Math.PI / 2, 0, Math.PI][st.dir] }); }
+    if (aim?.id !== e.pointerId) return; const { a, fired } = aim; aim = null; knob.style.transform = ''; el.classList.remove('on');
+    if (fired) act({ t: 'aim', a: null }); else if (e.type === 'pointerup') { buzz(10); const f = a ?? [Math.PI / 2, -Math.PI / 2, 0, Math.PI][st.dir]; blow(hud?.gun ? { t: 'hit', x: st.x + Math.cos(f) * 5, y: st.y + Math.sin(f) * 5 } : { t: 'swing', a: f }); }
   };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
@@ -188,8 +229,9 @@ function tap(px: number, py: number) {
   if (hud.throwing) { act({ t: 'throw', x, y }); hud.setThrow(false); view.ping(x, y); return; }
   if (hud.placing) { act({ t: 'build', id: hud.placing, x, y }); view.ping(Math.floor(x) + 0.5, Math.floor(y) + 0.5, 0x7fd0c4); hud.place2(''); return; }
   if (hud.sheet && hud.sheet !== 'bag' && innerWidth < innerHeight) { hud.close(); return; }
+  if (hud.combat) { hit(px, py); return; }
   const t = view.pick(st, x, y, held);
-  if (hud.combat) { buzz(8); const foe = t && !t.def.item && t.id !== st.me ? t : null; act({ t: 'hit', id: foe?.id, x, y }); view.ping(foe?.human ? view.place(foe.id)![0] : x, foe?.human ? view.place(foe.id)![1] : y, 0xff5a3c); return; }
+  if (hud.gun && (!t || t.human)) hud.toast('Tap the crossed swords first to shoot.', 'aim');
   buzz(6);
   // Tools and materials work on the wall or empty frame itself, even with broken glass lying in it.
   const job = hud.inv.hands[hud.inv.active]?.p, def = job ? PROTOS[job] : undefined, solid = t?.def.item && (def?.tool || def?.stack) && fabric.wall[Math.floor(y) * MAP.w + Math.floor(x)];
@@ -206,7 +248,7 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyX') act({ t: 'swap' }); else if (k === 'KeyZ' || k === 'KeyE') act({ t: 'use' }); else if (k === 'KeyQ') act({ t: 'drop' }); else if (k === 'KeyR') hud.setThrow(!hud.throwing);
   else if (k === 'KeyF') hud.fight(); else if (k === 'KeyT' || k === 'Enter') { e.preventDefault(); hud.open('chat'); } else if (k === 'KeyB' || k === 'KeyI') $('#b-bag').click(); else if (k === 'KeyM') hud.toggle('pda'); else if (k === 'Escape') { hud.closeRadial(); hud.sheet ? hud.close() : hud.toggle('menu'); }
 });
-addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); stick = null; drawStick(); });
+addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); stick = null; endStrike(); drawStick(); });
 
 function input(): MoveInput {
   let dx = 0, dy = 0, run = false;
@@ -234,7 +276,7 @@ function frame(now: number) {
     const k = Math.floor(now / 14000) % SCENES.length, f = settings.reduce ? 0.5 : (now % 14000) / 14000; const [x, y] = SCENES[k];
     view.frame(st, [x + (f - 0.5) * 5, y + (f - 0.5) * 1.5], now, dt); return;
   }
-  due += dt;
+  fighting(now); due += dt;
   while (due >= DT) { due -= DT; const b = !lost && st.step(input()); if (b) link?.send(b); }
   const self = st.self(due / DT, dt);
   view.frame(st, self, now, dt); drawBubbles(now); hud?.progress(st.tick + due / DT - 1, view.toScreen(self[0], self[1] - 0.85));

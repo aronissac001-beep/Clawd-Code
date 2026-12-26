@@ -24,7 +24,8 @@
     "soak": "node tools/soak.ts",
     "shift": "node tests/soak.ts",
     "trouble": "node tests/trouble.ts",
-    "e2e:shift": "node tests/e2e/shift.mjs"
+    "e2e:shift": "node tests/e2e/shift.mjs",
+    "e2e:fight": "node tests/e2e/fight.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

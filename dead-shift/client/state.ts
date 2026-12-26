@@ -141,6 +141,8 @@ export class State {
     this.ex *= k; this.ey *= k;
     return [this.px + (this.x - this.px) * f + this.ex, this.py + (this.y - this.py) * f + this.ey];
   }
+  /** The server tick now on screen for everyone but you. */
+  shown() { return Math.round((performance.now() + this.offset) / 50 - this.delay); }
   get delay() { return Math.min(5, 1.6 + this.jitter); }
   /** Where to draw anyone or anything else: slightly in the past, between two known points. */
   at(t: Thing, now: number): [number, number] {

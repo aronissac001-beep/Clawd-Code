@@ -27,8 +27,12 @@ export function swingOf(w: World, a: Ent): { damage: Hurt; rate: number; range: 
 }
 const ready = (w: World, a: Ent, rate: number) => { const b = a.body!; if (w.tick < b.nextUse) return false; b.nextUse = w.tick + Math.max(1, Math.round(20 / rate)); return true; };
 
-/** Where someone was up to a fifth of a second ago: fair to thumbs on a slow line. */
-function closest(a: Ent, t: Ent): number { let d = Math.hypot(t.x - a.x, t.y - a.y); for (const [x, y] of t.body?.trail ?? []) d = Math.min(d, Math.hypot(x - a.x, y - a.y)); return d; }
+/** The furthest back a blow or shot may look, in ticks: 0.4 s. */
+export const MAX_LAG = 8;
+/** Where someone stood when the attacker's screen showed them. */
+export function seenAt(t: Ent, lag: number): [number, number] { const l = t.body?.trail; return lag > 0 && l?.length ? l[Math.max(0, l.length - lag)] : [t.x, t.y]; }
+/** The nearest someone was in the last fifth of a second, or since the attacker's screen: fair to thumbs on a slow line. */
+function closest(a: Ent, t: Ent): number { let d = Math.hypot(t.x - a.x, t.y - a.y); for (const [x, y] of t.body?.trail.slice(-Math.max(4, a.body?.lag ?? 0)) ?? []) d = Math.min(d, Math.hypot(x - a.x, y - a.y)); return d; }
 
 function strike(w: World, a: Ent, t: Ent, s: ReturnType<typeof swingOf>, f = 1) {
   const d: Hurt = {}; for (const k in s.damage) d[k] = s.damage[k] * f;
@@ -40,6 +44,46 @@ function strike(w: World, a: Ent, t: Ent, s: ReturnType<typeof swingOf>, f = 1) 
   } else hurtThing(w, t, d, a);
 }
 export function spend(w: World, a: Ent, it: Ent, n: number) { it.charge = Math.max(0, (it.charge ?? 0) - n); if (it.charge < n && it.on) { it.on = false; w.sound('sparks', a.x, a.y, 0.5); a.body!.lookVer++; } a.body!.invVer++; }
+
+/** Who a blow in this direction would land on: the best placed person within reach, or nobody. */
+export function inReach(w: World, a: Ent, ang: number): Ent | undefined {
+  const s = swingOf(w, a); let best: Ent | undefined, score = 1;
+  for (const t of w.near(a.x, a.y, s.range + 1)) {
+    if (!t.body || t === a || t.holder || t.body.inside || t.body.life.state === 2) continue;
+    const d = closest(a, t); if (d > s.range || !clearLine(w, a.x, a.y, t.x, t.y)) continue;
+    const [x, y] = seenAt(t, a.body!.lag), off = Math.abs(turn(Math.atan2(y - a.y, x - a.x) - ang)); if (off > 0.75 && d > 0.45) continue;
+    const v = off / 1.5 + d / s.range / 3 + (t.body.downUntil > w.tick ? 0.25 : 0); if (v < score) { score = v; best = t; }
+  }
+  return best;
+}
+const turn = (d: number) => Math.atan2(Math.sin(d), Math.cos(d));
+/** What a tap or a held finger means in a fight: shoot, strike or swing. One that comes too soon waits its turn instead of being lost. */
+export function attack(w: World, a: Ent, o: { id: number; x: number; y: number; wide: boolean }): boolean {
+  const b = a.body!; let t = o.id ? w.get(o.id) : undefined; if (t === a || t?.holder) t = undefined;
+  const [x, y] = t ? seenAt(t, b.lag) : [o.x, o.y]; if (!Number.isFinite(x) || !Number.isFinite(y) || b.inside) return false;
+  const ang = Math.atan2(y - a.y, x - a.x), gun = w.get(b.hands[b.active])?.def.gun;
+  if (w.tick < b.nextUse) { b.queued = { a: ang, id: t?.id ?? 0, x, y, wide: o.wide, until: b.nextUse + 2 }; return true; }
+  b.queued = null;
+  if (gun) return shoot(w, a, ang, t?.id);
+  if (o.wide) return swing(w, a, ang);
+  // Nobody under the finger, or they are too far: hit whoever is in the way in that direction.
+  const reach = swingOf(w, a).range;
+  if (!t || (t.body && closest(a, t) > reach)) { const near = !t && Math.hypot(x - a.x, y - a.y) - 0.5 <= reach && w.wallAt(Math.floor(x), Math.floor(y)) ? undefined : inReach(w, a, ang); t = near ?? t; }
+  return hit(w, a, t, x, y);
+}
+/** A finger held down: face that way, and strike whenever ready and something is in reach. */
+function hold(w: World, a: Ent) {
+  const b = a.body!, m = b.aim!; let t = m.id ? w.get(m.id) : undefined; if (t === a || t?.holder || (t?.body && t.body.life.state === 2)) t = undefined;
+  const [x, y] = t ? seenAt(t, b.lag) : [m.x ?? a.x + Math.cos(m.a), m.y ?? a.y + Math.sin(m.a)], ang = m.x == null && !t ? m.a : Math.atan2(y - a.y, x - a.x);
+  if (!b.seat) a.dir = dirOf(Math.cos(ang), Math.sin(ang), a.dir);
+  if (!m.go || w.tick < b.nextUse) return;
+  const g = w.get(b.hands[b.active])?.def.gun;
+  if (g) { shoot(w, a, ang, t?.id); if (g.mode === 'SemiAuto' && g.rate > 4) b.nextUse = Math.max(b.nextUse, w.tick + 5); return; }
+  const reach = swingOf(w, a).range, foe = t?.body && closest(a, t) <= reach ? t : t && !t.body ? undefined : inReach(w, a, ang);
+  if (foe) hit(w, a, foe, foe.x, foe.y);
+  else if (t && !t.body && Math.hypot(t.x - a.x, t.y - a.y) - 0.5 <= reach) hit(w, a, t, x, y);
+  else if (m.x != null && w.wallAt(Math.floor(x), Math.floor(y)) && Math.hypot(x - a.x, y - a.y) - 0.5 <= reach) hit(w, a, undefined, x, y);
+}
 
 /** A light attack on one thing or tile. */
 export function hit(w: World, a: Ent, t: Ent | undefined, x: number, y: number): boolean {
@@ -131,7 +175,8 @@ export function shock(w: World, a: Ent, k: number, bit = 0): boolean {
 
 // ---- guns -------------------------------------------------------------------------
 export function roundsIn(w: World, g: Ent): number { if (g.def.gun?.cost) return Math.floor((g.charge ?? 0) / g.def.gun.cost); if (g.def.gun?.mags) return w.get(g.items?.[0] ?? 0)?.rounds ?? 0; return g.rounds ?? 0; }
-export function shoot(w: World, a: Ent, ang: number): boolean {
+/** `target` is whoever was picked out; only a picked target is hit while lying down, as in SS14. */
+export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
   const b = a.body!, g = w.get(b.hands[b.active]), gun = g?.def.gun; if (!g || !gun || b.inside || !Number.isFinite(ang) || w.tick < b.nextUse) return false;
   if (!b.seat) a.dir = dirOf(Math.cos(ang), Math.sin(ang), a.dir);
   if (roundsIn(w, g) <= 0) { b.nextUse = w.ticks(0.5); w.sound('empty', a.x, a.y, 0.6); w.tell(a.id, gun.cost ? 'The battery is flat.' : 'It is empty.'); return false; }
@@ -144,17 +189,18 @@ export function shoot(w: World, a: Ent, ang: number): boolean {
   const cone = Math.max(gun.min, Math.min(gun.max, b.recoil)); b.recoil = Math.min(gun.max, Math.max(gun.min, b.recoil) + gun.up);
   const spread = proto ? PROTOS[proto]?.spread : undefined, bullet = PROTOS[spread?.proto ?? proto ?? '']?.bullet; if (!bullet) return false;
   // A nudge towards whoever is nearly in line, the same for everyone.
-  let best = 0.12, aim = ang; for (const t of w.near(a.x, a.y, 9)) if (t.body && t !== a && !t.body.inside && t.body.life.state === 0) { let d = Math.atan2(t.y - a.y, t.x - a.x) - ang; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < best && clearLine(w, a.x, a.y, t.x, t.y)) { best = Math.abs(d); aim = ang + d * 0.7; } }
+  let best = 0.12, aim = ang; for (const t of w.near(a.x, a.y, 9)) if (t.body && t !== a && !t.body.inside && t.body.life.state === 0) { const [tx, ty] = seenAt(t, b.lag), d = turn(Math.atan2(ty - a.y, tx - a.x) - ang); if (Math.abs(d) < best && clearLine(w, a.x, a.y, t.x, t.y)) { best = Math.abs(d); aim = ang + d * 0.7; } }
   const n = spread?.n ?? 1, wide = ((spread?.angle ?? 0) * Math.PI) / 180;
   w.sound(gun.cost ? 'laser' : /Shotgun/.test(g.p) ? 'shotgun' : 'gunshot', a.x, a.y, 1, 18); w.log(a.id, `fired the ${g.def.name}`);
   for (let i = 0; i < n; i++) {
     const d = aim + ((w.rng.next() - 0.5) * cone * Math.PI) / 180 + (n > 1 ? (i / (n - 1) - 0.5) * wide : 0), sp = bullet.beam ? 0 : gun.speed;
-    const s = { x: a.x + Math.cos(d) * 0.4, y: a.y + Math.sin(d) * 0.4, vx: Math.cos(d) * (sp || 400), vy: Math.sin(d) * (sp || 400), left: sp ? 40 : 1, by: a.id, damage: bullet.damage, stamina: bullet.stamina ?? 0 };
+    const s = { x: a.x + Math.cos(d) * 0.4, y: a.y + Math.sin(d) * 0.4, vx: Math.cos(d) * (sp || 400), vy: Math.sin(d) * (sp || 400), left: sp ? 40 : 1, by: a.id, lag: b.lag, at: target, damage: bullet.damage, stamina: bullet.stamina ?? 0 };
     if (sp) { w.happenings.push({ k: 'shot', x: s.x, y: s.y, a: d, d: 0, kind: bullet.stamina ? 2 : 1 }); w.shots.push(s); }
     else { const x0 = s.x, y0 = s.y; fly(w, s, 14 / 400); w.happenings.push({ k: 'shot', x: x0, y: y0, a: d, d: Math.hypot(s.x - x0, s.y - y0), kind: 3 }); }
   }
   return true;
 }
+const over = (t: Ent, s: World['shots'][number]) => { const [x, y] = seenAt(t, s.lag); return Math.abs(x - s.x) < 0.32 && Math.abs(y - 0.1 - s.y) < 0.42; };
 /** Moves a shot in small steps so nothing is skipped. True once it has hit something. */
 function fly(w: World, s: World['shots'][number], dt: number): boolean {
   const len = Math.hypot(s.vx, s.vy) * dt, n = Math.ceil(len / 0.15);
@@ -164,7 +210,7 @@ function fly(w: World, s: World['shots'][number], dt: number): boolean {
     const kind = w.wallAt(tx, ty), k = w.at(tx, ty);
     if (kind === 1 || kind === 2 || (kind === 3 && w.rng.chance(0.08))) { hurtTile(w, k, s.damage, w.get(s.by)); return true; }
     const d = w.doorAt(tx, ty); if (d && (d.door!.state === DOOR.closed || d.door!.state === DOOR.closing)) { hurtThing(w, d, s.damage, w.get(s.by)); return true; }
-    for (const t of w.near(s.x, s.y, 0.5)) if (t.body && t.id !== s.by && !t.body.inside && t.body.downUntil <= w.tick && t.body.life.state === 0 && Math.abs(t.x - s.x) < 0.32 && Math.abs(t.y - 0.1 - s.y) < 0.42) {
+    for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) {
       hurtBody(w, t, s.damage, { by: w.get(s.by), stamina: s.stamina }); w.sound(s.stamina ? 'sear' : 'bullet_hit', t.x, t.y, 0.8); w.log(s.by, `shot ${t.body.name}`); return true;
     } else if (!t.body && !t.holder && !t.def.item && t.locker && !t.locker.open && Math.floor(t.x) === tx && Math.floor(t.y) === ty) { hurtThing(w, t, s.damage, w.get(s.by)); return true; }
   }
@@ -174,8 +220,11 @@ export function shotTick(w: World) {
   if (w.shots.length) w.shots = w.shots.filter((s) => !fly(w, s, DT) && --s.left > 0);
   for (const id of w.bodies) {
     const e = w.get(id)!, b = e.body!; if (b.recoil > 0) b.recoil = Math.max(0, b.recoil - (w.get(b.hands[b.active])?.def.gun?.down ?? 20) * DT);
-    b.trail.push([e.x, e.y]); if (b.trail.length > 4) b.trail.shift();
-    if (b.aim != null) { if (b.life.state || b.downUntil > w.tick || !w.get(b.hands[b.active])?.def.gun) b.aim = null; else { const g = w.get(b.hands[b.active])!.def.gun!; shoot(w, e, b.aim); if (g.mode === 'SemiAuto' && g.rate > 4) b.nextUse = Math.max(b.nextUse, w.tick + 5); } }
+    b.trail.push([e.x, e.y]); if (b.trail.length > MAX_LAG) b.trail.shift();
+    if (!b.aim && !b.queued) continue;
+    if (b.life.state || b.downUntil > w.tick) { b.aim = b.queued = null; continue; }
+    const q = b.queued; if (q && w.tick >= b.nextUse) { b.queued = null; if (w.tick <= q.until) attack(w, e, q); }
+    if (b.aim) hold(w, e);
   }
 }
 /** Swaps a magazine, loads shells, or says why not. */
