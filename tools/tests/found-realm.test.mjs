@@ -11,6 +11,7 @@ import { recordParts } from '../../js/game/realm/record.js';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { stateHash, checkState } from '../../js/game/core/state.js';
 import { checkRealmField, STATE_VERSION } from '../../js/game/core/schema.js';
+import { recordRealmArt } from '../../js/game/colony/legends.js';
 import { tick } from '../../js/game/core/sim.js';
 import { saveBlob, loadBlob } from '../../js/game/save/colonysave.js';
 import { pristineOf } from '../../js/game/save/pristine.js';
@@ -50,6 +51,15 @@ test('the hold of a region: its hold seed, its region inputs, s.realm valid', ()
   assert.equal(pristineOf(s).genVersion, 2, 'a GEN3 v2 world');
   assert.ok(JSON.stringify(r).length < 2048, `s.realm is small (${JSON.stringify(r).length} B)`);
   assert.ok(s.col.length > 0 && !!s.colony.centre, 'a band and a hold centre');
+});
+
+test('a hold with an artifact in the realm record is still a valid state', () => {
+  const s = found(...P[0]);
+  assert.ok(recordRealmArt(s, 1, 'The Lantern', 'Wren'), 'the artifact is recorded');
+  assert.equal(s.realm.arts.length, 1);
+  assert.deepEqual(checkState(s), []);
+  s.realm.arts.push(['a2', 'No maker']);
+  assert.deepEqual(checkRealmField(s.realm), ['realm.arts'], 'a broken row is still reported');
 });
 
 test('founding the same region twice gives identical hashes, also after 2 game hours', () => {

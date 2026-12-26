@@ -282,9 +282,11 @@ export function checkRealmField(r) {
   if (typeof r !== 'object' || Array.isArray(r)) return ['realm not an object'];
   const errs = [], u32 = (v) => Number.isInteger(v) && v >= 0 && v <= 0xffffffff, int = Number.isInteger;
   for (const k of REALM_KEYS) if (!(k in r)) errs.push(`realm.${k} missing`);
-  for (const k of Object.keys(r)) if (!REALM_KEYS.includes(k) && k !== 'tv' && k !== 'vas') errs.push(`realm.${k} not in schema`);
+  for (const k of Object.keys(r)) if (!REALM_KEYS.includes(k) && k !== 'tv' && k !== 'vas' && k !== 'arts') errs.push(`realm.${k} not in schema`);
   // City C6.4: NPC vassal rows [vassal, liege, year] (realm/tick.js, tv 2 with PACTS)
   if ('vas' in r && !(Array.isArray(r.vas) && r.vas.length <= 64 && r.vas.every((v) => Array.isArray(v) && v.length === 3 && v.every(int)))) errs.push('realm.vas');
+  // v0.8 NOB: the hold's artifacts [key, name, maker, holdName, year] (colony/legends.js recordRealmArt, 200 at most)
+  if ('arts' in r && !(Array.isArray(r.arts) && r.arts.length <= 200 && r.arts.every((a) => Array.isArray(a) && a.length === 5 && a.slice(0, 4).every((x) => typeof x === 'string') && int(a[4])))) errs.push('realm.arts');
   if ('tv' in r && r.tv !== 1 && r.tv !== 2) errs.push('realm.tv');   // City 2.2 (C1.2): optional tick rules version
   if (!u32(r.wid) || !u32(r.seed)) errs.push('realm.wid / realm.seed');
   if (!Array.isArray(r.crc) || r.crc.length !== 3 || !r.crc.every(u32)) errs.push('realm.crc');
