@@ -3607,7 +3607,7 @@ export const EN = Object.freeze({
   'mech2.g.lever': 'A solid line with moving beads: the lever is working the gate.', 'mech2.g.flood': 'The sensor feels deep water, so the bell rings.', 'mech2.g.off': 'A dashed line: linked, but resting. No foe is near.',
   // ---- v0.10.1 BAL (Hold > Stock: Goods and Treasury) ----
   'hold.seg.goods': 'Goods', 'hold.seg.treasury': 'Treasury',
-  'alerts.noCoalToEat': '{v1} eats coal or charcoal, and the hold has none in reach. Dig coal or burn charcoal, and pause smelting to keep some.',
+  'alerts.noCoalToEat': '{v1} eats coal or charcoal, at a pinch logs or meals, and the hold has none in reach. Dig coal or burn charcoal, and pause smelting to keep some.',
   // ---- v0.10.2 FUI: pipes, steam and air (flowui.js) ----
   // the air
   'flow3.lv.fresh': 'Fresh', 'flow3.lv.stale': 'Stale', 'flow3.lv.smoky': 'Smoky', 'flow3.lv.choking': 'Choking', 'flow3.lv.explosive': 'Firedamp', 'flow3.lv.scalding': 'Steam',

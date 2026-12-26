@@ -71,10 +71,20 @@ export const ancPct = (col, key) => Math.max(0, traitPct(col, key) + mods2Pct(co
 export const carryPct = (col) => Math.floor((ancOf(col, 'carry') * ancPct(col, 'carry.pct')) / 100);
 /** The comfort band [lo, hi] C (temperature thoughts, warmth). */
 export const comfortOf = (col) => ancOf(col, 'comfortC');
-/** A mineral eater (Kilnfolk): coal or charcoal, never meals. */
+/** A mineral eater (Kilnfolk): coal or charcoal; other things only when there is none (FUEL_FOOD). */
 export const mineralEater = (col) => ancOf(col, 'diet') === 'mineral';
 /** Mineral food items, in the order the eat job looks for them; one unit feeds as one simple meal. */
 export const MINERAL_FOOD = Object.freeze(['coal', 'charcoal']);
+/** v0.10.4: with no coal in reach they burn plain logs, and with no logs either they force down cooked food at half its worth,
+ *  so nobody starves beside full stores. Filters, best first; poorFuel: what is grumbled about ('ate_logs'). */
+export const FUEL_FOOD = Object.freeze([...MINERAL_FOOD.map((k) => Object.freeze({ k })), Object.freeze({ k: 'wood' }), Object.freeze({ cat: 'meals' }), Object.freeze({ cat: 'preserved' })]);
+export const poorFuel = (k) => !MINERAL_FOOD.includes(k);
+/** The food points one unit of k gives a mineral eater: coal a simple meal's, a log logNutr, cooked food half its own. */
+export function fuelNutr(k) {
+  if (k === 'wood') return (bal('needs').eat || {}).logNutr || 5;
+  const d = def('item', poorFuel(k) ? k : 'meal'), n = (d && d.food && d.food.nutr | 0) || 0;
+  return poorFuel(k) ? n >> 1 : n || 20;
+}
 /** Colonists alive who eat meals, and those who eat coal (I's stock chip: meals exclude mineral eaters). */
 export function eaters(s) {
   let meals = 0, coal = 0;

@@ -18,8 +18,9 @@ import { WORK_IDS, newBill } from '../../js/game/core/schema.js';
 import { structDef, all } from '../../js/game/core/content.js';
 import { grantTech } from '../../js/game/colony/research.js';
 import { holdCentre } from '../../js/game/colony/centre.js';
-import { completeBuilding, buildWork, openNeeds, supplied } from '../../js/game/work/construct.js';
-import { passable, mineTile, compOf } from '../../js/game/world/terrain.js';
+import { completeBuilding, buildWork, openNeeds, supplied, canGoOn } from '../../js/game/work/construct.js';
+import { passable, mineTile, compOf, setFloor } from '../../js/game/world/terrain.js';
+import { ignite, burning, firesNear } from '../../js/game/world/fire.js';
 import { setFluid, structPass } from '../../js/game/world/pass.js';
 import { setGate } from '../../js/game/world/mechanisms.js';
 import { revealAround } from '../../js/game/world/fog.js';
@@ -27,7 +28,10 @@ import { spawn as spawnItem } from '../../js/game/work/items.js';
 import { colTile, endJob } from '../../js/game/work/reserve.js';
 import { shutBy, splitBy } from '../../js/game/work/shutin.js';
 import { ESCAPE, plan, wayOut, homeGround, shutInPeople, cutRec } from '../../js/game/work/escape.js';
-import { isNeed, isExtra, anyShort, billHeld, pieceHeld } from '../../js/game/work/needfirst.js';
+import { isNeed, isExtra, anyShort, billHeld, pieceHeld, needWaits } from '../../js/game/work/needfirst.js';
+import { refreshBuildingIndex } from '../../js/game/work/windex.js';
+import { BUILD_GIVER } from '../../js/game/work/givers/build.js';
+import { CRAFT_GIVER } from '../../js/game/work/givers/craft.js';
 import { buildingStatus } from '../../js/ui/peek.js';
 import { ALERT_RULES } from '../../js/ui/alerts.js';
 import { TICKS_PER_HOUR } from '../../js/game/core/time.js';
@@ -264,6 +268,56 @@ test('what people need first: no end table while the beds are short of wood, unl
   assert.equal(billHeld(s, bench, bench.bills.length - 1), null, '130 wood covers both beds and a table');
   let k = 0; for (; k < 60 && (bed.st !== 'done' || bed2.st !== 'done'); k++) { run(s, 300); feed(s); }
   assert.ok(bed.st === 'done' && bed2.st === 'done', 'both beds stand');
+});
+
+test('v0.10.4: planned beds are made before a nearer bench that keeps a stock, while the wood lies ready', () => {
+  const s = hold(), [x, y, z] = site(s, 14, 6);
+  for (const it of s.items.slice()) if (it && it.k === 'wood') it.f = true;
+  const near = build(s, 'carpenter', x + 1, y + 1, z), far = build(s, 'carpenter', x + 11, y + 1, z); run(s, 2);
+  near.bills.push(newBill('make_chair', { mode: 'forever' }));
+  const bed = newBill('make_bed', { mode: 'count', n: 2 }); bed.bp = true; far.bills.push(bed, newBill('make_chair', { mode: 'forever' })); for (const b of [near, far]) refreshBuildingIndex(s, b);
+  const c = s.col[0]; for (const o of s.col) only(s, o, o === c ? ['craft'] : []);
+  put(s, c, x + 1, y + 4, z); run(s, 1);
+  const first = () => { if (c.job) endJob(s, c, 'interrupt'); c.unreach.length = 0; return CRAFT_GIVER.candidates(s, c)[0].id; };
+  assert.equal(needWaits(s, c, far), false, 'no wood: nothing to go there for'); assert.equal(first(), near.id);
+  for (let k = 0; k < 4; k++) spawnItem(s, 'wood', 'wood', 0, 50, x + 2 + k, y + 4, { z }); run(s, 1);
+  assert.equal(needWaits(s, c, far), true); assert.equal(needWaits(s, c, near), false);
+  assert.equal(first(), far.id, 'the beds first, though the other bench is near');
+  far.bills.unshift(far.bills.pop());
+  assert.equal(needWaits(s, c, far), false, 'the player put the chairs above them');
+  far.bills.push(far.bills.shift());
+  for (let k = 0; k < 40 && far.bills.some((b) => b.bp); k++) { run(s, 300); feed(s); }
+  assert.ok(!far.bills.some((b) => b.bp), 'both beds are made');
+});
+
+test('v0.10.4: whoever fled a fire moves on when it reaches the place they wait, and keeps two tiles from the flames', () => {
+  const s = hold(), [x, y, z] = site(s, 14, 12), c = s.col[0];
+  for (let v = 0; v < 12; v++) for (let u = 0; u < 14; u++) setFloor(s, idx(x + u, y + v, z), 1);   // boards: all of it burns
+  put(s, c, x + 6, y + 6, z); run(s, 1);
+  ignite(s, colTile(c)); run(s, 200, () => c.job && c.job.type === 'fleeFire' && c.job.toils[c.job.i].t === 'wait');
+  assert.equal(c.job && c.job.type, 'fleeFire'); assert.equal(firesNear(s, colTile(c), 1).length, 0, 'clear of the flames');
+  const torso = c.hp.parts[1];
+  for (let n = 0; n < 3; n++) {   // the fire catches them up, three times over
+    const [px, py] = at(c); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) ignite(s, idx(px + dx, py + dy, z));
+    run(s, 120);
+    assert.ok(!burning(s, colTile(c)), `time ${n + 1}: off the burning tile`);
+  }
+  assert.ok(!c.hp.dead && c.hp.parts[1] >= torso - 24, `a burn or two each time, not one every step (${torso} to ${c.hp.parts[1]})`);
+});
+
+test('v0.10.4: twenty near walls with no stone in the hold do not hide a wooden wall further off that can go up now', () => {
+  const s = hold(), [x, y, z] = site(s, 14, 8);
+  for (const it of s.items) if (it && it.k !== 'wood') it.f = true;
+  for (const it of s.items.slice()) if (it && it.k === 'wood') it.f = true;
+  const c = s.col[0], stone = [];
+  for (let u = 0; u < 10; u++) for (const v of [1, 3]) stone.push(s.bld[send(s, { t: 'place', def: 'wall', x: x + u, y: y + v, z, rot: 0, mat: 'granite' }).id]);
+  const far = s.bld[send(s, { t: 'place', def: 'wall', x: x + 13, y: y + 6, z, rot: 0, mat: 'wood' }).id];
+  put(s, c, x + 1, y + 2, z); run(s, 1); if (c.job) endJob(s, c, 'interrupt'); c.unreach.length = 0;
+  assert.equal(BUILD_GIVER.candidates(s, c, 12).length, 0, 'nothing in store: nothing to go on with');
+  spawnItem(s, 'wood', 'wood', 0, 20, x + 12, y + 6, { z }); run(s, 1); if (c.job) endJob(s, c, 'interrupt'); c.unreach.length = 0;
+  const got = BUILD_GIVER.candidates(s, c, 12);
+  assert.deepEqual(got.map((t) => t.id), [far.id]); assert.ok(BUILD_GIVER.valid(s, c, got[0]));
+  assert.ok(stone.every((b) => !canGoOn(s, b)) && canGoOn(s, far));
 });
 
 test('a statue plan waits for the blocks a door still needs; with enough, both go up', () => {

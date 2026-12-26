@@ -143,6 +143,27 @@ export function capUnits(col, k) {
 }
 
 // ---- Delivery plans --------------------------------------------------------------------------------------
+/**
+ * Can work on blueprint b go on now: it has all it needs, or the hold has a free unit of something it still wants? (Reach and
+ * claims are the job maker's to check.) `memo` (a Map) keeps the answers of one look round. v0.10.4: a builder weighs the 12
+ * nearest plans, and twelve walls waiting for wood hid the floor a little further off that could be laid at once.
+ */
+export function canGoOn(s, b, memo = null) {
+  const open = openNeeds(b);
+  if (!open.length) return true;
+  for (const key of open) {
+    const id = memo ? `${key}/${b.mat || ''}/${b.def}` : '';
+    let has = memo ? memo.get(id) : undefined;
+    if (has === undefined) {
+      const f = needFilter(key, b), a = s.rt.idx.items[f.k || '@' + f.cat];
+      has = false;
+      if (a) for (const i of a) { const it = s.items[i]; if (it && !it.f && it.n > 0 && (!f.k || !f.cat || categoryOf(it.k) === f.cat) && (f.m === undefined || f.m === null || it.m === f.m)) { has = true; break; } }
+      if (memo) memo.set(id, has);
+    }
+    if (has) return true;
+  }
+  return false;
+}
 /** Matching stacks free for `col`, in col's component, nearest by straight distance (at most k). */
 function sourcesFor(s, col, f, k = WORK.candidatesK) {
   const b = s.rt.idx.items;

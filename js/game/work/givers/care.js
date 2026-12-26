@@ -49,7 +49,7 @@ import { roomInfoAt } from '../../world/rooms.js';
 import { TICKS_PER_HOUR } from '../../core/time.js';
 import { addThought } from '../../people/mood.js';
 import { talkDown } from '../../people/breaks.js';
-import { satisfy } from '../../people/needs.js';
+import { satisfy, mineralEater, FUEL_FOOD, poorFuel, fuelNutr } from '../../people/needs.js';
 import { level } from '../../people/skills.js';
 import { emit } from '../../core/events.js';   // v0.10.3 MIX
 
@@ -247,17 +247,19 @@ registerToil('talk', (s, col, job, toil) => {
 });
 const h_xp = () => workHooks().xp;
 
-const nutr = (k) => { const d = def('item', k); return d && d.food ? d.food.nutr | 0 : 0; };
+// v0.10.4: Kilnfolk in bed are brought coal, charcoal or logs first, as they eat when up.
+const nutr = (k, p) => { if (mineralEater(p)) return fuelNutr(k); const d = def('item', k); return d && d.food ? d.food.nutr | 0 : 0; };
+const FEEDS = [{ cat: 'meals' }, { cat: 'preserved' }, { cat: 'rawfood' }];
 const wantsFood = (s, col, p) => bedridden(p) && p.need[0] < FEED_BELOW * FIX;
 function feedJob(s, col, p) {
   const from = colTile(col);
   let it = null;
-  for (const f of [{ cat: 'meals' }, { cat: 'preserved' }, { cat: 'rawfood' }]) {
+  for (const f of mineralEater(p) ? FUEL_FOOD : FEEDS) {
     const c = itemCandidates(s, { ...f, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i), 1);
     if (c.length) { it = c[0]; break; }
   }
-  if (!it || nutr(it.k) <= 0) return null;
-  const n = Math.max(1, Math.min(freeCount(s, it.id, col.id), Math.ceil(((80 * FIX) - p.need[0]) / (nutr(it.k) * FIX))));
+  if (!it || nutr(it.k, p) <= 0) return null;
+  const n = Math.max(1, Math.min(freeCount(s, it.id, col.id), Math.ceil(((80 * FIX) - p.need[0]) / (nutr(it.k, p) * FIX))));
   const toils = [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, n), T.goto(colTile(p), true), { t: 'feed', c: p.id }];
   return { job: makeJob('feed', keyCol(p.id), toils), claims: [[keyCol(p.id), 0], [keyItem(it.id), n]] };
 }
@@ -273,7 +275,8 @@ registerToil('feed', (s, col, job, toil) => {
   const p = colById(s, toil.c), c = carried(col);
   if (!p || p.hp.dead || !c) return NEXT;
   if (!nearCol(col, p)) return 'notThere';
-  satisfy(p, 'food', nutr(c.k) * FIX * c.n);
+  satisfy(p, 'food', nutr(c.k, p) * FIX * c.n);
+  if (mineralEater(p) && poorFuel(c.k)) addThought(s, p, 'ate_logs');
   job.carry = null;
   return NEXT;
 });

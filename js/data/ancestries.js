@@ -87,7 +87,7 @@ export const DATA = {
       mods: [{ key: 'move.speed', op: 'pct', value: -10 }, { key: 'dmg.fire', op: 'pct', value: -75 }],
       art: 'colonist.kilnfolk', look: { skin: 3, hair: 1, hairC: 3, beard: 1, cloth: 4 },
       text: 'Living fired stone with an ember at the heart. Smithing (smelting too) and Masonry learn fast; never ill.',
-      playable: 'semi', quirk: 'Eat coal, never meals; need a fire near; rest dormant 4 hours by heat; mended by masons, not healers.',
+      playable: 'semi', quirk: 'Eat coal or charcoal (with none left, logs; at worst, meals); need a fire near; rest dormant 4 hours by heat; mended by masons, not healers.',
       diet: 'mineral', needs: ['heat'], sleepH: 0, dormantH: 4, heal: 'mason', births: 'rite', comfortC: [20, 45],
       values: { craft: 2, order: 1 }, ethic: [-1, 1, 2, -2, 0, 0, 0, 1], thoughts: { quenched: 'forge_quenched' },
       build: { mats: ['brick', 'basalt'], roomTag: 'hearth_niche', thought: 'build_kilnfolk' }, relations: { emberkin: 1, deepforge: 1, tarnfolk: -1, sylvari: -1 },

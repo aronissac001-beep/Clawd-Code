@@ -100,6 +100,59 @@ test('metabolism: hunger scales Food; a mineral eater eats coal (one unit for a 
   assert.ok(N.coalDays(s) >= 1);
 });
 
+test('v0.10.4: with no coal a Kilnfolk burns plain logs beside full stores of meals, and does not starve for 10 days', () => {
+  const s = colony('F-W104-logs');
+  s.col.length = 0; s.rt.res = rebuildFromJobs(s);
+  for (const it of s.items) if (it && N.MINERAL_FOOD.includes(it.k)) it.f = true;
+  const hb = hearth(s), k = spawnColonist(s, generateColonist(s, { anc: 'kilnfolk' }), hb.x + 4, hb.y);
+  spawn(s, 'meal', null, 0, 10, hb.x + 5, hb.y + 1);
+  for (let n = 0; n < 4; n++) spawn(s, 'wood', 'wood', 0, 50, hb.x + 5 + n, hb.y + 2);
+  let min = Infinity, logs = false, meals = 0;
+  for (let t = 0; t < 10 * TICKS_PER_DAY && !k.hp.dead; t++) {
+    if (s.tick % 600 === 0) s.st.queue.length = 0;
+    tick(s);
+    if (k.job && k.job.type === 'eat' && k.job.carry && k.job.carry.k !== 'wood') meals++;
+    logs = logs || has(k, 'ate_logs'); min = Math.min(min, k.need[0]);
+  }
+  assert.ok(!k.hp.dead, `alive after 10 days (${k.hp.cause || ''})`);
+  assert.ok(min > 0, `Food never reached 0 (lowest ${min / FIX})`); assert.ok(logs, 'and says it was logs');
+  assert.equal(meals, 0, 'never a meal');
+  spawn(s, 'coal', null, 0, 5, hb.x + 9, hb.y + 4);
+  assert.equal(J.foodFor(s, k).k, 'coal', 'coal first, wherever it lies');
+});
+
+test('v0.10.4: with nothing left to burn a Kilnfolk forces down cooked meals at half their worth, and lives', () => {
+  const s = colony('F-W104-last');
+  s.col.length = 0; s.rt.res = rebuildFromJobs(s);
+  const hb = hearth(s), k = spawnColonist(s, generateColonist(s, { anc: 'kilnfolk' }), hb.x + 4, hb.y);
+  const clear = () => { for (const it of s.items) if (it && (N.MINERAL_FOOD.includes(it.k) || it.k === 'wood')) it.f = true; };
+  let min = Infinity, ate = 0;
+  for (let t = 0; t < 6 * TICKS_PER_DAY && !k.hp.dead; t++) {
+    if (s.tick % 600 === 0) { s.st.queue.length = 0; clear(); }
+    if (s.tick % TICKS_PER_DAY === 0 || t === 0) spawn(s, 'meal', null, 0, 10, hb.x + 5, hb.y + 1);
+    tick(s);
+    min = Math.min(min, k.need[0]); ate = Math.max(ate, has(k, 'ate_logs') ? 1 : 0);
+  }
+  assert.ok(!k.hp.dead && min > 0, `alive and fed (lowest ${min / FIX})`); assert.ok(ate, 'and grumbles');
+  assert.equal(N.fuelNutr('meal'), N.fuelNutr('coal') / 2); assert.ok(N.fuelNutr('wood') > 0);
+});
+
+test('v0.10.4: a carer brings a bedridden Kilnfolk logs before a meal', async () => {
+  const { FEED_GIVER } = await import('../../js/game/work/givers/care.js');
+  const s = colony('F-W104-feed'), k = person(s, 'kilnfolk', 7), h = person(s, 'human'), hb = hearth(s);
+  spawn(s, 'meal', null, 0, 10, hb.x + 5, hb.y + 1);
+  for (const it of s.items) if (it && (N.MINERAL_FOOD.includes(it.k) || it.k === 'wood')) it.f = true;
+  k.hp.down = true; k.need[0] = 5 * FIX;
+  const m = { id: k.id, key: 0 }; assert.ok(FEED_GIVER.valid(s, h, m), 'a meal when there is nothing else');
+  assert.ok(m.plan.job.toils.length);
+  spawn(s, 'wood', 'wood', 0, 40, hb.x + 6, hb.y + 1);
+  const t = { id: k.id, key: 0 }; assert.ok(FEED_GIVER.valid(s, h, t));
+  const eat = t.plan.job.toils.find((x) => x.t === 'feed');
+  h.x = k.x; h.y = k.y; h.job = t.plan.job; h.job.carry = { k: 'wood', m: 'wood', q: 0, n: 10 };
+  toilHandler('feed')(s, h, h.job, eat);
+  assert.equal(k.need[0], 55 * FIX, 'ten logs at 5'); assert.ok(has(k, 'ate_logs')); h.job = null;
+});
+
 test('oracle: a Kilnfolk with coal and no meals does not starve for 10 days', () => {
   const s = colony('F-W42-coal');
   s.col.length = 0; s.rt.res = rebuildFromJobs(s);

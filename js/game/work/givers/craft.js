@@ -11,6 +11,7 @@ import { TICKS_PER_MIN } from '../../core/time.js';
 import { standSpot, openTarget, reachableFrom } from '../windex.js';
 import { footprint } from '../construct.js';
 import { workableBill, billMaybe, craftJob, batchLoaded, cityWorkSpeed, billWanted, billSkillOk } from '../bills.js';
+import { needWaits } from '../needfirst.js';
 import { BUS } from '../../core/bus.js';
 import { put, freeCount } from '../items.js';
 import { colTile } from '../reserve.js';
@@ -39,7 +40,8 @@ export function benchGiver(work, id = work) {
       // is not looked for: the same job starts. With more than k, the nearest k are kept as before.
       const all = benches.length <= k, out = [];
       for (const b of benches) { if (all && !billMaybe(s, col, b)) continue; const t = spot(s, col, b); if (t) out.push(t); }
-      out.sort((p, q) => p.d - q.d || p.key - q.key);
+      for (const t of out) t.r = needWaits(s, col, bldById(s, t.id)) ? 0 : 1;   // v0.10.4: a planned bed before a nearer "keep so many"
+      out.sort((p, q) => p.r - q.r || p.d - q.d || p.key - q.key);
       return out.slice(0, k);
     },
     valid(s, col, t) {

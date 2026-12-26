@@ -274,7 +274,7 @@ export function personalityHour(s, col) {
 }
 
 // ---- Thoughts as they are added (mood.js addThought calls onThought) -------------------------------------------------
-const FOOD_THOUGHTS = new Set(['ate_meal', 'ate_raw', 'ate_fine_meal', 'ate_feast']);
+const FOOD_THOUGHTS = new Set(['ate_meal', 'ate_raw', 'ate_logs', 'ate_fine_meal', 'ate_feast']);
 /** A thought was just added: memories, favourite food and drink, facet drift. */
 export function onThought(s, col, id, d) {
   if (!stage2() || !col || !col.hp || col.hp.dead) return;

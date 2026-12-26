@@ -31,7 +31,8 @@
 //              Edge: taint when they reach it), catatonic (lie in bed), firestarter (Pyromaniacs set
 //              1-3 fires). Each is a plain saved job; the break state counts what is done.
 // W4.2 (EMBERCROWN-WORLD.md 4.2): a mineral eater (Kilnfolk, diet 'mineral') eats coal or charcoal, one unit for a
-// simple meal's food, never meals or raw food, with no table and no meal thoughts. A people with dormantH (Kilnfolk:
+// simple meal's food (v0.10.4: with none in reach plain logs at a quarter of it, and with no logs cooked food at half its
+// worth), never raw food, with no table and no meal thoughts. A people with dormantH (Kilnfolk:
 // sleepH 0) never sleeps: the sleep job goes dormant beside the nearest lit forge, furnace, kiln or Great fire (the
 // hearth-niche), restoring Rest in dormantH hours instead of 8 (where they stand when no fire is in reach).
 // Every job here carries `need: true` (or `brk: true` for break behaviour) so the interrupt hook
@@ -54,7 +55,7 @@ import { colTile, beginJob, endJob } from '../work/reserve.js';
 import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
 import { bal, def, traitFlag, PEOPLE, stage2 } from './defs.js';
-import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, MINERAL_FOOD, HEAT_DEFS, warmBelow } from './needs.js';
+import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, FUEL_FOOD, poorFuel, fuelNutr, HEAT_DEFS, warmBelow } from './needs.js';
 import { isBurning, heat2On } from '../world/fuel.js';
 import { dressJob } from '../work/outfit.js';   // v0.9 HEAT: dress warmly when cold
 import { insulation } from './needs.js';
@@ -86,7 +87,7 @@ const nutrOf = (k) => { const d = itemDef(k); return d && d.food ? d.food.nutr |
 export function foodFor(s, col) {
   const from = colTile(col);
   if (mineralEater(col)) {
-    for (const k of MINERAL_FOOD) { const cs = itemCandidates(s, { k, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i)); if (cs.length) return cs[0]; }
+    for (const f of FUEL_FOOD) { const cs = itemCandidates(s, { ...f, holder: col.id, minN: 1 }, from, (i) => reachableFrom(s, col, i)); if (cs.length && fuelNutr(cs[0].k) > 0) return cs[0]; }
     return null;
   }
   // v0.7.1: preserved food (rations, smoked meat, cheese, jerky, the Founding stores) is eaten too, after meals and
@@ -98,8 +99,6 @@ export function foodFor(s, col) {
   }
   return null;
 }
-/** Food points one unit of coal or charcoal gives a mineral eater (a simple meal's). */
-const mineralNutr = () => nutrOf('meal') || 20;
 /** A finished table within tableR tiles of tile (x, y) the colonist can stand by: its stand tile, or -1. */
 function tableSpot(s, col, x, y) {
   const R = E_().tableR || 12;
@@ -116,7 +115,7 @@ function tableSpot(s, col, x, y) {
 export function eatJob(s, col, { binge = false } = {}) {
   const it = foodFor(s, col);
   if (!it) return null;
-  const e = E_(), min = mineralEater(col) && MINERAL_FOOD.includes(it.k), nutr = min ? mineralNutr() : nutrOf(it.k);
+  const e = E_(), min = mineralEater(col), nutr = min ? fuelNutr(it.k) : nutrOf(it.k);
   const want = binge ? (e.bingeMeals || 2) : Math.max(1, Math.round(((e.eatTo || 90) * FIX - col.need[NEED.food]) / (nutr * FIX)));
   const n = Math.min(want, freeCount(s, it.id, col.id));
   if (n <= 0) return null;
@@ -134,7 +133,8 @@ registerToil('eat', (s, col, job, toil) => {
   const b = job.carry;
   if (!b || !b.n) return 'noFood';
   if (toil.min) {   // W4.2: coal for the Kilnfolk
-    satisfy(col, 'food', mineralNutr() * FIX * b.n);
+    satisfy(col, 'food', fuelNutr(b.k) * FIX * b.n);
+    if (poorFuel(b.k)) addThought(s, col, 'ate_logs');
     job.carry = null;
     emit(s, 'ate', { colId: col.id, k: b.k });
     return NEXT;
@@ -331,12 +331,13 @@ export function sulkJob(s, col) {
 // Drafted colonists stay under the player's orders; the downed cannot move (a rescuer carries them).
 const MOVE_TOILS = new Set(['goto', 'carry']);
 const FLEE_R = 8;
-const fireBeside = (s, x, y, z) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inB(x + dx, y + dy) && burning(s, idx(x + dx, y + dy, z))) return true; return false; };
-/** The nearest reachable tile out of the fire (ring scan to FLEE_R): best a tile that cannot burn with no flame beside
- *  it, then one with no flame beside it, then any tile not alight; -1 when there is none. */
+const FLEE_GAP = 2;   // v0.10.4: tiles kept between them and the nearest flame (one was too few: the fire caught them up)
+const flameNear = (s, x, y, z, R) => { for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (inB(x + dx, y + dy) && burning(s, idx(x + dx, y + dy, z))) return true; return false; };
+/** The nearest reachable tile out of the fire (ring scan to FLEE_R): best a tile that cannot burn with no flame within FLEE_GAP
+ *  of it, then one that could burn, then one with no flame beside it, then any tile not alight; -1 when there is none. */
 export function fleeTileOf(s, col) {
   const c = colTile(col), cx = tx(c), cy = ty(c), z = col.z | 0;
-  let clear = -1, open = -1;
+  let clear = -1, near = -1, open = -1;
   for (let r = 1; r <= FLEE_R; r++) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -344,26 +345,29 @@ export function fleeTileOf(s, col) {
       if (!inB(x, y)) continue;
       const i = idx(x, y, z);
       if (!passTile(s, i) || burning(s, i)) continue;
-      const beside = fireBeside(s, x, y, z);
+      const beside = flameNear(s, x, y, z, 1);
       if (beside && open >= 0) continue;
+      const far = !beside && !flameNear(s, x, y, z, FLEE_GAP);
+      if (!beside && !far && near >= 0) continue;
       if (!reachableFrom(s, col, i)) continue;
-      if (!beside && !canBurn(s, i)) return i;
-      if (!beside && clear < 0) clear = i;
+      if (far && !canBurn(s, i)) return i;
+      if (far && clear < 0) clear = i;
+      if (!beside && near < 0) near = i;
       if (open < 0) open = i;
     }
     if (clear >= 0) return clear;
   }
-  return open;
+  return near >= 0 ? near : open;
 }
 export function fleeFlames(s, tile, ids) {
   if (!stage2()) return;
   for (const id of ids) {
     const col = s.col.find((x) => x.id === id);
     if (!col || col.hp.dead || col.hp.down || col.drafted) continue;
-    const j = col.job;
-    if (j && j.type === 'fleeFire') continue;
-    const t0 = j && j.toils && j.toils[j.i];
-    if (t0 && MOVE_TOILS.has(t0.t) && t0.i >= 0 && !burning(s, t0.i)) continue;   // walking through
+    const j = col.job, t0 = j && j.toils && j.toils[j.i];
+    // Walking through, or on the way out: one burn, and on. (v0.10.4: whoever had fled was never looked at again, so when the
+    // fire reached the tile they waited on they stood there and burned: four at once in a 120-day world.)
+    if (t0 && MOVE_TOILS.has(t0.t) && t0.i >= 0 && !burning(s, t0.i)) continue;
     const to = fleeTileOf(s, col);
     if (to < 0) continue;
     if (col.job) endJob(s, col, END.INTERRUPT);
