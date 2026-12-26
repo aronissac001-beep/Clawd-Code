@@ -147,9 +147,10 @@ export const DATA = {
       text: 'A millstone turned by a shaft, anywhere one can reach: grain to flour, twice as fast on full power.' },
     { id: 'lensgrinder', name: 'Lens grinder', cat: 'workshops', kind: 'construct', size: [2, 1], cost: { wood: 30, 'ingot:iron': 6 }, work: 120, hp: 200, band: 'crownhold', tech: 'lenses', gate: 'POWER',
       workbench: { workType: 'art' }, flags: ['flammable'], art: 'eye', stage: '2', text: 'A turning lap of fine grit: glass becomes lenses, and lenses and brass a spyglass.' },
-    { id: 'alchemist', name: 'Alchemist\'s bench', cat: 'workshops', tags: ['lore'], kind: 'construct', size: [2, 1], cost: { wood: 30, block: 10, glass: 6 }, work: 150, hp: 200, band: 'crownhold',
-      tech: 'alchemy', gate: 'POWER', heat: 30, workbench: { workType: 'care' }, flags: ['flammable'], art: 'heart', stage: '2',
-      text: 'Retorts, vials and a small furnace: acid, saltpetre, quicklime, fixed dyes and, with Blasting powder, blast charges.' },
+    { id: 'alchemist', name: 'Alchemist\'s bench', cat: 'workshops', tags: ['lore'], kind: 'construct', size: [2, 1], cost: { wood: 30, block: 10 }, work: 150, hp: 200, band: 'hamlet',
+      tech: 'mixtures', gate: 'POWER', heat: 30, workbench: { workType: 'care' }, flags: ['flammable'], art: 'heart', stage: '2',
+      // v0.10.3 MIX: the one bench of mixtures, early and without glass; the chemicals still wait for Alchemy (their recipes' tech)
+      text: 'Say what a mixture should do and how you will use it: potions, flasks, coated arrows and siege vessels. With Alchemy also acid, saltpetre, quicklime, fixed dyes and blast charges.' },
     { id: 'press', name: 'Printing press', cat: 'workshops', tags: ['lore'], kind: 'construct', size: [2, 1], cost: { wood: 40, 'ingot:iron': 10 }, work: 180, hp: 250, band: 'crownhold', tech: 'printing', gate: 'POWER',
       workbench: { workType: 'lore' }, flags: ['flammable'], art: 'book', stage: '2', text: 'Set type, inked and pressed onto paper: books in a fraction of a scribe\'s time.' },
     // ---- C9.1 (EMBERCROWN-CITY.md 8.2, append only): the Gearwork era's workshop, gated on GEARWORK (dark until C9.7). Its

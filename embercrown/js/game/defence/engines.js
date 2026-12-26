@@ -29,6 +29,7 @@ import { COMBAT } from '../threat/stats.js';
 import { stacksOn, freeCount, take, totals } from '../work/items.js';
 import { structDef } from '../world/defs.js';
 import { SIEGE } from '../../data/structures/defence.js';
+import { loadReady, takeLoad, fireLoad, boltOk, coatHit } from '../threat/mixuse.js';   // v0.10.3 THROW: vessels and coated bolts
 
 export const SIEGE_DEFS = Object.freeze(['stonethrower', 'boltbattery']);
 /** H's tuning: ammo reach in tiles, the closest a foe may be, bolts in a volley, stock shots a squad takes per engine. */
@@ -84,7 +85,7 @@ export function ammoNear(s, b) {
 export function engineState(s, b) {
   const row = SIEGE[b.def];
   if (!row || !row.crew) return { ready: false, crew: 0, need: 0, ammo: false, why: 'not an engine' };
-  const crew = crewOf(s, b).length, ammo = !!ammoNear(s, b);
+  const crew = crewOf(s, b).length, ammo = !!ammoNear(s, b) || !!loadReady(s, b);
   const why = b.st !== 'done' ? 'not finished' : crew < row.crew ? `needs ${row.crew} crew (${crew} at it)` : !ammo ? 'no ammunition in reach' : null;
   return { ready: !why, crew, need: row.crew, ammo, why };
 }
@@ -99,8 +100,8 @@ export function fireEngine(s, b) {
   if (!isEngine(b)) return { fired: false, hit: [] };
   const crew = crewOf(s, b);
   if (crew.length < row.crew) return { fired: false, hit: [] };
-  const ammo = ammoNear(s, b);
-  if (!ammo) return { fired: false, hit: [] };
+  const ammo = ammoNear(s, b), load = loadReady(s, b);   // v0.10.3: the mixture it was told to shoot, while there is some
+  if (!ammo && !load) return { fired: false, hit: [] };
   const { cx, cy } = box(b), z = b.z | 0, R = row.range * TW, R0 = ENGINE.minR * TW, lob = b.def === 'stonethrower';
   const cand = [];
   for (const f of s.foes) {
@@ -112,8 +113,14 @@ export function fireEngine(s, b) {
   }
   if (!cand.length) return { fired: false, hit: [] };
   cand.sort((a, c) => a.d - c.d || a.f.id - c.f.id);
-  take(s, ammo.id, 1);
   const pct = hitPct(crew), op = crew[0], hit = [];
+  if (load && lob) {   // v0.10.3: a vessel, where no friend stands; else a plain stone
+    const ids = fireLoad(s, b, load, cand, crew, { x: cx, y: cy, z }, row, pct);
+    if (ids) { awardXp(s, op, 'archery', COMBAT.xpPerSwing); return { fired: true, hit: ids, mix: load }; }
+    if (!ammo) return { fired: false, hit: [] };
+  }
+  const coat = load && !lob && cand.slice(0, ENGINE.fan).some(({ f }) => boltOk(s, load, f)) && takeLoad(s, b, load) ? load : null;
+  if (!coat) { if (!ammo) return { fired: false, hit: [] }; take(s, ammo.id, 1); }
   awardXp(s, op, 'archery', COMBAT.xpPerSwing);
   if (lob) {
     const t = cand[0].f;
@@ -128,8 +135,9 @@ export function fireEngine(s, b) {
     if (hash32(s.tick, b.id, f.id, 'eng') % 100 >= pct) continue;
     damageFoe(s, f, row.dmg, 'stab', op);
     hit.push(f.id);
+    if (coat && boltOk(s, coat, f)) coatHit(s, op, f, coat);
   }
-  return { fired: true, hit };
+  return coat ? { fired: true, hit, mix: coat } : { fired: true, hit };
 }
 /** Tick system (slot 'defence'). */
 export function enginesSystem(s) {

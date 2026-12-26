@@ -311,6 +311,8 @@ const KIT0 = Object.freeze({ mode: 'melee', ammo: null, sleep: 0 });
 export function kitOf(s, n) { const e = squadMil(s, n); return e && e[6] ? { ...KIT0, ...e[6] } : { ...KIT0 }; }
 /** Apply the kit part of a `squad` command's uniform object ({ mode?, ammo?, sleep? }). null or the reason. */
 export function setKit(s, e, u) {
+  const why = setMixKit(e, u);   // v0.10.3 THROW
+  if (why) return why;
   if (!mil2On() || !u) return null;
   const has = (k) => Object.prototype.hasOwnProperty.call(u, k);
   if (!has('mode') && !has('ammo') && !has('sleep')) return null;
@@ -426,3 +428,19 @@ export function installPlans() {
   on = true;
 }
 export const plansInstalled = () => on;
+
+// ---- v0.10.3 THROW (flasks and coated arrows in the kit) ----
+// The kit gains { flask: key | null, coat: key | null }, a mixture each (js/game/threat/mixuse.js kitMix, needMix). The
+// keys are written only when a player sets them, so a squad that never had one keeps its record as it was.
+import { infoOf, askMix } from '../threat/alchfight.js';
+/** Apply { flask?, coat? } of a `squad` command's uniform to entry e. null or the reason. */
+function setMixKit(e, u) {
+  if (!u) return null;
+  const rows = [['flask', 'flask'], ['coat', 'coated']].filter(([k]) => Object.prototype.hasOwnProperty.call(u, k));
+  if (!rows.length) return null;
+  for (const [k, d] of rows) if (u[k] !== null) { if (!infoOf(u[k])) return 'no such mixture'; const why = askMix('whyNot', null, d, u[k]); if (why) return why; }
+  const kit = { ...KIT0, ...(e[6] || {}) };
+  for (const [k] of rows) if (u[k] === null) delete kit[k]; else kit[k] = u[k];
+  e[6] = kit;
+  return null;
+}

@@ -148,6 +148,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     air102: { title: 'Rooms have air', how: 'Smoke needs a way out. A door does for a small fire, a chimney or a vent shaft for a forge. Overlays, then Air, gives every room one word, the reason, and a button that fixes it. A fan and pipe clear a deep room.' },
     steam102: { title: 'Steam in pipes', how: 'A boiler fills a copper pipe that turns engines and warms rooms. Too much pressure tears the pipe. You are warned first, and a valve set to open above 80 saves it. A burst hurts and floods, but never starts a fire.' },
     older102: { title: 'What older holds keep', how: 'Nothing you built changes. Rooms with doors need nothing from you. If you know Waterworks, you know Simple machines and keep your hand pumps. New: a pressure gauge that rings a bell or stops a pump.' },
+    mix103: { title: 'Say what it should do', how: 'Learn Mixtures, then build an Alchemist\'s bench from wood and stone blocks. Tap what a mixture should do, tap how you will use it, tap Make. The bench picks the best things you have.' },
+    use103: { title: 'Drink it, throw it, shoot it', how: 'People, then Squads: choose the flasks and arrows a squad carries. They throw healing at their wounded and harm at foes, never beside a friend. Tap a stonethrower, then Load, for siege vessels. A blast lights nothing.' },
+    try103: { title: 'Mix your own', how: 'Pick a base and one or two things from your stores. Two alike are stronger, many pairs make something new, opposites spoil. Try a mixture once and the recipe book keeps it. Settlers, books and beaten foes bring recipes.' },
+    older103: { title: 'What older holds keep', how: 'The apothecary heals as before. If you know Alchemy, you know Mixtures, and your bench still makes acid and the rest. Also new: people walled in dig, wade or call for help, and beds come before end tables when wood is short.' },
   }),
 });
 

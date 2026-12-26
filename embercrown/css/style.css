@@ -2130,3 +2130,160 @@ body.land .ec-flow-ctl .ec-mech-seg .ec-mech-c { padding: 0 7px; }
 .ec-flow-dials .ec-flow-dial { width: 100px; }
 .ec-flow-dials .ec-flow-dial small { display: none; }
 .ec-flow-dials svg { width: 96px; height: 52px; }
+
+/* ---------- v0.10.3 AUI: alchemy (js/ui/alchui.js) ---------- */
+.ec-alch-pic { flex: none; display: inline-grid; place-items: center; }
+.ec-alch-pic canvas, .alch-ic { image-rendering: pixelated; display: block; }
+.ec-alch-ic { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--brass-hi); }
+.ec-alch-ic .ic { width: 26px; height: 26px; }
+.ec-alch-intro { margin: 2px 0 8px; padding: 8px 12px; border-radius: var(--r-md); background: var(--well); font-size: var(--fs-2); line-height: 1.35; }
+.ec-alch-intro p { margin: 0; }
+.ec-alch-q { margin: 6px 0 6px; font-size: var(--fs-4); font-weight: 700; color: var(--brass-hi); }
+.ec-alch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ec-alch-fx, .ec-alch-way, .ec-alch-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 72px; padding: 6px 2px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); box-shadow: var(--bevel); font-size: var(--fs-1); font-weight: 600; line-height: 1.15; text-align: center; }
+.ec-alch-fx:active, .ec-alch-fx.pressed { border-color: var(--brass-hi); background: var(--sel); }
+.ec-alch-two { display: flex; gap: 8px; margin: 10px 0 4px; }
+.ec-alch-two .ec-act { min-height: 48px; height: auto; }
+.ec-alch-head { margin: -2px 0 2px; }
+.ec-alch-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 12px 0 6px; font-size: var(--fs-5); border-radius: var(--r-md); }
+.ec-alch-back .ic { width: 22px; height: 22px; color: var(--brass-hi); display: block; }
+.ec-alch-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.ec-alch-way { min-height: 64px; }
+.ec-alch-way.on, .ec-alch-slot.on { background: var(--sel); border-color: var(--brass-hi); color: var(--brass-hi); }
+.ec-alch-way.dim { opacity: 0.45; }
+.ec-alch-card { padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line-soft); }
+.ec-alch-card.untried { border-style: dashed; }
+.ec-alch-top { display: flex; align-items: center; gap: 10px; }
+.ec-alch-n { flex: 1; min-width: 0; font-size: var(--fs-4); line-height: 1.2; }
+.ec-alch-say { margin: 6px 0; font-size: var(--fs-3); line-height: 1.35; }
+.ec-alch-fact { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: var(--fs-2); }
+.ec-alch-fi { width: 24px; display: grid; place-items: center; }
+.ec-alch-fv { margin-left: auto; color: var(--dim); font-size: var(--fs-1); text-align: right; }
+.ec-alch-pips { display: inline-flex; gap: 3px; }
+.ec-alch-pips i { width: 8px; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); }
+.ec-alch-pips i.on { background: var(--brass-hi); }
+.ec-alch-needs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ec-alch-need { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px 2px 6px; border-radius: var(--r-pill); background: var(--well); font-size: var(--fs-2); }
+.ec-alch-need > span { color: var(--dim); font-size: var(--fs-1); }
+.ec-alch-need > span .ic { width: 18px; height: 18px; display: block; }
+.ec-alch-need.bad { background: rgba(80, 22, 18, 0.5); }
+.ec-alch-need.bad > span { color: var(--bad-text); font-weight: 650; }
+.ec-alch-why, .ec-alch-none { margin: 8px 0 0; font-size: var(--fs-2); line-height: 1.35; color: var(--bad-text); }
+.ec-alch-none { color: var(--dim); padding: 14px 4px; }
+.ec-alch-amt { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.ec-alch-amt .ec-seg { flex: 1; margin: 0; }
+.ec-alch-pm { flex: none; width: 48px; height: 48px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); box-shadow: var(--bevel); font-size: calc(24px * var(--ts)); line-height: 1; }
+.ec-alch-num { min-width: 40px; text-align: center; font-size: var(--fs-5); font-variant-numeric: tabular-nums; }
+.ec-act.ec-alch-go { width: 100%; height: auto; min-height: 54px; margin-top: 8px; font-size: var(--fs-4); font-weight: 750; }
+.ec-alch-amt + .ec-alch-go { margin-top: 0; }
+.ec-alch-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.ec-alch-slot { min-height: 92px; justify-content: flex-start; }
+.ec-alch-slot.empty { border-style: dashed; color: var(--dim); }
+.ec-alch-sl { color: var(--dim); font-weight: 500; }
+.ec-alch-sn { overflow-wrap: anywhere; }
+.ec-alch-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ec-alch-opt { position: relative; display: flex; align-items: center; gap: 8px; min-height: 62px; min-width: 0; padding: 6px 8px; text-align: left; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); box-shadow: var(--bevel); }
+.ec-alch-opt.on { border-color: var(--brass-hi); background: var(--sel); }
+.ec-alch-opt.none { background: var(--surface-2); box-shadow: none; }
+.ec-alch-opt.none .ec-alch-pic { opacity: 0.5; }
+.ec-alch-ot { flex: 1; min-width: 0; display: grid; gap: 1px; font-size: var(--fs-1); line-height: 1.2; color: var(--dim); }
+.ec-alch-ot b { font-size: var(--fs-2); color: var(--text); font-weight: 650; overflow-wrap: anywhere; }
+.ec-alch-opt .ec-alch-ot b { padding-right: 26px; }
+.ec-alch-om { color: var(--good); }
+.ec-alch-om.un { color: var(--warn); }
+.ec-alch-oh { flex: none; min-width: 28px; text-align: right; font-size: var(--fs-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ec-alch-opt .ec-alch-oh { position: absolute; right: 8px; top: 6px; min-width: 0; font-size: var(--fs-1); }
+.ec-alch-opt.none .ec-alch-oh { color: var(--bad-text); }
+.ec-alch-chip { display: inline-flex; align-items: center; gap: 6px; }
+.ec-alch-br { display: flex; align-items: stretch; border-bottom: 1px solid var(--line-faint); }
+.ec-alch-row { flex: 1; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 4px; text-align: left; border-radius: var(--r-md); }
+.ec-alch-pick .ec-alch-row { border: 1px solid transparent; }
+.ec-alch-row.on { background: var(--sel); border-color: var(--brass-hi) !important; }
+.ec-alch-star { flex: none; width: 48px; min-height: 48px; display: grid; place-items: center; color: var(--faint); }
+.ec-alch-star.on { color: var(--brass-hi); --star: var(--brass-hi); }
+.ec-alch-star .ic { width: 24px; height: 24px; }
+.ec-alch-kit { display: grid; gap: 6px; margin: 8px 0; }
+.ec-alch-choice { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 6px 8px; text-align: left; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); box-shadow: var(--bevel); }
+.ec-alch-choice .ec-alch-pic { width: 32px; }
+.ec-alch-choice em { font-style: normal; color: var(--brass-hi); }
+.ec-alch-choice .ec-alch-ot b { font-size: var(--fs-3); }
+.ec-alch-choice .bad { color: var(--bad-text); }
+.ec-act.ec-alch-order { flex: none; width: 100%; height: auto; min-height: 44px; }
+.ec-alch-carry { display: flex; gap: 6px; }
+.ec-alch-use { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 4px 8px; text-align: left; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line); box-shadow: var(--bevel); }
+.ec-alch-mid { display: grid; gap: 6px; }
+.ec-peek .ec-alch-states { margin: 0; flex: none; }
+.ec-peek .ec-alch-state { min-height: 28px; padding: 0 10px 0 4px; font-size: var(--fs-1); }
+.ec-alch-state.load { background: var(--well); border-color: var(--line-soft); }
+.ec-peek-txt > .ec-alch-name ~ :nth-child(n + 3) { display: none; }   /* the air line: on the full sheet; the name may take two lines */
+.ec-peek-name.ec-alch-name b { white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ec-alch-states { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.ec-alch-state { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px 2px 6px; border-radius: var(--r-pill); background: var(--warn-bg); border: 1px solid rgba(232, 176, 74, 0.4); font-size: var(--fs-2); }
+.ec-alch-figs { display: grid; gap: 10px; margin: 8px 0 12px; }
+.ec-alch-fig { margin: 0; padding: 10px; border-radius: var(--r-md); background: var(--well); }
+.ec-alch-fig > div { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ec-alch-fig figcaption { margin-top: 8px; font-size: var(--fs-2); color: var(--dim); text-align: center; }
+.ec-alch-op { font-size: var(--fs-5); color: var(--dim); }
+.ec-alch-fig > .ec-alch-gfx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
+.ec-alch-gfx > span { display: flex; align-items: center; gap: 6px; font-size: var(--fs-1); }
+.ec-alch-fig > .ec-alch-gway { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ec-alch-gway > span { display: grid; justify-items: center; gap: 2px; font-size: var(--fs-1); text-align: center; color: var(--dim); }
+.ec-alch-gway b { font-size: var(--fs-2); color: var(--text); }
+/* the one button stays in reach while the card above it scrolls */
+.ec-act.ec-alch-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -8px 12px 2px var(--surface), 0 14px 0 2px var(--surface), var(--bevel); }
+.ec-alch-need .ec-alch-pic { width: 24px; height: 24px; }
+.ec-alch-need .ec-alch-pic .ec-alch-ic { width: 24px; height: 24px; }
+.ec-alch-mix { display: flex; flex-direction: column; }
+/* short landscape: the sheet is half the screen wide with 213 px for its body. The back arrow and the uses share a row */
+body.land .ec-alch-intro { padding: 4px 12px; margin-bottom: 4px; }
+body.land .ec-alch-q { margin: 2px 0 4px; }
+body.land .ec-alch-fx { min-height: 58px; gap: 2px; padding: 4px 2px; }
+body.land .ec-alch-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+body.land .ec-alch-bar .ec-alch-q, body.land .ec-alch-bar .ec-alch-back b { display: none; }
+body.land .ec-alch-bar .ec-alch-back { padding: 0 6px 0 0; gap: 4px; }
+body.land .ec-alch-bar > .ec-alch-ways, body.land .ec-alch-bar > .ec-alch-slots { flex: 1; margin: 0; }
+body.land .ec-alch-way { min-height: 52px; gap: 0; padding: 2px; }
+body.land .ec-alch-slot { display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 4px; min-height: 56px; padding: 4px; align-content: center; text-align: left; }
+body.land .ec-alch-slot .ec-alch-pic { grid-row: 1 / 3; grid-column: 1; }
+body.land .ec-alch-slot .ec-alch-sl, body.land .ec-alch-slot .ec-alch-sn { grid-column: 2; }
+body.land .ec-alch-mix > .ec-alch-ways { order: 2; margin: 8px 0; }
+body.land .ec-alch-mix > .ec-alch-amt { order: 3; }
+body.land .ec-alch-mix > .ec-alch-go { order: 4; }
+body.land .ec-alch-card { padding: 6px 12px 10px; }
+.ec-alch-why.first { color: var(--dim); margin: 0; }
+
+/* ---- v0.10.3 SAFE: five layout faults of the v0.10.2 pictures ---- */
+/* 1: a ready-made setup's card grows with its text and keeps it off its edges */
+.ec-grid > .ec-card.ec-bc.ec-mech-card { height: auto; padding-top: 6px; padding-bottom: 6px; }
+/* 2: a card with the tile's air and warmth as a third line is that line taller, and all above it moves up with it */
+.ec-peek-head:has(.ec-ux2-peekline) { height: auto; min-height: 44px; }
+body:has(.ec-peek:not(.ec-mech-peek):not([hidden]) .ec-ux2-peekline) { --peek: calc(120px + 20px * var(--ts)); }
+body.land .ec-peek:not(.ec-mech-peek):has(.ec-ux2-peekline) { height: var(--peek); }
+/* 3: the overlay's strip as one line: its name, its colours, a tap opens it. While a card is open it stands beside it or above it */
+.ec-ov-legend.fold { padding: 0 0 0 4px; gap: 0; align-items: center; }
+body:not(.land) .ec-ov-legend.fold { right: auto; }
+body.land .ec-ov-legend.fold { right: auto; max-width: calc(100% - var(--sa-l) - 124px - var(--sa-r) - var(--side) - 64px); }
+.ec-ov-fold { min-height: 44px; min-width: 44px; padding: 0 2px 0 8px; display: flex; align-items: center; gap: 8px; background: none; border: 0; color: var(--text); font-size: var(--fs-1); text-align: left; }
+.ec-ov-fold .ec-ov-lg-row { flex-wrap: nowrap; gap: 8px; }
+.ec-ov-fold .ec-ov-sw { flex: none; }
+.ec-ov-up, .ec-ov-less .ic { display: grid; transform: rotate(-90deg); }
+.ec-ov-up .ic { width: 16px; height: 16px; color: var(--brass-hi); display: block; }
+.ec-ov-less .ic { transform: rotate(90deg); color: var(--brass-hi); }
+body:not(.land) .ec-ov-legend.fold .ec-ov-sw span, body.land.has-peek .ec-ov-legend.fold .ec-ov-sw span, body.land.has-panel .ec-ov-legend.fold .ec-ov-sw span { display: none; }
+.ec-ov-end { flex: none; align-self: flex-start; display: flex; flex-direction: column; }
+body.land .ec-ov-end { flex-direction: row-reverse; align-self: center; }
+.ec-ov-legend:has(.ec-ux2-seg) > .ec-ov-end { position: absolute; top: 4px; right: 4px; flex-direction: row-reverse; }
+.ec-ov-legend:not(.fold):has(.ec-ux2-seg) { padding-right: 96px; }
+/* open beside a card in landscape: never under it */
+body.land.has-peek .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 280px + 16px); max-width: none; }
+body.land.has-peek:has(.ec-peek.ec-mech-peek:not([hidden])) .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 384px + 16px); }
+body.land.has-peek:has(.ec-peek.ec-mech-peek:not([hidden]) .ec-flow) .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 424px + 16px); }
+/* 4: a toast by the bottom bar stands above the strip */
+body.ec-ovlg.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toasts { bottom: calc(var(--sa-b) + var(--bar) + 16px + var(--ovlg, 48px)); }
+/* 5: a tall card leaves no room over the level buttons: the alerts stand in a row at the top, not under the top bar */
+body.has-levels.has-peek:not(.land):has(.ec-peek.ec-mech-peek:not([hidden])) .ec-alerts { bottom: auto; top: calc(var(--sa-t) + var(--top) + 8px); flex-direction: row-reverse; }
+body:has(.ec-peek.ec-mech-peek:not([hidden])).has-levels.has-peek:not(.land) .ec-paused-tag { left: calc(50% - 44px); }
+body.ec-ovlg.land.has-peek:has(.ec-peek.ec-mech-peek:not([hidden])) .ec-paused-tag { left: 62px; }
+body.land.has-peek .ec-ov-end { flex-direction: column; align-self: flex-start; }
+body.land.has-peek:not(.has-panel):has(.ec-peek.ec-mech-peek:not([hidden])) .ec-alerts { display: flex; flex-direction: row-reverse; right: calc(var(--sa-r) + var(--side) + 384px + 16px); }
+body.land.has-peek:not(.has-panel):has(.ec-peek.ec-mech-peek:not([hidden]) .ec-flow) .ec-alerts { right: calc(var(--sa-r) + var(--side) + 424px + 16px); }

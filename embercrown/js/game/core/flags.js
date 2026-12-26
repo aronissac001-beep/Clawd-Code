@@ -447,3 +447,11 @@ export const MECH2 = true;
 // rows gated 'FLOW3' (js/data/structures/utility.js) and runs the 'pipes' sub-record migration: an old hold that knows
 // Waterworks knows Simple machines, which the hand pump belongs to now. An old hold's air becomes amounts on its first step.
 export const FLOW3 = true;
+
+// ---- v0.10.3 ALCH2 (the first age of alchemy; docs/SYSTEMS-V10.md stage 4) ----
+// ALCH2: a mixture is a base and up to two ingredients (js/data/alchemy.js, js/game/colony/alchemy.js) and any mixture goes
+// into any delivery: a potion to drink, a flask to throw, coated arrows and bolts, a vessel for a siege engine. Everything a
+// mixture does in the world goes through js/game/threat/alchfight.js useMix. On since v0.10.3: this row records the change
+// (tools/gate.mjs, stage v0103) and opens the rows gated 'ALCH2'. Whoever knows Alchemy knows Mixtures from the first hour
+// (colony/alchemy.js alchHour), so an old hold's bench goes on working.
+export const ALCH2 = true;

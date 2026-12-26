@@ -16,6 +16,7 @@
 
 import { W, H, D, N, cheb, DESIG_KINDS, ZONE_MAX } from './grid.js';
 import { WORK_IDS } from './schema.js';
+import { DELIVERY } from '../../data/alchemy.js';   // v0.10.3 MIX
 import { colById, bldById, zoneById } from './state.js';
 
 // ---- Content lookup (G's registry plugs in here; Stage 0 accepts any well-formed id) ---------
@@ -30,6 +31,11 @@ const isInt = Number.isInteger;
 const int = (lo, hi) => (v) => (isInt(v) && v >= lo && v <= hi ? null : `must be an integer ${lo}-${hi}`);
 const bool = (v) => (typeof v === 'boolean' ? null : 'must be true or false');
 const id = (kind) => (v) => (typeof v !== 'string' || !ID_RE.test(v) ? 'must be an id' : known(kind, v) ? null : `unknown ${kind} ${v}`);
+// v0.10.3 MIX: a stack's material may be a mixture ('oil+glowcap+gem.garnet'), whose '+' and '.' no written id may hold
+const MIX_RE = /^[a-z]+(\+[a-z]+(\.[a-z]+)?){1,2}$/;
+const mixId = (v) => (typeof v === 'string' && MIX_RE.test(v) && known('material', v) ? null : 'no such mixture');
+const matId = (v) => (typeof v === 'string' && v.includes('+') ? mixId(v) : id('material')(v));
+const MIX_RECIPES = new Set(Object.values(DELIVERY).map((d) => d.recipe));
 const oneOf = (list) => (v) => (list.includes(v) ? null : `must be one of ${list.join(', ')}`);
 const opt = (f) => (v, s, c) => (v === undefined || v === null ? null : f(v, s, c));
 const text = (max) => (v) => (typeof v === 'string' && v.length <= max ? null : `must be text up to ${max} characters`);
@@ -60,6 +66,8 @@ const target = (v) => {
   return tile(v);
 };
 const colId = (v, s) => (isInt(v) && colById(s, v) ? null : 'no such colonist');
+/** v0.10.3 THROW: who a mixture is for: { kind: 'col' | 'foe' | 'anim' | 'guest', id }. */
+const mixTarget = (v) => (v && typeof v === 'object' && ['col', 'foe', 'anim', 'guest'].includes(v.kind) && isInt(v.id) && v.id >= 0 ? null : 'must be someone');
 /** At most this many colonists in one draft, order or caravan command (EMBERCROWN-CITY.md 3.3 #6: the hard cap, 200). */
 export const COL_IDS_MAX = 200;
 const colIds = (v, s) => {
@@ -77,7 +85,7 @@ const goods = (v) => {
   for (const g of v) {
     if (!g || typeof g !== 'object') return 'bad goods entry';
     if (id('item')(g.k)) return id('item')(g.k);
-    if (g.m !== undefined && g.m !== null && id('material')(g.m)) return id('material')(g.m);
+    if (g.m !== undefined && g.m !== null && matId(g.m)) return matId(g.m);
     if (g.q !== undefined && int(0, 6)(g.q)) return 'quality must be 0-6';
     if (int(1, 100000)(g.n)) return 'count must be 1-100000';
   }
@@ -149,6 +157,10 @@ const billPayload = (v, s, c) => {
     if (v.maxSkill !== undefined && int(0, 20)(v.maxSkill)) return 'skill must be 0-20';
     if (v.radius !== undefined && int(1, 999)(v.radius)) return 'radius must be 1-999';
     if (v.quality !== undefined && int(0, 6)(v.quality)) return 'quality must be 0-6';
+    // v0.10.3 MIX: a bill of a mixture names it ({ ingredients: { mix: key } }; js/game/colony/alchemy.js mixBill)
+    const mix = v.ingredients && typeof v.ingredients === 'object' ? v.ingredients.mix : undefined;
+    if (mix !== undefined && mixId(mix)) return mixId(mix);
+    if (c.op === 'add' && mix === undefined && MIX_RECIPES.has(v.recipe)) return 'pick a mixture first';   // by name: mortar is 'mix_mortar'
   }
   return null;
 };
@@ -198,7 +210,7 @@ export const COMMANDS = Object.freeze({
   squad: { fields: { id: int(1, 9), uniform: opt(objectOf), sched: opt((v) => (Array.isArray(v) && v.length === 4 && v.every((n) => isInt(n) && n >= 0 && n <= 10) ? null : 'must be 4 season counts 0-10')), name: opt(text(40)), add: opt(ids), remove: opt(ids) } },
   alert: { fields: { level: oneOf(['peace', 'muster', 'shelter']) } },
   office: { fields: { id: (v) => (typeof v === 'string' && ID_RE.test(v) ? null : 'must be an office id'), colId: opt(colId) } },
-  stockTarget: { fields: { k: id('item'), m: opt(id('material')), n: int(0, 9999) } },
+  stockTarget: { fields: { k: id('item'), m: opt(matId), n: int(0, 9999) } },
   petition: { fields: { visitorId: nonNegId, accept: bool } },
   births: { fields: { on: bool } },
   laws: { fields: { on: bool } },
@@ -258,7 +270,7 @@ export const COMMANDS = Object.freeze({
   roomCfg: { fields: { room: int(1, 65535), quarantine: opt(bool) } },
   // ---- v0.8 TRD (trade depot and haggling) ----
   // Mark n of an item (material m) to bring to the visit's trade depot (n 0 drops it); applier in work/tradedepot.js (TRADE2)
-  depotBring: { fields: { visitId: nonNegId, k: id('item'), m: opt((v) => (typeof v === 'string' && ID_RE.test(v) ? null : 'must be a material id')), n: int(0, 9999) } },
+  depotBring: { fields: { visitId: nonNegId, k: id('item'), m: opt((v) => (typeof v === 'string' && (ID_RE.test(v) || !mixId(v)) ? null : 'must be a material id')), n: int(0, 9999) } },
   // Ask a visiting caravan for a better deal by pct percent; applier in colony/haggle.js (TRADE2)
   haggle: { fields: { visitId: nonNegId, pct: oneOf([5, 10, 20]) } },
   // ---- v0.8 FARM (animals and farming) ----
@@ -335,6 +347,17 @@ export const COMMANDS = Object.freeze({
     set: opt(oneOf(['open', 'shut', 'over', 'draw', 'push'])), at: opt(int(10, 95)), depth: opt(int(0, 7)) },
     rule: (c) => ((c.op === 'lay' || c.op === 'take') && !c.path ? 'needs a path' : c.op === 'route' && (c.from === undefined || c.to === undefined) ? 'needs two machines'
       : ['valve', 'grille', 'fan'].includes(c.op) && c.bId === undefined ? 'needs a machine' : null) },
+  // ---- v0.10.3 THROW (using mixtures) ----
+  // mixUse: colId throws the flask of `key` they carry at a tile or a target, or drinks (gives to `to`) a potion of `key` from
+  // stock. engineLoad: engine bId shoots mixture `mix` (null: plain shot). mixRule: carers give healing potions unasked.
+  // A squad's kit takes flask and coat through `squad` (uniform). Appliers in threat/mixuse.js installMixUse.
+  mixUse: { fields: { how: oneOf(['drink', 'throw']), colId, key: text(80), at: opt(tile), to: opt(mixTarget) },
+    rule: (c) => (c.how === 'throw' && !c.at && !c.to ? 'needs a place or someone' : null) },
+  engineLoad: { fields: { bId: nonNegId, mix: opt(text(80)) } },
+  mixRule: { fields: { on: bool } },
+  // ---- v0.10.3 SAFE (nobody shut in) ----
+  // Get someone who is shut in out now: the way is marked, barred doors on it open; applier in work/escape.js installEscape
+  rescue: { fields: { colId } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

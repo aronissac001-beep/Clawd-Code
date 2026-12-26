@@ -178,7 +178,7 @@ export function installOrderCommands() {
 // ---- v0.8 MIL (military depth) ----
 // MIL2 (people/draft.js, defence/plans.js ammoNeed): a soldier tops its ammunition up to MIL2.ammoKeep: goto the stack, pick up
 // what it lacks, then stow it (col.gear.ammo = [kind, n]; the 'stowAmmo' toil), then stand. Only a MIL2 squad's kit asks.
-import { carried } from '../work/items.js';
+import { carried, freeCount } from '../work/items.js';
 /** Fetch n of stack `it` as ammunition (an equip-style military order, mk 'am'). */
 export function ammoOrder(s, col, it, n) {
   installStandToil();
@@ -186,6 +186,18 @@ export function ammoOrder(s, col, it, n) {
   col.path = null;
   const i = idx(it.x, it.y, it.z | 0);
   const job = makeJob('order', keyItem(it.id), [T.goto(i, false), T.pickup(it.id, n), { t: 'stowAmmo' }, STAND], { order: 'equip', hx: ctrW(it.x), hy: ctrW(it.y), foe: null, by: 'mil', mk: 'am' });
+  return beginJob(s, col, job, [[keyItem(it.id), n]]);
+}
+// ---- v0.10.3 THROW (flasks and coated arrows) ----
+/** Fetch n of stack `it`, a mixture for the squad's kit (mixuse.js needMix): goto, pick up, stow (toil 'stowMix'), stand. */
+export function mixOrder(s, col, it, n) {
+  installStandToil();
+  if (col.job) endJob(s, col, END.CANCEL);
+  col.path = null;
+  n = Math.min(n, freeCount(s, it.id, col.id));
+  if (n <= 0) return false;
+  const i = idx(it.x, it.y, it.z | 0);
+  const job = makeJob('order', keyItem(it.id), [T.goto(i, false), T.pickup(it.id, n), { t: 'stowMix' }, STAND], { order: 'equip', hx: ctrW(it.x), hy: ctrW(it.y), foe: null, by: 'mil', mk: 'mx' });
   return beginJob(s, col, job, [[keyItem(it.id), n]]);
 }
 function stowAmmo(s, col, job) {

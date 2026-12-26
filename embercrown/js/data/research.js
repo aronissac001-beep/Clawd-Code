@@ -98,6 +98,8 @@ export const DATA = {
     { id: 'emberforge', name: 'Ember forging', era: 'gearwork', cost: 900, text: 'The ember furnace, built on the Ember Layer where the rock runs hot: ember-iron, which no fire softens.' },
     // ---- v0.10.1 MEC (a technology's place is its saved bit: new ones go after this one) ----
     { id: 'simplemachines', name: 'Simple machines', era: 'kindling', cost: 60, text: 'Wooden levers and gates, a treadwheel to walk, shafts and gears, and a hand pump with wooden pipes and tanks. No iron needed.' },
+    // ---- v0.10.3 MIX (gated: with the flag off the tree and its bits are as before) ----
+    { id: 'mixtures', name: 'Mixtures', era: 'hearth', cost: 150, gate: 'ALCH2', text: 'The Alchemist\'s bench: potions, flasks to throw, coated arrows and siege vessels, from herbs, salts, cave plants and gems.' },
   ],
 };
 
@@ -352,6 +354,12 @@ const TREE = {
   simplemachines: { branch: 'craft', pre: ['carpentry'], learn: [
     { by: 'do', ev: 'built', k: 'door', any: ['door', 'woodgate', 'fencegate', 'stonedoor', 'gate'], n: 6, text: 'Build 6 doors.' },
     { by: 'do', ev: 'crafted', k: 'chair', any: FURNITURE, n: 20, text: 'Make 20 pieces of furniture.' },
+  ] },
+  // ---- v0.10.3 MIX ----
+  mixtures: { branch: 'life', pre: ['herbalism'], learn: [
+    { by: 'do', ev: 'tended', n: 12, text: 'Tend 12 wounds.' },
+    { by: 'do', ev: 'harvested', k: 'glowcap', any: ['glowcap', 'dimroot'], n: 30, text: 'Gather glowcap or dimroot from 30 plants.' },
+    { by: 'do', ev: 'crafted', k: 'ale', any: ['ale', 'mead', 'wine'], n: 12, text: 'Brew 12 batches of ale, mead or wine.' },
   ] },
 };
 for (const t of DATA.tech) Object.assign(t, TREE[t.id]);

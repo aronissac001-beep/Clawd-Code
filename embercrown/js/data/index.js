@@ -99,6 +99,10 @@ import * as m_goals from './goals.js';
 import * as m_heat2 from './heat2.js';
 // ---- v0.9 ATM (atmospherics) ----
 import * as m_atmos2 from './atmos2.js';
+// ---- v0.10.3 MIX (mixtures) ----
+import * as m_alchemy from './alchemy.js';
+// ---- v0.10.3 THROW (what mixtures do) ----
+import * as m_alchfight from './alchfight.js';
 
 /** path -> module namespace, for every non-reuse DATA_FILES entry. */
 export const MODULES = Object.freeze({
@@ -196,6 +200,10 @@ export const MODULES = Object.freeze({
   'heat2.js': m_heat2,
   // ---- v0.9 ATM (atmospherics) ----
   'atmos2.js': m_atmos2,
+  // ---- v0.10.3 MIX (mixtures) ----
+  'alchemy.js': m_alchemy,
+  // ---- v0.10.3 THROW (what mixtures do) ----
+  'alchfight.js': m_alchfight,
 });
 
 /** Manifest entries with their modules, in DATA_FILES order. */

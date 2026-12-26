@@ -378,6 +378,7 @@ const able = (c) => !c.hp.dead && !c.hp.down && !c.breakState;
 
 /** Direct one on-duty drafted member (k: its place in the squad). */
 function direct(s, col, e, k, equip = true) {
+  if (heldMix(col)) return;                                                  // v0.10.3 THROW: asleep, frozen fast or changed
   const j = col.job;
   if (j && j.type === 'order' && j.by === 'p') return;                       // the player's own order
   if (isExiting(col)) return;                                                // walking off the map on an expedition (C6.5)
@@ -390,6 +391,8 @@ function direct(s, col, e, k, equip = true) {
       if (p && equipOrder(s, col, p.it, p.adj)) return;
     }
     if (mil2On()) { const a = ammoNeed(s, col); if (a && ammoOrder(s, col, a.it, a.n)) return; }   // v0.8 MIL: top the ammo up
+    const mx = needMix(s, col);   // v0.10.3 THROW: and the flasks and coated arrows of the kit
+    if (mx && mixOrder(s, col, mx.it, mx.n)) return;
   }
   if (mil2On()) {   // v0.8 MIL: a ranged soldier keeps MIL2.rangedKeep tiles from the nearest foe when it can
     const back = keepBack(s, col);
@@ -625,6 +628,7 @@ export function exitOrder(s, col, side) {
  * relations are stashed (then forgotten in the hold, as for a levy). Returns { plain, rel: [[otherId, value]], own: [bldId] }.
  */
 export function leaveMap(s, col) {
+  clearMix(s, col);   // v0.10.3 THROW: itself again before the road
   if (col.job) endJob(s, col, END.INTERRUPT);
   const mv = getMover();
   if (mv) mv.stop(s, col); else col.path = null;
@@ -668,7 +672,9 @@ import { holdCentreBelow } from '../colony/centre.js';
 // the barracks beds run on the military tick, training uses a barracks room (milSite) with x1.5 XP in a Fine one, and the
 // Shelter goes to the plan's refuge. Every branch checks mil2On(), so with MIL2 off the tick is as before.
 import { mil2On, planWant, planRefuge, autoAlert, barracksBeds, barracksSite, archeryTarget, kitOf, setKit, ammoNeed, keepBack } from '../defence/plans.js';
-import { ammoOrder } from '../threat/orders.js';
+import { ammoOrder, mixOrder } from '../threat/orders.js';
+import { heldMix } from '../threat/mixstate.js';   // v0.10.3 THROW
+import { clearMix, needMix } from '../threat/alchfight.js';
 /** The MIL2 drill site: a barracks room's training yard, rack or target (with its XP pct), else the legacy site. */
 function milSite(s, ranged) {
   const bs = barracksSite(s, ranged);

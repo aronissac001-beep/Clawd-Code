@@ -31,6 +31,8 @@ import { itemDef, categoryOf, take, put, putAt, carried, spawn, freeCount, stack
 import { release, colTile } from './reserve.js';
 import { carryPct } from '../people/needs.js';
 import { refreshBuildingIndex, standSpot, distTo, reachableFrom } from './windex.js';
+import { shutBy, shutByNow, standOn } from './shutin.js';   // v0.10.3 SAFE: nobody is walled in
+import { pieceHeld } from './needfirst.js';   // v0.10.3 SAFE: beds before end tables
 export { footprint };
 
 // ---- Needs ------------------------------------------------------------------------------------------
@@ -185,6 +187,7 @@ export function deliveryJob(s, col, b) {
         const of = needFilter(key, o);
         if (of.m !== undefined && of.m !== it.m) continue;
         if (isReserved(s, keyBld(o.id), col.id)) continue;
+        if (pieceHeld(s, o)) continue;   // v0.10.3 SAFE: decoration waits while a need is short of it
         near.push([Math.max(Math.abs(o.x - b.x), Math.abs(o.y - b.y)), o.id, o]);
       }
       near.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
@@ -228,7 +231,10 @@ export function deliveryJob(s, col, b) {
 
 /** A construct job for a fully supplied blueprint or frame. */
 export function constructJob(s, col, b) {
-  const st = standSpot(s, col, footprint(s, b));
+  // v0.10.3 SAFE: a piece that would shut someone in waits; one that parts the ground is built from the side of the hold
+  const cut = b.st === 'done' ? null : shutByNow(s, b, col);
+  if (cut && cut.who.length) return null;
+  const st = cut ? standOn(s, col, footprint(s, b), cut.onMain) : standSpot(s, col, footprint(s, b));
   if (st.i < 0) return null;
   return { job: makeJob('construct', keyBld(b.id), [T.goto(st.i), { t: 'construct', b: b.id, sk: 'construction' }]), claims: [[keyBld(b.id), 0]] };
 }
@@ -292,6 +298,10 @@ registerToil('construct', (s, col, job, toil) => {
   if (sp > 0) b.work += sp;
   if (h.xp) h.xp(s, col, toil.sk, 1);
   if (b.work < buildWork(b)) return RUN;
+  if (b.st !== 'done') {   // v0.10.3 SAFE: someone went behind it, or the builder stands on the wrong side: the last blow waits (the work is kept)
+    const cut = shutBy(s, b, col);
+    if (cut && (cut.who.length || !cut.onMain(colTile(col)))) { b.work = buildWork(b); return 'wouldShut'; }
+  }
   release(s, col, keyBld(b.id));
   if (b.st === 'done') finishUpgrade(s, b, col); else completeBuilding(s, b, col);
   return NEXT;

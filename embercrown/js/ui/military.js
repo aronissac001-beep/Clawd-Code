@@ -158,6 +158,7 @@ import { plansTab, animalsTab } from './defenceplanui.js';
 import { areas2On } from '../game/world/areas.js';   // v0.9.0 W7-SHIP
 import { insideToggle } from './zonesui.js';   // v0.9.0 W7-SHIP
 import { battlesSection, retreatButton } from './battleui.js';   // v0.9 CMB (better combat)
+import { squadMixRows } from './alchui.js';   // v0.10.3 AUI
 try { if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mil2') === '1') setMil2(true); } catch (_) { /* no location */ }
 let milTab = 'squads';
 function kitRows(card, ctx, id) {
@@ -166,6 +167,7 @@ function kitRows(card, ctx, id) {
   card.append(h('h3.ec-sub', { text: t('mil2.kit') }), h('p.ec-note', { text: t('mil2.mode') }),
     seg(t('mil2.mode'), [['melee', t('mil2.melee')], ['ranged', t('mil2.ranged')]], k.mode, `sq${id}-mode`, (v) => send({ mode: v })),
     h('p.ec-note', { text: t('mil2.ammo') }), seg(t('mil2.ammo'), [['none', t('mil2.ammoNone')], ['bolt', t('mil2.ammoBolt')], ['stone', t('mil2.ammoStone')]], k.ammo || 'none', `sq${id}-ammo`, (v) => send({ ammo: v === 'none' ? null : v })));
+  squadMixRows(card, ctx, id);   // v0.10.3 AUI: Flasks and Arrows
   const sw = h('button.ec-row.ec-toggle.ec-mil2-auto', { type: 'button', role: 'switch', 'aria-checked': k.sleep ? 'true' : 'false', 'data-act': `sq${id}-sleep` },
     h('span.ec-row-n', { text: t('mil2.sleep') }), h('span.ec-row-s', { text: k.sleep ? t('mil2.on') : t('mil2.off') }));
   onTap(sw, () => send({ sleep: !k.sleep }));

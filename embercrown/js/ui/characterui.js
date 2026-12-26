@@ -24,6 +24,7 @@ import { DATA as RENOWN_DATA } from '../data/renown.js';
 import { cityRec, typeRow, typeRows, typeBars, becomingOf, holdsIn } from '../game/city/citytype.js';
 import { nextScale, scaleRow } from '../game/city/scale.js';
 import { lawRow, optionOf } from '../game/city/laws.js';
+import { noteHold } from './alchui.js';   // v0.10.3 AUI
 
 export const CHAR_KEY = 'character';
 const mem = { pick: null };
@@ -191,6 +192,7 @@ export function cityLetterWords(s, kind, id, prevScale = null) {
 }
 /** Once a second: turn new city history into letters (output events only). Returns how many were sent. */
 export function cityLetters(s) {
+  noteHold(s);   // v0.10.3 AUI: the health tab says what a mixture has done to someone
   const rec = cityRec(s);
   if (!rec || !Array.isArray(rec.hist)) return 0;
   let set = seen.get(s);

@@ -11,6 +11,7 @@ import { t } from './strings.js';
 import { def, all, structDef } from '../game/core/content.js';
 import { itemThumb } from './thumbs.js';
 import { heroCard, tiles, pill, secHead, irow, openGuideAt, canOpenGuide } from './widgets.js';
+import { mixItemName, mixThumb, mixFacts } from './alchui.js';   // v0.10.3 AUI: a stack that carries a mixture
 
 export function qualityOf(q, d = null) {
   // a stack's q indexes the quality rows (1 = Plain); only unique goods (furniture, gear, art) roll one
@@ -57,12 +58,14 @@ const few = (a, n = 4) => (a.length > n ? `${a.slice(0, n).join(', ')} ${t('mx.a
 /** Fill a sheet with one stack's facts. it: { k, m, n, q }. */
 export function itemSheet(el, it, where = null) {
   const d = def('item', it.k) || { name: it.k, id: it.k };
-  const mat = it.m ? (def('material', it.m) || { name: it.m }).name : null;
+  const mix = mixItemName(it.k, it.m);   // v0.10.3 AUI: 'Flask of healing mist', never its key
+  const mat = it.m && !mix ? (def('material', it.m) || { name: it.m }).name : null;
   const ql = qualityOf(it.q, d), n = it.n || 1;
   const chips = [pill(itemUse(d), 'brass')];
   if (ql) chips.push(pill(ql.name, ql.tone));
   if (mat) chips.push(pill(mat));
-  el.append(heroCard({ art: itemThumb(d, 56, it.m), ic: 'gear', title: d.name, sub: where || null, chips, text: d.text || null }));
+  el.append(heroCard({ art: (mix && mixThumb(it.k, it.m, 48)) || itemThumb(d, 56, it.m), ic: 'gear', title: mix || d.name, sub: mix ? t('alch.item.stack', { n }) : where || null, chips, text: mix ? null : d.text || null }));
+  if (mix) el.append(mixFacts(it.k, it.m));
   el.append(tiles([
     { ic: 'pop', label: t('mx.count'), value: n },
     { ic: 'gold', label: t('mx.value'), value: itemValue(d, it.m, it.q, n), sub: n > 1 ? t('mx.eachCoins', { n: itemValue(d, it.m, it.q, 1) }) : t('mx.coins') },
@@ -82,6 +85,6 @@ export function itemSheet(el, it, where = null) {
     const gems = it.set.map((g) => { const gm = def('material', g[0]) || { name: g[0] }, gq = qualityOf(g[1]); return (gq ? gq.name + ' ' : '') + gm.name; });
     el.append(irow({ ic: 'gold', title: t('ship.setWith'), sub: t('ship.setWithSub', { gems: gems.join(', ') }) }));
   }
-  if (canOpenGuide()) el.append(irow({ ic: 'book', title: t('guide.read'), sub: t('guide.readSub', { name: d.name }), act: 'item-guide', fn: () => openGuideAt('item.' + (d.id || it.k)) }));
+  if (canOpenGuide()) el.append(irow({ ic: 'book', title: t('guide.read'), sub: mix ? t('alch.item.uses') : t('guide.readSub', { name: d.name }), act: 'item-guide', fn: () => openGuideAt(mix ? 'rule.concoctions' : 'item.' + (d.id || it.k)) }));
 }
 

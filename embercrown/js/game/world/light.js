@@ -48,6 +48,7 @@ import { idx } from '../core/grid.js';
 import { worldRec } from './worldrec.js';
 import { skyCap } from './weather.js';
 import { WORLD } from '../../data/worldgen.js';
+import { mixLights } from '../threat/mixstate.js';   // v0.10.3 THROW
 
 export const LIGHT_MAX = 3;
 export const LIT_MIN = 2;
@@ -133,6 +134,7 @@ export function lightRebuild(s, occ = s.rt.occ) {
   // flames (fire.js, Stage 2) shine like a small campfire, in tile order
   const FL = WORLD.fire.light;
   for (const e of worldRec(s).fire) floodFrom(s, out, e[0] % W, (e[0] / W) | 0, FL.lvl, FL.r, occ);
+  for (const e of mixLights(s)) floodFrom(s, out, e[0] % W, (e[0] / W) | 0, e[1], e[2], occ);   // v0.10.3 THROW: what glows (threat/alchfight.js)
   const lum = depositId('lumenite');
   if (lum) for (let i = 0; i < N; i++) if (L.ore[i] === lum && L.terrain[i] === TER.ROCK) glowRock(out, i);
   return out;
@@ -239,6 +241,7 @@ export function lightSources(s, occ = s.rt.occ) {
   }
   const FLm = WORLD.fire.light;
   for (const e of worldRec(s).fire) { const z = (e[0] / PLANE) | 0; by[z].push([1, e[0] % W, ((e[0] % PLANE) / W) | 0, FLm.lvl, FLm.r]); }
+  for (const e of mixLights(s)) by[(e[0] / PLANE) | 0].push([2, e[0] % W, ((e[0] % PLANE) / W) | 0, e[1], e[2]]);   // v0.10.3 THROW
   return by;
 }
 const sigOf = (list) => list.map((e) => e.join(',')).join(';');

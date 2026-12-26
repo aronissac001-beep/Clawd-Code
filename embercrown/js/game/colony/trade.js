@@ -109,11 +109,13 @@ export const qualValPct = (q) => { if (!q) return 100; const l = allContent('qua
 const qPrice = (p, g, up) => (g && g.q ? (up ? Math.ceil((p * qualValPct(g.q)) / 100) : Math.floor((p * qualValPct(g.q)) / 100)) : p);
 /** Does a stack or stock row of quality q fit goods row g? (ECON2: a row names its quality; else any quality.) */
 export const qFits = (g, q) => !econ2On() || !g || g.q === undefined || g.q === null || (q | 0) === (g.q | 0);
+/** v0.10.3 MIX: a flask is worth what is in it (colony/alchemy.js, BILL_HOOKS.mix.value); any other thing its own value. */
+const valueOf = (d, k, g) => (g && g.m && BILL_HOOKS.mix ? BILL_HOOKS.mix.value(k, g.m, d.value) : d.value);
 /** Price in tenths of a coin the colony pays for `n` of an item from a trader (`fac`: the visit's faction, visitFaction). */
 export function buyPrice(s, traderId, k, n, fac = null, v = null, g = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
-  const p = Math.ceil((d.value * n * t.buyPct * goodwillPricePct(s, fac || t.faction) * (100 - envoyPct(s))) / 1000000);
+  const p = Math.ceil((valueOf(d, k, g) * n * t.buyPct * goodwillPricePct(s, fac || t.faction) * (100 - envoyPct(s))) / 1000000);
   const q = cityPricePct(s) ? Math.ceil(p * (100 - cityPricePct(s)) / 100) : p;   // C5.3a: a Fairstead buys 10 % cheaper
   const r = depotVisit(v) ? Math.ceil((q * buyPctOf(v)) / 100) : q;   // v0.8 TRD: no depot, an agreed haggle
   return econ2On() ? econPrice(s, v, fac || t.faction, k, qPrice(r, g, true), 'buy') : r;   // v0.9 ECO: the market's price index (v0.9.4: and quality)
@@ -122,7 +124,7 @@ export function buyPrice(s, traderId, k, n, fac = null, v = null, g = null) {
 export function sellPrice(s, traderId, k, n, fac = null, v = null, g = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
-  const p = Math.floor((d.value * n * t.sellPct * (200 - goodwillPricePct(s, fac || t.faction)) * (100 + envoyPct(s))) / 1000000);
+  const p = Math.floor((valueOf(d, k, g) * n * t.sellPct * (200 - goodwillPricePct(s, fac || t.faction)) * (100 + envoyPct(s))) / 1000000);
   const q = cityPricePct(s) ? Math.floor(p * (100 + cityPricePct(s)) / 100) : p;   // C5.3a: and sells 10 % dearer
   const r = depotVisit(v) ? Math.floor((q * sellPctOf(v, k)) / 100) : q;   // v0.8 TRD: no depot, prized, an agreed haggle
   return econ2On() ? econPrice(s, v, fac || t.faction, k, qPrice(r, g, false), 'sell') : r;   // v0.9 ECO: the market's price index (v0.9.4: and quality)

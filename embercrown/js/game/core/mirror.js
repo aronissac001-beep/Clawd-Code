@@ -9,6 +9,7 @@
 // A patch (posted at most 30 times a second, fewer when it is big: <= 300 KB/s):
 //   tick, ev          the tick, the bus events drained since the last post (re-emitted on the main thread)
 //   root              root scalars and records whose value changed (tick, rng, next every post; the rest round robin)
+//   (after an order was carried out the next post compares every record and slot, so a paused hold shows it at once)
 //   colony, st        sub-records of s.colony and s.st whose value changed (every 10 ticks per record, round robin;
 //                     the movers' records colony.visitors and colony.carts every post), with their key order
 //   rt                runtime records (rooms, stock, queues ...) whose value changed (as the sub-records); the typed
@@ -40,7 +41,7 @@ const COL_DEPTH = 4;
 const SLOTS = ['items', 'bld'];
 const ROOT_SKIP = new Set(['L', 'rt', 'colony', 'st', ...BY_ID, ...SLOTS]);
 const ROOT_EVERY_POST = new Set(['tick', 'rng', 'next', 'speed']);
-const COLONY_EVERY_POST = new Set(['visitors', 'carts']);
+const COLONY_EVERY_POST = new Set(['visitors', 'carts', 'alchw']);   // alchw: mixtures in the air and on the ground (v0.10.3 THROW)
 
 // ---- fingerprints: a 2 x 32-bit hash of a value's content (key order counts: records are hashed by it) ---------
 let A = 0, B = 0;
@@ -270,6 +271,7 @@ export class MirrorSource {
     this.marks = new Set(); this.marksAll = false;
     this.events = [];
     this.acks = [];
+    this.told = false;          // this post follows an order (collect)
     this.posts = 0;
     this.rtAt = 0;              // the round robin over the typed arrays of s.rt
     this.now = now;
@@ -294,7 +296,7 @@ export class MirrorSource {
     const s = this.s;
     // each record has a slot 0-9 (round robin): it is checked once in every 10 ticks, at tick = slot mod 10
     if (!r) { r = { node: newNode(), next: 0, slot: this.rec.size % RECORD_EVERY }; this.rec.set(path, r); }
-    if (!full && !every && s.tick < r.next) return undefined;
+    if (!full && !every && !this.told && s.tick < r.next) return undefined;
     const t0 = this.now();
     const d = diffVal(r.node, v, depth);
     const ms = this.now() - t0, k = every ? 1 : Math.max(1, Math.min(30, Math.round(ms / SLOW_MS)));
@@ -345,7 +347,7 @@ export class MirrorSource {
       fps[i] = fp; ver[i] = (ver[i] | 0) + 1;
       out.up.push([i, e || null]);
     };
-    if (full) { for (let i = 0; i < arr.length; i++) check(i); }
+    if (full || this.told) { for (let i = 0; i < arr.length; i++) check(i); }
     else {
       const per = Math.ceil(arr.length / SLOT_SLICES), a = (this.slotAt % SLOT_SLICES) * per;
       for (let i = a; i < Math.min(arr.length, a + per); i++) check(i);
@@ -392,6 +394,9 @@ export class MirrorSource {
   /** Everything that changed since the last collect; full: every record, entity and slot is compared (a resync). */
   collect({ full = false } = {}) {
     const s = this.s, p = { tick: s.tick, seq: ++this.posts, full: !!full };
+    // An order was carried out since the last post: this post looks at every record and slot. In a paused hold no tick comes to
+    // bring the round robins about, so what the order changed (a squad's kit, a bench's bill) stayed unseen until play went on.
+    this.told = this.acks.length > 0;
     // root scalars and records
     const root = {}; let anyRoot = false;
     for (const k of Object.keys(s)) {

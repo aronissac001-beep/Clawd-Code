@@ -549,6 +549,7 @@ export function wadeOut(s) {
     // entombed: the voxel turned solid under them (cinderstone where water met ember, a cave-in); they step out to the
     // nearest walkable voxel of the level (v4 soak seed 3: a colonist stood in rock for days and starved there)
     if (SOLID_T[s.L.terrain[i]]) { const j = nearestWalkable(s, i); if (j >= 0) { c.x = (j % W) * TILE + TILE / 2; c.y = (((j % PLANE) / W) | 0) * TILE + TILE / 2; c.path = null; } continue; }
+    if (c.job && c.job.type === 'getout') continue;   // v0.10.3 SAFE: on their way out through the water (work/escape.js)
     if (canSwim(c)) continue;   // W4.3: swimmers cross deep water on their own
     if (!(fl[i] & FL.DEPTH) || (fl[i] & FL.EMBER) || passable(s, i, 0)) continue;
     const j = wadeStep(s, i);

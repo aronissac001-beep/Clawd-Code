@@ -8,6 +8,7 @@ import { bldById } from '../../core/state.js';
 import { keyBld } from '../jobs.js';
 import { collect, standSpot, openTarget, postedIn } from '../windex.js';
 import { footprint, supplied, deliveryJob, constructJob, deconstructJob, upgrading, buildGateOk } from '../construct.js';
+import { anyShort, rankOf, pieceHeld } from '../needfirst.js';   // v0.10.3 SAFE
 
 const target = (s, col, b) => {
   if (!b || (b.st === 'done' && !b.dcon && !upgrading(b))) return null;
@@ -23,17 +24,20 @@ export const BUILD_GIVER = Object.freeze({
   board: (s) => postedIn(s.rt.idx.frames) > 0 || s.bld.some((b) => !!b && b.st === 'done' && (b.dcon || upgrading(b))),
   candidates(s, col, k) {
     const fr = s.rt.idx.frames;
-    const out = collect(s, col, fr, (id) => target(s, col, bldById(s, id)), k);
+    // v0.10.3 SAFE: with a material short, look wider and bring it to what people need first (needfirst.js); else nearest first
+    const short = anyShort(s);
+    const out = collect(s, col, fr, (id) => target(s, col, bldById(s, id)), short ? k * 4 : k);
     // deconstruction: finished buildings marked dcon (few; scanned in id order)
     // and finished buildings being upgraded (Stage 2)
     for (const b of s.bld) if (b && b.st === 'done' && (b.dcon || upgrading(b))) { const t = target(s, col, b); if (t && t.d !== Infinity) out.push(t); }
-    out.sort((p, q) => p.d - q.d || p.key - q.key);
+    if (short) { for (const t of out) t.r = rankOf(bldById(s, t.id)); out.sort((p, q) => p.r - q.r || p.d - q.d || p.key - q.key); }
+    else out.sort((p, q) => p.d - q.d || p.key - q.key);
     return out.slice(0, k);
   },
   valid(s, col, t) {
     const b = bldById(s, t.id);
     if (!b || !target(s, col, b)) return false;
-    t.plan = b.st === 'done' && b.dcon ? deconstructJob(s, col, b) : supplied(b) ? constructJob(s, col, b) : deliveryJob(s, col, b);
+    t.plan = b.st === 'done' && b.dcon ? deconstructJob(s, col, b) : supplied(b) ? constructJob(s, col, b) : !t.said && pieceHeld(s, b) ? null : deliveryJob(s, col, b);
     return !!t.plan;
   },
   make(s, col, t) { return t.plan; },
@@ -43,6 +47,8 @@ export const BUILD_GIVER = Object.freeze({
     let b = null;
     if (tg.kind === 'bld') b = bldById(s, tg.id);
     else if (tg.x !== undefined && inB(tg.x, tg.y)) { const o = s.rt.occ[idx(tg.x, tg.y, tg.z | 0)]; b = o >= 0 ? bldById(s, o) : null; }
-    return target(s, col, b);
+    const t = target(s, col, b);
+    if (t) t.said = true;   // v0.10.3 SAFE: the player sent someone to this piece: it is never held back
+    return t;
   },
 });

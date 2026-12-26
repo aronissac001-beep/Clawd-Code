@@ -30,6 +30,16 @@ const KNOWLEDGE = [
     see: ['rule.research', 'structure.study', 'rule.ruins', 'rule.trade'] },
 ];
 
+// ---- v0.10.3 AUI: alchemy (numbers: js/data/alchemy.js) ----
+const ALCHEMY = [
+  { id: 'rule.alchemy', title: 'Alchemy', kind: 'rule', aliases: ['mixture', 'mixtures', 'potion', 'potions', 'alchemist', 'recipe book', 'base', 'ingredient', 'experiment', 'untried', 'concoction'],
+    text: 'Open the Alchemist\'s bench. Tap what a mixture should do, then how you will use it, then Make.\n\nA mixture is a base and one or two ingredients. The ingredients decide what it does; the base decides how: gently and long, or fast and hard.\n\nMix your own to find new ones. Two alike are stronger, many pairs make something new, opposites spoil. Try a mixture once and the recipe book keeps it. People, books and beaten enemies bring recipes too.',
+    see: ['rule.concoctions', 'structure.alchemist', 'structure.apothecary', 'rule.research'] },
+  { id: 'rule.concoctions', title: 'Using concoctions', kind: 'rule', aliases: ['flask', 'flasks', 'throw', 'coated arrows', 'arrows', 'siege vessel', 'grenade', 'healing flask', 'polymorph', 'change shape', 'load', 'squad flasks'],
+    text: 'Drink it, throw it, shoot it or load it: one mixture works all four ways.\n\nPeople > Squads, under Kit: choose the flasks and arrows a squad carries. They throw healing at their wounded and harm at foes, never where a friend stands. To throw one yourself, tap the person, Throw, then a lit tile. A red tile has a friend near it and asks twice.\n\nTap a siege engine, then Load. Without vessels it shoots plain shot.\n\nA blast lights nothing. Only a mixture made to burn sets fires. Whoever is asleep, frozen or a hare says so on their card, with the time left.',
+    see: ['rule.alchemy', 'rule.military', 'structure.stonethrower', 'structure.alchemist'] },
+];
+
 // ---- v0.10.2: air, pipes, steam (numbers: js/data/flow3.js) ----
 const FLOW = [
   { id: 'rule.air2', title: 'Air', kind: 'rule', aliases: ['air and smoke', 'smoke, damp and weather', 'smoke', 'smoky', 'smoky room', 'choking', 'chimney', 'vent shaft', 'bellows fan', 'damp', 'stale air', 'foul air', 'firedamp', 'wind', 'fog', 'storm', 'lightning', 'night'],
@@ -137,6 +147,7 @@ export const GUIDE = Object.freeze({
     ...KNOWLEDGE,
     ...MACHINES,   // v0.10.1 MUI
     ...FLOW,   // v0.10.2 FUI
+    ...ALCHEMY,   // v0.10.3 AUI
     { id: 'rule.trade', title: 'Trade', kind: 'rule', aliases: ['trader', 'caravan', 'merchant', 'coins', 'goodwill', 'sell', 'buy'],
       text: 'Traders and caravans come from the world: from towns, from the realms of other peoples, and from passing pedlars. They stay a day or so.\n\nThe trade sheet buys and sells for coins, item by item. Every fair trade raises goodwill with their people, which lowers their prices. Some peoples will not take goods that go against their ways.',
       see: ['structure.tradepost', 'rule.world', 'rule.letters'] },

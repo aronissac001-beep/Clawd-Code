@@ -59,6 +59,9 @@ import { colTile } from '../work/reserve.js';
 import { moraleStep } from './morale.js';
 import { noteBlow, noteBroke, battleStep, installBattleLog } from './battlelog.js';
 import { COMBAT2 } from '../../data/combat2.js';
+// v0.10.3 THROW: flasks and coated arrows, and what mixtures do to those who fight
+import { heldMix, everyMix, speedMix, aimMix, hiddenMix } from './mixstate.js';
+import { mixTurn, coatFor, spendCoat, coatHit } from './mixuse.js';
 
 const TW = 32;
 const d2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
@@ -161,12 +164,13 @@ function foesStrike(s) {
     if (!foeActive(s, f)) continue;
     const st = foeStats(f.kind);
     if (st.still || (f.st && f.st.flee)) continue;
-    if ((s.tick + 7 * f.id) % st.every !== 0) continue;
+    if ((s.tick + 7 * f.id) % everyMix(f, st.every) !== 0 || heldMix(f)) continue;   // v0.10.3: quickened, slowed, or asleep, frozen or a hare
     const c = f.target !== null && f.target !== undefined ? colById(s, f.target) : null;
     if (c && !c.hp.dead && !c.hp.down) {
       if (!inReach(s, f, c, st.reach)) continue;
       let hit = st.hit;
       if (S2 && st.ranged) hit = Math.floor((hit * coverAt(s, c)) / 100);
+      if (st.ranged) hit = Math.floor((hit * aimMix(s, f, c)) / 100);   // v0.10.3: smoke
       if (roll100(s) >= hit) continue;
       const part = pickPart(s);
       let dmg = Math.max(1, Math.floor((st.dmg * (S2 ? affixPct(f, 'dmgPct') : 100)) / 100));
@@ -187,27 +191,29 @@ function foesStrike(s) {
 
 // ---- 2. Drafted colonists ------------------------------------------------------------------------
 function nearestFoe(s, col, from, tiles, reach = 0, shot = false) {
-  let best = null, bd = Infinity;
+  let best = null, bd = Infinity, calm = null, cd = Infinity;
   const r = reach || tiles * TW;
   for (const f of s.foes) {
     if (!foeActive(s, f)) continue;
-    const dd = shot ? d3(from, f) : d2(from, f);
-    if (dd > r * r || dd >= bd) continue;
+    const dd = shot ? d3(from, f) : d2(from, f), held = heldMix(f);   // v0.10.3: one who can fight comes before one who cannot
+    if (dd > r * r || dd >= (held ? cd : bd) || hiddenMix(s, col, f)) continue;
     if (!(shot ? shotLos(s, col, f) : losZ(s, col, f, SIDE.HOS))) continue;
-    bd = dd; best = f;
+    if (held) { cd = dd; calm = f; } else { bd = dd; best = f; }
   }
-  return best;
+  return best || calm;
 }
 function swing(s, col, f, w) {
   const ranged = !!w.ranged;
   awardXp(s, col, ranged ? 'archery' : 'melee', COMBAT.xpPerSwing);
-  if (ranged) spendAmmo(col);   // v0.8 W3-SHIP (MIL2): one round a shot
-  if (roll100(s) >= hitPct(col, ranged && stage2())) return;
+  const coat = ranged ? coatFor(s, col, f) : null;   // v0.10.3: a coated arrow instead of a plain one
+  if (coat) spendCoat(col); else if (ranged) spendAmmo(col);   // v0.8 W3-SHIP (MIL2): one round a shot
+  if (roll100(s) >= (ranged ? Math.floor((hitPct(col, stage2()) * aimMix(s, col, f)) / 100) : hitPct(col, false))) return;
   if (ranged) didDeed(s, col, 'shots_hit');   // Fire Arrows (EMBERCROWN-FORTRESS.md 3.1)
   let dmg = w.dmg + Math.floor(level(col, ranged ? 'archery' : 'melee') / COMBAT.dmgPerLvl);
   if (w.beast && isBeast(f)) dmg = Math.floor((dmg * COMBAT.beastPct) / 100);
   if (combat2On()) noteBlow(s, col, f, null, dmg, 0);   // v0.9 CMB
   damageFoe(s, f, dmg, w.kind, col);
+  if (coat) coatHit(s, col, f, coat);   // v0.10.3
 }
 const standing = (col) => { const j = col.job; const t = j && j.toils[j.i]; return !!t && t.t === 'stand'; };
 /** Channel at a Rift (Lore 6+, beside it, no other foe within 2 tiles). Returns true when channelling. */
@@ -223,8 +229,9 @@ function channel(s, col, rf) {
 function colonistFights(s, col) {
   let job = col.job;
   if (!job || job.type !== 'order') { holdHere(s, col); job = col.job; if (!job) return; }
-  const w = armed(s, col);
-  const swingNow = (s.tick + 7 * col.id) % w.every === 0;
+  if (mixTurn(s, col)) return;   // v0.10.3: a flask thrown is this tick's blow
+  const w = armed(s, col), pace = Math.floor((COMBAT.colSpeed * speedMix(col)) / 100) || COMBAT.colSpeed;
+  const swingNow = (s.tick + 7 * col.id) % everyMix(col, w.every) === 0;
   if (job.order === 'attack') {
     const f = foeById(s, job.foe);
     if (!f || !foeActive(s, f)) { holdHere(s, col); return; }
@@ -233,7 +240,7 @@ function colonistFights(s, col) {
     const near = d2(col, f) <= (COMBAT.chaseTiles * TW) ** 2 && losZ(s, col, f, SIDE.HOS);
     if (near) {
       if (!standing(col)) startOrder(s, col, 'attack', { id: f.id, kind: 'foe' }, true);
-      steer(s, col, f.x, f.y, COMBAT.colSpeed, SIDE.COL);
+      steer(s, col, f.x, f.y, pace, SIDE.COL);
     } else if ((s.tick + col.id) % COMBAT.chaseEvery === 0 || standing(col)) startOrder(s, col, 'attack', { id: f.id, kind: 'foe' });
     return;
   }
@@ -252,11 +259,11 @@ function colonistFights(s, col) {
   if (g) {
     const leash = (guard ? COMBAT.guardTiles + 2 : COMBAT.holdLeash) * TW;
     const before = { x: col.x, y: col.y };
-    steer(s, col, g.x, g.y, COMBAT.colSpeed, SIDE.COL);
+    steer(s, col, g.x, g.y, pace, SIDE.COL);
     if (d2(col, spot) > leash * leash) { col.x = before.x; col.y = before.y; }
     return;
   }
-  if (d2(col, spot) > 4 && losClear(s, col.x, col.y, spot.x, spot.y, SIDE.COL, 0, col.z | 0)) steer(s, col, spot.x, spot.y, COMBAT.colSpeed, SIDE.COL);
+  if (d2(col, spot) > 4 && losClear(s, col.x, col.y, spot.x, spot.y, SIDE.COL, 0, col.z | 0)) steer(s, col, spot.x, spot.y, pace, SIDE.COL);
 }
 
 /** Tick system (slot 'engage'). */
@@ -264,7 +271,7 @@ export function fightSystem(s) {
   if (combat2On()) { installBattleLog(); moraleStep(s); }   // v0.9 CMB: routs, breaks and flights before the blows
   if (s.foes.length) foesStrike(s);
   for (const col of s.col) {
-    if (!col.drafted || col.hp.dead || col.hp.down) continue;
+    if (!col.drafted || col.hp.dead || col.hp.down || heldMix(col)) continue;   // v0.10.3: asleep, frozen fast or changed
     colonistFights(s, col);
   }
   if (combat2On()) battleStep(s);   // v0.9 CMB: a fight that ended becomes a battle report

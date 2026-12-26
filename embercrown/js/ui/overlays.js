@@ -467,6 +467,22 @@ let last = null;
 /** Tests: the mounted handle (UI memory only). */
 export const overlaysDebug = () => last;
 
+// ---- v0.10.3 SAFE: the strip is one line once it has been read --------------------------------------------------------
+/** The overlays whose strip holds buttons (Rooms: by use or quality; Ores: the levels): one line only while a card is open. */
+const CONTROLS = Object.freeze(['rooms', 'ores']);
+const READ_KEY = 'ec2.ov.read', READ_MS = 6000;
+let readMem = null;
+/** The overlays whose strip this player has read (localStorage; UI only, never in the save or the hash). */
+function readSet() {
+  if (!readMem) { let v = []; try { v = JSON.parse(localStorage.getItem(READ_KEY) || '[]'); } catch (_) { v = []; } readMem = new Set(Array.isArray(v) ? v : []); }
+  return readMem;
+}
+function readOnce(kind) {
+  if (!kind || readSet().has(kind)) return;
+  readSet().add(kind);
+  try { localStorage.setItem(READ_KEY, JSON.stringify([...readSet()])); } catch (_) { /* private mode: this session remembers */ }
+}
+
 /**
  * Mount the sky chip, the overlay picker and the legend. hooks: { root, top, rail, ctx (openSheet, toast, z(),
  * letters), setOverlay(name, v), roomsBusy() (the shell's own rooms outline), poke() }.
@@ -480,7 +496,7 @@ export function mountOverlays(hooks) {
   const pick = h('div.ec-ov-pick', { hidden: true, role: 'menu', 'aria-label': say('ov.button') });
   const legend = h('div.ec-ov-legend', { hidden: true, role: 'status', 'aria-live': 'polite' });
   hooks.root.append(box, pick, legend);
-  const st = { kind: null, open: false, skyKey: '', minute: -1, z: -1, sumKey: '', land: false, roomMode: 'use', lastKind: 'heat' };
+  const st = { kind: null, open: false, skyKey: '', minute: -1, z: -1, sumKey: '', land: false, roomMode: 'use', lastKind: 'heat', card: false, open2: false, at: 0 };   // v0.10.3 SAFE: card: a card covers the map; open2: the strip is open in full; at: since when
   let arrowHook = null;   // UX2: the water arrows' draw hook while Water is on
   /** UX2: the details sheet of the overlay on show. */
   function openDetails() {
@@ -551,10 +567,16 @@ export function mountOverlays(hooks) {
   const outside = (e) => { if (st.open && !pick.contains(e.target) && !btn.contains(e.target)) closePick(); };
   document.addEventListener('pointerdown', outside, true);
 
+  /** v0.10.3 SAFE: is the strip one line now? Once it has been read, and while a card or a panel is open; a tap opens it. */
+  const folded = () => ux2On() && !st.open2;
+  function setOpen(on) {
+    if (st.open2 && !on) readOnce(st.kind);
+    st.open2 = on; st.at = Date.now(); st.sumKey = ''; renderLegend(true);
+  }
   function renderLegend(force = false) {
     if (!st.kind) { legend.hidden = true; st.sumKey = ''; document.body.classList.remove('ec-ovlg'); return; }
     const z = ctx.z ? ctx.z() : 0, sum = summaryLine(s, st.kind, z);
-    const key = `${st.kind}|${z}|${sum}`;
+    const key = `${st.kind}|${z}|${sum}|${folded() ? 1 : 0}`;
     if (!force && key === st.sumKey) return;
     st.sumKey = key;
     clear(legend);
@@ -562,7 +584,12 @@ export function mountOverlays(hooks) {
       legendOf(st.kind === 'rooms' && st.roomMode === 'quality' ? 'beauty' : st.kind, s, z).map((e) => h('span.ec-ov-sw', null, h('i', { style: { background: e.css }, 'aria-hidden': 'true' }), h('span', { text: e.word }))));
     const x = h('button.ec-ov-x', { type: 'button', 'data-act': 'ov-off', 'aria-label': say('ov.close'), html: icon('x') });
     onTap(x, () => set(null));
-    if (ux2On()) {
+    legend.classList.toggle('fold', folded());
+    if (folded()) {
+      const body = h('button.ec-ov-lg-body.ec-ov-fold', { type: 'button', 'data-act': 'ov-open', 'aria-expanded': 'false', 'aria-label': t('safe.ov.open', { name: ovName(st.kind) }) }, row, h('span.ec-ov-up', { html: icon('chev'), 'aria-hidden': 'true' }));
+      onTap(body, () => setOpen(true));
+      legend.append(body, x);
+    } else if (ux2On()) {
       // UX2: one plain line on how it works (and the comfort or flood line), a Rooms By use / By quality switch, and a
       // tap anywhere on the strip opens the details
       const lines = ux2LegendLines(s, st.kind);
@@ -594,16 +621,22 @@ export function mountOverlays(hooks) {
         seg.append(b);
         extra.push(seg);
       }
-      legend.append(body, ...extra, x);
+      // v0.10.3 SAFE: back to one line
+      const less = h('button.ec-ov-x.ec-ov-less', { type: 'button', 'data-act': 'ov-fold', 'aria-label': t('safe.ov.fold'), html: icon('chev') });
+      onTap(less, () => setOpen(false));
+      legend.append(body, ...extra, h('span.ec-ov-end', null, x, less));
     } else legend.append(h('div.ec-ov-lg-body', null, row, sum ? h('p.ec-ov-lg-sum', { text: sum }) : null), x);
     legend.dataset.ov = st.kind;
     legend.hidden = false;
     document.body.classList.add('ec-ovlg');
+    if (document.body.style && document.body.style.setProperty) document.body.style.setProperty('--ovlg', `${legend.offsetHeight | 0}px`);   // v0.10.3 SAFE: a toast stands above the strip
   }
   /** One overlay at a time (G24): the field or the rooms outline, never both. */
   function set(kind) {
     if (FOLDED[kind]) { if (kind === 'beauty') st.roomMode = 'quality'; kind = FOLDED[kind]; }   // v0.10.2 FUI: the old names still open
     const k = kind && overlaysFor(s).includes(kind) ? kind : null;
+    if (k !== st.kind && st.kind && st.open2) readOnce(st.kind);
+    if (k && k !== st.kind) { st.open2 = !st.card && !(readSet().has(k) && !CONTROLS.includes(k)); st.at = Date.now(); }   // v0.10.3 SAFE
     st.kind = k;
     if (k) st.lastKind = k;
     const quality = k === 'rooms' && ux2On() && st.roomMode === 'quality';
@@ -641,6 +674,10 @@ export function mountOverlays(hooks) {
         renderSky();
         if (st.kind) renderLegend();
       }
+      // v0.10.3 SAFE: a card or a side panel opens: one line; it closes: open again, if it has not been read yet
+      const cl = document.body.classList, card = cl.contains('has-peek') || cl.contains('has-panel');
+      if (st.kind && st.open2 && !card && Date.now() - st.at > READ_MS) readOnce(st.kind);
+      if (card !== st.card) { st.card = card; if (st.kind) { const open = !card && !(readSet().has(st.kind) && !CONTROLS.includes(st.kind)); if (open !== st.open2) { st.open2 = open; st.at = Date.now(); renderLegend(true); } } }
     },
     layout(land) {
       st.land = !!land;

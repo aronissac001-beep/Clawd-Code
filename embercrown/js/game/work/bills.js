@@ -37,7 +37,7 @@ import { rollQuality, skillLevel } from './quality.js';
 import { benchMess, FILTH } from './filth.js';
 import { didDeed } from '../people/coldeeds.js';
 /** C4.4: trade.js sets mint(s, n) -> bool (struck coins into the coffer); a hook, since importing trade.js here makes an import cycle. */
-export const BILL_HOOKS = { mint: null, speed: null };   // speed: toils.js cityWorkSpeed (no import: toils -> citytype -> trade -> bills cycle)
+export const BILL_HOOKS = { mint: null, speed: null, mix: null };   // mix: colony/alchemy.js, a bill that names a mixture; speed: toils.js cityWorkSpeed (no import: toils -> citytype -> trade -> bills cycle)
 /** The city type's work bonus on a bench or quarry toil; sp unchanged until toils.js registers it. */
 export const cityWorkSpeed = (s, toil, sp) => (BILL_HOOKS.speed ? BILL_HOOKS.speed(s, toil, sp) : sp);
 
@@ -45,6 +45,13 @@ export const MAX_BILLS = 10;
 
 /** The recipe def of a bill, or null. */
 export const recipeOf = (bill) => def('recipe', bill.recipe);
+// v0.10.3 MIX: a bill of a mixture is its delivery's recipe with ingredients = { mix: key }. What goes in, what counts as
+// stock and what comes out follow the mixture (BILL_HOOKS.mix); every other bill reads its recipe's own rows.
+/** The mixture a bill makes, or null. */
+export const billMix = (bill) => (bill && bill.ingredients && typeof bill.ingredients.mix === 'string' ? bill.ingredients.mix : null);
+const rowsOf = (r, mix) => (mix && BILL_HOOKS.mix ? BILL_HOOKS.mix.inputs(r, mix) : r.in || []);
+/** What one run of a bill takes: rows { k | cat, n, mat?, or?: [rows that do as well] }. */
+export const billInputs = (bill, r = recipeOf(bill)) => (r ? rowsOf(r, billMix(bill)) : []);
 const living = (s) => { let n = 0; for (const c of s.col) if (!c.hp.dead) n++; return n; };
 /** Target count of an 'until' bill (perCol: n per living colonist). */
 export const untilTarget = (s, bill) => (bill.perCol ? bill.n * Math.max(1, living(s)) : bill.n);
@@ -54,15 +61,17 @@ export const untilTarget = (s, bill) => (bill.perCol ? bill.n * Math.max(1, livi
  */
 export function untilProduct(r) {
   const o = r && r.out && r.out[0];
-  if (!o) return null;
+  if (!o || r.mix) return null;   // v0.10.3 MIX: what it makes is the bill's to say
   const src = o.matFrom !== undefined && r.in ? r.in[o.matFrom] : null;
   return { k: o.k, m: (src && src.mat) || o.mat || null };
 }
 /** Colony stock an 'until' bill compares with its target. */
 export function untilStock(s, bill) {
-  const p = untilProduct(recipeOf(bill));
+  const p = billProduct(bill);
   return p ? totalsMat(s, p.k, p.m) : 0;
 }
+/** untilProduct of a bill: a mixture's counts only stacks of that mixture. */
+export function billProduct(bill) { const r = recipeOf(bill), mix = r && r.mix ? billMix(bill) : null; return mix ? { k: r.out[0].k, m: mix } : untilProduct(r); }
 
 let recipeGate = null;
 /** K plugs in the research gate (Stage 2): fn(s, recipe) -> true when the recipe may be worked; null clears it. */
@@ -72,8 +81,9 @@ export function billWanted(s, bill) {
   const r = recipeOf(bill);
   if (!r || bill.paused || bill.batch) return false;
   if (recipeGate && !recipeGate(s, r)) return false;
+  if (r.mix && !(BILL_HOOKS.mix && BILL_HOOKS.mix.ok(s, r, billMix(bill)))) return false;   // v0.10.3 MIX
   if (bill.mode === 'count') return bill.n > 0;
-  if (bill.mode === 'until') return !!untilProduct(r) && untilStock(s, bill) < untilTarget(s, bill);
+  if (bill.mode === 'until') return !!billProduct(bill) && untilStock(s, bill) < untilTarget(s, bill);
   return true;
 }
 /** May colonist col work this bill (skill range)? */
@@ -99,8 +109,7 @@ export function gatherIngredients(s, col, bench, bill) {
   const used = new Map();
   const out = [];
   const noFuel = needsNoFuel(s, bench);   // Z2: a bench beside an ember forge burns no fuel
-  for (const ing of r.in || []) {
-    if (noFuel && ing.cat === 'fuel') { out.push([]); continue; }
+  const pick = (ing) => {
     const bucket = ing.k ? s.rt.idx.items[ing.k] : s.rt.idx.items['@' + ing.cat];
     if (!bucket) return null;
     const cands = [];
@@ -122,9 +131,16 @@ export function gatherIngredients(s, col, bench, bill) {
       if (need <= 0) break;
       const n = Math.min(need, free);
       picks.push([id, n]); need -= n;
-      used.set(id, (used.get(id) || 0) + n);
     }
     if (need > 0) return null;
+    for (const [id, n] of picks) used.set(id, (used.get(id) || 0) + n);
+    return picks;
+  };
+  for (const ing of billInputs(bill, r)) {
+    if (noFuel && ing.cat === 'fuel') { out.push([]); continue; }
+    let picks = pick(ing);
+    for (const o of (!picks && ing.or) || []) if ((picks = pick(o))) break;   // v0.10.3 MIX: a glass vial does as well as a jar
+    if (!picks) return null;
     out.push(picks);
   }
   return out;
@@ -140,6 +156,7 @@ export function workableBill(s, col, b) {
   for (let bi = 0; bi < b.bills.length; bi++) {
     const bill = b.bills[bi];
     if (!billWanted(s, bill) || !billSkillOk(col, bill) || !addonOpen(s, b, recipeOf(bill))) continue;   // Z2: add-on recipes
+    if (BILL_HOOKS.held && BILL_HOOKS.held(s, b, bi)) continue;   // v0.10.3 SAFE: beds before end tables when the wood is short (needfirst.js)
     const picks = gatherIngredients(s, col, b, bill);
     if (picks) return { bi, picks };
   }
@@ -163,7 +180,8 @@ export function craftJob(s, col, b, bi, picks) {
     }
   }
   const work = Math.max(1, (r.work | 0)) * TICKS_PER_MIN;
-  toils.push(T.goto(st.i), { t: 'craft', b: b.id, n: work, sk: r.skill || null, rec: r.id, bi });
+  const mix = r.mix ? billMix(bill) : null;
+  toils.push(T.goto(st.i), { t: 'craft', b: b.id, n: work, sk: r.skill || null, rec: r.id, bi, ...(mix ? { mix } : {}) });
   // merge claims on the same stack (beginJob needs distinct keys)
   const merged = [];
   for (const c of claims) { const m = merged.find((x) => x[0] === c[0]); if (m) m[1] += c[1]; else merged.push(c.slice()); }
@@ -197,11 +215,9 @@ registerToil('craft', (s, col, job, toil) => {
   if (!r) return 'noRecipe';
   const bundles = [...(job.held || []), ...(job.carry ? [job.carry] : [])];
   // check the ingredients are all here
-  for (const ing of r.in || []) {
-    let have = 0;
-    for (const x of bundles) if (ing.k ? x.k === ing.k : categoryOf(x.k) === ing.cat) have += x.n;
-    if (have < (ing.n | 0)) return 'missingIngredients';
-  }
+  const mix = toil.mix || null;   // v0.10.3 MIX
+  const here = (ing) => { let have = 0; for (const x of bundles) if ((ing.k ? x.k === ing.k : categoryOf(x.k) === ing.cat) && (!mix || !ing.mat || x.m === ing.mat)) have += x.n; return have >= (ing.n | 0); };
+  for (const ing of rowsOf(r, mix)) if (!here(ing) && !(ing.or || []).some(here)) return 'missingIngredients';
   const mats = ingredientMats(r, bundles);
   job.carry = null; job.held = null;   // consumed
   const ci = colTile(col), x = tx(ci), y = ty(ci);
@@ -215,14 +231,18 @@ registerToil('craft', (s, col, job, toil) => {
     for (const fn of BUS.billsChanged) fn(s, b);
     return NEXT;
   }
-  spawnProducts(s, r, mats, col, b, x, y);
+  const drop = mix ? !!BILL_HOOKS.mix && BILL_HOOKS.mix.done(s, r, mix, col, b, x, y, bundles) : (spawnProducts(s, r, mats, col, b, x, y), false);
   // a piece of masonwork or of art (3.1 Stone Carver, Chronicler): one per finished bill, whatever it made
   if (col && r.skill === 'masonry') didDeed(s, col, 'masonwork');
   else if (col && r.skill === 'art') didDeed(s, col, 'artworks');
   // bill bookkeeping: the bill at its index if it is still that recipe, else the first bill of it
   let bill = b.bills[toil.bi];
-  if (!bill || bill.recipe !== r.id) bill = b.bills.find((x) => x.recipe === r.id) || null;
-  if (bill && bill.mode === 'count') {
+  const same = (x) => !!x && x.recipe === r.id && (!mix || billMix(x) === mix);
+  if (!same(bill)) bill = b.bills.find(same) || null;
+  if (bill && drop) {   // v0.10.3 MIX: it came to nothing, and the bench does not try it twice
+    b.bills.splice(b.bills.indexOf(bill), 1);
+    for (const fn of BUS.billsChanged) fn(s, b);
+  } else if (bill && bill.mode === 'count') {
     bill.n = Math.max(0, (bill.n | 0) - 1);
     if (bill.n === 0 && bill.bp) b.bills.splice(b.bills.indexOf(bill), 1);
     for (const fn of BUS.billsChanged) fn(s, b);

@@ -210,6 +210,8 @@ for (const [id, base, tint, w, h] of BRIDGE2_STRUCTS) add(`struct.${id}`, { kind
 for (const [id, base, tint, w, h] of MACH_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 // ---- v0.10.2 FART (pipes and steam): the pipe parts (pipes3.js 'flow3part' base, drawn by key) ----
 for (const [id, base, tint, w, h] of FLOW3_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+// ---- v0.10.3 AART (mixtures): the four things that carry one (alchemy2.js 'mixture2' base, drawn by key; a stack shows its mixture) ----
+for (const k of ['potion', 'flask', 'coated', 'vessel']) add(`item.${k}`, { kind: 'item', base: 'mixture2', tint: 'none', label: k, stage: '2' });
 // ---- v0.8 LIT (wall-mounted lights): drawn by art/lights2.js (render registerArt), so a kind installKit and the sheet skip ----
 for (const id of ['wall_torch', 'wall_sconce', 'wall_lantern', 'crystal_sconce']) add(`lit2.${id}`, { kind: 'ext', base: 'bracket', props: ['flame'], tint: 'wood', stage: '2', label: id });
 

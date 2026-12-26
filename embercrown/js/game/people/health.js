@@ -78,6 +78,7 @@ import { hasGrant } from './perkrules.js';
 import { didDeed } from './coldeeds.js';
 // ---- v0.8 MED (medicine; MEDICINE2, docs/FEATURES-v08.md F2) ----
 import { med2On, ensureMedHooks, installMedicine, incubate, touchSpread, diseaseHour, contagion2, diagnose, hospitalInfo, illDef } from './disease.js';
+import { easeOf, guardMix, wakeMix } from '../threat/mixstate.js';   // v0.10.3 THROW
 
 export const PART = Object.freeze(Object.fromEntries(PART_IDS.map((p, i) => [p, i])));
 export const WOUND_KINDS = Object.freeze(['cut', 'stab', 'blunt', 'burn', 'bite', 'frost', 'taint']);
@@ -123,7 +124,7 @@ export const isDown = (col) => !!col.hp.down;
 export const isDead = (col) => !!col.hp.dead;
 export const able = (col) => !col.hp.down && !col.hp.dead && !col.breakState;
 /** Pain = untended damage points (4.6). */
-export function pain(col) { let p = 0; for (const w of col.hp.wounds) if (w.tended === 0) p += w.dmg; return p; }
+export function pain(col) { let p = 0; for (const w of col.hp.wounds) if (w.tended === 0) p += w.dmg; return col.hp.mx ? Math.max(0, p - easeOf(col)) : p; }   // v0.10.3 THROW: a healing mixture holds pain back
 /** Blood lost per hour (x FIX) from untended wounds. */
 export function bleedRate(col) { let b = 0; for (const w of col.hp.wounds) if (w.tended === 0) b += w.bleed; return b; }
 
@@ -142,6 +143,7 @@ export function damage(s, col, part, kind, dmg, killer = null) {
   const pi = typeof part === 'number' ? part : PART[part];
   let pct = traitPct(col, 'dmg.taken');
   if (stage2() && hollowFoe(killer)) pct = Math.floor((pct * traitPct(col, 'dmg.hollow')) / 100);
+  if (col.hp.mx) { pct = Math.floor((pct * guardMix(col)) / 100); wakeMix(col); }   // v0.10.3 THROW: skin like stone; a blow wakes
   const d = Math.max(1, Math.floor((dmg * pct) / 100));
   const hp = col.hp;
   // Unbroken (Melee 20): the first lethal blow of a raid leaves the part at 1

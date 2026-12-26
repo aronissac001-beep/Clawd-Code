@@ -38,6 +38,7 @@ import { COMBAT2 } from '../../data/combat2.js';
 import { reachableFrom } from '../work/windex.js';   // v0.9.4 W9-SHIP: flee away from the foe
 export { combat2On, setCombat2 } from './wear.js';
 import { combat2On } from './wear.js';
+import { dreadMix, heldMix } from './mixstate.js';   // v0.10.3 THROW
 
 const M = COMBAT2.morale;
 const TW = 32;
@@ -47,7 +48,7 @@ const near = (a, b, r) => (a.z | 0) === (b.z | 0) && Math.abs(a.x - b.x) <= r &&
 const isCol = (e) => !!e && Array.isArray(e.sk);
 const raidOf = (s, id) => { for (const r of s.raids) if (r.id === id) return r; return null; };
 const foeUp = (s, f) => { if (!f || (f.st && f.st.down)) return false; const r = raidOf(s, f.raid); return !!r && r.stage === 'active'; };
-const colUp = (c) => !c.hp.dead && !c.hp.down;
+const colUp = (c) => !c.hp.dead && !c.hp.down && !heldMix(c);   // v0.10.3: one asleep, frozen or changed counts for nobody
 
 /** The safe point { x, y, z } (tiles). */
 export function safePoint(s) {
@@ -118,6 +119,7 @@ export function colMorale(s, col) {
   v -= capd((foes - mates) * M.outnumberPer, M.outnumberCap);
   if (leaderNear(s, col, R)) v += M.leader;
   if (fortressNear(s, col, M.radius)) v += M.fortress;
+  v -= dreadMix(col);   // v0.10.3: a fear mixture
   return clamp(v);
 }
 /** A foe's morale now (0-100). */
@@ -140,6 +142,7 @@ export function foeMorale(s, f) {
   if (lead || (f.st && f.st.lead)) v += M.leader;
   else if (live && live.leadDown) v -= M.leaderDown;
   if (fortressNear(s, f, M.radius)) v -= M.fortress;
+  v -= dreadMix(f);   // v0.10.3
   return clamp(v);
 }
 /** Morale of a colonist or a foe. */
@@ -228,7 +231,7 @@ export function moraleStep(s) {
   // foes rout
   for (const f of s.foes) {
     if (!due(s, f.id) || !foeUp(s, f) || (f.st && (f.st.flee || f.st.bay)) || foeStats(f.kind).still) continue;   // v0.9.4: at bay
-    if (!colIsNear(s, f)) continue;
+    if (heldMix(f) || (!colIsNear(s, f) && !dreadMix(f))) continue;   // v0.10.3: dread works from afar
     if (fearless(f)) continue;   // v0.9.4: the Hollow's husks and shades know no fear (they fight on, as before COMBAT2)
     if (foeMorale(s, f) < M.breakAt) {
       if (!f.st) f.st = { prey: null, bt: null };

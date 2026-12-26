@@ -40,7 +40,8 @@ export const KSRC = Object.freeze({
   pact: 250,                   // an allied people's scholar, once a year
 });
 
-/** Skill -> technologies someone good at it may know, plain ones first. */
+/** Skill -> technologies someone good at it may know, plain ones first. ('mixtures', v0.10.3: skipped while its gate is closed.
+ *  Recipes for mixtures come the same ways: how often is js/data/alchemy.js ALCH, settlerPct, foePct and docPct.) */
 export const SKILL_TECHS = Object.freeze({
   mining: Object.freeze(['bloomery', 'supports', 'prospecting', 'smelting', 'blasting', 'cartways']),
   construction: Object.freeze(['roofing', 'masonry', 'supports', 'watchtowers', 'masonry2', 'aqueducts', 'fieldworks', 'hoists']),
@@ -51,11 +52,11 @@ export const SKILL_TECHS = Object.freeze({
   cooking: Object.freeze(['cooking', 'brewing', 'milling', 'smokehouse']),
   growing: Object.freeze(['herbalism', 'milling', 'brewing', 'irrigation']),
   animals: Object.freeze(['tanning', 'hunting', 'husbandry']),
-  medicine: Object.freeze(['herbalism', 'medicine2', 'sanitation', 'alchemy']),
+  medicine: Object.freeze(['herbalism', 'mixtures', 'medicine2', 'sanitation', 'alchemy']),
   melee: Object.freeze(['smithing', 'watchtowers', 'siegecraft', 'steel', 'fieldworks']),
   archery: Object.freeze(['hunting', 'fletching', 'watchtowers', 'siegecraft', 'siegeengines']),
   social: Object.freeze(['brewing', 'coinage', 'guildcharters', 'lawcodes', 'broadsheets']),
-  lore: Object.freeze(['herbalism', 'waterworks', 'mechanisms', 'glassblowing', 'alchemy', 'lenses', 'printing', 'linkage', 'pumpworks', 'steam']),
+  lore: Object.freeze(['herbalism', 'mixtures', 'waterworks', 'mechanisms', 'glassblowing', 'alchemy', 'lenses', 'printing', 'linkage', 'pumpworks', 'steam']),
   art: Object.freeze(['pottery', 'sculpture', 'glassblowing', 'lanterns', 'jewellery', 'brass']),
 });
 /** The arms a foe carries (threat/stats.js gear) -> what they teach. */

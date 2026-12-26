@@ -35,6 +35,7 @@ import { cancelPath } from '../systems/pathing.js';
 import { isCaveDweller } from './caverns.js';
 import { holdBiome, seedBiomeFlora } from '../world/plants.js';
 import { BIOME_FAUNA } from '../../data/animals.js';
+import { wakeMix } from '../threat/mixstate.js';   // v0.10.3 THROW
 
 export const ANIMALS = Object.freeze({
   wildMax: 16, spawnHour: 8, spawnEveryD: 2,
@@ -98,6 +99,7 @@ export function killAnimal(s, a) {
 /** Damage an animal. Returns true when it died. */
 export function hurtAnimal(s, a, dmg, byColId = null) {
   if (!a || !a.hp) return false;
+  wakeMix(a);   // v0.10.3 THROW: a blow wakes
   a.hp.hp = Math.max(0, (a.hp.hp | 0) - Math.max(1, dmg | 0));
   if (a.hp.hp <= 0) { killAnimal(s, a); return true; }
   if (onHurt) onHurt(s, a, byColId);

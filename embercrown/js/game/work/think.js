@@ -32,6 +32,13 @@ import { beginSpotScope, endSpotScope, beginBoardScope, endBoardScope, setWorkPo
 // ---- v0.8 ZON (allowed areas): a job with a walk goal outside the colonist's area is refused; idle outside it, walk back ----
 import { jobAllowed, keyAllowed, areaReturnJob, colArea } from '../world/areas.js';
 
+// ---- v0.10.3 SAFE (nobody shut in): cut off people get themselves out; an idle one steps out of a piece's way ----
+import { escapeJob, escapeWatch, escapeCalls } from './escape.js';
+import { stepOutTile, shutMemo } from './shutin.js';
+import { wantsMemo } from './needfirst.js';
+import { supplied } from './construct.js';
+import { postedIn } from './windex.js';
+
 /** Counters for the bench and tests (never read by the sim). */
 export const thinkStats = { thinks: 0, tries: 0, skips: 0 };
 let BOARD_ON = true;
@@ -75,6 +82,7 @@ export function thinkTick(s) {
   const bo2 = backoffOn(s);
   // New or freed colonists that nobody queued (spawned by another system): cheap, id order.
   if (s.tick % R === 0) for (const c of s.col) if (!c.job && !c.drafted && !c.hp.dead) requestThink(s, c.id);
+  if (s.tick % R === 0) escapeWatch(s);   // v0.10.3 SAFE: who is cut off, and since when
   // Interruptible jobs re-think every R ticks (staggered by id) when an urgent need calls (F's hook).
   const st2 = worldStage2();
   let emerg = null;
@@ -82,6 +90,7 @@ export function thinkTick(s) {
     for (const c of s.col) {
       const j = c.job;
       if (!j || j.forced || c.drafted || c.id % R !== s.tick % R) continue;
+      if (escapeCalls(s, c)) { endJob(s, c, END.RETHINK); continue; }   // v0.10.3 SAFE
       if (H.interrupt && H.interrupt(s, c)) endJob(s, c, END.RETHINK);
       else if (st2 && fireInterrupts(s, c)) endJob(s, c, END.RETHINK);
       else if (bo2 && idleWait(j) && (j.toils[0].bo | 0) > 0) {
@@ -92,6 +101,7 @@ export function thinkTick(s) {
   }
   let n = 0;
   const prev = beginBoardScope();
+  shutMemo(true); wantsMemo(true);   // v0.10.3 SAFE
   try {
     while (n < WORK.thinksPerTick && q.length) {
       const c = colById(s, q.shift());
@@ -107,7 +117,7 @@ export function thinkTick(s) {
       n++;
       think(s, c, bo);
     }
-  } finally { endBoardScope(prev); }
+  } finally { endBoardScope(prev); shutMemo(false); wantsMemo(false); }
 }
 
 /** Try one giver: its candidates nearest-first; the first valid one whose claims are free starts. */
@@ -156,6 +166,7 @@ export function think(s, col, bo = 0) {
   // 1-3: forced (breaks, downed), urgent needs and the schedule come first (F's hooks, Stage 1b).
   for (const step of STEPS) {
     const f = H[step];
+    if (step === 'urgent') { const e = escapeJob(s, col); if (e && startMade(s, col, e, 'escape')) return true; }   // v0.10.3 SAFE: out first
     if (!f) continue;
     const r = f(s, col);
     if (r === HOLD) return false;
@@ -178,6 +189,10 @@ export function think(s, col, bo = 0) {
   // 5: any need below the fallback line, then the idle wait
   if (H.fallback) { const r = H.fallback(s, col); if (r && r !== HOLD && startMade(s, col, r, 'fallback')) return true; }
   if (colArea(s, col)) { const r = areaReturnJob(s, col); if (r && startMade(s, col, r, 'areaReturn')) return true; }   // v0.8 ZON
+  if (postedIn(s.rt.idx.frames) > 0) {   // v0.10.3 SAFE: a piece waits because this one stands behind it
+    const i = stepOutTile(s, col, s.bld.filter((b) => !!b && b.st !== 'done'), supplied);
+    if (i >= 0 && beginJob(s, col, makeJob('stepout', -1, [T.goto(i)]), [])) return true;
+  }
   if (backoffOn(s)) beginJob(s, col, makeJob('idle', -1, [{ t: 'idlewait', n: waitOf(bo), bo }]));
   else beginJob(s, col, makeJob('idle', -1, [T.wait(WORK.idleWaitTicks)]));
   return false;

@@ -25,7 +25,7 @@ import { levelText } from '../game/tools/levels.js';
 import { lockedWhy } from './architect.js';
 import { defThumb } from './thumbs.js';
 import { openPeople } from './peopleui.js';
-import { isFlowDef, flowFam, flowPeek, flowFix, mountFlow } from './flowui.js';   // v0.10.2 FUI: pipes, steam and air
+import { isFlowDef, flowFam, flowPeek, flowFix, mountFlow, keepOut, clearOf, drawLeads, shortWhy } from './flowui.js';   // v0.10.2 FUI: pipes, steam and air
 
 const T = TILE;
 const safe = (fn, d = null) => { try { return fn(); } catch (_) { return d; } };
@@ -308,6 +308,11 @@ export function mountMech(ctx) {
     shown = w.on ? layoutNow(s, zv(), !!(ctx.ui.tool && ctx.ui.tool.kind === 'link')) : null;
     if (!shown) return;
     const set = (ctx.r && ctx.r.settings) || {};
+    // v0.10.3 SAFE: no mark hides under the level buttons; a thin line leads from a moved one to its place
+    if (shown.marks.length || shown.bad.length) {
+      const rects = keepOut(ctx, view), z = view.z || 1, aside = (q, r) => q.map((m) => clearOf(m, r / z, r / z, rects, view));
+      if (rects.length) { shown = { ...shown, marks: aside(shown.marks, 24), bad: aside(shown.bad, 16) }; drawLeads(g, [...shown.marks, ...shown.bad], view); }
+    }
     drawWires(g, shown, view, { time, reduce: !!(set.reduceMotion || set.batterySaver), focus: w.focus, levelWord: (z) => levelText(z) });
   };
   BUS.draw.overlay.push(hook);
@@ -435,6 +440,7 @@ export function setupCards(ctx, make) {
     const [a, b] = su.parts(ctx.s), locked = setupLocked(ctx.s, su), src = structDef(su.src ? b : a) || structDef(b) || structDef(a);
     const c = make(t('mech2.su.' + su.id), { thumb: src ? defThumb(src, 32) : null, ic: 'gear', cost: t('mech2.su.sub.' + su.id), locked, act: 'setup-' + su.id, text: t('mech2.su.text.' + su.id), toast: ctx.toast, onPick: () => startSetup(ctx, su.id) });
     c.classList.add('ec-mech-card');
+    shortWhy(c, locked);   // v0.10.3 SAFE
     return c;
   }), h('h3.ec-sub.ec-span', { text: t('mech2.su.parts') })];
 }

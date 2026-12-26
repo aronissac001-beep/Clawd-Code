@@ -54,6 +54,8 @@ import { haulAudit } from './haul.js';
 import { batchSystem } from './bills.js';
 import { installOutfits } from './outfit.js';
 import { upgradeCmd } from './construct.js';
+import { installEscape } from './escape.js';   // v0.10.3 SAFE
+import { installNeedFirst } from './needfirst.js';   // v0.10.3 SAFE
 import { registerApplier, DESIG_NAMES } from '../core/commands.js';
 import { SLICE_APPLIERS, levelsOfCmd } from '../core/apply.js';
 import { worldStage2 } from '../world/worldrec.js';
@@ -171,6 +173,9 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   installTradeDepot({ giver: givers !== false });   // the bring-to-depot haul, its toil and depotBring (quiet while TRADE2 is off)
   // ---- v0.8 LIT (wall-mounted lights) ----
   installLights2({ giver: givers !== false });   // no footprint for wall lights, their build giver, the wall check, wallMount (quiet with none built)
+  // ---- v0.10.3 SAFE (nobody shut in) ----
+  installEscape();   // the rescue command; the watch and the way out are think.js's (quiet while nobody is cut off)
+  installNeedFirst();   // short of a material: beds, food, doors, stores and benches before decoration
   // ---- v0.8 BRG (bridges over water) ----
   installBridges();   // bridgePlan / bridgeTake, the deck build gate, the take-down job and tick (quiet while BRIDGES2 is off)
   // ---- v0.8 ENG (Engrave and Prospect) ----

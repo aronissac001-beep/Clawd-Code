@@ -48,6 +48,8 @@ export const EVENTS = Object.freeze({
   festival: ['fest', 'q', 'n'],                 // W6.4b: a festival was held; q quality 0-100, n participants
   // v0.9.7 W10-SHIP: water met magma at voxel i (FLUIDS2; world/fluids.js): the main thread's renderer draws a steam puff
   steam: ['i'],
+  // v0.10.3 MIX: a wound was tended (work/givers/care.js; people/health.js Ember Hands): learning by doing (Mixtures)
+  tended: ['id', 'by'],
 });
 export const EVENT_NAMES = Object.freeze(Object.keys(EVENTS));
 

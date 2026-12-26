@@ -15,6 +15,7 @@ import { awardXp, level } from '../people/skills.js';
 import { stage2 } from '../people/defs.js';
 import { damageFoe, raidById } from '../threat/raiders.js';
 import { COMBAT } from '../threat/stats.js';
+import { loadReady, takeLoad, boltOk, coatHit } from '../threat/mixuse.js';   // v0.10.3 THROW: coated bolts
 
 export const ENGINE_DEFS = Object.freeze(['ballista', 'emberthrower']);
 export const BALLISTA = Object.freeze({ every: 60, range: 14, dmg: 30, pierceDmg: 18 });
@@ -53,12 +54,15 @@ export function fireBallista(s, b) {
   }
   if (!best) return [];
   awardXp(s, op, 'archery', COMBAT.xpPerSwing);
+  let coat = loadReady(s, b);   // v0.10.3: with none left it shoots plain
+  if (coat && !(boltOk(s, coat, best) && takeLoad(s, b, coat))) coat = null;
   if (nextU32(s, 'combat') % 100 >= Math.min(COMBAT.hitMaxPct, COMBAT.rangedHitPct + COMBAT.hitPerLvlPct * level(op, 'archery'))) return [];
   const dist = Math.sqrt(bd) || 1, ex = cx + ((best.x - cx) * R) / dist, ey = cy + ((best.y - cy) * R) / dist;
   const hit = [best.id];
   const others = s.foes.filter((f) => f !== best && live(s, f) && segDist(f.x, f.y, cx, cy, ex, ey) <= TW);
   damageFoe(s, best, BALLISTA.dmg, 'stab', op);
-  for (const f of others) { if (s.foes.includes(f)) { damageFoe(s, f, BALLISTA.pierceDmg, 'stab', op); hit.push(f.id); } }
+  if (coat) coatHit(s, op, best, coat);
+  for (const f of others) { if (s.foes.includes(f)) { damageFoe(s, f, BALLISTA.pierceDmg, 'stab', op); hit.push(f.id); if (coat && boltOk(s, coat, f)) coatHit(s, op, f, coat); } }
   return hit;
 }
 /** Tick system (slot 'defence'). */

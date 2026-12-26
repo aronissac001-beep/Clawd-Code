@@ -53,6 +53,7 @@ import { registerIdxPart } from './jobs.js';
 import { registerApplier } from '../core/commands.js';
 import { SLICE_APPLIERS } from '../core/apply.js';
 import { depotRule } from './depot.js';
+import { billInputs } from './bills.js';   // v0.10.3 MIX
 import { holdCentre } from '../colony/centre.js';
 import { areas2On } from '../world/areas.js';   // v0.8 ZON
 import { TICKS_PER_DAY } from '../core/time.js';   // v0.8 ZON
@@ -123,7 +124,7 @@ export function benchIngredients(s, w) {
     if (bl.paused) continue;
     const r = def('recipe', bl.recipe);
     if (!r) continue;
-    for (const ing of r.in || []) if (!out.some((o) => o.k === ing.k && o.cat === ing.cat)) out.push({ k: ing.k, cat: ing.cat });
+    for (const ing of billInputs(bl, r)) for (const g of ing.or ? [ing, ...ing.or] : [ing]) if (!out.some((o) => o.k === g.k && o.cat === g.cat)) out.push({ k: g.k, cat: g.cat });   // v0.10.3 MIX: a mixture bill's own
   }
   return out;
 }

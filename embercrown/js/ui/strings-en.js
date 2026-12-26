@@ -3662,4 +3662,51 @@ export const EN = Object.freeze({
   'flow3.su.done.water': 'Planned. The tank fills once it is built.', 'flow3.su.done.smoke': 'Planned. The fan will draw the smoke out.', 'flow3.su.done.steam': 'Planned, with a relief valve by the boiler.',
   // the Guide's pictures
   'flow3.g.dial': 'Safe is fine. High wants an eye on it. In danger a pipe bursts.', 'flow3.g.air': 'A chimney takes a forge\'s smoke up to the sky.', 'flow3.g.fan': 'No wall to the sky? A fan draws smoke through a pipe.', 'flow3.g.pump': 'The pump fills the tank.', 'flow3.g.grille': 'A grille lets the water out where you want it.', 'flow3.g.engine': 'Steam turns the engine, and the engine turns shafts.', 'flow3.g.radiator': 'A radiator warms a room, with no fire in it.',
+  // ---- v0.10.3 AUI: alchemy (alchui.js) ----
+  'alch.fx.heal': 'Heal', 'alch.fx.blast': 'Explode', 'alch.fx.frost': 'Freeze', 'alch.fx.sleep': 'Sleep', 'alch.fx.change': 'Change shape', 'alch.fx.haste': 'Haste', 'alch.fx.stoneskin': 'Stoneskin', 'alch.fx.fear': 'Fear', 'alch.fx.acid': 'Acid', 'alch.fx.smoke': 'Smoke', 'alch.fx.glow': 'Glow', 'alch.fx.fire': 'Burn',
+  'alch.way.drink': 'Drink', 'alch.way.throw': 'Throw', 'alch.way.shot': 'Arrows', 'alch.way.siege': 'Siege',
+  'alch.q.what': 'What should it do?', 'alch.q.how': 'How will you use it?',
+  'alch.intro.1': 'Tap what it should do, then how you use it.', 'alch.intro.2': 'The bench picks the best mix. Tap Make.', 'alch.intro.3': 'Then give it to a squad or a siege engine.',
+  // a mixture
+  'alch.mix.some': 'Mixture', 'alch.mix.unknown': 'An untried mixture', 'alch.mix.unknownLow': 'An untried mixture', 'alch.mix.noHint': 'Nobody here has mixed these. Try it once to find out.', 'alch.untried': 'Untried', 'alch.first': 'The first one is always a flask. After that you can use it any way.', 'alch.lights': 'Sets fires',
+  'alch.num.tiles': { one: '1 tile round', other: '{n} tiles round' }, 'alch.num.min': '{n} min', 'alch.num.h': '{n} h', 'alch.num.d': { one: '1 day', other: '{n} days' }, 'alch.num.strength': 'Strength {n} of 5',
+  'alch.cost': 'What it takes', 'alch.have': 'have {n}', 'alch.needAria': '{name}: needs {want}, have {have}',
+  'alch.no.way': 'No mixture does that this way. Pick another use.', 'alch.no.mix': 'Pick a base and one ingredient.',
+  // a stack that carries one
+  'alch.item.drink': 'Potion of {mix}', 'alch.item.throw': 'Flask of {mix}', 'alch.item.shot': 'Arrows with {mix}', 'alch.item.siege': 'Vessel of {mix}', 'alch.item.other': '{item} of {mix}', 'alch.item.stack': { one: 'One in this stack.', other: '{n} in this stack.' }, 'alch.item.uses': 'How to throw it, drink it and hand it out',
+  // the bench
+  'alch.batches': { one: '1 batch, {all} in all', other: '{n} batches, {all} in all' }, 'alch.making': 'Being made', 'alch.chemicals': 'Chemicals', 'alch.amount': 'Make some, or keep some in stock', 'alch.fewer': 'Fewer', 'alch.more': 'More',
+  'alch.b.book': 'Recipe book ({n})', 'alch.b.bookShort': 'Recipe book', 'alch.b.own': 'Mix your own', 'alch.b.change': 'Change the mix', 'alch.b.back': 'Back', 'alch.b.make': 'Make', 'alch.b.keep': 'Keep', 'alch.b.makeN': 'Make {n}', 'alch.b.keepN': 'Keep {n} in stock', 'alch.b.try': 'Try it', 'alch.b.throw': 'Throw', 'alch.b.stop': 'Stop',
+  'alch.did.make': '{name}: someone will make it.', 'alch.did.try': 'Someone will try it. The book then says what it does.', 'alch.did.waits': '{name}: it waits until the stores have what it takes.',
+  // the mixer
+  'alch.mixer': 'Change the mix', 'alch.slots': 'The base and two ingredients', 'alch.slot.0': 'Base', 'alch.slot.1': 'First', 'alch.slot.2': 'Second', 'alch.slot.none': 'Add one', 'alch.slot.nothing': 'Nothing', 'alch.slot.nothingSub': 'One ingredient only',
+  // the recipe book
+  'alch.book.title': 'Recipe book', 'alch.book.search': 'Search by name, effect or ingredient', 'alch.book.filter': 'Show one effect', 'alch.book.all': 'All', 'alch.book.none': 'No recipe like that', 'alch.book.noneText': 'Try another word, or mix your own at the bench.', 'alch.book.empty': 'The book is empty', 'alch.book.emptyText': 'Every mixture you make once is written here for good.', 'alch.pin': 'Keep {name} at the top', 'alch.unpin': 'Stop keeping {name} at the top',
+  // picking one for a use
+  'alch.pick.stock': 'In stock', 'alch.pick.book': 'In the recipe book', 'alch.pick.bookNote': 'None made yet. You can choose one now and make it after.', 'alch.pick.nothing': 'No mixtures yet. Make some at an Alchemist\'s bench.',
+  'alch.kit.flasks': 'Flasks:', 'alch.kit.arrows': 'Arrows:', 'alch.kit.none': 'None', 'alch.kit.plain': 'Plain', 'alch.kit.flaskTitle': 'Flasks to carry', 'alch.kit.arrowTitle': 'Arrows and bolts', 'alch.kit.flaskNone': 'They throw nothing', 'alch.kit.arrowNone': 'They shoot plain ones',
+  'alch.kit.inStock': '{n} in stock', 'alch.kit.noneMade': 'None in stock', 'alch.kit.makeSome': 'Make {n}', 'alch.kit.set.throw': 'They fetch flasks of {mix}.', 'alch.kit.set.shot': 'They fetch arrows with {mix}.', 'alch.kit.cleared': 'They put them back.',
+  'alch.load.b': 'Load', 'alch.load.now': 'Shoots {mix}, {n} in stock', 'alch.load.out': 'No {mix} left: plain shot', 'alch.load.label': '{name}:', 'alch.load.title': 'Load the {name}', 'alch.load.plain': 'Plain shot', 'alch.load.plainSub': 'What it shoots when nothing else is chosen', 'alch.load.set': 'It shoots {mix}, and plain shot when that runs out.', 'alch.load.cleared': 'It shoots plain shot.',
+  // someone who carries one
+  'alch.use.sub': '{mix}, {n} left', 'alch.use.choose': { one: '1 kind in stock', other: '{n} kinds in stock' }, 'alch.use.which': 'What should {name} drink?', 'alch.use.drinks': '{name} goes to drink it.', 'alch.use.brought': 'Someone brings it to {name}.', 'alch.use.throws': '{name} throws it.', 'alch.use.hint': 'Tap a lit tile: {name} throws it there.', 'alch.use.cannot': 'It cannot be thrown there.', 'alch.use.ours': 'It would hit {who} too. Tap there again to throw it anyway.', 'alch.use.oursN': { one: '{who} and 1 more', other: '{who} and {n} more' }, 'alch.use.self': 'the thrower', 'alch.use.beast': 'an animal',
+  // what it did to someone
+  'alch.gear': 'Mixtures', 'alch.carers': 'Carers bring it', 'alch.carers.on': 'To anyone badly hurt, unasked', 'alch.carers.off': 'Only when you tap Drink',
+  'alch.job.held': 'Cannot act', 'alch.job.give': 'Bringing a potion', 'alch.job.load': 'Loading an engine',
+  'alch.st.title': 'Under a mixture', 'alch.st.line': '{word}, {left} left', 'alch.st.more': { one: '1 more', other: '{n} more' }, 'alch.st.change': 'Turned into {what}', 'alch.st.sleep': 'Fast asleep', 'alch.st.frost': 'Frozen', 'alch.st.stoneskin': 'Skin like stone', 'alch.st.haste': 'Hasted', 'alch.st.fear': 'Frightened', 'alch.st.heal': 'Healing', 'alch.st.acid': 'Burnt by acid', 'alch.st.fire': 'Burning', 'alch.st.glow': 'Glowing', 'alch.st.smoke': 'Hidden in smoke', 'alch.st.blast': 'Dazed',
+  'alch.beast.hare': 'a hare', 'alch.beast.hen': 'a hen', 'alch.beast.frog': 'a frog', 'alch.beast.piglet': 'a piglet',
+  'alch.guide.group': 'Mixtures you know ({n})', 'alch.madeOf': 'Made of {list}.',
+  // the Guide's pictures
+  'alch.g.sum': 'A base and an ingredient make {name}.', 'alch.g.fx': 'The twelve things a mixture can do.', 'alch.g.way.drink': 'One person', 'alch.g.way.throw': 'All near where it lands', 'alch.g.way.shot': 'Whoever is hit', 'alch.g.way.siege': 'A wide place, far off',
+  // ---- v0.10.3 SAFE (nobody shut in; what people need first) ----
+  'safe.ov.open': '{name}: what the colours mean. Open', 'safe.ov.fold': 'Make this one line',
+  'safe.alert': '{name} is shut in', 'safe.alertMany': { one: '{name} and 1 more are shut in', other: '{name} and {n} more are shut in' },
+  'safe.why': '{name} cannot get back to the hold. Tap to go there, then tap Get them out.',
+  'safe.whyWet': 'Deep water has cut {name} off. Tap to go there, then tap Get them out.',
+  'safe.whyOut': '{name} is on the way out.', 'safe.whyHelp': 'The way to {name} is marked. Whoever builds and mines will open it.',
+  'safe.hours': { one: '1 hour', other: '{n} hours' },
+  'safe.line': 'Shut in for {h}', 'safe.lineWet': 'Shut in by water for {h}', 'safe.lineOut': 'Getting out', 'safe.lineHelp': 'Help is coming. Shut in for {h}',
+  'safe.getOut': 'Get them out', 'safe.ordered': 'Getting {name} out.',
+  'safe.wouldShut': 'Would shut {name} in. Waiting', 'safe.wouldShutMany': { one: 'Would shut {name} and 1 more in. Waiting', other: 'Would shut {name} and {n} more in. Waiting' },
+  'safe.pieceHeld': 'Waits: the {what} goes to beds, doors and stores first', 'safe.billHeld': 'waits, the {what} goes to beds, doors and stores first',
+  'safe.job.getout': 'Getting out', 'safe.job.stepout': 'Stepping out of the way',
 });

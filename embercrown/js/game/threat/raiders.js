@@ -56,6 +56,9 @@ import { foeStats, foeSpeed, affixPct, COMBAT } from './stats.js';
 import { makeNemesis, nemesisById, markReturn, escaped, slay, fullName } from './nemesis.js';
 import { digStep } from './sappers.js';
 import { noteRaidSrc } from '../colony/knowsources.js';   // v0.9.9 SRC
+// v0.10.3 THROW: what mixtures do to foes, and the few flasks they bring
+import { heldMix, speedMix, guardMix, wakeMix, hiddenMix, isChanged } from './mixstate.js';
+import { packFlask, onDowned } from './mixuse.js';
 
 /**
  * Raid tuning from balance.js THREAT (9.1, 9.3), with the doc numbers when a key is missing.
@@ -196,6 +199,7 @@ export function addMember(s, r, plan, rid, k = 0, nem = null, at = null) {
   f.hp = { hp, max: hp };
   s.foes.push(f);
   r.members.push(f.id);
+  packFlask(s, r, f);   // v0.10.3
   return f;
 }
 
@@ -224,7 +228,8 @@ const addBy = (list, key, d) => { for (const e of list) if (e[0] === key) { e[1]
 export function damageFoe(s, foe, dmg, kind = 'blunt', src = null) {
   const m = product(BUS.dmgMult, s, src, foe, kind);
   const arm = foe.st && foe.st.aff && foe.st.aff.includes('armoured') ? 70 : 100;
-  const d = Math.max(1, Math.floor((dmg * m * arm) / 100));
+  let d = Math.max(1, Math.floor((dmg * m * arm) / 100));
+  if (foe.hp.mx) { d = Math.max(1, Math.floor((d * guardMix(foe)) / 100)); wakeMix(foe); }   // v0.10.3: skin like stone, eaten armour; a blow wakes
   foe.hp.hp -= d;
   if (stage2() && foe.st) {
     if (src && Array.isArray(src.sk)) { if (!foe.st.by) foe.st.by = []; addBy(foe.st.by, src.id, d); }
@@ -285,6 +290,7 @@ export function downFoe(s, foe, by = null) {
   foe.hp.hp = 1;
   foe.st.down = true;
   foe.target = null; foe.st.bt = null;
+  onDowned(s, foe);   // v0.10.3: itself again
   noteLeader(s, foe, by);
   const r = raidById(s, foe.raid);
   if (r) {
@@ -389,7 +395,7 @@ const d2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
 const TILE_W = 32;
 /** Can foe f keep (or take) colonist c as its target? Within `tiles` and in line of sight. */
 function canHunt(s, f, c, tiles) {
-  if (!ableCol(c)) return false;
+  if (!ableCol(c) || isChanged(c) || hiddenMix(s, f, c)) return false;   // v0.10.3: nobody hunts a hare, or what the smoke hides
   const r = tiles * TILE_W;
   return (f.z | 0) === (c.z | 0) && d2(f, c) <= r * r && losClear(s, f.x, f.y, c.x, c.y, SIDE.HOS, 0, f.z | 0);
 }
@@ -413,7 +419,7 @@ export function foeTarget(s, f) {
   for (const c of s.col) {
     if (!ableCol(c) || (c.z | 0) !== (f.z | 0)) continue;   // combat on the same z (Z1)
     const d = d2(f, c);
-    if (d > r * r || d >= bd) continue;
+    if (d > r * r || d >= bd || isChanged(c) || hiddenMix(s, f, c)) continue;
     if (!losClear(s, f.x, f.y, c.x, c.y, SIDE.HOS, 0, f.z | 0)) continue;
     bd = d; best = c;
   }
@@ -507,8 +513,8 @@ export function foeMoveSystem(s) {
     if (f.st.down) continue;
     if (!r || (r.stage !== 'active' && r.stage !== 'retreat')) continue;
     const st = foeStats(f.kind);
-    if (st.still) continue;
-    const sp = foeSpeed(f);
+    if (st.still || heldMix(f)) continue;   // v0.10.3: asleep, frozen fast or changed (it hops: alchfight.js)
+    const sp = f.hp.mx ? (foeSpeed(f) * speedMix(f)) / 100 : foeSpeed(f);
     const i = foeTile(f);
     if (r.stage === 'retreat' || f.st.flee) {
       f.target = null; f.st.bt = null; f.st.dig = null;
