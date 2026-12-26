@@ -83,7 +83,7 @@ export function jobs(m: { code: string; name: string; humans: number; crew: numb
   const draw = () => {
     const y = box().scrollTop, order = Object.values(DEPARTMENTS).sort((a, b) => b.weight - a.weight), J = JOB[me.job];
     screen('jobs', leave, m.solo ? 'Choose a job' : m.name || `Shift ${m.code}`,
-      m.solo ? null : h('p', { class: 'hint' }, `Code ${m.code}. ${m.humans === 1 ? '1 player' : `${m.humans} players`} aboard, ${Math.floor(m.clock / 60)} minutes in.`),
+      m.solo ? null : h('p', { class: 'hint' }, `Code ${m.code}. ${m.humans ? `${m.humans === 1 ? '1 player' : `${m.humans} players`} aboard, ${Math.floor(m.clock / 60)} minutes in.` : 'You are the first one here.'}`),
       h('div', { class: 'desk' }, h('button', { class: 'stage', 'aria-label': 'Change how you look', onclick: () => character(() => draw()) }, picture(me)), h('div', {}, h('b', {}, me.name), h('strong', {}, J.name), h('p', {}, J.desc))),
       ...order.map((d) => { const list = JOBS.filter((j) => j.department === d.id && m.open[j.id] != null).sort((a, b) => b.weight - a.weight); return list.length ? h('section', {}, h('h3', { class: 'dept' }, h('i', { style: { background: d.color.slice(0, 7) } }), d.name), h('div', { class: 'joblist' }, list.map((j) => h('button', { class: j.id === me.job ? 'on' : '', disabled: m.open[j.id] <= 0, onclick: () => { me.job = j.id; save(); buzz(6); draw(); } }, j.name, m.open[j.id] <= 0 ? h('small', {}, 'Taken') : null)))) : null; }),
       h('footer', {}, btn('Start the shift', start, 'wide main')));

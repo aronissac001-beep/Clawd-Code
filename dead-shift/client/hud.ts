@@ -54,14 +54,14 @@ export class Hud {
   private item(i: ItemView, big = false) { return h('div', { class: `item${big ? ' big' : ''}${this.picked?.id === i.id ? ' picked' : ''}${i.on ? ' lit' : ''}`, 'data-item': i.id, title: i.n }, icon(i.p), i.c ? h('em', {}, i.c) : null); }
   private drawHands() {
     const { active, hands, pull } = this.inv;
-    $('#hands').replaceChildren(...[0, 1].map((i) => h('div', { class: `hand${active === i ? ' active' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, i ? 'Left' : 'Right'))),
+    $('#hands').replaceChildren(...[1, 0].map((i) => h('div', { class: `hand${active === i ? ' active' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, i ? 'Left' : 'Right'))),
       h('div', { id: 'held' }, pull ? `Pulling ${pull}` : hands[active]?.n ?? ''));
     const full = !!hands[active];
     for (const b of ['#b-use', '#b-throw']) $<HTMLButtonElement>(b).disabled = !full;
     $<HTMLButtonElement>('#b-drop').disabled = !full && !pull;
   }
   private drop() { this.send({ t: 'drop' }); }
-  setThrow(on: boolean) { this.throwing = on; $('#b-throw').classList.toggle('on', on); this.onThrow(on); if (on) this.toast('Tap where to throw it.'); }
+  setThrow(on: boolean) { this.throwing = on; $('#b-throw').classList.toggle('on', on); this.onThrow(on); document.querySelector('#toasts .aim')?.remove(); if (on) this.toast('Tap where to throw it.', 'aim'); }
 
   // ---- dragging, and tapping instead of dragging --------------------------------------
   private find(id: number): ItemView | null { return [...this.inv.hands, ...Object.values(this.inv.slots), ...(this.ui?.items ?? [])].find((i) => i?.id === id) ?? null; }
@@ -138,7 +138,7 @@ export class Hud {
   private drawBag() {
     const u = this.ui?.kind === 'bag' ? this.ui : null, kids: (Node | null)[] = [];
     if (u) {
-      const [w, hh] = gridSize(u.grid), wide = Math.min($('#sheet').clientWidth || innerWidth, 460) - 28, c = Math.floor(Math.min(46, wide / w));
+      const [w, hh] = gridSize(u.grid), wide = Math.min($('#sheet').clientWidth || innerWidth, 460) - 28, c = Math.floor(Math.min(innerHeight < 500 ? 36 : 46, wide / w));
       const grid = h('div', { class: 'grid', 'data-drop': `store:${u.id}`, style: { width: `${w * c}px`, height: `${hh * c}px` } });
       for (const [a, b, x, y] of u.grid) for (let j = b; j <= y; j++) for (let i = a; i <= x; i++) grid.append(h('i', { style: { left: `${i * c}px`, top: `${j * c}px`, width: `${c - 2}px`, height: `${c - 2}px` } }));
       for (const it of u.items as Required<ItemView>[]) {

@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 export async function server(port) {
   const p = spawn('node', ['dist-server/main.js'], { env: { ...process.env, PORT: port, LOG_DIR: mkdtempSync(join(tmpdir(), 'ds-')) }, stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise((ok, no) => { p.stdout.once('data', ok); p.once('exit', () => no(new Error('server stopped'))); });
+  await new Promise((ok, no) => { p.stdout.once('data', ok); process.once('exit', () => p.kill()); p.once('exit', () => no(new Error('server stopped'))); });
   return { url: `http://localhost:${port}`, stop: () => p.kill() };
 }
 export const browser = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -44,10 +44,10 @@ export class Player {
       const v = await this.s(([tx, ty, near]) => {
         const { st } = window.deadshift, W = 108, sx = Math.floor(st.x), sy = Math.floor(st.y), gx = Math.floor(tx), gy = Math.floor(ty);
         if (Math.hypot(st.x - tx, st.y - ty) < near) return null;
-        const door = new Set([...st.things.values()].filter((t) => t.def.door && !t.def.reader?.length).map((t) => Math.floor(t.y) * W + Math.floor(t.x)));
+        const own = window.walkAny, door = new Set([...st.things.values()].filter((t) => t.def.door && (own || !t.def.reader?.length)).map((t) => Math.floor(t.y) * W + Math.floor(t.x)));
         const ok = (x, y) => !st.blocked(x, y) || door.has(y * W + x), from = new Map([[gy * W + gx, -1]]), q = [[gx, gy]];
         while (q.length) { const [x, y] = q.shift(); if (x === sx && y === sy) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (y + dy) * W + x + dx; if (!from.has(k) && (ok(x + dx, y + dy) || (x + dx === sx && y + dy === sy))) { from.set(k, y * W + x); q.push([x + dx, y + dy]); } } }
-        const n = from.get(sy * W + sx); if (n === undefined) return 'none';
+        const n = from.get(sy * W + sx); if (n === undefined) { if (!own) { window.walkAny = true; return [0, 0, 9]; } return 'none'; }
         const [nx, ny] = n < 0 ? [tx, ty] : [(n % W) + 0.5, Math.floor(n / W) + 0.5]; const d = Math.hypot(nx - st.x, ny - st.y) || 1; return [(nx - st.x) / d, (ny - st.y) / d, Math.hypot(st.x - tx, st.y - ty)];
       }, [tx, ty, near]);
       if (!v) { ok = true; break; } if (v === 'none') { if (down) await this.touch('touchEnd', []); return false; }
@@ -57,4 +57,21 @@ export class Player {
     if (down) await this.touch('touchEnd', []); await sleep(150);
     return ok;
   }
+}
+
+/** A network cable between a phone and the server: can be slow, lossy, or go silent the way a train tunnel does. */
+export async function cable(port, target, { delay = 0, loss = 0 } = {}) {
+  const net = await import('node:net'); let dead = false; const live = new Set();
+  const s = net.createServer((a) => {
+    const c = net.connect(target, '127.0.0.1'); live.add(a); live.add(c); a.setNoDelay(); c.setNoDelay();
+    const pipe = (from, to) => { // strictly in order, as TCP is: a resent packet holds up the ones behind it
+      const q = []; let last = 0, timer = null, ended = false;
+      const drain = () => { timer = null; while (q.length && q[0][0] <= Date.now()) { const [, d] = q.shift(); if (!dead && !to.destroyed) to.write(d); } if (q.length) timer = setTimeout(drain, Math.max(1, q[0][0] - Date.now())); else if (ended && !dead) to.end(); };
+      from.on('data', (d) => { if (dead) return; last = Math.max(last, Date.now() + delay + (Math.random() < loss ? delay * 2 + 40 : 0)); q.push([last, d]); if (!timer) drain(); });
+      from.on('error', () => {}); from.on('close', () => { ended = true; if (!timer) drain(); });
+    };
+    pipe(a, c); pipe(c, a);
+  }).listen(port);
+  await new Promise((r) => s.once('listening', r));
+  return { url: `http://localhost:${port}`, cut: () => { dead = true; }, mend: () => { for (const x of live) x.destroy(); live.clear(); dead = false; }, stop: () => { for (const x of live) x.destroy(); s.close(); } };
 }

@@ -190,6 +190,8 @@ function importEntity(id: string) {
     if (t) t(comp, p, e);
     else skippedComponents.set(type, (skippedComponents.get(type) ?? 0) + 1);
   }
+  // Pipes and fittings are carried only once unbolted, which needs construction (a later milestone).
+  if (p.item && e.components.Transform?.anchored) delete p.item;
   const vis = e.components.EntityStorageVisuals;
   const stateAt = (part: string) => p.sprite!.find((l) => l.key?.includes(`StorageVisualLayers.${part}`))?.state;
   if (p.locker && !vis) delete p.locker; // body bags, morgue trays: opened by their own system, not built yet

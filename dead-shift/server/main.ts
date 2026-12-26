@@ -105,7 +105,7 @@ function attach(ws: WebSocket, code: string) {
   ws.on('error', () => ws.terminate());
   if (!live) { conn.send(JSON.stringify({ t: 'refused', why: 'No shift has that code. It may have ended.' })); return conn.close('no room'); }
   let s: Session | null = null, heard = Date.now(), budget = 120;
-  const watch = setInterval(() => { budget = Math.min(240, budget + 120); if (Date.now() - heard > 12_000) ws.terminate(); }, 2000);
+  const watch = setInterval(() => { budget = Math.min(240, budget + 60); if (Date.now() - heard > 4000) ws.terminate(); }, 1000); // a live client speaks at least every 1.5 s
   ws.on('message', (data, binary) => {
     heard = Date.now();
     if (--budget < 0) return ws.terminate(); // 60 messages a second is far beyond any real client

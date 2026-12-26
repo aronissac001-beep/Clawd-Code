@@ -1,7 +1,7 @@
 // Milestone 1's check, on three phone shapes: two phones share a shift, trade an item, and one
 // drops its connection and comes back. Then solo play and the touch controls.
 import { mkdirSync } from 'node:fs';
-import { Player, browser, server, sleep } from './lib.mjs';
+import { Player, browser, cable, server, sleep } from './lib.mjs';
 
 const SIZES = [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 844, height: 390 }];
 const shots = process.env.SHOTS ?? 'shots'; mkdirSync(shots, { recursive: true });
@@ -17,7 +17,7 @@ async function pair(b, url, size, port) {
   const code = new URL(A.page.url()).searchParams.get('join');
   say(/^[A-Z]{4}$/.test(code), 'host gets a room code', code); await snap(A, 'jobs');
   await A.start('A', 'Passenger');
-  const B = await Player.open(b, `${url}/?join=${code}`, size);
+  const line = await cable(port, Number(new URL(url).port)), B = await Player.open(b, `${line.url}/?join=${code}`, size);
   await B.start('B', 'Passenger');
   const ids = [await A.s(() => window.deadshift.st.me), await B.s(() => window.deadshift.st.me)];
   say(ids[0] !== ids[1], 'two phones, two people, one shift');
@@ -40,21 +40,22 @@ async function pair(b, url, size, port) {
   say(await until(() => B.s(() => /nice doing business/.test(document.querySelector('#feed').textContent + document.querySelector('#bubbles').textContent))), 'speech reaches the person beside you'); await snap(A, 'chat'); await snap(B, 'meet');
   await A.page.locator('#sheet header .round').tap();
   // Pull the plug on B for longer than the ten seconds before a stand-in takes over.
-  await B.c.setOffline(true); await B.s(() => window.dropLine?.()); const t0 = Date.now();
+  line.cut(); const t0 = Date.now();
   say(await until(() => B.s(() => !document.querySelector('#line').hidden), 9000), 'the lost connection is shown'); await snap(B, 'lost');
-  await sleep(Math.max(0, 11500 - (Date.now() - t0)));
+  await sleep(Math.max(0, 17000 - (Date.now() - t0)));
   say(await A.s((id) => window.deadshift.st.things.has(id), ids[1]), 'the body stays on the station');
-  await B.c.setOffline(false);
+  line.mend();
   say(await until(() => B.s(() => document.querySelector('#line').hidden && window.deadshift.st.things.size > 3), 9000), 'the phone gets back in by itself');
   say((await B.s(() => window.deadshift.st.me)) === ids[1], 'into the same body');
   say(await B.s((i) => window.deadshift.hud.inv.hands.some((h) => h?.id === Number(i)), item), 'still holding the traded item');
-  say(await until(() => B.s(() => /Welcome back/.test(document.querySelector('#toasts').textContent)), 1500), 'with a note about the time away'); await snap(B, 'back');
+  const note = await until(() => B.s(() => /Welcome back[^·]*stand-in/.exec(document.querySelector('#toasts').textContent)?.[0]), 1500);
+  say(note, 'with a note about the time away and the stand-in', await B.s(() => document.querySelector('#toasts').textContent)); await snap(B, 'back');
   const p0 = await B.pos(); await B.drag([size.width * 0.2, size.height - 130], [size.width * 0.2 - 50, size.height - 130], 500); const p1 = await B.pos();
   say(p1[0] < p0[0] - 0.8, 'and can walk again', JSON.stringify([p0, p1]));
   // A full reload is the other way phones lose a game.
   await B.page.reload(); say(await B.page.waitForFunction((id) => window.deadshift?.st.me === id, ids[1], { timeout: 15000 }).then(() => true, () => false), 'reloading the page also returns to the same body');
-  say(!A.errors.length && !B.errors.filter((e) => !/ERR_INTERNET|WebSocket|Failed to load/.test(e)).length, 'no script errors', [...A.errors, ...B.errors].join('\n').slice(0, 900));
-  await A.c.close(); await B.c.close();
+  say(!A.errors.length && !B.errors.filter((e) => !/ERR_|WebSocket|Failed to load/.test(e)).length, 'no script errors', [...A.errors, ...B.errors].join('\n').slice(0, 900));
+  await A.c.close(); await B.c.close(); line.stop();
 }
 
 async function touch(b, url, size) {
@@ -83,6 +84,6 @@ async function touch(b, url, size) {
 
 const host = await server(Number(process.env.PORT ?? 8123)), b = await browser(), only = process.argv[2];
 try {
-  await Promise.all(SIZES.filter((s) => !only || `${s.width}x${s.height}` === only).map(async (s) => { for (const f of [pair, touch]) await f(b, host.url, s).catch((e) => check(false, `${s.width}x${s.height} ${f.name} crashed`, e.stack.slice(0, 700))); }));
+  await Promise.all(SIZES.filter((s) => !only || `${s.width}x${s.height}` === only).map(async (s, i) => { for (const f of [pair, touch]) await f(b, host.url, s, 9301 + i + Number(new URL(host.url).port) % 100 * 4).catch((e) => check(false, `${s.width}x${s.height} ${f.name} crashed`, e.stack.slice(0, 700))); }));
 } finally { await b.close(); host.stop(); }
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

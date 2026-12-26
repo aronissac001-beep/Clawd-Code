@@ -49545,10 +49545,6 @@
    "GasVent",
    "Unstackable"
   ],
-  "item": {
-   "size": "Normal",
-   "sprite": "Structures/Piping/Atmospherics/vent.rsi"
-  },
   "price": 30,
   "layers": []
  },
@@ -49573,10 +49569,6 @@
    "GasScrubber",
    "Unstackable"
   ],
-  "item": {
-   "size": "Normal",
-   "sprite": "Structures/Piping/Atmospherics/scrubber.rsi"
-  },
   "price": 30,
   "layers": []
  },
@@ -51685,18 +51677,6 @@
   "layers": [
    "TabletopMachineLayer"
   ],
-  "item": {
-   "size": "Ginormous",
-   "shape": [
-    [
-     0,
-     0,
-     5,
-     4
-    ]
-   ],
-   "sprite": "Structures/Machines/microwave.rsi"
-  },
   "melee": {
    "damage": {
     "Blunt": 25
@@ -61780,10 +61760,6 @@
    }
   ],
   "depth": "SmallObjects",
-  "item": {
-   "size": "Ginormous",
-   "sprite": "Structures/Power/cell_recharger.rsi"
-  },
   "layers": [
    "BulletImpassable"
   ],
@@ -72728,10 +72704,6 @@
    }
   ],
   "depth": "SmallObjects",
-  "item": {
-   "size": "Ginormous",
-   "sprite": "Structures/Power/recharger.rsi"
-  },
   "layers": [
    "BulletImpassable"
   ],

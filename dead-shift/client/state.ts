@@ -105,7 +105,7 @@ export class State {
     // Keep the picture where it was and let the difference drain away.
     this.ex += ox - this.x; this.ey += oy - this.y;
     this.px += (opx - ox) - (this.px - this.x); this.py += (opy - oy) - (this.py - this.y);
-    if (Math.hypot(this.ex, this.ey) > 1.6) { this.ex = this.ey = 0; this.px = this.x; this.py = this.y; }
+    if (Math.hypot(this.ex, this.ey) > 4) { this.ex = this.ey = 0; this.px = this.x; this.py = this.y; }
   }
 
   /** One local tick: move at once, and return the bytes to send. */
@@ -121,7 +121,7 @@ export class State {
   }
   /** Where to draw this player, `f` of the way through the current local tick. */
   self(f: number, dt: number): [number, number] {
-    const k = Math.exp(-dt * 12); this.ex *= k; this.ey *= k;
+    const far = Math.hypot(this.ex, this.ey), k = far > 1e-4 ? Math.max(0, 1 - Math.min(1 - Math.exp(-dt * 10), (7 * dt) / far)) : 0; // small slips vanish, big ones glide this.ex *= k; this.ey *= k;
     return [this.px + (this.x - this.px) * f + this.ex, this.py + (this.y - this.py) * f + this.ey];
   }
   get delay() { return Math.min(5, 1.6 + this.jitter); }

@@ -1,0 +1,22 @@
+# `docker compose up` serves the game on http://localhost:8080.
+# `DOMAIN=play.example.com docker compose --profile web up -d` adds HTTPS, which phones need to install the game.
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    ports: ["${BIND:-0.0.0.0}:8080:8080"]
+    environment:
+      MAX_ROOMS: ${MAX_ROOMS:-12}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    volumes: ["logs:/logs"]
+  web:
+    image: caddy:2
+    profiles: [web]
+    restart: unless-stopped
+    depends_on: [game]
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to game:8080
+    volumes: ["caddy:/data"]
+volumes:
+  logs:
+  caddy:

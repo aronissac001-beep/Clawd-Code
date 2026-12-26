@@ -1,0 +1,20 @@
+# Decisions
+
+| Decision | Why |
+|---|---|
+| Lives in `dead-shift/` in the existing repository, on its own branch | Other games are here too |
+| Company Brightwell Amalgamated, station Overdue Station, enemy "the Undersigned" | Original names. All in `content/ours/branding.json`, applied at import |
+| Numbers come from SS14 files at a pinned commit | "If the file differs, the file wins" |
+| Imported data is committed | The game builds without an SS14 checkout |
+| Movement has no acceleration | At 20 ticks a second, SS14's friction reaches full speed within a tick |
+| Sight reaches 12 tiles, through a square grid of rays | Fits a phone screen plus a margin. The server sends nothing outside it |
+| Tapping a person with an item offers it; they accept or refuse within 12 s | SS14's hand-over, made visible for touch |
+| Taps on your target pick the nearest usable thing within a finger's width | 44 px targets on 40 px tiles |
+| Doors, tables and lockers join like SS14's; people outside your sight vanish at once | Matches the server's idea of what you can see |
+| A silent connection counts as lost after about 4 s; the stand-in takes over 10 s later | Phones often vanish without closing the connection |
+| Corrections to your own position glide at up to 7 tiles/s | A door opening on a slow line otherwise makes you jump |
+| Rooms are kept in memory, no database | Rounds are short. A restart ends them |
+| An empty room pauses after 60 s and closes after 15 min | Cost |
+| Solo pauses when the app is in the background | Phones suspend it anyway |
+| Slurs are masked, mild swearing is not | Dark comedy between adults, not a free-for-all |
+| Fly.io recommended over a rented server | HTTPS without buying a domain, and it sleeps when empty |
