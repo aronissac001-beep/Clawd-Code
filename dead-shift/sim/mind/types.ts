@@ -39,6 +39,8 @@ export interface Body {
   walk(dx: number, dy: number, run: boolean): void;
   /** The text a player gets from Examine. */
   examine(id: number): string;
+  /** The door standing on a tile next to them, or 0. */
+  door(x: number, y: number): number;
   /** Opens a bag, box or shop within reach and reads what is inside. */
   open(id: number): Item[] | null;
   /** The sheet of the machine or patient in front of them. */

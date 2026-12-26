@@ -60,7 +60,11 @@ function home(m: Mind, add: Add) {
   if (f.s === 'docked') { if (m.area === 'evacShuttle') add({ id: 'aboard', name: 'Wait for the shuttle to leave', score: 112, why: 'safely aboard', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Take a seat', aboard(m)), cool: 0 }); else if (!wild) add({ id: 'evac', name: 'Get on the shuttle', score: left && m.now - f.t < 100 ? 70 : 111, why: 'it is leaving soon', cites: [f], kind: 'safety', urgent: !left || m.now - f.t > 100, run: (m) => part(m, 'Board', board(m)), cool: 2 }); return; }
   const wait = m.now - f.t, ready = 390 + m.trait('bravery') + m.trait('diligence') * 0.6 - m.stress; if (wait > ready && !wild && !left && !m.f.cuffed) add({ id: 'muster', name: 'Go and wait for the shuttle', score: 66, why: 'it is nearly here', cites: [f], kind: 'safety', run: (m) => (function* () { if (!(yield* goTo(m, 'evac'))) return false; yield* sit(m, /^evac$/); yield* pause(m, 40); return true; })(), cool: 2 });
 }
-function* board(m: Mind): Task { m.brave = m.f.hp < 2; const ok = yield* goTo(m, 'evacShuttle', true); m.brave = false; return ok; }
+/** By the halls if they can; masked and through the bad air only when there is no other way and time is short. */
+function* board(m: Mind): Task {
+  m.brave = false; if (yield* goTo(m, 'evacShuttle', true)) return true; const f = m.mem.has('shuttle', '', '', 1); if (!f || m.now - f.t < 45) { yield* pause(m, 3); return false; }
+  m.dress(); yield 20; m.brave = true; try { return yield* goTo(m, 'evacShuttle', true); } finally { m.brave = false; }
+}
 function* aboard(m: Mind): Task { if (!m.f.seat) yield* sit(m, /^evacShuttle$/); yield* pause(m, 25); return true; }
 
 /** Everyone with a conscience, or a dislike, tells security what they saw. */
@@ -86,12 +90,13 @@ function law(m: Mind, add: Add) {
   let worst = '', w: ReturnType<typeof heat> = { n: 0 }; const names = new Set([...m.mem.facts.values()].filter((f) => f.who && (WEIGHT[f.k] || f.k === 'contraband' || f.k === 'wanted')).map((f) => f.who));
   for (const n of names) { if (n === m.body.name || !real(n) || m.mem.has('dead', n) || m.now - (m.cleared.get(n) ?? -1e9) < 240 || cop(jobOf(m, n)) && !m.mem.has('attack', n)) continue; const mine = m.mem.of('claim', 40).some((c) => c.what === `case ${n}` && c.who !== m.body.name); const h = heat(m, n); if (mine && h.n < 90) h.n *= 0.5; if (h.n > w.n) { w = h; worst = n; } }
   if (!worst || w.n < (bully(m) ? 14 : 22) || !w.top) return; const who = worst, top = w.top, n = w.n;
-  add({ id: `case:${who}`, name: `Question ${who}`, about: 'nobody', score: Math.min(92, 54 + n / 2.6), why: CRIME[top.k] ?? 'something is off', cites: [top], run: (m) => part(m, 'Look into it', investigate(m, who, top, n)), cool: 25 });
+  add({ id: `case:${who}`, name: `Question ${who}`, about: 'nobody', score: Math.min(92, 54 + n / 2.6), why: CRIME[top.k] ?? 'something is off', cites: [top], run: (m) => part(m, 'Look into it', investigate(m, who, top, n)), cool: 60 });
 }
 function* investigate(m: Mind, who: string, top: Fact, n: number): Task {
   const first = who.split(' ')[0], rough = bully(m), why = CRIME[top.k] ?? 'a few questions'; m.mem.note('claim', { who: m.body.name, what: `case ${who}`, src: 'felt' }); if (n > 55 && m.dice(0.6)) m.tell(['law.going'], { who, why }, { ch: m.dept });
-  if (!m.mem.has('person', who, '', 5) && !m.mem.has('attack', who, '', 5)) { const post = postOf(jobOf(m, who)); if (!(yield* goTo(m, m.r.pick(post)))) return no(m, 'no way to their post'); m.look(); }
-  if (!(yield* find(m, who, 2.2, n > 55))) return no(m, 'cannot find them'); let p = seeing(m, who); if (!p) return no(m, 'lost them'); if (p.cuffed) { if (m.plan.dept(m.area) !== 'Security') return yield* lockUp(m, who, why, n); m.cleared.set(who, m.now); return true; }
+  let found = false; const last = m.mem.has('person', who, '', 5) ?? m.mem.has('attack', who, '', 5), places = [...new Set([...(last ? [last.area] : []), ...postOf(jobOf(m, who)), top.area, 'bar', 'hallS', 'hallN', 'dorms'])].filter((a) => a && m.plan.tiles.has(a) && m.way.enters(a)).slice(0, 5);
+  if (last && m.now - last.t < 30) found = yield* find(m, who, 2.2, n > 55); for (const a of places) { if (found) break; if (!(yield* goTo(m, a, n > 55))) continue; m.look(); if (!seeing(m, who)) { yield* pause(m, 2); m.look(); } if (seeing(m, who)) found = yield* find(m, who, 2.2, n > 55); }
+  if (!found) return no(m, 'cannot find them'); let p = seeing(m, who); if (!p) return no(m, 'lost them'); if (p.cuffed) { if (m.plan.dept(m.area) !== 'Security') return yield* lockUp(m, who, why, n); m.cleared.set(who, m.now); return true; }
   m.tell(rough ? ['law.halt.rough'] : ['law.halt'], { who: first, why }, { to: who, quick: true }); yield* pause(m, 2.5);
   let sure = n + (rough ? 14 : 0);
   if (sure < 66) { // ask first
@@ -136,7 +141,7 @@ function* lockUp(m: Mind, who: string, why: string, n: number): Task {
   const job = jobOf(m, who); yield* free(m); m.body.act({ t: 'verb', id: p.id, v: 'search' }); yield 5; const s = m.body.panel(); if (s?.kind === 'strip') for (const l of s.l as { slot: string; p?: string; n?: string }[]) if (l.slot === 'back' || (l.p && banned(l.p, job)) || (/pocket/.test(l.slot) && l.n)) { m.body.act({ t: 'verb', id: p.id, v: 'search' }); m.body.act({ t: 'strip', id: p.id, slot: l.slot }); yield* busy(m); m.f = m.body.feel(); if (m.f.hands.every(Boolean)) break; }
   m.body.act({ t: 'verb', id: p.id, v: 'uncuff' }); yield* busy(m); m.tell(['law.time'], { who: first, min: String(min), why }, { to: who });
   // Out, shut the door, set the clock.
-  const d = m.plan.find(/./) && nearestDoor(m, to); yield* goTo(m, m.plan.real('secHall'), true); if (d) { yield* go(m, (d % m.plan.w) + 0.5, Math.floor(d / m.plan.w) + 0.5, 1.4); m.look(); const id = m.doors((d % m.plan.w) + 0.5, Math.floor(d / m.plan.w) + 0.5); if (id) { m.body.act({ t: 'verb', id, v: 'cell' }); yield 6; m.body.act({ t: 'set', id, do: 'start', v: min, s: who }); yield 4; } }
+  const d = m.plan.find(/./) && nearestDoor(m, to); yield* goTo(m, m.plan.real('secHall'), true); if (d) { yield* go(m, (d % m.plan.w) + 0.5, Math.floor(d / m.plan.w) + 0.5, 1.4); m.look(); const id = m.body.door((d % m.plan.w) + 0.5, Math.floor(d / m.plan.w) + 0.5); if (id) { m.body.act({ t: 'verb', id, v: 'cell' }); yield 6; m.body.act({ t: 'set', id, do: 'start', v: min, s: who }); yield 4; } }
   m.cleared.set(who, m.now); m.mem.feel(who, { suspect: -30 }); const c = yield* reach(m, /^ComputerCriminalRecords/); if (c) { m.body.act({ t: 'tap', id: c }); yield 14; m.body.act({ t: 'set', id: c, do: 'detained', s: `${who}\n${why}` }); m.body.act({ t: 'close' }); }
   m.tell(['law.done'], { who, min: String(min), why }, { ch: m.dept }); m.f = m.body.feel(); const box = yield* reach(m, /^Locker(Evidence|Security)/); void box; yield* stowAll(m); for (const h of m.body.feel().hands) if (h) m.body.act({ t: 'drop' }); m.count('arrests'); return true;
 }

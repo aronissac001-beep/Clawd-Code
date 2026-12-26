@@ -25,13 +25,15 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     if (!p.length) return true;
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
     if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = yield* hold(m, /^(AccessBreaker|SyndicateJawsOfLife)/); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.learn(k, 1, m.now + 6); yield* stow(m, false); } } }
-    if (m.why === 'dead' || (m.why === 'danger' && m.brave)) { const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); if (c) { const W = m.plan.w, k = m.blockedBy, d = m.plan.base[k] === 3; if (d) { m.way.forget(k); const [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5]; const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 12; } } } }
+    // Forcing a shutter lets the air out for everybody: only to get out of bad air, or dressed for it.
+    if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath/.test(a)) || (m.brave && dressed(m))))) { const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); if (c) { const W = m.plan.w, k = m.blockedBy, d = m.plan.base[k] === 3; if (d) { m.way.forget(k); const [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5]; const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 12; } } } }
     yield 4;
   }
   m.f = m.body.feel(); return dist(m, x, y) <= r + 0.2;
 }
-/** Doors are not in what they track, so they feel for the one in front of them. */
-function* doorAt(m: Mind, x: number, y: number): Task<number> { m.body.act({ t: 'tile', x, y }); yield 2; const d = m.doors(x, y); return d; }
+const dressed = (m: Mind) => /Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '') && m.f.alerts.includes('internals');
+/** Doors are not in what they track, so they look at the one in front of them. */
+function* doorAt(m: Mind, x: number, y: number): Task<number> { yield 2; return m.body.door(x, y); }
 export function* goTo(m: Mind, area: string, run = false): Task {
   area = m.plan.real(area); const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
   for (let i = 0; i < 4; i++) { const k = m.r.pick(t); if (m.way.risky(k, m.now)) continue; if (yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 0.7, run)) return true; if (m.why === 'locked') return false; }
@@ -205,8 +207,14 @@ export function* suitUp(m: Mind): Task {
   if (/Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '')) return true;
   const suit = yield* fetch(m, /^ClothingOuter(Hardsuit(?!.*(Syndie|Wizard))|SuitEmergency)/, 'a suit'); if (!suit) return false;
   m.f = m.body.feel(); if (m.f.worn.outer) { m.body.act({ t: 'move', id: m.f.worn.outer.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 6; } m.body.act({ t: 'move', id: suit.id, to: { k: 'slot', s: 'outer' } }); yield 6; m.f = m.body.feel();
-  if (!m.f.alerts.includes('internals')) { const tank = yield* fetch(m, /OxygenTank/, 'an air tank'); if (tank) { for (const s of ['suitstorage', 'belt', 'pocket1', 'pocket2']) if (!m.f.worn[s] && m.body.act({ t: 'move', id: tank.id, to: { k: 'slot', s } })) break; yield 4; } }
+  if (!m.f.alerts.includes('internals') || m.air() < 2) yield* newTank(m);
   return /Hardsuit|SuitEmergency/.test(m.body.feel().worn.outer?.p ?? '');
+}
+/** A full air tank, worn where the mask can reach it. */
+export function* newTank(m: Mind): Task {
+  m.rummage(); if (m.air() > 1) return true; for (const i of Object.values(m.f.worn)) if (PROTOS[i.p]?.tank && i.v < 2 && !m.f.alerts.includes('internals')) { m.body.act({ t: 'move', id: i.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 3; } m.f = m.body.feel();
+  { const tank = yield* fetch(m, /OxygenTank/, 'an air tank', { ok: (t) => t.v > 1 }); if (tank) { for (const s of ['suitstorage', 'belt', 'pocket1', 'pocket2']) if (!m.f.worn[s] && m.body.act({ t: 'move', id: tank.id, to: { k: 'slot', s } })) break; yield 4; } }
+  m.f = m.body.feel(); m.rummage(); return m.air() > 1;
 }
 /** Something between them and the heat, if there is a fire closet on the way. */
 export function* fireproof(m: Mind): Task {

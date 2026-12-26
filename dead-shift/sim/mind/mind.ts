@@ -85,7 +85,7 @@ export class Mind {
   }
   private finish(ok: boolean) {
     const g = this.goal; this.task = null; this.steps.length = 0; this.route = []; this.goal = null; if (!g) return; if (ok) this.count(g.name);
-    this.rest(g.id, ok ? g.cool ?? 15 : g.id.startsWith('treat') ? 6 : Math.max(45, (g.cool ?? 15) * 1.5)); if (g.kind === 'duty') this.pride = Math.max(0, Math.min(100, this.pride + (ok ? 3 : -4)));
+    this.rest(g.id, ok ? g.cool ?? 15 : g.id.startsWith('treat') ? 20 : Math.max(45, (g.cool ?? 15) * 1.5)); if (g.kind === 'duty') this.pride = Math.max(0, Math.min(100, this.pride + (ok ? 3 : -4)));
   }
   halt() { const t = this.task; this.task = null; this.goal = null; this.route = []; this.steps.length = 0; t?.return(false); }
 
@@ -140,7 +140,6 @@ export class Mind {
   }
   shock(n: number) { this.stress = Math.min(100, this.stress + n * (1.4 - this.trait('bravery') / 130)); }
   /** The door they are standing at, if it is one that will not move by itself. */
-  doors(x: number, y: number) { this.look(); for (const t of this.mem.things.values()) if (PROTOS[t.p]?.door && Math.hypot(t.x - x, t.y - y) < 0.6) return t.id; return 0; }
   placeOf(x: number, y: number) { for (const [a, b] of [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0], [0, 2], [0, -2], [2, 0], [-2, 0]]) { const p = this.plan.areaAt(x + a, y + b); if (p) return p; } return ''; }
   /** A tile that is not as drawn: a hole, a missing wall, a cut cable, or something put right again. */
   private fabric(t: Percepts['tiles'][number]) {
@@ -185,12 +184,15 @@ export class Mind {
   }
   /** Mask and tank from the survival box everyone is issued. */
   dress() {
-    const b = this.body; this.f = b.feel(); this.maskAt = this.now; const f = this.f; let mask = f.worn.mask && PROTOS[f.worn.mask.p]?.breath ? f.worn.mask : undefined, tank = Object.values(f.worn).find((i) => PROTOS[i.p]?.tank) ?? f.hands.find((i) => i && PROTOS[i.p]?.tank) ?? undefined;
-    if (!mask || !tank) { this.rummage(); for (const i of this.own.values()) { if (!mask && PROTOS[i.p]?.breath && PROTOS[i.p].clothing?.slots.includes('mask')) mask = i; if (!tank && PROTOS[i.p]?.tank) tank = i; } }
+    const b = this.body; this.f = b.feel(); this.maskAt = this.now; const f = this.f; let mask = f.worn.mask && PROTOS[f.worn.mask.p]?.breath ? f.worn.mask : undefined, full = (i: Item | null) => !!i && !!PROTOS[i.p]?.tank && i.v > 0, spent = Object.entries(f.worn).find(([, i]) => PROTOS[i.p]?.tank && !i.v), tank = Object.values(f.worn).find(full) ?? f.hands.find(full) ?? undefined;
+    if (!mask || !tank) { this.rummage(); for (const i of this.own.values()) { if (!mask && PROTOS[i.p]?.breath && PROTOS[i.p].clothing?.slots.includes('mask')) mask = i; if (!tank && full(i)) tank = i; } }
+    if (tank && spent && !Object.values(f.worn).some((i) => i.id === tank!.id)) { b.act({ t: 'move', id: spent[1].id, to: { k: 'floor', x: f.x, y: f.y } }); delete f.worn[spent[0]]; }
     if (mask && f.worn.mask?.id !== mask.id) { if (f.worn.mask) b.act({ t: 'move', id: f.worn.mask.id, to: { k: 'floor', x: f.x, y: f.y } }); b.act({ t: 'move', id: mask.id, to: { k: 'slot', s: 'mask' } }); }
     if (tank && !Object.values(f.worn).some((i) => i.id === tank!.id)) { const s = ['suitstorage', 'pocket1', 'pocket2', 'belt'].find((q) => !f.worn[q] && b.act({ t: 'move', id: tank!.id, to: { k: 'slot', s: q } })); if (!s) b.act({ t: 'move', id: tank.id, to: { k: 'hand', i: f.hands[0] ? 1 : 0 } }); }
-    if (!b.feel().alerts.includes('internals')) b.act({ t: 'internals' });
+    if (tank && !b.feel().alerts.includes('internals')) b.act({ t: 'internals' });
   }
+  /** How much air is left in the best tank they carry, in quarters. */
+  air() { let n = 0; const on = [...Object.values(this.f.worn), ...this.f.hands]; for (const i of [...on, ...[...this.own.values()].filter((q) => !on.some((w) => w?.id === q.id))]) if (i && PROTOS[i.p]?.tank) n = Math.max(n, i.v); return n; }
   /** Goes through their own bags so they know what they are carrying. */
   rummage() {
     this.own.clear(); this.searched = true; const go = (id: number, deep: number) => { for (const i of this.body.open(id) ?? []) { this.own.set(i.id, { ...i, in: id }); if (deep < 2 && PROTOS[i.p]?.storage) go(i.id, deep + 1); } };

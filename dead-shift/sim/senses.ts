@@ -3,6 +3,7 @@
 import { PROTOS } from './content.ts';
 import { act, canReach, channelsFor, describe, offerTo, takeOffer, verbsFor } from './actions.ts';
 import { volume, slick } from './food.ts';
+import { total } from './gas.ts';
 import { wounds } from './life.ts';
 import { isDown, walk } from './systems.ts';
 import { sheetOf } from './sheet.ts';
@@ -63,7 +64,7 @@ export class Senses implements Body {
       for (const id of w.on(tx, ty)) {
         const e = w.get(id)!; if (e.body || dull(e.p) || (e.door && (e.def.door!.firelock ? e.door.state === 2 : e.powered !== false))) continue; const light = LIGHTS.test(e.p) && !e.def.item; if (light && !e.broken && e.powered !== false && !this.known.has(id)) continue;
         seen.add(id); const s = (e.locker?.open ? T.open : 0) | (e.broken ? T.broken : 0) | (e.powered === false ? T.dark : 0) | (e.on ? T.on : 0) | (e.crop ? (e.crop.dead ? T.withered : e.crop.ready ? T.ripe : T.growing) : 0) | (e.p === 'Puddle' && slick(e) ? T.slick : 0) | (e.pulledBy && e.pulledBy !== this.id ? T.taken : 0);
-        const n = e.count ?? 1, fill = e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : e.p === 'Puddle' ? (volume(e.soln) > 15 ? 2 : 1) : 0, sig = `${s},${n},${fill},${Math.round(e.x * 4)},${Math.round(e.y * 4)}`;
+        const n = e.count ?? 1, fill = e.def.tank && e.air ? gauge(e) : e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : e.p === 'Puddle' ? (volume(e.soln) > 15 ? 2 : 1) : 0, sig = `${s},${n},${fill},${Math.round(e.x * 4)},${Math.round(e.y * 4)}`;
         if (this.known.get(id) === sig) continue; this.known.set(id, sig); out.things.push({ id, p: e.p, x: e.x, y: e.y, s, n, v: fill });
       }
     }
@@ -89,6 +90,7 @@ export class Senses implements Body {
   pos(): [number, number] { const e = this.me; return [e.x, e.y]; }
   act(i: Parameters<Body['act']>[0]) { return act(this.w, this.me, i); }
   walk(dx: number, dy: number, run: boolean) { walk(this.w, this.me, { dx, dy, run }); }
+  door(x: number, y: number) { if (Math.hypot(this.me.x - x, this.me.y - y) > 2.2) return 0; for (const i of this.w.on(Math.floor(x), Math.floor(y))) if (this.w.get(i)?.door) return i; return 0; }
   examine(id: number) { const t = this.w.get(id); if (!t) return ''; const o = this.w.owner(t); return o === this.me || (t === o && this.sees(t.x, t.y)) ? describe(this.w, this.me, t) : ''; }
   open(id: number): Item[] | null {
     const w = this.w, t = w.get(id), me = this.me; if (!t || !canReach(w, me, t)) return null;
@@ -100,7 +102,9 @@ export class Senses implements Body {
   answerOffer(yes: boolean) { return takeOffer(this.w, this.me, yes); }
   crew() { return [...this.w.bodies].map((id) => this.w.get(id)!.body!).map((b) => ({ n: b.name, j: b.job })).sort((a, b) => a.n.localeCompare(b.n)); }
 }
-const item = (e: Ent): Item => ({ id: e.id, p: e.p, n: e.count ?? 1, on: !!e.on, v: e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : 0, name: e.idName ? `${e.idName}'s ID` : e.def.name });
+/** What the needle on an air tank says, in quarters. */
+const gauge = (e: Ent) => Math.max(0, Math.min(4, Math.ceil((total(e.air!.m) / Object.values(e.def.tank!.moles).reduce((a, b) => a + b, 0)) * 4 - 0.02)));
+const item = (e: Ent): Item => ({ id: e.id, p: e.p, n: e.count ?? 1, on: !!e.on, v: e.def.tank && e.air ? gauge(e) : e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : 0, name: e.idName ? `${e.idName}'s ID` : e.def.name });
 
 /** Rooms with a working light in them, looked over every two seconds and shared by everyone. */
 const lights = new WeakMap<World, { at: number; lit: Set<number>; list: Ent[]; has: Set<number> }>();

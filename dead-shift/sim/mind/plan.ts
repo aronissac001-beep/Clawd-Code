@@ -41,6 +41,13 @@ export class Plan {
   nameOf(id: string) { return this.map.areas.find((a) => a.id === id)?.name ?? 'outside'; }
   dept(id: string) { return this.map.areas.find((a) => a.id === id)?.dept ?? ''; }
   maint(id: string) { return this.map.areas.find((a) => a.id === id)?.maint ?? false; }
+  private beside = new Map<string, string[]>();
+  /** Rooms one doorway away. */
+  next(area: string): string[] {
+    let l = this.beside.get(area); if (l) return l; const W = this.w, out = new Set<string>(), via = new Set<number>(this.tiles.get(area) ?? []);
+    for (let i = 0; i < 3; i++) for (const k of [...via]) for (const o of [k + 1, k - 1, k + W, k - W]) { if (via.has(o) || !this.base[o]) continue; const a = this.map.area[o] ? this.map.areas[this.map.area[o] - 1].id : ''; if (!a || a === area) via.add(o); else out.add(a); }
+    this.beside.set(area, (l = [...out])); return l;
+  }
   middle(id: string): [number, number] { const t = this.tiles.get(id); if (!t?.length) return [this.w / 2, this.h / 2]; let x = 0, y = 0; for (const k of t) { x += k % this.w; y += Math.floor(k / this.w); } return [x / t.length + 0.5, y / t.length + 0.5]; }
   find(re: RegExp): Fixture[] { const out: Fixture[] = []; for (const [p, l] of this.byP) if (re.test(p)) out.push(...l); return out; }
   /** Places the makers' catalogue says should hold a thing: shops, lockers, kits. */

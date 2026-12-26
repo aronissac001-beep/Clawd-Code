@@ -26,7 +26,7 @@ describe('a bot knows only what reached it', () => {
   test('replaying what its senses reported gives the same thoughts and the same deeds', () => {
     // Everything that crossed between body and mind is written down, then played to a new mind
     // with no station behind it. If any thought came from elsewhere, the two would part.
-    const tapes = new Map<number, { call: string; back: string }[]>(), FN = ['sense', 'feel', 'pos', 'act', 'walk', 'examine', 'open', 'panel', 'answerOffer', 'crew', 'orders'] as const;
+    const tapes = new Map<number, { call: string; back: string }[]>(), FN = ['sense', 'feel', 'pos', 'act', 'walk', 'examine', 'open', 'panel', 'answerOffer', 'crew', 'orders', 'door'] as const;
     Senses.record = (b) => { const tape: { call: string; back: string }[] = []; tapes.set(b.id, tape); const out: any = { id: b.id, name: b.name, job: b.job, access: b.access, short: b.short }; for (const k of FN) out[k] = (...a: any[]) => { const v = (b as any)[k](...a); tape.push({ call: k + JSON.stringify(a), back: JSON.stringify(v ?? null) }); return v; }; return out as Body; };
     const r = alone(room({ seed: 9 })), heard = new Map<number, [number, any][]>(), seeds = new Map<number, number>();
     void seeds; const list = r.crewMinds; for (const m of list) { const l: [number, any][] = []; heard.set(m.id, l); const h = m.hear.bind(m); m.hear = (x) => { l.push([r.w.tick, structuredClone(x)]); h(x); }; }
@@ -59,7 +59,7 @@ test('a casualty behind a door the medics cannot open is called in, and brought 
 // ---- who they are ------------------------------------------------------------------
 const FEEL: Feel = { x: 40.5, y: 45.5, hp: 0, tired: 0, state: 0, down: false, alerts: [], foe: '', busy: false, seat: 0, inside: 0, pulling: 0, active: 0, combat: false, cuffed: false, free: 0, hands: [null, null], worn: {}, channels: ['Common', 'Engineering'], offer: null };
 function someone(job: string, set: Partial<Record<Trait, number>>, feel: Partial<Feel> = {}) {
-  const body: Body = { id: 7, name: 'Test Person', job, access: [], sense: () => ({ people: [], things: [], gone: [], tiles: [], fire: [], events: [], lit: true }), feel: () => ({ ...FEEL, ...feel }), pos: () => [40.5, 45.5], act: () => true, walk: () => {}, examine: () => '', open: () => null, panel: () => null, answerOffer: () => true, orders: () => null, short: false, crew: () => [{ n: 'Test Person', j: job }, { n: 'Ada Quill', j: 'Captain' }, { n: 'Bo Reed', j: 'Chef' }] };
+  const body: Body = { id: 7, name: 'Test Person', job, access: [], sense: () => ({ people: [], things: [], gone: [], tiles: [], fire: [], events: [], lit: true }), feel: () => ({ ...FEEL, ...feel }), pos: () => [40.5, 45.5], act: () => true, walk: () => {}, door: () => 0, examine: () => '', open: () => null, panel: () => null, answerOffer: () => true, orders: () => null, short: false, crew: () => [{ n: 'Test Person', j: job }, { n: 'Ada Quill', j: 'Captain' }, { n: 'Bo Reed', j: 'Chef' }] };
   const m = new Mind(body, planOf(MAP), 5); for (const t of TRAITS) m.nature.trait[t] = set[t] ?? 50; m.nature.quirks.length = 0; m.nature.fear = 'needles'; m.tick(400); m.cool.clear(); m.halt(); return m;
 }
 const score = (m: Mind, id: string) => goals(m).find((g) => g.id.startsWith(id))?.score ?? 0;

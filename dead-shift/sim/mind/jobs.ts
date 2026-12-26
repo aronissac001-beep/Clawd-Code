@@ -15,7 +15,7 @@ const taken = (m: Mind, what: string, area = '') => m.mem.of('claim', 35).filter
 const sunk = (m: Mind, f: Fact) => f.src === 'saw' || f.src === 'felt' || m.now - f.first > 0.5 + (((m.body.id * 7919 + f.id * 31) % 97) / 97) * (6 - m.trait('diligence') / 40);
 /** One pair of hands helps, two is plenty: how much less it needs them. */
 const crowded = (m: Mind, what: string, area = '') => { const n = taken(m, what, area), mine = m.mem.of('claim', 35).some((f) => f.who === m.body.name && f.what === what && (!area || f.area === area)); return mine ? Math.min(6, n * 2) : n === 0 ? 0 : n === 1 ? 8 : 60; };
-const claim = (m: Mind, what: string, area: string, slots: Record<string, string> = {}) => { const ch = m.dept; m.mem.note('claim', { who: m.body.name, what, area, src: 'felt' }); m.tell([`claim.${what}`], { where: m.where(area), ...slots }, { ch, quick: what === 'hurt' }); };
+const claim = (m: Mind, what: string, area: string, slots: Record<string, string> = {}) => { const ch = m.dept, key = `${what} ${slots.who ?? area}`, said = m.mem.has('asked', m.body.name, key); if (said && m.now - said.t < 120) { m.mem.note('claim', { who: m.body.name, what, area, src: 'felt' }); return; } m.mem.note('asked', { who: m.body.name, what: key, src: 'felt' }); m.mem.note('claim', { who: m.body.name, what, area, src: 'felt' }); m.tell([`claim.${what}`], { where: m.where(area), ...slots }, { ch, quick: what === 'hurt' }); };
 
 export function duties(m: Mind, add: Offer) {
   const j = m.body.job, d = deptOf(j); shared(m, add);
@@ -37,7 +37,7 @@ function shared(m: Mind, add: Offer) {
 /** Do they think the air in there is bad? */
 const thin = (m: Mind, area: string) => !!area && ['noair', 'breach'].some((k) => m.mem.of(k, 25).some((f) => f.area === area));
 /** Into bad air for somebody: mask on first, and only for as long as it takes. */
-function* reachPatient(m: Mind, who: string, run: boolean, foul: boolean): Task { if (!foul) return yield* find(m, who, 1.2, run); if (m.trait('bravery') < 30 && m.f.hp > 0) return false; yield* breathe(m, true); m.brave = true; try { return yield* find(m, who, 1.2, true); } finally { m.brave = false; } }
+function* reachPatient(m: Mind, who: string, run: boolean, foul: boolean): Task { if (!foul) return yield* find(m, who, 1.2, run); if (m.trait('bravery') < 30 && m.f.hp > 0) { m.rest(`treat:${who}`, 60); m.rest(`carry:${who}`, 60); return false; } yield* breathe(m, true); m.brave = true; try { return yield* find(m, who, 1.2, true); } finally { m.brave = false; } }
 /** Drags somebody to where there is air. */
 function* outOf(m: Mind, id: number): Task { yield* free(m); m.body.act({ t: 'verb', id, v: 'pull' }); yield 3; const ok = yield* away(m); m.f = m.body.feel(); if (m.f.pulling) m.body.act({ t: 'verb', id: m.f.pulling, v: 'pull' }); yield 3; m.look(); return ok; }
 function* carry(m: Mind, who: string): Task {
@@ -100,7 +100,7 @@ export function* engine(m: Mind): Task {
 }
 function* breach(m: Mind, f: Fact): Task {
   claim(m, 'breach', f.area); yield* stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/]); const suited = yield* part(m, 'Suit up', suitUp(m)); if (!suited && m.trait('bravery') < 70 && !m.nature.has('hasty')) { m.tell(['order.scared'], {}, { ch: m.dept }); return false; }
-  if (!m.f.alerts.includes('internals')) yield* breathe(m, true); m.brave = true; try { const ok = yield* mendAll(m, f); if (ok) { m.tell(['fixed.breach'], { where: m.where(f.area) }, { ch: m.radio('Common'), quick: true }); m.pride += 10; for (const q of m.mem.of('noair', 1)) if (q.area === f.area) m.mem.drop(q); yield* airfix(m, f.area); } return ok; } finally { m.brave = false; }
+  if (!m.f.alerts.includes('internals')) yield* breathe(m, true); if (m.air() < 1) return no(m, 'no air to breathe'); m.brave = true; try { const ok = yield* mendAll(m, f); if (ok) { m.tell(['fixed.breach'], { where: m.where(f.area) }, { ch: m.radio('Common'), quick: true }); m.pride += 10; for (const q of m.mem.of('noair', 1)) if (q.area === f.area) m.mem.drop(q); yield* airfix(m, f.area); } return ok; } finally { m.brave = false; }
 }
 function* mendAll(m: Mind, f: Fact): Task {
   if (!(yield* goTo(m, f.area, true))) { if (!f.x || !(yield* go(m, f.x, f.y, 3, true))) return false; } m.look(); if (f.x && !m.damage(f.area).length) { yield* go(m, f.x, f.y, 3); m.look(); }
@@ -122,12 +122,12 @@ function* readAlarm(m: Mind, a: { x: number; y: number }): Task { yield* free(m)
   const holed = m.damage(area).length > 0; if (p.mode !== want && !(want === 1 && holed)) { m.body.act({ t: 'set', id, do: 'mode', v: want }); yield 10; } m.body.act({ t: 'close' }); return true; }
 /** Nobody has said where the hole is, only that the air has gone. Suit up, go in and look for it, following the empty rooms. */
 function* leakhunt(m: Mind, first: string): Task {
-  claim(m, 'breach', first); yield* stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/]); if (!(yield* part(m, 'Suit up', suitUp(m))) && m.trait('bravery') < 75) return false; if (!m.f.alerts.includes('internals')) yield* breathe(m, true); m.brave = true;
+  claim(m, 'breach', first); m.dress(); m.brave = true; try { yield* stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/]); if (!(yield* part(m, 'Suit up', suitUp(m))) && m.trait('bravery') < 75) return false; } finally { m.brave = false; } if (!m.f.alerts.includes('internals')) yield* breathe(m, true); if (m.air() < 1) return no(m, 'no air to breathe'); m.brave = true;
   try {
-    const done = new Set<string>(), todo = [first]; for (let i = 0; i < 6; i++) {
-      const next = todo.shift() ?? m.mem.of('noair', 20).filter((q) => !done.has(q.area)).sort((p, q) => (m.plan.maint(q.area) ? 1 : 0) - (m.plan.maint(p.area) ? 1 : 0) || dist(m, p.x, p.y) - dist(m, q.x, q.y))[0]?.area; if (!next) break; done.add(next);
+    const done = new Set<string>(), empty = new Set(m.mem.of('noair', 20).map((q) => q.area)), todo = [first]; for (let i = 0; i < 11; i++) {
+      const mid = (a: string) => { const [x, y] = m.plan.middle(a); return dist(m, x, y); }, next = todo.shift() ?? [...new Set([...empty].flatMap((a) => [a, ...m.plan.next(a)]))].filter((a) => !done.has(a) && !/^(space|engine)/.test(a)).sort((p, q) => (m.plan.maint(q) ? 25 : 0) + (empty.has(q) ? 12 : 0) - mid(q) - (m.plan.maint(p) ? 25 : 0) - (empty.has(p) ? 12 : 0) + mid(p))[0]; if (!next) break; done.add(next);
       const tiles = m.plan.tiles.get(next) ?? [], ends = [tiles[0], tiles[tiles.length >> 1], tiles[tiles.length - 1]].filter((k) => k != null).sort((a, b) => dist(m, a % m.plan.w, Math.floor(a / m.plan.w)) - dist(m, b % m.plan.w, Math.floor(b / m.plan.w)));
-      for (const k of ends) { if (!(yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 2.5, true))) continue; m.look(); m.f = m.body.feel(); const f = m.mem.of('breach', 20).find((q) => m.damage(q.area).length); if (f) return yield* breach(m, f); if (m.f.hp >= 3) return false; if (!m.f.alerts.some((a) => /lowpress/.test(a)) && m.area === next) { const q = m.mem.of('noair', 1).find((q) => q.area === next); if (q) m.mem.drop(q); break; } }
+      for (const k of ends) { if (!(yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 2.5, true))) continue; m.look(); m.f = m.body.feel(); const f = m.mem.of('breach', 20).find((q) => m.damage(q.area).length); if (f) return yield* breach(m, f); if (m.f.hp >= 3) return false; if (m.air() < 2) return no(m, 'the tank is low'); if (m.f.alerts.some((a) => /lowpress/.test(a))) empty.add(m.area); else if (m.area === next) { const q = m.mem.of('noair', 1).find((q) => q.area === next); if (q) m.mem.drop(q); break; } }
     } return no(m, 'found no hole');
   } finally { m.brave = false; }
 }

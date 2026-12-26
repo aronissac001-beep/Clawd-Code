@@ -2,7 +2,7 @@
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
-import { active, away, consumeAny, dist, drink, eat, fair, fetch, find, go, goTo, has, hold, lying, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
+import { active, away, consumeAny, dist, drink, eat, fair, fetch, find, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
@@ -29,7 +29,7 @@ export function goals(m: Mind): Goal[] {
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;
   if (peckish || m.now > m.appetite) add({ id: 'eat', name: 'Get something to eat', score: starving ? 86 : peckish ? 64 : 47, why: starving ? 'starving' : 'hungry', cites: [need('hungry')], kind: 'eat', run: (m) => part(m, 'Eat', eat(m)), cool: 60 });
   if (thirsty || m.now > m.thirst) add({ id: 'drink', name: 'Get something to drink', score: parched ? 88 : thirsty ? 66 : 46, why: parched ? 'parched' : 'thirsty', cites: [need('thirsty')], kind: 'eat', run: (m) => part(m, 'Drink', drink(m)), cool: 60 });
-  shift(m, add); if (m.f.cuffed) return out;
+  shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
   if (m.caretaker) { caretake(m, add, need); return out; }
   orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); return out;
 }
@@ -62,10 +62,15 @@ function* fight(m: Mind, who: string): Task {
   for (let i = 0; i < 26; i++) { m.look(); const p = seeing(m, who); if (!p) { if (++lost > 4) break; yield 8; continue; } if (p.down || p.dead || m.f.hp >= 4) break; if (Math.hypot(p.x - m.f.x, p.y - m.f.y) > 1.3) { if (!(yield* go(m, p.x, p.y, 1.15, true))) break; continue; } m.body.act({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.3, 0.3), y: p.y + m.r.range(-0.3, 0.3) }); yield 14 + m.r.int(8); }
   m.anger = Math.max(0, m.anger - 25); return true;
 }
+/** An empty tank is no use when the air goes. Those who mend the hull mind most. */
+function tank(m: Mind, add: Add, need: Need) {
+  if (m.caretaker || !m.searched || m.air() > 1 || !Object.values(m.f.worn).concat([...m.own.values()]).some((i) => /OxygenTank/.test(i.p)) || !m.can('tank')) return; const holes = m.mem.of('noair', 60).length + m.mem.of('breach', 60).length;
+  add({ id: 'tank', name: 'Find a full air tank', score: (/Engineer|Atmos|Technical/.test(m.body.job) ? 74 : 40) + Math.min(24, holes * 8), why: 'theirs is nearly empty', cites: [need('no air left')], kind: 'safety', run: (m) => part(m, 'Find a full air tank', newTank(m)), cool: 60 });
+}
 function heal(m: Mind, add: Add, need: Need) {
   const f = need('hurt'), kit = has(m, /^(Brutepack|Ointment|Gauze)$/), doc = /Medical|Paramedic/.test(m.body.job); if (m.can('cry') && !doc && !m.caretaker) { m.rest('cry', 100); m.tell(['hurt.me'], { where: m.where() }, { ch: m.radio('Medical', 'Common'), facts: ['hurt'] }); }
   if (kit || doc) add({ id: 'selfheal', name: 'Patch themselves up', score: 72 + m.f.hp * 8, why: 'hurt, and has what it takes', cites: [f], kind: 'care', urgent: m.f.hp >= 3, run: (m) => part(m, 'Patch up', treatSelf(m)), cool: 30 });
-  else add({ id: 'clinic', name: 'Go to medbay', score: 42 + m.f.hp * 13 - (m.nature.fear === 'needles' ? 12 : 0), why: 'hurt', cites: [f], kind: 'care', urgent: m.f.hp >= 3, run: (m) => part(m, 'See a doctor', clinic(m)), cool: 90 });
+  else add({ id: 'clinic', name: 'Go to medbay', score: (m.mem.has('shuttle', '', '', 1)?.s === 'docked' ? -30 : 0) + 42 + m.f.hp * 13 - (m.nature.fear === 'needles' ? 12 : 0), why: 'hurt', cites: [f], kind: 'care', urgent: m.f.hp >= 3, run: (m) => part(m, 'See a doctor', clinic(m)), cool: 90 });
 }
 function* clinic(m: Mind): Task { if (!(yield* goTo(m, 'medLobby', m.f.hp >= 3))) yield* goTo(m, 'medbay'); yield* sit(m, /^med/); const s = m.now; while (m.now - s < 70) { m.f = m.body.feel(); if (m.f.hp < 2) { return true; } yield 40; } return (yield* treatSelf(m)) || true; }
 /** Standing in for somebody who dropped out: stay safe, stay quiet, give nothing away. */

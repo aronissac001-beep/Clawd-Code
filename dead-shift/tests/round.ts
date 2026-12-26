@@ -12,8 +12,8 @@ for (let i = 0; i < shifts; i++) {
   while (!w.round!.over && w.tick < stop * 1200) {
     room.tick(); if (w.tick % 20) continue; for (const s of room.crewMinds) { const e = w.get(s.id), b = e?.body; if (!b) continue; if (b.life.state === 2) { if (gone.has(s.id)) continue; gone.add(s.id); fates.push(`${stamp()} ${s.name} (${s.job}) by ${b.life.by || Object.entries(b.life.dmg).sort((x: any, y: any) => y[1] - x[1]).slice(0, 2).map((d: any) => `${d[0]} ${d[1] | 0}`).join('+')} in ${w.areaAt(e.x, e.y)?.id}, ${Math.round(w.gas.pressure((e.y | 0) * w.w + (e.x | 0)))} kPa, ${Math.round(w.gas.temp[(e.y | 0) * w.w + (e.x | 0)])} K, doing ${last.get(s.id)}`); } else { gone.delete(s.id); last.set(s.id, `${s.mind.goal?.name}/${s.mind.steps.at(-1)} alerts ${s.mind.f?.alerts}`); } }
   }
-  const r = w.round!, end = r.over ?? r.finish(), min = (w.tick / 1200).toFixed(0);
-  console.log(`\nseed ${seed}: ${min} min (${((Date.now() - t0) / 1000).toFixed(0)} s), shuttle ${r.ship}; ${end.dead} dead, ${end.aboard} home, ${end.left} left behind; ${end.facts.join(' ')}`);
+  const ship = w.round!.ship, r = w.round!, end = r.over ?? r.finish(), min = (w.tick / 1200).toFixed(0);
+  console.log(`\nseed ${seed}: ${min} min (${((Date.now() - t0) / 1000).toFixed(0)} s), shuttle ${ship}; ${end.dead} dead, ${end.aboard} home, ${end.left} left behind; ${end.facts.join(' ')}`);
   for (const c of end.traitors) { sly++; if (c.won) won++; for (const g of c.goals) { all++; if (g.done) done++; const k = g.text.split(' ')[0], b = (by[k] ??= [0, 0]); b[0]++; if (g.done) b[1]++; } const m = room.crewMinds.find((m: any) => m.name === c.name); console.log(`  ${c.name} (${c.job}) ${c.fate}; ${c.goals.map((g) => `${g.done ? 'YES' : 'no'} ${g.text}`).join(' | ')}; bought ${c.bought.join(', ')}; "${m?.account() ?? ''}"`); }
   for (const f of fates) console.log('    dead:', f);
   for (const m of end.moments) console.log('   ', JSON.stringify(m)); if (loud) for (const l of [...plots, ...law].sort((a, b) => parseFloat(a) - parseFloat(b))) console.log('     ', l);
