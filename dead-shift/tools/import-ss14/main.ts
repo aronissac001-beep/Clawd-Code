@@ -183,6 +183,7 @@ function importEntity(id: string) {
   const p: Partial<Proto> = { id, name: rebrand(e.name ?? id), desc: rebrand(e.description ?? ''), sprite: spriteOf(e) };
   out[id] = p as Proto;
   if (e.components.Sprite?.color) p.tint = e.components.Sprite.color;
+  if (e.components.Sprite?.offset) p.offset = String(e.components.Sprite.offset).split(',').map(Number) as [number, number];
   if (e.components.Sprite?.drawdepth) p.depth = e.components.Sprite.drawdepth;
   for (const [type, comp] of Object.entries(e.components as Raw)) {
     const t = translators[type];

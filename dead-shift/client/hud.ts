@@ -1,0 +1,295 @@
+// Everything on screen during a shift apart from the station itself.
+import { BRAND, CHANNELS, DEPARTMENTS, JOB, JOBS, PROTOS, isTable, shapeOf } from '../sim/content.ts';
+import { cells, gridSize } from '../sim/world.ts';
+import type { ItemView, State } from './state.ts';
+import { MAP, areaAt } from './state.ts';
+import { icon } from './atlas.ts';
+import { $, buzz, glyph, h, settings } from './dom.ts';
+import { keep, store } from './net.ts';
+import guide from '../content/ours/guide.json' with { type: 'json' };
+
+type Send = (m: object) => void;
+interface Inv { active: 0 | 1; hands: (ItemView | null)[]; slots: Record<string, ItemView>; ch: string[]; pull: string | null }
+const SLOT_NAMES: [string, string][] = [['head', 'Head'], ['eyes', 'Eyes'], ['ears', 'Ears'], ['mask', 'Mask'], ['neck', 'Neck'], ['jumpsuit', 'Uniform'], ['outer', 'Suit'], ['gloves', 'Gloves'], ['shoes', 'Shoes'], ['back', 'Back'], ['belt', 'Belt'], ['id', 'ID'], ['pocket1', 'Pocket'], ['pocket2', 'Pocket'], ['suitstorage', 'Clip']];
+const deptColor = (job: string) => { const d = DEPARTMENTS[JOB[job]?.department]; return d?.color?.slice(0, 7) ?? '#8a9294'; };
+export const channelName = (c: string) => ({ local: 'Say', whisper: 'Whisper', emote: 'Do', Common: 'Radio', Supply: 'Cargo', system: '' } as Record<string, string>)[c] ?? c;
+const chColor = (c: string) => (c === 'local' ? '#f2efe6' : c === 'whisper' ? '#b9c0c0' : c === 'emote' ? '#d8c9a4' : c === 'system' ? '#9fd6cf' : CHANNELS[c]?.color.slice(0, 7) ?? '#f2efe6');
+
+export class Hud {
+  root: HTMLElement; private send: Send; private st: State;
+  inv: Inv = { active: 0, hands: [null, null], slots: {}, ch: [], pull: null };
+  crew: { n: string; j: string }[] = []; muted: string[] = [];
+  name = ''; job = ''; code = ''; host = false; solo = false;
+  private ui: any = null; sheet = ''; private picked: ItemView | null = null; private channel = 'local';
+  private lines: any[] = []; private unread = 0; throwing = false;
+  onSheet: (open: number) => void = () => {}; onLeave: () => void = () => {}; onSettings: () => void = () => {}; onThrow: (on: boolean) => void = () => {};
+  nearest: () => string = () => '';
+  worldDrop: (x: number, y: number) => [number, number] = () => [0, 0];
+
+  constructor(root: HTMLElement, st: State, send: Send) {
+    this.root = root; this.send = send; this.st = st;
+    const btn = (id: string, g: string, label: string, fn: () => void) => h('button', { id, class: 'round', 'aria-label': label, title: label, onclick: () => { buzz(8); fn(); } }, glyph(g));
+    root.replaceChildren(
+      h('div', { id: 'top' }, h('div', { id: 'where' }, h('b', { id: 'area' }), h('span', { id: 'clock' })), h('div', { class: 'spring' }), btn('b-pda', 'pda', 'PDA', () => this.toggle('pda')), btn('b-menu', 'menu', 'Menu', () => this.toggle('menu'))),
+      h('div', { id: 'feed', 'aria-live': 'polite' }), h('div', { id: 'bubbles' }), h('div', { id: 'toasts' }), h('div', { id: 'line', hidden: true }, 'Connection lost. Getting you back in…'),
+      h('div', { id: 'stick' }, h('i')),
+      h('div', { id: 'pad' },
+        h('div', { id: 'side' }, btn('b-chat', 'chat', 'Talk', () => this.toggle('chat')), btn('b-bag', 'bag', 'Bag and clothes', () => this.openBag())),
+        h('div', { id: 'cards' }),
+        h('div', { id: 'acts' }, btn('b-swap', 'swap', 'Swap hands', () => send({ t: 'swap' })), btn('b-use', 'use', 'Use in hand', () => send({ t: 'use' })), btn('b-drop', 'drop', 'Drop', () => this.drop()), btn('b-throw', 'throw', 'Throw', () => this.setThrow(!this.throwing))),
+        h('div', { id: 'hands' })),
+      h('section', { id: 'sheet', hidden: true }), h('div', { id: 'radial', hidden: true }));
+    this.drawHands();
+    root.addEventListener('pointerdown', (e) => this.grab(e));
+  }
+
+  // ---- hands ---------------------------------------------------------------------
+  setInv(m: Inv) {
+    const had = this.inv.hands[this.inv.active]?.id;
+    this.inv = m; this.drawHands();
+    if (this.throwing && had !== m.hands[m.active]?.id) this.setThrow(false);
+    if (this.sheet === 'bag') this.drawBag();
+    if (this.sheet === 'chat') this.drawChat(false);
+  }
+  private item(i: ItemView, big = false) { return h('div', { class: `item${big ? ' big' : ''}${this.picked?.id === i.id ? ' picked' : ''}${i.on ? ' lit' : ''}`, 'data-item': i.id, title: i.n }, icon(i.p), i.c ? h('em', {}, i.c) : null); }
+  private drawHands() {
+    const { active, hands, pull } = this.inv;
+    $('#hands').replaceChildren(...[0, 1].map((i) => h('div', { class: `hand${active === i ? ' active' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, i ? 'Left' : 'Right'))),
+      h('div', { id: 'held' }, pull ? `Pulling ${pull}` : hands[active]?.n ?? ''));
+    const full = !!hands[active];
+    for (const b of ['#b-use', '#b-throw']) $<HTMLButtonElement>(b).disabled = !full;
+    $<HTMLButtonElement>('#b-drop').disabled = !full && !pull;
+  }
+  private drop() { this.send({ t: 'drop' }); }
+  setThrow(on: boolean) { this.throwing = on; $('#b-throw').classList.toggle('on', on); this.onThrow(on); if (on) this.toast('Tap where to throw it.'); }
+
+  // ---- dragging, and tapping instead of dragging --------------------------------------
+  private find(id: number): ItemView | null { return [...this.inv.hands, ...Object.values(this.inv.slots), ...(this.ui?.items ?? [])].find((i) => i?.id === id) ?? null; }
+  private place(spec: string): object | null { const [k, v] = spec.split(':'); return k === 'hand' ? { k, i: Number(v) } : k === 'slot' ? { k, s: v } : k === 'store' ? { k, id: Number(v) } : null; }
+  private move(i: ItemView, spec: string) { const to = this.place(spec); if (to) { buzz(10); this.send({ t: 'move', id: i.id, to }); } this.pickItem(null); }
+  private pickItem(i: ItemView | null) { this.picked = i; if (this.sheet === 'bag') this.drawBag(); }
+
+  private grab(e: PointerEvent) {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-item],[data-drop]'); if (!el || e.button > 0) return;
+    const itemEl = (e.target as HTMLElement).closest<HTMLElement>('[data-item]'), it = itemEl ? this.find(Number(itemEl.dataset.item)) : null;
+    e.preventDefault();
+    const x0 = e.clientX, y0 = e.clientY; let ghost: HTMLElement | null = null, over: Element | null = null, held = false;
+    const timer = it ? setTimeout(() => { held = true; buzz(15); this.askVerbs(x0, y0, it.id); }, 420) : 0;
+    const spot = (ev: PointerEvent) => { if (ghost) ghost.style.display = 'none'; const t = document.elementFromPoint(ev.clientX, ev.clientY); if (ghost) ghost.style.display = ''; return t; };
+    const mv = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId || held) return;
+      if (!ghost && it && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 9) { clearTimeout(timer); ghost = h('div', { id: 'ghost' }, icon(it.p)); document.body.append(ghost); itemEl!.classList.add('gone'); }
+      if (!ghost) return;
+      ghost.style.transform = `translate(${ev.clientX}px,${ev.clientY}px)`;
+      const o = spot(ev)?.closest('[data-drop]') ?? null; if (o !== over) { over?.classList.remove('over'); over = o; over?.classList.add('over'); }
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      clearTimeout(timer); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      over?.classList.remove('over'); itemEl?.classList.remove('gone');
+      if (ghost && it) {
+        const t = ev.type === 'pointerup' ? spot(ev) : null; ghost.remove();
+        const d = t?.closest<HTMLElement>('[data-drop]');
+        if (d) this.move(it, d.dataset.drop!); else if (t?.tagName === 'CANVAS' && !t.closest('#sheet')) { const [x, y] = this.worldDrop(ev.clientX, ev.clientY); this.send({ t: 'move', id: it.id, to: { k: 'floor', x, y } }); }
+        return;
+      }
+      if (held || ev.type !== 'pointerup') return;
+      const spec = el.closest<HTMLElement>('[data-drop]')?.dataset.drop, hand = el.closest<HTMLElement>('[data-hand]')?.dataset.hand;
+      if (this.picked && spec && this.picked.id !== it?.id) return this.move(this.picked, spec);
+      buzz(6);
+      if (hand != null) { if (Number(hand) !== this.inv.active) this.send({ t: 'hand', i: Number(hand) }); else if (it) this.send({ t: 'use' }); return; }
+      if (it) this.pickItem(this.picked?.id === it.id ? null : it);
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  askVerbs: (x: number, y: number, id: number) => void = () => {};
+
+  // ---- sheets --------------------------------------------------------------------------
+  toggle(k: string) { if (this.sheet === k) this.close(); else this.open(k); }
+  open(k: string) {
+    if (this.sheet === 'panel' || this.sheet === 'bag') { if (this.ui) this.send({ t: 'close' }); this.ui = null; }
+    this.sheet = k; this.picked = null; $('#sheet').hidden = false; $('#sheet').className = k; document.body.dataset.sheet = k; this.draw(); this.onSheet($('#sheet').offsetHeight); this.closeRadial();
+  }
+  close(tell = true) {
+    if (!this.sheet) return;
+    if (tell && this.ui) this.send({ t: 'close' });
+    this.ui = null; this.sheet = ''; this.picked = null; $('#sheet').hidden = true; delete document.body.dataset.sheet; this.onSheet(0); (document.activeElement as HTMLElement)?.blur?.();
+  }
+  private frame(title: Node | string, ...body: (Node | string | null)[]) {
+    $('#sheet').replaceChildren(h('header', {}, h('h2', {}, title), h('button', { class: 'round flat', 'aria-label': 'Close', onclick: () => this.close() }, glyph('close'))), h('div', { class: 'body' }, ...body));
+  }
+  private draw() { ({ bag: () => this.drawBag(), chat: () => this.drawChat(true), pda: () => this.drawPda(), menu: () => this.drawMenu(), panel: () => this.drawPanel(), guide: () => this.drawGuide() } as Record<string, () => void>)[this.sheet]?.(); }
+
+  private openBag() {
+    if (this.sheet === 'bag') return this.close();
+    this.open('bag');
+    const b = this.inv.slots.back ?? this.inv.hands.find((i) => i?.s) ?? this.inv.slots.belt;
+    if (b?.s) this.send({ t: 'verb', id: b.id, v: 'openBag' });
+  }
+  setPanel(m: any) {
+    if (!m.id) { if (this.ui) { this.ui = null; if (this.sheet === 'panel') this.close(false); else if (this.sheet === 'bag') this.drawBag(); } return; }
+    const fresh = this.ui?.id !== m.id; this.ui = m;
+    if (m.kind === 'bag') { if (this.sheet === 'bag') this.drawBag(); else { this.sheet = ''; this.open2('bag', m); } }
+    else if (m.kind === 'pda') { this.ui = null; this.send({ t: 'close' }); this.open('pda'); }
+    else if (fresh || this.sheet !== 'panel') this.open2('panel', m); else this.drawPanel();
+  }
+  private open2(k: string, m: any) { this.ui = null; this.open(k); this.ui = m; this.draw(); this.onSheet($('#sheet').offsetHeight); }
+
+  private drawBag() {
+    const u = this.ui?.kind === 'bag' ? this.ui : null, kids: (Node | null)[] = [];
+    if (u) {
+      const [w, hh] = gridSize(u.grid), wide = Math.min($('#sheet').clientWidth || innerWidth, 460) - 28, c = Math.floor(Math.min(46, wide / w));
+      const grid = h('div', { class: 'grid', 'data-drop': `store:${u.id}`, style: { width: `${w * c}px`, height: `${hh * c}px` } });
+      for (const [a, b, x, y] of u.grid) for (let j = b; j <= y; j++) for (let i = a; i <= x; i++) grid.append(h('i', { style: { left: `${i * c}px`, top: `${j * c}px`, width: `${c - 2}px`, height: `${c - 2}px` } }));
+      for (const it of u.items as Required<ItemView>[]) {
+        const sh = cells(shapeOf(PROTOS[it.p]), it.r), mw = Math.max(...sh.map((p) => p[0])) + 1, mh = Math.max(...sh.map((p) => p[1])) + 1;
+        const el = this.item(it); Object.assign(el.style, { left: `${it.x * c}px`, top: `${it.y * c}px`, width: `${mw * c - 2}px`, height: `${mh * c - 2}px` });
+        for (const [x, y] of sh) el.prepend(h('b', { style: { left: `${x * c}px`, top: `${y * c}px`, width: `${c - 2}px`, height: `${c - 2}px` } }));
+        const pic = el.querySelector('canvas')!, size = Math.min(Math.max(mw, mh) * c, 72); Object.assign(pic.style, { width: `${size}px`, height: `${size}px`, transform: `translate(-50%,-50%) rotate(${it.r * 90}deg)` });
+        grid.append(el);
+      }
+      kids.push(grid);
+    }
+    kids.push(this.actionRow());
+    const worn = h('div', { class: 'worn' }, SLOT_NAMES.filter(([s]) => s !== 'suitstorage' || this.inv.slots.outer).map(([s, n]) => { const it = this.inv.slots[s]; return h('div', { class: `slot${it && u?.id === it.id ? ' shown' : ''}`, 'data-drop': `slot:${s}`, role: 'button', 'aria-label': `${n}: ${it?.n ?? 'empty'}` }, it ? this.item(it) : null, h('span', {}, n)); }));
+    kids.push(worn);
+    this.frame(u ? u.n : 'What you are wearing', ...kids);
+  }
+  private actionRow() {
+    const i = this.picked;
+    if (!i) return h('p', { class: 'hint' }, 'Tap an item, then tap where it goes. Or drag it.');
+    const go = (n: string, fn: () => void) => h('button', { class: 'pill', onclick: () => { fn(); this.pickItem(null); } }, n), free = this.inv.hands.findIndex((x) => !x);
+    const v = (id: string) => () => this.send({ t: 'verb', id: i.id, v: id }), held = this.inv.hands.some((x) => x?.id === i.id), def = PROTOS[i.p];
+    return h('div', { class: 'row' }, h('b', { class: 'hint' }, i.n),
+      !held && free >= 0 && go('Take', () => this.move(i, `hand:${free}`)), held && def?.clothing && go('Wear', v('wear')), i.s && this.ui?.id !== i.id && go('Open', v('openBag')), def?.light?.toggle && go(i.on ? 'Turn off' : 'Turn on', v('toggle')),
+      go('Drop', () => this.send({ t: 'move', id: i.id, to: { k: 'floor', x: this.st.x, y: this.st.y } })), go('Examine', () => this.ask({ t: 'examine', id: i.id })));
+  }
+  ask: (m: object) => void = () => {};
+
+  private drawPanel() {
+    const u = this.ui; if (!u) return;
+    if (u.kind === 'vend') {
+      this.frame(u.n, h('div', { class: 'vend' }, (u.stock as [string, number][]).map(([p, n]) => h('button', { disabled: !n, onclick: () => { buzz(10); this.send({ t: 'vend', id: u.id, item: p }); } }, icon(p), h('span', {}, PROTOS[p]?.name ?? p), h('em', {}, n || 'Sold out')))));
+    } else if (u.kind === 'paper') {
+      const pen = this.inv.hands.some((i) => i && /Pen/.test(i.p)), ta = h('textarea', { value: u.text, readOnly: !pen, maxLength: 1200, placeholder: pen ? 'Write here' : 'Nothing written. Hold a pen to write.', 'aria-label': 'Paper' });
+      this.frame(u.n, ta, pen ? h('button', { class: 'main', onclick: () => { this.send({ t: 'write', id: u.id, text: ta.value }); this.close(); } }, 'Done writing') : null);
+    }
+  }
+
+  // ---- talking ---------------------------------------------------------------------------
+  chat(m: any, live = true) {
+    this.lines.push(m); if (this.lines.length > 120) this.lines.shift();
+    if (live) {
+      const f = $('#feed'), el = this.chatLine(m); f.append(el); while (f.children.length > 5) f.firstChild!.remove();
+      setTimeout(() => { el.classList.add('old'); setTimeout(() => el.remove(), 700); }, 9000);
+      if (this.sheet !== 'chat' && m.id !== this.st.me && m.ch !== 'system') { this.unread++; $('#b-chat').dataset.n = String(Math.min(99, this.unread)); }
+    }
+    if (this.sheet === 'chat') { const l = $('#log'); if (l) { const end = l.scrollHeight - l.scrollTop - l.clientHeight < 60; l.append(this.chatLine(m)); if (end) l.scrollTop = l.scrollHeight; } }
+  }
+  private chatLine(m: any) {
+    const c = chColor(m.ch);
+    if (m.ch === 'emote') return h('p', { style: { color: c }, class: 'em' }, `${m.n} ${m.x}`);
+    if (m.ch === 'system') return h('p', { style: { color: c } }, m.x);
+    return h('p', { style: { color: c } }, m.ch !== 'local' && h('small', {}, channelName(m.ch)), h('b', {}, m.n), ` ${m.x}`);
+  }
+  private draft = '';
+  private drawChat(full: boolean) {
+    const chans = ['local', 'whisper', ...this.inv.ch, 'emote']; if (!chans.includes(this.channel)) this.channel = 'local';
+    const chips = h('div', { class: 'chips', role: 'tablist' }, chans.map((c) => h('button', { class: c === this.channel ? 'on' : '', style: { '--c': chColor(c) } as any, role: 'tab', 'aria-selected': c === this.channel, onclick: () => { this.channel = c; this.drawChat(false); $('#say').focus(); } }, channelName(c))));
+    chips.querySelectorAll('button').forEach((b, i) => b.style.setProperty('--c', chColor(chans[i])));
+    if (!full && $('#sheet .chips')) { $('#sheet .chips').replaceWith(chips); return; }
+    this.unread = 0; delete $('#b-chat').dataset.n;
+    const input = h('input', { id: 'say', maxLength: 240, placeholder: 'Say something', autocomplete: 'off', value: this.draft, enterKeyHint: 'send', 'aria-label': 'Message', oninput: () => { this.draft = input.value; } });
+    const go = () => { const text = input.value.trim(); if (!text) return; this.send({ t: 'say', ch: this.channel, text }); input.value = this.draft = ''; buzz(8); };
+    const area = areaAt(this.st.x, this.st.y)?.name ?? 'the station', near = this.nearest() || 'someone';
+    const phrases = ['Hello!', 'Thanks!', 'Yes', 'No', `Follow me, ${near}`, `I am in ${area}`, `Help! ${area}!`, 'Where are you?', 'Open the door please', `Has anyone seen ${near}?`];
+    this.frame('Talk', h('div', { id: 'log' }, this.lines.slice(-60).map((m) => this.chatLine(m))),
+      h('div', { class: 'chips quick' }, phrases.map((p) => h('button', { onclick: () => { this.send({ t: 'say', ch: this.channel === 'emote' ? 'local' : this.channel, text: p }); buzz(8); } }, p))), chips,
+      h('form', { onsubmit: (e: Event) => { e.preventDefault(); go(); } }, input, h('button', { class: 'round', 'aria-label': 'Send' }, glyph('send'))));
+    const l = $('#log'); l.scrollTop = l.scrollHeight;
+    if (matchMedia('(pointer:fine)').matches) input.focus();
+  }
+
+  // ---- PDA, menu, guide ----------------------------------------------------------------------
+  private tab = 'Map';
+  private drawPda() {
+    const tabs = ['Map', 'Crew', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
+    const bar = h('div', { class: 'chips' }, tabs.map((t) => h('button', { class: t === this.tab ? 'on' : '', onclick: () => { this.tab = t; this.drawPda(); } }, t)));
+    if (this.tab === 'Map') body.append(this.map());
+    if (this.tab === 'Notes') body.append(h('textarea', { value: store(`notes.${this.code}`, ''), placeholder: 'Notes for yourself. Kept on this device.', 'aria-label': 'Notes', oninput: (e: Event) => keep(`notes.${this.code}`, (e.target as HTMLTextAreaElement).value) }));
+    if (this.tab === 'Guide') body.append(this.guideList());
+    if (this.tab === 'Crew') {
+      const by = new Map<string, typeof this.crew>(); for (const c of this.crew) { const d = JOB[c.j]?.department ?? 'Civilian'; by.set(d, [...(by.get(d) ?? []), c]); }
+      const order = Object.values(DEPARTMENTS).sort((a, b) => b.weight - a.weight).map((d) => d.id);
+      for (const [d, list] of [...by].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))) body.append(h('h3', { style: { '--c': deptColor(list[0].j) } }, DEPARTMENTS[d]?.name ?? d), h('ul', { class: 'crew' }, list.map((c) => h('li', {}, h('b', {}, c.n), h('span', {}, JOB[c.j]?.name ?? c.j)))));
+      body.querySelectorAll('h3').forEach((e, i) => (e as HTMLElement).style.setProperty('--c', deptColor([...by].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))[i][1][0].j)));
+    }
+    this.frame(h('span', {}, this.name, h('small', {}, JOB[this.job]?.name ?? '')), bar, body);
+  }
+  private map() {
+    const k = 6, c = h('canvas', { width: MAP.w * k, height: MAP.h * k, class: 'map' }), g = c.getContext('2d')!;
+    for (let i = 0; i < MAP.floor.length; i++) if (MAP.floor[i]) {
+      const x = i % MAP.w, y = Math.floor(i / MAP.w), a = MAP.area[i] ? MAP.areas[MAP.area[i] - 1] : null, d = a && DEPARTMENTS[a.dept];
+      g.globalAlpha = 1; g.fillStyle = MAP.wall[i] ? '#d9d5c7' : a?.maint ? '#2b3231' : '#3a4342'; g.fillRect(x * k, y * k, k, k);
+      if (!MAP.wall[i] && d && a.dept !== 'Civilian' && !a.maint) { g.globalAlpha = 0.45; g.fillStyle = d.color.slice(0, 7); g.fillRect(x * k, y * k, k, k); }
+    }
+    g.globalAlpha = 1; g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(this.st.x * k, this.st.y * k, 9, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+    const box = h('div', { class: 'mapbox' }, c, ...['Security', 'Command', 'Medical', 'Science', 'Engineering', 'Cargo', 'Service'].map((d) => {
+      const own = MAP.areas.map((a, i) => ({ a, i: i + 1 })).filter((o) => o.a.dept === d && !o.a.maint); let sx = 0, sy = 0, n = 0;
+      MAP.area.forEach((v, i) => { if (own.some((o) => o.i === v)) { sx += i % MAP.w; sy += Math.floor(i / MAP.w); n++; } });
+      return h('span', { style: { left: `${(sx / n / MAP.w) * 100}%`, top: `${(sy / n / MAP.h) * 100}%` } }, d);
+    }));
+    return h('div', {}, box, h('p', { class: 'hint' }, `You are in ${areaAt(this.st.x, this.st.y)?.name ?? 'a doorway'}.`));
+  }
+  private guideList() { return h('div', { class: 'guide' }, guide.map((p) => h('details', { open: p.id === this.page }, h('summary', {}, p.title), p.text.map((t) => h('p', {}, t))))); }
+  private page = 'start';
+  openGuide(id: string) { this.page = id; this.tab = 'Guide'; this.open('pda'); }
+  private drawGuide() { this.frame('Guide', this.guideList()); }
+
+  private drawMenu() {
+    const link = `${location.origin}${location.pathname}?join=${this.code}`;
+    const others = this.crew.filter((c) => c.n !== this.name);
+    const sel = h('select', { 'aria-label': 'Crew member' }, others.map((c) => h('option', { value: c.n }, c.n)));
+    const act = (n: string, m: () => object, warn = '') => h('button', { class: `pill${warn}`, onclick: () => { this.ask(m()); buzz(8); } }, n);
+    this.frame('Shift', this.solo ? h('p', {}, 'You are playing alone. The shift pauses while the game is in the background.')
+      : h('div', { class: 'code' }, h('span', {}, 'Room code'), h('strong', {}, this.code), h('button', { class: 'pill', onclick: async (e: Event) => { const b = e.target as HTMLElement; try { if (navigator.share) await navigator.share({ title: BRAND.game ?? 'Dead Shift', url: link }); else { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; } } catch { b.textContent = link; } } }, 'Share link')),
+      h('button', { class: 'wide', onclick: () => this.onSettings() }, 'Settings'), h('button', { class: 'wide', onclick: () => this.openGuide('start') }, 'How to play'),
+      this.solo ? null : h('details', {}, h('summary', {}, 'Someone is spoiling it'), sel, h('div', { class: 'row' },
+        act('Mute', () => ({ t: 'mute', name: sel.value })), act('Report', () => ({ t: 'report', name: sel.value, why: 'Reported from the menu' })), act('Vote to remove', () => ({ t: 'votekick', name: sel.value })),
+        this.host && act('Remove now', () => ({ t: 'host', do: 'kick', name: sel.value }), ' warn'))),
+      this.host && !this.solo ? h('div', { class: 'row' }, act('Lock the shift', () => ({ t: 'host', do: 'lock', on: true })), act('Unlock', () => ({ t: 'host', do: 'lock', on: false }))) : null,
+      h('button', { class: 'wide warn', onclick: () => this.onLeave() }, 'Leave the shift'));
+  }
+
+  // ---- pop-ups --------------------------------------------------------------------------------
+  toast(text: string, tone = '') { const b = $('#toasts'); for (const c of b.children) if (c.textContent === text) c.remove(); const el = h('p', { class: tone }, text); b.append(el); while (b.children.length > 3) b.firstChild!.remove(); setTimeout(() => el.remove(), 2600 + text.length * 35); }
+  card(id: string, ...kids: (Node | string)[]) { document.getElementById(id)?.remove(); if (kids.length) $('#cards').append(h('div', { id, class: 'card' }, ...kids)); }
+  offer(m: any) {
+    if (!m.item) return this.card('offer'); buzz([20, 60, 20]);
+    const say = (yes: boolean) => () => { this.ask({ t: 'offer', yes }); this.card('offer'); };
+    this.card('offer', icon(m.item.p), h('p', {}, h('b', {}, m.from), ` offers you ${m.item.n}`), h('button', { class: 'main', onclick: say(true) }, 'Take'), h('button', { class: 'pill', onclick: say(false) }, 'No'));
+  }
+  vote(m: any) { const say = (yes: boolean) => () => { this.ask({ t: 'vote', yes }); this.card('vote'); }; this.card('vote', h('p', {}, `Remove ${m.name} from the shift?`), h('button', { class: 'pill warn', onclick: say(true) }, 'Remove'), h('button', { class: 'pill', onclick: say(false) }, 'Keep')); setTimeout(() => this.card('vote'), 30000); }
+  examine(m: any) {
+    const page = guide.find((g) => g.about.some((a) => m.p.includes(a))), [head, ...rest] = String(m.text).split('\n');
+    this.card('look', h('button', { class: 'round flat x', 'aria-label': 'Close', onclick: () => this.card('look') }, glyph('close')), h('div', {}, h('b', {}, head), ...rest.map((l) => h('p', {}, l)), page ? h('button', { class: 'link', onclick: () => { this.card('look'); this.openGuide(page.id); } }, `Guide: ${page.title}`) : ''));
+    clearTimeout(this.lookTimer); this.lookTimer = window.setTimeout(() => this.card('look'), 9000 + m.text.length * 30);
+  }
+  private lookTimer = 0;
+
+  closeRadial() { $('#radial').hidden = true; }
+  /** Choices around the finger. When several things share the spot, asks which one first. */
+  radial(px: number, py: number, list: { id: number; p: string; n: string; v: { v: string; name: string }[] }[]) {
+    const r = $('#radial'); if (!list.length) return this.closeRadial();
+    const show = (t: (typeof list)[number]) => {
+      const n = t.v.length, big = Math.min(settings.text, 1.25), R = Math.max(80, (n * 66 * big) / (2 * Math.PI)) , pad = R + 36 * big;
+      const cx = Math.max(pad, Math.min(innerWidth - pad, px)), cy = Math.max(pad + 40, Math.min(innerHeight - pad, py));
+      r.replaceChildren(h('div', { class: 'hub', style: { left: `${cx}px`, top: `${cy}px` } }, t.p === 'Human' ? null : icon(t.p), h('span', {}, t.n)),
+        ...t.v.map((v, i) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2; return h('button', { style: { left: `${cx + Math.cos(a) * R}px`, top: `${cy + Math.sin(a) * R}px` }, onclick: () => { buzz(10); this.closeRadial(); if (v.v === 'examine') this.ask({ t: 'examine', id: t.id }); else this.send({ t: 'verb', id: t.id, v: v.v }); } }, v.name); }));
+    };
+    if (list.length === 1) show(list[0]);
+    else r.replaceChildren(h('div', { class: 'pick', style: { left: `${Math.max(8, Math.min(innerWidth - 228, px - 110))}px`, top: `${Math.max(60, Math.min(innerHeight - 60 - Math.min(list.length, 7) * 52, py - 60))}px` } }, list.map((t) => h('button', { onclick: () => { buzz(6); show(t); } }, t.p === 'Human' ? h('i') : icon(t.p), h('span', {}, t.n)))));
+    r.hidden = false; r.onpointerdown = (e) => { if (e.target === r) this.closeRadial(); };
+  }
+}
+void JOBS; void isTable;

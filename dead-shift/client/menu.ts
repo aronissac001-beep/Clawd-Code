@@ -1,0 +1,111 @@
+// The screens before a shift: title, character, jobs, settings and credits.
+import { BRAND, DEPARTMENTS, JOB, JOBS, PROTOS } from '../sim/content.ts';
+import type { Look } from '../sim/world.ts';
+import looks from '../content/ours/looks.json' with { type: 'json' };
+import names from '../content/ours/names.json' with { type: 'json' };
+import artCredits from '../content/atlas/credits.json?url';
+import soundCredits from '../content/audio/credits.json?url';
+import guide from '../content/ours/guide.json' with { type: 'json' };
+import { applySettings, buzz, glyph, h, settings } from './dom.ts';
+import { portrait } from './atlas.ts';
+import { personLayers } from './view.ts';
+import { hasServer, keep, store } from './net.ts';
+import { play, setVolume, wakeAudio } from './audio.ts';
+
+export interface Character { name: string; look: Look; job: string }
+const any = <T>(l: T[]) => l[Math.floor(Math.random() * l.length)];
+export const me: Character = store('me', null as any) ?? fresh();
+function fresh(): Character { const body = Math.random() < 0.5 ? 'm' as const : 'f' as const; return { name: `${any(body === 'm' ? names.first_m : names.first_f)} ${any(names.last)}`, job: 'Passenger', look: { body, skin: any(looks.skin), hair: any(body === 'm' ? looks.hair_m : looks.hair_f), hairColor: any(looks.hairColor), beard: '', eyes: any(looks.eyes) } }; }
+const save = () => keep('me', me);
+
+const box = () => document.querySelector<HTMLElement>('#menu')!;
+function screen(cls: string, back: (() => void) | null, title: string, ...kids: (Node | string | null | false)[]) {
+  box().hidden = false; box().className = cls;
+  box().replaceChildren(h('div', { class: 'panel' }, back || title ? h('header', {}, back && h('button', { class: 'round flat', 'aria-label': 'Back', onclick: () => { buzz(6); back(); } }, glyph('back')), h('h2', {}, title)) : null, ...kids));
+  box().scrollTop = 0;
+}
+export const hideMenu = () => { box().hidden = true; box().replaceChildren(); };
+const btn = (label: string, fn: (e: Event) => void, cls = 'wide') => h('button', { class: cls, onclick: (e: Event) => { wakeAudio(); buzz(8); play('click', 0.4); fn(e); } }, label);
+
+export function gearOf(job: string, body: 'm' | 'f') {
+  const j = JOB[job], w: Record<string, string> = {}; if (!j) return w;
+  for (const g of j.gear) if (!g.optional) Object.assign(w, body === 'm' || g.options.length < 2 ? g.options[0].equipment : (g.options.find((o) => /skirt/i.test(Object.values(o.equipment).join())) ?? g.options[0]).equipment);
+  for (const [k, v] of Object.entries(j.base.equipment)) w[k] ??= v;
+  return Object.fromEntries(Object.entries(w).filter(([, v]) => PROTOS[v]));
+}
+const picture = (c: Character, dir = 0) => portrait(personLayers({ n: '', l: c.look, w: gearOf(c.job, c.look.body), h: [] }), dir);
+
+export interface Go { solo(): void; join(code: string): void; host(o: { public: boolean; name: string }): Promise<void> }
+let go: Go;
+export function setGo(g: Go) { go = g; }
+
+export function title(note = '') {
+  const code = h('input', { maxLength: 4, placeholder: 'CODE', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, 'aria-label': 'Room code', oninput: () => { code.value = code.value.toUpperCase().replace(/[^A-Z]/g, ''); } });
+  const rooms = h('div', { id: 'rooms' });
+  screen('title', null, '',
+    h('div', { class: 'sign' }, h('h1', {}, BRAND.game), h('p', {}, `${BRAND.station}, a ${BRAND.company} workplace`)),
+    note ? h('p', { class: 'note' }, note) : null,
+    h('button', { class: 'who', onclick: () => { buzz(6); character(() => title()); } }, picture(me), h('span', {}, h('b', {}, me.name), h('small', {}, 'Change how you look'))),
+    btn('Play alone', () => go.solo(), 'wide main'),
+    hasServer ? btn('Host a shift', () => hostScreen()) : null,
+    hasServer ? h('form', { class: 'join', onsubmit: (e: Event) => { e.preventDefault(); if (code.value.length === 4) { wakeAudio(); go.join(code.value); } } }, code, h('button', { class: 'wide' }, 'Join')) : h('p', { class: 'hint' }, 'This copy plays alone with a full stand-in crew. To play with friends, run the online host; the project notes say how.'),
+    rooms,
+    h('nav', {}, btn('How to play', () => help(() => title()), 'link'), btn('Settings', () => settingsScreen(() => title()), 'link'), btn('Credits', () => void credits(), 'link')));
+  if (hasServer) void fetch('/api/rooms').then((r) => r.json()).then((m) => { if (m.rooms?.length && rooms.isConnected) rooms.replaceChildren(h('h3', {}, 'Open shifts'), ...m.rooms.map((r: any) => h('button', { class: 'room', onclick: () => { wakeAudio(); go.join(r.code); } }, h('b', {}, r.name), h('span', {}, `${r.humans} playing, ${Math.floor(r.clock / 60)} min in`)))); }).catch(() => { /* no host: solo still works */ });
+}
+
+function hostScreen() {
+  const name = h('input', { value: `${me.name.split(' ')[0]}'s shift`, maxLength: 32, 'aria-label': 'Shift name' }), pub = h('input', { type: 'checkbox' }), err = h('p', { class: 'note', hidden: true });
+  screen('', () => title(), 'Host a shift', h('label', {}, 'Name', name), h('label', { class: 'check' }, pub, 'Show it in the list of open shifts'), h('p', { class: 'hint' }, 'You get a four-letter code to share. Empty jobs are filled by stand-ins, up to a crew of 24.'), err,
+    btn('Open the shift', (e) => { const b = e.target as HTMLButtonElement; b.disabled = true; go.host({ public: pub.checked, name: name.value }).catch((x) => { err.textContent = String(x.message ?? x); err.hidden = false; b.disabled = false; }); }, 'wide main'));
+}
+
+export function character(back: () => void) {
+  const draw = () => {
+    const y = box().scrollTop, l = me.look, set = (k: keyof Look, v: string) => { (l as any)[k] = v; save(); draw(); };
+    const swatches = (k: keyof Look, list: string[], label: string) => h('div', { class: 'swatches', role: 'group', 'aria-label': label }, list.map((c) => h('button', { class: l[k] === c ? 'on' : '', style: { background: c }, 'aria-label': `${label} ${list.indexOf(c) + 1}`, onclick: () => set(k, c) })));
+    const heads = (k: 'hair' | 'beard', list: string[]) => h('div', { class: 'heads' }, list.map((v) => { const c = portrait(personLayers({ n: '', l: { ...l, [k]: v }, w: {}, h: [] })); return h('button', { class: l[k] === v ? 'on' : '', 'aria-label': v || 'None', onclick: () => set(k, v) }, c); }));
+    const name = h('input', { value: me.name, maxLength: 26, 'aria-label': 'Name', oninput: () => { me.name = name.value; save(); } });
+    screen('', () => { if (me.name.trim().length < 2) me.name = fresh().name; save(); back(); }, 'Your character',
+      h('div', { class: 'stage' }, picture(me, 0), picture(me, 2), picture(me, 1)),
+      h('div', { class: 'join' }, name, btn('Random', () => { const f = fresh(); me.name = f.name; me.look = f.look; save(); draw(); }, 'pill')),
+      h('div', { class: 'chips' }, (['f', 'm'] as const).map((b) => h('button', { class: l.body === b ? 'on' : '', onclick: () => { if (b === 'f') l.beard = ''; set('body', b); } }, b === 'f' ? 'Body A' : 'Body B'))),
+      h('h3', {}, 'Skin'), swatches('skin', looks.skin, 'Skin'), h('h3', {}, 'Hair'), heads('hair', [...new Set([...(l.body === 'm' ? looks.hair_m : looks.hair_f), ...looks.hair_m, ...looks.hair_f])].filter((x) => x).concat('')), swatches('hairColor', looks.hairColor, 'Hair colour'),
+      h('h3', {}, 'Beard'), heads('beard', looks.beard), h('h3', {}, 'Eyes'), swatches('eyes', looks.eyes, 'Eyes'));
+    box().scrollTop = y;
+  };
+  draw();
+}
+
+/** After connecting: pick a job and start. */
+export function jobs(m: { code: string; name: string; humans: number; crew: number; open: Record<string, number>; clock: number; solo: boolean }, start: () => void, leave: () => void) {
+  if (!(m.open[me.job] > 0)) me.job = 'Passenger';
+  const draw = () => {
+    const y = box().scrollTop, order = Object.values(DEPARTMENTS).sort((a, b) => b.weight - a.weight), J = JOB[me.job];
+    screen('jobs', leave, m.solo ? 'Choose a job' : m.name || `Shift ${m.code}`,
+      m.solo ? null : h('p', { class: 'hint' }, `Code ${m.code}. ${m.humans === 1 ? '1 player' : `${m.humans} players`} aboard, ${Math.floor(m.clock / 60)} minutes in.`),
+      h('div', { class: 'desk' }, h('button', { class: 'stage', 'aria-label': 'Change how you look', onclick: () => character(() => draw()) }, picture(me)), h('div', {}, h('b', {}, me.name), h('strong', {}, J.name), h('p', {}, J.desc))),
+      ...order.map((d) => { const list = JOBS.filter((j) => j.department === d.id && m.open[j.id] != null).sort((a, b) => b.weight - a.weight); return list.length ? h('section', {}, h('h3', { class: 'dept' }, h('i', { style: { background: d.color.slice(0, 7) } }), d.name), h('div', { class: 'joblist' }, list.map((j) => h('button', { class: j.id === me.job ? 'on' : '', disabled: m.open[j.id] <= 0, onclick: () => { me.job = j.id; save(); buzz(6); draw(); } }, j.name, m.open[j.id] <= 0 ? h('small', {}, 'Taken') : null)))) : null; }),
+      h('footer', {}, btn('Start the shift', start, 'wide main')));
+    box().scrollTop = y;
+  };
+  draw();
+}
+
+export function settingsScreen(back: () => void) {
+  const check = (k: 'left' | 'reduce' | 'haptics' | 'saver', label: string, hint: string) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: settings[k], onchange: (e: Event) => { settings[k] = (e.target as HTMLInputElement).checked; applySettings(); } }), h('span', {}, label, h('small', {}, hint)));
+  const range = (label: string, k: 'text' | 'volume', min: number, max: number) => h('label', {}, label, h('input', { type: 'range', min, max, step: 0.05, value: settings[k], oninput: (e: Event) => { settings[k] = Number((e.target as HTMLInputElement).value); applySettings(); setVolume(settings.volume); } }));
+  screen('', back, 'Settings', range('Text size', 'text', 0.85, 1.5), range('Sound', 'volume', 0, 1), check('left', 'Left-handed', 'Walking pad on the right, hands on the left'), check('reduce', 'Calm motion', 'No shaking, bobbing or spinning'), check('haptics', 'Vibration', 'Small buzz when you press things, where the phone allows it'), check('saver', 'Battery saver', 'Draws 30 frames a second instead of 60'));
+}
+export function help(back: () => void) { screen('', back, 'How to play', h('div', { class: 'guide' }, guide.map((p, i) => h('details', { open: i === 0 }, h('summary', {}, p.title), p.text.map((t) => h('p', {}, t)))))); }
+
+async function credits() {
+  const list = h('div', { class: 'credits' }, h('p', {}, 'Loading…'));
+  screen('', () => title(), 'Credits',
+    h('p', {}, `${BRAND.game} is an original game that borrows its rules, numbers and much of its art from open projects. It is not connected to or endorsed by any of them.`),
+    h('p', {}, 'Game data is from Space Station 14 by Space Wizards Federation, used under the MIT licence. Pictures and sounds below were changed only by cropping, packing and tinting, and stay under their own licences.'), list);
+  const [art, sound] = await Promise.all([artCredits, soundCredits].map((u) => fetch(u).then((r) => r.json())));
+  const url = (l: string) => { const m = /^(CC-BY(?:-SA)?|CC0)-?([\d.]+)?/.exec(l); return m ? (m[1] === 'CC0' ? 'https://creativecommons.org/publicdomain/zero/1.0/' : `https://creativecommons.org/licenses/${m[1].slice(3).toLowerCase()}/${m[2] ?? '3.0'}/`) : ''; };
+  list.replaceChildren(h('h3', {}, 'Pictures'), ...art.map((c: any) => h('details', {}, h('summary', {}, `${c.by || 'Unknown'}`), h('p', {}, h('a', { href: url(c.licence), target: '_blank', rel: 'noopener' }, c.licence)), h('p', { class: 'files' }, c.files.join(', ')))),
+    h('h3', {}, 'Sounds'), ...sound.map((c: any) => h('details', {}, h('summary', {}, c.by), h('p', {}, h('a', { href: url(c.license), target: '_blank', rel: 'noopener' }, c.license), ` ${c.source ?? ''}`), h('p', { class: 'files' }, c.file))));
+}

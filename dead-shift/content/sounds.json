@@ -1,0 +1,134 @@
+{
+ "comment": "Sounds the game plays, by name. Paths are inside SS14 Resources/Audio; own:<name> is made by our own code in tools/synth.ts. Built into one file by tools/build-sounds.ts.",
+ "airlock_open": [
+  "Machines/airlock_open.ogg"
+ ],
+ "airlock_close": [
+  "Machines/airlock_close.ogg"
+ ],
+ "airlock_deny": [
+  "Machines/airlock_deny.ogg"
+ ],
+ "airlock_ext_open": [
+  "Machines/airlock_open.ogg"
+ ],
+ "airlock_ext_close": [
+  "Machines/airlock_close.ogg"
+ ],
+ "locker_open": [
+  "Items/toolbox_open.ogg"
+ ],
+ "locker_close": [
+  "Items/toolbox_close.ogg"
+ ],
+ "locker_bang": [
+  "Effects/metal_thud1.ogg",
+  "Effects/metal_thud2.ogg"
+ ],
+ "lock_on": [
+  "own:clunk"
+ ],
+ "lock_off": [
+  "own:clunk"
+ ],
+ "deny": [
+  "Machines/buzz-sigh.ogg"
+ ],
+ "id_swipe": [
+  "Machines/id_insert.ogg"
+ ],
+ "id_insert": [
+  "Machines/id_insert.ogg"
+ ],
+ "keyboard": [
+  "Machines/quickbeep.ogg"
+ ],
+ "vend": [
+  "Machines/machine_vend_hot_drink.ogg"
+ ],
+ "click": [
+  "Machines/lightswitch.ogg"
+ ],
+ "drop": [
+  "Effects/soft_thump.ogg"
+ ],
+ "pickup": [
+  "own:pickup"
+ ],
+ "rustle": [
+  "own:rustle1",
+  "own:rustle2",
+  "own:rustle3"
+ ],
+ "equip": [
+  "own:cloth"
+ ],
+ "throw": [
+  "own:whoosh"
+ ],
+ "slip": [
+  "own:slip"
+ ],
+ "buckle": [
+  "own:buckle"
+ ],
+ "unbuckle": [
+  "own:unbuckle"
+ ],
+ "grab": [
+  "own:pickup"
+ ],
+ "page": [
+  "Effects/card_drag.ogg"
+ ],
+ "pen": [
+  "Items/pen_click.ogg"
+ ],
+ "horn": [
+  "own:honk"
+ ],
+ "squeak": [
+  "own:squeak"
+ ],
+ "clownstep": [
+  "Effects/Footsteps/jesterstep1.ogg",
+  "Effects/Footsteps/jesterstep2.ogg"
+ ],
+ "step_floor": [
+  "Effects/Footsteps/floor1.ogg",
+  "Effects/Footsteps/floor2.ogg",
+  "Effects/Footsteps/floor3.ogg",
+  "Effects/Footsteps/floor4.ogg"
+ ],
+ "step_tile": [
+  "Effects/Footsteps/tile1.ogg",
+  "Effects/Footsteps/tile2.ogg",
+  "Effects/Footsteps/tile3.ogg"
+ ],
+ "step_plating": [
+  "Effects/Footsteps/plating1.ogg",
+  "Effects/Footsteps/plating2.ogg",
+  "Effects/Footsteps/plating3.ogg",
+  "Effects/Footsteps/plating4.ogg"
+ ],
+ "step_hull": [
+  "Effects/Footsteps/hull1.ogg",
+  "Effects/Footsteps/hull2.ogg",
+  "Effects/Footsteps/hull3.ogg"
+ ],
+ "step_wood": [
+  "Effects/Footsteps/wood1.ogg",
+  "Effects/Footsteps/wood2.ogg",
+  "Effects/Footsteps/wood3.ogg"
+ ],
+ "step_carpet": [
+  "Effects/Footsteps/carpet1.ogg",
+  "Effects/Footsteps/carpet2.ogg",
+  "Effects/Footsteps/carpet3.ogg"
+ ],
+ "step_grass": [
+  "Effects/Footsteps/grass1.ogg",
+  "Effects/Footsteps/grass2.ogg",
+  "Effects/Footsteps/grass3.ogg"
+ ]
+}

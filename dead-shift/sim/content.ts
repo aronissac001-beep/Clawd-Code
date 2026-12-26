@@ -13,7 +13,7 @@ export type FillTable =
 
 export interface Proto {
   id: string; name: string; desc: string;
-  sprite: SpriteLayer[]; tint?: string; depth?: string; layers?: string[]; occluder?: boolean;
+  sprite: SpriteLayer[]; tint?: string; offset?: [number, number]; depth?: string; layers?: string[]; occluder?: boolean;
   item?: { size: string; shape?: number[][]; heldPrefix?: string; sprite?: string };
   clothing?: { slots: string[]; sprite: string; quickEquip: boolean; prefix?: string; state?: string; visuals?: any };
   storage?: { grid: number[][]; maxSize?: string; whitelistTags?: string[]; whitelistComps?: string[]; blacklistTags?: string[] };

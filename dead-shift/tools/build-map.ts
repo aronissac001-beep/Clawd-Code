@@ -139,12 +139,12 @@ ROOMS.forEach((r, i) => {
   for (let guard = 0; guard < 40; guard++) {
     const far = tiles.map(([x, y]) => ({ x, y, d: Math.min(...lit.map((l) => Math.hypot(l.fx - x, l.fy - y)), 99) })).sort((a, b) => b.d - a.d)[0];
     if (lit.length && far.d <= reach) break;
-    const options = spots.filter((s) => !lit.some((l) => l.fx === s.fx && l.fy === s.fy));
+    const options = spots.filter((s) => !wallUsed.has(at(s.wx, s.wy)) && !lit.some((l) => l.fx === s.fx && l.fy === s.fy));
     if (!options.length) break;
     const cover = (s: Spot) => tiles.filter(([x, y]) => Math.hypot(s.fx - x, s.fy - y) <= reach && !lit.some((l) => Math.hypot(l.fx - x, l.fy - y) <= reach)).length;
     const best = options.map((s) => ({ s, v: cover(s) + (s.d === 0 ? 0.5 : 0) })).sort((a, b) => b.v - a.v)[0].s;
     if (lit.length && cover(best) === 0) break;
-    lit.push(best);
+    lit.push(best); wallUsed.add(at(best.wx, best.wy));
     entities.push({ p: r.maint ? 'PoweredSmallLight' : 'Poweredlight', x: best.fx, y: best.fy, d: best.d, area: i + 1, ...(r.light ? { color: r.light } : {}) });
   }
   if (r.sign) { // outside, beside the door people use

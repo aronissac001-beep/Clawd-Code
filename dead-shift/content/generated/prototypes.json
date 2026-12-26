@@ -15,6 +15,10 @@
     "key": "ApcVisualLayers.ChargeState"
    }
   ],
+  "offset": [
+   0,
+   -0.25
+  ],
   "depth": "WallMountedItems",
   "light": {
    "radius": 1.5,
@@ -94,6 +98,10 @@
     "glow": true,
     "key": "airAlarmState"
    }
+  ],
+  "offset": [
+   0,
+   -0.25
   ],
   "depth": "WallMountedItems",
   "tags": [
@@ -41296,6 +41304,10 @@
     "key": "CryoPodVisualLayers.Base"
    }
   ],
+  "offset": [
+   0,
+   0.5
+  ],
   "depth": "Mobs",
   "layers": [
    "MachineLayer"
@@ -46177,6 +46189,10 @@
     "key": "OpenableVisuals.Layer"
    }
   ],
+  "offset": [
+   0,
+   -0.25
+  ],
   "depth": "WallMountedItems",
   "tags": [
    "Structure"
@@ -46266,6 +46282,10 @@
     "state": "fire_0",
     "key": "fireAlarmState"
    }
+  ],
+  "offset": [
+   0,
+   -0.25
   ],
   "depth": "WallMountedItems",
   "tags": [
@@ -50865,6 +50885,10 @@
     "key": "PowerDeviceVisualLayers.Powered"
    }
   ],
+  "offset": [
+   0,
+   -0.25
+  ],
   "depth": "SmallObjects",
   "tags": [
    "Structure"
@@ -51653,6 +51677,10 @@
     "key": "MicrowaveVisualizerLayers.BaseUnlit"
    }
   ],
+  "offset": [
+   0,
+   0.2
+  ],
   "depth": "SmallObjects",
   "layers": [
    "TabletopMachineLayer"
@@ -51694,6 +51722,10 @@
     "state": "beakerSlot1",
     "key": "SolutionContainerLayers.Fill"
    }
+  ],
+  "offset": [
+   0,
+   0.1
   ],
   "depth": "LargeObjects",
   "layers": [
@@ -61488,6 +61520,10 @@
     "state": "plant-01"
    }
   ],
+  "offset": [
+   0,
+   0.3
+  ],
   "depth": "Overdoors",
   "layers": [],
   "item": {
@@ -61507,6 +61543,10 @@
     "rsi": "Structures/Furniture/potted_plants.rsi",
     "state": "plant-10"
    }
+  ],
+  "offset": [
+   0,
+   0.3
   ],
   "depth": "Overdoors",
   "layers": [],
@@ -61528,6 +61568,10 @@
     "state": "plant-14"
    }
   ],
+  "offset": [
+   0,
+   0.3
+  ],
   "depth": "Overdoors",
   "layers": [],
   "item": {
@@ -61547,6 +61591,10 @@
     "rsi": "Structures/Furniture/potted_plants.rsi",
     "state": "plant-19"
    }
+  ],
+  "offset": [
+   0,
+   0.3
   ],
   "depth": "Overdoors",
   "layers": [],
@@ -61568,6 +61616,10 @@
     "state": "plant-02"
    }
   ],
+  "offset": [
+   0,
+   0.3
+  ],
   "depth": "Overdoors",
   "layers": [],
   "item": {
@@ -61587,6 +61639,10 @@
     "rsi": "Structures/Furniture/potted_plants.rsi",
     "state": "plant-03"
    }
+  ],
+  "offset": [
+   0,
+   0.3
   ],
   "depth": "Overdoors",
   "layers": [],
@@ -61608,6 +61664,10 @@
     "state": "plant-05"
    }
   ],
+  "offset": [
+   0,
+   0.3
+  ],
   "depth": "Overdoors",
   "layers": [],
   "item": {
@@ -61627,6 +61687,10 @@
     "rsi": "Structures/Furniture/potted_plants.rsi",
     "state": "plant-08"
    }
+  ],
+  "offset": [
+   0,
+   0.3
   ],
   "depth": "Overdoors",
   "layers": [],
@@ -61850,6 +61914,10 @@
     "key": "PoweredLightLayers.Glow"
    }
   ],
+  "offset": [
+   0,
+   1
+  ],
   "depth": "WallMountedItems",
   "light": {
    "radius": 6,
@@ -61878,6 +61946,10 @@
     "glow": true,
     "key": "PoweredLightLayers.Glow"
    }
+  ],
+  "offset": [
+   0,
+   1
   ],
   "depth": "WallMountedItems",
   "light": {
@@ -66550,6 +66622,10 @@
     "key": "PowerDeviceVisualLayers.Powered"
    }
   ],
+  "offset": [
+   0,
+   -0.25
+  ],
   "depth": "WallMountedItems",
   "tags": [
    "Structure"
@@ -66772,6 +66848,10 @@
     "key": "SurveillanceCameraVisualsKey.Layer"
    }
   ],
+  "offset": [
+   0,
+   -0.5
+  ],
   "depth": "WallMountedItems",
   "layers": [
    "TabletopMachineLayer"
@@ -66795,6 +66875,10 @@
     "state": "camera",
     "key": "SurveillanceCameraVisualsKey.Layer"
    }
+  ],
+  "offset": [
+   0,
+   -0.5
   ],
   "depth": "WallMountedItems",
   "layers": [
@@ -66820,6 +66904,10 @@
     "key": "SurveillanceCameraVisualsKey.Layer"
    }
   ],
+  "offset": [
+   0,
+   -0.5
+  ],
   "depth": "WallMountedItems",
   "layers": [
    "TabletopMachineLayer"
@@ -66843,6 +66931,10 @@
     "state": "camera",
     "key": "SurveillanceCameraVisualsKey.Layer"
    }
+  ],
+  "offset": [
+   0,
+   -0.5
   ],
   "depth": "WallMountedItems",
   "layers": [
@@ -66868,6 +66960,10 @@
     "key": "SurveillanceCameraVisualsKey.Layer"
    }
   ],
+  "offset": [
+   0,
+   -0.5
+  ],
   "depth": "WallMountedItems",
   "layers": [
    "TabletopMachineLayer"
@@ -66891,6 +66987,10 @@
     "state": "camera",
     "key": "SurveillanceCameraVisualsKey.Layer"
    }
+  ],
+  "offset": [
+   0,
+   -0.5
   ],
   "depth": "WallMountedItems",
   "layers": [
@@ -66916,6 +67016,10 @@
     "key": "SurveillanceCameraVisualsKey.Layer"
    }
   ],
+  "offset": [
+   0,
+   -0.5
+  ],
   "depth": "WallMountedItems",
   "layers": [
    "TabletopMachineLayer"
@@ -66939,6 +67043,10 @@
     "state": "camera",
     "key": "SurveillanceCameraVisualsKey.Layer"
    }
+  ],
+  "offset": [
+   0,
+   -0.5
   ],
   "depth": "WallMountedItems",
   "layers": [

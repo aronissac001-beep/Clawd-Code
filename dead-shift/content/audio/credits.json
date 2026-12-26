@@ -1,0 +1,242 @@
+[
+ {
+  "file": "Audio/Machines/airlock_open.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "/tg/station",
+  "source": "https://github.com/tgstation/tgstation/tree/5f5002b21253354c20ea224be3f604d79299b37e/sound/machines"
+ },
+ {
+  "file": "Audio/Machines/airlock_close.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "From eris/bay at commit 789ed19064ac42376d2355192cd1069a45a310f1, modified by mirrorcult to be shorter and match airlock timings",
+  "source": "https://github.com/discordia-space/CEV-Eris/commit/789ed19064ac42376d2355192cd1069a45a310f1"
+ },
+ {
+  "file": "Audio/Machines/airlock_deny.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "/tg/station",
+  "source": "https://github.com/tgstation/tgstation/tree/5f5002b21253354c20ea224be3f604d79299b37e/sound/machines"
+ },
+ {
+  "file": "Audio/Items/toolbox_open.ogg",
+  "license": "CC0-1.0",
+  "by": "Original sound by Nox_Sound on freesound.org. Converted to ogg and edited by themias.",
+  "source": "https://freesound.org/people/Nox_Sound/sounds/556648/"
+ },
+ {
+  "file": "Audio/Items/toolbox_close.ogg",
+  "license": "CC0-1.0",
+  "by": "Original sound by Nox_Sound on freesound.org. Converted to ogg and edited by themias.",
+  "source": "https://freesound.org/people/Nox_Sound/sounds/556648/"
+ },
+ {
+  "file": "Audio/Effects/metal_thud1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "CM-SS13 at 84dc482572649ae7c2264c71ea1fe9fd169e4774",
+  "source": "https://github.com/cmss13-devs/cmss13"
+ },
+ {
+  "file": "Audio/Effects/metal_thud2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "CM-SS13 at 84dc482572649ae7c2264c71ea1fe9fd169e4774",
+  "source": "https://github.com/cmss13-devs/cmss13"
+ },
+ {
+  "file": "Audio/Machines/buzz-sigh.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from TG station.",
+  "source": "https://github.com/tgstation/tgstation/tree/d4f678a1772007ff8d7eddd21cf7218c8e07bfc0"
+ },
+ {
+  "file": "Audio/Machines/id_insert.ogg",
+  "license": "CC0-1.0",
+  "by": "dakamakat on freesound.org",
+  "source": "https://freesound.org/people/Dakamakat/sounds/717370/"
+ },
+ {
+  "file": "Audio/Machines/quickbeep.ogg",
+  "license": "CC0-1.0",
+  "by": "Created by BasedUser#2215 on discord",
+  "source": "https://discord.com/channels/310555209753690112/536955542913024015/1066824680188690452"
+ },
+ {
+  "file": "Audio/Machines/machine_vend_hot_drink.ogg",
+  "license": "CC0-1.0",
+  "by": "waxsocks on freesound.org",
+  "source": "https://freesound.org/people/waxsocks/sounds/402603/"
+ },
+ {
+  "file": "Audio/Machines/lightswitch.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Skyrat-SS13",
+  "source": "https://github.com/Skyrat-SS13/Skyrat-tg/blob/3f6099bbc3c2afdc609bf1991c2f06297a0f13c2/modular_skyrat/modules/aesthetics/lightswitch/sound/lightswitch.ogg"
+ },
+ {
+  "file": "Audio/Effects/soft_thump.ogg",
+  "license": "CC-BY-4.0",
+  "by": "Clipped by FairlySadPanda (Github) from a sound created by CheChoDj (Freesound)",
+  "source": "https://freesound.org/people/CheChoDj/sounds/609353/"
+ },
+ {
+  "file": "Audio/Effects/card_drag.ogg",
+  "license": "CC0-1.0",
+  "by": "created by Tao7891; perryprog (GitHub) downmixed to mono",
+  "source": "https://github.com/space-wizards/space-station-14/pull/37363"
+ },
+ {
+  "file": "Audio/Items/pen_click.ogg",
+  "license": "CC0-1.0",
+  "by": "Created by dslrguide, converted to ogg and mono by Themias",
+  "source": "https://freesound.org/people/dslrguide/sounds/321484"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/jesterstep1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Made and posted by GentleJester#8754 on the SS14 discord.",
+  "source": "https://discord.com/channels/310555209753690112/311537926376783886/1097222920813674527"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/jesterstep2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Made and posted by GentleJester#8754 on the SS14 discord.",
+  "source": "https://discord.com/channels/310555209753690112/311537926376783886/1097222920813674527"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/floor1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/floor2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/floor3.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/floor4.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/tile1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from CEV-Eris, modified by mirrorcult",
+  "source": "https://github.com/discordia-space/CEV-Eris/commit/7eea4067b19a4aa271878173b1906047702bfdf3"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/tile2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from CEV-Eris, modified by mirrorcult",
+  "source": "https://github.com/discordia-space/CEV-Eris/commit/7eea4067b19a4aa271878173b1906047702bfdf3"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/tile3.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from CEV-Eris, modified by mirrorcult",
+  "source": "https://github.com/discordia-space/CEV-Eris/commit/7eea4067b19a4aa271878173b1906047702bfdf3"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/plating1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/plating2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/plating3.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/plating4.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/hull1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation (renamed from catwalk1.ogg ~ catwalk5.ogg), modified by mirrocult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/hull2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation (renamed from catwalk1.ogg ~ catwalk5.ogg), modified by mirrocult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/hull3.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation (renamed from catwalk1.ogg ~ catwalk5.ogg), modified by mirrocult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/wood1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/wood2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/wood3.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation, modified by mirrorcult",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/carpet1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/carpet2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/carpet3.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation",
+  "source": "https://github.com/tgstation/tgstation/commit/208edbc1b216c4bc2150eab59e864bc69398ba5b"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/grass1.ogg",
+  "license": "CC-BY-3.0",
+  "by": "By D001447733, split by mirrorcult",
+  "source": "https://freesound.org/people/D001447733/sounds/464609/"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/grass2.ogg",
+  "license": "CC-BY-3.0",
+  "by": "By D001447733, split by mirrorcult",
+  "source": "https://freesound.org/people/D001447733/sounds/464609/"
+ },
+ {
+  "file": "Audio/Effects/Footsteps/grass3.ogg",
+  "license": "CC0-1.0",
+  "by": "By jevans27, split/modified by mirrorcult",
+  "source": "https://freesound.org/people/jevans27/sounds/563529/"
+ }
+]
