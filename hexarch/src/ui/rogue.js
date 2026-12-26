@@ -94,9 +94,14 @@ function updateQuestBtn(G) {
   b.querySelector('.qn').textContent = q ? `${Math.min(q.cur, q.need)}/${q.need}` : '';
   b.classList.toggle('done', !!q && q.cur >= q.need);
 }
+// What a quest pays, with an icon large enough to recognise.
+function questRewardEl(q) {
+  const R = q.relic ? RELI[q.relic] : null;
+  return h('div', { class: 'qrew' }, h('span', { class: 'qi' }, R ? R.glyph : '💰'), h('span', null, 'Reward: ', h('b', null, R ? R.name : `${q.gold} gold`), R ? ' (relic)' : ''));
+}
 function questCard(q, extra) {
   return h('div', { class: 'card codex quest' }, h('div', { class: 'row' }, h('div', { class: 'cx-ic' }, q.glyph), h('div', { class: 'grow' }, h('b', null, q.name), h('div', { class: 's' }, q.text))),
-    h('div', { class: 'b' }, `Reward: ${q.reward}. `, extra || `${q.left} turns to finish.`));
+    questRewardEl(q), h('div', { class: 'b' }, extra || `${plural(q.left, 'turn')} to finish.`));
 }
 // A quest offer: two quests to pick from, or neither. Returns true if shown.
 function showQuestOffer() {
@@ -107,7 +112,7 @@ function showQuestOffer() {
   $('modal').replaceChildren(h('div', { class: 'dlg draft' }, h('div', { class: 'evk' }, 'A quest'), h('h4', null, 'The court has a challenge for you'),
     h('p', null, 'Take on one quest. Finish it in time for the reward; fail and nothing is lost but the chance.'),
     h('div', { class: 'col' }, off.map((q, i) => h('button', { class: 'boon', onclick: () => done(i) },
-      h('div', { class: 'bg' }, q.glyph), h('div', { class: 'tx' }, h('div', { class: 'k' }, `${q.left} turns · reward ${q.reward}`), h('b', null, q.name), h('div', { class: 's' }, q.text)))),
+      h('div', { class: 'bg' }, q.glyph), h('div', { class: 'tx' }, h('div', { class: 'k' }, `${plural(q.left, 'turn')} to finish`), h('b', null, q.name), h('div', { class: 's' }, q.text), questRewardEl(q)))),
       h('button', { onclick: () => done(-1) }, 'Not now'))));
   return true;
 }
@@ -116,7 +121,7 @@ function showQuestDlg() {
   if (showQuestOffer()) return;
   const q = HX.activeQuest(G, UI.pid); if (!q) return;
   $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, 'Current quest'),
-    questCard(q, `Progress ${Math.min(q.cur, q.need)}/${q.need}. ${q.left > 0 ? q.left + ' turns left.' : 'Last turn!'}`),
+    questCard(q, `Progress ${Math.min(q.cur, q.need)}/${q.need}. ${q.left > 0 ? plural(q.left, 'turn') + ' left.' : 'Last turn!'}`),
     h('div', { class: 'prog', style: 'margin-top:10px' }, h('i', { style: `width:${Math.min(100, q.cur / q.need * 100)}%` })),
     h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: closeModal }, 'OK'))));
 }

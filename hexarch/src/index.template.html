@@ -26,28 +26,35 @@
       <button id="stHap" class="stat" aria-label="Happiness"></button>
       <div id="turnInfo"></div>
     </div>
+    <div id="hubShade" hidden></div>
     <div id="mapBtns">
-      <button id="btnWorld" class="fab" aria-label="World map">🗺️</button>
-      <button id="btnLens" class="fab" aria-label="Yields lens">👁️</button>
-      <button id="btnPolicy" class="fab" aria-label="Policies">🎭<span class="pip" hidden></span></button>
-      <button id="btnFaith" class="fab" aria-label="Religion">🙏<span class="pip" hidden></span></button>
-      <button id="btnDip" class="fab" aria-label="Diplomacy">🤝<span class="pip" hidden></span></button>
-      <button id="btnVic" class="fab" aria-label="Victory">🏆</button>
-      <button id="btnQuest" class="fab" aria-label="Quest" hidden>📜<span class="qn"></span><span class="pip" hidden></span></button>
+      <button id="btnHub" class="fab" aria-label="Map and empire" aria-expanded="false" aria-controls="tools">▦</button>
+      <div id="tools">
+        <button id="btnWorld" class="fab tool" aria-label="World map">🗺️<span class="lb">World map</span></button>
+        <button id="btnLens" class="fab tool" aria-label="Map lens"><span class="gi">👁️</span><span class="lb">Lens: off</span></button>
+        <button id="btnPolicy" class="fab tool" aria-label="Policies">🎭<span class="lb">Policies</span><span class="pip" hidden></span></button>
+        <button id="btnFaith" class="fab tool" aria-label="Religion">🙏<span class="lb">Religion</span><span class="pip" hidden></span></button>
+        <button id="btnDip" class="fab tool" aria-label="Diplomacy">🤝<span class="lb">Diplomacy</span><span class="pip" hidden></span></button>
+        <button id="btnVic" class="fab tool" aria-label="Victory">🏆<span class="lb">Victory</span></button>
+        <button id="btnQuest" class="fab tool" aria-label="Quest" hidden>📜<span class="lb">Quest</span><span class="qn"></span><span class="pip" hidden></span></button>
+      </div>
     </div>
-    <div id="toasts"></div>
     <div id="turnBanner" hidden></div>
     <div id="busy" hidden>Rivals are taking their turns…</div>
     <div id="bottom">
       <div id="sel" hidden></div>
       <div id="turnbar">
-        <button id="btnNext" class="wide">Next unit</button>
+        <div class="split">
+          <button id="btnNext" class="wide">Next unit</button>
+          <button id="btnOrders" class="icon" aria-label="Orders for all waiting units" aria-haspopup="dialog">⌃</button>
+        </div>
         <button id="btnEnd" class="pri wide">End turn</button>
       </div>
     </div>
   </div>
   <div id="screens"></div>
   <div id="modal"></div>
+  <div id="toasts" role="status"></div>
 </div>
 <script id="engine">
 /*@@ENGINE@@*/

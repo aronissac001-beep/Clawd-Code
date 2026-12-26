@@ -347,5 +347,119 @@ for (const size of sizes) for (const script of scripts) {
   const before = H.players[0].techs.length, r = HX.spyAct(H, u, b.id, 'steal');
   check(r && !H.units.includes(u) && (r.ok ? H.players[0].techs.length === before + 1 : true), 'spy mission resolves and the spy is spent');
 }
+// ---- rules that were once wrong ----
+// A small game with one human city, the computer players a few turns in.
+function humanGame(seed, extra) {
+  const H = HX.makeGame(Object.assign({ size: 'small', script: 'pangaea', rivals: 2, seed }, extra));
+  for (let k = 0; k < 40 && !(H.cities.some(c => c.owner === 0) && H.cities.some(c => c.owner === 1) && H.active === 0); k++) {
+    if (H.active === 0) { const u = H.units.find(x => x.owner === 0 && x.type === 'settler'); if (u) HX.foundCity(H, u); } else HX.aiTakeTurn(H, H.active);
+    HX.endPlayerTurn(H);
+  }
+  while (H.active !== 0) { HX.aiTakeTurn(H, H.active); HX.endPlayerTurn(H); }
+  return H;
+}
+// resting units: danger wakes them once, without costing them the fortify order
+{
+  const H = humanGame('alarm'), sp = ev('spawnUnit'), c = H.cities.find(x => x.owner === 0), barb = H.players.find(P => P.barbarian).id;
+  for (const u of H.units.filter(u => !(u.owner === 0 && u.type !== 'settler'))) if (H._grid.dist(u.tile, c.tile) < 8) ev('removeUnit')(H, u);
+  const free = d => H._grid.within(c.tile, 6).filter(t => H._grid.dist(t, c.tile) === d && ev('passableTerrain')(H, t) && !H._mil.has(t) && !H._civ.has(t) && !H._cityAt.has(t));
+  const around = f => { while (H.active !== 0 || f) { f = false; HX.endPlayerTurn(H); } };
+  const mine = [], near = free(1); for (const k of ['militia', 'archer', 'scout']) { const u = sp(H, k, 0, near.shift()); if (u) { u.moves = 12; mine.push(u); } }
+  const settler = sp(H, 'settler', 0, near.find(t => !H._civ.has(t))); settler.moves = 12;
+  const other = H.units.filter(u => u.owner === 0 && !mine.includes(u) && u !== settler); for (const u of other) HX.setOrder(H, u, 'sleep');
+  check(HX.unitsNeedingOrders(H, 0).length === 4, 'four units wait for orders: ' + HX.unitsNeedingOrders(H, 0).length);
+  let was = HX.groupOrder(H, 0, 'fortify', false);
+  check(was.length === 3 && mine[0].order.t === 'fortify' && mine[2].order.t === 'sleep' && !settler.order, 'fortify all: soldiers dig in, scouts sleep, settlers are left alone');
+  check(HX.undoGroupOrder(H, 0, was) === 3 && HX.unitsNeedingOrders(H, 0).length === 4, 'a group order can be undone');
+  was = HX.groupOrder(H, 0, 'skip', true); check(was.length === 4 && !HX.unitsNeedingOrders(H, 0).length, 'skip all with civilians covers every waiting unit');
+  HX.undoGroupOrder(H, 0, was); HX.groupOrder(H, 0, 'fortify', true); check(!HX.unitsNeedingOrders(H, 0).length && settler.order.t === 'sleep', 'civilians sleep when included');
+  around(true); around(true);
+  check(!HX.unitsNeedingOrders(H, 0).length && mine[0].fortTurns >= 1, 'a quiet turn wakes nobody');
+  const foe = sp(H, 'militia', barb, free(2)[0]); const wokeBy = () => HX.unitsNeedingOrders(H, 0).filter(u => mine.includes(u)).length;
+  const hold = () => { foe.moves = 0; while (H.active !== 0) HX.endPlayerTurn(H); };
+  HX.endPlayerTurn(H); hold();
+  check(wokeBy() === 3 && mine[0].order && mine[0].order.t === 'fortify', 'an enemy close by wakes resting units, which stay fortified: ' + wokeBy());
+  check(HX.unitsNeedingOrders(H, 0)[0].alarm, 'units that raised the alarm come first');
+  for (const u of mine) HX.setOrder(H, u, u.order.t); check(wokeBy() === 0, 'the same order again answers the alarm');
+  HX.endPlayerTurn(H); hold(); check(wokeBy() === 0, 'the same enemy does not wake them every turn');
+  ev('removeUnit')(H, foe); HX.endPlayerTurn(H); hold(); const foe2 = sp(H, 'militia', barb, free(2)[0]); HX.endPlayerTurn(H); hold();
+  check(wokeBy() === 3, 'a new enemy wakes them again: ' + wokeBy());
+  HX.groupOrder(H, 0, 'wake', true); check(mine.every(u => !u.order) && !settler.order, 'wake all rouses every resting unit');
+  // saves made before this feature have no alarm fields: loading them must not wake the army
+  HX.groupOrder(H, 0, 'fortify', false); for (const u of H.units) { delete u.alarm; delete u.scare; delete u.hit; }
+  const L = HX.deserializeGame(HX.serializeGame(H)); HX.endPlayerTurn(L); while (L.active !== 0) HX.endPlayerTurn(L);
+  check(L.units.filter(u => u.owner === 0 && u.alarm).length === 0, 'an older save loads without a false alarm');
+  ev('removeUnit')(H, foe2);
+}
+// learning a technology by other means keeps the current research and its queue
+{
+  const H = humanGame('steal'), P = H.players[0]; const [a, b] = HX.availableTechs(P).map(t => t.key || t);
+  P.research = a; P.progress[a] = 5; P.rqueue = [b]; ev('learnTech')(H, 0, b);
+  check(P.research === a && P.progress[a] === 5 && !P.rqueue.includes(b), 'a stolen technology does not cancel the research in progress: ' + P.research);
+}
+// a building cannot be started before the one it needs
+{
+  const H = humanGame('prereq'), P = H.players[0], c = H.cities.find(x => x.owner === 0); P.techs = ev('TECHS').map(t => t.key);
+  const lib = { k: 'b', key: 'library' }, uni = { k: 'b', key: 'university' };
+  c.buildings = c.buildings.filter(k => k !== 'library' && k !== 'university'); c.queue = []; c.build = null;
+  HX.setBuild(H, c, lib); HX.setBuild(H, c, uni);
+  check(c.build.key === 'library' && c.queue.length === 1 && c.queue[0].key === 'university', 'choosing a University while its Library is under way queues it behind the Library');
+  HX.dropBuild(H, c); check(!(c.build && c.build.key === 'university') && !c.queue.length, 'removing the Library removes the University that needs it');
+  c.queue = []; c.build = { k: 'u', key: 'builder' }; HX.setBuild(H, c, lib, true); HX.setBuild(H, c, uni, true); HX.removeQueued(H, c, 0);
+  check(!c.queue.length, 'the same when the Library is taken out of the queue');
+}
+// offers: nothing from, to or about a fallen civilization, no alliance during a war, no demand for an empty treasury
+{
+  const H = humanGame('offers'); const [A, B] = [1, 2]; H.players[0].met = [1, 2]; H.players[1].met.push(0); H.players[2].met.push(0);
+  H.offers = [{ id: 901, kind: 'deal', from: A, to: 0, items: [{ by: 0, kind: 'gold', amount: 1 }], turn: H.turn }, { id: 902, kind: 'joinwar', from: B, to: 0, target: A, turn: H.turn }];
+  for (const c of H.cities.filter(c => c.owner === A)) c.owner = 0; for (const u of H.units.filter(u => u.owner === A && u.type === 'settler')) ev('removeUnit')(H, u);
+  ev('checkElimination')(H, A);
+  check(!H.players[A].alive && !H.offers.length, 'offers from or about a fallen civilization are withdrawn');
+  H.offers = [{ id: 903, kind: 'ally', from: B, to: 0, turn: H.turn }]; if (!HX.atWar(H, 0, B)) ev('declareWar')(H, 0, B);
+  HX.answerOffer(H, 903, true); check(!(HX.atWar(H, 0, B) && ev('allied')(H, 0, B)), 'an old alliance offer cannot be accepted during a war');
+}
+{
+  let zero = 0, any = 0;
+  for (let s = 0; s < 12; s++) {
+    const H = humanGame('tribute' + s); H.players[0].gold = -5; H.players[1].met.push(0); H.players[0].met.push(1); H.turn = 60;
+    ev('memOf')(H, 1, 0).demand = -99; ev('memOf')(H, 0, 1).decl = [40, 50, 58]; ev('rel')(H, 0, 1).den[0] = 59;
+    const sp = ev('spawnUnit'), c = H.cities.find(x => x.owner === 1); for (const t of H._grid.within(c.tile, 3)) if (ev('passableTerrain')(H, t) && !H._mil.has(t)) sp(H, 'swordsman', 1, t);
+    for (let k = 0; k < 12; k++) { H.turn++; H._att = null; ev('aiDiplomacy')(H, 1); }
+    for (const o of H.offers) if (o.kind === 'tribute') { any++; if (o.amount < 10) zero++; }
+  }
+  check(zero === 0, `no tribute is demanded from an empty treasury (${zero} of ${any} demands)`);
+}
+// quests count from the moment they are taken, not from when the court first thought of them
+{
+  const H = humanGame('quest'), P = H.players[0]; P.quest = null; P.gold = 100;
+  P.questOffer = [Object.assign({ key: 'treasury', reward: { gold: 50 } }, HX.QUESTS.find(q => q.key === 'treasury').make(H, 0, P))];
+  P.gold = 5000; const shown = HX.pendingQuestOffer(H, 0)[0].need; HX.acceptQuest(H, 0, 0);
+  check(shown > 5000 && P.quest.need === shown, `a gold quest asks for more than the treasury already holds: ${shown}`);
+}
+// events: science is never lost for want of a research project
+{
+  const H = humanGame('comet'), P = H.players[0]; let lost = 0;
+  for (const E of ev('EVENTS')) for (const o of E.options) {
+    if (!/science/.test(o.label({ gold: 1, sci: 40, faith: 1, cul: 1, food: 1, prod: 1, city: '' }) || '')) continue;
+    P.research = null; P.progress = {}; const g0 = P.gold; o.apply(H, 0, { gold: 0, sci: 40, faith: 0, cul: 0, food: 0, prod: 0, city: H.cities[0].id });
+    if (!((P.progress._bank || 0) >= 40 || P.gold >= g0 + 40)) { lost++; console.log('  lost:', E.key); }
+  }
+  check(!lost, 'science from events is kept when nothing is being researched');
+}
+// a Great Merchant earns the foreign bonus where it can actually stand: beside a foreign city
+{
+  const H = humanGame('merchant'), c = H.cities.find(x => x.owner === 1); H.war = {};
+  const t = H._grid.neighbors(c.tile).find(n => ev('passableTerrain')(H, n) && !H._civ.has(n) && !H._mil.has(n)), u = ev('spawnUnit')(H, 'great_merchant', 0, t);
+  check(ev('foreignBlocked')(H, u, c.tile, -1) && /foreign city/.test(HX.greatAction(H, u).text) && !/more/.test(HX.greatAction(H, u).text), 'foreign trade mission works beside the city: ' + HX.greatAction(H, u).text);
+  const g0 = H.players[0].gold, k = ev('paceOf')(H); HX.useGreat(H, u); check(H.players[0].gold === g0 + Math.round(220 * k), 'and pays the larger sum');
+}
+// warnings never name a civilization you have not met
+{
+  const H = humanGame('warn'), Q = H.players[1]; H.players[0].met = []; H.warned = [];
+  const c = H.cities.find(x => x.owner === 1); H.wonders = H.wonders || {}; c.buildings.push('skyward_gantry', 'skyward_habitat'); ev('refreshWonders')(H);
+  for (const k of ['skyward_gantry', 'skyward_habitat']) if (!ev('projectBuilt')(H, 1, k)) (Q.projects = Q.projects || []).push(k);
+  const n = H.log.length; ev('victoryRound')(H); const msg = H.log.slice(n).map(e => e.msg).find(m => /Skyward/.test(m)) || '';
+  check(msg && !msg.includes(ev('CIVS')[Q.civ].name) && !/an unknown civilization (are|have)/.test(msg), 'the Skyward warning keeps an unmet rival unnamed: ' + msg);
+}
 console.log(fails ? `${fails} failures` : 'all checks passed');
 process.exit(fails ? 1 : 0);

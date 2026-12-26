@@ -116,8 +116,8 @@ function makeRenderer(canvas) {
   function slotPos(G, f, sx, sy) {
     const items = sysItems(G, f.sys);
     const i = Math.max(0, items.findIndex(it => it.fleets.includes(f))), n = items.length;
-    const rad = starPx(G.systems[f.sys]) * 0.55 + 12;
-    const a = -Math.PI * 0.75 + (n > 1 ? i * Math.min(0.55, 4.5 / n) : 0);
+    const near = R.cam.z > 0.75, rad = starPx(G.systems[f.sys]) * 0.55 + (near ? 15 : 12); // close up the icons are bigger and need more room
+    const a = -Math.PI * 0.75 + (n > 1 ? i * Math.min(near ? 19 / rad : 0.55, 4.7 / n) : 0);
     return [sx + Math.cos(a) * rad, sy + Math.sin(a) * rad];
   }
   function label(text, x, y, fill) { ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(2,3,10,.9)'; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y); }
@@ -266,11 +266,44 @@ function makeRenderer(canvas) {
       if (s.special === 'beacon') { ctx.fillStyle = '#9ee9ff'; ctx.beginPath(); const bx = x - sp * 0.5 - 4, by = y - sp * 0.5 - 4; ctx.moveTo(bx, by - 5); ctx.lineTo(bx + 3, by); ctx.lineTo(bx, by + 5); ctx.lineTo(bx - 3, by); ctx.fill(); }
       if (s.anom && s.anom.by === pid && !s.anom.done) { ctx.fillStyle = '#c99bff'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('?', x - sp * 0.5 - 2, y + sp * 0.5 + 8); }
       if (P.surv[s.id] === 0 && z > 0.35) { ctx.strokeStyle = 'rgba(200,200,255,.25)'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, sp * 0.5 + 2, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-      if (Settings.get('names') && showName(G, P, s, z)) drawName(G, s, x, y, sp, z);
+    }
+    if (Settings.get('names')) for (const n of nameLayout(G, P, z).list) {
+      const x = (n.wx - R.cam.x) * z + R.w / 2 + n.dx, y = (n.wy - R.cam.y) * z + R.h / 2 + n.dy;
+      if (x + n.w / 2 < -4 || x - n.w / 2 > R.w + 4 || y < -4 || y - 14 > R.h + 4) continue;
+      ctx.font = n.font; ctx.textAlign = 'center'; label(n.text, x, y, n.col);
     }
   }
+  // Which star names to draw at a zoom level, and where. Every charted star asks for a spot in order of importance (the
+  // capital, other homeworlds, settled systems, Beacons, our space, other empires, the rest); each tries below its star,
+  // then to the sides and above, and is left out if every spot is taken by a star or an earlier name. The answer is worked
+  // out once per zoom level and map state in galaxy coordinates, so names never jump or flicker while the map is panned.
+  let names = { key: '', list: [], at: new Map() };
+  function nameLayout(G, P, z) {
+    const key = tileKey + '|' + z; if (names.key === key) return names;
+    const want = [], cell = 64, grid = new Map(), list = [], at = new Map(), cap = G.planets[P.capital] ? G.planets[P.capital].sys : -1;
+    const put = b => { for (let i = Math.floor(b.x / cell); i <= Math.floor((b.x + b.w) / cell); i++) for (let j = Math.floor(b.y / cell); j <= Math.floor((b.y + b.h) / cell); j++) { const k = i * 4096 + j; let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(b); } };
+    const hit = (b, own) => { for (let i = Math.floor(b.x / cell); i <= Math.floor((b.x + b.w) / cell); i++) for (let j = Math.floor(b.y / cell); j <= Math.floor((b.y + b.h) / cell); j++) { const a = grid.get(i * 4096 + j); if (a) for (const o of a) if (o.s !== own && b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y) return true; } return false; };
+    for (const s of G.systems) {
+      if (!P.known[s.id]) continue;
+      const sp = clamp(z * 34, 9, 40) * STAR_TYPES[s.star].r, r = sp * 0.34 + 2; put({ s: s.id, x: s.x * z - r, y: s.y * z - r, w: r * 2, h: r * 2 });
+      if (s.id === cap && z > 0.5) put({ s: -1, x: s.x * z - 32, y: s.y * z - sp * 0.4 - 26, w: 64, h: 24 }); // ships dock above the capital
+      if (!showName(G, P, s, z)) continue;
+      const home = s.planets.some(id => G.planets[id].home && G.planets[id].col), col = s.planets.some(id => G.planets[id].col), mine = s.owner === UI.pid;
+      want.push({ s, sp, p: s.id === cap ? 0 : home ? 1 : mine && col ? 2 : s.special === 'beacon' ? 3 : mine ? 4 : col ? 5 : s.owner >= 0 ? 6 : P.surv[s.id] ? 7 : 8 });
+    }
+    want.sort((a, b) => a.p - b.p || a.s.id - b.s.id);
+    for (const { s, sp, p } of want) {
+      const n = nameOfStar(G, s, z); ctx.font = n.font; const w = ctx.measureText(n.text).width + 4, X = s.x * z, Y = s.y * z, below = sp * 0.45 + 13, side = sp * 0.4 + 5 + w / 2;
+      const spots = [[0, below], [side, 4], [-side, 4], [w * 0.38, below], [-w * 0.38, below], [0, -sp * 0.45 - 7]]; if (p < 2) spots.push([0, below + 10], [-w * 0.45, below + 6], [w * 0.45, below + 6]);
+      const box = ([dx, dy]) => ({ s: -1, x: X + dx - w / 2, y: Y + dy - 11, w, h: 14 });
+      const spot = spots.find(q => !hit(box(q), s.id)) || (p < 2 ? spots[0] : null); if (!spot) continue; // homeworlds are always named
+      put(box(spot)); const o = Object.assign(n, { wx: s.x, wy: s.y, dx: spot[0], dy: spot[1], w }); list.push(o); at.set(s.id, o);
+    }
+    return (names = { key, list, at });
+  }
+  R.nameLayout = () => names;
   const showName = (G, P, s, z) => z > 0.78 || (z > 0.55 && (s.owner < 0 || s.owner === UI.pid || s.special)) || (z > 0.36 && s.planets.some(id => G.planets[id].col) && P.surv[s.id]) || (z > 0.18 && s.planets.some(id => G.planets[id].home && G.planets[id].col));
-  function drawName(G, s, x, y, sp, z) { const home = s.planets.some(id => G.planets[id].home && G.planets[id].col); ctx.font = (s.owner >= 0 ? (home ? '700 ' : '600 ') : '500 ') + (z > 0.9 ? 12.5 : home && z < 0.5 ? 12 : 11) + 'px system-ui'; ctx.textAlign = 'center'; label(home && z < 0.5 ? s.name.toUpperCase() : s.name, x, y + sp * 0.45 + 13, s.owner >= 0 ? nameCol(G.empires[s.owner].color) : 'rgba(214,219,248,.88)'); }
+  function nameOfStar(G, s, z) { const home = s.planets.some(id => G.planets[id].home && G.planets[id].col); return { text: home && z < 0.5 ? s.name.toUpperCase() : s.name, font: (s.owner >= 0 ? (home ? '700 ' : '600 ') : '500 ') + (z > 0.9 ? 12.5 : home && z < 0.5 ? 12 : 11) + 'px system-ui', col: s.owner >= 0 ? nameCol(G.empires[s.owner].color) : 'rgba(214,219,248,.88)' }; }
   // empire colors are lifted toward white for names so dark hues stay readable on space
   const nameColC = {}; function nameCol(c) { if (nameColC[c]) return nameColC[c]; const n = parseInt(c.slice(1), 16), m = (v) => Math.round(v + (255 - v) * 0.28); return (nameColC[c] = `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`); }
   R.layerStats = { builds: 0 };
@@ -279,7 +312,8 @@ function makeRenderer(canvas) {
     if (!starfield) makeStarfield();
     if (lastG !== G) { glow = null; terr = null; terrKey = ''; lastG = G; layer = null; tiles = new Map(); prevTiles = null; tileZ = 0; }
     if (!glow) makeGlow(G);
-    const tk = (G._ownVer || 0) + ':' + Math.floor(G.day / 30) + ':' + G.systems.length;
+    let nk = 0; for (const s of G.systems) if (P.known[s.id]) nk++;
+    const tk = (G._ownVer || 0) + ':' + nk + ':' + G.systems.length; // rebuilt only when borders or charts change
     if (tk !== terrKey && (!terr || performance.now() - (R.terrT || 0) > 1500)) { makeTerritory(G, pid); terrKey = tk; R.terrT = performance.now(); }
     const z = R.cam.z, now = performance.now();
     ctx.drawImage(starfield, -((R.cam.x * 0.03) % (R.w * 0.3) + R.w * 0.15), -((R.cam.y * 0.03) % (R.h * 0.3) + R.h * 0.15));
@@ -303,7 +337,10 @@ function makeRenderer(canvas) {
     if (UI.selSys != null && known[UI.selSys]) {
       const s = G.systems[UI.selSys], [x, y] = toS(s.x, s.y), sp = starPx(s);
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; const r = sp * 0.55 + 8; ctx.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + (R.still ? 0 : now / 900); ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.arc(x, y, r, a, a + 0.9); } ctx.stroke();
-      if (Settings.get('names') && !showName(G, P, s, z)) drawName(G, s, x, y, sp, z);
+      if (Settings.get('names') && !nameLayout(G, P, tileZ).at.has(s.id)) { // the chosen star always shows its name, on a plate when the map had no room for it
+        const n = nameOfStar(G, s, z); ctx.font = n.font; ctx.textAlign = 'center'; const w = ctx.measureText(n.text).width + 14, ty = y + sp * 0.45 + 24;
+        ctx.fillStyle = 'rgba(8,10,28,.92)'; ctx.strokeStyle = 'rgba(160,185,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, ty - 14, w, 20, 6); else ctx.rect(x - w / 2, ty - 14, w, 20); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = n.col; ctx.fillText(n.text, x, ty); }
     }
     // fleets
     for (const f of G.fleets) {
@@ -554,6 +591,8 @@ function makeRenderer(canvas) {
       const f = u.fleets[0], { x: ax, y: ay, h: hd } = u.st;
       const ships = []; for (const g of u.fleets) g.ships.forEach((sh, j) => ships.push([g, sh, j]));
       // big formations shrink so a doomstack stays about as wide as a planet's orbit gap
+      // a very large cluster draws its 24 biggest hulls and says how many ships it holds
+      if (ships.length > 24) ships.sort((a, b) => shipLook(G, b[0], b[1]).size - shipLook(G, a[0], a[1]).size);
       const shown = ships.slice(0, 24), gap0 = Math.max(11, ...shown.slice(0, 6).map(([g, sh]) => shipLook(G, g, sh).size * 0.72)), sc = clamp(54 / (gap0 * Math.sqrt(shown.length)), 0.5, 1), gap = gap0 * sc, pos = formation(shown.length, ax, ay, hd, gap);
       let mx = 0, my = 0;
       shown.forEach(([g, sh, j], q) => { const wob = R.still ? 0 : Math.sin(now / 1100 + q * 1.7 + i) * 1.1, x = pos[q][0] + wob * 0.6, y = pos[q][1] + wob; shipXY[g.id + ':' + j] = [x, y]; mx += x; my += y; drawShip(G, g, sh, x, y, hd, now, sc); });
@@ -563,7 +602,7 @@ function makeRenderer(canvas) {
       const sel = u.fleets.some(g => g.id === UI.selFleet), rr = 12 + Math.sqrt(shown.length) * 6;
       if (sel) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, rr, 0, 7); ctx.stroke(); }
       const fpw = sum(u.fleets, g => g.kind === 'war' || g.kind === 'monster' ? pw(G, g) : 0);
-      if (!u.lane || sel) tags.push({ lines: [[u.cluster ? `${u.fleets.length} fleets` + (fpw ? ' · ' + fmt(fpw) : '') : f.name + (fpw ? ' · ' + fmt(fpw) : ''), '600 10.5px system-ui', nameCol(G.empires[f.owner].color)]], x: mx, y: my, r: rr - 4, prio: sel ? 0 : 2, up: true });
+      if (!u.lane || sel) tags.push({ lines: [[u.cluster ? `${u.fleets.length} fleets` + (ships.length > 24 ? ` · ${ships.length} ships` : '') + (fpw ? ' · ' + fmt(fpw) : '') : f.name + (ships.length > 24 ? ` · ${ships.length} ships` : '') + (fpw ? ' · ' + fmt(fpw) : ''), '600 10.5px system-ui', nameCol(G.empires[f.owner].color)]], x: mx, y: my, r: rr - 4, prio: sel ? 0 : 2, up: true });
       R._fleetHits.push({ f, cluster: u.cluster, x: mx, y: my, r: 18 + Math.sqrt(shown.length) * 5 });
     });
     // combat effects: each weapon family has its own look. Kinetic slugs are bursts of tracers, beams a steady lance in the
@@ -657,10 +696,20 @@ function makeRenderer(canvas) {
   };
   R.request = () => { R.dirty = true; };
   R.busy = () => !!R.anim || (R.mode === 'galaxy' && R._tilesPending) || R.fx.length > 0 || R.mode === 'system' || UI.selSys != null || (UI.G && UI.G._fight && Object.keys(UI.G._fight).length > 0);
+  R.toScreen = (x, y) => toS(x, y);
+  // move the map by a screen distance, gently
+  R.slide = (dx, dy) => {
+    if (R.anim || R.mode !== 'galaxy' || hyp(dx, dy) < 4) return;
+    const z = R.cam.z, x1 = R.cam.x - dx / z, y1 = R.cam.y - dy / z;
+    if (R.still) { R.cam.x = x1; R.cam.y = y1; } else R.anim = { t0: performance.now(), dur: 260, x0: R.cam.x, y0: R.cam.y, z0: z, x1, y1, z1: z };
+    R.dirty = true;
+  };
+  // puts a star in the middle of what the panel, the tip and the buttons leave free
   R.centerOn = (sid, animate, z) => {
     const s = UI.G.systems[sid]; const z1 = z || Math.max(R.cam.z, 0.55);
-    if (animate) R.anim = { t0: performance.now(), dur: 380, x0: R.cam.x, y0: R.cam.y, z0: R.cam.z, x1: s.x, y1: s.y + (R.h * 0.17) / z1, z1 };
-    else { R.anim = null; R.cam.x = s.x; R.cam.y = s.y + (R.h * 0.17) / z1; R.cam.z = z1; }
+    const [a, b] = freeArea(), x1 = s.x + 24 / z1, y1 = s.y + (R.h - a - b) / 2 / z1;
+    if (animate && !R.still) R.anim = { t0: performance.now(), dur: 380, x0: R.cam.x, y0: R.cam.y, z0: R.cam.z, x1, y1, z1 };
+    else { R.anim = null; R.cam.x = x1; R.cam.y = y1; R.cam.z = z1; }
     R.dirty = true;
   };
   R.fit = (G) => { R.cam.x = 0; R.cam.y = 0; R.cam.z = Math.min(R.w, R.h) / (2 * G.R * 1.05); R.dirty = true; };

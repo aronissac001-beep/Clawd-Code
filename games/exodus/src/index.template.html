@@ -20,32 +20,43 @@
   <canvas id="map" aria-label="Map of Veyra"></canvas>
   <div id="hud" hidden>
     <div id="top">
-      <button id="btnMenu" class="icon" aria-label="Menu">☰</button>
+      <button id="btnMenu" class="icon" aria-label="Menu"></button>
       <button id="stGold" class="stat" aria-label="Credits"></button>
       <button id="stSci" class="stat grow" aria-label="Research"></button>
       <button id="stHap" class="stat" aria-label="Morale"></button>
       <div id="turnInfo"></div>
     </div>
     <div id="mapBtns">
-      <button id="btnWorld" class="fab" aria-label="World map">🗺️</button>
-      <button id="btnLens" class="fab" aria-label="Yields lens">👁️</button>
-      <button id="btnPolicy" class="fab" aria-label="Virtues">🎴<span class="pip" hidden></span></button>
-      <button id="btnFaith" class="fab" aria-label="Affinity">🧬<span class="pip" hidden></span></button>
-      <button id="btnDip" class="fab" aria-label="Diplomacy">🤝<span class="pip" hidden></span></button>
-      <button id="btnVic" class="fab" aria-label="Victory">🏆</button>
-      <button id="btnGoals" class="fab" aria-label="Landfall goals" hidden>🎯<span class="qn"></span></button>
-      <button id="btnQuest" class="fab" aria-label="Directive" hidden>📜<span class="qn"></span><span class="pip" hidden></span></button>
+      <button id="btnHub" class="fab" aria-label="Command menu" aria-haspopup="true" aria-expanded="false"><span class="qn"></span></button>
+      <div id="alerts"></div>
     </div>
     <div id="toasts"></div>
     <div id="turnBanner" hidden></div>
-    <div id="busy" hidden>Rival factions are moving…</div>
     <div id="bottom">
       <div id="sel" hidden></div>
+      <div id="busy" role="status" hidden>Rival factions are moving…</div>
       <div id="turnbar">
-        <button id="btnNext" class="wide">Next unit</button>
+        <div id="nextGrp" class="wide">
+          <button id="btnNext">Next unit</button>
+          <button id="btnOrders" aria-label="Orders for many units" aria-haspopup="true"></button>
+        </div>
         <button id="btnEnd" class="pri wide">End turn</button>
       </div>
     </div>
+    <div id="hub" class="pop" hidden>
+      <div class="popbox" role="menu" aria-label="Command menu">
+        <button id="btnWorld" class="hubbtn" role="menuitem">World map</button>
+        <button id="btnLens" class="hubbtn" role="menuitem">Yields lens</button>
+        <button id="btnLog" class="hubbtn" role="menuitem">Event log</button>
+        <button id="btnPolicy" class="hubbtn" role="menuitem">Virtues<span class="pip" hidden></span></button>
+        <button id="btnFaith" class="hubbtn" role="menuitem">Affinity<span class="pip" hidden></span></button>
+        <button id="btnDip" class="hubbtn" role="menuitem">Diplomacy<span class="pip" hidden></span></button>
+        <button id="btnVic" class="hubbtn" role="menuitem">Victory</button>
+        <button id="btnGoals" class="hubbtn" role="menuitem" hidden>Goals<span class="qn"></span></button>
+        <button id="btnQuest" class="hubbtn" role="menuitem" hidden>Directive<span class="qn"></span><span class="pip" hidden></span></button>
+      </div>
+    </div>
+    <div id="orders" class="pop" hidden></div>
   </div>
   <div id="screens"></div>
   <div id="modal"></div>

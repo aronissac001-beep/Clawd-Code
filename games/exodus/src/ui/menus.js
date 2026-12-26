@@ -1,5 +1,11 @@
 // ===== menus.js : screens and dialogs =====
-function showScreen(el) { $('screens').replaceChildren(el); }
+// The slide-in plays when a screen opens over the map or another screen, not when the same screen is drawn again.
+function screenName(el) { const t = el && el.querySelector('h2, h1'); return t ? t.textContent.replace(/[\d★]+/g, '') : ''; }
+function showScreen(el) {
+  const old = $('screens').firstChild;
+  if (!old || screenName(old) !== screenName(el)) el.classList.add('enter');
+  $('screens').replaceChildren(el); openHub(false); openOrders(false);
+}
 function closeScreens() {
   $('screens').replaceChildren();
   // a story or event that arrived while a screen was open waits for the map

@@ -27,6 +27,33 @@ function shade(hex, amt) {
 }
 function lcg(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
 
+// Ground nobody has explored yet: a dim scan from orbit. Cloud banks, a faint hex lattice that lines up with the real tiles
+// and thin scan lines, on one small tile that repeats without seams. It is made from a fixed seed and knows nothing of the map.
+const SCAN = { cols: 8, rows: 8, base: '#150d31', void: '#07040f' };
+let _scanTiles = null;
+function scanTiles() {
+  if (_scanTiles) return _scanTiles;
+  const pw = SQ3 * HEX_R * SCAN.cols, ph = 1.5 * HEX_R * SCAN.rows, W = 768, H = Math.round(W * ph / pw), k = W / pw;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), rnd = lcg(7177);
+  x.fillStyle = SCAN.base; x.fillRect(0, 0, W, H);
+  const wrap = (cx, cy, r, fn) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const px = cx + a * W, py = cy + b * H; if (px > -r && px < W + r && py > -r && py < H + r) fn(px, py); } };
+  const cols = ['rgba(96,66,190,A)', 'rgba(38,120,140,A)', 'rgba(8,4,22,A)', 'rgba(130,70,170,A)', 'rgba(8,4,22,A)', 'rgba(50,60,150,A)'];
+  for (let i = 0; i < 34; i++) { // cloud banks: long, soft, all lying the same way
+    const cx = rnd() * W, cy = rnd() * H, r = W * (0.1 + rnd() * 0.13), col = cols[i % cols.length], al = 0.2 + rnd() * 0.14;
+    wrap(cx, cy, r, (px, py) => { x.save(); x.translate(px, py); x.scale(1, 0.42); const g = x.createRadialGradient(0, 0, 0, 0, 0, r);
+      g.addColorStop(0, col.replace('A', al.toFixed(3))); g.addColorStop(0.5, col.replace('A', (al * 0.55).toFixed(3))); g.addColorStop(1, col.replace('A', '0')); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 6.283); x.fill(); x.restore(); });
+  }
+  x.fillStyle = 'rgba(150,240,230,.028)'; for (let y = 0; y < H; y += 7) x.fillRect(0, y, W, 2);
+  const flat = document.createElement('canvas'); flat.width = W >> 1; flat.height = H >> 1; flat.getContext('2d').drawImage(c, 0, 0, W >> 1, H >> 1); // for far zooms: no lattice, which would shimmer
+  x.save(); x.scale(k, k); x.beginPath();
+  for (let r = -1; r <= SCAN.rows + 1; r++) for (let q = -1; q <= SCAN.cols + 1; q++) { // three edges a tile draw the whole lattice once
+    const cx = SQ3 * HEX_R * (q + 0.5 * (r & 1)), cy = 1.5 * HEX_R * r;
+    x.moveTo(cx + CORNERS[5][0] * HEX_R, cy + CORNERS[5][1] * HEX_R); for (const n of [0, 1, 2]) x.lineTo(cx + CORNERS[n][0] * HEX_R, cy + CORNERS[n][1] * HEX_R);
+  }
+  x.strokeStyle = 'rgba(150,220,235,.13)'; x.lineWidth = 1.1; x.stroke(); x.restore();
+  return _scanTiles = { near: c, far: flat, pw, ph };
+}
+
 let PROP_LIST = null;
 class Renderer {
   constructor(cv) {
@@ -34,7 +61,7 @@ class Renderer {
     this.cam = { x: 0, y: 0, z: 0.9 }; this.G = null; this.pid = 0;
     this.sprites = null; this.spriteZ = 0; this.gesturing = false;
     this.anims = new Map(); this.camAnim = null; this.glyphs = new Map(); this.banners = new Map();
-    this.selTile = -1; this.path = null; this.reach = null; this.raf = 0; this.fx = [];
+    this.selTile = -1; this.path = null; this.reach = null; this.raf = 0; this.fx = []; this.trash = []; this.scanX = 0; this.viewFn = null;
     window.addEventListener('resize', () => this.resize());
     this.resize();
   }
@@ -44,8 +71,21 @@ class Renderer {
     this.dpr = Math.min(window.devicePixelRatio || 1, hi ? 2 : 1);
     this.w = window.innerWidth; this.h = window.innerHeight;
     this.cv.width = Math.round(this.w * this.dpr); this.cv.height = Math.round(this.h * this.dpr);
-    this.sprites = null; this.glyphs.clear();
+    this.drop(this.sprites, this.grays, this.props, this.propGrays, this.skirts, this.glyphs, this.banners); this.sprites = null; this.skirts = new Map(); this.glyphs.clear(); this.banners.clear();
     this.request();
+  }
+  // Canvases that are no longer drawn are emptied a few per frame. Left to the garbage collector, a whole zoom level's
+  // sprites (tens of megabytes) went at once and could stop the game for hundreds of milliseconds.
+  drop(...sets) { const add = v => { if (!v) return; if (v.getContext) this.trash.push(v); else if (v.forEach) v.forEach(add); }; sets.forEach(add); }
+  sweep() { for (let n = 0; n < 6 && this.trash.length; n++) { const c = this.trash.pop(); c.width = c.height = 0; } return this.trash.length > 0; }
+  // The pattern for unexplored ground, held to the map in world coordinates. Without pattern transforms: a plain color.
+  scanFill(ctx, z, ox, oy, tilt) {
+    if (Settings.get('quality') === 'battery' || typeof DOMMatrix === 'undefined') return SCAN.base;
+    const T0 = scanTiles(), img = z * this.dpr < 0.95 ? T0.far : T0.near;
+    if (this.scanImg !== img) { this.scanPat = ctx.createPattern(img, 'repeat'); this.scanImg = img; }
+    if (!this.scanPat || !this.scanPat.setTransform) return SCAN.base;
+    this.scanPat.setTransform(new DOMMatrix([T0.pw * z / img.width, 0, 0, T0.ph * z * tilt / img.height, ox + this.scanX * z, oy + HEX_R * z * tilt]));
+    return this.scanPat;
   }
   setGame(G, pid) { this.G = G; this.pid = pid; this.anims.clear(); this.selTile = -1; this.path = null; this.reach = null; this.request(); }
   get worldW() { return SQ3 * HEX_R * this.G.map.W; }
@@ -63,6 +103,7 @@ class Renderer {
     this.fx = this.fx.filter(f => t - f.t0 < f.dur); if (this.fx.length) more = true;
     this.clampCam();
     this.draw(t);
+    if (this.sweep()) more = true;
     if (more) this.request();
     else if (this.ambientOn() && !this.ambT) this.ambT = setTimeout(() => { this.ambT = 0; if (!document.hidden) this.request(); }, 150); // ~6-7 fps idle loop
   }
@@ -101,7 +142,7 @@ class Renderer {
   clampCam() {
     if (!this.G) return;
     const c = this.cam, ww = this.worldW, wh = this.worldH;
-    c.x = ((c.x % ww) + ww) % ww;
+    const x0 = c.x; c.x = ((c.x % ww) + ww) % ww; this.scanX += c.x - x0; // the scan pattern does not jump where the world wraps
     const half = this.h / 2 / c.z;
     if (wh < 2 * half) c.y = wh / 2; else c.y = Math.max(half * 0.35, Math.min(wh - half * 0.35, c.y));
   }
@@ -140,24 +181,34 @@ class Renderer {
     const row = rz, col = rx + ((row - (row & 1)) >> 1);
     return this.G._grid.idx(col, row);
   }
+  // The part of the screen that shows map: between the top bar and whatever panel is open at the bottom.
+  view() { const v = this.viewFn && this.viewFn(); return v && v.bottom - v.top > 120 ? v : { top: 56, bottom: this.h - 130 }; }
   centerOn(tile, animate) {
-    const tx = this.tileWX(tile), ty = this.tileWY(tile) + this.h * 0.07 / (this.cam.z * this.tilt);
+    const v = this.view(), tx = this.tileWX(tile), ty = this.tileWY(tile) + (this.h / 2 - (v.top + v.bottom) / 2) / (this.cam.z * this.tilt);
     const ww = this.worldW; let dx = tx - this.cam.x; dx = ((dx % ww) + ww * 1.5) % ww - ww / 2;
     if (animate) this.camAnim = { fx: this.cam.x, fy: this.cam.y, dx, dy: ty - this.cam.y, t0: performance.now(), dur: 320 };
     else { this.cam.x += dx; this.cam.y = ty; }
     this.request();
   }
   isOnScreen(tile, margin) {
-    const [x, y] = this.posOf(tile), m = margin || 60;
-    return x > m && x < this.w - m && y > 70 + m && y < this.h - 200;
+    const [x, y] = this.posOf(tile), m = margin || 48, v = this.view();
+    return x > m && x < this.w - m && y > v.top + m && y < v.bottom - m * 0.7;
+  }
+  // The opening view: close enough that the charted ground fills the free part of the screen, with the landing party in the middle.
+  frameOpening(tile) {
+    const ex = this.G.players[this.pid].explored, ww = this.worldW, cx = this.tileWX(tile), v = this.view();
+    let x0 = 0, x1 = 0, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < ex.length; i++) if (ex[i] && this.G._grid.dist(i, tile) <= 9) { let dx = this.tileWX(i) - cx; dx = ((dx % ww) + ww * 1.5) % ww - ww / 2; x0 = Math.min(x0, dx); x1 = Math.max(x1, dx); y0 = Math.min(y0, this.tileWY(i)); y1 = Math.max(y1, this.tileWY(i)); }
+    const fit = Math.max(this.w / (x1 - x0 + 2 * HEX_R), (v.bottom - v.top) / ((y1 - y0 + 2 * HEX_R) * this.tilt));
+    this.cam.z = Math.max(0.9, Math.min(1.3, fit)); this.centerOn(tile, false);
   }
   // Visual feedback for an attack: lunge for melee, a shot line for ranged, floating damage numbers.
   combatFx(unitId, res) {
     const now = performance.now();
     if (unitId !== null && !res.ranged && !res.killedA && Settings.get('anim') !== 'off') this.anims.set(unitId, { steps: [res.from, res.to, res.moved ? res.to : res.from], t0: now, dur: 110 });
     if (res.ranged) this.fx.push({ kind: 'shot', from: res.from, to: res.to, t0: now, dur: 380 });
-    if (res.dmgT) this.fx.push({ kind: 'num', tile: res.to, text: res.killedT ? '✖' : `−${res.dmgT}`, color: '#ff7a6b', t0: now + 120, dur: 1100 });
-    if (res.dmgA) this.fx.push({ kind: 'num', tile: res.moved ? res.to : res.from, text: res.killedA ? '✖' : `−${res.dmgA}`, color: '#ffb36b', t0: now + 160, dur: 1100, dy: 0.35 });
+    if (res.dmgT) this.fx.push({ kind: 'num', tile: res.to, text: res.killedT ? '×' : `−${res.dmgT}`, color: '#ff7a6b', t0: now + 120, dur: 1100 });
+    if (res.dmgA) this.fx.push({ kind: 'num', tile: res.moved ? res.to : res.from, text: res.killedA ? '×' : `−${res.dmgA}`, color: '#ffb36b', t0: now + 160, dur: 1100, dy: 0.35 });
     if (res.captured) this.fx.push({ kind: 'num', tile: res.to, text: 'Captured!', color: '#ffe08a', t0: now + 200, dur: 1500, dy: -0.4 });
     this.request();
   }
@@ -178,6 +229,7 @@ class Renderer {
     const z = this.cam.z, R = HEX_R * z * this.dpr;
     const job = { z, R, sw: Math.ceil(SQ3 * R) + 4, sh: Math.ceil(2 * R) + 4, tilt: this.tilt, sprites: [], grays: [], props: new Map(), propGrays: new Map(), t: 0, p: 0 };
     if (this.tilt < 1) { job.pw = Math.ceil(SQ3 * R) + 8; job.ph = Math.ceil(2.9 * R); }
+    if (this.spriteJob) this.drop(this.spriteJob.sprites, this.spriteJob.grays, this.spriteJob.props, this.spriteJob.propGrays); // half-painted set for a zoom level already left
     this.spriteJob = job;
     if (!progressive) while (!this.spriteStep(job));
   }
@@ -204,7 +256,8 @@ class Renderer {
       }
       job.props.set(t, row); job.propGrays.set(t, grow); return false;
     }
-    // done: swap the new set in
+    // done: swap the new set in, and let the old one go bit by bit
+    this.drop(this.sprites, this.grays, this.props, this.propGrays, this.skirts, this.glyphs, this.banners);
     this.sprites = job.sprites; this.grays = job.grays; this.spriteZ = job.z; this.spriteW = job.sw; this.spriteH = job.sh;
     this.props = job.props; this.propGrays = job.propGrays; if (job.pw) { this.propW = job.pw; this.propH = job.ph; }
     this.spriteTilt = job.tilt; this.skirts = new Map(); this.spriteJob = null;
@@ -234,7 +287,8 @@ class Renderer {
   glyph(ch, px) {
     px = Math.max(8, Math.round(px));
     const key = ch + px; let c = this.glyphs.get(key);
-    if (!c && CANVAS_GLYPH[ch] && Settings.get('emojiIcons') !== true) { c = iconSprite(CANVAS_GLYPH[ch], px * 1.05, this.dpr); if (c) this.glyphs.set(key, c); }
+    const nm = CANVAS_GLYPH[ch] || EMOJI_ICON[ch];
+    if (!c && nm) { c = iconSprite(nm, px * 1.05, this.dpr); if (c) this.glyphs.set(key, c); }
     if (!c) {
       const s = Math.ceil(px * 1.35 * this.dpr);
       c = document.createElement('canvas'); c.width = s; c.height = s;
@@ -415,7 +469,7 @@ class Renderer {
     const ctx = this.ctx, dpr = this.dpr;
     TILT = this.tilt; const T3 = TILT < 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#07040f'; ctx.fillRect(0, 0, this.w, this.h);
+    ctx.fillStyle = SCAN.void; ctx.fillRect(0, 0, this.w, this.h);
     const G = this.G; if (!G) return;
     const z = this.cam.z;
     const t0 = performance.now(); ART_DEADLINE = t0 + 9; ART_DEFERRED = 0; // painting new sprites gets a time budget each frame
@@ -578,16 +632,17 @@ class Renderer {
       ctx.strokeStyle = civ.dark; ctx.lineWidth = Math.max(2, 4.5 * z); ctx.stroke(p);
       ctx.strokeStyle = civ.color; ctx.lineWidth = Math.max(1.2, 2.2 * z); ctx.stroke(p);
     }
-    // Fog: sharp fill, plus a low-resolution copy scaled up to feather the edge cheaply
+    // Unexplored ground: first a low-resolution copy scaled up, whose soft edge shades the known tiles next to it, then the scan
+    // pattern itself, so what is explored fades out toward it instead of ending in a hard line.
     if (amb) this.drawAmbient(waves, rs, now, ox, oy, z, TILT);
-    ctx.fillStyle = '#0a0616'; ctx.fill(fog);
     if (hi) {
       const f = this.fogCv, sc = 1 / 10, fw = Math.ceil(this.w * sc), fh = Math.ceil(this.h * sc);
       if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
       const fx = f.getContext('2d'); fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh);
-      fx.setTransform(sc, 0, 0, sc, 0, 0); fx.fillStyle = '#0a0616'; fx.fill(fog);
-      ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 0.9; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc); ctx.globalAlpha = 1;
+      fx.setTransform(sc, 0, 0, sc, 0, 0); fx.fillStyle = SCAN.base; fx.fill(fog);
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc);
     }
+    ctx.fillStyle = this.scanFill(ctx, z, ox, oy, TILT); ctx.fill(fog);
     // ancient ruins (drawn over the fog, so a Dowsing Rod can show unexplored ones faintly)
     if (G.ruins && G.ruins.length) {
       const dowse = P.relics && P.relics.includes('dowsing_rod');
@@ -654,7 +709,8 @@ class Renderer {
     for (const [u, x, y, moving] of drawn) {
       const civ = isCivilianUnit(u), both = !moving && G._mil.has(u.tile) && G._civ.has(u.tile);
       if (!moving && G._cityAt.has(u.tile)) { // garrison: a smaller figure at the city's edge so the city stays visible (a token only when zoomed out)
-        this.drawUnit(u, x + (civ ? -rs * 0.5 : rs * 0.5), y + rs * 0.42, rs * 0.7, civ, rs); continue;
+        const gs = Math.max(rs * 0.7, Math.min(rs, 25)); // never much smaller than a finger can read, up to full size
+        this.drawUnit(u, x + (civ ? -rs * 0.52 : rs * 0.52), y + rs * 0.42, gs, civ, rs); continue;
       }
       const px = both ? (civ ? x - rs * 0.3 : x + rs * 0.16) : x, py = both ? (civ ? y + rs * 0.26 : y - rs * 0.1) : y + rs * 0.04;
       this.drawUnit(u, px, py, rs, civ);
@@ -710,9 +766,10 @@ class Renderer {
         const cost = tileBuyCost(G, c, t); if (cost === null || !G.players[c.owner].explored[t]) continue;
         const [x, y] = this.posOf(t);
         ctx.font = `600 ${Math.max(10, rs * 0.3)}px -apple-system, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const label = `💰${cost}`, w = ctx.measureText(label).width + 10, hh = Math.max(16, rs * 0.45);
+        const label = String(cost), ic = this.markIcon('credits', Math.max(10, rs * 0.32)), iw = ic.width / this.dpr, w = ctx.measureText(label).width + iw + 9, hh = Math.max(16, rs * 0.45);
         ctx.fillStyle = 'rgba(10,14,20,.8)'; roundRect(ctx, x - w / 2, y - hh / 2, w, hh, hh / 2); ctx.fill();
-        ctx.fillStyle = '#f2d264'; ctx.fillText(label, x, y + 0.5);
+        ctx.drawImage(ic, x - w / 2 + 3, y - iw / 2, iw, iw);
+        ctx.fillStyle = '#f2d264'; ctx.fillText(label, x + iw / 2 - 1, y + 0.5);
       }
     }
   }
@@ -811,7 +868,7 @@ class Renderer {
   drawUnit(u, x, y, rs, civilian, figRs) {
     const ctx = this.ctx, civ = CIVS[this.G.players[u.owner].civ], own = u.owner === this.pid;
     const rad = rs * (civilian ? 0.3 : 0.38);
-    const ready = own && u.moves > 0 && !u.order && !u.skip;
+    const ready = own && u.moves > 0 && !u.skip && (!u.order || u.order.alarm);
     const emb = isEmbarked(this.G, u), tnow = performance.now(), UF = UNITS[u.type];
     // Close enough to see them: drawn figures standing on a base in the owner's colors. Further out: heraldic tokens.
     const mini = (figRs || rs) >= 21 && Settings.get('unitArt') !== false && hasFigure(u.type);
@@ -925,7 +982,8 @@ class Renderer {
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px';
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const tw = w / (W + 0.5), th = h / H;
-    cx.fillStyle = '#0a0616'; cx.fillRect(0, 0, w, h);
+    cx.fillStyle = SCAN.base; cx.fillRect(0, 0, w, h);
+    if (Settings.get('quality') !== 'battery') { const s = scanTiles().far, sw = 180, sh = sw * s.height / s.width; for (let y = 0; y < h; y += sh) for (let x = 0; x < w; x += sw) cx.drawImage(s, x, y, sw, sh); } // unexplored ground, as on the map
     for (let i = 0; i < W * H; i++) {
       if (!P.explored[i]) continue;
       const c = i % W, r = (i / W) | 0, o = m.owner[i];

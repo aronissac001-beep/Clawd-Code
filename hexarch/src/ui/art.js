@@ -202,7 +202,20 @@ function paintCity(x, S, o) {
   const wall = o.wall, wr = S * 0.74;
   const wallCols = era === 0 ? ['#8a6236', '#6a4826'] : wall >= 3 ? ['#9a9488', '#6a665e'] : ['#c9bb9e', '#8a7d64'];
   const wh = S * (0.1 + wall * 0.04);
+  // industrial cities sit behind a low sloped rampart with gun ports, modern ones behind a concrete barrier with bunkers
+  const rampart = era >= 4, modern = era >= 5, rh = S * (0.05 + wall * 0.018);
   const wallSeg = (k) => {
+    if (rampart) {
+      const a = CORNERS[k], b = CORNERS[(k + 1) % 6], front = k <= 2, o1 = wr * 1.06, ax = a[0] * wr, ay = a[1] * wr * tl, bx = b[0] * wr, by = b[1] * wr * tl;
+      if (front) artPoly(x, [[a[0] * o1, a[1] * o1 * tl + S * 0.02], [b[0] * o1, b[1] * o1 * tl + S * 0.02], [bx, by - rh], [ax, ay - rh]], modern ? '#a9aeb3' : k === 0 ? '#8c8a72' : '#a19c80', ink, lw * 0.8);
+      else artPoly(x, [[ax, ay], [bx, by], [bx, by - rh], [ax, ay - rh]], modern ? '#868c92' : '#8a836c', ink, lw * 0.8);
+      x.strokeStyle = modern ? '#d5dade' : '#cfc7a8'; x.lineWidth = lw * 1.4; x.beginPath(); x.moveTo(ax, ay - rh); x.lineTo(bx, by - rh); x.stroke();
+      if (front) { // gun ports or expansion joints
+        x.fillStyle = 'rgba(24,26,30,.75)';
+        for (let q = 1; q < 4; q++) { const f = q / 4, px = ax + (bx - ax) * f, py = ay + (by - ay) * f - rh * 0.3; if (modern) x.fillRect(px - lw * 0.4, py - rh * 0.5, lw * 0.8, rh); else x.fillRect(px - S * 0.022, py - rh * 0.2, S * 0.044, S * 0.022); }
+      }
+      return;
+    }
     const a = CORNERS[k], b = CORNERS[(k + 1) % 6], ax = a[0] * wr, ay = a[1] * wr * tl, bx = b[0] * wr, by = b[1] * wr * tl;
     if (era === 0 && wall) { for (let q = 0; q <= 5; q++) { const px = ax + (bx - ax) * q / 5, py = ay + (by - ay) * q / 5; artPoly(x, [[px - S * 0.03, py], [px - S * 0.03, py - wh], [px, py - wh - S * 0.05], [px + S * 0.03, py - wh], [px + S * 0.03, py]], wallCols[q & 1], ink, lw * 0.6); } return; }
     artPoly(x, [[ax, ay], [bx, by], [bx, by - wh], [ax, ay - wh]], wallCols[(k === 1 || k === 0) ? 1 : 0], ink, lw);
@@ -211,6 +224,14 @@ function paintCity(x, S, o) {
   const tower = (k) => {
     const a = CORNERS[k], tx = a[0] * wr, ty = a[1] * wr * tl, tw = S * (0.07 + wall * 0.015), th = wh + S * (0.08 + wall * 0.04);
     if (era === 0) return;
+    if (rampart) { // a round bastion or a bunker at each corner, with a gun from the second level on
+      const bw = S * (0.085 + wall * 0.012), bh = rh + S * 0.05;
+      if (wall >= 2) { const d = tx < -S * 0.1 ? -1 : 1; x.strokeStyle = '#2b3036'; x.lineWidth = S * 0.032; x.beginPath(); x.moveTo(tx, ty - bh * 0.8); x.lineTo(tx + d * bw * 1.7, ty - bh * 1.05); x.stroke(); }
+      artPoly(x, [[tx - bw, ty], [tx - bw * 0.86, ty - bh * 0.8], [tx - bw * 0.45, ty - bh], [tx + bw * 0.45, ty - bh], [tx + bw * 0.86, ty - bh * 0.8], [tx + bw, ty]], modern ? '#b8bdc2' : '#aca489', ink, lw);
+      x.fillStyle = '#1e2329'; x.fillRect(tx - bw * 0.55, ty - bh * 0.62, bw * 1.1, Math.max(1, S * 0.026));
+      if (wall >= 3) { x.fillStyle = civ.color; x.fillRect(tx - bw * 0.45, ty - bh - S * 0.02, bw * 0.9, S * 0.022); }
+      return;
+    }
     artPoly(x, [[tx - tw, ty], [tx - tw, ty - th], [tx + tw, ty - th], [tx + tw, ty]], wallCols[0], ink, lw);
     x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(tx + tw * 0.2, ty - th, tw * 0.8, th);
     if (wall >= 2) artPoly(x, [[tx - tw * 1.2, ty - th], [tx, ty - th - tw * 1.6], [tx + tw * 1.2, ty - th]], wall >= 3 ? '#5a6068' : civ.dark, ink, lw);

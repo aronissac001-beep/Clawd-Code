@@ -29,6 +29,9 @@ const ICO = {
   medal: `<path d="M8 2.8h3l1 6h-3zM16 2.8h-3l-1 6h3z" fill="#5b84dc" stroke="${ICO_INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="12" cy="14.6" r="6" fill="#f2c84b" stroke="${ICO_INK}" stroke-width="1.6"/><path d="M12 11.2l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="#fff4c8" stroke="#b8892f" stroke-width=".8" stroke-linejoin="round"/>`,
   heart: `<path d="M12 20.4S3.2 15 3.2 9a4.4 4.4 0 0 1 8.8-1.4A4.4 4.4 0 0 1 20.8 9c0 6-8.8 11.4-8.8 11.4z" fill="#ec6a5f" stroke="${ICO_INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 8.2a2 2 0 0 1 2-1.6" stroke="#ffc4bc" stroke-width="1.3" fill="none" stroke-linecap="round"/>`,
   menu: `<path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+  hub: `<g stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><rect x="4.2" y="4.2" width="6.4" height="6.4" rx="1.8"/><rect x="13.4" y="4.2" width="6.4" height="6.4" rx="1.8"/><rect x="4.2" y="13.4" width="6.4" height="6.4" rx="1.8"/><rect x="13.4" y="13.4" width="6.4" height="6.4" rx="1.8"/></g>`,
+  up: `<path d="M5.6 14.8L12 8.6l6.4 6.2" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  info: `<circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11.2v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.3" fill="currentColor"/>`,
   back: `<path d="M14.6 5.4L8 12l6.6 6.6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   close: `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
 };
@@ -47,7 +50,7 @@ function registerEmojiIcons(map) {
   const keys = Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   EMOJI_RE = new RegExp('(' + keys.join('|') + ')\uFE0F?', 'u');
 }
-const WHOLE_ICON = { '☰': 'menu', '‹': 'back', '✕': 'close' };
+const WHOLE_ICON = { '☰': 'menu', '‹': 'back', '✕': 'close', '▦': 'hub', '⌃': 'up', 'ⓘ': 'info' };
 // Resource emoji become the same painted objects as the map medallions.
 const RES_EMOJI = { '🐄': 'cattle', '🦌': 'deer', '🐟': 'fish', '🪨': 'stone', '🐎': 'horses', '⚒': 'iron', '🧂': 'saltpeter', '🧵': 'silk', '🌶': 'spices', '💎': 'gems', '🍇': 'wine', '🦊': 'furs', '🐚': 'pearls' };
 const RES_RE = /(🐄|🦌|🐟|🪨|🐎|⚒|🧂|🧵|🌶|💎|🍇|🦊|🐚)\uFE0F?/u;
@@ -82,6 +85,14 @@ function watchIcons(root) {
     .observe(root, { childList: true, subtree: true, characterData: true });
 }
 
+// A tile improvement as it is drawn on the map, small enough for a chip.
+function improvementIcon(key, px) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); px = px || 22;
+  c.width = c.height = Math.round(px * dpr); c.style.width = c.style.height = px + 'px'; c.className = 'portrait chipart'; c.setAttribute('aria-hidden', 'true');
+  const x = c.getContext('2d'), ground = IMP_GROUND.has(key); x.translate(c.width / 2, c.height * (ground ? 0.5 : 0.54)); x.lineJoin = 'round'; x.lineCap = 'round';
+  drawImprovementSprite(x, key, 0, c.width * (ground ? 0.6 : 1.14));
+  return c;
+}
 // A wonder's drawn landmark as a small portrait canvas for lists (falls back to its emoji).
 function wonderPortrait(key, px) {
   if (!WONDER_ART[key]) return null;

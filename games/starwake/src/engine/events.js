@@ -278,7 +278,7 @@ var EVENTS = {
       { t: 'Warn them to keep their distance (+15 influence, -20 opinion)', ai: 1, fx: () => { giveAll(G, e, { influence: 15 }); addOpinion(G, G.empires[c.other], e.id, 'Hostile greeting', -20, 3600); } },
     ] },
   war_declared: { title: 'War!', art: 'war',
-    text: (G, e, c) => `The ${G.empires[c.other].name} has declared war on us. Their goal: ${WAR_GOALS[c.goal].name}. ${WAR_GOALS[c.goal].desc}`,
+    text: (G, e, c) => c.ally != null ? `The ${G.empires[c.other].name} has declared war on our ally, the ${G.empires[c.ally].name}. Our alliance brings us into the war, and our treaties with the attacker are void. The ${G.empires[c.ally].name} leads our side and will settle the peace.` : `The ${G.empires[c.other].name} has declared war on us. Their goal: ${WAR_GOALS[c.goal].name}. ${WAR_GOALS[c.goal].desc}`,
     opts: (G, e, c) => [{ t: 'To arms!', ai: 1, fx: () => {} }] },
   ai_offer: { title: 'A Proposal', art: 'envoy',
     text: (G, e, c) => `The ${G.empires[c.other].name} proposes a ${TREATIES[c.treaty].name}. ${TREATIES[c.treaty].desc}`,

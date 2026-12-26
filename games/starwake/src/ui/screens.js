@@ -3,17 +3,17 @@ function openScreen(k, tab, arg) {
   $('pop').hidden = true;
   UI.screen = { k, tab: tab || null, arg };
   for (const b of document.querySelectorAll('#nav button')) b.classList.toggle('on', b.id === 'n_' + k);
-  if (k === 'log') UI.logSeen = UI.G.log.length;
+  if (k === 'log') UI.logSeen = logEnd(UI.G);
   rerender();
 }
-function closeScreen() { UI.screen = null; $('screens').replaceChildren(); for (const b of document.querySelectorAll('#nav button')) b.classList.remove('on'); renderSel(); updateHUD(); renderer && renderer.request(); }
+function closeScreen() { UI.screen = null; $('screens').replaceChildren(); placeToasts(); for (const b of document.querySelectorAll('#nav button')) b.classList.remove('on'); renderSel(); updateHUD(); renderer && renderer.request(); }
 function rerender() {
   const S = UI.screen; if (!S) return;
   const fn = SCREENS[S.k]; if (!fn) return;
   const old = document.querySelector('.screen .body'), st = old ? old.scrollTop : 0, same = old && old.dataset.k === S.k + ':' + S.tab + ':' + S.arg;
   const el = fn(S);
   if (!same) el.classList.add('enter');
-  $('screens').replaceChildren(el);
+  $('screens').replaceChildren(el); placeToasts();
   const nb = el.querySelector('.body'); if (nb) { nb.dataset.k = S.k + ':' + S.tab + ':' + S.arg; if (same) nb.scrollTop = st; }
   updateHUD();
 }
@@ -56,12 +56,13 @@ function colonyTargets(G, e) {
   const list = G.planets.filter(p => e.surv[p.sys] && PLANET_TYPES[p.type].hab && !SW.canColonize(G, e, p.id))
     .map(p => ({ p, hb: SW.habitability(G, G.species[e.species], p, e) })).filter(x => x.hb >= 0.4).sort((a, b) => b.hb * b.p.size - a.hb * a.p.size).slice(0, 4);
   if (!list.length) return null;
-  return [h('div', { class: 'sub' }, 'Worlds you could settle'), list.map(({ p, hb }) => h('div', { class: 'item', onclick: () => { closeScreen(); renderer.centerOn(p.sys, true); selectSystem(p.sys); } }, planetThumb(p, 30),
+  return [h('div', { class: 'sub' }, 'Worlds you could settle'), list.map(({ p, hb }) => h('div', { class: 'item', onclick: () => showSystem(p.sys) }, planetThumb(p, 30),
     h('div', { class: 'grow' }, h('div', { class: 'nm' }, p.name), h('div', { class: 'ds' }, `${PLANET_TYPES[p.type].name} · size ${p.size} · ${Math.round(hb * 100)}% habitable` + (G.systems[p.sys].owner === UI.pid ? '' : ' · unclaimed'))),
     (!SW.nearestCivilian(G, e, 'colony', p.sys) && SW.nearestShipyard(G, e, p.sys) < 0) ? h('button', { class: 'small', disabled: true }, 'No shipyard') : h('button', { class: 'small pri', onclick: ev => { ev.stopPropagation(); quickColonize(p); rerender(); } }, 'Colonize')))];
 }
 // ---------- planet ----------
-function openPlanet(pid) { UI.selPlanet = pid; openScreen('planet', null, pid); }
+// closing the screen returns to the map as it was; only in the planet's own system does it stay selected
+function openPlanet(pid) { UI.selPlanet = renderer.mode === 'system' && renderer.sys === UI.G.planets[pid].sys ? pid : null; openScreen('planet', null, pid); }
 SCREENS.planet = (S) => {
   const G = UI.G, e = P_(), p = G.planets[S.arg];
   if (!p.col || p.col.owner !== UI.pid) return frame(p.name, null, h('p', null, 'This world is no longer yours.'));
@@ -214,7 +215,7 @@ SCREENS.empire = (S) => {
     body = [h('div', { class: 'card' }, h('h3', null, 'Conquest'), h('div', { class: 'mut', style: 'font-size:13px' }, VICTORY_TYPES.conquest.desc), h('div', { style: 'margin-top:6px' }, `You hold ${held} of the ${need} homeworlds needed · ${SW.alive(G).length - 1} rivals remain`), bar(held / need, 'red'),
       SW.alive(G).filter(x => x.id !== UI.pid && SW.homeworldsHeld(G, x) >= 2).map(x => h('div', { class: 'warnc', style: 'font-size:13px;margin-top:4px' }, `${SW.hasContact(G, UI.pid, x.id) ? x.name : 'An unknown empire'} holds ${SW.homeworldsHeld(G, x)} homeworlds` + (x.domDays ? ` · dominion in ${Math.ceil((SW.dominionDays(G) - x.domDays) / 360)} years` : ''))), e.domDays ? h('div', { class: 'pos', style: 'font-size:13px' }, `Your dominion completes in ${Math.ceil((SW.dominionDays(G) - e.domDays) / 360)} years`) : null),
       h('div', { class: 'card' }, h('h3', null, 'Wake Beacons'), h('div', { class: 'mut', style: 'font-size:13px' }, VICTORY_TYPES.beacon.desc),
-        G.beacons.map(sid => { const s = G.systems[sid]; return h('div', { class: 'item', onclick: () => { closeScreen(); renderer.centerOn(sid, true); selectSystem(sid); } }, h('span', { class: 'dot', style: `color:${s.owner >= 0 ? G.empires[s.owner].color : '#9ee9ff'};background:${s.owner >= 0 ? G.empires[s.owner].color : 'transparent'}` }), h('div', { class: 'grow' }, h('div', { class: 'nm' }, e.known[sid] ? s.name : 'Unknown location'), h('div', { class: 'ds' }, !e.known[sid] ? 'Somewhere beyond your charts' : s.owner >= 0 ? (s.owner === UI.pid || SW.hasContact(G, UI.pid, s.owner) ? G.empires[s.owner].name : 'Unknown empire') + (s.sb && s.sb.lvl >= 1 ? ' · attuned' : ' · needs a Keep') : 'Unclaimed'))); }),
+        G.beacons.map(sid => { const s = G.systems[sid]; return h('div', { class: 'item', onclick: () => showSystem(sid) }, h('span', { class: 'dot', style: `color:${s.owner >= 0 ? G.empires[s.owner].color : '#9ee9ff'};background:${s.owner >= 0 ? G.empires[s.owner].color : 'transparent'}` }), h('div', { class: 'grow' }, h('div', { class: 'nm' }, e.known[sid] ? s.name : 'Unknown location'), h('div', { class: 'ds' }, !e.known[sid] ? 'Somewhere beyond your charts' : s.owner >= 0 ? (s.owner === UI.pid || SW.hasContact(G, UI.pid, s.owner) ? G.empires[s.owner].name : 'Unknown empire') + (s.sb && s.sb.lvl >= 1 ? ' · attuned' : ' · needs a Keep') : 'Unclaimed'))); }),
         SW.alive(G).filter(x => x.beaconDays > 0).map(x => h('div', { class: 'warnc' }, `${x.name}: ${Math.ceil((SW.beaconDaysFor(x, G) - x.beaconDays) / 360)} years to victory`)),
         h('div', { class: 'mut', style: 'font-size:12.5px;margin-top:6px' }, e.techs.wakefield ? 'You know Wakefield Theory.' : 'Requires Wakefield Theory (Lumen, tier 5).')),
       h('div', { class: 'card' }, h('h3', null, 'Score'), h('div', { class: 'mut', style: 'font-size:13px' }, `Highest score in ${dateOf(G.endDay).y} wins. ${Math.max(0, Math.ceil((G.endDay - G.day) / 360))} years left.`),
@@ -285,8 +286,8 @@ function diploDetail(x) {
   const treat = Object.keys(TREATIES).map(k => {
     if (r.treaties[k]) return h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'nm pos' }, TREATIES[k].name), h('div', { class: 'ds' }, TREATIES[k].desc)), h('button', { class: 'small danger', onclick: () => confirmDlg('Cancel the ' + TREATIES[k].name + '?', 'They will think less of you.', 'Cancel treaty', act(() => SW.cancelTreaty(G, UI.pid, x.id, k)), true) }, 'Cancel'));
     const err = SW.canPropose(G, UI.pid, x.id, k), ev = war ? null : SW.evalTreaty(G, UI.pid, x.id, k);
-    return h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'nm' }, TREATIES[k].name), h('div', { class: 'ds' }, TREATIES[k].desc), ev ? h('div', { class: 'ds ' + (ev.ok ? 'pos' : 'neg') }, (ev.ok ? 'Likely to accept: ' : 'Will refuse: ') + ev.parts.filter(p => p[1]).map(([a, b]) => `${a} ${b >= 0 ? '+' : ''}${b}`).join(', ')) : null),
-      h('button', { class: 'small ' + (ev && ev.ok && !err ? 'pri' : ''), disabled: !!err, onclick: () => { const res = SW.propose(G, UI.pid, x.id, k); toast(res.ok ? `${TREATIES[k].name} signed!` : res.err, res.ok ? 'good' : 'bad'); Sound.play(res.ok ? 'peace' : 'alert'); flushLog(); rerender(); } }, err ? err.slice(0, 18) : `Propose (${SW.treatyCost(k)})`));
+    return h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'nm' }, TREATIES[k].name), h('div', { class: 'ds' }, TREATIES[k].desc), ev ? h('div', { class: 'ds ' + (ev.ok ? 'pos' : 'neg') }, (ev.ok ? 'Likely to accept: ' : 'Will refuse: ') + ev.parts.filter(p => p[1]).map(([a, b]) => `${a} ${b >= 0 ? '+' : ''}${b}`).join(', ')) : null, err ? h('div', { class: 'ds warnc' }, err) : null),
+      h('button', { class: 'small ' + (ev && ev.ok && !err ? 'pri' : ''), disabled: !!err, onclick: () => { const res = SW.propose(G, UI.pid, x.id, k); toast(res.ok ? `${TREATIES[k].name} signed!` : res.err, res.ok ? 'good' : 'bad'); Sound.play(res.ok ? 'peace' : 'alert'); flushLog(); rerender(); } }, err ? 'Not now' : `Propose (${SW.treatyCost(k)})`));
   });
   const declare = () => modal(h('div', null, h('h3', null, 'Declare war on the ' + x.name), h('p', null, 'Choose a war goal. It decides what you gain if they yield. War costs ' + WAR_INFLUENCE + ' influence' + (r.treaties.nap ? ' and breaking your pact angers everyone.' : '.')),
     h('div', { class: 'opts' }, Object.keys(WAR_GOALS).map(g => h('button', { class: 'danger', onclick: () => { const err = SW.declareWar(G, UI.pid, x.id, g); closeModal(); if (err) toast(err, 'bad'); else Sound.play('war'); flushLog(); rerender(); } }, h('div', null, h('b', null, WAR_GOALS[g].name), h('div', { style: 'font-size:12px;opacity:.8' }, WAR_GOALS[g].desc)))), h('button', { onclick: closeModal }, 'Cancel'))));
@@ -299,7 +300,7 @@ function diploDetail(x) {
     h('div', { class: 'card' }, kvs([['Systems', String(SW.ownedSystems(G, x).length)], ['Colonies', String(SW.colonies(G, x).length)], ['Fleet power', SW.empirePower(G, x) > SW.empirePower(G, e) * 1.5 ? 'Superior' : SW.empirePower(G, x) < SW.empirePower(G, e) * 0.67 ? 'Inferior' : 'Equivalent'], ['Technologies', String(x.stats.techs)], ['Truce', r.truce > G.day ? 'until ' + SW.dateStr(r.truce) : 'none']])),
     h('div', { class: 'sub' }, 'Treaties'), war ? h('p', { class: 'mut' }, 'No treaties while at war.') : treat,
     h('div', { class: 'sub' }, 'Actions'),
-    h('div', { class: 'row wrap' }, h('button', { disabled: war || e.res.energy < 100, onclick: act(() => SW.sendGift(G, UI.pid, x.id)) }, 'Send gift (100 energy)'), h('button', { disabled: war, onclick: act(() => SW.insult(G, UI.pid, x.id)) }, 'Insult'),
+    h('div', { class: 'row wrap' }, h('button', { disabled: war || e.res.energy < 100, onclick: act(() => SW.sendGift(G, UI.pid, x.id)) }, 'Send gift (100 energy)'), h('button', { disabled: war || (r.insult || 0) > G.day, onclick: act(() => SW.insult(G, UI.pid, x.id)) }, (r.insult || 0) > G.day ? 'Insulted this year' : 'Insult (+10 influence)'),
       war ? null : h('button', { class: 'danger', disabled: !!dErr, onclick: declare }, dErr ? dErr : 'Declare war…')),
     war ? warCard(SW.warBetween(G, UI.pid, x.id)) : null,
   ], { back: () => { UI.screen.arg = null; rerender(); } });
@@ -357,7 +358,7 @@ SCREENS.log = (S) => {
   const G = UI.G, items = G.log.filter(l => l.e === UI.pid || l.e === -1).slice(-150).reverse();
   const filter = S.tab || 'all';
   const show = items.filter(l => filter === 'all' || (filter === 'galaxy' ? l.e === -1 : l.e === UI.pid));
-  return frame('Situation Log', [['all', 'All'], ['empire', 'Empire'], ['galaxy', 'Galaxy']], show.length ? show.map(l => h('div', { class: 'item', onclick: () => { if (l.s >= 0) { closeScreen(); renderer.centerOn(l.s, true); selectSystem(l.s); } } },
+  return frame('Situation Log', [['all', 'All'], ['empire', 'Empire'], ['galaxy', 'Galaxy']], show.length ? show.map(l => h('div', { class: 'item', onclick: () => { if (l.s >= 0) showSystem(l.s); } },
     h('span', { class: 'dot', style: `color:${{ good: '#73e8a0', bad: '#ff6b7d', war: '#ff6b7d', major: '#ffcf6a', peace: '#73e8a0', event: '#b98cff', tech: '#6fd6ff' }[l.k] || '#5d6396'};background:currentColor` }),
     h('div', { class: 'grow' }, h('div', { class: 'ds' }, SW.dateStr(l.d)), h('div', { style: 'font-size:14px' }, l.m)))) : emptyState('log', 'Nothing has happened yet.'));
 };

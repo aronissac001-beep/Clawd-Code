@@ -19,6 +19,8 @@ page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.
 let fails = 0;
 const check = (c, m) => { if (!c) { fails++; console.log('FAIL:', m); } else console.log('ok:', m); };
 const shot = async n => { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); };
+// World map, lens, virtues, affinity, diplomacy, victory, goals and directive live in the command menu: open it, then tap
+const tray = async sel => { await page.tap('#btnHub'); await page.waitForSelector(sel, { state: 'visible' }); await page.tap(sel); };
 
 await page.goto(file);
 await page.evaluate(() => { localStorage.clear(); Settings.set('tips', false); Settings.set('heatMax', 3); });
@@ -71,8 +73,8 @@ await page.waitForSelector('.dlg.draft .boon');
 await shot('exp-06-quest');
 await page.locator('.dlg.draft .boon').first().tap();
 await page.waitForTimeout(400);
-check(await page.isVisible('#btnQuest') && /\d+\/\d+/.test(await page.locator('#btnQuest .qn').innerText()), 'directive button shows progress');
-await page.tap('#btnQuest'); await page.waitForTimeout(200);
+check(/\d+\/\d+/.test(await page.locator('#btnHub .qn').innerText()), 'the command button shows directive progress');
+await tray('#btnQuest'); await page.waitForTimeout(200);
 check(await page.isVisible('text=Current directive'), 'directive details open');
 await shot('exp-07-questdlg');
 await page.tap('.dlg button:has-text("OK")');

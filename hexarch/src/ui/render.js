@@ -18,6 +18,10 @@ function edgePath(ctx, x, y, r, d) {
 const ELEV = { grass: 6, plains: 6, desert: 5, tundra: 6, hills: 13, forest: 7, marsh: 3, mountain: 21, coast: 1, ocean: 0 };
 const VIEW_TILT = 0.74;
 const ELEV_T = TERRAIN.map(T => ELEV[T.key] || 0);
+// Unexplored tiles are an unlit chart lying level with the lowlands, so a gap inside known land is not a pit.
+// One height and one texture for all of them: nothing about the terrain underneath shows.
+const CHART_ELEV = 6;
+const CHART = { base: '#1d2a3b', off: '#0a1017', line: 'rgba(160,188,222,.13)', edge: 'rgba(206,224,244,.3)', rim: 'rgba(184,206,234,.16)' };
 function shade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
   let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -34,6 +38,7 @@ class Renderer {
     this.sprites = null; this.spriteZ = 0; this.gesturing = false;
     this.anims = new Map(); this.camAnim = null; this.glyphs = new Map(); this.banners = new Map();
     this.selTile = -1; this.path = null; this.reach = null; this.raf = 0; this.fx = [];
+    this.pad = { t: 62, b: 66 }; // screen space covered by the top bar and the bottom panel (set by the HUD)
     window.addEventListener('resize', () => this.resize());
     this.resize();
   }
@@ -114,7 +119,7 @@ class Renderer {
     const ww = this.worldW; let dx = this.tileWX(i) - this.cam.x;
     dx = ((dx % ww) + ww * 1.5) % ww - ww / 2;
     const ex = this.G.players[this.pid] && this.G.players[this.pid].explored[i];
-    return [dx * this.cam.z + this.w / 2, (this.tileWY(i) - this.cam.y) * this.cam.z * this.tilt + this.h / 2 - (ex ? this.elev(i) : 0) * this.cam.z];
+    return [dx * this.cam.z + this.w / 2, (this.tileWY(i) - this.cam.y) * this.cam.z * this.tilt + this.h / 2 - (ex ? this.elev(i) : this.tilt < 1 ? CHART_ELEV : 0) * this.cam.z];
   }
   screenToWorld(sx, sy) { return [(sx - this.w / 2) / this.cam.z + this.cam.x, (sy - this.h / 2) / (this.cam.z * this.tilt) + this.cam.y]; }
   // With raised tiles a tap can land on a tile drawn above its flat position: test the flat guess and its
@@ -140,8 +145,10 @@ class Renderer {
     const row = rz, col = rx + ((row - (row & 1)) >> 1);
     return this.G._grid.idx(col, row);
   }
+  // Middle of the part of the screen that no bar or panel covers.
+  get midY() { return (this.pad.t + Math.max(this.pad.t + 120, this.h - this.pad.b)) / 2; }
   centerOn(tile, animate) {
-    const tx = this.tileWX(tile), ty = this.tileWY(tile) + this.h * 0.07 / (this.cam.z * this.tilt);
+    const tx = this.tileWX(tile), ty = this.tileWY(tile) + (this.h / 2 - this.midY) / (this.cam.z * this.tilt);
     const ww = this.worldW; let dx = tx - this.cam.x; dx = ((dx % ww) + ww * 1.5) % ww - ww / 2;
     if (animate) this.camAnim = { fx: this.cam.x, fy: this.cam.y, dx, dy: ty - this.cam.y, t0: performance.now(), dur: 320 };
     else { this.cam.x += dx; this.cam.y = ty; }
@@ -149,7 +156,20 @@ class Renderer {
   }
   isOnScreen(tile, margin) {
     const [x, y] = this.posOf(tile), m = margin || 60;
-    return x > m && x < this.w - m && y > 70 + m && y < this.h - 200;
+    return x > m && x < this.w - m && y > this.pad.t + m && y < this.h - Math.max(130, this.pad.b) - m * 0.6;
+  }
+  // Zoom and centre so that a group of tiles fills the free part of the screen (used for the opening view).
+  frameTiles(tiles, zMin, zMax) {
+    if (!tiles.length) return;
+    const ww = this.worldW, x0 = this.tileWX(tiles[0]); let ax = 0, bx = 0, ay = Infinity, by = -Infinity;
+    for (const t of tiles) {
+      const dx = ((this.tileWX(t) - x0) % ww + ww * 1.5) % ww - ww / 2, y = this.tileWY(t);
+      ax = Math.min(ax, dx); bx = Math.max(bx, dx); ay = Math.min(ay, y); by = Math.max(by, y);
+    }
+    const free = Math.max(120, this.h - this.pad.b - this.pad.t), hexW = SQ3 * HEX_R;
+    this.cam.z = Math.max(zMin, Math.min(zMax, this.w / (bx - ax + hexW * 0.4), free / ((by - ay + HEX_R * 2) * this.tilt)));
+    this.cam.x = x0 + (ax + bx) / 2; this.cam.y = (ay + by) / 2 + (this.h / 2 - this.midY) / (this.cam.z * this.tilt);
+    this.camAnim = null; this.request();
   }
   // Visual feedback for an attack: lunge for melee, a shot line for ranged, floating damage numbers.
   combatFx(unitId, res) {
@@ -204,6 +224,30 @@ class Renderer {
     if (!this.art || this.art.size > 400) this.art = new Map(); // figures, cities, wonders, icons: kept across zooms, refreshed a few per frame
     this.fogCv = this.fogCv || document.createElement('canvas');
     this.glyphs.clear(); this.banners.clear();
+  }
+  // The unlit chart: a seamless wash of ink with faint contour strokes, painted once. It is anchored to the world
+  // (its period divides the map width, so the wrap has no seam) and drawn as one pattern fill per frame.
+  chartFill(ox, oy, z) {
+    if (!this.chart) {
+      const S = 320, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), rnd = lcg(90210);
+      x.fillStyle = CHART.base; x.fillRect(0, 0, S, S);
+      const tiled = (px, py, r, fn) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) if (px + dx > -r && px + dx < S + r && py + dy > -r && py + dy < S + r) { x.save(); x.translate(px + dx, py + dy); fn(); x.restore(); } };
+      for (let k = 0; k < 46; k++) {
+        const r = 22 + rnd() * 62, light = k % 2, a = 0.05 + rnd() * 0.07;
+        tiled(rnd() * S, rnd() * S, r, () => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r), col = light ? '136,166,204' : '4,8,14'; g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 6.283); x.fill(); });
+      }
+      x.lineWidth = 1.1; x.lineCap = 'round';
+      for (let k = 0; k < 9; k++) { // broken contour rings, as on an unfinished survey
+        const px = rnd() * S, py = rnd() * S, r0 = 16 + rnd() * 26, ph = rnd() * 6, wob = [rnd() * 6, rnd() * 6], gap = rnd() * 6;
+        tiled(px, py, r0 * 2.6, () => { for (let q = 0; q < 3; q++) { const r = r0 * (1 + q * 0.42); x.strokeStyle = `rgba(180,196,220,${0.09 - q * 0.02})`; x.beginPath();
+          for (let s = 0; s <= 40; s++) { const t = gap + q * 0.7 + s / 40 * 4.9, rr = r * (1 + 0.13 * Math.sin(t * 2 + wob[0]) + 0.08 * Math.sin(t * 3 + wob[1] + ph)), X = Math.cos(t) * rr, Y = Math.sin(t) * rr; s ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); } });
+      }
+      for (let k = 0; k < 420; k++) { x.fillStyle = k % 3 ? 'rgba(190,204,226,.07)' : 'rgba(2,5,9,.16)'; x.fillRect(rnd() * S, rnd() * S, 1.2, 1.2); }
+      this.chart = c;
+    }
+    const pat = this.ctx.createPattern(this.chart, 'repeat'), ww = this.worldW, per = ww / Math.max(1, Math.round(ww / 460));
+    try { const k = per * z / this.chart.width; pat.setTransform(new DOMMatrix([k, 0, 0, k * this.tilt, ox, oy])); } catch (e) { /* no pattern transforms: the texture stays fixed to the screen */ }
+    return pat;
   }
   // The two front cliff faces of a raised tile, shaded as if lit from the upper left. Cached per terrain, height and seen state.
   skirt(t, ev, dimmed) {
@@ -329,7 +373,7 @@ class Renderer {
     const ctx = this.ctx, dpr = this.dpr;
     TILT = this.tilt; const T3 = TILT < 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#070a0e'; ctx.fillRect(0, 0, this.w, this.h);
+    ctx.fillStyle = CHART.off; ctx.fillRect(0, 0, this.w, this.h);
     const G = this.G; if (!G) return;
     const z = this.cam.z;
     this.lazyEnd = performance.now() + 6; this.lazyStale = false;
@@ -339,7 +383,7 @@ class Renderer {
     const [lx, ty] = this.screenToWorld(0, 0), [rx, by] = this.screenToWorld(this.w, this.h);
     const r0 = Math.max(0, Math.floor((ty - HEX_R) / (1.5 * HEX_R)) - 1), r1 = Math.min(H - 1, Math.ceil((by - HEX_R) / (1.5 * HEX_R)) + (T3 ? 2 : 1));
     const c0 = Math.floor(lx / (SQ3 * HEX_R)) - 1, c1 = Math.ceil(rx / (SQ3 * HEX_R)) + 1;
-    const fog = new Path2D(), dim = new Path2D(), grid = new Path2D(), river = new Path2D(), shore = new Path2D(), foam = new Path2D();
+    const fog = new Path2D(), chart = new Path2D(), rim = new Path2D(), dim = new Path2D(), grid = new Path2D(), river = new Path2D(), shore = new Path2D(), foam = new Path2D();
     const tint = new Map(), border = new Map();
     const resList = [], impList = [], road = new Path2D(), rail = new Path2D(), lens = [], props = [], waves = [];
     const amb = this.ambientOn();
@@ -349,13 +393,19 @@ class Renderer {
     const relTint = new Map();
     const hi = Settings.get('quality') !== 'battery';
     const ox = this.w / 2 - this.cam.x * z, oy = this.h / 2 - this.cam.y * z * TILT;
-    let anyDim = false;
+    let anyDim = false, anyFog = false;
     for (let r = r0; r <= r1; r++) {
       const gy = (1.5 * HEX_R * r + HEX_R) * z * TILT + oy;
       for (let c = c0; c <= c1; c++) {
         const i = r * W + ((c % W) + W) % W;
         const sx = SQ3 * HEX_R * (c + 0.5 * (r & 1)) * z + ox;
-        if (!ex[i]) { hexPath(fog, sx, gy, rs + 0.6); continue; }
+        if (!ex[i]) {
+          const fy = T3 ? gy - CHART_ELEV * z : gy; anyFog = true;
+          hexPath(fog, sx, fy, rs + 0.6);
+          if (!far) for (let d = 0; d < 3; d++) edgePath(chart, sx, fy, rs, d);
+          for (let d = 0; d < 6; d++) { const n = nb[i * 6 + d]; if (n >= 0 && ex[n]) edgePath(rim, sx, fy, rs, d); }
+          continue;
+        }
         const t = m.terrain[i], seen = vis[i], e = T3 ? (m.lake[i] ? 1 : ELEV_T[t]) * z : 0, sy = gy - e;
         if (e > 0.5) { // cliff faces under the two front edges, pre-rendered per terrain and height
           const sk = this.skirt(t, m.lake[i] ? 1 : ELEV_T[t], !seen);
@@ -431,7 +481,7 @@ class Renderer {
       }
     }
     // 3D: distance haze toward the top of the screen
-    if (T3) { const hz = ctx.createLinearGradient(0, 0, 0, this.h * 0.5); hz.addColorStop(0, 'rgba(120,140,170,.22)'); hz.addColorStop(1, 'rgba(120,140,170,0)'); ctx.fillStyle = hz; ctx.fillRect(0, 0, this.w, this.h * 0.5); }
+    if (T3) { const hz = ctx.createLinearGradient(0, 0, 0, this.h * 0.5); hz.addColorStop(0, 'rgba(120,140,170,.22)'); hz.addColorStop(1, 'rgba(120,140,170,0)'); ctx.fillStyle = hz; const y0 = Math.max(0, oy); ctx.fillRect(0, y0, this.w, this.h * 0.5 - y0); }
     for (let j = 0; j < resList.length; j += 3) {
       const R0 = RES[resList[j]], px = Math.max(7, rs * 0.27);
       const c = this.lazyArt('res' + R0.key, () => resourceCanvas(R0.key, R0.kind, Math.max(7, HEX_R * this.spriteZ * 0.27), dpr));
@@ -474,15 +524,23 @@ class Renderer {
       ctx.strokeStyle = civ.dark; ctx.lineWidth = Math.max(2, 5 * z); ctx.stroke(p);
       ctx.strokeStyle = civ.color; ctx.lineWidth = Math.max(1.2, 2.6 * z); ctx.stroke(p);
     }
-    // Fog: sharp fill, plus a low-resolution copy scaled up to feather the edge cheaply
     if (amb) this.drawAmbient(waves, rs, now, ox, oy, z, TILT);
-    ctx.fillStyle = '#0b0f15'; ctx.fill(fog);
-    if (hi) {
-      const f = this.fogCv, sc = 1 / 10, fw = Math.ceil(this.w * sc), fh = Math.ceil(this.h * sc);
-      if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
-      const fx = f.getContext('2d'); fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh);
-      fx.setTransform(sc, 0, 0, sc, 0, 0); fx.fillStyle = '#0b0f15'; fx.fill(fog);
-      ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 0.9; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc); ctx.globalAlpha = 1;
+    // Unexplored: a flat fill, a low-resolution copy scaled up to feather the edge of the known world cheaply,
+    // then the chart's texture, hex lines and a faint glow along the edge.
+    if (anyFog) {
+      ctx.fillStyle = CHART.base; ctx.fill(fog);
+      if (hi) {
+        const f = this.fogCv, sc = 1 / 12, fw = Math.ceil(this.w * sc), fh = Math.ceil(this.h * sc), fx = f.getContext('2d');
+        if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
+        const soft = paint => { // paints small, then scales up: the browser's smoothing does the blurring
+          fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh); fx.setTransform(sc, 0, 0, sc, 0, 0); paint(fx);
+          ctx.imageSmoothingEnabled = true; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc);
+        };
+        soft(x => { x.fillStyle = CHART.base; x.fill(fog); });
+        ctx.fillStyle = this.chartFill(ox, oy, z); ctx.fill(fog);
+        soft(x => { x.lineCap = 'round'; x.strokeStyle = CHART.rim; x.lineWidth = rs * 1.1; x.stroke(rim); x.lineWidth = rs * 0.45; x.stroke(rim); });
+      }
+      if (!far) { ctx.lineWidth = 1; ctx.strokeStyle = CHART.line; ctx.stroke(chart); ctx.strokeStyle = CHART.edge; ctx.stroke(rim); }
     }
     // ancient ruins (drawn over the fog, so a Dowsing Rod can show unexplored ones faintly)
     if (G.ruins && G.ruins.length) {
@@ -683,7 +741,7 @@ class Renderer {
   drawUnit(u, x, y, rs, civilian) {
     if (rs < 18 || !UNIT_FIG[u.type]) return this.drawUnitToken(u, x, y, rs, civilian);
     const ctx = this.ctx, civ = CIVS[this.G.players[u.owner].civ], own = u.owner === this.pid, z = this.cam.z;
-    const ready = own && u.moves > 0 && !u.order && !u.skip;
+    const ready = own && needsOrders(this.G, u);
     const emb = isEmbarked(this.G, u), naval = UNITS[u.type].naval, spec = UNIT_FIG[u.type];
     const big = spec.k !== 'foot';
     const fy = y + rs * (naval ? 0.36 : 0.34), bx = rs * (big ? 0.5 : 0.36), by = bx * (this.tilt < 1 ? 0.36 : 0.42);
@@ -759,7 +817,7 @@ class Renderer {
   drawUnitToken(u, x, y, rs, civilian) {
     const ctx = this.ctx, civ = CIVS[this.G.players[u.owner].civ], own = u.owner === this.pid;
     const rad = rs * (civilian ? 0.3 : 0.38);
-    const ready = own && u.moves > 0 && !u.order && !u.skip;
+    const ready = own && needsOrders(this.G, u);
     const shape = () => {
       ctx.beginPath();
       if (civilian) ctx.arc(x, y, rad, 0, 6.283);

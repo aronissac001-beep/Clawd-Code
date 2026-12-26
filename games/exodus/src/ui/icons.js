@@ -61,12 +61,77 @@ const ICON_PATHS = {
   drop: 'M12 3.5c3 4 6 7 6 10.5a6 6 0 0 1-12 0c0-3.5 3-6.5 6-10.5z M9.5 14.5a2.6 2.6 0 0 0 2 2.3',
   wave: 'M2.5 9c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0 3.5-1.5 4.6-.8 M2.5 15c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0 3.5-1.5 4.6-.8',
   landing: 'M12 2.5l4 7.5h-8z M8 10h8v3H8z M9.5 13l-2.5 6 M14.5 13l2.5 6 M5 21h14',
+  // unit panels, orders and buttons
+  heart: 'M12 20C7.2 16.6 3.6 13.6 3.6 9.6a4.4 4.4 0 0 1 8.4-1.9 4.4 4.4 0 0 1 8.4 1.9c0 4-3.6 7-8.4 10.4z',
+  swords: 'M4.5 4.5l11 11 M19.5 4.5l-11 11 M13.2 17.8l4.6-4.6 M6.2 13.2l4.6 4.6 M16.4 16.4l3.4 3.4 M7.6 16.4l-3.4 3.4',
+  bow: 'M7 3.5c7.5.5 13 6 13.5 13.5 M7 3.5L20.5 17 M3.5 20.5L18.5 5.5 M14.8 5.5h3.7v3.7 M3.5 17v3.5H7',
+  moon: 'M19.8 14.2A8.2 8.2 0 0 1 9.8 4.2a8.2 8.2 0 1 0 10 10z',
+  skip: 'M5 5.5l7 6.5-7 6.5z M12.5 5.5l7 6.5-7 6.5z',
+  orders: 'M10.5 6.5h10 M10.5 12h10 M10.5 17.5h10 M3.5 6.5L5 8l2.7-3 M3.5 12L5 13.5l2.7-3 M3.5 17.5L5 19l2.7-3',
+  grid: 'M4.5 4.5h6v6h-6z M13.5 4.5h6v6h-6z M4.5 13.5h6v6h-6z M13.5 13.5h6v6h-6z',
+  undo: 'M8 5L4 9l4 4 M4 9h10a5.5 5.5 0 0 1 0 11H9',
+  trash: 'M4.5 7h15 M9.5 7V4.5h5V7 M6.5 7l1 13h9l1-13 M10.3 10.5v6 M13.7 10.5v6',
+  star: 'M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M15.3 15.3l5.2 5.2',
+  question: 'M8.5 8.8a3.5 3.5 0 1 1 5 3.1c-1 .6-1.5 1.2-1.5 2.6 M12 18.5h.01',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  pencil: 'M4.5 19.5l1-4L16 5l3 3L8.5 18.5z M14 7l3 3',
+  flag: 'M6 21V4 M6 4.5h11.5l-2.5 4 2.5 4H6',
+  dice: 'M5 5h14v14H5z M9 9h.01 M15 9h.01 M12 12h.01 M9 15h.01 M15 15h.01',
+  // diplomacy: moods of the other leaders, peace, borders
+  peace: 'M3.5 13.5c4 .5 6-1 7.3-3.6C9.5 7 10 4.5 10 4.5c3 .5 5 2.5 5.5 5 1-1.5 2.5-2 4-1.5l1 1.5-2 .8c0 5-3.5 8.2-8.5 8.2-2.5 0-4.5-1-6.5-5z M17.5 9.7h.01',
+  door: 'M6 20.5v-16h8.5v16 M3.5 20.5h17 M14.5 6.5l4 1.5v12.5 M11.5 12.5h.01',
+  person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6',
+  glad: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M7.6 13.3h8.8c-.5 2.7-2.3 4-4.4 4s-3.9-1.3-4.4-4z M7.9 9.9c.5-.9 1.7-.9 2.2 0 M13.9 9.9c.5-.9 1.7-.9 2.2 0',
+  flat: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M8.5 15h7 M9 10h.01 M15 10h.01',
+  wary: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M8.5 16l7-1.7 M9 10.7h.01 M15 10.7h.01 M13.5 8.4l3-.8',
+  angry: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M8.5 16.4c1.6-2 5.4-2 7 0 M7.6 8.4l3.2 1.5 M16.4 8.4l-3.2 1.5 M9.5 11.8h.01 M14.5 11.8h.01',
+  // knowledge, artifacts, colony kinds and story choices
+  scroll: 'M7 4.5h10.5a2 2 0 0 1 2 2V8h-4 M7 4.5a2 2 0 0 0-2 2V17 M15.5 6.5v12a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V17h8v1.5a2 2 0 0 0 2 2 M8 8.5h4.5 M8 12h4.5',
+  bulb: 'M9.3 17.5h5.4 M10 20.5h4 M12 3.5a6 6 0 0 0-3.6 10.8c.6.6.9 1.5.9 3.2h5.4c0-1.7.3-2.6.9-3.2A6 6 0 0 0 12 3.5z',
+  bolt: 'M13 3L5.5 13.5h5.2L10 21l7.8-10.8h-5.4z',
+  book: 'M12 6.5C10 5 7 4.5 4 5v13.5c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z M12 6.5V20',
+  robot: 'M6 9h12v9.5H6z M12 9V5.5 M12 4.5h.01 M9.5 12.7h.01 M14.5 12.7h.01 M9.5 16h5 M3.5 12v4 M20.5 12v4',
+  tower: 'M6 20.5V10.5l-1.5-1.5V4.5h3v2h3v-2h3v2h3v-2h3V9L18 10.5v10z M10 20.5v-4.5a2 2 0 0 1 4 0v4.5',
+  skull: 'M12 3.5c-4.7 0-7.8 3.2-7.8 7.3 0 2.7 1.3 4.4 3 5.5v3.2h9.6v-3.2c1.7-1.1 3-2.8 3-5.5 0-4.1-3.1-7.3-7.8-7.3z M9 10.4a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z M15 10.4a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z M10.5 19.5v-2 M13.5 19.5v-2',
+  key: 'M8 8.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M11.2 10.2L20.5 4.5 M17 6.7l2.3 3.2 M14 8.5l1.7 2.5',
+  crown: 'M5 19h14 M5 16L3.5 7.5l5 4L12 5l3.5 6.5 5-4L19 16z',
+  lock: 'M6 10.5h12v10H6z M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5 M12 14.5v2.5',
+  box: 'M4 8l8-4 8 4v8.5l-8 4-8-4z M4 8l8 4 8-4 M12 12v8.5',
+  compass: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z',
+  anchor: 'M12 7.5V20 M12 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M8.5 10.5h7 M4.5 13.5c.5 4 3.5 6.5 7.5 6.5s7-2.5 7.5-6.5 M3.5 15.5l1-2 2.3 1 M20.5 15.5l-1-2-2.3 1',
+  ship: 'M3.5 14h17l-2.5 5.5H6z M7 14V9.5h8V14 M11 9.5V4.5l4.5 2.5',
+  sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z M12 2.5v2 M12 19.5v2 M2.5 12h2 M19.5 12h2 M5.3 5.3l1.4 1.4 M17.3 17.3l1.4 1.4 M18.7 5.3l-1.4 1.4 M6.7 17.3l-1.4 1.4',
+  tree: 'M12 21v-9 M12 3.5c-3.7 0-6.5 2.4-6.5 5.5s2.8 5.5 6.5 5.5 6.5-2.4 6.5-5.5-2.8-5.5-6.5-5.5z M12 12l2.5-2.5 M8.5 21h7',
+  wrench: 'M14.5 4.2a4.8 4.8 0 0 0-5 6.6L4 16.3 7.7 20l5.5-5.5a4.8 4.8 0 0 0 6.6-5l-3 2.6-3.2-1.7.1-3.4z',
+  rocket: 'M12 3c3 2.2 4.3 5.4 4.3 9v4H7.7v-4C7.7 8.4 9 5.2 12 3z M7.7 12L5 15.5v3L7.7 16 M16.3 12l2.7 3.5v3L16.3 16 M10.5 19l1.5 2.5 1.5-2.5 M12 9.5h.01',
+  lander: 'M3.5 13.5c0-2 3.8-3.5 8.5-3.5s8.5 1.5 8.5 3.5S16.7 17 12 17s-8.5-1.5-8.5-3.5z M8 10.3c0-2.8 1.6-4.8 4-4.8s4 2 4 4.8 M8 19l-1 1.5 M12 19.5V21 M16 19l1 1.5',
+  nest: 'M12 8c-3 0-4.5 2.5-4.5 6s1.8 6 4.5 6 4.5-2.5 4.5-6-1.5-6-4.5-6z M9.5 8.4a2.6 2.6 0 0 1 5 0 M8 4l2 2.5 M16 4l-2 2.5 M3.5 10.5l4 1.5 M20.5 10.5l-4 1.5 M3.5 18.5L7.7 17 M20.5 18.5L16.3 17 M12 8v12',
+  disk: 'M5 4.5h11l3 3v12H5z M8 4.5v5h7v-5 M8 19.5v-6h8v6',
+  relic: 'M9 3.5h6 M10 3.5v3c-3 1.2-4.5 3.5-4.5 6.5 0 4 2.5 7.5 6.5 7.5s6.5-3.5 6.5-7.5c0-3-1.5-5.3-4.5-6.5v-3 M5.8 11.5h12.4 M6 15h12',
+  medal: 'M12 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M8.5 3.5l3.5 6.5 3.5-6.5 M12 13.5v3',
+  orb: 'M12 3.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M7 20.5h10 M8.5 9a4 4 0 0 1 3-2.5',
+  scales: 'M12 4v16.5 M8 20.5h8 M5 7h14 M5 7l-2.5 6h5z M19 7l-2.5 6h5z',
+  bank: 'M4 9.5L12 4l8 5.5z M5.5 9.5v8 M10 9.5v8 M14 9.5v8 M18.5 9.5v8 M3.5 20.5h17 M4.5 17.5h15',
+  med: 'M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z',
+  atom: 'M12 12h.01 M12 3.5c2.2 0 4 3.8 4 8.5s-1.8 8.5-4 8.5-4-3.8-4-8.5 1.8-8.5 4-8.5z M4.6 7.8c1.1-1.9 5.3-1.5 9.4.9s6.5 5.7 5.4 7.6-5.3 1.5-9.4-.9-6.5-5.7-5.4-7.6z M19.4 7.8c-1.1-1.9-5.3-1.5-9.4.9s-6.5 5.7-5.4 7.6 5.3 1.5 9.4-.9 6.5-5.7 5.4-7.6z',
+  bell: 'M12 4a5 5 0 0 0-5 5c0 4-1.5 6-2.5 7.5h15C18.5 15 17 13 17 9a5 5 0 0 0-5-5z M10 19.5a2 2 0 0 0 4 0',
+  bag: 'M6 10a6 6 0 0 1 12 0v10.5H6z M9.5 4.5a2.5 2.5 0 0 1 5 0 M9 20.5V14h6v6.5 M9.5 10.5h5',
+  magnet: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z M6 7.5h4 M14 7.5h4',
+  link: 'M10.2 14a4 4 0 0 1 0-5.6l2.3-2.3a4 4 0 0 1 5.6 5.6l-1.3 1.3 M13.8 10a4 4 0 0 1 0 5.6l-2.3 2.3a4 4 0 0 1-5.6-5.6L7.2 11',
+  factory: 'M4 20.5V10l5 3.5V10l5 3.5v-8h5.5v15z M8 17h.01 M12 17h.01 M16 17h.01',
+  dish: 'M5 8.5C5 14.5 9.5 19 15.5 19z M10.2 13.8L15 9 M14 5a5 5 0 0 1 5 5 M9 21h5',
+  spark: 'M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9z M18.5 16v4.5 M16.2 18.2h4.6',
+  ring: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z M12 4v4.5 M12 15.5V20 M4 12h4.5 M15.5 12H20',
+  ice: 'M12 3v18 M4.2 7.5l15.6 9 M19.8 7.5l-15.6 9 M9.5 4.5L12 7l2.5-2.5 M9.5 19.5L12 17l2.5 2.5',
 };
 // Colors per icon, from the design tokens (see style.css :root).
 const ICON_COLOR = { food: 'var(--y-food)', prod: 'var(--y-prod)', credits: 'var(--y-gold)', science: 'var(--y-sci)', culture: 'var(--y-cul)', morale: 'var(--y-hap)', unhappy: 'var(--bad)',
   root: '#ffb06a', beast: '#a6e36f', lizard: '#7fe0a0', fish: '#5fd8ff', rock: '#c8bfe6', shell: '#ffa07a', ore: '#ff9f6a', crystal: '#9fd0ff', web: '#e9e3ff', mushroom: '#ff8ad8', flower: '#ff7ec0', fern: '#9ff0e0', pearl: '#d8f6ff',
   drill: 'var(--y-prod)', tent: 'var(--y-gold)', fence: 'var(--y-prod)', net: 'var(--y-food)', steps: 'var(--y-cul)', bubble: 'var(--aff-communion)', convoy: 'var(--y-gold)', pin: 'var(--acc)', alert: 'var(--warn)', build: 'var(--y-prod)', drop: '#5fd8ff', wave: '#5fd8ff', landing: 'var(--acc)',
-  communion: 'var(--aff-communion)', lattice: 'var(--aff-lattice)', lineage: 'var(--aff-lineage)', veil: 'var(--veil)', storm: 'var(--veil)', fire: '#ff8a5c', laurel: 'var(--acc)' };
+  communion: 'var(--aff-communion)', lattice: 'var(--aff-lattice)', lineage: 'var(--aff-lineage)', veil: 'var(--veil)', storm: 'var(--veil)', fire: '#ff8a5c', laurel: 'var(--acc)',
+  heart: '#ff8f9c', swords: '#ffc48a', bow: '#ffe08a', shield: '#9fd0ff', star: '#ffe08a', spark: '#ffe08a', glad: 'var(--good)', flat: 'var(--mut)', wary: 'var(--warn)', angry: 'var(--bad)', peace: '#a8f0d0',
+  nest: '#ff8ad8', scroll: 'var(--acc)', bulb: '#ffe08a', check: 'var(--good)', crown: '#ffe08a', skull: '#ffb0a8', sun: '#ffd76a', tree: '#8ee86b', ice: '#9fd0ff', med: '#ff9fb0', relic: '#ffc48a', box: '#ffc48a', orb: '#d0b0ff', medal: '#ffe08a' };
 function icon(name, size, color) {
   const d = ICON_PATHS[name]; if (!d) return document.createTextNode('');
   const svg = document.createElementNS(SVGNS, 'svg');
@@ -79,7 +144,25 @@ function icon(name, size, color) {
 }
 // Emoji in the game's text that have a drawn icon. Text across the UI is scanned and these are swapped for icons,
 // so yields and affinities look the same everywhere without rewriting every string.
-const EMOJI_ICON = { '🎴': 'virtues', '🛰️': 'sat', '🛰': 'sat', '⛏️': 'drill', '⛏': 'drill', '💧': 'drop', '🌊': 'wave', '🛬': 'landing', '🎯': 'goals', '🥕': 'root', '🦕': 'beast', '🦎': 'lizard', '🐠': 'fish', '🪨': 'rock', '🐚': 'shell', '🔷': 'crystal', '🕸️': 'web', '🕸': 'web', '💎': 'crystal', '🌺': 'flower', '🫧': 'pearl', '🚚': 'convoy', '👥': 'citizens', '🌾': 'food', '⚙️': 'prod', '⚙': 'prod', '💠': 'credits', '🔬': 'science', '🎭': 'culture', '🌿': 'communion', '⬢': 'lattice', '🧬': 'lineage', '🌫️': 'veil', '🌫': 'veil', '⛈️': 'storm', '⛈': 'storm', '🔥': 'fire', '🤝': 'diplomacy' };
+const EMOJI_ICON = {
+  '🎴': 'virtues', '🛰️': 'sat', '⛏️': 'drill', '💧': 'drop', '🚰': 'drop', '🌊': 'wave', '🛬': 'landing', '🎯': 'goals', '🥕': 'root',
+  '🦕': 'beast', '🦌': 'beast', '🦏': 'beast', '🐗': 'beast', '🦣': 'beast', '🐾': 'beast', '🦔': 'beast', '🦎': 'lizard', '🐠': 'fish', '🦈': 'fish', '🐡': 'fish', '🐙': 'fish', '🧜': 'fish',
+  '🪨': 'rock', '🧱': 'rock', '🗿': 'rock', '🦴': 'rock', '🐚': 'shell', '🔷': 'crystal', '💎': 'crystal', '🕸️': 'web', '🌺': 'flower', '🌸': 'flower', '🫧': 'pearl',
+  '🚚': 'convoy', '🚙': 'convoy', '🏍️': 'convoy', '👥': 'citizens', '🌾': 'food', '🌱': 'food', '🪴': 'food', '🫛': 'food', '⚙️': 'prod', '⚒️': 'prod', '🛠️': 'prod', '🏗️': 'prod', '🏗': 'prod',
+  '💠': 'credits', '💰': 'credits', '💱': 'credits', '🪙': 'credits', '🔬': 'science', '🧪': 'science', '🧫': 'science', '🎭': 'culture', '🎨': 'culture', '🌿': 'communion', '⬢': 'lattice',
+  '🧬': 'lineage', '🌫️': 'veil', '🌧️': 'veil', '⛈️': 'storm', '🔥': 'fire', '💥': 'fire', '🧨': 'fire', '💣': 'fire', '♨️': 'fire', '🩸': 'fire', '🤝': 'diplomacy', '❤️': 'heart', '⚔️': 'swords',
+  '🗡️': 'sword', '🦾': 'sword', '🏹': 'bow', '🔫': 'bow', '🛡️': 'shield', '🪖': 'shield', '🔰': 'shield', '🕊️': 'peace', '🚪': 'door', '👤': 'person', '🕵️': 'person', '😊': 'glad', '🙂': 'morale',
+  '😐': 'flat', '😒': 'wary', '😠': 'angry', '📜': 'scroll', '📒': 'scroll', '🗳️': 'scroll', '💡': 'bulb', '🧠': 'bulb', '⚡': 'bolt', '🔌': 'bolt', '📚': 'book', '🎓': 'book', '🤖': 'robot',
+  '🏰': 'tower', '🏯': 'tower', '🗼': 'tower', '💀': 'skull', '🕳️': 'skull', '🔑': 'key', '👑': 'crown', '🔒': 'lock', '🗃️': 'lock', '🗄️': 'lock', '🏦': 'lock', '📦': 'box', '🧺': 'box', '🫙': 'box',
+  '🧭': 'compass', '⚓': 'anchor', '🚤': 'ship', '⛴️': 'ship', '🚢': 'ship', '🛥️': 'ship', '🛳️': 'ship', '⛵': 'ship', '☀️': 'sun', '🔆': 'sun', '🌗': 'moon', '🕯️': 'moon',
+  '🌳': 'tree', '🌲': 'tree', '🌵': 'tree', '🔧': 'wrench', '🚀': 'rocket', '🛩️': 'rocket', '🛸': 'lander', '🦗': 'nest', '🪲': 'nest', '🐛': 'nest', '🪱': 'nest', '🦂': 'nest', '🐉': 'nest',
+  '💾': 'disk', '💽': 'disk', '🏺': 'relic', '🎖️': 'medal', '🔮': 'orb', '⚖️': 'scales', '☯️': 'scales', '🏛️': 'bank', '🏛': 'bank', '🏟️': 'bank', '🎪': 'bank', '🏥': 'med', '⚕️': 'med',
+  '⚛️': 'atom', '☢️': 'atom', '📯': 'bell', '🎶': 'bell', '🎼': 'bell', '🏀': 'bell', '🎒': 'bag', '🧲': 'magnet', '⛓️': 'link', '🧶': 'link', '🚡': 'link', '🏭': 'factory', '📡': 'dish', '📶': 'dish',
+  '✨': 'spark', '💫': 'spark', '🌠': 'spark', '🌌': 'spark', '🎉': 'spark', '⭕': 'ring', '🧊': 'ice', '🌍': 'world', '🗺️': 'world', '👁️': 'lens', '👁': 'lens', '🔭': 'lens', '🔍': 'search',
+  '🗑': 'trash', '🧹': 'trash', '⭐': 'star', '🎲': 'dice', '🏳️': 'flag', '❔': 'question', '❓': 'question', '❗': 'alert', '⏳': 'turn',
+  '🏠': 'colony', '🏡': 'colony', '🏙️': 'colony', '🏕️': 'colony', '📌': 'pin', '🍄': 'mushroom', '🐑': 'fence', '🏆': 'victory', '📈': 'steps', '↶': 'undo', '✎': 'pencil', '✓': 'check',
+};
+for (const k of Object.keys(EMOJI_ICON)) if (k.endsWith('\uFE0F')) EMOJI_ICON[k.slice(0, -1)] = EMOJI_ICON[k]; // the same symbol without its emoji variation mark
 // Log and toast text: emoji that have no drawn icon are dropped (they render as a different font on every phone), and so are
 // the brackets and spaces they leave behind. Emoji with an icon stay and become that icon when the text is shown.
 const STRAY_EMOJI = /(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF](?=\uFE0F)|[\u26A0-\u26FF\u2728\u2753-\u2757\u2B50\u23F3])\uFE0F?(?:\u200D(?:[\u{1F000}-\u{1FAFF}]|[\u2600-\u27BF])\uFE0F?)*/gu;
@@ -87,10 +170,10 @@ function plainMsg(s) {
   if (typeof s !== 'string' || Settings.get('emojiIcons') === true) return s;
   return s.replace(STRAY_EMOJI, m => EMOJI_ICON[m] || EMOJI_ICON[m.replace(/\uFE0F/g, '')] ? m : '').replace(/\(\s*\)/g, '').replace(/^[\s:·]+/, '').replace(/ {2,}/g, ' ').replace(/ ([.,:;])/g, '$1');
 }
-const EMOJI_RE = /(🎴|🛰️|🛰|⛏️|⛏|💧|🌊|🛬|🎯|🥕|🦕|🦎|🐠|🪨|🐚|🔷|🕸️|🕸|💎|🌺|🫧|🚚|👥|⚙️|⚙|🌾|💠|🔬|🎭|🌿|⬢|🧬|🌫️|🌫|⛈️|⛈|🔥|🤝)/;
+const EMOJI_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).join('|') + ')');
 function iconizeNode(root) {
   if (!root || Settings.get('emojiIcons') === true) return;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => EMOJI_RE.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest('textarea,input,svg,.noicon')) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => /[^\x00-\u218F]/.test(n.nodeValue) && EMOJI_RE.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest('textarea,input,svg,.noicon')) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
   const list = []; let n; while ((n = walker.nextNode())) list.push(n);
   for (const t of list) {
     const parts = t.nodeValue.split(EMOJI_RE), frag = document.createDocumentFragment();

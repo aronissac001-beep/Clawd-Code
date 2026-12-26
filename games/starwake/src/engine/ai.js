@@ -315,6 +315,9 @@ function aiMilitary(G, e) {
 }
 
 // ---------- diplomacy ----------
+// no empire declares war in the first years, and none on a human for ten years more
+const calmYears = G => ({ easy: 35, normal: 20, hard: 15, brutal: 10 }[G.cfg.difficulty] || 20);
+SW.earlyPeaceYear = G => START_YEAR + calmYears(G) + 10;
 function aiDiplomacy(G, e) {
   const P = persona(e), A = e.ai_;
   const others = alive(G).filter(o => o.id !== e.id && hasContact(G, e.id, o.id));
@@ -349,7 +352,7 @@ function aiDiplomacy(G, e) {
   // war
   if ((A.nextWar || 0) > G.day) return;
   A.nextWar = G.day + DAYS_MONTH * (4 + Math.floor(rnd(G) * 6));
-  const calm = { easy: 35, normal: 20, hard: 15, brutal: 10 }[G.cfg.difficulty] || 20;
+  const calm = calmYears(G);
   if (G.day < DAYS_YEAR * calm) return; // early peace while empires find their feet
   const leader = alive(G).some(x => x.id !== e.id && (x.beaconDays > 0 || x.domDays > 0));
   if (warsOf(G, e.id).length >= (P.war > 1.2 || leader ? 2 : 1)) return;

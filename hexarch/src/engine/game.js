@@ -313,7 +313,7 @@ function advanceToward(G, u, dest) {
 }
 
 function issueMove(G, u, dest) {
-  u.order = { t: 'goto', dest }; u.skip = false;
+  u.order = { t: 'goto', dest }; u.skip = false; u.alarm = false;
   return runOrder(G, u);
 }
 function runOrder(G, u) {
@@ -378,14 +378,69 @@ function findExploreTarget(G, u) {
 
 function setOrder(G, u, t) {
   if (t === 'skip') { u.skip = true; return []; }
+  u.alarm = false;
   if (t === 'wake') { u.order = null; u.skip = false; return []; }
   u.order = { t }; u.skip = false;
+  if (RESTING[t] && G.players[u.owner].human) u.scare = enemyNear(G, u); // a danger already in sight when the order is given does not wake it again
   if (t === 'explore' || t === 'auto') return runOrder(G, u);
-  if (t === 'heal') u.skip = false;
   return [];
 }
-function needsOrders(G, u) { return u.moves > 0 && !u.order && !u.skip; }
-function unitsNeedingOrders(G, pid) { return G.units.filter(u => u.owner === pid && needsOrders(G, u)); }
+function needsOrders(G, u) { return u.moves > 0 && !u.skip && (!u.order || !!u.alarm); }
+// Units waiting for a decision, those that raised the alarm first.
+function unitsNeedingOrders(G, pid) {
+  const all = G.units.filter(u => u.owner === pid && needsOrders(G, u));
+  return all.filter(u => u.alarm).concat(all.filter(u => !u.alarm));
+}
+
+// ---- resting units ----
+// A human's fortified, sleeping or healing units call for orders when an enemy fighter comes within three tiles or
+// they are attacked. They keep their order (and the fortify bonus) until told otherwise, and call once per scare.
+const RESTING = { fortify: 1, sleep: 1, heal: 1 };
+function isResting(u) { return !!u.order && !!RESTING[u.order.t]; }
+function enemyNear(G, u) {
+  const vis = G.players[u.owner]._vis;
+  for (const t of G._grid.within(u.tile, 3)) {
+    const e = vis[t] ? G._mil.get(t) : null;
+    if (e && atWar(G, u.owner, e.owner) && UNITS[e.type].cls !== 'recon') return true;
+  }
+  return false;
+}
+function raiseAlarms(G, pid) {
+  const woke = [];
+  for (const u of G.units) {
+    if (u.owner !== pid) continue;
+    const hit = !!u.hit; u.hit = false;
+    if (!isResting(u)) { u.alarm = false; continue; }
+    const danger = enemyNear(G, u) || hit;
+    if (danger && u.scare === false) { u.alarm = true; woke.push(u); }
+    u.scare = danger; // undefined in older saves: take the first look without waking anyone
+  }
+  if (woke.length) logEvent(G, pid, woke.length === 1 ? `Your ${UNITS[woke[0].type].name} sees danger and asks for orders.` : `${woke.length} resting units see danger and ask for orders.`, woke[0].tile);
+  return woke;
+}
+
+// ---- one order for every waiting unit ----
+// 'fortify' digs soldiers in and puts everything else to sleep, 'skip' passes for this turn, 'wake' rouses resting units.
+// Civilians (settlers, builders, caravans, prophets, Great People, spies) are left alone unless 'all' is set.
+function groupTargets(G, pid, t, all) {
+  return G.units.filter(u => u.owner === pid && (all || !isCivilianUnit(u)) && (t === 'wake' ? isResting(u) : needsOrders(G, u)));
+}
+// Returns what each unit was doing before, for undoGroupOrder.
+function groupOrder(G, pid, t, all) {
+  return groupTargets(G, pid, t, all).map(u => {
+    const was = { id: u.id, order: u.order, skip: u.skip, alarm: !!u.alarm, scare: u.scare };
+    setOrder(G, u, t === 'fortify' && !UNITS[u.type].canFortify ? 'sleep' : t);
+    return was;
+  });
+}
+function undoGroupOrder(G, pid, list) {
+  let n = 0;
+  for (const w of list) {
+    const u = unitById(G, w.id); if (!u || u.owner !== pid) continue;
+    u.order = w.order; u.skip = w.skip; u.alarm = w.alarm; u.scare = w.scare; n++;
+  }
+  return n;
+}
 function disbandUnit(G, u) { removeUnit(G, u); computeVisibility(G, u.owner); }
 
 // ---- visibility ----
@@ -500,6 +555,7 @@ function beginPlayerTurn(G, pid) {
     for (const u of G.units.slice()) if (u.owner === pid && u.order && (u.order.t === 'goto' || u.order.t === 'explore' || u.order.t === 'auto')) runOrder(G, u);
   }
   computeVisibility(G, pid);
+  if (P.human) raiseAlarms(G, pid);
   if (!P.barbarian && P.alive) { rogueTurn(G, pid); rollEvent(G, pid); }
 }
 function endPlayerTurn(G) {
@@ -575,7 +631,7 @@ function migrateFrom1(G) {
 
 var HX = {
   version: HX_VERSION, defaultConfig, makeGame, serializeGame, deserializeGame,
-  findPath, reachableTiles, findExploreTarget, issueMove, runOrder, setOrder, unitsNeedingOrders, disbandUnit,
+  findPath, reachableTiles, findExploreTarget, issueMove, runOrder, setOrder, unitsNeedingOrders, disbandUnit, isResting, groupTargets, groupOrder, undoGroupOrder,
   canFoundCity, foundCity, foundCheck, beginPlayerTurn, endPlayerTurn, computeVisibility,
   unitsAt, unitById, cityById, tileYield, siteScore, cityYieldPotential, stepCost, randomSeedString,
 };

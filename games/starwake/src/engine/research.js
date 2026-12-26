@@ -31,12 +31,14 @@ function techWeight(G, e, t) {
 }
 function drawOptions(G, e, stream) {
   const r = e.research[stream];
-  const avail = availableTechs(G, e, stream).filter(t => !r.opts.includes(t.id));
+  const all = availableTechs(G, e, stream), avail = all.filter(t => !r.opts.includes(t.id));
   const out = [];
   while (out.length < 3 && avail.length) {
     const t = rweighted(G, avail, x => techWeight(G, e, x));
     out.push(t.id); avail.splice(avail.indexOf(t), 1);
   }
+  // near the end of a stream the cards passed over last time come back before the costly repeatable
+  for (const t of all) if (out.length < 3 && !out.includes(t.id)) out.push(t.id);
   if (out.length < 3) out.push('rep_' + stream);
   r.opts = out;
 }

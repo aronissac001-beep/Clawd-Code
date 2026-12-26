@@ -119,6 +119,7 @@ const Place = {
       if (g && g.ok) {
         const hints = [];
         if (!dronesInRange(G, g.x + d.size / 2, g.y + d.size / 2) && !d.hub) hints.push('No drones in range: build a Drone Hub nearby or park the Crawler here.');
+        if (!KC.siteReach(G, m.type, g.x, g.y)) hints.push('No dome within walking range: nobody could work here.');
         if (!touchesGrid(G, g.x, g.y, d.size) && !['depot', 'mast'].includes(m.type)) hints.push(Settings.get('autoConnect') !== false ? 'Not touching the grid: cable and pipe will be planned automatically.' : 'Not touching the grid: link it with Power Cable / Life Pipe.');
         if (hints.length) el.appendChild(h('div', { class: 's warnc' }, hints.join(' ')));
       }

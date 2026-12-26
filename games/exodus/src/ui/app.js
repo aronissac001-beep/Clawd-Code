@@ -100,19 +100,65 @@ function updateHUD() {
   $('turnbar').classList.toggle('left', Settings.get('hand') === 'left');
   $('busy').hidden = !UI.busy;
   $('btnLens').classList.toggle('on', lensMode() !== 'off');
-  if (!$('btnLens').querySelector('svg')) $('btnLens').replaceChildren(icon('lens', 22));
   document.querySelector('#btnDip .pip').hidden = !G.offers.some(o => o.to === UI.pid);
   updateQuestBtn(G); updateGoalsBtn(G);
   document.querySelector('#btnFaith .pip').hidden = !HX.pendingStory(G, UI.pid);
-  { const pa = HX.primaryAff(P), b = $('btnFaith'), want = pa || 'affinity'; if (b.dataset.ic !== want) { b.dataset.ic = want; b.firstChild.replaceWith(icon(want, 22, pa ? null : 'var(--text)')); } b.style.setProperty('--ring', pa ? affColor(pa) : 'transparent'); }
+  { const pa = HX.primaryAff(P), b = $('btnFaith'), want = pa || 'affinity'; if (b.dataset.ic !== want) { b.dataset.ic = want; b.firstChild.replaceWith(icon(want, 24, pa ? null : 'var(--text)')); } }
   const st = P.policies.length < 32 ? HX.policyCost(G, UI.pid) : Infinity;
   document.querySelector('#btnPolicy .pip').hidden = !(P.culturePool >= st && VIRTUE_TREES.some(tr => tr.virtues.some(p => HX.policyStatus(G, UI.pid, p.key).ok)));
+  updateAlerts(G);
+  $('btnOrders').disabled = UI.busy;
   const info = new Map();
   for (const { c, r } of rep.cities) {
     const need = HX.growthNeed(G, c.pop);
     info.set(c.id, { item: c.build, grow: c.food / need, prod: c.build ? (typeof itemGlyph === 'function' ? itemGlyph(c.build) : '⚙️') : '❗', turns: c.build ? (n => n === 'size 2' ? '…' : n)(prodTurns(c, r)) : '' });
   }
   renderer.cityInfo = info;
+}
+
+// ---------- command menu ----------
+// Everything that is not about the tile or unit in front of you sits behind one round button, so the map stays clear.
+// Whatever wants attention (a dot in the menu) also gets its own button under it: one tap, gone once it is dealt with.
+const HUB = [['btnWorld', 'world', () => showWorld()], ['btnLens', 'lens', () => toggleLens()], ['btnLog', 'scroll', () => showLog()], ['btnPolicy', 'virtues', () => showPolicies()], ['btnFaith', 'affinity', () => showAffinity()],
+  ['btnDip', 'diplomacy', () => showDiplomacy()], ['btnVic', 'victory', () => showVictory()], ['btnGoals', 'goals', () => showGoals()], ['btnQuest', 'flag', () => showQuestDlg()]];
+function openHub(on) { $('hub').hidden = !on; $('btnHub').setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) openOrders(false); }
+function toggleLens() {
+  const next = lensMode() === 'off' ? 'yields' : 'off';
+  Settings.set('lens', next); updateHUD(); renderer.request();
+  toast(next === 'off' ? 'Lens off.' : 'Yields lens: food, production and credits on every tile in view.', -1, 2200);
+}
+function updateAlerts(G) {
+  const want = HUB.filter(([id]) => { const b = $(id), p = b.querySelector('.pip'); return !b.hidden && ((p && !p.hidden) || (id === 'btnLens' && b.classList.contains('on'))); });
+  const key = want.map(([id]) => id + ($(id).dataset.ic || '')).join(), box = $('alerts');
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.replaceChildren(...want.map(([id, ic, act]) => { const lens = id === 'btnLens';
+      return h('button', { class: 'fab' + (lens ? ' on' : ''), 'data-for': id, 'aria-label': lens ? 'Turn the yields lens off' : $(id).textContent.trim() + ': needs attention', onclick: act }, icon($(id).dataset.ic || ic, 22, ICON_PATHS[$(id).dataset.ic] && $(id).dataset.ic !== 'affinity' ? null : 'var(--text)'), lens ? null : h('span', { class: 'pip' })); }));
+  }
+  // progress of the running directive, or of the landfall goals, stays readable on the round button itself
+  const q = $('btnQuest'), g = $('btnGoals');
+  $('btnHub').querySelector('.qn').textContent = !q.hidden && q.querySelector('.qn').textContent ? q.querySelector('.qn').textContent : !g.hidden ? g.querySelector('.qn').textContent : '';
+  $('btnHub').classList.toggle('done', !q.hidden && q.classList.contains('done'));
+}
+
+// ---------- orders for many units at once ----------
+function unitWords(list) { const n = {}; for (const u of list) { const k = UNITS[u.type].name; n[k] = (n[k] || 0) + 1; } return Object.entries(n).map(([k, c]) => `${c} ${k}${c > 1 && !/s$/.test(k) ? 's' : ''}`).join(', '); }
+function openOrders(on) {
+  const box = $('orders'), G = UI.G; box.hidden = !on; $('btnOrders').setAttribute('aria-expanded', on ? 'true' : 'false');
+  if (!on || !G) { box.replaceChildren(); return; }
+  openHub(false);
+  const gr = HX.orderGroups(G, UI.pid), all = UI.ordersAll ? gr.soldiers.concat(gr.others) : gr.soldiers, n = all.length, who = `${n} unit${n === 1 ? '' : 's'}`;
+  const run = (kind, said) => { const k = HX.bulkOrder(G, UI.pid, kind, UI.ordersAll); openOrders(false); toast(said(k), -1, 3000); setSel(null); if (kind === 'wake') selectNextUnit(true); };
+  const s = k => `${k} unit${k === 1 ? '' : 's'}`;
+  const row = (ic, label, sub, off, act) => h('button', { class: 'item', disabled: off, role: 'menuitem', onclick: act }, h('div', { class: 'ic' }, icon(ic, 22)), h('div', { class: 'tx' }, h('div', { class: 'a' }, label), h('div', { class: 'b' }, sub)));
+  box.replaceChildren(h('div', { class: 'popbox', role: 'menu', 'aria-label': 'Orders for many units' },
+    h('div', { class: 'row' }, h('b', { class: 'grow' }, 'Orders for many units'), h('button', { class: 'icon', 'aria-label': 'Close', onclick: () => openOrders(false) }, '✕')),
+    h('div', { class: 'note', style: 'margin:0 0 6px' }, gr.soldiers.length ? `Waiting for orders: ${unitWords(gr.soldiers)}.` : 'No soldiers are waiting for orders.'),
+    row('shield', `Fortify all (${n})`, 'Hold position, +25% defense. Ships and civilians sleep instead. They ask again when an enemy comes close.', !n, () => run('fortify', k => `${s(k)} told to hold position.`)),
+    row('moon', `Sleep all (${n})`, 'Rest until you wake them or an enemy comes close.', !n, () => run('sleep', k => `${s(k)} told to sleep.`)),
+    row('skip', `Skip all this turn (${n})`, `${n ? who : 'They'} will ask again next turn.`, !n, () => run('skip', k => `${s(k)} skipped for this turn.`)),
+    gr.others.length ? toggleRow('Include civilians and explorers', unitWords(gr.others) + (UI.ordersAll ? '' : '. Left alone unless you turn this on.'), !!UI.ordersAll, v => { UI.ordersAll = v; openOrders(true); }) : null,
+    row('sun', `Wake all (${gr.resting.length})`, gr.resting.length ? 'Every fortified or sleeping unit asks for orders again.' : 'No unit is fortified or asleep.', !gr.resting.length, () => run('wake', k => `${s(k)} awake.`))));
 }
 
 function setSel(sel, center) {
@@ -130,13 +176,13 @@ function setSel(sel, center) {
         const p = HX.findPath(G, u, u.order.dest);
         if (p) renderer.path = { from: u.tile, steps: p, ok: true };
       }
-      if (center && !renderer.isOnScreen(u.tile)) renderer.centerOn(u.tile, true);
     } else if (sel.k === 'city') {
       const c = HX.cityById(G, sel.id); renderer.selTile = c ? c.tile : sel.t;
       if (c && c.owner === UI.pid) renderer.cityFocus = c;
     } else renderer.selTile = sel.t;
   }
   renderSel(); updateHUD(); renderer.request();
+  if (center && sel && renderer.selTile >= 0 && !renderer.isOnScreen(renderer.selTile)) renderer.centerOn(renderer.selTile, true); // after the panel is drawn: it covers part of the map
 }
 
 function selectNextUnit(center) {
@@ -152,6 +198,7 @@ function orderLabel(G, u) {
   const o = u.order; if (!o) return u.skip ? 'Skipping this turn' : (u.moves > 0 ? 'Awaiting orders' : 'No moves left');
   if (o.t === 'goto') { const p = HX.findPath(G, u, o.dest); return p && p.length ? `Moving, arrives in ${p[p.length - 1].turn + 1} turn${p[p.length - 1].turn ? 's' : ''}` : 'Moving'; }
   if (o.t === 'dig') return `Excavating: ${o.left} turn${o.left === 1 ? '' : 's'} left`;
+  if (o.alarm) return (o.t === 'fortify' ? 'Fortified' : 'Asleep') + ': danger close by';
   return { fortify: 'Fortified', sleep: 'Sleeping', explore: 'Exploring automatically', auto: 'Working automatically', heal: 'Healing' }[o.t] || o.t;
 }
 
@@ -224,6 +271,7 @@ function renderUnitPanel(box, u, close) {
       if (U.military) militaryButtons(u, acts, kids);
       if (canUndo(u)) acts.push(h('button', { onclick: () => undoMove(u) }, '↶ Undo move'));
       if (u.order) {
+        if (u.order.alarm) acts.push(h('button', { class: 'pri', onclick: () => doOrder(u, 'hold') }, u.order.t === 'fortify' ? 'Hold position' : 'Keep sleeping'));
         acts.push(h('button', { onclick: () => doOrder(u, 'wake') }, u.order.t === 'goto' ? 'Cancel move' : u.order.t === 'auto' ? 'Stop automation' : 'Wake'));
       } else {
         if (U.charges && !U.recon) acts.push(h('button', { onclick: () => doOrder(u, 'auto') }, 'Auto'));
@@ -641,7 +689,7 @@ function beginHumanTurnUI(first) {
   if (!selectNextUnit(true)) setSel(null);
   if (first) {
     const s = G.units.find(u => u.owner === UI.pid && UNITS[u.type].founds) || G.cities.find(c => c.owner === UI.pid);
-    if (s) renderer.centerOn(s.tile, false);
+    if (s && G.turn <= 3) renderer.frameOpening(s.tile); else if (s) renderer.centerOn(s.tile, false);
   }
 }
 // A random event waiting for this player's decision.
@@ -682,6 +730,7 @@ function runRivals() {
   UI.busy = true; updateHUD();
   const step = () => {
     if (UI.G !== G) return;
+    if (!humansAlive(G)) return showOutcome(); // the last colony fell in a rival's turn: no human turn will ever come
     if (G.players[G.active].human) {
       UI.busy = false; renderer.request();
       if (G.active !== UI.pid) return passTo(G.active);
@@ -709,11 +758,16 @@ function passTo(pid) {
     h('p', { class: 'note' }, 'Pass the phone. Tap when the right player is holding it.'),
     h('button', { class: 'pri', onclick: () => { closeScreens(); if (checkDefeat()) return; beginHumanTurnUI(true); if (G.over && !G.over.seen) showEndGame(); } }, 'Start my turn'))));
 }
+// The game has been decided or lost: show how it ended instead of waiting for a turn that is not coming.
+function showOutcome() {
+  UI.busy = false; setSel(null); renderer.request();
+  if (UI.G.over && !UI.G.over.cont) showEndGame(); else checkDefeat();
+}
 function humansAlive(G) { return G.players.filter(P => P.human && P.alive).length; }
 function checkDefeat() {
   const G = UI.G; if (!G || G.players[UI.pid].alive) return false;
   if (humansAlive(G) > 0) return false; // hotseat: the others carry on
-  if (G.cfg.ironman) { Saves.remove(Saves.RUN); if (!G.over) recordRun(G, false); }
+  if (G.cfg.ironman) { Saves.remove(Saves.RUN); UI.autoSlot = null; if (!G.over) recordRun(G, false); }
   $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, 'Your faction has fallen'), h('p', null, `The ${humanCiv().name} lost their last colony on turn ${G.turn}.`),
     h('div', { class: 'bar' }, h('button', { onclick: () => { closeModal(); showLoad(showMainMenu); } }, 'Load a save'), h('button', { class: 'pri', onclick: () => { closeModal(); showMainMenu(); } }, 'Main menu'))));
   return true;
@@ -730,8 +784,10 @@ function enterGame(G) {
   UI.G = G; UI.pid = G.players[G.active] && G.players[G.active].human ? G.active : Math.max(0, G.players.findIndex(p => p.human)); UI.sel = null; UI.busy = false; UI.manage = null; renderer.manage = null;
   renderer.setGame(G, UI.pid);
   closeScreens(); $('hud').hidden = false;
+  if (!humansAlive(G)) return showOutcome();
   beginHumanTurnUI(true);
   if (!G.players[G.active].human) runRivals();
+  else if (G.over && !G.over.cont) showEndGame();
 }
 function leaveGame() { UI.G = null; UI.manage = null; $('hud').hidden = true; renderer.G = null; renderer.manage = null; renderer.request(); }
 
@@ -751,32 +807,26 @@ function boot() {
   document.addEventListener('pointerdown', () => Sound.unlock(), { capture: true });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) Sound.play('tap'); }, { capture: true });
   renderer = new Renderer($('map'));
+  renderer.viewFn = () => $('hud').hidden ? null : { top: $('mapBtns').getBoundingClientRect().top, bottom: $('bottom').getBoundingClientRect().top };
   // drawn icons for the HUD buttons; emoji in text become icons wherever they appear
-  for (const [id, ic] of [['btnMenu', 'menu'], ['btnWorld', 'world'], ['btnLens', 'lens'], ['btnPolicy', 'virtues'], ['btnFaith', 'affinity'], ['btnDip', 'diplomacy'], ['btnVic', 'victory'], ['btnGoals', 'goals']]) { const b = $(id), t = Array.from(b.childNodes).find(n => n.nodeType === 3); if (t) t.replaceWith(icon(ic, 22, 'var(--text)')); }
+  for (const [id, ic] of [['btnMenu', 'menu'], ['btnHub', 'grid'], ['btnOrders', 'orders']]) $(id).prepend(icon(ic, 22, 'var(--text)'));
+  for (const [id, ic, act] of HUB) { $(id).prepend(icon(ic, 24, 'var(--text)')); $(id).onclick = () => { openHub(false); act(); }; }
+  $('btnHub').onclick = () => openHub($('hub').hidden);
+  $('btnOrders').onclick = () => { UI.ordersAll = false; openOrders($('orders').hidden); }; // civilians are left alone unless chosen each time
+  for (const [id, close] of [['hub', () => openHub(false)], ['orders', () => openOrders(false)]]) $(id).addEventListener('click', e => { if (e.target === $(id)) close(); });
   watchIcons();
   attachMapInput($('map'), renderer, { tap: onTap, longPress: onLongPress });
   $('btnMenu').onclick = () => showPause();
   $('stGold').onclick = () => showEmpire();
   $('stHap').onclick = () => showEmpire();
   $('stSci').onclick = () => showTech();
-  $('btnPolicy').onclick = () => showPolicies();
-  $('btnLens').onclick = () => {
-    const next = lensMode() === 'off' ? 'yields' : 'off';
-    Settings.set('lens', next); updateHUD(); renderer.request();
-    toast(next === 'off' ? 'Lens off.' : 'Yields lens: food, production and credits on every tile in view.', -1, 2200);
-  };
-  $('btnFaith').onclick = () => showAffinity();
   // a dialog always wins over a tip: the tip comes back later, since it was not marked as seen
   new MutationObserver(() => { if ($('modal').firstChild && $('tip')) $('tip').remove(); }).observe($('modal'), { childList: true });
-  $('btnDip').onclick = () => showDiplomacy();
-  $('btnVic').onclick = () => showVictory();
-  $('btnQuest').onclick = () => showQuestDlg();
-  $('btnGoals').onclick = () => showGoals();
-  $('btnWorld').onclick = () => showWorld();
   $('btnNext').onclick = () => selectNextUnit(true);
   $('btnEnd').onclick = () => endTurn();
-  document.addEventListener('visibilitychange', () => { if (document.hidden && UI.G && !UI.busy && UI.autoSlot) Saves.write(UI.autoSlot, UI.G, UI.pid); });
-  window.addEventListener('pagehide', () => { if (UI.G && !UI.busy && UI.autoSlot) Saves.write(UI.autoSlot, UI.G, UI.pid); });
+  const keep = () => { if (UI.G && !UI.busy && UI.autoSlot && UI.G.players[UI.pid].alive) Saves.write(UI.autoSlot, UI.G, UI.pid); }; // never overwrite an autosave with a lost game
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+  window.addEventListener('pagehide', keep);
   makeTouchIcon();
   showMainMenu();
 }

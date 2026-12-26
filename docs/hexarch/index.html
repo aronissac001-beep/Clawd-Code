@@ -56,7 +56,8 @@ input[type=text], textarea { font: inherit; color: var(--text); background: #0f1
   padding: 10px 12px; min-height: 44px; width: 100%; -webkit-user-select: text; user-select: text; }
 textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; resize: vertical; word-break: break-all; }
 
-#hud { position: absolute; inset: 0; pointer-events: none; }
+/* layers: map, HUD (its own stack, so a tip never covers a screen), screens, dialogs, messages */
+#hud { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 #hud > * { pointer-events: auto; }
 #top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px;
   padding: calc(var(--sat) + 4px) calc(var(--sar) + 8px) 6px calc(var(--sal) + 8px);
@@ -64,20 +65,38 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 #top { gap: 6px; }
 .stat { background: #121a24; border-color: #26323f; padding: 0 9px; font-size: 14px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
 .stat.grow { flex: 1; min-width: 0; justify-content: flex-start; overflow: hidden; }
-.stat.grow span { overflow: hidden; text-overflow: ellipsis; }
-.stat .tn { flex: none; color: #9fb4c8; font-weight: 600; padding-left: 5px; border-left: 1px solid #2c3a4a; margin-left: 1px; }
+/* two short lines per figure, so the research name keeps the room it needs on a 375 px phone */
+.stat .two { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.15; }
+.stat .two small { font-size: 11px; font-weight: 600; }
+.stat .nm { font-size: 13px; line-height: 1.1; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.stat .tn { color: #9fb4c8; }
 .stat .pos { color: var(--good); } .stat .neg { color: var(--bad); }
 .stat.warn { border-color: #8a5a20; color: #f3c27a; }
 #turnInfo { color: var(--mut); font-size: 12px; white-space: nowrap; text-align: right; line-height: 1.15; }
-#mapBtns { position: absolute; right: calc(var(--sar) + 8px); top: calc(var(--sat) + 62px); display: flex; flex-direction: column; gap: 8px; }
+/* One round button opens the map and empire tools as a labelled panel. A tool that needs attention (a dot), or a
+   lens that is switched on, also stands on the map by itself, so the common case is still a single tap. */
+#mapBtns { position: absolute; right: calc(var(--sar) + 8px); top: calc(var(--sat) + 62px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+#mapBtns button { pointer-events: auto; }
+#tools { display: flex; flex-direction: column; gap: 8px; }
+#tools .tool:not(.pin) { display: none; }
 .fab { width: 46px; height: 46px; border-radius: 23px; padding: 0; font-size: 20px; background: linear-gradient(180deg, rgba(30,40,54,.94), rgba(14,19,27,.94)); border-color: #34445a; position: relative; box-shadow: var(--shadow-1), inset 0 1px 0 rgba(255,255,255,.06); display: grid; place-items: center; }
 .fab.on { border-color: var(--acc2); background: #1d3047; }
+.fab .lb { display: none; }
 .fab .pip { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 6px; background: var(--acc); border: 2px solid #0b1016; }
+#mapBtns.open { z-index: 32; }
+#mapBtns.open #tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(320px, calc(100vw - 16px)); padding: 10px; border-radius: var(--r-l);
+  background: linear-gradient(180deg, rgba(22,30,40,.98), rgba(13,18,25,.98)); border: 1px solid var(--line); box-shadow: var(--shadow-2); pointer-events: auto; animation: tipin .16s ease-out; }
+#mapBtns.open .tool:not([hidden]) { display: flex; align-items: center; gap: 9px; width: auto; height: 50px; border-radius: var(--r-m); padding: 0 10px; font-size: 15px; font-weight: 600; box-shadow: none; text-align: left; }
+#mapBtns.open .tool .lb { display: block; min-width: 0; line-height: 1.15; }
+#mapBtns.open .tool .pip { top: 5px; right: 5px; }
+#hubShade { position: absolute; inset: 0; z-index: 31; background: rgba(5,8,12,.3); }
 #turnBanner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 30px; font-weight: 750; letter-spacing: .12em;
   color: #f4e3b0; text-shadow: 0 2px 18px #000, 0 0 2px #000; pointer-events: none; animation: tb 1.3s ease-out forwards; }
 @keyframes tb { 0% { opacity: 0; transform: translate(-50%, -40%); } 20% { opacity: 1; transform: translate(-50%, -50%); } 75% { opacity: 1; } 100% { opacity: 0; } }
 #toasts { position: absolute; left: 0; right: 58px; top: calc(var(--sat) + 62px); display: flex; flex-direction: column; align-items: center;
-  gap: 6px; padding: 0 12px; pointer-events: none; }
+  gap: 6px; padding: 0 12px; pointer-events: none; z-index: 6; }
+/* over a full screen or a dialog, messages sit at the bottom edge instead, clear of titles and back buttons */
+#screens:not(:empty) ~ #toasts, #modal:not(:empty) ~ #toasts { top: auto; right: 0; bottom: calc(var(--sab) + 14px); }
 .toast { pointer-events: none; max-width: 440px; width: 100%; background: rgba(20, 28, 38, .96); border: 1px solid var(--line);
   border-left: 4px solid var(--acc); border-radius: 12px; padding: 7px 12px; font-size: 13.5px; line-height: 1.3; box-shadow: 0 6px 20px #0008;
   animation: tin .2s ease-out; min-height: 44px; display: flex; align-items: center; }
@@ -98,6 +117,7 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 #sel .acts button { flex: 1 1 auto; padding: 0 10px; }
 #sel .acts button.icon { flex: 0 0 44px; }
 #sel .x { margin-left: auto; align-self: flex-start; }
+#sel .x + .x { margin-left: 0; }
 #sel .hd > div:nth-child(2) { min-width: 0; }
 #sel .why { color: #f0b37a; font-size: 13px; margin-top: 6px; }
 #sel.manage { border-color: #8a7330; }
@@ -129,6 +149,10 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 .screen.menu { background: radial-gradient(120% 80% at 50% 0%, rgba(20,32,48,.85), rgba(7,10,14,.95) 70%); }
 .screen.menu .wrap { position: relative; }
 #turnbar { display: flex; gap: 8px; }
+#turnbar .split { flex: 1 1 0; display: flex; min-width: 0; }
+#turnbar .split #btnNext { border-radius: 12px 0 0 12px; border-right-width: 0; }
+#turnbar .split #btnOrders { flex: none; min-height: 50px; border-radius: 0 12px 12px 0; border-left-color: #22303f; color: var(--ink-2); }
+#turnbar #btnEnd { flex: 1 1 0; }
 #turnbar .wide { flex: 1; min-height: 50px; font-size: 16px; white-space: nowrap; padding-left: 8px; padding-right: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* small phones (iPhone SE and mini): tighter HUD so labels stay on one line */
 @media (max-width: 380px) {
@@ -139,6 +163,7 @@ textarea { min-height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; res
 #turnbar.left { flex-direction: row-reverse; }
 .yl { display: inline-flex; gap: 8px; }
 
+#screens { position: absolute; inset: 0; z-index: 2; }
 #screens:empty, #modal:empty { display: none; }
 .screen { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 0%, #142030, #070a0e 70%); overflow-y: auto;
   -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain;
@@ -342,17 +367,23 @@ select { font: inherit; color: var(--fg, #e9eef4); background: #18222e; border: 
 .dlg.draft .col { display: flex; flex-direction: column; gap: 8px; }
 .boon { display: flex; gap: 12px; align-items: center; text-align: left; min-height: 64px; width: 100%; padding: 10px 12px; border-color: #5a4c26; background: linear-gradient(180deg, #221d10, #17140c); }
 .boon .bg { width: 44px; height: 44px; flex: none; display: grid; place-items: center; font-size: 26px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #4a3c18, #1a160c); box-shadow: inset 0 0 0 1px #6b5a2a; }
-.boon .k { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #c9a85a; }
+.boon .k { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #c9a85a; }
+.qrew { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: #ecd9a4; }
+.qrew .qi { flex: none; width: 30px; height: 30px; display: grid; place-items: center; font-size: 20px; border-radius: 8px; background: #0d0b06; box-shadow: inset 0 0 0 1px #5a4c26; }
 .boon .s { font-size: 13px; color: #d9cfb8; margin-top: 1px; }
 .boon.cursed { border-color: #6a2f2f; background: linear-gradient(180deg, #24120f, #170c0b); }
 .boon.cursed .bg { background: radial-gradient(circle at 50% 40%, #4a1d18, #1a0c0b); box-shadow: inset 0 0 0 1px #8a3a30; }
 .boon.cursed .k { color: #e07a62; }
 .boon:active { transform: scale(.985); }
 .s.exp { color: #e8c26a; }
-#btnQuest .qn { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; background: #2a2312; color: #f0d690; border: 1px solid #6b5a2a; border-radius: 8px; padding: 0 5px; line-height: 15px; white-space: nowrap; }
+#mapBtns.open #btnQuest .qn { position: static; transform: none; font-size: 11px; line-height: 17px; margin-left: auto; }
+#btnQuest .qn { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; background: #2a2312; color: #f0d690; border: 1px solid #6b5a2a; border-radius: 8px; padding: 0 5px; line-height: 15px; white-space: nowrap; }
 #btnQuest .qn:empty { display: none; }
 #btnQuest { border-color: #6b5a2a; }
 #btnQuest.done { box-shadow: 0 0 0 2px #e2b544, 0 4px 14px #0007; }
+/* orders for many units */
+.orders .item + .item { margin-top: 8px; } .orders .toggle { border-bottom: none; }
+.orders .item .tn { font-size: 15px; }
 .card.quest { border-color: #6b5a2a; background: #1c180e; }
 .hub-row { display: flex; margin: -8px 0 6px; } .hub-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 22px; color: #e9eef4; text-decoration: none; font-size: 14px; background: rgba(16,22,30,.7); border: 1px solid #2a3646; }
 
@@ -403,33 +434,40 @@ button.pri { background: linear-gradient(180deg, #f0cf80, #e0b85a); box-shadow: 
       <button id="stHap" class="stat" aria-label="Happiness"></button>
       <div id="turnInfo"></div>
     </div>
+    <div id="hubShade" hidden></div>
     <div id="mapBtns">
-      <button id="btnWorld" class="fab" aria-label="World map">🗺️</button>
-      <button id="btnLens" class="fab" aria-label="Yields lens">👁️</button>
-      <button id="btnPolicy" class="fab" aria-label="Policies">🎭<span class="pip" hidden></span></button>
-      <button id="btnFaith" class="fab" aria-label="Religion">🙏<span class="pip" hidden></span></button>
-      <button id="btnDip" class="fab" aria-label="Diplomacy">🤝<span class="pip" hidden></span></button>
-      <button id="btnVic" class="fab" aria-label="Victory">🏆</button>
-      <button id="btnQuest" class="fab" aria-label="Quest" hidden>📜<span class="qn"></span><span class="pip" hidden></span></button>
+      <button id="btnHub" class="fab" aria-label="Map and empire" aria-expanded="false" aria-controls="tools">▦</button>
+      <div id="tools">
+        <button id="btnWorld" class="fab tool" aria-label="World map">🗺️<span class="lb">World map</span></button>
+        <button id="btnLens" class="fab tool" aria-label="Map lens"><span class="gi">👁️</span><span class="lb">Lens: off</span></button>
+        <button id="btnPolicy" class="fab tool" aria-label="Policies">🎭<span class="lb">Policies</span><span class="pip" hidden></span></button>
+        <button id="btnFaith" class="fab tool" aria-label="Religion">🙏<span class="lb">Religion</span><span class="pip" hidden></span></button>
+        <button id="btnDip" class="fab tool" aria-label="Diplomacy">🤝<span class="lb">Diplomacy</span><span class="pip" hidden></span></button>
+        <button id="btnVic" class="fab tool" aria-label="Victory">🏆<span class="lb">Victory</span></button>
+        <button id="btnQuest" class="fab tool" aria-label="Quest" hidden>📜<span class="lb">Quest</span><span class="qn"></span><span class="pip" hidden></span></button>
+      </div>
     </div>
-    <div id="toasts"></div>
     <div id="turnBanner" hidden></div>
     <div id="busy" hidden>Rivals are taking their turns…</div>
     <div id="bottom">
       <div id="sel" hidden></div>
       <div id="turnbar">
-        <button id="btnNext" class="wide">Next unit</button>
+        <div class="split">
+          <button id="btnNext" class="wide">Next unit</button>
+          <button id="btnOrders" class="icon" aria-label="Orders for all waiting units" aria-haspopup="dialog">⌃</button>
+        </div>
         <button id="btnEnd" class="pri wide">End turn</button>
       </div>
     </div>
   </div>
   <div id="screens"></div>
+  <div id="toasts" role="status"></div>
   <div id="modal"></div>
 </div>
 <script id="engine">
 // ===== core.js : RNG, encoding, hex grid, heap =====
 'use strict';
-const HX_VERSION = '0.9.0';
+const HX_VERSION = '0.10.0';
 const SAVE_FORMAT = 7;
 const SQ3 = Math.sqrt(3);
 
@@ -1639,7 +1677,7 @@ function advanceToward(G, u, dest) {
 }
 
 function issueMove(G, u, dest) {
-  u.order = { t: 'goto', dest }; u.skip = false;
+  u.order = { t: 'goto', dest }; u.skip = false; u.alarm = false;
   return runOrder(G, u);
 }
 function runOrder(G, u) {
@@ -1704,14 +1742,69 @@ function findExploreTarget(G, u) {
 
 function setOrder(G, u, t) {
   if (t === 'skip') { u.skip = true; return []; }
+  u.alarm = false;
   if (t === 'wake') { u.order = null; u.skip = false; return []; }
   u.order = { t }; u.skip = false;
+  if (RESTING[t]) u.scare = enemyNear(G, u); // a danger already in sight when the order is given does not wake it again
   if (t === 'explore' || t === 'auto') return runOrder(G, u);
-  if (t === 'heal') u.skip = false;
   return [];
 }
-function needsOrders(G, u) { return u.moves > 0 && !u.order && !u.skip; }
-function unitsNeedingOrders(G, pid) { return G.units.filter(u => u.owner === pid && needsOrders(G, u)); }
+function needsOrders(G, u) { return u.moves > 0 && !u.skip && (!u.order || !!u.alarm); }
+// Units waiting for a decision, those that raised the alarm first.
+function unitsNeedingOrders(G, pid) {
+  const all = G.units.filter(u => u.owner === pid && needsOrders(G, u));
+  return all.filter(u => u.alarm).concat(all.filter(u => !u.alarm));
+}
+
+// ---- resting units ----
+// A human's fortified, sleeping or healing units call for orders when an enemy fighter comes within three tiles or
+// they are attacked. They keep their order (and the fortify bonus) until told otherwise, and call once per scare.
+const RESTING = { fortify: 1, sleep: 1, heal: 1 };
+function isResting(u) { return !!u.order && !!RESTING[u.order.t]; }
+function enemyNear(G, u) {
+  const vis = G.players[u.owner]._vis;
+  for (const t of G._grid.within(u.tile, 3)) {
+    const e = vis[t] ? G._mil.get(t) : null;
+    if (e && atWar(G, u.owner, e.owner) && UNITS[e.type].cls !== 'recon') return true;
+  }
+  return false;
+}
+function raiseAlarms(G, pid) {
+  const woke = [];
+  for (const u of G.units) {
+    if (u.owner !== pid) continue;
+    const hit = !!u.hit; u.hit = false;
+    if (!isResting(u)) { u.alarm = false; continue; }
+    const danger = enemyNear(G, u) || hit;
+    if (danger && u.scare === false) { u.alarm = true; woke.push(u); }
+    u.scare = danger; // undefined in older saves: take the first look without waking anyone
+  }
+  if (woke.length) logEvent(G, pid, woke.length === 1 ? `Your ${UNITS[woke[0].type].name} sees danger and asks for orders.` : `${woke.length} resting units see danger and ask for orders.`, woke[0].tile);
+  return woke;
+}
+
+// ---- one order for every waiting unit ----
+// 'fortify' digs soldiers in and puts everything else to sleep, 'skip' passes for this turn, 'wake' rouses resting units.
+// Civilians (settlers, builders, caravans, prophets, Great People, spies) are left alone unless 'all' is set.
+function groupTargets(G, pid, t, all) {
+  return G.units.filter(u => u.owner === pid && (all || !isCivilianUnit(u)) && (t === 'wake' ? isResting(u) : needsOrders(G, u)));
+}
+// Returns what each unit was doing before, for undoGroupOrder.
+function groupOrder(G, pid, t, all) {
+  return groupTargets(G, pid, t, all).map(u => {
+    const was = { id: u.id, order: u.order, skip: u.skip, alarm: !!u.alarm, scare: u.scare };
+    setOrder(G, u, t === 'fortify' && !UNITS[u.type].canFortify ? 'sleep' : t);
+    return was;
+  });
+}
+function undoGroupOrder(G, pid, list) {
+  let n = 0;
+  for (const w of list) {
+    const u = unitById(G, w.id); if (!u || u.owner !== pid) continue;
+    u.order = w.order; u.skip = w.skip; u.alarm = w.alarm; u.scare = w.scare; n++;
+  }
+  return n;
+}
 function disbandUnit(G, u) { removeUnit(G, u); computeVisibility(G, u.owner); }
 
 // ---- visibility ----
@@ -1826,6 +1919,7 @@ function beginPlayerTurn(G, pid) {
     for (const u of G.units.slice()) if (u.owner === pid && u.order && (u.order.t === 'goto' || u.order.t === 'explore' || u.order.t === 'auto')) runOrder(G, u);
   }
   computeVisibility(G, pid);
+  if (P.human) raiseAlarms(G, pid);
   if (!P.barbarian && P.alive) { rogueTurn(G, pid); rollEvent(G, pid); }
 }
 function endPlayerTurn(G) {
@@ -1901,7 +1995,7 @@ function migrateFrom1(G) {
 
 var HX = {
   version: HX_VERSION, defaultConfig, makeGame, serializeGame, deserializeGame,
-  findPath, reachableTiles, findExploreTarget, issueMove, runOrder, setOrder, unitsNeedingOrders, disbandUnit,
+  findPath, reachableTiles, findExploreTarget, issueMove, runOrder, setOrder, unitsNeedingOrders, disbandUnit, isResting, groupTargets, groupOrder, undoGroupOrder,
   canFoundCity, foundCity, foundCheck, beginPlayerTurn, endPlayerTurn, computeVisibility,
   unitsAt, unitById, cityById, tileYield, siteScore, cityYieldPotential, stepCost, randomSeedString,
 };
@@ -3302,7 +3396,7 @@ function doAttack(G, a, t) {
     } else if (c.hp <= 0) c.hp = 1;
   } else {
     const d = pv.tg.unit;
-    d.hp -= toT; a.hp -= toA;
+    d.hp -= toT; a.hp -= toA; d.hit = true;
     gainXp(G, a, pv.ranged ? 3 : 5, vsBarb); if (d.hp > 0) gainXp(G, d, 3, isBarb(G, a.owner));
     d.fortTurns = d.fortTurns || 0;
     if (G.players[d.owner].human && d.hp > 0) logEvent(G, d.owner, `Your ${UNITS[d.type].name} was attacked by a ${CIVS[P.civ].adj} ${UNITS[a.type].name} (−${toT}).`, d.tile);
@@ -3365,7 +3459,7 @@ function cityBombard(G, c, unitId) {
   const d = cityTargets(G, c).find(u => u.id === unitId); if (!d) return null;
   const A = cityStrength(G, c) * 0.9, D = defenseOf(G, d, null, true).str;
   const dmg = Math.round(dmgFor(A / Math.max(0.5, D)) * (0.8 + G._rng.next() * 0.4));
-  c.firedTurn = G.turn; d.hp -= dmg;
+  c.firedTurn = G.turn; d.hp -= dmg; d.hit = true;
   const killed = d.hp <= 0;
   if (G.players[d.owner].human) logEvent(G, d.owner, `${c.name} fired on your ${UNITS[d.type].name} (−${dmg}).`, d.tile);
   if (killed) killUnit(G, d, c.owner);
@@ -5731,7 +5825,7 @@ function offerQuest(G, pid) {
 function rewardText(r) { return r.relic ? `${RELI[r.relic].glyph} ${RELI[r.relic].name} (relic)` : `${r.gold} gold`; }
 function questInfo(G, pid, q) {
   const Q = QUESTI[q.key], P = G.players[pid];
-  return { key: q.key, name: Q.name, glyph: Q.glyph, text: Q.text(q), reward: rewardText(q.reward), cur: Math.max(0, Q.cur(G, pid, P, q)), need: q.need,
+  return { key: q.key, name: Q.name, glyph: Q.glyph, text: Q.text(q), reward: rewardText(q.reward), relic: q.reward.relic || null, gold: q.reward.gold || 0, cur: Math.max(0, Q.cur(G, pid, P, q)), need: q.need,
     left: q.until !== undefined ? q.until - G.turn : questTurns(G, q.turns) };
 }
 function pendingQuestOffer(G, pid) { const P = G.players[pid]; return P.questOffer ? P.questOffer.map(q => questInfo(G, pid, q)) : null; }
@@ -6075,6 +6169,9 @@ const ICO = {
   medal: `<path d="M8 2.8h3l1 6h-3zM16 2.8h-3l-1 6h3z" fill="#5b84dc" stroke="${ICO_INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="12" cy="14.6" r="6" fill="#f2c84b" stroke="${ICO_INK}" stroke-width="1.6"/><path d="M12 11.2l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="#fff4c8" stroke="#b8892f" stroke-width=".8" stroke-linejoin="round"/>`,
   heart: `<path d="M12 20.4S3.2 15 3.2 9a4.4 4.4 0 0 1 8.8-1.4A4.4 4.4 0 0 1 20.8 9c0 6-8.8 11.4-8.8 11.4z" fill="#ec6a5f" stroke="${ICO_INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 8.2a2 2 0 0 1 2-1.6" stroke="#ffc4bc" stroke-width="1.3" fill="none" stroke-linecap="round"/>`,
   menu: `<path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+  hub: `<g stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><rect x="4.2" y="4.2" width="6.4" height="6.4" rx="1.8"/><rect x="13.4" y="4.2" width="6.4" height="6.4" rx="1.8"/><rect x="4.2" y="13.4" width="6.4" height="6.4" rx="1.8"/><rect x="13.4" y="13.4" width="6.4" height="6.4" rx="1.8"/></g>`,
+  up: `<path d="M5.6 14.8L12 8.6l6.4 6.2" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  info: `<circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11.2v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.3" fill="currentColor"/>`,
   back: `<path d="M14.6 5.4L8 12l6.6 6.6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   close: `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
 };
@@ -6093,7 +6190,7 @@ function registerEmojiIcons(map) {
   const keys = Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   EMOJI_RE = new RegExp('(' + keys.join('|') + ')\uFE0F?', 'u');
 }
-const WHOLE_ICON = { '☰': 'menu', '‹': 'back', '✕': 'close' };
+const WHOLE_ICON = { '☰': 'menu', '‹': 'back', '✕': 'close', '▦': 'hub', '⌃': 'up', 'ⓘ': 'info' };
 // Resource emoji become the same painted objects as the map medallions.
 const RES_EMOJI = { '🐄': 'cattle', '🦌': 'deer', '🐟': 'fish', '🪨': 'stone', '🐎': 'horses', '⚒': 'iron', '🧂': 'saltpeter', '🧵': 'silk', '🌶': 'spices', '💎': 'gems', '🍇': 'wine', '🦊': 'furs', '🐚': 'pearls' };
 const RES_RE = /(🐄|🦌|🐟|🪨|🐎|⚒|🧂|🧵|🌶|💎|🍇|🦊|🐚)\uFE0F?/u;
@@ -6128,6 +6225,14 @@ function watchIcons(root) {
     .observe(root, { childList: true, subtree: true, characterData: true });
 }
 
+// A tile improvement as it is drawn on the map, small enough for a chip.
+function improvementIcon(key, px) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); px = px || 22;
+  c.width = c.height = Math.round(px * dpr); c.style.width = c.style.height = px + 'px'; c.className = 'portrait chipart'; c.setAttribute('aria-hidden', 'true');
+  const x = c.getContext('2d'), ground = IMP_GROUND.has(key); x.translate(c.width / 2, c.height * (ground ? 0.5 : 0.54)); x.lineJoin = 'round'; x.lineCap = 'round';
+  drawImprovementSprite(x, key, 0, c.width * (ground ? 0.6 : 1.14));
+  return c;
+}
 // A wonder's drawn landmark as a small portrait canvas for lists (falls back to its emoji).
 function wonderPortrait(key, px) {
   if (!WONDER_ART[key]) return null;
@@ -6271,6 +6376,9 @@ const GLYPH = {
   mountain: [[gP(2.4, 19.6, 9, 6, 12.4, 11, 15, 8, 21.6, 19.6), GK.stone], [gP(7.2, 9.4, 9, 6, 10.8, 9.2, 9, 8.6), GK.white, 0.9], [gP(13.4, 10.2, 15, 8, 16.8, 10.6, 15, 10), GK.white, 0.9], [gL(2.4, 19.6, 21.6, 19.6), 'none', 1.4]],
   trash: [['M6 7.4h12l-1 13a1.4 1.4 0 0 1-1.4 1.2H8.4A1.4 1.4 0 0 1 7 20.4z', '#e8a49b'], [gR(4, 5, 16, 2.6), '#e8a49b'], ['M9.6 5V3.6h4.8V5', 'none', 1.4], [gL(10, 10.4, 10.4, 18.6) + gL(14, 10.4, 13.6, 18.6), 'none', 1.1, '#8a3a32']],
   pin: [...gRod(gL(12, 13.4, 12, 21.6), GK.stoneD, 1.2), [gC(12, 8.4, 5.4), GK.red], ['M9.6 6.6a2.6 2.6 0 0 1 2.4-1.6', 'none', 1.2, '#ffc4bc']],
+  shield: [['M12 2.8l8 2.8v6.2c0 4.8-3.4 8-8 9.6-4.6-1.6-8-4.8-8-9.6V5.6z', GK.blueD], ['M12 2.8v18.6c-4.6-1.6-8-4.8-8-9.6V5.6z', GK.blue, 0], ['M12 2.8l8 2.8v6.2c0 4.8-3.4 8-8 9.6-4.6-1.6-8-4.8-8-9.6V5.6z', 'none', 1.5], [gC(12, 11, 2.2), GK.gold, 1.1]],
+  skip: [[gP(3.6, 5.6, 10.8, 12, 3.6, 18.4), GK.goldL, 1.4], [gP(10.8, 5.6, 18, 12, 10.8, 18.4), GK.goldL, 1.4], [gR(18, 5.6, 2.6, 12.8), GK.goldL, 1.2]],
+  bell: [['M12 3.4a6 6 0 0 1 6 6v4.4l2 3.4H4l2-3.4V9.4a6 6 0 0 1 6-6z', GK.gold], [gC(12, 19.2, 2), GK.gold2, 1.2], ['M8.6 9.6a3.6 3.6 0 0 1 2.2-3.2', 'none', 1.2, GK.goldL]],
   totem: [[gR(8.6, 3, 6.8, 18.4), GK.wood], [gP(3, 7.6, 8.6, 6.4, 8.6, 10.2), GK.red, 1.1], [gP(21, 7.6, 15.4, 6.4, 15.4, 10.2), GK.red, 1.1], [gL(8.6, 11.6, 15.4, 11.6) + gL(8.6, 16.4, 15.4, 16.4), 'none', 1.1], [gC(10.6, 8, .9) + gC(13.4, 8, .9) + gC(10.6, 13.6, .9) + gC(13.4, 13.6, .9), GI, 0], [gR(10.4, 18.4, 3.2, 1.2), GK.gold, 0]],
 };
 // Emoji that become these icons in text, and what each stands for.
@@ -6285,7 +6393,7 @@ const GLYPH_EMOJI = {
   '🔥': 'flame', '🌊': 'wave', '🍃': 'leaf', '☀': 'sun', '🕯': 'candle', '🌙': 'moon', '💠': 'rune',
   '👑': 'crown', '🧭': 'compass', '👛': 'purse', '🪶': 'quill',
   '🛠': 'tools', '🛤': 'rail', '🐪': 'camel', '💡': 'bulb', '⭐': 'star', '⛵': 'boat', '🪵': 'logs', '❗': 'alert', '🏕': 'tent', '🏙': 'city', '🗽': 'statue', '🏴': 'flag',
-  '🧺': 'basket', '🗑': 'trash', '📌': 'pin', '📯': 'horn', '⛏': 'pick', '🗡': 'sword', '🏺': 'amphora', '🎒': 'backpack', '🌑': 'darkmoon', '🧪': 'testtube', '🎨': 'palette',
+  '🧺': 'basket', '🗑': 'trash', '📌': 'pin', '📯': 'horn', '⛏': 'pick', '🗡': 'sword', '🏺': 'amphora', '🎒': 'backpack', '🌑': 'darkmoon', '🧪': 'testtube', '🎨': 'palette', '🛡': 'shield', '⏭': 'skip', '🔔': 'bell',
 };
 // Beliefs have no glyph of their own: each shows the icon of what it does.
 const BELIEF_ICON = { sun_altar: 'g_sun', forest_spirits: 'g_leaf', mountain_kin: 'g_mountain', river_blessing: 'g_emerald_falls', sea_spirits: 'g_wave', herd_totem: 'g_totem', fertility_rites: 'food',
@@ -6297,7 +6405,7 @@ function glyphSvg(name) {
     return `<path d="${d}" fill="${f || 'none'}"${w ? ` stroke="${s || GI}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ''}/>`; }).join('');
 }
 for (const k in GLYPH) ICO['g_' + k] = glyphSvg(k);
-registerEmojiIcons(Object.fromEntries(Object.entries(GLYPH_EMOJI).map(([e, k]) => [e, 'g_' + k]).concat([['🎖', 'medal'], ['😠', 'angry'], ['🕊', 'diplomacy']])));
+registerEmojiIcons(Object.fromEntries(Object.entries(GLYPH_EMOJI).map(([e, k]) => [e, 'g_' + k]).concat([['🎖', 'medal'], ['😠', 'angry'], ['🕊', 'diplomacy'], ['▦', 'hub']])));
 // Paint an icon centred at 0,0, `size` pixels across.
 const GLYPH_P2D = {};
 function paintGlyph(ctx, name, size) {
@@ -6896,7 +7004,20 @@ function paintCity(x, S, o) {
   const wall = o.wall, wr = S * 0.74;
   const wallCols = era === 0 ? ['#8a6236', '#6a4826'] : wall >= 3 ? ['#9a9488', '#6a665e'] : ['#c9bb9e', '#8a7d64'];
   const wh = S * (0.1 + wall * 0.04);
+  // industrial cities sit behind a low sloped rampart with gun ports, modern ones behind a concrete barrier with bunkers
+  const rampart = era >= 4, modern = era >= 5, rh = S * (0.05 + wall * 0.018);
   const wallSeg = (k) => {
+    if (rampart) {
+      const a = CORNERS[k], b = CORNERS[(k + 1) % 6], front = k <= 2, o1 = wr * 1.06, ax = a[0] * wr, ay = a[1] * wr * tl, bx = b[0] * wr, by = b[1] * wr * tl;
+      if (front) artPoly(x, [[a[0] * o1, a[1] * o1 * tl + S * 0.02], [b[0] * o1, b[1] * o1 * tl + S * 0.02], [bx, by - rh], [ax, ay - rh]], modern ? '#a9aeb3' : k === 0 ? '#8c8a72' : '#a19c80', ink, lw * 0.8);
+      else artPoly(x, [[ax, ay], [bx, by], [bx, by - rh], [ax, ay - rh]], modern ? '#868c92' : '#8a836c', ink, lw * 0.8);
+      x.strokeStyle = modern ? '#d5dade' : '#cfc7a8'; x.lineWidth = lw * 1.4; x.beginPath(); x.moveTo(ax, ay - rh); x.lineTo(bx, by - rh); x.stroke();
+      if (front) { // gun ports or expansion joints
+        x.fillStyle = 'rgba(24,26,30,.75)';
+        for (let q = 1; q < 4; q++) { const f = q / 4, px = ax + (bx - ax) * f, py = ay + (by - ay) * f - rh * 0.3; if (modern) x.fillRect(px - lw * 0.4, py - rh * 0.5, lw * 0.8, rh); else x.fillRect(px - S * 0.022, py - rh * 0.2, S * 0.044, S * 0.022); }
+      }
+      return;
+    }
     const a = CORNERS[k], b = CORNERS[(k + 1) % 6], ax = a[0] * wr, ay = a[1] * wr * tl, bx = b[0] * wr, by = b[1] * wr * tl;
     if (era === 0 && wall) { for (let q = 0; q <= 5; q++) { const px = ax + (bx - ax) * q / 5, py = ay + (by - ay) * q / 5; artPoly(x, [[px - S * 0.03, py], [px - S * 0.03, py - wh], [px, py - wh - S * 0.05], [px + S * 0.03, py - wh], [px + S * 0.03, py]], wallCols[q & 1], ink, lw * 0.6); } return; }
     artPoly(x, [[ax, ay], [bx, by], [bx, by - wh], [ax, ay - wh]], wallCols[(k === 1 || k === 0) ? 1 : 0], ink, lw);
@@ -6905,6 +7026,14 @@ function paintCity(x, S, o) {
   const tower = (k) => {
     const a = CORNERS[k], tx = a[0] * wr, ty = a[1] * wr * tl, tw = S * (0.07 + wall * 0.015), th = wh + S * (0.08 + wall * 0.04);
     if (era === 0) return;
+    if (rampart) { // a round bastion or a bunker at each corner, with a gun from the second level on
+      const bw = S * (0.085 + wall * 0.012), bh = rh + S * 0.05;
+      if (wall >= 2) { const d = tx < -S * 0.1 ? -1 : 1; x.strokeStyle = '#2b3036'; x.lineWidth = S * 0.032; x.beginPath(); x.moveTo(tx, ty - bh * 0.8); x.lineTo(tx + d * bw * 1.7, ty - bh * 1.05); x.stroke(); }
+      artPoly(x, [[tx - bw, ty], [tx - bw * 0.86, ty - bh * 0.8], [tx - bw * 0.45, ty - bh], [tx + bw * 0.45, ty - bh], [tx + bw * 0.86, ty - bh * 0.8], [tx + bw, ty]], modern ? '#b8bdc2' : '#aca489', ink, lw);
+      x.fillStyle = '#1e2329'; x.fillRect(tx - bw * 0.55, ty - bh * 0.62, bw * 1.1, Math.max(1, S * 0.026));
+      if (wall >= 3) { x.fillStyle = civ.color; x.fillRect(tx - bw * 0.45, ty - bh - S * 0.02, bw * 0.9, S * 0.022); }
+      return;
+    }
     artPoly(x, [[tx - tw, ty], [tx - tw, ty - th], [tx + tw, ty - th], [tx + tw, ty]], wallCols[0], ink, lw);
     x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(tx + tw * 0.2, ty - th, tw * 0.8, th);
     if (wall >= 2) artPoly(x, [[tx - tw * 1.2, ty - th], [tx, ty - th - tw * 1.6], [tx + tw * 1.2, ty - th]], wall >= 3 ? '#5a6068' : civ.dark, ink, lw);
@@ -7073,6 +7202,10 @@ function edgePath(ctx, x, y, r, d) {
 const ELEV = { grass: 6, plains: 6, desert: 5, tundra: 6, hills: 13, forest: 7, marsh: 3, mountain: 21, coast: 1, ocean: 0 };
 const VIEW_TILT = 0.74;
 const ELEV_T = TERRAIN.map(T => ELEV[T.key] || 0);
+// Unexplored tiles are an unlit chart lying level with the lowlands, so a gap inside known land is not a pit.
+// One height and one texture for all of them: nothing about the terrain underneath shows.
+const CHART_ELEV = 6;
+const CHART = { base: '#1d2a3b', off: '#0a1017', line: 'rgba(160,188,222,.13)', edge: 'rgba(206,224,244,.3)', rim: 'rgba(184,206,234,.16)' };
 function shade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
   let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -7089,6 +7222,7 @@ class Renderer {
     this.sprites = null; this.spriteZ = 0; this.gesturing = false;
     this.anims = new Map(); this.camAnim = null; this.glyphs = new Map(); this.banners = new Map();
     this.selTile = -1; this.path = null; this.reach = null; this.raf = 0; this.fx = [];
+    this.pad = { t: 62, b: 66 }; // screen space covered by the top bar and the bottom panel (set by the HUD)
     window.addEventListener('resize', () => this.resize());
     this.resize();
   }
@@ -7169,7 +7303,7 @@ class Renderer {
     const ww = this.worldW; let dx = this.tileWX(i) - this.cam.x;
     dx = ((dx % ww) + ww * 1.5) % ww - ww / 2;
     const ex = this.G.players[this.pid] && this.G.players[this.pid].explored[i];
-    return [dx * this.cam.z + this.w / 2, (this.tileWY(i) - this.cam.y) * this.cam.z * this.tilt + this.h / 2 - (ex ? this.elev(i) : 0) * this.cam.z];
+    return [dx * this.cam.z + this.w / 2, (this.tileWY(i) - this.cam.y) * this.cam.z * this.tilt + this.h / 2 - (ex ? this.elev(i) : this.tilt < 1 ? CHART_ELEV : 0) * this.cam.z];
   }
   screenToWorld(sx, sy) { return [(sx - this.w / 2) / this.cam.z + this.cam.x, (sy - this.h / 2) / (this.cam.z * this.tilt) + this.cam.y]; }
   // With raised tiles a tap can land on a tile drawn above its flat position: test the flat guess and its
@@ -7195,8 +7329,10 @@ class Renderer {
     const row = rz, col = rx + ((row - (row & 1)) >> 1);
     return this.G._grid.idx(col, row);
   }
+  // Middle of the part of the screen that no bar or panel covers.
+  get midY() { return (this.pad.t + Math.max(this.pad.t + 120, this.h - this.pad.b)) / 2; }
   centerOn(tile, animate) {
-    const tx = this.tileWX(tile), ty = this.tileWY(tile) + this.h * 0.07 / (this.cam.z * this.tilt);
+    const tx = this.tileWX(tile), ty = this.tileWY(tile) + (this.h / 2 - this.midY) / (this.cam.z * this.tilt);
     const ww = this.worldW; let dx = tx - this.cam.x; dx = ((dx % ww) + ww * 1.5) % ww - ww / 2;
     if (animate) this.camAnim = { fx: this.cam.x, fy: this.cam.y, dx, dy: ty - this.cam.y, t0: performance.now(), dur: 320 };
     else { this.cam.x += dx; this.cam.y = ty; }
@@ -7204,7 +7340,20 @@ class Renderer {
   }
   isOnScreen(tile, margin) {
     const [x, y] = this.posOf(tile), m = margin || 60;
-    return x > m && x < this.w - m && y > 70 + m && y < this.h - 200;
+    return x > m && x < this.w - m && y > this.pad.t + m && y < this.h - Math.max(130, this.pad.b) - m * 0.6;
+  }
+  // Zoom and centre so that a group of tiles fills the free part of the screen (used for the opening view).
+  frameTiles(tiles, zMin, zMax) {
+    if (!tiles.length) return;
+    const ww = this.worldW, x0 = this.tileWX(tiles[0]); let ax = 0, bx = 0, ay = Infinity, by = -Infinity;
+    for (const t of tiles) {
+      const dx = ((this.tileWX(t) - x0) % ww + ww * 1.5) % ww - ww / 2, y = this.tileWY(t);
+      ax = Math.min(ax, dx); bx = Math.max(bx, dx); ay = Math.min(ay, y); by = Math.max(by, y);
+    }
+    const free = Math.max(120, this.h - this.pad.b - this.pad.t), hexW = SQ3 * HEX_R;
+    this.cam.z = Math.max(zMin, Math.min(zMax, this.w / (bx - ax + hexW * 0.4), free / ((by - ay + HEX_R * 2) * this.tilt)));
+    this.cam.x = x0 + (ax + bx) / 2; this.cam.y = (ay + by) / 2 + (this.h / 2 - this.midY) / (this.cam.z * this.tilt);
+    this.camAnim = null; this.request();
   }
   // Visual feedback for an attack: lunge for melee, a shot line for ranged, floating damage numbers.
   combatFx(unitId, res) {
@@ -7259,6 +7408,30 @@ class Renderer {
     if (!this.art || this.art.size > 400) this.art = new Map(); // figures, cities, wonders, icons: kept across zooms, refreshed a few per frame
     this.fogCv = this.fogCv || document.createElement('canvas');
     this.glyphs.clear(); this.banners.clear();
+  }
+  // The unlit chart: a seamless wash of ink with faint contour strokes, painted once. It is anchored to the world
+  // (its period divides the map width, so the wrap has no seam) and drawn as one pattern fill per frame.
+  chartFill(ox, oy, z) {
+    if (!this.chart) {
+      const S = 320, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), rnd = lcg(90210);
+      x.fillStyle = CHART.base; x.fillRect(0, 0, S, S);
+      const tiled = (px, py, r, fn) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) if (px + dx > -r && px + dx < S + r && py + dy > -r && py + dy < S + r) { x.save(); x.translate(px + dx, py + dy); fn(); x.restore(); } };
+      for (let k = 0; k < 46; k++) {
+        const r = 22 + rnd() * 62, light = k % 2, a = 0.05 + rnd() * 0.07;
+        tiled(rnd() * S, rnd() * S, r, () => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r), col = light ? '136,166,204' : '4,8,14'; g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 6.283); x.fill(); });
+      }
+      x.lineWidth = 1.1; x.lineCap = 'round';
+      for (let k = 0; k < 9; k++) { // broken contour rings, as on an unfinished survey
+        const px = rnd() * S, py = rnd() * S, r0 = 16 + rnd() * 26, ph = rnd() * 6, wob = [rnd() * 6, rnd() * 6], gap = rnd() * 6;
+        tiled(px, py, r0 * 2.6, () => { for (let q = 0; q < 3; q++) { const r = r0 * (1 + q * 0.42); x.strokeStyle = `rgba(180,196,220,${0.09 - q * 0.02})`; x.beginPath();
+          for (let s = 0; s <= 40; s++) { const t = gap + q * 0.7 + s / 40 * 4.9, rr = r * (1 + 0.13 * Math.sin(t * 2 + wob[0]) + 0.08 * Math.sin(t * 3 + wob[1] + ph)), X = Math.cos(t) * rr, Y = Math.sin(t) * rr; s ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); } });
+      }
+      for (let k = 0; k < 420; k++) { x.fillStyle = k % 3 ? 'rgba(190,204,226,.07)' : 'rgba(2,5,9,.16)'; x.fillRect(rnd() * S, rnd() * S, 1.2, 1.2); }
+      this.chart = c;
+    }
+    const pat = this.ctx.createPattern(this.chart, 'repeat'), ww = this.worldW, per = ww / Math.max(1, Math.round(ww / 460));
+    try { const k = per * z / this.chart.width; pat.setTransform(new DOMMatrix([k, 0, 0, k * this.tilt, ox, oy])); } catch (e) { /* no pattern transforms: the texture stays fixed to the screen */ }
+    return pat;
   }
   // The two front cliff faces of a raised tile, shaded as if lit from the upper left. Cached per terrain, height and seen state.
   skirt(t, ev, dimmed) {
@@ -7384,7 +7557,7 @@ class Renderer {
     const ctx = this.ctx, dpr = this.dpr;
     TILT = this.tilt; const T3 = TILT < 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#070a0e'; ctx.fillRect(0, 0, this.w, this.h);
+    ctx.fillStyle = CHART.off; ctx.fillRect(0, 0, this.w, this.h);
     const G = this.G; if (!G) return;
     const z = this.cam.z;
     this.lazyEnd = performance.now() + 6; this.lazyStale = false;
@@ -7394,7 +7567,7 @@ class Renderer {
     const [lx, ty] = this.screenToWorld(0, 0), [rx, by] = this.screenToWorld(this.w, this.h);
     const r0 = Math.max(0, Math.floor((ty - HEX_R) / (1.5 * HEX_R)) - 1), r1 = Math.min(H - 1, Math.ceil((by - HEX_R) / (1.5 * HEX_R)) + (T3 ? 2 : 1));
     const c0 = Math.floor(lx / (SQ3 * HEX_R)) - 1, c1 = Math.ceil(rx / (SQ3 * HEX_R)) + 1;
-    const fog = new Path2D(), dim = new Path2D(), grid = new Path2D(), river = new Path2D(), shore = new Path2D(), foam = new Path2D();
+    const fog = new Path2D(), chart = new Path2D(), rim = new Path2D(), dim = new Path2D(), grid = new Path2D(), river = new Path2D(), shore = new Path2D(), foam = new Path2D();
     const tint = new Map(), border = new Map();
     const resList = [], impList = [], road = new Path2D(), rail = new Path2D(), lens = [], props = [], waves = [];
     const amb = this.ambientOn();
@@ -7404,13 +7577,19 @@ class Renderer {
     const relTint = new Map();
     const hi = Settings.get('quality') !== 'battery';
     const ox = this.w / 2 - this.cam.x * z, oy = this.h / 2 - this.cam.y * z * TILT;
-    let anyDim = false;
+    let anyDim = false, anyFog = false;
     for (let r = r0; r <= r1; r++) {
       const gy = (1.5 * HEX_R * r + HEX_R) * z * TILT + oy;
       for (let c = c0; c <= c1; c++) {
         const i = r * W + ((c % W) + W) % W;
         const sx = SQ3 * HEX_R * (c + 0.5 * (r & 1)) * z + ox;
-        if (!ex[i]) { hexPath(fog, sx, gy, rs + 0.6); continue; }
+        if (!ex[i]) {
+          const fy = T3 ? gy - CHART_ELEV * z : gy; anyFog = true;
+          hexPath(fog, sx, fy, rs + 0.6);
+          if (!far) for (let d = 0; d < 3; d++) edgePath(chart, sx, fy, rs, d);
+          for (let d = 0; d < 6; d++) { const n = nb[i * 6 + d]; if (n >= 0 && ex[n]) edgePath(rim, sx, fy, rs, d); }
+          continue;
+        }
         const t = m.terrain[i], seen = vis[i], e = T3 ? (m.lake[i] ? 1 : ELEV_T[t]) * z : 0, sy = gy - e;
         if (e > 0.5) { // cliff faces under the two front edges, pre-rendered per terrain and height
           const sk = this.skirt(t, m.lake[i] ? 1 : ELEV_T[t], !seen);
@@ -7486,7 +7665,7 @@ class Renderer {
       }
     }
     // 3D: distance haze toward the top of the screen
-    if (T3) { const hz = ctx.createLinearGradient(0, 0, 0, this.h * 0.5); hz.addColorStop(0, 'rgba(120,140,170,.22)'); hz.addColorStop(1, 'rgba(120,140,170,0)'); ctx.fillStyle = hz; ctx.fillRect(0, 0, this.w, this.h * 0.5); }
+    if (T3) { const hz = ctx.createLinearGradient(0, 0, 0, this.h * 0.5); hz.addColorStop(0, 'rgba(120,140,170,.22)'); hz.addColorStop(1, 'rgba(120,140,170,0)'); ctx.fillStyle = hz; const y0 = Math.max(0, oy); ctx.fillRect(0, y0, this.w, this.h * 0.5 - y0); }
     for (let j = 0; j < resList.length; j += 3) {
       const R0 = RES[resList[j]], px = Math.max(7, rs * 0.27);
       const c = this.lazyArt('res' + R0.key, () => resourceCanvas(R0.key, R0.kind, Math.max(7, HEX_R * this.spriteZ * 0.27), dpr));
@@ -7529,15 +7708,23 @@ class Renderer {
       ctx.strokeStyle = civ.dark; ctx.lineWidth = Math.max(2, 5 * z); ctx.stroke(p);
       ctx.strokeStyle = civ.color; ctx.lineWidth = Math.max(1.2, 2.6 * z); ctx.stroke(p);
     }
-    // Fog: sharp fill, plus a low-resolution copy scaled up to feather the edge cheaply
     if (amb) this.drawAmbient(waves, rs, now, ox, oy, z, TILT);
-    ctx.fillStyle = '#0b0f15'; ctx.fill(fog);
-    if (hi) {
-      const f = this.fogCv, sc = 1 / 10, fw = Math.ceil(this.w * sc), fh = Math.ceil(this.h * sc);
-      if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
-      const fx = f.getContext('2d'); fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh);
-      fx.setTransform(sc, 0, 0, sc, 0, 0); fx.fillStyle = '#0b0f15'; fx.fill(fog);
-      ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 0.9; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc); ctx.globalAlpha = 1;
+    // Unexplored: a flat fill, a low-resolution copy scaled up to feather the edge of the known world cheaply,
+    // then the chart's texture, hex lines and a faint glow along the edge.
+    if (anyFog) {
+      ctx.fillStyle = CHART.base; ctx.fill(fog);
+      if (hi) {
+        const f = this.fogCv, sc = 1 / 12, fw = Math.ceil(this.w * sc), fh = Math.ceil(this.h * sc), fx = f.getContext('2d');
+        if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
+        const soft = paint => { // paints small, then scales up: the browser's smoothing does the blurring
+          fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fw, fh); fx.setTransform(sc, 0, 0, sc, 0, 0); paint(fx);
+          ctx.imageSmoothingEnabled = true; ctx.drawImage(f, 0, 0, fw, fh, 0, 0, fw / sc, fh / sc);
+        };
+        soft(x => { x.fillStyle = CHART.base; x.fill(fog); });
+        ctx.fillStyle = this.chartFill(ox, oy, z); ctx.fill(fog);
+        soft(x => { x.lineCap = 'round'; x.strokeStyle = CHART.rim; x.lineWidth = rs * 1.1; x.stroke(rim); x.lineWidth = rs * 0.45; x.stroke(rim); });
+      }
+      if (!far) { ctx.lineWidth = 1; ctx.strokeStyle = CHART.line; ctx.stroke(chart); ctx.strokeStyle = CHART.edge; ctx.stroke(rim); }
     }
     // ancient ruins (drawn over the fog, so a Dowsing Rod can show unexplored ones faintly)
     if (G.ruins && G.ruins.length) {
@@ -7738,7 +7925,7 @@ class Renderer {
   drawUnit(u, x, y, rs, civilian) {
     if (rs < 18 || !UNIT_FIG[u.type]) return this.drawUnitToken(u, x, y, rs, civilian);
     const ctx = this.ctx, civ = CIVS[this.G.players[u.owner].civ], own = u.owner === this.pid, z = this.cam.z;
-    const ready = own && u.moves > 0 && !u.order && !u.skip;
+    const ready = own && needsOrders(this.G, u);
     const emb = isEmbarked(this.G, u), naval = UNITS[u.type].naval, spec = UNIT_FIG[u.type];
     const big = spec.k !== 'foot';
     const fy = y + rs * (naval ? 0.36 : 0.34), bx = rs * (big ? 0.5 : 0.36), by = bx * (this.tilt < 1 ? 0.36 : 0.42);
@@ -7814,7 +8001,7 @@ class Renderer {
   drawUnitToken(u, x, y, rs, civilian) {
     const ctx = this.ctx, civ = CIVS[this.G.players[u.owner].civ], own = u.owner === this.pid;
     const rad = rs * (civilian ? 0.3 : 0.38);
-    const ready = own && u.moves > 0 && !u.order && !u.skip;
+    const ready = own && needsOrders(this.G, u);
     const shape = () => {
       ctx.beginPath();
       if (civilian) ctx.arc(x, y, rad, 0, 6.283);
@@ -8265,13 +8452,13 @@ function humanCiv() { return CIVS[UI.G.players[UI.pid].civ]; }
 function refreshAll() { if (!UI.G) return; renderSel(); updateHUD(); renderer.request(); }
 
 // ---------- toasts ----------
-function toastEl(msg, onTap) { return h('div', { class: 'toast tap', onclick: e => { e.currentTarget.remove(); onTap(); } }, msg); }
+function toastEl(msg, onTap) { return h('div', { class: 'toast tap', onclick: e => { e.currentTarget.remove(); onTap(); } }, h('span', null, msg)); }
 function toast(msg, tile, ms) {
   const box = $('toasts');
   // the same news twice just refreshes the one already showing
   for (const o of box.children) if (o.textContent === msg && !o.classList.contains('tap')) { o.remove(); break; }
   while (box.children.length >= 3) box.firstChild.remove();
-  const el = h('div', { class: 'toast', onclick: () => { if (tile >= 0 && UI.G) renderer.centerOn(tile, true); el.remove(); } }, msg);
+  const el = h('div', { class: 'toast', onclick: () => { if (tile >= 0 && UI.G) renderer.centerOn(tile, true); el.remove(); } }, h('span', null, msg));
   box.append(el);
   setTimeout(() => el.remove(), ms || 3800);
 }
@@ -8318,13 +8505,12 @@ function updateHUD() {
   renderer.upgradable = new Set(G.units.filter(u => u.owner === UI.pid && UNITS[u.type].upg && (u => { const i = HX.upgradeInfo(G, u); return i && i.ok; })(u)).map(u => u.id));
   const P = G.players[UI.pid], rep = HX.civReport(G, UI.pid);
   UI.rep = rep;
-  $('stGold').replaceChildren('💰', h('span', null, fmtN(P.gold)), h('span', { class: rep.goldNet >= 0 ? 'pos' : 'neg' }, fmtSigned(rep.goldNet)));
+  $('stGold').replaceChildren('💰', h('span', { class: 'two' }, h('span', null, fmtN(P.gold)), h('small', { class: rep.goldNet >= 0 ? 'pos' : 'neg' }, fmtSigned(rep.goldNet))));
   const sci = $('stSci');
   if (P.research) {
     const n = HX.researchTurns(G, UI.pid, P.research, rep.sci);
-    // the name may be cut short on a narrow phone; the turns count never is
-    sci.replaceChildren('🔬', h('span', null, TECHS[TECHI[P.research]].name), h('b', { class: 'tn' }, n === Infinity ? '∞' : String(n)));
-  } else sci.replaceChildren('🔬', h('span', null, HX.availableTechs(P).length ? 'Choose research' : 'All researched'));
+    sci.replaceChildren('🔬', h('span', { class: 'two' }, h('span', { class: 'nm' }, TECHS[TECHI[P.research]].name), h('small', { class: 'tn' }, n === Infinity ? 'No science' : plural(n, 'turn'))));
+  } else sci.replaceChildren('🔬', h('span', { class: 'nm' }, HX.availableTechs(P).length ? 'Choose research' : 'All researched'));
   sci.classList.toggle('warn', !P.research && HX.availableTechs(P).length > 0);
   const hp = rep.hap.net;
   $('stHap').replaceChildren(G.players[UI.pid].golden > G.turn ? '✨' : hp >= 0 ? '🙂' : hp > -10 ? '😟' : '😡', h('span', { class: hp >= 0 ? 'pos' : 'neg' }, String(hp)));
@@ -8333,13 +8519,16 @@ function updateHUD() {
   const bn = $('btnNext');
   bn.textContent = idle.length ? `Next unit (${idle.length})` : 'All units moved';
   bn.disabled = UI.busy || !idle.length;
+  $('btnOrders').disabled = UI.busy || !(idle.length || G.units.some(u => u.owner === UI.pid && HX.isResting(u)));
   const be = $('btnEnd'), blk = UI.busy ? null : turnBlocker();
   be.disabled = UI.busy;
   be.textContent = UI.busy ? 'Waiting…' : blk ? blk.label : 'End turn';
   $('turnbar').classList.toggle('left', Settings.get('hand') === 'left');
   $('busy').hidden = !UI.busy;
-  $('btnLens').classList.toggle('on', lensMode() !== 'off');
-  $('btnLens').textContent = lensMode() === 'religion' ? '🙏' : '👁️';
+  const lm = lensMode();
+  $('btnLens').classList.toggle('on', lm !== 'off');
+  $('btnLens').querySelector('.gi').textContent = lm === 'religion' ? '🙏' : '👁️';
+  $('btnLens').querySelector('.lb').textContent = 'Lens: ' + lm;
   const ps = HX.pantheonStatus(G, UI.pid);
   document.querySelector('#btnDip .pip').hidden = !G.offers.some(o => o.to === UI.pid);
   updateQuestBtn(G);
@@ -8349,6 +8538,8 @@ function updateHUD() {
   renderer.relOf = rg;
   const st = P.policies.length < 30 ? HX.policyCost(G, UI.pid) : Infinity;
   document.querySelector('#btnPolicy .pip').hidden = !(P.culturePool >= st && POLICY_TREES.some(tr => tr.policies.some(p => HX.policyStatus(G, UI.pid, p.key).ok)));
+  // tools with something to say stand on the map; the rest wait behind the hub button
+  for (const b of document.querySelectorAll('#tools .tool')) { const pip = b.querySelector('.pip'); b.classList.toggle('pin', !b.hidden && (!!pip && !pip.hidden || b.classList.contains('on') || b.classList.contains('done'))); }
   const info = new Map();
   for (const { c, r } of rep.cities) {
     const need = HX.growthNeed(G, c.pop);
@@ -8356,6 +8547,14 @@ function updateHUD() {
   }
   renderer.cityInfo = info;
 }
+
+// The map and empire tools panel.
+function setHub(open) {
+  $('mapBtns').classList.toggle('open', open); $('hubShade').hidden = !open;
+  const b = $('btnHub'); b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.textContent = open ? '✕' : '▦'; b.setAttribute('aria-label', open ? 'Close' : 'Map and empire');
+}
+
+function plural(n, one, many) { return `${n} ${n === 1 ? one : many || one + 's'}`; }
 
 function setSel(sel, center) {
   setTimeout(checkTips, 250);
@@ -8366,26 +8565,31 @@ function setSel(sel, center) {
     if (sel.k === 'unit') {
       const u = HX.unitById(G, sel.id);
       if (!u) { UI.sel = null; return setSel(null); }
-      renderer.selTile = u.tile;
+      renderer.selTile = u.tile; if (u.owner === UI.pid) UI.lastTile = u.tile;
       if (u.owner === UI.pid && u.moves > 0 && !UI.busy) renderer.reach = HX.reachableTiles(G, u);
       if (u.order && u.order.t === 'goto') {
         const p = HX.findPath(G, u, u.order.dest);
         if (p) renderer.path = { from: u.tile, steps: p, ok: true };
       }
-      if (center && !renderer.isOnScreen(u.tile)) renderer.centerOn(u.tile, true);
     } else if (sel.k === 'city') {
       const c = HX.cityById(G, sel.id); renderer.selTile = c ? c.tile : sel.t;
       if (c && c.owner === UI.pid) renderer.cityFocus = c;
     } else renderer.selTile = sel.t;
   }
   renderSel(); updateHUD(); renderer.request();
+  // centre last: the panel has its new height by now, so the unit lands in the open part of the map
+  if (UI.sel && UI.sel.k === 'unit' && center) { const u = HX.unitById(G, UI.sel.id); if (!renderer.isOnScreen(u.tile)) renderer.centerOn(u.tile, true); }
 }
 
 function selectNextUnit(center) {
   const G = UI.G, idle = HX.unitsNeedingOrders(G, UI.pid);
   if (!idle.length) { setSel(null); return false; }
   let k = 0;
-  if (UI.sel && UI.sel.k === 'unit') { const i = idle.findIndex(u => u.id === UI.sel.id); if (i >= 0) k = (i + 1) % idle.length; }
+  const i = UI.sel && UI.sel.k === 'unit' ? idle.findIndex(u => u.id === UI.sel.id) : -1;
+  if (i >= 0) k = (i + 1) % idle.length;
+  else if (UI.lastTile >= 0 && !idle[0].alarm) { // the last unit is done: carry on with the nearest one instead of jumping across the map
+    let bd = Infinity; idle.forEach((u, j) => { const d = G._grid.dist(u.tile, UI.lastTile); if (d < bd) { bd = d; k = j; } });
+  }
   setSel({ k: 'unit', id: idle[k].id }, center !== false);
   return true;
 }
@@ -8393,10 +8597,11 @@ function selectNextUnit(center) {
 function orderLabel(G, u) {
   const o = u.order; if (!o) return u.skip ? 'Skipping this turn' : (u.moves > 0 ? 'Awaiting orders' : 'No moves left');
   if (o.t === 'goto') { const p = HX.findPath(G, u, o.dest); return p && p.length ? `Moving, arrives in ${p[p.length - 1].turn + 1} turn${p[p.length - 1].turn ? 's' : ''}` : 'Moving'; }
-  return { fortify: 'Fortified', sleep: 'Sleeping', explore: 'Exploring automatically' }[o.t] || o.t;
+  return ({ fortify: 'Fortified', sleep: 'Sleeping', explore: 'Exploring automatically', auto: 'Working automatically', heal: 'Resting until healed' }[o.t] || o.t) + (u.alarm ? ' · danger near' : '');
 }
 
-function renderSel() {
+function renderSel() { drawSel(); if (renderer) renderer.pad = { t: $('top').offsetHeight, b: $('bottom').offsetHeight }; }
+function drawSel() {
   const box = $('sel'), G = UI.G, s = UI.sel;
   box.classList.toggle('manage', !!UI.manage);
   if (UI.manage && G) return renderManagePanel(box, HX.cityById(G, UI.manage));
@@ -8432,8 +8637,7 @@ function renderUnitPanel(box, u, close) {
     h('div', null, h('div', { class: 'tt' }, (own ? '' : civ.adj + ' ') + U.name),
       h('div', { class: 'st' }, own ? `Moves ${fmtMoves(u.moves)}/${U.moves}` + (U.strength ? ` · Str ${U.strength}` : '') + (U.charges ? ` · ${u.charges} charge${u.charges === 1 ? '' : 's'}` : '') + ` · ${TERRAIN[G.map.terrain[u.tile]].name}` : `Strength ${U.strength || 0} · ${civ.name}`),
       own ? h('div', { class: 'st' }, orderLabel(G, u)) : null),
-    // disbanding is rare: it sits in the header beside Close instead of taking a row of its own
-    own && !UI.busy && UI.preview < 0 && !UI.attack ? h('button', { class: 'danger icon', 'aria-label': 'Disband', onclick: () => confirmDlg('Disband unit?', `The ${U.name} will be removed permanently.`, 'Disband', () => { HX.disbandUnit(G, u); setSel(null); selectNextUnit(); }, true) }, '🗑') : null,
+    h('button', { class: 'icon x', 'aria-label': 'About this unit', onclick: () => unitDlg(u) }, 'ⓘ'),
     close);
   const kids = [head];
   if (own && UNITS[u.type].military) kids.push(militaryInfo(u));
@@ -8472,6 +8676,7 @@ function renderUnitPanel(box, u, close) {
       if (U.military) militaryButtons(u, acts, kids);
       if (canUndo(u)) acts.push(h('button', { onclick: () => undoMove(u) }, '↶ Undo move'));
       if (u.order) {
+        if (u.alarm) { kids.push(h('div', { class: 'why' }, 'An enemy came near or attacked. It keeps resting unless you say otherwise.')); acts.push(h('button', { class: 'pri', onclick: () => doOrder(u, u.order.t) }, u.order.t === 'fortify' ? 'Stay fortified' : 'Keep resting')); }
         acts.push(h('button', { onclick: () => doOrder(u, 'wake') }, u.order.t === 'goto' ? 'Cancel move' : u.order.t === 'auto' ? 'Stop automation' : 'Wake'));
       } else {
         if (U.charges) acts.push(h('button', { onclick: () => doOrder(u, 'auto') }, 'Auto'));
@@ -8617,7 +8822,7 @@ function renderCityPanel(box, c, s, close) {
     const need = HX.growthNeed(G, c.pop), grow = r.foodNet > 0 ? Math.ceil((need - c.food) / r.foodNet) : null;
     kids.push(h('div', { class: 'info' }, h('b', null, `🌾${fmtSigned(r.foodNet)} ⚙️${fmtN(r.prod)} 💰${fmtN(r.gold - r.upkeep)} 🔬${fmtN(r.sci)} 🎭${fmtN(r.cul)} 🙏${fmtN(r.faith)}`),
       ' · ', grow ? `grows in ${grow}` : r.foodNet < 0 ? 'starving' : 'not growing'));
-    kids.push(h('div', { class: 'info' }, c.build ? ['Building ', h('b', null, HX.itemName(c.build)), ` · ${prodTurns(c, r)} turns`] : h('span', { class: 'neg' }, 'Nothing in production')));
+    kids.push(h('div', { class: 'info' }, c.build ? ['Building ', h('b', null, HX.itemName(c.build)), ` · ${prodTurnsText(c, r)}`] : h('span', { class: 'neg' }, 'Nothing in production')));
     const mx = HX.cityMaxHp(G, c);
     kids.push(h('div', { class: 'info' }, `🏰 Defense ${HX.cityStrength(G, c).toFixed(0)} · ❤️ ${c.hp}/${mx}` + (c.unrest > 0 ? ` · Unrest for ${c.unrest} turn${c.unrest > 1 ? 's' : ''}` : '')));
     const acts = [h('button', { class: c.build ? 'pri' : '', onclick: () => showCity(c) }, 'Open city')];
@@ -8697,6 +8902,48 @@ function undoMove(u) {
   G._zocVer = (G._zocVer || 0) + 1; HX.computeVisibility(G, UI.pid);
   UI.undo = null; Sound.play('select');
   renderer.centerOn(u.tile, true); renderSel(); updateHUD(); renderer.request();
+}
+// ---------- orders for many units ----------
+const KIND_NAMES = [[u => UNITS[u.type].cls === 'recon', 'scout'], [u => UNITS[u.type].naval, 'ship'], [u => !UNITS[u.type].civilian, 'soldier'], [u => UNITS[u.type].founds, 'settler'], [u => UNITS[u.type].great, 'Great Person', 'Great People'], [() => true, 'civilian']];
+function countKinds(list) {
+  const n = new Map(); for (const u of list) { const k = KIND_NAMES.find(x => x[0](u)); n.set(k, (n.get(k) || 0) + 1); }
+  return KIND_NAMES.filter(k => n.has(k)).map(k => plural(n.get(k), k[1], k[2])).join(', ');
+}
+function showOrders() {
+  const G = UI.G; if (!G || UI.busy) return;
+  const st = { all: false };
+  const act = (t, verb) => { const was = HX.groupOrder(G, UI.pid, t, st.all); closeModal(); if (!was.length) return;
+    UI.group = { turn: G.turn, was }; UI.undo = null; Sound.play('select'); setSel(null); if (t === 'wake') selectNextUnit(true); else refreshAll();
+    const el = toastEl(`${plural(was.length, 'unit')} ${verb}. Tap here to undo.`, undoGroup); $('toasts').append(el); setTimeout(() => el.remove(), 7000); };
+  const render = () => {
+    const idle = HX.unitsNeedingOrders(G, UI.pid), go = HX.groupTargets(G, UI.pid, 'fortify', st.all), rest = HX.groupTargets(G, UI.pid, 'wake', true), civs = idle.filter(u => UNITS[u.type].civilian);
+    const row = (glyph, a, b, n, fn) => h('button', { class: 'item', disabled: !n, onclick: fn }, h('div', { class: 'ic' }, glyph), h('div', { class: 'tx' }, h('div', { class: 'a' }, a), h('div', { class: 'b' }, b)), h('div', { class: 'tn' }, String(n)));
+    $('modal').replaceChildren(h('div', { class: 'dlg orders' }, h('h4', null, 'Orders for all units'),
+      h('p', null, idle.length ? `Waiting for orders: ${countKinds(idle)}.` : 'No unit is waiting for orders.'),
+      row('🛡️', 'Fortify all', 'Soldiers dig in; ships, scouts and civilians sleep.', go.length, () => act('fortify', 'resting')),
+      row('⏭️', 'Skip all this turn', 'They hold still and ask again next turn.', go.length, () => act('skip', 'skipped')),
+      civs.length ? toggleRow('Include civilians', countKinds(civs) + '. Left alone unless you turn this on.', st.all, v => { st.all = v; render(); }) : null,
+      row('🔔', 'Wake all', 'Every fortified, sleeping or healing unit asks for orders.', rest.length, () => { st.all = true; act('wake', 'awake'); }),
+      UI.group && UI.group.turn === G.turn ? h('button', { style: 'width:100%;margin-top:8px', onclick: () => { closeModal(); undoGroup(); } }, '↶ Undo the last group order') : null,
+      h('div', { class: 'note' }, 'Resting units call you when an enemy comes within three tiles or attacks them.'),
+      h('div', { class: 'bar' }, h('button', { onclick: closeModal }, 'Close'))));
+  };
+  render();
+}
+function undoGroup() {
+  const G = UI.G, g = UI.group; UI.group = null; if (!G || !g || g.turn !== G.turn || UI.busy) return;
+  HX.undoGroupOrder(G, UI.pid, g.was); Sound.play('select'); setSel(null); selectNextUnit(true);
+}
+// What a unit is and does, with the rare and final choice (disbanding) kept well away from Close.
+function unitDlg(u) {
+  const G = UI.G, U = UNITS[u.type], own = u.owner === UI.pid;
+  const facts = [U.strength ? `Strength ${U.strength}` : null, U.rstr ? `Ranged ${U.rstr}, reach ${plural(HX.unitRange(u), 'tile')}` : null, `Moves ${U.moves}`, U.vsMounted ? '+50% against mounted units' : null, U.cls === 'siege' ? '+100% against cities' : null, U.res ? `Uses ${RES[RESI[U.res]].name}` : null, U.upg && UNITS[U.upg] ? `Upgrades to ${UNITS[U.upg].name}` : null].filter(Boolean);
+  const words = U.great ? HX.GREAT[U.great].desc : itemDesc({ k: 'u', key: u.type });
+  $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, U.name),
+    words && !U.military ? h('p', null, words) : null, h('p', null, facts.join(' · ') + '.'),
+    (u.promos || []).length ? h('div', { class: 'chips', style: 'margin-bottom:12px' }, u.promos.map(k => h('span', { class: 'chip gold' }, `★ ${PROMO[k].name}: ${PROMO[k].text}`))) : null,
+    h('div', { class: 'bar' }, own && !UI.busy ? h('button', { class: 'danger', onclick: () => confirmDlg('Disband unit?', `The ${U.name} will be removed permanently.`, 'Disband', () => { HX.disbandUnit(G, u); setSel(null); flushLog(); selectNextUnit(); checkDefeat(); }, true) }, 'Disband…') : null,
+      h('button', { class: 'pri', onclick: closeModal }, 'OK'))));
 }
 function doOrder(u, o) {
   const from = u.tile;
@@ -8847,10 +9094,13 @@ function beginHumanTurnUI(first) {
   updateHUD();
   flushLog();
   nudgeReady(G);
+  UI.lastTile = -1;
   if (!selectNextUnit(true)) setSel(null);
   if (first) {
-    const s = G.units.find(u => u.owner === UI.pid && UNITS[u.type].founds) || G.cities.find(c => c.owner === UI.pid);
-    if (s) renderer.centerOn(s.tile, false);
+    const s = G.units.find(u => u.owner === UI.pid && UNITS[u.type].founds), c = G.cities.find(x => x.owner === UI.pid);
+    if (s && !c) { // the opening view: what you can see fills the screen
+      const P = G.players[UI.pid]; renderer.frameTiles(G._grid.within(s.tile, 3).filter(t => P._vis[t]), 0.9, 1.25);
+    } else if (c || s) renderer.centerOn((c || s).tile, false);
   }
 }
 // Culture or faith waiting to be spent gets one tappable reminder (the pips on the map buttons are easy to miss).
@@ -8874,9 +9124,11 @@ function showPendingEvent() {
 function prodTurns(c, r) {
   if (!c.build) return '–';
   const rate = HX.itemRate(r, c.build), left = HX.itemCost(UI.G, c.build, c.owner) - c.prod;
-  if (c.build.k === 'u' && c.build.key === 'settler' && c.pop < 2 && left <= 0) return 'waits for size 2,';
+  if (c.build.k === 'u' && c.build.key === 'settler' && c.pop < 2 && left <= 0) return '…'; // finished, waiting for the city to reach size 2
   return rate > 0 ? Math.max(1, Math.ceil(left / rate)) : '∞';
 }
+// The same as words for panels and lists.
+function prodTurnsText(c, r) { const n = prodTurns(c, r); return n === '…' ? 'ready when the city reaches size 2' : n === '∞' ? 'no production' : n === '–' ? '' : plural(n, 'turn'); }
 function endTurn() {
   const G = UI.G; if (!G || UI.busy) return;
   const blk = turnBlocker(); if (blk) return blk.act();
@@ -8943,6 +9195,7 @@ function autosave() {
 }
 
 function enterGame(G) {
+  setHub(false); if ($('tip')) $('tip').remove(); $('toasts').replaceChildren();
   UI.G = G; UI.pid = G.players[G.active] && G.players[G.active].human ? G.active : Math.max(0, G.players.findIndex(p => p.human)); UI.sel = null; UI.busy = false; UI.manage = null; renderer.manage = null;
   renderer.setGame(G, UI.pid);
   closeScreens(); $('hud').hidden = false;
@@ -8972,6 +9225,11 @@ function boot() {
   $('stGold').onclick = () => showEmpire();
   $('stHap').onclick = () => showEmpire();
   $('stSci').onclick = () => showTech();
+  $('btnHub').onclick = () => setHub(!$('mapBtns').classList.contains('open'));
+  $('hubShade').onclick = () => setHub(false);
+  // choosing a tool closes the panel, except the lens, which can be tapped again to reach the next one
+  $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id !== 'btnLens') setHub(false); }, true);
+  $('btnOrders').onclick = () => showOrders();
   $('btnPolicy').onclick = () => showPolicies();
   $('btnLens').onclick = () => {
     const next = { off: 'yields', yields: 'religion', religion: 'off' }[lensMode()];
@@ -9059,7 +9317,7 @@ function showCity(c) {
         religionKv(G, c)),
       h('h3', null, 'Producing'),
       h('div', { class: 'card' },
-        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemIcon(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurns(c, r)} turns`))),
+        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemIcon(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurnsText(c, r)}`))),
           h('div', { class: 'prog' }, h('i', { style: `width:${pct}%` })),
           h('div', { class: 'row' }, h('button', { class: 'grow', disabled: !buy.ok || UI.busy, onclick: () => { HX.buyItem(G, c); flushLog(); render(); } }, buy.cost !== undefined ? `Buy now for ${buy.cost}💰` : 'Buy'),
             h('button', { onclick: () => { c.build = c.queue.shift() || null; render(); } }, 'Remove'))]
@@ -9096,7 +9354,7 @@ function showCity(c) {
 function techUnlocks(t) {
   const out = [];
   for (const B of BUILDINGS) if (B.tech === t.key && !B.hidden) out.push([itemGlyph({ k: 'b', key: B.key }) + ' ' + B.name, false, B.wonder || B.project]);
-  for (let i = 1; i < IMPROV.length; i++) if (IMPROV[i].tech === t.key) out.push(['🛠️ ' + IMPROV[i].name, false]);
+  for (let i = 1; i < IMPROV.length; i++) if (IMPROV[i].tech === t.key) out.push([[improvementIcon(IMPROV[i].key, 22), ' ' + IMPROV[i].name], false]);
   for (const k of BUILDABLE_UNITS) if (UNITS[k].tech === t.key) out.push([[unitPortrait(k, null, 22), ' ' + UNITS[k].name], false]);
   for (const R0 of RES) if (R0.reveal === t.key) out.push([R0.glyph + ' Reveals ' + R0.name, false]);
   if (t.key === 'railroad') out.push(['🛤️ Railroad', false]);
@@ -9196,7 +9454,7 @@ function showEmpire() {
     rep.cities.map(({ c, r }) => h('button', { class: 'cityrow', onclick: () => showCity(c) },
       h('div', { class: 'tx' }, h('b', null, (c.capital ? '★ ' : '') + c.name + ` · ${c.pop}`),
         h('div', { class: 'b' }, `🌾${fmtSigned(r.foodNet)} ⚙️${fmtN(r.prod)} 💰${fmtSigned(r.gold - r.upkeep)} 🔬${fmtN(r.sci)} 🎭${fmtN(r.cul)}`),
-        h('div', { class: 'b' }, c.build ? `${HX.itemName(c.build)} · ${prodTurns(c, r)} turns` + (rep.conn.road.has(c.id) ? ' · 🛣️ linked' : '') : 'Nothing in production')),
+        h('div', { class: 'b' }, c.build ? `${HX.itemName(c.build)} · ${prodTurnsText(c, r)}` + (rep.conn.road.has(c.id) ? ' · 🛣️ linked' : '') : 'Nothing in production')),
       h('span', null, '›'))),
     h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: backToMap }, 'Back to map'))));
 }
@@ -9656,10 +9914,12 @@ const TIPS = [
     title: 'Happiness', text: 'Happiness 🙂 is shared by your whole empire. Each city and citizen lowers it; different luxuries, temples, arenas and some policies raise it. Below zero, growth slows.' },
   { id: 'policy', when: (G, P) => P.culturePool >= HX.policyCost(G, P.id),
     title: 'Policies', text: 'Your culture can buy a policy. Tap 🎭. Finishing a whole tree gives a bonus, and four trees open the way to a Culture victory.' },
+  { id: 'orders', when: (G, P) => HX.groupTargets(G, P.id, 'fortify', false).length >= 4,
+    title: 'Many units waiting', text: 'The arrow beside Next unit gives one order to all of them: fortify, skip the turn, or wake. Resting units call you when an enemy comes near.' },
   { id: 'ruins', when: (G, P) => (G.ruins || []).some(t => P._vis[t]),
     title: 'Ancient ruins', text: 'Broken columns mark ancient ruins. Step on one with any land unit for a random reward: gold, science, a map, recruits, even a relic. A few hide a barbarian trap.' },
   { id: 'quest', when: (G, P) => !!P.quest,
-    title: 'Quests', text: 'You took on a quest. The 📜 button on the right shows your progress and how many turns are left. Finish in time for the reward.' },
+    title: 'Quests', text: 'You took on a quest. The 📜 button on the map shows your progress and how many turns are left. Finish in time for the reward.' },
   { id: 'hoard', when: (G, P) => G.camps.some(c => c.hoard && P._vis[c.tile]),
     title: 'A barbarian hoard', text: 'A camp marked 💎 guards a hoard. Destroy it (move a military unit onto it) to claim a relic.' },
   { id: 'meet', when: (G, P) => P.met.some(k => !G.players[k].barbarian),
@@ -9675,7 +9935,7 @@ const TIPS = [
   { id: 'wonder', when: (G, P) => G.cities.some(c => c.owner === P.id && HX.availableItems(G, c).some(it => HX.isWonder(it.key))),
     title: 'World wonders', text: 'A world wonder is available, at the bottom of a city\'s build list. Only one civilization can build each, so race for the ones you want.' },
   { id: 'victory', when: (G) => G.turn >= 25,
-    title: 'How to win', text: 'Tap 🏆 to see the six ways to win, how close you and your rivals are, and graphs of the game so far.' },
+    title: 'How to win', text: 'Tap ▦ at the top right, then 🏆 Victory, to see the six ways to win, how close you and your rivals are, and graphs of the game so far.' },
 ];
 function checkTips() {
   const G = UI.G; if (!G || UI.busy || !Settings.get('tips') || document.querySelector('#screens .screen') || $('modal').firstChild) return;
@@ -9849,9 +10109,14 @@ function updateQuestBtn(G) {
   b.querySelector('.qn').textContent = q ? `${Math.min(q.cur, q.need)}/${q.need}` : '';
   b.classList.toggle('done', !!q && q.cur >= q.need);
 }
+// What a quest pays, with an icon large enough to recognise.
+function questRewardEl(q) {
+  const R = q.relic ? RELI[q.relic] : null;
+  return h('div', { class: 'qrew' }, h('span', { class: 'qi' }, R ? R.glyph : '💰'), h('span', null, 'Reward: ', h('b', null, R ? R.name : `${q.gold} gold`), R ? ' (relic)' : ''));
+}
 function questCard(q, extra) {
   return h('div', { class: 'card codex quest' }, h('div', { class: 'row' }, h('div', { class: 'cx-ic' }, q.glyph), h('div', { class: 'grow' }, h('b', null, q.name), h('div', { class: 's' }, q.text))),
-    h('div', { class: 'b' }, `Reward: ${q.reward}. `, extra || `${q.left} turns to finish.`));
+    questRewardEl(q), h('div', { class: 'b' }, extra || `${plural(q.left, 'turn')} to finish.`));
 }
 // A quest offer: two quests to pick from, or neither. Returns true if shown.
 function showQuestOffer() {
@@ -9862,7 +10127,7 @@ function showQuestOffer() {
   $('modal').replaceChildren(h('div', { class: 'dlg draft' }, h('div', { class: 'evk' }, 'A quest'), h('h4', null, 'The court has a challenge for you'),
     h('p', null, 'Take on one quest. Finish it in time for the reward; fail and nothing is lost but the chance.'),
     h('div', { class: 'col' }, off.map((q, i) => h('button', { class: 'boon', onclick: () => done(i) },
-      h('div', { class: 'bg' }, q.glyph), h('div', { class: 'tx' }, h('div', { class: 'k' }, `${q.left} turns · reward ${q.reward}`), h('b', null, q.name), h('div', { class: 's' }, q.text)))),
+      h('div', { class: 'bg' }, q.glyph), h('div', { class: 'tx' }, h('div', { class: 'k' }, `${plural(q.left, 'turn')} to finish`), h('b', null, q.name), h('div', { class: 's' }, q.text), questRewardEl(q)))),
       h('button', { onclick: () => done(-1) }, 'Not now'))));
   return true;
 }
@@ -9871,7 +10136,7 @@ function showQuestDlg() {
   if (showQuestOffer()) return;
   const q = HX.activeQuest(G, UI.pid); if (!q) return;
   $('modal').replaceChildren(h('div', { class: 'dlg' }, h('h4', null, 'Current quest'),
-    questCard(q, `Progress ${Math.min(q.cur, q.need)}/${q.need}. ${q.left > 0 ? q.left + ' turns left.' : 'Last turn!'}`),
+    questCard(q, `Progress ${Math.min(q.cur, q.need)}/${q.need}. ${q.left > 0 ? plural(q.left, 'turn') + ' left.' : 'Last turn!'}`),
     h('div', { class: 'prog', style: 'margin-top:10px' }, h('i', { style: `width:${Math.min(100, q.cur / q.need * 100)}%` })),
     h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: closeModal }, 'OK'))));
 }
@@ -9946,7 +10211,7 @@ function showMainMenu() {
       h('button', { onclick: () => showHelp(showMainMenu) }, 'How to play'),
       h('button', { onclick: () => showCodex(showMainMenu) }, 'Codex'),
       h('button', { onclick: () => showHall(showMainMenu) }, 'Hall of Fame' + ((Settings.get('hall') || []).some(x => x.won) ? ' 🏆' : ''))),
-    h('div', { class: 'ver' }, `Version ${HX.version} · Build 9 of 9: balanced and complete`));
+    h('div', { class: 'ver' }, `Version ${HX.version}`));
   el.classList.add('menu'); el.prepend(menuBackdrop());
   showScreen(el);
 }
@@ -10180,8 +10445,9 @@ function showHelp(back) {
       h('p', null, h('b', null, 'Movement. '), 'Grassland, Plains, Desert and Tundra cost 1 move. Hills, Forest and Marsh cost 2. Crossing a river costs 1 more. Roads cost a third of a move and bridge rivers; railroads cost a sixth. A unit with full moves can always step one tile. Mountains are impassable. Land units cross water by embarking (see War).'),
       h('p', null, h('b', null, 'Stacking. '), 'One military unit and one civilian unit may share a tile. Units can walk through friendly units but cannot stop on the same tile as one of the same kind.'),
       h('p', null, h('b', null, 'Cities. '), 'Settlers found cities with Found city. City centers must have 3 tiles between them. Good sites have food, production, fresh water from a river or lake, and coast.'),
-      h('p', null, h('b', null, 'Fog of war. '), 'Dark tiles are unexplored. Dimmed tiles show what you last saw there. Hills give units extra sight. Forest, Hills and Mountains block the view behind them.'),
+      h('p', null, h('b', null, 'Fog of war. '), 'Tiles drawn as a blank chart are unexplored. Dimmed tiles show what you last saw there. Hills give units extra sight. Forest, Hills and Mountains block the view behind them.'),
       h('p', null, h('b', null, 'Orders. '), 'Explore sends a unit out automatically. Sleep and Fortify keep a unit idle until you wake it. Skip passes for one turn. Next unit cycles through units that still need orders.'),
+      h('p', null, h('b', null, 'Orders for all units. '), 'The arrow beside Next unit gives one order to every waiting unit: fortify, skip this turn, or wake. Settlers, builders and Great People are left alone unless you include them, and one tap undoes it. Resting units ask for orders when an enemy comes within three tiles or attacks them; until you answer they keep their fortify bonus.'),
       h('p', null, h('b', null, 'Saving. '), 'The game autosaves at the start of every turn into three rotating slots, and again when you leave the app. Five manual slots are in the pause menu. Export turns a save into text you can paste on another device.'),
       h('p', null, h('b', null, 'Cities. '), 'Tap your city, then Open city. Pick what to build; tap + to queue more. Buy finishes the item now for gold. Citizens work the best tiles for the chosen focus; extra citizens become scholars.'),
       h('p', null, h('b', null, 'Growth. '), 'Each citizen eats 2 food. Surplus food fills the growth bar. Culture claims new tiles for the city one at a time.'),
@@ -10190,10 +10456,10 @@ function showHelp(back) {
       h('p', null, h('b', null, 'Builders. '), 'Builders have 3 charges. Each farm, mine, pasture or similar uses one. Roads are free, cost the turn, and link cities to the capital for gold. Auto lets a Builder decide for itself.'),
       h('p', null, h('b', null, 'Trade. '), 'Currency unlocks Caravans. A Caravan opens a permanent route: home routes feed the target city, foreign routes earn gold and can bring science.'),
       h('p', null, h('b', null, 'Gold. '), 'Buildings and units beyond the free allowance cost upkeep. If the treasury runs dry, research slows.'),
-      h('p', null, h('b', null, 'Policies. '), 'Culture fills a pool. Tap 🎭 on the right of the map to adopt policies from six trees. Each tree starts with its first policy; finishing all five grants a bonus. Commerce and Faith open in the Classical era, Enlightenment in the Medieval era.'),
+      h('p', null, h('b', null, 'Policies. '), 'Culture fills a pool. Tap ▦ at the top right of the map, then 🎭 Policies, to adopt policies from six trees. Each tree starts with its first policy; finishing all five grants a bonus. Commerce and Faith open in the Classical era, Enlightenment in the Medieval era.'),
       h('p', null, h('b', null, 'Tile control. '), 'In a city, tap Manage tiles. On the map, tap a tile to pin a citizen to it and tap again to release it. Use Scholars to turn citizens into scholars. Tiles marked with gold can be bought. Automatic hands control back to the focus.'),
-      h('p', null, h('b', null, 'Map tools. '), '🗺️ opens the whole known world; tap to jump there. 👁️ shows food, production and gold dots on every tile in view.'),
-      h('p', null, h('b', null, 'Religion. '), 'Shrines, Temples and Grand Temples make faith. With Mysticism, spend faith on a pantheon (🙏 on the right of the map). With Philosophy, a Prophet appears once you have enough faith; move it into one of your cities to found a religion with a founder belief and a follower belief. A second Prophet after Theology enhances it. Religions spread by themselves to cities within 10 tiles and along trade routes. Buy Missionaries to push your religion into other cities and Inquisitors to clear rival faiths from yours.'),
+      h('p', null, h('b', null, 'Map tools. '), '▦ at the top right of the map opens the map and empire tools. A tool with something to tell you also stands on the map by itself, with a dot. 🗺️ opens the whole known world; tap to jump there. 👁️ shows food, production and gold dots on every tile in view.'),
+      h('p', null, h('b', null, 'Religion. '), 'Shrines, Temples and Grand Temples make faith. With Mysticism, spend faith on a pantheon (▦, then 🙏 Religion). With Philosophy, a Prophet appears once you have enough faith; move it into one of your cities to found a religion with a founder belief and a follower belief. A second Prophet after Theology enhances it. Religions spread by themselves to cities within 10 tiles and along trade routes. Buy Missionaries to push your religion into other cities and Inquisitors to clear rival faiths from yours.'),
       h('p', null, h('b', null, 'Lenses. '), 'Tap 👁️ to cycle the map lens: yields, religion, off.'),
       h('p', null, h('b', null, 'War. '), 'You start at peace with everyone except barbarians. Declare war from Diplomacy (🤝), or by tapping a unit of a civilization you are at peace with. AIs declare war when they feel strong, and offer peace when it goes badly.'),
       h('p', null, h('b', null, 'Attacking. '), 'Select a military unit and tap an enemy: the panel shows the damage you deal and take. Tap again to attack. Melee units must be next to the target and move in when they win; ranged units fire up to their range and take no damage. Attacking ends the unit\'s turn.'),
@@ -10208,7 +10474,7 @@ function showHelp(back) {
       h('p', null, h('b', null, 'Offers. '), 'AIs propose deals, demand tribute, ask you to join wars and offer peace. A dot on 🤝 means something is waiting for your answer. Offers expire after a few turns.'),
       h('p', null, h('b', null, 'Ruins and relics. '), 'Ancient ruins (broken columns on the map) reward the first land unit that steps on them: gold, science, a map, recruits, sometimes a relic, sometimes a barbarian trap. Relics are permanent bonuses; each exists once in the world. Yours are listed on the Empire screen. Barbarian camps marked 💎 guard a relic hoard.'),
       h('p', null, h('b', null, 'World omens. '), 'Every Expedition has one rule that applies to the whole world, such as +15% science for everyone or twice as many ruins. Turn on World omen in a new game to get one there too. It is shown on the Empire and pause screens.'),
-      h('p', null, h('b', null, 'Quests. '), 'At each new era the court may offer two quests. Pick one (or neither) and finish it before the deadline for a relic or gold. The 📜 button on the right shows your progress.'),
+      h('p', null, h('b', null, 'Quests. '), 'At each new era the court may offer two quests. Pick one (or neither) and finish it before the deadline for a relic or gold. The 📜 button on the map shows your progress.'),
       h('p', null, h('b', null, 'Expedition. '), 'A roguelike run from the main menu. Choose a boon at the start and whenever you enter a new era. One save, no undo. Heat adds curses and multiplies your run score; win to unlock the next level.'),
       h('p', null, h('b', null, 'Wonders. '), '22 world wonders, from the Stone Circle to the People\'s Hall. Each can be built once in the whole world and gives its city a bonus plus an empire-wide effect. Find them at the bottom of a city\'s production list. If a rival finishes first, your production carries over. Wonders cannot be bought. 🏆 lists who built what.'),
       h('p', null, h('b', null, 'Victory. '), 'Six ways to win, each can be turned off when you start a game. Domination: hold every rival\'s original capital. Science: research Grand Theory, then build the three Skyward parts. Culture: complete four policy trees, then build the Grand Exhibition. Religion: your faith leads in over 60% of every civilization\'s cities for 15 turns (needs Theology). Diplomatic: build the Hall of Nations, then stay allied with at least half the surviving civilizations for 20 turns. Score: if nobody has won when the turn limit arrives, the highest score wins.'),
@@ -10222,20 +10488,19 @@ function showHelp(back) {
       h('p', null, h('b', null, 'Undo. '), 'After moving a unit, ↶ Undo move puts it back, as long as the move revealed nothing new and nothing happened on the way.'),
       h('p', null, h('b', null, 'Pass and play. '), 'Up to four people can share one phone: raise Players on this phone when starting a game and pick each player\'s civilization. Between turns the map hides until the next player taps Start my turn. Offers between players wait for the other\'s turn.'),
       h('p', null, h('b', null, 'Sound. '), 'All sounds and music are synthesized in the game, so there is nothing to download. The music shifts with the era and darkens in war. Turn either off in Settings. The silent switch mutes everything.'),
-      h('p', null, h('b', null, 'Tips. '), 'A short tip appears the first time something new happens. Turn tips off, or show them all again, in Settings.'),
-      h('p', null, h('b', null, 'This build. '), 'Build 9 tuned the civilizations and victories across hundreds of simulated games, and added Great People, natural wonders, random events, two new civilizations and a Huge map.')));
+      h('p', null, h('b', null, 'Tips. '), 'A short tip appears the first time something new happens. Turn tips off, or show them all again, in Settings.')));
   groupHelp(el);
   showScreen(el);
 }
 // Sort the help paragraphs into collapsible topics. 'Cities.' appears three times: founding, economy, war.
 const HELP_GROUPS = [
-  ['Basics', ['Map', 'Units', 'Movement', 'Stacking', 'Cities#0', 'Fog of war', 'Orders', 'Undo', 'Map tools', 'Lenses', 'Saving']],
+  ['Basics', ['Map', 'Units', 'Movement', 'Stacking', 'Cities#0', 'Fog of war', 'Orders', 'Orders for all units', 'Undo', 'Map tools', 'Lenses', 'Saving']],
   ['Cities and economy', ['Cities#1', 'Growth', 'Happiness', 'Golden Ages', 'Tile control', 'Builders', 'Gold', 'Trade', 'Research', 'Resources']],
   ['Culture, faith and Great People', ['Policies', 'Religion', 'Great People']],
   ['War', ['War', 'Attacking', 'Combat strength', 'Cities#2', 'Experience', 'Movement in war']],
   ['Diplomacy and free cities', ['Diplomacy', 'Trading', 'Borders and alliances', 'Offers', 'Free cities']],
   ['Wonders and victory', ['Wonders', 'Natural wonders', 'Victory', 'Watching rivals']],
-  ['World and options', ['Civilizations', 'Events', 'Pass and play', 'Sound', 'Tips', 'This build']],
+  ['World and options', ['Civilizations', 'Events', 'Pass and play', 'Sound', 'Tips']],
 ];
 function groupHelp(el) {
   const box = el.querySelector('.help'); if (!box) return;

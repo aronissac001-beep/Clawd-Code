@@ -24,7 +24,7 @@ const TIPS = [
   { id: 'tanks', title: 'A buffer', text: 'Add a Water Tank and an Air Tank touching your network. If a machine breaks, the tanks keep everyone breathing while drones repair it.',
     done: G => tipHas(G, 'watertank') && tipHas(G, 'airtank'), hl: G => buildPath('life', tipHas(G, 'watertank') ? 'airtank' : 'watertank'), show: G => UI.beginBuild(tipHas(G, 'watertank') ? 'airtank' : 'watertank') },
   { id: 'dome', title: 'A home under glass', text: 'Place a Bubble Dome (Build → Domes) touching the base, so it shares power and pipes. It is the biggest job yet: watch the drones work on it.', done: G => !!tipDome(G), hl: () => buildPath('domes', 'dome_s'), show: () => UI.beginBuild('dome_s') },
-  { id: 'modules', title: 'Fill the dome', text: G => { const d = tipDome(G); return (d && !d.built ? 'The dome is ' + Math.round(100 * d.prog / BUILDINGS[d.t].work) + '% built: drones are on it (speed up time if you like). ' : '') + 'Domes are empty shells. Once it is finished, tap it and add Living Quarters (beds), a Canteen (food service) and Hydroponics (food). Modules build inside, so they need no space outside.'; },
+  { id: 'modules', title: 'Fill the dome', text: G => { const d = tipDome(G); return (d && !d.built ? 'The dome is ' + Math.round(100 * d.prog / BUILDINGS[d.t].work) + '% built: drones are on it (speed up time if you like). ' : '') + 'Domes are empty shells. Once it is finished, tap it and add Living Quarters (8 beds), a Canteen (meals) and Hydroponics (grows food for about 8 people). Modules build inside, so they need no space outside.'; },
     done: G => tipHas(G, 'quarters') && tipHas(G, 'hydro'),
     hl: G => { const d = tipDome(G); if (!d || !d.built) return null; const sh = !$('#sheet').hidden && Sheet.cur; if (sh && $('[data-mod]')) return '[data-mod=' + (tipHas(G, 'quarters') ? (tipHas(G, 'canteen') ? 'hydro' : 'canteen') : 'quarters') + ']'; if (sh && $('#sheet button.pri.grow')) return '#sheet button.pri.grow'; return null; },
     show: G => { const d = tipDome(G); if (!d) return; R.centerOn(d.x + d.s / 2, d.y + d.s / 2); R.sel = { k: 'b', id: d.id }; if (d.built) Panels.addModule(d); else { Panels.building(d); HUD.toast('The dome is still being built. Add modules when it is done.', 'warn'); } } },
@@ -38,7 +38,9 @@ const TIPS = [
       // the first ark takes at least two food crates (about five sols for the first settlers), whatever the forecast says
       if (((o.cargo.food || 0) < 2 && !G.st.everColonists) || KC.arkCheck(G, o.ark.size, (o.cargo.food || 0) * 20).some(p => p.startsWith('Food'))) return Sheet.cur.tabK !== 'cargo' ? '#sheet .tabs button[data-k=cargo]' : '[data-add=food]';
       return '[data-launch]'; }, show: () => Panels.rockets('ark') },
-  { id: 'jobs', title: 'Work and homes', text: 'Colonists take jobs near their dome. Build a Machine Works and an Ore Extractor so you make your own parts and metals. In People you can see who is unemployed, homeless or unhappy, and fix it with one tap.', done: G => tipHas(G, 'works'), hl: () => buildPath('industry', 'works'), show: () => UI.beginBuild('works') },
+  { id: 'farm', title: 'Food for more people', text: G => { const P = KC.foodPlan(G); return 'Everyone eats about 1 food a sol, and your farms can make about ' + Math.round(P.full + P.wip) + '. Before you bring more people, build a Greenhouse beside the dome (Build → Industry): it feeds about 17 with 6 workers. Farm jobs are filled before other work.'; },
+    done: G => { const P = KC.foodPlan(G); return tipHas(G, 'greenhouse') || P.full + P.wip >= 24; }, hl: () => buildPath('industry', 'greenhouse'), show: () => UI.beginBuild('greenhouse') },
+  { id: 'jobs', title: 'Work and homes', text: 'Colonists take jobs near their dome. Build a Machine Works and an Ore Extractor so you make your own parts and metals. In People you can see who is unemployed, homeless or unhappy, and fix it with one tap. As the base grows, order more drones: one keeps about 9 buildings in repair.', done: G => tipHas(G, 'works'), hl: () => buildPath('industry', 'works'), show: () => UI.beginBuild('works') },
   { id: 'goal', title: 'The long game', text: 'Open Goals to see what Independence needs. Expand with more domes, labs and industry, sell your surplus, and watch the hazard warnings. Good luck, Commander.', done: () => false, manual: true },
 ];
 // short intros to the systems that open up later (2.0 and 2.1): each appears once, when it first matters, and can be skipped
@@ -99,6 +101,8 @@ const Tips = {
     if (G && !(G.over && !G.over.continued)) { const it = this.intro(G); if (it) { this.showIntro(G, it); return; } }
     if (!G || !Settings.get('tips') || G.over) { el.hidden = true; this.hl(null); return; }
     const doneList = Settings.get('tipsDone') || [];
+    // a guide finished before a step was added stays finished
+    if (doneList.includes('goal')) for (const t of TIPS) if (!doneList.includes(t.id)) doneList.push(t.id);
     for (const t of TIPS) if (!doneList.includes(t.id) && t.done(G)) { doneList.push(t.id); Settings.set('tipsDone', doneList); if (t.id !== 'welcome') Sound.play('good'); }
     const next = TIPS.find(t => !doneList.includes(t.id));
     Settings.data.tipsDone = doneList;

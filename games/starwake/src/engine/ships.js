@@ -79,7 +79,9 @@ function autoDesigns(G, e) {
   for (const h of HULL_KEYS) {
     if (!hullAvailable(e, h)) continue;
     const comps = autoDesignComps(e, h);
-    const same = e.designs.find(d => d.hull === h && !d.obsolete && d.comps.join() === comps.join());
+    // a player who turned auto-design off only gets a first design for a new hull, and one that was replaced or retired stays that way
+    if (!e.autoDesign && e.designs.some(d => d.hull === h)) continue;
+    const key = comps.join(), same = e.designs.find(d => d.hull === h && (!d.obsolete || (d.auto && !e.ai)) && d.comps.join() === key);
     if (same) continue;
     const mk = e.designs.filter(d => d.hull === h).length + 1;
     if (e.autoDesign) for (const d of e.designs) if (d.hull === h && d.auto) d.obsolete = 1;
@@ -168,8 +170,14 @@ function dangerFor(G, f) {
   };
 }
 function moveTo(G, f, dest) {
+  const r = routeFor(G, f, dest); if (typeof r === 'string') return r;
+  f.path = r; return null;
+}
+// why this fleet cannot go there, or null when a route is open
+SW.routeError = (G, f, dest) => { const r = routeFor(G, f, dest); return typeof r === 'string' ? r : null; };
+function routeFor(G, f, dest) {
   if (f.stationary) return 'Cannot move';
-  if (dest === f.sys && f.prog === 0) { f.path = []; return null; }
+  if (dest === f.sys && f.prog === 0) return [];
   const start = f.prog > 0 && f.path.length ? f.path[0] : f.sys;
   if (militaryBlocked(G, f, dest)) return 'Their borders are closed to our warships (no Open Lanes treaty)';
   const closed = (f.kind === 'war' || f.kind === 'army') && G.empires[f.owner].kind === 'major' ? (sid) => militaryBlocked(G, f, sid) ? Infinity : 0 : null;
@@ -177,8 +185,7 @@ function moveTo(G, f, dest) {
   let p = findPath(G, start, dest, avoid);
   if (!p && avoid && avoid !== closed) p = findPath(G, start, dest, closed);
   if (!p) return closed ? 'No route open to warships (closed borders block the way)' : 'No route';
-  f.path = f.prog > 0 && f.path.length ? [start].concat(p) : p;
-  return null;
+  return f.prog > 0 && f.path.length ? [start].concat(p) : p;
 }
 SW.moveTo = moveTo;
 // warships and armies may not enter another empire's space unless at war, allied, or granted Open Lanes
@@ -206,7 +213,7 @@ function pushOutFleets(G, a, b) {
     if (best < 0) continue;
     f.expel = 1; f.order = null; f.work = 0;
     if (moveTo(G, f, best)) f.expel = 0;
-    else if (!G.empires[a].ai) log(G, a, `${f.name} must leave ${G.empires[b].name} space now that our access has ended.`, here, 'info');
+    else if (!G.empires[a].ai) log(G, a, `${f.name} must leave ${G.empires[b].name} space: its borders are closed to our warships.`, here, 'info');
   }
 }
 SW.pushOutFleets = pushOutFleets;
@@ -219,6 +226,17 @@ function moveFleets(G) {
   for (const f of G.fleets.slice()) {
     if (!f.path.length) continue;
     if (f.lockDays > 0) { f.lockDays--; continue; }
+    // borders can close while a fleet is under way: find another road, or stop short of them
+    if (f.prog === 0 && militaryBlocked(G, f, f.path[0])) {
+      const dest = f.path[f.path.length - 1], e = G.empires[f.owner];
+      if (moveTo(G, f, dest)) { 
+        f.path = []; f.order = null; f.work = 0;
+        if (militaryBlocked(G, f, f.sys)) pushOutFleets(G, f.owner, G.systems[f.sys].owner); // this system was claimed around us
+        else if (!e.ai) log(G, e.id, `${f.name} stopped at ${G.systems[f.sys].name}: the borders ahead are closed to our warships.`, f.sys, 'info');
+        continue;
+      }
+      if (!f.path.length) continue;
+    }
     const a = G.systems[f.sys], b = G.systems[f.path[0]];
     const L = Math.max(1, hyp(a.x - b.x, a.y - b.y));
     f.prog += fleetSpeed(G, f) / L;
@@ -254,7 +272,7 @@ function canOutpost(G, e, sid) {
   if (own.length && !s.lanes.some(w => G.systems[w].owner === e.id)) {
     const d = jumpDist(G, own, 3); if (!(d[sid] >= 0 && d[sid] <= 2)) return 'Too far from your borders';
   }
-  if (!canAfford(e, outpostCost(G, e, sid))) return 'Not enough alloys or influence';
+  if (!canAfford(e, outpostCost(G, e, sid))) return lackText(e, outpostCost(G, e, sid));
   return null;
 }
 SW.canOutpost = canOutpost;
@@ -297,8 +315,8 @@ function orderFleet(G, f, order) {
   if (err) return err;
   if (order.t === 'outpost') { const c = outpostCost(G, e, order.sys); pay(e, c); order.cost = c; }
   if (order.t === 'station') { pay(e, STATION_COST); order.cost = STATION_COST; }
-  if (f.order && f.order.cost) for (const r in f.order.cost) e.res[r] += f.order.cost[r];
   const mv2 = moveTo(G, f, dest); if (mv2) { if (order.cost) for (const r in order.cost) e.res[r] += order.cost[r]; return mv2; }
+  if (f.order && f.order.cost) for (const r in f.order.cost) e.res[r] += f.order.cost[r];
   f.order = order; f.work = 0;
   return null;
 }
@@ -329,6 +347,7 @@ function fleetOrdersDay(G) {
       if (here !== o.sys) { if (moveTo(G, f, o.sys)) cancelOrder(G, f); continue; }
       const s = G.systems[here];
       if (s.owner >= 0 && s.owner !== e.id) { cancelOrder(G, f); if (!e.ai) log(G, e.id, `${s.name} was claimed by someone else first.`, here, 'bad'); continue; }
+      if (s.owner === e.id) { cancelOrder(G, f); if (!e.ai) log(G, e.id, `${s.name} is already ours; the outpost's cost was refunded.`, here, 'info'); continue; }
       if (G.fleets.some(g => g.sys === here && g.prog === 0 && hostile(G, e.id, g.owner) && (g.kind === 'war' || g.kind === 'monster'))) continue;
       f.work++;
       if (f.work >= 90) {
@@ -463,16 +482,14 @@ SW.shipyards = shipyards;
 function sbBuildDay(G) {
   for (const s of G.systems) {
     const sb = s.sb; if (!sb) continue;
-    // a disabled starbase whose orbit is clear of enemies is patched up and comes back online at half hull
+    // a disabled starbase whose orbit is clear of enemies is patched up and comes back online at half hull;
+    // one that keeps being knocked out takes longer every time
     if (sb.dis && G.day % 5 === 0 && (!G._fight || !G._fight[s.id]) && orbitClear(G, sb.owner, s.id)) {
-      const st = sbStats(G, s); sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.02);
+      const st = sbStats(G, s); sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.02 / Math.max(1, sb.ko || 1));
       if (sb.hp >= st.hull * 0.5) { sb.dis = 0; const e = G.empires[sb.owner]; if (e && !e.ai) log(G, e.id, `The starbase at ${s.name} is back online.`, s.id, 'good'); }
     }
-    if (!sb.queue.length) {
-      if (!sb.dis && G.day % 5 === 0) { const st = sbStats(G, s); if (sb.hp < st.hull || sb.sh < st.shield) if (!G._fight || !G._fight[s.id]) { sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.05); sb.sh = Math.min(st.shield, sb.sh + st.shield * 0.15); } }
-      continue;
-    }
-    if (sb.dis) continue;
+    if (!sb.dis && G.day % 5 === 0 && (!G._fight || !G._fight[s.id])) { const st = sbStats(G, s); if (sb.hp < st.hull || sb.sh < st.shield) { sb.hp = Math.min(st.hull, sb.hp + st.hull * 0.05); sb.sh = Math.min(st.shield, sb.sh + st.shield * 0.15); } }
+    if (sb.dis || !sb.queue.length) continue;
     const e = G.empires[sb.owner];
     let yards = sb.mods.filter(x => x === 'shipyard').length, other = 1;
     for (const q of sb.queue.slice()) {
@@ -595,7 +612,7 @@ function nearestShipyard(G, e, sid) {
 // one-tap civilian work: use an idle ship, or build one at the nearest shipyard that will do the job when launched
 function quickCivilian(G, e, kind, order, targetSys) {
   const f = nearestCivilian(G, e, kind, targetSys);
-  if (f) { if (f.order) cancelOrder(G, f); const err = orderFleet(G, f, order); return err ? { err } : { fleet: f }; }
+  if (f) { const err = orderFleet(G, f, order); return err ? { err } : { fleet: f }; } // a refused order leaves the ship's current one alone
   const hull = kind === 'survey' ? 'surveyor' : kind;
   const y = nearestShipyard(G, e, targetSys);
   if (y < 0) { const dis = ownedSystems(G, e).find(sid => { const sb = G.systems[sid].sb; return sb && sb.owner === e.id && sb.mods.includes('shipyard') && sb.dis; }); return { err: dis != null ? `Your shipyard at ${G.systems[dis].name} is disabled by the enemy: no ${HULLS[hull].name} can be built` : 'No shipyard: add a Shipyard module to an upgraded starbase' }; }

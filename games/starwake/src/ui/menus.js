@@ -1,7 +1,12 @@
 // ===== menus.js : main menu, new game and species creator, saves, settings, help, end screen, boot =====
-function menuScreen(content, solid) { UI.screen = null; const el = h('div', { class: 'screen menu' + (solid || UI.G ? ' solid' : '') }, h('div', { class: 'mwrap' }, content)); $('screens').replaceChildren(el); return el; }
+// key names the page: drawing the same page again (after a tap on one of its options) keeps its scroll position
+function menuScreen(content, key) {
+  const old = $('screens').firstElementChild, st = old && key && old.dataset.k === key ? old.scrollTop : 0;
+  UI.screen = null; const el = h('div', { class: 'screen menu' + (UI.G ? ' solid' : '') }, h('div', { class: 'mwrap' }, content)); if (key) el.dataset.k = key;
+  $('screens').replaceChildren(el); el.scrollTop = st; placeToasts(); return el;
+}
 function showMainMenu() {
-  UI.G = null; $('hud').hidden = true; closeModal(); setSpeed(0);
+  UI.G = null; UI.evResume = 0; $('hud').hidden = true; closeModal(); setSpeed(0); { const tip = $('tip'); if (tip) tip.remove(); }
   if (!UI.bd && renderer) { UI.bd = true; requestAnimationFrame(menuBackdrop); }
   const latest = Saves.latest();
   const m = latest ? Saves.meta(latest) : null;
@@ -77,7 +82,7 @@ function showNewGame() {
     h('label', { class: 'f' }, 'Galactic crisis'), seg([['off', 'Off'], ['mild', 'Mild'], ['normal', 'Normal'], ['strong', 'Strong']], c.crisis, v => { c.crisis = v; re(); }),
     h('label', { class: 'f' }, 'Seed'), h('div', { class: 'row' }, h('input', { type: 'text', value: c.seed, oninput: ev => { c.seed = ev.target.value; } }), h('button', { class: 'icon', 'aria-label': 'Random seed', onclick: () => { c.seed = randomSeed(); re(); } }, icon('star'))),
     h('button', { class: 'gold', style: 'margin-top:10px', onclick: startNew }, 'Begin'),
-  ]);
+  ], 'new');
   return el;
 }
 function startNew() {
@@ -88,23 +93,24 @@ function startNew() {
   Settings.set('lastCfg', { size: c.size, shape: c.shape, empires: c.empires, difficulty: c.difficulty, years: c.years, crisis: c.crisis });
   const G = SW.newGame({ size: c.size, shape: c.shape, empires: c.empires, difficulty: c.difficulty, years: c.years, crisis: c.crisis, seed: c.seed.trim() || randomSeed(), autoColonies: Settings.get('autoCol') !== false,
     player: { name: s.name.trim(), empire: s.empire.trim() || s.name.trim() + ' Dominion', body: s.body, pref: s.pref, traits: s.traits.slice(), ethos: s.ethos.slice(), gov: s.gov, portrait: s.portrait.slice(), color: s.color } });
-  for (const f of G.fleets) if (f.owner === 0 && f.kind === 'survey') f.auto = 1;
+  for (const f of G.fleets) if (f.owner === 0 && f.kind === 'survey') { f.auto = 1; SW.autoSurvey(G, G.empires[0], f); } // under way before the clock starts
   Sound.play('colony');
   startGame(G, true);
 }
 function startGame(G, fresh) {
   UI.G = G; UI.pid = G.empires.findIndex(e => e.kind === 'major' && !e.ai); if (UI.pid < 0) UI.pid = 0;
-  UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; UI.resLast = null; UI.toastSeen = null; UI.lastAuto = G.day; UI.logSeen = G.log.length; G.uiLog = G.log.length;
+  UI.selSys = null; UI.selFleet = null; UI.selPlanet = null; UI.moveMode = false; UI.resLast = null; UI.toastSeen = null; UI.lastAuto = G.day; UI.logSeen = logEnd(G); G.uiLog = G.log.length; UI.selOpen = false; UI.evResume = 0; UI.alDay = null; UI.alIx = null;
   renderer.resetCaches(); renderer.mode = 'galaxy'; renderer.resize && 0;
   closeScreen(); $('screens').replaceChildren(); closeModal();
   $('hud').hidden = false; $('hint').hidden = true;
   const s = G.systems[G_capSys()];
-  renderer.cam.x = s.x; renderer.cam.y = s.y + renderer.h * 0.17 / 0.75; renderer.cam.z = 0.75;
-  setSpeed(0); updateHUD(); renderSel();
+  setSpeed(0); updateHUD();
   // ship sprites are drawn once per hull and empire color up front, so the first battle does not stutter
   for (const e of G.empires) for (const hl of ['picket', 'lancer', 'warden', 'monarch', 'surveyor', 'builder', 'colony', 'army']) Art.ship(hl, e.color);
+  { const tip = $('tip'); if (tip) tip.remove(); }
   selectSystem(s.id);
-  if (fresh) { autosave(); setTimeout(() => showTip('welcome'), 600); }
+  if (fresh) { autosave(); showTip('welcome'); }
+  renderer.centerOn(s.id, false, HOME_Z); // last, so the home stars land in the space the panel and the tip leave free
 }
 // ---------- saves ----------
 function loadSlot(slot) {
@@ -112,7 +118,7 @@ function loadSlot(slot) {
   catch (err) { toast('Could not load: ' + err.message, 'bad'); }
 }
 function showSaves(inGame) {
-  const back = inGame ? () => { $('screens').replaceChildren(); UI.screen = null; } : showMainMenu;
+  const back = inGame ? backToMap : showMainMenu;
   const row = (slot, label) => {
     const m = Saves.meta(slot);
     return h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'nm' }, label), h('div', { class: 'ds' }, m ? `${m.name} · ${SW.dateStr(m.day)} · ${m.cols} colonies · ${Math.round(m.bytes / 1024)} KB · ${new Date(m.date).toLocaleString()}` : 'Empty')),
@@ -128,17 +134,20 @@ function showSaves(inGame) {
     inGame ? h('button', { onclick: () => { const t = LZ.toText(SW.serializeGame(UI.G)); modal(h('div', null, h('h3', null, 'Export save'), h('p', null, 'Copy this code and keep it somewhere safe. Paste it into Import on any device.'), h('textarea', { readonly: true, onclick: ev => ev.target.select() }, t),
       h('div', { class: 'opts' }, h('button', { class: 'pri', onclick: () => { try { navigator.clipboard.writeText(t).then(() => toast('Copied.', 'good'), () => toast('Select the text and copy it.', 'bad')); } catch (e) { toast('Select the text and copy it.', 'bad'); } } }, 'Copy'), h('button', { onclick: closeModal }, 'Close')))); } }, 'Export as text') : null,
     h('button', { onclick: () => { const ta = h('textarea', { placeholder: 'Paste a SWK1: save code' }); modal(h('div', null, h('h3', null, 'Import save'), ta, h('div', { class: 'opts' }, h('button', { class: 'pri', onclick: () => { try { const G = SW.deserializeGame(LZ.fromText(ta.value)); closeModal(); startGame(G); toast('Imported.', 'good'); } catch (err) { toast('Import failed: ' + err.message, 'bad'); } } }, 'Import and play'), h('button', { onclick: closeModal }, 'Cancel')))); } }, 'Import from text'),
-  ]);
+  ], inGame ? 'saves-game' : 'saves');
 }
 // ---------- in-game menu ----------
+// the clock stops while the menu (or a page opened from it) is up and goes back to its old speed afterwards
+function backToMap() { $('screens').replaceChildren(); UI.screen = null; placeToasts(); const sp = UI.menuResume; UI.menuResume = 0; if (sp && UI.G && !UI.G.over) setSpeed(sp); renderer.request(); }
 function showGameMenu() {
-  setSpeed(0);
+  UI.menuResume = UI.speed; setSpeed(0);
+  const resume = () => { closeModal(); backToMap(); };
   modal(h('div', null, h('h3', null, 'Menu'), h('div', { class: 'mut', style: 'font-size:13px' }, `${P_().name} · ${SW.dateStr(UI.G.day)} · seed ${UI.G.seed}`), h('div', { class: 'opts' },
-    h('button', { class: 'pri', onclick: closeModal }, 'Resume'),
+    h('button', { class: 'pri', onclick: resume }, 'Resume'),
     h('button', { onclick: () => { closeModal(); showSaves(true); } }, 'Save or load'),
-    h('button', { onclick: () => { closeModal(); showSettings(() => { $('screens').replaceChildren(); }); } }, 'Settings'),
-    h('button', { onclick: () => { closeModal(); showHelp(() => { $('screens').replaceChildren(); }); } }, 'How to play'),
-    h('button', { class: 'danger', onclick: () => { autosave(); closeModal(); showMainMenu(); } }, 'Save and quit to main menu'))));
+    h('button', { onclick: () => { closeModal(); showSettings(backToMap); } }, 'Settings'),
+    h('button', { onclick: () => { closeModal(); showHelp(backToMap); } }, 'How to play'),
+    h('button', { class: 'danger', onclick: () => { autosave(); closeModal(); showMainMenu(); } }, 'Save and quit to main menu'))), { dismiss: resume });
 }
 // ---------- settings & help ----------
 function showSettings(back) {
@@ -152,7 +161,7 @@ function showSettings(back) {
     h('div', { class: 'sub' }, 'Gameplay'), tog('autoCol', 'Automate new colonies', () => { if (UI.G) UI.G.cfg.autoColonies = Settings.get('autoCol'); }),
     h('div', { class: 'sub' }, 'Help'), tog('tips', 'Tips', () => { if (Settings.get('tips')) Settings.set('tipsSeen', []); }),
     h('div', { class: 'sub' }, 'Autosave'), seg([[0, 'Off'], [90, '3 mo'], [180, '6 mo'], [360, 'Yearly']], Settings.get('autosave'), v => { Settings.set('autosave', v); re(); }),
-  ]);
+  ], 'settings');
 }
 const HELP = [
   ['The goal', 'Lead your people from one world to a galactic power. Win by conquest (be the last empire, or hold the homeworlds of more than half of all empires for 5 years), by waking the starlanes (hold three Wake Beacons with Keeps for 15 years after researching Wakefield Theory; in the last stretch of the game the Convergence makes two Beacons enough and shortens both clocks), or by having the highest score when the final year comes.'],

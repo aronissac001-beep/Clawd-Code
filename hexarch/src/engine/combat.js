@@ -226,7 +226,7 @@ function doAttack(G, a, t) {
     } else if (c.hp <= 0) c.hp = 1;
   } else {
     const d = pv.tg.unit;
-    d.hp -= toT; a.hp -= toA;
+    d.hp -= toT; a.hp -= toA; if (G.players[d.owner].human) d.hit = true;
     gainXp(G, a, pv.ranged ? 3 : 5, vsBarb); if (d.hp > 0) gainXp(G, d, 3, isBarb(G, a.owner));
     d.fortTurns = d.fortTurns || 0;
     if (G.players[d.owner].human && d.hp > 0) logEvent(G, d.owner, `Your ${UNITS[d.type].name} was attacked by a ${CIVS[P.civ].adj} ${UNITS[a.type].name} (−${toT}).`, d.tile);
@@ -289,7 +289,7 @@ function cityBombard(G, c, unitId) {
   const d = cityTargets(G, c).find(u => u.id === unitId); if (!d) return null;
   const A = cityStrength(G, c) * 0.9, D = defenseOf(G, d, null, true).str;
   const dmg = Math.round(dmgFor(A / Math.max(0.5, D)) * (0.8 + G._rng.next() * 0.4));
-  c.firedTurn = G.turn; d.hp -= dmg;
+  c.firedTurn = G.turn; d.hp -= dmg; if (G.players[d.owner].human) d.hit = true;
   const killed = d.hp <= 0;
   if (G.players[d.owner].human) logEvent(G, d.owner, `${c.name} fired on your ${UNITS[d.type].name} (−${dmg}).`, d.tile);
   if (killed) killUnit(G, d, c.owner);

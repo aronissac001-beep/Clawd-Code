@@ -71,14 +71,16 @@ function domeInfo(G) {
   return info;
 }
 
+// food per sol for one person, before technologies and rationing
+function eats(c) { return (c.traits.includes('glutton') ? 2 : c.traits.includes('frugal') ? 0.75 : 1) * (stage(c) === 'child' ? 0.5 : 1); }
+function foodNeed(G) { let n = 0; for (const c of G.colonists) n += eats(c); return n * Math.max(0.4, 1 + M(G, 'foodUse')); }
+function makesFood(b) { const p = def(b).prod; return p && p.out && p.out.food ? p.out.food : 0; }
 function colonistHour(G, env) {
   const info = domeInfo(G);
   const food = G.res.food;
-  let foodNeed = 0;
-  for (const c of G.colonists) foodNeed += (c.traits.includes('glutton') ? 2 : c.traits.includes('frugal') ? 0.75 : 1) * (stage(c) === 'child' ? 0.5 : 1);
-  foodNeed = foodNeed / 24 * Math.max(0.4, 1 + M(G, 'foodUse')) * (G.ration ? 0.7 : 1);
-  const foodF = foodNeed > 0 ? Math.min(1, food / foodNeed) : 1;
-  if (foodNeed > 0) { const used = Math.min(food, foodNeed); G.res.food -= used; noteUse(G, 'food', used); if (foodF < 1) { G.sol.short.food = (G.sol.short.food || 0) + 1; if (!G.flags.starveLog || G.tick - G.flags.starveLog > 12) { G.flags.starveLog = G.tick; log(G, 'Food has run out! Colonists are starving. Order food by rocket and staff the farms.', 'bad'); } } }
+  const hourFood = foodNeed(G) / 24 * (G.ration ? 0.7 : 1);
+  const foodF = hourFood > 0 ? Math.min(1, food / hourFood) : 1;
+  if (hourFood > 0) { const used = Math.min(food, hourFood); G.res.food -= used; noteUse(G, 'food', used); if (foodF < 1) { G.sol.short.food = (G.sol.short.food || 0) + 1; if (!G.flags.starveLog || G.tick - G.flags.starveLog > 12) { G.flags.starveLog = G.tick; log(G, 'Food has run out! Colonists are starving. Order food by rocket and staff the farms.', 'bad'); } } }
   const hazard = G.hz.active.some(h => h.kind !== 'quake');
   const hm = 1 + M(G, 'health'), sm = M(G, 'sanity');
   const dead = [];
@@ -185,6 +187,12 @@ function workplaceReach(G, w, dome) {
   if (G._commute === undefined) G._commute = commuteMap(G);
   return railReach(G, w, dome) ? 'rail' : false;
 }
+// could anyone work a building of this type placed here? (true for buildings without jobs)
+function siteReach(G, type, x, y) {
+  const d = BUILDINGS[type]; if (!d.jobs || d.auto) return true;
+  const c = { x: x + d.size / 2, y: y + d.size / 2 }, homes = G.buildings.filter(b => !b.mod && BUILDINGS[b.t].dome);
+  return !homes.length || homes.some(b => { const q = center(b); return cheb(q.x, q.y, c.x, c.y) <= BUILDINGS[b.t].dome.reach + b.s / 2; }) || (G._rail && G._rail.length > 0);
+}
 function assignJobs(G) {
   G._jobsDirty = false;
   rehome(G);
@@ -199,9 +207,20 @@ function assignJobs(G) {
   const free = G.colonists.filter(canWork);
   const slots = [];
   for (const b of places) { const d = def(b), n = staffSlots(G, d); for (let s = 0; s < 3; s++) if (b.shifts[s]) for (let k = 0; k < n; k++) slots.push({ b, s, spec: d.spec }); }
-  // order slots so the first and second shift of every workplace fill before night shifts
-  slots.sort((x, y) => (y.b.prio - x.b.prio) || (svc(y.b) - svc(x.b)) || ((x.s === 2) - (y.s === 2)));
   const domeOf = new Map(); for (const b of G.buildings) if (!b.mod && BUILDINGS[b.t].dome) domeOf.set(b.id, b);
+  // 2.4: enough farm jobs to feed everyone come before other jobs of Normal priority, unless the stores hold plenty,
+  // and before High priority too once the stores are down to five sols
+  const eat = foodNeed(G), dire = G.res.food < eat * 5, rank = sl => sl.eat ? (dire ? 2.5 : 1.5) : sl.b.prio;
+  if (eat > 0 && G.res.food < Math.min(eat * 12, storageCap(G) * 0.9)) {
+    const lived = [...new Set(free.map(c => c.home))].map(id => domeOf.get(id)).filter(Boolean);
+    let fed = 0;
+    for (const p of [2, 1]) for (const sl of slots) {
+      if (sl.b.prio !== p || sl.s === 2 || fed >= eat * 1.1 || !makesFood(sl.b) || !lived.some(d => workplaceReach(G, sl.b, d))) continue;
+      fed += makesFood(sl.b) * 8 * prodMult(G, sl.b) / staffSlots(G, def(sl.b)); if (p === 1 || dire) sl.eat = true;
+    }
+  }
+  // order slots so the first and second shift of every workplace fill before night shifts
+  slots.sort((x, y) => (rank(y) - rank(x)) || (svc(y.b) - svc(x.b)) || ((x.s === 2) - (y.s === 2)));
   const taken = new Set();
   const tryFill = (slot, pred) => {
     for (const c of free) {
@@ -220,14 +239,18 @@ function assignJobs(G) {
     if (!sl) continue;
     taken.add(c.id); c.job = b.id; c.shift = sl.s; b.jobs[sl.s].push(c.id); sl.done = true;
   }
-  // a dome's work focus: its residents fill that kind of job first
-  for (const sl of slots) {
-    if (sl.done) continue; const kind = jobKind(sl.b);
-    tryFill(sl, c => { const d = domeOf.get(c.home); return d && d.focus === kind && (!sl.spec || c.spec === sl.spec || c.spec === 'none'); });
+  // each priority level is filled completely before the next one: matching specialists first, then anyone
+  for (const r of [2.5, 2, 1.5, 1, 0]) {
+    const tier = slots.filter(sl => rank(sl) === r);
+    // a dome's work focus: its residents fill that kind of job first
+    for (const sl of tier) {
+      if (sl.done) continue; const kind = jobKind(sl.b);
+      tryFill(sl, c => { const d = domeOf.get(c.home); return d && d.focus === kind && (!sl.spec || c.spec === sl.spec || c.spec === 'none'); });
+    }
+    for (const sl of tier) if (sl.spec && !sl.done) tryFill(sl, c => c.spec === sl.spec);
+    for (const sl of tier) if (!sl.done) tryFill(sl, c => c.spec === 'none');
+    for (const sl of tier) if (!sl.done) tryFill(sl, () => true);
   }
-  for (const sl of slots) if (sl.spec) tryFill(sl, c => c.spec === sl.spec);
-  for (const sl of slots) if (!sl.done) tryFill(sl, c => c.spec === 'none');
-  for (const sl of slots) if (!sl.done) tryFill(sl, () => true);
   // how many ride the monorail to work
   let pax = 0;
   if (G._commute.size) for (const c of G.colonists) if (c.job) { const w = bById(G, c.job), d = domeOf.get(c.home); if (w && d && !w.mod && workplaceReach(G, w, d) === 'rail') pax++; }
@@ -438,4 +461,4 @@ function colonistSol(G) {
     }
   }
 }
-Object.assign(KC, { DROP, dropOffer, emergencyDrop, CANDLE, SHELTER, setRation, candleCheck, burnCandles, shelterOffer, takeShelter, FOCUS, jobKind, setFocus, jobOptions, homeOptions, pinJob, pinHome, moveGroup, peopleIssues, giveRest, openNightShifts, makePerson, refreshApplicants, stage, domeInfo, assignJobs, rehome, addColonist, canWork });
+Object.assign(KC, { siteReach, eats, foodNeed, makesFood, DROP, dropOffer, emergencyDrop, CANDLE, SHELTER, setRation, candleCheck, burnCandles, shelterOffer, takeShelter, FOCUS, jobKind, setFocus, jobOptions, homeOptions, pinJob, pinHome, moveGroup, peopleIssues, giveRest, openNightShifts, makePerson, refreshApplicants, stage, domeInfo, assignJobs, rehome, addColonist, canWork });

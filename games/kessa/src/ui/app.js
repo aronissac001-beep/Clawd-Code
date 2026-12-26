@@ -105,6 +105,12 @@ const UI = {
     else Panels.tile(p.x, p.y);
   },
   // ----- placement -----
+  // an advisor shortcut: start where the text points (a free ice deposit, the edge of the drones' range, beside a dome)
+  buildAt(act) {
+    const d = act.at || (act.nearDome && KC.center(this.G.buildings.filter(b => !b.mod && b.built && BUILDINGS[b.t].dome).pop() || this.G.buildings[0]));
+    if (d) R.centerOn(d.x + 0.5, d.y + 0.5);
+    this.beginBuild(act.type);
+  },
   beginBuild(type) {
     this.mode = { k: BUILDINGS[type].line ? 'line' : 'build', type, kind: BUILDINGS[type].line };
     Sheet.close(); R.sel = null;
@@ -117,14 +123,15 @@ const UI = {
     }
     else { R.ghost = { line: true, tiles: [] }; Place.render(); }
   },
+  // the nearest valid spot, preferring one that drones can reach and, for workplaces, one people can walk to
   findSpot(type, cx, cy, avoid) {
     const G = this.G, s = BUILDINGS[type].size, hubs = KC.hubsOf(G);
     let best = null, bd = 1e9;
-    for (let r = 0; r < 26 && !(best && bd < 100); r++) for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+    for (let r = 0; r < 26 && !(best && bd < 40); r++) for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
       if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r) continue;
       if (avoid && avoid.has(y * MAP_N + x)) continue;
       if (!KC.canPlace(G, type, x, y).ok) continue;
-      const c = { x: x + s / 2, y: y + s / 2 }, inR = hubs.some(h2 => KC.cheb(h2.x, h2.y, c.x, c.y) <= h2.r + 0.5) || BUILDINGS[type].hub, d = Math.hypot(x - cx, y - cy) + (inR ? 0 : 100);
+      const c = { x: x + s / 2, y: y + s / 2 }, inR = hubs.some(h2 => KC.cheb(h2.x, h2.y, c.x, c.y) <= h2.r + 0.5), d = Math.hypot(x - cx, y - cy) + (inR ? 0 : 100) + (KC.siteReach(G, type, x, y) ? 0 : 40);
       if (d < bd) { bd = d; best = { x, y }; }
     }
     return best;

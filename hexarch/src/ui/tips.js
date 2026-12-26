@@ -14,10 +14,12 @@ const TIPS = [
     title: 'Happiness', text: 'Happiness 🙂 is shared by your whole empire. Each city and citizen lowers it; different luxuries, temples, arenas and some policies raise it. Below zero, growth slows.' },
   { id: 'policy', when: (G, P) => P.culturePool >= HX.policyCost(G, P.id),
     title: 'Policies', text: 'Your culture can buy a policy. Tap 🎭. Finishing a whole tree gives a bonus, and four trees open the way to a Culture victory.' },
+  { id: 'orders', when: (G, P) => HX.groupTargets(G, P.id, 'fortify', false).length >= 4,
+    title: 'Many units waiting', text: 'The arrow beside Next unit gives one order to all of them: fortify, skip the turn, or wake. Resting units call you when an enemy comes near.' },
   { id: 'ruins', when: (G, P) => (G.ruins || []).some(t => P._vis[t]),
     title: 'Ancient ruins', text: 'Broken columns mark ancient ruins. Step on one with any land unit for a random reward: gold, science, a map, recruits, even a relic. A few hide a barbarian trap.' },
   { id: 'quest', when: (G, P) => !!P.quest,
-    title: 'Quests', text: 'You took on a quest. The 📜 button on the right shows your progress and how many turns are left. Finish in time for the reward.' },
+    title: 'Quests', text: 'You took on a quest. The 📜 button on the map shows your progress and how many turns are left. Finish in time for the reward.' },
   { id: 'hoard', when: (G, P) => G.camps.some(c => c.hoard && P._vis[c.tile]),
     title: 'A barbarian hoard', text: 'A camp marked 💎 guards a hoard. Destroy it (move a military unit onto it) to claim a relic.' },
   { id: 'meet', when: (G, P) => P.met.some(k => !G.players[k].barbarian),
@@ -33,7 +35,7 @@ const TIPS = [
   { id: 'wonder', when: (G, P) => G.cities.some(c => c.owner === P.id && HX.availableItems(G, c).some(it => HX.isWonder(it.key))),
     title: 'World wonders', text: 'A world wonder is available, at the bottom of a city\'s build list. Only one civilization can build each, so race for the ones you want.' },
   { id: 'victory', when: (G) => G.turn >= 25,
-    title: 'How to win', text: 'Tap 🏆 to see the six ways to win, how close you and your rivals are, and graphs of the game so far.' },
+    title: 'How to win', text: 'Tap ▦ at the top right, then 🏆 Victory, to see the six ways to win, how close you and your rivals are, and graphs of the game so far.' },
 ];
 function checkTips() {
   const G = UI.G; if (!G || UI.busy || !Settings.get('tips') || document.querySelector('#screens .screen') || $('modal').firstChild) return;

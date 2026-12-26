@@ -402,12 +402,54 @@ function findExploreTarget(G, u) {
 function setOrder(G, u, t) {
   if (t === 'skip') { u.skip = true; return []; }
   if (t === 'wake') { u.order = null; u.skip = false; return []; }
+  if (t === 'hold') { if (u.order) u.order.alarm = 0; return []; } // danger noted: keep the standing order
   u.order = { t }; u.skip = false;
+  if (t === 'fortify' || t === 'sleep') { u.order.watch = 1; u.order.hp = u.hp; }
   if (t === 'explore' || t === 'auto') return runOrder(G, u);
   if (t === 'heal') u.skip = false;
   return [];
 }
-function needsOrders(G, u) { return u.moves > 0 && !u.order && !u.skip; }
+function needsOrders(G, u) { return u.moves > 0 && !u.skip && (!u.order || !!u.order.alarm); }
+// ---- units on watch ----
+// A person's fortified and sleeping units keep watch: they ask for orders again when an enemy at war comes within three tiles
+// in view, when hunting fauna comes within two, or when they were hurt. They keep the order itself (and its defense bonus)
+// until it is changed, and the same enemy standing near them does not ask twice.
+const WATCH = { war: 3, fauna: 2, rest: 5 };
+function dangerNear(G, u) {
+  const vis = G.players[u.owner]._vis;
+  let best = -1, bd = 99;
+  for (const m of G.units) {
+    if (m.owner === u.owner || !UNITS[m.type].military || UNITS[m.type].cls === 'recon') continue;
+    const d = G._grid.dist(u.tile, m.tile); if (d > WATCH.war || d >= bd || !vis[m.tile]) continue;
+    if (isBarb(G, m.owner) ? d <= WATCH.fauna && faunaHostile(G, u.owner, u.tile) : atWar(G, u.owner, m.owner)) { bd = d; best = m.tile; }
+  }
+  return best;
+}
+function watchRound(G, pid) {
+  let n = 0, tile = -1, first = null;
+  for (const u of G.units) {
+    const o = u.order; if (u.owner !== pid || !o || !o.watch) continue;
+    const near = dangerNear(G, u), hurt = o.hp !== undefined && u.hp < o.hp;
+    o.alarm = hurt || (near >= 0 && !o.seen && G.turn - (o.told || -99) >= WATCH.rest) ? 1 : 0;
+    o.seen = near >= 0 ? 1 : 0; o.hp = u.hp;
+    if (o.alarm) { o.told = G.turn; n++; if (!first) { first = u; tile = near >= 0 ? near : u.tile; } }
+  }
+  if (n) logEvent(G, pid, n === 1 ? `Your ${UNITS[first.type].name} on watch reports danger close by.` : `${n} units on watch report danger close by.`, tile);
+}
+// Units grouped for orders given to many at once: soldiers waiting for orders, everyone else waiting (explorers, Riggers,
+// Colony Pods, convoys and so on), and those fortified or asleep.
+function orderGroups(G, pid) {
+  const idle = unitsNeedingOrders(G, pid), soldier = u => UNITS[u.type].military && UNITS[u.type].cls !== 'recon';
+  return { soldiers: idle.filter(soldier), others: idle.filter(u => !soldier(u)), resting: G.units.filter(u => u.owner === pid && u.order && (u.order.t === 'fortify' || u.order.t === 'sleep')) };
+}
+function bulkOrder(G, pid, kind, withOthers) {
+  const gr = orderGroups(G, pid), list = kind === 'wake' ? gr.resting : withOthers ? gr.soldiers.concat(gr.others) : gr.soldiers;
+  for (const u of list) {
+    if (kind === 'fortify' || kind === 'sleep') { if (u.order) setOrder(G, u, 'hold'); else setOrder(G, u, kind === 'fortify' && UNITS[u.type].canFortify ? 'fortify' : 'sleep'); }
+    else setOrder(G, u, kind);
+  }
+  return list.length;
+}
 function unitsNeedingOrders(G, pid) { return G.units.filter(u => u.owner === pid && needsOrders(G, u)); }
 function disbandUnit(G, u) { removeUnit(G, u); computeVisibility(G, u.owner); }
 
@@ -533,6 +575,7 @@ function beginPlayerTurn(G, pid) {
     for (const u of G.units.slice()) if (u.owner === pid && u.order && (u.order.t === 'goto' || u.order.t === 'explore' || u.order.t === 'auto')) runOrder(G, u);
   }
   computeVisibility(G, pid);
+  if (P.human && P.alive) watchRound(G, pid);
   if (!P.barbarian && P.alive) { siegeRound(G, pid); goalsRound(G, pid); }
   if (!P.barbarian && P.alive) { if (!P.minor) { digTurn(G, pid); rogueTurn(G, pid); rollEvent(G, pid); } }
 }
@@ -595,7 +638,7 @@ function fillDefaults(G) {
 }
 var HX = {
   version: HX_VERSION, defaultConfig, makeGame, serializeGame, deserializeGame,
-  findPath, reachableTiles, issueMove, findExploreTarget, runOrder, setOrder, unitsNeedingOrders, disbandUnit,
+  findPath, reachableTiles, issueMove, findExploreTarget, runOrder, setOrder, unitsNeedingOrders, orderGroups, bulkOrder, disbandUnit,
   canFoundCity, foundCity, foundCheck, beginPlayerTurn, endPlayerTurn, computeVisibility,
   unitsAt, unitById, cityById, tileYield, siteScore, cityYieldPotential, stepCost, randomSeedString, maxMoves,
 };

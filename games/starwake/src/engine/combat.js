@@ -120,20 +120,28 @@ function battle(G, s, fl) {
 function retreat(G, f) {
   if (f.path.length) return; // already leaving
   const s = G.systems[f.sys];
-  const safe = s.lanes.filter(w => !G.fleets.some(g => g.sys === w && g.prog === 0 && (g.kind === 'war' || g.kind === 'monster') && hostile(G, f.owner, g.owner)));
-  const opts = safe.length ? safe : s.lanes;
+  const open = s.lanes.filter(w => !militaryBlocked(G, f, w)), lanes = open.length ? open : s.lanes; // not into borders closed to us, if there is any other way
+  const safe = lanes.filter(w => !G.fleets.some(g => g.sys === w && g.prog === 0 && (g.kind === 'war' || g.kind === 'monster') && hostile(G, f.owner, g.owner)));
+  const opts = safe.length ? safe : lanes;
   const home = opts.find(w => G.systems[w].owner === f.owner) ?? opts[Math.floor(rnd(G) * opts.length)];
   if (home == null) return;
+  if (militaryBlocked(G, f, home)) f.expel = 1; // boxed in: let through, as when access ends
   f.path = [home]; f.order = null; f.work = 0;
   if (f.kind !== 'war') f.avoid = { sys: s.id, until: G.day + DAYS_YEAR }; // automation stays clear of this system for a year
   if (f.kind === 'war') for (const sh of f.ships) sh.hp *= 0.92;
   const e = G.empires[f.owner];
-  if (!e.ai) log(G, e.id, `${f.name} is retreating from ${s.name}.`, s.id, 'bad');
+  // a warfleet breaking off is bad news; a constructor stepping out of the way is only worth a note
+  if (!e.ai) log(G, e.id, f.kind === 'war' ? `${f.name} is retreating from ${s.name}.` : `${f.name} left ${s.name} to avoid the fighting.`, s.id, f.kind === 'war' ? 'bad' : 'info');
 }
 function starbaseDefeated(G, s, by) {
   const sb = s.sb, old = sb.owner, E = G.empires[old], B = G.empires[by];
-  if (!B) { sb.dis = 1; return; }
-  if (B.kind === 'fauna') { sb.dis = 1; sb.hp = 0; return; }
+  // each time a starbase is knocked out within ten years its repairs take longer (see sbBuildDay)
+  sb.ko = G.day - (sb.koT ?? -1e9) < DAYS_YEAR * 10 ? (sb.ko || 0) + 1 : 1; sb.koT = G.day;
+  if (!B || B.kind === 'fauna') {
+    sb.dis = 1; sb.hp = 0;
+    if (!E.ai) log(G, old, `The starbase at ${s.name} has been disabled${B ? ' by hostile creatures' : ''}!`, s.id, 'bad');
+    return;
+  }
   const hasCol = s.planets.some(pid => G.planets[pid].col && G.planets[pid].col.owner === old);
   if (hasCol) {
     sb.dis = 1; sb.hp = 0; sb.queue = [];
@@ -158,7 +166,8 @@ SW.captureSystem = captureSystem;
 // ---------- ground invasion ----------
 function landArmies(G, f, p) {
   const e = G.empires[f.owner];
-  if (!p.siege || p.siege.att !== e.id) p.siege = { att: e.id, armies: [] };
+  if (p.siege && p.siege.att !== e.id) return; // another empire's armies are fighting there: wait in orbit
+  if (!p.siege) p.siege = { att: e.id, armies: [] };
   p.siege.armies.push(...f.ships);
   removeFleet(G, f);
   if (p.col && !G.empires[p.col.owner].ai) log(G, p.col.owner, `Enemy armies have landed on ${p.name}!`, p.sys, 'bad');
@@ -170,6 +179,8 @@ function groundDay(G) {
     if (!p.siege) continue;
     const sg = p.siege, A = G.empires[sg.att];
     if (!sg.armies.length || !A.alive) { p.siege = null; continue; }
+    // the war is over, the world changed hands, or nobody is left on it: the armies go back up to orbit
+    if (p.col ? !hostile(G, sg.att, p.col.owner) : !p.prim) { liftSiege(G, p); continue; }
     const am = empMods(G, A);
     let defOwner = p.col ? G.empires[p.col.owner] : null;
     const fort = p.col ? p.col.fort : 30;
@@ -194,6 +205,18 @@ function groundDay(G) {
     }
   }
 }
+function liftSiege(G, p) {
+  const sg = p.siege, A = G.empires[sg.att]; p.siege = null;
+  const f = makeFleet(G, sg.att, p.sys, [], 'army'); f.ships = sg.armies;
+  if (!A.ai) log(G, A.id, `Our armies on ${p.name} have returned to orbit.`, p.sys, 'info');
+  const o = G.systems[p.sys].owner; if (o >= 0 && o !== sg.att) pushOutFleets(G, sg.att, o);
+}
+// the seat of government moves to the largest remaining colony when the old capital is lost
+function reseatCapital(G, E) {
+  const cols = colonies(G, E);
+  E.capital = cols.length ? cols.slice().sort((a, b) => b.col.pops - a.col.pops)[0].id : -1;
+  if (E.capital >= 0) { const nc = G.planets[E.capital].col; if (nc.bld.includes('hub')) nc.bld.splice(nc.bld.indexOf('hub'), 1, 'seat'); else if (!nc.bld.includes('seat')) nc.bld.unshift('seat'); }
+}
 function transferPlanet(G, p, to, conquest) {
   const c = p.col, from = c.owner, E = G.empires[from], T = G.empires[to];
   for (const q of c.queue) if (q.cost) for (const r in q.cost) E.res[r] += Math.round(q.cost[r] * 0.5);
@@ -209,11 +232,7 @@ function transferPlanet(G, p, to, conquest) {
     else { s.sb = { owner: to, lvl: 0, mods: [], hp: 0, sh: 0, queue: [], dis: 0 }; sbReset(G, s); }
   }
   updateOwnership(G);
-  if (E.capital === p.id) {
-    const cols = colonies(G, E);
-    E.capital = cols.length ? cols.sort((a, b) => b.col.pops - a.col.pops)[0].id : -1;
-    if (E.capital >= 0) { const nc = G.planets[E.capital].col; if (nc.bld.includes('hub')) nc.bld.splice(nc.bld.indexOf('hub'), 1, 'seat'); else nc.bld.unshift('seat'); }
-  }
+  if (E.capital === p.id) reseatCapital(G, E);
   T.stats.planetsTaken++;
   addExhaustion(G, from, to, 6);
   dirty(E); dirty(T);
@@ -228,9 +247,15 @@ function checkElimination(G, E) {
   E.alive = false;
   for (const s of G.systems) if (s.owner === E.id) { s.owner = -1; s.sb = null; for (const pid of s.planets) G.planets[pid].station = null; }
   G.fleets = G.fleets.filter(f => f.owner !== E.id);
-  for (const w of G.wars.slice()) if (w.att.includes(E.id) || w.def.includes(E.id)) { w.att = w.att.filter(x => x !== E.id); w.def = w.def.filter(x => x !== E.id); if (!w.att.length || !w.def.length) endWar(G, w, 'status'); }
-  updateOwnership(G);
   log(G, -1, `${E.name} has been destroyed.`, -1, 'major');
+  for (const w of G.wars.slice()) if (w.att.includes(E.id) || w.def.includes(E.id)) {
+    w.att = w.att.filter(x => x !== E.id); w.def = w.def.filter(x => x !== E.id); G._wp = null;
+    // an ally that fights on takes over the lead, so somebody can still make peace
+    if (w.att.length && !w.att.includes(w.lead[0])) w.lead[0] = w.att[0];
+    if (w.def.length && !w.def.includes(w.lead[1])) w.lead[1] = w.def[0];
+    if (!w.att.length || !w.def.length) endWar(G, w, 'fallen');
+  }
+  updateOwnership(G);
 }
 SW.checkElimination = checkElimination;
 function conquerPrimitive(G, p, A) {

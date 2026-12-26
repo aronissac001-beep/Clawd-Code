@@ -22,7 +22,7 @@ function monstersDay(G) {
         const owner = G.empires[p.col.owner];
         p.col.pops -= 1;
         if (p.col.pops <= 0) {
-          p.col = null; p.type = 'hollowed'; p.station = null; updateOwnership(G); dirty(owner);
+          p.col = null; p.siege = null; p.type = 'hollowed'; p.station = null; updateOwnership(G); if (owner.capital === p.id) reseatCapital(G, owner); dirty(owner);
           log(G, -1, `${p.name} has been hollowed by the Choir. Nothing lives there now.`, s.id, 'bad');
           checkElimination(G, owner);
         }
@@ -75,6 +75,7 @@ function crisisMonthly(G) {
       for (const e of alive(G)) startEvent(G, e, 'crisis_end', { hero: hero ? 'The ' + hero.name : 'No one' });
       log(G, -1, 'The Hollow Choir has been defeated.', -1, 'major');
       G.empires[G.crisisId].alive = false;
+      if (freeHollowSystems(G)) { updateOwnership(G); log(G, -1, 'The systems the Choir held are free to claim again.', -1, 'info'); }
       return;
     }
     const roam = G.fleets.filter(f => f.owner === G.crisisId && !f.stationary).length;
@@ -88,6 +89,12 @@ function crisisMonthly(G) {
       }
     }
   }
+}
+// once the Choir is beaten nobody holds the systems it took: constructors may claim them again
+function freeHollowSystems(G) {
+  let n = 0;
+  for (const s of G.systems) if (s.owner === G.crisisId) { s.owner = -1; s.sb = null; n++; }
+  return n;
 }
 function crisisArrive(G, lvl) {
   const C = G.crisis;
@@ -107,7 +114,7 @@ function crisisArrive(G, lvl) {
   for (const sid of sites) {
     const s = G.systems[sid];
     for (const f of G.fleets.filter(f => f.sys === sid && f.kind !== 'monster')) removeFleet(G, f);
-    if (s.owner >= 0) { for (const pid of s.planets) { const p = G.planets[pid]; if (p.col) { const ow = G.empires[p.col.owner]; p.col = null; p.type = 'hollowed'; checkElimination(G, ow); } } }
+    if (s.owner >= 0) { for (const pid of s.planets) { const p = G.planets[pid]; if (p.col) { const ow = G.empires[p.col.owner]; p.col = null; p.siege = null; p.type = 'hollowed'; updateOwnership(G); if (ow.capital === p.id) reseatCapital(G, ow); checkElimination(G, ow); } } }
     s.owner = G.crisisId; s.sb = null; s.special = 'rift';
     const sp = spawnMonster(G, 'hollow_spire', sid, 1, true); sp.name = 'Hollow Spire';
     spawnMonster(G, 'hollow_drone', sid, 3, false).name = 'Hollow Choir';

@@ -21,6 +21,8 @@ page.on('request', r => { if (!r.url().startsWith('file:') && !r.url().startsWit
 let fails = 0;
 const check = (c, m) => { if (!c) { fails++; console.log('FAIL:', m); } else console.log('ok:', m); };
 const shot = async n => { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); };
+// World map, lens, virtues, affinity, diplomacy, victory, goals and directive live in the command menu: open it, then tap
+const tray = async sel => { await page.tap('#btnHub'); await page.waitForSelector(sel, { state: 'visible' }); await page.tap(sel); };
 const noOverflow = async where => check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && Array.from(document.querySelectorAll('.screen, .dlg')).every(e => e.scrollWidth <= e.clientWidth + 2)), 'no horizontal overflow: ' + where);
 // closing a screen lets a waiting story or event pop up, as it should for a player; the test answers it and moves on
 const settle = async () => { await page.waitForTimeout(350); await page.evaluate(() => { if (!UI.G) return; while (HX.pendingStory(UI.G, UI.pid)) HX.resolveStory(UI.G, UI.pid, 0); if (HX.pendingEvent(UI.G, UI.pid)) HX.resolveEvent(UI.G, UI.pid, 0); closeModal(); }); };
@@ -169,8 +171,8 @@ for (let k = 0; k < 50 && (await page.evaluate(() => UI.G.turn)) < 13; k++) {
 }
 check(sawTech && sawCity, 'research and production screens reached from the end turn button');
 // landfall goals: the 🎯 button lists them with a done count
-check(await page.isVisible('#btnGoals') && /\d\/9/.test(await page.locator('#btnGoals .qn').innerText()), 'landfall goals button shows progress');
-await page.tap('#btnGoals'); await page.waitForSelector('.dlg .goals');
+check(/\d\/9/.test(await page.locator('#btnHub .qn').innerText()), 'the command button shows landfall goal progress');
+await tray('#btnGoals'); await page.waitForSelector('.dlg .goals');
 check(await page.locator('.dlg .goals .goal').count() === 9, 'goals dialog lists nine goals');
 await shot('10c-goals');
 await page.tap('.dlg button:has-text("OK")');
@@ -234,8 +236,8 @@ await page.tap('.screen .bar button:has-text("Back to map")'); await settle();
 
 // virtues from the floating button
 await page.evaluate(() => { UI.G.players[UI.pid].culturePool = 500; updateHUD(); });
-check(await page.isVisible('#btnPolicy .pip'), 'virtue badge shows when one is affordable');
-await page.tap('#btnPolicy');
+check(await page.isVisible('#alerts [data-for=btnPolicy] .pip'), 'a virtue button with a dot shows when one is affordable');
+await page.tap('#alerts [data-for=btnPolicy]');
 await page.waitForSelector('.virt.ready');
 check(await page.locator('.vtree').count() === 4, 'four virtue trees');
 await shot('16-virtues');
@@ -247,7 +249,7 @@ await page.tap('.screen .bar button:has-text("Done")'); await settle();
 
 // affinity screen
 await page.evaluate(() => { HX.gainAff(UI.G, UI.pid, 'communion', 50); updateHUD(); });
-await page.tap('#btnFaith'); await page.waitForSelector('.screen h2:has-text("Affinity")');
+await tray('#btnFaith'); await page.waitForSelector('.screen h2:has-text("Affinity")');
 check(await page.locator('.affcard').count() === 3, 'three affinities shown');
 check(await page.evaluate(() => HX.affLevel(UI.G.players[UI.pid], 'communion') >= 2), 'affinity levels rise');
 await shot('17-affinity');
@@ -255,12 +257,12 @@ await noOverflow('affinity');
 await page.tap('.screen .bar button:has-text("Done")'); await settle();
 
 // lens, world map, log
-await page.tap('#btnLens'); await page.waitForTimeout(200);
+await tray('#btnLens'); await page.waitForTimeout(200);
 check(await page.evaluate(() => Settings.get('lens') === 'yields'), 'yields lens toggles');
 await shot('18-lens');
-await page.tap('#btnLens'); await page.waitForTimeout(100);
+await tray('#btnLens'); await page.waitForTimeout(100);
 check(await page.evaluate(() => Settings.get('lens') === 'off'), 'lens toggles off');
-await page.tap('#btnWorld'); await page.waitForSelector('.worldwrap canvas');
+await tray('#btnWorld'); await page.waitForSelector('.worldwrap canvas');
 await shot('19-world');
 const wb = await page.locator('.worldwrap canvas').boundingBox();
 await page.touchscreen.tap(wb.x + wb.width * 0.3, wb.y + wb.height * 0.5);
@@ -326,8 +328,10 @@ check(await page.isVisible('#sel button:has-text("Declare war")'), 'tapping a un
 await page.tap('#sel button:has-text("Cancel")');
 // diplomacy: an AI offer waits in the inbox
 const gold0 = await page.evaluate(t => { const G = UI.G; G.players[t].gold = 300; G.players[UI.pid].gold = 400; G.offers.push({ id: G.nextId++, kind: 'deal', from: t, to: UI.pid, items: [{ by: t, kind: 'gold', amount: 40 }], turn: G.turn }); updateHUD(); return G.players[UI.pid].gold; }, setup.them);
-check(await page.isVisible('#btnDip .pip'), 'diplomacy button shows a dot for a waiting offer');
-await page.tap('#btnDip'); await page.waitForSelector('.screen h2:has-text("Diplomacy")');
+check(await page.isVisible('#alerts [data-for=btnDip] .pip'), 'a diplomacy button with a dot shows for a waiting offer');
+await page.tap('#btnHub'); check(await page.isVisible('#btnDip .pip'), 'the command menu shows the same dot'); await page.tap('#hub', { position: { x: 20, y: 600 } });
+check(!(await page.isVisible('#btnDip')), 'tapping beside the command menu closes it');
+await page.tap('#alerts [data-for=btnDip]'); await page.waitForSelector('.screen h2:has-text("Diplomacy")');
 await shot('23-diplomacy');
 await noOverflow('diplomacy');
 await page.tap('.offer button:has-text("Accept")'); await page.waitForTimeout(100);
@@ -425,14 +429,14 @@ if (spy !== null) { await page.waitForTimeout(300); check(await page.isVisible('
 await page.evaluate(() => closeScreens());
 const fc = await page.evaluate(() => { const G = UI.G, M = G.players.find(x => x.minor && x.alive); if (!M) return null; const P = G.players[UI.pid]; if (!P.met.includes(M.id)) { P.met.push(M.id); M.met.push(UI.pid); } P.gold = Math.max(P.gold, 3000); return M.id; });
 if (fc !== null) {
-  await page.tap('#btnDip'); await page.waitForSelector('.screen h3:has-text("Outposts")');
+  await tray('#btnDip'); await page.waitForSelector('.screen h3:has-text("Outposts")');
   const card = page.locator('.relcard', { has: page.locator('button:has-text("Absorb")') }).first();
   await card.locator('button:has-text("Gift")').first().tap(); await page.waitForTimeout(150);
   check(await page.evaluate(id => HX.influence(UI.G, id, UI.pid) > 0, fc), 'gifting credits raises influence with an outpost');
   await shot('31-outposts');
   await page.evaluate(id => { UI.G.players[id].inf[UI.pid] = 100; }, fc);
   await page.tap('.screen .bar button:has-text("Done")'); await settle();
-  await page.tap('#btnDip'); await page.waitForSelector('.screen h3:has-text("Outposts")');
+  await tray('#btnDip'); await page.waitForSelector('.screen h3:has-text("Outposts")');
   await page.locator('.relcard button.pri:has-text("Absorb")').first().tap(); await page.tap('.dlg button:has-text("Absorb")');
   check(await page.evaluate(id => !UI.G.players[id].alive, fc), 'absorb an outpost from the diplomacy screen');
   await page.tap('.screen .bar button:has-text("Done")'); await settle();
@@ -443,7 +447,7 @@ check(await page.isVisible('.screen .item.great'), 'colony screen lists planetar
 await page.locator('.screen .item.great').first().tap(); await page.waitForTimeout(100);
 check(await page.evaluate(() => HX.isWonder((HX.ownCities(UI.G, UI.pid)[0].build || {}).key || '')), 'pick a wonder to build');
 await page.tap('.screen .bar button:has-text("Back to map")'); await settle();
-await page.tap('#btnVic'); await page.waitForSelector('.screen h2:has-text("Victory")');
+await tray('#btnVic'); await page.waitForSelector('.screen h2:has-text("Victory")');
 check(await page.locator('.screen .vcard').count() >= 6, 'victory screen shows every condition');
 check(await page.isVisible('.screen canvas.chart'), 'history chart is drawn');
 await page.tap('.screen .seg button:has-text("Science")');

@@ -1,7 +1,7 @@
 // ===== core.js : namespace, seeded RNG, helpers, names, graph search =====
 'use strict';
 var SW = {};
-var SW_VERSION = '1.0.0';
+var SW_VERSION = '1.1.0';
 var SAVE_FORMAT = 1;
 var DAYS_MONTH = 30, DAYS_YEAR = 360;
 

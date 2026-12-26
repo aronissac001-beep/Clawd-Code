@@ -65,7 +65,7 @@ function showCity(c) {
         religionKv(G, c)),
       h('h3', null, 'Producing'),
       h('div', { class: 'card' },
-        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemIcon(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurns(c, r)} turns`))),
+        cur ? [h('div', { class: 'row' }, h('div', { class: 'ic', style: 'font-size:22px' }, itemIcon(cur)), h('div', { class: 'grow' }, h('b', null, HX.itemName(cur)), h('div', { class: 'note', style: 'margin:0' }, `${fmtN(c.prod)}/${HX.itemCost(G, cur, c.owner)} · ${prodTurnsText(c, r)}`))),
           h('div', { class: 'prog' }, h('i', { style: `width:${pct}%` })),
           h('div', { class: 'row' }, h('button', { class: 'grow', disabled: !buy.ok || UI.busy, onclick: () => { HX.buyItem(G, c); flushLog(); render(); } }, buy.cost !== undefined ? `Buy now for ${buy.cost}💰` : 'Buy'),
             h('button', { onclick: () => { c.build = c.queue.shift() || null; render(); } }, 'Remove'))]
@@ -102,7 +102,7 @@ function showCity(c) {
 function techUnlocks(t) {
   const out = [];
   for (const B of BUILDINGS) if (B.tech === t.key && !B.hidden) out.push([itemGlyph({ k: 'b', key: B.key }) + ' ' + B.name, false, B.wonder || B.project]);
-  for (let i = 1; i < IMPROV.length; i++) if (IMPROV[i].tech === t.key) out.push(['🛠️ ' + IMPROV[i].name, false]);
+  for (let i = 1; i < IMPROV.length; i++) if (IMPROV[i].tech === t.key) out.push([[improvementIcon(IMPROV[i].key, 22), ' ' + IMPROV[i].name], false]);
   for (const k of BUILDABLE_UNITS) if (UNITS[k].tech === t.key) out.push([[unitPortrait(k, null, 22), ' ' + UNITS[k].name], false]);
   for (const R0 of RES) if (R0.reveal === t.key) out.push([R0.glyph + ' Reveals ' + R0.name, false]);
   if (t.key === 'railroad') out.push(['🛤️ Railroad', false]);
@@ -202,7 +202,7 @@ function showEmpire() {
     rep.cities.map(({ c, r }) => h('button', { class: 'cityrow', onclick: () => showCity(c) },
       h('div', { class: 'tx' }, h('b', null, (c.capital ? '★ ' : '') + c.name + ` · ${c.pop}`),
         h('div', { class: 'b' }, `🌾${fmtSigned(r.foodNet)} ⚙️${fmtN(r.prod)} 💰${fmtSigned(r.gold - r.upkeep)} 🔬${fmtN(r.sci)} 🎭${fmtN(r.cul)}`),
-        h('div', { class: 'b' }, c.build ? `${HX.itemName(c.build)} · ${prodTurns(c, r)} turns` + (rep.conn.road.has(c.id) ? ' · 🛣️ linked' : '') : 'Nothing in production')),
+        h('div', { class: 'b' }, c.build ? `${HX.itemName(c.build)} · ${prodTurnsText(c, r)}` + (rep.conn.road.has(c.id) ? ' · 🛣️ linked' : '') : 'Nothing in production')),
       h('span', null, '›'))),
     h('div', { class: 'bar' }, h('button', { class: 'pri', onclick: backToMap }, 'Back to map'))));
 }

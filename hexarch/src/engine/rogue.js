@@ -335,7 +335,7 @@ function offerQuest(G, pid) {
 function rewardText(r) { return r.relic ? `${RELI[r.relic].glyph} ${RELI[r.relic].name} (relic)` : `${r.gold} gold`; }
 function questInfo(G, pid, q) {
   const Q = QUESTI[q.key], P = G.players[pid];
-  return { key: q.key, name: Q.name, glyph: Q.glyph, text: Q.text(q), reward: rewardText(q.reward), cur: Math.max(0, Q.cur(G, pid, P, q)), need: q.need,
+  return { key: q.key, name: Q.name, glyph: Q.glyph, text: Q.text(q), reward: rewardText(q.reward), relic: q.reward.relic || null, gold: q.reward.gold || 0, cur: Math.max(0, Q.cur(G, pid, P, q)), need: q.need,
     left: q.until !== undefined ? q.until - G.turn : questTurns(G, q.turns) };
 }
 function pendingQuestOffer(G, pid) { const P = G.players[pid]; return P.questOffer ? P.questOffer.map(q => questInfo(G, pid, q)) : null; }

@@ -13,7 +13,10 @@ var SPECIES_PRESETS = [
 
 function log(G, eid, msg, sys, kind) {
   G.log.push({ d: G.day, e: eid, m: msg, s: sys == null ? -1 : sys, k: kind || 'info' });
-  if (G.log.length > 600) G.log.splice(0, G.log.length - 500);
+  if (G.log.length > 600) { // drop the oldest entries; readers that remember a position (uiLog, the log pip) move with it
+    const n = G.log.length - 500; G.log.splice(0, n);
+    G.uiLog = Math.max(0, (G.uiLog || 0) - n); G.logCut = (G.logCut || 0) + n;
+  }
 }
 SW.log = log;
 function dateOf(day) { const y = START_YEAR + Math.floor(day / DAYS_YEAR), m = Math.floor((day % DAYS_YEAR) / DAYS_MONTH) + 1, d = day % DAYS_MONTH + 1; return { y, m, d }; }
@@ -219,7 +222,11 @@ function serializeGame(G) { return JSON.stringify(G, (k, v) => (k.charCodeAt(0) 
 function deserializeGame(str) {
   const G = JSON.parse(str);
   if (!G || G.v !== SAVE_FORMAT || !Array.isArray(G.systems)) throw new Error('Not a Starwake save');
+  if (G.uiLog > G.log.length) G.uiLog = G.log.length;
+  if (G.crisis && G.crisis.stage === 3) freeHollowSystems(G);
   updateOwnership(G);
+  // saves from before 1.1 could hold an empire whose capital the Hollow Choir had emptied
+  for (const e of G.empires) if (e.kind === 'major' && e.alive) { const p = G.planets[e.capital]; if (!p || !p.col || p.col.owner !== e.id) { reseatCapital(G, e); updateOwnership(G); } }
   return G;
 }
 SW.serializeGame = serializeGame; SW.deserializeGame = deserializeGame;

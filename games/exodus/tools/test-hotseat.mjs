@@ -21,6 +21,8 @@ page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.
 let fails = 0;
 const check = (c, m) => { if (!c) { fails++; console.log('FAIL:', m); } else console.log('ok:', m); };
 const shot = async n => { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); };
+// World map, lens, virtues, affinity, diplomacy, victory, goals and directive live in the command menu: open it, then tap
+const tray = async sel => { await page.tap('#btnHub'); await page.waitForSelector(sel, { state: 'visible' }); await page.tap(sel); };
 await page.goto(file); await page.waitForTimeout(400);
 await page.evaluate(() => { Settings.set('tips', false); Settings.set('confirmEnd', false); });
 await page.tap('text=New game'); await page.waitForTimeout(150);
@@ -54,7 +56,7 @@ check(await page.isVisible('.dlg h4:has-text("Choose where the ark comes down")'
 await page.evaluate(() => closeModal());
 // a deal offered to the other human waits for their turn
 await page.evaluate(() => { const G = UI.G; G.players[0].met.push(1); G.players[1].met.push(0); G.players[0].gold = 100; });
-await page.tap('#btnDip'); await page.waitForSelector('.screen h2:has-text("Diplomacy")');
+await tray('#btnDip'); await page.waitForSelector('.screen h2:has-text("Diplomacy")');
 await page.locator('.relcard', { hasText: 'Tidecall' }).locator('button:has-text("Trade")').tap();
 await page.locator('.chip.add').filter({ hasText: /(^|\D)25$/ }).first().tap(); // the credits icon may be drawn, so match the amount
 await page.tap('.screen button:has-text("Send offer")'); await page.waitForTimeout(150);

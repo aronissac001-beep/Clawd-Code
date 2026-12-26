@@ -153,6 +153,8 @@ function sendGift(G, a, b) {
   A.res.energy -= 100; G.empires[b].res.energy += 100; addOpinion(G, G.empires[b], a, 'Gifts', 15, 2400); log(G, a, `Gift sent to the ${G.empires[b].name}.`, -1, 'diplo'); return null;
 }
 function insult(G, a, b) {
+  const r = rel(G, a, b); if ((r.insult || 0) > G.day) return 'Your last insult still stings: wait until ' + dateStr(r.insult);
+  r.insult = G.day + DAYS_YEAR;
   addOpinion(G, G.empires[b], a, 'Insulted us', -40, 3600); G.empires[a].res.influence += 10;
   log(G, a, `We insulted the ${G.empires[b].name}. (+10 influence)`, -1, 'diplo'); log(G, b, `The ${G.empires[a].name} has insulted us!`, -1, 'diplo'); return null;
 }
@@ -189,10 +191,11 @@ function declareWar(G, a, b, goal) {
   // defensive allies join
   for (const e of alive(G)) if (e.id !== a && e.id !== b && rel(G, b, e.id).treaties.alliance && !rel(G, e.id, a).treaties.alliance) { w.def.push(e.id); }
   G.wars.push(w); G._wp = null;
-  for (const x of w.att) for (const y of w.def) { delete rel(G, x, y).treaties.nap; delete rel(G, y, x).treaties.nap; dirty(G.empires[x]); dirty(G.empires[y]); }
+  for (const x of w.att) for (const y of w.def) { for (const k of ['nap', 'trade', 'research', 'access']) { delete rel(G, x, y).treaties[k]; delete rel(G, y, x).treaties[k]; } dirty(G.empires[x]); dirty(G.empires[y]); }
   log(G, -1, `The ${A.name} has declared war on the ${B.name} (${WAR_GOALS[goal].name}).`, G.planets[B.capital] ? G.planets[B.capital].sys : -1, 'war');
   if (w.def.length > 1) log(G, -1, `${w.def.slice(1).map(x => G.empires[x].name).join(', ')} joined the war to defend their ally.`, -1, 'war');
   if (!B.ai) startEvent(G, B, 'war_declared', { other: a, goal });
+  for (const x of w.def.slice(1)) if (!G.empires[x].ai) startEvent(G, G.empires[x], 'war_declared', { other: a, goal, ally: b });
   return null;
 }
 SW.declareWar = declareWar;
@@ -247,7 +250,7 @@ function endWar(G, w, outcome, winnerSide) {
     const goal = winnerSide === 'att' ? w.goal : 'humiliate';
     applyWarGoal(G, W, L, goal);
     log(G, -1, `The ${w.name} is over: the ${L.name} yielded to the ${W.name} (${WAR_GOALS[goal].name}).`, -1, 'peace');
-  } else log(G, -1, `The ${w.name} ended in a white peace.`, -1, 'peace');
+  } else log(G, -1, outcome === 'fallen' ? `The ${w.name} is over: one side has no one left to fight.` : `The ${w.name} ended in a white peace.`, -1, 'peace');
 }
 SW.endWar = endWar;
 function applyWarGoal(G, W, L, goal) {
