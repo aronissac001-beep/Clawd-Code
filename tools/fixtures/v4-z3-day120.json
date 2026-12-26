@@ -229,10 +229,10 @@
  },
  "ms": 768828,
  "rebaselined": {
-  "commit": "e138278",
-  "dirty": true,
+  "commit": "eeff6a6",
+  "dirty": false,
   "date": "2026-12-26",
-  "note": "v0.10.3 ALCH2 and SAFE: an old hold that knows Alchemy knows Mixtures too (its knowledge record, and which document a trader brings); people step over sconces and rugs, and what the hold needs first is made first",
+  "note": "v0.10.4: whoever fled a fire keeps two tiles from the flames and moves on when it reaches them",
   "hour": {
    "tick": 1732200,
    "hash": "f8c678d4777adf12",
@@ -371,7 +371,7 @@
   },
   "day2": {
    "tick": 1760400,
-   "hash": "6e81b155e74d2ad3"
+   "hash": "55d6b80aadba96e0"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

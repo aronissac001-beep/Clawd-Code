@@ -4,7 +4,7 @@
 // Oracle: every chain is reachable from a biome's raw goods; the bot makes one item of each chain by day 120.
 // Plus: the rows exist and validate, no new kind sits in a leaf a trader sells (a hold without the workshops rolls the
 // same trader stock: the legacy-hash rule), and in a real colony each chain makes its first goods within days.
-// The day-120 bot run takes a few minutes; CHAINS_QUICK=1 skips it.
+// The bot run (it stops once every chain has its goods) takes a few minutes; CHAINS_QUICK=1 skips it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTENT, validateContent } from '../../js/data/index.js';
@@ -266,7 +266,9 @@ test('W6.2a and W6.2b oracle: the bot makes one item of each chain by day 120', 
       }
     }
   };
-  const r = await runBot4({ seed: 1, days: 120, onDay });
-  console.log(`# bot v4 seed 1: workshops ${JSON.stringify(placed)}; first chain goods on day ${JSON.stringify(first)}; alive ${r.metrics.colonists.alive}`);
+  // the run ends on the day the last chain has its goods (day 34 in v0.10.3), at the latest on day 120: the oracle asks no more
+  const DONE = Symbol('every chain has made its goods');
+  try { await runBot4({ seed: 1, days: 120, onDay: (s, d) => { onDay(s, d); if (Object.keys(CHAINS).every((b) => first[b] !== undefined)) throw DONE; } }); } catch (e) { if (e !== DONE) throw e; }
+  console.log(`# bot v4 seed 1: workshops ${JSON.stringify(placed)}; first chain goods on day ${JSON.stringify(first)}`);
   for (const bench of Object.keys(CHAINS)) assert.ok(first[bench] !== undefined && first[bench] <= 120, `${bench}: no product by day 120`);
 });
