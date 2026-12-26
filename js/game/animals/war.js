@@ -24,6 +24,7 @@ import { MIL2 } from '../../data/military2.js';
 import { mil2On } from '../defence/plans.js';
 import { ensureMil, squadLeader, maxSquads } from '../people/draft.js';
 import { animVoxel, animalById } from './spawn.js';
+import { heldMix } from '../threat/mixstate.js';   // v0.10.3 THROW
 
 export const WAR_EVERY = 10;
 const keys = (o) => Object.keys(o).map(Number).sort((p, q) => p - q);
@@ -131,7 +132,7 @@ export function warSystem(s) {
     const r = m.wa[k];
     if (!r.w || !r.q) continue;
     const a = animalById(s, k);
-    if (!a || (a.st && a.st.mode === 'manhunt')) continue;
+    if (!a || (a.st && a.st.mode === 'manhunt') || heldMix(a)) continue;   // v0.10.3 THROW
     const lead = squadLeader(s, r.q);
     if (!lead || !lead.drafted) continue;
     a.pen = null;

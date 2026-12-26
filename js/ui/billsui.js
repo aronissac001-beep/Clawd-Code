@@ -10,6 +10,7 @@ import { untilTarget } from '../game/work/bills.js';
 import { addonLines, settable, canSet, cutGemValue } from '../game/work/addons.js';
 import { t } from './strings.js';
 import { billWhy } from './why.js';
+import { alchBench, chemicals, mixBillName, mixBillLine, mixBillHave, mixBillText, mixBillWhy } from './alchui.js';   // v0.10.3 AUI: the Alchemist's bench
 
 const MODES = Object.freeze([['count', t('billsui.count')], ['until', t('billsui.until')], ['forever', t('billsui.forever')]]);
 const ITEM = (k) => (def('item', k) || { name: k }).name;
@@ -35,8 +36,10 @@ export function smartBill(b, r) {
 }
 /** "Until 100 (have 37)", "Make 3 more", "Forever". */
 export function billText(s, bl) {
+  const mt = mixBillText(bl); if (mt) return mt;   // v0.10.3 AUI: '2 batches, 4 in all'
   if (bl.mode === 'forever') return t('billsui.forever');
   if (bl.mode === 'until') {
+    const mh = mixBillHave(s, bl); if (mh) return t('billsui.untilHave', { v1: mh.want, v2: '', have: mh.have });   // v0.10.3 AUI: counted by mixture
     const r = def('recipe', bl.recipe), k = r && r.out[0] ? r.out[0].k : null;
     const have = k ? (s.rt.stock[k] || 0) : 0;
     return t('billsui.untilHave', { v1: untilTarget(s, bl), v2: bl.perCol ? ` (${bl.n} each)` : '', have });
@@ -49,13 +52,14 @@ export function billsTab(el, ctx, b, ui) {
   const s = ctx.s;
   const send = (op, bill, ok) => { const r = ctx.send({ t: 'bill', op, bId: b.id, bill }, ok); ctx.refreshSheet(); return r; };
   if (b.st !== 'done') el.append(h('p.ec-note', { text: t('billsui.billsStartOnceThe') }));
-  if (!b.bills.length) el.append(h('p.ec-note', { text: t('billsui.noBillsAddOne') }));
+  const al = alchBench(el, ctx, b, ui); if (al === 'all') return;   // v0.10.3 AUI: it asks what a mixture should do; the bills follow its first screen
+  if (!b.bills.length && !al) el.append(h('p.ec-note', { text: t('billsui.noBillsAddOne') }));
   // Z2.4: the bench's add-ons (built beside it, or a master's set) and what each adds
   let ad = [];
   try { ad = addonLines(s, b); } catch (_) { ad = []; }
   if (ad.length) el.append(h('p.ec-note.ec-addons', { text: 'Add-ons: ' + ad.map(([n, verb, on]) => `${n} (${on ? 'built' : t('billsui.notBuilt')}${verb ? ': ' + verb : ''})`).join('; ') + '.' }));
   b.bills.forEach((bl, i) => {
-    const r = def('recipe', bl.recipe) || { name: bl.recipe, in: [], out: [] };
+    const r0 = def('recipe', bl.recipe) || { name: bl.recipe, in: [], out: [] }, mn = mixBillName(bl), r = mn ? { ...r0, name: mn } : r0;   // v0.10.3 AUI: 'Flask of healing mist'
     const auto = (structDef(b.def).workbench.autoBills || []).some((a) => a.recipe === bl.recipe);
     const rm = h('button.ec-ibtn.ec-mini', { type: 'button', 'data-act': 'bill-remove', 'aria-label': t('billsui.remove', { name: r.name }), html: icon('x') });
     onTap(rm, () => send('remove', { i }, t('billsui.removed', { name: r.name })));
@@ -75,9 +79,9 @@ export function billsTab(el, ctx, b, ui) {
     const moreB = h('button.ec-tchip', { type: 'button', 'data-act': 'bill-more', text: ui.more.has(i) ? t('billsui.less') : t('billsui.more') });
     onTap(moreB, () => { if (ui.more.has(i)) ui.more.delete(i); else ui.more.add(i); ctx.refreshSheet(); });
     const row = h('div.ec-bill', { 'data-bill': String(i) }, top,
-      h('div.ec-bill-sub', { text: `${billText(s, bl)} · ${recipeLine(r)}` }),
+      h('div.ec-bill-sub', { text: `${billText(s, bl)} · ${mixBillLine(bl) || recipeLine(r)}` }),
       h('div.ec-bill-ctl', null, mode, minus, n, plus, pause, moreB));
-    const why = billWhy(s, b, bl);   // v0.9.6: a bill that cannot start says what it waits for and where that comes from
+    const mw = b.st === 'done' ? mixBillWhy(s, bl) : null, why = mw ? { text: mw } : billWhy(s, b, bl);   // v0.10.3 AUI: a mixture's own ingredients; v0.9.6: a bill that cannot start says what it waits for and where that comes from
     if (why) row.insertBefore(h('p.ec-note.ec-why', { role: 'status', 'data-why': 'bill', text: why.text }), row.lastChild);
     if (bl.recipe === SET_GEM) row.append(setGemPickers(s, bl, (ing) => send('edit', { i, ingredients: ing })));   // v0.8 GEM
     if (ui.more.has(i)) {
@@ -94,9 +98,9 @@ export function billsTab(el, ctx, b, ui) {
     }
     el.append(row);
   });
-  const recipes = benchRecipes(b);
+  const recipes = al ? chemicals(s, benchRecipes(b)) : benchRecipes(b);   // v0.10.3 AUI: mixtures are not picked from the grid
   if (b.bills.length < 10 && recipes.length) {
-    el.append(h('h3.ec-sub', { text: t('billsui.addABill') }));
+    el.append(h('h3.ec-sub', { text: al ? t('alch.chemicals') : t('billsui.addABill') }));
     const grid = h('div.ec-grid');
     for (const r of recipes) {
       const sm = smartBill(b, r);

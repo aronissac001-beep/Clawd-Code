@@ -31,6 +31,9 @@ import { hasGrant } from '../people/perkrules.js';
 import { spawn, getItem } from '../work/items.js';
 import { ancKnows } from '../../data/ancestries.js';
 import { CIVKINDS } from '../../data/realm/civkinds.js';
+// ---- v0.10.3 MIX: recipes for mixtures come the same ways (all quiet while ALCH2 is off or Mixtures is unknown) ----
+import { bringRecipe, learnMix, recipeIn, recipeTitle, mixesOn, mixName } from './alchemy.js';
+import { ALCH, ALCH_WORDS } from '../../data/alchemy.js';
 import { KSRC, KSRC_WORDS as WD, SKILL_TECHS, GEAR_TECHS, SIEGE_TECHS, BEAST_TECHS, HOST_TECHS, ROLE_PEOPLES, FOE_ROLE } from '../../data/knowsources.js';
 
 const FULL = 1000;
@@ -42,7 +45,7 @@ const nameOf = (id) => (def('tech', id) || { name: id }).name;
 const rec = (s) => s.colony.ksrc || (s.colony.ksrc = { v: KSRC.v, n: 0, foe: [] });
 
 // ---- choosing what a source teaches ------------------------------------------------------------------------------------
-const dark = (t) => { const r = registry(); return !!(r && r.gated && r.gated('era', t.era)); };
+const dark = (t) => { const r = registry(); return !!(r && r.gated && (r.gated('era', t.era) || (t.gate && r.gated('tech', t.id)))); };   // v0.10.3: a gated row is not there
 /** Understanding of a technology now (0-1000; 1000 when it is known). */
 const under = (s, id) => (hasTech(s, id) ? FULL : (K.know(s, id) || {}).u | 0);
 /** Can the hold still learn anything of it? */
@@ -142,6 +145,10 @@ export function settlerJoins(s, c, know = null) {
   if (!rows.length) rows = settlerRows(s, c);
   const got = teach(s, rows, { from: 'settler', label: String(c.name) });
   if (got.length) rec(s).n++;
+  if (mixesOn(s) && lifeStage(c) !== 'child' && Math.max(lvl(c, 'medicine'), lvl(c, 'lore')) >= ALCH.settlerLvl) {   // v0.10.3 MIX: someone who knows herbs or lore
+    const h = hash32(seedOf(s), 'mix', 'settler', c.id), mx = h % 100 < ALCH.settlerPct ? bringRecipe(s, h >>> 7) : null;
+    if (mx) learnMix(s, mx, 'settler', String(c.name).split(' ')[0]);
+  }
   return got;
 }
 /** A tavern or hall guest who asks to stay: the line for their letter (kept on the guest as v.ks). */
@@ -212,6 +219,10 @@ export function foeLesson(s, raid, live, { gear = () => null, fled = 0, report =
   const got = teach(s, rows, { from: 'foe', label: fill(label, { people: kp.n }) });
   const lines = got.length ? [fill(text, { people: kp.n, techs: techList(got) })] : [];
   if (live.kb) lines.push(fill(WD.book, { book: live.kb }));
+  if (men.length && kp.n && mixesOn(s) && (h >>> 9) % 100 < ALCH.foePct) {   // v0.10.3 MIX: a recipe among their things
+    const mx = bringRecipe(s, h >>> 3);
+    if (mx && learnMix(s, mx)) lines.push(fill(ALCH_WORDS.foeLine, { name: mixName(mx).toLowerCase() }));
+  }
   if (!lines.length) return null;
   const line = lines.join('. ');
   if (report) { const r = rec(s); r.foe.push([raid.id, line]); if (r.foe.length > 8) r.foe.shift(); }
@@ -267,12 +278,15 @@ export function docReadable(s, it) {
 }
 /** Would reading this item teach anything now? (the cheap test the work giver asks of every book, every tick) */
 export function docTeaches(s, it) {
+  if (recipeIn(s, it)) return true;   // v0.10.3 MIX
   if (isDocTablet(it)) { for (const x of all('tech')) if (teachable(s, x.id)) return true; return false; }
   const id = docOf(it);
   return !!id && teachable(s, id);
 }
 /** A new document's title: about the best of `list` (else the frontier), not one already on a shelf unread. null: all known. */
 export function newDoc(s, list, h, who = null) {
+  const mx = mixesOn(s) && (h >>> 11) % 100 < ALCH.docPct ? bringRecipe(s, h >>> 2) : null;   // v0.10.3 MIX: some are recipes
+  if (mx) return recipeTitle(mx);
   const id = pickTechs(s, list, 1, { any: true, h, skip: covered(s) })[0];
   return id ? docName(id, who) : null;
 }
@@ -287,6 +301,8 @@ export function scholarDoc(s, v) {
 export function ruinDoc(s, seed) { const name = newDoc(s, [], hash32(seed >>> 0, 'ksrc', 'ruin')); return name ? { name, q: KSRC.doc.q.ruin } : null; }
 /** Read a document (a stack or the bundle in a reader's hands): teach once, mark it read. Returns the rows taught. */
 export function readDoc(s, col, it) {
+  const mx = recipeIn(s, it);
+  if (mx) { it.name += WD.read; learnMix(s, mx, 'document', col ? String(col.name).split(' ')[0] : null); return []; }   // v0.10.3 MIX: its letter says the rest
   const r = docReadable(s, it);
   if (!r) return [];
   const book = it.name, deep = hasGrant(col, 'deep_reader'), src = { from: 'document', label: fill(WD.labelDoc, { book }) };

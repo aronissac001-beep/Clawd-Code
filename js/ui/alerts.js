@@ -1,6 +1,6 @@
 // Alerts (owner I; doc 10.6): conditions shown while they hold, as the right-edge icon stack (4
 // visible, "+N"). Tap: jump to the subject. Long-press: explain, with "Snooze 1 day".
-// Rules (most urgent first): the hold is falling (no one free and able: the fall clock, 1.3), raid, fire, starving, bleeding, downed, infection, taint rising, cold,
+// Rules (most urgent first): the hold is falling (no one free and able: the fall clock, 1.3), raid, fire, shut in (v0.10.3), starving, bleeding, downed, infection, taint rising, cold,
 // mood break risk, demand unmet (Ember-touched), letter waiting, manhunter, idle colonists, no doctor,
 // food < 3 days (v0.6.2: no Hearth fuel alert; the advice rule 'hearth_fuel' covers fires), unburied corpses, stockpile full, bed missing, trader here,
 // cave-in rumbling. (Stage 2.9: no "perk to choose": perks are earned, EMBERCROWN-FORTRESS.md 3.1.)
@@ -21,6 +21,7 @@ import { announce } from './a11y.js';
 import { holdWaits, foodCutOff } from './why.js';
 import { holdFloodVoxel } from './fluids2text.js';
 import { tierAlert } from './techtree.js';   // v0.10 TREE
+import { shutInPeople } from '../game/work/escape.js';   // v0.10.3 SAFE
 
 // Z3.5: a threat that enters below the surface (a breach up a seep, a cavern pack, the Lamplost) is the
 // 'breach' alert with its level; the 'raid' alert keeps the surface threats. Flood and ember: the moving
@@ -124,6 +125,18 @@ export const ALERT_RULES = Object.freeze([
       if (!f || !f.length) return null;
       const i = f[0][0];
       return { text: f.length === 1 ? $t('alerts.aFireIsBurning') : $t('alerts.tilesOnFire', { length: f.length }), why: 'Colonists put out fires in the home area by themselves; rain helps. Wood, plants and wooden floors burn; stone does not.', target: { tile: tileTarget(i) } };
+    },
+  },
+  {
+    // v0.10.3 SAFE: cut off from the hold by water, rock, a barred door or a wall (work/escape.js): the tap goes there and
+    // opens their card, whose first button gets them out
+    id: 'shutin', icon: 'alert', tone: 'bad',
+    test(s) {
+      const l = safe(() => shutInPeople(s), []);
+      if (!l.length) return null;
+      const w = l.find((x) => !x.out && !x.ordered) || l[0], name = w.name.split(' ')[0];
+      return { text: l.length === 1 ? $t('safe.alert', { name }) : $t('safe.alertMany', { name, n: l.length - 1 }),
+        why: $t(w.out ? 'safe.whyOut' : w.ordered ? 'safe.whyHelp' : w.wet ? 'safe.whyWet' : 'safe.why', { name }), target: { colonist: w.id } };   // t-keys: safe.why safe.whyOut safe.whyHelp safe.whyWet
     },
   },
   {

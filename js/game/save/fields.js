@@ -240,3 +240,25 @@ export const MECH2_JSON_FIELDS = Object.freeze({ world: ['mech2'] });
 // changes when something is built or breaks) and pipeNets (what they hold; it changes while they run), both described at the top of
 // js/game/world/pipes.js. On a building: steam { fuel, lit, p, warn, s? }, a boiler's fire (core/schema.js), which used to be lost.
 export const PIPE_JSON_FIELDS = Object.freeze({ colony: ['pipes', 'pipeNets'], bld: ['steam'] });
+
+// ---- v0.10.3 MIX (mixtures) ----
+// No codec change: json that travels whole, made once the hold knows Mixtures while ALCH2 is on. On s.colony: alch { v: 1,
+// book: [key] (the mixtures the hold knows, oldest first), bad: [key] (those that spoil), st: 1 once the first recipes were
+// given } (js/game/colony/alchemy.js). A key is 'base+ingredient[+ingredient]' and sits in a stack's own `m` (its material) on
+// the four items potion, flask, coated and vessel; a bill of one carries ingredients: { mix: key }; its craft toil, mix.
+export const MIX_JSON_FIELDS = Object.freeze({ colony: ['alch'], bill: ['ingredients'] });
+
+// ---- v0.10.3 THROW (mixtures at work) ----
+// No codec change: json that travels whole, made when a mixture is first used while ALCH2 is on. On anyone's hp (a colonist, a
+// foe, an animal, a guest's plain copy): mx [[effect, until, strength, held 0/1, key, by, from, hop x, hop y]], mxT the tick a
+// thrower may throw again; on an animal's hp: mxSt, the mind it goes back to. On a colonist's gear: flask and coat, the bundles
+// a soldier carries. On a foe's st: mix [key, n], the flask it brought. On a squad's kit: flask, coat (keys). On s.colony: alchw
+// { v: 1, seq, on, fl (in the air), cl (clouds), li (lights), ch (cold), ice, load (engine -> key), mag (engine -> bundle), own,
+// noHeal } (js/game/threat/mixstate.js, alchfight.js). On an open battle record: mx [[name, times]].
+export const THROW_JSON_FIELDS = Object.freeze({ colony: ['alchw'], hp: ['mx', 'mxT', 'mxSt'], gear: ['flask', 'coat'], st: ['mix'] });
+
+// ---- v0.10.3 SAFE (nobody shut in) ----
+// No codec change: json that travels whole, made when someone is cut off from the hold and dropped when the last is home. On
+// s.colony: cut { v: 1, p: [[colId, since tick, 1 once the player ordered it, next try tick]], all: 1 when the whole band stands
+// off the hold's ground } (js/game/work/escape.js). A 'getout' job keeps its way in its one toil: { t: 'getout', p: [tile], st }.
+export const SAFE_JSON_FIELDS = Object.freeze({ colony: ['cut'] });

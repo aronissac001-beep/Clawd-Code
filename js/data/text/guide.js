@@ -11,6 +11,8 @@
 //   cards      the Help cards (help.js HELP_CARDS, in order) -> the rule article each one stands for
 // Later waves add rows in their own marked section at the end of `articles` (F1: "appear automatically").
 
+import { alch2On } from '../../game/core/flags.js';   // v0.10.3 AUI: its articles come with the flag
+
 // ---- v0.10.0: how research works, and one article per source (numbers: js/data/research.js KNOW, js/data/knowsources.js KSRC) ----
 const KNOWLEDGE = [
   { id: 'rule.research', title: 'How research works', kind: 'rule', aliases: ['research', 'tech', 'technology', 'technologies', 'lore', 'scholar', 'study', 'era', 'discover', 'learn', 'knowledge', 'tree'],
@@ -28,6 +30,16 @@ const KNOWLEDGE = [
   { id: 'rule.learn_books', title: 'Books and tablets', kind: 'rule', aliases: ['book', 'books', 'document', 'documents', 'tablet', 'old crown tablet', 'read', 'reading', 'nothing to read'],
     text: 'Some books are about a technology: their name says which. They come from caravans, ruins, beaten leaders, guests who are scholars, and peoples you have a pact with.\n\nA person with the Scholar role carries an unread book to a Study desk and reads it for 3 hours. It teaches a quarter to a third of its technology, once. Afterwards it is marked read and is an ordinary book.\n\nOld Crown tablets are read the same way. The first two each teach a whole technology of the Old Crown, and later ones half of one.',
     see: ['rule.research', 'structure.study', 'rule.ruins', 'rule.trade'] },
+];
+
+// ---- v0.10.3 AUI: alchemy (numbers: js/data/alchemy.js) ----
+const ALCHEMY = [
+  { id: 'rule.alchemy', title: 'Alchemy', kind: 'rule', aliases: ['mixture', 'mixtures', 'potion', 'potions', 'alchemist', 'recipe book', 'base', 'ingredient', 'experiment', 'untried', 'concoction'],
+    text: 'Open the Alchemist\'s bench. Tap what a mixture should do, then how you will use it, then Make.\n\nA mixture is a base and one or two ingredients. The ingredients decide what it does; the base decides how: gently and long, or fast and hard.\n\nMix your own to find new ones. Two alike are stronger, many pairs make something new, opposites spoil. Try a mixture once and the recipe book keeps it. People, books and beaten enemies bring recipes too.',
+    see: ['rule.concoctions', 'structure.alchemist', 'structure.apothecary', 'rule.research'] },
+  { id: 'rule.concoctions', title: 'Using concoctions', kind: 'rule', aliases: ['flask', 'flasks', 'throw', 'coated arrows', 'arrows', 'siege vessel', 'grenade', 'healing flask', 'polymorph', 'change shape', 'load', 'squad flasks'],
+    text: 'Drink one, throw one, shoot one, or load one: the same mixture works all four ways.\n\nPeople > Squads, under Kit: choose the flasks and arrows a squad carries. They throw healing at their wounded and harm at foes, never where a friend stands. To throw one yourself, tap the person, Throw, then a lit tile.\n\nTap a siege engine, then Load. When the vessels run out it shoots plain shot.\n\nA blast lights nothing. Only a mixture made to burn sets fires. Whoever is asleep, frozen or turned into a hare says so on their card, with the time left.',
+    see: ['rule.alchemy', 'rule.military', 'structure.stonethrower', 'structure.alchemist'] },
 ];
 
 // ---- v0.10.2: air, pipes, steam (numbers: js/data/flow3.js) ----
@@ -137,6 +149,7 @@ export const GUIDE = Object.freeze({
     ...KNOWLEDGE,
     ...MACHINES,   // v0.10.1 MUI
     ...FLOW,   // v0.10.2 FUI
+    ...(alch2On() ? ALCHEMY : []),   // v0.10.3 AUI: with the flag off the Guide says nothing of it
     { id: 'rule.trade', title: 'Trade', kind: 'rule', aliases: ['trader', 'caravan', 'merchant', 'coins', 'goodwill', 'sell', 'buy'],
       text: 'Traders and caravans come from the world: from towns, from the realms of other peoples, and from passing pedlars. They stay a day or so.\n\nThe trade sheet buys and sells for coins, item by item. Every fair trade raises goodwill with their people, which lowers their prices. Some peoples will not take goods that go against their ways.',
       see: ['structure.tradepost', 'rule.world', 'rule.letters'] },

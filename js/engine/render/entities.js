@@ -38,6 +38,7 @@ import { youthSprite } from '../art/children.js';   // v0.9 KID (children's live
 import { guestSprite } from '../art/guests.js';   // v0.9 VIS (visitors with stories)
 import { drawFurnTrim } from '../art/furniture2.js';   // v0.9 WSH (deeper workshops)
 import { marksOf, limpDip, drawMarks } from '../art/combat2.js';   // v0.9 CMB (better combat)
+import { drawChanged, drawAlchMarks } from './alchfx.js';   // v0.10.3 AART (mixtures in the world)
 
 const T = TILE;
 const TAU = Math.PI * 2;
@@ -448,6 +449,7 @@ export class EntityLayer {
     const e = r.e, m = r.m;
     const x = lerp(m.px, m.x, ctx.alpha), y = lerp(m.py, m.y, ctx.alpha);
     const K = ctx.kit;
+    if (drawChanged(this, g, s, r, ctx, x, y, type)) return;   // v0.10.3 AART: someone who is a small animal for now
     // a great beast (Z3.3): its own part-based painter at its size, from its generated body
     if (foe && e.st && e.st.gb) { const b = beastByKey(s, e.st.gb); if (b) { drawBeast(g, b, x, y, ctx.time, { hit: e.hitT || 0, flee: !!e.st.flee, calm: !!ctx.reduceMotion }); return; } }
     if (K && K.colonistSprite) { this.drawPixelMover(g, s, e, m, x, y, ctx, type, foe, K); return; }
@@ -529,6 +531,7 @@ export class EntityLayer {
     // an unlit tunnel stays readable (the Hollow keep their glowing rim on top)
     if (type === 'villager' || foe) { const tx = Math.floor(x / T), ty = Math.floor(y / T); this.lit.push(sp, dx, dy, tx >= 0 && ty >= 0 && tx < W && ty < H ? ty * W + tx : -1); }
     g.drawImage(sp.c, dx, dy, sp.w, sp.h);
+    drawAlchMarks(this, g, s, e, m, sp, dx, dy, ctx, type);   // v0.10.3 AART: haste, stoneskin, sleep, frost ...
     if (cmb) drawMarks(g, cmb, dx, dy, sp, ctx.time, e.id, !!ctx.reduceMotion);   // v0.9 CMB
     if (e.hitT > 0) {
       const f = sp.flash || SP.flashOf(sp, sp.k || `mv:${type}:${e.kind}:${frame}:${flip ? 1 : 0}`, 0.5);

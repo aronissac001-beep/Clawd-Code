@@ -26,6 +26,7 @@ import { addThought } from '../people/mood.js';
 import { combat2On } from './wear.js';
 import { COMBAT2, CMB2_WORDS as WD } from '../../data/combat2.js';
 import { foeReportLine } from '../colony/knowsources.js';   // v0.9.9 SRC
+import { ALCHF, ALCHF_WORDS } from '../../data/alchfight.js';   // v0.10.3 THROW
 
 const R = COMBAT2.report;
 /** The record, or null (never created by a read). */
@@ -88,6 +89,15 @@ export function noteBroke(s, col, k, raidId) {
   const rec = recOf(s, raidId);
   if (rec) rec.broke.push([col.name, k]);
 }
+/** v0.10.3 THROW: a mixture was used in this fight (Rec.mx [[name, n]], made with the first one). */
+export function noteMix(s, raidId, name) {
+  if (!combat2On()) return;
+  const rec = recOf(s, raidId);
+  if (!rec) return;
+  if (!rec.mx) rec.mx = [];
+  const e = rec.mx.find((x) => x[0] === name);
+  if (e) e[1]++; else if (rec.mx.length < 12) rec.mx.push([name, 1]);
+}
 function onKill(s, victim, killer) {
   if (!combat2On() || !victim) return;
   if (isCol(victim)) {
@@ -134,6 +144,7 @@ export function reportLines(rec) {
   if (rec.wn) out.push(fillText(WD.wounds, { n: rec.wn }));
   if (rec.dead.length) out.push(fillText(WD.dead, { names: list(rec.dead) }));
   if (rec.kills.length) out.push(fillText(WD.kills, { list: list(rec.kills.map((x) => `${x[1].split(' ')[0]} ${x[2]}`)) }));
+  if (rec.mx) out.push(fillText(ALCHF_WORDS.used, { list: list(rec.mx.slice().sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, ALCHF.report).map(([n, k]) => (k > 1 ? `${n} (${k})` : n))) }));   // v0.10.3
   if (rec.fled) out.push(fillText(WD.fled, { n: rec.fled }));
   if (rec.broke.length) out.push(fillText(WD.broke, { list: list(rec.broke.map((x) => `${x[0].split(' ')[0]}'s ${((def('item', x[1]) || {}).name || x[1]).toLowerCase()}`)) }));
   if (rec.loot) out.push(fillText(WD.loot, { n: rec.loot }));

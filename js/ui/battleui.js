@@ -16,6 +16,7 @@ import { def } from '../game/core/content.js';
 import { combat2On, wearOf, needsRepair } from '../game/threat/wear.js';
 import { battleReports } from '../game/threat/battlelog.js';
 import { woundsByPart } from '../game/people/health.js';
+import { stateSection } from './alchui.js';   // v0.10.3 AUI: what a mixture has done to them
 
 function row(r) {
   const body = h('div.ec-cmb2-body', { hidden: true }, ...r.lines.map((x) => h('p.ec-cmb2-line', { text: x })));
@@ -46,6 +47,7 @@ export function retreatButton(ctx, id) {
 /** The health tab's wounds by body part (COMBAT2 only). true when drawn. */
 export function woundsSection(el, c) {
   if (!combat2On() || !c || !c.hp) return false;
+  stateSection(el, c);   // v0.10.3 AUI: 'Turned into a hare, 40 min left'
   const parts = woundsByPart(c);
   el.append(h('h3.ec-sub', { text: parts.length ? $t('cmb2.wounds') : $t('cmb2.noWounds') }));
   for (const p of parts) {

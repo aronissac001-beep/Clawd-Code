@@ -40,6 +40,10 @@ import { tavPeek } from './tavernui.js';
 import { linkActs, mechLine } from './linkui.js';
 import { mechPeek, isMachineDef } from './mechui.js';   // v0.10.1 MUI
 import { airPeek, pipePeek, pipeAct } from './flowui.js';   // v0.10.2 FUI
+import { stateBody, foeStates, personBody, engineAct, engineBody, mixItemName, mixThumb, mixBillStatus, mixJobText } from './alchui.js';   // v0.10.3 AUI: mixtures
+import { shutBy } from '../game/work/shutin.js';   // v0.10.3 SAFE: a piece that would shut someone in waits
+import { shutInPeople } from '../game/work/escape.js';
+import { billHeld, pieceHeld } from '../game/work/needfirst.js';
 import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
 import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
@@ -92,6 +96,16 @@ export function bldName(b, d) {
   return `${m} ${d.name.charAt(0).toLowerCase()}${d.name.slice(1)}`;
 }
 
+/** v0.10.3 SAFE: 'Would shut Wren in': the builders wait until they are out ('' when the piece shuts nobody in). */
+export function shutWord(s, b) {
+  const r = shutBy(s, b);
+  // one living alone may close the last gap from the hold's side: the builder walks round (shutin.js)
+  if (!r || !r.who.length) return '';
+  const col = r.who.filter((w) => w.kind === 'col'), builder = s.col.find((c) => c.job && c.job.type === 'construct' && c.job.toils.some((q) => q.b === b.id));
+  if (builder && col.length === r.who.length && col.every((w) => w.id === builder.id)) return '';
+  const name = r.who[0].name.split(' ')[0];
+  return r.who.length === 1 ? $t('safe.wouldShut', { name }) : $t('safe.wouldShutMany', { name, n: r.who.length - 1 });
+}
 /** Building status line: blueprint needs, frame, deconstruct mark, or the current bill. */
 export function buildingStatus(s, b) {
   if (b.st === 'bp' || b.st === 'frame') {
@@ -99,7 +113,9 @@ export function buildingStatus(s, b) {
     // v0.9.6: what is left by need key (got is kept by kind: 'ingot:iron' counts the ingots delivered, construct.js gotFor)
     const open = Object.keys(need).sort().filter((k) => remaining(b, k) > 0);
     const left = open.map((k) => `${remaining(b, k)} ${needName(needFilter(k, b), remaining(b, k))}`);
-    if (!left.length) return b.st === 'frame' ? $t('peek.beingBuilt') : $t('peek.blueprintReadyToBuild');
+    if (!left.length) return shutWord(s, b) || (b.st === 'frame' ? $t('peek.beingBuilt') : $t('peek.blueprintReadyToBuild'));
+    const held = pieceHeld(s, b);   // v0.10.3 SAFE: decoration waits while beds, doors and stores are short of it
+    if (held) return $t('safe.pieceHeld', { what: needName(held.f, 2) });
     const w = frameWhy(s, b);
     const v = { v1: left.join(', '), v2: w ? $t('why.peekShort') : madeWhere(s, open.map((k) => k.split(':')[0])) };
     return b.st === 'frame' ? $t('why.frameNeeds', v) : $t('peek.blueprintNeeds', v);
@@ -109,7 +125,10 @@ export function buildingStatus(s, b) {
   if (d && d.workbench) {
     const bl = b.bills.find((x) => !x.paused);
     if (!bl) return $t('peek.noBills');
+    { const m = mixBillStatus(s, bl); if (m) return m; }   // v0.10.3 AUI: 'Flask of healing water: 2 batches, 4 in all'
     const w = b.st === 'done' ? billWhy(s, b, bl) : null;   // v0.9.6: a bill that cannot start says what it waits for
+    const held = b.st === 'done' && !w ? billHeld(s, b, b.bills.indexOf(bl)) : null;   // v0.10.3 SAFE
+    if (held) return `${(def('recipe', bl.recipe) || { name: bl.recipe }).name}: ${$t('safe.billHeld', { what: needName(held.f, 2) })}`;
     return `${(def('recipe', bl.recipe) || { name: bl.recipe }).name}: ${w ? $t('why.shortWaits', { what: needName(w.f, w.n) }) : billText(s, bl)}`;
   }
   if (b.owner !== null && b.owner !== undefined) { const c = s.col.find((x) => x.id === b.owner); if (c) return $t('peek.owner', { name: c.name }); }
@@ -146,6 +165,7 @@ function nearestCol(s, x, y) {
 
 /** The colonist's job line; an idle colonist names the role that has no work ("Idle: no Builder work", 11 item 4). */
 export function peekJob(c) {
+  const mj = mixJobText(c); if (mj) return mj;   // v0.10.3 AUI: 'Bringing a potion', 'Cannot act'
   const t = jobText(c);
   if (t !== 'Idle: no role work' || !c.role || !c.role[0] || c.custom) return t;
   const r = roleName(c.role[0]);
@@ -171,9 +191,22 @@ export function peekContent(ctx, sel) {
   }
   return c;
 }
+// ---- v0.10.3 SAFE (nobody shut in) ----
+const hoursWord = (n) => $t('safe.hours', { n: Math.max(1, n) });
+let askedFor = { id: -1, at: 0 };   // the sim's answer comes a moment later (it runs in a worker, and may be paused)
+const askedNow = (id) => askedFor.id === id && Date.now() - askedFor.at < 8000;
+function rescue(ctx, c) {
+  askedFor = { id: c.id, at: Date.now() };
+  const r = ctx.send({ t: 'rescue', colId: c.id }, $t('safe.ordered', { name: c.name.split(' ')[0] }));
+  return r;
+}
 function peekBody(ctx, sel) {
   const s = ctx.s;
-  if (sel.kind === 'raid' || sel.kind === 'drafted') return threatPeek(ctx, sel);
+  if (sel.kind === 'raid' || sel.kind === 'drafted') {
+    const c = threatPeek(ctx, sel);
+    if (c && sel.kind === 'raid') { const w = foeStates(s, sel); if (w && !c.body) c.body = w; }   // v0.10.3 AUI: 'Raider: turned into a hare, 40 min left'
+    return c;
+  }
   if (sel.kind === 'colonist') {
     const c = s.col.find((x) => x.id === sel.id);
     if (!c) return null;
@@ -186,21 +219,34 @@ function peekBody(ctx, sel) {
     }
     const mood = Math.round(c.mood / FIX);
     const chip = h('span.ec-rolechip', { text: roleName(c.role[0]) });
+    const body = personBody(ctx, c);   // v0.10.3 AUI: asleep, frozen, turned into a hare; Throw and Drink
     const mp = moodPeek(ctx, c.id);   // v0.8 NOB (NOBLES2): the mood line replaces the job line, its card the third action
     const head = h('div.ec-peek-head', null, ctx.portrait(c),
       h('div.ec-peek-txt', null,
         h('div.ec-peek-name', null, h('b', { text: c.name }), chip),
         h('div.ec-peek-sub' + (mp ? '.ec-mood-sub' : ''), { text: ctx.deep ? `${mp ? mp.line : peekJob(c)} · ${levelName(c.z | 0)}` : mp ? mp.line : peekJob(c) }),   // v0.8 W3-SHIP: built with the mood line (no DOM query)
         h('div.ec-moodbar', { role: 'meter', 'aria-label': $t('peek.mood'), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
+    // v0.10.3 SAFE: someone cut off from the hold: how long, and the one button that gets them out (work/escape.js)
+    const cut = c.hp.dead ? null : shutInPeople(s).find((x) => x.id === c.id) || null;
+    if (cut) {
+      if (askedNow(c.id)) cut.ordered = true;
+      const sub = head.querySelector('.ec-peek-sub');
+      if (sub) sub.textContent = $t(cut.out ? 'safe.lineOut' : cut.ordered ? 'safe.lineHelp' : cut.wet ? 'safe.lineWet' : 'safe.line', { h: hoursWord(cut.hours) });   // t-keys: safe.line safe.lineOut safe.lineHelp safe.lineWet
+      if (!cut.ordered && !c.drafted) return { head, body, acts: [
+        [$t('safe.getOut'), () => rescue(ctx, c), 'rescue'],
+        [$t('peek.draft'), () => ctx.send({ t: 'draft', colIds: [c.id], on: true }, $t('peek.draftedTapTheGround')), 'draft', !!c.hp.down],
+        [$t('peek.role'), () => openRolePicker(ctx, c, 'primary'), 'role'],
+      ] };
+    }
     if (c.drafted) {
       // drafted (9.5, 10.2): tap the ground to move, a hostile to attack; Hold strikes what comes
-      return { head, acts: [
+      return { head, body, acts: [
         [$t('peek.undraft'), () => ctx.send({ t: 'draft', colIds: [c.id], on: false }, $t('peek.backToWork')), 'draft'],
         [$t('peek.hold'), () => ctx.send({ t: 'order', colIds: [c.id], kind: 'hold' }, $t('peek.holdingStrikesWhatComes')), 'hold'],
         [$t('peek.draftAll'), () => draftAll(ctx), 'draft-all'],
       ] };
     }
-    return { head, acts: [
+    return { head, body, acts: [
       [c.hp.down ? $t('peek.downed') : $t('peek.draft'), () => (c.hp.down ? ctx.toast($t('peek.isDownSomeoneWith', { v1: c.name.split(' ')[0] })) : ctx.send({ t: 'draft', colIds: [c.id], on: true }, $t('peek.draftedTapTheGround'))), 'draft', !!c.hp.down],
       [$t('peek.role'), () => openRolePicker(ctx, c, 'primary'), 'role'],
       mp ? mp.act : [$t('peek.prioritise'), () => ctx.toast($t('peek.longPressAJob', { v1: c.name.split(' ')[0] })), 'prioritise'],
@@ -252,6 +298,7 @@ function peekBody(ctx, sel) {
     const la = linkActs(ctx, b);
     // v0.10.1 MUI: a machine reads as one sentence with its controls, says what is wrong and has the one fix
     { let m2 = null; try { m2 = mechPeek(ctx, b, [...la, ...acts]); } catch (_) { m2 = null; } if (m2) { if (m2.sub) head.querySelector('.ec-peek-sub').textContent = m2.sub; return { head, body: m2.body, acts: m2.acts }; } }
+    { const ea = engineAct(ctx, b); if (ea) return { head, body: engineBody(ctx, b), acts: [acts[0], ea, acts[2]].filter(Boolean) }; }   // v0.10.3 AUI: a siege engine's Load, where Upgrade stood
     if (la.length) return { head, acts: [...la, acts.find((a) => a[2] === 'details' || a[2] === 'bills')].filter(Boolean).slice(0, 3) };
     return { head, acts: acts.slice(0, 3) };
   }
@@ -278,9 +325,9 @@ function peekBody(ctx, sel) {
   if (sel.kind === 'item') {
     const it = s.items[sel.id];
     if (!it) return null;
-    const ith = itemThumb(def('item', it.k), 36, it.m);
+    const mix = mixItemName(it.k, it.m), ith = (mix && mixThumb(it.k, it.m, 32)) || itemThumb(def('item', it.k), 36, it.m);   // v0.10.3 AUI
     const head = h('div.ec-peek-head', null, ith ? h('span.ec-peek-ic.ec-peek-art', null, ith) : h('span.ec-peek-ic', { html: icon(it.k === 'wood' ? 'wood' : it.k === 'stone' || it.k === 'block' ? 'stone' : 'crate') }),
-      h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: `${it.m && def('material', it.m) ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
+      h('div.ec-peek-txt', null, h('div.ec-peek-name' + (mix ? '.ec-alch-name' : ''), null, h('b', { text: mix ? `${mix} x${it.n}` : `${it.m && def('material', it.m) ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
         h('div.ec-peek-sub', { text: `${it.f ? $t('peek.forbidden') : s.L.zone[idx(it.x, it.y)] ? $t('peek.inAStockpile') : $t('peek.onTheGround')}${it.q !== 1 && def('item', it.k) && (def('item', it.k).tags || []).includes('unique') ? ' · ' + QUALITY[it.q] : ''}` })));
     return { head, acts: [
       [it.f ? $t('peek.allow') : $t('peek.forbid'), () => ctx.send({ t: 'forbid', ids: [it.id], on: !it.f }, it.f ? $t('peek.allowed') : $t('peek.forbiddenNobodyTouchesIt')), 'forbid'],

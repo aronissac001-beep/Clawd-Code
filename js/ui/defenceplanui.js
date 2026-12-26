@@ -14,6 +14,7 @@ import { MIL2 } from '../data/military2.js';
 import { planList, stationOptions, siegeThreats, isEngineBld, autoPlan } from '../game/defence/plans.js';
 import { warRec, warCandidates, kennelOf, handlerOf } from '../game/animals/war.js';
 import { level } from '../game/people/skills.js';
+import { engineRow } from './alchui.js';   // v0.10.3 AUI: what an engine shoots
 
 let sel = null;        // the plan shown
 let open = null;       // the row whose stations are open (its q)
@@ -86,7 +87,7 @@ export function plansTab(el, ctx) {
     el.append(h('h3.ec-sub', { text: t('mil2.engines') }));
     for (const b of engines) {
       const r = p.rows.find((x) => x[0] > 0 && x[1] === 'engine' && x[2] === b.id), name = whereText(s, 'engine', b.id);
-      el.append(h('p.ec-note', { text: r ? t('mil2.crewedBy', { engine: name, squad: whoText(s, r[0]) }) : t('mil2.uncrewed', { engine: name }) }));
+      el.append(h('p.ec-note', { text: r ? t('mil2.crewedBy', { engine: name, squad: whoText(s, r[0]) }) : t('mil2.uncrewed', { engine: name }) }), ...engineRow(ctx, b, name));   // v0.10.3 AUI: its Load
     }
   }
   // auto raise

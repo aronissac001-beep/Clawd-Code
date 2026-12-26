@@ -55,6 +55,7 @@ import { registerApplier, COMMANDS } from '../core/commands.js';
 import { BUS } from '../core/bus.js';
 import { weatherOffset, seasonBase, windChill } from './weather.js';
 import { TEMP as BAL } from '../../data/balance.js';
+import { mixChills } from '../threat/mixstate.js';   // v0.10.3 THROW
 
 /** Tuning: read from js/data/balance.js TEMP (G's numbers), with the doc values as the fallback. */
 const B = BAL || {};
@@ -139,6 +140,8 @@ export function heatSources(s) {
   // D > 1: every ember-pool voxel is a heat source (2.6), in voxel order
   const fl = s.L.fluid;
   if (D > 1 && fl) for (const i of emberVoxels(s)) out.push({ b: null, heat: FLUID.emberHeat, cx: i % W, cy: ((i % PLANE) / W) | 0, r: 1, z: (i / PLANE) | 0 });
+  // v0.10.3 THROW: a frost mixture that burst in a room chills it for a while (threat/alchfight.js)
+  for (const e of mixChills(s)) out.push({ b: null, def: 'frost', heat: e[1], cx: e[0] % W, cy: ((e[0] % PLANE) / W) | 0, r: 1, z: (e[0] / PLANE) | 0 });
   return out;
 }
 
@@ -426,7 +429,7 @@ function h2Room(s, id, rec, base, baseKind, groups, v, bnd, out) {
 function h2Groups(srcs, len) {
   const groups = new Array(len);
   for (const [id, src] of srcs) {
-    const def = src.b ? src.b.def : 'ember_pool';
+    const def = src.b ? src.b.def : src.def || 'ember_pool';
     const list = groups[id] || (groups[id] = []);
     let g = list.find((x) => x.def === def);
     if (!g) list.push((g = { def, n: 0, heat: 0 }));

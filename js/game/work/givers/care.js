@@ -51,6 +51,7 @@ import { addThought } from '../../people/mood.js';
 import { talkDown } from '../../people/breaks.js';
 import { satisfy } from '../../people/needs.js';
 import { level } from '../../people/skills.js';
+import { emit } from '../../core/events.js';   // v0.10.3 MIX
 
 /** Downed, alive, not lying in bed rest. */
 export const needsRescue = (c) => !!c && !c.hp.dead && !!c.hp.down && !inBed(c) && !c.job;
@@ -218,6 +219,7 @@ registerToil('tend', (s, col, job, toil) => {
   const med = c && def('item', c.k) ? c.k : null;
   if (c) { c.n -= 1; if (c.n <= 0) job.carry = null; }
   tend(s, col, p, med);
+  emit(s, 'tended', { id: p.id, by: col.id });   // v0.10.3 MIX: a way to learn Mixtures
   return NEXT;
 });
 

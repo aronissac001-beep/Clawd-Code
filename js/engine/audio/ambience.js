@@ -41,6 +41,7 @@ import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_YEAR, seasonOf } from '../../ga
 import { SEASON_KEYS, DEPTH_KEYS, BAND_KEYS } from './themes.js';
 // ---- v0.9 ATM (atmospherics) ----
 import { machineSound } from './machines.js';   // v0.10.1 MART (machine sounds)
+import { alchSound } from './alchemy.js';   // v0.10.3 AART (mixtures)
 import { airOf } from '../../game/world/air.js';
 
 export const AMBIENCE_KINDS = Object.freeze(['surface', 'soil', 'stone', 'caverns', 'ember']);
@@ -358,6 +359,7 @@ export class Ambience {
     const e = this.eng;
     if (e.update && (e.mode !== 'silent' || (e.decks && e.decks.length))) e.update();
     machineSound.tick(e, e.r && e.r.view, this.saver);   // v0.10.1 MART: machines in view (effects volume, not the ambience's)
+    alchSound.tick(e, e.r && e.r.view);   // v0.10.3 AART: flasks, clouds and changes in view
     if (!this.on) return;
     const music = this.musicOn && !this.saver;
     const now = c.currentTime;

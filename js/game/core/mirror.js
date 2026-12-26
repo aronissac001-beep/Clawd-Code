@@ -40,7 +40,7 @@ const COL_DEPTH = 4;
 const SLOTS = ['items', 'bld'];
 const ROOT_SKIP = new Set(['L', 'rt', 'colony', 'st', ...BY_ID, ...SLOTS]);
 const ROOT_EVERY_POST = new Set(['tick', 'rng', 'next', 'speed']);
-const COLONY_EVERY_POST = new Set(['visitors', 'carts']);
+const COLONY_EVERY_POST = new Set(['visitors', 'carts', 'alchw']);   // alchw: mixtures in the air and on the ground (v0.10.3 THROW)
 
 // ---- fingerprints: a 2 x 32-bit hash of a value's content (key order counts: records are hashed by it) ---------
 let A = 0, B = 0;

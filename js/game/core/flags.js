@@ -447,3 +447,19 @@ export const MECH2 = true;
 // rows gated 'FLOW3' (js/data/structures/utility.js) and runs the 'pipes' sub-record migration: an old hold that knows
 // Waterworks knows Simple machines, which the hand pump belongs to now. An old hold's air becomes amounts on its first step.
 export const FLOW3 = true;
+
+// ---- v0.10.3 ALCH2 (the first age of alchemy; docs/SYSTEMS-V10.md stage 4) ----
+// ALCH2: a mixture is a base and up to two ingredients (js/data/alchemy.js, js/game/colony/alchemy.js) and any mixture goes
+// into any delivery: a potion to drink, a flask to throw, coated arrows and bolts, a vessel for a siege engine. Everything a
+// mixture does in the world goes through js/game/threat/alchfight.js useMix. Off until the ship step: no recipe is offered,
+// nothing is thrown and no record is made, so every hold plays and hashes as before. Tests turn it on with setAlch2(true)
+// (null goes back to the flag); the debug URL is ?alch2=1&worker=0. One switch for the rules, the fight, the art and the UI.
+export const ALCH2 = false;
+let alch2Force = null;
+/** Is the first age of alchemy on (the flag, or a test or the debug URL)? */
+export const alch2On = () => (alch2Force === null ? ALCH2 : alch2Force);
+export function setAlch2(on) { alch2Force = on === null || on === undefined ? null : !!on; }
+if (typeof location !== 'undefined' && typeof location.search === 'string') {
+  const v = new URLSearchParams(location.search).get('alch2');
+  if (v === '1') alch2Force = true; else if (v === '0') alch2Force = false;
+}

@@ -61,6 +61,7 @@ import { drawBubbles } from './bubbles.js';   // v0.8 SOC (talk and thoughts)
 import { drawEngravings } from '../art/engrave.js';   // v0.8 ENG (Engrave and Prospect)
 import { drawFishing } from '../art/fish.js';   // v0.8 FSH (fishing)
 import { drawPipes3, drawFlowFx } from '../art/pipes3.js';   // v0.10.2 FART (pipes and steam)
+import { drawAlchUnder, drawAlchOver, drawAlchDark, alchInFlight } from './alchfx.js';   // v0.10.3 AART (mixtures in the world)
 
 export { renderConfig, patchRenderConfig, RENDER_DEFAULTS } from './config.js';
 export { PLANT } from './entities.js';
@@ -316,6 +317,7 @@ export class Renderer {
     const v = this.view, m = 2 * T;
     const lz = this.d3 ? this.viewZ : -1;
     if (s.foes && s.foes.length) for (const f of s.foes) if ((lz < 0 || (f.z | 0) === lz) && f.x > v.x0 - m && f.x < v.x1 + m && f.y > v.y0 - m && f.y < v.y1 + m) return true;
+    if (alchInFlight(this.time)) return true;   // v0.10.3 AART: a flask or a coated shot in the air
     const pr = s.proj;
     if (pr && pr.length) for (const p of pr) if (p && (lz < 0 || (p.z | 0) === lz) && p.x > v.x0 && p.x < v.x1 && p.y > v.y0 && p.y < v.y1) return true;
     return false;
@@ -391,7 +393,9 @@ export class Renderer {
     if (!lod.strategic) drawEngravings(g, real, view, ctx);   // v0.8 ENG: engraved and smoothed rock of the view level (under the entities)
     if (!lod.strategic) drawFishing(g, real, view, ctx);   // v0.8 FSH: Fishing spots and the fishers' lines (quiet with no spot marked)
     if (!lod.strategic) drawPipes3(g, real, view, ctx);   // v0.10.2 FART: the pipes of the view level
+    if (!lod.strategic) drawAlchUnder(g, real, view, ctx);   // v0.10.3 AART: clouds and rings on the ground (nothing while ALCH2 is off)
     this.entities.draw(g, s, view, ctx);
+    if (!lod.strategic) drawAlchOver(g, real, view, ctx);   // v0.10.3 AART: motes, throws and bursts
     if (!lod.strategic) drawFlowFx(g);   // v0.10.2 FART: drips, jets and steam from what was just drawn
     for (const f of BUS.draw.world) f(g, real, view, this.time);
     // Stage 2: fire and smoke on burning tiles (their light is the sim's, in the light texture)
@@ -408,6 +412,7 @@ export class Renderer {
     this.light.draw(g, view, this.settings.lightSmoothing);
     g.imageSmoothingEnabled = !this.pixelPerfect;
     if (!lod.strategic) this.entities.drawOverDark(g, this.levelOf);
+    if (!lod.strategic) drawAlchDark(g, view, ctx, this.levelOf);   // v0.10.3 AART: what glows
     this.light.drawEmissive(g, view, sky);
     if (this.glow) this.glow.drawOver(g, real, s, view, ctx);
     this.weather.drawSky(g, s, view, ctx);

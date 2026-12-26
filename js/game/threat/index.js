@@ -46,6 +46,8 @@ export * as warnings from './warnings.js';
 export * as stats from './stats.js';
 export * as beasts from './beasts/index.js';
 import { installBeasts } from './beasts/index.js';
+import { installMixWorld, installMixUse } from './alchfight.js';   // v0.10.3 THROW
+export * as alchfight from './alchfight.js';
 export { setThreatContent } from './defs.js';
 
 const has = (slot, name) => tickSystems().some((x) => x.slot === slot && x.name === name);
@@ -70,6 +72,7 @@ export function installThreat({ storyteller = false, raids = true, commands = tr
     installNemesis();
     installAftermath();
     installBeasts();   // Z3.3: great beasts (weight 0: only their causes schedule them)
+    installMixWorld();   // v0.10.3 THROW: mixtures (quiet while none was ever used)
   }
-  if (commands) { installOrderCommands(); installLetterCommand(); installArrivalCommand(); }
+  if (commands) { installOrderCommands(); installLetterCommand(); installArrivalCommand(); installMixUse(); }
 }

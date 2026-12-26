@@ -47,8 +47,8 @@ export const SCHEMA_VERSION = 1;
 // and guest bunk stamp); A adds flags.js TAVERN (false until T.6); until then flags.TAVERN is undefined: the gate is closed.
 // CITYTYPE, POWER, GEARWORK (EMBERCROWN-CITY.md H31, C5.1): the signature structures (structures/civic.js). A adds the
 // flags in C5.6 (CITYTYPE), C8.8 (POWER) and C9.7 (GEARWORK); until then the flag is undefined and the gate is closed.
-export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS', 'PEOPLES3', 'WARES', 'FLOW3']);
-const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts', PEOPLES3: 'peoples3', WARES: 'wares', FLOW3: 'flow3' });
+export const GATES = Object.freeze(['PEOPLES2', 'TAVERN', 'CITYTYPE', 'POWER', 'GEARWORK', 'PACTS', 'DISTRICTS', 'PEOPLES3', 'WARES', 'FLOW3', 'ALCH2']);
+const GATE_URL = Object.freeze({ PEOPLES2: 'peoples', TAVERN: 'tavern', CITYTYPE: 'citytype', POWER: 'power', GEARWORK: 'gearwork', PACTS: 'pacts', DISTRICTS: 'districts', PEOPLES3: 'peoples3', WARES: 'wares', FLOW3: 'flow3', ALCH2: 'alch2' });
 /** True when the gate's flag is on (flags.js), or the page's query string asks for it. */
 export function gateOpen(g, flags = FLAGS) {
   if (!g) return true;
@@ -173,6 +173,10 @@ export const DATA_FILES = Object.freeze([
   { path: 'atmos2.js', owner: 'ATM' },   // the Smoky room and Stale, damp air thoughts; ATMOS2 balance read by world/atmos2.js and render/atmos2fx.js
   // ---- v0.10.2 AIR (one air model; what a pipe may hold) ----
   { path: 'flow3.js', owner: 'AIR', reuse: true },   // GAS and LIQ rows, the air balance and its letters; read by world/gas.js and world/pipes.js, not a registry kind
+  // ---- v0.10.3 MIX (mixtures: bases, ingredients, pairs, deliveries) ----
+  { path: 'alchemy.js', owner: 'MIX' },   // the four items, their recipes and the category; ASPECT, BASE, INGREDIENT, PAIR, DELIVERY and ALCH read by colony/alchemy.js
+  // ---- v0.10.3 THROW (what mixtures do) ----
+  { path: 'alchfight.js', owner: 'THROW' },   // the thoughts and the Chronicle line; FX and ALCHF balance and ALCHF_WORDS read by threat/alchfight.js and mixstate.js
 ]);
 /** Roguelite data files still imported by legacy modules; deleted with them by A (13.5). */
 export const LEGACY_DATA_FILES = Object.freeze(['achievements.js', 'buildings.js', 'buildings-civic.js', 'buildings-ext.js',
@@ -354,7 +358,8 @@ export const SCHEMAS = {
       out: list(obj({ k: ref('item'), n: int(1, 1000), matFrom: opt(int(0, 7)), mat: opt(ref('material')) }), 1, 8), skill: ref('skill'), work: int(1, 10000),
       minSkill: int(0, 20), quality: bool(), tech: opt(ref('tech')), addon: opt(ref('addon')), xp: opt(int(0, 100000)), stage: oneOf(STAGES), text: opt(text()),
       // waitH: game hours the loaded batch then sits unattended before it can be taken out (cask, smokehouse, tannery, charcoal kiln)
-      waitH: opt(int(1, 240)) },
+      waitH: opt(int(1, 240)),
+      mix: opt(id()) },   // v0.10.3 MIX: the delivery this recipe makes (js/data/alchemy.js): its bill names the mixture, and so what goes in
     check(d, c) {
       (d.in || []).forEach((x, i) => { if (!x || (x.k ? 1 : 0) + (x.cat ? 1 : 0) !== 1) c.err(`in[${i}]`, 'needs exactly one of k or cat'); });
       (d.out || []).forEach((x, i) => {
@@ -704,6 +709,12 @@ export function checkValue(d, v, path, c) {
 }
 
 // ---- Registry ------------------------------------------------------------------------------
+// v0.10.3 MIX: rows that are worked out, not written. A mixture ('oil+glowcap+gem.garnet') is asked for like a material, so
+// a stack of flasks has a name, a price and a place in every filter; colony/alchemy.js answers. get and has only: all() never
+// lists one, and no written id holds a '+'.
+const MADE = {};
+export function setMadeRows(kind, fn) { MADE[kind] = fn; }
+const madeRow = (kind, x) => (typeof x === 'string' && MADE[kind] && x.includes('+') ? MADE[kind](x) : null);
 /**
  * Build the content registry from loaded modules.
  * @param {Array<{path:string, owner?:string, group?:string, reuse?:boolean, mod:object|null}>} entries in DATA_FILES order
@@ -733,10 +744,10 @@ export function buildRegistry(entries, { flags = FLAGS } = {}) {
       });
     }
   }
-  const has = (kind, x) => (STATIC_KINDS[kind] ? STATIC_KINDS[kind].includes(x) : !!(by.get(kind) && by.get(kind).has(x)));
+  const has = (kind, x) => (STATIC_KINDS[kind] ? STATIC_KINDS[kind].includes(x) : !!(by.get(kind) && by.get(kind).has(x)) || !!madeRow(kind, x));
   return {
     has, errors,
-    get: (kind, x) => (by.get(kind) && by.get(kind).get(x)) || null,
+    get: (kind, x) => (by.get(kind) && by.get(kind).get(x)) || madeRow(kind, x),
     all: (kind) => lists.get(kind) || [],
     /** Every row of a kind, gated ones included (validation, tools). */
     every: (kind) => every.get(kind) || [],

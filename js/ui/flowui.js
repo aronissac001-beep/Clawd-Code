@@ -651,6 +651,50 @@ export function airLines(s, z) {
 // ---- the drawing hooks -----------------------------------------------------------------------------------------------------------------
 const cur = { s: null, z: -1, at: -1e9, lay: null }, airCur = { s: null, z: -1, at: -1e9, lay: null };
 const cached = (c, s, z, ms, make) => { const now = clock(); if (c.s !== s || c.z !== z || !c.lay || now - c.at > ms) { c.s = s; c.z = z; c.at = now; c.lay = make(); } return c.lay; };
+// ---- v0.10.3 SAFE: the marks and words on the map keep clear of the buttons over it (the level buttons, the alerts, the overlay's strip) ----
+const outCur = { at: -1e9, px: [] };
+/** The buttons over the map now, in world units: [{ x0, y0, x1, y1 }]. The page is measured at most five times a second. */
+export function keepOut(ctx, view) {
+  if (typeof document === 'undefined' || !document.querySelectorAll || !document.querySelector('canvas.ec-world, #view')) return [];
+  const now = clock();
+  if (now - outCur.at > 200) {
+    outCur.at = now; outCur.px = [];
+    const cv = document.querySelector('canvas.ec-world, #view').getBoundingClientRect();
+    if (cv.width) for (const e of document.querySelectorAll('.ec-lv-capsule > *, .ec-alerts > *, .ec-ov-legend:not([hidden])')) {
+      const r = e.getBoundingClientRect();
+      if (r.width && r.height) outCur.px.push([(r.left - cv.left) / cv.width, (r.top - cv.top) / cv.height, (r.right - cv.left) / cv.width, (r.bottom - cv.top) / cv.height]);
+    }
+  }
+  const w = view.x1 - view.x0, hh = view.y1 - view.y0;
+  return outCur.px.map(([a, b, c, d]) => ({ x0: view.x0 + a * w, y0: view.y0 + b * hh, x1: view.x0 + c * w, y1: view.y0 + d * hh }));
+}
+/** Item m { x, y } of half size (hw, hh), moved the shortest way out from under rects (the same object when it lies clear). It keeps where it belongs as fx, fy. */
+export function clearOf(m, hw, hh, rects, view) {
+  if (m.x < view.x0 || m.x > view.x1 || m.y < view.y0 || m.y > view.y1) return m;
+  let x = m.x, y = m.y;
+  for (let k = 0; k < 4; k++) {
+    const r = rects.find((q) => x + hw > q.x0 && x - hw < q.x1 && y + hh > q.y0 && y - hh < q.y1);
+    if (!r) break;
+    const ways = [[r.x0 - hw - x, 0], [r.x1 + hw - x, 0], [0, r.y0 - hh - y], [0, r.y1 + hh - y]]
+      .filter(([a, b]) => x + a - hw >= view.x0 && x + a + hw <= view.x1 && y + b - hh >= view.y0 && y + b + hh <= view.y1)
+      .sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]));
+    // the level buttons stand in a column: past the first step go sideways, never up and down between two of them
+    const go = k ? ways.find((q) => q[1] === 0) || ways[0] : ways[0];
+    if (!go) return m;
+    x += go[0]; y += go[1];
+  }
+  return x === m.x && y === m.y ? m : { ...m, x, y, fx: m.x, fy: m.y };
+}
+/** A thin line from each moved mark back to its place. */
+export function drawLeads(g, items, view) {
+  const k = 1 / Math.max(0.05, view.z || 1);
+  for (const m of items) if (m.fx !== undefined) { g.save(); g.strokeStyle = '#b9c7dc'; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(m.fx, m.fy); g.lineTo(m.x, m.y); g.stroke(); g.restore(); }
+}
+/** A ready-made setup's card says 'Needs Watchtowers (research)'; which part needs it is on the tap (the toast and the spoken label). */
+export function shortWhy(card, locked) {
+  const w = locked && card.querySelector ? card.querySelector('.ec-card-why') : null, k = locked ? locked.indexOf(': ') : -1;
+  if (w && k > 0) w.textContent = locked.slice(k + 2);
+}
 export function mountFlow(ctx) {
   const s = ctx.s, zv = () => (ctx.deep && ctx.z ? ctx.z() : 0);
   const still = () => { const set = (ctx.r && ctx.r.settings) || {}; return !!(set.reduceMotion || set.batterySaver); };
@@ -659,6 +703,7 @@ export function mountFlow(ctx) {
     const w = pipesWanted(ctx), z = zv();
     if (w.on) drawPipes(g, cached(cur, s, z, 200, () => layoutPipes(PI.pieces(s, z))), view, { time, reduce: still(), focus: w.focus });
     words = airShown(ctx) ? cached(airCur, s, z, 500, () => airLayout(s, z)) : null;
+    if (words && words.words.length) { const rects = keepOut(ctx, view); if (rects.length) words = { ...words, words: words.words.map((q) => clearOf(q, (12 + q.word.length * 4) / view.z, 14 / view.z, rects, view)) }; }   // v0.10.3 SAFE
     if (words) { const q = ctx.ui && ctx.ui.sel, a = q && q.tile !== undefined ? ask(G, 'gasAt', s, q.tile) : null; drawAir(g, words, view, { time, reduce: still(), focus: a ? a.node : null }); }
   };
   BUS.draw.overlay.push(hook);
@@ -789,6 +834,7 @@ export function flowSetupCards(ctx, make) {
     const src = structDef(su.id === 'steam' ? 'boiler' : su.parts[0]), locked = flowSetupLocked(ctx.s, su);
     const c = make(t('flow3.su.' + su.id), { thumb: src ? defThumb(src, 32) : null, ic: 'gear', cost: t('flow3.su.sub.' + su.id), locked, act: 'setup-' + su.id, text: t('flow3.su.text.' + su.id), toast: ctx.toast, onPick: () => startFlowSetup(ctx, su.id) });
     c.classList.add('ec-mech-card');
+    shortWhy(c, locked);   // v0.10.3 SAFE
     return c;
   });
 }

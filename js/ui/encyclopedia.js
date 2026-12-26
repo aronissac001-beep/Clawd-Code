@@ -31,6 +31,7 @@ import { GUIDE } from '../data/text/guide.js';
 import { oreKeyGrid } from './ores.js';   // v0.9.8 ORE
 import { mechGuideArt } from './mechui.js';   // v0.10.1 MUI
 import { flowGuideArt } from './flowui.js';   // v0.10.2 FUI
+import { alchGuideArt, guideMixRows } from './alchui.js';   // v0.10.3 AUI
 
 const LS_KEY = 'ec2.guide';
 const PAGE = 30;
@@ -147,6 +148,9 @@ function homeView(el, idx, nav, o = {}) {
       const r = search(idx, st.q);
       const groups = r.groups.filter((g) => kinds.includes(g.kind));
       const n = groups.reduce((a, g) => a + g.entries.length, 0);
+      const mixes = o.mixes ? o.mixes(st.q) : null;   // v0.10.3 AUI: the mixtures this hold knows, by name
+      if (mixes && st.chip === 'all') res.append(mixes);
+      if (!n && mixes && st.chip === 'all') return;
       if (!n) { res.append(h('div.ec-empty', { role: 'note' }, h('span.ec-empty-ic', { html: icon('book') }), h('b.ec-empty-t', { text: t('guide.noResults', { q: st.q.trim() }) }), h('p.ec-empty-p', { text: t('guide.noResultsHint') }))); return; }
       res.append(h('p.ec-gd-count', { text: t('guide.results', { n }) }));
       for (const g of groups) {
@@ -208,7 +212,7 @@ function articleView(el, e, idx, nav) {
   if (e.unseen) { art.append(h('p.ec-gd-p', { text: t('guide.notSeenText') })); el.append(art); return art; }
   for (const p of String(e.text || '').split(/\n\n+/)) if (p.trim()) art.append(h('p.ec-gd-p', { text: p.trim() }));
   if (e.id === 'rule.machines') { try { art.append(mechGuideArt()); } catch (_) { /* no art here */ } }   // v0.10.1 MUI
-  { let fa = null; try { fa = flowGuideArt(e.id); } catch (_) { fa = null; } if (fa) art.append(fa); }   // v0.10.2 FUI
+  { let fa = null; try { fa = flowGuideArt(e.id) || alchGuideArt(e.id); } catch (_) { fa = null; } if (fa) art.append(fa); }   // v0.10.2 FUI, v0.10.3 AUI
   if (e.id === 'rule.ores') art.append(oreKeyGrid());   // v0.9.8 ORE: the key, in the rock's own art
   if (e.facts.length) {
     art.append(h('h3.ec-sub', { text: t('guide.facts') }));
@@ -245,6 +249,7 @@ export function openGuide(ctx, articleId = null, query = null, o = {}) {
   const split = () => roomy(ctx.isLand ? ctx.isLand() : false);
   const isOpen = () => !!(ctx.sheets && ctx.sheets.isOpen && ctx.sheets.isOpen());
   let paneSel = null;   // the split view's right pane
+  if (ctx && ctx.s) o = { ...o, mixes: (q) => guideMixRows(ctx, q) };   // v0.10.3 AUI
   const nav = {
     current: () => (split() ? st.sel : null),
     open: (id) => {
