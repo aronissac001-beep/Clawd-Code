@@ -26,7 +26,7 @@ export function goOff(w: World, e: Ent, by: Eid) {
 }
 
 /** SS14: intensity spreads from the middle, losing `slope` a tile, held below `max`, until `total` is spent. Walls soak it up. */
-export function explode(w: World, x: number, y: number, b: { type: string; total: number; slope: number; max: number; vacuum: boolean }, by?: Ent) {
+export function explode(w: World, x: number, y: number, b: { type: string; total: number; slope: number; max: number; vacuum: boolean; /** Most layers of deck it can peel off, and how hard it hits them. */ layers?: number; tiles?: number }, by?: Ent) {
   const start = w.at(Math.floor(x), Math.floor(y)), type = BLASTS[b.type] ?? BLASTS.Default, per = Object.values(type.damage).reduce((n, v) => n + v, 0), cost = new Map<number, number>([[start, 0]]), order: number[] = [], open: [number, number][] = [[0, start]];
   // Nearest first, with walls counting as extra distance.
   while (open.length && order.length < 900) {
@@ -50,7 +50,7 @@ export function explode(w: World, x: number, y: number, b: { type: string; total
     }
     if (w.wall[k]) { if (w.wallId(k) !== 'Void') hurtTile(w, k, hurt, by); }
     else if (w.floor[k]) { // the deck itself: SS14 rolls to peel off a layer, then rolls again with what force is left
-      let left = v; for (let i = 0; i < 3 && w.floor[k]; i++) { if (!w.rng.chance(chance(type, left))) break; const f = w.floorId(k), next = f === 'Lattice' ? null : f === 'Plating' ? (b.vacuum ? 'Lattice' : 'Plating') : 'Plating'; if (next === f || (next === null && !b.vacuum)) break; w.setTile(k, { floor: next }); left -= type.reroll; }
+      let left = v * (b.tiles ?? 1); for (let i = 0; i < (b.layers ?? 3) && w.floor[k]; i++) { if (!w.rng.chance(chance(type, left))) break; const f = w.floorId(k), next = f === 'Lattice' ? null : f === 'Plating' ? (b.vacuum ? 'Lattice' : 'Plating') : 'Plating'; if (next === f || (next === null && !b.vacuum)) break; w.setTile(k, { floor: next }); left -= type.reroll; }
     }
   }
   if (b.type === 'Minibomb' || b.type === 'DemolitionCharge') w.gas.ignite(start, 700, 50, false);

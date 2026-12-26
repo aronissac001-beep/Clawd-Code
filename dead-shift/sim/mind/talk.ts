@@ -7,6 +7,10 @@ import { ITEMS, SMALL, ago, isNews, isOrder, understand } from './speech.ts';
 import type { Act, Meant } from './speech.ts';
 import { deptOf, seeing } from './tasks.ts';
 import { PROTOS } from '../content.ts';
+import { sly } from './shift.ts';
+
+/** Told to stop: most people stop. Somebody with a bag full of trouble may not. */
+const bolt = (m: Mind) => sly(m) && m.got.length > 0 && (m.trait('bravery') + m.trait('paranoia')) / 2 + (m.bloodyAt ? 25 : 0) > 62;
 
 const HEAD: Record<string, string> = { ChiefEngineer: 'Engineering', ChiefMedicalOfficer: 'Medical', HeadOfSecurity: 'Security', Warden: 'Security', ResearchDirector: 'Science', Quartermaster: 'Cargo', HeadOfPersonnel: 'Service', Captain: '*' };
 const boss = (m: Mind, who: string) => { const j = HEAD[jobOf(m, who)]; return j === '*' || (!!j && j === deptOf(m.body.job)); };
@@ -52,10 +56,14 @@ function learn(m: Mind, u: Meant, h: Heard, who: string, radio: boolean) {
     case 'dead': if (subject && subject !== who) note('dead', { who: subject }); break;
     case 'attack': { const l = u.who, by = /attacked|is attacking|hit|shot|stabbed/.test(u.text) ? l.find((n) => n !== who) ?? '' : ''; note('attack', { who: by, what: l.find((n) => n !== by) ?? who }); if (by && by !== m.body.name) m.mem.feel(by, { suspect: base * 0.28, trust: -base * 0.12, fear: base * 0.1 }); break; }
     case 'accuse': if (subject && subject !== who && subject !== m.body.name) { const like = m.mem.of_(subject).like; note('accuse', { who: subject, what: u.what, sure: base * (like > 70 ? 0.5 : 0.9) }); m.mem.feel(subject, { suspect: (base * 0.3 * (0.5 + m.trait('paranoia') / 100)) * (like > 70 ? 0.4 : 1), trust: -base * 0.08 }); } break;
+    case 'tip': { if (!subject || subject === who || subject === m.body.name) break; const saw = m.mem.has('person', subject, '', 60), wrong = saw?.src === 'saw' && !!area && saw.area !== area && m.now - saw.t < 45; note(u.what, { who: subject, what: u.what === 'near' ? 'a body' : u.text.match(/(?:with|has|have|stole|took) an? ([\w' -]+?)(?: in| off|,|\?|$)/)?.[1] ?? 'something', sure: wrong ? 12 : base * 0.85, s: u.what === 'contraband' ? 'Syndicate' : '' }); if (wrong) m.mem.feel(who, { trust: -12, suspect: 8 }); else m.mem.feel(subject, { suspect: base * 0.22 }); break; }
+    case 'alibi': { if (!who || !u.area) break; const mine = m.asked && m.asked.who === who && m.now - m.asked.t < 25, saw = m.mem.has('person', who, '', 8), since = m.asked?.area ? m.mem.of('person', 1).find((f) => f.who === who && f.area === m.asked!.area) : undefined; if (!mine) { m.mem.note('alibi', { who, src: 'told', by: who, area: u.area, s: '' }); break; } // checked against what they saw themselves
+      const placed = [...m.mem.facts.values()].find((f) => f.who === who && f.src === 'saw' && f.k !== 'person' && f.area && f.area !== u.area && m.now - f.t < 400) ?? since, told = [...m.mem.facts.values()].find((f) => f.who === who && f.src !== 'saw' && /attack|theft|near|contraband/.test(f.k) && f.area && f.area !== u.area && m.now - f.t < 300); const s = placed && m.plan.dept(placed.area) !== m.plan.dept(u.area) ? 'false' : told ? 'shaky' : 'fits'; void saw;
+      m.mem.note('alibi', { who, src: 'told', by: who, area: u.area, s }); m.mem.feel(who, { suspect: s === 'false' ? 26 : s === 'shaky' ? (m.trait('paranoia') - 50) / 4 : -10, trust: s === 'false' ? -20 : 4 }); if (s === 'false') m.tell(['alibi.liar'], { where: m.where(placed!.area) }, { to: who, quick: true }); else if (m.dice(0.6)) m.tell(['alibi.ok'], {}, { to: who }); break; }
     case 'cold': { const e = m.mem.has('machine', '', 'engine', 0); if (!e || e.src !== 'saw' || m.now - e.t > 90) note('machine', { what: 'engine', s: 'cold', v: 0 }); break; }
     case 'engineon': { const n = Number(/\d+/.exec(h.text)?.[0] ?? 0), old = m.mem.has('machine', '', 'engine', 0); m.mem.note('machine', { what: 'engine', s: 'running', v: old && old.v > 0 ? old.v : 95, src, by: who, sure: base }); void n; break; }
     case 'claim': if (who) note('claim', { who, what: u.what }); break;
-    case 'fixed': for (const f of m.mem.of(u.what, 1)) if (f.area === u.area && f.src !== 'saw') m.mem.drop(f); if (u.what === 'dark') for (const f of m.mem.of('dark', 1)) if (f.area === u.area) m.mem.drop(f); break;
+    case 'fixed': for (const f of m.mem.of(u.what, 1)) if (f.area === u.area && f.src !== 'saw') m.mem.drop(f); if (u.what === 'breach') for (const f of m.mem.of('noair', 1)) if (f.area === u.area) m.mem.drop(f); if (u.what === 'dark') for (const f of m.mem.of('dark', 1)) if (f.area === u.area) m.mem.drop(f); break;
     case 'hungry': if (who) note('want', { who, what: /thirst|drink|bar/.test(u.text) ? 'drink' : 'food' }); break;
     case 'mess': if (u.area) note('mess', { s: 'small' }); break;
     case 'clear': break;
@@ -99,6 +107,15 @@ function answer(m: Mind, u: Meant, h: Heard, who: string, ch: string) {
     case 'fire': case 'breach': case 'noair': case 'hurt': case 'dead': case 'attack': case 'dark': case 'cold': case 'helpme': if (ch !== 'local' && !u.named) return; if (u.act === 'helpme' && who) { command(m, { ...u, act: 'come' }, who, say); return; } say([t.bravery > 45 || /Security|Engineer|Medical|Atmos/.test(m.body.job) ? 'order.yes' : 'threatened'], {}); return;
     case 'hungry': { const l = m.mem.all(/^FoodBread.*Slice|^FoodMeatCooked/)[0]; if (m.body.job === 'Chef') say(['serve']); else if (l && m.dice(0.7)) say(['item'], { what: PROTOS[l.p].name, where: m.where(m.placeOf(l.x, l.y)), when: ago(m.now - l.t) }); else if (m.dice(0.4)) say(['how.hungry']); return; }
     case 'trade': say(t.greed > 60 && (o?.trust ?? 50) < 60 ? ['trade.no'] : ['trade.yes']); if (who) m.mem.note('deal', { who, src: 'told', area: m.area }); return;
+    case 'halt': case 'whereyou': {
+      const law = !!who && /Security|Warden|Detective|Captain/.test(jobOf(m, who)); if (u.act === 'halt') { if (!law) { say(['halt.no']); return; } if (!m.halted || m.now - m.halted.t > 40) { m.halted = { by: who, t: m.now, run: bolt(m) }; if (m.dice(0.7)) say(m.halted.run ? ['halt.no'] : ['halt.ok']); } return; }
+      if (m.halted) m.halted.t = m.now; const hide = sly(m) && !!m.alibi, seen = [...m.mem.of('person', 10)].find((f) => f.who === who)?.area; say(hide || t.temper < 70 ? ['alibi'] : ['alibi.thin'], { where: m.where(hide ? m.alibi : m.came || seen || m.area) }); return; }
+    case 'innocent': if (o) say(o.suspect > 45 ? ['doubted'] : o.like > 55 ? ['believed'] : ['ack'], { who: who.split(' ')[0] }); return;
+    case 'tip': case 'alibi': return;
+    case 'bribe': { if (!who) return; const open = t.greed - t.honesty * 0.8 + (o!.like - 50) * 0.4 > 10; if (open) { m.mem.note('deal', { who, what: 'hush', src: 'told', area: m.area }); say(['bribe.yes']); } else { m.mem.feel(who, { suspect: 16, trust: -14 }); if (/Security|Warden/.test(m.body.job)) m.mem.note('accuse', { who, what: 'bribery', src: 'felt', area: m.area, sure: 80 }); say(['bribe.no']); } return; }
+    case 'blackmail': { if (!who) return; const guilt = sly(m) ? 60 : m.nature.has('liar') || t.honesty < 35 ? 34 : 0, cave = guilt + t.paranoia * 0.3 - t.bravery * 0.35 > 26; m.mem.feel(who, { fear: cave ? 30 : 6, like: -14, grudge: 16, debt: cave ? 45 : 0 }); if (cave) m.mem.note('threat', { who, what: 'secret', src: 'told', area: m.area }); say(cave ? ['blackmail.cave'] : ['blackmail.no']); return; }
+    case 'charm': { const vain = m.pride < 45 || t.sociability > 55; like(vain && !cold ? 6 : -1, vain ? { trust: 3, suspect: -4 } : { suspect: 3 }); say(vain && !cold ? ['charm.yes'] : ['charm.no']); return; }
+    case 'callshuttle': { if (!/^(Captain|HeadOfPersonnel|HeadOfSecurity)$/.test(m.body.job)) { if (u.named) say(['shuttle.cant']); return; } const why = m.mem.of('dead', 20).length * 22 + m.mem.of('breach', 25).length * 10 + (o ? o.trust - 50 : 0) * 0.5 + m.now / 120; if (why > 26) { m.mem.note('asked', { what: 'shuttle', by: who || 'somebody', src: 'told' }); say(['shuttle.yes']); } else say(['shuttle.no']); return; }
     case 'yes': case 'no': case 'clear': case 'claim': case 'fixed': case 'engineon': case 'mess': return;
     case 'question': say(u.area && /what|how/.test(u.text) ? ['news.none'] : ['unsure']); return;
     default: if (isOrder(u.act)) { command(m, u, who, say); return; } if (u.named && u.text.trim().split(/\s+/).length < 3) { say(['named'], {}, m.nature.lines('what')); return; } if (u.named || (h.near && /\?/.test(h.text) && m.now - m.said(who) > 60 && m.dice(0.4))) say(['unsure'], {}, m.nature.lines('what')); else if (m.dice(0.2 + t.sociability / 200)) say(['ack']); return;
@@ -178,7 +195,7 @@ function lead(m: Mind): boolean {
 function offered(m: Mind) {
   const f = m.f.offer!; if (m.offerAt < 0) { m.offerAt = m.now + m.r.range(0.8, 2.2); return; } if (m.now < m.offerAt) return; m.offerAt = -1; const o = m.mem.of_(f.from), full = m.f.hands.every(Boolean), wary = m.trait('paranoia') * 0.7 + o.suspect + o.grudge - o.trust > 45;
   if (full || wary || (m.nature.has('dry') && /Beer|Whisk|Wine|Vodka/.test(f.item.p)) || !m.body.answerOffer(true)) { if (!full && !wary) return; m.body.answerOffer(false); m.tell(['refuse'], {}, { to: f.from }); return; }
-  m.mem.note('gift', { who: f.from, what: f.item.name, src: 'felt' }); const bribe = m.trait('greed') / 10; m.mem.feel(f.from, { like: 6 + bribe, debt: 12, trust: 3, suspect: -4 - bribe }); m.tell(['take'], {}, { to: f.from });
+  m.mem.note('gift', { who: f.from, what: f.item.name, src: 'felt' }); const bribe = m.trait('greed') / 10; m.mem.feel(f.from, { like: 6 + bribe, debt: 12, trust: 3, suspect: -4 - bribe }); m.tell(['take'], {}, { to: f.from }); if (m.mem.has('deal', f.from, 'hush') || (m.asked?.who === f.from && m.now - m.asked.t < 40 && m.trait('greed') - m.trait('honesty') > 5)) m.bought.add(f.from);
 }
 /** A word to somebody they have not spoken to for a while. */
 function meet(m: Mind) {

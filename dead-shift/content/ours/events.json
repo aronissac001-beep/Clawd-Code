@@ -1,17 +1,216 @@
 {
  "comment": "Weights, earliest minute, minimum crew, length in seconds and minutes before it can happen again come from SS14's event files; the words are ours.",
  "list": [
-  { "id": "breaker", "weight": 7, "from": 0, "crew": 15, "sec": 1, "again": 0, "title": "Power desk", "start": "Going by {source}, we have switched off some room power controllers to protect the equipment. Engineering may switch them on again when convenient." },
-  { "id": "grid", "weight": 5, "from": 0, "crew": 0, "sec": 80, "again": 0, "title": "Power desk", "start": "Unusual activity on the station's grid. Power will be switched off as a precaution, for as long as it takes.", "end": "Power is back. We are sorry for the inconvenience and expect lost minutes to be made up." },
-  { "id": "leak", "weight": 8, "from": 0, "crew": 0, "sec": 0, "again": 0, "title": "Air safety", "start": "There is a gas leak somewhere on the station. Keep clear of it and use your internals.", "end": "The leak has been traced and stopped. Some rooms may still be bad for you." },
-  { "id": "flare", "weight": 8, "from": 0, "crew": 0, "sec": 120, "again": 0, "title": "Space weather", "start": "A solar flare is passing. Some radio channels may not carry.", "end": "The solar flare has passed. All channels are clear." },
-  { "id": "clog", "weight": 5, "from": 15, "crew": 15, "sec": 60, "again": 0, "title": "Air safety", "start": "Pressure is building the wrong way in the scrubber pipes. Something may come out of the vents." },
-  { "id": "vendor", "weight": 5, "from": 0, "crew": 0, "sec": 1, "again": 0, "title": "Refreshments", "start": "A fault has been found in the vending machines. Watch out for low-flying snacks." },
-  { "id": "clerical", "weight": 5, "from": 0, "crew": 15, "sec": 1, "again": 0, "title": "Records office", "start": "A small clerical error has permanently destroyed some of the station's records. No further action will be taken." },
-  { "id": "visions", "weight": 7, "from": 0, "crew": 0, "sec": 150, "again": 30 },
-  { "id": "dust", "weight": 6, "from": 2, "crew": 0, "sec": 30, "again": 1, "title": "Space weather", "start": "The station is passing through a debris cloud. Expect small holes in outer walls." },
-  { "id": "meteors", "weight": 6, "from": 12, "crew": 15, "sec": 45, "again": 1, "title": "Space weather", "start": "Meteors are on course for the station. Keep away from outer walls.", "end": "The meteors have passed. Please go back to work, and mind the gaps." }
+  {
+   "id": "breaker",
+   "weight": 7,
+   "from": 0,
+   "crew": 15,
+   "sec": 1,
+   "again": 0,
+   "title": "Power desk",
+   "start": "Going by {source}, we have switched off some room power controllers to protect the equipment. Engineering may switch them on again when convenient."
+  },
+  {
+   "id": "grid",
+   "weight": 5,
+   "from": 0,
+   "crew": 0,
+   "sec": 80,
+   "again": 0,
+   "title": "Power desk",
+   "start": "Unusual activity on the station's grid. Power will be switched off as a precaution, for as long as it takes.",
+   "end": "Power is back. We are sorry for the inconvenience and expect lost minutes to be made up."
+  },
+  {
+   "id": "leak",
+   "weight": 8,
+   "from": 0,
+   "crew": 0,
+   "sec": 0,
+   "again": 0,
+   "title": "Air safety",
+   "start": "There is a gas leak somewhere on the station. Keep clear of it and use your internals.",
+   "end": "The leak has been traced and stopped. Some rooms may still be bad for you."
+  },
+  {
+   "id": "flare",
+   "weight": 8,
+   "from": 0,
+   "crew": 0,
+   "sec": 120,
+   "again": 0,
+   "title": "Space weather",
+   "start": "A solar flare is passing. Some radio channels may not carry.",
+   "end": "The solar flare has passed. All channels are clear."
+  },
+  {
+   "id": "clog",
+   "weight": 5,
+   "from": 15,
+   "crew": 15,
+   "sec": 60,
+   "again": 0,
+   "title": "Air safety",
+   "start": "Pressure is building the wrong way in the scrubber pipes. Something may come out of the vents."
+  },
+  {
+   "id": "vendor",
+   "weight": 5,
+   "from": 0,
+   "crew": 0,
+   "sec": 1,
+   "again": 0,
+   "title": "Refreshments",
+   "start": "A fault has been found in the vending machines. Watch out for low-flying snacks."
+  },
+  {
+   "id": "clerical",
+   "weight": 5,
+   "from": 0,
+   "crew": 15,
+   "sec": 1,
+   "again": 0,
+   "title": "Records office",
+   "start": "A small clerical error has permanently destroyed some of the station's records. No further action will be taken."
+  },
+  {
+   "id": "visions",
+   "weight": 7,
+   "from": 0,
+   "crew": 0,
+   "sec": 150,
+   "again": 30
+  }
  ],
- "source": ["our long-range sensors", "a very good spreadsheet", "a feeling", "what you all say on the radio", "an unusual electricity bill"],
- "visions": ["You hear footsteps behind you.", "Somebody says your name, very quietly.", "The lights flicker. Nobody else looks up.", "You smell burning.", "For a moment there is blood on your hands.", "A shape moves at the edge of what you can see.", "Your headset hisses a word you almost know.", "Everyone in the room is staring at you. Then they are not."]
+ "source": [
+  "our long-range sensors",
+  "a very good spreadsheet",
+  "a feeling",
+  "what you all say on the radio",
+  "an unusual electricity bill"
+ ],
+ "visions": [
+  "You hear footsteps behind you.",
+  "Somebody says your name, very quietly.",
+  "The lights flicker. Nobody else looks up.",
+  "You smell burning.",
+  "For a moment there is blood on your hands.",
+  "A shape moves at the edge of what you can see.",
+  "Your headset hisses a word you almost know.",
+  "Everyone in the room is staring at you. Then they are not."
+ ],
+ "rocks": [
+  {
+   "id": "specks",
+   "weight": 44,
+   "from": 2,
+   "crew": 0,
+   "sec": 240,
+   "again": 1,
+   "waves": [
+    2,
+    3
+   ],
+   "each": [
+    3,
+    5
+   ],
+   "sizes": {
+    "25": 1
+   }
+  },
+  {
+   "id": "dust",
+   "weight": 22,
+   "from": 12,
+   "crew": 0,
+   "sec": 240,
+   "again": 1,
+   "waves": [
+    2,
+    3
+   ],
+   "each": [
+    8,
+    12
+   ],
+   "sizes": {
+    "25": 1
+   },
+   "title": "Space weather",
+   "start": "The station is passing through a debris cloud. Expect small holes in outer walls."
+  },
+  {
+   "id": "meteors",
+   "weight": 18,
+   "from": 12,
+   "crew": 15,
+   "sec": 240,
+   "again": 1,
+   "waves": [
+    3,
+    3
+   ],
+   "each": [
+    3,
+    4
+   ],
+   "sizes": {
+    "50": 7,
+    "100": 3
+   },
+   "title": "Space weather",
+   "start": "Meteors are on course for the station. Keep away from outer walls.",
+   "end": "The meteors have passed. Please go back to work, and mind the gaps."
+  },
+  {
+   "id": "meteors2",
+   "weight": 10,
+   "from": 12,
+   "crew": 25,
+   "sec": 240,
+   "again": 1,
+   "waves": [
+    3,
+    3
+   ],
+   "each": [
+    3,
+    4
+   ],
+   "sizes": {
+    "50": 3,
+    "100": 6,
+    "150": 1
+   },
+   "title": "Space weather",
+   "start": "Meteors are on course for the station. Keep away from outer walls.",
+   "end": "The meteors have passed. Please go back to work, and mind the gaps."
+  },
+  {
+   "id": "meteors3",
+   "weight": 5,
+   "from": 12,
+   "crew": 25,
+   "sec": 240,
+   "again": 1,
+   "waves": [
+    3,
+    3
+   ],
+   "each": [
+    3,
+    4
+   ],
+   "sizes": {
+    "50": 2,
+    "100": 4,
+    "150": 4
+   },
+   "title": "Space weather",
+   "start": "Meteors are on course for the station. Keep away from outer walls.",
+   "end": "The meteors have passed. Please go back to work, and mind the gaps."
+  }
+ ]
 }

@@ -2,7 +2,7 @@
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
-import { active, consumeAny, dist, drink, eat, fair, fetch, find, go, goTo, has, hold, lying, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
+import { active, away, consumeAny, dist, drink, eat, fair, fetch, find, go, goTo, has, hold, lying, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
@@ -51,10 +51,10 @@ function danger(m: Mind, add: Add, need: Need) {
   }
 }
 function* flee(m: Mind, person = false): Task {
-  if (m.dice(0.3) && !m.caretaker) m.tell(['flee'], {}, { quick: true }); m.brave = false; const from = [m.f.x, m.f.y];
+  if (m.dice(0.3) && !m.caretaker) m.tell(['flee'], {}, { quick: true }); m.brave = false; if (!person) return yield* away(m); const from = [m.f.x, m.f.y];
   const list = [...m.plan.tiles.keys()].filter((a) => a !== m.area && !bad(m, a) && !m.plan.maint(a) && a !== 'engine').map((a) => ({ a, p: m.plan.middle(a) })).sort((a, b) => Math.hypot(a.p[0] - from[0], a.p[1] - from[1]) - Math.hypot(b.p[0] - from[0], b.p[1] - from[1]));
-  const want = person ? [{ a: 'secLobby', p: [0, 0] }, ...list.slice(4)] : list; let n = 0;
-  for (const { a } of want.slice(0, 7)) { if (yield* goTo(m, a, true)) { if (!person) return true; break; } if (++n > 5) return false; } yield* pause(m, person ? 6 : 1); return true;
+  const want = [{ a: 'secLobby', p: [0, 0] }, ...list.slice(4)]; let n = 0;
+  for (const { a } of want.slice(0, 7)) { if (yield* goTo(m, a, true)) break; if (++n > 5) return false; } yield* pause(m, 6); return true;
 }
 /** Hands, or a baton if they carry one. Stops when the other person is down or gone. */
 function* fight(m: Mind, who: string): Task {

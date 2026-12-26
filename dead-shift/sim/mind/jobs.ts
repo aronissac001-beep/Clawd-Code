@@ -4,7 +4,7 @@ import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import { T } from './types.ts';
-import { active, beat, breathe, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
+import { away, active, beat, breathe, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
 type Offer = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => void;
@@ -34,8 +34,14 @@ function shared(m: Mind, add: Offer) {
   }
   const fire = m.mem.of('fire', 40)[0]; if (fire && sunk(m, fire) && /Engineer|Atmos|Technical/.test(m.body.job)) add({ id: `fire:${fire.area}`, name: `Put out the fire in ${m.where(fire.area)}`, score: 70 + m.trait('bravery') / 3 - crowded(m, 'fire', fire.area) - (m.f.hp >= 2 ? 40 : 0), why: 'fire spreads', cites: [fire], run: (m) => part(m, 'Fight the fire', firefight(m, fire)), cool: 5 });
 }
+/** Do they think the air in there is bad? */
+const thin = (m: Mind, area: string) => !!area && ['noair', 'breach'].some((k) => m.mem.of(k, 25).some((f) => f.area === area));
+/** Into bad air for somebody: mask on first, and only for as long as it takes. */
+function* reachPatient(m: Mind, who: string, run: boolean, foul: boolean): Task { if (!foul) return yield* find(m, who, 1.2, run); if (m.trait('bravery') < 30 && m.f.hp > 0) return false; yield* breathe(m, true); m.brave = true; try { return yield* find(m, who, 1.2, true); } finally { m.brave = false; } }
+/** Drags somebody to where there is air. */
+function* outOf(m: Mind, id: number): Task { yield* free(m); m.body.act({ t: 'verb', id, v: 'pull' }); yield 3; const ok = yield* away(m); m.f = m.body.feel(); if (m.f.pulling) m.body.act({ t: 'verb', id: m.f.pulling, v: 'pull' }); yield 3; m.look(); return ok; }
 function* carry(m: Mind, who: string): Task {
-  if (!(yield* find(m, who, 1.2, true))) return false; const p = seeing(m, who); if (!p) return false; yield* free(m); if (p.out && m.trait('competence') > 30 && !/needle mark/.test(m.body.examine(p.id))) { const pen = yield* hold(m, /Medipen$/, (q) => q.v > 0); if (pen) { m.body.act({ t: 'tap', id: p.id }); yield* busy(m); yield* free(m); } } if (!m.body.act({ t: 'verb', id: p.id, v: 'pull' })) return false; m.tell(['hurt'], { who, where: m.where() }, { ch: m.radio('Medical', 'Common'), quick: true });
+  if (!(yield* reachPatient(m, who, true, thin(m, m.mem.has('hurt', who)?.area ?? '')))) return false; if (m.f.alerts.some((a) => /lowpress|breath/.test(a))) { const q = seeing(m, who); if (q) yield* outOf(m, q.id); } const p = seeing(m, who); if (!p) return false; yield* free(m); if (p.out && m.trait('competence') > 30 && !/needle mark/.test(m.body.examine(p.id))) { const pen = yield* hold(m, /Medipen$/, (q) => q.v > 0); if (pen) { m.body.act({ t: 'tap', id: p.id }); yield* busy(m); yield* free(m); } } if (!m.body.act({ t: 'verb', id: p.id, v: 'pull' })) return false; m.tell(['hurt'], { who, where: m.where() }, { ch: m.radio('Medical', 'Common'), quick: true });
   yield 4; const ok = yield* goTo(m, 'medbay'); if (!ok) yield* goTo(m, 'medLobby'); m.f = m.body.feel(); if (m.f.pulling) m.body.act({ t: 'verb', id: m.f.pulling, v: 'pull' }); m.mem.feel(who, { like: 4 }); return ok;
 }
 /** Fire comes back while something feeds it: shut any open canister near the flames. */
@@ -70,6 +76,7 @@ function engineer(m: Mind, add: Offer, atmos: boolean) {
   for (const f of m.mem.of('breach', 25).slice(0, 2)) if (sunk(m, f)) add({ id: `breach:${f.area}`, name: `Repair the breach in ${m.where(f.area)}`, score: 72 + m.trait('bravery') / 5 - crowded(m, 'breach', f.area) + (m.goal?.id === `breach:${f.area}` ? 12 : 0) - (m.f.hp >= 3 ? 25 : 0), why: 'air is getting out', cites: [f], run: (m) => part(m, 'Repair the breach', breach(m, f)), cool: 8 });
   for (const f of m.mem.of('broken', 30).slice(0, 1)) add({ id: `broken:${f.area}`, name: `Mend the damage in ${m.where(f.area)}`, score: 50, why: 'something is broken there', cites: [f], run: (m) => part(m, 'Mend the wall', mendAll(m, f)), cool: 20 });
   for (const f of m.mem.of('dark', 30).slice(0, 2)) if (sunk(m, f) && !/maint/.test(f.area)) add({ id: `dark:${f.area}`, name: `Restore power in ${m.where(f.area)}`, score: 62 - crowded(m, 'dark', f.area) * 1.2, why: 'the power is out there', cites: [f, e], run: (m) => part(m, 'Restore the power', repower(m, f)), cool: 70 });
+  const empty = m.mem.of('noair', 25).filter((f) => m.plan.maint(f.area) || !m.plan.find(/^AirAlarm/).some((a) => m.placeOf(a.x, a.y) === f.area)).concat(m.mem.of('noair', 40)); if (empty[0] && !m.mem.of('breach', 25).some((f) => m.damage(f.area).length || f.src !== 'saw')) { const f = empty[0]; add({ id: 'leakhunt', name: `Find the hole near ${m.where(f.area)}`, score: 68 + m.trait('bravery') / 6 - crowded(m, 'breach', f.area) - (m.f.hp >= 2 ? 30 : 0), why: 'the air is going somewhere', cites: [f], run: (m) => part(m, 'Find the hole', leakhunt(m, f.area)), cool: 20 }); }
   for (const f of m.mem.of('noair', 30).slice(0, 1)) if (f.area && !m.mem.has('breach', '', '', 25)) add({ id: `air:${f.area}`, name: `See to the air in ${m.where(f.area)}`, score: atmos ? 68 : 40, why: 'somebody could not breathe there', cites: [f], run: (m) => part(m, 'Put the air right', airfix(m, f.area)), cool: 45 });
   if (atmos && m.can('airround')) { const r = m.mem.of('machine', 1).filter((f) => /^air:/.test(f.what)); add({ id: 'airround', name: 'Check the air alarms', score: 46 - (r[0] && m.now - r[0].t < 120 ? 12 : 0), why: 'the air is their job', cites: [duty(m)], run: (m) => part(m, 'Air alarm rounds', airround(m)), cool: 60 }); }
   if (!has(m, /^SheetSteel/) && m.can('stock')) add({ id: 'stock', name: 'Pick up materials', score: 38, why: 'they carry nothing to mend with', cites: [duty(m)], run: (m) => part(m, 'Pick up materials', stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/])), cool: 400 });
@@ -107,11 +114,24 @@ function* repower(m: Mind, f: Fact): Task {
   const W = m.plan.w, cut = [...m.mem.tiles.values()].filter((t) => (m.plan.map.under[t.k] & 7 & ~t.under) && Math.hypot((t.k % W) - box.x, Math.floor(t.k / W) - box.y) < 26);
   for (const t of cut) for (const [bit, re] of [[1, /^CableHV/], [2, /^CableMV/], [4, /^CableApc/]] as [number, RegExp][]) if (m.plan.map.under[t.k] & bit & ~t.under) { const c = yield* fetch(m, re, 'cable'); if (c && (yield* go(m, (t.k % W) + 0.5, Math.floor(t.k / W) + 0.5, 1.3))) { m.body.act({ t: 'tile', x: (t.k % W) + 0.5, y: Math.floor(t.k / W) + 0.5 }); yield 6; } }
   if (p.main === 0 && !cut.length) { const e = engineFact(m); if (e) { e.t = Math.min(e.t, m.now - 400); if (p.pct < 10) e.s = 'doubtful'; } } // the trouble is further up
-  yield 40; m.look(); const still = m.mem.of('dark', 1).find((q) => q.area === f.area); if (!still || p.on === false) { if (still) m.mem.drop(still); m.tell(['fixed.dark'], { where: m.where(f.area) }, { ch: m.radio('Common') }); return true; } return false;
+  yield 40; m.look(); if (f.src !== 'saw' || m.area !== f.area) { if (p.on !== false && m.dice(0.5) && m.way.enters(f.area) && !thin(m, f.area)) { yield* goTo(m, f.area); m.look(); } if ((p.main as number) > 0 || (p.pct as number) > 4) { const q = m.mem.of('dark', 1).find((q) => q.area === f.area); if (q && q.src !== 'saw') m.mem.drop(q); } }
+  const still = m.mem.of('dark', 1).find((q) => q.area === f.area); if (!still || p.on === false) { if (still) m.mem.drop(still); m.tell(['fixed.dark'], { where: m.where(f.area) }, { ch: m.radio('Common') }); return true; } return false;
 }
 function* readAlarm(m: Mind, a: { x: number; y: number }): Task { yield* free(m); const id = yield* reach(m, /^AirAlarm/, a); if (!id) return false; m.body.act({ t: 'tap', id }); yield 10; const p = m.body.panel(); if (p?.kind !== 'alarm') return false; const area = m.placeOf(a.x, a.y);
   const kpa = p.kpa as number, foul = (p.mix as [string, number][]).some(([g, v]) => /Plasma|Carbon|Nitrous|Ammonia|Tritium/.test(g) && v > 1), hot = p.c > 45, want = foul || kpa > 125 || hot ? 2 : kpa < 88 ? 1 : 0; m.mem.note('machine', { what: `air:${area}`, s: want === 2 ? 'foul' : want ? 'thin' : 'fine', src: 'saw', v: Math.round(kpa) });
   const holed = m.damage(area).length > 0; if (p.mode !== want && !(want === 1 && holed)) { m.body.act({ t: 'set', id, do: 'mode', v: want }); yield 10; } m.body.act({ t: 'close' }); return true; }
+/** Nobody has said where the hole is, only that the air has gone. Suit up, go in and look for it, following the empty rooms. */
+function* leakhunt(m: Mind, first: string): Task {
+  claim(m, 'breach', first); yield* stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/]); if (!(yield* part(m, 'Suit up', suitUp(m))) && m.trait('bravery') < 75) return false; if (!m.f.alerts.includes('internals')) yield* breathe(m, true); m.brave = true;
+  try {
+    const done = new Set<string>(), todo = [first]; for (let i = 0; i < 6; i++) {
+      const next = todo.shift() ?? m.mem.of('noair', 20).filter((q) => !done.has(q.area)).sort((p, q) => (m.plan.maint(q.area) ? 1 : 0) - (m.plan.maint(p.area) ? 1 : 0) || dist(m, p.x, p.y) - dist(m, q.x, q.y))[0]?.area; if (!next) break; done.add(next);
+      const tiles = m.plan.tiles.get(next) ?? [], ends = [tiles[0], tiles[tiles.length >> 1], tiles[tiles.length - 1]].filter((k) => k != null).sort((a, b) => dist(m, a % m.plan.w, Math.floor(a / m.plan.w)) - dist(m, b % m.plan.w, Math.floor(b / m.plan.w)));
+      for (const k of ends) { if (!(yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 2.5, true))) continue; m.look(); m.f = m.body.feel(); const f = m.mem.of('breach', 20).find((q) => m.damage(q.area).length); if (f) return yield* breach(m, f); if (m.f.hp >= 3) return false; if (!m.f.alerts.some((a) => /lowpress/.test(a)) && m.area === next) { const q = m.mem.of('noair', 1).find((q) => q.area === next); if (q) m.mem.drop(q); break; } }
+    } return no(m, 'found no hole');
+  } finally { m.brave = false; }
+}
+const no = (m: Mind, why: string) => { m.fell ||= why; return false; };
 function* airfix(m: Mind, area: string): Task { const a = m.plan.find(/^AirAlarm/).filter((f) => m.placeOf(f.x, f.y) === area || f.area === area)[0]; if (!a) return false; const ok = yield* readAlarm(m, a); const f = m.mem.of('noair', 1).find((q) => q.area === area); if (ok && f && m.mem.has('machine', '', `air:${area}`)?.s === 'fine') m.mem.drop(f); if (ok) m.rest(`air:${area}`, 40); return ok; }
 function* airround(m: Mind): Task { const l = m.plan.find(/^AirAlarm/).filter((f) => !/maint|vault|ai$|cell/.test(m.placeOf(f.x, f.y))), seen = (f: { x: number; y: number }) => m.mem.has('machine', '', `air:${m.placeOf(f.x, f.y)}`, 0)?.t ?? -1e9; let n = 0; for (let i = 0; i < 3; i++) { const a = l.sort((p, q) => seen(p) - seen(q) + (dist(m, p.x, p.y) - dist(m, q.x, q.y)) * 6 + m.r.range(-60, 60))[0]; if (a && (yield* readAlarm(m, a))) n++; yield 20; } return n > 0; }
 
@@ -128,11 +148,12 @@ function medic(m: Mind, add: Offer) {
 function* medstock(m: Mind): Task { let n = 0; for (const [re, name] of MEDS) if (!has(m, re)) { const i = yield* fetch(m, re, name); if (i) { n++; yield* stow(m); } } return n > 0; }
 /** Look, then dress the worst wound, then look again. */
 export function* treat(m: Mind, f: Fact): Task {
-  const who = f.who; if (f.src !== 'saw') claim(m, 'hurt', f.area, { who }); const cl = m.mem.of('claim', 1).find((q) => q.who === m.body.name && q.what === 'hurt'); if (cl) cl.s = who; if (!(yield* find(m, who, 1.2, f.s === 'out' || f.k === 'dead'))) {
+  const who = f.who; if (f.src !== 'saw') claim(m, 'hurt', f.area, { who }); const cl = m.mem.of('claim', 1).find((q) => q.who === m.body.name && q.what === 'hurt'); if (cl) cl.s = who; const foul = thin(m, f.area), got = yield* reachPatient(m, who, f.s === 'out' || f.k === 'dead', foul); if (!got) {
     // Shut out: say so, and somebody whose card works can bring them.
     if (f.area && f.area !== m.area && !m.way.enters(f.area) && !m.mem.has('asked', who, 'way in')) { m.mem.note('asked', { who, what: 'way in', src: 'felt' }); m.tell(['shut'], { who, where: m.where(f.area) }, { ch: m.radio('Common'), quick: true }); }
     return false;
   } let p = seeing(m, who); if (!p) { m.mem.drop(f); return false; } const id = p.id; if (!p.out && !p.dead) m.tell(['treat'], {}, { to: who });
+  if (m.f.alerts.some((a) => /lowpress|breath/.test(a))) { yield* outOf(m, id); p = seeing(m, who); if (!p) return false; }
   let did = 0, dmg: Record<string, number> = {}, bleed = 0, blood = 100, dead = p.dead, scanned = false;
   for (let i = 0; i < 10; i++) {
     if (!(yield* find(m, who, 1.25))) break; const an = yield* hold(m, /HealthAnalyzer/);

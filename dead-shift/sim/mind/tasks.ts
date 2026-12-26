@@ -37,6 +37,16 @@ export function* goTo(m: Mind, area: string, run = false): Task {
   for (let i = 0; i < 4; i++) { const k = m.r.pick(t); if (m.way.risky(k, m.now)) continue; if (yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 0.7, run)) return true; if (m.why === 'locked') return false; }
   return false;
 }
+/** Out of here, by the shortest way to somewhere the air is thought to be good. */
+export function* away(m: Mind): Task {
+  for (let i = 0; i < 7; i++) {
+    m.f = m.body.feel(); if (m.routed === m.t) yield 1; m.routed = m.t; const A = m.plan.map.area, ids = m.plan.map.areas, good = (k: number) => { const a = A[k]; return !!a && !m.way.hot.has(a) && !ids[a - 1].maint && !/^(engine|pod)/.test(ids[a - 1].id) && m.plan.base[k] === 1; };
+    const p = m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, false, good); if (!p) { yield* pause(m, 5); return false; }
+    m.route = p.concat(); m.run = true; m.arrived = !p.length; while (m.route.length) yield 3; if (!m.arrived) { yield 3; continue; }
+    yield 14; m.f = m.body.feel(); if (!m.f.alerts.some((a) => /breath|lowpress|toxin|hot|cold/.test(a))) return true; m.look();
+  }
+  return false;
+}
 export function* busy(m: Mind, most = 700): Task { yield 2; for (let i = 0; i < most; i += 4) { m.f = m.body.feel(); if (!m.f.busy) return true; yield 4; } return false; }
 export function* pause(m: Mind, sec: number): Task { const end = m.now + sec; while (m.now < end) yield Math.max(1, Math.min(20, Math.round((end - m.now) * 20))); return true; }
 /** People are not instant: they look, think and reach. Handier people are quicker. */

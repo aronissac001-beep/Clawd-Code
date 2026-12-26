@@ -828,6 +828,226 @@
    "who left this mess",
    "mind the puddle in {where}",
    "spill in {where}, careful"
+  ],
+  "report.contraband": [
+   "{who} has a {what}, saw it in {where}",
+   "security, {who} is walking about with a {what} in {where}",
+   "is {who} meant to have a {what}? they are in {where}"
+  ],
+  "report.theft": [
+   "{who} just stole a {what} in {where}",
+   "thief in {where}, {who} took a {what}",
+   "security, {who} took a {what} off somebody in {where}"
+  ],
+  "report.near": [
+   "{who} was standing over the body of {whom} in {where}",
+   "found {who} next to {whom}, dead, in {where}. just saying",
+   "somebody ask {who} about {whom}. i saw them by the body in {where}"
+  ],
+  "law.going": [
+   "looking for {who}, {why}",
+   "i will have a word with {who} about {why}",
+   "{who} is mine, {why}"
+  ],
+  "law.halt": [
+   "{who}, stop there a moment",
+   "{who}, hold on, security",
+   "a word please, {who}",
+   "{who}. do not walk off"
+  ],
+  "law.halt.rough": [
+   "{who}! against the wall",
+   "oi, {who}, do not move",
+   "{who}, freeze or i make you"
+  ],
+  "law.ask": [
+   "{who}, where were you just now? it is about {why}",
+   "about {why}, {who}. where have you been?",
+   "{who}, where were you earlier? be careful how you answer"
+  ],
+  "law.search": [
+   "i need to see your bag, {who}",
+   "search time, {who}, stand still",
+   "hands where i can see them, {who}, i am checking your bag"
+  ],
+  "law.found": [
+   "and what is this {what} doing in here?",
+   "{who}, explain the {what}",
+   "a {what}. well well"
+  ],
+  "law.clean": [
+   "nothing here. sorry {who}, off you go",
+   "all clean {who}, thanks for standing still",
+   "fine, {who}, nothing. carry on"
+  ],
+  "law.go": [
+   "alright {who}, that will do",
+   "ok {who}, i believe you. for now",
+   "that adds up, {who}. off you go"
+  ],
+  "law.bought": [
+   "i did not see you, {who}",
+   "we never spoke, {who}"
+  ],
+  "law.nocuffs": [
+   "i have no cuffs, somebody else take {who}",
+   "need cuffs for {who}, i am out"
+  ],
+  "law.arrest": [
+   "{who}, you are under arrest for {why}",
+   "that is enough, {who}, you are coming with me. {why}",
+   "cuffs, {who}. {why}"
+  ],
+  "law.walk": [
+   "walk, {who}",
+   "this way, {who}, to the cells"
+  ],
+  "law.time": [
+   "{min} minutes for {why}, {who}",
+   "{who}, you have {min} minutes to think about {why}"
+  ],
+  "law.done": [
+   "{who} is in a cell, {min} minutes, {why}",
+   "{who} detained for {why}, {min} minutes"
+  ],
+  "law.deny": [
+   "you have the wrong person",
+   "this is a mistake and you know it",
+   "i want a lawyer",
+   "ask anybody, i was nowhere near it"
+  ],
+  "law.innocent": [
+   "i did not do anything",
+   "can somebody tell them i was working",
+   "this is ridiculous",
+   "my arms hurt"
+  ],
+  "halt.ok": [
+   "ok, ok, i am stopped",
+   "what did i do?",
+   "sure, what is it?",
+   "yes officer"
+  ],
+  "halt.no": [
+   "i have work to do",
+   "not now",
+   "leave me out of it"
+  ],
+  "alibi": [
+   "i was in the {where}",
+   "in the {where}, ask around",
+   "me? the {where}, all this time",
+   "i was in {where}, working"
+  ],
+  "alibi.thin": [
+   "i was in the {where}. why, who is asking?",
+   "{where}, probably. i do not write it down"
+  ],
+  "alibi.liar": [
+   "funny, i saw you in the {where}",
+   "that is not where i saw you",
+   "no you were not. i saw you in the {where}"
+  ],
+  "alibi.ok": [
+   "that fits",
+   "ok, that matches what i saw"
+  ],
+  "doubt.saw": [
+   "no, {who} was in the {where}, i saw them",
+   "that is not right, i saw {who} in the {where}"
+  ],
+  "bribe.yes": [
+   "show me something worth forgetting for",
+   "i forget things easily, for a gift",
+   "my memory is terrible. what have you got?"
+  ],
+  "bribe.no": [
+   "did you just try to buy me?",
+   "no, and i will remember you asked",
+   "put it away before i write it down"
+  ],
+  "blackmail.cave": [
+   "what do you want?",
+   "keep your voice down. what do you want?",
+   "fine. fine. say nothing"
+  ],
+  "blackmail.no": [
+   "tell them then",
+   "you have nothing on me",
+   "go on, tell everybody"
+  ],
+  "charm.yes": [
+   "oh, stop it",
+   "you are easy to talk to, you know",
+   "well, for you"
+  ],
+  "charm.no": [
+   "what are you after?",
+   "save it"
+  ],
+  "shuttle.yes": [
+   "i will send for it",
+   "agreed. i will make the call"
+  ],
+  "shuttle.no": [
+   "it is not that bad yet",
+   "we are not going home over this"
+  ],
+  "shuttle.cant": [
+   "ask the captain, not me",
+   "i do not have the console for that"
+  ],
+  "die": [
+   "remember me",
+   "clear the room or do not, it is all the same",
+   "for the undersigned!"
+  ],
+  "end.sly.won": [
+   "Everything went to plan. I would do it again.",
+   "They never looked at me twice.",
+   "Orders signed, sealed and carried out."
+  ],
+  "end.sly.half": [
+   "Some of it worked. The rest is somebody's fault.",
+   "I did what I could with what they sent me.",
+   "Half a job is still a job."
+  ],
+  "end.sly.lost": [
+   "I had a plan. The plan had problems.",
+   "Next time, fewer witnesses.",
+   "I would like to speak to whoever wrote those orders."
+  ],
+  "end.killed": [
+   "{who} did this. Write it down.",
+   "I turned my back on {who} once.",
+   "I would like {who} removed from my list of friends."
+  ],
+  "end.dead": [
+   "I died. It was not in the brochure.",
+   "I was doing so well, too.",
+   "Somebody finish my paperwork."
+  ],
+  "end.arrests": [
+   "I put {n} in a cell and lost sleep over none of it.",
+   "Locked up {n}. The rest got away with it."
+  ],
+  "end.attacked": [
+   "{who} hit me in the {where} and nobody has apologised.",
+   "I still want a word with {who}."
+  ],
+  "end.body": [
+   "I found {who} in the {where}. I am not going back there.",
+   "I keep thinking about {who}."
+  ],
+  "end.work": [
+   "Mostly it was this: {what}. {n} times.",
+   "{n} times I had to {what}. Nobody noticed.",
+   "If anybody asks, it was me. {what}, {n} times."
+  ],
+  "end.quiet": [
+   "Quiet shift. I liked it.",
+   "I sat down for most of it, and I would again.",
+   "Nothing happened to me and I am grateful."
   ]
  },
  "styles": {

@@ -15,6 +15,8 @@ const real = (n: string) => !!n && n !== 'Unknown' && n !== 'Someone';
 const near = (m: Mind, p: { x: number; y: number }) => Math.hypot(p.x - m.f.x, p.y - m.f.y);
 export const sly = (m: Mind) => !m.caretaker && !!m.orders?.goals.length;
 
+const no = (m: Mind, why: string) => { m.fell ||= why; return false; };
+
 // ---- taking it in --------------------------------------------------------------------------
 export function aware(m: Mind, e: Event) {
   if (e.k === 'news') { if (/^(called|docked|left|recalled)$/.test(e.about)) { const f = m.mem.note('shuttle', { what: 'shuttle', src: 'heard', by: 'the speakers', sure: 100 }); f.s = e.about; f.area = e.area || f.area; } else m.mem.note('event', { what: e.about, src: 'heard', by: 'the speakers' }); }
@@ -44,12 +46,18 @@ export function heat(m: Mind, who: string): { n: number; top?: Fact } {
 const CRIME: Record<string, string> = { attack: 'assault', theft: 'theft', contraband: 'carrying contraband', near: 'being found with a body', trespass: 'trespassing', accuse: 'what people are saying', bloody: 'the blood on them', wanted: 'the warrant' };
 
 // ---- what to do about it ----------------------------------------------------------------------
-export function shift(m: Mind, add: Add) { home(m, add); if (m.f.cuffed) return captive(m, add); if (sly(m)) plot(m, add); else if (cop(m.body.job)) law(m, add); if (!m.caretaker) { tattle(m); boss(m, add); } }
+export function shift(m: Mind, add: Add) { home(m, add); if (m.f.cuffed) return captive(m, add);
+  if (m.halted && m.now - m.halted.t < 22) {
+    const h = m.halted, cites = [m.mem.note('need', { what: 'stopped', src: 'felt' })];
+    if (!h.run) add({ id: 'comply', name: `Do as ${h.by} says`, about: 'nobody', score: 104, why: 'told to stop', cites, kind: 'safety', urgent: true, run: (m) => (function* () { while (m.halted && m.now - m.halted.t < 22 && seeing(m, h.by)) yield 20; m.halted = null; return true; })(), cool: 1 });
+    else if (seeing(m, h.by)) add({ id: 'bolt', name: 'Run', score: 109, why: 'they know', cites, kind: 'safety', urgent: true, run: (m) => (function* () { const far = ['cargoLobby', 'library', 'maintC', 'evac', 'hallN', 'hallS'].filter((a) => m.plan.tiles.has(a) && a !== m.area); for (let i = 0; i < 2; i++) yield* goTo(m, m.r.pick(far), true); return true; })(), cool: 5 });
+  }
+  if (sly(m)) plot(m, add); else if (cop(m.body.job)) law(m, add); if (!m.caretaker) { tattle(m); boss(m, add); } }
 
 /** The shuttle: some go early, most go when it is there, a few leave it very late. */
 function home(m: Mind, add: Add) {
   const f = m.mem.has('shuttle', '', '', 1); if (!f || f.s === 'recalled' || f.s === 'left') return; const wild = sly(m) && m.orders!.goals.some((g) => g.k === 'die' && !g.done), left = sly(m) && m.orders!.goals.some((g) => /kill|head|steal/.test(g.k) && !g.done);
-  if (f.s === 'docked') { if (m.area === 'evacShuttle') add({ id: 'aboard', name: 'Wait for the shuttle to leave', score: 112, why: 'safely aboard', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Take a seat', aboard(m)), cool: 1 }); else if (!wild) add({ id: 'evac', name: 'Get on the shuttle', score: left && m.now - f.t < 100 ? 70 : 111, why: 'it is leaving soon', cites: [f], kind: 'safety', urgent: !left || m.now - f.t > 100, run: (m) => part(m, 'Board', board(m)), cool: 2 }); return; }
+  if (f.s === 'docked') { if (m.area === 'evacShuttle') add({ id: 'aboard', name: 'Wait for the shuttle to leave', score: 112, why: 'safely aboard', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Take a seat', aboard(m)), cool: 0 }); else if (!wild) add({ id: 'evac', name: 'Get on the shuttle', score: left && m.now - f.t < 100 ? 70 : 111, why: 'it is leaving soon', cites: [f], kind: 'safety', urgent: !left || m.now - f.t > 100, run: (m) => part(m, 'Board', board(m)), cool: 2 }); return; }
   const wait = m.now - f.t, ready = 390 + m.trait('bravery') + m.trait('diligence') * 0.6 - m.stress; if (wait > ready && !wild && !left && !m.f.cuffed) add({ id: 'muster', name: 'Go and wait for the shuttle', score: 66, why: 'it is nearly here', cites: [f], kind: 'safety', run: (m) => (function* () { if (!(yield* goTo(m, 'evac'))) return false; yield* sit(m, /^evac$/); yield* pause(m, 40); return true; })(), cool: 2 });
 }
 function* board(m: Mind): Task { m.brave = m.f.hp < 2; const ok = yield* goTo(m, 'evacShuttle', true); m.brave = false; return ok; }
@@ -82,8 +90,8 @@ function law(m: Mind, add: Add) {
 }
 function* investigate(m: Mind, who: string, top: Fact, n: number): Task {
   const first = who.split(' ')[0], rough = bully(m), why = CRIME[top.k] ?? 'a few questions'; m.mem.note('claim', { who: m.body.name, what: `case ${who}`, src: 'felt' }); if (n > 55 && m.dice(0.6)) m.tell(['law.going'], { who, why }, { ch: m.dept });
-  if (!m.mem.has('person', who, '', 5) && !m.mem.has('attack', who, '', 5)) { const post = postOf(jobOf(m, who)); if (!(yield* goTo(m, m.r.pick(post)))) return false; m.look(); }
-  if (!(yield* find(m, who, 2.2, n > 55))) return false; let p = seeing(m, who); if (!p) return false; if (p.cuffed) { if (m.plan.dept(m.area) !== 'Security') return yield* lockUp(m, who, why, n); m.cleared.set(who, m.now); return true; }
+  if (!m.mem.has('person', who, '', 5) && !m.mem.has('attack', who, '', 5)) { const post = postOf(jobOf(m, who)); if (!(yield* goTo(m, m.r.pick(post)))) return no(m, 'no way to their post'); m.look(); }
+  if (!(yield* find(m, who, 2.2, n > 55))) return no(m, 'cannot find them'); let p = seeing(m, who); if (!p) return no(m, 'lost them'); if (p.cuffed) { if (m.plan.dept(m.area) !== 'Security') return yield* lockUp(m, who, why, n); m.cleared.set(who, m.now); return true; }
   m.tell(rough ? ['law.halt.rough'] : ['law.halt'], { who: first, why }, { to: who, quick: true }); yield* pause(m, 2.5);
   let sure = n + (rough ? 14 : 0);
   if (sure < 66) { // ask first
@@ -109,22 +117,22 @@ function* frisk(m: Mind, who: string): Task<string | null> {
   } return null;
 }
 function* arrest(m: Mind, who: string, why: string, n: number): Task {
-  const first = who.split(' ')[0]; if (!has(m, /^(Handcuffs|Zipties)/) && !m.searched) m.rummage(); if (!has(m, /^(Handcuffs|Zipties)/)) { m.tell(['law.nocuffs'], { who }, { ch: m.dept }); return false; }
+  const first = who.split(' ')[0]; if (!has(m, /^(Handcuffs|Zipties)/) && !m.searched) m.rummage(); if (!has(m, /^(Handcuffs|Zipties)/)) { m.tell(['law.nocuffs'], { who }, { ch: m.dept }); return no(m, 'no cuffs'); }
   m.tell(['law.arrest'], { who: first, why }, { to: who, quick: true }); yield* pause(m, 1.5);
   for (let i = 0; i < 16; i++) {
-    m.look(); let p = seeing(m, who); if (!p) { if (!(yield* find(m, who, 1.3, true))) return false; p = seeing(m, who); if (!p) return false; } if (p.cuffed) break; if (p.dead) return true; const flees = near(m, p) > 2.4 || m.mem.has('attack', who, m.body.name, 60) || (i > 3 && !p.down);
+    m.look(); let p = seeing(m, who); if (!p) { if (!(yield* find(m, who, 1.3, true))) return no(m, 'they got away'); p = seeing(m, who); if (!p) return false; } if (p.cuffed) break; if (p.dead) return true; const flees = near(m, p) > 2.4 || m.mem.has('attack', who, m.body.name, 60) || (i > 3 && !p.down);
     if (flees && !p.down) { const b = yield* hold(m, /^Stunbaton/); if (b && !b.on) { m.body.act({ t: 'use' }); yield 8; } if (!(yield* go(m, p.x, p.y, 1.1, true))) continue; m.look(); p = seeing(m, who); if (p && b) { for (let k = 0; k < 5; k++) { m.look(); p = seeing(m, who); if (!p || p.down || near(m, p) > 1.6) break; m.body.act({ t: 'hit', id: p.id, x: p.x, y: p.y }); yield 18; } } continue; }
-    if (!(yield* go(m, p.x, p.y, 1.0, true))) continue; const c = yield* hold(m, /^(Handcuffs|Zipties)/); if (!c) return false; m.body.act({ t: 'verb', id: p.id, v: 'cuff' }); yield* busy(m); yield 4;
+    if (!(yield* go(m, p.x, p.y, 1.0, true))) continue; const c = yield* hold(m, /^(Handcuffs|Zipties)/); if (!c) return no(m, 'cannot get the cuffs out'); m.body.act({ t: 'verb', id: p.id, v: 'cuff' }); yield* busy(m); yield 4;
   }
-  m.look(); if (!seeing(m, who)?.cuffed) return false; return yield* lockUp(m, who, why, n);
+  m.look(); if (!seeing(m, who)?.cuffed) return no(m, 'never got them on'); return yield* lockUp(m, who, why, n);
 }
 /** Walks them to a cell, takes what they should not have, sets the clock and writes it up. */
 function* lockUp(m: Mind, who: string, why: string, n: number): Task {
-  const cells = ['cellA', 'cellB', 'cellC'].filter((c) => m.plan.tiles.has(c)), first = who.split(' ')[0], min = n > 110 ? 12 : n > 85 ? 8 : 5; let p = seeing(m, who); if (!p || !(yield* go(m, p.x, p.y, 1.1))) return false; yield* stowAll(m);
+  const cells = ['cellA', 'cellB', 'cellC'].filter((c) => m.plan.tiles.has(c)), first = who.split(' ')[0], min = n > 110 ? 12 : n > 85 ? 8 : 5; let p = seeing(m, who); if (!p || !(yield* go(m, p.x, p.y, 1.1))) return no(m, 'cannot reach them'); yield* stowAll(m);
   const cell = cells.find((c) => !m.mem.of('claim', 20).some((f) => f.what === c)) ?? cells[0]; if (cell) m.mem.note('claim', { who: m.body.name, what: cell, src: 'felt' });
   if (m.f.pulling !== p.id) m.body.act({ t: 'verb', id: p.id, v: 'pull' }); yield 4; m.tell(['law.walk'], { who: first }, { to: who });
-  const to = cell || m.plan.real('secHall'); for (let i = 0; i < 4 && m.area !== to; i++) { if (!(yield* goTo(m, to))) { if (i > 1) return false; } m.f = m.body.feel(); if (m.f.pulling !== p.id) { if (!(yield* find(m, who, 1.1, true))) return false; m.body.act({ t: 'verb', id: p.id, v: 'pull' }); yield 4; } }
-  m.look(); p = seeing(m, who); if (!p) return false; if (m.f.pulling) m.body.act({ t: 'verb', id: p.id, v: 'pull' }); yield 3;
+  const to = cell || m.plan.real('secHall'); for (let i = 0; i < 4 && m.area !== to; i++) { if (!(yield* goTo(m, to))) { if (i > 1) return no(m, 'no way to the cells'); } m.f = m.body.feel(); if (m.f.pulling !== p.id) { if (!(yield* find(m, who, 1.1, true))) return no(m, 'let go of them'); m.body.act({ t: 'verb', id: p.id, v: 'pull' }); yield 4; } }
+  m.look(); p = seeing(m, who); if (!p) return no(m, 'lost on the way'); if (m.f.pulling) m.body.act({ t: 'verb', id: p.id, v: 'pull' }); yield 3;
   const job = jobOf(m, who); yield* free(m); m.body.act({ t: 'verb', id: p.id, v: 'search' }); yield 5; const s = m.body.panel(); if (s?.kind === 'strip') for (const l of s.l as { slot: string; p?: string; n?: string }[]) if (l.slot === 'back' || (l.p && banned(l.p, job)) || (/pocket/.test(l.slot) && l.n)) { m.body.act({ t: 'verb', id: p.id, v: 'search' }); m.body.act({ t: 'strip', id: p.id, slot: l.slot }); yield* busy(m); m.f = m.body.feel(); if (m.f.hands.every(Boolean)) break; }
   m.body.act({ t: 'verb', id: p.id, v: 'uncuff' }); yield* busy(m); m.tell(['law.time'], { who: first, min: String(min), why }, { to: who });
   // Out, shut the door, set the clock.
@@ -186,14 +194,14 @@ function* steal(m: Mind, item: string): Task {
   return fail();
 }
 function* murder(m: Mind, who: string, late: boolean): Task {
-  const fail = () => { m.fails.set(who, (m.fails.get(who) ?? 0) + 1); return false; }, desperate = late || (m.fails.get(who) ?? 0) > 5; if (!has(m, WEAPON) && !m.searched) m.rummage();
-  if (!has(m, WEAPON)) { const l = lying(m, /^(KitchenKnife|Crowbar|FireAxe)/)[0]; if (!l || !(yield* pick(m, l))) { if (!has(m, /^Crowbar/)) return fail(); } else yield* stow(m, false); }
-  if (!m.mem.has('person', who, '', 4) || m.now - m.mem.has('person', who, '', 4)!.t > 60) { const posts = [...postOf(jobOf(m, who)), 'bar', 'hallN', 'hallS']; let ok = false; for (const a of posts.slice(0, 5)) { yield* goTo(m, a); m.look(); if (seeing(m, who)) { ok = true; break; } yield* pause(m, 2); m.look(); if (seeing(m, who)) { ok = true; break; } } if (!ok) return fail(); }
+  const fail = (why = '') => { no(m, why); m.fails.set(who, (m.fails.get(who) ?? 0) + 1); return false; }, desperate = late || (m.fails.get(who) ?? 0) > 5; if (!has(m, WEAPON) && !m.searched) m.rummage();
+  if (!has(m, WEAPON)) { const l = lying(m, /^(KitchenKnife|Crowbar|FireAxe)/)[0]; if (!l || !(yield* pick(m, l))) { if (!has(m, /^Crowbar/)) return fail('nothing to do it with'); } else yield* stow(m, false); }
+  if (!m.mem.has('person', who, '', 4) || m.now - m.mem.has('person', who, '', 4)!.t > 60) { const posts = [...postOf(jobOf(m, who)), 'bar', 'hallN', 'hallS']; let ok = false; for (const a of posts.slice(0, 5)) { yield* goTo(m, a); m.look(); if (seeing(m, who)) { ok = true; break; } yield* pause(m, 2); m.look(); if (seeing(m, who)) { ok = true; break; } } if (!ok) return fail('cannot find them'); }
   // Keep them company until there is nobody else about.
   const end = m.now + (desperate ? 25 : 130), brave = m.trait('bravery'); let clear = 0; while (m.now < end) {
-    m.look(); const p = seeing(m, who); if (!p) { if (!(yield* find(m, who, 3.5))) return fail(); continue; } if (p.dead) { m.orders = m.body.orders(); return true; } const seen = eyes(m, who); if (seen.some((q) => cop(jobOf(m, q.name))) && !desperate) clear = -4; else if (seen.length <= (desperate ? 4 : brave > 75 ? 1 : 0)) clear++; else clear = 0;
+    m.look(); const p = seeing(m, who); if (!p) { if (!(yield* find(m, who, 3.5))) return fail('lost them'); continue; } if (p.dead) { m.orders = m.body.orders(); return true; } const seen = eyes(m, who); if (seen.some((q) => cop(jobOf(m, q.name))) && !desperate) clear = -4; else if (seen.length <= (desperate ? 4 : brave > 75 ? 1 : 0)) clear++; else clear = 0;
     if (clear > 1 && near(m, p) < 4.5) break; if (near(m, p) > 3.5) yield* go(m, p.x, p.y, 2.6); yield 20; }
-  if (clear < 2 && !desperate) return fail();
+  if (clear < 2 && !desperate) return fail('never alone');
   const w = yield* hold(m, WEAPON); if (w && !w.on && PROTOS[w.p]?.lit) { m.body.act({ t: 'use' }); yield 5; } const gun = !!w && !!PROTOS[w.p]?.gun; if (gun) m.body.act({ t: 'combat', on: true }); let lost = 0, struck = 0;
   for (let i = 0; i < 60; i++) {
     m.look(); const p = seeing(m, who); if (!p) { if (++lost > 5) break; if (!(yield* find(m, who, 1.2, true))) yield 10; continue; } if (p.dead) break; if (m.f.hp >= 3 && !desperate) break; const d = near(m, p); if (gun && struck > 13 && !p.down) { yield* stow(m, false); } if (d > (gun ? 4 : 1.35)) { yield* go(m, p.x, p.y, gun ? 3 : 1.1, true); continue; }

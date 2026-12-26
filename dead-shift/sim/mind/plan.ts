@@ -91,21 +91,22 @@ export class Way {
     for (let i = 1; i < n; i++) { const k = Math.floor(y0 + ((y1 - y0) * i) / n) * w + Math.floor(x0 + ((x1 - x0) * i) / n); if (k === a || k === b) continue; const v = this.plan.kind[k]; if (v === 1 || v === 2 || this.plan.base[k] === 3) return false; }
     return true;
   }
-  /** Shortest walk to within `r` of a spot, or null. */
-  path(x: number, y: number, gx: number, gy: number, r: number, now: number, brave = false): [number, number][] | null {
+  /** Shortest walk to within `r` of a spot, or to the first tile that will do; null if there is none. Nobody walks into
+   *  a room they believe is airless or on fire unless they mean to, though they may cross one they are already in. */
+  path(x: number, y: number, gx: number, gy: number, r: number, now: number, brave = false, goal?: (k: number) => boolean): [number, number][] | null {
     const W = this.plan.w, n = W * this.plan.h; if (G.length < n) { G = new Float32Array(n); FROM = new Int32Array(n); STAMP = new Int32Array(n); }
-    const id = ++run, s = Math.floor(y) * W + Math.floor(x), H = (k: number) => { const dx = Math.abs((k % W) + 0.5 - gx), dy = Math.abs(Math.floor(k / W) + 0.5 - gy); return Math.max(0, Math.max(dx, dy) + 0.41 * Math.min(dx, dy) - r); };
-    HEAP.length = COST.length = 0; let left = 16000;
+    const id = ++run, s = Math.floor(y) * W + Math.floor(x), H = goal ? () => 0 : (k: number) => { const dx = Math.abs((k % W) + 0.5 - gx), dy = Math.abs(Math.floor(k / W) + 0.5 - gy); return Math.max(0, Math.max(dx, dy) + 0.41 * Math.min(dx, dy) - r); };
+    const inHot = this.hot.has(this.plan.map.area[s]); HEAP.length = COST.length = 0; let left = 16000;
     const push = (k: number, f: number) => { let i = HEAP.length; HEAP.push(k); COST.push(f); while (i) { const p = (i - 1) >> 1; if (COST[p] <= f) break; HEAP[i] = HEAP[p]; COST[i] = COST[p]; i = p; } HEAP[i] = k; COST[i] = f; };
     const pop = () => { const top = HEAP[0], k = HEAP.pop()!, f = COST.pop()!; const m = HEAP.length; if (m) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= m) break; if (c + 1 < m && COST[c + 1] < COST[c]) c++; if (COST[c] >= f) break; HEAP[i] = HEAP[c]; COST[i] = COST[c]; i = c; } HEAP[i] = k; COST[i] = f; } return top; };
     G[s] = 0; STAMP[s] = id; FROM[s] = -1; push(s, H(s));
     while (HEAP.length && left--) {
       const f = COST[0], k = pop(), kx = k % W, ky = Math.floor(k / W); if (f > G[k] + H(k) + 0.001) continue;
-      if (Math.hypot(kx + 0.5 - gx, ky + 0.5 - gy) <= r && (k === s || this.plan.base[k] !== 3) && (r < 0.8 || this.clear(kx + 0.5, ky + 0.5, gx, gy))) { const out: [number, number][] = []; for (let c = k; c !== s && c >= 0; c = FROM[c]) out.push([(c % W) + 0.5, Math.floor(c / W) + 0.5]); return out.reverse(); }
+      if (goal ? goal(k) : Math.hypot(kx + 0.5 - gx, ky + 0.5 - gy) <= r && (k === s || this.plan.base[k] !== 3) && (r < 0.8 || this.clear(kx + 0.5, ky + 0.5, gx, gy))) { const out: [number, number][] = []; for (let c = k; c !== s && c >= 0; c = FROM[c]) out.push([(c % W) + 0.5, Math.floor(c / W) + 0.5]); return out.reverse(); }
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue; const m = k + dy * W + dx; if (m < 0 || m >= n) continue; let c = this.cost(m, now); if (!c) continue;
         if (dx && dy && (c !== 1 || this.cost(k + dx, now) !== 1 || this.cost(k + dy * W, now) !== 1)) continue;
-        if (this.risky(m, now)) { if (!brave) continue; c += 4; } else if (!brave && this.hot.size && this.hot.has(this.plan.map.area[m])) c += 12;
+        if (this.risky(m, now)) { if (!brave) continue; c += 4; } else if (!brave && this.hot.size && this.hot.has(this.plan.map.area[m])) { if (!inHot && !this.hot.has(this.plan.map.area[k])) continue; c += 8; }
         const g = G[k] + c * (dx && dy ? 1.414 : 1); if (STAMP[m] === id && g >= G[m]) continue; G[m] = g; STAMP[m] = id; FROM[m] = k; push(m, g + H(m));
       }
     }

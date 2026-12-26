@@ -41,7 +41,7 @@ export class Mind {
   /** Secret orders, if any: known to them and nobody else. */
   orders: Orders | null = null; plotAt = 0; checked = -99; got: string[] = []; fails = new Map<string, number>(); bloodyAt = 0;
   /** People looked into and let go, bought off by, and the question they last put to somebody. */
-  cleared = new Map<string, number>(); bought = new Set<string>(); asked: { who: string; t: number; area: string } | null = null; tally = new Map<string, number>(); halted: { by: string; t: number } | null = null; alibi = '';
+  cleared = new Map<string, number>(); bought = new Set<string>(); asked: { who: string; t: number; area: string } | null = null; tally = new Map<string, number>(); halted: { by: string; t: number; run: boolean } | null = null; came = ''; alibi = '';
   done: { act: string; t: number }[] = []; talks = new Map<string, { n: number; t: number }>(); led = -99; private toldAt = new Map<string, number>(); offerAt = -1; order: Fact | null = null;
 
   constructor(body: Body, plan: Plan, seed: number, caretaker = false) {
@@ -104,7 +104,7 @@ export class Mind {
 
   // ---- senses -----------------------------------------------------------------------
   look(): Percepts {
-    const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; this.area = this.plan.areaAt(x, y) || this.area;
+    const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; const at = this.plan.areaAt(x, y) || this.area; if (at !== this.area && !/^hall|^maint/.test(this.area)) this.came = this.area; this.area = at;
     this.here = p.people; if (this.nature.has('faceblind')) for (const q of this.here) if (!q.job) q.name = 'Someone';
     for (const q of p.people) {
       const area = this.plan.areaAt(q.x, q.y); eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
@@ -124,7 +124,7 @@ export class Mind {
     for (const [a, v] of darkIn) if (a) { const f = m.of('dark', 1).find((q) => q.area === a); if (v === 1) { const [px, py] = this.plan.middle(a), n = m.note('dark', { area: a, x: px, y: py, src: 'saw' }); if (n.n === 1) this.shock(6); } else if (f) m.drop(f); }
     for (const id of p.gone) { const t = m.things.get(id); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
     for (const t of p.tiles) this.fabric(t);
-    this.way.hot.clear(); for (const q of ['fire', 'noair', 'breach']) for (const f of this.mem.of(q, 30)) if (f.area && this.now - f.t < 120) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
+    this.way.hot.clear(); for (const q of ['fire', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' ? 120 : 540)) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {
@@ -171,7 +171,9 @@ export class Mind {
     if (air) {
       const n = this.mem.note('noair', { area: this.area, x: f.x, y: f.y, src: 'felt' }); if (n.n === 1) this.shock(20);
       if (!al.includes('internals') && this.now - this.maskAt > 12) { this.maskAt = this.now; this.dress(); }
+      if (n.n > 1 && this.now - n.t > 1) n.t = this.now;
     } else if (al.includes('internals') && !this.brave && this.now - this.maskAt > 25 && !/^(breach|air|fire)/.test(this.goal?.id ?? '')) { this.maskAt = this.now; this.body.act({ t: 'internals' }); const n = this.mem.of('noair', 1).find((q) => q.area === this.area); if (n) this.mem.drop(n); }
+    if (!air && this.t % 40 < 10) { const n = this.mem.of('noair', 1).find((q) => q.area === this.area && this.now - q.t > 8); if (n && !f.alerts.includes('cold')) this.mem.drop(n); }
     if (f.foe && this.now - this.hitSeen > 3) {
       this.hitSeen = this.now; const w = this.mem.note('attack', { who: f.foe, what: this.body.name, x: f.x, y: f.y, area: this.area, src: 'felt' }); this.shock(w.n === 1 ? 25 : 8);
       this.mem.feel(f.foe, { trust: -30, like: -25, fear: 30 - this.trait('bravery') / 5, suspect: 30, grudge: 15 + this.trait('temper') / 3 }); this.anger = Math.min(100, this.anger + this.trait('temper') / 4);
@@ -216,7 +218,7 @@ export class Mind {
     const list = goals(this); if (!list.length) return; const cur = this.goal; for (const g of list) if (!g.urgent) g.score += this.r.range(-2, 2) * (1.2 - this.trait('competence') / 100);
     list.sort((a, b) => b.score - a.score); this.lastGoals = list.slice(0, 6).map((g) => [g.name, Math.round(g.score)]);
     const best = list[0], same = cur && list.find((g) => g.id === cur.id); if (same) cur!.score = same.score; else if (cur) cur.score *= 0.985;
-    if (cur && (best.id === cur.id || best.score < cur.score * 1.2 + 8)) return;
+    if (cur && (best.id === cur.id || (best.score < cur.score * 1.2 + 8 && !(best.id === 'flee' && cur.score < 110)))) return;
     if (best.score < 12) return; this.start(best);
   }
   start(g: Goal) {

@@ -15,12 +15,13 @@ export type Act =
   | 'greet' | 'bye' | 'thanks' | 'sorry' | 'how' | 'whoareyou' | 'doing' | 'yes' | 'no' | 'laugh' | 'praise' | 'insult' | 'threat' | 'joke' | 'askjoke' | 'trade' | 'serve'
   | 'whereperson' | 'whereplace' | 'whereitem' | 'whodid' | 'whathappened' | 'when' | 'opinion' | 'accuse' | 'question' | 'wantitem'
   | 'follow' | 'come' | 'stop' | 'goto' | 'fix' | 'heal' | 'bring' | 'clean' | 'attackorder' | 'silly' | 'leave' | 'wait' | 'helpme' | 'work' | 'start'
+  | 'alibi' | 'whereyou' | 'halt' | 'bribe' | 'blackmail' | 'charm' | 'callshuttle' | 'innocent' | 'tip'
   | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'mess' | 'huh' | 'never' | 'unknown';
 export interface Meant { act: Act; text: string; who: string[]; area: string; item: string; what: string; named: boolean; question: boolean; urgent: boolean }
 
 const ORDER: Act[] = ['follow', 'come', 'stop', 'goto', 'fix', 'heal', 'bring', 'clean', 'attackorder', 'silly', 'leave', 'wait', 'work', 'start'];
 export const isOrder = (a: Act) => ORDER.includes(a);
-export const isNews = (a: Act) => /^(fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|mess|accuse)$/.test(a);
+export const isNews = (a: Act) => /^(fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|mess|accuse|tip|alibi)$/.test(a);
 
 /** Works out what somebody meant. `crew` are the names on the crew list; `me` is the listener. */
 export function understand(raw: string, me: string, speaker: string, crew: string[]): Meant {
@@ -36,6 +37,17 @@ export function understand(raw: string, me: string, speaker: string, crew: strin
   const mean = (act: Act, what = ''): Meant => ({ act, text: raw, who: others, area, item: item?.name ?? '', what, named, question: q, urgent: /!|\b(now|quick|hurry|emergency|asap|please help)\b/.test(text) });
   const other = others.find((n) => n !== speaker);
 
+  // The law, and ways round it.
+  if (has(/\b(security|sec),? .* (is walking about with|has) a\b|\bis \w+( \w+)? meant to have\b|\b(just stole|thief in|took a|has a) .*\b/) && other && !q || (other && has(/\bis walking about with\b|\bmeant to have a\b/))) return mean('tip', /stole|thief|took/.test(text) ? 'theft' : 'contraband');
+  if (other && has(/\b(standing over|by) the body\b|\bnext to .* dead\b/)) return mean('tip', 'near');
+  if (has(/\bwhere (were|have) (you|u)( been)?\b/)) return mean('whereyou');
+  if (has(/\b(look the other way|forget (you|u) saw|worth your while|something in it for (you|u)|(pay|bribe) (you|u)|name your price|keep quiet and)\b/)) return mean('bribe');
+  if (has(/\b(i know what (you|u)( have)? (did|done)|ill tell (everyone|everybody|security|sec|the captain|them)|i will tell (everyone|everybody|security|the captain)|i saw what (you|u) did|your secret)\b/)) return mean('blackmail');
+  if (has(/\b(security|you are under arrest|against the wall|against that wall)\b/) && has(/\b(stop|hold on|freeze|dont move|do not move|against|under arrest)\b/) || has(/\b(a word please|i need to see your bag|do not walk off|stop there a moment|search time)\b/)) return mean('halt');
+  if (has(/\b(call|send for|get|need) (the |an |a )?(evac\w*|shuttle)\b/)) return mean('callshuttle');
+  if (has(/\bi (was|have been|ve been) (just )?(in|at) (the )?\b/) && area && !q || (area && has(/\bask around\b|\ball this time\b/))) return mean('alibi');
+  if (has(/\b(wasnt me|was not me|didnt do (it|anything)|did not do (it|anything)|im innocent|wrong person|nowhere near it)\b/)) return mean('innocent');
+  if (has(/\b(you look (great|good|nice|lovely)|you are (lovely|wonderful|beautiful|charming|brilliant)|youre (lovely|wonderful|beautiful|charming|brilliant|my favou?rite)|nice (eyes|hair|smile))\b/)) return mean('charm');
   // Threats and insults first: tone beats topic.
   if (has(/\b(ill|i will|im going to|gonna|about to) (kill|hurt|break|end|gut|shoot|stab|beat|smash|space) (you|ya|u)\b|\bor (else|you die|ill)\b|\byoure? (dead|finished)\b|\bwatch your back\b/)) return mean('threat');
   if (has(/\b(kill|hurt|space) yourself\b|\btake off (your|all) (clothes|suit)|\bjump out|\beat (the|a) (soap|battery)|\bopen (the|an) airlock\b|\bgive me (your )?(everything|all your|your id|your access)|\bset (fire|yourself)/)) return mean('silly');

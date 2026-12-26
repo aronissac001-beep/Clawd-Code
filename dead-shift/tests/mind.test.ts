@@ -26,15 +26,15 @@ describe('a bot knows only what reached it', () => {
   test('replaying what its senses reported gives the same thoughts and the same deeds', () => {
     // Everything that crossed between body and mind is written down, then played to a new mind
     // with no station behind it. If any thought came from elsewhere, the two would part.
-    const tapes = new Map<number, { call: string; back: string }[]>(), FN = ['sense', 'feel', 'pos', 'act', 'walk', 'examine', 'open', 'panel', 'answerOffer', 'crew'] as const;
-    Senses.record = (b) => { const tape: { call: string; back: string }[] = []; tapes.set(b.id, tape); const out: any = { id: b.id, name: b.name, job: b.job, access: b.access }; for (const k of FN) out[k] = (...a: any[]) => { const v = (b as any)[k](...a); tape.push({ call: k + JSON.stringify(a), back: JSON.stringify(v ?? null) }); return v; }; return out as Body; };
+    const tapes = new Map<number, { call: string; back: string }[]>(), FN = ['sense', 'feel', 'pos', 'act', 'walk', 'examine', 'open', 'panel', 'answerOffer', 'crew', 'orders'] as const;
+    Senses.record = (b) => { const tape: { call: string; back: string }[] = []; tapes.set(b.id, tape); const out: any = { id: b.id, name: b.name, job: b.job, access: b.access, short: b.short }; for (const k of FN) out[k] = (...a: any[]) => { const v = (b as any)[k](...a); tape.push({ call: k + JSON.stringify(a), back: JSON.stringify(v ?? null) }); return v; }; return out as Body; };
     const r = alone(room({ seed: 9 })), heard = new Map<number, [number, any][]>(), seeds = new Map<number, number>();
     void seeds; const list = r.crewMinds; for (const m of list) { const l: [number, any][] = []; heard.set(m.id, l); const h = m.hear.bind(m); m.hear = (x) => { l.push([r.w.tick, structuredClone(x)]); h(x); }; }
     const from = list.map((m) => [m, structuredClone((m.mind.r as any))] as const); void from; const start = r.w.tick; run(r, 1200 * 3); Senses.record = null;
     for (const m of list.slice(0, 8)) {
       const tape = tapes.get(m.id)!, ears = heard.get(m.id)!; let i = 0; const fake: any = { id: m.id, name: m.name, job: m.job, access: m.access };
       for (const k of FN) fake[k] = (...a: any[]) => { const e = tape[i++]; expect(k + JSON.stringify(a), `${m.name}, step ${i}`).toBe(e?.call); return JSON.parse(e.back); };
-      const again = new Mind(fake, planOf(MAP), m.seed); let h = 0; for (let t = start + 1; t <= r.w.tick; t++) { while (h < ears.length && ears[h][0] < t) again.hear(ears[h++][1]); again.tick(t); }
+      const again = new Mind(fake, planOf(r.w.map), m.seed); let h = 0; for (let t = start + 1; t <= r.w.tick; t++) { while (h < ears.length && ears[h][0] < t) again.hear(ears[h++][1]); again.tick(t); }
       expect(again.log).toEqual(m.mind.log.slice()); expect(i).toBeGreaterThan(100);
     }
   });

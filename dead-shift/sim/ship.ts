@@ -5,8 +5,8 @@ import { DIRS, wallKindOf } from './map.ts';
 import type { Dock, MapEntity, StationMap } from './map.ts';
 
 // Drawn with the way in at the top. # hull, W window, D door, S seat, C console, F first aid, . floor, L light over floor.
-const LARGE = ['  ##WW#D#WW##  ', '##.L...F...L.##', '#S.S.S...S.S.S#', 'W.............W', '#S.S.S.S.S.S.S#', '#S.S.S.S.S.S.S#', 'W......L......W', '##WW##C.C##WW##'];
-const SMALL = ['##W#D#W##', '#S.L.L.S#', 'W.......W', '#S.S.S.S#', '#S.S.S.S#', '##WWCWW##'];
+const LARGE = ['  ##WW#D#WW##  ', '##.L...F...L.##', '#S.S.S...S.S.S#', 'W.............W', '#S.S.S.S.S.S.S#', '#S.S.S.S.S.S.S#', 'W..L..C.C..L..W', '##WW##WWW##WW##'];
+const SMALL = ['##W#D#W##', '#S.L.L.S#', 'W.......W', '#S.S.S.S#', '#S..C..S#', '##WWWWW##'];
 /** The same hull with its way in further along, nearest the middle first, for docks with something in the way. */
 const variants = (plan: string[]) => { const mid = plan[0].indexOf('D'), blank = plan[0].replace('D', 'W'), out: string[][] = []; for (let i = 0; i < mid; i++) for (const c of i ? [mid - i, mid + i] : [mid]) if (/[#W]/.test(blank[c]) && blank[c - 1] !== ' ' && blank[c + 1] !== ' ' && /[.L]/.test(plan[1][c])) out.push([blank.slice(0, c) + 'D' + blank.slice(c + 1), ...plan.slice(1)]); return out; };
 const RANK = [/^evac/, /^hall/, /^(arrivals|lockers|bar)/, /./];
@@ -41,7 +41,6 @@ export function moored(m: StationMap): StationMap {
       if (c === 'L') { const s = DIRS.findIndex(([a, b]) => { const q = rows[ry + b]?.[rx + a]; return q === '#' || q === 'W'; }); put('Poweredlight', x, y, [1, 0, 3, 2][Math.max(0, s)]); }
     }
   }));
-  // Consoles stand in a gap in the hull line, so what is behind them has to be hull.
   const gate = gy * w + gx, old = entities.findIndex((e) => e.x === gx && e.y === gy && PROTOS[e.p]?.door && !PROTOS[e.p].door!.firelock);
   if (old < 0) { wall[gate] = 0; floor[gate] ||= idx(floors, 'Plating'); entities.push({ p: 'AirlockExternalGlassLocked', x: gx, y: gy, d } as MapEntity); }
   const [ox, oy] = DIRS[d], in_ = (gy - oy) * w + gx - ox, at = m.areas[m.area[in_] - 1];
