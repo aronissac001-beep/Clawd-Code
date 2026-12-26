@@ -34,6 +34,7 @@ import { Recycler } from './recycler.js';
 const r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
 const hp5 = v => Math.ceil(v / 5) * 5;
 const ACT_R = 230, ACT_DROP = 270;
+const RECS = ['p', 'd', 'c', 'r', 'o', 'u'], ALL = [...RECS, 'n', 'v']; // the sections of a world diff
 
 // ---------------------------------------------------------------- keys + records
 // pieces upstairs carry their storey in the key ("e<edge>,i,j,st", "c<i>,<j>,st"); stairs are "s<i>,<j>,st"
@@ -49,7 +50,7 @@ function deployRec(d) {
   if (d.type === 'recycler' && G.net && G.net.role === 'guest') return [d.type, r2(d.x), r2(d.z), r2(d.ry || 0), d.owner, hp5(d.hp), 0, 0, r2(d.y ?? 0)];
   return [d.type, r2(d.x), r2(d.z), r2(d.ry || 0), d.owner, hp5(d.hp), stateRec(d.type === 'recycler' ? { on: d.state.on ? 1 : 0, pg: d.state.pg | 0, dn: d.doneN | 0 } : d.state), d.inv ? d.inv.toJSON() : 0, r2(d.y ?? 0)];
 }
-function dropRec(d) { return [r2(d.x), r2(d.y), r2(d.z), d.kind, d.inv.toJSON(), d.inv.size, d.corpse || 0]; }
+function dropRec(d) { return [r2(d.x), r2(d.y), r2(d.z), d.kind, d.inv.toJSON(), d.inv.size, d.corpse || (d.death ? 'you' : 0)]; }
 
 /** base doors are keyed by their wall piece, monument doors by build order (same seed, same order) */
 function doorKey(d) { return d.piece ? 'p' + pieceKey(d.piece) : d.nid || null; }
@@ -64,11 +65,12 @@ export const NW = {
   mirrors: new Map(),     // guest: host actor id -> mirrored actor
   pendingOpen: new Map(), // guest: container id -> callback once its contents arrive
   gid: 0,                 // guest-made drop ids
+  seq: 0, pend: new Map(), // guest: numbered world changes, and the records the host hasn't confirmed yet
   boomExcept: null,
   deployKey,
   get host() { return G.net && G.net.role === 'host'; },
   get guest() { return G.net && G.net.role === 'guest'; },
-  reset() { this.locks.clear(); this.myLock = null; this.pendingUse = null; this.known = null; this.vknown = new Map(); this.sent.clear(); this.hk.clear(); for (const a of this.mirrors.values()) removeActor(a); this.mirrors.clear(); this.pendingOpen.clear(); this.dropCrate = null; },
+  reset() { this.pend.clear(); this.locks.clear(); this.myLock = null; this.pendingUse = null; this.known = null; this.vknown = new Map(); this.sent.clear(); this.hk.clear(); for (const a of this.mirrors.values()) removeActor(a); this.mirrors.clear(); this.pendingOpen.clear(); this.dropCrate = null; },
   // ---------------------------------------------------------------- world state
   collect() {
     const s = { p: new Map(), d: new Map(), c: new Map(), r: new Map(), o: new Map(), u: new Map(), n: new Set(), v: new Set() };
@@ -170,7 +172,7 @@ export const NW = {
     const cur = G.drops.find(d => String(d.id) === k);
     if (!r) { if (cur) Live.removeDrop(cur); return; }
     const [x, y, z, kind, inv, size, corpse] = r;
-    if (!cur) { const d = Live.dropInv(x, z, Inv.from(inv, size || 12), kind, 900); d.id = isNaN(+k) ? k : +k; d.x = x; d.z = z; d.y = y; d.mesh.position.set(x, y, z); if (corpse) d.corpse = corpse; return; }
+    if (!cur) { const d = Live.dropInv(x, z, Inv.from(inv, size || 12), kind, corpse === 'you' ? 1500 : 900); d.id = isNaN(+k) ? k : +k; d.x = x; d.z = z; d.y = y; d.mesh.position.set(x, y, z); if (corpse && corpse !== 'you') d.corpse = corpse; return; }
     setInv(cur.inv, inv, size);
   },
   applyNode(k, on) {
@@ -203,7 +205,7 @@ export const NW = {
       for (const n of G.nodes) if (n.gone) this.applyNode(String(n.id), 0);
       for (const id of [...Live.vegHidden.keys()]) this.applyVeg(String(id), 0);
     } catch (e) { console.warn('snapshot', e); }
-    this.applying = false;
+    this.applying = false; this.pend.clear();
     this.apply(m.w || {});
     this.known = this.collect();
     if (G.vehicles && Array.isArray(m.veh)) { try { G.vehicles.fromNet(m.veh); } catch (e) { console.warn('vehicles', e); } } // the same cars, copters and boats as the host
@@ -226,10 +228,7 @@ export const NW = {
     if (!G.net || !G.net.role || !G.player) return;
     const now = performance.now(), dt = Math.min(1, (now - (this.lastT || now)) / 1000); this.lastT = now;
     if ((this.diffT -= dt) <= 0) {
-      this.diffT = 0.4;
-      const cur = this.collect(); const d = this.diff(this.known, cur);
-      if (d) { if (this.host) G.net.broadcast(Object.assign({ t: 'wd' }, d)); else G.net.send(Object.assign({ t: 'wset' }, d)); }
-      this.known = cur;
+      this.flush();
     }
     if (this.host && (this.vehT = (this.vehT || 0) - dt) <= 0) { this.vehT = 0.25; this.streamVehicles(); }
     if (this.host) { if ((this.actT -= dt) <= 0) { this.actT = 0.1; this.streamActors(); } if ((this.cargoT = (this.cargoT || 0) - dt) <= 0) { this.cargoT = 2; if (G.cargo || this.cargoWas) { G.net.broadcast(Cargo.state()); this.cargoWas = !!G.cargo; } } if ((this.trainT -= dt) <= 0 && G.train) { this.trainT = 2; G.net.broadcast({ t: 'train', s: r2(G.train.s), v: r2(G.train.v), st: G.train.state, tt: r2(G.train.t), nx: G.train.next }); } }
@@ -237,10 +236,20 @@ export const NW = {
     if (this.host && G.bunker && (this.nkT = (this.nkT || 0) - dt) <= 0) { this.nkT = 1; const s = G.bunker.netState(); if (s) G.net.broadcast(s); } // the Nuclear Bunker (bunker.js)
     if (this.host && (this.evT = (this.evT || 0) - dt) <= 0) { this.evT = 1; const e = Events.state(); if (e || this.evWas) { G.net.broadcast(e || { t: 'zev', h: [] }); this.evWas = !!e; } } // world events (events.js), and one last empty line when they're over
   },
-  /** host: a guest changed the world — apply, then it goes out to everyone with the next diff */
-  fromGuest(m) { this.apply(m); },
-  /** guest: the host's changes */
-  fromHost(m) { this.apply(m); this.known = this.collect(); },
+  /** host: a guest changed the world. Apply it and say so; what it became here goes out to everyone with the next diff */
+  fromGuest(m) {
+    this.apply(m);
+    if (this.known) for (const k of RECS) for (const [key] of Array.isArray(m[k]) ? m[k] : []) if (this.known[k]) this.known[k].set(String(key), '?'); // ('?': always sent again)
+    if (m.q) G.net.sendTo(m.id, { t: 'wack', q: m.q });
+  },
+  /** guest: the host's changes. Mine go out first, and what the host hasn't confirmed yet stays as I left it:
+   *  its version of those was written before it heard from me (the confirmed one follows). */
+  fromHost(m) {
+    this.flush();
+    if (this.pend.size) { m = Object.assign({}, m); for (const k of ALL) if (Array.isArray(m[k])) m[k] = m[k].filter(e => !this.pend.has(k + e[0])); }
+    this.apply(m); this.known = this.collect();
+  },
+  acked(q) { for (const [k, n] of this.pend) if (n <= q) this.pend.delete(k); },
   // ---------------------------------------------------------------- vehicles (host -> guests): only the ones that changed
   streamVehicles() {
     if (!G.vehicles) return; if (!this.vknown) this.vknown = new Map();
@@ -362,20 +371,25 @@ export const NW = {
   /** send my world changes now (before a lock changes hands, so whoever opens it next sees what I left) */
   flush() {
     if (!G.net || !G.net.role) return;
-    const cur = this.collect(); const d = this.diff(this.known, cur);
-    if (d) { if (this.host) G.net.broadcast(Object.assign({ t: 'wd' }, d)); else G.net.send(Object.assign({ t: 'wset' }, d)); }
-    this.known = cur;
+    const cur = this.collect(), d = this.diff(this.known, cur); this.known = cur; this.diffT = 0.4;
+    if (!d) return;
+    if (this.host) { G.net.broadcast(Object.assign({ t: 'wd' }, d)); return; }
+    const q = ++this.seq; for (const k of ALL) for (const [key] of d[k] || []) this.pend.set(k + key, q);
+    G.net.send(Object.assign({ t: 'wset', q }, d));
   },
   /** open a deployable's inventory through the lock: go() runs once it is ours */
-  useDeploy(d, go) {
+  useDeploy(d, go) { this.useBox(deployKey(d), () => d.inv, go); },
+  /** the same for a crate or a bag on the ground */
+  useCrate(c, go) { this.useBox('C' + c.id, () => c.inv, go); },
+  useBag(d, go) { this.useBox('R' + d.id, () => d.inv, go); },
+  useBox(k, inv, go) {
     if (!G.net || !G.net.role) return go();
-    const k = deployKey(d);
     if (this.myLock && this.myLock.k !== k) this.release(); // (never hold two)
     if (this.host) {
       const who = this.locks.get(k); if (who !== undefined && who !== 0) { G.ui.toast('Someone else is using that', 'bad'); return; }
-      this.locks.set(k, 0); this.myLock = { k, inv: d.inv }; return go();
+      this.locks.set(k, 0); this.myLock = { k, inv, t: performance.now() }; return go();
     }
-    this.pendingUse = { k, go, inv: d.inv }; G.net.send({ t: 'dopen', k });
+    this.pendingUse = { k, go, inv }; G.net.send({ t: 'dopen', k });
     setTimeout(() => { if (this.pendingUse && this.pendingUse.k === k) { this.pendingUse = null; G.ui.toast('The host didn\'t answer — try again', 'bad'); } }, 5000);
   },
   /** host: a guest asks for a box (or lets it go) */
@@ -391,13 +405,14 @@ export const NW = {
     const P = this.pendingUse; if (!P || P.k !== m.k) { if (m.ok) G.net.send({ t: 'dclose', k: m.k }); return; }
     this.pendingUse = null;
     if (!m.ok) { G.ui.toast('Someone else is using that', 'bad'); return; }
-    this.myLock = { k: P.k, inv: P.inv }; P.go();
+    this.myLock = { k: P.k, inv: P.inv, t: performance.now() }; P.go();
   },
   dropLocks(id) { for (const [k, who] of [...this.locks]) if (who === id) this.locks.delete(k); },
   /** every frame: let go of the box once its window is closed */
   lockTick() {
     const L = this.myLock; if (!L) return;
-    const ui = G.ui; if (ui && ui.sheetOpen && ui.curSide && ui.curSide.inv === L.inv && G.player && !G.player.dead) return;
+    const ui = G.ui; if (ui && ui.sheetOpen && ui.curSide && ui.curSide.inv === L.inv() && G.player && !G.player.dead) { L.seen = true; return; }
+    if (!L.seen && performance.now() - L.t < 7000 && G.player && !G.player.dead) return; // still rummaging, or waiting for its contents
     this.release();
   },
   release() {

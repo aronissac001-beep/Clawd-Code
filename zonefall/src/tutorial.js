@@ -8,7 +8,7 @@ import { ITEMS } from './data.js';
 const STEPS = [
   { text: 'Look at a tree and <b>hold the hand button</b> (or FIRE / click) to chop <b>wood</b>. Get 150 wood.', check: p => p.inv.count('wood') >= 150, prog: p => [p.inv.count('wood'), 150] },
   { text: 'Hit rocks and ore nodes for <b>stone</b>. Get 100 stone.', check: p => p.inv.count('stone') >= 100, prog: p => [p.inv.count('stone'), 100] },
-  { text: 'Open <b>Craft</b> and make a <b>Stone Hatchet</b> or <b>Pickaxe</b> — they gather much faster. Tap it on your belt to hold it.', ev: 'craft', match: id => id === 'hatchet' || id === 'pickaxe' },
+  { text: 'Open <b>Craft</b> and make a <b>Stone Hatchet</b> or <b>Pickaxe</b> — they gather much faster. Tap it on your belt to hold it.', check: p => ['hatchet', 'pickaxe', 'salv_axe', 'salv_pick'].some(id => p.inv.count(id) > 0) },
   { text: 'Tap the <b>hammer</b> to build. Look at the ground and press <b>PLACE</b> (or FIRE) to lay <b>2 foundations</b> side by side (10 wood each).', check: () => countPieces('foundation') >= 2, prog: () => [countPieces('foundation'), 2] },
   { text: 'Surround them: build <b>walls</b> on the edges and one <b>doorway</b>.', check: () => countPieces('wall') + countPieces('window') >= 4 && countPieces('doorway') >= 1, prog: () => [Math.min(4, countPieces('wall') + countPieces('window')) + Math.min(1, countPieces('doorway')), 5] },
   { text: 'Doors tab → look at the doorway and place a <b>Wooden Door</b>. Walk into it: it swings open and closes behind you.', check: () => G.doors.some(d => d.owner === 'player'), need: { wood: 150 } },

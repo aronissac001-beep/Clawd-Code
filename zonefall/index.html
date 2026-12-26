@@ -163,7 +163,7 @@ body.building #hotbar,body.building #acts,body.building #tut{display:none}
 .legrow{display:flex;align-items:center;gap:6px;line-height:1.5}
 @media (orientation:portrait){.mapwrap{flex-direction:column}.mapside{max-width:none}}
 .pause{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:260px}.pause p{text-align:center;color:var(--dim)}
-@media (orientation:landscape) and (max-height:560px){.pause{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pause p{grid-column:1/-1;margin:2px 0}.pause .primary{grid-column:1/-1}.pause button{padding:9px 8px}}
+@media (orientation:landscape) and (max-height:560px){.pause{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pause p{grid-column:1/-1;margin:2px 0}.pause .primary,.pause #p-menu{grid-column:1/-1}.pause button{padding:9px 8px}}
 .settings{display:flex;flex-direction:column;gap:10px;min-width:280px}.settings label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600}
 .settings select,.settings input[type=range]{font:inherit;min-width:140px}
 #menu .settings,#menu .help,#menu .perks{background:var(--panel);border:3px solid var(--ink);border-radius:8px;box-shadow:6px 6px 0 var(--ink);padding:10px 14px;margin-bottom:10px;width:min(560px,94vw)}#menu .perks{width:min(860px,94vw);background:rgba(26,24,34,.86)}
@@ -184,10 +184,12 @@ body.building #hotbar,body.building #acts,body.building #tut{display:none}
 .bhint{font-size:11.5px;color:var(--dim);margin-top:4px}
 .hpanel{margin-top:5px}.hname{font-size:13px;margin-bottom:4px}.hname small{color:var(--dim)}
 .upkeep{margin:6px 0;padding:6px 8px;border:2px solid var(--line);border-radius:6px;background:rgba(0,0,0,.18);font-size:12px}.upkeep small{color:var(--dim)}
+.uk-top{font-weight:800;font-size:12.5px;padding:4px 8px;margin-bottom:6px;border-radius:6px;background:rgba(0,0,0,.28);border-left:4px solid}.uk-top.good{color:#8fe85a}.uk-top.warn{color:#ffc928}.uk-top.bad{color:#ff6a58}
+.sheet .help h3{margin:10px 0 4px;color:var(--amber)}.sheet .help ul{margin:0;padding-left:18px}.sheet .help li{margin:4px 0}
 .upkeep .uk-l{font-weight:800;margin:3px 0}.upkeep .uk-l.good{color:#8fe85a}.upkeep .uk-l.warn{color:#ffc928}.upkeep .uk-l.bad{color:#ff6a58}
 .upkeep .uk-r{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap}.upkeep .uk-r span:last-child{color:var(--dim)}.upkeep p{margin:4px 0 0}
 .hpanel .acts{gap:4px;margin-top:4px}.hpanel .acts button{padding:5px 9px;font-size:11.5px;white-space:normal;max-width:100%;text-align:left;line-height:1.2}
-#bwhy{position:fixed;left:50%;top:calc(46px + var(--sat));transform:translateX(-50%);z-index:29;font-size:12px;background:rgba(120,20,20,.85);border-radius:8px;padding:4px 10px;pointer-events:none;font-weight:700}
+#bwhy{position:fixed;left:50%;top:calc(50% + 16px);transform:translateX(-50%);z-index:29;font-size:12px;background:rgba(120,20,20,.85);border-radius:8px;padding:4px 10px;pointer-events:none;font-weight:700}
 
 /* ---------------- menu / screens ---------------- */
 #menu,#death,#loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(14px + var(--sat)) calc(20px + var(--sar)) calc(14px + var(--sab)) calc(20px + var(--sal));text-align:center;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
@@ -282,7 +284,8 @@ body.building #pad{bottom:calc(146px + var(--sab));transform:none}
 body.building #b-fire{right:4px!important;bottom:4px!important;width:66px!important;height:66px!important}body.building #b-fire img{width:34px!important;height:34px!important}
 body.building #toasts{bottom:calc(150px + var(--sab))}
 /* touch: keep toasts in the band between the move stick and the button pad, so a long one never covers the hand button's label */
-body.touch #toasts{left:calc(50% - 60px + (var(--sal) - var(--sar)) / 2)}body.touch .toast{max-width:max(210px,calc(100vw - 470px - var(--sal) - var(--sar)))}
+@media (max-height:430px){#toasts{bottom:calc(104px + var(--sab))}}
+body.touch #toasts{left:calc(50% - 60px + (var(--sal) - var(--sar)) / 2)}body.touch .toast{max-width:max(210px,calc(100vw - 400px - var(--sal) - var(--sar)))}
 #hotbar{bottom:calc(8px + var(--sab))}
 @media (max-height:430px){ #b-fire{width:74px!important;height:74px!important} #pad{transform:scale(.92);transform-origin:bottom right} }
 /* ---------------- comic skin (bright cel-shaded look) ---------------- */
@@ -451,7 +454,9 @@ body.driving #b-fire,body.driving #b-fire2,body.driving #b-ads,body.driving #b-r
 #vhud b{font-size:22px;color:#fff;text-shadow:2px 2px 0 var(--ink)}#vhud small{font-size:11px;color:var(--dim);margin-left:-4px}
 #vhud .fb{display:inline-block;width:64px;height:11px;border:2px solid var(--ink);background:#3a3046;border-radius:2px;overflow:hidden}#vhud .fb i{display:block;height:100%;background:linear-gradient(#ffe45a 0 40%,#ffb21e 40%)}#vhud .fb.hp i{background:linear-gradient(#9cf07a 0 40%,#56c43a 40%)}
 #vhud .fl{font-size:10px;color:var(--dim)}
-body.touch.driving #prompt{display:none!important}
+@media (max-width:760px) and (max-height:430px){#b-interact{bottom:58px}} /* clear of the last belt slot */
+body.touch #prompt{display:none!important} /* the hand button says it */
+body.touch #ammo{left:auto;right:calc(222px + var(--sar))} /* clear of the hand button */
 /* ---------------- recycler (recycler.js): switch, progress, 6 in / 6 out ---------------- */
 .rc-box{background:linear-gradient(rgba(90,120,70,.18),rgba(90,120,70,.05));border:2px solid #6f8a52;border-radius:6px;padding:4px 6px 6px;box-shadow:2px 2px 0 var(--ink)}
 .rc-box.on{border-color:#86e64a;box-shadow:0 0 10px rgba(134,230,74,.3),2px 2px 0 var(--ink)}
@@ -562,8 +567,8 @@ body.touch.driving #prompt{display:none!important}
 <div id="loading"><div class="spin"></div><p>Loading Zonefall…</p></div>
 <div id="rotate"><div class="ph"></div><h2>ROTATE YOUR PHONE</h2><p>Zonefall plays in landscape.</p></div>
 <noscript><p style="padding:20px">Zonefall needs JavaScript.</p></noscript>
-<script src="./js/art_core.js?v=5.3.0"></script>
-<script src="./js/art_icons.js?v=5.3.0"></script>
-<script type="module" src="./src/main.js?v=5.3.0"></script>
+<script src="./js/art_core.js?v=5.4.0"></script>
+<script src="./js/art_icons.js?v=5.4.0"></script>
+<script type="module" src="./src/main.js?v=5.4.0"></script>
 </body>
 </html>

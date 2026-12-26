@@ -296,6 +296,8 @@ export function lookPoint(p, maxD = 9) {
 }
 
 function stepSurface(p) {
+  const slab = Build.slabTier(p.x, p.z, p.y); // the floor you're standing on, upstairs too
+  if (slab) return slab === 'metal' || slab === 'armored' ? 'metal' : slab === 'stone' ? 'stone' : 'wood';
   if (Build.found(Math.floor(p.x / 3), Math.floor(p.z / 3))) { const f = Build.found(Math.floor(p.x / 3), Math.floor(p.z / 3)); return f.tier === 'metal' || f.tier === 'armored' ? 'metal' : f.tier === 'stone' ? 'stone' : 'wood'; }
   if (Build.floorY(p.x, p.z) < -0.05) return 'water';
   if (p.y > G.W.height(p.x, p.z) + 0.4) return 'stone'; // monument floors, stairs, decks
@@ -331,7 +333,7 @@ export function startReload(p, s) {
 }
 function finishReload(p, s) {
   const aid = ammoFor(p, s.id);
-  if (s.ammoId && s.ammoId !== aid && s.ammo > 0) { p.inv.add(s.ammoId, s.ammo); s.ammo = 0; }
+  if (s.ammoId && s.ammoId !== aid && s.ammo > 0) { const lo = p.inv.add(s.ammoId, s.ammo); s.ammo = 0; if (lo > 0) Live.dropItem(p.x, p.z, s.ammoId, lo); }
   const need = Math.max(0, gunMag(s) - (s.ammo || 0)); const got = p.inv.take(aid, need); s.ammo = (s.ammo || 0) + got; s.ammoId = aid;
 }
 
@@ -370,10 +372,11 @@ export function meleeWorld(a, wid, hx, hz, Mw) {
   if (a !== G.player) return null;
   const forager = G.run.perks.includes('forager') ? 1.25 : 1;
   // barrels / breakable containers
-  for (const c of G.containers) if (!c.gone && c.def.breakable && dist(c.x, c.z, hx, hz) < 1.1) { c.hp -= Mw.dmg; Sfx.clang(c.x, c.z); if (G.fx) G.fx.impact(c.x, c.y + 0.6, c.z, 'metal', 0, 0); if (c.hp <= 0) Live.breakContainer(c, a); return { type: 'container' }; }
+  const near = (y, d) => Math.abs((y ?? a.y) - a.y) < d; // on this floor
+  for (const c of G.containers) if (!c.gone && c.def.breakable && dist(c.x, c.z, hx, hz) < 1.1 && near(c.y, 2.2)) { c.hp -= Mw.dmg; Sfx.clang(c.x, c.z); if (G.fx) G.fx.impact(c.x, c.y + 0.6, c.z, 'metal', 0, 0); if (c.hp <= 0) Live.breakContainer(c, a); return { type: 'container' }; }
   // nodes
   let node = null, nd = 1.6;
-  for (const n of G.nodes) { if (n.gone) continue; const d = dist(n.x, n.z, hx, hz) - 0.6 * (n.s || 1); if (d < nd) { nd = d; node = n; } }
+  for (const n of G.nodes) { if (n.gone || !near(n.y, 2.6)) continue; const d = dist(n.x, n.z, hx, hz) - 0.6 * (n.s || 1); if (d < nd) { nd = d; node = n; } }
   if (node) {
     const def = NODES[node.type]; const amt = GATHER_PER_HIT * Mw.ore * forager * (1 + Buffs.val(a, 'ore'));
     const got = {};
@@ -387,6 +390,7 @@ export function meleeWorld(a, wid, hx, hz, Mw) {
   }
   // trees
   const v = Live.vegNear(hx, hz, 1.5, TREE_KINDS);
+  if (v && !near(v.y, 4)) return null; // a tree below the deck you're on
   if (v && v.kind !== 'cactus') {
     const amt = GATHER_PER_HIT * Mw.wood * forager * (1 + Buffs.val(a, 'wood')); const n = Math.max(1, Math.round(amt * rand(0.85, 1.15)));
     give(a, 'wood', n, v.x, v.y + 1.4, v.z);
@@ -418,25 +422,27 @@ export function findInteract(p) {
   const out = []; const fx = Math.cos(p.ang), fz = Math.sin(p.ang);
   const score = (x, z, r) => { const dx = x - p.x, dz = z - p.z; if (dx > r || dx < -r || dz > r || dz < -r) return null; const d = Math.sqrt(dx * dx + dz * dz); if (d > r) return null; const ang = Math.abs(angDiff(p.yaw ?? p.ang, Math.atan2(z - p.z, x - p.x))); if (ang > 0.85 && d > 0.9) return null; return d * 0.6 + ang * 1.6; }; // (cheap box reject first: this runs over every crate, node and door on the island each frame)
   const push = (o) => { if (o.s !== null && o.s !== undefined) out.push(o); };
+  const level = (y, d = 2.2) => y === undefined || Math.abs(y - p.y) < d; // on the floor you're on (not the one above or below)
   // doors
   for (const d of G.doors) {
     const s = score(d.x, d.z, d.gate ? 2.8 : 2.2); if (s === null) continue;
     if (d.y !== undefined && Math.abs(d.y - p.y) > 2.4) continue; // a door on another floor (or under the hill you stand on)
     if (d.owner === 'player') push({ s, kind: 'door', o: d, label: d.open ? 'Close door' : 'Open door', icon: 'door' });
     else if (d.owner === 'mon') {
-      if (d.card && d.locked) push({ s, kind: 'vault', o: d, label: vaultLabel(d), icon: 'lock' });
+      if (d.card && d.locked && insideVault(d, p)) push({ s, kind: 'vault', o: d, label: 'Open door', icon: 'door' });
+      else if (d.card && d.locked) push({ s, kind: 'vault', o: d, label: vaultLabel(d), icon: 'lock' });
       else push({ s, kind: 'door', o: d, label: d.open ? 'Close door' : 'Open door', icon: 'door' });
     }
   }
   for (const c of G.containers) { if (c.gone) continue; const s = score(c.x, c.z, 1.9); if (s === null) continue; if (Math.abs((c.y ?? p.y) - p.y) > 2.2) continue;
     if (c.locked) { const left = c.hackEnd ? Math.max(0, Math.ceil(c.hackEnd - G.t)) : 0; push({ s: s - 0.2, kind: 'hack', o: c, label: left ? 'Unlocking… ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : 'Hack the lock (2 min)', icon: 'lock' }); continue; }
     push({ s: s - 0.2, kind: c.def.breakable ? 'kick' : 'loot', o: c, label: c.def.breakable ? 'Smash ' + c.def.name : 'Open ' + c.def.name, icon: c.def.breakable ? 'hand' : 'stash' }); }
-  for (const d of G.drops) { const s = score(d.x, d.z, 1.8); if (s === null) continue; push({ s: s - 0.3, kind: 'drop', o: d, label: d.kind === 'bag' ? 'Open bag' : 'Pick up', icon: 'backpack' }); }
+  for (const d of G.drops) { const s = score(d.x, d.z, 1.8); if (s === null || !level(d.y)) continue; push({ s: s - 0.3, kind: 'drop', o: d, label: d.kind === 'bag' ? 'Open bag' : 'Pick up', icon: 'backpack' }); }
   for (const d of Build.deploys) {
-    if (d.owner !== 'player') continue; const s = score(d.x, d.z, (d.r || 0.5) + 1.5); if (s === null) continue;
+    if (d.owner !== 'player') continue; const s = score(d.x, d.z, (d.r || 0.5) + 1.5); if (s === null || !level(d.y)) continue;
     const L = deployLabel(d); if (L) push({ s, kind: 'deploy', o: d, label: L[0], icon: L[1] });
   }
-  for (const u of G.uses) { const s = score(u.x, u.z, 2.4); if (s === null) continue; const L = useLabel(u, p); if (L) push({ s, kind: 'use', o: u, label: L[0], icon: L[1] }); }
+  for (const u of G.uses) { const s = score(u.x, u.z, 2.4); if (s === null || !level(u.y, 2.6)) continue; const L = useLabel(u, p); if (L) push({ s, kind: 'use', o: u, label: L[0], icon: L[1] }); }
   for (const a of G.actors) if (a.bot && !a.dead && G.bots && !G.bots.hostileToPlayer(a.bot)) { const s = score(a.x, a.z, 2.8); if (s !== null) push({ s: s - 0.1, kind: 'bot', o: a.bot, label: 'Talk to ' + a.bot.name, icon: 'info' }); }
   for (const a of G.actors) if (a.def.trader && !a.dead) { const s = score(a.x, a.z, 3); if (s !== null) { const u = G.uses.find(q => q.type === 'vendor' && dist(q.x, q.z, a.x, a.z) < 4); if (u) push({ s, kind: 'use', o: u, label: 'Trade', icon: 'vendor' }); } }
   if (G.train) G.train.interacts(p, push);
@@ -445,18 +451,21 @@ export function findInteract(p) {
   if (G.vehicles) G.vehicles.interacts(p, push);
   // pickables
   const v = Live.vegNear(p.x + fx * 0.6, p.z + fz * 0.6, 1.7, PICK_KINDS);
-  if (v) push({ s: dist(p.x, p.z, v.x, v.z), kind: 'pick', o: v, label: v.kind === 'hemp' ? 'Pick hemp' : v.kind === 'berry_bush' ? 'Pick berries' : 'Pick mushrooms', icon: 'hand' });
+  if (v && level(v.y)) push({ s: dist(p.x, p.z, v.x, v.z), kind: 'pick', o: v, label: v.kind === 'hemp' ? 'Pick hemp' : v.kind === 'berry_bush' ? 'Pick berries' : 'Pick mushrooms', icon: 'hand' });
   // gather targets
   const reachX = p.x + fx * 1.4, reachZ = p.z + fz * 1.4;
-  for (const n of G.nodes) { if (n.gone) continue; const s = score(n.x, n.z, 2.0 + 0.6 * (n.s || 1)); if (s !== null) push({ s: s + 0.3, kind: 'gather', o: n, label: 'Mine ' + n.type + ' (hold)', icon: 'hammer', hold: true }); }
+  for (const n of G.nodes) { if (n.gone) continue; const s = score(n.x, n.z, 2.0 + 0.6 * (n.s || 1)); if (s !== null && level(n.y, 2.6)) push({ s: s + 0.3, kind: 'gather', o: n, label: 'Mine ' + n.type + ' (hold)', icon: 'hammer', hold: true }); }
   const t = Live.vegNear(reachX, reachZ, 1.9, TREE_KINDS);
-  if (t && t.kind !== 'cactus') push({ s: dist(p.x, p.z, t.x, t.z) + 0.4, kind: 'gather', o: t, label: 'Chop tree (hold)', icon: 'hammer', hold: true, tree: true });
+  if (t && t.kind !== 'cactus' && level(t.y, 4)) push({ s: dist(p.x, p.z, t.x, t.z) + 0.4, kind: 'gather', o: t, label: 'Chop tree (hold)', icon: 'hammer', hold: true, tree: true });
   // water
   const wx = p.x + fx * 1.4, wz = p.z + fz * 1.4;
   if ((G.W.height(wx, wz) < -0.15 || G.W.height(p.x, p.z) < -0.05) && p.y < Math.max(0.6, G.W.height(p.x, p.z) + 1.4)) push({ s: 1.5, kind: 'water', label: p.inv.count('water_bottle') < 3 && G.W.biomeAt(wx, wz) === 7 ? 'Drink' : 'Drink', icon: 'drop' });
   out.sort((a, b) => a.s - b.s);
   return out[0] || null;
 }
+/** shut in behind a card door you came through: it opens from the inside without a card */
+function insideVault(d, p) { return !!d.outS && doorSide(d, p) !== d.outS; }
+function doorSide(d, p) { return (d.axis === 'x' ? p.z - d.z : p.x - d.x) < 0 ? -1 : 1; }
 function vaultLabel(d) {
   const m = d.mon; const cardId = 'key_' + d.card;
   if (d.puzzle) return 'Sealed — needs launch authorisation';
@@ -500,21 +509,27 @@ export function doInteract(p, it) {
     case 'door': { const d = it.o; if (d.owner === 'player' || canOpen(d, p)) toggleDoor(d, p.x, p.z); break; }
     case 'vault': {
       const d = it.o; const m = d.mon; const cardId = 'key_' + d.card;
+      if (!d.puzzle && insideVault(d, p)) { d.locked = false; d.unlockT = 20; openDoor(d, p.x, p.z); break; }
       if (d.puzzle) { Sfx.deny(); G.ui.toast('Sealed. The launch console in this room opens it: power it, set the four arming keys right and authorise.'); break; }
       if (d.fuse && !(m && m.power > G.t)) { Sfx.deny(); G.ui.toast('No power. Put a fuse in the fuse box.'); break; }
       if (d.lever && !(m && m.lever > G.t)) { Sfx.deny(); G.ui.toast('Locked. A lever somewhere opens the lock.'); break; }
       if (p.inv.take(cardId, 1) <= 0) { Sfx.deny(); G.ui.toast('You need a ' + d.card + ' keycard.'); break; }
-      Sfx.card(); d.locked = false; d.unlockT = 240; openDoor(d, p.x, p.z); G.ui.toast('Access granted', 'good'); if (G.onVault) G.onVault(d);
+      Sfx.card(); d.outS = doorSide(d, p); d.locked = false; d.unlockT = 240; openDoor(d, p.x, p.z); G.ui.toast('Access granted', 'good'); if (G.onVault) G.onVault(d);
       break;
     }
     case 'loot': { const c = it.o; Sfx.rummage(); const open = () => { c.opened = true; if (!c.openedAt) c.openedAt = G.t; G.ui.openLoot(c.inv, c.def.name, () => Live.checkEmpty(c), c.def.search); };
-      if (G.net && G.net.role === 'guest') { G.netWorld.openContainer(c, open); break; } // the host rolls the loot
+      if (G.net && G.net.role) { G.netWorld.useCrate(c, () => { if (G.net && G.net.role === 'guest') G.netWorld.openContainer(c, open); else { Live.lootOf(c); open(); } }); break; } // one at a time; the host rolls the loot
       Live.lootOf(c); open(); break; }
     case 'hack': { const c = it.o; if (!c.locked || c.hackEnd) { Sfx.deny(); break; }
       if (G.net && G.net.role === 'guest') G.net.send({ t: 'hack', cid: c.id }); else if (G.onHack) G.onHack(c, p); else if (G.cargo) G.cargo.startHack(c, p); // G.onHack: events.js (cargo ship, oil rig, dropped crates)
       Sfx.card(); break; }
     case 'kick': { startSwing(p, heldStack(p) && MELEE[heldStack(p).id] ? heldStack(p).id : 'fists'); p.ang = Math.atan2(it.o.z - p.z, it.o.x - p.x); break; }
-    case 'drop': { const d = it.o; if (d.kind === 'bag' || d.inv.items().length > 1) Sfx.rummage(), G.ui.openLoot(d.inv, d.kind === 'bag' ? 'Loot bag' : 'Items', null, 0); else { for (const s of d.inv.items()) { const left = p.inv.addStack(s); if (!left) Sfx.pickup(); } d.inv.clear(); Live.removeDrop(d); } break; }
+    case 'drop': { const d = it.o; if (d.kind === 'bag' || d.inv.items().length > 1) Sfx.rummage(), G.netWorld.useBag(d, () => G.ui.openLoot(d.inv, d.kind === 'bag' ? 'Loot bag' : 'Items', null, 0)); else {
+      const s = d.inv.items()[0], left = s ? p.inv.addStack(s) : null;
+      if (left && left.n >= s.n) { Sfx.deny(); G.ui.toast('No room for that. Drop or store something first.'); break; } // it stays where it is
+      Sfx.pickup(); if (s && G.ui) G.ui.floatText('+' + (s.n - (left ? left.n : 0)) + ' ' + ITEMS[s.id].name, d.x, d.y + 0.8, d.z, ITEMS[s.id].col);
+      d.inv.clear(); if (left) d.inv.addStack(left); else Live.removeDrop(d);
+    } break; }
     case 'deploy': deployInteract(p, it.o); break;
     case 'bot': G.bots.talk(it.o); break;
     case 'train': if (G.train) G.train.interact(p, it.o); break;

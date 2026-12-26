@@ -4,7 +4,7 @@
 import { registerFishingData } from './fishing.js';
 import { registerWeaponsData } from './weapons_extra.js';
 import { registerHomesteadData } from './data_homestead.js';
-export const VERSION = '5.3.0';
+export const VERSION = '5.4.0';
 
 export const RAR_COL = { common: '#7d827a', uncommon: '#5f9a4f', rare: '#3f7ec8', epic: '#9a52c9', legendary: '#e0a030' };
 
@@ -483,6 +483,8 @@ export const TIPS = [
   'Keep your Tool Cupboard stocked, or your base decays.',
   'Throw a supply signal for an airdrop. Others will come for it too.',
   'Outlaw Forts are full of loot — bring satchels or C4 to get in.',
+  'Get out of a minicopter on a roof or deck and you stay up there. Get out in the air and you fall.',
+  'The gunship can see you on a roof. Get under one.',
   'The Nuclear Bunker\'s vault holds a Nuclear Targeting Controller. Its terminals tell you how to set the arming keys.',
 ];
 

@@ -22,6 +22,7 @@ import { Vehicles } from './vehicles.js';
 import { Cargo } from './cargo.js';
 import { Infra } from './infra.js';
 import { Fishing } from './fishing.js';
+import { Cooking } from './cooking.js';
 import { makeDuckTrack, makeBlackjackTable, makeCasinoSign } from './casino.js';
 import { Net } from './net.js';
 import { Profile } from './profile.js';
@@ -31,12 +32,13 @@ import { Recycler } from './recycler.js';
 import { updateDoors } from './doors.js';
 import { spawnActor, removeActor, syncRig } from './actors.js';
 import { updateAI, alertTo, hearNoise } from './ai.js';
-import { updateProjectiles, updateThrowns, updateTurrets, hurt, explode, actorHeight } from './combat.js';
+import { updateProjectiles, updateThrowns, updateTurrets, hurt, explode, actorHeight, DRAIN } from './combat.js';
 import { WEAPONS } from './data.js';
 import { Live, rollInto } from './world/live.js';
 import { PlayerInv, Inv } from './inventory.js';
 import { makePlayer, starterKit, updatePlayer, refreshLook, refreshHeld, findInteract, doInteract, updateCrafting, meleeWorld, adsFovK, gunLight, queueToJSON, queueFrom } from './player.js';
 import { Save } from './save.js';
+import { Persist } from './persist.js';
 import { Bots } from './bots.js';
 import { spawnHeli, updateHeli, Events } from './events.js';
 import { Bunker } from './bunker.js';
@@ -64,7 +66,7 @@ function freeOld(gone) {
 export const Game = {
   worldV: WORLD_V,
   init(canvas) {
-    G.meta = Save.loadMeta(); G.settings = Save.loadSettings();
+    Save.rescue(); G.meta = Save.loadMeta(); G.settings = Save.loadSettings();
     G.rend = new Renderer(canvas, G.settings.gfx); G.scene = G.rend.scene;
     // the phone dropped the graphics context (memory pressure, a long time in the background): save, and reload when it's back
     G.rend.onLost = () => { try { if (G.mode === 'play' && !G.netGuest) this.save(); } catch (e) { } };
@@ -84,7 +86,7 @@ export const Game = {
     G.run = { seed, day: 1, clock: 0.3, t: 0, perks: [], bps: [], kills: 0, deaths: 0, looted: 0, gathered: 0, built: 0, tut: G.meta.tutDone ? -1 : 0, stats: {}, airdropAt: 0.55, version: VERSION, worldV: WORLD_V };
     if (!(G.W && G.W.seed === seed && !G.worldUsed)) this.setupWorld(seed);
     G.worldUsed = true; G.mode = 'play';
-    const sp = pick(G.W.spawns);
+    const sp = this.beachSpot();
     const inv = new PlayerInv(); starterKit(inv);
     G.player = makePlayer(sp.x, sp.z, inv); G.player.ang = G.player.yaw = sp.a;
     G.clock = G.run.clock; G.day = 1;
@@ -102,20 +104,31 @@ export const Game = {
     Build.restore(s.base);
     Recycler.restore(G.run.rcy);
     Bots.init(s.bots);
-    const inv = PlayerInv.from(s.player.inv);
-    G.player = makePlayer(s.player.x, s.player.z, inv);
-    Object.assign(G.player, { hp: s.player.hp, food: s.player.food, water: s.player.water, rad: s.player.rad || 0, sel: s.player.sel || 0, queue: queueFrom(s.player.queue) });
-    refreshLook(G.player); refreshHeld(G.player);
-    G.clock = s.run.clock; G.day = s.run.day; G.t = s.run.t || 0;
-    for (const d of s.drops || []) Live.dropInv(d.x, d.z, Inv.from(d.inv, 30), d.kind, 900);
+    const P = s.player; G.clock = s.run.clock; G.day = s.run.day; G.t = s.run.t || 0;
+    Persist.restore(s.island); // crates, nodes, trees, vehicles, events: before you, so there's a deck or a seat to put you on
+    if (s.airdrop) this.restoreAirdrop(s.airdrop);
+    if (s.wx) { G.weather = s.wx.w || 0; this.wx = { target: s.wx.target || 0, t: s.wx.t || 200 }; }
+    G.player = makePlayer(P.x, P.z, PlayerInv.from(P.inv));
+    const p = G.player; Object.assign(p, { hp: P.hp, food: P.food, water: P.water, rad: P.rad || 0, sel: P.sel || 0, bleed: P.bleed || 0, hostileT: P.hostileT || 0, queue: queueFrom(P.queue) });
+    if (P.buffs) p.buffs = P.buffs;
+    if (Number.isFinite(P.y)) p.y = Build.floorY(P.x, P.z, P.y + 0.1); // upstairs, in a cave, on a deck: the level you were on
+    if (Number.isFinite(P.yaw)) { p.ang = p.yaw = P.yaw; p.pitch = P.pitch || 0; }
+    refreshLook(p); refreshHeld(p);
+    G.deathBag = null;
+    for (const d of s.drops || []) { const bag = Live.putDrop(d); if (d.death) G.deathBag = bag; }
+    if (P.dead) { p.dead = true; p.hp = 0; p.deadT = 2; p.deathHandled = true; p.queue = queueFrom(P.queue); }
+    else if (P.veh && G.vehicles) G.vehicles.reseat(p, P.veh);
     this.afterSpawn(true);
     Build.bakeAll();
-    G.ui.toast('Day ' + G.day + ' — welcome back', 'good');
+    if (P.dead) G.ui.deathScreen(P.by || 'the island'); // you left while dead: choose where to wake up
+    else G.ui.toast('Day ' + G.day + ' — welcome back', 'good');
   },
   /** re-dress the player after their inventory was swapped (co-op restore) */
   refreshPlayer() { const p = G.player; if (!p) return; refreshLook(p); refreshHeld(p); },
   hasSave() { return Save.has(); },
-  setupWorld(seed) {
+  /** build the island for this seed: the same crates, cars and guards in the same spots every time */
+  setupWorld(seed) { Persist.seeded(seed, () => this.buildWorld(seed)); Persist.mark(); },
+  buildWorld(seed) {
     // tear down anything from a previous run
     if (G.worldGroup) { G.scene.remove(G.worldGroup); }
     Bots.reset(); G.doorN = 0; Cargo.reset(); Events.reset(); G.objTicks = []; G.floors = new Map(); G.floorAt = (x, z, y) => Live.floorAt(x, z, y);
@@ -153,7 +166,7 @@ export const Game = {
     G.lampGlow = null; try { G.lampGlow = makeLampGlow(G.lights); G.scene.add(G.lampGlow.pts); } catch (e) { console.warn('lamp glow', e); }
     G.mapCanvas = buildMapCanvas(G.W, 640);
     G.raid = null; G.t = 0; G.mode = 'play'; G.buildMode = null;
-    G.airdrop = null; G.worldUsed = false;
+    G.airdrop = null; G.worldUsed = false; this.dropQ.length = 0; this.oldDrops.length = 0; this.wx = null; G.weather = 0;
   },
   afterSpawn(snap) {
     const p = G.player; G.rend.setFP(p.x, p.y + 1.62, p.z, p.yaw ?? p.ang, 0, 0, 0);
@@ -166,11 +179,20 @@ export const Game = {
     if (G.netGuest || G.run.coop) return; // a co-op guest's run lives on the host's island; their solo save stays untouched (even after the host leaves)
     const p = G.player; G.run.clock = G.clock; G.run.day = G.day; G.run.t = G.t;
     G.run.rcy = Recycler.serialize(); // what's in the monument recyclers (placed ones save with the base)
-    const pd = p.dead ? null : { x: p.x, z: p.z, hp: p.hp, food: p.food, water: p.water, rad: p.rad, sel: p.sel, inv: p.inv.toJSON(), queue: queueToJSON(p) };
-    const drops = G.drops.filter(d => d.kind === 'bag' && !d.inv.empty()).slice(0, 6).map(d => ({ x: d.x, z: d.z, kind: d.kind, inv: d.inv.toJSON() }));
-    const data = { v: VERSION, run: G.run, base: Build.serialize(), player: pd || (G.lastPlayerSave || null), drops, bots: Bots.serialize() };
-    if (pd) G.lastPlayerSave = pd;
-    if (data.player) { Save.write(data); G.meta.saved = Date.now(); Save.writeMeta(G.meta); }
+    const r2 = v => Math.round(v * 100) / 100;
+    // dead: only the marker (your things are in the bag), so a reload can't give you both the bag and the pockets
+    const pd = { x: r2(p.x), y: r2(p.y), z: r2(p.z), yaw: r2(p.yaw ?? p.ang), pitch: r2(p.pitch || 0), hp: p.hp, food: p.food, water: p.water, rad: p.rad, sel: p.sel, bleed: r2(p.bleed || 0), hostileT: Math.round(p.hostileT || 0), buffs: p.buffs || null, veh: p.vehicle ? p.vehicle.nid : 0, inv: p.inv.toJSON(), queue: queueToJSON(p) };
+    if (p.dead) { pd.dead = 1; pd.by = p.killedBy || ''; pd.inv = new PlayerInv().toJSON(); pd.veh = 0; }
+    // your own bag first, then whatever else is lying about, the newest first
+    const drops = G.drops.filter(d => !d.inv.empty()).sort((a, b) => (b.death ? 1 : 0) - (a.death ? 1 : 0) || (b.kind === 'bag') - (a.kind === 'bag') || b.t - a.t).slice(0, 40)
+      .map(d => ({ x: r2(d.x), y: r2(d.y), z: r2(d.z), kind: d.kind, left: Math.max(30, Math.round(d.t - G.t)), death: d.death ? 1 : 0, corpse: d.corpse, inv: d.inv.items() }));
+    let island = null; try { island = Persist.save(); } catch (e) { console.warn('save island', e); }
+    const A = G.airdrop, C = A && A.container;
+    const airdrop = A ? { x: r2(A.x), z: r2(A.z), ang: r2(A.ang), t: Math.round(A.t), down: A.phase === 'landed' ? 1 : 0, inv: C && C.inv ? C.inv.toJSON() : null } : null;
+    const wx = { w: r2(G.weather || 0), target: this.wx ? this.wx.target : 0, t: this.wx ? Math.round(this.wx.t) : 200 };
+    const ok = Save.write({ v: VERSION, run: G.run, base: Build.serialize(), player: pd, drops, bots: Bots.serialize(), island, airdrop, wx });
+    if (ok) { this.saveBad = false; G.meta.saved = Date.now(); Save.writeMeta(G.meta); }
+    else if (!this.saveBad) { this.saveBad = true; G.ui.toast('Your phone refused to save the game (storage is full). Free some space, or this session will be lost.', 'bad'); }
   },
   // ---------------------------------------------------------------- death / respawn
   playerDied(src) {
@@ -182,12 +204,12 @@ export const Game = {
     for (const k of ['helmet', 'armor', 'bag']) if (p.inv.equip[k]) inv.addStack(p.inv.equip[k]);
     for (const s of p.inv.arts) if (s) inv.addStack(s);
     G.deathBag = null;
-    if (!inv.empty()) { const bag = Live.dropInv(p.x, p.z, inv, 'bag', 1500, p.y + 0.5); bag.death = true; G.deathBag = bag; }
+    if (!inv.empty()) { const bag = Live.dropInv(p.x, p.z, inv, 'bag', 1500, p.y + 0.5); bag.death = true; G.deathBag = bag; if (G.netGuest) G.netWorld.flush(); /* the host has it at once, even if I leave now */ }
     G.buildMode = null; document.body.classList.remove('building');
     const o = src && src.owner, an = n => (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n;
     const how = { rad: 'radiation', bleed: 'bleeding out', starve: 'starvation', thirst: 'thirst', explosion: 'an explosion', shrapnel: 'shrapnel', nuke: 'a nuclear strike', drown: 'drowning', fall: 'a fall', anomaly: 'an anomaly', cactus: 'a cactus', spikes: 'spikes', crush: 'being crushed', train: 'a train', vehicle: 'a vehicle', poison: 'poison' };
     const by = o === p ? (how[src.kind] ? 'your own ' + how[src.kind].replace(/^an? /, '') : 'yourself') : o && o.name && (o.bot || o.remote !== undefined) ? o.name : o && o.def && o.def.name ? an(o.def.name) : (src && how[src.kind]) || 'the island';
-    Swim.reset(p);
+    p.killedBy = by; Swim.reset(p); if (p.zip) { p.zip = null; Infra.showTrolley(false); }
     setTimeout(() => { if (G.player === p && p.dead && G.mode === 'play') G.ui.deathScreen(by); }, 1400); // (not if you already left for the menu)
     this.save();
   },
@@ -196,11 +218,24 @@ export const Game = {
     for (const d of Build.deploys) if (d.owner === 'player' && (d.type === 'sleeping_bag' || d.type === 'bed')) { const cd = Math.max(0, (d.lastSpawn || -999) + DEPLOY[d.type].spawn - G.t); out.push({ d, label: DEPLOY[d.type].name, cd }); }
     return out;
   },
+  /** a stretch of beach to wash up on: nobody standing on it, nothing built there, and a clear view ahead */
+  beachSpot() {
+    let best = null, bs = -1e9;
+    for (let i = 0; i < 16; i++) {
+      const s = pick(G.W.spawns), c = Math.cos(s.a), n = Math.sin(s.a); let k = Math.random();
+      for (const a of G.actors) if (!a.dead && !a.removed && a !== G.player && dist(a.x, a.z, s.x, s.z) < 30) k -= 4;
+      for (const b of Bots.list) if (!b.dead && dist(b.x, b.z, s.x, s.z) < 35) k -= 4;
+      if (Build.builtOn(s.x, s.z, 1.5)) k -= 8;
+      for (const d of [1.5, 3, 4.5, 6]) if (G.phys.overlaps(s.x + c * d, s.z + n * d, 0.7)) k -= 1.5;
+      if (k > bs) { bs = k; best = s; }
+    }
+    return best;
+  },
   respawn(bag) {
     Fishing.reset();
     const old = G.player; let x, z, ang = 0;
     if (bag) { x = bag.x + 0.6; z = bag.z; bag.lastSpawn = G.t; }
-    else { const sp = pick(G.W.spawns); x = sp.x; z = sp.z; ang = sp.a; }
+    else { const sp = this.beachSpot(); x = sp.x; z = sp.z; ang = sp.a; }
     if (old) removeActor(old);
     const inv = new PlayerInv(); inv.belt.add('rock', 1); inv.belt.add('torch', 1);
     G.player = makePlayer(x, z, inv); G.player.ang = G.player.yaw = ang; G.player.food = 60; G.player.water = 60; G.player.hp = 60;
@@ -219,6 +254,10 @@ export const Game = {
       if (a === G.player && src && src.owner && src.owner.remote !== undefined) Net.hurtBy(src.owner, d, src.crit);
       if (a === G.player && src && src.owner && src.owner !== a) { a.lastAttacker = src.owner; a.lastAttackT = G.t; }
       if (a === G.player) {
+        if (DRAIN.has(src && src.kind)) { // a slow drain: a dull pulse now and then, not a hit every frame
+          if (G.t - (a.drainT ?? -9) > 1.6) { a.drainT = G.t; G.ui.hurtFlash(1, null); Sfx.heart(0.5); }
+          return;
+        }
         Sfx.hurt(); G.ui.hurtFlash(d, src && src.dir !== undefined ? src.dir : null); if (G.rend) G.rend.shake = Math.max(G.rend.shake, Math.min(0.6, d / 30));
       } else if (src && src.owner && src.owner.remote !== undefined) { alertTo(a, src.owner.x, src.owner.z, src.owner); }
       else if (src && src.owner === G.player) {
@@ -247,10 +286,10 @@ export const Game = {
     };
     G.onDeployDestroyed = d => {
       if (d.type === 'tc' && d.owner === 'player') { G.ui.toast('Your Tool Cupboard was destroyed! The land is unclaimed and your base will decay until you place a new one.', 'bad'); }
-      if (d.inv && !d.inv.empty()) Live.dropInv(d.x, d.z, d.inv, 'bag', 900);
+      Cooking.refund(d); if (d.inv && !d.inv.empty()) Live.dropInv(d.x, d.z, d.inv, 'bag', 900, (d.y ?? 0) + 0.5);
     };
     G.onSupplySignal = (x, z) => { if (G.netGuest) { if (G.net) G.net.send({ t: 'asig', x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 }); return; } this.callAirdrop(x, z); };
-    G.onNetAirdrop = (x, z, ang) => { if (!G.airdrop) this.callAirdrop(x, z, ang); };
+    G.onNetAirdrop = (x, z, ang) => { if (!G.airdrop || G.airdrop.phase === 'landed') this.callAirdrop(x, z, ang); };
     G.onContainerLooted = (c, by) => { if (by === G.player) { G.run.looted++; if (c.def.breakable && G.tut) G.tut.event('barrel'); } };
     G.onGive = (id, n) => { if (['wood', 'stone', 'metal_ore', 'sulfur_ore'].includes(id)) G.run.gathered += n; if (G.tut) G.tut.event('give', id, n); };
     G.onBuilt = (type, r) => { G.run.built++; if (G.tut) G.tut.event('build', type); if (type === 'tc') G.ui.toast('Land claimed. Keep the cupboard stocked to pay upkeep and stop decay.', 'good'); };
@@ -284,7 +323,7 @@ export const Game = {
     G.run.cargoAt = G.day === 2 || (G.day > 2 && chance(0.55)) ? rand(0.3, 0.6) : 0; // the cargo ship: day 2, then most days
     G.run.dropAt = G.day >= 3 && chance(0.33) ? rand(0.3, 0.7) : 0;  // a locked crate flown in to a monument: now and then from day 3
     G.run.apcAt = G.day >= 4 && chance(0.25) ? rand(0.28, 0.66) : 0; // the armoured patrol on the ring road: rarer, from day 4
-    Build.dawn();
+    if (!G.netGuest) Build.dawn();
     Sfx.startAmbient('day');
     G.ui.toast('Day ' + G.day, 'good');
     this.save();
@@ -295,6 +334,8 @@ export const Game = {
       for (let k = 0; k < 40; k++) { const tx = rand(120, WORLD - 120), tz = rand(120, WORLD - 120); if (G.W.walkable(tx, tz) && !G.W.isWater(tx, tz) && G.W.height(tx, tz) > 0.5 && !G.phys.overlaps(tx, tz, 2)) { x = tx; z = tz; break; } }
       if (x === undefined) return;
     }
+    if (G.airdrop && G.airdrop.phase !== 'landed') { if (!G.netGuest) this.dropQ.push([x, z]); return; } // one plane at a time: the next one comes when this crate is down
+    if (G.airdrop) this.leaveAirdrop();
     const ang = ang0 ?? rand(0, 6.28); const sx = x - Math.cos(ang) * 600, sz = z - Math.sin(ang) * 600;
     if (G.net && G.net.role === 'host') G.net.broadcast({ t: 'adrop', x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, ang: Math.round(ang * 1000) / 1000 });
     let plane = null; try { plane = G.models && G.models.makePlane ? G.models.makePlane() : null; } catch (e) { plane = null; }
@@ -302,6 +343,13 @@ export const Game = {
     plane.position.set(sx, 70, sz); plane.rotation.y = -ang; G.scene.add(plane);
     G.airdrop = { x, z, ang, plane, px: sx, pz: sz, phase: 'fly', crate: null, t: 0 };
     Sfx.plane(); G.ui.toast('A cargo plane is inbound — airdrop incoming!', 'good');
+  },
+  /** a drop that was under way when the game was saved: still down where it landed, or the plane comes over again */
+  restoreAirdrop(s) {
+    if (!s.down) { this.callAirdrop(s.x, s.z, s.ang); return; }
+    const c = Live.addContainer({ type: 'airdrop', x: s.x, z: s.z, ry: 0 }); if (!c) return; if (s.inv) c.inv = Inv.from(s.inv, 12);
+    G.lights.push({ x: s.x, y: G.W.height(s.x, s.z) + 1.5, z: s.z, color: '#ff4040', intensity: 1.6, range: 8, airdrop: true });
+    G.airdrop = { x: s.x, z: s.z, ang: s.ang, plane: null, px: s.x, pz: s.z, phase: 'landed', crate: null, container: c, t: s.t || 0 };
   },
   updateAirdrop(dt) {
     const A = G.airdrop; if (!A) return;
@@ -333,14 +381,31 @@ export const Game = {
     }
     if (A.phase === 'landed') {
       if (G.fx && A.container && !A.container.gone && (!A.container.inv || !A.container.inv.empty())) G.fx.smoke(A.x, G.W.height(A.x, A.z) + 1, A.z, '#d04040', dt);
-      if (A.t > 900 || (A.container && A.container.inv && A.container.inv.empty())) { G.airdrop = null; G.lights = G.lights.filter(l => !l.airdrop); }
+      if (A.t > 900 || (A.container && A.container.inv && A.container.inv.empty())) this.leaveAirdrop();
+      if (this.dropQ.length && (!A.waitT || (A.waitT -= dt) <= 0)) { const [x, z] = this.dropQ.shift(); this.callAirdrop(x, z); }
+    } else if (this.dropQ.length) A.waitT = 6;
+  },
+  dropQ: [], // supply signals thrown while a plane was already on its way
+  /** the drop is over (or a new one is coming): no smoke, no marker; the crate itself goes once nobody's near it */
+  leaveAirdrop() {
+    const A = G.airdrop; if (!A) return; G.airdrop = null; G.lights = G.lights.filter(l => !l.airdrop);
+    if (A.plane) G.scene.remove(A.plane);
+    if (A.container && !G.netGuest) this.oldDrops.push({ c: A.container, at: G.t + 90 });
+  },
+  oldDrops: [],
+  tidyDrops() {
+    for (let i = this.oldDrops.length - 1; i >= 0; i--) {
+      const { c, at } = this.oldDrops[i], k = G.containers.indexOf(c); if (k < 0) { this.oldDrops.splice(i, 1); continue; }
+      const empty = c.gone || (c.inv && c.inv.empty()); if (G.t < (empty ? at : at + 600) || Net.anchors().some(q => q && dist(q.x, q.z, c.x, c.z) < 45)) continue;
+      this.oldDrops.splice(i, 1); G.containers.splice(k, 1); if (c.mesh) c.mesh.removeFromParent(); if (c.col) G.phys.remove(c.col);
+      if (G.net && G.net.role === 'host') G.net.broadcast({ t: 'crem', ids: [c.id] });
     }
   },
   // ---------------------------------------------------------------- frame
   frame(t) {
     const dt = Math.min(0.05, (t - this.last) / 1000 || 0.016); this.last = t;
     try {
-      if (G.mode === 'play' && !G.paused) this.update(dt);
+      if (G.mode === 'play' && (!G.paused || Net.active)) this.update(dt);
       else if (G.mode === 'menu') this.menuScene(dt);
       try { this.audioTick(dt); } catch (e) { if (!this._audErr) { this._audErr = true; console.warn('audio', e); } }
       if (G.ui) G.ui.tick(dt);
@@ -365,7 +430,7 @@ export const Game = {
     try { Bunker.update(dt); } catch (e) { if (!this._bkErr) { this._bkErr = true; console.error('bunker', e); } }
     if (G.objTicks && G.player) { const t = G.t; for (const o of G.objTicks) if ((o.x - G.player.x) ** 2 + (o.z - G.player.z) ** 2 < 70 * 70) try { o.fn(t); } catch (e) { } }
     if (!p.dead) updatePlayer(p, dt); else p.deadT += dt;
-    updateCrafting(p, dt);
+    if (!p.dead) updateCrafting(p, dt); // (the queue waits for you to wake up: what it makes would be lost)
     // interaction
     G.interact = p.dead || G.buildMode ? null : findInteract(p);
     if (!p.dead && !G.uiBlock) {
@@ -394,12 +459,12 @@ export const Game = {
     Live.update(dt);
     Home.frame(dt); // power indicators + cables, crops, cooking pots, the wiring bar
     Recycler.frame(dt); // recycler lamps, flywheels, hum
-    this.updateAirdrop(dt);
+    this.updateAirdrop(dt); if ((this.tidyT = (this.tidyT || 0) - dt) <= 0) { this.tidyT = 5; if (!G.netGuest) this.tidyDrops(); }
     // anomalies hurt + give artifacts
     for (const an of G.anomalies) {
       const d = dist(p.x, p.z, an.x, an.z);
       if (d < 1.6 && an.cd <= 0 && !p.dead) { an.cd = 1.2; hurt(p, an.kind === 'burner' ? 14 : an.kind === 'electro' ? 18 : 10, { kind: 'anomaly' }); if (G.fx) G.fx.explosion(an.x, G.W.height(an.x, an.z) + 0.5, an.z, 1.4); }
-      if (an.art && d < 2.2 && !p.dead) { const left = p.inv.add(an.art, 1); if (!left) { G.ui.toast('Found ' + ITEMS[an.art].name + '!', 'good'); Sfx.win(); an.art = null; } }
+      if (an.art && d < 2.2 && !p.dead) { const left = p.inv.add(an.art, 1); if (!left) { G.ui.toast('Found ' + ITEMS[an.art].name + '!', 'good'); Sfx.win(); an.art = null; an.artAt = 0; } }
     }
     // autosave
     this.saveT = (this.saveT || 0) + dt; if (this.saveT > 25) { this.saveT = 0; this.save(); }
@@ -445,7 +510,8 @@ export const Game = {
   },
   updateWeather(dt) {
     const W = this.wx || (this.wx = { target: 0, t: rand(200, 400) });
-    W.t -= dt; if (W.t <= 0) { const raining = W.target > 0; W.target = raining ? 0 : rand(0.5, 1); W.t = raining ? rand(300, 600) : rand(90, 200); if (!raining) G.ui.toast('It starts to rain…'); }
+    if (G.netGuest) { const wet = W.target > 0.1; if (wet && W.wet === false) G.ui.toast('It starts to rain…'); W.wet = wet; } // the host's weather
+    else if ((W.t -= dt) <= 0) { const raining = W.target > 0; W.target = raining ? 0 : rand(0.5, 1); W.t = raining ? rand(300, 600) : rand(90, 200); if (!raining) G.ui.toast('It starts to rain…'); }
     G.weather = (G.weather || 0) + Math.sign(W.target - (G.weather || 0)) * Math.min(Math.abs(W.target - (G.weather || 0)), dt * 0.05);
   },
   updateTraps(dt) {

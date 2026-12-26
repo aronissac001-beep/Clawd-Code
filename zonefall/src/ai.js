@@ -167,7 +167,7 @@ export function nadeDodge(a, dt) {
     else if (!best && a.dodge && !G.throwns.includes(a.dodge.t)) a.dodge = null;
   }
   const D = a.dodge; if (!D) return false;
-  const t = D.t; if (!G.throwns.includes(t) || t.fuse <= 0) { a.dodge = null; return false; }
+  const t = D.t; if (!G.throwns.includes(t) || t.fuse <= 0 || t.fuse > 60) { a.dodge = null; return false; } // gone, or a dead dud
   if (D.react > 0) { D.react -= dt; return false; }
   if (D.shout) { D.shout = false; Sfx.voice(a.x, a.z); if (G.ui && G.ui.say && (a.x - (G.player ? G.player.x : 1e9)) ** 2 + (a.z - (G.player ? G.player.z : 1e9)) ** 2 < 40 * 40) G.ui.say(a, a.bot ? a.bot.name : a.name || a.def.name, chance(0.5) ? 'Grenade!' : 'Get down!'); }
   const safe = (t.def.r || 3) + 2.5, d = Math.hypot(a.x - t.x, a.z - t.z);
@@ -315,7 +315,7 @@ function humanAI(a, dt) {
         if (pd > reach * 0.9 || upDown) steer(a, tx, tz, spd * (d.stealth ? 1 : 1.05), dt, true, ty); else { a.speedNow = 0; turnTo(a, ang, 10, dt); }
         if (sees && !upDown && pd < reach + 0.2 && a.cd <= 0 && a.st.swing < 0) {
           a.st.swing = 0; a.swingRate = 1.8; a.cd = 1 / d.melee.rate;
-          a.onStrike = () => { if (!P.dead && dist(a.x, a.z, P.x, P.z) < reach + 0.5) { hurt(P, d.melee.dmg, { owner: a, bleed: d.melee.bleed, dir: Math.atan2(P.z - a.z, P.x - a.x), kind: 'melee' }); Sfx.hit(P.x, P.z); } };
+          a.onStrike = () => { if (!P.dead && dist(a.x, a.z, P.x, P.z) < reach + 0.5 && Math.abs((P.y ?? a.y) - a.y) < 1.7) { hurt(P, d.melee.dmg, { owner: a, bleed: d.melee.bleed, dir: Math.atan2(P.z - a.z, P.x - a.x), kind: 'melee' }); Sfx.hit(P.x, P.z); } };
           if (d.stealth) Sfx.growl(a.x, a.z);
         }
         break;

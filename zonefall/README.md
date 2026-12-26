@@ -39,8 +39,10 @@ Zonefall 4 is a full first-person remake with a bright, cel-shaded comic-book lo
     - The same train timetable and the same airdrops (a guest's supply signal calls the plane for everyone).
     - The same vehicles. Every buggy, minicopter, rowboat and motorboat is in the same place for everyone. When a friend drives one, you see that exact vehicle move, and it stays where they park it. Damage, fuel, wrecks and respawns are shared too.
     - One driver per vehicle: you can't get into one a friend is using. If two of you jump in at the same moment, the first one keeps it.
-  - Visiting a friend never touches your own solo run. The host's island remembers your character, though: leave and rejoin later and you get back the kit, health and spot you had there.
+  - Visiting a friend never touches your own solo run: it's saved before you join, and leaving takes you straight back to it. The host's island remembers your character, though: leave and rejoin later and you get back the kit, blueprints, health and spot you had there. If you died before you left, your kit is in the bag where you fell.
   - When the host ends the game, guests go back to their own island.
+  - Opening the menu doesn't pause a co-op game.
+  - One player at a time in a crate, bag or storage box, so nothing is taken twice.
   - **If joining fails:**
     - Both phones need internet and the same version. If one is out of date, the join screen says so; close Zonefall completely and reopen it.
     - Keep the host's game open on screen while friends join. If the host switches apps, the room reconnects by itself when they come back (the co-op screen shows "Room open").
@@ -321,6 +323,7 @@ Zonefall 4 is a full first-person remake with a bright, cel-shaded comic-book lo
 
 ## Tech
 Plain static files with no build step. It uses ES modules and [Three.js r170](https://threejs.org/), vendored in `lib/`. Co-op uses [PeerJS](https://peerjs.com/) (MIT, vendored in `lib/`). Its free public server only introduces the phones; game traffic then flows directly between them over WebRTC.
+- **Checks:** `node dev/tests/run.js [save|world|fixes|hud|coop|coopleave]` plays the game in a real browser (not deployed). It needs Playwright with Chromium; the two co-op checks also need `npm i peer`.
 - **Models and icons:** every model is procedural low-poly geometry built in code (`src/gfx/models_*.js`). The item icons are pixel art drawn in code (`js/art_icons.js`).
 - **Comic look:** two pieces make it:
   - A toon patch on the shared Lambert shader chunk (`src/gfx/materials.js`).
@@ -376,6 +379,7 @@ src/nav.js             local height-aware A* paths (stairs, ladders, doors) for 
 src/swim.js            swimming: floating, diving, breath, drowning, under-water view and sound
 src/combat.js          weapons, 3D projectiles, headshots, explosions (core, falloff, cover, shrapnel), turrets
 src/throwing.js        grenade physics (bounce, roll, land on floors), the throw, the aiming arc, co-op ghost throws
+src/persist.js         what the island keeps between sessions: looted crates, felled trees, doors, drops, wrecks, the train
 src/recycler.js        recyclers: 6 in / 6 out, on/off, one item every 5 s, lamp and hum, co-op deltas, saving
 src/techtree.js        the workbench tech tree: blueprints for scrap, per tier
 src/build.js           building: storeys, stairs, ladders, triangles, Tool Cupboard upkeep + decay, raider flow field

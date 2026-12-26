@@ -103,7 +103,7 @@ export function moveActor(a, dx, dz, dt) {
   const bumped = G.phys.move(p, dx, dz, a.r, c => SOLID(c) && (c.yhi === undefined || (ay < c.yhi - 0.3 && ay + 1.7 > c.ylo)));
   // separation from other actors (soft)
   for (const o of G.actors) {
-    if (o === a || o.dead || o.removed) continue; const ddx = p.x - o.x, ddz = p.z - o.z, rr = a.r + o.r; const d2 = ddx * ddx + ddz * ddz;
+    if (o === a || o.dead || o.removed || Math.abs((o.y ?? 0) - ay) > 1.8) continue; const ddx = p.x - o.x, ddz = p.z - o.z, rr = a.r + o.r; const d2 = ddx * ddx + ddz * ddz;
     if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), k = (rr - d) / d * 0.5; p.x += ddx * k; p.z += ddz * k; }
   }
   const moved = Math.hypot(p.x - a.x, p.z - a.z); a.speedNow = dt > 0 ? moved / dt : 0;
