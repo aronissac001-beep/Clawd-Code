@@ -5,6 +5,7 @@
 // letter (Send them on: gone, remembered as refused); a guest performance gives the room thoughts that grow with skill and
 // an instrument; a scholar's book lands in the library and gives research; at the season's end a guest asks to join or
 // goes home, and Welcome them adds a colonist; a save mid-stay continues identically; trouble is caught by a Warden.
+import { docOf } from '../../js/game/colony/knowsources.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installSim, foundColony, findSite } from '../../js/game/core/setup.js';
@@ -178,7 +179,7 @@ test('VIS performance: the audience takes thoughts, better with skill and an ins
   G.setGuests2(null);
 });
 
-test('VIS a scholar writes a book that stays in the library and gives research', () => {
+test('VIS a scholar writes a book that stays in the library for the hold to read', () => {
   G.setGuests2(true);
   const { s } = hold('VIS-book');
   library(s);
@@ -186,11 +187,10 @@ test('VIS a scholar writes a book that stays in the library and gives research',
   v.kind = 'scholar';
   answer(s, letters(s, 'gst2stay')[0], 0);
   const books = () => s.items.reduce((n, it) => n + (it && it.k === 'book' ? it.n : 0), 0);
-  const b0 = books(), lore0 = (s.colony.lore | 0) + ((s.colony.research && s.colony.research.pts) | 0);
+  const b0 = books();
   for (let d = 0; d <= GUESTS2.bookDay; d++) atDay(s);
   assert.ok(books() >= b0 + 1, 'a book');
-  const lore1 = (s.colony.lore | 0) + ((s.colony.research && s.colony.research.pts) | 0);
-  assert.ok(lore1 >= lore0 + GUESTS2.bookLore, `research ${lore0} -> ${lore1}`);
+  assert.ok(s.items.some((it) => it && docOf(it)), 'about a technology');
   assert.ok(v.g2.did.some((d) => d[0] === 'book'));
   const lib = VS.hallsOf(s).find((h) => h.id === 'library');
   assert.ok(s.items.some((it) => it && it.k === 'book' && it.name && s.rt.room[idx(it.x, it.y, it.z | 0)] === s.rt.room[lib.first]), 'in the library');

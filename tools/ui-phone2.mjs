@@ -226,7 +226,6 @@ for (const vp of VPS) {
           await tapSel(`.ec-sheet [data-tab=${t}]`); await shot('hold-' + t.toLowerCase());
           if (t === 'Overview') for (const z of ['halls', 'chronicle']) { await tapSel(`[data-act=hold-${z}]`); await shot('hold-' + z); await tapSel('[data-act=sheet-back]'); }
           if (t === 'Offices') { await tapSel('[data-act=hold-seg-justice]'); await shot('z2-justice'); await tapSel('[data-act=hold-seg-offices]'); }
-          if (t === 'Research') { const before = await ev(() => window.__ecUI.shell.state.colony.research.cur); const tk = await page.locator('.ec-tech:not(.on):not(.locked)').first(); if (await tk.count()) { await tk.scrollIntoViewIfNeeded(); const bb = await tk.boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150); } flows.research = [before, await ev(() => window.__ecUI.shell.state.colony.research.cur)]; }
         }
         await ev(() => { const sh = window.__ecUI.shell; sh.ctx.closeSheet(); sh.ctx.openWorld(); });
         for (const t of ['Annals', 'Letters', 'Factions', 'Peoples', 'The dead']) { if (!(await page.locator(`.ec-sheet [data-tab="${t}"]`).count())) continue; await tapSel(`.ec-sheet [data-tab="${t}"]`); await shot('world-' + t.split(' ').pop().toLowerCase()); }
@@ -239,7 +238,6 @@ for (const vp of VPS) {
         if (t === 'Hold') for (const z of ['offices', 'justice', 'annals', 'dead']) { await tapSel(`[data-act=hold-${z}]`); await shot('z2-' + z); await ev(() => { const sh = window.__ecUI.shell; sh.openColony('Hold'); }); }
         if (t === 'Work') { await tapSel('[data-act=work-grid]'); await shot('colony-work-grid'); if (await page.locator('[data-act=grid-page-2]').count()) { await tapSel('[data-act=grid-page-2]'); await shot('colony-work-grid-care'); } await tapSel('[data-act=work-roles]'); }
         if (t === 'Schedule') { await tapSel('[data-act=sched-edit]'); await shot('colony-schedule-edit'); await tapSel('[data-act=sheet-back]'); }
-        if (t === 'Research') { const before = await ev(() => window.__ecUI.shell.state.colony.research.cur); const tk = await page.locator('.ec-tech:not(.on):not(.locked)').first(); if (await tk.count()) { await tk.scrollIntoViewIfNeeded(); const bb = await tk.boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150); } flows.research = [before, await ev(() => window.__ecUI.shell.state.colony.research.cur)]; }
       }
       // letters, the nemesis card, the demand card, the trade sheet, help, settings
       await ev(() => { const sh = window.__ecUI.shell; sh.ctx.closeSheet(); sh.openMenu(); }); await shot('menu');

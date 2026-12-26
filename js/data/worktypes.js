@@ -13,7 +13,7 @@ export const DATA = {
     { id: 'craft', name: 'Craft', skills: ['woodcraft', 'masonry'], givers: ['craft'], text: 'Carpenter, mason, potter, glass, fletcher, smoothing.' },
     { id: 'tailor', name: 'Tailor', skills: ['tailoring'], givers: ['tailor'], text: 'Tannery, loom, tailor.' },
     { id: 'art', name: 'Art', skills: ['art'], givers: ['art'], text: 'Sculpt, engrave, jeweller.' },
-    { id: 'lore', name: 'Lore', skills: ['lore'], givers: ['lore'], text: 'Research, survey table, runes.' },
+    { id: 'lore', name: 'Lore', skills: ['lore'], givers: ['lore'], text: 'Reading documents, survey table, runes.' },
     { id: 'haul', name: 'Haul', skills: [], givers: ['haul', 'clean', 'refuel'], text: 'Haul to stockpiles, refuel lights and fires, load workshops, clean.' },
   ],
 };

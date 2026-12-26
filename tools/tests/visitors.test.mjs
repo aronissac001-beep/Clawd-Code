@@ -3,6 +3,8 @@
 // Oracle (scripted here): a petitioner's yes adds a colonist with an Annals history. (Bot targets: by day 150 a
 // tavern and one other hall on 4 of 5 seeds, and >= 2 petitioners accepted: Z2.11's bot v4 builds the halls and
 // answers the letters; a scripted 150-day hold below shows the rates.)
+import { docOf } from '../../js/game/colony/knowsources.js';
+import { know } from '../../js/game/colony/knowledge.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installSim, foundColony, findSite } from '../../js/game/core/setup.js';
@@ -183,7 +185,7 @@ test('oracle: a petitioner\'s yes adds a colonist with an Annals history; a no l
   assert.ok(!pendingLetters(s).some((x) => x.data.visitorId === b.id), 'no match, no petition');
 });
 
-test('a scholar writes a book named for a legend and teaches; a save with visitors continues identically', () => {
+test('a scholar writes a book on what they know and teaches; a save with visitors continues identically', () => {
   const s = colony('K-Z28-lib');
   const l = library(s);
   for (let k = 0; k < 3; k++) spawn(s, 'book', null, 2, 1, l.b[3].x, l.b[3].y);
@@ -197,8 +199,9 @@ test('a scholar writes a book named for a legend and teaches; a save with visito
   tick(s);
   assert.ok(v.book, 'wrote a book');
   assert.equal(count(s, 'book'), books0 + 1);
-  const named = s.items.find((it) => it && it.k === 'book' && /^The Book of /.test(it.name || ''));
-  assert.ok(named, 'named for a legend record');
+  const named = s.items.find((it) => it && docOf(it));
+  assert.ok(named, 'about a technology, by its writer');
+  assert.equal(know(s, 'medicine2').u, 1000, 'the lesson: Medicine II understood');
   console.log(`# ${named.name}`);
   const s2 = loadBlobSync(saveBlobSync(s));
   assert.deepEqual(s2.colony.visitors, s.colony.visitors);

@@ -44,11 +44,11 @@
 // v0.9.7 adds a five-card set 'v097' after that: hold a finger to look, heat, water, smoke and air, fewer goods.
 // v0.9.8 adds a three-card set 'v098' after that: ores you can recognise, finding ore, smaller changes.
 // v0.9.9 adds a two-card set 'v099' after that: food out of reach and floods by the hold, smaller changes.
+// v0.10.0 adds a four-card set 'v0100' after that: learning by doing, people and foes, books, what older holds keep.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
-import { know2 } from './techtree.js';   // v0.10 TREE
 import { openHelp } from './help.js';
 import { openWorld } from './worldui.js';
 import { SHELL2_ON } from './peopleui.js';
@@ -106,7 +106,7 @@ export const INTROS = Object.freeze([
     how: $t('intros.someoneIsIllThey'),
     when: (s) => living(s).some((c) => !!c.hp.illness), go: { label: $t('intros.people'), colony: $t('intros.people') } },
   { id: 'research', title: $t('intros.research'),
-    get how() { return know2() ? $t('tree.studyIntro') : $t('intros.theStudyDeskIs'); },   // v0.10 TREE
+    how: $t('tree.studyIntro'),
     when: (s) => done(s, 'study'), go: { label: $t('intros.research'), colony: $t('intros.research') } },
   { id: 'rooms', title: $t('intros.rooms'),
     how: 'Walls, a door and a roof make a room. What is inside sets its role (bedroom, dining hall, workshop); wealth, beauty, space and light set its tier. Fine rooms lift the mood.',
@@ -317,6 +317,11 @@ export const DECK = Object.freeze([
   // ---- v0.9.9: polish (its own set after v0.9.8; a new hold starts with it seen)
   { id: 'food99', set: 'v099', when: () => true },
   { id: 'fixes99', set: 'v099', when: () => true },
+  // ---- v0.10.0: knowledge (its own set after v0.9.9; a new hold starts with it seen)
+  { id: 'learn100', set: 'v0100', when: () => true },
+  { id: 'people100', set: 'v0100', when: () => true },
+  { id: 'books100', set: 'v0100', when: () => true },
+  { id: 'older100', set: 'v0100', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

@@ -221,7 +221,7 @@ export const HEAT_JSON_FIELDS = Object.freeze({ colony: ['heat2'], gear: ['wc'] 
 export const ATM_JSON_FIELDS = Object.freeze({ world: ['atm2'] });
 
 // ---- v0.9.9 TREE (the branching tree and learning by doing) ----
-// No codec change: the KNOW2 state is json that travels whole, made on the first tick with KNOW2 on. On s.colony: know2
+// No codec change: what the hold understands is json that travels whole, made on the first tick. On s.colony: know2
 // { v: 1, u: { <tech>: 0-1000 }, n: { <tech>: [count x 100 per learn row] }, src: [[tech, from, label or learn row, amount,
 // day]] (capped), bank?: { day, lore, done [tech], part [tech] } (an old hold's lore, turned into a head start) }. A known
 // technology keeps only its src rows (js/game/colony/knowledge.js).

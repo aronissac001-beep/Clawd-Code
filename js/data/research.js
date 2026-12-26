@@ -1,6 +1,6 @@
-// Research: eras and techs (doc 7.12; owner G, logic K). cost in lore points; discover halves or
-// zeroes the cost when an event happens (event names are C8, core/events.js; k narrows it to one
-// kind, as deed goals do).
+// Technologies: the rows (doc 7.12; owner G) and the tree that says how each is learned (TREE below; logic: colony/knowledge.js).
+// Nothing is bought (v0.10.0): `cost` is a weight (0 is known from the start; the rest only divides an old hold's banked
+// lore), `era` a label, and `discover` a rule of before v0.10.0; an old hold's conversion reads all three.
 // The tech list is POSITIONAL: s.colony.techs is a bitset by index in this list (K, research.js), so
 // it is APPEND ONLY. Stage 2 (14.8 row G): the Kindling, Hearth and Hold eras, Mechanisms included.
 // The Crown era (Hold tier) is filled by C4.1 (EMBERCROWN-CITY.md 8.2): eight techs appended after Bloomery smelting.
@@ -29,11 +29,11 @@ export const DATA = {
     // ---- Kindling (Camp) ----
     { id: 'cooking', name: 'Cooking', era: 'kindling', cost: 0, text: 'Campfire meals and the butcher\'s table.' },
     { id: 'fletching', name: 'Fletching', era: 'kindling', cost: 80, text: 'The fletcher\'s bench: shortbows and longbows.' },
-    { id: 'tanning', name: 'Tanning', era: 'kindling', cost: 80, discover: { event: 'butchered', effect: 'free' }, text: 'The tannery: leather and fur. Free after the first butchering.' },
-    { id: 'pottery', name: 'Pottery', era: 'kindling', cost: 80, discover: { event: 'oreFound', k: 'clay', effect: 'half' }, text: 'Potter\'s wheel and brick kiln: jars, fine pottery and bricks. Half cost once clay is mined.' },
+    { id: 'tanning', name: 'Tanning', era: 'kindling', cost: 80, discover: { event: 'butchered', effect: 'free' }, text: 'The tannery: leather and fur.' },
+    { id: 'pottery', name: 'Pottery', era: 'kindling', cost: 80, discover: { event: 'oreFound', k: 'clay', effect: 'half' }, text: 'Potter\'s wheel and brick kiln: jars, fine pottery and bricks.' },
     { id: 'charcoal', name: 'Charcoal', era: 'kindling', cost: 60, text: 'The charcoal kiln: wood becomes smelting fuel.' },
     { id: 'hunting', name: 'Hunting', era: 'kindling', cost: 60, text: 'Hunting game, the hunter\'s lodge and the fisher\'s hut.' },
-    { id: 'herbalism', name: 'Herbalism', era: 'kindling', cost: 100, discover: { event: 'harvested', k: 'herbs', effect: 'half' }, text: 'The apothecary: poultices and candles. Half cost after the first herbs are picked.' },
+    { id: 'herbalism', name: 'Herbalism', era: 'kindling', cost: 100, discover: { event: 'harvested', k: 'herbs', effect: 'half' }, text: 'The apothecary: poultices and candles.' },
     { id: 'roofing', name: 'Roofing', era: 'kindling', cost: 60, text: 'Build roofs over open ground; cottages and the palisade.' },
     // ---- Hearth (Hamlet) ----
     { id: 'smithing', name: 'Smithing', era: 'hearth', cost: 250, text: 'Bronze, iron tools, axes, swords, helms, shields and iron bands.' },
@@ -42,24 +42,24 @@ export const DATA = {
     { id: 'milling', name: 'Milling', era: 'hearth', cost: 150, text: 'The windmill, flour and bread.' },
     { id: 'weaving', name: 'Weaving', era: 'hearth', cost: 150, text: 'The loom: linen and wool cloth.' },
     { id: 'tailoring', name: 'Tailoring', era: 'hearth', cost: 150, text: 'The tailor\'s bench: clothes, leather gear, bandages and carpets.' },
-    { id: 'husbandry', name: 'Animal husbandry', era: 'hearth', cost: 200, discover: { event: 'tamed', effect: 'half' }, text: 'Pens, coops, troughs and cheese. Half cost after the first taming.' },
+    { id: 'husbandry', name: 'Animal husbandry', era: 'hearth', cost: 200, discover: { event: 'tamed', effect: 'half' }, text: 'Pens, coops, troughs and cheese.' },
     { id: 'smokehouse', name: 'Smokehouse', era: 'hearth', cost: 120, text: 'Smoked meat and fish keep six times as long; trail rations.' },
-    { id: 'supports', name: 'Support pillars', era: 'hearth', cost: 120, discover: { event: 'caveRumble', effect: 'free' }, text: 'Mine headframes and stone doors. Free after the first cave-in warning.' },
+    { id: 'supports', name: 'Support pillars', era: 'hearth', cost: 120, discover: { event: 'caveRumble', effect: 'free' }, text: 'Mine headframes and stone doors.' },
     { id: 'watchtowers', name: 'Watchtowers', era: 'hearth', cost: 150, text: 'Archer platforms, barracks, the alarm bell and deadfalls.' },
     // ---- Hold (Village) ----
     { id: 'steel', name: 'Steel', era: 'hold', cost: 500, text: 'The blast furnace: steel, steel helms, tower shields and halberds.' },
     { id: 'glassblowing', name: 'Glassblowing', era: 'hold', cost: 300, text: 'The glassworks: glass, windows, lanterns and vials.' },
-    { id: 'jewellery', name: 'Jewellery', era: 'hold', cost: 350, discover: { event: 'gemFound', effect: 'half' }, text: 'The jeweller: cut gems, rings, amulets and circlets. Half cost on the first gem.' },
+    { id: 'jewellery', name: 'Jewellery', era: 'hold', cost: 350, discover: { event: 'gemFound', effect: 'half' }, text: 'The jeweller: cut gems, rings, amulets and circlets.' },
     { id: 'sculpture', name: 'Sculpture', era: 'hold', cost: 300, text: 'The sculptor\'s studio: statues and figurines.' },
     { id: 'medicine2', name: 'Medicine II: salves', era: 'hold', cost: 300, text: 'Healing salves, sleeping draughts and the surgery table.' },
-    { id: 'prospecting', name: 'Prospecting', era: 'hold', cost: 250, discover: { event: 'discovery', k: 'vault', effect: 'free' }, text: 'Silver and gold smelting and the survey table. Free on the first vault.' },
+    { id: 'prospecting', name: 'Prospecting', era: 'hold', cost: 250, discover: { event: 'discovery', k: 'vault', effect: 'free' }, text: 'Silver and gold smelting and the survey table.' },
     { id: 'waterworks', name: 'Waterworks', era: 'hold', cost: 350, text: 'The watermill, the water wheel and the hand pump.' },
     { id: 'masonry2', name: 'Masonry II', era: 'hold', cost: 300, text: 'Reinforced walls, iron-bound gates and stone houses.' },
     { id: 'siegecraft', name: 'Siegecraft', era: 'hold', cost: 450, text: 'The ballista, the stone tower and the crossbow.' },
     { id: 'lanterns', name: 'Lantern-making', era: 'hold', cost: 250, text: 'Lantern posts, signal beacons and ward stones.' },
     { id: 'mechanisms', name: 'Mechanisms', era: 'hold', cost: 400, text: 'Levers, pressure plates, locked gates, floodgates and linked deadfalls.' },
     // ---- Kindling, appended ----
-    { id: 'bloomery', name: 'Bloomery smelting', era: 'kindling', cost: 60, discover: { event: 'oreFound', effect: 'free' }, text: 'The bloomery and the forge: ore and coal become ingots, ingots become picks and spears. Free once ore is found.' },
+    { id: 'bloomery', name: 'Bloomery smelting', era: 'kindling', cost: 60, discover: { event: 'oreFound', effect: 'free' }, text: 'The bloomery and the forge: ore and coal become ingots, ingots become picks and spears.' },
     // ---- Crown (Hold tier), appended (EMBERCROWN-CITY.md 8.2, C4.1): rows 33-40. No row is free and none has a discover
     // rule, so research.js learns none of them by itself and an old hold's bitset decodes to the same techs. ----
     { id: 'coinage', name: 'Coinage', era: 'crown', cost: 400, text: 'The mint: silver and gold ingots are struck into coins, and the treasury keeps them. Coins pay tribute and tithe at full value.' },
@@ -79,10 +79,10 @@ export const DATA = {
     { id: 'sawmill', name: 'Sawmill', era: 'works', cost: 300, text: 'The powered saw: beside a carpenter\'s bench on a turning drive, timber is cut twice as fast.' },
     { id: 'lenses', name: 'Lenses', era: 'works', cost: 350, text: 'The lens grinder: lenses, the spyglass (a tower watches one region further) and the lens lantern, which throws its light far.' },
     { id: 'alchemy', name: 'Alchemy', era: 'works', cost: 500, discover: { event: 'crafted', k: 'vials', effect: 'half' },
-      text: 'The alchemist\'s bench: acid, saltpetre, quicklime and dyes. Half cost once the glassworks has blown vials.' },
+      text: 'The alchemist\'s bench: acid, saltpetre, quicklime and dyes.' },
     { id: 'blasting', name: 'Blasting powder', era: 'works', cost: 550, discover: { event: 'caveIn', effect: 'half' },
-      text: 'Blast charges break a 3 by 3 block of rock at once. The deep hears it. Half cost after a cave-in.' },
-    { id: 'printing', name: 'Printing', era: 'works', cost: 450, text: 'The press prints books on paper, the school teaches the children, and the Printing House; every library hall speeds research.' },
+      text: 'Blast charges break a 3 by 3 block of rock at once. The deep hears it.' },
+    { id: 'printing', name: 'Printing', era: 'works', cost: 450, text: 'The press prints books on paper, the school teaches the children, and the Printing House; in every library hall the hold learns faster by doing.' },
     { id: 'broadsheets', name: 'Broadsheets', era: 'works', cost: 250, text: 'The news board: less unrest within its reach, and the hold\'s fame travels faster.' },
     { id: 'brass', name: 'Brass and bells', era: 'works', cost: 300, text: 'Brass, copper melted down with potash and charcoal, and the clock tower: the day keeps better time and its bell carries the alarm further.' },
     // ---- Gearwork (City scale), appended (EMBERCROWN-CITY.md 8.2, C9.1): rows 50-57. As with the Works rows, the techs are
@@ -98,7 +98,7 @@ export const DATA = {
   ],
 };
 
-// ---- v0.9.9 TREE: the branching tree and learning by doing (behind KNOW2; js/game/colony/knowledge.js) ----------------
+// ---- The branching tree and learning by doing (v0.10.0; js/game/colony/knowledge.js) ----------------
 // Each technology above gains (merged below, so ids and row order never move):
 //   branch  the part of the tree it is drawn in (TECH_BRANCHES)
 //   pre     the technologies it builds on: it is open when all are known, whatever the hold tier (eras are only a label)

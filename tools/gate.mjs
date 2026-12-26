@@ -40,7 +40,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=
 const has = (f) => process.argv.includes(f);
 // W0-W7 (EMBERCROWN-WORLD.md 12.1, G31) come after Z3
 // C1-C10 (EMBERCROWN-CITY.md 12.1, H33; step C1.1) come after W7; T (docs/TAVERN.md 7, the tavern; T.6) after C2
-const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', /* ---- v0.8.6 W6-SHIP (lamps, bridges and talk) ---- */ 'v086', /* ---- v0.9.0 W7-SHIP (fish, engravings and finished corners) ---- */ 'v090', /* ---- v0.9.2 (long-play fixes) ---- */ 'v092', /* ---- v0.9.3 W8-SHIP (growing up, the turning year, guests with tales) ---- */ 'v093', /* ---- v0.9.4 W9-SHIP (steel, craft, coin and ambition) ---- */ 'v094', /* ---- v0.9.7 W10-SHIP (air, water and warmth you can read and steer) ---- */ 'v097', /* ---- v0.9.8 (ores you can find and recognise, rebuilding, fewer fires) ---- */ 'v098', '3'];
+const STAGES = ['0', '1a', '1b', '2', '2.9', 'z1', 'z2', 'z3', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'c1', 'c2', 't', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', /* ---- v0.8 W1-SHIP ---- */ 'v08', /* ---- v0.8 W2-SHIP ---- */ 'v081', /* ---- v0.8 W3-SHIP ---- */ 'v082', /* ---- v0.8 W4-SHIP ---- */ 'v083', /* ---- v0.8 WRK ---- */ 'v084', /* ---- v0.8.5 (bug fixes and balance) ---- */ 'v085', /* ---- v0.8.6 W6-SHIP (lamps, bridges and talk) ---- */ 'v086', /* ---- v0.9.0 W7-SHIP (fish, engravings and finished corners) ---- */ 'v090', /* ---- v0.9.2 (long-play fixes) ---- */ 'v092', /* ---- v0.9.3 W8-SHIP (growing up, the turning year, guests with tales) ---- */ 'v093', /* ---- v0.9.4 W9-SHIP (steel, craft, coin and ambition) ---- */ 'v094', /* ---- v0.9.7 W10-SHIP (air, water and warmth you can read and steer) ---- */ 'v097', /* ---- v0.9.8 (ores you can find and recognise, rebuilding, fewer fires) ---- */ 'v098', /* ---- v0.10.0 W11-SHIP (knowledge: learn by doing, from people, foes and books) ---- */ 'v0100', '3'];
 const stage = arg('stage', '2.9');    // the current stage (14.8; EMBERCROWN-FORTRESS.md 8.2); pass --stage=2, 1b, 1a or 0 for the earlier sets
 if (!STAGES.includes(stage)) { console.error(`gate: unknown stage ${stage} (${STAGES.join(', ')})`); process.exit(2); }
 const atLeast = (s) => STAGES.indexOf(stage) >= STAGES.indexOf(s);
@@ -283,7 +283,7 @@ const CHECKS = [
   { name: 'ERAS2 on (C4.7)', starts: 'c4', fn: () => flagRow('ERAS2', 'the Crown era: eight techs, the treasury, law codes, service reach', 'A flips it in C4.7') },
   { name: 'Old saves under ERAS2 (legacy fixtures, C4.7)', starts: 'c4', file: 'tools/gate.mjs', args: ['--c4-saves'], timeout: 1800000 },
   { name: 'Phone UI (Research by era, C4.6; the Reach overlay runs in the W5.8 overlays row)', starts: 'c4', file: 'tools/ui-phone.mjs', args: ['--flows=research', `--browser=${browser}`], browser: true },
-  { name: `Crown research (bot v4 + Crown policy, seed ${C4_ROWS.seed} x ${quick ? 60 : C4_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c4', file: 'tools/gate.mjs', args: ['--c4-crown', `--days=${quick ? 60 : C4_ROWS.days}`], bg: true, timeout: 7200000 },
+  { name: `Crown research (bot v4 + Crown policy, seed ${C4_ROWS.seed} x ${quick ? 60 : C4_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c4', ends: 'v098', file: 'tools/gate.mjs', args: ['--c4-crown', `--days=${quick ? 60 : C4_ROWS.days}`], bg: true, timeout: 7200000 },
   // Stage C5 gate (EMBERCROWN-CITY.md 6, 12.6, C5.6): CITYTYPE is on (js/game/core/flags.js): the signature structures, the
   // Character tab, the 'city' sub-record migration (city/citytype.js ensureCity on load) and a new hold's city record
   // (js/main.js newColony). The C5 unit tests (citytype, citymods, arrivals) run in the Unit tests row and the city styles in
@@ -328,7 +328,7 @@ const CHECKS = [
   { name: 'Render (Works art, turning axles, C8.6)', starts: 'c8', file: 'tools/render-check.mjs', args: ['--scene=power', `--browser=${browser}`], browser: true },
   { name: 'Phone UI (Power overlay, C8.7)', starts: 'c8', file: 'tools/ui-phone.mjs', args: ['--flows=overlays', `--browser=${browser}`], browser: true },
   { name: `Works yard (power policy, seed ${C8_ROWS.yardSeed}: techs granted at day ${C8_ROWS.yardAt}, a powered forge within ${C8_ROWS.yardDays} days)`, starts: 'c8', file: 'tools/gate.mjs', args: ['--c8-yard'], timeout: 3600000 },
-  { name: `Powered forge (bot v4 + Crown and power policies, seed ${C8_ROWS.seed} x ${quick ? 60 : C8_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c8', file: 'tools/gate.mjs', args: ['--c8-power', `--days=${quick ? 60 : C8_ROWS.days}`], bg: true, timeout: 7200000 },
+  { name: `Powered forge (bot v4 + Crown and power policies, seed ${C8_ROWS.seed} x ${quick ? 60 : C8_ROWS.days} days${quick ? ', short' : ''})`, starts: 'c8', ends: 'v098', file: 'tools/gate.mjs', args: ['--c8-power', `--days=${quick ? 60 : C8_ROWS.days}`], bg: true, timeout: 7200000 },
   // Stage C9 gate (EMBERCROWN-CITY.md 8.2, 8.3, 8.5, 11, 12.10, C9.7): GEARWORK is on (js/game/core/flags.js): the Gearwork era, its
   // techs, ember-iron, linkages and timers, hoists and cart winches, boilers and screw pump stacks, siege engines and field works.
   // The C9 unit tests (gearwork-rows, mechanisms, hoist, carts, steam, fluids, siegeengines) run in the Unit tests row.
@@ -391,6 +391,12 @@ const CHECKS = [
   // No flag; its unit tests (ship098) run in Unit tests. Re-baseline: tools/out/baseline-v098.json (the legacy row from
   // v098: fires start and spread less, lightning strikes less, so every checkpoint and fixture that met a fire moves; a
   // Drain mark waits for a bucket carrier). The rebuild setting is off in the bots' holds (no record), as in an old save.
+  // ---- v0.10.0 W11-SHIP (knowledge) ----
+  // Its unit tests (knowledge, knowsources, techtree, ship100) run in Unit tests. Re-baseline: tools/out/baseline-v0100.json
+  // (the legacy row from v0100: every hold keeps an understanding record from its first tick, nothing is bought, technologies
+  // open by their prerequisites; a breach from the deep brings no husks). The Crown and Works research policies bought their
+  // technologies with lore, so their two rows end at v098.
+  { name: 'KNOW2 on (v0.10.0)', starts: 'v0100', fn: () => flagRow('KNOW2', 'technologies are learned by doing, from settlers, beaten foes and documents; no lore to spend', 'W11-SHIP flips it') },
 ];
 
 // W5.9 oracle "survival within 10 % of W4". W4_REF is the legacy run (bot v4, every system, realm-less seeds 1-5 x 120

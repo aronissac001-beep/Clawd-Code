@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { installSim } from '../../js/game/core/setup.js';
 import { all, def, registry } from '../../js/game/core/content.js';
 import { loadBlob, forgetPristine } from '../../js/game/save/colonysave.js';
-import { techIndex, eraOpen, canResearch } from '../../js/game/colony/research.js';
+import { techIndex, eraOpen, learn } from '../../js/game/colony/research.js';
 import { TECH_BYTES } from '../../js/game/core/schema.js';
 import { buildRegistry, DATA_FILES } from '../../js/data/schema.js';
 import { POWER, LINK } from '../../js/data/structures/utility.js';
@@ -84,13 +84,13 @@ test('with GEARWORK open the registry is clean and lists the era, its rows, and 
   for (const r of Object.keys(RECIPES)) for (const x of def('recipe', r).in) if (x.k) assert.ok(reg.has('item', x.k), `${r}: ${x.k}`);
 });
 
-test('dark era: closed at the top tier; nothing researchable (legacy-hash rule)', async () => {
+test('dark era: closed at the top tier; nothing learned (legacy-hash rule)', async () => {
   forgetPristine();
   const f = readdirSync(FIX).filter((x) => x.endsWith('.ecsave')).sort()[0];
   const s = await loadBlob(new Uint8Array(readFileSync(new URL(f, FIX))));
   s.colony.tier = 5;
   if (ON) { assert.equal(registry().gated('era', 'gearwork'), false); return; }
   assert.equal(eraOpen(s, 'gearwork'), false);
-  assert.equal(canResearch(s, 'linkage'), 'that era is not open yet');
+  assert.equal(learn(s, 'linkage'), false);
   assert.ok(registry().gated('era', 'gearwork'));
 });

@@ -34,7 +34,6 @@ import { STAGED as RECIPES_STAGED } from '../../js/data/recipes.js';
 import { DATA as DREN } from '../../js/data/renown.js';
 import * as R from '../../js/game/colony/renown.js';
 import * as AD from '../../js/game/work/addons.js';
-import * as DISC from '../../js/game/colony/verbs/discovery.js';
 import * as WI from '../../js/game/colony/verbs/winch.js';
 import { TICK_IDS, verbsSystem } from '../../js/game/colony/verbs/index.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
@@ -195,42 +194,6 @@ test('Z2.4 renown: the hourly system rolls at each season, saves and loads, and 
   for (let t = 0; t < TICKS_PER_HOUR + 1; t++) tick(old);
   assert.ok(old.colony.renown && old.colony.renown.v === 1, 'an old save gains a record and continues');
   R.uninstallRenown();
-});
-
-// ---- Research by doing -----------------------------------------------------------------------------------------
-test('Z2.4 research by doing: a third of the techs, every kind, real techs; mining sand discovers glassblowing', () => {
-  installContent({ reg: REG });
-  const techs = REG.all('tech');
-  const share = DISC.WHEN.length / techs.filter((t) => t.era !== 'crown' && t.era !== 'works' && t.era !== 'gearwork').length;   // the Z2 share: the eras since add their own discoveries (C4.1, C8.1, C9.1)
-  assert.ok(share >= 0.3 && share <= 0.4, `about a third (${DISC.WHEN.length}/${techs.length})`);
-  assert.equal(new Set(DISC.WHEN.map((w) => w.tech)).size, DISC.WHEN.length);
-  for (const w of DISC.WHEN) { assert.ok(REG.get('tech', w.tech), w.tech); assert.ok(DISC.WHEN_KINDS.includes(w.by)); if (w.mat && w.by === 'mine') assert.ok(REG.get('material', w.mat) || w.mat === 'sand' || w.mat === 'marble'); }
-  for (const k of DISC.WHEN_KINDS) assert.ok(DISC.WHEN.some((w) => w.by === k), `kind ${k}`);
-  assert.ok(TICK_IDS.includes('discovery') && TICK_IDS.includes('winch'));
-  const s = colony();
-  assert.ok(!hasTech(s, 'glassblowing'));
-  for (let k = 0; k < 29; k++) DISC.discoveryTap(s, ev(s, 'mined', { i: 0, mat: 'sand', ore: 0, colId: null }));
-  assert.ok(!hasTech(s, 'glassblowing'));
-  DISC.discoveryTap(s, ev(s, 'mined', { i: 0, mat: 'sand', ore: 0, colId: null }));
-  assert.ok(!hasTech(s, 'glassblowing'), 'the Hold era is not open yet: found, waiting');
-  assert.deepEqual(s.colony.byDoing.found, ['glassblowing']);
-  s.colony.tier = tierIndex('village');
-  s.tick = Math.ceil((s.tick + 1) / TICKS_PER_HOUR) * TICKS_PER_HOUR;
-  DISC.VERB.tick(s);
-  assert.ok(hasTech(s, 'glassblowing'), 'learned at the first hour its era is open');
-  assert.deepEqual(s.colony.byDoing.found, []);
-  // tablets and scholars, in WHEN order
-  assert.equal(DISC.discoveredByTablet(s), 'mechanisms');
-  assert.ok(hasTech(s, 'mechanisms'));
-  assert.equal(DISC.discoveredByTablet(s), 'siegecraft');
-  assert.equal(DISC.discoveredByTablet(s), null);
-  assert.equal(DISC.discoveredByScholar(s), 'medicine2');
-  // crafting: 12 iron ingot stacks discover smithing (an open era once the Hamlet tier is reached)
-  const s2 = colony('K-Z24c');
-  s2.colony.tier = tierIndex('hamlet');
-  const h = hearth(s2);
-  for (let k = 0; k < 12; k++) { const id = spawn(s2, 'ingot', 'iron', 0, 1, h.x + 3, h.y + 3); DISC.discoveryTap(s2, ev(s2, 'crafted', { itemId: id, k: 'ingot', q: 0, colId: null })); }
-  assert.ok(hasTech(s2, 'smithing'));
 });
 
 // ---- Add-ons ---------------------------------------------------------------------------------------------------

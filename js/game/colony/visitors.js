@@ -69,7 +69,7 @@ import { spawn, consume, forEachItem } from '../work/items.js';
 import { addChron } from './chronicle.js';
 import { addLegend, legendEvent, legendOf, prehistoryOf } from './legends.js';
 import { knownFor, renownLines } from './renown.js';
-import { discoveredByScholar } from './verbs/discovery.js';
+import { lesson } from './knowledge.js';
 import { generateColonist, spawnColonist } from '../people/colonists.js';
 import { addThought } from '../people/mood.js';
 import { hash3 } from '../people/peoplerec.js';
@@ -102,12 +102,12 @@ import { pactRows, pactOf } from './pacts.js';
 import { ancKnows } from '../../data/ancestries.js';
 import { EMBASSY } from '../../data/realm/pacts.js';
 import { factionOfCiv, addGoodwill, goodwill as fgw } from './factions.js';
-import { ensureLore, LORE, scholarHalves, addManuscript, loreCandidates, setKinLore } from './research.js';
+import { ensureLore, LORE } from './research.js';
 import { foundingPeople } from '../city/circles.js';
 import { colonyCoins, takeStock } from './trade.js';
 import { civTitle } from './diplomacy.js';
 import { GUEST_KINDS } from '../../data/guests.js';   // v0.9 VIS (visitors with stories)
-import { srcOn, scholarDoc, guestLine, settlerJoins, pactScholar, pactScholarText, pactBookText, newDoc, layDoc } from './knowsources.js';   // v0.9.9 SRC
+import { scholarDoc, guestLine, settlerJoins, pactScholar, pactScholarText, pactBookText, newDoc, layDoc, docName } from './knowsources.js';   // v0.9.9 SRC
 import { KSRC } from '../../data/knowsources.js';   // v0.9.9 SRC
 import { holdCentre } from './centre.js';   // v0.9.9 SRC
 
@@ -383,11 +383,11 @@ function bookTitle(s, v) {
 /** A scholar writes their book (sim; the daily step on scholarBookDay; tests call it): a world scholar charts a lost thing. */
 export function writeBook(s, v) {
   const [x, y, z] = tileOf(v.at), t = bookTitle(s, v);
-  t.name = scholarDoc(s, v) || t.name;   // v0.9.9 SRC: under KNOW2 a scholar writes of what they know
+  t.name = scholarDoc(s, v) || t.name;   // a scholar writes of what they know
   if (def('item', 'book')) spawn(s, 'book', null, 2, 1, x, y, { z, name: t.name });
   s.colony.visitRec.books++;
   addChron(s, 'visitor', 'chron_book', { name: v.name, book: t.name });
-  discoveredByScholar(s);
+  lesson(s, 'scholar');
   v.book = true;
   const R = Number.isInteger(v.fig) ? realmRec(s) : null;
   if (R) chartLost(s, R, v);
@@ -926,26 +926,21 @@ export function guestsDay(s) {
 // ---- C6.6 embassies and lore trade (EMBERCROWN-CITY.md 7.3) -------------------------------------------------------
 // Live only where the pact record exists (pacts.js pactRows; PACTS makes it): a hold without it runs none of this.
 // Saved: visitRec.emb = [civ] the civs keeping an envoy in an Embassy room (room role EMBASSY.room), one per room, in
-// the order they came; research.lore (research.js) for the discounts.
+// the order they came; research.lore.last (research.js) the year each ally last sent a scholar.
 //   - each season's first day: civs at war or fallen recall their envoys; each Embassy room without one takes the envoy
 //     of the living civ not at war, not the liege, with the best goodwill (then the lowest id); an envoy kept costs
 //     nothing and lifts goodwill by EMBASSY.gwPerSeason each season (diplomacy.js reads embassyCivs for earlier, softer
 //     demands: request to K/C6.2's owner);
-//   - lore trade on the same day, civ order: an allied civ sends a scholar once a year who halves exactly one tech its
-//     people knows (ancestries.js ancKnows); a trade or defence pact civ offers a manuscript (LORE.msPct % off one such
-//     tech for LORE.msCoins coins; a choice letter, default Not now);
-//   - daily: the sheltered peoples (living colonists of a people other than the founding one) bring what their people
-//     knows at half cost (research.lore.kin; Kilnfolk: glassblowing).
+//   - lore trade on the same day, civ order: an allied civ sends a scholar once a year who teaches what its people knows
+//     (knowsources.js pactScholar); a trade or defence pact civ offers a book on it for LORE.msCoins coins (a choice
+//     letter, default Not now).
 // Determinism: hash32(seed, 'lore', ...) only; no stream draw.
 const LW = Object.freeze({
   title: 'Envoys and lore',
   envoy: 'An envoy of {civ} has taken up the Embassy.',
   recall: 'The envoy of {civ} has gone home.',
-  scholar: 'A scholar of {civ} came by the road and taught what {civ} knows of {tech}: it now costs half.',
-  msText: '{civ} offers a manuscript on {tech} for {n} coins. Research of it would cost a quarter less.',
   msChoices: Object.freeze(['Buy it', 'Not now']),
-  msBought: 'The manuscript on {tech} is shelved; its research costs a quarter less.',
-  msPoor: 'There were not {n} coins for the manuscript on {tech}.',
+  msPoor: 'There were not {n} coins for the book ({tech}).',
 });
 const LORE_PACTS = Object.freeze(['trade', 'defence', 'alliance']);
 const loreLetter = (s, key, vars, data) => sendLetter(s, 'minor', { title: LW.title, text: fillText(LW[key], vars), data: { k: 'lore', ...data } });
@@ -980,12 +975,6 @@ export function embassySeason(s, R = realmRec(s), n = embassyRooms(s)) {
   for (const c of emb) addGoodwill(s, factionOfCiv(s, c), EMBASSY.gwPerSeason);
   return emb;
 }
-/** The sheltered peoples' techs (pure): what each non-founding people among the living knows. */
-export function kinKnows(s) {
-  const found = foundingPeople(s), seen = new Set(), out = [];
-  for (const c of s.col) if (c && !c.hp.dead && !c.gone && c.anc !== found && !seen.has(c.anc)) { seen.add(c.anc); out.push(...ancKnows(c.anc)); }
-  return out;
-}
 /** The season's lore trade (civ order). Returns [[civ, 'scholar' | 'ms', techId]]. */
 export function loreSeason(s, R = realmRec(s)) {
   const out = [];
@@ -996,54 +985,27 @@ export function loreSeason(s, R = realmRec(s)) {
     const pact = pactOf(s, c.id);
     if (!LORE_PACTS.includes(pact)) continue;
     const knows = ancKnows(c.people);
-    // v0.9.9 SRC (KNOW2): no discounts; an ally's scholar teaches once a year, a pact people offers a book
-    if (srcOn()) {
-      const h = hash32(seedOf(s), 'lore', 'src', c.id, pact === 'alliance' ? year : q);
-      if (pact === 'alliance') {
-        const last = L.last.find((r) => r[0] === c.id);
-        if (last && last[1] >= year) continue;
-        const rows = pactScholar(s, knows, civCap(R, c.id), h);
-        if (!rows.length) continue;
-        if (last) last[1] = year; else L.last.push([c.id, year]);
-        sendLetter(s, 'minor', { title: LW.title, text: pactScholarText(civCap(R, c.id), rows), data: { k: 'lore', civ: c.id, tech: rows[0][0] } });
-        out.push([c.id, 'scholar', rows[0][0]]);
-      } else {
-        const book = newDoc(s, knows, h);
-        if (!book) continue;
-        sendLetter(s, 'choice', { title: LW.title, text: pactBookText('msText', civCap(R, c.id), book, LORE.msCoins),
-          choices: LW.msChoices.slice(), deflt: 1, hours: 48, data: { k: 'lorems', civ: c.id, tech: null, book, n: LORE.msCoins } });
-        out.push([c.id, 'ms', book]);
-      }
-      continue;
-    }
+    // an ally's scholar teaches once a year; the other pact peoples offer a book
+    const h = hash32(seedOf(s), 'lore', 'src', c.id, pact === 'alliance' ? year : q);
     if (pact === 'alliance') {
       const last = L.last.find((r) => r[0] === c.id);
       if (last && last[1] >= year) continue;
-      const id = scholarHalves(s, knows, hash32(seedOf(s), 'lore', 'scholar', c.id, year));
-      if (!id) continue;
+      const rows = pactScholar(s, knows, civCap(R, c.id), h);
+      if (!rows.length) continue;
       if (last) last[1] = year; else L.last.push([c.id, year]);
-      loreLetter(s, 'scholar', { civ: civCap(R, c.id), tech: techName2(id) }, { civ: c.id, tech: id });
-      out.push([c.id, 'scholar', id]);
+      sendLetter(s, 'minor', { title: LW.title, text: pactScholarText(civCap(R, c.id), rows), data: { k: 'lore', civ: c.id, tech: rows[0][0] } });
+      out.push([c.id, 'scholar', rows[0][0]]);
     } else {
-      const cand = loreCandidates(s, knows);
-      if (!cand.length) continue;
-      const id = cand[hash32(seedOf(s), 'lore', 'ms', c.id, q) % cand.length];
-      sendLetter(s, 'choice', { title: LW.title, text: fillText(LW.msText, { civ: civCap(R, c.id), tech: techName2(id), n: LORE.msCoins }),
-        choices: LW.msChoices.slice(), deflt: 1, hours: 48, data: { k: 'lorems', civ: c.id, tech: id, n: LORE.msCoins } });
-      out.push([c.id, 'ms', id]);
+      const book = newDoc(s, knows, h);
+      if (!book) continue;
+      sendLetter(s, 'choice', { title: LW.title, text: pactBookText('msText', civCap(R, c.id), book, LORE.msCoins),
+        choices: LW.msChoices.slice(), deflt: 1, hours: 48, data: { k: 'lorems', civ: c.id, tech: null, book, n: LORE.msCoins } });
+      out.push([c.id, 'ms', book]);
     }
   }
   return out;
 }
-/** Buy an offered manuscript (the letter's Buy). True when bought. */
-export function buyManuscript(s, civ, tech, n = LORE.msCoins) {
-  if (colonyCoins(s) < n) { loreLetter(s, 'msPoor', { n, tech: techName2(tech) }, { civ, tech }); return false; }
-  if (!addManuscript(s, tech)) return false;
-  takeStock(s, { k: 'coins' }, n);
-  loreLetter(s, 'msBought', { tech: techName2(tech) }, { civ, tech });
-  return true;
-}
-/** v0.9.9 SRC: buy the book a pact people offers. True when bought (it lies by the hold centre). */
+/** Buy the book a pact people offers. True when bought (it lies by the hold centre). */
 export function buyPactBook(s, civ, book, n = LORE.msCoins) {
   if (colonyCoins(s) < n) { loreLetter(s, 'msPoor', { n, tech: book }, { civ }); return false; }
   const [x, y, z] = holdCentre(s);
@@ -1052,10 +1014,9 @@ export function buyPactBook(s, civ, book, n = LORE.msCoins) {
   sendLetter(s, 'minor', { title: LW.title, text: pactBookText('msBought', '', book, n), data: { k: 'lore', civ } });
   return true;
 }
-onChoice('lorems', (s, l, choice) => { if (choice === 0 && l.data.book) buyPactBook(s, l.data.civ, l.data.book, l.data.n); else if (choice === 0) buyManuscript(s, l.data.civ, l.data.tech, l.data.n); });
-/** The daily lore step (visitorsDay, where the pact record exists): kin lore daily; embassies and trade each season. */
+onChoice('lorems', (s, l, choice) => { if (choice === 0) buyPactBook(s, l.data.civ, l.data.book || docName(l.data.tech), l.data.n); });   // a manuscript offered before v0.10.0 comes as a book on that technology
+/** The season's embassies and lore trade (visitorsDay, where the pact record exists). */
 export function loreDay(s) {
-  setKinLore(s, kinKnows(s));
   if (dayOf(s.tick) % DAYS_PER_SEASON !== 0) return;
   const R = realmRec(s);
   embassySeason(s, R);

@@ -1,4 +1,4 @@
-// v0.9.9 SRC (owner SRC; behind KNOW2, js/game/core/flags.js): knowledge that comes from people, foes and books.
+// SRC (owner SRC; v0.10.0): knowledge that comes from people, foes and books.
 //
 // colony/knowledge.js (TREE) keeps the understanding (0-1000 a technology) and learns a technology at 1000; learning by
 // doing alone reaches every one. This module only brings understanding from outside:
@@ -14,7 +14,7 @@
 // Which technology: pickTechs. Never one already known or fully understood while another fits; the fewest missing
 // prerequisites first (on the frontier or one step from it counts the same), then the source's own order, then a hash of the source.
 //
-// Saved (plain JSON, made on first use with KNOW2 on; absent otherwise):
+// Saved (plain JSON, made on first use):
 //   s.colony.ksrc = { v: 1, n: settlers taught from, foe: [[raid id, line]] lessons waiting for their battle report }
 //   s.st.live[raid].kp = { p: people id | null, n: name, k: [foe kinds], t?: [tech ids] } while a raid is on the map
 //   an accepted letter's people carry `know: [[tech, amount]]`; a guest carries v.ks (the same rows)
@@ -39,8 +39,6 @@ const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (v[k] === undefined || 
 const r10 = (n) => Math.max(10, Math.round(n / 10) * 10);
 const nameOf = (id) => (def('tech', id) || { name: id }).name;
 
-/** Is the new knowledge system running (TREE's switch)? */
-export const srcOn = () => K.know2On();
 const rec = (s) => s.colony.ksrc || (s.colony.ksrc = { v: KSRC.v, n: 0, foe: [] });
 
 // ---- choosing what a source teaches ------------------------------------------------------------------------------------
@@ -126,7 +124,6 @@ export function placeOf(s, src) {
 }
 /** A joining letter's people ([{ plain, ... }]): writes what each brings on them (`know`) and returns the letter's lines. */
 export function newcomersLine(s, people, home = null) {
-  if (!srcOn()) return '';
   const lines = [];
   people.forEach((p, k) => {
     const c = fromPlain('col', p.plain), rows = settlerRows(s, c, k);
@@ -140,7 +137,7 @@ export function newcomersLine(s, people, home = null) {
 }
 /** They joined: teach what the letter said (a row learned meanwhile is chosen again). Returns the rows taught. */
 export function settlerJoins(s, c, know = null) {
-  if (!srcOn() || !c) return [];
+  if (!c) return [];
   let rows = Array.isArray(know) ? know.filter(([id]) => teachable(s, id)) : [];
   if (!rows.length) rows = settlerRows(s, c);
   const got = teach(s, rows, { from: 'settler', label: String(c.name) });
@@ -149,7 +146,7 @@ export function settlerJoins(s, c, know = null) {
 }
 /** A tavern or hall guest who asks to stay: the line for their letter (kept on the guest as v.ks). */
 export function guestLine(s, v, home = null) {
-  if (!srcOn() || !v || !v.plain) return '';
+  if (!v || !v.plain) return '';
   const c = fromPlain('col', v.plain), rows = settlerRows(s, c);
   if (!rows.length) return '';
   v.ks = rows;
@@ -167,7 +164,7 @@ export function peopleProfile(people) {
 }
 /** Remember who sent a raid (raiders.js spawnRaid, on the raid's live record). civ: { id, civ } of raidplan.raidCivOf, or null. */
 export function noteRaidSrc(s, raid, entry, live, civ = null) {
-  if (!srcOn() || !live) return;
+  if (!live) return;
   const kinds = [...new Set((entry && entry.plan && entry.plan.members) || [])].sort();
   const R = s.rt && s.rt.realm, key = entry && Array.isArray(entry.src) ? String(entry.src[0]) : null;
   let row = civ ? civ.civ : key !== null && /^\d+$/.test(key) && R && R.tables ? R.tables.civs[+key] : null;
@@ -193,7 +190,7 @@ export function foeAmount({ pct, captain = false, captives = 0, siege = false })
  * Returns { rows, line } or null.
  */
 export function foeLesson(s, raid, live, { gear = () => null, fled = 0, report = false, tell = null } = {}) {
-  if (!srcOn() || !live || !live.kp) return null;
+  if (!live || !live.kp) return null;
   const F = KSRC.foe, kp = live.kp, siege = /siege/.test(raid.inc);
   const kinds = kp.k.map((k) => def('raider', k)).filter(Boolean), men = kinds.filter((d) => d.kind === 'reaver' || d.kind === 'gutterkin');
   const pct = beatenPct(live.n0 | 0, live.lost | 0, fled), h = hash32(seedOf(s), 'ksrc', 'foe', raid.id);
@@ -281,14 +278,13 @@ export function newDoc(s, list, h, who = null) {
 }
 /** Put a document down (a 'book' named so). True when it lies there. */
 export function layDoc(s, name, q, x, y, z = 0) { return !!def('item', 'book') && spawn(s, 'book', null, q, 1, x, y, { z, name }) >= 0; }
-/** The title of the book a scholar guest or a studying resident writes, or null (KNOW2 off, or nothing left to write of). */
+/** The title of the book a scholar guest or a studying resident writes, or null (nothing left to write of). */
 export function scholarDoc(s, v) {
-  if (!srcOn()) return null;
   const c = v.plain ? v.plain : s.col.find((x) => x.id === v.id) || {};
   return newDoc(s, [...ancKnows(c.anc), ...SKILL_TECHS.lore], hash32(seedOf(s), 'ksrc', 'book', v.id, (s.tick / 14400) | 0), v.name);
 }
-/** A ruin's book: its title and quality, or null with KNOW2 off. */
-export function ruinDoc(s, seed) { if (!srcOn()) return null; const name = newDoc(s, [], hash32(seed >>> 0, 'ksrc', 'ruin')); return name ? { name, q: KSRC.doc.q.ruin } : null; }
+/** A ruin's book: its title and quality, or null (everything is known). */
+export function ruinDoc(s, seed) { const name = newDoc(s, [], hash32(seed >>> 0, 'ksrc', 'ruin')); return name ? { name, q: KSRC.doc.q.ruin } : null; }
 /** Read a document (a stack or the bundle in a reader's hands): teach once, mark it read. Returns the rows taught. */
 export function readDoc(s, col, it) {
   const r = docReadable(s, it);
@@ -306,7 +302,7 @@ export const readLine = (book, rows) => fill(WD.readLog, { book, techs: techList
 // ---- caravans and pacts -----------------------------------------------------------------------------------------------------
 /** A caravan came (trade.js arrive): KSRC.doc.tradePct of them carry a document, for the price of a book. Returns its title. */
 export function stockDoc(s, v, src = null, traderName = '', tell = null) {
-  if (!srcOn() || !def('item', 'book')) return null;
+  if (!def('item', 'book')) return null;
   const h = hash32(seedOf(s), 'ksrc', 'trade', v.id);
   if (h % 100 >= KSRC.doc.tradePct) return null;
   const R = s.rt && s.rt.realm, civ = src && R && R.tables ? R.tables.civs[src.civ] : null;

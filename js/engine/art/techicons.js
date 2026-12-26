@@ -1,4 +1,4 @@
-// v0.10 TREE: one small pixel picture per technology and per branch (render only, for js/ui/techtree.js while KNOW2 is on).
+// v0.10 TREE: one small pixel picture per technology and per branch (render only, for js/ui/techtree.js).
 // 9 x 9 art px palette grids ('.' clear), drawn whole-pixel on a square plate whose frame says the state as well as the
 // words beside it: brass for known, ember for being learned or open, a plain dark plate for one that needs another first.
 //   TECH_ICONS             { techId: rows }

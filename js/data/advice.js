@@ -82,15 +82,13 @@ export const DATA = {
     { id: 'downed', text: 'Someone is down: a Doctor carries them to a bed.', when: (s) => alive(s).some((c) => c.hp && c.hp.down),
       score: () => 99, go: { panel: 'work' }, cooldownD: 0 },
     { id: 'idle_hands', text: 'Some colonists are idle: give them a role.', when: (s) => idleCount(s) > 0, score: (s) => 40 + 10 * idleCount(s), go: { panel: 'work' } },
-    // ---- Stage 2 (19 more: 30 in all) ----
+    // ---- Stage 2 (18 more: 29 in all) ----
     { id: 'mason_bench', text: 'Rough stone piles up: a Mason\'s bench cuts it into blocks.', when: (s) => researchOn(s) && stockOf(s, 'stone') >= 10 && !planned(s, 'mason'),
       score: () => 55, go: { tool: 'place', def: 'mason' }, stage: '2' },
     { id: 'carpenter_bench', text: 'Build a Carpenter\'s bench: beds, tables and chairs come from it.', when: (s) => researchOn(s) && stockOf(s, 'wood') >= 40 && !planned(s, 'carpenter'),
       score: () => 58, go: { tool: 'place', def: 'carpenter' }, stage: '2' },
-    { id: 'study_desk', text: 'A study desk lets a scholar research new crafts.', when: (s) => researchOn(s) && !planned(s, 'study') && (s.tick | 0) >= 3 * DAY,
+    { id: 'study_desk', text: 'Build a study desk: scholars read books there, and all you do teaches a quarter more.', when: (s) => researchOn(s) && !planned(s, 'study') && (s.tick | 0) >= 3 * DAY,
       score: () => 42, go: { tool: 'place', def: 'study' }, stage: '2' },
-    { id: 'pick_research', text: 'Nobody is researching: pick something to learn.', when: (s) => researchOn(s) && !s.colony.know2 && done(s, 'study') && !(s.colony && s.colony.research && s.colony.research.cur),
-      score: () => 48, go: { panel: 'research' }, stage: '2' },
     // v0.6.2: the rank gate that was the Banked Hearth is a finished forge (tiers.js); the id stays (dismissals)
     { id: 'hearth_upgrade', text: 'Build a forge: Hamlet needs one, and iron is stocked.', when: (s) => researchOn(s) && tierI(s) < 1 && !planned(s, 'forge') && stockOf(s, 'ingot', 'iron') >= 10,
       score: () => 62, go: { tool: 'place', def: 'forge' }, stage: '2' },

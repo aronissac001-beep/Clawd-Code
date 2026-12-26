@@ -61,7 +61,7 @@ export function rollAftermath(s, raid, inc, live = {}) {
   return out;
 }
 
-// ---- v0.9.9 SRC: what the hold learns from a beaten raid (colony/knowsources.js; nothing with KNOW2 off) ----
+// ---- v0.9.9 SRC: what the hold learns from a beaten raid (colony/knowsources.js) ----
 function lesson(s, raid, live) {
   const b = s.colony && s.colony.battles2, open = b ? b.open.find((r) => r.r === raid.id) : null;
   foeLesson(s, raid, live, { gear: (k) => foeStats(k).gear, fled: open ? open.fled | 0 : 0, report: !!open,

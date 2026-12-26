@@ -1,4 +1,4 @@
-// v0.9.9 SRC: where knowledge comes from besides doing (owner SRC; behind KNOW2, js/game/core/flags.js). Read by
+// v0.9.9 SRC: where knowledge comes from besides doing (owner SRC; v0.10.0). Read by
 // js/game/colony/knowsources.js. Understanding is 0-1000 per technology (js/game/colony/knowledge.js); a hold can learn
 // every technology by doing alone, so everything here only shortens the road.
 //   settlers   what a newcomer worked at, their best skill and the people they come from
@@ -102,5 +102,10 @@ export const KSRC_WORDS = Object.freeze({
   msText: '{civ} offers a book, {book}, for {n} coins. A scholar can read it at a Study desk.',
   msBought: 'The book has come: {book}. A scholar can read it at a Study desk.',
   whyDoc: 'A book the hold has not read', whyTablet: 'An Old Crown tablet the hold has not read',
+  old: {
+    title: 'What the hold had studied',
+    lore: 'The {n} lore your scholars had saved is now knowledge.', done: 'Learned: {x}.', part: 'Well begun: {x}.',
+    now: 'From here on the hold learns by doing, from newcomers and beaten enemies, and from books. Hold, then Research, shows what is closest.',
+  },
   labelDoc: '{book}', labelFoe: 'Beaten: {people}', labelBeast: 'Slain beasts',
 });

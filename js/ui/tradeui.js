@@ -49,7 +49,7 @@ const ITEM = (k) => (def('item', k) || { name: k }).name;
 const cap = (x) => x.replace(/^./, (c) => c.toUpperCase());
 // v0.9.4 W9-SHIP (ECON2): goods rows name their quality ("Masterwork oak table"), priced by it
 const qualName = (g) => { if (!econ2On() || !g.q) return ''; const r = all('quality')[g.q]; return r ? r.name + ' ' : ''; };
-const goodName = (g) => cap(`${qualName(g)}${g.m ? (def('material', g.m) || { name: g.m }).name.toLowerCase() + ' ' : ''}${ITEM(g.k)}`);
+const goodName = (g) => g.nm || cap(`${qualName(g)}${g.m ? (def('material', g.m) || { name: g.m }).name.toLowerCase() + ' ' : ''}${ITEM(g.k)}`);
 const hoursTo = (s, tick) => Math.max(0, Math.ceil((tick - s.tick) / TICKS_PER_HOUR));
 const catsOf = (k) => { const out = []; let c = (def('item', k) || {}).cat; const cats = all('itemCat'); while (c) { out.push(c); const r = cats.find((x) => x.id === c); c = r && r.parent; } return out; };
 const deals = (tr, k) => catsOf(k).some((c) => (tr.buys || []).includes(c));

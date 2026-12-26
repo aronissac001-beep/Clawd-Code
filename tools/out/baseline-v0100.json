@@ -1,0 +1,151 @@
+{
+ "stage": "v0100",
+ "commit": "7909bc6",
+ "date": "2026-12-26",
+ "peoples2": true,
+ "climate2": true,
+ "air": true,
+ "arrivals": true,
+ "polity": true,
+ "citytype": true,
+ "pacts": true,
+ "power": true,
+ "gearwork": true,
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "days": 120,
+ "checkDays": [
+  1,
+  2,
+  5,
+  10,
+  20,
+  30,
+  60,
+  90,
+  120
+ ],
+ "summary": {
+  "survival": {
+   "seedsAlive": 5,
+   "of": 5,
+   "aliveMean": 18,
+   "peakMean": 20
+  },
+  "rankDays": {
+   "hamlet": 30.392,
+   "village": 57.066,
+   "thane": 44.2,
+   "lord": null,
+   "note": "means over the seeds that reached it"
+  },
+  "idleWorkMean": 0.251,
+  "idle10Mean": 0.036,
+  "haulMedianH": {
+   "mean": 1.114,
+   "medianOfSeeds": 1.09,
+   "storedMean": 1.044
+  },
+  "tickP95Ms": {
+   "lastDayMax": 3.482,
+   "worstDayMax": 3.508,
+   "note": "seeds run 2 at a time"
+  }
+ },
+ "bot": {
+  "1": {
+   "1": "43c66fb0821230ee",
+   "2": "53f7304339b7609d",
+   "5": "fadd6fba1255970c",
+   "10": "7e609c94886fc096",
+   "20": "ede2f07523265deb",
+   "30": "709c2e0b8845b5b1",
+   "60": "d1fe4b3f94da9a05",
+   "90": "97ecdf3b221f4c89",
+   "120": "3764bb17fe4d3f49"
+  },
+  "2": {
+   "1": "2578e9a7f9edee49",
+   "2": "4fe2ce054c2a9727",
+   "5": "e45df1639aef41fd",
+   "10": "f2398fdea4f15a44",
+   "20": "98bdf61c37c93032",
+   "30": "6991c92011c2115e",
+   "60": "c25900186b4e5576",
+   "90": "f335cfd1b444692b",
+   "120": "883e09a6c1b9e248"
+  },
+  "3": {
+   "1": "3c394a36c4efe6dc",
+   "2": "18be78ac37a2df4e",
+   "5": "400f56aa6254b3ec",
+   "10": "a27af132815cfb8c",
+   "20": "b16c6c44aec4d90a",
+   "30": "8bc8ef78c2e78722",
+   "60": "743782670e494b99",
+   "90": "ec8a3b44a78b9bca",
+   "120": "d12b68d660dc013c"
+  },
+  "4": {
+   "1": "28f0edb8f37deaba",
+   "2": "2a6260b6abe7ff24",
+   "5": "407d729ac0fb7e14",
+   "10": "e05ac77386192de9",
+   "20": "c9cfdd30fe00d1be",
+   "30": "b0198113397586a9",
+   "60": "744811e565a5feb3",
+   "90": "cc3b34c90ff9963f",
+   "120": "531fdc17148ca199"
+  },
+  "5": {
+   "1": "1c0c1468605623fa",
+   "2": "c78b8d26273da410",
+   "5": "03eddf0ce01ffaaa",
+   "10": "a5b1d91d39b5bdd3",
+   "20": "a2f5c682958d70b4",
+   "30": "dc1ea44d60968443",
+   "60": "1198044d343bde33",
+   "90": "93ea81f3fe39b125",
+   "120": "8f708f3878ddf51e"
+  }
+ },
+ "fixtures": {
+  "v4-z3-day120": {
+   "day": "5225d78dd82c8283",
+   "day2": "07559373c82bdf89"
+  },
+  "v4-z3-flood": {
+   "day": "64a9dbe044266aa6",
+   "day2": "c27717abc623456d"
+  },
+  "v4-z3-beast": {
+   "day": "ef8b9861fe242eb7",
+   "day2": "8a3784aa402292c8"
+  },
+  "v5-w7-day120": {
+   "day": "11a97d6d60a8bb8b",
+   "day2": "925ab6e102030fbf"
+  },
+  "v5-w7-siege": {
+   "day": "9535850f3dc03c2d",
+   "day2": "04ddf8a3a27eefb1"
+  },
+  "v5-w7-noworld": {
+   "day": "089c852a6d17e49c",
+   "day2": "3df55232b0c125dc"
+  },
+  "v6-c2-pop150": {
+   "day": "e78c8dd2cf3f9a8c",
+   "day2": "c911e622a3965798"
+  },
+  "v6-t-tavern": {
+   "day": "8d1ce36b283b5ccd",
+   "day2": "221ae16e74af4474"
+  }
+ }
+}

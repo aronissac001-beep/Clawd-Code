@@ -225,7 +225,7 @@ function newcomers(s, n, hurt = false) {
   return out.map((c) => ({ card: cardOf(c), plain: toPlain('col', c), hurt }));
 }
 function ask(s, inc, k, people, vars, extra = {}) {
-  const know = newcomersLine(s, people);   // v0.9.9 SRC: what each brings ('' with KNOW2 off)
+  const know = newcomersLine(s, people);   // v0.9.9 SRC: what each brings 
   sendLetter(s, 'choice', { inc, text: textOf(incidentDef(inc).letter, vars) + know, choices: ['Accept', 'Refuse'], deflt: 1, data: { k, people, ...extra } });
 }
 const WANDERER = L({ start(s) { const p = newcomers(s, 1); ask(s, 'wanderer', 'join', p, { name: p[0].card.name }); return null; } });

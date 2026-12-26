@@ -98,7 +98,7 @@ import { econ2On, econPrice, noteTrade, flow as econFlow, econHour, installEcono
 
 export const VISIT = Object.freeze({ campD: 12, hamletD: 8, stayD: 1, firstD: 4, kinds: [5, 8], coins: [300, 900], envoyD: 6, gutterkinCost: 200 });
 import { holdCentreBelow } from './centre.js';
-import { srcOn, stockDoc } from './knowsources.js';   // v0.9.9 SRC
+import { stockDoc } from './knowsources.js';   // v0.9.9 SRC
 import { sendLetter } from '../threat/letters.js';   // v0.9.9 SRC
 
 /** C5.3a (EMBERCROWN-CITY.md 6.2): the city type's price bonus your way, percent (cityMod 'pricePct'; 0 with no type). */
@@ -224,7 +224,7 @@ export function arrive(s, traderId, src = null) {
   const rec = tradeRec(s);
   const v = { id: nextId(s, 'visit'), trader: t.id, until: s.tick + VISIT.stayD * TICKS_PER_DAY, stock: stockFor(s, t, src), coins: rint(s, VISIT.coins[0], VISIT.coins[1]) };
   if (src) { v.site = src.site; v.fac = src.fac; v.barge = src.barge === true; if (src.barge) v.coins = Math.floor(v.coins * REALM_CARAVAN.barge); }
-  const doc = srcOn() ? stockDoc(s, v, src, t.name, (title, text) => sendLetter(s, 'minor', { title, text, data: { k: 'ksrcTrade', visitId: v.id } })) : null;   // v0.9.9 SRC: a book about a technology
+  const doc = stockDoc(s, v, src, t.name, (title, text) => sendLetter(s, 'minor', { title, text, data: { k: 'ksrcTrade', visitId: v.id } }));   // v0.9.9 SRC: a book about a technology
   if (doc) v.doc = doc;
   if (trade2On()) startVisit(s, v);   // v0.8 TRD: the walk to the trade depot (or depot: -1)
   rec.visits.push(v);

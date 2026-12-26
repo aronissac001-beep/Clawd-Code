@@ -1,9 +1,9 @@
-// v0.9.9 SRC: knowledge from settlers, beaten foes and documents (js/game/colony/knowsources.js, behind KNOW2).
+// Knowledge from settlers, beaten foes and documents (v0.10.0; js/game/colony/knowsources.js).
 // Oracles: a settler's letter names what they teach and accepting adds exactly that; children bring none; only a beaten
 // raid teaches, by how badly it was beaten; beasts and the Hollow never teach a craft; a document teaches once, at a
 // Study desk, by a colonist's own job; caravans, ruins, guests and pacts use the one item kind 'book'; nothing already
-// known is taught while another fits; the same hold twice gives the same bytes; with the flag off nothing is written.
-import { test, beforeEach, after } from 'node:test';
+// known is taught while another fits; the same hold twice gives the same bytes.
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installSim, foundColony, findSite } from '../../js/game/core/setup.js';
 import { addBuilding } from '../../js/game/core/apply.js';
@@ -15,7 +15,7 @@ import { hash32 } from '../../js/game/core/rand.js';
 import { TICKS_PER_DAY } from '../../js/game/core/time.js';
 import { all, def } from '../../js/game/colony/defs.js';
 import { hasTech, learn } from '../../js/game/colony/research.js';
-import { know, setKnow2 } from '../../js/game/colony/knowledge.js';
+import { know } from '../../js/game/colony/knowledge.js';
 import * as KS from '../../js/game/colony/knowsources.js';
 import * as T from '../../js/game/colony/trade.js';
 import { generateColonist } from '../../js/game/people/colonists.js';
@@ -34,8 +34,6 @@ const books = (s) => { const o = []; forEachItem(s, (it) => { if (it.k === 'book
 const LORE = WORK_IDS.indexOf('lore');
 const holdTile = (s) => { const [x, y, z] = holdCentre(s); return idx(x + 2, y + 2, z | 0); };
 function placeDesk(s, x, y) { const at = findSite(s, x + 5, y + 2, 2, 1, 1), b = addBuilding(s, 'study', at[0], at[1], 0, null); completeBuilding(s, b); return b; }
-beforeEach(() => setKnow2(true));
-after(() => setKnow2(null));
 
 test('data: every technology named is a real one, and every people that raids has a profile', () => {
   for (const o of [SKILL_TECHS, GEAR_TECHS]) for (const k of Object.keys(o)) for (const id of o[k]) assert.ok(def('tech', id), `${k}: ${id}`);
@@ -181,19 +179,7 @@ test('the same hold twice gives the same record', () => {
   const run = () => { const s = hold('SRC8'); waveArrive(s, { src: ['0', 0, 1, 1], n: 4, wave: 1 }); answer(s, s.st.letters[s.st.letters.length - 1], 0); raid(s); raid(s, { inc: 'siege' }); KS.readDoc(s, s.col[0], { k: 'book', q: 1, name: KS.docName('milling') }); return JSON.stringify([s.colony.know2, s.colony.ksrc, s.rng]); };
   assert.equal(run(), run());
 });
-test('with the flag off nothing is said, taught or written', () => {
-  setKnow2(false);
-  const s = hold('SRC2'), l0 = JSON.stringify(s.colony);
-  assert.equal(KS.newcomersLine(s, [{ plain: toPlain('col', generateColonist(s, {})) }]), '');
-  assert.deepEqual(KS.settlerJoins(s, s.col[0]), []);
-  const live = { n0: 5, lost: 5 }; KS.noteRaidSrc(s, { id: 1 }, { plan: { members: ['reaver_club'] } }, live); assert.equal(live.kp, undefined);
-  assert.equal(KS.foeLesson(s, { id: 1, inc: 'reaver_raid' }, live), null);
-  assert.equal(KS.ruinDoc(s, 1), null); assert.equal(KS.scholarDoc(s, { id: 1, name: 'x' }), null); assert.equal(KS.stockDoc(s, { id: 1, stock: [] }), null);
-  assert.deepEqual(unreadDocs(s), []);
-  assert.equal(JSON.stringify(s.colony), l0);
-});
-
-test('a real raid with KNOW2 on: spawned, killed, reported; and a save in the middle continues the same', async () => {
+test('a real raid: spawned, killed, reported; and a save in the middle continues the same', async () => {
   const RD = await import('../../js/game/threat/raiders.js'), BL = await import('../../js/game/threat/battlelog.js');
   const { saveBlobSync, loadBlobSync } = await import('../../js/game/save/colonysave.js');
   const { stateHash } = await import('../../js/game/core/state.js');

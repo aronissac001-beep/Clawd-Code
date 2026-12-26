@@ -9,7 +9,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { installSim } from '../../js/game/core/setup.js';
 import { all, def, registry } from '../../js/game/core/content.js';
 import { loadBlob, forgetPristine } from '../../js/game/save/colonysave.js';
-import { hasTech, techIndex, eraOpen, canResearch, discover } from '../../js/game/colony/research.js';
+import { hasTech, techIndex, eraOpen, learn } from '../../js/game/colony/research.js';
 import { TECH_BYTES } from '../../js/game/core/schema.js';
 import { buildRegistry, DATA_FILES } from '../../js/data/schema.js';
 import { POWER } from '../../js/data/structures/utility.js';
@@ -77,25 +77,17 @@ test('with POWER open the registry lists the era, its rows, and every recipe inp
   for (const r of Object.keys(RECIPES)) for (const x of def('recipe', r).in) if (x.k) assert.ok(reg.has('item', x.k), `${r}: ${x.k}`);
 });
 
-test('dark era: closed at any tier, nothing researched or discovered (legacy-hash rule)', async () => {
+test('the Works era: open while POWER is on, at any tier; its technologies wait for their prerequisites', async () => {
   forgetPristine();
   const f = readdirSync(FIX).filter((x) => x.endsWith('.ecsave')).sort()[0];
   const s = await loadBlob(new Uint8Array(readFileSync(new URL(f, FIX))));
   s.colony.tier = 5;
-  if (POWER_ON === true) {   // C8.8: open at the Crownhold tier, still closed below it (the fixtures' holds are smaller than a Town)
-    assert.equal(eraOpen(s, 'works'), true);
-    assert.equal(registry().gated('era', 'works'), false);
-    s.colony.tier = 0;
-    assert.equal(eraOpen(s, 'works'), false);
-    assert.equal(canResearch(s, 'axles'), 'that era is not open yet');
-    return;
-  }
-  assert.equal(eraOpen(s, 'works'), false);
-  assert.equal(canResearch(s, 'axles'), 'that era is not open yet');
-  const before = JSON.stringify(s.colony.research);
-  discover(s, 'caveIn'); discover(s, 'crafted', 'vials');
-  assert.equal(JSON.stringify(s.colony.research), before);
-  assert.ok(registry().gated('era', 'works'));
+  assert.equal(registry().gated('era', 'works'), POWER_ON !== true);
+  assert.equal(eraOpen(s, 'works'), POWER_ON === true);
+  s.colony.tier = 0;   // v0.10.0: no tier gates a technology, only its prerequisites do
+  assert.equal(eraOpen(s, 'works'), POWER_ON === true);
+  assert.equal(learn(s, 'axles'), false);
+  assert.equal(hasTech(s, 'axles'), false);
 });
 
 for (const f of readdirSync(FIX).filter((x) => x.endsWith('.ecsave')).sort()) {

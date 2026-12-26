@@ -148,13 +148,13 @@
  },
  "ms": 33664,
  "rebaselined": {
-  "commit": "c7df011",
+  "commit": "7909bc6",
   "dirty": true,
-  "date": "2026-12-25",
-  "note": "v0.9.8: fires start and spread less (spread 70 to 55 per mille, a spark from an open flame on a third of the days, the fire disaster rarer, lightning less), a Drain mark waits for a bucket carrier",
+  "date": "2026-12-26",
+  "note": "v0.10.0: KNOW2 on (an old hold keeps its technologies and its lore becomes understanding once; technologies are learned by doing, from settlers, beaten foes and documents; no study shifts) and no husks in a breach from the deep",
   "hour": {
    "tick": 417133,
-   "hash": "d83d0b81f7597f4f",
+   "hash": "c8e26906676a6b5c",
    "moods": [
     {
      "id": 1,
@@ -238,7 +238,7 @@
   },
   "day": {
    "tick": 430933,
-   "hash": "607b6026da153848"
+   "hash": "203d615eca8cf494"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

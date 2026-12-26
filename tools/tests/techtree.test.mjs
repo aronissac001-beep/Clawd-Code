@@ -1,6 +1,6 @@
 // Gate test `techtree` (v0.10 TREE, owner TUI): the research tree screen's model (js/ui/techtree.js) and its pictures
-// (js/engine/art/techicons.js). Pure: no page. A blank hold with KNOW2 forced on.
-import { test, before, after } from 'node:test';
+// (js/engine/art/techicons.js). Pure: no page. A blank hold.
+import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { installSim } from '../../js/game/core/setup.js';
 import { createColony } from '../../js/game/core/state.js';
@@ -14,8 +14,7 @@ import { TECH_ICONS, BRANCH_ICONS } from '../../js/engine/art/techicons.js';
 import { missingKeys } from '../../js/ui/strings.js';
 
 let s;
-before(() => { installSim({ stage: '2' }); K.setKnow2(true); });
-after(() => K.setKnow2(null));
+before(() => { installSim({ stage: '2' }); });
 const fresh = () => { s = createColony(7); s.bld = []; K.ensureKnow2(s); return s; };
 const bld = (id, st = 'done') => { const b = { id: s.bld.length, def: id, x: 60, y: 60, z: 0, st, bills: [] }; s.bld.push(b); return b; };
 
@@ -98,9 +97,6 @@ test('the tier alert names the one thing missing, and only then', () => {
   assert.deepEqual(alert().target, { building: b.id });
   b.st = 'done';
   assert.equal(alert(), null);
-  K.setKnow2(false); b.st = 'bp';
-  assert.equal(alert(), null, 'silent while KNOW2 is off');
-  K.setKnow2(true);
 });
 test('scholars with nothing to read are named, with how to get documents; nothing asks to choose research', () => {
   fresh();

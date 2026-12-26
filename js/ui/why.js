@@ -24,7 +24,7 @@ import { NEED, NEED_MAX, mineralEater } from '../game/people/needs.js';
 import { fluidAt, fluidWalk } from '../game/world/pass.js';
 import { idx, zS } from '../game/core/grid.js';
 import { levelText } from '../game/tools/levels.js';
-import { know2, scholarsIdle, scholarLine } from './techtree.js';   // v0.10 TREE
+import { scholarsIdle, scholarLine } from './techtree.js';   // v0.10 TREE
 
 const ITEM = (k) => (def('item', k) || { name: k }).name;
 const MAT = (m) => (def('material', m) || { name: m }).name;
@@ -180,12 +180,11 @@ export function holdWaits(s, max = 12) {
   const idleBenches = s.bld.filter((b) => b && billBench(b));
   const names = [...new Set(idleBenches.map((b) => BENCH(b.def)))];
   if (names.length) out.push({ kind: 'nobills', b: idleBenches[0], title: t('why.noBillsTitle'), text: t('why.noBills', { list: names.join(', ') }), short: t('why.shortNoBills') });
-  const R = s.colony && s.colony.research;
-  if (know2()) {   // v0.10 TREE: nothing is "chosen" any more; a scholar with nothing to read is named, with how to get documents
+  {   // a scholar with nothing to read is named, with how to get documents
     let sl = null;
     try { const v = scholarsIdle(s); sl = v.scholars.length && !v.docs ? scholarLine(s) : null; } catch (_) { sl = null; }
     if (sl) out.push({ kind: 'research', title: sl.title, text: sl.text, short: t('tree.shortDocs') });
-  } else if (R && !R.cur && s.bld.some((b) => b && b.st === 'done' && b.def === 'study')) out.push({ kind: 'research', title: t('why.researchTitle'), text: t('why.research'), short: t('why.shortResearch') });
+  }
   return out.slice(0, max);
 }
 

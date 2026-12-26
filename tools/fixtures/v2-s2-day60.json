@@ -195,13 +195,13 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "64de2a3",
+  "commit": "7909bc6",
   "dirty": true,
-  "date": "2026-12-13",
-  "note": "v0.9.4: COMBAT2, WORKSHOP2, GOALS2 and ECON2 on (goals measured each hour, gear and furniture wear from the first day, workshops take repairs, coin stacks and moving prices, morale and battle reports)",
+  "date": "2026-12-26",
+  "note": "v0.10.0: KNOW2 on (an old hold keeps its technologies and its lore becomes understanding once; technologies are learned by doing, from settlers, beaten foes and documents; no study shifts) and no husks in a breach from the deep",
   "hour": {
    "tick": 868200,
-   "hash": "c529440286b3fa28",
+   "hash": "783712550017d2ef",
    "moods": [
     {
      "id": 1,
@@ -327,7 +327,7 @@
   },
   "day": {
    "tick": 882000,
-   "hash": "e63dc88df62a46a3"
+   "hash": "9820d9e4a970662a"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

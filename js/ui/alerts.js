@@ -303,7 +303,7 @@ export const ALERT_RULES = Object.freeze([
     },
   },
   {
-    // v0.10 TREE: the next tier waits for one building or technology only (KNOW2)
+    // v0.10 TREE: the next tier waits for one building or technology only
     id: 'tier', icon: 'crown', tone: '',
     test(s) { return tierAlert(s); },
   },

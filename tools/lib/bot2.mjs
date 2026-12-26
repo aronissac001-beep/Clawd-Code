@@ -18,7 +18,7 @@
 //               doctor, crafter, herder, then second slots), a grower right after the builder while food
 //               is short; filled greedily by skill with hysteresis; second roles from the slots still
 //               open; care at 2 for everyone while anyone is hurt; the sick sleep all day
-//   research    the next open tech of a fixed priority list whenever nothing is being researched
+//   research    nothing: technologies are learned by doing (v0.10.0)
 //   bills       per finished bench, 'until' bills from a stock-target table that scales with the
 //               colony (blocks, ingots, tools and weapons per colonist, clothes, bandages, leather,
 //               charcoal, ale, bread ...), only for recipes whose tech is known; what burns or carves
@@ -74,7 +74,7 @@ import { checkTrade, colonyCoins } from '../../js/game/colony/trade.js';
 import { dipRec } from '../../js/game/colony/diplomacy.js';
 import { goodwill as civGw, factionOfCiv } from '../../js/game/colony/factions.js';
 import { incidentDef, isHostile } from '../../js/game/threat/incidents.js';
-import { hasTech, canResearch } from '../../js/game/colony/research.js';
+import { hasTech } from '../../js/game/colony/research.js';
 import { computeWealth } from '../../js/game/colony/wealth.js';
 import { tierIndex } from '../../js/game/colony/tiers.js';
 import { foodDays } from '../../js/game/work/givers/animals.js';
@@ -124,9 +124,6 @@ export const SOAK = Object.freeze({ days: 300, difficulty: 'warden', alive: 10, 
 export const BALANCE = Object.freeze({ masterDay: [25, 60], noL20Before: 100, grandmasterDay: [110, 200] });
 
 // ---- the policy ------------------------------------------------------------------------------------
-const TECH_ORDER = ['bloomery', 'herbalism', 'hunting', 'roofing', 'tanning', 'charcoal', 'fletching', 'pottery',
-  'smithing', 'tailoring', 'weaving', 'husbandry', 'brewing', 'watchtowers', 'supports', 'milling', 'smokehouse', 'smelting',
-  'masonry2', 'medicine2', 'steel', 'siegecraft', 'lanterns', 'prospecting', 'sculpture', 'glassblowing', 'jewellery', 'waterworks', 'mechanisms'];
 // benches the policy adds, in order: [def, condition(Q) -> bool]
 const BENCHES = [
   ['study', (Q) => Q.day >= 2],
@@ -448,13 +445,6 @@ export function makePolicy(s) {
     return cmds;
   }
 
-  function research() {
-    const r = s.colony.research;
-    if (!r || r.cur) return [];
-    for (const id of TECH_ORDER) if (def('tech', id) && !canResearch(s, id)) { note(`research ${id}`); return [{ t: 'research', tech: id }]; }
-    return [];
-  }
-
   // workshops: the next bench whose condition holds, one an hour
   function workshops() {
     if (s.tick < Q.benchAt || !P.smithy) return [];
@@ -763,7 +753,7 @@ export function makePolicy(s) {
       const cmds = base.step();
       // remember the rooms the base digs (bedrooms later)
       for (const c of cmds) if (c.t === 'designate' && c.kind === 'mine' && c.add && (c.rect.x1 - c.rect.x0 + 1) * (c.rect.y1 - c.rect.y0 + 1) >= 9 && !(P.plan && c.rect === P.plan.tunnel)) Q.rooms.push({ rect: c.rect, use: null });
-      cmds.push(...letters(), ...roles(), ...research(), ...rift(), ...hunt(), ...(s.tick % TICKS_PER_HOUR === 0 ? trade() : []));
+      cmds.push(...letters(), ...roles(), ...rift(), ...hunt(), ...(s.tick % TICKS_PER_HOUR === 0 ? trade() : []));
       if (s.tick % TICKS_PER_HOUR === 0 || P.phase === 1) cmds.push(...workshops(), ...bills(), ...housing(), ...food(), ...animals(), ...ores(), ...burial(), ...soldiers(), ...supply());
       return cmds;
     },

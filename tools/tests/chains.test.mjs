@@ -172,7 +172,7 @@ async function chainScene(seed, hours, only = W62A_BENCHES) {
   const { TICKS_PER_HOUR } = await import('../../js/game/core/time.js');
   X.installSim({ stage: '2', reset: true, checks: true });
   const s = X.foundColony({ seed, name: 'Chain Hold' });
-  for (const tch of ['weaving', 'husbandry', 'herbalism', 'lanterns', 'smokehouse', 'brewing']) X.research.learn(s, tch);
+  for (const tch of ['weaving', 'husbandry', 'herbalism', 'lanterns', 'smokehouse', 'brewing']) X.research.grantTech(s, tch);
   const ONLY = Object.fromEntries(only.map((b) => [b, CHAINS[b]]));
   const hb = centrePlaza(s);
   const benches = {};

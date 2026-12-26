@@ -16,7 +16,7 @@ const TOILS = await import('../../js/game/work/toils.js');
 const { toilHandler, setWorkHooks, workHooks, RUN } = await import('../../js/game/work/jobs.js');
 const TR = await import('../../js/game/colony/trade.js');
 const CV = await import('../../js/game/colony/caravans.js');
-const RS = await import('../../js/game/colony/research.js');
+const K = await import('../../js/game/colony/knowledge.js');
 const { all } = await import('../../js/game/colony/defs.js');
 
 installSim({ stage: '2', reset: true, checks: false });
@@ -29,7 +29,7 @@ test('no type: every mod is neutral (1.0)', () => {
   const s = typed(hold(1), null);
   for (const k of ['minePct', 'metalPct', 'pricePct', 'caravansYear', 'researchPct']) assert.equal(CT.cityMod(s, k), 0, k);
   for (const sk of ['mining', 'smithing', 'masonry', null]) assert.equal(TOILS.cityWorkSpeed(s, { sk }, 100), 100, String(sk));
-  assert.equal(RS.cityLore(s, 7), 7);
+  assert.equal(K.practice(s).city, 0);
   assert.equal(TR.cityPricePct(s), 0);
 });
 
@@ -53,20 +53,13 @@ test('work: mining and metalwork speed equal the Deephall and Anvilseat rows', (
   } finally { setWorkHooks(base); }
 });
 
-test('research: lore points equal the Lanternhold row (+20 %)', () => {
+test('knowledge: practice counts the Lanternhold row more (+20 %)', () => {
   const s = typed(hold(5), 'lanternhold'), p = ROW.lanternhold.researchPct;
   assert.equal(p, 20);
-  assert.equal(RS.cityLore(s, 100), 120);
-  let sum = 0;
-  for (let t = 0; t < 5000; t++) { s.tick = t; sum += RS.cityLore(s, 1); }
-  assert.ok(Math.abs(sum / 5000 - 1.2) < 0.02, `1 point averages 1.2 (${sum / 5000})`);
-  // through addLore: banked lore (no research running) gets the same bonus
-  s.colony.research = { cur: null, pts: 0 }; s.colony.lore = 0; s.tick = 0;
-  RS.addLore(s, 50);
-  assert.equal(s.colony.lore, 60);
-  const n = typed(hold(6), null); n.colony.research = { cur: null, pts: 0 }; n.colony.lore = 0;
-  RS.addLore(n, 50);
-  assert.equal(n.colony.lore, 50);
+  const v = K.practice(s), n = K.practice(typed(hold(6), null));
+  assert.equal(v.city, 20);
+  assert.equal(v.pct, 120 + v.desk + v.scholar + v.library);
+  assert.equal(n.pct, 100 + n.desk + n.scholar + n.library);
 });
 
 test('prices: a Fairstead buys 10 % cheaper and sells 10 % dearer', () => {

@@ -1,0 +1,131 @@
+{
+ "file": "v13-w11-know.ecsave",
+ "what": "A real v0.10.0 save (W11 wave fixture): colony bot v4 (every Z3 system on), seed 1, a 128 x 128 x 20 hold at the end of game day 30, with KNOW2 on: technologies learned by doing and from settlers, an understanding record (colony.know2) with technologies under way and their sources.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=day --day=30 --seed=1 --days2 --out=tools/fixtures/v13-w11-know.ecsave --root=. (the v0.10.0 ship tree)",
+ "commit": "7909bc6",
+ "dirty": true,
+ "bytes": 68005,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 1,
+ "tick": 435600,
+ "hashAtSave": "2a383fea0b25d82c",
+ "at": {
+  "day": 30,
+  "hash": "2a383fea0b25d82c",
+  "tick": 435600
+ },
+ "colonists": [
+  "Ewan Calder",
+  "Linnet Bramwell",
+  "Hester Thorne",
+  "Dagny Deepmantle",
+  "Ysolt Deepmantle",
+  "Lobb Burrow-of-Pellsey",
+  "Dorra Root-of-Barrowmead",
+  "Pell Burrow-of-Pellsey",
+  "Wenna Hearne"
+ ],
+ "alive": 9,
+ "foes": 0,
+ "reavers": 0,
+ "items": 161,
+ "buildings": 161,
+ "raids": [
+  "reaver_raid:sighted"
+ ],
+ "commands": 587,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 436200,
+   "hash": "5a443ae6de224080",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Ewan Calder",
+     "mood": 6704,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Linnet Bramwell",
+     "mood": 6212,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Hester Thorne",
+     "mood": 6320,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Dagny Deepmantle",
+     "mood": 5940,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Ysolt Deepmantle",
+     "mood": 5617,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Lobb Burrow-of-Pellsey",
+     "mood": 5600,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Dorra Root-of-Barrowmead",
+     "mood": 4900,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Pell Burrow-of-Pellsey",
+     "mood": 5637,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Wenna Hearne",
+     "mood": 5181,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 450000,
+   "hash": "a7a5c964889df292"
+  },
+  "day2": {
+   "tick": 464400,
+   "hash": "80f398fcaa68f9fe"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 69368
+}

@@ -30,6 +30,7 @@ import { ignite, burning } from '../../js/game/world/fire.js';
 import { research, trade, deeds, ledger, chronicle, tiers } from '../../js/game/colony/index.js';
 import { spawn as aspawn, pens, manhunter, breeding } from '../../js/game/animals/index.js';
 import { CONTENT } from '../../js/data/index.js';
+import { know } from '../../js/game/colony/knowledge.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
 
 const H1 = TICKS_PER_HOUR;
@@ -219,14 +220,15 @@ test('E: a cask works its batch unattended (waitH) and the drink comes out after
   assert.ok(s.items.some((x) => x && x.k === 'ale'), 'ale came out of the cask');
 });
 
-test('E/K: a scholar at a study desk earns lore points for the current research', () => {
+test('E/K: a scholar at a study desk reads a book about a technology', () => {
   const s = colony('EK-STUDY');
   built(s, 'study', 5, 2);
   const c = living(s)[0];
   for (const x of living(s)) onlyWork(s, x, x === c ? 'lore' : 'haul');
-  assert.ok(applyCommand(s, { t: 'research', tech: 'hunting' }).ok);
-  for (let k = 0; k < 12 && !research.hasTech(s, 'hunting'); k++) step(s, H1);
-  assert.ok(research.hasTech(s, 'hunting'), 'Hunting learned at the desk');
+  const h0 = know(s, 'herbalism').u, at = living(s)[0];
+  spawn(s, 'book', null, 1, 1, at.x >> 5, at.y >> 5, { z: at.z | 0, name: 'On Herbalism' });
+  for (let k = 0; k < 12 && know(s, 'herbalism').u === h0; k++) step(s, H1);
+  assert.equal(know(s, 'herbalism').u, h0 + 250, 'a Plain book read at the desk');
 });
 
 test('E: a doctor tends a downed, wounded patient with medicine', async () => {
@@ -298,15 +300,8 @@ test('K: a manhunter bites the nearest colonist, who strikes back; it calms down
 });
 
 // ---- K: research, trade, deeds, Chronicle, tiers ----------------------------------------------------------------
-test('K: lore banks and is spent first; gates block a tech structure until it is known; an event discovers', () => {
+test('K: gates block a tech structure until it is known; an event teaches', () => {
   const s = colony('EK-RESEARCH');
-  research.addLore(s, 50);
-  assert.equal(s.colony.lore, 50);
-  assert.ok(applyCommand(s, { t: 'research', tech: 'hunting' }).ok);
-  assert.equal(s.colony.research.pts, 50);
-  research.addLore(s, 20);
-  assert.ok(research.hasTech(s, 'hunting'));
-  assert.equal(s.colony.lore, 10, 'the rest banks');
   const hb = hearth(s);
   // charcoal kiln needs Charcoal (60)
   const p = findSite(s, hb.x + 6, hb.y + 2, 2, 2, 1);
@@ -317,10 +312,10 @@ test('K: lore banks and is spent first; gates block a tech structure until it is
   // Z2.9 (F27): ranks, not unlocks - a Hamlet-band structure never waits for the tier
   const r2 = applyCommand(s, { t: 'place', def: 'stove', x: p[0] + 4, y: p[1], rot: 0 });
   assert.doesNotMatch(r2.reason || '', /Hamlet/);
-  // the first ore discovers Bloomery smelting (free)
+  // the first ore teaches Bloomery smelting
   emit(s, 'oreFound', { i: 0, ore: 4 });
   ledger.tapEvents(s);
-  assert.ok(research.hasTech(s, 'bloomery') || (s.colony.research.disc || []).includes('bloomery'));
+  assert.ok(research.hasTech(s, 'bloomery'));
 });
 
 test('K: a pedlar visits; the colony buys with coins and sells goods; goodwill and the ledger follow', () => {

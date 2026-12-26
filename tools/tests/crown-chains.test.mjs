@@ -63,7 +63,7 @@ async function crownScene(seed, hours) {
   const X = await sim();
   X.installSim({ stage: '2', reset: true, checks: true });
   const s = X.foundColony({ seed, name: 'Kiln Hold' });
-  for (const t of ['lime', 'crucible']) X.research.learn(s, t);
+  for (const t of ['lime', 'crucible']) X.research.grantTech(s, t);
   const hb = centrePlaza(s);
   const benches = {};
   let dx = -8;

@@ -1,9 +1,9 @@
-// ui-phone --flows=research (EMBERCROWN-CITY.md 8.1, step C4.6 Test and Oracle; owner I, with js/ui/researchui.js).
+// ui-phone --flows=research (EMBERCROWN-CITY.md 8.1, step C4.6 Test and Oracle; owner I, with js/ui/techtree.js).
 //   node tools/ui-phone.mjs --flows=research [--browser=chromium|webkit] [--vp=name,...]
-// The real app with ?debug=1&know2=1, fresh storage per viewport,
+// The real app with ?debug=1, fresh storage per viewport,
 // touch emulation, at the eight W1 viewports. A hold is founded at the Camp tier and paused. Flows:
 //   R1 Hold > Research in 2 taps from the map: 1 to 3 "You could learn next" cards, each with a bar and a sentence, and a
-//      tab per branch (v0.10 TREE, js/ui/techtree.js; opened with &know2=1)
+//      tab per branch (v0.10 TREE, js/ui/techtree.js)
 //   R2 any technology reachable in 2 taps from the tab: its branch (1), then the technology (2) opens its own screen
 //   R3 a technology that needs another says which in words, and opening it teaches nothing
 // Plus the 14.4 probe (no horizontal overflow, targets >= 44 pt, text >= 14 px, no console errors) on every screen.
@@ -81,7 +81,7 @@ async function runVp(browser, srv, which, vp) {
     await page.screenshot({ path: join(OUT, `research-${vp.name}-${name}.png`) });
   };
   const q = vp.safe ? `&safe=${vp.safe}` : '';
-  await page.goto(srv.url + '?debug=1&know2=1' + q);
+  await page.goto(srv.url + '?debug=1' + q);
   await page.waitForTimeout(700);
   const made = await page.evaluate(SETUP);
   await page.waitForTimeout(500);

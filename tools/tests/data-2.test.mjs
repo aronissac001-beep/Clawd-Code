@@ -1,6 +1,6 @@
 // tools/tests/data-2.test.mjs (owner J; written by G for Stage 2, doc 14.8 row G). Headless checks of
 // the Camp, Hamlet and Village content: counts, eras and tiers (v0.6.2: no Hearth levels), the food chain,
-// stage and tech consistency, deeds, and the 30 advice rules (pure, silent in a 1b build).
+// stage and tech consistency, deeds, and the 29 advice rules (pure, silent in a 1b build).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const ROOT = new URL('../../', import.meta.url).href;
@@ -14,14 +14,14 @@ const all = (k) => CONTENT.all(k);
 const upTo2 = (d) => S.availableIn(d, '2');
 const CHV = ['camp', 'hamlet', 'village'];
 
-test('Stage 2 content: about 90 Camp to Village structures, 60+ recipes, items of 6.2, 20 deeds, 30 advice rules', () => {
+test('Stage 2 content: about 90 Camp to Village structures, 60+ recipes, items of 6.2, 20 deeds, 29 advice rules', () => {
   const st = all('structure').filter((d) => upTo2(d) && CHV.includes(d.band || d.tier));
   assert.ok(st.length >= 90, `structures ${st.length}`);
   for (const t of CHV) assert.ok(st.some((d) => (d.band || d.tier) === t), t);
   assert.ok(all('recipe').filter(upTo2).length >= 60);
   assert.ok(all('item').length >= 95);
   assert.equal(all('deed').length, 20);
-  assert.equal(all('advice').length, 30);
+  assert.equal(all('advice').length, 29);
   assert.equal(new Set(all('deed').map((d) => d.id)).size, 20);
   for (const d of all('deed')) assert.ok(EVENT_NAMES.includes(d.goal.event), d.id);
 });
@@ -95,7 +95,7 @@ test('advice rules are pure, never throw, and the Stage 2 ones stay silent in a 
   assert.deepEqual(a, b);
   assert.equal(stateHash(s), h0, 'rules must not write state');
   const stage2 = all('advice').filter((r) => r.stage === '2').map((r) => r.id);
-  assert.equal(stage2.length, 19);
+  assert.equal(stage2.length, 18);
   for (const [id, w] of a) if (stage2.includes(id)) assert.equal(w, false, `${id} fires in 1b`);
   // with the Stage 2 sim's free techs granted, the Camp rules can fire (a study desk after day 3)
   s.colony.techs[0] = 1; s.tick += 3 * 14400;

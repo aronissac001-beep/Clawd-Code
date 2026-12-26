@@ -176,7 +176,7 @@ async function benchScene(seed, hours) {
     import('../../js/game/core/time.js'), import('../../js/game/colony/centre.js')]);
   installSim({ stage: '2', reset: true, checks: true });
   const s = foundColony({ seed, name: 'Wares Hold' });
-  for (const t of ['carpentry', 'brewing', 'cooking']) research.learn(s, t);
+  for (const t of ['carpentry', 'brewing', 'cooking']) research.grantTech(s, t);
   const hb = centrePlaza(s), benches = {};
   let dx = -8;
   for (const id of NEW_BENCHES) {

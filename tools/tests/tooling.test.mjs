@@ -31,12 +31,12 @@ test('colony bot: replaying its command log reproduces its run (it never writes 
   assert.equal(stateHash(s), r.hash);
 });
 
-test('colony bot v2 (Stage 2 policy): only commands, so its log replays its run; roles, research and bills come from the policy', async () => {
+test('colony bot v2 (Stage 2 policy): only commands, so its log replays its run; roles and bills come from the policy', async () => {
   const { runBot2 } = await import('../lib/bot2.mjs');
   const { installSim } = await import('../../js/game/core/setup.js');
   const r = await runBot2({ seed: 2, ticks: 14400 });
   const kinds = new Set(r.log.map(([, c]) => c.t));
-  for (const k of ['role', 'research', 'designate', 'zone']) assert.ok(kinds.has(k), `the policy sent no ${k} command (${[...kinds].join(',')})`);
+  for (const k of ['role', 'designate', 'zone', 'bill']) assert.ok(kinds.has(k), `the policy sent no ${k} command (${[...kinds].join(',')})`);
   installSim({ stage: '2' });
   const s0 = botFound(2, '2');
   const s = await runLog(s0, r.log, s0.tick + 14400);

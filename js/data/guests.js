@@ -19,7 +19,6 @@ export const GUESTS2 = Object.freeze({
   movingAt: 70,          // a guest performance this good also gives "A guest's art moved me"
   perfPerDay: 1,         // performances a guest gives a day, at most
   bookDay: 4,            // a scholar finishes their book on this day of the stay
-  bookLore: 40,          // lore points the book gives the hold's research
   beastDay: 2,           // an adventurer asks after the beasts on this day
   prayDay: 2,            // a pilgrim goes to the shrine on this day
   kinDay: 3,             // merchants' kin speak for their kin's trade on this day

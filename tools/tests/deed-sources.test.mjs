@@ -8,7 +8,8 @@ import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { tend } from '../../js/game/people/health.js';
 import { deedCount } from '../../js/game/people/coldeeds.js';
 import { studyYield } from '../../js/game/work/givers/lore.js';
-import { canResearch, hasTech, startResearch } from '../../js/game/colony/research.js';
+import { hasTech, learn } from '../../js/game/colony/research.js';
+import { know } from '../../js/game/colony/knowledge.js';
 import { tapEvents } from '../../js/game/colony/ledger.js';
 import { SKILL_IDS } from '../../js/game/core/schema.js';
 import { all } from '../../js/game/people/defs.js';
@@ -54,33 +55,22 @@ test('an infected wound tended by a doctor credits the cure to that doctor', () 
   });
 });
 
-test('a tech the hold learns is its lead scholar\'s deed (the best Lore standing), whoever studied; banked lore counts too', () => {
+test('a tech the hold learns is its lead scholar\'s deed (the best Lore standing), whoever did the work; reading counts study hours', () => {
   const s = colony('deeds-lore');
-  const t = all('tech').find((x) => !hasTech(s, x.id) && canResearch(s, x.id) === null);
-  assert.ok(t, 'a tech to research');
-  s.colony.research = { cur: t.id, pts: 0 };   // as the research command sets it
   const col = s.col[1];
   col.sk[SKILL_IDS.indexOf('lore')][0] = 12;
-  for (let k = 0; k < 2000 && s.colony.research.cur; k++) studyYield(s, s.col[0], null, 5);
-  assert.equal(s.colony.research.cur, null, 'the research finished');
   tapEvents(s);
-  assert.equal(deedCount(col, 'researched'), 1, 'the best Lore');
-  assert.equal(deedCount(s.col[0], 'researched'), 0);
-  // the one who studied counts the hours (60 points an hour; the rest carries)
-  const pts = s.col[0].done[COL_DEEDS.find((d) => d.id === 'study_acc').slot] + 60 * deedCount(s.col[0], 'study_hours');
-  assert.ok(deedCount(s.col[0], 'study_hours') >= 1 && pts % 5 === 0, 'study hours from the points studied');
-  const h0 = deedCount(s.col[0], 'study_hours');
-  for (let k = 0; k < 24; k++) studyYield(s, s.col[0], null, 5);
-  assert.equal(deedCount(s.col[0], 'study_hours'), h0 + 2, '120 more points: two more hours');
-  // a tech bought at once from banked lore (the research command) is counted the same way
-  const t2 = all('tech').find((x) => !hasTech(s, x.id) && canResearch(s, x.id) === null);
-  s.colony.lore = 100000;
   s.rt.events.length = 0;
-  assert.equal(startResearch(s, t2.id), null);
-  const learned = s.rt.events.filter((e) => e.name === 'researched').length;
+  const n0 = deedCount(col, 'researched');
+  assert.ok(learn(s, 'herbalism'));
   tapEvents(s);
-  assert.ok(hasTech(s, t2.id) && learned >= 1);
-  assert.equal(deedCount(col, 'researched'), 1 + learned, 'one per tech learned');
+  assert.equal(deedCount(col, 'researched'), n0 + 1, 'the best Lore');
+  assert.equal(deedCount(s.col[0], 'researched'), 0);
+  // the one who read counts the hours (60 minutes an hour; the rest carries)
+  for (let k = 0; k < 24; k++) studyYield(s, s.col[0], null, 5);
+  assert.equal(deedCount(s.col[0], 'study_hours'), 2);
+  studyYield(s, s.col[0], null, 30); studyYield(s, s.col[0], null, 30);
+  assert.equal(deedCount(s.col[0], 'study_hours'), 3);
 });
 
 // ---- Stage 2.9b: every deed has a source -----------------------------------------------------------------------
@@ -98,10 +88,11 @@ import { findSite } from '../../js/game/core/setup.js';
 import { addBuilding } from '../../js/game/core/apply.js';
 import { completeBuilding } from '../../js/game/work/construct.js';
 import { tryGiver } from '../../js/game/work/think.js';
+import { step } from '../../js/game/core/sim.js';
 import { stepJob } from '../../js/game/work/toils.js';
 import { REPAIR_GIVER, maxHp, needsRepair } from '../../js/game/work/givers/repair.js';
 import { SMOOTH_GIVER, ENGRAVE_GIVER, smoothTile, engraveTile, smoothId, engravedId } from '../../js/game/work/givers/stone.js';
-import { TABLET_GIVER, isTablet, readTablet } from '../../js/game/work/givers/lore.js';
+import { DOC_GIVER, isTablet, readTablet } from '../../js/game/work/givers/lore.js';
 import { spawn } from '../../js/game/work/items.js';
 import { applyCommand } from '../../js/game/core/commands.js';
 import { trade } from '../../js/game/colony/index.js';
@@ -229,7 +220,7 @@ test('smooth and engrave: a rough floor marked Smooth becomes smoothed stone (Ma
   assert.equal(smoothTile(s, col, i) || engraveTile(s, col, i), false, 'done once');
 });
 
-test('a lore tablet: a scholar reads it where it lies, the hold learns a tech, the tablet is kept and marked read; tablets_read counts', () => {
+test('an Old Crown tablet: a scholar reads it at a Study desk, it teaches a whole technology, and is kept, marked read; tablets_read counts', () => {
   const s = colony('deeds-tablet');
   const col = s.col[0];
   for (const c of s.col) c.job = null;
@@ -237,15 +228,21 @@ test('a lore tablet: a scholar reads it where it lies, the hold learns a tech, t
   spawn(s, 'book', null, 0, 1, (ci % W) + 1, (ci / W) | 0, { name: 'Ashen Deep tablet' });
   const it = s.items.find((x) => x && x.name === 'Ashen Deep tablet');
   assert.ok(it && isTablet(it));
-  const known = all('tech').filter((x) => hasTech(s, x.id)).length;
-  assert.ok(tryGiver(s, col, TABLET_GIVER), 'a scholar takes the tablet');
-  runJob(s, col);
-  assert.equal(all('tech').filter((x) => hasTech(s, x.id)).length, known + 1, 'one tech learned');
-  assert.equal(it.name, 'Ashen Deep tablet (read)');
-  assert.equal(isTablet(it), false);
+  const known = all('tech').filter((x) => hasTech(s, x.id) || know(s, x.id).u >= 1000).length;
+  assert.equal(DOC_GIVER.candidates(s, col, 4).length, 0, 'no desk yet');
+  const at = findSite(s, (ci % W) + 3, ((ci / W) | 0) + 1, 2, 1, 1);
+  completeBuilding(s, addBuilding(s, 'study', at[0], at[1], 0, null));
+  step(s, 1); for (const c of s.col) c.job = null;
+  assert.ok(tryGiver(s, col, DOC_GIVER), 'a scholar takes the tablet');
+  const read = () => s.items.find((q) => q && q.name === 'Ashen Deep tablet (read)');
+  for (let k = 0; k < 40 && !read(); k++) { for (const c of s.col) c.need.fill(9000); step(s, 300); }   // fetched, carried to the desk, read, put down
+  assert.equal(all('tech').filter((x) => hasTech(s, x.id) || know(s, x.id).u >= 1000).length, known + 1, 'one technology understood');
+  const done = read();
+  assert.ok(done, 'marked read');
+  assert.equal(isTablet(done), false);
   assert.equal(deedCount(col, 'tablets_read'), 1);
-  assert.ok(!TABLET_GIVER.candidates(s, col, 4).some((c) => c.id === it.id), 'a read tablet is not read again');
-  assert.deepEqual(readTablet(s, col, it), [], 'and readTablet refuses it');
+  assert.ok(!DOC_GIVER.candidates(s, col, 4).some((c) => c.id === done.id), 'a read tablet is not read again');
+  assert.deepEqual(readTablet(s, col, done), [], 'and readTablet refuses it');
 });
 
 test('a trade: the envoy (best Social standing) strikes the bargain and counts it; a token trade does not', () => {

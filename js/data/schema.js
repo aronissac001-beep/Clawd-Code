@@ -1184,7 +1184,7 @@ export const MOUNTS = Object.freeze(['wall']);
 }
 
 // ---- v0.9.9 TREE (the branching tree and learning by doing) ----
-// New technology fields (js/data/research.js TREE, read by js/game/colony/knowledge.js while KNOW2 is on): `branch`, `pre`
+// New technology fields (js/data/research.js TREE, read by js/game/colony/knowledge.js): `branch`, `pre`
 // (technologies it builds on) and `learn` (the ways to understand it). tools/validate-data.mjs checks the tree as a whole
 // (no cycle; every technology can be learned by doing alone).
 SCHEMAS.tech.fields.branch = opt(oneOf(['stone', 'fire', 'water', 'air', 'craft', 'life', 'war']));

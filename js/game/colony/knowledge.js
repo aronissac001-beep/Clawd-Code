@@ -1,5 +1,4 @@
-// v0.9.9 TREE: understanding, the way a hold learns technologies (owner TREE; behind KNOW2, js/game/core/flags.js; tests and
-// ?know2=1 force it with setKnow2). With it off nothing here runs and no record is made.
+// Understanding, the way a hold learns technologies (owner TREE; v0.10.0).
 //
 // Every technology (js/data/research.js) has prerequisites (`pre`) and an understanding from 0 to 1000 (KNOW.full). At 1000 it
 // is learned through research.learn(), so the Chronicle, the ledger and the 'researched' event are as before; while a
@@ -8,12 +7,11 @@
 //              also before it is open. n events are worth `give` understanding. A Study desk and a scholar make each count
 //              more (KNOW.deskPct, scholarPct), as do a library (Printing) and a Lanternhold; none is needed.
 //   the rest   settlers, foes, documents and scholars: addKnowledge, called by knowsources.js.
-// Old holds: the first tick with KNOW2 on keeps what is known and turns the banked lore, the research under way and the old
+// Old holds: the load into v0.10.0 (or the first tick) keeps what is known and turns the banked lore, the research under way and the old
 // discoveries into a head start on the open technologies, once (convertOld): at most KNOW.bankDone finished.
 //
 // Saved: s.colony.know2 (js/game/save/fields.js). Determinism: integers and counters in row order; no rng, no clock.
 
-import * as FLAGS from '../core/flags.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { getItem } from '../work/items.js';
 import { stoneName, depositDef } from '../world/defs.js';
@@ -21,17 +19,10 @@ import { def, all, registry } from './defs.js';
 import { learn, hasTech, grantTech, legacyKnown, libraryPct } from './research.js';
 import { cityMod } from '../city/citytype.js';
 import { docReadable } from './knowsources.js';
-import { WHEN } from './verbs/discovery.js';
+import { registerSubMigration } from '../core/state.js';
+import { sendLetter } from '../threat/letters.js';
 import { KNOW } from '../../data/research.js';
-
-let FORCE = null;
-/** Is KNOW2 on (the flag, or a test or debug override)? */
-export const know2On = () => (FORCE === null ? FLAGS.KNOW2 === true : FORCE);
-/** Tests and ?know2=1: force on (true) or off (false); null follows the flag. */
-export function setKnow2(on) { FORCE = on === null || on === undefined ? null : !!on; }
-if (typeof location !== 'undefined' && location && location.search) {
-  try { const q = new URLSearchParams(location.search); if (q.get('know2') === '1') FORCE = true; } catch (_) { /* no URL */ }
-}
+import { KSRC_WORDS } from '../../data/knowsources.js';
 
 const FULL = KNOW.full, UNIT = 100;   // one deed counts UNIT; more with a desk or a scholar
 const dayNo = (s) => Math.floor(s.tick / TICKS_PER_DAY);
@@ -69,7 +60,7 @@ export function frontier(s) {
   return all('tech').filter((t) => !hasTech(s, t.id) && isOpen(s, t)).map((t, k) => ({ id: t.id, k })).sort((a, b) => u(b.id) - u(a.id) || a.k - b.k).map((x) => x.id);
 }
 /** What a scholar would learn from this item now, { tech, amount, why }, or null. */
-export const readable = (s, item) => (know2On() && item ? docReadable(s, item) : null);
+export const readable = (s, item) => (item ? docReadable(s, item) : null);
 
 const PCT = new WeakMap();
 /** How much a deed counts, in percent, and why: { pct, desk, scholar, library, city }. Memoised per tick. */
@@ -123,7 +114,7 @@ function gain(s, r, id, amount, from, label) {
  * At KNOW.full it is learned, or waits for its prerequisites. Returns what was added (0: known, full or no such technology).
  */
 export function addKnowledge(s, id, amount, source = {}) {
-  if (!know2On() || !def('tech', id)) return 0;
+  if (!def('tech', id)) return 0;
   const r = ensureKnow2(s), n = Math.floor(amount);
   if (!(n > 0) || hasTech(s, id)) return 0;
   const add = gain(s, r, id, n, source.from || 'document', String(source.label || ''));
@@ -183,13 +174,12 @@ export function practise(s, ev, kinds, mats, pct = 100) {
 }
 /** The events tap (ledger.js onTap; research.js installs it with the gates). */
 export function knowTap(s, e, kind = null) {
-  if (!know2On() || !rowsOf(e.name)) return;
+  if (!rowsOf(e.name)) return;
   const [kinds, mats] = subject(s, e, kind);
   practise(s, e.name, kinds, mats, practice(s).pct);
 }
 /** A lesson of a tablet or a visiting scholar: the first technology with such a row and not yet understood. Its id or null. */
 export function lesson(s, by) {
-  if (!know2On()) return null;
   const r = ensureKnow2(s);
   for (const { t, k, w } of rowsOf(by === 'document' ? 'tablet' : 'scholar') || []) {
     if (hasTech(s, t.id) || (r.u[t.id] || 0) >= FULL) continue;
@@ -212,10 +202,15 @@ export function knowSystem(s, hour) {
 
 // ---- old holds ---------------------------------------------------------------------------------------------------------------
 /**
- * Once, on the first tick with KNOW2 on: known technologies stay known; the old discoveries, the counted deeds and the
+ * Once, on the first tick of v0.10.0: known technologies stay known; the old discoveries, the counted deeds and the
  * research under way become understanding (never quite all of it); the banked lore goes to the open technologies, closest
  * first: up to KNOW.bankDone are finished, the others get at most KNOW.bankPart. Then the lore is 0.
  */
+// The old "discovered when" deeds, in the order their counts were saved (s.colony.byDoing.n). Read only here.
+const WHEN = Object.freeze([
+  { tech: 'glassblowing', mat: 'sand' }, { tech: 'sculpture', mat: 'marble' }, { tech: 'smithing', k: 'ingot', mat: 'iron' }, { tech: 'steel', mat: 'iron' },
+  { tech: 'masonry2', k: 'block' }, { tech: 'lanterns', k: 'glass' }, { tech: 'tailoring', k: 'cloth' },
+]);
 function convertOld(s) {
   const c = s.colony, r = c.know2, old = c.research || {}, today = dayNo(s), L = old.lore || {}, LABEL = 'What the hold had studied';
   for (const t of all('tech')) if (legacyKnown(s, t)) grantTech(s, t.id);
@@ -247,8 +242,14 @@ function convertOld(s) {
       gain(s, r, id, n, 'document', LABEL); part.push(id);
     }
     r.bank = { day: today, lore: had, done, part };
+    // the owner of an old hold is told once what the lore became
+    const names = (ids) => ids.map((id) => def('tech', id).name).join(', '), WD = KSRC_WORDS.old;
+    sendLetter(s, 'minor', { title: WD.title, text: [WD.lore.replace('{n}', String(had)), done.length ? WD.done.replace('{x}', names(done)) : '', part.length ? WD.part.replace('{x}', names(part)) : '', WD.now].filter(Boolean).join(' ') });
   }
   c.lore = 0;
   if (c.research) { c.research.cur = null; c.research.pts = 0; }
   learnReady(s);
 }
+// The loader converts an old hold at once (main.js runSubMigrations), so a hold opened while paused already shows what its
+// lore became; without a loader the first tick does the same. A hold that has not played yet (nothing known, no lore) waits.
+registerSubMigration('know2', (s) => { if (!s.colony || s.colony.know2 || !(s.colony.lore > 0 || s.colony.techs.some((b) => b))) return false; ensureKnow2(s); return true; }, { flag: 'KNOW2', order: 90 });

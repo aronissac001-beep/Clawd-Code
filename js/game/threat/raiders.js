@@ -109,7 +109,7 @@ export function spawnRaid(s, entry) {
   if (nem) markReturn(s, nem);
   const live = liveRecord(s, r.id);
   live.n0 = r.members.length;
-  noteRaidSrc(s, r, entry, live, raidCivOf(s, entry));   // v0.9.9 SRC: who sent it (KNOW2 only)
+  noteRaidSrc(s, r, entry, live, raidCivOf(s, entry));   // v0.9.9 SRC: who sent it
   setStage(s, r, 'active');
   return r;
 }

@@ -15,7 +15,7 @@
 //   winch     a channel column beside the shaft from -1 to -5 (mined, then channelled twice), and a winch over it on
 //             the surface whose foot is the store level on -6
 //   petitions a petition letter is answered yes while the hold has room (POP_CAP4) and 12 days of food
-//   drink     the tavern needs drink: Brewing is researched, a brewery and a fermenting cask go in a brewhouse on -4, and
+//   drink     the tavern needs drink: once Brewing is known (by doing), a brewery and a fermenting cask go in a brewhouse on -4, and
 //             'until' bills keep a little wort and a dozen drinks (traders' drink is bought too: v2's Q.drinkWant)
 //   seizures  a seizure's demand gets its bills (smelt, cut) and a vein of the ore it needs dug, once per demand
 //   v2 knobs  joiners up to POP_CAP4 (Q.popCap) and fields x1.6 (Q.growMul: a fortress winters on its stores)
@@ -42,7 +42,7 @@ import { justiceView, casesOf } from '../../js/game/colony/justice.js';
 import { renownLines } from '../../js/game/colony/renown.js';
 import { hallsOf } from '../../js/game/colony/visitors.js';
 import { restingList, unrestedDays, slabNames } from '../../js/game/people/death.js';
-import { hasTech, eraOpen } from '../../js/game/colony/research.js';
+import { hasTech } from '../../js/game/colony/research.js';
 import { winchUses } from '../../js/game/colony/verbs/winch.js';
 import { lifeStage, couples, sharedFineBedroom } from '../../js/game/people/family.js';
 import { disabledWork } from '../../js/game/people/roles.js';
@@ -282,9 +282,9 @@ export function makeZ2(s, deep, base = null, opts = {}) {
       // (retried every 6 hours until it is planned)
       if (s.bld.some((b) => b && b.def === 'winch')) { w.st = 'built'; note('winch planned'); return []; }
       if (s.tick % (6 * TICKS_PER_HOUR) !== 0) return [];
-      // the winch's tech (data: Carpentry) first, as a player would
+      // the winch's tech (data: Carpentry) first: the hold learns it by building
       const wt = structDef('winch').tech;
-      if (wt && !hasTech(s, wt)) { if (s.colony.research.cur !== wt && eraOpen(s, (def('tech', wt) || {}).era)) { note(`research ${wt} for the winch`); return [{ t: 'research', tech: wt }]; } return []; }
+      if (wt && !hasTech(s, wt)) return [];
       // the hatch tile and a landing beside it must still be free (the surface plan may have built there since the
       // column was chosen: seed 5 asked 574 times for a tile a building stood on); else the column is given up
       const freeAt = (xx, yy) => { if (!inB(xx, yy)) return false; const i = idx(xx, yy, zS); return s.rt.occ[i] < 0 && !s.L.zone[i] && !TER_MINEABLE[T[i]] && !TER_UP[T[i]] && !TER_DOWN[T[i]]; };
@@ -297,7 +297,7 @@ export function makeZ2(s, deep, base = null, opts = {}) {
     return [];
   }
 
-  // the tavern's drink (Z2.8: a tavern needs drink in store): research Brewing, a brewery and a fermenting cask in the
+  // the tavern's drink (Z2.8: a tavern needs drink in store): once Brewing is known, a brewery and a fermenting cask in the
   // brewhouse on -4, and bills that keep a little wort and a dozen drinks (berry wine, ale or glowcap spirit)
   const BREW = { st: 'wait' };
   function brew() {
@@ -306,8 +306,6 @@ export function makeZ2(s, deep, base = null, opts = {}) {
     if (!hasTech(s, 'brewing')) {
       // (the winch's tech first while the winch waits for it)
       if (Z.winch.st === 'place' && structDef('winch').tech && !hasTech(s, structDef('winch').tech)) return [];
-      const era = (def('tech', 'brewing') || {}).era;
-      if (s.colony.research.cur !== 'brewing' && era && eraOpen(s, era) && s.tick % (6 * TICKS_PER_HOUR) === 0) { note('research Brewing for the tavern'); return [{ t: 'research', tech: 'brewing' }]; }
       return [];
     }
     const r = room.rect, cmds = [];

@@ -98,7 +98,9 @@ test('a founded hold of each biome shows >= 3 of its own plants and draws its ow
 // v0.9.0 W7-SHIP re-baselined it: FISH2's early-food advisor sends its letter in this hold on day 1 (6 days of food left).
 // v0.9.3 re-baselined it: SEASONS2 keeps its snowpack record (s.colony.world.sea2) from the first hour.
 // v0.9.4 W9-SHIP re-baselined it: GOALS2 measures a goal each hour (s.colony.goals2) and WORKSHOP2 wears gear from day 1.
-const LEGACY = { seed: 7, days: 3, hash: 'b1fda8f32f4cb831' };
+// v0.10.0 W11-SHIP re-baselined it: every hold keeps an understanding record (s.colony.know2), and the three technologies
+// known from the start are no longer counted or chronicled as learned.
+const LEGACY = { seed: 7, days: 3, hash: '333b5ba679632cd8' };
 test('v1 worlds spawn as before: today\'s weights and first herds, the same hash after 3 days', () => {
   const s = foundColony({ seed: LEGACY.seed, name: 'Pin Hold', d: 20 });
   assert.equal(holdBiome(s), null);

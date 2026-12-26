@@ -168,13 +168,13 @@
  },
  "ms": 218462,
  "rebaselined": {
-  "commit": "0fc659e",
+  "commit": "7909bc6",
   "dirty": true,
-  "date": "2026-12-16",
-  "note": "v0.9.7: FLUIDS2, HEAT2, ATMOS2, RETIRE_ITEMS and UX2 on (water settles and evaporates, rooms keep their own temperature and fire modes, smoke gathers and slows work, the retired goods convert on load and leave the caravans' stock)",
+  "date": "2026-12-26",
+  "note": "v0.10.0: KNOW2 on (an old hold keeps its technologies and its lore becomes understanding once; technologies are learned by doing, from settlers, beaten foes and documents; no study shifts) and no husks in a breach from the deep",
   "hour": {
    "tick": 565877,
-   "hash": "e2cffb9f7de3bdf9",
+   "hash": "424d74e8680f6b6a",
    "moods": [
     {
      "id": 1,
@@ -258,11 +258,11 @@
   },
   "day": {
    "tick": 579677,
-   "hash": "bfc2db42b5af8880"
+   "hash": "64a9dbe044266aa6"
   },
   "day2": {
    "tick": 594077,
-   "hash": "4427fee0655dcaf2"
+   "hash": "c27717abc623456d"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

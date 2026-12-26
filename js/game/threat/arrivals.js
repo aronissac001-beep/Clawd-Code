@@ -715,7 +715,7 @@ export function waveArrive(s, e) {
   if (!w) return null;
   const p = waveNewcomers(s, Math.min(w.n, Math.max(1, popCapOf(s) - headCount(s))));
   const inc = incidentDef('migrants');
-  const know = newcomersLine(s, p, placeOf(s, e.src));   // v0.9.9 SRC: what each brings ('' with KNOW2 off)
+  const know = newcomersLine(s, p, placeOf(s, e.src));   // v0.9.9 SRC: what each brings 
   sendLetter(s, 'choice', { inc: 'migrants', text: textOf(inc ? inc.letter : '', { n: p.length }) + know, choices: ['Accept', 'Refuse'], deflt: w.deflt, data: { k: 'joinw', people: p, wave: w.wave } });
   return null;
 }

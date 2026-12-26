@@ -87,15 +87,13 @@ test('Stage 2.9: renown and the hold verbs replace the charters; nothing about t
   assert.equal(s.colony.tier, 0);
 });
 
-test('free techs of open eras are granted; research completes at its cost', () => {
+test('free technologies are known from the start; another is learned by understanding it, whatever the tier', () => {
   const s = createColony('K-R', { w: 32 });
   step(s, TICKS_PER_HOUR);
   assert.ok(research.hasTech(s, 'masonry') && research.hasTech(s, 'carpentry'));
-  assert.equal(research.canResearch(s, 'smelting'), 'that era is not open yet');
-  s.colony.tier = 1;
-  assert.ok(applyCommand(s, { t: 'research', tech: 'smelting' }).ok);
-  assert.equal(research.addLore(s, 199), null);
-  assert.equal(research.addLore(s, 1), 'smelting');
+  assert.equal(applyCommand(s, { t: 'research', tech: 'smelting' }).ok, false);
+  assert.equal(research.learn(s, 'smelting'), false);   // understood, but Bloomery smelting comes first
+  assert.ok(research.learn(s, 'bloomery'));
   assert.ok(research.hasTech(s, 'smelting'));
 });
 

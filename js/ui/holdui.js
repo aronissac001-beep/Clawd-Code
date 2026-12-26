@@ -54,8 +54,7 @@ import { treasurySection } from './treasuryui.js';   // v0.9 ECO (trade and econ
 import { goalsLine, openGoals } from './goalsui.js';   // v0.9 GOL (hold-wide goals)
 import { TAV_KEY, tavUi, tavernPane } from './tavernui.js';
 import { COUNCIL_KEY, polUi, councilPane } from './councilui.js';
-import { researchPane } from './researchui.js';
-import { know2, tierStep, runGo } from './techtree.js';   // v0.10 TREE
+import { tierStep, runGo, treePane } from './techtree.js';   // v0.10 TREE
 import { CHAR_KEY, charUi, characterPane } from './characterui.js';
 // ---- v0.8 MED (medicine) ----
 import { hospitalOn, openHospital, hospitalRow } from './hospitalui.js';
@@ -91,7 +90,7 @@ export function openHold(ctx, tab = 'overview', opts = {}) {
   const keyOf = (lab) => keys[Math.max(0, labels.indexOf(lab))];
   const ost = { pick: null }, jst = { pick: false };
   // the paragraph of the tab on show: behind "?" after the first visit (G21; 11 item 28)
-  const intro = { key: 'hold', get text() { let lab = null; try { lab = ctx.sheets && ctx.sheets.tab(); } catch (_) { lab = null; } const ik = keyOf(lab || labels[0]); return ik === 'research' && know2() ? t('tree.help') : t('hold.intro.' + ik); } };
+  const intro = { key: 'hold', get text() { let lab = null; try { lab = ctx.sheets && ctx.sheets.tab(); } catch (_) { lab = null; } return t('hold.intro.' + keyOf(lab || labels[0])); } };
   ctx.openSheet(t('hold.title'), (el, lab) => {
     const k = keyOf(lab);
     if (k === 'stock') stockTab(el, ctx);
@@ -218,7 +217,7 @@ function tierBlock(el, ctx) {
     for (const b of n.bld || []) asks.append(h('div.ec-fact' + (b.done ? '' : '.warn'), { 'data-need': 'bld-' + b.id }, h('span', { text: b.name }), h('b', { text: b.done ? t('holdui.built') : t('holdui.notBuiltYet') })));
     for (const x of n.techs || []) asks.append(h('div.ec-fact' + (x.done ? '' : '.warn'), { 'data-need': 'tech-' + x.id }, h('span', { text: x.name }), h('b', { text: x.done ? t('holdui.known') : t('holdui.notKnownYet') })));
     if (asks.childNodes.length) el.append(asks);
-    { let st = null; try { st = know2() ? tierStep(s) : null; } catch (_) { st = null; }   // v0.10 TREE: one thing missing: say what to do, with a button
+    { let st = null; try { st = tierStep(s); } catch (_) { st = null; }   // v0.10 TREE: one thing missing: say what to do, with a button
       if (st) { const b = h('button.ec-act.primary.ec-tt-go', { type: 'button', 'data-act': 'tier-go', text: st.label }); onTap(b, () => runGo(ctx, st)); el.append(h('p.ec-note', { text: st.why }), b); } }
     el.append(h('p.ec-note', { text: t('holdui.allThreeMustHold') }));
   }
@@ -297,8 +296,8 @@ function hallsTab(el, ctx) {
   guestsSection(el, ctx);   // v0.9 VIS: the Guests list (GUESTS2 only)
 }
 
-// ---- Research: by era, in js/ui/researchui.js (C4.6) -----------------------------------------------------------
-const researchTab = (el, ctx) => researchPane(el, ctx);
+// ---- Research: the tree, in js/ui/techtree.js -----------------------------------------------------------
+const researchTab = (el, ctx) => { if (STAGE !== '1a' && STAGE !== '1b') treePane(el, ctx); else el.append(h('p.ec-note', { text: t('holdui.researchComesWithThe') })); };
 
 // ---- Stock: every item by category; tap a kind to find a stack ------------------------------------------------
 const CAT_IC = { raw: 'wood', materials: 'stone', food: 'food', gems: 'nova', goods: 'crate', manufactured: 'hammer', weapons: 'sword', armour: 'shield', apparel: 'shield', furniture: 'house', art: 'nova', medicine: 'plus', fuel: 'flame', tools: 'pick' };

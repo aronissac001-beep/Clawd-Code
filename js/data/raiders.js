@@ -6,9 +6,11 @@
 const P2 = 'PEOPLES2';
 export const DATA = {
   raider: [
-    // ---- the Hollow (hordes, Rifts, the breach from the deep) ----
-    { id: 'husk', name: 'Husk', kind: 'hollow', pts: 20, hp: 40, tags: ['hollow', 'rift', 'breach'], art: 'foe.husk' },
-    { id: 'swift_husk', name: 'Swift Husk', kind: 'hollow', pts: 28, hp: 34, tags: ['hollow', 'rift', 'breach'], art: 'foe.swift_husk' },
+    // ---- the Hollow ----
+    // Husks are out of the game (owner decision): no incident that still runs may bring them; the rows stay so old saves load.
+    // The breach from the deep brings hounds, shades and knights.
+    { id: 'husk', name: 'Husk', kind: 'hollow', pts: 20, hp: 40, tags: ['hollow', 'rift'], art: 'foe.husk' },
+    { id: 'swift_husk', name: 'Swift Husk', kind: 'hollow', pts: 28, hp: 34, tags: ['hollow', 'rift'], art: 'foe.swift_husk' },
     { id: 'gloom_hound', name: 'Gloom Hound', kind: 'hollow', pts: 30, hp: 45, tags: ['hollow', 'beast', 'breach'], art: 'foe.hound' },
     { id: 'shade', name: 'Shade', kind: 'hollow', pts: 45, hp: 50, tags: ['hollow', 'shade', 'breach'], art: 'foe.shade' },
     { id: 'hollow_knight', name: 'Hollow Knight', kind: 'hollow', pts: 90, hp: 140, tags: ['hollow', 'knight', 'breach'], art: 'foe.knight' },

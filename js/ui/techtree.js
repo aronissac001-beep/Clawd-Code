@@ -1,4 +1,4 @@
-// v0.10 TREE (owner TUI): the research tree, while KNOW2 is on (js/game/colony/knowledge.js). Nothing is bought here: a
+// v0.10 TREE (owner TUI): the research tree (js/game/colony/knowledge.js). Nothing is bought here: a
 // technology is learned by doing, from newcomers, from beaten enemies and from documents scholars read. Read-only view.
 //   treePane(el, ctx)          Hold > Research: "You could learn next" (3 cards), what holds the tier back, what scholars
 //                              have to read, then the tree (portrait: one branch at a time as an outline with connecting
@@ -30,7 +30,6 @@ import { billWhy, needName } from './why.js';
 import * as K from '../game/colony/knowledge.js';
 
 export const BRANCHES = Object.freeze(['stone', 'fire', 'water', 'air', 'craft', 'life', 'war']);
-export const know2 = () => { try { return !!K.know2On(); } catch (_) { return false; } };
 const mem = { branch: null, x: 0 };   // UI memory, never saved
 const techs = () => all('tech');
 const name = (id) => (def('tech', id) || { name: id }).name;
@@ -180,7 +179,7 @@ export function nextStep(s, id) {
   return { text: go && go.note ? text + ' ' + go.note : text, go };
 }
 /** The data line without the old rules about cost ("Half cost after the first taming."). */
-export const plainText = (d) => String((d && d.text) || '').split(/(?<=\.)\s+/).filter((q) => !/^(Half cost|Free (after|once|on)|Half the cost)\b/i.test(q)).join(' ');
+export const plainText = (d) => String((d && d.text) || '');
 /** What a technology opens: structures, goods and the technologies that build on it. */
 export function unlocksOf(id) {
   const builds = all('structure').filter((d) => d.tech === id);
@@ -213,7 +212,6 @@ export function tierStep(s) {
 }
 /** The alert (alerts.js) for a tier held back by one thing: { text, why, target } or null. */
 export function tierAlert(s) {
-  if (!know2()) return null;
   const w = tierStep(s);
   if (!w) return null;
   return { text: w.text, why: w.why, target: w.tool ? { tool: w.tool } : w.building !== undefined ? { building: w.building } : { open: 'research' } };
@@ -459,7 +457,7 @@ export function learnedLetters(ctx, letters, cap = 40) {
   let seq = 0, timer = 0;
   const off = on('researched', (e) => {
     const id = e.data && e.data.tech;
-    if (!know2() || !id || !def('tech', id)) return;
+    if (!id || !def('tech', id)) return;
     let rec = letters.find((x) => x.kind === 'tech' && !x.read);
     if (rec) { if (!rec.data.ids.includes(id)) rec.data.ids.push(id); letters.splice(letters.indexOf(rec), 1); }
     else rec = { id: 'tech' + (++seq), kind: 'tech', read: false, data: { ids: [id] } };

@@ -5,6 +5,7 @@
 // per tier; a school teaches the children; a news board calms 10 % of unrest for the share of homes in its reach; the
 // spyglass, news-fame and clock-tower hooks give their WORKS_FX values. Without the tech every effect is 0 (legacy hashes).
 globalThis.location = globalThis.location || { search: '?power=1' };   // the Works rows' content gate (POWER is off until C8.8)
+import { practice } from '../../js/game/colony/knowledge.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { centrePlaza } from '../../js/game/colony/centre.js';
@@ -72,7 +73,7 @@ function room(s, furn, dx, dy, size = 7) {
   return b;
 }
 
-test('Printing: research +10 % per library tier (a hall from Plain), capped; nothing without the tech', () => {
+test('Printing: practice +10 % per library tier (a hall from Plain), capped; nothing without the tech', () => {
   const s = hold('WORKS-LIB');
   const b = room(s, [[1, 1, 'statue'], [5, 1, 'statue'], [1, 3, 'study'], [5, 4, 'shelf'], [5, 5, 'shelf']], 6, -14);
   for (let k = 0; k < 3; k++) spawn(s, 'book', null, 2, 1, b[3].x, b[3].y);
@@ -81,14 +82,15 @@ test('Printing: research +10 % per library tier (a hall from Plain), capped; not
   const lib = hallsOf(s).filter((h) => h.id === 'library');
   assert.equal(lib.length, 1, 'one library hall');
   assert.equal(R.libraryPct(s), 0, 'no Printing: no bonus');
-  assert.equal(R.cityLore(s, 100), 100);
+  assert.equal(practice(s).library, 0);
   know(s, 'printing');
   assert.ok(R.hasTech(s, 'printing'));
   const tiers = ['squalid', 'plain', 'decent', 'fine', 'grand', 'majestic'];
   const steps = Math.max(1, tiers.indexOf(lib[0].tier));
   const want = Math.min(FX.libMaxPct, FX.libPct * steps);
   assert.equal(R.libraryPct(s), want, `a ${lib[0].tier} library`);
-  assert.equal(R.cityLore(s, 100), 100 + want, 'lore points carry the bonus exactly');
+  s.tick++;
+  assert.equal(practice(s).library, want, 'practice carries the bonus exactly');
 });
 
 test('Printing: a school teaches up to its seats of children each day; no school, no lesson', () => {

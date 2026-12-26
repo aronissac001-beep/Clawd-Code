@@ -1,5 +1,4 @@
-// v0.9.9 TREE: the branching tree and learning by doing (js/game/colony/knowledge.js, js/data/research.js TREE; flag KNOW2,
-// forced on per test with setKnow2 and back after).
+// The branching tree and learning by doing (v0.10.0; js/game/colony/knowledge.js, js/data/research.js TREE).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,13 +15,14 @@ import { loadBlob, saveBlob, forgetPristine } from '../../js/game/save/colonysav
 import { tapEvents } from '../../js/game/colony/ledger.js';
 import * as RS from '../../js/game/colony/research.js';
 import * as K from '../../js/game/colony/knowledge.js';
-import { WHEN, discoveredByTablet, discoveredByScholar } from '../../js/game/colony/verbs/discovery.js';
 import { techReach, cycleIn } from '../lib/techreach.mjs';
 
 installSim({ stage: '2' });
 const RAW = { mats: new Set([...STONES, ...DEPOSITS].filter(Boolean)) };
-const on = (fn) => { K.setKnow2(true); try { return fn(); } finally { K.setKnow2(null); } };
-const onA = async (fn) => { K.setKnow2(true); try { return await fn(); } finally { K.setKnow2(null); } };
+/** The "discovered when" rows of before v0.10.0, in the order old saves counted them (s.colony.byDoing.n). */
+const WHEN = [['glassblowing', 'mine', null, 'sand'], ['sculpture', 'mine', null, 'marble'], ['smithing', 'craft', 'ingot', 'iron'], ['steel', 'craft', null, 'iron'],
+  ['masonry2', 'craft', 'block'], ['lanterns', 'craft', 'glass'], ['tailoring', 'craft', 'cloth'], ['mechanisms', 'tablet'], ['siegecraft', 'tablet'],
+  ['medicine2', 'scholar'], ['waterworks', 'scholar']].map(([tech, by, k, mat]) => ({ tech, by, k: k || undefined, mat }));
 const hold = (seed = 7) => foundColony({ seed });
 /** One deed through the real events tap. */
 const deed = (s, name, data, n = 1) => { for (let k = 0; k < n; k++) { s.rt.events.length = 0; emit(s, name, data); tapEvents(s); } s.rt.events.length = 0; };
@@ -59,7 +59,7 @@ test('no old way is lost: each discovery and "discovered when" row is a learn ro
   }
 });
 
-test('doing: deeds count from the first day, a full way learns, a missing prerequisite waits', () => on(() => {
+test('doing: deeds count from the first day, a full way learns, a missing prerequisite waits', () => {
   const s = hold();
   tick(s);
   assert.equal(RS.hasTech(s, 'masonry'), true);
@@ -80,7 +80,7 @@ test('doing: deeds count from the first day, a full way learns, a missing prereq
   assert.equal(s.colony.tier, 0);                          // whatever the tier
   assert.equal(K.know(s, 'smithing').u, FULL);
   assert.ok(K.frontier(s).includes('masonry2') && !K.frontier(s).includes('steel') && !K.frontier(s).includes('smithing'));
-}));
+});
 
 test('a kind, a material and "any" narrow what counts', () => {
   const w = (id, k) => def('tech', id).learn[k];
@@ -92,7 +92,7 @@ test('a kind, a material and "any" narrow what counts', () => {
   assert.equal(K.wayMatches(w('prospecting', 0), ['coal'], ['granite', 'coal']), false);
 });
 
-test('a Study desk and a scholar make practice count more; neither is needed', () => on(() => {
+test('a Study desk and a scholar make practice count more; neither is needed', () => {
   const s = hold();
   tick(s);
   for (const c of s.col) c.role = (c.role || []).filter((r) => r !== 'scholar');
@@ -105,9 +105,9 @@ test('a Study desk and a scholar make practice count more; neither is needed', (
   deed(s, 'crafted', { itemId: null, k: 'spear', q: 1, colId: null }, 2);
   assert.equal(K.know(s, 'smithing').u, Math.floor(3000 / def('tech', 'smithing').learn[1].n));   // 2 deeds at 150 %
   s.bld.pop();
-}));
+});
 
-test('addKnowledge: capped at 1000, remembered with its source, and nothing for a known technology', () => on(() => {
+test('addKnowledge: capped at 1000, remembered with its source, and nothing for a known technology', () => {
   const s = hold();
   tick(s);
   assert.equal(K.addKnowledge(s, 'steel', 300, { from: 'settler', label: 'Bekka' }), 300);
@@ -121,20 +121,19 @@ test('addKnowledge: capped at 1000, remembered with its source, and nothing for 
   assert.equal(RS.hasTech(s, 'steel'), true);
   for (let k = 0; k < 300; k++) K.addKnowledge(s, 'emberforge', 1, { from: 'foe', label: 'raid ' + k });
   assert.ok(s.colony.know2.src.length <= KNOW.srcCap);
-}));
+});
 
-test('tablets and visiting scholars keep their lessons; there is no lore to spend', () => on(() => {
+test('tablets and visiting scholars keep their lessons; there is no lore to spend', () => {
   const s = hold();
   tick(s);
-  assert.equal(discoveredByTablet(s), 'siegecraft');   // row order; the second tablet is Mechanisms
-  assert.equal(discoveredByTablet(s), 'mechanisms');
-  assert.equal(discoveredByTablet(s), null);
-  assert.equal(discoveredByScholar(s), 'medicine2');
+  assert.equal(K.lesson(s, 'document'), 'siegecraft');   // row order; the second tablet is Mechanisms
+  assert.equal(K.lesson(s, 'document'), 'mechanisms');
+  assert.equal(K.lesson(s, 'document'), null);
+  assert.equal(K.lesson(s, 'scholar'), 'medicine2');
   assert.equal(K.know(s, 'medicine2').u, FULL);
-  assert.equal(RS.addLore(s, 500), null);
   assert.equal(s.colony.lore, 0);
   assert.equal(applyCommand(s, { t: 'research', tech: 'pottery' }).ok, false);
-}));
+});
 
 /** An old hold as the owner's was: the first era known, later ones shut behind the tier, a great bank of lore. */
 function oldHold(lore) {
@@ -146,7 +145,7 @@ function oldHold(lore) {
   s.colony.byDoing = { v: 1, n: WHEN.map((w) => (w.tech === 'masonry2' ? 20 : 0)), found: ['sculpture'] };
   return s;
 }
-test('an old hold: known stays known, 19,105 lore is a head start and never the tree', () => on(() => {
+test('an old hold: known stays known, 19,105 lore is a head start and never the tree', () => {
   const s = oldHold(19105), before = all('tech').filter((t) => RS.legacyKnown(s, t)).map((t) => t.id);
   tick(s);
   const known = all('tech').filter((t) => RS.hasTech(s, t.id)).map((t) => t.id);
@@ -164,9 +163,9 @@ test('an old hold: known stays known, 19,105 lore is a head start and never the 
   // a small bank only starts a few
   const p = oldHold(50); p.colony.research.disc = []; p.colony.byDoing = null; tick(p);
   assert.ok(p.colony.know2.bank.done.length <= 1);
-}));
+});
 
-test('a real old save loads, converts and saves again', () => onA(async () => {
+test('a real old save loads, converts and saves again', async () => {
   forgetPristine();
   const s = await loadBlob(new Uint8Array(readFileSync(new URL('../fixtures/v6-c2-pop150.ecsave', import.meta.url))));
   const before = all('tech').filter((t) => RS.legacyKnown(s, t)).map((t) => t.id);
@@ -176,12 +175,11 @@ test('a real old save loads, converts and saves again', () => onA(async () => {
   const t = await loadBlob(await saveBlob(s));
   assert.deepEqual(t.colony.know2, s.colony.know2);
   assert.equal(stateHash(t), stateHash(s));
-}));
+});
 
-test('off: no record; on: the same hold hashes the same twice', () => {
-  const run = (k2, n) => { K.setKnow2(k2); try { const s = hold(5); for (let k = 0; k < n; k++) { s.rt.events.length = 0; tick(s); } return s; } finally { K.setKnow2(null); } };
-  assert.equal(run(false, 1500).colony.know2, undefined);
-  const a = run(true, 1500), b = run(true, 1500);
+test('the same hold hashes the same twice', () => {
+  const run = () => { const s = hold(5); for (let k = 0; k < 1500; k++) { s.rt.events.length = 0; tick(s); } return s; };
+  const a = run(), b = run();
   assert.ok(a.colony.know2);
   assert.equal(stateHash(a), stateHash(b));
 });
