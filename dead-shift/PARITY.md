@@ -5,32 +5,43 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | System | State | Source | Different or missing |
 |---|---|---|---|
 | Walking and running | done | `mob` movement speed | No acceleration (see DECISIONS) |
-| Airlocks, access, opening and closing | partial | `Entities/Structures/Doors` | No power, wires, bolts, prying or crushing |
+| Airlocks, access, opening and closing | partial | `Entities/Structures/Doors` | Stop without power and can then be pried. No bolts, wires, welding shut or crushing |
 | Hands, bag grid, belt, pockets, clothing | partial | `Item`, `Storage`, `Clothing` | Items cannot be rotated in the grid |
 | Picking up, dropping, throwing | partial | `ThrowingSystem` | Thrown things do no damage |
 | Handing items over | done | `Offer` | Shown as a card to accept or refuse |
-| Lockers and crates, hiding inside | partial | `EntityStorage` | No locks beyond ID access, no welding |
+| Lockers and crates, hiding inside | partial | `EntityStorage` | No locks beyond ID access, no welding. Contents are laid out in rows, not a heap, so a finger can choose |
 | Pulling | partial | `PullingSystem` | No grab stages |
 | Slipping | partial | `SlipperySystem` | Knocks down, no injury |
 | Vending machines | partial | `VendingMachine` inventories | Free, no stock refill or hacking |
 | Paper and pens | done | `Paper` | Plain text only, no formatting or stamps |
-| Speech, whisper, radio, emotes | partial | chat ranges | Telecoms never fail; no dead chat, languages or accents |
-| Sight, darkness, hearing through walls | partial | own system | Station lights always on; sound path is ours |
+| Speech, whisper, radio, emotes | partial | chat ranges | Radio needs its telecoms server powered; the dead talk among themselves. No languages or accents |
+| Sight, darkness, hearing through walls | partial | own system | Sound path is ours |
 | Examine, radial menu, pointing | done | verbs | Only actions that exist |
 | Station map | partial | original | One map, 74 rooms, about the size of a small SS14 station. Lights, stock, litter and tunnel blockages vary each shift |
-| Jobs | partial | `Roles/Jobs` | Starting gear, access, slots and spawn points for the imported jobs. No duties |
-| Crew bots | partial | own system | Stand-ins: walk, sit, greet, answer, take items. No memory, needs, plans or work |
+| Jobs | partial | `Roles/Jobs` | Starting gear, access, slots and spawn points for the imported jobs. Extended access applies below 15 human players, as in SS14. No duties |
+| Crew bots | partial | own system | Stand-ins: walk, sit, greet, answer, take items. In danger they put on tanks, roll, call for help and leave. They do not repair, treat or fight. No memory or plans |
 | Online rooms, codes, public list | done | own system |  |
 | Dropped connection, stand-in, return | done | own system |  |
 | Solo play | partial | own system | Not saved on reload |
 | Prediction, area filtering, delta snapshots | done | own system |  |
-| Lag compensation | missing |  | Arrives with combat |
+| Lag compensation | missing |  | Shots use the server's present positions, so a slow connection has to lead a moving target. Mild aim assist hides some of it |
 | Filter, limits, mute, report, vote-kick, host controls, logs | done | own system | Reports go to the server log only |
 | PDA | partial | `PDA` | Crew, map, notes, guide. No messages, objectives or programs |
-| Guidebook | partial | own text | Seven pages |
+| Guidebook | partial | own text | Thirteen pages |
 | Settings: text size, left-handed, calm motion, vibration, battery saver | done | own system |  |
 | Installable app, offline solo | partial | own system | Built; not tried on a physical phone |
-| Body target picker, combat toggle, health display | missing |  | Milestone 2 |
-| Damage, medicine, gas, fire, power, building, weapons | missing |  | Milestone 2 |
+| Combat toggle, aim stick, swings, alerts, health display | done | own layout | Exact numbers only from a health analyzer |
+| Body target picker | missing |  | SS14 at this commit has none; damage is to the whole body |
+| Gas: pressure, flow, venting, heat | done | `Content.Server/Atmos` | 2,500 L tiles, 101.325 kPa, 293.15 K. Oxygen, nitrogen, carbon dioxide, plasma, tritium, water vapour, ammonia and nitrous oxide only |
+| Fire | partial | plasma and tritium reactions | Burns gas and people. Furniture, walls and items do not burn |
+| Firelocks, fire alarms, air alarms, vents, scrubbers, canisters | partial | `Atmos/Piping` | Real supply and waste networks. Heaters, freezers, pumps, filters and mixers cannot be operated. Pipes cannot be built |
+| Breathing, tanks, pressure, temperature | done | `RespiratorSystem`, `BarotraumaSystem`, `TemperatureSystem` | |
+| Power: engine, storage, substations, APCs, devices | partial | `Power` | Networks split and join. The engine is an antimatter one that starts running; other generators are missing |
+| Damage, critical state, death, stamina, blood | partial | `Damage`, `MobThresholds`, `Stamina`, `Bloodstream` | No rotting, no cloning. Death leaves you watching from the body |
+| Medicine | partial | `Healing`, `HealthAnalyzer`, `Defibrillator` | Packs, gauze, blood, analyzer, defibrillator. No drugs, surgery or cryo |
+| Melee and guns | partial | `Weapons` | Rates and damage tested within 5% for 14 weapons. No wielding, disarming, grenades or explosions. Revolvers load one round at a time, no speed loaders |
+| Building and repair | partial | `Recipes/Construction` | Girders, walls, reinforced walls, grilles, windows, tables, floors, lattice, cable. No airlocks, machines, boards, pipes or furniture |
+| Wire hacking | missing |  | |
+| Falling into space | partial | | You drift and need a wall or a push. No jetpacks |
 | Chemistry, science, cargo, cooking, botany, silicon | missing |  | Milestones 3 to 5 |
 | Antagonists, director, objectives, shuttle, round end, ghosts | missing |  | Milestones 4 and 6 |

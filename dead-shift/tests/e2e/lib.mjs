@@ -32,10 +32,11 @@ export class Player {
   pos() { return this.s(() => [window.deadshift.st.x, window.deadshift.st.y]); }
   touch(type, pts) { return this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }); }
   /** Taps a point on the station, given in tiles. */
-  async tapAt(x, y) { const [px, py] = await this.s(([x, y]) => window.deadshift.view.toScreen(x, y), [x, y]); await this.page.touchscreen.tap(px, py); }
+  async still() { let was = ''; for (let i = 0; i < 25; i++) { const now = await this.s(() => { const { st, view } = window.deadshift; return [view.origin[0] + st.x * view.scale, view.origin[1] + st.y * view.scale].map(Math.round).join(); }); if (now === was) return; was = now; await sleep(70); } }
+  async tapAt(x, y) { await this.still(); const [px, py] = await this.s(([x, y]) => window.deadshift.view.toScreen(x, y), [x, y]); await this.page.touchscreen.tap(px, py); }
   async hold(px, py, ms = 650) { await this.touch('touchStart', [[px, py]]); await sleep(ms); await this.touch('touchEnd', []); }
   async drag(a, b, hold = 60) { await this.touch('touchStart', [a]); for (let i = 1; i <= 8; i++) { await this.touch('touchMove', [[a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8]]); await sleep(16); } await sleep(hold); await this.touch('touchEnd', []); }
-  mid(sel) { return this.page.locator(sel).first().boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2]); }
+  async mid(sel) { await this.page.locator(sel).first().scrollIntoViewIfNeeded(); return this.page.locator(sel).first().boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2]); }
 
   /** Walks to a tile with the thumb pad, planning over what this phone knows of the station. */
   async walk(tx, ty, near = 0.35, limit = 40000) {

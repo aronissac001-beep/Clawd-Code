@@ -23,7 +23,7 @@ import looks from '../content/ours/looks.json' with { type: 'json' };
 
 export interface Conn { send(data: string | Uint8Array): void; close(reason: string): void; buffered(): number }
 export interface RoomOptions { code: string; seed: number; crew?: number; maxHumans?: number; isPublic?: boolean; name?: string; solo?: boolean; log?: (entry: Record<string, unknown>) => void }
-interface Rec { x: number; y: number; state: number; extra: string; still: boolean; tile: number }
+interface Rec { x: number; y: number; state: number; extra: string; still: boolean; tile: number; at: number; body: boolean }
 
 const TAKEOVER = 10 * TICK_RATE, MAX_QUEUE = 10, BACKLOG = 60_000;
 
@@ -85,7 +85,7 @@ export class Room {
   }
   private addBot(job: string) {
     const look = this.randomLook(), [x, y] = this.spot(job, false);
-    const e = this.w.spawnBody(this.freshName(job, look.body), job, look, x, y);
+    this.w.short = this.humans < 15; const e = this.w.spawnBody(this.freshName(job, look.body), job, look, x, y);
     e.dir = this.rng.int(4);
     this.bots.set(e.id, new Bot(this.w, e.id, this.rng.u32()));
     this.crewVer++;
@@ -162,7 +162,7 @@ export class Room {
     for (const n of ['', ' II', ' III', ' IV', ' V']) if (!used.has((name + n).toLowerCase())) { name += n; break; }
     this.dismissBot(job);
     const late = this.w.seconds > 240, [x, y] = this.spot(job, late);
-    const e = this.w.spawnBody(name, job, look, x, y);
+    this.w.short = this.humans < 15; const e = this.w.spawnBody(name, job, look, x, y);
     s.body = e.id; s.name = name; this.crewVer++;
     this.log(e.id, `joined as ${job}`);
     this.welcome(s, null);
@@ -298,10 +298,12 @@ export class Room {
   }
 
   private snapshot(s: Session, me: Ent): Uint8Array {
-    const w = this.w, updates: Delta[] = [], removed: number[] = [], seen = new Set<number>();
+    const w = this.w, updates: Delta[] = [], removed: number[] = [], now = w.tick;
     const look = (e: Ent) => {
-      seen.add(e.id);
-      const x = Math.round(e.x * POS), y = Math.round(e.y * POS), state = stateOf(w, e), extra = this.extra(e), was = s.sent.get(e.id);
+      const was = s.sent.get(e.id); if (was) { if (was.at === now) return; was.at = now; }
+      // Fixtures and litter that nobody touched are compared a few times a second; it is most of the work.
+      if (!e.body && !e.door && !e.fly && !e.pulledBy && (w.tick + e.id) % 4 && was && !w.touched.has(e.id)) return;
+      const x = Math.round(e.x * POS), y = Math.round(e.y * POS), state = stateOf(w, e), extra = this.extra(e);
       const d: Delta = { id: e.id };
       if (!was) { d.proto = e.body ? HUMAN_INDEX : PROTO_INDEX.get(e.p)!; d.x = x; d.y = y; d.state = state; if (extra) d.extra = extra; }
       else {
@@ -309,14 +311,15 @@ export class Room {
         if (was.state !== state) d.state = state;
         if (was.extra !== extra) d.extra = extra;
       }
-      if (!was || d.x != null || d.state != null || d.extra != null) { updates.push(d); s.sent.set(e.id, { x, y, state, extra, still: !!e.still, tile: w.at(Math.floor(e.x), Math.floor(e.y)) }); }
+      if (!was || d.x != null || d.state != null || d.extra != null) { updates.push(d); s.sent.set(e.id, { x, y, state, extra, still: !!e.still, at: now, body: !!e.body, tile: w.at(Math.floor(e.x), Math.floor(e.y)) }); }
     };
     look(me);
-    for (const k of s.view.tiles) for (const id of w.on(k % w.w, Math.floor(k / w.w))) { const e = w.get(id)!; if (!e.body || (e !== me && !e.body.inside)) if (!seen.has(id)) look(e); }
+    for (const k of s.view.tiles) for (const id of w.on(k % w.w, Math.floor(k / w.w))) { const e = w.get(id)!; if (!e.body || (e !== me && !e.body.inside)) look(e); }
     // People half behind a corner: their centre tile may be out of view while a shoulder is not.
-    for (const id of w.bodies) if (!seen.has(id)) { const e = w.get(id)!; if (Math.abs(e.x - me.x) < 14 && Math.abs(e.y - me.y) < 14 && s.view.sees(e)) look(e); }
+    for (const id of w.bodies) { const e = w.get(id)!; if (e === me) continue; if (Math.abs(e.x - me.x) < 14 && Math.abs(e.y - me.y) < 14 && s.view.sees(e)) look(e); }
+    const all = !((now + s.body) % 3) || w.touched.size > 0; // people vanish at once; the rest of a long memory is checked less often
     for (const [id, rec] of s.sent) {
-      if (seen.has(id)) continue;
+      if (rec.at === now || !(all || rec.body)) continue;
       // Fixtures stay on a player's mental map until they can see that they have gone.
       if (rec.still && !s.view.tile(rec.tile % w.w, Math.floor(rec.tile / w.w))) continue;
       s.sent.delete(id); removed.push(id);

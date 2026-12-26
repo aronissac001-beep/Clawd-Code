@@ -24,7 +24,7 @@ export interface Body {
   life: Life; doing: Doing | null; hitAt: number; combat: boolean; driftX: number; driftY: number; aim: number | null; recoil: number; trail: [number, number][]; scan: Eid;
 }
 /** Something that takes a moment: it stops if you move, get hurt or let go of the tool. */
-export interface Doing { label: string; from: number; until: number; x: number; y: number; item: Eid; target: Eid; sound?: string; done: () => void }
+export interface Doing { label: string; from: number; until: number; x: number; y: number; item: Eid; target: Eid; sound?: string; done: () => void; brittle?: boolean }
 export interface DoorState { state: 0 | 1 | 2 | 3; until: number; denyUntil: number }
 export const DOOR = { closed: 0, opening: 1, open: 2, closing: 3 } as const;
 
@@ -209,7 +209,7 @@ export class World {
     if (def.paper) e.text = def.paper.text;
     if (def.stack) e.count = def.stack.count;
     if (def.telecom) this.servers.add(e.id);
-    if (def.idCard) { e.idJob = def.idCard.job; e.access = def.idCard.job ? JOB[def.idCard.job]?.access.slice() ?? [] : (def.access ?? []).slice(); }
+    if (def.idCard) { e.idJob = def.idCard.job; e.access = def.idCard.job ? [...(JOB[def.idCard.job]?.access ?? []), ...(this.short ? JOB[def.idCard.job]?.extra ?? [] : [])] : (def.access ?? []).slice(); }
     if (def.tank ?? def.canister) { const t = (def.tank ?? def.canister)!; e.air = mix(t.volume, t.moles, T20); }
     if (def.canister) this.canisters.add(e.id);
     if (/^AirAlarm/.test(p)) this.alarms.add(e.id);
@@ -368,6 +368,8 @@ export class World {
   }
 
   // ---- people --------------------------------------------------------------
+  /** SS14 widens some jobs' access while fewer than 15 people play. */
+  short = true;
   spawnBody(name: string, job: string, look: Look, x: number, y: number): Ent {
     const e = this.create('Human', x, y);
     e.body = { name, job, look, hands: [0, 0], active: 0, slots: {}, downUntil: 0, seat: 0, inside: 0, pulling: 0, ui: 0, resistAt: 0, standAt: 0, slideX: 0, slideY: 0, slideUntil: 0, stepped: 0, lookVer: 1, invVer: 1, nextUse: 0, life: newLife(), doing: null, hitAt: 0, combat: false, driftX: 0, driftY: 0, aim: null, recoil: 0, trail: [], scan: 0 };

@@ -19,7 +19,7 @@ export function take(w: World, a: Ent, it: Ent, n: number): boolean {
 /** Hands someone new material, joining a stack they already hold. */
 export function give(w: World, a: Ent, id: string, n: number) {
   const type = PROTOS[id]?.stack?.type;
-  for (const h of a.body!.hands) { const s = w.get(h); if (s?.def.stack && s.def.stack.type === type) { s.count = (s.count ?? 1) + n; a.body!.invVer++; return; } }
+  for (const h of a.body!.hands) { const s = w.get(h); if (s?.def.stack && s.def.stack.type === type && (s.count ?? 1) + n <= (MATERIALS[type]?.max ?? 30)) { s.count = (s.count ?? 1) + n; a.body!.invVer++; return; } }
   const e = w.create(id, a.x, a.y); if (e.def.stack) e.count = n;
   const i = a.body!.hands.findIndex((h) => !h); if (i >= 0) w.put(e, a, HANDS[i]); else w.toFloor(e, ...scatter(w, a.x, a.y));
 }
@@ -71,7 +71,7 @@ export function make(w: World, a: Ent, id: string, x: number, y: number): boolea
     if (r!.id === 'frame') { w.create('TableFrame', tx + 0.5, ty + 0.5).still = true; }
     else w.setTile(k, { wall: makes(r!), ...(glass && wall ? { grille: wall === 'Grille' ? 1 : 2 } : {}) });
     w.sound('deconstruct', tx + 0.5, ty + 0.5, 0.7, 10); w.log(a.id, `built a ${PROTOS[makes(r!)].name} at ${tx},${ty}`);
-  }, 0, 'build');
+  }, 0, 'build', true); // SS14: being hurt stops you starting something new, but not working on what stands
 }
 
 const NODE = new Map<string, { graph: string; node: string }>();

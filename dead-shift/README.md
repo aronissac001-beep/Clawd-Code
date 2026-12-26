@@ -1,7 +1,7 @@
 # Dead Shift
 
 A multiplayer space-station game for phone browsers. You take a job on Overdue Station and bots fill the rest of the crew.
-**Status: milestone 1 of 7, "Walk the station".** There is no damage, atmosphere, power or antagonist yet. See `PARITY.md` for exactly what exists.
+**Status: milestone 2 of 7, "It can kill you".** Air, fire, power, wounds, medicine, weapons and basic building work. There are no antagonists, objectives or round end yet, and bots do not repair or treat. See `PARITY.md` for exactly what exists.
 
 ## Play
 
@@ -41,6 +41,8 @@ Settings: `PORT`, `MAX_ROOMS`, `LOG_DIR` (action logs, one JSON line each), `TRU
 |---|---|
 | `npm test` | Simulation, rooms, reconnect, information leaks, determinism, cheating input |
 | `npm run e2e` | After a build. Two phones trade, one drops off for 17 s and returns; touch controls; at 360×640, 390×844 and 844×390. Screenshots go to `shots/` |
+| `npm run e2e:breach` | The milestone 2 playthrough at the three phone sizes, about two and a half minutes: suit up, smash a window, lose the air, get hurt, mend it, refill the room |
+| `node tools/bench-gas.ts` | Gas cost with the whole station on fire |
 | `node tests/e2e/slow.mjs` | Walking at 200 ms ping with 3% of packets resent |
 | `node tests/e2e/load.mjs <url> <players> <seconds> <shifts>` | How evenly a running server keeps up with many players |
 | `npm run check-map` | Rooms, doors, lights, power, air, cameras |

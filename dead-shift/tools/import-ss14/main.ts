@@ -84,6 +84,7 @@ const translators: Record<string, Translate> = {
     const slot = e.components.ItemSlots?.slots?.gun_magazine, bat = e.components.BatteryAmmoProvider ?? e.components.ProjectileBatteryAmmoProvider ?? e.components.HitscanBatteryAmmoProvider;
     p.gun = { rate: c.fireRate ?? 8, mode: c.selectedMode ?? 'SemiAuto', burst: c.shotsPerBurst ?? 3, burstRate: c.burstFireRate ?? 8, min: c.minAngle ?? 0, max: c.maxAngle ?? 2, up: c.angleIncrease ?? 0.5, down: c.angleDecay ?? 4, speed: c.projectileSpeed ?? 25, sound: soundOf(c.soundGunshot), mags: slot?.whitelist?.tags, mag: slot?.startingItem ? need(slot.startingItem) : undefined, shot: bat ? need(bat.proto) : undefined, cost: bat?.fireCost };
   },
+  RevolverAmmoProvider: (c, p) => { p.ammo = { cap: c.capacity ?? 6, proto: c.proto ? need(c.proto) : undefined, tags: c.whitelist?.tags ?? [] }; },
   BallisticAmmoProvider: (c, p) => { p.ammo = { cap: c.capacity ?? 30, proto: c.proto ? need(c.proto) : undefined, tags: c.whitelist?.tags ?? [] }; },
   CartridgeAmmo: (c, p) => { p.round = need(c.proto); },
   Projectile: (c, p, e) => { p.bullet = { damage: hurt(c.damage), stamina: e.components.StaminaDamageOnCollide?.damage }; },
@@ -129,7 +130,7 @@ const translators: Record<string, Translate> = {
   EmitSoundOnUse: (c, p) => { p.useSound = c.sound?.collection ?? c.sound?.path; },
   EmitSoundOnActivate: (c, p) => { p.useSound ??= c.sound?.collection ?? c.sound?.path; },
   Paper: (c, p) => { p.paper = { text: L.get(c.content) ?? '' }; },
-  Stack: (c, p) => { p.stack = { type: c.stackType, count: c.count ?? 1 }; },
+  Stack: (c, p) => { p.stack = { type: c.stackType, count: c.count ?? 30 }; },
   Strap: (c, p) => { p.seat = { lying: c.position === 'Down' }; },
   StaticPrice: (c, p) => { p.price = c.price; },
   Fiber: () => {},
@@ -300,7 +301,7 @@ function importJob(id: string): JobDef {
   for (const g of j.accessGroups ?? []) for (const t of P.get('accessGroup', g)?.tags ?? []) access.add(t);
   return {
     id, name: rebrand(L.get(j.name) ?? id).replace(/^Security Cadet$/, 'Cadet'), desc: rebrand(L.get(j.description) ?? ''), department: primary?.id ?? 'Civilian',
-    head: depts.some((d) => d.id === 'Command'), weight: j.weight ?? 0, access: [...access].sort(),
+    head: depts.some((d) => d.id === 'Command'), weight: j.weight ?? 0, access: [...access].sort(), ...(j.extendedAccess?.length && { extra: j.extendedAccess }),
     supervisors: rebrand(L.get(j.supervisors) ?? ''),
     base: j.startingGear ? gearOf({ startingGear: j.startingGear }) : { equipment: {}, back: [], hands: [] }, gear,
   };

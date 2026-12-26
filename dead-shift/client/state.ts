@@ -137,7 +137,8 @@ export class State {
   }
   /** Where to draw this player, `f` of the way through the current local tick. */
   self(f: number, dt: number): [number, number] {
-    const far = Math.hypot(this.ex, this.ey), k = far > 1e-4 ? Math.max(0, 1 - Math.min(1 - Math.exp(-dt * 10), (7 * dt) / far)) : 0; // small slips vanish, big ones glide this.ex *= k; this.ey *= k;
+    const far = Math.hypot(this.ex, this.ey), k = far > 1e-4 ? Math.max(0, 1 - Math.min(1 - Math.exp(-dt * 10), (7 * dt) / far)) : 0; // small slips vanish, big ones glide
+    this.ex *= k; this.ey *= k;
     return [this.px + (this.x - this.px) * f + this.ex, this.py + (this.y - this.py) * f + this.ey];
   }
   get delay() { return Math.min(5, 1.6 + this.jitter); }

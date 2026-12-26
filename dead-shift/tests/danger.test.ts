@@ -33,7 +33,7 @@ describe('the milestone: a broken window', () => {
     steps(w, 1000); expect(w.gas.pressure(inn)).toBeLessThan(20); // SS14 empties a room in twenty seconds to a minute
     steps(w, 300); expect(wounds(e)).toBeGreaterThan(5);
     e.body!.life.dmg = {}; e.body!.life.state = 0; e.body!.downUntil = 0;
-    hold(w, e, 'SheetRGlass', 4); w.moveTo(e, ...mid(w, inn)); e.body!.life.stunned = false;
+    hold(w, e, 'SheetRGlass'); w.moveTo(e, ...mid(w, inn)); e.body!.life.stunned = false;
     // Being hurt interrupts work, so whoever mends a breach dresses for it.
     for (const [s, p] of [['outer', 'ClothingOuterHardsuitEngineering'], ['mask', 'ClothingMaskBreath'], ['suitstorage', 'OxygenTankFilled']]) { const old = w.get(e.body!.slots[s]); if (old) w.remove(old); w.put(w.create(p, e.x, e.y), e, s); }
     if (!e.body!.slots.head) w.put(w.create('ClothingHeadHelmetHardsuitEngineering', e.x, e.y), e, 'head');
@@ -86,14 +86,30 @@ describe('power', () => {
 
 describe('fights take as long as in SS14', () => {
   // Blows or shots needed to put a bare target into crit, from SS14's damage and rate.
-  const table: [string, number, number][] = [['Crowbar', 8, 1], ['KitchenKnife', 10, 1], ['CombatKnife', 12, 1.5], ['Spear', 12, 1], ['', 5, 1]];
+  const table: [string, number, number][] = [['Crowbar', 8, 1], ['KitchenKnife', 10, 1], ['CombatKnife', 12, 1.5], ['ToolboxMechanicalFilled', 12, 1], ['EnergySword', 30, 1], ['Spear', 12, 1], ['', 5, 1]];
   for (const [p, dmg, rate] of table) test(`${p || 'fists'}: ${dmg} a hit, ${rate} a second`, () => {
     const w = world(), [x, y] = clearing(room()), a = person(w, x, y), b = person(w, x + 0.8, y);
     for (const s of Object.keys(b.body!.slots)) { const it = w.get(b.body!.slots[s]); if (it) w.remove(it); }
-    if (p) hold(w, a, p); steps(w, 5); const s = swingOf(w, a); expect(sum(s.damage)).toBeCloseTo(p === 'Spear' ? sum(PROTOS.Spear.melee!.damage) : dmg, 5);
+    if (p) hold(w, a, p).on = p === 'EnergySword'; steps(w, 5); const s = swingOf(w, a); s.damage = { ...s.damage, Structural: 0 }; expect(sum(s.damage)).toBeCloseTo(p === 'Spear' ? sum(PROTOS.Spear.melee!.damage) : dmg, 5);
     const t0 = w.tick; let landed = 0; while (b.body!.life.state === 0 && w.tick - t0 < 2000) { if (hit(w, a, b, b.x, b.y)) landed++; w.tick++; }
     const want = (Math.ceil(100 / sum(s.damage)) - 1) / s.rate; expect(landed).toBe(Math.ceil(100 / sum(s.damage)));
     expect(Math.abs((w.tick - t0) / 20 - want) / want).toBeLessThan(0.05 + 1 / (want * 20));
+  });
+  test('stun baton: 23 stamina, 1.3 a second, down on the fifth', () => {
+    const w = world(), [x, y] = clearing(room()), a = person(w, x, y), b = person(w, x + 0.8, y); hold(w, a, 'Stunbaton').on = true; steps(w, 5);
+    const t0 = w.tick; let landed = 0; while (b.body!.downUntil <= w.tick && w.tick - t0 < 400) { if (hit(w, a, b, b.x, b.y)) landed++; if (b.body!.downUntil <= w.tick) w.tick++; }
+    expect(landed).toBe(Math.ceil(100 / 23)); expect(Math.abs((w.tick - t0) / 20 - 4 / 1.3)).toBeLessThan(0.2); expect(wounds(b)).toBe(0);
+  });
+  // Gun, harm a shot, shots a second (Resources/Prototypes/Entities/Objects/Weapons/Guns), and the round if it is not the usual one.
+  const guns: [string, number, number, string?][] = [['WeaponPistolMk58', 16, 5], ['WeaponRifleLecter', 17, 5], ['WeaponRevolverDeckard', 35, 2], ['WeaponShotgunKammerer', 45, 1, 'ShellShotgunSlug'], ['WeaponLaserCarbine', 14, 2], ['WeaponDisabler', 8, 2]];
+  for (const [p, dmg, rate, shell] of guns) test(`${p}: ${dmg} a shot, ${rate} a second`, () => {
+    const w = world(), [x, y] = clearing(room()), a = person(w, x, y), b = person(w, x + 0.8, y), tired = p === 'WeaponDisabler';
+    for (const s of Object.keys(b.body!.slots)) { const it = w.get(b.body!.slots[s]); if (it) w.remove(it); }
+    const g = hold(w, a, p); if (shell) g.def = { ...g.def, ammo: { ...g.def.ammo!, proto: shell } }; steps(w, 5);
+    const t0 = w.tick; let shots = 0, first = 0; const done = () => (tired ? b.body!.downUntil > w.tick : b.body!.life.state !== 0);
+    while (!done() && w.tick - t0 < 600) { if (shoot(w, a, 0)) { shots++; first ||= w.tick; } steps(w, 1); }
+    const need = Math.ceil(100 / dmg), want = (need - 1) / rate; expect(done()).toBe(true); expect(shots).toBe(need);
+    expect(Math.abs((w.tick - first) / 20 - want) / want).toBeLessThan(0.05 + 2 / (want * 20)); // a tick to fly, a tick to land
   });
   test('armour takes the flat part off first, then the share', () => {
     expect(throughArmour({ Blunt: 10 }, undefined)).toEqual({ Blunt: 10 });
@@ -137,4 +153,12 @@ describe('nobody is told what they could not know', () => {
 test('the same seed and the same disasters give the same round', () => {
   const go = () => { const r = room({ seed: 9, crew: 20 }); run(r, 20); const w = r.w; breakTile(w, hull(w)[1][0]); const k = w.at(...(clearing(r).map(Math.floor) as [number, number])), p = mix(1000); p.m[PLASMA] = 300; p.m[O2] = 300; w.gas.add(k, p, Infinity); w.gas.ignite(k, 1000); run(r, 1200); const h = createHash('sha256'); h.update(new Uint8Array(w.gas.moles.buffer)); for (const id of w.bodies) { const e = w.get(id)!; h.update(`${id}:${e.x},${e.y},${JSON.stringify(e.body!.life.dmg)}`); } return h.digest('hex'); };
   expect(go()).toBe(go());
+});
+
+test('gasping does not interrupt building; thin air pressing on you does', () => {
+  const [k, inn] = hull(world())[0], go = (harm: () => void, w: World, e: Ent) => { act(w, e, { t: 'tile', ...{ x: mid(w, k)[0], y: mid(w, k)[1] } }); expect(e.body!.doing).toBeTruthy(); harm(); return !!e.body!.doing; };
+  for (const [opt, keeps] of [[{ quiet: true }, true], [{ quiet: true, jolt: true }, false], [{}, false]] as const) {
+    const w = world(), e = person(w, ...mid(w, inn)); steps(w, 5); w.setTile(k, { wall: 'Grille', grille: 0 }); hold(w, e, 'SheetRGlass');
+    expect(go(() => hurtBody(w, e, { Asphyxiation: 2 }, { armour: false, ...opt }), w, e)).toBe(keeps);
+  }
 });

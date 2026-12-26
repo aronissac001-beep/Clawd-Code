@@ -1,21 +1,27 @@
 # Next
 
-Milestone 1 is finished in emulated phones. It has **not** been tried on a physical phone, or on a public host.
+Milestones 1 and 2 are finished in emulated phones. Neither has been tried on a **physical phone** or a **public host**.
 
 Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
 
-## Milestone 2, "It can kill you", in this order
-1. Gas grid in `sim/` with typed arrays and active regions. Benchmark a plasma fire on it before building on it.
-2. Power: HV, MV and LV networks, APCs, lights and doors that lose power.
-3. Damage types, critical state, death, bloodloss, stamina, body temperature, breathing.
-4. Weapons, combat toggle, aim stick, lag compensation. Time-to-kill test within 5% of SS14.
-5. Building and taking apart: walls, windows, doors, wires, tools.
-6. Radio that depends on working telecoms, then space you can fall into.
+## Left out of milestone 2
+In rough order of how much a player would miss them:
+1. Lag compensation for shots (keep half a second of positions, rewind to the shooter's tick).
+2. Building airlocks and machines from boards; wire hacking with colours that change each round.
+3. Heaters, freezers, pumps, filters and mixers that can be operated; building pipes.
+4. Explosions and grenades.
+5. Grab stages, disarming, wielding.
+
+## Milestone 3, "Living crew", in this order
+1. Replace `sim/bots.ts` stand-ins: needs, memory, relationships, a plan made from what the bot has seen.
+2. Jobs as goals: engineers mend breaches, atmospherics refills rooms, doctors treat, security responds. They must use `act()` like players do.
+3. A headless 30-minute shift with no humans, then with things broken on purpose.
+4. Keep bot thinking inside the free host's budget; spread it over ticks.
+
+Nobody but a player repairs anything until this is done, so a damaged station stays damaged.
 
 ## Known limits carried over
-- Bots are stand-ins (`sim/bots.ts`), to be replaced in milestone 3.
-- Space is a wall. The radio always works. Rounds have no end or lobby timer.
-- A solo shift is lost if the page is reloaded.
-- The PDA has a crew list, map, notes and guide, but no messages or objectives.
+- Rounds have no end or lobby timer. A solo shift is lost if the page is reloaded.
+- The PDA has no messages or objectives.
 - Eight rooms have a single exit (`npm run check-map` lists them).
 - Frame rate has only been measured with software rendering on a desktop.

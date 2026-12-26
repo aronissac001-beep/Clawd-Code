@@ -1,7 +1,7 @@
 {
   "name": "dead-shift",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "node tests/e2e/run.mjs",
+    "e2e:breach": "node tests/e2e/breach.mjs",
     "import": "node tools/import-ss14/main.ts",
     "atlas": "node tools/build-atlas.ts",
     "map": "node tools/build-map.ts && node tools/check-map.ts",

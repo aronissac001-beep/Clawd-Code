@@ -180,7 +180,8 @@ export class View {
       if (!l || l[0]?.v !== v) {
         if (l) drop(l); l = []; const fire = v >> 5, kind = (v >> 2) & 7, thick = v & 3;
         if (kind) { const sp = new Sprite(); sp.alpha = [0, 0.35, 0.6, 0.85][thick]; this.air.addChild(sp); l.push({ sp, v }); (sp as any).strip = strip(`Effects/atmospherics.rsi#${['', 'plasma', 'tritium', 'water_vapor', 'miasma', 'frezon'][kind]}`); }
-        if (fire) { const sp = new Sprite(); this.flames.addChild(sp); l.push({ sp, v }); (sp as any).strip = strip(`Effects/fire.rsi#${fire}`); }
+        if (fire) { const sp = new Sprite(); sp.alpha = 0.6; this.flames.addChild(sp); l.push({ sp, v }); // people stay visible in it
+          (sp as any).strip = strip(`Effects/fire.rsi#${fire}`); }
         for (const c of l) { c.sp.scale.set(U); c.sp.position.set(x, y); } this.clouds.set(k, l);
       }
       const on = x > x0 - 1 && y > y0 - 1 && x < x1 && y < y1;

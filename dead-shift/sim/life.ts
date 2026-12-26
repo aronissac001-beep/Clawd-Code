@@ -30,20 +30,22 @@ export function armoured(w: World, e: Ent, d: Hurt): Hurt {
 /** How a kind of damage opens or closes wounds. DamageModifierSet BloodlossHuman. */
 const BLEEDS: Hurt = { Blunt: 0.08, Slash: 0.25, Piercing: 0.2, Heat: -0.5 };
 
-export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; stamina?: number }
+export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; jolt?: boolean; stamina?: number }
 /** The only way anybody gets hurt. Returns the damage that got through. */
 export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
   const b = e.body!, l = b.life;
   const got = o.armour === false ? d : armoured(w, e, d); let n = 0, bleed = 0;
-  for (const k in got) { const v = got[k]; if (!v) continue; l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += v * (BLEEDS[k] ?? 0); } }
+  for (const k in got) { const v = got[k]; if (!v || k === 'Structural') continue; // flesh is not a wall
+    l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += v * (BLEEDS[k] ?? 0); } }
   if (n > 0) {
     l.hurtAt = w.tick;
     if (o.by) { l.by = o.by.body ? w.nameOf(o.by) : o.by.def.name; b.hitAt = w.tick; l.foe = o.by.body && Math.hypot(o.by.x - e.x, o.by.y - e.y) < 12 && clearLine(w, e.x, e.y, o.by.x, o.by.y) ? w.nameOf(o.by) : ''; }
     if (l.state !== IS_DEAD && !o.quiet) l.bleed = Math.min(10, Math.max(0, l.bleed + bleed));
     // SS14: a big enough blow can open a wound at once.
     if (!o.quiet && bleed > 0 && w.rng.chance(Math.min(1, n / 25) * 0.2)) l.bleed = Math.min(10, l.bleed + 1);
-    if (b.doing && n >= 1) stopDoing(w, e, 'Interrupted.');
-    if (!o.quiet) w.happenings.push({ k: 'hit', id: e.id, kind: Object.entries(got).sort((x, y) => y[1] - x[1])[0]?.[0] ?? '' });
+    if (b.doing?.brittle && n >= 1 && (!o.quiet || o.jolt)) // SS14: suffocating, burning and bleeding do not make you fumble; blows and pressure do
+      stopDoing(w, e, 'Interrupted.');
+    if (!o.quiet) w.happenings.push({ k: 'hit', id: e.id, kind: Object.entries(got).filter(([k]) => k !== 'Structural').sort((x, y) => y[1] - x[1])[0]?.[0] ?? '' });
   }
   if (o.stamina) tire(w, e, o.stamina);
   judge(w, e);
@@ -142,9 +144,9 @@ function pressure(w: World, e: Ent, p: number) {
   for (const s of ['head', 'outer']) { const q = w.get(b.slots[s])?.def.pressure ?? { low: 1, high: 1, lowAdd: 0, highAdd: 0 }; low = Math.min(low, q.low); high = Math.max(high, q.high); lowAdd = Math.min(lowAdd, q.lowAdd); highAdd = Math.min(highAdd, q.highAdd); }
   const felt = p < 101.325 ? Math.min(101.325, (Math.max(p, 1) + lowAdd) * low) : Math.max(101.325, (p + highAdd) * high);
   let level = 0;
-  if (felt <= 20) { hurtBody(w, e, { Blunt: 2, Heat: 0.4 }, { armour: false, quiet: true }); level = -2; }
+  if (felt <= 20) { hurtBody(w, e, { Blunt: 2, Heat: 0.4 }, { armour: false, quiet: true, jolt: true }); level = -2; }
   else if (felt <= 50) level = -1;
-  else if (felt >= 550) { const s = Math.min((felt / 550 - 1) * 4, 4); hurtBody(w, e, { Blunt: 0.5 * s, Heat: 0.1 * s }, { armour: false, quiet: true }); level = 2; }
+  else if (felt >= 550) { const s = Math.min((felt / 550 - 1) * 4, 4); hurtBody(w, e, { Blunt: 0.5 * s, Heat: 0.1 * s }, { armour: false, quiet: true, jolt: true }); level = 2; }
   else if (felt >= 385) level = 1;
   flag(l, 'lowpressure', level === -1); flag(l, 'lowpressure2', level === -2); flag(l, 'highpressure', level === 1); flag(l, 'highpressure2', level === 2);
 }
@@ -206,11 +208,11 @@ export function live(w: World, e: Ent) {
 }
 
 // ---- things that take a moment -----------------------------------------------------
-export function begin(w: World, e: Ent, label: string, sec: number, done: () => void, target = 0, sound?: string) {
+export function begin(w: World, e: Ent, label: string, sec: number, done: () => void, target = 0, sound?: string, brittle = false) {
   const b = e.body!;
   if (sec <= 0) { done(); return true; }
   if (b.doing) return false;
-  b.doing = { label, from: w.tick, until: w.ticks(sec), x: e.x, y: e.y, item: b.hands[b.active], target, sound, done };
+  b.doing = { label, from: w.tick, until: w.ticks(sec), x: e.x, y: e.y, item: b.hands[b.active], target, sound, done, brittle };
   if (sound) w.sound(sound, e.x, e.y, 0.5, 8);
   return true;
 }

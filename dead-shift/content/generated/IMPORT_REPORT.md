@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 1995
+- Imported entities: 1997
 - Imported jobs: 36
 - Imported tiles: 29
-- Entities in the source not imported yet: 9175
+- Entities in the source not imported yet: 9173
 
 ## Warnings
 - none
@@ -15,29 +15,29 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 1993 |
-| Pullable | 1947 |
-| InteractionOutline | 1936 |
-| GravityAffected | 1872 |
-| Rotatable | 1790 |
-| Animateable | 1765 |
-| MovedByPressure | 1652 |
-| DamageOnHighSpeedImpact | 1652 |
-| EmitSoundOnLand | 1614 |
-| DamageExaminable | 1614 |
-| EmitSoundOnCollide | 1613 |
-| CollisionWake | 1613 |
+| Clickable | 1995 |
+| Pullable | 1948 |
+| InteractionOutline | 1937 |
+| GravityAffected | 1873 |
+| Rotatable | 1791 |
+| Animateable | 1766 |
+| MovedByPressure | 1653 |
+| DamageOnHighSpeedImpact | 1653 |
+| EmitSoundOnLand | 1615 |
+| DamageExaminable | 1615 |
+| EmitSoundOnCollide | 1614 |
+| CollisionWake | 1614 |
 | Solution | 821 |
 | PhysicalComposition | 802 |
 | Edible | 723 |
 | FlavorProfile | 687 |
-| Injurable | 600 |
+| Injurable | 601 |
 | DeviceNetwork | 328 |
 | Anchorable | 319 |
 | WirelessNetwork | 307 |
 | ToolRefinable | 277 |
 | UseDelay | 275 |
-| Contraband | 230 |
+| Contraband | 231 |
 | Speech | 214 |
 | RefillableSolution | 207 |
 | GuideHelp | 204 |
@@ -48,7 +48,7 @@ These exist in the source data and have no behaviour in this build yet.
 | DamageOtherOnHit | 186 |
 | Spillable | 178 |
 | DrawableSolution | 178 |
-| SpaceGarbage | 176 |
+| SpaceGarbage | 177 |
 | DamageOnLand | 172 |
 | ExtensionCableReceiver | 166 |
 | LightningTarget | 158 |
@@ -154,10 +154,10 @@ These exist in the source data and have no behaviour in this build yet.
 | NodeContainer | 25 |
 | ItemMapper | 25 |
 | ActiveRadio | 25 |
+| TileFrictionModifier | 25 |
 | AtmosDevice | 25 |
 | LockVisuals | 25 |
 | DoAfter | 25 |
-| TileFrictionModifier | 24 |
 | Actions | 24 |
 | FingerprintMask | 23 |
 | ActionGrant | 23 |
@@ -205,6 +205,9 @@ These exist in the source data and have no behaviour in this build yet.
 | Matchbox | 12 |
 | EmbeddableProjectile | 12 |
 | SolutionSpiker | 12 |
+| Reflective | 12 |
+| FlyBySound | 12 |
+| TimedDespawn | 12 |
 | EyeProtection | 11 |
 | AmbientMusicMarkerMedical | 11 |
 | Wieldable | 11 |
@@ -212,9 +215,6 @@ These exist in the source data and have no behaviour in this build yet.
 | DisarmMalus | 11 |
 | TriggerOnUse | 11 |
 | SpawnAfterInteract | 11 |
-| Reflective | 11 |
-| FlyBySound | 11 |
-| TimedDespawn | 11 |
 | TrayScanReveal | 10 |
 | FlashImmunity | 10 |
 | Crayon | 10 |
@@ -228,6 +228,7 @@ These exist in the source data and have no behaviour in this build yet.
 | ResearchClient | 9 |
 | MaterialStorage | 9 |
 | Welder | 9 |
+| SpentAmmoVisuals | 9 |
 | TimerTriggerVisuals | 9 |
 | TabletopGame | 9 |
 | Dice | 8 |
@@ -242,7 +243,6 @@ These exist in the source data and have no behaviour in this build yet.
 | SubFloorHide | 8 |
 | CollideOnAnchor | 8 |
 | Visibility | 8 |
-| SpentAmmoVisuals | 8 |
 | Pill | 8 |
 | ReplacementAccent | 8 |
 | DoorRemote | 8 |
@@ -316,7 +316,6 @@ These exist in the source data and have no behaviour in this build yet.
 | BatteryAmmoProvider | 4 |
 | GunRequiresWield | 4 |
 | ItemToggleActiveSound | 4 |
-| RevolverAmmoProvider | 4 |
 | Geiger | 4 |
 | Shovel | 4 |
 | Catchable | 4 |

@@ -19,3 +19,10 @@
 | Slurs are masked, mild swearing is not | Dark comedy between adults, not a free-for-all |
 | Hosting must be free (owner's rule): Render's free plan, one server | Allows open connections, builds from this repository, reported to need no card. Fly.io and rented servers cost money |
 | The server must fit a tenth of a processor | The free plan's limit. Checked with `tests/e2e/load.mjs` in a container held to it |
+| Clearing glass off a frame is not needed before mending it: tools and materials work on the frame, not on shards lying in it | A fingertip cannot aim between them |
+| Glass tapped on a bare grille makes a window without the build menu | The most urgent repair should be one tap |
+| New construction stops when you are hit or crushed by pressure; suffocating, burning or bleeding does not stop it | SS14's own rule, checked in its source |
+| Engineers can use air alarms while fewer than 15 people play | SS14's extended access |
+| The engine starts running | Nobody is there to start it until bots have jobs |
+| Red flashes and shake are mild, and off with "calm motion" | Photosensitivity |
+| Sounds without a usable licence are synthesised | Non-commercial assets are refused |

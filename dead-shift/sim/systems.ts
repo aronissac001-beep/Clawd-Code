@@ -245,7 +245,9 @@ function bodyTick(w: World, e: Ent) {
 // ---- lockers ---------------------------------------------------------------
 export function openLocker(w: World, l: Ent) {
   l.locker!.open = true;
-  for (const id of [...l.items!]) { const it = w.get(id)!; w.toFloor(it, ...scatter(w, l.x, l.y, 0.28)); }
+  // Laid out side by side rather than in a heap, so a fingertip can choose one.
+  const list = [...l.items!], cols = Math.ceil(Math.sqrt(list.length)), rows = Math.ceil(list.length / cols), gap = (n: number) => (n > 1 ? Math.min(0.46, 0.9 / n) : 0);
+  list.forEach((id, i) => w.toFloor(w.get(id)!, l.x + ((i % cols) - (cols - 1) / 2) * gap(cols), l.y + (Math.floor(i / cols) - (rows - 1) / 2) * gap(rows)));
   for (const id of w.bodies) { const b = w.get(id)!; if (b.body!.inside === l.id) { b.body!.inside = 0; b.body!.resistAt = 0; } }
   w.refreshSolid(l);
   w.sound('locker_open', l.x, l.y, 0.6);

@@ -87,7 +87,7 @@ export class Hud {
     document.body.classList.toggle('dead', d === 2); this.card('mortal'); if (!d) return; this.close(); buzz([60, 40, 120]);
     if (d === 1) {
       const say = h('input', { maxLength: 30, placeholder: 'Last words', 'aria-label': 'Last words' });
-      this.card('mortal', h('div', {}, h('b', {}, 'You are dying'), h('p', {}, 'You cannot move or speak. Someone may still get to you in time.'), h('div', { class: 'row' }, say, h('button', { class: 'pill warn', onclick: () => { this.send({ t: 'last', text: say.value }); } }, 'Give up'))));
+      this.card('mortal', h('div', {}, h('b', {}, 'You are dying'), h('p', {}, 'You cannot move. Whisper one last thing, or hold on: someone may still reach you.'), h('div', { class: 'row' }, say, h('button', { class: 'pill warn', onclick: () => { this.send({ t: 'last', text: say.value }); } }, 'Give up'))));
     } else this.card('mortal', h('div', {}, h('b', {}, 'You are dead'), h('p', {}, 'You can stay with your body in case someone brings you back, or start again as somebody new. Only the dead hear you now.'), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => this.card('mortal') }, 'Stay'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew member'))));
   }
   private drawBuild() {
@@ -108,7 +108,7 @@ export class Hud {
   private drawHands() {
     const { active, hands, pull } = this.inv;
     $('#hands').replaceChildren(...[1, 0].map((i) => h('div', { class: `hand${active === i ? ' active' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, i ? 'Left' : 'Right'))),
-      h('div', { id: 'held' }, this.gun ? `${this.gun[0]} of ${this.gun[1]}` : pull ? `Pulling ${pull}` : hands[active]?.n ?? ''));
+      h('div', { id: 'held', class: this.gun ? 'gun' : '' }, this.gun ? `${this.gun[0]} of ${this.gun[1]}` : pull ? `Pulling ${pull}` : hands[active]?.n ?? ''));
     const full = !!hands[active];
     for (const b of ['#b-use', '#b-throw']) $<HTMLButtonElement>(b).disabled = !full;
     $<HTMLButtonElement>('#b-drop').disabled = !full && !pull;
@@ -120,7 +120,7 @@ export class Hud {
   private find(id: number): ItemView | null { return [...this.inv.hands, ...Object.values(this.inv.slots), ...(this.ui?.items ?? [])].find((i) => i?.id === id) ?? null; }
   private place(spec: string): object | null { const [k, v] = spec.split(':'); return k === 'hand' ? { k, i: Number(v) } : k === 'slot' ? { k, s: v } : k === 'store' ? { k, id: Number(v) } : null; }
   private move(i: ItemView, spec: string) { const to = this.place(spec); if (to) { buzz(10); this.send({ t: 'move', id: i.id, to }); } this.pickItem(null); }
-  private pickItem(i: ItemView | null) { this.picked = i; if (this.sheet === 'bag') this.drawBag(); }
+  private pickItem(i: ItemView | null) { this.picked = i; if (this.sheet === 'bag') { this.drawBag(); this.drawHands(); } }
 
   private grab(e: PointerEvent) {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-item],[data-drop]'); if (!el || e.button > 0) return;
@@ -150,7 +150,7 @@ export class Hud {
       const spec = el.closest<HTMLElement>('[data-drop]')?.dataset.drop, hand = el.closest<HTMLElement>('[data-hand]')?.dataset.hand;
       if (this.picked && spec && this.picked.id !== it?.id) return this.move(this.picked, spec);
       buzz(6);
-      if (hand != null) { if (Number(hand) !== this.inv.active) this.send({ t: 'hand', i: Number(hand) }); else if (it) this.send({ t: 'use' }); return; }
+      if (hand != null) { if (Number(hand) !== this.inv.active) this.send({ t: 'hand', i: Number(hand) }); else if (it && this.sheet === 'bag') this.pickItem(this.picked?.id === it.id ? null : it); else if (it) this.send({ t: 'use' }); return; }
       if (it) this.pickItem(this.picked?.id === it.id ? null : it);
     };
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -192,7 +192,7 @@ export class Hud {
   private drawBag() {
     const u = this.ui?.kind === 'bag' ? this.ui : null, kids: (Node | null)[] = [];
     if (u) {
-      const [w, hh] = gridSize(u.grid), wide = Math.min($('#sheet').clientWidth || innerWidth, 460) - 28, c = Math.floor(Math.min(innerHeight < 500 ? 36 : 46, wide / w));
+      const [w, hh] = gridSize(u.grid), wide = Math.min($('#sheet').clientWidth || innerWidth, 460) - 28, c = Math.floor(Math.min(innerHeight < 500 ? 29 : innerHeight < 700 ? 34 : 46, wide / w));
       const grid = h('div', { class: 'grid', 'data-drop': `store:${u.id}`, style: { width: `${w * c}px`, height: `${hh * c}px` } });
       for (const [a, b, x, y] of u.grid) for (let j = b; j <= y; j++) for (let i = a; i <= x; i++) grid.append(h('i', { style: { left: `${i * c}px`, top: `${j * c}px`, width: `${c - 2}px`, height: `${c - 2}px` } }));
       for (const it of u.items as Required<ItemView>[]) {
@@ -215,7 +215,7 @@ export class Hud {
     const go = (n: string, fn: () => void) => h('button', { class: 'pill', onclick: () => { fn(); this.pickItem(null); } }, n), free = this.inv.hands.findIndex((x) => !x);
     const v = (id: string) => () => this.send({ t: 'verb', id: i.id, v: id }), held = this.inv.hands.some((x) => x?.id === i.id), def = PROTOS[i.p];
     return h('div', { class: 'row' }, h('b', { class: 'hint' }, i.n),
-      !held && free >= 0 && go('Take', () => this.move(i, `hand:${free}`)), held && def?.clothing && go('Wear', v('wear')), i.s && this.ui?.id !== i.id && go('Open', v('openBag')), def?.light?.toggle && go(i.on ? 'Turn off' : 'Turn on', v('toggle')),
+      !held && free >= 0 && go('Take', () => this.move(i, `hand:${free}`)), held && def?.clothing && go('Wear', v('wear')), held && !def?.clothing && this.inv.hands[this.inv.active]?.id === i.id && go('Use', () => this.send({ t: 'use' })), i.s && this.ui?.id !== i.id && go('Open', v('openBag')), def?.hood && this.inv.slots.outer?.id === i.id && go(this.inv.slots.head ? 'Lower helmet' : 'Raise helmet', v('hood')), def?.light?.toggle && go(i.on ? 'Turn off' : 'Turn on', v('toggle')),
       go('Drop', () => this.send({ t: 'move', id: i.id, to: { k: 'floor', x: this.st.x, y: this.st.y } })), go('Examine', () => this.ask({ t: 'examine', id: i.id })));
   }
   ask: (m: object) => void = () => {};

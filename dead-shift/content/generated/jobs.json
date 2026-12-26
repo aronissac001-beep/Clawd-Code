@@ -1364,6 +1364,9 @@
    "External",
    "Maintenance"
   ],
+  "extra": [
+   "Atmospherics"
+  ],
   "supervisors": "the Chief Engineer",
   "base": {
    "equipment": {
@@ -1932,6 +1935,9 @@
    "Maintenance",
    "Medical"
   ],
+  "extra": [
+   "Chemistry"
+  ],
   "supervisors": "the Chief Medical Officer",
   "base": {
    "equipment": {
@@ -2258,6 +2264,9 @@
    "Maintenance",
    "Medical"
   ],
+  "extra": [
+   "Chemistry"
+  ],
   "supervisors": "the Chief Medical Officer",
   "base": {
    "equipment": {
@@ -2413,6 +2422,9 @@
   "access": [
    "Maintenance",
    "Medical"
+  ],
+  "extra": [
+   "Chemistry"
   ],
   "supervisors": "the Chief Medical Officer",
   "base": {
@@ -3234,6 +3246,9 @@
    "Cargo",
    "Maintenance"
   ],
+  "extra": [
+   "Salvage"
+  ],
   "supervisors": "the Quartermaster",
   "base": {
    "equipment": {
@@ -3476,6 +3491,10 @@
    "Maintenance",
    "Service"
   ],
+  "extra": [
+   "Kitchen",
+   "Hydroponics"
+  ],
   "supervisors": "the Head of Personnel",
   "base": {
    "equipment": {
@@ -3615,6 +3634,10 @@
    "Maintenance",
    "Service"
   ],
+  "extra": [
+   "Kitchen",
+   "Bar"
+  ],
   "supervisors": "the Head of Personnel",
   "base": {
    "equipment": {
@@ -3747,6 +3770,10 @@
    "Kitchen",
    "Maintenance",
    "Service"
+  ],
+  "extra": [
+   "Hydroponics",
+   "Bar"
   ],
   "supervisors": "the Head of Personnel",
   "base": {
@@ -5006,6 +5033,9 @@
    "Kitchen",
    "Maintenance",
    "Service"
+  ],
+  "extra": [
+   "Hydroponics"
   ],
   "supervisors": "Chefs, Botanists, the Bartender, and the Head of Personnel",
   "base": {

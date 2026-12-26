@@ -9637,6 +9637,23 @@
   },
   "layers": []
  },
+ "BulletMagnumAP": {
+  "id": "BulletMagnumAP",
+  "name": "bullet (.45 magnum armor-piercing)",
+  "desc": "If you can see this you're probably dead!",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Projectiles/projectiles2.rsi",
+    "state": "piercing"
+   }
+  ],
+  "bullet": {
+   "damage": {
+    "Piercing": 26
+   }
+  },
+  "layers": []
+ },
  "BulletPistol": {
   "id": "BulletPistol",
   "name": "bullet (.35 auto)",
@@ -9960,7 +9977,7 @@
   },
   "stack": {
    "type": "Cable",
-   "count": 1
+   "count": 30
   },
   "cable": 4,
   "layers": [],
@@ -10075,7 +10092,7 @@
   "depth": "Items",
   "stack": {
    "type": "CableHV",
-   "count": 1
+   "count": 30
   },
   "item": {
    "size": "Small",
@@ -10200,7 +10217,7 @@
   "depth": "Items",
   "stack": {
    "type": "CableMV",
-   "count": 1
+   "count": 30
   },
   "item": {
    "size": "Small",
@@ -11050,6 +11067,41 @@
   ],
   "depth": "Items",
   "round": "BulletMagnum",
+  "tags": [
+   "CartridgeMagnum"
+  ],
+  "layers": [],
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi"
+  },
+  "price": 1,
+  "hp": {
+   "n": 50
+  },
+  "comps": [
+   "CartridgeAmmo"
+  ]
+ },
+ "CartridgeMagnumAP": {
+  "id": "CartridgeMagnumAP",
+  "name": "cartridge (.45 magnum armor-piercing)",
+  "desc": "Heavy magnum cartridge mostly used by revolvers. Armor-piercing ammunition is renowned for its ability to cut straight through body armor.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi",
+    "state": "base",
+    "key": "AmmoVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi",
+    "state": "tip",
+    "color": "#0a0a0a",
+    "key": "AmmoVisualLayers.Tip"
+   }
+  ],
+  "depth": "Items",
+  "round": "BulletMagnumAP",
   "tags": [
    "CartridgeMagnum"
   ],
@@ -62472,7 +62524,7 @@
   "depth": "Items",
   "stack": {
    "type": "WoodPlank",
-   "count": 1
+   "count": 30
   },
   "item": {
    "size": "Normal",
@@ -64793,7 +64845,7 @@
   "depth": "Items",
   "stack": {
    "type": "MetalRod",
-   "count": 1
+   "count": 30
   },
   "item": {
    "size": "Normal",
@@ -71409,6 +71461,14 @@
    "speed": 25,
    "sound": "/Audio/Weapons/Guns/Gunshots/revolver.ogg"
   },
+  "ammo": {
+   "cap": 6,
+   "proto": "CartridgeCap",
+   "tags": [
+    "CartridgeCap",
+    "SpeedLoaderCap"
+   ]
+  },
   "layers": []
  },
  "RevolverCapGunFake": {
@@ -71423,6 +71483,16 @@
    }
   ],
   "depth": "Items",
+  "ammo": {
+   "cap": 6,
+   "proto": "CartridgeMagnumAP",
+   "tags": [
+    "CartridgeCap",
+    "SpeedLoaderCap",
+    "CartridgeMagnum",
+    "SpeedLoaderMagnum"
+   ]
+  },
   "item": {
    "size": "Small",
    "shape": [
@@ -73125,7 +73195,7 @@
   "depth": "Items",
   "stack": {
    "type": "Glass",
-   "count": 1
+   "count": 30
   },
   "item": {
    "size": "Normal",
@@ -73288,7 +73358,7 @@
   "depth": "Items",
   "stack": {
    "type": "Plasteel",
-   "count": 1
+   "count": 30
   },
   "item": {
    "size": "Normal",
@@ -73451,7 +73521,7 @@
   "depth": "Items",
   "stack": {
    "type": "ReinforcedGlass",
-   "count": 1
+   "count": 30
   },
   "item": {
    "size": "Normal",
@@ -73539,7 +73609,7 @@
   "depth": "Items",
   "stack": {
    "type": "Steel",
-   "count": 1
+   "count": 30
   },
   "item": {
    "size": "Normal",
@@ -83673,6 +83743,14 @@
    "speed": 25,
    "sound": "/Audio/Weapons/Guns/Gunshots/revolver.ogg"
   },
+  "ammo": {
+   "cap": 5,
+   "proto": "CartridgeMagnum",
+   "tags": [
+    "CartridgeMagnum",
+    "SpeedLoaderMagnum"
+   ]
+  },
   "price": 1500,
   "item": {
    "size": "Small",
@@ -83753,6 +83831,14 @@
    "down": 4,
    "speed": 25,
    "sound": "/Audio/Weapons/Guns/Gunshots/revolver.ogg"
+  },
+  "ammo": {
+   "cap": 6,
+   "proto": "CartridgeMagnum",
+   "tags": [
+    "CartridgeMagnum",
+    "SpeedLoaderMagnum"
+   ]
   },
   "tags": [
    "Sidearm"

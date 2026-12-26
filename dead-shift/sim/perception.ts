@@ -11,13 +11,15 @@ export class View {
   seen = new Uint8Array(SPAN * SPAN);
   ox = 0; oy = 0;
   tiles: number[] = []; // world tile indexes in view
-  private key = '';
+  private key = ''; private place = '';
 
   /** Recomputes the visible tiles if the viewer or any door has moved. */
   update(w: World, e: Ent) {
     const key = `${e.x.toFixed(2)},${e.y.toFixed(2)},${w.sightVer},${e.body!.inside}`;
     if (key === this.key) return;
-    this.key = key;
+    const place = `${Math.floor(e.x)},${Math.floor(e.y)},${w.sightVer},${e.body!.inside}`;
+    if (place === this.place && w.tick % 2) return; // a step within one tile: every other tick will do
+    this.key = key; this.place = place;
     this.seen.fill(0); this.tiles.length = 0;
     const cx = Math.floor(e.x), cy = Math.floor(e.y);
     this.ox = cx - SIGHT - 1; this.oy = cy - SIGHT - 1;

@@ -43,7 +43,7 @@ export interface Proto {
 }
 export interface Gear { equipment: Record<string, string>; back: string[]; hands: string[] }
 export interface JobDef {
-  id: string; name: string; desc: string; department: string; head: boolean; weight: number; access: string[]; supervisors: string;
+  id: string; name: string; desc: string; department: string; head: boolean; weight: number; access: string[]; extra?: string[]; supervisors: string;
   base: Gear; gear: { group: string; optional: boolean; options: Gear[] }[];
 }
 export interface TileDef { id: string; name: string; sprite: string; variants: number; steps: string; friction?: number | null; subfloor: boolean }
@@ -59,6 +59,7 @@ export const DEPARTMENTS = miscJson.departments as unknown as Record<string, { i
 export const MODS = miscJson.mods as unknown as Record<string, { coef: Hurt; flat: Hurt }>;
 export const GRAPHS = miscJson.graphs as unknown as Record<string, Graph>;
 export const MATERIALS = miscJson.materials as unknown as Record<string, { name: string; max: number; spawn?: string }>;
+for (const m of Object.values(MATERIALS)) m.name = m.name.replace(/^Cable(..)$/, '$1 cable').replace(/^MetalRod$/, 'Metal rods').replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`);
 export const C = miscJson.constants;
 export const BRAND = brandJson;
 

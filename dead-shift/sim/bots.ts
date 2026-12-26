@@ -1,4 +1,4 @@
-// Stand-in crew for milestone 1. They walk, sit, greet, answer and take things handed to
+// Stand-in crew until milestone 3. They walk, sit, greet, answer and take things handed to
 // them, using only the intents and senses a player has. The real minds come in milestone 3.
 import { DEPARTMENTS, JOB } from './content.ts';
 import { act, channelsFor, clearLine, offerTo, takeOffer } from './actions.ts';
@@ -182,6 +182,7 @@ export class Bot {
   }
   private greet(w: World, me: Ent) {
     if (this.saying || w.tick - this.lastSpoke < TICK_RATE * 12) return;
+    const hurt = me.body!.life.hurtAt; if (hurt && w.tick - hurt < TICK_RATE * 60) return; // nobody makes small talk while bleeding
     for (const o of w.near(me.x, me.y, 2.6)) {
       if (!o.body || o === me || o.body.inside || !clearLine(w, me.x, me.y, o.x, o.y) || (this.met.get(o.id) ?? -99999) > w.tick - TICK_RATE * 240) continue;
       this.met.set(o.id, w.tick);

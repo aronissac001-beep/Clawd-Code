@@ -5,7 +5,7 @@ One simulation, three hosts: Node for online rooms, a Web Worker for solo, and a
 | # | Milestone | Passes when |
 |---|---|---|
 | 1 | Walk the station | Two phones share a room, trade an item, survive a dropped connection |
-| 2 | It can kill you | Damage, gas, fire, power and building interact through shared state |
+| 2 | It can kill you | A broken window vents a room, hurts people, and can be repaired |
 | 3 | Living crew | Bots run a 30-minute shift with no humans |
 | 4 | First real round | Traitors, objectives, shuttle, round end |
 | 5 | Full departments | Every job has its full loop |
@@ -18,7 +18,7 @@ One simulation, three hosts: Node for online rooms, a Web Worker for solo, and a
 |---|---|
 | **Size.** SS14 is years of work by hundreds of people | Import data rather than retype it. Playable build at every milestone. `PARITY.md` says what is missing |
 | **Bots nobody believes** | They use the same intents and senses as players from day one. Planning arrives in milestone 3, before antagonists depend on it |
-| **Gas and fire too slow for a phone** (solo runs everything on it) | Typed arrays, active regions, slower tick than movement. The plasma-fire benchmark is milestone 2's first task |
+| **Gas and fire too slow for a phone** (solo runs everything on it) | Typed arrays, active regions, slower tick than movement. `tools/bench-gas.ts` burns the whole station: about 0.2 ms a tick on a desktop |
 | **The free host is tiny** (a tenth of a processor) as gas, power and thinking bots arrive | Every milestone reruns the load test inside that limit. If it stops fitting, one player's device can host the shift |
 | **Leaking secrets** through traffic or timing | The server sends only what a character perceives, and tests read the client's traffic. Each new hidden fact gets a leak test |
 | **Thumbs hide the game, and actions are many** | Tap does the obvious thing, holding lists the rest. Tests run at the three phone sizes |

@@ -7,7 +7,7 @@ import { PROTOS, PROTO_INDEX } from '../sim/content.ts';
 import { DT } from '../sim/move.ts';
 import type { MoveInput } from '../sim/move.ts';
 import { HUMAN_INDEX, POS, S, Writer, encodeSnapshot } from '../sim/wire.ts';
-import { MAP, State, areaAt } from './state.ts';
+import { MAP, State, areaAt, fabric } from './state.ts';
 import type { Person } from './state.ts';
 import { View } from './view.ts';
 import { loadAtlas } from './atlas.ts';
@@ -107,7 +107,7 @@ function drawTip() {
 }
 
 // ---- speech over heads ---------------------------------------------------------------------------------
-const bubbles = new Map<number, { el: HTMLElement; until: number }>();
+const bubbles = new Map<number, { el: HTMLElement; until: number; half?: number }>();
 function bubble(id: number, text: string, ch: string) {
   bubbles.get(id)?.el.remove();
   const el = h('div', { class: `bubble ${ch === 'whisper' ? 'quiet' : ch !== 'local' ? 'radio' : ''}` }, h('span', {}, text.length > 90 ? `${text.slice(0, 88)}…` : text));
@@ -117,9 +117,9 @@ function drawBubbles(now: number) {
   for (const [id, b] of bubbles) {
     const p = st.things.has(id) ? view.place(id) : undefined;
     if (!p || now > b.until) { b.el.remove(); bubbles.delete(id); continue; }
-    const [x, y] = view.toScreen(p[0], p[1] - 0.62);
+    const [x, y] = view.toScreen(p[0], p[1] - 0.62), half = (b.half ||= (b.el.firstElementChild as HTMLElement).offsetWidth / 2), at = Math.max(half + 6, Math.min(innerWidth - half - 6, x));
     b.el.hidden = x < -20 || y < 0 || x > innerWidth + 20 || y > innerHeight;
-    b.el.style.transform = `translate(${Math.round(Math.max(70, Math.min(innerWidth - 70, x)))}px,${Math.round(Math.max(96, y))}px)`;
+    b.el.style.transform = `translate(${Math.round(at)}px,${Math.round(Math.max(96, y))}px)`; b.el.style.setProperty('--tail', `${Math.round(half + x - at)}px`);
   }
 }
 
@@ -191,7 +191,9 @@ function tap(px: number, py: number) {
   const t = view.pick(st, x, y, held);
   if (hud.combat) { buzz(8); const foe = t && !t.def.item && t.id !== st.me ? t : null; act({ t: 'hit', id: foe?.id, x, y }); view.ping(foe?.human ? view.place(foe.id)![0] : x, foe?.human ? view.place(foe.id)![1] : y, 0xff5a3c); return; }
   buzz(6);
-  if (t) { view.ping(...(t.def.item || t.human ? view.place(t.id)! : [Math.floor(x) + 0.5, Math.floor(y) + 0.5] as [number, number])); act({ t: 'tap', id: t.id }); }
+  // Tools and materials work on the wall or empty frame itself, even with broken glass lying in it.
+  const job = hud.inv.hands[hud.inv.active]?.p, def = job ? PROTOS[job] : undefined, solid = t?.def.item && (def?.tool || def?.stack) && fabric.wall[Math.floor(y) * MAP.w + Math.floor(x)];
+  if (t && !solid) { view.ping(...(t.def.item || t.human ? view.place(t.id)! : [Math.floor(x) + 0.5, Math.floor(y) + 0.5] as [number, number])); act({ t: 'tap', id: t.id }); }
   else { if (held) view.ping(x, y); act({ t: 'tile', x, y }); }
 }
 function hold(px: number, py: number) { tapped++; radialAt = [px, py]; const [x, y] = view.toWorld(px, py); ask({ t: 'verbs', x, y }); }
@@ -261,5 +263,5 @@ async function start() {
   if ('serviceWorker' in navigator && import.meta.env.PROD && hasServer) navigator.serviceWorker.register('./sw.js').catch(() => { /* play without offline support */ });
 }
 start().catch((e) => { console.error(e); $('#load').replaceChildren(h('p', {}, 'The game could not start on this browser. It needs WebGL, which may be turned off.')); });
-(window as any).deadshift = { st, view, stats, act, ask, get hud() { return hud; } };
+(window as any).deadshift = { st, view, stats, MAP, fabric, act, ask, get hud() { return hud; } };
 void HUMAN_INDEX; void joinCode;
