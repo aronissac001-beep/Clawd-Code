@@ -31,7 +31,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
 /** Doors are not in what they track, so they feel for the one in front of them. */
 function* doorAt(m: Mind, x: number, y: number): Task<number> { m.body.act({ t: 'tile', x, y }); yield 2; const d = m.doors(x, y); return d; }
 export function* goTo(m: Mind, area: string, run = false): Task {
-  const t = m.plan.tiles.get(area); if (!t) return false; if (m.area === area && !run) return true;
+  const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
   for (let i = 0; i < 4; i++) { const k = m.r.pick(t); if (m.way.risky(k, m.now)) continue; if (yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 0.7, run)) return true; if (m.why === 'locked') return false; }
   return false;
 }
@@ -195,5 +195,10 @@ export function* suitUp(m: Mind): Task {
   m.f = m.body.feel(); if (m.f.worn.outer) { m.body.act({ t: 'move', id: m.f.worn.outer.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 6; } m.body.act({ t: 'move', id: suit.id, to: { k: 'slot', s: 'outer' } }); yield 6; m.f = m.body.feel();
   if (!m.f.alerts.includes('internals')) { const tank = yield* fetch(m, /OxygenTank/, 'an air tank'); if (tank) { for (const s of ['suitstorage', 'belt', 'pocket1', 'pocket2']) if (!m.f.worn[s] && m.body.act({ t: 'move', id: tank.id, to: { k: 'slot', s } })) break; yield 4; } }
   return /Hardsuit|SuitEmergency/.test(m.body.feel().worn.outer?.p ?? '');
+}
+/** Something between them and the heat, if there is a fire closet on the way. */
+export function* fireproof(m: Mind): Task {
+  const on = () => /SuitFire|SuitAtmosFire|HardsuitAtmos|HardsuitEngineeringWhite/.test(m.body.feel().worn.outer?.p ?? ''); if (on()) return true; const suit = yield* fetch(m, /^ClothingOuterSuit(Atmos)?Fire/, 'a fire suit'); if (!suit) return false;
+  m.f = m.body.feel(); if (m.f.worn.outer) { m.body.act({ t: 'move', id: m.f.worn.outer.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 6; } m.body.act({ t: 'move', id: suit.id, to: { k: 'slot', s: 'outer' } }); yield 6; return on();
 }
 export function* breathe(m: Mind, on: boolean): Task { m.f = m.body.feel(); if (m.f.alerts.includes('internals') === on) return true; if (on) { m.dress(); } else m.body.act({ t: 'internals' }); yield 22; m.f = m.body.feel(); return m.f.alerts.includes('internals') === on; }

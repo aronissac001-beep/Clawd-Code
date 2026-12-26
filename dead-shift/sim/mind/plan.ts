@@ -57,6 +57,7 @@ export class Way {
   plan: Plan; private access: Set<string>;
   /** Tiles learned to be different: 0 blocked, 1 clear; forgotten after a while unless built that way. */
   private over = new Map<number, { c: number; until: number }>();
+  hot = new Set<number>(); // rooms known to be burning or airless: go round if there is another way
   hazard = new Map<number, number>(); // tile -> until when to keep away
   private mine = new Map<number, boolean>();
   constructor(plan: Plan, access: string[]) { this.plan = plan; this.access = new Set(access); }
@@ -91,7 +92,7 @@ export class Way {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue; const m = k + dy * W + dx; if (m < 0 || m >= n) continue; let c = this.cost(m, now); if (!c) continue;
         if (dx && dy && (c !== 1 || this.cost(k + dx, now) !== 1 || this.cost(k + dy * W, now) !== 1)) continue;
-        if (this.risky(m, now)) { if (!brave) continue; c += 4; }
+        if (this.risky(m, now)) { if (!brave) continue; c += 4; } else if (!brave && this.hot.size && this.hot.has(this.plan.map.area[m])) c += 12;
         const g = G[k] + c * (dx && dy ? 1.414 : 1); if (STAMP[m] === id && g >= G[m]) continue; G[m] = g; STAMP[m] = id; FROM[m] = k; push(m, g + H(m));
       }
     }

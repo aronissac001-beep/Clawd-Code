@@ -96,7 +96,7 @@ function answer(m: Mind, u: Meant, h: Heard, who: string, ch: string) {
     case 'trade': say(t.greed > 60 && (o?.trust ?? 50) < 60 ? ['trade.no'] : ['trade.yes']); if (who) m.mem.note('deal', { who, src: 'told', area: m.area }); return;
     case 'yes': case 'no': case 'clear': case 'claim': case 'fixed': case 'engineon': case 'mess': return;
     case 'question': say(u.area && /what|how/.test(u.text) ? ['news.none'] : ['unsure']); return;
-    default: if (isOrder(u.act)) { command(m, u, who, say); return; } if (u.named && u.text.trim().split(/\s+/).length < 3) { say(['named'], {}, m.nature.lines('what')); return; } if (u.named || (h.near && m.now - m.said(who) > 60 && m.dice(0.4))) say(['unsure'], {}, m.nature.lines('what')); else if (m.dice(0.2 + t.sociability / 200)) say(['ack']); return;
+    default: if (isOrder(u.act)) { command(m, u, who, say); return; } if (u.named && u.text.trim().split(/\s+/).length < 3) { say(['named'], {}, m.nature.lines('what')); return; } if (u.named || (h.near && /\?/.test(h.text) && m.now - m.said(who) > 60 && m.dice(0.4))) say(['unsure'], {}, m.nature.lines('what')); else if (m.dice(0.2 + t.sociability / 200)) say(['ack']); return;
   }
 }
 type Say = (acts: string[], slots?: Record<string, string>, extra?: string[], facts?: string[]) => boolean;

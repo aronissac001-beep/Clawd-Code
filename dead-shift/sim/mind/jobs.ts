@@ -4,15 +4,17 @@ import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import { T } from './types.ts';
-import { active, beat, breathe, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, suitUp } from './tasks.ts';
+import { active, beat, breathe, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
 type Offer = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => void;
 const duty = (m: Mind) => m.mem.has('job', '', '', 0)!;
 /** Is somebody else already seeing to it? */
 const taken = (m: Mind, what: string, area = '') => m.mem.of('claim', 35).filter((f) => f.what === what && f.who !== m.body.name && (!area || !f.area || f.area === area)).length;
+/** A call on the radio takes a moment to sink in, longer for some than others, so not everybody answers at once. */
+const sunk = (m: Mind, f: Fact) => f.src === 'saw' || f.src === 'felt' || m.now - f.first > 0.5 + (((m.body.id * 7919 + f.id * 31) % 97) / 97) * (6 - m.trait('diligence') / 40);
 /** One pair of hands helps, two is plenty: how much less it needs them. */
-const crowded = (m: Mind, what: string, area = '') => { const n = taken(m, what, area), mine = m.mem.of('claim', 35).some((f) => f.who === m.body.name && f.what === what && (!area || f.area === area)); return mine ? Math.min(6, n * 2) : n === 0 ? 0 : n === 1 ? 8 : 34; };
+const crowded = (m: Mind, what: string, area = '') => { const n = taken(m, what, area), mine = m.mem.of('claim', 35).some((f) => f.who === m.body.name && f.what === what && (!area || f.area === area)); return mine ? Math.min(6, n * 2) : n === 0 ? 0 : n === 1 ? 8 : 60; };
 const claim = (m: Mind, what: string, area: string, slots: Record<string, string> = {}) => { const ch = m.dept; m.mem.note('claim', { who: m.body.name, what, area, src: 'felt' }); m.tell([`claim.${what}`], { where: m.where(area), ...slots }, { ch, quick: what === 'hurt' }); };
 
 export function duties(m: Mind, add: Offer) {
@@ -24,22 +26,32 @@ export function duties(m: Mind, add: Offer) {
 
 /** Things anyone might do for the station, if they are the sort. */
 function shared(m: Mind, add: Offer) {
-  for (const f of m.mem.of('shut', 40).slice(0, 2)) if (f.who !== m.body.name && m.now - f.t < 120 && m.way.enters(f.area)) add({ id: `carry:${f.who}`, name: `Get ${f.who} to medbay`, score: 58 + m.mem.of_(f.who).like / 6 + m.trait('loyalty') / 10 - crowded(m, 'carry', f.area), why: 'the medics cannot get in, and their card works', cites: [f], run: (m) => part(m, `Drag ${f.who} to medbay`, carry(m, f.who)), cool: 40 });
+  for (const f of m.mem.of('shut', 40).slice(0, 2)) if (f.who !== m.body.name && sunk(m, f) && m.now - f.t < 120 && m.way.enters(f.area)) add({ id: `carry:${f.who}`, name: `Get ${f.who} to medbay`, score: 58 + m.mem.of_(f.who).like / 6 + m.trait('loyalty') / 10 - crowded(m, 'carry', f.area), why: 'the medics cannot get in, and their card works', cites: [f], run: (m) => part(m, `Drag ${f.who} to medbay`, carry(m, f.who)), cool: 40 });
   for (const f of m.mem.of('hurt', 30).slice(0, 2)) {
     if (f.who === m.body.name || m.nature.has('squeamish') && f.s === 'bleeding' || f.s !== 'out') continue; const med = deptOf(m.body.job) === 'Medical'; if (med || m.goal?.id === `treat:${f.who}`) continue;
     const near = f.src === 'saw' && Math.hypot(f.x - m.f.x, f.y - m.f.y) < 14; if (!near) continue; const o = m.mem.of_(f.who);
     add({ id: `carry:${f.who}`, name: `Get ${f.who} to medbay`, score: 40 + o.like / 4 + m.trait('bravery') / 5 + m.trait('loyalty') / 8, why: 'they will die there', cites: [f, m.mem.has('person', f.who)], run: (m) => part(m, `Drag ${f.who} to medbay`, carry(m, f.who)), cool: 60 });
   }
-  const fire = m.mem.of('fire', 40)[0]; if (fire && /Engineer|Atmos|Technical/.test(m.body.job)) add({ id: `fire:${fire.area}`, name: `Put out the fire in ${m.where(fire.area)}`, score: 70 + m.trait('bravery') / 3 - crowded(m, 'fire', fire.area), why: 'fire spreads', cites: [fire], run: (m) => part(m, 'Fight the fire', firefight(m, fire)), cool: 5 });
+  const fire = m.mem.of('fire', 40)[0]; if (fire && sunk(m, fire) && /Engineer|Atmos|Technical/.test(m.body.job)) add({ id: `fire:${fire.area}`, name: `Put out the fire in ${m.where(fire.area)}`, score: 70 + m.trait('bravery') / 3 - crowded(m, 'fire', fire.area) - (m.f.hp >= 2 ? 40 : 0), why: 'fire spreads', cites: [fire], run: (m) => part(m, 'Fight the fire', firefight(m, fire)), cool: 5 });
 }
 function* carry(m: Mind, who: string): Task {
   if (!(yield* find(m, who, 1.2, true))) return false; const p = seeing(m, who); if (!p) return false; yield* free(m); if (p.out && m.trait('competence') > 30 && !/needle mark/.test(m.body.examine(p.id))) { const pen = yield* hold(m, /Medipen$/, (q) => q.v > 0); if (pen) { m.body.act({ t: 'tap', id: p.id }); yield* busy(m); yield* free(m); } } if (!m.body.act({ t: 'verb', id: p.id, v: 'pull' })) return false; m.tell(['hurt'], { who, where: m.where() }, { ch: m.radio('Medical', 'Common'), quick: true });
   yield 4; const ok = yield* goTo(m, 'medbay'); if (!ok) yield* goTo(m, 'medLobby'); m.f = m.body.feel(); if (m.f.pulling) m.body.act({ t: 'verb', id: m.f.pulling, v: 'pull' }); m.mem.feel(who, { like: 4 }); return ok;
 }
+/** Fire comes back while something feeds it: shut any open canister near the flames. */
+function* shutValves(m: Mind, x: number, y: number, done: Set<number>): Task {
+  for (const c of m.mem.all(/Canister$/).filter((q) => !done.has(q.id) && Math.hypot(q.x - x, q.y - y) < 5).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, 3)) {
+    m.brave = true; const ok = yield* go(m, c.x, c.y, 1.4, true); m.brave = false; if (!ok) continue; const h = m.body.feel().hands.findIndex((q) => !q); if (h >= 0) m.body.act({ t: 'hand', i: h as 0 | 1 }); else yield* free(m);
+    m.body.act({ t: 'tap', id: c.id }); yield 4; const p = m.body.panel(); if (p?.kind === 'can') { done.add(c.id); if (p.open) { m.body.act({ t: 'set', id: c.id, do: 'valve' }); yield 4; m.body.act({ t: 'close' }); return true; } } m.body.act({ t: 'close' });
+  }
+  return false;
+}
 function* firefight(m: Mind, f: Fact): Task {
+  const looked = new Set<number>(); if (f.v >= 3 || f.src !== 'saw') yield* fireproof(m); // told of a fire, assume the worst
   claim(m, 'fire', f.area); let e = yield* fetch(m, /^FireExt/, 'an extinguisher'); if (!e) { const c = yield* reach(m, /^ExtinguisherCabinet/); if (c) { yield* free(m); m.body.act({ t: 'tap', id: c }); yield 5; m.f = m.body.feel(); e = active(m); } } if (!e || !/^FireExt/.test(e.p)) return false;
   for (let i = 0; i < 24; i++) {
     m.look(); const now = m.mem.of('fire', 60).find((q) => q.area === f.area) ?? f; if (dist(m, now.x, now.y) > 3.6) { m.brave = true; const ok = yield* go(m, now.x, now.y, 3.4, true); m.brave = false; if (!ok) return false; continue; }
+    if (i % 3 === 2 || !m.mem.of('fire', 60).some((q) => q.area === f.area && m.now - q.t < 3)) { yield* shutValves(m, now.x, now.y, looked); const x = yield* hold(m, /^FireExt/); if (!x) return false; m.look(); }
     if (!m.mem.of('fire', 60).some((q) => q.area === f.area && m.now - q.t < 3)) { m.tell(['fixed.fire'], { where: m.where(f.area) }, { ch: m.radio('Common') }); m.mem.drop(now); return true; }
     m.body.act({ t: 'tile', x: now.x, y: now.y }); yield 14; if (/empty/i.test(m.toast) && m.now - m.toastAt < 2) { const w = yield* reach(m, /WaterTank|^Sink/); if (!w) return false; m.body.act({ t: 'tap', id: w }); yield 6; }
   }
@@ -55,9 +67,9 @@ function engineer(m: Mind, add: Offer, atmos: boolean) {
     if (cold || low) add({ id: 'engine', name: cold ? 'Start the engine' : 'Refuel the engine', score: 88 - (taken(m, 'engine') ? 45 : 0), why: cold ? 'the station runs on batteries until it is lit' : `about ${Math.round(left)}% fuel left by now`, cites: [e, m.mem.of('claim').find((f) => f.what === 'engine')], run: (m) => part(m, 'Start the engine', engine(m)), cool: 30 });
     else if (age > 5) add({ id: 'power', name: 'Check the power', score: 42 + Math.min(20, age * 2) - (taken(m, 'rounds') ? 15 : 0), why: `nobody has read the gauges for ${Math.round(age)} minutes`, cites: [e, duty(m)], run: (m) => part(m, 'Read the engine', engine(m)), cool: 200 });
   }
-  for (const f of m.mem.of('breach', 25).slice(0, 2)) add({ id: `breach:${f.area}`, name: `Repair the breach in ${m.where(f.area)}`, score: 72 + m.trait('bravery') / 5 - crowded(m, 'breach', f.area) + (m.goal?.id === `breach:${f.area}` ? 12 : 0) - (m.f.hp >= 3 ? 25 : 0), why: 'air is getting out', cites: [f], run: (m) => part(m, 'Repair the breach', breach(m, f)), cool: 8 });
+  for (const f of m.mem.of('breach', 25).slice(0, 2)) if (sunk(m, f)) add({ id: `breach:${f.area}`, name: `Repair the breach in ${m.where(f.area)}`, score: 72 + m.trait('bravery') / 5 - crowded(m, 'breach', f.area) + (m.goal?.id === `breach:${f.area}` ? 12 : 0) - (m.f.hp >= 3 ? 25 : 0), why: 'air is getting out', cites: [f], run: (m) => part(m, 'Repair the breach', breach(m, f)), cool: 8 });
   for (const f of m.mem.of('broken', 30).slice(0, 1)) add({ id: `broken:${f.area}`, name: `Mend the damage in ${m.where(f.area)}`, score: 50, why: 'something is broken there', cites: [f], run: (m) => part(m, 'Mend the wall', mendAll(m, f)), cool: 20 });
-  for (const f of m.mem.of('dark', 30).slice(0, 2)) if (!/maint/.test(f.area)) add({ id: `dark:${f.area}`, name: `Restore power in ${m.where(f.area)}`, score: 62 - crowded(m, 'dark', f.area) * 1.2, why: 'the power is out there', cites: [f, e], run: (m) => part(m, 'Restore the power', repower(m, f)), cool: 70 });
+  for (const f of m.mem.of('dark', 30).slice(0, 2)) if (sunk(m, f) && !/maint/.test(f.area)) add({ id: `dark:${f.area}`, name: `Restore power in ${m.where(f.area)}`, score: 62 - crowded(m, 'dark', f.area) * 1.2, why: 'the power is out there', cites: [f, e], run: (m) => part(m, 'Restore the power', repower(m, f)), cool: 70 });
   for (const f of m.mem.of('noair', 30).slice(0, 1)) if (f.area && !m.mem.has('breach', '', '', 25)) add({ id: `air:${f.area}`, name: `See to the air in ${m.where(f.area)}`, score: atmos ? 68 : 40, why: 'somebody could not breathe there', cites: [f], run: (m) => part(m, 'Put the air right', airfix(m, f.area)), cool: 45 });
   if (atmos && m.can('airround')) { const r = m.mem.of('machine', 1).filter((f) => /^air:/.test(f.what)); add({ id: 'airround', name: 'Check the air alarms', score: 46 - (r[0] && m.now - r[0].t < 120 ? 12 : 0), why: 'the air is their job', cites: [duty(m)], run: (m) => part(m, 'Air alarm rounds', airround(m)), cool: 60 }); }
   if (!has(m, /^SheetSteel/) && m.can('stock')) add({ id: 'stock', name: 'Pick up materials', score: 38, why: 'they carry nothing to mend with', cites: [duty(m)], run: (m) => part(m, 'Pick up materials', stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/])), cool: 400 });

@@ -122,5 +122,5 @@ test('milestone check: 24 bots run a 30-minute shift with working power, food an
   const s = shift(30, 3); expect(s.crashes).toEqual([]); expect(s.deaths).toEqual([]); expect(s.lit).toBeGreaterThan(95); expect(s.smes).toBeGreaterThan(80); expect(s.hungry + s.thirsty).toBe(0); expect(s.did.cook ?? 0).toBeGreaterThan(1); expect(s.did.eat).toBeGreaterThan(15); expect(s.did.harvest).toBeGreaterThan(5); expect(s.did.mop ?? 0).toBeGreaterThan(0); expect(s.stuck.length).toBeLessThan(4);
 }, 120_000);
 test('and when things go wrong: a casualty, a hull breach, a blackout and a fire are all dealt with', () => {
-  const o = trouble(2); expect(o.crashes).toEqual([]); expect(o.deaths).toEqual([]); expect(o.treated).toBeGreaterThan(0); expect(o.holeFixed).toBeGreaterThan(0); expect(o.darkFixed).toBeGreaterThan(0);
+  const o = trouble(2); expect(o.crashes).toEqual([]); expect(o.deaths).toEqual([]); expect(o.treated).toBeGreaterThan(0); expect(o.holeFixed).toBeGreaterThan(0); expect(o.darkFixed).toBeGreaterThan(0); expect(o.fireOut).toBeGreaterThan(0);
 }, 120_000);
