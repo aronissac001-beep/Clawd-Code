@@ -24,6 +24,7 @@ export function drawMarks(g, mk, dx, dy, sp, time, id, reduce = false) {
   if (!mk || !sp) return;
   const u = Math.max(1, Math.round(sp.h / CELL));
   const cx = dx + Math.floor(sp.w / 2);   // the body's centre column
+  dy += ((sp.ty || 12) - 12) * u;   // drawn for a body that starts on row 12: short people and the seated carry it lower
   const px = (ax, ay, col) => { g.fillStyle = col; g.fillRect(cx + ax * u, dy + ay * u, u, u); };
   if (mk.bandage) {
     g.fillStyle = PAL.ink; g.fillRect(cx - 3 * u, dy + 11 * u, 6 * u, 3 * u);
@@ -32,6 +33,6 @@ export function drawMarks(g, mk, dx, dy, sp, time, id, reduce = false) {
   if (mk.bleed) {
     const red = PAL.danger || PAL.ember1;
     px(1, 13, red); px(0, 14, red);
-    if (!reduce) { const ph = ((time * 5 + id * 0.61) | 0) % 6; px(1, 15 + ph, red); }
+    if (!reduce) { const ph = Math.min(((time * 5 + id * 0.61) | 0) % 6, 18 - (sp.ty || 12)); px(1, 15 + ph, red); }
   }
 }

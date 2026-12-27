@@ -145,11 +145,13 @@ export function colonistSprite(c, frame = 0, flip = false, scale = 2, tool = '',
       blanket(p, look, flip);
     }, { after: (p) => p.shadow(12, 20, 7, 1.2, 7) });
   }
-  return bake(key, BW, BH, AX, AY, (p) => {
+  const out = bake(key, BW, BH, AX, AY, (p) => {
     if (flip) { p.g.translate(BW, 0); p.g.scale(-1, 1); }
     drawColonist(p, anc, look, frame, tool, prof, role, carry, { cold });
     if (flip) p.g.setTransform(1, 0, 0, 1, 0, 0);
   }, { after: (p) => p.shadow(12, 21, 4.5, 1.2, 7) });
+  out.ty = bodyRow(anc, frame);   // wound marks sit on the body (art/combat2.js)
+  return out;
 }
 
 /**
@@ -166,6 +168,8 @@ export function restFrame(c, t = 0) {
   return ((t * 0.625 + ((c && c.id) | 0) * 0.37) | 0) & 1 ? FRAME.breath : FRAME.idle;
 }
 
+/** The top row of the body in the cell (12 for a tall people; a short people or a seated person: lower). */
+export function bodyRow(anc, frame = 0) { const G = geom(ANC_IDS.includes(anc) ? anc : 'human', rigOf(anc)); return G.ty + (frame === FRAME.sit || frame === FRAME.eat ? Math.max(0, G.legH - 1) : 0); }
 /** Body rows of a rig: torso (tx, ty, tw, th), head (hx, hy, hw, hh), leg rows; the pre-W4 peoples keep their numbers. */
 function geom(a, rig) {
   if (LEGACY.includes(a)) {

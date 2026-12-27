@@ -194,7 +194,7 @@ export class EntityLayer {
       const m = this.moved('c' + c.id, c.x, c.y, tick);
       if (!inView(c.x, c.y, 40)) continue;
       if (strategic) { this.pips.push(c, m, 0); continue; }
-      const r = this.rec(); r.k = 'col'; r.e = c; r.m = m; r.y = lerp(m.py, m.y, ctx.alpha);
+      const r = this.rec(); r.k = 'col'; r.e = c; r.m = m; r.y = this.over(s, c, lerp(m.py, m.y, ctx.alpha));
       const bed = this.bedUnder(s, c);   // v0.11 ARC: a sleeper lies on the bed, not under it
       if (bed) { r.k = 'sleeper'; r.bed = bed; r.y = (bed.y + ctx.footOf(bed)[1]) * T - 1; }
     }
@@ -306,6 +306,14 @@ export class EntityLayer {
   }
 
   // ---- v0.11 ARC: sleepers in beds (the bed was painted over them, so every bed looked empty at night) ----
+  /** Depth of a person: in front of the stool, shelf or bench edge they stand on (its foot is lower than their feet, so it
+   *  was painted over them). */
+  over(s, c, y) {
+    const occ = s.rt.occ, tx = Math.floor(c.x / T), ty = Math.floor(c.y / T);
+    if (!occ || tx < 0 || ty < 0 || tx >= W || ty >= H) return y;
+    const id = occ[ty * W + tx], b = id >= 0 ? s.bld[id] : null;
+    return b && b.st === 'done' && !isDoorDef(b.def) && !isFloorDef(b.def) ? Math.max(y, (ty + 1) * T - 1) : y;
+  }
   /** The bed this colonist lies asleep in (or rests in), or null. */
   bedUnder(s, c) {
     const ty = c.job && c.job.type;
