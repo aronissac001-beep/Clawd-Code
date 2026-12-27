@@ -75,6 +75,8 @@ function act(label, dataAct, fn, primary = false, disabled = null) {
   return b;
 }
 const signed = (n) => (n > 0 ? '+' + n : String(n));
+/** A circle's name where a line starts ("The Stroke-sworn"). */
+const circleCap = (s, c) => circleName(s, c).replace(/^./, (x) => x.toUpperCase());
 /** A circle's mood word from its standing (colour is never the only signal: the word is always shown). */
 export const moodOf = (st) => (st >= 10 ? 'content' : st > -10 ? 'uneasy' : st > -30 ? 'aggrieved' : 'angry');
 const moodWord = (st) => t('council.mood.' + moodOf(st | 0));
@@ -96,7 +98,7 @@ export function voteTally(s, law, opt) {
   const out = { need, total, seats: seats.length > 0, yes: 0, no: 0, needN: 0, rows: [] };
   for (const [cid, n] of seats) {
     const c = circleById(s, cid), v = st.get(cid) | 0;
-    out.rows.push({ cid, name: circleName(s, c), n, stance: v });
+    out.rows.push({ cid, name: circleCap(s, c), n, stance: v });
     if (v > 0) out.yes += n; else if (v < 0) out.no += n;
   }
   out.needN = need === 'twothirds' ? Math.ceil((2 * total) / 3) : Math.floor(total / 2) + 1;   // moot.js carries()
@@ -149,7 +151,7 @@ function circlesSub(el, ctx) {
   const list = activeCircles(s).slice().sort((a, b) => (b.pw | 0) - (a.pw | 0) || (a.id < b.id ? -1 : 1));
   if (!list.length) el.append(h('p.ec-note', { text: t('council.noCircles') }));
   for (const c of list) {
-    const lines = [main(t('council.circleLine', { name: circleName(s, c), fam: famWord(c), pw: c.pw | 0 })),
+    const lines = [main(t('council.circleLine', { name: circleCap(s, c), fam: famWord(c), pw: c.pw | 0 })),
       help(t('council.standingLine', { st: signed(c.st | 0), mood: moodWord(c.st) }))];
     const p = pets.find((x) => x.c === c.id);
     if (p) { const row = def('circleDemand', p.d); lines.push(help(t('council.wants', { what: row ? row.text : p.d }))); }
@@ -166,7 +168,7 @@ function openCircle(ctx, cid) {
     const s = ctx.s, c = circleById(s, cid);
     if (!c) { el.append(h('p.ec-note', { text: t('council.gone') })); return; }
     const row = rowOf(c);
-    el.append(h('h3.ec-sub', { text: circleName(s, c) }));
+    el.append(h('h3.ec-sub', { text: circleCap(s, c) }));
     if (row && row.text) el.append(h('p.ec-note', { text: row.text }));
     el.append(info([main(t('council.circleLine', { name: famWord(c), fam: t('council.members', { n: membersOf(s, cid).length }), pw: c.pw | 0 })),
       help(t('council.standingLine', { st: signed(c.st | 0), mood: moodWord(c.st) }))], { 'data-row': 'cou-circle-facts' }));
@@ -237,7 +239,7 @@ function mootSub(el, ctx) {
     el.append(h('h3.ec-sub', { text: t('council.seatsH', { n: seats.reduce((a, x) => a + x[1], 0) }) }));
     for (const [cid, k] of seats.slice().sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))) {
       const c = circleById(s, cid);
-      el.append(info([main(t('council.seatRow', { name: circleName(s, c), n: k })), help(t('council.standingLine', { st: signed(c.st | 0), mood: moodWord(c.st) }))], { 'data-row': 'cou-seat' }));
+      el.append(info([main(t('council.seatRow', { name: circleCap(s, c), n: k })), help(t('council.standingLine', { st: signed(c.st | 0), mood: moodWord(c.st) }))], { 'data-row': 'cou-seat' }));
     }
   }
   let v = null;

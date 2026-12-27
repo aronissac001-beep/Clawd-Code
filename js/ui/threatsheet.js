@@ -118,6 +118,8 @@ function nextLine(c) {
 }
 
 const row44 = { minHeight: '44px' };
+/** Has this civ any word of the hold (a report, or a step already taken)? */
+const aware = (c) => !!c.heard || c.stage > 0;
 /** Hold > Threats (9.2). */
 export function threatsPane(el, ctx) {
   const s = ctx.s, box = h('div.ec-threats', { 'data-pane': 'threats' });
@@ -127,10 +129,10 @@ export function threatsPane(el, ctx) {
   {
     const hot = M.civs.filter((c) => c.stage >= 2).length, S0 = M.standing;
     box.append(tiles([
-      { ic: 'eye', label: t('mx.thr.watching'), value: M.civs.length, sub: hot ? t('mx.thr.hot', { n: hot }) : t('mx.thr.calm'), tone: hot ? 'warn' : 'good' },
+      { ic: 'eye', label: t('mx.thr.watching'), value: M.civs.filter(aware).length, sub: hot ? t('mx.thr.hot', { n: hot }) : t('mx.thr.calm'), tone: hot ? 'warn' : 'good' },
       { ic: 'gold', label: t('threats.wealth'), value: groupDigits(S0.wealth) },
       { ic: 'pop', label: t('threats.people'), value: S0.people },
-      { ic: 'crown', label: t('threats.fame'), value: t('threats.fame.' + fameWord(S0.fame)) },
+      { ic: 'crown', label: t('threats.fame'), value: t('threats.fame.' + fameWord(S0.fame)), sub: S0.fame || null },
     ], { cls: 'ec-tiles-4' }));
   }
   box.append(h('h3.ec-sub', { text: t('threats.knows') }));
@@ -138,7 +140,7 @@ export function threatsPane(el, ctx) {
   for (const c of M.civs) {
     const lines = [h('span.ec-row-n', { style: { display: 'flex', gap: '8px', alignItems: 'baseline', minWidth: '0' } },
       h('span', { text: c.name + (c.liege ? t('threats.liegeMark') : ''), style: { flex: '1 1 auto', minWidth: '0', overflowWrap: 'anywhere' } }),
-      h('b.ec-threat-stage', { 'data-stage': c.word, text: t('threats.stage.' + c.word), style: { flex: 'none' } }))];
+      h('b.ec-threat-stage', { 'data-stage': c.word, text: t('threats.stage.' + (aware(c) ? c.word : 'unaware')), style: { flex: 'none' } }))];
     lines.push(h('span.ec-row-help', { text: c.heard ? t('threats.heard', { n: c.heard.people, v: groupDigits(c.heard.wealth), day: c.heard.day + 1 }) : t('threats.heardNothing') }));
     if (thr) { const nx = nextLine(c); if (nx) lines.push(h('span.ec-row-help', { text: nx })); }
     const civId = /^\d+$/.test(c.key) ? +c.key : null;
@@ -152,10 +154,7 @@ export function threatsPane(el, ctx) {
   box.append(h('h3.ec-sub', { text: t('threats.standing') }));
   const facts = h('div.ec-facts', { 'data-standing': '1' });
   const fact = (k, v) => facts.append(h('div.ec-fact', null, h('span', { text: k }), h('b', { text: v })));
-  fact(t('threats.wealth'), groupDigits(S.wealth));
   fact(t('threats.exported'), groupDigits(S.exported));
-  fact(t('threats.people'), String(S.people));
-  fact(t('threats.fame'), t('threats.fameV', { w: t('threats.fame.' + fameWord(S.fame)), n: S.fame }));
   fact(t('threats.noise'), t('threats.noise.' + noiseWord(S.noise)));
   fact(t('threats.anger'), t('threats.anger.' + angerWord(S.anger)));
   box.append(facts);

@@ -15,7 +15,7 @@
 // Strings: the 'hold.*' rows of strings-en.js (G25); the code moved from colonyui.js keeps its words until W7.7.
 // W6.4a: a fifth tab, Creeds, on holds that keep creeds (realm holds: js/game/people/creed.js creedsView): the creeds
 // the hold keeps, their faithful, tenets, shrine and yearly rite, and how many conversion talks there have been.
-// t-keys: hold.tab.* hold.intro.* hold.seg.*
+// t-keys: hold.tab.* hold.intro.* hold.seg.* holdui.noHall.*
 import { h, onTap, icon } from './kit.js';
 import { tiles, secHead, irow, empty } from './widgets.js';
 import { knownDeposits, openMinerals } from './ores.js';   // v0.9.8 ORE
@@ -23,6 +23,7 @@ import { itemThumb } from './thumbs.js';
 import { itemValue, itemUse } from './iteminfo.js';
 import { t } from './strings.js';
 import { def, all } from '../game/core/content.js';
+import { idx } from '../game/core/grid.js';
 import { dayOf, seasonOf, yearOf, SEASON_NAMES, dayOfSeason } from '../game/core/time.js';
 import { tierView } from '../game/colony/tiers.js';
 import { computeWealth } from '../game/colony/wealth.js';
@@ -35,6 +36,8 @@ import { foodDays } from '../data/advice.js';   // the HUD chip's count, so the 
 import { fuelStockDays } from '../game/world/fuel.js';
 import { officesView } from '../game/colony/offices.js';
 import { hallsView, visitorsOf } from '../game/colony/visitors.js';
+import { locsOf } from '../game/colony/tavern.js';
+import { inStockpile } from '../game/work/items.js';
 import { renownLines } from '../game/colony/renown.js';
 import { birthsOn } from '../game/people/family.js';
 import { peopleList } from './rolesui.js';
@@ -74,7 +77,7 @@ const keysOf = (s) => [...HOLD_KEYS, ...(creedRec(s) ? [CREEDS_KEY] : []), ...(a
 const OLD_TO_KEY = { Creeds: 'creeds', Overview: 'overview', Hold: 'overview', Chronicle: 'overview', Stock: 'stock', treasury: 'stock', Research: 'research', Offices: 'offices', Justice: 'offices', Halls: 'overview', Threats: 'threats', Tavern: 'tavern', Council: 'council', Character: 'character' };
 const PEOPLE_TABS = { People: t('holdui.list'), Work: t('holdui.list'), Schedule: t('holdui.schedule'), Military: t('holdui.list') };
 /** UI memory (never saved): the Offices tab's and the Stock tab's segments. */
-const mem = { seg: 'offices', stock: 'goods' };
+const mem = { seg: 'offices', stock: 'goods', chron: 'story' };
 const tabLabel = (k) => t('hold.tab.' + k);
 
 /** The Hold sheet. tab: a HOLD_KEYS key or an old Colony tab name. */
@@ -150,17 +153,11 @@ function overviewTab(el, ctx) {
       { ic: 'flame', label: t('mx.fuelDays'), value: fu >= 99 ? '-' : fu, sub: fu >= 99 ? t('mx.noFires') : t('mx.days'), tone: fu < 3 ? 'warn' : '' },
     ], { cls: 'ec-tiles-4' }));
   }
-  el.append(line(t('hold.ov.wealth', { wealth: groupDigits(w ? w.total : 0), renown: renownWord(s) })));
-  if (S2) {
-    let food = 0, fuel = 0;
-    try { food = Math.min(99, Math.floor(foodDays(s))); } catch (_) { food = 0; }
-    try { fuel = Math.floor(fuelStockDays(s)); } catch (_) { fuel = 99; }
-    el.append(line(fuel >= 99 ? t('hold.ov.suppliesNoFire', { food }) : t('hold.ov.supplies', { food, fuel }), 'hold-supplies', null, food < 3 ? 'warn' : null));
-  }
   // the threat in sight: the row jumps to the edge it comes from
   let th = null;
   try { th = chipView(s); } catch (_) { th = null; }
   el.append(th ? line(t('hold.ov.threat', { what: th.label }), 'hold-threat', () => { ctx.closeSheet(); jumpToEdge(ctx, th.view); }, th.tone || 'warn') : line(t('hold.ov.noThreat'), 'hold-threat'));
+  tierBlock(el, ctx);
   if (S2) {
     let offs = [];
     try { offs = officesView(s); } catch (_) { offs = []; }
@@ -168,7 +165,7 @@ function overviewTab(el, ctx) {
     el.append(line(t('hold.ov.offices', { n: held.length, m: open.length }), 'hold-go-offices', () => goTab(ctx, 'offices')));
     let vis = [];
     try { vis = visitorsOf(s); } catch (_) { vis = []; }
-    el.append(line(vis.length ? t('hold.ov.visitors', { n: vis.length }) : t('hold.ov.noVisitors'), 'hold-halls', () => openHalls(ctx)));
+    el.append(line(t('hold.ov.halls', { n: vis.length, renown: renownWord(s) }), 'hold-halls', () => openHalls(ctx)));
     // v0.8 MED: the Hospital card (Hold > Hospital, two taps from the map)
     if (hospitalOn()) { const r = hospitalRow(s); el.append(line(r.text, 'hold-hospital', () => openHospital(ctx), r.tone)); }
     // v0.9 GOL: the Goals row (Hold > Goals; GOALS2 only)
@@ -176,7 +173,7 @@ function overviewTab(el, ctx) {
   }
   const deeds = S2 ? all('deed') : [];
   el.append(line(deeds.length ? t('hold.ov.chronicle', { n: (s.colony.deeds || []).length, m: deeds.length }) : t('hold.chronicle'), 'hold-chronicle', () => openChronicle(ctx)));
-  tierBlock(el, ctx);
+  wealthBlock(el, w);
   seasonBlock(el, ctx, false);
 }
 
@@ -220,15 +217,16 @@ function tierBlock(el, ctx) {
     for (const x of n.techs || []) asks.append(h('div.ec-fact' + (x.done ? '' : '.warn'), { 'data-need': 'tech-' + x.id }, h('span', { text: x.name }), h('b', { text: x.done ? t('holdui.known') : t('holdui.notKnownYet') })));
     if (asks.childNodes.length) el.append(asks);
     { let st = null; try { st = tierStep(s); } catch (_) { st = null; }   // v0.10 TREE: one thing missing: say what to do, with a button
-      if (st) { const b = h('button.ec-act.primary.ec-tt-go', { type: 'button', 'data-act': 'tier-go', text: st.label }); onTap(b, () => runGo(ctx, st)); el.append(h('p.ec-note', { text: st.why }), b); } }
-    el.append(h('p.ec-note', { text: t('holdui.allThreeMustHold') }));
+      if (st) { const b = h('button.ec-act.primary.ec-tt-go', { type: 'button', 'data-act': 'tier-go', text: st.label }); onTap(b, () => runGo(ctx, st)); el.append(h('p.ec-note', { text: st.why }), b); }
+      else el.append(h('p.ec-note', { text: t('holdui.allThreeMustHold') })); }
   }
-  let w = null;
-  try { w = computeWealth(s); } catch (_) { w = null; }
+}
+/** What the wealth is made of (computeWealth's parts, in coins: they add up to the total). */
+function wealthBlock(el, w) {
   if (w) el.append(banner('gold', t('holdui.wealth2', { total: groupDigits(w.total) })), h('div.ec-facts', null,
-    h('div.ec-fact', null, h('span', { text: t('holdui.goods') }), h('b', { text: String(Math.round(w.items / 10)) })),
-    h('div.ec-fact', null, h('span', { text: t('holdui.buildings') }), h('b', { text: String(Math.round(w.bld / 10)) })),
-    h('div.ec-fact', null, h('span', { text: t('holdui.people') }), h('b', { text: String(w.pop) }))), h('p.ec-note', { text: t('holdui.raidsGrowWithWealth') }));
+    h('div.ec-fact', null, h('span', { text: t('holdui.goods') }), h('b', { text: groupDigits(w.items) })),
+    h('div.ec-fact', null, h('span', { text: t('holdui.buildings') }), h('b', { text: groupDigits(w.bld) })),
+    h('div.ec-fact', null, h('span', { text: t('holdui.people') }), h('b', { text: groupDigits(w.pop) }))), h('p.ec-note', { text: t('holdui.raidsGrowWithWealth') }));
 }
 /** Season, weather, the storyteller and the day. */
 function seasonBlock(el, ctx, titled = true) {
@@ -247,6 +245,7 @@ function seasonBlock(el, ctx, titled = true) {
 
 /** "Hold / Chronicle": the hold's history as it happened and the deeds it works toward. */
 export function openChronicle(ctx) {
+  mem.chron = 'story';
   ctx.openSheet(t('hold.chronicle'), (el) => chronicleTab(el, ctx), { push: true });
 }
 
@@ -298,7 +297,12 @@ function hallsTab(el, ctx) {
   try { hv = hallsView(s); } catch (_) { hv = []; }
   if (!hv.length) { el.append(h('p.ec-note', { text: t('hold.halls.none') })); return; }
   el.append(banner('merchant', t('holdui.hallsAndVisitors')));
-  for (const x of hv) el.append(h('div.ec-thought.ec-hall.' + (x.count ? 'good' : 'bad'), null, h('span.ec-thought-n', { text: x.name }), h('span.ec-thought-w', { text: x.visitors.length ? x.visitors.map((v) => `${v.name} (${v.kind.toLowerCase()})`).join(', ') : x.count ? t('holdui.noVisitorsNow') : t('holdui.noneYet') }), h('b', { text: String(x.count) })));
+  const taverns = locsOf(s);   // the hold's named taverns (T.5) are its tavern halls
+  for (const x of hv) {
+    const names = x.id === 'tavern' ? taverns.map((l) => l.name) : [], here = x.count || names.length || x.visitors.length;
+    el.append(h('div.ec-thought.ec-hall.' + (here ? 'good' : 'bad'), null, h('span.ec-thought-n', { text: names.length ? `${x.name}: ${names.join(', ')}` : x.name }),
+      h('span.ec-thought-w', { text: x.visitors.length ? x.visitors.map((v) => `${v.name} (${v.kind.toLowerCase()})`).join(', ') : here ? t('holdui.noVisitorsNow') : t('holdui.noHall.' + x.id) })));
+  }
   guestsSection(el, ctx);   // v0.9 VIS: the Guests list (GUESTS2 only)
 }
 
@@ -317,8 +321,12 @@ function stockTab(el, ctx) {
   // v0.9.8 ORE: the Minerals list (every known deposit, Go to and Mine all)
   { let n = 0; try { n = knownDeposits(ctx.s).length; } catch (_) { n = 0; }
     el.append(irow({ act: 'stock-minerals', ic: 'pick', title: t('ore.min.row'), sub: t('ore.min.rowSub', { n }), fn: () => { ctx.closeSheet(); openMinerals(ctx); } })); }
-  const tot = new Map();
-  for (const it of s.items) if (it && !it.f) tot.set(it.k, (tot.get(it.k) || 0) + it.n);
+  const tot = new Map(), stored = new Map();
+  for (const it of s.items) {
+    if (!it || it.f) continue;
+    tot.set(it.k, (tot.get(it.k) || 0) + it.n);
+    if (inStockpile(s, idx(it.x, it.y, it.z | 0))) stored.set(it.k, (stored.get(it.k) || 0) + it.n);
+  }
   if (!tot.size) { el.append(empty('crate', t('mx.emptyStock'), t('holdui.nothingInStock'))); return; }
   const cats = all('itemCat');
   const topOf = (cat) => { const c = cats.find((x) => x.id === cat); return c && c.parent ? c.parent : cat; };
@@ -336,7 +344,7 @@ function stockTab(el, ctx) {
     el.append(secHead(CAT_IC[g] || 'crate', `${c ? c.name : g} (${list.reduce((n, [k]) => n + tot.get(k), 0)})`));
     for (const [k, d] of list) {
       const n = tot.get(k);
-      const row = irow({ act: 'stock-' + k, art: itemThumb(d, 32) || undefined, ic: CAT_IC[g] || 'crate', title: d.name, sub: t('mx.stockSub', { use: itemUse(d), v: itemValue(d, null, 0, n) }), right: n, fn: () => { const it = s.items.find((x) => x && x.k === k); if (it) { ctx.closeSheet(); if (ctx.setLevel && it.z !== undefined) ctx.setLevel(it.z | 0); ctx.centerOn((it.x + 0.5) * 32, (it.y + 0.5) * 32); ctx.select({ kind: 'item', id: it.id, tile: it.y * s.w + it.x + (it.z | 0) * s.w * s.h, x: it.x, y: it.y }); } } });
+      const row = irow({ act: 'stock-' + k, art: itemThumb(d, 32) || undefined, ic: CAT_IC[g] || 'crate', title: d.name, sub: t('mx.stockSub', { use: itemUse(d), v: itemValue(d, null, 0, n) }) + (n > (stored.get(k) || 0) ? t('mx.stockLoose', { n: n - (stored.get(k) || 0) }) : ''), right: n, fn: () => { const it = s.items.find((x) => x && x.k === k); if (it) { ctx.closeSheet(); if (ctx.setLevel && it.z !== undefined) ctx.setLevel(it.z | 0); ctx.centerOn((it.x + 0.5) * 32, (it.y + 0.5) * 32); ctx.select({ kind: 'item', id: it.id, tile: it.y * s.w + it.x + (it.z | 0) * s.w * s.h, x: it.x, y: it.y }); } } });
       el.append(row);
     }
   }
@@ -345,6 +353,11 @@ function stockTab(el, ctx) {
 // ---- Chronicle (9.9) ------------------------------------------------------------------------------------------
 function chronicleTab(el, ctx) {
   const s = ctx.s;
+  const deeds = S2 ? all('deed') : [];
+  if (deeds.length) {   // the deeds came after 120 lines of story, where nobody found them
+    el.append(segments(ctx, 'chron', ['story', 'deeds'], t('hold.chronicle')));
+    if (mem.chron === 'deeds') { deedRows(el, s, deeds); return; }
+  }
   const list = s.chron || [];
   if (!list.length) el.append(h('p.ec-note', { text: t('holdui.nothingWrittenYetThe') }));
   let lastYear = null;
@@ -353,16 +366,16 @@ function chronicleTab(el, ctx) {
     if (y !== lastYear) { lastYear = y; el.append(h('h3.ec-sub', { text: t('holdui.year', { v1: y + 1 }) })); }
     el.append(h('div.ec-log', null, h('span.ec-log-d', { text: e[1] === 'year' ? t('holdui.summary') : `${SEASON_NAMES[seasonOf(tick)]} ${dayOfSeason(tick) + 1}` }), h('span.ec-log-t', { text: chronLine(e) })));
   }
-  const deeds = all('deed');
-  if (S2 && deeds.length) {
-    const done = s.colony.deeds || [];
-    el.append(h('h3.ec-sub', { text: t('holdui.deedsOf', { length: done.length, length2: deeds.length }) }));
-    const rows = deeds.slice().sort((a, b) => (done.includes(b.id) ? 1 : 0) - (done.includes(a.id) ? 1 : 0));
-    for (const d of rows) {
-      const ok = done.includes(d.id);
-      let p = 0; try { p = deedProgress(s, d); } catch (_) { p = 0; }
-      el.append(h('div.ec-thought.' + (ok ? 'good' : 'bad') + '.ec-deed', null, h('span.ec-thought-n', { text: d.name }), h('span.ec-thought-w', { text: ok ? t('holdui.done') : d.text || '' }), h('b', { text: ok ? '' : `${p}/${d.goal.n}` })));
-    }
+}
+/** The deeds: the open ones first (what to do and how far), then the done ones. */
+function deedRows(el, s, deeds) {
+  const done = s.colony.deeds || [];
+  el.append(h('h3.ec-sub', { text: t('holdui.deedsOf', { length: done.length, length2: deeds.length }) }));
+  const rows = deeds.slice().sort((a, b) => (done.includes(a.id) ? 1 : 0) - (done.includes(b.id) ? 1 : 0));
+  for (const d of rows) {
+    const ok = done.includes(d.id);
+    let p = 0; try { p = deedProgress(s, d); } catch (_) { p = 0; }
+    el.append(h('div.ec-thought.' + (ok ? 'good' : 'bad') + '.ec-deed', null, h('span.ec-thought-n', { text: d.name }), h('span.ec-thought-w', { text: ok ? t('holdui.done') : d.text || '' }), h('b', { text: ok ? '' : `${p}/${d.goal.n}` })));
   }
 }
 
@@ -420,6 +433,7 @@ function legacyHoldTab(el, ctx) {
     lawsSwitch(el, ctx.s, ctx, () => ctx.refreshSheet());
   }
   tierBlock(el, ctx);
+  { let w = null; try { w = computeWealth(s); } catch (_) { w = null; } wealthBlock(el, w); }
   seasonBlock(el, ctx, true);
   if (S2) factionsBlock(el, ctx, true);
 }

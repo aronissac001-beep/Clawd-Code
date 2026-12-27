@@ -46,6 +46,8 @@ import { shutInPeople } from '../game/work/escape.js';
 import { billHeld, pieceHeld } from '../game/work/needfirst.js';
 import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
+import { inStockpile } from '../game/work/items.js';
+import { footprint } from '../game/world/power.js';
 import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
 import { engravePeek } from './engraveui.js';   // v0.8 ENG: the engraving's words
 /** v0.9.1: the engraving's words, clamped to two lines (one in short landscape); a tap shows them all (and the full text). */
@@ -289,11 +291,12 @@ function peekBody(ctx, sel) {
     if (hasBills(d)) acts.push([$t('peek.bills'), () => openSubjectSheet(ctx, sel, $t('peek.bills')), 'bills']);
     else acts.push([$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details']);
     if (b.st === 'done') {
-      const lv = d.levels && d.levels[(b.lvl | 0) - 1];
-      acts.push([$t('peek.upgrade'), () => (lv ? ctx.send({ t: 'upgrade', bId: b.id }, $t('peek.plannedBuildersBringWhat', { v1: lv.name || d.name + ' upgrade' })) : ctx.toast($t('peek.hasNoUpgrade', { name: d.name }))), 'upgrade', !lv]);
+      const up = upgradeAct(ctx, b, d);
+      if (up) acts.push([...up, 'upgrade']);
+      acts.push([...takeDownAct(ctx, b), 'takedown']);
     }
     if (tv && tv.sub) acts.unshift(tv.act);
-    else acts.push([$t('peek.copy'), () => copyRoom(ctx, rid), 'copy', !rid]);
+    else if (rid) acts.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'copy']);
     // C9.6: a finished lever, plate, rod line, timer or counter: Link (tap targets on the map), then Pull or Set
     const la = linkActs(ctx, b);
     // v0.10.1 MUI: a machine reads as one sentence with its controls, says what is wrong and has the one fix
@@ -328,7 +331,7 @@ function peekBody(ctx, sel) {
     const mix = mixItemName(it.k, it.m), ith = (mix && mixThumb(it.k, it.m, 32)) || itemThumb(def('item', it.k), 36, it.m);   // v0.10.3 AUI
     const head = h('div.ec-peek-head', null, ith ? h('span.ec-peek-ic.ec-peek-art', null, ith) : h('span.ec-peek-ic', { html: icon(it.k === 'wood' ? 'wood' : it.k === 'stone' || it.k === 'block' ? 'stone' : 'crate') }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name' + (mix ? '.ec-alch-name' : ''), null, h('b', { text: mix ? `${mix} x${it.n}` : `${it.m && def('material', it.m) ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
-        h('div.ec-peek-sub', { text: `${it.f ? $t('peek.forbidden') : s.L.zone[idx(it.x, it.y)] ? $t('peek.inAStockpile') : $t('peek.onTheGround')}${it.q !== 1 && def('item', it.k) && (def('item', it.k).tags || []).includes('unique') ? ' · ' + QUALITY[it.q] : ''}` })));
+        h('div.ec-peek-sub', { text: `${it.f ? $t('peek.forbidden') : inStockpile(s, idx(it.x, it.y, it.z | 0)) ? $t('peek.inAStockpile') : $t('peek.onTheGround')}${it.q !== 1 && def('item', it.k) && (def('item', it.k).tags || []).includes('unique') ? ' · ' + QUALITY[it.q] : ''}` })));
     return { head, acts: [
       [it.f ? $t('peek.allow') : $t('peek.forbid'), () => ctx.send({ t: 'forbid', ids: [it.id], on: !it.f }, it.f ? $t('peek.allowed') : $t('peek.forbiddenNobodyTouchesIt')), 'forbid'],
       [$t('peek.haulNow'), () => haulNow(ctx, it), 'haul', it.f],
@@ -400,6 +403,18 @@ function peekBody(ctx, sel) {
   return { head, acts: acts.slice(0, 3) };
 }
 
+/** [label, fn]: the next level of a finished building; null when it has none. */
+function upgradeAct(ctx, b, d) {
+  const lv = d.levels && d.levels[(b.lvl | 0) - 1];
+  return lv ? [$t('peek.upgrade'), () => ctx.send({ t: 'upgrade', bId: b.id }, $t('peek.plannedBuildersBringWhat', { v1: lv.name || d.name + ' upgrade' }))] : null;
+}
+/** [label, fn]: mark a finished building to be taken down, or clear the mark. */
+function takeDownAct(ctx, b) {
+  if (!b.dcon) return [$t('peek.takeDown'), () => ctx.send({ t: 'deconstruct', ids: [b.id] }, $t('peek.takeDownMarked'))];
+  const [x0, y0, x1, y1] = footprint(b);
+  return [$t('peek.keep'), () => ctx.send({ t: 'cancelRect', rect: { x0, y0, x1, y1, z: b.z | 0 }, kinds: ['bp'] }, $t('peek.keepSaid'))];
+}
+
 /** Copy a room as a template (10.11) and say where to paste it. */
 export function copyRoom(ctx, rid) {
   if (!rid) { ctx.toast($t('peek.selectAWallDoor')); return null; }
@@ -451,9 +466,13 @@ export function contextItems(ctx, target, colSel) {
     if (b.st !== 'done') prio($t('peek.build'), 'build', { id: b.id, kind: 'bld' });
     else if (d && d.workbench) prio($t('peek.craft'), 'craft', { id: b.id, kind: 'bld' });
     const rid = roomAt(s, idx(b.x, b.y, b.z | 0));
-    out.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'ctx-copy']);
+    if (rid) out.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'ctx-copy']);
     if (d && hasBills(d) && b.st === 'done') out.push([$t('peek.bills'), () => openSubjectSheet(ctx, { kind: 'building', id: b.id }, $t('peek.bills')), 'ctx-bills']);
-    if (d && d.levels) out.push([$t('peek.upgrade'), () => ctx.toast($t('peek.needs', { v1: d.levels[0].name, v2: (def('tier', d.levels[0].tier) || { name: d.levels[0].tier }).name })), 'ctx-upgrade']);
+    if (b.st === 'done') {
+      const up = d && upgradeAct(ctx, b, d);
+      if (up) out.push([...up, 'ctx-upgrade']);
+      out.push([...takeDownAct(ctx, b), 'ctx-takedown']);
+    }
     return out;
   }
   if (target.kind === 'item') {

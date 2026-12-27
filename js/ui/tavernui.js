@@ -163,7 +163,7 @@ function tavernSub(el, ctx, loc) {
   el.append(rowBtn('tav-keeper', [main(kp ? t('tav.keeperIs', { name: kp.name, n: level(kp, 'social') }) : t('tav.noKeeper')), help(t('tav.keeperHelp'))], () => openPicker(ctx, loc, 'keeper')));
   const kegs = v.kegs.length ? v.kegs.map((k) => t('tav.keg', { what: k.drink ? (def('item', k.drink) || { name: k.drink }).name : t('tav.empty'), n: k.n, m: TAV.keg.units })).join(', ') : t('tav.noKegs');
   el.append(h('div.ec-row', { 'data-row': 'tav-kegs', style: row44 }, h('span', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } }, main(t('tav.kegs')), help(kegs))));
-  el.append(h('div.ec-row' + (v.shortOfCups ? '.warn' : ''), { 'data-row': 'tav-drink', style: row44 }, main(t('tav.drink', { days: v.drinkDays, n: v.vessels, ok: v.shortOfCups ? t('tav.cupsShort') : t('tav.cupsOk') }))));
+  el.append(h('div.ec-row' + (v.shortOfCups ? '.warn' : ''), { 'data-row': 'tav-drink', style: row44 }, h('span', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } }, main(t('tav.drink', { days: v.drinkDays })), help(v.shortOfCups ? t('tav.cupsShort', { n: v.vessels, m: Math.ceil(v.seats / TAV.cupsPerSeats), seats: v.seats }) : t('tav.cupsOk', { n: v.vessels, seats: v.seats })))));
   // the rules
   el.append(h('h3.ec-sub', { text: t('tav.rules') }));
   el.append(h('div.ec-row-help', { text: t('tav.openTo'), style: { margin: '4px 0' } }));

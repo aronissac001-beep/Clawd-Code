@@ -1345,7 +1345,8 @@ body.land .ec-lv-capsule { align-items: flex-start; }
 .ec-menu-ic .ic { width: 20px; height: 20px; }
 .ec-menu-row .ec-row-s { color: var(--dim); }
 /* Settings: a sticky jump strip, group heads, pixel-art switches (44 x 28 inside 52 pt rows) */
-body .ec-strip.ec-setjump { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 4px 0 0; background: var(--surface-2); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.ec-setjump-bar { position: sticky; top: 0; z-index: 2; padding-top: 4px; background: var(--surface); box-shadow: 0 -8px 0 var(--surface), 0 2px 0 rgba(0, 0, 0, 0.35); }
+body .ec-strip.ec-setjump { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 0; background: var(--surface-2); }
 body .ec-setjump .ec-strip-tab { flex: none; min-width: 0; padding: 0 12px; color: var(--text); }
 .ec-setgroup { scroll-margin-top: 60px; }
 .ec-row.ec-swrow { min-height: 52px; padding: 4px; }

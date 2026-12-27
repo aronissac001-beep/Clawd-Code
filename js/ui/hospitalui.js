@@ -38,6 +38,13 @@ export function illnessName(ill) {
 /** The day of the illness (immunity grows immPerDay a day from 0). */
 export const sickDay = (ill) => Math.floor((ill.imm | 0) / (FIX * Math.max(1, (illDef(ill.id) || { immPerDay: 20 }).immPerDay))) + 1;
 
+/** Who tends the hurt: first = Care is their main work (priority 1 or 2), help = they do it when nothing else waits. */
+function docsOf(s) {
+  const w = WORK_IDS.indexOf('care'), all = s.col.filter((c) => !c.hp.dead && isDoctor(c)), first = all.filter((c) => c.prio[w] <= 2).length;
+  return { first, help: all.length - first };
+}
+const docWord = (s) => { const d = docsOf(s); return d.help ? t('med.docsHelp', { n: d.first, m: d.help }) : String(d.first); };
+
 export function openHospital(ctx) {
   ctx.openSheet(t('med.title'), (el) => hospitalPane(el, ctx), { push: true });
 }
@@ -59,7 +66,7 @@ export function hospitalPane(el, ctx) {
   const draw = () => {
     el.textContent = '';
     const hs = hospitalsView(s), kits = kitsOf(s);
-    const docs = s.col.filter((c) => !c.hp.dead && isDoctor(c)).length;
+    const docs = docWord(s);
     const waiting = s.col.filter((c) => !c.hp.dead && waitingFor(c)).sort((a, b) => dangerOf(a, surgeryNeed) - dangerOf(b, surgeryNeed) || a.id - b.id);
     if (!hs.length) el.append(h('p.ec-note', { 'data-med': 'none', text: t('med.none') }));
     for (const hos of hs) {
@@ -67,7 +74,7 @@ export function hospitalPane(el, ctx) {
       card.append(h('b.ec-med-h', { text: t('med.head', { tier: hos.tier.charAt(0).toUpperCase() + hos.tier.slice(1), beds: hos.beds, tables: hos.tables }) }));
       card.append(h('div.ec-facts', null,
         h('div.ec-fact', null, h('span', { text: t('med.patients') }), h('b', { text: String(hos.patients.length) })),
-        h('div.ec-fact', null, h('span', { text: t('med.doctors') }), h('b', { text: String(docs) })),
+        h('div.ec-fact', null, h('span', { text: t('med.doctors') }), h('b', { text: docs })),
         h('div.ec-fact', null, h('span', { text: t('med.kits') }), h('b', { text: String(kits.kits) })),
         h('div.ec-fact', null, h('span', { text: t('med.splints') }), h('b', { text: String(kits.splints) }))));
       card.append(toggle(ctx, hos, draw));
@@ -75,7 +82,7 @@ export function hospitalPane(el, ctx) {
       el.append(card);
     }
     if (!hs.length) el.append(h('div.ec-facts', null,
-      h('div.ec-fact', null, h('span', { text: t('med.doctors') }), h('b', { text: String(docs) })),
+      h('div.ec-fact', null, h('span', { text: t('med.doctors') }), h('b', { text: docs })),
       h('div.ec-fact', null, h('span', { text: t('med.kits') }), h('b', { text: String(kits.kits) }))));
     el.append(h('h3.ec-sub', { text: waiting.length ? t('med.waiting') : t('med.nobody') }));
     for (const p of waiting.slice(0, 12)) {
@@ -130,7 +137,6 @@ const contagiousRow = (d) => (d.contagionPct | 0) > 0;
 /** The Overview row of the Hold sheet: "Hospital: 2 waiting, 1 doctor" (warn while someone waits for surgery or a splint). */
 export function hospitalRow(s) {
   const waiting = s.col.filter((c) => !c.hp.dead && waitingFor(c));
-  const docs = s.col.filter((c) => !c.hp.dead && isDoctor(c)).length;
   const urgent = waiting.some((c) => dangerOf(c, surgeryNeed) <= 2);
-  return { text: hospitalsView(s).length ? t('med.row', { n: waiting.length, d: docs }) : t('med.rowNone', { n: waiting.length }), tone: urgent ? 'warn' : null };
+  return { text: hospitalsView(s).length ? t('med.row', { n: waiting.length, d: docsOf(s).first }) : t('med.rowNone', { n: waiting.length }), tone: urgent ? 'warn' : null };
 }
