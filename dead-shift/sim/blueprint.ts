@@ -6,7 +6,7 @@ import { DIRS, HV, LV, MV, SUPPLY, WASTE } from './map.ts';
 import type { MapEntity, StationMap } from './map.ts';
 import { Rng } from './rng.ts';
 
-export interface BlueRoom { id: string; name: string; dept: string; floor: string; sign?: string; jobs?: string[]; light?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean }
+export interface BlueRoom { id: string; name: string; dept: string; floor: string; sign?: string; jobs?: string[]; light?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean; /** Bare framework outside: no walls, air or fixtures. */ open?: boolean }
 export interface Blueprint {
   v: 1; id: string; name: string; w: number; h: number; rooms: BlueRoom[];
   /** Which room each tile belongs to, counting from 1; 0 is outside. Walls are not drawn: they grow round the rooms. */
@@ -36,6 +36,7 @@ export function shape(b: Blueprint) {
   const solidAt = new Set<number>(), used = new Set<number>(), doorAt = new Set<number>();
   for (const [p, x, y, of] of b.things) { const k = at(x, y), a = area[k] || of || 0; if (!a) { say(`${PROTOS[p]?.name ?? p} is not in a room`, k); continue; } entities.push({ p, x, y, area: a }); if (isSolid(PROTOS[p])) solidAt.add(k); used.add(k); }
 
+  const deck = (k: number) => !!floor[k] && !room(k)?.open;
   // Walls grow around every floor. Outer skin and secure rooms are reinforced.
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = at(x, y);
@@ -46,14 +47,15 @@ export function shape(b: Blueprint) {
       const nx = x + dx, ny = y + dy;
       if (!inside(nx, ny)) { space = true; continue; }
       const r = room(at(nx, ny));
+      if (r?.open) { space = true; continue; }
       if (r) { near = true; if (r.rwall) secure = true; if (r.shuttle) shuttle++; else station++; }
     }
     if (!near) continue;
-    for (const [dx, dy] of DIRS) { const nx = x + dx * 1, ny = y + dy * 1; if (!inside(nx, ny) || (!floor[at(nx, ny)] && !hasFloorNear(nx, ny))) space = true; }
+    for (const [dx, dy] of DIRS) { const nx = x + dx * 1, ny = y + dy * 1; if (!inside(nx, ny) || (!deck(at(nx, ny)) && !hasFloorNear(nx, ny))) space = true; }
     wall[k] = shuttle && !station ? 3 : secure || space ? 2 : 1;
   }
   function hasFloorNear(x: number, y: number) {
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy) && floor[at(x + dx, y + dy)]) return true;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy) && deck(at(x + dx, y + dy))) return true;
     return false;
   }
   const plating = floorId('Plating'); floorId('Lattice'); floorId('FloorSteel');
@@ -76,7 +78,7 @@ export function shape(b: Blueprint) {
     wall[k] = wall[k] === 3 ? 5 : 4;
     // Shops and halls make do with ordinary glass.
     const sides = DIRS.map(([dx, dy]) => room(at(x + dx, y + dy))).filter((r) => r);
-    const hull = DIRS.some(([dx, dy]) => !floor[at(x + dx, y + dy)]);
+    const hull = DIRS.some(([dx, dy]) => !floor[at(x + dx, y + dy)] || room(at(x + dx, y + dy))?.open);
     if (wall[k] === 4 && !hull && sides.every((r) => /Civilian|Service/.test(r!.dept) && !r!.shuttle)) wall[k] = 6;
   }
   // Firelocks cut long halls into sections, so one hole does not empty all of them.
@@ -127,7 +129,7 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
   for (const e of entities) if (wall[at(e.x, e.y)]) wallUsed.add(at(e.x, e.y));
   interface Spot { wx: number; wy: number; fx: number; fy: number; d: number }
   rooms.forEach((r, i) => {
-    const tiles: [number, number][] = [];
+    if (r.open) return; const tiles: [number, number][] = [];
     for (let k = 0; k < W * H; k++) if (area[k] === i + 1) tiles.push([k % W, Math.floor(k / W)]);
     const spots: Spot[] = [];
     for (const [fx, fy] of tiles) DIRS.forEach(([dx, dy], d) => {
@@ -218,11 +220,11 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
   const smes = spotsOf(/^SMES/), subs = spotsOf(/^Substation/), ame = spotsOf(/^AmeController/);
   // The engine feeds each SMES from the front; the station is fed from the wall behind it.
   const apcs = entities.filter((e) => e.p === 'APCBasic');
-  const inNet = ame.length && smes.length ? tree(HV, ame[0], smes.map((k) => k + W), 'The engine cable', new Set(smes)) : undefined;
+  const inNet = ame.length && smes.length ? tree(HV, ame[0], [...smes.map((k) => k + W), ...spotsOf(/^(SolarPanel|RadiationCollector)/)], 'The engine cable', new Set(smes)) : undefined;
   if (!ame.length) say('There is no engine. Batteries will run flat within the shift.');
   if (!smes.length) say('There is no SMES to store and pass on power, so the lights will go out.');
   if (!subs.length) say('There is no substation, so no room will get power.');
-  if (smes.length) tree(HV, smes[0] - W, [...smes.slice(1).map((k) => k - W), ...subs], 'The high voltage cable', inNet);
+  if (smes.length) tree(HV, smes[0] - W, [...smes.slice(1).map((k) => k - W), ...subs, ...spotsOf(/^PortableGenerator/)], 'The high voltage cable', inNet);
   if (subs.length) tree(MV, subs[0], [...subs.slice(1), ...apcs.map((e) => at(e.x, e.y))], 'The medium voltage cable');
   const lv: Set<number>[] = [];
   for (const apc of apcs) {
@@ -260,7 +262,7 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
   if (!lateSpawns.length) say('There is no free floor for anybody to stand on.', undefined, true);
   const open = b.id === 'overdue' ? slots : Object.fromEntries(Object.entries(slots).filter(([j]) => JOB[j] && (j === 'Passenger' || spawns[j]?.length)));
   const map: StationMap = {
-    id: b.id, name: b.name, w: W, h: H, floors, walls: WALLS, areas: rooms.map((r) => ({ id: r.id, name: r.name, dept: r.dept, maint: !!r.maint })),
+    id: b.id, name: b.name, w: W, h: H, floors, walls: WALLS, areas: rooms.map((r) => ({ id: r.id, name: r.name, dept: r.dept, maint: !!r.maint, ...(r.open && { open: true }) })),
     floor, wall, area, under, entities, spawns, lateSpawns, slots: open,
   };
   return { map, problems, hull };

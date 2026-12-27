@@ -26,10 +26,14 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
     if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = yield* hold(m, /^(AccessBreaker|SyndicateJawsOfLife)/); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
     // Forcing a shutter lets the air out for everybody: only to get out of bad air, or dressed for it.
-    if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath/.test(a)) || (m.brave && (dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) { const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); { const W = m.plan.w, k = m.blockedBy, d = m.plan.base[k] === 3; if (d) { m.way.forget(k); const [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5]; const id = yield* doorAt(m, dx, dy); if (id) { m.body.act(c ? { t: 'tap', id } : { t: 'verb', id, v: 'force' }); yield* busy(m, 420); yield 12; } } } }
+    if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath|swelter|fire/.test(a)) || (m.brave && (dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) yield* force(m);
     yield 4;
   }
   m.f = m.body.feel(); return dist(m, x, y) <= r + 0.2; } finally { if (moved && m.body.feel().pulling === moved) m.body.act({ t: 'verb', id: moved, v: 'pull' }); }
+}
+/** Whatever door they were just stopped by, with a crowbar if they have one and by hand if not. */
+function* force(m: Mind): Task<void> {
+  const W = m.plan.w, k = m.blockedBy; if (m.plan.base[k] !== 3) return; const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); m.way.forget(k); const id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (id) { m.body.act(c ? { t: 'tap', id } : { t: 'verb', id, v: 'force' }); yield* busy(m, 420); yield 12; }
 }
 /** A crate in the way: take hold of it, so there is room to get past, and let go on the other side. */
 function* shift(m: Mind): Task<number> {
@@ -47,10 +51,10 @@ export function* goTo(m: Mind, area: string, run = false): Task {
 /** Out of here, by the shortest way to somewhere the air is thought to be good. */
 export function* away(m: Mind): Task {
   for (let i = 0; i < 7; i++) {
-    m.f = m.body.feel(); if (m.routed === m.t) yield 1; m.routed = m.t; const A = m.plan.map.area, ids = m.plan.map.areas, good = (k: number) => { const a = A[k]; return !!a && !m.way.hot.has(a) && !m.way.thin.has(a) && !ids[a - 1].maint && !/^(engine|pod)/.test(ids[a - 1].id) && m.plan.base[k] === 1; };
-    const p = m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, false, good); if (!p) { yield* pause(m, 5); return false; }
-    m.route = p.concat(); m.run = true; m.arrived = !p.length; while (m.route.length) yield 3; if (!m.arrived) { yield 3; continue; }
-    yield 14; m.f = m.body.feel(); if (!m.f.alerts.some((a) => /breath|lowpress|toxin|hot|cold/.test(a))) return true; m.look();
+    m.f = m.body.feel(); if (m.routed === m.t) yield 1; m.routed = m.t; const A = m.plan.map.area, ids = m.plan.map.areas, good = (k: number) => { const a = A[k]; return !!a && !m.way.hot.has(a) && !m.way.thin.has(a) && !ids[a - 1].maint && !/^(engine|crystal|solar|pod)/.test(ids[a - 1].id) && m.plan.base[k] === 1 && !m.way.risky(k, m.now); };
+    const p = m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, false, good) ?? m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, true, good); /* through the flames, if there is no other way */ if (!p) { yield* pause(m, 5); return false; }
+    m.route = p.concat(); m.run = true; m.arrived = !p.length; while (m.route.length) yield 3; if (!m.arrived) { if (/dead|danger/.test(m.why)) yield* force(m); yield 3; continue; }
+    yield 14; m.f = m.body.feel(); if (!m.f.alerts.some((a) => /breath|lowpress|toxin|swelter|cold/.test(a))) return true; m.look();
   }
   return false;
 }

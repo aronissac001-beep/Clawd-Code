@@ -41,6 +41,8 @@ export class Plan {
   }
   nameOf(id: string) { return this.map.areas.find((a) => a.id === id)?.name ?? 'outside'; }
   dept(id: string) { return this.map.areas.find((a) => a.id === id)?.dept ?? ''; }
+  /** Framework out in the open, which is meant to have no plating. */
+  bare(k: number) { return !!this.map.areas[this.map.area[k] - 1]?.open; }
   maint(id: string) { return this.map.areas.find((a) => a.id === id)?.maint ?? false; }
   private beside = new Map<string, string[]>();
   /** Rooms one doorway away. */

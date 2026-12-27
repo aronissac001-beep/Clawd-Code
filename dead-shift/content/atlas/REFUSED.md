@@ -37,6 +37,7 @@ Refused because the licence is not CC0, CC-BY or CC-BY-SA:
 - Objects/Tools/omnitool.rsi: CC-BY-NC-SA-3.0
 - Objects/Fun/Plushies/vulp.rsi: CC-BY-NC-SA-3.0
 - Structures/Power/cell_recharger.rsi: CC-BY-NC-SA-3.0
+- Structures/Power/Generation/Singularity/collector.rsi: CC-BY-NC-SA-3.0
 - Objects/Economy/cash.rsi: CC-BY-NC-SA-3.0
 - Objects/Fun/Balls/tennisball.rsi: CC-BY-NC-SA-3.0
 - Structures/Furniture/toilet.rsi: CC-BY-NC-SA-3.0
@@ -49,3 +50,4 @@ Named by content but not in the source art:
 
 - Mobs/Elemental/living_light/luminous_object.rsi#normal-unshaded
 - Objects/Weapons/Guns/SMGs/wt550.rsi#normal-unshaded
+- own

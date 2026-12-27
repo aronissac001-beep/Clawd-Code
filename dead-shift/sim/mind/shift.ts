@@ -19,7 +19,8 @@ const no = (m: Mind, why: string) => { m.fell ||= why; return false; };
 
 // ---- taking it in --------------------------------------------------------------------------
 export function aware(m: Mind, e: Event) {
-  if (e.k === 'news') { if (/^(called|docked|left|recalled)$/.test(e.about)) { const f = m.mem.note('shuttle', { what: 'shuttle', src: 'heard', by: 'the speakers', sure: 100 }); f.s = e.about; f.area = e.area || f.area; } else m.mem.note('event', { what: e.about, src: 'heard', by: 'the speakers' }); }
+  if (e.k === 'news' && /^crystal/.test(e.about)) { m.mem.note('machine', { what: 'crystal', s: e.about === 'crystalgo' ? 'going' : 'cracking', v: Number(/\d+/.exec(e.text)?.[0] ?? 0), src: 'heard', by: 'the speakers', sure: 100 }); if (e.about === 'crystalgo') m.mem.note('event', { what: 'the crystal coming apart', src: 'heard', by: 'the speakers' }); }
+  else if (e.k === 'news') { if (/^(called|docked|left|recalled)$/.test(e.about)) { const f = m.mem.note('shuttle', { what: 'shuttle', src: 'heard', by: 'the speakers', sure: 100 }); f.s = e.about; f.area = e.area || f.area; } else m.mem.note('event', { what: e.about, src: 'heard', by: 'the speakers' }); }
   else if (e.k === 'cell') { if (e.open) { m.way.broken.add(e.at); m.way.forget(e.at); } else m.way.broken.delete(e.at); }
   else if (e.k === 'orders') { m.orders = m.body.orders(); m.plotAt = m.now + m.r.range(20, 200); }
   else if (e.k === 'record') { const f = m.mem.note('wanted', { who: e.name, src: 'read', by: e.by }); f.s = e.status; f.what = e.why; if (/none|discharged|paroled|detained/.test(e.status)) m.cleared.set(e.name, m.now); }

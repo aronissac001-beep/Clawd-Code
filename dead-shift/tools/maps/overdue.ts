@@ -4,12 +4,12 @@
 export interface Room {
   id: string; name: string; dept: string; x: number; y: number; floor: string; rows?: string[];
   rects?: [number, number, number, number][]; // x0, y0, x1, y1 inclusive, for corridors
-  key?: Record<string, string | string[]>; jobs?: string[]; sign?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean; light?: string;
+  key?: Record<string, string | string[]>; jobs?: string[]; sign?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean; light?: string; open?: boolean;
   put?: [string | string[], number, number][]; carpet?: string;
 }
 export const NAME = 'Overdue Station';
 export const OFFSET: [number, number] = [7, 2];
-export const SIZE: [number, number] = [108, 72];
+export const SIZE: [number, number] = [126, 72];
 
 /** Letters that mean the same thing in every room. */
 export const KEY: Record<string, string | string[]> = {
@@ -223,9 +223,13 @@ export const ROOMS: Room[] = [
     '..............',
     'SS.1.2.3...HHe',
   ], key: { 5: 'VendingMachineTankDispenserEngineering', L: 'LockerAtmosphericsFilled', M: 'ComputerAtmosMonitoring', A: 'AirCanister', O: 'OxygenCanister', N: 'NitrogenCanister', C: 'CarbonDioxideCanister', P: 'PlasmaCanister', Z: 'NitrousOxideCanister', S: 'PortableScrubber', H: 'SpaceHeater', K: ['TableReinforced', 'GasAnalyzer'], 1: 'GasMinerNitrogenStation', 2: 'GasMinerOxygenStation', 3: 'GasOutletInjector' } },
-  { id: 'smes', name: 'Power Storage', dept: 'Engineering', x: 75, y: 46, floor: 'FloorSteelMini', sign: 'SignElectrical', rows: ['S.S.S.S', '.......', '.......', 'O......', 'o......', '.......', '.......', '.......', 'B.B...G'], key: { S: 'SMESBasic', B: 'SubstationBasic', O: 'ComputerPowerMonitoring', G: 'PortableGeneratorPacman' } },
+  { id: 'smes', name: 'Power Storage', dept: 'Engineering', x: 75, y: 46, floor: 'FloorSteelMini', sign: 'SignElectrical', rows: ['S.S.S.S', '.......', '.......', 'O......', 'o......', '.......', '.......', '......P', 'B.B...G'], key: { P: ['Rack', 'SheetPlasma', 'SheetPlasma'], S: 'SMESBasic', B: 'SubstationBasic', O: 'ComputerPowerMonitoring', G: 'PortableGeneratorPacman' } },
   { id: 'gravity', name: 'Gravity Generator', dept: 'Engineering', x: 75, y: 56, floor: 'FloorGreenCircuit', sign: 'SignGravity', rwall: true, light: '#b8ffd0', rows: ['.......', '.......', '.......', '...G...', '.......', '.......', 'K.....K'], key: { G: 'GravityGeneratorMini' } },
   { id: 'engine', name: 'Engine Room', dept: 'Engineering', x: 83, y: 46, floor: 'FloorReinforced', sign: 'SignEngine', rwall: true, rows: ['RR.....e.', '.........', '..AAAAA..', '..AAAAA..', '..AACAA..', '.........', '.........', '.........', '.F.......', '.........', '......KK.'], key: { R: 'ClosetRadiationSuitFilled', A: 'AmeShielding', C: 'AmeController', F: 'CrateEngineering', K: ['Rack', 'AmeJar'] } },
+  { id: 'crystalCtl', name: 'Crystal Control', dept: 'Engineering', x: 96, y: 46, floor: 'FloorSteelMini', sign: 'SignEngine', rwall: true, rows: ['RR.e', '....', '....', 'o..O', '..oC', '....', '..oS', '....', '....', 'K...', 'N..U'], key: { R: 'ClosetRadiationSuitFilled', C: 'ComputerCrystal', S: 'ComputerSolarControl', O: 'ComputerPowerMonitoring', K: ['Rack', 'GeigerCounter', 'GeigerCounter', 'Wrench'], N: 'NitrogenCanister', U: 'NitrousOxideCanister' } },
+  { id: 'crystal', name: 'Crystal Chamber', dept: 'Engineering', x: 101, y: 46, floor: 'FloorReinforced', sign: 'SignElectrical', rwall: true, light: '#ffe9b0', rows: ['...........', '.....Q.....', '.Q.......Q.', '...Z...Z...', '...........', 'E....X....E', '...........', '...Z...Z...', '.Q.......Q.', '.....Q.....', '...........'], key: { X: 'Crystal', Q: 'RadiationCollector', Z: 'GasThermoMachineFreezer', E: 'Emitter' } },
+  { id: 'solarLock', name: 'Solar Airlock', dept: 'Engineering', x: 96, y: 58, floor: plating, rows: ['..', '..'], key: {} },
+  { id: 'solar', name: 'Solar Array', dept: 'Engineering', x: 99, y: 58, floor: 'Lattice', open: true, rows: ['...............', '...............', '.SSSSSSSSSSSSS.', '...............', '...............', '.SSSSSSSSSSSSS.', '...............', '...............'], key: { S: 'SolarPanel' } },
   { id: 'maintE', name: 'Engineering Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[83, 58, 94, 59], [83, 60, 84, 67], [51, 66, 82, 67]], put: [['ClosetMaintenanceFilledRandom', 90, 59], ['CrateEngineering', 94, 59], ['CrateGenericSteel', 84, 67], [['Rack', 'SheetSteel10', 'CableApcStack', 'Wirecutter'], 74, 67], ['ClosetMaintenanceFilledRandom', 62, 67], ['WeldingFuelTankFull', 55, 67]] },
   { id: 'maintEvac', name: 'Evac Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[49, 46, 50, 67]], put: [['ClosetEmergencyFilledRandom', 50, 53], ['CrateGenericSteel', 49, 62], ['ClosetMaintenanceFilledRandom', 49, 67]] },
 
@@ -287,7 +291,7 @@ export const DOORS: [string, number, number][] = [
   ['AirlockScienceLocked', 87, 37], ['AirlockMaintRnDLocked', 92, 33], ['AirlockScienceLocked', 83, 41], ['AirlockExternalGlassLocked', 95, 30],
   // engineering
   ['AirlockEngineeringGlassLocked', 59, 48], ['AirlockEngineeringGlassLocked', 66, 45], ['AirlockMaintLocked', 51, 48], ['AirlockAtmosphericsGlassLocked', 66, 55], ['AirlockEngineeringLocked', 74, 50], ['AirlockChiefEngineerLocked', 59, 54], ['AirlockChiefEngineerLocked', 55, 57], ['AirlockMaintEngiLocked', 51, 60],
-  ['AirlockMaintAtmoLocked', 66, 65], ['AirlockEngineeringGlassLocked', 82, 50], ['AirlockEngineeringLocked', 78, 55], ['AirlockMaintEngiLocked', 82, 58], ['AirlockMaintLocked', 49, 45],
+  ['AirlockMaintAtmoLocked', 66, 65], ['AirlockEngineeringGlassLocked', 82, 50], ['AirlockEngineeringLocked', 92, 51], ['AirlockEngineeringLocked', 95, 51], ['AirlockEngineeringLocked', 100, 47], ['AirlockExternalLocked', 95, 58], ['AirlockExternalLocked', 98, 58], ['AirlockEngineeringLocked', 78, 55], ['AirlockMaintEngiLocked', 82, 58], ['AirlockMaintLocked', 49, 45],
   // south
   ['AirlockMaintLocked', 48, 50], ['AirlockExternalGlassLocked', 36, 55], ['AirlockExternalGlassLocked', 44, 55], ['AirlockCargoGlassLocked', 23, 49], ['AirlockCargoGlassLocked', 20, 45], ['AirlockMaintCargoLocked', 8, 52], ['AirlockExternalGlassLocked', 5, 51], ['AirlockQuartermasterLocked', 23, 55], ['AirlockMaintCargoLocked', 20, 57],
   ['AirlockSalvageLocked', 13, 57], ['AirlockMaintSalvageLocked', 17, 60], ['AirlockMaintSalvageLocked', 8, 60], ['AirlockExternalLocked', 12, 63], ['AirlockExternalLocked', 12, 66], ['AirlockExternalGlassLocked', 5, 55],
@@ -298,7 +302,7 @@ export const WINDOWS: [number, number, number, number][] = [
   [26, 25, 28, 25], [32, 25, 34, 25], [23, 27, 23, 27], [23, 31, 23, 31], [38, 41, 39, 41], [43, 41, 45, 41], [28, 41, 32, 41], [54, 41, 56, 41], [66, 25, 67, 25], [61, 25, 62, 25],
   [19, 31, 19, 31], [19, 35, 19, 35], [21, 21, 22, 21], [61, 21, 62, 21], [65, 21, 67, 21], [71, 21, 73, 21], [74, 23, 74, 23], [74, 31, 74, 31], [74, 35, 74, 35],
   [38, 21, 39, 21], [43, 21, 44, 21], [39, 15, 39, 15], [43, 15, 43, 15], [38, 45, 39, 45], [41, 45, 41, 45], [34, 45, 35, 45], [45, 45, 46, 45], [25, 45, 25, 45], [29, 45, 30, 45], [53, 45, 53, 45], [57, 45, 57, 45], [62, 45, 64, 45], [68, 45, 71, 45],
-  [38, 55, 42, 55], [34, 55, 34, 55], [46, 55, 46, 55], [4, 30, 4, 30], [4, 36, 4, 36], [59, 47, 59, 47], [59, 49, 59, 49], [82, 48, 82, 48], [82, 52, 82, 52], [79, 37, 79, 37], [75, 37, 75, 37], [80, 32, 80, 32], [80, 34, 80, 34],
+  [38, 55, 42, 55], [34, 55, 34, 55], [46, 55, 46, 55], [4, 30, 4, 30], [4, 36, 4, 36], [59, 47, 59, 47], [59, 49, 59, 49], [82, 48, 82, 48], [100, 49, 100, 53], [82, 52, 82, 52], [79, 37, 79, 37], [75, 37, 75, 37], [80, 32, 80, 32], [80, 34, 80, 34],
   [57, 15, 57, 15], [61, 15, 61, 15], [63, 17, 63, 17], [63, 19, 63, 19], [23, 48, 23, 48], [23, 50, 23, 50], [-5, 32, -5, 34], [99, 30, 99, 30], [1, 55, 1, 55],
 ];
 

@@ -6,7 +6,7 @@ import { ACCESS, PROTOS } from './content.ts';
 import { act, canReach, channelsFor, describe, offerTo, takeOffer, verbsFor } from './actions.ts';
 import { volume, slick } from './food.ts';
 import { total } from './gas.ts';
-import { wounds } from './life.ts';
+import { shield, wounds } from './life.ts';
 import { isDown, walk } from './systems.ts';
 import { sheetOf } from './sheet.ts';
 import { View } from './perception.ts';
@@ -88,7 +88,7 @@ export class Senses implements Body {
     const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me) * (b.chassis ? 0.6 : 1), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
     for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(t); }
     return {
-      x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : []), foe: w.tick - b.hitAt < 160 ? l.foe : '', busy: !!b.doing,
+      x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] > 335 && shield(w, me) > 0.3 ? ['swelter'] : []), foe: w.tick - b.hitAt < 160 ? l.foe : '', busy: !!b.doing,
       seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
     };
   }

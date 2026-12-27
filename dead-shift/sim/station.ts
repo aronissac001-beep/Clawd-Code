@@ -10,7 +10,7 @@ import { clean } from './actions.ts';
 import { mask } from './filter.ts';
 import kinds from '../content/ours/rooms.json' with { type: 'json' };
 
-export interface Kind { id: string; name: string; dept: string; floor: string; sign?: string; jobs?: string[]; light?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean; door: string; w?: number; h?: number; cells?: [string, number, number][]; also?: string[]; of?: string }
+export interface Kind { id: string; name: string; dept: string; floor: string; sign?: string; jobs?: string[]; light?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean; open?: boolean; door: string; w?: number; h?: number; cells?: [string, number, number][]; also?: string[]; of?: string }
 export const KINDS = kinds as unknown as Kind[];
 export const KIND: Record<string, Kind> = Object.fromEntries(KINDS.map((k) => [k.id, k]));
 export interface DraftRoom { kind: string; name: string; floor: string; light?: string }
@@ -18,7 +18,7 @@ export interface Draft {
   v: 1; name: string; w: number; h: number; rooms: DraftRoom[]; area: number[];
   things: [string, number, number, number?][]; doors: [string, number, number][]; windows: [number, number][]; locks: [number, number, number][];
 }
-export const LIMIT = { w: 116, h: 84, rooms: 90, things: 1500, tiles: 4600, doors: 260, windows: 700, perTile: 8, file: 200_000 };
+export const LIMIT = { w: 134, h: 84, rooms: 90, things: 1500, tiles: 4600, doors: 260, windows: 700, perTile: 8, file: 200_000 };
 
 /** Things the builder looks after by itself, so nobody has to. */
 const AUTO = /^(APC|GasVent|SurveillanceCam|AirAlarm|FireAlarm|Intercom|Firelock|Poweredlight|PoweredSmallLight|Cable|GasPipe|Bullet|Pellet|Wall|Girder|Reinforced(Girder|Window)|ShuttleWindow|Window$|Grille|TableFrame|MachineFrame)/;
@@ -72,7 +72,7 @@ export function blueprint(d: Draft): Blueprint {
   const rooms = d.rooms.map((r, i) => {
     const k = KIND[r.kind]; let id = '';
     if (present.has(i + 1)) { id = [k.id, ...(k.also ?? [])].find((x) => !used.has(x)) ?? ''; for (let n = 2; !id; n++) if (!used.has(`${k.id}~${n}`)) id = `${k.id}~${n}`; used.add(id); }
-    return { id: id || `gone~${i}`, name: r.name, dept: k.dept, floor: r.floor, ...(k.sign && { sign: k.sign }), ...(k.jobs && { jobs: k.jobs }), ...(r.light ?? k.light ? { light: r.light ?? k.light } : {}), ...(k.rwall && { rwall: true }), ...(k.shuttle && { shuttle: true }), ...(k.maint && { maint: true }) };
+    return { id: id || `gone~${i}`, name: r.name, dept: k.dept, floor: k.open ? k.floor : r.floor, ...(k.sign && { sign: k.sign }), ...(k.jobs && { jobs: k.jobs }), ...(r.light ?? k.light ? { light: r.light ?? k.light } : {}), ...(k.rwall && { rwall: true }), ...(k.shuttle && { shuttle: true }), ...(k.maint && { maint: true }), ...(k.open && { open: true }) };
   });
   return { v: 1, id: 'custom', name: d.name, w: d.w, h: d.h, rooms, area: d.area, things: d.things, doors: d.doors, windows: d.windows, locks: d.locks, hullWindows: false };
 }

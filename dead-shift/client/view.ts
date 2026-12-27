@@ -281,6 +281,7 @@ export class View {
     };
     d.sprite.forEach(layer);
     if (d.door) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
+    if (t.extra?.ov) add(t.extra.ov, { glow: true });
     if (t.extra?.bp) for (const s of t.extra.bp) add(`Objects/Specific/Robotics/cyborg_parts.rsi#${s}+o`);
     for (const l of t.extra?.al ?? []) add(`Structures/Hydroponics/overlays.rsi#${l}`, { glow: true });
     if (t.extra?.pl) add(`${t.extra.pl[0]}#${t.extra.pl[1]}`, {});
@@ -360,7 +361,8 @@ export class View {
         if (!this.reduce && a.bob) dy = -Math.abs(Math.sin(a.bob)) * 0.045;
         turn = t.state & S.down ? Math.PI / 2 : 0;
         if (t.state & S.seat) dy -= 0.06;
-      } else if (t.state & S.fly && !this.reduce) { a.spin += dt * 14; turn = a.spin; } else a.spin = 0;
+      } else if (t.extra?.rot) turn = (t.extra.rot / 36) * Math.PI * 2;
+      else if (t.state & S.fly && !this.reduce) { a.spin += dt * 14; turn = a.spin; } else a.spin = 0;
       a.at = [x, y]; let lx = 0, ly = 0;
       const u = this.lunges.get(t.id);
       if (u) {

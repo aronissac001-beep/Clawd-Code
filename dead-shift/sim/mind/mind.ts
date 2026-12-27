@@ -126,7 +126,7 @@ export class Mind {
     for (const [a, v] of darkIn) if (a) { const f = m.of('dark', 1).find((q) => q.area === a); if (v === 1) { const [px, py] = this.plan.middle(a), n = m.note('dark', { area: a, x: px, y: py, src: 'saw' }); if (n.n === 1) this.shock(6); } else if (f) m.drop(f); }
     for (const id of p.gone) { const t = m.things.get(id); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
     for (const t of p.tiles) this.fabric(t);
-    this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' ? 120 : 540)) (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt')))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
+    this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'heat', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' || q === 'heat' ? 120 : 540)) (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt')))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {
@@ -147,7 +147,7 @@ export class Mind {
   private fabric(t: Percepts['tiles'][number]) {
     const { plan, mem: m } = this, map = plan.map, old = m.tiles.get(t.k), wall = map.walls[map.wall[t.k] - 1] ?? '', tight = (w: string) => { const v = wallKindOf(w || undefined); return v === 1 || v === 2; };
     m.tiles.set(t.k, { ...t, t: this.now }); if (!old || old.wall !== t.wall || !old.floor !== !t.floor || t.floor === 'Lattice') this.way.tile(t);
-    const x = (t.k % plan.w) + 0.5, y = Math.floor(t.k / plan.w) + 0.5, area = this.placeOf(x, y), worse = (map.floor[t.k] && !t.floor) || (map.floor[t.k] && t.floor === 'Lattice') || (tight(wall) && !tight(t.wall));
+    const x = (t.k % plan.w) + 0.5, y = Math.floor(t.k / plan.w) + 0.5, area = this.placeOf(x, y), worse = (map.floor[t.k] && !t.floor) || (map.floor[t.k] && t.floor === 'Lattice' && !plan.bare(t.k)) || (tight(wall) && !tight(t.wall));
     if (worse) { const outside = [1, -1, plan.w, -plan.w].some((o) => !map.floor[t.k + o]) || !t.floor || t.floor === 'Lattice'; const f = m.note(outside ? 'breach' : 'broken', { area, x, y, src: 'saw', v: t.k }); if (f.n === 1) this.shock(outside ? 25 : 6); }
     else if (old) for (const k of ['breach', 'broken']) for (const f of m.of(k, 1)) if (f.area === area && !this.damage(area, k === 'breach').length) m.drop(f);
   }
@@ -155,7 +155,7 @@ export class Mind {
   damage(area: string, hull = true): number[] {
     const map = this.plan.map, out: number[] = [];
     for (const t of this.mem.tiles.values()) {
-      const want = wallKindOf(map.walls[map.wall[t.k] - 1]), have = wallKindOf(t.wall || undefined), hole = !!map.floor[t.k] && (!t.floor || t.floor === 'Lattice');
+      const want = wallKindOf(map.walls[map.wall[t.k] - 1]), have = wallKindOf(t.wall || undefined), hole = !!map.floor[t.k] && (!t.floor || (t.floor === 'Lattice' && !this.plan.bare(t.k)));
       if (!hole && !((want === 1 || want === 2) && have !== 1 && have !== 2)) continue; const x = t.k % this.plan.w, y = Math.floor(t.k / this.plan.w);
       if (!area || this.placeOf(x + 0.5, y + 0.5) === area) out.push(t.k);
     }
@@ -166,8 +166,10 @@ export class Mind {
   private maskAt = -99; private calledAt = -999; private hitSeen = -99;
   private reflex(): boolean {
     const f = this.f, al = f.alerts;
-    if (al.includes('fire') && !f.down) { this.mem.note('need', { what: 'on fire', src: 'felt' }); this.halt(); this.body.act({ t: 'roll' }); return true; }
+    if (al.includes('fire') && !f.down && !al.includes('swelter')) { this.mem.note('need', { what: 'on fire', src: 'felt' }); this.halt(); this.body.act({ t: 'roll' }); return true; }
     if (f.inside) { if (this.t % 40 < 10) this.body.walk(127, 0, false); return true; }
+    // Air that burns to breathe, flames or none: keep out of there for a while.
+    if (al.includes('swelter')) { const n = this.mem.note('heat', { area: this.area, x: f.x, y: f.y, src: 'felt' }); n.t = this.now; } else { const n = this.mem.of('heat', 1).find((q) => q.area === this.area && this.now - q.t > 3); if (n) this.mem.drop(n); }
     const air = al.includes('breath') || al.includes('toxin') || al.includes('lowpressure') || al.includes('lowpressure2');
     if (air) {
       const n = this.mem.note('noair', { area: this.area, x: f.x, y: f.y, src: 'felt' }); n.s = al.includes('lowpressure2') || al.includes('toxin') ? 'bad' : 'thin'; if (n.n === 1) this.shock(20);

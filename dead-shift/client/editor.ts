@@ -26,7 +26,7 @@ const HINT: Record<Tool, string> = {
 const HOME_W = 104, HOME_H = 72;
 const PARTS: [string, RegExp][] = [
   ['Seats and beds', /Chair|Stool|Bench|Bed$|Sofa/], ['Tables and shelves', /^(Table|Rack|Bookshelf|FilingCabinet|SmartFridge)/], ['Lockers and crates', /^(Locker|Closet|Wardrobe|Crate|SuitStorage)/], ['Computers', /^Computer/],
-  ['Vending', /^Vending|Dispenser$/], ['Engineering', /Canister|^(Ame|SMES|Substation|Generator|PortableG|PortableS|Gas|Gravity|Telecom|SpaceHeater|WeldingFuel|WaterTank|Recycler)/], ['Medical', /^(Medical|Stasis|Cryo|Operating|Morgue|Cloning|Chem|Defib)/],
+  ['Vending', /^Vending|Dispenser$/], ['Engineering', /Canister|^(Ame|SMES|Substation|Generator|PortableG|PortableS|Gas|Gravity|Telecom|Crystal|Emitter|RadiationCollector|SolarPanel|SpaceHeater|WeldingFuel|WaterTank|Recycler)/], ['Medical', /^(Medical|Stasis|Cryo|Operating|Morgue|Cloning|Chem|Defib)/],
   ['Signs and posters', /^(Sign|Poster|NoticeBoard|StationMap|Mirror)/], ['Plants and comfort', /^(PottedPlant|Carpet|Jukebox|Altar|DogBed)/], ['Machines', /./],
 ];
 const partOf = (p: string) => (PROTOS[p].item ? (/^Food|^Drink/.test(p) ? 'Food and drink' : /^Clothing/.test(p) ? 'Clothes' : 'Items') : PARTS.find(([, re]) => re.test(p))![0]);

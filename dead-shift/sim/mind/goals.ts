@@ -11,7 +11,7 @@ import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
 import { shift } from './shift.ts';
 
-const HOT = /^(noair|breach|fire)$/, SOCIAL = ['bar', 'hallN', 'hallS', 'library', 'dorms', 'chapel', 'arrivals', 'lockers'];
+const HOT = /^(noair|breach|fire|heat)$/, SOCIAL = ['bar', 'hallN', 'hallS', 'library', 'dorms', 'chapel', 'arrivals', 'lockers'];
 /** Rooms believed to be dangerous right now. */
 const bad = (m: Mind, a: string) => [...m.mem.facts.values()].some((f) => HOT.test(f.k) && f.area === a && m.mem.sure(f) > 30);
 
@@ -47,19 +47,23 @@ function danger(m: Mind, add: Add, need: Need) {
   const bare = (al.includes('lowpressure') || al.includes('lowpressure2') || al.includes('cold')) && !/Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '');
   // Heat that is felt, or a blaze across the room, is reason enough to leave; those fighting it stay while they can.
   const near = m.mem.of('fire', 60).find((f) => f.src === 'saw' && f.v >= 4 && m.now - f.t < 4 && Math.hypot(f.x - m.f.x, f.y - m.f.y) < 9), fighting = !!m.goal?.id.startsWith('fire') && m.f.hp < 2;
-  if ((al.includes('hot') || near) && !fighting && !(here && !sealed) && !fire) add({ id: 'flee', name: 'Get out of here', score: 124, why: 'the fire is close', cites: [near ?? m.mem.of('fire', 20)[0] ?? need('too hot')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
+  if ((al.includes('swelter') || near) && !fighting && !(here && !sealed) && !fire) add({ id: 'flee', name: 'Get out of here', score: 124, why: 'the fire is close', cites: [near ?? m.mem.of('fire', 20)[0] ?? need('too hot')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
   // Thin air on the shuttle is no reason to get off it: a mask will do, unless there is no air at all.
   const ride = m.area === 'evacShuttle' ? m.mem.has('shuttle', '', '', 1)?.s : '', stay = !fire && (ride === 'left' || (ride === 'docked' && !al.includes('lowpressure2') && m.f.hp < 2));
   if (((here && !sealed) || fire || bare) && !stay) add({ id: 'flee', name: 'Get out of here', score: fire && fighting ? 30 : bare && m.goal?.id.startsWith('breach') && m.f.hp < 2 ? 40 : 128, why: fire ? 'it is burning' : 'there is no air', cites: [here ?? m.mem.of('fire', 20)[0] ?? need('in danger')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
+  // Nobody has to be told twice about the crystal, unless they are at the controls and think they can still stop it.
+  const boom = m.mem.has('machine', '', 'crystal', 0); if (boom?.s === 'going' && m.now - boom.t < 45 && !m.goal?.id.startsWith('coolcrystal') && hazard(m)) add({ id: 'run', name: 'Get away from the crystal', score: 127, why: 'it is about to go', cites: [boom], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', clearOut(m)), cool: 1 });
   if (m.f.foe) {
     const w = m.mem.has('attack', m.f.foe, '', 20), o = m.mem.of_(m.f.foe), armed = has(m, /^Stunbaton|^Weapon/), nerve = t.bravery * 0.6 + t.temper * 0.4 + (armed ? 22 : 0) + (/Security|Warden/.test(m.body.job) ? 30 : 0) - m.f.hp * 16 - o.fear * 0.25 - (m.caretaker ? 200 : 0);
     if (nerve > 52) add({ id: `fight:${m.f.foe}`, name: `Fight ${m.f.foe} off`, score: 105, why: `${m.f.foe} attacked them`, cites: [w], kind: 'safety', urgent: true, run: (m) => part(m, 'Fight back', fight(m, w?.who ?? '')), cool: 3 });
     else add({ id: 'escape', name: `Get away from ${m.f.foe}`, score: 106, why: `${m.f.foe} attacked them`, cites: [w], kind: 'safety', urgent: true, run: (m) => part(m, 'Get away', flee(m, true)), cool: 6 });
   }
 }
+const hazard = (m: Mind) => { const c = m.plan.find(/^Crystal$/)[0]; return !!c && Math.hypot(c.x - m.f.x, c.y - m.f.y) < 30; };
+function* clearOut(m: Mind): Task { for (const a of ['hallE', 'sciHall', 'cargoLobby', 'hallS', 'hallW', 'arrivals']) if (m.plan.tiles.has(a) && m.way.enters(a) && (yield* goTo(m, a, true)) && !hazard(m)) return true; return false; }
 function* flee(m: Mind, person = false): Task {
   if (m.dice(0.3) && !m.caretaker) m.tell(['flee'], {}, { quick: true }); m.brave = false; if (!person) return yield* away(m); const from = [m.f.x, m.f.y];
-  const list = [...m.plan.tiles.keys()].filter((a) => a !== m.area && !bad(m, a) && !m.plan.maint(a) && a !== 'engine').map((a) => ({ a, p: m.plan.middle(a) })).sort((a, b) => Math.hypot(a.p[0] - from[0], a.p[1] - from[1]) - Math.hypot(b.p[0] - from[0], b.p[1] - from[1]));
+  const list = [...m.plan.tiles.keys()].filter((a) => a !== m.area && !bad(m, a) && !m.plan.maint(a) && !/^(engine|crystal|solar)/.test(a)).map((a) => ({ a, p: m.plan.middle(a) })).sort((a, b) => Math.hypot(a.p[0] - from[0], a.p[1] - from[1]) - Math.hypot(b.p[0] - from[0], b.p[1] - from[1]));
   const want = [{ a: 'secLobby', p: [0, 0] }, ...list.slice(4)]; let n = 0;
   for (const { a } of want.slice(0, 7)) { if (yield* goTo(m, a, true)) break; if (++n > 5) return false; } yield* pause(m, 6); return true;
 }
@@ -130,7 +134,7 @@ function* chat(m: Mind, who: string): Task { if (!(yield* find(m, who, 1.9))) re
 function* hangout(m: Mind): Task { const open = SOCIAL.filter((a) => !m.nature.shuns(a) && !bad(m, a)); const known = m.mem.of('person', 30).filter((f) => open.includes(f.area)).map((f) => f.area); const a = known.length && m.dice(0.7) ? m.r.pick(known) : m.r.pick(open.length ? open : SOCIAL); if (!(yield* goTo(m, a))) return false; if (m.dice(0.6)) yield* sit(m); m.lonely = Math.max(0, m.lonely - 30); yield* pause(m, m.r.range(20, 50)); return true; }
 function* rest(m: Mind): Task { m.rested = m.now; if (!seat(m) || m.dice(0.4)) yield* goTo(m, m.r.pick(SOCIAL.filter((a) => !bad(m, a)))); const ok = yield* sit(m, /./); yield* pause(m, m.r.range(20, 45) * (1.6 - m.trait('diligence') / 100)); m.rested = m.now; m.stress = Math.max(5, m.stress - 12); return ok; }
 function* look(m: Mind, area: string): Task {
-  if (area) { if (!(yield* goTo(m, area))) return false; } else { const list = [...m.plan.tiles.keys()].filter((q) => !bad(m, q) && !/^(engine|vault|ai|armoury|pod|arrivalsShuttle)/.test(q) && (!m.plan.maint(q) || m.trait('bravery') + m.trait('curiosity') > 120) && !m.nature.shuns(q)); let ok = false; for (let i = 0; i < 4 && !ok; i++) ok = yield* goTo(m, m.r.pick(list)); if (!ok) return false; }
+  if (area) { if (!(yield* goTo(m, area))) return false; } else { const list = [...m.plan.tiles.keys()].filter((q) => !bad(m, q) && !/^(engine|crystal|solar|vault|ai|armoury|pod|arrivalsShuttle)/.test(q) && (!m.plan.maint(q) || m.trait('bravery') + m.trait('curiosity') > 120) && !m.nature.shuns(q)); let ok = false; for (let i = 0; i < 4 && !ok; i++) ok = yield* goTo(m, m.r.pick(list)); if (!ok) return false; }
   m.look(); const p = m.here.find((q) => !q.dead); if (p && m.dice(0.5)) m.body.examine(p.id); yield* pause(m, m.r.range(3, 9)); return true; }
 function* words(m: Mind, who: string): Task { if (!(yield* find(m, who, 2))) return false; m.tell(['insult'], { who }, { to: who }); m.mem.feel(who, { grudge: -18 }); yield* pause(m, 6); return true; }
 function* watch(m: Mind, who: string): Task { const end = m.now + 25; while (m.now < end) { m.look(); const p = seeing(m, who); if (!p) break; if (Math.hypot(p.x - m.f.x, p.y - m.f.y) > 6) yield* go(m, p.x, p.y, 5); m.body.examine(p.id); yield 40; } return true; }

@@ -41,7 +41,7 @@ export function read(d: Drawing, rng: Rng, problems: string[]): Blueprint {
     doors: d.DOORS.map(([id, x, y]) => [id, x + OX, y + OY]), windows: each(d.WINDOWS, (x, y) => [x, y] as [number, number]), locks: each(d.LOCKS, (x, y, r) => [x, y, r[0] === r[2] ? 2 : 0] as [number, number, number]),
   };
 }
-const bare = (r: Room): BlueRoom => ({ id: r.id, name: r.name, dept: r.dept, floor: r.floor, ...(r.sign && { sign: r.sign }), ...(r.jobs && { jobs: r.jobs }), ...(r.light && { light: r.light }), ...(r.rwall && { rwall: true }), ...(r.shuttle && { shuttle: true }), ...(r.maint && { maint: true }) });
+const bare = (r: Room): BlueRoom => ({ id: r.id, name: r.name, dept: r.dept, floor: r.floor, ...(r.sign && { sign: r.sign }), ...(r.jobs && { jobs: r.jobs }), ...(r.light && { light: r.light }), ...(r.rwall && { rwall: true }), ...(r.shuttle && { shuttle: true }), ...(r.maint && { maint: true }), ...(r.open && { open: true }) });
 
 const plans: [string, Blueprint][] = [];
 const out = new URL('../content/maps/', import.meta.url); mkdirSync(out, { recursive: true });

@@ -46,3 +46,19 @@ for n in range(1, 5):
     def fill(d, n=n):
         top = 23 - n * 3; k = (top - 9) / 16; d.polygon(((12 + 2 * k, top), (20 - 2 * k, top), (18.4, 24), (13.6, 24)), '#ffffffd0')
     art(f'fill{n}')(fill)
+# The unstable crystal: asleep, running, bright, and cracking.
+def crystal(name, body, edge, core, cracks=False):
+    def f(d):
+        d.ellipse((6, 25, 25, 31), '#2c3236', INK); d.ellipse((9, 26, 22, 30), '#59636a')
+        d.polygon(((15, 0), (22, 9), (21, 21), (16, 28), (10, 21), (9, 9)), body, edge); d.polygon(((15, 1), (13, 12), (16, 27), (10, 21), (9, 9)), core); d.line((15, 1, 13, 12), edge); d.line((13, 12, 16, 27), edge); d.line((13, 12, 21, 10), edge)
+        d.polygon(((6, 15), (9, 19), (8, 26), (5, 23)), body, edge); d.polygon(((25, 14), (27, 20), (25, 26), (22, 20)), body, edge)
+        if cracks: d.line((17, 3, 19, 9, 15, 14, 19, 19, 16, 25), '#fff6d8'); d.line((15, 14, 10, 16), '#fff6d8'); d.line((25, 16, 24, 22), '#fff6d8')
+    art(name)(f)
+crystal('Crystal', '#8f7a34', '#4e421c', '#b39a48'); crystal('Crystal1', '#e0b62e', '#7a5d12', '#f7dc6c'); crystal('Crystal2', '#f2d35a', '#a07c1e', '#fff3b0'); crystal('Crystal3', '#d8542c', '#6b2110', '#f59a4a', True)
+def collector(name, lamp, glow):
+    def f(d):
+        d.rectangle((4, 25, 27, 30), '#3f464b', INK); d.rectangle((10, 8, 21, 26), '#59636a', INK); d.rectangle((12, 10, 19, 23), glow, '#2c3236')
+        d.polygon(((3, 5), (9, 8), (9, 20), (3, 17)), '#7b878e', INK); d.polygon(((28, 5), (22, 8), (22, 20), (28, 17)), '#7b878e', INK); d.rectangle((13, 4, 18, 8), '#474f55', INK); d.rectangle((14, 27, 17, 28), lamp)
+        for y in (13, 16, 19): d.line((13, y, 18, y), '#2c323680')
+    art(name)(f)
+collector('RadiationCollector', '#7c2f2a', '#2f3b3f'); collector('RadiationCollector1', '#5fd07a', '#8fdc5a')

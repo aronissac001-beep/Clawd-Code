@@ -4618,6 +4618,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/da354ba4e28fcaf73002d25cab0da4815808be60",
+  "files": [
+   "Structures/Power/Generation/Singularity/emitter.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Derived from /tg/station 13 at https://github.com/tgstation/tgstation/blob/8231234a64b80635369e8da43011ad20bde631ce/icons/obj/grenade.dmi, created by K-Dynamic (github)",
   "files": [
    "Objects/Weapons/Grenades/empgrenade.rsi"
@@ -5104,6 +5111,13 @@
   "by": "injector state taken from https://github.com/tgstation/tgstation at commit 3e8407c4716bd8abcc79326f464384a5156eddfa.",
   "files": [
    "Structures/Piping/Atmospherics/outletinjector.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Base sprites taken from tgstation, splitted to display on two layers (machinebody/panel) by Menshin, for SS14, edited by chromiumboy",
+  "files": [
+   "Structures/Piping/Atmospherics/thermomachine.rsi"
   ]
  },
  {
@@ -6399,6 +6413,13 @@
   "by": "Original by Visne, Assembled by Just-a-Unity-Dev on GitHub or eclips_e#0001 (728101795427254312) on Discord, texture from https://github.com/tgstation/tgstation/tree/8abb19545828230d92ba18827feeb42a67a55d49",
   "files": [
    "Objects/Fun/Tabletop/Battlemaps/snowbm.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-4.0",
+  "by": "KalimbaMachine (github) & CaasGit (github) for Space Station 14",
+  "files": [
+   "Structures/Power/Generation/solar_panel.rsi"
   ]
  },
  {

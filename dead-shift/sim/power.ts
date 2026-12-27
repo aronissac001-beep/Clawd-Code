@@ -5,6 +5,7 @@ import { HV, LV, MV, SUPPLY, WASTE } from './map.ts';
 import { CELL, CELL_MOLES, G, GASES, N2, O2, R, T20, mix, pour, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
 import { TICK_RATE } from './move.ts';
+import { catchOf, genRun, isGen, sunTick } from './engines.ts';
 import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
 
@@ -24,7 +25,7 @@ export class Net {
 export interface Flow { want: number; have: number; sources: Ent[] }
 export interface Grid {
   hv: Net; mv: Net; lv: Net; supply: Net; waste: Net;
-  smes: Ent[]; subs: Ent[]; apcs: Ent[]; engines: Ent[]; loads: Map<number, Ent[]>; vents: Ent[]; miners: Ent[]; outlets: Ent[]; chargers: Ent[];
+  smes: Ent[]; subs: Ent[]; apcs: Ent[]; engines: Ent[]; solars: Ent[]; others: Ent[]; loads: Map<number, Ent[]>; vents: Ent[]; miners: Ent[]; outlets: Ent[]; chargers: Ent[];
   /** Which low-voltage network feeds each machine. */
   feed: Map<number, number>;
   pipes: Map<number, Mix>;
@@ -33,7 +34,7 @@ export interface Grid {
 const grids = new WeakMap<World, Grid>();
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 
-export function gridOf(w: World): Grid { let g = grids.get(w); if (!g) { const n = w.w * w.h; grids.set(w, (g = { hv: new Net(n), mv: new Net(n), lv: new Net(n), supply: new Net(n), waste: new Net(n), smes: [], subs: [], apcs: [], engines: [], loads: new Map(), vents: [], miners: [], outlets: [], chargers: [], feed: new Map(), pipes: new Map(), ver: 0 })); } if (w.rewire) rewire(w, g); return g; }
+export function gridOf(w: World): Grid { let g = grids.get(w); if (!g) { const n = w.w * w.h; grids.set(w, (g = { hv: new Net(n), mv: new Net(n), lv: new Net(n), supply: new Net(n), waste: new Net(n), smes: [], subs: [], apcs: [], engines: [], solars: [], others: [], loads: new Map(), vents: [], miners: [], outlets: [], chargers: [], feed: new Map(), pipes: new Map(), ver: 0 })); } if (w.rewire) rewire(w, g); return g; }
 
 function rewire(w: World, g: Grid) {
   w.rewire = false; g.ver++;
@@ -46,11 +47,12 @@ function rewire(w: World, g: Grid) {
     if (!id) return; const key = id * 2 + i; let m = g.pipes.get(key); if (!m) g.pipes.set(key, (m = mix(0)));
     m.v += 200; const o = was[i][k] ? was[i][k] * 2 + i : 0, from = oldMix.get(o); if (from) { const share = 1 / per.get(o)!; pour({ m: from.m.map((v) => v * share), t: from.t, v: 200 }, m, Infinity); }
   }));
-  for (const l of [g.smes, g.subs, g.apcs, g.engines, g.vents, g.miners, g.outlets, g.chargers]) l.length = 0;
+  for (const l of [g.smes, g.subs, g.apcs, g.engines, g.solars, g.others, g.vents, g.miners, g.outlets, g.chargers]) l.length = 0;
   g.loads.clear(); g.feed.clear();
   for (const id of w.machines) {
     const e = w.get(id)!; if (e.broken && !/light/i.test(e.p)) { e.powered = false; continue; }
     if (/^SMES/.test(e.p)) g.smes.push(e); else if (/^Substation/.test(e.p)) g.subs.push(e); else if (/^APC/.test(e.p)) g.apcs.push(e); else if (/^AmeController/.test(e.p)) g.engines.push(e);
+    if (/^SolarPanel/.test(e.p)) g.solars.push(e); else if (isGen(e.p) || /^RadiationCollector/.test(e.p)) g.others.push(e);
     if (/^GasVent/.test(e.p)) g.vents.push(e); if (/^GasMiner/.test(e.p)) g.miners.push(e); if (/^GasOutlet/.test(e.p)) g.outlets.push(e); if (/Recharger/.test(e.p)) g.chargers.push(e);
     if (!e.def.power || /^(SMES|Substation|APC|AmeC)/.test(e.p)) continue;
     if ([w.map.dock?.area, w.map.supply?.area].includes(w.map.area[at(w, e)]) && w.map.area[at(w, e)]) { setPower(w, e, true); continue; } // the shuttle runs on its own cells
@@ -65,6 +67,7 @@ function rewire(w: World, g: Grid) {
 export function drawOf(w: World, e: Ent): number {
   const base = /light/i.test(e.p) ? (e.broken || e.on === false && e.powered !== false ? 0 : /Small/.test(e.p) ? 15 : 25) : e.def.power!.load;
   if (/Recharger/.test(e.p)) return e.items?.length ? 60 : 1;
+  if (/^(Emitter|GasThermoMachine)/.test(e.p)) return e.on === false ? 5 : e.def.power!.load;
   if (/SpaceHeater|PortableScrubber|CryoPod|Artifact/.test(e.p)) return 5; // standing by
   void w; return base;
 }
@@ -95,12 +98,15 @@ export function powerTick(w: World) {
   const mvFrac = share(needMv, group(g.subs, (e) => g.mv.id[at(w, e)]));
   for (const a of g.apcs) { const f = mvFrac.get(g.mv.id[at(w, a)]) ?? 0; a.mode = f > 0.98 ? 2 : f > 0 ? 1 : 0; a.charge = Math.min(a.def.battery!.max, (a.charge ?? 0) + wants(a) * f); }
   for (const s of g.subs) add(needHv, g.hv.id[at(w, s)], wants(s));
+  // Everything that makes power puts it on the cable it stands on: what is asked for there first, then into store.
+  const made = new Map<number, number>(); sunTick(w, g.solars); for (const e of g.solars) add(made, g.hv.id[at(w, e)], e.work ?? 0);
+  for (const e of g.others) { const n = g.hv.id[at(w, e)], p = isGen(e.p) ? genRun(w, e) : catchOf(w, e); e.work = p; add(made, n, p); const lit = p > 0 ? 1 : 0; if (!isGen(e.p) && e.level !== lit) { e.level = lit; w.touch(e); } }
+  for (const e of g.engines) { add(made, g.hv.id[at(w, e)], enginePower(e)); if (e.on && (e.charge ?? 0) > 0) { e.charge = Math.max(0, e.charge! - (e.level ?? 0) / 10); if (!e.charge) w.sound('power_off', e.x, e.y, 1, 14); } }
+  const direct = new Map<number, number>(); for (const [n, need] of needHv) { const d = Math.min(need, made.get(n) ?? 0); if (d > 0) { made.set(n, made.get(n)! - d); needHv.set(n, need - d); direct.set(n, d / need); } }
   const hvFrac = share(needHv, group(g.smes, (e) => g.hv.id[at(w, e) - w.w]));
-  for (const s of g.subs) s.charge = Math.min(s.def.battery!.max, (s.charge ?? 0) + wants(s) * (hvFrac.get(g.hv.id[at(w, s)]) ?? 0));
+  for (const s of g.subs) { const n = g.hv.id[at(w, s)], d = direct.get(n) ?? 0; s.charge = Math.min(s.def.battery!.max, (s.charge ?? 0) + wants(s) * (d + (1 - d) * (hvFrac.get(n) ?? 0))); }
   // The engine room side.
   const needIn = new Map<number, number>(); for (const s of g.smes) if (s.valve !== false) add(needIn, g.hv.id[at(w, s) + w.w], Math.min(s.def.battery!.max - (s.charge ?? 0), s.mode ?? 50000));
-  const made = new Map<number, number>();
-  for (const e of g.engines) { add(made, g.hv.id[at(w, e)], enginePower(e)); if (e.on && (e.charge ?? 0) > 0) { e.charge = Math.max(0, e.charge! - (e.level ?? 0) / 10); if (!e.charge) w.sound('power_off', e.x, e.y, 1, 14); } }
   for (const s of g.smes) { const n = g.hv.id[at(w, s) + w.w], need = needIn.get(n) ?? 0, f = need > 0 ? Math.min(1, (made.get(n) ?? 0) / need) : 0, got = s.valve === false ? 0 : Math.min(s.def.battery!.max - (s.charge ?? 0), s.mode ?? 50000) * f; s.charge = (s.charge ?? 0) + got; s.work = got; }
   for (const c of g.chargers) { const it = w.get(c.items?.[0] ?? 0); if (it && c.powered && it.def.battery) { const was = it.charge ?? 0; it.charge = Math.min(it.def.battery.max, was + 20); c.on = it.charge < it.def.battery.max; } else c.on = false; }
 }
@@ -134,7 +140,7 @@ export function pipeTick(w: World, dt: number) {
     const k = at(w, v), area = w.map.area[k], mode = alarmMode(w, area), pump = /Pump/.test(v.p);
     v.on = false; if (!v.powered || v.welded || mode === OFF || !gas.open[k]) continue;
     const p = g.pipes.get(pump ? g.supply.id[k] * 2 : g.waste.id[k] * 2 + 1); if (!p?.v) continue;
-    const here = gas.pressure(k);
+    const here = gas.pressure(k), pure = w.map.areas[area - 1]?.id === 'crystal'; if (pure && pump && mode !== REFILL) continue; // the chamber keeps its own nitrogen
     if (pump) {
       if (mode === SIPHON) continue;
       // SS14 vents stop pushing into what looks like a hole in the hull until someone tells them to.
@@ -145,7 +151,7 @@ export function pipeTick(w: World, dt: number) {
       if (mode === REFILL || pressureOf(p) > 4500) continue;
       const f = Math.min(1, (200 * dt) / CELL) * (mode === SIPHON ? 3 : 1), a = gas.at(k), out = mix(CELL); out.t = a.t; let n = 0;
       v.on = true;
-      for (let i = 0; i < G; i++) if (mode === SIPHON || CLEAN[i]) { const d = a.m[i] * f; if (d < 1e-4) continue; a.m[i] -= d; out.m[i] = d; n += d; }
+      for (let i = 0; i < G; i++) if (mode === SIPHON || CLEAN[i] || (pure && i === O2)) { const d = a.m[i] * f; if (d < 1e-4) continue; a.m[i] -= d; out.m[i] = d; n += d; }
       if (n > 0.001) { pour(out, p, n); gas.put(k, a); }
     }
   }
@@ -154,7 +160,7 @@ export function pipeTick(w: World, dt: number) {
 /** A room's air as its alarm reads it: where the alarm hangs, not magic. */
 export function readAir(w: World, k: number) {
   const g = w.gas, n = g.total(k), kpa = g.pressure(k);
-  return { kpa: Math.round(kpa * 10) / 10, c: Math.round(g.temp[k] - 273.15), mix: n > 0.05 ? GASES.map((name, i) => [name, Math.round((g.moles[k * G + i] / n) * 1000) / 10] as [string, number]).filter(([, v]) => v >= 0.1) : [], bad: kpa < 90 || kpa > 120 || g.temp[k] > 330 || g.temp[k] < 260 || (n > 0 && g.moles[k * G + O2] / n < 0.16) || GASES.some((_, i) => CLEAN[i] && i !== 5 && n > 0 && g.moles[k * G + i] / n > 0.01) };
+  return { kpa: Math.round(kpa * 10) / 10, c: Math.round(g.temp[k] - 273.15), mix: n > 0.05 ? GASES.map((name, i) => [name, Math.round((g.moles[k * G + i] / n) * 1000) / 10] as [string, number]).filter(([, v]) => v >= 0.1) : [], bad: w.map.areas[w.map.area[k] - 1]?.id === 'crystal' ? false : kpa < 90 || kpa > 120 || g.temp[k] > 330 || g.temp[k] < 260 || (n > 0 && g.moles[k * G + O2] / n < 0.16) || GASES.some((_, i) => CLEAN[i] && i !== 5 && n > 0 && g.moles[k * G + i] / n > 0.01) };
 }
 
 /** Firelocks drop when their two sides disagree, and rise when it is calm again. */

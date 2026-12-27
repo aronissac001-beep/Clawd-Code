@@ -623,6 +623,28 @@
    "on my way to {where}",
    "security, heading to {where}"
   ],
+  "crystal.on": [
+   "crystal is running, {n} kW",
+   "crystal is running and holding at {c} degrees",
+   "ive got the crystal running, {n} kW on top"
+  ],
+  "crystal.ok": [
+   "looked at the crystal, {n} percent whole",
+   "crystal is fine, {n} percent whole"
+  ],
+  "crystal.cool": [
+   "crystal beams are off, its cooling down",
+   "ive shut the crystal down, cooling it now",
+   "freezers on, beams off, crystal is cooling"
+  ],
+  "crystal.spare": [
+   "batteries are low, starting the backup generator",
+   "running the backup generator until power is good"
+  ],
+  "sun.on": [
+   "solar panels are facing the sun",
+   "ive pointed the solars at the sun"
+  ],
   "engine.on": [
    "engine is running, {n} kW",
    "engine is up",
@@ -1576,6 +1598,18 @@
   ],
   "gravity": [
    "gravity generator"
+  ],
+  "crystal": [
+   "crystal chamber"
+  ],
+  "crystalCtl": [
+   "crystal control"
+  ],
+  "solarLock": [
+   "solar airlock"
+  ],
+  "solar": [
+   "solar array"
   ],
   "engine": [
    "engine room"

@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3379
+- Imported entities: 3384
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7791
+- Entities in the source not imported yet: 7786
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,12 +15,12 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3363 |
-| InteractionOutline | 3266 |
-| Pullable | 3266 |
-| GravityAffected | 3169 |
-| Animateable | 3005 |
-| Rotatable | 2920 |
+| Clickable | 3368 |
+| InteractionOutline | 3271 |
+| Pullable | 3271 |
+| GravityAffected | 3171 |
+| Animateable | 3008 |
+| Rotatable | 2924 |
 | DamageOnHighSpeedImpact | 2779 |
 | MovedByPressure | 2778 |
 | CollisionWake | 2740 |
@@ -28,16 +28,16 @@ These exist in the source data and have no behaviour in this build yet.
 | DamageExaminable | 2724 |
 | EmitSoundOnCollide | 2723 |
 | FlavorProfile | 1153 |
-| Injurable | 969 |
+| Injurable | 974 |
 | SpaceGarbage | 586 |
 | RefillableSolution | 549 |
 | InjectableSolution | 545 |
-| Anchorable | 494 |
-| UseDelay | 353 |
-| DeviceNetwork | 344 |
-| WirelessNetwork | 323 |
+| Anchorable | 499 |
+| UseDelay | 354 |
+| DeviceNetwork | 346 |
+| WirelessNetwork | 324 |
 | DamageOtherOnHit | 306 |
-| GuideHelp | 296 |
+| GuideHelp | 301 |
 | Spillable | 258 |
 | DamageOnLand | 250 |
 | Speech | 247 |
@@ -48,38 +48,38 @@ These exist in the source data and have no behaviour in this build yet.
 | DrainableSolution | 224 |
 | DrawableSolution | 223 |
 | SolutionTransfer | 222 |
-| ActivatableUI | 211 |
+| ActivatableUI | 213 |
 | DnaSubstanceTrace | 189 |
 | MixableSolution | 185 |
 | SolutionItemStatus | 185 |
+| LightningTarget | 183 |
 | SolutionAppearance | 181 |
-| LightningTarget | 180 |
 | PlaceableSurface | 178 |
-| RequireProjectileTarget | 175 |
-| ExtensionCableReceiver | 173 |
+| RequireProjectileTarget | 178 |
+| ExtensionCableReceiver | 175 |
 | ContainerAir | 170 |
-| MeleeSound | 165 |
+| MeleeSound | 167 |
 | TrashOnSolutionEmpty | 165 |
 | SolutionContainerVisuals | 162 |
 | ResistLocker | 162 |
+| DeviceLinkSink | 145 |
 | StationLimitedNetwork | 144 |
 | StationTracker | 144 |
-| DeviceLinkSink | 144 |
 | SuitSensor | 143 |
-| WiresVisuals | 141 |
+| WiresVisuals | 143 |
+| Electrified | 140 |
 | HideLayerClothing | 140 |
 | FoodSequenceElement | 139 |
-| Electrified | 137 |
 | Circuitboard | 129 |
-| StationAiWhitelist | 124 |
+| StationAiWhitelist | 126 |
 | Label | 124 |
 | SecretStash | 122 |
-| StealTarget | 120 |
+| StealTarget | 121 |
 | GroupExamine | 118 |
 | Openable | 113 |
 | ExplosionResistance | 111 |
 | EmitSoundOnTrigger | 102 |
-| AnimationPlayer | 97 |
+| AnimationPlayer | 98 |
 | ToolOpenable | 97 |
 | Shakeable | 94 |
 | PressurizedSolution | 93 |
@@ -118,26 +118,26 @@ These exist in the source data and have no behaviour in this build yet.
 | UseDelayTriggerCondition | 67 |
 | TriggerOnActivate | 66 |
 | TriggerOnSignal | 66 |
-| ActivatableUIRequiresPower | 63 |
+| ActivatableUIRequiresPower | 64 |
 | Foldable | 62 |
+| LockVisuals | 62 |
 | SpeakOnTrigger | 62 |
 | SolutionManager | 61 |
-| LockVisuals | 61 |
 | SentienceTarget | 59 |
 | ZombificationResistance | 57 |
 | HeldSpeedModifier | 56 |
 | FoldableClothing | 56 |
 | ToggleableVisuals | 56 |
 | IngestionBlocker | 55 |
+| LitOnPowered | 54 |
 | AmbientSound | 53 |
-| LitOnPowered | 53 |
 | MultiHandedItem | 52 |
 | ExtinguishableSetCollisionWake | 50 |
 | TimedDespawn | 50 |
 | RadiationBlockingContainer | 49 |
 | DamageOnInteractProtection | 47 |
+| Machine | 47 |
 | DoAfter | 47 |
-| Machine | 45 |
 | Actions | 45 |
 | Reflective | 43 |
 | FlyBySound | 43 |
@@ -155,22 +155,22 @@ These exist in the source data and have no behaviour in this build yet.
 | RingerUplink | 36 |
 | CartridgeLoader | 36 |
 | RemoteStore | 36 |
+| PowerState | 36 |
+| AtmosDevice | 35 |
 | TemperatureDamage | 35 |
 | AtmosExposed | 35 |
 | Temperature | 35 |
 | BurnStateVisuals | 35 |
-| PowerState | 34 |
-| AtmosDevice | 34 |
+| NodeContainer | 34 |
 | ItemToggleExaminableStatus | 34 |
 | Smokable | 34 |
 | SpriteFade | 33 |
 | AmbientOnPowered | 33 |
 | Flammable | 33 |
 | Cigar | 32 |
+| ActiveRadio | 31 |
 | FireVisuals | 31 |
-| NodeContainer | 30 |
 | LightBehaviour | 30 |
-| ActiveRadio | 30 |
 | Wieldable | 30 |
 | SpentAmmoVisuals | 30 |
 | EncryptionKeyHolder | 27 |
@@ -180,14 +180,14 @@ These exist in the source data and have no behaviour in this build yet.
 | RandomSprite | 25 |
 | Eye | 24 |
 | IgnitionSource | 24 |
+| UIPowerState | 23 |
+| EmitSoundOnUIOpen | 23 |
 | MaxPressureVisuals | 23 |
 | IntrinsicRadioTransmitter | 23 |
-| UIPowerState | 22 |
-| EmitSoundOnUIOpen | 22 |
+| Computer | 22 |
 | Vocalizer | 22 |
 | VocalizerRequiresPower | 22 |
 | SpookySpeaker | 22 |
-| Computer | 21 |
 | VendingMachineEject | 21 |
 | VendingMachineDispenseOnHit | 21 |
 | Dumpable | 21 |
@@ -214,6 +214,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Alerts | 17 |
 | NameIdentifier | 17 |
 | RangedDamageSound | 16 |
+| RadiationReceiver | 16 |
 | ItemToggleSize | 16 |
 | MobCollision | 16 |
 | LagCompensation | 16 |
@@ -225,6 +226,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Perishable | 16 |
 | NpcFactionMember | 16 |
 | DeviceNetworkRequiresPower | 15 |
+| WiredNetwork | 15 |
 | ItemToggleHot | 15 |
 | ComponentToggler | 15 |
 | DeleteOnTrigger | 15 |
@@ -232,13 +234,11 @@ These exist in the source data and have no behaviour in this build yet.
 | DisarmMalus | 15 |
 | EmbeddableProjectile | 15 |
 | ThrowingAngle | 15 |
-| RadiationReceiver | 15 |
 | Stamina | 15 |
 | TriggerOnUse | 15 |
 | StatusEffects | 15 |
 | HTN | 15 |
 | Climbable | 14 |
-| WiredNetwork | 14 |
 | UIRequiresLock | 14 |
 | ToggleCellDraw | 14 |
 | BatteryVisuals | 14 |
@@ -282,8 +282,8 @@ These exist in the source data and have no behaviour in this build yet.
 | InteractionPopup | 11 |
 | Instrument | 11 |
 | AmbientMusicMarkerMedical | 11 |
-| GasPortable | 11 |
 | Geiger | 11 |
+| GasPortable | 11 |
 | ExplodeOnTrigger | 11 |
 | Ammo | 11 |
 | PowerCell | 11 |
@@ -323,6 +323,7 @@ These exist in the source data and have no behaviour in this build yet.
 | TabletopGame | 9 |
 | Dice | 8 |
 | EmptyOnMachineDeconstruct | 8 |
+| PowerMonitoringDevice | 8 |
 | SurveillanceCamera | 8 |
 | SlimPoweredLight | 8 |
 | StationAiVision | 8 |
@@ -341,6 +342,7 @@ These exist in the source data and have no behaviour in this build yet.
 | ExaminableDamage | 7 |
 | Prayable | 7 |
 | DeviceList | 7 |
+| AtmosMonitoringConsoleDevice | 7 |
 | DeleteOnSolutionEmpty | 7 |
 | GunRequiresWield | 7 |
 | ItemToggleActiveSound | 7 |
@@ -357,8 +359,10 @@ These exist in the source data and have no behaviour in this build yet.
 | RadarConsole | 6 |
 | OreSiloClient | 6 |
 | ReagentSpeed | 6 |
-| PowerMonitoringDevice | 6 |
-| AtmosMonitoringConsoleDevice | 6 |
+| AtmosPipeLayers | 6 |
+| PipeColorVisuals | 6 |
+| AtmosPipeColor | 6 |
+| PipeRestrictOverlap | 6 |
 | RequiresEyeProtection | 6 |
 | PaperLabelType | 6 |
 | PaperVisualizer | 6 |
@@ -375,14 +379,11 @@ These exist in the source data and have no behaviour in this build yet.
 | SpawnOnDespawn | 6 |
 | HealOnBuckle | 5 |
 | ReagentTank | 5 |
+| PowerSwitch | 5 |
 | StationMap | 5 |
-| AtmosPipeLayers | 5 |
-| PipeColorVisuals | 5 |
 | SandboxCopyable | 5 |
 | PipeAppearance | 5 |
-| PipeRestrictOverlap | 5 |
 | AtmosUnsafeUnanchor | 5 |
-| AtmosPipeColor | 5 |
 | ActiveEdgeSpreader | 5 |
 | EdgeSpreader | 5 |
 | DamageOnTrigger | 5 |
@@ -403,7 +404,6 @@ These exist in the source data and have no behaviour in this build yet.
 | ShowContrabandDetails | 4 |
 | Vehicle | 4 |
 | SolutionRegeneration | 4 |
-| PowerSwitch | 4 |
 | AmbientMusicMarkerEngineering | 4 |
 | EmagLatheRecipes | 4 |
 | BatteryWeaponFireModes | 4 |
@@ -488,11 +488,14 @@ These exist in the source data and have no behaviour in this build yet.
 | ActivatableUIRequiresVision | 2 |
 | LatheAnnouncing | 2 |
 | ItemPlacer | 2 |
+| AutoShootGun | 2 |
+| NetworkPoweredAmmoProvider | 2 |
 | RotatingLight | 2 |
 | CargoSellBlacklist | 2 |
 | WarpPoint | 2 |
 | BatteryDischarger | 2 |
 | BatteryInterface | 2 |
+| GasThermoMachine | 2 |
 | PowerProvider | 2 |
 | ExtensionCableProvider | 2 |
 | AtmosAlarmableVisuals | 2 |
@@ -609,8 +612,6 @@ These exist in the source data and have no behaviour in this build yet.
 | CloningPod | 1 |
 | ArtifactAnalyzer | 1 |
 | AnomalyVessel | 1 |
-| AutoShootGun | 1 |
-| NetworkPoweredAmmoProvider | 1 |
 | PowerCharge | 1 |
 | GravityGenerator | 1 |
 | NavMapBeacon | 1 |
@@ -636,8 +637,16 @@ These exist in the source data and have no behaviour in this build yet.
 | GeneratorExhaustGas | 1 |
 | PowerSwitchable | 1 |
 | GeneratorSignalControl | 1 |
+| SolarPanel | 1 |
+| SolarPanelReplacementMarker | 1 |
+| SolarControlConsole | 1 |
+| Emitter | 1 |
+| NotifyOnNonFunctioning | 1 |
+| PowerConsumer | 1 |
+| LockedAnchorable | 1 |
+| LockedWiresPanel | 1 |
+| RadiationCollector | 1 |
 | SpaceHeater | 1 |
-| GasThermoMachine | 1 |
 | PortableScrubber | 1 |
 | PortableScrubberVisuals | 1 |
 | CryoPod | 1 |

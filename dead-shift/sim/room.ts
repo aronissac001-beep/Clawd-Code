@@ -396,6 +396,8 @@ export class Room {
     if (!e.body) {
       if (e.parts && e.p === 'CyborgEndoskeleton') return JSON.stringify({ bp: Object.keys(LIMBS).filter((k) => e.parts![k]).map((k) => LIMBS[k]) });
       if (e.crop) return JSON.stringify({ pl: [KITCHEN.plants[e.crop.id].rsi, stageOf(e.crop)], ...(lamps(e).length && { al: lamps(e) }) }); if (e.bed && lamps(e).length) return JSON.stringify({ al: lamps(e) });
+      if (/^(Crystal|RadiationCollector)$/.test(e.p)) return e.level ? JSON.stringify({ is: `own#${e.p}${e.level}` }) : ''; if (e.p === 'SolarPanel') return e.mode ? JSON.stringify({ rot: e.mode }) : '';
+      if (this.w.freezers.has(e.id)) return JSON.stringify({ is: `Structures/Piping/Atmospherics/thermomachine.rsi#freezer${e.on !== false && e.powered !== false ? 'On' : 'Off'}` }); if (e.p === 'Emitter' && e.on && e.powered !== false) return '{"ov":"Structures/Power/Generation/Singularity/emitter.rsi#beam"}'; if (/^PortableGenerator/.test(e.p) && e.on) return '{"is":"Structures/Power/Generation/portable_generator.rsi#portgen0on"}';
       if (/Kudzu$/.test(e.p)) return JSON.stringify({ is: `Objects/Misc/kudzu.rsi#kudzu_${e.level ?? 1}${e.mode || 1}` });
       if (e.soln && e.p === 'Puddle') return JSON.stringify({ col: tintOf(e.soln), v: volume(e.soln) > 15 ? 1 : 0, m: e.mode });
       if (e.soln && e.def.food?.keep && e.def.food.drink) { const v = volume(e.soln); return v ? JSON.stringify({ fill: [Math.ceil((v / e.def.soln!.max) * 4), tintOf(e.soln)] }) : ''; }

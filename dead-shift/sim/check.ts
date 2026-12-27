@@ -25,7 +25,7 @@ export function checkMap(m: StationMap): { errors: string[]; warnings: string[];
   const has = (i: number, re: RegExp) => m.entities.some((e) => e.area === i + 1 && re.test(e.p));
   const shuttle = (id: string) => /^(arrivalsShuttle|pod[EW])/.test(id);
   m.areas.forEach((a, i) => {
-    const pod = shuttle(a.id), k = tilesOf[i][0]; if (k == null) return;
+    const pod = shuttle(a.id), k = tilesOf[i][0]; if (k == null || a.open) return;
     if (!has(i, /^APC/)) bad(`${a.name}: no room power controller`, k);
     if (!has(i, /GasVentPump/) || !has(i, /GasVentScrubber/)) bad(`${a.name}: no vent or scrubber`, k);
     if (!has(i, /light/i)) bad(`${a.name}: no light`, k);
@@ -71,11 +71,11 @@ export function checkMap(m: StationMap): { errors: string[]; warnings: string[];
   }
   // Passengers must not be able to stroll into the armoury.
   const pub = reach(start, new Set(JOB.Passenger.access));
-  for (const id of ['armoury', 'vault', 'ai', 'bridge', 'captain', 'engine', 'hos']) {
+  for (const id of ['armoury', 'vault', 'ai', 'bridge', 'captain', 'engine', 'crystal', 'crystalCtl', 'hos']) {
     const i = m.areas.findIndex((a) => a.id === id); if (i < 0) continue;
     const k = tilesOf[i].find((q) => pub.has(q)); if (k != null) bad(`${m.areas[i].name}: anybody can walk in`, k);
   }
   // Every loose tile next to space needs a wall.
-  m.floor.forEach((f, k) => { if (f && !m.wall[k]) for (const [dx, dy] of DIRS) if (!m.floor[k + dy * m.w + dx] && !doors.has(k)) bad('Open to space', k); });
+  m.floor.forEach((f, k) => { if (f && !m.wall[k] && !m.areas[m.area[k] - 1]?.open) for (const [dx, dy] of DIRS) if (!m.floor[k + dy * m.w + dx] && !doors.has(k)) bad('Open to space', k); });
   return { errors, warnings, problems };
 }

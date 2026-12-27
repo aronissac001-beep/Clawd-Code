@@ -20,6 +20,7 @@ import { shotTick } from './combat.ts';
 import { fuseTick, goOff } from './blast.ts';
 import { alight } from './machines.ts';
 import { kitchenTick, puddleTick, slick } from './food.ts';
+import { coreTick, freezeTick } from './engines.ts';
 import { growTick, tangle, vineTick } from './plants.ts';
 import rules from '../content/ours/round.json' with { type: 'json' };
 
@@ -53,8 +54,8 @@ function air(w: World) {
     case 0: rushing.clear(); w.gas.onRush = (a, b) => { rush(w, a); rush(w, b); }; w.gas.equalise(); break;
     case 2: w.gas.share(); break;
     case 4: w.gas.burn(); break;
-    case 6: pipeTick(w, 0.5); break;
-    case 8: firelocks(w, rushing); blast(w); break;
+    case 6: pipeTick(w, 0.5); freezeTick(w); break;
+    case 8: firelocks(w, rushing); blast(w); coreTick(w); break;
   }
 }
 const rushing = new Set<number>();

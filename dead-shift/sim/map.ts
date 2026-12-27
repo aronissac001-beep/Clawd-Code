@@ -1,5 +1,5 @@
 // The shape of a station file, shared by the map tools, the simulation and the client.
-export interface Area { id: string; name: string; dept: string; maint: boolean }
+export interface Area { id: string; name: string; dept: string; maint: boolean; /** Bare framework outside the hull. */ open?: boolean }
 export interface MapEntity { p: string; x: number; y: number; d?: number; area?: number; color?: string }
 /** Where the evacuation shuttle waits and where it docks; see ship.ts. Cells are at its parking place. */
 export interface Dock { /** Rows of the station proper; the parking strip is below. */ rows: number; cells: number[]; off: number; dx: number; dy: number; area: number; gate: number; ship: number; d: number; at: string; atId: string; in: number; small: boolean }

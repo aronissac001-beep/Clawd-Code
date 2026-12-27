@@ -1,6 +1,10 @@
 {
  "comment": "Sprite sets the renderer uses that no imported entity names directly. Paths are inside SS14 Resources/Textures.",
  "sets": {
+  "Structures/Piping/Atmospherics/thermomachine.rsi": ["freezerOn", "freezerOff"],
+  "Structures/Power/Generation/Singularity/emitter.rsi": ["emitter2", "beam"],
+  "Structures/Power/Generation/portable_generator.rsi": ["portgen0on"],
+  "Structures/Power/Generation/solar_panel.rsi": ["solar_panel_glass", "solar_panel_glass_broken"],
   "Mobs/Species/Human/parts.rsi": [
    "head_m",
    "head_f",

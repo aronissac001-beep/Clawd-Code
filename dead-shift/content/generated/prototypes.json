@@ -65825,6 +65825,61 @@
    "Structure"
   ]
  },
+ "ComputerSolarControl": {
+  "id": "ComputerSolarControl",
+  "name": "solar control computer",
+  "desc": "A controller for solar panel arrays.",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "computer"
+   },
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "generic_keyboard"
+   },
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "solar_screen",
+    "glow": true
+   },
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "generic_keys",
+    "glow": true
+   }
+  ],
+  "depth": "Objects",
+  "light": {
+   "radius": 1.5,
+   "energy": 4,
+   "color": "#e6e227",
+   "toggle": false,
+   "cone": true,
+   "on": false
+  },
+  "wires": "ComputerAi",
+  "graph": {
+   "id": "Computer",
+   "node": "computer"
+  },
+  "power": {
+   "load": 50
+  },
+  "panel": true,
+  "hp": {
+   "n": 100,
+   "mod": "GlassReinforcedMod",
+   "becomes": "monitorBroken",
+   "sound": "GlassBreak"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "tags": [
+   "Structure"
+  ]
+ },
  "ComputerStationRecords": {
   "id": "ComputerStationRecords",
   "name": "station records computer",
@@ -89154,6 +89209,56 @@
   },
   "price": 120
  },
+ "Emitter": {
+  "id": "Emitter",
+  "name": "emitter",
+  "desc": "A heavy duty industrial laser. Shoots non-stop when turned on.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Singularity/emitter.rsi",
+    "state": "emitter2"
+   }
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "gun": {
+   "rate": 8,
+   "mode": "Burst",
+   "burst": 3,
+   "burstRate": 0.5,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/emitter.ogg"
+  },
+  "hp": {
+   "n": 275,
+   "mod": "PlasteelStaticMod",
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 5,
+     "max": 5
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "lock": {
+   "locked": false
+  },
+  "reader": [
+   [
+    "Engineering"
+   ]
+  ],
+  "graph": {
+   "id": "Machine",
+   "node": "machine"
+  }
+ },
  "EmitterCircuitboard": {
   "id": "EmitterCircuitboard",
   "name": "emitter machine board",
@@ -111485,6 +111590,42 @@
    "MachineBoard",
    "Circuitboard"
   ]
+ },
+ "GasThermoMachineFreezer": {
+  "id": "GasThermoMachineFreezer",
+  "name": "freezer",
+  "desc": "Cools gas in connected pipes.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/thermomachine.rsi",
+    "state": "freezerOff",
+    "key": "PowerDeviceVisualLayers.Powered"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/thermomachine.rsi",
+    "state": "pipe",
+    "key": "PipeVisualLayers.Pipe"
+   }
+  ],
+  "power": {
+   "load": 1000
+  },
+  "panel": true,
+  "layers": [
+   "MachineLayer"
+  ],
+  "tags": [
+   "Structure"
+  ],
+  "graph": {
+   "id": "Machine",
+   "node": "machine"
+  },
+  "hp": {
+   "n": 175,
+   "mod": "SteelMod",
+   "becomes": "machineFrame"
+  }
  },
  "GasVentPump": {
   "id": "GasVentPump",
@@ -144529,6 +144670,27 @@
    "Structure"
   ]
  },
+ "RadiationCollector": {
+  "id": "RadiationCollector",
+  "name": "radiation collector",
+  "desc": "A machine that collects radiation and turns it into power. Requires plasma gas to function.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Singularity/collector.rsi",
+    "state": "ca_off",
+    "key": "RadiationCollectorVisualLayers.Main"
+   }
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "supply": 0,
+  "hp": {
+   "n": 175,
+   "mod": "SteelMod",
+   "sound": "MetalGlassBreak"
+  }
+ },
  "RadioHandheld": {
   "id": "RadioHandheld",
   "name": "handheld radio",
@@ -151687,6 +151849,31 @@
   "layers": [],
   "comps": [
    "Circuitboard"
+  ]
+ },
+ "SolarPanel": {
+  "id": "SolarPanel",
+  "name": "solar panel",
+  "desc": "A few sheets of glass that generate electricity when hit by photons.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/solar_panel.rsi",
+    "state": "solar_panel_glass"
+   }
+  ],
+  "supply": 0,
+  "hp": {
+   "n": 50,
+   "mod": "GlassMod",
+   "becomes": "solarpanel_broken",
+   "sound": "GlassBreak"
+  },
+  "graph": {
+   "id": "SolarPanel",
+   "node": "solarpanel"
+  },
+  "layers": [
+   "MidImpassable, LowImpassable, BulletImpassable"
   ]
  },
  "SolarTrackerElectronics": {

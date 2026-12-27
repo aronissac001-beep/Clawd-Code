@@ -11,6 +11,7 @@ import { use as useMachine, device } from './machines.ts';
 import { attack, load } from './combat.ts';
 import { openMail, stick } from './cargo.ts';
 import { doseOf, intoPod, isCup, known, listOf, prick } from './chem.ts';
+import { touchCore } from './engines.ts';
 import { seedText, trayText } from './plants.ts';
 import { eat, handOver, pourInto, slice, tip, tintOf, useOnThing, volume } from './food.ts';
 import { force, forceable, has, make, take, workFloor, workThing, workTile } from './build.ts';
@@ -144,6 +145,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (t.stock) { if (t.powered === false) { w.tell(a.id, 'It has no power.', 'warn'); return false; } b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
   if (t.body && held) { const did = treat(w, a, t, held); if (did != null) return did; }
   if (t.body) return held ? offer(w, a, t, held) : t.id === a.id ? false : pat(w, a, t);
+  if (t.core) return touchCore(w, a, t, held);
   if (/Kudzu$/.test(t.p) && !held?.def.comps?.includes('Spray')) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });
   if (held) { const did = useOnThing(w, a, t, held); return did ?? useOn(w, a, held, t); }
   if (t.def.item) return pickUp(w, a, t);

@@ -20,6 +20,8 @@ import type { Life } from './life.ts';
 import { knockDown } from './systems.ts';
 import { liveWire } from './power.ts';
 import { spill } from './food.ts';
+import { ROOM, flood, isGen, newCore, newSun } from './engines.ts';
+import type { Core, Sun } from './engines.ts';
 import type { Bed, Crop, Strain } from './plants.ts';
 import type { FillTable, Proto } from './content.ts';
 import { TICK_RATE } from './move.ts';
@@ -66,7 +68,7 @@ export interface Ent {
   /** Rounds left in a magazine or tube. */
   rounds?: number; alert?: number;
   /** What a cup, a meal or a puddle holds, in units. */
-  soln?: Record<string, number>; crop?: Crop; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
+  soln?: Record<string, number>; crop?: Crop; core?: Core; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
   /** Held open or shut by the shuttle, no longer asks for an ID, knocked out until, counting down. */
   bolt?: 'open' | 'shut'; emagged?: boolean; dead?: number; fuse?: Fuse;
   /** Evidence on it, who has opened it, and what a scanner last read. */
@@ -113,7 +115,7 @@ export class World {
   happenings: Happening[] = [];
   /** How many solid things stand on each tile, not counting walls. */
   private solid: Uint8Array;
-  private wallKind: Uint8Array; // see wallKindOf
+  wallKind: Uint8Array; // see wallKindOf
   /** This shift's own copy of the station: people can take it apart. */
   floor: Uint8Array; wall: Uint8Array; under: Uint8Array;
   /** Grille standing under a window: 1 whole, 2 broken. */
@@ -131,7 +133,7 @@ export class World {
   round: Round | null = null;
   /** Counts the shuttle's comings and goings, so routes are worked out afresh. */
   hauled = 0;
-  machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>(); /** Kudzu, by the tile it covers. */ vines = new Map<number, Eid>();
+  machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>(); /** Kudzu, by the tile it covers. */ vines = new Map<number, Eid>(); cores = new Set<Eid>(); freezers = new Set<Eid>(); sun: Sun;
   cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false;
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
@@ -143,7 +145,7 @@ export class World {
   constructor(map: StationMap, seed: number) {
     // The shuttle moves, so this shift needs its own copy of the plans.
     if (map.dock || map.supply) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };
-    this.map = map; this.seed = seed; this.rng = new Rng(seed); this.cargo = newCargo(this); this.pull = newPull(this); this.w = map.w; this.h = map.h;
+    this.map = map; this.seed = seed; this.rng = new Rng(seed); this.cargo = newCargo(this); this.pull = newPull(this); this.sun = newSun(this); this.w = map.w; this.h = map.h;
     const n = map.w * map.h;
     this.solid = new Uint8Array(n); this.buckets = new Array(n);
     this.floor = Uint8Array.from(map.floor); this.wall = Uint8Array.from(map.wall); this.under = Uint8Array.from(map.under);
@@ -153,8 +155,8 @@ export class World {
     this.gas = new Gas(map.w, map.h);
     for (let k = 0; k < n; k++) {
       const shut = this.wallKind[k] === 1 || this.wallKind[k] === 2;
-      this.gas.open[k] = shut ? 0 : 1; this.gas.space[k] = this.floor[k] ? 0 : 1;
-      if (this.floor[k] && !shut) this.gas.fill(k, { Oxygen: CELL_MOLES * 0.21, Nitrogen: CELL_MOLES * 0.79 });
+      this.gas.open[k] = shut ? 0 : 1; const bare = !this.floor[k] || map.floors[this.floor[k] - 1] === 'Lattice'; this.gas.space[k] = bare ? 1 : 0;
+      if (!bare && !shut) this.gas.fill(k, { Oxygen: CELL_MOLES * 0.21, Nitrogen: CELL_MOLES * 0.79 }); if (!bare && !shut && map.areas[map.area[k] - 1]?.id === ROOM) flood(this, k);
     }
     for (const e of map.entities) this.placeFromMap(e.p, e.x, e.y, e.d ?? 0, e.color);
     this.vary();
@@ -272,6 +274,7 @@ export class World {
     if (def.tank ?? def.canister) { const t = (def.tank ?? def.canister)!; e.air = mix(t.volume, t.moles, T20); }
     if (def.canister) this.canisters.add(e.id); if (def.heater || /^CryoPod/.test(p)) this.benches.add(e.id); if (/^(ChemMaster|CryoPod)/.test(p) || def.heater) e.items = [];
     if (/^AirAlarm/.test(p)) this.alarms.add(e.id);
+    if (p === 'Crystal') { e.core = newCore(); this.cores.add(e.id); } if (/^GasThermoMachineFreezer/.test(p)) { e.mode = 120; e.on = true; this.freezers.add(e.id); } if (p === 'Emitter') e.on = false; if (isGen(p)) { e.on = false; e.charge = 0; e.mode = 30000; }
     if (/^AmeController/.test(p)) { e.charge = 0; e.on = false; e.level = 2; } // the engine is cold until an engineer fuels it, as in SS14
     if (def.battery) e.charge = def.battery.start;
     if (def.soln && !/^(Booze|Soda|Chem)D/.test(p)) e.soln = { ...def.soln.has };

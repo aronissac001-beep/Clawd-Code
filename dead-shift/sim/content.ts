@@ -6,6 +6,7 @@ import jobsJson from '../content/generated/jobs.json' with { type: 'json' };
 import miscJson from '../content/generated/misc.json' with { type: 'json' };
 import uplinkJson from '../content/generated/uplink.json' with { type: 'json' };
 import kitchenJson from '../content/generated/kitchen.json' with { type: 'json' };
+import ourThings from '../content/ours/things.json' with { type: 'json' };
 import brandJson from '../content/ours/branding.json' with { type: 'json' };
 
 export interface SpriteLayer { rsi: string; state: string; color?: string; offset?: [number, number]; glow?: boolean; key?: string }
@@ -64,7 +65,8 @@ export interface JobDef {
 export interface TileDef { id: string; name: string; sprite: string; variants: number; steps: string; friction?: number | null; subfloor: boolean }
 export interface ChannelDef { id: string; key: string; color: string; longRange: boolean }
 
-export const PROTOS = protoJson as unknown as Record<string, Proto>;
+/** SS14's prototypes, with our own things and changes laid over them. */
+export const PROTOS = { ...(protoJson as unknown as Record<string, Proto>) }; for (const [k, v] of Object.entries(ourThings as unknown as Record<string, Proto>)) PROTOS[k] = { ...PROTOS[k], ...v };
 export const JOBS = jobsJson as unknown as JobDef[];
 export const JOB: Record<string, JobDef> = Object.fromEntries(JOBS.map((j) => [j.id, j]));
 export const TILES = miscJson.tiles as unknown as Record<string, TileDef>;
