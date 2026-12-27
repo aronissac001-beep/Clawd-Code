@@ -168,13 +168,13 @@
  },
  "ms": 218462,
  "rebaselined": {
-  "commit": "bcfa37b",
-  "dirty": false,
+  "commit": "c17ca6b",
+  "dirty": true,
   "date": "2026-12-27",
-  "note": "v0.11.3: the thoughts of laws and offices are felt; the dead, ransom and trade goods land on the level of the hold; what stands near is looked for on the own level of a person; the fire letter says what caught",
+  "note": "v0.11.4: work speed reads the light on the own level of a person, so people in lit rooms below ground work at full speed",
   "hour": {
    "tick": 565877,
-   "hash": "0e8e044a26967140",
+   "hash": "dd55dfd024fcaf8a",
    "moods": [
     {
      "id": 1,
@@ -258,11 +258,11 @@
   },
   "day": {
    "tick": 579677,
-   "hash": "00d8ebd515553cd3"
+   "hash": "380ecda053280bae"
   },
   "day2": {
    "tick": 594077,
-   "hash": "e4d74bfdc1ffac4f"
+   "hash": "99b29d1e18a91294"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

@@ -12,7 +12,7 @@
 
 import { SKILL_IDS, PASSION } from '../core/schema.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { idx, clamp, tileOfW, W, H } from '../core/grid.js';
+import { clamp } from '../core/grid.js';
 import { emit } from '../core/events.js';
 import { bal, def, all, traitPct, traitFlag, PEOPLE, stage2 } from './defs.js';
 import { FIX, WORK_IDS } from '../core/schema.js';
@@ -20,6 +20,7 @@ import { TICKS_PER_HOUR, phaseOf } from '../core/time.js';
 import { ensurePeople, putKey } from './peoplerec.js';
 import { PROFESSION_RULES } from '../../data/professions.js';
 import { ancWorkPct } from './mood.js';
+import { colTile } from '../work/reserve.js';   // the tile under a colonist, on their own level
 import { lawEffect } from '../city/citymod.js';
 
 export const MAX_LVL = 20;
@@ -49,9 +50,6 @@ export const rankOf = (lvl) => { let r = null; for (const [l, name] of RANKS) if
 
 /** Work speed percent of a level before modifiers (60 at 0, 130 at 10, 200 at 20). */
 export function speedPct(lvl) { const b = bal('skill'); return b.speedBasePct + b.speedPerLvlPct * clamp(lvl | 0, 0, MAX_LVL); }
-
-/** Tile index under a colonist (positions are world units). */
-const colTile = (col) => idx(clamp(tileOfW(col.x), 0, W - 1), clamp(tileOfW(col.y), 0, H - 1));
 
 /**
  * Work speed x100 for a toil (E's work hook, jobs.setWorkHooks speed). Skill level, Might for

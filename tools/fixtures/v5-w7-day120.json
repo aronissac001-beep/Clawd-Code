@@ -232,13 +232,13 @@
  },
  "ms": 850327,
  "rebaselined": {
-  "commit": "bcfa37b",
-  "dirty": false,
+  "commit": "c17ca6b",
+  "dirty": true,
   "date": "2026-12-27",
-  "note": "v0.11.3: the thoughts of laws and offices are felt; the dead, ransom and trade goods land on the level of the hold; what stands near is looked for on the own level of a person; the fire letter says what caught",
+  "note": "v0.11.4: work speed reads the light on the own level of a person, so people in lit rooms below ground work at full speed",
   "hour": {
    "tick": 1732200,
-   "hash": "e8246f65f9c4c5f3",
+   "hash": "9f1c2d6dd9468afb",
    "moods": [
     {
      "id": 1,
@@ -249,7 +249,7 @@
     {
      "id": 2,
      "name": "Hester Dunmore",
-     "mood": 6693,
+     "mood": 6845,
      "dead": false
     },
     {
@@ -273,7 +273,7 @@
     {
      "id": 8,
      "name": "Isso Still-Flame",
-     "mood": 7359,
+     "mood": 7514,
      "dead": false
     },
     {
@@ -382,11 +382,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "657b30cbb115e635"
+   "hash": "013ccdff1b7d1b75"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "c7a1e88161bf7eef"
+   "hash": "1a322d3727f7c509"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
