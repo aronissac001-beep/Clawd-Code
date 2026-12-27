@@ -76,15 +76,16 @@ export function zoneTint(type, i = 0, a = 0.28) {
   if (!c) { c = rgba(LK(zoneBase(type)), i & 1 ? a * 0.75 : a); ZONE_CACHE.set(key, c); }
   return c;
 }
-/** A zone tile sprite: an even wash (neighbouring zones a shade apart), a pattern of its kind and a solid border on its open edges. */
+/** A zone tile sprite: an even wash (neighbouring zones a shade apart), a pattern of its kind and a solid border on its open edges (border 1: only that). */
 const ZONE_N = { stockpile: 0, growzone: 1, dump: 2 };
-export function zoneSprite(type, edges = 0, i = 0) {
-  const key = type in ZONE_N ? skey('zone', ZONE_N[type] * 32 + (edges & 15) * 2 + (i & 1)) : `zone:${type}:${edges & 15}:${i & 1}`, hit = peek(key);
+export function zoneSprite(type, edges = 0, i = 0, border = 0) {
+  const key = type in ZONE_N ? skey('zone', (border ? 128 : 0) + ZONE_N[type] * 32 + (edges & 15) * 2 + (i & 1)) : `zone:${type}:${edges & 15}:${i & 1}:${border}`, hit = peek(key);
   if (hit) return hit;
   return bake(key, 16, 16, 0, 0, (p) => {
     const c = LK(zoneBase(type));
-    wash(p, 0, 0, 16, 16, c, i & 1 ? 0.2 : 0.28);
-    if (type === 'dump') { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (((x + y) & 7) < 2) wash(p, x, y, 1, 1, c, 0.5); }
+    if (!border) wash(p, 0, 0, 16, 16, c, i & 1 ? 0.2 : 0.28);
+    if (border) { /* the lines alone */ }
+    else if (type === 'dump') { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (((x + y) & 7) < 2) wash(p, x, y, 1, 1, c, 0.5); }
     else if (type === 'growzone') for (let y = 2; y < 16; y += 4) wash(p, 0, y, 16, 1, c, 0.6);
     const line = (x, y, w, h, x1, y1) => { wash(p, x1, y1, w, h, P.ink, 0.45); p.rect(x, y, w, h, c); };
     if (edges & 1) line(0, 0, 16, 1, 0, 1);
@@ -99,12 +100,12 @@ export function drawZoneTile(g, type, tx, ty, edges = 0, k = 1, i = 0) {
   g.drawImage(sp.c, tx * T, ty * T, sp.w, sp.h);
 }
 
-/** A blueprint footprint of w x h tiles: a blue wash and a dashed outline. */
-export function ghostSprite(w = 1, h = 1) {
-  const W = w * 16, Hh = h * 16, key = skey('ghost', (w & 63) * 64 + (h & 63)), hit = peek(key);
+/** A blueprint footprint of w x h tiles: a blue wash and a dashed outline (border 1: the outline alone). */
+export function ghostSprite(w = 1, h = 1, border = 0) {
+  const W = w * 16, Hh = h * 16, key = skey('ghost', (border ? 4096 : 0) + (w & 63) * 64 + (h & 63)), hit = peek(key);
   if (hit) return hit;
   return bake(key, W, Hh, 0, 0, (p) => {
-    wash(p, 0, 0, W, Hh, P.shallow, 0.3);
+    if (!border) wash(p, 0, 0, W, Hh, P.shallow, 0.3);
     for (const [y, y1] of [[0, 1], [Hh - 1, Hh - 2]]) for (let x = 0; x < W; x++) if ((x & 7) < 3 || (x & 7) > 4) { p.px(x, y, P.frost); wash(p, x, y1, 1, 1, P.ink, 0.4); }
     for (const [x, x1] of [[0, 1], [W - 1, W - 2]]) for (let y = 1; y < Hh - 1; y++) if ((y & 7) < 3 || (y & 7) > 4) { p.px(x, y, P.frost); wash(p, x1, y, 1, 1, P.ink, 0.4); }
   }, { outline: false });

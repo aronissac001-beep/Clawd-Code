@@ -205,3 +205,27 @@ test('a person drawn over the dark never looks darker in half light than in full
   for (let lv = 0; lv <= 3; lv += 0.05) { const k = overDark(lv), kept = k + (1 - k) * (1 - darkOf(lv)); assert.ok(kept >= last - 1e-9 && kept > 0.89, `level ${lv.toFixed(2)}: ${kept.toFixed(3)} of the colour kept`); last = kept; }
   assert.equal(overDark(3), 0, 'nothing is drawn twice in full light');
 });
+
+test('the wash of a zone and of a planned building lies on the ground: over people in the light only their borders are drawn', async () => {
+  const { OverlayLayer } = await import('../../js/engine/render/overlays.js');
+  const s = yard(), O = new OverlayLayer(), z = 1;
+  s.zones = []; s.zones[0] = { id: z, type: 'stockpile' };
+  for (let y = 4; y < 9; y++) for (let x = 4; x < 9; x++) s.L.zone[y * G.W + x] = z;
+  addBuilding(s, 'table', 12, 5, 0, 'oak', { st: 'bp' });
+  O.set('zones', true);
+  let log = [];
+  const pic = (name) => ({ c: { name }, w: T, h: T });
+  const kit = { zoneSprite: (type, edges, i, border) => pic(border ? 'zone border' : 'zone whole'), ghostSprite: (w, h, border) => pic(border ? 'plan border' : 'plan whole') };
+  const g = { globalAlpha: 1, drawImage(c, x, y) { log.push([c.name, Math.floor(x / T), Math.floor(y / T), this.globalAlpha]); } };
+  const view = { x0: 0, y0: 0, x1: 20 * T, y1: 14 * T, z: 1 }, ctx = (lv) => ({ kit, scale: 1, time: 0, footOf: () => [2, 1], sizeOf: () => 1, levelOf: () => lv });
+  O.drawUnder(g, s, view, ctx(3));
+  assert.equal(log.filter((q) => q[0] === 'zone whole' && q[3] === 1).length, 25, 'the whole zone lies on the ground');
+  assert.deepEqual(log.filter((q) => q[0] === 'plan whole').map((q) => q.slice(1, 3)), [[12, 5]]);
+  log = []; O.draw(g, s, view, ctx(3));
+  assert.ok(!log.some((q) => / whole/.test(q[0])), 'in the light nothing washes over people');
+  assert.equal(log.filter((q) => q[0] === 'zone border').length, 16, 'the border, round the edge only');
+  assert.equal(log.filter((q) => q[0] === 'plan border').length, 1);
+  log = []; O.draw(g, s, view, ctx(0));
+  assert.equal(log.filter((q) => q[0] === 'zone whole').length, 25, 'in the dark the zone still shows');
+  assert.ok(log.every((q) => !/zone whole/.test(q[0]) || q[3] < 1), 'and more thinly');
+});

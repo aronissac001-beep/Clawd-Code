@@ -386,6 +386,8 @@ export class Renderer {
     g.imageSmoothingEnabled = !this.pixelPerfect;
     if (this.weather.splashing(view, ctx)) this.weather.drawDrops(g, this.time, 1);   // rings of the rain on the water
     ctx.chunkSize = cfg.bands[this.terrain.band].chunk * T;
+    ctx.levelOf = this.levelOf;
+    this.overlays.drawUnder(g, s, view, ctx);   // the wash of zones and planned buildings, on the ground
     // 2. entities, y-sorted
     if (!lod.strategic) drawEngravings(g, real, view, ctx);   // v0.8 ENG: engraved and smoothed rock of the view level (under the entities)
     if (!lod.strategic) drawFishing(g, real, view, ctx);   // v0.8 FSH: Fishing spots and the fishers' lines (quiet with no spot marked)

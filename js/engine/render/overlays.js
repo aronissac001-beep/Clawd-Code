@@ -66,6 +66,8 @@ const DESIG_STYLE = [
 ];
 
 const MARK_KEY = 0x7c000000;
+/** Too dark at plane tile i for what lies on the ground to be read (light level under 2 of 3). */
+const darkAt = (ctx, i) => { const lv = ctx.levelOf ? ctx.levelOf(i) : 3; return lv >= 0 && lv < 2; };
 /** Zone type (C2 zone.type) to the art key suffix of its overlay ('stockpile', 'growzone', 'dump'). */
 const zoneType = (kind) => (kind === 'grow' || kind === 'growzone' ? 'growzone' : kind === 'dump' ? 'dump' : 'stockpile');
 const MARK = { kit: null, m: null, k: 1 };
@@ -133,6 +135,38 @@ export class OverlayLayer {
   fieldStats() { const f = this.state.field; return { kind: f ? f.kind : null, fills: this.fld.fills, lit: f ? this.fld.lit : 0, z: this.fld.z }; }
   get(name) { return this.state[name]; }
 
+  /** On the ground, before the entities: the wash of zones and planned buildings, so it lies under goods and people. */
+  drawUnder(g, s, view, ctx) {
+    const K = ctx.kit, lz = s.__lvl | 0;
+    if (this.state.zones && K && K.zoneSprite) this.zoneTiles(g, s, view, ctx, true);
+    if (K && K.ghostSprite) for (const b of s.bld) {
+      if (!b || b.st !== 'bp' || (s.__lvl !== undefined && (b.z | 0) !== lz)) continue;
+      const f = ctx.footOf ? ctx.footOf(b) : null, bw = f ? f[0] : ctx.sizeOf(b), bh = f ? f[1] : bw;
+      if ((b.x + bw) * T < view.x0 || b.x * T > view.x1 || (b.y + bh) * T < view.y0 || b.y * T > view.y1) continue;
+      const sp = K.ghostSprite(bw, bh); g.drawImage(sp.c, b.x * T, b.y * T, sp.w, sp.h);
+    }
+  }
+  /** The zone tiles in view: whole on the ground (under); over everything only the border, and in the dark, where the ground's is lost, the whole tile thinly. */
+  zoneTiles(g, s, view, ctx, under) {
+    const L = s.L, st = this.state, K = ctx.kit, pix = !!(K && K.zoneSprite), types = this.types || (this.types = []);
+    const tx0 = Math.max(0, Math.floor(view.x0 / T)), tx1 = Math.min(W - 1, Math.floor(view.x1 / T));
+    const ty0 = Math.max(0, Math.floor(view.y0 / T)), ty1 = Math.min(H - 1, Math.floor(view.y1 / T));
+    types.length = 0;
+    if (pix && s.zones) for (const zn of s.zones) if (zn) types[zn.id] = zoneType(zn.type);
+    for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
+      const i = y * W + x, z = L.zone[i];
+      if (!z || (st.zones !== true && st.zones !== z)) continue;
+      if (!pix) { g.fillStyle = ZONE_TINT[z % ZONE_TINT.length]; g.fillRect(x * T, y * T, T, T); continue; }
+      const edges = (y === 0 || L.zone[i - W] !== z ? 1 : 0) | (x === W - 1 || L.zone[i + 1] !== z ? 2 : 0) | (y === H - 1 || L.zone[i + W] !== z ? 4 : 0) | (x === 0 || L.zone[i - 1] !== z ? 8 : 0);
+      if (!under && edges) { const sp = K.zoneSprite(types[z] || 'stockpile', edges, z, 1); g.drawImage(sp.c, x * T, y * T, sp.w, sp.h); }
+      if (!under && !darkAt(ctx, i)) continue;
+      const sp = K.zoneSprite(types[z] || 'stockpile', 0, z);
+      if (!under) g.globalAlpha = 0.5;
+      g.drawImage(sp.c, x * T, y * T, sp.w, sp.h);
+      g.globalAlpha = 1;
+    }
+  }
+
   draw(g, s, view, ctx) {
     const L = s.L, st = this.state;
     const lz = s.__lvl === undefined ? 0 : s.__lvl, onLv = (i) => ((i / PLANE) | 0) === lz;
@@ -149,23 +183,7 @@ export class OverlayLayer {
     }
     // Zones.
     const K = ctx.kit;
-    if (st.zones) {
-      const pix = !!(K && K.zoneSprite), types = this.types || (this.types = []);
-      types.length = 0;
-      if (pix && s.zones) for (const zn of s.zones) if (zn) types[zn.id] = zoneType(zn.type);
-      for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
-        const i = y * W + x, z = L.zone[i];
-        if (!z || (st.zones !== true && st.zones !== z)) continue;
-        if (pix) { // D's pixel zone tile: a dithered tint and dashed borders where the zone ends
-          const type = types[z] || 'stockpile';
-          const edges = (y === 0 || L.zone[i - W] !== z ? 1 : 0) | (x === W - 1 || L.zone[i + 1] !== z ? 2 : 0) | (y === H - 1 || L.zone[i + W] !== z ? 4 : 0) | (x === 0 || L.zone[i - 1] !== z ? 8 : 0);
-          const sp = K.zoneSprite(type, edges, z);
-          g.drawImage(sp.c, x * T, y * T, sp.w, sp.h);
-          continue;
-        }
-        g.fillStyle = ZONE_TINT[z % ZONE_TINT.length]; g.fillRect(x * T, y * T, T, T);
-      }
-    }
+    if (st.zones) this.zoneTiles(g, s, view, ctx, false);
     // Designations at 85% alpha (at half they were lost on pale stone): a mark in the kind's colour, bracketed at the
     // corners of the marked area only (D's marks when its kit is in). Each mark is a cached tile sprite per kind and line-width step, so a big carve plan costs
     // one drawImage per tile.
@@ -194,7 +212,7 @@ export class OverlayLayer {
       if (!b || b.st !== 'bp' || (s.__lvl !== undefined && (b.z | 0) !== lz)) continue;
       const f = ctx.footOf ? ctx.footOf(b) : null, bw = f ? f[0] : ctx.sizeOf(b), bh = f ? f[1] : bw;
       if ((b.x + bw) * T < view.x0 || b.x * T > view.x1 || (b.y + bh) * T < view.y0 || b.y * T > view.y1) continue;
-      if (K && K.ghostSprite) { const sp = K.ghostSprite(bw, bh); g.drawImage(sp.c, b.x * T, b.y * T, sp.w, sp.h); continue; }
+      if (K && K.ghostSprite) { const sp = K.ghostSprite(bw, bh, darkAt(ctx, b.y * W + b.x) ? 0 : 1); g.drawImage(sp.c, b.x * T, b.y * T, sp.w, sp.h); continue; }
       g.fillStyle = 'rgba(120,190,255,0.22)'; g.fillRect(b.x * T, b.y * T, bw * T, bh * T);
       g.strokeStyle = 'rgba(160,210,255,0.85)'; g.lineWidth = 1.5 * k; g.setLineDash([5 * k, 4 * k]);
       g.strokeRect(b.x * T + 1, b.y * T + 1, bw * T - 2, bh * T - 2); g.setLineDash([]);
