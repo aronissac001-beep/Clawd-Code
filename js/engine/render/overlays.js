@@ -166,10 +166,10 @@ export class OverlayLayer {
         g.fillStyle = ZONE_TINT[z % ZONE_TINT.length]; g.fillRect(x * T, y * T, T, T);
       }
     }
-    // Designations at 50% alpha: a corner-bracket mark in the kind's colour (D's marks when its kit is
+    // Designations at 80% alpha (at 50% they were lost on a tree): a corner-bracket mark in the kind's colour (D's marks when its kit is
     // in). Each mark is a cached tile sprite per kind and line-width step, so a big carve plan costs
     // one drawImage per tile.
-    g.globalAlpha = 0.5;
+    g.globalAlpha = 0.8;
     const kitMarks = !!(K && K.drawDesigMark && K.DESIG_MARKS);
     const M = kitMarks ? K.DESIG_MARKS : DESIG_STYLE;
     const kq = k <= 1 ? 1 : Math.round(k * 2) / 2;

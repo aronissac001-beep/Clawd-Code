@@ -17,7 +17,8 @@ import { h, onTap, icon, clear } from './kit.js';
 import { openSubjectSheet } from './sheet.js';
 import { SHELL2_ON } from './peopleui.js';
 import { COACH_TEXT } from '../data/text/help.js';
-import { DESIG, D, zS, PLANE, TER } from '../game/core/grid.js';
+import { DESIG, D, zS, PLANE, TER, W, TILE, TER_MINEABLE, TER_WALK10, inB } from '../game/core/grid.js';
+import { holdCentre } from '../game/colony/centre.js';
 import { vdigList, VD } from '../game/work/vdig.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
 import { t as $t } from './strings.js';
@@ -92,14 +93,22 @@ const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field |
 /** STARVE: stores under 5 days and no field of the player's own: the field step (grow, or the coach's food) comes first. */
 const foodFirst = (s) => { if (s.tick < TICKS_PER_DAY || ownField(s)) return false; try { return foodDays(s) < 5; } catch (_) { return false; } };
 const pick = (s, steps, ok) => { const f = foodFirst(s) && steps.find((g) => (g.id === 'grow' || g.id === 'food') && ok(g)); return f || steps.find(ok); };
+/** The surface rock nearest the camp that someone can stand beside, as a voxel, or -1: what the coach shows to mine. */
+export function nearRock(s) {
+  const t = s.L.terrain, b = zS * PLANE, [cx, cy] = holdCentre(s), open = (x, y) => inB(x, y) && TER_WALK10[t[b + y * W + x]] > 0;
+  for (let r = 1; r < W; r++) for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x += y === cy - r || y === cy + r ? 1 : 2 * r) {
+    if (inB(x, y) && TER_MINEABLE[t[b + y * W + x]] && (open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1))) return b + y * W + x;
+  }
+  return -1;
+}
 export function coachSteps(deep = true) {
-  const P = (done, tool) => ({ done, go: { tool } });
+  const P = (done, tool, at = null) => ({ done, go: { tool, at } });
   const rows = [
     ['chop', [P((s) => countDesig(s, DESIG.CHOP) >= 1, { kind: 'rect', id: 'chop' })]],
     ['stockpile', [P((s) => s.zones.some((z) => z.type === 'stockpile'), { kind: 'zone', op: 'new', preset: 'all' })]],
     ['bed', [P(built('carpenter'), { kind: 'place', def: 'carpenter' }), P(built('bed'), { kind: 'stamp', stamp: 'bedroom' })]],
     ['food', [P(built('campfire'), { kind: 'place', def: 'campfire' }), P(ownField, { kind: 'zone', op: 'new', type: 'grow' })]],
-    deep ? ['dig', [P((s) => vdigList(s).some((e) => e[1] === VD.STAIR) || stairDug(s), { kind: 'vert', id: 'stairs' })]]
+    deep ? ['dig', [P((s) => countDesig(s, DESIG.MINE) > 0 || s.items.some((it) => it && it.k === 'stone'), { kind: 'rect', id: 'mine' }, nearRock), P((s) => vdigList(s).some((e) => e[1] === VD.STAIR) || stairDug(s), { kind: 'vert', id: 'stairs' })]]
       : ['carve', [P((s) => s.colony.plans.some((p) => p.kind === 'carve') || countDesig(s, DESIG.MINE) >= 6, { kind: 'carve' })]],
     ['defend', [P((s) => s.bld.filter((b) => b && b.def === 'brazier').length >= 2, { kind: 'place', def: 'brazier' })]],
   ];
@@ -245,7 +254,7 @@ export function mountGuide(root, ctx) {
     el.append(t, hide, how);
     if (step) {
       const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'guide-go', text: COACH_TEXT.showMe, style: { gridColumn: '2', gridRow: '2', margin: '0 6px 0 0', padding: '0 14px', alignSelf: 'center' } });
-      onTap(go, () => { const g = step.goFor(s); if (g && g.tool) ctx.startTool(g.tool); });
+      onTap(go, () => { const g = step.goFor(s), i = g && g.at ? g.at(s) : -1; if (i >= 0) { ctx.setLevel(zS); ctx.centerOn((i % W + 0.5) * TILE, (((i % PLANE) / W | 0) + 0.5) * TILE); } if (g && g.tool) ctx.startTool(g.tool); });
       el.append(go);
     }
   }

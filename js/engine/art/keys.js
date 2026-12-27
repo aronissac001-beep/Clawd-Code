@@ -225,7 +225,7 @@ for (const id of ['wall_torch', 'wall_sconce', 'wall_lantern', 'crystal_sconce']
 add('overlay.stockpile', { kind: 'zone', base: 'zonetint', tint: PAL.gold, label: 'Stockpile' });
 add('overlay.growzone', { kind: 'zone', base: 'zonetint', tint: PAL.moss3, label: 'Growing zone', stage: '1b' });
 add('overlay.dump', { kind: 'zone', base: 'zonetint', tint: PAL.orange, label: 'Dump' });
-for (const [k, c] of [['mine', PAL.flame], ['chop', PAL.moss3], ['harvest', PAL.gold], ['smooth', PAL.mist], ['engrave', PAL.violet],
+for (const [k, c] of [['mine', PAL.flame], ['chop', PAL.bone], ['harvest', PAL.gold], ['smooth', PAL.mist], ['engrave', PAL.violet],
   ['prospect', PAL.orange], ['risky', PAL.ember1], ['forbid', PAL.danger], ['cancel', PAL.bone]]) {
   add(`mark.${k}`, { kind: 'mark', base: 'desig', props: [`glyph.${k}`], tint: c, label: k[0].toUpperCase() + k.slice(1) });
 }

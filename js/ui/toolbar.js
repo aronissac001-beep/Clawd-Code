@@ -327,7 +327,7 @@ export function createTool(spec, ctx) {
       t.pending = { rect: st.rect, door: null, plan: stampPlan(s, opts(st.rect, null)) };
     };
     t.strokeEnd = (cancelled) => { const st = t.stroke; t.stroke = null; if (cancelled && st && !st.door) t.pending = null; ctx.refreshBar(); };
-    t.label = () => (t.pending ? stampLabel(opts(t.pending.rect, t.pending.door), t.pending.plan) : '');
+    t.label = () => { const q = t.pending && t.pending.rect; return q ? `${q.x1 - q.x0 + 1} x ${q.y1 - q.y0 + 1}` : ''; };   // by the finger: the size; the line above says the rest
     t.done = () => commit();
     t.draw = (g, view) => { if (t.pending) drawStamp(g, view, t.pending.plan); };
     t.hintText = () => {
