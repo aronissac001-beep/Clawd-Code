@@ -76,6 +76,17 @@ test('Loop throttle: draws per second follow the target at 60 and 120 Hz; sim ti
   delete globalThis.requestAnimationFrame;
 });
 
+test('a fault in the drawing costs one picture, never the game: the loop asks for the next frame and the clock goes on', () => {
+  let asked = 0, ticks = 0; const said = [], was = console.error;
+  globalThis.requestAnimationFrame = () => ++asked; console.error = (...a) => said.push(a);
+  try {
+    const loop = new Loop({ step: 1 / 20, update: () => { ticks++; }, render: () => { throw new Error('bad sprite'); } });
+    loop.running = true; loop.last = 0;
+    for (let k = 1; k <= 60; k++) loop._frame((k * 1000) / 60);
+    assert.equal(asked, 60); assert.ok(ticks >= 19); assert.equal(said.length, 1, 'told once');
+  } finally { delete globalThis.requestAnimationFrame; console.error = was; }
+});
+
 function tunnelColony() {
   const s = createColony('render-test', { w: 32, h: 24 });
   const L = s.L;

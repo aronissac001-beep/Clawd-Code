@@ -574,13 +574,15 @@ function wallWire(g, b) {
 const CARRIES = (d) => !modernLook(d.id) && (hasFlag(d, 'machine') || !!d.workbench || !!d.power || /bellows|saw|drive|hammer|grinder|millrace|hoist|winch|pump|fan/.test(d.id));
 /** Wrap the kit's entries, last of all: the nine rows, the walls (their wires) and the machines a motor can be fitted to. */
 export function installModern(registerArt, entryFor, getState, artMeta, prior = null) {
-  const out = [], mine = new Map();
+  const out = [], mine = new Map(), under = new Map();   // under: what each key drew before this wrap (two walls share struct.wall: neither may wrap the other)
   for (const d of CONTENT.all('structure')) {
     const look = modernLook(d.id), wall = !look && hasFlag(d, 'wall'), carries = !look && !wall && CARRIES(d);
     if (!look && !wall && !carries) continue;
     const m = d.art && artMeta(d.art), key = m && m.kind === 'struct' ? d.art : `struct.${d.id}`, own = artMeta(key);
     if (!own || own.kind !== 'struct') continue;
-    const reg = m && m.kind === 'struct' ? d.art : d.id, base = (!look && prior && prior(reg)) || entryFor(d.id, key, getState), size = d.size || [1, 1];
+    const reg = m && m.kind === 'struct' ? d.art : d.id;
+    if (!under.has(reg)) under.set(reg, (prior && prior(reg)) || null);
+    const base = (!look && under.get(reg)) || entryFor(d.id, key, getState), size = d.size || [1, 1];
     const draw = (g, b, ctx, st) => {
       const s = (getState && getState()) || st || ctx.state;
       if (!look) {
