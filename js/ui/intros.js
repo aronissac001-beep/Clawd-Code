@@ -29,6 +29,7 @@ import { SHELL2_ON } from './peopleui.js';
 import { COACH_END_TICK, migratedHold } from './guide.js';
 import { COACH_TEXT, HINT_TEXT, WHATSNEW_TEXT } from '../data/text/help.js';
 import { openGuideAt } from './widgets.js';
+import { savedBy } from '../game/save/colonysave.js';
 import { LEVELS } from '../data/levels.js';
 import { dayOf, phaseOf, TICKS_PER_HOUR } from '../game/core/time.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
@@ -314,6 +315,11 @@ export const DECK = Object.freeze([
 ]);
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */
 export const olderHold = (s) => s.tick >= COACH_END_TICK || migratedHold(s);
+/** Did a deck set ('v0110' is 0.11.0; the older named sets have no number) come after game version `ver` ('0.11.2')? */
+export function newerThan(set, ver) {
+  const a = /^v(\d)(\d+)(\d)$/.exec(set), b = /^(\d+)\.(\d+)\.(\d+)/.exec(ver || ''), n = (m) => (m ? +m[1] * 1e6 + +m[2] * 1e3 + +m[3] : 0);
+  return !b || n(a) > n(b);
+}
 /** Queue deck cards again for colony `id` (9.4 part 2: the world card after the migration). */
 export function queueWhatsNew(id, cards = DECK.map((c) => c.id)) {
   const k = 'ec2.whatsnew.' + (id || 'colony');
@@ -342,7 +348,8 @@ export function mountIntros(root, ctx, opts) {
     let raw = null;
     try { raw = localStorage.getItem(DKEY(s)); } catch (_) { raw = null; }
     // a hold founded under the new shell has nothing to catch up on: every card counts as seen
-    if (raw === null && !olderHold(s)) saveList(DKEY(s), DECK.map((c) => c.id));
+    // and one first opened on this device has missed only what came after the version that saved it
+    if (raw === null) saveList(DKEY(s), DECK.filter((c) => !olderHold(s) || !newerThan(c.set, savedBy(s))).map((c) => c.id));
     deckSeen = loadList(DKEY(s));
   }
   const due = (x) => { try { return !!x.when(s); } catch (_) { return false; } };
