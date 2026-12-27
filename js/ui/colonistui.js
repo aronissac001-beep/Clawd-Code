@@ -22,7 +22,7 @@ import { disabledWork } from '../game/people/roles.js';
 import { roleChips } from './rolesui.js';
 import { NEED_IDS, PART_IDS, PART_HP } from '../game/core/schema.js';
 import { toolsOf } from '../game/people/effects.js';
-import { activeNeeds } from '../game/people/needs.js';
+import { activeNeeds, extraNeeds, xneedOf } from '../game/people/needs.js';
 import { thoughtValue } from '../game/people/mood.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../game/core/time.js';
 import { all } from '../game/core/content.js';
@@ -60,7 +60,7 @@ const NEED_HINT = { food: $t('colonistui.eatsMealsOrRaw'), rest: $t('colonistui.
 const PART_NAME = { head: $t('colonistui.head'), torso: $t('colonistui.torso'), larm: $t('colonistui.leftArm'), rarm: $t('colonistui.rightArm'), lleg: $t('colonistui.leftLeg'), rleg: $t('colonistui.rightLeg') };
 const WOUND_NAME = { cut: $t('colonistui.cut'), stab: $t('colonistui.stabWound'), blunt: $t('colonistui.bruise'), burn: $t('colonistui.burn'), bite: $t('colonistui.bite'), frost: $t('colonistui.frostbite'), taint: $t('colonistui.taint'), drowning: $t('colonistui.nearDrowning') };
 
-const NEED_IC = { food: 'food', rest: 'moon', joy: 'dice', warmth: 'flame', light: 'sun' };
+const NEED_IC = { food: 'food', rest: 'moon', joy: 'dice', warmth: 'flame', light: 'sun', sky: 'wx.cloud', damp: 'ov.water', heat: 'brazier' };
 /** The mood in one word (the circle on the Needs tab). */
 const moodWord = (m, brk) => (brk ? $t('mx.moodBreak') : m >= 80 ? $t('mx.moodGlad') : m >= 60 ? $t('mx.moodContent') : m >= 40 ? $t('mx.moodSteady') : m >= 25 ? $t('mx.moodLow') : $t('mx.moodNearBreak'));
 /** The colonist's thoughts, strongest first: [{ id, d, val, left, stack }]. */
@@ -87,11 +87,12 @@ function needsTab(el, ctx, c) {
   if (talk) el.append(irow({ act: 'needs-thoughts', ic: 'book', title: $t('mx.allThoughts'), right: (c.thoughts || []).length, fn: () => ctx.sheets.setTab(TAB_THOUGHTS) }));
   el.append(secHead('food', $t('mx.needs'), { help: $t('mx.needsHelp') }));
   const list = h('div.ec-needs', { role: 'list' });
-  for (const id of act) {
-    const k = NEED_IDS.indexOf(id);
-    if (k < 0) continue;
-    const v = Math.max(0, Math.min(100, Math.round(c.need[k] / FIX)));
-    const d = def('need', id) || { name: id };
+  const own = (extraNeeds(c) || []).filter((id) => xneedOf(c, id) !== null);   // a people's own need: sky, damp or heat
+  for (const id of [...act, ...own]) {
+    const k = NEED_IDS.indexOf(id), x = own.includes(id);
+    if (k < 0 && !x) continue;
+    const v = Math.max(0, Math.min(100, Math.round((x ? xneedOf(c, id) : c.need[k]) / FIX)));
+    const d = def(x ? 'extraNeed' : 'need', id) || { name: id };
     const tone = v < 15 ? 'bad' : v < 35 ? 'warn' : 'good';
     const row = h('button.ec-need.' + tone, { type: 'button', role: 'listitem', 'data-act': 'need-' + id, 'aria-label': `${d.name} ${v}` },
       h('span.ec-need-n', null, h('span.ec-meter-ic', { html: icon(NEED_IC[id] || 'info') }), h('span', { text: d.name })), h('span.ec-skill-bar', null, h('i', { style: { width: v + '%' } })), h('b.ec-skill-l', { text: String(v) }));
