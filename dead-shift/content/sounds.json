@@ -364,5 +364,14 @@
  ],
  "splat": [
   "Effects/Fluids/splash.ogg"
+ ],
+ "multitool": [
+  "own:down"
+ ],
+ "bolts_down": [
+  "own:ratchet"
+ ],
+ "bolts_up": [
+  "own:ratchet"
  ]
 }

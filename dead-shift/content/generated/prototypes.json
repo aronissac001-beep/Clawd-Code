@@ -44,6 +44,8 @@
    "out": 10000,
    "in": 5000
   },
+  "panel": true,
+  "wires": "APC",
   "hp": {
    "n": 50,
    "mod": "SteelMod",
@@ -97,6 +99,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineAPE",
+   "stacks": {
+    "Manipulator": 2,
+    "Cable": 1,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -321,6 +332,8 @@
   "tags": [
    "AirAlarm"
   ],
+  "panel": true,
+  "wires": "AirAlarm",
   "reader": [
    [
     "Atmospherics"
@@ -559,6 +572,8 @@
   "power": {
    "load": 20
   },
+  "panel": true,
+  "wires": "Airlock",
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -605,6 +620,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockArmory",
   "layers": [
    "AirlockLayer"
   ],
@@ -622,6 +638,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -633,6 +650,29 @@
    "ForceNoFixRotations"
   ],
   "price": 150
+ },
+ "AirlockAssembly": {
+  "id": "AirlockAssembly",
+  "name": "airlock assembly",
+  "desc": "It opens, it closes, and maybe crushes you.",
+  "sprite": [
+   {
+    "rsi": "Structures/Doors/Airlocks/Standard/airlock-base.rsi",
+    "state": "assembly"
+   }
+  ],
+  "layers": [
+   "HumanoidBlockLayer"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelStaticMod",
+   "sound": "MetalBreak"
+  },
+  "graph": {
+   "id": "Airlock",
+   "node": "assembly"
+  }
  },
  "AirlockAtmosphericsGlassLocked": {
   "id": "AirlockAtmosphericsGlassLocked",
@@ -668,6 +708,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockEngineering",
   "door": {},
   "occluder": false,
   "layers": [
@@ -695,6 +736,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockAtmosphericsLocked": {
@@ -731,6 +773,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockEngineering",
   "layers": [
    "AirlockLayer"
   ],
@@ -748,6 +791,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -794,6 +838,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "door": {},
   "occluder": false,
   "layers": [
@@ -821,6 +866,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockBarLocked": {
@@ -857,6 +903,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -874,6 +921,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -920,6 +968,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockSecurity",
   "door": {},
   "occluder": false,
   "layers": [
@@ -947,6 +996,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockBrigLocked": {
@@ -983,6 +1033,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockSecurity",
   "layers": [
    "AirlockLayer"
   ],
@@ -1000,6 +1051,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1046,6 +1098,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -1063,6 +1116,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1109,6 +1163,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCargo",
   "door": {},
   "occluder": false,
   "layers": [
@@ -1136,6 +1191,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockCargoLocked": {
@@ -1172,6 +1228,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCargo",
   "layers": [
    "AirlockLayer"
   ],
@@ -1189,6 +1246,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1235,6 +1293,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -1252,6 +1311,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1298,6 +1358,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockMedical",
   "door": {},
   "occluder": false,
   "layers": [
@@ -1325,6 +1386,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockChemistryLocked": {
@@ -1361,6 +1423,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockMedical",
   "layers": [
    "AirlockLayer"
   ],
@@ -1378,6 +1441,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1424,6 +1488,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -1441,6 +1506,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1487,6 +1553,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -1504,6 +1571,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1550,6 +1618,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "door": {},
   "occluder": false,
   "layers": [
@@ -1577,6 +1646,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockCommandLocked": {
@@ -1613,6 +1683,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -1630,6 +1701,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1676,6 +1748,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockSecurity",
   "layers": [
    "AirlockLayer"
   ],
@@ -1693,6 +1766,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1739,6 +1813,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -1759,6 +1834,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1805,6 +1881,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockEngineering",
   "door": {},
   "occluder": false,
   "layers": [
@@ -1832,6 +1909,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockEngineeringLocked": {
@@ -1868,6 +1946,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockEngineering",
   "layers": [
    "AirlockLayer"
   ],
@@ -1885,6 +1964,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -1936,6 +2016,7 @@
   "layers": [
    "GlassAirlockLayer"
   ],
+  "wires": "AirlockExternal",
   "hp": {
    "n": 200,
    "mod": "SteelStaticMod",
@@ -1949,6 +2030,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "graph": {
    "id": "Airlock",
    "node": "airlock"
@@ -1995,6 +2077,7 @@
    }
   ],
   "door": {},
+  "wires": "AirlockExternal",
   "layers": [
    "AirlockLayer"
   ],
@@ -2011,6 +2094,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2057,6 +2141,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -2074,6 +2159,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2143,6 +2229,8 @@
   "power": {
    "load": 20
   },
+  "panel": true,
+  "wires": "Airlock",
   "price": 150
  },
  "AirlockGlassShuttle": {
@@ -2192,6 +2280,7 @@
   "layers": [
    "GlassAirlockLayer"
   ],
+  "wires": "Docking",
   "tags": [
    "ForceNoFixRotations"
   ],
@@ -2208,7 +2297,8 @@
   "reader": [],
   "power": {
    "load": 20
-  }
+  },
+  "panel": true
  },
  "AirlockHeadOfPersonnelLocked": {
   "id": "AirlockHeadOfPersonnelLocked",
@@ -2244,6 +2334,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -2261,6 +2352,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2307,6 +2399,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -2324,6 +2417,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2370,6 +2464,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "door": {},
   "occluder": false,
   "layers": [
@@ -2397,6 +2492,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockHydroponicsLocked": {
@@ -2433,6 +2529,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -2450,6 +2547,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2496,6 +2594,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -2513,6 +2612,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2559,6 +2659,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "door": {},
   "occluder": false,
   "layers": [
@@ -2586,6 +2687,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockKitchenLocked": {
@@ -2622,6 +2724,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -2639,6 +2742,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2685,6 +2789,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -2702,6 +2807,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2748,6 +2854,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockEngineering",
   "layers": [
    "AirlockLayer"
   ],
@@ -2765,6 +2872,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2811,6 +2919,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -2828,6 +2937,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2874,6 +2984,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -2891,6 +3002,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -2937,6 +3049,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCargo",
   "layers": [
    "AirlockLayer"
   ],
@@ -2954,6 +3067,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3000,6 +3114,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -3017,6 +3132,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3063,6 +3179,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockMedical",
   "layers": [
    "AirlockLayer"
   ],
@@ -3080,6 +3197,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3126,6 +3244,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -3143,6 +3262,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3189,6 +3309,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockSecurity",
   "layers": [
    "AirlockLayer"
   ],
@@ -3206,6 +3327,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3252,6 +3374,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockEngineering",
   "layers": [
    "AirlockLayer"
   ],
@@ -3269,6 +3392,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3315,6 +3439,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -3332,6 +3457,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3378,6 +3504,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -3395,6 +3522,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3441,6 +3569,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -3458,6 +3587,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3521,6 +3651,8 @@
   "power": {
    "load": 20
   },
+  "panel": true,
+  "wires": "Airlock",
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3567,6 +3699,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockMedical",
   "layers": [
    "AirlockLayer"
   ],
@@ -3584,6 +3717,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3630,6 +3764,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockScience",
   "layers": [
    "AirlockLayer"
   ],
@@ -3647,6 +3782,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3693,6 +3829,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCargo",
   "layers": [
    "AirlockLayer"
   ],
@@ -3710,6 +3847,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3756,6 +3894,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockSecurity",
   "layers": [
    "AirlockLayer"
   ],
@@ -3773,6 +3912,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3819,6 +3959,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -3836,6 +3977,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -3882,6 +4024,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockMedical",
   "door": {},
   "occluder": false,
   "layers": [
@@ -3909,6 +4052,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockMedicalLocked": {
@@ -3945,6 +4089,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockMedical",
   "layers": [
    "AirlockLayer"
   ],
@@ -3962,6 +4107,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4008,6 +4154,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockMedical",
   "layers": [
    "AirlockLayer"
   ],
@@ -4031,6 +4178,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4077,6 +4225,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -4094,6 +4243,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4140,6 +4290,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCommand",
   "layers": [
    "AirlockLayer"
   ],
@@ -4157,6 +4308,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4203,6 +4355,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCargo",
   "door": {},
   "occluder": false,
   "layers": [
@@ -4230,6 +4383,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockSalvageLocked": {
@@ -4266,6 +4420,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockCargo",
   "layers": [
    "AirlockLayer"
   ],
@@ -4283,6 +4438,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4329,6 +4485,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockScience",
   "door": {},
   "occluder": false,
   "layers": [
@@ -4356,6 +4513,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockScienceLocked": {
@@ -4392,6 +4550,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockScience",
   "layers": [
    "AirlockLayer"
   ],
@@ -4409,6 +4568,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4455,6 +4615,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockSecurity",
   "door": {},
   "occluder": false,
   "layers": [
@@ -4482,6 +4643,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockSecurityLocked": {
@@ -4518,6 +4680,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockSecurity",
   "layers": [
    "AirlockLayer"
   ],
@@ -4535,6 +4698,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4581,6 +4745,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "door": {},
   "occluder": false,
   "layers": [
@@ -4608,6 +4773,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "price": 150
  },
  "AirlockServiceLocked": {
@@ -4644,6 +4810,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -4661,6 +4828,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4707,6 +4875,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockService",
   "layers": [
    "AirlockLayer"
   ],
@@ -4724,6 +4893,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4770,6 +4940,7 @@
     "key": "DoorVisualLayers.BaseEmergencyAccess"
    }
   ],
+  "wires": "AirlockSecurity",
   "layers": [
    "AirlockLayer"
   ],
@@ -4790,6 +4961,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "graph": {
    "id": "Airlock",
@@ -4813,6 +4985,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerAlert",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -5101,6 +5279,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerAnalysisConsole",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -5750,6 +5934,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineAnomalySynchronizer",
+   "stacks": {
+    "Manipulator": 7,
+    "PlasmaGlass": 5,
+    "Cable": 5
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -5775,6 +5968,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineAnomalyVessel",
+   "stacks": {
+    "Manipulator": 3,
+    "Cable": 1,
+    "PlasmaGlass": 10
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -5800,6 +6002,16 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineAnomalyVesselExperimental",
+   "stacks": {
+    "Manipulator": 3,
+    "Cable": 5,
+    "PlasmaGlass": 15,
+    "MetalRod": 4
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -5931,6 +6143,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineArtifactAnalyzer",
+   "stacks": {
+    "Manipulator": 1,
+    "Glass": 5
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -5956,6 +6176,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineArtifactCrusher",
+   "stacks": {
+    "Manipulator": 2,
+    "Glass": 1,
+    "Steel": 5
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -6387,6 +6616,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerAtmosMonitoring",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -6500,6 +6735,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "price": 800,
   "power": {
    "load": 150
@@ -6523,6 +6759,19 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "AutolatheHyperConvection",
+   "stacks": {
+    "Manipulator": 4,
+    "Glass": 1
+   },
+   "tags": {
+    "Igniter": [
+     1,
+     "Igniter"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -6548,6 +6797,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "Autolathe",
+   "stacks": {
+    "Manipulator": 4,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -7431,6 +7688,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "Biofabricator",
+   "stacks": {
+    "Manipulator": 4,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -7456,6 +7721,18 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "Biogenerator",
+   "stacks": {
+    "Manipulator": 2
+   },
+   "tags": {
+    "GlassBeaker": [
+     1,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -7481,6 +7758,19 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "BiomassReclaimer",
+   "stacks": {
+    "Manipulator": 3,
+    "Steel": 5
+   },
+   "tags": {
+    "Knife": [
+     2,
+     "KitchenKnife"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -10287,6 +10577,7 @@
    "mod": "PlasticMod",
    "sound": "MetalGlassBreak"
   },
+  "panel": true,
   "graph": {
    "id": "Machine",
    "node": "machine"
@@ -10303,6 +10594,18 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "BoozeDispenserEmpty",
+   "stacks": {
+    "Plastic": 5
+   },
+   "tags": {
+    "GlassBeaker": [
+     1,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -10338,6 +10641,7 @@
    "id": "Machine",
    "node": "machine"
   },
+  "panel": true,
   "layers": [
    "MachineLayer"
   ],
@@ -10365,6 +10669,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "BorgCharger",
+   "stacks": {
+    "Manipulator": 2,
+    "Cable": 5
+   },
+   "tags": {}
+  },
   "mats": {
    "Steel": 25,
    "Plastic": 25
@@ -17954,6 +18266,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerCargoBounty",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "price": 100,
   "item": {
    "size": "Small",
@@ -18109,6 +18427,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerCargoOrders",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "price": 750,
   "item": {
    "size": "Small",
@@ -18140,6 +18464,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerCargoOrdersEngineering",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "price": 750,
   "item": {
    "size": "Small",
@@ -18171,6 +18501,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerCargoOrdersMedical",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "price": 750,
   "item": {
    "size": "Small",
@@ -18202,6 +18538,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerCargoOrdersScience",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "price": 750,
   "item": {
    "size": "Small",
@@ -18233,6 +18575,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerCargoOrdersSecurity",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "price": 750,
   "item": {
    "size": "Small",
@@ -18264,6 +18612,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerCargoOrdersService",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "price": 750,
   "item": {
    "size": "Small",
@@ -18288,6 +18642,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerPalletConsole",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -18319,6 +18679,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerShuttleCargo",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -18350,6 +18716,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "CargoTelepad",
+   "stacks": {
+    "Manipulator": 2,
+    "Steel": 5
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -19381,6 +19755,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "PowerCellRecharger",
+   "stacks": {
+    "Manipulator": 2,
+    "Cable": 5
+   },
+   "tags": {}
+  },
   "mats": {
    "Steel": 25,
    "Plastic": 25
@@ -19407,6 +19789,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineCentrifuge",
+   "stacks": {
+    "Manipulator": 1,
+    "Steel": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -20136,6 +20526,7 @@
    "mod": "PlasticMod",
    "sound": "MetalGlassBreak"
   },
+  "panel": true,
   "graph": {
    "id": "Machine",
    "node": "machine"
@@ -20152,6 +20543,20 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ChemDispenserEmpty",
+   "stacks": {
+    "Manipulator": 1,
+    "Glass": 1,
+    "Plastic": 3
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -20193,6 +20598,7 @@
   "power": {
    "load": 250
   },
+  "panel": true,
   "tags": [
    "Structure"
   ],
@@ -20212,6 +20618,20 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ChemMaster",
+   "stacks": {
+    "Manipulator": 1,
+    "Glass": 1,
+    "Cable": 1
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -20612,6 +21032,63 @@
    "max": 30,
    "has": {
     "Epinephrine": 30
+   }
+  },
+  "tags": [
+   "Bottle"
+  ],
+  "mats": {
+   "Glass": 25
+  },
+  "food": {
+   "drink": true,
+   "bite": 5,
+   "delay": 1,
+   "keep": true,
+   "trash": []
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/beaker.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "price": 0,
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "ShardGlass",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "comps": [
+   "FitsInDispenser"
+  ]
+ },
+ "ChemistryBottleEthanol": {
+  "id": "ChemistryBottleEthanol",
+  "name": "bottle",
+  "desc": "A small bottle.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/bottle.rsi",
+    "state": "bottle-1"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 30,
+   "has": {
+    "Ethanol": 30
    }
   },
   "tags": [
@@ -23527,6 +24004,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "price": 800,
   "power": {
    "load": 150
@@ -23550,6 +24028,22 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "CircuitImprinterHyperConvection",
+   "stacks": {
+    "Manipulator": 2
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ],
+    "Igniter": [
+     1,
+     "Igniter"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -23575,6 +24069,18 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "CircuitImprinter",
+   "stacks": {
+    "Manipulator": 2
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -23712,6 +24218,7 @@
     "Biomass"
    ]
   },
+  "panel": true,
   "power": {
    "load": 200
   },
@@ -31894,6 +32401,68 @@
    "depts": [
     "Security"
    ],
+   "jobs": []
+  }
+ },
+ "ClothingBackpackSatchelSmugglerUnanchored": {
+  "id": "ClothingBackpackSatchelSmugglerUnanchored",
+  "name": "smuggler's satchel",
+  "desc": "A handy, suspicious looking satchel. Just flat enough to fit underneath floor tiles.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Satchels/smuggler.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     1,
+     3
+    ],
+    [
+     3,
+     0,
+     6,
+     3
+    ],
+    [
+     8,
+     0,
+     9,
+     3
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "item": {
+   "size": "Colossal",
+   "sprite": "Clothing/Back/Satchels/smuggler.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Satchels/smuggler.rsi",
+   "quickEquip": false
+  },
+  "tags": [
+   "WhitelistChameleon",
+   "Backpack"
+  ],
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
    "jobs": []
   }
  },
@@ -40462,6 +41031,42 @@
   "price": 10,
   "layers": []
  },
+ "ClothingHeadHatRichard": {
+  "id": "ClothingHeadHatRichard",
+  "name": "richard",
+  "desc": "Do you like hurting people?",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Misc/richard.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Misc/richard.rsi",
+   "quickEquip": true
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Misc/richard.rsi"
+  },
+  "hidesFace": "full",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": []
+ },
  "ClothingHeadHatSantahat": {
   "id": "ClothingHeadHatSantahat",
   "name": "santa hat",
@@ -40617,6 +41222,41 @@
    "ClothMade",
    "WhitelistChameleon"
   ],
+  "price": 10,
+  "layers": []
+ },
+ "ClothingHeadHatSolidHeadband": {
+  "id": "ClothingHeadHatSolidHeadband",
+  "name": "solid headband",
+  "desc": "\"You'll feel like you're Invisible while wearing this! (DISCLAIMER: DOES NOT ACTUALLY MAKE THE WEARER INVISIBLE)\"",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hats/solidheadband.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hats/solidheadband.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "PetWearable",
+   "CorgiWearable"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Hats/solidheadband.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
   "price": 10,
   "layers": []
  },
@@ -43884,6 +44524,70 @@
   "tags": [
    "WhitelistChameleon"
   ],
+  "layers": []
+ },
+ "ClothingMaskBlushingClown": {
+  "id": "ClothingMaskBlushingClown",
+  "name": "blushing clown wig and mask",
+  "desc": "A mask for a blushing clown.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Mask/blushingclown.rsi",
+    "state": "icon",
+    "key": "unfoldedLayer"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "mask"
+   ],
+   "sprite": "Clothing/Mask/blushingclown.rsi",
+   "quickEquip": true
+  },
+  "breath": true,
+  "hidesFace": "full",
+  "tags": [
+   "ClownMask",
+   "WhitelistChameleon",
+   "HamsterWearable"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Mask/blushingclown.rsi"
+  },
+  "price": 25,
+  "layers": []
+ },
+ "ClothingMaskBlushingMime": {
+  "id": "ClothingMaskBlushingMime",
+  "name": "blushing mime mask",
+  "desc": "Those ruddy cheeks just want to be rubbed.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Mask/blushingmime.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "mask"
+   ],
+   "sprite": "Clothing/Mask/blushingmime.rsi",
+   "quickEquip": true
+  },
+  "breath": true,
+  "hidesFace": "full",
+  "tags": [
+   "HamsterWearable",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Mask/blushingmime.rsi"
+  },
+  "price": 25,
   "layers": []
  },
  "ClothingMaskBreath": {
@@ -49333,6 +50037,63 @@
    "WhitelistChameleon"
   ],
   "layers": []
+ },
+ "ClothingOuterDogi": {
+  "id": "ClothingOuterDogi",
+  "name": "samurai dogi",
+  "desc": "Dogi is a type of traditional Japanese clothing. The dogi is made of heavy, durable fabric, it is practical in combat and stylish in appearance. It is decorated with intricate patterns and embroidery on the back.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Coats/dogi.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Coats/dogi.rsi",
+   "quickEquip": true
+  },
+  "armor": {
+   "Blunt": 0.8,
+   "Slash": 0.65,
+   "Piercing": 0.85
+  },
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     2
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Coats/dogi.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     2,
+     1
+    ]
+   ],
+   "maxSize": "Small"
+  },
+  "price": 70,
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingOuterEVASuitSyndicate": {
   "id": "ClothingOuterEVASuitSyndicate",
@@ -58394,6 +59155,51 @@
    "jobs": []
   }
  },
+ "ClothingUniformJumpskirtTacticool": {
+  "id": "ClothingUniformJumpskirtTacticool",
+  "name": "tacticool jumpskirt",
+  "desc": "Uniform for subpar operative LARPers performing tactical insulated glove theft in deep space.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Uniforms/Jumpskirts/Special/tacticool_s.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "jumpsuit"
+   ],
+   "sprite": "Clothing/Uniforms/Jumpskirts/Special/tacticool_s.rsi",
+   "quickEquip": true
+  },
+  "slice": [
+   {
+    "id": "MaterialCloth1",
+    "n": 3
+   }
+  ],
+  "mats": {
+   "Cloth": 150
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Fiber": 30
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "Recyclable",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Uniforms/Jumpskirts/Special/tacticool_s.rsi"
+  },
+  "price": 10,
+  "layers": []
+ },
  "ClothingUniformJumpskirtVirtualChimera": {
   "id": "ClothingUniformJumpskirtVirtualChimera",
   "name": "chimera singer's sleeveless shirt",
@@ -63615,6 +64421,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerComms",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -63679,6 +64491,7 @@
    }
   ],
   "depth": "Objects",
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -63694,6 +64507,7 @@
    "cone": true,
    "on": false
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -63743,10 +64557,12 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -63785,6 +64601,7 @@
    }
   ],
   "depth": "Objects",
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -63800,6 +64617,7 @@
    "cone": true,
    "on": false
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -63851,6 +64669,7 @@
     "Quartermaster"
    ]
   ],
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -63858,6 +64677,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -63909,6 +64729,7 @@
     "Cargo"
    ]
   ],
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -63916,6 +64737,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -63962,6 +64784,7 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -63969,6 +64792,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64020,6 +64844,7 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64027,6 +64852,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64073,6 +64899,7 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64080,6 +64907,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64131,6 +64959,7 @@
     "Security"
    ]
   ],
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64138,6 +64967,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64191,6 +65021,31 @@
   "power": {
    "load": 50
   },
+  "panel": true,
+  "wires": "Computer",
+  "hp": {
+   "n": 100,
+   "mod": "GlassReinforcedMod",
+   "becomes": "monitorBroken",
+   "sound": "GlassBreak"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "tags": [
+   "Structure"
+  ]
+ },
+ "ComputerFrame": {
+  "id": "ComputerFrame",
+  "name": "computer frame",
+  "desc": "A computer under construction.",
+  "sprite": [],
+  "depth": "Objects",
+  "graph": {
+   "id": "Computer",
+   "node": "frameUnsecured"
+  },
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64237,6 +65092,7 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64244,6 +65100,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64287,6 +65144,7 @@
     "Service"
    ]
   ],
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64302,6 +65160,7 @@
    "cone": true,
    "on": false
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64327,6 +65186,12 @@
   ],
   "depth": "Items",
   "price": 150,
+  "board": {
+   "makes": "ComputerMassMedia",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -64372,6 +65237,7 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64379,6 +65245,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64425,6 +65292,7 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64432,6 +65300,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64478,6 +65347,7 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64485,6 +65355,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64539,10 +65410,12 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64592,6 +65465,7 @@
   "lock": {
    "locked": true
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64604,6 +65478,7 @@
    "cone": true,
    "on": false
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64657,6 +65532,8 @@
   "power": {
    "load": 50
   },
+  "panel": true,
+  "wires": "Computer",
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64703,6 +65580,7 @@
    "cone": true,
    "on": false
   },
+  "wires": "ComputerAi",
   "graph": {
    "id": "Computer",
    "node": "computer"
@@ -64710,6 +65588,7 @@
   "power": {
    "load": 50
   },
+  "panel": true,
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64763,6 +65642,8 @@
    "cone": true,
    "on": false
   },
+  "panel": true,
+  "wires": "Computer",
   "hp": {
    "n": 100,
    "mod": "GlassReinforcedMod",
@@ -64787,6 +65668,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerTelevision",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "tags": [
    "ComputerTelevisionCircuitboard"
   ],
@@ -64814,6 +65701,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "BaseGasCondenser",
+   "stacks": {
+    "Manipulator": 1,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -64936,6 +65831,186 @@
   "layers": [],
   "comps": [
    "Seed"
+  ]
+ },
+ "CowToolboxFilled": {
+  "id": "CowToolboxFilled",
+  "name": "cow toolbox",
+  "desc": "A weirdly shaped box, stocked with... tools?",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Cowtools/cow_toolbox.rsi",
+    "state": "icon",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "Haycutters",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "Moodriver",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "Wronch",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "Cowbar",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "Mooltitool",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "Cowelder",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "Milkalyzer",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     7,
+     4
+    ]
+   ],
+   "sprite": "Objects/Tools/Cowtools/cow_toolbox.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 4
+   },
+   "rate": 1,
+   "sound": "/Audio/Weapons/smash.ogg"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     6,
+     3
+    ]
+   ],
+   "maxSize": "Normal"
+  },
+  "tags": [
+   "Toolbox"
+  ],
+  "layers": []
+ },
+ "Cowbar": {
+  "id": "Cowbar",
+  "name": "cowbar",
+  "desc": "Cow your problems away. Moo!",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Cowtools/cowbar.rsi",
+    "state": "cowbar"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/Cowtools/cowbar.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 1
+   },
+   "rate": 1
+  },
+  "stun": 5,
+  "tool": [
+   "Prying"
+  ],
+  "pry": {
+   "speed": 0.05,
+   "force": false
+  },
+  "layers": [],
+  "comps": [
+   "Prying"
+  ]
+ },
+ "Cowelder": {
+  "id": "Cowelder",
+  "name": "cowelding tool",
+  "desc": "Melts anything as long as it's fueled, don't forget your eye protection! Moo!",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Cowtools/cowelder.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/Cowtools/cowelder.rsi"
+  },
+  "tool": [
+   "Welding"
+  ],
+  "toggle": {
+   "on": "WelderOn",
+   "off": "WelderOff",
+   "tap": true
+  },
+  "lit": {
+   "damage": {
+    "Heat": 8
+   },
+   "sound": "/Audio/Weapons/Guns/Hits/energy_meat1.ogg"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 5
+   },
+   "rate": 1,
+   "sound": "MetalThud"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "orange",
+   "toggle": true,
+   "on": false
+  },
+  "mats": {
+   "Steel": 200
+  },
+  "price": 40,
+  "layers": [],
+  "comps": [
+   "Welder"
   ]
  },
  "CrateAirGrenade": {
@@ -79101,6 +80176,8 @@
   "layers": [
    "MachineLayer"
   ],
+  "panel": true,
+  "wires": "CryoPod",
   "hp": {
    "n": 175,
    "mod": "GlassReinforcedMod",
@@ -79135,6 +80212,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "CryoPod",
+   "stacks": {
+    "Glass": 5,
+    "Cable": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -79282,6 +80367,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "CutterMachine",
+   "stacks": {
+    "Steel": 2,
+    "Manipulator": 2,
+    "Cable": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -79992,6 +81086,57 @@
    "LightBulb"
   ]
  },
+ "DiscountDanLighter": {
+  "id": "DiscountDanLighter",
+  "name": "Discount Dan's lighter",
+  "desc": "The worst lighter ever produced. Lighter burn is inevitable, do not refuel while lit.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Lighters/lighters.rsi",
+    "state": "icon_map"
+   },
+   {
+    "rsi": "Objects/Tools/Lighters/lighters.rsi",
+    "state": "discount_icon_base"
+   },
+   {
+    "rsi": "Objects/Tools/Lighters/lighters.rsi",
+    "state": "basic_icon_top"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Tools/Lighters/lighters.rsi"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "yellow",
+   "toggle": true,
+   "on": false
+  },
+  "toggle": {
+   "on": "lighterOnSounds",
+   "off": "lighterOffSounds",
+   "tap": true
+  },
+  "lit": {
+   "damage": {
+    "Heat": 1
+   }
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "comps": [
+   "Welder"
+  ]
+ },
  "DiseaseSwab": {
   "id": "DiseaseSwab",
   "name": "sterile swab",
@@ -80100,6 +81245,63 @@
   "layers": [],
   "tags": [
    "Structure"
+  ]
+ },
+ "DonkcoLighter": {
+  "id": "DonkcoLighter",
+  "name": "Dunt Co. flippo",
+  "desc": "The flippo of choice for the seasoned traitor. An edible novelty lighter made by Dunt Co.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Lighters/donkco.rsi",
+    "state": "icon",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Tools/Lighters/donkco.rsi"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "orange",
+   "toggle": true,
+   "on": false
+  },
+  "tags": [
+   "DonkPocket",
+   "Meat"
+  ],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": [
+    "DiscountDanLighter"
+   ]
+  },
+  "toggle": {
+   "on": "/Audio/Items/Lighters/zippo_open.ogg",
+   "off": "/Audio/Items/Lighters/zippo_close.ogg",
+   "tap": true
+  },
+  "lit": {
+   "damage": {
+    "Heat": 1
+   }
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "comps": [
+   "Welder"
   ]
  },
  "DoorElectronics": {
@@ -81008,6 +82210,63 @@
    "DrinkBottle",
    "Trash"
   ],
+  "hp": {
+   "n": 5,
+   "mod": "FlimsyGlass",
+   "drops": [
+    {
+     "id": "BrokenBottle",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "mats": {
+   "Glass": 25
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "food": {
+   "drink": true,
+   "bite": 5,
+   "delay": 1,
+   "keep": true,
+   "trash": []
+  },
+  "layers": []
+ },
+ "DrinkBottleOfNothingFull": {
+  "id": "DrinkBottleOfNothingFull",
+  "name": "bottle of nothing",
+  "desc": "A bottle filled with nothing.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Drinks/bottleofnothing.rsi",
+    "state": "icon",
+    "key": "OpenableVisuals.Layer"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 120,
+   "has": {
+    "Nothing": 120
+   }
+  },
+  "tags": [
+   "DrinkBottle"
+  ],
+  "tool": [
+   "Rolling"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Consumable/Drinks/bottleofnothing.rsi"
+  },
   "hp": {
    "n": 5,
    "mod": "FlimsyGlass",
@@ -86162,6 +87421,50 @@
    "FitsInDispenser"
   ]
  },
+ "DrinkTeapot": {
+  "id": "DrinkTeapot",
+  "name": "teapot",
+  "desc": "An elegant teapot. It simply oozes class.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Drinks/teapot.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Consumable/Drinks/teapot.rsi"
+  },
+  "soln": {
+   "max": 120,
+   "has": {
+    "Tea": 120
+   }
+  },
+  "hp": {
+   "n": 5,
+   "mod": "FlimsyGlass",
+   "sound": "GlassCrack"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "food": {
+   "drink": true,
+   "bite": 5,
+   "delay": 1,
+   "keep": true,
+   "trash": []
+  },
+  "layers": [],
+  "comps": [
+   "FitsInDispenser"
+  ]
+ },
  "DrinkTequilaBottleFull": {
   "id": "DrinkTequilaBottleFull",
   "name": "Caccavo Guaranteed Quality tequila bottle",
@@ -86950,6 +88253,63 @@
    "Injector"
   ]
  },
+ "EggBoxBroken": {
+  "id": "EggBoxBroken",
+  "name": "egg carton",
+  "desc": "Don't drop 'em!",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/egg.rsi",
+    "state": "box-closed",
+    "key": "closeLayer"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "item",
+   "id": "Eggshells",
+   "min": 12,
+   "max": 12
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     5,
+     1
+    ]
+   ],
+   "maxSize": "Small",
+   "whitelistTags": [
+    "Egg"
+   ]
+  },
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     1
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/egg.rsi"
+  },
+  "graph": {
+   "id": "BoxCardboard",
+   "node": "boxcardboard"
+  },
+  "mats": {
+   "Cardboard": 100
+  },
+  "tags": [
+   "BoxCardboard"
+  ],
+  "price": 10,
+  "layers": []
+ },
  "EggplantSeeds": {
   "id": "EggplantSeeds",
   "name": "packet of eggplant seeds",
@@ -87033,6 +88393,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "KitchenElectricGrill",
+   "stacks": {
+    "Manipulator": 4,
+    "Glass": 2,
+    "Cable": 5
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -87058,6 +88427,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineElectrolysisUnit",
+   "stacks": {
+    "Manipulator": 2,
+    "Cable": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -87337,6 +88714,16 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "Emitter",
+   "stacks": {
+    "Manipulator": 2,
+    "CableHV": 5,
+    "Glass": 2,
+    "Plasteel": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -88327,6 +89714,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "price": 800,
   "power": {
    "load": 150
@@ -88517,6 +89905,18 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "FatExtractor",
+   "stacks": {
+    "Manipulator": 1
+   },
+   "tags": {
+    "Utensil": [
+     1,
+     "ForkPlastic"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -88673,6 +90073,8 @@
   "tags": [
    "FireAlarm"
   ],
+  "panel": true,
+  "wires": "FireAlarm",
   "graph": {
    "id": "FireAlarm",
    "node": "fire_alarm"
@@ -88875,6 +90277,7 @@
    "mod": "PlasteelStaticMod",
    "sound": "MetalSlam"
   },
+  "panel": true,
   "price": 200,
   "reader": [
    [
@@ -89099,6 +90502,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineFlatpacker",
+   "stacks": {
+    "Manipulator": 3,
+    "Steel": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -89693,6 +91104,75 @@
   "comps": [
    "Produce"
   ]
+ },
+ "FoodBagel": {
+  "id": "FoodBagel",
+  "name": "bagel",
+  "desc": "A delicious bagel.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/bagel.rsi",
+    "state": "bagel"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/Baked/bagel.rsi"
+  },
+  "soln": {
+   "max": 10,
+   "has": {
+    "Nutriment": 10
+   }
+  },
+  "tags": [
+   "Bread"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodBagelPoppy": {
+  "id": "FoodBagelPoppy",
+  "name": "poppy seed bagel",
+  "desc": "A delicious bagel topped with bicaridine-infused poppy seeds.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/bagel.rsi",
+    "state": "bagel-poppy"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Bicaridine": 5,
+    "Nutriment": 10
+   }
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/Baked/bagel.rsi"
+  },
+  "tags": [
+   "Bread"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
  },
  "FoodBakedBrownie": {
   "id": "FoodBakedBrownie",
@@ -90659,6 +92139,143 @@
    "id": "MaterialCloth10",
    "min": 1,
    "max": 1
+  },
+  "graph": {
+   "id": "BoxCardboard",
+   "node": "boxcardboard"
+  },
+  "mats": {
+   "Cardboard": 100
+  },
+  "tags": [
+   "BoxCardboard"
+  ],
+  "price": 10,
+  "layers": []
+ },
+ "FoodBoxDonkpocket": {
+  "id": "FoodBoxDonkpocket",
+  "name": "box of donk-pockets",
+  "desc": "Instructions: Heat in microwave. Product will cool if not eaten within seven minutes.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/donkpocket.rsi",
+    "state": "box"
+   }
+  ],
+  "depth": "Items",
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     3,
+     2
+    ]
+   ],
+   "maxSize": "Small",
+   "whitelistTags": [
+    "DonkPocket"
+   ]
+  },
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     1
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/Baked/donkpocket.rsi"
+  },
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "FoodDonkpocket",
+     "min": 6,
+     "max": 6
+    },
+    {
+     "type": "item",
+     "prob": 0.1,
+     "id": "DonkcoLighter",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "graph": {
+   "id": "BoxCardboard",
+   "node": "boxcardboard"
+  },
+  "mats": {
+   "Cardboard": 100
+  },
+  "tags": [
+   "BoxCardboard"
+  ],
+  "price": 10,
+  "layers": []
+ },
+ "FoodBoxDonut": {
+  "id": "FoodBoxDonut",
+  "name": "donut box",
+  "desc": "Mmm, Donuts.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/donut.rsi",
+    "state": "box",
+    "key": "closeLayer"
+   }
+  ],
+  "depth": "Items",
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     5,
+     0
+    ]
+   ],
+   "maxSize": "Small",
+   "whitelistTags": [
+    "Donut"
+   ]
+  },
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     1
+    ]
+   ],
+   "heldPrefix": "box",
+   "sprite": "Objects/Consumable/Food/Baked/donut.rsi"
+  },
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "FoodDonutPink",
+     "min": 3,
+     "max": 3
+    },
+    {
+     "type": "item",
+     "id": "FoodDonutPlain",
+     "min": 3,
+     "max": 3
+    }
+   ]
   },
   "graph": {
    "id": "BoxCardboard",
@@ -95788,6 +97405,79 @@
   },
   "layers": []
  },
+ "FoodDonkpocket": {
+  "id": "FoodDonkpocket",
+  "name": "donk-pocket",
+  "desc": "The food of choice for the seasoned traitor.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/donkpocket.rsi",
+    "state": "plain"
+   }
+  ],
+  "depth": "Items",
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "soln": {
+   "max": 10,
+   "has": {
+    "Nutriment": 10
+   }
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/Baked/donkpocket.rsi"
+  },
+  "tags": [
+   "DonkPocket",
+   "FinishedMeal",
+   "Meat"
+  ],
+  "layers": [],
+  "price": 0
+ },
+ "FoodDonkpocketWarm": {
+  "id": "FoodDonkpocketWarm",
+  "name": "warm donk-pocket",
+  "desc": "The heated food of choice for the seasoned traitor.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/donkpocket.rsi",
+    "state": "plain"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 12,
+    "Omnizine": 3
+   }
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/Baked/donkpocket.rsi"
+  },
+  "tags": [
+   "DonkPocket",
+   "FinishedMeal",
+   "Meat"
+  ],
+  "layers": [],
+  "price": 0
+ },
  "FoodDonutApple": {
   "id": "FoodDonutApple",
   "name": "apple donut",
@@ -95929,6 +97619,42 @@
   },
   "price": 0
  },
+ "FoodDonutHomer": {
+  "id": "FoodDonutHomer",
+  "name": "donut",
+  "desc": "Goes great with robust coffee.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/donut.rsi",
+    "state": "homer"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "heldPrefix": "pink",
+   "sprite": "Objects/Consumable/Food/Baked/donut.rsi"
+  },
+  "tags": [
+   "Donut"
+  ],
+  "soln": {
+   "max": 9,
+   "has": {
+    "Nutriment": 6,
+    "Sugar": 3
+   }
+  },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
  "FoodDonutPink": {
   "id": "FoodDonutPink",
   "name": "pink donut",
@@ -95955,6 +97681,76 @@
     "Sugar": 3
    }
   },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodDonutPlain": {
+  "id": "FoodDonutPlain",
+  "name": "plain donut",
+  "desc": "Goes great with robust coffee.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/donut.rsi",
+    "state": "plain"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Donut"
+  ],
+  "soln": {
+   "max": 9,
+   "has": {
+    "Nutriment": 6,
+    "Sugar": 3
+   }
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/Baked/donut.rsi"
+  },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodDonutPoison": {
+  "id": "FoodDonutPoison",
+  "name": "pink donut",
+  "desc": "Goes great with a soy latte.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/donut.rsi",
+    "state": "pink"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 10,
+   "has": {
+    "Amatoxin": 10
+   }
+  },
+  "item": {
+   "size": "Tiny",
+   "heldPrefix": "pink",
+   "sprite": "Objects/Consumable/Food/Baked/donut.rsi"
+  },
+  "tags": [
+   "Donut"
+  ],
   "layers": [],
   "food": {
    "drink": false,
@@ -107165,6 +108961,38 @@
    "Utensil"
   ]
  },
+ "ForkPlastic": {
+  "id": "ForkPlastic",
+  "name": "plastic fork",
+  "desc": "An eating utensil, perfect for stabbing.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/utensils.rsi",
+    "state": "plastic_fork"
+   }
+  ],
+  "depth": "Items",
+  "price": 0,
+  "tags": [
+   "Dinnerware",
+   "Plastic",
+   "Trash"
+  ],
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1.5
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/utensils.rsi"
+  },
+  "layers": [],
+  "comps": [
+   "Utensil"
+  ]
+ },
  "FreedomImplanter": {
   "id": "FreedomImplanter",
   "name": "freedom implanter",
@@ -107327,6 +109155,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerFundingAllocation",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "price": 750,
   "item": {
    "size": "Small",
@@ -107553,6 +109387,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "GasRecycler",
+   "stacks": {
+    "Manipulator": 2,
+    "Steel": 10,
+    "Plasma": 5
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -108247,6 +110090,7 @@
    "mod": "SteelMod",
    "sound": "MetalGlassBreak"
   },
+  "panel": true,
   "power": {
    "load": 500
   },
@@ -109085,6 +110929,36 @@
    "Instrument"
   ]
  },
+ "Haycutters": {
+  "id": "Haycutters",
+  "name": "haycutters",
+  "desc": "This kills the wire. Moo!",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Cowtools/haycutters.rsi",
+    "state": "haycutters"
+   }
+  ],
+  "depth": "Items",
+  "melee": {
+   "damage": {
+    "Piercing": 0
+   },
+   "rate": 2
+  },
+  "tool": [
+   "Cutting",
+   "Shearing"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/Cowtools/haycutters.rsi"
+  },
+  "layers": [],
+  "comps": [
+   "BotanySampleTaker"
+  ]
+ },
  "HellfireFreezerMachineCircuitBoard": {
   "id": "HellfireFreezerMachineCircuitBoard",
   "name": "hellfire freezer machine board",
@@ -109096,6 +110970,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "GasThermoMachineHellfireFreezer",
+   "stacks": {
+    "Manipulator": 4,
+    "Plasma": 1
+   },
+   "tags": {}
+  },
   "graph": {
    "id": "ThermomachineBoard",
    "node": "hellfirefreezer"
@@ -109171,6 +111053,7 @@
    }
   ],
   "door": {},
+  "wires": "HighSec",
   "hp": {
    "n": 350,
    "mod": "PlasteelStaticMod",
@@ -109202,6 +111085,7 @@
   "power": {
    "load": 20
   },
+  "panel": true,
   "occluder": true,
   "price": 150
  },
@@ -109446,6 +111330,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "Holopad",
+   "stacks": {
+    "Manipulator": 4,
+    "Cable": 4,
+    "Glass": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -109771,6 +111664,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ChemistryHotplate",
+   "stacks": {
+    "Manipulator": 2,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -109978,6 +111879,7 @@
    "mod": "SteelMod",
    "sound": "MetalGlassBreak"
   },
+  "panel": true,
   "graph": {
    "id": "Machine",
    "node": "machine"
@@ -110012,6 +111914,19 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "HydroponicsTrayEmpty",
+   "stacks": {
+    "Glass": 5,
+    "Cable": 2
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -110080,6 +111995,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerId",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "price": 750,
   "tags": [
    "HighRiskItem"
@@ -110425,6 +112346,8 @@
    -0.25
   ],
   "depth": "SmallObjects",
+  "panel": true,
+  "wires": "Intercom",
   "graph": {
    "id": "Intercom",
    "node": "intercom"
@@ -112142,6 +114065,8 @@
   "power": {
    "load": 100
   },
+  "panel": true,
+  "wires": "Jukebox",
   "hp": {
    "n": 175,
    "mod": "WoodMod",
@@ -112169,6 +114094,16 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "Jukebox",
+   "stacks": {
+    "WoodPlank": 5,
+    "Steel": 2,
+    "Glass": 5,
+    "Cable": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -118358,6 +120293,7 @@
    "speed": 10,
    "sound": "/Audio/Weapons/Guns/Gunshots/taser2.ogg"
   },
+  "panel": true,
   "tags": [
    "Structure"
   ],
@@ -118389,6 +120325,7 @@
    "toggle": false,
    "on": true
   },
+  "panel": true,
   "bomb": {
    "type": "Default",
    "total": 30,
@@ -118454,6 +120391,37 @@
   "graph": {
    "id": "Machine",
    "node": "machine"
+  }
+ },
+ "MachineFrame": {
+  "id": "MachineFrame",
+  "name": "machine frame",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/parts.rsi",
+    "state": "box_1"
+   }
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "graph": {
+   "id": "Machine",
+   "node": "machineFrame"
+  },
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "drops": [
+    {
+     "id": "CableApcStack1",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "becomes": "start",
+   "sound": "MetalBreak"
   }
  },
  "MachineFrameDestroyed": {
@@ -120472,6 +122440,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "CargoMailTeleporter",
+   "stacks": {
+    "Manipulator": 2,
+    "Plasteel": 5
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -121094,6 +123070,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MachineMaterialSilo",
+   "stacks": {
+    "Manipulator": 4,
+    "Cable": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -121253,6 +123237,7 @@
    "DoorBumpOpener",
    "FootstepSound"
   ],
+  "panel": true,
   "hp": {
    "n": 275,
    "mod": "SteelMod",
@@ -121595,6 +123580,7 @@
    "mod": "GlassMod",
    "sound": "MetalGlassBreak"
   },
+  "panel": true,
   "power": {
    "load": 200
   },
@@ -121658,6 +123644,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "price": 800,
   "power": {
    "load": 150
@@ -121681,6 +123668,18 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "MedicalTechFab",
+   "stacks": {
+    "Manipulator": 4
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -122612,6 +124611,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "KitchenMicrowave",
+   "stacks": {
+    "Manipulator": 1,
+    "Glass": 2,
+    "Cable": 2
+   },
+   "tags": {}
+  },
   "tags": [
    "MicrowaveMachineBoard"
   ],
@@ -122627,6 +124635,27 @@
   "comps": [
    "MachineBoard",
    "Circuitboard"
+  ]
+ },
+ "Milkalyzer": {
+  "id": "Milkalyzer",
+  "name": "milkalyzer",
+  "desc": "A hand-held environmental scanner which reports current gas levels. Moo!",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Cowtools/milkalyzer.rsi",
+    "state": "milkalyzer"
+   }
+  ],
+  "depth": "Items",
+  "scanner": "gas",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/Cowtools/milkalyzer.rsi"
+  },
+  "layers": [],
+  "comps": [
+   "GasAnalyzer"
   ]
  },
  "MimeIDCard": {
@@ -122783,6 +124812,16 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "GravityGeneratorMiniUncharged",
+   "stacks": {
+    "Manipulator": 7,
+    "Steel": 5,
+    "CableHV": 5,
+    "Uranium": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -123850,6 +125889,55 @@
   },
   "layers": []
  },
+ "Moodriver": {
+  "id": "Moodriver",
+  "name": "moodriver",
+  "desc": "Turn to use. Moo!",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Cowtools/moodriver.rsi",
+    "state": "moodriver"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/Cowtools/moodriver.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0.1
+   },
+   "rate": 1.5
+  },
+  "tool": [
+   "Screwing"
+  ],
+  "layers": []
+ },
+ "Mooltitool": {
+  "id": "Mooltitool",
+  "name": "mooltitool",
+  "desc": "An crude tool to copy, store, and send electrical pulses and signals through wires and machines. Moo!",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Cowtools/mooltitool.rsi",
+    "state": "mooltitool"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/Cowtools/mooltitool.rsi"
+  },
+  "tool": [
+   "Pulsing"
+  ],
+  "tags": [
+   "Multitool"
+  ],
+  "layers": []
+ },
  "MoonBattlemap": {
   "id": "MoonBattlemap",
   "name": "moon battlemap",
@@ -124301,6 +126389,50 @@
    "sprite": "Objects/Fun/figurines.rsi"
   },
   "layers": []
+ },
+ "NanotrasenFlippo": {
+  "id": "NanotrasenFlippo",
+  "name": "Brightwell Flippo",
+  "desc": "A navy blue luxury flippo, generally handed out to loyal heads of staff instead of a pay raise. Fueled with liquid plasma.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Lighters/nanotrasen.rsi",
+    "state": "icon",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Tools/Lighters/nanotrasen.rsi"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "blue",
+   "toggle": true,
+   "on": false
+  },
+  "toggle": {
+   "on": "/Audio/Items/Lighters/zippo_open.ogg",
+   "off": "/Audio/Items/Lighters/zippo_close.ogg",
+   "tap": true
+  },
+  "lit": {
+   "damage": {
+    "Heat": 1
+   }
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "comps": [
+   "Welder"
+  ]
  },
  "NetProbeCartridge": {
   "id": "NetProbeCartridge",
@@ -125285,6 +127417,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "price": 800,
   "power": {
    "load": 150
@@ -125308,6 +127441,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "OreProcessorIndustrial",
+   "stacks": {
+    "Manipulator": 4,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -125333,6 +127474,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "OreProcessor",
+   "stacks": {
+    "Manipulator": 4,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -131695,6 +133844,124 @@
   },
   "layers": []
  },
+ "PillCanisterRandom": {
+  "id": "PillCanisterRandom",
+  "name": "pill canister",
+  "desc": "Holds up to 10 pills.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/pills_canister.rsi",
+    "state": "pill_canister"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "pick",
+   "children": [
+    {
+     "type": "item",
+     "id": "PillDexalin",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillDylovene",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillHyronalin",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillPotassiumIodide",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillIron",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillCopper",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillKelotane",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillDermaline",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillTricordrazine",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillBicaridine",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "PillCharcoal",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "weight": 0.75,
+     "id": "PillSpaceDrugs",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "weight": 0.75,
+     "id": "StrangePill",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/pills_canister.rsi"
+  },
+  "tags": [
+   "PillCanister"
+  ],
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     4,
+     1
+    ]
+   ],
+   "whitelistTags": [
+    "Pill"
+   ]
+  },
+  "layers": []
+ },
  "PillCanisterTricordrazine": {
   "id": "PillCanisterTricordrazine",
   "name": "pill canister",
@@ -132092,6 +134359,48 @@
    "size": "Tiny",
    "sprite": "Objects/Specific/Chemistry/pills.rsi"
   },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 0.6,
+   "keep": false,
+   "trash": []
+  },
+  "hp": {
+   "n": 10
+  },
+  "grind": {},
+  "price": 0,
+  "tags": [
+   "Pill"
+  ],
+  "layers": [],
+  "comps": [
+   "Pill"
+  ]
+ },
+ "PillSpaceDrugs": {
+  "id": "PillSpaceDrugs",
+  "name": "space mirage",
+  "desc": "It's not a suppository.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/pills.rsi",
+    "state": "pill"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 20,
+   "has": {
+    "SpaceDrugs": 20
+   }
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/pills.rsi"
+  },
+  "pill": true,
   "food": {
    "drink": false,
    "bite": 5,
@@ -136852,6 +139161,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "PortableGeneratorJrPacman",
+   "stacks": {
+    "Manipulator": 1,
+    "Cable": 10
+   },
+   "tags": {}
+  },
   "mats": {
    "Glass": 200
   },
@@ -136888,6 +139205,7 @@
   "layers": [
    "MachineLayer"
   ],
+  "panel": true,
   "hp": {
    "n": 175,
    "mod": "SteelMod",
@@ -136912,6 +139230,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "PortableGeneratorPacman",
+   "stacks": {
+    "Manipulator": 1,
+    "CableHV": 5
+   },
+   "tags": {}
+  },
   "mats": {
    "Glass": 200
   },
@@ -136937,6 +139263,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "PortableGeneratorSuperPacman",
+   "stacks": {
+    "Manipulator": 2,
+    "CableHV": 10
+   },
+   "tags": {}
+  },
   "mats": {
    "Glass": 200
   },
@@ -137026,6 +139360,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "PortableScrubber",
+   "stacks": {
+    "Manipulator": 3,
+    "Cable": 5,
+    "Glass": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -138214,6 +140557,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "PowerCageRecharger",
+   "stacks": {
+    "Manipulator": 4,
+    "Plasteel": 5,
+    "Cable": 10
+   },
+   "tags": {}
+  },
   "mats": {
    "Steel": 30,
    "Plastic": 30
@@ -138561,6 +140913,7 @@
    }
   ],
   "depth": "SmallObjects",
+  "panel": true,
   "layers": [
    "BulletImpassable"
   ],
@@ -138680,6 +141033,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerPowerMonitoring",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -138890,6 +141249,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "price": 800,
   "power": {
    "load": 150
@@ -138913,6 +141273,22 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ProtolatheHyperConvection",
+   "stacks": {
+    "Manipulator": 4
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ],
+    "Igniter": [
+     1,
+     "Igniter"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -138938,6 +141314,18 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "Protolathe",
+   "stacks": {
+    "Manipulator": 4
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -139845,6 +142233,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ReagentGrinderIndustrial",
+   "stacks": {
+    "Manipulator": 4,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -139870,6 +142266,18 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "KitchenReagentGrinder",
+   "stacks": {
+    "Manipulator": 4
+   },
+   "tags": {
+    "GlassBeaker": [
+     1,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -140266,6 +142674,7 @@
   "power": {
    "load": 200
   },
+  "panel": true,
   "hp": {
    "n": 275,
    "mod": "PlasmaMod",
@@ -140395,6 +142804,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerResearchAndDevelopment",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -141142,6 +143557,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerRoboticsControl",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -141644,6 +144065,19 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SMESAdvancedEmpty",
+   "stacks": {
+    "Manipulator": 2,
+    "CableHV": 20
+   },
+   "tags": {
+    "PowerCell": [
+     4,
+     "PowerCellMedium"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -141695,6 +144129,7 @@
    "toggle": false,
    "on": true
   },
+  "panel": true,
   "hp": {
    "n": 175,
    "mod": "SteelMod",
@@ -141722,6 +144157,19 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SMESBasicEmpty",
+   "stacks": {
+    "Manipulator": 1,
+    "CableHV": 10
+   },
+   "tags": {
+    "PowerCell": [
+     4,
+     "PowerCellSmall"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -141895,6 +144343,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerSalvageJobBoard",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -141961,6 +144415,16 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SalvageMagnet",
+   "stacks": {
+    "Manipulator": 4,
+    "Steel": 5,
+    "CableHV": 5,
+    "Cable": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -142607,6 +145071,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "price": 800,
   "power": {
    "load": 150
@@ -142630,6 +145095,18 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SecurityTechFab",
+   "stacks": {
+    "Manipulator": 4
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -142729,6 +145206,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SeedExtractor",
+   "stacks": {
+    "Manipulator": 3,
+    "Glass": 1,
+    "Cable": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -143964,6 +146450,13 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "Sheetifier",
+   "stacks": {
+    "Manipulator": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -145616,6 +148109,7 @@
   "power": {
    "load": 200
   },
+  "panel": true,
   "reader": [],
   "layers": [
    "MachineLayer"
@@ -145640,6 +148134,19 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SmartFridge",
+   "stacks": {
+    "Glass": 5,
+    "Manipulator": 2
+   },
+   "tags": {
+    "GlassBeaker": [
+     2,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -146233,6 +148740,7 @@
    "mod": "PlasticMod",
    "sound": "MetalGlassBreak"
   },
+  "panel": true,
   "graph": {
    "id": "Machine",
    "node": "machine"
@@ -146249,6 +148757,18 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SodaDispenserEmpty",
+   "stacks": {
+    "Plastic": 5
+   },
+   "tags": {
+    "GlassBeaker": [
+     1,
+     "Beaker"
+    ]
+   }
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -146330,6 +148850,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerSolarControl",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -146749,6 +149275,7 @@
   "power": {
    "load": 1000
   },
+  "panel": true,
   "hp": {
    "n": 175,
    "mod": "SteelMod",
@@ -146801,6 +149328,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SpaceHeater",
+   "stacks": {
+    "Manipulator": 3,
+    "Cable": 5
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -147557,6 +150092,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "StasisBed",
+   "stacks": {
+    "Manipulator": 2,
+    "Cable": 3,
+    "Steel": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -147609,6 +150153,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "StationAiFixerComputer",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -147726,6 +150276,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerStationRecords",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -147750,6 +150306,15 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "StationTeleporter",
+   "stacks": {
+    "Manipulator": 3,
+    "Cable": 5,
+    "PlasmaGlass": 10
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -147775,6 +150340,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerStationTeleportersControl",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -148236,6 +150807,7 @@
    "max": 100,
    "vacuum": true
   },
+  "panel": true,
   "cell": {
    "out": 150000,
    "in": 5000
@@ -148262,6 +150834,20 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SubstationBasicEmpty",
+   "stacks": {
+    "Manipulator": 1,
+    "CableMV": 5,
+    "CableHV": 5
+   },
+   "tags": {
+    "PowerCell": [
+     1,
+     "PowerCellSmall"
+    ]
+   }
+  },
   "mats": {
    "Glass": 200
   },
@@ -148738,6 +151324,8 @@
   "power": {
    "load": 5
   },
+  "panel": true,
+  "wires": "SurveillanceCamera",
   "graph": {
    "id": "SurveillanceCamera",
    "node": "camera"
@@ -148785,6 +151373,8 @@
   "power": {
    "load": 5
   },
+  "panel": true,
+  "wires": "SurveillanceCamera",
   "graph": {
    "id": "SurveillanceCamera",
    "node": "camera"
@@ -148832,6 +151422,8 @@
   "power": {
    "load": 5
   },
+  "panel": true,
+  "wires": "SurveillanceCamera",
   "graph": {
    "id": "SurveillanceCamera",
    "node": "camera"
@@ -148879,6 +151471,8 @@
   "power": {
    "load": 5
   },
+  "panel": true,
+  "wires": "SurveillanceCamera",
   "graph": {
    "id": "SurveillanceCamera",
    "node": "camera"
@@ -148896,6 +151490,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerSurveillanceCameraMonitor",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "tags": [
    "SurveillanceCameraMonitorCircuitboard"
   ],
@@ -148923,6 +151523,13 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SurveillanceCameraRouterConstructed",
+   "stacks": {
+    "Cable": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -148978,6 +151585,8 @@
   "power": {
    "load": 5
   },
+  "panel": true,
+  "wires": "SurveillanceCamera",
   "graph": {
    "id": "SurveillanceCamera",
    "node": "camera"
@@ -149025,6 +151634,8 @@
   "power": {
    "load": 5
   },
+  "panel": true,
+  "wires": "SurveillanceCamera",
   "graph": {
    "id": "SurveillanceCamera",
    "node": "camera"
@@ -149072,6 +151683,8 @@
   "power": {
    "load": 5
   },
+  "panel": true,
+  "wires": "SurveillanceCamera",
   "graph": {
    "id": "SurveillanceCamera",
    "node": "camera"
@@ -149119,6 +151732,8 @@
   "power": {
    "load": 5
   },
+  "panel": true,
+  "wires": "SurveillanceCamera",
   "graph": {
    "id": "SurveillanceCamera",
    "node": "camera"
@@ -149136,6 +151751,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SurveillanceCameraWirelessRouterConstructed",
+   "stacks": {
+    "Cable": 2,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -149161,6 +151784,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SurveillanceWirelessCameraAnchoredConstructed",
+   "stacks": {
+    "Cable": 2,
+    "Glass": 1
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -149186,6 +151817,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerSurveillanceWirelessCameraMonitor",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -149210,6 +151847,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "SurveillanceWirelessCameraMovableConstructed",
+   "stacks": {
+    "Glass": 2,
+    "Cable": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -150540,6 +153185,12 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "ComputerTechnologyDiskTerminal",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -150683,6 +153334,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "TelecomServer",
+   "stacks": {
+    "Steel": 1,
+    "Cable": 2
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -150781,6 +153440,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "telecom": [
    "Supply"
   ],
@@ -150879,6 +153539,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "telecom": [
    "Command"
   ],
@@ -150977,6 +153638,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "telecom": [
    "Common"
   ],
@@ -151075,6 +153737,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "telecom": [
    "Engineering"
   ],
@@ -151173,6 +153836,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "telecom": [
    "Medical"
   ],
@@ -151271,6 +153935,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "telecom": [
    "Science"
   ],
@@ -151369,6 +154034,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "telecom": [
    "Security"
   ],
@@ -151467,6 +154133,7 @@
    "mod": "SteelMod",
    "sound": "MetalBreak"
   },
+  "panel": true,
   "telecom": [
    "Service"
   ],
@@ -151641,6 +154308,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "GasThermoMachineFreezer",
+   "stacks": {
+    "Manipulator": 4,
+    "Cable": 5
+   },
+   "tags": {}
+  },
   "graph": {
    "id": "ThermomachineBoard",
    "node": "freezer"
@@ -154515,6 +157190,7 @@
     "state": "training-bomb"
    }
   ],
+  "wires": "Defusable",
   "light": {
    "radius": 1.1,
    "energy": 1,
@@ -154544,6 +157220,7 @@
   "layers": [
    "MachineLayer"
   ],
+  "panel": true,
   "tags": [
    "Structure"
   ]
@@ -155066,6 +157743,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "TurboItemRecharger",
+   "stacks": {
+    "Manipulator": 2,
+    "CableMV": 5
+   },
+   "tags": {}
+  },
   "mats": {
    "Steel": 30,
    "Plastic": 30
@@ -155081,6 +157766,30 @@
    "Circuitboard"
   ]
  },
+ "UnfinishedMachineFrame": {
+  "id": "UnfinishedMachineFrame",
+  "name": "machine frame",
+  "desc": "A machine under construction. Needs more parts.",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/parts.rsi",
+    "state": "box_0"
+   }
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "graph": {
+   "id": "Machine",
+   "node": "missingWires"
+  },
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "becomes": "start",
+   "sound": "MetalBreak"
+  }
+ },
  "UniformPrinterMachineCircuitboard": {
   "id": "UniformPrinterMachineCircuitboard",
   "name": "uniform printer machine board",
@@ -155092,6 +157801,13 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "UniformPrinter",
+   "stacks": {
+    "Manipulator": 3
+   },
+   "tags": {}
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/module.rsi"
@@ -155497,7 +158213,12 @@
     "DrinkSpaceUpBottleFull": 3,
     "DrinkTonicWaterCan": 8
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "ChemistryBottleEthanol": 3,
+    "DrinkPoisonWinebottleFull": 2,
+    "DrinkBottleOfNothingFull": 1
+   }
   },
   "reader": [
    [
@@ -155515,6 +158236,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "light": {
    "radius": 1.5,
    "energy": 1,
@@ -155565,7 +158288,12 @@
     "ClothingHeadsetCargo": 3,
     "ClothingNeckScarfStripedBrown": 3
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "ToyFigurineCargoTech": 1,
+    "ToyFigurineSalvage": 1,
+    "ToyFigurineQuartermaster": 1
+   }
   },
   "light": {
    "radius": 1.5,
@@ -155590,6 +158318,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -155638,7 +158368,13 @@
     "FoodCheese": 1,
     "FoodMeat": 6
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "EggBoxBroken": 1,
+    "FoodBoxDonkpocket": 1,
+    "FoodFrozenSandwich": 2,
+    "FoodFrozenSandwichStrawberry": 2
+   }
   },
   "reader": [
    [
@@ -155663,6 +158399,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -155704,7 +158442,13 @@
     "Lighter": 2,
     "FlippoLighter": 2
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "GroundTobacco": 3,
+    "CigarGold": 2,
+    "Igniter": 1,
+    "NanotrasenFlippo": 1
+   }
   },
   "layers": [
    "MachineLayer"
@@ -155717,6 +158461,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "light": {
    "radius": 1.5,
    "energy": 1,
@@ -155840,7 +158586,16 @@
     "ClothingBackpackSatchelLeather": 2,
     "ClothingBeltStorageWaistbag": 3
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "ClothingUniformJumpsuitTacticool": 1,
+    "ClothingUniformJumpskirtTacticool": 1,
+    "ClothingHeadHatSolidHeadband": 2,
+    "ClothingMaskNeckGaiter": 2,
+    "ToyFigurinePassenger": 1,
+    "ToyFigurineGreytider": 1,
+    "ClothingBackpackSatchelSmugglerUnanchored": 1
+   }
   },
   "light": {
    "radius": 1.8,
@@ -155860,6 +158615,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -155899,7 +158656,11 @@
     "DrinkGreenTea": 5,
     "DrinkHotCoco": 5
    },
-   "eject": 5
+   "eject": 5,
+   "banned": {
+    "DrinkTeapot": 2,
+    "DrinkNothing": 2
+   }
   },
   "light": {
    "radius": 1.5,
@@ -155919,6 +158680,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -155955,7 +158718,11 @@
     "DrinkLemonLimeCranberryCan": 2,
     "DrinkFourteenLokoCan": 2
    },
-   "eject": 1.9
+   "eject": 1.9,
+   "banned": {
+    "DrinkColaBottleFull": 2,
+    "DrinkChangelingStingCan": 2
+   }
   },
   "light": {
    "radius": 1.5,
@@ -155975,6 +158742,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156032,7 +158801,12 @@
     "DrinkMugRainbow": 2,
     "DrinkMugRed": 2
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "BarSpoon": 2,
+    "CandyBowl": 1,
+    "DrinkShaker": 2
+   }
   },
   "reader": [
    [
@@ -156057,6 +158831,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156089,7 +158865,12 @@
     "FoodDonutPink": 3,
     "FoodDonutBungo": 3
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "FoodBagel": 2,
+    "FoodBagelPoppy": 2,
+    "FoodDonutPoison": 1
+   }
   },
   "light": {
    "radius": 1.5,
@@ -156109,6 +158890,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156148,7 +158931,11 @@
     "BoxInflatable": 2,
     "ClothingHeadHatCone": 4
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "CowToolboxFilled": 1,
+    "DrinkBeerCan": 3
+   }
   },
   "reader": [
    [
@@ -156173,6 +158960,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156217,7 +159006,12 @@
     "BooksBag": 3,
     "Magic9Ball": 2
    },
-   "eject": 1.8
+   "eject": 1.8,
+   "banned": {
+    "Basketball": 1,
+    "FoodSnackBoritos": 3,
+    "DrinkSpaceMountainWindCan": 3
+   }
   },
   "light": {
    "radius": 1.5,
@@ -156237,6 +159031,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156280,7 +159076,12 @@
     "Syringe": 4,
     "PillCanisterTricordrazine": 4
    },
-   "eject": 0.6
+   "eject": 0.6,
+   "banned": {
+    "PillCanisterRandom": 3,
+    "PillSpaceDrugs": 3,
+    "FoodApple": 1
+   }
   },
   "reader": [
    [
@@ -156305,6 +159106,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156349,7 +159152,10 @@
     "ClothingEyesEyepatchHudDiag": 2,
     "ClothingHeadHatWeldingMaskFlame": 1
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "FoodBurgerRobot": 1
+   }
   },
   "reader": [
    [
@@ -156374,6 +159180,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156422,7 +159230,12 @@
     "RiotLaserShield": 2,
     "RiotBulletShield": 2
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "WeaponMeleeNeedle": 2,
+    "FoodDonutHomer": 12,
+    "FoodBoxDonut": 2
+   }
   },
   "reader": [
    [
@@ -156447,6 +159260,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156518,7 +159333,12 @@
     "TeaPlantSeeds": 5,
     "TowercapSeeds": 5
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "TobaccoSeeds": 2,
+    "FoodSnackSemki": 2,
+    "FlyAmanitaSeeds": 1
+   }
   },
   "light": {
    "radius": 1.5,
@@ -156538,6 +159358,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156572,7 +159394,11 @@
     "FoodSnackSus": 3,
     "FoodSnackSemki": 3
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "FoodSnackSwirlLollipop": 2,
+    "FoodSnackSyndi": 3
+   }
   },
   "light": {
    "radius": 1.5,
@@ -156592,6 +159418,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156628,6 +159456,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "light": {
    "radius": 1.5,
    "energy": 1,
@@ -156676,6 +159506,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "light": {
    "radius": 1.5,
    "energy": 1,
@@ -156774,7 +159606,19 @@
     "ClothingMaskScaredMime": 1,
     "FoodPoppy": 1
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "ClothingOuterDogi": 1,
+    "ClothingOuterSuitCarp": 1,
+    "ClothingHeadHatRichard": 1,
+    "ClothingHeadHatCowboyBountyHunter": 1,
+    "ClothingShoesBling": 1,
+    "ClothingShoesBootsCowboyFancy": 1,
+    "ToyFigurineBoxer": 1,
+    "ToyFigurineMusician": 1,
+    "ClothingMaskBlushingClown": 1,
+    "ClothingMaskBlushingMime": 1
+   }
   },
   "light": {
    "radius": 1.5,
@@ -156794,6 +159638,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156830,7 +159676,11 @@
     "PowerCellSmallPrinted": 3,
     "MicroManipulatorStockPart": 12
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "ProximitySensor": 1,
+    "LeftArmBorg": 1
+   }
   },
   "light": {
    "radius": 1.5,
@@ -156850,6 +159700,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -156891,7 +159743,11 @@
     "SprayPainter": 3,
     "SprayPainterAmmo": 5
    },
-   "eject": 1.2
+   "eject": 1.2,
+   "banned": {
+    "Multitool": 1,
+    "ClothingHandsGlovesColorYellow": 1
+   }
   },
   "light": {
    "radius": 1.5,
@@ -156911,6 +159767,8 @@
   "weldable": {
    "time": 8
   },
+  "panel": true,
+  "wires": "Vending",
   "power": {
    "load": 200
   },
@@ -158111,6 +160969,14 @@
    }
   ],
   "depth": "Items",
+  "board": {
+   "makes": "WeaponCapacitorRecharger",
+   "stacks": {
+    "Manipulator": 2,
+    "CableMV": 5
+   },
+   "tags": {}
+  },
   "mats": {
    "Steel": 25,
    "Plastic": 25
@@ -161827,6 +164693,32 @@
   "hp": {
    "n": 5
   },
+  "layers": []
+ },
+ "Wronch": {
+  "id": "Wronch",
+  "name": "wronch",
+  "desc": "Wronch thing. Moo!",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Cowtools/wronch.rsi",
+    "state": "wronch"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/Cowtools/wronch.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0.1
+   },
+   "rate": 1.5
+  },
+  "tool": [
+   "Anchoring"
+  ],
   "layers": []
  },
  "XrayLaser": {

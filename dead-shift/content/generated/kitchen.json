@@ -1401,6 +1401,17 @@
    "thirst": 4,
    "slip": 1
   },
+  "ChangelingSting": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
+   "name": "Changeling Sting",
+   "color": "#2E6671",
+   "thirst": 4,
+   "slip": 1
+  },
   "CafeLatte": {
    "plant": {
     "Water": 1
@@ -1417,6 +1428,13 @@
    "name": "hot cocoa",
    "color": "#664300",
    "slip": 1
+  },
+  "Nicotine": {
+   "plant": {
+    "Health": -5
+   },
+   "name": "nicotine",
+   "color": "#C0C0C0"
   },
   "Gildlager": {
    "plant": {
@@ -1446,6 +1464,38 @@
    "name": "sake",
    "color": "#DDDDDD",
    "drunk": 1,
+   "slip": 1
+  },
+  "PoisonWine": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
+   "name": "poison wine",
+   "color": "#990066",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1,
+   "toxin": 2
+  },
+  "SpaceDrugs": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "rainbow",
+     "v": 5
+    }
+   ],
+   "name": "space mirage",
+   "color": "#63806e"
+  },
+  "JuiceApple": {
+   "plant": {
+    "Water": 1
+   },
+   "name": "apple juice",
+   "color": "#FDAD01",
+   "thirst": 6,
    "slip": 1
   },
   "Cornmeal": {
@@ -1485,9 +1535,56 @@
    "name": "fat",
    "color": "#d8d8b0"
   },
+  "SulfuricAcid": {
+   "plant": {
+    "Toxins": 10,
+    "Weeds": -2,
+    "Health": -5
+   },
+   "rate": 3,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 5
+     }
+    },
+    {
+     "p": 0.33,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel your insides burning up!"
+     ]
+    },
+    {
+     "p": 0.2,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    }
+   ],
+   "name": "sulfuric acid",
+   "color": "#BF8C00"
+  },
+  "Oil": {
+   "name": "oil",
+   "color": "#b67823"
+  },
   "Theobromine": {
    "name": "theobromine",
    "color": "#f5f5f5"
+  },
+  "Amatoxin": {
+   "rate": 0.2,
+   "fx": [
+    {
+     "d": {
+      "Poison": 3
+     }
+    }
+   ],
+   "name": "amatoxin",
+   "color": "#D6CE7B"
   },
   "Ash": {
    "name": "ash",
@@ -1813,13 +1910,6 @@
    "name": "silver",
    "color": "#d0d0d0"
   },
-  "Nicotine": {
-   "plant": {
-    "Health": -5
-   },
-   "name": "nicotine",
-   "color": "#C0C0C0"
-  },
   "Protein": {
    "name": "protein",
    "color": "#FFFFE5",
@@ -1876,37 +1966,6 @@
    "name": "allicin",
    "color": "#F2E9D2"
   },
-  "SulfuricAcid": {
-   "plant": {
-    "Toxins": 10,
-    "Weeds": -2,
-    "Health": -5
-   },
-   "rate": 3,
-   "fx": [
-    {
-     "d": {
-      "Caustic": 5
-     }
-    },
-    {
-     "p": 0.33,
-     "k": "feel",
-     "v": 1,
-     "say": [
-      "You feel your insides burning up!"
-     ]
-    },
-    {
-     "p": 0.2,
-     "k": "emote",
-     "v": 1,
-     "say": "Scream"
-    }
-   ],
-   "name": "sulfuric acid",
-   "color": "#BF8C00"
-  },
   "Stellibinin": {
    "med": 1,
    "plant": {
@@ -1944,17 +2003,6 @@
   "CapsaicinOil": {
    "name": "Capsaicin Oil",
    "color": "#FF0000"
-  },
-  "ChangelingSting": {
-   "plant": {
-    "Nutrition": 0.1,
-    "Water": 0.1,
-    "Health": -0.1
-   },
-   "name": "Changeling Sting",
-   "color": "#2E6671",
-   "thirst": 4,
-   "slip": 1
   },
   "PwrGame": {
    "plant": {
@@ -2125,18 +2173,6 @@
    "thirst": 6,
    "slip": 1
   },
-  "PoisonWine": {
-   "plant": {
-    "Nutrition": 0.25,
-    "Water": 0.7
-   },
-   "name": "poison wine",
-   "color": "#990066",
-   "thirst": 4,
-   "drunk": 1,
-   "slip": 1,
-   "toxin": 2
-  },
   "Slime": {
    "name": "slime",
    "color": "#2cf274",
@@ -2267,10 +2303,6 @@
    "name": "ultravasculine",
    "color": "#520e30"
   },
-  "Oil": {
-   "name": "oil",
-   "color": "#b67823"
-  },
   "Histamine": {
    "rate": 0.5,
    "fx": [
@@ -2308,18 +2340,6 @@
    ],
    "name": "histamine",
    "color": "#FA6464"
-  },
-  "Amatoxin": {
-   "rate": 0.2,
-   "fx": [
-    {
-     "d": {
-      "Poison": 3
-     }
-    }
-   ],
-   "name": "amatoxin",
-   "color": "#D6CE7B"
   },
   "CarbonDioxide": {
    "rate": 0.5,
@@ -3187,6 +3207,17 @@
    "drunk": 1,
    "slip": 1
   },
+  "JackRose": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
+   "name": "Jack rose",
+   "color": "#f53b3b",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
   "JungleBird": {
    "plant": {
     "Nutrition": 0.25,
@@ -3766,6 +3797,34 @@
    "name": "vinaigrette",
    "color": "#efdaae"
   },
+  "Carpetium": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "p": 0.1,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "Your blood feels oddly fibrous today.",
+      "You feel like there's a jumpsuit inside you, for some reason."
+     ]
+    },
+    {
+     "with": [
+      [
+       "CarpoToxin",
+       1,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": -3,
+     "to": "CarpoToxin"
+    }
+   ],
+   "name": "carpetium",
+   "color": "#800000"
+  },
   "Licoxide": {
    "rate": 2,
    "fx": [
@@ -3970,17 +4029,6 @@
    ],
    "name": "mannitol",
    "color": "#A0A0A0"
-  },
-  "SpaceDrugs": {
-   "rate": 0.5,
-   "fx": [
-    {
-     "k": "rainbow",
-     "v": 5
-    }
-   ],
-   "name": "space mirage",
-   "color": "#63806e"
   },
   "Siderlac": {
    "med": 1,
@@ -4378,15 +4426,6 @@
    "thirst": 8,
    "slip": 1
   },
-  "JuiceApple": {
-   "plant": {
-    "Water": 1
-   },
-   "name": "apple juice",
-   "color": "#FDAD01",
-   "thirst": 6,
-   "slip": 1
-  },
   "JuiceCherry": {
    "plant": {
     "Water": 1
@@ -4602,17 +4641,6 @@
    "drunk": 1,
    "slip": 1
   },
-  "JackRose": {
-   "plant": {
-    "Nutrition": 0.25,
-    "Water": 0.7
-   },
-   "name": "Jack rose",
-   "color": "#f53b3b",
-   "thirst": 4,
-   "drunk": 1,
-   "slip": 1
-  },
   "SyndicateBomb": {
    "plant": {
     "Nutrition": 0.25,
@@ -4634,34 +4662,6 @@
    "thirst": 4,
    "drunk": 1,
    "slip": 1
-  },
-  "Carpetium": {
-   "rate": 0.5,
-   "fx": [
-    {
-     "p": 0.1,
-     "k": "feel",
-     "v": 1,
-     "say": [
-      "Your blood feels oddly fibrous today.",
-      "You feel like there's a jumpsuit inside you, for some reason."
-     ]
-    },
-    {
-     "with": [
-      [
-       "CarpoToxin",
-       1,
-       1000000000
-      ]
-     ],
-     "k": "adjust",
-     "v": -3,
-     "to": "CarpoToxin"
-    }
-   ],
-   "name": "carpetium",
-   "color": "#800000"
   },
   "BuzzochloricBees": {
    "name": "buzzochloric bees",
@@ -5354,6 +5354,15 @@
     "Sugar": 30,
     "Egg": 18
    }
+  },
+  {
+   "id": "RecipeWarmDonkpocket",
+   "to": "FoodDonkpocketWarm",
+   "time": 5,
+   "solids": {
+    "FoodDonkpocket": 1
+   },
+   "reagents": {}
   },
   {
    "id": "RecipeHotChili",
@@ -7248,6 +7257,18 @@
    }
   },
   {
+   "id": "JackRose",
+   "from": {
+    "JuiceApple": 1,
+    "Cognac": 1,
+    "Grenadine": 1,
+    "JuiceLemon": 1
+   },
+   "to": {
+    "JackRose": 4
+   }
+  },
+  {
    "id": "JungleBird",
    "from": {
     "Rum": 3,
@@ -8274,6 +8295,16 @@
     "Cream": 1
    },
    "min": 320
+  },
+  {
+   "id": "Carpetium",
+   "from": {
+    "SpaceDrugs": 1,
+    "Fiber": 2
+   },
+   "to": {
+    "Carpetium": 3
+   }
   },
   {
    "id": "Meatification",
@@ -9367,18 +9398,6 @@
    }
   },
   {
-   "id": "JackRose",
-   "from": {
-    "JuiceApple": 1,
-    "Cognac": 1,
-    "Grenadine": 1,
-    "JuiceLemon": 1
-   },
-   "to": {
-    "JackRose": 4
-   }
-  },
-  {
    "id": "SyndicateBomb",
    "from": {
     "Beer": 1,
@@ -9418,16 +9437,6 @@
     "Fluorine": 2,
     "Hydrogen": 0.5,
     "Oxygen": 0.5
-   }
-  },
-  {
-   "id": "Carpetium",
-   "from": {
-    "SpaceDrugs": 1,
-    "Fiber": 2
-   },
-   "to": {
-    "Carpetium": 3
    }
   },
   {
@@ -10136,22 +10145,6 @@
    "gives": "Log",
    "chems": {}
   },
-  "EggyPlants": {
-   "name": "egg-plant",
-   "rsi": "Objects/Specific/Hydroponics/eggy.rsi",
-   "life": 75,
-   "mature": 6,
-   "produce": 12,
-   "yield": 2,
-   "stages": 6,
-   "water": 0.5,
-   "food": 0.5,
-   "again": true,
-   "gives": "FoodEgg",
-   "chems": {
-    "Egg": 6
-   }
-  },
   "TobaccoPlants": {
    "name": "tobacco plant",
    "rsi": "Objects/Specific/Hydroponics/tobacco.rsi",
@@ -10166,6 +10159,39 @@
    "gives": "LeavesTobacco",
    "chems": {
     "Nicotine": 3
+   }
+  },
+  "FlyAmanitaPlants": {
+   "name": "fly amanita",
+   "rsi": "Objects/Specific/Hydroponics/fly_amanita.rsi",
+   "life": 25,
+   "mature": 12,
+   "produce": 3,
+   "yield": 3,
+   "stages": 2,
+   "water": 0.6,
+   "food": 0.5,
+   "again": false,
+   "gives": "FoodFlyAmanita",
+   "chems": {
+    "Amatoxin": 1.8,
+    "Nutriment": 1.5
+   }
+  },
+  "EggyPlants": {
+   "name": "egg-plant",
+   "rsi": "Objects/Specific/Hydroponics/eggy.rsi",
+   "life": 75,
+   "mature": 6,
+   "produce": 12,
+   "yield": 2,
+   "stages": 6,
+   "water": 0.5,
+   "food": 0.5,
+   "again": true,
+   "gives": "FoodEgg",
+   "chems": {
+    "Egg": 6
    }
   },
   "CannabisPlants": {
@@ -10198,23 +10224,6 @@
    "gives": "Nettle",
    "chems": {
     "Histamine": 6
-   }
-  },
-  "FlyAmanitaPlants": {
-   "name": "fly amanita",
-   "rsi": "Objects/Specific/Hydroponics/fly_amanita.rsi",
-   "life": 25,
-   "mature": 12,
-   "produce": 3,
-   "yield": 3,
-   "stages": 2,
-   "water": 0.6,
-   "food": 0.5,
-   "again": false,
-   "gives": "FoodFlyAmanita",
-   "chems": {
-    "Amatoxin": 1.8,
-    "Nutriment": 1.5
    }
   },
   "BungoPlants": {

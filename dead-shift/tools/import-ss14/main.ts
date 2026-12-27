@@ -104,6 +104,10 @@ const translators: Record<string, Translate> = {
   Handcuff: (c, p) => { p.cuff = { on: Number(c.cuffTime ?? 3.5), off: Number(c.uncuffTime ?? 3.5), out: Number(c.breakoutTime ?? 15), bonus: Number(c.stunBonus ?? 2), breaks: !!c.breakOnRemove }; },
   Implanter: (c, p) => { if (c.implant) p.implant = String(c.implant); },
   AgentIDCard: (_c, p) => { p.agent = true; },
+  Wires: (c, p) => { if (c.layoutId) p.wires = String(c.layoutId); },
+  WiresPanel: (_c, p) => { p.panel = true; },
+  MachineBoard: (c, p) => { p.board = { makes: String(c.prototype), stacks: Object.fromEntries(Object.entries(c.stackRequirements ?? {}).map(([k, v]) => [k, Number(v)])), tags: Object.fromEntries(Object.entries({ ...(c.tagRequirements ?? {}), ...(c.componentRequirements ?? {}) }).map(([k, v]) => [k, [Number((v as Raw).amount ?? 1), need((v as Raw).defaultPrototype)]])) }; },
+  ComputerBoard: (c, p) => { if (c.prototype) p.board = { makes: String(c.prototype), stacks: {}, tags: {}, screen: true }; },
   NoSlip: (_c, p) => { p.noSlip = true; },
   Fiber: (c, p) => { p.fibre = rebrand([L.get(c.fiberColor), L.get(c.fiberMaterial)].filter(Boolean).join(' ')); },
   FingerprintMask: (_c, p) => { p.gloved = true; },
@@ -143,7 +147,8 @@ const translators: Record<string, Translate> = {
     const stock: Record<string, number> = {};
     for (const cat of inv.categories ?? [inv]) for (const [id, n] of Object.entries(cat.startingInventory ?? {})) stock[need(id)] = Number(n);
     for (const [id, n] of Object.entries(inv.startingInventory ?? {})) stock[need(id)] = Number(n);
-    p.vending = { stock, eject: e.components.VendingMachineEject?.ejectDelay ?? 1.2 };
+    const banned: Record<string, number> = {}; for (const cat of [...(inv.categories ?? []), inv]) for (const [id, n] of Object.entries(cat.contrabandInventory ?? {})) banned[need(id)] = Number(n);
+    p.vending = { stock, eject: e.components.VendingMachineEject?.ejectDelay ?? 1.2, ...(Object.keys(banned).length ? { banned } : {}) };
   },
   TelecomServer: (_c, p, e) => { p.telecom = channelsOf(e); },
   IdentityBlocker: (c, p) => { if (c.enabled !== false) p.hidesFace = String(c.coverage ?? 'FULL').toLowerCase(); },
@@ -515,6 +520,10 @@ save('prototypes.json', sorted(out));
   save('uplink.json', { items: mine, missing: rest });
 }
 save('jobs.json', jobs);
+{ // Wire looms: what each layout has behind it, with the seconds a pulse lasts, and blanks for the dummies.
+  const name: Record<string, string> = { PowerWireAction: 'power', LogWireAction: 'log', DoorBoltWireAction: 'bolt', DoorBoltLightWireAction: 'boltlight', DoorTimingWireAction: 'timing', DoorSafetyWireAction: 'safety', AiInteractWireAction: 'ai', AccessWireAction: 'access', VendingMachineContrabandWireAction: 'contraband', VendingMachineEjectItemWireAction: 'eject', AirAlarmPanicWire: 'panic', AiVisionWireAction: 'vision' };
+  const looms: Record<string, string[]> = {}, wanted = new Set(Object.values(out).flatMap((p) => p.wires ?? [])); for (const id of wanted) { const l = P.get('wireLayout', id); if (!l) continue; looms[id] = [...(l.wires ?? []).map((q: Raw) => { const n = name[String(q.$type)]; return n ? (n === 'power' && q.pulseTimeout ? `power:${q.pulseTimeout}` : n) : 'dummy'; }), ...new Array(Number(l.dummyWires ?? 0)).fill('dummy')]; } save('wires.json', looms);
+  save('access.json', P.ids('accessLevel').map((i: string) => P.get('accessLevel', i)!).filter((q: Raw) => q.name && !/CentralCommand|Syndicate|Nuclear|Wizard|Xenoborg|Borg|StationAi|Emergency|Cryo|DV|Deathsquad/i.test(q.id)).map((q: Raw) => [q.id, L.get(q.name) ?? q.id.replace(/([a-z])([A-Z])/g, '$1 $2')])); }
 save('science.json', { recipes: prints, packs, techs, fields, mats, ores, veins, missing: [...new Set(noRecipe)] }); console.log(`science: ${Object.keys(prints).length} recipes, ${techs.length} technologies, ${Object.keys(mats).length} materials; ${new Set(noRecipe).size} recipes not yet`);
 { const can = (e: Raw) => Object.values(out).some((p) => p.item && (e.tags.some((t: string) => p.tags?.includes(t)) || e.comps.some((c: string) => p.comps?.includes(c)))), ok = bounties.filter((b) => b.want.every(can));
   save('cargo.json', { wares: wares.sort((a, b) => a.cat.localeCompare(b.cat) || a.cost - b.cost), bounties: ok, missing: { wares: notYet, bounties: bounties.filter((b) => !ok.includes(b)).map((b) => b.id) } }); console.log(`cargo: ${wares.length} wares, ${notYet.length} not yet; ${ok.length} of ${bounties.length} bounties`); }

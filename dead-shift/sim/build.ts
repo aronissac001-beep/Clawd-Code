@@ -1,5 +1,7 @@
 // Building, taking apart and mending. The steps come from SS14's construction graphs in
 // content/generated/misc.json; this file only knows how to carry a step out.
+import { FRAMES, nextFor, workFrame } from './frame.ts';
+import { workPanel } from './wires.ts';
 import { GRAPHS, MATERIALS, PROTOS } from './content.ts';
 import type { Edge, Step } from './content.ts';
 import { DOOR, HANDS } from './world.ts';
@@ -39,6 +41,7 @@ const makes = (r: Def) => GRAPHS[r.graph].nodes[r.to].entity!;
 export function recipesFor(w: World, a: Ent): Recipe[] {
   const it = w.get(a.body!.hands[a.body!.active]), t = it?.def.stack?.type; if (!t) return [];
   const list = RECIPES.filter((r) => edgeOf(r).steps.some((s) => s.mat === t)).map((r) => ({ id: r.id, name: PROTOS[makes(r)].name, icon: makes(r), cost: edgeOf(r).steps.map((s) => [MATERIALS[s.mat!]?.name ?? s.mat!, s.n!] as [string, number]), time: edgeOf(r).steps.reduce((n, s) => n + s.time, 0), tile: r.tile }));
+  if (t === 'Steel') for (const [k, f] of Object.entries(FRAMES)) list.push({ id: `frame-${k}`, name: PROTOS[f.p].name, icon: f.p, cost: [['Steel', f.n]], time: f.s, tile: true });
   if (t === 'MetalRod') list.push({ id: 'lattice', name: 'lattice', icon: 'PartRodMetal', cost: [['Metal rod', 1]], time: 0, tile: true });
   if (t === 'Steel') list.push({ id: 'tiles', name: 'floor tiles (4)', icon: 'FloorTileItemSteel', cost: [['Steel', 1]], time: 0, tile: false });
   return list;
@@ -51,6 +54,10 @@ const mats = (w: World, a: Ent, s: Step) => a.body!.hands.map((h) => w.get(h)).f
 export function make(w: World, a: Ent, id: string, x: number, y: number): boolean {
   const it = w.get(a.body!.hands[a.body!.active]), tx = Math.floor(x), ty = Math.floor(y), k = w.at(tx, ty), no = (t: string) => { w.tell(a.id, t, 'warn'); return false; };
   if (id === 'tiles') { if (!it || it.def.stack?.type !== 'Steel') return false; take(w, a, it, 1); give(w, a, 'FloorTileItemSteel', 4); w.sound('drop', a.x, a.y, 0.4); return true; }
+  const fr = Object.hasOwn(FRAMES, id.replace(/^frame-/, '')) && id.startsWith('frame-') ? FRAMES[id.slice(6)] : null; if (fr) {
+    const free = () => (!Number.isFinite(x) || !Number.isFinite(y) || !w.inside(tx, ty) || !near(a, tx + 0.5, ty + 0.5) ? 'Too far away.' : !w.floor[k] ? 'It needs a floor to stand on.' : w.wallId(k) || w.blocked(tx, ty) || [...w.near(tx + 0.5, ty + 0.5, 0.9)].some((o) => !!o.body && !o.body.inside && Math.abs(o.x - tx - 0.5) < 0.78 && Math.abs(o.y - ty - 0.5) < 0.78) ? 'Something is in the way.' : null), bad = free(); if (bad) return no(bad); if (it?.def.stack?.type !== 'Steel' || (it.count ?? 1) < fr.n) return no(`That takes ${fr.n} steel.`);
+    return begin(w, a, `Building ${PROTOS[fr.p].name}`, fr.s, () => { const why = free(); if (why) return void no(why); if (!w.get(it.id) || !take(w, a, it, fr.n)) return; const e = w.create(fr.p, tx + 0.5, ty + 0.5); e.still = true; w.refreshSolid(e); w.sound('deconstruct', tx + 0.5, ty + 0.5, 0.7, 10); w.tell(a.id, nextFor(w, e)); }, 0, 'build', true);
+  }
   const r = RECIPES.find((q) => q.id === id);
   if (id !== 'lattice' && !r) return false;
   if (r && !r.tile) {
@@ -138,6 +145,7 @@ export function force(w: World, a: Ent, t: Ent): boolean {
 
 /** Tools on doors, machines and furniture. Null when the tool has no business there. */
 export function workThing(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
+  { const did = workFrame(w, a, it, t) ?? workPanel(w, a, it, t); if (did != null) return did; }
   if (t.door) {
     if (has(it, 'Prying')) {
       if (t.bolt) { w.tell(a.id, 'Bolted. It will not move.', 'warn'); return false; }

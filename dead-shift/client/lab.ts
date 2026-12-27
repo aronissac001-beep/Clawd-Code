@@ -3,6 +3,7 @@ import cargo from '../content/generated/cargo.json' with { type: 'json' };
 import { KITCHEN } from '../sim/content.ts';
 import { blocked, canMake, costOf, FIELDS, MATS, RECIPES, TECHS } from '../sim/recipes.ts';
 import type { Tech } from '../sim/recipes.ts';
+import { COLOURS } from '../sim/wires.ts';
 import { PARTICLES } from '../sim/anomaly.ts';
 import { buzz, h } from './dom.ts';
 
@@ -73,6 +74,12 @@ export function labPanel(u: any, frame: (t: string, ...b: Kid[]) => void, send: 
     frame(u.n, off, !u.room ? h('p', { class: 'hint' }, 'There is no airlock with clear space outside it near enough to use this.') : u.on ? h('p', {}, `Something is alongside. The magnet holds for ${u.left} s more, then everything left on it is gone.`) : u.left ? h('p', {}, `Cooling for ${u.left} s.`) : h('p', {}, 'Pick what to pull in. It will be held against the airlock. There is no air out there: wear a suit.'),
       u.on && u.can ? h('div', { class: 'row' }, h('button', { class: 'pill', onclick: set('let') }, 'Let go in 20 s')) : null, u.l.length ? h('ul', { class: 'mix' }, u.l.map((n: string, i: number) => h('li', {}, h('span', {}, h('b', {}, n)), u.can && !u.left ? h('button', { class: 'pill lit', onclick: set('take', i) }, 'Pull in') : null))) : null, u.can ? null : h('p', { class: 'hint' }, 'Only cargo can work the magnet.')); return true;
   }
+  if (u.kind === 'wires') {
+    frame(`${u.n}: wiring`, off, h('div', { class: 'lamps' }, u.lamps.map(([n, c, st]: string[]) => h('span', { class: st, style: `--c:${COLOURS[c]}` }, h('i', {}), n))),
+      h('ul', { class: 'wires' }, u.wires.map(([c, l, cut]: [string, string, boolean], i: number) => h('li', { style: `--c:${COLOURS[c]}`, class: cut ? 'cut' : '' }, h('i', {}), h('b', {}, l), h('span', {}, c), h('button', { onclick: set(`${cut ? 'mend' : 'cut'}:${i}`) }, cut ? 'Mend' : 'Cut'), h('button', { disabled: cut, onclick: set(`pulse:${i}`) }, 'Pulse')))),
+      h('p', { class: 'hint' }, 'Wirecutters cut and mend, a multitool pulses. What each colour does changes every shift, but is the same on every machine of this kind. Wear insulated gloves.')); return true;
+  }
+  if (u.kind === 'locks') { frame(u.n, off, h('p', { class: 'hint' }, u.on.length ? 'The door will open for anyone with one of these.' : 'The door will open for everybody.'), h('div', { class: 'chips' }, u.all.map(([k, n]: [string, string]) => h('button', { class: u.on.includes(k) ? 'on' : '', onclick: set(`lock:${k}`) }, n)))); return true; }
   if (u.kind === 'text') { frame(u.n, off, h('p', {}, u.text)); return true; }
   if (u.kind === 'anomaly') {
     const says = ['Makes it stronger', 'Makes it less stable', 'Weakens it', 'Makes it stronger, and may do something odd']; frame(u.n, off, u.boom ? h('p', { class: 'hint' }, h('b', {}, `It goes off in ${u.boom} s. Run.`)) : null,

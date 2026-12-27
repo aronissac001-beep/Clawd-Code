@@ -1,5 +1,6 @@
 // Types for imported content, and the loaded data itself.
 // Everything here is data: adding an item, job or tile needs no code change.
+import access from '../content/generated/access.json' with { type: 'json' };
 import protoJson from '../content/generated/prototypes.json' with { type: 'json' };
 import jobsJson from '../content/generated/jobs.json' with { type: 'json' };
 import miscJson from '../content/generated/misc.json' with { type: 'json' };
@@ -29,7 +30,7 @@ export interface Proto {
   tags?: string[]; headset?: string[]; keyChannels?: string[];
   idCard?: { job?: string }; access?: string[]; pda?: { idCard?: string };
   reader?: string[][]; locker?: { base: string; closed: string; open: string; baseOpen?: string; capacity?: number }; lock?: { locked: boolean };
-  door?: { firelock?: boolean }; vending?: { stock: Record<string, number>; eject: number };
+  door?: { firelock?: boolean }; vending?: { stock: Record<string, number>; eject: number; banned?: Record<string, number> }; wires?: string; panel?: boolean; board?: { makes: string; stacks: Record<string, number>; tags: Record<string, [number, string]>; screen?: boolean };
   light?: { radius: number; energy: number; color: string; toggle: boolean; cone?: boolean; on: boolean };
   useSound?: string; paper?: { text: string }; stack?: { type: string; count: number }; seat?: { lying: boolean };
   price?: number; /** Each, for things in stacks. */ unit?: number; /** Raw material in one of these. */ mats?: Record<string, number>; lathe?: { st: string[]; dy: string[]; time: number; use: number }; takes?: { tags: string[]; only?: string[] }; /** Research points on a disk. */ points?: number; fill?: FillTable; /** What is in an envelope, decided when it is opened. */ gift?: FillTable; comps?: string[];
@@ -108,3 +109,6 @@ const SOLID = new Set(['MachineLayer', 'TableLayer', 'WallLayer', 'GlassLayer', 
 export const isSolid = (p: Proto | undefined) => !!p && !p.item && !p.door && !/^Gas(Vent|Outlet)/.test(p.id) && (p.layers ?? []).some((l) => SOLID.has(l));
 /** Tops you can put things down on. */
 export const isTable = (p: Proto | undefined) => !!p && !p.item && (p.layers ?? []).includes('TableLayer') && !/Altar/.test(p.id);
+
+/** Every sort of access a door can ask for, with its name. */
+export const ACCESS = access as [string, string][];

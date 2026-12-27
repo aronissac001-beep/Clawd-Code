@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { nextFor } from './frame.ts';
 import { PARTICLES } from './anomaly.ts';
 import { C, CHANNELS, JOB, PROTOS, isTable } from './content.ts';
 import { DOOR, HANDS, SLOTS, fitsPocket } from './world.ts';
@@ -108,7 +109,7 @@ const face = (a: Ent, t: { x: number; y: number }) => { if (!a.body!.seat && !a.
 
 // ---- tapping something -------------------------------------------------------
 export function tap(w: World, a: Ent, t: Ent): boolean {
-  const b = a.body!, held = activeItem(w, a);
+  const b = a.body!, held = activeItem(w, a); b.wiring = 0;
   if (t.id === held?.id) return useInHand(w, a, t);
   if (!canReach(w, a, t)) { if (!t.holder) w.tell(a.id, 'Too far away.'); return false; }
   if (!t.holder) face(a, t); touchMark(w, a, t);
@@ -411,6 +412,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   }
   if (t.def.light?.toggle) { t.on = !t.on; w.sound('click', a.x, a.y, 0.4, 5); a.body!.lookVer++; a.body!.invVer++; return true; }
   if (t.def.storage || t.text != null || t.def.pda) { a.body!.ui = t.id; w.sound(t.def.storage ? 'rustle' : 'page', a.x, a.y, 0.3, 5); return true; }
+  if (t.p === 'DoorElectronics') { a.body!.ui = t.id; w.sound('click', a.x, a.y, 0.3, 4); return true; }
   if (t.def.scanner === 'gas') { a.body!.ui = t.id; w.sound('scanner', a.x, a.y, 0.4, 5); return true; }
   if (t.def.useSound) { w.sound(/Horn/.test(t.def.useSound) ? 'horn' : /pen/i.test(t.def.useSound) ? 'pen' : 'squeak', a.x, a.y, 0.8, 10); return true; }
   if (t.def.clothing?.quickEquip) return equip(w, a, t);
@@ -577,13 +579,14 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.p === 'Puddle') lines.push(`It looks ${/^#[6-9a-f].0?[0-3]/.test(tintOf(t.soln!)) && t.soln!.Blood ? 'like blood' : 'wet'}.`);
   if (t.broken) lines.push('It is broken.');
   if (t.powered === false && t.def.power) lines.push('It has no power.');
+  if (t.loom?.open) lines.push('Its wiring panel is open.'); if (/Frame$|^AirlockAssembly$/.test(t.p)) lines.push(nextFor(w, t)); if (t.def.board) lines.push(`Goes in a ${t.def.board.screen ? 'computer' : 'machine'} frame.`);
   if (t.welded) lines.push('It is welded shut.');
   if (t.hurt && t.def.hp) lines.push(t.hurt > t.def.hp.n * 0.6 ? 'It is nearly wrecked.' : t.hurt > t.def.hp.n * 0.25 ? 'It is badly damaged.' : 'It is scratched and dented.');
   if (t.def.melee) { const d = Object.entries(t.on && t.def.lit ? t.def.lit.damage : t.def.melee.damage).filter(([, v]) => v); if (d.length) lines.push(`Hits for ${d.map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`); }
   if (t.def.item) lines.push(`Size: ${t.def.item.size.toLowerCase()}.`);
   if (t.idJob) lines.push(`Job: ${JOB[t.idJob]?.name ?? t.idJob}.`);
   if (t.locker) lines.push(t.locker.open ? 'It is open.' : t.locker.locked ? 'It is locked.' : 'It is closed.');
-  if (t.def.reader?.length) lines.push(`Opens for: ${t.def.reader.map((s) => s.map(spaced).join(' and ')).join(', or ')}.`);
+  if ((t.reader ?? t.def.reader)?.length) lines.push(`Opens for: ${(t.reader ?? t.def.reader)!.map((s) => s.map(spaced).join(' and ')).join(', or ')}.`);
   if (t.def.headset) lines.push(`Channels: ${t.def.headset.join(', ')}.`);
   if (t.def.contraband) lines.push(t.def.contraband.level === 'Syndicate' ? 'Nobody aboard should have one of these.' : `Not to be carried about${t.def.contraband.depts.length ? `, except by ${t.def.contraband.depts.join(' and ')}` : ''}.`);
   if (t.marks?.dna?.length) lines.push('There is blood on it.'); if (t.fuse) lines.push('It is counting down!');

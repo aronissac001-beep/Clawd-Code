@@ -1,0 +1,204 @@
+{
+ "Airlock": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai"
+ ],
+ "AirlockService": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai"
+ ],
+ "AirlockExternal": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai"
+ ],
+ "AirlockEngineering": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai"
+ ],
+ "AirlockCargo": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai"
+ ],
+ "AirlockMedical": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai"
+ ],
+ "AirlockScience": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai"
+ ],
+ "AirlockCommand": [
+  "power:10",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai",
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy"
+ ],
+ "AirlockSecurity": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai"
+ ],
+ "AirlockArmory": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai"
+ ],
+ "Docking": [
+  "power",
+  "power:15",
+  "log",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "dummy",
+  "dummy"
+ ],
+ "HighSec": [
+  "power:10",
+  "bolt",
+  "boltlight",
+  "timing",
+  "safety",
+  "ai",
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy"
+ ],
+ "ComputerAi": [
+  "power",
+  "ai",
+  "dummy",
+  "dummy"
+ ],
+ "Computer": [
+  "power",
+  "dummy",
+  "dummy",
+  "dummy"
+ ],
+ "CryoPod": [
+  "power",
+  "dummy",
+  "dummy",
+  "dummy"
+ ],
+ "Jukebox": [
+  "power",
+  "ai",
+  "dummy",
+  "dummy"
+ ],
+ "APC": [
+  "access",
+  "ai",
+  "dummy",
+  "dummy",
+  "dummy"
+ ],
+ "AirAlarm": [
+  "ai",
+  "power",
+  "access",
+  "log",
+  "panic",
+  "dummy"
+ ],
+ "FireAlarm": [
+  "ai",
+  "power",
+  "dummy"
+ ],
+ "SurveillanceCamera": [
+  "power",
+  "vision",
+  "dummy",
+  "dummy",
+  "dummy"
+ ],
+ "Intercom": [
+  "power",
+  "dummy",
+  "dummy"
+ ],
+ "Vending": [
+  "ai",
+  "power",
+  "access",
+  "log",
+  "contraband",
+  "eject",
+  "dummy"
+ ],
+ "Defusable": [
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy"
+ ]
+}

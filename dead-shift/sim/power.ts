@@ -1,5 +1,6 @@
 // Electricity and air pipes. Both are networks traced over what lies under the floor, so
 // cutting a cable, losing a machine or draining a battery has exactly the effect it should.
+import { unplugged } from './wires.ts';
 import { HV, LV, MV, SUPPLY, WASTE } from './map.ts';
 import { CELL, CELL_MOLES, G, GASES, N2, O2, R, T20, mix, pour, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
@@ -67,7 +68,7 @@ export function drawOf(w: World, e: Ent): number {
   if (/SpaceHeater|PortableScrubber|CryoPod|Artifact/.test(e.p)) return 5; // standing by
   void w; return base;
 }
-function setPower(w: World, e: Ent, on: boolean) { if ((e.dead ?? 0) > w.tick) on = false; if (e.powered === on) return; e.powered = on; if (e.def.telecom || e.stock) w.touch(e); }
+function setPower(w: World, e: Ent, on: boolean) { if ((e.dead ?? 0) > w.tick || (e.loom && unplugged(w, e))) on = false; if (e.powered === on) return; e.powered = on; if (e.def.telecom || e.stock) w.touch(e); }
 
 export const CONTROLLER_CORES = 3; // the shielding drawn on the plans holds three cores
 export function enginePower(e: Ent) { const i = e.on ? e.level ?? 0 : 0; return (e.charge ?? 0) > 0 ? (20000 * i * i) / CONTROLLER_CORES : 0; } // AmeNodeGroup.CalculatePower

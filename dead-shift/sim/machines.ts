@@ -1,4 +1,6 @@
 // Machines people can work: breakers, batteries, alarms, canisters, the engine.
+import { lockPanel, lockRun } from './frame.ts';
+import { wirePanel, wireRun } from './wires.ts';
 import { HANDS } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { FILTER, OFF, alarmMode, enginePower, gridOf, readAir, setAlarm } from './power.ts';
@@ -70,6 +72,7 @@ export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
 export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''): boolean {
   const locked = () => { if (w.opens(a, t, t.def.reader?.length ? t.def.reader : [['Engineering'], ['Atmospherics']])) return false; w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return true; };
   const done = (text: string) => { w.touch(t); w.sound('click', t.x, t.y, 0.5, 6); w.log(a.id, `${text} (${t.def.name})`); return true; };
+  { const did = wireRun(w, a, t, what) ?? lockRun(w, a, t, what); if (did != null) return did; }
   if (t.broken) return false;
   const r = w.round;
   if (r && /^Computer(Comms|EmergencyShuttle)/.test(t.p)) {
@@ -103,6 +106,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
 
 /** What a machine's sheet shows. Only sent to someone standing at it. */
 export function panelOf(w: World, e: Ent, a?: Ent): object | null {
+  if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = lockPanel(e); if (p) return p; }
   { const c = cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);
   if (/^APC/.test(e.p)) return { kind: 'apc', on: e.on !== false, pct: pct(), load: Math.round(e.level ?? 0), main: e.mode ?? 0, area: w.map.areas[areaOf(w, e) - 1]?.name ?? '' };

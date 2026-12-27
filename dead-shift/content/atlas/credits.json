@@ -138,6 +138,40 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/discordia-space/CEV-Eris/raw/f7aa28fd4b4d0386c3393d829681ebca526f1d2d/icons/obj/drinks.dmi, inhands by TiniestShark (github)",
+  "files": [
+   "Objects/Consumable/Drinks/absinthebottle.rsi",
+   "Objects/Consumable/Drinks/beer.rsi",
+   "Objects/Consumable/Drinks/alco-bottle.rsi",
+   "Objects/Consumable/Drinks/bottleofnothing.rsi",
+   "Objects/Consumable/Drinks/colabottle.rsi",
+   "Objects/Consumable/Drinks/gildlagerbottle.rsi",
+   "Objects/Consumable/Drinks/ginbottle.rsi",
+   "Objects/Consumable/Drinks/mug.rsi",
+   "Objects/Consumable/Drinks/limejuice.rsi",
+   "Objects/Consumable/Drinks/mug_black.rsi",
+   "Objects/Consumable/Drinks/mug_blue.rsi",
+   "Objects/Consumable/Drinks/mug_green.rsi",
+   "Objects/Consumable/Drinks/mug_heart.rsi",
+   "Objects/Consumable/Drinks/mug_metal.rsi",
+   "Objects/Consumable/Drinks/mug_moebius.rsi",
+   "Objects/Consumable/Drinks/mug_one.rsi",
+   "Objects/Consumable/Drinks/mug_rainbow.rsi",
+   "Objects/Consumable/Drinks/mug_red.rsi",
+   "Objects/Consumable/Drinks/patronbottle.rsi",
+   "Objects/Consumable/Drinks/pwinebottle.rsi",
+   "Objects/Consumable/Drinks/rumbottle.rsi",
+   "Objects/Consumable/Drinks/space_mountain_wind_bottle.rsi",
+   "Objects/Consumable/Drinks/space-up_bottle.rsi",
+   "Objects/Consumable/Drinks/tequillabottle.rsi",
+   "Objects/Consumable/Drinks/vermouthbottle.rsi",
+   "Objects/Consumable/Drinks/vodkabottle.rsi",
+   "Objects/Consumable/Drinks/whiskeybottle.rsi",
+   "Objects/Consumable/Drinks/winebottle.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/547852588166c8e091b441e4e67169e156bb09c1",
   "files": [
    "Clothing/Back/Backpacks/backpack.rsi",
@@ -167,39 +201,6 @@
    "Clothing/Back/Satchels/science.rsi",
    "Clothing/Back/Satchels/security.rsi",
    "Clothing/Back/Backpacks/science.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "https://github.com/discordia-space/CEV-Eris/raw/f7aa28fd4b4d0386c3393d829681ebca526f1d2d/icons/obj/drinks.dmi, inhands by TiniestShark (github)",
-  "files": [
-   "Objects/Consumable/Drinks/absinthebottle.rsi",
-   "Objects/Consumable/Drinks/beer.rsi",
-   "Objects/Consumable/Drinks/alco-bottle.rsi",
-   "Objects/Consumable/Drinks/colabottle.rsi",
-   "Objects/Consumable/Drinks/gildlagerbottle.rsi",
-   "Objects/Consumable/Drinks/ginbottle.rsi",
-   "Objects/Consumable/Drinks/mug.rsi",
-   "Objects/Consumable/Drinks/limejuice.rsi",
-   "Objects/Consumable/Drinks/mug_black.rsi",
-   "Objects/Consumable/Drinks/mug_blue.rsi",
-   "Objects/Consumable/Drinks/mug_green.rsi",
-   "Objects/Consumable/Drinks/mug_heart.rsi",
-   "Objects/Consumable/Drinks/mug_metal.rsi",
-   "Objects/Consumable/Drinks/mug_moebius.rsi",
-   "Objects/Consumable/Drinks/mug_one.rsi",
-   "Objects/Consumable/Drinks/mug_rainbow.rsi",
-   "Objects/Consumable/Drinks/mug_red.rsi",
-   "Objects/Consumable/Drinks/patronbottle.rsi",
-   "Objects/Consumable/Drinks/pwinebottle.rsi",
-   "Objects/Consumable/Drinks/rumbottle.rsi",
-   "Objects/Consumable/Drinks/space_mountain_wind_bottle.rsi",
-   "Objects/Consumable/Drinks/space-up_bottle.rsi",
-   "Objects/Consumable/Drinks/tequillabottle.rsi",
-   "Objects/Consumable/Drinks/vermouthbottle.rsi",
-   "Objects/Consumable/Drinks/vodkabottle.rsi",
-   "Objects/Consumable/Drinks/whiskeybottle.rsi",
-   "Objects/Consumable/Drinks/winebottle.rsi"
   ]
  },
  {
@@ -464,6 +465,19 @@
    "Clothing/Uniforms/Jumpskirts/Medical/medical.rsi",
    "Clothing/Uniforms/Jumpskirts/Science/rnd.rsi",
    "Clothing/Uniforms/Jumpskirts/Science/scientist.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "@trerri#0107",
+  "files": [
+   "Objects/Tools/Cowtools/cowbar.rsi",
+   "Objects/Tools/Cowtools/cowelder.rsi",
+   "Objects/Tools/Cowtools/haycutters.rsi",
+   "Objects/Tools/Cowtools/milkalyzer.rsi",
+   "Objects/Tools/Cowtools/moodriver.rsi",
+   "Objects/Tools/Cowtools/mooltitool.rsi",
+   "Objects/Tools/Cowtools/wronch.rsi"
   ]
  },
  {
@@ -959,6 +973,15 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from cev-eris at commit https://github.com/discordia-space/CEV-Eris/commit/a75dee2e6d236612dbd403dd5f8687ca930c01f1",
+  "files": [
+   "Clothing/Head/Hats/fez.rsi",
+   "Clothing/Head/Misc/richard.rsi",
+   "Clothing/Head/Helmets/cosmonaut.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "made by AsikKEsel, inhands by TiniestShark (Github)",
   "files": [
    "Clothing/Neck/Medals/cargomedal.rsi",
@@ -1098,6 +1121,14 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/discordia-space/CEV-Eris/raw/f7aa28fd4b4d0386c3393d829681ebca526f1d2d/icons/obj/drinks.dmi",
+  "files": [
+   "Objects/Misc/broken_bottle.rsi",
+   "Objects/Consumable/Drinks/teapot.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from vgstation at https://github.com/vgstation-coders/vgstation13/commit/125c975f1b3bf9826b37029e9ab5a5f89e975a7e",
   "files": [
    "Objects/Weapons/Melee/cleaver.rsi",
@@ -1178,14 +1209,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from cev-eris at commit https://github.com/discordia-space/CEV-Eris/commit/a75dee2e6d236612dbd403dd5f8687ca930c01f1",
-  "files": [
-   "Clothing/Head/Hats/fez.rsi",
-   "Clothing/Head/Helmets/cosmonaut.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Made by MagnusCrowe (Github) for SS14",
   "files": [
    "Clothing/Head/Soft/paramedicsoft.rsi",
@@ -1198,6 +1221,14 @@
   "files": [
    "Clothing/Head/Misc/shrine-maidens-wig.rsi",
    "Clothing/OuterClothing/Suits/shrine-maiden.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by PuroSlavKing (github) for SS14",
+  "files": [
+   "Clothing/Head/Hats/melon.rsi",
+   "Clothing/OuterClothing/Coats/dogi.rsi"
   ]
  },
  {
@@ -1258,6 +1289,14 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/d7e905e4d5ab2b0a8ce210c6ad686aeeebbab426, monkey derivative made by brainfood1183 (github) for ss14",
+  "files": [
+   "Clothing/Uniforms/Jumpskirts/Special/operative_s.rsi",
+   "Clothing/Uniforms/Jumpskirts/Special/tacticool_s.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Created by Flareguy using sprites from tgstation at commit https://github.com/tgstation/tgstation/commit/c838ba21dae97db345e0113f99596decd1d66039 & the jumpsuit base found in color.rsi.",
   "files": [
    "Clothing/Uniforms/Jumpsuits/Security/hos.rsi",
@@ -1294,6 +1333,14 @@
   "files": [
    "Objects/Power/light_bulb.rsi",
    "Objects/Power/light_tube.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Sprites Created by Smugman",
+  "files": [
+   "Objects/Tools/Lighters/donkco.rsi",
+   "Objects/Tools/Lighters/nanotrasen.rsi"
   ]
  },
  {
@@ -2057,13 +2104,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "https://github.com/discordia-space/CEV-Eris/raw/f7aa28fd4b4d0386c3393d829681ebca526f1d2d/icons/obj/drinks.dmi",
-  "files": [
-   "Objects/Misc/broken_bottle.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation and modified by Swept at commit https://github.com/tgstation/tgstation/commit/f8f4aeda930fcd0805ca4cc76d9bc9412a5b3428, redrawn by Ubaser, Helmet edited and inhands by TiniestShark (Github).",
   "files": [
    "Objects/Tools/bucket.rsi"
@@ -2347,6 +2387,13 @@
   "by": "Made by mureixlol (discord)",
   "files": [
    "Clothing/Back/Satchels/mime.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/a8056c6ba7f5367934ef829116e57d743226e1f0, folded by princesscheeseballs (Discord)(https://github.com/Pronana).",
+  "files": [
+   "Clothing/Back/Satchels/smuggler.rsi"
   ]
  },
  {
@@ -2834,6 +2881,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Sprited by Jacktastic09 (Discord)",
+  "files": [
+   "Clothing/Head/Hats/solidheadband.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "created by discord: brainfood#7460 for space-station-14",
   "files": [
    "Clothing/Head/Misc/squiddy.rsi"
@@ -2851,13 +2905,6 @@
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e, texture edited by TeaMaki (On github TeaMakiNL), Inhands by onesch",
   "files": [
    "Clothing/Head/Hats/warden.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Made by PuroSlavKing (github) for SS14",
-  "files": [
-   "Clothing/Head/Hats/melon.rsi"
   ]
  },
  {
@@ -3054,6 +3101,20 @@
   "by": "Taken from tgstation at commit https://github.com/dannno/-tg-station/blob/a51c5a85d327f562004cef2f36c081ad0d95fd9a/icons/obj/clothing/masks.dmi. Reptilian edit by Nairod(Github). equipped-MASK-vox state taken from Paradise at https://github.com/ParadiseSS13/Paradise/blob/bc095ad398790a2b718b2bab4f2157cdd80a51da/icons/mob/clothing/species/vox/mask.dmi, Inhands by Prole0 (GitHub)",
   "files": [
    "Clothing/Mask/bee.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/blob/ed466a4c67828b44ddb9d9550366be5c2d745955/icons/obj/clothing/masks.dmi. Reptilian edit by Nairod(Github). equipped-MASK-vox state taken from /vg/station at commit https://github.com/vgstation-coders/vgstation13/commit/4638130fab5ff0e9faa220688811349d3297a33e | vulpkanin version taken from Paradise station at https://github.com/ParadiseSS13/Paradise/commit/f0fa4e1fd809482fbc104a310aa34cebf7df157d, Inhands by Prole0 (GitHub), hamster and wigless edits by jckspjf (Github)",
+  "files": [
+   "Clothing/Mask/blushingclown.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e. Reptilian edit by Nairod(Github). equipped-MASK-vox state taken from /vg/station at commit https://github.com/vgstation-coders/vgstation13/commit/4638130fab5ff0e9faa220688811349d3297a33e | vulpkanin version taken from Paradise station at https://github.com/ParadiseSS13/Paradise/commit/f0fa4e1fd809482fbc104a310aa34cebf7df157d edited by Floofers, Inhands by Prole0 (GitHub)",
+  "files": [
+   "Clothing/Mask/blushingmime.rsi"
   ]
  },
  {
@@ -3863,13 +3924,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/d7e905e4d5ab2b0a8ce210c6ad686aeeebbab426, monkey derivative made by brainfood1183 (github) for ss14",
-  "files": [
-   "Clothing/Uniforms/Jumpskirts/Special/operative_s.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/c838ba21dae97db345e0113f99596decd1d66039. In hand sprite scaled down by potato1234_x, monkey derivative made by brainfood1183 (github) for ss14, modified by KingFroozy (github)",
   "files": [
    "Clothing/Uniforms/Jumpskirts/Medical/paramedic.rsi"
@@ -4132,6 +4186,13 @@
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/e245d374b2976c73d0aff37cf4a443d2e75c2f57, inhands by mubururu_ (github)",
   "files": [
    "Objects/Specific/Hydroponics/cotton.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "@trerri#0107, modified by ps3moira (github)",
+  "files": [
+   "Objects/Tools/Cowtools/cow_toolbox.rsi"
   ]
  },
  {
@@ -4458,16 +4519,16 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068, inhands by mubururu_ (github), produce modified from https://github.com/space-wizards/space-station-14/commit/484eb0bba44d3e014873e7d7026a99d7ba56f7b9#diff-5b9a7a38ef618b5f482f5baf4bb8db27dc87f9af7602d67cae9133e624aa3f91 by Chaoticaa (GitHub), Growth, harvest, and dead created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
+  "by": "Taken from cev-eris at https://github.com/discordia-space/CEV-Eris/raw/9c980cb9bc84d07b1c210c5447798af525185f80/icons/obj/food.dmi",
   "files": [
-   "Objects/Specific/Hydroponics/eggplant.rsi"
+   "Objects/Consumable/Food/egg.rsi"
   ]
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from cev-eris at https://github.com/discordia-space/CEV-Eris/raw/9c980cb9bc84d07b1c210c5447798af525185f80/icons/obj/food.dmi",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068, inhands by mubururu_ (github), produce modified from https://github.com/space-wizards/space-station-14/commit/484eb0bba44d3e014873e7d7026a99d7ba56f7b9#diff-5b9a7a38ef618b5f482f5baf4bb8db27dc87f9af7602d67cae9133e624aa3f91 by Chaoticaa (GitHub), Growth, harvest, and dead created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
   "files": [
-   "Objects/Consumable/Food/egg.rsi"
+   "Objects/Specific/Hydroponics/eggplant.rsi"
   ]
  },
  {
@@ -4605,6 +4666,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Bagel and BagelPoppy were created by DrEnzyme. Bagel-cottondough by JuneSzalkowska.",
+  "files": [
+   "Objects/Consumable/Food/Baked/bagel.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/c6e3401f2e7e1e55c57060cdf956a98ef1fefc24, chinese from paradise, ticket by peptide, cnds-trash based on boritos-trash and syndicakes modified by potato1234x, ramen from https://github.com/discordia-space/CEV-Eris/raw/f7aa28fd4b4d0386c3393d829681ebca526f1d2d/icons/obj/drinks.dmi. Some inhands by Orsoniks.",
   "files": [
    "Objects/Consumable/Food/snacks.rsi"
@@ -4636,6 +4704,20 @@
   "by": "Taken from tgstation and baystation and modified by potato1234x at commit https://github.com/tgstation/tgstation/commit/c6e3401f2e7e1e55c57060cdf956a98ef1fefc24 and https://github.com/Baystation12/Baystation12/commit/a6067826de7fd8f698793f6d84e6c2f1f9b1f188. Tofu and tofu-slice were created by Discord user rosysyntax#6514. Chevrelog and chevredisk created by Github user deathride58, tortilladough tortillaflat and tortillaslice added by Phunny, butter-slice and croissant-raw taken from tgstation at commit https://github.com/tgstation/tgstation/commit/7ffd61b6fa6a6183daa8900f9a490f46f7a81955, cotton made by mlexf (discord 1143460554963427380). Croissant-raw-cotton, cotton-dough-slice and cotton-dough-rope by JuneSzalkowska, cloth-box by anonymous contributor <ic9fywijl@mozmail.com> 2024. Cheese wedge inhand by Orsoniks. Opened variants of olive oil, mayo and cornmeal, flour, rice and sugar bags by korczoczek, based on the unopened sprites. salt-big and pepper-big by ghostprince & gentlebutter at commit https://github.com/new-frontiers-14/frontier-station-14/commit/a29937d678f1b11464df00c5c1319c5931f40946, open variants are based on unopened sprites",
   "files": [
    "Objects/Consumable/Food/ingredients.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/c6e3401f2e7e1e55c57060cdf956a98ef1fefc24. Stonk pocket by Tayrtahn on GitHub. Carp pocket by deltanedas (GitHub). Modified by ps3moira (GitHub). 'moth-box' and 'moth' States by kosticia on GitHub",
+  "files": [
+   "Objects/Consumable/Food/Baked/donkpocket.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation and modified by Swept at https://github.com/tgstation/tgstation/commit/40d75cc340c63582fb66ce15bf75a36115f6bdaa, further modified by ps3moira (github)",
+  "files": [
+   "Objects/Consumable/Food/Baked/donut.rsi"
   ]
  },
  {
@@ -4685,13 +4767,6 @@
   "by": "Taken from tgstation and baystation at commit https://github.com/tgstation/tgstation/commit/c6e3401f2e7e1e55c57060cdf956a98ef1fefc24 and https://github.com/Baystation12/Baystation12/commit/a6067826de7fd8f698793f6d84e6c2f1f9b1f188. Shaker sprites from tgstation at commit https://github.com/tgstation/tgstation/commit/7ec204f85ed34a3d9c9d09d51977f2ad610c481e. label-v.png made by deltanedas (github)",
   "files": [
    "Objects/Consumable/Food/condiments.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Taken from tgstation and modified by Swept at https://github.com/tgstation/tgstation/commit/40d75cc340c63582fb66ce15bf75a36115f6bdaa, further modified by ps3moira (github)",
-  "files": [
-   "Objects/Consumable/Food/Baked/donut.rsi"
   ]
  },
  {

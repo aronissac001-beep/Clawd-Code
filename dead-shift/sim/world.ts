@@ -1,5 +1,7 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import { out } from './wires.ts';
+import type { Loom, Wire } from './wires.ts';
 import { newCargo } from './cargo.ts';
 import { newScience } from './lathe.ts';
 import type { Science, Shop } from './lathe.ts';
@@ -34,7 +36,7 @@ export interface Look { skin: string; hair: string; hairColor: string; beard: st
 export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
 export interface Body {
   name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
-  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; resistAt: number; standAt: number;
+  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number;
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
   cuffs?: string; bloody?: string[]; implants?: Record<string, number>;
@@ -50,7 +52,7 @@ export interface Ent {
   id: Eid; p: string; def: Proto; x: number; y: number; dir: number;
   holder: Eid; slot: string; gx: number; gy: number; rot: number;
   body?: Body; door?: DoorState; locker?: { open: boolean; locked: boolean };
-  items?: Eid[]; stock?: Record<string, number>; busyUntil?: number;
+  items?: Eid[]; loom?: Loom; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
   fly?: { vx: number; vy: number; left: number }; pulledBy?: Eid; color?: string; still?: boolean;
   /** Damage taken so far, and how far along its next building step is. */
@@ -133,10 +135,11 @@ export class World {
   readonly w: number;
   readonly h: number;
 
+  seed: number; looms = new Map<string, Wire[]>(); hacked = new Set<number>();
   constructor(map: StationMap, seed: number) {
     // The shuttle moves, so this shift needs its own copy of the plans.
     if (map.dock || map.supply) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };
-    this.map = map; this.rng = new Rng(seed); this.cargo = newCargo(this); this.pull = newPull(this); this.w = map.w; this.h = map.h;
+    this.map = map; this.seed = seed; this.rng = new Rng(seed); this.cargo = newCargo(this); this.pull = newPull(this); this.w = map.w; this.h = map.h;
     const n = map.w * map.h;
     this.solid = new Uint8Array(n); this.buckets = new Array(n);
     this.floor = Uint8Array.from(map.floor); this.wall = Uint8Array.from(map.wall); this.under = Uint8Array.from(map.under);
@@ -475,7 +478,7 @@ export class World {
     return hidden ? this.wornId(e)?.idName ?? 'Unknown' : b.name;
   }
   /** Whether a door, locker or panel gives way to somebody. */
-  opens(e: Ent, t: Ent, reader = t.def.reader): boolean { return !!t.emagged || this.allowed(e, reader); }
+  opens(e: Ent, t: Ent, reader = t.reader ?? t.def.reader): boolean { return !!t.emagged || (!!t.loom && out(this, t, 'access')) || this.allowed(e, reader); }
   allowed(e: Ent, reader: string[][] | undefined): boolean {
     if (!reader?.length) return true;
     const have = new Set(this.idsOf(e).flatMap((c) => c.access ?? []));

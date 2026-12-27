@@ -639,6 +639,15 @@
    "AnomalyCoreIceInert",
    "AnomalyCoreRock",
    "AnomalyCoreRockInert"
+  ],
+  "frames": [
+   "UnfinishedMachineFrame",
+   "MachineFrame",
+   "ComputerFrame",
+   "AirlockAssembly",
+   "DoorElectronics",
+   "MicroManipulatorStockPart",
+   "MachineFrameDestroyed"
   ]
  },
  "graphs": {
