@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { step } from '../../js/game/core/sim.js';
 import { applyCommand } from '../../js/game/core/commands.js';
-import { addBuilding } from '../../js/game/core/apply.js';
+import { addBuilding, removeBuilding } from '../../js/game/core/apply.js';
 import { initRuntime } from '../../js/game/core/state.js';
 import { idx, ROOF, TER } from '../../js/game/core/grid.js';
 import { TICKS_PER_DAY } from '../../js/game/core/time.js';
 import { tempAt } from '../../js/game/world/temperature.js';
+import { occRebuild } from '../../js/game/world/pass.js';
 import { NEED } from '../../js/game/people/needs.js';
 import { FIX } from '../../js/game/core/schema.js';
 import { warmBed } from '../../js/ui/guide.js';
@@ -110,11 +111,30 @@ test('in a frost the freezing go to the one room that stops the cold, though it 
 
 test('the coach asks for a fire inside the walls of a bedroom, planned or built, not in the open', () => {
   const s = newHold('FIRST-WARM');
-  const r = bedroom(s, 'blueprint');
-  addBuilding(s, 'brazier', r.x + 6, r.y + 2, 0, null, { st: 'blueprint', z: r.z });
+  const r = bedroom(s, 'bp');
+  addBuilding(s, 'brazier', r.x + 6, r.y + 2, 0, null, { st: 'bp', z: r.z });
   assert.equal(warmBed(s), false, 'beside the house');
-  addBuilding(s, 'brazier', r.x + 3, r.y + 3, 0, null, { st: 'blueprint', z: r.z });
+  addBuilding(s, 'brazier', r.x + 3, r.y + 3, 0, null, { st: 'bp', z: r.z });
   assert.equal(warmBed(s), true, 'inside it');
+});
+
+test('a brazier can be planned on the planned floor of a bedroom; the floor plan keeps its place', () => {
+  const s = newHold('FIRST-FLOOR');
+  const r = bedroom(s, 'bp'), x = r.x + 3, y = r.y + 3, i = idx(x, y, r.z);
+  const low = addBuilding(s, 'campfire', r.x + 8, r.y, 0, null, { st: 'bp', z: r.z });   // frees an id below the floor plan's
+  const f = applyCommand(s, { t: 'place', def: 'f_planks', x, y, z: r.z, rot: 0, mat: null });
+  assert.ok(f.ok, f.reason);
+  removeBuilding(s, low);
+  const b = applyCommand(s, { t: 'place', def: 'brazier', x, y, z: r.z, rot: 0, mat: null });
+  assert.ok(b.ok, b.reason);
+  assert.equal(applyCommand(s, { t: 'place', def: 'wall', x, y, z: r.z, rot: 0, mat: 'wood' }).ok, false, 'not a wall');
+  const br = s.bld.find((q) => q && q.def === 'brazier'), fl = s.bld.find((q) => q && q.def === 'f_planks');
+  assert.ok(br.id < fl.id, 'the case where the order of ids could hide the brazier');
+  assert.equal(s.rt.occ[i], br.id);
+  assert.deepEqual(occRebuild(s), s.rt.occ, 'a reload sees the same');
+  removeBuilding(s, br);
+  assert.equal(s.rt.occ[i], fl.id, 'the floor plan holds the tile again');
+  assert.deepEqual(occRebuild(s), s.rt.occ);
 });
 
 test('Quick start keeps its word: a mild valley by a river', () => {

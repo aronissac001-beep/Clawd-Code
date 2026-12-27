@@ -26,7 +26,7 @@ export const COACH_TEXT = Object.freeze({
     food: { title: 'Feed the hold', how: 'Cooks make meals at a campfire; grow zones sow hearthroot.' },
     dig: { title: 'Dig into the rock', how: 'Mark some rock to mine: it gives stone. Then stairs down, to coal and iron.' },
     carve: { title: 'Carve into the mountain', how: 'Drag over rock: the pillars are planned for you.' },
-    defend: { title: 'Warm the bedroom', how: 'Put a brazier inside its walls: it burns wood. A fire in the open warms only the ground beside it.' },
+    defend: { title: 'Warm the bedroom', how: 'Put a brazier inside. One in the open warms only the ground beside it.' },
   }),
   end: { title: 'Your hold has begun', how: 'Keep the fires fed and dig for coal and iron. Threats are known only once someone sees them.' },
 });

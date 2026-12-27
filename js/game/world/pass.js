@@ -173,10 +173,14 @@ export function isDepthSource(s, i) {
 }
 
 // ---- From-scratch rebuilds (C13 gate check (e) and initRuntime) ------------------------------------
-/** occ from every building's footprint, in id order (a later id wins a shared tile). */
+/** occ from every building's footprint, in id order (a later id wins a shared tile, but an object keeps its tile from a floor plan under it, as in terrain.js setOcc). */
 export function occRebuild(s) {
   const a = new Int32Array(N).fill(-1);
-  for (const b of s.bld) if (b && !hasFlag(structDef(b.def), 'pipe')) for (const i of footprintOf(s, b)) if (i >= 0 && i < N) a[i] = b.id;   // v0.10.2 PIPE: a pipe plan holds no tile
+  for (const b of s.bld) {
+    if (!b || hasFlag(structDef(b.def), 'pipe')) continue;   // v0.10.2 PIPE: a pipe plan holds no tile
+    const under = hasFlag(structDef(b.def), 'floor');
+    for (const i of footprintOf(s, b)) if (i >= 0 && i < N && !(under && a[i] >= 0)) a[i] = b.id;
+  }
   return a;
 }
 export function walkRebuild(s, occ = occRebuild(s)) {

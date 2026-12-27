@@ -24,6 +24,7 @@ import { registerApplier } from './commands.js';
 import { colById, bldById, zoneById, itemById, nextId } from './state.js';
 import { def, all, structDef, hasFlag, sizeOf, tilesOf } from './content.js';
 import { setOcc } from '../world/terrain.js';
+import { footprint } from '../world/pass.js';
 import { layoutRoom, SIDES } from './roomlayout.js';
 import { isTreeCode, plantDef } from '../world/defs.js';
 import { lampField } from '../world/plants.js';   // v0.11 COLD
@@ -108,15 +109,16 @@ export function needOf(d, mat) {
  * Why `defId` cannot be planned with its top-left at (x, y), or null when it can.
  * opts.reuse: tiles already holding a wall or rock count as fine for walls (stamps).
  */
-/** v0.9.5: a floor plan (not yet laid) covering voxel i: floor plans under objects do not hold the tile in rt.occ. */
+/** v0.9.5: the floor plan (not yet laid) covering voxel i, or null: floor plans under objects do not hold the tile in rt.occ. */
 function floorPlanAt(s, i) {
   for (const b of s.bld) {
     if (!b || b.st === 'done') continue;
     const d = structDef(b.def);
-    if (d && hasFlag(d, 'floor') && tilesOf(d, b.x, b.y, b.rot | 0).some((t) => t + (b.z | 0) * PLANE === i)) return true;
+    if (d && hasFlag(d, 'floor') && tilesOf(d, b.x, b.y, b.rot | 0).some((t) => t + (b.z | 0) * PLANE === i)) return b;
   }
-  return false;
+  return null;
 }
+const BARRIER = ['wall', 'fence', 'window'];   // no floor lies under these
 // v0.10.2 PIPE: pipes are a layer of their own (world/pipes.js): their plans hold no tile and go under, through and into anything.
 let pipePlaceFn = null;
 /** fn(s, defId, voxel, mat) -> why a pipe cannot go there, or null. */
@@ -141,10 +143,11 @@ export function checkPlace(s, defId, x, y, rot = 0, z = null) {
     if (!TER_BUILDABLE[t]) return t === TER.ROCK || t === TER.RUBBLE ? 'solid rock: mine it first' : TER_WATER[t] ? 'water' : 'cannot build there';
     if (!explored(s, i)) return 'unexplored ground';
     if (s.rt.occ[i] >= 0) {
-      // v0.9.5: a floor may be laid under furniture and workshops; never under a wall, fence or window, or another floor plan
-      const o = isFloor ? s.bld[s.rt.occ[i]] : null, od = o ? structDef(o.def) : null;
-      if (!od || ['wall', 'fence', 'window', 'floor'].some((f) => hasFlag(od, f))) return 'something is already there';
-      if (floorPlanAt(s, i)) return 'a floor is already planned there';
+      // v0.9.5: a floor may be laid under furniture and workshops, and they may be planned on a planned floor; never a
+      // floor under a wall, fence or window, or under another floor plan
+      const o = s.bld[s.rt.occ[i]], od = o ? structDef(o.def) : null, plan = !!od && hasFlag(od, 'floor');
+      if (!od || (isFloor ? plan : !plan || o.st === 'done') || BARRIER.some((f) => hasFlag(isFloor ? od : d, f))) return 'something is already there';
+      if (isFloor && floorPlanAt(s, i)) return 'a floor is already planned there';
     }
     if (isFloor && s.L.floor[i] === floorIdOf(defId)) return 'that floor is already laid';
   }
@@ -180,6 +183,7 @@ export function removeBuilding(s, b, destroyed = false) {
   }
   for (const fn of BUS.removed) fn(s, b, destroyed);
   setOcc(s, b, false);
+  if (!hasFlag(structDef(b.def), 'floor')) for (const i of footprint(s, b)) { const f = floorPlanAt(s, i); if (f) setOcc(s, f, true); }   // a floor plan under it holds the tile again
   for (const c of s.col) if (c.bed === b.id) c.bed = null;
   freeBld(s, b.id);
 }
